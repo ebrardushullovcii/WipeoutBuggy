@@ -158,7 +158,7 @@ void ADamFinale::NewRound()
 	if (Now != EFinaleAct::None || bLoneCard) Finish(false);
 	SeenCleared = Round->News.WaveCleared; ClearedWave = SeenWave = -1;
 	Clock = Was = -1.f; Ahead = LostFor = DeepFor = 0.f;
-	bKingCame = bOver = false; KingShare = 1.f; FloodT = -1.f; FloodsDone = 0; BossesDone.Reset();
+	bKingCame = bKingShown = bOver = false; KingShare = 1.f; FloodT = -1.f; FloodsDone = 0; BossesDone.Reset();
 	BurstT = WhirlT = -1.f;
 	HushNow = 1.f; USoundBoard::bBossEarly = USoundBoard::bOwnEnd = false;
 }

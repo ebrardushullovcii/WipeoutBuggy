@@ -9,6 +9,7 @@
 #include "FxField.h"
 #include "GameData.h"
 #include "RoundGame.h"
+#include "ShoreKit.h"
 #include "TowerActor.h"
 
 namespace
@@ -226,7 +227,8 @@ bool FFreshBosses::Lobster(FSurfer& S, FMind& M, float Dt)
 		const bool bButter = Puddles.ContainsByPredicate([&](const FPuddle& P) { return Now() >= P.Since && FVector::Dist2D(P.At, S.Pos) < P.Radius + 200.f; });
 		M.Rolls -= Step / (bButter ? FMath::Max(N(TEXT("RollButter"), 2.f), 0.1f) : 1.f);
 		const FVector2f Ahead = S.Flat() + M.RollWay * (Step * 100.f + 400.f);
-		bool bSolid = (Crowd->Grid.CanWalk(S.Flat()) && !Crowd->Grid.CanWalk(Ahead)) || FVector2f::Distance(Ahead, Round->Map().Tank) < 1050.f;
+		const bool bBlocked = Crowd->Grid.CanWalk(S.Flat()) ? !Crowd->Grid.CanWalk(Ahead) : !FShore::Straight(*Round, S.Pos, FVector(Ahead.X, Ahead.Y, S.Pos.Z), 140.f);
+		bool bSolid = bBlocked || FVector2f::Distance(Ahead, Round->Map().Tank) < 1050.f;
 		for (const ATowerActor* T : Round->AllTowers())
 			if (T)
 			{
@@ -477,6 +479,7 @@ bool FFreshBosses::Hen(FSurfer& S, FMind& M, float Dt)
 
 void FFreshBosses::RunEggs(float Dt)
 {
+	if (Round->IsOver()) { Eggs.Reset(); return; }
 	const ABuggyPawn* C = Car();
 	for (int32 i = Eggs.Num() - 1; i >= 0; --i)
 	{
@@ -518,6 +521,30 @@ void FFreshBosses::RunEggs(float Dt)
 
 // ================================================================ Excess Baggage: three in one
 
+void FFreshBosses::PlaceRamp(bool bBig, const FVector& At, float Yaw, double Until)
+{
+	Litter.Add({ bBig ? FName("Baggage_Shell_Big") : FName("Baggage_Shell_Middle"), At, Yaw, Now(), Until, bBig ? 450.f : 300.f, bBig ? Leather : FLinearColor(.1f, .5f, .8f) });
+	// Flat at the front, 2.6 and 1.8 m high at the back: a board that leans by 15 degrees and sits half in the ground. It lies behind him, so the next one has room.
+	TWeakObjectPtr<UStaticMeshComponent>& Ramp = Ramps[bBig ? 0 : 1];
+	if (!Ramp.IsValid())
+	{
+		UStaticMeshComponent* R = NewObject<UStaticMeshComponent>(Crowd);
+		R->SetMobility(EComponentMobility::Movable);
+		R->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+		R->SetVisibility(false);
+		R->SetCanEverAffectNavigation(false);
+		R->SetCollisionObjectType(ECC_WorldDynamic);
+		R->SetCollisionResponseToAllChannels(ECR_Ignore);
+		R->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+		R->RegisterComponent();
+		Crowd->AddInstanceComponent(R);
+		Ramp = R;
+	}
+	Ramp->SetWorldScale3D(bBig ? FVector(9.8, 9.2, .4) : FVector(6.6, 5.9, .4));
+	Ramp->SetWorldLocationAndRotation(At + FVector(0, 0, bBig ? 112 : 72), FRotator(-15., Yaw, 0.), false, nullptr, ETeleportType::TeleportPhysics);
+	Ramp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+}
+
 bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 {
 	const auto N = [&M](const TCHAR* Stat, float Or) { return Num(M.Who, Stat, Or); };
@@ -537,35 +564,14 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 			Round->Noise("BaggageBurst", S.Pos);
 			Round->Fx()->Burst(S.Pos + FVector(0, 0, 400), 30, 900.f, bBig ? Leather : FLinearColor(.1f, .5f, .8f), Pink);
 			// The empty one stays as a ramp for a while.
-			Litter.Add({ bBig ? FName("Baggage_Shell_Big") : FName("Baggage_Shell_Middle"), S.Pos, S.Yaw, Now(), Now() + N(TEXT("ShellSeconds"), 60.f), bBig ? 450.f : 300.f, bBig ? Leather : FLinearColor(.1f, .5f, .8f) });
-			// Flat at the front, 2.6 and 1.8 m high at the back: a board that leans by 15 degrees and sits half in the ground. It lies behind him, so the next one has room.
-			TWeakObjectPtr<UStaticMeshComponent>& Ramp = Ramps[bBig ? 0 : 1];
-			if (!Ramp.IsValid())
-			{
-				UStaticMeshComponent* R = NewObject<UStaticMeshComponent>(Crowd);
-				R->SetMobility(EComponentMobility::Movable);
-				R->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
-				R->SetVisibility(false);
-				R->SetCanEverAffectNavigation(false);
-				R->SetCollisionObjectType(ECC_WorldDynamic);
-				R->SetCollisionResponseToAllChannels(ECR_Ignore);
-				R->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
-				R->RegisterComponent();
-				Crowd->AddInstanceComponent(R);
-				Ramp = R;
-			}
-			Litter.Last().At = S.Pos - FVector(F.X, F.Y, 0) * (bBig ? 900.f : 600.f);
-			Ramp->SetWorldScale3D(bBig ? FVector(9.8, 9.2, .4) : FVector(6.6, 5.9, .4));
-			Ramp->SetWorldLocationAndRotation(Litter.Last().At + FVector(0, 0, bBig ? 112 : 72), FRotator(-15., S.Yaw, 0.), false, nullptr, ETeleportType::TeleportPhysics);
-			Ramp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+			const FVector2f Behind = S.Flat() - F * (bBig ? 900.f : 600.f);
+			PlaceRamp(bBig, FVector(Behind.X, Behind.Y, Crowd->Ground(Behind, S.Pos.Z + 300.f)), S.Yaw, Now() + N(TEXT("ShellSeconds"), 60.f));
 			++M.Stage;
 			S.Model = M.Stage;
 		}
 		if (M.Time >= 59.f * Art30) { Over(S, M); FromHere(S); }
 		return true;
 	}
-	for (int32 i = 0; i < 2; ++i)
-		if (Ramps[i].IsValid() && Ramps[i]->GetCollisionEnabled() != ECollisionEnabled::NoCollision && !Litter.ContainsByPredicate([i](const FLitter& L) { return L.Piece == (i ? FName("Baggage_Shell_Middle") : FName("Baggage_Shell_Big")); })) Ramps[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	if (M.Stage < 2 && S.Health <= S.MaxHealth * (N(M.Stage ? TEXT("MiddleUntil") : TEXT("BigUntil"), M.Stage ? .18f : .5f) + .002f))
 	{
 		Do(S, M, M.Stage ? FName("Burst_2") : FName("Burst_1"));
@@ -789,7 +795,7 @@ bool FFreshBosses::Clock(FSurfer& S, FMind& M, float Dt)
 			const float Around = N(TEXT("MidnightReach"), 24.f);
 			Round->Noise("KlausMidnight", S.Pos);
 			for (int32 i = 1; i < 4; ++i) Round->Fx()->Ring(S.Pos + FVector(0, 0, 120), Around * 100.f * i / 3.f, Gold, .3f + i * .2f);
-			for (ATowerActor* T : Round->AllTowers()) if (T && !T->IsKnockedOut() && FVector::Dist2D(T->GetActorLocation(), S.Pos) < Around * 100.f) Quiet(*T, N(TEXT("MidnightSeconds"), 3.f), false, FVector::ZeroVector);
+			for (ATowerActor* T : Round->AllTowers()) if (T && !T->IsKnockedOut() && TowerHeight(*T, S.Pos.Z) && FVector::Dist2D(T->GetActorLocation(), S.Pos) < Around * 100.f) Quiet(*T, N(TEXT("MidnightSeconds"), 3.f), false, FVector::ZeroVector);
 		}
 		if (Frame(M, 75.f)) Drop(S, "Surfer", FMath::RoundToInt(N(TEXT("MidnightSurfers"), 10.f)), S.Pos + FVector(F.X, F.Y, 0) * 450.f, 420.f);
 		if (M.Time >= 149.f * Art30) { ++M.Strikes; Over(S, M); }
@@ -999,7 +1005,9 @@ bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)
 			M.From = S.Pos;
 			M.Landing = FMath::Max(FMath::Min(S.Along + N(TEXT("HopFar"), 40.f), R.Length() - 24.f), S.Along);
 			const FVector2f P = R.At(M.Landing);
-			M.To = FVector(P.X, P.Y, Crowd->Ground(P, S.Pos.Z + 600.f));
+			const TArray<float>& High = Crowd->Levels[S.Road];
+			const float RoadZ = High.IsValidIndex(0) ? High[FMath::Clamp(FMath::RoundToInt(M.Landing), 0, High.Num() - 1)] : (float)S.Pos.Z;
+			M.To = FVector(P.X, P.Y, Crowd->Ground(P, FMath::Max(RoadZ, (float)S.Pos.Z) + 600.f));
 			Do(S, M, "Air");
 			Round->Noise("GoudaBounce", S.Pos);
 		}
@@ -1023,9 +1031,9 @@ bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)
 	if (M.Does == "Land") { Settle(S, Dt); if (M.Time >= 35.f * Art30) Over(S, M); return true; }
 
 	if (S.bSwinging) return false;
-	if (M.Asked == "Belly_In" || (M.Asked != "Inhale" && Left(M) < FMath::RoundToInt(N(TEXT("RingHolds"), 4.f)))) { Do(S, M, "Belly_In"); M.bDown = true; Round->Noise("GoudaHiccup", S.Pos); return true; }
+	if (M.Asked == "Belly_In" || (!M.bRefills && M.Asked != "Inhale" && Left(M) < FMath::RoundToInt(N(TEXT("RingHolds"), 4.f)))) { Do(S, M, "Belly_In"); M.bDown = true; Round->Noise("GoudaHiccup", S.Pos); return true; }
 	const bool bWalks = S.Mood == ESurferMood::Walk && S.Along > 14.f;
-	if (Wants(M, "Inhale", bWalks || S.Mood == ESurferMood::HitTank)) { Do(S, M, "Inhale"); M.Rest.Add("Inhale", N(TEXT("InhaleEvery"), 17.f) * (M.Stage == 2 ? .5f : 1.f) + 4.2f); return true; }
+	if (M.bRefills || Wants(M, "Inhale", bWalks || S.Mood == ESurferMood::HitTank)) { Do(S, M, "Inhale"); M.Rest.Add("Inhale", N(TEXT("InhaleEvery"), 17.f) * (M.Stage == 2 ? .5f : 1.f) + 4.2f); return true; }
 	if (Wants(M, "Flat", M.Stage > 0 && bWalks && S.Along < Round->Map().Roads[S.Road].Length() - 45.f) && S.Mood == ESurferMood::Walk) { Do(S, M, "Flat"); Round->Noise("GoudaFlat", S.Pos); M.Rest.Add("Flat", N(TEXT("HopEvery"), 16.f)); return true; }
 	return false;
 }

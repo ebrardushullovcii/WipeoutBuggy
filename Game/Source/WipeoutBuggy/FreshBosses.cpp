@@ -4,6 +4,8 @@
 #include "FreshBosses.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
 #include "EnemyDress.h"
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
@@ -21,13 +23,13 @@
 namespace
 {
 	/** What the game knows about each of them besides the numbers. Lands is when a hit on the tank counts, Breaks when he changes to his last look, Lasts when he is gone, all as frames of the art. */
-	struct FFreshKind { const TCHAR* Name; EFreshBoss Who; float Lands, Breaks, Lasts, Entrance, Stride; const TCHAR* Arrives; const TCHAR* Beaten; };
+	struct FFreshKind { const TCHAR* Name; EFreshBoss Who; float Lands, Breaks, Lasts, Entrance, Stride; const TCHAR* Arrives; };
 	const FFreshKind FreshKinds[] = {
-		{ TEXT("LordThermidor"), EFreshBoss::Lobster, 34.f, 70.f, 300.f, 110.f, 0.f, TEXT("ThermidorArrives"), TEXT("ThermidorBeaten") },
-		{ TEXT("BigBrenda"), EFreshBoss::Hen, 32.f, 60.f, 190.f, 110.f, 3.4f, TEXT("BrendaArrives"), TEXT("BrendaBeaten") },
-		{ TEXT("ExcessBaggage"), EFreshBoss::Baggage, 36.f, 30.f, 170.f, 110.f, 2.25f, TEXT("BaggageArrives"), TEXT("BaggageBeaten") },
-		{ TEXT("CuckooKlaus"), EFreshBoss::Clock, 32.f, 96.f, 200.f, 120.f, 0.f, TEXT("KlausArrives"), TEXT("KlausBeaten") },
-		{ TEXT("PlanetGouda"), EFreshBoss::Mouse, 38.f, 270.f, 420.f, 120.f, 2.8f, TEXT("GoudaArrives"), TEXT("GoudaBeaten") } };
+		{ TEXT("LordThermidor"), EFreshBoss::Lobster, 34.f, 70.f, 300.f, 110.f, 0.f, TEXT("ThermidorArrives") },
+		{ TEXT("BigBrenda"), EFreshBoss::Hen, 32.f, 60.f, 190.f, 110.f, 3.4f, TEXT("BrendaArrives") },
+		{ TEXT("ExcessBaggage"), EFreshBoss::Baggage, 36.f, 30.f, 170.f, 110.f, 2.25f, TEXT("BaggageArrives") },
+		{ TEXT("CuckooKlaus"), EFreshBoss::Clock, 32.f, 96.f, 200.f, 120.f, 0.f, TEXT("KlausArrives") },
+		{ TEXT("PlanetGouda"), EFreshBoss::Mouse, 38.f, 270.f, 420.f, 120.f, 2.8f, TEXT("GoudaArrives") } };
 	const FFreshKind* KindFor(EFreshBoss Who) { for (const FFreshKind& K : FreshKinds) if (K.Who == Who) return &K; return nullptr; }
 	const FLinearColor WarnColor(1.f, .22f, .05f);
 	/** None of the older bosses' acts, so towers and garden gnomes see that he is busy and nobody takes it for one of theirs. */
@@ -88,6 +90,7 @@ void FFreshBosses::Setup(ACrowd& InCrowd, ARoundGame& InRound)
 void FFreshBosses::Clear()
 {
 	Minds.Reset(); Puddles.Reset(); Eggs.Reset(); Litter.Reset(); Hushed.Reset(); Socks.Reset(); Trail.Reset();
+	if (Crowd && WaitersCall) Crowd->StopAttracting(WaitersCall);
 	WaitersDue = 0; WaitersTo = INDEX_NONE; WaitersCall = 0;
 	Feels = FBossForces();
 	if (ABuggyPawn* C = bFelt ? Car() : nullptr) C->SetBoss(Feels);
@@ -189,7 +192,7 @@ bool FFreshBosses::Strike(FSurfer& S, float From, float To, float Half, float To
 	}
 	if (ToTowers > 0.f)
 		for (int32 i = 0; i < Round->AllTowers().Num(); ++i)
-			if (const ATowerActor* T = Round->Tower(i); T && !T->IsKnockedOut())
+			if (const ATowerActor* T = Round->Tower(i); T && !T->IsKnockedOut() && TowerHeight(*T, S.Pos.Z))
 			{
 				const FVector2f D = FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y) - S.Flat();
 				const float Ahead = FVector2f::DotProduct(D, F), Aside = FMath::Abs(D.X * F.Y - D.Y * F.X), Room = T->Girth() * 0.7f;
@@ -219,7 +222,7 @@ bool FFreshBosses::Blast(FSurfer& S, const FVector& At, float Radius, float ToCa
 	}
 	if (ToTowers > 0.f)
 		for (int32 i = 0; i < Round->AllTowers().Num(); ++i)
-			if (const ATowerActor* T = Round->Tower(i); T && !T->IsKnockedOut() && FVector::Dist2D(T->GetActorLocation(), At) < TowerRadius * 100.f) HitTower(i, ToTowers * S.Hits);
+			if (const ATowerActor* T = Round->Tower(i); T && !T->IsKnockedOut() && TowerHeight(*T, At.Z) && FVector::Dist2D(T->GetActorLocation(), At) < TowerRadius * 100.f) HitTower(i, ToTowers * S.Hits);
 	return bHit;
 }
 
@@ -239,13 +242,18 @@ void FFreshBosses::Drop(FSurfer& S, FName Who, int32 Count, const FVector& At, f
 	}
 }
 
+bool FFreshBosses::TowerHeight(const ATowerActor& T, double Z) const
+{
+	return FMath::Abs(T.GetActorLocation().Z - Z) <= Round->Rule("BossTowerHeight") * 100.;
+}
+
 ATowerActor* FFreshBosses::ClosestTower(const FVector& At, float Radius, bool bAwake) const
 {
 	ATowerActor* Best = nullptr;
 	float Far = Radius * 100.f;
 	for (ATowerActor* T : Round->AllTowers())
 	{
-		if (!T || T->IsKnockedOut() || (bAwake && Quiets(*T))) continue;
+		if (!T || T->IsKnockedOut() || !TowerHeight(*T, At.Z) || (bAwake && Quiets(*T))) continue;
 		if (const float D = FVector::Dist2D(T->GetActorLocation(), At); D < Far) { Far = D; Best = T; }
 	}
 	return Best;
@@ -259,6 +267,8 @@ bool FFreshBosses::Quiets(const ATowerActor& T) const
 	// A suitcase needs 0.9 seconds to get there.
 	return Hushed.ContainsByPredicate([&](const FQuiet& Q) { return Q.Who.Get() == &T && At < Q.Until && At >= Q.Since + (Q.bCase ? 0.9 : 0.0); });
 }
+
+bool FFreshBosses::IsDown(const FSurfer& S) const { const FMind* M = Minds.Find(S.Id); return M && M->bDown; }
 
 bool FFreshBosses::Move(FSurfer& S, float Dt)
 {
@@ -277,6 +287,8 @@ bool FFreshBosses::Move(FSurfer& S, float Dt)
 		if (M.Time >= Seconds(S, "Entrance", Kind.Entrance / 30.f)) { M.bArrived = true; Over(S, M); }
 		return true;
 	}
+	// Something outside FFreshBosses cut the move short, such as Gnorman throwing him back into the sea.
+	if (!M.Does.IsNone() && S.Boss.Act != Busy) { Over(S, M); M.Rolls = 0.f; M.bDown = false; }
 
 	// Worn down in steps, like the tank. The suitcase does that in its own fight.
 	if (M.Who != EFreshBoss::Baggage)
@@ -309,11 +321,15 @@ bool FFreshBosses::Move(FSurfer& S, float Dt)
 		if (S.Health < S.MaxHealth * .5f * (M.Stage == 0 ? 1.f + Big : M.Stage == 1 ? Big + Middle : Middle)) S.Model = 4 + M.Stage;
 	}
 
-	// Stopped by a tower, or somebody has got hold of him. What he does while he's helpless goes on.
-	if (Now() < S.StopUntil && !M.bDown)
+	// Stopped by a tower, or somebody has got hold of him. What he does while he's helpless goes on, unless The Big Hunk is wrestling him.
+	if (Now() < S.StopUntil && (!M.bDown || S.StopClip == ESurferClip::Wrestled))
 	{
+		const bool bOffGround = M.Does == "Air" || M.Does == "Float" || M.Does == "Hang";
+		const bool bHung = M.Does == "Hang";
 		if (!M.Does.IsNone()) Over(S, M);
-		M.Rolls = 0.f;
+		if (bOffGround) { FromHere(S); if (bHung) S.RammedUntil = Now() + 1.; }
+		M.Rolls = 0.f; M.bDown = false;
+		Settle(S, Dt);
 		if (Now() < S.FrozenUntil) S.ClipRate = 0.f;
 		else Crowd->Play(S, S.StopClip == ESurferClip::Wrestled && Crowd->Has(S, ESurferClip::Wrestled) ? ESurferClip::Wrestled : ESurferClip::Dazed);
 		return true;
@@ -364,6 +380,8 @@ void FFreshBosses::Advance(float Dt)
 	});
 	Puddles.RemoveAll([T](const FPuddle& P) { return T >= P.Until; });
 	Litter.RemoveAll([T](const FLitter& L) { return T >= L.Until; });
+	for (int32 i = 0; i < 2; ++i)
+		if (Ramps[i].IsValid() && Ramps[i]->GetCollisionEnabled() != ECollisionEnabled::NoCollision && !Litter.ContainsByPredicate([i](const FLitter& L) { return L.Piece == (i ? FName("Baggage_Shell_Middle") : FName("Baggage_Shell_Big")); })) Ramps[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	for (const FPuddle& P : Puddles)
 	{
 		if (T < P.Since) continue;
@@ -390,8 +408,7 @@ void FFreshBosses::After(float Dt)
 		if (M.Does != "Beaten")
 		{
 			M.Does = "Beaten"; M.Count = 0; M.MarkShare = 0.f; M.Rolls = 0.f; M.From = S->Pos; M.To = FVector(Forward(*S).X, Forward(*S).Y, 0);
-			Round->Noise(Kind.Beaten, S->Pos);
-			Hushed.RemoveAll([](const FQuiet& Q) { return Q.bCase; });
+			if (M.Who == EFreshBoss::Baggage && !Here(EFreshBoss::Baggage)) Hushed.RemoveAll([](const FQuiet& Q) { return Q.bCase; });
 			if (WaitersTo == S->Id) { Crowd->StopAttracting(WaitersCall); WaitersCall = 0; WaitersDue = 0; }
 		}
 		const float F = S->MoodTime * 30.f;
@@ -614,5 +631,170 @@ FString FFreshBosses::Say(EFreshBoss Who) const
 	const FMind* M = S ? Minds.Find(S->Id) : nullptr;
 	if (!M) return TEXT("not here");
 	return FString::Printf(TEXT("%.0f%% health, %s"), S->Health / FMath::Max(S->MaxHealth, 1.f) * 100.f, M->Does.IsNone() ? TEXT("walks") : *M->Does.ToString());
+}
+
+// ---------------------------------------------------------------- saved moments
+
+namespace
+{
+	double ReadNum(const FJsonObject& O, const TCHAR* Field, double Least, double Most, double Or = 0.0)
+	{
+		double V = 0.0;
+		return O.TryGetNumberField(Field, V) && FMath::IsFinite(V) ? FMath::Clamp(V, Least, Most) : Or;
+	}
+	void WritePlace(FJsonObject& O, const FVector& P) { O.SetNumberField(TEXT("x"), FMath::RoundToDouble(P.X * 100.0) / 100.0); O.SetNumberField(TEXT("y"), FMath::RoundToDouble(P.Y * 100.0) / 100.0); O.SetNumberField(TEXT("z"), FMath::RoundToDouble(P.Z * 100.0) / 100.0); }
+	FVector ReadPlace(const FJsonObject& O) { constexpr double Far = 1000000.0; return FVector(ReadNum(O, TEXT("x"), -Far, Far), ReadNum(O, TEXT("y"), -Far, Far), ReadNum(O, TEXT("z"), -Far, Far)); }
+}
+
+void FFreshBosses::SaveBoss(const FSurfer& S, FJsonObject& Into) const
+{
+	const FMind* M = Minds.Find(S.Id);
+	if (!M) return;
+	Into.SetNumberField(TEXT("stage"), M->Stage);
+	if (M->Who == EFreshBoss::Hen) Into.SetNumberField(TEXT("liftedIn"), M->LiftedIn);
+	if (M->Who == EFreshBoss::Clock)
+	{
+		Into.SetNumberField(TEXT("hand"), FMath::RoundToDouble(M->Hand * 1000.0) / 1000.0);
+		Into.SetNumberField(TEXT("strikes"), M->Strikes);
+		Into.SetNumberField(TEXT("punches"), M->Punches);
+	}
+	if (M->Who == EFreshBoss::Mouse)
+	{
+		TArray<TSharedPtr<FJsonValue>> Bits;
+		for (const bool bOn : M->Ring) Bits.Add(MakeShared<FJsonValueBoolean>(bOn));
+		Into.SetArrayField(TEXT("ring"), Bits);
+		if (M->bRefills) Into.SetBoolField(TEXT("refills"), true);
+	}
+}
+
+void FFreshBosses::LoadBoss(FSurfer& S, const FJsonObject* From)
+{
+	FMind& M = Meet(S);
+	M.bArrived = true;
+	const float Share = S.Health / FMath::Max(S.MaxHealth, 1.f);
+	const int32 Guess = M.Who == EFreshBoss::Baggage
+		? (Share <= Num(M.Who, TEXT("MiddleUntil"), .18f) + .002f ? 2 : Share <= Num(M.Who, TEXT("BigUntil"), .5f) + .002f ? 1 : 0)
+		: (Share > 0.66f ? 0 : Share > 0.33f ? 1 : 2);
+	M.Stage = From && From->HasField(TEXT("stage")) ? FMath::RoundToInt32(ReadNum(*From, TEXT("stage"), 0.0, 2.0, Guess)) : Guess;
+	S.Model = M.Stage;
+	if (M.Who == EFreshBoss::Hen && From) M.LiftedIn = FMath::RoundToInt32(ReadNum(*From, TEXT("liftedIn"), -1.0, 100000.0, -1.0));
+	if (M.Who == EFreshBoss::Clock && From)
+	{
+		M.Hand = (float)ReadNum(*From, TEXT("hand"), 0.0, 1.0);
+		M.Strikes = FMath::RoundToInt32(ReadNum(*From, TEXT("strikes"), 0.0, 10000.0));
+		M.Punches = FMath::RoundToInt32(ReadNum(*From, TEXT("punches"), 1.0, 3.0, 1.0));
+	}
+	if (M.Who == EFreshBoss::Mouse)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Bits = nullptr;
+		if (From && From->TryGetArrayField(TEXT("ring"), Bits) && !Bits->IsEmpty())
+		{
+			M.Ring.Reset();
+			for (int32 i = 0; i < Bits->Num() && i < 32; ++i)
+			{
+				bool bOn = false;
+				M.Ring.Add((*Bits)[i] && (*Bits)[i]->TryGetBool(bOn) && bOn);
+			}
+		}
+		else FillRing(M);
+		bool bRefill = false;
+		if (From && From->TryGetBoolField(TEXT("refills"), bRefill)) M.bRefills = bRefill;
+	}
+}
+
+void FFreshBosses::SaveField(FJsonObject& Into) const
+{
+	const double T = Now();
+	TArray<TSharedPtr<FJsonValue>> List;
+	for (const FPuddle& P : Puddles)
+	{
+		if (P.Until <= T) continue;
+		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		WritePlace(*One, P.At);
+		One->SetNumberField(TEXT("radius"), FMath::RoundToDouble(P.Radius * 100.0) / 100.0);
+		One->SetNumberField(TEXT("left"), FMath::RoundToDouble((P.Until - T) * 100.0) / 100.0);
+		List.Add(MakeShared<FJsonValueObject>(One));
+	}
+	if (!List.IsEmpty()) Into.SetArrayField(TEXT("puddles"), List);
+
+	List.Reset();
+	for (const FEgg& E : Eggs)
+	{
+		if (E.Hatches <= T) continue;
+		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		WritePlace(*One, E.At);
+		One->SetNumberField(TEXT("road"), E.Road);
+		One->SetNumberField(TEXT("along"), FMath::RoundToDouble(E.Along * 100.0) / 100.0);
+		One->SetNumberField(TEXT("health"), FMath::RoundToDouble(E.Health * 100.0) / 100.0);
+		One->SetNumberField(TEXT("hits"), FMath::RoundToDouble(E.Hits * 100.0) / 100.0);
+		One->SetNumberField(TEXT("left"), FMath::RoundToDouble((E.Hatches - T) * 100.0) / 100.0);
+		List.Add(MakeShared<FJsonValueObject>(One));
+	}
+	if (!List.IsEmpty()) Into.SetArrayField(TEXT("eggs"), List);
+
+	List.Reset();
+	for (const FQuiet& Q : Hushed)
+	{
+		const ATowerActor* W = Q.Who.Get();
+		if (!W || W->IsKnockedOut() || Q.Until <= T) continue;
+		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		One->SetNumberField(TEXT("tower"), W->Index);
+		One->SetBoolField(TEXT("case"), Q.bCase);
+		One->SetNumberField(TEXT("left"), FMath::RoundToDouble((Q.Until - T) * 100.0) / 100.0);
+		List.Add(MakeShared<FJsonValueObject>(One));
+	}
+	if (!List.IsEmpty()) Into.SetArrayField(TEXT("hushed"), List);
+
+	List.Reset();
+	for (const FLitter& L : Litter)
+	{
+		if (L.Until <= T || (L.Piece != "Baggage_Shell_Big" && L.Piece != "Baggage_Shell_Middle")) continue;
+		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		One->SetBoolField(TEXT("big"), L.Piece == "Baggage_Shell_Big");
+		WritePlace(*One, L.At);
+		One->SetNumberField(TEXT("yaw"), FMath::RoundToDouble(L.Yaw * 100.0) / 100.0);
+		One->SetNumberField(TEXT("left"), FMath::RoundToDouble((L.Until - T) * 100.0) / 100.0);
+		List.Add(MakeShared<FJsonValueObject>(One));
+	}
+	if (!List.IsEmpty()) Into.SetArrayField(TEXT("shells"), List);
+}
+
+void FFreshBosses::LoadField(const FJsonObject& From)
+{
+	const double T = Now();
+	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+	const TSharedPtr<FJsonObject>* One = nullptr;
+	if (From.TryGetArrayField(TEXT("puddles"), List))
+		for (const TSharedPtr<FJsonValue>& V : *List)
+			if (V && V->TryGetObject(One) && *One)
+				Puddles.Add({ ReadPlace(**One), T, T + ReadNum(**One, TEXT("left"), 0.1, 600.0, 5.0), (float)ReadNum(**One, TEXT("radius"), 50.0, 5000.0, 500.0) });
+
+	if (From.TryGetArrayField(TEXT("eggs"), List))
+		for (const TSharedPtr<FJsonValue>& V : *List)
+			if (V && V->TryGetObject(One) && *One)
+			{
+				const int32 Road = FMath::RoundToInt32(ReadNum(**One, TEXT("road"), 0.0, FMath::Max(Round->Map().Roads.Num() - 1, 0)));
+				Eggs.Add({ ReadPlace(**One), FVector::ZeroVector, T + ReadNum(**One, TEXT("left"), 0.1, 600.0, 5.0), Road, (float)ReadNum(**One, TEXT("along"), 0.0, 10000.0), (float)ReadNum(**One, TEXT("health"), 0.01, 1000.0, 1.0), (float)ReadNum(**One, TEXT("hits"), 0.0, 1000.0, 1.0) });
+			}
+
+	if (From.TryGetArrayField(TEXT("hushed"), List))
+		for (const TSharedPtr<FJsonValue>& V : *List)
+			if (V && V->TryGetObject(One) && *One)
+				if (ATowerActor* W = Round->Tower(FMath::RoundToInt32(ReadNum(**One, TEXT("tower"), 0.0, 10000.0, -1.0))); W && !W->IsKnockedOut())
+				{
+					bool bCase = false;
+					(*One)->TryGetBoolField(TEXT("case"), bCase);
+					// Already arrived at the tower, so Since sits 1 s in the past.
+					Hushed.Add({ W, T - 1.0, T + ReadNum(**One, TEXT("left"), 0.1, 600.0, 5.0), bCase, W->GetActorLocation() });
+				}
+
+	if (From.TryGetArrayField(TEXT("shells"), List))
+		for (const TSharedPtr<FJsonValue>& V : *List)
+			if (V && V->TryGetObject(One) && *One)
+			{
+				bool bBig = true;
+				(*One)->TryGetBoolField(TEXT("big"), bBig);
+				PlaceRamp(bBig, ReadPlace(**One), (float)ReadNum(**One, TEXT("yaw"), -360.0, 360.0), T + ReadNum(**One, TEXT("left"), 0.1, 600.0, 30.0));
+			}
 }
 #endif

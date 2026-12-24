@@ -43,17 +43,17 @@ namespace FreshBossPages
 			const FName Key = Row.Name("Name");
 			const double Usual = Row.Num("Value");
 			FString Text = Row.Text("What"), Unit;
-			for (const TCHAR* U : { TEXT("(m/s2)"), TEXT("(m/s)"), TEXT("(m)") })
+			for (const TCHAR* U : { TEXT("(m/s2)"), TEXT("(m/s)"), TEXT("(m)"), TEXT("(degrees)") })
 				if (const int32 At = Text.Find(U); At != INDEX_NONE)
 				{
 					Unit = FString(U).Mid(1, FCString::Strlen(U) - 2);
 					Text = Text.Left(At).TrimEnd() + Text.Mid(At + FCString::Strlen(U));
 					break;
 				}
-			const bool bShare = Usual <= 1.;
-			const double Step = bShare ? (Usual < .1 ? .005 : .05) : Usual < 5. ? .1 : Usual < 40. ? 1. : 5.;
-			const double Most = bShare ? 1. : FMath::Max(Usual * 4., 10.);
-			P.Number(*Text, *Unit, FName(*(TEXT("Fresh") + Key.ToString())), Step, 0., Most, bShare ? (Usual < .1 ? 3 : 2) : Usual < 5. || FMath::Frac(Usual) > .001 ? 1 : 0,
+			const bool bDegrees = Unit == TEXT("degrees"), bShare = !bDegrees && Usual > 0. && Usual < 1.;
+			const double Step = bDegrees ? 5. : bShare ? (Usual < .1 ? .005 : .05) : Usual < 5. ? .1 : Usual < 40. ? 1. : 5.;
+			const double Most = bDegrees ? 360. : bShare ? 1. : FMath::Max(Usual * 4., 10.);
+			P.Number(*Text, *Unit, FName(*(TEXT("Fresh") + Key.ToString())), Step, 0., Most, bDegrees ? 0 : bShare ? (Usual < .1 ? 3 : 2) : Usual < 5. || FMath::Frac(Usual) > .001 ? 1 : 0,
 				[Key] { return double(FFreshBosses::Num(Key)); }, [Key](double V) { FFreshBosses::SetNum(Key, float(V)); }).Starts(Usual);
 		}
 	}
