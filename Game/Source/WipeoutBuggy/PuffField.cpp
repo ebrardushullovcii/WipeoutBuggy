@@ -1,6 +1,7 @@
 #include "PuffField.h"
 #include "BuggyTuning.h"
 #include "FrameCost.h"
+#include "SpeedSwitches.h"
 
 UPuffField::UPuffField()
 {
@@ -43,6 +44,7 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 {
 	const FFrameCost::FScope Cost(FFrameCost::Splashes);
 	Super::TickComponent(Dt, Kind, Me);
+	if (FSpeedLab::bNoSparks) return;
 	if (!bMoved) return;
 	bMoved = false;
 	const int32 Used = Puffs.Num();
@@ -70,5 +72,8 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 		Looks.Append({ P.Color.R, P.Color.G, P.Color.B, P.Glow, P.Solid < 1.f ? P.Solid * FMath::Square(1.f - A) : 1.f });
 	}
 	if (Used) SetCustomData(0, Used - 1, Looks, false);
-	BatchUpdateInstancesTransforms(0, Where, true, true, true);
+	const bool bMarkDirty = !FSpeedLab::bNoProxyRebuild;
+	BatchUpdateInstancesTransforms(0, Where, true, bMarkDirty, true);
+	FSpeedLab::CurInstancesUploaded += Touch;
+	if (bMarkDirty) ++FSpeedLab::CurProxiesRebuilt;
 }

@@ -1,4 +1,5 @@
 #include "Birds.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -226,7 +227,7 @@ void ABirds::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ABirds_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
-	if (Birds.IsEmpty()) return;
+	if (FSpeedLab::bNoAnimals || Birds.IsEmpty()) return;
 	Dt = FMath::Min(Dt, .05f);
 	Time += Dt;
 

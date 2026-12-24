@@ -1,4 +1,5 @@
 #include "MergedArt.h"
+#include "SpeedSwitches.h"
 #include "Camera/PlayerCameraManager.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 
@@ -143,7 +144,8 @@ void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play,
 	const FTransform Was = bKnown ? Memo->At : At;
 	const float Data[] = { F, bKnown ? Memo->Frame : F, From, Play.Blend, Flash, Fade };
 	const double Far = FVector::Dist(Eye, At.GetLocation());
-	const int32 Lod = FMath::Min(Far > Nearer[1] ? 2 : Far > Nearer[0] ? 1 : 0, M->Lods - 1);
+	const double ScaleNear = FMath::Max(double(FSpeedSwitches::MergedNear), 0.1);
+	const int32 Lod = FMath::Min(Far > Nearer[1] * ScaleNear ? 2 : Far > Nearer[0] * ScaleNear ? 1 : 0, M->Lods - 1);
 	FTransform Turned = FTransform::Identity;
 	if (FTransform Middle; Aim != 0.f && !M->Aim.IsNone() && Spot(Model, M->Aim, Play.Clip, Play.Time, Middle))
 	{

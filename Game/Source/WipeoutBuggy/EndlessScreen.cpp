@@ -1,4 +1,5 @@
 #include "EndlessScreen.h"
+#include "SpeedSwitches.h"
 #include "CalmScreen.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Arsenal.h"
@@ -178,6 +179,7 @@ void SEndlessScreen::Tick(const FGeometry& Geo, const double Time, const float I
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SEndlessScreen_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Screens);
+	if (FSpeedLab::bNoHud || FSpeedLab::bHideHudEndless) return;
 	Now = Clock(Time); Dt = FrameStep(InDt);
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y;
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
@@ -210,6 +212,7 @@ int32 SEndlessScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SEndlessScreen_OnPaint);
 	const FFrameCost::FScope Cost(FFrameCost::Screens);
+	if (FSpeedLab::bNoHud || FSpeedLab::bHideHudEndless) return Layer;
 	SEndlessScreen* Me = const_cast<SEndlessScreen*>(this);
 	const AEndless* E = Mine();
 	if (!E || !Round || !Round->Car() || Round->bQuiet || (Owner->Menu() && Owner->Menu()->IsOpen())) return Layer;
@@ -234,7 +237,7 @@ int32 SEndlessScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 		Me->PaintButton(Small);
 		Q.Layer = Small.Layer;
 	}
-	Me->PaintShout(Q);
+	if (!FSpeedLab::bNoNumbers) Me->PaintShout(Q);
 	Me->W = Full; Me->H = FullH;
 	return Q.Layer + 1;
 }

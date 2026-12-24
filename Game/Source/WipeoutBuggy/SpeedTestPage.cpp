@@ -51,6 +51,18 @@ namespace SpeedTestPage
 			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("crowds")); },
 			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
 
+		P.Action(TEXT("Run end of round (650 surfers, 45 towers, 6 super weapons, Dustin)"),
+			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("endgame")); },
+			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
+
+		P.Action(TEXT("Run all 8 map scenes"),
+			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("maps")); },
+			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
+
+		P.Action(TEXT("Run all 7 race scenes"),
+			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("races")); },
+			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
+
 		P.Switch(TEXT("Show where the time goes"), "SpeedCost", [] { return bShowCost; }, [](bool b) { bShowCost = b; }).EveryCar();
 		Panel.EveryFrame([Me](float Dt) { ShowCost(*Me, Dt); });
 

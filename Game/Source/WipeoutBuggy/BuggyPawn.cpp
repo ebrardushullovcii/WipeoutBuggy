@@ -1,4 +1,5 @@
 #include "BuggyPawn.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameSettings.h"
 #include "RaceController.h"
@@ -156,6 +157,7 @@ void ABuggyPawn::BeginPlay()
 void ABuggyPawn::AsyncPhysicsTickActor(float Dt, float SimTime)
 {
 	Super::AsyncPhysicsTickActor(Dt, SimTime);
+	if (FSpeedLab::bNoCarPhysics) return;
 	FScopeLock Lock(&Guard);
 	if (!bReady) return;
 	if (FBodyInstanceAsyncPhysicsTickHandle Handle = Hull->GetBodyInstanceAsyncPhysicsTickHandle())
@@ -310,6 +312,7 @@ void ABuggyPawn::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ABuggyPawn_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Buggy);
 	Super::Tick(Dt);
+	if (FSpeedLab::bNoCarPhysics) return;
 	ReadInput(Dt);
 	TArray<FBuggyLanding> Landed;
 	{

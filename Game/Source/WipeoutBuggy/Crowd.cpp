@@ -18,6 +18,7 @@
 #include "Misc/Paths.h"
 #include "MovingWater.h"
 #include "RoundGame.h"
+#include "SpeedSwitches.h"
 #include "SmallSurprises.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -523,6 +524,7 @@ void ACrowd::Along(const FVector2f& From, const FVector2f& Dir, float Length, fl
 void ACrowd::Advance(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ACrowd_Advance);
+	if (FSpeedLab::bNoSurferWalk) return;
 	const double Began = FPlatformTime::Seconds();
 	ON_SCOPE_EXIT { MoveMs += (FPlatformTime::Seconds() - Began) * 1000.0; };
 	Now += Dt;
@@ -541,13 +543,20 @@ void ACrowd::Advance(float Dt)
 		if (bJumps) { S.Pos = S.Was = B.At; S.Yaw = S.WasYaw = B.Speed.Rotation().Yaw; }
 		KnockDown(S, bJumps ? B.Speed : FVector(FMath::Cos(A) * V, FMath::Sin(A) * V, Dice.FRandRange(450.f, 800.f)));
 	}
-	Grid.UseWave(Round->Wave());
-	Grid.Update();
+	const bool bThink = !FSpeedLab::bNoSurferThink;
+	if (bThink)
+	{
+		Grid.UseWave(Round->Wave());
+		Grid.Update();
+	}
 	FillCells();
-	Allure();
-	Newer.Advance(Dt);
-	Special.Advance(Dt);
-	Fresh.Advance(Dt);
+	if (bThink)
+	{
+		Allure();
+		Newer.Advance(Dt);
+		Special.Advance(Dt);
+		Fresh.Advance(Dt);
+	}
 	Swinging = 0; Widest = 1.f; Bosses.Reset();
 	for (int32 i = 0; i < Surfers.Num(); ++i)
 	{
@@ -567,9 +576,12 @@ void ACrowd::Advance(float Dt)
 		Move(S, Dt);
 		if (!S.bDead) { FMapTrick::AfterMove(S, Dt); MeasureLeft(S); }
 	}
-	MoveWaves(Dt);
-	Special.After(Dt);
-	Fresh.After(Dt);
+	if (bThink)
+	{
+		MoveWaves(Dt);
+		Special.After(Dt);
+		Fresh.After(Dt);
+	}
 	for (int32 i = Surfers.Num() - 1; i >= 0; --i)
 	{
 		FSurfer& S = Surfers[i];
@@ -708,9 +720,12 @@ void ACrowd::Move(FSurfer& S, float Dt)
 		if (L < 1.f) D = FVector2f((S.Id * 7919) % 13 - 6.f, (S.Id * 104729) % 13 - 6.f);
 		Away += D.GetSafeNormal() * (1.f - L / Room);
 	};
-	Near(S.Flat(), MyRoom + Personal * 0.5f * Widest, [&](FSurfer& O) { if (!O.Info->bBoss) GiveWay(O); });
-	for (const int32 i : Bosses) if (!Surfers[i].bDead && !Surfers[i].bUnder) GiveWay(Surfers[i]);
-	Away = Away.GetClampedToMaxSize(1.6f) * 210.f;
+	if (!FSpeedLab::bNoSurferThink)
+	{
+		Near(S.Flat(), MyRoom + Personal * 0.5f * Widest, [&](FSurfer& O) { if (!O.Info->bBoss) GiveWay(O); });
+		for (const int32 i : Bosses) if (!Surfers[i].bDead && !Surfers[i].bUnder) GiveWay(Surfers[i]);
+		Away = Away.GetClampedToMaxSize(1.6f) * 210.f;
+	}
 	const auto Step = [&](const FVector2f& V)
 	{
 		S.Pos.X += V.X * Dt; S.Pos.Y += V.Y * Dt;
@@ -722,6 +737,18 @@ void ACrowd::Move(FSurfer& S, float Dt)
 	// A move plays at normal speed when they go as fast as the numbers say, so feet keep hold of the ground.
 	const float Stride = Kind(S).Stride > 0.f ? Kind(S).Stride * 100.f : S.Kind ? S.Info->Speed * 100.f : 400.f;
 	const auto WalkRate = [&](float V) { return FMath::Clamp(V / Stride, 0.25f, 1.6f); };
+
+	if (FSpeedLab::bNoSurferThink)
+	{
+		// Walking only (no AI decisions, separation, special brains, or lures): march straight down the road.
+		S.Along = FMath::Min(S.Along + Pace * 0.01f * Dt, R.Length());
+		const FVector2f GoalPt = R.At(S.Along, S.Off);
+		const FVector2f Dir2 = (GoalPt - S.Flat()).GetSafeNormal();
+		Face(Dir2, 9.f);
+		Play(S, ESurferClip::Run, WalkRate(Pace));
+		Step(Dir2 * Pace);
+		return;
+	}
 
 	// ---- around the car, hand in hand
 	if (Newer.Move(S, Dt, Pace, Away)) return;
@@ -1347,11 +1374,20 @@ void ACrowd::Celebrate()
 void ACrowd::Draw(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ACrowd_Draw);
+	if (FSpeedLab::bNoSurferDraw) return;
 	const double Began = FPlatformTime::Seconds();
 	ON_SCOPE_EXIT { DrawMs += (FPlatformTime::Seconds() - Began) * 1000.0; };
 	FVector Eye = FVector::ZeroVector;
-	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0)) Eye = Cam->GetCameraLocation();
-	const bool bStill = GetWorld()->IsPaused();
+	FVector EyeFwd = FVector::ForwardVector;
+	bool bHaveCam = false;
+	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	{
+		Eye = Cam->GetCameraLocation();
+		EyeFwd = Cam->GetCameraRotation().Vector();
+		bHaveCam = true;
+	}
+	const bool bStill = GetWorld()->IsPaused() || FSpeedLab::bNoSurferAnim;
+	const float NearScale = FMath::Max(FSpeedSwitches::CrowdNear, 0.1f);
 	const auto Frame = [](const FClip& C, float Time)
 	{
 		const float Last = FMath::Max(C.Count - 1.f, 0.f);
@@ -1398,15 +1434,27 @@ void ACrowd::Draw(float Dt)
 		const FTransform Tf(Turn * Art, At, FVector(S.Size));
 		const FTransform Was(Turn * Art, bStill ? At : At - (S.Pos - S.Was), FVector(S.Size));
 
-		const float Far = FVector::Dist(Eye, Special.SeenAt(S)) / FMath::Clamp(K.Wide, 0.7f, 1.8f);
-		int32 L = Far < 1200.f ? 0 : Far < 3000.f ? 1 : Far < 6000.f ? 2 : 3;
+		const FVector SeenPos = Special.SeenAt(S);
+		const bool bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, SeenPos, 350.f, 0.22f);
+		if (!S.bDead && bFront) ++FSpeedLab::CurSurfersSeen;
+		if (FSpeedLab::bCullBehindCam && !bFront) continue;
+		const float RawDist = FVector::Dist(Eye, SeenPos);
+		if (FSpeedLab::bCullFarAway && RawDist > FSpeedLab::FarCutoffCm) continue;
+		const float Far = RawDist / FMath::Clamp(K.Wide, 0.7f, 1.8f);
+		int32 L = Far < 1200.f * NearScale ? 0 : Far < 3000.f * NearScale ? 1 : Far < 6000.f * NearScale ? 2 : 3;
 		FInstancePool* Pools = K.Looks[FMath::Min(S.Model, K.Looks.Num() - 1)].Pools;
 		while (L > 0 && !Pools[L].Mesh) --L;
-		float A = Frame(K.Clips[(int32)S.LastClip], S.LastClipTime), B = Frame(C, S.ClipTime), Blend = S.ClipBlend;
-		Newer.Dress.Jiggle(S, Now, B);
-		Newer.Chains.Pose(S, A, B, Blend);
-		Special.Pose(S, A, B, Blend);
-		Fresh.Pose(S, A, B, Blend);
+		float A = 0.f, B = 0.f, Blend = 1.f;
+		if (!FSpeedLab::bNoSurferAnim)
+		{
+			A = Frame(K.Clips[(int32)S.LastClip], S.LastClipTime);
+			B = Frame(C, S.ClipTime);
+			Blend = S.ClipBlend;
+			Newer.Dress.Jiggle(S, Now, B);
+			Newer.Chains.Pose(S, A, B, Blend);
+			Special.Pose(S, A, B, Blend);
+			Fresh.Pose(S, A, B, Blend);
+		}
 		const float Fade = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
 		const float Ice = Stiff(S) ? 1.f : Now < S.FrozenUntil || Now < S.SlowUntil ? 0.35f : 0.f;
 		Newer.Dress.Add(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });

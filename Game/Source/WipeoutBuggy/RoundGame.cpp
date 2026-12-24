@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Endless.h"
 #include "WhistlerAct.h"
@@ -324,15 +325,16 @@ void ARoundGame::Tick(float Dt)
 		const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt / 0.034f), 1, 4);
 		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(Dt / Steps);
 	}
+	if (!FSpeedLab::bNoTowerParts)
 	{
 		const FFrameCost::FScope Its(FFrameCost::TowerParts);
 		for (ATowerActor* T : Towers) T->Animate(bPaused ? FApp::GetDeltaTime() : Dt, bPaused);
 		if (WaterTank) WaterTank->Animate(Dt, *this);
 	}
-	if (Sounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bPaused ? FApp::GetDeltaTime() : Dt); }
-	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(Dt); }
-	{ const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(Dt); Thrower->Draw(Dt); }
-	{ const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
+	if (Sounds && !FSpeedLab::bNoSounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bPaused ? FApp::GetDeltaTime() : Dt); }
+	if (!FSpeedLab::bNoSurferDraw) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(Dt); }
+	if (!FSpeedLab::bNoWeaponsDraw) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(Dt); Thrower->Draw(Dt); }
+	if (!FSpeedLab::bNoShots) { const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
 }
 
 void ARoundGame::Fight(float Dt)
@@ -362,16 +364,23 @@ void ARoundGame::Fight(float Dt)
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
 	if (bRunning)
 	{
-		{ const FFrameCost::FScope Its(FFrameCost::Towers); for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt); }
-		if (Buggy) { const FFrameCost::FScope Its(FFrameCost::Car); DriveIntoSurfers(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
-		FMax::Advance(*this, Dt);
-		FShore::Advance(*this, Dt);
+		if (!FSpeedLab::bNoTowerAim) { const FFrameCost::FScope Its(FFrameCost::Towers); for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt); }
+		if (Buggy)
+		{
+			const FFrameCost::FScope Its(FFrameCost::Car);
+			if (!FSpeedLab::bNoWorldPhysics) DriveIntoSurfers(Dt);
+			Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt);
+		}
+		if (!FSpeedLab::bNoTowerAim) { FMax::Advance(*this, Dt); FShore::Advance(*this, Dt); }
 	}
-	{ const FFrameCost::FScope Its(FFrameCost::Weapons); Weapons->Advance(Dt); }
-	if (bRunning) FHandbags::Advance(*this, Dt);
-	Trick.Advance(*this, Dt);
-	if (bRunning && !IsOver()) FNewCars::Advance(*this, Dt);
-	Thrower->Advance(Dt);
+	if (!FSpeedLab::bNoWeaponsThink)
+	{
+		{ const FFrameCost::FScope Its(FFrameCost::Weapons); Weapons->Advance(Dt); }
+		if (bRunning) FHandbags::Advance(*this, Dt);
+		Trick.Advance(*this, Dt);
+		if (bRunning && !IsOver()) FNewCars::Advance(*this, Dt);
+		Thrower->Advance(Dt);
+	}
 	// The Dance floor's Drop: everything fires at once and reloads from there.
 	if (FTheDrop::Take() && bRunning) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
 	{
@@ -385,16 +394,22 @@ void ARoundGame::Fight(float Dt)
 	}
 	{
 		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Waters_Tornadoes_Drops);
-		MoveWaters(Dt);
-		MoveTornadoes(Dt);
+		if (!FSpeedLab::bNoTowerFx)
+		{
+			MoveWaters(Dt);
+			MoveTornadoes(Dt);
+		}
 		MoveDrops(Dt);
 	}
-	for (FJet& J : Jets) J.Time += Dt;
-	Jets.RemoveAll([](const FJet& J) { return J.Time > 0.3f; });
-	for (FSnowRow& S : Snow) S.Time += Dt;
-	Snow.RemoveAll([](const FSnowRow& S) { return S.Time > S.Seconds; });
+	if (!FSpeedLab::bNoTowerFx)
+	{
+		for (FJet& J : Jets) J.Time += Dt;
+		Jets.RemoveAll([](const FJet& J) { return J.Time > 0.3f; });
+		for (FSnowRow& S : Snow) S.Time += Dt;
+		Snow.RemoveAll([](const FSnowRow& S) { return S.Time > S.Seconds; });
+	}
 	if (AEndless* E = AEndless::Of(this)) E->Advance(Dt);
-	{ const FFrameCost::FScope Its(FFrameCost::Shots); Effects->Advance(Dt); }
+	if (!FSpeedLab::bNoShots) { const FFrameCost::FScope Its(FFrameCost::Shots); Effects->Advance(Dt); }
 	if (bRunning) CheckEnd();
 }
 
