@@ -44,6 +44,9 @@ The same switches are in the F1 menu.
 
 ## Where it stands
 
-- **Built:** the buggy (10 pieces, 1 material) and 27 ground, rock and house paints, both made in Unreal 5.9 in the cloud. The code compiles.
-- **Not checked yet:** how it looks, and any time in milliseconds.
-- **Next:** count orders in the game with `-SpeedCompare=OneCar`, compare pictures from the car, then the plants, then the tank.
+![The buggy before and after](buggy.jpg)
+
+- **The buggy works.** 10 pieces, 1 material, and all of them switch over live in the game. The pictures show only the plain colours, without light. They match, and the shape is the same model. Metal, gloss and glow still need a look on a real graphics card. The stripe on the bonnet looks sharper after, probably because the old picture hadn't fully loaded in the cloud.
+- **The ground:** 27 ground, rock and house paints are made in Unreal, not compared yet.
+- **No time in milliseconds is measured yet.** That needs the PC.
+- **Next:** the plants, then the tank, then pictures of the ground.
