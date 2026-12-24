@@ -2,7 +2,7 @@
 
 **A suggestion from an agent in the cloud, 24 December 2026. Nothing here is decided, and nothing here is measured on the PC yet.** The cloud has no graphics card, so every saving below is a guess until the PC has run its line. All settings were checked against the source of Unreal 5.9: they exist and can be changed while the game runs.
 
-**Where the code stands (24 December, 16:20 UTC):** it compiles, and `ShadowTurns`, `ShadowStandIns`, `NoNanite` and two `-SpeedTry` tests ran through `crowd_700` in the cloud without a crash or an unknown setting. That run had a pretend graphics card that draws nothing, so it says nothing about savings or looks. Next: the PC measures them and takes pictures.
+**Where the code stands (24 December, 16:13 UTC):** it compiles, and `ShadowTurns`, `ShadowStandIns`, `NoNanite` and two `-SpeedTry` tests ran through `crowd_700` in the cloud without a crash or an unknown setting. That run had a pretend graphics card that draws nothing, so it says nothing about savings or looks. Pictures with light and shadows didn't finish in the cloud, two tries. Next: the PC measures them and takes the pictures with `-SpeedShots`.
 
 ## How to run them
 
