@@ -6,6 +6,7 @@ Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ig
 
 | Package | What | Size |
 |---|---|---:|
+| **`big-phony/ArtCache`** | Big Phony with all his upgrades, Nana's Handbag with the two smaller ones and the teeth, and the surfers who tug at them | 50 MB |
 | **`bosses`** | Five new bosses with their loose pieces: Lord Thermidor, Big Brenda, Excess Baggage, Cuckoo Klaus and Planet Gouda. And the kite captain, the shark rider and the surfer king | 229 MB |
 | **`dragster-and-surprises/ArtCache`** | The dragster with its ghost, the six small surprises, and the lifeguards who carry off crowd carriers and wrestle bosses | 86 MB |
 | **`newest/ArtCache`** | Tank Topps with his shirts, Clamantha with Mr. Please, Sublet with the three small crabs, Norbert with his buses, the lawnmower, the bumper car, the swan boat, the stretch limo, the bases for slopes, and what merged towers do to big enemies | 476 MB |
@@ -23,7 +24,42 @@ Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ig
 
 Nothing here starts Blender. The import lines start Unreal.
 
-## The newest: Lord Thermidor, Big Brenda, Excess Baggage, Cuckoo Klaus and Planet Gouda
+## The newest: Big Phony
+
+`Decoy` in the tables. Everything is made with the scripts of the branch `big-phony` at `4652b93b`, after the list in its `docs/big-phony/export.md`, so his import needs that branch, or `next` once it's merged.
+
+**1. Fetch and copy.** From the top folder of the repo, in PowerShell:
+
+```
+git fetch origin claude/project-thread-05kvdb
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/big-phony
+tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
+Remove-Item Game\Saved\export.tar
+Copy-Item Game\Saved\big-phony\ArtCache\* Game\ArtCache -Recurse -Force
+```
+
+**2. Bake and import.** From `Game\Tools`, one after the other:
+
+```
+.\Import-Weapons.ps1 -Step bake
+.\Import-Art.ps1 -Only round -NoBlender
+.\Import-Weapons.ps1 -Step import
+```
+
+**What's in it:** `round/Decoy` with his 87 parts, each with two lighter versions, his two pictures and `pieces.json`. And in `weapons/glb` the files `nanas-handbag.glb` and `surfer-tug.glb`. His 22 moves need no file: the import reads them from `art/decoy-tower/moves.json` and `art/road-items/phony-bag-moves.json`. His 15 menu pictures were in `next` already.
+
+**Checked**
+
+- All parts in all three versions have the triangles and the size of their `.blend`. A few lighter ones have up to 13 triangles fewer, because the export drops those without any area.
+- The import's own scripts make all 22 moves from the files. His own 14 are the same as before at every key they had, and all other towers' moves stay as they are.
+- The three bags, what flies out of them and the teeth are at most 4 mm off their `.blend`, in all 27 clips, looked at in five frames each. `Surfer_Tug` moves like in its file.
+- He was put together from these files alone and looked at with each way to throw: purse in hand, bag in hand, just before letting go, punched, and out of the souvenir shop.
+
+**Good to know:** from 150 m away, his parachute has no strings. That's how the lightest version in the art is. And the new pattern for repeating clips also catches `Dog_Tug` of the gift wrap, which is meant to go round.
+
+**Not checked:** the import in Unreal, and the PowerShell lines on Windows.
+
+## Before that: Lord Thermidor, Big Brenda, Excess Baggage, Cuckoo Klaus and Planet Gouda
 
 The models are those of pull requests 187, 188, 190, 192 and 195, and the names and numbers are those the code in pull request 185 asks for. Nothing here changes a model or the code.
 
