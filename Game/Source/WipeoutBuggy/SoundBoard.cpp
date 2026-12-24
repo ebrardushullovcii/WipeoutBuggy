@@ -195,6 +195,7 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 	if (CName < 0 || CVersions < 0) return;
 	const TSet<FString> Known(RoundPreload::NamesIn(TEXT("Sound")));
 	TArray<FSoftObjectPath> Paths;
+	int32 First = 0;
 	for (int32 i = 1; i < Rows.Num(); ++i)
 	{
 		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
@@ -216,7 +217,7 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		if (S.GroupGap > 0.f) Groups.Add(S.Group, -100.0);
 		if (S.Files.IsEmpty()) continue;
 		// The music and what the car, the menus and the start of a round play come first.
-		if (S.bLoop || S.bMusic || S.bAlways) Paths.Insert(S.Files, 0); else Paths.Append(S.Files);
+		if (S.bLoop || S.bMusic || S.bAlways) { Paths.Insert(S.Files, 0); First += S.Files.Num(); } else Paths.Append(S.Files);
 		All.Add(FName(*Name), MoveTemp(S));
 	}
 	VoicePool.Reset(); VoicePlays.Reset();
@@ -241,7 +242,7 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		}
 	}
 	if (Paths.IsEmpty()) return;
-	if (!bRace && RoundPreload::How == RoundPreload::EHow::Round) { FRoundArt::Sounds(MoveTemp(Paths)); return; }
+	if (!bRace && RoundPreload::How == RoundPreload::EHow::Round) { FRoundArt::Sounds(MoveTemp(Paths), First); return; }
 	Coming = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate(), FStreamableManager::DefaultAsyncLoadPriority + 2);
 	if (RoundPreload::How != RoundPreload::EHow::Round && Coming) Coming->WaitUntilComplete(); // as before: all of them before the first picture
 }
@@ -252,6 +253,14 @@ USoundWave* USoundBoard::LoadedFile(const FSound& S, int32 Index)
 	USoundWave* Now = Cast<USoundWave>(S.Files[Index].TryLoad());
 	if (Now) Keep.Add(Now);
 	return Now;
+}
+
+USoundWave* USoundBoard::FileIfHere(const FSound& S, int32 Index)
+{
+	const FSoftObjectPath& File = S.Files[Index];
+	if (USoundWave* Here = Cast<USoundWave>(File.ResolveObject()); Here && !Here->HasAnyFlags(RF_NeedLoad | RF_NeedPostLoad)) return Here;
+	if (!Wanted.Contains(File)) Wanted.Add(File, UAssetManager::GetStreamableManager().RequestAsyncLoad(File, FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority));
+	return nullptr;
 }
 
 UAudioComponent* USoundBoard::AcquireVoice()
@@ -377,8 +386,24 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	const float Tone = Pitch * (1.f + FMath::FRandRange(-S->Pitch, S->Pitch));
 	if (Heard) Heard(S->Files[Pick].GetAssetName(), At, Volume, Tone);
 	if (!GEngine->UseSound()) return;
-	USoundWave* Wave = LoadedFile(*S, Pick);
-	if (!Wave) return;
+	if (USoundWave* Wave = FileIfHere(*S, Pick)) { Voice(Name, Wave, At, Volume, Tone, From); return; }
+	// In the first seconds of a level it may still be on its way. Then it starts as soon as it's here, unless its moment is over. Music goes on from where it would be by then.
+	const TSharedPtr<FStreamableHandle> Way = Wanted.FindRef(S->Files[Pick]);
+	if (!Way || !Way->IsLoadingInProgress()) return;
+	TOptional<FVector> Where; if (At) Where = *At;
+	const FSoftObjectPath File = S->Files[Pick]; const bool bTune = S->bMusic;
+	Way->BindCompleteDelegate(FStreamableDelegate::CreateWeakLambda(this, [this, Name, File, Where, Volume, Tone, From, Now, bTune]
+	{
+		const float Since = float(FPlatformTime::Seconds() - Now);
+		USoundWave* Come = Cast<USoundWave>(File.ResolveObject());
+		if (Come && Place && Since < (bTune ? 2.f : .4f)) Voice(Name, Come, Where.IsSet() ? &Where.GetValue() : nullptr, Volume, Tone, bTune ? From + Since : From);
+	}));
+}
+
+void USoundBoard::Voice(FName Name, USoundWave* Wave, const FVector* At, float Volume, float Tone, float From)
+{
+	FSound* S = Find(Name);
+	if (!S) return;
 	const bool bIsMusic = bFast ? S->bMusic : Name.ToString().StartsWith(TEXT("music"));
 	const float TargetVol = Volume * (At ? EffectVolume * FGameSettings::Live.Effects : (bIsMusic ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects));
 	UAudioComponent* C = nullptr;
@@ -431,7 +456,7 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
 		TObjectPtr<UAudioComponent>& C = Loops.FindOrAdd(Name);
 		if (!C)
 		{
-			USoundWave* Wave = LoadedFile(*S, 0);
+			USoundWave* Wave = FileIfHere(*S, 0);
 			if (!Wave) return;
 			Wave->bLooping = true;
 			C = UGameplayStatics::SpawnSound2D(Place, Wave, FMath::Max(S->Level, 0.001f), 1.f, 0.f, nullptr, false, false);
@@ -450,7 +475,7 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
 	if (!C)
 	{
 		if (S->Level <= 0.f) return;
-		USoundWave* Wave = LoadedFile(*S, 0);
+		USoundWave* Wave = FileIfHere(*S, 0);
 		if (!Wave) return;
 		Wave->bLooping = true;
 		C = UGameplayStatics::SpawnSound2D(Place, Wave, FMath::Max(S->Level, 0.001f), 1.f, 0.f, nullptr, false, false);
@@ -540,13 +565,16 @@ void USoundBoard::Music(float Dt)
 	}
 	const float From[4] = { 0.f, .15f, .4f, .75f };
 	const bool bRush = Round->Wave() == Round->WaveCount() && Round->WaveInfo() && Round->WaveInfo()->Rush() && Since > Round->WaveInfo()->Rush()->StartSecond;
+	// The four layers run side by side, so none of them starts before all are here.
+	bool bLayers = true;
+	if (GEngine && GEngine->UseSound()) for (const TCHAR* L : Layers) if (const FSound* S = Find(L); S && !Loops.FindRef(L)) bLayers &= FileIfHere(*S, 0) != nullptr;
 	for (int32 i = 0; i < 4; ++i)
 	{
 		const bool bOpen = bFight && Since > 2.05 && (i == 0 || bRush || Wild >= From[i]);
 		if (bOpen) LayerOpened[i] = Now;
 		const bool bHeld = bFight && (bOpen || (LayerOpened[i] > 0.0 && Now - LayerOpened[i] < 12.0 && LayerOpened[i] > Round->News.WaveStarted));
 		const float Level = Round->IsOver() || Round->Mood == 2 ? 0.f : Round->IsBuilding() || Round->Mood ? 0.001f : bHeld ? 1.f : 0.001f;
-		Loop(Layers[i], Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
+		if (bLayers) Loop(Layers[i], Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
 	}
 	static const FName BossMusic(TEXT("music_battle_5_boss")), BuildMusic(TEXT("music_build"));
 	Loop(BossMusic, (Round->Crowd()->Boss() || bBossEarly) && !Round->IsOver() ? (Round->IsBuilding() ? 0.001f : Duck) : 0.f, Dt, 1.5f);

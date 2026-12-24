@@ -22,7 +22,7 @@ class FFireTornadoAct : public FStormAct
 
 	virtual const FLook& Style() const override
 	{
-		static const FLook L = { "FireTornado", "FireTornado_Appear", "FireTornado_Loop", "FireTornado_Vanish", "fire_tornado_start", "fire_tornado_loop", "fire_tornado_end", 600.f, FLinearColor(1.f, 0.42f, 0.08f), 4 };
+		static const FLook L = { "FireTornado", "FireTornado_Appear", "FireTornado_Loop", "FireTornado_Vanish", "fire_tornado_start", "fire_tornado_loop", "fire_tornado_end", 600.f, FLinearColor(1.f, 0.42f, 0.08f), 4, FLinearColor(1.f, 0.12f, 0.02f) };
 		return L;
 	}
 	virtual void Singe(FSurfer& S) override { S.HotUntil = FMath::Max(S.HotUntil, Now() + 1.2); }

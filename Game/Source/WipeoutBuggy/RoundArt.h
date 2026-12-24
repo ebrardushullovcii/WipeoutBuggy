@@ -18,13 +18,19 @@ public:
 	static void Start(ARoundGame& Round);
 	/** Everyone who can walk around on this map, all at once instead of one after the other. Waits for them. */
 	static void FetchCrowd(FName Map);
-	/** Every round plays from the same sounds. They come a few per picture, in this order, and stay in memory from one map to the next. */
-	static void Sounds(TArray<FSoftObjectPath>&& Files);
+	/** Every round plays from the same sounds. The First ones come right away, the others a few per picture, in this order, and stay in memory from one map to the next. */
+	static void Sounds(TArray<FSoftObjectPath>&& Files, int32 First);
 	/** How many things and pools are still to come. */
 	static int32 Left();
 
 	/** True when Start brings the pieces of this world's props, so they don't have to load all of them by themselves. */
 	static bool Brings(const UWorld* World);
+	/** A set of props that was made after the round began, for example with the first handbag: its pieces come in the background too. */
+	static void Join(FPropArt& Art, const UWorld* World);
+	/** This piece is wanted soon, so it comes before the others. False if there is no round to bring it. */
+	static bool Soon(FPropArt& Art, FName Piece, const FString& Mesh, const UWorld* World);
+	/** Two towers are about to merge. Where merging is allowed, everything for it is here already. Saved games and tests merge without that, and then this fetches the tower and all it throws at once, instead of one by one in the seconds after. */
+	static void Merging(const ARoundGame& Round, FName Merged);
 	/** Something made for another map: BuilderDesert at the coast, Tent_Dam in the desert. */
 	static bool IsForOtherMap(const FString& Name, FName Map);
 	/** The same, and also something from the coast that this map has its own of. Has says whether a name exists. */

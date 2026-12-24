@@ -8,14 +8,16 @@ A suggestion by an agent, 24 December. What a round loads, what it no longer loa
 
 1. The picked towers with all their upgrades, and this map's tower base.
 2. The things of the weapons, surfers, bosses and road items that this map and this car can show.
-3. The pictures of the screens, without those of towers nobody picked.
-4. Merged towers, only once endless mode starts or merging is allowed in every round, and only those the picked towers can become.
+3. The pictures of the screens, without those of the menus, other maps and towers nobody picked. The big cards at the end come when the round is over.
+4. Merged towers, only once endless mode starts or merging is allowed in every round, and only those the picked towers can become. A merge in a saved game or a test brings its own files, all at once.
 
-The surfers come before the first picture, all at once, without the looks that belong to other maps. The sounds come in the background, with music, loops and important ones first.
+The surfers come before the first picture, all at once, without the looks that belong to other maps. What stands around on the map from the start, such as the finds and the gulls, comes with them, and so do the fonts and the few pictures that every sign is made of. The sounds come in the background, with music, loops and important ones first.
 
-**Nothing can be missing.** Whatever isn't here when it's needed is loaded on the spot, as before. When the next round has everything of its own, the last round's is let go.
+**Nothing can be missing.** A model that isn't here when it's needed is loaded on the spot, as before. A sound or a picture on a screen comes in the background instead, so the game doesn't stop for it. A sound then starts a moment later, or not at all if its moment is over after 0.4 seconds. The four layers of the battle music start together, once all four are here. When the next round has everything of its own, the last round's is let go.
 
-In F1, **Loading & memory** shows how long the level took, what's still on its way and what lies in memory. It also switches between the three ways to load: only this round's, everything there is, or each thing when it first shows. `-LoadHow=2`, `1` and `0` do the same on the command line.
+In F1, **Loading & memory** shows how long the level took, what's still on its way, how many files the game stopped and waited for, and what lies in memory. It also switches between the three ways to load: only this round's, everything there is, or each thing when it first shows. `-LoadHow=2`, `1` and `0` do the same on the command line.
+
+**For whoever adds something:** a set of props that a round sets up later joins by itself (`FRoundArt::Join`), and `FPropArt::Need` fetches a piece in the background. A copy of a screen's picture needs `Sign::PictureToKeep`, because `Sign::Picture` may still be empty. In the log, `the game waited for` names every file that held up the game.
 
 ## Test on the PC
 
@@ -26,7 +28,7 @@ WipeoutBuggy.exe -LoadTest=Coast+Redwater+Dam+Ship+Coast -LoadHow=1 -LoadTag=all
 WipeoutBuggy.exe -LoadTest=Coast+Redwater+Dam+Ship+Coast -LoadHow=2 -LoadTag=round
 ```
 
-The files are `all.json` and `round.json` in `Saved/LoadTests`. For each map they say how long it took to open (`open_ms`), which part of that took how long (`steps_ms`), the longest picture afterwards, the memory, the parts in the world, and the biggest pictures and models. The coast comes twice, so the second time shows what stays behind.
+The files are `all.json` and `round.json` in `Saved/LoadTests`. For each map they say how long it took to open (`open_ms`), which part of that took how long (`steps_ms`), the longest picture afterwards, the files the game stopped and waited for (`waited_for`), the memory, the parts in the world, and the biggest pictures and models. The coast comes twice, so the second time shows what stays behind. The log names each picture over 60 ms. In a test with the editor, the longest one right after opening is Unreal listing its own files (`Asset Registry Tick` in a trace, 217 to 274 ms on later maps in the cloud). A packaged game has that list ready.
 
 Then play one round with `-LoadHow=2`, build each of the four towers, open a chest and look for a hitch at each first time.
 

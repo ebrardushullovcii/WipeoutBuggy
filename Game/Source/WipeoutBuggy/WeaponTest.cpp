@@ -49,6 +49,7 @@ void AWeaponTest::Begin(const FString& What)
 	if (bReach) { bCover = true; Every = 0.f; FWeaponShow::bMeter = FWeaponShow::bReach = true; }
 	if (int32 View = 0; FParse::Value(L, TEXT("ViewMode="), View)) { FCalmView::bOn = View != 1; FCalmView::bGrows = View != 2; FDriversView::bFade = View != 3; }
 	bQuick = FParse::Param(L, TEXT("Quick"));
+	FParse::Value(L, TEXT("FilmFrom="), FilmFrom);
 	FParse::Value(L, TEXT("ViewLate="), FCalmView::Pretend);
 	if (int32 Clear = 1; FParse::Value(L, TEXT("ClearFight="), Clear)) FClearFight::bOn = Clear != 0;
 	FString Text, FFmpeg;
@@ -257,7 +258,7 @@ void AWeaponTest::Tick(float Dt)
 	Drive(Dt);
 	if (bReach) MeasureReach(Dt);
 	// The last third from above, about as high as a tower
-	bAbove = !bCover && Clock > Seconds * 0.66f;
+	bAbove = !bCover && FilmFrom < 0.f && Clock > Seconds * 0.66f;
 	if (bCover && Dt > 0.f)
 	{
 		double Now = 0.; for (const TPair<FName, double>& M : FWeaponShow::Metered) Now += M.Value;
@@ -285,7 +286,12 @@ void AWeaponTest::Tick(float Dt)
 		LastDealt = Dealt;
 		if (UGameViewportClient* View = GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !bNow;
 	}
-	if (bNow) { NextShot = FMath::Max(NextShot + Every, bQuick ? Clock + Every * 0.5f : 0.f); Shot(FString::Printf(TEXT("%s%d_%s_%02d"), *Items[At].Weapon.ToString(), Items[At].Level, bAbove ? TEXT("above") : TEXT("seat"), Taken++)); }
+	if (FilmFrom >= 0.f)
+	{
+		bNow = Clock >= FilmFrom;
+		if (UGameViewportClient* View = GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !bNow;
+	}
+	if (bNow) { NextShot = FMath::Max(NextShot + Every, bQuick ? Clock + Every * 0.5f : 0.f); Shot(FString::Printf(TEXT("%s%d_%s_%03d"), *Items[At].Weapon.ToString(), Items[At].Level, bAbove ? TEXT("above") : TEXT("seat"), Taken++)); }
 	if (Clock >= Seconds) Next();
 }
 

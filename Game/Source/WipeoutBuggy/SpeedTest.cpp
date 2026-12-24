@@ -46,6 +46,7 @@
 #include "Sea.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "SpeedCam.h"
 #include "SpeedPieces.h"
 #include "SpeedSwitches.h"
 #include "SunShadows.h"
@@ -970,6 +971,7 @@ void ASpeedTest::Tick(float Dt)
 	{
 		TopUpCrowd(*Scene);
 		DriveLoop(*Scene, Dt);
+		FSpeedCam::Frame(Player(), Round, Car, *Scene, Clock, Dt);
 		if (Scene->Like == "endgame" && bDustinReady)
 		{
 			if (ASurprises* Surp = ASurprises::Of(Round))

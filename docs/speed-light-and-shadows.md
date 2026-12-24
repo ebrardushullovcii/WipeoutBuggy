@@ -136,7 +136,7 @@ On the PC, the drawing thread stood still for 3.3 to 3.8 ms while it found out w
 
 **To see that nothing goes missing**, film both next to each other. Watch for things that pop up late behind towers:
 
-`python Game/Tools/film_looks.py --game "<WipeoutBuggy.exe>" --scene towers_35 --out <folder> --look "Asking:" --look "Card alone: -SpeedOn=OccNone=1"`
+`.\Compare-Looks.ps1 -Scenes towers_35 -Looks 'Asking: Ultra; Card alone: Ultra, OccNone=1'` (in `Game\Tools`, see [compare-looks.md](compare-looks.md))
 
 ### What no sun shadows at all would bring
 
@@ -152,7 +152,7 @@ A game without any shadows looks as if everything floats. So the switch **`SoftS
 - **What gets lost:** real outlines, shadows on walls and on other things, and the buggy getting darker when it drives into the shadow of a rock. A spot also lies flat, so on steep ground its far end can sink in.
 - **Off unless somebody turns it on.** F1 > Light & shadows > "Long soft spots on the ground, no sun shadows", and next to it how dark they are.
 - **Not measured yet.** The table is what leaving out the shadows brings. The spots cost a bit of that, the PC has to say how much: `-SpeedTest=crowd_700+merged_crowd+towers_35 -SpeedCompare=SoftSpots`.
-- **To look at it moving:** `python Game/Tools/film_looks.py --game "<WipeoutBuggy.exe>" --scene crowd_700 --out <folder> --look "Now:" --look "Soft spots: -SpeedOn=SoftSpots=1" --look "Fast: -SpeedOn=FastMode=100"`
+- **To look at it moving:** `.\Compare-Looks.ps1 -Scenes race_saltrush,crowd_700 -Looks 'Ultra; Soft spots: Ultra, SoftSpots=1; Fast + spots: Fast, SoftSpots=1'`
 
 ## The drawing thread waits for the card
 

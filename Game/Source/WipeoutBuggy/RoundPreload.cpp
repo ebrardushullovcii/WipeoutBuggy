@@ -277,10 +277,10 @@ namespace RoundPreload
 		const FString Path = FString(TEXT("/Game/Art/")) + Folder;
 		if (IAssetRegistry* Registry = IAssetRegistry::Get())
 		{
-			if (Registry->IsLoadingAssets()) Registry->ScanPathsSynchronous({ Path }, false);
+			// A game that isn't packaged knows only what it has loaded so far, until somebody looks into the folder.
+			if (!FPlatformProperties::RequiresCookedData()) Registry->ScanPathsSynchronous({ Path }, false);
 			TArray<FAssetData> Found;
 			Registry->GetAssetsByPath(FName(*Path), Found, false);
-			if (Found.IsEmpty()) { Registry->ScanPathsSynchronous({ Path }, false); Registry->GetAssetsByPath(FName(*Path), Found, false); } // a game that isn't packaged hasn't looked yet
 			for (const FAssetData& A : Found) Names.Add(A.AssetName.ToString());
 		}
 		return Names;

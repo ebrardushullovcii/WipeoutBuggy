@@ -30,6 +30,8 @@ public:
 		/** The longest picture after that, and how many took over 33 ms. */
 		double Longest = 0.0;
 		int32 Slow = 0;
+		/** The files that the whole game stopped and waited for after the level had opened. */
+		TArray<FString> Waited;
 		TArray<TPair<FString, double>> Steps;
 		/** The whole game, in MB. */
 		double Used = 0.0;

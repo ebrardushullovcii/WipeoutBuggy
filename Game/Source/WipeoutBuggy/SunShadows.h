@@ -52,7 +52,7 @@ struct FSunShadowMapProfile
 	float FarDistanceCm = 95000.f;
 	int32 ReuseInterval = 3;
 	int32 FarInterval = 6;
-	int32 DynamicCascadeMask = 3;
+	int32 DynamicCascadeMask = 1;
 	float RadiusThreshold = 0.025f;
 };
 

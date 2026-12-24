@@ -58,5 +58,7 @@ private:
 	TArray<FPiece*> ActivePieces;
 	AActor* Owner = nullptr;
 	TSharedPtr<struct FStreamableHandle> Loading;
+	/** Those that are made as soon as Loading is done. */
+	TArray<FName> Coming;
 	bool bLastHideEmpty = true;
 };
