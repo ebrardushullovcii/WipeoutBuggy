@@ -1,11 +1,12 @@
 Name,Table,Row,Column,Before,Now,Why
-difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.55,Easy stays easy and hard stays fair now that the waves are tougher
-difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.6,Beginners should win most rounds on easy
-difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.55,Beginners should win most rounds on easy
-difficulties_Hard_EnemyHealth,difficulties,Hard,EnemyHealth,1.4,1.5,On hard only a really good plan wins about half of the rounds
+difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.45,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.5,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.45,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_EnemyCount,difficulties,Easy,EnemyCount,0.9,0.75,"Easy stays easy, also for somebody who picks badly"
+difficulties_Hard_EnemyHealth,difficulties,Hard,EnemyHealth,1.4,1.6,On hard only a really good plan wins about half of the rounds
 difficulties_Hard_BossHealth,difficulties,Hard,BossHealth,1.4,1.7,On hard only a really good plan wins about half of the rounds
-difficulties_Hard_EnemyDamage,difficulties,Hard,EnemyDamage,1.15,1.4,On hard only a really good plan wins about half of the rounds
-difficulties_Hard_EnemyCount,difficulties,Hard,EnemyCount,1.1,1.2,On hard only a really good plan wins about half of the rounds
+difficulties_Hard_EnemyDamage,difficulties,Hard,EnemyDamage,1.15,1.5,On hard only a really good plan wins about half of the rounds
+difficulties_Hard_EnemyCount,difficulties,Hard,EnemyCount,1.1,1.3,On hard only a really good plan wins about half of the rounds
 enemies_Surfer_Health,enemies,Surfer,Health,9,6,A new buggy's ram still wipes out a plain surfer
 enemies_Surfer_Speed,enemies,Surfer,Speed,4,6,A side without enough towers now costs water
 enemies_SurferNoodles_Speed,enemies,SurferNoodles,Speed,4,6,A side without enough towers now costs water
