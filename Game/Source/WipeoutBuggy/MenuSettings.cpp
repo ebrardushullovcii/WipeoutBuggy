@@ -290,7 +290,8 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 		FSlateDrawElement::MakeBox(P.Out, ++P.Layer, P.Geo.ToPaintGeometry(Size, FSlateLayoutTransform(Box)), View.Get(), ESlateDrawEffect::None, FLinearColor(Light, Light, Light));
 		if (Key == "bright" && V > 100) P.Fill(Box, Size, FLinearColor(1, 1, 1, (V - 100) / 180.f));
 		const float K = Key == "hud" ? V / 100.f : 1.f;
-		if (Key != "ctr" && Key != "count")
+		if (Key == "signs" && V == 0) P.Piece(TEXT("life-ring-6"), Box + FVector2f(12, 386 - 12 - 54), { 54, 54 });
+		else if (Key != "ctr" && Key != "count")
 		{
 			P.Plate(EPlate::Red, Box + FVector2f(16, 16), FVector2f(118, 48) * K); P.Text(TEXT("WAVE 4"), Box + FVector2f(16 + 59 * K, 16 + 11 * K), EFont::Sign, 19 * K, Cream, EAlign::Center);
 			P.Bar(Box + FVector2f(342 - 90 * K, 22), FVector2f(180, 26) * K, .84f, Water, 7);

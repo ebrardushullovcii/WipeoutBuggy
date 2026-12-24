@@ -28,6 +28,7 @@ namespace ProgressPage
 		P.Action(TEXT("Unlock everything"), [Real, Me] { if (UProfile* F = Real()) { F->UnlockEverything(); Me->Say(TEXT("Everything is unlocked. What isn't in the game yet still says so")); } });
 		P.Number(TEXT("Stars"), *FString::Printf(TEXT("of %d"), UProfile::MostStars()), NAME_None, 1, 0, UProfile::MostStars(), 0, [G] { const UProfile* F = G(); return F ? F->Stars() : 0; }, [Real](double V) { if (UProfile* F = Real()) F->SetStars(FMath::RoundToInt(V)); }).Careful();
 		P.Number(TEXT("Stars on a map for its race"), TEXT(""), "StarsForRace", 1, 1, 4, 0, [] { return UProfile::StarsForRace(); }, [](double V) { UProfile::RaceStars = FMath::RoundToInt(V); }).Starts(FGameData::Get().Rule("StarsForRace"));
+		P.Switch(TEXT("Every race is open from the start"), "AllRaces", [] { return UProfile::bAllRaces; }, [](bool b) { UProfile::bAllRaces = b; }).Starts(0).EveryCar();
 		P.Choice(TEXT("Win Sunbreak Cay (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("Easy"), TEXT("Medium"), TEXT("Hard") }; }, [] { return Hard; }, [](int32 I) { Hard = I; })
 			.OnEnter([Real, Me] { if (UProfile* F = Real()) { F->WinMap("Coast", Difficulties[Hard]); Me->Say(TEXT("Won, without a single surfer")); } });
 		P.Choice(TEXT("One garage level (Enter)"), NAME_None, [] { TArray<FString> L; for (const FName N : UProfile::Parts()) L.Add(N.ToString()); return L; }, [] { return Part; }, [](int32 I) { Part = I; })

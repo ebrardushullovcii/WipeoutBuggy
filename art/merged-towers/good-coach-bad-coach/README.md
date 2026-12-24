@@ -95,7 +95,7 @@ My suggestion: she gives more for a better jump, so a perfect one is her 10 and 
 |---|---|---:|
 | `GB_Arrow_Left` | Lime, says LEFT! | 596 |
 | `GB_Arrow_Right` | Powder blue, says RIGHT! | 877 |
-| `GB_Bonk` | Pops up where they crash | 3,680 |
+| `GB_Bonk` | Pops up where they crash. Can be read from both sides | 6,884 |
 
 None has collision.
 
@@ -186,9 +186,9 @@ The cones have no collision.
 
 | Version | Tower | Arrows and BONK | Good from |
 |---|---:|---:|---:|
-| full | 92,534 | 5,153 | 0 m |
-| LOD1 | 38,841 | 2,161 | 45 m |
-| LOD2 | 14,991 | 878 | 110 m |
+| full | 92,534 | 8,357 | 0 m |
+| LOD1 | 38,841 | 3,507 | 45 m |
+| LOD2 | 14,991 | 1,294 | 110 m |
 
 The lighter versions are in the same .blend, with `_LOD1` and `_LOD2` behind the names. The distances are a starting point.
 

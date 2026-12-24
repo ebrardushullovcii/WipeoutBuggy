@@ -41,7 +41,7 @@ public:
 	static inline float FromTowers = 14.f, FromRoads = 12.f, FromTank = 26.f, FromShips = 25.f, Uneven = 5.f, SnapTo = 18.f;
 	/** The two that cars drive through can't stand on anything higher, or nobody gets in from below. */
 	static constexpr float UnevenForGates = 2.5f;
-	static inline int32 MostTowers = 35;
+	static inline int32 MostTowers = 45;
 
 private:
 	static FBuildSpot Look(const ARoundGame& Round, const FVector2f& Pointed, FName Type);

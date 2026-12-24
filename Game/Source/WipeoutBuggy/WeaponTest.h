@@ -14,6 +14,9 @@ class ARoundGame;
  * -WeaponTest=SharkPack5+WhaleDrop3   these, at these levels   -WeaponTest=all   every weapon at levels 1 and 5   -WeaponTest=parts   the car with every part
  * -WeaponTest=loot                    a chest, the pick, a super weapon: a picture of every step
  * -WeaponTest=chaos -Surfers=300      six weapons at once in the biggest crowd: measures the frame rate   -Mix=PersonalWave+SharkPack+...  which six
+ * -Cover                              no pictures: how much of the picture and of the road ahead each weapon takes, into numbers.txt. -ViewMode=0 as it is, 1 as on 23 December, 2 the first calm version, 3 as it is without limits
+ *                                     -ViewLate=0.5  the limits as in the middle of a round
+ * -WeaponTest=SharkPack1~BeachBall1+SharkPack5~BeachBall5   with ~ several weapons are on the car at once
  * -Each=9  seconds per weapon (Seconds= belongs to the engine)   -Shots=1  seconds between pictures   -Crowd=90   -Effects=MoreAtOnce3+Bounce1   -WeaponTag=name   -WeaponVideo=file.mp4 -FFmpeg=...
  */
 UCLASS()
@@ -27,7 +30,7 @@ public:
 	virtual void Tick(float Dt) override;
 
 private:
-	struct FItem { FName Weapon; int32 Level = 5; };
+	struct FItem { FName Weapon; int32 Level = 5; TArray<FItem> With; };
 	static FItem Parse(const FString& S);
 	void Next();
 	void Drive(float Dt);
@@ -45,7 +48,12 @@ private:
 	FRandomStream Dice;
 	int32 At = -1, Surfers = 300, Crowd = 90, Step = 0, Road = 0, Taken = 0, Kills = 0;
 	float Clock = 0, Rest = 2.f, Seconds = 9.f, Every = 1.f, NextShot = 0, NextToss = 2.f;
-	bool bAbove = false, bReady = false;
+	bool bAbove = false, bReady = false, bCover = false;
+	/** Shares of the picture and of the road, a pair per frame, and how much was counted up to the last one. */
+	TArray<float> OfPicture, OfRoad;
+	double Counted = 0.;
+	/** Metres. A car that got stuck says nothing about its weapons. */
+	float Drove = 0.f;
 	TArray<float> Frames;
 	int32 Quiet = 0;
 	TArray<FString> Lines;

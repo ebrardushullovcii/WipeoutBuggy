@@ -30,6 +30,8 @@ public:
 	bool CanUpgrade(int32 Path) const;
 	int32 Price(int32 Path) const;
 	void Upgrade(int32 Path);
+	/** Reads its numbers again, with the upgrades it has. */
+	void TakeNumbers();
 	/** XP from its own fighting. */
 	void Feed(float Xp);
 	/** A full bar becomes a free upgrade. What's left over, and what it earns while that one waits, counts for the next. */

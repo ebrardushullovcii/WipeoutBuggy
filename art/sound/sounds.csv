@@ -1012,6 +1012,76 @@ gouda_hit,effects,7,False,0.33,-25,3,90,7,False,Boss: planet gouda,A shot hits t
 gouda_belly,effects,5,False,0.76,-22,3,90,5,False,Boss: planet gouda,A hit on the belly while she holds it: the whole planet wobbles.,"Her weak spot, 50% more damage",,0
 gouda_hurt,effects,5,False,0.35,-21,1,1000,6,False,Boss: planet gouda,She squeaks. For somebody this size it's a surprisingly small squeak.,About 1 hit in 6,,0
 gouda_beaten,effects,1,False,13.05,-13.5,1,0,0,True,Boss: planet gouda,"One hiccup too many. She lets go of all of it, flies loops around the sky, and what lands is a very small mouse with a piece of cheese.","On frame 1 of Wipeout. The hiccup is on frame 20, she leaves the ground on 64 and has flown out by 270, the empty suit lands after 9.4 s, then she nibbles until about 13 s",,0
+ouch_talks,effects,8,False,1.39,-24,1,3500,4,False,Auntie Ouch,"'Mind your feet, dears.' Too late, as always.","About every 14 s while somebody is near her. In 3D, 9 m up",,0
+ouch_kiss,effects,5,False,1.45,-23,2,600,5,False,Auntie Ouch,"A kiss on the head, and off to bed. In the middle of the road.","On frame 1 of send. The kiss lands at 0.50 s, the child walks off at 0.90 s",,0
+ouch_oops,effects,4,False,0.68,-24,1,2500,5,False,Auntie Ouch,"'Oh dear!' Somebody stepped on one. She's terribly sorry, and she counts again.",On frame 1 of oops,,0
+ouch_step,effects,8,False,0.3,-22.5,4,90,6,False,Auntie Ouch,"Plink, and AU! A surfer hops away on one foot. The child never even woke up.","In 3D on the urchin, at most every 0.12 s",,0
+ouch_bell,effects,3,False,0.71,-20,3,100,2,True,Auntie Ouch,"Recess! The school bell swings, once per ring.","Three times per bell: at 0.32, 0.80 and 1.22 s, a different one each time",,0
+ouch_lift,effects,3,False,1.18,-19,1,800,4,True,Auntie Ouch,Three children climb onto your bumper and buckle up. Are we there yet?,"When you drive past her, at most every 12 s",,0
+ouch_sister,effects,2,False,1.07,-18,1,500,4,True,Auntie Ouch,Big Sister sits down where they walk. She's in a mood already.,In 3D on her,,0
+ouch_sister_step,effects,5,False,0.52,-19.5,2,200,5,True,Auntie Ouch,Somebody stepped on Big Sister. She takes it personally.,For each of her steps. Every one hurts more than the last,,0
+ouch_school,effects,1,False,2.39,-14.5,1,0,0,True,Auntie Ouch,"School's out! The doors fly open, and forty children roll through the middle of the crowd.","In 3D on the crowd. The bell rings at the same time, from ouch_bell",,0
+ouch_beanbag,effects,2,False,0.73,-18,1,500,4,True,Auntie Ouch,"'Please sit down, dear.' Something soft and enormous comes up right under the strongest one.",In 3D on him. It pops after 0.45 s,,0
+ouch_beanbag_pops,effects,2,False,1.12,-13.5,1,300,4,True,Auntie Ouch,It was not a beanbag.,0.45 s after ouch_beanbag. In 3D on it,,0
+ouch_knocked,effects,1,False,1.57,-17,1,0,0,True,Auntie Ouch,"Auntie Ouch is knocked out. The chair tips over, the slippers stick up, and all her spines go limp. Everybody be good.",On frame 1 of knocked_out. The spines go limp at 0.25 s,,0
+ouch_revives,effects,1,False,1.45,-18.5,1,0,0,True,Auntie Ouch,"One slipper twitches, the spines pop back, and nothing has happened.",On frame 1 of revive. The spines are back at 0.42 s,,0
+sublet_talks,effects,8,False,1.33,-24,1,3500,4,False,Sublet,"'Location, location, location.' He says it about every spot he stands on.","About every 16 s while he's away from his square. In 3D, 9 m up",,0
+sublet_rises,effects,2,False,1.36,-20,1,400,4,True,Sublet,"He stands up with his whole house: three feet first, and then the other three.","On frame 1 of rise, 1.5 s",,0
+sublet_settles,effects,2,False,1.37,-21,1,400,4,False,Sublet,"Home again. He sits down, and all the cups find their places.","On frame 1 of settle, 1.5 s",,0
+sublet_step,effects,7,False,0.18,-26,2,90,5,False,Sublet,"Six feet and a house: tick, tack, and something in the kitchen clinks.","Every 0.12 to 0.6 s while he walks, not in the camper van",,0
+sublet_drive_loop,effects,1,True,3.2,-25,2,0,0,False,Sublet,"The camper van: a tiny engine, a big house, and everything on board swings.","In 3D on him while he drives, up to 90 m. 3.2 s",,0
+sublet_slam,effects,5,False,0.51,-18.5,2,250,5,True,Sublet,The big claw comes down flat. Sold!,"On the hit of slam, at 0.42 s",,0
+sublet_sits,effects,3,False,0.84,-16.5,1,300,4,True,Sublet,He sits down on them with a whole villa. Very central.,"On the hit of sit, at 0.72 s",,0
+sublet_burnt,effects,4,False,0.68,-25,2,200,6,False,Sublet,Housewarming: the coals hiss.,With his hits as soon as they set people on fire,,0
+sublet_keys,effects,3,False,1.1,-18.5,1,800,3,True,Sublet,You drove under him. Keys jingle: 'Follow me!' And then he follows you.,When he starts following the car,,0
+sublet_runs_over,effects,5,False,0.25,-21,3,150,6,False,Sublet,The camper van runs somebody over. He apologizes with a brochure.,At most every 0.2 s,,0
+sublet_pot,effects,6,False,0.28,-21.5,3,120,6,False,Sublet,The neighbors throw a flowerpot. It was a nice geranium.,When it lands,,0
+sublet_hotel,effects,1,False,4.07,-16,1,0,0,True,Sublet,"Check-in at the Grand Hotel. The bell, the revolving door, thirty guests, full cheeks, and check-out through the laundry chute.","On frame 1 of check_in. In from 0.5 s, full at 2.0 s, out at 3.5 s. sublet_chute goes with each guest",,0
+sublet_chute,effects,6,False,0.37,-22,4,80,6,False,Sublet,"A guest leaves through the laundry chute, without the towels.","In 3D on each one, at most every 0.12 s",,0
+sublet_pinch,effects,5,False,0.16,-22.5,3,120,7,False,Sublet,"A flatmate pinches somebody: a teapot, a boot or a bucket. Tik!",At 0.23 s of Flatmate_Pinch,,0
+sublet_posts,effects,1,False,1.53,-18,1,0,3,True,Sublet,Worldwide shipping. He tapes his own mouth shut and drills himself into the ground.,"On frame 1 of ship. Tape at 0.30 s, the drill runs from 0.70 to 1.50",,0
+sublet_digs,effects,1,False,0.5,-20,1,0,3,True,Sublet,Something is coming up under them. It's insured.,"In 3D where he comes out, 0.5 s before he does",,0
+sublet_delivered,effects,2,False,1.85,-15.5,1,0,3,True,Sublet,BAM! A parcel for everybody within fourteen metres. No signature required.,On burst of ship. He lands 0.58 s later,,0
+sublet_knocked,effects,1,False,1.95,-16.5,1,0,0,True,Sublet,"Sublet is knocked out. He slips inside, the house drops, and the shutter comes down: NO VACANCY.","On frame 1 of knocked_out. The house lands at 0.62 s, the shutter shuts at 0.90 s",,0
+sublet_revives,effects,1,False,1.72,-18,1,0,0,True,Sublet,"The shutter goes up. Under new management, and it's him again.",On frame 1 of revive. The shutter is open at 0.40 s,,0
+topps_talks,effects,8,False,1.79,-23.5,1,3500,4,False,Tank Topps,'Free shirt! One size fits nobody.' The echo is his favourite part.,When he has something to say. In 3D on him,,0
+topps_fires,effects,7,False,0.3,-23,4,50,6,False,Tank Topps,THOOMP! A rolled-up shirt leaves his snout.,"When a shirt leaves the snout, 0.5 s after frame 1 of Fire. Many quickly after each other are fine",,0
+topps_shirt_on,effects,6,False,0.78,-22,3,120,6,False,Tank Topps,"FWAP. It's over his head, it's over his knees, and now he plays for us.",In 3D on the one who gets it,,0
+topps_captain,effects,2,False,1.38,-18,1,600,3,True,Tank Topps,"The captain's armband. He grows ten centimetres, and the trumpets know it.","Instead of topps_shirt_on, for the first one in the team",,0
+topps_hits,effects,7,False,0.22,-24,3,90,7,False,Tank Topps,"Our team tackles their team. All of it is legal, he wrote the rules.","At most every 0.1 s, for all shirts together",,0
+topps_goal,effects,4,False,1.75,-20.5,1,1500,4,False,Tank Topps,"GOAL! He has no idea which sport, but it counts.","When the team beats somebody, at most every 4 s",,0
+topps_shrinks,effects,5,False,0.38,-22,3,120,6,False,Tank Topps,The shirt shrinks to the size of a sock. Substitution!,When his time in the shirt is over,,0
+topps_final_whistle,effects,2,False,1.48,-19,1,1500,2,True,Tank Topps,"The final whistle: short, short, long. Everybody gives back their shirt.",When the wave is over and the whole team shrinks at once,,0
+topps_home_game,effects,1,False,3.75,-14.5,1,0,0,True,Tank Topps,"Home Game! Boom, boom, clap, and then everybody does the wave, whether they want to or not.","On frame 1 of Wave, 3 s. The music steps back for it",,0
+topps_signs,effects,1,False,2.15,-18,1,0,3,True,Tank Topps,"He signs a shirt as big as a sail with the golden pen. A line, a loop, a dot, and the fist goes up.","On frame 1 of Sign. He writes from 0.50 to 1.35 s, the dot is at 1.56, the fist at 1.85",,0
+topps_boss_shirt,effects,2,False,1.55,-16.5,1,500,3,True,Tank Topps,The boss is wearing it. It says STAFF.,When the signed shirt lands on the boss,,0
+topps_boss_swings,effects,4,False,0.29,-21.5,2,200,5,False,Tank Topps,The boss in the shirt swings at his own fans.,"Every 0.5 s while he wears it, 6 s long",,0
+topps_knocked,effects,1,False,2.76,-17,1,0,0,True,Tank Topps,"Tank Topps is knocked out. He folds his shirt first, properly, and his hits counter drops to zero.","On frame 1 of KnockedOut. He folds from 0.75 to 1.25 s, the counter falls at 1.95 s",,0
+topps_revives,effects,1,False,2.02,-18,1,0,0,True,Tank Topps,"He's back, he's up, and he acts as if that was the half-time show.",On frame 1 of Revive. He is up at 0.82 s,,0
+norbert_talks,effects,8,False,1.81,-23.5,1,3500,4,False,Norbert,'Trust me. It's left.' He explains the way to the beach to people who are standing on it.,"On frame 1 of Explain, about every 14 s. He talks from 0.30 to 2.45 s",,0
+norbert_points,effects,5,False,0.88,-20.5,2,400,5,False,Norbert,"The arrow creaks round to somewhere else, and off they go. In one line, with their luggage.",When he sends a group away. In 3D on them,,0
+norbert_shows_you,effects,3,False,0.82,-21,1,800,5,False,Norbert,"You drive past fast, and he shows you the way. This one is even right.",When the car makes him point,,0
+norbert_sign_falls,effects,6,False,0.42,-20.5,3,120,6,False,Norbert,"CLANG. An old sign lands on somebody. It said DANGER, FALLING SIGNS.","When a sign lands, at most every 0.15 s",,0
+norbert_junction,effects,1,False,2.43,-15,1,0,0,True,Norbert,"Spaghetti Junction: all roads knot themselves, and everybody on them walks in circles.",When it starts. In 3D on him,,0
+norbert_bus,effects,3,False,2.33,-17,1,500,3,True,Norbert,"The number 9 leaves. It honks, because it's early for the first time.",On frame 1 of Hail. The bus leaves at 0.55 s,,0
+norbert_stop,effects,3,False,0.7,-20,1,500,3,True,Norbert,Request stop. Ding! They queue up nicely in the middle of the road.,In 3D where they wait,,0
+norbert_bus_hits,effects,6,False,0.3,-20.5,3,80,6,False,Norbert,'Mind the doors.' The number 9 doesn't stop for people without a ticket.,"For each one it runs over, at most every 0.1 s",,0
+norbert_rush_hour,effects,1,False,3.34,-13.5,1,0,0,True,Norbert,"Rush hour: six buses from six directions, all of them the number 9, and one roundabout too few.","In 3D in the middle of them. They leave one after the other, 0.18 s apart",,0
+norbert_knocked,effects,1,False,2.05,-17,1,0,0,True,Norbert,"Norbert is knocked out. He creaks over to the left, of course, and the last sign pops up: SORRY, WE'RE LOST.","On frame 1 of KnockedOut. He hits the ground at 1.05 s, the sign pops up at 1.30 s",,0
+norbert_nods_off,effects,1,False,2.05,-18,1,0,0,True,Norbert,"With a merry-go-round on his back he can't fall over, so Norbert nods off standing up.","On frame 1 of KnockedOut_Big. His head drops at 0.80 s, the sign pops up at 1.20 s",,0
+norbert_revives,effects,1,False,1.95,-18.5,1,0,0,True,Norbert,"He's upright again, and he knows exactly where he is. Left.",On frame 1 of Revive and Revive_Big,,0
+clam_talks,effects,8,False,1.49,-24,1,3500,4,False,Clamantha,"'Sorry, we're clammed.' She sings it, so nobody minds.",When she has something to say. In 3D on her,,0
+clam_saves,effects,5,False,1.15,-23,2,400,5,False,Clamantha,"Stars drop into the shell, and white gloves count them. One, two, one for me.","On frame 1 of Collect, at most every 1.2 s. The stars drop in at 0.45 s",,0
+clam_snaps,effects,6,False,0.46,-18,2,200,5,False,Clamantha,SNAP. The shell slams shut on whoever stands too close to the counter.,"When the shell shuts, 0.22 s after frame 1 of Snap",,0
+clam_pays,effects,3,False,1.9,-18,1,800,3,True,Clamantha,"She pays out. A deep sigh, a glove that won't let go, and a sack full of XP.",On frame 1 of PayOut. The sack leaves her hand at 0.95 s,,0
+clam_dividend,effects,1,False,2.64,-15.5,1,0,0,True,Clamantha,"The dividend! The star wheel spins, and one tower gets an upgrade for free.","Once per wave, when a tower gets its free upgrade",,0
+clam_rainy_day,effects,2,False,1.54,-18,1,0,3,True,Clamantha,"Savings for a rainy day: she pays the repair of another tower. Drip, ka-ching, umbrella.","In 3D on the tower she repairs, once per wave",,0
+clam_shark,effects,3,False,1.2,-19,1,500,4,True,Clamantha,"Mr. Please, the loan shark, straightens his tie. 'Please.'",When he appears next to her,,0
+clam_briefcase,effects,4,False,0.51,-20,2,200,5,True,Clamantha,The briefcase bites. CHOMP. It was in the small print.,"When it bites, 0.7 s after he gets there",,0
+clam_repo,effects,2,False,1.24,-20,1,400,4,False,Clamantha,"The men with the hand truck take back boards, hats and dignity.","With clam_briefcase, once she sends the men",,0
+clam_takeover,effects,1,False,1.8,-14.5,1,0,0,True,Clamantha,"Hostile takeover! A contract as big as a door lands on the strongest one, and it's already signed.",When the contract lands. In 3D on him,,0
+clam_knocked,effects,1,False,2.15,-16.5,1,0,0,True,Clamantha,"Clamantha is knocked out. The shell drops, the padlock clicks, and a sign swings: CLOSED FOR LUNCH.","On frame 1 of KnockedOut. Shut at 0.75 s, the padlock at 0.95 s, the sign at 1.30 s",,0
+clam_revives,effects,1,False,1.95,-18,1,0,0,True,Clamantha,"The padlock springs off, the shell opens, and the counter is open again. Next, please!","On frame 1 of Revive. The padlock is gone at 0.45 s, the shell is open at 0.70 s",,0
 tide_ooh,effects,1,False,3.74,-15,1,0,0,True,Storm tide,"Storm tide: the moon stands up. OOOOOH. Even if you look the other way, you know that something is happening.","Second 0, right after wave 10. 2D, from the north-east. Let the gulls fly up at the same time",,0
 tide_rises,effects,1,False,14.62,-20.5,1,0,0,True,Storm tide,"Storm tide: the sea comes up six metres, because the moon wants a better seat.","Seconds 0 to 14, slowly at first. 2D. At second 14 he sits down, that's at the end of this file",,0
 tide_wave_loop,effects,1,True,6.0,-21,2,0,0,True,Storm tide,"Storm tide: a big wave with sixteen surfers on it. They have waited all their lives, and they're terrible.","In 3D on the wave, for the two closest, 9 s until it lands. The second one at pitch 1.08. Then tide_wave_breaks",,0

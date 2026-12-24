@@ -464,7 +464,8 @@ protected:
 	{
 		if (Is < Merge.HitSecond || Is > Merge.HitSecond + 0.12f || FMerged::bCalm) return;
 		const FVector Eye = Where("glare_eye");
-		R.Fx()->Beam(Eye, OnGround(R.Map().Roads[Road].At(RoadAt), T.GetActorLocation().Z + 200.f), 700.f, Paper, 3.f);
+		// Light you can see through. As a solid beam, the flash was a white plank in front of both of them.
+		R.Fx()->LightBeam(Eye, OnGround(R.Map().Roads[Road].At(RoadAt), T.GetActorLocation().Z + 200.f), 700.f, Paper, 1.6f, 0.4f * (1.f - (Is - Merge.HitSecond) / 0.12f));
 	}
 
 	virtual void Strike(FSurfer& S) override

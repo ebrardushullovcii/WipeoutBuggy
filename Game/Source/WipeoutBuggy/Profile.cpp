@@ -303,6 +303,7 @@ FName UProfile::RaceFrom(FName Map) { const FDataRow* R = UnlockOf("Race", Map);
 int32 UProfile::StarsForRace() { return FMath::Clamp(RaceStars ? RaceStars : FMath::RoundToInt(FGameData::Get().Rule("StarsForRace")), 1, 4); }
 int32 UProfile::StarsToRace(FName Map) const { return FMath::Max(StarsForRace() - (int32)FMath::CountBits(StarsOn(RaceFrom(Map))), 0); }
 bool UProfile::IsRaceOpen(FName Map) const { const FName From = RaceFrom(Map); return !From.IsNone() && Owns(KMap, From) && !StarsToRace(Map); }
+bool UProfile::CanRace(FName Map) const { return bAllRaces || RaceFrom(Map).IsNone() || Owns(KMap, Map) || IsRaceOpen(Map); }
 
 const FDataRow* UProfile::NextForStars() const
 {

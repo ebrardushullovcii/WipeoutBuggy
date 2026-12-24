@@ -84,10 +84,10 @@ The owner's idea from 23 December 2026: once in a while, something on the map co
 
 **Nobody has seen him in the game yet.** The game's own test robot met him in rounds on all three maps, [without Unreal](harness.md) and without pictures. A first version compiled in Unreal 5.9.
 
-1. **He comes from wave 3 on.** Each wave he has a 40% chance. After a visit he rests for three waves. That makes two or three visits in 15 waves, never two close together, and you can't know when.
+1. **He comes from wave 5 on.** Each wave he has a 25% chance. After a visit he rests for six waves. That makes two or three visits in 30 waves, never two close together, and you can't know when.
 2. **He falls from the sky 5 to 30 seconds into the wave** and lands beside a road that's already open. Never near the tank, near you, on a tower's square or close to a chest, and only on flat, dry ground that surfers can walk on, so a car gets there too. A pink light, his face on the minimap and an arrow show where.
 3. **He waits 60 seconds.** The clock only runs while there's a fight.
-4. **Touch him** and he hops on your roof. For 3 seconds every star on the map streams to his hose in big curves, the closest ones first. You keep driving. Each gulp sounds a little higher, and he gets fatter.
+4. **Touch him** and he hops on your roof. For 3 seconds every star on the map streams to his hose in big curves, the closest ones first. You keep driving. Each gulp sounds a little higher, and he gets fatter, but never so much that his belly gets between you and the road 12 m ahead.
 5. **He also brings back a tenth of the XP that had faded** since his last visit, because stars only lie there for a while. That way it's a big stream even when you've just collected everything yourself. The faded stars rise from where they lay.
 6. **Then he burps,** says how much it was, and flies off like a balloon somebody let go.
 

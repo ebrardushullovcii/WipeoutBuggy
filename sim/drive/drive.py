@@ -31,7 +31,7 @@ def build(work, program='drive'):
     inc = work + '/code'; os.makedirs(inc, exist_ok=True); binary = f'{work}/{program}'
     for f in ('CoreMinimal.h', 'UObject/Object.h', 'BuggyTuning.generated.h', 'PhysicsProxy/SingleParticlePhysicsProxy.h', 'Engine/World.h', 'PhysicalMaterials/PhysicalMaterial.h'):
         os.makedirs(os.path.dirname(f'{inc}/{f}'), exist_ok=True); put(f'{inc}/{f}', '#pragma once\n#include "unreal.h"\n')
-    for f in ('BuggySim.cpp', 'BuggySim.h', 'BuggyTuning.h', 'CarModels.h', 'CarsNew.h', 'CarCart.h'): put(f'{inc}/{f}', read(f'{CODE}/{f}'))
+    for f in ('BuggySim.cpp', 'BuggySim.h', 'BossForces.h', 'BuggyTuning.h', 'CarModels.h', 'CarsNew.h', 'CarCart.h'): put(f'{inc}/{f}', read(f'{CODE}/{f}'))
     block = lambda s, start, end='\n}\n': s[s.index(start):s.index(end, s.index(start)) + len(end)]
     models = read(CODE + '/CarModels.cpp'); models = block(models, 'namespace\n{'); models = models[:models.index('\tconst TArray<FCarModel>& All()')] + '}\n'
     new = read(CODE + '/CarsNew.cpp'); new = new[new.index('namespace\n{'):new.rindex('#endif')]; cart = read(CODE + '/CarCart.cpp'); cart = cart[cart.index('FCarModel MakeShoppingCart'):]

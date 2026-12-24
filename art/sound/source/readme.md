@@ -215,6 +215,18 @@ One group and one file each: "Boss: lord thermidor", "Boss: big brenda", "Boss: 
 - **The three suitcases hit the tank at the same moment,** so `baggage_attack_middle` starts 0.27 s later than the big one's, and `baggage_attack_small` 0.73 s later.
 - **Loops:** `thermidor_roll_loop`, `thermidor_belly_loop`, `brenda_stare_loop`, `baggage_wheels_loop`, `baggage_run_loop`, `baggage_down_loop`, `baggage_hang_loop`, `klaus_dizzy_loop`, `klaus_stopped_loop`, `gouda_feet_loop`, `gouda_inhale_loop` and `gouda_float_loop`. All of them are in 3D on the boss.
 
+## The five towers from the first model brief
+
+One group and one file each: "Auntie Ouch" (`ouch.py`), "Sublet" (`sublet.py`), "Tank Topps" (`topps.py`), "Norbert" (`norbert.py`) and "Clamantha" (`clamantha.py`). The game asks for them in `SoundBoard.cpp`.
+
+- **They speak without words,** each with one voice: `auntie`, `agent`, `host`, `guide` and `diva`. The line in the table is what they mean.
+- **Long moves are one sound from frame 1,** with the moments inside: `sublet_hotel`, `sublet_posts`, `topps_signs`, `topps_home_game`, `clam_pays`, and everything that knocks them out or brings them back. If a move gets other timings, its sound has to follow. The times are in the notes of the table.
+- **A hit is a sound of its own** and starts when it lands: `sublet_slam`, `sublet_sits`, `sublet_delivered`, `clam_snaps`, `clam_briefcase`, `topps_boss_shirt`.
+- **`ouch_bell` is one ring.** The bell swings three times, and each ring takes another version.
+- **`norbert_talks` starts 0.3 s late in the game,** because that's when he opens his mouth.
+- **Two ways to be knocked out:** `norbert_knocked` when he falls over, `norbert_nods_off` when he is too big for that.
+- **Loop:** `sublet_drive_loop`, in 3D on the camper van for as long as it drives. His other homes walk, with `sublet_step`.
+
 ## The two big events
 
 Every second is in the notes of the table. **All of it is 2D unless the note says otherwise.**

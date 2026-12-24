@@ -18,6 +18,9 @@ struct FFxShot
 	int32 Trail = 6;
 	TFunction<FVector()> Follow; // optional
 	TFunction<void(const FVector&)> Land;
+	/** Whose it is and how much show it may make when it lands, see WeaponShow.h. Throw() fills them in. */
+	FName Of;
+	float Show = 1.f;
 };
 
 struct FFxWave
@@ -39,7 +42,7 @@ public:
 	void Draw();
 	void Clear();
 
-	void Throw(FFxShot Shot) { Shots.Add(MoveTemp(Shot)); }
+	void Throw(FFxShot Shot);
 	void Splash(const FVector& At, float Power, EFxLook Look = EFxLook::Water, const FVector& Drift = FVector::ZeroVector);
 	void Foam(const FVector& At, float Power);
 	void Confetti(const FVector& At, int32 Count);
@@ -73,4 +76,6 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
 	FInstancePool Balls, WaveL, WaveR, Beams, LightBeams, StarsSmall, StarsLarge, Discs, Snowmen;
 	float Clock = 0.f;
+	/** Seconds of this frame. */
+	float Step = 0.f;
 };

@@ -114,6 +114,8 @@ public:
 	static inline int32 WhaleVersion = 0;
 	/** Small at level 1, full size at the last level. A super weapon grows with every wave after the merge. */
 	float LookOf(FName Weapon) const;
+	/** How much show it may make right now, see WeaponShow.h. */
+	float ShowOf(FName Weapon) const;
 	/** 0: the personal wave as in weapon_levels.csv. 1: it comes less often and hits harder, to compare how that feels. */
 	static inline int32 WaveBeat = 0;
 	/** Whoever gets blown away takes others along. */
@@ -166,8 +168,8 @@ private:
 	struct FBird { FVector At = FVector::ZeroVector; float Yaw = 0, Hop = 0, Out = 0; bool bNew = true; TMap<int32, double> Rest; FPropMemo Memo; };
 	struct FArm { float Yaw = 0, Tip = 0, Size = 0.5f, T = -1; int32 Target = 0; FVector Aim = FVector::ZeroVector; bool bHit = true; FShot W; FPropMemo Memo; };
 	/** Something that plays its clip once at a place and is gone. */
-	struct FDecor { FName Piece, Clip; FTransform At; float T = 0, Life = 1, Fade = 0.4f, Rate = 1; FVector Vel = FVector::ZeroVector; FRotator Turn = FRotator::ZeroRotator; FPropMemo Memo; };
-	struct FLater { double At = 0; TFunction<void()> Do; };
+	struct FDecor { FName Piece, Clip, Of; FTransform At; float T = 0, Life = 1, Fade = 0.4f, Rate = 1; FVector Vel = FVector::ZeroVector; FRotator Turn = FRotator::ZeroRotator; FPropMemo Memo; };
+	struct FLater { double At = 0; TFunction<void()> Do; FName Of; float Show = 1.f; };
 
 	// ---- shared by all weapons
 	FShot MakeShot(FName Weapon) const;
@@ -206,7 +208,7 @@ private:
 	void Shake(const FVector& From, float Power);
 	void Say(FName Sound, const FVector& At, float Volume = 1.f, float Pitch = 1.f);
 	void Hum(FName Loop, const FVector& At, float Volume = 1.f);
-	void After(float Seconds, TFunction<void()> Do) { Waiting.Add({ Now() + Seconds, MoveTemp(Do) }); }
+	void After(float Seconds, TFunction<void()> Do) { Waiting.Add({ Now() + Seconds, MoveTemp(Do), FWeaponShow::Of, FWeaponShow::Share }); }
 
 	// ---- firing. Each returns whether there was anybody to fire at.
 	bool Fire(FName Weapon, const FShot& W);
