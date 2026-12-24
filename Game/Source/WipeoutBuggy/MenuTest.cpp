@@ -340,13 +340,21 @@ void AMenuTest::Fill()
 		{
 			const FName Car = Pair.Key, Who = Pair.Value; const FString N = Car.ToString();
 			if (!Only.IsEmpty() && N != Only) continue;
-			const bool bLong = Car == "FlyingSaucer"; // the hot tea lies there longer than the other tricks take
 			Stops.Add({ N + TEXT("_seat"), 1.6f, [this, Car, Who, OnRoad, Weapons] { Round->Car()->DriveThis(Car); Round->SwapDriver(Who); Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput(); OnRoad(60.f); Weapons({ "SharkPack", "CoconutMortar", "GiantOctopus", "DiscoBall", "BeachBall", "LoudSpeakers" }); },
 				[this, Car, Who] { return Round->Car()->Model().Name == Car && Round->DriverName() == Who && Round->Arms()->Load.Weapons.Num() == 6; } });
-			Stops.Add({ N + TEXT("_trick"), .8f, [this, Car, OnRoad, Weapons] { Weapons({}); Round->ResetTrick(); Round->Trick.MakeReady(); OnRoad(Car == "SnowCat" ? 9.f : 3.f); KillsWas = Round->News.Kills; Then([this] { Press(EKeys::F); }); }, [this] { return Round->Trick.IsOn(); } });
+			// What the six weapons still had in the air comes down first, or it beats the crowd before the trick does.
+			Stops.Add({ N + TEXT("_calm"), 3.f, [Weapons] { Weapons({}); }, nullptr, false });
+			Stops.Add({ N + TEXT("_trick"), 2.f, [this, Car, OnRoad] { Round->ResetTrick(); Round->Trick.MakeReady(); OnRoad(Car == "SnowCat" ? 9.f : 3.f); KillsWas = Round->News.Kills; Then([this] { Press(EKeys::F); }); }, [this] { return Round->Trick.IsOn(); }, true, true });
 			Stops.Add({ N + TEXT("_trick_on"), .8f, [] {}, nullptr });
-			Stops.Add({ N + TEXT("_done"), 5.f, [] {}, [this, N, bLong] { int32 Hit = 0; for (const FSurfer& S : Round->Crowd()->Surfers) Hit += S.TrickUse == Round->Trick.Used; const int32 Beaten = Round->News.Kills - KillsWas; UE_LOG(LogTemp, Display, TEXT("MENU: %s's trick hit %d and beat %d of 30"), *N, Hit + Beaten, Beaten); return Hit + Beaten >= 8 && Round->Trick.IsOn() == bLong; } });
-			if (bLong) Stops.Add({ N + TEXT("_over"), 5.f, [] {}, [this] { return !Round->Trick.IsOn(); } });
+			// Until the trick is over, because the tea lies there for eight seconds. Hits are counted along the way: whoever is beaten is gone at the end.
+			const TSharedRef<TSet<int32>> Hit = MakeShared<TSet<int32>>();
+			Stops.Add({ N + TEXT("_done"), 15.f, [] {}, [this, N, Hit]
+				{
+					for (const FSurfer& S : Round->Crowd()->Surfers) if (S.TrickUse == Round->Trick.Used) Hit->Add(S.Id);
+					if (Round->Trick.IsOn() || Hit->Num() < 8) return false;
+					UE_LOG(LogTemp, Display, TEXT("MENU: %s's trick hit %d of 30, %d are beaten"), *N, Hit->Num(), Round->News.Kills - KillsWas);
+					return true;
+				}, true, true });
 		}
 		return;
 	}

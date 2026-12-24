@@ -76,7 +76,7 @@ All of it on 24 December, on a computer without a graphics card. So the driving 
 | **The simulation**, 12 rounds per car | Buggy wins 58%, monster truck 67%, stretch limo 58%. Snow Cat 42%, harvester 50%, piano 58%, suitcase 58%, saucer 50%. With 12 rounds that's the same within luck |
 | **Full rounds with the game's own code** (`harness/`, coast, Medium, 12 waves, 24 rounds per car) | New cars won 119 of 120, buggy, monster truck and swan boat 72 of 72. The car did 40 to 44% of the damage with the new cars and 36 to 39% with the old ones. The buggy got down to 61% health on average, the new cars to 60% (saucer) up to 87% (harvester). These rounds are easy for everyone, so they show that nothing is far off, not which car is best |
 | **Real rounds in Unreal**, 30 waves, Medium | Snow Cat won in the ski valley. The harvester got to wave 30 in the corn, then the tank burst. No crashes |
-| **The tricks**, each in a crowd of 30 (`-MenuTest=homecars`) | Hit: Snow Cat 18, harvester 30, piano 30, suitcase 30, saucer 28 |
+| **The tricks**, each in a crowd of 30 (`-MenuTest=homecars`) | Hit: Snow Cat 18, harvester 30, piano 30, suitcase 30, saucer 26 to 30 |
 | **Weapons** | All 5,627,180 sets of six have room on each of the five cars, together with all fifteen drivers |
 
 **The dam's lake can trap any car.** A car that lands in the water near 214, 84 or 98, 116 or −150, 128 is put back at a marked spot that is under water too, again and again. It happened to every car on one route, and to the suitcase on two more. That's the map's marked spots, not the cars, and it isn't fixed here.
