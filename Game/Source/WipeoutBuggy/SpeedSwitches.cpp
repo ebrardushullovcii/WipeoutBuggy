@@ -1,4 +1,5 @@
 #include "SpeedSwitches.h"
+#include "ProfilingDebugging/CsvProfiler.h"
 #include "Arsenal.h"
 #include "Birds.h"
 #include "BuggyPawn.h"
@@ -2059,6 +2060,9 @@ void FSpeedSwitches::CompareFrame(float Clock, float FrameMs, float GameMs, floa
 	const float SettleSec = FMath::Min(BlockSeconds * 0.35f, 0.7f);
 	if (BlockClock < SettleSec) return;
 
+	// Zero marks settling frames. Pair the exact sample and block used for the JSON with the profiler's thread timings.
+	CSV_CUSTOM_STAT_GLOBAL(WBCompareBlock, GlobalBlock + 1, ECsvCustomStatOp::Set);
+	CSV_CUSTOM_STAT_GLOBAL(WBCompareFrameMs, FrameMs, ECsvCustomStatOp::Set);
 	FHalfBlock& Blk = Steps[StepIdx].Blocks[SubIdx];
 	const double Vals[MNum] = { FrameMs, GameMs, DrawMs, GpuMs, RhiMs, UnnamedMs, double(DrawCalls), double(Primitives) };
 	for (int32 k = 0; k < MNum; ++k) Blk.Sum[k] += Vals[k];
