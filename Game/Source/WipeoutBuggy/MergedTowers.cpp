@@ -6,6 +6,7 @@
 #include "Endless.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "PhonyAct.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 #include "TowerBase.h"
@@ -35,6 +36,7 @@ namespace
 		M.Name = FName(*Row.Cells[0]); M.DisplayName = Row.Text("DisplayName"); M.What = Row.Text("What");
 		M.From[0] = Row.Name("Tower1"); M.From[1] = Row.Name("Tower2");
 		M.Every = Row.Num("Every"); M.Radius = Row.Num("Radius") * 100.f; M.Damage = Row.Num("Damage"); M.HoldSeconds = Row.Num("HoldSeconds"); M.PushBack = Row.Num("PushBack"); M.BoostFill = Row.Num("BoostFill");
+		M.BagReach = Row.Num("BagReach"); M.BagPush = Row.Num("BagPush"); M.BagSlowSeconds = Row.Num("BagSlowSeconds"); M.BagShock = Row.Num("BagShock");
 		M.bWholeRoad = Row.Flag("WholeRoad"); M.bOnlyWet = Row.Flag("OnlyWet"); M.bWet = Row.Flag("Wet"); M.bLures = Row.Flag("Lures"); M.bReady = Row.Flag("Ready");
 		if (const FDataRow* Look = FGameData::Get().Table("merged_looks").Find(M.Name))
 		{
@@ -293,6 +295,7 @@ void FMergedAct::End()
 	if (!World || World->bIsTearingDown || !IsValid(C)) return;
 	DropRiders();
 	Stopped();
+	FPhony::MergedStop(*this);
 	if (Attraction) C->StopAttracting(Attraction);
 	Attraction = 0;
 	if (!bArt) return;
@@ -359,6 +362,7 @@ void FMergedAct::KnockedOut(bool bOut)
 		AttackAt = -1.f; WantAim = 0.f; Due.Reset(); Hurts.Reset(); Placed.Reset(); DropRiders(); bHushed = false;
 		if (Attraction) { C->StopAttracting(Attraction); Attraction = 0; }
 		Stopped();
+		FPhony::MergedStop(*this, false);
 		PlayClip("KnockedOut");
 		Say(TEXT("Knocked"), T.GetActorLocation() + FVector(0, 0, 1000));
 		return;
@@ -468,6 +472,14 @@ void FMergedAct::Think(float Dt, TArray<FSurfer*>& InRange)
 		else T.Cooldown = 0.25f; // look again soon
 	}
 	Always(Dt);
+	FPhony::MergedTick(*this, Dt);
+}
+
+bool FMergedAct::MergedBagSpot(FTransform& Out) const
+{
+	if (!bArt || !FMergedArt::Spot(Merge.Name, "bag", Play.Clip, Play.Time, Out, Aim)) return false;
+	Out = Out * T.GetActorTransform();
+	return true;
 }
 
 void FMergedAct::Blow(const TArray<FSurfer*>& Them)

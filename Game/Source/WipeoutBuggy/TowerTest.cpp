@@ -317,7 +317,7 @@ void ATowerTest::Tiers(float Dt)
 		return;
 	}
 	KeepCrowd(45);
-	const float Tall = Mixes[At].X >= 6 || Mixes[At].Y >= 6 ? 1.35f : 1.f;
+	const float Tall = (Type == "Decoy" && Mixes[At].X >= 4) || Mixes[At].X >= 6 || Mixes[At].Y >= 6 ? 1.35f : 1.f;
 	static const float When[] = { 1.6f, 3.4f, 4.6f };
 	Look(Step == 0 ? 28.f : Step == 1 ? -38.f : 152.f, 2700.f * Tall, 1250.f, 950.f * Tall);
 	if (Step < 3 && Clock > When[Step]) { Shot(FString::Printf(TEXT("%s_%d%d_%c"), *Type.ToString(), Mixes[At].X, Mixes[At].Y, TCHAR('a' + Step))); ++Step; }
