@@ -9,6 +9,7 @@
 #include "Misc/Paths.h"
 #include "PuffField.h"
 #include "UObject/UObjectIterator.h"
+#include "UnrealClient.h"
 #include "ViewCull.h"
 
 bool FSpeedPieces::Wanted()
@@ -21,6 +22,8 @@ void FSpeedPieces::Begin() { Rows.Reset(); Frames = Samples = 0; }
 
 void FSpeedPieces::Sample(UWorld* World)
 {
+	FString Shot;
+	if (Frames == 20 && FParse::Value(FCommandLine::Get(), TEXT("SpeedPicture="), Shot)) FScreenshotRequest::RequestScreenshot(Shot, false, false);
 	if (Frames++ % 10 || !World) return;
 	++Samples;
 	const FViewCull& View = FViewCull::Current(World);

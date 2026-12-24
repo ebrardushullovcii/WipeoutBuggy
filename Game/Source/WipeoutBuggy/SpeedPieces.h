@@ -8,6 +8,7 @@ class UWorld;
  * What the graphics card has to draw, model by model: how many of each are really shown, how many triangles that makes, and how small they are on the screen.
  * It counts by itself, so it says the same on every computer, with or without a graphics card. Starts with -SpeedPieces next to -SpeedTest=...,
  * and writes Saved/SpeedTests/<tag>-<scene>-pieces.csv, the most triangles first.
+ * -SpeedPicture=<file.png> also saves one picture early in the scene.
  */
 struct FSpeedPieces
 {
