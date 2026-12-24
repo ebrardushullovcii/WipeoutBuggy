@@ -16,7 +16,7 @@ The plain gray airport from [#168](https://github.com/ebrardushullovcii/WipeoutB
 
 ## What the tests in the cloud showed
 
-**Robot rounds, 15 waves, Medium.** No robot stood still for long, and nobody needed a reset.
+**Robot rounds, 15 waves, Medium.** No robot stood still, and one needed a reset (seed 134 with the full content).
 
 | Seed | With the full game content | Without it |
 | ---: | --- | --- |
