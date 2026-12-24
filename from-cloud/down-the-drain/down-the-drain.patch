@@ -1,0 +1,52 @@
+diff --git a/Game/Tools/races/DownTheDrain.json b/Game/Tools/races/DownTheDrain.json
+index 32587877..d7a55c92 100644
+--- a/Game/Tools/races/DownTheDrain.json
++++ b/Game/Tools/races/DownTheDrain.json
+@@ -1,7 +1,9 @@
+ {
+   "note": "Down the Drain, the race from the dam to the cruise ship, still in plain shapes. Having this file keeps its paints apart from the other races. export_race.py and build_race.py read it.",
+ 
++  "sea": true,
+   "solid": "trestle",
++  "plants_from": ["plants-dam"],
+ 
+   "shadow_note": "Small things cast no shadow. small_m: how big something may be to count as small. seen_m: from how far away you still see it.",
+   "no_shadow": "^Line|^Pool|^Stream|^Whirlpool",
+diff --git a/data/race_places.csv b/data/race_places.csv
+index ae9635ac..c220ae20 100644
+--- a/data/race_places.csv
++++ b/data/race_places.csv
+@@ -21,3 +21,15 @@ PipeDream,"Open Pipe, second shortcut",1400
+ PipeDream,The leak,1690
+ PipeDream,Third pipe drop,1855
+ PipeDream,The last jump,2025
++DownTheDrain,The start,0
++DownTheDrain,First load,200
++DownTheDrain,"The weir, first jump",238
++DownTheDrain,"Carpool Lane, first shortcut",334
++DownTheDrain,Second load,669
++DownTheDrain,The waterfall,709
++DownTheDrain,Over the aqueduct,887
++DownTheDrain,Into the drain,987
++DownTheDrain,End of the river,1431
++DownTheDrain,"Express Shipping, second shortcut",1558
++DownTheDrain,Third load,1827
++DownTheDrain,"The last jump, onto the ship",1906
+diff --git a/data/race_tracks.csv b/data/race_tracks.csv
+index fb6de9aa..0fa20054 100644
+--- a/data/race_tracks.csv
++++ b/data/race_tracks.csv
+@@ -1,3 +1,4 @@
+ Name,DisplayName,OpensMap,Art,RivalPace,WonText,LostText
+ SaltRush,Salt Rush,Redwater,race-coast/race-coast.blend,1,You reached Redwater first. The canyon is yours.,The Tank Chasers got to Redwater first. Beat them next time.
+ PipeDream,Pipe Dream,Dam,race-canyon/race-canyon.blend,1,You reached the giant dam first. So that's where all the water went.,The Tank Chasers got to the dam first and jumped in. Beat them next time.
++DownTheDrain,Down the Drain,Ship,race-drain/race-drain.blend,1,You caught the finish line and got on board first. Nobody checked your ticket.,The Tank Chasers got on board first and took all the deck chairs. Beat them next time.
+diff --git a/data/unlocks.csv b/data/unlocks.csv
+index 1eb7782f..e758a548 100644
+--- a/data/unlocks.csv
++++ b/data/unlocks.csv
+@@ -21,3 +21,4 @@ Tower_HermitCrab,Tower,HermitCrab,Stars,2,Coast,
+ Tower_ShirtCannon,Tower,ShirtCannon,Stars,7,Coast,
+ Tower_Signpost,Tower,Signpost,Stars,9,Coast,
+ Tower_Bank,Tower,Bank,Stars,11,Coast,
++Race_Ship,Race,Ship,StarsForRace,0,Dam,The race from the giant dam. Win the dam to enter and win the race to open the cruise ship

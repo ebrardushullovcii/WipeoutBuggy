@@ -1,0 +1,436 @@
+diff --git a/Game/Tests/drives-Airport.json b/Game/Tests/drives-Airport.json
+new file mode 100644
+index 00000000..d224010e
+--- /dev/null
++++ b/Game/Tests/drives-Airport.json
+@@ -0,0 +1 @@
++{"note":"Points are [east, north] in metres. Speeds are m/s.","runs":[{"name":"road_1_in","path":[[-236.0,128.0],[-225.9,128.2],[-215.9,127.9],[-205.5,126.6],[-195.7,123.9],[-186.4,119.4],[-177.8,113.3],[-170.7,105.7],[-165.6,96.8],[-163.1,87.0],[-162.6,77.0],[-162.7,66.6],[-162.0,56.3],[-158.0,46.7],[-150.5,39.6],[-141.3,34.8],[-131.2,31.8],[-121.1,30.3],[-110.6,30.0],[-100.0,30.8],[-89.8,32.3],[-79.9,33.7],[-69.9,34.5],[-59.8,34.0],[-49.8,31.3],[-40.0,26.9],[-31.2,21.8],[-22.5,15.9]],"speed":16,"time":45},{"name":"road_1_out","path":[[-22.5,15.9],[-31.2,21.8],[-40.0,26.9],[-49.8,31.3],[-59.8,34.0],[-69.9,34.5],[-79.9,33.7],[-89.8,32.3],[-100.0,30.8],[-110.6,30.0],[-121.1,30.3],[-131.2,31.8],[-141.3,34.8],[-150.5,39.6],[-158.0,46.7],[-162.0,56.3],[-162.7,66.6],[-162.6,77.0],[-163.1,87.0],[-165.6,96.8],[-170.7,105.7],[-177.8,113.3],[-186.4,119.4],[-195.7,123.9],[-205.5,126.6],[-215.9,127.9],[-225.9,128.2],[-236.0,128.0]],"speed":21,"time":45},{"name":"road_2_in","path":[[238.0,104.0],[227.5,107.2],[217.8,109.7],[208.0,111.4],[197.9,112.0],[187.4,111.2],[177.0,108.7],[167.5,104.4],[159.3,98.4],[153.2,90.6],[149.2,81.1],[146.6,71.3],[143.9,61.4],[139.5,52.0],[131.6,45.0],[121.6,41.1],[111.3,38.9],[100.4,37.2],[89.9,35.1],[80.0,32.3],[70.6,29.1],[60.6,25.3],[50.5,21.4],[40.2,17.8],[30.7,14.6],[21.2,11.6]],"speed":16,"time":45},{"name":"road_2_out","path":[[21.2,11.6],[30.7,14.6],[40.2,17.8],[50.5,21.4],[60.6,25.3],[70.6,29.1],[80.0,32.3],[89.9,35.1],[100.4,37.2],[111.3,38.9],[121.6,41.1],[131.6,45.0],[139.5,52.0],[143.9,61.4],[146.6,71.3],[149.2,81.1],[153.2,90.6],[159.3,98.4],[167.5,104.4],[177.0,108.7],[187.4,111.2],[197.9,112.0],[208.0,111.4],[217.8,109.7],[227.5,107.2],[238.0,104.0]],"speed":21,"time":45},{"name":"road_3_in","path":[[-206.0,-186.0],[-198.1,-179.1],[-190.6,-171.9],[-183.8,-164.0],[-178.4,-154.9],[-175.2,-144.9],[-173.4,-134.2],[-172.3,-124.1],[-170.8,-114.0],[-168.0,-104.1],[-163.6,-94.8],[-157.4,-86.3],[-149.9,-78.9],[-141.2,-72.9],[-131.8,-68.5],[-121.9,-66.0],[-111.7,-65.4],[-101.5,-66.1],[-91.4,-66.9],[-80.6,-66.7],[-70.5,-64.3],[-61.0,-59.4],[-52.9,-53.2],[-45.3,-46.0],[-38.1,-38.3],[-31.2,-30.6],[-24.7,-22.9]],"speed":16,"time":45},{"name":"road_3_out","path":[[-24.7,-22.9],[-31.2,-30.6],[-38.1,-38.3],[-45.3,-46.0],[-52.9,-53.2],[-61.0,-59.4],[-70.5,-64.3],[-80.6,-66.7],[-91.4,-66.9],[-101.5,-66.1],[-111.7,-65.4],[-121.9,-66.0],[-131.8,-68.5],[-141.2,-72.9],[-149.9,-78.9],[-157.4,-86.3],[-163.6,-94.8],[-168.0,-104.1],[-170.8,-114.0],[-172.3,-124.1],[-173.4,-134.2],[-175.2,-144.9],[-178.4,-154.9],[-183.8,-164.0],[-190.6,-171.9],[-198.1,-179.1],[-206.0,-186.0]],"speed":21,"time":45},{"name":"road_4_in","path":[[150.0,-222.0],[145.4,-212.5],[141.3,-203.0],[138.1,-193.5],[136.2,-183.0],[136.4,-172.4],[138.6,-161.8],[141.4,-152.0],[144.0,-142.2],[145.8,-132.2],[145.8,-122.1],[143.6,-112.0],[139.4,-102.4],[133.4,-93.5],[125.8,-86.0],[117.1,-80.2],[107.5,-76.7],[97.3,-75.0],[87.0,-74.2],[76.5,-73.1],[66.5,-70.2],[58.0,-64.6],[50.9,-57.0],[44.7,-48.6],[38.7,-39.9],[32.6,-31.5],[26.2,-23.6],[19.0,-15.5]],"speed":16,"time":45},{"name":"road_4_out","path":[[19.0,-15.5],[26.2,-23.6],[32.6,-31.5],[38.7,-39.9],[44.7,-48.6],[50.9,-57.0],[58.0,-64.6],[66.5,-70.2],[76.5,-73.1],[87.0,-74.2],[97.3,-75.0],[107.5,-76.7],[117.1,-80.2],[125.8,-86.0],[133.4,-93.5],[139.4,-102.4],[143.6,-112.0],[145.8,-122.1],[145.8,-132.2],[144.0,-142.2],[141.4,-152.0],[138.6,-161.8],[136.4,-172.4],[136.2,-183.0],[138.1,-193.5],[141.3,-203.0],[145.4,-212.5],[150.0,-222.0]],"speed":21,"time":45},{"name":"garage","path":[[0.0,-52.0],[0.0,-24.0],[0.0,6.0],[0.0,40.0]],"speed":14,"time":14},{"name":"garage_fast","path":[[0.0,-66.0],[0.0,-20.0],[0.0,10.0],[0.0,50.0]],"speed":20,"v0":14,"time":9},{"name":"runway_west_new","path":[[250.0,-132.0],[150.0,-132.0],[50.0,-132.0],[-50.0,-132.0],[-150.0,-132.0],[-225.0,-132.0]],"speed":16.7,"v0":10,"time":40},{"name":"runway_west_fast","path":[[250.0,-132.0],[150.0,-132.0],[50.0,-132.0],[-50.0,-132.0],[-150.0,-132.0],[-225.0,-132.0]],"speed":21,"v0":10,"time":40},{"name":"runway_east_new","path":[[-225.0,-132.0],[-150.0,-132.0],[-50.0,-132.0],[50.0,-132.0],[150.0,-132.0],[250.0,-132.0]],"speed":16.7,"v0":10,"time":40},{"name":"runway_east_fast","path":[[-225.0,-132.0],[-150.0,-132.0],[-50.0,-132.0],[50.0,-132.0],[150.0,-132.0],[250.0,-132.0]],"speed":21,"v0":10,"time":40},{"name":"terminal_new","path":[[-100.0,160.0],[-54.0,168.0],[0.0,174.0],[54.0,168.0],[100.0,160.0]],"speed":16.7,"v0":12,"time":16},{"name":"terminal_fast","path":[[-100.0,160.0],[-54.0,168.0],[0.0,174.0],[54.0,168.0],[100.0,160.0]],"speed":21,"v0":12,"time":16},{"name":"roof_1_0","path":[[-54.0,126.0],[-54.0,154.0],[-54.0,168.0],[-54.0,182.0],[-54.0,210.0]],"speed":16.7,"v0":10,"time":9},{"name":"roof_1_1","path":[[-54.0,210.0],[-54.0,182.0],[-54.0,168.0],[-54.0,154.0],[-54.0,126.0]],"speed":16.7,"v0":10,"time":9},{"name":"roof_2_0","path":[[-0.0,132.0],[-0.0,160.0],[0.0,174.0],[0.0,188.0],[0.0,216.0]],"speed":16.7,"v0":10,"time":9},{"name":"roof_2_1","path":[[0.0,216.0],[0.0,188.0],[0.0,174.0],[-0.0,160.0],[-0.0,132.0]],"speed":16.7,"v0":10,"time":9},{"name":"roof_3_0","path":[[54.0,126.0],[54.0,154.0],[54.0,168.0],[54.0,182.0],[54.0,210.0]],"speed":16.7,"v0":10,"time":9},{"name":"roof_3_1","path":[[54.0,210.0],[54.0,182.0],[54.0,168.0],[54.0,154.0],[54.0,126.0]],"speed":16.7,"v0":10,"time":9},{"name":"plane_1_0","path":[[66.41,-29.68],[90.84,-20.79],[104.0,-16.0],[117.16,-11.21],[141.59,-2.32]],"speed":16.7,"v0":10,"time":9},{"name":"plane_1_1","path":[[117.68,-53.59],[108.79,-29.16],[104.0,-16.0],[99.21,-2.84],[90.32,21.59]],"speed":16.7,"v0":10,"time":9},{"name":"plane_1_2","path":[[141.59,-2.32],[117.16,-11.21],[104.0,-16.0],[90.84,-20.79],[66.41,-29.68]],"speed":16.7,"v0":10,"time":9},{"name":"plane_1_3","path":[[90.32,21.59],[99.21,-2.84],[104.0,-16.0],[108.79,-29.16],[117.68,-53.59]],"speed":16.7,"v0":10,"time":9},{"name":"plane_2_0","path":[[-243.59,-5.68],[-219.16,3.21],[-206.0,8.0],[-192.84,12.79],[-168.41,21.68]],"speed":16.7,"v0":10,"time":9},{"name":"plane_2_1","path":[[-192.32,-29.59],[-201.21,-5.16],[-206.0,8.0],[-210.79,21.16],[-219.68,45.59]],"speed":16.7,"v0":10,"time":9},{"name":"plane_2_2","path":[[-168.41,21.68],[-192.84,12.79],[-206.0,8.0],[-219.16,3.21],[-243.59,-5.68]],"speed":16.7,"v0":10,"time":9},{"name":"plane_2_3","path":[[-219.68,45.59],[-210.79,21.16],[-206.0,8.0],[-201.21,-5.16],[-192.32,-29.59]],"speed":16.7,"v0":10,"time":9},{"name":"plane_3_0","path":[[-133.59,-219.68],[-109.16,-210.79],[-96.0,-206.0],[-82.84,-201.21],[-58.41,-192.32]],"speed":16.7,"v0":10,"time":9},{"name":"plane_3_1","path":[[-82.32,-243.59],[-91.21,-219.16],[-96.0,-206.0],[-100.79,-192.84],[-109.68,-168.41]],"speed":16.7,"v0":10,"time":9},{"name":"plane_3_2","path":[[-58.41,-192.32],[-82.84,-201.21],[-96.0,-206.0],[-109.16,-210.79],[-133.59,-219.68]],"speed":16.7,"v0":10,"time":9},{"name":"plane_3_3","path":[[-109.68,-168.41],[-100.79,-192.84],[-96.0,-206.0],[-91.21,-219.16],[-82.32,-243.59]],"speed":16.7,"v0":10,"time":9},{"name":"plane_4_0","path":[[-25.59,-221.68],[-1.16,-212.79],[12.0,-208.0],[25.16,-203.21],[49.59,-194.32]],"speed":16.7,"v0":10,"time":9},{"name":"plane_4_1","path":[[25.68,-245.59],[16.79,-221.16],[12.0,-208.0],[7.21,-194.84],[-1.68,-170.41]],"speed":16.7,"v0":10,"time":9},{"name":"plane_4_2","path":[[49.59,-194.32],[25.16,-203.21],[12.0,-208.0],[-1.16,-212.79],[-25.59,-221.68]],"speed":16.7,"v0":10,"time":9},{"name":"plane_4_3","path":[[-1.68,-170.41],[7.21,-194.84],[12.0,-208.0],[16.79,-221.16],[25.68,-245.59]],"speed":16.7,"v0":10,"time":9},{"name":"stairs_0","path":[[182.0,-10.0],[212.0,-10.0],[228.0,-10.0],[244.0,-10.0],[274.0,-10.0]],"speed":21,"v0":12,"time":9},{"name":"stairs_1","path":[[228.0,-56.0],[228.0,-26.0],[228.0,-10.0],[228.0,6.0],[228.0,36.0]],"speed":21,"v0":12,"time":9},{"name":"stairs_2","path":[[274.0,-10.0],[244.0,-10.0],[228.0,-10.0],[212.0,-10.0],[182.0,-10.0]],"speed":21,"v0":12,"time":9},{"name":"stairs_3","path":[[228.0,36.0],[228.0,6.0],[228.0,-10.0],[228.0,-26.0],[228.0,-56.0]],"speed":21,"v0":12,"time":9},{"name":"suitcase_1_0","path":[[-228.98,168.24],[-209.66,173.41],[-200.0,176.0],[-190.34,178.59],[-171.02,183.76]],"speed":16.7,"v0":10,"time":7},{"name":"suitcase_1_1","path":[[-178.79,154.79],[-192.93,168.93],[-200.0,176.0],[-207.07,183.07],[-221.21,197.21]],"speed":16.7,"v0":10,"time":7},{"name":"suitcase_1_2","path":[[-192.24,204.98],[-197.41,185.66],[-200.0,176.0],[-202.59,166.34],[-207.76,147.02]],"speed":16.7,"v0":10,"time":7},{"name":"suitcase_2_0","path":[[-188.98,180.24],[-169.66,185.41],[-160.0,188.0],[-150.34,190.59],[-131.02,195.76]],"speed":16.7,"v0":10,"time":7},{"name":"suitcase_2_1","path":[[-138.79,166.79],[-152.93,180.93],[-160.0,188.0],[-167.07,195.07],[-181.21,209.21]],"speed":16.7,"v0":10,"time":7},{"name":"suitcase_2_2","path":[[-152.24,216.98],[-157.41,197.66],[-160.0,188.0],[-162.59,178.34],[-167.76,159.02]],"speed":16.7,"v0":10,"time":7},{"name":"suitcase_3_0","path":[[-148.98,192.24],[-129.66,197.41],[-120.0,200.0],[-110.34,202.59],[-91.02,207.76]],"speed":16.7,"v0":10,"time":7},{"name":"suitcase_3_1","path":[[-98.79,178.79],[-112.93,192.93],[-120.0,200.0],[-127.07,207.07],[-141.21,221.21]],"speed":16.7,"v0":10,"time":7},{"name":"suitcase_3_2","path":[[-112.24,228.98],[-117.41,209.66],[-120.0,200.0],[-122.59,190.34],[-127.76,171.02]],"speed":16.7,"v0":10,"time":7},{"name":"suitcase_4_0","path":[[97.02,192.24],[116.34,197.41],[126.0,200.0],[135.66,202.59],[154.98,207.76]],"speed":16.7,"v0":10,"time":7},{"name":"suitcase_4_1","path":[[147.21,178.79],[133.07,192.93],[126.0,200.0],[118.93,207.07],[104.79,221.21]],"speed":16.7,"v0":10,"time":7},{"name":"suitcase_4_2","path":[[133.76,228.98],[128.59,209.66],[126.0,200.0],[123.41,190.34],[118.24,171.02]],"speed":16.7,"v0":10,"time":7},{"name":"suitcase_5_0","path":[[137.02,180.24],[156.34,185.41],[166.0,188.0],[175.66,190.59],[194.98,195.76]],"speed":16.7,"v0":10,"time":7},{"name":"suitcase_5_1","path":[[187.21,166.79],[173.07,180.93],[166.0,188.0],[158.93,195.07],[144.79,209.21]],"speed":16.7,"v0":10,"time":7},{"name":"suitcase_5_2","path":[[173.76,216.98],[168.59,197.66],[166.0,188.0],[163.41,178.34],[158.24,159.02]],"speed":16.7,"v0":10,"time":7},{"name":"engine_0","path":[[-290.0,-132.0],[-270.0,-132.0],[-250.0,-132.0],[160.0,4.0],[180.0,10.0]],"speed":15,"v0":9,"time":17},{"name":"engine_1","path":[[-230.0,-166.64],[-240.0,-149.32],[-250.0,-132.0],[160.0,4.0],[180.0,10.0]],"speed":15,"v0":9,"time":17},{"name":"engine_2","path":[[-230.0,-97.36],[-240.0,-114.68],[-250.0,-132.0],[160.0,4.0],[180.0,10.0]],"speed":15,"v0":9,"time":17},{"name":"button_1_0","path":[[-187.02,135.66],[-169.21,122.75],[-159.5,115.7],[-149.79,108.65],[-131.98,95.74]],"speed":16.7,"v0":10,"time":8},{"name":"button_1_1","path":[[-179.46,88.18],[-166.55,105.99],[-159.5,115.7],[-152.45,125.41],[-139.54,143.22]],"speed":16.7,"v0":10,"time":8},{"name":"button_2_0","path":[[192.29,139.9],[174.5,126.96],[164.8,119.9],[155.1,112.84],[137.31,99.9]],"speed":16.7,"v0":10,"time":8},{"name":"button_2_1","path":[[144.8,147.39],[157.74,129.6],[164.8,119.9],[171.86,110.2],[184.8,92.41]],"speed":16.7,"v0":10,"time":8},{"name":"button_3_0","path":[[-203.17,-95.57],[-183.26,-86.21],[-172.4,-81.1],[-161.54,-75.99],[-141.63,-66.63]],"speed":16.7,"v0":10,"time":8},{"name":"button_3_1","path":[[-157.93,-111.87],[-167.29,-91.96],[-172.4,-81.1],[-177.51,-70.24],[-186.87,-50.33]],"speed":16.7,"v0":10,"time":8},{"name":"button_4_0","path":[[184.86,-122.26],[166.51,-110.12],[156.5,-103.5],[146.49,-96.88],[128.14,-84.74]],"speed":16.7,"v0":10,"time":8},{"name":"button_4_1","path":[[175.26,-75.14],[163.12,-93.49],[156.5,-103.5],[149.88,-113.51],[137.74,-131.86]],"speed":16.7,"v0":10,"time":8},{"name":"button_5_0","path":[[-117.34,64.1],[-98.03,53.55],[-87.5,47.8],[-76.97,42.05],[-57.66,31.5]],"speed":16.7,"v0":10,"time":8},{"name":"button_5_1","path":[[-103.8,17.96],[-93.25,37.27],[-87.5,47.8],[-81.75,58.33],[-71.2,77.64]],"speed":16.7,"v0":10,"time":8},{"name":"button_6_0","path":[[104.95,64.63],[86.22,53.09],[76.0,46.8],[65.78,40.51],[47.05,28.97]],"speed":16.7,"v0":10,"time":8},{"name":"button_6_1","path":[[58.17,75.75],[69.71,57.02],[76.0,46.8],[82.29,36.58],[93.83,17.85]],"speed":16.7,"v0":10,"time":8},{"name":"square_01_0","path":[[-63.85,-12.5],[-46.0,-6.0],[-30.03,-0.19]],"speed":13,"v0":9,"time":6},{"name":"square_01_1","path":[[-39.5,-23.85],[-46.0,-6.0],[-51.81,9.97]],"speed":13,"v0":9,"time":6},{"name":"square_02_0","path":[[-207.85,65.5],[-190.0,72.0],[-174.03,77.81]],"speed":13,"v0":9,"time":6},{"name":"square_02_1","path":[[-183.5,54.15],[-190.0,72.0],[-195.81,87.97]],"speed":13,"v0":9,"time":6},{"name":"square_03_0","path":[[-129.85,53.5],[-112.0,60.0],[-96.03,65.81]],"speed":13,"v0":9,"time":6},{"name":"square_03_1","path":[[-105.5,42.15],[-112.0,60.0],[-117.81,75.97]],"speed":13,"v0":9,"time":6},{"name":"square_04_0","path":[[16.15,67.5],[34.0,74.0],[49.97,79.81]],"speed":13,"v0":9,"time":6},{"name":"square_04_1","path":[[40.5,56.15],[34.0,74.0],[28.19,89.97]],"speed":13,"v0":9,"time":6},{"name":"square_05_0","path":[[152.15,41.5],[170.0,48.0],[185.97,53.81]],"speed":13,"v0":9,"time":6},{"name":"square_05_1","path":[[176.5,30.15],[170.0,48.0],[164.19,63.97]],"speed":13,"v0":9,"time":6},{"name":"square_06_0","path":[[-215.85,-90.5],[-198.0,-84.0],[-182.03,-78.19]],"speed":13,"v0":9,"time":6},{"name":"square_06_1","path":[[-191.5,-101.85],[-198.0,-84.0],[-203.81,-68.03]],"speed":13,"v0":9,"time":6},{"name":"square_07_0","path":[[-127.85,-42.5],[-110.0,-36.0],[-94.03,-30.19]],"speed":13,"v0":9,"time":6},{"name":"square_07_1","path":[[-103.5,-53.85],[-110.0,-36.0],[-115.81,-20.03]],"speed":13,"v0":9,"time":6},{"name":"square_08_0","path":[[-17.85,-78.5],[0.0,-72.0],[15.97,-66.19]],"speed":13,"v0":9,"time":6},{"name":"square_08_1","path":[[6.5,-89.85],[0.0,-72.0],[-5.81,-56.03]],"speed":13,"v0":9,"time":6},{"name":"square_09_0","path":[[132.15,-82.5],[150.0,-76.0],[165.97,-70.19]],"speed":13,"v0":9,"time":6},{"name":"square_09_1","path":[[156.5,-93.85],[150.0,-76.0],[144.19,-60.03]],"speed":13,"v0":9,"time":6},{"name":"square_10_0","path":[[86.15,-204.5],[104.0,-198.0],[119.97,-192.19]],"speed":13,"v0":9,"time":6},{"name":"square_10_1","path":[[110.5,-215.85],[104.0,-198.0],[98.19,-182.03]],"speed":13,"v0":9,"time":6},{"name":"wild_1","path":[[0.0,-60.0],[0.0,-40.0]],"random":1,"v0":5,"time":60},{"name":"wild_2","path":[[-60.0,40.0],[-60.0,60.0]],"random":2,"v0":5,"time":60},{"name":"wild_3","path":[[0.0,-60.0],[0.0,-40.0]],"random":3,"v0":5,"time":60},{"name":"wild_4","path":[[-60.0,40.0],[-60.0,60.0]],"random":4,"v0":5,"time":60},{"name":"wild_5","path":[[0.0,-60.0],[0.0,-40.0]],"random":5,"v0":5,"time":60},{"name":"wild_6","path":[[-60.0,40.0],[-60.0,60.0]],"random":6,"v0":5,"time":60},{"name":"wild_7","path":[[0.0,-60.0],[0.0,-40.0]],"random":7,"v0":5,"time":60},{"name":"wild_8","path":[[-60.0,40.0],[-60.0,60.0]],"random":8,"v0":5,"time":60}]}
+\ No newline at end of file
+diff --git a/Game/Tools/make_drives_airport.py b/Game/Tools/make_drives_airport.py
+new file mode 100644
+index 00000000..a7e715e4
+--- /dev/null
++++ b/Game/Tools/make_drives_airport.py
+@@ -0,0 +1,58 @@
++"""Writes Tests/drives-Airport.json from the tables in data/ and the airport's plan. Run: python make_drives_airport.py
++Then: .\\Test-Drive.ps1 -Map Airport"""
++import csv, json, math, os
++here = os.path.dirname(os.path.abspath(__file__)); runs = []
++table = lambda n: [r for r in csv.DictReader(open(os.path.join(here, '..', '..', 'data', n + '.csv'), encoding='utf8')) if r['Map'] == 'Airport']
++turn = lambda d: (math.cos(math.radians(d)), math.sin(math.radians(d)))
++NEW, FAST = 16.7, 21  # m/s: a new car, and one with good upgrades
++
++
++def run(name, path, **k): runs.append(dict(name=name, path=[[round(float(v), 2) for v in p[:2]] for p in path], **k))
++
++
++def line(x, y, deg, *at, aside=0):
++    c, s = turn(deg); return [[x + c * a - s * aside, y + s * a + c * aside] for a in at]
++
++
++def road(n, back=False):
++    pts = [(float(r['X']), float(r['Y'])) for r in table('map_road_points') if int(r['Road']) == n]; out = [pts[0]]
++    for p in pts:
++        if math.dist(p, out[-1]) > 7: out.append(p)
++    out = [p for p in out if math.hypot(*p) > 24]
++    return out[::-1] if back else out
++
++
++both = (('new', NEW), ('fast', FAST))
++# The four roads both ways over their belts, and through the garage
++for n in range(1, 5): run(f'road_{n}_in', road(n), speed=16, time=45); run(f'road_{n}_out', road(n, True), speed=FAST, time=45)
++run('garage', [[0, -52], [0, -24], [0, 6], [0, 40]], speed=14, time=14); run('garage_fast', [[0, -66], [0, -20], [0, 10], [0, 50]], speed=20, v0=14, time=9)
++# The runway with its six humps, both ways
++for label, a in (('west', (250, 150, 50, -50, -150, -225)), ('east', (-225, -150, -50, 50, 150, 250))):
++    for who, v in both: run(f'runway_{label}_{who}', [(x, -132) for x in a], speed=v, v0=10, time=40)
++# Across the three terminal roofs, and over each from the side
++for who, v in both: run(f'terminal_{who}', [(-100, 160), (-54, 168), (0, 174), (54, 168), (100, 160)], speed=v, v0=12, time=16)
++for i, (x, y) in enumerate([(-54, 168), (0, 174), (54, 168)], 1):
++    for k in range(2): run(f'roof_{i}_{k}', line(x, y, 90 + 180 * k, -42, -14, 0, 14, 42), speed=NEW, v0=10, time=9)
++# The parked planes, the boarding stairs and the suitcases from several sides
++for i, (x, y) in enumerate([(104, -16), (-206, 8), (-96, -206), (12, -208)], 1):
++    for k in range(4): run(f'plane_{i}_{k}', line(x, y, 20 + 90 * k, -40, -14, 0, 14, 40), speed=NEW, v0=10, time=9)
++for k in range(4): run(f'stairs_{k}', line(228, -10, 90 * k, -46, -16, 0, 16, 46), speed=FAST, v0=12, time=9)
++for i, (x, y) in enumerate([(-200, 176), (-160, 188), (-120, 200), (126, 200), (166, 188)], 1):
++    for k in range(3): run(f'suitcase_{i}_{k}', line(x, y, 15 + 120 * k, -30, -10, 0, 10, 30), speed=NEW, v0=10, time=7)
++# Into the engine test. It shoots the car across the map
++for k in range(3): run(f'engine_{k}', line(-250, -132, 120 * k, -40, -20, 0) + [[160, 4], [180, 10]], speed=15, v0=9, time=17)
++# Straight across every belt, over its button
++for r in table('map_zones'):
++    if r['Kind'] != 'BeltButton': continue
++    x, y = float(r['X']), float(r['Y']); n = int(r['Name'][-1]); inward = math.degrees(math.atan2(-y, -x))
++    for k in range(2): run(f'button_{n}_{k}', line(x, y, inward + 90 * k, -34, -12, 0, 12, 34), speed=NEW, v0=10, time=8)
++# On and off every linked group of squares
++groups = {}
++for r in table('map_sites'):
++    if r['Group'] != '0': groups.setdefault(int(r['Group']), []).append((float(r['X']), float(r['Y'])))
++for g, q in sorted(groups.items()):
++    x, y = (sum(p[i] for p in q) / len(q) for i in (0, 1))
++    for k in range(2): run(f'square_{g:02}_{k}', line(x, y, 20 + 90 * k, -19, 0, 17), speed=13, v0=9, time=6)
++for s in range(1, 9): run(f'wild_{s}', [[0, -60], [0, -40]] if s % 2 else [[-60, 40], [-60, 60]], random=s, v0=5, time=60)
++json.dump(dict(note='Points are [east, north] in metres. Speeds are m/s.', runs=runs), open(os.path.join(here, '..', 'Tests', 'drives-Airport.json'), 'w'), separators=(',', ':'))
++print(len(runs), 'runs,', round(sum(r['time'] for r in runs)), 'seconds of driving')
+diff --git a/Game/Tools/maps/Airport.json b/Game/Tools/maps/Airport.json
+new file mode 100644
+index 00000000..7c543ca1
+--- /dev/null
++++ b/Game/Tools/maps/Airport.json
+@@ -0,0 +1,11 @@
++{
++  "note": "The airport, Lost Luggage International, still in plain shapes. Only what differs from map_settings.json. Import with Import-Art.ps1 -Map Airport. It has no plants yet, so the folder behind plants_from doesn't exist.",
++  "art": "map-airport/map-airport.blend",
++  "plants_from": "map-airport/plants",
++  "tank_from": "Coast",
++  "sea": false,
++  "gulls": 0,
++  "water_level_m": -50,
++  "geyser_launch_mps": [58.5714, 19.4286, 34.1003],
++  "camera_sees_through": "Control_tower"
++}
+diff --git a/art/map-coast/source/grid.py b/art/map-coast/source/grid.py
+index 9e1daf61..242590e7 100644
+--- a/art/map-coast/source/grid.py
++++ b/art/map-coast/source/grid.py
+@@ -17,8 +17,8 @@ DEEP=.9                   # water people can wade through
+ TANK=12.                  # everything this close to the tank's middle counts as the tank
+ HEAD=1.9                  # headroom, and how high something lying on the ground may be to count as ground: kickers, ramps
+ SIDE=((.17,.23),(-.31,.11))   # where look() measures as well as in the middle of a cell, in metres
+-STAGES=dict(Coast=[(1,.02)],Redwater=[(1,-50.)],Dam=[(1,20.),(4,15.),(7,10.),(11,5.),(15,-50.)])      # first wave, height of the water in metres
+-ART=os.path.join(HERE,'..','..');MAPS=dict(Coast='map-coast/map-coast.blend',Redwater='map-redwater/redwater-look.blend',Dam='map-dam/map-dam.blend')      # what the game imports
++STAGES=dict(Coast=[(1,.02)],Redwater=[(1,-50.)],Dam=[(1,20.),(4,15.),(7,10.),(11,5.),(15,-50.)],Airport=[(1,-50.)])      # first wave, height of the water in metres
++ART=os.path.join(HERE,'..','..');MAPS=dict(Coast='map-coast/map-coast.blend',Redwater='map-redwater/redwater-look.blend',Dam='map-dam/map-dam.blend',Airport='map-airport/map-airport.blend')      # what the game imports
+ def drivable(name,npz):
+  """Stops here if a car can reach ground that's too steep. What's steep on purpose stands in art/map-<name>/source/steep-<name>.json, with the reason."""
+  f=os.path.join(ART,os.path.dirname(MAPS[name]),'source','steep-%s.json'%name.lower());f=f if os.path.exists(f) else None;bad=steep.check(npz,f)
+diff --git a/data/ground-checked.json b/data/ground-checked.json
+index ce5f2cce..ecbd96b2 100644
+--- a/data/ground-checked.json
++++ b/data/ground-checked.json
+@@ -1,4 +1,10 @@
+ {
++ "Airport": {
++  "grid": "9c455809f5d9eb65b33c3afef6b94e9e4fdf79bdc77be3b850a8806dccc7a13c",
++  "map": "art/map-airport/map-airport.blend",
++  "mapFile": "9d076126a3004dd16b5a553e119829e4794f3c513cc8ccafacc583350308d32f",
++  "steepOnPurpose": []
++ },
+  "Coast": {
+   "grid": "bf0eea4730df0feba0ed67423f93b102041a8721ab4895aa75ab1d587f85b1fc",
+   "map": "art/map-coast/map-coast.blend",
+diff --git a/data/map_loot_spots.csv b/data/map_loot_spots.csv
+index 3b367780..20a4c012 100644
+--- a/data/map_loot_spots.csv
++++ b/data/map_loot_spots.csv
+@@ -35,3 +35,15 @@ Dam_Loot_09,Dam,Plughole landing,108,-96
+ Dam_Loot_10,Dam,East lookout,290,62
+ Dam_Loot_11,Dam,Far shore,302,205
+ Dam_Loot_12,Dam,Long jump,52.9,-243.2
++Airport_Loot_01,Airport,Gate 1,-54,168
++Airport_Loot_02,Airport,Gate 2,0,174
++Airport_Loot_03,Airport,Gate 3,54,168
++Airport_Loot_04,Airport,Oversize baggage,-160,188
++Airport_Loot_05,Airport,Boarding,228,16
++Airport_Loot_06,Airport,East plane,104,-16
++Airport_Loot_07,Airport,West plane,-206,8
++Airport_Loot_08,Airport,South plane,-96,-206
++Airport_Loot_09,Airport,Runway hump,98,-132
++Airport_Loot_10,Airport,Nothing to declare,160,4
++Airport_Loot_11,Airport,Lost property,206,-148
++Airport_Loot_12,Airport,Fragile,126,200
+diff --git a/data/map_road_points.csv b/data/map_road_points.csv
+index b0fecd5f..124a4acb 100644
+--- a/data/map_road_points.csv
++++ b/data/map_road_points.csv
+@@ -722,3 +722,228 @@ Dam_4_62,Dam,4,62,20.3,23.4
+ Dam_4_63,Dam,4,63,18.2,18.6
+ Dam_4_64,Dam,4,64,16.1,13.8
+ Dam_4_65,Dam,4,65,14,9
++Airport_1_00,Airport,1,0,-236,128
++Airport_1_01,Airport,1,1,-230.9,128.1
++Airport_1_02,Airport,1,2,-225.9,128.2
++Airport_1_03,Airport,1,3,-220.9,128.1
++Airport_1_04,Airport,1,4,-215.9,127.9
++Airport_1_05,Airport,1,5,-210.9,127.5
++Airport_1_06,Airport,1,6,-205.5,126.6
++Airport_1_07,Airport,1,7,-200.6,125.5
++Airport_1_08,Airport,1,8,-195.7,123.9
++Airport_1_09,Airport,1,9,-191,121.9
++Airport_1_10,Airport,1,10,-186.4,119.4
++Airport_1_11,Airport,1,11,-181.9,116.5
++Airport_1_12,Airport,1,12,-177.8,113.3
++Airport_1_13,Airport,1,13,-174.1,109.6
++Airport_1_14,Airport,1,14,-170.7,105.7
++Airport_1_15,Airport,1,15,-167.9,101.4
++Airport_1_16,Airport,1,16,-165.6,96.8
++Airport_1_17,Airport,1,17,-164,92
++Airport_1_18,Airport,1,18,-163.1,87
++Airport_1_19,Airport,1,19,-162.7,81.8
++Airport_1_20,Airport,1,20,-162.6,77
++Airport_1_21,Airport,1,21,-162.7,71.8
++Airport_1_22,Airport,1,22,-162.7,66.6
++Airport_1_23,Airport,1,23,-162.6,61.5
++Airport_1_24,Airport,1,24,-162,56.3
++Airport_1_25,Airport,1,25,-160.6,51.4
++Airport_1_26,Airport,1,26,-158,46.7
++Airport_1_27,Airport,1,27,-154.7,42.9
++Airport_1_28,Airport,1,28,-150.5,39.6
++Airport_1_29,Airport,1,29,-146.1,37
++Airport_1_30,Airport,1,30,-141.3,34.8
++Airport_1_31,Airport,1,31,-136.1,33.1
++Airport_1_32,Airport,1,32,-131.2,31.8
++Airport_1_33,Airport,1,33,-126.2,30.9
++Airport_1_34,Airport,1,34,-121.1,30.3
++Airport_1_35,Airport,1,35,-116.1,30
++Airport_1_36,Airport,1,36,-110.6,30
++Airport_1_37,Airport,1,37,-105.2,30.3
++Airport_1_38,Airport,1,38,-100,30.8
++Airport_1_39,Airport,1,39,-94.8,31.5
++Airport_1_40,Airport,1,40,-89.8,32.3
++Airport_1_41,Airport,1,41,-84.8,33
++Airport_1_42,Airport,1,42,-79.9,33.7
++Airport_1_43,Airport,1,43,-75.1,34.2
++Airport_1_44,Airport,1,44,-69.9,34.5
++Airport_1_45,Airport,1,45,-64.8,34.5
++Airport_1_46,Airport,1,46,-59.8,34
++Airport_1_47,Airport,1,47,-54.8,32.9
++Airport_1_48,Airport,1,48,-49.8,31.3
++Airport_1_49,Airport,1,49,-44.9,29.3
++Airport_1_50,Airport,1,50,-40,26.9
++Airport_1_51,Airport,1,51,-35.6,24.5
++Airport_1_52,Airport,1,52,-31.2,21.8
++Airport_1_53,Airport,1,53,-26.9,18.9
++Airport_1_54,Airport,1,54,-22.5,15.9
++Airport_1_55,Airport,1,55,-18.2,12.8
++Airport_1_56,Airport,1,56,-13.9,9.6
++Airport_1_57,Airport,1,57,-13,9
++Airport_2_00,Airport,2,0,238,104
++Airport_2_01,Airport,2,1,232.8,105.6
++Airport_2_02,Airport,2,2,227.5,107.2
++Airport_2_03,Airport,2,3,222.7,108.5
++Airport_2_04,Airport,2,4,217.8,109.7
++Airport_2_05,Airport,2,5,213,110.7
++Airport_2_06,Airport,2,6,208,111.4
++Airport_2_07,Airport,2,7,203,111.9
++Airport_2_08,Airport,2,8,197.9,112
++Airport_2_09,Airport,2,9,192.6,111.8
++Airport_2_10,Airport,2,10,187.4,111.2
++Airport_2_11,Airport,2,11,182.2,110.1
++Airport_2_12,Airport,2,12,177,108.7
++Airport_2_13,Airport,2,13,172.1,106.8
++Airport_2_14,Airport,2,14,167.5,104.4
++Airport_2_15,Airport,2,15,163.2,101.7
++Airport_2_16,Airport,2,16,159.3,98.4
++Airport_2_17,Airport,2,17,155.9,94.7
++Airport_2_18,Airport,2,18,153.2,90.6
++Airport_2_19,Airport,2,19,151,86
++Airport_2_20,Airport,2,20,149.2,81.1
++Airport_2_21,Airport,2,21,147.8,76
++Airport_2_22,Airport,2,22,146.6,71.3
++Airport_2_23,Airport,2,23,145.3,66.3
++Airport_2_24,Airport,2,24,143.9,61.4
++Airport_2_25,Airport,2,25,142,56.4
++Airport_2_26,Airport,2,26,139.5,52
++Airport_2_27,Airport,2,27,136,48
++Airport_2_28,Airport,2,28,131.6,45
++Airport_2_29,Airport,2,29,126.9,42.8
++Airport_2_30,Airport,2,30,121.6,41.1
++Airport_2_31,Airport,2,31,116.6,39.9
++Airport_2_32,Airport,2,32,111.3,38.9
++Airport_2_33,Airport,2,33,105.9,38
++Airport_2_34,Airport,2,34,100.4,37.2
++Airport_2_35,Airport,2,35,95.1,36.2
++Airport_2_36,Airport,2,36,89.9,35.1
++Airport_2_37,Airport,2,37,84.9,33.8
++Airport_2_38,Airport,2,38,80,32.3
++Airport_2_39,Airport,2,39,75.3,30.8
++Airport_2_40,Airport,2,40,70.6,29.1
++Airport_2_41,Airport,2,41,65.6,27.2
++Airport_2_42,Airport,2,42,60.6,25.3
++Airport_2_43,Airport,2,43,55.5,23.3
++Airport_2_44,Airport,2,44,50.5,21.4
++Airport_2_45,Airport,2,45,45.4,19.6
++Airport_2_46,Airport,2,46,40.2,17.8
++Airport_2_47,Airport,2,47,35.5,16.2
++Airport_2_48,Airport,2,48,30.7,14.6
++Airport_2_49,Airport,2,49,26,13.1
++Airport_2_50,Airport,2,50,21.2,11.6
++Airport_2_51,Airport,2,51,16.4,10.1
++Airport_2_52,Airport,2,52,13,9
++Airport_3_00,Airport,3,0,-206,-186
++Airport_3_01,Airport,3,1,-202,-182.5
++Airport_3_02,Airport,3,2,-198.1,-179.1
++Airport_3_03,Airport,3,3,-194.3,-175.5
++Airport_3_04,Airport,3,4,-190.6,-171.9
++Airport_3_05,Airport,3,5,-187.2,-168.2
++Airport_3_06,Airport,3,6,-183.8,-164
++Airport_3_07,Airport,3,7,-180.9,-159.6
++Airport_3_08,Airport,3,8,-178.4,-154.9
++Airport_3_09,Airport,3,9,-176.5,-150
++Airport_3_10,Airport,3,10,-175.2,-144.9
++Airport_3_11,Airport,3,11,-174.2,-139.6
++Airport_3_12,Airport,3,12,-173.4,-134.2
++Airport_3_13,Airport,3,13,-172.9,-129.1
++Airport_3_14,Airport,3,14,-172.3,-124.1
++Airport_3_15,Airport,3,15,-171.6,-119
++Airport_3_16,Airport,3,16,-170.8,-114
++Airport_3_17,Airport,3,17,-169.6,-109
++Airport_3_18,Airport,3,18,-168,-104.1
++Airport_3_19,Airport,3,19,-166,-99.4
++Airport_3_20,Airport,3,20,-163.6,-94.8
++Airport_3_21,Airport,3,21,-160.7,-90.5
++Airport_3_22,Airport,3,22,-157.4,-86.3
++Airport_3_23,Airport,3,23,-153.8,-82.5
++Airport_3_24,Airport,3,24,-149.9,-78.9
++Airport_3_25,Airport,3,25,-145.7,-75.7
++Airport_3_26,Airport,3,26,-141.2,-72.9
++Airport_3_27,Airport,3,27,-136.6,-70.5
++Airport_3_28,Airport,3,28,-131.8,-68.5
++Airport_3_29,Airport,3,29,-126.9,-67
++Airport_3_30,Airport,3,30,-121.9,-66
++Airport_3_31,Airport,3,31,-116.8,-65.5
++Airport_3_32,Airport,3,32,-111.7,-65.4
++Airport_3_33,Airport,3,33,-106.6,-65.7
++Airport_3_34,Airport,3,34,-101.5,-66.1
++Airport_3_35,Airport,3,35,-96.4,-66.5
++Airport_3_36,Airport,3,36,-91.4,-66.9
++Airport_3_37,Airport,3,37,-85.9,-67
++Airport_3_38,Airport,3,38,-80.6,-66.7
++Airport_3_39,Airport,3,39,-75.5,-65.9
++Airport_3_40,Airport,3,40,-70.5,-64.3
++Airport_3_41,Airport,3,41,-65.7,-62.1
++Airport_3_42,Airport,3,42,-61,-59.4
++Airport_3_43,Airport,3,43,-56.9,-56.5
++Airport_3_44,Airport,3,44,-52.9,-53.2
++Airport_3_45,Airport,3,45,-49,-49.7
++Airport_3_46,Airport,3,46,-45.3,-46
++Airport_3_47,Airport,3,47,-41.6,-42.2
++Airport_3_48,Airport,3,48,-38.1,-38.3
++Airport_3_49,Airport,3,49,-34.6,-34.4
++Airport_3_50,Airport,3,50,-31.2,-30.6
++Airport_3_51,Airport,3,51,-27.9,-26.8
++Airport_3_52,Airport,3,52,-24.7,-22.9
++Airport_3_53,Airport,3,53,-21.2,-18.8
++Airport_3_54,Airport,3,54,-17.7,-14.6
++Airport_3_55,Airport,3,55,-14.3,-10.5
++Airport_3_56,Airport,3,56,-13,-9
++Airport_4_00,Airport,4,0,150,-222
++Airport_4_01,Airport,4,1,147.7,-217.3
++Airport_4_02,Airport,4,2,145.4,-212.5
++Airport_4_03,Airport,4,3,143.3,-207.8
++Airport_4_04,Airport,4,4,141.3,-203
++Airport_4_05,Airport,4,5,139.6,-198.3
++Airport_4_06,Airport,4,6,138.1,-193.5
++Airport_4_07,Airport,4,7,136.9,-188.3
++Airport_4_08,Airport,4,8,136.2,-183
++Airport_4_09,Airport,4,9,136,-177.7
++Airport_4_10,Airport,4,10,136.4,-172.4
++Airport_4_11,Airport,4,11,137.3,-167.1
++Airport_4_12,Airport,4,12,138.6,-161.8
++Airport_4_13,Airport,4,13,140,-156.9
++Airport_4_14,Airport,4,14,141.4,-152
++Airport_4_15,Airport,4,15,142.8,-147.1
++Airport_4_16,Airport,4,16,144,-142.2
++Airport_4_17,Airport,4,17,145.1,-137.2
++Airport_4_18,Airport,4,18,145.8,-132.2
++Airport_4_19,Airport,4,19,146.1,-127.2
++Airport_4_20,Airport,4,20,145.8,-122.1
++Airport_4_21,Airport,4,21,145,-117.1
++Airport_4_22,Airport,4,22,143.6,-112
++Airport_4_23,Airport,4,23,141.7,-107.1
++Airport_4_24,Airport,4,24,139.4,-102.4
++Airport_4_25,Airport,4,25,136.6,-97.8
++Airport_4_26,Airport,4,26,133.4,-93.5
++Airport_4_27,Airport,4,27,129.8,-89.6
++Airport_4_28,Airport,4,28,125.8,-86
++Airport_4_29,Airport,4,29,121.6,-82.9
++Airport_4_30,Airport,4,30,117.1,-80.2
++Airport_4_31,Airport,4,31,112.4,-78.1
++Airport_4_32,Airport,4,32,107.5,-76.7
++Airport_4_33,Airport,4,33,102.4,-75.7
++Airport_4_34,Airport,4,34,97.3,-75
++Airport_4_35,Airport,4,35,92.1,-74.6
++Airport_4_36,Airport,4,36,87,-74.2
++Airport_4_37,Airport,4,37,81.9,-73.8
++Airport_4_38,Airport,4,38,76.5,-73.1
++Airport_4_39,Airport,4,39,71.4,-72
++Airport_4_40,Airport,4,40,66.5,-70.2
++Airport_4_41,Airport,4,41,62.1,-67.8
++Airport_4_42,Airport,4,42,58,-64.6
++Airport_4_43,Airport,4,43,54.1,-60.8
++Airport_4_44,Airport,4,44,50.9,-57
++Airport_4_45,Airport,4,45,47.7,-52.9
++Airport_4_46,Airport,4,46,44.7,-48.6
++Airport_4_47,Airport,4,47,41.7,-44.2
++Airport_4_48,Airport,4,48,38.7,-39.9
++Airport_4_49,Airport,4,49,35.7,-35.6
++Airport_4_50,Airport,4,50,32.6,-31.5
++Airport_4_51,Airport,4,51,29.4,-27.5
++Airport_4_52,Airport,4,52,26.2,-23.6
++Airport_4_53,Airport,4,53,22.6,-19.5
++Airport_4_54,Airport,4,54,19,-15.5
++Airport_4_55,Airport,4,55,15.3,-11.5
++Airport_4_56,Airport,4,56,13,-9
+diff --git a/data/map_roads.csv b/data/map_roads.csv
+index 95a97067..e0afcf42 100644
+--- a/data/map_roads.csv
++++ b/data/map_roads.csv
+@@ -11,3 +11,7 @@ Dam_1,Dam,1,Boat House,355.8,355.8,20.81
+ Dam_2,Dam,2,Fish Ladder,336.2,336.2,15.8
+ Dam_3,Dam,3,Sunken Town,306.4,306.4,10.77
+ Dam_4,Dam,4,King's Road,341.8,341.8,5.82
++Airport_1,Airport,1,Hall A,292.5,291.1,6.66
++Airport_2,Airport,2,Hall B,270.8,269.3,10.08
++Airport_3,Airport,3,Hall C,290.1,289.4,11.37
++Airport_4,Airport,4,Hall D,291.6,290.8,6.89
+diff --git a/data/map_sites.csv b/data/map_sites.csv
+index 14bdd646..787a55c1 100644
+--- a/data/map_sites.csv
++++ b/data/map_sites.csv
+@@ -112,3 +112,38 @@ Dam_Site_40,Dam,40,-49,-22,0,1
+ Dam_Site_41,Dam,41,-35,-37,0,1
+ Dam_Site_42,Dam,42,38,-15,0,1
+ Dam_Site_43,Dam,43,56,-4,0,1
++Airport_Site_01,Airport,1,-46,3,1,1
++Airport_Site_02,Airport,2,-46,-15,1,1
++Airport_Site_03,Airport,3,44,-10,0,1
++Airport_Site_04,Airport,4,-26,42,0,1
++Airport_Site_05,Airport,5,32,38,0,1
++Airport_Site_06,Airport,6,-222,102,0,1
++Airport_Site_07,Airport,7,-190,81,2,1
++Airport_Site_08,Airport,8,-190,63,2,1
++Airport_Site_09,Airport,9,-112,70.4,3,1
++Airport_Site_10,Airport,10,-121,54.8,3,1
++Airport_Site_11,Airport,11,-103,54.8,3,1
++Airport_Site_12,Airport,12,25,83,4,1
++Airport_Site_13,Airport,13,25,65,4,1
++Airport_Site_14,Airport,14,43,83,4,1
++Airport_Site_15,Airport,15,43,65,4,1
++Airport_Site_16,Airport,16,168.4,56.9,5,1
++Airport_Site_17,Airport,17,171.6,39.1,5,1
++Airport_Site_18,Airport,18,182,78,0,1
++Airport_Site_19,Airport,19,112,66,0,1
++Airport_Site_20,Airport,20,80,60,0,1
++Airport_Site_21,Airport,21,-146,-178,0,1
++Airport_Site_22,Airport,22,-64,-38,0,1
++Airport_Site_23,Airport,23,-198,-75,6,1
++Airport_Site_24,Airport,24,-198,-93,6,1
++Airport_Site_25,Airport,25,-101.1,-34.4,7,1
++Airport_Site_26,Airport,26,-118.9,-37.6,7,1
++Airport_Site_27,Airport,27,-9,-77.2,8,1
++Airport_Site_28,Airport,28,9,-77.2,8,1
++Airport_Site_29,Airport,29,0,-61.6,8,1
++Airport_Site_30,Airport,30,154.5,-68.2,9,1
++Airport_Site_31,Airport,31,145.5,-83.8,9,1
++Airport_Site_32,Airport,32,102.4,-189.1,10,1
++Airport_Site_33,Airport,33,105.6,-206.9,10,1
++Airport_Site_34,Airport,34,74,-44,0,1
++Airport_Site_35,Airport,35,176,-200,0,1
+diff --git a/data/maps.csv b/data/maps.csv
+index 78811903..162ce8a9 100644
+--- a/data/maps.csv
++++ b/data/maps.csv
+@@ -2,3 +2,4 @@ Name,DisplayName,MidBoss,EndBoss,TankX,TankY,WaveMode,EndBossEndsRound
+ Coast,Hilly coast,SurfVan,BoardGiant,32,104,Normal,False
+ Redwater,Redwater canyon,KiteCaptain,SharkRider,0,0,Redwater,False
+ Dam,Giant dam,SharkRider,SurferKing,0,0,Dam,True
++Airport,Lost Luggage International,KiteCaptain,BoardGiant,0,0,Normal,False
