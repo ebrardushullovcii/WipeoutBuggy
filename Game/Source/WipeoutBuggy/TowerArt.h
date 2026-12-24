@@ -27,6 +27,8 @@ struct FTowerView
 	FVector CamUp = FVector::UpVector;
 	double TanHalfH = 1.35;
 	double TanHalfV = 0.95;
+	/** Screen-size LOD switch scale matching build_round.py (25 m / 65 m) for the current FOV, aspect, and r.StaticMeshLODDistanceScale. */
+	double LodDistScale = 1.0;
 	uint64 Frame = 0;
 	bool bHasCam = false;
 	/** Synchronized time-based cadence ticks (20 Hz mid / 10 Hz far) so throttled towers don't stutter at high FPS or beat against FightBeat. */
@@ -73,8 +75,8 @@ public:
 	/** Re-applies small-piece per-instance cull distances to all existing pools after bCullSmall toggles live. */
 	void RefreshCullDistances();
 
-	/** Distance thresholds matching build_round.py's 60 m / 150 m tower LODs, with hysteresis in cm. */
-	static int32 PickLod(double InDistCm, int32 InCurrentLod);
+	/** Distance thresholds matching build_round.py's 25 m / 65 m per-part screen-size LODs, scaled by view FOV/aspect/CVar with hysteresis. */
+	static int32 PickLod(double InDistCm, int32 InCurrentLod, double InLodDistScale = 1.0);
 
 private:
 	static constexpr double CellSizeCm = 10000.0;

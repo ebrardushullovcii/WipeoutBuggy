@@ -81,8 +81,10 @@ void ASea::BeginPlay()
 	Super::BeginPlay();
 	Drops->SetStaticMesh(Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Engine/BasicShapes/Sphere.Sphere")).TryLoad()));
 	if (auto* M = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Drop.M_Drop")).TryLoad())) Drops->SetMaterial(0, M);
+	Drops->Prewarm();
 	Mist->SetStaticMesh(Drops->GetStaticMesh());
 	if (auto* M = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Mist.M_Mist")).TryLoad())) Mist->SetMaterial(0, M);
+	Mist->Prewarm();
 
 	FeelGround();
 	Now.SetNumZeroed(Side * Side); Before.SetNumZeroed(Side * Side); Foam.SetNumZeroed(Side * Side);

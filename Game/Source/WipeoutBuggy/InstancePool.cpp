@@ -150,7 +150,7 @@ void FInstancePool::End()
 	}
 	else if (FViewCull::bHideEmptyPools)
 	{
-		if (IdleFrames < 30) ++IdleFrames;
+		if (IdleFrames < 240) ++IdleFrames;
 		else if (Mesh->IsVisible()) Mesh->SetVisibility(false);
 	}
 	else if (!Mesh->IsVisible())

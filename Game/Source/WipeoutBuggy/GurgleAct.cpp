@@ -181,7 +181,7 @@ private:
 		if (Next.Contains("Swallow") || Body == "Chew" || Body == "Swallow") return;
 		Next.Reset();
 		Next.Add("Chew"); Next.Add("Swallow");
-		if (FMath::FRand() * 100.f < FGurgle::Burps) Next.Add("Burp");
+		if (T.Dice.FRand() * 100.f < FGurgle::Burps) Next.Add("Burp");
 	}
 
 	// ---------------------------------------------------------------- whirlpools

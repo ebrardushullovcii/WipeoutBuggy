@@ -30,6 +30,12 @@ AWaterSkin::AWaterSkin()
 	Floor->SetHiddenInGame(true);
 }
 
+void AWaterSkin::BeginPlay()
+{
+	Super::BeginPlay();
+	if (!bArt) { bArt = true; Art.Setup(this, TEXT("finale.json")); }
+}
+
 AWaterSkin* AWaterSkin::Get(const UWorld* World)
 {
 	if (TActorIterator<AWaterSkin> It(World); It) return *It;

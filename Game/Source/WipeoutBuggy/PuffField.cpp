@@ -95,7 +95,7 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 		{
 			if (FViewCull::bHideEmptyPools)
 			{
-				if (IdleFrames < 30) ++IdleFrames;
+				if (IdleFrames < 240) ++IdleFrames;
 				else if (IsVisible()) SetVisibility(false);
 			}
 			else if (!IsVisible()) SetVisibility(true);
@@ -133,7 +133,7 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 	}
 	else if (FViewCull::bHideEmptyPools)
 	{
-		if (IdleFrames < 30) ++IdleFrames;
+		if (IdleFrames < 240) ++IdleFrames;
 		else if (IsVisible()) SetVisibility(false);
 	}
 	else if (!IsVisible())

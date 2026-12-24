@@ -749,7 +749,7 @@ void AWildlife::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AWildlife_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
-	if (FSpeedLab::bNoAnimals || !bArt) return;
+	if (FSpeedLab::bNoAnimals || !bArt || ARoundGame::bFreezeVisuals) return;
 	Dt = FMath::Min(Dt, 0.05f);
 	Time += Dt;
 	WindYaw += 1.5f * Dt;

@@ -201,7 +201,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		if (L == 0 && !M) break;
 		if (L == 0) K.Looks.AddDefaulted();
 		if (!M) continue;
-		const int32 SeedCap = K.Name == "Surfer" ? (L == 0 ? 64 : L == 1 ? 128 : 256) : (L < 2 ? 16 : 32);
+		const int32 SeedCap = K.Name == "Surfer" ? (L == 0 ? 16 : L == 1 ? 24 : 48) : (L < 2 ? 4 : 8);
 		UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, L < 3, L < 2, SeedCap);
 		C->SetWorldPositionOffsetDisableDistance(0);
 		C->BoundsScale = 2.5f;
@@ -311,7 +311,11 @@ void ACrowd::MeasureRoads()
 void ACrowd::Clear()
 {
 	Surfers.Reset(); Bosses.Reset(); IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
-	AliveCount = Swinging = 0;
+	Attractions.Reset(); NextAttraction = 1;
+	Guesses.Reset(); GuessedFor = 0;
+	Widest = 1.f;
+	Now = 0.0; NextId = 1; AliveCount = 0; Swinging = 0;
+	if (Round) Dice.Initialize(Round->Seed());
 	Waves.Reset(); Pieces.Reset();
 	for (TPair<FName, float>& H : Hums) H.Value = 0.f;
 	Newer.Clear();

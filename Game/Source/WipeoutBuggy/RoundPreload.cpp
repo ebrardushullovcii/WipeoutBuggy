@@ -110,6 +110,16 @@ namespace
 		IAssetRegistry* AssetReg = (FModuleManager::Get().IsModuleLoaded(TEXT("AssetRegistry")) || FModuleManager::Get().LoadModule(TEXT("AssetRegistry")) != nullptr)
 			? &FModuleManager::GetModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get()
 			: nullptr;
+		if (AssetReg && AssetReg->IsLoadingAssets())
+		{
+			AssetReg->ScanPathsSynchronous({
+				TEXT("/Game/Art/Towers/Bases"),
+				TEXT("/Game/Art/Tricks"),
+				TEXT("/Game/Art/Items"),
+				TEXT("/Game/Art/Finds"),
+				TEXT("/Game/Art/Effects"),
+			}, false);
+		}
 
 		// Tower bases for every map (normal and wide merged).
 		{
@@ -259,6 +269,7 @@ namespace RoundPreload
 	void Warmup(ARoundGame& Round)
 	{
 		if (!bEnabled || FParse::Param(FCommandLine::Get(), TEXT("NoPreload"))) return;
+		const double StartSec = FPlatformTime::Seconds();
 		WarmStaticAssets();
 		FPropArt::PrewarmAllRegistered();
 		AFxStrips::Get(&Round);
@@ -266,5 +277,6 @@ namespace RoundPreload
 #if WITH_EDITOR
 		FAssetCompilingManager::Get().FinishAllCompilation();
 #endif
+		UE_LOG(LogTemp, Display, TEXT("RoundPreload: pinned %d assets in %.0f ms"), PinnedObjects().Num(), (FPlatformTime::Seconds() - StartSec) * 1000.0);
 	}
 }

@@ -450,10 +450,10 @@ double ATowerActor::VisibleTopZ() const
 	return Top;
 }
 
-void ATowerActor::UpdateLodFromDistance(double DistCm)
+void ATowerActor::UpdateLodFromDistance(double DistCm, double LodDistScale)
 {
 	if (!bInstanced || bVisualHidden || !Round) return;
-	const int32 NewLod = FTowerArt::PickLod(DistCm, CurrentLod);
+	const int32 NewLod = FTowerArt::PickLod(DistCm, CurrentLod, LodDistScale);
 	if (NewLod == CurrentLod) return;
 	CurrentLod = NewLod;
 	FTowerArt& Art = Round->TowerVisuals();
@@ -502,6 +502,15 @@ void ATowerActor::SetGrouped(bool bGroup)
 	RootComponent->SetRelativeScale3D(FVector::OneVector);
 	bInstanced = true;
 	bVisualDirty = true;
+	if (Round)
+	{
+		const FTowerView& CurView = Round->LastTowerView();
+		if (CurView.bHasCam)
+		{
+			const double CurDistCm = FVector::Dist(CurView.CamLoc, GetActorLocation() + FVector(0.0, 0.0, 900.0));
+			CurrentLod = FTowerArt::PickLod(CurDistCm, 0, CurView.LodDistScale);
+		}
+	}
 	SyncTierVisuals();
 }
 
@@ -1165,14 +1174,39 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 	CoreSkipped += Dt;
 	double DistCm = 0.0;
 	ETowerStep StepMode = ETowerStep::StepNear;
+	const bool bPrevCulled = bWasCulled;
 	if (View && View->bHasCam)
 	{
 		StepMode = View->Evaluate(GetActorLocation() + FVector(0.0, 0.0, 900.0), 2200.0, FTowerArt::bThrottleFar, bPopChanged || bVisualDirty, bWasCulled, DistCm);
 		if (StepMode == ETowerStep::Skip) return;
-		if (bInstanced) UpdateLodFromDistance(DistCm);
+		if (bInstanced) UpdateLodFromDistance(DistCm, View->LodDistScale);
 	}
 	const float StepDt = CoreSkipped;
 	CoreSkipped = 0.f;
+
+	// If a core turret just woke up from off-screen sleep, refresh its visual AimPoint immediately on frame 0 so it never snaps later.
+	if (bPrevCulled && !bWasCulled && !bOut && YawPiece != INDEX_NONE && Round && Info && Info->Name != Freezer)
+	{
+		const FVector2f WakeMe(GetActorLocation().X, GetActorLocation().Y);
+		TArray<FSurfer*> WakeTargets;
+		Round->Crowd()->Gather(WakeMe, Range(), WakeTargets);
+		const FSpecialEnemies& WakeSpecial = Round->Crowd()->Special;
+		const FSurfer* WakeBest = nullptr;
+		float WakeBestLeft = TNumericLimits<float>::Max();
+		const FSurfer* WakeFlyer = nullptr;
+		float WakeFlyerLeft = TNumericLimits<float>::Max();
+		const bool bFanTower = (Info->Name == GiantFan);
+		for (const FSurfer* S : WakeTargets)
+		{
+			if (!S || S->bDead || (WakeSpecial.HasJobs() && WakeSpecial.Hides(*S))) continue;
+			if (bFanTower && S->Info->bFlies)
+			{
+				if (S->Left < WakeFlyerLeft) { WakeFlyerLeft = S->Left; WakeFlyer = S; }
+			}
+			else if (S->Left < WakeBestLeft) { WakeBestLeft = S->Left; WakeBest = S; }
+		}
+		if (const FSurfer* WakeMain = WakeFlyer ? WakeFlyer : WakeBest) AimAt(WakeMain->Pos);
+	}
 
 	bool bRootDirty = bPopChanged || bVisualDirty;
 	bool bAimChanged = false;

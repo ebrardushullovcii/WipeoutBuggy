@@ -21,6 +21,7 @@ class AWaterSkin : public AActor
 
 public:
 	AWaterSkin();
+	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override { Raised = 0.f; Super::EndPlay(Reason); }
 	virtual void Tick(float Dt) override;
 

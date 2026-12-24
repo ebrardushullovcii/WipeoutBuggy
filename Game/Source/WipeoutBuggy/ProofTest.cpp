@@ -1034,8 +1034,9 @@ void AProofTest::StartLookJob()
 	ActiveCamTf = ComputeTowerCamera(TowLoc, ActiveAzimuth, Job.DistMeters, Job.bMerged, TallScale, Focus);
 	if (ARoundController* Ctrl = Player()) ApplyWatchCam(Ctrl, Car, ActiveCamTf);
 
-	const FVector HalfExt = Job.bMerged ? FVector(2400.0, 2400.0, 1800.0) : FVector(1500.0, 1500.0, 1400.0);
-	ActiveWorldBox = FBox(TowLoc + FVector(-HalfExt.X, -HalfExt.Y, -150.0), TowLoc + FVector(HalfExt.X, HalfExt.Y, HalfExt.Z * 2.0));
+	const double TowTopZ = FMath::Max(ActiveTower->VisibleTopZ() - TowLoc.Z + 220.0, Job.bMerged ? 1900.0 : 1200.0);
+	const FVector HalfExt = Job.bMerged ? FVector(1600.0, 1600.0, TowTopZ) : FVector(700.0, 700.0, TowTopZ);
+	ActiveWorldBox = FBox(TowLoc + FVector(-HalfExt.X, -HalfExt.Y, -120.0), TowLoc + FVector(HalfExt.X, HalfExt.Y, HalfExt.Z));
 
 	LookStage = bRebuilt ? 0 : 1;
 	LookFrames = 0;

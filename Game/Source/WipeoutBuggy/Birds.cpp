@@ -12,6 +12,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "MovingWater.h"
+#include "RoundGame.h"
 #include "Sea.h"
 #include "ViewCull.h"
 
@@ -232,7 +233,7 @@ void ABirds::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ABirds_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
-	if (FSpeedLab::bNoAnimals || Birds.IsEmpty()) return;
+	if (FSpeedLab::bNoAnimals || Birds.IsEmpty() || ARoundGame::bFreezeVisuals) return;
 	Dt = FMath::Min(Dt, .05f);
 	Time += Dt;
 
