@@ -128,7 +128,9 @@ void FProblems::Show(UWorld* W)
 	UGameViewportClient* View = W->GetGameViewport();
 	if (!View) return;
 	bTyping = true;
-	bStoodStill = W->IsPaused();
+	// 3, 2, 1 stands still as well, but it ends by itself while somebody types.
+	const ARoundGame* Now = Round(W);
+	bStoodStill = W->IsPaused() && !(Now && Now->CountDown() > 0.f);
 	Box = SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center).Visibility(EVisibility::HitTestInvisible)
 	[
 		SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.012f, 0.03f, 0.055f, 0.94f)).Padding(FMargin(36, 24))
@@ -155,7 +157,7 @@ void FProblems::Finish(UWorld* W, bool bWords)
 	bOld = true;
 	// The round may have its own reason to stand still.
 	const ARoundGame* R = Round(W);
-	if (W && !bStoodStill && !(R && (R->IsPaused() || R->IsBuilding() || R->IsPicking()))) UGameplayStatics::SetGamePaused(W, false);
+	if (W && !bStoodStill && !(R && (R->IsPaused() || R->IsBuilding() || R->IsPicking() || R->CountDown() > 0.f))) UGameplayStatics::SetGamePaused(W, false);
 	if (UTunePanel* P = Panel(W)) P->Say(TEXT("Written down"));
 }
 
