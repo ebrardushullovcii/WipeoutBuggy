@@ -2,6 +2,14 @@
   "note": "Moon Beach: the face of a moon made of cheese, a black sky and a big Earth. Only what differs from map_settings.json. Import with Import-Art.ps1 -Map Moon. It has no plants, so there is no plants_from. The crumbs and the popcorn use small_plant_distance. The geyser's speed is for 0.4 of gravity, from art/map-moon/launch.json.",
   "art": "map-moon/moon-look.blend",
   "tank_from": "Coast",
+  "ground": "moon_ground",
+  "moon_note": "Where the ground's sharp edges are: middle and radius of both eyes, end of the ski jump, circle of the grin, middle and direction of the teeth. art/map-moon/look/build.py prints them, and look/check.py compares.",
+  "moon": {
+    "eyes": [[-108.0, 100.0, 44.0], [108.0, 100.0, 44.0]],
+    "ramp": [104.0, -206.0],
+    "grin": [0.0, 40.0, 196.0],
+    "teeth": [[-60.5673, -146.4071, 0.9511, -0.309], [17.0825, -155.2542, 0.9962, 0.0872], [92.0164, -133.0577, 0.8829, 0.4695]]
+  },
   "sea": false,
   "gulls": 0,
   "water_level_m": -50,

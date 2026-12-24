@@ -13,7 +13,7 @@ from mathutils import Matrix, Vector as V
 from scipy.spatial import cKDTree
 bpy.ops.wm.open_mainfile(filepath=str(Path('map-moon.blend').resolve()))
 import pieces as P
-from paint import ease, paint, rgb
+from paint import circle, ease, edges, paint, rgb
 s = bpy.context.scene; db = bpy.data; plan = json.loads(Path('work/map.json').read_text()); land = np.load('work/map.npz'); X0, X1, Y0, Y1 = plan['extent']; Z = land['z']; A, B = plan['oval']; cols = {int(c.name[:2]): c for c in s.collection.children}; g = np.random.default_rng(21)
 s.name = 'Moon Beach'
 
@@ -43,7 +43,12 @@ def hide(name):
 
 # ---- The ground. The plain colours decide what the car drives on, so they stay, in a layer called Kind
 me = db.objects['Moon • ground'].data; dye = me.color_attributes['Dye']; raw = np.empty(len(dye.data) * 4, 'f'); dye.data.foreach_get('color', raw); kind = me.color_attributes.new('Kind', dye.data_type, dye.domain); kind.data.foreach_set('color', raw)
-C = paint(plan, land).reshape(-1, 3); dye = me.color_attributes['Dye']; dye.data.foreach_set('color', np.c_[C ** 2.2, np.ones(len(C))].astype('f').ravel()); me.color_attributes.active_color = dye; me.color_attributes.render_color_index = me.color_attributes.find('Dye')
+C = paint(plan, land).reshape(-1, 3); quiet = paint.pores.reshape(-1); dye = me.color_attributes['Dye']; dye.data.foreach_set('color', np.c_[C ** 2.2, quiet].astype('f').ravel()); me.color_attributes.active_color = dye; me.color_attributes.render_color_index = me.color_attributes.find('Dye')
+
+at = np.empty(len(me.loops), 'i'); me.loops.foreach_get('vertex_index', at)                     # for the sharp edges, which the game's material draws
+for name, *q in zip(('Lines', 'Spots'), *(iter(edges(plan, land)),) * 2): me.uv_layers.new(name=name).data.foreach_set('uv', np.stack(q, -1).reshape(-1, 2)[at].astype('f').ravel())
+x, y, r = circle(plan['grin']); turn = lambda x, y, deg: [x, y, cos(radians(deg)), sin(radians(deg))]; near = lambda q: [round(float(c), 4) for c in q]
+print('For "moon" in Game/Tools/maps/Moon.json:', json.dumps(dict(eyes=[near(q[:3]) for q in plan['bowls'][:2]], ramp=near(plan['ramp'][:2]), grin=near((x, y, r)), teeth=[near(turn(*q)) for q in plan['teeth']])))
 
 
 def soil(name, rough, bump):
