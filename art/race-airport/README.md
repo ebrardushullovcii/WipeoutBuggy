@@ -28,17 +28,17 @@ Stations are metres along the road. `source/route.py` holds the whole route, wit
 | --- | ---: | --- |
 | Duty Free | 110 to 353 | 201 m instead of 243. 13 m wide, 24 at both ends |
 | Belt, check-in | 363 to 422 | Runs with you |
-| Jump 1 | 486 | 18 m gap |
+| Jump 1 | 486 | 9 m gap |
 | `DROP 1` | 630 | |
 | Baggage sorter | 700 to 784 | Five flaps, 1.7 m high |
-| Jump 2, oversize baggage | 847 | 24 m gap |
+| Jump 2, oversize baggage | 847 | 9 m gap |
 | Carousel | 977 to 1134 | Two belts, 985 to 1128 |
 | `DROP 2` | 1149 | |
 | Belt, wrong way | 1188 to 1288 | Runs against you. 7 m wide in the middle, so there is room on both sides |
 | Jet Bridge | 1328 to 1593 | 210 m instead of 265. 13 m wide, 24 at both ends |
-| Jump 3 | 1637 | 16 m gap |
+| Jump 3 | 1637 | 8.5 m gap |
 | `DROP 3` | 1800 | |
-| Last jump | 1915 | 26 m gap |
+| Last jump | 1915 | 9 m gap |
 | `Plane • call` | 2107 | The plane starts to roll |
 | `Plane • waits` | 2207 | Its tail stands here until then |
 | `Plane • last call` | 2457 | Its tail is here when the door closes |
@@ -152,14 +152,14 @@ A simulated car drives on exactly the shapes that the game's race export makes s
 
 | Speed | New car, 62 km/h | Today's car, 76 km/h | Boost held all lap, 95 km/h |
 | --- | ---: | ---: | ---: |
-| Laps finished, of 100 | 99 | 97 | 65 |
+| Laps finished, of 100 | 100 | 99 | 66 |
 | Lap time without shortcuts | 2:23 | 1:58 | 1:41 |
 
-- **Both shortcuts:** 720 of 720 runs get through, from 55 to 104 km/h.
-- **All four jumps**, from 45 lines and angles each, at six speeds from 55 to 104 km/h: all 1,080 get across and keep driving.
+- **Both shortcuts:** 960 of 960 runs get through, from 36 to 104 km/h.
+- **All four jumps**, from 45 lines and angles each, at eight speeds from 36 to 104 km/h: all 1,440 get across and keep driving. The gaps used to be 16 to 26 m, and in the game slow cars fell in. The slopes are the same, so fast cars fly just as far as before.
 - **Every crest at 95 and 104 km/h:** nobody leaves the road.
 - **Past the last line into the parked plane:** 38 of 38 stop inside.
-- **A car that holds full boost through every bend** often flies off, as in the other races. At 104 km/h only 19 of 100 finish. Boost lasts about three seconds, so nobody drives like that.
+- **A car that holds full boost through every bend** often flies off, as in the other races. At 104 km/h only 26 of 100 finish. Boost lasts about three seconds, so nobody drives like that.
 - **Space:** no ground or building sticks into the road or the shortcuts (`source/clearance.py`).
 - **Steepness:** road and shoulders stay under 36 degrees, except for one small spot of 40 degrees near station 320, 3 m beside the road. The walls of the four gaps are steeper. Whoever falls in gets put back.
 

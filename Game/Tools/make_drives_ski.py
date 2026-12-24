@@ -8,7 +8,7 @@ NEW, FAST = 16.7, 21  # m/s: a new car, and one with good upgrades
 both = (('new', NEW), ('fast', FAST))
 
 
-def run(name, path, **k): runs.append(dict(name=name, path=[[round(float(v), 2) for v in p[:2]] for p in path], z=58, **k))  # the rim is up to 50 m high, and a car set down from lower starts under the ground
+def run(name, path, **k): runs.append(dict(name=name, path=[[round(float(v), 2) for v in p] for p in path], z=58, **k))  # the rim is up to 50 m high, and a car set down from lower starts under the ground
 
 
 def line(x, y, deg, *at, aside=0):
@@ -37,9 +37,11 @@ for i, s in enumerate(json.load(open(os.path.join(root, 'art', 'map-ski', 'data'
     run(f'slope_{i}_up', line(x, y, d, far - 25, 70, 40, 12), speed=FAST, v0=8, time=16)  # back up the same slope
 # Straight up from the tank to the rim, all around
 for d in range(0, 360, 45): run(f'rim_{d:03}', line(0, 0, d + 11, 26, 70, 120, 170, 215), speed=NEW, v0=5, time=24)
-# The ice, the igloos, and the snow cannon from three sides. It shoots the car across the whole valley
+# The ice, the igloos, and the snow cannon from twelve sides. It drops the car on the Red run. Then it brakes, rolls out or stays on the gas, and nobody may leave the map
 for who, v in both: run(f'rink_{who}', [(-150, -22), (-127, -22), (-92, -22), (-57, -22), (-30, -22)], speed=v, v0=10, time=11); run(f'igloos_{who}', [(178, 40), (178, 0), (178, -30), (178, -62), (178, -90)], speed=v, v0=10, time=11)
-for k in range(3): run(f'cannon_{k}', line(-186, -14, 20 + 120 * k, -40, -18, 0) + [[222, -99]], speed=15, v0=9, time=18)
+gun, drop = (-186, -14), (75, 36); way = math.degrees(math.atan2(drop[1] - gun[1], drop[0] - gun[0]))
+for k in range(12):
+    for how, v in (('brake', 2), ('roll', 12), ('gas', FAST)): run(f'cannon_{k:02}_{how}', [[*p, 16] for p in line(*gun, 30 * k + 15, 42, 20, 0)] + [[*p, v] for p in line(*drop, way, 80, 200)], v0=14, time=20)
 # On and off every linked group of squares
 groups = {}
 for r in table('map_sites'):

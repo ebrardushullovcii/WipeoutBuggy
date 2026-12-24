@@ -63,7 +63,8 @@ MOGULS = [(12, -172, 40, 30), (-150, 186, 34, 24)]         # fields of small bum
 
 kickers = [(-44, 121), (-228, 10), (-194, -56), (-236, -100), (-108, -186), (150, -196), (42, 186), (248, 128), (268, 26), polar(119, 170), polar(119, 216), polar(-86.5, 118), polar(-86.5, 206), (70, -22), (-124, -118), (186, 182), (-28, 90)]
 KICKER = (12., 2.3)                                        # radius and height, the same as the cones on the other maps
-cannon, catch, FLIGHT = (-186, -14), (222, -99), 7.4       # the launcher, where it drops you, seconds in the air
+cannon, catch, FLIGHT = (-186, -14), (75, 36), 7.5          # the launcher, where it drops you, seconds in the air. It's the red run at the foot of the rim: smooth, and you roll out up the road. Farther out you fly over the edge of the map
+lost_ski = (222, -99)                                      # even ground with loot, where the launcher used to drop you
 race_out = (*polar(57.5, 292), 57.5)                       # the next race starts at the top of the ski jump
 race_in = (*polar(162.5, 305), -17.5)                      # you come in over the west rim, straight above the west slope
 

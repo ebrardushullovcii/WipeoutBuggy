@@ -31,9 +31,9 @@ cut_names=['Duty Free','Jet Bridge']
 J=[at(6)+42,at(8)+165,at(16)+44,at(20)+46]                             # the four lips
 KICK=20.
 # first drop below the lip, landing slope, how long that slope lasts, end of the landing. Then floor before the kick, slope at the lip, open gap.
-# Slopes and gaps are Pipe Dream's, because those landings are tested.
+# The slopes are Pipe Dream's, because those landings are tested. The gaps are short enough for the slowest new car at 10 m/s. Faster cars fly just as far as before and land farther down the same slope.
 fall=[(2.2,.13,22.,62.),(1.6,.25,52.,102.),(2.2,.12,20.,58.),(1.6,.26,54.,106.)]
-_f=[(18.,.34,18.),(32.,.26,24.),(27.,.32,16.),(43.,.24,26.)]
+_f=[(18.,.34,9.),(32.,.26,9.),(27.,.32,8.5),(43.,.24,9.)]
 jumps=[(p,g,m,g+m*KICK/2-(d+s*a+s*(b-a)/2),gap) for p,(g,m,gap),(d,s,a,b) in zip(J,_f,fall)]
 RUNWAY=jumps[3][3]                                                     # height of the runway: flat from the last landing to the end
 keys=[(-90,14.),(95,14.),(170,17.),(230,15.),(at(4),16.),(at(5)+20,17.),(J[0]-20,18.),(J[0]+62,jumps[0][3]),(at(7)+20,18.),(at(8)-10,28.),(at(8)+20,31.),(J[1]-20,32.),(J[1]+102,jumps[1][3]),

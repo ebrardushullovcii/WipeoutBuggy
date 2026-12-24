@@ -6,9 +6,22 @@
   "gulls": 0,
   "water_level_m": -50,
   "geyser_launch_mps": [
-    55.14,
-    -11.49,
-    38.32
+    34.8,
+    6.67,
+    35.15
   ],
+  "cannon": {
+    "target": [
+      75,
+      36,
+      7.4
+    ],
+    "seconds": 7.5,
+    "muzzle": [
+      0,
+      0,
+      20
+    ]
+  },
   "plants": {}
 }
