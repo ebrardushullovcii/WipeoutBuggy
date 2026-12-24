@@ -283,6 +283,7 @@ public:
 				CancelHandBag(false);
 				CancelToppleAndRocket();
 				CancelTomato();
+				FHandbags::ForgetOwner(R, &T, true);
 			}
 			bWasMerged = true;
 		}
@@ -1182,6 +1183,7 @@ private:
 	{
 		FVector FromPos = Spot(A >= 6 ? FName("A5_Shop") : B >= 1 ? FName("S1_Glove_R") : FName("BP_Hand_R"));
 		int32 StartFlyFrame = 9;
+		float ReleaseScale = A >= 6 ? 0.55f : 1.f;
 		if (const FTowerMoves* AllM = AllMoves())
 		{
 			if (const FTowerMove* M = AllM->Find(ActiveThrowClip))
@@ -1193,6 +1195,9 @@ private:
 					FromPos = T.GetActorTransform().TransformPosition(Fl->Root);
 					StartFlyFrame = Fl->FlyFrame;
 				}
+				FTransform EndLocal;
+				if (M->Bag.LetGo > 0.f && SampleBagTrack(M, AllM->Fps, ActiveBagName, M->Bag.LetGo - 0.005f, EndLocal))
+					ReleaseScale = FMath::Clamp(float(EndLocal.GetScale3D().X), 0.35f, 1.f);
 			}
 		}
 
@@ -1204,6 +1209,7 @@ private:
 		Spec.To = BagTarget;
 		Spec.PullRadius = EffectiveBagPull();
 		Spec.MaxSeconds = EffectiveBagSeconds();
+		Spec.StartScale = ReleaseScale;
 		Spec.FlyStartFrame = StartFlyFrame;
 		Spec.bHunters = BagAcceptsHunters(bBagForCar);
 		Spec.OnDone = [this, WeakMe]()
@@ -1222,7 +1228,7 @@ private:
 		}
 
 		// With gloves or Superstar 6, show a small hovering handbag ready sign over his head while waiting for a crowd.
-		if (!CanHoldInHands() && BagPhase == EBagPhase::Holding)
+		if (!CanHoldInHands() && (BagPhase == EBagPhase::Holding || BagPhase == EBagPhase::Turning))
 		{
 			const float Bob = FMath::Sin(VisualClock * 3.5f) * 35.f;
 			const FVector SignAt = T.GetActorLocation() + FVector(0.f, 0.f, (A >= 6 ? 2550.f : 1650.f) + Bob);
@@ -1242,6 +1248,8 @@ private:
 		}
 		else if (BagPhase == EBagPhase::Throwing && !bBagReleased) ActiveClip = ActiveThrowClip;
 		else { FHandbags::ClearHeld(R, &T); return; }
+
+		if (const float LiveTime = Playing(ActiveClip); LiveTime >= 0.f) ClipSec = LiveTime;
 
 		const FTowerMoves* AllM = AllMoves();
 		const FTowerMove* M = AllM ? AllM->Find(ActiveClip) : nullptr;
@@ -1344,10 +1352,10 @@ namespace
 	}
 }
 
-void FPhony::MergedStop(FMergedAct& Merged)
+void FPhony::MergedStop(FMergedAct& Merged, bool bRemoveBags)
 {
 	MergedBags.Remove(&Merged);
-	FHandbags::ForgetOwner(Merged.OwnerRound(), &Merged.OwnerTower(), true);
+	FHandbags::ForgetOwner(Merged.OwnerRound(), &Merged.OwnerTower(), bRemoveBags);
 }
 
 void FPhony::MergedTick(FMergedAct& Merged, float Dt)
@@ -1357,7 +1365,7 @@ void FPhony::MergedTick(FMergedAct& Merged, float Dt)
 
 	ARoundGame& Round = Merged.OwnerRound();
 	ATowerActor& Tower = Merged.OwnerTower();
-	if (Tower.IsKnockedOut()) { MergedStop(Merged); return; }
+	if (Tower.IsKnockedOut()) { MergedStop(Merged, false); return; }
 
 	FMergedBagState& St = MergedBags.FindOrAdd(&Merged);
 	St.Clock += Dt;

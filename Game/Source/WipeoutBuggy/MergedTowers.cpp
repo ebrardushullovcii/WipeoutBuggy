@@ -355,7 +355,7 @@ void FMergedAct::KnockedOut(bool bOut)
 		AttackAt = -1.f; WantAim = 0.f; Due.Reset(); Hurts.Reset(); Placed.Reset(); DropRiders();
 		if (Attraction) { C->StopAttracting(Attraction); Attraction = 0; }
 		Stopped();
-		FPhony::MergedStop(*this);
+		FPhony::MergedStop(*this, false);
 		PlayClip("KnockedOut");
 		Say(TEXT("Knocked"), T.GetActorLocation() + FVector(0, 0, 1000));
 		return;

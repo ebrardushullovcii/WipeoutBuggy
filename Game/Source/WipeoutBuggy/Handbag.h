@@ -20,6 +20,7 @@ struct FBagSpec
 	FVector To = FVector::ZeroVector;
 	float PullRadius = 20.f;
 	float MaxSeconds = 12.f;
+	float StartScale = 1.f;
 	int32 FlyStartFrame = 0;
 	bool bHunters = false;
 	bool bFromMerged = false;

@@ -764,11 +764,6 @@ void FRoundSave::Example(ARoundGame& R)
 	}
 	if (R.Towers.Num() > 1) { R.Towers[0]->HurtTower(R.Towers[0]->MaxHealth * .5f); R.Towers[1]->Health = 0.f; R.Towers[1]->HurtTower(1.f); }
 	R.LinkTowers();
-	{
-		TArray<ATowerActor*> RestoredTowers;
-		for (ATowerActor* TowerPtr : R.Towers) RestoredTowers.Add(TowerPtr);
-		FHandbags::Load(R, *O, RestoredTowers, {});
-	}
 	int32 Level = 1;
 	for (const FName N : { FName("SharkPack"), FName("BeachBall"), FName("FireTrail") }) R.Weapons->Load.Give(N, Level++ % 3 + 1);
 	for (int32 i = 0; i < 2 && i < R.Weapons->Load.EffectNames().Num(); ++i) R.Weapons->Load.Give(R.Weapons->Load.EffectNames()[i], i + 1);
@@ -822,11 +817,6 @@ FString FRoundSave::Tricky(ARoundGame& R)
 		if (n) Got.Add(TEXT("two long paths"));
 	}
 	R.LinkTowers();
-	{
-		TArray<ATowerActor*> RestoredTowers;
-		for (ATowerActor* TowerPtr : R.Towers) RestoredTowers.Add(TowerPtr);
-		FHandbags::Load(R, *O, RestoredTowers, {});
-	}
 	R.Xp = Had;
 	return Got.IsEmpty() ? FString(TEXT("No room on this map")) : TEXT("With ") + FString::Join(Got, TEXT(", "));
 }

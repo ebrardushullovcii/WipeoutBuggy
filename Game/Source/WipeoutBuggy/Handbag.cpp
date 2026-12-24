@@ -132,7 +132,7 @@ namespace
 		FVector From = FVector::ZeroVector, To = FVector::ZeroVector, At = FVector::ZeroVector;
 		float Yaw = 0.f;
 		float FlightSec = 1.6f, ArchCm = 600.f, PhaseTime = 0.f, LandAge = 0.f, MaxSeconds = 12.f;
-		float PullRadius = 20.f;
+		float PullRadius = 20.f, StartScale = 1.f;
 		int32 Holds = 8, FlyStartFrame = 0;
 		int32 AttractionId = 0;
 		bool bHunters = false, bFromMerged = false;
@@ -246,7 +246,8 @@ namespace
 	{
 		float Level = float(ADriveMap::WaterAt(Round.GetWorld()));
 		if (const ACrowd* Crowd = Round.Crowd(); Crowd && Crowd->Grid.IsLoaded()) Level = FMath::Max(Level, Crowd->Grid.Water());
-		if (const AMovingWater* Moving = AMovingWater::Get(Round.GetWorld())) Level = FMath::Max(Level, Moving->Metres() * 100.f);
+		Level = FMath::Max(Level, AMovingWater::DryZ);
+		if (const AMovingWater* Moving = AMovingWater::Get(Round.GetWorld()); Moving && Moving->HasRise()) Level = FMath::Max(Level, Moving->Metres() * 100.f);
 		return Level;
 	}
 
@@ -538,6 +539,7 @@ int32 FHandbags::Launch(ARoundGame& Round, FBagSpec Spec)
 	Bag.LandAge = 0.f;
 	Bag.MaxSeconds = FMath::Max(Spec.MaxSeconds, 2.f);
 	Bag.PullRadius = FMath::Max(Spec.PullRadius, 5.f);
+	Bag.StartScale = FMath::Clamp(Spec.StartScale, 0.25f, 1.f);
 	Bag.Holds = FMath::Max(1, FMath::RoundToInt(float(Row.Holds) * (FPhony::BagRoom / 100.f)));
 	Bag.FlyStartFrame = Spec.FlyStartFrame;
 	Bag.bHunters = Spec.bHunters;
@@ -572,6 +574,10 @@ bool FHandbags::BurstAllAtOnce(ARoundGame& Round, int32 BagId)
 	FBagWorld& Field = FieldOf(Round);
 	const int32 Idx = Field.Bags.IndexOfByPredicate([BagId](const FActiveBag& Bag) { return Bag.Id == BagId; });
 	if (Idx == INDEX_NONE) return false;
+	const FActiveBag& TargetBag = Field.Bags[Idx];
+	for (int32 s = TargetBag.StageIdx; s < TargetBag.Stages.Num() - 1; ++s)
+		SpawnBurstVisual(Field, Round, TargetBag.Stages[s], TargetBag.At, TargetBag.Yaw + float(s - TargetBag.StageIdx) * 35.f);
+	Field.Bags[Idx].StageIdx = Field.Bags[Idx].Stages.Num() - 1;
 	FinishBag(Field, Round, Idx, true, true);
 	return true;
 }
@@ -764,7 +770,8 @@ void FHandbags::Draw(ARoundGame& Round, FPropArt& Art, float Dt)
 	for (int32 i = Field.Held.Num() - 1; i >= 0; --i)
 	{
 		FHeldEntry& Entry = Field.Held[i];
-		if (!Entry.Owner.IsValid() || Entry.SeenFrame + 2 < GFrameCounter) { Field.Held.RemoveAt(i); continue; }
+		if (!Entry.Owner.IsValid()) { Field.Held.RemoveAt(i); continue; }
+		if (Entry.SeenFrame < GFrameCounter) Entry.ClipTime += Dt;
 		const FName Clip = Entry.ClipOverride.IsNone() ? ClipNamed(Entry.BagName, TEXT("_Held")) : Entry.ClipOverride;
 		PutBagPiece(Entry.BagName, Entry.WorldAt, Clip, Entry.ClipTime, &Entry.Memo);
 	}
@@ -786,7 +793,7 @@ void FHandbags::Draw(ARoundGame& Round, FPropArt& Art, float Dt)
 			const int32 Turns = FMath::Clamp(FPhony::Somersaults, 1, 5);
 			const float TotalFrames = FMath::Max(1.f, float(24 * Turns + 1 - Bag.FlyStartFrame));
 			ClipTime = (float(Bag.FlyStartFrame) + TotalFrames * Prog) / BagFps;
-			Scale = FMath::Clamp(Bag.PhaseTime / 0.1f, 0.35f, 1.f);
+			Scale = FMath::Lerp(Bag.StartScale, 1.f, FMath::Clamp(Bag.PhaseTime / 0.1f, 0.f, 1.f));
 		}
 		else if (Bag.Phase == EBagStagePhase::Land) Clip = ClipNamed(Piece, TEXT("_Land"));
 		else if (Bag.Phase == EBagStagePhase::PopOut) Clip = ClipNamed(Piece, TEXT("_PopOut"));
@@ -893,10 +900,10 @@ void FHandbags::Load(ARoundGame& Round, const FJsonObject& In, const TArray<ATow
 	FBagWorld& Field = FieldOf(Round);
 	ACrowd* Crowd = Round.Crowd();
 
-	const auto ReadNum = [](const TSharedPtr<FJsonObject>& Obj, const TCHAR* Key, double Or = 0.0)
+	const auto ReadNum = [](const TSharedPtr<FJsonObject>& SrcObj, const TCHAR* Key, double Or = 0.0)
 	{
 		double V = Or;
-		return Obj && Obj->TryGetNumberField(Key, V) && FMath::IsFinite(V) ? V : Or;
+		return SrcObj && SrcObj->TryGetNumberField(Key, V) && FMath::IsFinite(V) ? V : Or;
 	};
 
 	for (const TSharedPtr<FJsonValue>& Val : *BagList)

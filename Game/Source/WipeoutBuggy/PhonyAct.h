@@ -43,5 +43,5 @@ struct FPhony
 
 	/** Called by FMergedAct for the four merged towers that contain Big Phony (Dunk Tank, Wacky Walter, Free Samples, Bug Zapper). */
 	static void MergedTick(FMergedAct& Merged, float Dt);
-	static void MergedStop(FMergedAct& Merged);
+	static void MergedStop(FMergedAct& Merged, bool bRemoveBags = true);
 };
