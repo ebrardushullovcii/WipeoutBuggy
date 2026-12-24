@@ -291,7 +291,7 @@ def compare(run, now, took, limits, args):
     room = {**ROOM, **{w: r for w, r in limits.get('room', {}).items() if w in ROOM}}
     before = read(COUNTS).get('scenes', {}) if COUNTS.is_file() else {}
     bad_ones = over_limit(now, limits)
-    over, new, loose, odd, fine = list(bad_ones.items()), [], [], [], 0
+    over, new, loose, odd, fine, thin = list(bad_ones.items()), [], [], [], 0, []
     for name, m in now.items():
         if m['note']: odd.append(f'{name}: {m["note"]}')
         if 'counts' not in m: continue
@@ -301,6 +301,8 @@ def compare(run, now, took, limits, args):
             continue
         if name not in bad_ones: fine += 1
         slack = [w for w in WHAT[:4] if w in limit and w in m['counts'] and roomy(roomy(roomy(m['counts'][w], w, room), w, room), w, room) < limit[w]]
+        # Far fewer draw orders than last time is rarely a win. More often this computer's content is older and the thing's models aren't there.
+        if limit.get('draw_orders', 0) >= 20 and m['counts'].get('draw_orders', 0) * 3 < limit['draw_orders']: thin.append(name)
         if slack and name not in bad_ones: loose.append(name + ' (' + ', '.join(f'{SAY[w]} {number(m["counts"][w])} of {number(limit[w])}' for w in slack[:2]) + ')')
     skipped = run.get('skipped', {})
 
@@ -319,6 +321,8 @@ def compare(run, now, took, limits, args):
     if odd: print(f'\nLOOK AT THESE ({len(odd)}):\n  ' + '\n  '.join(odd))
     if new: print(f'\nNo limit yet ({len(new)}): {", ".join(new[:12])}{" ..." if len(new) > 12 else ""}. --tighten gives them one.')
     if loose: print(f'\nWell under the limit ({len(loose)}): {"; ".join(loose[:6])}{" ..." if len(loose) > 6 else ""}. If that was meant, --tighten keeps it.')
+    if thin: print(f'\nUnder a third of their draw orders ({len(thin)}): {", ".join(thin[:8])}{" ..." if len(thin) > 8 else ""}. If nobody made them that light, their models are missing in this computer\'s content. '
+                   'Then stand-in shapes get drawn instead, other scenes can be over for that reason alone, and --against is the comparison to trust.')
     if skipped: print(f'\nNot counted ({len(skipped)}): ' + ', '.join(f'{n} ({why})' for n, why in skipped.items()))
     print(f'\n{fine} scene{"" if fine == 1 else "s"} within the limits.')
 

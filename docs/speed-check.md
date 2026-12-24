@@ -92,7 +92,7 @@ python Game/Tools/speed_check.py count --accept "The freezer got a second ice bl
 
 That raises the limits this run is over and writes the day, the old and new number and the sentence into the file. Commit both files with the change. A limit that was raised by hand, without such a line, fails the check on GitHub.
 
-**The limits belong to the content they were counted with.** The cloud's models and maps can be older than the PC's. On a computer whose content differs, compare two runs with each other instead: count the code before the change, then the code with it.
+**The limits belong to the content they were counted with.** The cloud's models and maps can be older than the PC's, and one cloud machine's can be older than another's. The check says so when a scene has under a third of its draw orders: that is rarely a win, and usually a tower whose models aren't there. It happened on 24 December: ten merged-tower scenes were over their limits on a machine with content from the day before, and no change to the code had done it. The Decoy tower's and the handbag's models were missing, so the game drew stand-in cubes and balls with shadows, and `tower_Decoy_a` counted 6 draw orders of 67. On a computer whose content differs, compare two runs with each other instead: count the code before the change, then the code with it.
 
 ```
 python Game/Tools/speed_check.py count --tag before          on the branch without the change
@@ -180,6 +180,8 @@ On the page **Speed test**:
 New files: `SpeedCount.h`, `SpeedCount.cpp`, `SpeedCountPage.cpp`, `Game/Tools/speed_check.py`, the two files in `Game/Tests` and the workflow. They build by themselves.
 
 [speed-check/hooks.patch](speed-check/hooks.patch) connects them: nine places in `SpeedTest.cpp` (eleven lines) and a row for the F1 lines in `how-to-run.md`. Without it, `-SpeedCount` and the new groups do nothing. Apply it as [cloud-guide.md](cloud-guide.md) says.
+
+[speed-check/handbag-standins.patch](speed-check/handbag-standins.patch) is a fix that this found in `Handbag.cpp`: the handbag's stand-in shapes stayed where they were after a round ended, forever, and every new round made two more groups for them. It only happens where the handbag's models are missing. With the patch, eleven scenes in a row left nothing behind (the effect field went from 9 groups to 1 in the last one).
 
 The races need no patch: the speed test already had them as scenes, and the tool only had to learn their names. [speed-check/linux-build.patch](speed-check/linux-build.patch) is one line in `SpeedSwitches.cpp` that stopped the Linux build on 24 December (a loop that can only run once, which Clang refuses).
 
