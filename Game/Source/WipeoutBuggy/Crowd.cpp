@@ -20,6 +20,7 @@
 #include "RoundGame.h"
 #include "SpeedSwitches.h"
 #include "SmallSurprises.h"
+#include "SpeedSwitches.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "TowerActor.h"
@@ -1440,8 +1441,8 @@ void ACrowd::Draw(float Dt)
 		if (FSpeedLab::bCullBehindCam && !bFront) continue;
 		const float RawDist = FVector::Dist(Eye, SeenPos);
 		if (FSpeedLab::bCullFarAway && RawDist > FSpeedLab::FarCutoffCm) continue;
-		const float Far = RawDist / FMath::Clamp(K.Wide, 0.7f, 1.8f);
-		int32 L = Far < 1200.f * NearScale ? 0 : Far < 3000.f * NearScale ? 1 : Far < 6000.f * NearScale ? 2 : 3;
+		const float Far = RawDist / (FMath::Clamp(K.Wide, 0.7f, 1.8f) * NearScale);
+		int32 L = Far < 1200.f ? 0 : Far < 3000.f ? 1 : Far < 6000.f ? 2 : 3;
 		FInstancePool* Pools = K.Looks[FMath::Min(S.Model, K.Looks.Num() - 1)].Pools;
 		while (L > 0 && !Pools[L].Mesh) --L;
 		float A = 0.f, B = 0.f, Blend = 1.f;

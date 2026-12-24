@@ -16,9 +16,10 @@ float4 Body = lerp(S0, S1, Mix01);
 float4 Big = Waves.Sample(WavesSampler, P / 23 + float2(T * .012, -T * .009));
 float4 Fine = Waves.Sample(WavesSampler, P.yx / 1.45 + float2(-T * .09, T * .07));
 float Calm = Sea.Calm(F);
+float3 Swell = Sea.Swell(P, T);
 float2 Slope = (Body.xy - .5) * (.30 + .30 * saturate(Flow)) + (Big.xy - .5) * .30 * (.4 + .6 * Calm) + (Fine.xy - .5) * .16 * saturate(1.2 - Away / 45);
 Slope *= lerp(1, .45, saturate(Away / 260));
-Slope += Sea.Swell(P, T).yz * Tall * Calm * (1 - smoothstep(120, 420, Away)) * Open;
+Slope += Swell.yz * Tall * Calm * (1 - smoothstep(120, 420, Away)) * Open;
 
 // ---- Foam: how much there is here, 0 to 1. The bubble web turns that into lace first and solid white later.
 float Low = Big.z * .6 + Waves.Sample(WavesSampler, P / 41 + .3).z * .7;
@@ -39,7 +40,7 @@ Foam = max(Foam, saturate(1 - abs(F.y) / .9) * .45 * Open);
 float Collar = 3.2 + 2.6 * Low + .9 * sin(T * .9 + P.x * .21 + P.y * .17);
 Foam = max(Foam, smoothstep(.3, 1.2, -F.x) * saturate(1.25 - F.y / Collar) * .95 * Open);
 // White horses on the taller swell out at sea
-float Top = Sea.Swell(P, T).x * Tall;
+float Top = Swell.x * Tall;
 Foam = max(Foam, smoothstep(.14, .30, Top) * Calm * smoothstep(.55, .9, Low) * .5 * Open);
 
 // Where the whirl of the Plughole dips under the lake
@@ -71,14 +72,23 @@ Scatter = In * More * Murk + float3(.0022, .0030, .0031) * Milk;
 Absorb = Out * More * Murk;
 
 // ---- Webs of light on the sand
-float2 Ground = P + (Pos.xy - Eye.xy) * .01 * (Thick / max(Eye.z - Pos.z, 1));
-float Light = min(Waves.Sample(WavesSampler, Ground / 5.3 + float2(T * .021, T * .017)).w, Waves.Sample(WavesSampler, Ground / 4.1 + float2(-T * .019, T * .023) + .4).w);
-Behind = 1 + (Light * 2.3 - .16) * saturate(Thick / 14) * exp(-Thick / 260) * saturate(1.3 - Away / 70);
+float CausticFade = saturate(Thick / 14) * exp(-Thick / 260) * saturate(1.3 - Away / 70);
+Behind = 1;
+[branch] if (CausticFade > 0.005)
+{
+	float2 Ground = P + (Pos.xy - Eye.xy) * .01 * (Thick / max(Eye.z - Pos.z, 1));
+	float Light = min(Waves.Sample(WavesSampler, Ground / 5.3 + float2(T * .021, T * .017)).w, Waves.Sample(WavesSampler, Ground / 4.1 + float2(-T * .019, T * .023) + .4).w);
+	Behind = 1 + (Light * 2.3 - .16) * CausticFade;
+}
 
 // ---- Glints: a road of sparks towards the sun
 float3 Bounce = reflect(-ToEye, Up);
 float Road = pow(saturate(dot(normalize(Bounce * float3(1, 1, .75)), Sun)), 7);
-float Spark = smoothstep(.80, .97, Waves.Sample(WavesSampler, P / 2.3 + float2(T * .11, -T * .05)).x * .55 + Waves.Sample(WavesSampler, P / 1.9 - float2(T * .08, T * .10)).y * .62);
+float Spark = 0;
+[branch] if (Road * (1 - White) * Look.z > 0.002)
+{
+	Spark = smoothstep(.80, .97, Waves.Sample(WavesSampler, P / 2.3 + float2(T * .11, -T * .05)).x * .55 + Waves.Sample(WavesSampler, P / 1.9 - float2(T * .08, T * .10)).y * .62);
+}
 float3 Sky = lerp(float3(.20, .47, .92), float3(.03, .18, .66), sqrt(saturate(Bounce.z)));
 float Rimlight = pow(1 - saturate(dot(ToEye, Up)), 5);
 Glow = Sun1 * (Spark * Road * (1 - White) * Look.z) + Sky * (Rimlight * .34 * (1 - .75 * saturate(Flow)) * (1 - White) * Look.w) + White * .10;

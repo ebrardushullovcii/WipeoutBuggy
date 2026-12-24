@@ -64,6 +64,8 @@ protected:
 		if (bSaysGone && (Play.Clip == "Idle" || Play.Clip == "Faster")) { bSaysGone = false; PlayClip("Gone"); Say(TEXT("Gone"), Where("GU_Lid")); }
 	}
 
+	virtual bool HasActiveShow() const override { return !Water.Clip.IsNone() || Guests.Num() > 0; }
+
 	virtual void Show(float Dt) override
 	{
 		if (Water.Clip.IsNone()) return;
@@ -323,6 +325,8 @@ protected:
 		HadHealth = T.Health;
 		if (bHurt && Play.Clip == "Idle" && T.Every("blame", 8.f)) { PlayClip("Blame"); Say(TEXT("Blame"), T.GetActorLocation() + FVector(0, 0, 2000)); }
 	}
+
+	virtual bool HasActiveShow() const override { return !Arrows.Clip.IsNone(); }
 
 	virtual void Show(float Dt) override
 	{

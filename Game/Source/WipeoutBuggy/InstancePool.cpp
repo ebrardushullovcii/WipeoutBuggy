@@ -51,7 +51,7 @@ void FInstancePool::End()
 	for (int32 i = Used; i < Touch; ++i) Before[i] = Hidden;
 	const int32 N = Mesh->NumCustomDataFloats;
 	if (N > 0 && Used > 0) Mesh->SetCustomData(0, Used - 1, Data, false);
-	const bool bMarkDirty = !FSpeedLab::bNoProxyRebuild;
+	const bool bMarkDirty = bRebuild && !FSpeedLab::bNoProxyRebuild;
 	Mesh->BatchUpdateInstancesTransforms(0, Now, Before, true, bMarkDirty, true);
 	FSpeedLab::CurInstancesUploaded += Touch;
 	if (bMarkDirty) ++FSpeedLab::CurProxiesRebuilt;

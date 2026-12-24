@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "Engine/Engine.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Endless.h"
@@ -33,10 +34,13 @@
 #include "Profile.h"
 #include "RoundSave.h"
 #include "SoundBoard.h"
+#include "SpeedTest.h"
 #include "Surprises.h"
 #include "TankActor.h"
 #include "TowerActor.h"
 #include "TowerAct.h"
+#include "TowerArt.h"
+#include "Camera/PlayerCameraManager.h"
 #include "TunePanel.h"
 #include "WeaponKraken.h"
 #include "WeaponMapShow.h"
@@ -58,6 +62,18 @@ ARoundGame::ARoundGame()
 	PrimaryActorTick.bTickEvenWhenPaused = true;
 	PrimaryActorTick.TickGroup = TG_PostPhysics;
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+}
+
+ARoundGame::~ARoundGame() = default;
+
+FTowerArt& ARoundGame::TowerVisuals()
+{
+	if (!TowerArt)
+	{
+		TowerArt = MakeShared<FTowerArt>();
+		TowerArt->Setup(this);
+	}
+	return *TowerArt;
 }
 
 void ARoundGame::BeginPlay()
@@ -150,6 +166,10 @@ void ARoundGame::Restart()
 	// First, because merged towers still look at their tables when they go.
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
 	Towers.Reset();
+	if (TowerArt) TowerArt->Clear();
+	CachedBirds.Reset();
+	CachedWildlife.Reset();
+	bAmbientCached = false;
 	FGameData::Reload(); // so an edited CSV counts from the next round on
 	bBuilding = bMenu = bLooting = false; Waiting = 0.f;
 	UGameplayStatics::SetGamePaused(this, false);
@@ -328,13 +348,32 @@ void ARoundGame::Tick(float Dt)
 	if (!FSpeedLab::bNoTowerParts)
 	{
 		const FFrameCost::FScope Its(FFrameCost::TowerParts);
-		for (ATowerActor* T : Towers) T->Animate(bPaused ? FApp::GetDeltaTime() : Dt, bPaused);
-		if (WaterTank) WaterTank->Animate(Dt, *this);
+		FTowerView View;
+		View.Frame = GFrameCounter;
+		if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+		{
+			const FRotationMatrix RotMat(Cam->GetCameraRotation());
+			View.CamLoc = Cam->GetCameraLocation();
+			View.CamForward = RotMat.GetScaledAxis(EAxis::X);
+			View.CamRight = RotMat.GetScaledAxis(EAxis::Y);
+			View.CamUp = RotMat.GetScaledAxis(EAxis::Z);
+			const double HalfH = FMath::DegreesToRadians(FMath::Clamp(double(Cam->GetFOVAngle()), 40.0, 140.0) * 0.5);
+			View.TanHalfH = FMath::Tan(HalfH) * 1.35;
+			View.TanHalfV = View.TanHalfH * 0.80;
+			View.bHasCam = true;
+		}
+		const float AnimDt = bPaused ? FApp::GetDeltaTime() : Dt;
+		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Animate);
+			for (ATowerActor* T : Towers) T->Animate(AnimDt, bPaused, &View);
+		}
+		if (TowerArt) TowerArt->EndFrame();
+		if (WaterTank) WaterTank->Animate(Dt, *this, &View);
 	}
 	if (Sounds && !FSpeedLab::bNoSounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bPaused ? FApp::GetDeltaTime() : Dt); }
 	if (!FSpeedLab::bNoSurferDraw) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(Dt); }
 	if (!FSpeedLab::bNoWeaponsDraw) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(Dt); Thrower->Draw(Dt); }
-	if (!FSpeedLab::bNoShots) { const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
+	if (!FSpeedLab::bNoShots) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw); const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
 }
 
 void ARoundGame::Fight(float Dt)
@@ -364,7 +403,7 @@ void ARoundGame::Fight(float Dt)
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
 	if (bRunning)
 	{
-		if (!FSpeedLab::bNoTowerAim) { const FFrameCost::FScope Its(FFrameCost::Towers); for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt); }
+		if (!FSpeedLab::bNoTowerAim) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Think); const FFrameCost::FScope Its(FFrameCost::Towers); for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt); }
 		if (Buggy)
 		{
 			const FFrameCost::FScope Its(FFrameCost::Car);
@@ -427,11 +466,13 @@ void ARoundGame::CheckEnd()
 		FreeCar();
 		Noise2D("Win");
 		if (WaterTank) Effects->Confetti(WaterTank->GetActorLocation() + FVector(0, 0, 3200.f), 140);
+		if (bWaveBreakGC && !ASpeedTest::IsRunning() && GEngine) GEngine->ForceGarbageCollection(false);
 		return;
 	}
 	Phase = ERoundPhase::Ready;
 	Nonstop.Wait(false);
 	Noise2D("WaveClear");
+	if (bWaveBreakGC && !ASpeedTest::IsRunning() && GEngine) GEngine->ForceGarbageCollection(false);
 }
 
 FWaveStory ARoundGame::Tell(const TMap<FString, float>& Tank, const TMap<FName, float>& Done) const
@@ -1109,8 +1150,20 @@ void ARoundGame::Noise(FName Sound, const FVector& At, float Volume, float Pitch
 		{ "PersonalWave", 16.f }, { "PersonalWaveBig", 24.f }, { "CannonShot", 14.f }, { "CannonWave", 24.f }, { "FanGust", 26.f }, { "FanTornado", 40.f }, { "Lightning", 22.f }, { "TowerOut", 45.f }, { "CarrierBurst", 25.f }, { "VanRam", 35.f }, { "VanDown", 60.f }, { "TinyStep", 18.f }, { "TinySmash", 45.f }, { "TinyDown", 60.f },
 		{ "CaptainFalls", 40.f }, { "CaptainDown", 60.f }, { "SharkRises", 45.f }, { "SharkRiderBite", 30.f }, { "SharkDown", 60.f }, { "KingWave", 60.f }, { "KingWaveBreaks", 40.f }, { "KingAttack", 45.f }, { "KingTantrum", 60.f }, { "KingDown", 80.f },
 		{ "ThermidorBeaten", 60.f }, { "BrendaBeaten", 60.f }, { "BaggageBeaten", 60.f }, { "KlausBeaten", 60.f }, { "GoudaBeaten", 60.f } };
-	if (const float* Reach = Loud.Find(Sound)) for (TActorIterator<ABirds> B(GetWorld()); B; ++B) B->Scare(At, *Reach * 100.f);
-	if (const float* Reach = Loud.Find(Sound)) for (TActorIterator<AWildlife> A(GetWorld()); A; ++A) A->Scare(At, *Reach * 100.f);
+	if (const float* Reach = Loud.Find(Sound))
+	{
+		if (!bAmbientCached)
+		{
+			bAmbientCached = true;
+			CachedBirds.Reset();
+			CachedWildlife.Reset();
+			for (TActorIterator<ABirds> B(GetWorld()); B; ++B) CachedBirds.Add(*B);
+			for (TActorIterator<AWildlife> A(GetWorld()); A; ++A) CachedWildlife.Add(*A);
+		}
+		const float ReachCm = *Reach * 100.f;
+		for (const TWeakObjectPtr<ABirds>& BirdPtr : CachedBirds) if (ABirds* Bird = BirdPtr.Get()) Bird->Scare(At, ReachCm);
+		for (const TWeakObjectPtr<AWildlife>& WildPtr : CachedWildlife) if (AWildlife* Wild = WildPtr.Get()) Wild->Scare(At, ReachCm);
+	}
 }
 void ARoundGame::Noise2D(FName Sound, float Volume) { const FFrameCost::FScope Cost(FFrameCost::Sounds); if (Sounds) Sounds->Play(Sound, nullptr, Volume); }
 

@@ -283,7 +283,12 @@ float SMenuScreens::Plank(FPainter& P, FName Id, float X, float Y, float Width, 
 	const FLinearColor C = bBig ? Ink : Cream;
 	const float Fits = FMath::Min(Px, Px * (Width - 56.f) / FMath::Max(Measure(Text, Font(EFont::Sign, Px)).X, 1.f));
 	B.Text(Text, { 28, Under.IsEmpty() ? High * .5f - Fits * .70f : 8.f }, EFont::Sign, Fits, C);
-	if (!Under.IsEmpty()) B.Text(Under, { 28, 84 }, EFont::ExtraBold, 26, C);
+	if (!Under.IsEmpty())
+	{
+		// "Lost Luggage International" is a long name for a plank.
+		const float Small = FMath::Min(26.f, 26.f * (Width - 60.f) / FMath::Max(Measure(Under, Font(EFont::ExtraBold, 26)).X, 1.f));
+		B.Text(Under, { 28, 84 + (26.f - Small) * .6f }, EFont::ExtraBold, Small, C);
+	}
 	if (Key) B.Key(*Key, { Width - 28.f - FPainter::KeyWidth(*Key, P.bPad), High * .5f - 21.f });
 	P.Layer = B.Layer;
 	Add(Id, { X, Y }, Size, MoveTemp(Act), false, bBig ? .5f : .64f); // beside the words of the sign above
@@ -451,6 +456,13 @@ void SMenuScreens::Frames(const FPainter& P) const { P.Text(FString::FromInt(FMa
 
 bool SMenuScreens::IsNew() const { return Me().Rounds() == 0 && Me().Points() == 0; }
 
+/** The map and the difficulty that Play leads to. It's never a race: Play always opens on the last map. */
+FString SMenuScreens::UpNext() const
+{
+	const FDifficultyInfo* D = FGameData::Get().Difficulties.Find(Pick.Difficulty);
+	return D ? MapTitle(Pick.Map) + TEXT(", ") + D->DisplayName : MapTitle(Pick.Map);
+}
+
 void SMenuScreens::Honk()
 {
 	if (Now - HonkAt < .5 || bGoing) return;
@@ -520,10 +532,9 @@ void SMenuScreens::Title(FPainter& P)
 		FPainter Q = P.Faded(Rise);
 		const bool bFirst = IsNew();
 		float Y = (bFirst ? 462.f : 452.f) + (1.f - Rise) * 60.f;
-		const FDifficultyInfo* D = FGameData::Get().Difficulties.Find(Me().Loadout().Difficulty);
 		const bool bWaits = FRoundSave::Get().Has(Me());
 		if (bWaits) Y = ContinuePlanks(Q, Y);
-		else Y = Plank(Q, "Play", 58, Y, 386, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst || !D ? FString() : TEXT("Next: Sunbreak Cay, ") + D->DisplayName);
+		else Y = Plank(Q, "Play", 58, Y, 386, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst ? FString() : TEXT("Next: ") + UpNext());
 		if (!bFirst)
 		{
 			const float At = Y;

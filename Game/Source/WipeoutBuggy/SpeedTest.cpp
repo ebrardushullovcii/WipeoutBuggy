@@ -13,6 +13,7 @@
 #include "FxField.h"
 #include "FxStrips.h"
 #include "GameFramework/GameUserSettings.h"
+#include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
@@ -216,6 +217,9 @@ const TArray<ASpeedTest::FSceneInfo>& ASpeedTest::Scenes()
 		{ "crowd_1000",          TEXT("1,000 surfers and 45 towers"),                                  "Redwater",          202, "redwater_wave", 1000, "crowds",  45, "SharkRider", false },
 		{ "crowd_1500",          TEXT("1,500 surfers and 45 towers"),                                  "Redwater",          202, "redwater_wave", 1500, "crowds",  45, "SharkRider", false },
 
+		// ---- Opt-in worst-case tower stress scene: all 14 merged towers + 45 finished normal towers and 700 surfers
+		{ "merged_14",           TEXT("45 towers and all 14 merged towers (700 surfers)"),             "Redwater",          606, "redwater_wave", 700,  "optin",   45, "SharkRider", false },
+
 		// ---- True endgame: 650 surfers, 45 towers with merges, 6 maxed+merged weapons, last boss, Dustin
 		{ "endgame",             TEXT("End of round: 650 surfers, 45 towers (merged), 6 super weapons, boss, Dustin"), "Dam",      606, "endgame",       650,  "endgame", 45, "SurferKing", false },
 		{ "endgame_redwater",    TEXT("End of round (Redwater): 650 surfers, 45 towers (merged), 6 super weapons, Dustin"), "Redwater", 607, "endgame", 650, "endgame", 45, "SharkRider", false },
@@ -414,7 +418,6 @@ void ASpeedTest::Tick(float Dt)
 
 	if (!bSceneReady)
 	{
-		// Wait briefly for world actors (either RoundGame or RaceDirector) or level switch.
 		const FName HereLevel = CurrentLevelName(GetWorld());
 		if (Scene->Map == HereLevel)
 		{
@@ -448,7 +451,6 @@ void ASpeedTest::Tick(float Dt)
 	{
 		TopUpCrowd(*Scene);
 		DriveLoop(*Scene, Dt);
-		// Keep Dustin actively sucking XP in the endgame scene.
 		if (Scene->Like == "endgame" && bDustinReady)
 		{
 			if (ASurprises* Surp = ASurprises::Of(Round))
@@ -648,7 +650,6 @@ void ASpeedTest::BuildFinishedTowers(int32 Count, const FVector2f& NearPoint, bo
 				if (MergedTowers::Merge(*Round, *One, *PartnerTower)) ++MadeMerges;
 			}
 		}
-		// Fallback: merge nearby compatible towers even if not on linked pad pairs.
 		if (MadeMerges < WantMerged)
 		{
 			for (int32 a = 0; a < Snapshot.Num() && MadeMerges < WantMerged; ++a)
@@ -670,6 +671,104 @@ void ASpeedTest::BuildFinishedTowers(int32 Count, const FVector2f& NearPoint, bo
 		}
 		UE_LOG(LogTemp, Display, TEXT("SpeedTest: created %d merged towers (total towers now %d)"), MadeMerges, Round->AllTowers().Num());
 	}
+}
+
+void ASpeedTest::BuildMerged14AndTowers(int32 NormalCount, const FVector2f& NearPoint)
+{
+	Round->Xp = 50000000;
+	const TGuardValue<int32> Most(FBuildRules::MostTowers, 160);
+	const TGuardValue<bool> Anywhere(FBuildRules::bAnywhere, true);
+	const TGuardValue<bool> NoSnap(FBuildRules::bSnap, false);
+	const TGuardValue<bool> AnyRound(FMerged::bAnyRound, true);
+
+	auto MaxOut = [](ATowerActor* T, int32 Variant)
+	{
+		if (!T) return;
+		const int32 MainPath = Variant % 2, OffPath = 1 - MainPath;
+		while (T->Tier[OffPath] < 2 && T->CanUpgrade(OffPath)) T->Upgrade(OffPath);
+		while (T->Tier[MainPath] < 6 && T->CanUpgrade(MainPath)) T->Upgrade(MainPath);
+	};
+
+	int32 MergedBuilt = 0;
+	int32 MergeIdx = 0;
+	for (const FName MergeName : MergedTowers::Names())
+	{
+		const TOptional<FMergeInfo> Info = MergedTowers::Info(MergeName);
+		if (!Info) continue;
+		const double MinDist = FBuildRules::Between(Info->From[0], Info->From[1]) * 100.0 + 20.0;
+		ATowerActor* Merged = nullptr;
+		for (int32 Ring = 28; Ring <= 155 && !Merged; Ring += 5)
+		{
+			const int32 Steps = FMath::Max(Ring, 24);
+			for (int32 StepIdx = 0; StepIdx < Steps && !Merged; ++StepIdx)
+			{
+				const float Angle = 2.f * PI * (StepIdx + (MergeIdx * 0.37f)) / Steps;
+				const FVector2f PosA = NearPoint + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Ring * 100.f;
+				const FBuildSpot SpotA = FBuildRules::Check(*Round, PosA, Info->From[0]);
+				if (!SpotA.bOk) continue;
+
+				FBuildSpot ChosenB;
+				for (int32 DirIdx = 0; DirIdx < 8; ++DirIdx)
+				{
+					const float SideAngle = Angle + HALF_PI + DirIdx * (PI * 0.25f);
+					const FVector2f PosB = FVector2f(SpotA.Where.X, SpotA.Where.Y) + FVector2f(FMath::Cos(SideAngle), FMath::Sin(SideAngle)) * 1800.f;
+					const FBuildSpot SpotB = FBuildRules::Check(*Round, PosB, Info->From[1]);
+					if (!SpotB.bOk) continue;
+					const double DistAB = FVector::Dist2D(SpotA.Where, SpotB.Where);
+					if (DistAB < MinDist || DistAB > 2150.0) continue;
+					ChosenB = SpotB;
+					break;
+				}
+				if (!ChosenB.bOk) continue;
+
+				ATowerActor* HalfA = Round->BuildAt(SpotA, Info->From[0]);
+				if (!HalfA) continue;
+				const FBuildSpot SpotBNow = FBuildRules::Check(*Round, FVector2f(ChosenB.Where.X, ChosenB.Where.Y), Info->From[1]);
+				ATowerActor* HalfB = SpotBNow.bOk ? Round->BuildAt(SpotBNow, Info->From[1]) : nullptr;
+				if (!HalfB) break;
+				MaxOut(HalfA, MergeIdx);
+				MaxOut(HalfB, MergeIdx + 1);
+				Merged = MergedTowers::Merge(*Round, *HalfA, *HalfB);
+			}
+		}
+		if (Merged) ++MergedBuilt;
+		++MergeIdx;
+	}
+
+	static const FName Variety[] = {
+		"WaterCannon", "Freezer", "GiantFan", "LightningTower", "RampTower",
+		"Decoy", "Whirlpool", "Lighthouse", "UrchinNursery", "HermitCrab", "ShirtCannon", "Signpost", "Bank"
+	};
+	static const FName Core[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+	int32 NormalBuilt = 0;
+	for (int32 Site = 0; Site < Round->Map().OwnSites && NormalBuilt < NormalCount; ++Site)
+	{
+		FName Type = Variety[NormalBuilt % UE_ARRAY_COUNT(Variety)];
+		if (!Round->CanBuild(Site, Type)) Type = Core[NormalBuilt % 4];
+		ATowerActor* T = Round->Build(Site, Type);
+		if (!T) continue;
+		MaxOut(T, NormalBuilt);
+		++NormalBuilt;
+	}
+	for (int32 Ring = 28, TryIdx = 0; Ring <= 165 && NormalBuilt < NormalCount; Ring += 4)
+	{
+		for (int32 StepIdx = 0; StepIdx < Ring && NormalBuilt < NormalCount; ++StepIdx)
+		{
+			const float Angle = 2.f * PI * StepIdx / Ring;
+			const FVector2f Pos = NearPoint + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Ring * 100.f;
+			FName Type = Variety[TryIdx % UE_ARRAY_COUNT(Variety)];
+			FBuildSpot Spot = FBuildRules::Check(*Round, Pos, Type);
+			if (!Spot.bOk) { Type = Core[TryIdx % 4]; Spot = FBuildRules::Check(*Round, Pos, Type); }
+			ATowerActor* T = Spot.bOk ? Round->BuildAt(Spot, Type) : nullptr;
+			++TryIdx;
+			if (!T) continue;
+			MaxOut(T, NormalBuilt);
+			++NormalBuilt;
+		}
+	}
+	Round->LinkTowers();
+	UE_LOG(LogTemp, Display, TEXT("SpeedTest merged_14: built %d/14 merged towers and %d/%d normal towers (%d actors total)"),
+		MergedBuilt, NormalBuilt, NormalCount, Round->AllTowers().Num());
 }
 
 void ASpeedTest::SetupRaceScene(const FSceneInfo& Scene)
@@ -752,7 +851,6 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 	}
 	else if (Scene.Like == "endgame")
 	{
-		// True end of a round: 45 finished towers with 5 merged pairs, 6 maxed+merged weapons, 6 maxed effects, last boss, and Dustin.
 		BuildFinishedTowers(Scene.Towers, Tank, false, 5);
 		for (const FName W : { FName("Tsunami"), FName("Pinball"), FName("StormGrid"), FName("GhostArmy"), FName("MeteorShower"), FName("Sharknado") })
 			Load.Give(W, 1);
@@ -761,7 +859,8 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 	}
 	else
 	{
-		BuildFinishedTowers(Scene.Towers, Tank, false, 0);
+		if (Scene.Name == "merged_14") BuildMerged14AndTowers(Scene.Towers, Tank);
+		else BuildFinishedTowers(Scene.Towers, Tank, false, 0);
 		Load.Give("PersonalWave", 5);
 		Load.Give("SharkPack", 5);
 		Load.Give("BeachBall", 5);
@@ -825,7 +924,6 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 		}
 		else
 		{
-			// Generic camera framing for newer maps (Ship, Corn, Airport, Ski, Moon): look across the tank down Road 0.
 			const FVector2f LookDir = (Road0.At(Road0.Length() * 0.55f) - Tank).GetSafeNormal();
 			const FVector2f Dir2 = LookDir.IsNearlyZero() ? FVector2f(0.f, 1.f) : LookDir;
 			Focus = FVector(Tank.X + Dir2.X * 2600.f, Tank.Y + Dir2.Y * 2600.f, TankZ + 400.f);
@@ -839,7 +937,6 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 		else PC->Watch.Reset();
 	}
 
-	// Spawn Dustin + XP stars in endgame scene
 	bDustinReady = false;
 	if (Scene.Like == "endgame")
 	{
@@ -1020,7 +1117,7 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 			if (Comp->GetWorld() != GetWorld() || !Comp->IsRegistered() || !Comp->GetStaticMesh()) continue;
 			const int32 NumInst = Comp->GetInstanceCount();
 			if (NumInst <= 0) continue;
-			const bool bSh = Comp->CastShadow;
+			const bool bSh = Comp->CastShadow != 0;
 			const FString MeshPath = Comp->GetStaticMesh()->GetPathName();
 			for (int32 k = 0; k < NumInst; ++k)
 			{
@@ -1033,8 +1130,8 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 			else if (MeshPath.StartsWith(TEXT("/Game/Art/Props/")) || MeshPath.StartsWith(TEXT("/Game/Art/Items/"))) { PropInst += NumInst; if (bSh) PropShad += NumInst; }
 			else if (MeshPath.StartsWith(TEXT("/Game/Art/Crowd/"))) { CrowdInst += NumInst; if (bSh) CrowdShad += NumInst; }
 		}
-		UE_LOG(LogTemp, Display, TEXT("SpeedTest %s ISM slots: props %d (shad %d) | fxfield %d (shad %d) | strips %d | puffs %d | crowd %d (shad %d) | hidden_slots %d"),
-			*Res.Name.ToString(), PropInst, PropShad, FxInst, FxShad, StripInst, PuffInst, CrowdInst, CrowdShad, HiddenInst);
+		UE_LOG(LogTemp, Display, TEXT("SpeedTest %s ISM slots: props %d (shad %d) | fxfield %d (shad %d) | strips %d | puffs %d | crowd %d (shad %d) | hidden_slots %d | calm wants %.2f takes %.2f"),
+			*Res.Name.ToString(), PropInst, PropShad, FxInst, FxShad, StripInst, PuffInst, CrowdInst, CrowdShad, HiddenInst, FCalmView::Wants, FCalmView::Takes);
 	}
 	Say(Session.Banner, 10.f);
 }
@@ -1152,6 +1249,30 @@ void ASpeedTest::WriteReport()
 	Root->SetArrayField(TEXT("scenes"), List);
 	FString Json;
 	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Json));
-	FFileHelper::SaveStringToFile(Json, *(FPaths::ProjectSavedDir() / TEXT("SpeedTests") / Session.Tag + TEXT(".json")));
+	const FString PrimaryPath = FPaths::ProjectSavedDir() / TEXT("SpeedTests") / Session.Tag + TEXT(".json");
+	FFileHelper::SaveStringToFile(Json, *PrimaryPath);
+	if (Session.bExitWhenDone && FPaths::ShouldSaveToUserDir())
+	{
+		const FString LocalPath = FPaths::ProjectDir() / TEXT("Saved/SpeedTests") / Session.Tag + TEXT(".json");
+		if (FPaths::ConvertRelativePathToFull(LocalPath) != FPaths::ConvertRelativePathToFull(PrimaryPath))
+			FFileHelper::SaveStringToFile(Json, *LocalPath);
+	}
+#if UE_BUILD_SHIPPING
+	FString AbsLog;
+	if (Session.bExitWhenDone && FParse::Value(FCommandLine::Get(), TEXT("abslog="), AbsLog) && !AbsLog.IsEmpty())
+	{
+		AbsLog = AbsLog.TrimQuotes();
+		FString Summary;
+		for (const FSpeedResult& Res : Session.Results)
+		{
+			if (!Res.Skipped.IsEmpty()) Summary += FString::Printf(TEXT("SpeedTest %s: skipped (%s)\n"), *Res.Name.ToString(), *Res.Skipped);
+			else Summary += FString::Printf(TEXT("SpeedTest %s: %d frames in %.1f s | avg %.1f fps (%.1f ms) | 1%% %.1f fps (%.1f ms) | worst %.1f ms | game %.1f/%.1f/%.1f | draw %.1f/%.1f/%.1f | gpu %.1f/%.1f/%.1f ms\n"),
+				*Res.Name.ToString(), Res.Frames, Res.Seconds, Res.AvgFps(), Res.Frame.AvgMs, Res.Low1Fps(), Res.Frame.Low1Ms, Res.Frame.WorstMs,
+				Res.Game.AvgMs, Res.Game.Low1Ms, Res.Game.WorstMs, Res.Draw.AvgMs, Res.Draw.Low1Ms, Res.Draw.WorstMs, Res.Gpu.AvgMs, Res.Gpu.Low1Ms, Res.Gpu.WorstMs);
+		}
+		IFileManager::Get().MakeDirectory(*FPaths::GetPath(AbsLog), true);
+		FFileHelper::SaveStringToFile(Summary, *AbsLog, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+	}
+#endif
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest: done, %d scenes saved to Saved/SpeedTests/%s.json"), Session.Results.Num(), *Session.Tag);
 }

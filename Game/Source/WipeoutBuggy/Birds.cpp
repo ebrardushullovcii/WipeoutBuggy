@@ -8,6 +8,7 @@
 #include "EngineUtils.h"
 #include "FrameCost.h"
 #include "GameFramework/Pawn.h"
+#include "InstancePool.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "MovingWater.h"
@@ -319,6 +320,6 @@ void ABirds::Tick(float Dt)
 		Down[i] = bSit ? T : Gone;
 		if (bSit) Sitting->SetCustomData(i, { B.LookAt, FMath::Sin(B.Nod * PI), (float)i }); else Flying->SetCustomData(i, { B.Phase, B.Beat, (float)i });
 	}
-	Flying->BatchUpdateInstancesTransforms(0, Up, true, true, true);
-	Sitting->BatchUpdateInstancesTransforms(0, Down, true, true, true);
+	Flying->BatchUpdateInstancesTransforms(0, Up, true, FInstancePool::bRebuild, true);
+	Sitting->BatchUpdateInstancesTransforms(0, Down, true, FInstancePool::bRebuild, true);
 }

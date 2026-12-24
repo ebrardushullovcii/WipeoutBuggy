@@ -47,16 +47,17 @@ struct FSpeedResult
 };
 
 /**
- * Fixed speed test with repeatable scenes across maps, crowds, endgame and races.
+ * Fixed speed test with repeatable scenes across maps, crowds, merged towers, endgame and races.
  * -SpeedTest=all                                   runs the 5 classic scenes and writes Saved/SpeedTests/<tag>.json
  * -SpeedTest=crowds                                Redwater with 400, 700, 1,000 and 1,500 surfers and 45 towers
+ * -SpeedTest=merged_14                             45 finished towers + all 14 merged towers and 700 surfers
  * -SpeedTest=endgame                               true end of a round: 650 surfers, 45 towers with merges, 6 merged weapons, last boss, Dustin
  * -SpeedTest=maps                                  one scene per map (all 8)
  * -SpeedTest=races                                 one scene per race (all 7)
  * -SpeedTest=coast_wave+towers_35+endgame          runs only the listed scenes
  * -SpeedTag=speed                                  output file name (default: last)
  * -SpeedSeconds=20                                 measured seconds per scene (default: 20)
- * -SpeedCompare=costmap|all|hud|render|groups|...  ABBA cost-map sweep inside each scene, see SpeedSwitches.h
+ * -SpeedCompare=switches|costmap|all|hud|render|... ABBA switch/cost-map sweep inside each scene, see SpeedSwitches.h
  * -SpeedCsv                                        records a UE CSV profiler capture per scene
  */
 UCLASS()
@@ -91,7 +92,7 @@ public:
 		/** Which template it builds like: coast_wave, towers_35, merged_crowd, redwater_wave, dam_wave, endgame, map_scene, race_scene. */
 		FName Like;
 		int32 Surfers = 400;
-		/** Group membership for batch aliases (all / crowds / maps / races). */
+		/** Group membership for batch aliases (all / crowds / optin / endgame / maps / races). */
 		FName Group;
 		int32 Towers = 12;
 		FName Boss;
@@ -108,6 +109,7 @@ private:
 	void SetupRoundScene(const FSceneInfo& Scene);
 	void SetupRaceScene(const FSceneInfo& Scene);
 	void BuildFinishedTowers(int32 Count, const FVector2f& NearPoint, bool bAllSites, int32 WantMerged = 0);
+	void BuildMerged14AndTowers(int32 NormalCount, const FVector2f& NearPoint);
 	void TopUpCrowd(const FSceneInfo& Scene);
 	void DriveLoop(const FSceneInfo& Scene, float Dt);
 	void RecordScene(const FSceneInfo& Scene);

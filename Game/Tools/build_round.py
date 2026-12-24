@@ -38,14 +38,16 @@ def changed(key, path, recipe):
 def done(key, path, recipe): remember({key: stamp(path, recipe)})
 
 
-def texture(path, dest, kind='color'):
+def texture(path, dest, kind='color', max_size=0):
     name = clean_file(path); full = f'{dest}/{name}'
-    if changed(full, path, ['texture 4', kind]):
+    recipe = ['texture 5' if kind == 'ui' else 'texture 4', kind] + ([max_size] if max_size else [])
+    if changed(full, path, recipe):
         import_files([path], dest)
         t = EAL.load_asset(full)
         if not t: raise RuntimeError('no texture from ' + path)
         t.set_editor_property('srgb', kind in ('color', 'ui', 'photo', 'crowd'))
-        t.set_editor_property('compression_settings', {'color': TEX.TC_DEFAULT, 'crowd': TEX.TC_DEFAULT, 'orm': TEX.TC_DEFAULT, 'ui': TEX.TC_EDITOR_ICON, 'photo': TEX.TC_BC7, 'data': TEX.TC_HDR}[kind])
+        t.set_editor_property('compression_settings', {'color': TEX.TC_DEFAULT, 'crowd': TEX.TC_DEFAULT, 'orm': TEX.TC_DEFAULT, 'ui': TEX.TC_BC7, 'photo': TEX.TC_BC7, 'data': TEX.TC_HDR}[kind])
+        if max_size: t.set_editor_property('max_texture_size', max_size)
         if kind in ('ui', 'photo'):
             t.set_editor_property('lod_group', ue.TextureGroup.TEXTUREGROUP_UI); t.set_editor_property('never_stream', True)
             t.set_editor_property('mip_gen_settings', ue.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
@@ -53,19 +55,19 @@ def texture(path, dest, kind='color'):
         if kind == 'data':
             t.set_editor_property('never_stream', True); t.set_editor_property('filter', ue.TextureFilter.TF_NEAREST)
             t.set_editor_property('mip_gen_settings', ue.TextureMipGenSettings.TMGS_NO_MIPMAPS)
-        done(full, path, ['texture 4', kind])
+        done(full, path, recipe)
     return EAL.load_asset(full)
 
 
 def clean_file(path): return os.path.splitext(os.path.basename(path))[0]
 
 
-def mesh_recipe(path, mats, full_uvs):
+def mesh_recipe(path, mats, full_uvs, use_nanite=False):
     """What the import of a shape depends on, besides its file: the materials it wears itself. Those of all others are none of its business, or one new weapon would import every old one again."""
     used = sorted(mats)
     if len(mats) > 1:
         with open(path, 'rb') as f: n = struct.unpack('<I', f.read(20)[12:16])[0]; used = sorted({clean(m.get('name', '')) for m in json.loads(f.read(n)).get('materials', [])})
-    return ['mesh 6', used, full_uvs]
+    return ['mesh 6', used, full_uvs] + (['nanite'] if use_nanite else [])
 
 
 def without_nanite(files, dest):
@@ -91,9 +93,9 @@ def let_go(paths):
     packages.clear(); ue.SystemLibrary.collect_garbage()
 
 
-def import_shape(path, dest, mats, full_uvs=False):
+def import_shape(path, dest, mats, full_uvs=False, use_nanite=False):
     """Imports one shape if it's new. Returns its place and its stamp for remember(), or None if it was there already."""
-    name = clean_file(path); full = f'{dest}/{name}'; recipe = mesh_recipe(path, mats, full_uvs)
+    name = clean_file(path); full = f'{dest}/{name}'; recipe = mesh_recipe(path, mats, full_uvs, use_nanite)
     if changed(full, path, recipe):
         tmp = f'/Game/Art/Parts/round/{dest.split("/")[-1]}/{name}'
         without_nanite([path], tmp)
@@ -101,33 +103,35 @@ def import_shape(path, dest, mats, full_uvs=False):
         if EAL.does_asset_exist(full): EAL.delete_asset(full)
         if not EAL.rename_asset(mesh.get_path_name(), full): raise RuntimeError('cannot move ' + name)
         mesh = EAL.load_asset(full)
-        if SM.get_nanite_settings(mesh).get_editor_property('enabled'): nanite(mesh, False, False)
         SM.remove_collisions(mesh)
         b = SM.get_lod_build_settings(mesh, 0)
         b.set_editor_property('generate_lightmap_u_vs', False); b.set_editor_property('recompute_normals', False)
         if full_uvs: b.set_editor_property('use_full_precision_u_vs', True)
         SM.set_lod_build_settings(mesh, 0, b)
+        assigned = []
         for i, s in enumerate(mesh.get_editor_property('static_materials')):
             label = clean(str(s.get_editor_property('imported_material_slot_name')) or str(s.get_editor_property('material_slot_name')))
             m = mats.get(label) or (next(iter(mats.values())) if len(mats) == 1 or '_Col_' in name else None)  # nobody sees what only stops the car, so any paint will do
             if not m: raise RuntimeError(f'{name}: no material called {label}, have {sorted(mats)}')
-            mesh.set_material(i, m)
+            mesh.set_material(i, m); assigned.append(m)
+        can_nanite = use_nanite and '_Col_' not in name and all(m.get_base_material().get_name() != 'M_AtlasGlass' for m in assigned)
+        if can_nanite != bool(SM.get_nanite_settings(mesh).get_editor_property('enabled')): nanite(mesh, can_nanite, False)
         EAL.delete_directory(tmp)
         return full, stamp(path, recipe)
 
 
-def plain_mesh(path, dest, mats, full_uvs=False):
+def plain_mesh(path, dest, mats, full_uvs=False, use_nanite=False):
     """Imports shapes only and puts our own materials on them, by slot name."""
-    new = import_shape(path, dest, mats, full_uvs)
+    new = import_shape(path, dest, mats, full_uvs, use_nanite)
     if new: remember(dict([new]))
     return EAL.load_asset(f'{dest}/{clean_file(path)}')
 
 
-def plain_meshes(paths, dest, mats, full_uvs=False, at_once=50):
+def plain_meshes(paths, dest, mats, full_uvs=False, at_once=50, use_nanite=False):
     """The same for many. What hasn't changed isn't even opened, and the new ones are saved and closed again every so often. Returns how many were new."""
     new, n = {}, 0
     for path in paths:
-        made = import_shape(path, dest, mats, full_uvs)
+        made = import_shape(path, dest, mats, full_uvs, use_nanite)
         if made: new.update([made]); n += 1
         if len(new) == at_once: let_go(new); remember(new); new = {}
     if new: let_go(new); remember(new)
@@ -160,6 +164,7 @@ def round_materials():
     for name, see in (('M_Atlas', False), ('M_AtlasGlass', True)):
         m = fresh(name, MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
         m.set_editor_property('used_with_instanced_static_meshes', True)
+        if not see: m.set_editor_property('used_with_nanite', True)
         base = g.node('TextureSampleParameter2D', parameter_name='Base', texture=EAL.load_asset(white))
         orm = g.node('TextureSampleParameter2D', parameter_name='ORM', texture=plain_white(), sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
         col = g.mul((base, 'RGB'), g.vector('Tint', (1, 1, 1, 1)))
@@ -174,7 +179,7 @@ def round_materials():
 
     # Water made of a picture, sliding slowly down.
     m = fresh('M_AtlasWater', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
-    m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('two_sided', True)
+    m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('used_with_nanite', True); m.set_editor_property('two_sided', True)
     pan = g.node('Panner', speed_x=0.0, speed_y=0.0)
     base = g.node('TextureSampleParameter2D', parameter_name='Base', texture=EAL.load_asset(white)); g.link(pan, base, 'UVs')
     col = g.mul((base, 'RGB'), g.vector('Tint', (1, 1, 1, 1)))
@@ -214,10 +219,10 @@ return mul(M, float4(Pos * 0.01, 1)) * 100 - Pos;
 '''
 
 
-def crowd_material(bones, water=False):
+def crowd_material(bones, water=False, opaque=False):
     """Moves every point with its bones, on the graphics card. Nine numbers per surfer say which frame, and how wet, icy or hurt it is.
-    water: the one for the surfer king's wave. Its picture runs down, its painted points say how deep it is, and it's shinier."""
-    m = fresh('M_CrowdWater' if water else 'M_Crowd', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+    water: the one for the surfer king's wave. opaque: LOD2+ meshes >30 m away skip masked near-fade to restore Early-Z and fast shadow depth."""
+    m = fresh('M_CrowdWater' if water else 'M_CrowdFar' if opaque else 'M_Crowd', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
     m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('tangent_space_normal', False)
     per = lambda i: g.node('PerInstanceCustomData', data_index=i)
     tex = g.node('TextureObjectParameter', parameter_name='Bones', texture=bones, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
@@ -240,25 +245,37 @@ def crowd_material(bones, water=False):
     g.out(col, 'BASE_COLOR')
     g.out(g.op('Saturate', g.op('Subtract', g.num(.2 if water else .62), g.mul(g.add(wet, ice), g.num(.4)))), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR')
     g.out(g.mul(col, g.add(g.mul(flash, g.num(.9)), g.mul(ice, g.num(.12))) if not water else g.add(g.mul(flash, g.num(.9)), g.num(.16))), 'EMISSIVE_COLOR')
-    m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-    g.out(near_fade(g, 90, 160, fade), 'OPACITY_MASK', 'Result')
+    if not opaque:
+        m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
+        g.out(near_fade(g, 90, 160, fade), 'OPACITY_MASK', 'Result')
     MEL.recompile_material(m)
     return m
 
 
 def make_crowd():
-    src = os.path.join(CACHE, 'crowd'); dest = '/Game/Art/Crowd'; about = json.load(open(os.path.join(src, 'crowd.json'))); parent = water = None
+    src = os.path.join(CACHE, 'crowd'); dest = '/Game/Art/Crowd'; about = json.load(open(os.path.join(src, 'crowd.json'))); parent = far_parent = water = None
     for kind, k in sorted(about['kinds'].items(), key=lambda x: x[0] != 'Surfer'):
         at = os.path.join(src, kind); bones = texture(os.path.join(at, f'bones_{kind}.exr'), dest, 'data')
         parent = parent or crowd_material(bones)
+        far_parent = far_parent or crowd_material(bones, False, True)
         for look in k['looks']:
-            mats = {}
+            mats, far_mats = {}, {}
             for slot, picture in dict(Crowd=look['picture'], **look.get('more', {})).items():
                 if slot == 'Crowd_water': water = water or crowd_material(bones, True)
+                tex = texture(os.path.join(at, f'T_{picture}_Base.png'), dest, 'crowd')
                 mi = mats[slot] = fresh('MI_' + picture, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, water if slot == 'Crowd_water' else parent)
-                MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(at, f'T_{picture}_Base.png'), dest, 'crowd'))
+                MEL.set_material_instance_texture_parameter_value(mi, 'Base', tex)
                 MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones); MEL.update_material_instance(mi)
-            plain_meshes(sorted(glob.glob(os.path.join(at, look['name'] + '_*.glb'))), dest, mats)
+                if slot == 'Crowd_water': far_mats[slot] = mi
+                else:
+                    fi = far_mats[slot] = fresh('MI_' + picture + '_Far', dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(fi, far_parent)
+                    MEL.set_material_instance_texture_parameter_value(fi, 'Base', tex)
+                    MEL.set_material_instance_texture_parameter_value(fi, 'Bones', bones); MEL.update_material_instance(fi)
+            all_glbs = sorted(glob.glob(os.path.join(at, look['name'] + '_*.glb')))
+            near_glbs = [p for p in all_glbs if not p.endswith(('_2.glb', '_3.glb'))]
+            far_glbs = [p for p in all_glbs if p.endswith(('_2.glb', '_3.glb'))]
+            plain_meshes(near_glbs, dest, mats)
+            plain_meshes(far_glbs, dest, far_mats)
         say('crowd', kind, [l['name'] for l in k['looks']])
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
 
@@ -268,12 +285,13 @@ TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTowe
 
 def tower_mesh(src, dest, p, mats):
     """A part of a tower, with its lighter versions, or a shape that only stops the car. Returns the places of whatever is new."""
-    name = p['name']; new = import_shape(os.path.join(src, name + '.glb'), dest, mats); made = [new[0]] if new else []
+    name = p['name']; use_nanite = not p.get('lods') and 'solid' not in p
+    new = import_shape(os.path.join(src, name + '.glb'), dest, mats, use_nanite=use_nanite); made = [new[0]] if new else []
     if new: remember(dict([new]))
     files = [os.path.join(src, f'{name}{x}.glb') for x in [''] + [f'_LOD{k + 1}' for k in range(p.get('lods', 0))]]
     if not p.get('lods') and 'solid' not in p: return made
     memo = os.path.join(CACHE, 'tower_lods.json'); old = json.load(open(memo)) if os.path.exists(memo) else {}
-    now = hashlib.sha1(b''.join(open(f, 'rb').read() for f in files) + json.dumps(['1', p.get('solid')]).encode()).hexdigest()
+    now = hashlib.sha1(b''.join(open(f, 'rb').read() for f in files) + json.dumps(['2', p.get('solid')]).encode()).hexdigest()
     if old.get(f'{dest}/{name}') == now and not new: return made
     mesh = EAL.load_asset(f'{dest}/{name}'); made = [f'{dest}/{name}', *(f'{dest}/Far/{clean_file(f)}' for f in files[1:])]
     if 'solid' in p:
@@ -282,8 +300,8 @@ def tower_mesh(src, dest, p, mats):
     for k, f in enumerate(files[1:], 1):
         if SM.set_lod_from_static_mesh(mesh, k, plain_mesh(f, dest + '/Far', mats), 0, True) < 0: raise RuntimeError('no distance version for ' + name)
     if len(files) > 1:
-        # Every part of a tower changes at the same distance, 60 and 150 m, however small it is.
-        r = mesh.get_bounds().sphere_radius; SM.set_lod_screen_sizes(mesh, [2.] + [min(2.19 * r / d, 1.9 / k) for k, d in ((1, 6000.), (2, 15000.))][:len(files) - 1])
+        # Every part of a tower changes at the same distance, 25 and 65 m, however small it is.
+        r = mesh.get_bounds().sphere_radius; SM.set_lod_screen_sizes(mesh, [2.] + [min(2.19 * r / d, 1.9 / k) for k, d in ((1, 2500.), (2, 6500.))][:len(files) - 1])
         for i in range(len(mesh.get_editor_property('static_materials'))): mesh.set_material(i, mesh.get_material(0) if len(mats) == 1 else mats.get(clean(str(mesh.get_editor_property('static_materials')[i].get_editor_property('material_slot_name'))), mesh.get_material(i)))
     EAL.save_loaded_asset(mesh)
     old[f'{dest}/{name}'] = now; json.dump(old, open(memo, 'w'), indent=0)
@@ -388,7 +406,7 @@ def make_round():
             if TOWERS.get(folder) and not glass:  # some thin parts show their inside
                 o = mi.get_editor_property('base_property_overrides'); o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True); mi.set_editor_property('base_property_overrides', o); MEL.update_material_instance(mi)
             mats[clean(name)] = mi
-        if not TOWERS.get(folder): plain_meshes(sorted(glob.glob(os.path.join(src, '*.glb'))), dest, mats)
+        if not TOWERS.get(folder): plain_meshes(sorted(glob.glob(os.path.join(src, '*.glb'))), dest, mats, use_nanite=(folder in TOWERS))
         new = []
         for p in info['pieces'] if TOWERS.get(folder) else ():
             if os.path.exists(os.path.join(src, p['name'] + '.glb')): new += tower_mesh(src, dest, p, mats)  # her joints have no shape
@@ -407,7 +425,7 @@ def make_screens():
     dest = '/Game/Art/Screens'; n = 0
     img = os.path.join(ART, 'screens')
     # The menus' full pictures. Photos are packed, everything with sharp edges isn't.
-    for f in ['title', 'overview', 'race-finish', 'race-map', 'race-start', 'attack', 'nana', 'drive-jump', 'drive-open', 'buggy-side', 'garage']:
+    for f in ['title', 'overview', 'race-finish', 'race-map', 'race-start', 'attack', 'nana', 'drive-jump', 'drive-open', 'buggy-side', 'garage', 'build-clean-5', 'late']:
         texture(os.path.normpath(f'{img}/img/bg/{f}.jpg'), dest, 'photo'); n += 1
     texture(os.path.normpath(img + '/img/props/title-car.png'), dest, 'ui'); n += 1
     # The other maps, for their cards
@@ -435,7 +453,7 @@ def make_screens():
             f = f'{ART}/{car}/renders/{shot}.png'
             if not os.path.exists(f): continue
             shutil.copy(f, os.path.join(CACHE, 'photos', f'{name}{car}.png')); texture(os.path.join(CACHE, 'photos', f'{name}{car}.png'), dest, 'photo'); n += 1
-    for f in glob.glob(img + '/unreal/*.png') + glob.glob(img + '/img/icons/*.png') + glob.glob(img + '/unreal/towers/*.png') + glob.glob(ART + '/tank-hats/icons/*.png') + [ART + '/finds/icons/dustin.png'] + [img + '/img/props/buggy.png', img + '/img/props/tank-3.png', img + '/img/bg/build-clean-5.jpg', img + '/img/bg/late.jpg']:
+    for f in glob.glob(img + '/unreal/*.png') + glob.glob(img + '/img/icons/*.png') + glob.glob(img + '/unreal/towers/*.png') + glob.glob(ART + '/tank-hats/icons/*.png') + [ART + '/finds/icons/dustin.png'] + [img + '/img/props/buggy.png', img + '/img/props/tank-3.png']:
         if any(k in os.path.basename(f) for k in ('race',)) or os.path.basename(f) == 'logo.png': continue
         texture(os.path.normpath(f), dest, 'ui'); n += 1
     fonts = os.path.join(ROOT, 'Content', 'UI', 'Fonts'); os.makedirs(fonts, exist_ok=True)

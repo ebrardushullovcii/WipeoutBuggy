@@ -160,6 +160,8 @@ public:
 	}
 
 protected:
+	virtual bool KeepShapeWhenOffscreen() const override { return bBeam || Shorts.Num() > 0; }
+
 	virtual void Shape(float Dt) override
 	{
 		const double Now = C->Clock();
@@ -354,9 +356,9 @@ private:
 			{
 				// All of them are one draw call, like the surfers.
 				const int32 I = Piece("GL_FX_Burn");
-				const UStaticMeshComponent* From = I == INDEX_NONE ? nullptr : Cast<UStaticMeshComponent>(T.Pieces[I].Part);
-				if (!From || !From->GetStaticMesh()) break;
-				Shorts.Mesh = FInstancePool::Make(&T, From->GetStaticMesh(), 0, false);
+				UStaticMesh* BurnMesh = I != INDEX_NONE ? T.Pieces[I].Mesh.Get() : nullptr;
+				if (!BurnMesh) break;
+				Shorts.Mesh = FInstancePool::Make(&T, BurnMesh, 0, false);
 				T.Keep(Shorts.Mesh);
 			}
 			const float A1 = FMath::DegreesToRadians(S.Yaw), Flick = 1.f + 0.18f * FMath::Sin(Clock * 17.f + S.Look * 40.f);

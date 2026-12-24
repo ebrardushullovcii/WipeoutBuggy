@@ -496,7 +496,7 @@ private:
 	/** The revolving door is on the ground while he sits. */
 	FVector Lobby() const { return T.GetActorLocation() + T.GetActorRightVector() * 200. + FVector(0, 0, 30); }
 	/** The end of the laundry chute, high up on his right. */
-	FVector Chute() const { const int32 I = Piece("P6_Chute"); return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 1300) : T.Pieces[I].Part->GetComponentTransform().TransformPosition(FVector(-880, 210, 1080)); }
+	FVector Chute() const { const int32 I = Piece("P6_Chute"); return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 1300) : T.PieceWorldTransform(I).TransformPosition(FVector(-880, 210, 1080)); }
 
 	void Welcome()
 	{

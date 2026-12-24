@@ -90,7 +90,7 @@ struct FSpeedLab
 	}
 };
 
-/** One thing that costs speed, and what it can be set to. Choice 0 is always how the game comes. */
+/** One thing that costs speed, and what it can be set to. Choice 0 is always how the game comes (optimizations ON by default). */
 struct FSpeedSwitch
 {
 	struct FChoice
@@ -99,15 +99,19 @@ struct FSpeedSwitch
 		float Value = 0.f;
 	};
 	FName Key;
-	const TCHAR* Category;
-	const TCHAR* Title;
+	const TCHAR* Category = TEXT("Other");
+	const TCHAR* Title = TEXT("");
 	/** Console variables divided by |. Supports "var=val" or bare "var" taking Choice.Value. Empty when handled in C++. */
-	const TCHAR* Vars;
+	const TCHAR* Vars = TEXT("");
 	TArray<FChoice> Choices;
 	/** Diagnostic/isolation switch (removes something from the scene), never saved to DrivingTune.json. */
 	bool bPrice = false;
-	/** Included in the default "-SpeedCompare=costmap" one-run sweep (using choice 1). */
+	/** True for optimization switches (choice 0 = optimized ON, choice 1 = OFF/before). Included in -SpeedCompare=switches and costmap. */
+	bool bOptimization = false;
+	/** Included in the default "-SpeedCompare=costmap" one-run sweep. */
 	bool bInCostMap = false;
+	/** Choice index to test during "-SpeedCompare=costmap" (default 1). */
+	int32 CostMapChoice = 1;
 	/** Forces all HUD signs visible across the entire A1-B1-B2-A2 block when comparing an individual sign. */
 	bool bNeedsAllSigns = false;
 	/** For C++ switches: takes Choice.Value. */
@@ -116,16 +120,17 @@ struct FSpeedSwitch
 };
 
 /**
- * Full ABBA cost map and live F1 "What costs speed" page.
+ * Shared switchboard, full ABBA cost map, and live F1 "What costs speed" page for perf-all.
  *
- *   -SpeedTest=crowd_700 -SpeedCompare=costmap               full 1-run cost map + groups
- *   -SpeedTest=crowd_700 -SpeedCompare=all                   every choice of every switch
- *   -SpeedTest=crowd_700 -SpeedCompare=hud|render|groups|offscreen
- *   -SpeedTest=crowd_700 -SpeedCompare=SurferWalk+BehindCam+ProxyRebuild
- *   -SpeedCompareSeconds=2.5                                 seconds per A/B/B/A block (default 2.0)
+ *   -SpeedTest=endgame -SpeedCompare=switches                all optimization switches (each turned off vs on in the same run)
+ *   -SpeedTest=endgame -SpeedCompare=costmap                 every optimization switch + full 1-run cost map + groups
+ *   -SpeedTest=endgame -SpeedCompare=all                     every choice of every switch
+ *   -SpeedTest=endgame -SpeedCompare=hud|render|groups|offscreen
+ *   -SpeedTest=endgame -SpeedCompare=Rebuild+TowerGroups+SurferWalk
+ *   -SpeedCompareSeconds=1.8                                 seconds per A/B/B/A block (default 2.0)
  *
- * Each choice runs A1 -> B1 -> B2 -> A2 so slow scene drift cancels out and paired half-blocks give a real uncertainty estimate.
- * Saved/SpeedTests/<tag>-<scene>-compare.json contains Frame/Game/Draw/GPU/RHI/Unnamed/DrawCalls/Tris savings and 95% CIs.
+ * Each choice runs A1 -> B1 -> B2 -> A2 so slow scene drift cancels out and paired half-blocks give a real 95% CI.
+ * Saved/SpeedTests/<tag>-<scene>-compare.json contains Frame/Game/Draw/GPU/RHI/Unnamed/DrawCalls/Tris savings sorted by impact.
  */
 class FSpeedSwitches
 {
@@ -141,7 +146,7 @@ public:
 	static bool IsComparing() { return Steps.Num() > 0; }
 	static float CompareSeconds();
 	/** Once per measured frame, with seconds since measurement began. */
-	static void CompareFrame(float Clock, float FrameMs, float GameMs, float DrawMs, float GpuMs, float RhiMs, float UnnamedMs, int32 DrawCalls, int32 Primitives);
+	static void CompareFrame(float Clock, float FrameMs, float GameMs, float DrawMs, float GpuMs, float RhiMs = 0.f, float UnnamedMs = 0.f, int32 DrawCalls = 0, int32 Primitives = 0);
 	static void EndCompare(const FString& Tag);
 
 	/** How far away the surfers' lighter models take over, as a share of the usual distance. */

@@ -14,13 +14,16 @@
 #define WB_ROUND_SAVE 1
 
 class AArsenal;
+class ABirds;
 class ABuggyPawn;
 class AItemThrower;
 class AFxField;
 class ALootField;
+class AWildlife;
 class FPropArt;
 class ATankActor;
 class ATowerActor;
+class FTowerArt;
 class USoundBoard;
 
 enum class ERoundPhase : uint8 { Ready, Fighting, Won, Lost };
@@ -121,6 +124,7 @@ class ARoundGame : public AActor
 
 public:
 	ARoundGame();
+	virtual ~ARoundGame() override;
 	virtual void BeginPlay() override;
 	virtual void Tick(float Dt) override;
 
@@ -161,6 +165,7 @@ public:
 	void GoOn() { Hold(true); }
 	/** From the F1 menu. */
 	static inline bool bCountDown = true;
+	static inline bool bWaveBreakGC = true;
 	static inline float WaveSizeShown = 0.75f;
 	bool CanBuild(int32 Site, FName Type) const;
 	/** Is the ground right for this kind of tower? */
@@ -261,6 +266,8 @@ public:
 	const FRoadMap& Map() const { return Roads; }
 	ATowerActor* Tower(int32 Index) const { return Towers.IsValidIndex(Index) ? Towers[Index].Get() : nullptr; }
 	const TArray<TObjectPtr<ATowerActor>>& AllTowers() const { return Towers; }
+	FTowerArt& TowerVisuals();
+	FTowerArt* TowerVisualsOrNull() const { return TowerArt.Get(); }
 	ATowerActor* TowerAt(int32 Site) const;
 	int32 TowerBeside(int32 Road, float Along) const;
 	int32 Seed() const { return RoundSeed; }
@@ -362,6 +369,10 @@ private:
 	UPROPERTY() TObjectPtr<AFxField> Effects;
 	UPROPERTY() TObjectPtr<ATankActor> WaterTank;
 	UPROPERTY() TArray<TObjectPtr<ATowerActor>> Towers;
+	TSharedPtr<FTowerArt> TowerArt;
+	TArray<TWeakObjectPtr<ABirds>> CachedBirds;
+	TArray<TWeakObjectPtr<AWildlife>> CachedWildlife;
+	bool bAmbientCached = false;
 	UPROPERTY() TObjectPtr<USoundBoard> Sounds;
 	UPROPERTY() TObjectPtr<AArsenal> Weapons;
 	UPROPERTY() TObjectPtr<AItemThrower> Thrower;

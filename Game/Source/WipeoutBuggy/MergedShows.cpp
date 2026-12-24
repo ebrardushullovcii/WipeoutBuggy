@@ -81,6 +81,8 @@ protected:
 		if (T.Every("splat", 0.07f)) R.Fx()->Splash(To + FMath::VRand() * 160., 1.3f, EFxLook::Water);
 	}
 
+	virtual bool HasActiveShow() const override { return Tiles.Num() > 0 || Puddles.Num() > 0; }
+
 	virtual void Show(float Dt) override
 	{
 		const float Age = C->Clock() - Began, Stay = HoldFor();
@@ -210,6 +212,8 @@ protected:
 		}
 		Men.RemoveAll([Now](const FMan& M) { return M.Does == EDoes::Melts && Now - M.Since > MeltFor; });
 	}
+
+	virtual bool HasActiveShow() const override { return Men.Num() > 0; }
 
 	virtual void Show(float Dt) override
 	{
