@@ -61,7 +61,7 @@ def classify(me):
     """Splits a terrain mesh into Grass, Dirt, Sand and Mud slots by painted colour, height and slope."""
     n = len(me.vertices)
     co = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
-    attr = me.color_attributes['Dye']
+    attr = me.color_attributes.get('Kind') or me.color_attributes['Dye']
     col = np.empty(len(attr.data) * 4, np.float32); attr.data.foreach_get('color', col); col = col.reshape(-1, 4)[:, :3]
     ed = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', ed); ed = ed.reshape(-1, 2)
     for _ in range(3):

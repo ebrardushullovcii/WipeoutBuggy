@@ -1,5 +1,5 @@
 {
-  "note": "The airport, Lost Luggage International, still in plain shapes. Only what differs from map_settings.json. Import with Import-Art.ps1 -Map Airport. It has no plants yet, so the folder behind plants_from doesn't exist.",
+  "note": "The airport, Lost Luggage International, on a pink morning. Only what differs from map_settings.json. Import with Import-Art.ps1 -Map Airport.",
   "art": "map-airport/map-airport.blend",
   "plants_from": "map-airport/plants",
   "tank_from": "Coast",
@@ -7,5 +7,29 @@
   "gulls": 0,
   "water_level_m": -50,
   "geyser_launch_mps": [55.5714, 18.4286, 34.4779],
-  "camera_sees_through": "Control_tower"
+  "camera_sees_through": "Control_tower",
+  "plants": {
+    "Blossom": { "seen_m": 0, "shadow": true },
+    "Poplar": { "seen_m": 0, "shadow": true },
+    "Azalea": { "seen_m": 220, "shadow": true },
+    "Tulip": { "seen_m": 130, "shadow": false },
+    "Meadow": { "seen_m": 120, "shadow": false }
+  },
+  "look": {
+    "sun": 6.2,
+    "sun_color": [1.0, 0.85, 0.70],
+    "sky_light": 1.7,
+    "sky_light_color": [1.0, 0.90, 0.94],
+    "ground_bounce": [0.26, 0.30, 0.18],
+    "sky_horizon": [1.0, 0.62, 0.50],
+    "sky_middle": [0.78, 0.50, 0.76],
+    "sky_middle_at": 0.42,
+    "sky_top": [0.10, 0.27, 0.80],
+    "sky_power": 0.55,
+    "haze": 0.0022,
+    "haze_color": [0.90, 0.66, 0.74],
+    "haze_spares_sky": true,
+    "exposure": 0.2,
+    "warmth": 6700, "tint": 0.02, "saturation": 1.0
+  }
 }
