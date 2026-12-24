@@ -12,6 +12,8 @@
 .\WipeoutBuggy.exe -SpeedTest=crowd_700+towers_35+merged_crowd -SpeedTag=light -SpeedCompare=LightShadows "-ExecCmds=t.MaxFPS 0, r.VSync 0, r.ScreenPercentage 100"
 ```
 
+Add `"-SpeedShots=<folder>"` and every switch also leaves a picture without and one with it.
+
 | Test | Switch |
 |---|---|
 | L2, with every 2nd, 3rd and 4th picture | `ShadowTurns` |
