@@ -218,7 +218,7 @@ Surfers who were made angry by a hit attack as usual once they stop following.
 | `IdleWave` | From this wave on, survive one whole wave without steering, gas, building or paying |
 | `WinWithRepairs` | Win with at most this many visits to the garage |
 
-The first time a player gets a super weapon or merges a pair of towers, they get its sticker and `NewSticker` points. The points are paid at once and only once for each kind, whatever the difficulty. The album that shows the stickers isn't built yet, but the save already remembers them.
+The first time a player gets a super weapon or merges a pair of towers, they get its sticker and `NewSticker` points. The points are paid at once and only once for each kind, whatever the difficulty. The page "All upgrades" shows the sticker on every merge you've made.
 
 **Points for a race.** `RaceFinish`, plus `RaceStyleHit` for each hit up to `RaceMostStyleHits`, plus `RaceWin` when you win, plus `RaceFirstWin` the first time you win that race. The difficulty doesn't count. `RaceMostStyleHits` is a limit, not points.
 

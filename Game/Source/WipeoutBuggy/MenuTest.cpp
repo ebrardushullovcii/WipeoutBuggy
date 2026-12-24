@@ -73,6 +73,7 @@ void AMenuTest::Fill()
 			else { Round->SkipTo(4); Round->StartWave(); if (bCar) Round->HurtCar(100000.f); else Round->HurtTank(1000000.f, FVector::ZeroVector); }
 		});
 	};
+	if (Name == TEXT("book")) { FillBook(); return; }
 	if (Name == TEXT("drivers"))
 	{
 		const auto Mine = [this](FName Who) { return TFunction<bool()>([this, Who] { return Me().Owns("Driver", Who); }); };
@@ -435,6 +436,10 @@ void AMenuTest::Fill()
 				return T && Deep > 1.f;
 			} },
 			{ TEXT("merged_side"), 1.5f, [this, Merged] { if (const ATowerActor* T = Merged()) { const FVector Side = T->GetActorForwardVector().GetSafeNormal2D(), P = T->GetActorLocation() + Side * 3800.; Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Grid.HeightAt(FVector2f(P.X, P.Y)) + 90.), -Side); } } },
+			// All of it, without the signs in front: from below and from the hill.
+			{ TEXT("merged_whole"), 1.5f, [this, Merged] { if (const ATowerActor* T = Merged()) { Player->Screens()->SetVisibility(EVisibility::Hidden); const FVector Mid = T->GetActorLocation() + FVector(0, 0, 500), Eye = T->GetActorLocation() + FRotator(0, T->GetActorRotation().Yaw + 60.f, 0).Vector() * 5200. + FVector(0, 0, 900); Player->Watch = FTransform((Mid - Eye).Rotation(), Eye); } }, [Merged] { return Merged() != nullptr; } },
+			{ TEXT("merged_behind"), 1.5f, [this, Merged] { if (const ATowerActor* T = Merged()) { const FVector Mid = T->GetActorLocation() + FVector(0, 0, 500), Eye = T->GetActorLocation() + FRotator(0, T->GetActorRotation().Yaw - 120.f, 0).Vector() * 5200. + FVector(0, 0, 900); Player->Watch = FTransform((Mid - Eye).Rotation(), Eye); } }, [Merged] { return Merged() != nullptr; } },
+			{ TEXT("signs_back"), .3f, [this] { Player->Watch.Reset(); Player->Screens()->SetVisibility(EVisibility::HitTestInvisible); }, nullptr, false },
 			// A ring of towers that do nothing, and people who have to get past it. First around them, then straight through as before.
 			{ TEXT("walk_around"), 17.5f, [this, Walk]
 			{
@@ -956,7 +961,7 @@ void AMenuTest::Fill()
 		{ TEXT("story"), 2.4f, [this] { Round->bEndlessHealth = true; Round->HurtTank(5000.f, FVector::ZeroVector, TEXT("KiteSurfer")); Round->bEndlessHealth = false; for (FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) Round->Crowd()->Hurt(S, S.MaxHealth * .5f, { INDEX_NONE, "PersonalWave" }); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { const FWaveStory& S = Round->LastWave(); return Round->GetPhase() == ERoundPhase::Ready && S.Worst == "KiteSurfer" && S.WorstShare > .5f && S.Best == "PersonalWave"; } },
 		{ TEXT("next_wave"), 1.f, [this] { Round->StartWave(); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
 		{ TEXT("pause"), .9f, Keys({ Esc }), [this] { return Menu->Current() == EMenu::Pause && GetWorld()->IsPaused(); } },
-		{ TEXT("pause_settings"), .6f, Keys({ Down, Down, Enter }), Is(EMenu::Settings) },
+		{ TEXT("pause_settings"), .6f, Keys({ Down, Down, Down, Enter }), Is(EMenu::Settings) },
 		{ TEXT("pause_leave"), .8f, [this] { Press(EKeys::Escape); Point("LeaveRound"); Press(EKeys::Enter); }, [this] { return Menu->bAsking; } },
 		{ TEXT("count"), .5f, Keys({ Esc, Esc }), [this] { return Round->CountDown() > 0.f && !Menu->IsOpen(); } },
 		{ TEXT("after_count"), 3.f, [] {}, [this] { return Round->CountDown() <= 0.f && !GetWorld()->IsPaused(); } },

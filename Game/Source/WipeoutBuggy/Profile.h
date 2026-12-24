@@ -129,6 +129,7 @@ public:
 	/** The first time with this super weapon or merged tower. Pays at once and says how much, or 0 when it isn't the first time. */
 	int32 GiveSticker(FName What);
 	int32 Stickers() const { return Album.Num(); }
+	bool HasSticker(FName What) const { return Album.Contains(What); }
 	/** Reads a round that is over, or that the player leaves. */
 	static FRoundResult Read(const ARoundGame& Round, FName Map);
 
