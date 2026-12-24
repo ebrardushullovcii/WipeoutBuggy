@@ -23,6 +23,7 @@ The first start compiles the game, about two minutes. After that, four cores pla
 
 - **Same seed, same round.** Rounds you've played are kept, so asking for 100 after 40 plays only 60 more. New code or new tables play everything again.
 - **The maps** are too big for Git. In a cloud thread they unpack themselves from the project's shared folder, `harness/maps`. When a map changes, export it again with `sim/drive/export_world.py`, which comes with the driving test's pull request, and point `HARNESS_MAPS` at the folder.
+- **After an export, check that the tank stands on the ground.** The ship's files were a day behind its map: the tank, the garage and the guide logs hung 12.6 m above the deck, so the robot never reached the garage (0 repairs in every round) and the ship looked far harder than it is. A map where nobody ever repairs is the sign. The right ship is in the shared folder under `harness/next-maps/ship-tank-on-deck`.
 - **Two versions of the game:** check out the other one next to yours and set `HARNESS_REPO`, `HARNESS_BUILD` and `HARNESS_RUNS` to folders of its own.
 
 ## A scenario
