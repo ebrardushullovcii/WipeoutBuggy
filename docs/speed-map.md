@@ -1,6 +1,6 @@
 # Wipeout Buggy — Live Speed Map
 
-*Generated automatically by `Game/Tools/speed_map.py` on **2026-12-24 17:39** from commit `a57a795c` (`perf-lab`: Join the newest next: weapons that are easier to see).*
+*Generated automatically by `Game/Tools/speed_map.py` on **2026-12-24 17:47** from commit `2a94176f` (`perf-lab`: Join the newest perf-all).*
 
 > **Goal:** slowest 1% never below **144 fps (6.94 ms)** at **100% internal resolution (`r.ScreenPercentage 100`, 1920×1080)**, then push toward 500 fps without hurting visuals or gameplay.
 > **Measurement rule:** Always verify internal render scale (`r.ScreenPercentage 100` -> `TSR.History.Guide` **33.75 MB**, vs. UE default auto ~75% -> 19.25 MB). Do **not** mix pre-16:25 75%-auto averages or quiet-PC averages with runs taken while browser video is playing; within-run ABBA switch deltas stay valid.
@@ -177,6 +177,28 @@ Avg **110.8 fps** (9.03 ms), 1% low **58.3 fps** (17.15 ms), worst **43.64 ms**.
 | `Crowd_400` | 400 | 72 (31) | 10.71 | 13.77 | **12.17** | Baseline |
 | `Crowd_700` | 700 | 63 (20) | 12.99 | 15.14 | **12.33** (+0.16) | +300 surfers = +0.16 ms GPU |
 | `Crowd_1500` | 1,500 | 44 (7) | **21.50** | 18.06 | **12.48** (+0.31) | **+1,100 surfers = only +0.31 ms GPU!** Surfers are a CPU problem (`surfers_walk 3.42`, `towers_aim 3.38`, `surfers_draw 1.63`), not GPU triangles. |
+
+### Audited `ren-more-merged_crowd.csv` (`merged_crowd`, 100% 1080p, `yardstick-big`)
+
+| Test | Pairs | Base → New GPU | GPU Saved | Frame Saved | Draw Saved | Draw Calls | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---|
+| **`P1_no_soft_vrs`** (`VRS.EnableSoftware 0 + CAS 0 + Nanite.SoftwareVRS 0`) | 2 | 19.00 → **20.54 ms** | **+1.54 ms (SLOWER!)** | +1.28 ms | +1.27 ms | +3 | **Keep Software VRS + CAS ON!** Turning it off *hurts* GPU by +1.54 ms in `merged_crowd` (and +0.17 ms on Coast). |
+| **`O1_never_ask`** (`AllowOcclusionQueries 0 + InstanceCulling.OcclusionCull 1`) | 3 | 20.51 → **19.84 ms** | -0.67 ms | +2.39 ms | **-11.72 ms** | -22 | Massive RenderThread wait drop (-11.72 ms Draw); check frame pacing at lower GPU load. |
+| **`O2_older_answers`** (`NumBufferedOcclusionQueries 3`) | 3 | 21.63 → **22.11 ms** | +0.47 ms | -0.51 ms | -0.21 ms | +7 | Marginal when GPU-bound. |
+| **`O3_no_helpers`** (`Visibility.TaskSchedule 0`) | 3 | 22.01 → **22.55 ms** | +0.54 ms | +0.46 ms | +0.34 ms | +5 | No win. |
+| **`X_no_shadows`** (`ShadowQuality 0`) | 3 | 21.30 → **9.65 ms** | **-11.65 ms** | **-10.55 ms** | **-12.10 ms** | **-200** | Matches `ren-ab-merged_crowd` (-11.80 ms) cleanly. |
+
+### Mobile Forward Renderer (`ren-mobfwd-warm`, `-es31 -d3d12`, 100% 1080p on `ren-project`)
+
+| Scene | Avg FPS | 1% Low FPS | Game ms | Draw ms | GPU ms | Notes |
+|---|---:|---:|---:|---:|---:|---|
+| `merged_crowd` | **109.6** | 29.0 | 8.6 | 7.4 | **5.5** | **4× faster GPU** than desktop (21.4 ms → 5.5 ms) and 2.4× higher FPS (46 → 110 fps)! |
+| `crowd_700` | 50.8* | 7.0* | 18.0* | 11.5 | **4.3** | **2.7× faster GPU** than desktop (11.6 ms → 4.3 ms); *warm-up run had shader-compile CPU spikes — steady-state run pending. |
+
+### Surfer Shadow Casting Reality Check (Cloud Count Across 13 Moments of `crowd_700`)
+
+- **With 700 surfers, only 9 to 38 drawn surfers are close enough to cast a shadow at all** (199–387 further ones already use the shadowless far LOD).
+- **Takeaway for every agent:** painted discs / stand-in shadows under the crowd bring almost nothing. What remains in `ShadowDepths` comes from **towers, weapons, the map, and surfer gear/hats/carried props**.
 
 ### Big Cuts (whole-block removals): `big-cuts.md`
 
