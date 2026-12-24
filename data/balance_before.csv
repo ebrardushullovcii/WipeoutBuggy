@@ -316,27 +316,29 @@ wave_scaling_D27_Mode,wave_scaling,D27,Mode,Off,Dam,"30 waves that roll in one a
 wave_scaling_D28_Mode,wave_scaling,D28,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D29_Mode,wave_scaling,D29,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D30_Mode,wave_scaling,D30,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N17_Beachcomber_Mode,waves,N17_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N18_Beachcomber_Mode,waves,N18_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N19_Beachcomber_Mode,waves,N19_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N20_Beachcomber_Mode,waves,N20_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N21_MelonDad_Mode,waves,N21_MelonDad,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N22_MelonDad_Mode,waves,N22_MelonDad,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N23_Beachcomber_Mode,waves,N23_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N24_Beachcomber_Mode,waves,N24_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N23_MelonDad_Mode,waves,N23_MelonDad,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N24_MelonDad_Mode,waves,N24_MelonDad,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N25_TireRoller_Mode,waves,N25_TireRoller,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N26_TireRoller_Mode,waves,N26_TireRoller,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N27_TireRoller_Mode,waves,N27_TireRoller,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N28_TireRoller_Mode,waves,N28_TireRoller,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N27_Beachcomber_Mode,waves,N27_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N28_Beachcomber_Mode,waves,N28_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N29_MelonDad_Mode,waves,N29_MelonDad,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N30_MelonDad_Mode,waves,N30_MelonDad,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R11_Sneak_Mode,waves,R11_Sneak,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R12_Sneak_Mode,waves,R12_Sneak,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R13_Hitchhiker_Mode,waves,R13_Hitchhiker,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N09_Beachcomber_Mode,waves,N09_Beachcomber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N10_Beachcomber_Mode,waves,N10_Beachcomber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N11_MelonDad_Mode,waves,N11_MelonDad,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N12_Beachcomber_Mode,waves,N12_Beachcomber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N12_MelonDad_Mode,waves,N12_MelonDad,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N13_TireRoller_Mode,waves,N13_TireRoller,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N14_TireRoller_Mode,waves,N14_TireRoller,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N14_Beachcomber_Mode,waves,N14_Beachcomber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N15_MelonDad_Mode,waves,N15_MelonDad,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R06_Sneak_Mode,waves,R06_Sneak,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R07_Hitchhiker_Mode,waves,R07_Hitchhiker,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R08_Beachcomber_Mode,waves,R08_Beachcomber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R09_Builder_Mode,waves,R09_Builder,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R10_Beachcomber_Mode,waves,R10_Beachcomber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R10_MelonDad_Mode,waves,R10_MelonDad,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R10_Sneak_Mode,waves,R10_Sneak,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R11_BalloonSeller_Mode,waves,R11_BalloonSeller,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R11_Hitchhiker_Mode,waves,R11_Hitchhiker,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R12_Builder_Mode,waves,R12_Builder,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R12_MelonDad_Mode,waves,R12_MelonDad,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R13_BalloonSeller_Mode,waves,R13_BalloonSeller,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R13_Sneak_Mode,waves,R13_Sneak,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R14_Beachcomber_Mode,waves,R14_Beachcomber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R14_Hitchhiker_Count,waves,R14_Hitchhiker,Count,10,3,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R15_Beachcomber_Mode,waves,R15_Beachcomber,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R16_Beachcomber_Mode,waves,R16_Beachcomber,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -371,9 +373,28 @@ waves_R30_MelonDad_Mode,waves,R30_MelonDad,Mode,Off,Redwater,"30 waves that roll
 waves_D09_Beachcomber_Mode,waves,D09_Beachcomber,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D10_Beachcomber_Mode,waves,D10_Beachcomber,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D11_WorriedMum_Mode,waves,D11_WorriedMum,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R15_Builder_Mode,waves,R15_Builder,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R15_MelonDad_Mode,waves,R15_MelonDad,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D05_Beachcomber_Mode,waves,D05_Beachcomber,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D06_WorriedMum_Mode,waves,D06_WorriedMum,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D07_Twins_Mode,waves,D07_Twins,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D08_Builder_Mode,waves,D08_Builder,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D09_Lullaby_Mode,waves,D09_Lullaby,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D09_WorriedMum_Mode,waves,D09_WorriedMum,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D10_Lullaby_Mode,waves,D10_Lullaby,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D10_Sneak_Mode,waves,D10_Sneak,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D11_TireRoller_Mode,waves,D11_TireRoller,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D11_Twins_Mode,waves,D11_Twins,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D12_Beachcomber_Mode,waves,D12_Beachcomber,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D12_MelonDad_Mode,waves,D12_MelonDad,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D12_WorriedMum_Count,waves,D12_WorriedMum,Count,5,1,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_D13_Twins_Mode,waves,D13_Twins,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D13_BalloonSeller_Mode,waves,D13_BalloonSeller,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D13_Hitchhiker_Mode,waves,D13_Hitchhiker,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D13_Lullaby_Mode,waves,D13_Lullaby,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D14_TireRoller_Mode,waves,D14_TireRoller,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D14_Twins_Count,waves,D14_Twins,Count,14,4,"Special ones grow far less than the crowd, or they alone wreck the car"
+waves_D14_WorriedMum_Mode,waves,D14_WorriedMum,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D15_Builder_Count,waves,D15_Builder,Count,3,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D16_Builder_Mode,waves,D16_Builder,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D17_Lullaby_Mode,waves,D17_Lullaby,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -416,76 +437,102 @@ waves_N02_Surfer_OverSeconds,waves,N02_Surfer,OverSeconds,23,18,"30 waves that r
 waves_N03_Surfer_Count,waves,N03_Surfer,Count,72,58,Many more surfers for three times as many towers
 waves_N03_Surfer_GroupSize,waves,N03_Surfer,GroupSize,8,11,About a dozen groups so they keep coming
 waves_N03_Surfer_OverSeconds,waves,N03_Surfer,OverSeconds,26,23,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N04_Surfer_Count,waves,N04_Surfer,Count,58,63,Many more surfers for three times as many towers
-waves_N04_Surfer_GroupSize,waves,N04_Surfer,GroupSize,6,11,About a dozen groups so they keep coming
-waves_N04_Surfer_OverSeconds,waves,N04_Surfer,OverSeconds,28,23,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N03_Noodles_Count,waves,N03_Noodles,Count,12,7,Many more surfers for three times as many towers
 waves_N03_Noodles_GroupSize,waves,N03_Noodles,GroupSize,8,1,About a dozen groups so they keep coming
 waves_N03_Noodles_OverSeconds,waves,N03_Noodles,OverSeconds,26,23,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N03_Breaker_Mode,waves,N03_Breaker,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N04_Surfer_Count,waves,N04_Surfer,Count,58,63,Many more surfers for three times as many towers
+waves_N04_Surfer_GroupSize,waves,N04_Surfer,GroupSize,6,11,About a dozen groups so they keep coming
+waves_N04_Surfer_OverSeconds,waves,N04_Surfer,OverSeconds,28,23,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N04_Noodles_Count,waves,N04_Noodles,Count,23,7,Many more surfers for three times as many towers
 waves_N04_Noodles_GroupSize,waves,N04_Noodles,GroupSize,6,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N04_Noodles_OverSeconds,waves,N04_Noodles,OverSeconds,28,23,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N04_Leader_Mode,waves,N04_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N05_Surfer_Count,waves,N05_Surfer,Count,23,58,Many more surfers for three times as many towers
 waves_N05_Surfer_GroupSize,waves,N05_Surfer,GroupSize,4,10,About a dozen groups so they keep coming
 waves_N05_Surfer_OverSeconds,waves,N05_Surfer,OverSeconds,30,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N05_Noodles_Count,waves,N05_Noodles,Count,34,21,Many more surfers for three times as many towers
+waves_N05_Noodles_OverSeconds,waves,N05_Noodles,OverSeconds,30,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N05_Kite_Mode,waves,N05_Kite,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N06_Surfer_Count,waves,N06_Surfer,Count,30,63,Many more surfers for three times as many towers
 waves_N06_Surfer_GroupSize,waves,N06_Surfer,GroupSize,4,10,About a dozen groups so they keep coming
 waves_N06_Surfer_OverSeconds,waves,N06_Surfer,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N05_Noodles_Count,waves,N05_Noodles,Count,34,21,Many more surfers for three times as many towers
-waves_N05_Noodles_OverSeconds,waves,N05_Noodles,OverSeconds,30,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N06_Noodles_Count,waves,N06_Noodles,Count,44,23,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N06_Noodles_OverSeconds,waves,N06_Noodles,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N05_Breaker_Mode,waves,N05_Breaker,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N06_Kitchen_Mode,waves,N06_Kitchen,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N06_Hunter_Mode,waves,N06_Hunter,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N06_Breaker_Count,waves,N06_Breaker,Count,4,2,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_N06_Breaker_StartSecond,waves,N06_Breaker,StartSecond,14,12,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N06_Breaker_OverSeconds,waves,N06_Breaker,OverSeconds,12,9,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N07_Surfer_Count,waves,N07_Surfer,Count,34,72,Many more surfers for three times as many towers
+waves_N06_Leader_Mode,waves,N06_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N07_Surfer_Count,waves,N07_Surfer,Count,34,67,Many more surfers for three times as many towers
 waves_N07_Surfer_GroupSize,waves,N07_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
+waves_N07_Surfer_Road,waves,N07_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N07_Surfer_OverSeconds,waves,N07_Surfer,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N08_Surfer_Count,waves,N08_Surfer,Count,35,79,Many more surfers for three times as many towers
-waves_N08_Surfer_GroupSize,waves,N08_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
-waves_N08_Surfer_OverSeconds,waves,N08_Surfer,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N07_Noodles_Count,waves,N07_Noodles,Count,48,36,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N07_Surfer_2_Mode,waves,N07_Surfer_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
+waves_N07_Noodles_Count,waves,N07_Noodles,Count,48,33,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N07_Noodles_GroupSize,waves,N07_Noodles,GroupSize,4,6,About a dozen groups so they keep coming
+waves_N07_Noodles_Road,waves,N07_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N07_Noodles_OverSeconds,waves,N07_Noodles,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N08_Noodles_Count,waves,N08_Noodles,Count,40,39,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N07_Noodles_2_Mode,waves,N07_Noodles_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
+waves_N07_Kitchen_Mode,waves,N07_Kitchen,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N07_Carrier_Mode,waves,N07_Carrier,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N07_Chain_Mode,waves,N07_Chain,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N07_Kite_Mode,waves,N07_Kite,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N08_Boss_Mode,waves,N08_Boss,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N08_Surfer_Count,waves,N08_Surfer,Count,35,67,Many more surfers for three times as many towers
+waves_N08_Surfer_GroupSize,waves,N08_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
+waves_N08_Surfer_Road,waves,N08_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
+waves_N08_Surfer_OverSeconds,waves,N08_Surfer,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N08_Surfer_2_Mode,waves,N08_Surfer_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
+waves_N08_Noodles_Count,waves,N08_Noodles,Count,40,33,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N08_Noodles_GroupSize,waves,N08_Noodles,GroupSize,4,6,About a dozen groups so they keep coming
+waves_N08_Noodles_Road,waves,N08_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N08_Noodles_OverSeconds,waves,N08_Noodles,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N08_Noodles_2_Mode,waves,N08_Noodles_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
 waves_N08_Leader_Mode,waves,N08_Leader,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N09_Surfer_Count,waves,N09_Surfer,Count,36,72,Many more surfers for three times as many towers
+waves_N08_Kitchen_Mode,waves,N08_Kitchen,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N08_Chain_Mode,waves,N08_Chain,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N09_Surfer_Count,waves,N09_Surfer,Count,36,54,Many more surfers for three times as many towers
 waves_N09_Surfer_GroupSize,waves,N09_Surfer,GroupSize,4,10,About a dozen groups so they keep coming
+waves_N09_Surfer_Road,waves,N09_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N09_Surfer_OverSeconds,waves,N09_Surfer,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N10_Surfer_Count,waves,N10_Surfer,Count,124,79,Many more surfers for three times as many towers
-waves_N10_Surfer_OverSeconds,waves,N10_Surfer,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N09_Noodles_Count,waves,N09_Noodles,Count,48,72,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N09_Surfer_2_Mode,waves,N09_Surfer_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
+waves_N09_Noodles_Count,waves,N09_Noodles,Count,48,54,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N09_Noodles_GroupSize,waves,N09_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
+waves_N09_Noodles_Road,waves,N09_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N09_Noodles_OverSeconds,waves,N09_Noodles,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N10_Noodles_Count,waves,N10_Noodles,Count,56,79,"Kitchen armor comes in gradually, or wave 9 is a wall"
-waves_N10_Noodles_GroupSize,waves,N10_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
-waves_N10_Noodles_OverSeconds,waves,N10_Noodles,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N09_Noodles_2_Mode,waves,N09_Noodles_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
+waves_N09_Kitchen_Mode,waves,N09_Kitchen,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N09_Kite_Count,waves,N09_Kite,Count,48,1,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_N09_Kite_GroupSize,waves,N09_Kite,GroupSize,5,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N09_Kite_StartSecond,waves,N09_Kite,StartSecond,6,10,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N09_Kite_OverSeconds,waves,N09_Kite,OverSeconds,27,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N10_Kite_Mode,waves,N10_Kite,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N09_Leader_Mode,waves,N09_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N10_Surfer_Count,waves,N10_Surfer,Count,124,51,Many more surfers for three times as many towers
+waves_N10_Surfer_Road,waves,N10_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
+waves_N10_Surfer_OverSeconds,waves,N10_Surfer,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N10_Surfer_2_Mode,waves,N10_Surfer_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
+waves_N10_Noodles_Count,waves,N10_Noodles,Count,56,51,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N10_Noodles_GroupSize,waves,N10_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
+waves_N10_Noodles_Road,waves,N10_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
+waves_N10_Noodles_OverSeconds,waves,N10_Noodles,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N10_Noodles_2_Mode,waves,N10_Noodles_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
+waves_N10_Kitchen_Mode,waves,N10_Kitchen,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N10_Leader_Mode,waves,N10_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N10_Carrier_Mode,waves,N10_Carrier,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N10_Rubber_Mode,waves,N10_Rubber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N11_Surfer_Count,waves,N11_Surfer,Count,38,133,Many more surfers for three times as many towers
 waves_N11_Surfer_GroupSize,waves,N11_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_N11_Surfer_OverSeconds,waves,N11_Surfer,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N12_Surfer_Count,waves,N12_Surfer,Count,40,145,Many more surfers for three times as many towers
-waves_N12_Surfer_GroupSize,waves,N12_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
-waves_N12_Surfer_OverSeconds,waves,N12_Surfer,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N11_Noodles_Count,waves,N11_Noodles,Count,42,169,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N11_Noodles_GroupSize,waves,N11_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_N11_Noodles_OverSeconds,waves,N11_Noodles,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N12_Noodles_Count,waves,N12_Noodles,Count,37,184,"Kitchen armor comes in gradually, or wave 9 is a wall"
-waves_N12_Noodles_GroupSize,waves,N12_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
-waves_N12_Noodles_OverSeconds,waves,N12_Noodles,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N11_Kitchen_Count,waves,N11_Kitchen,Count,15,1,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N11_Kitchen_GroupSize,waves,N11_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
 waves_N11_Kitchen_OverSeconds,waves,N11_Kitchen,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N12_Kitchen_Count,waves,N12_Kitchen,Count,23,2,"Kitchen armor comes in gradually, or wave 9 is a wall"
-waves_N12_Kitchen_GroupSize,waves,N12_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
-waves_N12_Kitchen_OverSeconds,waves,N12_Kitchen,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N11_Hunter_Count,waves,N11_Hunter,Count,77,4,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_N11_Hunter_GroupSize,waves,N11_Hunter,GroupSize,6,2,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N11_Hunter_StartSecond,waves,N11_Hunter,StartSecond,6,8,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -493,21 +540,40 @@ waves_N11_Hunter_OverSeconds,waves,N11_Hunter,OverSeconds,28,18,"30 waves that r
 waves_N12_Hunter_Mode,waves,N12_Hunter,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N11_Breaker_Mode,waves,N11_Breaker,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N12_Breaker_Mode,waves,N12_Breaker,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N11_Leader_Mode,waves,N11_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N12_Surfer_Count,waves,N12_Surfer,Count,40,145,Many more surfers for three times as many towers
+waves_N12_Surfer_GroupSize,waves,N12_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
+waves_N12_Surfer_OverSeconds,waves,N12_Surfer,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N12_Noodles_Count,waves,N12_Noodles,Count,37,184,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N12_Noodles_GroupSize,waves,N12_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
+waves_N12_Noodles_OverSeconds,waves,N12_Noodles,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N12_Kitchen_Count,waves,N12_Kitchen,Count,23,2,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N12_Kitchen_GroupSize,waves,N12_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
+waves_N12_Kitchen_OverSeconds,waves,N12_Kitchen,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N12_Rubber_Mode,waves,N12_Rubber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N13_Surfer_Count,waves,N13_Surfer,Count,195,115,Many more surfers for three times as many towers
 waves_N13_Surfer_GroupSize,waves,N13_Surfer,GroupSize,13,12,About a dozen groups so they keep coming
 waves_N13_Surfer_OverSeconds,waves,N13_Surfer,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N14_Surfer_Count,waves,N14_Surfer,Count,79,124,Many more surfers for three times as many towers
-waves_N14_Surfer_GroupSize,waves,N14_Surfer,GroupSize,5,12,About a dozen groups so they keep coming
-waves_N14_Surfer_OverSeconds,waves,N14_Surfer,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N13_Noodles_Count,waves,N13_Noodles,Count,56,141,Many more surfers for three times as many towers
 waves_N13_Noodles_GroupSize,waves,N13_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_N13_Noodles_OverSeconds,waves,N13_Noodles,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N14_Noodles_Count,waves,N14_Noodles,Count,54,152,Many more surfers for three times as many towers
-waves_N14_Noodles_GroupSize,waves,N14_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
-waves_N14_Noodles_OverSeconds,waves,N14_Noodles,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N13_Kitchen_Count,waves,N13_Kitchen,Count,49,1,Many more surfers for three times as many towers
 waves_N13_Kitchen_GroupSize,waves,N13_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
 waves_N13_Kitchen_OverSeconds,waves,N13_Kitchen,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N13_Leader_Mode,waves,N13_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N13_Chain_Count,waves,N13_Chain,Count,20,4,"Special ones grow far less than the crowd, or they alone wreck the car"
+waves_N13_Chain_GroupSize,waves,N13_Chain,GroupSize,10,8,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N13_Chain_StartSecond,waves,N13_Chain,StartSecond,12,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N13_Chain_OverSeconds,waves,N13_Chain,OverSeconds,16,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N13_Kite_Count,waves,N13_Kite,Count,10,2,"Special ones grow far less than the crowd, or they alone wreck the car"
+waves_N13_Kite_GroupSize,waves,N13_Kite,GroupSize,5,3,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N13_Kite_OverSeconds,waves,N13_Kite,OverSeconds,10,11,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N14_Surfer_Count,waves,N14_Surfer,Count,79,124,Many more surfers for three times as many towers
+waves_N14_Surfer_GroupSize,waves,N14_Surfer,GroupSize,5,12,About a dozen groups so they keep coming
+waves_N14_Surfer_OverSeconds,waves,N14_Surfer,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N14_Noodles_Count,waves,N14_Noodles,Count,54,152,Many more surfers for three times as many towers
+waves_N14_Noodles_GroupSize,waves,N14_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
+waves_N14_Noodles_OverSeconds,waves,N14_Noodles,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N14_Kitchen_Count,waves,N14_Kitchen,Count,92,2,Many more surfers for three times as many towers
 waves_N14_Kitchen_GroupSize,waves,N14_Kitchen,GroupSize,6,1,About a dozen groups so they keep coming
 waves_N14_Kitchen_OverSeconds,waves,N14_Kitchen,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -515,21 +581,19 @@ waves_N13_Carrier_Mode,waves,N13_Carrier,Mode,Off,Normal,"30 waves that roll in 
 waves_N14_Carrier_Count,waves,N14_Carrier,Count,16,2,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_N14_Carrier_GroupSize,waves,N14_Carrier,GroupSize,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N14_Carrier_OverSeconds,waves,N14_Carrier,OverSeconds,35,21,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N13_Chain_Count,waves,N13_Chain,Count,20,4,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_N13_Chain_GroupSize,waves,N13_Chain,GroupSize,10,8,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N13_Chain_StartSecond,waves,N13_Chain,StartSecond,12,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N13_Chain_OverSeconds,waves,N13_Chain,OverSeconds,16,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N14_Chain_Count,waves,N14_Chain,Count,10,5,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_N14_Chain_GroupSize,waves,N14_Chain,GroupSize,10,8,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N14_Chain_StartSecond,waves,N14_Chain,StartSecond,26,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N13_Kite_Count,waves,N13_Kite,Count,10,2,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_N13_Kite_GroupSize,waves,N13_Kite,GroupSize,5,3,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N13_Kite_OverSeconds,waves,N13_Kite,OverSeconds,10,11,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N14_Breaker_Mode,waves,N14_Breaker,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N14_Hunter_Mode,waves,N14_Hunter,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N14_Kite_Count,waves,N14_Kite,Count,18,3,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_N14_Kite_GroupSize,waves,N14_Kite,GroupSize,4,3,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N14_Kite_StartSecond,waves,N14_Kite,StartSecond,22,20,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N14_Kite_OverSeconds,waves,N14_Kite,OverSeconds,20,11,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N16_Boss_Mode,waves,N16_Boss,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N14_Rubber_Mode,waves,N14_Rubber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N14_Chain_Count,waves,N14_Chain,Count,10,5,"Special ones grow far less than the crowd, or they alone wreck the car"
+waves_N14_Chain_GroupSize,waves,N14_Chain,GroupSize,10,8,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N14_Chain_StartSecond,waves,N14_Chain,StartSecond,26,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N14_Leader_Mode,waves,N14_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N15_Boss_Mode,waves,N15_Boss,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N15_Surfer_Count,waves,N15_Surfer,Count,105,150,Many more surfers for three times as many towers
 waves_N15_Surfer_GroupSize,waves,N15_Surfer,GroupSize,6,12,About a dozen groups so they keep coming
 waves_N15_Surfer_OverSeconds,waves,N15_Surfer,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -542,6 +606,10 @@ waves_N15_Kitchen_Count,waves,N15_Kitchen,Count,152,3,Many more surfers for thre
 waves_N15_Kitchen_GroupSize,waves,N15_Kitchen,GroupSize,9,1,About a dozen groups so they keep coming
 waves_N15_Kitchen_OverSeconds,waves,N15_Kitchen,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N16_Kitchen_Mode,waves,N16_Kitchen,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N15_Carrier_Mode,waves,N15_Carrier,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N15_Kite_Mode,waves,N15_Kite,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N15_Breaker_Mode,waves,N15_Breaker,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N15_Rubber_Mode,waves,N15_Rubber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N15_Chain_Count,waves,N15_Chain,Count,10,6,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_N15_Chain_GroupSize,waves,N15_Chain,GroupSize,10,9,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N15_Chain_StartSecond,waves,N15_Chain,StartSecond,30,22,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -648,75 +716,116 @@ waves_R01_Surfer_GroupSize,waves,R01_Surfer,GroupSize,7,8,About a dozen groups s
 waves_R02_Surfer_Count,waves,R02_Surfer,Count,94,40,Many more surfers for three times as many towers
 waves_R02_Surfer_GroupSize,waves,R02_Surfer,GroupSize,9,8,About a dozen groups so they keep coming
 waves_R02_Surfer_OverSeconds,waves,R02_Surfer,OverSeconds,24,19,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R02_Noodles_Mode,waves,R02_Noodles,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R03_Surfer_Count,waves,R03_Surfer,Count,68,53,Many more surfers for three times as many towers
 waves_R03_Surfer_GroupSize,waves,R03_Surfer,GroupSize,8,11,About a dozen groups so they keep coming
 waves_R03_Surfer_OverSeconds,waves,R03_Surfer,OverSeconds,26,24,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R04_Surfer_Count,waves,R04_Surfer,Count,54,58,Many more surfers for three times as many towers
-waves_R04_Surfer_GroupSize,waves,R04_Surfer,GroupSize,6,11,About a dozen groups so they keep coming
-waves_R04_Surfer_OverSeconds,waves,R04_Surfer,OverSeconds,28,24,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R03_Noodles_Count,waves,R03_Noodles,Count,16,7,Many more surfers for three times as many towers
 waves_R03_Noodles_GroupSize,waves,R03_Noodles,GroupSize,8,1,About a dozen groups so they keep coming
 waves_R03_Noodles_OverSeconds,waves,R03_Noodles,OverSeconds,26,24,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R03_Kite_Mode,waves,R03_Kite,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R04_Surfer_Count,waves,R04_Surfer,Count,54,58,Many more surfers for three times as many towers
+waves_R04_Surfer_GroupSize,waves,R04_Surfer,GroupSize,6,11,About a dozen groups so they keep coming
+waves_R04_Surfer_OverSeconds,waves,R04_Surfer,OverSeconds,28,24,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R04_Noodles_Count,waves,R04_Noodles,Count,30,7,Many more surfers for three times as many towers
 waves_R04_Noodles_GroupSize,waves,R04_Noodles,GroupSize,6,1,About a dozen groups so they keep coming
 waves_R04_Noodles_OverSeconds,waves,R04_Noodles,OverSeconds,28,24,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R04_Breaker_Mode,waves,R04_Breaker,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R04_Leader_Mode,waves,R04_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R05_Surfer_Count,waves,R05_Surfer,Count,23,48,Many more surfers for three times as many towers
 waves_R05_Surfer_GroupSize,waves,R05_Surfer,GroupSize,4,9,About a dozen groups so they keep coming
 waves_R05_Surfer_OverSeconds,waves,R05_Surfer,OverSeconds,30,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R06_Surfer_Count,waves,R06_Surfer,Count,30,53,Many more surfers for three times as many towers
-waves_R06_Surfer_GroupSize,waves,R06_Surfer,GroupSize,4,9,About a dozen groups so they keep coming
-waves_R06_Surfer_OverSeconds,waves,R06_Surfer,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R05_Noodles_Count,waves,R05_Noodles,Count,34,13,Many more surfers for three times as many towers
 waves_R05_Noodles_GroupSize,waves,R05_Noodles,GroupSize,4,2,About a dozen groups so they keep coming
 waves_R05_Noodles_OverSeconds,waves,R05_Noodles,OverSeconds,30,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R06_Noodles_Count,waves,R06_Noodles,Count,43,14,"Kitchen armor comes in gradually, or wave 9 is a wall"
-waves_R06_Noodles_GroupSize,waves,R06_Noodles,GroupSize,4,2,About a dozen groups so they keep coming
-waves_R06_Noodles_OverSeconds,waves,R06_Noodles,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R05_Kitchen_Mode,waves,R05_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R05_Kite_Count,waves,R05_Kite,Count,4,2,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R05_Kite_GroupSize,waves,R05_Kite,GroupSize,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R05_Kite_StartSecond,waves,R05_Kite,StartSecond,10,12,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R05_Kite_OverSeconds,waves,R05_Kite,OverSeconds,14,10,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R06_Kite_Mode,waves,R06_Kite,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R07_Surfer_Count,waves,R07_Surfer,Count,34,60,Many more surfers for three times as many towers
+waves_R06_Surfer_Count,waves,R06_Surfer,Count,30,53,Many more surfers for three times as many towers
+waves_R06_Surfer_GroupSize,waves,R06_Surfer,GroupSize,4,9,About a dozen groups so they keep coming
+waves_R06_Surfer_OverSeconds,waves,R06_Surfer,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R06_Noodles_Count,waves,R06_Noodles,Count,43,14,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R06_Noodles_GroupSize,waves,R06_Noodles,GroupSize,4,2,About a dozen groups so they keep coming
+waves_R06_Noodles_OverSeconds,waves,R06_Noodles,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R06_Kitchen_Mode,waves,R06_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R06_Hunter_Mode,waves,R06_Hunter,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R06_Breaker_Mode,waves,R06_Breaker,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R06_Leader_Mode,waves,R06_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R07_Surfer_Count,waves,R07_Surfer,Count,34,56,Many more surfers for three times as many towers
 waves_R07_Surfer_GroupSize,waves,R07_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
+waves_R07_Surfer_Road,waves,R07_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R07_Surfer_OverSeconds,waves,R07_Surfer,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R08_Surfer_Count,waves,R08_Surfer,Count,35,64,Many more surfers for three times as many towers
-waves_R08_Surfer_GroupSize,waves,R08_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
-waves_R08_Surfer_OverSeconds,waves,R08_Surfer,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R07_Noodles_Count,waves,R07_Noodles,Count,47,18,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R07_Surfer_2_Mode,waves,R07_Surfer_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
+waves_R07_Noodles_Count,waves,R07_Noodles,Count,47,17,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R07_Noodles_GroupSize,waves,R07_Noodles,GroupSize,4,3,About a dozen groups so they keep coming
+waves_R07_Noodles_Road,waves,R07_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R07_Noodles_OverSeconds,waves,R07_Noodles,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R08_Noodles_Count,waves,R08_Noodles,Count,39,19,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R07_Noodles_2_Mode,waves,R07_Noodles_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
+waves_R07_Kitchen_Mode,waves,R07_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R07_Carrier_Mode,waves,R07_Carrier,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R07_Chain_Mode,waves,R07_Chain,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R07_Kite_Mode,waves,R07_Kite,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R08_Boss_Mode,waves,R08_Boss,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R08_Surfer_Count,waves,R08_Surfer,Count,35,54,Many more surfers for three times as many towers
+waves_R08_Surfer_GroupSize,waves,R08_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
+waves_R08_Surfer_Road,waves,R08_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
+waves_R08_Surfer_OverSeconds,waves,R08_Surfer,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R08_Surfer_2_Mode,waves,R08_Surfer_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
+waves_R08_Noodles_Count,waves,R08_Noodles,Count,39,16,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R08_Noodles_GroupSize,waves,R08_Noodles,GroupSize,4,3,About a dozen groups so they keep coming
+waves_R08_Noodles_Road,waves,R08_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R08_Noodles_OverSeconds,waves,R08_Noodles,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R08_Noodles_2_Mode,waves,R08_Noodles_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
 waves_R07_Breaker_Mode,waves,R07_Breaker,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R08_Breaker_Mode,waves,R08_Breaker,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R08_Leader_Mode,waves,R08_Leader,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R09_Surfer_Count,waves,R09_Surfer,Count,38,64,Many more surfers for three times as many towers
+waves_R08_Kitchen_Mode,waves,R08_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R08_Chain_Mode,waves,R08_Chain,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R09_Surfer_Count,waves,R09_Surfer,Count,38,48,Many more surfers for three times as many towers
 waves_R09_Surfer_GroupSize,waves,R09_Surfer,GroupSize,4,10,About a dozen groups so they keep coming
+waves_R09_Surfer_Road,waves,R09_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R09_Surfer_OverSeconds,waves,R09_Surfer,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R10_Surfer_Count,waves,R10_Surfer,Count,124,69,Many more surfers for three times as many towers
-waves_R10_Surfer_OverSeconds,waves,R10_Surfer,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R09_Noodles_Count,waves,R09_Noodles,Count,48,72,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R09_Surfer_2_Mode,waves,R09_Surfer_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
+waves_R09_Noodles_Count,waves,R09_Noodles,Count,48,54,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R09_Noodles_GroupSize,waves,R09_Noodles,GroupSize,4,11,About a dozen groups so they keep coming
+waves_R09_Noodles_Road,waves,R09_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R09_Noodles_OverSeconds,waves,R09_Noodles,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R10_Noodles_Count,waves,R10_Noodles,Count,53,78,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R09_Noodles_2_Mode,waves,R09_Noodles_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
+waves_R09_Kitchen_Mode,waves,R09_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R09_Hunter_Mode,waves,R09_Hunter,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R09_Leader_Mode,waves,R09_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R10_Surfer_Count,waves,R10_Surfer,Count,124,45,Many more surfers for three times as many towers
+waves_R10_Surfer_Road,waves,R10_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
+waves_R10_Surfer_OverSeconds,waves,R10_Surfer,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R10_Surfer_2_Mode,waves,R10_Surfer_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
+waves_R10_Noodles_Count,waves,R10_Noodles,Count,53,51,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R10_Noodles_GroupSize,waves,R10_Noodles,GroupSize,4,11,About a dozen groups so they keep coming
+waves_R10_Noodles_Road,waves,R10_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R10_Noodles_OverSeconds,waves,R10_Noodles,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R10_Noodles_2_Mode,waves,R10_Noodles_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
 waves_R10_Kitchen_Count,waves,R10_Kitchen,Count,13,1,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R10_Kitchen_GroupSize,waves,R10_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
 waves_R10_Kitchen_OverSeconds,waves,R10_Kitchen,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R09_Kite_Mode,waves,R09_Kite,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R10_Kite_Mode,waves,R10_Kite,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R10_Leader_Mode,waves,R10_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R10_Carrier_Mode,waves,R10_Carrier,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R10_Rubber_Mode,waves,R10_Rubber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R11_Surfer_Count,waves,R11_Surfer,Count,40,118,Many more surfers for three times as many towers
 waves_R11_Surfer_GroupSize,waves,R11_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_R11_Surfer_OverSeconds,waves,R11_Surfer,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R12_Surfer_Count,waves,R12_Surfer,Count,36,127,Many more surfers for three times as many towers
-waves_R12_Surfer_GroupSize,waves,R12_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
-waves_R12_Surfer_OverSeconds,waves,R12_Surfer,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R11_Noodles_Count,waves,R11_Noodles,Count,40,147,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R11_Noodles_GroupSize,waves,R11_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_R11_Noodles_OverSeconds,waves,R11_Noodles,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R11_Kitchen_Mode,waves,R11_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R11_Rubber_Mode,waves,R11_Rubber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R11_Leader_Mode,waves,R11_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R12_Surfer_Count,waves,R12_Surfer,Count,36,127,Many more surfers for three times as many towers
+waves_R12_Surfer_GroupSize,waves,R12_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
+waves_R12_Surfer_OverSeconds,waves,R12_Surfer,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R12_Noodles_Count,waves,R12_Noodles,Count,28,160,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R12_Noodles_GroupSize,waves,R12_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_R12_Noodles_OverSeconds,waves,R12_Noodles,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -727,37 +836,46 @@ waves_R11_Hunter_Mode,waves,R11_Hunter,Mode,Off,Redwater,"30 waves that roll in 
 waves_R12_Hunter_Mode,waves,R12_Hunter,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R11_Breaker_Mode,waves,R11_Breaker,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R12_Breaker_Mode,waves,R12_Breaker,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R12_Kite_Mode,waves,R12_Kite,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R13_Surfer_Count,waves,R13_Surfer,Count,195,101,Many more surfers for three times as many towers
 waves_R13_Surfer_GroupSize,waves,R13_Surfer,GroupSize,13,12,About a dozen groups so they keep coming
 waves_R13_Surfer_OverSeconds,waves,R13_Surfer,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Surfer_Count,waves,R14_Surfer,Count,79,110,Many more surfers for three times as many towers
-waves_R14_Surfer_GroupSize,waves,R14_Surfer,GroupSize,5,12,About a dozen groups so they keep coming
-waves_R14_Surfer_OverSeconds,waves,R14_Surfer,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R13_Noodles_Count,waves,R13_Noodles,Count,45,120,Many more surfers for three times as many towers
 waves_R13_Noodles_GroupSize,waves,R13_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_R13_Noodles_OverSeconds,waves,R13_Noodles,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Noodles_Count,waves,R14_Noodles,Count,42,130,Many more surfers for three times as many towers
-waves_R14_Noodles_GroupSize,waves,R14_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
-waves_R14_Noodles_OverSeconds,waves,R14_Noodles,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R13_Carrier_Mode,waves,R13_Carrier,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Carrier_Count,waves,R14_Carrier,Count,16,2,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R14_Carrier_GroupSize,waves,R14_Carrier,GroupSize,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Carrier_OverSeconds,waves,R14_Carrier,OverSeconds,35,21,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R13_Kitchen_Mode,waves,R13_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R13_Leader_Mode,waves,R13_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R13_Chain_Count,waves,R13_Chain,Count,20,4,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R13_Chain_GroupSize,waves,R13_Chain,GroupSize,10,8,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R13_Chain_StartSecond,waves,R13_Chain,StartSecond,12,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R13_Chain_OverSeconds,waves,R13_Chain,OverSeconds,16,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Chain_Count,waves,R14_Chain,Count,10,5,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R14_Chain_GroupSize,waves,R14_Chain,GroupSize,10,8,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Chain_StartSecond,waves,R14_Chain,StartSecond,26,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R13_Kite_Count,waves,R13_Kite,Count,10,2,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R13_Kite_GroupSize,waves,R13_Kite,GroupSize,5,3,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R13_Kite_OverSeconds,waves,R13_Kite,OverSeconds,10,11,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R14_Surfer_Count,waves,R14_Surfer,Count,79,110,Many more surfers for three times as many towers
+waves_R14_Surfer_GroupSize,waves,R14_Surfer,GroupSize,5,12,About a dozen groups so they keep coming
+waves_R14_Surfer_OverSeconds,waves,R14_Surfer,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R14_Noodles_Count,waves,R14_Noodles,Count,42,130,Many more surfers for three times as many towers
+waves_R14_Noodles_GroupSize,waves,R14_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
+waves_R14_Noodles_OverSeconds,waves,R14_Noodles,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R13_Carrier_Mode,waves,R13_Carrier,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R14_Kitchen_Mode,waves,R14_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R14_Carrier_Count,waves,R14_Carrier,Count,16,2,"Special ones grow far less than the crowd, or they alone wreck the car"
+waves_R14_Carrier_GroupSize,waves,R14_Carrier,GroupSize,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R14_Carrier_OverSeconds,waves,R14_Carrier,OverSeconds,35,21,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R14_Breaker_Mode,waves,R14_Breaker,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R14_Hunter_Mode,waves,R14_Hunter,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R14_Kite_Count,waves,R14_Kite,Count,18,3,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R14_Kite_GroupSize,waves,R14_Kite,GroupSize,4,3,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R14_Kite_StartSecond,waves,R14_Kite,StartSecond,22,20,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R14_Kite_OverSeconds,waves,R14_Kite,OverSeconds,20,11,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R16_Boss_Mode,waves,R16_Boss,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R14_Rubber_Mode,waves,R14_Rubber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R14_Chain_Count,waves,R14_Chain,Count,10,5,"Special ones grow far less than the crowd, or they alone wreck the car"
+waves_R14_Chain_GroupSize,waves,R14_Chain,GroupSize,10,8,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R14_Chain_StartSecond,waves,R14_Chain,StartSecond,26,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R14_Leader_Mode,waves,R14_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R15_Boss_Mode,waves,R15_Boss,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R15_Surfer_Count,waves,R15_Surfer,Count,105,132,Many more surfers for three times as many towers
 waves_R15_Surfer_GroupSize,waves,R15_Surfer,GroupSize,6,12,About a dozen groups so they keep coming
 waves_R15_Surfer_OverSeconds,waves,R15_Surfer,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -766,6 +884,11 @@ waves_R15_Noodles_Count,waves,R15_Noodles,Count,35,117,Many more surfers for thr
 waves_R15_Noodles_GroupSize,waves,R15_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
 waves_R15_Noodles_OverSeconds,waves,R15_Noodles,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R16_Noodles_Mode,waves,R16_Noodles,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R15_Kitchen_Mode,waves,R15_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R15_Carrier_Mode,waves,R15_Carrier,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R15_Kite_Mode,waves,R15_Kite,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R15_Breaker_Mode,waves,R15_Breaker,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R15_Rubber_Mode,waves,R15_Rubber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R15_Chain_Count,waves,R15_Chain,Count,10,6,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R15_Chain_GroupSize,waves,R15_Chain,GroupSize,10,9,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R15_Chain_StartSecond,waves,R15_Chain,StartSecond,30,22,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -872,118 +995,167 @@ waves_D01_Surfer_GroupSize,waves,D01_Surfer,GroupSize,7,11,About a dozen groups 
 waves_D02_Surfer_Count,waves,D02_Surfer,Count,108,65,Many more surfers for three times as many towers
 waves_D02_Surfer_GroupSize,waves,D02_Surfer,GroupSize,9,11,About a dozen groups so they keep coming
 waves_D02_Surfer_OverSeconds,waves,D02_Surfer,OverSeconds,24,19,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D02_Breaker_Mode,waves,D02_Breaker,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D03_Surfer_Count,waves,D03_Surfer,Count,83,78,Many more surfers for three times as many towers
 waves_D03_Surfer_GroupSize,waves,D03_Surfer,GroupSize,8,13,About a dozen groups so they keep coming
 waves_D03_Surfer_OverSeconds,waves,D03_Surfer,OverSeconds,26,24,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D03_Noodles_GroupSize,waves,D03_Noodles,GroupSize,8,2,About a dozen groups so they keep coming
+waves_D03_Noodles_OverSeconds,waves,D03_Noodles,OverSeconds,26,24,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D03_Kite_Mode,waves,D03_Kite,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D04_Surfer_Count,waves,D04_Surfer,Count,71,85,Many more surfers for three times as many towers
 waves_D04_Surfer_GroupSize,waves,D04_Surfer,GroupSize,6,13,About a dozen groups so they keep coming
 waves_D04_Surfer_OverSeconds,waves,D04_Surfer,OverSeconds,28,24,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D03_Noodles_GroupSize,waves,D03_Noodles,GroupSize,8,2,About a dozen groups so they keep coming
-waves_D03_Noodles_OverSeconds,waves,D03_Noodles,OverSeconds,26,24,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D04_Noodles_Count,waves,D04_Noodles,Count,19,10,Many more surfers for three times as many towers
 waves_D04_Noodles_GroupSize,waves,D04_Noodles,GroupSize,6,2,About a dozen groups so they keep coming
 waves_D04_Noodles_OverSeconds,waves,D04_Noodles,OverSeconds,28,24,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D03_Breaker_Mode,waves,D03_Breaker,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D04_Breaker_Count,waves,D04_Breaker,Count,4,2,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_D04_Breaker_OverSeconds,waves,D04_Breaker,OverSeconds,10,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D04_Hunter_Mode,waves,D04_Hunter,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D04_Leader_Mode,waves,D04_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D05_Surfer_Count,waves,D05_Surfer,Count,35,75,Many more surfers for three times as many towers
 waves_D05_Surfer_GroupSize,waves,D05_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_D05_Surfer_OverSeconds,waves,D05_Surfer,OverSeconds,30,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D06_Surfer_Count,waves,D06_Surfer,Count,37,82,Many more surfers for three times as many towers
-waves_D06_Surfer_GroupSize,waves,D06_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
-waves_D06_Surfer_OverSeconds,waves,D06_Surfer,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D05_Noodles_Count,waves,D05_Noodles,Count,24,20,Many more surfers for three times as many towers
 waves_D05_Noodles_GroupSize,waves,D05_Noodles,GroupSize,4,3,About a dozen groups so they keep coming
 waves_D05_Noodles_OverSeconds,waves,D05_Noodles,OverSeconds,30,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D06_Noodles_Count,waves,D06_Noodles,Count,37,22,Many more surfers for three times as many towers
-waves_D06_Noodles_GroupSize,waves,D06_Noodles,GroupSize,4,3,About a dozen groups so they keep coming
-waves_D06_Noodles_OverSeconds,waves,D06_Noodles,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D05_Kite_Count,waves,D05_Kite,Count,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D05_Kite_GroupSize,waves,D05_Kite,GroupSize,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D05_Kite_StartSecond,waves,D05_Kite,StartSecond,10,12,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D05_Kite_OverSeconds,waves,D05_Kite,OverSeconds,14,8,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D06_Kite_Mode,waves,D06_Kite,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D07_Surfer_Count,waves,D07_Surfer,Count,34,100,Many more surfers for three times as many towers
+waves_D06_Surfer_Count,waves,D06_Surfer,Count,37,82,Many more surfers for three times as many towers
+waves_D06_Surfer_GroupSize,waves,D06_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
+waves_D06_Surfer_OverSeconds,waves,D06_Surfer,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D06_Noodles_Count,waves,D06_Noodles,Count,37,22,Many more surfers for three times as many towers
+waves_D06_Noodles_GroupSize,waves,D06_Noodles,GroupSize,4,3,About a dozen groups so they keep coming
+waves_D06_Noodles_OverSeconds,waves,D06_Noodles,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D06_Hunter_Mode,waves,D06_Hunter,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D06_Breaker_Mode,waves,D06_Breaker,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D06_Leader_Mode,waves,D06_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D07_Surfer_Count,waves,D07_Surfer,Count,34,92,Many more surfers for three times as many towers
 waves_D07_Surfer_GroupSize,waves,D07_Surfer,GroupSize,4,14,About a dozen groups so they keep coming
+waves_D07_Surfer_Road,waves,D07_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D07_Surfer_OverSeconds,waves,D07_Surfer,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D08_Surfer_Count,waves,D08_Surfer,Count,35,109,Many more surfers for three times as many towers
-waves_D08_Surfer_GroupSize,waves,D08_Surfer,GroupSize,4,14,About a dozen groups so they keep coming
-waves_D08_Surfer_OverSeconds,waves,D08_Surfer,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D07_Noodles_Count,waves,D07_Noodles,Count,52,27,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D07_Surfer_2_Mode,waves,D07_Surfer_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
+waves_D07_Noodles_Count,waves,D07_Noodles,Count,52,25,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D07_Noodles_GroupSize,waves,D07_Noodles,GroupSize,5,4,About a dozen groups so they keep coming
+waves_D07_Noodles_Road,waves,D07_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D07_Noodles_OverSeconds,waves,D07_Noodles,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D08_Noodles_Count,waves,D08_Noodles,Count,42,30,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D07_Noodles_2_Mode,waves,D07_Noodles_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
+waves_D07_Carrier_Mode,waves,D07_Carrier,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D07_Chain_Mode,waves,D07_Chain,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D07_Kite_Mode,waves,D07_Kite,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D08_Boss_Mode,waves,D08_Boss,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D08_Surfer_Count,waves,D08_Surfer,Count,35,93,Many more surfers for three times as many towers
+waves_D08_Surfer_GroupSize,waves,D08_Surfer,GroupSize,4,14,About a dozen groups so they keep coming
+waves_D08_Surfer_Road,waves,D08_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
+waves_D08_Surfer_OverSeconds,waves,D08_Surfer,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D08_Surfer_2_Mode,waves,D08_Surfer_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
+waves_D08_Noodles_Count,waves,D08_Noodles,Count,42,26,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D08_Noodles_Road,waves,D08_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D08_Noodles_OverSeconds,waves,D08_Noodles,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D08_Noodles_2_Mode,waves,D08_Noodles_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
 waves_D07_Breaker_Mode,waves,D07_Breaker,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D08_Breaker_Mode,waves,D08_Breaker,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D07_Hunter_Mode,waves,D07_Hunter,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D08_Hunter_Mode,waves,D08_Hunter,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D08_Leader_Mode,waves,D08_Leader,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D09_Surfer_Count,waves,D09_Surfer,Count,40,124,Many more surfers for three times as many towers
+waves_D08_Kitchen_Mode,waves,D08_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D08_Chain_Mode,waves,D08_Chain,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D09_Surfer_Count,waves,D09_Surfer,Count,40,93,Many more surfers for three times as many towers
 waves_D09_Surfer_GroupSize,waves,D09_Surfer,GroupSize,4,15,About a dozen groups so they keep coming
+waves_D09_Surfer_Road,waves,D09_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D09_Surfer_OverSeconds,waves,D09_Surfer,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D10_Surfer_Count,waves,D10_Surfer,Count,124,135,Many more surfers for three times as many towers
-waves_D10_Surfer_GroupSize,waves,D10_Surfer,GroupSize,10,15,About a dozen groups so they keep coming
-waves_D10_Surfer_OverSeconds,waves,D10_Surfer,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D09_Noodles_Count,waves,D09_Noodles,Count,57,56,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D09_Surfer_2_Mode,waves,D09_Surfer_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
+waves_D09_Noodles_Count,waves,D09_Noodles,Count,57,42,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D09_Noodles_GroupSize,waves,D09_Noodles,GroupSize,5,7,About a dozen groups so they keep coming
+waves_D09_Noodles_Road,waves,D09_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D09_Noodles_OverSeconds,waves,D09_Noodles,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D10_Noodles_Count,waves,D10_Noodles,Count,61,60,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D09_Noodles_2_Mode,waves,D09_Noodles_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
+waves_D09_Kitchen_Mode,waves,D09_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D09_Rubber_Mode,waves,D09_Rubber,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D09_Leader_Mode,waves,D09_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D10_Surfer_Count,waves,D10_Surfer,Count,124,88,Many more surfers for three times as many towers
+waves_D10_Surfer_GroupSize,waves,D10_Surfer,GroupSize,10,15,About a dozen groups so they keep coming
+waves_D10_Surfer_Road,waves,D10_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
+waves_D10_Surfer_OverSeconds,waves,D10_Surfer,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D10_Surfer_2_Mode,waves,D10_Surfer_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
+waves_D10_Noodles_Count,waves,D10_Noodles,Count,61,39,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D10_Noodles_GroupSize,waves,D10_Noodles,GroupSize,5,7,About a dozen groups so they keep coming
+waves_D10_Noodles_Road,waves,D10_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D10_Noodles_OverSeconds,waves,D10_Noodles,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D10_Noodles_2_Mode,waves,D10_Noodles_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
 waves_D09_Kite_Mode,waves,D09_Kite,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D10_Kite_Mode,waves,D10_Kite,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D10_Kitchen_Mode,waves,D10_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D10_Leader_Mode,waves,D10_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D10_Carrier_Mode,waves,D10_Carrier,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D10_Rubber_Mode,waves,D10_Rubber,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D11_Surfer_Count,waves,D11_Surfer,Count,44,185,Many more surfers for three times as many towers
 waves_D11_Surfer_GroupSize,waves,D11_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
 waves_D11_Surfer_OverSeconds,waves,D11_Surfer,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D12_Surfer_Count,waves,D12_Surfer,Count,40,201,Many more surfers for three times as many towers
-waves_D12_Surfer_GroupSize,waves,D12_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
-waves_D12_Surfer_OverSeconds,waves,D12_Surfer,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D11_Noodles_Count,waves,D11_Noodles,Count,55,180,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D11_Noodles_GroupSize,waves,D11_Noodles,GroupSize,4,13,About a dozen groups so they keep coming
 waves_D11_Noodles_OverSeconds,waves,D11_Noodles,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D11_Kitchen_Mode,waves,D11_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D11_Kite_Mode,waves,D11_Kite,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D11_Leader_Mode,waves,D11_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D11_Chain_Mode,waves,D11_Chain,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D12_Surfer_Count,waves,D12_Surfer,Count,40,201,Many more surfers for three times as many towers
+waves_D12_Surfer_GroupSize,waves,D12_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
+waves_D12_Surfer_OverSeconds,waves,D12_Surfer,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D12_Noodles_Count,waves,D12_Noodles,Count,45,196,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D12_Noodles_GroupSize,waves,D12_Noodles,GroupSize,4,13,About a dozen groups so they keep coming
 waves_D12_Noodles_OverSeconds,waves,D12_Noodles,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D11_Hunter_Mode,waves,D11_Hunter,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D12_Hunter_Mode,waves,D12_Hunter,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D11_Breaker_Mode,waves,D11_Breaker,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D12_Kitchen_Mode,waves,D12_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D12_Breaker_Count,waves,D12_Breaker,Count,28,3,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_D12_Breaker_GroupSize,waves,D12_Breaker,GroupSize,3,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D12_Breaker_StartSecond,waves,D12_Breaker,StartSecond,6,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D12_Breaker_OverSeconds,waves,D12_Breaker,OverSeconds,26,12,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D12_Carrier_Mode,waves,D12_Carrier,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D13_Surfer_Count,waves,D13_Surfer,Count,198,130,Many more surfers for three times as many towers
 waves_D13_Surfer_GroupSize,waves,D13_Surfer,GroupSize,14,12,About a dozen groups so they keep coming
 waves_D13_Surfer_OverSeconds,waves,D13_Surfer,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_Surfer_Count,waves,D14_Surfer,Count,81,140,Many more surfers for three times as many towers
-waves_D14_Surfer_GroupSize,waves,D14_Surfer,GroupSize,5,12,About a dozen groups so they keep coming
-waves_D14_Surfer_OverSeconds,waves,D14_Surfer,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_Kitchen_Count,waves,D14_Kitchen,Count,62,1,Many more surfers for three times as many towers
-waves_D14_Kitchen_GroupSize,waves,D14_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
-waves_D14_Kitchen_OverSeconds,waves,D14_Kitchen,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D13_Noodles_Count,waves,D13_Noodles,Count,74,155,Many more surfers for three times as many towers
 waves_D13_Noodles_GroupSize,waves,D13_Noodles,GroupSize,5,14,About a dozen groups so they keep coming
 waves_D13_Noodles_OverSeconds,waves,D13_Noodles,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_Noodles_Count,waves,D14_Noodles,Count,88,168,Many more surfers for three times as many towers
-waves_D14_Noodles_GroupSize,waves,D14_Noodles,GroupSize,6,14,About a dozen groups so they keep coming
-waves_D14_Noodles_OverSeconds,waves,D14_Noodles,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D13_Carrier_Mode,waves,D13_Carrier,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_Carrier_Count,waves,D14_Carrier,Count,16,2,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_D14_Carrier_GroupSize,waves,D14_Carrier,GroupSize,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_Carrier_OverSeconds,waves,D14_Carrier,OverSeconds,35,21,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D13_Kitchen_Mode,waves,D13_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D13_Leader_Mode,waves,D13_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D13_Chain_Count,waves,D13_Chain,Count,20,4,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_D13_Chain_GroupSize,waves,D13_Chain,GroupSize,10,8,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D13_Chain_StartSecond,waves,D13_Chain,StartSecond,12,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D13_Chain_OverSeconds,waves,D13_Chain,OverSeconds,16,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_Chain_Count,waves,D14_Chain,Count,10,5,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_D14_Chain_GroupSize,waves,D14_Chain,GroupSize,10,8,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_Chain_StartSecond,waves,D14_Chain,StartSecond,26,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D13_Kite_Count,waves,D13_Kite,Count,3,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D13_Kite_OverSeconds,waves,D13_Kite,OverSeconds,10,11,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D14_Surfer_Count,waves,D14_Surfer,Count,81,140,Many more surfers for three times as many towers
+waves_D14_Surfer_GroupSize,waves,D14_Surfer,GroupSize,5,12,About a dozen groups so they keep coming
+waves_D14_Surfer_OverSeconds,waves,D14_Surfer,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D14_Noodles_Count,waves,D14_Noodles,Count,88,168,Many more surfers for three times as many towers
+waves_D14_Noodles_GroupSize,waves,D14_Noodles,GroupSize,6,14,About a dozen groups so they keep coming
+waves_D14_Noodles_OverSeconds,waves,D14_Noodles,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D13_Carrier_Mode,waves,D13_Carrier,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D14_Kitchen_Count,waves,D14_Kitchen,Count,62,1,Many more surfers for three times as many towers
+waves_D14_Kitchen_GroupSize,waves,D14_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
+waves_D14_Kitchen_OverSeconds,waves,D14_Kitchen,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D14_Carrier_Count,waves,D14_Carrier,Count,16,2,"Special ones grow far less than the crowd, or they alone wreck the car"
+waves_D14_Carrier_GroupSize,waves,D14_Carrier,GroupSize,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D14_Carrier_OverSeconds,waves,D14_Carrier,OverSeconds,35,21,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D14_Breaker_Mode,waves,D14_Breaker,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D14_Hunter_Mode,waves,D14_Hunter,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D14_Kite_Count,waves,D14_Kite,Count,5,1,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_D14_Kite_StartSecond,waves,D14_Kite,StartSecond,22,20,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D14_Kite_OverSeconds,waves,D14_Kite,OverSeconds,20,11,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D16_Boss_Mode,waves,D16_Boss,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D14_Rubber_Mode,waves,D14_Rubber,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D14_Chain_Count,waves,D14_Chain,Count,10,5,"Special ones grow far less than the crowd, or they alone wreck the car"
+waves_D14_Chain_GroupSize,waves,D14_Chain,GroupSize,10,8,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D14_Chain_StartSecond,waves,D14_Chain,StartSecond,26,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D14_Leader_Mode,waves,D14_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D15_Boss_Mode,waves,D15_Boss,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D15_Surfer_Count,waves,D15_Surfer,Count,108,179,Many more surfers for three times as many towers
 waves_D15_Surfer_GroupSize,waves,D15_Surfer,GroupSize,6,12,About a dozen groups so they keep coming
 waves_D15_Surfer_OverSeconds,waves,D15_Surfer,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -992,6 +1164,11 @@ waves_D15_Noodles_Count,waves,D15_Noodles,Count,109,207,Many more surfers for th
 waves_D15_Noodles_GroupSize,waves,D15_Noodles,GroupSize,6,14,About a dozen groups so they keep coming
 waves_D15_Noodles_OverSeconds,waves,D15_Noodles,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D16_Noodles_Mode,waves,D16_Noodles,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D15_Kitchen_Mode,waves,D15_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D15_Carrier_Mode,waves,D15_Carrier,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D15_Kite_Mode,waves,D15_Kite,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D15_Breaker_Mode,waves,D15_Breaker,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D15_Rubber_Mode,waves,D15_Rubber,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D15_Chain_Count,waves,D15_Chain,Count,10,6,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_D15_Chain_GroupSize,waves,D15_Chain,GroupSize,10,9,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D15_Chain_StartSecond,waves,D15_Chain,StartSecond,30,22,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -1095,156 +1272,27 @@ waves_D29_Rubber_Mode,waves,D29_Rubber,Mode,Off,Dam,"30 waves that roll in one a
 waves_D30_Rubber_Mode,waves,D30_Rubber,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D29_Chain_Mode,waves,D29_Chain,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D30_Chain_Mode,waves,D30_Chain,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N09_Beachcomber_Mode,waves,N09_Beachcomber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N10_Beachcomber_Mode,waves,N10_Beachcomber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N11_MelonDad_Mode,waves,N11_MelonDad,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N12_Beachcomber_Mode,waves,N12_Beachcomber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N12_MelonDad_Mode,waves,N12_MelonDad,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N13_TireRoller_Mode,waves,N13_TireRoller,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N14_TireRoller_Mode,waves,N14_TireRoller,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N14_Beachcomber_Mode,waves,N14_Beachcomber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N15_MelonDad_Mode,waves,N15_MelonDad,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R06_Sneak_Mode,waves,R06_Sneak,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R07_Hitchhiker_Mode,waves,R07_Hitchhiker,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R08_Beachcomber_Mode,waves,R08_Beachcomber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R09_Builder_Mode,waves,R09_Builder,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R10_Beachcomber_Mode,waves,R10_Beachcomber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R10_MelonDad_Mode,waves,R10_MelonDad,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R10_Sneak_Mode,waves,R10_Sneak,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R11_BalloonSeller_Mode,waves,R11_BalloonSeller,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R11_Hitchhiker_Mode,waves,R11_Hitchhiker,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R12_Builder_Mode,waves,R12_Builder,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R12_MelonDad_Mode,waves,R12_MelonDad,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R13_BalloonSeller_Mode,waves,R13_BalloonSeller,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R13_Sneak_Mode,waves,R13_Sneak,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Beachcomber_Mode,waves,R14_Beachcomber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R15_Builder_Mode,waves,R15_Builder,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R15_MelonDad_Mode,waves,R15_MelonDad,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D05_Beachcomber_Mode,waves,D05_Beachcomber,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D06_WorriedMum_Mode,waves,D06_WorriedMum,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D07_Twins_Mode,waves,D07_Twins,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D08_Builder_Mode,waves,D08_Builder,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D09_Lullaby_Mode,waves,D09_Lullaby,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D09_WorriedMum_Mode,waves,D09_WorriedMum,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D10_Lullaby_Mode,waves,D10_Lullaby,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D10_Sneak_Mode,waves,D10_Sneak,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D11_TireRoller_Mode,waves,D11_TireRoller,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D11_Twins_Mode,waves,D11_Twins,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D12_Beachcomber_Mode,waves,D12_Beachcomber,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D12_MelonDad_Mode,waves,D12_MelonDad,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D13_BalloonSeller_Mode,waves,D13_BalloonSeller,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D13_Hitchhiker_Mode,waves,D13_Hitchhiker,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D13_Lullaby_Mode,waves,D13_Lullaby,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_TireRoller_Mode,waves,D14_TireRoller,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_WorriedMum_Mode,waves,D14_WorriedMum,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N03_Breaker_Mode,waves,N03_Breaker,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N04_Leader_Mode,waves,N04_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N05_Kite_Mode,waves,N05_Kite,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N06_Kitchen_Mode,waves,N06_Kitchen,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N06_Hunter_Mode,waves,N06_Hunter,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N06_Leader_Mode,waves,N06_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N07_Kitchen_Mode,waves,N07_Kitchen,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N07_Carrier_Mode,waves,N07_Carrier,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N07_Chain_Mode,waves,N07_Chain,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N07_Kite_Mode,waves,N07_Kite,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N08_Boss_Mode,waves,N08_Boss,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N08_Kitchen_Mode,waves,N08_Kitchen,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N08_Chain_Mode,waves,N08_Chain,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N09_Kitchen_Mode,waves,N09_Kitchen,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N09_Leader_Mode,waves,N09_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N10_Kitchen_Mode,waves,N10_Kitchen,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N10_Leader_Mode,waves,N10_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N10_Carrier_Mode,waves,N10_Carrier,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N10_Rubber_Mode,waves,N10_Rubber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N11_Leader_Mode,waves,N11_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N12_Rubber_Mode,waves,N12_Rubber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N13_Leader_Mode,waves,N13_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N14_Breaker_Mode,waves,N14_Breaker,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N14_Hunter_Mode,waves,N14_Hunter,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N14_Rubber_Mode,waves,N14_Rubber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N14_Leader_Mode,waves,N14_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N15_Boss_Mode,waves,N15_Boss,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N15_Carrier_Mode,waves,N15_Carrier,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N15_Kite_Mode,waves,N15_Kite,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N15_Breaker_Mode,waves,N15_Breaker,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N15_Rubber_Mode,waves,N15_Rubber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R02_Noodles_Mode,waves,R02_Noodles,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R03_Kite_Mode,waves,R03_Kite,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R04_Breaker_Mode,waves,R04_Breaker,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R04_Leader_Mode,waves,R04_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R05_Kitchen_Mode,waves,R05_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R06_Kitchen_Mode,waves,R06_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R06_Hunter_Mode,waves,R06_Hunter,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R06_Breaker_Mode,waves,R06_Breaker,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R06_Leader_Mode,waves,R06_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R07_Kitchen_Mode,waves,R07_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R07_Carrier_Mode,waves,R07_Carrier,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R07_Chain_Mode,waves,R07_Chain,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R07_Kite_Mode,waves,R07_Kite,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R08_Boss_Mode,waves,R08_Boss,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R08_Kitchen_Mode,waves,R08_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R08_Chain_Mode,waves,R08_Chain,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R09_Kitchen_Mode,waves,R09_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R09_Hunter_Mode,waves,R09_Hunter,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R09_Leader_Mode,waves,R09_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R10_Leader_Mode,waves,R10_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R10_Carrier_Mode,waves,R10_Carrier,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R10_Rubber_Mode,waves,R10_Rubber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R11_Kitchen_Mode,waves,R11_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R11_Rubber_Mode,waves,R11_Rubber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R11_Leader_Mode,waves,R11_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R12_Kite_Mode,waves,R12_Kite,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R13_Kitchen_Mode,waves,R13_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R13_Leader_Mode,waves,R13_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Kitchen_Mode,waves,R14_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Breaker_Mode,waves,R14_Breaker,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Hunter_Mode,waves,R14_Hunter,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Rubber_Mode,waves,R14_Rubber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Leader_Mode,waves,R14_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R15_Boss_Mode,waves,R15_Boss,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R15_Kitchen_Mode,waves,R15_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R15_Carrier_Mode,waves,R15_Carrier,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R15_Kite_Mode,waves,R15_Kite,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R15_Breaker_Mode,waves,R15_Breaker,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R15_Rubber_Mode,waves,R15_Rubber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D02_Breaker_Mode,waves,D02_Breaker,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D03_Kite_Mode,waves,D03_Kite,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D04_Hunter_Mode,waves,D04_Hunter,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D04_Leader_Mode,waves,D04_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D06_Hunter_Mode,waves,D06_Hunter,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D06_Breaker_Mode,waves,D06_Breaker,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D06_Leader_Mode,waves,D06_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D07_Carrier_Mode,waves,D07_Carrier,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D07_Chain_Mode,waves,D07_Chain,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D07_Kite_Mode,waves,D07_Kite,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D08_Boss_Mode,waves,D08_Boss,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D08_Kitchen_Mode,waves,D08_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D08_Chain_Mode,waves,D08_Chain,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D09_Kitchen_Mode,waves,D09_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D09_Rubber_Mode,waves,D09_Rubber,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D09_Leader_Mode,waves,D09_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D10_Kitchen_Mode,waves,D10_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D10_Leader_Mode,waves,D10_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D10_Carrier_Mode,waves,D10_Carrier,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D10_Rubber_Mode,waves,D10_Rubber,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D11_Kitchen_Mode,waves,D11_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D11_Kite_Mode,waves,D11_Kite,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D11_Leader_Mode,waves,D11_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D11_Chain_Mode,waves,D11_Chain,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D12_Kitchen_Mode,waves,D12_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D12_Carrier_Mode,waves,D12_Carrier,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D13_Kitchen_Mode,waves,D13_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D13_Leader_Mode,waves,D13_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_Breaker_Mode,waves,D14_Breaker,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_Hunter_Mode,waves,D14_Hunter,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_Rubber_Mode,waves,D14_Rubber,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_Leader_Mode,waves,D14_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D15_Boss_Mode,waves,D15_Boss,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D15_Kitchen_Mode,waves,D15_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D15_Carrier_Mode,waves,D15_Carrier,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D15_Kite_Mode,waves,D15_Kite,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D15_Breaker_Mode,waves,D15_Breaker,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D15_Rubber_Mode,waves,D15_Rubber,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N17_Beachcomber_Mode,waves,N17_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N18_Beachcomber_Mode,waves,N18_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N19_Beachcomber_Mode,waves,N19_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N20_Beachcomber_Mode,waves,N20_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N21_MelonDad_Mode,waves,N21_MelonDad,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N22_MelonDad_Mode,waves,N22_MelonDad,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N23_Beachcomber_Mode,waves,N23_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N24_Beachcomber_Mode,waves,N24_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N23_MelonDad_Mode,waves,N23_MelonDad,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N24_MelonDad_Mode,waves,N24_MelonDad,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N25_TireRoller_Mode,waves,N25_TireRoller,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N26_TireRoller_Mode,waves,N26_TireRoller,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N27_TireRoller_Mode,waves,N27_TireRoller,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N28_TireRoller_Mode,waves,N28_TireRoller,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N27_Beachcomber_Mode,waves,N27_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N28_Beachcomber_Mode,waves,N28_Beachcomber,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N29_MelonDad_Mode,waves,N29_MelonDad,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N30_MelonDad_Mode,waves,N30_MelonDad,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R11_Sneak_Mode,waves,R11_Sneak,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R12_Sneak_Mode,waves,R12_Sneak,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R13_Hitchhiker_Mode,waves,R13_Hitchhiker,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 weapon_levels_PersonalWave_1_Damage,weapon_levels,PersonalWave_1,Damage,16,14.4,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_PersonalWave_2_Damage,weapon_levels,PersonalWave_2,Damage,27,28,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_PersonalWave_2_Interval,weapon_levels,PersonalWave_2,Interval,3.3,3.2,"The car starts with few shots that count, and the storm comes with the later levels"
@@ -1812,15 +1860,22 @@ tower_stats_WaterCannon_Flood_2_Damage_Value,tower_stats,WaterCannon_Flood_2_Dam
 tower_stats_WaterCannon_Flood_6_RoadFloodDamage_Value,tower_stats,WaterCannon_Flood_6_RoadFloodDamage,Value,1835,29,"Three times as many towers stand now, so each one does less"
 tower_stats_WaterCannon_Pressure_1_Damage_Value,tower_stats,WaterCannon_Pressure_1_Damage,Value,7,0.23,"Three times as many towers stand now, so each one does less"
 tower_stats_Freezer_Base_0_Damage_Value,tower_stats,Freezer_Base_0_Damage,Value,19,1.25,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_Base_0_Slow_Value,tower_stats,Freezer_Base_0_Slow,Value,0.35,0.3,With the freezer at the front a good setup won twice as often as with the whirlpool
+tower_stats_Freezer_Blizzard_1_Slow_Value,tower_stats,Freezer_Blizzard_1_Slow,Value,0.2,0.15,With the freezer at the front a good setup won twice as often as with the whirlpool
 tower_stats_Freezer_Blizzard_1_Damage_Value,tower_stats,Freezer_Blizzard_1_Damage,Value,15,0.45,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_Blizzard_2_IceRoadSlow_Value,tower_stats,Freezer_Blizzard_2_IceRoadSlow,Value,0.35,0.25,With the freezer at the front a good setup won twice as often as with the whirlpool
 tower_stats_Freezer_Blizzard_2_Damage_Value,tower_stats,Freezer_Blizzard_2_Damage,Value,22,0.65,"Three times as many towers stand now, so each one does less"
 tower_stats_Freezer_Blizzard_3_Damage_Value,tower_stats,Freezer_Blizzard_3_Damage,Value,230,6.8,"Three times as many towers stand now, so each one does less"
 tower_stats_Freezer_Blizzard_5_StormDps_Value,tower_stats,Freezer_Blizzard_5_StormDps,Value,160,2.3,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_Blizzard_5_IceRoadSlow_Value,tower_stats,Freezer_Blizzard_5_IceRoadSlow,Value,0.6,0.45,With the freezer at the front a good setup won twice as often as with the whirlpool
+tower_stats_Freezer_Blizzard_6_IceAgeSeconds_Value,tower_stats,Freezer_Blizzard_6_IceAgeSeconds,Value,5,4,With the freezer at the front a good setup won twice as often as with the whirlpool
 tower_stats_Freezer_IceBeam_1_Damage_Value,tower_stats,Freezer_IceBeam_1_Damage,Value,7,0.21,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_IceBeam_2_FreezeSeconds_Value,tower_stats,Freezer_IceBeam_2_FreezeSeconds,Value,1,0.8,With the freezer at the front a good setup won twice as often as with the whirlpool
 tower_stats_Freezer_IceBeam_2_Damage_Value,tower_stats,Freezer_IceBeam_2_Damage,Value,21,0.62,"Three times as many towers stand now, so each one does less"
 tower_stats_Freezer_IceBeam_3_BeamDps_Value,tower_stats,Freezer_IceBeam_3_BeamDps,Value,380,11.3,"Three times as many towers stand now, so each one does less"
 tower_stats_Freezer_IceBeam_3_Damage_Value,tower_stats,Freezer_IceBeam_3_Damage,Value,25,0.74,"Three times as many towers stand now, so each one does less"
 tower_stats_Freezer_IceBeam_6_BossSmashDamage_Value,tower_stats,Freezer_IceBeam_6_BossSmashDamage,Value,9570,139,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_IceBeam_6_BeamDps_Value,tower_stats,Freezer_IceBeam_6_BeamDps,Value,4,3.2,With the freezer at the front a good setup won twice as often as with the whirlpool
 tower_stats_GiantFan_Base_0_Damage_Value,tower_stats,GiantFan_Base_0_Damage,Value,23,0.91,"Three times as many towers stand now, so each one does less"
 tower_stats_GiantFan_Hurricane_2_Damage_Value,tower_stats,GiantFan_Hurricane_2_Damage,Value,15,0.27,"Three times as many towers stand now, so each one does less"
 tower_stats_GiantFan_Hurricane_3_FallDamage_Value,tower_stats,GiantFan_Hurricane_3_FallDamage,Value,150,4.9,"Three times as many towers stand now, so each one does less"
@@ -1855,9 +1910,13 @@ tower_stats_Decoy_Stuntman_1_Damage_Value,tower_stats,Decoy_Stuntman_1_Damage,Va
 tower_stats_Decoy_Stuntman_2_Damage_Value,tower_stats,Decoy_Stuntman_2_Damage,Value,10,0.3,"Three times as many towers stand now, so each one does less"
 tower_stats_Decoy_Stuntman_3_SwingDamage_Value,tower_stats,Decoy_Stuntman_3_SwingDamage,Value,450,9.8,"Three times as many towers stand now, so each one does less"
 tower_stats_Decoy_Stuntman_6_RocketDamage_Value,tower_stats,Decoy_Stuntman_6_RocketDamage,Value,5200,76,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_Base_0_PoolCount_Value,tower_stats,Whirlpool_Base_0_PoolCount,Value,1,2,It held too few to be as good at the front as a freezer
+tower_stats_Whirlpool_Base_0_PoolSeconds_Value,tower_stats,Whirlpool_Base_0_PoolSeconds,Value,3,4,It held too few to be as good at the front as a freezer
+tower_stats_Whirlpool_Base_0_BigSlow_Value,tower_stats,Whirlpool_Base_0_BigSlow,Value,0.4,0.5,It held too few to be as good at the front as a freezer
 tower_stats_Whirlpool_Base_0_PoolDps_Value,tower_stats,Whirlpool_Base_0_PoolDps,Value,21,1.11,"Three times as many towers stand now, so each one does less"
 tower_stats_Whirlpool_SpinCycle_1_PoolDps_Value,tower_stats,Whirlpool_SpinCycle_1_PoolDps,Value,10,0.24,"Three times as many towers stand now, so each one does less"
 tower_stats_Whirlpool_SpinCycle_2_PoolDps_Value,tower_stats,Whirlpool_SpinCycle_2_PoolDps,Value,18,0.43,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_SpinCycle_3_PoolCount_Value,tower_stats,Whirlpool_SpinCycle_3_PoolCount,Value,2,3,It held too few to be as good at the front as a freezer
 tower_stats_Whirlpool_SpinCycle_4_DizzyDamage_Value,tower_stats,Whirlpool_SpinCycle_4_DizzyDamage,Value,120,1.39,"Three times as many towers stand now, so each one does less"
 tower_stats_Whirlpool_SpinCycle_6_MaelstromDps_Value,tower_stats,Whirlpool_SpinCycle_6_MaelstromDps,Value,560,6.5,"Three times as many towers stand now, so each one does less"
 tower_stats_Whirlpool_Plughole_4_GulpDamage_Value,tower_stats,Whirlpool_Plughole_4_GulpDamage,Value,2200,26,"Three times as many towers stand now, so each one does less"
@@ -1939,6 +1998,9 @@ tower_stats_Bank_LoanShark_3_SharkDamage_Value,tower_stats,Bank_LoanShark_3_Shar
 tower_stats_Bank_LoanShark_4_SharkDamage_Value,tower_stats,Bank_LoanShark_4_SharkDamage,Value,2,1.6,Far too strong by calculation. Not in the game yet
 tower_stats_Bank_LoanShark_5_SharkDamage_Value,tower_stats,Bank_LoanShark_5_SharkDamage,Value,2.2,1.7,Far too strong by calculation. Not in the game yet
 tower_stats_Bank_LoanShark_6_SharkDamage_Value,tower_stats,Bank_LoanShark_6_SharkDamage,Value,2.2,1.7,Far too strong by calculation. Not in the game yet
+tower_stats_Whirlpool_SpinCycle_5_PoolCount_Value,tower_stats,Whirlpool_SpinCycle_5_PoolCount,Value,2,4,It held too few to be as good at the front as a freezer
+tower_stats_Whirlpool_Plughole_3_PoolCount_Value,tower_stats,Whirlpool_Plughole_3_PoolCount,Value,1,3,It held too few to be as good at the front as a freezer
+tower_stats_Whirlpool_Plughole_5_PoolCount_Value,tower_stats,Whirlpool_Plughole_5_PoolCount,Value,1,4,It held too few to be as good at the front as a freezer
 tower_upgrades_WaterCannon_Flood_1_XpCost,tower_upgrades,WaterCannon_Flood_1,XpCost,60,30,"About 30 towers by wave 15, half of them finished"
 tower_upgrades_WaterCannon_Flood_2_XpCost,tower_upgrades,WaterCannon_Flood_2,XpCost,110,50,"About 30 towers by wave 15, half of them finished"
 tower_upgrades_WaterCannon_Flood_3_XpCost,tower_upgrades,WaterCannon_Flood_3,XpCost,220,90,"About 30 towers by wave 15, half of them finished"
@@ -2119,6 +2181,7 @@ tower_upgrades_Bank_LoanShark_3_XpCost,tower_upgrades,Bank_LoanShark_3,XpCost,22
 tower_upgrades_Bank_LoanShark_4_XpCost,tower_upgrades,Bank_LoanShark_4,XpCost,400,200,"About 30 towers by wave 15, half of them finished"
 tower_upgrades_Bank_LoanShark_5_XpCost,tower_upgrades,Bank_LoanShark_5,XpCost,650,350,"About 30 towers by wave 15, half of them finished"
 tower_upgrades_Bank_LoanShark_6_XpCost,tower_upgrades,Bank_LoanShark_6,XpCost,1000,600,"About 30 towers by wave 15, half of them finished"
+rules_ChestSeconds_Value,rules,ChestSeconds,Value,45,75,A slow new car hardly reached them in time
 rules_NonstopNextSeconds_Value,rules,NonstopNextSeconds,Value,6,3,30 waves that roll in one after the other instead of 15
 rules_NonstopShareLeft_Value,rules,NonstopShareLeft,Value,0.1,0.3,30 waves that roll in one after the other instead of 15
 rules_OwnedOfferWeight_Value,rules,OwnedOfferWeight,Value,4,8,So weapons get finished instead of six half ones

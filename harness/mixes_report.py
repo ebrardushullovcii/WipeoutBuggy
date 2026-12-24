@@ -5,9 +5,9 @@ Every choice is measured the same way: how much more often did the rounds with i
 import hashlib, itertools, json, math
 from collections import defaultdict
 
-from mixes import HOLDS, LEVELS, MAPS, mix_key
+from mixes import HOLDS, LEVELS, MAPS, PLAN, mix_key
 
-GROUPS = ("random", "average", "planner", "sense", "pair", "alone", "nonsense")
+GROUPS = ("random", "average", "good", "turned", "anywhere", "lean", "clam", "planner", "sense", "pair", "alone", "nonsense")
 
 
 def mean(l):
@@ -63,7 +63,7 @@ def numbers(done, exact):
             lost[r["result"]] += 1
     out["lost to"] = dict(lost)
     # Towers: in mixes, alone, each path, and what one of them does compared with the others of the same round
-    towers, open_ = {}, [r for r in done if r["group"] in ("sense", "average", "random", "planner", "nonsense")]
+    towers, open_ = {}, [r for r in done if r["group"] in ("sense", "average", "random", "planner", "nonsense", *PLAN)]
     for k in sorted({k for r in done for k in r["mix"]["kinds"]}):
         with_ = [r for r in open_ if k in r["mix"]["kinds"]]
         rate = []
@@ -75,6 +75,7 @@ def numbers(done, exact):
         solo = [r for r in done if r["group"] == "alone" and r["mix"]["kinds"] == [k]]
         towers[k] = {"in mixes": edge(with_, e), "alone": {l: won(x) for l in ("Medium", "Hard") if (x := [r for r in solo if r["difficulty"] == l])}, "a": edge([r for r in with_ if r["mix"]["paths"][k] == "a"], e), "b": edge([r for r in with_ if r["mix"]["paths"][k] == "b"], e), "work": round(mean(rate), 2)}
     out["towers"] = towers
+    out["for their price"] = phases(open_)
     pairs = {}
     for a, b in itertools.combinations(sorted(towers), 2):
         l = [r for r in open_ if a in r["mix"]["kinds"] and b in r["mix"]["kinds"]]
@@ -105,6 +106,51 @@ def numbers(done, exact):
     out["never won"] = round(100 * mean(not any(r["won"] for r in l) for _, l in groups), 1)
     if exact:
         out["agreement"] = agreement(done, [r for r in exact if not r.get("broken")])
+    return out
+
+
+PHASES = ("early", "middle", "late")  # a third of all waves each
+
+
+def phases(done):
+    """How much damage every kind did for what it cost, compared with all towers of the same round in the same waves. 1 is average, 2 is twice as much for the money."""
+    out = {}
+    for i, name in enumerate(PHASES):
+        got, fair, seen = defaultdict(float), defaultdict(float), defaultdict(int)
+        for r in done:
+            third = r.get("waves", 15) // 3
+            waves = (r.get("work") or [])[i * third:(i + 1) * third]
+            total = defaultdict(lambda: [0, 0])
+            for w in waves:
+                for k, (_, worth, damage) in w.items():
+                    total[k][0] += worth
+                    total[k][1] += damage
+            all_worth, all_damage = sum(x[0] for x in total.values()), sum(x[1] for x in total.values())
+            if len(total) < 2 or not all_worth or not all_damage:
+                continue
+            for k, (worth, damage) in total.items():
+                # Every round counts the same, however big its crowds were.
+                got[k] += damage / all_damage
+                fair[k] += worth / all_worth
+                seen[k] += 1
+        for k in got:
+            if fair[k] and seen[k] >= 5:
+                out.setdefault(k, {})[name] = {"for its price": round(got[k] / fair[k], 2), "rounds": seen[k]}
+    return out
+
+
+def every(exact):
+    """What every tower did in the exact stage, only that one and beside three others."""
+    out = {}
+    for k, l in by([r for r in exact if r["group"] in ("only", "beside")], lambda r: r["n"]).items():
+        only, beside, work = [r for r in l if r["group"] == "only"], [r for r in l if r["group"] == "beside"], []
+        for r in beside:
+            n, s = r["earned"].get(k, [0, 0])
+            others = [v for q, v in r["earned"].items() if q != k]
+            if n and (all_s := sum(v[1] for v in others)):
+                work.append(s / n / (all_s / sum(v[0] for v in others)))
+        out[k] = {"only": {**won(only), "wave": round(mean(r["wave"] for r in only), 1), "stood": round(mean(r["stood"][0] for r in only), 1)}, "beside": {**won(beside), "wave": round(mean(r["wave"] for r in beside), 1)}, "work": round(mean(work), 2),
+                  "a": round(mean(r["wave"] + r["won"] for r in l if r["mix"]["paths"][k] == "a"), 1), "b": round(mean(r["wave"] + r["won"] for r in l if r["mix"]["paths"][k] == "b"), 1)}
     return out
 
 
@@ -151,7 +197,7 @@ def agreement(done, exact):
 def sample(done, n):
     """Some rounds of every kind, the same ones every time, for the comparison with the exact stage."""
     done = sorted((r for r in done if r["group"] != "nonsense" and not r.get("broken")), key=lambda r: hashlib.md5(f"{r['seed']} {r['n']}".encode()).hexdigest())
-    share = {"average": 0.3, "random": 0.15, "planner": 0.2, "sense": 0.25, "alone": 0.1}
+    share = {"average": 0.25, "random": 0.15, "planner": 0.15, "good": 0.1, "sense": 0.25, "alone": 0.1}
     level = {"Easy": 0.1, "Medium": 0.55, "Hard": 0.35}
     out = []
     for g, s in share.items():
@@ -189,7 +235,25 @@ def points(x):
     return ["-", "-", "0"] if not x else [f"{x['points']:+.0f}", f"±{x['give']:.0f}", x["rounds"]]
 
 
+def exact_table(exact):
+    l = [r for r in exact if not r.get("broken")]
+    table("Won in the game's own code", ["", "difficulty", "won", *MAPS, "wave", "towers", "rounds"],
+          [[g, d, f"{sum(r['won'] for r in x)} of {len(x)}", *(f"{sum(r['won'] for r in y)} of {len(y)}" if (y := [r for r in x if r["map"] == m]) else "-" for m in MAPS), round(mean(r["wave"] for r in x), 1), round(mean(r["stood"][0] for r in x), 1), len(x)]
+           for g in GROUPS for d in LEVELS if (x := [r for r in l if r["group"] == g and r["difficulty"] == d])])
+
+
+def price_table(title, x):
+    if x:
+        table(title, ["", *PHASES, "rounds"], [[k, *(v[p]["for its price"] if p in v else "-" for p in PHASES), max(q["rounds"] for q in v.values())] for k, v in sorted(x.items(), key=lambda i: -max(q["for its price"] for q in i[1].values()))])
+
+
 def show(folder, done, exact):
+    if x := every([r for r in exact if not r.get("broken")]):
+        (folder / "every.json").write_text(json.dumps(x, indent=1), encoding="utf-8")
+        table("Every tower in the game's own code, Medium. Work: what one does beside three others, 1 is as much as they do", ["", "only this: won", "wave", "stood", "beside three: won", "wave", "work", "path a", "path b", "rounds"],
+              [[k, f"{v['only']['won']:.0f}", v["only"]["wave"], v["only"]["stood"], f"{v['beside']['won']:.0f}", v["beside"]["wave"], v["work"], v["a"], v["b"], v["only"]["rounds"] + v["beside"]["rounds"]] for k, v in sorted(x.items(), key=lambda i: -i[1]["only"]["wave"] - i[1]["beside"]["wave"])])
+    price_table("Damage for its price in the game's own code, compared with the other towers in the same waves (first, second and last third of the round). 1 is average", phases([r for r in exact if not r.get("broken")]))
+    exact_table(exact)
     if not done:
         print("Nothing has been played yet")
         return
@@ -204,6 +268,7 @@ def show(folder, done, exact):
     size = lambda x: -(x["in mixes"] or {"points": 0})["points"]
     table("Towers: points out of 100 more or less than usual, with it in the mix. Work: what one of them does, 1 is average", ["", "points", "±", "rounds", "path a", "path b", "work", "alone Medium", "alone Hard"],
           [[k, *points(x["in mixes"]), points(x["a"])[0], points(x["b"])[0], x["work"], *(f"{x['alone'][l]['won']:.0f} of {x['alone'][l]['rounds']}" if l in x["alone"] else "-" for l in ("Medium", "Hard"))] for k, x in sorted(n["towers"].items(), key=lambda i: size(i[1]))])
+    price_table("Damage for its price, compared with the other towers in the same waves (first, second and last third of the round). 1 is average", n["for their price"])
     for name, some in n["choices"].items():
         table(name, ["", "points", "±", "rounds"], [[k, *points(x)] for k, x in some.items()])
     pairs = sorted(n["pairs"].items(), key=lambda x: -x[1]["points"])

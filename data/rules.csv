@@ -8,7 +8,7 @@ LureRestSeconds,5,seconds,After following the ice cream truck a surfer ignores i
 DragDamageShare,1,share,Damage each second on the harpoon chain while the car moves as a share of the hit
 CarHitLimit,8,surfers,Most surfers that can hit the car at the same moment
 XpDropSeconds,25,seconds,How long XP lies on the ground
-ChestSeconds,45,seconds,How long a chest on the map stays
+ChestSeconds,75,seconds,How long a chest on the map stays
 ChestFirstSecond,8,seconds,First map chest of a wave appears after this
 NonstopFirstSeconds,20,seconds,Waves start by themselves: time to build before the first one and after a round was continued
 NonstopNextSeconds,3,seconds,Waves start by themselves: from the end of one wave to the start of the next
@@ -92,4 +92,5 @@ ViewMostEarly,0.1,share,So much of the road ahead all weapons together may cover
 ViewMostMiddle,0.2,share,The same in the middle. In between it changes bit by bit
 ViewMostLate,0.55,share,The same at the end
 ViewLeast,0.15,share,Nothing in front of the road gets more see-through than this
+ViewReachMark,0.2,share,How clear the line on the ground is that shows how far a boomerang or tornado or flamingo really hits while it looks smaller. 0 is none
 BossTowerHeight,8,m,A boss's hit only reaches towers at most this much higher or lower than he is

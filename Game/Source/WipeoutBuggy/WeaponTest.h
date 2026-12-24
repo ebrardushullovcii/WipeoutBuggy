@@ -16,6 +16,7 @@ class ARoundGame;
  * -WeaponTest=chaos -Surfers=300      six weapons at once in the biggest crowd: measures the frame rate   -Mix=PersonalWave+SharkPack+...  which six
  * -Cover                              no pictures: how much of the picture and of the road ahead each weapon takes, into numbers.txt. -ViewMode=0 as it is, 1 as on 23 December, 2 the first calm version, 3 as it is without limits
  *                                     -ViewLate=0.5  the limits as in the middle of a round
+ * -Reach                              the same, and how many hits land where nothing of the weapon is seen, and how far away
  * -WeaponTest=SharkPack1~BeachBall1+SharkPack5~BeachBall5   with ~ several weapons are on the car at once
  * -Each=9  seconds per weapon (Seconds= belongs to the engine)   -Shots=1  seconds between pictures   -Crowd=90   -Effects=MoreAtOnce3+Bounce1   -WeaponTag=name   -WeaponVideo=file.mp4 -FFmpeg=...
  */
@@ -38,6 +39,8 @@ private:
 	void Shot(const FString& Name);
 	void Loot(float Dt);
 	void Finish();
+	/** How far from everything it shows a weapon hits. */
+	void MeasureReach(float Dt);
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TObjectPtr<ABuggyPawn> Car;
@@ -48,10 +51,12 @@ private:
 	FRandomStream Dice;
 	int32 At = -1, Surfers = 300, Crowd = 90, Step = 0, Road = 0, Taken = 0, Kills = 0;
 	float Clock = 0, Rest = 2.f, Seconds = 9.f, Every = 1.f, NextShot = 0, NextToss = 2.f;
-	bool bAbove = false, bReady = false, bCover = false;
+	bool bAbove = false, bReady = false, bCover = false, bReach = false;
 	/** Shares of the picture and of the road, a pair per frame, and how much was counted up to the last one. */
 	TArray<float> OfPicture, OfRoad;
 	double Counted = 0.;
+	/** For every hit how far outside of everything the weapon showed it was, in cm. */
+	TArray<float> Gaps;
 	/** Metres. A car that got stuck says nothing about its weapons. */
 	float Drove = 0.f;
 	TArray<float> Frames;

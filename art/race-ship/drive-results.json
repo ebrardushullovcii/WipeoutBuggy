@@ -1,0 +1,479 @@
+[
+ {
+  "test": "full laps with shoves",
+  "kmh": 62,
+  "arrived": 100,
+  "of": 100,
+  "seconds": 128.7,
+  "air_percent": 9,
+  "metres_between_jumps": 207,
+  "bumps_per_lap": 0.0,
+  "stopped": {},
+  "camera": {
+   "view_free_percent": 100.0,
+   "pulled_in_to_half_percent": 0.0,
+   "worst_near": null,
+   "roof_or_sign_in_view_percent": 0.0,
+   "signs_near": [],
+   "least_room_above_m": 3.5,
+   "least_at": 1668
+  }
+ },
+ {
+  "test": "full laps with shoves",
+  "kmh": 76,
+  "arrived": 100,
+  "of": 100,
+  "seconds": 105.9,
+  "air_percent": 17,
+  "metres_between_jumps": 98,
+  "bumps_per_lap": 0.0,
+  "stopped": {},
+  "camera": {
+   "view_free_percent": 100.0,
+   "pulled_in_to_half_percent": 0.0,
+   "worst_near": null,
+   "roof_or_sign_in_view_percent": 0.0,
+   "signs_near": [],
+   "least_room_above_m": 3.4,
+   "least_at": 1668
+  }
+ },
+ {
+  "test": "full laps with shoves",
+  "kmh": 95,
+  "arrived": 60,
+  "of": 100,
+  "seconds": 85.4,
+  "air_percent": 26,
+  "metres_between_jumps": 84,
+  "bumps_per_lap": 0.26,
+  "stopped": {
+   "STOPPED Upper_decks_walls near 560": 4,
+   "STOPPED Upper_decks_walls near 150": 4,
+   "STOPPED Upper_decks_walls near 160": 3,
+   "STOPPED Upper_decks_walls near 850": 2,
+   "STOPPED Upper_decks_walls near 550": 2,
+   "STOPPED Car_deck_walls near 1460": 2,
+   "STOPPED Upper_decks_walls near 880": 2,
+   "STOPPED Car_deck_walls near 1630": 1,
+   "sea near 1640": 1,
+   "STOPPED Upper_decks_walls near 580": 1,
+   "STOPPED Upper_decks_walls near 870": 1,
+   "STOPPED Car_deck_walls near 1550": 1,
+   "STOPPED Upper_decks_walls near 280": 1,
+   "STOPPED Car_deck_walls near 1620": 1,
+   "time near 2220": 1,
+   "STOPPED Car_deck_walls near 1470": 1,
+   "STOPPED Upper_decks_walls near 810": 1,
+   "STOPPED Upper_decks_walls near 860": 1,
+   "STOPPED Car_deck_walls near 1710": 1,
+   "STOPPED Upper_decks_walls near 950": 1,
+   "STOPPED Upper_decks_walls near 590": 1,
+   "STOPPED Upper_decks_walls near 250": 1,
+   "STOPPED Upper_decks_walls near 120": 1,
+   "STOPPED Upper_decks_walls near 890": 1,
+   "STOPPED Upper_decks_walls near 800": 1,
+   "STOPPED Upper_decks_walls near 730": 1,
+   "STOPPED Upper_decks_walls near 750": 1,
+   "time near 2110": 1
+  },
+  "camera": {
+   "view_free_percent": 99.9,
+   "pulled_in_to_half_percent": 0.0,
+   "worst_near": 1643,
+   "roof_or_sign_in_view_percent": 0.02,
+   "signs_near": [
+    820
+   ],
+   "least_room_above_m": 2.9,
+   "least_at": 950
+  }
+ },
+ {
+  "test": "full laps with shoves",
+  "kmh": 55,
+  "arrived": 100,
+  "of": 100,
+  "seconds": 144.4,
+  "air_percent": 6,
+  "metres_between_jumps": 260,
+  "bumps_per_lap": 0.0,
+  "stopped": {},
+  "camera": {
+   "view_free_percent": 100.0,
+   "pulled_in_to_half_percent": 0.0,
+   "worst_near": null,
+   "roof_or_sign_in_view_percent": 0.0,
+   "signs_near": [],
+   "least_room_above_m": 3.6,
+   "least_at": 1668
+  }
+ },
+ {
+  "test": "full laps with shoves, pushed about by the lean",
+  "kmh": 62,
+  "arrived": 100,
+  "of": 100,
+  "seconds": 129.0,
+  "air_percent": 9,
+  "metres_between_jumps": 206,
+  "bumps_per_lap": 0.0,
+  "stopped": {}
+ },
+ {
+  "test": "full laps with shoves, pushed about by the lean",
+  "kmh": 76,
+  "arrived": 100,
+  "of": 100,
+  "seconds": 106.4,
+  "air_percent": 17,
+  "metres_between_jumps": 98,
+  "bumps_per_lap": 0.0,
+  "stopped": {}
+ },
+ {
+  "test": "shortcut Room Service",
+  "kmh": 55,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 15.9,
+  "stopped": {}
+ },
+ {
+  "test": "shortcut Room Service",
+  "kmh": 62,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 14.2,
+  "stopped": {}
+ },
+ {
+  "test": "shortcut Room Service",
+  "kmh": 76,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 11.7,
+  "stopped": {}
+ },
+ {
+  "test": "shortcut Room Service",
+  "kmh": 95,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 9.3,
+  "stopped": {}
+ },
+ {
+  "test": "shortcut Room Service",
+  "kmh": 99,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 8.9,
+  "stopped": {}
+ },
+ {
+  "test": "shortcut Room Service",
+  "kmh": 104,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 8.5,
+  "stopped": {}
+ },
+ {
+  "test": "shortcut Adjoining Rooms",
+  "kmh": 55,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 16.0,
+  "stopped": {}
+ },
+ {
+  "test": "shortcut Adjoining Rooms",
+  "kmh": 62,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 14.2,
+  "stopped": {}
+ },
+ {
+  "test": "shortcut Adjoining Rooms",
+  "kmh": 76,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 11.7,
+  "stopped": {}
+ },
+ {
+  "test": "shortcut Adjoining Rooms",
+  "kmh": 95,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 9.3,
+  "stopped": {}
+ },
+ {
+  "test": "shortcut Adjoining Rooms",
+  "kmh": 99,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 9.0,
+  "stopped": {}
+ },
+ {
+  "test": "shortcut Adjoining Rooms",
+  "kmh": 104,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 8.5,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, Ballroom, 16 m gap",
+  "kmh": 55,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 20,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, Ballroom, 16 m gap",
+  "kmh": 62,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 24,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, Ballroom, 16 m gap",
+  "kmh": 76,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 34,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, Ballroom, 16 m gap",
+  "kmh": 95,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 50,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, Ballroom, 16 m gap",
+  "kmh": 99,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 53,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, Ballroom, 16 m gap",
+  "kmh": 104,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 58,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, Stairwell, 18 m gap",
+  "kmh": 55,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 21,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, Stairwell, 18 m gap",
+  "kmh": 62,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 26,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, Stairwell, 18 m gap",
+  "kmh": 76,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 37,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, Stairwell, 18 m gap",
+  "kmh": 95,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 53,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, Stairwell, 18 m gap",
+  "kmh": 99,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 57,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, Stairwell, 18 m gap",
+  "kmh": 104,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 62,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, Hole in the ship, 16 m gap",
+  "kmh": 55,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 21,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, Hole in the ship, 16 m gap",
+  "kmh": 62,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 26,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, Hole in the ship, 16 m gap",
+  "kmh": 76,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 36,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, Hole in the ship, 16 m gap",
+  "kmh": 95,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 52,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, Hole in the ship, 16 m gap",
+  "kmh": 99,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 56,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, Hole in the ship, 16 m gap",
+  "kmh": 104,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 62,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, Bow door, 20 m gap",
+  "kmh": 55,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 23,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, Bow door, 20 m gap",
+  "kmh": 62,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 28,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, Bow door, 20 m gap",
+  "kmh": 76,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 40,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, Bow door, 20 m gap",
+  "kmh": 95,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 60,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, Bow door, 20 m gap",
+  "kmh": 99,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 65,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, Bow door, 20 m gap",
+  "kmh": 104,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 70,
+  "stopped": {}
+ },
+ {
+  "test": "slowest car over jump 1",
+  "kmh": 48,
+  "arrived": 1,
+  "of": 1,
+  "stopped": {}
+ },
+ {
+  "test": "slowest car over jump 2",
+  "kmh": 50,
+  "arrived": 1,
+  "of": 1,
+  "stopped": {}
+ },
+ {
+  "test": "slowest car over jump 3",
+  "kmh": 46,
+  "arrived": 1,
+  "of": 1,
+  "stopped": {}
+ },
+ {
+  "test": "slowest car over jump 4",
+  "kmh": 46,
+  "arrived": 1,
+  "of": 1,
+  "stopped": {}
+ },
+ {
+  "test": "crests",
+  "kmh": 95,
+  "arrived": 25,
+  "of": 25,
+  "stopped": []
+ },
+ {
+  "test": "crests",
+  "kmh": 104,
+  "arrived": 25,
+  "of": 25,
+  "stopped": []
+ },
+ {
+  "test": "over the line and up to the gate",
+  "kmh": 62,
+  "arrived": 18,
+  "of": 18,
+  "stopped": {}
+ },
+ {
+  "test": "over the line and up to the gate",
+  "kmh": 95,
+  "arrived": 18,
+  "of": 18,
+  "stopped": {}
+ }
+]

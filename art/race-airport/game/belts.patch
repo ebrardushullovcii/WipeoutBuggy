@@ -1,0 +1,43 @@
+diff --git a/Game/Source/WipeoutBuggy/RaceBrain.cpp b/Game/Source/WipeoutBuggy/RaceBrain.cpp
+index eed2ab17..26da0dc9 100644
+--- a/Game/Source/WipeoutBuggy/RaceBrain.cpp
++++ b/Game/Source/WipeoutBuggy/RaceBrain.cpp
+@@ -1,6 +1,7 @@
+ #include "RaceBrain.h"
+ #include "BuggyPawn.h"
+ #include "Components/PrimitiveComponent.h"
++#include "RaceBelts.h"
+ #include "RaceDirector.h"
+ #include "RaceRival.h"
+ 
+@@ -104,6 +105,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
+ 	const float Bend = (T.BendAt(P.S + 14.f) + T.BendAt(P.S + 26.f)) * 0.5f;
+ 	float Want = Who.Lane * P.Half * 0.45f + FMath::Clamp(Bend * 55.f, -1.f, 1.f) * Edge * 0.6f;
+ 	Want += FMath::PerlinNoise1D(B.Clock * 0.23f + Me.Id * 17.3f) * 2.2f;
++	if (const ARaceBelts* Belts = bToCut || bOnCut ? nullptr : ARaceBelts::Of(Race.GetWorld())) Want = Belts->LaneFor(Me, Want, Edge);
+ 
+ 	// Item boxes
+ 	if (Me.Item == ERaceItem::None && !bToCut && !bOnCut)
+diff --git a/Game/Source/WipeoutBuggy/RaceRival.h b/Game/Source/WipeoutBuggy/RaceRival.h
+index b8e5e560..404caeca 100644
+--- a/Game/Source/WipeoutBuggy/RaceRival.h
++++ b/Game/Source/WipeoutBuggy/RaceRival.h
+@@ -6,6 +6,9 @@
+ #include "RaceData.h"
+ #include "RaceRival.generated.h"
+ 
++/** Rivals feel what a place does to a car, like the player: art/race-black-run/game/fading-gravity.patch. */
++#define WB_RIVAL_PLACE 1
++
+ class UAnimSequence;
+ class UBoxComponent;
+ class UCapsuleComponent;
+@@ -34,6 +37,8 @@ public:
+ 	void SetOthers(const TArray<const AActor*>& Racers);
+ 	/** Everything about how fast it may go right now, from the race director. 1 is normal. */
+ 	void SetPace(float Pace);
++	/** What the place does to it, once a frame, as for the player's car. See MapForces.h. */
++	void SetPlace(const FMapForces& Is) { FScopeLock Lock(&Guard); Sim.Place = Is; }
+ 	/** The rider flies off and tumbles, the empty ride spins out. */
+ 	void Wipeout(const FVector& Push);
+ 	void ClimbBackOn();

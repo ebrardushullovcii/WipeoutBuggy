@@ -1,0 +1,15 @@
+Map,Kind,Name,X,Y,ToX,ToY,Width,Road,FromM,ToM
+Airport,Belt,Arrivals A,,,,,14,1,4,126
+Airport,Belt,Arrivals B,,,,,14,2,4,122
+Airport,Belt,Arrivals C,,,,,14,3,4,118
+Airport,Belt,Arrivals D,,,,,14,4,4,126
+Airport,Belt,Transfer A,,,,,14,1,172,246
+Airport,Belt,Transfer B,,,,,14,2,160,232
+Airport,BeltButton,Arrivals A,-159.5,115.7,,,6.8,,,
+Airport,BeltButton,Arrivals B,164.8,119.9,,,6.8,,,
+Airport,BeltButton,Arrivals C,-172.4,-81.1,,,6.8,,,
+Airport,BeltButton,Arrivals D,156.5,-103.5,,,6.8,,,
+Airport,BeltButton,Transfer A,-87.5,47.8,,,6.8,,,
+Airport,BeltButton,Transfer B,76.0,46.8,,,6.8,,,
+Airport,Runway,Runway,262,-132,-262,-132,44,,,
+Airport,PlaneStop,Flight 9,-46,-132,,,,,,

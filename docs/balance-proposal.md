@@ -141,6 +141,30 @@ The points below were settled before that. Where one says first version, the num
 | **Endless: XP** | Fine for the first ten waves | Grows without end, so each wave should pay 10% less | Later | Both are right: long rounds get too rich. Dividing by the growth in surfers (1.05 per wave) would keep it level, but it needs code |
 | **Endless: new things to buy** | None | Extra ranks for finished towers, chests and tank repairs for XP | Later | A good idea, but new features come after the balance |
 
+## The robot in the real game drove a better car
+
+For a while the real Unreal looked much easier than the harness: its robot won 5 of 7 rounds on medium, and average play here only 8 of 42. **The reason was the car.** The game starts every robot round with a car that has about 60% of the garage upgrades (130 health), and the rounds here use a brand new one (91). With the same new car the robot won 1 of 6 there, and it's just as slow in both.
+
+- **Say which car it was** next to every number. `-CarStage=0` is new, 1 the middle one, 2 a full garage. In the harness it's `--garage`.
+- **The garage matters a lot.** On medium a good setup wins 60 of 100 with a new car and about 71 with the middle one.
+
+## Since then (24 December)
+
+| | Before | Now | Why |
+|---|---|---|---|
+| **The second road** in waves 7 to 10 | Half of everyone at once | 15%, 30%, 50% and 70% of its share, the rest takes the first road | Most early losses came along it, before any towers stood there. Doing the same for the third and fourth road made the end far too hard (2 of 12) |
+| **Whirlpool** | One pool, two from Double flush | Two, three from Three of a kind (the old Double flush) or Plughole, four from tier 5. Surfers wade through while they can't be held again, and pools last 4 s | With it at the front a good setup won 8 of 21, with the freezer 17 of 21. Now it's 22 of 42 |
+| **Freezer** | Slows 35%, its road 35% and 60% | 30%, 25% and 45% | So both are about equal |
+| **Chests on the map** stay | 45 s | 75 s | A new car hardly reached them. Average play gets about a third more. Bringing them closer to the tank added nothing |
+| **Corn field** | The coast's waves | Its own: 30% fewer of the crowd, fewer noodles in waves 9 to 14, fewer rubber surfers late | Its tower squares are 26 m from the road, on the coast it's 17. A good setup with a new car won 1 of 8, now 7 of 16 |
+| **Moon** | The dam's waves | Its own mode with the dam's full crowd from wave 8 on, and ten tower squares closer to the roads | 29 of 40 won instead of 7 of 40, mostly thanks to the whirlpool |
+| **Ski valley, airport** | The coast's waves | Their own, about a quarter fewer of the crowd | 4 of 10 and 6 of 12 won, before that 1 of 8 and 4 of 6. Squares at 37 and 30 m |
+| **Ship** | The coast's crowd | Up to 42% fewer from wave 12, a quarter less health from 13, and every gangway opens slowly | 3 of 12 won instead of 1 of 8. Its chests lie at the bow, at the stern and in the nets, and the robot hardly ever gets there (6 chests a round, 16 on the coast). People probably will, so it's likely easier than that |
+
+**If somebody changes these maps:** six to ten squares closer to the roads would help more than any number here.
+
+**The last bosses stay as they are for now.** The Surfer King empties a full tank with 8 hits in 28 seconds once he gets there. How often he decides a round depends on the player. With good towers it's rare: on the moon with the closer squares, 1 of 33 rounds that got to him. For the robot with mixed towers and the middle car it was 3 of 8 (1 of 5 in the simulation, 2 of 3 in the real game, both of those with the same seed). Half his damage saved neither of the 2 rounds lost to him with good towers, but it did save the simulated one with mixed towers. So it's the first thing to try if losing a nearly perfect round to him feels unfair.
+
 ## Still open
 
 - **A good setup wins 60 of 100,** slightly above the owner's 50. A version with harder last waves brought that to 48, but average play then won only 1 of 21, so it stayed out.
@@ -148,5 +172,5 @@ The points below were settled before that. Where one says first version, the num
 - **Rounds by the owner.** Real players decide whether medium is right. F1, Balance changes the number of surfers and how much they take while playing.
 - **The dam for average players,** see above.
 - **Average rounds are long,** up to 48 minutes instead of the 25 of a good setup.
-- **The five new maps** have waves of their own in `after`, which don't have these numbers yet. In the real Unreal, a robot with nearly these waves won the ski valley and the moon. It lost the ship in wave 29, the corn field in 24 and the airport in 21.
+- **Hard with a brand new car** is lost nearly every time: 0 of 6 in the real Unreal, in waves 9 to 23. A good setup there wins about one of three or four rounds in the harness.
 - **Towers with few rounds behind them:** the ramp tower, the lightning tower and Auntie Ouch never helped an average player win, but that's 6 to 9 rounds each.
