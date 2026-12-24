@@ -35,6 +35,6 @@ export function runExtras(g) {
   if (GOES[x.Trick] && x.Trick !== 'RedCarpet' && !g.airborne() && g.near(c, 12).length > 6) { go(); return; }
   if (x.Trick === 'CrowdSurf' && !g.airborne() && g.near(c, 12).length > 6) { c.surfUntil = t + x.TrickSeconds; count(); }
   else if (x.Trick === 'Wheelie' && !g.airborne() && c.v > 6 && g.near(c, 18).length > 6) { c.wheelieUntil = t + x.TrickSeconds; count(); }
-  else if (x.Trick === 'BellyFlop' && c.landed <= t && c.landed > t - DT && g.near(c, x.TrickRadius).length > 3) { for (const e of g.near(c, x.TrickRadius)) if (!g.inAir(e)) flatten(g, e, x); count(); }
+  else if (x.Trick === 'BellyFlop' && c.landed <= t && c.landed > t - DT && g.near(c, x.TrickRadius).length > 3) { for (const e of g.near(c, x.TrickRadius)) if (!g.inAir(e)) { if (!e.boss && e.b.GiantModeCrushes && Math.hypot(e.x - c.x, e.y - c.y) < x.TrickRadius*x.TrickValue) g.hit(e, e.max, 'Trick', true); else flatten(g, e, x); } count(); }
 }
 export function surfOver(g, e) { if (g.t >= (g.car.surfUntil ?? 0)) return false; flatten(g, e, g.car.extra); return true; }
