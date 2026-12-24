@@ -173,7 +173,7 @@ def round_materials():
         glow = g.lerp(g.vector('GlowColor', (1, 1, 1, 1)), col, g.scalar('GlowPainted', 1))
         g.out(g.mul(glow, g.scalar('Glow', 0)), 'EMISSIVE_COLOR')
         if see:
-            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', ue.TranslucencyLightingMode.TLM_SURFACE)
             g.out(g.scalar('Alpha', .3), 'OPACITY')
         MEL.recompile_material(m)
 
