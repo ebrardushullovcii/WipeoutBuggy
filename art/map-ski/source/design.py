@@ -68,20 +68,19 @@ lost_ski = (222, -99)                                      # even ground with lo
 race_out = (*polar(57.5, 292), 57.5)                       # the next race starts at the top of the ski jump
 race_in = (*polar(162.5, 305), -17.5)                      # you come in over the west rim, straight above the west slope
 
-# ---- Where towers fit best. Same groups, numbers and kinds as on the other maps. At least 16 m from the middle of a road, so nobody drives into them.
-# Ten squares stand right beside the roads, so also a tower with a short range reaches them
+# ---- Where towers fit best. Same groups, numbers and kinds as on the other maps
 groups = [
     Group('Tank pair', 'pair', 56, 6, 95, (0, 0)),
     Group('Blue pair', 'pair', -146, 118, 20, (1, 1)),
-    Group('Piste three', 'trio', -72, 66, 90, (1, 1, 1)),
+    Group('Piste three', 'trio', -72, 86, 90, (1, 1, 1)),
     Group('Valley four', 'quad', 8, 64, 45, (2, 1, 1, 2)),
-    Group('Red pair', 'pair', 191, 121, 80, (2, 2)),
+    Group('Red pair', 'pair', 172, 143, 40, (2, 2)),
     Group('Black pair', 'pair', -148, -184, 160, (3, 3)),
     Group('Forest pair', 'pair', -198, -98, 90, (3, 3)),
     Group('Garage three', 'trio', 40, -64, 30, (4, 3, 3)),
-    Group('Nameless pair', 'pair', 143, -141.5, 15, (4, 4)),
+    Group('Nameless pair', 'pair', 148, -114, 100, (4, 4)),
     Group('Hotel pair', 'pair', 116, -58, 60, (4, 4))]
-pads = [[(-42, 2), (-62, -82), (-64, 15)], [(-184, 160)], [(150, 104), (178, 88), (83, 67)], [(-152, -129), (-49, -47)], [(102, -114), (178, -116)]]
+pads = [[(-42, 2), (-62, -82), (-64, 15)], [(-184, 160)], [(150, 104), (112, 113), (83, 67)], [(-152, -92), (-66, -47)], [(102, -114), (178, -116)]]
 
 
 def numbered():

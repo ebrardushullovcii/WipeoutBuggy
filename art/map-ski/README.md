@@ -48,8 +48,6 @@ One unit is one metre, +Y north, up is +Z. The ground covers X -340…340 and Y 
 
 There are 35 tower squares in 10 groups and 11 singles, 12 places for loot and 30 places to put a car back.
 
-**How far the squares are from a road:** the middle one 29 m. It was 37, more than on any other map, and rounds were hard to win with towers. So ten squares moved right beside the roads: 9 to 11, 16, 17, 19, 21, 22, 30 and 31. Nine of them are 17 to 19 m from the middle of a road now, and square 9 is 33 m away. They stay clear of the snow cannon, the slopes, the lifts and the way of the snowman's head.
-
 **Room for free towers,** by the rules in `BuildRules.cpp` (at most 2.5 m uneven, 12 m from roads, 26 m from the tank), measured the same way on each map:
 
 | Ski valley | Dam | Redwater | Coast |

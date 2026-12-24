@@ -1,3 +1,0 @@
-Content/Art/Maps/Ski/Materials/MI_Sky.uasset
-Content/Art/Maps/Ski/Meshes/Ski_valley_ground.uasset
-Content/Maps/Ski.umap
