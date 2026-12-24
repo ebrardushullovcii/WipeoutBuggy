@@ -207,7 +207,7 @@ void FInstancePool::End()
 	}
 	if (bMightBeStatic && bHasLast && LastNow.Num() >= Used && (!bTrackPrev || LastBefore.Num() >= Used))
 	{
-		auto FirstDiffTransform = [&SameOneTransform](const TArray<FTransform>& A, const TArray<FTransform>& B, int32 Count)
+		auto FirstDiffTransform = [&SameOneTransform](const TArray<FTransform>& A, const TArray<FTransform>& B, int32 Count) -> int32
 		{
 			for (int32 Idx = 0; Idx < Count; ++Idx)
 				if (!SameOneTransform(A[Idx], B[Idx])) return Idx;
