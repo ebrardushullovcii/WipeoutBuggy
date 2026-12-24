@@ -46,9 +46,12 @@ private:
 		TMap<FName, TMap<FName, TArray<FTransform>>> Spots;
 		FInstancePool Pool;
 		FString Mesh;
-		bool bShadow = true, bAsked = false;
+		bool bShadow = true, bAsked = false, bBlends = false;
 	};
 	float Frame(const FPiece& P, FName Clip, float Time) const;
+	static bool IsGlass(const FPiece& P);
+	static bool CanShrink(const FPiece& P);
+	void Blend(FName Name, FPiece& P);
 	TMap<FName, FPiece> Pieces;
 	AActor* Owner = nullptr;
 	TSharedPtr<struct FStreamableHandle> Loading;

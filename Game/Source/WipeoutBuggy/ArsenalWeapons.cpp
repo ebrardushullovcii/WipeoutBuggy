@@ -1256,7 +1256,7 @@ void AArsenal::DrawWeapons()
 		const FVector At(S.At.X, S.At.Y, Floor(S.At, CarAt().Z));
 		const FTransform W(FPropArt::Facing(YawAlong(CarAt() - At)), At, FVector(S.W.Radius / 300.f * S.W.Look));
 		if (S.W.Look < 0.95f && Bye <= 0.f) MarkReach(S.At, At.Z, S.W.Radius, Pinky);
-		if (!Props.Has("Tornado")) { Fx->Tornado(At, S.W.Radius, 800.f, S.Spin * 7.f); continue; }
+		if (!Props.Has("Tornado")) { FWeaponStage::Funnel(*Fx, At, S.W.Radius, 800.f, S.Spin * 7.f); continue; }
 		if (Bye > 0.f) Props.Put("Tornado", W, "Tornado_Vanish", Bye, &S.Memo, FMath::Clamp((1.6f - Bye) * 4.f, 0.f, 1.f));
 		else if (Age * 1.6f < In) Props.Put("Tornado", W, "Tornado_Appear", Age * 1.6f, &S.Memo);
 		else Props.Put("Tornado", W, "Tornado_Loop", Age, &S.Memo);

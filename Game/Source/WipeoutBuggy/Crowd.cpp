@@ -1399,8 +1399,8 @@ void ACrowd::Draw(float Dt)
 		}
 		else if (S.Mood == ESurferMood::Fly) Turn = Turn * FQuat(FVector::UpVector, FMath::DegreesToRadians(S.Spin * 0.35f));
 		Special.Stand(S, Turn, At);
-		const FTransform Tf(Turn * Art, At, FVector(S.Size));
-		const FTransform Was(Turn * Art, bStill ? At : At - (S.Pos - S.Was), FVector(S.Size));
+		FTransform Tf(Turn * Art, At, FVector(S.Size));
+		FTransform Was(Turn * Art, bStill ? At : At - (S.Pos - S.Was), FVector(S.Size));
 
 		const float Far = FVector::Dist(Eye, Special.SeenAt(S)) / FMath::Clamp(K.Wide, 0.7f, 1.8f);
 		int32 L = Far < 1200.f ? 0 : Far < 3000.f ? 1 : Far < 6000.f ? 2 : 3;
@@ -1411,7 +1411,8 @@ void ACrowd::Draw(float Dt)
 		Newer.Chains.Pose(S, A, B, Blend);
 		Special.Pose(S, A, B, Blend);
 		Fresh.Pose(S, A, B, Blend);
-		const float Fade = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
+		float Fade = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
+		if (Fade < 1.f && FClearFight::Shrinks()) FClearFight::Shrink(Fade, Tf, &Was);
 		const float Ice = Icy(S);
 		Newer.Dress.Add(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		Special.Carry(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });

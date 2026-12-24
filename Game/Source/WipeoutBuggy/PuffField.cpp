@@ -1,6 +1,7 @@
 #include "PuffField.h"
 #include "BuggyTuning.h"
 #include "FrameCost.h"
+#include "WeaponClear.h"
 
 UPuffField::UPuffField()
 {
@@ -66,8 +67,10 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 		const float A = P.Age / P.Life;
 		// Solid bits pop in and shrink away. Dust swells and thins out instead.
 		const float S = P.Size * FMath::Lerp(1.f, P.Grow, FMath::Sqrt(A)) * FMath::Min(A * 12.f, 1.f) * (P.Solid < 1.f ? 1.f : 1.f - FMath::Pow(A, 3.f)) / 100.f;
-		Where.Emplace(P.Rot, P.Pos, FVector(FMath::Max(S, 0.0001f)));
-		Looks.Append({ P.Color.R, P.Color.G, P.Color.B, P.Glow, P.Solid < 1.f ? P.Solid * FMath::Square(1.f - A) : 1.f });
+		const float Left = P.Solid < 1.f ? P.Solid * FMath::Square(1.f - A) : 1.f;
+		const bool bWhole = FClearFight::Whole();
+		Where.Emplace(P.Rot, P.Pos, FVector(FMath::Max(bWhole ? S * FMath::Sqrt(Left) : S, 0.0001f)));
+		Looks.Append({ P.Color.R, P.Color.G, P.Color.B, P.Glow, bWhole ? 1.f : Left });
 	}
 	if (Used) SetCustomData(0, Used - 1, Looks, false);
 	BatchUpdateInstancesTransforms(0, Where, true, true, true);

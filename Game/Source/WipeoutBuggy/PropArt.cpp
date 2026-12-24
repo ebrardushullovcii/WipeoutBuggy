@@ -3,10 +3,13 @@
 #include "Engine/AssetManager.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StreamableManager.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "WeaponClear.h"
 
 void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 {
@@ -91,6 +94,42 @@ FTransform FPropArt::Spot(FName Piece, FName Name, FName Clip, float Time) const
 	return (*Track)[FMath::Clamp(FMath::RoundToInt(F), 0, Track->Num() - 1)];
 }
 
+bool FPropArt::IsGlass(const FPiece& P)
+{
+	const UMaterialInterface* Look = P.Pool.Mesh->GetMaterial(0);
+	return Look && Look->GetBlendMode() == BLEND_Translucent;
+}
+
+/** Glass really is see-through, and what lies flat on the ground shows how far something hits. */
+bool FPropArt::CanShrink(const FPiece& P)
+{
+	if (IsGlass(P)) return false;
+	const UStaticMesh* Model = P.Pool.Mesh->GetStaticMesh();
+	const FVector Half = Model ? Model->GetBoundingBox().GetExtent() : FVector::OneVector;
+	return Half.Z >= 0.12 * FMath::Min(Half.X, Half.Y);
+}
+
+/** The rings on the ground can't shrink, because they show how far something hits. They get the look of glass, with their own paint, so they fade without dots. */
+void FPropArt::Blend(FName Name, FPiece& P)
+{
+	static const TSet<FName> Rings = { "Warning_Ring", "Shark_Ripple" };
+	if (P.bBlends == FClearFight::Whole() || !Rings.Contains(Name)) return;
+	P.bBlends = !P.bBlends;
+	const UStaticMesh* Model = P.Pool.Mesh->GetStaticMesh();
+	for (int32 i = 0; i < P.Pool.Mesh->GetNumMaterials(); ++i)
+	{
+		UMaterialInterface* Paint = Model->GetMaterial(i);
+		if (!P.bBlends || !Paint || Paint->GetBlendMode() == BLEND_Translucent) { P.Pool.Mesh->SetMaterial(i, Paint); continue; }
+		UMaterialInterface* Glass = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_PropGlass.M_PropGlass"));
+		if (!Glass) continue;
+		UMaterialInstanceDynamic* Look = UMaterialInstanceDynamic::Create(Glass, P.Pool.Mesh);
+		Look->K2_CopyMaterialInstanceParameters(Paint);
+		Look->SetScalarParameterValue(TEXT("Alpha"), 1.f);
+		Look->SetScalarParameterValue(TEXT("AlphaPainted"), 0.f);
+		P.Pool.Mesh->SetMaterial(i, Look);
+	}
+}
+
 void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPropMemo* Memo, float Fade, float Flash)
 {
 	FPiece* P = Pieces.Find(Name);
@@ -99,8 +138,19 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 	if (!P->Pool.Mesh) return;
 	if (Veil) if (const UStaticMesh* Model = P->Pool.Mesh->GetStaticMesh()) Fade = Veil(Name, Model->GetBoundingBox(), At, Fade);
 	if (Fade <= 0.f) return;
+	Blend(Name, *P);
+	FTransform Shown = At;
+	if (Veil && Fade < 1.f && FClearFight::Whole() && CanShrink(*P))
+	{
+		const float Size = FClearFight::Smaller(Fade);
+		if (Size <= 0.f) return;
+		Shown.SetScale3D(At.GetScale3D() * Size);
+		Fade = 1.f;
+	}
+	// Everybody else only fades what comes and goes. Glass can stay see-through.
+	else if (!Veil && Fade < 1.f && FClearFight::Shrinks() && !IsGlass(*P)) FClearFight::Shrink(Fade, Shown);
 	const float F = Frame(*P, Clip, Time);
 	const bool bKnown = Memo && Memo->Seen + 1 >= GFrameCounter;
-	P->Pool.Add(At, bKnown ? Memo->At : At, { F, bKnown ? Memo->Frame : F, Fade, Flash });
-	if (Memo) { Memo->At = At; Memo->Frame = F; Memo->Seen = GFrameCounter; }
+	P->Pool.Add(Shown, bKnown ? Memo->At : Shown, { F, bKnown ? Memo->Frame : F, Fade, Flash });
+	if (Memo) { Memo->At = Shown; Memo->Frame = F; Memo->Seen = GFrameCounter; }
 }
