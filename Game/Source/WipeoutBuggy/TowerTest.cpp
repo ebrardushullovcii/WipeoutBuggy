@@ -333,11 +333,15 @@ void ATowerTest::Throws(float Dt)
 	const auto Name = [this](const TCHAR* What) { return FString::Printf(TEXT("%s_%d%d_%02d"), What, Mixes[At].X, Mixes[At].Y, Shots++); };
 	float Age = 0.f; FVector Where; int32 Id = 0;
 	const bool bLies = Tower && FHandbags::GroundBagOf(*Round, Tower, Age, Where, Id);
-	const auto Count = [this](const TCHAR* When)
+	const auto Count = [this, bLies](const TCHAR* When)
 	{
 		int32 Lured = 0, There = 0, Close = 0, All = 0;
 		for (const FSurfer& S : Round->Crowd()->Surfers) { if (S.bDead) continue; ++All; Lured += S.Lure != 0; There += S.Lure && S.bLureThere; Close += FVector::Dist2D(S.Pos, Bag) < 600.; }
 		UE_LOG(LogTemp, Display, TEXT("THROWS %d%d %s: %d surfers, %d on their way or there, %d tugging, %d within 6 m"), Mixes[At].X, Mixes[At].Y, When, All, Lured, There, Close);
+		// Whoever still makes the move without a bag, and what they're busy with instead
+		if (!bLies) for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead && S.Clip == ESurferClip::Tug)
+			UE_LOG(LogTemp, Display, TEXT("THROWS still tugging: surfer %d, mood %d for %.1f s, lure %d, there %d, stopped for %.1f s, frozen for %.1f s, clip speed %.2f, %.1f m from the bag"),
+				S.Id, (int32)S.Mood, S.MoodTime, S.Lure, S.bLureThere ? 1 : 0, float(S.StopUntil - Round->Crowd()->Clock()), float(S.FrozenUntil - Round->Crowd()->Clock()), S.ClipRate, FVector::Dist2D(S.Pos, Bag) / 100.);
 	};
 	if (At < 0 || Step > 4)
 	{
