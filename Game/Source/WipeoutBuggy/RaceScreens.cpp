@@ -121,7 +121,7 @@ SRaceScreens::FMapSign SRaceScreens::MapSign() const
 	M.Part = FMath::Max(K, .75f);
 	M.RoomAt = FVector2f(Side, 42 + 20 * (1 - K));
 	M.Room = FVector2f(640 * K - 2 * Side, 154 * K);
-	M.TextAt = M.RoomAt.Y + M.Room.Y - 10 * K;
+	M.TextAt = M.RoomAt.Y + M.Room.Y + M.Face + 6.f;
 	M.Size = FVector2f(640 * K, M.TextAt + M.Px * 1.2f + 12);
 	M.At = MapSpot == MapMiddle ? FVector2f(W * .5f - M.Size.X * .5f, 26) : FVector2f(W - 30 - M.Size.X, 28 + 112 + 16); // right below the style points
 	return M;
