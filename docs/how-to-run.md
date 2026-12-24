@@ -135,6 +135,7 @@ Blue lines differ from the default.
 | Strips | Splashes, sand and mud from little balls or from picture strips, their size, speed and glow, how many there may be and how much of the road and the screen they may cover, 50 splashes at once with what they cost, a strike, an explosion, a fire |
 | Every strip | A button for each picture strip that plays it in front of the car, in any color |
 | Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs. Two lines are about flips that end on the nose: whether a flip only starts if it can be finished, and what boost does while a flip points down |
+| Brand new cars | Drive the car new, as usual or fully upgraded, or try every upgrade at one level in a round. How much weaker new cars are, all at once from 0 to 200%, and each part of it: top speed, acceleration, boost, grip, steering, brakes, steering in the air and health. Also how hard slow cars get pushed before the big race jumps |
 | Camera | Two ready-made views, far and high or closer and lower, then distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
 | Go racing | Drive any race whose level is built, from any map |

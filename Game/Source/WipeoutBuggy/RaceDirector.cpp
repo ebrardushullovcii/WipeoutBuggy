@@ -24,6 +24,7 @@
 #include "PuffField.h"
 #include "RaceController.h"
 #include "RaceRival.h"
+#include "RaceRunUp.h"
 #include "RaceSound.h"
 #include "SafeFile.h"
 #include "TunePanel.h"
@@ -297,6 +298,7 @@ void ARaceDirector::Tick(float Dt)
 	Rank(Dt);
 	PlayerKeys(Dt);
 	Drive(Dt);
+	FRaceRunUp::Push(*this, Dt);
 	Watch(Dt);
 	MoveItems(Dt);
 	MoveBridges(Dt);

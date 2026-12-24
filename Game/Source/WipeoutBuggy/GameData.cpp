@@ -1,5 +1,6 @@
 #include "GameData.h"
 #include "CarModels.h"
+#include "CarStart.h"
 #include "MergedTowers.h"
 #include "BuggyTuning.h"
 #include "Finds.h"
@@ -270,8 +271,16 @@ FCarInfo FGameData::Car(FName Name, const TMap<FName, int32>& Levels) const
 	if (!R) return C;
 	for (const TPair<FName, int32>& Column : *R->Columns) if (R->Cells.IsValidIndex(Column.Value) && R->Cells[Column.Value].IsNumeric()) C.Stats.Add(Column.Key, R->Num(Column.Key));
 	// Every owned level replaces the number before it. The table lists levels in order.
+	const bool bUsual = FCarStart::IsUsual();
+	const TMap<FName, float> New = bUsual ? TMap<FName, float>() : C.Stats;
+	TMap<FName, float> Later = New;
 	for (const FDataRow& L : Table("garage_stats").Rows)
-		if (L.Name("Car") == Name && L.Int("Level") <= Levels.FindRef(L.Name("Part"))) C.Stats.Add(L.Name("Stat"), L.Num("Value"));
+	{
+		if (L.Name("Car") != Name) continue;
+		if (L.Int("Level") <= Levels.FindRef(L.Name("Part"))) C.Stats.Add(L.Name("Stat"), L.Num("Value"));
+		if (!bUsual && L.Int("Level") <= FCarStart::SameFrom(L.Name("Part"))) Later.Add(L.Name("Stat"), L.Num("Value"));
+	}
+	if (!bUsual) FCarStart::Change(C.Stats, New, Later);
 	const auto Get = [&C](const TCHAR* K, float Or) { const float* V = C.Stats.Find(K); return V ? *V : Or; };
 	C.Health = Get(TEXT("Health"), C.Health); C.RamDamage = Get(TEXT("RamDamage"), C.RamDamage); C.RamMinSpeed = Get(TEXT("RamMinSpeed"), C.RamMinSpeed);
 	C.PickupRadius = Get(TEXT("PickupRadius"), C.PickupRadius); C.RepairTime = Get(TEXT("RepairTime"), 1.f);
@@ -296,6 +305,10 @@ void FCarInfo::Drive(UBuggyTuning& T) const
 	T.DriftBoostPerSecond *= Get(TEXT("DriftBoost"), 1.f);
 	T.BrakeAccel *= Brake; T.HandbrakeAccel *= Brake;
 	T.SideGrip *= Get(TEXT("CornerGrip"), 1.f);
+	// A car that answers slowly also swings round slower in a drift, or sliding would be the way around every weak tire.
+	const float Steering = Get(TEXT("Steering"), 1.f);
+	T.SteerResponse *= Steering; T.TurnIn *= Steering; T.DriftTurn *= Steering;
+	T.AirSteer *= Get(TEXT("AirControl"), 1.f);
 	for (FBuggySurface* S : { &T.Sand, &T.Mud, &T.Water })
 	{
 		S->TopSpeed = FMath::Max(1.f - (1.f - S->TopSpeed) * Slow, 0.5f);
