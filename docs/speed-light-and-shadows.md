@@ -2,7 +2,17 @@
 
 **A suggestion from an agent in the cloud, 24 December 2026. Nothing here is decided, and nothing here is measured on the PC yet.** The cloud has no graphics card, so every saving below is a guess until the PC has run its line. All settings were checked against the source of Unreal 5.9: they exist and can be changed while the game runs.
 
-**Where the code stands (24 December, 16:13 UTC):** it compiles, and `ShadowTurns`, `ShadowStandIns`, `NoNanite` and two `-SpeedTry` tests ran through `crowd_700` in the cloud without a crash or an unknown setting. That run had a pretend graphics card that draws nothing, so it says nothing about savings or looks. Pictures with light and shadows didn't finish in the cloud, two tries. Next: the PC measures them and takes the pictures with `-SpeedShots`.
+**Where the code stands (24 December, 16:45 UTC):** all ten switches and two `-SpeedTry` tests ran through `crowd_700` in the cloud without a crash or an unknown setting. That run had a pretend graphics card that draws nothing, so it says nothing about savings or looks. Pictures with light and shadows didn't finish in the cloud, two tries. Next: the PC measures them and takes the pictures with `-SpeedShots`.
+
+**The most that shadows can bring (measured on the PC at 100%, [speed-map.md](speed-map.md)).** This is the finished game without the speed work in `perf-all`:
+
+| Scene | Graphics card, with shadows | Without any |
+|---|---:|---:|
+| Six merged weapons | 21.4 ms | 9.5 ms |
+| 700 surfers | 11.6 ms | 8.7 ms |
+| Redwater's fullest wave | 10.1 ms | 8.0 ms |
+
+`perf-all` has already taken a big part of the first line, because its weapons paint their shadows on the ground. So the tests below share what's left, not 11.9 ms. **Test C0 measures how much that is.**
 
 ## How to run them
 
@@ -96,10 +106,11 @@ Unreal asks the card which things were hidden and, by default, reads the answer 
 | P8 | `r.Tonemapper.Quality 2` | all | PostProcessing | Skips film grain, keeps the dark edges |
 | P9 | `r.Streaming.FramesForFullUpdate 30` | all | game thread, slowest 1% | Nothing to see. Unreal checks which textures it needs over 30 pictures instead of 5. Meanwhile it's a switch in `perf-all` |
 
-## Two runs that show how far this road goes
+## Three runs that show how far this road goes
 
 | # | Settings to add | Scenes | Why |
 |---|---|---|---|
+| **C0** | `r.ShadowQuality 0` | all, on `perf-all` | No shadows at all. No shadow test can ever save more than this, so run it first. With a build of `perf-all`, that is the switch `Shadows` |
 | C1 | `r.ScreenPercentage 25` (in place of 100) | all | Hardly any pixels are left, so this is the speed that no pixel saving can ever beat. If it isn't far above 300, the rest has to come from fewer objects, triangles and calculation |
 | C2 | L2, S1 and `r.HZBOcclusion 1, r.AmbientOcclusionLevels 0, r.BloomQuality 0, r.Shadow.CSM.MaxCascades 2` | all | Everything cheap at once. The distance between this and "before" is all that light, shadows and picture steps can give |
 
