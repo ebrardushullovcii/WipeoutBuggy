@@ -39,6 +39,9 @@ public:
 	void Advance(float Dt);
 	virtual void TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFunction* Me) override;
 	virtual FBoxSphereBounds CalcBounds(const FTransform& InBoundTransform) const override;
+#if WITH_EDITOR
+	virtual bool Modify(bool bAlwaysMarkDirty = true) override;
+#endif
 
 private:
 	TArray<FPuff> Puffs;

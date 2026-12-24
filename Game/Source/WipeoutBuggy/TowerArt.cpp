@@ -4,8 +4,11 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "HAL/IConsoleManager.h"
+#include "InstancePool.h"
 #include "Materials/MaterialInterface.h"
+#include "PooledMesh.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "SpeedSwitches.h"
 
 namespace
 {
@@ -19,6 +22,30 @@ namespace
 		TEXT("wb.TowerThrottle"),
 		FTowerArt::bThrottleFar,
 		TEXT("Throttle and sleep visual updates for towers far away or off-screen (1 = on, 0 = full rate)."),
+		ECVF_Default);
+
+	FAutoConsoleVariableRef CVarTowerCells(
+		TEXT("wb.TowerCells"),
+		FTowerArt::bUseCells,
+		TEXT("Split shared tower ISMCs into 100 m x 100 m grid cells (0 = one shared pool per mesh/LOD, 1 = cell grid)."),
+		ECVF_Default);
+
+	FAutoConsoleVariableRef CVarTowerHideEmpty(
+		TEXT("wb.TowerHideEmpty"),
+		FTowerArt::bHideEmpty,
+		TEXT("Hide empty tower ISMCs so FScene drops zero-instance proxies (1 = hide empty, 0 = keep visible)."),
+		ECVF_Default);
+
+	FAutoConsoleVariableRef CVarTowerStaticShadow(
+		TEXT("wb.TowerStaticShadow"),
+		FTowerArt::bStaticShadow,
+		TEXT("Cache VSM shadows as Static on settled non-moving tower pools (1 = on, 0 = Movable Auto)."),
+		ECVF_Default);
+
+	FAutoConsoleVariableRef CVarTowerBaseInst(
+		TEXT("wb.TowerBaseInst"),
+		FTowerArt::bInstanceBases,
+		TEXT("Instance standing tower base visuals through FTowerArt (1 = instanced, 0 = per-tower component)."),
 		ECVF_Default);
 }
 
@@ -99,10 +126,12 @@ void FTowerArt::Clear()
 	{
 		Pool.DirtySlots.Reset();
 		Pool.bInDirtyList = false;
+		MarkPoolMutated(Pool);
 		if (UInstancedStaticMeshComponent* Comp = Pool.Comp.Get())
 		{
 			if (Comp->GetInstanceCount() > 0) Comp->ClearInstances();
 		}
+		SyncPoolVisibility(Pool);
 	}
 }
 
@@ -179,7 +208,8 @@ void FTowerArt::EnsureComponent(FPool& InPool)
 		if (bAllTranslucent) bCastShadow = false;
 	}
 
-	UInstancedStaticMeshComponent* Comp = NewObject<UInstancedStaticMeshComponent>(OwnerPtr);
+	UInstancedStaticMeshComponent* Comp = NewObject<UPooledMeshComponent>(OwnerPtr, NAME_None, RF_Transient);
+	Comp->bDisableCollision = true;
 	Comp->SetMobility(EComponentMobility::Movable);
 	Comp->SetStaticMesh(MeshPtr);
 	Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -188,6 +218,7 @@ void FTowerArt::EnsureComponent(FPool& InPool)
 	Comp->SetCastShadow(bCastShadow);
 	Comp->SetCastFarShadow(false);
 	Comp->bCastContactShadow = false;
+	Comp->bReceivesDecals = false;
 	Comp->bAffectDistanceFieldLighting = false;
 	Comp->bAffectDynamicIndirectLighting = false;
 
@@ -200,7 +231,41 @@ void FTowerArt::EnsureComponent(FPool& InPool)
 	Comp->SetWorldTransform(FTransform::Identity);
 	Comp->RegisterComponent();
 	InPool.Comp = Comp;
+	InPool.bShadowCachedStatic = false;
+	InPool.LastMutatedFrame = GFrameCounter;
 	ApplyCullDistances(InPool);
+}
+
+void FTowerArt::SyncPoolVisibility(FPool& InPool)
+{
+	UInstancedStaticMeshComponent* Comp = InPool.Comp.Get();
+	if (!Comp) return;
+	const bool bHasInst = Comp->GetInstanceCount() > 0;
+	const bool bWantVisible = bHasInst || !bHideEmpty;
+	if (bWantVisible)
+	{
+		if (!Comp->IsRegistered() && Comp->GetOwner() && !Comp->GetOwner()->IsActorBeingDestroyed()) Comp->RegisterComponent();
+		if (!Comp->IsVisible()) Comp->SetVisibility(true);
+	}
+	else
+	{
+		if (Comp->IsVisible()) Comp->SetVisibility(false);
+		if (FInstancePool::bUnregEmpty && Comp->IsRegistered()) Comp->UnregisterComponent();
+	}
+}
+
+void FTowerArt::MarkPoolMutated(FPool& InPool)
+{
+	InPool.LastMutatedFrame = GFrameCounter;
+	if (InPool.bShadowCachedStatic)
+	{
+		InPool.bShadowCachedStatic = false;
+		if (UInstancedStaticMeshComponent* Comp = InPool.Comp.Get())
+		{
+			Comp->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Auto;
+			Comp->MarkRenderStateDirty();
+		}
+	}
 }
 
 void FTowerArt::ApplyCullDistances(FPool& InPool)
@@ -231,10 +296,91 @@ void FTowerArt::RefreshCullDistances()
 	for (FPool& Pool : Pools) ApplyCullDistances(Pool);
 }
 
+void FTowerArt::RefreshEmptyVisibility()
+{
+	for (FPool& Pool : Pools) SyncPoolVisibility(Pool);
+}
+
+void FTowerArt::RefreshStaticShadows()
+{
+	const uint64 FrameNow = GFrameCounter;
+	for (FPool& Pool : Pools)
+	{
+		UInstancedStaticMeshComponent* Comp = Pool.Comp.Get();
+		if (!Comp) continue;
+		if (!bStaticShadow || Pool.bHasPrev || Comp->GetInstanceCount() == 0 || !Comp->CastShadow)
+		{
+			if (Pool.bShadowCachedStatic)
+			{
+				Pool.bShadowCachedStatic = false;
+				Comp->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Auto;
+				Comp->MarkRenderStateDirty();
+			}
+		}
+		else if (!Pool.bShadowCachedStatic && FrameNow > Pool.LastMutatedFrame + 15)
+		{
+			Pool.bShadowCachedStatic = true;
+			Comp->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Static;
+			Comp->MarkRenderStateDirty();
+		}
+	}
+}
+
+void FTowerArt::RebuildPools()
+{
+	EndFrame();
+	for (int32 SlotIdx = 0; SlotIdx < Slots.Num(); ++SlotIdx)
+	{
+		FSlot& SlotItem = Slots[SlotIdx];
+		if (!SlotItem.bAlive || !Pools.IsValidIndex(SlotItem.Pool)) continue;
+		const int32 OldPoolIdx = SlotItem.Pool;
+		const FVector LocNow = SlotItem.LastTf.GetTranslation();
+		const int32 WantCellX = CellCoord(LocNow.X);
+		const int32 WantCellY = CellCoord(LocNow.Y);
+		if (Pools[OldPoolIdx].CellX == WantCellX && Pools[OldPoolIdx].CellY == WantCellY) continue;
+
+		UStaticMesh* MeshAsset = Pools[OldPoolIdx].Mesh.Get();
+		const int32 LodCopy = Pools[OldPoolIdx].Lod;
+		const int32 NewPoolIdx = FindOrCreatePool(MeshAsset, LodCopy, WantCellX, WantCellY);
+		if (NewPoolIdx == INDEX_NONE || NewPoolIdx == OldPoolIdx) continue;
+
+		FPool& DestPool = Pools[NewPoolIdx];
+		if (SlotItem.bEverDynamic && !DestPool.bHasPrev) EnablePrevTransforms(DestPool);
+		UInstancedStaticMeshComponent* NewComp = DestPool.Comp.Get();
+		if (!NewComp) continue;
+		if (!NewComp->IsRegistered() && NewComp->GetOwner() && !NewComp->GetOwner()->IsActorBeingDestroyed()) NewComp->RegisterComponent();
+
+		if (UInstancedStaticMeshComponent* OldComp = Pools[OldPoolIdx].Comp.Get())
+		{
+			if (OldComp->IsValidId(SlotItem.InstanceId)) OldComp->RemoveInstancesById(MakeArrayView(&SlotItem.InstanceId, 1), false);
+		}
+		MarkPoolMutated(Pools[OldPoolIdx]);
+		SyncPoolVisibility(Pools[OldPoolIdx]);
+
+		SlotItem.Pool = NewPoolIdx;
+		SlotItem.InstanceId = NewComp->AddInstanceById(SlotItem.LastTf, false);
+		SlotItem.PrevTf = SlotItem.LastTf;
+		SlotItem.bDirty = false;
+		SlotItem.bSettling = false;
+		MarkPoolMutated(DestPool);
+		SyncPoolVisibility(DestPool);
+	}
+	RefreshEmptyVisibility();
+	RefreshStaticShadows();
+}
+
 void FTowerArt::EnablePrevTransforms(FPool& InPool)
 {
 	if (InPool.bHasPrev) return;
 	InPool.bHasPrev = true;
+	if (InPool.bShadowCachedStatic)
+	{
+		InPool.bShadowCachedStatic = false;
+		if (UInstancedStaticMeshComponent* Comp = InPool.Comp.Get())
+		{
+			Comp->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Auto;
+		}
+	}
 	if (UInstancedStaticMeshComponent* Comp = InPool.Comp.Get())
 	{
 		Comp->SetHasPerInstancePrevTransforms(true);
@@ -251,9 +397,12 @@ int32 FTowerArt::Add(UStaticMesh* InMesh, int32 InLod, const FTransform& InWorld
 	if (bInDynamic && !Pool.bHasPrev) EnablePrevTransforms(Pool);
 	UInstancedStaticMeshComponent* Comp = Pool.Comp.Get();
 	if (!Comp) return InvalidHandle;
+	if (!Comp->IsRegistered() && Comp->GetOwner() && !Comp->GetOwner()->IsActorBeingDestroyed()) Comp->RegisterComponent();
 
 	const FPrimitiveInstanceId NewId = Comp->AddInstanceById(InWorldTransform, false);
 	if (!NewId.IsValid()) return InvalidHandle;
+	MarkPoolMutated(Pool);
+	SyncPoolVisibility(Pool);
 
 	const int32 SlotIdx = FreeSlots.Num() ? FreeSlots.Pop(EAllowShrinking::No) : Slots.AddDefaulted();
 	FSlot& Slot = Slots[SlotIdx];
@@ -282,36 +431,44 @@ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool 
 		return;
 	}
 
-	const FVector NewPos = InWorldTransform.GetTranslation();
-	const int32 OldPoolIdx = Slot.Pool;
-	const double MinX = double(Pools[OldPoolIdx].CellX) * CellSizeCm - CellHysteresisCm;
-	const double MaxX = double(Pools[OldPoolIdx].CellX + 1) * CellSizeCm + CellHysteresisCm;
-	const double MinY = double(Pools[OldPoolIdx].CellY) * CellSizeCm - CellHysteresisCm;
-	const double MaxY = double(Pools[OldPoolIdx].CellY + 1) * CellSizeCm + CellHysteresisCm;
-	if (NewPos.X < MinX || NewPos.X > MaxX || NewPos.Y < MinY || NewPos.Y > MaxY)
+	if (bUseCells)
 	{
-		// Moving tower (e.g. HermitCrab walking onto a road) crossed a 100 m cell boundary: migrate slot in-place.
-		UStaticMesh* MeshPtr = Pools[OldPoolIdx].Mesh.Get();
-		const int32 LodCopy = Pools[OldPoolIdx].Lod;
-		const int32 NewPoolIdx = FindOrCreatePool(MeshPtr, LodCopy, CellCoord(NewPos.X), CellCoord(NewPos.Y));
-		if (NewPoolIdx != INDEX_NONE && NewPoolIdx != OldPoolIdx)
+		const FVector NewPos = InWorldTransform.GetTranslation();
+		const int32 OldPoolIdx = Slot.Pool;
+		const double MinX = double(Pools[OldPoolIdx].CellX) * CellSizeCm - CellHysteresisCm;
+		const double MaxX = double(Pools[OldPoolIdx].CellX + 1) * CellSizeCm + CellHysteresisCm;
+		const double MinY = double(Pools[OldPoolIdx].CellY) * CellSizeCm - CellHysteresisCm;
+		const double MaxY = double(Pools[OldPoolIdx].CellY + 1) * CellSizeCm + CellHysteresisCm;
+		if (NewPos.X < MinX || NewPos.X > MaxX || NewPos.Y < MinY || NewPos.Y > MaxY)
 		{
-			FPool& DestPool = Pools[NewPoolIdx];
-			if (bEmitVelocity && !DestPool.bHasPrev) EnablePrevTransforms(DestPool);
-			if (UInstancedStaticMeshComponent* NewComp = DestPool.Comp.Get())
+			// Moving tower (e.g. HermitCrab walking onto a road) crossed a 100 m cell boundary: migrate slot in-place.
+			UStaticMesh* MeshPtr = Pools[OldPoolIdx].Mesh.Get();
+			const int32 LodCopy = Pools[OldPoolIdx].Lod;
+			const int32 NewPoolIdx = FindOrCreatePool(MeshPtr, LodCopy, CellCoord(NewPos.X), CellCoord(NewPos.Y));
+			if (NewPoolIdx != INDEX_NONE && NewPoolIdx != OldPoolIdx)
 			{
-				if (UInstancedStaticMeshComponent* OldComp = Pools[OldPoolIdx].Comp.Get())
+				FPool& DestPool = Pools[NewPoolIdx];
+				if (bEmitVelocity && !DestPool.bHasPrev) EnablePrevTransforms(DestPool);
+				if (UInstancedStaticMeshComponent* NewComp = DestPool.Comp.Get())
 				{
-					if (OldComp->IsValidId(Slot.InstanceId)) OldComp->RemoveInstancesById(MakeArrayView(&Slot.InstanceId, 1), false);
+					if (!NewComp->IsRegistered() && NewComp->GetOwner() && !NewComp->GetOwner()->IsActorBeingDestroyed()) NewComp->RegisterComponent();
+					if (UInstancedStaticMeshComponent* OldComp = Pools[OldPoolIdx].Comp.Get())
+					{
+						if (OldComp->IsValidId(Slot.InstanceId)) OldComp->RemoveInstancesById(MakeArrayView(&Slot.InstanceId, 1), false);
+					}
+					MarkPoolMutated(Pools[OldPoolIdx]);
+					SyncPoolVisibility(Pools[OldPoolIdx]);
+					Slot.Pool = NewPoolIdx;
+					Slot.InstanceId = NewComp->AddInstanceById(InWorldTransform, false);
+					Slot.LastTf = InWorldTransform;
+					Slot.PrevTf = InWorldTransform;
+					Slot.MovedFrame = GFrameCounter;
+					Slot.bDirty = false;
+					Slot.bSettling = false;
+					MarkPoolMutated(DestPool);
+					SyncPoolVisibility(DestPool);
+					return;
 				}
-				Slot.Pool = NewPoolIdx;
-				Slot.InstanceId = NewComp->AddInstanceById(InWorldTransform, false);
-				Slot.LastTf = InWorldTransform;
-				Slot.PrevTf = InWorldTransform;
-				Slot.MovedFrame = GFrameCounter;
-				Slot.bDirty = false;
-				Slot.bSettling = false;
-				return;
 			}
 		}
 	}
@@ -356,13 +513,16 @@ void FTowerArt::Remove(int32& InHandle)
 
 	if (Pools.IsValidIndex(Slot.Pool))
 	{
-		if (UInstancedStaticMeshComponent* Comp = Pools[Slot.Pool].Comp.Get())
+		FPool& OldPoolRef = Pools[Slot.Pool];
+		if (UInstancedStaticMeshComponent* Comp = OldPoolRef.Comp.Get())
 		{
 			if (Comp->IsValidId(Slot.InstanceId))
 			{
 				Comp->RemoveInstancesById(MakeArrayView(&Slot.InstanceId, 1), false);
 			}
 		}
+		MarkPoolMutated(OldPoolRef);
+		SyncPoolVisibility(OldPoolRef);
 	}
 	Slot.bAlive = false;
 	Slot.bDirty = false;
@@ -444,6 +604,8 @@ void FTowerArt::EndFrame()
 			}
 			RunStart = RunEnd;
 		}
+		++FSpeedLab::CurPoolsChanged;
+		MarkPoolMutated(Pool);
 	}
 	DirtyPools.Reset();
 
@@ -475,5 +637,23 @@ void FTowerArt::EndFrame()
 		Slot.PrevTf = Slot.LastTf;
 		Slot.bSettling = false;
 		Settling.RemoveAtSwap(Idx, EAllowShrinking::No);
+	}
+
+	if (bStaticShadow && (NowFrame % 15) == 0)
+	{
+		for (FPool& Pool : Pools)
+		{
+			if (Pool.bHasPrev || Pool.bShadowCachedStatic) continue;
+			if (NowFrame <= Pool.LastMutatedFrame + 45) continue;
+			if (UInstancedStaticMeshComponent* Comp = Pool.Comp.Get())
+			{
+				if (Comp->CastShadow && Comp->GetInstanceCount() > 0)
+				{
+					Pool.bShadowCachedStatic = true;
+					Comp->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Static;
+					Comp->MarkRenderStateDirty();
+				}
+			}
+		}
 	}
 }
