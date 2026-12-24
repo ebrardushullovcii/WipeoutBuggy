@@ -1,3 +1,6 @@
+#ifdef __clang__
+#pragma clang diagnostic ignored "-Wunreachable-code-loop-increment"
+#endif
 #include "SunShadows.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"

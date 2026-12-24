@@ -211,7 +211,7 @@ void FInstancePool::End()
 		{
 			for (int32 Idx = 0; Idx < Count; ++Idx)
 				if (!SameOneTransform(A[Idx], B[Idx])) return Idx;
-			return INDEX_NONE;
+			return int32(INDEX_NONE);
 		};
 		const bool bSameData = Data.Num() == LastData.Num()
 			&& (Data.IsEmpty() || FMemory::Memcmp(Data.GetData(), LastData.GetData(), Data.Num() * sizeof(float)) == 0);

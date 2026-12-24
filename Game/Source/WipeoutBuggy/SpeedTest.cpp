@@ -1,3 +1,6 @@
+#ifdef __clang__
+#pragma clang diagnostic ignored "-Wunreachable-code-loop-increment"
+#endif
 #include "SpeedTest.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
