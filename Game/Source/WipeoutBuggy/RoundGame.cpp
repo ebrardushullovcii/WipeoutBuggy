@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "InstancePool.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "HAL/IConsoleManager.h"
@@ -69,6 +70,7 @@ ARoundGame::ARoundGame()
 	PrimaryActorTick.bTickEvenWhenPaused = true;
 	PrimaryActorTick.TickGroup = TG_PostPhysics;
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	RootComponent->SetMobility(EComponentMobility::Static);
 }
 
 ARoundGame::~ARoundGame() = default;
@@ -467,16 +469,23 @@ void ARoundGame::Fight(float Dt)
 	}
 	News.RoundSeconds += bRunning ? Dt : 0.f;
 	Surfers->PassTime(Dt);
-	const float Think = Beat.Take(Dt); // 0 in most pictures when they come fast
-	if (Think > 0.f) { const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(Think); }
+	Beat.Take(Dt); // nobody in some pictures when they come fast, and otherwise a few of them
+	if (Beat.AnyDue()) { const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(); }
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
-	if (Think > 0.f)
+	if (Beat.AnyDue())
 	{
 		if (bRunning && !FSpeedLab::bNoTowerAim)
 		{
 			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Think);
 			const FFrameCost::FScope Its(FFrameCost::Towers);
-			for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Think);
+			for (int32 i = 0; i < Towers.Num(); ++i)
+			{
+				const int32 Turn = FFightBeat::TurnOfTower(i);
+				if (Beat.Due(Turn) <= 0.f) continue;
+				FInstancePool::Thinks.Who = uint8(Turn);
+				Towers[i]->Think(Beat.Due(Turn));
+			}
+			FInstancePool::Thinks.Who = 0;
 		}
 		Beat.End(*Surfers);
 	}

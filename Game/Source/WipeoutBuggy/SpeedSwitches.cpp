@@ -12,6 +12,7 @@
 #include "CrowdFast.h"
 #include "Dom/JsonObject.h"
 #include "DynamicRHI.h"
+#include "RHIStats.h"
 #include "Engine/Engine.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/GameViewportClient.h"
@@ -104,6 +105,18 @@ namespace SpeedParts
 
 	static bool bDirtyScan = false;
 	static float ScanCooldown = 0.f;
+
+	// ---- Smart occlusion rule (adaptive per tower count, draw calls, and GPU backlog)
+	static const TCHAR* const SmartOccAllVars =
+		TEXT("r.AllowOcclusionQueries|r.NeverOcclusionTestDistance|r.DownsampledOcclusionQueries|r.InstanceCulling.OcclusionCull|r.GTSyncType");
+	static int32 SmartOccMode = 0;       // 0 = Off, 1 = NearSkip (NeverOccDist + half-depth), 2 = Adaptive (OccOff+GTSync1 on towers, NearSkip on weapons/GPU backlog)
+	static int32 SmartOccState = -1;     // -1 = inactive, 0 = near-skip 150m, 1 = near-skip 250m, 2 = occ-off + GPU inst cull + GTSync1
+	static float SmartOccCooldown = 0.f;
+	static float SmartOccGpuMs = 0.f;
+	static float SmartOccCpuMs = 0.f;
+	static float SmartOccDc = 0.f;
+	static bool bSmartOccSeeded = false;
+	static TWeakObjectPtr<ARoundGame> SmartOccRound;
 
 	/** Remembers original state on every component we touch so ResetAll restores exact baseline. */
 	struct FTouchedComp
@@ -560,6 +573,78 @@ namespace SpeedParts
 		}
 	}
 
+	static void ApplySmartOccState(int32 NewState)
+	{
+		if (NewState == SmartOccState) return;
+		SmartOccState = NewState;
+		if (NewState < 0)
+		{
+			ApplyConsoleVars(SmartOccAllVars, 0.f, true);
+			return;
+		}
+		if (NewState == 0)
+		{
+			ApplyConsoleVars(TEXT("r.AllowOcclusionQueries=1|r.NeverOcclusionTestDistance=15000|r.DownsampledOcclusionQueries=1|r.InstanceCulling.OcclusionCull=0|r.GTSyncType=0"), 1.f, false);
+		}
+		else if (NewState == 1)
+		{
+			ApplyConsoleVars(TEXT("r.AllowOcclusionQueries=1|r.NeverOcclusionTestDistance=25000|r.DownsampledOcclusionQueries=1|r.InstanceCulling.OcclusionCull=0|r.GTSyncType=0"), 1.f, false);
+		}
+		else
+		{
+			ApplyConsoleVars(TEXT("r.AllowOcclusionQueries=0|r.NeverOcclusionTestDistance=0|r.DownsampledOcclusionQueries=0|r.InstanceCulling.OcclusionCull=1|r.GTSyncType=1"), 1.f, false);
+		}
+	}
+
+	static void TickSmartOcc(UWorld* World, float Dt)
+	{
+		if (SmartOccMode <= 0)
+		{
+			if (SmartOccState >= 0) ApplySmartOccState(-1);
+			return;
+		}
+		const float GpuMs = float(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
+		const float CpuMs = float(FMath::Max(FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime)));
+		const float Dc = float(GNumDrawCallsRHI[0]);
+		if (!bSmartOccSeeded)
+		{
+			SmartOccGpuMs = GpuMs;
+			SmartOccCpuMs = CpuMs;
+			SmartOccDc = Dc;
+			bSmartOccSeeded = true;
+		}
+		else
+		{
+			SmartOccGpuMs = FMath::Lerp(SmartOccGpuMs, GpuMs, 0.15f);
+			SmartOccCpuMs = FMath::Lerp(SmartOccCpuMs, CpuMs, 0.15f);
+			SmartOccDc = FMath::Lerp(SmartOccDc, Dc, 0.15f);
+		}
+
+		SmartOccCooldown -= Dt;
+		if (SmartOccState >= 0 && SmartOccCooldown > 0.f) return;
+
+		if (!SmartOccRound.IsValid() || SmartOccRound->GetWorld() != World)
+		{
+			SmartOccRound.Reset();
+			for (TActorIterator<ARoundGame> It(World); It; ++It) { SmartOccRound = *It; break; }
+		}
+		const int32 TowerCount = SmartOccRound.IsValid() ? SmartOccRound->AllTowers().Num() : 0;
+
+		int32 WantState = 0;
+		if (SmartOccMode == 1)
+		{
+			WantState = (TowerCount >= 14) ? 1 : 0;
+		}
+		else
+		{
+			const bool bGpuBacklog = (SmartOccGpuMs > SmartOccCpuMs + 2.5f && SmartOccGpuMs > 10.5f);
+			const bool bManyTowers = (SmartOccState == 2) ? (TowerCount >= 12 || SmartOccDc >= 700.f) : (TowerCount >= 14 || SmartOccDc >= 900.f);
+			WantState = (!bGpuBacklog && bManyTowers) ? 2 : 0;
+		}
+		ApplySmartOccState(WantState);
+		SmartOccCooldown = 1.0f;
+	}
+
 	// ---- Live F1 performance meter
 	static bool bLiveMeter = false;
 	static float LiveAccumTime = 0.f;
@@ -868,6 +953,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FInstancePool::bRebuild = !bOn;
 			FInstancePool::bFastBounds = bOn;
 			FFightBeat::PerSecond = bOn ? 60.f : 0.f;
+			if (!bOn) FFightBeat::bSpread = false;
 			FCrowdFast::bEnabled = bOn;
 			FCalmView::bFast = bOn;
 			USoundBoard::bFast = bOn;
@@ -912,6 +998,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FInstancePool::bRebuild = !bOn;
 			FInstancePool::bFastBounds = bOn;
 			FFightBeat::PerSecond = bOn ? 60.f : 0.f;
+			if (!bOn) FFightBeat::bSpread = false;
 			FCrowdFast::bEnabled = bOn;
 			FCalmView::bFast = bOn;
 			USoundBoard::bFast = bOn;
@@ -1083,6 +1170,11 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("60 Hz, gliding"), 60.f }, { TEXT("Every picture, as before"), 0.f }, { TEXT("120 Hz, gliding"), 120.f }, { TEXT("30 Hz, gliding"), 30.f } },
 		[](float V) { FFightBeat::PerSecond = V; });
 
+	// Off by default until measured on the PC: use AddOwn (bOptimization=false) so -SpeedOff=all never flips it ON.
+	AddOwn("FightSpread", TEXT("Optimizations"), TEXT("OPT: Surfers & towers take turns, so no picture carries all of them"),
+		{ { TEXT("All in one picture, as before"), 0.f }, { TEXT("An eighth at a time"), 1.f } },
+		[](float V) { FFightBeat::bSpread = V > 0.5f; }, false, true, false);
+
 	AddOpt("CrowdFast", TEXT("OPT: Parallel surfer separation, walk and draw"),
 		{ { TEXT("Parallel"), 1.f }, { TEXT("Single-threaded, as before"), 0.f } },
 		[](float V) { FCrowdFast::bEnabled = V > 0.5f; });
@@ -1234,15 +1326,15 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("TsrFlicker", TEXT("Picture"), TEXT("TSR flicker luma prepass"), TEXT("r.TSR.ShadingRejection.Flickering"), { { TEXT("Off (0)"), 0.f } }, false, true);
 	AddVar("TsrRejectAA", TEXT("Picture"), TEXT("TSR spatial rejection AA pass"), TEXT("r.TSR.RejectionAntiAliasingQuality"), { { TEXT("Off (0)"), 0.f } }, false, true);
 	AddVar("TsrOverscan", TEXT("Picture"), TEXT("TSR shading rejection tile overscan"), TEXT("r.TSR.ShadingRejection.TileOverscan"), { { TEXT("1 px"), 1.f }, { TEXT("2 px"), 2.f } }, false, true);
-	AddVar("TsrLean", TEXT("Picture"), TEXT("TSR lean at 100% (Med update, no flicker/AA/reproj/resurrect, overscan 1)"),
-		TEXT("r.TSR.History.UpdateQuality=1|r.TSR.ShadingRejection.Flickering=0|r.TSR.RejectionAntiAliasingQuality=0|r.TSR.ReprojectionField=0|r.TSR.Resurrection=0|r.TSR.ShadingRejection.TileOverscan=1|r.TSR.LensDistortion=0"),
+	AddVar("TsrLean", TEXT("Picture"), TEXT("TSR lean at 100% (Med update, no flicker/AA/reproj/resurrect)"),
+		TEXT("r.TSR.History.UpdateQuality=1|r.TSR.ShadingRejection.Flickering=0|r.TSR.RejectionAntiAliasingQuality=0|r.TSR.ReprojectionField=0|r.TSR.Resurrection=0|r.TSR.LensDistortion=0"),
 		{ { TEXT("Lean TSR"), 1.f } }, false, true);
 	AddVar("TsrLow", TEXT("Picture"), TEXT("TSR low at 100% (Low update + lean passes)"),
-		TEXT("r.TSR.History.UpdateQuality=0|r.TSR.ShadingRejection.Flickering=0|r.TSR.RejectionAntiAliasingQuality=0|r.TSR.ReprojectionField=0|r.TSR.Resurrection=0|r.TSR.ShadingRejection.TileOverscan=1|r.TSR.LensDistortion=0"),
+		TEXT("r.TSR.History.UpdateQuality=0|r.TSR.ShadingRejection.Flickering=0|r.TSR.RejectionAntiAliasingQuality=0|r.TSR.ReprojectionField=0|r.TSR.Resurrection=0|r.TSR.LensDistortion=0"),
 		{ { TEXT("Low TSR"), 1.f } }, false, true);
 	AddVar("SmoothBeside", TEXT("Picture"), TEXT("TSR async compute"), TEXT("r.TSR.AsyncCompute"), { { TEXT("All passes (3)"), 3.f } }, true, false);
 	AddVar("NoNanite", TEXT("Picture"), TEXT("Nanite off (fallback meshes)"), TEXT("r.Nanite"), { { TEXT("Off (0)"), 0.f } }, true, false);
-	AddVar("Corners", TEXT("Picture"), TEXT("Picture: ambient occlusion (SSAO)"), TEXT("r.AmbientOcclusionLevels"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("Corners", TEXT("Picture"), TEXT("Picture: ambient occlusion (SSAO)"), TEXT("r.AmbientOcclusionLevels"), { { TEXT("Off"), 0.f }, { TEXT("1 level (half cost)"), 1.f } }, true, false);
 	AddVar("AoMip", TEXT("Picture"), TEXT("SSAO sharpness"), TEXT("r.AmbientOcclusionMipLevelFactor"), { { TEXT("High (0.6)"), 0.6f }, { TEXT("Medium (1.0)"), 1.0f } });
 	AddVar("Water", TEXT("Picture"), TEXT("Mirror in the water"), TEXT("r.Water.SingleLayer.Reflection"), { { TEXT("Only the sky"), 2.f }, { TEXT("Off"), 0.f } });
 	AddVar("SsrHalf", TEXT("Picture"), TEXT("Water reflection color size"), TEXT("r.SSR.HalfResSceneColor"), { { TEXT("Half size"), 1.f } });
@@ -1337,6 +1429,15 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		TEXT("r.NeverOcclusionTestDistance"), { { TEXT("120 m"), 12000.f }, { TEXT("200 m"), 20000.f }, { TEXT("400 m"), 40000.f } }, false, true);
 	AddVar("OccDownsample", TEXT("Offscreen"), TEXT("Offscreen: downsampled hardware occlusion queries"),
 		TEXT("r.DownsampledOcclusionQueries"), { { TEXT("Half depth"), 1.f } }, false, true);
+	AddOwn("SmartOcc", TEXT("Offscreen"), TEXT("Offscreen: smart occlusion rule (towers vs weapons/GPU backlog)"),
+		{ { TEXT("Off (as set)"), 0.f }, { TEXT("Near skip (150-250 m + half-depth)"), 1.f }, { TEXT("Adaptive (off on towers, near-skip on weapons)"), 2.f } },
+		[](float V)
+		{
+			SmartOccMode = FMath::RoundToInt(V);
+			SmartOccCooldown = 0.f;
+			bSmartOccSeeded = false;
+			if (SmartOccMode <= 0) ApplySmartOccState(-1);
+		}, false, true);
 	AddVar("VisDirect", TEXT("Offscreen"), TEXT("Offscreen: visibility direct on render thread"),
 		TEXT("r.Visibility.TaskSchedule"), { { TEXT("Direct (0)"), 0.f } }, true, false);
 	AddVar("Hzb", TEXT("Offscreen"), TEXT("Offscreen: HZB occlusion"), TEXT("r.HZBOcclusion"),
@@ -1715,6 +1816,7 @@ void FSpeedSwitches::Tick(UWorld* World, float Dt)
 {
 	using namespace SpeedParts;
 	if (!World) return;
+	TickSmartOcc(World, Dt);
 	if (CrowdShadowLod != CrowdShadowLodSeen) { CrowdShadowLodSeen = CrowdShadowLod; bDirtyScan = true; }
 	if (FSpeedLab::bStandInSimpleBuggyTank) UpdateStandInProxies(World);
 	bool bNeedScan = bDirtyScan || TouchedComps.Num() > 0 || TouchedSkyLights.Num() > 0 || TouchedSkelComps.Num() > 0

@@ -255,8 +255,8 @@ public:
 	FSurfer& Spawn(FName Enemy, int32 Road, float Along, float Off, float HealthScale, float HitScale);
 	/** The clock runs in every picture, also when nobody moves in it. */
 	void PassTime(float Dt) { Now += Dt; }
-	/** Moves everyone. Called by the round, so pausing stops them. Dt may be more than one picture, see FightBeat.h. */
-	void Advance(float Dt);
+	/** Moves everyone whose turn it is, see FightBeat.h. Called by the round, so pausing stops them. */
+	void Advance();
 	/** Fills the instanced meshes. Runs while paused too, so the camera can fly around. */
 	void Draw(float Dt);
 

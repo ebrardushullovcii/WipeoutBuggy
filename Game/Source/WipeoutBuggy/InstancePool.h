@@ -9,10 +9,21 @@ class UPooledMeshComponent;
 /** Surfers and towers don't think in every picture, see FightBeat.h. What they add to a pool while they think stays until they think again, and glides on the way it went. */
 struct FPoolThinks
 {
-	uint32 Count = 1;
+	struct FTurn
+	{
+		uint32 Count = 1;
+		/** Seconds of its last step, since it, and since it in the picture before. */
+		float Long = 0.f, Since = 0.f, Before = 0.f;
+	};
+	static constexpr int32 Num = 8;
+	FTurn Turns[Num];
 	bool bNow = false, bShown = false;
-	/** Seconds of that step, since it, and since it in the picture before. */
-	float Long = 0.f, Since = 0.f, Before = 0.f;
+	/** Whose turn it is. */
+	uint8 Who = 0;
+
+	/** This turn thinks again, so what it added last time is gone. */
+	void Next(int32 Turn, float Long) { ++Turns[Turn].Count; Turns[Turn].Long = Long; }
+	void Forget() { for (FTurn& T : Turns) { ++T.Count; T.Long = T.Since = T.Before = 0.f; } bNow = bShown = false; Who = 0; }
 };
 
 /** Fills an instanced mesh from scratch every frame. Slots are kept and hidden rather than removed, which is far cheaper. */
@@ -25,7 +36,7 @@ struct FInstancePool
 	void Add(const FTransform& At, const FTransform& Was, TConstArrayView<float> Custom = {});
 	void Add(const FTransform& At, TConstArrayView<float> Custom = {});
 	void End();
-	int32 Num() const { return Now.Num() + (KeptIn == Thinks.Count ? Kept.Num() : 0); }
+	int32 Num() const { return Now.Num() + StillKept(); }
 	/** True when empty and already settled into its desired visibility state so sparse lists can skip polling it. */
 	bool IsDormant() const;
 
@@ -46,6 +57,15 @@ struct FInstancePool
 	static UInstancedStaticMeshComponent* Make(AActor* Owner, UStaticMesh* StaticMesh, int32 CustomFloats, bool bShadow, bool bPrevTransforms = true, int32 InitialCapacity = 1, UMaterialInterface* OverrideMaterial = nullptr);
 
 private:
+	/** What somebody added while thinking, until that turn thinks again. */
+	struct FKept
+	{
+		FTransform At, Was;
+		uint32 Count = 0;
+		uint8 Who = 0;
+		bool IsStill() const { return Thinks.Turns[Who].Count == Count; }
+	};
+	int32 StillKept() const;
 	void SyncMesh();
 	FORCEINLINE void TrackBounds(const FTransform& At)
 	{
@@ -57,14 +77,16 @@ private:
 		if (BigScale > MaxScale) MaxScale = BigScale;
 	}
 
-	TArray<FTransform> Now, Before, LastNow, LastBefore, Kept, KeptWas;
+	TArray<FTransform> Now, Before, LastNow, LastBefore;
+	TArray<FKept> Kept;
 	TArray<float> Data, LastData, KeptData;
 	FTransform ProbeTransform = FTransform::Identity;
 	FVector MinP = FVector(BIG_NUMBER), MaxP = FVector(-BIG_NUMBER);
 	double MaxScale = 0.0;
 	UInstancedStaticMeshComponent* CachedMesh = nullptr;
 	UPooledMeshComponent* CachedPooled = nullptr;
-	uint32 KeptIn = 0;
+	/** This many of them were there when it was last drawn. */
+	int32 KeptSeen = 0;
 	int32 Shown = 0;
 	int32 IdleFrames = 240;
 	int32 ProbeIdx = 0;
