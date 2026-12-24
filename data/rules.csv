@@ -74,13 +74,22 @@ WhaleEdgeDamage,0.3,share,The splash around her does this much of the damage
 WhaleCalfSize,0.6,share,Every whale after the first is a calf this big
 WhaleCalfDamage,0.5,share,And she hits this hard
 WhalePushMetres,7,m,How far she pushes whoever still stands away from where she lands
-ViewSizeLevel1,0.42,share,How big ducks and sharks look at level 1 next to their Size in weapon_levels. What comes and goes shrinks by the square root of it
-ViewSizeLevel2,0.46,share,The same at level 2
-ViewSizeLevel3,0.52,share,The same at level 3
-ViewSizeLevel4,0.56,share,The same at level 4
-ViewSizeLevel5,0.6,share,The same at level 5. Mini evolutions and merges stay as they are
-ViewMostEarly,0.1,share,So much of the road ahead all weapons together may cover in the first third of a round. The rest fades
-ViewMostMiddle,0.2,share,The same in the second third
-ViewMostLate,0.3,share,The same after that
+ViewSizeLevel1,0.55,share,How big ducks and sharks and other big weapons look at level 1 next to their Size in weapon_levels. Those that come and go shrink less
+ViewSizeLevel2,0.62,share,The same at level 2
+ViewSizeLevel3,0.74,share,The same at level 3
+ViewSizeLevel4,0.88,share,The same at level 4
+ViewSizeLevel5,1,share,The same at level 5. Mini evolutions and merges stay as they are
+ViewShowLevel1,0.12,share,How much show a weapon makes around its shots and hits at level 1: splashes and trails and rings and shaking. 1 is all of it
+ViewShowLevel2,0.25,share,The same at level 2
+ViewShowLevel3,0.5,share,The same at level 3
+ViewShowLevel4,0.8,share,The same at level 4
+ViewShowLevel5,1.15,share,The same at level 5
+ViewShowLast,1.5,share,The same for mini evolutions and merges
+ViewPictureEarly,0.05,share,So much of the whole picture all weapons together may take at the start of a round. Beyond that the biggest ones fade first
+ViewPictureMiddle,0.12,share,The same in the middle. In between it changes bit by bit
+ViewPictureLate,0.6,share,The same at the end
+ViewMostEarly,0.1,share,So much of the road ahead all weapons together may cover at the start of a round. The rest fades
+ViewMostMiddle,0.2,share,The same in the middle. In between it changes bit by bit
+ViewMostLate,0.55,share,The same at the end
 ViewLeast,0.15,share,Nothing in front of the road gets more see-through than this
 BossTowerHeight,8,m,A boss's hit only reaches towers at most this much higher or lower than he is

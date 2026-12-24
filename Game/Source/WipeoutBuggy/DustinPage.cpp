@@ -29,6 +29,7 @@ namespace DustinPage
 		const auto Tell = [G](FString (FDustin::*What)(const ARoundGame&) const) { return TFunction<FString()>([G, What] { const ARoundGame* R = G(); const ASurprises* S = ASurprises::Of(R); return S ? (S->Dustin.*What)(*R) : FString(); }); };
 
 		P.Switch(TEXT("In the game"), "DustinOn", [] { return FDustin::bOn; }, [](bool b) { FDustin::bOn = b; }).Starts(1);
+		P.Switch(TEXT("On the car he never hides the road ahead"), "DustinLow", [] { return FDustin::bLow; }, [](bool b) { FDustin::bLow = b; }).Starts(1);
 		P.Action(TEXT("Put him 25 m ahead"), Do([](FDustin& D, ARoundGame& R) { D.PutAhead(R); }), Tell(&FDustin::Told));
 		P.Action(TEXT("Let him come where he would by himself"), Do([](FDustin& D, ARoundGame& R) { D.PutSomewhere(R); }));
 		P.Action(TEXT("Suck in all XP, right now"), Do([](FDustin& D, ARoundGame& R) { D.FetchNow(R); }), Tell(&FDustin::ToldXp));
