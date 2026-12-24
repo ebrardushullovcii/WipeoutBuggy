@@ -372,13 +372,9 @@ def clip_size(opts, file):
 
 
 def film_codec(opts):
-    """On the graphics card where there's one that can, otherwise with four threads of the processor, as Common.ps1 does it."""
-    ways = [['h264_nvenc', '-preset', 'p5', '-rc', 'vbr', '-cq', '19', '-b:v', '0'], ['h264_videotoolbox', '-q:v', '70']]
-    for way in ways:
-        test = subprocess.run([opts.ffmpeg, '-y', '-loglevel', 'quiet', '-f', 'lavfi', '-i', 'color=black:s=256x256:d=0.1', '-c:v', way[0], '-f', 'null', '-'], capture_output=True)
-        if test.returncode == 0:
-            return ['-c:v'] + way + ['-maxrate', '20M', '-bufsize', '40M', '-pix_fmt', 'yuv420p']
-    return ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-threads', '4', '-maxrate', '20M', '-bufsize', '40M', '-pix_fmt', 'yuv420p']
+    """Close to lossless, because these films are there to judge sharpness. A fast fight with grass, water and a crowd falls apart at the usual
+    settings, and looked like 720p. So: the processor's slow preset, no ceiling on the bitrate. About 40 to 80 Mbit/s for a wild scene, which every player shows."""
+    return ['-c:v', 'libx264', '-preset', 'slow', '-crf', str(opts.final_crf), '-threads', '4', '-pix_fmt', 'yuv420p']
 
 
 def find_font(opts):
@@ -487,7 +483,8 @@ def read_options():
     p.add_argument('--data', help='the game\'s data folder, for looks that change rules')
     p.add_argument('--ffmpeg', default=os.environ.get('FFMPEG') or 'ffmpeg')
     p.add_argument('--font', help='a .ttf file for the labels')
-    p.add_argument('--crf', type=int, default=15, help='how exact the raw film is, lower is closer to the real picture')
+    p.add_argument('--crf', type=int, default=4, help='how exact the raw film is, lower is closer to the real picture. 4 is close to lossless, it gets encoded a second time')
+    p.add_argument('--final-crf', type=int, default=12, help='how exact the finished film is. 12 is hard to tell from the game, 18 is the usual and too soft for a fight')
     p.add_argument('--timeout', type=float, default=900, help='most seconds for one start of the game')
     p.add_argument('--launcher', help='put before the game\'s command, e.g. "sudo -u ue4 -H"')
     p.add_argument('--extra', help='more arguments for every start of the game')

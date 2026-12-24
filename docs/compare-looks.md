@@ -98,3 +98,7 @@ Changed files, also as [compare-looks/hooks.patch](compare-looks/hooks.patch) in
 - `FilmTape.cpp`: films on the Mac and Linux as well, and `-FilmCrf=15` keeps more of the picture than the usual 20.
 
 `Film-Look.ps1` and `LookFilm.cpp` of PR 241 do a part of this for towers. Their flight is in `SpeedCam.cpp` now, so they can go once that pull request is merged.
+
+## How sharp the films are
+
+**The films are close to lossless on purpose.** The first comparison films looked like 720p to the owner, for three reasons: a shrunken side by side, two rounds of ordinary compression, and a chat that scales videos down. So the raw film is recorded at CRF 4 and the finished one is encoded once more at CRF 12 with the slow preset, at the full 1920×1080 and 60 pictures a second, without a ceiling on the bitrate. `-Crf` and `-FinalCrf` change that. **Never shrink a film to show it,** and open the file full screen on the monitor to judge it. A picture cut from the film and a real screenshot of the same moment should be hard to tell apart; coloured edges stay a little softer, because every common video format stores colour at half the size.
