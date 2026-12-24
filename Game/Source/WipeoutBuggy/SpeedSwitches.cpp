@@ -37,8 +37,10 @@
 #include "Misc/Paths.h"
 #include "PuffField.h"
 #include "RenderTimer.h"
+#include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundPreload.h"
+#include "RoundScreens.h"
 #include "Sea.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
@@ -676,10 +678,22 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		for (TObjectIterator<ATankActor> It; It; ++It)
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncMobility();
 	};
+	const auto SetBuggyCleanNow = [](bool bOn)
+	{
+		ABuggyPawn::bCleanBuggy = bOn;
+		for (TObjectIterator<ABuggyPawn> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncCleanBuggy();
+	};
+	const auto SetHudCacheNow = [](float Hz)
+	{
+		SRoundScreens::HudCacheHz = Hz;
+		for (TObjectIterator<ARoundController> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncHudCache();
+	};
 
 	AddOpt("AllOpts", TEXT("OPT ALL: every optimization on vs all off (before)"),
 		{ { TEXT("All optimizations ON"), 1.f }, { TEXT("All optimizations OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -704,12 +718,13 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
 			SetTankStaticNow(bOn);
+			SetBuggyCleanNow(bOn);
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
 		});
 
 	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
 		{ { TEXT("All C++ opts ON"), 1.f }, { TEXT("All C++ opts OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -734,6 +749,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
 			SetTankStaticNow(bOn);
+			SetBuggyCleanNow(bOn);
 		});
 
 	AddOpt("EngineFree", TEXT("OPT: Engine & picture defaults (perf-free)"),
@@ -808,6 +824,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Static shell"), 1.f }, { TEXT("All 73 movable, as before"), 0.f } },
 		[SetTankStaticNow](float V) { SetTankStaticNow(V > 0.5f); });
 
+	AddOpt("BuggyClean", TEXT("OPT: Buggy overlaps off & Driver skeletal URO (30 Hz)"),
+		{ { TEXT("Clean (no overlaps + 30 Hz Driver)"), 1.f }, { TEXT("As before"), 0.f } },
+		[SetBuggyCleanNow](float V) { SetBuggyCleanNow(V > 0.5f); });
+
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
 		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },
 		[](float V) { FInstancePool::bFastBounds = V > 0.5f; });
@@ -875,6 +895,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOff("Numbers", TEXT("Weapons & FX"), TEXT("Floating numbers, shouts & hit tags"), [](bool bOff) { FSpeedLab::bNoNumbers = bOff; });
 
 	// ================================================================ 4. EVERY SIGN ON THE SCREEN BY ITSELF
+	AddOwn("HudCache", TEXT("HUD"), TEXT("HUD: cache SRoundScreens in SInvalidationPanel while driving"),
+		{ { TEXT("Every frame (as before)"), 0.f }, { TEXT("30 Hz cached"), 30.f }, { TEXT("60 Hz cached"), 60.f } },
+		[SetHudCacheNow](float V) { SetHudCacheNow(V); }, false, true);
 	AddOff("AllHud", TEXT("HUD"), TEXT("HUD: all screens and signs"), [](bool bOff) { FSpeedLab::bNoHud = bOff; }, true, false);
 	AddOff("HudForceAll", TEXT("HUD"), TEXT("HUD: calm signs vs all signs shown"), [](bool bShowAll) { FSpeedLab::bForceAllSigns = bShowAll; }, true, false);
 	AddOff("HudWave", TEXT("HUD"), TEXT("HUD sign: wave counter"), [](bool bOff) { FSpeedLab::bHideHudWave = bOff; }, true, true);
@@ -1044,6 +1067,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		TEXT("r.Visibility.TaskSchedule"), { { TEXT("Direct (0)"), 0.f } }, true, false);
 	AddVar("Hzb", TEXT("Offscreen"), TEXT("Offscreen: HZB occlusion"), TEXT("r.HZBOcclusion"),
 		{ { TEXT("Off (0)"), 0.f }, { TEXT("Approximate (1)"), 1.f }, { TEXT("Conservative (2)"), 2.f } }, true, false);
+	AddVar("AsyncEof", TEXT("Offscreen"), TEXT("Engine: EndOfFrameUpdates threading (0=GT, 1=Parallel, 2=Async)"),
+		TEXT("AllowAsyncRenderThreadUpdates|AllowAsyncRenderThreadUpdatesEditorGameWorld"),
+		{ { TEXT("Parallel (1)"), 1.f }, { TEXT("Async (2)"), 2.f } }, false, true);
 
 	// ================================================================ 9b. QUESTION-2 STAND-IN PROTOTYPES (all off by default; compare + picture pairs)
 	AddOwn("StandInCrowdBlobs", TEXT("StandIns"), TEXT("STAND-IN: surfer real shadows -> 1-DC soft oval blobs"),
@@ -1258,6 +1284,17 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			bGone[VG_MergedTowers] = bOff;
 			FSpeedLab::bNoHud = bOff;
 			FSpeedLab::bNoNumbers = bOff;
+			bDirtyScan = true;
+		}, false, true);
+	AddOwn("CeilWall1", TEXT("Ceiling"), TEXT("CEILING: Rendering OFF + 1-mesh towers + HudCache 30Hz + AsyncEof 2"),
+		{ { TEXT("Normal rendering"), 0.f }, { TEXT("NoRender + Wall1 fixes"), 1.f } },
+		[SetHudCacheNow](float V)
+		{
+			const bool bOff = V > 0.5f;
+			ApplyConsoleVars(TEXT("ShowFlag.Rendering=0|AllowAsyncRenderThreadUpdates=2|AllowAsyncRenderThreadUpdatesEditorGameWorld=2"), 0.f, !bOff);
+			FSpeedLab::bNoTowerParts = bOff;
+			FSpeedLab::bStandInTowerJoined = bOff;
+			SetHudCacheNow(bOff ? 30.f : 0.f);
 			bDirtyScan = true;
 		}, false, true);
 	AddOwn("CeilNoGame", TEXT("Ceiling"), TEXT("CEILING: Rendering OFF + all game ticks & pools OFF (bare UE5)"),

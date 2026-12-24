@@ -62,6 +62,8 @@ public:
 	static inline float StartZoom = 260.f;
 	/** Whether the sign of the waiting wave shrinks while driving. From the F1 menu. */
 	static inline bool bSlimSign = true;
+	/** HUD Slate invalidation-panel repaint rate while driving (0 = every frame, 30/60 = cached Hz). */
+	static inline float HudCacheHz = 0.f;
 	bool IsMapOpen() const;
 
 	/** For tests: open a certain state. */
@@ -228,4 +230,6 @@ private:
 	struct FEdgeSideCache { float Front = MAX_flt; FVector2f Sum = FVector2f::ZeroVector; int32 N = 0; };
 	mutable double EdgeCacheTime = -100.0;
 	mutable FEdgeSideCache EdgeCacheSides[8];
+	float PaintAccum = 0.f;
+	bool bWasNoHud = false;
 };
