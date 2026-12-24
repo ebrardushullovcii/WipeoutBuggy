@@ -191,10 +191,23 @@ def main():
             f"{st_low1['saved_ms']:+8.2f} {gdg:>19}  {verdict}: {detail}"
         )
 
+    gpu_warn = []
     if noise_rows:
-        cpus = [r.get("cpu_pct", 0) for r in noise_rows]
-        mems = [r.get("free_mb", 0) for r in noise_rows]
-        print(f"PC noise across {len(noise_rows)} runs: CPU avg {statistics.mean(cpus):.1f}% (max {max(cpus):.1f}%), free RAM min {min(mems):.0f} MB")
+        cpus = [r.get("cpu_pct", 0) for r in noise_rows if isinstance(r.get("cpu_pct"), (int, float))]
+        mems = [r.get("free_mb", 0) for r in noise_rows if isinstance(r.get("free_mb"), (int, float))]
+        gpus = [r.get("gpu_3d_pct", 0) for r in noise_rows if isinstance(r.get("gpu_3d_pct"), (int, float))]
+        gpu_busy_rows = [r for r in noise_rows if r.get("gpu_busy") or r.get("gpu_3d_pct", 0) >= 5.0]
+        gpu_str = f", GPU 3D avg {statistics.mean(gpus):.1f}% (max {max(gpus):.1f}%)" if gpus else ""
+        if cpus:
+            print(f"PC noise across {len(noise_rows)} runs: CPU avg {statistics.mean(cpus):.1f}% (max {max(cpus):.1f}%){gpu_str}, free RAM min {min(mems):.0f} MB")
+        if gpu_busy_rows:
+            for r in gpu_busy_rows:
+                for g in r.get("gpu_top", [])[:2]:
+                    tag = f"{g.get('name')}({g.get('engine')}:{g.get('pct', 0):.0f}%)"
+                    if tag not in gpu_warn:
+                        gpu_warn.append(tag)
+            print(f"WARNING: Background GPU load >= 5% on {len(gpu_busy_rows)}/{len(noise_rows)} runs: {', '.join(gpu_warn[:4])}!")
+            print("         Absolute GPU/FPS numbers are slowed down; paired ABBA diffs stay valid only if load was constant across A and B.")
 
     out = {
         "label_a": args.label_a,
@@ -203,6 +216,7 @@ def main():
         "settled": all_done,
         "scenes": results,
         "noise": noise_rows,
+        "gpu_busy_warning": gpu_warn[:4],
     }
     if args.json:
         with open(args.json, "w", encoding="utf-8") as fh:
