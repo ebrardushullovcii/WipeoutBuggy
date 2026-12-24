@@ -13,19 +13,22 @@ namespace
 	constexpr float SureShare = 0.75f; // the share of basic surfers all numbers were made for
 }
 
-float ACrowd::ShareOf(const FEnemyInfo& Who) const
+float ACrowd::Leaving() { return FreeShare >= 0.f ? FreeShare : FGameData::Get().Rule("LeaveRoadShare"); }
+
+float ACrowd::ShareOf(const FEnemyInfo& Who, int32 Road) const
 {
+	if (Road == Round->MainRoad()) return 0.f; // the big crowd of a wave stays together, the others come from all sides
 	if (!Grid.IsLoaded() || Who.bBoss || Who.bFlies || Who.bHuntsCar || !Who.bRoams) return 0.f;
-	// The first waves mostly keep to the roads, so a new player learns those first.
-	const int32 Wave = Round->Wave();
-	const float Calm = bCalmStart && Wave < 5 ? 0.25f + 0.1f * FMath::Max(Wave, 1) : 1.f;
-	return FMath::Clamp((Who.Name == "SmallSurfer" ? FreeShare / SureShare : FreeShare) * Calm, 0.f, 1.f);
+	// The first waves keep to the roads, so a new player learns those first and a few towers are enough. Then more leave with every wave.
+	const float From = FGameData::Get().Rule("LeaveRoadFromWave"), Over = FMath::Max(FGameData::Get().Rule("LeaveRoadOverWaves"), 1.f);
+	const float Calm = bCalmStart ? FMath::Clamp((Round->Wave() - From + 1.f) / Over, 0.f, 1.f) : 1.f;
+	return FMath::Clamp((Who.Name == "SmallSurfer" ? Leaving() / SureShare : Leaving()) * Calm, 0.f, 1.f);
 }
 
 void ACrowd::PlanWalk(FSurfer& S)
 {
 	S.bFree = false; S.Gate = INDEX_NONE; S.LeaveAt = 0.f;
-	const float Share = ShareOf(*S.Info);
+	const float Share = ShareOf(*S.Info, S.Road);
 	if (Share <= 0.f) return;
 	// A handful of the same kind from the same place share one plan and stay together.
 	FPlan& P = Plans.FindOrAdd(S.Info->Name.ToString() + FString::FromInt(S.Road));
@@ -67,8 +70,9 @@ const TArray<ACrowd::FTrail>& ACrowd::Trails()
 {
 	Grid.Update(); // the building view stops the clock, but the other thread may be done by now
 	const int32 Open = FMath::Clamp(Round->RoadsOpen(), 1, Map->Roads.Num());
-	const float Share = ShareOf(FGameData::Get().Enemy("Surfer"));
-	uint32 Key = HashCombine(GetTypeHash(Open), GetTypeHash(Share));
+	const int32 Main = Open > 1 ? Round->MainRoad() : INDEX_NONE;
+	const float Share = ShareOf(FGameData::Get().Enemy("Surfer"), INDEX_NONE - 1), Most = Main == INDEX_NONE ? 0.f : ARoundGame::MainRoadShare();
+	uint32 Key = HashCombine(HashCombine(GetTypeHash(Open), GetTypeHash(Share)), HashCombine(GetTypeHash(Main), GetTypeHash(Most)));
 	for (const float V : { Around, Detour }) Key = HashCombine(Key, GetTypeHash(V));
 	Key = HashCombine(Key, PointerHash(Grid.Version())) | 1u;
 	if (Key == GuessedFor) return Guesses;
@@ -80,10 +84,11 @@ const TArray<ACrowd::FTrail>& ACrowd::Trails()
 	for (int32 i = 0; i < People; ++i)
 	{
 		FTrail& T = Guesses.AddDefaulted_GetRef();
-		T.Road = i % Open;
+		const bool bMain = Main != INDEX_NONE && i < Most * People;
+		T.Road = bMain ? Main : Main != INDEX_NONE ? (Main + 1 + i % (Open - 1)) % Open : i % Open;
 		const FRoad& Lane = Map->Roads[T.Road];
 		// Whoever stays on the road is spread evenly, so the share is right on every road.
-		T.bFree = Share > 0.f && FMath::Frac((i / Open + 0.5f) * Share) < Share;
+		T.bFree = !bMain && Share > 0.f && FMath::Frac((i / Open + 0.5f) * Share) < Share;
 		T.LeaveAt = T.bFree ? Lane.Length() * Luck.FRandRange(0.03f, 0.5f) : Lane.Length();
 		for (float M = 0.f; M <= T.LeaveAt; M += Step / 100.f) { const FVector2f P = Lane.At(M); T.Points.Add(FVector(P.X, P.Y, Grid.HeightAt(P) + 45.)); }
 		if (!T.bFree) continue;
