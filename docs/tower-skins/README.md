@@ -25,6 +25,9 @@ Measured in the cloud, where the graphics card only pretends, switched live with
 |---|---|---|
 | `towers_35` | 7.3 to 6.0 ms (± 0.4) | 5.7 to 4.6 ms (± 0.2) |
 | `crowd_700`, 45 towers | 10.8 to 9.2 ms (± 0.8) | 6.2 to 4.8 ms (± 0.4) |
+| `crowd_700` on the newest `perf-all` (fff76c7f) | 10.1 to 8.3 ms (± 0.9) | 6.4 to 5.0 ms (± 1.0) |
+
+In an uncooked editor build, let the scene settle first: in the first half minute Unreal still prepares meshes in the background, which hides the difference.
 
 ## How it works
 
