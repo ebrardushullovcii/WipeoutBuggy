@@ -238,6 +238,10 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **Where the crowds come from** (24 December): three of four basic surfers leave the roads, as the owner decided, but from wave 11 on every wave has one main road where 65% of it lands and stays together. It's another road every wave. That way there's always one big crowd for the car and still somebody coming from every side. Nobody leaves in waves 1 to 7 and the full share only does from wave 15, because the few early towers stand at the roads and the tank lost a quarter in the first ten waves without that. Towers kept their ranges. The numbers are in `rules.csv` and on the F1 page Crowd.
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 
+**Proposals from the bug hunt (24 December).** The owner hasn't seen them yet. Each one has a line in the F1 menu that turns it around.
+
+- **The moon's round is won when Planet Gouda falls,** even with surfers left, as `EndBossEndsRound` in `maps.csv` says. Until now no code read that column for the moon, and the round went on until everybody was gone. Whoever is left goes home for nobody's XP, and nobody else comes. F1, page Round: "The final boss ends the round, where the maps table says so".
+
 ## Still open
 
 Don't treat a suggestion in another doc as the answer to any of these.

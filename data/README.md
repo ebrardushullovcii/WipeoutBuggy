@@ -141,7 +141,7 @@ How fast they may be next to the player's usual speed is in `race_rules`: `Speed
 
 **Merged towers.** Two linked squares with a tier 6 tower each. Both keep all their numbers, and every `Every` seconds they do one more thing together. It hits the busiest road from end to end if `WholeRoad` is `True`, every wet surfer on the map if `OnlyWet` is `True`, and otherwise everyone within `Radius`. `HoldSeconds` stops them, `PushBack` throws them that many meters back, `Wet` makes them wet, `Lures` pulls them up to 12 m closer first, and `BoostFill` fills that share of your boost when you drive past within 25 m.
 
-**The last wave** is over when nobody is left. Where `EndBossEndsRound` in `maps` is `True`, it's won as soon as the final boss is beaten, even with surfers still alive. Endless waves always need everyone gone.
+**The last wave** is over when nobody is left. Where `EndBossEndsRound` in `maps` is `True`, it's won as soon as the final boss is beaten, even with surfers still alive: they go home for nobody's XP. The dam does that in its own ending. Endless waves always need everyone gone.
 
 **The giant dam** has only a layout in plain shapes so far, and nobody has test-driven it. The game also has to respect `FromWave` before the map can go into a menu, or players build under water.
 

@@ -329,6 +329,7 @@ void ARoundGame::StartWave()
 	FRoundSave::Get().BeforeWave(*this);
 	const FWaveInfo& W = Waves[WaveNow++];
 	Phase = ERoundPhase::Fighting;
+	bCrowned = false;
 	TankWas = News.TankBy; DoneWas = News.DoneBy;
 	Queue.Reset();
 	WaveSize = Surfers->Alive(); // whoever is left of the last one, when waves start by themselves
@@ -581,7 +582,14 @@ void ARoundGame::Fight(float Dt)
 
 void ARoundGame::CheckEnd()
 {
-	if (Phase != ERoundPhase::Fighting || Queue.Num()) return;
+	if (Phase != ERoundPhase::Fighting) return;
+	if (bCrowned && !Queue.ContainsByPredicate([](const FGroup& G) { return FGameData::Get().Enemy(G.Enemy).bBoss; }) && !Surfers->Surfers.ContainsByPredicate([](const FSurfer& S) { return !S.bDead && S.Info->bBoss; }))
+	{
+		// Nobody else comes, and whoever is left goes home, for nobody's XP. The boss stays for its ending.
+		SkipQueue();
+		for (FSurfer& S : Surfers->Surfers) if (!S.bDead) Surfers->Leave(S, .6f);
+	}
+	if (Queue.Num()) return;
 	if ((Surfers->Alive() || Surfers->Special.KeepsWave()) && !FNonstop::IsNearlyOver(*this)) return;
 	News.WaveCleared = Surfers->Clock();
 	Story = Tell(TankWas, DoneWas);
@@ -792,6 +800,9 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 {
 	Surfers->Special.Beaten(S, From);
+	// EndBossEndsRound in the maps table: the last wave is won when its final boss falls. The dam does that in its own ending.
+	if (bBossEndsRound && !bEndless && WaveNow >= Waves.Num() && S.Info->bBoss && !ADamFinale::Get(GetWorld()))
+		if (const FDataRow* Place = FGameData::Get().Table("maps").Find(MapName()); Place && Place->Flag("EndBossEndsRound") && S.Info->Name == Place->Name("EndBoss")) bCrowned = true;
 	++News.Kills; ++News.WaveKills;
 	const float KillXp = S.Info->KillXp * XpShare() * FNewCars::Worth(*this, From);
 	XpBank += KillXp;
