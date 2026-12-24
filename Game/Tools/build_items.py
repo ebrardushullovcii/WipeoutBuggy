@@ -21,6 +21,8 @@ def loose_pieces(folder, sheet, look, *near):
 
 def make_items():
     done = loose_pieces('items', 'items', 'M_Item', (40, 60))  # the springboard sits behind the car, close to the camera, and must not dissolve there
+    # The springboard's places come straight from the art every time. An older bake doesn't know the newest cars.
+    f = os.path.join(DATA, 'items.json'); d = json.load(open(f, encoding='utf8')); d['cars'] = json.load(open(os.path.join(ART, 'springboard', 'places.json'), encoding='utf8'))['cars']; json.dump(d, open(f, 'w', encoding='utf8'), separators=(',', ':'))
     # The two round pictures at the bottom of the screen
     for name, f in (('item-grandpa', 'road-items/icons/grandpas-nap.png'), ('item-goat', 'angry-goat/icons/angry-goat.png')):
         to = os.path.join(CACHE, 'items', name + '.png'); shutil.copy2(os.path.join(ART, f), to); texture(to, '/Game/Art/Screens', 'ui')

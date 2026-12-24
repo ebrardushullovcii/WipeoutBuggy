@@ -740,6 +740,40 @@ void AMenuTest::Fill()
 			{ TEXT("gamepad"), .5f, Keys({ EKeys::Gamepad_LeftThumbstick }), [this] { return !Player->bShowMouseCursor; }, false } };
 		return;
 	}
+	if (Name == TEXT("merge"))
+	{
+		// What a player sees around a merge: the sign over the two towers, the offer, the big sign afterwards, and what the menu says from then on.  -Merges=CarWash+SpeedTrap
+		FString Given = TEXT("CarWash+SpeedTrap+GoodCoachBadCoach");
+		FParse::Value(FCommandLine::Get(), TEXT("Merges="), Given);
+		TArray<FString> Wanted;
+		Given.ParseIntoArray(Wanted, TEXT("+"));
+		const auto Half = [this]() -> ATowerActor* { for (ATowerActor* T : Round->AllTowers()) if (T && !MergedTowers::IsMerged(*T)) return T; return nullptr; };
+		Stops = { { TEXT("start"), 1.5f, [this] { FMerged::bAnyRound = true; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false } };
+		for (const FString& One : Wanted)
+		{
+			const FName Which(*One);
+			Stops.Add({ One + TEXT("_sign"), 2.5f, [this, Which, Half]
+			{
+				Round->Restart(); Round->Xp = 100000;
+				const TOptional<FMergeInfo> M = MergedTowers::Info(Which);
+				if (!M) return;
+				const TArray<FTowerSite>& Sites = Round->Map().Sites;
+				for (int32 a = 0; a < Sites.Num() && !Half(); ++a) for (int32 b = 0; b < Sites.Num(); ++b)
+				{
+					if (a == b || !Sites[a].Group || Sites[a].Group != Sites[b].Group || FVector::Dist2D(Sites[a].Where, Sites[b].Where) > 2200. || !Round->Fits(a, M->From[0]) || !Round->Fits(b, M->From[1])) continue;
+					for (ATowerActor* T : { Round->Build(a, M->From[0]), Round->Build(b, M->From[1]) }) if (T) while (T->Tier[0] < 6 && Round->PayUpgrade(*T, 0)) {}
+					break;
+				}
+				Round->SetBuilding(true);
+				Then([this, Half] { if (const ATowerActor* T = Half()) Player->Screens()->TestPick(NAME_None, FVector2f(FVector2D(T->GetActorLocation()))); });
+			}, [this, Half] { ATowerActor* Other = nullptr; FMergeInfo Becomes; const ATowerActor* T = Half(); return T && MergedTowers::Offered(*Round, *T, Other, Becomes); } });
+			Stops.Add({ One + TEXT("_offer"), 1.5f, [this, Half] { if (ATowerActor* T = Half()) { Player->Screens()->Select(T, 0); Player->Screens()->TestFocus("Merge"); } }, [this] { return Player->Screens()->IsBoardOpen(); } });
+			Stops.Add({ One + TEXT("_merged"), 1.6f, Keys({ EKeys::Enter }), [this, Half] { const ATowerActor* T = Half(); return T && MergedTowers::Whole(*Round, *T); } });
+			Stops.Add({ One + TEXT("_after"), 1.5f, [this, Half] { Press(EKeys::Enter); Then([this, Half] { if (ATowerActor* T = Half()) Player->Screens()->Select(T, 0); }); }, [this] { return Player->Screens()->IsBoardOpen(); } });
+		}
+		Stops.Add({ TEXT("over"), .5f, [this] { FMerged::bAnyRound = false; Round->SetBuilding(false); Round->Restart(); }, [this] { return Round->AllTowers().IsEmpty(); }, false });
+		return;
+	}
 	if (Name == TEXT("pointer"))
 	{
 		// For Tools/Test-Pointer.ps1, which reads these lines and moves the real mouse of Windows: look here, click there, or make sure it's gone.
