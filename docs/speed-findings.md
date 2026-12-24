@@ -20,7 +20,7 @@ Where the time goes: [speed-numbers.md](speed-numbers.md). Ideas and who has the
 | Topic | Who |
 |---|---|
 | Towers as one mesh each, parts moved by the card; many paints into one; lighter splashes and weapon models; loading and memory; the crowd's steps | Agents in the cloud, on their own branches |
-| The renderer (Unreal's mobile renderer, shadows, smoothing), settings on the real card, big cuts object by object, Shipping build, slow moments, cost map | Agents on the Windows PC, on `perf-all` |
+| The renderer (Unreal's mobile renderer, shadows, smoothing), settings on the real card, big cuts object by object, Shipping build, slow moments, cost map | Agents on the Windows PC, on `next` |
 | **The maps and races, the drawing thread's orders, ideas from consoles and phones** | Agents on the Mac |
 
-`perf-all` is the shared branch: small steps that compile, each with a switch in `SpeedSwitches`. Nobody merges it into `next`, `after` or `main`.
+The speed work is on `next`, like everything else: small steps that compile, each with a switch in `SpeedSwitches`. Until 24 December it had a branch of its own, `perf-all`, which is frozen now.

@@ -481,6 +481,17 @@ def make_cars():
                 if look: mesh.set_material(i, look)
                 else: ue.log_warning(f'WB: {car} {name} has no material for {slot.material_slot_name}')
             nanite(mesh, False, True)
+        # <part>_LOD1 and _LOD2 become the part's lighter versions, shown from about 20 and 45 metres away. Small parts look small from close by too, so their size counts.
+        for name, mesh in made.items():
+            far = [made[f'{name}_LOD{k}'] for k in (1, 2) if f'{name}_LOD{k}' in made]
+            if not far: continue
+            for k, light in enumerate(far, 1):
+                if SM.set_lod_from_static_mesh(mesh, k, light, 0, True) < 0: raise RuntimeError(f'no lighter version {k} for {car} {name}')
+            wide = mesh.get_bounds().sphere_radius / 100
+            SM.set_lod_screen_sizes(mesh, [1., 1.78 * wide / 20, 1.78 * wide / 45][:len(far) + 1])
+        light = [n for n in made if re.search('_LOD[12]$', n)]
+        for name in light: EAL.delete_asset(f'{dest}/{name}'); EAL.delete_directory(f'/Game/Art/Parts/cars/{car}/{name}')  # with its copy of the paint
+        made = {n: m for n, m in made.items() if n not in light}
         say('cars', car, len(made), 'meshes', list(looks))
 
 

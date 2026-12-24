@@ -736,6 +736,7 @@ void ABuggyPawn::WearShape()
 	FNewCarLooks::Wear(NewLooks, *this);
 	SyncCleanBuggy();
 	FOnePaint::Refresh(GetWorld());
+	FeelHome();
 }
 
 void ABuggyPawn::SyncCleanBuggy()

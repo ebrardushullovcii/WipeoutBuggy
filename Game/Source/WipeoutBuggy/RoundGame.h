@@ -100,6 +100,8 @@ struct FRoundNews
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
 	// For the drivers' challenges, see Challenges.h
 	int32 DropsTaken = 0, KnightsBeaten = 0, Landings = 0;
+	/** Surfers the car beat by driving into them. */
+	int32 Rammed = 0;
 	float LastAir = 0;
 	bool bOnBoss = false;
 	/** Sir Floats took a hit without noticing. */

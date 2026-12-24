@@ -5,6 +5,7 @@
 #include "BuggyTuning.h"
 #include "Finds.h"
 #include "HAL/FileManager.h"
+#include "KeptNumbers.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -81,6 +82,7 @@ bool FGameData::Reload()
 	const FString From = Folder();
 	if (!Fresh->Load(From)) { UE_LOG(LogTemp, Error, TEXT("Game data: could not read %s"), *From); return false; }
 	LoadedData = MoveTemp(Fresh);
+	FKeptNumbers::Changed();
 	UE_LOG(LogTemp, Display, TEXT("Game data: read from %s"), *From);
 	return true;
 }
@@ -90,7 +92,7 @@ void FGameData::UseOldNumbers(bool bOld)
 	bOldNumbers = bOld;
 	if (!LoadedData) return; // the first Load() asks for itself
 	FGameData Fresh;
-	if (Fresh.Load(Folder())) LoadedData->TakeOver(Fresh);
+	if (Fresh.Load(Folder())) { LoadedData->TakeOver(Fresh); FKeptNumbers::Changed(); }
 }
 
 void FGameData::PutBack(const FString& From)

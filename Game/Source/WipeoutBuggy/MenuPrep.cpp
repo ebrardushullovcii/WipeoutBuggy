@@ -50,7 +50,9 @@ namespace
 		{ "NanaNitro", TEXT("driver-nana-nitro"), TEXT("A speed-obsessed grandma in racing goggles.") }, { "CaptainCrumbs", TEXT("driver-captain-crumbs"), TEXT("A seagull who can barely reach the wheel.") },
 		{ "BigTuna", TEXT("driver-big-tuna"), TEXT("All his gear is far too large.") }, { "DJCoconut", TEXT("driver-dj-coconut"), TEXT("Never stops dancing. Wears a coconut.") }, { "Pinchy", TEXT("driver-pinchy"), TEXT("A crab steering with both claws.") },
 		{ "ProfessorPuddle", TEXT("driver-professor-puddle"), TEXT("A scientist in a leaking diving suit.") }, { "TinaTorque", TEXT("driver-tina-torque"), TEXT("Fixes everything with tape.") }, { "LuckyLou", TEXT("driver-lucky-lou"), TEXT("A lost tourist with a terrible sunburn.") },
-		{ "SirFloats", TEXT("driver-sir-floats"), TEXT("A knight in pool-float armor.") }, { "Kevin", TEXT("driver-kevin-the-intern"), TEXT("Has no idea what is going on.") } };
+		{ "SirFloats", TEXT("driver-sir-floats"), TEXT("A knight in pool-float armor.") }, { "Kevin", TEXT("driver-kevin-the-intern"), TEXT("Has no idea what is going on.") },
+		{ "ScaredyCrow", TEXT("driver-scaredy-crow"), TEXT("A scarecrow who is afraid of crows. One moved in.") }, { "BellaForte", TEXT("driver-bella-forte"), TEXT("Sings everything. Even directions.") }, { "CaptainJetlag", TEXT("driver-captain-jetlag"), TEXT("Is still on yesterday's time.") },
+		{ "Brrnard", TEXT("driver-brrnard"), TEXT("The only yeti who is always cold.") }, { "AuntieGravity", TEXT("driver-auntie-gravity"), TEXT("Three eyes, and none of them on the road.") } };
 
 	struct FCarFace { FName Name; const TCHAR* Title; const TCHAR* Icon; const TCHAR* Feel; const TCHAR* Weapon; };
 	const FCarFace Cars[] = {
@@ -59,7 +61,10 @@ namespace
 		{ "IceCreamTruck", TEXT("Ice cream truck"), TEXT("car-ice-cream-truck"), TEXT("Its music attracts surfers"), TEXT("Loud speakers") },
 		{ "Lawnmower", TEXT("Lawnmower"), TEXT("car-lawnmower"), TEXT("Small, slow and hungry"), TEXT("Saw wheels") }, { "BumperCar", TEXT("Bumper car"), TEXT("car-bumper-car"), TEXT("Bounces off everything"), TEXT("Lightning link") },
 		{ "SwanBoat", TEXT("Swan pedal boat"), TEXT("car-swan-boat"), TEXT("Slides a lot, loves water"), TEXT("Rubber duck army") }, { "Dragster", TEXT("Dragster"), TEXT("car-dragster"), TEXT("Fastest of all, hates corners"), TEXT("Ghost cars") },
-		{ "StretchLimo", TEXT("Stretch limo"), TEXT("car-stretch-limo"), TEXT("Long, tough, sweeps in drifts"), TEXT("Disco ball") } };
+		{ "StretchLimo", TEXT("Stretch limo"), TEXT("car-stretch-limo"), TEXT("Long, tough, sweeps in drifts"), TEXT("Disco ball") },
+		{ "SnowCat", TEXT("Snow Cat"), TEXT("car-snow-cat"), TEXT("Slow, but never slips on ice"), TEXT("Frost exhaust") }, { "PopcornHarvester", TEXT("Popcorn Harvester"), TEXT("car-popcorn-harvester"), TEXT("Corn and mud don't slow it"), TEXT("Seagull swarm") },
+		{ "RunawayPiano", TEXT("Runaway Piano"), TEXT("car-runaway-piano"), TEXT("Drifts well, even on a tilting ship"), TEXT("Giant octopus") }, { "LostLuggage", TEXT("Lost Luggage"), TEXT("car-lost-luggage"), TEXT("Races on belts, hates sand"), TEXT("Beach ball") },
+		{ "FlyingSaucer", TEXT("Flying Saucer"), TEXT("car-flying-saucer"), TEXT("Glides far, lands softly"), TEXT("UFO") } };
 	/** The first five are always there, also while they are still coming soon. The others show up once they are in the game. */
 	TArray<int32> CarTiles()
 	{
@@ -78,7 +83,12 @@ namespace
 		{ "BumperCar", TEXT("side-bumper-car"), TEXT("photo-bumper-car"), { { 576, 732 }, { 1200, 672 }, { 684, 919 }, { 1212, 919 } }, { { 500, 300 }, { 1390, 300 }, { 510, 700 }, { 1410, 740 } } },
 		{ "SwanBoat", TEXT("side-swan-boat"), TEXT("photo-swan-boat"), { { 580, 560 }, { 981, 628 }, { 395, 872 }, { 1165, 905 } }, { { 500, 300 }, { 1380, 300 }, { 490, 700 }, { 1420, 700 } } },
 		{ "Dragster", TEXT("side-dragster"), TEXT("photo-dragster"), { { 804, 456 }, { 890, 570 }, { 561, 825 }, { 1500, 885 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
-		{ "StretchLimo", TEXT("side-stretch-limo"), TEXT("photo-stretch-limo"), { { 705, 636 }, { 1410, 705 }, { 570, 840 }, { 1386, 830 } }, { { 520, 300 }, { 1400, 300 }, { 500, 700 }, { 1432, 700 } } } };
+		{ "StretchLimo", TEXT("side-stretch-limo"), TEXT("photo-stretch-limo"), { { 705, 636 }, { 1410, 705 }, { 570, 840 }, { 1386, 830 } }, { { 520, 300 }, { 1400, 300 }, { 500, 700 }, { 1432, 700 } } },
+		{ "SnowCat", TEXT("side-snow-cat"), TEXT("photo-snow-cat"), { { 648, 540 }, { 1344, 540 }, { 636, 792 }, { 1327, 792 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
+		{ "PopcornHarvester", TEXT("side-popcorn-harvester"), TEXT("photo-popcorn-harvester"), { { 588, 636 }, { 1056, 636 }, { 576, 816 }, { 1253, 768 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
+		{ "RunawayPiano", TEXT("side-runaway-piano"), TEXT("photo-runaway-piano"), { { 792, 384 }, { 1296, 624 }, { 629, 833 }, { 1358, 833 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
+		{ "LostLuggage", TEXT("side-lost-luggage"), TEXT("photo-lost-luggage"), { { 720, 564 }, { 1416, 588 }, { 629, 835 }, { 1351, 835 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
+		{ "FlyingSaucer", TEXT("side-flying-saucer"), TEXT("photo-flying-saucer"), { { 840, 564 }, { 1176, 655 }, { 672, 821 }, { 1313, 821 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } } };
 	const FCarView& ViewOf(FName Car) { for (const FCarView& V : Views) if (V.Name == Car) return V; return Views[0]; }
 
 	struct FTowerFace { FName Name; const TCHAR* Title; const TCHAR* Picture; const TCHAR* Role; };
@@ -437,7 +447,8 @@ void SMenuScreens::HowHard(FPainter& P)
 
 void SMenuScreens::Ride(FPainter& P)
 {
-	for (int32 i = 0; i < 10; ++i) if (On(SpotId(TEXT("Driver"), i))) { ShownDriver = i; bCarInfo = false; }
+	const int32 Crew = UE_ARRAY_COUNT(Drivers);
+	for (int32 i = 0; i < Crew; ++i) if (On(SpotId(TEXT("Driver"), i))) { ShownDriver = i; bCarInfo = false; }
 	const TArray<int32> Tiles = CarTiles();
 	for (const int32 i : Tiles) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
 	const FName Seen = bCarInfo ? Pick.Driver : Drivers[ShownDriver].Name;
@@ -445,23 +456,24 @@ void SMenuScreens::Ride(FPainter& P)
 	Backdrop(P, CarPhoto ? CarPhoto : *FChallenges::Photo(Seen), false, CarPhoto || Me().CanUse("Driver", Seen) ? 0.f : .5f);
 	const auto Bonus = [](FName D) { return FGameData::Get().Table("drivers").Get(D).Text("What"); };
 
-	const FVector2f A(30, H - 292);
-	P.Plate(EPlate::Navy, A, { 1164, 262 });
+	// Two rows of eight, and the plate grows upwards.
+	const FVector2f A(30, H - 370);
+	P.Plate(EPlate::Navy, A, { 1164, 340 });
 	P.Text(TEXT("Driver"), A + FVector2f(24, 16), EFont::Sign, 38, Mustard);
 	const float DW = Measure(TEXT("Driver"), Font(EFont::Sign, 38)).X;
 	// The sign above already says it about whoever it shows.
 	if (bCarInfo || Drivers[ShownDriver].Name != Pick.Driver) Fitted(P, FGameData::Get().Table("drivers").Get(Pick.Driver).Text("DisplayName") + TEXT(": ") + Small(Bonus(Pick.Driver)), A + FVector2f(42 + DW, 25), 1080 - DW, EFont::Bold, 28, Cream);
-	for (int32 i = 0; i < 10; ++i)
+	for (int32 i = 0; i < Crew; ++i)
 	{
 		const FFace& D = Drivers[i];
 		const FName Id = SpotId(TEXT("Driver"), i);
-		const FVector2f C = A + FVector2f(24 + i * 112, 80), Size(104, 144);
+		const FVector2f C = A + FVector2f(24 + i % 8 * 140, 80 + i / 8 * 124), Size(132, 116);
 		const bool bMine = Pick.Driver == D.Name, bUse = Me().CanUse("Driver", D.Name);
 		if (On(Id)) P.FocusRing(C, Size, 14, Cream);
 		P.Outlined(C, Size, bMine ? Mustard : NavyLight, 14, 3);
-		P.Image(D.Icon, C + FVector2f(5, 25), { 94, 94 }, bUse ? FLinearColor::White : Shadow);
-		if (!bUse) Lock(P, C + FVector2f(88, 128), 42);
-		Add(Id, C, Size, [this, i, bUse, bMine] { if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Driver = Drivers[i].Name; Sound(TEXT("pick_driver"), 10, i + 1); }, true);
+		P.Image(D.Icon, C + FVector2f(16, 8), { 100, 100 }, bUse ? FLinearColor::White : Shadow);
+		if (!bUse) Lock(P, C + FVector2f(114, 98), 42);
+		Add(Id, C, Size, [this, i, bUse, bMine] { if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Driver = Drivers[i].Name; Sound(TEXT("pick_driver"), 10, i % 10 + 1); }, true);
 	}
 	const FVector2f B(1216 + (W - 1920), H - 292);
 	// Five in a row, and a second row grows upwards.

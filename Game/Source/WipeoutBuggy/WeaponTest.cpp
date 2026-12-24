@@ -50,6 +50,7 @@ void AWeaponTest::Begin(const FString& What)
 	if (int32 View = 0; FParse::Value(L, TEXT("ViewMode="), View)) { FCalmView::bOn = View != 1; FCalmView::bGrows = View != 2; FDriversView::bFade = View != 3; }
 	bQuick = FParse::Param(L, TEXT("Quick"));
 	FParse::Value(L, TEXT("FilmFrom="), FilmFrom);
+	FParse::Value(L, TEXT("TowerTornadoes="), TowerTornadoes);
 	FParse::Value(L, TEXT("ViewLate="), FCalmView::Pretend);
 	if (int32 Clear = 1; FParse::Value(L, TEXT("ClearFight="), Clear)) FClearFight::bOn = Clear != 0;
 	FString Text, FFmpeg;
@@ -255,6 +256,13 @@ void AWeaponTest::Tick(float Dt)
 	// What the car finds on its way opens the loot signs, and then the round would stand still for the rest of the drive.
 	if (Round->IsPicking()) Round->Loot()->Close();
 	KeepCrowd(Crowd, 38.f);
+	while (Round->Tornadoes.Num() < TowerTornadoes)
+	{
+		const FRoad& R = Round->Map().Roads[Road];
+		FTornado T;
+		T.Road = Road; T.Along = R.Length() * 0.27f + Dice.FRandRange(-20.f, 30.f); T.At = R.At(T.Along); T.Until = Round->Crowd()->Clock() + 10.;
+		Round->Tornadoes.Add(T);
+	}
 	Drive(Dt);
 	if (bReach) MeasureReach(Dt);
 	// The last third from above, about as high as a tower

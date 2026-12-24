@@ -20,6 +20,7 @@ class ARoundGame;
  * -WeaponTest=SharkPack1~BeachBall1+SharkPack5~BeachBall5   with ~ several weapons are on the car at once
  * -Quick                              draws nothing but the pictures it keeps, and waits for a hit in every second one: all weapons in minutes on a computer without a graphics card
  * -FilmFrom=4                         only the driver's view, every frame from this second on, to make a film of it. Needs -benchmark -UseFixedTimeStep -FPS=15
+ * -TowerTornadoes=3                   so many tornadoes from towers walk down the road as well. They do no damage
  * -Each=9  seconds per weapon (Seconds= belongs to the engine)   -Shots=1  seconds between pictures   -Crowd=90   -Effects=MoreAtOnce3+Bounce1   -WeaponTag=name   -WeaponVideo=file.mp4 -FFmpeg=...
  */
 UCLASS()
@@ -58,6 +59,7 @@ private:
 	bool bQuick = false;
 	/** From this second on every frame is kept. Below 0 it isn't a film. */
 	float FilmFrom = -1.f;
+	int32 TowerTornadoes = 0;
 	float LastDealt = 0.f;
 	/** Shares of the picture and of the road, a pair per frame, and how much was counted up to the last one. */
 	TArray<float> OfPicture, OfRoad;

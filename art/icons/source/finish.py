@@ -18,14 +18,14 @@ def finish(im,N=11,W=17,sat=1.22,m=27,like=None):
  x=np.asarray(C).astype(float)/255;al=x[...,3];rgb=x[...,:3];g=rgb.mean(-1,keepdims=True);rgb=np.clip(g+(rgb-g)*sat,0,1);rgb=np.clip((rgb-.5)*1.05+.515,0,1)
  navy=np.array([11,27,48])/255;white=np.array([1,.99,.95]);A=grow(al,W);N1=grow(al,N)[...,None]
  res=rgb*al[...,None]+(navy*N1+white*(1-N1))*(1-al[...,None]);return Image.fromarray(np.uint8(np.dstack([res,np.maximum(A,al)]).clip(0,1)*255),'RGBA')
-CUT={'car-hunter','crowd-carrier','small-surfer','board-giant','big-tuna','dj-coconut','pinchy','professor-puddle','lucky-lou','sir-floats','kevin-the-intern'} # cut off at the bottom: round those corners
+CUT={'car-hunter','crowd-carrier','small-surfer','board-giant','big-tuna','dj-coconut','pinchy','professor-puddle','lucky-lou','sir-floats','kevin-the-intern','brrnard','scaredy-crow','captain-jetlag','auntie-gravity'} # cut off at the bottom: round those corners
 def soften(im):
  a=np.asarray(im).copy();y,x=np.where(a[...,3]>40);y1=y.max();row=x[y>y1-4];l,r=row.min(),row.max();q=max(8,min(44,(r-l)//5));Y,X=np.mgrid[:a.shape[0],:a.shape[1]]
  for cx,s in((l+q,-1),(r-q,1)):
   m=((X-cx)*s>0)&((X-cx)*s<=q+3)&(Y>y1-q)&(np.hypot(X-cx,Y-(y1-q))>q);a[...,3][m]=0
  return Image.fromarray(a)
 # busts: an ellipse (centre x, y, radius x, y as parts of the raw picture) rounds off shoulders and loose ends
-BUST={'surfer-king':(.385,.66,.395,.62),'kite-captain':(.474,.80,.40,.415),'surfer':(.5,.40,.62,.585),'tower-breaker':(.5,.42,.355,.59),'nana-nitro':(.52,.46,.50,.54),'captain-crumbs':(.5,.5,.60,.50),'tina-torque':(.56,.5,.58,.52),
+BUST={'bella-forte':(.53,.40,.50,.64),'surfer-king':(.385,.66,.395,.62),'kite-captain':(.474,.80,.40,.415),'surfer':(.5,.40,.62,.585),'tower-breaker':(.5,.42,.355,.59),'nana-nitro':(.52,.46,.50,.54),'captain-crumbs':(.5,.5,.60,.50),'tina-torque':(.56,.5,.58,.52),
  'professor-puddle-small':(.475,.65,.43,.43),'lucky-lou-small':(.55,.56,.47,.50),'tina-torque-small':(.49,.52,.45,.50),'sir-floats-small':(.46,.62,.40,.44),'kevin-the-intern-small':(.5,.52,.50,.50)}
 def bust(im,b):
  W,H=im.size;Y,X=np.mgrid[:H,:W];a=np.asarray(im).copy();e=1-np.hypot((X/W-b[0])/b[2],(Y/H-b[1])/b[3]);a[...,3]=np.uint8(a[...,3]*np.clip(e*W*.4+.5,0,1));return Image.fromarray(a)

@@ -52,6 +52,8 @@ for _w, _n in (("battle", "The coast's second piece"), ("redwater", "Redwater's 
     LAYERS[_w + "_b"] = [f"music_{_w}_b_{k}" for k in NAMES]
     LABELS[_w + "_b"] = [_n, "Groove", "Drive", "Tune", "Wild", "Boss"]
 DEMOS = [
+    dict(file="demo/demo_homecars.wav", title="Five cars that are at home somewhere, with your eyes closed",
+         text="The snow cat, the popcorn harvester, the runaway piano, the lost luggage and the flying saucer all do the same short drive: standing, driving, boost, a jump with a landing, letting go, standing."),
     dict(file="demo/demo_newcars.wav", title="The five newest cars, with your eyes closed",
          text="New. The same short drive for each: standing, driving, boost, a jump, letting go. The lawnmower (0 s), the bumper car (14 s), the swan boat (27 s), the dragster (41 s) and the stretch limousine (55 s). The bumper car, the swan and the limousine have no gears, so their pitch just follows the speed."),
     dict(file="demo/demo_second.wav", title="The second piece for each map",

@@ -1160,6 +1160,41 @@ stretch_limo_land,effects,5,False,0.67,-21,1,150,5,True,Car: stretch limo,The li
 stretch_limo_pop,effects,6,False,0.38,-29,1,250,6,False,Car: stretch limo,Everything on the bar slides forward: clink.,Whenever you let go of the gas,,0
 limo_carpet_out,effects,2,False,1.67,-18.5,1,800,2,True,Car: stretch limo,"Red carpet: it rolls out, the photographers wake up, and somebody important waves.",The moment the trick starts,,0
 limo_carpet_rolls,effects,2,False,1.4,-20,1,500,3,True,Car: stretch limo,"The carpet rolls itself up, with everybody still on it.",When the end of the carpet starts to move,,0
+snow_cat_idle_loop,effects,1,True,4.0,-31,1,0,0,True,Car: snow cat,The cat stands and waits.,How to mix the three: see Engines,,0
+snow_cat_drive_loop,effects,1,True,4.0,-27.5,1,0,0,True,Car: snow cat,The cat drives.,How to mix the three: see Engines,,0
+snow_cat_full_loop,effects,1,True,4.0,-26,1,0,0,True,Car: snow cat,The cat goes flat out.,How to mix the three: see Engines,,0
+popcorn_harvester_idle_loop,effects,1,True,4.0,-30,1,0,0,True,Car: popcorn harvester,The harvester stands and waits.,How to mix the three: see Engines,,0
+popcorn_harvester_drive_loop,effects,1,True,4.0,-26.5,1,0,0,True,Car: popcorn harvester,The harvester drives.,How to mix the three: see Engines,,0
+popcorn_harvester_full_loop,effects,1,True,4.0,-25,1,0,0,True,Car: popcorn harvester,The harvester goes flat out.,How to mix the three: see Engines,,0
+runaway_piano_idle_loop,effects,1,True,4.0,-33,1,0,0,True,Car: runaway piano,The piano stands and waits.,How to mix the three: see Engines,,0
+runaway_piano_drive_loop,effects,1,True,4.0,-28.5,1,0,0,True,Car: runaway piano,The piano drives.,How to mix the three: see Engines,,0
+runaway_piano_full_loop,effects,1,True,4.0,-26.5,1,0,0,True,Car: runaway piano,The piano goes flat out.,How to mix the three: see Engines,,0
+lost_luggage_idle_loop,effects,1,True,4.0,-34,1,0,0,True,Car: lost luggage,The suitcase stands and waits.,How to mix the three: see Engines,,0
+lost_luggage_drive_loop,effects,1,True,4.0,-28.5,1,0,0,True,Car: lost luggage,The suitcase drives.,How to mix the three: see Engines,,0
+lost_luggage_full_loop,effects,1,True,4.0,-26.5,1,0,0,True,Car: lost luggage,The suitcase goes flat out.,How to mix the three: see Engines,,0
+flying_saucer_idle_loop,effects,1,True,4.0,-34,1,0,0,True,Car: flying saucer,The saucer stands and waits.,How to mix the three: see Engines,,0
+flying_saucer_drive_loop,effects,1,True,4.0,-29.5,1,0,0,True,Car: flying saucer,The saucer drives.,How to mix the three: see Engines,,0
+flying_saucer_full_loop,effects,1,True,4.0,-27.5,1,0,0,True,Car: flying saucer,The saucer goes flat out.,How to mix the three: see Engines,,0
+snow_cat_boost_start,effects,3,False,0.61,-20.5,1,200,4,True,Car: snow cat,Boost: somebody stepped on its tail.,,,0
+snow_cat_boost_loop,effects,1,True,3.0,-25,1,0,0,True,Car: snow cat,Boost: four paws at full gallop.,"On top of the purring while boosting. In 0.06 s, out 0.3 s",,0
+snow_cat_land,effects,5,False,0.36,-20.5,1,130,6,True,Car: snow cat,The cat lands on its feet. Of course it does.,Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing,,0
+snow_cat_pop,effects,6,False,0.26,-27.5,1,260,7,False,Car: snow cat,Prrt?,Whenever you let go of the gas,,0
+popcorn_harvester_boost_start,effects,3,False,0.92,-20,1,200,4,True,Car: popcorn harvester,Boost: the whole pan goes off at once.,,,0
+popcorn_harvester_boost_loop,effects,1,True,3.0,-24.5,1,0,0,True,Car: popcorn harvester,Boost: it rains popcorn.,"On top of the engine while boosting. In 0.06 s, out 0.3 s",,0
+popcorn_harvester_land,effects,5,False,0.58,-19.5,1,140,6,True,Car: popcorn harvester,"The harvester lands: a farm shed falls over, and popcorn rains on the roof.",Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing,,0
+popcorn_harvester_pop,effects,6,False,0.33,-26.5,1,200,8,False,Car: popcorn harvester,"Three late ones: pop, pop. Pop.",Whenever you let go of the gas,,0
+runaway_piano_boost_start,effects,3,False,0.77,-20.5,1,200,4,True,Car: runaway piano,Boost: one thumb from the lowest key to the highest.,,,0
+runaway_piano_boost_loop,effects,1,True,3.0,-24.5,1,0,0,True,Car: runaway piano,Boost: the left hand gives up and hammers.,"On top of the boogie while boosting. In 0.06 s, out 0.3 s",,0
+runaway_piano_land,effects,5,False,1.07,-19,1,150,5,True,Car: runaway piano,The piano lands. All 88 keys have something to say about it.,Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing,,0
+runaway_piano_pop,effects,6,False,0.54,-27.5,1,260,7,False,Car: runaway piano,A wrong note. She heard it.,Whenever you let go of the gas,,0
+lost_luggage_boost_start,effects,3,False,0.85,-21,1,200,4,True,Car: lost luggage,Boost: the zip flies open and something pushes from inside.,,,0
+lost_luggage_boost_loop,effects,1,True,3.0,-24.5,1,0,0,True,Car: lost luggage,"Boost: all four wheels wobble, as they always do.","On top of the wheels while boosting. In 0.05 s, out 0.3 s",,0
+lost_luggage_land,effects,5,False,0.4,-20,1,130,6,True,Car: lost luggage,The suitcase lands the way every suitcase lands.,Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing,,0
+lost_luggage_pop,effects,6,False,0.2,-28.5,1,200,8,False,Car: lost luggage,Zzip. Something was looking out.,Whenever you let go of the gas,,0
+flying_saucer_boost_start,effects,3,False,0.95,-21,1,200,4,True,Car: flying saucer,"Boost: up, up and a little tea over the edge.",,,0
+flying_saucer_boost_loop,effects,1,True,3.0,-25.5,1,0,0,True,Car: flying saucer,Boost: the wobble turns into a warble.,"On top of the hum while boosting. In 0.06 s, out 0.3 s",,0
+flying_saucer_land,effects,5,False,0.7,-21,1,140,6,True,Car: flying saucer,The best china lands. Nothing broke. Nearly nothing.,Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing,,0
+flying_saucer_pop,effects,6,False,0.4,-29,1,260,6,False,Car: flying saucer,The spoon goes once around the cup.,Whenever you let go of the gas,,0
 popcorn_fire,effects,9,False,0.17,-31,2,90,7,False,Weapons,Popcorn cannon: the cob spits a handful of kernels.,"Once per shot, however many kernels fly. Every 0.4 to 0.55 s for the whole round, so it stays soft",,0
 popcorn_pop,effects,12,False,0.11,-32,5,28,9,False,Weapons,Popcorn cannon: a kernel pops open on a surfer.,"On frame 1 of Pop_Burst. Eight kernels a shot make a crackle, never a machine gun",,0
 movie_tub_fall,effects,2,False,0.78,-28,1,1500,4,False,Mini evolutions,Movie Night: a tub of popcorn as big as a van is on its way down.,When the tub appears in the sky,,0

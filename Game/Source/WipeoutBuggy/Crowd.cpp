@@ -1615,8 +1615,8 @@ void ACrowd::Draw(float Dt)
 		}
 		else if (S.Mood == ESurferMood::Fly) Turn = Turn * FQuat(FVector::UpVector, FMath::DegreesToRadians(S.Spin * 0.35f));
 		Special.Stand(S, Turn, At);
-		const FTransform Tf(Turn * Art, At, FVector(S.Size));
-		const FTransform Was(Turn * Art, bStill ? At : At - (S.Pos - S.Was), FVector(S.Size));
+		FTransform Tf(Turn * Art, At, FVector(S.Size));
+		FTransform Was(Turn * Art, bStill ? At : At - (S.Pos - S.Was), FVector(S.Size));
 
 		const FVector SeenPos = Special.SeenAt(S);
 		const bool bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, SeenPos, 350.f, 0.22f);
@@ -1639,13 +1639,15 @@ void ACrowd::Draw(float Dt)
 			Special.Pose(S, A, B, Blend);
 			Fresh.Pose(S, A, B, Blend);
 		}
-		const float Fade = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
+		const float Left = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
+		float Fade = Left;
+		if (Fade < 1.f && FClearFight::Shrinks()) FClearFight::Shrink(Fade, Tf, &Was);
 		const float Ice = Icy(S);
 		if (bBlobShadows && !S.Info->bBoss && RawDist < 9000.f)
 		{
 			const float BlobScale = K.Wide * S.Size * 0.36f;
 			const FTransform BlobTf(FQuat::Identity, FVector(At.X, At.Y, At.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
-			StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, Fade * 0.55f, 0.f });
+			StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, Left * 0.55f, 0.f });
 		}
 		if (bFarCards && !S.Info->bBoss && RawDist > 2800.f)
 		{

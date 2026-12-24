@@ -2,6 +2,7 @@
 #include "CarModels.h"
 #include "CarCart.h"
 #include "CarsNew.h"
+#include "CarsHome.h"
 #include "BuggyTuning.h"
 #include "GameData.h"
 #include "Misc/PackageName.h"
@@ -105,7 +106,7 @@ namespace
 
 	const TArray<FCarModel>& All()
 	{
-		static const TArray<FCarModel> List = { MakeBuggy(), MakeMotorcycle(), MakeMonsterTruck(), MakeShoppingCart(), MakeLawnmower(), MakeBumperCar(), MakeSwanBoat(), MakeDragster(), MakeStretchLimo() };
+		static const TArray<FCarModel> List = { MakeBuggy(), MakeMotorcycle(), MakeMonsterTruck(), MakeShoppingCart(), MakeLawnmower(), MakeBumperCar(), MakeSwanBoat(), MakeDragster(), MakeStretchLimo(), MakeSnowCat(), MakePopcornHarvester(), MakeRunawayPiano(), MakeLostLuggage(), MakeFlyingSaucer() };
 		return List;
 	}
 }

@@ -110,6 +110,8 @@ public:
 	// ---- for the F1 menu
 	/** A number from data/finds.csv, or what the menu made of it. */
 	static float Num(FName Name);
+	/** The same for a name written in the code, Num("CastleSeconds"), which is read once. See KeptNumbers.h. */
+	static float Num(const ANSICHAR* Name);
 	static void SetNum(FName Name, float To);
 	/** Starts without waiting for a wave, and counts as often as you like. */
 	static inline bool bAlways = false;

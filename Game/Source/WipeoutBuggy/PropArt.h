@@ -82,11 +82,14 @@ private:
 		FBox CachedBox = FBox(ForceInit);
 		FVector CachedCenter = FVector::ZeroVector;
 		FVector CachedExtent = FVector::ZeroVector;
-		bool bShadow = true, bAsked = false, bActive = false;
+		bool bShadow = true, bAsked = false, bActive = false, bBlends = false;
 	};
 	FPiece* FindPiece(FName Piece);
 	const FPiece* FindPiece(FName Piece) const;
 	float Frame(const FPiece& P, FName Clip, float Time) const;
+	static bool IsGlass(const FPiece& P);
+	static bool CanShrink(const FPiece& P);
+	void Blend(FName Name, FPiece& P);
 	TMap<FName, FPiece> Pieces;
 	TArray<FPiece*> ActivePieces;
 	FName LastPieceName;

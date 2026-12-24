@@ -31,6 +31,8 @@ public:
 	static inline bool bOn = true;
 	/** A number from data/race_rules.csv, or what the menu made of it. */
 	static float Num(FName Name);
+	/** The same for a name written in the code, Num("ShipLean"), which is made into a name once. See KeptNumbers.h. */
+	static float Num(const ANSICHAR* Name);
 	static void SetNum(FName Name, float To);
 
 private:

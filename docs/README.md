@@ -41,6 +41,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [road-items.md](road-items.md) | Items you throw from the car |
 | [new-cars.md](new-cars.md) | Five more cars: looks, tricks, sizes and numbers |
 | [new-car-code.md](new-car-code.md) | How to put those five cars into the game, and how to test them |
+| [home-cars.md](home-cars.md) | Five cars and drivers that are at home on one map each: what they feel there, their numbers, and how to put them in |
 | [nonstop-waves.md](nonstop-waves.md) | How waves come by themselves, and what happened to the break |
 | [endless.md](endless.md) | Endless mode and its silly reactions |
 | [first-round.md](first-round.md) | The first round for a new player |
@@ -146,4 +147,5 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [race-speed.md](race-speed.md) | What a race holds and costs, the switches that price each thing in it, and lighter spectators |
 | [speed-light-and-shadows.md](speed-light-and-shadows.md) | Cheaper light, shadows and picture steps: tests for the PC, one line each. Suggestions from the cloud, 24 December |
 | [speed-old-maps.md](speed-old-maps.md) | What Redwater and the dam draw, counted |
+| [map-speed.md](map-speed.md) | What the hard moment late in a round costs on each of the eight maps, which new map is the heaviest and why, and two small cheaper ways for the cruise ship's loungers and the shrines' numbers. Counted in the cloud, 24 December |
 | [one-paint/](one-paint/README.md) | What a texture can replace: many paints made into one. Ranked list, tools and hooks for the F1 switches |

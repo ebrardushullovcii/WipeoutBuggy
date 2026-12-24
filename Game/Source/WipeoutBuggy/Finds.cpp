@@ -7,6 +7,7 @@
 #include "EngineUtils.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "KeptNumbers.h"
 #include "LootField.h"
 #include "MapTables.h"
 #include "Misc/PackageName.h"
@@ -70,6 +71,21 @@ float AFinds::Num(FName Name)
 	if (const float* Mine = Changed.Find(Name)) return *Mine;
 	const FDataRow* R = FGameData::Get().Table("finds").Find(Name);
 	return R ? R->Num("Value") : 0.f;
+}
+
+/** The same for a name written in the code. What the F1 menu made of it counts at once. The table's number is text in a cell, and stays the same until the tables are read again. */
+float AFinds::Num(const ANSICHAR* Name)
+{
+	static FKeptNumbers Once;
+	FKeptNumbers::FOne* One = Once.One(Name);
+	if (!One) return Num(FName(Name));
+	if (const float* Mine = Changed.Find(One->Name)) return *Mine;
+	if (!One->IsFresh())
+	{
+		const FDataRow* R = FGameData::Get().Table("finds").Find(One->Name);
+		One->Keep(R ? R->Num("Value") : 0.f);
+	}
+	return One->Value;
 }
 
 void AFinds::SetNum(FName Name, float To)
