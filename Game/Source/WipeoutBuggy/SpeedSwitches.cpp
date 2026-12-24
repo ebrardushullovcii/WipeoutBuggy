@@ -10,7 +10,9 @@
 #include "CrowdFast.h"
 #include "Dom/JsonObject.h"
 #include "DynamicRHI.h"
+#include "Engine/Engine.h"
 #include "Engine/ExponentialHeightFog.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/SkyLight.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -44,6 +46,7 @@
 #include "TowerArt.h"
 #include "TunePanel.h"
 #include "UObject/UObjectIterator.h"
+#include "UnrealClient.h"
 #include "WeaponCalm.h"
 #include "Wildlife.h"
 
@@ -311,6 +314,7 @@ namespace SpeedParts
 		TArray<FString> Entries;
 		FString(VarsStr).ParseIntoArray(Entries, TEXT("|"));
 		static TMap<FString, FString> SavedOriginals;
+		static TMap<FString, EConsoleVariableFlags> SavedSetBy;
 		for (const FString& Entry : Entries)
 		{
 			FString VarName = Entry, FixedVal;
@@ -321,23 +325,30 @@ namespace SpeedParts
 				UE_LOG(LogTemp, Warning, TEXT("SpeedSwitches: CVar not found: %s"), *VarName);
 				continue;
 			}
+			const EConsoleVariableFlags CurSetBy = EConsoleVariableFlags(CVar->GetFlags() & ECVF_SetByMask);
 			if (!bRestore && !SavedOriginals.Contains(VarName))
 			{
 				SavedOriginals.Add(VarName, CVar->GetString());
+				SavedSetBy.Add(VarName, CurSetBy);
 			}
 			if (bRestore)
 			{
+				CVar->Unset(ECVF_SetByConsole, "WipeoutSpeed");
 				CVar->Unset(ECVF_SetByCode, "WipeoutSpeed");
 				FString OrigVal;
+				EConsoleVariableFlags OrigSetBy = ECVF_SetByCode;
+				SavedSetBy.RemoveAndCopyValue(VarName, OrigSetBy);
 				if (SavedOriginals.RemoveAndCopyValue(VarName, OrigVal) && CVar->GetString() != OrigVal)
 				{
-					CVar->Set(*OrigVal, ECVF_SetByCode, "WipeoutSpeed");
+					const EConsoleVariableFlags RestoreFlag = OrigSetBy > ECVF_SetByCode ? OrigSetBy : ECVF_SetByCode;
+					CVar->Set(*OrigVal, RestoreFlag, "WipeoutSpeed");
 				}
 			}
 			else
 			{
 				const FString ValStr = bHasFixed ? FixedVal : FString::SanitizeFloat(ChoiceVal, 0);
-				CVar->Set(*ValStr, ECVF_SetByCode, "WipeoutSpeed");
+				const EConsoleVariableFlags UseFlag = CurSetBy > ECVF_SetByCode ? CurSetBy : ECVF_SetByCode;
+				CVar->Set(*ValStr, UseFlag, "WipeoutSpeed");
 			}
 		}
 	}
@@ -748,6 +759,22 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("Size", TEXT("Picture"), TEXT("Picture: render resolution (fill check)"), TEXT("r.ScreenPercentage"),
 		{ { TEXT("83%"), 83.f }, { TEXT("67%"), 67.f }, { TEXT("50%"), 50.f } }, true, true, 3);
 
+	// ================================================================ 7b. RESOLUTION x TSR HISTORY MATRIX (-SpeedCompare=resolutions)
+	AddVar("Res100Tsr200", TEXT("Resolutions"), TEXT("Res: 100% + TSR history 200%"),
+		TEXT("r.ScreenPercentage=100|r.TSR.History.ScreenPercentage=200"), { { TEXT("100% / TSR 200%"), 1.f } }, false, true);
+	AddVar("Res77Tsr100", TEXT("Resolutions"), TEXT("Res: 77% (1478x832) + TSR history 100%"),
+		TEXT("r.ScreenPercentage=77|r.TSR.History.ScreenPercentage=100"), { { TEXT("77% / TSR 100%"), 1.f } }, false, true);
+	AddVar("Res77Tsr200", TEXT("Resolutions"), TEXT("Res: 77% (1478x832) + TSR history 200%"),
+		TEXT("r.ScreenPercentage=77|r.TSR.History.ScreenPercentage=200"), { { TEXT("77% / TSR 200%"), 1.f } }, false, true);
+	AddVar("Res75Tsr100", TEXT("Resolutions"), TEXT("Res: 75% (1440x810) + TSR history 100%"),
+		TEXT("r.ScreenPercentage=75|r.TSR.History.ScreenPercentage=100"), { { TEXT("75% / TSR 100%"), 1.f } }, false, true);
+	AddVar("Res75Tsr200", TEXT("Resolutions"), TEXT("Res: 75% (1440x810) + TSR history 200%"),
+		TEXT("r.ScreenPercentage=75|r.TSR.History.ScreenPercentage=200"), { { TEXT("75% / TSR 200%"), 1.f } }, false, true);
+	AddVar("Res67Tsr100", TEXT("Resolutions"), TEXT("Res: 67% (1286x724) + TSR history 100%"),
+		TEXT("r.ScreenPercentage=67|r.TSR.History.ScreenPercentage=100"), { { TEXT("67% / TSR 100%"), 1.f } }, false, true);
+	AddVar("Res67Tsr200", TEXT("Resolutions"), TEXT("Res: 67% (1286x724) + TSR history 200%"),
+		TEXT("r.ScreenPercentage=67|r.TSR.History.ScreenPercentage=200"), { { TEXT("67% / TSR 200%"), 1.f } }, false, true);
+
 	// ================================================================ 8. PHYSICS
 	AddOff("CarPhysics", TEXT("Physics"), TEXT("Physics: buggy simulation & tick"), [](bool bOff) { FSpeedLab::bNoCarPhysics = bOff; });
 	AddOff("WorldPhysics", TEXT("Physics"), TEXT("Physics: loose bodies & car-crowd collisions"), [](bool bOff)
@@ -975,11 +1002,20 @@ bool FSpeedSwitches::StartCompare(const FString& Scene)
 	Steps.Reset();
 	ActiveBlock = INDEX_NONE;
 	ActiveStep = INDEX_NONE;
+	ShotsDir.Reset();
+	bBaseShotTaken = false;
+	LastShotStep = INDEX_NONE;
+	ShotSkipFrames = 0;
 	FString Names;
 	if (!FParse::Value(FCommandLine::Get(), TEXT("SpeedCompare="), Names)) return false;
 	BlockSeconds = 2.0f;
 	FParse::Value(FCommandLine::Get(), TEXT("SpeedCompareSeconds="), BlockSeconds);
 	BlockSeconds = FMath::Clamp(BlockSeconds, 1.2f, 30.f);
+	if (FParse::Value(FCommandLine::Get(), TEXT("SpeedShots="), ShotsDir))
+	{
+		ShotsDir = ShotsDir.TrimQuotes();
+		if (!ShotsDir.IsEmpty()) IFileManager::Get().MakeDirectory(*ShotsDir, true);
+	}
 
 	TArray<FString> Wanted;
 	Names.ParseIntoArray(Wanted, TEXT("+"));
@@ -988,6 +1024,7 @@ bool FSpeedSwitches::StartCompare(const FString& Scene)
 	const bool bSwitchesOnly = Names.Equals(TEXT("switches"), ESearchCase::IgnoreCase) || Names.Equals(TEXT("ops"), ESearchCase::IgnoreCase);
 	const bool bHudOnly = Names.Equals(TEXT("hud"), ESearchCase::IgnoreCase);
 	const bool bRenderOnly = Names.Equals(TEXT("render"), ESearchCase::IgnoreCase);
+	const bool bResolutionsOnly = Names.Equals(TEXT("resolutions"), ESearchCase::IgnoreCase) || Names.Equals(TEXT("res"), ESearchCase::IgnoreCase);
 	const bool bGroupsOnly = Names.Equals(TEXT("groups"), ESearchCase::IgnoreCase);
 	const bool bOffscreenOnly = Names.Equals(TEXT("offscreen"), ESearchCase::IgnoreCase);
 
@@ -1004,6 +1041,7 @@ bool FSpeedSwitches::StartCompare(const FString& Scene)
 		else if (bCostMap) { bMatch = Sw.bInCostMap || Sw.bOptimization; bSingleChoice = true; WantedChoice = FMath::Clamp(Sw.CostMapChoice, 1, FMath::Max(Sw.Choices.Num() - 1, 1)); }
 		else if (bHudOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("HUD")) == 0; bSingleChoice = true; }
 		else if (bRenderOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("Picture")) == 0; }
+		else if (bResolutionsOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("Resolutions")) == 0; bSingleChoice = true; }
 		else if (bGroupsOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("Groups")) == 0; bSingleChoice = true; }
 		else if (bOffscreenOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("Offscreen")) == 0; bSingleChoice = true; }
 		else
@@ -1068,8 +1106,36 @@ void FSpeedSwitches::CompareFrame(float Clock, float FrameMs, float GameMs, floa
 	}
 
 	// Skip initial settle time after a switch transition so stale pipelined frames do not pollute the block.
+	const float BlockClock = Clock - GlobalBlock * BlockSeconds;
+	if (!ShotsDir.IsEmpty())
+	{
+		if (StepIdx == 0 && SubIdx == 0 && !bBaseShotTaken && BlockClock >= BlockSeconds - 0.12f)
+		{
+			bBaseShotTaken = true;
+			const FString ShotPath = ShotsDir / FString::Printf(TEXT("%s-Baseline.png"), *SceneName);
+			FScreenshotRequest::RequestScreenshot(ShotPath, false, false);
+			ShotSkipFrames = 3;
+			UE_LOG(LogTemp, Display, TEXT("SpeedCompare shot: %s"), *ShotPath);
+			return;
+		}
+		if (SubIdx == 2 && LastShotStep != StepIdx && BlockClock >= BlockSeconds - 0.12f)
+		{
+			LastShotStep = StepIdx;
+			const FSpeedSwitch& ShotSw = All()[Steps[StepIdx].Switch];
+			const FString ShotPath = ShotsDir / FString::Printf(TEXT("%s-%s.png"), *SceneName, *ShotSw.Key.ToString());
+			FScreenshotRequest::RequestScreenshot(ShotPath, false, false);
+			ShotSkipFrames = 3;
+			UE_LOG(LogTemp, Display, TEXT("SpeedCompare shot: %s"), *ShotPath);
+			return;
+		}
+	}
+	if (ShotSkipFrames > 0)
+	{
+		--ShotSkipFrames;
+		return;
+	}
 	const float SettleSec = FMath::Min(BlockSeconds * 0.35f, 0.7f);
-	if (Clock - GlobalBlock * BlockSeconds < SettleSec) return;
+	if (BlockClock < SettleSec) return;
 
 	FHalfBlock& Blk = Steps[StepIdx].Blocks[SubIdx];
 	const double Vals[MNum] = { FrameMs, GameMs, DrawMs, GpuMs, RhiMs, UnnamedMs, double(DrawCalls), double(Primitives) };
@@ -1204,6 +1270,35 @@ void FSpeedSwitches::EndCompare(const FString& Tag)
 	Root->SetStringField(TEXT("scene"), SceneName);
 	Root->SetNumberField(TEXT("block_seconds"), BlockSeconds);
 	Root->SetNumberField(TEXT("count"), Rows.Num());
+	{
+		int32 OutResX = 1920, OutResY = 1080;
+		FParse::Value(FCommandLine::Get(), TEXT("ResX="), OutResX);
+		FParse::Value(FCommandLine::Get(), TEXT("ResY="), OutResY);
+		if (GEngine && GEngine->GameViewport)
+		{
+			FVector2D VSize = FVector2D::ZeroVector;
+			GEngine->GameViewport->GetViewportSize(VSize);
+			if (VSize.X > 1.0 && VSize.Y > 1.0)
+			{
+				OutResX = FMath::RoundToInt(VSize.X);
+				OutResY = FMath::RoundToInt(VSize.Y);
+			}
+		}
+		const IConsoleVariable* CVarSp = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
+		const IConsoleVariable* CVarRq = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.ResolutionQuality"));
+		const IConsoleVariable* CVarTsr = IConsoleManager::Get().FindConsoleVariable(TEXT("r.TSR.History.ScreenPercentage"));
+		const float ScreenPct = CVarSp ? CVarSp->GetFloat() : 0.f;
+		const float ResQual = CVarRq ? CVarRq->GetFloat() : 0.f;
+		const float TsrHistPct = CVarTsr ? CVarTsr->GetFloat() : 0.f;
+		const float EffectivePct = ScreenPct > 0.f ? ScreenPct : ResQual;
+		Root->SetNumberField(TEXT("res_x"), OutResX);
+		Root->SetNumberField(TEXT("res_y"), OutResY);
+		Root->SetNumberField(TEXT("screen_percentage"), Round2(ScreenPct));
+		Root->SetNumberField(TEXT("resolution_quality"), Round2(ResQual));
+		Root->SetNumberField(TEXT("tsr_history_pct"), Round2(TsrHistPct));
+		Root->SetNumberField(TEXT("internal_res_x"), EffectivePct > 0.f ? FMath::RoundToInt(OutResX * EffectivePct / 100.f) : 0);
+		Root->SetNumberField(TEXT("internal_res_y"), EffectivePct > 0.f ? FMath::RoundToInt(OutResY * EffectivePct / 100.f) : 0);
+	}
 	Root->SetArrayField(TEXT("compared"), JsonList);
 
 	FString Text;
