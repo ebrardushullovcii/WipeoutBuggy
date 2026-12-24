@@ -214,6 +214,7 @@ Blue lines differ from the default.
 | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
 | Merge numbers | Every number of these effects, such as how many sharks swim around the tank, or how far the dancer throws your car |
 | Speed test | Run any of the five fixed speed scenes (fullest wave on each map, 35 finished towers in one picture, 6 merged weapons in the thickest crowd) or all five in about two minutes, read average, worst 1%, longest frame and game/draw/GPU times on screen, stop early, change scene length, unlock the fixed camera. Four more scenes with 400, 700, 1,000 and 1,500 surfers and 45 towers. "Show where the time goes" lists the most expensive parts of a frame while you play |
+| Engine & picture | Live side-by-side switches for TSR history resolution (100% vs 200%), TSR update and anti-aliasing quality, 32-bit vs 64-bit scene color, water reflection mode/quality/color size, ambient occlusion detail and quality, translucency light grid and blur, volumetric fog, anisotropic materials, software variable-rate shading, texture streaming pool size, and garbage collection interval / between-wave cleanup |
 | Sound | How loud the engine, music and everything else is, and the pause between two lines of a driver |
 
 New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.
@@ -255,6 +256,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | The loose pieces of the bosses on the new maps: butter, eggs, suitcases, cheese and the old lady | `.\Import-Bosses.ps1`. The bosses themselves come with `.\Import-Weapons.ps1` |
 | Changed the code | `.\Build.ps1` |
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
+| Make the fast Shipping playable game (add `-NoSwap` to keep it in `PackagedNew`) | `.\Build.ps1 -Package -Shipping` |
 | Make it, but try it before it replaces the desktop version | `.\Build.ps1 -Package -NoSwap`, then `.\Build.ps1 -Swap` |
 | Repeat the check of a waiting version | `.\Build.ps1 -Check` |
 | Take a version although it failed its check | `.\Build.ps1 -Swap -Anyway` |
