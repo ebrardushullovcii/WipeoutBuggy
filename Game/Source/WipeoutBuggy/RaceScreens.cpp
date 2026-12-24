@@ -42,6 +42,24 @@ void SRaceScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	Me = Race ? Race->GetPlayer() : nullptr;
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y;
 	if (Me) ShownBoost = FMath::FInterpTo(ShownBoost, Me->State().Boost, Dt, 12.f);
+	if (Me && Race->GetTrack()) Watch();
+}
+
+void SRaceScreens::Watch()
+{
+	using ESign = FCalmScreen;
+	const float Clock = Race->GetClock(), Length = FMath::Max(Race->GetTrack()->Length, 1.f), Left = Length - Me->Spot.S;
+	Signs.Want(ESign::Health, Race->GetHurtAge() < .3f || Me->Health < Me->MostHealth * .5f);
+	Signs.Want(ESign::Place, Race->GetPlaceAge() < .35f);
+	const float Boost = Me->State().Boost;
+	Signs.Want(ESign::Boost, Boost < BoostWas - .0001f || (Boost > .99f && BoostWas <= .99f));
+	BoostWas = Boost;
+	// The course: before the start, after every quarter, and on the last stretch
+	Signs.Watch(ESign::Course, FMath::Clamp(FMath::FloorToInt(Me->Spot.S / Length * 4.f), 0, 3));
+	Signs.Want(ESign::Course, Clock < 0.f || Left < 300.f || Race->IsWrongWay());
+	Signs.Want(ESign::Points, Race->GetScoreAge() < .3f);
+	Signs.Want(ESign::Item, Me->Item != ERaceItem::None);
+	Signs.Step(Owner.Get(), Dt, !IsModal());
 }
 
 int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
@@ -58,7 +76,21 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		for (int32 i = 0; i < 26; ++i) P.Circle({ i * W / 25.f, Top + 50.f + 14.f * FMath::Sin(i * 1.9f + (float)Now * 9.f) }, 52, i % 2 ? WaterLight : Foam);
 	}
 	const bool bFlight = ARaceFlight::Paint(P, Race->GetWorld(), W, H);
-	if (Race->GetPhase() != ERacePhase::Done) { if (!bFlight) Racing(P); }
+	if (Race->GetPhase() != ERacePhase::Done)
+	{
+		if (!bFlight)
+		{
+			// The player's own HUD size, as in RoundScreens.
+			SRaceScreens* Self = const_cast<SRaceScreens*>(this);
+			const float Full = W, FullH = H, K = FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f));
+			Self->W = Full / K; Self->H = FullH / K;
+			FPainter Q = P.Group({ 0, 0 }, { W, H }, K, 0.f, { 0, 0 });
+			Q.Thin = K;
+			if (FCalmScreen::IsOn()) RacingCalm(Q); else Racing(Q);
+			Self->W = Full; Self->H = FullH;
+			P.Layer = Q.Layer;
+		}
+	}
 	else if (Race->GetDoneAge() > 1.2f) Result(P);
 	if (Settings.IsOpen()) Settings.Paint(P, W, H, Dt);
 	else if (Owner.IsValid() && Owner->IsStopped()) Pause(P);
@@ -78,7 +110,44 @@ void SRaceScreens::Racing(const FPainter& P) const
 	Item(P);
 	Edges(P);
 	Count(P);
+	Call(P);
+	WrongWay(P);
+}
 
+void SRaceScreens::RacingCalm(const FPainter& P) const
+{
+	using ESign = FCalmScreen;
+	const float K = FCalmScreen::Size;
+	// As in SRoundScreens::DriveCalm: the whole sheet shrinks into the corner a sign belongs to.
+	const auto On = [&](FVector2f Corner, float Down, float Alpha, TFunctionRef<void(const FPainter&)> Paint, float By)
+	{
+		if (Alpha < .01f) return;
+		FPainter Q = P.Group({ 0.f, Down * By }, { W, H }, By, 0.f, Corner).Faded(Alpha);
+		Q.Thin = P.Thin * By;
+		Paint(Q);
+		P.Layer = Q.Layer;
+	};
+	const FVector2f TopLeft(0.f, 0.f), TopRight(1.f, 0.f), LowLeft(0.f, 1.f), LowRight(1.f, 1.f);
+	On(TopLeft, 0.f, Signs.Shown(ESign::Place), [this](const FPainter& Q) { PlaceSign(Q); }, K * .85f);
+	// Top right, one under the other: points, course, and the last two things that happened
+	const float PointsIn = Signs.Room(ESign::Points), CourseIn = MapSpot == MapNowhere ? 0.f : Signs.Room(ESign::Course), CourseSeen = MapSpot == MapNowhere ? 0.f : Signs.Shown(ESign::Course), CourseDown = 128.f * (PointsIn - 1.f);
+	On(TopRight, 0.f, Signs.Shown(ESign::Points), [this](const FPainter& Q) { Points(Q); }, K);
+	if (MapSpot == MapMiddle) On({ .5f, 0.f }, 0.f, CourseSeen, [this](const FPainter& Q) { TrackSign(Q); }, K);
+	else On(TopRight, CourseDown, CourseSeen, [this](const FPainter& Q) { TrackSign(Q); }, K);
+	const float FeedTop = 28.f + 128.f * PointsIn + (MapSpot == MapRight ? (MapSign().Size.Y + 16.f) * CourseIn : 0.f);
+	On(TopRight, 0.f, 1.f, [this, FeedTop](const FPainter& Q) { Feed(Q, W - 30.f, FeedTop, false, 2); }, K);
+
+	On(LowLeft, 0.f, Signs.Shown(ESign::Health), [this](const FPainter& Q) { LifeRing(Q); }, K);
+	On(LowLeft, 0.f, Signs.Shown(ESign::Boost), [this](const FPainter& Q) { BoostBoard(Q); }, K);
+	On(LowLeft, 0.f, 1.f, [this](const FPainter& Q) { Call(Q); }, K);
+	On({ .5f, 0.f }, 60.f, 1.f, [this](const FPainter& Q) { WrongWay(Q); }, K);
+	On(LowRight, 0.f, Signs.Shown(ESign::Item), [this](const FPainter& Q) { Item(Q); }, K * .9f);
+	Edges(P);
+	Count(P);
+}
+
+void SRaceScreens::Call(const FPainter& P) const
+{
 	const float T = Race->GetCallAge();
 	if (T < 1.9f && !Race->GetCall().IsEmpty())
 	{
@@ -88,6 +157,10 @@ void SRaceScreens::Racing(const FPainter& P) const
 		if (T > .18f) C.Text(Race->GetCallSub(), { 8, 74 }, EFont::Black, 40, Cream, EAlign::Left, 5);
 		P.Layer = C.Layer;
 	}
+}
+
+void SRaceScreens::WrongWay(const FPainter& P) const
+{
 	if (Race->IsWrongWay())
 	{
 		const FVector2f At(W * .5f - 230, 330);
@@ -102,8 +175,9 @@ void SRaceScreens::PlaceSign(const FPainter& P0) const
 	float An = 0.f; const float Sc = Race->GetPlaceAge() < .35f ? FMath::Lerp(1.f, Slam(Race->GetPlaceAge() / .35f, An), .25f) : 1.f;
 	const FPainter P = P0.Group({ 30, 28 }, { 330, 226 }, Sc, 0.f);
 	const FLinearColor C = bFirst ? Ink : Cream;
-	P.Plate(bFirst ? EPlate::Mustard : EPlate::Red, { 0, 0 }, { 330, 226 });
-	for (int32 y = 0; y < 2; ++y) for (int32 x = 0; x < 18; ++x) P.Fill({ 12.f + x * 17, 180.f + y * 17 }, { 17, 17 }, (x + y) % 2 ? Cream : Ink);
+	const bool bFew = FCalmScreen::IsOn();
+	P.Plate(bFirst ? EPlate::Mustard : EPlate::Red, { 0, 0 }, { 330.f, bFew ? 184.f : 226.f });
+	if (!bFew) for (int32 y = 0; y < 2; ++y) for (int32 x = 0; x < 18; ++x) P.Fill({ 12.f + x * 17, 180.f + y * 17 }, { 17, 17 }, (x + y) % 2 ? Cream : Ink);
 	P.Text(FString::FromInt(Me->Place), { 30, -18 }, EFont::Sign, 164, C);
 	const float Nx = bFirst ? 140 : 164;
 	P.Text(Ends[FMath::Clamp(Me->Place, 0, 8)], { Nx, 22 }, EFont::Sign, 50, C);
@@ -200,12 +274,18 @@ void SRaceScreens::Points(const FPainter& P) const
 	P.Text(TEXT("STYLE POINTS"), At + FVector2f(104, 14), EFont::ExtraBold, 24);
 	P.Text(N, At + FVector2f(104, 36), EFont::Black, 56);
 	P.Text(Of, At + FVector2f(104 + Nw + 12, 63), EFont::ExtraBold, 28);
+	if (FCalmScreen::IsOn()) return;
 	// News hangs under the points. With the map there, it hangs beside both and drops in from above.
 	const bool bBeside = MapSpot == MapRight;
-	const float Right = bBeside ? FMath::Min(MapSign().At.X, At.X) - 16 : W - 30;
-	float Y = bBeside ? 28 : 28 + 112 + 24;
+	Feed(P, bBeside ? FMath::Min(MapSign().At.X, At.X) - 16 : W - 30, bBeside ? 28 : 28 + 112 + 24, bBeside, 3);
+}
+
+void SRaceScreens::Feed(const FPainter& P, float Right, float Top, bool bBeside, int32 Most) const
+{
+	float Y = Top;
 	for (const FRaceFeed& F : Race->GetFeed())
 	{
+		if (--Most < 0) break;
 		const float Tw = Measure(F.Text, Font(EFont::ExtraBold, 28)).X, Vw = F.Worth.IsEmpty() ? 0.f : Measure(F.Worth, Font(EFont::Black, 32)).X + 14;
 		const float Pw = Tw + Vw + 40, In = 1.f - EaseOut(F.Age / .3f);
 		const FPainter Q = P.Faded(FMath::Clamp((3.5f - F.Age) * 4.f, 0.f, 1.f));
@@ -218,7 +298,9 @@ void SRaceScreens::Points(const FPainter& P) const
 	}
 }
 
-void SRaceScreens::CarCorner(const FPainter& P) const
+void SRaceScreens::CarCorner(const FPainter& P) const { LifeRing(P); BoostBoard(P); }
+
+void SRaceScreens::LifeRing(const FPainter& P) const
 {
 	const float Hp = FMath::Max(Me->Health, 0.f) / FMath::Max(Me->MostHealth, 1.f) * 100.f;
 	const bool bLow = Hp <= 30.f;
@@ -228,7 +310,10 @@ void SRaceScreens::CarCorner(const FPainter& P) const
 	if (bLow) P.Circle(Ring + FVector2f(104, 104), 58, DarkRed);
 	P.Image(FChallenges::Icon(Race->GetDriver(), true, bLow || Race->GetHurtAge() < .8f), Ring + FVector2f(44, 40), { 121, 121 });
 	P.Text(FString::FromInt(FMath::CeilToInt(Hp - .01f)), Ring + FVector2f(104, 156), EFont::Black, 58, Cream, EAlign::Center, 5);
+}
 
+void SRaceScreens::BoostBoard(const FPainter& P) const
+{
 	const FVector2f Stack(248, H - 36 - 74);
 	const float Grow = ShownBoost > .99f ? 1.f + .03f * FMath::Sin(Now * 9.0) : 1.f;
 	const FPainter B = P.Group(Stack, { 356, 74 }, Grow);
@@ -241,7 +326,7 @@ void SRaceScreens::CarCorner(const FPainter& P) const
 		static TSharedPtr<FSlateBrush> Part;
 		if (!Part) Part = MakeShared<FSlateBrush>(*Picture(TEXT("boost-full")));
 		Part->SetUVRegion(FBox2f(FVector2f(0, 0), FVector2f(Cut, 1)));
-		FSlateDrawElement::MakeBox(B.Out, ++B.Layer, B.Geo.ToPaintGeometry(FVector2f(Whole.X * K * Cut, Whole.Y * K), FSlateLayoutTransform(FVector2f(-52 * K, -52 * K))), Part.Get(), ESlateDrawEffect::None, FLinearColor::White);
+		FSlateDrawElement::MakeBox(B.Out, ++B.Layer, B.Geo.ToPaintGeometry(FVector2f(Whole.X * K * Cut, Whole.Y * K), FSlateLayoutTransform(FVector2f(-52 * K, -52 * K))), Part.Get(), ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, B.Fade));
 	}
 	B.Text(TEXT("BOOST"), { 50, 19 }, EFont::Black, 30, Cream, EAlign::Left, 4);
 	P.Layer = B.Layer;
@@ -251,6 +336,7 @@ void SRaceScreens::Item(const FPainter& P) const
 {
 	const bool bHas = Me->Item != ERaceItem::None;
 	const FVector2f At(W - 28 - 252, H - 28 - 286);
+	if (!bHas && FCalmScreen::IsOn() && !Signs.IsPeeking() && FCalmScreen::When[FCalmScreen::Item] != FCalmScreen::Always) return; // an empty box says nothing
 	const FPainter Q = P.Faded(bHas ? 1.f : .6f);
 	Q.Fill(At + FVector2f(-5, 4), { 262, 262 }, Hex(0x0E1B28, .6f), 31);
 	Q.Fill(At - FVector2f(5, 5), { 262, 262 }, Ink, 31);
@@ -282,26 +368,37 @@ void SRaceScreens::Item(const FPainter& P) const
 void SRaceScreens::Edges(const FPainter& P) const
 {
 	const FMapSign M = MapSign();
-	for (const FRaceWarning& E : Race->GetWarnings())
+	// Few signs are smaller, and so is the room they need in the corners. What's about to hit goes before who's merely close.
+	const bool bFew = FCalmScreen::IsOn(), bMap = MapSpot == MapRight && (!bFew || Signs.Shown(FCalmScreen::Course) > .01f);
+	const float K = bFew ? FCalmScreen::Size : 1.f;
+	TArray<FRaceWarning> List = Race->GetWarnings();
+	if (bFew)
+	{
+		List.StableSort([](const FRaceWarning& X, const FRaceWarning& Y) { return X.bRed && !Y.bRed; });
+		if (List.Num() > FCalmScreen::Arrows) List.SetNum(FCalmScreen::Arrows);
+	}
+	for (const FRaceWarning& E : List)
 	{
 		const float Angle = FRotator::ClampAxis(E.Angle);
-		const float A = FMath::DegreesToRadians(Angle), Dx = FMath::Sin(A), Dy = -FMath::Cos(A), X0 = W * .5f, Y0 = H * .5f, L = 104, R = W - 104, Tp = 330, B = H - 104;
+		const float A = FMath::DegreesToRadians(Angle), Dx = FMath::Sin(A), Dy = -FMath::Cos(A), X0 = W * .5f, Y0 = H * .5f, L = 104 * K, R = W - 104 * K, Tp = 330 * K, B = H - 104 * K;
 		float T = 1e9f;
 		if (Dx > 0) T = FMath::Min(T, (R - X0) / Dx); if (Dx < 0) T = FMath::Min(T, (L - X0) / Dx); if (Dy > 0) T = FMath::Min(T, (B - Y0) / Dy); if (Dy < 0) T = FMath::Min(T, (Tp - Y0) / Dy);
 		float X = X0 + Dx * T, Y = Y0 + Dy * T;
 		if (Y > H - 330 && FMath::Abs(X - X0) < 330) X = X0 + (X <= X0 + 1 ? -200 : 330);
-		if (Y > H - 330 && X >= 590 && X < 710) X = 710;
-		if (X < 590 && Y > H - 470) Y = H - 470;
-		if (X > W - 420 && Y > H - 440) Y = H - 440;
-		if (X > W - 420 && Y < 430) Y = 430;
-		if (MapSpot == MapRight && X > M.At.X - 95) Y = FMath::Max(Y, M.At.Y + M.Size.Y + 95); // never on the map
-		if (X < 430 && Y < 370) Y = 370;
+		if (Y > H - 330 * K && X >= 590 * K && X < 710 * K) X = 710 * K;
+		if (X < 590 * K && Y > H - 470 * K) Y = H - 470 * K;
+		if (X > W - 420 * K && Y > H - 440 * K) Y = H - 440 * K;
+		if (X > W - 420 * K && Y < 430 * K) Y = 430 * K;
+		if (bMap && X > W - (W - M.At.X + 95) * K) Y = FMath::Max(Y, (M.At.Y + M.Size.Y + 95) * K); // never on the map
+		if (X < 430 * K && Y < 370 * K) Y = 370 * K;
 		const float Pulse = E.bRed ? 1.f + .07f * FMath::Sin(Now * 14.0) : 1.f;
-		const FVector2f C(X, Y);
-		P.Piece(E.bRed ? TEXT("edge-hit") : TEXT("edge-warn"), C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Angle);
-		if (E.Racer >= 0) P.Image(Face(*Race, Race->GetRacers()[E.Racer]), C - FVector2f(37, 37), { 74, 74 });
-		else P.Image(ItemPicture(E.Item), C - FVector2f(39, 41), { 78, 78 });
-		if (!E.Tag.IsEmpty()) P.Text(E.Tag, C + FVector2f(0, Angle > 120 && Angle < 240 ? -116 : 66), EFont::Black, 26, Cream, EAlign::Center, 4);
+		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K);
+		const FVector2f C(0, 0);
+		Q.Piece(E.bRed ? TEXT("edge-hit") : TEXT("edge-warn"), C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Angle);
+		if (E.Racer >= 0) Q.Image(Face(*Race, Race->GetRacers()[E.Racer]), C - FVector2f(37, 37), { 74, 74 });
+		else Q.Image(ItemPicture(E.Item), C - FVector2f(39, 41), { 78, 78 });
+		if (!E.Tag.IsEmpty()) Q.Text(E.Tag, C + FVector2f(0, Angle > 120 && Angle < 240 ? -116 : 66), EFont::Black, 26, Cream, EAlign::Center, 4);
+		P.Layer = Q.Layer;
 	}
 }
 

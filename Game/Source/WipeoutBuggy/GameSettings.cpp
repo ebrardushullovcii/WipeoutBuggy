@@ -43,6 +43,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "shake", TEXT("Screen shake"), TEXT("How much landings, hits and explosions move the camera."), 0, 100, 10, 100, TEXT("%") },
 			{ "level", TEXT("Keep the horizon level"), TEXT("The camera no longer leans with the car on hills. Helps against feeling sick."), 0, 1, 1, 0, TEXT(""), OnOff },
 			{ "calm", TEXT("Flashing and pulsing"), TEXT("Calm stops blinking edges, shaking signs and bouncing pictures. Danger still changes color."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Full") }, { 1, TEXT("Calm") } } },
+			{ "signs", TEXT("Signs while driving"), TEXT("Few: your health, and the rest only when it changes. Hold Tab, or left on the D-pad, to see it all."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Few") }, { 1, TEXT("Everything") } } },
 			{ "hud", TEXT("HUD size"), TEXT("Signs and gauges while driving. The game keeps them from touching each other."), 80, 120, 5, 100, TEXT("%") },
 			{ "danger", TEXT("Danger color"), TEXT("For crowds on the map and the screen edge. Pick what you see best on green."), 0, 2, 1, 0, TEXT(""), { { 0, TEXT("Red") }, { 1, TEXT("Pink") }, { 2, TEXT("White") } } },
 			{ "speed", TEXT("Game speed"), TEXT("Slows everything down in tower defense. You still earn all your points."), 70, 100, 10, 100, TEXT(""), { { 70, TEXT("70%") }, { 80, TEXT("80%") }, { 90, TEXT("90%") }, { 100, TEXT("100%") } } },
@@ -209,6 +210,7 @@ void FGameSettings::Apply(UWorld* World)
 	Live.bLevel = Num("level") != 0;
 	Live.bCalm = Num("calm") != 0;
 	Live.Hud = Num("hud") / 100.f;
+	Live.bFewSigns = Num("signs") == 0;
 	Live.Danger = Num("danger") == 1 ? Hex(0xFF4FA8) : Num("danger") == 2 ? FLinearColor::White : Sign::Red;
 	Live.Speed = Num("speed") / 100.f;
 	Live.bCountdown = Num("count") != 0;

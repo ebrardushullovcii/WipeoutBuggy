@@ -19,6 +19,7 @@
 | Change the camera, in a round | C | D-pad down |
 | Watch the crowd for as long as you hold it, in a round | V | Press the left stick (L3) |
 | Turn the view, with the free look camera | Mouse | Right stick |
+| See every sign for as long as you hold it | Tab | D-pad left |
 | Back on track | R | D-pad up |
 | Start the next wave early | Enter | View |
 | Build and upgrade towers | B | Y |
@@ -66,6 +67,7 @@ If a file is broken, the game goes back to the newest good one, keeps the broken
 
 Surfers come off the ships and walk to the water tank. Keep it from bursting for 5 waves. More roads open in waves 3, 4 and 5.
 
+- **The screen is calm.** Your health is always there, and every other sign comes when it matters. Hold Tab, or left on the D-pad, to see all of them. Rather have everything all the time? Settings, Comfort, "Signs while driving". Which sign comes when: [calm-screen.md](calm-screen.md).
 - **Waves come by themselves.** You have 20 seconds before the first one and about 6 between two. Enter starts the next one early. Rather decide yourself? Settings, Comfort, "Next wave".
 - **Your buggy** sends out a wave of its own whenever surfers are close. Driving into them works too, but it slows you down and hurts a little.
 - **Towers:** B stops time and lifts the camera. Pick a tower, then any place on the ground: green is fine, red says why not. Or the place first and then the tower. The marked squares are always good places. With a gamepad, the right stick moves the view and the tower goes in its middle. Every tower has two paths with 6 upgrades. Only one path can go past 2.
@@ -145,6 +147,7 @@ Blue lines differ from the default.
 | Beside the road | Only on Pipe Dream: whether big rocks stop you, and rocks, grass and the layers on the cliffs on or off, to see what they cost |
 | Pipe Dream's surprises | Only on Pipe Dream, see [pipe-dream-surprises.md](pipe-dream-surprises.md). The bathtub, the sneaking forest and the toll booth: each one on or off, race from just before it, set it off right now, how early it starts, its size, how many firs, and whether they wait for you or for the first car |
 | Race | Start from any point of the track, take any item, how fast the rivals are, how much they fight, how many mistakes they make, how much the pack stays together, how long item boxes stay away, whether rivals back out when stuck, how long they back up, how many seconds before a stuck car is rescued, how many rivals there are, bridges, endless life. Also the small map: on the right under the style points, at the top in the middle or nowhere, and how big it is |
+| Signs | Few signs while driving, or everything. All of them for 5 seconds. With few: how big they are, how long one stays, how many arrows there are, from which wave the throws, the trick and the small map come, and for every single sign: when it matters, always, or only with Tab |
 | Round | Waves by themselves or when you say so, the time before the first one and between two, how many may be left when the next one comes, whether it waits for a boss, start it now. Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave, how far away something has to be for an arrow, bosses in the preview, the lit road and the lines where surfers will walk while building, 100 XP for every tower's own bar, and how much faster towers close to the buggy fill theirs, and how much less damage they take close to the monster truck |
 | Crowd | The most surfers at once, who leaves the road, how far around they go, how big the groups are, how much they weave, calmer first waves, the bosses' shadows, how wide and how dark they are, how close big ones have to come to turn on a tower, 100 surfers at once |
 | Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, what stands under towers on a slope (this map's own, another map's, or a plain block), how far that stands above the ground, one wide base under merged towers, whether surfers go around towers, a freezer on the steepest place around the car, 5,000 XP |
