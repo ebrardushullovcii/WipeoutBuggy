@@ -35,7 +35,7 @@ export function load() {
   const need = (ok, msg) => { if (!ok) problems.push(msg); };
   for (const w of d.waves) need(enemy.has(w.Enemy) || ['MidBoss', 'EndBoss'].includes(w.Enemy), `waves ${w.Name}: no enemy ${w.Enemy}`);
   for (const e of d.enemies) need(e.BurstInto === 'None' || enemy.has(e.BurstInto), `enemies ${e.Name}: no enemy ${e.BurstInto}`);
-  for (const u of d.unlocks) { need(['Race', 'Tower', 'Driver'].includes(u.Kind), `unlocks ${u.Name}: unknown kind`); if (u.Kind === 'Driver') need(d.drivers.some(x => x.Name === u.Unlocks), `unlocks ${u.Name}: no driver ${u.Unlocks}`); }
+  for (const u of d.unlocks) { need(['Race', 'Tower', 'TowerSpot', 'Driver'].includes(u.Kind), `unlocks ${u.Name}: unknown kind`); if (u.Kind === 'Driver') need(d.drivers.some(x => x.Name === u.Unlocks), `unlocks ${u.Name}: no driver ${u.Unlocks}`); }
   for (const m of d.maps) { const n = d.wave_scaling.filter(w => w.Mode === m.WaveMode); need(n.length > 0 && n.every(w => d.waves.some(r => r.Mode === m.WaveMode && r.Wave === w.Wave)), `maps ${m.Name}: waves of ${m.WaveMode} are missing`); for (const t of ['map_roads', 'map_road_points', 'map_sites', 'map_loot_spots']) need(d[t].some(r => r.Map === m.Name), `maps ${m.Name}: nothing in ${t}`); }
   need(d.endless_waves.every((e, i) => e.Step === i + 1), 'endless_waves: the steps must count up from 1');
   for (const w of d.waves) if (w.Mode !== 'Off') need(d.wave_scaling.some(r => r.Mode === w.Mode && r.Wave === w.Wave), `waves ${w.Name}: no ${w.Mode} wave ${w.Wave} in wave_scaling`);

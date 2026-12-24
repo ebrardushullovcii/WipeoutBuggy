@@ -69,6 +69,8 @@ public:
 	/** For tests: open a certain state. */
 	void Select(ATowerActor* T, int32 Path);
 	int32 PickedSite() const { return Pad; }
+	/** The tower in the player's hand while building, or nothing. */
+	FName InHand() const { return Pick; }
 	void TestPick(FName Type, FVector2f At) { Pick = Type; Pad = INDEX_NONE; bHeld = false; Chosen = nullptr; LookAt = FVector(At.X, At.Y, LookAt.Z); }
 	const FBuildSpot& TestAim() const { return Aim; }
 	void TestFocus(FName Spot) { Spots.Focus(Spot); }
@@ -125,7 +127,12 @@ private:
 
 	void BuildMap(Sign::FPainter& P);
 	void Tag(Sign::FPainter& P, ATowerActor& T);
-	void Cards(Sign::FPainter& P);
+	/** The towers you brought, along the bottom. Returns how high they stand, with the sign above them. */
+	float Cards(Sign::FPainter& P);
+	/** The card with this place in the row, as if clicked: the number keys. */
+	void GrabCard(int32 Which);
+	/** The next or the last card: the shoulder buttons. */
+	void StepCard(int32 Way);
 	void Wallet(const Sign::FPainter& P, float X) const;
 	void Board(Sign::FPainter& P);
 	void PathRow(Sign::FPainter& P, ATowerActor& T, int32 Path, FVector2f At);

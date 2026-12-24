@@ -216,6 +216,7 @@ Surfers who were made angry by a hit attack as usual once they stop following.
 | `Needs` | Counts |
 |---|---|
 | `Stars` | All stars together |
+| `Stars`, with the kind `TowerSpot` | One more kind of tower to bring. `Unlocks` is the number of the spot, counted from 1. A spot without a row is open from the start, and the rule `TowerKinds` in `rules` is the most there can be |
 | `StarsForRace` | Only for races, and the same for all of them: the rule `StarsForRace` in `rules` says how many stars you need on the map in `OpensWith`. `Amount` stays 0 |
 | `SeaDives`, `DriftSeconds`, `KnightsRammed`, `BossLandings` | Over all rounds. Knights beaten by the car's weapons count too |
 | `DropsInOneRound`, `PlacesInOneRound` | In one round |

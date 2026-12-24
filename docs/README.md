@@ -29,6 +29,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [big-phony.md](big-phony.md) | The taunt tower who throws Nana's Handbag, with [export](big-phony/export.md) |
 | [max-volume.md](max-volume.md) | The support tower |
 | [new-towers.md](new-towers.md) | Five more towers, with [models](new-towers/models.md) |
+| [tower-spots.md](tower-spots.md) | Bringing up to eight kinds of towers: how spots open, what changed in the menus, and what it does to balance and speed |
 | [enemies-off-road.md](enemies-off-road.md) | How surfers leave the roads, with new tower ranges |
 | [boss-moves.md](boss-moves.md) | What the five bosses do, and how to give a new boss the same moves |
 | [new-enemies.md](new-enemies.md) | Ten more enemies, with [models](new-enemies/models.md) |

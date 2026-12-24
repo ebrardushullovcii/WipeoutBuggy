@@ -105,3 +105,4 @@ ViewIce,0.5,share,How much of the ice blue a frozen surfer gets. 1 hides most of
 ViewCold,0.15,share,The same for somebody who is only slow from the cold
 ViewSplashes,12,splashes,So many splashes and puffs of foam in a second stay as big as they are. With more of them each one gets smaller
 BossTowerHeight,8,m,A boss's hit only reaches towers at most this much higher or lower than he is
+TowerKinds,8,kinds,Most kinds of towers you can bring to a round. The first four spots are open from the start and the TowerSpot rows of unlocks say how many stars each of the others takes

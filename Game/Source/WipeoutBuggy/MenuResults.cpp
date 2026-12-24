@@ -289,6 +289,14 @@ void SMenuScreens::Stay()
 FString SMenuScreens::OpensText(FName Unlock, bool bInSentence) const
 {
 	const FDataRow& R = FGameData::Get().Table("unlocks").Get(Unlock);
+	if (R.Name("Kind") == "TowerSpot")
+	{
+		// One more kind of tower to bring. The row's Unlocks is the number of the spot.
+		static const TCHAR* const Nth[] = { TEXT("a second"), TEXT("a third"), TEXT("a fourth"), TEXT("a fifth"), TEXT("a sixth"), TEXT("a seventh"), TEXT("an eighth"), TEXT("a ninth"), TEXT("a tenth"), TEXT("an eleventh"), TEXT("a twelfth") };
+		const int32 N = R.Int("Unlocks");
+		const FString Which = N >= 2 && N <= 12 ? FString(Nth[N - 2]) : FString(TEXT("one more"));
+		return bInSentence ? Which + TEXT(" kind of tower to bring") : TEXT("Bring ") + Which + TEXT(" kind of tower");
+	}
 	if (R.Name("Kind") == "Tower") return (bInSentence ? TEXT("") : TEXT("New tower: ")) + FGameData::Get().Table("towers").Get(R.Name("Unlocks")).Text("DisplayName") + (UProfile::InGame("Tower", R.Name("Unlocks")) ? TEXT("") : TEXT(", coming soon"));
 	return (bInSentence ? TEXT("the race to ") : TEXT("The race to ")) + MapInWords(R.Name("Unlocks")) + (!FMenuHooks::Races(R.Name("Unlocks")) ? TEXT(", coming soon") : bInSentence ? TEXT("") : TEXT(" is open"));
 }
