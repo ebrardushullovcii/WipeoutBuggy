@@ -90,6 +90,8 @@ public:
 
 	/** How strong the breeze in the plants is. 1 is what the map asks for. For the F1 test menu. */
 	void SetWind(float Strength);
+	/** What it was set to last, for plants that come new. */
+	float Wind = 1.f;
 
 	/** For the import: gives a mesh these convex pieces as its only collision. Points of all pieces in a row, Counts says how many each has. */
 	UFUNCTION(BlueprintCallable, Category = "Art")

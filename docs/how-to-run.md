@@ -140,6 +140,7 @@ Blue lines differ from the default.
 | Desert | Only on Redwater: ripples in the sand, cracks in the hard ground, the layers in the rock, sunlight and haze |
 | Snow | Only on snowy ground, so far the ski valley: ridges on the pistes, drifts, painted lines and rings, sparkle, how blue the snow is, white spray from the wheels, sunlight and haze |
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
+| Trees and plants | Only where plants grow: whether the graphics card or the processor picks what to draw, how far away they keep their detail, and their shadows |
 | Animals | How many vultures, tumbleweeds, herons and beavers there are and how shy, whether surfers startle them, wind and gophers for the tumbleweeds, bringing one in front of the car, watching every move |
 | Strips | Splashes, sand and mud from little balls or from picture strips, their size, speed and glow, how many there may be and how much of the road and the screen they may cover, 50 splashes at once with what they cost, a strike, an explosion, a fire |
 | Every strip | A button for each picture strip that plays it in front of the car, in any color |

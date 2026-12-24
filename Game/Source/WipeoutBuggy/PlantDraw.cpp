@@ -1,0 +1,103 @@
+#include "PlantDraw.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
+#include "MapActors.h"
+#include "Materials/Material.h"
+#include "StaticMeshResources.h"
+
+namespace PlantDraw
+{
+	/** Lost its shadow to the switch in F1 and gets it back from there. */
+	const FName Shades("PlantShades");
+
+	/** Only plants have lighter versions for the distance, see AArtInstances::AddBatch. */
+	static bool IsPlant(const UInstancedStaticMeshComponent* C) { return C && C->GetStaticMesh() && C->GetStaticMesh()->GetNumLODs() > 1; }
+
+	static TArray<UInstancedStaticMeshComponent*> Of(AArtInstances& Home)
+	{
+		TInlineComponentArray<UInstancedStaticMeshComponent*> All(&Home);
+		return TArray<UInstancedStaticMeshComponent*>(All.FilterByPredicate(&IsPlant));
+	}
+
+	/** Trees dissolve right in front of the camera, which makes them see-through and slow to draw at any distance. Their lighter versions never get that close, so they take the solid look that is the same otherwise. */
+	static void SolidFarAway(UInstancedStaticMeshComponent& C, bool bSolid)
+	{
+		static const FSoftObjectPath TreePath(TEXT("/Game/Art/Materials/M_Plant_Tree.M_Plant_Tree")), PlantPath(TEXT("/Game/Art/Materials/M_Plant.M_Plant"));
+		UMaterialInterface* Tree = Cast<UMaterialInterface>(TreePath.TryLoad());
+		UMaterialInterface* Plant = Cast<UMaterialInterface>(PlantPath.TryLoad());
+		const FStaticMeshRenderData* Data = C.GetStaticMesh()->GetRenderData();
+		if (!Tree || !Plant || !Data) return;
+		TSet<int32> Near;
+		for (int32 L = 0; L < Data->LODResources.Num(); ++L)
+			for (const FStaticMeshSection& S : Data->LODResources[L].Sections)
+			{
+				if (L == 0) { Near.Add(S.MaterialIndex); continue; }
+				if (Near.Contains(S.MaterialIndex)) continue;
+				const UMaterialInterface* Now = C.GetMaterial(S.MaterialIndex);
+				if (Now && Now->GetMaterial() == (bSolid ? Tree : Plant)) C.SetMaterial(S.MaterialIndex, bSolid ? Plant : Tree);
+			}
+	}
+
+	/** The same plants in the other kind of component. */
+	static UInstancedStaticMeshComponent* Swap(AArtInstances& Home, UInstancedStaticMeshComponent& Old, UClass* Kind)
+	{
+		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(&Home, Kind, MakeUniqueObjectName(&Home, Kind, Old.GetStaticMesh()->GetFName()));
+		C->ShadowCacheInvalidationBehavior = Old.ShadowCacheInvalidationBehavior;
+		C->SetWorldPositionOffsetDisableDistance(Old.WorldPositionOffsetDisableDistance);
+		C->SetMobility(Old.Mobility);
+		C->SetStaticMesh(Old.GetStaticMesh());
+		for (int32 i = 0; i < Old.OverrideMaterials.Num(); ++i) if (Old.OverrideMaterials[i]) C->SetMaterial(i, Old.OverrideMaterials[i]);
+		C->BodyInstance.CopyBodyInstancePropertiesFrom(&Old.BodyInstance);
+		C->SetCanEverAffectNavigation(Old.CanEverAffectNavigation());
+		C->SetGenerateOverlapEvents(Old.GetGenerateOverlapEvents());
+		C->SetCastShadow(Old.CastShadow);
+		C->bReceivesDecals = Old.bReceivesDecals;
+		C->bAffectDynamicIndirectLighting = Old.bAffectDynamicIndirectLighting;
+		C->bAffectDistanceFieldLighting = Old.bAffectDistanceFieldLighting;
+		C->SetCullDistances(Old.InstanceStartCullDistance, Old.InstanceEndCullDistance);
+		C->SetVisibleFlag(Old.GetVisibleFlag());
+		C->ComponentTags = Old.ComponentTags;
+		C->SetupAttachment(Home.GetRootComponent());
+		C->SetRelativeTransform(Old.GetRelativeTransform());
+		TArray<FTransform> Where;
+		Where.SetNum(Old.GetInstanceCount());
+		for (int32 i = 0; i < Where.Num(); ++i) Old.GetInstanceTransform(i, Where[i], false);
+		Old.DestroyComponent();
+		Home.AddInstanceComponent(C);
+		C->AddInstances(Where, false, false);
+		C->RegisterComponent();
+		return C;
+	}
+
+	static void Set(AArtInstances& Home)
+	{
+		UClass* Kind = FPlantDraw::bQuick ? UInstancedStaticMeshComponent::StaticClass() : UHierarchicalInstancedStaticMeshComponent::StaticClass();
+		for (UInstancedStaticMeshComponent* C : Of(Home))
+		{
+			if (C->GetClass() != Kind) C = Swap(Home, *C, Kind);
+			SolidFarAway(*C, FPlantDraw::bQuick);
+			// The plain kind measures a plant by the corners of its box and the other one by its ball. With this both change at the same distance.
+			const FBoxSphereBounds Size = C->GetStaticMesh()->GetBounds();
+			const float Same = FPlantDraw::bQuick ? float(Size.SphereRadius / FMath::Max(Size.BoxExtent.Length(), 1.)) : 1.f;
+			C->SetLODDistanceScale(Same * FPlantDraw::Detail);
+			if (!FPlantDraw::bShadows && C->CastShadow) { C->ComponentTags.Add(Shades); C->SetCastShadow(false); }
+			else if (FPlantDraw::bShadows && C->ComponentTags.Remove(Shades)) C->SetCastShadow(true);
+		}
+	}
+}
+
+void FPlantDraw::Start(AArtInstances& Home) { PlantDraw::Set(Home); }
+
+void FPlantDraw::Apply(UWorld* World)
+{
+	if (World) for (TActorIterator<AArtInstances> It(World); It; ++It) { PlantDraw::Set(**It); It->SetWind(It->Wind); }
+}
+
+FIntPoint FPlantDraw::Count(const UWorld* World)
+{
+	FIntPoint N(0, 0);
+	if (World) for (TActorIterator<AArtInstances> It(World); It; ++It)
+		for (const UInstancedStaticMeshComponent* C : PlantDraw::Of(**It)) { N.X += C->GetInstanceCount(); ++N.Y; }
+	return N;
+}

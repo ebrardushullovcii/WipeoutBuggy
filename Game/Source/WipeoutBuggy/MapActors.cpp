@@ -10,6 +10,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/PackageName.h"
 #include "PhysicsEngine/BodySetup.h"
+#include "PlantDraw.h"
 #include "PuffField.h"
 #include "Sea.h"
 #include "UObject/Package.h"
@@ -129,6 +130,7 @@ void AArtInstances::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 	if (!GetWorld() || !GetWorld()->IsGameWorld()) return;
+	FPlantDraw::Start(*this);
 	TInlineComponentArray<UInstancedStaticMeshComponent*> All(this);
 	for (UInstancedStaticMeshComponent* C : All)
 	{
@@ -193,6 +195,7 @@ void AArtInstances::SetHulls(UStaticMesh* Mesh, const TArray<FVector>& Points, c
 
 void AArtInstances::SetWind(float Strength)
 {
+	Wind = Strength;
 	TInlineComponentArray<UInstancedStaticMeshComponent*> All(this);
 	TMap<UMaterialInterface*, UMaterialInstanceDynamic*> Copies; // one copy per material, so everything stays in as few draws as before
 	for (UInstancedStaticMeshComponent* C : All)
