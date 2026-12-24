@@ -176,12 +176,18 @@ private:
 	// ---- the mini evolution
 	void DropTub(const FShot& W)
 	{
-		const TArray<FSurfer*> List = Near(CarAt(), W.Reach, W);
-		const FSurfer* S = Choose(List, 14, [this](const FSurfer& O) { return float(Around(O.Flat(), 500.f)) * (OnTheRoad(O.Pos) ? 0.4f : 1.f) - (Crowd().InAir(O) ? 100.f : 0.f); });
-		if ((!S || Crowd().InAir(*S)) && !Always()) return;
+		const FVector Origin = CarAt(), Forward = Ahead();
+		TArray<FSurfer*> Front, Back;
+		for (FSurfer* O : Near(Origin, W.Reach, W))
+		{
+			if (Crowd().InAir(*O)) continue;
+			(FVector::DotProduct(O->Pos - Origin, Forward) > 0. ? Front : Back).Add(O);
+		}
+		const FSurfer* S = Choose(Front.Num() ? Front : Back, 14, [this](const FSurfer& O) { return float(Around(O.Flat(), 500.f)) * (OnTheRoad(O.Pos) ? 0.65f : 1.f); });
+		if (!S && !Always()) return;
 		FTub B;
 		B.W = W;
-		B.At = S ? Lead(*S, FallFor) : CarAt() + Ahead() * 1200.;
+		B.At = S ? Lead(*S, FallFor) : Origin + Forward * 1200.;
 		B.At.Z = Floor(FVector2f(B.At.X, B.At.Y), B.At.Z);
 		NextTub = Now() + Tuned(TubEvery);
 		Say("movie_tub_fall", B.At + Skyward(400));
