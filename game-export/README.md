@@ -6,6 +6,7 @@ Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ig
 
 | Package | What | Size |
 |---|---|---:|
+| **`merged-reactions/ArtCache`** | What surfers do at the twelve merged towers without Max Volume | 7 MB |
 | **`big-phony/ArtCache`** | Big Phony with all his upgrades, Nana's Handbag with the two smaller ones and the teeth, and the surfers who tug at them | 50 MB |
 | **`bosses`** | Five new bosses with their loose pieces: Lord Thermidor, Big Brenda, Excess Baggage, Cuckoo Klaus and Planet Gouda. And the kite captain, the shark rider and the surfer king | 229 MB |
 | **`dragster-and-surprises/ArtCache`** | The dragster with its ghost, the six small surprises, and the lifeguards who carry off crowd carriers and wrestle bosses | 86 MB |
@@ -24,7 +25,51 @@ Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ig
 
 Nothing here starts Blender. The import lines start Unreal.
 
-## The newest: Big Phony
+## The newest: surfers at the merged towers, and sounds for the two with Max Volume
+
+Twelve merged towers get reactions of their own for surfers. Eleven were in the art already, and `Surfer_Jackpot` for the Eel of Fortune is new. Go With the Flow and Good Coach, Bad Coach get their own sounds for attack, caught, knocked out, repaired and idle.
+
+**1. Fetch, copy and patch.** From the top folder of the repo, on `next` at `c7bb65f2` or newer, in PowerShell:
+
+```
+git fetch origin claude/project-thread-05kvdb
+git checkout FETCH_HEAD -- "art/sound/effects/flow_*.wav" "art/sound/effects/coach_*.wav" art/sound/source/merged4.py art/merged-towers/eel-of-fortune/surfer-jackpot.blend art/merged-towers/eel-of-fortune/source/surfers.py art/merged-towers/eel-of-fortune/renders/surfer-jackpot.jpg
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/merged-reactions game-export/merged-reactions.patch
+tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
+Remove-Item Game\Saved\export.tar
+Copy-Item Game\Saved\merged-reactions\ArtCache\* Game\ArtCache -Recurse -Force
+git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\merged-reactions.patch
+```
+
+**2. Bake and import.** From `Game\Tools`, one after the other. The bake writes the bosses' and everybody else's moves again from the files in `ArtCache` and puts these behind them, all in one go:
+
+```
+.\Import-Weapons.ps1 -Step bake
+.\Import-Weapons.ps1 -Step import
+.\Import-Art.ps1 -Only round -NoBlender
+```
+
+**3. Build the game.** The new moves need the patch's code and the new `crowd.json` together.
+
+**What the patch changes:** the three scripts that export and bake the crowd, 15 new moves in `ESurferClip`, the twelve towers' code, the sound list, and the docs. [docs/merged-towers.md](https://github.com/ebrardushullovcii/WipeoutBuggy/blob/next/docs/merged-towers.md) then says what surfers do at each tower. In the F1 menu, `Everybody has moves of their own` on the page Merged towers switches all of it off and on.
+
+**Two things play a little differently**
+
+- Surfers stop for Wacky Walter for the 1.6 seconds until his hand hits them. In 12 rounds with and 12 without it, his damage was the same.
+- Whoever is stuck in slush, in a globe or in front of the camera gets up again after a push from another tower, and is still stuck. Before, they lay there until it was over, and nobody would have seen the new moves.
+
+**Checked**
+
+- In the bake, every move that was there before is the same, number by number, for all 20 kinds of enemies in it. The five new bosses weren't in that bake, but the patch doesn't touch their lines.
+- The game's own code with the patch compiles on the stand-in for Unreal in `harness`, and the game's test for merged towers ran there with all twelve. Every new move shows up, nobody sinks into the ground or floats, and the damage stays in the same range. The stand-in needed three missing functions first, which aren't part of this patch.
+- The sounds pass `check.py`: loudness, length, and hits on the right moment.
+- The patch applies cleanly to `next` at `3f25bbf5`.
+
+**Not checked:** Unreal itself, so neither the import nor how it all looks. The stand-in has no big enemies' bodies and draws nothing. Nobody has listened to the sounds yet.
+
+**Good to know:** the surfers' pictures of movements get up to 4,542 rows. The weapons' picture has 8,000, so that size already works. The twins keep their old moves, because each half needs clips of its own.
+
+## Before that: Big Phony
 
 `Decoy` in the tables. Everything is made with the scripts of the branch `big-phony` at `4652b93b`, after the list in its `docs/big-phony/export.md`, so his import needs that branch, or `next` once it's merged.
 
@@ -59,7 +104,7 @@ Copy-Item Game\Saved\big-phony\ArtCache\* Game\ArtCache -Recurse -Force
 
 **Not checked:** the import in Unreal, and the PowerShell lines on Windows.
 
-## Before that: Lord Thermidor, Big Brenda, Excess Baggage, Cuckoo Klaus and Planet Gouda
+## And before: Lord Thermidor, Big Brenda, Excess Baggage, Cuckoo Klaus and Planet Gouda
 
 The models are those of pull requests 187, 188, 190, 192 and 195, and the names and numbers are those the code in pull request 185 asks for. Nothing here changes a model or the code.
 
