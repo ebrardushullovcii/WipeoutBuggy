@@ -216,7 +216,7 @@ private:
 			if (!IsFree(P, 2500.f)) continue;
 			const bool bBall = Bits.Num() % 3 == 2;
 			static const FLinearColor Paints[] = { Stripe, Red, FLinearColor(.95f, .75f, .15f), White };
-			Bits.Add({ P, FVector2f::ZeroVector, Paints[Dice.RandRange(0, 3)], Dice.FRandRange(0.f, 360.f), bBall });
+			Bits.Add({ P, FVector2f::ZeroVector, Paints[Dice.RandRange(0, 3)], static_cast<float>(Dice.FRandRange(0.f, 360.f)), bBall });
 		}
 		const ABuggyPawn* C = Buggy();
 		const FVector P = C ? C->GetActorLocation() : FVector(0, 0, 1e6), V = C ? C->GetState().Velocity : FVector::ZeroVector;
