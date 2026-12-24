@@ -35,6 +35,25 @@ namespace FastModeLocal
 	static bool bOrigBigProxies = false;
 	static EShadowNearMode OrigNearMode = EShadowNearMode::Full;
 	static int32 OrigSunRes = 2048;
+	static bool bSavedSmartOcc = false;
+	static int32 OrigSmartOccChoice = 0;
+
+	static void SetSmartOccSwitch(int32 ChoiceIdx)
+	{
+		for (FSpeedSwitch& SwItem : FSpeedSwitches::All())
+		{
+			if (SwItem.Key == "SmartOcc")
+			{
+				if (!bSavedSmartOcc)
+				{
+					OrigSmartOccChoice = SwItem.Now;
+					bSavedSmartOcc = true;
+				}
+				FSpeedSwitches::Set(SwItem, ChoiceIdx);
+				return;
+			}
+		}
+	}
 
 	static void SetVar(const TCHAR* VarName, const TCHAR* ValStr)
 	{
@@ -89,7 +108,19 @@ namespace FastModeLocal
 		}
 		SavedVars.Reset();
 
-		// 2. Restore perf-shadows's SunShadows state cleanly.
+		// 2. Restore SmartOcc & perf-shadows's SunShadows state cleanly.
+		if (bSavedSmartOcc)
+		{
+			for (FSpeedSwitch& SwItem : FSpeedSwitches::All())
+			{
+				if (SwItem.Key == "SmartOcc")
+				{
+					FSpeedSwitches::Set(SwItem, OrigSmartOccChoice);
+					break;
+				}
+			}
+			bSavedSmartOcc = false;
+		}
 		if (bSavedSunShadows)
 		{
 			FSunShadows::bKeepStill = bOrigKeepStill;
@@ -162,6 +193,13 @@ namespace FastModeLocal
 		SetVarInt(TEXT("r.ShadowQuality"), 3);
 		SetVarInt(TEXT("r.ContactShadows"), 0);
 		SetVarFloat(TEXT("r.Shadow.PreShadowResolutionFactor"), 0.5f);
+		if (ShadowPresetIdx == 2)
+		{
+			// Bolder / Close shadows: drop shadows from small things & tighten cascade reach for big GPU + DC savings.
+			SetVarFloat(TEXT("r.Shadow.RadiusThreshold"), 0.06f);
+			SetVarFloat(TEXT("r.Shadow.DistanceScale"), 0.55f);
+			SetVarInt(TEXT("r.Shadow.CSMShadowDepthReuse.Interval"), 4);
+		}
 		SetVarInt(TEXT("wb.CrowdShadowLod"), (ShadowPresetIdx == 2) ? 0 : 1);
 	}
 
@@ -187,11 +225,10 @@ namespace FastModeLocal
 		SetVarInt(TEXT("r.TSR.History.R11G11B10"), 1);
 		SetVarFloat(TEXT("r.TSR.History.ScreenPercentage"), 100.f);
 		SetVarInt(TEXT("r.TSR.History.UpdateQuality"), SmoothPresetIdx == 1 ? 1 : 0);
-		SetVarInt(TEXT("r.TSR.RejectionAntiAliasingQuality"), SmoothPresetIdx == 1 ? 1 : 0);
+		SetVarInt(TEXT("r.TSR.RejectionAntiAliasingQuality"), 0);
 		SetVarInt(TEXT("r.TSR.ShadingRejection.Flickering"), 0);
 		SetVarInt(TEXT("r.TSR.ReprojectionField"), 0);
 		SetVarInt(TEXT("r.TSR.Resurrection"), 0);
-		SetVarInt(TEXT("r.TSR.ShadingRejection.TileOverscan"), 1);
 		SetVarInt(TEXT("r.TSR.LensDistortion"), 0);
 	}
 
@@ -270,6 +307,18 @@ namespace FastModeLocal
 	static void ApplyLod(int32 LodPresetIdx)
 	{
 		if (LodPresetIdx == 1) return;
+		if (LodPresetIdx == 2)
+		{
+			SetVarFloat(TEXT("r.StaticMeshLODDistanceScale"), 2.2f);
+			SetVarFloat(TEXT("r.ViewDistanceScale"), 0.60f);
+			SetVarInt(TEXT("r.SkeletalMeshLODBias"), 1);
+			SetVarFloat(TEXT("r.Nanite.MaxPixelsPerEdge"), 3.0f);
+			SetVarFloat(TEXT("foliage.DensityScale"), 0.35f);
+			SetVarFloat(TEXT("grass.DensityScale"), 0.35f);
+			SetVarFloat(TEXT("wb.CrowdLodScale"), 0.55f);
+			SetVarFloat(TEXT("wb.MergedLodScale"), 0.45f);
+			return;
+		}
 		SetVarFloat(TEXT("r.StaticMeshLODDistanceScale"), 1.6f);
 		SetVarFloat(TEXT("r.ViewDistanceScale"), 0.75f);
 		SetVarInt(TEXT("r.SkeletalMeshLODBias"), 1);
@@ -282,43 +331,52 @@ namespace FastModeLocal
 
 	static void ApplyOcclusion(int32 OccPresetIdx)
 	{
-		if (OccPresetIdx == 3) return;
+		if (OccPresetIdx == 3)
+		{
+			SetSmartOccSwitch(0);
+			return;
+		}
 		if (OccPresetIdx == 1)
 		{
+			SetSmartOccSwitch(0);
 			SetVarInt(TEXT("r.AllowOcclusionQueries"), 0);
 			SetVarInt(TEXT("r.InstanceCulling.OcclusionCull"), 1);
 			SetVarInt(TEXT("r.GTSyncType"), 1);
 		}
 		else if (OccPresetIdx == 2)
 		{
+			SetSmartOccSwitch(0);
 			SetVarInt(TEXT("r.AllowOcclusionQueries"), 1);
 			SetVarInt(TEXT("r.HZBOcclusion"), 1);
 			SetVarInt(TEXT("r.NumBufferedOcclusionQueries"), 2);
 		}
 		else
 		{
-			// Smart occlusion: explicitly enable queries (in case GPU-only becomes the global default),
-			// skip near/mid tower occlusion boxes while keeping far queries as a 2-frame fence.
-			SetVarInt(TEXT("r.AllowOcclusionQueries"), 1);
+			// Smart adaptive occlusion (perf-graphics's SmartOcc Choice 2): GPU-only + GTSyncType=1 on tower-heavy
+			// scenes without GPU backlog, falling back to 150m near-skip + half-depth queries on heavy weapons.
 			SetVarInt(TEXT("r.HZBOcclusion"), 0);
 			SetVarInt(TEXT("r.NumBufferedOcclusionQueries"), 2);
-			SetVarInt(TEXT("r.DownsampledOcclusionQueries"), 1);
-			SetVarFloat(TEXT("r.NeverOcclusionTestDistance"), 20000.f);
-			SetVarInt(TEXT("r.InstanceCulling.OcclusionCull"), 1);
+			SetSmartOccSwitch(2);
 		}
 	}
 
 	static void ApplyAllActive()
 	{
-		ApplyShadows(FFastMode::ShadowPreset, FFastMode::bBigShadowProxies);
+		const bool bBolderStyle = (FFastMode::StylePreset == 1);
+		const int32 EffShadow = (bBolderStyle && FFastMode::ShadowPreset == 0) ? 2 : FFastMode::ShadowPreset;
+		const bool bEffBigProxies = bBolderStyle ? true : FFastMode::bBigShadowProxies;
+		const int32 EffLod = (bBolderStyle && FFastMode::LodPreset == 0) ? 2 : FFastMode::LodPreset;
+		const int32 StyleScale = (bBolderStyle && FFastMode::FastScalePct == 100) ? 75 : FFastMode::FastScalePct;
+
+		ApplyShadows(EffShadow, bEffBigProxies);
 		ApplySmoothing(FFastMode::SmoothPreset);
 		ApplyAo(FFastMode::AoPreset);
 		ApplyWater(FFastMode::WaterPreset);
 		ApplyPost(FFastMode::PostPreset);
 		ApplyEffects(FFastMode::EffectsPreset);
-		ApplyLod(FFastMode::LodPreset);
+		ApplyLod(EffLod);
 		ApplyOcclusion(FFastMode::OccPreset);
-		const int32 EffScale = ActiveScaleOverride < 100 ? ActiveScaleOverride : FFastMode::FastScalePct;
+		const int32 EffScale = ActiveScaleOverride < 100 ? ActiveScaleOverride : StyleScale;
 		if (EffScale < 100) SetVarFloat(TEXT("r.ScreenPercentage"), float(FMath::Clamp(EffScale, 50, 100)));
 	}
 
@@ -332,14 +390,26 @@ namespace FastModeLocal
 			Sw.Title = TEXT("Fast picture mode (Performance Mode)");
 			Sw.Choices = {
 				{ TEXT("Off (as set)"), 0.f },
-				{ TEXT("Fast (100%)"), 100.f },
+				{ TEXT("Fast Balanced (100%)"), 100.f },
 				{ TEXT("Fast (85%)"), 85.f },
-				{ TEXT("Fast (75%)"), 75.f }
+				{ TEXT("Fast (75%)"), 75.f },
+				{ TEXT("Fast Bolder (75% + Close)"), 175.f }
 			};
 			Sw.Apply = [](float ScaleVal)
 			{
-				const int32 ScalePct = FMath::RoundToInt(ScaleVal);
-				FFastMode::SetEnabledWithScale(ScalePct > 0, ScalePct > 0 ? ScalePct : 100);
+				const int32 CodeVal = FMath::RoundToInt(ScaleVal);
+				const bool bWantBolder = (CodeVal == 175);
+				const int32 ScalePct = bWantBolder ? 75 : (CodeVal > 0 ? CodeVal : 100);
+				FFastMode::StylePreset = bWantBolder ? 1 : 0;
+				if (CodeVal <= 0)
+				{
+					FFastMode::SetEnabled(false);
+				}
+				else
+				{
+					FFastMode::SetEnabledWithScale(true, ScalePct);
+					FFastMode::Refresh();
+				}
 			};
 		}
 		{
@@ -359,6 +429,7 @@ namespace FastModeLocal
 			Sw.Apply = [](float ModeVal)
 			{
 				const int32 ModeIdx = FMath::RoundToInt(ModeVal);
+				FFastMode::StylePreset = 0;
 				FFastMode::ShadowPreset = (ModeIdx == 2) ? 1 : 0;
 				FFastMode::bBigShadowProxies = (ModeIdx == 3);
 				FFastMode::SmoothPreset = (ModeIdx == 4) ? 1 : (ModeIdx == 5) ? 3 : 0;
@@ -402,6 +473,11 @@ namespace FastModeLocal
 				FFastMode::SetEnabled(bToggleOn);
 			}).Starts(0).EveryCar();
 
+		FastPage.Choice(TEXT("Fast strength"), "FastStylePreset",
+			[] { return TArray<FString>{ TEXT("Balanced (100%, crisp)"), TEXT("Bolder (75%, close shadows, steeper LOD)") }; },
+			[] { return FFastMode::StylePreset; },
+			[](int32 ChoiceIdx) { FFastMode::StylePreset = FMath::Clamp(ChoiceIdx, 0, 1); FFastMode::Refresh(); }).Starts(0).EveryCar();
+
 		FastPage.Choice(TEXT("Shadows in Fast"), "FastShadowPreset",
 			[] { return TArray<FString>{ TEXT("Kept shadows (Near 180m)"), TEXT("Kept shadows (Full map)"), TEXT("Kept shadows (Close 110m)"), TEXT("Kept + Frozen map"), TEXT("Tuned VSM"), TEXT("Off") }; },
 			[] { return FFastMode::ShadowPreset; },
@@ -437,12 +513,12 @@ namespace FastModeLocal
 			[](int32 ChoiceIdx) { FFastMode::EffectsPreset = FMath::Clamp(ChoiceIdx, 0, 1); FFastMode::Refresh(); }).Starts(0).EveryCar();
 
 		FastPage.Choice(TEXT("Model detail & distance in Fast"), "FastLodPreset",
-			[] { return TArray<FString>{ TEXT("Sooner (1.6x, Nanite 2px)"), TEXT("Ultra") }; },
+			[] { return TArray<FString>{ TEXT("Sooner (1.6x, Nanite 2px)"), TEXT("Ultra"), TEXT("Bolder (2.2x, Nanite 3px)") }; },
 			[] { return FFastMode::LodPreset; },
-			[](int32 ChoiceIdx) { FFastMode::LodPreset = FMath::Clamp(ChoiceIdx, 0, 1); FFastMode::Refresh(); }).Starts(0).EveryCar();
+			[](int32 ChoiceIdx) { FFastMode::LodPreset = FMath::Clamp(ChoiceIdx, 0, 2); FFastMode::Refresh(); }).Starts(0).EveryCar();
 
 		FastPage.Choice(TEXT("Hidden-object checks in Fast"), "FastOccPreset",
-			[] { return TArray<FString>{ TEXT("Smart (skip <200m + half)"), TEXT("GPU only (no queries)"), TEXT("HZB (1)"), TEXT("Default (2f buffer)") }; },
+			[] { return TArray<FString>{ TEXT("Smart adaptive (towers vs weapons)"), TEXT("GPU only (no queries)"), TEXT("HZB (1)"), TEXT("Default (2f buffer)") }; },
 			[] { return FFastMode::OccPreset; },
 			[](int32 ChoiceIdx) { FFastMode::OccPreset = FMath::Clamp(ChoiceIdx, 0, 3); FFastMode::Refresh(); }).Starts(0).EveryCar();
 

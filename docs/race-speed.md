@@ -94,6 +94,12 @@ All of them are on the F1 page "Race speed", which shows up in a race, and on "W
 | `RaceTwinWheels` | A rival's two left wheels wear one model, and its two right ones | Nothing |
 | `RaceLightPeople` | Far spectators are drawn in their lighter versions | Nothing up close. See below |
 
+**On from the start,** because it changes nothing for the eye:
+
+| Switch | What it does |
+|---|---|
+| `RaceLoadFirst` | The seagull and the items are loaded before the start, not when somebody first uses one. See below |
+
 ## Measuring on the PC
 
 At 1920x1080 and 100%, with nothing else running:
@@ -107,6 +113,25 @@ At 1920x1080 and 100%, with nothing else running:
 The same with `race_pipedream`, one race per start. The first run of both races in one start gave the second race the first one's numbers in the cloud. That is worth a look before trusting a run of several races.
 
 The prices say where to work next. A thing whose price is below what the test can tell apart needs no work at all.
+
+## Loading before the start
+
+The Mac measured it first: 22 to 24 times per race the game stopped and waited for a file in the first minute, with stops of 100 to 308 ms. That's what the slowest 1% of a race is made of.
+
+A file the game waits for is easy to count, because Unreal says so every time (`FCoreDelegates::OnSyncLoadPackage`). The [speed check](speed-check.md) now counts them in every scene as `blocking_loads`, and names them.
+
+| Race, 150 seconds of driving, in the cloud without pictures or sound | Files waited for, as before | With `RaceLoadFirst` |
+|---|---:|---:|
+| Salt Rush | 2 | 0 |
+| Pipe Dream | 2 | 0 |
+
+Both are the seagull: its model and its flying, loaded the first time a racer throws one. `RaceArt.cpp` asks for everything in `Art/Race/Seagull` and `Art/Race/Items` in the background as soon as the race's level is open, and waits at the start signal for whatever is still missing. It has its own handle and doesn't lean on the round's loading, which lets go of its things when a race opens.
+
+The cloud sees only these two, because it plays no sound and draws nothing. Sounds and screen pictures are most of the Mac's 22, and the thread that owns the round's loading moves those into the background. To add a folder, put its name into `Folders` in `RaceArt.cpp`.
+
+Not solved: the first seagull also makes its part of the director on the spot, in `RaceDirector.cpp`. That's a few tenths of a millisecond, not a load.
+
+The F1 page **Race speed** shows how many files the race has waited for since its start signal, and Enter writes their names into the log.
 
 ## Spectators
 
