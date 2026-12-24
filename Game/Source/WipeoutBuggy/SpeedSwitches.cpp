@@ -54,6 +54,7 @@
 #include "UObject/UObjectIterator.h"
 #include "UnrealClient.h"
 #include "WeaponCalm.h"
+#include "WeaponStage.h"
 #include "Wildlife.h"
 
 namespace SpeedParts
@@ -908,6 +909,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOff("Sparks", TEXT("Weapons & FX"), TEXT("Sparks, foam & dust (tick + mesh)"), [](bool bOff) { FSpeedLab::bNoSparks = bOff; bGone[VG_Puffs] = bOff; bDirtyScan = true; });
 	AddOff("PuffsGone", TEXT("Weapons & FX"), TEXT("Puff particles hidden only"), [](bool bOff) { bGone[VG_Puffs] = bOff; bDirtyScan = true; }, false);
 	AddOff("Numbers", TEXT("Weapons & FX"), TEXT("Floating numbers, shouts & hit tags"), [](bool bOff) { FSpeedLab::bNoNumbers = bOff; });
+	AddOff("TrickLights", TEXT("Weapons & FX"), TEXT("Mini-evolution light shows (spots, spouts, equalizer)"), [](bool bOff) { FWeaponStage::Lights.Mine = bOff ? 0.f : -1.f; });
 
 	// ================================================================ 4. EVERY SIGN ON THE SCREEN BY ITSELF
 	AddOwn("HudCache", TEXT("HUD"), TEXT("HUD: cache SRoundScreens in SInvalidationPanel while driving"),

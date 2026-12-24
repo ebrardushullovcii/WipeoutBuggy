@@ -228,6 +228,8 @@ const TArray<ASpeedTest::FSceneInfo>& ASpeedTest::Scenes()
 
 		// ---- Opt-in worst-case tower stress scene: all 14 merged towers + 45 finished normal towers and 700 surfers
 		{ "merged_14",           TEXT("45 towers and all 14 merged towers (700 surfers)"),             "Redwater",          606, "redwater_wave", 700,  "optin",   45, "SharkRider", false },
+		// ---- Opt-in 4 mini-evolution light shows (Conga Line, Wall of Sound, Sticky Ball, Roaming Hole) in a full fight
+		{ "light_shows",         TEXT("4 mini-evolution light shows in a full fight (450 surfers)"),   "Coast",             506, "light_shows",   450,  "optin",    8, "BoardGiant", false },
 
 		// ---- True endgame: 650 surfers, 45 towers with merges, 6 maxed+merged weapons, last boss, Dustin
 		{ "endgame",             TEXT("End of round: 650 surfers, 45 towers (merged), 6 super weapons, boss, Dustin"), "Dam",      606, "endgame",       650,  "endgame", 45, "SurferKing", false },
@@ -963,6 +965,17 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 		for (const FName E : { FName("MoreAtOnce"), FName("BiggerArea"), FName("FasterFiring"), FName("LongerLasting"), FName("Bounce"), FName("ChainReaction") })
 			Load.Give(E, 3);
 	}
+	else if (Scene.Like == "light_shows")
+	{
+		const FVector2f Mid = Road0.At(Road0.Length() * 0.42f);
+		BuildFinishedTowers(8, Mid, false, 0);
+		for (const FName W : { FName("DiscoBall"), FName("LoudSpeakers"), FName("BeachBall"), FName("BlackHoleDrain") })
+			Load.Give(W, 6);
+		Load.Give("PersonalWave", 5);
+		Load.Give("SharkPack", 5);
+		for (const FName E : { FName("MoreAtOnce"), FName("BiggerArea"), FName("FasterFiring"), FName("LongerLasting"), FName("Bounce"), FName("ChainReaction") })
+			Load.Give(E, 3);
+	}
 	else if (Scene.Like == "endgame")
 	{
 		BuildFinishedTowers(Scene.Towers, Tank, false, 5);
@@ -1007,7 +1020,7 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 		Focus = FVector(Mid.X, Mid.Y, Mid.Z);
 		Eye = FVector(Mid.X, Mid.Y + Need * 0.85f, Mid.Z + Need * 0.72f);
 	}
-	else if (Scene.Like == "merged_crowd")
+	else if (Scene.Like == "merged_crowd" || Scene.Like == "light_shows")
 	{
 		const float Along = Road0.Length() * 0.42f;
 		const FVector2f Pos2 = Road0.At(Along), Fwd2 = Road0.Forward(Along);
@@ -1158,8 +1171,8 @@ void ASpeedTest::DriveLoop(const FSceneInfo& Scene, float Dt)
 	const FRoad& Rd = Round->Map().Roads[0];
 	const FVector CarLoc = Car->GetActorLocation();
 	const FVector2f Me(CarLoc.X, CarLoc.Y);
-	const float Mid = Rd.Length() * (Scene.Like == "merged_crowd" ? 0.42f : 0.77f);
-	const float HalfSpan = Scene.Like == "merged_crowd" ? 22.f : 18.f;
+	const float Mid = Rd.Length() * ((Scene.Like == "merged_crowd" || Scene.Like == "light_shows") ? 0.42f : 0.77f);
+	const float HalfSpan = (Scene.Like == "merged_crowd" || Scene.Like == "light_shows") ? 22.f : 18.f;
 	const float Here = Rd.Closest(Me);
 	if (Here < Mid - HalfSpan) LoopDir = 1;
 	else if (Here > Mid + HalfSpan) LoopDir = -1;
