@@ -8,6 +8,7 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "RaceArt.h"
 #include "RoundArt.h"
 #include "ViewCull.h"
 
@@ -88,7 +89,8 @@ void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 		Entry.Value.FirstClip = Entry.Value.Clips.Find(Entry.Value.First);
 		FString Pkg;
 		if (!Entry.Value.Mesh.Split(TEXT("."), &Pkg, nullptr)) Pkg = Entry.Value.Mesh;
-		if (FPackageName::DoesPackageExist(Pkg)) Paths.Add(FSoftObjectPath(Entry.Value.Mesh));
+		// A race gets only the pieces that a race can show. See RaceArt.h.
+		if (FPackageName::DoesPackageExist(Pkg) && RaceArt::Brings(Owner->GetWorld(), File, Entry.Key)) Paths.Add(FSoftObjectPath(Entry.Value.Mesh));
 	}
 	// A round asks for the pieces that it can show, once it knows its map and car. See RoundArt.h.
 	if (Paths.IsEmpty()) return;
