@@ -152,6 +152,25 @@ To measure again: `.\Test-Race.ps1 -Track BlackRun -Races 10 -Player good -Garag
 - **The one empty plane that's left:** the player crashed right at the door with all seven rivals behind, and none of them got from a crawl to full speed in time.
 - **Not checked:** other cars than the new buggy, and human players.
 
+### Does the short cut in Short Cut pay?
+
+**Yes, also on the first pass through standing corn. Nothing was changed.** A robot run had gone into the corn first and come out fourth, so the question was whether the first pass loses.
+
+Seconds from where a short cut leaves the road to where it comes back, for the player with a new buggy:
+
+| | Straight Through | Over the Barn |
+|---|---|---|
+| Around on the road | 21 to 23 | 21 to 24 |
+| Through standing corn, as the first car | 20 to 21 | 16 to 17 |
+| Along a lane that lies flat | 14 to 15 | 13 to 15 |
+
+- **The first pass doesn't lose.** At Straight Through it's as fast as the road, and at Over the Barn about 4 seconds faster. The player came out of standing corn about half a place better than they went in.
+- **The second lap rewards it.** A flat lane saves 6 to 10 seconds against the road, and one car's pass is enough to open it. That's the gain the sign promises.
+- **Going for the short cuts wins more races.** The player won 11 of 20 races when heading for every short cut, and 7 of 20 when staying on the road.
+- **What cost places was the robot, not the corn.** The robot that drives the test races often misses the way in. Asked to take Straight Through, it got into standing corn in 4 of 20 tries, and into a lane that lay flat in 11 of 20. A miss at Over the Barn cost about 5 seconds, because it had already left the road. A rival that follows down a lane somebody else opened gains 2 to 3 places, so the car that opens a lane can see others come past behind it.
+- **How it was measured:** 60 races, 7 rivals, a good and a careful driver. In 20 the robot stayed on the road, in 20 it headed for every short cut, and in 20 all lanes lay flat from the start. Few of the tries through standing corn at Straight Through got in, so that number rests on 11 passes.
+- **Not checked:** other cars than the new buggy, and human players. A person steers into the corn where the robot gives up, so this needs a test drive before anybody changes the corn.
+
 ## The five cars
 
 All fully upgraded:
