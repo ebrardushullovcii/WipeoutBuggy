@@ -354,7 +354,11 @@ protected:
 		Clumps.RemoveAll([](const FClump& Ball) { return Ball.bOver; });
 	}
 
-	virtual void Stopped() override { Clumps.Reset(); }
+	virtual void Stopped() override
+	{
+		for (const FClump& Ball : Clumps) if (Ball.bOn) for (const FStuck& One : Ball.Who) if (FSurfer* S = Someone(One.Id)) C->LetGo(*S, FVector(0, 0, 200));
+		Clumps.Reset();
+	}
 
 private:
 	struct FStuck { int32 Id; FVector From; };

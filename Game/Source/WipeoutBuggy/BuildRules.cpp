@@ -29,7 +29,7 @@ FBuildSpot FBuildRules::Check(const ARoundGame& Round, const FVector2f& At, FNam
 	if (bSnap) for (int32 i = 0; i < Round.AllTowers().Num(); ++i)
 	{
 		const ATowerActor* T = Round.AllTowers()[i];
-		if (!T || !T->Info || !CanMerge(T->Info->Name, Type)) continue;
+		if (!T || !T->Info || !CanMerge(T->Info->Name, Type) || MergedTowers::Whole(Round, *T)) continue;
 		const FVector2f There(T->GetActorLocation().X, T->GetActorLocation().Y), D = At - There;
 		if (FMath::Abs(D.Size() / 100.f - SnapTo) > 5.f || D.IsNearlyZero()) continue;
 		FBuildSpot S = Look(Round, There + D.GetSafeNormal() * SnapTo * 100.f, Type);

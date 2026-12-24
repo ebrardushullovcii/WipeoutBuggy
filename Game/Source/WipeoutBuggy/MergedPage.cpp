@@ -1,5 +1,6 @@
 // The page of the F1 menu for the merged towers.
 #include "BuggyPawn.h"
+#include "DamFinale.h"
 #include "GameData.h"
 #include "MergedTowers.h"
 #include "RoundController.h"
@@ -50,6 +51,7 @@ namespace MergedPage
 		for (int32 i = 0; i < Sites.Num(); ++i) for (int32 k = i + 1; k < Sites.Num(); ++k)
 		{
 			if (!Sites[i].Group || Sites[i].Group != Sites[k].Group || FVector::Dist2D(Sites[i].Where, Sites[k].Where) > 2236.) continue;
+			if (!ADamFinale::IsDry(*R, i) || !ADamFinale::IsDry(*R, k)) continue;
 			const double Far = Away(*R, (Sites[i].Where + Sites[k].Where) * 0.5);
 			if (Far >= Least) continue;
 			const bool bThis = R->Fits(i, Info->From[0]) && R->Fits(k, Info->From[1]), bOther = R->Fits(k, Info->From[0]) && R->Fits(i, Info->From[1]);

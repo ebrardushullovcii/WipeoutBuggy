@@ -4,6 +4,7 @@
 #include "WhistlerAct.h"
 #include "MaxAct.h"
 #include "ShoreKit.h"
+#include "Handbag.h"
 #include "ClamAct.h"
 #include "MapActors.h"
 #include "NewCars.h"
@@ -23,6 +24,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Items.h"
 #include "LootField.h"
+#include "MergedTowers.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Profile.h"
@@ -167,6 +169,7 @@ void ARoundGame::Restart()
 	Roads.ForgetAdded();
 	Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
 	Surfers->Clear(); Effects->Clear(); Chests->Clear();
+	FHandbags::Clear(*this);
 	Weapons->Start(CarInfo.StartingWeapon);
 	SeatDriver();
 	ResetTrick();
@@ -361,6 +364,7 @@ void ARoundGame::Fight(float Dt)
 		FShore::Advance(*this, Dt);
 	}
 	{ const FFrameCost::FScope Its(FFrameCost::Weapons); Weapons->Advance(Dt); }
+	if (bRunning) FHandbags::Advance(*this, Dt);
 	Trick.Advance(*this, Dt);
 	if (bRunning && !IsOver()) FNewCars::Advance(*this, Dt);
 	Thrower->Advance(Dt);
@@ -1202,7 +1206,7 @@ bool ARoundGame::PayRepair(ATowerActor& T)
 {
 	if (!T.IsKnockedOut() || FClam::Purse(*this) < RepairPrice(T)) return false;
 	Xp -= RepairPrice(T);
-	T.Repair();
+	if (ATowerActor* Whole = MergedTowers::Whole(*this, T)) Whole->Repair(); else T.Repair();
 	LinkTowers();
 	Noise2D("TowerRepairPaid");
 	return true;
@@ -1211,9 +1215,11 @@ bool ARoundGame::PayRepair(ATowerActor& T)
 bool ARoundGame::HasAffordable() const
 {
 	const int32 Have = FClam::Purse(*this);
+	ATowerActor* Mate = nullptr; FMergeInfo MergeOut;
 	for (const ATowerActor* T : Towers)
 	{
 		if (T->IsKnockedOut()) { if (Have >= RepairPrice(*T)) return true; continue; }
+		if (MergedTowers::Offered(*this, *T, Mate, MergeOut) && Have >= MergedTowers::Price(*this)) return true;
 		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || Have >= T->Price(p))) return true;
 	}
 	if (FBuildRules::Count(*this) < FBuildRules::Most(*this)) for (const FName N : Kinds) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Have >= I->BuildXp) return true;

@@ -1070,7 +1070,16 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
 	const int32 Site = T.Site - Round->Map().Sites.GetData();
 	const FName Id = SpotId(TEXT("Tower"), Site);
 	const FVector2f Virtual((T.GetActorLocation().X - LookAt.X) * .11f + W * .5f, (T.GetActorLocation().Y - LookAt.Y) * .11f + H * .45f);
-	const auto Open = [this, &T] { Chosen = &T; const int32 Main = T.Tier[1] > T.Tier[0] ? 1 : 0; SubPath = NextTier(T, Main) ? Main : 1 - Main; SubTier = FMath::Max(NextTier(T, SubPath), 1); Pick = NAME_None; Pad = INDEX_NONE; FVector2f S; bLeftSide = !Project(T.GetActorLocation(), S) || S.X > W * .5f; Spots.Focus(SpotId(TEXT("Tier"), SubPath * 10 + SubTier)); };
+	const auto Open = [this, &T]
+	{
+		Chosen = &T;
+		ATowerActor* Mate = nullptr; FMergeInfo Becomes;
+		const bool bMerge = !T.IsKnockedOut() && MergedTowers::Offered(*Round, T, Mate, Becomes);
+		if (bMerge) { SubPath = T.Tier[0] >= 6 ? 0 : 1; SubTier = 6; }
+		else { const int32 Main = T.Tier[1] > T.Tier[0] ? 1 : 0; SubPath = NextTier(T, Main) ? Main : 1 - Main; SubTier = FMath::Max(NextTier(T, SubPath), 1); }
+		Pick = NAME_None; Pad = INDEX_NONE; FVector2f S; bLeftSide = !Project(T.GetActorLocation(), S) || S.X > W * .5f;
+		Spots.Focus(bMerge ? FName("Merge") : SpotId(TEXT("Tier"), SubPath * 10 + SubTier));
+	};
 	FVector2f At;
 	if (!Project(T.GetActorLocation() + FVector(0, 0, 1750), At)) { Spots.Add({ Id, { -900, -900 }, { 1, 1 }, Open, false, Virtual }); return; }
 	const FVector2f Size(276, 60);
@@ -1089,6 +1098,17 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
 			const FPainter F = P.Group(At + FVector2f(82, -50 - Hop), { 112, 42 }, 1.f, -4.f);
 			F.Outlined({ 0, 0 }, { 112, 42 }, Purple, 9); F.Text(TEXT("FREE!"), { 56, 3 }, EFont::Sign, 26, Cream, EAlign::Center);
 			P.Layer = F.Layer;
+		}
+		else
+		{
+			ATowerActor* Other = nullptr; FMergeInfo MergeOut;
+			if (MergedTowers::Offered(*Round, T, Other, MergeOut))
+			{
+				const float Hop = FMath::Abs(Beat(Now * 4.0)) * 12.f;
+				const FPainter Badge = P.Group(At + FVector2f(68, -50 - Hop), { 140, 42 }, 1.f, -4.f);
+				Badge.Outlined({ 0, 0 }, { 140, 42 }, Mustard, 9); Badge.Text(TEXT("MERGE!"), { 70, 3 }, EFont::Sign, 26, Ink, EAlign::Center);
+				P.Layer = Badge.Layer;
+			}
 		}
 	}
 	Spots.Add({ Id, At, Size, Open, false, Virtual });
