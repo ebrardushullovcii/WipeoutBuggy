@@ -6,6 +6,7 @@
 #include "RaceData.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
+#include "RaceScreens.h"
 #include "RaceTrack.h"
 #include "TunePanel.h"
 
@@ -60,6 +61,9 @@ namespace RacePage
 		P.Number(TEXT("Rivals, from the next race on"), TEXT(""), "RaceRivals", 1, 0, 7, 0, [] { return (double)ARaceDirector::RivalCount; }, [](double V) { ARaceDirector::RivalCount = FMath::RoundToInt(V); }).Starts(7).EveryCar();
 		P.Switch(TEXT("Bridges can be dropped"), "RaceBridges", [] { return ARaceDirector::bDropBridges; }, [](bool b) { ARaceDirector::bDropBridges = b; });
 		P.Switch(TEXT("Your life ring never runs out"), NAME_None, [] { return ARaceDirector::bEndlessHealth; }, [](bool b) { ARaceDirector::bEndlessHealth = b; });
+		P.Choice(TEXT("Small map"), "RaceMapSpot", [] { return TArray<FString>{ TEXT("On the right, under the points"), TEXT("At the top, in the middle"), TEXT("Nowhere") }; },
+			[] { return SRaceScreens::MapSpot; }, [](int32 I) { SRaceScreens::MapSpot = FMath::Clamp(I, 0, 2); }).Starts(0).EveryCar();
+		P.Number(TEXT("Small map: size"), TEXT("%"), "RaceMapSize", 5, 50, 100, 0, [] { return FMath::RoundToDouble(SRaceScreens::MapSize * 100.0); }, [](double V) { SRaceScreens::MapSize = float(V / 100.0); }).Starts(70).EveryCar();
 		P.Action(TEXT("Wipe out right now"), [G] { if (ARaceDirector* R = G()) R->WipeOutPlayer(); });
 		P.Action(TEXT("Race again"), [G, Me]
 		{
