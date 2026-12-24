@@ -1,6 +1,6 @@
 # Headless race simulator
 
-Runs full 7- or 8-car races on Salt Rush and Pipe Dream without Unreal, compiling the game's own `BuggySim.cpp`, `RaceTrack.cpp`, and `RaceBrain.cpp` with the tables in `data/` and the exported 3D track geometry.
+Runs full 7- or 8-car races on Salt Rush and Pipe Dream without Unreal, compiling the game's own `BuggySim.cpp`, `RaceTrack.cpp`, `RaceBrain.cpp`, and `RaceHunt.cpp` with the tables in `data/` and the exported 3D track geometry.
 
 ## What it needs
 

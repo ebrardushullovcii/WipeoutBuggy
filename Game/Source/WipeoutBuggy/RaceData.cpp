@@ -40,6 +40,12 @@ FRaceData& FRaceData::Get()
 
 float FRaceData::Rule(FName Name) const
 {
+	if (const float* Mine = Tried.Find(Name)) return *Mine;
+	return PlainRule(Name);
+}
+
+float FRaceData::PlainRule(FName Name) const
+{
 	const float* V = Rules.Find(Name);
 	if (!V) UE_LOG(LogTemp, Error, TEXT("Race: no rule %s"), *Name.ToString());
 	return V ? *V : 0.f;
@@ -71,6 +77,7 @@ void FRaceData::Load()
 		R.Name = *G(TEXT("Name")); R.Title = G(TEXT("DisplayName")); R.Type = *G(TEXT("Type"));
 		R.Number = N(G, TEXT("Number")); R.Grid = N(G, TEXT("Grid")); R.Pace = N(G, TEXT("Pace")); R.Fight = N(G, TEXT("Fight")); R.Brave = N(G, TEXT("Brave"));
 		R.Slips = N(G, TEXT("SlipsPerMinute")); R.ItemWait = N(G, TEXT("ItemWait")); R.Lane = N(G, TEXT("Lane")); R.Tricks = N(G, TEXT("Tricks"));
+		R.Ram = N(G, TEXT("Ram")); R.Squeeze = N(G, TEXT("Squeeze")); R.Block = N(G, TEXT("Block")); R.Brake = N(G, TEXT("Brake"));
 		Rivals.Add(R);
 	});
 	static const TCHAR* Order[] = { TEXT(""), TEXT("Balloon"), TEXT("Banana"), TEXT("Wave"), TEXT("Gull") };
