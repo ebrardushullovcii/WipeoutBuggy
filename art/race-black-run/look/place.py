@@ -64,6 +64,7 @@ class Stage:
         o = db.objects.new(name or me.name, me); s.cols[c].objects.link(o); o.location = at; o.rotation_euler.z = turn; o.scale = (size,) * 3
         if c == 7: o['solid'] = 0
         return o
+    def steep(s, q, r=1.2): z = [s.ht(q.x + x, q.y + y) for x, y in ((0, 0), (r, 0), (-r, 0), (0, r), (0, -r))]; return max(z) - min(z)
     def stand(s, me, p, u, turn=0., size=1., sink=.1, name=None, c=7): q = at_(p, u); return s.put(me, c, (q.x, q.y, s.ht(q.x, q.y) - sink), yaw(p) + turn, size, name)
     def wear(s, name, me):
         """Every object with this plain shape gets the finished one. Only for things that aren't solid."""
@@ -217,7 +218,9 @@ def fun(s):
     for p, k, more, i in ((52, 1, 5, 0), (60, 1, 7, 2), (at(7) + 120, 1, 5, 1), (at(7) + 127, 1, 6, 2), (at(7) + 134, 1, 5, 0), (at(7) + 141, 1, 7, 1), (at(7) + 163, 1, 6, 2), (J[2] - 58, -1, 5, 0), (at(4) - 30, 1, 6, 1)): s.stand(men[i], p, off(p, k, more), -k * .5, 1.25)
     bird = T.penguin(); g = np.random.default_rng(6)
     for p, k in ((26, -1), (J[0] - 44, -1), (J[1] - 46, -1), (J[2] - 46, 1), (at(8) + 40, 1), (at(9) - 30, -1)):
-        for i in range(4): q = p + i * 2.4 + g.uniform(-.6, .6); s.stand(bird, q, off(q, k, 4 + g.uniform(0, 2.5)), -k * (1.1 + g.uniform(-.5, .5)), g.uniform(.95, 1.35))
+        spots = [(i * 2.4 + g.uniform(-.6, .6), 4 + g.uniform(0, 2.5), g.uniform(-.5, .5), g.uniform(.95, 1.35)) for i in range(4)]
+        while max(s.steep(at_(p + l, off(p + l, k, u))) for l, u, *_ in spots) > .8: p += 2.          # on to the next flat place: against the wall of the ice bridge they'd hang in the air
+        for l, u, turn, size in spots: s.stand(bird, p + l, off(p + l, k, u), -k * (1.1 + turn), size)
     l = cutlen(1) * .52; q = cut_at(1, l, float(shortcut_width(1, l)) + 7.5); s.put(T.bob(), 7, (q.x, q.y, s.ht(q.x, q.y) - .1), yaw(cuts[1][0]) + .5, 1.1)
     # ---- The last lift up, on the right of the climb. Its masts stand on clouds
     far = lambda p: float(shoulder(p)) + 34.; spots = list(np.arange(UP + 6, EDGE - 4, 61.)); mast = T.mast(); tops = []
