@@ -1,4 +1,5 @@
 // The speed test page of the F1 menu: start any scene or all five, and read average, worst 1%, longest frame and game/draw/GPU times on screen.
+#include "FightBeat.h"
 #include "FrameCost.h"
 #include "MapActors.h"
 #include "RoundController.h"
@@ -53,6 +54,11 @@ namespace SpeedTestPage
 
 		P.Switch(TEXT("Show where the time goes"), "SpeedCost", [] { return bShowCost; }, [](bool b) { bShowCost = b; }).EveryCar();
 		Panel.EveryFrame([Me](float Dt) { ShowCost(*Me, Dt); });
+
+		P.Choice(TEXT("Surfers and towers think"), "FightBeat",
+			[] { return TArray<FString>{ TEXT("60 times a second, gliding in between"), TEXT("120 times a second, gliding in between"), TEXT("30 times a second, gliding in between"), TEXT("in every picture, as before") }; },
+			[] { const float V = FFightBeat::PerSecond; return V < 1.f ? 3 : V < 45.f ? 2 : V < 90.f ? 0 : 1; },
+			[](int32 New) { FFightBeat::PerSecond = New == 3 ? 0.f : New == 2 ? 30.f : New == 1 ? 120.f : 60.f; }).Starts(0).EveryCar();
 
 		for (const ASpeedTest::FSceneInfo& S : ASpeedTest::Scenes())
 		{

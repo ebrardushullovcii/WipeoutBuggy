@@ -151,6 +151,8 @@ public:
 	void StartWave();
 	/** Counts down to the next wave when they start by themselves. */
 	FNonstop Nonstop;
+	/** When surfers and towers think, and how they glide in between. */
+	FFightBeat Beat;
 	void SetBuilding(bool bOn);
 	/** The pause menu. */
 	void SetPaused(bool bOn);

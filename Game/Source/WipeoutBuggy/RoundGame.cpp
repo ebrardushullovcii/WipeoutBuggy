@@ -324,6 +324,7 @@ void ARoundGame::Tick(float Dt)
 		const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt / 0.034f), 1, 4);
 		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(Dt / Steps);
 	}
+	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Show(*Surfers); }
 	{
 		const FFrameCost::FScope Its(FFrameCost::TowerParts);
 		for (ATowerActor* T : Towers) T->Animate(bPaused ? FApp::GetDeltaTime() : Dt, bPaused);
@@ -333,6 +334,7 @@ void ARoundGame::Tick(float Dt)
 	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(Dt); }
 	{ const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(Dt); Thrower->Draw(Dt); }
 	{ const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
+	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Hide(*Surfers); }
 }
 
 void ARoundGame::Fight(float Dt)
@@ -358,11 +360,18 @@ void ARoundGame::Fight(float Dt)
 		}
 	}
 	News.RoundSeconds += bRunning ? Dt : 0.f;
-	{ const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(Dt); }
+	Surfers->PassTime(Dt);
+	const float Think = Beat.Take(Dt); // 0 in most pictures when they come fast
+	if (Think > 0.f) { const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(Think); }
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
+	if (Think > 0.f)
+	{
+		const FFrameCost::FScope Its(FFrameCost::Towers);
+		if (bRunning) for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Think);
+		Beat.End(*Surfers);
+	}
 	if (bRunning)
 	{
-		{ const FFrameCost::FScope Its(FFrameCost::Towers); for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt); }
 		if (Buggy) { const FFrameCost::FScope Its(FFrameCost::Car); DriveIntoSurfers(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
 		FMax::Advance(*this, Dt);
 		FShore::Advance(*this, Dt);
