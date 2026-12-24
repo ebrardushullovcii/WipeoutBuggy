@@ -46,6 +46,12 @@ KEEPS_BOARD |= {'Caught', 'Guilty', 'Shaken', 'Trapped', 'Scrubbed', 'Lick', 'Li
 MORE['CrowdCarrier'].append('carry-off-crowd-carrier')
 for kind, who in AT_TOWERS.items():
     if kind not in DRIVERS: MORE[kind].append(f'wrestling-{who}')
+# The bosses of the five new maps came with all four of these moves in their own files. So only the places are missing: bone, where it sits at rest (x, y, z in metres) and its size. The globe's origin is its foot, and the foam's lies between a beard and a heap on the head, about half a metre below the heap at size 1. wrestle: how far he stands from The Big Hunk.
+FRESH = dict(LordThermidor=dict(foam=('chest', 0, -1.3, 6.5, 4.5), globe=('claw_L', 4.54, -.96, 8.58, 1.45), wrestle=7.5),
+             BigBrenda=dict(foam=('head', 0, -4.1, 10.5, 3), globe=('root', 0, -1.7, 0, .8), wrestle=7),
+             ExcessBaggage=dict(foam=('big_lid', 0, .88, 10.1, 5), globe=('big_arm3_L', 5.95, -1.7, 1.5, 1), wrestle=6.5, mid_foam=('mid_lid', .096, .174, 6.8, 3), mid_globe=('mid_body', 0, .45, 6.5, .5)),
+             CuckooKlaus=dict(foam=('roof', 0, -.5, 11.4, 5.5), globe=('cuckoo', 0, -1.77, 11.6, .35), wrestle=6),
+             PlanetGouda=dict(foam=('crown', 0, -.6, 10.4, 7), globe=('jaw', 0, -6, 5.75, .55), wrestle=8.5))
 ONCE |= {'Grabbed', 'Tossed', 'Wrestled'}; KEEPS_BOARD |= {'Grabbed', 'Carried', 'Tossed', 'Flying', 'Wrestled'}
 
 
@@ -92,20 +98,34 @@ for kind, data in kinds.items():
     b.exr(sheet, np.concatenate(rows)); data['clips'] = clips
     print(kind, len(own), 'moves of its own,', len(clips) - len(own), 'reactions,', count, 'frames:', ', '.join(k for k, c in clips.items() if c.get('added')))
 # The milkshake on a boss's head: where it sits at rest in the art (x, y, z in metres, its size, how far it nods), and then for every frame, in Unreal's axes and cm
-HATS = dict(SurfVan=('chassis', 0, -1, 7.15, 2.3, 0), BoardGiant=('head', 0, -.35, 13.1, 2.35, -4), SharkRider=('head', 0, -3.9, 4.75, 1.9, 8), KiteCaptain=('head', 0, -.05, 5.2, .95, 0), SurferKing=('head', 0, .05, 16.5, 2, 0))
+HATS = dict(SurfVan=('chassis', 0, -1, 7.15, 2.3, 0), BoardGiant=('head', 0, -.35, 13.1, 2.35, -4), SharkRider=('head', 0, -3.9, 4.75, 1.9, 8), KiteCaptain=('head', 0, -.05, 5.2, .95, 0), SurferKing=('head', 0, .05, 16.5, 2, 0),
+            LordThermidor=('head', 0, -.25, 9.72, 1.6, 0), BigBrenda=('comb', 0, -3.95, 12.05, 1.6, 0), ExcessBaggage=('big_lid', -2.9, .71, 12.72, 2, 0), PlanetGouda=('crown', 0, -.6, 14, 2.4, 0),
+            CuckooKlaus=('case', 0, .07, 15.15, 2, 0))  # Klaus's never nods: the hands of his clock hang on this place
+MIDDLE = dict(ExcessBaggage=('Mid_', 'mid_lid', -1.394, .422, 8.041, 1.4))  # In the clips that start like this, it sits somewhere else: the suitcase in the middle has a lid of its own
 for kind, (bone, x, y, z, big, nod) in HATS.items():
     if kind not in kinds or bone not in kinds[kind].get('bones', ()): continue
     m = read_exr(os.path.join(crowd, kind, f'bones_{kind}.exr')).astype(float); m = m.reshape(len(m), -1, 3, 4)[:, kinds[kind]['bones'].index(bone)]; s, c = np.sin(-np.radians(nod)), np.cos(np.radians(nod))
     at = (m[:, :, :3] @ [x, -y, z] + m[:, :, 3]) * 100; turn = m[:, :, :3] @ [[1, 0, 0], [0, c, -s], [0, s, c]]
-    kinds[kind]['hat'] = [round(float(v), 3) for p, r in zip(at, turn) for v in (*p, *b.to_quat(r), big)]
-    print(kind, 'has a place for a hat in', len(m), 'frames')
+    size = np.full(len(m), float(big))
+    if kind in MIDDLE:
+        start, bone, x, y, z, big = MIDDLE[kind]; rows = np.concatenate([np.arange(c['start'], c['start'] + c['count']) for n, c in kinds[kind]['clips'].items() if n.startswith(start)])
+        m = read_exr(os.path.join(crowd, kind, f'bones_{kind}.exr')).astype(float); m = m.reshape(len(m), -1, 3, 4)[rows, kinds[kind]['bones'].index(bone)]
+        at[rows] = (m[:, :, :3] @ [x, -y, z] + m[:, :, 3]) * 100; turn[rows] = m[:, :, :3]; size[rows] = big
+    kinds[kind]['hat'] = [round(float(v), 3) for p, r, s in zip(at, turn, size) for v in (*p, *b.to_quat(r), s)]
+    print(kind, 'has a place for a hat in', len(size), 'frames')
 # The merged towers again: how big everybody's globe is, how far he stands from the ice cream and a boss from The Big Hunk, in metres at size 1, and where the foam and the bosses' small globe sit in every frame of their clip, like the hats above
 moves = json.load(open(os.path.join(art, 'big-enemy-moves', 'moves.json')))
+for kind, f in FRESH.items():
+    place = lambda p: dict(bone=p[0], at=p[1:4], turn=(0, 0, 0), scale=p[4])
+    if 'free-samples' in moves: AT_TOWERS[kind] = kind; moves['car-wash']['foam'][kind] = place(f['foam']); moves['snow-globe']['souvenir_globe'][kind] = place(f['globe']); moves['wrestling']['away'][kind] = f['wrestle']
+    # The middle suitcase washes and buys souvenirs too, in clips of its own.
+    if 'free-samples' in moves and 'mid_foam' in f: moves['car-wash']['mid_foam'] = {kind: place(f['mid_foam'])}; moves['snow-globe']['mid_globe'] = {kind: place(f['mid_globe'])}
 for kind, who in AT_TOWERS.items():
     if kind not in kinds or 'bones' not in kinds[kind] or 'free-samples' not in moves: continue
     data = kinds[kind]; far = moves['free-samples']['stands_from'].get(who, {})
     data['towers'] = dict(globe=moves['snow-globe']['globe_scale'].get(who, 1), cone=far.get('sample_cone', 0), phony=far.get('big_phony', 0), wrestle=moves['wrestling']['away'].get(who, 0)); data['wears'] = {}
-    for thing, clip, where in (('Foam', 'Scrubbed', moves['car-wash']['foam']), ('Foam', 'Wash', moves['car-wash']['foam']), ('Globe', 'Souvenir', moves['snow-globe']['souvenir_globe'])):
+    for thing, clip, where in (('Foam', 'Scrubbed', moves['car-wash']['foam']), ('Foam', 'Wash', moves['car-wash']['foam']), ('Globe', 'Souvenir', moves['snow-globe']['souvenir_globe']),
+                               ('MidFoam', 'Mid_Wash', moves['car-wash'].get('mid_foam', {})), ('MidGlobe', 'Mid_Souvenir', moves['snow-globe'].get('mid_globe', {}))):
         if clip not in data['clips'] or who not in where: continue
         c, on = data['clips'][clip], where[who]; m = read_exr(os.path.join(crowd, kind, f'bones_{kind}.exr')).astype(float)[c['start']:c['start'] + c['count']]; m = m.reshape(len(m), -1, 3, 4)[:, data['bones'].index(on['bone'])]
         (sx, cx), (sy, cy), (sz, cz) = ((np.sin(a), np.cos(a)) for a in np.radians(on['turn'])); flip = np.diag([1, -1, 1])

@@ -1,4 +1,5 @@
 #include "RoundScreens.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Arsenal.h"
 #include "Endless.h"
 #include "BuggyPawn.h"
@@ -13,11 +14,13 @@
 #include "Items.h"
 #include "LootField.h"
 #include "LootScreen.h"
+#include "MapActors.h"
 #include "MaxAct.h"
 #include "Misc/PackageName.h"
 #include "Misc/ScopeExit.h"
 #include "ShoreKit.h"
 #include "ClamAct.h"
+#include "FrameCost.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SceneView.h"
@@ -50,7 +53,19 @@ namespace
 	FName SpotId(const TCHAR* Kind, int32 N) { return FName(*FString::Printf(TEXT("%s%d"), Kind, N)); }
 	/** Which square of 40 m somebody is in. Both maps count crowds by them. */
 	FIntPoint SquareOf(const FSurfer& S) { return FIntPoint(FMath::FloorToInt(S.Pos.X / 4000.), FMath::FloorToInt(S.Pos.Y / 4000.)); }
-	FVector2f MapDot(FVector2f World) { return FVector2f(((World.X / 100.f + 272.f) * .6f - 12.f) * 1.0855f + 10.f, ((326.f + World.Y / 100.f) * .6f - 4.f) * 1.0843f + 10.f); }
+	/** The small map of a level: its picture, which spot is in its middle in meters, north up, and how many pixels a meter gets. Game/Tools/make_minimaps.py draws the pictures and prints these numbers. */
+	struct FMiniMap { const TCHAR* Picture; float X, Y, Scale; };
+	FMiniMap MiniMapOf(FName Map, bool bLake = false)
+	{
+		if (Map == "Redwater") return { TEXT("minimap-redwater"), -2.5f, 32.5f, .6011f };
+		if (Map == "Dam") return { bLake ? TEXT("minimap-dam-lake") : TEXT("minimap-dam"), -11.3f, 96.5f, .6218f };
+		return { TEXT("minimap-base"), 1.3f, 111.f, .651f };
+	}
+	FMiniMap MiniNow = { TEXT("minimap-base"), 1.3f, 111.f, .651f };
+	/** Whoever is beyond the edge of the small map stays at its edge. */
+	FVector2f MapDot(FVector2f World) { return FVector2f(FMath::Clamp((World.X / 100.f - MiniNow.X) * MiniNow.Scale + 175.f, 14.f, 336.f), FMath::Clamp((World.Y / 100.f + MiniNow.Y) * MiniNow.Scale + 145.5f, 14.f, 277.f)); }
+	/** "Kiln Bend road opens", but "King's Road opens". */
+	FString RoadOpens(const FString& Name) { return Name + (Name.EndsWith(TEXT("Road")) ? TEXT(" opens") : TEXT(" road opens")); }
 	int32 NextTier(const ATowerActor& T, int32 Path) { return T.CanUpgrade(Path) ? T.Tier[Path] + 1 : 0; }
 }
 
@@ -83,6 +98,8 @@ void SRoundScreens::Opened()
 
 void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float InDt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRoundScreens_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = Geo.Scale;
@@ -217,6 +234,8 @@ bool SRoundScreens::Project(const FVector& World, FVector2f& Out) const
 
 int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRoundScreens_OnPaint);
+	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	SRoundScreens* Me = const_cast<SRoundScreens*>(this);
 	if (!Round || !Round->Car() || Round->bQuiet || (Owner->Menu() && Owner->Menu()->IsOpen())) return Layer;
 	Lens = MakeLens();
@@ -361,13 +380,15 @@ void SRoundScreens::BossBar(const FPainter& P)
 	P.Fill(At + FVector2f(100, 46), { 502, 34 }, Ink, 9);
 	P.Fill(At + FVector2f(104, 50), { 494.f * ShownBoss, 26 }, Red, 7);
 	if (ShownBoss > .02f) P.Fill(At + FVector2f(101 + 494.f * ShownBoss, 50), { 5, 26 }, Cream);
-	P.Image(B->Info->Name == "SurfVan" ? TEXT("enemy-boss-van") : TEXT("enemy-boss"), At + FVector2f(-14, -22), { 122, 122 });
+	P.Image(EnemyIcon(B->Info->Name), At + FVector2f(-14, -22), { 122, 122 });
 }
 
 void SRoundScreens::Minimap(const FPainter& P) const
 {
+	const FFrameCost::FScope Cost(FFrameCost::Minimap);
 	const FVector2f At(W - 380.f, 28);
-	P.Piece(TEXT("minimap-base"), At, { 350, 291 });
+	MiniNow = MiniMapOf(Round->MapName(), Round->MapName() == "Dam" && ADriveMap::WaterAt(Round->GetWorld()) > 300.);
+	P.Piece(MiniNow.Picture, At, { 350, 291 });
 	const FRoadMap& M = Round->Map();
 	const int32 Open = Round->RoadsOpen();
 	for (int32 i = 0; i < FMath::Min(Open, M.Roads.Num()); ++i)
@@ -580,8 +601,9 @@ void SRoundScreens::WeaponCorner(const FPainter& P) const
 	{
 		const FString Name = Trick->DisplayName + (Trick->DisplayName.EndsWith(TEXT("!")) ? TEXT("") : TEXT("!")), Whose = Info->DisplayName + TEXT(" has learned a new trick");
 		const float Wide = FMath::Max(Measure(Name, Font(EFont::Sign, 46)).X, Measure(Whose, Font(EFont::Bold, 28)).X) + 166.f;
+		const float Above = !Round->IsOver() && AItemThrower::bInGame && Round->Items() ? 132.f : 0.f;
 		float Angle; const float Sc = Slam(T / .32f, Angle);
-		const FPainter G = P.Group({ W - 28.f - Wide, H - 28.f - 178.f - 18.f - 126.f }, { Wide, 126 }, Sc, Angle, { 1.f, 1.f }).Faded(FMath::Clamp((4.f - T) * 4.f, 0.f, 1.f));
+		const FPainter G = P.Group({ W - 28.f - Wide, H - 28.f - 178.f - 18.f - 126.f - Above }, { Wide, 126 }, Sc, Angle, { 1.f, 1.f }).Faded(FMath::Clamp((4.f - T) * 4.f, 0.f, 1.f));
 		G.Plate(EPlate::Navy, { 0, 0 }, { Wide, 126 });
 		const FVector2f Mid(74, 63);
 		FLootScreen::TrickRing(G, Mid, 42.f + 3.f * FMath::Sin(Now * 9.0));
@@ -718,6 +740,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 const TCHAR* SRoundScreens::EnemyIcon(FName Enemy)
 {
 	static const TMap<FName, const TCHAR*> Icons = { { "SmallSurfer", TEXT("enemy-small") }, { "TowerBreaker", TEXT("enemy-breaker") }, { "CarHunter", TEXT("enemy-hunter") }, { "KiteSurfer", TEXT("enemy-flyer") }, { "CrowdCarrier", TEXT("enemy-carrier") }, { "SurfVan", TEXT("enemy-boss-van") }, { "BoardGiant", TEXT("enemy-boss") }, { "KiteCaptain", TEXT("enemy-boss-kite-captain") }, { "SharkRider", TEXT("enemy-boss-shark-rider") }, { "SurferKing", TEXT("enemy-boss-surfer-king") },
+		{ "PlanetGouda", TEXT("enemy-boss-planet-gouda") }, { "LordThermidor", TEXT("enemy-boss-lord-thermidor") }, { "CuckooKlaus", TEXT("enemy-boss-cuckoo-klaus") }, { "BigBrenda", TEXT("enemy-boss-big-brenda") }, { "ExcessBaggage", TEXT("enemy-boss-excess-baggage") },
 		{ "RubberSurfer", TEXT("enemy-rubber") }, { "SurferLeader", TEXT("enemy-leader") }, { "ChainSurfer", TEXT("enemy-chain") }, { "SurferNoodles", TEXT("enemy-tough") }, { "SurferKitchen", TEXT("enemy-tough") }, { "WorriedMum", TEXT("enemy-mum") }, { "MelonDad", TEXT("enemy-melon-dad") }, { "Twins", TEXT("enemy-twins") }, { "Builder", TEXT("enemy-builder") }, { "Lullaby", TEXT("enemy-lullaby") }, { "Beachcomber", TEXT("enemy-beachcomber") }, { "Sneak", TEXT("enemy-sneak") }, { "Hitchhiker", TEXT("enemy-hitchhiker") }, { "TireRoller", TEXT("enemy-tire-roller") }, { "BalloonSeller", TEXT("enemy-balloon-seller") } };
 	const TCHAR* const* I = Icons.Find(Enemy);
 	if (!I) return TEXT("enemy-surfer");
@@ -786,7 +809,7 @@ void SRoundScreens::Banner(const FPainter& P) const
 	const bool bOpens = New && (!Before || Before->RoadsOpen < New);
 	const auto RoadLine = [&](const FPainter& Q, FVector2f Mid, float Px, float Flag)
 	{
-		const FString S = bOpens ? Round->Map().Roads[New - 1].DisplayName + TEXT(" road opens") : Info->Theme;
+		const FString S = bOpens ? RoadOpens(Round->Map().Roads[New - 1].DisplayName) : Info->Theme;
 		const float TW = Measure(S, Font(EFont::Sign, Px)).X, All2 = TW + (bOpens ? Flag + 20 : 0);
 		float X = Mid.X - All2 * .5f;
 		if (bOpens) { const FVector2f C(X + Flag * .5f, Mid.Y + Px * .62f); Q.Circle(C, Flag * .5f + 8, Cream); Q.Circle(C, Flag * .5f + 4, Ink); Q.Circle(C, Flag * .5f, RoadTints[(New - 1) % 4]); Q.Text(FString::FromInt(New), C - FVector2f(0, Flag * .36f), EFont::Sign, Flag * .55f, Ink, EAlign::Center); X += Flag + 20; }
@@ -871,7 +894,7 @@ void SRoundScreens::Banner(const FPainter& P) const
 		const float Row = Chips(Q, At + FVector2f(26, 62), 62, More > 0.f ? 34 : 38, 22, false);
 		const float CW = More > 0.f ? -96.f : Row - 70.f;
 		// The theme starts right after the count and shrinks if it is long.
-		const FString Theme = bOpens ? Round->Map().Roads[New - 1].DisplayName + TEXT(" road opens") : Info->Theme;
+		const FString Theme = bOpens ? RoadOpens(Round->Map().Roads[New - 1].DisplayName) : Info->Theme;
 		const float Room = 560.f - 96.f - CW - 52.f - (bOpens ? 60.f : 0.f), Px = FMath::Min(26.f, 26.f * Room / FMath::Max(Measure(Theme, Font(EFont::Sign, 26)).X, 1.f));
 		RoadLine(Q, At + FVector2f(96.f + CW + 26.f + (Measure(Theme, Font(EFont::Sign, Px)).X + (bOpens ? 60.f : 0.f)) * .5f, 90.f + More * 1.05f - Px * .5f), Px, 40);
 		const float KW = Q.Key(KeyStart, At + FVector2f(26, 154 + More));
@@ -915,7 +938,7 @@ void SRoundScreens::Help(const FPainter& P) const
 	const FString Gas = FString(Set.Hint(EAct::Go).Key) + TEXT(" ") + Set.Hint(EAct::Brake).Key, GasPad = FString(Set.Hint(EAct::Go).Pad) + TEXT(" ") + Set.Hint(EAct::Brake).Pad, Turn = FString(Set.Hint(EAct::Left).Key) + TEXT(" ") + Set.Hint(EAct::Right).Key;
 	const struct { FKeyName K; const TCHAR* What; } Rows[] = {
 		{ { *Gas, *GasPad }, TEXT("Gas, brake. Hold in the air to flip") }, { { *Turn, TEXT("L") }, TEXT("Steer") }, { Set.Hint(EAct::Boost), TEXT("Boost") },
-		{ Set.Hint(EAct::Drift), TEXT("Brake. With steering: drift") }, { Set.Hint(EAct::Trick), Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { Set.Hint(EAct::Item1), TEXT("Hold: aim a box. Let go: throw it") }, { Set.Hint(EAct::Reset), TEXT("Back on track") } };
+		{ Set.Hint(EAct::Drift), TEXT("Brake. With steering: drift") }, { Set.Hint(EAct::Trick), Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { Set.Hint(EAct::Item1), TEXT("Hold: aim. Let go: throw") }, { Set.Hint(EAct::Reset), TEXT("Back on track") } };
 	const FVector2f At(30, 196);
 	// The longest key and the longest line decide how wide it gets, also with a gamepad's labels.
 	float Keys = 0, Words = 0;

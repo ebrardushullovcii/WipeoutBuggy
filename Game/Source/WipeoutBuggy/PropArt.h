@@ -28,6 +28,8 @@ public:
 	void End();
 	/** Shows a piece for one frame. Time is in seconds into the clip. The transform is that of the art, which faces +Y: see Facing. */
 	void Put(FName Piece, const FTransform& At, FName Clip = NAME_None, float Time = 0.f, FPropMemo* Memo = nullptr, float Fade = 1.f, float Flash = 0.f);
+	/** If set, it has the last word on how much of a piece can be seen. It gets the name, the model's own box, the place and the fade. */
+	TFunction<float(FName, const FBox&, const FTransform&, float)> Veil;
 	/** Length of a clip in seconds. */
 	float Seconds(FName Piece, FName Clip) const;
 	/** A named place on a piece at that moment, such as the seat in a tornado, in the piece's own space. */

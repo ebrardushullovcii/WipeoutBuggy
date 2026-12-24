@@ -62,6 +62,8 @@ public:
 	static bool IsDry(const ARoundGame& Round, int32 Site);
 	/** Surfers stand on their boards at this height while the lake is back, in cm. Far below everything at any other time. */
 	static inline double FloodZ = -1e9;
+	/** He has already shown his whole entrance in the last pool, so the crowd doesn't play it again on his road. */
+	static inline bool bKingShown = false;
 
 	// ---- for the screen
 	EFinaleAct Act() const { return Now; }

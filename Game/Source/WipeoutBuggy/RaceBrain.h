@@ -28,6 +28,10 @@ struct FRaceBrain
 	float SlipTime = 0.f, SlipSide = 1.f;
 	float ItemWait = 1.f;
 	bool bBoosting = false;
+	/** Backing out of trouble: stalled time, reverse left, chosen steering side, cooldown, stalled while reversing, and attempts at one spot. */
+	float BlockTime = 0.f, BackTime = 0.f, BackSteer = 0.f, BackRest = 0.f, BackStall = 0.f;
+	int32 BackTries = 0;
+	FVector BlockFrom = FVector::ZeroVector;
 	/** Above zero it reacts late and steers a little off, like a person. */
 	float Human = 0.f;
 	FBuggyInput Late;

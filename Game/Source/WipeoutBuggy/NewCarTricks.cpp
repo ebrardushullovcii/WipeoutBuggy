@@ -28,7 +28,7 @@ namespace NewCarTricks
 	static FVector Up(const FVector2f& D, float Z) { return FVector(D.X, D.Y, Z); }
 	/** On the ground and not in the hands of somebody else. */
 	static bool IsFree(const ACrowd& C, const FSurfer& S) { return !S.bDead && !C.InAir(S) && S.Mood != ESurferMood::Held && S.Mood != ESurferMood::Fly && C.Clock() >= S.FlatUntil; }
-	static FSurfer* Find(ACrowd& C, int32 Id) { return Id ? C.Surfers.FindByPredicate([Id](const FSurfer& S) { return S.Id == Id && !S.bDead; }) : nullptr; }
+	static FSurfer* Find(ACrowd& C, int32 Id) { return C.Find(Id); }
 	// Whether his model can show him tied into a hay bale. That needs the clip Surfer_Baled, and docs/new-car-code/baled-and-afloat.patch.
 #if WB_NEW_CARS > 1
 	static bool Tie(const ACrowd& C, FSurfer& S) { if (!C.Has(S, ESurferClip::Baled)) return false; S.HoldClip = ESurferClip::Baled; return true; }
@@ -289,7 +289,7 @@ private:
 		}
 		else
 		{
-			if (B.bTied) if (FSurfer* Gone = C.Surfers.FindByPredicate([&B](const FSurfer& X) { return X.Id == B.Id; })) Untie(*Gone);
+			if (B.bTied) if (FSurfer* Gone = C.Find(B.Id, true)) Untie(*Gone);
 			B.Id = 0;
 		}
 		if (bWall || B.Speed < 60.f || B.Age > 5.f) Break(Round, B);

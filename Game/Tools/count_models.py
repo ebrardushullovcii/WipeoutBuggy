@@ -275,7 +275,7 @@ def count_ui_screens(art_dir):
     for p in sorted(glob.glob(os.path.join(art_dir, 'drivers', '*', 'renders', 'hero.png'))):
         if 'nana-nitro' not in p:
             photos.append(p)
-    for car in ('motorcycle', 'monster-truck', 'tow-truck', 'ice-cream-truck'):
+    for car in ('motorcycle', 'monster-truck', 'tow-truck', 'ice-cream-truck', 'lawnmower', 'bumper-car', 'swan-boat', 'dragster', 'stretch-limo'):
         for shot in ('side', 'hero'):
             p = os.path.join(art_dir, car, 'renders', shot + '.png')
             if os.path.exists(p):

@@ -9,6 +9,7 @@
   .\Import-Art.ps1 -Only drivers   # everybody who can sit in the buggy besides Nana
   .\Import-Art.ps1 -Only cars      # every car besides the buggy
   .\Import-Art.ps1 -Only car -NoBlender   # the files were exported on another computer and lie in Game\ArtCache
+  .\Import-Art.ps1 -Only round -Anew   # every model and picture again, not only what is new. For when the import itself has changed
   .\Import-Art.ps1 -Only screens   # only pictures for screens and menus, and sounds. Needs no Blender
   .\Import-Art.ps1 -Only effects   # splashes, sand, fire and lightning: the picture strips. Needs no Blender
   .\Import-Art.ps1 -Only look      # materials, light and level, without exporting or importing meshes
@@ -19,8 +20,10 @@ param(
   [string]$Art = (Join-Path $PSScriptRoot '..\..\art'),
   [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe',
   [string]$Engine = $env:UE_ROOT,
-  [switch]$NoBlender
+  [switch]$NoBlender,
+  [switch]$Anew
 )
+$env:WB_ANEW = if ($Anew) { '1' } else { '' }
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $Engine = Find-Engine $Engine
@@ -115,8 +118,8 @@ if ($Only -in 'all', 'round') {
   foreach ($e in @('CarHunter:Hunter', 'car-hunter'), @('KiteSurfer:Kite', 'kite-surfer'), @('CrowdCarrier:Carrier', 'crowd-carrier'), @('SmallSurfer:SmallA', 'small-surfer')) { $looks += "$($e[0])=$more\$($e[1]).glb+$more\$($e[1])-lod1.glb+$more\$($e[1])-lod2.glb" }
   foreach ($c in 'b', 'c') { $looks += "SmallSurfer:Small$($c.ToUpper())=$more\small-surfer.glb+$more\small-surfer-lod1.glb+$more\small-surfer-lod2.glb@$more\source\maps\small-surfer-color-$c.png" }
   # A boss has one look per damage step.
-  foreach ($b in 'surf-van', 'board-giant', 'kite-captain', 'shark-rider', 'surfer-king\surfer-king') {
-    $blend = Join-Path $Art "bosses\$b.blend"; $g = Join-Path $Art "bosses\$b.glb"
+  foreach ($b in 'surf-van', 'board-giant', 'kite-captain', 'shark-rider', 'surfer-king\surfer-king', 'lord-thermidor\lord-thermidor', 'big-brenda\big-brenda', 'excess-baggage\excess-baggage', 'cuckoo-klaus\cuckoo-klaus', 'planet-gouda\planet-gouda') {
+    $blend = Join-Path $Art "bosses\$b.blend"; if (-not (Test-Path $blend)) { continue }; $g = Join-Path $Art "bosses\$b.glb"
     if (-not (Test-Path $g) -or (Get-Item $g).LastWriteTime -lt (Get-Item $blend).LastWriteTime) { Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', $blend, '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_boss.py')) "export-$(Split-Path $b -Leaf)") }
   }
   $looks += Get-BossLooks $Art

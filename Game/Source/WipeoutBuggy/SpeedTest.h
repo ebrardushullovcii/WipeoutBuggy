@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "FrameCost.h"
 #include "GameFramework/Actor.h"
 #include "SpeedTest.generated.h"
 
@@ -27,6 +28,8 @@ struct FSpeedResult
 	float Seconds = 0.f;
 	FSpeedMetric Frame, Game, Draw, Gpu;
 	float CrowdMoveMs = 0.f, CrowdDrawMs = 0.f;
+	/** Where the game's own time went on average, and in the slowest 1% of all frames. Whatever of the game thread is missing there is Unreal itself. */
+	float Cost[FFrameCost::Num] = {}, SlowCost[FFrameCost::Num] = {}, CostMs = 0.f, SlowCostMs = 0.f, SlowGameMs = 0.f;
 
 	float AvgFps() const { return Frame.AvgMs > 0.f ? 1000.f / Frame.AvgMs : 0.f; }
 	float Low1Fps() const { return Frame.Low1Ms > 0.f ? 1000.f / Frame.Low1Ms : 0.f; }
@@ -34,12 +37,15 @@ struct FSpeedResult
 	FString ShortText() const;
 	/** Full one-line banner for the top of the screen. */
 	FString BannerText() const;
+	/** The biggest parts first. */
+	FString CostText(bool bSlowest) const;
 };
 
 /**
  * Fixed speed test with five repeatable scenes (same seed, place, camera and length, about two minutes in total).
  * -SpeedTest=all                                   runs all five scenes and writes Saved/SpeedTests/<tag>.json
  * -SpeedTest=coast_wave+towers_35+merged_crowd     runs only the listed scenes
+ * -SpeedTest=crowds                                the same Redwater scene with 400, 700, 1,000 and 1,500 surfers and 45 towers. Not part of "all"
  * -SpeedTag=speed                                  output file name (default: last)
  * -SpeedSeconds=20                                 measured seconds per scene (default: 20)
  */
@@ -72,6 +78,13 @@ public:
 		const TCHAR* DisplayName;
 		FName Map;
 		int32 Seed;
+		/** Which of the five scenes it's built like, and how many surfers are kept alive in it. */
+		FName Like;
+		int32 Surfers;
+		/** One of the four that only differ in how many surfers there are. */
+		bool bCrowds = false;
+		/** For those: more than there are squares, so the rest stands wherever there is room. */
+		int32 Towers = 12;
 	};
 	static const TArray<FSceneInfo>& Scenes();
 
@@ -101,5 +114,8 @@ private:
 	FName SavedMode = "Normal";
 	int32 LoopDir = 1, SpawnCounter = 0;
 	double CrowdMoveSum = 0.0, CrowdDrawSum = 0.0;
+	/** What every part cost in every frame, snapped at OnBeginFrame just like DeltaTime and GGameThreadTime. */
+	struct FCosts { float Ms[FFrameCost::Num] = {}; };
+	TArray<FCosts> Costs;
 	TArray<float> FrameMs, GameMs, RenderMs, GpuMs;
 };

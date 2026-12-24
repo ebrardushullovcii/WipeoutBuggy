@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "round": {
+  "map": "Redwater",
+  "difficulty": "Medium",
+  "car": "Buggy",
+  "driver": "NanaNitro",
+  "wave": 0,
+  "moment": {
+   "what": "spot 4, redwater town gaps",
+   "after": 1,
+   "fights": false,
+   "car": {
+    "x": -2962,
+    "y": 10669,
+    "z": 799,
+    "yaw": -57.3,
+    "speed": 5.3
+   }
+  }
+ }
+}

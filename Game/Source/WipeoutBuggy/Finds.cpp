@@ -35,6 +35,7 @@ namespace
 
 	/** Which memo belongs to what, so nothing moves twice in one frame. */
 	enum { MemoDuck = 1, MemoThrone, MemoPole, MemoBooth, MemoDisc, MemoCrown, MemoCart, MemoJury, MemoRobber = 9, MemoClamp = 12, MemoReceipt = 13, MemoHoops = 20, MemoGulls = 30, MemoSofts = 60, MemoFlags = 80, MemoSitting = 90 };
+	TWeakObjectPtr<AFinds> LastFinds;
 }
 
 AFinds::AFinds()
@@ -47,7 +48,9 @@ double AFinds::Now() const { return Round->Crowd()->Clock(); }
 
 AFinds* AFinds::Of(const ARoundGame* Game)
 {
-	if (Game) for (TActorIterator<AFinds> It(Game->GetWorld()); It; ++It) if (It->Round.Get() == Game) return *It;
+	if (!Game) return nullptr;
+	if (AFinds* F = LastFinds.Get(); F && F->Round.Get() == Game) return F;
+	for (TActorIterator<AFinds> It(Game->GetWorld()); It; ++It) if (It->Round.Get() == Game) { LastFinds = *It; return *It; }
 	return nullptr;
 }
 
@@ -55,6 +58,7 @@ void AFinds::EndPlay(const EEndPlayReason::Type Reason)
 {
 	// These belong to the class, so they would go on without a round.
 	Hands = FFindHands(); Blessings.Reset(); CallRadius = 0; bHush = false;
+	if (LastFinds.Get() == this) LastFinds.Reset();
 	Super::EndPlay(Reason);
 }
 
@@ -77,6 +81,7 @@ void AFinds::SetNum(FName Name, float To)
 void AFinds::Setup(ARoundGame* InRound)
 {
 	Round = InRound;
+	LastFinds = this;
 	ReadSpots();
 	if (const FFindSpot* S = Spot("GoldenDuck")) Solid(TEXT("Nest_Col_Step"), S->At, FPropArt::Facing(S->Yaw));
 	if (const FFindSpot* S = Spot("Wheel")) for (const TCHAR* M : { TEXT("Wheel_Col_Platform"), TEXT("Wheel_Col_Booth"), TEXT("Wheel_Col_Disc") }) Solid(M, S->At, DriveAt(S->Yaw));
@@ -122,6 +127,39 @@ void AFinds::ReadSpots()
 const FFindSpot* AFinds::Spot(FName Kind, int32 Number) const
 {
 	return Spots.FindByPredicate([&](const FFindSpot& S) { return S.Kind == Kind && (!Number || S.Number == Number); });
+}
+
+bool AFinds::IsTaken(const FVector2f& At, float Pad) const
+{
+	const auto Far2 = [&At](const FVector& P) { return FVector2f::DistSquared(At, FVector2f(P.X, P.Y)); };
+	const auto NearSeg = [&At](const FVector2f& A, const FVector2f& B, float Reach)
+	{
+		const FVector2f AB = B - A;
+		const float L2 = AB.SizeSquared();
+		const float T = L2 > 1e-4f ? FMath::Clamp(FVector2f::DotProduct(At - A, AB) / L2, 0.f, 1.f) : 0.f;
+		return FVector2f::DistSquared(At, A + AB * T) < FMath::Square(Reach);
+	};
+	for (const FFindSpot& S : Spots)
+	{
+		if (S.Kind == "Sandcastle") { if (Far2(S.At) < FMath::Square((S.bMarker ? 1800.f : 1600.f) + Pad)) return true; }
+		else if (S.Kind == "Wheel")
+		{
+			const FVector2f Mid(S.At.X, S.At.Y), Way(FMath::Cos(FMath::DegreesToRadians(S.Yaw)), FMath::Sin(FMath::DegreesToRadians(S.Yaw)));
+			if (FVector2f::DistSquared(At, Mid) < FMath::Square(700.f + Pad) || NearSeg(Mid, Mid + Way * 1400.f, 400.f + Pad)) return true;
+		}
+		else if (S.Kind == "GoldenDuck") { if (Far2(S.At) < FMath::Square(300.f + Pad)) return true; }
+		else if (S.Kind == "DuckPond") { if (Far2(S.At) < FMath::Square(550.f + Pad)) return true; }
+		else if (S.Kind == "LeapOfShame")
+		{
+			const FVector2f Mid(S.At.X, S.At.Y), Way(FMath::Cos(FMath::DegreesToRadians(S.Yaw)), FMath::Sin(FMath::DegreesToRadians(S.Yaw))), Side(-Way.Y, Way.X);
+			if (NearSeg(Mid - Way * 1200.f, Mid, 500.f + Pad) || FVector2f::DistSquared(At, Mid + Side * 700.f - Way * 200.f) < FMath::Square(350.f + Pad)) return true;
+		}
+		else if (S.Kind == "CartWheel") { if (Far2(S.At) < FMath::Square(300.f + Pad)) return true; }
+		else if (S.Kind == "Gnorman") { if (Far2(S.At) < FMath::Square(350.f + Pad)) return true; }
+	}
+	for (const FHoop& H : Hoops) if (Far2(H.At.GetLocation()) < FMath::Square(600.f + Pad)) return true;
+	if (bJury && Far2(Jury.GetLocation()) < FMath::Square(750.f + Pad)) return true;
+	return false;
 }
 
 void AFinds::Solid(const TCHAR* Mesh, const FVector& At, const FQuat& Turned)
@@ -204,13 +242,7 @@ void AFinds::PutBack(const FFindsKept& K)
 	AddUp();
 }
 
-bool AFinds::IsGift(const ATowerActor& T, float& Bar) const
-{
-	const FGift* G = Gift.FindByPredicate([&T](const FGift& X) { return X.Tower.Get() == &T; });
-	if (!G || !T.bFree) return false;
-	Bar = G->Bar;
-	return true;
-}
+bool AFinds::IsGift(const ATowerActor& T) const { return T.bFree && Gift.ContainsByPredicate([&T](const FGift& X) { return X.Tower.Get() == &T; }); }
 
 void AFinds::Refill()
 {
@@ -352,7 +384,7 @@ void AFinds::PayOut()
 	for (ATowerActor* T : Round->AllTowers())
 	{
 		if (T->bFree || T->IsKnockedOut() || (!T->CanUpgrade(0) && !T->CanUpgrade(1))) continue;
-		Gift.Add({ T, T->Bar });
+		Gift.Add({ T, T->Tier[0] + T->Tier[1] });
 		T->bFree = true;
 	}
 	if (Gift.IsEmpty()) { Round->Loot()->Open(true); return; }
@@ -362,16 +394,15 @@ void AFinds::PayOut()
 void AFinds::WatchGift()
 {
 	if (Gift.IsEmpty()) return;
-	const int32 Used = Gift.IndexOfByPredicate([](const FGift& G) { return G.Tower.IsValid() && !G.Tower->bFree; });
+	const int32 Used = Gift.IndexOfByPredicate([](const FGift& G) { return G.Tower.IsValid() && G.Tower->Tier[0] + G.Tower->Tier[1] > G.Upgrades; });
 	if (Used == INDEX_NONE) { Gift.RemoveAll([](const FGift& G) { return !G.Tower.IsValid(); }); return; }
-	Gift[Used].Tower->Bar = Gift[Used].Bar; // what it had fought for stays
 	Gift.RemoveAt(Used);
 	DropGift();
 }
 
 void AFinds::DropGift()
 {
-	for (const FGift& G : Gift) if (ATowerActor* T = G.Tower.Get()) { T->bFree = false; T->Bar = G.Bar; }
+	for (const FGift& G : Gift) if (ATowerActor* T = G.Tower.Get()) { T->bFree = false; T->FillBar(); } // its own bar went on filling
 	Gift.Reset();
 }
 

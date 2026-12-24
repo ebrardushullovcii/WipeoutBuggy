@@ -6,6 +6,7 @@ from weapons import rubber, tuba, whistle
 from loot import teeth, coins
 from bosses import horns, giant
 from breakers import ship_bell
+from enemies import honk as goose
 
 T = "Title and garage"
 
@@ -128,8 +129,8 @@ def _(r, i):
 
 # ================================================================ before a round
 
-@fx("pick_car", T, "Each car says hello when you pick it.", 5, -19, 1, 150, 0, per="by car",
-    real=((.8, 2.0), (70, 2000), (0, 1.6), (.05, 1.7), "an engine blip"), note="1 buggy, 2 motorcycle, 3 monster truck, 4 tow truck, 5 ice cream truck. A new one cuts the last one")
+@fx("pick_car", T, "Each car says hello when you pick it.", 10, -19, 1, 150, 0, per="by car",
+    real=((.8, 2.0), (70, 2000), (0, 1.6), (.05, 1.7), "an engine blip"), note="1 buggy, 2 motorcycle, 3 monster truck, 4 tow truck, 5 ice cream truck, 6 lawnmower, 7 bumper car, 8 swan boat, 9 dragster, 10 stretch limo. A new one cuts the last one")
 def _(r, i):
     d = 1.5
     x = np.zeros(secs(d))
@@ -145,6 +146,25 @@ def _(r, i):
         add(x, rev(r, 1.3, [(0, 14), (.4, 27), (1.3, 15)], (1, .8, .9, .75), (68, 130, 220), 700, .8) * env([(0, .6), (.4, 1), (1.3, 0)], 1.3), 0, 1.1)
         for k in range(12): add(x, metal(r, 900, 3200, 4, .05, .1, .0005), .35 + .06 * k + r.uniform(0, .02), .22)
         add(x, _thunk(r, .3, 1.3), 1.12, .5)
+    elif i == 5:                                                   # pulled twice, coughs once, runs
+        for at in (0, .2): add(x, bp(white(r, secs(.11)), 700, 3000, 1) * (np.sin(phase(glide([(0, 55), (.11, 130)], .11))) > 0), at, .6)
+        add(x, rev(r, 1.0, [(0, 22), (.12, 70), (.3, 48), (.45, 92), (1.0, 40)], (1, .8), (310, 620, 1050), 2600, .7) * env([(0, .3), (.1, 1), (.75, .7), (1.0, 0)], 1.0), .36, .9)
+        for k in range(7): add(x, metal(r, 700, 2600, 4, .05, .1, .0005), .45 + .11 * k, .16)
+    elif i == 6:                                                   # the ride starts: ding ding, hum, crackle
+        for at in (0, .16): add(x, modes([1050, 1056, 2120, 2880], [.8, .7, .4, .2], [1, .6, .5, .3], .9, .0003), at, .55)
+        f = glide([(0, 60), (.7, 190), (1.1, 70)], 1.1)
+        add(x, np.tanh(1.8 * (np.sin(phase(f)) + .6 * np.sin(2 * phase(f)) + .4 * np.sin(4 * phase(f)))) * env([(0, 0), (.1, 1), (.8, .8), (1.1, 0)], 1.1), .25, .55)
+        for k in range(12): add(x, bp(white(r, secs(.02)), 1100, 5000, 1) * np.exp(-tline(.02) / .005), .4 + r.uniform(0, .7), .8)
+    elif i == 7:                                                   # squeak, squeak, HONK
+        for k, at in enumerate((0, .22)): add(x, squeak(r, [(0, (560, 820)[k]), (.08, (720, 1150)[k]), (.2, (580, 850)[k])], .2, .06, 1400), at, .55)
+        add(x, goose(r, 186, .52, 1.0, .7, .1), .50, 1.1); add(x, splash(r, .9, .6, .8, .6, 1.2), .82, .35)
+    elif i == 8:                                                   # three metres away, and the windows shake
+        add(x, rev(r, 1.4, [(0, 20), (.12, 95), (.4, 45), (.55, 120), (1.4, 24)], (1, .3, .85, .55, 1.1, .2, .95, .5), (92, 190, 430), 2300, 1.0) * env([(0, .6), (.12, 1), (1.0, .8), (1.4, 0)], 1.4), 0, 1.3)
+        for at in (.98, 1.08, 1.14): add(x, _pop(r, .45), at, .8)
+    elif i == 9:                                                   # a door that costs more than the buggy, and a cork
+        add(x, _thunk(r, .3, 1.15), 0, .8); add(x, lp(rev(r, 1.3, [(0, 40), (.4, 70), (1.3, 44)], (1, .95), (120, 240, 360), 500, .15), 700) * env([(0, 0), (.2, .8), (1.3, 0)], 1.3), .1, .4)
+        add(x, _pop(r, 1.1), .42, .55); add(x, bp(foam(r, secs(.8), 260, .85, -.2), 1300, 5000, 1) * env([(0, 0), (.03, 1), (.8, 0)], .8), .46, .30)
+        for at in (.80, .86, 1.0): q = r.uniform(1700, 2400); add(x, modes([q, q * 2.32, q * 1.013], [.3, .14, .26], [1, .35, .7], .4, .0002), at, .28)
     else:                                                          # its own little bell tune
         add(x, rev(r, 1.4, [(0, 24), (1.4, 24)], (1, .6, .8), (130, 260, 390), 900, .3) * env([(0, .5), (1.2, .5), (1.4, 0)], 1.4), 0, .40)
         for at, m in ((0, "a5"), (.16, "e5"), (.32, "f#5"), (.48, "c#6"), (.72, "b5"), (.88, "a5")):

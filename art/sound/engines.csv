@@ -1,6 +1,11 @@
-Car,Prefix,FiresBase,FiresPerRpm,IdleRpm,DriveRpm,FullRpm,DriveFrom,DriveTo,FullFrom,FullTo,VolumeNoGas,LowPassNoGas,LowPassGas
-Motorcycle,motorcycle,24,118,0.18,0.55,1.0,0.24,0.42,0.66,0.9,0.55,1400,9000
-MonsterTruck,monster_truck,21,66,0.18,0.55,1.0,0.24,0.42,0.66,0.9,0.55,1400,9000
-TowTruck,tow_truck,25,44,0.18,0.55,1.0,0.24,0.42,0.66,0.9,0.55,1400,9000
-IceCreamTruck,ice_cream_truck,23,70,0.18,0.55,1.0,0.24,0.42,0.66,0.9,0.55,1400,9000
-ShoppingCart,shopping_cart,20,60,0.18,0.55,1.0,0.24,0.42,0.66,0.9,0.55,1400,9000
+Car,Prefix,FiresBase,FiresPerRpm,IdleRpm,DriveRpm,FullRpm,DriveFrom,DriveTo,FullFrom,FullTo,VolumeNoGas,LowPassNoGas,LowPassGas,Gears
+Motorcycle,motorcycle,24,118,0.18,0.55,1.0,0.24,0.42,0.66,0.9,0.55,1400,9000,3
+MonsterTruck,monster_truck,21,66,0.18,0.55,1.0,0.24,0.42,0.66,0.9,0.55,1400,9000,3
+TowTruck,tow_truck,25,44,0.18,0.55,1.0,0.24,0.42,0.66,0.9,0.55,1400,9000,3
+IceCreamTruck,ice_cream_truck,23,70,0.18,0.55,1.0,0.24,0.42,0.66,0.9,0.55,1400,9000,3
+ShoppingCart,shopping_cart,20,60,0.18,0.55,1.0,0.24,0.42,0.66,0.9,0.55,1400,9000,3
+Lawnmower,lawnmower,15,42,0.18,0.55,1.0,0.24,0.42,0.66,0.9,0.55,1400,9000,3
+BumperCar,bumper_car,60,95,0.18,0.55,1.0,0.24,0.42,0.66,0.9,0.55,1400,9000,0
+SwanBoat,swan_boat,9,17,0.18,0.55,1.0,0.24,0.42,0.66,0.9,0.55,1400,9000,0
+Dragster,dragster,15,62,0.18,0.55,1.0,0.24,0.42,0.66,0.9,0.55,1400,9000,3
+StretchLimo,stretch_limo,58,52,0.18,0.55,1.0,0.24,0.42,0.66,0.9,0.55,1400,9000,0

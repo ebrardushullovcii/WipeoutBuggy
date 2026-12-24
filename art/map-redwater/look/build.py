@@ -43,6 +43,24 @@ def put(n,x,y,z=None,turn=0.,size=1.,c='06',solid=0,lean=0.,roll=0.,pitch=0.,sin
 r=Random(12)
 for j in range(27):                                                    # the horizon
  a=j*tau/27+r.uniform(-.05,.05);put('Red butte %d'%(j*2%3),cos(a)*(485+r.uniform(-25,70)),12+sin(a)*(415+r.uniform(-20,60)),-8,r.uniform(0,360),r.uniform(.72,1.25),'09')
+def far_dunes():
+ """Desert around the map, so nobody sees below the buttes from high up. Shares every point with the edge of the ground, runs into the haze. Only to look at.
+ Its sand has no blotches: those darken the paint by a third, and then the map lies in the desert like a bright carpet."""
+ ease=lambda a,c,x:(lambda t:t*t*(3-2*t))(min(max((x-a)/(c-a),0),1))
+ b=Batch(77);e=[]
+ for (x0,y0),(x1,y1) in (((X0,Y0),(X1,Y0)),((X1,Y0),(X1,Y1)),((X1,Y1),(X0,Y1)),((X0,Y1),(X0,Y0))):
+  n=int(max(abs(x1-x0),abs(y1-y0)));assert n%8==0;e+=[(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n) for i in range(n)]
+ q=e[::8];n,m=len(q),len(e);out=[7,16,28,44,64,90,122,160,210,280,380,540,800,1250];P=[(x,y,ht(x,y)) for x,y in e];mx,my=(X0+X1)/2,(Y0+Y1)/2
+ def wave(x,y):w=x*.8+y*.35+18*sin(y*.021);return 5.5*(1-abs(sin(w*.034+.7*sin(y*.013))))**1.3+2.2*sin(x*.047+y*.031)                # long backs with a crest, like the dune sea
+ for d in out:
+  for x,y in q:
+   l=hypot(x-mx,y-my);u,v=x+(x-mx)/l*d,y+(y-my)/l*d;t=ease(0,75,d);low=-4-9*ease(250,1250,d);P.append((u,v,(ht(x,y)-.4)*(1-t)+(low+wave(u,v))*t))
+ F=[[m+j*n+i,m+(j+1)*n+i,m+(j+1)*n+(i+1)%n,m+j*n+(i+1)%n] for j in range(len(out)-1) for i in range(n)]
+ for i in range(n):F+=[[8*i+4,m+i,m+(i+1)%n]]+[[8*i+k,m+(i+(k>3))%n,(8*i+k+1)%m] for k in range(8)]      # from every metre to every eighth
+ def tint(p):
+  d=max(abs(p.x-mx)-(X1-X0)/2,abs(p.y-my)-(Y1-Y0)/2,0);h=min(max((p.z+6)/9,0),1);return mix(mix('f3bd78','ffd896',h),'e3a582',.75*ease(60,900,d))
+ b.add(P,F,tint,True,None,.0);return b.save('Far dunes',painted('Redwater far sand',0,.86))
+_far=db.objects.new('Far dunes',far_dunes());COL['09'].objects.link(_far)
 for k in range(3):
  b=Batch(80+k)
  for x,w,h in ((0,1.,1.),(-.85,.62,.62),(.9,.7,.7),(.3,.5,1.35))[:3+k%2]:b.lathe([(1.02*w*42*cos(q),max(0,sin(q))*13*h) for q in np.linspace(0,1.5,7)],18,lambda p:mix('f2a58f','fff1d6',min(max(p.z/11,0),1)),at(x*42,0),True,(True,True),0,.42)

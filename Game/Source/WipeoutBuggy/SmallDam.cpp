@@ -229,7 +229,7 @@ private:
 	/** The origin is in the middle of each thing. High is how far that is above the ground, in metres. */
 	struct FKind { const TCHAR* Piece; float High; const TCHAR* Sound; };
 	static inline const FKind Kinds[8] = { { TEXT("Piano"), 0.9f, TEXT("BurpPiano") }, { TEXT("Fridge"), 1.2f, TEXT("BurpMetal") }, { TEXT("LeftBoot"), 1.55f, TEXT("BurpSoft") }, { TEXT("TelephoneBox"), 1.75f, TEXT("BurpMetal") },
-		{ TEXT("Sofa"), 0.9f, TEXT("BurpSoft") }, { TEXT("Bathtub"), 0.7f, TEXT("BurpMetal") }, { TEXT("FishingRod"), 0.4f, TEXT("BurpSoft") }, { TEXT("WeedyChest"), 0.8f, TEXT("BurpSoft") } };
+		{ TEXT("Sofa"), 0.9f, TEXT("BurpSoft") }, { TEXT("OldBathtub"), 0.7f, TEXT("BurpMetal") }, { TEXT("FishingRod"), 0.4f, TEXT("BurpSoft") }, { TEXT("WeedyChest"), 0.8f, TEXT("BurpSoft") } };
 	static constexpr float Stays = 2.8f;
 	struct FThing
 	{

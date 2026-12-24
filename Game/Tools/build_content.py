@@ -4,10 +4,11 @@ Stages (environment variable WB_STAGES, comma separated): materials, paint, thin
 WB_MAP is the map to build, Coast if it isn't set. What differs from map_settings.json for a map is in Tools/maps/<name>.json.
 Imported assets are never edited by hand: change this script or the settings and run it again.
 """
-import hashlib, json, math, os, re, shutil, traceback
+import hashlib, json, math, os, re, shutil, sys, traceback
 import unreal as ue
 
 ROOT = ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())
+sys.path.insert(0, os.path.join(ROOT, 'Tools')); import extra_places  # Tools isn't on Unreal's list
 CACHE = os.path.join(ROOT, 'ArtCache')
 STAGES = os.environ.get('WB_STAGES', 'materials,plants,car,driver,meshes,map').split(',')
 SETTINGS = json.load(open(os.path.join(ROOT, 'Tools', 'map_settings.json'), encoding='utf8'))
@@ -326,7 +327,11 @@ def make_sky():
     m.set_editor_property('is_sky', True)
     up = g.op('Saturate', g.mask(g.op('Normalize', g.node('WorldPosition')), 'b'))
     k = g.op('Power', up, g.scalar('Power', USUAL['sky_power']))
-    g.out(g.lerp(g.vector('Horizon', USUAL['sky_horizon'] + [1]), g.vector('Top', USUAL['sky_top'] + [1]), k), 'EMISSIVE_COLOR')
+    # Three colours: horizon, middle and top. Peach and teal mixed directly only make grey.
+    low, high, mid = USUAL['sky_horizon'], USUAL['sky_top'], g.scalar('MiddleAt', .5)
+    middle = g.vector('Middle', [(a + b) / 2 for a, b in zip(low, high)] + [1])
+    first = g.lerp(g.vector('Horizon', low + [1]), middle, g.op('Saturate', g.op('Divide', k, mid)))
+    g.out(g.lerp(first, g.vector('Top', high + [1]), g.op('Saturate', g.op('Divide', g.op('Subtract', k, mid), g.op('Subtract', g.num(1), mid)))), 'EMISSIVE_COLOR')
     MEL.recompile_material(m)
 
 
@@ -367,7 +372,7 @@ def make_materials():
 
 def make_paint():
     """One instance per material the map's .blend uses."""
-    if MAP != 'Coast' and 'Power' not in [str(n) for n in MEL.get_scalar_parameter_names(EAL.load_asset(MATS + '/M_Sky'))]: make_sky()  # from before maps had skies of their own
+    if MAP != 'Coast' and 'MiddleAt' not in [str(n) for n in MEL.get_scalar_parameter_names(EAL.load_asset(MATS + '/M_Sky'))]: make_sky()  # from before maps had skies of their own
     if 'ground' in SETTINGS: exec(compile(open(os.path.join(ROOT, 'Tools', SETTINGS['ground'] + '.py'), encoding='utf8').read(), SETTINGS['ground'] + '.py', 'exec'), globals())
     ground = make_ground_material() if 'ground' in SETTINGS else None
     shaders = json.load(open(os.path.join(MAP_CACHE, 'layout.json'), encoding='utf8'))['shaders']
@@ -404,6 +409,18 @@ def import_files(files, dest):
     TOOLS.import_asset_tasks(tasks)
 
 
+def without_shape_keys(path):
+    """Out of a model that can change its shape, Unreal makes a skeletal mesh, and car parts have to be static ones. So the other shapes go, in the file in ArtCache."""
+    raw = open(path, 'rb').read(); n = int.from_bytes(raw[12:16], 'little'); j = json.loads(raw[20:20 + n]); found = False
+    for m in j.get('meshes', []):
+        found |= bool(m.pop('weights', None)); m.get('extras', {}).pop('targetNames', None)
+        for p in m['primitives']: found |= bool(p.pop('targets', None))
+    if not found: return
+    text = json.dumps(j, separators=(',', ':')).encode(); text += b' ' * (-len(text) % 4); rest = raw[20 + n:]
+    with open(path + '.new', 'wb') as f: f.write(raw[:8] + (20 + len(text) + len(rest)).to_bytes(4, 'little') + len(text).to_bytes(4, 'little') + raw[16:20] + text + rest)
+    os.replace(path + '.new', path)
+
+
 def import_meshes(folder, dest, names=None):
     """Imports each GLB into its own Parts folder, then moves the mesh to dest/<file name>. Its textures and materials stay in Parts."""
     src = os.path.join(CACHE, folder)
@@ -416,6 +433,7 @@ def import_meshes(folder, dest, names=None):
         if EAL.does_directory_exist(f'/Game/Art/Parts/{folder}/{f[:-4]}'): EAL.delete_directory(f'/Game/Art/Parts/{folder}/{f[:-4]}')
     for f in files:
         name = f[:-4]; tmp = f'/Game/Art/Parts/{folder}/{name}'
+        without_shape_keys(os.path.join(src, f))
         import_files([os.path.join(src, f)], tmp)
         meshes = [EAL.load_asset(p) for p in EAL.list_assets(tmp) if EAL.find_asset_data(p).asset_class_path.asset_name == 'StaticMesh']
         if not meshes: raise RuntimeError('no mesh in ' + f)
@@ -446,7 +464,7 @@ def make_cars():
         os.makedirs(os.path.join(ROOT, 'Content', 'Data', 'cars'), exist_ok=True); shutil.copy(os.path.join(root, car, 'car.json'), os.path.join(ROOT, 'Content', 'Data', 'cars', car + '.json'))  # where weapons go
         places = os.path.join(ART, re.sub('(?<!^)(?=[A-Z])', '-', car).lower(), 'places.json')  # every place for each part, and what blocks it
         if car == 'ShoppingCart': places = os.path.join(ART, 'finds', 'cart-places.json')
-        if os.path.exists(places): shutil.copy(places, os.path.join(ROOT, 'Content', 'Data', 'cars', car + '_places.json'))
+        if os.path.exists(places): json.dump(extra_places.car(places, ART), open(os.path.join(ROOT, 'Content', 'Data', 'cars', car + '_places.json'), 'w', encoding='utf8'), separators=(',', ':'))
         dest = f'/Game/Art/Cars/{car}'; made = import_meshes(f'cars/{car}', dest); looks = {}
         for slot in made['Look'].static_materials: looks[str(slot.material_slot_name)] = slot.material_interface
         for name, mesh in made.items():
@@ -592,8 +610,10 @@ def make_light(m, spawn, place):
     sky.static_mesh_component.set_material(0, EAL.load_asset(MATS + '/M_Sky'))
     if MAP != 'Coast':
         own = fresh('MI_Sky', PAINT, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(own, EAL.load_asset(MATS + '/M_Sky'))
-        for k, c in (('Horizon', 'sky_horizon'), ('Top', 'sky_top')): MEL.set_material_instance_vector_parameter_value(own, k, ue.LinearColor(*look[c], 1))
-        MEL.set_material_instance_scalar_parameter_value(own, 'Power', look['sky_power']); MEL.update_material_instance(own); sky.static_mesh_component.set_material(0, own)
+        middle = look.get('sky_middle') or [(a + b) / 2 for a, b in zip(look['sky_horizon'], look['sky_top'])]
+        for k, c in (('Horizon', look['sky_horizon']), ('Middle', middle), ('Top', look['sky_top'])): MEL.set_material_instance_vector_parameter_value(own, k, ue.LinearColor(*c, 1))
+        for k, c in (('Power', look['sky_power']), ('MiddleAt', look.get('sky_middle_at', .5))): MEL.set_material_instance_scalar_parameter_value(own, k, c)
+        MEL.update_material_instance(own); sky.static_mesh_component.set_material(0, own)
     amb = spawn(ue.SkyLight, 'Sky light', ue.Vector(0, 0, 3000)); c = amb.light_component
     c.set_mobility(ue.ComponentMobility.MOVABLE); c.set_intensity(look['sky_light']); c.set_light_color(ue.LinearColor(*look['sky_light_color'], 1)); c.set_editor_property('lower_hemisphere_is_black', False)
     c.set_editor_property('lower_hemisphere_color', ue.LinearColor(*look['ground_bounce'], 1))
@@ -601,6 +621,8 @@ def make_light(m, spawn, place):
     c.set_editor_property('fog_density', look['haze']); c.set_editor_property('fog_height_falloff', .02)
     c.set_editor_property('fog_inscattering_luminance', ue.LinearColor(*look['haze_color'], 1)); c.set_editor_property('start_distance', 9000)
     c.set_editor_property('fog_max_opacity', .8)
+    if look.get('haze_spares_sky'):  # otherwise it paints the whole sky in its own colour
+        far = sky.get_actor_bounds(False)[1].z * .8; c.set_editor_property('fog_cutoff_distance', far); say('the haze ends at', round(far / 100), 'm, before the sky')
     pp = spawn(ue.PostProcessVolume, 'Look'); pp.set_editor_property('unbound', True)
     s = pp.get_editor_property('settings')
     for k, v in dict(auto_exposure_method=ue.AutoExposureMethod.AEM_MANUAL, auto_exposure_apply_physical_camera_exposure=False, auto_exposure_bias=look['exposure'],
@@ -677,8 +699,16 @@ def make_map():
 
     batches, geyser, pools = {}, None, []
     trunks = []
+    tank = [r[3] for r in layout['markers']['Tank']['matrix'][:2]]
+    turned = layout['markers']['Tank']['matrix']; ahead = math.atan2(turned[1][0], turned[0][0])
+    def in_garage(x, y):
+        """On the garage's floor, or on one of the two ramps in front of it."""
+        x, y = x - tank[0], y - tank[1]; across, along = x * math.cos(ahead) + y * math.sin(ahead), y * math.cos(ahead) - x * math.sin(ahead)
+        return math.hypot(x, y) < 12.5 or abs(across) < 4.6 and abs(along) < 17.5
     for p in layout['places']:
         if lent and p['role'] in ('tank', 'tank_trim'): continue
+        # Nothing grows through the floor of the garage or its ramps.
+        if p['role'] in ('plant', 'foliage') and in_garage(p['matrix'][0][3], p['matrix'][1][3]): continue
         mesh = EAL.load_asset(f'{MESH}/{p["mesh"]}') if p['mesh'] and p['role'] != 'plant' else None; role = p['role']; t = transform(p['matrix'])
         if role == 'pool': pools.append(place(mesh, t, p['mesh'], 'NoCollision', shadow=False))
         elif role == 'falls': place_falls(next(f for f in layout['falls'] if f['mesh'] == p['mesh']), mesh, place)

@@ -37,6 +37,7 @@
 | `repair` | The wrench sign over the tank's garage, drawn in code by `source/repair.py` | same |
 | `…-small`, `…-small-worried` | Only the face, for everything below 150 px. For the five drivers with a wide sticker | `driver-…-small` |
 | `motorcycle`, `monster-truck`, `tow-truck`, `ice-cream-truck` | Scorchfin 77, Cannonball, Fetch and Sundae Driver | `car-…` |
+| `lawnmower`, `bumper-car`, `swan-boat`, `dragster`, `stretch-limo` | The five newest cars | `car-…` |
 | `kite-captain`, `shark-rider`, `surfer-king` | Captain Gorgeous with his mirror, Joanie on Princess, and King Kelvin with his plunger | `enemy-boss-…` |
 
 The six shrines and secrets have their stickers in `finds/icons`.
@@ -61,5 +62,7 @@ python look.py /tmp/look.png lucky magnet   # 300 px on teal, 58 px on navy and 
 python to_screens.py             # copies all finished icons of the repo into the screens at 256 px
 python overview.py
 ```
+
+**The five newest cars** come from `python garage.py <car> icon`. The same script makes their two big pictures for the menus, on the buggy's own beach: `side` for the garage and `hero` for the driver page. They land in `<car>/renders` as PNG. It needs `bpy` 5.3.1 from pip and no graphics card, about two minutes a picture on four cores.
 
 `WORRIED=1 ONLY=pinchy zsh run.sh cast.py` renders both faces of a driver. `DEV=CPU` leaves the graphics chip alone. On Windows run `blender -b --factory-startup -t 3 -P effects.py` directly. It then renders on the CPU. Raw pictures go to `work/`, which git ignores.

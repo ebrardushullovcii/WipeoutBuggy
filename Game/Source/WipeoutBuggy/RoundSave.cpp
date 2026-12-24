@@ -1,5 +1,6 @@
 // Puts a round away between two waves and brings it back. See RoundSave.h.
 #include "RoundSave.h"
+#include "BossMoves.h"
 #include "RoundGame.h"
 
 // Empty until docs/round-save/hooks.patch is in, because the round has to let it look inside.
@@ -50,7 +51,8 @@ namespace RoundFile
 		double V = 0.0;
 		return O && O->TryGetNumberField(Field, V) && FMath::IsFinite(V) ? FMath::Clamp(V, Least, Most) : Or;
 	}
-	static int32 Whole(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, int32 Most = 100000000, int32 Least = 0) { return FMath::RoundToInt32(Num(O, Field, Least, Most)); }
+	// RoundToInt64 avoids x64 SSE RoundToInt32's 2*x overflow for seeds with |x| >= 2^30.
+	static int32 Whole(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, int32 Most = 100000000, int32 Least = 0, int32 Or = 0) { return (int32)FMath::RoundToInt64(Num(O, Field, Least, Most, Or)); }
 	static bool Yes(const TSharedPtr<FJsonObject>& O, const TCHAR* Field) { bool b = false; return O && O->TryGetBoolField(Field, b) && b; }
 	static FString Text(const TSharedPtr<FJsonObject>& O, const TCHAR* Field) { FString S; return O && O->TryGetStringField(Field, S) && S.Len() < NAME_SIZE ? S : FString(); }
 	static FName Word(const TSharedPtr<FJsonObject>& O, const TCHAR* Field) { const FString S = Text(O, Field); return S.IsEmpty() ? NAME_None : FName(*S); }
@@ -257,9 +259,8 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		}
 		One->SetNumberField(TEXT("a"), T->Tier[0]); One->SetNumberField(TEXT("b"), T->Tier[1]);
 		if (const int32 Lead = AEndless::LeadOf(&R, *T); Lead != INDEX_NONE) One->SetNumberField(TEXT("lead"), Lead);
-		float Bar = T->Bar;
-		const bool bGift = Finds && Finds->IsGift(*T, Bar); // the crown's upgrade is kept with the finds, or every tower would get one
-		Put(One, TEXT("bar"), FMath::Min(Bar, FMath::Max(T->BarSize(), 0.f))); One->SetBoolField(TEXT("free"), T->bFree && !bGift);
+		const bool bGift = Finds && Finds->IsGift(*T); // the crown's upgrade is kept with the finds, or every tower would get one
+		Put(One, TEXT("bar"), T->Bar); One->SetBoolField(TEXT("free"), T->bFree && !bGift);
 		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
 		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsKnockedOut());
 		Put(One, TEXT("saved"), T->Character() ? T->Character()->Savings() : 0.f); // what lies in Clamantha's bank, or when Whistler rescues again
@@ -386,8 +387,8 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	const FGameData& D = FGameData::Get(); // not earlier: a restart reads the tables again
 	const double Now = R.Surfers->Clock();
 
-	R.RoundSeed = Whole(O, TEXT("seed"), MAX_int32, MIN_int32);
-	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32));
+	R.RoundSeed = Whole(O, TEXT("seed"), MAX_int32, MIN_int32, R.RoundSeed);
+	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32, R.RoundSeed)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32, R.RoundSeed * 13 + 5));
 	if (TArray<FName> Kinds = Names(O, TEXT("kinds")); Kinds.Num()) { Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; }); if (Kinds.Num()) R.Kinds = Kinds; }
 
 	// ---- the driver, and Kevin's driver of the day
@@ -453,9 +454,9 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		if (AEndless* E = AEndless::Of(&R); E && Worth) E->AddWorth(*T, Worth);
 		// Files from before this was kept: the longer path.
 		if (const int32 Lead = (int32)Num(One, TEXT("lead"), 0.0, 1.0, Want[0] >= Want[1] ? 0.0 : 1.0); T->Tier[Lead] > 2) AEndless::SetLead(&R, *T, Lead);
-		T->bFree = Yes(One, TEXT("free")); T->Bar = (float)Num(One, TEXT("bar"), 0.0, FMath::Max(T->BarSize(), 0.f));
+		T->bFree = Yes(One, TEXT("free")); T->Bar = (float)Num(One, TEXT("bar"), 0.0, 1e6); // more than one bar, when a free upgrade was waiting
 		T->Earned = (float)Num(One, TEXT("earned"), 0.0, 1e9); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, 1e9); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, 1e9);
-		if (Yes(One, TEXT("out"))) T->HurtTower(T->MaxHealth * 2.f);
+		if (Yes(One, TEXT("out"))) { T->Health = 0.f; T->HurtTower(1.f); }
 		else T->Health = (float)Num(One, TEXT("health"), 1.0, T->MaxHealth, T->MaxHealth);
 		if (T->Character()) T->Character()->PutBack((float)Num(One, TEXT("saved"), 0.0, 1e6)); // last, because the bank spills half when it is knocked out
 	}
@@ -565,9 +566,15 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 		PutPlace(One, S.Pos);
 		Put(One, TEXT("health"), S.Health); Put(One, TEXT("most"), S.MaxHealth); Put(One, TEXT("hits"), S.Hits);
 		if (S.bFree) { One->SetBoolField(TEXT("free"), true); Put(One, TEXT("leaveAt"), S.LeaveAt); One->SetNumberField(TEXT("gate"), S.Gate); }
+		if (FFreshBosses::Knows(S)) { const TSharedRef<FJsonObject> Fresh = MakeShared<FJsonObject>(); R.Surfers->Fresh.SaveBoss(S, *Fresh); if (!Fresh->Values.IsEmpty()) One->SetObjectField(TEXT("fresh"), Fresh); }
 		Who.Add(MakeShared<FJsonValueObject>(One));
 	}
 	M->SetArrayField(TEXT("surfers"), Who);
+	{
+		const TSharedRef<FJsonObject> Fresh = MakeShared<FJsonObject>();
+		R.Surfers->Fresh.SaveField(*Fresh);
+		if (!Fresh->Values.IsEmpty()) M->SetObjectField(TEXT("fresh"), Fresh);
+	}
 	if (bFights)
 	{
 		Put(M, TEXT("seconds"), Now - R.WaveClock);
@@ -620,7 +627,9 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 	double Now = R.Surfers->Clock();
 	if (Yes(M, TEXT("fights")))
 	{
+		const int32 DiceWas = R.Dice.GetCurrentSeed(), LootDiceWas = R.Chests->Dice.GetCurrentSeed();
 		R.StartWave();
+		R.Dice.Initialize(DiceWas); R.Chests->Dice.Initialize(LootDiceWas);
 		const double Since = Num(M, TEXT("seconds"), 0.0, 10000.0);
 		R.WaveClock = R.News.WaveStarted = Now - Since;
 		if (Has(M, TEXT("queue")))
@@ -654,9 +663,10 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		S.MaxHealth = (float)Num(One, TEXT("most"), 0.01, 1e9, S.MaxHealth); S.Health = (float)Num(One, TEXT("health"), 0.01, S.MaxHealth, S.MaxHealth); S.Hits = (float)Num(One, TEXT("hits"), 0.0, 1000.0, 1.0);
 		if (Has(One, TEXT("free")) || bPlace) { S.bFree = Yes(One, TEXT("free")); S.LeaveAt = (float)Num(One, TEXT("leaveAt"), 0.0, Long); S.Gate = FMath::RoundToInt32(Num(One, TEXT("gate"), -1.0, FWalkGrid::Gates - 1.0, -1.0)); }
 		if (bPlace) { S.Pos = S.Was = Has(One, TEXT("z")) ? At : FVector(At.X, At.Y, R.Surfers->Ground(FVector2f(At.X, At.Y), 1500.f) + S.Lift); }
-		if (S.Info->bBoss) { S.Boss.Act = EBossAct::None; S.Boss.Wait[0] = 5.f; S.Boss.Wait[1] = 6.f; S.Boss.Wait[2] = 7.f; } // it's been here for a while
+		if (S.Info->bBoss) { S.Boss.Act = EBossAct::None; S.Boss.Wait[0] = 5.f; S.Boss.Wait[1] = 6.f; S.Boss.Wait[2] = 7.f; if (const float Share = S.Health / S.MaxHealth; S.Kind) S.Model = Share > FBossMoves::Of(S, TEXT("Step1"), .66f) ? 0 : Share > FBossMoves::Of(S, TEXT("Step2"), .33f) ? 1 : 2; if (FFreshBosses::Knows(S)) R.Surfers->Fresh.LoadBoss(S, Part(One, TEXT("fresh")).Get()); } // it's been here for a while, and looks like it
 		else if (bPlace) R.Surfers->WalkOn(S);
 	}
+	if (const TSharedPtr<FJsonObject> Fresh = Part(M, TEXT("fresh"))) R.Surfers->Fresh.LoadField(*Fresh);
 }
 
 // ---------------------------------------------------------------- trying things out
@@ -720,7 +730,7 @@ void FRoundSave::Example(ARoundGame& R)
 		while (T->Tier[0] < i + 1 && T->CanUpgrade(0)) T->Upgrade(0);
 		T->Feed(T->BarSize() * .4f);
 	}
-	if (R.Towers.Num() > 1) { R.Towers[0]->HurtTower(R.Towers[0]->MaxHealth * .5f); R.Towers[1]->HurtTower(R.Towers[1]->MaxHealth * 2.f); }
+	if (R.Towers.Num() > 1) { R.Towers[0]->HurtTower(R.Towers[0]->MaxHealth * .5f); R.Towers[1]->Health = 0.f; R.Towers[1]->HurtTower(1.f); }
 	R.LinkTowers();
 	int32 Level = 1;
 	for (const FName N : { FName("SharkPack"), FName("BeachBall"), FName("FireTrail") }) R.Weapons->Load.Give(N, Level++ % 3 + 1);

@@ -82,7 +82,7 @@ const FIXES = [ // the words of load.mjs -> how to fix it
   [/no enemy (\S+)$/, m => didYouMean(m[1], names('enemies'))], [/no driver (\S+)$/, m => didYouMean(m[1], names('drivers'))], [/no tower (\S+)$/, m => didYouMean(m[1], names('towers'))],
   [/no boss (\S+)$/, m => didYouMean(m[1], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))], [/no weapon (\S+)$/, m => didYouMean(m[1], names('weapons'))],
   [/unknown boss$/, (m, r) => ['MidBoss', 'EndBoss'].filter(c => r && !names('enemies').includes(r[c])).map(c => `${c} "${r[c]}" isn't in enemies. ${didYouMean(r[c], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))}`).join(' ')], [/unknown kind$/, () => 'Kind is Race, Tower or Driver.'],
-  [/no pattern (\S+)$/, m => didYouMean(m[1], ['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost'])],
+  [/no pattern (\S+)$/, m => didYouMean(m[1], ['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost', 'Spray', 'Jet', 'Chain'])],
   [/cells, expected/, () => 'Every row needs as many commas as the first line. Put a text with a comma in it between "quotes".'], [/is used twice$/, () => 'Give one of them another name.'],
   [/^missing (\S+) (\S+) (\d)/, m => `Add the row ${m[1]}_${m[2]}_${m[3]} to tower_upgrades. Every path in towers needs tiers 1 to 6.`],
   [/^no numbers for (\S+) (\S+) (\d)/, m => `Add at least one row for ${m[1]}, ${m[2]}, ${m[3]} to tower_stats, or the upgrade does nothing.`],
@@ -292,7 +292,7 @@ else {
   const groups = new Set(soundRows.map(s => s.Group.toLowerCase())), group = (t, r, g) => { if (!groups.has(g.toLowerCase())) missing(t, r, `It has no sounds: art/sound/sounds.csv has no Group "${g}".`, 'Add them, or use this DisplayName as their Group.'); };
   for (const t of table('towers')) group('towers', t, t.DisplayName); for (const c of table('cars')) group('cars', c, c.Name === 'Buggy' ? 'Buggy' : `Car: ${c.DisplayName.toLowerCase()}`); for (const e of table('enemies')) if (e.Kind === 'Boss') group('enemies', e, `Boss: ${e.DisplayName.toLowerCase()}`);
   // What the game's code plays: an event from the list in SoundBoard.cpp, which may only name sounds that exist, or a sound by its own name.
-  const cues = /Cues\(\)\s*\{([\s\S]*?)\n\t\}/.exec(code['SoundBoard.cpp'] ?? '')?.[1];
+  const cues = /Cues\(\)\s*\{([\s\S]*?)\n\t\}/.exec(code['SoundBoard.cpp'] ?? '')?.[1]?.replace(/#include "(\w+\.inl)"/g, (_, f) => code[f] ?? '');
   if (!cues) skipped.push('which sounds the game plays, because Cues() in SoundBoard.cpp looks different now');
   else {
     for (const [, n] of cues.matchAll(/TEXT\("(\w+)"\)/g)) need(sound.has(n), 'Game/Source/WipeoutBuggy/SoundBoard.cpp', `It plays "${n}", which isn't in art/sound/sounds.csv.`, typo(n, sound.keys()) ? `Did you mean "${typo(n, sound.keys())}"?` : 'Add the sound, or play another one.');

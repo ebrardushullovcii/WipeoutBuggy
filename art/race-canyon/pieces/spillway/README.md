@@ -28,7 +28,7 @@ Five gates let the water in, and two old drains spit out more. A duck in a swim 
 
 - **Origin:** all seven share one, the middle of the jump's lip. +Y is the way the cars fly, +X is to their right.
 - **Names:** `Timber face 3` keeps its name although it's concrete now. The new names say on purpose what's solid: only the stand has `trestle` in it.
-- **The jump is the same.** The lip, the 26 m gap, the far side and the ground are not touched. Nothing here is higher than the road between the two edges, 30 m to each side. The jury sits 38 m to the right of the middle, outside the landing strip.
+- **The jump is the same.** The lip, the 20 m gap, the far side and the ground are the race's own. Nothing here is higher than the road between the two edges, 30 m to each side. The jury sits 38 m to the right of the middle, outside the landing strip.
 - **The walls stand up to a metre in front of the ground** that cars really hit, like the planks before.
 - **Materials:** `Concrete • wet`, `Dam enamel`, `Rusty steel`, `Soaked timber`, `Autumn leaves`, and the race's own `Lagoon • ripples` and `Ice • backlit` for the water. Paint is in the points, in `Dye`. No textures, no fonts.
 

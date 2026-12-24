@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "BossForces.h"
 #include "BuggyTuning.h"
 #include "PhysicsProxy/SingleParticlePhysicsProxy.h"
 
@@ -59,6 +60,7 @@ struct FBuggyState
 	int32 GroundedWheels = 0;
 	bool bBoosting = false;
 	bool bDrifting = false;
+	bool bSpinning = false;
 	uint32 Steps = 0;
 };
 
@@ -102,6 +104,8 @@ public:
 	float FlyZ = 0.f;
 	/** A little help with steering, for example onto a ramp. Turns in radians a second, on top of the wheels. */
 	float Guide = 0.f;
+	/** From a boss: butter under the wheels, wind, a mouse that breathes in. Does nothing as long as no boss does. */
+	FBossForces Boss;
 	/** From the big tank: seconds on top of the tuning, and how much more every reward gives. */
 	float ExtraBoostSeconds = 0.f, BoostGain = 1.f;
 	/** From a trick: this many times its top speed and push. Boost gets half of it. 1 for as long as no trick asks. */

@@ -78,7 +78,7 @@ The combine leaves towers alone. It lifts its front like a skirt and steps aroun
 ## Bosses, crowd and jokes
 
 - **Halfway, wave 8: the surf van,** pulling a hay wagon full of surfers.
-- **Last, wave 15: the shark rider.** You only see the fin above the corn and the corn moving. Flatten the corn, and he has nowhere to hide.
+- **Last, wave 15: Big Brenda,** the prize hen, as big as a barn. She hides eggs in the corn that hatch into surfers. Drive a straight line in front of her beak, and she stares at it. Drive a full circle around her, and a UFO takes her. [What she does](../new-bosses/big-brenda.md).
 - **Newer enemies with a big part:** the cardboard sneak, dressed as a hay bale, and the beachcomber, who steals XP and vanishes into the corn.
 
 | Who | Outfit |

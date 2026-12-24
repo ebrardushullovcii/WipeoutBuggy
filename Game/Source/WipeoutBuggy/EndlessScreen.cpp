@@ -1,6 +1,8 @@
 #include "EndlessScreen.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "FrameCost.h"
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameData.h"
@@ -172,6 +174,8 @@ bool SEndlessScreen::Stick(const FKey& K, float Value)
 
 void SEndlessScreen::Tick(const FGeometry& Geo, const double Time, const float InDt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SEndlessScreen_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	Now = Clock(Time); Dt = FrameStep(InDt);
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y;
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
@@ -202,6 +206,8 @@ void SEndlessScreen::Tick(const FGeometry& Geo, const double Time, const float I
 
 int32 SEndlessScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SEndlessScreen_OnPaint);
+	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	SEndlessScreen* Me = const_cast<SEndlessScreen*>(this);
 	const AEndless* E = Mine();
 	if (!E || !Round || !Round->Car() || Round->bQuiet || (Owner->Menu() && Owner->Menu()->IsOpen())) return Layer;
@@ -444,8 +450,8 @@ void SEndlessScreen::PaintAbout(FPainter& P, FName Piece, FVector2f At, FVector2
 
 FString SEndlessScreen::TowerPicture(const ATowerActor& T)
 {
-	// The first four have a picture for every look, the others their sticker.
-	static const TMap<FName, const TCHAR*> First = { { "WaterCannon", TEXT("cannon") }, { "Freezer", TEXT("freezer") }, { "GiantFan", TEXT("gusto") }, { "LightningTower", TEXT("livewire") } };
+	// The same names as in TowerLooks.inl: every tower has a picture for every look.
+	static const TMap<FName, const TCHAR*> First = { { "WaterCannon", TEXT("cannon") }, { "Freezer", TEXT("freezer") }, { "GiantFan", TEXT("gusto") }, { "LightningTower", TEXT("livewire") }, { "Decoy", TEXT("decoy") }, { "RampTower", TEXT("ramp") }, { "Whirlpool", TEXT("whirlpool") }, { "Lighthouse", TEXT("lighthouse") }, { "LifeguardPost", TEXT("lifeguard") }, { "MaxVolume", TEXT("max") }, { "UrchinNursery", TEXT("ouch") }, { "HermitCrab", TEXT("sublet") }, { "ShirtCannon", TEXT("topps") }, { "Signpost", TEXT("norbert") }, { "Bank", TEXT("clamantha") } };
 	const TCHAR* const* K = First.Find(T.Info->Name);
 	if (!K) return TEXT("tower-") + FLootScreen::Icon(T.Info->Name);
 	const int32 p = T.Tier[1] > T.Tier[0] ? 1 : 0;

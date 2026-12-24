@@ -2,41 +2,42 @@
 
 **Research, 23 December 2026.** Nothing here has been measured in the game, so every gain is a reasoned guess. **[decisions.md](../decisions.md) wins** wherever this says something else.
 
-The game’s way of drawing crowds is sound and should stay. The likely big costs are shadows, enemies that keep too much detail at a distance, and towers drawn at full detail everywhere. The first step is one run of the crowd test that already exists.
+The game’s way of drawing crowds is sound and should stay. The likely big costs are towers drawn at full detail, enemy shadows, and enemies that keep too much detail at a distance. Earlier notes report 130 to 140 fps, but not how many enemies were there, and I found no results of the heaviest moments. So the first step is one run of the fixed speed test.
 
-**Already in the code** (read at `e6bdd6e`): big searches go through the list of surfers instead of thousands of cells, bosses no longer widen everybody’s search, and puffs upload once per frame. **Not yet:** everything in the table below.
+**Read from the `next` branch** as it was on 23 December 2026, 20:00 UTC. All of that is in `main` now. Three documents go with this one: [speed-code.md](../speed-code.md) (what the code costs), [speed-models.md](../speed-models.md) (what every model costs) and [speed-test.md](../speed-test.md) (the fixed test). Where they count or measure something, follow them.
 
 ## What to do, in order
 
-The order is my judgement of speed gained for work spent. Run the crowd test first, because its numbers may change the order.
+The order is my judgement of speed gained for work spent. Run the speed test first (F1, then the Speed test page), change one thing, and run it again.
 
 | # | Change | Why | Work | How to test |
 | --- | --- | --- | --- | --- |
-| 1 | **Fewer and tighter enemy shadows.** Let only the nearest two detail levels cast shadows, and lower BoundsScale from 2.5 to the smallest value that never clips. | Epic says models moved by their material redraw their shadows every frame, and that non-Nanite models cost much more in virtual shadow maps. Our enemies are both. | A few lines | Crowd test with enemy shadows on, two levels, one level, off. Compare graphics card time. |
-| 2 | **Switch to lighter enemy models sooner**, about 6, 15 and 35 m instead of 12, 30 and 60 m. Add the missing fourth level to the kite surfer, car hunter, crowd carrier and small surfer. | At today’s switch points there is about one screen pixel per visible triangle, or less (my estimate, below). | A few lines, plus four small models | Add the three distances to the F1 menu. Compare time and film the change-over. |
-| 3 | **Turn on Nanite for the solid moving pieces of towers.** Keep glass as separate normal pieces. | Towers are drawn at full detail at any distance. Nanite lowers detail by itself, supports whole pieces that move and turn, and is cheaper in shadows. | Small import change, then a visual check | One tower type first: 20 copies, Nanite on and off. Also check the green and red placement ghost still shows. |
-| 4 | **Solid material for enemies beyond the first level.** Keep the see-through-capable (masked) one for the nearest level and for enemies that are fading. | The masked material is only there for fading near the camera. Epic calls masked materials fairly expensive compared with solid ones. | Small | Crowd test with 1,000 enemies, masked and solid. |
-| 5 | **Warm up every weapon effect, enemy and tower behind the loading screen**, and wait until Unreal has finished preparing its shaders. | First use of an effect can freeze a frame. Saber measured 50 to 100 ms per prepared shader on PC. | Medium | Start with `-clearPSODriverCache` and `r.PSOPrecache.Validation 2`, then fire every weapon once. |
-| 6 | **Tidy the crowd’s game code**, only if the test’s MoveMs is above about 2 ms with 1,000 enemies. See Game code below. | Real savings are likely, but nobody has measured the need. | Medium | MoveMs before and after. |
+| 1 | **Turn on Nanite for the solid parts of the nine standard towers.** For merged towers, switch to lighter models at 25 and 65 m instead of 50 and 115 m. | Five standard towers have no lighter versions at all, so 35 of them can reach about 3.1 million triangles. Merged towers bend with bones inside a masked material, so Nanite suits them badly. | One import setting and one line | `towers_35` scene. Ghost towers in the building view need Nanite forced off, because their green and red overlay [reportedly isn’t drawn on Nanite](https://forums.unrealengine.com/t/overlay-material-nanite/2745196). |
+| 2 | **Only the nearest two enemy detail levels cast shadows** (`L < 2` instead of `L < 3` in `Crowd.cpp`). Then lower BoundsScale from 2.5 to the smallest value that never clips. | Epic says models moved by their material redraw their shadows every frame, and non-Nanite models cost much more there. Four enemies have no fourth level, so today they cast shadows at any distance. | One line, then a check | `merged_crowd` scene. Compare graphics card time. |
+| 3 | **Switch to lighter enemy models sooner**, at about 6, 15 and 35 m instead of 12, 30 and 60 m. | At today’s switch points there is about one screen pixel per visible triangle, or less (my estimate, below). | One line, better as F1 sliders | `merged_crowd` and `dam_wave`. Film the change-over. |
+| 4 | **Solid material for enemies, props and merged towers.** Keep the masked one for things that are fading or right at the camera. | The masked material is only there for fading. Epic calls masked materials fairly expensive compared with solid ones. | Small to medium | `merged_crowd` with both materials. |
+| 5 | **Wait for shaders behind the loading screen**, and load towers there too. | First use can freeze a frame. Saber measured 50 to 100 ms per prepared shader on PC. Weapons already load ahead on `next`, but nothing waits for the shaders. | Medium | Start with `-clearPSODriverCache` and `r.PSOPrecache.Validation 2`, then use every weapon and tower once. |
 
-**Not worth doing now:** moving the crowd to Unreal’s Mass system, or rewriting the 420 puffs in Niagara.
+**Not worth doing now:** moving the crowd to Unreal’s Mass system, rewriting the puffs in Niagara, or making lighter versions of finished models by hand. Lighter versions of finished models are only wanted if the game turns out too slow.
 
 ## How the game works today
 
-This comes from reading the public code on 23 December 2026, not from running it.
+This comes from reading the `next` branch and its speed reports on 23 December 2026, not from running the game.
 
-- **Drawing:** each enemy look has up to four models, each drawn as one instanced mesh. Bones are read from a texture in the material, two frames blended. This is the same idea the shipped horde games below use.
-- **Updating:** every enemy’s position is sent to the graphics card each frame in one batch per model. Enemies behind the camera are sent too.
-- **Shadows:** virtual shadow maps are on. The three nearest detail levels cast shadows, with no distance limit of their own.
-- **Towers:** every moving part is its own mesh with Nanite off. The tower exporter has no lighter versions, so a tower 200 m away is drawn in full.
-- **Movement:** plain data in one list, with a 3 m grid for finding neighbours. There are no actors and no physics bodies, which is already the cheap way.
-- **Already good:** the crowd test logs fps, slowest 1%, worst frame, processor and graphics times, and takes the number of enemies, towers and weapons.
+- **Crowd size:** the project’s simulation peaks at 428 enemies in normal rounds and 484 in endless, with at most 167 and 227 in view. The game needs hundreds, not thousands.
+- **Drawing:** each enemy look has up to four models, each drawn as one instanced mesh. Bones are read from a texture in the material. The shipped horde games below use the same idea.
+- **Updating:** every enemy’s position goes to the graphics card each frame, in one batch per model.
+- **Shadows:** virtual shadow maps are on, and the three nearest detail levels cast shadows.
+- **Standard towers:** 10 to 51 separate moving parts each, with Nanite off. Four of the nine have lighter versions, used from 60 and 150 m.
+- **Merged towers:** 12 towers of 106,521 to 183,665 triangles, with lighter versions from 50 and 115 m.
+- **Already fixed on `next`:** plants have viewing distances and small ones cast no shadow, and four processor fixes are in.
 
-### Where the triangles go (my estimate)
+### Where the triangles go (from the project’s model count)
 
-- **1,000 enemies: about 1.6 million triangles.** This assumes 40, 160, 300 and 500 enemies in the four distance bands. The basic surfers average 10,671, 3,999, 1,074 and 352 triangles.
-- **20 towers at 155,000 each: about 3.1 million**, whatever the distance. The four towers imported today are lighter: the lightning tower’s heaviest build is 89,376 and the water cannon’s is 85,386.
-- Shadows draw many of these again.
+- **Basic surfers:** about 1.0 million at 290 alive and 1.5 million at 450, estimated with a normal mix of distances.
+- **35 standard towers of one kind:** 2.4 to 3.1 million at the highest normal upgrade, and 665 to 1,995 draw calls. Shadows can add as many draw calls again.
+- **17 merged towers of one kind:** 1.8 to 3.1 million up close, or 0.8 to 1.5 million with the second level.
+- The full list is in [speed-models.md](../speed-models.md).
 
 ### Why enemies should get lighter sooner (my estimate)
 
@@ -53,22 +54,23 @@ This assumes 1080p, a 90 degree view and a 1.8 m surfer that fills a quarter of 
 
 ## Limits for new models
 
-These are proposals built from the models already in the repo and the findings below, not Epic rules. The other rules for models are in [cloud-guide.md](../cloud-guide.md).
+These are proposals that fit the [rules for models](../cloud-guide.md) (lighter versions from the start, 2K textures, no shadows from small props) and the models already made. They are not Epic rules.
 
 | Model | Near | Second | Third | Far | Other limits |
 | --- | --: | --: | --: | --: | --- |
-| Normal enemy | 10,000 | 4,000 | 1,000 | 350 | Up to 30 bones, one solid material |
+| Normal enemy | 12,000 | 4,000 | 1,000 | 350 | Up to 30 bones, one solid material |
 | Small enemy in packs | 2,500 | 900 | 300 | 120 | Up to 12 bones |
 | Large enemy, few at once | 15,000 | 5,000 | 1,400 | 450 | Up to 30 bones |
-| Tower, everything visible at the highest upgrade | 150,000 | 40,000 | 12,000 | 4,000 | Up to 20 visible moving pieces |
+| Standard tower, highest normal upgrade | 90,000 | 37,000 | 15,000 | none | Up to 20 separately moving parts, still parts joined |
+| Merged tower | 150,000 | 60,000 | 20,000 | none | Few materials, as few bones as the clips need |
 
-- **All four levels for every enemy.** The four newer enemies stop at three today.
+- **All four levels for every new enemy.** The kite surfer, car hunter, crowd carrier and small surfer stop at three today.
 - **Three bones per point at most.** The baker drops the fourth.
-- **Towers: whole pieces that move, turn or scale.** Bending parts can’t use Nanite well, so make them small separate pieces.
+- **Textures: 2K colour and 1K roughness/metal, never 4K.**
+- **Standard towers: whole parts that move, turn or scale.** Bending parts can’t use Nanite well.
 - **Keep glass, water and glow in their own pieces.** Nanite does not support see-through materials.
-- **Lighter tower levels are still useful with Nanite**, for the glass, for weapons with baked movement and for weaker PCs.
 - **Animation stays close to the body.** Aim for poses within 1.5 times the standing size, so shadow and visibility boxes can shrink.
-- **Textures:** one 2048 colour and one 1024 roughness/metal picture per enemy. For towers, 4096 colour only when it is visibly better than 2048 in the game camera.
+- **Merged towers could go lower.** The project’s model report suggests 70,000 to 80,000 near. Decide after the speed test, because these models are finished and approved.
 
 ## How to measure it
 
@@ -76,13 +78,13 @@ These are proposals built from the models already in the repo and the findings b
 
 **Suggested budget:** 60 fps is 16.7 ms per frame. Aim for game code under 12 ms, render thread under 12 ms, graphics card under 14 ms and the slowest 1% under 20 ms. These run side by side, so don’t add them up.
 
-1. Run the existing crowd test with `Surfers=300`, `1000` and `2000`, first with `CrowdTowers=0`, then `10` and `20`, then with weapons.
-2. Turn off V-Sync, the frame limit and dynamic resolution. Keep the same seed, camera and settings.
-3. Run each setting three times and alternate old and new. At 60 fps, 28 seconds gives only about 17 frames in the slowest 1%.
-4. Lower the render size to 50%. If the frame time doesn’t change, the processor is the limit. A big drop means pixels are the limit. A small drop points to shapes and shadows.
-5. Use `stat gpu` or ProfileGPU to split shadows from the main picture, and `r.Shadow.Virtual.Stats 1` for shadow pages.
-6. Record one separate run in Unreal Insights with `-trace=cpu,gpu,frame,bookmark` for the worst frames ([Insights reference, 5.9](https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-reference-in-unreal-engine-5)).
-7. Use a packaged build. The editor adds its own cost.
+1. Use the fixed speed test on `next`: F1, then Speed test, or `-SpeedTest=all`. It runs five scenes with a fixed seed, place and camera, up to 450 enemies and 35 towers, in about 2 minutes.
+2. Run it in a real 1080p window for decisions about graphics. The documented command draws off-screen at 1280 x 720, which is fine for comparing versions but not for the target.
+3. Turn off V-Sync, the frame limit and dynamic resolution. Keep the same settings.
+4. Run each setting three times and alternate old and new. At 60 fps, 20 seconds gives only about 12 frames in the slowest 1%.
+5. Lower the render size to 50%. If the frame time doesn’t change, the processor is the limit. A big drop means pixels are the limit. A small drop points to shapes and shadows.
+6. Use `stat gpu` or ProfileGPU to split shadows from the main picture, and `r.Shadow.Virtual.Stats 1` for shadow pages.
+7. Record one separate run in Unreal Insights with `-trace=cpu,gpu,frame,bookmark` for the worst frames ([Insights reference, 5.9](https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-reference-in-unreal-engine-5)).
 
 ## Findings by topic
 
@@ -125,9 +127,9 @@ Each line names its version. “My view” marks an idea of mine rather than a s
 
 ### Memory and loading
 
-- My calculation: a 4096 picture with all its smaller copies takes 10.7 MiB (BC1) or 21.3 MiB (BC7). A 2048 takes 2.7 or 5.3 MiB.
-- So one tower takes 13 to 27 MiB, and 20 different ones 270 to 530 MiB. That fits in 8 GB, but maps, crowd and shadows share it.
-- Load towers, enemies and effects before the round, not at first use.
+- My calculation: a 4096 picture with all its smaller copies takes 10.7 MiB (BC1) or 21.3 MiB (BC7). A 2048 takes 2.7 or 5.3 MiB, so 2K saves three quarters.
+- The project’s model report estimates about 1.7 GB for all textures together, with 433 MB of that in menu pictures that are mostly stored uncompressed. Compressing those is one import setting.
+- Load towers and effects before the round, not at first use.
 - Leave incremental garbage collection off. It is [still experimental in 5.9](https://dev.epicgames.com/documentation/unreal-engine/incremental-garbage-collection-in-unreal-engine).
 
 ### Shader stutter
@@ -138,13 +140,12 @@ Each line names its version. “My view” marks an idea of mine rather than a s
 
 ### Game code
 
-This part is my view from reading the code. I found few measured sources for it.
+The project’s own code report, [speed-code.md](../speed-code.md), goes deeper than this research, so follow that one. Its times are estimates too.
 
-1. Let a tower keep its target while it is valid. Search again every 4 to 10 frames, spread across towers.
-2. Replace the grid’s hash map of lists with one sorted list. Check whether the second rebuild per step is needed.
-3. Look at 6 to 8 neighbours at most, and update the pushing of far enemies every second or third step.
-4. Split the large surfer record, so that position, speed and health sit together.
-5. Use several cores last. Epic’s Mass developer said it [usually didn’t pay off](https://forums.unrealengine.com/t/synchronising-and-updating-actor-transforms-in-mass-entity-performance/2573360.md) below 10,000 entities (5.5 to 5.6, about Mass itself).
+1. **Finding neighbours and tower targets is cheap.** The report estimates 0.1 to 0.4 ms per frame with 290 enemies and 35 towers.
+2. **Ground checks against the detailed map cost far more** per call. Animals, splashes and the building view were the worst places, and fixes for them are on `next`.
+3. **A slow frame makes the next one slower**, because the fight then runs two to four times. Limiting that protects the worst frames.
+4. **Use several cores last.** Epic’s Mass developer said it [usually didn’t pay off](https://forums.unrealengine.com/t/synchronising-and-updating-actor-transforms-in-mass-entity-performance/2573360.md) below 10,000 entities (5.5 to 5.6, about Mass itself).
 
 ## What shipped games did
 
@@ -156,39 +157,27 @@ This part is my view from reading the code. I found few measured sources for it.
 | [Age of Darkness](https://forums.unrealengine.com/t/talks-and-demos-lighting-the-path-pathfinding-for-60k-units-in-age-of-darkness-unreal-fest-gold-coast-2024/2108516) (Unreal Fest talk) | 65,000 units | Their own flow map system |
 | [Mass demo](https://80.lv/articles/simulating-5-000-zombies-using-mass-in-unreal-engine-5) (Unreal 5, not a shipped game) | 5,000 zombies | About 100 fps on an i5-11600K and RX 7800 XT, described as barebones |
 
-The two games closest to ours in crowd size both bake movement into textures and use instancing, as our game does. Flow maps suit open ground. Surfers leave the roads now, and the maps already have grids for that, see [enemies-off-road.md](../enemies-off-road.md).
+The two games closest to ours in crowd size both bake movement into textures and use instancing, as our game does. Flow maps suit open ground. Our enemies mostly follow roads, and `next` already has its own walking grid for the ones that leave them.
 
 ## What is still unknown
 
-- **No timing from our own game.** All expected gains are reasoned, not measured.
+- **No measured heaviest moment.** I found no speed test results from the PC on `next`. All expected gains are reasoned, not measured.
 - **The rendering part of the 5.9 release notes.** The page was cut off before it, so a change there may be missing here.
 - **How finished Nanite for animated models is in 5.9.** The Nanite page lists it as supported without a label.
-- **Whether the placement ghost works on Nanite towers.** Test it before switching all towers.
-- **The game was read through a page reader, not a full copy.** Check the quoted settings in the code before changing them.
+- **How much the enemy change-over shows at 6, 15 and 35 m.** Only a look in the game can tell.
 
 **Checked in two places:** non-Nanite shadow cost, shadows redrawn for moving models, masked against solid materials, baked movement for hordes, and Mass being experimental. The other claims rest on the one source linked beside them.
 
 ## More from a second look
 
-A second, separate study of the same question agrees on keeping the design. This is what it adds. All of it is unmeasured too.
+A second, separate study of the same question agrees on keeping the design. This is what it adds. It was read from `main` at `e6bdd6e`, so check each point against `next` first. All of it is unmeasured too.
 
 ### Measuring
 
-- **The real worst case is 450 surfers, 20 to 35 towers and six weapons.** Neither crowd test covers that. `-WeaponTest=chaos` has no option for towers, and `-RoundTest` runs its own path search inside the measured frames.
 - **Report milliseconds, not only fps.** An average hides the slow frames.
 - **Use a real window.** `-nullrhi` says nothing about frame time, and `-RenderOffscreen` [isn’t representative](https://forums.unrealengine.com/t/ue-5-8-memory-leak-with-renderoffscreen-and-uncapped-frame-rate/2743934) either.
 - **Put switches on an F1 page “Cost”:** crowd not drawn, crowd shadows off, towers off, water off, puffs off, all shadows off (`r.ShadowQuality 0`), half resolution (`r.ScreenPercentage 50`). The crowd shares its passes with everything else, so a switch is the simplest way to price it.
 - **Compare fairly:** on, off, off, on in blocks of 5 seconds. Believe a difference only above 0.2 ms and above twice the noise of one setting against itself.
-
-A first budget for that worst case, all estimates:
-
-| | Goal | Alarm |
-| --- | --- | --- |
-| Whole frame, median | 12 ms | 14 ms |
-| Whole frame, slowest 1% | 15 ms | 16.7 ms |
-| Game thread | 8 ms | 10 ms |
-| Render thread | 9 ms | 11 ms |
-| Graphics card | 11 ms | 13 ms |
 
 ### More things to try
 
@@ -196,8 +185,6 @@ A first budget for that worst case, all estimates:
 - **`r.TSR.History.ScreenPercentage 100`** instead of 200. Epic says 200 makes that step [four times as expensive](https://dev.epicgames.com/documentation/en-us/unreal-engine/temporal-super-resolution-in-unreal-engine). Quality levels set it too, so apply it after them.
 - **A frame cap at the monitor’s refresh rate** by default. It feels steadier and keeps the PC cooler.
 - **Towers:** don’t move hidden parts, and animate towers beyond about 80 m only 15 to 20 times a second.
-- **Nanite towers and the build preview:** overlay materials [aren’t drawn on Nanite meshes](https://forums.unrealengine.com/t/overlay-material-nanite/2745196), so switch Nanite off on the green and red preview.
-- **Load towers, tank and effects before the round.** `LoadPieces` loads a tower’s parts when the first one gets built.
 - **Mist and dust** cost the most among the effects, because many see-through layers overlap. Remove them at 85% of their life, and allow about 60 mist and 80 dust puffs at once.
 - **Water:** let the picture quality control `r.Water.SingleLayer.Reflection`. Today it’s fixed at 3 in `DefaultEngine.ini`, which wins over quality levels.
 
@@ -211,4 +198,4 @@ Mass, MassCrowd, AnimToTexture, Unreal’s navigation mesh, Detour crowds, ZoneG
 - **`-cookincremental`** for `BuildCookRun` could shorten packaging a lot. Epic called it a beta in 5.8.
 - **Don’t compile with `-GameOnly` and then package with `-SkipCompile`.** That can cook with an old editor DLL, which is [a known cause of “Serial size mismatch”](https://forums.unrealengine.com/t/serial-size-mismatch-crash/2700521).
 
-**Game code read:** `Crowd.cpp`, `InstancePool.cpp`, `TowerActor.cpp`, `RoundTest.cpp` and `PuffField.cpp` in `Game/Source/WipeoutBuggy`, `Game/Tools/build_round.py`, and the READMEs of the [surfers](../../art/surfers/crowd/README.md) and the [newer enemies](../../art/more-enemies/README.md).
+**Game code read:** `Crowd.cpp`, `InstancePool.cpp`, `TowerActor.cpp`, `RoundTest.cpp` and `PuffField.cpp` in `Game/Source/WipeoutBuggy`, `build_round.py` and `build_weapons.py` in `Game/Tools`, and the READMEs of the [surfers](../../art/surfers/crowd/README.md) and the [newer enemies](../../art/more-enemies/README.md).

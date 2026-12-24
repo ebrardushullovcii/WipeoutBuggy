@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "round": {
+  "map": "Coast",
+  "difficulty": "Medium",
+  "car": "Buggy",
+  "driver": "NanaNitro",
+  "wave": 0,
+  "moment": {
+   "what": "spot 6, coast bank",
+   "after": 1,
+   "fights": false,
+   "car": {
+    "x": 12415,
+    "y": -4425,
+    "z": 1255,
+    "yaw": -172.4,
+    "speed": 13.1
+   }
+  }
+ }
+}

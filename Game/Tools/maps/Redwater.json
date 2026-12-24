@@ -17,11 +17,14 @@
     "sky_light": 1.75,
     "sky_light_color": [0.86, 0.90, 1.0],
     "ground_bounce": [0.42, 0.20, 0.10],
-    "sky_horizon": [0.95, 0.66, 0.40],
-    "sky_top": [0.03, 0.22, 0.46],
-    "sky_power": 0.42,
+    "sky_horizon": [1.0, 0.64, 0.38],
+    "sky_middle": [0.41, 0.67, 0.64],
+    "sky_middle_at": 0.45,
+    "sky_top": [0.02, 0.21, 0.46],
+    "sky_power": 0.5,
     "haze": 0.0032,
-    "haze_color": [0.86, 0.52, 0.34],
+    "haze_color": [0.95, 0.62, 0.40],
+    "haze_spares_sky": true,
     "exposure": 0.2,
     "warmth": 6600, "tint": 0.0, "saturation": 1.0
   }

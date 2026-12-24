@@ -1,4 +1,5 @@
 #include "RaceRival.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Animation/AnimSequence.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -140,6 +141,7 @@ void ARaceRival::AsyncPhysicsTickActor(float Dt, float SimTime)
 
 void ARaceRival::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARaceRival_Tick);
 	Super::Tick(Dt);
 	TArray<FBuggyLanding> Landed;
 	{
@@ -151,6 +153,16 @@ void ARaceRival::Tick(float Dt)
 		Tuning->BoostTopSpeed = BaseBoost * FMath::Lerp(1.f, Pace, 0.6f);
 	}
 	for (const FBuggyLanding& L : Landed) OnLand.ExecuteIfBound(this, L);
+	// On its roof or side: hop, and the car rights itself in the air, the same as the player's buggy.
+	const bool bLying = !bHold && !bDown && State.GroundedWheels < 2 && State.Velocity.Size() < 350.f;
+	LyingTime = bLying ? LyingTime + Dt : 0.f;
+	if (LyingTime > 0.55f)
+	{
+		LyingTime = -0.6f;
+		Hull->AddImpulse(FVector(0, 0, 520.f), NAME_None, true);
+		FScopeLock Lock(&Guard);
+		Sim.ClearAir();
+	}
 	MoveParts(Dt);
 }
 
@@ -183,6 +195,7 @@ void ARaceRival::PlaceAt(const FVector& Where, const FVector& Heading, float Spe
 	Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
 	Sim.ClearAir();
 	Sim.SpinOut(0.f, 0, 1.f);
+	LyingTime = 0.f;
 }
 
 void ARaceRival::Knock(const FVector& Push, float SpinSeconds, float Side)
@@ -213,6 +226,7 @@ void ARaceRival::ClimbBackOn()
 {
 	if (!bDown) return;
 	bDown = false;
+	LyingTime = 0.f;
 	Rider->AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 	Rider->SetRelativeLocationAndRotation(FVector::ZeroVector, FQuat::Identity);
 	if (RideClip) Rider->PlayAnimation(RideClip, true);

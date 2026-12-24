@@ -16,7 +16,7 @@
 
 namespace NewCars
 {
-	const FName Mower("Lawnmower"), Bumper("BumperCar"), Swan("SwanBoat"), Dragster("Dragster"), Limo("StretchLimo");
+	const FName Buggy("Buggy"), Monster("MonsterTruck"), Mower("Lawnmower"), Bumper("BumperCar"), Swan("SwanBoat"), Dragster("Dragster"), Limo("StretchLimo");
 	const FLinearColor Rubber(.02f, .02f, .022f), Gold(1.f, .6f, .08f), Rope(.62f, .02f, .05f), Straw(.86f, .6f, .16f), Clippings(.16f, .5f, .08f);
 
 	/** Numbers somebody changed in the F1 menu, by car and column. */
@@ -31,6 +31,10 @@ namespace NewCars
 		TSet<TWeakObjectPtr<ATowerActor>> LongNecks;
 		TArray<FMark> Marks;
 		TWeakObjectPtr<ATowerActor> Vip;
+		/** The buggy's: how close a tower has to be in m, and how much more its bar gets there. */
+		float NeighborReach = 0.f, NeighborMore = 0.f;
+		/** The monster truck's: how close a tower has to be in m, and what share of its damage it doesn't get there. */
+		float GuardReach = 0.f, GuardLess = 0.f;
 		FVector2f LastMark = FVector2f::ZeroVector;
 		double NextLook = 0, NextChill = 0;
 		float Drifted = 0.f;
@@ -113,6 +117,14 @@ void FNewCars::Advance(ARoundGame& Round, float Dt)
 		if (const float More = NewCars::GroundBonus(*Car, true); More > 0.f) M.Drifted += More * Car->Tuning().DriftBoostPerSecond * FMath::Clamp((FMath::Abs(B.SlipAngle) - 10.f) / 16.f, 0.f, 1.f) * Dt;
 		if (M.Drifted > .01f) { Car->AddBoost(M.Drifted); M.Drifted = 0.f; }
 	}
+	// ---- the good neighbor. Towers ask at every hit, so the numbers are only looked up here
+	const bool bNeighbor = Name == NewCars::Buggy;
+	M.NeighborReach = bNeighbor ? Num(Name, "TowerBonusRadius") : 0.f;
+	M.NeighborMore = bNeighbor ? Num(Name, "TowerBonusValue") : 0.f;
+	// ---- the bodyguard, the same way
+	const bool bGuard = Name == NewCars::Monster;
+	M.GuardReach = bGuard ? Num(Name, "TowerBonusRadius") : 0.f;
+	M.GuardLess = bGuard ? FMath::Clamp(Num(Name, "TowerBonusValue"), 0.f, 1.f) : 0.f;
 	if (!Is(Name)) return;
 	const float Reach = Num(Name, "TowerBonusRadius"), Value = Num(Name, "TowerBonusValue"), Lasts = Num(Name, "TowerBonusSeconds");
 
@@ -220,6 +232,18 @@ float FNewCars::Worth(const ARoundGame& Round, const FDamageFrom& From)
 	if (From.IsCar() || NewCars::CarOf(Round) != NewCars::Limo) return 1.f;
 	const ATowerActor* Vip = NewCars::Memory().Vip.Get();
 	return Vip && Vip == Round.Tower(From.Tower) ? 1.f + Num(NewCars::Limo, "TowerBonusValue") : 1.f;
+}
+
+float FNewCars::BarSpeed(const ARoundGame& Round, const ATowerActor& Tower)
+{
+	const NewCars::FMemory& M = NewCars::Memory();
+	return M.NeighborReach > 0.f && Round.Car() && NewCars::Away(Tower, Round.Car()->GetActorLocation()) < M.NeighborReach ? 1.f + M.NeighborMore : 1.f;
+}
+
+float FNewCars::Guarded(const ARoundGame& Round, const ATowerActor& Tower)
+{
+	const NewCars::FMemory& M = NewCars::Memory();
+	return M.GuardReach > 0.f && Round.Car() && NewCars::Away(Tower, Round.Car()->GetActorLocation()) < M.GuardReach ? 1.f - M.GuardLess : 1.f;
 }
 
 void FNewCars::Beaten(ARoundGame& Round, const FSurfer& S, const FDamageFrom& From)

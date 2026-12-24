@@ -107,12 +107,13 @@ def strip(name,i,l0,l1,paint,mat,step=1.):
  b.save(name,2,mat)
 d0=cutlen(0);TOWN=(47.5,143.5)                                          # eight houses, 12 m each
 def pools(l,u,w):
+ if l>cut_lip[0]-1:return coral if int(u+20)%2 else cream                 # the edge you jump off
  if not TOWN[0]<l<TOWN[1]:return coral if abs(u)>w-.8 and int(l/2)%2 else cream if abs(u)>w-.8 else gold if (l+abs(u)*.8)%14<1.6 and abs(u)<5 else ('d9a26a' if int(l)%2 else 'c98048')
  k=(l-TOWN[0])%12;n_=int((l-TOWN[0])//12)
  if n_%4==3:return [coral,cream][int(k)%2] if abs(abs(u)-3)<2.2 else 'f0b682'                # sunbathing towels
  if k<1.5 or k>10.5 or abs(u)>5.2:return cream if int(k*2+u)%2 else 'f0b682'
  return 'b8ecdd' if abs((u+8)%3.4-1.7)<.22 else ['56c6c4','2a9fb0'][n_%2]
-strip('Pool Roofs • boardwalk',0,0,d0,pools,wood)
+strip('Pool Roofs • boardwalk',0,0,cut_lip[0],pools,wood)
 d1=cutlen(1)
 def lining(l,u,w):
  if l<44 or l>d1-44:return coral if abs(u)>w-.8 and int(l/2)%2 else cream if abs(u)>w-.8 else gold if (l+abs(u)*.8)%14<1.6 and abs(u)<5 else ('d9a26a' if int(l)%2 else 'c98048')
@@ -244,7 +245,7 @@ for k in range(9):
  if r0<l<r1:x,y,z=short(1,l,0);b.box((float(x),float(y),float(z)-3.2),(3.4,1.,4.),orange,t0)
 b.save('Open Pipe • bents',7,enamel)
 b=Shape()
-for l in np.arange(20,d0-10,24):
+for l in np.arange(20,cut_lip[0],24):
  if TOWN[0]-2<l<TOWN[1]+2:continue
  for k in (-1,1):
   w=float(shortcut_width(0,l))-.6;x,y,z=short(0,l,k*w);g=ht(float(x),float(y))
@@ -300,7 +301,7 @@ def pool(name,p,gap,z,half,side,c1='1fa3b8'):
  for u in U:
   for k in (-1,1):q_=at_(p+gap/2,u);t=yaw(p);f=V((-sin(t),cos(t),0));w=k*(half+4+max(0,abs(u)-40)*.12);q_=q_+f*w;P.append((q_.x,q_.y,z))
  F=[(2*i,2*i+2,2*i+3,2*i+1) for i in range(len(U)-1)];return obj(name,mesh(name,P,F,np.tile(col(c1),(len(P),1)),water),3)
-pool('River • gorge',J[2],16,float(grade(J[2]+16))-7.2,8,78);pool('River • spillway',J[3],26,float(grade(J[3]+26))-9.6,13,118)
+pool('River • gorge',J[2],16,float(grade(J[2]+16))-7.2,8,78);pool('River • spillway',J[3],20,float(grade(J[3]+26))-9.6,10,118)
 def cascade(name,p,u0,u1,z0,z1,out,c='bfeef2'):
  """A curtain of water: falls from z0 to z1 while it moves `out` metres along the road's direction. The game's export wants 'curtain' in the name and many rows."""
  T=np.linspace(0,1,25);UU=np.linspace(u0,u1,12);t=yaw(p);f=V((-sin(t),cos(t),0));P=[];C=[]
@@ -389,7 +390,7 @@ rescue=[]
 for i,(p,g,m,h,gap) in enumerate(jumps,1):
  for k in (-1,1):rescue.append(dict(marker='Jump %d • catch volume %d'%(i,k),target='Jump %d • miss reset'%i,right_m=[-42,0] if k<0 else [0,42],from_lip_m=[-1,gap+2],below_world_z_m=round(float(grade(p+gap))-1.3,3)))
 for i,name in enumerate(cut_names):
- d=cutlen(i);t=yaw(cuts[i][0]);st=np.linspace(48,d-48,5);lim=[34.]+[(a+c)/2 for a,c in zip(st,st[1:])]+[d-34.]
+ d=cutlen(i);t=yaw(cuts[i][0]);st=np.linspace(48,min(d-48,cut_end(i)-9),5);lim=[34.]+[(a+c)/2 for a,c in zip(st,st[1:])]+[d-34.]
  pt=lambda l,u=0.,h=0.:V([float(v) for v in short(i,l,u)])+V((0,0,h))
  for k,l in enumerate(st):
   point(name+' • line %d'%k,pt(l,0,.14),t);point(name+' • recover %d'%k,pt(l+5,0,.59),t,forward_speed=19)

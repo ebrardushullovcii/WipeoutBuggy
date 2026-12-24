@@ -77,6 +77,7 @@ private:
 	float PropTurn = 0.f, Lean = 0.f, Dive = 0.f, LeanAmount = 0.f;
 
 	bool bDown = false;
+	float LyingTime = 0.f;
 	FVector FlyPos = FVector::ZeroVector, FlyVel = FVector::ZeroVector, FlyAxis = FVector::RightVector;
 	FQuat FlyTurn = FQuat::Identity;
 	float FlySpin = 0.f;

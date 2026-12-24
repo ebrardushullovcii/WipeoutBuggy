@@ -233,6 +233,8 @@ private:
 	FVector SeatOf(const FGull& G) const
 	{
 		const float A = Clock() * 1.1f + G.Seat * 2.f * PI / FMath::Max(Gulls.Num(), 1);
+		// Higher and around the car itself, so they aren't between the camera and the road.
+		if (FCalmView::bOn) return CarAt() + FVector(FMath::Cos(A) * RingWide, FMath::Sin(A) * RingWide, RingHigh + 160.f + 40.f * FMath::Sin(Clock() * 1.7f + G.Seat * 1.9f));
 		return CarAt() + Ahead() * RingAhead + FVector(FMath::Cos(A) * RingWide, FMath::Sin(A) * RingWide, RingHigh + 60.f * FMath::Sin(Clock() * 1.7f + G.Seat * 1.9f));
 	}
 

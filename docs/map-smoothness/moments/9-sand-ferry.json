@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "round": {
+  "map": "Redwater",
+  "difficulty": "Medium",
+  "car": "Buggy",
+  "driver": "NanaNitro",
+  "wave": 0,
+  "moment": {
+   "what": "spot 9, sand ferry",
+   "after": 1,
+   "fights": false,
+   "car": {
+    "x": 10896,
+    "y": -18198,
+    "z": 1244,
+    "yaw": 100.6,
+    "speed": 17.2
+   }
+  }
+ }
+}

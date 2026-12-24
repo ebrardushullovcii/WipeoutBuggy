@@ -12,7 +12,7 @@ One unit is one metre, Z is up. The race starts at the origin along +X. The road
 
 | | |
 | --- | --- |
-| ![Start](renders/1-start.jpg) **Start.** Under the arch, past the tap and its waiting bathtub | ![Pool Roofs](renders/2-pool-roofs.jpg) **Pool Roofs, shortcut 1.** Straight over eight houses, with two hops. Saves 43 m |
+| ![Start](renders/1-start.jpg) **Start.** Under the arch, past the tap and its waiting bathtub | ![Pool Roofs](renders/2-pool-roofs.jpg) **Pool Roofs, shortcut 1.** Straight over eight houses, and off the last roof back onto the road. Saves 43 m. The picture has the finished pieces in it |
 | ![The big step](renders/3-the-big-step.jpg) **Jump 2, the big step.** Over a dry river, and the road goes on 18 m lower | ![Rock arch](renders/4-rock-arch.jpg) **The rock arch.** Under it, three quarters of a circle, then over it |
 | ![Open Pipe](renders/5-open-pipe.jpg) **Open Pipe, shortcut 2.** Through a dry water pipe with round sides. Saves 55 m | ![The leak](renders/6-the-leak.jpg) **Jump 3, the leak.** The pipe has burst, and its water falls into the gorge beside you |
 | ![Last jump](renders/7-last-jump.jpg) **The last jump.** Over the dam's spillway, 20 m down, with the dam and the finish in view | ![Finish](renders/8-finish.jpg) **Finish.** The dam's own gate stands 40 m behind the line |
@@ -23,17 +23,17 @@ Stations are metres along the road. `source/route.py` holds the whole route, wit
 
 | Thing | Station | Details |
 | --- | ---: | --- |
-| Pool Roofs | 95 to 329 | 191 m instead of 234. 13 m wide, 24 at both ends |
+| Pool Roofs | 95 to 329 | 191 m instead of 234. 13 m wide, 24 at the fork. Ends in a jump, 4 m above the road and 47 m before the join |
 | Jump 1 | 446 | 18 m gap |
 | `DROP 1` | 572 | Pipe section, falls 7.35 m |
-| Jump 2, the big step | 804 | 24 m gap |
+| Jump 2, the big step | 804 | 18 m gap |
 | Rock arch, below | 905 | 16 m of height between the two roads |
 | `DROP 2` | 1100 | |
 | Rock arch, on top | 1274 | Raised rims on both sides |
 | Open Pipe | 1434 to 1701 | 212 m instead of 267. 13 m wide, 24 at both ends |
 | Jump 3, the leak | 1745 | 16 m gap |
 | `DROP 3` | 1912 | |
-| Last jump | 2084 | 26 m gap |
+| Last jump | 2084 | 20 m gap |
 | Finish | 2248 | |
 
 There are 23 crests to hop over between the jumps, painted with a pale stripe.
@@ -57,7 +57,7 @@ A simulated car drives on exactly the shapes that the game's race export makes s
 
 | Speed | New car, 62 km/h | Today's car, 76 km/h | Boost held all lap, 95 km/h |
 | --- | ---: | ---: | ---: |
-| Laps finished, of 100 | 98 | 97 | 34 |
+| Laps finished, of 100 | 98 | 98 | 35 |
 | Lap time without shortcuts | 2:09 | 1:47 | 1:27 |
 
 - **Both shortcuts:** 720 of 720 runs get through, from 55 to 104 km/h.
@@ -66,7 +66,8 @@ A simulated car drives on exactly the shapes that the game's race export makes s
 - **Slowest speed that still gets across:** 40, 49, 36 and 50 km/h.
 - **Every crest at 95 and 104 km/h:** nobody leaves the road.
 - **A car that holds full boost through every bend** often flies off, as on the coast. Boost lasts about three seconds, so nobody drives like that.
-- **Space:** no ground, rock or building sticks into the road or the shortcuts (`source/clearance.py`).
+- **Space:** no ground, rock, building or end of a shortcut sticks into the road or the shortcuts (`source/clearance.py`).
+- **The end of Pool Roofs with the game's own driving code:** all 11 cars, each with three levels of upgrades, in nine lanes on the road and nine on the roofs. Nobody touched the roofs' end in 891 runs on the shortcut. On the road, 4 of 891 cut the corner and hit the last house.
 
 It is a simple car, not the game's. How the landings feel has to be tried in the game.
 

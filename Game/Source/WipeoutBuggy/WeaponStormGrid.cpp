@@ -23,6 +23,9 @@ class FStormGridAct : public FMergeAct
 	TArray<FSpark> Sparks;
 	TArray<FBall> Lumps;
 	TMap<int32, double> Picks;
+	TMap<uint64, float> HealthCache;
+	TArray<float> ZeroRange;
+	TArray<FSurfer*> WireHits;
 	FCat Cat;
 	FVector Dot = FVector::ZeroVector;
 	FPropMemo DotMemo, BeamMemo;
@@ -47,7 +50,7 @@ public:
 	virtual void Clear() override
 	{
 		FMergeAct::Clear();
-		Wires.Reset(); Sparks.Reset(); Lumps.Reset(); Picks.Reset();
+		Wires.Reset(); Sparks.Reset(); Lumps.Reset(); Picks.Reset(); HealthCache.Reset(); ZeroRange.Reset(); WireHits.Reset();
 		Cat = FCat(); Prey = 0; NextTie = NextLook = NextChat = 0; Busy = -100;
 		FPluggedIn::Unplug();
 	}
@@ -57,18 +60,31 @@ public:
 		// Everybody once, even where two strands cross.
 		struct FHit { FSurfer* S; FVector From; };
 		TArray<FHit> Hit;
+		TSet<int32> Seen;
+		const bool bNoFly = W.Info && W.Info->FlyerDamage <= 0.f;
 		for (const FWire& K : Wires)
 		{
+			if (W.Radius < 0.f) continue;
 			const FVector2f A(K.From.X, K.From.Y), Way = FVector2f(K.To.X, K.To.Y) - A;
-			for (FSurfer* S : Near(A + Way * 0.5f, Way.Size() * 0.5f + W.Radius, W))
+			const float SegLen = Way.Size();
+			if (SegLen < 1.f) Crowd().Gather(A, W.Radius, WireHits);
+			else
 			{
+				const FVector2f Dir = Way / SegLen;
+				const float Pad = W.Radius + 1.f;
+				Crowd().Along(A - Dir * Pad, Dir, SegLen + 2.f * Pad, Pad, WireHits);
+			}
+			for (FSurfer* S : WireHits)
+			{
+				if (S->bOurs || (bNoFly && Crowd().InAir(*S))) continue;
 				const float U = FMath::Clamp(((S->Flat() - A) | Way) / FMath::Max(Way.SizeSquared(), 1.f), 0.f, 1.f);
 				if (FVector2f::Distance(S->Flat(), A + Way * U) > W.Radius) continue;
 				const FVector P = FMath::Lerp(K.From, K.To, double(U));
 				if (!Crowd().InAir(*S) && FMath::Abs(S->Pos.Z - (P.Z - Hangs(K, U))) > Floors) continue; // the wool passes over the gorge, not through it
-				if (!Hit.ContainsByPredicate([S](const FHit& H) { return H.S == S; })) Hit.Add({ S, P });
+				if (!Seen.Contains(S->Id)) { Seen.Add(S->Id); Hit.Add({ S, P }); }
 			}
 		}
+		WireHits.Reset();
 		if (Hit.IsEmpty()) return Always() && Wires.Num() > 0;
 		const int32 Serial = Round().Serial;
 		Say("storm_zap", Hit[0].S->Pos);
@@ -325,32 +341,63 @@ private:
 		if (AskedFor()) Picks.Reset();
 		const TArray<TObjectPtr<ATowerActor>>& All = Round().AllTowers();
 		const double T = Now(), Every = FMath::Max(Effect(TEXT("PickSeconds")), 0.1f);
+		bool bCacheReady = false;
+		const auto CachedHealth = [&](int32 Index, const ATowerActor& Y, float TowerRange)
+		{
+			if (!bCacheReady)
+			{
+				bCacheReady = true;
+				HealthCache.Reset();
+				ZeroRange.Reset();
+				ZeroRange.Init(-1.f, All.Num());
+			}
+			if (TowerRange <= ZeroRange[Index]) return 0.f;
+			uint32 RangeBits = 0;
+			FMemory::Memcpy(&RangeBits, &TowerRange, sizeof(RangeBits));
+			const uint64 Key = (uint64(uint32(Index)) << 32) | uint64(RangeBits);
+			if (const float* Found = HealthCache.Find(Key)) return *Found;
+			const float Sum = HealthAround(Y, TowerRange);
+			HealthCache.Add(Key, Sum);
+			if (Sum <= 0.f && TowerRange > ZeroRange[Index]) ZeroRange[Index] = TowerRange;
+			return Sum;
+		};
 		for (int32 i = 0; i < All.Num(); ++i)
 		{
 			const ATowerActor* X = All[i].Get();
-			if (!X || X->IsKnockedOut() || X->Range() <= 0.f) { FPluggedIn::Exits.Remove(i); continue; }
+			if (!X || X->IsKnockedOut()) { FPluggedIn::Exits.Remove(i); continue; }
+			const float TowerRange = X->Range();
+			if (TowerRange <= 0.f) { FPluggedIn::Exits.Remove(i); continue; }
 			// Not all in the same frame, because everyone looks at everyone.
 			if (!Picks.Contains(i)) Picks.Add(i, T + Every * i / All.Num());
 			if (T < Picks[i]) continue;
 			Picks[i] = T + Every;
 			int32 Best = INDEX_NONE;
 			float Most = 0.f;
-			if (HealthAround(*X, X->Range()) <= 0.f)
+			if (Crowd().Alive() > 0 && !AnyHealthAround(*X, TowerRange))
+			{
+				if (bCacheReady && TowerRange > ZeroRange[i]) ZeroRange[i] = TowerRange;
 				for (int32 k = 0; k < All.Num(); ++k)
 				{
 					const ATowerActor* Y = All[k].Get();
 					if (k == i || !Y || Y->IsKnockedOut()) continue;
-					if (const float H = HealthAround(*Y, X->Range()); H > Most) { Most = H; Best = k; }
+					if (const float H = CachedHealth(k, *Y, TowerRange); H > Most) { Most = H; Best = k; }
 				}
+			}
 			if (Best == INDEX_NONE) FPluggedIn::Exits.Remove(i); else FPluggedIn::Exits.Add(i, Best);
 		}
 	}
 
-	float HealthAround(const ATowerActor& X, float Range) const
+	bool AnyHealthAround(const ATowerActor& X, float TowerRange) const
+	{
+		const FVector P = X.GetActorLocation();
+		return Crowd().AnyNear(FVector2f(P.X, P.Y), TowerRange, [](const FSurfer& S) { return S.Health > 0.f; });
+	}
+
+	float HealthAround(const ATowerActor& X, float TowerRange) const
 	{
 		float Sum = 0.f;
 		const FVector P = X.GetActorLocation();
-		Crowd().Near(FVector2f(P.X, P.Y), Range, [&Sum](FSurfer& S) { Sum += S.Health; });
+		Crowd().Near(FVector2f(P.X, P.Y), TowerRange, [&Sum](FSurfer& S) { Sum += S.Health; });
 		return Sum;
 	}
 };

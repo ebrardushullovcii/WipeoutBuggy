@@ -107,7 +107,7 @@ void FCarEffects::SurferDown(const FSurfer& S, const FDamageFrom& From)
 	{
 		// The note is torn up.
 		Fx().Burst(S.Pos + Skyward(130), 7, 0.5f, Sun, FLinearColor(1.f, 0.93f, 0.5f), 0.2f, 500.f);
-		if (FSurfer* Him = Crowd().Surfers.FindByPredicate([&S](const FSurfer& O) { return O.Id == S.Id; })) Him->Wears = uint8(Him->Wears & ~OnSurfer::Notes);
+		if (FSurfer* Him = Crowd().Find(S.Id, true)) Him->Wears = uint8(Him->Wears & ~OnSurfer::Notes);
 	}
 	const FPower& P = Arms->Power();
 	if (!From.IsCar() || P.SnackChance <= 0.f || Dropped >= FMath::RoundToInt(Round().Rule("SnackMost")) || Dice().FRand() >= P.SnackChance) return;
@@ -275,7 +275,7 @@ void FCarEffects::MoveSigns()
 		if (!S) continue;
 		S->Wears = Signs[i].Bits;
 		Closest.Add(S->Id);
-		if (!(Signs[i].Bits & OnSurfer::Socks) || Crowd().InAir(*S) || S->Info->bBoss || (S->Mood != ESurferMood::Walk && S->Mood != ESurferMood::Chase && S->Mood != ESurferMood::GoHome)) continue;
+		if (!(Signs[i].Bits & OnSurfer::Socks) || Crowd().InAir(*S) || S->Info->bBoss || (S->Mood != ESurferMood::Walk && S->Mood != ESurferMood::Chase && S->Mood != ESurferMood::GoHome && S->Mood != ESurferMood::Roam)) continue;
 		FMark& M = Marks[S->Id];
 		if (FVector::DistSquared2D(M.LastPrint, S->Pos) < FMath::Square(PrintEvery)) continue;
 		M.LastPrint = S->Pos;

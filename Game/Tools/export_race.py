@@ -178,6 +178,8 @@ def do_track():
     # ---- One smooth driving surface under the planks and tyre marks, so nothing small can trip a wheel.
     verts, faces, slots = [], [], []
     lanes = []
+    # A shortcut can end in a jump before it's back at the road. From there on its points lie on the ground, and nothing gets built.
+    ends = [float(R.cut_end(i)) if hasattr(R, 'cut_end') else float(R.cutlen(i)) for i in range(len(R.cuts))]
     for i in range(len(R.cuts)):
         x0, y0, t0 = (float(v) for v in R.line(R.cuts[i][0])); lanes.append((x0, y0, t0, float(R.cutlen(i))))
     def under_piers(x, y, z):
@@ -185,7 +187,7 @@ def do_track():
         for i, (x0, y0, t0, d) in enumerate(lanes):
             l = (x - x0) * math.cos(t0) + (y - y0) * math.sin(t0); v = (x - x0) * math.sin(t0) - (y - y0) * math.cos(t0)
             # Next to the planks it rises gently instead of standing there like a kerb.
-            if -2 < l < d + 2: z = min(z, float(R.short(i, min(max(l, 0), d))[2]) - .14 + .22 * max(abs(v) - float(R.shortcut_width(i, l)) - .6, 0))
+            if -2 < l < (d + 2 if ends[i] == d else ends[i]): z = min(z, float(R.short(i, min(max(l, 0), d))[2]) - .14 + .22 * max(abs(v) - float(R.shortcut_width(i, l)) - .6, 0))
         return z
     def across(a, us, wood=None):
         x, y, t = R.line(a)
@@ -205,9 +207,9 @@ def do_track():
     cuts = []
     for i in range(len(R.cuts)):
         d = R.cutlen(i); half = lambda l: float(R.shortcut_width(i, l))
-        rows = [[(p[0], p[1], p[2]) for p in (R.short(i, l, u) for u in np.linspace(-half(l), half(l), 7))] for l in np.linspace(0, d, 187)]
+        rows = [[(p[0], p[1], p[2]) for p in (R.short(i, l, u) for u in np.linspace(-half(l), half(l), 7))] for l in np.linspace(0, ends[i], 187)]
         lip = lambda l, at: [(p[0], p[1], p[2] - .3) for p in (R.short(i, l, u) for u in np.linspace(-half(at), half(at), 7))]
-        ribbon('pier', [lip(-1.5, 0)] + rows + [lip(d + 1.5, d)], 1, verts, faces, slots)
+        ribbon('pier', [lip(-1.5, 0)] + rows + ([lip(d + 1.5, d)] if ends[i] == d else []), 1, verts, faces, slots)
         ls = np.arange(0, d + .01, STEP)
         cuts.append(dict(start=float(R.cuts[i][0]), end=float(R.cuts[i][1]), length=float(d),
                          points=[[float(v) for v in R.short(i, l)] for l in ls], half=[half(l) for l in ls]))

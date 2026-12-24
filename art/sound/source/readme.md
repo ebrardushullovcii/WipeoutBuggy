@@ -132,19 +132,33 @@ These numbers are proposals, tested in the demo mix but not in the game.
 
 ## Engines
 
-The buggy's engine is made by the game's code. The other five cars use loops, on the same values: `Rpm` (0.18 standing, 1.0 flat out), `Load` and `Boost`. `engines.csv` has all the numbers, `mix()` in `source/demo_cars.py` is this recipe as working code.
+The buggy's engine is made by the game's code. All other cars use loops, on the same values: `Rpm` (0.18 standing, 1.0 flat out), `Load` and `Boost`. `engines.csv` has all the numbers, `mix()` in `source/demo_cars.py` is this recipe as working code.
 
 1. **Speed.** All three loops of a car always run at the same number of explosions per second: `FiresBase + FiresPerRpm × Rpm`. So the pitch of each loop is that number divided by the same formula with its own Rpm (`IdleRpm`, `DriveRpm`, `FullRpm`).
 2. **Volume.** `_drive_loop` takes over from `_idle_loop` between `DriveFrom` and `DriveTo`, `_full_loop` from there between `FullFrom` and `FullTo`. Use the square root of the share, so it stays equally loud.
 3. **Gas.** Without gas multiply the volume by `VolumeNoGas` and put a low-pass at `LowPassNoGas` Hz. With full gas 1.0 and `LowPassGas`.
 4. **Boost.** `_boost_start` once, and `_boost_loop` on top of the engine while it lasts. The pitch of the boost loop stays 1.0.
-5. **From the game's code** keep wind, tires, splash and the trick chime. Switch off the engine tone, boost and thump for these cars.
+5. **Gears.** `Gears` in the table says how many you hear. With 0 the car has none: `Rpm` just follows the speed, `0.18 + 0.82 × speed / top speed`. That's for the bumper car's electric motor, the swan's pedals and the limousine's very polite automatic.
+6. **Letting go of the gas** plays one `_pop` or `_lid`, if the car has any.
+7. **From the game's code** keep wind, tires, splash and the trick chime. Switch off the engine tone, boost and thump for these cars.
 
 The loops are as loud as the buggy after its 8 dB, so play them at volume 1.0.
 
 **The jingle** of the ice cream truck always plays. It is as long as the battle music and shares its beat and notes, so start it together with the music and leave it running. It is quiet on purpose and changes every 6 s.
 
 **The shopping cart** has no engine worth the name. Its three loops are the rattling basket and the one wheel that always squeaks, on the same rules.
+
+**The five newest cars** follow their jokes:
+
+| Car | Engine | When you let go of the gas |
+|---|---|---|
+| Lawnmower | One small, rattling cylinder on a tin roof, with the knives humming under it. Standing still, the gnome bobs on his spring | It coughs |
+| Bumper car | A humming transformer and a singing electric motor, with crackles from the pole | The pole loses the current: bzzt |
+| Swan boat | No engine: squeaking pedals, a ticking chain and the water she carries around. Standing still she only rocks | A short, annoyed honk |
+| Dragster | Eight open pipes that don't agree with each other. Shakes even standing still | Fire bangs out of the pipes |
+| Stretch limo | Twelve cylinders behind velvet, almost silent. Behind the closed window there's a party | The glasses on the bar slide and clink |
+
+Their tricks bring nine sounds of their own: `mower_blades`, `mower_burp`, `bumper_bell`, `bumper_boing`, `swan_honk`, `swan_flap`, `dragster_parasol`, `limo_carpet_out` and `limo_carpet_rolls`. Everything else in these tricks uses sounds that already exist. `SoundBoard.cpp` has the list.
 
 ## The finds and King Kelvin
 
@@ -307,7 +321,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py`, `careffects.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py`, `careffects.py`, `newcars.py`, `steady.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `dam.py`, `second.py`, `ride.py`, `music_table.py` | All music and its facts |

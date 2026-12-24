@@ -229,7 +229,7 @@ bool AEndless::Move(ATowerActor& T, int32 Site)
 	Worth.Remove(&T); Looks.Remove(&T);
 	New->Bar = T.Bar; New->bFree = T.bFree;
 	New->Earned = T.Earned; New->EarnedAtWaveStart = T.EarnedAtWaveStart; New->EarnedLastWave = T.EarnedLastWave;
-	if (T.IsKnockedOut()) { New->HurtTower(New->MaxHealth * 2.f); Round->News.KnockedOut = Out; } // it already counted
+	if (T.IsKnockedOut()) { New->Health = 0.f; New->HurtTower(1.f); Round->News.KnockedOut = Out; } // it already counted
 	else New->Health = FMath::Min(T.Health, New->MaxHealth);
 	T.Destroy();
 	Round->LinkTowers();

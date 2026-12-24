@@ -35,6 +35,6 @@ She takes XP 6 seconds before it vanishes and pays it back with interest. The de
 ## Good to know
 
 - **Pieces:** `Pile_1` to `Pile_4`. I chose `Clam_Star`, `Xp_Sack`, `Loan_Shark`, `Contract` and `Coupon`. The shark plays `Walk` and `Shark_Bite`.
-- A free upgrade empties the tower's own bar, like every free upgrade does (`FreeUpgrade`).
+- A free upgrade leaves what's in the tower's own bar alone, like every free upgrade does (`FreeUpgrade`). Only paying empties it.
 - Her shark, the contract and the shell leave kites in the air alone. The design doesn't say.
 - `Wear(..., true)` takes armor off. Gear and pots from the pull request about rubber and tough surfers need a line of their own there.

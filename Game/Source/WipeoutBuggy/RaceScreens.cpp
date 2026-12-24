@@ -1,4 +1,5 @@
 #include "RaceScreens.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Challenges.h"
@@ -34,6 +35,7 @@ bool SRaceScreens::IsModal() const { return Owner.IsValid() && (Owner->IsStopped
 
 void SRaceScreens::Tick(const FGeometry& Geo, const double Time, const float InDt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRaceScreens_Tick);
 	Now = Time; Dt = FMath::Min(InDt, .1f);
 	Settings.Tick(Time);
 	Race = Owner.IsValid() ? Owner->GetRace() : nullptr;
@@ -44,6 +46,7 @@ void SRaceScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 
 int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRaceScreens_OnPaint);
 	if (!Race || !Me || !Race->GetTrack()) return Layer;
 	FPainter P(Out, Geo, Layer, Owner.IsValid() && Owner->UsingGamepad());
 	Spots.Begin();
@@ -108,14 +111,31 @@ void SRaceScreens::PlaceSign(const FPainter& P0) const
 	P0.Layer = P.Layer;
 }
 
+SRaceScreens::FMapSign SRaceScreens::MapSign() const
+{
+	const float K = FMath::Clamp(MapSize, .5f, 1.f), Side = 36 * K + 10 * (1 - K);
+	FMapSign M;
+	M.Px = FMath::Max(32 * K, 26.f);
+	M.Face = FMath::Max(24 * K, 19.f);
+	M.Rival = FMath::Max(14 * K, 12.f);
+	M.Part = FMath::Max(K, .75f);
+	M.RoomAt = FVector2f(Side, 42 + 20 * (1 - K));
+	M.Room = FVector2f(640 * K - 2 * Side, 154 * K);
+	M.TextAt = M.RoomAt.Y + M.Room.Y + M.Face + 6.f;
+	M.Size = FVector2f(640 * K, M.TextAt + M.Px * 1.2f + 12);
+	M.At = MapSpot == MapMiddle ? FVector2f(W * .5f - M.Size.X * .5f, 26) : FVector2f(W - 30 - M.Size.X, 28 + 112 + 16); // right below the style points
+	return M;
+}
+
 FVector2f SRaceScreens::OnMap(float S) const
 {
 	// Any course is fitted into the sign, north up.
 	const ARaceTrack& T = *Race->GetTrack();
 	if (!MapBox.bIsValid) for (int32 i = 0; i <= 200; ++i) MapBox += FVector2f(FVector2D(T.At(T.Length * i / 200.f)));
-	const FVector2f Room(568, 154), Size = MapBox.GetSize();
-	const float K = FMath::Min(Room.X / FMath::Max(Size.X, 1.f), Room.Y / FMath::Max(Size.Y, 1.f));
-	return FVector2f(36, 42) + (Room - Size * K) * .5f + (FVector2f(FVector2D(T.At(FMath::Clamp(S, 0.f, T.Length)))) - MapBox.Min) * K;
+	const FMapSign M = MapSign();
+	const FVector2f Size = MapBox.GetSize();
+	const float K = FMath::Min(M.Room.X / FMath::Max(Size.X, 1.f), M.Room.Y / FMath::Max(Size.Y, 1.f));
+	return M.RoomAt + (M.Room - Size * K) * .5f + (FVector2f(FVector2D(T.At(FMath::Clamp(S, 0.f, T.Length)))) - MapBox.Min) * K;
 }
 
 void SRaceScreens::Head(const FPainter& P, const FRacer& X, FVector2f C, float R, const FLinearColor& Ring, float Line) const
@@ -128,39 +148,43 @@ void SRaceScreens::Head(const FPainter& P, const FRacer& X, FVector2f C, float R
 
 void SRaceScreens::TrackSign(const FPainter& P0) const
 {
+	if (MapSpot == MapNowhere) return;
 	const ARaceTrack& T = *Race->GetTrack();
-	const FPainter P = P0.Group({ W * .5f - 320, 26 }, { 640, 236 });
-	P.Plate(EPlate::Navy, { 0, 0 }, { 640, 236 });
+	const FMapSign M = MapSign();
+	const float K = M.Part, Thick = K * P0.Geo.Scale; // lines are as many real pixels wide as you say, on small screens too
+	const FPainter P = P0.Group(M.At, M.Size);
+	P.Plate(EPlate::Navy, { 0, 0 }, M.Size);
+	if (RoadSize != MapSize) { RoadSize = MapSize; Road.Reset(); }
 	if (Road.IsEmpty()) for (int32 i = 0; i <= 120; ++i) Road.Add(OnMap(T.Length * i / 120.f));
 	for (const FRaceCut& C : T.Cuts)
 	{
 		const FVector2f A = OnMap(C.Start), B = OnMap(C.End);
-		for (int32 i = 1; i < 6; ++i) P.Circle(FMath::Lerp(A, B, i / 6.f), 3.2f, Mustard);
+		for (int32 i = 1; i < 6; ++i) P.Circle(FMath::Lerp(A, B, i / 6.f), 3.2f * K, Mustard);
 	}
 	const int32 Done = FMath::Clamp(FMath::CeilToInt(Me->Spot.S / T.Length * 120), 1, 120);
-	P.Line(Road, Ink, 20); P.Line(Road, RoadSand, 12);
-	P.Line(TConstArrayView<FVector2f>(Road.GetData(), Done + 1), Mustard, 12);
+	P.Line(Road, Ink, 20 * Thick); P.Line(Road, RoadSand, 12 * Thick);
+	P.Line(TConstArrayView<FVector2f>(Road.GetData(), Done + 1), Mustard, 12 * Thick);
 	for (int32 i = 0; i < T.Bridges.Num(); ++i)
 	{
 		if (!Race->BridgeUp(i)) continue;
 		const FVector2f C = OnMap(T.Bridges[i]);
-		P.Group(C - FVector2f(12, 12), { 24, 24 }, 1.f, 45.f).Fill({ 0, 0 }, { 24, 24 }, Ink);
+		P.Group(C - FVector2f(12, 12), { 24, 24 }, K, 45.f).Fill({ 0, 0 }, { 24, 24 }, Ink);
 		P.Layer += 1;
-		P.Group(C - FVector2f(8, 8), { 16, 16 }, 1.f, 45.f).Fill({ 0, 0 }, { 16, 16 }, Red);
+		P.Group(C - FVector2f(8, 8), { 16, 16 }, K, 45.f).Fill({ 0, 0 }, { 16, 16 }, Red);
 		P.Layer += 1;
 	}
 	const FVector2f F = OnMap(T.Length);
-	P.Fill(F + FVector2f(-3, -44), { 7, 48 }, Ink);
-	P.Outlined(F + FVector2f(0, -44), { 33, 24 }, Cream, 0, 3);
-	for (int32 y = 0; y < 3; ++y) for (int32 x = 0; x < 3; ++x) if ((x + y) % 2 == 0) P.Fill(F + FVector2f(x * 11, -44 + y * 8), { 11, 8 }, Ink);
+	P.Fill(F + FVector2f(-3, -44) * K, FVector2f(7, 48) * K, Ink);
+	P.Outlined(F + FVector2f(0, -44) * K, FVector2f(33, 24) * K, Cream, 0, 3);
+	for (int32 y = 0; y < 3; ++y) for (int32 x = 0; x < 3; ++x) if ((x + y) % 2 == 0) P.Fill(F + FVector2f(x * 11, -44 + y * 8) * K, FVector2f(11, 8) * K, Ink);
 	TArray<int32> Order = Race->GetOrder();
-	for (int32 i = Order.Num() - 1; i >= 0; --i) if (const FRacer& X = Race->GetRacers()[Order[i]]; !X.bPlayer) Head(P, X, OnMap(X.Spot.S), 14, Ink, 3);
+	for (int32 i = Order.Num() - 1; i >= 0; --i) if (const FRacer& X = Race->GetRacers()[Order[i]]; !X.bPlayer) Head(P, X, OnMap(X.Spot.S), M.Rival, Ink, 3 * K);
 	const FVector2f C = OnMap(Me->Spot.S);
-	P.Group(C - FVector2f(9, 49), { 18, 18 }, 1.f, 45.f).Outlined({ 0, 0 }, { 18, 18 }, Mustard, 2, 4);
+	P.Group(C - FVector2f(9, M.Face + 9 + 16 * K), { 18, 18 }, K, 45.f).Outlined({ 0, 0 }, { 18, 18 }, Mustard, 2, 4);
 	P.Layer += 2;
-	Head(P, *Me, C, 24, Ink, 4);
+	Head(P, *Me, C, M.Face, Ink, 4 * K);
 	const float Left = FMath::Max(T.Length - Me->Spot.S, 0.f);
-	P.Text(Left < 140.f ? FString::Printf(TEXT("%d m!"), FMath::CeilToInt(Left)) : FString::Printf(TEXT("%.1f km to go"), Left / 1000.f), { 26, 186 }, EFont::Black, 32, Left < 140.f ? Mustard : Cream);
+	P.Text(Left < 140.f ? FString::Printf(TEXT("%d m!"), FMath::CeilToInt(Left)) : FString::Printf(TEXT("%.1f km to go"), Left / 1000.f), { 26 * K, M.TextAt }, EFont::Black, M.Px, Left < 140.f ? Mustard : Cream);
 	P0.Layer = P.Layer;
 }
 
@@ -176,13 +200,16 @@ void SRaceScreens::Points(const FPainter& P) const
 	P.Text(TEXT("STYLE POINTS"), At + FVector2f(104, 14), EFont::ExtraBold, 24);
 	P.Text(N, At + FVector2f(104, 36), EFont::Black, 56);
 	P.Text(Of, At + FVector2f(104 + Nw + 12, 63), EFont::ExtraBold, 28);
-	float Y = 28 + 112 + 24;
+	// News hangs under the points. With the map there, it hangs beside both and drops in from above.
+	const bool bBeside = MapSpot == MapRight;
+	const float Right = bBeside ? FMath::Min(MapSign().At.X, At.X) - 16 : W - 30;
+	float Y = bBeside ? 28 : 28 + 112 + 24;
 	for (const FRaceFeed& F : Race->GetFeed())
 	{
 		const float Tw = Measure(F.Text, Font(EFont::ExtraBold, 28)).X, Vw = F.Worth.IsEmpty() ? 0.f : Measure(F.Worth, Font(EFont::Black, 32)).X + 14;
-		const float Pw = Tw + Vw + 40, In = (1.f - EaseOut(F.Age / .3f)) * 420.f;
+		const float Pw = Tw + Vw + 40, In = 1.f - EaseOut(F.Age / .3f);
 		const FPainter Q = P.Faded(FMath::Clamp((3.5f - F.Age) * 4.f, 0.f, 1.f));
-		const FVector2f A(W - 30 - Pw + In, Y);
+		const FVector2f A(Right - Pw + (bBeside ? 0.f : In * 420.f), Y - (bBeside ? In * 160.f : 0.f));
 		Q.Plate(EPlate::Navy, A, { Pw, 58 });
 		Q.Text(F.Text, A + FVector2f(20, 11), EFont::ExtraBold, 28);
 		if (Vw) Q.Text(F.Worth, A + FVector2f(20 + Tw + 14, 8), EFont::Black, 32, Mustard);
@@ -254,6 +281,7 @@ void SRaceScreens::Item(const FPainter& P) const
 
 void SRaceScreens::Edges(const FPainter& P) const
 {
+	const FMapSign M = MapSign();
 	for (const FRaceWarning& E : Race->GetWarnings())
 	{
 		const float Angle = FRotator::ClampAxis(E.Angle);
@@ -266,6 +294,7 @@ void SRaceScreens::Edges(const FPainter& P) const
 		if (X < 590 && Y > H - 470) Y = H - 470;
 		if (X > W - 420 && Y > H - 440) Y = H - 440;
 		if (X > W - 420 && Y < 430) Y = 430;
+		if (MapSpot == MapRight && X > M.At.X - 95) Y = FMath::Max(Y, M.At.Y + M.Size.Y + 95); // never on the map
 		if (X < 430 && Y < 370) Y = 370;
 		const float Pulse = E.bRed ? 1.f + .07f * FMath::Sin(Now * 14.0) : 1.f;
 		const FVector2f C(X, Y);
@@ -389,7 +418,7 @@ void SRaceScreens::Result(const FPainter& P) const
 	ARaceController* C = Owner.Get();
 	const struct { FName Id; FString Text; EPlate Kind; TFunction<void()> Act; } Buttons[2] = {
 		// The winner goes straight to the map they just opened, as soon as it is in the game.
-		{ "First", !bWon ? FString(TEXT("Race again")) : ADriveMap::Exists(Race->Course().OpensMap) ? TEXT("Defend ") + FGameData::Get().Table("maps").Get(Race->Course().OpensMap).Name("Name").ToString() : FString(TEXT("On to the maps")), EPlate::Mustard, [C, bWon] { if (bWon) C->GoOn(); else C->Again(); } },
+		{ "First", !bWon ? FString(TEXT("Race again")) : ADriveMap::Exists(Race->Course().OpensMap) ? TEXT("Defend ") + (Race->Course().OpensMap == "Dam" ? FString(TEXT("the dam")) : Race->Course().OpensMap.ToString()) : FString(TEXT("On to the maps")), EPlate::Mustard, [C, bWon] { if (bWon) C->GoOn(); else C->Again(); } },
 		{ "Second", TEXT("Visit the garage"), EPlate::Cream, [C] { C->Leave(true); } } };
 	for (int32 i = 0; i < 2; ++i)
 	{

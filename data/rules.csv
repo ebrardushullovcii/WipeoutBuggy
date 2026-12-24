@@ -35,7 +35,7 @@ RepairCostShare,0.25,share,Price to repair a knocked-out tower from the pause vi
 LifeguardsPerEntrance,1,towers,So many lifeguard posts can stand for every place where enemies come in
 DriveRepairSeconds,3,seconds,Or park next to a knocked-out tower this long and it is repaired for free
 BallMostRadius,3.5,m,Beach balls stop growing at this size before Bigger area
-MostEnemiesAlive,450,enemies,Later groups wait on the ship when this many are alive
+MostEnemiesAlive,700,enemies,Later groups wait on the ship when this many are alive
 EndlessHealthGrowth,1.16,multiplier,Enemy health per endless wave
 EndlessCountGrowth,1.05,multiplier,Enemy count per endless wave
 EndlessDamageGrowth,1.08,multiplier,Enemy damage per endless wave
@@ -61,3 +61,18 @@ ChainCloseSeconds,2.2,seconds,From the first step until the ring is closed. That
 ChainHoldSeconds,1.5,seconds,How long a closed ring holds the car
 ChainHoldHits,0.35,hits,Damage of a closed ring as a share of one hit from every surfer in it
 ChainRestSeconds,12,seconds,Then the chain can try again
+WhaleBelly,0.6,share,Whoever is within this share of a whale's ring lies under her belly and takes all the damage
+WhaleEdgeDamage,0.3,share,The splash around her does this much of the damage
+WhaleCalfSize,0.6,share,Every whale after the first is a calf this big
+WhaleCalfDamage,0.5,share,And she hits this hard
+WhalePushMetres,7,m,How far she pushes whoever still stands away from where she lands
+ViewSizeLevel1,0.42,share,How big ducks and sharks look at level 1 next to their Size in weapon_levels. What comes and goes shrinks by the square root of it
+ViewSizeLevel2,0.46,share,The same at level 2
+ViewSizeLevel3,0.52,share,The same at level 3
+ViewSizeLevel4,0.56,share,The same at level 4
+ViewSizeLevel5,0.6,share,The same at level 5. Mini evolutions and merges stay as they are
+ViewMostEarly,0.1,share,So much of the road ahead all weapons together may cover in the first third of a round. The rest fades
+ViewMostMiddle,0.2,share,The same in the second third
+ViewMostLate,0.3,share,The same after that
+ViewLeast,0.15,share,Nothing in front of the road gets more see-through than this
+BossTowerHeight,8,m,A boss's hit only reaches towers at most this much higher or lower than he is

@@ -29,6 +29,11 @@ public:
 	void MouseMoved(FVector2f Design);
 	/** Only what is under the pointer. */
 	void Click() { if (Spots.Hover(MouseAt)) Spots.Act(); }
+	/** From the F1 menu: where the small map hangs, and how big it is. 1 is as big as it was in the first version, at the top in the middle. */
+	enum EMapSpot : int32 { MapRight, MapMiddle, MapNowhere };
+	static inline int32 MapSpot = MapRight;
+	static inline float MapSize = .7f;
+
 	void Paused(bool bAskAgain = false) { Asking = bAskAgain ? EAsk::Again : EAsk::Nothing; Spots.Focus("Resume"); }
 
 private:
@@ -44,6 +49,9 @@ private:
 	void Result(const Sign::FPainter& P) const;
 	void Head(const Sign::FPainter& P, const FRacer& X, FVector2f Middle, float Radius, const FLinearColor& Ring, float Line) const;
 	FVector2f OnMap(float S) const;
+	/** The small map's sign. Its lines, faces and text shrink less than the sign itself, so they stay readable. */
+	struct FMapSign { FVector2f At, Size, Room, RoomAt; float TextAt, Px, Face, Rival, Part; };
+	FMapSign MapSign() const;
 
 	TWeakObjectPtr<ARaceController> Owner;
 	ARaceDirector* Race = nullptr;
@@ -56,5 +64,6 @@ private:
 	float W = 1920, H = 1080, Dt = 0, ShownBoost = 0;
 	double Now = 0;
 	mutable TArray<FVector2f> Road;
+	mutable float RoadSize = 0.f;
 	mutable FBox2f MapBox = FBox2f(ForceInit);
 };

@@ -1,4 +1,5 @@
 #include "RaceSettings.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "RaceController.h"
@@ -165,6 +166,7 @@ void FRaceSettings::Click()
 
 void FRaceSettings::Tick(double Time)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_FRaceSettings_Tick);
 	Now = Time;
 	if (!bOpen) return;
 	if (bAsking && Asked.Seconds > 0.f && Now - AskedAt > Asked.Seconds) Answer(false);
@@ -264,7 +266,7 @@ void FRaceSettings::Heard(const FKey& K)
 	FGameSettings& S = FGameSettings::Get();
 	if (K == EKeys::Escape) { bListening = false; Say(TEXT("ui_back"), 2); return; }
 	// The other device, the mouse and the sticks don't count.
-	if (K.IsGamepadKey() != bListenPad || K.IsMouseButton() || K.IsAxis1D() || K.IsAxis2D() || K == EKeys::F1 || K == EKeys::F2) return;
+	if (K.IsGamepadKey() != bListenPad || K.IsMouseButton() || K.IsAxis1D() || K.IsAxis2D() || K == EKeys::F1 || K == EKeys::F2 || K == EKeys::F3) return;
 	for (const FKey& Stick : { EKeys::Gamepad_LeftStick_Up, EKeys::Gamepad_LeftStick_Down, EKeys::Gamepad_LeftStick_Left, EKeys::Gamepad_LeftStick_Right, EKeys::Gamepad_RightStick_Up, EKeys::Gamepad_RightStick_Down, EKeys::Gamepad_RightStick_Left, EKeys::Gamepad_RightStick_Right }) if (K == Stick) return;
 	const EAct Had = S.Holder(K, bListenPad);
 	if (Had == ListenFor) { bListening = false; return; }

@@ -239,6 +239,50 @@ def face_up(me):
     return len(bad)
 
 
+def lies_in(me, boxes):
+    """Which vertices lie in one of these boxes: [middle x, middle y, half width, half depth, height], measured from the tank's marker."""
+    p = np.array([v.co[:] for v in me.vertices]) - tank_at()
+    return np.any([(abs(p[:, 0] - x) < w) & (abs(p[:, 1] - y) < d) & (p[:, 2] < h) for x, y, w, d, h in boxes], 0) & (p[:, 2] > -.02)
+
+
+def tank_at():
+    return np.array(source.objects['Tank'].matrix_world.translation)
+
+
+def keep_faces(me, wanted):
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not wanted[f.index]], context='FACES'); bm.to_mesh(me); bm.free()
+
+
+def add_shapes(meshes, places, land):
+    """The shapes nobody sees, from map_shapes.json. A name that ends in _Solid stops cars and is never drawn. And a few things of the map
+    that stand in front of them, so a closed gap looks closed."""
+    import bmesh
+    def add(name, points, spots):
+        bm = bmesh.new()
+        for p in points: bm.verts.new(p)
+        bmesh.ops.convex_hull(bm, input=bm.verts); bmesh.ops.triangulate(bm, faces=bm.faces); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+        meshes[name] = dict(file=name, role='solid', material='')
+        places.extend(dict(mesh=name, role='solid', matrix=np.array(m, float).tolist()) for m in spots)
+    at = np.eye(4); at[:3, 3] = tank_at(); here = np.eye(4); own = SHAPES.get(more[0] if more else 'Coast', {})
+    for k, p in enumerate(SHAPES['tank']['shapes'], 1): add(f'Guide_logs_{k}_Solid', p, [at])
+    for k, p in enumerate(own.get('shapes', []), 1): add(f'Guide_{k}_Solid', p, [here])
+    e = own.get('eaves')
+    if e:  # a block under the roof's edge, so that nobody drives up a slope and gets wedged below it
+        add('Guide_eaves_Solid', [(x, y, z) for x in (-e['half'], e['half']) for y in (-e['half'], e['half']) for z in (e['from'], e['to'])],
+            [p['matrix'] for p in places if re.search(e['houses'], p['mesh'])])
+    for name, spots in own.get('copies', {}).items():
+        like = next(p for p in places if p['mesh'] == name)
+        for x, y, turn in spots:
+            c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+            places.append(dict(mesh=name, role=like['role'], matrix=[[c, -s, 0, x], [s, c, 0, y], [0, 0, 1, float(land.raw(x, y))], [0, 0, 0, 1]]))
+
+
+SHAPES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'map_shapes.json'), encoding='utf8'))
+
+
 def do_map():
     meshes, places, used, report, falls = {}, [], {}, {}, []
     # The tank arrives as dozens of parts sharing one large texture. Two joined pieces are enough to drive around.
@@ -246,12 +290,18 @@ def do_map():
         groups = {}
         for o in coll.all_objects:
             if o.type == 'MESH' and not o.hide_render: groups.setdefault(role(coll.name, o.data.name, o.data), []).append(o)
+        ready = {r: [] for r in groups}
         for r, objs in groups.items():
-            copies = []
             for o in objs:
                 me = o.data.copy(); me.transform(o.matrix_world)
                 for uv in me.uv_layers[:1]: uv.name = 'UVMap'
-                copies.append(temp_scene_object('t', me))
+                if r == 'tank' and 'tank_trim' in groups:  # the logs in the garage are only there to be seen. add_shapes puts a hump there
+                    low = lies_in(me, SHAPES['tank']['logs']); logs = np.array([all(low[i] for i in p.vertices) for p in me.polygons])
+                    if logs.any():
+                        only = me.copy(); keep_faces(only, logs); keep_faces(me, ~logs)
+                        ready['tank_trim'].append(temp_scene_object('t', only)); print('LOGS', o.name, int(logs.sum()), 'faces only to be seen')
+                ready[r].append(temp_scene_object('t', me))
+        for r, copies in ready.items():
             with bpy.context.temp_override(active_object=copies[0], object=copies[0], selected_editable_objects=copies, selected_objects=copies):
                 bpy.ops.object.join()
             file = 'Water_tank' if r == 'tank' else 'Water_tank_trim'
@@ -265,6 +315,7 @@ def do_map():
         for o in coll.all_objects:
             if o.type != 'MESH' or o.hide_render:
                 continue
+            if slug(o.data.name).startswith(('Cache_', 'Salvage_')): continue  # painted chests that show where loot can land. The game drops real ones there
             me, water = o.data, wet(o)
             if water == 'skip': continue
             if water == 'geyser':
@@ -292,6 +343,7 @@ def do_map():
     land = Land(bpy.data.meshes[ground])
     marks = markers()
     low_things_are_scenery(places, meshes, land, tune['lowest_obstacle_m'])
+    if '12' in {c.name[:2] for c in scene.collection.children}: add_shapes(meshes, places, land)
     # Exporting walks the whole active scene, so work in an empty one.
     bpy.context.window.scene = bpy.data.scenes.new('Export')
     for name, info in meshes.items():

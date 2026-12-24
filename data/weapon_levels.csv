@@ -124,16 +124,31 @@ BubbleBlower_2,BubbleBlower,2,56,2.2,3,0,16,0,0,0,0,0,0,1.6,0.85,A third bubble
 BubbleBlower_3,BubbleBlower,3,105,2.1,4,0,18,0,0,0,0,0,0,1.8,0.9,Bubbles float higher
 BubbleBlower_4,BubbleBlower,4,110,2,5,0,20,0,0,0,0,0,0,2,0.95,Five bubbles
 BubbleBlower_5,BubbleBlower,5,115,1.9,8,0,23,0,0,0,0,0,0,2.4,1.05,Eight bubbles
-WhaleDrop_1,WhaleDrop,1,29,10,1,8,40,0,0,0,0,0,0,0.6,0.5,A whale every 10 seconds
-WhaleDrop_2,WhaleDrop,2,55,9.5,1,8.5,42,0,0,0,0,0,0,0.6,0.62,A heavier whale
-WhaleDrop_3,WhaleDrop,3,125,9,1,9.5,46,0,0,0,0,0,0,0.8,0.75,A bigger splash
-WhaleDrop_4,WhaleDrop,4,140,8,1,10.5,52,0,0,0,0,0,0,0.8,0.88,Falls more often
-WhaleDrop_5,WhaleDrop,5,140,7.5,2,11.5,60,0,0,0,0,0,0,1,1,Two whales
+WhaleDrop_1,WhaleDrop,1,24,10,1,5,40,0,0,0,0,0,0,0.6,0.54,A whale every 10 seconds
+WhaleDrop_2,WhaleDrop,2,43,9.5,1,5.5,42,0,0,0,0,0,0,0.6,0.58,A heavier whale
+WhaleDrop_3,WhaleDrop,3,125,9,1,6,46,0,0,0,0,0,0,0.8,0.63,Lands much harder
+WhaleDrop_4,WhaleDrop,4,160,8.5,1,6.8,52,0,0,0,0,0,0,0.8,0.69,A bigger splash
+WhaleDrop_5,WhaleDrop,5,210,8,2,7.5,60,0,0,0,0,0,0,1,0.76,She brings her calf
 InflatableFlamingo_1,InflatableFlamingo,1,36,0.6,1,0,7,0,0,0,0,0,0,0,0.45,Pecks one surfer at a time
 InflatableFlamingo_2,InflatableFlamingo,2,70,0.55,1,0,8,0,0,0,0,0,0,0,0.58,Pecks faster
 InflatableFlamingo_3,InflatableFlamingo,3,100,0.55,2,0,9,0,0,0,0,0,0,0,0.72,A second flamingo
 InflatableFlamingo_4,InflatableFlamingo,4,100,0.5,2,0,10,0,0,0,0,0,0,0,0.86,Sharper beaks
 InflatableFlamingo_5,InflatableFlamingo,5,110,0.45,3,0,12,0,0,0,0,0,0,0,1,Three flamingos
+PopcornCannon_1,PopcornCannon,1,6,0.55,3,1,20,30,0,0,0,0,0,0,0.45,Three kernels at a time
+PopcornCannon_2,PopcornCannon,2,6.5,0.5,4,1,22,34,0,0,0,0,0,0,0.58,A fourth kernel
+PopcornCannon_3,PopcornCannon,3,9,0.45,5,1.2,24,38,0,0,0,0,0,0,0.72,The cob spins up
+PopcornCannon_4,PopcornCannon,4,11,0.45,6,1.4,26,42,0,0,0,0,0,0,0.86,Bigger pops
+PopcornCannon_5,PopcornCannon,5,13,0.4,8,1.5,28,48,0,0,0,0,0,0,1,Eight kernels in a wide spray
+SquirtGun_1,SquirtGun,1,3.5,0.25,1,0.7,18,0,0,0,0,0,0,0,0.45,One thin jet
+SquirtGun_2,SquirtGun,2,5.5,0.25,1,0.8,20,0,0,0,0,0,0,0,0.58,More pressure
+SquirtGun_3,SquirtGun,3,8.5,0.25,1,1,23,0,0,0,0,0,0,0,0.72,A thicker jet that reaches farther
+SquirtGun_4,SquirtGun,4,10,0.25,1,1.2,26,0,0,0,0.1,0,0,0,0.86,It pushes them back
+SquirtGun_5,SquirtGun,5,10,0.25,2,1.3,29,0,0,0,0.1,0,0,0,1,A second jet for the second closest
+FlipFlopLauncher_1,FlipFlopLauncher,1,12,0.9,1,7,20,0,2,0,0,0,0,0,0.45,One flip-flop slaps three surfers
+FlipFlopLauncher_2,FlipFlopLauncher,2,16,0.85,1,7.5,22,0,3,0,0,0,0,0,0.58,It hops once more
+FlipFlopLauncher_3,FlipFlopLauncher,3,19,0.8,2,8,24,0,3,0,0,0,0,0,0.72,A left and a right one
+FlipFlopLauncher_4,FlipFlopLauncher,4,24,0.75,2,8.5,26,0,4,0,0,0,0,0,0.86,They hop once more
+FlipFlopLauncher_5,FlipFlopLauncher,5,26,0.7,3,9,28,0,5,0,0,0,0,0,1,Three flip-flops that slap six surfers each
 Pinball_1,Pinball,1,27,1.6,5,2,40,0,14,0.12,0,0,0,0,0.55,Replaces beach ball and boomerang
 FireTornado_1,FireTornado,1,55,5,2,6,0,0,0,0,0,8,0,0.8,0.55,Replaces fire trail and tornado drift
 Sharknado_1,Sharknado,1,60,5,3,5,0,0,0,0,0,6,0,0.6,0.55,Replaces shark pack and tornado drift
@@ -148,3 +163,5 @@ NuclearDucks_1,NuclearDucks,1,300,2,6,8,28,0,0,0,1,0,0,0,0.55,Replaces rubber du
 CrabBombers_1,CrabBombers,1,150,1.5,6,3.5,45,0,0,0,0,0,0,0.6,0.55,Replaces seagull swarm and crab crew
 SlipAndSlide_1,SlipAndSlide,1,75,0.8,1,5,0,0,0,0,0,8,0.6,1.4,0.55,Replaces sunscreen slick and frost exhaust
 FlamingoBlender_1,FlamingoBlender,1,190,0.35,1,0,14,360,0,0,0,0,0,0,0.55,Replaces inflatable flamingo and saw wheels
+DriveIn_1,DriveIn,1,36,0.6,4,9,30,0,7,0,0,0,0,0,0.55,Replaces popcorn cannon and flip-flop launcher
+FireBrigade_1,FireBrigade,1,24,0.25,2,1.6,34,0,0,0,0.1,0,0,0,0.55,Replaces squirt gun and fire trail

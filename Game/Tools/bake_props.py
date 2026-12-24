@@ -28,11 +28,11 @@ PIECES = {
     'meteor-landing': dict(Meteor={}, Footprint=dict(shadow=0), Rex={}),
     'fire-trail': dict(Flame_Orange=dict(root='Flame', only=['Flame_Orange'], shadow=0), Flame_Blue=dict(root='Flame', only=['Flame_Blue'], shadow=0), Trail_Orange=dict(shadow=0), Trail_Blue=dict(shadow=0), HotSauce={}),
     'loud-speakers': dict(BeatRing=dict(shadow=0), Speakers=dict(but=['Speakers_RoofArms']), Speakers_RoofArms=dict(root='Speakers', only=['Speakers_RoofArms'], clips=0)),
-    'disco-ball': dict(DiscoBall=dict(shadow=0), Podium=dict(but=['Podium_RoofArms', 'Podium_BumperArms']), Podium_RoofArms=dict(root='Podium', only=['Podium_RoofArms'], clips=0), Podium_BumperArms=dict(root='Podium', only=['Podium_BumperArms'], clips=0)),
+    'disco-ball': dict(DiscoBall=dict(but=['Disco_Beams'], shadow=0), Disco_Lights=dict(root='DiscoBall', only=['Disco_Beams'], shadow=0), Podium=dict(but=['Podium_RoofArms', 'Podium_BumperArms']), Podium_RoofArms=dict(root='Podium', only=['Podium_RoofArms'], clips=0), Podium_BumperArms=dict(root='Podium', only=['Podium_BumperArms'], clips=0)),
     'harpoon-chain': dict(HarpoonDog={}, Chain_Meter=dict(shadow=0), Kennel=dict(but=['Kennel_BumperArms'], spots=['Kennel_DogSpot', 'Kennel_Turn']), Kennel_BumperArms=dict(root='Kennel', only=['Kennel_BumperArms'], clips=0)),
     'giant-octopus': dict(OctoArm={}, Octopus=dict(spots=['Arm_Spot'])),
     'inflatable-flamingo': dict(Flamingo=dict(but=['Flamingo_Head_2', 'Flamingo_Head_3'])),
-    'whale': dict(Whale={}), 'squashed-surfer': dict(Squashed=dict(shadow=0)), 'splash': dict(Splash=dict(shadow=0)), 'whale-signal': dict(WhaleSignal={}),
+    'whale': dict(Whale={}), 'whale-pool': dict(Whale_Pool=dict(shadow=0)), 'squashed-surfer': dict(Squashed=dict(shadow=0)), 'splash': dict(Splash=dict(shadow=0)), 'whale-signal': dict(WhaleSignal={}),
     'marks': dict(Warning_Ring=dict(shadow=0), Whale_Shadow=dict(shadow=0), Whale_Puddle=dict(shadow=0)),
     'ufo': dict(UFO=dict(spots=['UFO_Grip']), Arcade=dict(but=['Arcade_HitchArms']), Arcade_HitchArms=dict(root='Arcade', only=['Arcade_HitchArms'], clips=0)),
     'crab-crew': dict(Crab={}, CrabKing={}, Toolbox=dict(but=['Toolbox_HitchArms', 'Toolbox_BumperArms']), Toolbox_HitchArms=dict(root='Toolbox', only=['Toolbox_HitchArms'], clips=0), Toolbox_BumperArms=dict(root='Toolbox', only=['Toolbox_BumperArms'], clips=0)),
@@ -165,7 +165,7 @@ PIECES['norbert-loose'] = {n: {} for n in ('Sign_Ground', 'Sign_Ground_2', 'Sign
 # The six small surprises. One mesh each, in full: most of them stand there once
 PIECES.update({'lunch-break': dict(LunchHorn={}), 'gull-heist': dict(Nest={}), 'mirage': dict(Mirage=dict(shadow=0)), 'mirage-dive': dict(DiveHeap=dict(root='DiveHeap_LOD0', shadow=0)),
                'safety-inspection': {n: dict(root=n + '_LOD0') for n in ('InspectionSign', 'HatCrate')},
-               'plughole-burps': dict(**{n: dict(root=n + '_LOD0') for n in ('Piano', 'Fridge', 'TelephoneBox', 'LeftBoot', 'Bathtub', 'FishingRod', 'Sofa', 'WeedyChest')}, Burp_Shadow=dict(root='Shadow', shadow=0))})
+               'plughole-burps': dict(**{n: dict(root=n + '_LOD0') for n in ('Piano', 'Fridge', 'TelephoneBox', 'LeftBoot', 'FishingRod', 'Sofa', 'WeedyChest')}, OldBathtub=dict(root='Bathtub_LOD0'), Burp_Shadow=dict(root='Shadow', shadow=0))})
 LOOPS = re.compile(LOOPS.pattern + r'|^Nest_Sway$|^Drive$|Chest_Sit|Chest_Run|Chest_Spilled|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
 ONCE.add('Kraken_WalkTheDog')
 
@@ -346,6 +346,19 @@ PIECES.update({
 })
 LOOPS = re.compile(LOOPS.pattern + r'|Pirouette|Curtsy|_Blend$|Bob_Ride|Bomb_Fall|Bomb_Hang|Judges_Score|Surfer_Kart|Surfer_PitStop|^Kart')
 
+# The three steady weapons. Each draws its part on the car itself, because the top turns to the closest surfer, so nothing here has a name from steady-weapons/places.json.
+PIECES.update({
+    'popcorn-cannon': dict(Popcorn_Cart=dict(clips=0), Popcorn_Cob={}, Movie_Cart=dict(clips=0), Movie_Cob={}, Kernel=dict(shadow=0), Pop_Burst=dict(lod=1, shadow=0), Movie_Tub={}),
+    'squirt-gun': dict(Squirt_Stand=dict(clips=0), Squirt_Gun={}, Squirt_Fish={}, Squirt_Water=dict(shadow=0), Drill_Stand=dict(clips=0), Drill_Gun={}, Drill_Fish={}, Water_Jet=dict(shadow=0), Jet_Splash=dict(lod=1, shadow=0)),
+    'flip-flop-launcher': dict(Shoe_Box=dict(clips=0), Centipede={}, Mates_Box=dict(clips=0), Mates_Centipede={}, **{f'FlipFlop_{i}': dict(clips=0) for i in (1, 2, 3, 4)}, Slap_Star=dict(shadow=0), Sole_Mates={}),
+    # The two merges made of them. They use the popcorn, the water and the fish chief from above as well.
+    'drive-in': dict(Drive_Cart=dict(clips=0), Drive_Crew={}, Corn_Flop_1=dict(clips=0), Corn_Flop_2=dict(clips=0), Drive_Screen={}),
+    'fire-brigade': dict(Brigade_Engine=dict(clips=0), Brigade_Gun={}, Brigade_Flame={}, Fire_Jet=dict(shadow=0), Steam_Burst=dict(lod=1, shadow=0), Brigade_Bucket={}),
+})
+LOOPS = re.compile(LOOPS.pattern + r'|^(Movie)?Cob_Fire$|^(Gun|Drill|Fish|Chief)_Fire$|^(Fish|Chief)_Panic$|^(Jet|Fire)_Run$|^(Brigade|Spark)_Fire$|^Bucket_Fly$')
+
+# What two bosses' moves show besides themselves. BossMoves.cpp repeats Fin_Run, Wake and Roll by itself.
+PIECES.update({'shark-fin': dict(SharkFin={}), 'sand-bulge': dict(SandBulge=dict(shadow=0)), 'sand-wake': dict(SandWake=dict(shadow=0)), 'kings-wave': dict(KingsWave=dict(root='KW_Rig'))})
 
 def exr(path, rgba):
     """A plain uncompressed half-float EXR."""
@@ -361,20 +374,20 @@ def exr(path, rgba):
         for y in range(h): f.write(struct.pack('<ii', y, size) + half[y][:, [3, 2, 1, 0]].T.tobytes())
 
 
-def pack(blocks, tall=8000):
-    """Finds a place for the movements of every piece: its first row and its first bone. The same movements lie in the picture only once."""
-    known, where, height, width = {}, {}, [], []
-    for name, m in sorted(blocks.items(), key=lambda b: (-b[1].shape[1], -len(b[1]), b[0])):
+def pack(blocks, before, tall=8000):
+    """Finds a place for the movements of every piece: its first row and its first bone. The same movements lie in the picture only once.
+    A mesh knows its first bone. So every piece stays in the column it had before, or one new weapon would change hundreds of old meshes, and Unreal would import them all again."""
+    known, where, had = {}, {}, before.get('pieces', {}); columns = [[x, w, 0] for x, w in before.get('columns', [])]  # first bone, width, rows in use
+    for name, m in sorted(blocks.items(), key=lambda b: (b[0] not in had, -b[1].shape[1], -len(b[1]), b[0])):
         key = m.shape, hashlib.sha1(np.ascontiguousarray(m)).digest()
-        if key not in known:
-            if len(m) > tall: raise SystemExit(f'{name}: {len(m)} frames are too many for one picture')
-            c = next((c for c, h in enumerate(height) if h + len(m) <= tall), len(height))
-            if c == len(height): height.append(0); width.append(m.shape[1])  # the widest comes first, so everything after it fits
-            known[key] = height[c], sum(width[:c]); height[c] += len(m)
-        where[name] = known[key]
-    sheet = np.zeros((max(height), sum(width) * 3, 4))
+        if len(m) > tall: raise SystemExit(f'{name}: {len(m)} frames are too many for one picture')
+        fits = [c for c in columns if c[1] >= m.shape[1] and c[2] + len(m) <= tall]; own = [c for c in fits if c[0] == had.get(name)]
+        if key in known and (known[key][1] == had.get(name) or not own): where[name] = known[key]; continue
+        if not fits: fits = [[sum(c[1] for c in columns), m.shape[1], 0]]; columns += fits
+        c = (own or fits)[0]; where[name] = c[2], c[0]; known.setdefault(key, where[name]); c[2] += len(m)
+    sheet = np.zeros((max(c[2] for c in columns), sum(c[1] for c in columns) * 3, 4))
     for name, m in blocks.items(): y, x = where[name]; sheet[y:y + len(m), x * 3:(x + m.shape[1]) * 3] = m.reshape(len(m), -1, 4)
-    return where, sheet
+    return where, sheet, dict(columns=[c[:2] for c in columns], pieces={n: x for n, (y, x) in sorted(where.items())})
 
 
 def save(path, prims):
@@ -415,9 +428,13 @@ def materials(g, used, out, pictures, notes):
 
 if __name__ == '__main__':
     src, out = sys.argv[1:3]
+    kept = os.path.join(out, 'columns.json'); before = json.load(open(kept)) if os.path.exists(kept) else {}
     if os.path.isdir(out): shutil.rmtree(out)
     os.makedirs(os.path.join(out, 'pictures')); os.makedirs(os.path.join(out, 'pieces'))
     pieces, frames, pictures, notes, shapes = {}, {}, {}, {}, {}
+    # Neither Windows nor Unreal cares about capital letters, so BathTub and Bathtub would be one file, and the last one wins.
+    names = [n for list_ in PIECES.values() for n in list_]; twice = sorted(n for n in set(names) if [x.lower() for x in names].count(n.lower()) > 1)
+    if twice: raise SystemExit('two pieces with the same name: ' + ', '.join(twice))
     for file, list_ in PIECES.items():
         path = os.path.join(src, file + '.glb')
         if not os.path.exists(path): print('missing', file); continue
@@ -437,7 +454,7 @@ if __name__ == '__main__':
             for old, new in spec.get('paint', {}).items():
                 if new in notes: continue
                 notes[new] = dict(notes[old], base=new); shutil.copy(os.path.join(MAPS, new + '.png'), os.path.join(out, 'pictures'))
-    where, sheet = pack(frames)
+    where, sheet, columns = pack(frames, before)
     for name, prims in shapes.items():
         y, x = where[name]
         for c in pieces[name]['clips'].values(): c[0] += y
@@ -445,6 +462,6 @@ if __name__ == '__main__':
             for v in p['at']['TEXCOORD_1']: v += x
             for v in p['at']['TEXCOORD_3']: v[:, 0] += x
         save(os.path.join(out, 'pieces', name + '.glb'), prims)
-    exr(os.path.join(out, 'props.exr'), sheet)
+    exr(os.path.join(out, 'props.exr'), sheet); json.dump(columns, open(kept, 'w'), indent=0)
     json.dump(dict(pieces=pieces), open(os.path.join(out, 'props.json'), 'w'), separators=(',', ':')); json.dump(notes, open(os.path.join(out, 'materials.json'), 'w'), indent=1)
     print('props.exr', sheet.shape[1], 'x', sheet.shape[0], 'largest move', round(float(np.abs(sheet[..., 3]).max()), 1), 'm,', len(pictures), 'pictures')
