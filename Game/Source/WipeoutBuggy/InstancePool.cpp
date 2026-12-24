@@ -1,5 +1,6 @@
 #include "InstancePool.h"
 #include "Engine/StaticMesh.h"
+#include "LightShapes.h"
 #include "PooledMesh.h"
 #include "SpeedSwitches.h"
 #include "ViewCull.h"
@@ -8,7 +9,7 @@ UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* S
 {
 	UPooledMeshComponent* C = NewObject<UPooledMeshComponent>(Owner, NAME_None, RF_Transient);
 	C->SetMobility(EComponentMobility::Movable);
-	C->SetStaticMesh(StaticMesh);
+	C->SetStaticMesh(FLightShapes::For(StaticMesh));
 	C->bDisableCollision = true;
 	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	C->SetGenerateOverlapEvents(false);

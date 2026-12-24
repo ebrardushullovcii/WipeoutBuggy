@@ -34,6 +34,7 @@
 #include "RoundGame.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "SpeedPieces.h"
 #include "SpeedSwitches.h"
 #include "Surprises.h"
 #include "TowerActor.h"
@@ -475,6 +476,7 @@ void ASpeedTest::Tick(float Dt)
 			FCsvProfiler::Get()->BeginCapture(-1, FPaths::ProjectSavedDir() / TEXT("Profiling/CSV"), FString::Printf(TEXT("%s-%s.csv"), *Session.Tag, *Scene->Name.ToString()));
 		}
 #endif
+		if (FSpeedPieces::Wanted()) FSpeedPieces::Sample(GetWorld());
 		const float CurFrameMs = RealDt * 1000.f;
 		const float CurGameMs = FPlatformTime::ToMilliseconds(GGameThreadTime);
 		const float CurDrawMs = FPlatformTime::ToMilliseconds(GRenderThreadTime);
@@ -798,6 +800,7 @@ void ASpeedTest::SetupRaceScene(const FSceneInfo& Scene)
 	FrameMs.Reset(); GameMs.Reset(); RenderMs.Reset(); GpuMs.Reset(); RhiMs.Reset();
 	FrameMs.Reserve(3000); GameMs.Reserve(3000); RenderMs.Reserve(3000); GpuMs.Reserve(3000); RhiMs.Reserve(3000);
 	bSceneReady = true;
+	FSpeedPieces::Begin();
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest: starting race scene %s on %s (seed %d)"),
 		*Scene.Name.ToString(), *Scene.Map.ToString(), Scene.Seed);
 }
@@ -969,6 +972,7 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 
 	TopUpCrowd(Scene);
 	bSceneReady = true;
+	FSpeedPieces::Begin();
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest: starting %s on %s (seed %d, %d towers, %d weapons)"),
 		*Scene.Name.ToString(), *Scene.Map.ToString(), Scene.Seed, Round->AllTowers().Num(), Round->Arms()->Load.Weapons.Num());
 }
@@ -1100,6 +1104,7 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 	Res.SurfersSeenAvg = float(SurfersSeenSum * Inv);
 
 	Session.Results.Add(Res);
+	if (FSpeedPieces::Wanted()) FSpeedPieces::End(Session.Tag, Scene.Name.ToString());
 	Session.ByScene.Add(Scene.Name, Res);
 	Session.Banner = Res.BannerText();
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: %d frames in %.1f s | avg %.1f fps (%.1f ms) | 1%% %.1f fps (%.1f ms) | worst %.1f ms | game %.1f/%.1f/%.1f | draw %.1f/%.1f/%.1f | gpu %.1f/%.1f/%.1f | rhi %.1f | dc %.0f tris %.0f | inst %.0f proxies %.1f"),

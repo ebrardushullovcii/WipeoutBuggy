@@ -30,6 +30,7 @@ class UPuffField : public UInstancedStaticMeshComponent
 
 public:
 	UPuffField();
+	virtual bool SetStaticMesh(UStaticMesh* Mesh) override;
 	void Prewarm();
 	void Add(const FPuff& Puff);
 	/** Moves them. Can run several times a frame, the picture is sent once at the end of it. */

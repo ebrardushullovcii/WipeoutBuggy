@@ -24,6 +24,7 @@
 #include "HAL/IConsoleManager.h"
 #include "InstancePool.h"
 #include "Leaves.h"
+#include "LightShapes.h"
 #include "MapActors.h"
 #include "MapTrick.h"
 #include "Materials/Material.h"
@@ -498,6 +499,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bCrowdCull = bOn;
 			FViewCull::bFxCull = bOn;
 			FViewCull::bPropCull = bOn;
+			FLightShapes::Set(bOn);
 			FViewCull::bNatureCull = bOn;
 			FViewCull::bHideEmptyPools = bOn;
 			SetSceneryCullNow(bOn);
@@ -527,6 +529,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bCrowdCull = bOn;
 			FViewCull::bFxCull = bOn;
 			FViewCull::bPropCull = bOn;
+			FLightShapes::Set(bOn);
 			FViewCull::bNatureCull = bOn;
 			FViewCull::bHideEmptyPools = bOn;
 			SetSceneryCullNow(bOn);
@@ -584,6 +587,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("CullProps", TEXT("OPT: Skip off-screen weapon props"),
 		{ { TEXT("Cull off-screen"), 1.f }, { TEXT("Draw all, as before"), 0.f } },
 		[](float V) { FViewCull::bPropCull = V > 0.5f; });
+
+	AddOpt("LightShapes", TEXT("OPT: Puffs, balls & beams with as many triangles as they need"),
+		{ { TEXT("Light shapes"), 1.f }, { TEXT("Unreal's own ball and tube, as before"), 0.f } },
+		[](float V) { FLightShapes::Set(V > 0.5f); });
 
 	AddOpt("CullNature", TEXT("OPT: Skip off-screen birds & wildlife"),
 		{ { TEXT("Cull off-screen"), 1.f }, { TEXT("Draw all, as before"), 0.f } },

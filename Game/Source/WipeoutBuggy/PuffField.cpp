@@ -3,6 +3,7 @@
 #include "Engine/StaticMesh.h"
 #include "FrameCost.h"
 #include "InstancePool.h"
+#include "LightShapes.h"
 #include "SpeedSwitches.h"
 #include "ViewCull.h"
 
@@ -33,6 +34,8 @@ FBoxSphereBounds UPuffField::CalcBounds(const FTransform& InBoundTransform) cons
 	}
 	return Super::CalcBounds(InBoundTransform);
 }
+
+bool UPuffField::SetStaticMesh(UStaticMesh* Mesh) { return Super::SetStaticMesh(FLightShapes::For(Mesh)); }
 
 void UPuffField::Prewarm()
 {
