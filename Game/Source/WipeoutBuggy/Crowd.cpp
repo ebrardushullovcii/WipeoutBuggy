@@ -1109,17 +1109,22 @@ void ACrowd::Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower, bool b
 	if (S.bDead || S.bUnder || (!bForce && !CanStop(S))) return;
 	if (S.Info->bBoss && !bForce)
 	{
-		S.StaggerUntil = Now + Seconds * 0.1;
-		S.StaggerRest = S.StaggerUntil + Round->Rule("StunRestSeconds");
-		if (bFrozen) { S.FrozenUntil = S.StaggerUntil; S.FrozenBy = ByTower; }
+		S.StaggerUntil = FMath::Max(S.StaggerUntil, Now + Seconds * 0.1);
+		S.StaggerRest = FMath::Max(S.StaggerRest, S.StaggerUntil + Round->Rule("StunRestSeconds"));
+		if (bFrozen)
+		{
+			if (Now >= S.FrozenUntil) S.Smash = 0.f; // a brief stagger after thawing never re-arms Absolute Zero
+			if (S.StaggerUntil > S.FrozenUntil) { S.FrozenUntil = S.StaggerUntil; S.FrozenBy = ByTower; }
+		}
 		if (ByTower != INDEX_NONE) { S.HeldBy = ByTower; S.HeldUntil = Now + 3.0; }
 		return;
 	}
 	S.StopUntil = FMath::Max(S.StopUntil, Now + Seconds);
 	S.StopClip = ESurferClip::Hit;
-	S.StopRest = S.StopUntil + Round->Rule("StunRestSeconds");
+	S.StopRest = FMath::Max(S.StopRest, S.StopUntil + Round->Rule("StunRestSeconds"));
+	if (S.Info->bBoss) S.StaggerRest = FMath::Max(S.StaggerRest, S.StopUntil + Round->Rule("StunRestSeconds"));
 	S.bSwinging = false;
-	if (bFrozen) { S.FrozenUntil = S.StopUntil; S.FrozenBy = ByTower; }
+	if (bFrozen && S.StopUntil > S.FrozenUntil) { S.FrozenUntil = S.StopUntil; S.FrozenBy = ByTower; }
 	if (ByTower != INDEX_NONE) { S.HeldBy = ByTower; S.HeldUntil = Now + 3.0; }
 }
 

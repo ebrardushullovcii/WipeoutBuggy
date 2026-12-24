@@ -96,6 +96,8 @@ public:
 	static int32 FoundWheel(const UObject* Where, int32 Number, bool bKeep = true);
 	static int32 WheelsFound(const UObject* Where);
 	static bool HasWheel(const UObject* Where, int32 Number);
+	/** True when a tower standing here (with its clearance Pad, in cm) would overlap one of the finds. */
+	bool IsTaken(const FVector2f& At, float Pad) const;
 
 	// ---- for a saved round
 	FFindsKept Kept() const;
