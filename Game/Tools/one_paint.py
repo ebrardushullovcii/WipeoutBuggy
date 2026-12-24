@@ -1,6 +1,6 @@
 """One paint for a whole model: turns GLB files with many materials into files with a single one, plus the pictures and numbers that paint needs.
 
-  python one_paint.py <folder with .glb files> <output folder> [size of the pictures, 1024]
+  python one_paint.py <folder with .glb files> <output folder> [size of the pictures, 1024] [folder with lighter versions, <name>_L1.glb and so on]
 
 Every material becomes a number. It travels in the second set of texture coordinates (u = number of the look, v = number of its picture),
 so the look stays the same and one draw call is enough for each piece. build_one_paint.py makes the paint out of looks.json.
@@ -53,14 +53,18 @@ def write(path, name, pos, nor, uv, which, tris):
     with open(path, 'wb') as f: f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(t) + len(data)) + struct.pack('<II', len(t), 0x4E4F534A) + t + struct.pack('<II', len(data), 0x004E4942) + data)
 
 
-def main(src, out, size=1024):
+def main(src, out, size=1024, far=None):
+    """The full models come first, because the lighter versions only bring the names of their materials along."""
     os.makedirs(out, exist_ok=True); looks, layers, before = {}, {}, 0
-    for f in sorted(x for x in os.listdir(src) if x.endswith('.glb')):
-        j, data = read(os.path.join(src, f)); got = [[], [], [], [], []]; start = 0
+    files = [os.path.join(d, x) for d in map(os.path.normpath, filter(None, (src, far))) for x in sorted(os.listdir(d)) if x.endswith('.glb')]
+    for path in files:
+        f = os.path.basename(path)
+        j, data = read(path); got = [[], [], [], [], []]; start = 0
         if len(j['meshes']) != 1: raise SystemExit(f'{f} has more than one mesh')
         for p in j['meshes'][0]['primitives']:
-            m = j['materials'][p['material']]; a = p['attributes']; before += 1
+            m = j['materials'][p['material']]; a = p['attributes']; before += os.path.dirname(path) == os.path.normpath(src)
             if m['name'] not in looks:
+                if os.path.dirname(path) != os.path.normpath(src): raise SystemExit(f'{f} has {m["name"]}, which the full models don\'t have. Make the lighter versions again with bake_far.py')
                 b = m.get('pbrMetallicRoughness', {}); layer = 0
                 if 'baseColorTexture' in b or 'normalTexture' in m or 'metallicRoughnessTexture' in b:
                     # Pictures that only differ in the material's name are kept once.
@@ -81,4 +85,4 @@ def main(src, out, size=1024):
     print('ONE PAINT', len(looks), 'looks,', len(layers) + 1, 'pictures,', before, 'draw calls before,', len([x for x in os.listdir(src) if x.endswith('.glb')]), 'after')
 
 
-if __name__ == '__main__': main(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 1024)
+if __name__ == '__main__': main(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 1024, sys.argv[4] if len(sys.argv) > 4 else None)

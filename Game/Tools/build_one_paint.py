@@ -3,7 +3,7 @@
 WB_ONE names what to build, comma separated. For each there's a folder ArtCache/<name>-one from one_paint.py, and it goes to /Game/Art/One/<name>.
 The pieces it replaces stay where they are, so the F1 menu can switch between the two.
 """
-import os
+import json, os, re, shutil
 import unreal as ue
 os.environ['WB_STAGES'] = 'none'  # only its helpers
 exec(compile(open(os.path.join(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir()), 'Tools', 'build_content.py'), encoding='utf8').read(), 'build_content.py', 'exec'))
@@ -22,8 +22,7 @@ def pictures(src, dest, kind, count, srgb, compression):
     made = [EAL.load_asset(f'{single}/T_{kind}_{i:02}') for i in range(count)]
     for t in made: t.set_editor_property('srgb', srgb); t.set_editor_property('compression_settings', compression)
     path = f'{dest}/T_{kind}'
-    if EAL.does_asset_exist(path): EAL.delete_asset(path)
-    a = TOOLS.create_asset(f'T_{kind}', dest, ue.Texture2DArray, ue.Texture2DArrayFactory())
+    a = EAL.load_asset(path) if EAL.does_asset_exist(path) else TOOLS.create_asset(f'T_{kind}', dest, ue.Texture2DArray, ue.Texture2DArrayFactory())  # the paint holds on to it, so it can't be thrown away
     a.set_editor_property('source_textures', made)
     a.set_editor_property('srgb', srgb); a.set_editor_property('compression_settings', compression)
     for axis in 'xy': a.set_editor_property('address_' + axis, ue.TextureAddress.TA_WRAP)
@@ -61,40 +60,68 @@ def paint(dest, name, looks, color, rest):
     MEL.recompile_material(m); return m
 
 
+def by_distance(mesh, got, name, metres):
+    """Gives a model its lighter versions, <name>_L1 and so on. Each shows from so many metres on."""
+    size = 1.78 * mesh.get_bounds().sphere_radius / 100; shows = [1.]  # what Unreal calls the size on the screen at one metre, with the car's view of 90 degrees
+    for k, m in enumerate(metres, 1):
+        if f'{name}_L{k}' not in got: break
+        if SM.set_lod_from_static_mesh(mesh, k, got[f'{name}_L{k}'], 0, True) < 0: raise RuntimeError(f'no lighter version {k} for {name}')
+        shows.append(min(size / m, .99))
+    SM.set_lod_screen_sizes(mesh, shows)
+
+
+def both_ways(folder, dest, look, metres, called=''):
+    """Every piece of ArtCache/<folder> twice: in dest with its lighter versions, and in dest + 'Nanite' as a Nanite model, which gets simpler by itself."""
+    got = import_meshes(folder, dest + '/Single')
+    for name in sorted(n for n in got if not re.search(r'_L\d$', n)):
+        for to, light in ((dest, True), (dest + 'Nanite', False)):
+            full = f'{to}/{called}{name}'
+            if EAL.does_asset_exist(full): EAL.delete_asset(full)
+            mesh = EAL.duplicate_asset(f'{dest}/Single/{name}', full); SM.remove_collisions(mesh); nanite(mesh, not light, True)
+            if light: by_distance(mesh, got, name, metres)
+            for i in range(len(mesh.static_materials)): mesh.set_material(i, look)  # after the lighter versions, because each brings its own
+            say('one paint', full.split('/One/')[1], [mesh.get_num_triangles(k) for k in range(mesh.get_num_lods())], 'triangles')
+    for n in got: EAL.delete_asset(f'{dest}/Single/{n}')
+    for to in (dest, dest + 'Nanite'): EAL.save_directory(to, only_if_is_dirty=True, recursive=True)
+
+
 def build(name):
     src = os.path.join(CACHE, name + '-one'); dest = f'{ONE}/{name}'; info = json.load(open(os.path.join(src, 'looks.json')))
     TC = ue.TextureCompressionSettings
     look = paint(dest, name, info['looks'], pictures(src, dest, 'color', info['layers'], True, TC.TC_DEFAULT), pictures(src, dest, 'rest', info['layers'], False, TC.TC_BC7))
-    for piece, mesh in import_meshes(name + '-one', dest).items():
-        for i in range(len(mesh.static_materials)): mesh.set_material(i, look)
-        SM.remove_collisions(mesh); nanite(mesh, os.environ.get('WB_ONE_NANITE', '1') == '1', True)
-        say('one paint', name, piece, mesh.get_num_triangles(0), 'triangles', len(mesh.static_materials), 'materials')
-    EAL.save_directory(dest, only_if_is_dirty=True, recursive=True)
+    both_ways(name + '-one', dest, look, (25, 100))
 
 
 def build_plants():
-    """The same plants as Nanite pieces with one paint, so the picture needs no drawing order for them and they get simpler by themselves."""
-    dest = f'{ONE}/Plants'
-    for name, tree in (('M_Plant', False), ('M_Plant_Tree', True)):
-        if EAL.does_asset_exist(f'{dest}/{name}'): EAL.delete_asset(f'{dest}/{name}')
-        m = EAL.duplicate_asset(f'{MATS}/{name}', f'{dest}/{name}'); m.set_editor_property('used_with_nanite', True); MEL.recompile_material(m)
-    for path in EAL.list_assets(PLANTS):
-        n = path.split('/')[-1].split('.')[0]; old = EAL.load_asset(path)
-        if not isinstance(old, ue.StaticMesh) or n.startswith('Scatter'): continue
-        if EAL.does_asset_exist(f'{dest}/{n}'): EAL.delete_asset(f'{dest}/{n}')
-        mesh = EAL.duplicate_asset(path, f'{dest}/{n}'); tree = old.get_material(0).get_name() == 'M_Plant_Tree'
+    """The plants of all maps and races as Nanite pieces with one paint, so the picture needs no drawing order for them and they get simpler by themselves.
+    Every map keeps its own under the same path as before, one folder deeper: /Game/Art/Maps/Redwater/Plants goes to /Game/Art/One/Maps/Redwater/Plants."""
+    looks = {}
+    for name in ('M_Plant', 'M_Plant_Tree'):
+        to = f'{ONE}/Plants/{name}'
+        if EAL.does_asset_exist(to): EAL.delete_asset(to)
+        looks[name] = m = EAL.duplicate_asset(f'{MATS}/{name}', to); m.set_editor_property('used_with_nanite', True); MEL.recompile_material(m)
+    for path in EAL.list_assets('/Game/Art', recursive=True):
+        path = path.split('.')[0]; folder, n = path.rsplit('/', 1)
+        if '/Plants' not in folder or folder.startswith(ONE) or n.startswith('Scatter'): continue
+        old = EAL.load_asset(path)
+        if not isinstance(old, ue.StaticMesh): continue
+        worn = [s.material_interface.get_name() if s.material_interface else '' for s in old.static_materials]
+        if not set(worn) <= set(looks): say('plant stays', path, worn); continue
+        to = path.replace('/Game/Art', ONE, 1)
+        if EAL.does_asset_exist(to): EAL.delete_asset(to)
+        mesh = EAL.duplicate_asset(path, to)
         s = SM.get_nanite_settings(mesh); s.set_editor_property('enabled', True)
         s.set_editor_property('shape_preservation', ue.NaniteShapePreservation.PRESERVE_AREA)  # or thin leaves vanish in the distance
         s.set_editor_property('fallback_target', ue.NaniteFallbackTarget.PERCENT_TRIANGLES); s.set_editor_property('fallback_percent_triangles', 1.0)
         SM.set_nanite_settings(mesh, s, True)
-        for i in range(len(mesh.static_materials)): mesh.set_material(i, EAL.load_asset(dest + ('/M_Plant_Tree' if tree else '/M_Plant')))
-        say('plant', n, 'tree' if tree else '', mesh.get_num_triangles(0))
-    EAL.save_directory(dest, only_if_is_dirty=True, recursive=True)
+        for i, w in enumerate(worn): mesh.set_material(i, looks[w])
+        say('plant', to.split('/One/')[1], 'tree' if 'M_Plant_Tree' in worn else '', mesh.get_num_triangles(0))
+    EAL.save_directory(ONE, only_if_is_dirty=True, recursive=True)
 
 
-def build_tank():
-    """The round's water tank as Nanite pieces, each of which costs no drawing order. Pieces with glass or water in them stay, because Nanite can't draw those."""
-    dest = f'{ONE}/Tank'; seen = {}
+def nanite_copies(what, src, dest):
+    """The same pieces for Nanite, each of which costs no drawing order. Pieces with glass or water in them stay, because Nanite can't draw those."""
+    seen = {}
     def for_nanite(look):
         """The same paint, allowed on Nanite models. The original isn't touched."""
         base = look.get_base_material()
@@ -110,17 +137,17 @@ def build_tank():
                 else: MEL.set_material_instance_parent(new, seen[base.get_path_name()]); MEL.update_material_instance(new)
         return seen[look.get_path_name()]
     made = stay = 0
-    for path in EAL.list_assets('/Game/Art/Tank'):
+    for path in EAL.list_assets(src):
         old = EAL.load_asset(path)
         if not isinstance(old, ue.StaticMesh): continue
         looks = [for_nanite(s.material_interface) if s.material_interface else None for s in old.static_materials]
         n = old.get_name(); to = f'{dest}/{n}'
         if EAL.does_asset_exist(to): EAL.delete_asset(to)
-        if None in looks or not looks: stay += 1; say('tank stays', n, len(looks)); continue
+        if None in looks or not looks: stay += 1; say(what, 'stays', n, len(looks)); continue
         mesh = EAL.duplicate_asset(path, to)
         for i, l in enumerate(looks): mesh.set_material(i, l)
-        nanite(mesh, True, True); made += 1; say('tank', n, mesh.get_num_triangles(0), 'triangles', len(looks), 'orders less')
-    EAL.save_directory(dest, only_if_is_dirty=True, recursive=True); say('tank pieces', made, 'stay as they are', stay)
+        nanite(mesh, True, True); made += 1; say(what, n, mesh.get_num_triangles(0), 'triangles', len(looks), 'orders less')
+    EAL.save_directory(dest, only_if_is_dirty=True, recursive=True); say(what, 'pieces', made, 'stay as they are', stay)
 
 
 def build_ground():
@@ -148,5 +175,5 @@ def build_ground():
 
 
 for _name in filter(None, os.environ.get('WB_ONE', '').split(',')):
-    try: dict(plants=build_plants, ground=build_ground, tank=build_tank).get(_name, lambda: build(_name))(); say('OK one paint', _name)
+    try: dict(plants=build_plants, ground=build_ground, tank=lambda: nanite_copies('tank', '/Game/Art/Tank', ONE + '/Tank')).get(_name, lambda: build(_name))(); say('OK one paint', _name)
     except Exception: ue.log_error('WB: FAILED one paint ' + _name + '\n' + traceback.format_exc())

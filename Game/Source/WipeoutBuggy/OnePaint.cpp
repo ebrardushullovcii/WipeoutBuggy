@@ -1,4 +1,6 @@
 #include "OnePaint.h"
+#include "AssetRegistry/AssetData.h"
+#include "AssetRegistry/IAssetRegistry.h"
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/Engine.h"
@@ -7,7 +9,11 @@
 #include "EngineUtils.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/CommandLine.h"
+#include "Misc/DelayedAutoRegister.h"
+#include "Misc/Parse.h"
 #include "TankActor.h"
+#include "UObject/StrongObjectPtr.h"
 
 namespace
 {
@@ -43,9 +49,8 @@ namespace
 		return bGiven;
 	}
 
-	void SwapMesh(FOnePaint::EWhat What, UStaticMeshComponent* C, const TCHAR* From, const TCHAR* To)
+	void Wear(FOnePaint::EWhat What, UStaticMeshComponent* C, UStaticMesh* New)
 	{
-		UStaticMesh* New = Twin<UStaticMesh>(C->GetStaticMesh(), From, To);
 		if (!New) return;
 		FWore W;
 		W.Mesh = C->GetStaticMesh();
@@ -55,14 +60,26 @@ namespace
 		Wore[What].Add(C, MoveTemp(W));
 	}
 
+	void SwapMesh(FOnePaint::EWhat What, UStaticMeshComponent* C, const TCHAR* From, const TCHAR* To)
+	{
+		Wear(What, C, Twin<UStaticMesh>(C->GetStaticMesh(), From, To));
+	}
+
+	/** Every map and race has a folder of its own for its plants, and each of those has its twin. */
+	UStaticMesh* PlantOf(const UInstancedStaticMeshComponent* C)
+	{
+		const UStaticMesh* Old = C->GetStaticMesh();
+		return Old && Old->GetPathName().Contains(TEXT("/Plants/")) ? Twin<UStaticMesh>(Old, TEXT("/Game/Art/"), TEXT("/Game/Art/One/")) : nullptr;
+	}
+
 	void PutOn(FOnePaint::EWhat What, UWorld* World)
 	{
-		if (What == FOnePaint::Car)
+		if (What == FOnePaint::Car || What == FOnePaint::CarLight)
 		{
 			for (TActorIterator<ABuggyPawn> It(World); It; ++It)
 			{
 				TInlineComponentArray<UStaticMeshComponent*> All(*It);
-				for (UStaticMeshComponent* C : All) SwapMesh(What, C, TEXT("/Game/Art/Car/"), TEXT("/Game/Art/One/car/"));
+				for (UStaticMeshComponent* C : All) SwapMesh(What, C, TEXT("/Game/Art/Car/"), What == FOnePaint::Car ? TEXT("/Game/Art/One/carNanite/") : TEXT("/Game/Art/One/car/"));
 			}
 		}
 		else if (What == FOnePaint::Plants)
@@ -72,9 +89,11 @@ namespace
 				TInlineComponentArray<UInstancedStaticMeshComponent*> All(*It);
 				for (UInstancedStaticMeshComponent* C : All)
 				{
+					UStaticMesh* New = PlantOf(C);
+					if (!New) continue;
 					// Trees dissolve right in front of the camera. Further away they're solid, which is much cheaper to draw.
 					C->NanitePixelProgrammableDistance = 700.f;
-					SwapMesh(What, C, TEXT("/Game/Art/Plants/"), TEXT("/Game/Art/One/Plants/"));
+					Wear(What, C, New);
 				}
 			}
 		}
@@ -136,3 +155,59 @@ void FOnePaint::Refresh(UWorld* World)
 	if (!World || !World->IsGameWorld()) return;
 	for (uint8 i = 0; i < Count; ++i) if (bIsOn[i]) PutOn(EWhat(i), World);
 }
+
+namespace
+{
+	/** What was loaded for the level that's open. Nothing else holds on to pieces that nobody wears right now. */
+	TArray<TStrongObjectPtr<UObject>> Ready;
+
+	/** Loads the pieces while the level is still loading. Reading them at the first switch, 49 plants for example, would stop the picture for a moment. */
+	void LoadAhead(UWorld* World)
+	{
+		Ready.Reset();
+		FString Compared;
+		FParse::Value(FCommandLine::Get(), TEXT("SpeedCompare="), Compared, false);
+		const auto Folder = [](const TCHAR* Path)
+		{
+			TArray<FAssetData> Found;
+			IAssetRegistry& Assets = IAssetRegistry::GetChecked();
+#if WITH_EDITOR
+			Assets.ScanPathsSynchronous({ Path }); // a finished build knows all its files from the start
+#endif
+			Assets.GetAssetsByPath(Path, Found);
+			for (const FAssetData& One : Found) if (One.AssetClassPath == UStaticMesh::StaticClass()->GetClassPathName()) Ready.Emplace(One.GetAsset());
+		};
+		const auto Needed = [&Compared](FOnePaint::EWhat What, const TCHAR* Key) { return FOnePaint::IsOn(What) || Compared.Contains(Key); };
+		if (Needed(FOnePaint::Car, TEXT("OneCar"))) Folder(TEXT("/Game/Art/One/carNanite"));
+		if (Needed(FOnePaint::CarLight, TEXT("OneCar"))) Folder(TEXT("/Game/Art/One/car"));
+		if (Needed(FOnePaint::Tank, TEXT("OneTank"))) Folder(TEXT("/Game/Art/One/Tank"));
+		if (Needed(FOnePaint::Plants, TEXT("OnePlants")))
+			for (TActorIterator<AArtInstances> It(World); It; ++It)
+			{
+				TInlineComponentArray<UInstancedStaticMeshComponent*> All(*It);
+				for (const UInstancedStaticMeshComponent* C : All)
+					if (UStaticMesh* New = PlantOf(C)) Ready.Emplace(New);
+			}
+		if (Ready.Num()) UE_LOG(LogTemp, Display, TEXT("One paint: %d pieces loaded ahead"), Ready.Num());
+	}
+}
+
+/** A level that has just opened gets its pieces too. Some of its actors only come a moment later. */
+static FDelayedAutoRegisterHelper WatchLevels(EDelayedRegisterRunPhase::ObjectSystemReady, []
+{
+	FWorldDelegates::OnWorldInitializedActors.AddLambda([](const FActorsInitializedParams& Params)
+	{
+		if (!Params.World || !Params.World->IsGameWorld()) return;
+		LoadAhead(Params.World);
+		FOnePaint::Refresh(Params.World);
+	});
+	FWorldDelegates::OnWorldTickStart.AddLambda([](UWorld* World, ELevelTick, float)
+	{
+		static TWeakObjectPtr<UWorld> Last;
+		static int32 Looked = 0;
+		if (!World || !World->IsGameWorld()) return;
+		if (Last != World) { Last = World; Looked = 0; }
+		static const float When[] = { .1f, 1.f, 4.f };
+		if (Looked < UE_ARRAY_COUNT(When) && World->GetTimeSeconds() > When[Looked]) { ++Looked; FOnePaint::Refresh(World); }
+	});
+});

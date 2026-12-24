@@ -10,7 +10,7 @@ class UWorld;
  */
 struct FOnePaint
 {
-	enum EWhat : uint8 { Car, Plants, Tank, Ground, Count };
+	enum EWhat : uint8 { Car, CarLight, Plants, Tank, Ground, Count };
 
 	/** Switches one group in every game world that's open. Does nothing, and says so once, if its pieces were never built. */
 	static void Set(EWhat What, bool bOn);
