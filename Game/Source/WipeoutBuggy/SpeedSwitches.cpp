@@ -715,6 +715,14 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("Csm4Hi", TEXT("Picture"), TEXT("Picture: shadows CSM 4x4096"),
 		TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=4|r.Shadow.MaxCSMResolution=4096|r.Shadow.DistanceScale=1.0|r.Shadow.RadiusThreshold=0.02"),
 		{ { TEXT("On"), 1.f } });
+	AddVar("ShadowTurns", TEXT("Picture"), TEXT("Picture: CSM 4x2048 depth reuse (static /3, near dyn /1)"),
+		TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=4|r.Shadow.MaxCSMResolution=2048|r.Shadow.RadiusThreshold=0.02|r.Shadow.CSMShadowDepthReuse=1|r.Shadow.CSMShadowDepthReuse.Interval=3|r.Shadow.CSMShadowDepthReuse.SeparateDynamic=1|r.Shadow.CSMShadowDepthReuse.DynamicInterval=1|r.Shadow.CSMShadowDepthReuse.DynamicCascadeMask=3"),
+		{ { TEXT("On"), 1.f } }, true, false);
+	AddVar("ShadowKeep", TEXT("Picture"), TEXT("Picture: CSM 4x2048 cached static shadows"),
+		TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=4|r.Shadow.MaxCSMResolution=2048|r.Shadow.RadiusThreshold=0.02|r.Shadow.CSMCaching=1"),
+		{ { TEXT("On"), 1.f } }, true, false);
+	AddVar("ShadowHalf", TEXT("Picture"), TEXT("Picture: VSM half-res projection"),
+		TEXT("r.Shadow.Virtual.ProjectionResolutionScale"), { { TEXT("Half (0.5)"), 0.5f } }, true, false);
 	AddVar("ShadowSharp", TEXT("Picture"), TEXT("How sharp shadows are"), TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional|r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving"),
 		{ { TEXT("A bit softer (-1)"), -1.f }, { TEXT("Softer (-0.5)"), -0.5f }, { TEXT("As in High (0)"), 0.f }, { TEXT("Medium (0.5)"), 0.5f } });
 	AddVar("ShadowEdge", TEXT("Picture"), TEXT("Soft edges of shadows"), TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"), { { TEXT("Half (4)"), 4.f }, { TEXT("Hard (0)"), 0.f } });
@@ -722,6 +730,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("ShadowSmall", TEXT("Picture"), TEXT("Shadows of small things"), TEXT("r.Shadow.RadiusThreshold"), { { TEXT("Fewer (0.02)"), 0.02f }, { TEXT("As in High (0.04)"), 0.04f } });
 	AddVar("VsmWpoBias", TEXT("Picture"), TEXT("VSM WPO shadow bias"), TEXT("r.Shadow.Virtual.Clipmap.WPODisableDistance.LodBias"), { { TEXT("Tighter (1)"), 1.f }, { TEXT("Exact (0)"), 0.f } });
 	AddVar("VsmStatic", TEXT("Picture"), TEXT("VSM static cache delay"), TEXT("r.Shadow.Virtual.Cache.FramesStaticThreshold"), { { TEXT("30 frames"), 30.f } });
+	AddVar("VsmRecvMask", TEXT("Picture"), TEXT("VSM sun receiver mask"), TEXT("r.Shadow.Virtual.UseReceiverMaskDirectional"), { { TEXT("Off (0)"), 0.f } }, true, false);
 	AddVar("VsmFirst", TEXT("Picture"), TEXT("VSM closest clipmap"), TEXT("r.Shadow.Virtual.Clipmap.FirstLevel"), { { TEXT("Level 7"), 7.f } });
 	AddVar("Contact", TEXT("Picture"), TEXT("Picture: contact shadows"), TEXT("r.ContactShadows"), { { TEXT("Off"), 0.f } }, true, false);
 	AddVar("Smoother", TEXT("Picture"), TEXT("Picture: smoothing (AA / TSR)"), TEXT("r.AntiAliasingMethod"),
@@ -729,6 +738,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("Smooth", TEXT("Picture"), TEXT("Picture: TSR 100% history"), TEXT("r.TSR.History.ScreenPercentage"), { { TEXT("100%"), 100.f } }, true, false);
 	AddVar("TsrQual", TEXT("Picture"), TEXT("TSR update quality"), TEXT("r.TSR.History.UpdateQuality"), { { TEXT("High (2)"), 2.f }, { TEXT("Medium (1)"), 1.f }, { TEXT("Low (0)"), 0.f } });
 	AddVar("TsrExtra", TEXT("Picture"), TEXT("TSR reprojection & resurrection"), TEXT("r.TSR.ReprojectionField|r.TSR.Resurrection"), { { TEXT("Off"), 0.f } });
+	AddVar("SmoothBeside", TEXT("Picture"), TEXT("TSR async compute"), TEXT("r.TSR.AsyncCompute"), { { TEXT("All passes (3)"), 3.f } }, true, false);
+	AddVar("NoNanite", TEXT("Picture"), TEXT("Nanite off (fallback meshes)"), TEXT("r.Nanite"), { { TEXT("Off (0)"), 0.f } }, true, false);
 	AddVar("Corners", TEXT("Picture"), TEXT("Picture: ambient occlusion (SSAO)"), TEXT("r.AmbientOcclusionLevels"), { { TEXT("Off"), 0.f } }, true, false);
 	AddVar("AoMip", TEXT("Picture"), TEXT("SSAO sharpness"), TEXT("r.AmbientOcclusionMipLevelFactor"), { { TEXT("High (0.6)"), 0.6f }, { TEXT("Medium (1.0)"), 1.0f } });
 	AddVar("Water", TEXT("Picture"), TEXT("Mirror in the water"), TEXT("r.Water.SingleLayer.Reflection"), { { TEXT("Only the sky"), 2.f }, { TEXT("Off"), 0.f } });
@@ -810,6 +821,12 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("Occlusion", TEXT("Offscreen"), TEXT("Offscreen: instance occlusion cull"), TEXT("r.InstanceCulling.OcclusionCull"), { { TEXT("On"), 1.f } });
 	AddVar("ShadowFar", TEXT("Offscreen"), TEXT("Offscreen: skip coarse far VSM shadows"), TEXT("r.Shadow.Virtual.NonNanite.IncludeInCoarsePages"), { { TEXT("Left out"), 0.f } }, true, false);
 	AddVar("OccQueries", TEXT("Offscreen"), TEXT("Offscreen: hardware occlusion queries off"), TEXT("r.AllowOcclusionQueries"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("OccBuffer", TEXT("Offscreen"), TEXT("Offscreen: buffered occlusion queries"), TEXT("r.NumBufferedOcclusionQueries"),
+		{ { TEXT("2 frames"), 2.f }, { TEXT("3 frames"), 3.f } }, true, false);
+	AddVar("OccNone", TEXT("Offscreen"), TEXT("Offscreen: no occ queries + GPU instance occ cull"),
+		TEXT("r.AllowOcclusionQueries=0|r.InstanceCulling.OcclusionCull=1"), { { TEXT("On"), 1.f } }, true, false);
+	AddVar("VisDirect", TEXT("Offscreen"), TEXT("Offscreen: visibility direct on render thread"),
+		TEXT("r.Visibility.TaskSchedule"), { { TEXT("Direct (0)"), 0.f } }, true, false);
 	AddVar("Hzb", TEXT("Offscreen"), TEXT("Offscreen: HZB occlusion"), TEXT("r.HZBOcclusion"),
 		{ { TEXT("Off (0)"), 0.f }, { TEXT("Approximate (1)"), 1.f }, { TEXT("Conservative (2)"), 2.f } }, true, false);
 
