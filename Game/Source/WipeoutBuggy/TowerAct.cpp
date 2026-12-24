@@ -130,6 +130,8 @@ void FTowerAct::Animate(float Dt, const FTowerView* View)
 	Skipped += Dt;
 	if (View && View->bHasCam)
 	{
+		ViewEye = View->CamLoc;
+		bHasViewEye = true;
 		const FVector Delta = T.GetActorLocation() - View->CamLoc;
 		const double Far = Delta.Size();
 		if (T.IsInstanced()) T.UpdateLodFromDistance(Far);
@@ -142,7 +144,9 @@ void FTowerAct::Animate(float Dt, const FTowerView* View)
 	}
 	else if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(&T, 0))
 	{
-		const double Far = FVector::Dist(Cam->GetCameraLocation(), T.GetActorLocation());
+		ViewEye = Cam->GetCameraLocation();
+		bHasViewEye = true;
+		const double Far = FVector::Dist(ViewEye, T.GetActorLocation());
 		if (T.IsInstanced()) T.UpdateLodFromDistance(Far);
 		if (FTowerArt::bThrottleFar && !T.IsSquashing() && !T.IsVisualDirty() && Skipped < (Far > 16000. ? 0.1f : Far > 8000. ? 0.045f : 0.f)) return;
 	}

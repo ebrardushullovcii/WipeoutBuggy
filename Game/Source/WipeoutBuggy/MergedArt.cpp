@@ -1,12 +1,35 @@
 #include "MergedArt.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "Engine/StaticMesh.h"
+#include "GameFramework/Actor.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 
 namespace
 {
 	constexpr float Fps = 30.f;
 	/** Where the lighter versions take over, in cm. The towers are 30 m tall, so this is further away than for the car. */
 	constexpr double Nearer[2] = { 5000., 11500. };
+
+	UStaticMesh* LoadMergedMesh(const FString& Path)
+	{
+		static TMap<FString, TWeakObjectPtr<UStaticMesh>> Cache;
+		if (const TWeakObjectPtr<UStaticMesh>* Found = Cache.Find(Path))
+		{
+			if (UStaticMesh* Existing = Found->Get()) return Existing;
+		}
+		UStaticMesh* Loaded = Cast<UStaticMesh>(FSoftObjectPath(Path).TryLoad());
+		if (Loaded) Cache.Add(Path, Loaded);
+		return Loaded;
+	}
 }
 
 const TMap<FName, FMergedArt::FModel>& FMergedArt::All()
@@ -108,30 +131,127 @@ bool FMergedArt::Spot(FName Model, FName Name, FName Clip, float Time, FTransfor
 	return true;
 }
 
+void FMergedArt::FPool::End()
+{
+	UInstancedStaticMeshComponent* Comp = Mesh.Get();
+	if (!Comp) return;
+	const int32 Used = Now.Num();
+	if (Used == 0)
+	{
+		if (Shown > 0 || Comp->GetInstanceCount() > 0) Comp->ClearInstances();
+		Shown = 0;
+		LastNow.Reset();
+		LastData.Reset();
+		return;
+	}
+
+	// Skip GPU/RT upload completely when transforms, velocities and shader data are unchanged.
+	if (Used == Shown && LastNow.Num() == Used && LastData.Num() == Data.Num())
+	{
+		bool bSame = true;
+		for (int32 Idx = 0; Idx < Used; ++Idx)
+		{
+			if (!Now[Idx].Equals(LastNow[Idx], 0.01) || !Before[Idx].Equals(LastNow[Idx], 0.01)) { bSame = false; break; }
+		}
+		if (bSame)
+		{
+			for (int32 Idx = 0; Idx < Data.Num(); ++Idx)
+			{
+				if (FMath::Abs(Data[Idx] - LastData[Idx]) > 0.0005f) { bSame = false; break; }
+			}
+		}
+		if (bSame) return;
+	}
+
+	const int32 Have = Comp->GetInstanceCount();
+	if (Used > Have)
+	{
+		TArray<FTransform> Grow;
+		Grow.Append(Now.GetData() + Have, Used - Have);
+		Comp->AddInstances(Grow, false, false, false);
+	}
+	else if (Used < Have)
+	{
+		TArray<int32> Trim;
+		Trim.Reserve(Have - Used);
+		for (int32 Idx = Have - 1; Idx >= Used; --Idx) Trim.Add(Idx);
+		Comp->RemoveInstances(Trim, true);
+	}
+
+	if (Comp->NumCustomDataFloats > 0) Comp->SetCustomData(0, Used - 1, Data, false);
+	// Identity-rooted component: local == world, and bMarkRenderStateDirty=false updates GPU Scene incrementally without proxy teardown.
+	Comp->BatchUpdateInstancesTransforms(0, Now, Before, false, false, true);
+	Shown = Used;
+	LastNow = Now;
+	LastData = Data;
+}
+
+UInstancedStaticMeshComponent* FMergedArt::EnsurePool(FShown& InShown, FPool& InPool)
+{
+	if (UInstancedStaticMeshComponent* Existing = InPool.Mesh.Get()) return Existing;
+	if (InPool.bTried || !Owner || !Owner->GetRootComponent()) return nullptr;
+	InPool.bTried = true;
+	UStaticMesh* StaticMesh = LoadMergedMesh(InPool.MeshPath);
+	if (!StaticMesh) { UE_LOG(LogTemp, Warning, TEXT("Merged towers: no mesh %s"), *InPool.MeshPath); return nullptr; }
+
+	UInstancedStaticMeshComponent* Comp = NewObject<UInstancedStaticMeshComponent>(Owner);
+	Comp->SetMobility(EComponentMobility::Movable);
+	Comp->SetStaticMesh(StaticMesh);
+	Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Comp->SetGenerateOverlapEvents(false);
+	Comp->SetCanEverAffectNavigation(false);
+	Comp->SetCastShadow(InPool.bShadow);
+	Comp->SetHasPerInstancePrevTransforms(true);
+	Comp->NumCustomDataFloats = 6;
+	// The graphics card moves the points far away from where the mesh thinks they are.
+	Comp->SetWorldPositionOffsetDisableDistance(0);
+	Comp->BoundsScale = 3.f;
+	Comp->SetUsingAbsoluteLocation(true);
+	Comp->SetUsingAbsoluteRotation(true);
+	Comp->SetUsingAbsoluteScale(true);
+	Comp->SetupAttachment(Owner->GetRootComponent());
+	Comp->SetWorldTransform(FTransform::Identity);
+	Comp->RegisterComponent();
+	InPool.Mesh = Comp;
+
+	// Apply any active Glow() material overrides to this lazily-created LOD pool too.
+	for (const TPair<FString, float>& Entry : InShown.GlowValues)
+	{
+		TArray<UMaterialInstanceDynamic*>& Lamps = InShown.Lamps.FindOrAdd(Entry.Key);
+		for (int32 MatIdx = 0; MatIdx < Comp->GetNumMaterials(); ++MatIdx)
+		{
+			if (const UMaterialInterface* MatNow = Comp->GetMaterial(MatIdx); MatNow && MatNow->GetName().Contains(Entry.Key))
+			{
+				UMaterialInstanceDynamic* Dyn = Comp->CreateDynamicMaterialInstance(MatIdx);
+				if (Dyn) { Dyn->SetScalarParameterValue("Glow", Entry.Value); Lamps.Add(Dyn); }
+			}
+		}
+	}
+	return Comp;
+}
+
 void FMergedArt::Need(FName Model)
 {
 	const FModel* M = Find(Model);
 	if (!M || !Owner || Shown.Contains(Model)) return;
 	FShown& S = Shown.Add(Model);
+	S.Pools.Reserve(M->Parts.Num());
 	for (const FModel::FPart& Part : M->Parts)
 	{
-		FInstancePool& Pool = S.Pools.AddDefaulted_GetRef();
-		UStaticMesh* Mesh = Cast<UStaticMesh>(FSoftObjectPath(Part.Mesh).TryLoad());
-		if (!Mesh) { UE_LOG(LogTemp, Warning, TEXT("Merged towers: no mesh %s"), *Part.Mesh); continue; }
-		Pool.Mesh = FInstancePool::Make(Owner, Mesh, 6, M->bShadow);
-		// The graphics card moves the points far away from where the mesh thinks they are.
-		Pool.Mesh->SetWorldPositionOffsetDisableDistance(0);
-		Pool.Mesh->BoundsScale = 3.f;
+		FPool& Pool = S.Pools.AddDefaulted_GetRef();
+		Pool.MeshPath = Part.Mesh;
+		Pool.bShadow = M->bShadow;
 	}
 }
 
-void FMergedArt::Begin()
+void FMergedArt::Begin(const FVector* InEye)
 {
-	if (const APlayerCameraManager* Cam = Owner ? UGameplayStatics::GetPlayerCameraManager(Owner, 0) : nullptr) Eye = Cam->GetCameraLocation();
-	for (TPair<FName, FShown>& S : Shown) for (FInstancePool& P : S.Value.Pools) P.Begin();
+	if (InEye) Eye = *InEye;
+	else if (const APlayerCameraManager* Cam = Owner ? UGameplayStatics::GetPlayerCameraManager(Owner, 0) : nullptr) Eye = Cam->GetCameraLocation();
+	for (TPair<FName, FShown>& S : Shown) for (FPool& P : S.Value.Pools) P.Begin();
 }
 
-void FMergedArt::End() { for (TPair<FName, FShown>& S : Shown) for (FInstancePool& P : S.Value.Pools) P.End(); }
+void FMergedArt::End() { for (TPair<FName, FShown>& S : Shown) for (FPool& P : S.Value.Pools) P.End(); }
 
 void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play, FMergedMemo* Memo, float Aim, float Flash, float Fade)
 {
@@ -141,7 +261,7 @@ void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play,
 	const float F = Frame(*M, Play.Clip, Play.Time), From = Play.Blend < 1.f ? Frame(*M, Play.Was, Play.WasTime) : F;
 	const bool bKnown = Memo && Memo->Seen + 1 >= GFrameCounter;
 	const FTransform Was = bKnown ? Memo->At : At;
-	const float Data[] = { F, bKnown ? Memo->Frame : F, From, Play.Blend, Flash, Fade };
+	const float CustomData[6] = { F, bKnown ? Memo->Frame : F, From, Play.Blend, Flash, Fade };
 	const double Far = FVector::Dist(Eye, At.GetLocation());
 	const int32 Lod = FMath::Min(Far > Nearer[1] ? 2 : Far > Nearer[0] ? 1 : 0, M->Lods - 1);
 	FTransform Turned = FTransform::Identity;
@@ -155,8 +275,11 @@ void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play,
 	{
 		const FModel::FPart& Part = M->Parts[i];
 		if (Part.Lod != Lod) continue;
-		if (Part.bAim) S.Pools[i].Add(Turned * At, Turned * Was, Data);
-		else S.Pools[i].Add(At, Was, Data);
+		FPool& Pool = S.Pools[i];
+		if (!EnsurePool(S, Pool)) continue;
+		Pool.Now.Add(Part.bAim ? (Turned * At) : At);
+		Pool.Before.Add(Part.bAim ? (Turned * Was) : Was);
+		Pool.Data.Append(CustomData, 6);
 	}
 	if (Memo) { Memo->At = At; Memo->Frame = F; Memo->Seen = GFrameCounter; }
 }
@@ -165,14 +288,20 @@ void FMergedArt::Glow(FName Model, const TCHAR* Material, float Value)
 {
 	FShown* S = Shown.Find(Model);
 	if (!S) return;
-	TArray<UMaterialInstanceDynamic*>* Lamps = S->Lamps.Find(Material);
+	const FString Key(Material);
+	const float* PrevVal = S->GlowValues.Find(Key);
+	if (PrevVal && FMath::IsNearlyEqual(*PrevVal, Value, 0.001f)) return;
+	S->GlowValues.Add(Key, Value);
+
+	TArray<UMaterialInstanceDynamic*>* Lamps = S->Lamps.Find(Key);
 	if (!Lamps)
 	{
-		Lamps = &S->Lamps.Add(Material);
+		Lamps = &S->Lamps.Add(Key);
 		// The components that wear them keep them alive.
-		for (const FInstancePool& P : S->Pools)
-			for (int32 i = 0; P.Mesh && i < P.Mesh->GetNumMaterials(); ++i)
-				if (const UMaterialInterface* Now = P.Mesh->GetMaterial(i); Now && Now->GetName().Contains(Material)) Lamps->Add(P.Mesh->CreateDynamicMaterialInstance(i));
+		for (const FPool& P : S->Pools)
+			if (UInstancedStaticMeshComponent* Comp = P.Mesh.Get())
+				for (int32 i = 0; i < Comp->GetNumMaterials(); ++i)
+					if (const UMaterialInterface* Now = Comp->GetMaterial(i); Now && Now->GetName().Contains(Key)) Lamps->Add(Comp->CreateDynamicMaterialInstance(i));
 	}
 	for (UMaterialInstanceDynamic* L : *Lamps) if (L) L->SetScalarParameterValue("Glow", Value);
 }
@@ -181,8 +310,10 @@ UStaticMeshComponent* FMergedArt::MakeSolid(FName Model, const FTransform& At) c
 {
 	const FModel* M = Find(Model);
 	if (!M || !M->bSolid || !Owner) return nullptr;
-	UStaticMesh* Mesh = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Merged/%s_Solid.%s_Solid"), *Model.ToString(), *Model.ToString())).TryLoad());
+	UStaticMesh* Mesh = LoadMergedMesh(FString::Printf(TEXT("/Game/Art/Merged/%s_Solid.%s_Solid"), *Model.ToString(), *Model.ToString()));
 	if (!Mesh) return nullptr;
+	static TWeakObjectPtr<UPhysicalMaterial> CachedWood;
+	if (!CachedWood.IsValid()) CachedWood = Cast<UPhysicalMaterial>(FSoftObjectPath(TEXT("/Game/Art/Materials/PM_Wood.PM_Wood")).TryLoad());
 	// Like the shapes in ATowerActor::LoadPieces: only the car feels it.
 	UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(Owner);
 	S->SetStaticMesh(Mesh);
@@ -190,7 +321,7 @@ UStaticMeshComponent* FMergedArt::MakeSolid(FName Model, const FTransform& At) c
 	S->SetCollisionObjectType(ECC_WorldDynamic);
 	S->SetCollisionResponseToAllChannels(ECR_Ignore);
 	S->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
-	S->SetPhysMaterialOverride(Cast<UPhysicalMaterial>(FSoftObjectPath(TEXT("/Game/Art/Materials/PM_Wood.PM_Wood")).TryLoad()));
+	S->SetPhysMaterialOverride(CachedWood.Get());
 	S->SetUsingAbsoluteLocation(true); S->SetUsingAbsoluteRotation(true); S->SetUsingAbsoluteScale(true);
 	S->SetupAttachment(Owner->GetRootComponent());
 	S->SetWorldTransform(FTransform(At.GetRotation(), At.GetLocation()));

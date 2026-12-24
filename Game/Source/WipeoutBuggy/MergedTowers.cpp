@@ -3,6 +3,8 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "ClamAct.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Endless.h"
 #include "FxField.h"
 #include "GameData.h"
@@ -241,7 +243,7 @@ void FMergedAct::Join(ATowerActor& One, ATowerActor& Two)
 		}
 	}
 	// The world may stand still while the player builds, so it has to be there at once.
-	Art.Begin(); Art.Put(Merge.Name, Here, Play, &Memo); Art.End();
+	Art.Begin(bHasViewEye ? &ViewEye : nullptr); Art.Put(Merge.Name, Here, Play, &Memo); Art.End();
 }
 
 void FMergedAct::Hide(bool bOn)
@@ -741,7 +743,7 @@ void FMergedAct::Shape(float Dt)
 		IdleWas = Into;
 	}
 	if (bAimFree) Aim = FMath::FInterpTo(Aim, bOut ? 0.f : WantAim, Dt, 6.f);
-	Art.Begin();
+	Art.Begin(bHasViewEye ? &ViewEye : nullptr);
 	Art.Put(Merge.Name, T.GetActorTransform(), Play, &Memo, Aim);
 	Show(Dt);
 	Art.End();

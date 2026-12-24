@@ -102,6 +102,8 @@ protected:
 	TArray<FTransform> Pose;
 	TArray<bool> Shown;
 	int32 A = 0, B = 0;
+	FVector ViewEye = FVector::ZeroVector;
+	bool bHasViewEye = false;
 
 private:
 	struct FPlay { FName Name; const FTowerMove* Move; float Time, Speed, Ease; bool bNew = true; };
