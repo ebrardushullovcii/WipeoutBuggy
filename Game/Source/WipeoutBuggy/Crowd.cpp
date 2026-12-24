@@ -181,10 +181,17 @@ void ACrowd::Pose(FSurfer& S, ESurferClip Clip, float Time, bool bCut)
 	if (bCut) { S.ClipBlend = 1.f; S.Was = S.Pos; S.WasYaw = S.Yaw; }
 }
 
+void ACrowd::SyncExtraShadows()
+{
+	for (UInstancedStaticMeshComponent* C : ExtraShadowPools)
+		if (C) C->SetCastShadow(!bTrimExtraShadows);
+}
+
 void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 {
 	Round = InRound;
 	Map = InMap;
+	ExtraShadowPools.Reset();
 	Dice.Initialize(Round->Seed());
 	LoadClips();
 	MeasureRoads();
@@ -195,18 +202,37 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		if (!FPackageName::DoesPackageExist(Pkg)) return nullptr;
 		return Cast<UStaticMesh>(FSoftObjectPath(Pkg + TEXT(".") + AssetName).TryLoad());
 	};
-	for (FKind& K : Kinds) for (const FString& Name : K.LookNames) for (int32 L = 0; L < 4; ++L)
+	for (FKind& K : Kinds) for (const FString& Name : K.LookNames)
 	{
-		UStaticMesh* M = LoadCrowdMesh(FString::Printf(TEXT("%s_%d"), *Name, L));
-		if (L == 0 && !M) break;
-		if (L == 0) K.Looks.AddDefaulted();
-		if (!M) continue;
-		const int32 SeedCap = K.Name == "Surfer" ? (L == 0 ? 16 : L == 1 ? 24 : 48) : (L < 2 ? 4 : 8);
-		UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, L < 3, L < 2, SeedCap);
-		C->SetWorldPositionOffsetDisableDistance(0);
-		C->BoundsScale = 2.5f;
-		Meshes.Add(C);
-		K.Looks.Last().Pools[L].Mesh = C;
+		bool bAnyLook = false;
+		for (int32 L = 0; L < 4; ++L)
+		{
+			UStaticMesh* M = LoadCrowdMesh(FString::Printf(TEXT("%s_%d"), *Name, L));
+			if (L == 0 && !M) break;
+			if (L == 0) { K.Looks.AddDefaulted(); bAnyLook = true; }
+			if (!M) continue;
+			const int32 SeedCap = K.Name == "Surfer" ? (L == 0 ? 16 : L == 1 ? 24 : 48) : (L < 2 ? 4 : 8);
+			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, L < 3, L < 2, SeedCap);
+			C->SetWorldPositionOffsetDisableDistance(0);
+			C->BoundsScale = 2.5f;
+			Meshes.Add(C);
+			K.Looks.Last().Pools[L].Mesh = C;
+		}
+		if (bAnyLook && !FGameData::Get().Enemy(K.Name).bBoss && !K.Looks.Last().Pools[3].Mesh)
+		{
+			UStaticMesh* FarMesh = nullptr;
+			for (int32 Prev = 2; Prev >= 0 && !FarMesh; --Prev)
+				if (K.Looks.Last().Pools[Prev].Mesh) FarMesh = K.Looks.Last().Pools[Prev].Mesh->GetStaticMesh();
+			if (FarMesh)
+			{
+				UInstancedStaticMeshComponent* C = FInstancePool::Make(this, FarMesh, 9, !bTrimExtraShadows, false, 8);
+				C->SetWorldPositionOffsetDisableDistance(0);
+				C->BoundsScale = 2.5f;
+				Meshes.Add(C);
+				ExtraShadowPools.Add(C);
+				K.Looks.Last().Pools[3].Mesh = C;
+			}
+		}
 	}
 	if (UStaticMesh* M = LoadCrowdMesh(TEXT("Suit_0")))
 	{
@@ -229,10 +255,12 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	for (int32 i = 0; i < UE_ARRAY_COUNT(PropNames); ++i) for (int32 L = 0; L < 3; ++L)
 		if (UStaticMesh* M = LoadCrowdMesh(FString::Printf(TEXT("%s_%d"), PropNames[i], L)))
 		{
-			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, L < 2, L < 2);
+			const bool bHadShadow = L < 2;
+			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, bHadShadow && !bTrimExtraShadows, L < 2);
 			C->SetWorldPositionOffsetDisableDistance(0);
 			C->BoundsScale = 2.5f;
 			Meshes.Add(C);
+			if (bHadShadow) ExtraShadowPools.Add(C);
 			PropBits[i][L].Mesh = C;
 		}
 	// Someone without a mesh would be invisible, so their kind doesn't count until its art is in.
@@ -250,7 +278,8 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 			if (K.Name == "KiteSurfer" && i == 3) continue; // no captain can see nothing
 			UStaticMesh* M = LoadCrowdMesh(Things[i]);
 			if (!M) { if (i == 0) break; continue; } // not imported yet
-			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, i < 2, i < 2);
+			const bool bHadShadow = i < 2;
+			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, bHadShadow && !bTrimExtraShadows, i < 2);
 			C->SetWorldPositionOffsetDisableDistance(0);
 			C->BoundsScale = 2.5f;
 			// The wearer's own material knows the picture of his movements. Only the paint is the shirt's.
@@ -262,6 +291,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 				C->SetMaterial(0, Cloth);
 			}
 			Meshes.Add(C);
+			if (bHadShadow) ExtraShadowPools.Add(C);
 			K.Kit[i].Mesh = C;
 		}
 	}

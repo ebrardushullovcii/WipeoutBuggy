@@ -6,6 +6,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Crowd.h"
 #include "CrowdFast.h"
 #include "Dom/JsonObject.h"
 #include "DynamicRHI.h"
@@ -451,6 +452,12 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		for (TObjectIterator<AFxField> It; It; ++It)
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncShadows();
 	};
+	const auto SetCrowdExtraShadowsNow = [](bool bTrim)
+	{
+		ACrowd::bTrimExtraShadows = bTrim;
+		for (TObjectIterator<ACrowd> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncExtraShadows();
+	};
 	const auto SetSceneryCullNow = [](bool bOn)
 	{
 		FViewCull::bSceneryCull = bOn;
@@ -460,7 +467,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 
 	AddOpt("AllOpts", TEXT("OPT ALL: every optimization on vs all off (before)"),
 		{ { TEXT("All optimizations ON"), 1.f }, { TEXT("All optimizations OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetSceneryCullNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -474,6 +481,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetTowerSmallCullNow(bOn);
 			Sign::bBatch = bOn;
 			SetWeaponShadowsNow(bOn ? 1 : 0);
+			SetCrowdExtraShadowsNow(bOn);
 			AMapTricks::ShadowMode = bOn ? 1 : 0;
 			FViewCull::bCrowdCull = bOn;
 			FViewCull::bFxCull = bOn;
@@ -487,7 +495,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 
 	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
 		{ { TEXT("All C++ opts ON"), 1.f }, { TEXT("All C++ opts OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetSceneryCullNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -501,6 +509,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetTowerSmallCullNow(bOn);
 			Sign::bBatch = bOn;
 			SetWeaponShadowsNow(bOn ? 1 : 0);
+			SetCrowdExtraShadowsNow(bOn);
 			AMapTricks::ShadowMode = bOn ? 1 : 0;
 			FViewCull::bCrowdCull = bOn;
 			FViewCull::bFxCull = bOn;
@@ -542,6 +551,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("MapTrickShadows", TEXT("OPT: Map trick shapes cast shadows"),
 		{ { TEXT("Big shapes only"), 1.f }, { TEXT("All shapes, as before"), 0.f }, { TEXT("None"), 2.f } },
 		[](float V) { AMapTricks::ShadowMode = FMath::RoundToInt(V); });
+
+	AddOpt("CrowdExtraShadows", TEXT("OPT: Cap 3-LOD enemy shadows at 60 m & skip gear shadows"),
+		{ { TEXT("Trimmed"), 1.f }, { TEXT("Infinite 3-LOD + gear shadows, as before"), 0.f } },
+		[SetCrowdExtraShadowsNow](float V) { SetCrowdExtraShadowsNow(V > 0.5f); });
 
 	AddOpt("CullCrowd", TEXT("OPT: Skip off-screen crowd drawing (keep shadows)"),
 		{ { TEXT("Cull off-screen"), 1.f }, { TEXT("Draw all, as before"), 0.f } },

@@ -395,6 +395,10 @@ public:
 		return nullptr;
 	}
 	const TArray<int32>& BossIndices() const { return Bosses; }
+	/** F1 "What costs speed": skip shadows on 3-LOD enemies past 60 m and on hats/shirts/gear drawn atop shadowed surfers. */
+	static inline bool bTrimExtraShadows = true;
+	void SyncExtraShadows();
+	void TrackExtraShadow(UInstancedStaticMeshComponent* Comp) { if (Comp) ExtraShadowPools.Add(Comp); }
 
 	template <class F> void Near(const FVector2f& At, float Radius, F&& Do)
 	{
@@ -612,6 +616,7 @@ private:
 
 	struct FClip { float Start = 0, Count = 1, Fps = 24; bool bLoop = true, bReal = false; };
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> ExtraShadowPools;
 	/** The beach ball that surfers get stuffed into. It follows the same bones. */
 	FInstancePool Suit;
 	/** Wet socks, notes and spines from the car's effects, on the same bones as well. */
