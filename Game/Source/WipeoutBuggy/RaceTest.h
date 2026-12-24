@@ -46,8 +46,13 @@ private:
 	float NextNote = 0.f, FilmFrom = -100.f, FilmTo = 1e6f, Near = 0.f, NearAll = 0.f;
 	double Started = 0.0;
 	int32 Frames = 0;
+	/** How fast the player and the rivals really go, next to the player's average over the last seconds. */
+	float Usual = 0.f;
+	TArray<float> AheadOf, BehindOf;
+	void NoteSpeeds(float Dt);
 	FString Cues;
-	bool bPlaced = false;
+	bool bPlaced = false, bFullBoost = false;
+	float StandFrom = -1.f, StandTo = -1.f;
 	struct FFlight { float S = 0.f, U = 0.f, Speed = 0.f, Air = 0.f; bool bHit = false; };
 	TMap<int32, FFlight> Flights;
 	FString Air;

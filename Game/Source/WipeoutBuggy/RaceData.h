@@ -18,6 +18,8 @@ struct FRaceRivalRow
 	FString Title;
 	int32 Number = 0, Grid = 1;
 	float Pace = 1, Fight = 0.5f, Brave = 0.5f, Slips = 1, ItemWait = 2, Lane = 0, Tricks = 0.5f;
+	/** How much it likes each way of going after the player: hitting from the side or behind, pushing to the edge, getting in the way, braking in front. */
+	float Ram = 0.5f, Squeeze = 0.5f, Block = 0.5f, Brake = 0.2f;
 };
 
 struct FRaceItemRow
@@ -58,9 +60,13 @@ struct FRaceData
 	const FRaceTrackRow& Track(FName Name) const;
 
 	float Rule(FName Name) const;
+	/** What the file says, whatever the F1 menu has changed since. */
+	float PlainRule(FName Name) const;
+	/** From the F1 menu. It stays when the files are read again. */
+	void TryRule(FName Name, float Value) { Tried.Add(Name, Value); }
 	static FRaceData& Get();
 	void Load();
 
 private:
-	TMap<FName, float> Rules;
+	TMap<FName, float> Rules, Tried;
 };

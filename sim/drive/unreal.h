@@ -115,6 +115,7 @@ struct FMath {
 	static float FloorToFloat(double v) { return std::floor(v); }
 	static int32 FloorToInt(double v) { return (int32)std::floor(v); } static int32 CeilToInt(double v) { return (int32)std::ceil(v); } static int32 RoundToInt(double v) { return (int32)std::floor(v + .5); }
 	static float DegreesToRadians(double v) { return v * RAD; } static float RadiansToDegrees(double v) { return v / RAD; }
+	static float GetMappedRangeValueClamped(const FVector2f& in, const FVector2f& out, float v) { return Lerp(out.X, out.Y, Clamp((v - in.X) / (in.Y - in.X), 0.f, 1.f)); }
 	static float FInterpConstantTo(float a, float b, float dt, float rate) { const float d = b - a, s = rate * dt; return a + Clamp(d, -s, s); }
 	static float FInterpTo(float a, float b, float dt, float rate) { return rate <= 0 ? b : a + (b - a) * Clamp(dt * rate, 0.f, 1.f); }
 	static float SmoothStep(float a, float b, float x) { if (x < a) return 0; if (x >= b) return 1; const float f = (x - a) / (b - a); return f * f * (3 - 2 * f); }
@@ -141,7 +142,7 @@ template <class T> struct TArray : std::vector<T> {
 struct FString : std::string { using std::string::string; FString() {} FString(const std::string& s) : std::string(s) {} };
 struct FName : std::string { using std::string::string; FName() {} FName(const std::string& s) : std::string(s) {} FString ToString() const { return *this; } };
 inline const FName NAME_None;
-template <class K, class V> struct TMap : std::map<K, V> { const V* Find(const K& k) const { auto i = this->find(k); return i == this->end() ? nullptr : &i->second; } };
+template <class K, class V> struct TMap : std::map<K, V> { void Add(const K& k, const V& v) { (*this)[k] = v; } const V* Find(const K& k) const { auto i = this->find(k); return i == this->end() ? nullptr : &i->second; } };
 template <class A, class B> using TPair = std::pair<A, B>;
 template <class T> using TObjectPtr = T*;
 template <class T> struct TNumericLimits { static T Max() { return std::numeric_limits<T>::max(); } };
