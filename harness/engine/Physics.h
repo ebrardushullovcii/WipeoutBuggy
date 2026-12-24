@@ -43,6 +43,8 @@ struct FRigid
 {
 	FVector X, V, W, Force, Torque, I = FVector(1, 1, 1), Com; FQuat R, MassR; double M = 1, Linear = 0.01, Angular = 0, MaxSpin = 60, Friction = 0.7, Bounce = 0.3; bool bGravity = true;
 	struct FBall { FVector At; double R; }; std::vector<FBall> Balls; double Reach = 0;
+	/** The ground's triangles around the car, kept while it stays near, because the same ones are asked for 120 times a second. */
+	struct FHere { int32 Piece, Tri; FVector3f Lo, Hi; FVector A, N; }; std::vector<FHere> Here; FVector HereMid; double HereFar = -1; const void* HereOf = nullptr;
 	FVector Center() const { return X + R.RotateVector(Com); } FVector At(const FVector& P) const { return V + (W ^ (P - Center())); } FVector InvI(const FVector& T) const; void Impulse(const FVector& J, const FVector& P) { V += J / M; W += InvI((P - Center()) ^ J); }
 	void Forces(double Dt); void Solve(std::vector<FContact>&, double Dt); void Move(double Dt);
 };

@@ -132,10 +132,16 @@ That's 40 rounds here against the 8 comparable rounds that exist from Unreal, on
 - **Races against the real game.** They run from start to finish, but no result from Unreal exists here to compare them with
 - **A whole playthrough** from the first round to the last map, with the garage growing on the way
 - **Sound, pictures and speed.** Nothing is drawn, so it can't say how something looks or how fast it runs
-- **The towers' solid shape:** cars drive through towers here
+- **The towers' solid shape:** the car only bumps into the five kinds that bring their own shape for it, and drives through the others
 - **A person.** The robot doesn't get scared, distracted or better. It shows what's stronger, not what's fun
 - **Finales and boss moves** play, but nobody has compared them with the real game
 - Fire trail, lightning link and tornado drift did nothing in the one-by-one test, because they need boost, a tower or a drift
+
+## After the art of a tower has changed
+
+`python3 harness/towers.py` reads out of the Blender files how the towers are put together and when something happens in their moves, and writes both into `harness/art`. It needs Blender as a Python module (`pip install bpy`) and takes 15 seconds.
+
+**This matters for the results.** Many towers only shoot when their animation says so. Until 24 December the harness had no animations, so the ramp tower never fired a shot in it. Other towers that wait for theirs may have been affected too: lifeguards, nursery, hermit crab and speaker. So play rounds from before then again if they had one of these towers.
 
 ## When it stops compiling
 
