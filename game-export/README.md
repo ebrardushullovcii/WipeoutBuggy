@@ -52,7 +52,7 @@ Copy-Item Game\Saved\big-phony\ArtCache\* Game\ArtCache -Recurse -Force
 
 - All parts in all three versions have the triangles and the size of their `.blend`. A few lighter ones have up to 13 triangles fewer, because the export drops those without any area.
 - The import's own scripts make all 22 moves from the files. His own 14 are the same as before at every key they had, and all other towers' moves stay as they are.
-- The three bags, what flies out of them and the teeth are at most 4 mm off their `.blend`, in all 27 clips, looked at in five frames each. `Surfer_Tug` moves like in its file.
+- The three bags, what flies out of them and the teeth are at most 4 mm off their `.blend`, in all 26 clips, looked at in five frames each. `Surfer_Tug` moves like in its file.
 - He was put together from these files alone and looked at with each way to throw: purse in hand, bag in hand, just before letting go, punched, and out of the souvenir shop.
 
 **Good to know:** from 150 m away, his parachute has no strings. That's how the lightest version in the art is. And the new pattern for repeating clips also catches `Dog_Tug` of the gift wrap, which is meant to go round.
