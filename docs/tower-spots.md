@@ -64,7 +64,21 @@ All on the page "Round". They work right away, and the picking screen follows wh
 
 ## Balance
 
-Being measured while this is written. The simulator plays the same 72 medium rounds with 4, 6 and 8 kinds, and the numbers come into this section before the pull request is ready. The balance numbers themselves stay with the threads that tune them.
+Eight kinds make a good player a little stronger on medium, and the difference is inside what 72 rounds can show. No balance number was changed for this. The numbers stay with the threads that tune them.
+
+The simulator played the same 72 medium rounds twice with the game's own code: Coast, Redwater and Dam, 24 each, with the player who plans well from [harness.md](harness.md#thousands-of-mixes) (`--only good`). Once with his four kinds, and once with eight: both towers that hold surfers in front, a decoy, and four kinds that do damage behind them. He builds the same 35 towers either way, spread evenly over his kinds.
+
+| | Won of 72 | Coast | Redwater | Dam |
+|---|---|---|---|---|
+| 4 kinds | 24 | 6 | 8 | 10 |
+| 8 kinds | 29 | 10 | 8 | 11 |
+
+- **Round by round it goes both ways.** 9 rounds are won with both, 15 only with four kinds and 20 only with eight.
+- **More kinds don't add towers or XP.** You pay for every tower as before. What you gain is the choice during a round.
+- **A real player picks, and the simulated one doesn't.** He spreads his towers evenly over whatever he brought. Somebody who brings eight and builds the four that fit the map does at least as well as with four. So the real gain is likely bigger than these 5 rounds, and only play can say by how much.
+- **Not measured:** an average player, easy and hard, six kinds, and the five new maps.
+
+The rounds ran on the balance thread's numbers from 24 December, with the settings of its last report: `MIX_MAPS="Coast Redwater Dam"`, good player, medium. That report has 30 of 72 for four kinds where this run has 24. The rounds don't match seed by seed, so something differs between the two runs, and the two rows above are only comparable with each other.
 
 ## Speed
 
