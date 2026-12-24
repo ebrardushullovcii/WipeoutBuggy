@@ -91,6 +91,8 @@ private:
 	FPiece* LastPiecePtr = nullptr;
 	const FViewCull* FrameView = nullptr;
 	AActor* Owner = nullptr;
+	/** The same one, to ask whether it's still there. A list can outlive its owner's level: the new cars' painted one is never deleted, and then Owner points at memory that is gone. */
+	TWeakObjectPtr<AActor> OwnerAlive;
 	TSharedPtr<struct FStreamableHandle> Loading;
 	bool bRegistered = false;
 	bool bAllowShadows = true;
