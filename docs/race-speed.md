@@ -3,7 +3,7 @@
 The goal: races that never drop below 144 pictures a second on the owner's PC, and far more most of the time.
 This page says what a race holds, what is measured, and which switches find the rest. Counted and measured on 24 December on `perf-all`.
 
-**The short version.** Without drawing, a race needs 1 ms a frame, even on a slow cloud machine. So the game's own thinking is not what holds a race back. Whatever does is in the drawing, and drawing can only be measured on a real graphics card. That is why this work brings a price switch for each thing in a race, and three cheaper ways that are off until the PC has measured them.
+**The short version.** Without drawing, a race needs 1 ms a frame, even on a slow cloud machine. So the game's own thinking is not what holds a race back. Whatever does is in the drawing, and drawing can only be measured on a real graphics card. That is why this work brings a price switch for each thing in a race, and four cheaper ways that are off until the PC has measured them.
 
 ## What a race holds
 
@@ -11,27 +11,47 @@ This page says what a race holds, what is measured, and which switches find the 
 
 | | Salt Rush | Pipe Dream |
 |---|---|---|
-| Parts that are drawn | 446 | 344 |
-| Paints on them, each one draw order per pass | 714 | 576 |
-| Parts that can move | 217 | 80 |
-| Triangles at full detail | 4.4 million | 4.1 million |
+| Parts that are drawn | 449 | 344 |
+| Draw orders at full detail, per pass | 570 | 546 |
+| of which not Nanite, so the processor sends each one | 241 | 158 |
+| Parts that can move | 220 | 80 |
+| Triangles at full detail | 4.5 million | 4.2 million |
 | Bodies with their own physics | 157 | 14 |
-| Things that think every frame | 21 actors, 13 parts | 20 actors, 13 parts |
+| Things that think every frame | 21 actors, 14 parts | 20 actors, 13 parts |
 
-Where Salt Rush's 714 paints are:
+A draw order is one section of a model: a part of it with its own paint. **An earlier version of this page counted paint slots instead, 714 and 576.** That was too many, because a plant has one slot for each of its four detail levels and only draws one.
 
-| Thing | Parts | Paints | Triangles | What stands out |
-|---|---|---|---|---|
-| Plants | 49 groups | 196 | | 4 paints each. PR 242 is on these |
-| Cones and tires | 141 | 141 | 92,000 | Each one is its own part with its own physics. They are Nanite, and asleep until something hits them |
-| The player's car | 5 | 63 | 147,000 | PR 242 brings it to 10 |
-| Spectators and their boards | 6 groups | 60 | 890,000 | 75 figures with 10,988 triangles and 17 paints each. Not Nanite, no lighter versions, and each group spans the whole course |
-| Rivals' wheels and propellers | 30 | 30 | 48,000 | 30 different models, all moving, all casting a shadow |
-| Rivals' bodies and riders | 15 | 15 | | |
-| Item boxes | 3 groups | 4 | 115,000 | All 44 boxes are moved every frame, also the ones far away, and their frames cast shadows |
-| Ground, road and the course itself | about 190 | about 200 | 3.1 million | Almost all Nanite, where the number of paints says little |
+Where Salt Rush's 241 orders that are not Nanite come from:
 
-Pipe Dream has no spectators and no cones.
+| Thing | Orders | Triangles | What stands out |
+|---|---|---|---|
+| The player's car | 67 | 147,000 | 27 for the body, 9 for each wheel. PR 242 brings it to 10 |
+| Spectators and their boards | 60 | 890,000 | 75 figures with 10,988 triangles and 17 paints each, no lighter versions, and each group spans the whole course, 1,071 m |
+| Plants | 49 | | One for each kind of plant, at each detail level in view. PR 242 is on these |
+| Rivals' wheels and propellers | 30 | 48,000 | 28 wheel models, of which 14 are doubles. See below |
+| Rivals' bodies and riders, and the driver | 15 | | One paint for each rival |
+| Item boxes | 4 | 115,000 | All 44 boxes are moved every frame, also the ones far away, and their frames cast shadows |
+| Sea, sky, gulls, lights and the rest | 16 | | |
+
+The other 329 orders are Nanite, which the graphics card sorts out itself: 141 cones and tires, each its own part with its own physics, and the ground, the road and the course.
+
+Pipe Dream has no spectators and no cones. Its 158 are the car, the rivals, 10 kinds of plants and the shows along the course.
+
+## Looked for: orders spent for nothing
+
+The count also looks for waste, and both races were driven for 150 seconds with it:
+
+| Looked for | Found |
+|---|---|
+| The same paint in several sections of one model | None, in either race |
+| A thing placed twice on the same spot | None. Lights and gulls that wait for their turn are parked on one spot, but they share one order |
+| A thing that never comes into view | None. The far ground is only ever seen from 300 to 900 m, but it is Nanite |
+| Hidden things that still think | One hidden skeleton of the race director |
+| **The same model under two names** | **Every rival's two left wheels are one model with one paint, and so are its two right ones.** 28 wheel models where 14 would do |
+
+The last one is found by `Tools/find_twins.py`, which runs in the Unreal editor and lists every model under `/Game/Art/Race` whose shape matches another's. Besides the wheels it finds a few houses, sails and parasols of the courses. Those are Nanite, where it costs nothing.
+
+`RaceTwinWheels` makes each pair of wheels wear the same model, so Unreal sends the two as one order. That is 14 orders less in each pass, with nothing changed for the eye: the shape, its size and the paint are compared before a wheel changes its model. Rivals of the same kind share the shape of their wheels too, but each rival has its own paint, so those can't go together.
 
 ## What is measured
 
@@ -65,12 +85,13 @@ All of them are on the F1 page "Race speed", which shows up in a race, and on "W
 | `RaceNoPlants` | Plants |
 | `RaceNoCopies` | Everything else that stands there as copies |
 
-**Cheaper ways.** All off, which is the race exactly as it was. Each one changes the look a little, so the owner decides once the PC knows what it brings.
+**Cheaper ways.** All off, which is the race exactly as it was. Two of them change the look a little, so the owner decides once the PC knows what they bring.
 
 | Switch | What it does | What it changes for the eye |
 |---|---|---|
 | `RaceWheelShadows` | Rivals' wheels and propellers cast no shadow. The body still does | The shadow under a rival loses its wheels |
 | `RaceBoxShadows` | Item boxes cast no shadow | No shadow under the floating boxes |
+| `RaceTwinWheels` | A rival's two left wheels wear one model, and its two right ones | Nothing |
 | `RaceLightPeople` | Far spectators are drawn in their lighter versions | Nothing up close. See below |
 
 ## Measuring on the PC
@@ -100,7 +121,7 @@ Unreal 5.9 picks the version for each copy on the graphics card, so the groups c
 
 **It may not pay off yet, and that is why it's a switch.** Each version in use needs its own 17 draw orders. With figures near and far in one picture, one spectator model costs up to 68 orders instead of 17, while its triangles drop to a fraction. That takes work off the graphics card and gives some to the processor, and on the owner's PC the processor is the wall.
 
-**What would pay off: one paint for a spectator instead of 17.** Twelve of the 17 are plain colours, five are pictures (skin, shorts, face, eye, hair). Baked into one picture, as PR 242 does for the car, 60 orders become 6, and the lighter versions cost nothing extra. That needs Blender, so it belongs to the one-paint work, not here.
+**What would pay off: one paint for a spectator instead of 17.** Twelve of the 17 are plain colours, five are pictures (skin, shorts, face, eye, hair). Baked into one picture, as PR 242 does for the car, 60 orders become 6, and the lighter versions cost nothing extra. The thread that built that baking has taken it on.
 
 Two traps:
 
@@ -121,4 +142,3 @@ If that price shows: the ski valley's `LooseThings` (PR 221) keeps such things i
 ## Still open
 
 - The item boxes: `RaceDirector` moves all 132 copies every frame. Moving only the ones near the camera is a small change in that file, if `RaceNoBoxes` shows a price.
-- The 30 wheel models: four different ones per rival, each its own part. Fewer parts per rival would be the way, if `RaceNoWheels` shows a price.

@@ -24,6 +24,7 @@
 #include "RaceGameMode.h"
 #include "RaceRival.h"
 #include "SpeedSwitches.h"
+#include "StaticMeshResources.h"
 #include "TunePanel.h"
 
 namespace Census { FString Write(UWorld* World); }
@@ -35,7 +36,7 @@ namespace RaceSpeed
 	/** Hidden to find out what they cost. Never saved. */
 	static bool bGone[ThingCount];
 	/** The cheaper ways. All of them off is the race as it was. */
-	static bool bNoWheelShadows = false, bNoBoxShadows = false, bLightPeople = false;
+	static bool bNoWheelShadows = false, bNoBoxShadows = false, bLightPeople = false, bTwinWheels = false;
 	static bool bChanged = true;
 
 	using FParts = TArray<UPrimitiveComponent*>;
@@ -45,6 +46,8 @@ namespace RaceSpeed
 
 	/** What this file changed, so that it puts back exactly that. */
 	static FKept Hidden, Shadowless;
+	/** Wheels that wear their twin's model, and the one they came with. */
+	static TMap<TWeakObjectPtr<UStaticMeshComponent>, TWeakObjectPtr<UStaticMesh>> Twinned;
 
 	static bool IsRace(const UWorld* World) { return World && World->GetAuthGameMode<ARaceGameMode>(); }
 
@@ -86,6 +89,52 @@ namespace RaceSpeed
 		}
 	}
 
+	/**
+	 * The same model under another name: Ria_Wheel0 and Ria_Wheel2. A rival's two left wheels are one shape with one paint, and so are its two right ones,
+	 * but each is a model of its own, so the graphics card gets an order for each. Wearing the same model, two of them go out as one order.
+	 */
+	static bool AreTwins(const UStaticMesh* A, const UStaticMesh* B)
+	{
+		if (!A || !B || A == B || !A->GetRenderData() || !B->GetRenderData()) return false;
+		// Only the number at the end may differ.
+		const FString NameA = A->GetName(), NameB = B->GetName();
+		if (NameA.Len() != NameB.Len() || NameA.LeftChop(1) != NameB.LeftChop(1)) return false;
+		if (A->GetNumTriangles(0) != B->GetNumTriangles(0) || A->GetNumVertices(0) != B->GetNumVertices(0) || A->GetNumSections(0) != B->GetNumSections(0)) return false;
+		if (!A->GetBounds().Origin.Equals(B->GetBounds().Origin, 0.01) || !A->GetBounds().BoxExtent.Equals(B->GetBounds().BoxExtent, 0.01)) return false;
+		for (int32 Slot = 0; Slot < A->GetStaticMaterials().Num(); ++Slot) if (A->GetMaterial(Slot) != B->GetMaterial(Slot)) return false;
+		// Where the points can be read, every one has to match.
+		const FPositionVertexBuffer& PointsA = A->GetRenderData()->LODResources[0].VertexBuffers.PositionVertexBuffer;
+		const FPositionVertexBuffer& PointsB = B->GetRenderData()->LODResources[0].VertexBuffers.PositionVertexBuffer;
+		if (PointsA.GetAllowCPUAccess() && PointsB.GetAllowCPUAccess() && PointsA.GetVertexData() && PointsB.GetVertexData())
+			for (uint32 Point = 0; Point < PointsA.GetNumVertices(); ++Point) if (!PointsA.VertexPosition(Point).Equals(PointsB.VertexPosition(Point), 0.001f)) return false;
+		return true;
+	}
+
+	static void SyncTwins(const FParts& Wheels)
+	{
+		for (auto It = Twinned.CreateIterator(); It; ++It)
+		{
+			UStaticMeshComponent* Wheel = It->Key.Get();
+			if (Wheel && bTwinWheels) continue;
+			if (Wheel && It->Value.IsValid()) Wheel->SetStaticMesh(It->Value.Get());
+			It.RemoveCurrent();
+		}
+		if (!bTwinWheels) return;
+		// The wheels of one rival follow each other in the list.
+		for (int32 First = 0; First < Wheels.Num(); ++First)
+		{
+			UStaticMeshComponent* Lead = Cast<UStaticMeshComponent>(Wheels[First]);
+			if (!Lead || Twinned.Contains(Lead)) continue;
+			for (int32 Next = First + 1; Next < Wheels.Num(); ++Next)
+			{
+				UStaticMeshComponent* Wheel = Cast<UStaticMeshComponent>(Wheels[Next]);
+				if (!Wheel || Wheel->GetOwner() != Lead->GetOwner() || Twinned.Contains(Wheel) || !AreTwins(Lead->GetStaticMesh(), Wheel->GetStaticMesh())) continue;
+				Twinned.Add(Wheel, Wheel->GetStaticMesh());
+				Wheel->SetStaticMesh(Lead->GetStaticMesh());
+			}
+		}
+	}
+
 	/** Changes the wanted parts that still need it, and puts back the ones that are no longer wanted. */
 	static void Match(FKept& Kept, const TSet<UPrimitiveComponent*>& Wanted, TFunctionRef<bool(const UPrimitiveComponent&)> Needs, TFunctionRef<void(UPrimitiveComponent&, bool)> Change)
 	{
@@ -117,6 +166,8 @@ namespace RaceSpeed
 		// The race hides its own things with SetVisibility, so this doesn't get in its way.
 		Match(Hidden, Hide, [](const UPrimitiveComponent& Part) { return !Part.bHiddenInGame; }, [](UPrimitiveComponent& Part, bool bOn) { Part.SetHiddenInGame(bOn); });
 		Match(Shadowless, NoShadow, [](const UPrimitiveComponent& Part) { return Part.CastShadow != 0; }, [](UPrimitiveComponent& Part, bool bOn) { Part.SetCastShadow(!bOn); });
+
+		SyncTwins(Parts.Of[Wheels]);
 
 		// Spectators with lighter versions (Tools/lighten_people.py) only use them when asked. Otherwise they stay at full detail, as before.
 		for (UPrimitiveComponent* Part : Parts.Of[People])
@@ -175,6 +226,7 @@ namespace RaceSpeed
 		const TCHAR* Before = TEXT("As before");
 		Add(Ways, "RaceWheelShadows", TEXT("Race: rivals' wheels and propellers cast no shadow"), Before, TEXT("On"), &bNoWheelShadows);
 		Add(Ways, "RaceBoxShadows", TEXT("Race: item boxes cast no shadow"), Before, TEXT("On"), &bNoBoxShadows);
+		Add(Ways, "RaceTwinWheels", TEXT("Race: a rival's two left wheels share one model, and its two right ones"), Before, TEXT("On"), &bTwinWheels);
 		Add(Ways, "RaceLightPeople", TEXT("Race: far spectators in their lighter versions"), Before, TEXT("On"), &bLightPeople);
 
 		FWorldDelegates::OnWorldTickStart.AddStatic(&Tick);
@@ -220,6 +272,7 @@ namespace RaceSpeed
 			[] { return Counted.IsEmpty() ? FString(TEXT("Enter, then see Saved/Census")) : Counted; });
 		Line(P, TEXT("Rivals' wheels and propellers cast no shadow"), "RaceWheelShadows");
 		Line(P, TEXT("Item boxes cast no shadow"), "RaceBoxShadows");
+		Line(P, TEXT("A rival's wheels share their models"), "RaceTwinWheels");
 		Line(P, TEXT("Far spectators in their lighter versions"), "RaceLightPeople");
 		Line(P, TEXT("Price: hide spectators"), "RaceNoPeople");
 		Line(P, TEXT("Price: hide cones and tires"), "RaceNoLoose");
