@@ -1,0 +1,14 @@
+{
+  "note": "The ski valley. Only what differs from map_settings.json. Goes to Game/Tools/maps. Import with Import-Art.ps1 -Map Ski. There are no plants yet: every tree that gets added later needs a line under plants.",
+  "art": "map-ski/map-ski.blend",
+  "tank_from": "Coast",
+  "sea": false,
+  "gulls": 0,
+  "water_level_m": -50,
+  "geyser_launch_mps": [
+    55.14,
+    -11.49,
+    38.32
+  ],
+  "plants": {}
+}
