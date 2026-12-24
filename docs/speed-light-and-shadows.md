@@ -143,7 +143,6 @@ On the PC, the drawing thread stood still for 3.3 to 3.8 ms while it found out w
 With `SeparateDynamic=1`, the PC saw only moving things cast a shadow. What Unreal 5.9's source says about it, not yet confirmed on the PC:
 
 - **Kept cascades never draw Nanite models.** The engine draws a cascade's ordinary models first and notes that it was drawn in this picture. The Nanite step comes after, asks whether the cascade is being reused, finds that note, and skips it. The maps' scenery is Nanite, moving things aren't.
-- **In the cloud, without Nanite,** a post that stands still kept its shadow with `SeparateDynamic=1`. That fits.
 - **No setting of the kept shadows gets around it.** Turning Nanite off next to them should (`r.Nanite 0`, the switch `NoNanite`): the scenery is then drawn as ordinary models. An older run had that at 0.39 ms less on the card, for 129 more orders.
 - **By the same reading, `SeparateDynamic=0` should lose Nanite scenery too,** but the PC saw all shadows there. So look at a picture of trees and rocks before trusting either.
 
