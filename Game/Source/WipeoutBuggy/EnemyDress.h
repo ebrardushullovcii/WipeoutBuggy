@@ -40,6 +40,8 @@ public:
 	/** With the same place, the same distance version and the same numbers as the surfer. */
 	void Add(const FSurfer& S, int32 Lod, const FTransform& At, const FTransform& Was, TConstArrayView<float> Numbers);
 	void End();
+	/** Visits every gear pool (for sparse active-pool binding). */
+	void ForEachPool(TFunctionRef<void(FInstancePool&)> Fn);
 
 	/** Normal surfers somebody has dressed: who, and how far. 1 is the noodles, 2 is the pot. */
 	TMap<int32, int32> Outfits;

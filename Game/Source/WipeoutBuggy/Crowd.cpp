@@ -83,6 +83,135 @@ ACrowd::ACrowd()
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
 }
 
+void ACrowd::EndPlay(const EEndPlayReason::Type Reason)
+{
+	ActivePools.Reset();
+	bPoolsBound = false;
+	Super::EndPlay(Reason);
+}
+
+void ACrowd::ForEachCrowdPool(TFunctionRef<void(FInstancePool&)> Fn)
+{
+	for (FKind& KindItem : Kinds) for (FLook& LookItem : KindItem.Looks) for (FInstancePool& PoolItem : LookItem.Pools) Fn(PoolItem);
+	for (FKind& KindItem : Kinds) for (FInstancePool& KitPool : KindItem.Kit) Fn(KitPool);
+	for (FKind& KindItem : Kinds) Fn(KindItem.Shade);
+	Fn(Suit);
+	for (FInstancePool& WornPool : WornBits) Fn(WornPool);
+	for (auto& Three : PropBits) for (FInstancePool& PropPool : Three) Fn(PropPool);
+	Newer.Dress.ForEachPool(Fn);
+	Special.ForEachPool(Fn);
+	Fn(StandInBlobs);
+	Fn(StandInCards);
+}
+
+void ACrowd::BindAllCrowdPools()
+{
+	ActivePools.Reset();
+	bLastHideEmpty = FViewCull::bHideEmptyPools;
+	bLastUnregEmpty = FInstancePool::bUnregEmpty;
+	ForEachCrowdPool([this](FInstancePool& PoolItem)
+	{
+		PoolItem.BindActiveList(&ActivePools);
+		if (!PoolItem.Mesh) return;
+		if (!PoolItem.HasShownInstances() && PoolItem.Num() == 0 && !PoolItem.IsDormant())
+		{
+			PoolItem.End();
+		}
+		if (!PoolItem.IsDormant())
+		{
+			PoolItem.MarkActive();
+		}
+	});
+	bPoolsBound = true;
+}
+
+void ACrowd::SyncActivePools()
+{
+	if (!bActivePools)
+	{
+		ActivePools.Reset();
+		ForEachCrowdPool([](FInstancePool& PoolItem) { PoolItem.MarkInactive(); });
+		return;
+	}
+	ActivePools.Reset();
+	bLastHideEmpty = FViewCull::bHideEmptyPools;
+	bLastUnregEmpty = FInstancePool::bUnregEmpty;
+	ForEachCrowdPool([this](FInstancePool& PoolItem)
+	{
+		PoolItem.BindActiveList(&ActivePools);
+		if (PoolItem.Mesh && !PoolItem.IsDormant())
+		{
+			PoolItem.MarkActive();
+		}
+	});
+	bPoolsBound = true;
+}
+
+void ACrowd::BeginCrowdDrawPools()
+{
+	EnsureStandInPools();
+	if (!bActivePools)
+	{
+		for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
+		for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.Begin();
+		for (FKind& K : Kinds) K.Shade.Begin();
+		Suit.Begin();
+		for (FInstancePool& P : WornBits) P.Begin();
+		for (auto& Three : PropBits) for (FInstancePool& P : Three) P.Begin();
+		Newer.Dress.Begin();
+		Special.BeginDraw();
+		if (StandInBlobs.Mesh) StandInBlobs.Begin();
+		if (StandInCards.Mesh) StandInCards.Begin();
+		return;
+	}
+	if (!bPoolsBound) BindAllCrowdPools();
+	const bool bHideNow = FViewCull::bHideEmptyPools;
+	const bool bUnregNow = FInstancePool::bUnregEmpty;
+	if (bHideNow != bLastHideEmpty || bUnregNow != bLastUnregEmpty)
+	{
+		bLastHideEmpty = bHideNow;
+		bLastUnregEmpty = bUnregNow;
+		ForEachCrowdPool([](FInstancePool& PoolItem)
+		{
+			if (!PoolItem.IsInActiveList() && PoolItem.Mesh)
+			{
+				PoolItem.End();
+				if (!PoolItem.IsDormant()) PoolItem.MarkActive();
+			}
+		});
+	}
+	for (FInstancePool* PoolPtr : ActivePools) PoolPtr->Begin();
+}
+
+void ACrowd::EndCrowdDrawPools()
+{
+	if (!bActivePools)
+	{
+		for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
+		for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.End();
+		for (FKind& K : Kinds) K.Shade.End();
+		Suit.End();
+		for (FInstancePool& P : WornBits) P.End();
+		for (auto& Three : PropBits) for (FInstancePool& P : Three) P.End();
+		Newer.Dress.End();
+		Special.EndDraw();
+		if (StandInBlobs.Mesh) StandInBlobs.End();
+		if (StandInCards.Mesh) StandInCards.End();
+		return;
+	}
+	for (int32 PoolIdx = ActivePools.Num() - 1; PoolIdx >= 0; --PoolIdx)
+	{
+		FInstancePool* PoolPtr = ActivePools[PoolIdx];
+		PoolPtr->End();
+		if (PoolPtr->IsDormant())
+		{
+			PoolPtr->MarkInactive();
+			ActivePools.RemoveAtSwap(PoolIdx, EAllowShrinking::No);
+		}
+	}
+	Special.EndDrawPropsOnly();
+}
+
 int32 ACrowd::KindOf(FName Enemy) const
 {
 	const int32 K = Kinds.IndexOfByPredicate([&](const FKind& X) { return X.Name == Enemy; });
@@ -202,6 +331,8 @@ void ACrowd::SyncShadowStandIns()
 
 void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 {
+	ActivePools.Reset();
+	bPoolsBound = false;
 	Round = InRound;
 	Map = InMap;
 	ExtraShadowPools.Reset();
@@ -332,6 +463,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	Newer.Setup(*this, *Round, Meshes);
 	Special.Setup(*this, *Round, Newer.Dress, Meshes);
 	Fresh.Setup(*this, *Round);
+	BindAllCrowdPools();
 }
 
 void ACrowd::MeasureRoads()
@@ -1508,6 +1640,7 @@ void ACrowd::EnsureStandInPools()
 			C->bReceivesDecals = false;
 			Meshes.Add(C);
 			StandInBlobs.Mesh = C;
+			if (bPoolsBound) StandInBlobs.BindActiveList(&ActivePools);
 		}
 	}
 	if (FSpeedLab::bStandInCrowdCards && !StandInCards.Mesh)
@@ -1519,6 +1652,7 @@ void ACrowd::EnsureStandInPools()
 			C->bReceivesDecals = false;
 			Meshes.Add(C);
 			StandInCards.Mesh = C;
+			if (bPoolsBound) StandInCards.BindActiveList(&ActivePools);
 		}
 	}
 }
@@ -1560,17 +1694,7 @@ void ACrowd::Draw(float Dt)
 		return C.Start + (C.bLoop ? FMath::Fmod(T, FMath::Max(Last, 1.f)) : FMath::Min(T, Last));
 	};
 	if (Kinds.IsEmpty() || Kinds[0].Looks.IsEmpty()) return;
-	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
-	for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.Begin();
-	for (FKind& K : Kinds) K.Shade.Begin();
-	Suit.Begin();
-	for (FInstancePool& P : WornBits) P.Begin();
-	for (auto& Three : PropBits) for (FInstancePool& P : Three) P.Begin();
-	Newer.Dress.Begin();
-	Special.BeginDraw();
-	EnsureStandInPools();
-	if (StandInBlobs.Mesh) StandInBlobs.Begin();
-	if (StandInCards.Mesh) StandInCards.Begin();
+	BeginCrowdDrawPools();
 	const bool bNoBoss = FSpeedLab::bNoBosses;
 	const bool bNoGear = FSpeedLab::bNoCrowdGear;
 	const bool bBlobShadows = FSpeedLab::bStandInCrowdBlobs && StandInBlobs.Mesh != nullptr;
@@ -1696,14 +1820,5 @@ void ACrowd::Draw(float Dt)
 		S.WasFrame = B;
 	}
 	if (!bNoBoss) Fresh.Draw();
-	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
-	for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.End();
-	for (FKind& K : Kinds) K.Shade.End();
-	Suit.End();
-	for (FInstancePool& P : WornBits) P.End();
-	for (auto& Three : PropBits) for (FInstancePool& P : Three) P.End();
-	Newer.Dress.End();
-	Special.EndDraw();
-	if (StandInBlobs.Mesh) StandInBlobs.End();
-	if (StandInCards.Mesh) StandInCards.End();
+	EndCrowdDrawPools();
 }

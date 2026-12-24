@@ -747,6 +747,16 @@ void FSpecialEnemies::EndDraw()
 	if (HasNumbers()) DrawProps();
 }
 
+void FSpecialEnemies::EndDrawPropsOnly()
+{
+	if (HasNumbers()) DrawProps();
+}
+
+void FSpecialEnemies::ForEachPool(TFunctionRef<void(FInstancePool&)> Fn)
+{
+	for (TPair<FName, FPiece>& Entry : Pieces) for (FInstancePool& PiecePool : Entry.Value.Pools) Fn(PiecePool);
+}
+
 void FSpecialEnemies::DrawProps()
 {
 	const double Now = Crowd->Clock();

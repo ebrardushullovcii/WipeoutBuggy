@@ -249,8 +249,17 @@ class ACrowd : public AActor
 
 public:
 	ACrowd();
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	void Setup(ARoundGame* InRound, const FRoadMap* InMap);
 	void Clear();
+	/** Live F1 switch: walk only active crowd instance pools per frame instead of all ~471 pools. */
+	static inline bool bActivePools = true;
+	/** Re-syncs sparse active-pool tracking when CrowdActivePools is toggled live in F1. */
+	void SyncActivePools();
+	/** Begins active crowd pools (or all pools when bActivePools is off). */
+	void BeginCrowdDrawPools();
+	/** Ends active crowd pools and retires newly dormant ones (or all pools when bActivePools is off). */
+	void EndCrowdDrawPools();
 
 	FSurfer& Spawn(FName Enemy, int32 Road, float Along, float Off, float HealthScale, float HitScale);
 	/** The clock runs in every picture, also when nobody moves in it. */
@@ -642,6 +651,12 @@ private:
 	FInstancePool StandInBlobs;
 	FInstancePool StandInCards;
 	void EnsureStandInPools();
+	void ForEachCrowdPool(TFunctionRef<void(FInstancePool&)> Fn);
+	void BindAllCrowdPools();
+	TArray<FInstancePool*> ActivePools;
+	bool bPoolsBound = false;
+	bool bLastHideEmpty = true;
+	bool bLastUnregEmpty = false;
 	/** Every look is its own set of up to four meshes, from close up to far away. */
 	struct FLook { FInstancePool Pools[4]; };
 	/** One sort of enemy. All its looks share one skeleton and all clips. */

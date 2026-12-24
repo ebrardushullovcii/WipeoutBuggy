@@ -137,3 +137,9 @@ void FEnemyDress::End()
 	for (FInstancePool& P : Noodles.Pools) P.End();
 	for (FGear& G : Kitchen) for (FInstancePool& P : G.Pools) P.End();
 }
+
+void FEnemyDress::ForEachPool(TFunctionRef<void(FInstancePool&)> Fn)
+{
+	for (FInstancePool& GearPool : Noodles.Pools) Fn(GearPool);
+	for (FGear& GearItem : Kitchen) for (FInstancePool& GearPool : GearItem.Pools) Fn(GearPool);
+}

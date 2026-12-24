@@ -435,17 +435,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const double NearScale = (double)FMath::Max(FSpeedSwitches::CrowdNear, 0.1f);
 	const bool bDoCrowdCull = FViewCull::bCrowdCull && CamCull.bValid;
 
-	for (ACrowd::FKind& K : Crowd.Kinds) for (ACrowd::FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
-	for (ACrowd::FKind& K : Crowd.Kinds) for (FInstancePool& P : K.Kit) P.Begin();
-	for (ACrowd::FKind& K : Crowd.Kinds) K.Shade.Begin();
-	Crowd.Suit.Begin();
-	for (FInstancePool& P : Crowd.WornBits) P.Begin();
-	for (auto& Three : Crowd.PropBits) for (FInstancePool& P : Three) P.Begin();
-	Crowd.Newer.Dress.Begin();
-	Crowd.Special.BeginDraw();
-	Crowd.EnsureStandInPools();
-	if (Crowd.StandInBlobs.Mesh) Crowd.StandInBlobs.Begin();
-	if (Crowd.StandInCards.Mesh) Crowd.StandInCards.Begin();
+	Crowd.BeginCrowdDrawPools();
 	const bool bNoBoss = FSpeedLab::bNoBosses;
 	const bool bNoGear = FSpeedLab::bNoCrowdGear;
 	const bool bBlobShadows = FSpeedLab::bStandInCrowdBlobs && Crowd.StandInBlobs.Mesh != nullptr;
@@ -746,14 +736,5 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	}
 
 	if (!bNoBoss) Crowd.Fresh.Draw();
-	for (ACrowd::FKind& K : Crowd.Kinds) for (ACrowd::FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
-	for (ACrowd::FKind& K : Crowd.Kinds) for (FInstancePool& P : K.Kit) P.End();
-	for (ACrowd::FKind& K : Crowd.Kinds) K.Shade.End();
-	Crowd.Suit.End();
-	for (FInstancePool& P : Crowd.WornBits) P.End();
-	for (auto& Three : Crowd.PropBits) for (FInstancePool& P : Three) P.End();
-	Crowd.Newer.Dress.End();
-	Crowd.Special.EndDraw();
-	if (Crowd.StandInBlobs.Mesh) Crowd.StandInBlobs.End();
-	if (Crowd.StandInCards.Mesh) Crowd.StandInCards.End();
+	Crowd.EndCrowdDrawPools();
 }
