@@ -221,3 +221,71 @@ Estimates are conservative and non-linear (some GPU/CPU gains overlap, so combin
 1. **Settings & CVar Bench Sweep (`perf-free`, as soon as the desktop release finishes):** Test #2 (CSM vs VSM PCSS) and #3 (TSR 200%→100%, `SceneColorFormat=3`, `VolumetricFog=0`, VRS, SSAO, Water SSR, `Streaming.PoolSize`, PSO disk cache) via `perf.sh CVARS=...`, commit verified wins to `DefaultEngine.ini` / `DefaultScalability.ini` + F1 toggles, and disable unused engine plugins in `WipeoutBuggy.uproject`.
 2. **Shipping Build (`perf-free`, waiting on go-ahead so it doesn't collide with the desktop release):** Add the ~25-line Shipping compatibility patch (`-ExecCmds=` CVar parser, `RequestExit` quit, `-Shipping` flag in `Build.ps1`, `bUseUnity=true` for Shipping), pack a Shipping build in the perf folder, verify F1 / F3 / saves / tests, and measure `Development` vs `Shipping` on the 3-repeat yardstick.
 3. **Wait for coordination before any big C++ refactor** on #8 (multithreading) or #7 (installing NVIDIA/AMD plugins).
+
+---
+
+# Round 2 Progress & Round 3 Master Ranking — Breaking Through 300–500 FPS (24 December)
+
+All six agents (`perf-free` R1+R2, `perf-graphics` R1+R2, `perf-towers`, `perf-lab`, `perf-rest`, and the cloud's 60 Hz `FightBeat`) are now unified on **`perf-all`**.
+
+## First Measured Jump on Unified `perf-all` (Editor `Development` Bench — *Before* `FightBeat` 60 Hz & *Before* `Shipping`)
+
+Measured on `perf-all` @ `6df94971` (1920×1080 Ultra, Editor `-game` + `-SpeedCsv` X-ray):
+
+| Scene (Editor Dev bench) | `next` Baseline | `perf-all` (`6df94971`) | Delta (Before `FightBeat` & `Shipping`) | Draw Calls / Tris |
+|---|---:|---:|---:|---:|
+| **`merged_crowd`** (6 merged weapons, 450 surfers, 8 towers) | 73.5 fps (G 9.1 / D 12.5 / GPU 12.8 ms) | **130.4 fps** (1% **90.4**) — G 6.1 / D 7.7 / GPU 6.8 ms | **+77% FPS** (G −3.0, D −4.8, **GPU −6.0 ms**) | 605 DC / 464k tris |
+| **`crowd_700`** (700 surfers, 45 towers) | 62.6 fps (G 16.0 / D 9.4 / GPU 8.8 ms) | **123.5 fps** (1% **65.5**) — G 7.7 / D 7.6 / GPU 7.0 ms | **+97% FPS** (**G −8.3**, D −1.8, GPU −1.8 ms) | 1,812 DC / 470k tris |
+| **`towers_35`** (35 finished towers, 247 surfers) | 85.9 fps (G 11.6 / D 8.4 / GPU 9.3 ms) | **110.8 fps** (1% **58.3**) — G 6.2 / D 8.9 / GPU 7.5 ms | **+29% FPS** (G −5.4, D +0.5, GPU −1.8 ms) | **2,190 DC** / 689k tris |
+
+### What the X-Ray Just Proved (Where Every Remaining Millisecond Lives)
+
+Our own game C++ is already fast (`TickActors = 2.19–3.15 ms`; `surfers_draw = 0.22–0.26 ms`, `towers_move_parts = 0.19–0.24 ms`, `splashes_and_dust = 0.08 ms`, `minimap = 0.06–0.11 ms`). The remaining bottleneck to 300–500 fps is **no longer gameplay loops** — it is **Render Thread submission/occlusion overhead, draw-call multiplication, VSM shadows, and Development/Editor build overhead**:
+
+- **Render Thread (`7.6–8.9 ms` in Editor Dev):**
+  - `RenderOther` + `RenderThreadOther` + `RDG*` = **`3.79–4.39 ms`** (largely Development `STATS`/`CSV`/`RDG_ENABLE_DEBUG`/`DO_CHECK`/Editor overhead — stripped by `Shipping`).
+  - **`EventWait/Visibility` = `1.27–1.79 ms`** + `InitViews_Scene` = `0.16–0.25 ms` (hardware occlusion query readbacks & primitive visibility!).
+  - **`RenderShadows` = `0.67–0.75 ms`** (still running VSM!).
+- **Draw Calls per Frame (`2,190` in `towers_35`, `1,812` in `crowd_700` vs only `605` in `merged_crowd`):**
+  - **`BeginOcclusionTests` = `818.5 DC` (max 1,679!)** in `towers_35` and **`446.0 DC`** in `crowd_700` — the single largest draw-call pass!
+  - **`Basepass` = `460.6 DC`**, **`Prepass` = `385.4 DC`**, **`ShadowDepths` = `332.2 DC`** in `towers_35` — caused by `FTowerArt` splitting ~250 unique tower piece meshes across 100 m × 100 m cells (`(Mesh, Lod, CellX, CellY)`), producing 400–600 1-to-2-instance ISMCs, plus `ATankActor` (51 movable components) and `ABuggyPawn` (29 materials = 69 DC).
+  - **`RenderVelocities` = `207.5 DC`** (`crowd_700`) / **`158.8 DC`** (`merged_crowd`) — separate depth-velocity pass because `r.VelocityOutputPass=0` (default).
+- **Game Thread (`6.1–7.7 ms` in Editor Dev):**
+  - **`EndOfFrameUpdates` = `1.61 ms` avg (`7.88 ms` max)** in `crowd_700` and **`1.17 ms` (`10.08 ms` max)** in `towers_35`.
+  - **`UI` = `0.58–0.74 ms` avg (`19.86 ms` max spike in `towers_35` Frame 998)**.
+  - **`Physics` + `SyncBodies` = `0.52 ms` GT + `0.39–0.70 ms` Workers (spiking `12–25 ms` on workers!)**.
+  - Stray `FlushAsyncLoading` (`2.98 ms` in `merged_crowd` Frame 228).
+- **GPU (`6.8–7.5 ms` on RTX 4060 at 1080p Ultra):**
+  - `BasePass + Prepass + Nanite` = **`2.18–2.99 ms`** (`Basepass` 0.81–1.04, `Prepass` 0.38–0.68, `NaniteVisBuffer` 0.38–0.39, `NaniteBasePass` 0.31–0.58).
+  - `Shadows` = **`1.27–1.62 ms`** (`ShadowDepths` 0.90–1.10, `ShadowProjection` 0.35–0.52 — still VSM!).
+  - `TSR` = **`0.96–1.00 ms`** (down from 2.8 ms after our Round 1 `100%` history!).
+  - `RenderVelocities` = **`0.16–0.35 ms`**, `BeginOcclusionTests` = **`0.16–0.36 ms`**, `SSAO` = **`0.21 ms`**, `SingleLayerWater` = **`0.32–0.40 ms`**.
+
+---
+
+## Round 3 Master Ranking — Directing All Five Agents Toward 300–500 FPS
+
+*Decided OUT by owner/coordinator (not ranked): NVIDIA DLSS (no official UE 5.9 plugin), Frame Generation (adds latency), Forward Shading (loses Nanite/look), flat far surfer billboards (LOD 3 is already 352 tris).*
+
+| Rank | Idea & X-Ray Proof | Target Thread(s) & Est. Savings | Certainty | Work / Risk | Owner |
+|---:|---|---|---|---|---|
+| **1** | **Packaged `Shipping` build of unified `perf-all`** *(packaging `61c1de96` now — strips the `3.8–4.4 ms` `RenderOther`/RDG/stats/checks/Editor wall + cuts binary 367→186 MB for 16 MB L3)* | **Draw:** −2.5 to −4.0 ms<br>**Game:** −2.0 to −3.5 ms (1% low −4 to −8 ms)<br>**GPU:** −0.3 to −0.5 ms | **Very High (95%)** | **In progress / Very Low** | **`perf-free`** (building now) |
+| **2** | **Eliminate the 818-DC Hardware Occlusion Query storm & `1.78 ms` `EventWait/Visibility` stall** *(test `r.AllowOcclusionQueries=0` vs `r.HZBOcclusion=1` + `r.InstanceCulling.OcclusionCull=1` in ABBA; commit winner to `DefaultEngine.ini`)* | **Draw:** −1.0 to −1.8 ms<br>**GPU:** −0.25 to −0.36 ms<br>**Draw Calls:** −446 to −818 DC | **Very High (92%)** | **Tiny / Low** *(verify occluded buildings/hills don't raise BasePass)* | **`perf-lab`** (ABBA) + **`perf-free`** (INI default) |
+| **3** | **Stop `FTowerArt` 100 m cell-splitting & merge non-moving tower/tank pieces** *(1 ISMC per `(Mesh, Lod)` instead of per `(Mesh, Lod, CellX, CellY)`, hide empty pools, mark non-moving pools `Static`/`bReceivesDecals=false`; then merge non-moving pieces per tower in `export_round.py` & `ATankActor`)* | **Draw:** −1.5 to −2.8 ms (`towers_35`, `crowd_700`)<br>**Game (`EndOfFrameUpdates`):** −0.8 to −1.3 ms<br>**Draw Calls:** `2,190` → `< 450` (−80%!) | **Very High (92%)** | **Small** *(drop cell split + hide empty)* → **Med** *(merge static pieces at export)* / **Low** | **`perf-towers`** *(drop cell split now; export merge next)* |
+| **4** | **Switch default shadows from VSM to Tuned CSM (or VSM PCSS + tighter `CrowdShadows`)** *(X-ray shows VSM still costs `1.27–1.62 ms` GPU + `0.75–0.84 ms` RT + `350` DC; also cap 3-LOD enemies so they don't cast infinite-distance shadows)* | **GPU:** −0.7 to −1.2 ms<br>**Draw:** −0.4 to −0.6 ms<br>**Draw Calls:** −150 to −250 DC<br>**VRAM:** −550 MB | **High (90%)** | **Tiny / Low–Med** *(side-by-side shadow check)* | **`perf-graphics`** + **`perf-lab`** (ABBA) |
+| **5** | **Fold separate 207-DC `RenderVelocities` pass into BasePass (`r.VelocityOutputPass=1`) & tune `r.EarlyZPass=1`** *(X-ray shows `Prepass` 285–385 DC / 0.38–0.68 ms + `RenderVelocities` 159–208 DC / 0.29–0.35 ms; requires boot-time `DefaultEngine.ini` + shader check with `M_Crowd`/`SingleLayerWater`)* | **GPU:** −0.5 to −0.9 ms<br>**Draw:** −0.3 to −0.6 ms<br>**Draw Calls:** −400 to −550 DC | **High (85%)** | **Small / Low–Med** *(check TSR velocity & overdraw with `EarlyZPass=1`)* | **`perf-free`** + **`perf-graphics`** |
+| **6** | **Re-import opaque non-2S `M_Crowd`/`M_Prop`/`M_Merged` & water reflection downsample** *(re-import `perf-graphics`'s `ShadowReplace` / opaque shaders + test `r.Water.SingleLayer.Reflection.DownsampleFactor=2` + `RefractionDownsampleFactor=2`)* | **GPU:** −0.6 to −1.2 ms *(BasePass + Prepass + Water)* | **High (85%)** | **Small / Low** *(needs art/shader re-import)* | **`perf-graphics`** (flag when ready for import) |
+| **7** | **Kill remaining 1%-low spikes & new-map regressions** *(find & preload `merged_crowd` Frame 228 `FlushAsyncLoading 2.98 ms`; fix `UI 19.86 ms` spike & 0.7 ms/frame Slate repaint via 60 Hz HUD/text caching; fix `CornTrick.cpp:313` O(N) `FindByPredicate` -> `Crowd().Find(Id)` and `SkiTrick.cpp:313` `bMarkRenderStateDirty=true` -> `FInstancePool::bRebuild`; sleep idle knock physics bodies)* | **Game (1% low / worst):** −3 to −15 ms<br>**Game (avg):** −0.4 to −0.7 ms (`UI` + `Physics`) | **High (88%)** | **Small / Very Low** | **`perf-rest`** *(preload, `CornTrick`, `SkiTrick`, physics)* + **`perf-free`** *(UI repaint cache)* |
+| **8** | **Optional smaller inner picture (`r.ScreenPercentage` 67–77% TSR) in Settings > Picture** *(already wired live in F1 as `EngScreenPct`; cuts BasePass + Prepass + Nanite + SSAO + Water + PostProcess by ~40% on GPU, slightly softer)* | **GPU:** −1.6 to −2.4 ms *(pushes RTX 4060 from ~4.5 ms → ~2.3–2.8 ms = **350–430 fps**!)* | **Very High (95%)** | **Tiny / Very Low** *(optional player setting)* | **`perf-free`** |
+| **9** | **6-Core Parallelism for `CrowdFast::StepCrowd`, `Crowd::Draw`, and `Tower::Think`** *(eliminates the 60 Hz `FightBeat` sim-frame sawtooth on 1% lows once frame time drops below 4 ms, and keeps 1,000–1,500 surfers above 144 fps 1% low)* | **Game (1% low):** −1.5 to −3.0 ms<br>**Game (avg):** −0.5 to −1.0 ms | **High (85%)** | **Medium / Medium** | **`perf-rest`** (crowd) + **`perf-towers`** (towers) |
+| **10** | **Engine-wide LTO + PGO (Source-built UE 5.9 Shipping) & Hero Buggy 29-material atlas** *(final CPU/RT +8–15% multiplier + cuts Buggy 69→12 DC every frame)* | **Game + Draw:** −0.5 to −1.0 ms<br>**Draw Calls:** −55 DC/frame | **High (85%)** | **Large (UE source build) / Low** | **`perf-free`** (LTO/PGO) + art (Buggy) |
+
+### Note on Far-Enemy Logic LOD (Checked Against Gameplay Invariance)
+- **Camera-based enemy AI throttling is ruled out** because who gets hit, who dies, and wave outcomes must never depend on where the player looks.
+- **Distance-from-(car, towers, tank) logic LOD** (purely gameplay-state driven, zero camera dependency) is safe in principle, *but* after `FightBeat` (60 Hz) + `CrowdFast`, `surfers_walk` is already down to **0.52–0.72 ms** avg (and 1 in 4–6 frames at 250–350 fps!). Parallelizing `CrowdFast` (#9) gives bigger 1%-low protection with zero determinism risk.
+
+### Cross-Agent Findings Logged for `perf-rest` / `perf-towers`
+- **`Game/Source/WipeoutBuggy/CornTrick.cpp:313`:** Linear O(N) `Surfers.FindByPredicate` inside loop — replace with O(1) `Crowd().Find(Id)`.
+- **`Game/Source/WipeoutBuggy/SkiTrick.cpp:313`:** `Chairs->BatchUpdateInstancesTransforms(0, Hang, true, true)` hardcodes `bMarkRenderStateDirty = true` every frame — wire to `FInstancePool::bRebuild` (`!bRebuild` fast-path) so Ski map doesn't rebuild chairlift render proxy every frame.
+- **`Game/Source/WipeoutBuggy/TowerArt.cpp`:** Removing the 100 m `(CellX, CellY)` split (relying on UE 5.9 GPUScene per-instance frustum & HZB culling) and hiding empty pools is the single highest-ROI code change left for `towers_35` & `crowd_700` Render Thread draw calls (`2,190` → `< 800` immediately, `< 450` once static tower pieces merge).
+- **`merged_crowd` Frame 228 (`FlushAsyncLoading 2.98 ms`):** One asset still loads synchronously ~1.8 s into `merged_crowd` — check `RoundPreload` coverage for merged weapon hit/evolution effects.
