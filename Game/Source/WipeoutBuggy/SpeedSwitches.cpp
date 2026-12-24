@@ -533,8 +533,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("FarShadow", TEXT("Offscreen"), TEXT("Offscreen: skip far/small shadows"),
 		TEXT("r.Shadow.Virtual.NonNanite.IncludeInCoarsePages=0|r.Shadow.RadiusThreshold=0.04"),
 		{ { TEXT("Off"), 0.f } }, true, false);
+	AddVar("OccQueries", TEXT("Offscreen"), TEXT("Offscreen: hardware occlusion queries off"), TEXT("r.AllowOcclusionQueries"), { { TEXT("Off"), 0.f } }, true, false);
 	AddVar("Hzb", TEXT("Offscreen"), TEXT("Offscreen: HZB occlusion"), TEXT("r.HZBOcclusion"),
-		{ { TEXT("Off (0)"), 0.f }, { TEXT("Approx (1)"), 1.f }, { TEXT("Conservative (2)"), 2.f } }, false, false);
+		{ { TEXT("Off (0)"), 0.f }, { TEXT("Approx (1)"), 1.f }, { TEXT("Conservative (2)"), 2.f } }, true, false);
 
 	// ================================================================ 10. BIG GROUPS TOGETHER
 	AddOff("GroupSurfers", TEXT("Groups"), TEXT("GROUP: all surfers (think+walk+draw+anim+shadow)"), [](bool bOff)
