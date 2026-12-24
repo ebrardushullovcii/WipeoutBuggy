@@ -124,6 +124,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [animals.md](animals.md) | What the animals on the maps do, and how it works |
 | [strips.md](strips.md) | Playing the picture strips for splashes, sand, fire and smoke |
 | [round-save.md](round-save.md) | Saving a round between waves, and "Continue" on the title |
+| [upgrade-book.md](upgrade-book.md) | The page "All upgrades" in the main menu and the pause menu: every merge, weapon, effect, tower and car |
 
 ## Tests and speed
 
