@@ -1,5 +1,6 @@
 // The F1 page "Signs": which signs are on the screen while driving, in a round and in a race.
 #include "CalmScreen.h"
+#include "CrowdArrow.h"
 #include "RaceGameMode.h"
 #include "RoundController.h"
 #include "TunePanel.h"
@@ -18,6 +19,8 @@ namespace SignsPage
 		P.Number(TEXT("Few: how big they are"), TEXT("%"), "SignsSize", 5, 40, 100, 0, [] { return FMath::RoundToDouble(FCalmScreen::Size * 100.0); }, [](double V) { FCalmScreen::Size = float(V / 100.0); }).Starts(65).EveryCar();
 		P.Number(TEXT("Few: how long a sign stays"), TEXT(" s"), "SignsStay", 0.5, 1, 15, 1, [] { return (double)FCalmScreen::Stay; }, [](double V) { FCalmScreen::Stay = float(V); }).Starts(4).EveryCar();
 		P.Number(TEXT("Few: most arrows at the edge"), TEXT(""), "SignsArrows", 1, 0, 3, 0, [] { return (double)FCalmScreen::Arrows; }, [](double V) { FCalmScreen::Arrows = FMath::RoundToInt(V); }).Starts(2).EveryCar();
+		P.Switch(TEXT("Few: arrow to the biggest crowd"), "SignsCrowd", [] { return FCrowdArrow::bOn; }, [](bool b) { FCrowdArrow::bOn = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("Few: it goes when surfers are closer than"), TEXT("m"), "SignsCrowdNear", 5, 20, 200, 0, [] { return (double)FCrowdArrow::Near; }, [](double V) { FCrowdArrow::Near = float(V); }).Starts(60).EveryCar();
 		P.Number(TEXT("Few: throws and trick come from wave"), TEXT(""), "SignsButtonsFrom", 1, 1, 15, 0, [] { return (double)FCalmScreen::ButtonsFrom; }, [](double V) { FCalmScreen::ButtonsFrom = FMath::RoundToInt(V); }).Starts(2).EveryCar();
 		P.Number(TEXT("Few: the small map comes from wave"), TEXT(""), "SignsMapFrom", 1, 1, 15, 0, [] { return (double)FCalmScreen::MapFrom; }, [](double V) { FCalmScreen::MapFrom = FMath::RoundToInt(V); }).Starts(3).EveryCar();
 		static const struct { FCalmScreen::EPiece Piece; const TCHAR* Name; const TCHAR* Key; } Pieces[] = {
