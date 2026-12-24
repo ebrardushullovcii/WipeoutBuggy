@@ -213,7 +213,7 @@ private:
 				TInlineComponentArray<UInstancedStaticMeshComponent*> All(*It);
 				for (UInstancedStaticMeshComponent* M : All) if (M->GetStaticMesh() && M->GetStaticMesh()->GetName() == TEXT("Lever_arm") && M->GetInstanceTransform(0, ArmRest, true)) { Arm = M; break; }
 			}
-			if (Arm) Arm->SetMobility(EComponentMobility::Movable);
+			if (Arm) { Arm->SetMobility(EComponentMobility::Movable); Arm->SetCastShadow(false); }  // shadows of moving things cost the most
 		}
 		if (!IsValid(Arm)) return;
 		const EMapEvent Stage = Home->Clock.Stage;
