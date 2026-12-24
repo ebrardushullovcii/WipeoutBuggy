@@ -194,7 +194,7 @@ public:
 
 	virtual void Draw() override
 	{
-		for (const FShotOut& B : Shots) if (B.bOut) FWeaponStage::Tail(Fx(), B.At, B.Way, 260.f * Shown(B), 26.f * Shown(B), Tone(B.Kind), Tone(B.Kind));
+		for (const FShotOut& B : Shots) if (B.bOut) FWeaponStage::Tail(Fx(), B.At, B.Way, 260.f * Shown(B), 17.f * Shown(B), Tone(B.Kind), Tone(B.Kind));
 		for (FShotOut& B : Shots) if (B.bOut) Put(Baby(B.Kind).Shot, FTransform(Along(B.Way), B.At, FVector(Shown(B))), "Shot_Fly", FMath::Fmod(Clock(), FMath::Max(ClipSeconds(Baby(B.Kind).Shot, "Shot_Fly"), 0.1f)), &B.Memo);
 		for (const FZap& Z : Zaps) Fx().Bolt(Z.From, Z.To, 14.f, Sun, Z.Seed + int32(Clock() * 20.f));
 		for (FDay& D : Days) DrawDay(D);
