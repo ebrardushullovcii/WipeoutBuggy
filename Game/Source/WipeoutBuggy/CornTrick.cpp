@@ -310,7 +310,7 @@ private:
 		return false;
 	}
 
-	FSurfer* Find(int32 Id) const { return Crowd().Surfers.FindByPredicate([Id](const FSurfer& S) { return S.Id == Id && !S.bDead; }); }
+	FSurfer* Find(int32 Id) const { return Crowd().Find(Id); }
 	void Untie(FSurfer& S) const { S.Tilt = 0.f; if (S.Mood == ESurferMood::Held) Crowd().LetGo(S, FVector(0, 0, 420)); }
 
 	/** In at the front, out at the back a second later, and then they roll downhill for a while. */

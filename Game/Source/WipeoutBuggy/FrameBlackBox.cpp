@@ -1,12 +1,168 @@
 #include "FrameBlackBox.h"
+#include "Async/Async.h"
 #include "Dom/JsonObject.h"
 #include "DynamicRHI.h"
 #include "HAL/PlatformMemory.h"
+#include "HAL/PlatformProcess.h"
 #include "Misc/App.h"
+#include "Misc/Paths.h"
+#include "Misc/ScopeLock.h"
 #include "RHIStats.h"
 #include "RenderTimer.h"
 #include "ShaderPipelineCache.h"
 #include "UObject/UObjectGlobals.h"
+#include <atomic>
+
+#if PLATFORM_WINDOWS
+#include "Windows/AllowWindowsPlatformTypes.h"
+#include "Windows/WindowsHWrapper.h"
+#include <pdh.h>
+#include <pdhmsg.h>
+#include <stdlib.h>
+#include <wchar.h>
+
+namespace BlackBoxWinPdh
+{
+	using FPdhOpenQueryW = PDH_STATUS(WINAPI*)(LPCWSTR, DWORD_PTR, PDH_HQUERY*);
+	using FPdhAddEnglishCounterW = PDH_STATUS(WINAPI*)(PDH_HQUERY, LPCWSTR, DWORD_PTR, PDH_HCOUNTER*);
+	using FPdhCollectQueryData = PDH_STATUS(WINAPI*)(PDH_HQUERY);
+	using FPdhGetFormattedCounterArrayW = PDH_STATUS(WINAPI*)(PDH_HCOUNTER, DWORD, LPDWORD, LPDWORD, PPDH_FMT_COUNTERVALUE_ITEM_W);
+	using FPdhCloseQuery = PDH_STATUS(WINAPI*)(PDH_HQUERY);
+
+	struct FState
+	{
+		HMODULE Dll = nullptr;
+		PDH_HQUERY Query = nullptr;
+		PDH_HCOUNTER Counter = nullptr;
+		FPdhOpenQueryW OpenQuery = nullptr;
+		FPdhAddEnglishCounterW AddCounter = nullptr;
+		FPdhCollectQueryData Collect = nullptr;
+		FPdhGetFormattedCounterArrayW GetArray = nullptr;
+		FPdhCloseQuery CloseQuery = nullptr;
+		bool bInitDone = false;
+		bool bPrimed = false;
+	};
+	static FState State;
+
+	static bool EnsureInit()
+	{
+		if (State.bInitDone) return State.Query != nullptr && State.Counter != nullptr;
+		State.bInitDone = true;
+		State.Dll = ::LoadLibraryW(L"pdh.dll");
+		if (!State.Dll) return false;
+		State.OpenQuery = reinterpret_cast<FPdhOpenQueryW>(::GetProcAddress(State.Dll, "PdhOpenQueryW"));
+		State.AddCounter = reinterpret_cast<FPdhAddEnglishCounterW>(::GetProcAddress(State.Dll, "PdhAddEnglishCounterW"));
+		State.Collect = reinterpret_cast<FPdhCollectQueryData>(::GetProcAddress(State.Dll, "PdhCollectQueryData"));
+		State.GetArray = reinterpret_cast<FPdhGetFormattedCounterArrayW>(::GetProcAddress(State.Dll, "PdhGetFormattedCounterArrayW"));
+		State.CloseQuery = reinterpret_cast<FPdhCloseQuery>(::GetProcAddress(State.Dll, "PdhCloseQuery"));
+		if (!State.OpenQuery || !State.AddCounter || !State.Collect || !State.GetArray || !State.CloseQuery) return false;
+		if (State.OpenQuery(nullptr, 0, &State.Query) != ERROR_SUCCESS) { State.Query = nullptr; return false; }
+		if (State.AddCounter(State.Query, L"\\GPU Engine(*)\\Utilization Percentage", 0, &State.Counter) != ERROR_SUCCESS)
+		{
+			State.CloseQuery(State.Query);
+			State.Query = nullptr;
+			State.Counter = nullptr;
+			return false;
+		}
+		return true;
+	}
+
+	static void Close()
+	{
+		if (State.Query && State.CloseQuery) State.CloseQuery(State.Query);
+		State.Query = nullptr;
+		State.Counter = nullptr;
+		if (State.Dll) ::FreeLibrary(State.Dll);
+		State.Dll = nullptr;
+		State.bInitDone = false;
+		State.bPrimed = false;
+	}
+
+	static void QueryProcessImagePath(uint32 TargetPid, wchar_t* OutBuf, uint32 BufChars)
+	{
+		if (!OutBuf || BufChars == 0) return;
+		OutBuf[0] = L'\0';
+		HANDLE ProcHandle = ::OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, static_cast<DWORD>(TargetPid));
+		if (!ProcHandle) return;
+		DWORD Len = static_cast<DWORD>(BufChars);
+		if (!::QueryFullProcessImageNameW(ProcHandle, 0, OutBuf, &Len)) OutBuf[0] = L'\0';
+		::CloseHandle(ProcHandle);
+	}
+
+	struct FSampleResult
+	{
+		bool bValid = false;
+		float TotalOther3dPct = 0.f;
+		uint32 TopPid = 0;
+		float TopPidPct = 0.f;
+	};
+
+	static FSampleResult PollOtherGpu3d()
+	{
+		FSampleResult Res;
+		if (!EnsureInit()) return Res;
+		if (State.Collect(State.Query) != ERROR_SUCCESS) return Res;
+		if (!State.bPrimed) { State.bPrimed = true; return Res; }
+
+		DWORD BufBytes = 0, ItemCount = 0;
+		const PDH_STATUS SizeSt = State.GetArray(State.Counter, PDH_FMT_DOUBLE, &BufBytes, &ItemCount, nullptr);
+		if (SizeSt != static_cast<PDH_STATUS>(PDH_MORE_DATA) || BufBytes == 0 || ItemCount == 0) return Res;
+
+		unsigned char* RawMem = static_cast<unsigned char*>(::HeapAlloc(::GetProcessHeap(), HEAP_ZERO_MEMORY, BufBytes));
+		if (!RawMem) return Res;
+
+		auto* Items = reinterpret_cast<PPDH_FMT_COUNTERVALUE_ITEM_W>(RawMem);
+		const PDH_STATUS ReadSt = State.GetArray(State.Counter, PDH_FMT_DOUBLE, &BufBytes, &ItemCount, Items);
+		if (ReadSt == ERROR_SUCCESS)
+		{
+			const uint32 SelfPid = static_cast<uint32>(::GetCurrentProcessId());
+			struct FPidSum { uint32 Pid; double Pct; };
+			FPidSum Pids[64] = {};
+			int32 NumPids = 0;
+			double SumAll = 0.0;
+
+			for (DWORD Idx = 0; Idx < ItemCount; ++Idx)
+			{
+				if (Items[Idx].FmtValue.CStatus != ERROR_SUCCESS || !Items[Idx].szName) continue;
+				const double Val = Items[Idx].FmtValue.doubleValue;
+				if (Val <= 0.25) continue;
+				const wchar_t* Inst = Items[Idx].szName;
+				// Check for "engtype_3D" or "engtype_3d"
+				const wchar_t* EngPtr = wcsstr(Inst, L"engtype_");
+				if (!EngPtr) continue;
+				if (!((EngPtr[8] == L'3') && (EngPtr[9] == L'D' || EngPtr[9] == L'd') && (EngPtr[10] == L'\0' || EngPtr[10] == L'_'))) continue;
+				const wchar_t* PidPtr = wcsstr(Inst, L"pid_");
+				if (!PidPtr) continue;
+				const uint32 EntryPid = static_cast<uint32>(_wtoi(PidPtr + 4));
+				if (EntryPid == 0 || EntryPid == SelfPid) continue;
+				SumAll += Val;
+				bool bFound = false;
+				for (int32 p = 0; p < NumPids; ++p)
+				{
+					if (Pids[p].Pid == EntryPid) { Pids[p].Pct += Val; bFound = true; break; }
+				}
+				if (!bFound && NumPids < 64) { Pids[NumPids++] = { EntryPid, Val }; }
+			}
+
+			Res.bValid = true;
+			Res.TotalOther3dPct = static_cast<float>(SumAll > 100.0 ? 100.0 : SumAll);
+			for (int32 p = 0; p < NumPids; ++p)
+			{
+				if (Pids[p].Pct > Res.TopPidPct)
+				{
+					Res.TopPidPct = static_cast<float>(Pids[p].Pct);
+					Res.TopPid = Pids[p].Pid;
+				}
+			}
+		}
+
+		::HeapFree(::GetProcessHeap(), 0, RawMem);
+		return Res;
+	}
+}
+
+#include "Windows/HideWindowsPlatformTypes.h"
+#endif
 
 namespace BlackBoxLocal
 {
@@ -20,10 +176,68 @@ namespace BlackBoxLocal
 		const int32 Mid = Vals.Num() / 2;
 		return (Vals.Num() % 2 == 1) ? Vals[Mid] : 0.5f * (Vals[Mid - 1] + Vals[Mid]);
 	}
+
+	// ---- Zero-GameThread-cost background GPU contention sampler
+	static std::atomic<bool> bBgGpuRunning{ false };
+	static std::atomic<bool> bBgGpuShutdown{ false };
+	static std::atomic<float> LatestBgGpuPct{ 0.f };
+	static FCriticalSection BgGpuPollLock;
+	static FCriticalSection BgGpuResultLock;
+	static FString LatestBgGpuApp;
+
+	static void SampleBgGpuWorker()
+	{
+		FScopeLock Guard(&BgGpuPollLock);
+		if (bBgGpuShutdown.load()) return;
+#if PLATFORM_WINDOWS
+		const BlackBoxWinPdh::FSampleResult Sample = BlackBoxWinPdh::PollOtherGpu3d();
+		if (!Sample.bValid) return;
+
+		FString TopLabel;
+		if (Sample.TotalOther3dPct >= 3.f && Sample.TopPid != 0)
+		{
+			wchar_t PathBuf[512] = {};
+			BlackBoxWinPdh::QueryProcessImagePath(Sample.TopPid, PathBuf, 512);
+			const FString BaseName = PathBuf[0] ? FPaths::GetBaseFilename(FString(PathBuf)) : FString::Printf(TEXT("pid_%u"), Sample.TopPid);
+			TopLabel = FString::Printf(TEXT("%s (%.0f%%)"), *BaseName, Sample.TopPidPct);
+		}
+		LatestBgGpuPct.store(Sample.TotalOther3dPct);
+		FScopeLock ResGuard(&BgGpuResultLock);
+		LatestBgGpuApp = TopLabel;
+#endif
+	}
+
+	static void ShutdownBgGpu()
+	{
+		bBgGpuShutdown.store(true);
+		FScopeLock Guard(&BgGpuPollLock);
+#if PLATFORM_WINDOWS
+		BlackBoxWinPdh::Close();
+#endif
+	}
+
+	static void KickBgGpuSampleIfIdle()
+	{
+		if (bBgGpuShutdown.load()) return;
+		bool bExpected = false;
+		if (!bBgGpuRunning.compare_exchange_strong(bExpected, true)) return;
+		Async(EAsyncExecution::ThreadPool, []
+		{
+			SampleBgGpuWorker();
+			bBgGpuRunning.store(false);
+		});
+	}
+
+	static FString CopyLatestBgGpuApp()
+	{
+		FScopeLock Guard(&BgGpuResultLock);
+		return LatestBgGpuApp;
+	}
 }
 
 void FFrameBlackBox::RegisterDelegates()
 {
+	BlackBoxLocal::bBgGpuShutdown.store(false);
 	if (!PreGcHandle.IsValid())
 	{
 		PreGcHandle = FCoreUObjectDelegates::GetPreGarbageCollectDelegate().AddLambda([]
@@ -57,6 +271,7 @@ void FFrameBlackBox::UnregisterDelegates()
 		FCoreUObjectDelegates::GetPostGarbageCollect().Remove(PostGcHandle);
 		PostGcHandle.Reset();
 	}
+	BlackBoxLocal::ShutdownBgGpu();
 }
 
 void FFrameBlackBox::NoteEvent(EBlackBoxEvent Event)
@@ -83,6 +298,10 @@ void FFrameBlackBox::Reset()
 	TotalFrameMs = 0.0;
 	Under60 = Under100 = Under144 = 0;
 	TotalSpikes = 0;
+	BgGpuBusyFrames = 0;
+	MaxBgGpuPct = 0.f;
+	MaxBgGpuApp.Reset();
+	NextBgGpuKick = 0.0;
 	WorstFrameMs = 0.f;
 	WorstReason.Reset();
 	WorstMoments.Reset();
@@ -114,6 +333,16 @@ bool FFrameBlackBox::RecordFrame(const FBlackBoxInput& In, float HardSlowMs, FBl
 	if (ShaderLeft > 0 || ShaderLeft != LastShaderPending) EvMask |= uint16(EBlackBoxEvent::Shader);
 	LastShaderPending = ShaderLeft;
 	if (In.bPaused) EvMask |= uint16(EBlackBoxEvent::Menu);
+
+	// Poll other apps' GPU 3D usage on a worker thread every 5s (0.000 ms GameThread cost).
+	const double WallNow = FPlatformTime::Seconds();
+	if (WallNow >= NextBgGpuKick)
+	{
+		NextBgGpuKick = WallNow + 5.0;
+		BlackBoxLocal::KickBgGpuSampleIfIdle();
+	}
+	const float BgGpuNow = BlackBoxLocal::LatestBgGpuPct.load();
+	if (BgGpuNow >= 5.f) EvMask |= uint16(EBlackBoxEvent::BgGpu);
 
 	// Amortize OS memory query (every 16 frames) so normal frames stay < 0.005 ms.
 	float CurMemMb = LastMemMb;
@@ -156,6 +385,7 @@ bool FFrameBlackBox::RecordFrame(const FBlackBoxInput& In, float HardSlowMs, FBl
 	Slot.ShaderPending = int32(ShaderLeft);
 	Slot.MemUsedMb = CurMemMb;
 	Slot.MemDeltaMb = MemDeltaMb;
+	Slot.BgGpuPct = BgGpuNow;
 	Slot.Events = EvMask;
 
 	const FBlackBoxFrame Snapshot = Slot;
@@ -170,6 +400,15 @@ bool FFrameBlackBox::RecordFrame(const FBlackBoxInput& In, float HardSlowMs, FBl
 	if (FrameMs > 16.667f) ++Under60;
 	if (FrameMs > 10.0f) ++Under100;
 	if (FrameMs > 6.944f) ++Under144;
+	if (BgGpuNow >= 5.f)
+	{
+		++BgGpuBusyFrames;
+		if (BgGpuNow > MaxBgGpuPct)
+		{
+			MaxBgGpuPct = BgGpuNow;
+			MaxBgGpuApp = BlackBoxLocal::CopyLatestBgGpuApp();
+		}
+	}
 	const int32 Bucket = FMath::Clamp(FMath::FloorToInt(FrameMs * 2.f), 0, HistBuckets - 1);
 	++Hist[Bucket];
 
@@ -321,6 +560,11 @@ void FFrameBlackBox::DiagnoseSpike(const FBlackBoxFrame& Cur, FBlackBoxMoment& O
 	{
 		Reasons.Add(FString::Printf(TEXT("mem +%.0f MB"), Cur.MemDeltaMb));
 	}
+	if (Cur.BgGpuPct >= 5.f)
+	{
+		Out.BgGpuApp = BlackBoxLocal::CopyLatestBgGpuApp();
+		Reasons.Add(FString::Printf(TEXT("bg_gpu %.0f%%%s%s"), Cur.BgGpuPct, Out.BgGpuApp.IsEmpty() ? TEXT("") : TEXT(" "), *Out.BgGpuApp));
+	}
 	const uint16 GameEv = Cur.Events & uint16(EBlackBoxEvent::Wave | EBlackBoxEvent::Boss | EBlackBoxEvent::Chest | EBlackBoxEvent::Merge | EBlackBoxEvent::Evolution);
 	if (GameEv != 0)
 	{
@@ -389,6 +633,7 @@ FString FFrameBlackBox::FormatEvents(uint16 Mask)
 	if (Mask & uint16(EBlackBoxEvent::Shader)) Names.Add(TEXT("shader"));
 	if (Mask & uint16(EBlackBoxEvent::GC)) Names.Add(TEXT("gc"));
 	if (Mask & uint16(EBlackBoxEvent::Menu)) Names.Add(TEXT("menu"));
+	if (Mask & uint16(EBlackBoxEvent::BgGpu)) Names.Add(TEXT("bg_gpu"));
 	return FString::Join(Names, TEXT(","));
 }
 
@@ -413,6 +658,11 @@ TSharedRef<FJsonObject> FFrameBlackBox::MomentToJson(const FBlackBoxMoment& M)
 	O->SetNumberField(TEXT("wait_ms"), R1(F.WaitMs));
 	O->SetNumberField(TEXT("unnamed_ms"), R1(F.UnnamedMs));
 	if (F.GcMs > 0.f) O->SetNumberField(TEXT("gc_ms"), R1(F.GcMs));
+	if (F.BgGpuPct >= 5.f)
+	{
+		O->SetNumberField(TEXT("bg_gpu_pct"), R1(F.BgGpuPct));
+		if (!M.BgGpuApp.IsEmpty()) O->SetStringField(TEXT("bg_gpu_app"), M.BgGpuApp);
+	}
 	O->SetStringField(TEXT("top_part"), M.TopPart);
 	O->SetNumberField(TEXT("top_part_ms"), R2(M.TopPartMs));
 
@@ -472,6 +722,12 @@ void FFrameBlackBox::WriteRoundSummary(FJsonObject& Into) const
 	Spread->SetNumberField(TEXT("pct_under_60_fps"), R2(100.0 * Under60 / TotalFrames));
 	Spread->SetNumberField(TEXT("pct_under_100_fps"), R2(100.0 * Under100 / TotalFrames));
 	Spread->SetNumberField(TEXT("pct_under_144_fps"), R2(100.0 * Under144 / TotalFrames));
+	if (MaxBgGpuPct >= 5.f)
+	{
+		Spread->SetNumberField(TEXT("bg_gpu_max_pct"), R1(MaxBgGpuPct));
+		Spread->SetNumberField(TEXT("bg_gpu_busy_pct"), R2(100.0 * BgGpuBusyFrames / TotalFrames));
+		if (!MaxBgGpuApp.IsEmpty()) Spread->SetStringField(TEXT("bg_gpu_top_app"), MaxBgGpuApp);
+	}
 
 	// Compact 10-band frame-time distribution
 	static constexpr float Edges[10] = { 4.f, 7.f, 10.f, 14.f, 17.f, 25.f, 40.f, 70.f, 120.f, 1e9f };
@@ -506,8 +762,15 @@ FString FFrameBlackBox::StatusText() const
 	if (TotalFrames <= 0) return TEXT("waiting for active wave");
 	const float AvgMs = float(TotalFrameMs / TotalFrames);
 	const float Low1Ms = PercentileMs(0.99f);
-	return FString::Printf(TEXT("avg %.0f fps, 1%% %.0f fps | %d spikes, worst %.0f ms (%s)"),
+	const float CurBgGpu = BlackBoxLocal::LatestBgGpuPct.load();
+	FString BgNote;
+	if (CurBgGpu >= 5.f)
+	{
+		const FString AppName = BlackBoxLocal::CopyLatestBgGpuApp();
+		BgNote = FString::Printf(TEXT(" | BG GPU %.0f%%%s%s"), CurBgGpu, AppName.IsEmpty() ? TEXT("") : TEXT(" "), *AppName);
+	}
+	return FString::Printf(TEXT("avg %.0f fps, 1%% %.0f fps | %d spikes, worst %.0f ms (%s)%s"),
 		AvgMs > 0.f ? 1000.f / AvgMs : 0.f,
 		Low1Ms > 0.f ? 1000.f / Low1Ms : 0.f,
-		TotalSpikes, WorstFrameMs, WorstReason.IsEmpty() ? TEXT("none") : *WorstReason.Left(42));
+		TotalSpikes, WorstFrameMs, WorstReason.IsEmpty() ? TEXT("none") : *WorstReason.Left(42), *BgNote);
 }

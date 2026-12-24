@@ -7,6 +7,7 @@
 #include "Crowd.h"
 #include "EngineUtils.h"
 #include "FxField.h"
+#include "InstancePool.h"
 #include "MapActors.h"
 #include "MapTrick.h"
 #include "RoundGame.h"
@@ -310,7 +311,7 @@ private:
 			const float Yaw = FRotator::ClampAxis(B.Rotator().Yaw - A.Rotator().Yaw + 1.) - 1.;
 			Hang.Emplace(FQuat(FVector::UpVector, FMath::DegreesToRadians(Yaw * ChairShare)) * A.GetRotation(), FMath::Lerp(A.GetLocation(), B.GetLocation(), ChairShare), A.GetScale3D());
 		}
-		Chairs->BatchUpdateInstancesTransforms(0, Hang, true, true);
+		Chairs->BatchUpdateInstancesTransforms(0, Hang, true, FInstancePool::bRebuild, true);
 	}
 
 	/** Which chair's place each one left last. */

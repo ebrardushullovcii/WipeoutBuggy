@@ -34,6 +34,10 @@ def find_insights(explicit=None):
     raise FileNotFoundError("UnrealInsights.exe not found (set --insights or UE_ROOT)")
 
 
+def norm_path(p):
+    return os.path.abspath(p).replace("\\", "/")
+
+
 def run_insights(insights_exe, trace_path, commands, log_path):
     rsp_path = log_path + ".rsp"
     with open(rsp_path, "w", encoding="utf-8", newline="\n") as fh:
@@ -41,11 +45,11 @@ def run_insights(insights_exe, trace_path, commands, log_path):
             fh.write(cmd + "\n")
     args = [
         insights_exe,
-        f"-OpenTraceFile={os.path.abspath(trace_path)}",
-        f"-ABSLOG={os.path.abspath(log_path)}",
+        f"-OpenTraceFile={norm_path(trace_path)}",
+        f"-ABSLOG={norm_path(log_path)}",
         "-AutoQuit",
         "-NoUI",
-        f"-ExecOnAnalysisCompleteCmd=@={os.path.abspath(rsp_path)}",
+        f"-ExecOnAnalysisCompleteCmd=@={norm_path(rsp_path)}",
         "-log",
     ]
     res = subprocess.run(args, capture_output=True, text=True, timeout=300)
@@ -101,8 +105,8 @@ def parse_timer_stats(path, num_frames):
         count = parse_int(r, "Count", "InstanceCount", "Calls")
         incl_s = parse_float(r, "TotalInclTime", "Incl", "InclusiveTotal", "TotalInclusiveTime")
         excl_s = parse_float(r, "TotalExclTime", "Excl", "ExclusiveTotal", "TotalExclusiveTime")
-        max_s = parse_float(r, "MaxInclTime", "Max", "MaxInclusiveTime")
-        avg_s = parse_float(r, "AvgInclTime", "Average", "AvgInclusiveTime")
+        max_s = parse_float(r, "I.Max", "MaxInclTime", "Max", "MaxInclusiveTime", "E.Max")
+        avg_s = parse_float(r, "I.Avg", "AvgInclTime", "Average", "AvgInclusiveTime", "E.Avg")
         # UE Insights exports seconds in ExportTimerStatistics
         out.append({
             "name": name,
@@ -157,13 +161,15 @@ def bucket_summary(timers):
 def analyze_trace(trace_path, insights_exe, start_time=None, end_time=None, top_n=18, slow_count=10):
     tmp = tempfile.mkdtemp(prefix="wb_xray_")
     try:
-        threads_csv = os.path.join(tmp, "threads.csv")
-        ticks_csv = os.path.join(tmp, "game_ticks.csv")
+        threads_csv = norm_path(os.path.join(tmp, "threads.csv"))
+        ticks_csv = norm_path(os.path.join(tmp, "game_ticks.csv"))
+        ticks_fallback_csv = norm_path(os.path.join(tmp, "game_ticks_fb.csv"))
 
-        # Pass 1a: discover threads and GameThread frame ticks to auto-detect steady-state window if not specified
+        # Pass 1a: discover threads and frame timings to auto-detect steady-state window if not specified
         cmds_1a = [
             f'TimingInsights.ExportThreads "{threads_csv}"',
-            f'TimingInsights.ExportTimingEvents "{ticks_csv}" -columns="StartTime,EndTime,Duration" -threads="GameThread" -timers="FEngineLoop::Tick"',
+            f'TimingInsights.ExportTimingEvents "{ticks_csv}" -columns="StartTime,EndTime,Duration" -threads="Game Frames"',
+            f'TimingInsights.ExportTimingEvents "{ticks_fallback_csv}" -columns="StartTime,EndTime,Duration" -threads="GameThread" -timers="FEngineLoop::Tick"',
         ]
         run_insights(insights_exe, trace_path, cmds_1a, os.path.join(tmp, "pass1a.log"))
 
@@ -171,6 +177,8 @@ def analyze_trace(trace_path, insights_exe, start_time=None, end_time=None, top_
         thread_names = [parse_str(r, "Name", "ThreadName") for r in threads if parse_str(r, "Name", "ThreadName")]
 
         tick_rows = read_delimited(ticks_csv)
+        if not tick_rows:
+            tick_rows = read_delimited(ticks_fallback_csv)
         frames = []
         for idx, r in enumerate(tick_rows):
             st = parse_float(r, "StartTime")
@@ -216,12 +224,16 @@ def analyze_trace(trace_path, insights_exe, start_time=None, end_time=None, top_
         # Pick 10 slowest frames inside the measurement window
         slowest = sorted(win_frames, key=lambda x: -x[3])[:slow_count]
 
+        # Pick exact GPU graphics track if present (UE 5.9 exposes GPU0-Graphics0 alongside GPU1/GPU2)
+        gpu_pattern = "GPU0-Graphics0" if "GPU0-Graphics0" in thread_names else "GPU1" if "GPU1" in thread_names else "GPU*"
+        render_pattern = next((t for t in thread_names if t.startswith("RenderThread")), "RenderThread*")
+
         # Pass 1b: export per-thread timer statistics in the steady-state window AND events for the 10 slowest frames
         stats_files = {
-            "GameThread": (os.path.join(tmp, "stats_game.csv"), "GameThread"),
-            "RenderThread": (os.path.join(tmp, "stats_render.csv"), "RenderThread*"),
-            "RHIThread": (os.path.join(tmp, "stats_rhi.csv"), "RHIThread*"),
-            "GPU": (os.path.join(tmp, "stats_gpu.csv"), "GPU*"),
+            "GameThread": (norm_path(os.path.join(tmp, "stats_game.csv")), "GameThread"),
+            "RenderThread": (norm_path(os.path.join(tmp, "stats_render.csv")), render_pattern),
+            "RHIThread": (norm_path(os.path.join(tmp, "stats_rhi.csv")), "RHIThread"),
+            "GPU": (norm_path(os.path.join(tmp, "stats_gpu.csv")), gpu_pattern),
         }
         cmds_1b = []
         time_args = f"-startTime={win_start:.4f} -endTime={win_end:.4f}" if frames else ""
@@ -230,21 +242,35 @@ def analyze_trace(trace_path, insights_exe, start_time=None, end_time=None, top_
 
         slow_event_files = []
         for rank, (fidx, st, en, dur_ms) in enumerate(slowest):
-            ev_csv = os.path.join(tmp, f"slow_{rank}.csv")
+            ev_csv = norm_path(os.path.join(tmp, f"slow_{rank}.csv"))
             slow_event_files.append((rank, fidx, st, en, dur_ms, ev_csv))
             # Slightly pad window to catch the matching Render/GPU pass for this frame
             cmds_1b.append(
                 f'TimingInsights.ExportTimingEvents "{ev_csv}" '
                 f'-columns="ThreadName,TimerName,StartTime,EndTime,Duration,Depth" '
-                f'-threads="GameThread,RenderThread*,RHIThread*,GPU*" '
+                f'-threads="GameThread,{render_pattern},RHIThread,{gpu_pattern}" '
                 f'-startTime={st:.6f} -endTime={en + 0.005:.6f}'
             )
 
         run_insights(insights_exe, trace_path, cmds_1b, os.path.join(tmp, "pass1b.log"))
 
         per_thread = {}
+        raw_by_label = {}
         for label, (out_csv, _) in stats_files.items():
-            timers = parse_timer_stats(out_csv, num_frames)
+            raw_by_label[label] = parse_timer_stats(out_csv, num_frames)
+
+        # UE 5.9 ExportTimerStatistics always appends GPU track timers alongside CPU threads;
+        # strip exact GPU-track duplicates from CPU thread tables so each thread stays 100% pure.
+        gpu_sigs = {
+            (t["name"], t["count"], round(t["excl_total_ms"], 2), round(t["incl_total_ms"], 2))
+            for t in raw_by_label.get("GPU", [])
+        }
+        for label, timers in raw_by_label.items():
+            if label != "GPU" and gpu_sigs:
+                timers = [
+                    t for t in timers
+                    if (t["name"], t["count"], round(t["excl_total_ms"], 2), round(t["incl_total_ms"], 2)) not in gpu_sigs
+                ]
             by_excl = sorted(timers, key=lambda x: -x["excl_per_frame_ms"])[:top_n]
             by_incl = sorted(timers, key=lambda x: -x["incl_per_frame_ms"])[:top_n]
             per_thread[label] = {

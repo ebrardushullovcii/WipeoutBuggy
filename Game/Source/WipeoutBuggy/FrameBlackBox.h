@@ -18,6 +18,7 @@ enum class EBlackBoxEvent : uint16
 	Shader    = 1 << 6,
 	GC        = 1 << 7,
 	Menu      = 1 << 8,
+	BgGpu     = 1 << 9,
 };
 ENUM_CLASS_FLAGS(EBlackBoxEvent);
 
@@ -50,6 +51,7 @@ struct FBlackBoxFrame
 	int32 ShaderPending = 0;
 	float MemUsedMb = 0.f;
 	float MemDeltaMb = 0.f;
+	float BgGpuPct = 0.f;
 	uint16 Events = 0;
 };
 
@@ -64,6 +66,7 @@ struct FBlackBoxMoment
 	int32 BurstFrames = 1;
 	FString Reason;
 	FString TopPart;
+	FString BgGpuApp;
 	float TopPartMs = 0.f;
 	float TopPartDeltaMs = 0.f;
 };
@@ -158,6 +161,10 @@ private:
 	double TotalFrameMs = 0.0;
 	int32 Under60 = 0, Under100 = 0, Under144 = 0;
 	int32 TotalSpikes = 0;
+	int32 BgGpuBusyFrames = 0;
+	float MaxBgGpuPct = 0.f;
+	FString MaxBgGpuApp;
+	double NextBgGpuKick = 0.0;
 	float WorstFrameMs = 0.f;
 	FString WorstReason;
 

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-speed_map.py: Generates docs/speed-map.md from the newest benchmark, cost-map, X-ray, and A/B compare results.
+speed_map.py: Generates docs/speed-map.md from the newest perf-all switch comparisons,
+ABBA cost maps, fullscreen vs. offscreen checks, scene baselines, and X-ray breakdowns.
 
 Usage:
-  python Game/Tools/speed_map.py --results D:/UnrealSetup/perf/results --traces D:/UnrealSetup/perf/traces --out docs/speed-map.md
+  python Game/Tools/speed_map.py --results <results-dir> --traces <traces-dir> --out docs/speed-map.md
 """
 import argparse
 import datetime
@@ -24,14 +25,6 @@ def git_info(repo_dir):
         "branch": run(["git", "rev-parse", "--abbrev-ref", "HEAD"]),
         "subject": run(["git", "log", "-1", "--format=%s"]),
     }
-
-
-def latest_matching(folder, pattern):
-    files = glob.glob(os.path.join(folder, pattern))
-    if not files:
-        return None
-    files.sort(key=lambda p: os.path.getmtime(p), reverse=True)
-    return files[0]
 
 
 def load_json(path):
@@ -69,20 +62,36 @@ def generate_markdown(args, repo_dir):
     info = git_info(repo_dir)
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
 
-    # Collect newest cost-map compare JSONs (one per scene)
-    compare_by_scene = {}
+    # Separate optimization-switch compares and full cost-map compares per scene
+    opt_compare_by_scene = {}
+    costmap_by_scene = {}
     if args.results and os.path.isdir(args.results):
         for p in sorted(glob.glob(os.path.join(args.results, "*-compare.json")), key=os.path.getmtime):
+            bn = os.path.basename(p)
+            if bn.startswith("latest-"):
+                continue
             d = load_json(p)
-            if d and "compared" in d:
-                compare_by_scene[d.get("scene", os.path.basename(p))] = (p, d)
+            if not d or "compared" not in d:
+                continue
+            rows = d["compared"]
+            sc = d.get("scene", bn)
+            opts = [r for r in rows if r.get("optimization")]
+            non_opts = [r for r in rows if not r.get("optimization")]
+            if opts:
+                opt_compare_by_scene[sc] = (p, d, opts)
+            if non_opts:
+                costmap_by_scene[sc] = (p, d, non_opts)
 
-    # Collect newest scene baseline results (preferring files matching --tag-prefix if given)
+    # Collect newest scene baseline results (skipping fscmp-*, latest-*, compare, summary, noise)
     scene_latest = {}
     if args.results and os.path.isdir(args.results):
-        for p in sorted(glob.glob(os.path.join(args.results, "*.json")), key=os.path.getmtime):
+        all_jsons = sorted(glob.glob(os.path.join(args.results, "*.json")), key=os.path.getmtime)
+        # Prefer perf-all-* over older branches
+        ordered = [p for p in all_jsons if not os.path.basename(p).startswith("perf-all-")] + \
+                  [p for p in all_jsons if os.path.basename(p).startswith("perf-all-")]
+        for p in ordered:
             bn = os.path.basename(p)
-            if bn.endswith("-compare.json") or bn.endswith("-summary.json") or bn.endswith("-noise.json"):
+            if bn.startswith(("fscmp-", "latest-", "fullscreen-")) or bn.endswith(("-compare.json", "-summary.json", "-noise.json", ".xray.json")):
                 continue
             d = load_json(p)
             if not d or "scenes" not in d:
@@ -91,18 +100,30 @@ def generate_markdown(args, repo_dir):
             for s in d["scenes"]:
                 if s.get("skipped"):
                     continue
-                scene_latest[s["name"]] = (p, tag, d, s)
+                scene_latest[s["name"].lower()] = (p, tag, d, s)
 
-    # Collect fullscreen vs offscreen check if present
+    # Fullscreen vs offscreen check
     fs_check = load_json(args.fullscreen_json) if args.fullscreen_json else load_json(os.path.join(args.results, "fullscreen-vs-offscreen.json"))
 
-    # Collect newest X-ray JSONs
+    # Collect newest X-ray JSONs from both traces and results
+    xray_candidates = []
+    for folder in (args.traces, args.results):
+        if folder and os.path.isdir(folder):
+            xray_candidates.extend(glob.glob(os.path.join(folder, "*.xray.json")))
+    xray_candidates.sort(key=os.path.getmtime, reverse=True)
     xray_files = []
-    if args.traces and os.path.isdir(args.traces):
-        for p in sorted(glob.glob(os.path.join(args.traces, "*.xray.json")), key=os.path.getmtime, reverse=True)[:3]:
-            d = load_json(p)
-            if d:
-                xray_files.append((p, d))
+    seen_traces = set()
+    for p in xray_candidates:
+        d = load_json(p)
+        if not d:
+            continue
+        key = os.path.basename(d.get("trace", p))
+        if key in seen_traces:
+            continue
+        seen_traces.add(key)
+        xray_files.append((p, d))
+        if len(xray_files) >= 5:
+            break
 
     lines = []
     lines.append("# Wipeout Buggy — Live Speed Map")
@@ -111,39 +132,65 @@ def generate_markdown(args, repo_dir):
     lines.append("")
     lines.append("Re-generate anytime:")
     lines.append("```sh")
-    lines.append("python Game/Tools/speed_map.py --results D:/UnrealSetup/perf/results --traces D:/UnrealSetup/perf/traces --out docs/speed-map.md")
+    lines.append("python Game/Tools/speed_map.py --results <results-dir> --traces <traces-dir> --out docs/speed-map.md")
     lines.append("```")
     lines.append("")
 
-    # Section 1: Visible Fullscreen vs Offscreen reality check
-    if fs_check:
-        lines.append("## 1. Fullscreen (1920×1080, 144 Hz, sound) vs Offscreen (`-RenderOffscreen -nosound`)")
+    # Section 1: Optimization Switches (Everything ON vs OFF + Each Switch by Itself)
+    if opt_compare_by_scene:
+        lines.append("## 1. Optimizations: Everything On vs. Off & Each Switch by Itself (ABBA)")
         lines.append("")
-        lines.append(fs_check.get("note", "Direct comparison on the same packaged build (`yardstick-big`)."))
+        lines.append("Each optimization is ON by default and toggled OFF in an A1 → B1 → B2 → A2 block within the same run. Positive `Gain ms` means the optimization makes the game **faster**.")
         lines.append("")
-        lines.append("| Scene | Mode | Avg FPS | 1% Low FPS | Avg ms | 1% Low ms | Worst ms | Game ms | Draw ms | GPU ms |")
-        lines.append("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
-        for row in fs_check.get("rows", []):
-            lines.append(
-                f"| `{row['scene']}` | {row['mode']} | {row['avg_fps']:.1f} | {row['low_1_fps']:.1f} | "
-                f"{row['avg_ms']:.2f} | {row['low_1_ms']:.2f} | {row['worst_ms']:.2f} | "
-                f"{row['game_avg_ms']:.2f} | {row['draw_avg_ms']:.2f} | {row['gpu_avg_ms']:.2f} |"
+        for sc_name, (cpath, cdata, opts) in sorted(opt_compare_by_scene.items()):
+            mtime = datetime.datetime.fromtimestamp(os.path.getmtime(cpath)).strftime("%Y-%m-%d %H:%M")
+            lines.append(f"### Scene: `{sc_name}` ({len(opts)} switches, {cdata.get('block_seconds')}s/block, measured {mtime})")
+            lines.append("")
+            lines.append("| Switch | OFF → ON FPS | 1% Low OFF → ON | Gain ms (± 95% CI) | Game gain | Draw gain | GPU gain | 1% Low gain | Draw calls | Certainty |")
+            lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---|")
+            # Put AllOpts / AllCodeOpts / EngineFree first, then sort rest by largest impact
+            priority = {"AllOpts": 0, "AllCodeOpts": 1, "EngineFree": 2}
+            opts_sorted = sorted(
+                opts,
+                key=lambda r: (
+                    priority.get(r.get("key", ""), 10),
+                    -max(abs(r.get("frame_ms_saved", 0)), abs(r.get("game_ms_saved", 0)), abs(r.get("draw_ms_saved", 0)), abs(r.get("gpu_ms_saved", 0))),
+                ),
             )
-        lines.append("")
+            for r in opts_sorted:
+                gain_f = -r.get("frame_ms_saved", 0.0)
+                gain_g = -r.get("game_ms_saved", 0.0)
+                gain_d = -r.get("draw_ms_saved", 0.0)
+                gain_gpu = -r.get("gpu_ms_saved", 0.0)
+                gain_l1 = -r.get("low_1_ms_saved", 0.0)
+                gain_dc = -r.get("draw_calls_saved", 0.0)
+                ci = r.get("frame_ms_ci95", 0.0)
+                f_on = r.get("avg_fps_usual") or (1000.0 / r["frame_ms_usual"] if r.get("frame_ms_usual", 0) > 0.01 else 0.0)
+                ms_off = r.get("frame_ms_usual", 0.0) - r.get("frame_ms_saved", 0.0)
+                f_off = r.get("avg_fps_changed") or (1000.0 / ms_off if ms_off > 0.01 else 0.0)
+                l1_on = r.get("low_1_fps_usual") or (1000.0 / r["low_1_ms_usual"] if r.get("low_1_ms_usual", 0) > 0.01 else 0.0)
+                l1_ms_off = r.get("low_1_ms_usual", 0.0) - r.get("low_1_ms_saved", 0.0)
+                l1_off = r.get("low_1_fps_changed") or (1000.0 / l1_ms_off if l1_ms_off > 0.01 else 0.0)
+                cert = certainty_label(gain_f, ci)
+                label = f"**`{r.get('key')}`**" if r.get("key") in priority else f"`{r.get('key')}`"
+                lines.append(
+                    f"| {label} | {f_off:.0f} → {f_on:.0f} | {l1_off:.0f} → {l1_on:.0f} | "
+                    f"{fmt_saved(gain_f, ci)} | {fmt_saved(gain_g)} | {fmt_saved(gain_d)} | "
+                    f"{fmt_saved(gain_gpu)} | {fmt_saved(gain_l1)} | {gain_dc:+.0f} | {cert} |"
+                )
+            lines.append("")
 
     # Section 2: Cost Map (ABBA) — take one thing away at a time + groups
-    if compare_by_scene:
-        lines.append("## 2. Cost Map — Take One Thing Away at a Time (ABBA)")
+    if costmap_by_scene:
+        lines.append("## 2. Cost Map — What Still Costs Speed (ABBA)")
         lines.append("")
-        lines.append("Positive `saved` means turning that feature **off** made the frame faster. Every switch is measured A1 → B1 → B2 → A2 in the same run so drift cancels out, with 95% confidence intervals (`± CI`).")
+        lines.append("Positive `saved` means removing that subsystem/pass makes the frame faster. Measured A1 → B1 → B2 → A2 in one run with 95% confidence intervals.")
         lines.append("")
-        for sc_name, (cpath, cdata) in sorted(compare_by_scene.items()):
-            rows = cdata.get("compared", [])
+        for sc_name, (cpath, cdata, rows) in sorted(costmap_by_scene.items()):
             mtime = datetime.datetime.fromtimestamp(os.path.getmtime(cpath)).strftime("%Y-%m-%d %H:%M")
             lines.append(f"### Scene: `{sc_name}` ({len(rows)} switches, {cdata.get('block_seconds')}s/block, measured {mtime})")
             lines.append("")
 
-            # Split Big Groups vs Individual Switches
             groups = [r for r in rows if r.get("category") == "Groups"]
             singles = [r for r in rows if r.get("category") != "Groups"]
 
@@ -167,7 +214,6 @@ def generate_markdown(args, repo_dir):
             lines.append("| Category | Switch | Frame saved (ms ± 95% CI) | Game saved | Draw saved | GPU saved | Unnamed saved | Draw calls | Certainty |")
             lines.append("|---|---|---:|---:|---:|---:|---:|---:|---|")
             for r in singles:
-                best_saved = max(abs(r.get("frame_ms_saved", 0)), abs(r.get("game_ms_saved", 0)), abs(r.get("draw_ms_saved", 0)), abs(r.get("gpu_ms_saved", 0)))
                 cert = certainty_label(r.get("frame_ms_saved"), r.get("frame_ms_ci95"))
                 lines.append(
                     f"| {r.get('category','')} | {r.get('what')} (`{r.get('key')}`) | "
@@ -178,14 +224,30 @@ def generate_markdown(args, repo_dir):
                 )
             lines.append("")
 
-    # Section 3: Newest Scene Baselines
+    # Section 3: Visible Fullscreen vs Offscreen reality check
+    if fs_check:
+        lines.append("## 3. Fullscreen (1920×1080, 144 Hz, sound) vs. Offscreen (`-RenderOffscreen -nosound`)")
+        lines.append("")
+        lines.append(fs_check.get("note", "Direct ABBA comparison on the same packaged build (`yardstick-big`)."))
+        lines.append("")
+        lines.append("| Scene | Mode | Avg FPS | 1% Low FPS | Avg ms | 1% Low ms | Worst ms | Game ms | Draw ms | GPU ms |")
+        lines.append("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+        for row in fs_check.get("rows", []):
+            lines.append(
+                f"| `{row['scene']}` | {row['mode']} | {row['avg_fps']:.1f} | {row['low_1_fps']:.1f} | "
+                f"{row['avg_ms']:.2f} | {row['low_1_ms']:.2f} | {row['worst_ms']:.2f} | "
+                f"{row['game_avg_ms']:.2f} | {row['draw_avg_ms']:.2f} | {row['gpu_avg_ms']:.2f} |"
+            )
+        lines.append("")
+
+    # Section 4: Newest Scene Baselines
     if scene_latest:
-        lines.append("## 3. Newest Scene Baselines")
+        lines.append("## 4. Newest Scene Baselines")
         lines.append("")
         lines.append("| Scene | Map | Surfers | Towers | Avg FPS | 1% Low FPS | Game ms | Draw ms | GPU ms | RHI ms | Worst ms | Draw calls | Tris | Unnamed Game ms | Tag |")
         lines.append("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|")
-        for sc_name in sorted(scene_latest):
-            _, tag, _, s = scene_latest[sc_name]
+        for sc_key in sorted(scene_latest):
+            _, tag, _, s = scene_latest[sc_key]
             parts = s.get("game_parts_ms") or {}
             unnamed = parts.get("unreal_and_unnamed", 0.0)
             tris_k = f"{s.get('tris_avg', 0)/1000:.0f}k" if s.get("tris_avg") else "-"
@@ -193,16 +255,16 @@ def generate_markdown(args, repo_dir):
             rhi = fmt_ms(s.get("rhi_avg_ms")) if "rhi_avg_ms" in s else "-"
             tow = f"{s.get('towers', 0)} ({s.get('merged_towers')}m)" if s.get("merged_towers") else str(s.get("towers", 0))
             lines.append(
-                f"| `{sc_name}` | {s.get('map','')} | {s.get('alive',0)} | {tow} | "
+                f"| `{s['name']}` | {s.get('map','')} | {s.get('alive',0)} | {tow} | "
                 f"{s.get('avg_fps',0):.1f} | {s.get('low_1_fps',0):.1f} | "
                 f"{s.get('game_avg_ms',0):.2f} | {s.get('draw_avg_ms',0):.2f} | {s.get('gpu_avg_ms',0):.2f} | "
                 f"{rhi} | {s.get('worst_ms',0):.1f} | {dc} | {tris_k} | {unnamed:.2f} | `{tag}` |"
             )
         lines.append("")
 
-    # Section 4: Unreal Insights X-Ray summaries
+    # Section 5: Unreal Insights & CSV Profiler X-Ray Breakdown
     if xray_files:
-        lines.append("## 4. Unreal Insights X-Ray Breakdown")
+        lines.append("## 5. X-Ray Breakdown (Unreal Insights & CSV Profiler)")
         lines.append("")
         for xp, xd in xray_files:
             fs = xd.get("frame_summary") or {}
@@ -221,6 +283,10 @@ def generate_markdown(args, repo_dir):
                 if buckets:
                     lines.append(f"**{th} by category (exclusive ms/frame):** " + ", ".join(f"{b['kind']} {b['excl_ms_per_frame']:.2f}" for b in buckets if b["excl_ms_per_frame"] >= 0.05))
                     lines.append("")
+            dcp = xd.get("draw_calls_by_pass") or []
+            if dcp:
+                lines.append("**Draw calls by pass (avg/max):** " + ", ".join(f"`{p['pass']}` {p['avg']:.0f} (max {p['max']:.0f})" for p in dcp[:8]))
+                lines.append("")
 
     return "\n".join(lines) + "\n"
 

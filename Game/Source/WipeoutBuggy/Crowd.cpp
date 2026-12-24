@@ -359,7 +359,7 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	S.Road = FMath::Clamp(Road, 0, Map->Roads.Num() - 1);
 	S.Along = Along;
 	S.Off = Off;
-	if (S.Info->bBoss) S.Off = 0.f; // they need the whole road
+	if (S.Info->bBoss) { S.Off = 0.f; Bosses.Add(Slot); } // they need the whole road
 	S.WantOff = FMath::Clamp(S.Off, -LaneHalf, LaneHalf);
 	if (!S.Info->bFlies) S.Off = FMath::Clamp(S.Off, -Room(S.Road, Along), Room(S.Road, Along));
 	S.Health = S.MaxHealth = S.Info->Health * HealthScale;
@@ -624,9 +624,18 @@ void ACrowd::Advance(float Dt)
 		FSurfer& S = Surfers[i];
 		if (!S.bDead || Now < S.GoneAt) continue;
 		{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls); Round->FoamPuff(S.Pos, 1.f); }
+		const int32 LastIdx = Surfers.Num() - 1;
 		IdIndex.Remove(S.Id);
+		if (S.Info->bBoss) Bosses.RemoveSwap(i, EAllowShrinking::No);
 		Surfers.RemoveAtSwap(i, EAllowShrinking::No);
-		if (i < Surfers.Num()) IdIndex.Add(Surfers[i].Id, i);
+		if (i < Surfers.Num())
+		{
+			IdIndex.Add(Surfers[i].Id, i);
+			if (Surfers[i].Info->bBoss)
+			{
+				for (int32& BIdx : Bosses) if (BIdx == LastIdx) { BIdx = i; break; }
+			}
+		}
 	}
 	FillCells();
 }
