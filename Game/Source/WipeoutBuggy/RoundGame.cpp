@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "Engine/Engine.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Endless.h"
 #include "WhistlerAct.h"
