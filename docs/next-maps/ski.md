@@ -61,10 +61,10 @@ The wrong plane has dropped you at **Hotel Igloo**, where the heating is off on 
 
 So you have six big hits for a round, and you choose when to use them. The four roads stay clear of the slopes, but most surfers don't follow the roads.
 
-## The big event: The snowman loses his head, wave 10
+## The big event: The snowman loses his head, wave 19
 
-1. **Wave 9.** The snowman on the north rim looks a bit crooked. Someone has put up a sign: DO NOT SNEEZE.
-2. **Wave 10.** A surfer sneezes. **His head, 12 m across, falls off and rolls** around the valley, on a ring about 150 m from the tank.
+1. **Wave 18.** The snowman on the north rim looks a bit crooked. Someone has put up a sign: DO NOT SNEEZE.
+2. **Wave 19.** A surfer sneezes. **His head, 12 m across, falls off and rolls** around the valley, on a ring about 150 m from the tank.
 3. It grows as it rolls, up to 18 m, and **every surfer it rolls over sticks to it,** up to 40 at once. They wave. Some are enjoying it.
 4. **You can push it.** Hit it from the side, and it leaves its ring and goes where you want, through the thickest crowd. Just don't stand in front of it.
 5. **After one and a half times round the valley,** about two minutes, or when you've rammed it hard enough, it bursts. All surfers fly out, and there's a chest for every 15 that were stuck, three at most.
@@ -74,8 +74,8 @@ The head rolls at about 12 m/s, more slowly than your car. It never goes up the 
 
 ## Bosses, crowd and jokes
 
-- **Halfway, wave 8: the shark rider.** The shark swims under the snow, and you see a bulge and a fin. It's a cold shark.
-- **Last, wave 15: Cuckoo Klaus,** a walking cuckoo clock. You read on his face when he strikes, and an avalanche stops him. [What he does](../new-bosses/cuckoo-klaus.md).
+- **Halfway, wave 16: the shark rider.** The shark swims under the snow, and you see a bulge and a fin. It's a cold shark.
+- **Last, wave 30: Cuckoo Klaus,** a walking cuckoo clock. You read on his face when he strikes, and an avalanche stops him. [What he does](../new-bosses/cuckoo-klaus.md).
 - **Newer enemies with a big part:** the tire roller, who takes the steepest way down, and the lullaby singer, who starts to yodel.
 
 | Who | Outfit |

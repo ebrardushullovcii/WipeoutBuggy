@@ -1,8 +1,8 @@
 Name,Map,Wave,WaterM,LowM,RiseStart,RiseSeconds,Ready,FallStart,FallSeconds,EndlessEvery,RiseSound,RiseSoundAt,FallSound,FallSoundAt,Kind,Title,WarningWaves,StartSecond,Seconds,Chests
 Coast_StormTide,Coast,11,6,0.02,2,12,14,3,10,5,tide_rises,0,tide_falls,3,Water,None,0,0,0,0
 Redwater_Drop,Redwater,9,4.7,-7,3,14,18,1,10,5,flood_rises,3,flood_slurps,0,Water,None,0,0,0,0
-Ship_IceCube,Ship,10,0,0,0,0,0,0,0,10,None,0,None,0,Show,The Ice Cube,1,12,160,3
-Corn_Harvest,Corn,9,0,0,0,0,0,0,0,10,None,0,None,0,Show,The Harvest,1,10,150,2
-Airport_Flight9,Airport,11,0,0,0,0,0,0,0,10,None,0,None,0,Show,Flight 9,1,15,45,3
-Moon_Why,Moon,9,0,0,0,0,0,0,0,10,None,0,None,0,Show,WHY,1,20,10,3
-Ski_Snowman,Ski,10,0,0,0,0,0,0,0,10,None,0,None,0,Show,The Snowman's head,1,10,170,3
+Ship_IceCube,Ship,19,0,0,0,0,0,0,0,10,None,0,None,0,Show,The Ice Cube,1,12,160,3
+Corn_Harvest,Corn,17,0,0,0,0,0,0,0,10,None,0,None,0,Show,The Harvest,1,10,150,2
+Airport_Flight9,Airport,21,0,0,0,0,0,0,0,10,None,0,None,0,Show,Flight 9,1,15,45,3
+Moon_Why,Moon,17,0,0,0,0,0,0,0,10,None,0,None,0,Show,WHY,1,20,10,3
+Ski_Snowman,Ski,19,0,0,0,0,0,0,0,10,None,0,None,0,Show,The Snowman's head,1,10,170,3
