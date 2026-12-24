@@ -1,8 +1,8 @@
 Name,Table,Row,Column,Before,Now,Why
-difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.22,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.3,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.3,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_EnemyCount,difficulties,Easy,EnemyCount,0.9,0.6,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.16,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.25,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.2,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_EnemyCount,difficulties,Easy,EnemyCount,0.9,0.5,"Easy stays easy, also for somebody who picks badly"
 difficulties_Hard_BossHealth,difficulties,Hard,BossHealth,1.4,1.5,Hard is really hard: a good plan wins about one round in five
 difficulties_Hard_EnemyDamage,difficulties,Hard,EnemyDamage,1.15,1.6,Hard is really hard: a good plan wins about one round in five
 difficulties_Hard_EnemyCount,difficulties,Hard,EnemyCount,1.1,1.2,Hard is really hard: a good plan wins about one round in five
