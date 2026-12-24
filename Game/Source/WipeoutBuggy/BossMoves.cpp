@@ -589,8 +589,46 @@ void ACrowd::DrawMoves(FPropArt& Art)
 	}
 	for (const FSurfer& S : Surfers)
 	{
-		if (S.bDead || !S.Info->bBoss) continue;
+		if (!S.Info->bBoss) continue;
 		const FBossState& B = S.Boss;
+		if (bBossShadows && !(S.bUnder && B.Act == EBossAct::Under))
+		{
+			// Soft round ground shadow under every boss, tilted onto the slope. One instanced quad per boss instead of real WPO shadows across 700 surfers.
+			const FName Who = S.Info->Name;
+			float Side = 480.f, Long = 480.f;
+			if (Who == "SurfVan") { Side = 440.f; Long = 720.f; }
+			else if (Who == "BoardGiant") { Side = 480.f; Long = 440.f; }
+			else if (Who == "KiteCaptain") { Side = 460.f; Long = 460.f; }
+			else if (Who == "SharkRider") { Side = 420.f; Long = 620.f; }
+			else if (Who == "SurferKing") { Side = 740.f; Long = 740.f; }
+			else if (Who == "LordThermidor") { Side = 480.f; Long = 640.f; }
+			else if (Who == "BigBrenda") { Side = 480.f; Long = 560.f; }
+			else if (Who == "CuckooKlaus") { Side = 450.f; Long = 390.f; }
+			else if (Who == "PlanetGouda") { Side = 620.f; Long = 620.f; }
+			else if (Who == "ExcessBaggage")
+			{
+				const int32 Stage = S.Model == 3 ? 2 : S.Model % 4;
+				if (Stage == 0) { Side = 540.f; Long = 380.f; }
+				else if (Stage == 1) { Side = 360.f; Long = 260.f; }
+				else { Side = 165.f; Long = 135.f; }
+			}
+			const float FloorZ = Ground(S.Flat(), float(S.Pos.Z) + 200.f);
+			const float Sample = FMath::Clamp(FMath::Min(Side, Long) * 0.5f, 100.f, 260.f);
+			const float Zx = Ground(S.Flat() + FVector2f(Sample, 0.f), FloorZ + 200.f) - Ground(S.Flat() - FVector2f(Sample, 0.f), FloorZ + 200.f);
+			const float Zy = Ground(S.Flat() + FVector2f(0.f, Sample), FloorZ + 200.f) - Ground(S.Flat() - FVector2f(0.f, Sample), FloorZ + 200.f);
+			const FQuat Tilt = FQuat::FindBetweenNormals(FVector::UpVector, FVector(-Zx, -Zy, 2.f * Sample).GetSafeNormal());
+			const float Above = FMath::Max(float(S.Pos.Z) - FloorZ, 0.f);
+			const float Air = FMath::Clamp(1.f - Above / 2600.f, 0.35f, 1.f);
+			const float Shade = (S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f) * 0.85f * Air;
+			if (Shade > 0.01f)
+			{
+				if (Art.Has("Burp_Shadow"))
+					Art.Put("Burp_Shadow", FTransform(Tilt * FPropArt::Facing(S.Yaw), FVector(S.Pos.X, S.Pos.Y, FloorZ + 10.f), FVector(Side / 400.f * S.Size * Air, Long / 400.f * S.Size * Air, 1.f)), NAME_None, 0.f, &Pieces.FindOrAdd(S.Id).Shadow, Shade);
+				else
+					Round->Fx()->Disc(FVector(S.Pos.X, S.Pos.Y, FloorZ + 8.f), (Side + Long) * 0.45f * S.Size * Air, FLinearColor(0.02f, 0.02f, 0.05f), 0.32f * Shade);
+			}
+		}
+		if (S.bDead) continue;
 		if (S.Info->Name == "KiteCaptain")
 		{
 			// Before he strikes, his shadow gets darker and smaller where he is going to land.
