@@ -247,6 +247,8 @@ void FChainRings::Advance(float Dt)
 void FChainRings::Catch()
 {
 	ABuggyPawn* Car = Round->Car();
+	// The garage or somebody else has it already. Holding it too would let it go in the middle of the repair.
+	if (!Car->IsFree()) { End(); return; }
 	const FVector At = Car->GetActorLocation();
 	Enter(EPhase::Hold);
 	Half = Tight;

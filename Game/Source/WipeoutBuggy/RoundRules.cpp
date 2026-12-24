@@ -4,6 +4,7 @@
 #include "EngineUtils.h"
 #include "MapActors.h"
 #include "RoundGame.h"
+#include "TowerActor.h"
 
 TArray<FString> FRoundRules::Check(const ARoundGame& Round, const ABuggyPawn& Car, float Seconds)
 {
@@ -26,7 +27,9 @@ TArray<FString> FRoundRules::Check(const ARoundGame& Round, const ABuggyPawn& Ca
 
 	// ---- the round
 	if (!FMath::IsFinite(Round.TankShare()) || Round.TankShare() < -0.001f || Round.TankShare() > 1.001f) Broken("TankHealth", FString::Printf(TEXT("The tank is at %.1f%%"), Round.TankShare() * 100.f));
-	if (Round.Xp < 0) Broken("Xp", FString::Printf(TEXT("There are %d XP"), Round.Xp));
+	// Clamantha gives credit.
+	const bool bCredit = Round.AllTowers().ContainsByPredicate([](const ATowerActor* T) { return T && T->Info && T->Info->Name == "Bank"; });
+	if (Round.Xp < 0 && !bCredit) Broken("Xp", FString::Printf(TEXT("There are %d XP"), Round.Xp));
 	float Sum = 0.f;
 	for (const TPair<FString, float>& X : Round.News.TankBy) Sum += X.Value;
 	if (FMath::Abs(Sum - Round.News.TankLost) > 1.f + Round.News.TankLost * 0.02f) Broken("TankSum", FString::Printf(TEXT("The tank lost %.0f, but all who did it add up to %.0f"), Round.News.TankLost, Sum));

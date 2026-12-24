@@ -8,7 +8,7 @@ struct Mesh {
 	static constexpr double CELL = 200;
 	std::vector<Tri> tris; double x0 = 0, y0 = 0; int nx = 0, ny = 0;
 	std::vector<int> first, items;
-	std::vector<uint8> role; // of every piece: 0 thing, 1 ground, 2 trunk, 3 fades when it hides the car
+	std::vector<uint8> role; // of every piece: 0 thing, 1 ground, 2 trunk, 3 fades when it hides the car, 4 invisible wall that only the car's body meets
 
 	bool load(const char* file) {
 		FILE* f = fopen(file, "rb"); if (!f) return false; int n = 0; if (fread(&n, 4, 1, f) != 1) return false;
@@ -79,7 +79,7 @@ struct UWorld {
 		if (!camera && D.Z < 0 && A.Z - r > skin) { const double t = (r + skin - A.Z) / D.Z; if (t >= 0 && t <= 1) { best = t; n = {0, 0, 1}; at = A + D * t; at.Z = skin; wet = true; } }
 		const auto off = [&](const auto& t) { return (t.lo[0] > hi[0]) | (t.hi[0] < lo[0]) | (t.lo[1] > hi[1]) | (t.hi[1] < lo[1]) | (t.lo[2] > hi[2]) | (t.hi[2] < lo[2]); };
 		const auto test = [&](const Tri& t) {
-			if (camera && M.role[t.piece] >= 2) return;
+			if ((camera && M.role[t.piece] >= 2) || M.role[t.piece] == 4) return;
 			const double dn = D | t.n, away = (A - t.a) | t.n;
 			if (r > 0 && std::abs(away) < r) { const FVector c = closest(A, t); const double d = FVector::DistSquared(A, c); if (d < touch) { touch = d; start = true; best = 0; at = c; n = d > 1e-6 ? (A - c) / std::sqrt(d) : t.n; hit = &t; return; } }
 			if (start || dn >= 0 || away < 0) return; // only from outside

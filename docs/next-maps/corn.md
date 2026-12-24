@@ -71,7 +71,7 @@ So it only works if surfers really follow. Making them slower isn't enough. The 
 4. **Whoever is in the way goes in at the front and comes out at the back as a hay bale,** with a face. Bales roll downhill.
 5. **If it's you,** you're a bale for a second and a half. Then you pop out with full boost. It costs a little health and no pride at all.
 6. **What you can do:** jump onto its back. It's a ramp that drives. Two golden bales hold a chest each.
-7. **After it.** Two lanes, 24 m wide, stay flat for the rest of the round. That's good for jumping, and everybody follows them, so your towers may be in the wrong place now.
+7. **After it.** Two lanes, 24 m wide, stay flat for the rest of the round. That's good for jumping, and about a third of the surfers follow them, so your towers may be in the wrong place now.
 
 The combine leaves towers alone. It lifts its front like a skirt and steps around them.
 

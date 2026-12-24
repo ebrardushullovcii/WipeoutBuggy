@@ -152,6 +152,7 @@ void SMenuScreens::Found(FPainter& P, FVector2f At, bool bBelow)
 	for (const TPair<FName, float>& D : Arms->Dealt) { Sum += D.Value; if (D.Value > Most && Arms->Load.Weapon(D.Key)) { Most = D.Value; Best = D.Key; } } // ramming counts for the total, but isn't a weapon
 	const FWeaponInfo* Info = Arms->Load.Weapon(Best);
 	if (!Info || Most <= 0.f) return;
+	if (!bBelow && !Round->WholeRound().Best.IsNone()) return; // the sign above already names what helped most
 	const FVector2f T = bBelow ? At + FVector2f(0, 190) : At - FVector2f(344, 0), Size = bBelow ? FVector2f(516, 116) : FVector2f(332, 178);
 	P.Plate(EPlate::Navy, T, Size);
 	P.Image(FLootScreen::Icon(Best), T + (bBelow ? FVector2f(20, 16) : FVector2f(20, 14)), { 84, 84 });
@@ -285,11 +286,11 @@ void SMenuScreens::Stay()
 	Round->KeepGoing();
 }
 
-FString SMenuScreens::OpensText(FName Unlock) const
+FString SMenuScreens::OpensText(FName Unlock, bool bInSentence) const
 {
 	const FDataRow& R = FGameData::Get().Table("unlocks").Get(Unlock);
-	if (R.Name("Kind") == "Tower") return TEXT("New tower: ") + FGameData::Get().Table("towers").Get(R.Name("Unlocks")).Text("DisplayName") + (UProfile::InGame("Tower", R.Name("Unlocks")) ? TEXT("") : TEXT(", coming soon"));
-	return TEXT("The race to ") + MapInWords(R.Name("Unlocks")) + (FMenuHooks::Races(R.Name("Unlocks")) ? TEXT(" is open") : TEXT(", coming soon"));
+	if (R.Name("Kind") == "Tower") return (bInSentence ? TEXT("") : TEXT("New tower: ")) + FGameData::Get().Table("towers").Get(R.Name("Unlocks")).Text("DisplayName") + (UProfile::InGame("Tower", R.Name("Unlocks")) ? TEXT("") : TEXT(", coming soon"));
+	return (bInSentence ? TEXT("the race to ") : TEXT("The race to ")) + MapInWords(R.Name("Unlocks")) + (!FMenuHooks::Races(R.Name("Unlocks")) ? TEXT(", coming soon") : bInSentence ? TEXT("") : TEXT(" is open"));
 }
 
 void SMenuScreens::StarRow(const FPainter& P, FVector2f At, float Size, int32 Has, int32 Had, float T) const
@@ -381,9 +382,9 @@ void SMenuScreens::ResultLost(FPainter& P)
 	S.Fill({ 50, L }, { 760, 116 }, Ink, 12);
 	const bool bTip = !Offer.Level || Pay.Points == 0;
 	S.Image(bTip ? (bCar ? TEXT("driver-tina-torque") : TEXT("enemy-surfer")) : *(FString(TEXT("part-")) + Offer.Part.ToString().ToLower()), { 66, L + 16 }, { 84, 84 });
-	const FString Tip = !bTip && Can > 0 ? FString::Printf(TEXT("%s %d is waiting in the garage, and you can afford it."), *Offer.Part.ToString(), Offer.Level)
-		: !bTip ? FString::Printf(TEXT("Only %s points to go for %s %d in the garage."), *Number(Offer.Cost - Me().Points()), *Offer.Part.ToString(), Offer.Level)
-		: bCar ? FString(TEXT("Drive through the tank's garage to fix your car. It takes a few seconds, even mid-wave.")) : FString(TEXT("When a new road opens, keep some XP for a tower there."));
+	const FString Tip = !bTip && Can > 0 ? FString::Printf(TEXT("You can afford %s %d in the garage."), *Offer.Part.ToString(), Offer.Level)
+		: !bTip ? FString::Printf(TEXT("%s more points buy %s %d in the garage."), *Number(Offer.Cost - Me().Points()), *Offer.Part.ToString(), Offer.Level)
+		: bCar ? FString(TEXT("Drive through the tank's garage to fix your car, even mid-wave.")) : FString(TEXT("When a new road opens, keep some XP for a tower there."));
 	S.Wrapped(Tip, { 170, L + 22 }, 620, EFont::Bold, 28);
 	L += 182; // room for the duck
 	const struct { FName Id; FString Text; EPlate Kind; float X, Wide; TFunction<void()> Act; } Row[3] = {

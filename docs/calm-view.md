@@ -120,6 +120,62 @@ The pictures are without light and shadow, so the colours are flatter than in th
 
 The picture can be covered more than once, so it can be more than 100%. A surfer counts as pale when less than two thirds of their own colour is left. Damage and reach are the same.
 
+## Small, but not too small, and lights for the mini evolutions
+
+A look at every weapon alone, with how much of the picture it takes, showed two weak spots. Crabs, ghost cars, UFOs, bubbles and others were so tiny at level 1 that nobody found them in a crowd, because the calm view shrank what was small already. And some mini evolutions showed less than level 5 did.
+
+- **Nothing small shrinks below 70%.** Crabs, ghost cars, UFOs, boomerangs, coconuts, beach balls and the personal wave are at least 70% as big at level 1 as at level 5, seagulls 56% and bubbles 91%. They grow a bit with every level. It's `ViewSmallest` in [rules.csv](../data/rules.csv), and which weapons it's for is in `WeaponStage.h`. The whale isn't one of them, because he's small on purpose.
+- **The conga line has a light show.** Every third dancer dances in a spot, and the spot is as wide as the kicks reach. Four coloured lights swing from the bandleader's stage.
+- **The wall of sound has bars of light** in a circle as wide as the beat reaches. They jump up with every beat.
+- **The sticky ball gets fatter** with every surfer on it, up to half as big again, and shows with a ring how far it bursts.
+- **The roaming hole stands in a column of light,** and six jets of water twist up while it eats.
+
+The lights are `ViewTrickLights`, 0 is none. They use the shapes that all effects share, and cast no shadow.
+
+![A crab at level 1, the conga line from the seat and from above, and the wall of sound, above before and below now](calm-view/clear-and-lit.jpg)
+
+![The roaming hole with its column of light, and with its water jets while it eats](calm-view/roaming-hole.jpg)
+
+| Level 1, share of the picture | before | now |
+|---|---:|---:|
+| Crab crew | 0.09% | 0.19% |
+| Ghost cars | 0.13% | 0.24% |
+| UFO | 0.11% | 0.32% |
+| Bubble blower | 0.22% | 0.38% |
+| Beach ball | 0.31% | 0.41% |
+| Seagull swarm | 0.36% | 0.94% |
+| Personal wave, boomerang, coconuts | 0.10%, 0.20%, 0.42% | 0.13%, 0.20%, 0.36% |
+
+**Damage is the same,** within luck. All nine together at level 1 made 6489 before and 6626 now, on average of 27 and 25 drives for each weapon. The four mini evolutions made 120,209 and 121,073, in 8 drives each.
+
+## A big end, and lights that show who gets hit
+
+Another look at all 30 weapons at levels 3 and 5 found the ones that stayed small to the end, and those that work so far away or so far behind that you never see it.
+
+- **Ghost cars, the roof tower's shots and meteors grow more until level 5:** ghost cars by up to 60%, the shots by 50% and meteors by 40%. At level 1 they're as small as before. It's `ViewBigEnd` in [rules.csv](../data/rules.csv), and which weapons it's for is in `WeaponStage.h`.
+- **Whoever a ghost car scares sends a small light to the car,** blue or violet, up to five for each boo. Ghosts drive behind you, so that's how you see that they work, and how well. The merged ghost army does it, too.
+- **UFOs stand on a green beam,** and so does the merged mothership while she sucks people up. A bubble that carries somebody has a thin one.
+- **Meteors and the roof tower's shots pull a tail,** also in the merged meteor shower.
+- **A blue column shows where the whale comes down,** until she lands.
+- **The Kraken's arms, the mothership and the meteor shower are drawn solid beside the road.** They were full of dots there, because together they take so much of the picture. On the road, and with a boss behind them, they still fade.
+
+The lights are `ViewHitBeams`, 0 is none. They're all light beams, one or two for each thing. All light beams of the game together are one draw order, and they cast no shadow.
+
+![Ghost cars, UFOs, the whale and the roof tower at level 5, above before and below now](calm-view/big-end.jpg)
+
+| Share of the picture | before | now |
+|---|---:|---:|
+| Ghost cars, level 5 | 1.32% | 2.71% |
+| Ghost cars, mini evolution | 2.96% | 4.38% |
+
+Beams don't count in this measurement, and for the others the difference is no bigger than luck.
+
+**Damage is the same,** within luck. The six weapons at levels 1, 5 and as mini evolutions, and the four merges, made 341,875 together before and 350,374 now, in 80 drives before and 80 now. That's 2% more, and nothing that decides about hits has changed.
+
+**Still modest:** the boomerang and coconuts at level 3. Bubbles and UFOs at level 1 are easy to see up close, but still hard to find in a crowd.
+
+**Not switched on yet:** the mini evolutions of the fire trail, UFO, crabs, flamingo, popcorn, squirt gun and flip-flops, and the merged drive-in and fire brigade. They have their code and their models, but they're too weak or nobody has checked them in the game.
+
 ## Try it
 
 F1, page **Driver's view.**
@@ -128,6 +184,8 @@ F1, page **Driver's view.**
 - **All weapons on the car** puts everything on one level or on the mini evolutions, so you see the difference at once.
 - **The limits below, as if the round were** tries out the start, the middle or the end without playing there first.
 - **Line on the ground where something small hits further than it looks** makes that line clearer, or takes it away with 0.
+- **Small ones like crabs, bubbles and coconuts are at level 1 at least so big** and **Lights around the mini evolutions** are for the two things above.
+- **Ghost cars, meteors and the roof tower's shots grow so much more until level 5** and **Beams and tails that show whom small and far things hit** are for the big end and its lights.
 - **Wide rings of towers and bosses are only a line** switches their old filled discs back on.
 - **Surfers keep their own colours in a fight** switches all of the last part off and on. The lines below it set the white, the ice and the foam one by one, and **Octopus arms and water hands stay low until there's somebody to grab** is a switch of its own. So is **Faded weapons right in front of the camera disappear instead of leaving dots**.
 - Below that: how much weapons take right now, the show and the size at each level, and all the limits.
