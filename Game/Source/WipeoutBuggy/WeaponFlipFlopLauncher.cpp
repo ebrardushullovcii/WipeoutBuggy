@@ -1,5 +1,6 @@
 #include "FxField.h"
 #include "TunePanel.h"
+#include "WeaponStage.h"
 #include "WeaponSteady.h"
 
 /**
@@ -34,15 +35,15 @@ class FFlipFlopAct : public FSteadyAct
 	static constexpr float ThrowSpeed = 2900.f, HopSpeed = 2300.f, LeaveFor = 0.45f;
 	/** The giant ones meet on frame 14. */
 	static constexpr float ClapAt = 0.54f;
-	static constexpr int32 FlopsSeen = 14, StarsSeen = 12;
+	static constexpr int32 FlopsSeen = 14, StarsSeen = 12, TailsSeen = 8;
 
 public:
 	/** The numbers of the mini evolution. A row in data/weapon_evolution_stats.csv wins, and the F1 page wins over that. */
 	static inline FTrickNumber SlapShare = FTrickNumber(TEXT("SlapShare"), 0.88f); // the damage of the small ones. The giant ones get the rest
-	static inline FTrickNumber ClapEvery = FTrickNumber(TEXT("ClapEvery"), 4.f); // s
-	static inline FTrickNumber ClapReach = FTrickNumber(TEXT("ClapReach"), 2.6f); // m
+	static inline FTrickNumber ClapEvery = FTrickNumber(TEXT("ClapEvery"), 3.f); // s
+	static inline FTrickNumber ClapReach = FTrickNumber(TEXT("ClapReach"), 4.f); // m
 	static inline FTrickNumber ClapHit = FTrickNumber(TEXT("ClapHit"), 2.5f); // damage, as a share of one slap
-	static inline FTrickNumber ClapSize = FTrickNumber(TEXT("ClapSize"), 0.8f);
+	static inline FTrickNumber ClapSize = FTrickNumber(TEXT("ClapSize"), 1.6f);
 
 	virtual TArray<FName> Pieces() const override { return { "Shoe_Box", "Centipede", "Mates_Box", "Mates_Centipede", "FlipFlop_1", "FlipFlop_2", "FlipFlop_3", "FlipFlop_4", "Slap_Star", "Sole_Mates" }; }
 	virtual void Clear() override { Forget(); Flops.Reset(); Pairs.Reset(); Shown.Reset(); NextPair = 0; }
@@ -87,7 +88,10 @@ public:
 			// It turns over and over in the way it flies.
 			const float Size = 1.4f * Grown(F.W, 0.6f) * (F.bLeaves ? FMath::Max(1.f - F.T / LeaveFor, 0.05f) : 1.f);
 			const FQuat Turn = FPropArt::Facing(YawAlong(F.To - F.From)) * FQuat(FVector::ForwardVector, -FMath::DegreesToRadians(F.Spin));
-			Put(Colors[F.Color], FTransform(Turn, Place(F), FVector(Size)), NAME_None, 0.f, &F.Memo);
+			const FVector At = Place(F);
+			Put(Colors[F.Color], FTransform(Turn, At, FVector(Size)), NAME_None, 0.f, &F.Memo);
+			// The path it hops along, so that you see whom it slaps.
+			if (Seen <= TailsSeen && !F.bLeaves) FWeaponStage::Tail(Fx(), At, (At - F.From).GetSafeNormal(), FMath::Min(float(FVector::Dist(At, F.From)), 420.f), 22.f * Size, Pinky, FLinearColor(1.f, 0.85f, 0.9f));
 		}
 		const FVector Eye = Car() ? Car()->CameraPlace().GetLocation() : CarAt();
 		for (FPair& B : Pairs) Put("Sole_Mates", FTransform(FPropArt::Facing(YawAlong(Eye - B.At)), B.At, FVector(Tuned(ClapSize))), "Mates_Clap", B.T, &B.Memo);

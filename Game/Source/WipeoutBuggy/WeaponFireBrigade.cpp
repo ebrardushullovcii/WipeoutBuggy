@@ -1,5 +1,6 @@
 #include "FxField.h"
 #include "RoundGame.h"
+#include "WeaponStage.h"
 #include "WeaponSteady.h"
 
 /**
@@ -110,11 +111,15 @@ public:
 
 	virtual void Draw() override
 	{
-		const float Wide = 0.4f + 0.4f * FMath::Min(Set.Look, 1.f);
+		const float Wide = 0.7f + 0.7f * FMath::Min(Set.Look, 1.f);
 		for (FPair& P : Pairs)
 		{
 			DrawJet("Water_Jet", "Jet_Run", P.Water, P.WaterEnd, P.Long, Wide, P.Memo[0]);
 			DrawJet("Fire_Jet", "Fire_Run", P.Fire, P.FireEnd, P.Long, Wide, P.Memo[1]);
+			// Both glow, blue and orange, so you can follow them to whom they hit.
+			const auto Glows = [&](const FVector& From, const FVector& To, const FLinearColor& Color) { FWeaponStage::Ray(Fx(), From, From + (To - From).GetClampedToMaxSize(P.Long), 75.f * Wide, Color, 0.2f); };
+			Glows(P.Water, P.WaterEnd, FLinearColor(0.1f, 0.6f, 1.f));
+			Glows(P.Fire, P.FireEnd, FLinearColor(1.f, 0.35f, 0.04f));
 		}
 		for (FWet& P : Wet) Put("Jet_Splash", FTransform(Along(CarAt() + Skyward(120) - P.At), P.At, FVector(0.6f * Grown(Set, 0.7f))), "Splash_Loop", Round01(Clock() + 0.07f * (P.Id % 7), ClipSeconds("Jet_Splash", "Splash_Loop")), &P.Memo);
 		int32 Seen = 0;
@@ -149,7 +154,7 @@ private:
 		const FVector From = (P.Water + P.Fire) * 0.5;
 		const FSurfer* S = Who(P.Target);
 		const FVector Mid = S && !S->bDead ? Belly(*S) : P.WaterEnd.IsZero() ? From + Ahead() * 1000. : From + ((P.WaterEnd + P.FireEnd) * 0.5 - From) * 0.5;
-		const FVector Way = (Mid - From).GetSafeNormal2D(), Side = FVector(Way.Y, -Way.X, 0.) * 16.;
+		const FVector Way = (Mid - From).GetSafeNormal2D(), Side = FVector(Way.Y, -Way.X, 0.) * 30.;
 		// Straight on from there, so they stay together behind the target as well.
 		const FVector End = JetEnd(From, Mid, Set.Reach);
 		P.WaterEnd = End + Side; P.FireEnd = End - Side;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "WeaponStage.h"
 #include "WeaponTrick.h"
 
 /**
@@ -49,7 +50,7 @@ public:
 	/** Shots that pile up for the next tower at most, and how close to each other two towers may start, in metres. */
 	static inline FTrickNumber Queue = FTrickNumber(TEXT("Queue"), 6.f);
 	static inline FTrickNumber Apart = FTrickNumber(TEXT("Apart"), 6.f);
-	static inline FTrickNumber Crabs = FTrickNumber(TEXT("Height"), 9.f);
+	static inline FTrickNumber Crabs = FTrickNumber(TEXT("Height"), 13.f);
 
 	virtual TArray<FName> Pieces() const override { return { "WobblyTower" }; }
 	virtual void Clear() override { Stacks.Reset(); Saved = 0; NextStack = 0; }
@@ -60,7 +61,11 @@ public:
 		if (In.Info) Tall = *In.Info;
 		Tall.FlyerDamage = FMath::Max(Tall.FlyerDamage, 1.f);
 		W.Info = &Tall;
-		TArray<FSurfer*> List = Near(CarFlat(), W.Reach, W);
+		// They need a moment to climb on top of each other. So they look for a crowd where the car will be by then, and the driver sees them fall.
+		const TOptional<FDriversView> View = Car() ? TOptional<FDriversView>(FDriversView(*Car())) : TOptional<FDriversView>();
+		const FVector Soon = View ? View->At + View->Way * FMath::Min(View->Pace * 1.2, 2500.) : CarAt();
+		TArray<FSurfer*> List = Near(FVector2f(Soon.X, Soon.Y), W.Reach, W);
+		if (List.IsEmpty()) List = Near(CarFlat(), W.Reach, W);
 		if (List.IsEmpty() && !Always()) return false;
 		const float Worth = W.Damage * W.Count;
 		Saved = FMath::Min(Saved + Worth, Worth * Tuned(Queue));
@@ -68,7 +73,12 @@ public:
 		// Their taste is still the same: whoever attacks a tower. But now a whole crowd of them, and not where the last tower already is.
 		const float Gap = Tuned(Apart) * 100.f;
 		List.RemoveAll([this, Gap](const FSurfer* S) { return Stacks.ContainsByPredicate([S, Gap](const FStack& O) { return O.Step != EStep::Fall && FVector::DistSquared2D(O.At, S->Pos) < Gap * Gap; }); });
-		const FSurfer* S = Choose(List, 16, [this](const FSurfer& O) { return (float)Around(O.Flat(), 400.f) + (O.Mood == ESurferMood::HitTower ? 3.f : 0.f); });
+		// Best ahead of the car, and not between the camera and the road, where it would have to fade.
+		const FSurfer* S = Choose(List, 16, [this, &View](const FSurfer& O)
+		{
+			const float Seen = View ? 6.f * float(1. - View->Behind(O.Pos)) - (View->Room(O.Pos, 200.) < 0. ? 3.f : 0.f) : 0.f;
+			return (float)Around(O.Flat(), 400.f) + Seen + (O.Mood == ESurferMood::HitTower ? 3.f : 0.f);
+		});
 		if (!S && !Always()) return true;
 		FStack B;
 		B.W = W; B.Power = Saved; B.Target = S ? S->Id : 0;
@@ -76,6 +86,14 @@ public:
 		const FVector There = S ? S->Pos : CarAt() + Ahead() * 1500.;
 		const FVector Back = CarAt() - There;
 		B.At = There + Back.GetSafeNormal2D() * FMath::Min(float(Back.Size2D()) * 0.6f, 800.f);
+		// Out of the car's way, or it stands right in front of the camera.
+		FVector Closest;
+		if (const double Free = View ? View->Room(B.At, 200.) : 1.; Free < 0.)
+		{
+			View->Room(There, 0., &Closest);
+			const FVector Out = (There - Closest).GetSafeNormal2D();
+			B.At += (Out.IsNearlyZero() ? FVector(-View->Way.Y, View->Way.X, 0) : Out) * FMath::Min(-Free, 700.);
+		}
 		B.At.Z = Floor(FVector2f(B.At.X, B.At.Y), There.Z);
 		B.Yaw = YawAlong(There - B.At);
 		Say("wobbly_build", B.At);
@@ -176,6 +194,8 @@ public:
 			// Crabs run and fall sideways: the art's +X leads the way. On a slope it falls along the ground.
 			FQuat Turn = FPropArt::Facing(B.Yaw + 90.f);
 			if (B.Step == EStep::Fall) Turn = FQuat::Slerp(Turn, OnSlope(B.At, B.Yaw + 90.f), Eased(B.T / Lands));
+			// It's only there for a few seconds. Beside the road it hides nothing, so all of it stays.
+			const TGuardValue<bool> Solid(FWeaponShow::bSolid, FWeaponShow::bSolid || FWeaponStage::Aside(Car(), Crowd(), B.At, 150.f * Size(B)));
 			Put("WobblyTower", FTransform(Turn, B.At, FVector(Size(B))), Clip, Time, &B.Memo);
 		}
 	}
@@ -246,7 +266,9 @@ private:
 		const TArray<FSurfer*> List = Below(B, B.Yaw, 0.f);
 		const FShot W = B.W;
 		const float Each = B.Power / FMath::Max(List.Num(), 1);
-		for (int32 i = 1; i <= 4; ++i) Fx().Puff(From + Dir * (Far * i / 4.f) + Skyward(20), Tuned(Wide) * 50.f * Size(B), Sand, 0.6f, 0.6f);
+		// Small clouds along both edges of what gets hit, because one big one would hide everything.
+		const FVector Across = FVector(-Dir.Y, Dir.X, 0) * (Tuned(Wide) * 50.f * Size(B));
+		for (int32 i = 0; i < 8; ++i) Fx().Puff(From + Dir * (Far * (i / 2 + 1) / 4.f) + Across * (i % 2 ? 0.7f : -0.7f) + Skyward(20), 130.f, Sand, 0.6f, 0.6f, 0.4f, Across * (i % 2 ? 0.6f : -0.6f));
 		Shake(From + Dir * Far * 0.5f, 0.5f);
 		for (FSurfer* S : List)
 		{
