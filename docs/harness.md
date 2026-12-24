@@ -11,7 +11,7 @@ sudo apt-get install -y clang make xz-utils          only if clang is missing
 python3 harness/harness.py run harness/scenarios/first-look.txt
 ```
 
-The first start compiles the game, about two minutes. After that, four cores play 30 to 40 rounds of five to eight waves a minute, and about 8 full rounds of 15 waves.
+The first start compiles the game, about two minutes. After that, four cores play 30 to 40 rounds of five to eight waves a minute, and 6 to 10 full rounds of 30 waves.
 
 | Command | What you get |
 |---|---|
@@ -157,7 +157,7 @@ That's 40 rounds here against the 8 comparable rounds that exist from Unreal, on
 
 ## Covered
 
-- **Coast, Redwater and the dam**, all 15 waves, bosses included, and endless
+- **Coast, Redwater and the dam**, all waves, bosses included, and endless
 - **All 26 enemies, 15 towers and 41 weapons** were each tried once, also those that aren't switched on in the game yet
 - Levels and paths, merged towers, effects, evolutions, merged weapons, chests, choices, repairs, building on slopes
 - The three cars whose code is in the game, all drivers' bonuses, garage levels
@@ -167,6 +167,7 @@ That's 40 rounds here against the 8 comparable rounds that exist from Unreal, on
 ## Not covered yet
 
 - **Races against the real game.** They run from start to finish, but no result from Unreal exists here to compare them with
+- **Players don't merge towers** on their own, so win rates leave out merged towers. A scenario can merge two with `merge`
 - **A whole playthrough** from the first round to the last map, with the garage growing on the way
 - **Sound, pictures and speed.** Nothing is drawn, so it can't say how something looks or how fast it runs
 - **The towers' solid shape:** the car only bumps into the five kinds that bring their own shape for it, and drives through the others
