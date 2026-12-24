@@ -1,0 +1,6 @@
+Maps/Ski.umap
+Art/Maps/Ski/Meshes/Door_mat.uasset
+Art/Maps/Ski/Meshes/Far_snow.uasset
+Art/Maps/Ski/Meshes/Mountains_3.uasset
+Art/Maps/Ski/Meshes/Mountains_4.uasset
+Art/Maps/Ski/Meshes/Ski_valley_ground.uasset
