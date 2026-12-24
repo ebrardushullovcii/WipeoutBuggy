@@ -1008,7 +1008,7 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 		*Res.Name.ToString(), Res.Frames, Res.Seconds, Res.AvgFps(), Res.Frame.AvgMs, Res.Low1Fps(), Res.Frame.Low1Ms, Res.Frame.WorstMs,
 		Res.Game.AvgMs, Res.Game.Low1Ms, Res.Game.WorstMs, Res.Draw.AvgMs, Res.Draw.Low1Ms, Res.Draw.WorstMs,
 		Res.Gpu.AvgMs, Res.Gpu.Low1Ms, Res.Gpu.WorstMs, Res.Rhi.AvgMs, Res.DrawCallsAvg, Res.TrisAvg, Res.InstancesUploadedAvg, Res.ProxiesRebuiltAvg);
-	UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: %d surfers (%0.f seen), %d towers (%d merged) | %s"),
+	UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: %d surfers (%.0f seen), %d towers (%d merged) | %s"),
 		*Res.Name.ToString(), Res.Alive, Res.SurfersSeenAvg, Res.Towers, Res.MergedCount, *Res.CostText(false));
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: %s"), *Res.Name.ToString(), *Res.CostText(true));
 
