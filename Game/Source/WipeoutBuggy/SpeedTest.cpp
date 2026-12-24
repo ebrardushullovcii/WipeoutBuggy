@@ -67,7 +67,7 @@ namespace CornProbe
 {
 	static FString Order;
 	static int32 Pass = -1;
-	static bool bShot = false;
+	static bool bShot = false, bCalibration = false;
 	constexpr float Seconds = 3.5f;
 }
 
@@ -1086,7 +1086,7 @@ void ASpeedTest::Tick(float Dt)
 			const float Within = Clock - Warmup - Pass * Seconds;
 			if (Within >= 1.15f && Within < Seconds)
 				UE_LOG(LogTemp, Display, TEXT("CornSample %d %d %.4f %.3f %.3f %.3f %.3f %.3f %.1f %.1f"), Pass, GCornProbe, Within, CurFrameMs, CurGameMs, CurDrawMs, CurGpuMs, CurRhiMs, Car->GetActorLocation().X, Car->GetActorLocation().Y);
-			if (!bShot && Within >= 2.65f && FParse::Param(FCommandLine::Get(), TEXT("CornPictures")))
+			if (!bShot && Within >= 2.65f && (bCalibration || FParse::Param(FCommandLine::Get(), TEXT("CornPictures"))))
 			{
 				bShot = true;
 				FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%s-%02d-%d.png"), *Session.Tag, Pass, GCornProbe), false, false);
@@ -1629,6 +1629,9 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 	{
 		CornProbe::Pass = -1;
 		if (!FParse::Value(FCommandLine::Get(), TEXT("CornOrder="), CornProbe::Order) || CornProbe::Order.IsEmpty()) CornProbe::Order = TEXT("0110");
+		// The ascending sweep is a visual warm-up. Only the balanced passes in the next run are timed.
+		CornProbe::bCalibration = CornProbe::Order.StartsWith(TEXT("012345"));
+		if (CornProbe::bCalibration) CornProbe::Order.LeftInline(6);
 		Measure = 2.f * CornProbe::Order.Len() * CornProbe::Seconds;
 	}
 	if (Session.bExitWhenDone && FSpeedSwitches::StartCompare(Scene.Name.ToString())) Measure = FSpeedSwitches::CompareSeconds();
