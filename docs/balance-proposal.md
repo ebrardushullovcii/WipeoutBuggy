@@ -1,12 +1,12 @@
 # The balancing of 24 December
 
-What changed in the numbers, how it was checked and what's still open. The numbers are in pull request 182, together with the weaker brand new cars from pull request 204. Every single one with its old value and the reason is in [balance_before.csv](../data/balance_before.csv), and F1, Balance, switches between old and new while you play. The goals behind it are in [balance-goals.md](balance-goals.md).
+What changed in the numbers, how it was checked and what's still open. The numbers came with pull request 182, together with the weaker brand new cars from pull request 204. Every single one with its old value and the reason is in [balance_before.csv](../data/balance_before.csv), and F1, Balance, switches between old and new while you play. The goals behind it are in [balance-goals.md](balance-goals.md).
 
 ## In plain words
 
 **It was too easy, and too much happened too early.** After the first whole round the owner asked for a slow start where every shot counts, a chaotic end, way more waves and about ten times the surfers.
 
-**Now a map has 30 waves,** and the next one rolls in while the last surfers of the old one are still there. 31,500 surfers come on the coast instead of 2,478, never more than about 650 at once.
+**Now a map has 30 waves,** and the next one rolls in while the last surfers of the old one are still there. About 31,500 surfers come on the coast instead of 2,478, never more than about 650 at once.
 
 **The car starts with one shot every few seconds.** Chests bring a second weapon from wave 3, a third from wave 7 and then one more every four waves. New weapons are slow and hit hard. Finished ones shoot up to 14 times as often.
 
@@ -23,8 +23,10 @@ The game's own code played these rounds without pictures ([harness.md](harness.m
 | | Player | Won |
 |---|---|---:|
 | **Easy** | Average | 18 of 21 |
-| **Medium** | Good setup | 23 of 40 |
+| **Medium** | Good setup | 25 of 42 |
+| Medium | Good setup, car about 60% upgraded | 15 of 21 |
 | Medium | Average | 8 of 42 |
+| Medium | Picks everything by chance | 1 of 21 |
 | **Hard** | Good setup | 5 of 21 |
 
 Read these as roughly, because 40 rounds can be off by 15 of 100 either way. The medium rounds were played with exactly these numbers. Easy and hard were played one step earlier, when waves 15 to 24 were slightly tougher.
@@ -141,6 +143,8 @@ The points below were settled before that. Where one says first version, the num
 
 ## Still open
 
+- **A good setup wins 60 of 100,** slightly above the owner's 50. A version with harder last waves brought that to 48, but average play then won only 1 of 21, so it stayed out.
+- **The boss at the end decides a lot.** In two rounds on the coast in the real Unreal, hardly anybody else reached the tank. One was won with 98%, in the other he emptied a tank that was 92% full.
 - **Rounds by the owner.** Real players decide whether medium is right. F1, Balance changes the number of surfers and how much they take while playing.
 - **The dam for average players,** see above.
 - **Average rounds are long,** up to 48 minutes instead of the 25 of a good setup.
