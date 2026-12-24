@@ -153,14 +153,14 @@ void FCarTrick::Landed(ARoundGame& Round, const FBuggyLanding& L)
 namespace TrickPage
 {
 	static ARoundGame* RoundOf(const UWorld* W) { const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr; return C ? C->GetRound() : nullptr; }
-	static const FName Kinds[11] = { NAME_None, "CrowdSurf", "BellyFlop", "Wheelie", "HammerThrow", "DroppedScoop", "FreshCut", "DingDing", "UglyTakeoff", "ParasolBrake", "RedCarpet" };
+	static const FName Kinds[16] = { NAME_None, "CrowdSurf", "BellyFlop", "Wheelie", "HammerThrow", "DroppedScoop", "FreshCut", "DingDing", "UglyTakeoff", "ParasolBrake", "RedCarpet", "Hairball", "HotPopcorn", "HighNote", "DirtyLaundry", "TeaTime" };
 
 	static FTunePageMaker Page(TEXT("Trick"), 42, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
 		const auto R = [Me] { return RoundOf(Me->World()); };
-		P.Choice(TEXT("Trick on the button"), "TrickKind", [] { return TArray<FString>{ TEXT("The car's own"), TEXT("Crowd surfing"), TEXT("Belly flop"), TEXT("Wheelie"), TEXT("Hammer throw"), TEXT("Dropped scoop"), TEXT("Fresh cut"), TEXT("Ding ding"), TEXT("Ugly takeoff"), TEXT("Parasol brake"), TEXT("Red carpet") }; }, [] { for (int32 i = 1; i < 11; ++i) if (FCarTrick::Forced == Kinds[i]) return i; return 0; },
-			[R](int32 I) { FCarTrick::Forced = Kinds[FMath::Clamp(I, 0, 10)]; if (ARoundGame* G = R()) G->ResetTrick(); });
+		P.Choice(TEXT("Trick on the button"), "TrickKind", [] { return TArray<FString>{ TEXT("The car's own"), TEXT("Crowd surfing"), TEXT("Belly flop"), TEXT("Wheelie"), TEXT("Hammer throw"), TEXT("Dropped scoop"), TEXT("Fresh cut"), TEXT("Ding ding"), TEXT("Ugly takeoff"), TEXT("Parasol brake"), TEXT("Red carpet"), TEXT("Hairball"), TEXT("Hot popcorn"), TEXT("High note"), TEXT("Dirty laundry"), TEXT("Tea time") }; }, [] { for (int32 i = 1; i < 16; ++i) if (FCarTrick::Forced == Kinds[i]) return i; return 0; },
+			[R](int32 I) { FCarTrick::Forced = Kinds[FMath::Clamp(I, 0, 15)]; if (ARoundGame* G = R()) G->ResetTrick(); });
 		P.Number(TEXT("Rest between two tricks"), TEXT("%"), "TrickRest", 10, 0, 300, 0, [] { return FCarTrick::RestScale * 100.0; }, [](double V) { FCarTrick::RestScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("How long tricks last, all but the belly flop"), TEXT("%"), "TrickLength", 10, 20, 500, 0, [] { return FCarTrick::LengthScale * 100.0; }, [](double V) { FCarTrick::LengthScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("How hard tricks hit"), TEXT("%"), "TrickPower", 10, 0, 500, 0, [] { return FCarTrick::PowerScale * 100.0; }, [](double V) { FCarTrick::PowerScale = V / 100.0; }).Starts(100);

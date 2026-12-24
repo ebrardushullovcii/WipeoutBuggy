@@ -9,7 +9,12 @@ FEAR={'nana-nitro':dict(m=(1022,610),heal=(240,132),size=(118,74),lip='8a3526',g
  'tina-torque':dict(small=((.84,.62,.15,-8),(.82,.36,.10,-10)),m=(1020,595),heal=(205,118),size=(108,70),lip='54190f',lift=.010,drops=((.87,.39,.14,-8),(.81,.245,.10,-14))),
  'sir-floats':dict(m=(1021,593),heal=(225,130),size=(116,72),lip='54190f',lift=.008,drops=((.85,.37,.13,-8),(.55,.36,.09,12)),small=((.735,.55,.15,-8),(.15,.44,.10,12))),
  'kevin-the-intern':dict(m=(1027,612),heal=(205,110),size=(108,70),lip='9a3f2c',lift=.012,drops=((.90,.48,.14,-8),(.52,.40,.09,12)),small=((.86,.62,.15,-8),(.14,.42,.10,12))),
- 'lucky-lou':dict(small=((.90,.60,.15,-8),(.16,.36,.10,12)),m=(1025,612),heal=(220,128),size=(112,72),lip='7d1f14',gap=-.3,lift=.010,drops=((.90,.36,.14,-8),(.48,.27,.10,12)))}
+ 'lucky-lou':dict(small=((.90,.60,.15,-8),(.16,.36,.10,12)),m=(1025,612),heal=(220,128),size=(112,72),lip='7d1f14',gap=-.3,lift=.010,drops=((.90,.36,.14,-8),(.48,.27,.10,12))),
+ 'brrnard':dict(m=(1024,628),heal=(250,112),size=(120,60),lip='2f5f92',gap=.3,lift=.012,drops=((.80,.52,.14,-8),(.22,.44,.10,12))),
+ 'scaredy-crow':dict(m=(1024,625),heal=(270,95),size=(116,60),lip='5b2c1b',lift=.012,drops=((.80,.52,.14,-8),(.27,.42,.10,12))),
+ 'bella-forte':dict(m=(1024,640),heal=(200,118),size=(116,62),lip='c4123a',lift=.012,drops=((.76,.50,.14,-8),(.25,.40,.10,12))),
+ 'captain-jetlag':dict(m=(1060,640),heal=(190,100),size=(108,58),lip='a34a3a',lift=.010,drops=((.80,.48,.14,-8),(.17,.40,.10,12))),
+ 'auntie-gravity':dict(m=(1024,622),heal=(170,90),size=(96,56),lip='a81f7c',lift=.012,drops=((.80,.52,.14,-8),(.27,.36,.10,12)))}
 def fear_mouth(im,c):
  # heal the smile, then an open, trembling frown: dark inside, tongue, a few upper teeth, thin lip line. Clear skin all around it
  import numpy as np
@@ -38,7 +43,7 @@ def fear_mouth(im,c):
   if 'gap' in c:P=put(P,'431424',cov(np.minimum(np.minimum(d-8,top+34-y),9-abs(x-mx-c['gap']*W))))
  a[y0:y1,x0:x1,:3]=np.clip(P,0,1);im.pixels.foreach_set(a[::-1].ravel());im.update();return old
 def worry(n,M,v):
- c=FEAR[base(n)];c=dict(c,drops=c['small']) if n!=base(n) else c;n=base(n);im=next(i for i in bpy.data.images if 'Paint' in i.name and i.users and not i.name.startswith('Arsenal') and any(i==t.image for o in M for m in o.data.materials for t in m.node_tree.nodes if t.type=='TEX_IMAGE'))
+ c=FEAR[base(n)];c=dict(c,drops=c['small']) if n!=base(n) else c;n=base(n);im=next(i for i in bpy.data.images if ('Paint' in i.name or i.name==n+'_paint') and i.users and not i.name.startswith('Arsenal') and any(i==t.image for o in M for m in o.data.materials for t in m.node_tree.nodes if t.type=='TEX_IMAGE'))
  old=fear_mouth(im,c) if 'm' in c else None;dg=bpy.context.evaluated_depsgraph_get();new=[]
  for o in M:
   me=bpy.data.meshes.new_from_object(o.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg);q=bpy.data.objects.new('worried',me);bpy.context.scene.collection.objects.link(q);q.matrix_world=o.matrix_world;o.hide_render=True;new.append(q)
@@ -49,7 +54,9 @@ def worry(n,M,v):
   B_={s:G.get('brow.'+s,[]) for s in 'LR'}
   if not B_['L']:
    # Nana's brows have no bones: find them by their paint
-   R_=json.load(open(ART+'/drivers/'+n+'/source/regions.json'));R_=R_[0] if isinstance(R_,list) else R_;x,y,w,h=R_['brow'];uv=me.uv_layers.active.data;I=set()
+   f_=ART+'/drivers/'+n+'/source/regions.json'
+   if not os.path.exists(f_):break   # no brows at all: Captain Jetlag sleeps behind a mask
+   R_=json.load(open(f_));R_=R_[0] if isinstance(R_,list) else R_;x,y,w,h=R_['brow'];uv=me.uv_layers.active.data;I=set()
    for p in me.polygons:
     U=[uv[l].uv for l in p.loop_indices]
     if all(x-.002<=t.x<=x+w+.002 and y-.002<=t.y<=y+h+.002 for t in U):I|=set(p.vertices)

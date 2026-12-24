@@ -7,6 +7,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
+#include "HomeCars.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
@@ -86,8 +87,10 @@ namespace NewCarLooks
 					{ "Flag_R", NAME_None, FVector(-1.0, -2.62, 1.19), { { Tube, Gold, FVector(0, 0, 20), FVector(3, 3, 40) }, { Cube, Violet, FVector(0, -15, 32), FVector(2, 30, 18) } } },
 					{ "Plant", NAME_None, FVector(.50, 2.80, 1.29), { { Tube, Orange, FVector(0, 0, 14), FVector(30, 30, 28) }, { Ball, Green, FVector(0, 0, 56), FVector(56, 56, 66) } } } }, Gold } } };
 		static const FPlain None{};
+		// The five that are at home somewhere came with their models, so one plain box is enough for whoever has no art at all.
+		static const FPlain Box{ { { Cube, Yellow, FVector(0, 0, 80), FVector(170, 320, 60) } }, {}, Steel };
 		const FPlain* P = All.Find(Car);
-		return P ? *P : None;
+		return P ? *P : FHomeCars::Is(Car) ? Box : None;
 	}
 
 	static UStaticMesh* Load(const TCHAR* Folder, const FString& Name)
@@ -146,7 +149,7 @@ void FNewCarLooks::Wear(TSharedPtr<FNewCarLooks>& Mine, ABuggyPawn& Car)
 	FNewCarMoves::Get().Bag = 0.f;
 	const FCarModel& Model = Car.Model();
 	const NewCarLooks::FPlain& Plain = NewCarLooks::Plain(Model.Name);
-	if (Plain.Parts.IsEmpty()) return;
+	if (Plain.Body.IsEmpty()) return;
 	Mine = MakeShared<FNewCarLooks>();
 	FNewCarLooks& L = *Mine;
 	L.Car = Model.Name;
@@ -278,6 +281,7 @@ void FNewCarLooks::Move(ABuggyPawn& Pawn, float Dt, const float (&Up)[4], const 
 	else if (Car == "BumperCar") MoveBumper(Pawn, Dt);
 	else if (Car == "SwanBoat") MoveSwan(Pawn, Dt);
 	else if (Car == "Dragster") MoveDragster(Pawn, Dt);
+	else if (FHomeCars::Is(Car)) MoveHome(Pawn, Dt);
 	else MoveLimo(Pawn, Dt);
 
 	for (const FPart& P : Parts)

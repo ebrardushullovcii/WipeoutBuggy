@@ -81,7 +81,8 @@ def table():
         w = csv.writer(f, lineterminator="\n")
         w.writerow("Car,Prefix,FiresBase,FiresPerRpm,IdleRpm,DriveRpm,FullRpm,DriveFrom,DriveTo,FullFrom,FullTo,VolumeNoGas,LowPassNoGas,LowPassGas,Gears".split(","))
         for name, c in (("Motorcycle", "motorcycle"), ("MonsterTruck", "monster_truck"), ("TowTruck", "tow_truck"), ("IceCreamTruck", "ice_cream_truck"), ("ShoppingCart", "shopping_cart"),
-                        ("Lawnmower", "lawnmower"), ("BumperCar", "bumper_car"), ("SwanBoat", "swan_boat"), ("Dragster", "dragster"), ("StretchLimo", "stretch_limo")):
+                        ("Lawnmower", "lawnmower"), ("BumperCar", "bumper_car"), ("SwanBoat", "swan_boat"), ("Dragster", "dragster"), ("StretchLimo", "stretch_limo"),
+                        ("SnowCat", "snow_cat"), ("PopcornHarvester", "popcorn_harvester"), ("RunawayPiano", "runaway_piano"), ("LostLuggage", "lost_luggage"), ("FlyingSaucer", "flying_saucer")):
             w.writerow([name, c, *cars.SPEED[c], *cars.RPM.values(), *FADE[0], *FADE[1], QUIET, CALM, OPEN, cars.GEARS.get(c, 3)])
 
 
@@ -97,6 +98,9 @@ def jingle():
 
 
 OLD, NEW = ("buggy", "monster_truck", "motorcycle", "tow_truck", "ice_cream_truck"), ("lawnmower", "bumper_car", "swan_boat", "dragster", "stretch_limo")
+
+
+HOME = ("snow_cat", "popcorn_harvester", "runaway_piano", "lost_luggage", "flying_saucer")
 
 
 def main(names, file):
@@ -126,6 +130,7 @@ def main(names, file):
 if __name__ == "__main__":
     quiet()
     table()
+    if "home" in sys.argv: main(HOME, "demo/demo_homecars.wav"); sys.exit()
     if "new" not in sys.argv:
         main(OLD, "demo/demo_cars.wav")
         if "save" in sys.argv: jingle()

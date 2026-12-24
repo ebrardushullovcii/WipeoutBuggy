@@ -9,6 +9,7 @@
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "HomeCars.h"
 #include "NewCarLooks.h"
 #include "PropArt.h"
 #include "RoundGame.h"
@@ -108,7 +109,7 @@ namespace NewCars
 	}
 }
 
-bool FNewCars::Is(FName Car) { return Car == NewCars::Mower || Car == NewCars::Bumper || Car == NewCars::Swan || Car == NewCars::Dragster || Car == NewCars::Limo; }
+bool FNewCars::Is(FName Car) { return Car == NewCars::Mower || Car == NewCars::Bumper || Car == NewCars::Swan || Car == NewCars::Dragster || Car == NewCars::Limo || FHomeCars::Is(Car); }
 
 float FNewCars::Usual(FName Car, FName Column)
 {
@@ -129,6 +130,7 @@ void FNewCars::Reset(ARoundGame& Round)
 {
 	NewCars::Memory() = NewCars::FMemory();
 	FNewCarMoves::Forget();
+	FHomeCars::Reset();
 	if (Round.Car()) Round.Car()->SetPace(1.f);
 	const FName CarName = NewCars::CarOf(Round);
 	const bool bHasNewTrick = FNewCarTrick::Knows(CarName);
@@ -167,7 +169,8 @@ void FNewCars::Advance(ARoundGame& Round, float Dt)
 	if (!Is(Name)) return;
 	const float Reach = Num(Name, "TowerBonusRadius"), Value = Num(Name, "TowerBonusValue"), Lasts = Num(Name, "TowerBonusSeconds");
 
-	if (Name == NewCars::Bumper)
+	if (FHomeCars::Is(Name)) FHomeCars::Advance(Round, *Car, Dt);
+	else if (Name == NewCars::Bumper)
 	{
 		// ---- bouncy castle: touch a tower, and whoever comes to hit it flies back
 		for (ATowerActor* T : Round.AllTowers())

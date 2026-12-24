@@ -30,7 +30,7 @@ void SMenuScreens::Notes(FPainter& P)
 		P.Image(FChallenges::Icon(N.Driver, !N.bNew), At + FVector2f(22, (High - Face) * .5f - Hop), { Face, Face });
 		if (N.bNew) P.Text(TEXT("New driver!"), At + FVector2f(Face + 42, 24), EFont::ExtraBold, 30, C);
 		P.Text(N.Text, At + FVector2f(Face + 42, N.bNew ? 64.f : (High - Px * 1.25f) * .5f), N.bNew ? EFont::Sign : EFont::Bold, Px * K, C);
-		if (N.bNew && Heralded != N.Driver) { Heralded = N.Driver; Sound(TEXT("pick_driver"), 10, FChallenges::Everyone().Find(N.Driver) + 1); Confetti(At + FVector2f(80, 74), 26); }
+		if (N.bNew && Heralded != N.Driver) { Heralded = N.Driver; Sound(TEXT("pick_driver"), 10, FChallenges::Everyone().Find(N.Driver) % 10 + 1); Confetti(At + FVector2f(80, 74), 26); }
 		Y += High + 18.f;
 	}
 }
@@ -45,7 +45,7 @@ void SMenuScreens::Meet(FPainter& P)
 	const float T = Now - PageAt;
 	const bool bCalm = FGameSettings::Live.bCalm;
 	if (MeetStep == 0) { MeetStep = 1; Sound(TEXT("unlock_new")); }
-	if (MeetStep == 1 && T > SpeaksAt) { MeetStep = 2; Sound(TEXT("pick_driver"), 10, FChallenges::Everyone().Find(Who) + 1); }
+	if (MeetStep == 1 && T > SpeaksAt) { MeetStep = 2; Sound(TEXT("pick_driver"), 10, FChallenges::Everyone().Find(Who) % 10 + 1); }
 
 	if (T < OpensAt)
 	{

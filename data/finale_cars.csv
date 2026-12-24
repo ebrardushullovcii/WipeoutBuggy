@@ -10,3 +10,8 @@ BumperCar,0.02,0.155,True
 SwanBoat,0.02,0.177,False
 Dragster,0.02,0.21,False
 StretchLimo,0.02,0.199,False
+SnowCat,0.05,0.24,False
+PopcornHarvester,0.05,0.24,True
+RunawayPiano,0.03,0.21,True
+LostLuggage,0.02,0.2,True
+FlyingSaucer,0.03,0.2,True

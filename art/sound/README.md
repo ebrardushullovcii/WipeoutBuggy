@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1181 effects in 3900 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+1216 effects in 3990 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -543,6 +543,66 @@ The speeds and distances are proposals.
 | `stretch_limo_pop` | Everything on the bar slides forward: clink. | 6 | no | 0.4 s | -29 | 1 | 250 ms | ±6% | Whenever you let go of the gas |
 | `limo_carpet_out` **!** | Red carpet: it rolls out, the photographers wake up, and somebody important waves. | 2 | no | 1.7 s | -18.5 | 1 | 800 ms | ±2% | The moment the trick starts |
 | `limo_carpet_rolls` **!** | The carpet rolls itself up, with everybody still on it. | 2 | no | 1.4 s | -20 | 1 | 500 ms | ±3% | When the end of the carpet starts to move |
+
+### Car: snow cat
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `snow_cat_idle_loop` **!** | The cat stands and waits. | 1 | yes | 4.0 s | -31 | 1 | - | - | How to mix the three: see Engines |
+| `snow_cat_drive_loop` **!** | The cat drives. | 1 | yes | 4.0 s | -27.5 | 1 | - | - | How to mix the three: see Engines |
+| `snow_cat_full_loop` **!** | The cat goes flat out. | 1 | yes | 4.0 s | -26 | 1 | - | - | How to mix the three: see Engines |
+| `snow_cat_boost_start` **!** | Boost: somebody stepped on its tail. | 3 | no | 0.6 s | -20.5 | 1 | 200 ms | ±4% |  |
+| `snow_cat_boost_loop` **!** | Boost: four paws at full gallop. | 1 | yes | 3.0 s | -25 | 1 | - | - | On top of the purring while boosting. In 0.06 s, out 0.3 s |
+| `snow_cat_land` **!** | The cat lands on its feet. Of course it does. | 5 | no | 0.4 s | -20.5 | 1 | 130 ms | ±6% | Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing |
+| `snow_cat_pop` | Prrt? | 6 | no | 0.3 s | -27.5 | 1 | 260 ms | ±7% | Whenever you let go of the gas |
+
+### Car: popcorn harvester
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `popcorn_harvester_idle_loop` **!** | The harvester stands and waits. | 1 | yes | 4.0 s | -30 | 1 | - | - | How to mix the three: see Engines |
+| `popcorn_harvester_drive_loop` **!** | The harvester drives. | 1 | yes | 4.0 s | -26.5 | 1 | - | - | How to mix the three: see Engines |
+| `popcorn_harvester_full_loop` **!** | The harvester goes flat out. | 1 | yes | 4.0 s | -25 | 1 | - | - | How to mix the three: see Engines |
+| `popcorn_harvester_boost_start` **!** | Boost: the whole pan goes off at once. | 3 | no | 0.9 s | -20 | 1 | 200 ms | ±4% |  |
+| `popcorn_harvester_boost_loop` **!** | Boost: it rains popcorn. | 1 | yes | 3.0 s | -24.5 | 1 | - | - | On top of the engine while boosting. In 0.06 s, out 0.3 s |
+| `popcorn_harvester_land` **!** | The harvester lands: a farm shed falls over, and popcorn rains on the roof. | 5 | no | 0.6 s | -19.5 | 1 | 140 ms | ±6% | Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing |
+| `popcorn_harvester_pop` | Three late ones: pop, pop. Pop. | 6 | no | 0.3 s | -26.5 | 1 | 200 ms | ±8% | Whenever you let go of the gas |
+
+### Car: runaway piano
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `runaway_piano_idle_loop` **!** | The piano stands and waits. | 1 | yes | 4.0 s | -33 | 1 | - | - | How to mix the three: see Engines |
+| `runaway_piano_drive_loop` **!** | The piano drives. | 1 | yes | 4.0 s | -28.5 | 1 | - | - | How to mix the three: see Engines |
+| `runaway_piano_full_loop` **!** | The piano goes flat out. | 1 | yes | 4.0 s | -26.5 | 1 | - | - | How to mix the three: see Engines |
+| `runaway_piano_boost_start` **!** | Boost: one thumb from the lowest key to the highest. | 3 | no | 0.8 s | -20.5 | 1 | 200 ms | ±4% |  |
+| `runaway_piano_boost_loop` **!** | Boost: the left hand gives up and hammers. | 1 | yes | 3.0 s | -24.5 | 1 | - | - | On top of the boogie while boosting. In 0.06 s, out 0.3 s |
+| `runaway_piano_land` **!** | The piano lands. All 88 keys have something to say about it. | 5 | no | 1.1 s | -19 | 1 | 150 ms | ±5% | Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing |
+| `runaway_piano_pop` | A wrong note. She heard it. | 6 | no | 0.5 s | -27.5 | 1 | 260 ms | ±7% | Whenever you let go of the gas |
+
+### Car: lost luggage
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `lost_luggage_idle_loop` **!** | The suitcase stands and waits. | 1 | yes | 4.0 s | -34 | 1 | - | - | How to mix the three: see Engines |
+| `lost_luggage_drive_loop` **!** | The suitcase drives. | 1 | yes | 4.0 s | -28.5 | 1 | - | - | How to mix the three: see Engines |
+| `lost_luggage_full_loop` **!** | The suitcase goes flat out. | 1 | yes | 4.0 s | -26.5 | 1 | - | - | How to mix the three: see Engines |
+| `lost_luggage_boost_start` **!** | Boost: the zip flies open and something pushes from inside. | 3 | no | 0.8 s | -21 | 1 | 200 ms | ±4% |  |
+| `lost_luggage_boost_loop` **!** | Boost: all four wheels wobble, as they always do. | 1 | yes | 3.0 s | -24.5 | 1 | - | - | On top of the wheels while boosting. In 0.05 s, out 0.3 s |
+| `lost_luggage_land` **!** | The suitcase lands the way every suitcase lands. | 5 | no | 0.4 s | -20 | 1 | 130 ms | ±6% | Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing |
+| `lost_luggage_pop` | Zzip. Something was looking out. | 6 | no | 0.2 s | -28.5 | 1 | 200 ms | ±8% | Whenever you let go of the gas |
+
+### Car: flying saucer
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `flying_saucer_idle_loop` **!** | The saucer stands and waits. | 1 | yes | 4.0 s | -34 | 1 | - | - | How to mix the three: see Engines |
+| `flying_saucer_drive_loop` **!** | The saucer drives. | 1 | yes | 4.0 s | -29.5 | 1 | - | - | How to mix the three: see Engines |
+| `flying_saucer_full_loop` **!** | The saucer goes flat out. | 1 | yes | 4.0 s | -27.5 | 1 | - | - | How to mix the three: see Engines |
+| `flying_saucer_boost_start` **!** | Boost: up, up and a little tea over the edge. | 3 | no | 0.9 s | -21 | 1 | 200 ms | ±4% |  |
+| `flying_saucer_boost_loop` **!** | Boost: the wobble turns into a warble. | 1 | yes | 3.0 s | -25.5 | 1 | - | - | On top of the hum while boosting. In 0.06 s, out 0.3 s |
+| `flying_saucer_land` **!** | The best china lands. Nothing broke. Nearly nothing. | 5 | no | 0.7 s | -21 | 1 | 140 ms | ±6% | Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing |
+| `flying_saucer_pop` | The spoon goes once around the cup. | 6 | no | 0.4 s | -29 | 1 | 260 ms | ±6% | Whenever you let go of the gas |
 
 ### Weapons
 
@@ -1935,7 +1995,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `merged4.py`, `crowd10.py`, `events.py`, `careffects.py`, `newcars.py`, `steady.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `merged4.py`, `crowd10.py`, `events.py`, `careffects.py`, `newcars.py`, `homecars.py`, `steady.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `dam.py`, `second.py`, `ride.py`, `music_table.py` | All music and its facts |

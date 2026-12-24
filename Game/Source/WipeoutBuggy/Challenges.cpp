@@ -12,7 +12,8 @@ namespace
 	struct FFile { FName Name; const TCHAR* Slug; bool bCloseUp; };
 	const FFile Files[] = {
 		{ "NanaNitro", TEXT("nana-nitro"), false }, { "CaptainCrumbs", TEXT("captain-crumbs"), false }, { "BigTuna", TEXT("big-tuna"), false }, { "DJCoconut", TEXT("dj-coconut"), false }, { "Pinchy", TEXT("pinchy"), false },
-		{ "ProfessorPuddle", TEXT("professor-puddle"), true }, { "TinaTorque", TEXT("tina-torque"), true }, { "LuckyLou", TEXT("lucky-lou"), true }, { "SirFloats", TEXT("sir-floats"), true }, { "Kevin", TEXT("kevin-the-intern"), true } };
+		{ "ProfessorPuddle", TEXT("professor-puddle"), true }, { "TinaTorque", TEXT("tina-torque"), true }, { "LuckyLou", TEXT("lucky-lou"), true }, { "SirFloats", TEXT("sir-floats"), true }, { "Kevin", TEXT("kevin-the-intern"), true },
+		{ "ScaredyCrow", TEXT("scaredy-crow"), true }, { "BellaForte", TEXT("bella-forte"), true }, { "CaptainJetlag", TEXT("captain-jetlag"), true }, { "Brrnard", TEXT("brrnard"), true }, { "AuntieGravity", TEXT("auntie-gravity"), true } };
 	const FFile& FileOf(FName Driver) { for (const FFile& F : Files) if (F.Name == Driver) return F; return Files[0]; }
 	const FDataRow& RuleOf(FName Driver)
 	{
@@ -50,7 +51,11 @@ FString FChallenges::Progress(FName Driver, const UProfile& Me)
 	const float Most = Need(Driver), Now = FMath::Min(Me.Challenge(Driver), Most);
 	if (Most <= 1.f) return FString();
 	if (Driver == "Pinchy") return FString::Printf(TEXT("%d:%02d of %d minutes"), FMath::FloorToInt(Now) / 60, FMath::FloorToInt(Now) % 60, FMath::RoundToInt(Most / 60.f));
-	return FString::Printf(TEXT("%s%d of %d"), Driver == "ProfessorPuddle" || Driver == "SirFloats" ? TEXT("") : TEXT("Your best: "), FMath::FloorToInt(Now), FMath::RoundToInt(Most));
+	if (Driver == "BellaForte") return FString::Printf(TEXT("%d:%02d of %d minutes"), FMath::FloorToInt(Now) / 60, FMath::FloorToInt(Now) % 60, FMath::RoundToInt(Most / 60.f));
+	if (Driver == "Brrnard") return FString::Printf(TEXT("%.1f of %d km"), FMath::FloorToFloat(Now / 100.f) / 10.f, FMath::RoundToInt(Most / 1000.f));
+	if (Driver == "CaptainJetlag") return FString::Printf(TEXT("%d of %d seconds"), FMath::FloorToInt(Now), FMath::RoundToInt(Most));
+	if (Driver == "AuntieGravity") return FString::Printf(TEXT("Your best: %.1f of %d seconds"), FMath::FloorToFloat(Now * 10.f) / 10.f, FMath::RoundToInt(Most));
+	return FString::Printf(TEXT("%s%d of %d"), Driver == "ProfessorPuddle" || Driver == "SirFloats" || Driver == "ScaredyCrow" ? TEXT("") : TEXT("Your best: "), FMath::FloorToInt(Now), FMath::RoundToInt(Most));
 }
 
 void FChallenges::Say(FName Driver, const FString& What, bool bNew)
@@ -82,7 +87,7 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 	if (Serial != Round.Serial)
 	{
 		Serial = Round.Serial;
-		Wave = Drops = Knights = Landings = Beat = 0; bIdle = bFighting = bOver = bWet = false; Dry = 0.f; SinceLanding = 100.f;
+		Wave = Drops = Knights = Landings = Beat = Rammed = 0; bIdle = bFighting = bOver = bWet = false; Dry = 0.f; SinceLanding = 100.f;
 		Places.Reset(); Notes.Reset();
 		if (Round.DriverName() == "Kevin") Say("Kevin", TEXT("Today: ") + FGameData::Get().Table("drivers").Get(Round.ActingDriver()).Text("What"));
 	}
@@ -145,6 +150,22 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 		Count(Me, "SirFloats", To, All == 1 || All % 5 == 0 ? FString::Printf(TEXT("%d of %d knights off their geese"), All, FMath::RoundToInt(Need("SirFloats"))) : FString());
 	}
 	if (N.bOnBoss) Count(Me, "BigTuna", 1.f);
+
+	// The five who live on one map each. What they want counts only there.
+	const FName Here = Round.MapName();
+	const auto Sum = [&](FName Driver, float More, float Step, const TCHAR* Text, float Shown)
+	{
+		// Adds up over all rounds, and says so with every step.
+		if (More <= 0.f || Here != MapFor(Driver) || Me.Owns(KDriver, Driver)) return;
+		const float Was = Me.Challenge(Driver), To = Was + More;
+		Count(Me, Driver, To, FMath::FloorToInt(To / Step) > FMath::FloorToInt(Was / Step) ? FString::Printf(TEXT("%d of %d %s"), FMath::RoundToInt(FMath::FloorToFloat(To / Step) * Step / Shown), FMath::RoundToInt(Need(Driver) / Shown), Text) : FString());
+	};
+	if (N.Rammed != Rammed) { const int32 More = N.Rammed - Rammed; Rammed = N.Rammed; Sum("ScaredyCrow", More, 25.f, TEXT("surfers out of the corn"), 1.f); }
+	Sum("BellaForte", S.bDrifting ? Dt : 0.f, 30.f, TEXT("seconds of ballroom dancing"), 1.f);
+	Sum("CaptainJetlag", S.GroundedWheels == 0 && S.AirTime > .3f ? Dt : 0.f, 10.f, TEXT("seconds of flying time"), 1.f);
+	Sum("Brrnard", S.GroundedWheels ? FMath::Abs(S.ForwardSpeed) / 100.f * Dt : 0.f, 1000.f, TEXT("km through the snow"), 1000.f);
+	// One long jump, and it has to end on the wheels or at least on the car.
+	if (N.Landings != Landings && Here == MapFor("AuntieGravity") && N.LastAir > FMath::Max(Me.Challenge("AuntieGravity"), 1.5f)) Count(Me, "AuntieGravity", N.LastAir, FString::Printf(TEXT("%.1f of %d seconds without the ground"), N.LastAir, FMath::RoundToInt(Need("AuntieGravity"))));
 
 	// The coconut: jump after jump, with little road in between.
 	SinceLanding += S.GroundedWheels ? Dt : 0.f;
