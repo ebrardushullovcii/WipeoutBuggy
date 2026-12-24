@@ -99,9 +99,9 @@ public:
 		if (bOn && FDriversView::bFade)
 		{
 			const double Near = FVector::Dist(Eye, At.TransformPosition(Box.GetClosestPointTo(From)));
-			if (Near < 450.) Fade *= FMath::GetMappedRangeValueClamped(FVector2f(100.f, 450.f), FVector2f(Least.Now(), 1.f), float(Near));
+			if (Near < 450.) Fade = FMath::Min(Fade, FMath::GetMappedRangeValueClamped(FVector2f(100.f, 450.f), FVector2f(Least.Now(), 1.f), float(Near)));
 		}
-		const float Solid = FMath::Min(Fade, 1.f) * Thin(Piece);
+		const float Thinness = Thin(Piece);
 		float Hides = 0.f;
 		uint32 Which = 0;
 		for (int32 i = 0; i < Rows * 3; ++i)
@@ -112,8 +112,8 @@ public:
 			Which |= 1u << i; Hides += Counts[i];
 		}
 		if (Hides < 0.004f) return Fade;
-		for (int32 k = 0; k < Tries; ++k) for (int32 i = 0; i < Rows * 3; ++i) if (Which >> i & 1u) Clear[k][i] *= 1.f - 0.98f * Solid * Steps[k];
-		return Fade * Keep;
+		for (int32 k = 0; k < Tries; ++k) for (int32 i = 0; i < Rows * 3; ++i) if (Which >> i & 1u) Clear[k][i] *= 1.f - 0.98f * FMath::Min(Fade, Steps[k]) * Thinness;
+		return FMath::Min(Fade, Keep);
 	}
 
 	void End()
@@ -132,7 +132,7 @@ private:
 	static float Thin(FName Piece)
 	{
 		static const TMap<FName, float> List = { { "Bubble", 0.4f }, { "Wrap_Film", 0.2f }, { "Wrap_Print", 0.2f }, { "Wrap_Bumps_1", 0.2f }, { "Wrap_Bumps_2", 0.2f }, { "Wrap_Bumps_3", 0.2f }, { "LaserBeam", 0.4f }, { "BeatRing", 0.5f }, { "Mothership_Beam", 0.3f },
-			{ "Disco_Lights", 0.3f }, { "DiscoStar_Beams", 0.3f }, { "BathDuck_Bubble", 0.3f }, { "FrostCloud", 0.5f }, { "DizzyWind", 0.4f } };
+			{ "Disco_Lights", 0.3f }, { "DiscoStar_Beams", 0.3f }, { "BathDuck_Bubble", 0.3f }, { "FrostCloud", 0.5f }, { "DizzyWind", 0.4f }, { "Water_Jet", 0.4f }, { "Fire_Jet", 0.4f }, { "Steam_Burst", 0.5f } };
 		const float* T = List.Find(Piece);
 		return T ? *T : 1.f;
 	}

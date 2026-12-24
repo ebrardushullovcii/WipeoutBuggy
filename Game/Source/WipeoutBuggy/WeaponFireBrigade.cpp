@@ -19,7 +19,7 @@ class FFireBrigadeAct : public FSteadyAct
 	TArray<FBucket> Buckets;
 	FShot Set;
 	FPropMemo Fish, Water, Flame;
-	/** Surfers in the bucket that is being filled, and what the tank and the car already got in this wave. */
+	/** Surfers in the bucket that is being filled, and what the tank already got in this wave. */
 	float Filled = 0, Given = 0;
 	int32 OfWave = 0;
 
@@ -31,18 +31,25 @@ class FFireBrigadeAct : public FSteadyAct
 
 public:
 	virtual TArray<FName> Pieces() const override { return { "Brigade_Engine", "Brigade_Gun", "Brigade_Flame", "Drill_Fish", "Squirt_Water", "Water_Jet", "Fire_Jet", "Jet_Splash", "Steam_Burst", "Brigade_Bucket" }; }
-	virtual void Clear() override { FMergeAct::Clear(); Forget(); Pairs.Reset(); Wet.Reset(); Buckets.Reset(); Filled = Given = 0; OfWave = 0; }
+	virtual void Clear() override { FMergeAct::Clear(); Forget(); Pairs.Reset(); Wet.Reset(); Buckets.Reset(); Set = FShot(); Filled = Given = 0; OfWave = 0; }
 
 	virtual bool Fire(const FShot& W) override
 	{
 		if (!Car()) return false;
 		const TArray<FSurfer*> List = Closest(W.Reach, W);
-		if (List.IsEmpty() && !Always()) return false;
+		const FVector MuzzleAt = (Muzzle(Roof, WaterNozzle) + Muzzle(Roof, FireNozzle)) * 0.5;
+		int32 Budget = 24;
+		const auto Pick = [&](const TSet<int32>* Skip) -> const FSurfer*
+		{
+			for (const FSurfer* O : List) if (!O->bDead && (!Skip || !Skip->Contains(O->Id)) && JetReaches(*O, MuzzleAt, W.Reach, &Budget)) return O;
+			return nullptr;
+		};
+		const FSurfer* First = Pick(nullptr);
+		if (!First && !Always()) return false;
 		const bool bWas = Shining();
 		const FVector C = CarAt();
 		// They stay on somebody until somebody else is clearly closer, or they would flicker between two.
-		const FSurfer* First = List.Num() ? List[0] : nullptr;
-		if (const FSurfer* Old = Who(Target); First && Old && !Old->bDead && List.Contains(Old) && FVector::Dist(Old->Pos, C) < FVector::Dist(First->Pos, C) * 1.2) First = Old;
+		if (const FSurfer* Old = Who(Target); First && Old && !Old->bDead && List.Contains(Old) && FVector::Dist(Old->Pos, C) < FVector::Dist(First->Pos, C) * 1.2 && JetReaches(*Old, MuzzleAt, W.Reach)) First = Old;
 		Target = First ? First->Id : 0;
 		Set = W; Fired = Now();
 
@@ -52,8 +59,7 @@ public:
 		int32 N = 0;
 		for (int32 i = 0; i < FMath::Max(W.Count, 1); ++i)
 		{
-			const FSurfer* S = i ? nullptr : First;
-			if (i) for (const FSurfer* O : List) if (!O->bDead && !Done.Contains(O->Id)) { S = O; break; }
+			const FSurfer* S = i ? Pick(&Done) : First;
 			if (i && !S) break;
 			if (!Pairs.IsValidIndex(i)) Pairs.AddDefaulted();
 			FPair& P = Pairs[i];
@@ -62,8 +68,8 @@ public:
 			Point(P);
 			++N;
 			const FVector From = (P.Water + P.Fire) * 0.5, To = (P.WaterEnd + P.FireEnd) * 0.5, Way = (To - From).GetSafeNormal2D();
-			for (const FSurfer* O : List) if (!O->bDead && !Done.Contains(O->Id) && (O == S || InJet(*O, From, To, W.Radius))) { Done.Add(O->Id); Hit.Add({ O->Id, Way }); }
-			if (S && Now() >= P.NextSteam) { P.NextSteam = Now() + FMath::Max(Effect(TEXT("SteamEvery")), 0.2f); Steam.Add(Belly(*S)); }
+			for (const FSurfer* O : List) if (!O->bDead && !Done.Contains(O->Id) && ((O == S && AtJetHeight(*O, From, To)) || InJet(*O, From, To, W.Radius))) { Done.Add(O->Id); Hit.Add({ O->Id, Way }); }
+			if (S && Done.Contains(S->Id) && Now() >= P.NextSteam) { P.NextSteam = Now() + FMath::Max(Effect(TEXT("SteamEvery")), 0.2f); Steam.Add(Belly(*S)); }
 		}
 		Pairs.SetNum(N);
 
@@ -184,11 +190,11 @@ private:
 	{
 		if (Buckets.Num() >= 12 || Round().IsOver()) return false;
 		const bool bTank = Round().TankShare() < 0.999f;
-		if ((!bTank && Round().CarHealth() >= Round().CarMax()) || Given >= Effect(TEXT("MostPerWave"))) return false;
+		if (bTank ? Given >= Effect(TEXT("MostPerWave")) : Round().CarHealth() >= Round().CarMax()) return false;
 		FBucket B;
 		B.From = From + Skyward(60); B.bTank = bTank;
 		B.Flight = FMath::Clamp(float(FVector::Dist(B.From, Goal(B))) / 3500.f, 1.f, 4.f);
-		Given += Effect(TEXT("TankHealth"));
+		if (bTank) Given += Effect(TEXT("TankHealth"));
 		Say("brigade_bucket", B.From);
 		Buckets.Add(MoveTemp(B));
 		return true;

@@ -221,20 +221,35 @@ private:
 		const FVector C = CarAt();
 		const float Away = Far(TEXT("AwayMetres")), Wide = Far(TEXT("SeatRadius"));
 		const TArray<FSurfer*> All = Near(CarFlat(), 9000.f, W);
-		const auto Stands = [&C](const FVector& P) { return P + (P - C).GetSafeNormal2D() * Behind; };
+		const auto PlaceOf = [this, &C](const FVector& P)
+		{
+			const FVector At = P + (P - C).GetSafeNormal2D() * Behind;
+			return OnFloor(FVector2f(At.X, At.Y), P.Z);
+		};
+		const auto Fits = [this, &PlaceOf](const FVector& P)
+		{
+			const FVector At = PlaceOf(P);
+			return !OnTheRoad(At) && FMath::Abs(At.Z - P.Z) <= 400.;
+		};
 		const auto Count = [&](const FSurfer& S) { return float(Around(S.Flat(), Wide * 0.7f)); };
 		const FSurfer* S = Choose(All, 24, [&](const FSurfer& O)
 		{
 			if (Crowd().InAir(O) || O.Info->bBoss) return -100.f;
-			return Count(O) - (!bAnyway && FVector::Dist2D(O.Pos, C) < Away ? 1000.f : 0.f) - (OnTheRoad(Stands(O.Pos)) ? 1000.f : 0.f);
+			return Count(O) - (!bAnyway && FVector::Dist2D(O.Pos, C) < Away ? 1000.f : 0.f) - (!Fits(O.Pos) ? 1000.f : 0.f);
 		});
 		if (!S || Crowd().InAir(*S)) return false;
-		if (!bAnyway && (Count(*S) < Effect(TEXT("Enemies")) || FVector::Dist2D(S->Pos, C) < Away || OnTheRoad(Stands(S->Pos)))) return false;
+		if (!bAnyway && (Count(*S) < Effect(TEXT("Enemies")) || FVector::Dist2D(S->Pos, C) < Away || !Fits(S->Pos))) return false;
 
 		const FVector Middle = S->Pos;
 		Film = FFilm();
 		Film.Step = EFilm::Up;
-		Film.At = OnFloor(FVector2f(Stands(Middle).X, Stands(Middle).Y), Middle.Z);
+		Film.At = PlaceOf(Middle);
+		if (FMath::Abs(Film.At.Z - Middle.Z) > 400.)
+		{
+			const FVector Other = Middle - (Middle - C).GetSafeNormal2D() * Behind;
+			const FVector Alt = OnFloor(FVector2f(Other.X, Other.Y), Middle.Z);
+			if (FMath::Abs(Alt.Z - Middle.Z) <= 400.) Film.At = Alt;
+		}
 		Film.Yaw = YawAlong(Middle - Film.At);
 		const FVector Front = Toward(Film.Yaw);
 		TArray<FSurfer*> Guests = Near(Middle, Wide, W);

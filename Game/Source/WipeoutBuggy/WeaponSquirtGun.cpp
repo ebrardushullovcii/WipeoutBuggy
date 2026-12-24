@@ -44,7 +44,7 @@ public:
 	static inline FTrickNumber HoseCrowd = FTrickNumber(TEXT("HoseCrowd"), 4.f); // so many surfers have to be there
 
 	virtual TArray<FName> Pieces() const override { return { "Squirt_Stand", "Squirt_Gun", "Squirt_Fish", "Squirt_Water", "Drill_Stand", "Drill_Gun", "Drill_Fish", "Water_Jet", "Jet_Splash" }; }
-	virtual void Clear() override { Forget(); Jets.Reset(); Wet.Reset(); Hose = FHose(); NextHose = 0; Tank = 1.f; bRefill = false; }
+	virtual void Clear() override { Forget(); Jets.Reset(); Wet.Reset(); Hose = FHose(); Set = FShot(); NextHose = 0; Tank = 1.f; bRefill = false; }
 
 	virtual bool Fire(const FShot& W) override
 	{
@@ -122,12 +122,19 @@ private:
 	{
 		if (!Car()) return false;
 		const TArray<FSurfer*> List = Closest(W.Reach, W);
-		if (List.IsEmpty() && !Always()) return false;
+		const FVector MuzzleAt = Muzzle(Stand, Nozzle);
+		int32 Budget = 24;
+		const auto Pick = [&](const TSet<int32>* Skip) -> const FSurfer*
+		{
+			for (const FSurfer* O : List) if (!O->bDead && (!Skip || !Skip->Contains(O->Id)) && JetReaches(*O, MuzzleAt, W.Reach, &Budget)) return O;
+			return nullptr;
+		};
+		const FSurfer* First = Pick(nullptr);
+		if (!First && !Always()) return false;
 		const bool bWas = Shining();
 		const FVector C = CarAt();
 		// It stays on somebody until somebody else is clearly closer, or it would flicker between two.
-		const FSurfer* First = List.Num() ? List[0] : nullptr;
-		if (const FSurfer* Old = Who(Target); First && Old && !Old->bDead && List.Contains(Old) && FVector::Dist(Old->Pos, C) < FVector::Dist(First->Pos, C) * 1.2) First = Old;
+		if (const FSurfer* Old = Who(Target); First && Old && !Old->bDead && List.Contains(Old) && FVector::Dist(Old->Pos, C) < FVector::Dist(First->Pos, C) * 1.2 && JetReaches(*Old, MuzzleAt, W.Reach)) First = Old;
 		Target = First ? First->Id : 0;
 		Set = W; Fired = Now();
 
@@ -137,8 +144,7 @@ private:
 		int32 N = 0;
 		for (int32 i = 0; i < FMath::Max(W.Count, 1); ++i)
 		{
-			const FSurfer* S = i ? nullptr : First;
-			if (i) for (const FSurfer* O : List) if (!O->bDead && !Done.Contains(O->Id)) { S = O; break; }
+			const FSurfer* S = i ? Pick(&Done) : First;
 			if (i && !S) break;
 			if (!Jets.IsValidIndex(i)) Jets.AddDefaulted();
 			FJet& J = Jets[i];
@@ -147,7 +153,7 @@ private:
 			Point(J);
 			++N;
 			const FVector Way = (J.To - J.From).GetSafeNormal2D();
-			for (const FSurfer* O : List) if (!O->bDead && !Done.Contains(O->Id) && (O == S || InJet(*O, J.From, J.To, W.Radius))) { Done.Add(O->Id); Hit.Add({ O->Id, Way }); }
+			for (const FSurfer* O : List) if (!O->bDead && !Done.Contains(O->Id) && ((O == S && AtJetHeight(*O, J.From, J.To)) || InJet(*O, J.From, J.To, W.Radius))) { Done.Add(O->Id); Hit.Add({ O->Id, Way }); }
 		}
 		Jets.SetNum(N);
 
@@ -184,17 +190,17 @@ private:
 	void Whirl(float Dt)
 	{
 		if (Hose.T < 0.f || !Car()) return;
-		const float Turn = FMath::Max(Tuned(HoseTurn), 0.2f), Far = Tuned(HoseReach) * 100.f, Before = 360.f * Hose.T / Turn;
+		const float Turn = FMath::Max(Tuned(HoseTurn), 0.2f), Range = Tuned(HoseReach) * 100.f, Before = 360.f * Hose.T / Turn;
 		Hose.T += Dt;
 		const float After2 = FMath::Min(360.f * Hose.T / Turn, 370.f), Yaw = Hose.Start + After2;
 		Hose.From = FromCar() ? TopNow(Stand).TransformPosition(FVector(0, 0, 20)) : CarAt() + Skyward(150);
-		Hose.To = JetEnd(Hose.From, Hose.From + Toward(Yaw) * Far - Skyward(60), Far);
+		Hose.To = JetEnd(Hose.From, Hose.From + Toward(Yaw) * Range - Skyward(60), Range);
 		Fx().Puff(FMath::Lerp(Hose.From, Hose.To, (double)Dice().FRandRange(0.5f, 1.f)), 55.f, Froth, 0.45f, 0.7f);
 		Fx().Foam(Hose.To, 0.35f);
 
 		TArray<int32> Hit;
 		const FVector C = CarAt();
-		for (const FSurfer* S : Near(C, Far, Hose.W))
+		for (const FSurfer* S : Near(C, Range, Hose.W))
 		{
 			if (S->bDead || Hose.Done.Contains(S->Id)) continue;
 			const float At = FRotator::ClampAxis(YawAlong(S->Pos - C) - Hose.Start);

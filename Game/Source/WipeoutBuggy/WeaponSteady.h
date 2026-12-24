@@ -20,10 +20,10 @@ protected:
 	void Forget() { Target = 0; Look = Tilt = 0.f; Fired = -100; }
 
 	/** Everybody in reach, the closest first. */
-	TArray<FSurfer*> Closest(float Far, const FShot& W) const
+	TArray<FSurfer*> Closest(float Range, const FShot& W) const
 	{
 		const FVector C = CarAt();
-		TArray<FSurfer*> Out = Near(CarFlat(), Far, W);
+		TArray<FSurfer*> Out = Near(CarFlat(), Range, W);
 		Out.Sort([&C](const FSurfer& A, const FSurfer& B) { return FVector::DistSquared(A.Pos, C) < FVector::DistSquared(B.Pos, C); });
 		return Out;
 	}
@@ -55,9 +55,9 @@ protected:
 	/** Where the top stands, Up cm above the foot. */
 	FTransform TopNow(float Up) const
 	{
-		const FTransform Part = PartNow();
-		const FVector Way = Part.InverseTransformVectorNoScale(Toward(Look));
-		return FTransform(FPropArt::Facing(YawAlong(Way)) * FQuat(FVector::ForwardVector, FMath::DegreesToRadians(Tilt)), Skyward(Up)) * Part;
+		const FTransform Base = PartNow();
+		const FVector Way = Base.InverseTransformVectorNoScale(Toward(Look));
+		return FTransform(FPropArt::Facing(YawAlong(Way)) * FQuat(FVector::ForwardVector, FMath::DegreesToRadians(Tilt)), Skyward(Up)) * Base;
 	}
 	/** Where a shot starts: this point on the top, or a bit above the other place. */
 	FVector Muzzle(float Up, const FVector& OnTop) const { return FromCar() ? TopNow(Up).TransformPosition(OnTop) : CarAt() + Skyward(150); }
@@ -66,22 +66,40 @@ protected:
 	bool OnTheRoad(const FVector& At) const
 	{
 		const FVector D = At - CarAt(), Way = Ahead().GetSafeNormal2D();
-		const double Far = D | Way;
-		return Far > 0. && Far < 4000. && FMath::Abs(D.X * Way.Y - D.Y * Way.X) < 450.;
+		const double Dist = D | Way;
+		return Dist > 0. && Dist < 4000. && FMath::Abs(D.X * Way.Y - D.Y * Way.X) < 450.;
 	}
 	/** Where a jet ends that goes from here through somebody: at the end of its reach, and never through the ground. */
-	FVector JetEnd(const FVector& From, const FVector& Through, float Far) const
+	FVector JetEnd(const FVector& From, const FVector& Through, float Range) const
 	{
 		const FVector D = Through - From;
 		const FVector Way = D.GetSafeNormal2D().IsNearlyZero() ? Ahead() : D.GetSafeNormal2D();
 		double Rise = FMath::Clamp(D.Z / FMath::Max(D.Size2D(), 50.), -0.6, 1.5);
 		for (int32 k = 2; k <= 6; ++k)
 		{
-			const double At = Far * k / 6.;
+			const double At = Range * k / 6.;
 			const FVector P = From + Way * At;
 			Rise = FMath::Max(Rise, (Floor(FVector2f(P.X, P.Y), From.Z) + 45. - From.Z) / At);
 		}
-		return From + (Way + Skyward(float(FMath::Min(Rise, 1.5)))) * Far;
+		return From + (Way + Skyward(float(FMath::Min(Rise, 1.5)))) * Range;
+	}
+	static bool AtJetHeight(const FSurfer& S, const FVector& From, const FVector& To)
+	{
+		const FVector2f A(From.X, From.Y), Way = FVector2f(To.X, To.Y) - A;
+		const float U = FMath::Clamp(((S.Flat() - A) | Way) / FMath::Max(Way.SizeSquared(), 1.f), 0.f, 1.f);
+		const double JetZ = FMath::Lerp(From.Z, To.Z, (double)U);
+		return FMath::Abs(Belly(S).Z - JetZ) < 450. || FMath::Abs(S.Pos.Z - S.Lift - JetZ) < 450.;
+	}
+	/** True if a jet from From aimed at S reaches S's height (not blocked by a bridge deck or a cliff). */
+	bool JetReaches(const FSurfer& S, const FVector& From, float Range, int32* Budget = nullptr) const
+	{
+		const FVector D = Belly(S) - From;
+		const double Across = FMath::Max(D.Size2D(), 50.);
+		const double Low = From.Z - 0.6 * Across, HighZ = From.Z + 1.5 * Across;
+		const double MidZ = Belly(S).Z, BaseZ = S.Pos.Z - S.Lift;
+		if ((MidZ < Low - 450. && BaseZ < Low - 450.) || (MidZ > HighZ + 450. && BaseZ > HighZ + 450.)) return false;
+		if (Budget && --(*Budget) < 0) return false;
+		return AtJetHeight(S, From, JetEnd(From, Belly(S), Range));
 	}
 	static bool InJet(const FSurfer& S, const FVector& From, const FVector& To, float Radius)
 	{
@@ -89,7 +107,8 @@ protected:
 		const float U = ((S.Flat() - A) | Way) / FMath::Max(Way.SizeSquared(), 1.f);
 		if (U < 0.f || U > 1.f || FVector2f::Distance(S.Flat(), A + Way * U) > Radius) return false;
 		// Through a kite and through the crowd below it, but not to the bridge above or the gorge below.
-		return FMath::Abs(S.Pos.Z - S.Lift - FMath::Lerp(From.Z, To.Z, (double)U)) < 450.;
+		const double JetZ = FMath::Lerp(From.Z, To.Z, (double)U);
+		return FMath::Abs(Belly(S).Z - JetZ) < 450. || FMath::Abs(S.Pos.Z - S.Lift - JetZ) < 450.;
 	}
 	/** Draws ten metres of water or fire from here to there, or as far as it has come. */
 	void DrawJet(FName Piece, FName Runs, const FVector& From, const FVector& To, float Long, float Wide, FPropMemo& Memo) const
