@@ -36,13 +36,13 @@ Joined towers can also get lighter nearer: `wb.TowerSkinLodScale 0.5` starts the
 
 ## See it
 
-`Game/Tools/Film-Look.ps1` flies the same 8 seconds over the towers twice, with two sets of settings, and writes one film with before on the left and after on the right. It needs ffmpeg.
+[`Compare-Looks.ps1`](../compare-looks.md) films the same 8 seconds with two sets of settings and joins them into one video.
 
 | What | Command |
 |---|---|
-| Towers as one mesh, with lighter versions far away | `.\Film-Look.ps1 -Before 'wb.TowerSkins 0' -After 'wb.TowerSkins 1' -Name skins` |
-| Getting lighter from half as far | `.\Film-Look.ps1 -Before 'wb.TowerSkins 0' -After 'wb.TowerSkins 1, wb.TowerSkinLodScale 0.5' -Name skins-half` |
-| Shadows 30 times a second, and lighter ones for merged towers | `.\Film-Look.ps1 -Scene merged_14 -Map Redwater -Before 'wb.TowerShadowRate 0' -After 'wb.TowerShadowRate 30, wb.MergedLightShadows 1' -Name shadows` |
+| Towers as one mesh, with lighter versions far away | `.\Compare-Looks.ps1 -Scenes towers_35 -Looks 'Before: wb.TowerSkins=0; After: wb.TowerSkins=1'` |
+| Getting lighter from half as far | `.\Compare-Looks.ps1 -Scenes towers_35 -Looks 'Before: wb.TowerSkins=0; After: wb.TowerSkins=1, wb.TowerSkinLodScale=0.5'` |
+| Shadows 30 times a second, and lighter ones for merged towers | `.\Compare-Looks.ps1 -Scenes merged_14 -Looks 'Before: wb.TowerShadowRate=0; After: wb.TowerShadowRate=30, wb.MergedLightShadows=1'` |
 
 Measured in the cloud, where the graphics card only pretends, switched live within one run:
 

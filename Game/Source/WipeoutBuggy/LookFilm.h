@@ -6,7 +6,7 @@
 
 /**
  * A short flight over the towers of a speed test's scene, as numbered pictures. Two runs with different console settings fly the same way, so their films can be laid side by side.
- * Tools/Film-Look.ps1 does all of that. By hand: -LookFilm=<folder> next to -SpeedTest=<scene>, with -benchmark -UseFixedTimeStep -FPS=60.
+ * -LookFilm=<folder> next to -SpeedTest=<scene>, with -benchmark -UseFixedTimeStep -FPS=60.
  * -LookSeconds=8 is how long it flies, -LookWait=12 how long the scene runs before that.
  */
 UCLASS()
