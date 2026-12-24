@@ -8,6 +8,24 @@
   "rivers": false,
   "distance": true,
 
+  "floor_note": "Road and floor inside the ship are drawn by a material, not by their paint: see Tools/ship_floor.py. One clear colour for the road of each room, and a quiet floor beside it. to: where the room ends, in metres along the road. plank: how wide, tile: how big, in metres, rough: of the floor. kicks: the jumps' edges. cuts: where a shortcut begins, its direction and its length. python look/check.py in art/race-ship compares the places with the layout.",
+  "floor": {
+    "rooms": [
+      { "to": 66.00, "road": "d8503f", "floor": "e0b27c", "plank": 0.55 },
+      { "to": 354.65, "road": "f6dca4", "floor": "5d9db8", "tile": 1.5, "rough": 0.35 },
+      { "to": 727.15, "road": "c42f40", "floor": "dba765", "plank": 0.45, "rough": 0.5 },
+      { "to": 1052.81, "road": "24507a", "floor": "eeb4a6", "rough": 0.9 },
+      { "to": 1144.81, "road": "c93a3a", "floor": "b98656", "plank": 0.55 },
+      { "to": 1337.74, "road": "35aeda", "floor": "d3f1f4", "tile": 1.5, "rough": 0.3 },
+      { "to": 1879.91, "road": "56697a", "floor": "b3c0c7", "tile": 6.0 },
+      { "to": 2009.91, "road": "e3bd7c", "floor": "f5dda8", "ashore": true },
+      { "to": 9999, "road": "bf9059", "floor": "d9b275", "ashore": true }
+    ],
+    "colours": { "white": "fffdf4", "kerb": "f0644e", "kerb_ashore": "1f9aa0", "rim": "22395c", "brass": "e8b445", "gold": "f2bf4a", "shortcut": "27aeb0", "kick": "dea765" },
+    "kicks": [346.65, 1043.81, 1665.91, 1874.91],
+    "cuts": [[78.0, 0.0, 1.0, 0.0, 183.178], [365.1784, -210.0, -1.0, 0.0, 183.178]]
+  },
+
   "shadow_note": "The beams of the roof cast none, because their stripes make the arrows on the road hard to read. The panels between them do. Flat paint, flags and the paint on the walls don't need any.",
   "no_shadow": "roof$|lamps$|belly$|flags$|^Line|^Kick|^Packed|^Runout|^Walls|^Torn|^Sail|^PASS|^Sign",
   "small_m": 2.7,
