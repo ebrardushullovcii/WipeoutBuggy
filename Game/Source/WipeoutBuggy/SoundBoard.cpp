@@ -8,6 +8,8 @@
 #include "Crowd.h"
 #include "Finds.h"
 #include "Kismet/GameplayStatics.h"
+#include "MapActors.h"
+#include "MapMusic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
@@ -158,7 +160,6 @@ namespace
 		};
 		return Map;
 	}
-	const TCHAR* Layers[4] = { TEXT("music_battle_1_groove"), TEXT("music_battle_2_drive"), TEXT("music_battle_3_tune"), TEXT("music_battle_4_wild") };
 	constexpr int32 MostVoices = 24;
 }
 
@@ -192,7 +193,8 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
 		const FString Name = Cell(CName);
 		if (Name.IsEmpty() || ((Name == TEXT("music_race") || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_")) || Name.StartsWith(TEXT("bridge_")) || Name.StartsWith(TEXT("dart_")) || Name.StartsWith(TEXT("float_")) || Name.StartsWith(TEXT("tug_"))) != bRace
-			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || Name == TEXT("beach_loop") || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume"))))) continue;
+			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || FMapMusic::AllSurroundings().Contains(FName(*Name)) || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume"))))) continue;
+		if (!FMapMusic::IsFor(FName(*Name), ADriveMap::NameOf(Place->GetWorld()))) continue; // Bring gets it when somebody wants to hear it
 		FSound S;
 		const int32 N = FCString::Atoi(*Cell(CVersions));
 		for (int32 v = 1; v <= FMath::Max(N, 1); ++v)
@@ -211,6 +213,27 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 }
 
 USoundBoard::FSound* USoundBoard::Find(FName Name) { return All.Find(Name); }
+
+bool USoundBoard::Bring(FName Name)
+{
+	if (All.Contains(Name)) return true;
+	const FString File = Name.ToString();
+	if (Missing.Contains(Name) || !FPackageName::DoesPackageExist(TEXT("/Game/Art/Sound/") + File)) { Missing.Add(Name); return false; }
+	USoundWave* W = Cast<USoundWave>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File)).TryLoad());
+	if (!W) { Missing.Add(Name); return false; }
+	FSound S;
+	S.Files.Add(W); Keep.Add(W);
+	S.bLoop = true; S.Most = 1;
+	All.Add(Name, MoveTemp(S));
+	return true;
+}
+
+void USoundBoard::Surroundings(float Level, float Dt)
+{
+	FName Here = FMapMusic::Surroundings(ADriveMap::NameOf(Place->GetWorld()));
+	if (!Bring(Here)) { Here = "beach_loop"; Bring(Here); } // not imported yet
+	for (const FName& N : FMapMusic::AllSurroundings()) if (N == Here || Loops.Contains(N)) Loop(N, N == Here ? Level * FMapMusic::Volume : 0.f, Dt, 1.f);
+}
 
 void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch)
 {
@@ -339,7 +362,7 @@ void USoundBoard::Follow(float Dt)
 	const bool bLive = !Round->IsOver() && !bBuild;
 	Loop("crowd_far", bLive ? FMath::Clamp((Near - 5) / 35.f, 0.f, 1.f) : 0.f, Dt, 1.f);
 	Loop("crowd_big", bLive ? FMath::Clamp((Near - 40) / 110.f, 0.f, 1.f) : 0.f, Dt, 1.f);
-	Loop("beach_loop", 1.f, Dt, 1.f);
+	Surroundings(1.f, Dt);
 	const bool bLow = bLive && Round->CarHealth() <= Round->CarMax() * .3f;
 	if (bLow && !bCrit) Start("car_critical", nullptr, 1.f);
 	bCrit = bLow;
@@ -370,15 +393,26 @@ void USoundBoard::Music(float Dt)
 	}
 	const float From[4] = { 0.f, .15f, .4f, .75f };
 	const bool bRush = Round->Wave() == Round->WaveCount() && Round->WaveInfo() && Round->WaveInfo()->Rush() && Since > Round->WaveInfo()->Rush()->StartSecond;
+	// Every wave may bring another piece. Its five layers start together from the beginning, and nobody hears the change, because a wave opens without music.
+	const int32 Asked = FMapMusic::PieceFor(Round->MapName(), Round->Wave(), Round->Wave() == Round->WaveCount());
+	if (Piece < 0 || (Asked != Piece && (PieceSince != Round->News.WaveStarted || Asked != PieceAsked)))
+	{
+		Piece = Asked;
+		bool bHas = true;
+		for (int32 i = 0; i < FMapMusic::Layers; ++i) bHas &= Bring(FMapMusic::Layer(Piece, i));
+		if (!bHas) { Piece = 0; for (int32 i = 0; i < FMapMusic::Layers; ++i) Bring(FMapMusic::Layer(0, i)); } // not imported yet
+	}
+	PieceAsked = Asked; PieceSince = Round->News.WaveStarted;
+	for (int32 p = 0; p < FMapMusic::Pieces; ++p) if (p != Piece) for (int32 i = 0; i < FMapMusic::Layers; ++i) if (const FName L = FMapMusic::Layer(p, i); Loops.Contains(L)) Loop(L, 0.f, Dt, 8.f);
 	for (int32 i = 0; i < 4; ++i)
 	{
 		const bool bOpen = bFight && Since > 2.05 && (i == 0 || bRush || Wild >= From[i]);
 		if (bOpen) LayerOpened[i] = Now;
 		const bool bHeld = bFight && (bOpen || (LayerOpened[i] > 0.0 && Now - LayerOpened[i] < 12.0 && LayerOpened[i] > Round->News.WaveStarted));
 		const float Level = Round->IsOver() || Round->Mood == 2 ? 0.f : Round->IsBuilding() || Round->Mood ? 0.001f : bHeld ? 1.f : 0.001f;
-		Loop(Layers[i], Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
+		Loop(FMapMusic::Layer(Piece, i), Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
 	}
-	Loop("music_battle_5_boss", (Round->Crowd()->Boss() || bBossEarly) && !Round->IsOver() ? (Round->IsBuilding() ? 0.001f : Duck) : 0.f, Dt, 1.5f);
+	Loop(FMapMusic::Layer(Piece, 4), (Round->Crowd()->Boss() || bBossEarly) && !Round->IsOver() ? (Round->IsBuilding() ? 0.001f : Duck) : 0.f, Dt, 1.5f);
 	// The calm tune plays while building and between waves, once the all clear has rung out. When the next wave comes by itself, only before the first one: two seconds of it would be silly.
 	const bool bRest = Round->GetPhase() == ERoundPhase::Ready && !(FNonstop::Runs(*Round) && Round->Nonstop.Left() < 8.f);
 	const bool bCalm = Round->Mood == 1 || (Round->Mood == 0 && (Round->IsBuilding() || (bRest && Now - Round->News.WaveCleared > 3.0)));

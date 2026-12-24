@@ -6,6 +6,9 @@
 #include "FxStrips.h"
 #include "MapActors.h"
 #include "Sea.h"
+#if __has_include("SnowLook.h")
+#include "SnowLook.h"
+#endif
 
 namespace
 {
@@ -39,8 +42,13 @@ namespace
 
 	FName SandOf(const UObject* Where)
 	{
-		static const FName Beach("BeachSand"), Red("RedSand");
-		return ADriveMap::IsDesert(Where->GetWorld()) ? Red : Beach;
+		static const FName Beach("BeachSand"), Red("RedSand"), Snow("Snow"), Dirt("RoadDust"), Cheese("MoonCheese");
+		const UWorld* W = Where->GetWorld();
+#if __has_include("SnowLook.h")
+		if (SnowLook::IsOn(W)) return Snow;
+#endif
+		const FName Map = ADriveMap::NameOf(W);
+		return Map == "Moon" ? Cheese : Map == "Corn" || Map == "ShortCut" ? Dirt : ADriveMap::IsDesert(W) ? Red : Beach;
 	}
 }
 
