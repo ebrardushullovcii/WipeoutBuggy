@@ -68,6 +68,8 @@ def net():
     """At a full lean to port, as the game would show it: the picture tilts, the ship stays."""
     stand(-60, 158, 20); surfers(crowd_at(-30, 140, 20, 26, 8)); shoot('net', **chase(-60, 158, 8, up=4.6), roll=-6.)
 @shot
+def rail(): stand(-12, 139, 32); surfers(crowd_at(20, 132, 12, 10, 8)); shoot('rail', **chase(-12, 139, 22, up=4.4))
+@shot
 def cube():
     """Wave 10, leaning 12 degrees to starboard."""
     for q in db.objects:

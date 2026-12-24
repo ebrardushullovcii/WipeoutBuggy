@@ -54,7 +54,7 @@ race_out, race_in = (286, 6, 0), (-300, 2, 0)
 # ---- Crop circles that are there from the start: x, y, radius. They show the trick before anybody explains it
 circles = [(-134, 200, 20), (166, 20, 21), (-206, -178, 19)]
 CLEARING = 60.                                             # no corn this close to the tank
-CORN, PATCH = 2.6, 3                                       # how high it stands, and the size of one patch that gets flattened
+CORN, PATCH = 1.5, 3                                       # how high it stands, and the size of one patch that gets flattened. At 2.6 m, the first plan, it hides most surfers
 
 # ---- The Harvest: 24 m wide, there and back
 harvest = [curve([(-318, 108), (-150, 103), (-60, 93), (0, 87), (110, 97), (318, 88)]), curve([(262, -206), (100, -212), (-60, -214), (-240, -200)])]

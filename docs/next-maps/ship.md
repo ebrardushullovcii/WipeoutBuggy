@@ -65,10 +65,10 @@ In the game, the ship never moves. Only gravity leans, together with the sea and
 
 **A setting turns the leaning picture down,** for anyone who gets seasick. Gravity still leans.
 
-## The big event: The Ice Cube, wave 10
+## The big event: The Ice Cube, wave 19
 
-1. **Wave 9.** Something white stands on the horizon and gets bigger. A lookout shouts "ICEBERG!" and then "WE ARE UNSINKABLE!", which isn't an answer.
-2. **Wave 10.** The ship turns away as hard as it can, and leans 12°, the most it ever does. It hits anyway. *Clink.*
+1. **Wave 18.** Something white stands on the horizon and gets bigger. A lookout shouts "ICEBERG!" and then "WE ARE UNSINKABLE!", which isn't an answer.
+2. **Wave 19.** The ship turns away as hard as it can, and leans 12°, the most it ever does. It hits anyway. *Clink.*
 3. It isn't an iceberg. It's **an ice cube, 12 m wide,** and it lands on the deck. PROPERTY OF THE BAR.
 4. For the rest of the wave it slides from side to side with every lean, like a curling stone. Surfers who get hit stick to the front and then fly off. Two of them sweep the deck in front of it with great care.
 5. **What you can do:** ram it to change its path, or use it as a ramp, because two of its sides are worn down to 25°. A chest is frozen inside. It comes out when you've bumped it five times.
@@ -78,8 +78,8 @@ It can't hit the tank, because the pool deck has a low rim that stops it. Towers
 
 ## Bosses, crowd and jokes
 
-- **Halfway, wave 8: the kite captain.** He finally has a ship, with him as its captain. When he's beaten, the horn blows and the ship says sorry.
-- **Last, wave 15: Lord Thermidor,** a giant lobster from the restaurant's tank, on a serving trolley with one bad wheel. Whenever the deck leans, he rolls to the low side. [What he does](../new-bosses/lord-thermidor.md).
+- **Halfway, wave 16: the kite captain.** He finally has a ship, with him as its captain. When he's beaten, the horn blows and the ship says sorry.
+- **Last, wave 30: Lord Thermidor,** a giant lobster from the restaurant's tank, on a serving trolley with one bad wheel. Whenever the deck leans, he rolls to the low side. [What he does](../new-bosses/lord-thermidor.md).
 - **Newer enemies with a big part:** the tire roller, who follows the lean, and melon dad, who throws from the Wedding Cake.
 
 | Who | Outfit |

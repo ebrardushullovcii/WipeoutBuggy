@@ -1,0 +1,104 @@
+#pragma once
+
+/**
+ * The rolling plane of Final Boarding Call without anything from Unreal, so that art/race-airport/source/plane_code.py can test it on its own.
+ * Metres, seconds and m/s. Stations count along the race road, everything about the plane from the middle of its tail: X to the nose, Y to the right, Z up from the runway.
+ */
+#include <cmath>
+
+namespace RacePlane
+{
+	/** Where the track says it starts, from art/race-airport/source/route.py. The runway is straight and level from there on. */
+	constexpr float Call = 2106.85f, Length = 2468.85f;
+	/** Without rolling it stands this far behind the last line, and the race ends at the line as in every other race. */
+	constexpr float ParkedAfter = 4.f;
+	/** At the latest here the door closes, however fast it rolls. */
+	constexpr float LastTail = Length - 12.f;
+
+	/** The ramp, the hold behind it, how high its floor is, and half its width in there. */
+	constexpr float Ramp = 14.f, Hold = 46.f, Floor = 2.f, Half = 6.8f;
+
+	inline float Clamp01(float V) { return V < 0.f ? 0.f : V > 1.f ? 1.f : V; }
+	inline float Smooth(float V) { V = Clamp01(V); return V * V * (3.f - 2.f * V); }
+	/** Half the width of the floor and its height, X metres behind the tail. */
+	inline float HalfAt(float X) { return 10.f - (10.f - Half) * Smooth(X / Ramp); }
+	inline float FloorAt(float X) { return .03f + (Floor - .03f) * Clamp01(X / Ramp); }
+	inline float WallAt(float X) { return std::fmin(3.f, .25f + X * .22f); }
+
+	/** What the F1 menu can change. */
+	struct FNumbers
+	{
+		float Head = 100.f;  // how far past the call it waits
+		float Roll = 7.f;    // how fast it rolls
+		float Go = 2.5f;     // how quickly it gets there, m/s2
+		float Door = 37.1f;  // seconds from the call until the door closes
+		float Lift = 4.f;    // m/s2 from then on
+	};
+
+	/** What it does right now. */
+	struct FState
+	{
+		/** Seconds since the call and since the door closed. Below zero: not yet. */
+		float Rolling = -1.f, Away = -1.f;
+		float Tail = Length + ParkedAfter, Speed = 0.f, High = 0.f, Climb = 0.f;
+
+		bool IsRolling() const { return Rolling >= 0.f; }
+		bool IsShut() const { return Away >= 0.f; }
+
+		void Step(float Dt, const FNumbers& N)
+		{
+			if (!IsRolling()) return;
+			Rolling += Dt;
+			if (!IsShut())
+			{
+				const float Was = Speed, Most = N.Go * Dt;
+				Speed += std::fmin(std::fmax(N.Roll - Speed, -Most), Most);
+				Tail += (Was + Speed) * .5f * Dt;
+				if (Rolling >= N.Door || Tail >= LastTail) Away = 0.f;
+				return;
+			}
+			Away += Dt;
+			const float Was = Speed, Below = High;
+			Speed = std::fmin(Speed + N.Lift * Dt, 45.f);
+			Tail += (Was + Speed) * .5f * Dt;
+			// Off the ground in the first second, over the hill at the end of the runway in the sixth, and level at 300 m.
+			High = 300.f * Smooth(Away / 24.f);
+			Climb = Dt > 0.f ? (High - Below) / Dt : 0.f;
+		}
+	};
+
+	/** Seats in the order of arrival: the first one goes all the way to the front. */
+	constexpr int Seats = 8;
+	inline float SeatX(int Seat) { return 42.5f - 7.f * float(Seat / 2 % 4); }
+	inline float SeatY(int Seat) { return Seat % 2 ? 3.3f : -3.3f; }
+
+	/** What cars bump into. Turned by Yaw and then Pitch, in radians: a positive yaw turns the front to the right, a positive pitch lifts it. */
+	enum class EPart { Slope, Cabin, Wall, Unseen };
+	struct FBox { EPart Part; float X, Y, Z, HalfX, HalfY, HalfZ, Yaw, Pitch; };
+
+	template <class TDo> void Boxes(TDo Do)
+	{
+		constexpr float Thin = .1f;
+		const float Pitch = std::atan2(Floor - .03f, Ramp), Along = std::sqrt(Ramp * Ramp + (Floor - .03f) * (Floor - .03f));
+		for (int i = 0; i < 4; ++i)
+		{
+			const float A = Ramp * i / 4.f, B = Ramp * (i + 1) / 4.f, M = (A + B) * .5f;
+			// The top of the box is the floor, so its middle lies half its thickness below, at a right angle to it.
+			Do(FBox{ EPart::Slope, M + std::sin(Pitch) * Thin, 0.f, FloorAt(M) - std::cos(Pitch) * Thin, Along / 8.f, HalfAt(A), Thin, 0.f, Pitch });
+			// No walls at the very end: a car that hits one with its nose has to be over the line by then, or the wall would push it along in front of the finish.
+			for (int k = i ? -1 : 2; k <= 1; k += 2)
+			{
+				const float Tall = WallAt(B), Dx = B - A, Dy = HalfAt(B) - HalfAt(A), Yaw = std::atan2(Dy, Dx), Out = .3f;
+				Do(FBox{ EPart::Wall, M, k * ((HalfAt(A) + HalfAt(B)) * .5f + Out), FloorAt(M) + Tall * .5f, std::sqrt(Dx * Dx + Dy * Dy) * .5f, Out, Tall * .5f, k * Yaw, 0.f });
+			}
+		}
+		const float M = (Ramp + Hold) * .5f, H = (Hold - Ramp) * .5f;
+		Do(FBox{ EPart::Cabin, M + .5f, 0.f, Floor - Thin, H + .5f, Half + .5f, Thin, 0.f, 0.f });
+		for (int k = -1; k <= 1; k += 2)
+		{
+			Do(FBox{ EPart::Wall, M, k * (Half + .4f), Floor + 1.5f, H, .3f, 1.5f, 0.f, 0.f });
+			Do(FBox{ EPart::Unseen, M, k * (Half + .6f), Floor + 6.f, H, .3f, 3.f, 0.f, 0.f }); // only the camera stops there, so nobody looks at the plane from outside while they are in it
+		}
+		Do(FBox{ EPart::Wall, Hold + .5f, 0.f, Floor + 3.5f, .4f, Half + .5f, 3.5f, 0.f, 0.f }); // the net
+	}
+}

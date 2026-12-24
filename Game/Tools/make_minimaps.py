@@ -1,11 +1,17 @@
 """make_minimaps.py: draws the small round map of every level but the coast, from its walking grid and its roads, on the coast's wooden plate.
-Use: python make_minimaps.py <repo> <minimap-base.png> <out folder>. Prints the numbers that RoundScreens.cpp needs, so both show the same part of the world."""
-import csv, gzip, struct, sys, zlib
+Use: python make_minimaps.py <repo> <minimap-base.png> <out folder> [Map ...]. Prints which part of the world each one shows. Redwater and the dam have those numbers in RoundScreens.cpp, for every other map the game does the same sum itself.
+A map whose rows aren't in data yet is read from art/map-<name>/data."""
+import csv, gzip, os, struct, sys, zlib
 import numpy as np
 repo, base, out = sys.argv[1:4]
-LOOKS = {  # plate, land, hills, the lowest ground, roads that are still closed
+LOOKS = {  # plate, land, hills, the lowest ground, roads that are still closed. void: what lies beyond the land, for a map with an end that you can see. end: the land also ends where it drops this low, in metres
     'Redwater': dict(plate='#A8482A', land='#DE9552', hills='#EDB473', low='#C97A3F', road='#F8DFA6'),
     'Dam': dict(plate='#3E7C86', land='#5F9C55', hills='#79B361', low='#D3BC86', road='#8A6B45'),
+    'Ship': dict(plate='#2C6A84', land='#D9B988', hills='#EBD2A8', low='#C4A06D', road='#7C6650', void='#4E9DB8'),
+    'Corn': dict(plate='#8C5F2B', land='#DDBB4C', hills='#EBCF72', low='#A9B253', road='#8A6B45'),
+    'Airport': dict(plate='#55636F', land='#9CB689', hills='#B5CAA1', low='#86A277', road='#5C6470'),
+    'Ski': dict(plate='#3E7AA3', land='#E3EDF5', hills='#FFFFFF', low='#BDD5E7', road='#7F9BB2'),
+    'Moon': dict(plate='#454A70', land='#D3B187', hills='#E5CAA3', low='#B8946B', road='#876846', void='#252A47', end=-8),
 }
 CREAM, INNER = '#FBF0D0', (72, 732, 72, 612)  # what lies inside the plate's cream line, in pixels of the file
 rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
@@ -50,12 +56,14 @@ def outside(m):  # everything that connects to the frame without crossing the la
 
 plate = read_png(base).astype(np.float32); H, W = plate.shape[:2]; print('plate', W, H)
 x0, x1, y0, y1 = INNER; blue = plate[78:98, 200:600, :3].mean((0, 1)); R = 14  # how round the plate's inner corners are
-roads = {}
-spots = {}
-for r in csv.DictReader(open(repo + '/data/map_sites.csv', encoding='utf-8')): spots.setdefault(r['Map'], []).append((float(r['X']), float(r['Y'])))
-for r in csv.DictReader(open(repo + '/data/map_road_points.csv', encoding='utf-8')): roads.setdefault(r['Map'], {}).setdefault(int(r['Road']), []).append((float(r['X']), float(r['Y'])))
 for name, look in LOOKS.items():
-    b = gzip.open(f'{repo}/data/ground-{name.lower()}.bin.gz').read(); assert b[:4] == b'WBGR'
+    if sys.argv[4:] and name not in sys.argv[4:]: continue
+    data = next((d for d in (f'{repo}/data', f'{repo}/art/map-{name.lower()}/data') if os.path.exists(f'{d}/ground-{name.lower()}.bin.gz')), None)
+    if not data: print(name, 'has no walking grid here, so it gets no picture'); continue
+    read = lambda table: [r for r in csv.DictReader(open(f'{data}/{table}.csv', encoding='utf-8')) if r['Map'] == name]
+    roads, spots = {name: {}}, {name: [(float(r['X']), float(r['Y'])) for r in read('map_sites')]}
+    for r in read('map_road_points'): roads[name].setdefault(int(r['Road']), []).append((float(r['X']), float(r['Y'])))
+    b = gzip.open(f'{data}/ground-{name.lower()}.bin.gz').read(); assert b[:4] == b'WBGR'
     _, w, h, cell, gx, gy, stages = struct.unpack('<7i', b[4:32]); gx, gy = gx / 100, gy / 100
     z = np.frombuffer(b, '<i2', w * h, 32).reshape(h, w) / 100.; shut = np.frombuffer(b, np.uint8, w * h, 32 + 2 * w * h).reshape(h, w)
     waters = [struct.unpack('<ii', b[32 + 3 * w * h + i * (8 + 2 * w * h):][:8]) for i in range(stages)]
@@ -79,6 +87,7 @@ for name, look in LOOKS.items():
     lo, hi = np.percentile(hs[land], (24, 68)); full = max((c / 100 for _, c in waters), default=-99)
     im = np.zeros((H * S, W * S, 3), np.float32); tint = rgb(look['plate']); on[:] = True
     im[on] = rgb(look['land']); im[on & (zz > hi)] = rgb(look['hills']); im[on & (zz < (min(lo, full) if full > -99 and name == 'Dam' else lo))] = rgb(look['low'])
+    if 'void' in look: im[(s <= .5) | (zz < look.get('end', -1e9))] = rgb(look['void'])
     for pts in roads[name].values():
         P = (np.array(pts) - mid) * scale * [1, -1]; P = (P + [175, 145.5]) * 2 + 52; near = np.full(px.shape, 1e9, np.float32)
         for a, c in zip(P[:-1], P[1:]):

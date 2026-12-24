@@ -1,0 +1,14 @@
+{
+  "note": "Short Cut, the race from the corn field to the airport. What it needs beyond the coast's race. With this file its paints stay apart from Salt Rush's, which have the same names but other values.",
+
+  "solid": "breakaway",
+
+  "shadow_note": "Nothing special yet, because it's all plain shapes. small_m: how big something may be to count as small. seen_m: from how far away you still see it.",
+  "no_shadow": "(?!)",
+  "small_m": 0,
+  "small_seen_m": 0,
+
+  "sea": false,
+  "gulls": 0,
+  "water_level_m": -50
+}

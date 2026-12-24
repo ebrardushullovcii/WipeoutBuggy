@@ -24,6 +24,7 @@
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "MapActors.h"
+#include "MapTrick.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
@@ -33,6 +34,7 @@
 #include "NewCarLooks.h"
 #include "PuffField.h"
 #include "Sea.h"
+#include "TankGuards.h"
 #include "TunePanel.h"
 #include "WaterSkin.h"
 
@@ -516,6 +518,17 @@ void ABuggyPawn::Toss(const FVector& Speed)
 	Hull->SetPhysicsLinearVelocity(Speed);
 }
 
+void ABuggyPawn::Shift(const FVector& By)
+{
+	FScopeLock Lock(&Guard);
+	const FVector Fast = Hull->GetPhysicsLinearVelocity(), Turning = Hull->GetPhysicsAngularVelocityInRadians();
+	SetActorLocation(GetActorLocation() + By, false, nullptr, ETeleportType::TeleportPhysics);
+	Hull->SetPhysicsLinearVelocity(Fast);
+	Hull->SetPhysicsAngularVelocityInRadians(Turning);
+	CamFocus += By;
+	Safe.Reset();
+}
+
 void ABuggyPawn::Hop(float Speed) { Hull->AddImpulse(FVector(0, 0, Speed), NAME_None, true); }
 
 void ABuggyPawn::Bump(float Keep, float Least)
@@ -608,10 +621,12 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 	}
 
 	// Held in the garage or wrecked, it stands still on purpose.
-	if (bHeld || bWrecked) { StuckTime = LyingTime = HardTime = 0.f; return; }
+	if (bHeld || bWrecked || Sim.Place.bFloat) { StuckTime = LyingTime = HardTime = 0.f; return; }
 
 	// On its roof or side: hop, and the car rights itself in the air.
-	const bool bLying = State.GroundedWheels < 2 && Speed < 350.f;
+	// Where things fall slowly, a car hangs in the air for a moment at the top of a jump. That isn't lying around, unless it's upside down and doesn't move.
+	const bool bHangs = Sim.Place.AirGravity < 0.9f && State.AirTime > 0.3f && (Up.Z >= 0.4f || Speed > 50.f);
+	const bool bLying = State.GroundedWheels < 2 && Speed < 350.f && !bHangs;
 	LyingTime = bLying ? LyingTime + Dt : 0.f;
 	if (LyingTime > 0.55f)
 	{
@@ -619,7 +634,7 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 		Hull->AddImpulse(FVector(0, 0, 520.f), NAME_None, true);
 		{ FScopeLock Lock(&Guard); Sim.ClearAir(); }
 	}
-	HardTime = (Up.Z < 0.4f || State.GroundedWheels == 0) && Speed < 500.f ? HardTime + Dt : 0.f;
+	HardTime = (Up.Z < 0.4f || State.GroundedWheels == 0) && Speed < 500.f && !bHangs ? HardTime + Dt : 0.f;
 
 	const FBuggyInput& In = Used;
 	StuckTime = !bHold && FMath::Abs(In.Throttle) > 0.5f && Speed < 90.f && (!In.bDrift || FMath::Abs(In.Steer) > 0.25f) ? StuckTime + Dt : 0.f; // holding the brake is not being stuck
@@ -1105,7 +1120,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 	CamClock += Dt;
 
 	const float Fast = FMath::Clamp(Speed / T.TopSpeed, 0.f, 1.f);
-	const float Dist = (T.CamDistance + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f)) * 100.f * FMath::Lerp(1.f, Size, 0.7f);
+	const float Dist = (T.CamDistance + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f);
 	const float High = T.CamHeight * 100.f * FMath::Lerp(1.f, Size, 0.7f);
 	const FVector Aim = CamFocus + FVector(0, 0, 70.f);
 	// Where the camera looks when it's turned around the car by so many degrees, and where it sits then. 0 is right behind the car.
@@ -1130,13 +1145,27 @@ void ABuggyPawn::MoveCamera(float Dt)
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCamera), true, this);
 	Q.AddIgnoredActors(RacersNearby);
 	FHitResult Hit;
+	// The first thing between the car and the camera, except for a sign at the tank. Hit.Time counts along the whole way.
+	const auto FirstWall = [&](const FVector& From, const FVector& To, float Ball, const FCollisionQueryParams& Past)
+	{
+		float Done = 0.f;
+		for (int32 i = 0; i < 3 && GetWorld()->SweepSingleByChannel(Hit, FMath::Lerp(From, To, Done), To, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(Ball), Past); ++i)
+		{
+			Hit.Time = Done + (1.f - Done) * Hit.Time;
+			const float Beyond = ATankGuards::PastSign(Hit, From, To);
+			if (Beyond < 0.f) return true;
+			if (Beyond >= 1.f) return false;
+			Done = FMath::Max(Done, Beyond);
+		}
+		return false;
+	};
 	FDriveCamera::FUsual Usual;
 	Usual.Way = CamDir; Usual.Distance = Dist; Usual.Height = High; Usual.Fov = Camera->FieldOfView;
 	View.Move(*this, Usual, bCutCamera, Dt, [&](float Turn)
 	{
 		FCollisionQueryParams Past = Q;
 		const FVector To = EyeFor(Turn);
-		for (int32 i = 0; i < 6 && GetWorld()->SweepSingleByChannel(Hit, Aim, To, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(35.f), Past); ++i)
+		for (int32 i = 0; i < 6 && FirstWall(Aim, To, 35.f, Past); ++i)
 		{
 			if (!MayFade(Hit.GetComponent())) return Hit.Time;
 			Past.AddIgnoredComponent(Hit.GetComponent());
@@ -1149,7 +1178,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 	const auto Room = [&](const FVector& Shift, float Ball, float Least, float& House)
 	{
 		FCollisionQueryParams Past = Q;
-		for (int32 i = 0; i < 6 && GetWorld()->SweepSingleByChannel(Hit, Aim + Shift, Eye + Shift, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(Ball), Past); ++i)
+		for (int32 i = 0; i < 6 && FirstWall(Aim + Shift, Eye + Shift, Ball, Past); ++i)
 		{
 			if (Shift.IsZero()) CamBlock = NameOf(Hit);
 			if (!MayFade(Hit.GetComponent())) return FMath::Max(Hit.Time, Least);
@@ -1187,7 +1216,9 @@ void ABuggyPawn::MoveCamera(float Dt)
 	const float Shake = T.CamShake * FGameSettings::Live.Shake * (CamKick * CamKick * 22.f + (State.bBoosting ? 1.6f : 0.f));
 	Eye += FVector(0, 0, FMath::PerlinNoise1D(CamClock * 17.f)) * Shake + (ViewDir ^ FVector::UpVector) * FMath::PerlinNoise1D(CamClock * 14.f + 31.f) * Shake * 0.7f;
 	const FVector Look = Aim + View.Ahead() * CamPull + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
-	Camera->SetWorldLocationAndRotation(Eye, (Look - Eye).Rotation());
+	FRotator Turned = (Look - Eye).Rotation();
+	Turned.Roll += FMapTrick::RollFor(ViewDir);
+	Camera->SetWorldLocationAndRotation(Eye, Turned);
 
 	const float Fov = State.bBoosting ? FMath::Clamp(T.CamFov + (T.CamFovBoost - T.CamFov) * T.CamWiden, 40.f, 150.f) : FMath::Lerp(T.CamFov, FMath::Clamp(T.CamFov + (T.CamFovFast - T.CamFov) * T.CamWiden, 40.f, 150.f), FMath::Pow(FMath::Clamp(Speed / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
 	const float Wide = Fov + FGameSettings::Live.Fov + View.Wide();
