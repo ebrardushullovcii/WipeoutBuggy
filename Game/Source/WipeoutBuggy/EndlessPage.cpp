@@ -45,7 +45,7 @@ namespace EndlessPage
 		P.Action(TEXT("Open the swap screen"), [Me, G]
 		{
 			const AEndless* E = G();
-			if (E && E->CanSwap() && E->Screen()) E->Screen()->Open(true); else Me->Say(TEXT("It opens between two waves of endless"));
+			if (E && E->CanSwap() && E->Screen()) E->Screen()->Open(true); else Me->Say(TEXT("It opens in endless. Without nonstop waves only between two of them"));
 		});
 
 		// ---- reactions

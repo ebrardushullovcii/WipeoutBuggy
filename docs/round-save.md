@@ -11,7 +11,7 @@ The part about towers below was written after the first real build of `next`, so
 ## How it works
 
 - **Saved:** map, difficulty, wave, tank, XP, the four picked towers, every tower with place, tiers, bar and health, weapons and effects with their levels, car and driver, garage levels from the start of the round, the car's health, chests, stars on the ground, a chest that is open with the same three signs, and the numbers for the end of the round. Endless rounds too.
-- **When:** as soon as a wave is cleared, whenever the world stops or goes on between waves (building, pausing, picking), and right before the next wave. The first save comes after wave 1.
+- **When:** as soon as a wave is cleared, whenever the world stops or goes on between waves (building, pausing, picking), and right before the next wave. The first save comes after wave 1. With [nonstop waves](nonstop-waves.md) a wave can be cleared while a few surfers are left. They aren't saved.
 - **In the middle of a wave** nothing is saved. Whoever leaves there starts that wave again, and the question before leaving says so. This also means that quitting right before a loss replays the wave. Closing that hole would mean throwing away the round of everybody whose game crashes.
 - **One round.** A new round asks first if another one waits, and then pays the garage points for the waves it cleared.
 - **Gone** when the round is won or lost, with "Start over", with a restart from F1 and with a fresh start. A copy of an old file that turns up again doesn't count, because the number of finished rounds doesn't fit any more.

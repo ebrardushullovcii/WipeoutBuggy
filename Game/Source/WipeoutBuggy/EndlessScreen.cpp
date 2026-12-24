@@ -99,7 +99,7 @@ void SEndlessScreen::Open(bool bOn)
 		Spots.Focus(Spot(TEXT("Slot"), Picked));
 	}
 	// Building, a chest and the pause menu stop the world by themselves, so they keep it when this one closes.
-	UGameplayStatics::SetGamePaused(G, bOn || G->IsBuilding() || G->IsPaused() || G->IsPicking());
+	if (bOn) UGameplayStatics::SetGamePaused(G, true); else G->GoOn();
 	// Keys that were down must not stay stuck.
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(Owner->GetPawn())) Car->ForgetKeys();
 	Owner->FlushPressedKeys();
@@ -225,7 +225,7 @@ int32 SEndlessScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 	const float Full = W, FullH = H, K = Owner->Menu() ? FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f)) : 1.f;
 	Me->W = Full / K; Me->H = FullH / K;
 	const FPainter Q = P.Group({ 0, 0 }, { W, H }, K, 0.f, { 0, 0 });
-	if (E->CanSwap()) Me->PaintButton(Q);
+	if (E->CanSwap() && Round->GetPhase() == ERoundPhase::Ready) Me->PaintButton(Q);
 	Me->PaintShout(Q);
 	Me->W = Full; Me->H = FullH;
 	return Q.Layer + 1;
