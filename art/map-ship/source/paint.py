@@ -13,7 +13,7 @@ from design import np, HERE
 from math import *
 WORK = HERE / '..' / 'work'
 ROPE, ENAMEL, PLANKS, TILES = 0., 1 / 3, 2 / 3, 1.
-honey, sun, shade, track, white, navy, teal, aqua, pink, sponge, icing = 'd9964f', 'efb873', 'b06c36', 'd9503a', 'fbf5e6', '1f3a5f', '0f8f9f', '3fd5d3', 'ff8fae', 'eeb765', 'fff4e0'
+honey, sun, shade, track, white, navy, teal, aqua, pink, sponge, icing = 'd9964f', 'f6cb8c', '9a5a2c', 'd9503a', 'fbf5e6', '1f3a5f', '0f8f9f', '3fd5d3', 'ff8fae', 'eeb765', 'fff4e0'
 
 if __name__ == '__main__':
     m = np.load(WORK / 'map.npz'); Z = m['z'].astype(float); D = m['d'].astype(float); ship = m['ship']; plan = json.loads((WORK / 'map.json').read_text()); X0, X1, Y0, Y1 = plan['extent']
@@ -30,15 +30,12 @@ if __name__ == '__main__':
         if kind is not None: K[w > .5] = kind
     A, B, F = noise(22, 1), noise(7, 2), noise(1.6, 3); road = near(np.vstack(plan['roads'])); hollow = gaussian_filter(Z, 11) - Z; slope = np.hypot(*np.gradient(gaussian_filter(Z, 1.)))
     # ---- The deck: bleached on the crests, darker in the troughs, so the waves read from far away
-    dye(honey); dye(sun, .6 * ease(.1, 1.7, -hollow)); dye(shade, .5 * ease(.1, 1.8, hollow))
-    # Boards of 4 metres on top, each a little lighter or darker: the planks themselves are too thin to be seen from far away
-    row = np.floor(Y / 5.); dice = lambda i, j: np.random.default_rng(9).random((512, 512))[i.astype(int) % 512, j.astype(int) % 512]; board = np.floor((X + 90 * dice(row, row * 0)) / 34.); tone = dice(row + 7, board + 40)
-    dye('9a5626', .4 * (tone < .36)); dye('ffd796', .4 * (tone > .66)); dye('7a431f', .45 * (np.abs((X + 90 * dice(row, row * 0)) / 34. % 1 - .5) > .5 - .5 / 34))
+    dye(honey); dye(sun, .9 * ease(0, 1.3, -hollow)); dye(shade, .65 * ease(0, 1.2, hollow))
     # ---- The sleeping deck of the crescent and the bank up to it
     h, w = d.stern_deck; R = np.hypot(X - d.CRES_X, Y); dye('b06f3e', .55 * ease(15., 17., Z) * (X < -214) * (D < -3))
-    # ---- Cake: white icing on top of every step, sponge and pink cream on its sides
-    x, y, big = d.cake[0][:3]; on = box(x, y, big + 26, big + 26); cake = ease(3, -1, on) * (road > 9)
-    body = cake * ease(13.9, 14.6, Z); dye(sponge, body, ENAMEL)
+    # ---- Cake: white icing on top of every step, sponge and pink cream on its sides. The game draws all of it again with sharp edges, see deck_ground.hlsl.
+    # This one ends 1.5 m further inside, so its soft edge lies under the sharp one.
+    x, y, big = d.cake[0][:3]; on = box(x, y, big + 24, big + 24); body = ease(-1, -2.4, on) * ease(14.7, 15.2, Z); dye(sponge, body, ENAMEL)
     for (_, _, _, _, top), low in zip(d.cake, (d.DECK, d.cake[0][4], d.cake[1][4])): half = (low + top) / 2 + .1; dye(pink, body * ease(.95, .55, abs(Z - half)))
     for x, y, w, l, top in d.cake: dye(icing, body * ease(1.6, .3, box(x, y, w, l)) * ease(.95, .5, abs(Z - top)))
     # ---- Pools. Tiles all round, a deep blue bottom

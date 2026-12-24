@@ -6,6 +6,8 @@
 
 ![On deck](renders/deck.jpg)
 
+![Before and after, in the running game](renders/before-after.jpg)
+
 [Tank](renders/tank.jpg) · [Up a gangway](renders/gangway.jpg) · [Wedding Cake](renders/cake.jpg) · [Pool](renders/pool.jpg) · [Over the cabins](renders/cabins.jpg) · [Water slide](renders/slide.jpg) · [In the net](renders/net.jpg) · [Lifeboats](renders/lifeboat.jpg) · [The king's window](renders/kelvin.jpg) · [From the bow](renders/bow.jpg) · [Next to the coast, same camera and light](renders/beside-the-coast.jpg) · [From the running game](renders/in-the-game.jpg), where the green water and the black car are faults of the cloud's graphics card
 
 The plan with all names: [plan](renders/plan.jpg). Three pictures of the plain gray ship show what leans and bounces: [rail](renders/rail.jpg), [the deck's waves](renders/waves.jpg), [the Ice Cube](renders/cube.jpg).
@@ -18,18 +20,20 @@ One unit is one metre. The bow points to +X, port is +Y. The ground covers X -40
 
 | What | Count |
 | --- | ---: |
-| Triangles, 768,000 of them ground | 1.19 million |
+| Triangles, 768,000 of them ground | 1.16 million |
 | Placed pieces, from 60 models | 355 |
 | Plants, borrowed from the coast | 144 |
 | Things a car knocks away | 45 |
 | See-through surfaces | the pool's water |
 
-- **Planks, tiles and ropes are drawn by the game's material** (`Game/Tools/shaders/deck_ground.hlsl`), so they stay sharp up close and cost no pictures. The ground's paint only says where each of them goes.
+- **Planks, tiles, ropes and the Wedding Cake are drawn by the game's material** (`Game/Tools/shaders/deck_ground.hlsl`), so they stay sharp up close and cost no pictures. The ground's paint only says where each of them goes.
+- **The material also lights and darkens the hills** by which way they face, so slopes can be read at noon. `deck.slopes` in `Game/Tools/maps/Ship.json` keeps the strength.
+- **The cake's stripes, icing and sprinkles** follow the sizes in `deck.cake` in the same file. If the cake moves, change them there too. Blender's pictures only show the soft paint underneath.
 - **The paint's old gray lives on as a second colour layer called `Kind`.** The game reads from it how the car grips.
 - **Words and lines are one flat mesh,** 3.5 cm above the deck. Its material pulls it a little towards the camera, so it doesn't flicker from far away.
 - **The 43 tower squares are one mesh** instead of 86.
 - **Flat paint, letters, flags, flower boxes and loose things cast no shadow.**
-- **The F1 page "Ship's deck"** has planks, tiles, ropes, the depth of all colours, words, wrecks, sunlight and haze.
+- **The F1 page "Ship's deck"** has planks, tiles, ropes, the light and dark sides of the hills, the sharp cake, the depth of all colours, words, wrecks, sunlight and haze.
 
 For the races: `source/ship_kit.py` makes the pieces (flags, letters, loungers, parasols, signs, cabins, wrecks) and knows nothing about this layout. `source/dress_ship.py` and `source/dress_things.py` place them.
 
@@ -45,10 +49,8 @@ The cloud has no graphics card, so nobody knows the frame rate yet.
 
 ### What's weak about the look
 
-- **Nobody has seen it on a real graphics card.** The big pictures here are from Blender.
+- **The big pictures here are from Blender.** The cake and the before and after are from the running game, drawn without a graphics card.
 - **The deck is big and still open between the pieces,** because the crowds need the room.
-- **The edge between planks and cake frosting is soft,** since it's painted into points one metre apart.
-- **One kicker hangs up to 1.2 m above the deck on one side** (at -55, 30). Its shape is part of the layout, so only a painted foot hides the gap.
 - **The pool's guests, a band and the captain are missing.** People on deck would be moving parts, and those cost the most.
 
 ## What there is to drive on
