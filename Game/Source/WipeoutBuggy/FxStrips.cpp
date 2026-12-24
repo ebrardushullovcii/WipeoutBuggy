@@ -312,7 +312,7 @@ void AFxStrips::Show(const FLive& L, float Solid, const FStripEye& Eye)
 void AFxStrips::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AFxStrips_Tick);
-	const FFrameCost::FScope Cost(FFrameCost::Splashes);
+	const FFrameCost::FScope Scope(FFrameCost::Splashes);
 	Super::Tick(Dt);
 	if (!bArt) return;
 	const double Began = FPlatformTime::Seconds();

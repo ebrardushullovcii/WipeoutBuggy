@@ -296,7 +296,6 @@ void ARoundGame::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARoundGame_Tick);
 	Super::Tick(Dt);
-	FFrameCost::NextFrame();
 	const FFrameCost::FScope Cost(FFrameCost::Rest);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (bSetup) if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning)
@@ -690,12 +689,7 @@ void ARoundGame::TowerOut(ATowerActor& T) { LinkTowers(); ++News.KnockedOut; Eff
 
 int32 ARoundGame::TowerBeside(int32 Road, float Along) const
 {
-	for (int32 i = 0; i < Towers.Num(); ++i)
-	{
-		const FVector2f N = FShore::Beside(*Towers[i], Road);
-		if (!Towers[i]->IsKnockedOut() && N.X < 20.f && FMath::Abs(N.Y - Along) < 3.f) return i;
-	}
-	return INDEX_NONE;
+	return Surfers ? Surfers->TowerBeside(Road, Along) : INDEX_NONE;
 }
 
 // ---------------------------------------------------------------- the car
@@ -843,6 +837,7 @@ void ARoundGame::LinkTowers()
 	}
 	FMax::Link(*this);
 	FNewCars::Link(*this);
+	if (Surfers) Surfers->MarkTowersDirty();
 }
 
 void ARoundGame::TowersHelpCar(float Dt)
@@ -931,20 +926,19 @@ void ARoundGame::MoveWaters(float Dt)
 		W.Life += Dt;
 		const FRoad& R = Roads.Roads[W.Road];
 		const FDamageFrom Me{ W.Tower, NAME_None };
-		for (FSurfer& S : Surfers->Surfers)
+		Surfers->OnRoad(W.Road, W.At - 1.f, Was + 1.5f, [&](FSurfer& S)
 		{
-			if (S.bDead || S.Road != W.Road || Surfers->InAir(S) || W.Done.Contains(S.Id)) continue;
-			if (S.Along > Was + 1.5f || S.Along < W.At - 1.f) continue;
+			if (Surfers->InAir(S) || W.Done.Contains(S.Id)) return;
 			// Off chasing the car, gathering somewhere or in the air, they are out of the water's way. At the tank and at towers they aren't, wherever they stand around them.
-			if (S.Mood == ESurferMood::Chase || S.Mood == ESurferMood::Gather || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) continue;
-			if (S.Mood != ESurferMood::HitTank && S.Mood != ESurferMood::HitTower && FVector2f::Distance(S.Flat(), R.At(S.Along)) > 900.f) continue;
+			if (S.Mood == ESurferMood::Chase || S.Mood == ESurferMood::Gather || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) return;
+			if (S.Mood != ESurferMood::HitTank && S.Mood != ESurferMood::HitTower && FVector2f::Distance(S.Flat(), R.At(S.Along)) > 900.f) return;
 			W.Done.Add(S.Id);
 			S.WetUntil = Now + W.Wet;
 			if (W.Slide > 0.f) Surfers->Stop(S, W.Slide, false, W.Tower);
 			if (W.bForce) S.PushRest = 0;
 			Surfers->Push(S, W.Push, FVector2f::ZeroVector, W.Tower);
 			Surfers->Hurt(S, W.Damage, Me);
-		}
+		});
 		const FVector2f P = R.At(W.At);
 		if (FMath::FRand() < Dt * 20.f) Effects->Splash(FVector(P.X, P.Y, Surfers->Ground(P, 1500.f) + 60.f) + FVector(R.Side[FMath::Clamp(FMath::RoundToInt(W.At), 0, R.Side.Num() - 1)].X, R.Side[FMath::Clamp(FMath::RoundToInt(W.At), 0, R.Side.Num() - 1)].Y, 0) * FMath::FRandRange(-450.f, 450.f), 0.6f);
 	}

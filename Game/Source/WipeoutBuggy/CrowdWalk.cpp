@@ -3,6 +3,7 @@
 #include "GameData.h"
 #include "MergedTowers.h"
 #include "RoundGame.h"
+#include "ShoreKit.h"
 #include "TowerActor.h"
 
 namespace
@@ -119,42 +120,117 @@ FVector2f ACrowd::Uphill(const FSurfer& S) const
 	return Down.IsNearlyZero() ? (S.Flat() - Map->Tank).GetSafeNormal() : -Down;
 }
 
+void ACrowd::RebuildTowers() const
+{
+	bTowersDirty = false;
+	const TArray<TObjectPtr<ATowerActor>>& All = Round->AllTowers();
+	BuiltForTowers = All.Num();
+	TowerSnaps.Reset();
+	TowerSnaps.Reserve(All.Num());
+	for (int32 i = 0; i < All.Num(); ++i)
+	{
+		const ATowerActor* T = All[i];
+		if (!T || !T->Info) continue;
+		const FVector Loc = T->GetActorLocation();
+		const bool bLong = MergedTowers::IsMerged(*T);
+		const bool bAway = T->Site && !bLong && FVector::Dist2D(Loc, T->Site->Where) > 100.;
+		const FVector Fwd = T->GetActorForwardVector().GetSafeNormal2D();
+		FTowerSnap Snap;
+		Snap.Index = i;
+		Snap.Middle = FVector2f(float(Loc.X), float(Loc.Y));
+		Snap.Axis = FVector2f(float(Fwd.X), float(Fwd.Y));
+		Snap.BaseRoom = bLong ? 700.f : T->Info->Name == "HermitCrab" ? 665.f : 560.f;
+		Snap.bLong = bLong;
+		Snap.bBlocks = !bAway;
+		Snap.bTargetable = !bLong && !T->IsKnockedOut();
+		TowerSnaps.Add(Snap);
+	}
+	TowerCells.Fill(TowerSnaps.Num(), [this](int32 i, FVector2f& At) { At = TowerSnaps[i].Middle; return true; });
+
+	const int32 RoadCount = Map ? Map->Roads.Num() : 0;
+	RoadTowers.SetNum(RoadCount);
+	for (int32 r = 0; r < RoadCount; ++r)
+	{
+		const int32 Buckets = FMath::Max(FMath::FloorToInt(Map->Roads[r].Length() / 10.f) + 2, 1);
+		TArray<TArray<FRoadTower>>& BySpot = RoadTowers[r];
+		BySpot.SetNum(Buckets);
+		for (TArray<FRoadTower>& B : BySpot) B.Reset();
+		for (int32 i = 0; i < All.Num(); ++i)
+		{
+			const ATowerActor* T = All[i];
+			if (!T || T->IsKnockedOut()) continue;
+			const FVector2f N = FShore::Beside(*T, r);
+			if (N.X >= 20.f) continue;
+			const int32 B0 = FMath::Clamp(FMath::FloorToInt((N.Y - 3.f) / 10.f), 0, Buckets - 1);
+			const int32 B1 = FMath::Clamp(FMath::FloorToInt((N.Y + 3.f) / 10.f), 0, Buckets - 1);
+			for (int32 b = B0; b <= B1; ++b) BySpot[b].Add({ i, N.Y });
+		}
+	}
+}
+
+int32 ACrowd::TowerBeside(int32 Road, float Along) const
+{
+	if (bTowersDirty || BuiltForTowers != Round->AllTowers().Num()) RebuildTowers();
+	if (!RoadTowers.IsValidIndex(Road)) return INDEX_NONE;
+	const TArray<TArray<FRoadTower>>& BySpot = RoadTowers[Road];
+	if (BySpot.IsEmpty()) return INDEX_NONE;
+	const int32 Bucket = FMath::Clamp(FMath::FloorToInt(Along / 10.f), 0, BySpot.Num() - 1);
+	for (const FRoadTower& E : BySpot[Bucket])
+	{
+		if (FMath::Abs(E.Along - Along) >= 3.f) continue;
+		const ATowerActor* T = Round->Tower(E.Index);
+		if (T && !T->IsKnockedOut()) return E.Index;
+	}
+	return INDEX_NONE;
+}
+
 int32 ACrowd::TowerNear(const FSurfer& S) const
 {
+	if (bTowersDirty || BuiltForTowers != Round->AllTowers().Num()) RebuildTowers();
+	if (TowerSnaps.IsEmpty()) return INDEX_NONE;
 	const float Reach = S.Info->TowerAggro * AggroScale * 100.f;
+	if (Reach <= 0.f) return INDEX_NONE;
+	const FVector2f At = S.Flat();
 	int32 Best = INDEX_NONE;
 	float Least = Reach * Reach;
-	for (int32 i = 0; i < Round->AllTowers().Num(); ++i)
+	const auto Consider = [&](int32 EntryIdx)
 	{
-		const ATowerActor* T = Round->AllTowers()[i];
-		if (!T || T->IsKnockedOut() || MergedTowers::IsMerged(*T)) continue; // a merged tower takes its damage through its two halves
-		const FVector At = T->GetActorLocation();
-		if (const float D = FVector2f::DistSquared(FVector2f(At.X, At.Y), S.Flat()); D < Least) { Least = D; Best = i; }
+		const FTowerSnap& E = TowerSnaps[EntryIdx];
+		if (!E.bTargetable) return;
+		const ATowerActor* T = Round->Tower(E.Index);
+		if (!T || T->IsKnockedOut()) return;
+		const float D = FVector2f::DistSquared(E.Middle, At);
+		if (D < Least || (Best != INDEX_NONE && D == Least && E.Index < Best)) { Least = D; Best = E.Index; }
+	};
+	const int32 X0 = TowerCells.Of(At.X - Reach), X1 = TowerCells.Of(At.X + Reach), Y0 = TowerCells.Of(At.Y - Reach), Y1 = TowerCells.Of(At.Y + Reach);
+	if ((int64)(X1 - X0 + 1) * (Y1 - Y0 + 1) <= TowerSnaps.Num())
+	{
+		for (int32 x = X0; x <= X1; ++x) for (int32 y = Y0; y <= Y1; ++y) TowerCells.In(x, y, Consider);
 	}
+	else for (int32 i = 0; i < TowerSnaps.Num(); ++i) Consider(i);
 	return Best;
 }
 
 FVector2f ACrowd::AroundTowers(const FSurfer& S, const FVector2f& Way) const
 {
+	if (bTowersDirty || BuiltForTowers != Round->AllTowers().Num()) RebuildTowers();
+	if (TowerSnaps.IsEmpty()) return Way;
 	const FVector2f At = S.Flat();
 	const float Wide = Kind(S).Wide;
 	bool bAny = false;
 	FVector2f Out = FVector2f::ZeroVector;
 	float Deep = 0.f;
-	for (const ATowerActor* T : Round->AllTowers())
+	constexpr float CheckRadius = 2600.f, CheckR2 = CheckRadius * CheckRadius;
+	const auto Consider = [&](int32 EntryIdx)
 	{
-		if (!T || !T->Info) continue;
-		// Whoever has left his square walks into the crowd, and there is room under him.
-		if (T->Site && !MergedTowers::IsMerged(*T) && FVector::Dist2D(T->GetActorLocation(), T->Site->Where) > 100.) continue;
-		const FVector2f Middle(T->GetActorLocation().X, T->GetActorLocation().Y);
-		if (FVector2f::DistSquared(Middle, At) > FMath::Square(2600.f)) continue;
-		// A merged tower is a long one, 30 x 12 m. Sublet's camper van needs 10 x 10, and all others fit on 8 x 8.
-		const bool bLong = MergedTowers::IsMerged(*T);
-		const FVector F = T->GetActorForwardVector().GetSafeNormal2D();
-		const FVector2f Axis(F.X, F.Y), D = At - Middle, From = D - Axis * (bLong ? FMath::Clamp(D | Axis, -900.f, 900.f) : 0.f);
-		const float Room = (bLong ? 700.f : T->Info->Name == "HermitCrab" ? 665.f : 560.f) + (Wide - 1.f) * 60.f + 160.f;
-		if (const float In = Room - From.Size(); In > Deep && (From | Way) < 0.f) { Deep = In; bAny = true; Out = From.GetSafeNormal(); }
-	}
+		const FTowerSnap& E = TowerSnaps[EntryIdx];
+		if (!E.bBlocks || FVector2f::DistSquared(E.Middle, At) > CheckR2) return;
+		const FVector2f D = At - E.Middle, From = D - E.Axis * (E.bLong ? FMath::Clamp(D | E.Axis, -900.f, 900.f) : 0.f);
+		const float Need = E.BaseRoom + (Wide - 1.f) * 60.f + 160.f;
+		if (const float In = Need - From.Size(); In > Deep && (From | Way) < 0.f) { Deep = In; bAny = true; Out = From.GetSafeNormal(); }
+	};
+	const int32 X0 = TowerCells.Of(At.X - CheckRadius), X1 = TowerCells.Of(At.X + CheckRadius), Y0 = TowerCells.Of(At.Y - CheckRadius), Y1 = TowerCells.Of(At.Y + CheckRadius);
+	for (int32 x = X0; x <= X1; ++x) for (int32 y = Y0; y <= Y1; ++y) TowerCells.In(x, y, Consider);
 	if (!bAny) return Way;
 	// Along its side, the shorter way first. Where that's a wall, the other one, and if there's no way at all, straight on.
 	const FVector2f Side = (Way | FVector2f(-Out.Y, Out.X)) >= (S.Look - .5f) * .1f ? FVector2f(-Out.Y, Out.X) : FVector2f(Out.Y, -Out.X);

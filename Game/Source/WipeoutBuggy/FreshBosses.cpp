@@ -109,7 +109,7 @@ FFreshBosses::FMind& FFreshBosses::Meet(const FSurfer& S)
 	return M;
 }
 
-FSurfer* FFreshBosses::ById(int32 Id) const { return Crowd->Surfers.FindByPredicate([Id](const FSurfer& S) { return S.Id == Id; }); }
+FSurfer* FFreshBosses::ById(int32 Id) const { return Crowd->Find(Id, true); }
 FSurfer* FFreshBosses::Here(EFreshBoss Who) const { return Crowd->Surfers.FindByPredicate([Who](const FSurfer& S) { return !S.bDead && WhoIs(S) == Who; }); }
 ABuggyPawn* FFreshBosses::Car() const { return Round ? Round->Car() : nullptr; }
 bool FFreshBosses::CarDown() const { const ABuggyPawn* C = Car(); return C && (C->GetState().GroundedWheels > 0 || C->GetState().AirTime < 0.15f); }

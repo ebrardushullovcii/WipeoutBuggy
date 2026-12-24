@@ -23,8 +23,8 @@ struct FFrameCost
 	/** Which frame it was when Last was filled. */
 	inline static uint64 At = 0;
 
-	/** The round calls it once a frame, before anything else. */
-	static void NextFrame() { At = GFrameCounter; for (int32 i = 0; i < Num; ++i) { Last[i] = Ms[i]; Ms[i] = 0.0; } }
+	/** Runs at the start of every frame via FCoreDelegates::OnBeginFrame, before any actor ticks. */
+	static void NextFrame() { At = GFrameCounter; if (Running != INDEX_NONE) Since = FPlatformTime::Seconds(); for (int32 i = 0; i < Num; ++i) { Last[i] = Ms[i]; Ms[i] = 0.0; } }
 
 	struct FScope
 	{

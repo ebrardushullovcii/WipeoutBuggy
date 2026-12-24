@@ -31,7 +31,7 @@ FTransform AFinds::GnormanPlace(const ATowerActor& T) const
 
 FSurfer* AFinds::Hooked()
 {
-	return Round->Crowd()->Surfers.FindByPredicate([this](const FSurfer& S) { return S.Id == HookedId && !S.bDead; });
+	return Round->Crowd()->Find(HookedId);
 }
 
 void AFinds::StartFishing(ATowerActor& T, FSurfer& Boss)
@@ -126,6 +126,7 @@ void AFinds::MoveGnorman(float Dt)
 		Boss->Health -= Lost;
 		Round->News.DoneBy.FindOrAdd(Gnorman) += Lost;
 		Boss->Along = 0.f; Boss->Pos = Boss->Was = Sea; Boss->Tilt = 0.f;
+		Round->Crowd()->MarkRoadDirty();
 		Boss->Tower = INDEX_NONE; Boss->AngryUntil = 0;
 		Boss->Mood = ESurferMood::Walk; Boss->MoodTime = 0.f;
 		Boss->Boss.Act = EBossAct::None; Boss->Boss.Time = 0.f;
