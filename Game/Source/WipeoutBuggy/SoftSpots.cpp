@@ -163,7 +163,7 @@ void USoftSpots::PutMoving()
 	{
 		FVector At, Up;
 		const FVector Mid = Car.GetActorLocation();
-		if (FindGround(Mid + FVector(0, 0, 60), 3000.f, &Car, At, Up)) Put(Moving, At, Up, 165.f, 150.f, FMath::Max(float(Mid.Z - At.Z) - 90.f, 0.f), 1.25f);
+		if (FindGround(Mid + FVector(0, 0, 60), 3000.f, &Car, At, Up)) Put(Moving, At, Up, 205.f, 190.f, FMath::Max(float(Mid.Z - At.Z) - 90.f, 0.f), 1.25f);
 	};
 	const ABuggyPawn* Me = nullptr;
 	for (TActorIterator<ABuggyPawn> It(GetWorld()); It; ++It) { Me = *It; PutCar(*Me); }
