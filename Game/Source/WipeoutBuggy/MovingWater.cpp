@@ -1,5 +1,6 @@
 // Water that rises and falls during a round. The guide is docs/moving-water.md.
 #include "MovingWater.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Birds.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -185,6 +186,7 @@ void AMovingWater::HoldSurfers()
 
 void AMovingWater::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AMovingWater_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Water);
 	Super::Tick(Dt);
 	if (!Map) return;

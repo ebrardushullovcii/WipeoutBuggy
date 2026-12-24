@@ -1,4 +1,5 @@
 #include "FxStrips.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -310,6 +311,7 @@ void AFxStrips::Show(const FLive& L, float Solid, const FStripEye& Eye)
 
 void AFxStrips::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AFxStrips_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Splashes);
 	Super::Tick(Dt);
 	if (!bArt) return;

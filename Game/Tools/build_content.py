@@ -408,6 +408,18 @@ def import_files(files, dest):
     TOOLS.import_asset_tasks(tasks)
 
 
+def without_shape_keys(path):
+    """Out of a model that can change its shape, Unreal makes a skeletal mesh, and car parts have to be static ones. So the other shapes go, in the file in ArtCache."""
+    raw = open(path, 'rb').read(); n = int.from_bytes(raw[12:16], 'little'); j = json.loads(raw[20:20 + n]); found = False
+    for m in j.get('meshes', []):
+        found |= bool(m.pop('weights', None)); m.get('extras', {}).pop('targetNames', None)
+        for p in m['primitives']: found |= bool(p.pop('targets', None))
+    if not found: return
+    text = json.dumps(j, separators=(',', ':')).encode(); text += b' ' * (-len(text) % 4); rest = raw[20 + n:]
+    with open(path + '.new', 'wb') as f: f.write(raw[:8] + (20 + len(text) + len(rest)).to_bytes(4, 'little') + len(text).to_bytes(4, 'little') + raw[16:20] + text + rest)
+    os.replace(path + '.new', path)
+
+
 def import_meshes(folder, dest, names=None):
     """Imports each GLB into its own Parts folder, then moves the mesh to dest/<file name>. Its textures and materials stay in Parts."""
     src = os.path.join(CACHE, folder)
@@ -420,6 +432,7 @@ def import_meshes(folder, dest, names=None):
         if EAL.does_directory_exist(f'/Game/Art/Parts/{folder}/{f[:-4]}'): EAL.delete_directory(f'/Game/Art/Parts/{folder}/{f[:-4]}')
     for f in files:
         name = f[:-4]; tmp = f'/Game/Art/Parts/{folder}/{name}'
+        without_shape_keys(os.path.join(src, f))
         import_files([os.path.join(src, f)], tmp)
         meshes = [EAL.load_asset(p) for p in EAL.list_assets(tmp) if EAL.find_asset_data(p).asset_class_path.asset_name == 'StaticMesh']
         if not meshes: raise RuntimeError('no mesh in ' + f)

@@ -1,4 +1,5 @@
 #include "RaceScreens.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Challenges.h"
@@ -34,6 +35,7 @@ bool SRaceScreens::IsModal() const { return Owner.IsValid() && (Owner->IsStopped
 
 void SRaceScreens::Tick(const FGeometry& Geo, const double Time, const float InDt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRaceScreens_Tick);
 	Now = Time; Dt = FMath::Min(InDt, .1f);
 	Settings.Tick(Time);
 	Race = Owner.IsValid() ? Owner->GetRace() : nullptr;
@@ -44,6 +46,7 @@ void SRaceScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 
 int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRaceScreens_OnPaint);
 	if (!Race || !Me || !Race->GetTrack()) return Layer;
 	FPainter P(Out, Geo, Layer, Owner.IsValid() && Owner->UsingGamepad());
 	Spots.Begin();
@@ -389,7 +392,7 @@ void SRaceScreens::Result(const FPainter& P) const
 	ARaceController* C = Owner.Get();
 	const struct { FName Id; FString Text; EPlate Kind; TFunction<void()> Act; } Buttons[2] = {
 		// The winner goes straight to the map they just opened, as soon as it is in the game.
-		{ "First", !bWon ? FString(TEXT("Race again")) : ADriveMap::Exists(Race->Course().OpensMap) ? TEXT("Defend ") + FGameData::Get().Table("maps").Get(Race->Course().OpensMap).Name("Name").ToString() : FString(TEXT("On to the maps")), EPlate::Mustard, [C, bWon] { if (bWon) C->GoOn(); else C->Again(); } },
+		{ "First", !bWon ? FString(TEXT("Race again")) : ADriveMap::Exists(Race->Course().OpensMap) ? TEXT("Defend ") + (Race->Course().OpensMap == "Dam" ? FString(TEXT("the dam")) : Race->Course().OpensMap.ToString()) : FString(TEXT("On to the maps")), EPlate::Mustard, [C, bWon] { if (bWon) C->GoOn(); else C->Again(); } },
 		{ "Second", TEXT("Visit the garage"), EPlate::Cream, [C] { C->Leave(true); } } };
 	for (int32 i = 0; i < 2; ++i)
 	{

@@ -1,4 +1,5 @@
 #include "RaceFlight.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -58,6 +59,7 @@ APlayerController* ARaceFlight::Player() const
 
 void ARaceFlight::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARaceFlight_Tick);
 	Super::Tick(Dt);
 	if (!Race || !Race->GetPlayer() || !Player()) return;
 	Dt = FMath::Min(Dt, 0.05f); // the first frames of a level take long, and nobody should miss half the flight

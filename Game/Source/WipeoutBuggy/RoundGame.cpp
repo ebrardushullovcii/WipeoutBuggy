@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Endless.h"
 #include "WhistlerAct.h"
 #include "MaxAct.h"
@@ -292,6 +293,7 @@ void ARoundGame::StartWave()
 
 void ARoundGame::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARoundGame_Tick);
 	Super::Tick(Dt);
 	FFrameCost::NextFrame();
 	const FFrameCost::FScope Cost(FFrameCost::Rest);
@@ -315,14 +317,37 @@ void ARoundGame::Tick(float Dt)
 		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(Dt / Steps);
 	}
 	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Animate);
 		const FFrameCost::FScope Its(FFrameCost::TowerParts);
 		for (ATowerActor* T : Towers) T->Animate(bPaused ? FApp::GetDeltaTime() : Dt, bPaused);
+	}
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Tank_Animate);
+		const FFrameCost::FScope Its(FFrameCost::TowerParts);
 		if (WaterTank) WaterTank->Animate(Dt, *this);
 	}
-	if (Sounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bPaused ? FApp::GetDeltaTime() : Dt); }
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Sound);
+		const FFrameCost::FScope Its(FFrameCost::Sounds);
+		if (Sounds) Sounds->Follow(bPaused ? FApp::GetDeltaTime() : Dt);
+	}
 	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(Dt); }
-	{ const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(Dt); Thrower->Draw(Dt); }
-	{ const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Draw_Water);
+		const FFrameCost::FScope Its(FFrameCost::DrawWeapons);
+		DrawWater();
+	}
+	{ const FFrameCost::FScope Its(FFrameCost::DrawWeapons); Weapons->Draw(Dt); }
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Thrower_Draw);
+		const FFrameCost::FScope Its(FFrameCost::DrawWeapons);
+		Thrower->Draw(Dt);
+	}
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw);
+		const FFrameCost::FScope Its(FFrameCost::Effects);
+		Effects->Draw();
+	}
 }
 
 void ARoundGame::Fight(float Dt)
@@ -351,29 +376,56 @@ void ARoundGame::Fight(float Dt)
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
 	if (bRunning)
 	{
-		{ const FFrameCost::FScope Its(FFrameCost::Towers); for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt); }
-		if (Buggy) { const FFrameCost::FScope Its(FFrameCost::Car); DriveIntoSurfers(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
-		FMax::Advance(*this, Dt);
-		FShore::Advance(*this, Dt);
+		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Think);
+			const FFrameCost::FScope Its(FFrameCost::Towers);
+			for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt);
+		}
+		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Car_Meets_Things);
+			const FFrameCost::FScope Its(FFrameCost::Car);
+			if (Buggy) { DriveIntoSurfers(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
+		}
+		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Max_And_Shore);
+			FMax::Advance(*this, Dt);
+			FShore::Advance(*this, Dt);
+		}
 	}
 	{ const FFrameCost::FScope Its(FFrameCost::Weapons); Weapons->Advance(Dt); }
-	Trick.Advance(*this, Dt);
-	if (bRunning && !IsOver()) FNewCars::Advance(*this, Dt);
-	Thrower->Advance(Dt);
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Tricks_And_Items);
+		Trick.Advance(*this, Dt);
+		if (bRunning && !IsOver()) FNewCars::Advance(*this, Dt);
+		Thrower->Advance(Dt);
+	}
 	// The Dance floor's Drop: everything fires at once and reloads from there.
 	if (FTheDrop::Take() && bRunning) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
-	if (bRunning && !IsOver()) Chests->Advance(Dt);
-	if (AFinds* F = AFinds::Of(this)) F->Advance(Dt);
-	if (ASurprises* S = ASurprises::Of(this)) S->Advance(Dt);
-	MoveWaters(Dt);
-	MoveTornadoes(Dt);
-	MoveDrops(Dt);
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Chests);
+		if (bRunning && !IsOver()) Chests->Advance(Dt);
+	}
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Finds_And_Surprises);
+		if (AFinds* F = AFinds::Of(this)) F->Advance(Dt);
+		if (ASurprises* S = ASurprises::Of(this)) S->Advance(Dt);
+	}
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Waters_Tornadoes_Drops);
+		MoveWaters(Dt);
+		MoveTornadoes(Dt);
+		MoveDrops(Dt);
+	}
 	for (FJet& J : Jets) J.Time += Dt;
 	Jets.RemoveAll([](const FJet& J) { return J.Time > 0.3f; });
 	for (FSnowRow& S : Snow) S.Time += Dt;
 	Snow.RemoveAll([](const FSnowRow& S) { return S.Time > S.Seconds; });
 	if (AEndless* E = AEndless::Of(this)) E->Advance(Dt);
-	{ const FFrameCost::FScope Its(FFrameCost::Shots); Effects->Advance(Dt); }
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Advance);
+		const FFrameCost::FScope Its(FFrameCost::Shots);
+		Effects->Advance(Dt);
+	}
 	if (bRunning) CheckEnd();
 }
 
@@ -725,7 +777,9 @@ void ARoundGame::Garage(float Dt)
 {
 	const FVector2f T = Roads.Tank;
 	const FVector At = Buggy->GetActorLocation();
-	const bool bInside = FMath::Abs(At.X - T.X) < 330.f && FMath::Abs(At.Y - T.Y) < 620.f && At.Z < 2100.f;
+	// The tank stands at another height on every map: 17 m on the coast, 8 m in Redwater, 26 m on the dam. Whoever is on its roof isn't in the garage.
+	const double Floor = WaterTank ? WaterTank->GetActorLocation().Z : At.Z;
+	const bool bInside = FMath::Abs(At.X - T.X) < 330.f && FMath::Abs(At.Y - T.Y) < 620.f && At.Z > Floor - 200.f && At.Z < Floor + 400.f;
 	const double Now = Surfers->Clock();
 	const bool bNeeds = Health < MaxHealth - 0.5f && Now >= RepairReady;
 	if (bInside && bNeeds && !bInGarage)

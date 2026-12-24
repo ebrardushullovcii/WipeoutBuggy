@@ -1,4 +1,5 @@
 #include "MapActors.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
@@ -83,6 +84,7 @@ void AGeyser::Puff(int32 Count, float Power)
 
 void AGeyser::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AGeyser_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
 	Cooldown -= Dt;

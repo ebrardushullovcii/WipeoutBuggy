@@ -96,7 +96,9 @@ def great_wave():
     full = at + np.column_stack([np.zeros(len(at)), back[:, 0] * 60, back[:, 1] * 60]); face = np.cross(full[tris[:, 1]] - full[tris[:, 0]], full[tris[:, 2]] - full[tris[:, 0]]); nor = np.zeros_like(full)
     for q in range(3): np.add.at(nor, tris[:, q], face)
     nor /= np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-9)
-    # The mesh lies flat and the material lifts it, so two specks of a centimetre tell the game how much room the wave takes. Else it goes missing when you look up.
+    # Not quite flat: Unreal throws away triangles without any area on import, and that was the whole wave. Ten centimetres are nothing on 90 metres.
+    at = at + np.column_stack([np.zeros(len(at)), back[:, 0] * .1, back[:, 1] * .1])
+    # The mesh lies almost flat and the material lifts it, so two specks of a centimetre tell the game how much room the wave takes. Else it goes missing when you look up.
     for spot in ((0, 145, 120), (-1000, -470, 0)):
         tris = np.vstack([tris, len(at) + np.arange(3)]); at = np.vstack([at, np.array(spot) + [(0, 0, 0), (.01, 0, 0), (0, .01, 0)]]); back = np.vstack([back, np.zeros((3, 2))]); nor = np.vstack([nor, [(0, 0, 1)] * 3]); paint += [(1, 1, 1, 1)] * 3
     up = lambda v: np.column_stack([v[:, 0], v[:, 2], -v[:, 1]])  # Blender's axes to glTF's

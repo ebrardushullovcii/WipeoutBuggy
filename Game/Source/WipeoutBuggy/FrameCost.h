@@ -18,7 +18,7 @@ struct FFrameCost
 	}
 	/** All of the last frame, in milliseconds. */
 	inline static double Last[Num] = {};
-	static double Sum() { double S = 0.0; for (const double Ms : Last) S += Ms; return S; }
+	static double Sum() { double S = 0.0; for (const double One : Last) S += One; return S; }
 
 	/** Which frame it was when Last was filled. */
 	inline static uint64 At = 0;

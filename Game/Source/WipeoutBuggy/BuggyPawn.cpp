@@ -1,4 +1,5 @@
 #include "BuggyPawn.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameSettings.h"
 #include "RaceController.h"
 #include "RoundController.h"
@@ -130,6 +131,7 @@ void ABuggyPawn::BeginPlay()
 	Shape = &FCarModel::Of(First);
 	WearShape();
 	if (UGameInstance* Game = GetGameInstance()) if (UTunePanel* Panel = Game->GetSubsystem<UTunePanel>()) Panel->ShowVehicle(Shape->Name); // and its numbers
+	OnCarChanged.Broadcast(); // with -Vehicle, a round that began first still has the buggy's places for weapons
 	Puffs->SetStaticMesh(Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
 	if (UMaterialInterface* PuffLook = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Puff.M_Puff"))) Puffs->SetMaterial(0, PuffLook);
 	Dust->SetStaticMesh(Puffs->GetStaticMesh());
@@ -303,6 +305,7 @@ void ABuggyPawn::ReadInput(float Dt)
 
 void ABuggyPawn::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ABuggyPawn_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Buggy);
 	Super::Tick(Dt);
 	ReadInput(Dt);

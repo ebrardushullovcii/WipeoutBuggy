@@ -1,4 +1,5 @@
 #include "TuneView.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "SignKit.h"
 #include "TunePanel.h"
 
@@ -48,6 +49,7 @@ bool STuneView::Middle(ETunePart Part, int32 Index, FVector2D& Screen) const
 
 int32 STuneView::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_STuneView_OnPaint);
 	Spots.Reset();
 	if (!Panel.IsValid()) return Layer;
 	const FVector2f Size(Geo.GetLocalSize());

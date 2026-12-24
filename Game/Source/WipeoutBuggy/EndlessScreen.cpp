@@ -1,4 +1,5 @@
 #include "EndlessScreen.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "FrameCost.h"
@@ -173,6 +174,7 @@ bool SEndlessScreen::Stick(const FKey& K, float Value)
 
 void SEndlessScreen::Tick(const FGeometry& Geo, const double Time, const float InDt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SEndlessScreen_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	Now = Clock(Time); Dt = FrameStep(InDt);
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y;
@@ -204,6 +206,7 @@ void SEndlessScreen::Tick(const FGeometry& Geo, const double Time, const float I
 
 int32 SEndlessScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SEndlessScreen_OnPaint);
 	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	SEndlessScreen* Me = const_cast<SEndlessScreen*>(this);
 	const AEndless* E = Mine();
