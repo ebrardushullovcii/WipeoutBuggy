@@ -918,7 +918,6 @@ void AArsenal::MoveParty(float Dt)
 			if (Now() < S->StopUntil) { S->StopClip = Moves[S->Id % 3]; S->Yaw = YawAlong(C - S->Pos); }
 			if (Dice.FRand() < 0.16f) Say("DiscoVoice", S->Pos);
 		}
-		Round->Fx()->Ring(Party.At, W.Reach, Pinky, 0.5f);
 	}
 	if (Party.T >= Begins && Party.T < Ends)
 	{
@@ -935,8 +934,6 @@ void AArsenal::MoveParty(float Dt)
 				Wound(*S, W.Damage * 0.25f, W, Blow);
 			}
 			if (!Party.bOn) return;
-			static const FLinearColor Lamps[4] = { FLinearColor(1.f, 0.1f, 0.5f), FLinearColor(0.1f, 0.8f, 1.f), FLinearColor(1.f, 0.8f, 0.1f), FLinearColor(0.4f, 1.f, 0.2f) };
-			Round->Fx()->Ring(Party.At, W.Reach, Lamps[Beat % 4], 0.45f);
 		}
 	}
 	if (Was < Ends && Party.T >= Ends) Say("DiscoEnd", C);
@@ -1312,7 +1309,21 @@ void AArsenal::DrawWeapons()
 			const FName Clip = Party.T < Begins ? "Disco_Rise" : Party.T < Ends ? "Disco_Party" : "Disco_Fall";
 			const float Time = Party.T < Begins ? Party.T - Tuck : Party.T < Ends ? (Party.T - Begins) * 1.33f : Party.T - Ends;
 			Props.Put("DiscoBall", At, Clip, Time, &Party.Memo);
-			if (bApart) Props.Put("Disco_Lights", Lamps, Clip, Time);
+			if (bApart) Props.Put("Disco_Lights", Lamps, Clip, Time, nullptr, 0.65f);
+		}
+		if (Party.T >= Begins && Party.T < Ends)
+		{
+			// Small coloured spots of light circling on the ground, so the road stays clearly visible.
+			static const FLinearColor SpotColors[4] = { FLinearColor(1.f, 0.12f, 0.55f), FLinearColor(0.1f, 0.82f, 1.f), FLinearColor(1.f, 0.82f, 0.12f), FLinearColor(0.35f, 1.f, 0.25f) };
+			const float Spin = (Party.T - Begins) * 1.15f, SpotR = FMath::Clamp(Party.W.Reach * 0.085f, 95.f, 145.f);
+			const float FadeIn = FMath::Clamp((Party.T - Begins) * 4.f, 0.f, 1.f) * FMath::Clamp((Ends - Party.T) * 4.f, 0.f, 1.f);
+			for (int32 k = 0; k < 6; ++k)
+			{
+				const float Ang = Spin * (k % 2 ? 1.f : -0.8f) + k * UE_TWO_PI / 6.f;
+				const float Out = Party.W.Reach * (k % 2 ? 0.72f : 0.44f);
+				const FVector2f Flat(Party.At.X + FMath::Cos(Ang) * Out, Party.At.Y + FMath::Sin(Ang) * Out);
+				Fx->Disc(FVector(Flat.X, Flat.Y, Floor(Flat, Party.At.Z)), SpotR, SpotColors[(k + Party.Beats) % 4], 0.36f * FadeIn);
+			}
 		}
 	}
 	const FVector Kennel = Dogs.Num() ? PartPoint("HarpoonChain", "Kennel_DogSpot", FVector(0, 60, 45)) : FVector::ZeroVector;

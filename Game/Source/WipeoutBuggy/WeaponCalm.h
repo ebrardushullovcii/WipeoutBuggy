@@ -94,11 +94,11 @@ public:
 		const FVector From = At.InverseTransformPosition(Eye);
 		// The model doesn't fill its box.
 		const FBox Core = Box.ExpandBy(-Box.GetExtent() * 0.22);
-		if (Core.IsInsideOrOn(From)) return Fade;
+		const bool bInside = Core.IsInsideOrOn(From);
 		// Right in front of the lens it would fill the picture, so it's nearly gone there.
 		if (bOn && FDriversView::bFade)
 		{
-			const double Near = FVector::Dist(Eye, At.TransformPosition(Box.GetClosestPointTo(From)));
+			const double Near = bInside ? 0. : FVector::Dist(Eye, At.TransformPosition(Box.GetClosestPointTo(From)));
 			if (Near < 450.) Fade = FMath::Min(Fade, FMath::GetMappedRangeValueClamped(FVector2f(100.f, 450.f), FVector2f(Least.Now(), 1.f), float(Near)));
 		}
 		const float Thinness = Thin(Piece);
@@ -106,7 +106,7 @@ public:
 		uint32 Which = 0;
 		for (int32 i = 0; i < Rows * 3; ++i)
 		{
-			if (FMath::PointDistToSegmentSquared(Mid, Eye, Spot[i]) > FMath::Square(Round)) continue;
+			if (!bInside && FMath::PointDistToSegmentSquared(Mid, Eye, Spot[i]) > FMath::Square(Round)) continue;
 			const FVector To = At.InverseTransformPosition(Spot[i]);
 			if (!FMath::LineBoxIntersection(Core, From, To, To - From)) continue;
 			Which |= 1u << i; Hides += Counts[i];
