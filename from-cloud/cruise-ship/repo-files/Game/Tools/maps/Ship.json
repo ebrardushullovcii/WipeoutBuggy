@@ -1,8 +1,0 @@
-{
-  "note": "The cruise ship, in plain gray shapes. Only what differs from map_settings.json. Import with Import-Art.ps1 -Map Ship. It has no plants, so plants_from finds none in its folder. Launcher and water level come from art/map-ship/launch.json.",
-  "art": "map-ship/map-ship.blend",
-  "plants_from": "map-ship",
-  "tank_from": "Coast",
-  "water_level_m": 0.02,
-  "geyser_launch_mps": [49.4286, 6.8571, 34.3598]
-}
