@@ -142,6 +142,7 @@ public:
 	bool IsMergedTower() const { return bIsMerged; }
 	bool IsSquashing() const { return Squash < 1.f; }
 	bool IsVisualDirty() const { return bVisualDirty; }
+	bool IsVisualCulled() const;
 	FTransform VisualRootTransform() const;
 	double VisibleTopZ() const;
 	void SyncTierVisuals();

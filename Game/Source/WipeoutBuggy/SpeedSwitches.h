@@ -19,6 +19,8 @@ struct FSpeedSwitch
 	TArray<FChoice> Choices;
 	/** Leaves something out completely. Only there to find out what it costs, so it's never saved. */
 	bool bPrice = false;
+	/** True for perf-all optimizations that default on (Choice 0) and turn off (Choice 1) for -SpeedOff=all. */
+	bool bPerfOpt = false;
 	/** For the game's own: takes the value of the choice. */
 	TFunction<void(float)> Apply;
 	int32 Now = 0;
@@ -39,6 +41,10 @@ public:
 	static TArray<FSpeedSwitch>& All();
 	static void Set(FSpeedSwitch& Switch, int32 Choice);
 	static void ResetAll();
+	/** Turns all perf-all optimization switches off (bOff=true) or back on (bOff=false) without touching F1 saved settings. */
+	static void SetAllPerfOff(bool bOff);
+	/** Applies -SpeedOff=<all|Key1+Key2> and -SpeedOn=<Key1+Key2> for the current run without touching F1 saved settings. */
+	static void ApplyCommandLine();
 	/** Finds the models that came since, while a line that works on models is changed. */
 	static void Tick(UWorld* World, float Dt);
 

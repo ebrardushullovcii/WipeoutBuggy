@@ -8,6 +8,7 @@
 #include "GameFramework/Actor.h"
 #include "Nonstop.h"
 #include "RoadMap.h"
+#include "TowerArt.h"
 #include "RoundGame.generated.h"
 
 /** The parts in RoundSave.cpp and MenuContinue.cpp are hooked in. */
@@ -92,6 +93,8 @@ struct FRoundNews
 	TMap<FName, float> DoneBy;
 	/** What each kind of tower did. */
 	TMap<FString, float> TowerBy;
+	/** Damage dealt by each individual standing tower index (for determinism proof tests). */
+	TMap<int32, float> DamageByTowerIndex;
 	/** How often something thrown from the car hit somebody. */
 	int32 ItemHits = 0;
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
@@ -268,6 +271,9 @@ public:
 	const TArray<TObjectPtr<ATowerActor>>& AllTowers() const { return Towers; }
 	FTowerArt& TowerVisuals();
 	FTowerArt* TowerVisualsOrNull() const { return TowerArt.Get(); }
+	const FTowerView& LastTowerView() const { return CachedTowerView; }
+	/** Freezes simulation and visual animation time while AProofTest captures identical ON/OFF screenshot pairs. */
+	static inline bool bFreezeVisuals = false;
 	ATowerActor* TowerAt(int32 Site) const;
 	int32 TowerBeside(int32 Road, float Along) const;
 	int32 Seed() const { return RoundSeed; }
@@ -289,6 +295,7 @@ public:
 	int32 SurfersLeft() const;
 	int32 SurfersInWave() const { return WaveSize; }
 	float TankShare() const { return TankHealth / FMath::Max(TankMax, 1.f); }
+	float TankNow() const { return TankHealth; }
 	int32 TankLook() const;
 	float CarHealth() const { return Health; }
 	float CarMax() const { return MaxHealth; }
@@ -370,6 +377,7 @@ private:
 	UPROPERTY() TObjectPtr<ATankActor> WaterTank;
 	UPROPERTY() TArray<TObjectPtr<ATowerActor>> Towers;
 	TSharedPtr<FTowerArt> TowerArt;
+	FTowerView CachedTowerView;
 	TArray<TWeakObjectPtr<ABirds>> CachedBirds;
 	TArray<TWeakObjectPtr<AWildlife>> CachedWildlife;
 	bool bAmbientCached = false;

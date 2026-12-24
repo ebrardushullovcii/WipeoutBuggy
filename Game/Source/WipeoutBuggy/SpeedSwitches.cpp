@@ -92,12 +92,13 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		S.Choices.Add({ TEXT("As set") });
 		S.Choices.Append(MoveTemp(Choices));
 	};
-	const auto Own = [](FName Key, const TCHAR* Title, TArray<FSpeedSwitch::FChoice> Choices, TFunction<void(float)> Apply)
+	const auto Own = [](FName Key, const TCHAR* Title, TArray<FSpeedSwitch::FChoice> Choices, TFunction<void(float)> Apply, bool bOpt = false)
 	{
 		FSpeedSwitch& S = List.AddDefaulted_GetRef();
 		S.Key = Key; S.Title = Title; S.Vars = TEXT("");
 		S.Choices = MoveTemp(Choices);
 		S.Apply = MoveTemp(Apply);
+		S.bPerfOpt = bOpt;
 	};
 	const auto Price = [&Own](FName Key, const TCHAR* Title, EGroup Group)
 	{
@@ -105,7 +106,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		List.Last().bPrice = true;
 	};
 
-	Own("Rebuild", TEXT("Surfers, props and splashes on the graphics card"), { { TEXT("Moved in place"), 0.f }, { TEXT("Rebuilt every frame, as before"), 1.f } }, [](float V) { FInstancePool::bRebuild = V > 0.f; });
+	Own("Rebuild", TEXT("Surfers, props and splashes on the graphics card"), { { TEXT("Moved in place"), 0.f }, { TEXT("Rebuilt every frame, as before"), 1.f } }, [](float V) { FInstancePool::bRebuild = V > 0.f; }, true);
 	Own("TowerGroups", TEXT("Tower parts in shared groups"), { { TEXT("Grouped (100 m cells)"), 1.f }, { TEXT("One component per part, as before"), 0.f } }, [](float V)
 	{
 		const bool bOn = V > 0.5f;
@@ -114,11 +115,11 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetGrouped(bOn);
 		}
-	});
+	}, true);
 	Own("TowerThrottle", TEXT("Far and off-screen tower updates"), { { TEXT("Slow down and sleep"), 1.f }, { TEXT("Every frame, as before"), 0.f } }, [](float V)
 	{
 		FTowerArt::bThrottleFar = V > 0.5f;
-	});
+	}, true);
 	Own("TowerSmallCull", TEXT("Tiny tower details far away"), { { TEXT("Cull beyond 130-220 m"), 1.f }, { TEXT("Never cull, as before"), 0.f } }, [](float V)
 	{
 		FTowerArt::bCullSmall = V > 0.5f;
@@ -129,8 +130,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 				if (FTowerArt* Art = It->TowerVisualsOrNull()) Art->RefreshCullDistances();
 			}
 		}
-	});
-	Own("HudBatch", TEXT("HUD signs and minimap batching"), { { TEXT("Batched"), 1.f }, { TEXT("One layer per piece, as before"), 0.f } }, [](float V) { Sign::bBatch = V > 0.f; });
+	}, true);
+	Own("HudBatch", TEXT("HUD signs and minimap batching"), { { TEXT("Batched"), 1.f }, { TEXT("One layer per piece, as before"), 0.f } }, [](float V) { Sign::bBatch = V > 0.f; }, true);
 	Own("CalmGrow", TEXT("Weapons grow and picture budget (PR 210)"), { { TEXT("On"), 1.f }, { TEXT("Off (before PR 210)"), 0.f } }, [](float V) { FCalmView::bGrows = V > 0.f; });
 	Own("CalmFade", TEXT("Weapons fade when in front of view"), { { TEXT("On"), 1.f }, { TEXT("Off"), 0.f } }, [](float V) { FDriversView::bFade = V > 0.f; });
 	Own("CalmOff", TEXT("Calm view (size, show and fade)"), { { TEXT("On"), 1.f }, { TEXT("Off (23 Dec)"), 0.f } }, [](float V) { FCalmView::bOn = V > 0.f; });
@@ -223,6 +224,56 @@ void FSpeedSwitches::Set(FSpeedSwitch& Switch, int32 Choice)
 }
 
 void FSpeedSwitches::ResetAll() { for (FSpeedSwitch& S : All()) Set(S, 0); }
+
+void FSpeedSwitches::SetAllPerfOff(bool bOff)
+{
+	for (FSpeedSwitch& Sw : All())
+	{
+		if (Sw.bPerfOpt) Set(Sw, bOff ? 1 : 0);
+	}
+}
+
+void FSpeedSwitches::ApplyCommandLine()
+{
+	const auto ApplyList = [](const TCHAR* ParamName, int32 DefaultChoice)
+	{
+		FString Arg;
+		if (!FParse::Value(FCommandLine::Get(), ParamName, Arg) || Arg.IsEmpty()) return;
+		TArray<FString> Items;
+		Arg.ParseIntoArray(Items, TEXT("+"));
+		TArray<FString> Applied;
+		for (const FString& RawItem : Items)
+		{
+			const FString Item = RawItem.TrimStartAndEnd();
+			if (Item.IsEmpty()) continue;
+			if (Item.Equals(TEXT("all"), ESearchCase::IgnoreCase))
+			{
+				SetAllPerfOff(DefaultChoice != 0);
+				Applied.Add(TEXT("all"));
+				continue;
+			}
+			FString KeyStr = Item, ChoiceStr;
+			int32 WantChoice = DefaultChoice;
+			if (Item.Split(TEXT("="), &KeyStr, &ChoiceStr)) WantChoice = FCString::Atoi(*ChoiceStr);
+			bool bMatched = false;
+			for (FSpeedSwitch& Sw : All())
+			{
+				if (Sw.Key.ToString().Equals(KeyStr, ESearchCase::IgnoreCase))
+				{
+					Set(Sw, WantChoice);
+					Applied.Add(FString::Printf(TEXT("%s=%d"), *Sw.Key.ToString(), Sw.Now));
+					bMatched = true;
+					break;
+				}
+			}
+			if (!bMatched) UE_LOG(LogTemp, Warning, TEXT("SpeedSwitches: unknown switch '%s' in %s"), *KeyStr, ParamName);
+		}
+		if (Applied.Num()) UE_LOG(LogTemp, Display, TEXT("SpeedSwitches %s applied: %s"), ParamName, *FString::Join(Applied, TEXT(", ")));
+	};
+
+	ApplyList(TEXT("SpeedOff="), 1);
+	ApplyList(TEXT("SpeedOn="), 0);
+}
 
 void FSpeedSwitches::Tick(UWorld* World, float Dt)
 {

@@ -46,6 +46,8 @@ public:
 	virtual void Think(float Dt, TArray<FSurfer*>& InRange) {}
 	/** False for towers (merged towers, Max Volume) that don't use TowerActor's per-step range gather. */
 	virtual bool NeedsRange() const { return true; }
+	/** True while this tower's visual animation is sleeping outside the camera frustum. */
+	bool IsVisualCulled() const { return bWasCulled; }
 	virtual void TiersChanged() {}
 	/** While it isn't knocked out, every step. */
 	virtual void MeetCar(float Dt, ABuggyPawn& Car) {}

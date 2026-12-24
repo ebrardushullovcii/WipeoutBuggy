@@ -297,7 +297,7 @@ private:
 			FThrown P;
 			const int32 Id = X.Id;
 			P.Piece = "Shirt_Roll"; P.From = Muzzle(X.Pipe); P.To = S->Pos;
-			P.Flight = 0.35f + float(FVector::Dist(P.From, P.To)) / 9000.f; P.Arch = Arch; P.Spin = 700.f;
+			P.Flight = 0.35f + float(FVector::Dist(T.GetActorLocation() + FVector(0, 0, 1230.f), P.To)) / 9000.f; P.Arch = Arch; P.Spin = 700.f;
 			P.Follow = [this, Id](FVector& Out) { const FSurfer* On = Find(Id); if (On) Out = On->Pos + FVector(0, 0, 130); return On != nullptr; };
 			P.Land = [this, Id](const FVector& Hit)
 			{
