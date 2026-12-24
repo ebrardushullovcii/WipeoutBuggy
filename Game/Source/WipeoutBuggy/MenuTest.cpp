@@ -243,10 +243,11 @@ void AMenuTest::Fill()
 		const auto Counts = [this] { return FNonstop::Runs(*Round) && Round->CanStartWave() && Round->Nonstop.Left() > 0.f; };
 		const auto Fights = [this] { return Round->GetPhase() == ERoundPhase::Fighting; };
 		Stops = {
-			{ TEXT("towers"), 1.6f, [this] { FNonstop::bByHand = false; Menu->Open(EMenu::Towers); }, Is(EMenu::Towers) },
+			{ TEXT("towers_locked"), 1.6f, [this] { FNonstop::bByHand = false; Menu->Open(EMenu::Towers); }, Is(EMenu::Towers) },
+			{ TEXT("towers_new"), 1.f, [this] { for (const FName T : FGameData::Get().TowerOrder) UProfile::Pretend.Add(T); Menu->Pick.Towers = { "HermitCrab", "ShirtCannon", "Signpost" }; }, Is(EMenu::Towers) },
+			{ TEXT("towers"), 1.f, [this] { Menu->Pick.Towers = { "MaxVolume", "UrchinNursery", "Signpost", "Bank" }; }, Is(EMenu::Towers) },
 			{ TEXT("start"), 3.f, [this] { Menu->StartRound(); }, Counts },
 			{ TEXT("build"), 2.f, [this] { Round->bEndlessHealth = true; Press(EKeys::B); Then([this] { ChestTime = Round->Nonstop.Left(); }); }, [this] { return Round->IsBuilding(); } } };
-		for (int32 i = 1; i <= 7; ++i) Stops.Add({ FString::Printf(TEXT("pick_%d"), i), .8f, Keys({ EKeys::Right, EKeys::Right }), [this] { return Round->IsBuilding(); } });
 		Stops.Append({
 			// Building stops the countdown.
 			{ TEXT("clock_stood"), .3f, [this] { Then([this] { Round->SetBuilding(false); }); }, [this] { return !Round->IsBuilding() && FMath::Abs(Round->Nonstop.Left() - ChestTime) < 1.f; }, false },
