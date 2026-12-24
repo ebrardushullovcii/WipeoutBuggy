@@ -1,0 +1,256 @@
+diff --git a/Game/Source/WipeoutBuggy/MoonLook.cpp b/Game/Source/WipeoutBuggy/MoonLook.cpp
+new file mode 100644
+index 0000000..3071522
+--- /dev/null
++++ b/Game/Source/WipeoutBuggy/MoonLook.cpp
+@@ -0,0 +1,55 @@
++// A page of the F1 menu for what you see on the moon: every group of things on and off, to look at it without them and to measure what they cost.
++#include "Components/StaticMeshComponent.h"
++#include "Engine/StaticMesh.h"
++#include "EngineUtils.h"
++#include "MapActors.h"
++#include "MapTrick.h"
++#include "TunePanel.h"
++
++namespace MoonLook
++{
++	/** The map's pieces whose names start with one of these. The names come from art/map-moon/look/pieces.py. */
++	static void Each(const UWorld* W, const TArray<const TCHAR*>& Starts, TFunctionRef<void(UStaticMeshComponent&)> Do)
++	{
++		if (!W) return;
++		for (TActorIterator<AArtInstances> It(W); It; ++It)
++		{
++			TInlineComponentArray<UStaticMeshComponent*> All(*It);
++			for (UStaticMeshComponent* C : All)
++			{
++				const FString Name = C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : FString();
++				if (Starts.ContainsByPredicate([&Name](const TCHAR* S) { return Name.StartsWith(S); })) Do(*C);
++			}
++		}
++	}
++
++	struct FGroup { const TCHAR* Name; FName Key; TArray<const TCHAR*> Starts; bool bShown = true; };
++	static TArray<FGroup>& Groups()
++	{
++		static TArray<FGroup> List = {
++			{ TEXT("Earth: show"), "MoonEarth", { TEXT("Earth") } },
++			{ TEXT("Stars and the milk carton: show"), "MoonStars", { TEXT("Stars"), TEXT("Milk_carton") } },
++			{ TEXT("Dust cloud at the edge: show"), "MoonDust", { TEXT("Dust_puff") } },
++			{ TEXT("Huge things behind the edge: show"), "MoonHuge", { TEXT("Cheese_grater"), TEXT("Cheese_knife"), TEXT("Cheese_peak"), TEXT("Goldfish_throne"), TEXT("Moon_car"), TEXT("Popcorn_bucket") } },
++			{ TEXT("Swan rockets, lever and ski jumper: show"), "MoonLandmarks", { TEXT("Swan_rocket"), TEXT("Lever"), TEXT("Ski_jumper"), TEXT("Black_Run") } },
++			{ TEXT("Small things on the ground: show"), "MoonSmall", { TEXT("Beach_towel"), TEXT("Cheese_crumbs"), TEXT("Deck_chair"), TEXT("Mouse_with"), TEXT("Parking_meter"), TEXT("Popcorn_1"), TEXT("Popcorn_2"), TEXT("Sign_stake"), TEXT("Stiff_flag") } } };
++		return List;
++	}
++	static void Apply(const UWorld* W, const FGroup& G) { Each(W, G.Starts, [&G](UStaticMeshComponent& C) { C.SetVisibility(G.bShown); }); }
++
++	static FTunePageMaker Page(TEXT("Moon: what you see"), 7, [](FTunePage& P, UTunePanel& Panel)
++	{
++		UTunePanel* Me = &Panel;
++		for (int32 i = 0; i < Groups().Num(); ++i)
++			P.Switch(Groups()[i].Name, Groups()[i].Key, [i] { return Groups()[i].bShown; }, [Me, i](bool b) { Groups()[i].bShown = b; Apply(Me->World(), Groups()[i]); }).Starts(1).EveryCar();
++		// What was switched off last time stays off when the map opens again.
++		Panel.EveryFrame([Me](float)
++		{
++			static TWeakObjectPtr<UWorld> Last;
++			UWorld* W = Me->World();
++			if (Last == W || !AMapTricks::IsOn(W, TEXT("Moon"))) return;
++			Last = W;
++			for (const FGroup& G : Groups()) if (!G.bShown) Apply(W, G);
++		});
++	}, [](UWorld* W) { return AMapTricks::IsOn(W, TEXT("Moon")); });
++}
+diff --git a/Game/Source/WipeoutBuggy/MoonTrick.cpp b/Game/Source/WipeoutBuggy/MoonTrick.cpp
+index 57cac30..28115e8 100644
+--- a/Game/Source/WipeoutBuggy/MoonTrick.cpp
++++ b/Game/Source/WipeoutBuggy/MoonTrick.cpp
+@@ -2,6 +2,7 @@
+ // On the ground nothing changes, so the car drives there like everywhere else.
+ #include "Arsenal.h"
+ #include "BuggyPawn.h"
++#include "Components/InstancedStaticMeshComponent.h"
+ #include "Crowd.h"
+ #include "EngineUtils.h"
+ #include "FxField.h"
+@@ -48,6 +49,7 @@ public:
+ 		// On a long flight the camera slowly goes back, so the place where you come down is in the picture.
+ 		Far = FMath::FInterpTo(Far, C && C->GetState().AirTime > 1.f ? Camera * Ease((C->GetState().AirTime - 1.f) / 2.f) : 0.f, Dt, 1.8f);
+ 		if (C) Edge(*C, P, Dt);
++		PullLever(Dt);
+ 		WatchBoss();
+ 		for (auto It = Falling.CreateIterator(); It; ++It) if (Now() > It->Value) It.RemoveCurrent();
+ 	}
+@@ -134,10 +136,15 @@ public:
+ 		using namespace MoonTrick;
+ 		const FMapZone* Z = FMapTables::Zone(FName(Moon), "Lever");
+ 		if (!Z) return;
+-		// LOW, HIGH and WHY. The map has the lever's foot, this is the light that shows where it stands.
++		// LOW, HIGH and WHY. The lamp of the setting it's on is lit, on the rim of the dial.
+ 		const EMapEvent Stage = Home->Clock.Stage;
+ 		const int32 Is = Stage == EMapEvent::Now ? 2 : Stage == EMapEvent::Soon ? 1 : 0;
+-		for (int32 i = 0; i < 3; ++i) Put(EToyShape::Sphere, OnGround(Z->At, 3900.f + i * 420.f), FVector(330), i == 2 ? Red : i ? Cheese : Light, FQuat::Identity, i == Is ? 3.f + FMath::Sin((float)Now() * 7.f) : 0.f);
++		const bool bDial = IsValid(Arm);
++		for (int32 i = 0; i < 3; ++i)
++		{
++			const FVector At = bDial ? ArmRest.GetLocation() + ArmRest.GetRotation().RotateVector(FQuat(FVector::YAxisVector, FMath::DegreesToRadians(Settings[i])).RotateVector(FVector(0, 0, 1130))) : OnGround(Z->At, 3900.f + i * 420.f);
++			Put(EToyShape::Sphere, At, FVector(bDial ? 130 : 330), i == 2 ? Red : i ? Cheese : Light, FQuat::Identity, i == Is ? 3.f + FMath::Sin((float)Now() * 7.f) : 0.f);
++		}
+ 	}
+ 
+ 	virtual void Lines(TArray<FMapLine>& Out) override
+@@ -195,6 +202,36 @@ private:
+ 		Home->StartEvent();
+ 	}
+ 
++	/** The lever's arm is a piece of the map that points straight up. It swings to the setting that counts, and trembles while they fiddle with it. */
++	void PullLever(float Dt)
++	{
++		if (!bLooked)
++		{
++			bLooked = true;
++			for (TActorIterator<AArtInstances> It(Home->GetWorld()); It && !Arm; ++It)
++			{
++				TInlineComponentArray<UInstancedStaticMeshComponent*> All(*It);
++				for (UInstancedStaticMeshComponent* M : All) if (M->GetStaticMesh() && M->GetStaticMesh()->GetName() == TEXT("Lever_arm") && M->GetInstanceTransform(0, ArmRest, true)) { Arm = M; break; }
++			}
++			if (Arm) Arm->SetMobility(EComponentMobility::Movable);
++		}
++		if (!IsValid(Arm)) return;
++		const EMapEvent Stage = Home->Clock.Stage;
++		const float Shaky = Stage == EMapEvent::Soon ? 3.f * FMath::Sin((float)Now() * 11.f) : 0.f;
++		ArmAngle = FMath::FInterpTo(ArmAngle, Settings[Stage == EMapEvent::Now ? 2 : Stage == EMapEvent::Soon ? 1 : 0], Dt, Stage == EMapEvent::Now ? 9.f : 2.5f);
++		if (FMath::Abs(ArmAngle + Shaky - ArmShown) < .05f) return;
++		ArmShown = ArmAngle + Shaky;
++		FTransform T = ArmRest;
++		T.SetRotation(ArmRest.GetRotation() * FQuat(FVector::YAxisVector, FMath::DegreesToRadians(ArmShown)));
++		Arm->UpdateInstanceTransform(0, T, true, true);
++	}
++
++	/** Degrees away from straight up for LOW, HIGH and WHY, as they're painted on the dial in art/map-moon/look/pieces.py. */
++	static constexpr float Settings[3] = { -71.f, -10.f, 61.f };
++	TObjectPtr<UInstancedStaticMeshComponent> Arm = nullptr;
++	FTransform ArmRest;
++	float ArmAngle = Settings[0], ArmShown = 0.f;
++	bool bLooked = false;
+ 	/** Who floats, with the place and the moment where it began. Who falls, and until when that counts. */
+ 	TMap<int32, FVector> Floating;
+ 	TMap<int32, double> Falling;
+diff --git a/Game/Tools/export_art.py b/Game/Tools/export_art.py
+index f4e3c35..494f5ad 100644
+--- a/Game/Tools/export_art.py
++++ b/Game/Tools/export_art.py
+@@ -61,7 +61,7 @@ def classify(me):
+     """Splits a terrain mesh into Grass, Dirt, Sand and Mud slots by painted colour, height and slope."""
+     n = len(me.vertices)
+     co = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+-    attr = me.color_attributes['Dye']
++    attr = me.color_attributes.get('Kind') or me.color_attributes['Dye']
+     col = np.empty(len(attr.data) * 4, np.float32); attr.data.foreach_get('color', col); col = col.reshape(-1, 4)[:, :3]
+     ed = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', ed); ed = ed.reshape(-1, 2)
+     for _ in range(3):
+diff --git a/Game/Tools/make_minimaps.py b/Game/Tools/make_minimaps.py
+index f30acbb..a3dc1a3 100644
+--- a/Game/Tools/make_minimaps.py
++++ b/Game/Tools/make_minimaps.py
+@@ -11,7 +11,7 @@ LOOKS = {  # plate, land, hills, the lowest ground, roads that are still closed.
+     'Corn': dict(plate='#8C5F2B', land='#DDBB4C', hills='#EBCF72', low='#A9B253', road='#8A6B45'),
+     'Airport': dict(plate='#55636F', land='#9CB689', hills='#B5CAA1', low='#86A277', road='#5C6470'),
+     'Ski': dict(plate='#3E7AA3', land='#E3EDF5', hills='#FFFFFF', low='#BDD5E7', road='#7F9BB2'),
+-    'Moon': dict(plate='#454A70', land='#D3B187', hills='#E5CAA3', low='#B8946B', road='#876846', void='#252A47', end=-8),
++    'Moon': dict(plate='#3A3766', land='#FBD15C', hills='#FFE894', low='#EFB03A', road='#A9561A', void='#1E2040', end=-8),
+ }
+ CREAM, INNER = '#FBF0D0', (72, 732, 72, 612)  # what lies inside the plate's cream line, in pixels of the file
+ rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
+diff --git a/Game/Tools/maps/Moon.json b/Game/Tools/maps/Moon.json
+index 3d18a61..37289a1 100644
+--- a/Game/Tools/maps/Moon.json
++++ b/Game/Tools/maps/Moon.json
+@@ -1,23 +1,25 @@
+ {
+-  "note": "Moon Beach, still in plain shapes. Only what differs from map_settings.json. Import with Import-Art.ps1 -Map Moon. No plants yet, so there is no plants_from. The geyser's speed is for 0.4 of gravity, from art/map-moon/launch.json.",
+-  "art": "map-moon/map-moon.blend",
++  "note": "Moon Beach: the face of a moon made of cheese, a black sky and a big Earth. Only what differs from map_settings.json. Import with Import-Art.ps1 -Map Moon. It has no plants, so there is no plants_from. The crumbs and the popcorn use small_plant_distance. The geyser's speed is for 0.4 of gravity, from art/map-moon/launch.json.",
++  "art": "map-moon/moon-look.blend",
+   "tank_from": "Coast",
+   "sea": false,
+   "gulls": 0,
+   "water_level_m": -50,
+   "geyser_launch_mps": [28.8, 18.3, 18.3492],
+   "look": {
+-    "sun": 6.0,
+-    "sun_color": [1.0, 0.95, 0.88],
+-    "sky_light": 1.75,
+-    "sky_light_color": [0.80, 0.88, 1.0],
+-    "ground_bounce": [0.28, 0.27, 0.26],
+-    "sky_horizon": [0.10, 0.16, 0.34],
+-    "sky_top": [0.005, 0.01, 0.05],
++    "sun": 6.6,
++    "sun_color": [1.0, 0.94, 0.83],
++    "sky_light": 1.7,
++    "sky_light_color": [0.78, 0.76, 1.0],
++    "ground_bounce": [0.40, 0.30, 0.16],
++    "sky_horizon": [0.055, 0.050, 0.17],
++    "sky_middle": [0.014, 0.014, 0.06],
++    "sky_top": [0.004, 0.005, 0.026],
+     "sky_power": 0.5,
+-    "haze": 0.0008,
+-    "haze_color": [0.12, 0.17, 0.32],
++    "haze": 0.0006,
++    "haze_color": [0.10, 0.09, 0.24],
+     "haze_spares_sky": true,
+-    "saturation": 0.97
++    "saturation": 0.98,
++    "small_plant_distance": 170
+   }
+ }
+diff --git a/art/map-coast/source/grid.py b/art/map-coast/source/grid.py
+index 22cbc0b..31d7dac 100644
+--- a/art/map-coast/source/grid.py
++++ b/art/map-coast/source/grid.py
+@@ -18,7 +18,7 @@ TANK=12.                  # everything this close to the tank's middle counts as
+ HEAD=1.9                  # headroom, and how high something lying on the ground may be to count as ground: kickers, ramps
+ SIDE=((.17,.23),(-.31,.11))   # where look() measures as well as in the middle of a cell, in metres
+ STAGES=dict(Coast=[(1,.02)],Redwater=[(1,-50.)],Dam=[(1,20.),(4,15.),(7,10.),(11,5.),(15,-50.)],Ship=[(1,.02)],Corn=[(1,-50.)],Airport=[(1,-50.)],Ski=[(1,-50.)],Moon=[(1,-50.)])      # first wave, height of the water in metres
+-ART=os.path.join(HERE,'..','..');MAPS=dict(Coast='map-coast/map-coast.blend',Redwater='map-redwater/redwater-look.blend',Dam='map-dam/map-dam.blend',Ship='map-ship/map-ship.blend',Corn='map-corn/map-corn.blend',Airport='map-airport/map-airport.blend',Ski='map-ski/map-ski.blend',Moon='map-moon/map-moon.blend')      # what the game imports
++ART=os.path.join(HERE,'..','..');MAPS=dict(Coast='map-coast/map-coast.blend',Redwater='map-redwater/redwater-look.blend',Dam='map-dam/map-dam.blend',Ship='map-ship/map-ship.blend',Corn='map-corn/map-corn.blend',Airport='map-airport/map-airport.blend',Ski='map-ski/map-ski.blend',Moon='map-moon/moon-look.blend')      # what the game imports
+ def drivable(name,npz):
+  """Stops here if a car can reach ground that's too steep. What's steep on purpose stands in art/map-<name>/source/steep-<name>.json, with the reason."""
+  f=os.path.join(ART,os.path.dirname(MAPS[name]),'source','steep-%s.json'%name.lower());f=f if os.path.exists(f) else None;bad=steep.check(npz,f)
+diff --git a/data/ground-checked.json b/data/ground-checked.json
+index 2e0e3b3..4a334e2 100644
+--- a/data/ground-checked.json
++++ b/data/ground-checked.json
+@@ -28,8 +28,8 @@
+  },
+  "Moon": {
+   "grid": "551842f14a1f1c53fcb9aac8df35e0b503a27c97c0de3fcdd6fdc09da6aabdc6",
+-  "map": "art/map-moon/map-moon.blend",
+-  "mapFile": "81eb66c9f2adb3dbd3cea09c2ec6d58a8aa351ea03ae226dd4bd8ea576c6f4ad",
++  "map": "art/map-moon/moon-look.blend",
++  "mapFile": "4509a2b8617bc90b12661c03d0feb69affbbf0ee1658012480cc74cc19c95b01",
+   "steepOnPurpose": []
+  },
+  "Redwater": {
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 9d5ae80..e7b3bb9 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -206,6 +206,7 @@ Blue lines differ from the default.
+ | Corn | Only on the corn field: the Harvest right now, how high the corn is, how wide lanes are and how long they last, whether surfers follow them, how many and how long a detour they take, arrows that show their ways, flatten or stand up all of it, how far away you see whole plants, and the combine's speed and strength |
+ | Airport | Only at the airport: Flight 9 right now, taking it away again, turning all belts around, how fast they run, how long backward and how long a button rests, whether surfers sit down, how much belts move the car, and what the plane does |
+ | Moon | Only on the moon: WHY right now, the burp hole, gravity in the air, on the ground and for surfers, from how long a jump on you flip, how far the camera goes back, coming back in on the other side, and how high everybody floats |
++| Moon: what you see | Only on the moon: Earth, the stars, the dust cloud at the edge, the huge things behind it, the landmarks and the small things on the ground, each one on or off, to see what they cost |
+ | Ski | Only in the ski valley: the snowman's head right now, one avalanche or all six, filling the slopes again, how wide and how strong avalanches are, how often a slope can slide, the jump it takes, how fast surfers sled, how slippery the rink is, the head's size, speed and grip, and how fast the chairlifts run |
+ | Dam finale | Only on the giant dam, and only once it is [hooked in](finale-code.md): let the lake fall, start the last wave, put the king on his road, flood the lake, bring back an old boss, both endings from any moment, the bursting dam, the Plughole, a postcard of right now, and the numbers behind them |
+ | Progress | Garage points, any number of stars, every race open from the start, staying for endless, unlocking everything, winning the map, single garage levels, forgetting your first super weapons and merged towers so they pay again, ending a round, starting fresh |
+diff --git a/docs/map-tricks.md b/docs/map-tricks.md
+index 61aecb9..28abab8 100644
+--- a/docs/map-tricks.md
++++ b/docs/map-tricks.md
+@@ -96,6 +96,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
+ - **40% gravity in the air** for the car, normal gravity on the ground, so driving there stays the same. Flips only start on jumps of 4 seconds or longer, and the camera goes back.
+ - **Over the edge** you come back in on the other side. Off, it throws you back in.
+ - **WHY,** wave 9: gravity is gone for 10 seconds. Everybody floats, and the fall hurts surfers.
++- **The lever shows it:** its arm stands on LOW, trembles its way to HIGH while surfers gather around it, and swings to WHY. A lamp above each word lights up.
+ 
+ ### Ski valley
+ 
