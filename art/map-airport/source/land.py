@@ -57,6 +57,12 @@ def level(x, y, deg, l, w, z=None, fade=14):
     u, v = local(X, Y, x, y, deg); d = np.hypot(np.maximum(0, abs(u) - l / 2), np.maximum(0, abs(v) - w / 2)); z = float(height(x, y)) if z is None else z; Z += ease(fade, 0, d) * (z - Z); return z
 
 
+def lane(x, y):
+    """Where the engine test drops you: level along the flight, so you can brake before the bank at the edge."""
+    global Z
+    l, w, z = LANE; u, v = local(X, Y, x, y, degrees(atan2(y - engine[1], x - engine[0]))); Z += ease(16, 0, abs(v) - w / 2) * ease(-17, -7, u) * ease(l + 26, l, u) * (z - Z)
+
+
 def grow(add, k=1.6):
     """The higher of the ground and something on it, with a rounded foot, so long cars don't scrape there."""
     global Z
@@ -82,7 +88,7 @@ x, y, deg, h = stairs; u, v = local(X, Y, x, y, deg); m = .45; z = level(x - 34 
 run = np.where(u <= 0, lip + m * u, lip - .55 * u); Z = np.where(pinned, Z, np.maximum(Z, run - .5 * np.maximum(0, abs(v) - 11))); tops['stairs'] = lip
 # ---- Even ground under what stands upright, and where things land
 for x, y, t in halls: level(x, y, t, HALL[0] + 4, HALL[1] + 7, None, 14)
-x, y, _ = race_out; level(x, y, 0, 8, 29); x, y, _ = race_in; level(x, y, 0, 16, 20); level(*engine, 0, 22, 16); level(*catch, 0, 16, 16); level(*tower, 0, 12, 12, None, 10); level(*board, 6, 32, None, 10)
+x, y, _ = race_out; level(x, y, 0, 8, 29); x, y, _ = race_in; level(x, y, 0, 16, 20); level(*engine, 0, 22, 16); lane(*catch); level(*tower, 0, 12, 12, None, 10); level(*board, 6, 32, None, 10)
 for x, y in buttons: level(x, y, 0, 8, 8, None, 8)
 for e, h in zip(regions, levels): Z[e <= 1.45] = h
 

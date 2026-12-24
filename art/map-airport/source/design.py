@@ -63,7 +63,8 @@ kickers = [(-52, 62), (32, -96), (-76, 4), (-112, -4), (196, 58), (-112, 104), (
 # ---- Few things stand in the way
 tower = (88, 92)                                           # control tower with the suitcase
 board = (-6, 92, 90)                                       # departure board, you drive through underneath
-engine, catch, FLIGHT = (-250, -132), (160, 4), 7.         # the launcher's pad, where it drops you, seconds in the air
+engine, catch, FLIGHT = (-250, -132), (139, -3), 7.         # the launcher's pad, where it drops you, seconds in the air
+LANE = (154, 34, 7.)                                       # level ground behind the landing, up to the bank at the edge: metres long, metres wide, height. You come in at 200 km/h, and any rise there throws you off the map
 race_out, race_in = (-284, -44, 180), (288, 30, 180)
 
 # ---- Where towers fit best. Same groups, numbers and kinds as on the other maps

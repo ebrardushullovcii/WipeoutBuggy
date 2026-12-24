@@ -36,7 +36,7 @@ ours = np.load('work/collision.npz'); title = {m['file']: n for n, m in doc['mes
 def boxes(tri, ids, names):
     out = {}
     for k, n in enumerate(names):
-        if not str(n).startswith(('Garage', 'Tank', 'Water_tank')): t = tri[ids == k].reshape(-1, 3); out.setdefault(re.sub(r'\.\d+$', '', str(n)), []).append(np.round((*t.min(0), *t.max(0)), 1).tolist())
+        if not str(n).startswith(('Garage', 'Tank', 'Water_tank', 'Guide')): t = tri[ids == k].reshape(-1, 3); out.setdefault(re.sub(r'\.\d+$', '', str(n)), []).append(np.round((*t.min(0), *t.max(0)), 1).tolist())
     return {n: np.array(sorted(q)) for n, q in out.items()}
 
 

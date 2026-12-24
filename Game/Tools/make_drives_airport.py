@@ -40,7 +40,7 @@ for k in range(4): run(f'stairs_{k}', line(228, -10, 90 * k, -46, -16, 0, 16, 46
 for i, (x, y) in enumerate([(-200, 176), (-160, 188), (-120, 200), (126, 200), (166, 188)], 1):
     for k in range(3): run(f'suitcase_{i}_{k}', line(x, y, 15 + 120 * k, -30, -10, 0, 10, 30), speed=NEW, v0=10, time=7)
 # Into the engine test. It shoots the car across the map
-for k in range(3): run(f'engine_{k}', line(-250, -132, 120 * k, -40, -20, 0) + [[160, 4], [180, 10]], speed=15, v0=9, time=17)
+for k in range(3): run(f'engine_{k}', line(-250, -132, 120 * k, -40, -20, 0) + [[139, -3], [158, 3]], speed=15, v0=9, time=17)
 # Straight across every belt, over its button
 for r in table('map_zones'):
     if r['Kind'] != 'BeltButton': continue

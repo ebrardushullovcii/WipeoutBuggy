@@ -6,6 +6,6 @@
   "sea": false,
   "gulls": 0,
   "water_level_m": -50,
-  "geyser_launch_mps": [58.5714, 19.4286, 34.1003],
+  "geyser_launch_mps": [55.5714, 18.4286, 34.4779],
   "camera_sees_through": "Control_tower"
 }

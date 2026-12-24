@@ -32,7 +32,7 @@ One unit is one metre, +Y north, up is +Z. The ground covers X -340…340 and Y 
 | **Four parked planes** | 104, -16 · -206, 8 · -96, -206 · 12, -208 | Sunk in up to the windows, 4.6 m high. Drive up a wing or over the back |
 | **Boarding stairs** | 228, -10 | The big ramp, 10 m high. A new car flies 32 m at 60 km/h and 42 m with boost |
 | **Five giant suitcases** | -200, 176 · -160, 188 · -120, 200 · 126, 200 · 166, 188 | Lying flat, 4.6 to 5.8 m high, for hopping |
-| **Engine test** | -250, -132 | Park in front of the engine. It shoots you 432 m across the map, 59 m high, to 160, 4 |
+| **Engine test** | -250, -132 | Park in front of the engine. It shoots you 410 m across the map, 61 m high, to 139, -3. Behind that, 154 m of level ground let you brake |
 | **15 kickers** | all over | Ramps for every direction |
 | **Control tower, departure board** | 88, 92 · -6, 92 | Landmarks. You drive through under the board |
 
