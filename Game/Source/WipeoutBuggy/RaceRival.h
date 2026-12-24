@@ -6,6 +6,9 @@
 #include "RaceData.h"
 #include "RaceRival.generated.h"
 
+/** Rivals feel what a place does to a car, like the player: art/race-black-run/game/fading-gravity.patch. */
+#define WB_RIVAL_PLACE 1
+
 class UAnimSequence;
 class UBoxComponent;
 class UCapsuleComponent;
@@ -36,6 +39,8 @@ public:
 	void SetPace(float Pace);
 	/** Something thick to drive through, like corn: the share of speed and push it leaves. */
 	void SetThrough(float Share) { FScopeLock Lock(&Guard); Sim.Through = Share; }
+	/** What the place does to it, once a frame, as for the player's car. See MapForces.h. */
+	void SetPlace(const FMapForces& Is) { FScopeLock Lock(&Guard); Sim.Place = Is; }
 	/** The rider flies off and tumbles, the empty ride spins out. */
 	void Wipeout(const FVector& Push);
 	void ClimbBackOn();

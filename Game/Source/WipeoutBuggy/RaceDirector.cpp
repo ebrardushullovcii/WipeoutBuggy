@@ -23,6 +23,7 @@
 #include "Profile.h"
 #include "PuffField.h"
 #include "RaceController.h"
+#include "RacePlane.h"
 #include "RaceRival.h"
 #include "RaceSound.h"
 #include "SafeFile.h"
@@ -227,7 +228,7 @@ void ARaceDirector::Restart()
 	Clock = -R("CountSeconds") - 0.7f;
 	Score = StyleHits = GaragePoints = 0;
 	ScoreAge = CallAge = PlaceAge = HurtAge = UsedAge = 99.f;
-	bNewBest = bTried = false;
+	bNewBest = bTried = bMissed = false;
 	Final.Reset();
 	if (Sound) Sound->Rewind();
 	Wipe = WrongWay = DoneAge = 0.f;
@@ -414,7 +415,7 @@ void ARaceDirector::Drive(float Dt)
 
 	for (FRacer& X : Racers)
 	{
-		if (X.bPlayer && !bBot && !X.bFinished) continue;
+		if (X.bPlayer && !bBot && !X.bFinished && !bMissed) continue;
 		FBuggyInput In;
 		if (Phase != ERacePhase::Count && X.Fall <= 0.f && X.Down <= 0.f)
 		{
@@ -486,7 +487,7 @@ void ARaceDirector::Watch(float Dt)
 			const bool bBack = X.Vel.Size2D() > 400.f && (X.Vel.GetSafeNormal2D() | P.Dir) < -0.4f;
 			WrongWay = bBack ? WrongWay + Dt : 0.f;
 		}
-		if (P.S >= Track->Length && (Phase == ERacePhase::Race || !X.bPlayer)) Finish(X);
+		if (P.S >= LineFor(X) && (Phase == ERacePhase::Race || !X.bPlayer)) Finish(X);
 	}
 	const bool bAway = PlayerId >= 0 && Racers[PlayerId].Fall > 0.f;
 	Wipe = FMath::FInterpConstantTo(Wipe, bAway ? 1.f : 0.f, Dt, bAway ? 1.f / FMath::Max(Water2 * 0.7f, 0.1f) : 3.5f);
@@ -547,11 +548,17 @@ void ARaceDirector::PutBack(FRacer& X, float Speed)
 	Splash(At + FVector(0, 0, 40), 0.7f, HasSea() ? Foam : Dust, 16);
 }
 
+float ARaceDirector::LineFor(const FRacer& X) const
+{
+	const ARacePlane* Plane = ARacePlane::Of(GetWorld());
+	return Plane ? Plane->LineFor(*this, X, Track->Length) : Track->Length;
+}
+
 void ARaceDirector::Finish(FRacer& X)
 {
 	X.bFinished = true;
 	// Two in the same frame: whoever is further past the line was there first.
-	X.Time = Clock - FMath::Clamp((X.Spot.S - Track->Length) / FMath::Max((float)X.Vel.Size() * 0.01f, 1.f), 0.f, 0.05f);
+	X.Time = Clock - FMath::Clamp((X.Spot.S - LineFor(X)) / FMath::Max((float)X.Vel.Size() * 0.01f, 1.f), 0.f, 0.05f);
 	if (FirstFinish < 0.f) FirstFinish = Clock;
 	if (X.Rival) X.Rival->SetGhost(true); // finished racers never block the line
 	if (X.bPlayer) EndRace();
@@ -573,19 +580,24 @@ void ARaceDirector::EndRace()
 	const auto Line = [&](const FString& Text, int32 Points) { ResultLines.Add({ Text, Points }); Total += Points; };
 	const auto Clock2 = [](float T) { return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); };
 	if (bTried) { ResultLines.Add({ TEXT("Started midway, so it doesn't count"), 0, TEXT("-") }); return; }
-	if (!Me.bFinished) return;
-	bNewBest = BestTime <= 0.f || Me.Time < BestTime;
-	ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
-	if (bNewBest) { BestTime = Me.Time; if (!IsTest()) Remember(); }
+	if (!Me.bFinished && !bMissed) return;
+	if (bMissed) ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") });
+	else
+	{
+		bNewBest = BestTime <= 0.f || Me.Time < BestTime;
+		ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
+		if (bNewBest) { BestTime = Me.Time; if (!IsTest()) Remember(); }
+	}
+	const bool bWon = Place == 1 && !bMissed;
 	// Paid into the garage, and the first win opens the next map.
 	UProfile* Mine = IsTest() ? nullptr : UProfile::Get(this);
-	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, Course().OpensMap, Place == 1, StyleHits) : FPay();
+	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, Course().OpensMap, bWon, StyleHits) : FPay();
 	if (Paid.bFirstWin)
 	{
 		ResultLines.Add({ FGameData::Get().Table("maps").Get(Course().OpensMap).Text("DisplayName"), 0, TEXT("Unlocked!") });
 		Line(TEXT("First win here"), Pay("RaceFirstWin"));
 	}
-	if (Place == 1) Line(TEXT("Winning and finishing"), Pay("RaceWin") + Pay("RaceFinish")); else Line(TEXT("Finishing at all"), Pay("RaceFinish"));
+	if (bWon) Line(TEXT("Winning and finishing"), Pay("RaceWin") + Pay("RaceFinish")); else Line(TEXT("Finishing at all"), Pay("RaceFinish"));
 	Line(FString::Printf(TEXT("Style hits: %d of %d"), FMath::Min(StyleHits, FMath::RoundToInt(Pay("RaceMostStyleHits"))), FMath::RoundToInt(Pay("RaceMostStyleHits"))), Score);
 	GaragePoints = Total;
 }

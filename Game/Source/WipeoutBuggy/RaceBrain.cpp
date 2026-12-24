@@ -1,7 +1,9 @@
 #include "RaceBrain.h"
 #include "BuggyPawn.h"
 #include "Components/PrimitiveComponent.h"
+#include "RaceBelts.h"
 #include "RaceDirector.h"
+#include "RacePlane.h"
 #include "RaceRival.h"
 
 AActor* FRacer::Actor() const { return bPlayer ? static_cast<AActor*>(Car) : static_cast<AActor*>(Rival); }
@@ -59,8 +61,10 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	In.Throttle = 1.f;
 
 	// ---- After the finish: roll out and stop before the tank
-	if (Me.bFinished)
+	const ARacePlane* Plane = ARacePlane::Of(Race.GetWorld());
+	if (Me.bFinished || (Me.bPlayer && Race.IsMissed()))
 	{
+		if (Plane && Plane->Carries(Me)) return Plane->Settle(Me); // or on the way to their seat
 		const float Off = FMath::FindDeltaAngleDegrees(Me.Actor()->GetActorRotation().Yaw, (T.At(P.S + 12.f, Me.Id * 1.6f - 6.f) - Me.Pos).Rotation().Yaw);
 		In.Steer = FMath::Clamp(Off / 20.f, -0.6f, 0.6f);
 		const float Left = T.Length + 20.f - P.S;
@@ -106,6 +110,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	const float Bend = (T.BendAt(P.S + 14.f) + T.BendAt(P.S + 26.f)) * 0.5f;
 	float Want = Who.Lane * P.Half * 0.45f + FMath::Clamp(Bend * 55.f, -1.f, 1.f) * Edge * 0.6f;
 	Want += FMath::PerlinNoise1D(B.Clock * 0.23f + Me.Id * 17.3f) * 2.2f;
+	if (const ARaceBelts* Belts = bToCut || bOnCut ? nullptr : ARaceBelts::Of(Race.GetWorld())) Want = Belts->LaneFor(Me, Want, Edge);
 
 	// Item boxes
 	if (Me.Item == ERaceItem::None && !bToCut && !bOnCut && OffRoad < 1.5f)
@@ -195,6 +200,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	if (ToLip < 34.f || OffRoad > 1.5f) Want = FMath::Clamp(Want, -Edge * 0.6f, Edge * 0.6f);
 	if (bToCut || bOnCut) Want = FMath::Clamp(Want, -3.6f, 3.6f);
 	Want = FMath::Clamp(Want, -Edge - (B.Slip == FRaceBrain::ESlip::Wide ? 3.f : 0.f), Edge + (B.Slip == FRaceBrain::ESlip::Wide ? 3.f : 0.f));
+	if (Plane) Want = Plane->LaneFor(Me, Want);
 	B.Lane = FMath::FInterpConstantTo(B.Lane, Want, Dt, OffRoad > 1.5f ? 10.f : bCharge ? 9.f : 5.5f);
 
 	// ---- Steering

@@ -1,4 +1,5 @@
 #include "BuggySim.h"
+#include "DrainFlood.h"
 #include "Engine/World.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 
@@ -269,6 +270,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		else if (HillPull * FMath::Sign(In.Throttle + (State.bBoosting ? 1.f : 0.f)) < 0.f) Push -= HillPull * T.HillHelp;
 		else if (FMath::Abs(In.Throttle) < 0.05f && FMath::Abs(Vf) < 1.5f * Metre) Push -= HillPull;
 		Force += F * (Push * Mass * Contact);
+		Force += FDrainFlood::Push(Self, Vel) * (Mass * Contact); // the flood in the race "Down the Drain", zero everywhere else
 
 		// ---- Nosing into a tree or rock: slide round it instead of sitting there
 		WallTime = FMath::Max(WallTime - Dt, 0.f);

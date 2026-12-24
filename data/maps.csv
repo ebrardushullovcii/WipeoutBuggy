@@ -2,3 +2,8 @@ Name,DisplayName,MidBoss,EndBoss,TankX,TankY,WaveMode,EndBossEndsRound
 Coast,Hilly coast,SurfVan,BoardGiant,32,104,Normal,False
 Redwater,Redwater canyon,KiteCaptain,SharkRider,0,0,Redwater,False
 Dam,Giant dam,SharkRider,SurferKing,0,0,Dam,True
+Ship,Unsinkable 7,BoardGiant,KiteCaptain,0,0,Ship,False
+Corn,Crop Circle County,SurfVan,SharkRider,0,0,Normal,False
+Airport,Lost Luggage International,KiteCaptain,BoardGiant,0,0,Normal,False
+Ski,Off-Piste,SharkRider,SurfVan,0,0,Normal,False
+Moon,Moon Beach,KiteCaptain,SurferKing,0,0,Dam,True

@@ -182,7 +182,7 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
 		P.Group(C - FVector2f(8, 8), { 16, 16 }, K, 45.f).Fill({ 0, 0 }, { 16, 16 }, Red);
 		P.Layer += 1;
 	}
-	const FVector2f F = OnMap(T.Length);
+	const FVector2f F = OnMap(FMath::Min(Race->LineFor(*Me), T.Length));
 	P.Fill(F + FVector2f(-3, -44) * K, FVector2f(7, 48) * K, Ink);
 	P.Outlined(F + FVector2f(0, -44) * K, FVector2f(33, 24) * K, Cream, 0, 3);
 	for (int32 y = 0; y < 3; ++y) for (int32 x = 0; x < 3; ++x) if ((x + y) % 2 == 0) P.Fill(F + FVector2f(x * 11, -44 + y * 8) * K, FVector2f(11, 8) * K, Ink);
@@ -192,7 +192,7 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
 	P.Group(C - FVector2f(9, M.Face + 9 + 16 * K), { 18, 18 }, K, 45.f).Outlined({ 0, 0 }, { 18, 18 }, Mustard, 2, 4);
 	P.Layer += 2;
 	Head(P, *Me, C, M.Face, Ink, 4 * K);
-	const float Left = FMath::Max(T.Length - Me->Spot.S, 0.f);
+	const float Left = FMath::Max(FMath::Min(Race->LineFor(*Me), T.Length) - Me->Spot.S, 0.f);
 	P.Text(Left < 140.f ? FString::Printf(TEXT("%d m!"), FMath::CeilToInt(Left)) : FString::Printf(TEXT("%.1f km to go"), Left / 1000.f), { 26 * K, M.TextAt }, EFont::Black, M.Px, Left < 140.f ? Mustard : Cream);
 	if (T.Laps() > 1) P.Text(FString::Printf(TEXT("Lap %d of %d"), Lap, T.Laps()), { M.Size.X - 26 * K, M.TextAt }, EFont::Black, M.Px, Cream, EAlign::Right);
 	P0.Layer = P.Layer;
@@ -391,10 +391,10 @@ void SRaceScreens::Result(const FPainter& P) const
 	const FPainter S = P.Group(Base + FVector2f(0, Y), { 860, 850 }, 1, An, { .5f, -.25f });
 	S.Rope(130, 0); S.Rope(712, 0);
 	// As tall as what's on it: a first win has more to say than an eighth place.
-	const FString Words = bWon ? Race->Course().Won : Race->Course().Lost;
+	const FString Words = Race->IsMissed() ? FString(TEXT("The plane left without you. Catch it next time.")) : bWon ? Race->Course().Won : Race->Course().Lost;
 	const float Tall = 150 + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 66 * Race->GetResultLines().Num() + 104 + 92 + 40;
 	S.Plate(EPlate::Navy, { 0, 0 }, { 860, Tall });
-	S.Text(Me->bFinished ? Places[Place] : TEXT("OUT OF TIME"), { 52, 26 }, EFont::Sign, 92, Mustard);
+	S.Text(Me->bFinished ? Places[Place] : Race->IsMissed() ? TEXT("TOO LATE") : TEXT("OUT OF TIME"), { 52, 26 }, EFont::Sign, 92, Mustard);
 	float L = 150;
 	L += S.Wrapped(Words, { 52, L }, 756, EFont::Sign, 38, Cream, 1.15f) + 34;
 

@@ -7,6 +7,9 @@
 #include "RaceCorn.h"
 #include "RaceDirector.generated.h"
 
+/** The finish can move, and a race can end without you: art/race-airport/game/plane.patch. */
+#define WB_RACE_PLANE 1
+
 class UInstancedStaticMeshComponent;
 class UPuffField;
 class URaceSound;
@@ -69,6 +72,15 @@ public:
 	void StartFrom(float S);
 	void GiveItem(ERaceItem Item);
 	void WipeOutPlayer();
+	/** Goes up with every start, so others notice a new one. */
+	int32 GetRuns() const { return Runs; }
+	/** Big words on the left of the screen, with a smaller line below. */
+	void Shout(const FString& Words, const FString& Sub) { Call = Words; CallSub = Sub; CallAge = 0.f; }
+	/** The finish left without the player: they get their place and the pay for taking part, but no time. */
+	void EndMissed() { if (Phase == ERacePhase::Race) { bMissed = true; EndRace(); } }
+	bool IsMissed() const { return bMissed; }
+	/** The station where this racer has finished. The end of the course, unless Flight 10 rolls. */
+	float LineFor(const FRacer& X) const;
 	/** From the F1 menu, all as shares of normal. */
 	static inline float RivalSpeed = 1.f, RivalFight = 1.f, RivalMistakes = 1.f, CatchUp = 1.f, BoxWait = 1.f;
 	/** Backing out of trouble and when the rescue steps in, also in the F1 menu. */
@@ -227,7 +239,7 @@ private:
 	FName Driver = "NanaNitro";
 	int32 PlayerId = -1, Score = 0, StyleHits = 0, GaragePoints = 0, Runs = 0;
 	float PlaceAge = 99.f, HurtAge = 99.f, UsedAge = 99.f, BestTime = 0.f;
-	bool bNewBest = false, bTried = false;
+	bool bNewBest = false, bTried = false, bMissed = false;
 	TArray<int32> Final;
 	FString Call, CallSub;
 	bool bBot = false, bBenched = false, bFlying = false;

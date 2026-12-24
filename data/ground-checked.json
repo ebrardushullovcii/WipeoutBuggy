@@ -1,4 +1,10 @@
 {
+ "Airport": {
+  "grid": "9c455809f5d9eb65b33c3afef6b94e9e4fdf79bdc77be3b850a8806dccc7a13c",
+  "map": "art/map-airport/map-airport.blend",
+  "mapFile": "9d076126a3004dd16b5a553e119829e4794f3c513cc8ccafacc583350308d32f",
+  "steepOnPurpose": []
+ },
  "Coast": {
   "grid": "bf0eea4730df0feba0ed67423f93b102041a8721ab4895aa75ab1d587f85b1fc",
   "map": "art/map-coast/map-coast.blend",
@@ -14,10 +20,28 @@
   "mapFile": "5aaa3a66e390ca59ff4da7d16cd151610147354898e0ee0213d652b325cda680",
   "steepOnPurpose": []
  },
+ "Moon": {
+  "grid": "3fc26cf5958e25f59c3e126bca29af5377038e94e04d0a73be9225cddd201b17",
+  "map": "art/map-moon/map-moon.blend",
+  "mapFile": "180b514f545f6cda1e036f196d46e0be8c94851d6e525f96563e81eb0ab3d2a1",
+  "steepOnPurpose": []
+ },
  "Redwater": {
   "grid": "fa446f16b7b3db9d405baa014ff94840712b28512222e3c2694abd56e130090e",
   "map": "art/map-redwater/redwater-look.blend",
   "mapFile": "3028ebba848a9d13f93ec2f218dd8a0d95a7e5d31acb9debb2898ccf79b6a443",
+  "steepOnPurpose": []
+ },
+ "Ship": {
+  "grid": "7c93689fa8d6b2771d7088c5ca0cf543b103fc61531c165abd27c6c03cb15c7b",
+  "map": "art/map-ship/map-ship.blend",
+  "mapFile": "4ab6a6ab7c5afb90f540438df362e0b1a6cb0ffc23487cd786bbfc824d320c7d",
+  "steepOnPurpose": []
+ },
+ "Ski": {
+  "grid": "ab240045becded413b791571ee0f1aa9469d6261a64815ee6829e720ab2496b9",
+  "map": "art/map-ski/map-ski.blend",
+  "mapFile": "41d0e299418a6a537e648a7735167ce866d5f2546fb36dc05374e9bf64aae567",
   "steepOnPurpose": []
  }
 }

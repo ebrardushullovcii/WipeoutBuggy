@@ -49,3 +49,18 @@ D12,Dam,12,4,8.8,1.647,1.322,1,0,Demolition crew
 D13,Dam,13,4,6.365,1.511,1.029,1,0,Another easy crowd
 D14,Dam,14,4,18.659,2.107,0.98,2,0,Everything at once
 D15,Dam,15,4,22.658,1.892,0.853,3,0,Final boss
+S01,Ship,1,1,0.38,0.433,0.3,1,0,All aboard. One gangway
+S02,Ship,2,1,0.46,0.433,0.3,1,0,More passengers without a ticket
+S03,Ship,3,1,0.85,0.65,0.35,1,0,First tower breakers
+S04,Ship,4,2,1.35,0.867,0.45,2,0,A second gangway. Nobody checks tickets there either
+S05,Ship,5,2,2.2,1.35,0.6,1,0,Nine kids in one captain's coat
+S06,Ship,6,2,2.6,1.4,0.6,2,0,First kite surfers
+S07,Ship,7,3,2.9,1.46,0.6,2,0,A third gangway and the first car hunters
+S08,Ship,8,3,3,1.5,0.6,2,0,Halfway boss. He takes a gangway for a diving board
+S09,Ship,9,3,5,1.56,0.6,2,0,Something white on the horizon. It gets bigger
+S10,Ship,10,3,7,1.62,0.6,3,0,The Ice Cube. We are unsinkable
+S11,Ship,11,4,9.5,1.68,0.6,2,0,A calmer moment and the fourth gangway
+S12,Ship,12,4,13,1.74,0.6,2,0,The buffet is open
+S13,Ship,13,4,17,1.8,0.6,2,0,Napkins in the sky
+S14,Ship,14,4,22,1.86,0.6,3,0,Everybody on deck
+S15,Ship,15,4,27,1.95,0.6,3,0,The kite captain finally has a ship
