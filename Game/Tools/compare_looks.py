@@ -44,7 +44,6 @@ QUALITY_GROUPS = ['ViewDistance', 'AntiAliasing', 'Shadow', 'GlobalIllumination'
                   'Effects', 'Foliage', 'Shading', 'Landscape']
 
 RESULT = re.compile(r'SpeedTest (\S+): (\d+) frames in ([\d.]+) s \| avg ([\d.]+) fps \(([\d.]+) ms\) \| 1% ([\d.]+) fps')
-SKIPPED = re.compile(r'SpeedTest(?:: skipped)? (\S+)(?:: skipped)? \((?:level \S+ not built yet|map not built yet)\)')
 running = []  # the games this script started and hasn't seen end yet
 
 
@@ -306,13 +305,18 @@ def film_pass(look, opts, front, is_editor, scenes, look_args, commands, work):
         return {}
     took = run_game(command, os.path.join(work, f'{look.slug}-film.out.txt'), opts.timeout, f'Filming "{look.label}"')
     text = read_log(log)
+    crash = why_it_failed(text)
+    if crash:
+        raise Problem(f'The game crashed while filming "{look.label}": {crash} Its log: {log}')
+    finished = {m.group(1) for m in RESULT.finditer(text)}
     clips = {}
     for scene in scenes:
         file = clip if len(scenes) == 1 else os.path.join(work, f'{look.slug}.raw-{scene}.mp4')
-        if os.path.isfile(file) and os.path.getsize(file) > 1000:
+        # Only a scene the game played to its end counts: a film that broke off is shorter than the others.
+        if scene in finished and os.path.isfile(file) and os.path.getsize(file) > 1000:
             clips[scene] = file
     if not clips:
-        raise Problem(f'Filming "{look.label}" made no video. {why_it_failed(text)} Its log: {log}')
+        raise Problem(f'Filming "{look.label}" made no video. Its log: {log}')
     print(f'  filmed {len(clips)} of {len(scenes)} in {took:.0f} s')
     return clips
 
@@ -402,9 +406,7 @@ def join(opts, scene, looks, work, out, font, codec):
     """One video of a scene: the parts named in --layout, one after the other."""
     count = len(looks)
     width, height, seconds = clip_size(opts, looks[0].film[scene])
-    layouts = [name for name in opts.layout if name != 'split' or count > 1] or ['turns']
-    if count == 1:
-        layouts = ['turns']
+    layouts = opts.layout if count > 1 else ['turns']
     uses = len(layouts)
     # Texts and the font lie next to the films and are named without their folder: a filter then needs no escaping, on any system.
     if font:
