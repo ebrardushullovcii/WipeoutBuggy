@@ -3,6 +3,8 @@
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "FxField.h"
+#include "FxStrips.h"
 #include "HAL/IConsoleManager.h"
 #include "InstancePool.h"
 #include "Materials/Material.h"
@@ -16,13 +18,16 @@
 #include "Serialization/JsonWriter.h"
 #include "TunePanel.h"
 #include "UObject/UObjectIterator.h"
+#include "WeaponCalm.h"
 
 namespace SpeedParts
 {
-	enum EGroup : int32 { Crowd, Towers, Weapons, Puffs, Water, Plants, Num };
+	enum EGroup : int32 { Crowd, Towers, Weapons, Puffs, Strips, FxField, Water, Plants, Num };
 	static bool bGone[Num] = {};
 	/** Surfers cast shadows up to this detail level, counted from the nearest. */
 	static int32 CrowdShadows = 3;
+	/** 0 as set, 1 weapon props off, 2 weapon props and FxField off. */
+	static int32 WeaponShadows = 0;
 	/** Something was changed since the models were last looked through. */
 	static bool bLook = false;
 	static float Wait = 0.f;
@@ -32,7 +37,10 @@ namespace SpeedParts
 
 	static int32 GroupOf(const UStaticMeshComponent& C, const FString& Path)
 	{
-		if (C.IsA<UPuffField>() || Path.StartsWith(TEXT("/Game/Art/Effects/"))) return Puffs;
+		if (C.IsA<UPuffField>()) return Puffs;
+		if (C.GetOwner() && C.GetOwner()->IsA<AFxStrips>()) return Strips;
+		if (C.GetOwner() && C.GetOwner()->IsA<AFxField>()) return FxField;
+		if (Path.StartsWith(TEXT("/Game/Art/Effects/"))) return Strips;
 		if (Path.StartsWith(TEXT("/Game/Art/Crowd/"))) return Crowd;
 		if (Path.StartsWith(TEXT("/Game/Art/Towers/")) || Path.StartsWith(TEXT("/Game/Art/Merged/"))) return Towers;
 		if (Path.StartsWith(TEXT("/Game/Art/Props/")) || Path.StartsWith(TEXT("/Game/Art/Items/"))) return Weapons;
@@ -53,7 +61,9 @@ namespace SpeedParts
 			const int32 Group = GroupOf(*C, Path);
 			if (Group == INDEX_NONE) continue;
 			// The number at the end of a surfer's model is its detail level.
-			const bool bDark = Group == Crowd && Path.Len() > 2 && Path[Path.Len() - 2] == TEXT('_') && Path[Path.Len() - 1] - TEXT('0') >= CrowdShadows;
+			const bool bDark = (Group == Crowd && Path.Len() > 2 && Path[Path.Len() - 2] == TEXT('_') && Path[Path.Len() - 1] - TEXT('0') >= CrowdShadows)
+				|| (Group == Weapons && WeaponShadows >= 1)
+				|| (Group == FxField && WeaponShadows >= 2);
 			FTouched* T = Touched.Find(C);
 			if (!T && !bGone[Group] && !bDark) continue;
 			if (!T) T = &Touched.Add(C);
@@ -94,6 +104,12 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 
 	Own("Rebuild", TEXT("Surfers, props and splashes on the graphics card"), { { TEXT("Moved in place"), 0.f }, { TEXT("Rebuilt every frame, as before"), 1.f } }, [](float V) { FInstancePool::bRebuild = V > 0.f; });
 	Own("HudBatch", TEXT("HUD signs and minimap batching"), { { TEXT("Batched"), 1.f }, { TEXT("One layer per piece, as before"), 0.f } }, [](float V) { Sign::bBatch = V > 0.f; });
+	Own("CalmGrow", TEXT("Weapons grow and picture budget (PR 210)"), { { TEXT("On"), 1.f }, { TEXT("Off (before PR 210)"), 0.f } }, [](float V) { FCalmView::bGrows = V > 0.f; });
+	Own("CalmFade", TEXT("Weapons fade when in front of view"), { { TEXT("On"), 1.f }, { TEXT("Off"), 0.f } }, [](float V) { FDriversView::bFade = V > 0.f; });
+	Own("CalmOff", TEXT("Calm view (size, show and fade)"), { { TEXT("On"), 1.f }, { TEXT("Off (23 Dec)"), 0.f } }, [](float V) { FCalmView::bOn = V > 0.f; });
+	Own("ShowCap", TEXT("Maxed/merged weapon show multiplier"), { { TEXT("As in rules.csv (1.5)"), -1.f }, { TEXT("Capped at 1.0"), 1.f } }, [](float V) { FCalmView::Shows[5].Mine = V; });
+	Own("SkipLowFade", TEXT("Skip heavily faded weapon pieces"), { { TEXT("Draw dotted"), 0.f }, { TEXT("Skip <= 0.16"), 0.16f }, { TEXT("Skip <= 0.30"), 0.30f } }, [](float V) { FCalmView::SkipBelow = V; });
+	Own("WeaponShadows", TEXT("Weapons and FX cast shadows"), { { TEXT("As set"), 0.f }, { TEXT("Props off"), 1.f }, { TEXT("Props + FxField off"), 2.f } }, [](float V) { WeaponShadows = FMath::RoundToInt(V); bLook = true; });
 	Own("CrowdShadows", TEXT("Surfers cast shadows"), { { TEXT("Up to 60 m"), 3.f }, { TEXT("Up to 30 m"), 2.f }, { TEXT("Up to 12 m"), 1.f }, { TEXT("Never"), 0.f } }, [](float V) { CrowdShadows = FMath::RoundToInt(V); bLook = true; });
 	Own("CrowdNear", TEXT("Surfers get simpler from"), { { TEXT("12, 30 and 60 m"), 1.f }, { TEXT("9, 22 and 45 m"), 0.75f }, { TEXT("6, 15 and 30 m"), 0.5f } }, [](float V) { CrowdNear = V; });
 	Own("MergedNear", TEXT("Merged towers get simpler from"), { { TEXT("50 and 115 m"), 1.f }, { TEXT("25 and 58 m"), 0.5f } }, [](float V) { MergedNear = V; });
@@ -141,7 +157,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	Price("CrowdGone", TEXT("Surfers"), Crowd);
 	Price("TowersGone", TEXT("Towers"), Towers);
 	Price("WeaponsGone", TEXT("Models of weapons and items"), Weapons);
-	Price("PuffsGone", TEXT("Splashes, dust and smoke"), Puffs);
+	Price("PuffsGone", TEXT("Puff particles"), Puffs);
+	Price("StripsGone", TEXT("Splash and fire strips"), Strips);
+	Price("FxFieldGone", TEXT("Fx balls, waves, beams and rings"), FxField);
 	Price("WaterGone", TEXT("Water"), Water);
 	Price("PlantsGone", TEXT("Plants"), Plants);
 	return List;
@@ -181,7 +199,7 @@ void FSpeedSwitches::Tick(UWorld* World, float Dt)
 {
 	using namespace SpeedParts;
 	if (!World) return;
-	bool bAny = bLook || Touched.Num() > 0 || CrowdShadows < 3;
+	bool bAny = bLook || Touched.Num() > 0 || CrowdShadows < 3 || WeaponShadows > 0;
 	for (const bool b : bGone) bAny |= b;
 	if (!bAny) return;
 	Wait -= Dt;

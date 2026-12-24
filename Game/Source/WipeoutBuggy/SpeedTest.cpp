@@ -2,11 +2,15 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "BuildRules.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Crowd.h"
 #include "Dom/JsonObject.h"
 #include "DynamicRHI.h"
 #include "Engine/GameInstance.h"
+#include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
+#include "FxField.h"
+#include "FxStrips.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
@@ -17,6 +21,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "ProfilingDebugging/CsvProfiler.h"
+#include "PuffField.h"
 #include "RenderTimer.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -25,6 +30,8 @@
 #include "Serialization/JsonWriter.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
+#include "UObject/UObjectIterator.h"
+#include "WeaponCalm.h"
 
 namespace
 {
@@ -200,6 +207,8 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 		Session.bFromMenu = false;
 		Session.bExitWhenDone = true;
 		Session.bCsv = FParse::Param(FCommandLine::Get(), TEXT("SpeedCsv"));
+		if (int32 View = 0; FParse::Value(FCommandLine::Get(), TEXT("ViewMode="), View)) { FCalmView::bOn = View != 1; FCalmView::bGrows = View != 2; FDriversView::bFade = View != 3; }
+		FParse::Value(FCommandLine::Get(), TEXT("ViewLate="), FCalmView::Pretend);
 		Session.CsvPending.Reset();
 		if (Session.bCsv)
 		{
@@ -757,6 +766,25 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 		R.CrowdMoveMs, R.CrowdDrawMs);
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: %d surfers, %d towers | %s"), *R.Name.ToString(), R.Alive, R.Towers, *R.CostText(false));
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: %s"), *R.Name.ToString(), *R.CostText(true));
+	{
+		int32 PropInst = 0, PropShad = 0, FxInst = 0, FxShad = 0, StripInst = 0, PuffInst = 0, CrowdInst = 0, CrowdShad = 0;
+		for (TObjectIterator<UInstancedStaticMeshComponent> It; It; ++It)
+		{
+			const UInstancedStaticMeshComponent* C = *It;
+			if (C->GetWorld() != GetWorld() || !C->IsRegistered() || !C->GetStaticMesh()) continue;
+			const int32 N = C->GetInstanceCount();
+			if (N <= 0) continue;
+			const bool bSh = C->CastShadow;
+			const FString Path = C->GetStaticMesh()->GetPathName();
+			if (C->IsA<UPuffField>()) PuffInst += N;
+			else if (C->GetOwner() && C->GetOwner()->IsA<AFxStrips>()) StripInst += N;
+			else if (C->GetOwner() && C->GetOwner()->IsA<AFxField>()) { FxInst += N; if (bSh) FxShad += N; }
+			else if (Path.StartsWith(TEXT("/Game/Art/Props/")) || Path.StartsWith(TEXT("/Game/Art/Items/"))) { PropInst += N; if (bSh) PropShad += N; }
+			else if (Path.StartsWith(TEXT("/Game/Art/Crowd/"))) { CrowdInst += N; if (bSh) CrowdShad += N; }
+		}
+		UE_LOG(LogTemp, Display, TEXT("SpeedTest %s ISM slots: props %d (shadow %d) | fxfield %d (shadow %d) | strips %d | puffs %d | crowd %d (shadow %d) | calm wants %.2f takes %.2f"),
+			*R.Name.ToString(), PropInst, PropShad, FxInst, FxShad, StripInst, PuffInst, CrowdInst, CrowdShad, FCalmView::Wants, FCalmView::Takes);
+	}
 	Say(Session.Banner, 10.f);
 }
 
