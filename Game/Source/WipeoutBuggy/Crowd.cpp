@@ -1534,16 +1534,22 @@ void ACrowd::Draw(float Dt)
 		FCrowdFast::DrawCrowd(*this, Dt, DrawScratch);
 		return;
 	}
+	const FViewCull& CamCull = FViewCull::Current(GetWorld());
 	FVector Eye = FVector::ZeroVector;
 	FVector EyeFwd = FVector::ForwardVector;
 	bool bHaveCam = false;
-	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	if (FViewCull::bCutSafe && CamCull.bHasCamera)
+	{
+		Eye = CamCull.Eye;
+		EyeFwd = CamCull.Forward;
+		bHaveCam = true;
+	}
+	else if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
 	{
 		Eye = Cam->GetCameraLocation();
 		EyeFwd = Cam->GetCameraRotation().Vector();
 		bHaveCam = true;
 	}
-	const FViewCull& CamCull = FViewCull::Current(GetWorld());
 	const bool bDoCrowdCull = FViewCull::bCrowdCull && CamCull.bValid;
 	const bool bStill = GetWorld()->IsPaused() || FSpeedLab::bNoSurferAnim;
 	const float NearScale = FMath::Max(FSpeedSwitches::CrowdNear, 0.1f);

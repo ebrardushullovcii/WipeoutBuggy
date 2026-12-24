@@ -377,8 +377,11 @@ void ASea::Tick(float Dt)
 	Super::Tick(Dt);
 	if (FSpeedLab::bNoWater) return;
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
-	if (!Cam) return;
-	const FVector Eye = Cam->GetCameraLocation(), Fwd = Cam->GetCameraRotation().Vector();
+	const FViewCull& View = FViewCull::Current(GetWorld());
+	const bool bUseView = FViewCull::bCutSafe && View.bHasCamera;
+	if (!bUseView && !Cam) return;
+	const FVector Eye = bUseView ? View.Eye : Cam->GetCameraLocation();
+	const FVector Fwd = bUseView ? View.Forward : Cam->GetCameraRotation().Vector();
 	Sheet->SetWorldLocation(FVector(Eye.X, Eye.Y, GetActorLocation().Z));
 	Sheet->ResetSceneVelocity(); // the sheet follows the camera, the water on it doesn't
 
@@ -389,19 +392,18 @@ void ASea::Tick(float Dt)
 	Quiet += Dt;
 
 	// ---- Waterfalls churn up the water, throw drops and hang in a cloud of mist
-	const FViewCull& View = FViewCull::Current(GetWorld());
 	for (const FSeaFall& F : Falls)
 	{
 		const float Far = FVector::Dist(Eye, F.Foot);
 		if (Far > 16000.f) continue;
-		if (!View.CanSpawnFx(F.Foot, F.Width * 0.7f + 450.f)) continue;
 		const bool bLow = F.Foot.Z < Level + 150.f;
 		const FVector Foot(F.Foot.X, F.Foot.Y, FMath::Max(F.Foot.Z, Level));
-		const float Few = 1.f - .6f * FMath::Clamp(Far / 16000.f, 0.f, 1.f);
 		for (int32 k = 0; bLow && k < 3; ++k)
 		{
 			Disturb(Foot + F.Across * FMath::FRandRange(-.5f, .5f) * F.Width + F.Face * FMath::FRandRange(-60.f, 220.f), FVector(900, 0, 0), FMath::FRandRange(60.f, 130.f), FMath::FRandRange(.5f, 1.1f), Dt * 60.f);
 		}
+		if (!View.CanSpawnFx(F.Foot, F.Width * 0.7f + 450.f)) continue;
+		const float Few = 1.f - .6f * FMath::Clamp(Far / 16000.f, 0.f, 1.f);
 		MistDebt += Dt * F.Width * .035f * Few;
 		for (; MistDebt >= 1.f; MistDebt -= 1.f)
 		{
@@ -444,8 +446,9 @@ void ASea::Tick(float Dt)
 
 void ASea::Splash(const FVector& At, const FVector& Along, float Power, int32 Count)
 {
-	if (!FViewCull::Current(GetWorld()).CanSpawnFx(At, 400.f)) return;
+	// Keep water ripples propagating even when the splash happens off-screen so turning toward it never reveals flat water.
 	Disturb(At, FVector(1400.f * Power, 0, 0), 70.f + 70.f * Power, FMath::Min(Power * 1.6f, 2.5f));
+	if (!FViewCull::Current(GetWorld()).CanSpawnFx(At, 400.f)) return;
 	for (int32 i = 0; i < Count; ++i)
 	{
 		FPuff P;

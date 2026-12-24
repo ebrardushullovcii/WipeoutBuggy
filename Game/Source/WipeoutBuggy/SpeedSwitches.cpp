@@ -1137,6 +1137,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Cull off-screen"), 1.f }, { TEXT("Draw all, as before"), 0.f } },
 		[](float V) { FViewCull::bNatureCull = V > 0.5f; });
 
+	AddOpt("CullCutSafe", TEXT("OPT: Fresh live camera & camera-cut bypass for view culling"),
+		{ { TEXT("Cut-safe (live camera)"), 1.f }, { TEXT("Old cached camera"), 0.f } },
+		[](float V) { FViewCull::bCutSafe = V > 0.5f; });
+
 	AddOpt("HideEmpty", TEXT("OPT: Hide idle instance pools & puff fields"),
 		{ { TEXT("Hide after 30 idle frames"), 1.f }, { TEXT("Always visible, as before"), 0.f } },
 		[](float V)

@@ -20,6 +20,7 @@
 #include "SoundBoard.h"
 #include "TankActor.h"
 #include "UnrealClient.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -126,6 +127,7 @@ void ADamFinale::Press(int32 Button)
 void ADamFinale::Look(const FVector& From, const FVector& At, float Fov)
 {
 	ARoundController* PC = Player();
+	const bool bWasCut = bCut;
 	if (bCut) { EyeAt = From; EyeTo = At; bCut = false; }
 	else
 	{
@@ -136,6 +138,7 @@ void ADamFinale::Look(const FVector& From, const FVector& At, float Fov)
 	// The controller has a camera that stands wherever it is told. It moved before the board did, so it gets the new place here as well.
 	PC->Watch = T;
 	if (ACameraActor* Eye = Cast<ACameraActor>(PC->GetViewTarget())) { Eye->SetActorTransform(T); Eye->GetCameraComponent()->SetFieldOfView(Fov); }
+	if (bWasCut) FViewCull::NotifyCameraCut(GetWorld(), 2, true);
 }
 
 bool ADamFinale::CanSkip() const

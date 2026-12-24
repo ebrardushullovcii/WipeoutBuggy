@@ -128,6 +128,9 @@ private:
 	void BeginPanPhase();
 	void SetupPanScene(bool bPerfOff);
 	void TickPan(float Dt);
+	void BeginCutPhase();
+	void SetupCutScene(bool bPerfOff);
+	void TickCut(float Dt);
 	void RequestShotCapture();
 	void OnShotCaptured(int32 InWidth, int32 InHeight, const TArray<FColor>& InPixels);
 	void EvaluateAndSavePair(const FString& InId, const FString& InCategory, int32 InDistMeters, const FIntRect& InTowerBox, const TArray<FColor>& InOn, const TArray<FColor>& InOff, int32 InW, int32 InH, const FString& InNote = FString());
@@ -166,7 +169,7 @@ private:
 	int32 PlayWarmFrames = 0;
 
 	// Look state
-	bool bWantNormal = true, bWantMerged = true, bWantPan = true;
+	bool bWantNormal = true, bWantMerged = true, bWantPan = true, bWantCut = false;
 	TArray<FLookJob> LookJobs;
 	int32 LookJobIdx = -1;
 	int32 LookStage = 0; // 0=build/settle, 1=wait-on, 2=cap-on, 3=wait-off, 4=cap-off
@@ -195,6 +198,20 @@ private:
 	TArray<TArray<FColor>> PanOnFrames;
 	TArray<TArray<FColor>> PanOffFrames;
 	int32 PanImgW = 0, PanImgH = 0;
+
+	// Car-camera 180-deg PlaceAt cut state (tests real BuggyPawn chase camera + pre-physics cache invalidation)
+	bool bInCut = false;
+	int32 CutPass = 0; // 0=on, 1=off
+	int32 CutFrame = 0;
+	int32 CutShotIdx = 0;
+	int32 CutCulledBeforeSnap = 0;
+	FVector CutCarPos = FVector::ZeroVector;
+	FVector CutBackDir = FVector(0.0, -1.0, 0.0);
+	FVector CutFrontDir = FVector(0.0, 1.0, 0.0);
+	FBox CutWorldBox = FBox(ForceInit);
+	TArray<TArray<FColor>> CutOnFrames;
+	TArray<TArray<FColor>> CutOffFrames;
+	int32 CutImgW = 0, CutImgH = 0;
 
 	// Screenshot callback buffer
 	FDelegateHandle ShotHandle;

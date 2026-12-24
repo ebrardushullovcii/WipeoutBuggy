@@ -235,6 +235,11 @@ void ABirds::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
 	if (FSpeedLab::bNoAnimals || Birds.IsEmpty() || ARoundGame::bFreezeVisuals) return;
+	if (APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(this, 0); PlayerPawn && TickPrereqPawn.Get() != PlayerPawn)
+	{
+		AddTickPrerequisiteActor(PlayerPawn);
+		TickPrereqPawn = PlayerPawn;
+	}
 	Dt = FMath::Min(Dt, .05f);
 	Time += Dt;
 

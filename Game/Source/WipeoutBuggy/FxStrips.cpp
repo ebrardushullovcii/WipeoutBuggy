@@ -219,6 +219,20 @@ void AFxStrips::Line(const UObject* Where, const FStrip& Strip, const FVector& T
 
 bool AFxStrips::Look(FStripEye& E) const
 {
+	if (FViewCull::bCutSafe)
+	{
+		const FViewCull& LiveView = FViewCull::Current(GetWorld());
+		if (LiveView.bHasCamera)
+		{
+			E.At = LiveView.Eye;
+			E.Forward = LiveView.Forward;
+			E.Right = LiveView.Right;
+			E.Up = LiveView.Up;
+			E.Wide = FMath::Tan(FMath::DegreesToRadians(FMath::Clamp(float(LiveView.CamFov), 5.f, 170.f) * 0.5f));
+			E.Tall = E.Wide * 9.f / 16.f;
+			return true;
+		}
+	}
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	if (!Cam) return false;
 	const FRotationMatrix M(Cam->GetCameraRotation());

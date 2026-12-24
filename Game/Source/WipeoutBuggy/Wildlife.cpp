@@ -750,11 +750,21 @@ void AWildlife::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
 	if (FSpeedLab::bNoAnimals || !bArt || ARoundGame::bFreezeVisuals) return;
+	if (APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(this, 0); PlayerPawn && TickPrereqPawn.Get() != PlayerPawn)
+	{
+		AddTickPrerequisiteActor(PlayerPawn);
+		TickPrereqPawn = PlayerPawn;
+	}
 	Dt = FMath::Min(Dt, 0.05f);
 	Time += Dt;
 	WindYaw += 1.5f * Dt;
 	Level = ADriveMap::WaterAt(GetWorld());
-	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0)) { Eye = Cam->GetCameraLocation(); Look = Cam->GetCameraRotation().Vector(); }
+	if (FViewCull::bCutSafe)
+	{
+		const FViewCull& LiveView = FViewCull::Current(GetWorld());
+		if (LiveView.bHasCamera) { Eye = LiveView.Eye; Look = LiveView.Forward; }
+	}
+	else if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0)) { Eye = Cam->GetCameraLocation(); Look = Cam->GetCameraRotation().Vector(); }
 	Cars.Reset();
 	for (TActorIterator<APawn> It(GetWorld()); It; ++It) Cars.Add({ It->GetActorLocation(), It->GetVelocity() });
 	if (!Round.IsValid() && Time > NextRound)

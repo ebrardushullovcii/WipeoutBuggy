@@ -411,10 +411,17 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 {
 	if (Crowd.Kinds.IsEmpty() || Crowd.Kinds[0].Looks.IsEmpty()) return;
 
+	const FViewCull& CamCull = FViewCull::Current(Crowd.GetWorld());
 	FVector Eye = FVector::ZeroVector;
 	FVector EyeFwd = FVector::ForwardVector;
 	bool bHaveCam = false;
-	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(&Crowd, 0))
+	if (FViewCull::bCutSafe && CamCull.bHasCamera)
+	{
+		Eye = CamCull.Eye;
+		EyeFwd = CamCull.Forward;
+		bHaveCam = true;
+	}
+	else if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(&Crowd, 0))
 	{
 		Eye = Cam->GetCameraLocation();
 		EyeFwd = Cam->GetCameraRotation().Vector();
@@ -426,7 +433,6 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const bool bCullFar = FSpeedLab::bCullFarAway;
 	const double FarCutoffSq = double(FSpeedLab::FarCutoffCm) * double(FSpeedLab::FarCutoffCm);
 	const double NearScale = (double)FMath::Max(FSpeedSwitches::CrowdNear, 0.1f);
-	const FViewCull& CamCull = FViewCull::Current(Crowd.GetWorld());
 	const bool bDoCrowdCull = FViewCull::bCrowdCull && CamCull.bValid;
 
 	for (ACrowd::FKind& K : Crowd.Kinds) for (ACrowd::FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();

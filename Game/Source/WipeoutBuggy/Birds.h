@@ -62,6 +62,7 @@ private:
 	TArray<FTransform> UpBuf, DownBuf;
 	TArray<float> FlyDataBuf, SitDataBuf;
 	TArray<TWeakObjectPtr<APawn>> CachedPawns;
+	TWeakObjectPtr<APawn> TickPrereqPawn;
 	float PawnRefreshAt = -10.f;
 	bool bFlyAllCulled = false, bSitAllCulled = false;
 	UPROPERTY() TObjectPtr<ASea> Sea;

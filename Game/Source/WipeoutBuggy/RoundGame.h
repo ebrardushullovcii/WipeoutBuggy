@@ -393,6 +393,7 @@ private:
 	void CarLanded(const struct FBuggyLanding& L, float Earned);
 
 	UPROPERTY() TObjectPtr<ABuggyPawn> Buggy;
+	TWeakObjectPtr<ABuggyPawn> TickPrereqBuggy;
 	UPROPERTY() TObjectPtr<ACrowd> Surfers;
 	UPROPERTY() TObjectPtr<AFxField> Effects;
 	UPROPERTY() TObjectPtr<ATankActor> WaterTank;

@@ -49,6 +49,7 @@
 #include "TowerActor.h"
 #include "TowerAct.h"
 #include "TowerArt.h"
+#include "ViewCull.h"
 #include "Camera/PlayerCameraManager.h"
 #include "TunePanel.h"
 #include "WeaponKraken.h"
@@ -102,6 +103,7 @@ void ARoundGame::BeginPlay()
 	// 0 is a brand new car, 1 has about two thirds of its upgrades, 2 has them all.
 	if (int32 Upgraded = 0; FParse::Value(FCommandLine::Get(), TEXT("CarStage="), Upgraded)) SetStage(Upgraded);
 	Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (Buggy) { AddTickPrerequisiteActor(Buggy); TickPrereqBuggy = Buggy; }
 	Surfers = GetWorld()->SpawnActor<ACrowd>();
 	{ const FLoadBook::FStep Its(TEXT("effects")); Effects = GetWorld()->SpawnActor<AFxField>(); }
 	for (TActorIterator<ATankActor> It(GetWorld()); It; ++It) WaterTank = *It;
@@ -382,6 +384,7 @@ void ARoundGame::Tick(float Dt)
 	Super::Tick(Dt);
 	const FFrameCost::FScope Cost(FFrameCost::Rest);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (Buggy && TickPrereqBuggy.Get() != Buggy) { AddTickPrerequisiteActor(Buggy); TickPrereqBuggy = Buggy; }
 	if (bSetup) if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning)
 	{
 		const FName Had = CarInfo.StartingWeapon; // weapons stay for the rest of the round
@@ -417,43 +420,16 @@ void ARoundGame::Tick(float Dt)
 		View.bFarTick = (FarTick != LastTowerFarTick);
 		LastTowerMidTick = MidTick;
 		LastTowerFarTick = FarTick;
-		// Read live camera directly from RoundController::Watch / BuggyPawn so instant 180-deg cuts wake sleeping towers on frame 0 and work in -nullrhi.
-		const ARoundController* Ctrl = Cast<ARoundController>(UGameplayStatics::GetPlayerController(this, 0));
-		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
-		FVector CamLoc = FVector::ZeroVector;
-		FRotator CamRot = FRotator::ZeroRotator;
-		double CamFov = 70.0;
-		bool bGotCam = false;
-		if (Ctrl && Ctrl->Watch.IsSet() && !bBuilding)
+		// Share the fresh live camera snapshot with FViewCull so instant cuts wake sleeping towers on frame 0 and never lag a frame behind BuggyPawn.
+		const FViewCull& LiveCull = FViewCull::Current(GetWorld());
+		if (LiveCull.bHasCamera)
 		{
-			CamLoc = Ctrl->Watch->GetLocation();
-			CamRot = Ctrl->Watch->GetRotation().Rotator();
-			CamFov = 70.0;
-			bGotCam = true;
-		}
-		else if (Ctrl && Buggy && Ctrl->GetViewTarget() == Buggy)
-		{
-			const FTransform CarCam = Buggy->CameraPlace();
-			CamLoc = CarCam.GetLocation();
-			CamRot = CarCam.GetRotation().Rotator();
-			CamFov = double(Buggy->CameraFov());
-			bGotCam = true;
-		}
-		else if (Cam)
-		{
-			CamLoc = Cam->GetCameraLocation();
-			CamRot = Cam->GetCameraRotation();
-			CamFov = double(Cam->GetFOVAngle());
-			bGotCam = true;
-		}
-		if (bGotCam)
-		{
-			const FRotationMatrix RotMat(CamRot);
-			View.CamLoc = CamLoc;
-			View.CamForward = RotMat.GetScaledAxis(EAxis::X);
-			View.CamRight = RotMat.GetScaledAxis(EAxis::Y);
-			View.CamUp = RotMat.GetScaledAxis(EAxis::Z);
-			const double HalfH = FMath::DegreesToRadians(FMath::Clamp(CamFov, 40.0, 140.0) * 0.5);
+			View.CamLoc = LiveCull.Eye;
+			View.CamForward = LiveCull.Forward;
+			View.CamRight = LiveCull.Right;
+			View.CamUp = LiveCull.Up;
+			View.bCameraCut = LiveCull.bCameraCut;
+			const double HalfH = FMath::DegreesToRadians(FMath::Clamp(LiveCull.CamFov, 40.0, 140.0) * 0.5);
 			const double TanHalfFovH = FMath::Max(FMath::Tan(HalfH), 0.1);
 			View.TanHalfH = TanHalfFovH * 1.35;
 			View.TanHalfV = View.TanHalfH * 0.80;

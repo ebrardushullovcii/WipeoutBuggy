@@ -28,6 +28,7 @@
 #include "TowerActor.h"
 #include "TowerArt.h"
 #include "UnrealClient.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -113,6 +114,7 @@ void AProofTest::Begin(const FString& InMode)
 			bWantNormal = true;
 			bWantMerged = false;
 			bWantPan = false;
+			bWantCut = false;
 		}
 		else
 		{
@@ -122,6 +124,7 @@ void AProofTest::Begin(const FString& InMode)
 			bWantNormal = LowerParts.Contains(TEXT("normal")) || LowerParts == TEXT("all");
 			bWantMerged = LowerParts.Contains(TEXT("merged")) || LowerParts == TEXT("all");
 			bWantPan = LowerParts.Contains(TEXT("pan")) || LowerParts == TEXT("all");
+			bWantCut = LowerParts.Contains(TEXT("cut")) || LowerParts == TEXT("all");
 		}
 		IFileManager::Get().MakeDirectory(*(OutDir / TEXT("pairs")), true);
 		IFileManager::Get().MakeDirectory(*(OutDir / TEXT("compare")), true);
@@ -230,6 +233,7 @@ void AProofTest::Tick(float Dt)
 			return;
 		}
 		if (bInPan) TickPan(Dt);
+		else if (bInCut) TickCut(Dt);
 		else if (LookJobIdx < 0)
 		{
 			BuildLookJobs();
@@ -970,6 +974,7 @@ void AProofTest::StartLookJob()
 	if (++LookJobIdx >= LookJobs.Num())
 	{
 		if (bWantPan) BeginPanPhase();
+		else if (bWantCut) BeginCutPhase();
 		else FinishLook();
 		return;
 	}
@@ -1457,7 +1462,9 @@ void AProofTest::TickPan(float Dt)
 				const FString Note = FString::Printf(TEXT("post-snap frame %d (culled_before_snap=%d)"), FIdx, PanCulledBeforeSnap);
 				EvaluateAndSavePair(FString::Printf(TEXT("Pan_180_f%d"), FIdx), TEXT("pan"), 68, Box, PanOnFrames[FIdx], PanOffFrames[FIdx], PanImgW, PanImgH, Note);
 			}
-			FinishLook();
+			bInPan = false;
+			if (bWantCut) BeginCutPhase();
+			else FinishLook();
 			return;
 		}
 	}
@@ -1483,6 +1490,179 @@ void AProofTest::TickPan(float Dt)
 	++PanFrame;
 }
 
+// ---- Real car-camera 180-deg PlaceAt cut check (reproduces PR 255 #3: stale pre-physics FViewCull cache + car cut)
+
+void AProofTest::BeginCutPhase()
+{
+	bInCut = true;
+	CutPass = 0;
+	CutOnFrames.Reset();
+	CutOffFrames.Reset();
+	SetupCutScene(false);
+}
+
+void AProofTest::SetupCutScene(bool bPerfOff)
+{
+	ARoundGame::bFreezeVisuals = false;
+	ApplyProofOff(bPerfOff);
+	FMath::SRandInit(TestSeed);
+	FMath::RandInit(TestSeed);
+
+	ARoundGame::Mode = "Normal";
+	Round->SetDifficulty("Hard");
+	Round->Restart();
+	Round->bEndlessHealth = true;
+	ALootField::StaySeconds = 0.1f;
+	Round->Xp = 50000000;
+	FMerged::bAnyRound = true;
+	FMerged::bFree = false;
+	Round->SkipTo(FMath::Min(8, Round->WaveCount()));
+
+	const FVector2f TankPos = Round->Map().Tank;
+	const float TankZ = Round->Crowd()->Ground(TankPos, 3000.f);
+	const TArray<FTowerSite>& Sites = Round->Map().Sites;
+	TArray<int32> Order;
+	for (int32 Idx = 0; Idx < Round->Map().OwnSites; ++Idx) Order.Add(Idx);
+	Order.Sort([&Sites, TankPos](int32 A, int32 B)
+	{
+		return FVector2f::DistSquared(FVector2f(Sites[A].Where.X, Sites[A].Where.Y), TankPos)
+			 < FVector2f::DistSquared(FVector2f(Sites[B].Where.X, Sites[B].Where.Y), TankPos);
+	});
+
+	static const FName CutTypes[] = { "WaterCannon", "GiantFan", "LightningTower", "Freezer", "Lighthouse", "Whirlpool", "Decoy", "Signpost" };
+	FVector SumLoc = FVector::ZeroVector;
+	int32 BuiltCount = 0;
+	FBox ClusterBox(ForceInit);
+	for (int32 K = 0; K < Order.Num() && BuiltCount < 8; ++K)
+	{
+		const int32 SiteIdx = Order[K];
+		FName Kind = CutTypes[BuiltCount % UE_ARRAY_COUNT(CutTypes)];
+		if (!Round->CanBuild(SiteIdx, Kind)) Kind = CutTypes[BuiltCount % 4];
+		if (!Round->CanBuild(SiteIdx, Kind)) continue;
+		ATowerActor* Built = Round->Build(SiteIdx, Kind);
+		if (!Built) continue;
+		MaxOutTower(Built, BuiltCount % 2, 6, 2);
+		SumLoc += Built->GetActorLocation();
+		ClusterBox += Built->GetActorLocation() + FVector(-1400.0, -1400.0, 0.0);
+		ClusterBox += Built->GetActorLocation() + FVector(1400.0, 1400.0, 2400.0);
+		++BuiltCount;
+	}
+	Round->LinkTowers();
+	const FVector ClusterMid = BuiltCount > 0 ? (SumLoc / double(BuiltCount)) : FVector(TankPos.X, TankPos.Y, TankZ);
+	CutWorldBox = ClusterBox.IsValid ? ClusterBox : FBox(ClusterMid - FVector(3000.0), ClusterMid + FVector(3000.0));
+
+	// Spawn 60 deterministic surfers along the roads near the tank/cluster so surfers fill the cut view alongside the sleeping towers.
+	FRandomStream LocalDice(TestSeed + 199);
+	const TArray<FRoad>& Roads = Round->Map().Roads;
+	if (Roads.Num() > 0)
+	{
+		for (int32 SIdx = 0; SIdx < 60; ++SIdx)
+		{
+			const int32 RIdx = SIdx % Roads.Num();
+			const FRoad& Rd = Roads[RIdx];
+			const float Along = FMath::Clamp(Rd.Length() * (0.55f + 0.40f * float(SIdx % 12) / 12.f), 5.f, FMath::Max(Rd.Length() - 10.f, 6.f));
+			Round->Crowd()->Spawn("Surfer", RIdx, Along, float(LocalDice.FRandRange(-350.f, 350.f)), 6.f, 1.f);
+		}
+	}
+
+	// Real car chase camera: clear Watch override, park facing 180 deg away from the cluster/surfers.
+	CutCarPos = ClusterMid + FVector(0.0, -5200.0, 250.0);
+	CutBackDir = FVector(0.0, -1.0, 0.0);
+	CutFrontDir = FVector(0.0, 1.0, 0.0);
+	Car->bAutoDrive = true;
+	Car->AutoInput = FBuggyInput();
+	Car->AutoInput.bDrift = true;
+	Car->PlaceAt(CutCarPos, CutBackDir, 0.f, true);
+
+	if (ARoundController* Ctrl = Player())
+	{
+		if (Ctrl->Screens()) Ctrl->Screens()->SetVisibility(EVisibility::Hidden);
+		Ctrl->Watch.Reset();
+		Ctrl->SetViewTarget(Car);
+	}
+
+	CutFrame = 0;
+	CutShotIdx = 0;
+	UE_LOG(LogTemp, Display, TEXT("ProofTest cut: pass %s started (%d towers, %d surfers, car chase camera)"),
+		bPerfOff ? TEXT("OFF") : TEXT("ON"), BuiltCount, Round->Crowd()->Alive());
+}
+
+void AProofTest::TickCut(float Dt)
+{
+	if (bCapturePending)
+	{
+		ARoundGame::bFreezeVisuals = true;
+		return;
+	}
+	ARoundGame::bFreezeVisuals = false;
+	if (bCaptureReady)
+	{
+		bCaptureReady = false;
+		CutImgW = CapturedW;
+		CutImgH = CapturedH;
+		if (CutShotIdx == 0)
+		{
+			const FViewCull& SnapNow = FViewCull::Current(GetWorld());
+			const FTransform CarCam = Car->CameraPlace();
+			const double DistErr = SnapNow.bHasCamera ? FVector::Dist(SnapNow.Eye, CarCam.GetLocation()) : -1.0;
+			const double AngErr = SnapNow.bHasCamera ? FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(SnapNow.Forward, CarCam.GetUnitAxis(EAxis::X)), -1.0, 1.0))) : -1.0;
+			UE_LOG(LogTemp, Display, TEXT("ProofTest cut: pass %s f0 camera check | bCutSafe=%d bCameraCut=%d dist_err=%.1f cm ang_err=%.2f deg"),
+				CutPass == 0 ? TEXT("ON") : TEXT("OFF"), FViewCull::bCutSafe ? 1 : 0, SnapNow.bCameraCut ? 1 : 0, DistErr, AngErr);
+		}
+		if (CutPass == 0) CutOnFrames.Add(MoveTemp(CapturedPixels));
+		else CutOffFrames.Add(MoveTemp(CapturedPixels));
+		++CutShotIdx;
+		if (CutShotIdx >= 3)
+		{
+			if (CutPass == 0)
+			{
+				CutPass = 1;
+				SetupCutScene(true);
+				return;
+			}
+			const int32 NumCut = FMath::Min(CutOnFrames.Num(), CutOffFrames.Num());
+			const FTransform CarCam = Car->CameraPlace();
+			const FIntRect Box = ProjectBoxToScreen(CarCam, double(Car->CameraFov()), CutImgW, CutImgH, CutWorldBox);
+			for (int32 FIdx = 0; FIdx < NumCut; ++FIdx)
+			{
+				const FString Note = FString::Printf(TEXT("car PlaceAt 180-deg cut frame %d (culled_before_snap=%d)"), FIdx, CutCulledBeforeSnap);
+				EvaluateAndSavePair(FString::Printf(TEXT("CarCut_180_f%d"), FIdx), TEXT("cut"), 52, Box, CutOnFrames[FIdx], CutOffFrames[FIdx], CutImgW, CutImgH, Note);
+			}
+			bInCut = false;
+			FinishLook();
+			return;
+		}
+	}
+
+	constexpr int32 BackFrames = 90;
+	if (CutFrame < BackFrames)
+	{
+		if (ARoundController* Ctrl = Player())
+		{
+			Ctrl->Watch.Reset();
+			if (Ctrl->GetViewTarget() != Car) Ctrl->SetViewTarget(Car);
+		}
+		if (CutFrame == BackFrames - 1 && CutPass == 0)
+		{
+			int32 Culled = 0;
+			for (const ATowerActor* Tow : Round->AllTowers()) if (Tow && Tow->IsVisualCulled()) ++Culled;
+			CutCulledBeforeSnap = Culled;
+			UE_LOG(LogTemp, Display, TEXT("ProofTest cut: frame %d before PlaceAt cut, culled towers = %d/%d"), CutFrame, Culled, Round->AllTowers().Num());
+		}
+		++CutFrame;
+		return;
+	}
+
+	if (CutFrame == BackFrames)
+	{
+		// Deliberately prime FViewCull in TG_PrePhysics before BuggyPawn::Tick moves the camera (reproduces AGeyser / PR 255 #3 stale cache).
+		(void)FViewCull::Current(GetWorld());
+		Car->PlaceAt(CutCarPos, CutFrontDir, 0.f, true);
+	}
+	RequestShotCapture();
+	++CutFrame;
+}
+
 void AProofTest::FinishLook()
 {
 	ARoundGame::bFreezeVisuals = false;
@@ -1502,7 +1682,7 @@ void AProofTest::FinishLook()
 	{
 		const FLookMetric& M = LookMetrics[Idx];
 		if (!M.bSavedCompare) continue;
-		if (Idx < TopN || M.Category == TEXT("pan") || M.Category == TEXT("shadow"))
+		if (Idx < TopN || M.Category == TEXT("pan") || M.Category == TEXT("shadow") || M.Category == TEXT("cut"))
 		{
 			const FString Src = OutDir / TEXT("compare") / (M.Id + TEXT("_compare.png"));
 			const FString Dst = OutDir / TEXT("worst") / FString::Printf(TEXT("%03d_%s_compare.png"), Idx + 1, *M.Id);

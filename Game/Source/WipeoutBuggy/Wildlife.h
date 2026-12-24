@@ -161,6 +161,7 @@ private:
 	FWildPose ShowPose;
 	UPROPERTY() TObjectPtr<ASea> Sea;
 	TWeakObjectPtr<ARoundGame> Round;
+	TWeakObjectPtr<APawn> TickPrereqPawn;
 	FRandomStream Dice;
 };
 

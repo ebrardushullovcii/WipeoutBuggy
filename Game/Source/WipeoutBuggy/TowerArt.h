@@ -32,6 +32,7 @@ struct FTowerView
 	double LodDistScale = 1.0;
 	uint64 Frame = 0;
 	bool bHasCam = false;
+	bool bCameraCut = false;
 	/** Synchronized time-based cadence ticks (20 Hz mid / 10 Hz far) so throttled towers don't stutter at high FPS or beat against FightBeat. */
 	bool bMidTick = true;
 	bool bFarTick = true;

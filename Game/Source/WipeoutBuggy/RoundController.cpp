@@ -21,6 +21,7 @@
 #include "Items.h"
 #include "Misc/App.h"
 #include "TunePanel.h"
+#include "ViewCull.h"
 #include "Widgets/SInvalidationPanel.h"
 #include "Widgets/SViewport.h"
 #include "Widgets/SWeakWidget.h"
@@ -305,12 +306,34 @@ void ARoundController::MoveView(float Dt)
 	if (!Car || !Sky) return;
 	if (Watch.IsSet() && !bBuild)
 	{
+		const FTransform OldSkyTf = Sky->GetActorTransform();
+		const bool bTargetSwitched = GetViewTarget() != Sky;
 		Sky->SetActorTransform(Watch.GetValue());
 		Sky->GetCameraComponent()->SetFieldOfView(70.f);
-		if (GetViewTarget() != Sky) SetViewTarget(Sky);
+		if (bTargetSwitched) SetViewTarget(Sky);
+		if (bTargetSwitched
+			|| FVector::DistSquared(OldSkyTf.GetLocation(), Watch->GetLocation()) > FMath::Square(400.0)
+			|| FVector::DotProduct(OldSkyTf.GetUnitAxis(EAxis::X), Watch->GetUnitAxis(EAxis::X)) < 0.965)
+		{
+			FViewCull::NotifyCameraCut(GetWorld(), 2, true);
+		}
 		return;
 	}
-	if (Lift <= 0.f) { if (GetViewTarget() != GetPawn()) SetViewTarget(GetPawn()); return; }
+	if (Lift <= 0.f)
+	{
+		if (GetViewTarget() != GetPawn())
+		{
+			const FTransform OldSkyTf = Sky->GetActorTransform();
+			const FTransform CarCamTf = Car->CameraPlace();
+			SetViewTarget(GetPawn());
+			if (FVector::DistSquared(OldSkyTf.GetLocation(), CarCamTf.GetLocation()) > FMath::Square(400.0)
+				|| FVector::DotProduct(OldSkyTf.GetUnitAxis(EAxis::X), CarCamTf.GetUnitAxis(EAxis::X)) < 0.965)
+			{
+				FViewCull::NotifyCameraCut(GetWorld(), 2, true);
+			}
+		}
+		return;
+	}
 	FVector Focus; float Distance, Yaw; FVector2f Shift;
 	Panel->BuildView(Focus, Distance, Yaw, Shift);
 	if (Lift < 0.06f) { SkyAt = Focus; SkyDistance = Distance; SkyShift = Shift; }

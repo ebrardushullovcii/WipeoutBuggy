@@ -187,6 +187,10 @@ namespace EnginePicture
 			[] { return FViewCull::bNatureCull; },
 			[](bool bOn) { FViewCull::bNatureCull = bOn; }).EveryCar();
 
+		P.Switch(TEXT("Camera-cut safe view culling"), "EngCullCutSafe",
+			[] { return FViewCull::bCutSafe; },
+			[](bool bOn) { FViewCull::bCutSafe = bOn; }).EveryCar();
+
 		P.Switch(TEXT("Hide idle instance pools"), "EngHideEmpty",
 			[] { return FViewCull::bHideEmptyPools; },
 			[](bool bOn) { FViewCull::bHideEmptyPools = bOn; }).EveryCar();

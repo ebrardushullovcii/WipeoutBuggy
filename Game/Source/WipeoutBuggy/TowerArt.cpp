@@ -95,6 +95,12 @@ ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool
 	const bool bBehind = Fwd < -InRadiusCm;
 	const bool bOutside = bBehind || (Right > Fwd * TanHalfH + InRadiusCm) || (Up > Fwd * TanHalfV + InRadiusCm);
 
+	if (bCameraCut)
+	{
+		InOutWasCulled = false;
+		return ETowerStep::StepSync;
+	}
+
 	if (bForceUpdate)
 	{
 		InOutWasCulled = false;
