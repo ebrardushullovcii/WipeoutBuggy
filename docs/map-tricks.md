@@ -28,7 +28,7 @@ The code files are in `Game/Source/WipeoutBuggy`. Nothing has to be placed in a 
 git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-maps-code/hooks.patch
 ```
 
-It's made for `next` at `e3ba7107` and fits `4dfb11a4` too. Everything builds without it. The tricks then run without what they need from other files:
+It's made for `next` at `e3ba710b` and fits `4dfb11a4` too. Everything builds without it. The tricks then run without what they need from other files:
 
 | File | What the patch adds | Without it |
 |---|---|---|
