@@ -44,11 +44,6 @@ namespace EnemiesPage
 		P.Number(TEXT("Time a chain takes to close"), TEXT("%"), "ChainTime", 10, 40, 300, 0, [] { return FChainRings::CloseTime * 100.0; }, [](double V) { FChainRings::CloseTime = V / 100.0; }).Starts(100);
 		P.Number(TEXT("How fast a chain runs up at most"), TEXT("x"), "ChainSprint", 0.5, 1, 8, 1, [] { return FChainRings::Sprint; }, [](double V) { FChainRings::Sprint = V; }).Starts(4);
 		P.Switch(TEXT("Rubber shrugs off small hits"), "RubberOn", [] { return FNewerEnemies::bRubber; }, [](bool b) { FNewerEnemies::bRubber = b; });
-		P.Number(TEXT("Gets through kitchen armor without any upgrades"), TEXT("%"), "ArmorLeast", 5, 0, 100, 0, [] { return FNewerEnemies::ArmorLeast() * 100.0; }, [](double V)
-		{
-			// The number from the table isn't kept, so later changes there still count.
-			FNewerEnemies::ArmorShare = FMath::IsNearlyEqual(float(V / 100.0), FGameData::Get().Rule("ArmorLeast"), 0.001f) ? -1.f : float(V / 100.0);
-		}).Starts(FGameData::Get().Rule("ArmorLeast") * 100.0);
 		P.Switch(TEXT("Tough surfers wear their gear"), "ToughGear", [] { return FEnemyDress::bGear; }, [](bool b) { FEnemyDress::bGear = b; });
 	}, [](UWorld* W) { return Round(W) != nullptr && FNewerEnemies::Get() != nullptr; });
 }

@@ -5,6 +5,7 @@
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
+#include "FrameCost.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/PackageName.h"
@@ -84,6 +85,7 @@ void AGeyser::Puff(int32 Count, float Power)
 void AGeyser::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AGeyser_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
 	Cooldown -= Dt;
 	Burst = FMath::Max(Burst - Dt * 0.9f, 0.f);

@@ -82,7 +82,7 @@ The plan left these open. They're the simplest choice each time, and the numbers
 
 The owner's idea from 23 December 2026: once in a while, something on the map collects all the XP. A magnet already exists as an effect, so this is a vacuum cleaner. His name is **Dustin**, he wears goggles and a swim ring, and his model is in [art/finds/dustin](../art/finds/dustin/README.md).
 
-**This is new since the rest of this page, and Unreal has never compiled it either.**
+**Nobody has seen him in the game yet.** The game's own test robot met him in rounds on all three maps, [without Unreal](harness.md) and without pictures. A first version compiled in Unreal 5.9.
 
 1. **He comes from wave 3 on.** Each wave he has a 40% chance. After a visit he rests for three waves. That makes two or three visits in 15 waves, never two close together, and you can't know when.
 2. **He falls from the sky 5 to 30 seconds into the wave** and lands beside a road that's already open. Never near the tank, near you, on a tower's square or close to a chest, and only on flat, dry ground that surfers can walk on, so a car gets there too. A pink light, his face on the minimap and an arrow show where.

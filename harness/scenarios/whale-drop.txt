@@ -1,0 +1,14 @@
+# Both sides have the whale from the start. How much weaker does it have to be?
+name: The whale drop
+difficulty: Hard
+waves: 5-10
+xp: 600
+weapon: WhaleDrop 3
+rounds: 40
+
+[as it is]
+[70% of the damage]
+set: weapon_levels.WhaleDrop_*.Damage = *0.7
+[smaller too]
+set: weapon_levels.WhaleDrop_*.Damage = *0.7
+set: weapon_levels.WhaleDrop_*.Radius = *0.75

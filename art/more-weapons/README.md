@@ -128,7 +128,7 @@ The first four share one 2048 colour map and one 2048 roughness/metal map (green
 | `Meteor` | 0.9 m radius | 1.3 to 1.5 looks best |
 | `Trail_*` | 4 m wide, 2 m long, for Radius 2 | X only: Radius ÷ 2 |
 | `BeatRing` | 8 m reach, around the car | Reach ÷ 8 |
-| `DiscoBall` | 10 m reach, shell 1 m in radius, 5.2 m up | Reach ÷ 10 |
+| `DiscoBall` | 10 m reach, shell 1 m in radius, 5.2 m up | Reach ÷ 10. The game draws the dancer smaller and higher, and only `Disco_Beams` that wide |
 | `HarpoonDog` | 1.9 m long | 1 |
 | `OctoArm` | 9 m reach, swatter 2 m in radius | Reach ÷ 9 |
 | `UFO` | 2.8 m across, the claw comes down 3 m | 1 |

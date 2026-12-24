@@ -394,7 +394,7 @@ def make_screens():
         if who == 'nana-nitro': continue
         shutil.copy(f, os.path.join(CACHE, 'photos', f'photo-{who}.png')); texture(os.path.join(CACHE, 'photos', f'photo-{who}.png'), dest, 'photo'); n += 1
     # The other cars, from the side for the garage and in full for the driver page.
-    for car in ('motorcycle', 'monster-truck', 'tow-truck', 'ice-cream-truck'):
+    for car in ('motorcycle', 'monster-truck', 'tow-truck', 'ice-cream-truck', 'lawnmower', 'bumper-car', 'swan-boat', 'dragster', 'stretch-limo'):
         for shot, name in (('side', 'side-'), ('hero', 'photo-')):
             f = f'{ART}/{car}/renders/{shot}.png'
             if not os.path.exists(f): continue
@@ -434,5 +434,6 @@ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_weapons.py'), encoding='utf
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_finds.py'), encoding='utf8').read(), 'build_finds.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_tricks.py'), encoding='utf8').read(), 'build_tricks.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_items.py'), encoding='utf8').read(), 'build_items.py', 'exec'))
+exec(compile(open(os.path.join(ROOT, 'Tools', 'build_bosses.py'), encoding='utf8').read(), 'build_bosses.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_enemies.py'), encoding='utf8').read(), 'build_enemies.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_haze.py'), encoding='utf8').read(), 'build_haze.py', 'exec'))

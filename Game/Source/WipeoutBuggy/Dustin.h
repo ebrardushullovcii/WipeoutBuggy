@@ -84,8 +84,8 @@ private:
 
 	TArray<FPlace> Gone;
 	TArray<FFlow> Flow;
-	/** Of the visit that is on: seconds since the touch, the stars at the start, and the XP that is in. Payout is what is still less than one XP. */
-	float FlowAge = 0.f, Got = 0.f, Payout = 0.f, Bump = 0.f, SoundRest = 0.f;
+	/** Of the visit that is on: seconds since the touch, the stars at the start and the XP that is in. */
+	float FlowAge = 0.f, Got = 0.f, Bump = 0.f, SoundRest = 0.f;
 	int32 FlowStart = 1, Visits = 0, Shown = 0;
 	float LastGot = 0.f;
 	FRandomStream Dice;

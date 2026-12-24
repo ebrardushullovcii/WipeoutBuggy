@@ -1,6 +1,6 @@
 Name,Points,PerWhat,What
-RoundPlayed,0,round,Also when you lose. Only after clearing wave 1
-WaveCleared,16,wave,Also when you lose
+RoundPlayed,60,round,Also when you lose. Only after clearing wave 1
+WaveCleared,8,wave,Also when you lose
 MidBoss,40,boss,
 EndBoss,80,boss,
 Win,100,round,

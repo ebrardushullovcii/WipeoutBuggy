@@ -99,15 +99,8 @@ def make_weapons():
     if os.path.exists(charms): shutil.copy(charms, os.path.join(DATA, 'aerial_places.json'))
     big = os.path.join(CACHE, 'weapons', 'chest-big.png'); shutil.copy(os.path.join(ART, 'screens', 'img', 'props', 'chest.png'), big); texture(big, '/Game/Art/Screens', 'ui')
     shutil.copy(os.path.join(src, 'props.json'), DATA)
-    # Two lists of places on the car. Only the newer one says which parts of the older one are in the way, and the game asks both ways round.
-    places, last = (json.load(open(os.path.join(ART, d, 'places.json'), encoding='utf8')) for d in ('more-weapons', 'last-weapons'))
-    places['parts'].update(last['parts'])
-    for part, p in places['parts'].items():
-        for i, place in enumerate(p['places'], 1):
-            for other in place['blocked_by']:
-                name, k = other.rsplit(' ', 1); back = places['parts'].get(name, {}).get('places', [])[int(k) - 1:int(k)]
-                for b in back:
-                    if f'{part} {i}' not in b['blocked_by']: b['blocked_by'].append(f'{part} {i}')
+    # Two lists of places on the car, and the weapons that came later, see extra_places.py.
+    places = extra_places.buggy(ART)
     json.dump(places, open(os.path.join(DATA, 'weapon_places.json'), 'w', encoding='utf8'), separators=(',', ':'))
     say('weapons', len(files), 'pieces,', new, 'new,', len(mats), 'materials')
 

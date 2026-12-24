@@ -1,0 +1,5 @@
+# The cars with the garage at about two thirds. More cars join this list once their code is in the game.
+name: The three cars that are in the game
+waves: 1-7
+rounds: 24
+sweep: car = Buggy | Motorcycle | MonsterTruck

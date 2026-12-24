@@ -422,7 +422,7 @@ private:
 		Show(Cloth(B.Cloth), "Spare_Vanish", At, Falls + 0.2f, 0.2f);
 		Say("spare_vanish", B.At);
 		Show("FlipFlops", NAME_None, At, Falls + 2.f, 0.4f);
-		if (FSurfer* S = Crowd().Surfers.FindByPredicate([&B](const FSurfer& O) { return O.Id == B.Id; })) S->GoneAt = FMath::Min(S->GoneAt, Crowd().Clock());
+		if (FSurfer* S = Crowd().Find(B.Id, true)) S->GoneAt = FMath::Min(S->GoneAt, Crowd().Clock());
 	}
 
 	/** TAKE ONE! For everybody under a sheet there is one less on the pile, and the sign sinks with it. It rocks along with the ironing board. */

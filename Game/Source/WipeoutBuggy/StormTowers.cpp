@@ -183,7 +183,9 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 	float D = Stat("Damage");
 	TSet<int32> Done;
 	const bool bHuge = Stat("Damage") > 600.f;
-	for (int32 j = 0; j <= FMath::RoundToInt(Stat("Jumps")) && S; ++j)
+	const int32 Jumps = FMath::RoundToInt(Stat("Jumps"));
+	const float JumpRange = Stat("JumpRange", 8.f) * 100.f;
+	for (int32 j = 0; j <= Jumps && S; ++j)
 	{
 		Done.Add(S->Id);
 		const bool bWet = Now < S->WetUntil;
@@ -199,8 +201,16 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 			for (FSurfer* K : C->Gather(FVector2f(At.X, At.Y), Stat("ShockRadius") * 100.f)) if (K->Id != Id) C->Hurt(*K, X * Stat("ShockShare"), Me);
 		}
 		FSurfer* Next = nullptr;
-		float Best = FMath::Square(Stat("JumpRange", 8.f) * 100.f);
-		for (FSurfer& K : C->Surfers) if (!K.bDead && !Done.Contains(K.Id)) if (const float Q = FVector::DistSquared2D(K.Pos, At); Q < Best) { Best = Q; Next = &K; }
+		if (j < Jumps && JumpRange > 0.f)
+		{
+			float Best = FMath::Square(JumpRange);
+			C->Near(FVector2f(At.X, At.Y), JumpRange, [&](FSurfer& K)
+			{
+				if (Done.Contains(K.Id)) return;
+				const float Q = FVector::DistSquared2D(K.Pos, At);
+				if (Q < Best || (Next && Q == Best && &K < Next)) { Best = Q; Next = &K; }
+			});
+		}
 		From = Up(At, 90.f); S = Next; D *= 0.9f;
 	}
 	Round->Noise(bHuge ? "LightningBig" : "Lightning", Stand());

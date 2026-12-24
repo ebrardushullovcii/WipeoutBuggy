@@ -88,9 +88,14 @@ for name, look in LOOKS.items():
     # The land fills the plate up to its cream line, with the same round corners.
     qx, qy = np.maximum(np.maximum(x0 + R - px, px - (x1 - R)), 0), np.maximum(np.maximum(y0 + R - py, py - (y1 - R)), 0)
     cover = ((np.hypot(qx, qy) <= R) & (px > x0) & (px < x1) & (py > y0) & (py < y1)).reshape(H, S, W, S).mean((1, 3))[..., None]
-    im = im.reshape(H, S, W, S, 3).mean((1, 3)); o = plate.copy()
     # The wood between the cream line and the dark frame gets the map's own colour. Pixels on an edge get their share of it.
     ring = np.zeros((H, W), bool); ring[50:634, 50:754] = True; ring[y0 + R:y1 - R, x0:x1] = False; ring[y0:y1, x0 + R:x1 - R] = False
-    share = np.clip((plate[..., 2] - plate[..., 0]) / (blue[2] - blue[0]), 0, 1)[..., None] * ring[..., None]; o[..., :3] = np.clip(plate[..., :3] + share * (tint - blue), 0, 255)
-    o[..., :3] = o[..., :3] * (1 - cover) + im * cover
-    write_png(f'{out}/minimap-{name.lower()}.png', np.clip(o + .5, 0, 255).astype(np.uint8))
+    share = np.clip((plate[..., 2] - plate[..., 0]) / (blue[2] - blue[0]), 0, 1)[..., None] * ring[..., None]
+    def save(canvas, path):
+        o = plate.copy(); o[..., :3] = np.clip(plate[..., :3] + share * (tint - blue), 0, 255)
+        o[..., :3] = o[..., :3] * (1 - cover) + canvas.reshape(H, S, W, S, 3).mean((1, 3)) * cover
+        write_png(path, np.clip(o + .5, 0, 255).astype(np.uint8))
+    save(im, f'{out}/minimap-{name.lower()}.png')
+    if name == 'Dam' and full > -99:
+        lake = im.copy(); lake[on & (zz < full)] = blue
+        save(lake, f'{out}/minimap-dam-lake.png')

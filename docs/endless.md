@@ -28,7 +28,7 @@ The code is written but not hooked in yet, see [endless-code.md](endless-code.md
 
 ### Towers
 11. **Every type you've unlocked** can be built, not only the four you brought.
-12. **Sell or move a tower between waves and get all its XP back:** building, all its upgrades, and the 1,500 XP of a merge. What Clamantha's coupon saved doesn't come back.
+12. **Sell or move a tower between waves and get all the XP back that you spent on it:** building, the upgrades you paid for, and the 1,500 XP of a merge. Free upgrades and what Clamantha's coupon saved don't come back, or selling and building again would make XP out of nothing.
 13. **Both paths can reach tier 6,** at normal prices. A tower's own bar still ends after eight upgrades, so the last four always cost XP.
 14. **Looks:** the tower keeps the shape of its first finished path and gets a gold crown. No new models.
 
@@ -90,12 +90,12 @@ Reactions start **only in endless**, so normal rounds and their balance stay as 
 
 | State | Weapons | Towers |
 |---|---|---|
-| Wet | PersonalWave, SharkPack, GiantOctopus, WhaleDrop, SunscreenSlick, Tsunami, Kraken | WaterCannon, Whirlpool |
+| Wet | PersonalWave, SquirtGun, SharkPack, GiantOctopus, WhaleDrop, SunscreenSlick, Tsunami, Kraken, FireBrigade | WaterCannon, Whirlpool |
 | Cold | FrostExhaust, SlipAndSlide | Freezer |
-| Hot | FireTrail, MeteorLanding, LaserHeadlights, FireTornado, MeteorShower | Lighthouse |
+| Hot | FireTrail, PopcornCannon, MeteorLanding, LaserHeadlights, FireTornado, MeteorShower | Lighthouse |
 | Zappy | LightningLink, LoudSpeakers, DiscoBall, StormGrid, DanceFloor | LightningTower |
 | Floaty | TornadoDrift, UFO, BubbleBlower, BlackHoleDrain, SeagullSwarm, Sharknado, AlienAbduction | GiantFan, RampTower |
-| Bonked | BeachBall, CoconutMortar, RubberDuckArmy, BoomerangSurfboard, GhostCars, RoofTower, HarpoonChain, SawWheels, CrabCrew, InflatableFlamingo, Pinball, GhostArmy, NuclearDucks, CrabBombers, FlamingoBlender, and ramming | Decoy, LifeguardPost |
+| Bonked | BeachBall, FlipFlopLauncher, CoconutMortar, RubberDuckArmy, BoomerangSurfboard, GhostCars, RoofTower, HarpoonChain, SawWheels, CrabCrew, InflatableFlamingo, Pinball, GhostArmy, NuclearDucks, CrabBombers, FlamingoBlender, DriveIn, and ramming | Decoy, LifeguardPost |
 
 These states are separate from today's wet, frozen and burning, so the freezer, storm and burning rules don't change.
 

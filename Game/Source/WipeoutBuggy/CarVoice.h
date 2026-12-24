@@ -2,6 +2,9 @@
 
 #include "CoreMinimal.h"
 
+/** Tells the F1 pages of the newest cars that a car can say how many gears it has. */
+#define WB_CAR_GEARS 1
+
 /** One sound file, as plain samples. */
 struct FSoundClip
 {
@@ -27,4 +30,6 @@ struct FCarVoice
 	float Fires(float Rpm) const { return FiresBase + FiresPerRpm * Rpm; }
 	/** By the car's name in data/cars.csv. Null when it has no recordings, like the buggy, whose engine EngineSound.cpp makes itself. */
 	static TSharedPtr<const FCarVoice, ESPMode::ThreadSafe> Of(FName Car);
+	/** How many gears you hear, from the last column of engines.csv. 0 is none: the engine just follows the speed. The F1 menu changes it. Only for the game's own thread. */
+	static float& Gears(FName Car);
 };

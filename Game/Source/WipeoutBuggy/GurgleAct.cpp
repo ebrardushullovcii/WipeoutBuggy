@@ -151,7 +151,7 @@ private:
 	struct FDrain { int32 Id; FVector To; float Time, Size; };
 	struct FGeyser { UStaticMeshComponent* Mesh = nullptr; FVector At = FVector::ZeroVector; float Time = 0.f; bool bOn = false; };
 
-	FSurfer* Find(int32 Id) const { return C->Surfers.FindByPredicate([Id](const FSurfer& S) { return S.Id == Id && !S.bDead; }); }
+	FSurfer* Find(int32 Id) const { return C->Find(Id); }
 	FVector Head() const { return T.GetActorLocation() + FVector(0, 0, 900); }
 	/** From Double flush on there are two of them. */
 	FVector Mouth() const { return A >= 3 ? Spot(bRight ? "C3_Tongue_R" : "C3_Tongue_L") : B >= 3 ? Spot("P3_Grid") : Spot("GU_Tongue"); }
@@ -312,6 +312,7 @@ private:
 		if (!bPlace || S.Mood != ESurferMood::Walk || S.Info->bFlies) return;
 		const FRoad& Road = R.Map().Roads[S.Road];
 		S.Along = Road.Closest(To, S.Along, 15.f);
+		C->MarkRoadDirty();
 		if (Road.Side.Num()) S.Off = FVector2f::DotProduct(To - Road.At(S.Along), Road.Side[FMath::Clamp(FMath::RoundToInt(S.Along), 0, Road.Side.Num() - 1)]);
 	}
 
@@ -341,7 +342,7 @@ private:
 		for (FDrain& D : Drains)
 		{
 			D.Time += Dt;
-			FSurfer* S = C->Surfers.FindByPredicate([&D](const FSurfer& X) { return X.Id == D.Id; });
+			FSurfer* S = C->Find(D.Id, true);
 			if (!S || !S->bDead) { D.Time = 9.f; continue; }
 			// Round the plughole and gone.
 			const float Q = FMath::Min(D.Time / 0.6f, 1.f), Turned = D.Time * 9.f;

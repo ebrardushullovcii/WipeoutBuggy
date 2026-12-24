@@ -82,7 +82,7 @@ const FIXES = [ // the words of load.mjs -> how to fix it
   [/no enemy (\S+)$/, m => didYouMean(m[1], names('enemies'))], [/no driver (\S+)$/, m => didYouMean(m[1], names('drivers'))], [/no tower (\S+)$/, m => didYouMean(m[1], names('towers'))],
   [/no boss (\S+)$/, m => didYouMean(m[1], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))], [/no weapon (\S+)$/, m => didYouMean(m[1], names('weapons'))],
   [/unknown boss$/, (m, r) => ['MidBoss', 'EndBoss'].filter(c => r && !names('enemies').includes(r[c])).map(c => `${c} "${r[c]}" isn't in enemies. ${didYouMean(r[c], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))}`).join(' ')], [/unknown kind$/, () => 'Kind is Race, Tower or Driver.'],
-  [/no pattern (\S+)$/, m => didYouMean(m[1], ['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost'])],
+  [/no pattern (\S+)$/, m => didYouMean(m[1], ['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost', 'Spray', 'Jet', 'Chain'])],
   [/cells, expected/, () => 'Every row needs as many commas as the first line. Put a text with a comma in it between "quotes".'], [/is used twice$/, () => 'Give one of them another name.'],
   [/^missing (\S+) (\S+) (\d)/, m => `Add the row ${m[1]}_${m[2]}_${m[3]} to tower_upgrades. Every path in towers needs tiers 1 to 6.`],
   [/^no numbers for (\S+) (\S+) (\d)/, m => `Add at least one row for ${m[1]}, ${m[2]}, ${m[3]} to tower_stats, or the upgrade does nothing.`],
@@ -141,7 +141,7 @@ for (const [t, rows] of Object.entries(d)) {
     const cells = rows.filter(r => r[c] !== undefined), of = kind => cells.filter(r => typeof r[c] === kind).length, numbers = of('number') > cells.length / 2, flags = of('boolean') > cells.length / 2;
     for (const r of cells) {
       const v = r[c];
-      if (numbers && !(t === 'balance_before' && (c === 'Before' || c === 'Now'))) need(typeof v === 'number' && Number.isFinite(v), at(t, r), v === '' ? `${c} is empty. The game would read 0.` : `${c} is "${v}", but this column has numbers.`, 'Write a number, with a point for decimals.');
+      if (numbers) need(typeof v === 'number' && Number.isFinite(v), at(t, r), v === '' ? `${c} is empty. The game would read 0.` : `${c} is "${v}", but this column has numbers.`, 'Write a number, with a point for decimals.');
       else if (flags) need(typeof v === 'boolean', at(t, r), `${c} is "${v}".`, 'Write True or False, exactly like that.');
       if (typeof v !== 'string') continue;
       need(v === v.trim(), at(t, r), `${c} has a space at the start or end.`, 'Remove it.');
@@ -292,7 +292,7 @@ else {
   const groups = new Set(soundRows.map(s => s.Group.toLowerCase())), group = (t, r, g) => { if (!groups.has(g.toLowerCase())) missing(t, r, `It has no sounds: art/sound/sounds.csv has no Group "${g}".`, 'Add them, or use this DisplayName as their Group.'); };
   for (const t of table('towers')) group('towers', t, t.DisplayName); for (const c of table('cars')) group('cars', c, c.Name === 'Buggy' ? 'Buggy' : `Car: ${c.DisplayName.toLowerCase()}`); for (const e of table('enemies')) if (e.Kind === 'Boss') group('enemies', e, `Boss: ${e.DisplayName.toLowerCase()}`);
   // What the game's code plays: an event from the list in SoundBoard.cpp, which may only name sounds that exist, or a sound by its own name.
-  const cues = /Cues\(\)\s*\{([\s\S]*?)\n\t\}/.exec(code['SoundBoard.cpp'] ?? '')?.[1];
+  const cues = /Cues\(\)\s*\{([\s\S]*?)\n\t\}/.exec(code['SoundBoard.cpp'] ?? '')?.[1]?.replace(/#include "(\w+\.inl)"/g, (_, f) => code[f] ?? '');
   if (!cues) skipped.push('which sounds the game plays, because Cues() in SoundBoard.cpp looks different now');
   else {
     for (const [, n] of cues.matchAll(/TEXT\("(\w+)"\)/g)) need(sound.has(n), 'Game/Source/WipeoutBuggy/SoundBoard.cpp', `It plays "${n}", which isn't in art/sound/sounds.csv.`, typo(n, sound.keys()) ? `Did you mean "${typo(n, sound.keys())}"?` : 'Add the sound, or play another one.');
@@ -311,12 +311,5 @@ for (const m of table('maps')) {
   need(print(grid) === ok.grid, `data/${name}`, "It isn't the grid that passed the check for steep ground.", again);
   const file = path.join(ROOT, ok.map); if (!fs.existsSync(file)) skipped.push(`whether ${ok.map} is the map that was checked for steep ground, because it isn't there`);
   else need(print(file) === ok.mapFile, ok.map, 'It has changed since its ground was checked for steep places.', again);
-}
-
-// ---------------------------------------------------------------- the numbers from before the balancing
-for (const b of table('balance_before')) {
-  const r = row(b.Table, b.Row), again = 'Run node sim/balance-before.mjs. It writes this table again and keeps the reasons.';
-  need(r && b.Column in r, at('balance_before', b), `There's no ${b.Column} of ${b.Row} in ${b.Table}.`, again); if (!r || !(b.Column in r)) continue;
-  need(String(r[b.Column]) === String(b.Now), at('balance_before', b), `${b.Table} says ${r[b.Column]} now, not ${b.Now}.`, again); need(b.Why, at('balance_before', b), 'It has no reason.', 'Write in a few words why the number changed.');
 }
 finish();

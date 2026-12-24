@@ -1,0 +1,15 @@
+# The rounds that also exist from the real game. "harness.py real" makes the files for a new comparison.
+name: Like the real robot
+waves: test
+like the game's robot: yes
+rounds: 40
+
+[Medium, mixed]
+[Hard, mixed]
+difficulty: Hard
+[Hard, car]
+difficulty: Hard
+player: car
+[Hard, tower]
+difficulty: Hard
+player: tower

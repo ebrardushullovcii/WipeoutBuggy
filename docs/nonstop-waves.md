@@ -2,7 +2,7 @@
 
 The owner's wish from 23 December 2026: the waves start on their own, one after the other, and nobody has to press a button. Starting them yourself stays as a setting.
 
-**Not compiled in Unreal, and nobody has played it.** A normal compiler read the code with stand-ins for the engine.
+**Nobody has played it yet.** The game's own test robot played 12 whole rounds on all three maps with it, [without Unreal](harness.md). A first version compiled in Unreal 5.9.
 
 ## The rule
 
@@ -42,7 +42,7 @@ The owner's wish from 23 December 2026: the waves start on their own, one after 
 
 - **For players:** Settings, Comfort, "Next wave": by itself, or when I say so.
 - **F1, page Round:** on or off, both times, how many may be left, whether it waits for a boss, and starting the next wave right now.
-- **The numbers:** `NonstopFirstSeconds`, `NonstopNextSeconds` and `NonstopShareLeft` in [rules.csv](../data/rules.csv). The simulation reads them too. `NONSTOP=10/20 node sim/balance.mjs` tries 10 seconds and 20%, and `NONSTOP=off` is the old way with a break and full repairs.
+- **The numbers:** `NonstopFirstSeconds`, `NonstopNextSeconds` and `NonstopShareLeft` in [rules.csv](../data/rules.csv). The simulation reads the last two. Its option `nonstop: {rest: 10, left: 0.2}` tries 10 seconds and 20%, and `nonstop: false` waits for the last surfer.
 
 ## Try these first
 

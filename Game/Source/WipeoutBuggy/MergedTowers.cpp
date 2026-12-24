@@ -139,6 +139,7 @@ namespace MergedTowers
 		Round.Xp -= Cost;
 		if (AEndless* Endless = AEndless::Of(&Round)) Endless->AddWorth(Tower, Cost); // comes back when this half is sold
 		++Round.News.Paid;
+		if (!FMerged::bFree && !FMerged::bAnyRound) Round.GiveSticker(Becomes.Name, Becomes.DisplayName); // not for trying things out
 		return true;
 	}
 

@@ -41,8 +41,8 @@ S=measure('finish',{'Race derby • FINISH':(1500,(38.4,3.4,19.3)),'Finish • t
 N={'Timber face 3':(10000,(80,28,27)),'Spillway • curtain 2':(1500,(52,7,17)),'River • spillway':(7500,(231,54,0)),'Spillway • weir':(10500,(74,24,31)),'Spillway • drains':(5000,(54,9,9)),'Spillway jury • trestle':(1100,(10,11,8.2)),'Spillway • jury':(6500,(9.5,10,6.5))}
 S=measure('spillway',N)
 for n in S:ok(n+': solid only if it should be',bool(SOLID.search(n.lower()))==('trestle' in n))
-seen('spillway',S,flying);A=np.concatenate([points(*S[n]) for n in S]);x,y,z=A.T;path=np.interp(y,[-30,0,3.2,22.7,26,60],[-2.8,-.15,-.15,-8.45,-8.45,-17.6]);q=A[(abs(x)<30)&(y>-30)&(y<60)&(z>path)]
-ok('nothing over the road, the lip, the gap or the landing, 30 m to each side',len(q)==0,'highest %.2f m at the lip, %.2f m at the far side'%tuple(z[(abs(x)<30)&(y>a)&(y<b)].max() for a,b in ((0,4),(20,27))))
+seen('spillway',S,flying);A=np.concatenate([points(*S[n]) for n in S]);x,y,z=A.T;path=np.interp(y,[-30,0,3.2,16.7,20,60],[-2.8,-.15,-.15,-6.85,-6.85,-17.6]);q=A[(abs(x)<30)&(y>-30)&(y<60)&(z>path)]
+ok('nothing over the road, the lip, the gap or the landing, 30 m to each side',len(q)==0,'highest %.2f m at the lip, %.2f m at the far side'%tuple(z[(abs(x)<30)&(y>a)&(y<b)].max() for a,b in ((0,4),(14,21))))
 # ---- track: the last plain spots
 G='Dam derby • gate';BIG=[f'{n} {k+1}' for n,m in (('Slope rocks',8),('Hill grass',4),('Road edge',8)) for k in range(m)]
 T={'Kick 4 • deck':(2400,(31,31,6)),'Kick 4 • trim':(1400,(31,31,6)),'Course sign':(4000,(10.2,1.6,10)),'Course sign.001':(3200,(9.6,1.6,9.6)),'PASS_Post':(150,(.29,.29,1.86)),G:(800,(3.1,27.1,35.5)),'Dam gate • winches':(3200,(3.4,27.8,5)),'LOCK • rising barrier':(560,(1.3,21.1,8.8)),'Dam sign':(500,(.4,17.1,2.7)),'Open Pipe • planks':(4600,(240,240,9)),**{n:(26000,(1600,1600,90)) for n in BIG}}

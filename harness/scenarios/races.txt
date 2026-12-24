@@ -1,0 +1,18 @@
+# Both races with three kinds of drivers, against all seven rivals.
+name: Who wins the races
+race: SaltRush
+rounds: 40
+
+[Salt Rush, average]
+[Salt Rush, careful]
+player: careful
+[Salt Rush, good]
+player: good
+[Pipe Dream, average]
+race: PipeDream
+[Pipe Dream, careful]
+race: PipeDream
+player: careful
+[Pipe Dream, good]
+race: PipeDream
+player: good

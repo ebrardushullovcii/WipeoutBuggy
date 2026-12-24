@@ -30,10 +30,10 @@ public:
 	bool CanUpgrade(int32 Path) const;
 	int32 Price(int32 Path) const;
 	void Upgrade(int32 Path);
-	/** Reads its numbers again, with the upgrades it has. */
-	void TakeNumbers();
 	/** XP from its own fighting. */
 	void Feed(float Xp);
+	/** A full bar becomes a free upgrade. What's left over, and what it earns while that one waits, counts for the next. */
+	void FillBar();
 	float BarSize() const;
 	bool Every(FName Key, float Seconds);
 	/** The foghorn: shoots again at once, and everything it does now and then comes so much earlier. */
@@ -105,6 +105,8 @@ public:
 		TObjectPtr<USceneComponent> Part;
 		/** Tiers this part shows at, as path A times ten plus path B. Empty for towers whose modules decide. */
 		TArray<int32> When;
+		/** Shows at the tower's tiers, or holds something that does. The others don't have to turn. */
+		bool bSeen = true;
 	};
 	TArray<FPiece> Pieces;
 
@@ -121,8 +123,10 @@ private:
 	struct FBolt { FVector From, To; float Width, Seconds, Time; int32 Seed; FLinearColor Color; };
 	TArray<FGust> Gusts;
 	TArray<FBolt> Bolts;
+	/** Reused target lists so range and beam queries don't allocate a fresh array every step. */
+	TArray<FSurfer*> Targets, BeamHits;
 	FSurfer* Locked() const;
-	TArray<FSurfer*> Line(const FSurfer& To, float Length, float Width) const;
+	void Line(const FSurfer& To, float Length, float Width, TArray<FSurfer*>& Out) const;
 	void AimAt(const FVector& P);
 	FVector Muzzle() const;
 	bool Clear(float Dt);

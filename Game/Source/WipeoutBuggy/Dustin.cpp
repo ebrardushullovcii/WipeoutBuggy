@@ -166,7 +166,7 @@ void FDustin::AddFlow(const FVector& From, float Xp, float Arrives)
 void FDustin::Fetch(ARoundGame& Game)
 {
 	Flow.Reset();
-	FlowAge = Got = Payout = Bump = SoundRest = 0.f;
+	FlowAge = Got = Bump = SoundRest = 0.f;
 	++Visits;
 	struct FFrom { FVector At; float Xp; double Far; };
 	TArray<FFrom> All;
@@ -209,6 +209,7 @@ void FDustin::MoveFlow(ARoundGame& Game, float Dt)
 {
 	const FVector To = Hose(Game);
 	int32 Came = 0;
+	float In = 0.f;
 	for (int32 i = Flow.Num() - 1; i >= 0; --i)
 	{
 		FFlow& F = Flow[i];
@@ -216,7 +217,7 @@ void FDustin::MoveFlow(ARoundGame& Game, float Dt)
 		if (A <= 0.f) continue;
 		if (A >= 1.f)
 		{
-			Got += F.Xp; Payout += F.Xp; ++Came;
+			In += F.Xp; ++Came;
 			Flow.RemoveAtSwap(i);
 			continue;
 		}
@@ -228,9 +229,8 @@ void FDustin::MoveFlow(ARoundGame& Game, float Dt)
 		F.At = F.From + Line * (A * A) + FVector(0, 0, FMath::Min(Far * 0.16, 1300.) * FMath::Sin(A * PI)) + (Across * FMath::Cos(Turn) + Over * FMath::Sin(Turn)) * Wide;
 	}
 	if (!Came) return;
-	const int32 Whole = FMath::FloorToInt(Payout);
-	Payout -= Whole;
-	Game.TakeStars(Whole, Came);
+	Got += In;
+	Game.TakeStars(In, Came);
 	Bump = 1.f;
 	if (SoundRest <= 0.f)
 	{
@@ -302,8 +302,7 @@ void FDustin::Advance(ARoundGame& Game, float Dt)
 		Game.Arms()->Loops.FindOrAdd("mother_vacuum_loop") = State == EState::Sucks ? 1.f : 0.f;
 		if (State == EState::Sucks && Flow.IsEmpty())
 		{
-			if (Payout > 0.f) Game.TakeStars(FMath::RoundToInt(Payout), 0);
-			Payout = 0.f; LastGot = Got;
+			LastGot = Got;
 			Game.Arms()->Loops.FindOrAdd("mother_vacuum_loop") = 0.f;
 			Set(EState::Burps);
 			Game.Noise2D("DustinBurp");
@@ -398,10 +397,10 @@ void FDustin::Draw(ARoundGame& Game, FPropArt& Art)
 	{
 		// Like a balloon that somebody let go: up, around, and smaller and smaller.
 		const float A = FMath::Clamp(Age / FlySeconds, 0.f, 1.f), Turn = Age * (5.f + 5.f * A) + Yaw, Loop = 620.f * FMath::Min(Age * 1.5f, 1.f) * (1.f - 0.4f * A);
-		const FVector Where = Pos + Go * Age + FVector(FMath::Cos(Turn) * Loop - FMath::Cos(Yaw) * Loop, FMath::Sin(Turn) * Loop - FMath::Sin(Yaw) * Loop, 700.f * Age + 700.f * Age * Age + 260.f * FMath::Sin(Age * 8.f) * FMath::Min(Age, 1.f));
+		const FVector At = Pos + Go * Age + FVector(FMath::Cos(Turn) * Loop - FMath::Cos(Yaw) * Loop, FMath::Sin(Turn) * Loop - FMath::Sin(Yaw) * Loop, 700.f * Age + 700.f * Age * Age + 260.f * FMath::Sin(Age * 8.f) * FMath::Min(Age, 1.f));
 		const FQuat Spin = FQuat(FVector(FMath::Cos(Turn), FMath::Sin(Turn), 0), FMath::Sin(Age * 9.f) * 1.1f) * FQuat(FVector::UpVector, Turn) * Turned;
-		Show("Dustin_Fly", Age, FTransform(Spin, Where, FVector(FMath::Lerp(Got > 0.f ? Swollen() * OnCarSize : OnGround, 0.45f, A) * Big)));
-		Fx->Puff(Where, 70.f * (1.f - A), Air, 0.45f, 0.5f);
+		Show("Dustin_Fly", Age, FTransform(Spin, At, FVector(FMath::Lerp(Got > 0.f ? Swollen() * OnCarSize : OnGround, 0.45f, A) * Big)));
+		Fx->Puff(At, 70.f * (1.f - A), Air, 0.45f, 0.5f);
 		break;
 	}
 	case EState::Shows:
@@ -432,7 +431,7 @@ void FDustin::Save(FJsonObject& Into) const
 	Put(*O, TEXT("comesIn"), ComesIn);
 	// What is on its way to him right now is as good as in.
 	float Owed = 0.f;
-	if (IsSucking()) { Owed = Payout; for (const FFlow& F : Flow) Owed += F.Xp; }
+	if (IsSucking()) for (const FFlow& F : Flow) Owed += F.Xp;
 	if (Owed > 0.f) Put(*O, TEXT("owed"), Owed);
 	if (IsWaiting()) { Put(*O, TEXT("x"), Pos.X); Put(*O, TEXT("y"), Pos.Y); Put(*O, TEXT("z"), Pos.Z); Put(*O, TEXT("left"), FMath::Max(Left, 1.f)); }
 	TArray<TSharedPtr<FJsonValue>> List;
@@ -455,7 +454,7 @@ void FDustin::Load(ARoundGame& Game, const FJsonObject& From)
 	constexpr double Far = 1000000.0;
 	LastWave = FMath::RoundToInt32(Read(O, TEXT("lastWave"), 0., 100000.)); Rolled = FMath::RoundToInt32(Read(O, TEXT("rolled"), 0., 100000.));
 	ComesIn = float(Read(O, TEXT("comesIn"), -1., 60.));
-	if (const float Owed = float(Read(O, TEXT("owed"), 0., 100000.)); Owed > 0.f) Game.TakeStars(FMath::RoundToInt(Owed), 0);
+	if (const float Owed = float(Read(O, TEXT("owed"), 0., 100000.)); Owed > 0.f) Game.TakeStars(Owed, 0);
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (O.TryGetArrayField(TEXT("faded"), List)) for (const TSharedPtr<FJsonValue>& V : *List)
 	{
@@ -543,9 +542,9 @@ FString FDustin::Told(const ARoundGame& Game) const
 
 FString FDustin::ToldXp(const ARoundGame& Game) const
 {
-	float Lies = 0.f, Faded = 0.f;
+	float Lies = 0.f, Lost = 0.f;
 	for (const FXpDrop& D : Game.Stars()) if (D.Fly < 0.f) Lies += D.Xp;
-	for (const FPlace& P : Gone) Faded += P.Xp;
-	const FString Now = FString::Printf(TEXT("%d XP: %d lie there, %d of %d faded"), FMath::RoundToInt(Lies + Faded * Tuned(TEXT("DustinFadedShare"))), FMath::RoundToInt(Lies), FMath::RoundToInt(Faded * Tuned(TEXT("DustinFadedShare"))), FMath::RoundToInt(Faded));
+	for (const FPlace& P : Gone) Lost += P.Xp;
+	const FString Now = FString::Printf(TEXT("%d XP: %d lie there, %d of %d faded"), FMath::RoundToInt(Lies + Lost * Tuned(TEXT("DustinFadedShare"))), FMath::RoundToInt(Lies), FMath::RoundToInt(Lost * Tuned(TEXT("DustinFadedShare"))), FMath::RoundToInt(Lost));
 	return Visits ? Now + FString::Printf(TEXT(". Last time %d"), FMath::RoundToInt(LastGot)) : Now;
 }

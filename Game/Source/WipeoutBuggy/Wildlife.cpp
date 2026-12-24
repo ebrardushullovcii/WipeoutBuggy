@@ -7,6 +7,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "FrameCost.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
@@ -744,6 +745,7 @@ void AWildlife::Think(FAnimal& A, float Dt)
 void AWildlife::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AWildlife_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
 	if (!bArt) return;
 	Dt = FMath::Min(Dt, 0.05f);

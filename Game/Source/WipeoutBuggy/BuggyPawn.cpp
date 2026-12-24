@@ -18,6 +18,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Finds.h"
+#include "FrameCost.h"
 #include "FxStrips.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
@@ -305,6 +306,7 @@ void ABuggyPawn::ReadInput(float Dt)
 void ABuggyPawn::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ABuggyPawn_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Buggy);
 	Super::Tick(Dt);
 	ReadInput(Dt);
 	TArray<FBuggyLanding> Landed;
@@ -985,7 +987,9 @@ void ABuggyPawn::MakeNoise(float Dt)
 	const FBuggyInput& In = bAutoDrive ? AutoInput : Wanted;
 	const float Speed = State.Velocity.Size() * 0.01f;
 	// Three fake gears, so the note climbs and drops as you speed up.
-	const float Gear = FMath::Fmod(FMath::Min(Speed, T.TopSpeed * 0.999f) / T.TopSpeed * 3.f, 1.f);
+	// Electricity, pedals and a very polite automatic have no gears you could hear.
+	const float Gears = FCarVoice::Gears(Shape->Name), Fast = FMath::Min(Speed, T.TopSpeed * 0.999f) / T.TopSpeed;
+	const float Gear = Gears < 1.f ? Fast : FMath::Fmod(Fast * Gears, 1.f);
 	const bool bAir = State.GroundedWheels == 0;
 	const float Revs = bAir ? 0.55f + 0.45f * FMath::Abs(In.Throttle) : 0.18f + 0.5f * Gear + 0.32f * Speed / T.TopSpeed;
 	Sound->Rpm = FMath::FInterpTo(Sound->Rpm.load(), FMath::Clamp(Revs, 0.f, 1.35f), Dt, 7.f);

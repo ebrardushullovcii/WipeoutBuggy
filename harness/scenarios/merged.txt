@@ -1,0 +1,13 @@
+# Two finished towers, side by side or as one merged tower.
+name: Is merging worth it
+difficulty: Hard
+waves: 9-12
+xp: 0
+player: mixed, towers 0
+tower: WaterCannon 6/2 at 47.6 135.4
+tower: Freezer 6/2 at 60.4 122.6
+rounds: 24
+
+[two towers]
+[merged]
+merge: 1 and 2

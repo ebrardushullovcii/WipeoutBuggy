@@ -1,8 +1,6 @@
 // The rubber surfer, the leader and the tough ones: what they shrug off and what they carry. The chain is in ChainRings.cpp.
 #include "NewerEnemies.h"
-#include "Arsenal.h"
 #include "Crowd.h"
-#include "MergedTowers.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 
@@ -77,26 +75,8 @@ void FNewerEnemies::Advance(float Dt)
 	}
 }
 
-float FNewerEnemies::ArmorLeast() { return ArmorShare >= 0.f ? ArmorShare : FMath::Clamp(FGameData::Get().Rule("ArmorLeast"), 0.f, 1.f); }
-
-/** Pots and pans are the reason to finish towers and weapons: the more upgrades, the more gets through. */
-float FNewerEnemies::ThroughArmor(const FDamageFrom& From) const
-{
-	float Done = 1.f; // ramming, tricks, thrown things and merged ones always get through
-	if (From.IsCar())
-	{
-		const FLoadout& Load = Round->Arms()->Load;
-		const FWeaponInfo* W = Load.Weapon(From.Weapon);
-		const int32 Level = Load.WeaponLevel(From.Weapon);
-		if (W && !W->bSuper && Level > 0 && From.Item.IsNone()) Done = (Level - 1) / FMath::Max(FGameData::Get().Rule("WeaponMaxLevel") - 1.f, 1.f);
-	}
-	else if (const ATowerActor* T = Round->Tower(From.Tower); T && !MergedTowers::IsMerged(*T)) Done = FMath::Max(T->Tier[0], T->Tier[1]) / FMath::Max(FGameData::Get().Rule("ArmorTier"), 1.f);
-	return FMath::Lerp(ArmorLeast(), 1.f, FMath::Clamp(Done, 0.f, 1.f));
-}
-
 float FNewerEnemies::Takes(FSurfer& S, float Damage, const FDamageFrom& From)
 {
-	if (S.Info->Name == KitchenName) return Damage * ThroughArmor(From);
 	if (From.IsCar() || S.Info->Name != RubberName || !bRubber) return Damage;
 	if (S.bWashed)
 	{

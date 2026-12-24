@@ -4,29 +4,21 @@
 
 The numbers are in [data](../data/README.md) and the simulation is in `sim`. All results come from simulated players, not real ones.
 
-## Newest: the balancing of 23 December
-
-**[balance-proposal.md](balance-proposal.md) has all of it:** about 30 towers by the end of a map, half of the work for the car, up to 700 surfers at once and rounds you can lose. The goals are in [balance-goals.md](balance-goals.md), every changed number with its old value and reason in [balance_before.csv](../data/balance_before.csv), and F1 switches between both on its page Balance.
-
-**The tables further down are from before this.** They come from the older simulation in `sim`, which is still good for quick comparisons. For whether a round can be won, the harness (`harness` folder, pull request 189) counts, because it runs the game's own code. With numbers in between it won 33 of 100 rounds on medium where `sim` said 73.
-
 ## Dustin, the XP vacuum
 
-[Dustin](surprises-code.md#dustin) collects all the XP on the map and a tenth of what had already faded. Average player on medium on the coast, new car, nonstop waves, 100 simulated rounds each:
+[Dustin](surprises-code.md#dustin) collects all the XP on the map and a tenth of what had already faded. Average player on medium on the coast, new car, waves that [come by themselves](nonstop-waves.md), 100 simulated rounds each:
 
 | For each round | Without him | With him |
 |---|---:|---:|
-| XP from kills | 9,343 | 9,053 |
-| XP from stars the player picks up | 4,646 | 4,588 |
-| XP from Dustin | | **989** |
-| He comes, and gets reached | | 2.1 and 1.6 times |
-| **Rounds won** | 64 of 100 | 59 of 100 |
+| XP from kills | 3,219 | 3,271 |
+| XP from stars the player picks up | 1,807 | 1,792 |
+| XP from Dustin | | **286** |
+| He comes, and gets reached | | 2.5 and 2.3 times |
+| **Rounds won** | 33 of 100 | 32 of 100 |
 
-**One visit brings about 610 XP, and he makes up about 7% of a round's XP.** Luck moves the wins by about 5 points each, so the 5 between them say little.
+**One visit brings about 120 XP, and he makes up about 5% of a round's XP.** He doesn't change how many rounds are won. The balance with many more surfers (pull request 182) pays about three times as much XP. There he brought about 7%, so his numbers fit both.
 
-He brought back half of the faded XP at first. With the many more surfers so much fades that this would be over 20% of a round's XP, and picking up stars yourself would hardly matter.
-
-`DUSTIN=off node sim/balance.mjs` leaves him out, and `DUSTIN=1` brings back all of it.
+He brought back half of the faded XP at first. With the many more surfers that would be over 20% of a round's XP, and picking up stars yourself would hardly matter.
 
 ## The buggy: new, today and full
 
@@ -491,7 +483,7 @@ The most at one moment on hard, with a full buggy and 15 weapons. In 95 of 100 r
 | 14 | 321 / 365 | 93 / 105 | 39 / 52 | 121 / 131 | 15 | 9 |
 | 15 | 346 / 355 | 97 / 103 | 41 / 45 | 126 / 139 | 15 | 9 |
 
-- **Plan for 450 surfers.** No new ones land above that (`MostEnemiesAlive`), but bursting carriers can push it a little higher. Endless mode will get there.
+- **Plan for 700 surfers.** No new ones land above that (`MostEnemiesAlive`), but bursting carriers can push it a little higher. Endless mode will get there.
 - **From the car,** about 110 are in view. Only about 50 are close enough to need full detail.
 - **In the building view** all of them can be visible at once, but the game is paused then.
 - **Towers:** simulated players stop at 15. The map has 35 squares, so somebody will fill them all.

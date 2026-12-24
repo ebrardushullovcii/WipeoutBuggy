@@ -1,0 +1,13 @@
+# One finished tower against the same crowd, for one minute. The car does nothing. Compare "beaten" and the damage.
+name: Which path of the water cannon is stronger
+waves: 9-9
+player: idle
+seconds: 60
+rounds: 20
+wave 9: 60 SurferNoodles in groups of 10 on road 1 from 0 over 10
+wave 9: 3 TowerBreaker on road 1 from 5 over 5
+
+[Flood]
+tower: WaterCannon 6/2 on square 6
+[Pressure]
+tower: WaterCannon 2/6 on square 6

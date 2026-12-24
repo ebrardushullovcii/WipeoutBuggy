@@ -2,6 +2,7 @@
 #include "BuildRules.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
+#include "Finds.h"
 #include "GameData.h"
 #include "MergedTowers.h"
 #include "RoundController.h"
@@ -91,6 +92,7 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, 
 		if (FVector::Dist2D(T->GetActorLocation(), Out.Where) < Room || (T->Site && FVector::Dist2D(T->Site->Where, Out.Where) < Room)) return No(TEXT("Too close to another tower"));
 	}
 	if (Round.Crowd()->Special.IsCastle(At, 900.f)) return No(TEXT("A sandcastle is in the way"));
+	if (const AFinds* Finds = AFinds::Of(&Round); Finds && Finds->IsTaken(At, bVan ? 950.f : 600.f)) return No(TEXT("Something is in the way"));
 	for (const FRoad& R : Map.Roads)
 	{
 		if (FVector2f::Distance(R.Points[0], At) < FromShips * 100.f) return No(TEXT("Too close to where surfers land"));
@@ -141,7 +143,7 @@ namespace BuildPage
 		P.Number(TEXT("Distance to where surfers land"), TEXT("m"), "BuildFromShip", 5, 0, 80, 0, [] { return FBuildRules::FromShips; }, [](double V) { FBuildRules::FromShips = V; }).Starts(25);
 		P.Number(TEXT("How uneven the ground may be"), TEXT("m"), "BuildUneven", 0.5, 0.5, 8, 1, [] { return FBuildRules::Uneven; }, [](double V) { FBuildRules::Uneven = V; }).Starts(5);
 		P.Switch(TEXT("Surfers go around towers"), "CrowdTowers", [] { return ACrowd::bAroundTowers; }, [](bool b) { ACrowd::bAroundTowers = b; });
-		P.Number(TEXT("Most towers in a round"), TEXT(""), "BuildMost", 5, 5, 100, 0, [] { return FBuildRules::MostTowers; }, [](double V) { FBuildRules::MostTowers = FMath::RoundToInt(V); }).Starts(45);
+		P.Number(TEXT("Most towers in a round"), TEXT(""), "BuildMost", 5, 5, 100, 0, [] { return FBuildRules::MostTowers; }, [](double V) { FBuildRules::MostTowers = FMath::RoundToInt(V); }).Starts(35);
 		P.Switch(TEXT("Towers that could merge snap to each other"), "BuildSnap", [] { return FBuildRules::bSnap; }, [](bool b) { FBuildRules::bSnap = b; });
 		P.Number(TEXT("They snap at"), TEXT("m"), "BuildSnapTo", 1, 10, 30, 0, [] { return FBuildRules::SnapTo; }, [](double V) { FBuildRules::SnapTo = V; }).Starts(18);
 		P.Choice(TEXT("Under towers on a slope"), "BuildBase", [Me]

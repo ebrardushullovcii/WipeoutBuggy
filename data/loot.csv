@@ -1,4 +1,4 @@
 Name,DisplayName,BaseChance,ChancePerLuck,LevelsGiven,What
-Common,Common,0.5,-0.35,1,One level
-Rare,Rare,0.37,0.25,2,Two levels at once
-Epic,Epic,0.13,0.1,3,Three levels at once
+Common,Common,0.8,-0.35,1,One level
+Rare,Rare,0.17,0.25,2,Two levels at once
+Epic,Epic,0.03,0.1,3,Three levels at once

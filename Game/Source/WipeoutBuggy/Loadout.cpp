@@ -38,17 +38,6 @@ int32 FLoadout::MostWeaponLevel(FName Name)
 	return Most;
 }
 
-void FLoadout::TakeNumbers()
-{
-	for (const FDataRow& R : FGameData::Get().Table("effects").Rows)
-		if (FEffectInfo* E = EffectKinds.Find(FName(*R.Cells[0])))
-		{
-			static const FName One[3] = { "Level1", "Level2", "Level3" }, Two[3] = { "Stat2Level1", "Stat2Level2", "Stat2Level3" };
-			for (int32 i = 0; i < 3; ++i) { E->Level[i] = R.Num(One[i]); E->Level2[i] = R.Num(Two[i]); }
-		}
-	AddUp();
-}
-
 void FLoadout::AddUp()
 {
 	Power = FPower();

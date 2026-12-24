@@ -5,7 +5,7 @@ Beachcomber_SackXp,Beachcomber,SackXp,60,Runs home once his sack holds this much
 Beachcomber_SackBack,Beachcomber,SackBack,1.25,Beaten he drops this many times what he took
 Beachcomber_FleeSpeed,Beachcomber,FleeSpeed,7,How fast he runs home (m/s)
 Beachcomber_FleeMeters,Beachcomber,FleeMeters,220,Gone with the XP after running this far (m)
-MelonDad_ThrowFrom,MelonDad,ThrowFrom,52,Stops this far from the tank and throws (m)
+MelonDad_ThrowFrom,MelonDad,ThrowFrom,80,Stops this far from the tank and throws (m)
 MelonDad_MelonFlight,MelonDad,MelonFlight,2,How long a melon is in the air (s)
 MelonDad_MelonCarRange,MelonDad,MelonCarRange,35,Sometimes throws at a car this close (m)
 MelonDad_MelonCarChance,MelonDad,MelonCarChance,0.35,How often he then throws at the car and not at the tank
@@ -38,7 +38,7 @@ Builder_BuildFrom,Builder,BuildFrom,170,Builds once he has less than this left t
 Builder_BuildSeconds,Builder,BuildSeconds,8,How long he builds (s)
 Builder_GuestEvery,Builder,GuestEvery,5,A small surfer comes out this often (s)
 Builder_Guests,Builder,Guests,12,Small surfers from one castle
-Builder_GuestsBelow,Builder,GuestsBelow,450,Nobody comes out with this many surfers on the map
+Builder_GuestsBelow,Builder,GuestsBelow,700,Nobody comes out with this many surfers on the map
 Builder_CastleBreaksAt,Builder,CastleBreaksAt,7,Driving through it this fast breaks it (m/s)
 BalloonSeller_Balloons,BalloonSeller,Balloons,8,One hit pops one
 BalloonSeller_PopEvery,BalloonSeller,PopEvery,0.15,Not more than one in this time (s)

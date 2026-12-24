@@ -1,0 +1,40 @@
+{
+  "note": "Shapes that nobody sees and that only guide the car, for spots where it got stuck. Metres, as in Blender. Import the map again after a change: Import-Art.ps1 -Only map, or -Map Redwater -Only map. sim/drive shows whether a change helps.",
+  "tank": {
+    "note": "On every map with the tank, measured from its marker. The four logs in the garage stay where you see them, but the car rolls over a low hump instead of hanging on them.",
+    "logs": [
+      [-6.25, -16.65, 1.8, 3.5, 1.1],
+      [-6.25, 16.65, 1.8, 3.5, 1.1],
+      [6.25, -16.65, 1.8, 3.5, 1.1],
+      [6.25, 16.65, 1.8, 3.5, 1.1]
+    ],
+    "shapes": [
+      [[-5.79, -11.27, -0.05], [-2.72, -12.49, -0.05], [-9.18, -19.81, -0.05], [-6.11, -21.03, -0.05], [-4.93, -12.9, 0.62], [-4.46, -13.08, 0.62], [-7.44, -19.22, 0.62], [-6.97, -19.4, 0.62]],
+      [[-2.72, 12.49, -0.05], [-5.79, 11.27, -0.05], [-6.11, 21.03, -0.05], [-9.18, 19.81, -0.05], [-4.46, 13.08, 0.62], [-4.93, 12.9, 0.62], [-6.97, 19.4, 0.62], [-7.44, 19.22, 0.62]],
+      [[2.72, -12.49, -0.05], [5.79, -11.27, -0.05], [6.11, -21.03, -0.05], [9.18, -19.81, -0.05], [4.46, -13.08, 0.62], [4.93, -12.9, 0.62], [6.97, -19.4, 0.62], [7.44, -19.22, 0.62]],
+      [[5.79, 11.27, -0.05], [2.72, 12.49, -0.05], [9.18, 19.81, -0.05], [6.11, 21.03, -0.05], [4.93, 12.9, 0.62], [4.46, 13.08, 0.62], [7.44, 19.22, 0.62], [6.97, 19.4, 0.62]]
+    ]
+  },
+  "Coast": {
+    "note": "The geyser's gully: the slot between the two tall rocks and the wall.",
+    "shapes": [
+      [[8.5, 2.2, -1], [14.4, 1.4, -1], [8.5, 8, -1], [14.5, 8, -1], [8.5, 2.2, 9.9], [14.4, 1.4, 10.6], [8.5, 8, 10.2], [14.5, 8, 11.6]]
+    ]
+  },
+  "Redwater": {
+    "note": "In town: the two gaps under the roof bridges end in a slope that wedges the car below the boards. They are closed now, with rain barrels in front. And blocks under the roofs' edges.",
+    "copies": {
+      "Rain_barrels": [[-34.4, -112.75, 20], [-32, -112.7, 130], [-29.6, -112.75, 250], [-2.4, -112.75, 200], [0, -112.7, 310], [2.4, -112.75, 70]]
+    },
+    "eaves": {
+      "houses": "^Mining_house",
+      "half": 6.75,
+      "from": -14,
+      "to": -0.75
+    },
+    "shapes": [
+      [[-36, -114.05, 1], [-36, -100.5, 1], [-28, -114.05, 1], [-28, -100.5, 1], [-36, -114.05, 10.45], [-36, -100.5, 10.45], [-28, -114.05, 10.45], [-28, -100.5, 10.45]],
+      [[-4, -114.05, 1], [-4, -100.5, 1], [4, -114.05, 1], [4, -100.5, 1], [-4, -114.05, 10.45], [-4, -100.5, 10.45], [4, -114.05, 10.45], [4, -100.5, 10.45]]
+    ]
+  }
+}

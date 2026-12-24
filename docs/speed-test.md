@@ -138,12 +138,21 @@ Each scene runs with a fixed seed, fixed car position/loop, fixed camera (`ARoun
 
 If a map level (`Redwater` or `Dam`) is not cooked/built yet in a given build, that scene is cleanly marked `skipped: "map not built yet"` instead of failing.
 
+### Four crowds: how many surfers and towers are possible
+
+`crowd_400`, `crowd_700`, `crowd_1000` and `crowd_1500` are the Redwater scene with that many surfers and **45 finished towers**. Nothing else differs, so together they say what each surfer costs. They aren't part of `all`, so comparing versions takes as long as before and stays comparable.
+
+```powershell
+.\WipeoutBuggy.exe -SpeedTest=crowds -SpeedTag=crowds -SpeedSeconds=20 "-ExecCmds=t.MaxFPS 0, r.VSync 0"
+```
+
 ### What every scene reports
 
 Measured the same way as `ARoundTest::Crowd` (`FApp::GetDeltaTime()`, `GGameThreadTime`, `GRenderThreadTime`, `RHIGetGPUFrameCycles()`, plus `ACrowd::MoveMs` and `DrawMs`):
 
 - **Total frame:** average FPS & ms, worst 1% FPS & ms (99th percentile), longest single frame ms.
 - **Game thread:** average ms, worst 1% ms, longest single frame ms (plus `crowd_move_ms` / `crowd_draw_ms`).
+- **Where the game thread's time goes:** `game_parts_ms` splits the average into 17 parts, such as the surfers walking, towers aiming, tower parts moving, weapons, shots, sounds, the minimap, the other screens and the car. `game_parts_slowest_1_ms` does the same for the slowest 1% of the frames alone, so it shows what makes them slow. `unreal_and_unnamed` is the rest. Both also stand in the log, the biggest part first. A new part only needs a line in `FrameCost.h` and a scope around the code.
 - **Drawing (render thread):** average ms, worst 1% ms, longest single frame ms.
 - **Graphics card (GPU):** average ms, worst 1% ms, longest single frame ms.
 
@@ -189,6 +198,23 @@ Run a subset of scenes (separated by `+`), or override the measured length per s
 ```sh
 WORKERS=3 nice -n 15 node sim/heaviest.mjs
 ```
+
+### Bigger crowds: what's measured, and what isn't
+
+Measured on 23 December 2026 with the game's real C++ on a small stand-in for Unreal, on a cloud computer. That covers the game's own calculation. **It doesn't cover Unreal's own work:** drawing, moving parts, ground traces, sounds, screens and the graphics card.
+
+| Surfers, with 45 towers | Before | After |
+|---:|---:|---:|
+| 400 | 2.5 ms | 1.9 ms |
+| 700 | 3.6 ms | 2.4 ms |
+| 1,000 | 4.6 ms | 3.1 ms |
+| 1,500 | 6.1 ms | 4.3 ms |
+
+- **Nothing plays differently:** in six scenes on three maps and in one whole round on Redwater, the place, turn, health and mood of every surfer were the same as before, bit for bit.
+- **On the PC,** the surfers took 1.3 of 10.4 ms with 403 alive and 12 towers, before this change. The other 9 ms aren't explained yet. The split above is there to find them.
+- **The limit is now 700 at once** instead of 450, on the "Crowd" page as "Most surfers at once". That's a careful step, not a measured maximum. Going to 1,000 needs `-SpeedTest=crowds` on the PC first: 60 fps on average, and the slowest 1% clearly under 20 ms.
+
+What changed: who stands where and how high the ground is are now looked up in flat lists instead of hash maps. A tower's hidden parts no longer turn. Dust and splashes go to the graphics card in one piece. At the tank there are eight rows instead of four, so big crowds don't stand inside each other.
 
 ### Code layout and minimal hooks
 

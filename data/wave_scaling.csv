@@ -1,51 +1,51 @@
 Name,Mode,Wave,RoadsOpen,HealthMultiplier,DamageMultiplier,XpMultiplier,MapChests,StartingWeaponLevel,Theme
-N01,Normal,1,1,0.433,0.433,0.78,1,0,Warm-up on one road
-N02,Normal,2,1,0.52,0.433,0.88,1,0,More of the same
-N03,Normal,3,1,0.8316,0.65,1.04,1,0,First tower breakers
-N04,Normal,4,2,1.296,0.867,1.04,1,0,A second road opens
-N05,Normal,5,2,2.6,1.37,1.03,1,0,First kite surfers
-N06,Normal,6,3,3.06,1.43,0.86,1,0,First car hunters
-N07,Normal,7,3,3.58,1.49,0.88,2,0,Crowd carriers and the first chain
-N08,Normal,8,3,4.16,1.56,0.91,1,0,Halfway boss
-N09,Normal,9,4,5.255,1.467,0.66,1,0,Air raid
-N10,Normal,10,4,5.616,1.436,0.50,0,0,A big easy crowd
-N11,Normal,11,4,7.962,1.584,0.53,1,0,Goose stampede
-N12,Normal,12,4,12.6,1.966,0.52,1,0,Everything bounces off
-N13,Normal,13,4,9.18,1.606,0.34,1,0,Another easy crowd
-N14,Normal,14,4,27.3,2.223,0.32,1,0,Everything at once
-N15,Normal,15,4,36.741,2.08,0.29,2,0,Final boss
-P01,Playtest,1,1,0.2,0.333,0.4,2,0,One road and one tower
-P02,Playtest,2,1,0.34,0.3,0.4,2,0,Bigger groups
-P03,Playtest,3,2,0.75,0.45,0.5,3,0,A second road opens
-P04,Playtest,4,3,2.25,0.75,1,4,0,A third road opens
-P05,Playtest,5,4,3.12,0.7,1,4,0,All four roads and a last rush for the tank
-R01,Redwater,1,1,0.513,0.433,0.86,1,0,Warm-up on the salt flats
-R02,Redwater,2,1,0.617,0.433,0.93,1,0,More of the same
-R03,Redwater,3,1,1.115,0.65,1.31,1,0,A windy day. The first kites already
-R04,Redwater,4,2,1.733,0.9,1.32,1,0,A second road and the first tower breakers
-R05,Redwater,5,2,3.07,1.4,1.05,1,0,First kite surfers
-R06,Redwater,6,3,3.6,1.46,0.94,1,0,First car hunters
-R07,Redwater,7,3,4.24,1.52,0.98,2,0,Crowd carriers and the first chain
-R08,Redwater,8,3,4.88,1.6,1.10,1,0,Halfway boss
-R09,Redwater,9,4,5.661,1.503,0.73,1,0,Goose stampede
-R10,Redwater,10,4,6.616,1.47,0.63,0,0,A big easy crowd
-R11,Redwater,11,4,11.351,1.944,0.79,1,0,Everything bounces off
-R12,Redwater,12,4,13.668,1.674,0.71,1,0,Air raid
-R13,Redwater,13,4,10.812,1.64,0.40,1,0,Another easy crowd
-R14,Redwater,14,4,30.422,2.28,0.40,1,0,Everything at once
-R15,Redwater,15,4,38.63,2.08,0.39,2,0,Final boss
-D01,Dam,1,1,0.363,0.45,0.58,1,0,The lake is still full. One road along the shore
-D02,Dam,2,1,0.437,0.45,0.68,1,0,More of the same and the first breaker
-D03,Dam,3,1,0.785,0.69,0.98,1,0,Kites over the lake
-D04,Dam,4,2,1.213,0.947,0.89,1,0,The water drops. A second road opens
-D05,Dam,5,2,1.819,1.302,0.92,1,0,First kite surfers
-D06,Dam,6,3,2.15,1.355,0.79,1,0,First car hunters
-D07,Dam,7,3,2.499,1.408,0.87,2,0,Crowd carriers and the first chain
-D08,Dam,8,3,2.941,1.478,0.86,2,0,Halfway boss
-D09,Dam,9,4,3.998,1.663,0.61,1,0,Everything bounces off
-D10,Dam,10,4,3.917,1.361,0.51,0,0,A big easy crowd
-D11,Dam,11,4,6.177,1.489,0.54,1,0,Air raid
-D12,Dam,12,4,8.8,1.647,0.54,1,0,Demolition crew
-D13,Dam,13,4,6.365,1.511,0.39,1,0,Another easy crowd
-D14,Dam,14,4,18.659,2.107,0.37,2,0,Everything at once
-D15,Dam,15,4,22.658,1.892,0.38,3,0,Final boss
+N01,Normal,1,1,0.433,0.433,0.4,1,0,Warm-up on one road
+N02,Normal,2,1,0.52,0.433,0.4,1,0,More of the same
+N03,Normal,3,1,0.945,0.65,0.5,1,0,First tower breakers
+N04,Normal,4,2,1.473,0.867,0.667,1,0,A second road opens
+N05,Normal,5,2,2.6,1.37,1.053,1,0,First kite surfers
+N06,Normal,6,2,3.06,1.43,0.928,1,0,First car hunters
+N07,Normal,7,3,3.58,1.49,0.996,2,0,Crowd carriers and the first chain
+N08,Normal,8,3,4.16,1.56,1.042,1,0,Halfway boss
+N09,Normal,9,3,5.255,1.467,0.861,1,0,Air raid
+N10,Normal,10,3,5.616,1.436,0.881,0,0,A big easy crowd
+N11,Normal,11,4,7.962,1.584,1.103,1,0,Goose stampede
+N12,Normal,12,4,12.6,1.966,1.288,1,0,Everything bounces off
+N13,Normal,13,4,9.18,1.606,1.109,1,0,Another easy crowd
+N14,Normal,14,4,27.3,2.223,0.887,1,0,Everything at once
+N15,Normal,15,4,36.741,2.08,0.84,2,0,Final boss
+P01,Playtest,1,1,0.333,0.333,0.4,2,0,One road and one tower
+P02,Playtest,2,1,0.567,0.3,0.4,2,0,Bigger groups
+P03,Playtest,3,2,3,0.45,0.5,3,0,A second road opens
+P04,Playtest,4,3,9,0.75,1,4,0,A third road opens
+P05,Playtest,5,4,12.5,0.7,1,4,0,All four roads and a last rush for the tank
+R01,Redwater,1,1,0.513,0.433,0.4,1,0,Warm-up on the salt flats
+R02,Redwater,2,1,0.617,0.433,0.4,1,0,More of the same
+R03,Redwater,3,1,1.115,0.65,0.5,1,0,A windy day. The first kites already
+R04,Redwater,4,2,1.733,0.9,0.667,1,0,A second road and the first tower breakers
+R05,Redwater,5,2,3.07,1.4,1.098,1,0,First kite surfers
+R06,Redwater,6,2,3.6,1.46,0.936,1,0,First car hunters
+R07,Redwater,7,3,4.24,1.52,1.013,2,0,Crowd carriers and the first chain
+R08,Redwater,8,3,4.88,1.6,1.081,1,0,Halfway boss
+R09,Redwater,9,3,5.661,1.503,0.662,1,0,Goose stampede
+R10,Redwater,10,3,6.616,1.47,0.902,0,0,A big easy crowd
+R11,Redwater,11,4,11.351,1.944,0.796,1,0,Everything bounces off
+R12,Redwater,12,4,13.668,1.674,1.777,1,0,Air raid
+R13,Redwater,13,4,10.812,1.64,0.928,1,0,Another easy crowd
+R14,Redwater,14,4,30.422,2.28,0.854,1,0,Everything at once
+R15,Redwater,15,4,38.63,2.08,0.765,2,0,Final boss
+D01,Dam,1,1,0.363,0.45,0.4,1,0,The lake is still full. One road along the shore
+D02,Dam,2,1,0.437,0.45,0.4,1,0,More of the same and the first breaker
+D03,Dam,3,1,0.785,0.69,0.5,1,0,Kites over the lake
+D04,Dam,4,2,1.213,0.947,0.667,1,0,The water drops. A second road opens
+D05,Dam,5,2,1.819,1.302,1.434,1,0,First kite surfers
+D06,Dam,6,2,2.15,1.355,0.993,1,0,First car hunters
+D07,Dam,7,3,2.499,1.408,1.163,2,0,Crowd carriers and the first chain
+D08,Dam,8,3,2.941,1.478,1.074,2,0,Halfway boss
+D09,Dam,9,3,3.998,1.663,0.63,1,0,Everything bounces off
+D10,Dam,10,3,3.917,1.361,1.048,0,0,A big easy crowd
+D11,Dam,11,4,6.177,1.489,1.546,1,0,Air raid
+D12,Dam,12,4,8.8,1.647,1.322,1,0,Demolition crew
+D13,Dam,13,4,6.365,1.511,1.029,1,0,Another easy crowd
+D14,Dam,14,4,18.659,2.107,0.98,2,0,Everything at once
+D15,Dam,15,4,22.658,1.892,0.853,3,0,Final boss

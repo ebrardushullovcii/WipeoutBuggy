@@ -68,8 +68,8 @@ Towers on the runway get in the way, so the runway is a place where you can't bu
 
 ## Bosses, crowd and jokes
 
-- **Halfway, wave 8: the kite captain,** through a window. He missed his flight.
-- **Last, wave 15: the board giant.** OVERSIZE BAGGAGE. He comes down the belt lying on his back, waving, and doesn't fit through the curtain.
+- **Halfway, wave 8: the board giant.** OVERSIZE BAGGAGE. He comes down the belt lying on his back, waving, and doesn't fit through the curtain.
+- **Last, wave 15: Excess Baggage,** a giant suitcase with an angrier one inside, and the angriest inside that. It packs your towers into suitcases, and on a belt it's just luggage. [What it does](../new-bosses/excess-baggage.md).
 - **Newer enemies with a big part:** the hitchhiker with a sign for the wrong country, the get-along twins on one leash, and the worried mum with nine passports.
 
 | Who | Outfit |

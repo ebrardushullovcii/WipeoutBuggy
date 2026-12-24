@@ -40,7 +40,7 @@ void FInstancePool::End()
 	if (Used > Have)
 	{
 		TArray<FTransform> More;
-		More.Init(Hidden, FMath::Max(Used - Have, 32));
+		More.Init(Hidden, FMath::Max3(Used - Have, 32, Have / 2)); // the list gets rebuilt every time it grows, so big ones grow in bigger steps
 		Mesh->AddInstances(More, false, true, false);
 	}
 	const int32 Touch = FMath::Max(Used, Shown);
