@@ -147,7 +147,11 @@ Blue lines differ from the default.
 | Race | Start from any point of the track, take any item, how fast the rivals are, how much they fight, how many mistakes they make, how much the pack stays together, how long item boxes stay away, whether rivals back out when stuck, how long they back up, how many seconds before a stuck car is rescued, how many rivals there are, bridges, endless life. Also the small map: on the right under the style points, at the top in the middle or nowhere, and how big it is |
 | Round | Waves by themselves or when you say so, the time before the first one and between two, how many may be left when the next one comes, whether it waits for a boss, start it now. Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave, how far away something has to be for an arrow, bosses in the preview, the lit road and the lines where surfers will walk while building, 100 XP for every tower's own bar, and how much faster towers close to the buggy fill theirs, and how much less damage they take close to the monster truck |
 | Crowd | The most surfers at once, who leaves the road, how far around they go, how big the groups are, how much they weave, calmer first waves, the bosses' shadows, how wide and how dark they are, how close big ones have to come to turn on a tower, 100 surfers at once |
+| Final Boarding Call | Only in that race: whether the plane at the end rolls away, a race from just before the runway, start the plane now, its speed, its head start, how long its door stays open, and how hard it takes off |
+| Race belts | Only on races with belts, so far Final Boarding Call: whether they carry cars along, how fast they run, whether rivals look for the better one, and a race from just before any of them |
+| Black Run | Only on Black Run: gravity that fades on the last 600 m, on or off, how much is left at the top, where it starts and ends, and a race from just before the climb |
 | Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, what stands under towers on a slope (this map's own, another map's, or a plain block), how far that stands above the ground, one wide base under merged towers, whether surfers go around towers, a freezer on the steepest place around the car, 5,000 XP |
+| Race corn | Only in a race with corn. Whether rivals open lanes through standing corn themselves, how flat a lane has to be for them, how wide a car's lane is, how much speed standing corn leaves, how high it is, corn on or off, all shortcuts flat, all corn standing |
 | Race extras | The camera flight over the start grid and the one around the winner: on or off, how long, how fast, how far and how high, and each one right now. Also opens the race's own settings page |
 | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
 | Gurgle | The whirlpool at any tier, everything he can do right now, 25 surfers for him, how hard his whirlpools pull, how fast surfers go round, how often he burps |
@@ -258,6 +262,10 @@ Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `B
 ## Test the menus
 
 `.\Test-Menus.ps1` goes through every menu with keys and gamepad buttons, checks saving, breaks a saved game on purpose, and puts a picture of every page in `Game\Saved\MenuTests`. It never touches your own saved game. `.\Test-Menus.ps1 -Tests film -Video D:\menus.mp4` films the way from the title into a round, and back to the garage.
+
+## Test every map and race
+
+`.\Test-Tour.ps1` goes once through the whole game by itself, from the coast over all races to the last map, in the order in which they open. In each map it starts the first wave, in each race the rivals drive, and it says what's missing or locked. It needs no window and never touches your own saved game.
 
 ## Test the driving
 

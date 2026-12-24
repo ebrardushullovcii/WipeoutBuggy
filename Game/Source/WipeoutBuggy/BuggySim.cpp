@@ -1,4 +1,5 @@
 #include "BuggySim.h"
+#include "DrainFlood.h"
 #include "Engine/World.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 
@@ -236,7 +237,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		DriftExit = State.bDrifting ? 0.f : FMath::Max(DriftExit - Dt, 0.f);
 
 		// ---- Engine and brakes
-		const float Cap = (State.bBoosting ? T.BoostTopSpeed * FMath::Lerp(Mix.TopSpeed, 1.f, 0.5f) * FMath::Lerp(1.f, Pace, 0.5f) : T.TopSpeed * Mix.TopSpeed * Pace) * Metre;
+		const float Cap = (State.bBoosting ? T.BoostTopSpeed * FMath::Lerp(Mix.TopSpeed, 1.f, 0.5f) * FMath::Lerp(1.f, Pace, 0.5f) : T.TopSpeed * Mix.TopSpeed * Pace) * Through * Metre;
 		// Too slow to slide yet, but steering with the gas down: the player wants to get going, so the brake lets go.
 		const bool bHandbrake = In.bDrift && !State.bDrifting && !(In.Throttle > 0.3f && FMath::Abs(In.Steer) > 0.25f && FMath::Abs(Vf) < 6.5f * Metre);
 		float Push = 0.f;
@@ -249,15 +250,15 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		else if (In.Throttle > 0.02f)
 		{
 			const float Left = 1.f - Vf / Cap;
-			Push = Vf < -1.f * Metre ? T.BrakeAccel * Metre : T.EngineAccel * Metre * Mix.Accel * Pace * FMath::Clamp(Left * 2.4f, 0.f, 1.f) * In.Throttle;
+			Push = Vf < -1.f * Metre ? T.BrakeAccel * Metre : T.EngineAccel * Metre * Mix.Accel * Pace * Through * FMath::Clamp(Left * 2.4f, 0.f, 1.f) * In.Throttle;
 		}
 		else if (In.Throttle < -0.02f)
 		{
 			if (Vf > 1.f * Metre) Push = T.BrakeAccel * Metre * Mix.Grip * In.Throttle;
 			else Push = T.EngineAccel * Metre * Mix.Accel * In.Throttle * FMath::Clamp((1.f + Vf / (T.ReverseSpeed * Metre)) * 2.f, 0.f, 1.f);
 		}
-		// Ease back to the limit after a boost or a downhill run rather than hitting a wall.
-		if (Vf > Cap && !State.bBoosting && !State.bDrifting) Push -= FMath::Min((Vf - Cap) * 0.9f, 7.f * Metre);
+		// Ease back to the limit after a boost or a downhill run rather than hitting a wall. Corn slows a boosting car, too.
+		if (Vf > Cap && (!State.bBoosting || Through < 0.99f) && !State.bDrifting) Push -= FMath::Min((Vf - Cap) * 0.9f, 7.f * Metre);
 		// Rolling drag. Holds the car still on gentle slopes when nothing is pressed.
 		if (FMath::Abs(In.Throttle) < 0.05f && !State.bBoosting && !State.bDrifting) Push -= FMath::Clamp(Vf / Dt, -Mix.Drag * Metre, Mix.Drag * Metre);
 		// Big wheels wade deeper before the water holds the car back. For the buggy this is 25 cm.
@@ -269,6 +270,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		else if (HillPull * FMath::Sign(In.Throttle + (State.bBoosting ? 1.f : 0.f)) < 0.f) Push -= HillPull * T.HillHelp;
 		else if (FMath::Abs(In.Throttle) < 0.05f && FMath::Abs(Vf) < 1.5f * Metre) Push -= HillPull;
 		Force += F * (Push * Mass * Contact);
+		Force += FDrainFlood::Push(Self, Vel) * (Mass * Contact); // the flood in the race "Down the Drain", zero everywhere else
 
 		// ---- Nosing into a tree or rock: slide round it instead of sitting there
 		WallTime = FMath::Max(WallTime - Dt, 0.f);
@@ -323,7 +325,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 			Body.SetW(Spin);
 			// Space is the brake here too: the slide scrubs speed off, quickly at first, down to a pace the gas can hold for as
 			// long as you like. Without gas it keeps slowing, and boost pushes through it. Swinging across costs little extra.
-			const float Hold = (State.bBoosting ? T.TopSpeed : In.Throttle > 0.02f ? T.DriftHoldSpeed * FMath::Lerp(1.f, Mix.TopSpeed, 0.5f) : 3.f) * Metre;
+			const float Hold = (State.bBoosting ? T.TopSpeed : In.Throttle > 0.02f ? T.DriftHoldSpeed * FMath::Lerp(1.f, Mix.TopSpeed, 0.5f) : 3.f) * Through * Metre;
 			const float Slow = In.Throttle < -0.02f ? T.BrakeAccel * Metre : FMath::Min((Flat - Hold) * T.DriftBrake, T.HandbrakeAccel * Metre) * (Flat > Hold ? T.SpaceBrake : 1.f) * (bSwinging ? 0.4f : 1.f);
 			Force += Dir * (FMath::Clamp(-Slow, -T.BrakeAccel * T.SpaceBrake * Metre, (State.bBoosting ? T.BoostAccel : T.EngineAccel * 0.75f) * Metre) * Mass * Contact);
 			// Swinging across counts too, so weaving left and right keeps the boost coming.

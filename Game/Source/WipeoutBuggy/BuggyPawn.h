@@ -116,6 +116,8 @@ public:
 	float GetSize() const { return Size; }
 	/** The big tank: more seconds of boost, and every reward fills more of it. */
 	void SetBoostTank(float ExtraSeconds, float ExtraRefill) { FScopeLock Lock(&Guard); Sim.ExtraBoostSeconds = ExtraSeconds; Sim.BoostGain = 1.f + ExtraRefill; }
+	/** Something thick to drive through, like corn: the share of speed and push it leaves. 1 is nothing in the way. */
+	void SetThrough(float Share) { FScopeLock Lock(&Guard); Sim.Through = Share; }
 	UEngineSound* GetSound() const { return Sound; }
 	/** The round has music and a crowd, so the engine steps back there. */
 	float SoundScale = 1.f;

@@ -1,0 +1,11 @@
+{
+  "note": "The airport, Lost Luggage International, still in plain shapes. Only what differs from map_settings.json. Import with Import-Art.ps1 -Map Airport. It has no plants yet, so the folder behind plants_from doesn't exist.",
+  "art": "map-airport/map-airport.blend",
+  "plants_from": "map-airport/plants",
+  "tank_from": "Coast",
+  "sea": false,
+  "gulls": 0,
+  "water_level_m": -50,
+  "geyser_launch_mps": [55.5714, 18.4286, 34.4779],
+  "camera_sees_through": "Control_tower"
+}

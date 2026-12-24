@@ -39,6 +39,14 @@ if ($Package) {
   foreach ($folder in Get-ChildItem (Join-Path $Game 'Content\Art') -Directory | Where-Object Name -notin 'Parts', 'Map', 'Plants', 'Water', 'Birds') {
     if ((Get-ChildItem $folder.FullName -Recurse -Filter *.uasset | Select-Object -First 1) -and $listed -notmatch "Art/$($folder.Name)/") { throw "Content\Art\$($folder.Name) did not get into the package. Add it to DefaultGame.ini." }
   }
+  # The same for every level and folder in DefaultGame.ini. What isn't imported on this computer can't be packed, so that is only said.
+  foreach ($line in Select-String -Path (Join-Path $Game 'Config\DefaultGame.ini') -Pattern '^\+(MapsToCook|DirectoriesToAlwaysCook)=\((?:FilePath|Path)="/Game/([^"]+)"') {
+    $level = $line.Matches[0].Groups[1].Value -eq 'MapsToCook'; $what = $line.Matches[0].Groups[2].Value
+    $here = Join-Path $Game "Content\$($what -replace '/', '\')$(if ($level) { '.umap' })"
+    if (-not (Test-Path $here)) { Write-Warning "$what isn't imported here, so this version doesn't have it."; continue }
+    if (-not $level -and -not (Get-ChildItem $here -Recurse -Filter *.uasset | Select-Object -First 1)) { continue }
+    if ($listed -notmatch "/Content/$([regex]::Escape($what))$(if ($level) { '\.umap' } else { '/' })") { throw "$what did not get into the package, although it's in DefaultGame.ini." }
+  }
   # A crash file can only be read together with the debug file of exactly this build.
   $bin = Join-Path $new 'Windows\WipeoutBuggy\Binaries\Win64'
   $pdb = Join-Path $Game 'Binaries\Win64\WipeoutBuggy.pdb'

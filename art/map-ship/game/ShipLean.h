@@ -19,9 +19,9 @@ public:
 	/** How far the picture tilts, in degrees, for a camera that looks along this direction. */
 	static float Roll(const FVector& Look) { return Angle() * Look.GetSafeNormal2D().X * Picture / 100.0; }
 
-	static double Degrees, Every, Crowd, Picture, Throw;
+	static double Degrees, Every, Crowd, Picture, Throw, Bounce;
 
-	/** Once a frame. Leans on its own, and throws the car back when it falls into the net. */
+	/** Once a frame. Leans on its own, bounces the car off the rail and throws it back when it falls into the net. */
 	static void Tick(UWorld* World, float Dt);
 	/** Leans at once, to port (1) or starboard (-1). */
 	static void Start(int32 Side);
@@ -30,5 +30,5 @@ private:
 	static std::atomic<float> Now;
 	static double Clock;
 	static int32 Low;
-	static float NetPause;
+	static float NetPause, RailPause;
 };

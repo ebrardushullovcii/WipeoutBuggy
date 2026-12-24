@@ -1,0 +1,151 @@
+[
+ {
+  "test": "on the belt: Check-in",
+  "who": "new car",
+  "kmh": 62,
+  "kmh_over_ground": 80,
+  "arrived": 60,
+  "of": 60,
+  "stopped": {}
+ },
+ {
+  "test": "on the belt: Check-in",
+  "who": "today's car",
+  "kmh": 76,
+  "kmh_over_ground": 94,
+  "arrived": 60,
+  "of": 60,
+  "stopped": {}
+ },
+ {
+  "test": "on the belt: Check-in",
+  "who": "boost",
+  "kmh": 95,
+  "kmh_over_ground": 113,
+  "arrived": 60,
+  "of": 60,
+  "stopped": {}
+ },
+ {
+  "test": "on the belt: Carousel, inner lane",
+  "who": "new car",
+  "kmh": 62,
+  "kmh_over_ground": 44,
+  "arrived": 60,
+  "of": 60,
+  "stopped": {}
+ },
+ {
+  "test": "on the belt: Carousel, inner lane",
+  "who": "today's car",
+  "kmh": 76,
+  "kmh_over_ground": 58,
+  "arrived": 60,
+  "of": 60,
+  "stopped": {}
+ },
+ {
+  "test": "on the belt: Carousel, inner lane",
+  "who": "boost",
+  "kmh": 95,
+  "kmh_over_ground": 77,
+  "arrived": 60,
+  "of": 60,
+  "stopped": {}
+ },
+ {
+  "test": "on the belt: Carousel, outer lane",
+  "who": "new car",
+  "kmh": 62,
+  "kmh_over_ground": 80,
+  "arrived": 60,
+  "of": 60,
+  "stopped": {}
+ },
+ {
+  "test": "on the belt: Carousel, outer lane",
+  "who": "today's car",
+  "kmh": 76,
+  "kmh_over_ground": 94,
+  "arrived": 60,
+  "of": 60,
+  "stopped": {}
+ },
+ {
+  "test": "on the belt: Carousel, outer lane",
+  "who": "boost",
+  "kmh": 95,
+  "kmh_over_ground": 113,
+  "arrived": 38,
+  "of": 60,
+  "stopped": {
+   "STOPPED Breakaway_trestle near 1140": 5,
+   "time  near 1090": 2,
+   "time  near 1100": 2,
+   "STOPPED Breakaway_trestle near 1150": 2,
+   "time  near 1080": 2,
+   "time  near 1060": 2,
+   "time  near 1340": 1,
+   "time  near 920": 1,
+   "time  near 930": 1,
+   "time  near 1130": 1,
+   "time  near 1140": 1,
+   "time  near 1070": 1,
+   "time  near 1200": 1
+  }
+ },
+ {
+  "test": "on the belt: Wrong way",
+  "who": "new car",
+  "kmh": 62,
+  "kmh_over_ground": 44,
+  "arrived": 60,
+  "of": 60,
+  "stopped": {}
+ },
+ {
+  "test": "on the belt: Wrong way",
+  "who": "today's car",
+  "kmh": 76,
+  "kmh_over_ground": 58,
+  "arrived": 60,
+  "of": 60,
+  "stopped": {}
+ },
+ {
+  "test": "on the belt: Wrong way",
+  "who": "boost",
+  "kmh": 95,
+  "kmh_over_ground": 77,
+  "arrived": 60,
+  "of": 60,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1 with the check-in belt still on it",
+  "kmh": 80,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 42,
+  "stopped": {},
+  "who": "new car"
+ },
+ {
+  "test": "jump 1 with the check-in belt still on it",
+  "kmh": 94,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 54,
+  "stopped": {},
+  "who": "today's car"
+ },
+ {
+  "test": "jump 1 with the check-in belt still on it",
+  "kmh": 113,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 72,
+  "stopped": {},
+  "who": "boost"
+ }
+]

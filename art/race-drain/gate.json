@@ -1,0 +1,100 @@
+{
+ "suggested": {
+  "gate": [
+   345.0,
+   -250.0
+  ],
+  "heading": 0,
+  "ground_under_the_arch": [
+   21.9,
+   26.3
+  ],
+  "height_range_60x28m": 9.2,
+  "steepest_on_the_way_now": 0.54,
+  "road_ground_to_move_m3": 10274,
+  "with_banks_m3": 17446,
+  "most_cut_m": 7.3,
+  "most_fill_m": 3.5,
+  "length_from_bridge_m": 275,
+  "drives_of_15": {
+   "55 km/h": 15,
+   "60 km/h": 15,
+   "76 km/h": 14,
+   "95 km/h": 5
+  },
+  "stopped_by": [
+   "ground at 236 -270",
+   "ground at 251 -274",
+   "ground at 294 -259",
+   "ground at 303 -200",
+   "ground at 314 -293",
+   "ground at 323 -209",
+   "ground at 325 -320",
+   "ground at 327 -229",
+   "ground at 329 -279",
+   "ground at 344 -228",
+   "ground at 364 -257"
+  ],
+  "nearest_markers": [
+   [
+    23.7,
+    "Recovery_23"
+   ],
+   [
+    42.5,
+    "Recovery_27"
+   ],
+   [
+    56.1,
+    "Shrine_DuckPond"
+   ],
+   [
+    70.7,
+    "Recovery_30"
+   ]
+  ]
+ },
+ "valley": {
+  "gate": [
+   354.0,
+   -254.0
+  ],
+  "heading": -107,
+  "ground_under_the_arch": [
+   21.1,
+   25.7
+  ],
+  "height_range_60x28m": 7.2,
+  "steepest_on_the_way_now": 0.45,
+  "road_ground_to_move_m3": 7738,
+  "with_banks_m3": 16905,
+  "most_cut_m": 7.9,
+  "most_fill_m": 2.5,
+  "length_from_bridge_m": 300,
+  "drives_of_15": {
+   "55 km/h": 15,
+   "60 km/h": 15,
+   "76 km/h": 15,
+   "95 km/h": 15
+  },
+  "stopped_by": [],
+  "nearest_markers": [
+   [
+    42.5,
+    "Recovery_27"
+   ],
+   [
+    56.1,
+    "Shrine_DuckPond"
+   ],
+   [
+    56.3,
+    "Recovery_23"
+   ],
+   [
+    70.7,
+    "Recovery_30"
+   ]
+  ]
+ }
+}

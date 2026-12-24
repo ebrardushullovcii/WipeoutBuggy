@@ -107,6 +107,8 @@ public:
 	float Guide = 0.f;
 	/** From a boss: butter under the wheels, wind, a mouse that breathes in. Does nothing as long as no boss does. */
 	FBossForces Boss;
+	/** Driving through something thick, like standing corn: the share of its top speed and push that is left, also with boost. 1 is nothing in the way. */
+	float Through = 1.f;
 	/** From the big tank: seconds on top of the tuning, and how much more every reward gives. */
 	float ExtraBoostSeconds = 0.f, BoostGain = 1.f;
 	/** From a trick: this many times its top speed and push. Boost gets half of it. 1 for as long as no trick asks. */

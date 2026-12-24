@@ -1,0 +1,80 @@
+[
+ {
+  "name": "West slope",
+  "lip": [
+   -219.35,
+   69.16,
+   36.45
+  ],
+  "towards": 342.5,
+  "width_m": 46.0,
+  "loaded_from_m": 6,
+  "loaded_to_m": 70,
+  "stops_after_m": 126
+ },
+ {
+  "name": "North slope",
+  "lip": [
+   0.0,
+   214.0,
+   38.78
+  ],
+  "towards": 270,
+  "width_m": 46.0,
+  "loaded_from_m": 6,
+  "loaded_to_m": 70,
+  "stops_after_m": 110
+ },
+ {
+  "name": "Ski jump slope",
+  "lip": [
+   120.36,
+   188.92,
+   42.35
+  ],
+  "towards": 237.5,
+  "width_m": 46.0,
+  "loaded_from_m": 10,
+  "loaded_to_m": 84,
+  "stops_after_m": 120
+ },
+ {
+  "name": "East slope",
+  "lip": [
+   235.99,
+   69.46,
+   39.73
+  ],
+  "towards": 196.4,
+  "width_m": 46.0,
+  "loaded_from_m": 6,
+  "loaded_to_m": 70,
+  "stops_after_m": 134
+ },
+ {
+  "name": "South-east slope",
+  "lip": [
+   96.79,
+   -202.01,
+   39.91
+  ],
+  "towards": 115.6,
+  "width_m": 46.0,
+  "loaded_from_m": 6,
+  "loaded_to_m": 70,
+  "stops_after_m": 120
+ },
+ {
+  "name": "South-west slope",
+  "lip": [
+   -62.57,
+   -204.65,
+   38.13
+  ],
+  "towards": 73,
+  "width_m": 46.0,
+  "loaded_from_m": 6,
+  "loaded_to_m": 70,
+  "stops_after_m": 110
+ }
+]
