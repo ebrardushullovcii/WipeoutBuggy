@@ -257,6 +257,10 @@ Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `B
 
 `.\Test-Menus.ps1` goes through every menu with keys and gamepad buttons, checks saving, breaks a saved game on purpose, and puts a picture of every page in `Game\Saved\MenuTests`. It never touches your own saved game. `.\Test-Menus.ps1 -Tests film -Video D:\menus.mp4` films the way from the title into a round, and back to the garage.
 
+## Test every map and race
+
+`.\Test-Tour.ps1` goes once through the whole game by itself, from the coast over all races to the last map, in the order in which they open. In each map it starts the first wave, in each race the rivals drive, and it says what's missing or locked. It needs no window and never touches your own saved game.
+
 ## Test the driving
 
 `.\Test-Drive.ps1` drives every jump, road and way out of the gorge, plus some careless random driving, and prints what happened. No window needed. `.\Test-Drive.ps1 -Runs 'show_*' -Video D:\drive.mp4` films it. `-Runs 'water_*' -Shots 1.5` saves pictures of the beach, the gorge and the open sea.
