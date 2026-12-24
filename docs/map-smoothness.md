@@ -63,6 +63,23 @@ Test drives by agents in the cloud, 23 December 2026. Numbers 1, 2, 4 and 5 are 
 
 House corners and awnings on the coast aren't on the list, because a fix for them is already being made.
 
+## What didn't help on the ski valley and the airport
+
+Tried on 24 December, so nobody has to try it again. Invisible walls that only cars feel, as in the dam's town, don't work here:
+
+- **Thicker posts make it worse.** Invisible posts 0.6 m wider than the real ones, around everything that stands on posts. Places per drive in 40 hours of test drives on each map, before and after:
+
+| Around | Hops to get free | Tipped over | Trapped |
+| --- | ---: | ---: | ---: |
+| Ski valley, station posts | 7, 25 | 6, 25 | 0, 5 |
+| Ski valley, lift masts | 9, 26 | 14, 28 | 0, 4 |
+| Airport, hall posts | 6, 15 | 8, 16 | 1, 5 |
+| Airport, control tower | 2, 15 | 2, 11 | 0, 0 |
+
+- **The ski valley's giant snowman at (−60, 262) is the worst spot of both maps.** The slope above him has 28 degrees. A car that slides down against him can't reverse up again. A wall around him helped a little: 68 instead of 84 times trapped in 20 hours of driving only there. A pointed wall above him that should lead cars past made it worse, with 103 and 362. What's left to try is level ground, about 5 m wide, around his upper side. That needs new ground in the map.
+- **The closed race gate at the airport:** walls in front of it made it slightly worse, 14 instead of 10 times trapped in 20 hours of driving only there.
+- **A hop towards open space** instead of the way the gas points, when a car hangs: tested only in the simulator, around the snowman, the airport's gate and the cruise ship's water slide. Cars tipped over less at the first two, but were trapped about as often everywhere.
+
 ## What only a real drive can judge
 
 - How a bump feels, the camera, the light, and whether you see an obstacle in time.
