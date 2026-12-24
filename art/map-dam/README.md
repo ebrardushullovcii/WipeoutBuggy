@@ -4,6 +4,8 @@
 
 Open **map-dam.blend** in Blender 5.3.1. It has the finished look, with the plants from **art/plants-dam**.
 
+**Changing the dam and importing it again?** Then also run `python art/map-dam/source/level_gap.py write` first. It levels the ground between the two middle houses at (−16, 104), where cars tip over and get trapped, and it's waiting for the next import.
+
 ![The dam from above with its roads, tower squares and loot](renders/plan.jpg)
 
 [The town square](renders/look-02-square.jpg) · [Where you arrive](renders/look-05-arrival.jpg) · [The lake bed](renders/look-08-lake-bed.jpg) · [The Plughole](renders/look-09-plughole.jpg) · [Kelvin on his road](renders/look-11-kings-road.jpg)
