@@ -8,6 +8,7 @@
 #include "FxStrips.h"
 #include "HAL/FileManager.h"
 #include "MergedArt.h"
+#include "MergedTowers.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
@@ -169,37 +170,11 @@ namespace
 			}
 		}
 
-		// All merged tower models and solid collision shapes from merged.json.
+		// All merged towers the way they are drawn now, what they send out, and the shapes that stop the car.
 		{
-			FMergedArt::Has(NAME_None); // primes merged.json parse cache
-			FString JsonText;
-			TSharedPtr<FJsonObject> Root;
-			const TSharedPtr<FJsonObject>* Models = nullptr;
-			if (FFileHelper::LoadFileToString(JsonText, *(FPaths::ProjectContentDir() / TEXT("Data/merged.json")))
-				&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(JsonText), Root)
-				&& Root && Root->TryGetObjectField(TEXT("models"), Models) && Models)
-			{
-				for (const auto& Entry : (*Models)->Values)
-				{
-					const TSharedPtr<FJsonObject> Obj = Entry.Value ? Entry.Value->AsObject() : nullptr;
-					if (!Obj) continue;
-					const TArray<TSharedPtr<FJsonValue>>* Pieces = nullptr;
-					if (Obj->TryGetArrayField(TEXT("pieces"), Pieces) && Pieces)
-					{
-						for (const TSharedPtr<FJsonValue>& PieceVal : *Pieces)
-						{
-							const TSharedPtr<FJsonObject> PieceObj = PieceVal ? PieceVal->AsObject() : nullptr;
-							FString MeshPath;
-							if (PieceObj && PieceObj->TryGetStringField(TEXT("mesh"), MeshPath)) PinObject(MeshPath, true);
-						}
-					}
-					const TArray<TSharedPtr<FJsonValue>>* SolidArr = nullptr;
-					if (Obj->TryGetArrayField(TEXT("solid"), SolidArr) && SolidArr && SolidArr->Num() > 0)
-					{
-						PinObject(FString::Printf(TEXT("/Game/Art/Merged/%s_Solid.%s_Solid"), *Entry.Key, *Entry.Key), true);
-					}
-				}
-			}
+			TArray<FString> Merged;
+			FMergedArt::ArtOf(MergedTowers::Names(), Merged);
+			for (const FString& Path : Merged) PinObject(Path, true);
 		}
 
 		// Car wheel meshes used by GhostCars and other weapons.

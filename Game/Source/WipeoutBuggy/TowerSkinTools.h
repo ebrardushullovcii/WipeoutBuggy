@@ -24,4 +24,18 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Art")
 	static TArray<int32> Join(UStaticMesh* Into, const FString& Json);
+
+	/**
+	 * For Tools/build_merged_one.py: a merged tower's piece with one paint, and thinned out for far away. As JSON:
+	 *   mesh    the piece as it was imported
+	 *   paints  { material name: { slot, paint } }: paint is the line in the material's table, or -1 for glass, which keeps its own material
+	 *   slots   [{ name, material }]
+	 *   keep    how many of the triangles stay
+	 *   small   pieces smaller than this many cm are left out
+	 *   simple  pieces with at most this many triangles stay as they are, and flat labels with three times as many
+	 *   lift    how far flat labels come out when what's behind them is thinned, in cm
+	 * Answers with the number of triangles, or 0 if it failed.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Art")
+	static int32 JoinMerged(UStaticMesh* Into, const FString& Json);
 };

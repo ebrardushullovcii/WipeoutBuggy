@@ -2,6 +2,7 @@
 #include "FightBeat.h"
 #include "FrameCost.h"
 #include "MapActors.h"
+#include "MergedArt.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SpeedSwitches.h"
@@ -86,6 +87,13 @@ namespace SpeedTestPage
 			{
 				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "TowerSkins") { FSpeedSwitches::Set(Sw, b ? 0 : 1); return; }
 				FTowerSkin::bEnabled = b;
+			}).Starts(1).EveryCar();
+		P.Switch(TEXT("Merged towers: one paint, lighter far away"), "MergedOne",
+			[] { return FMergedArt::OnePaint > 0; },
+			[](bool b)
+			{
+				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "MergedOne") { FSpeedSwitches::Set(Sw, b ? 0 : 1); return; }
+				FMergedArt::OnePaint = b ? 1 : 0;
 			}).Starts(1).EveryCar();
 		P.Switch(TEXT("Slow down far tower parts"), FName(),
 			[] { return FTowerArt::bThrottleFar; },

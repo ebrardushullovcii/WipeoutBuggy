@@ -3,6 +3,7 @@
 #if WITH_EDITOR
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
+#include "Async/ParallelFor.h"
 #include "Features/IModularFeatures.h"
 #include "IMeshReductionInterfaces.h"
 #include "Materials/MaterialInterface.h"
@@ -24,14 +25,14 @@ namespace
 	struct FSkinPaint { int32 Slot = 0; float Rough = .5f, Metal = 0, Glow = 0; bool bOrm = false, bFlat = false; FLinearColor Tint = FLinearColor::White; };
 
 	/** One version of one part, as it is drawn today, with one group of triangles per material. */
-	void ReadPart(const UStaticMesh* Mesh, int32 Lod, FMeshDescription& Out)
+	void ReadPart(const UStaticMesh* Mesh, int32 Lod, FMeshDescription& Out, int32 Channels = 1)
 	{
 		FStaticMeshAttributes Attr(Out);
 		Attr.Register();
 		const FStaticMeshLODResources& Src = Mesh->GetRenderData()->LODResources[Lod];
 		const FStaticMeshVertexBuffer& Buf = Src.VertexBuffers.StaticMeshVertexBuffer;
 		const FPositionVertexBuffer& Pos = Src.VertexBuffers.PositionVertexBuffer;
-		Attr.GetVertexInstanceUVs().SetNumChannels(1);
+		Attr.GetVertexInstanceUVs().SetNumChannels(Channels);
 		TMap<FVector3f, FVertexID> Points;
 		TArray<FVertexInstanceID> Corners;
 		for (uint32 Idx = 0; Idx < Pos.GetNumVertices(); ++Idx)
@@ -45,7 +46,7 @@ namespace
 			Attr.GetVertexInstanceTangents()[Corner] = X;
 			Attr.GetVertexInstanceBinormalSigns()[Corner] = FVector3f::DotProduct(FVector3f::CrossProduct(Z, X), Y) < 0 ? -1.f : 1.f;
 			Attr.GetVertexInstanceColors()[Corner] = FVector4f(1, 1, 1, 1);
-			Attr.GetVertexInstanceUVs().Set(Corner, 0, Buf.GetNumTexCoords() > 0 ? Buf.GetVertexUV(Idx, 0) : FVector2f::ZeroVector);
+			for (int32 Channel = 0; Channel < Channels; ++Channel) Attr.GetVertexInstanceUVs().Set(Corner, Channel, int32(Buf.GetNumTexCoords()) > Channel ? Buf.GetVertexUV(Idx, Channel) : FVector2f::ZeroVector);
 		}
 		const FIndexArrayView Order = Src.IndexBuffer.GetArrayView();
 		for (const FStaticMeshSection& Section : Src.Sections)
@@ -68,6 +69,8 @@ namespace
 		FMeshDescription Out;
 		FStaticMeshAttributes To(Out), Old(From);
 		To.Register();
+		const int32 Channels = Old.GetVertexInstanceUVs().GetNumChannels();
+		To.GetVertexInstanceUVs().SetNumChannels(Channels);
 		TMap<FPolygonGroupID, FPolygonGroupID> Groups;
 		TMap<FVertexID, FVertexID> Points;
 		TMap<FVertexInstanceID, FVertexInstanceID> Corners;
@@ -91,7 +94,7 @@ namespace
 					To.GetVertexInstanceTangents()[New] = Old.GetVertexInstanceTangents()[Was];
 					To.GetVertexInstanceBinormalSigns()[New] = Old.GetVertexInstanceBinormalSigns()[Was];
 					To.GetVertexInstanceColors()[New] = Old.GetVertexInstanceColors()[Was];
-					To.GetVertexInstanceUVs().Set(New, 0, Old.GetVertexInstanceUVs().Get(Was, 0));
+					for (int32 Channel = 0; Channel < Channels; ++Channel) To.GetVertexInstanceUVs().Set(New, Channel, Old.GetVertexInstanceUVs().Get(Was, Channel));
 				}
 				Three[Side] = New;
 			}
@@ -101,7 +104,7 @@ namespace
 	}
 
 	/** Takes the big simple pieces out, such as a door, a sign or a table top, and answers with them. Thinning would bend them, and then what lies on top sinks in. Labels come out by Lift cm, because what's behind them does get bent. */
-	FMeshDescription TakeSimple(FMeshDescription& Mesh, float Lift)
+	FMeshDescription TakeSimple(FMeshDescription& Mesh, float Lift, int32 MostSimple = SimpleTris, int32 MostLabel = LabelTris)
 	{
 		TMap<FVertexID, FVertexID> Up;
 		const auto Root = [&Up](FVertexID V) { while (Up[V] != V) V = Up[V] = Up[Up[V]]; return V; };
@@ -131,20 +134,20 @@ namespace
 			const FPiece& Piece = Pieces[Root(Mesh.GetTriangleVertices(Tri)[0])];
 			const float Size = Piece.Box.GetSize().Size();
 			// A sheet that faces one way. In a closed shape, the sides cancel each other out.
-			const bool bLabel = Piece.Num <= LabelTris && Size > LabelSize && Piece.Facing.Size() > Piece.Area * .85f;
+			const bool bLabel = Piece.Num <= MostLabel && Size > LabelSize && Piece.Facing.Size() > Piece.Area * .85f;
 			if (bLabel) for (const FVertexID V : Mesh.GetTriangleVertices(Tri)) Labels.Add(V, Piece.Facing.GetSafeNormal());
-			(bLabel || (Piece.Num <= SimpleTris && Size > SimpleSize) ? Plain : Bent).Add(Tri);
+			(bLabel || (Piece.Num <= MostSimple && Size > SimpleSize) ? Plain : Bent).Add(Tri);
 		}
 		for (const auto& Label : Labels) FStaticMeshAttributes(Mesh).GetVertexPositions()[Label.Key] += Label.Value * Lift;
-		FMeshDescription Simple = Only(Mesh, Plain);
+		FMeshDescription Out = Only(Mesh, Plain);
 		Mesh = Only(Mesh, Bent);
-		return Simple;
+		return Out;
 	}
 
-	void Thin(FMeshDescription& Mesh, float Keep)
+	/** At least Least triangles stay: small flat things such as signs and tables fall apart first, and there is little to win from them. */
+	void Thin(FMeshDescription& Mesh, float Keep, float Least = 160.f)
 	{
-		// Small flat things such as signs and tables fall apart first, and there is little to win from them.
-		Keep = FMath::Max(Keep, 160.f / FMath::Max(Mesh.Triangles().Num(), 1));
+		Keep = FMath::Max(Keep, Least / FMath::Max(Mesh.Triangles().Num(), 1));
 		if (Keep >= .99f || Mesh.Triangles().Num() == 0) return;
 		TArray<IMeshReductionModule*> Modules = IModularFeatures::Get().GetModularFeatureImplementations<IMeshReductionModule>(IMeshReductionModule::GetModularFeatureName());
 		IMeshReduction* Reducer = nullptr;
@@ -196,6 +199,123 @@ namespace
 				Three[Side] = New;
 			}
 			Whole.CreateTriangle(Slots[Paint->Slot], Three);
+		}
+	}
+
+	/** Which triangles hang together. Up answers for a point with one point that stands for its whole piece. */
+	TMap<FVertexID, FVertexID> PiecesOf(const FMeshDescription& Mesh)
+	{
+		TMap<FVertexID, FVertexID> Up;
+		const auto Root = [&Up](FVertexID V) { while (Up[V] != V) V = Up[V] = Up[Up[V]]; return V; };
+		for (const FVertexID V : Mesh.Vertices().GetElementIDs()) Up.Add(V, V);
+		for (const FTriangleID Tri : Mesh.Triangles().GetElementIDs())
+		{
+			const TArrayView<const FVertexID> Three = Mesh.GetTriangleVertices(Tri);
+			const FVertexID A = Root(Three[0]); Up[Root(Three[1])] = A; Up[Root(Three[2])] = A;
+		}
+		for (const FVertexID V : Mesh.Vertices().GetElementIDs()) Up[V] = Root(V);
+		return Up;
+	}
+
+	/** The bones of a point, in the three channels after its picture. See bake_merged.py: two bones, how much of each, then the third bone and how much of that. */
+	struct FHold { FVector2f Bones, Much, Third; };
+
+	/** Thins a merged tower. Every bone's rigid pieces are thinned by themselves, so nothing sticks to a neighbour that moves away. What bends keeps the hold of the nearest old point. Pieces under Small cm are left out. */
+	TArray<FMeshDescription> ThinMerged(FMeshDescription& Mesh, float Keep, float Small, float Lift, int32 Simple)
+	{
+		constexpr int32 Bends = -1;
+		FStaticMeshAttributes Attr(Mesh);
+		const auto Uv = Attr.GetVertexInstanceUVs();
+		const auto Where = Attr.GetVertexPositions();
+		const TMap<FVertexID, FVertexID> Piece = PiecesOf(Mesh);
+		TMap<FVertexID, int32> BoneOf;
+		TMap<FVertexID, FBox3f> BoxOf;
+		for (const FTriangleID Tri : Mesh.Triangles().GetElementIDs())
+			for (const FVertexInstanceID Corner : Mesh.GetTriangleVertexInstances(Tri))
+			{
+				const FVertexID V = Mesh.GetVertexInstanceVertex(Corner), Root = Piece[V];
+				const int32 Bone = Uv.Get(Corner, 2).X > .999f ? FMath::RoundToInt(Uv.Get(Corner, 1).X) : Bends;
+				int32& Has = BoneOf.FindOrAdd(Root, Bone);
+				if (Has != Bone) Has = Bends;
+				BoxOf.FindOrAdd(Root, FBox3f(ForceInit)) += Where[V];
+			}
+		TMap<int32, TArray<FTriangleID>> Groups;
+		for (const FTriangleID Tri : Mesh.Triangles().GetElementIDs())
+		{
+			const FVertexID Root = Piece[Mesh.GetTriangleVertices(Tri)[0]];
+			if (BoxOf[Root].GetSize().Size() >= Small) Groups.FindOrAdd(BoneOf[Root]).Add(Tri);
+		}
+		TArray<FMeshDescription> Out;
+		for (const auto& Group : Groups)
+		{
+			FMeshDescription Part = Only(Mesh, Group.Value);
+			TMap<FName, TArray<TPair<FVector3f, FHold>>> Olds;
+			if (Group.Key == Bends)
+			{
+				FStaticMeshAttributes Was(Part);
+				for (const FTriangleID Tri : Part.Triangles().GetElementIDs())
+					for (const FVertexInstanceID Corner : Part.GetTriangleVertexInstances(Tri))
+						Olds.FindOrAdd(Was.GetPolygonGroupMaterialSlotNames()[Part.GetTrianglePolygonGroup(Tri)]).Emplace(Was.GetVertexPositions()[Part.GetVertexInstanceVertex(Corner)],
+							FHold{ Was.GetVertexInstanceUVs().Get(Corner, 1), Was.GetVertexInstanceUVs().Get(Corner, 2), Was.GetVertexInstanceUVs().Get(Corner, 3) });
+			}
+			else Out.Add(TakeSimple(Part, Lift, Simple, Simple * 3));
+			const int32 Was = Part.Triangles().Num();
+			Thin(Part, Keep, 12.f);
+			UE_LOG(LogTemp, Verbose, TEXT("Merged towers: bone %d, %d simple, %d thinned to %d"), Group.Key, Out.Num() && Group.Key != Bends ? Out.Last().Triangles().Num() : 0, Was, Part.Triangles().Num());
+			FStaticMeshAttributes Now(Part);
+			auto To = Now.GetVertexInstanceUVs();
+			if (To.GetNumChannels() < 4) To.SetNumChannels(4);
+			struct FPoint { FVertexInstanceID Corner; const TArray<TPair<FVector3f, FHold>>* From; FVector3f At; FHold Hold; };
+			TArray<FPoint> Points;
+			for (const FTriangleID Tri : Part.Triangles().GetElementIDs())
+				for (const FVertexInstanceID Corner : Part.GetTriangleVertexInstances(Tri))
+					Points.Add({ Corner, Olds.Find(Now.GetPolygonGroupMaterialSlotNames()[Part.GetTrianglePolygonGroup(Tri)]), Now.GetVertexPositions()[Part.GetVertexInstanceVertex(Corner)], { FVector2f(float(Group.Key), float(Group.Key)), FVector2f(1, 0), FVector2f(float(Group.Key), 0) } });
+			if (Group.Key == Bends) ParallelFor(Points.Num(), [&Points](int32 Idx)
+			{
+				FPoint& Point = Points[Idx];
+				float Best = UE_BIG_NUMBER;
+				if (Point.From) for (const auto& Old : *Point.From)
+					if (const float Off = FVector3f::DistSquared(Old.Key, Point.At); Off < Best) { Best = Off; Point.Hold = Old.Value; }
+			});
+			for (const FPoint& Point : Points) { To.Set(Point.Corner, 1, Point.Hold.Bones); To.Set(Point.Corner, 2, Point.Hold.Much); To.Set(Point.Corner, 3, Point.Hold.Third); }
+			Out.Add(MoveTemp(Part));
+		}
+		return Out;
+	}
+
+	/** Adds a piece of a merged tower. A solid paint becomes its number in the last channel, in place of the third bone's share, which the material works out by itself. */
+	void AddMerged(FMeshDescription& Whole, const TArray<FPolygonGroupID>& Slots, FMeshDescription& Part, const TMap<FName, FIntPoint>& Paints)
+	{
+		FStaticMeshAttributes To(Whole), From(Part);
+		TMap<FVertexID, FVertexID> Points;
+		TMap<TPair<FVertexInstanceID, FPolygonGroupID>, FVertexInstanceID> Corners;
+		for (const FTriangleID Tri : Part.Triangles().GetElementIDs())
+		{
+			const FPolygonGroupID Group = Part.GetTrianglePolygonGroup(Tri);
+			const FName Name = From.GetPolygonGroupMaterialSlotNames()[Group];
+			const FIntPoint* Paint = Paints.Find(Name);
+			if (!Paint) { UE_LOG(LogTemp, Error, TEXT("Merged towers: no paint %s"), *Name.ToString()); continue; }
+			FVertexInstanceID Three[3];
+			for (int32 Side = 0; Side < 3; ++Side)
+			{
+				const FVertexInstanceID Old = Part.GetTriangleVertexInstance(Tri, Side);
+				FVertexInstanceID& New = Corners.FindOrAdd({ Old, Group }, INDEX_NONE);
+				if (New == INDEX_NONE)
+				{
+					const FVertexID OldPoint = Part.GetVertexInstanceVertex(Old);
+					FVertexID& Point = Points.FindOrAdd(OldPoint, INDEX_NONE);
+					if (Point == INDEX_NONE) { Point = Whole.CreateVertex(); To.GetVertexPositions()[Point] = From.GetVertexPositions()[OldPoint]; }
+					New = Whole.CreateVertexInstance(Point);
+					To.GetVertexInstanceNormals()[New] = From.GetVertexInstanceNormals()[Old];
+					To.GetVertexInstanceTangents()[New] = From.GetVertexInstanceTangents()[Old];
+					To.GetVertexInstanceBinormalSigns()[New] = From.GetVertexInstanceBinormalSigns()[Old];
+					To.GetVertexInstanceColors()[New] = From.GetVertexInstanceColors()[Old];
+					for (int32 Channel = 0; Channel < 4; ++Channel) To.GetVertexInstanceUVs().Set(New, Channel, From.GetVertexInstanceUVs().Get(Old, Channel));
+					if (Paint->Y >= 0) To.GetVertexInstanceUVs().Set(New, 3, FVector2f(From.GetVertexInstanceUVs().Get(Old, 3).X, float(Paint->Y)));
+				}
+				Three[Side] = New;
+			}
+			Whole.CreateTriangle(Slots[Paint->X], Three);
 		}
 	}
 }
@@ -317,4 +437,89 @@ TArray<int32> UTowerSkinTools::Join(UStaticMesh* Into, const FString& Json)
 	Into->MarkPackageDirty();
 #endif
 	return Out;
+}
+
+int32 UTowerSkinTools::JoinMerged(UStaticMesh* Into, const FString& Json)
+{
+#if WITH_EDITOR
+	TSharedPtr<FJsonObject> Root;
+	if (!Into || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Root) || !Root) return 0;
+	const UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Root->GetStringField(TEXT("mesh")));
+	if (!Mesh || !Mesh->GetRenderData()) { UE_LOG(LogTemp, Error, TEXT("Merged towers: no mesh %s"), *Root->GetStringField(TEXT("mesh"))); return 0; }
+	TMap<FName, FIntPoint> Paints;
+	for (const auto& Item : Root->GetObjectField(TEXT("paints"))->Values)
+		Paints.Add(FName(*Item.Key), FIntPoint(Item.Value->AsObject()->GetIntegerField(TEXT("slot")), Item.Value->AsObject()->GetIntegerField(TEXT("paint"))));
+	TArray<FStaticMaterial> Materials;
+	for (const TSharedPtr<FJsonValue>& Item : Root->GetArrayField(TEXT("slots")))
+	{
+		const TSharedPtr<FJsonObject>& Obj = Item->AsObject();
+		const FName Name(*Obj->GetStringField(TEXT("name")));
+		Materials.Add(FStaticMaterial(LoadObject<UMaterialInterface>(nullptr, *Obj->GetStringField(TEXT("material"))), Name, Name));
+	}
+	// As sharp as the paint that needs it most, see Join.
+	for (const FStaticMaterial& Material : Mesh->GetStaticMaterials())
+	{
+		const FIntPoint* Paint = Material.MaterialInterface ? Paints.Find(Material.MaterialInterface->GetFName()) : nullptr;
+		if (!Paint || !Materials.IsValidIndex(Paint->X)) continue;
+		FMeshUVChannelInfo& Info = Materials[Paint->X].UVChannelData;
+		Info.bInitialized = Info.bOverrideDensities = true;
+		Info.LocalUVDensities[0] = FMath::Max(Info.LocalUVDensities[0], Material.UVChannelData.LocalUVDensities[0]);
+	}
+	Into->Modify();
+	Into->SetStaticMaterials(Materials);
+	Into->SetNumSourceModels(0);
+	Into->SetNumSourceModels(1);
+	Into->GetSectionInfoMap().Clear();
+	FStaticMeshSourceModel& Model = Into->GetSourceModel(0);
+	Model.BuildSettings.bRecomputeNormals = false;
+	Model.BuildSettings.bRecomputeTangents = false;
+	Model.BuildSettings.bGenerateLightmapUVs = false;
+	Model.BuildSettings.bRemoveDegenerates = false;
+	Model.BuildSettings.DistanceFieldResolutionScale = 0;
+	Model.BuildSettings.bUseFullPrecisionUVs = Mesh->GetRenderData()->LODResources[0].VertexBuffers.StaticMeshVertexBuffer.GetUseFullPrecisionUVs();
+	Model.ReductionSettings.PercentTriangles = 1;
+	FMeshDescription* Whole = Into->CreateMeshDescription(0);
+	FStaticMeshAttributes Attr(*Whole);
+	Attr.Register();
+	Attr.GetVertexInstanceUVs().SetNumChannels(4);
+	TArray<FPolygonGroupID> Slots;
+	for (const FStaticMaterial& Material : Materials)
+	{
+		Slots.Add(Whole->CreatePolygonGroup());
+		Attr.GetPolygonGroupMaterialSlotNames()[Slots.Last()] = Material.ImportedMaterialSlotName;
+	}
+	FMeshDescription Old;
+	ReadPart(Mesh, 0, Old, 4);
+	const float Keep = float(Root->GetNumberField(TEXT("keep"))), Small = float(Root->GetNumberField(TEXT("small")));
+	if (Keep < .99f) for (FMeshDescription& Part : ThinMerged(Old, Keep, Small, float(Root->GetNumberField(TEXT("lift"))), Root->GetIntegerField(TEXT("simple")))) AddMerged(*Whole, Slots, Part, Paints);
+	else AddMerged(*Whole, Slots, Old, Paints);
+	int32 Section = 0;
+	for (int32 Slot = 0; Slot < Slots.Num(); ++Slot)
+	{
+		if (Whole->GetNumPolygonGroupTriangles(Slots[Slot]) == 0) continue;
+		FMeshSectionInfo Info(Slot);
+		Info.bEnableCollision = false;
+		Into->GetSectionInfoMap().Set(0, Section++, Info);
+	}
+	const int32 Tris = Whole->Triangles().Num();
+	Into->CommitMeshDescription(0);
+	Into->GetOriginalSectionInfoMap().CopyFrom(Into->GetSectionInfoMap());
+	FMeshNaniteSettings Nanite = Into->GetNaniteSettings();
+	Nanite.bEnabled = false;
+	Into->SetNaniteSettings(Nanite);
+	Into->bGenerateMeshDistanceField = false;
+	Into->SetPositiveBoundsExtension(FVector::ZeroVector);
+	Into->SetNegativeBoundsExtension(FVector::ZeroVector);
+	Into->Build(true);
+	// The same box as before, so a tower is seen and hidden at the same moments.
+	const FBox Now = Into->GetBoundingBox(), Was = Mesh->GetBoundingBox();
+	Into->SetNegativeBoundsExtension(FVector::Max(Now.Min - Was.Min, FVector::ZeroVector));
+	Into->SetPositiveBoundsExtension(FVector::Max(Was.Max - Now.Max, FVector::ZeroVector));
+	Into->CalculateExtendedBounds();
+	Into->PostEditChange();
+	Into->MarkPackageDirty();
+	return Tris;
+#else
+	return 0;
+#endif
 }

@@ -22,6 +22,9 @@
 namespace
 {
 	constexpr float Fps = 30.f;
+
+	FAutoConsoleVariableRef CVarMergedOne(TEXT("wb.MergedOne"), FMergedArt::OnePaint, TEXT("Merged towers with one paint each, and lighter ones from 40, 75, 140 and 230 m on. 0 draws them as they were imported."), ECVF_Default);
+
 	/** Where the lighter versions take over, in cm (with hysteresis). The towers are 30 m tall, so this is further away than for the car. */
 	int32 PickMergedLod(double Far, int32 CurrentLod, int32 MaxLod)
 	{
@@ -29,6 +32,17 @@ namespace
 		if (CurrentLod <= 0) return FMath::Min(Far > 11800.0 ? 2 : Far > 5200.0 ? 1 : 0, MaxLod);
 		if (CurrentLod == 1) return FMath::Min(Far > 11800.0 ? 2 : Far < 4800.0 ? 0 : 1, MaxLod);
 		return FMath::Min(Far < 4800.0 ? 0 : Far < 11200.0 ? 1 : 2, MaxLod);
+	}
+
+	/** The same for towers with one paint, which say themselves from how far on each version shows. Going back to a finer one takes a bit less than that, so nothing flickers. */
+	int32 PickOneLod(double Dist, int32 CurrentLod, const TArray<double>& From)
+	{
+		// Fast mode brings the lighter versions closer. The two lightest only come to 60% of the way, because they are meant to be small.
+		const double Near = FMath::Max(double(FSpeedSwitches::MergedNear), 0.1), Least = FMath::Max(Near, 0.6);
+		int32 Lod = 0;
+		for (int32 Idx = 1; Idx < From.Num(); ++Idx)
+			if (Dist > From[Idx] * (Idx > 2 ? Least : Near) * (CurrentLod >= Idx ? 0.93 : 1.0)) Lod = Idx;
+		return Lod;
 	}
 
 	UStaticMesh* LoadMergedMesh(const FString& Path)
@@ -94,6 +108,29 @@ const TMap<FName, FMergedArt::FModel>& FMergedArt::All()
 				}
 			}
 	}
+	for (auto& P : Out) P.Value.FirstOne = P.Value.Parts.Num();
+
+	// The same towers with one paint. They share everything else.
+	TSharedPtr<FJsonObject> One;
+	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/merged_one.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), One) || !One) return Out;
+	for (const auto& P : One->Values)
+	{
+		FModel* M = Out.Find(FName(*P.Key));
+		if (!M) continue;
+		const TSharedPtr<FJsonObject>& J = P.Value->AsObject();
+		for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("pieces")))
+		{
+			const TSharedPtr<FJsonObject>& O = V->AsObject();
+			FModel::FPart& Part = M->Parts.AddDefaulted_GetRef();
+			Part.Mesh = O->GetStringField(TEXT("mesh")); Part.Lod = FMath::RoundToInt(O->GetNumberField(TEXT("lod"))); Part.bAim = O->GetBoolField(TEXT("aim"));
+		}
+		for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("from"))) M->From.Add(V->AsNumber());
+		for (const auto& L : J->GetObjectField(TEXT("lamps"))->Values)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& N = L.Value->AsArray();
+			M->Paints.Add(FString(*L.Key), FVector4f(float(N[0]->AsNumber()), float(N[1]->AsNumber()), float(N[2]->AsNumber()), float(N[3]->AsNumber())));
+		}
+	}
 	return Out;
 }
 
@@ -103,7 +140,8 @@ void FMergedArt::ArtOf(const TArray<FName>& Towers, TArray<FString>& Out)
 	for (const TPair<FName, FModel>& M : All())
 	{
 		if (Whole.Contains(M.Key) && !Towers.Contains(M.Key)) continue;
-		for (const FModel::FPart& P : M.Value.Parts) Out.Add(P.Mesh);
+		const FIntPoint Drawn = M.Value.Drawn();
+		for (int32 Idx = Drawn.X; Idx < Drawn.Y; ++Idx) Out.Add(M.Value.Parts[Idx].Mesh);
 		if (M.Value.bSolid) Out.Add(FString::Printf(TEXT("/Game/Art/Merged/%s_Solid.%s_Solid"), *M.Key.ToString(), *M.Key.ToString()));
 	}
 }
@@ -246,7 +284,7 @@ void FMergedArt::FPool::End(int32 Index)
 	if (bDataChanged) LastData = Data;
 }
 
-UInstancedStaticMeshComponent* FMergedArt::EnsurePool(FShown& InShown, FPool& InPool)
+UInstancedStaticMeshComponent* FMergedArt::EnsurePool(FName Model, FShown& InShown, FPool& InPool)
 {
 	if (UInstancedStaticMeshComponent* Existing = InPool.Mesh.Get()) return Existing;
 	if (InPool.bTried || !Owner || !Owner->GetRootComponent()) return nullptr;
@@ -284,19 +322,30 @@ UInstancedStaticMeshComponent* FMergedArt::EnsurePool(FShown& InShown, FPool& In
 	InPool.Mesh = Comp;
 
 	// Apply any active Glow() material overrides to this lazily-created LOD pool too.
-	for (const TPair<FString, float>& Entry : InShown.GlowValues)
+	for (const TPair<FString, float>& Entry : InShown.GlowValues) Light(Model, Comp, Entry.Key, Entry.Value);
+	return Comp;
+}
+
+void FMergedArt::Light(FName Model, UInstancedStaticMeshComponent* Comp, const FString& Key, float Value)
+{
+	const FModel* M = Find(Model);
+	for (int32 MatIdx = 0; MatIdx < Comp->GetNumMaterials(); ++MatIdx)
 	{
-		TArray<UMaterialInstanceDynamic*>& Lamps = InShown.Lamps.FindOrAdd(Entry.Key);
-		for (int32 MatIdx = 0; MatIdx < Comp->GetNumMaterials(); ++MatIdx)
+		const UMaterialInterface* Now = Comp->GetMaterial(MatIdx);
+		if (!Now) continue;
+		// The component that wears it keeps it alive, and gives back the same one the next time.
+		if (Now->GetName().Contains(Key))
 		{
-			if (const UMaterialInterface* MatNow = Comp->GetMaterial(MatIdx); MatNow && MatNow->GetName().Contains(Entry.Key))
-			{
-				UMaterialInstanceDynamic* Dyn = Comp->CreateDynamicMaterialInstance(MatIdx);
-				if (Dyn) { Dyn->SetScalarParameterValue("Glow", Entry.Value); Lamps.Add(Dyn); }
-			}
+			if (UMaterialInstanceDynamic* Dyn = Comp->CreateDynamicMaterialInstance(MatIdx)) Dyn->SetScalarParameterValue("Glow", Value);
+		}
+		else if (M && Now->GetName().Contains(TEXT("MI_One_")))
+		{
+			for (const auto& Paint : M->Paints)
+				if (Paint.Key.Contains(Key))
+					if (UMaterialInstanceDynamic* Dyn = Comp->CreateDynamicMaterialInstance(MatIdx))
+						Dyn->SetVectorParameterValue(FName(FString::Printf(TEXT("Paint%d"), FMath::RoundToInt(Paint.Value.X))), FLinearColor(Paint.Value.Y, Paint.Value.Z, Value, Paint.Value.W));
 		}
 	}
-	return Comp;
 }
 
 void FMergedArt::Need(FName Model)
@@ -305,6 +354,7 @@ void FMergedArt::Need(FName Model)
 	if (!M || !Owner || Shown.Contains(Model)) return;
 	FShown& S = Shown.Add(Model);
 	S.Pools.Reserve(M->Parts.Num());
+	S.Shades.Reserve(M->Parts.Num());
 	for (const FModel::FPart& Part : M->Parts)
 	{
 		FPool& Pool = S.Pools.AddDefaulted_GetRef();
@@ -315,7 +365,8 @@ void FMergedArt::Need(FName Model)
 		Shade.MeshPath = Part.Mesh;
 		Shade.bShadeOnly = true;
 	}
-	for (FPool& Pool : S.Pools) EnsurePool(S, Pool);
+	const FIntPoint Drawn = M->Drawn();
+	for (int32 Idx = Drawn.X; Idx < Drawn.Y; ++Idx) EnsurePool(Model, S, S.Pools[Idx]);
 }
 
 void FMergedArt::Begin(const FVector* InEye)
@@ -341,8 +392,9 @@ void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play,
 	const bool bKnown = Memo && Memo->Seen + 1 >= GFrameCounter;
 	const FTransform Was = bKnown ? Memo->At : At;
 	const float CustomData[6] = { F, bKnown ? Memo->Frame : F, From, Play.Blend, Flash, Fade };
-	const double Far = FVector::Dist(Eye, At.GetLocation()) / FMath::Max(double(FSpeedSwitches::MergedNear), 0.1);
-	const int32 Lod = PickMergedLod(Far, Memo ? Memo->LastLod : -1, M->Lods - 1);
+	const double Dist = FVector::Dist(Eye, At.GetLocation());
+	const int32 Last = Memo ? Memo->LastLod : -1;
+	const int32 Lod = M->IsOne() ? PickOneLod(Dist, Last, M->From) : PickMergedLod(Dist / FMath::Max(double(FSpeedSwitches::MergedNear), 0.1), Last, M->Lods - 1);
 	if (Memo) Memo->LastLod = Lod;
 	FTransform Turned = FTransform::Identity;
 	if (FTransform Middle; Aim != 0.f && !M->Aim.IsNone() && Spot(Model, M->Aim, Play.Clip, Play.Time, Middle))
@@ -351,13 +403,14 @@ void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play,
 		Turned = FTransform(Turn, Middle.GetLocation() - Turn.RotateVector(Middle.GetLocation()));
 	}
 	FShown& S = Shown[Model];
-	for (int32 i = 0; i < M->Parts.Num(); ++i)
+	const FIntPoint Drawn = M->Drawn();
+	for (int32 i = Drawn.X; i < Drawn.Y; ++i)
 	{
 		const FModel::FPart& Part = M->Parts[i];
 		const bool bShade = FTowerShadows::bLightMerged && M->bShadow && Lod == 0 && Part.Lod == 1;
 		if (Part.Lod != Lod && !bShade) continue;
 		FPool& Pool = bShade ? S.Shades[i] : S.Pools[i];
-		if (!EnsurePool(S, Pool)) continue;
+		if (!EnsurePool(Model, S, Pool)) continue;
 		Pool.Now.Add(Part.bAim ? (Turned * At) : At);
 		Pool.Before.Add(bShade ? Pool.Now.Last() : Part.bAim ? (Turned * Was) : Was);
 		Pool.Data.Append(CustomData, 6);
@@ -374,17 +427,8 @@ void FMergedArt::Glow(FName Model, const TCHAR* Material, float Value)
 	if (PrevVal && FMath::IsNearlyEqual(*PrevVal, Value, 0.001f)) return;
 	S->GlowValues.Add(Key, Value);
 
-	TArray<UMaterialInstanceDynamic*>* Lamps = S->Lamps.Find(Key);
-	if (!Lamps)
-	{
-		Lamps = &S->Lamps.Add(Key);
-		// The components that wear them keep them alive.
-		for (const FPool& P : S->Pools)
-			if (UInstancedStaticMeshComponent* Comp = P.Mesh.Get())
-				for (int32 i = 0; i < Comp->GetNumMaterials(); ++i)
-					if (const UMaterialInterface* Now = Comp->GetMaterial(i); Now && Now->GetName().Contains(Key)) Lamps->Add(Comp->CreateDynamicMaterialInstance(i));
-	}
-	for (UMaterialInstanceDynamic* L : *Lamps) if (L) L->SetScalarParameterValue("Glow", Value);
+	for (const FPool& P : S->Pools)
+		if (UInstancedStaticMeshComponent* Comp = P.Mesh.Get()) Light(Model, Comp, Key, Value);
 }
 
 UStaticMeshComponent* FMergedArt::MakeSolid(FName Model, const FTransform& At) const
