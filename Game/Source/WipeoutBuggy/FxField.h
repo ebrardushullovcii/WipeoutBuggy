@@ -78,7 +78,7 @@ public:
 
 private:
 	struct FRing { FVector At; float Radius, Time, Seconds; FLinearColor Color; };
-	TArray<FFxShot> Shots;
+	TArray<FFxShot> Shots, ScratchLanded;
 	TArray<FRing> Rings;
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;

@@ -581,9 +581,7 @@ void ACrowd::Advance(float Dt)
 		if (bTowersDirty || BuiltForTowers != Round->AllTowers().Num()) RebuildTowers();
 		const ABuggyPawn* CarNow = Round->Car();
 		const FVector CarLoc = CarNow ? CarNow->GetActorLocation() : FVector::ZeroVector;
-		const float PersonalSpace = Round->Rule("PersonalSpace") * 100.f;
-		const float TankRingDist = Round->Rule("TankRing") * 100.f;
-		FCrowdFast::StepCrowd(*this, Dt, PersonalSpace, TankRingDist, CarNow != nullptr, CarLoc, Newer.Chains.HasActive(), FNorbert::HasActive(*Round), SepScratch, AwayScratch, SerialScratch);
+		FCrowdFast::StepCrowd(*this, Dt, Personal, TankRing, CarNow != nullptr, CarLoc, Newer.Chains.HasActive(), FNorbert::HasActive(*Round), SepScratch, AwayScratch, SerialScratch);
 		for (int32 i = 0; i < Count; ++i)
 		{
 			if (!SerialScratch[i]) continue;

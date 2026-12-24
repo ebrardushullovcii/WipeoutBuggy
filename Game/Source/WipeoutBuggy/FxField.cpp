@@ -8,6 +8,17 @@
 namespace
 {
 	template <class T> T* Load(const TCHAR* Path) { return Cast<T>(FSoftObjectPath(Path).TryLoad()); }
+	FORCEINLINE FQuat FastYawQuat(float YawDeg)
+	{
+		double S, C;
+		FMath::SinCos(&S, &C, FMath::DegreesToRadians((double)YawDeg) * 0.5);
+		return FQuat(0.0, 0.0, S, C);
+	}
+	FORCEINLINE FQuat FastUpQuat(const FVector& UnitDir)
+	{
+		if (UnitDir.Z <= -0.9999) return FQuat(1.0, 0.0, 0.0, 0.0);
+		return FQuat(-UnitDir.Y, UnitDir.X, 0.0, 1.0 + UnitDir.Z).GetNormalized();
+	}
 	/** A weapon with little show has fewer bits, but always enough to see that something hit. */
 	int32 Fewer(int32 Count) { return FMath::Max(FMath::RoundToInt(Count * FWeaponShow::Part(0.18f)), FMath::Min(Count, 3)); }
 	/** Bits fly apart, so on average they are seen for half of their time. */
@@ -39,22 +50,23 @@ void AFxField::BeginPlay()
 	UStaticMesh* Sphere = Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	Puffs->SetStaticMesh(Sphere);
 	if (Puff) Puffs->SetMaterial(0, Puff);
-	const auto Make = [&](FInstancePool& Pool, UStaticMesh* Mesh, UMaterialInterface* Look, int32 Floats, bool bShadow)
+	Puffs->Prewarm();
+	const auto Make = [&](FInstancePool& Pool, UStaticMesh* Mesh, UMaterialInterface* Look, int32 Floats, bool bShadow, int32 Cap)
 	{
 		if (!Mesh) return;
-		Pool.Mesh = FInstancePool::Make(this, Mesh, Floats, bShadow);
-		if (Look) Pool.Mesh->SetMaterial(0, Look);
+		Pool.Mesh = FInstancePool::Make(this, Mesh, Floats, bShadow, false, Cap);
+		if (Look) { Pool.Mesh->SetMaterial(0, Look); Pool.Mesh->PrecachePSOs(); }
 		Meshes.Add(Pool.Mesh);
 	};
-	Make(Balls, Sphere, Puff, 5, bCastShadows);
-	Make(Beams, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), Puff, 5, false);
-	Make(LightBeams, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Mist.M_Mist")), 5, false);
-	Make(Discs, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Plane.Plane")), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Disc.M_Disc")), 5, false);
-	Make(WaveL, Load<UStaticMesh>(TEXT("/Game/Art/Items/Wave_L.Wave_L")), nullptr, 1, bCastShadows);
-	Make(WaveR, Load<UStaticMesh>(TEXT("/Game/Art/Items/Wave_R.Wave_R")), nullptr, 1, bCastShadows);
-	Make(StarsSmall, Load<UStaticMesh>(TEXT("/Game/Art/Items/XP_Small.XP_Small")), nullptr, 0, false);
-	Make(StarsLarge, Load<UStaticMesh>(TEXT("/Game/Art/Items/XP_Large.XP_Large")), nullptr, 0, false);
-	Make(Snowmen, Load<UStaticMesh>(TEXT("/Game/Art/Items/Snowman.Snowman")), nullptr, 0, bCastShadows);
+	Make(Balls, Sphere, Puff, 5, bCastShadows, 128);
+	Make(Beams, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), Puff, 5, false, 128);
+	Make(LightBeams, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Mist.M_Mist")), 5, false, 32);
+	Make(Discs, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Plane.Plane")), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Disc.M_Disc")), 5, false, 64);
+	Make(WaveL, Load<UStaticMesh>(TEXT("/Game/Art/Items/Wave_L.Wave_L")), nullptr, 1, bCastShadows, 32);
+	Make(WaveR, Load<UStaticMesh>(TEXT("/Game/Art/Items/Wave_R.Wave_R")), nullptr, 1, bCastShadows, 32);
+	Make(StarsSmall, Load<UStaticMesh>(TEXT("/Game/Art/Items/XP_Small.XP_Small")), nullptr, 0, false, 256);
+	Make(StarsLarge, Load<UStaticMesh>(TEXT("/Game/Art/Items/XP_Large.XP_Large")), nullptr, 0, false, 32);
+	Make(Snowmen, Load<UStaticMesh>(TEXT("/Game/Art/Items/Snowman.Snowman")), nullptr, 0, bCastShadows, 16);
 }
 
 void AFxField::SyncShadows()
@@ -175,23 +187,28 @@ void AFxField::Advance(float Dt)
 {
 	Clock += Dt; Step = Dt;
 	for (FRing& R : Rings) R.Time += Dt;
-	Rings.RemoveAll([](const FRing& R) { return R.Time >= R.Seconds; });
+	Rings.RemoveAllSwap([](const FRing& R) { return R.Time >= R.Seconds; }, EAllowShrinking::No);
 	// Landing may throw more, so finished shots are pulled out first.
-	TArray<FFxShot> Landed;
+	ScratchLanded.Reset();
 	for (int32 i = Shots.Num() - 1; i >= 0; --i)
 	{
 		FFxShot& S = Shots[i];
 		S.Time += Dt;
 		if (S.Follow) S.To = S.Follow();
-		if (S.Time >= S.Flight) { Landed.Add(MoveTemp(S)); Shots.RemoveAtSwap(i); }
+		if (S.Time >= S.Flight) { ScratchLanded.Add(MoveTemp(S)); Shots.RemoveAtSwap(i, EAllowShrinking::No); }
 	}
-	for (FFxShot& S : Landed) if (S.Land) { const FWeaponShow::FScope Mine(S.Of, S.Show); S.Land(S.To); }
+	for (int32 i = 0; i < ScratchLanded.Num(); ++i)
+	{
+		FFxShot& LandedShot = ScratchLanded[i];
+		if (LandedShot.Land) { const FWeaponShow::FScope Mine(LandedShot.Of, LandedShot.Show); LandedShot.Land(LandedShot.To); }
+	}
+	ScratchLanded.Reset();
 	Puffs->Advance(Dt);
 }
 
 void AFxField::Wave(const FFxWave& W, bool bLeftAndRight)
 {
-	const FTransform T(FQuat(FRotator(0, W.Yaw - 90.f, 0)), W.At - FVector(0, 0, 40.f * W.Size * (1.f - W.Rise)), FVector(W.Size, W.Size, W.Size * FMath::Max(W.Rise, 0.02f)));
+	const FTransform T(FastYawQuat(W.Yaw - 90.f), W.At - FVector(0, 0, 40.f * W.Size * (1.f - W.Rise)), FVector(W.Size, W.Size, W.Size * FMath::Max(W.Rise, 0.02f)));
 	WaveL.Add(T, { Clock });
 	if (FWeaponShow::bMeter && WaveL.Mesh && WaveL.Mesh->GetStaticMesh())
 	{
@@ -214,8 +231,8 @@ void AFxField::Beam(const FVector& From, const FVector& To, float Width, const F
 	const float L = D.Size();
 	if (L < 1.f) return;
 	Width *= FWeaponShow::Part(0.55f);
-	FWeaponShow::Seen(From + D * 0.5, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
-	Beams.Add(FTransform(FRotationMatrix::MakeFromZ(D).ToQuat(), From + D * 0.5f, FVector(Width / 100.f, Width / 100.f, L / 100.f)), { Color.R, Color.G, Color.B, Glow, 1.f });
+	if (FWeaponShow::bReach) FWeaponShow::Seen(From + D * 0.5, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
+	Beams.Add(FTransform(FastUpQuat(D * (1.0 / L)), From + D * 0.5f, FVector(Width / 100.f, Width / 100.f, L / 100.f)), { Color.R, Color.G, Color.B, Glow, 1.f });
 }
 
 void AFxField::LightBeam(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Glow, float Solid)
@@ -224,8 +241,8 @@ void AFxField::LightBeam(const FVector& From, const FVector& To, float Width, co
 	const float L = D.Size();
 	if (L < 1.f) return;
 	Width *= FWeaponShow::Part(0.55f);
-	FWeaponShow::Seen(From + D * 0.5, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
-	LightBeams.Add(FTransform(FRotationMatrix::MakeFromZ(D).ToQuat(), From + D * 0.5f, FVector(Width / 100.f, Width / 100.f, L / 100.f)), { Color.R, Color.G, Color.B, Glow, Solid });
+	if (FWeaponShow::bReach) FWeaponShow::Seen(From + D * 0.5, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
+	LightBeams.Add(FTransform(FastUpQuat(D * (1.0 / L)), From + D * 0.5f, FVector(Width / 100.f, Width / 100.f, L / 100.f)), { Color.R, Color.G, Color.B, Glow, Solid });
 }
 
 void AFxField::Bolt(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, int32 Seed)
@@ -269,8 +286,8 @@ void AFxField::Tornado(const FVector& At, float Radius, float Height, float Spin
 	}
 }
 
-void AFxField::Star(const FVector& At, float Yaw, float Size, bool bLarge) { (bLarge ? StarsLarge : StarsSmall).Add(FTransform(FQuat(FRotator(0, Yaw, 0)), At, FVector(Size))); }
-void AFxField::Snowman(const FVector& At, float Yaw, float Size) { Snowmen.Add(FTransform(FQuat(FRotator(0, Yaw - 90.f, 0)), At, FVector(Size))); }
+void AFxField::Star(const FVector& At, float Yaw, float Size, bool bLarge) { (bLarge ? StarsLarge : StarsSmall).Add(FTransform(FastYawQuat(Yaw), At, FVector(Size))); }
+void AFxField::Snowman(const FVector& At, float Yaw, float Size) { Snowmen.Add(FTransform(FastYawQuat(Yaw - 90.f), At, FVector(Size))); }
 void AFxField::Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha) { FWeaponShow::Seen(At, FVector2f(Radius), 0.f, true); Discs.Add(FTransform(FQuat::Identity, At + FVector(0, 0, 14), FVector(Radius / 50.f, Radius / 50.f, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) }); }
 
 void AFxField::Draw()

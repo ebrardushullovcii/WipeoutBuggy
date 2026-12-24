@@ -6,6 +6,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "CrowdFast.h"
 #include "Dom/JsonObject.h"
 #include "DynamicRHI.h"
 #include "Engine/ExponentialHeightFog.h"
@@ -30,10 +31,12 @@
 #include "PuffField.h"
 #include "RenderTimer.h"
 #include "RoundGame.h"
+#include "RoundPreload.h"
 #include "Sea.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "SignKit.h"
+#include "SoundBoard.h"
 #include "TowerActor.h"
 #include "TowerArt.h"
 #include "TunePanel.h"
@@ -453,6 +456,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
+			FInstancePool::bFastBounds = bOn;
+			FCrowdFast::bEnabled = bOn;
+			FCalmView::bFast = bOn;
+			USoundBoard::bFast = bOn;
 			SetTowerGroupsNow(bOn);
 			FTowerArt::bThrottleFar = bOn;
 			SetTowerSmallCullNow(bOn);
@@ -462,12 +469,16 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
 		});
 
-	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Towers+HUD+Shadows)"),
+	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows)"),
 		{ { TEXT("All C++ opts ON"), 1.f }, { TEXT("All C++ opts OFF (as before)"), 0.f } },
 		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
+			FInstancePool::bFastBounds = bOn;
+			FCrowdFast::bEnabled = bOn;
+			FCalmView::bFast = bOn;
+			USoundBoard::bFast = bOn;
 			SetTowerGroupsNow(bOn);
 			FTowerArt::bThrottleFar = bOn;
 			SetTowerSmallCullNow(bOn);
@@ -507,6 +518,26 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("MapTrickShadows", TEXT("OPT: Map trick shapes cast shadows"),
 		{ { TEXT("Big shapes only"), 1.f }, { TEXT("All shapes, as before"), 0.f }, { TEXT("None"), 2.f } },
 		[](float V) { AMapTricks::ShadowMode = FMath::RoundToInt(V); });
+
+	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
+		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },
+		[](float V) { FInstancePool::bFastBounds = V > 0.5f; });
+
+	AddOpt("CrowdFast", TEXT("OPT: Parallel surfer separation, walk and draw"),
+		{ { TEXT("Parallel"), 1.f }, { TEXT("Single-threaded, as before"), 0.f } },
+		[](float V) { FCrowdFast::bEnabled = V > 0.5f; });
+
+	AddOpt("CalmFast", TEXT("OPT: Fast weapon calm-view culling & lazy inverse"),
+		{ { TEXT("Fast culling"), 1.f }, { TEXT("Original, as before"), 0.f } },
+		[](float V) { FCalmView::bFast = V > 0.5f; });
+
+	AddOpt("SoundFast", TEXT("OPT: Throttled crowd audio scan & cached loop volume"),
+		{ { TEXT("10 Hz scan & cached"), 1.f }, { TEXT("Every frame, as before"), 0.f } },
+		[](float V) { USoundBoard::bFast = V > 0.5f; });
+
+	AddOwn("Preload", TEXT("Optimizations"), TEXT("OPT: Preload round assets before wave 1 (next round)"),
+		{ { TEXT("Preload at round start"), 1.f }, { TEXT("Load on demand, as before"), 0.f } },
+		[](float V) { RoundPreload::bEnabled = V > 0.5f; }, false, false, false, 1, false);
 
 	// ---- PR 210 / calm view diagnostics (from perf-graphics)
 	AddOwn("CalmGrow", TEXT("Calm"), TEXT("Weapons grow and picture budget (PR 210)"), { { TEXT("On"), 1.f }, { TEXT("Off (before PR 210)"), 0.f } }, [](float V) { FCalmView::bGrows = V > 0.f; });

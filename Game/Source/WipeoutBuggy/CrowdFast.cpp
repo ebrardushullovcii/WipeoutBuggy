@@ -79,6 +79,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 		for (int32 g = 0; g < FWalkGrid::Gates; ++g) GateRest[g] = FMath::Max(GridRef.Left(GridRef.GateAt(g)), 0.f);
 	}
 	const bool bHasMapTrick = FMapTrick::Get() != nullptr;
+	const bool bHasSpecial = Crowd.Special.HasJobs();
 	static const FName ChainSurferName("ChainSurfer");
 
 	ParallelFor(Count, [&](int32 Idx)
@@ -163,7 +164,8 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 		FSurfer& S = SurferPtr[Idx];
 		if (!MapPtr || S.bDead || (S.Mood != ESurferMood::Roam && S.Mood != ESurferMood::Walk)) return;
 		if (CrowdNow < S.BurnUntil || CrowdNow < S.StopUntil) return;
-		if (S.Info->bBoss || S.Info->bFlies || S.bSpecial || S.Info->bHuntsCar) return;
+		if (S.Info->bBoss || S.Info->bFlies || S.Info->bHuntsCar) return;
+		if (bHasSpecial && Crowd.Special.HasJob(S.Id)) return;
 		if (bHasChains && S.Info->Name == ChainSurferName) return;
 		if (bHasNorbert || CrowdNow < S.DizzyUntil || S.BackLeft > 0.f || CrowdNow < S.WrongUntil || S.Lure != 0) return;
 		if (bHasCar && S.Info->CarDamage > 0.f)
@@ -509,7 +511,8 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Tf = FTransform(FinalRot, At, ScaleVec);
 		P.Was = FTransform(FinalRot, bStill ? At : At - (S.Pos - S.Was), ScaleVec);
 
-		const bool bNeedsSpecialPos = bHasSpecial && S.bSpecial;
+		const bool bNeedsSpecialPos = bHasSpecial && Crowd.Special.HasJob(S.Id);
+		P.bSpecialJob = bNeedsSpecialPos;
 		const double DistSq = FVector::DistSquared(Eye, S.Pos);
 		P.bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, S.Pos, 350.f, 0.22f);
 		if (!bNeedsSpecialPos && ((bCullBehind && !P.bFront) || (bCullFar && DistSq > FarCutoffSq)))
@@ -566,7 +569,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 					P.Was.SetLocation(bStill ? At : At - (S.Pos - S.Was));
 				}
 			}
-			if (bHasSpecial && S.bSpecial)
+			if (P.bSpecialJob)
 			{
 				FQuat Turn = P.Tf.GetRotation() * ArtInv;
 				FVector At = P.Tf.GetLocation();
@@ -609,7 +612,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 
 		const TConstArrayView<float> Nums(P.Data, 9);
 		if (S.Kind == 0 && FEnemyDress::bGear) Crowd.Newer.Dress.Add(S, P.Lod, P.Tf, P.Was, Nums);
-		if (bHasSpecial && S.bSpecial) Crowd.Special.Carry(S, P.Lod, P.Tf, P.Was, Nums);
+		if (P.bSpecialJob) Crowd.Special.Carry(S, P.Lod, P.Tf, P.Was, Nums);
 		K.Looks[P.Model].Pools[P.Lod].Add(P.Tf, P.Was, Nums);
 
 		if (S.Clip == ESurferClip::Stuffed && S.Kind == 0)

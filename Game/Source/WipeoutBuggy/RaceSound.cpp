@@ -149,6 +149,6 @@ void URaceSound::FollowRace(float Dt)
 
 void URaceSound::Tones(TArray<FTone>& Out) const
 {
-	for (const TPair<FName, float>& L : LoopLevel) if (L.Value > 0.001f) Out.Add({ L.Key.ToString(), L.Value, LoopPitch.FindRef(L.Key), 0.f });
+	for (const TPair<FName, FSound>& L : All) if (L.Value.Level > 0.001f) Out.Add({ L.Key.ToString(), L.Value.Level, LoopPitch.FindRef(L.Key), 0.f });
 	for (int32 i = 0; i < Motor.Num(); ++i) if (Motor[i].Volume > 0.004f) { FTone T = Motor[i]; T.File += FString::Printf(TEXT("#%d"), i); Out.Add(T); }
 }

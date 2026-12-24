@@ -7,8 +7,10 @@
 #include "FxStrips.h"
 #include "HAL/FileManager.h"
 #include "MergedArt.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
 #include "PropArt.h"
@@ -256,7 +258,7 @@ namespace RoundPreload
 {
 	void Warmup(ARoundGame& Round)
 	{
-		if (!bEnabled) return;
+		if (!bEnabled || FParse::Param(FCommandLine::Get(), TEXT("NoPreload"))) return;
 		WarmStaticAssets();
 		FPropArt::PrewarmAllRegistered();
 		AFxStrips::Get(&Round);

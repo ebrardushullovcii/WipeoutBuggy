@@ -24,6 +24,8 @@ public:
 	void Open(AActor* InPlace, bool bRace);
 	/** From the F1 menu. */
 	static inline float MusicVolume = 1.f, EffectVolume = 1.f;
+	/** F1 "What costs speed": 10 Hz combined crowd audio scan, silent loop skip and cached volume updates. */
+	static inline bool bFast = true;
 	/** At least this many seconds between two lines of a driver. Only a cry of pain comes right away. */
 	static inline float DriverPause = 4.f;
 	/** For films made without speakers: every sound that would start, so it can be mixed in afterwards. */
@@ -46,9 +48,9 @@ protected:
 	struct FSound
 	{
 		TArray<TObjectPtr<USoundWave>> Files;
-		bool bLoop = false, bAlways = false;
+		bool bLoop = false, bAlways = false, bMusic = false;
 		int32 Most = 3, Last = -1, Next = -1;
-		float Gap = 0.f, Pitch = 0.f;
+		float Gap = 0.f, Pitch = 0.f, LastVol = -1.f, Level = 0.f;
 		/** Sounds that belong together. GroupGap: how long after any of them this one has to wait. */
 		FName Group;
 		float GroupGap = 0.f;
@@ -66,7 +68,6 @@ protected:
 	UPROPERTY() TArray<TObjectPtr<USoundWave>> Keep;
 	UPROPERTY() TObjectPtr<USoundAttenuation> Far;
 	UPROPERTY() TMap<FName, TObjectPtr<UAudioComponent>> Loops;
-	TMap<FName, float> LoopLevel;
 	TMap<FName, FSound> All;
 	/** Everything that Start has started and that may still be playing, so nobody has to go through all sounds for it. */
 	struct FVoice { TWeakObjectPtr<UAudioComponent> Sound; FName Group; };
@@ -78,4 +79,6 @@ protected:
 	double FoamAt = -100.0;
 	double XpAt = -100.0, LayerOpened[4] = {}, MusicFrom = -1.0;
 	float DuckTime = 0.f;
+	float CrowdScanTimer = 0.f;
+	int32 CachedNearCar = 0, CachedWildNear = 0;
 };

@@ -25,6 +25,7 @@ struct FCrowdFast
 		bool bSkip = true;
 		bool bFront = true;
 		bool bFixup = false;
+		bool bSpecialJob = false;
 	};
 
 	static void StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRing, bool bHasCar, const FVector& CarAt, bool bHasChains, bool bHasNorbert, TArray<FSepItem>& Scratch, TArray<FVector2f>& OutAway, TArray<uint8>& OutSerial);
