@@ -203,9 +203,8 @@ namespace SpeedParts
 		{
 			UStaticMesh* Mesh = Cast<UStaticMesh>(FSoftObjectPath(MeshPath).TryLoad());
 			if (!Owner || !Mesh) return nullptr;
-			UInstancedStaticMeshComponent* C = FInstancePool::Make(Owner, Mesh, 3, bShadow, false, 16);
-			if (UMaterialInterface* DropMat = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Drop.M_Drop")).TryLoad()))
-				C->SetMaterial(0, DropMat);
+			UMaterialInterface* DropMat = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Drop.M_Drop")).TryLoad());
+			UInstancedStaticMeshComponent* C = FInstancePool::Make(Owner, Mesh, 3, bShadow, false, 16, DropMat);
 			C->bReceivesDecals = false;
 			return C;
 		};
@@ -1055,6 +1054,20 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FSpeedSwitches::CrowdNear = bOn ? 0.5f : 1.f;
 			FSpeedSwitches::MergedNear = bOn ? 0.35f : 1.f;
 			ApplyConsoleVars(TEXT("r.StaticMeshLODDistanceScale=2.5"), 2.5f, !bOn);
+		}, false, true);
+	AddOwn("StandInCheapPuffs", TEXT("StandIns"), TEXT("STAND-IN: 960-tri puff/drop spheres -> 12-tri low-poly proxy (80x fewer tris)"),
+		{ { TEXT("960-tri Sphere (as set)"), 0.f }, { TEXT("12-tri proxy"), 1.f } },
+		[](float V)
+		{
+			const bool bOn = V > 0.5f;
+			UStaticMesh* TargetMesh = Cast<UStaticMesh>(FSoftObjectPath(bOn ? TEXT("/Engine/BasicShapes/Cube.Cube") : TEXT("/Engine/BasicShapes/Sphere.Sphere")).TryLoad());
+			if (!TargetMesh) return;
+			for (TObjectIterator<UPuffField> It; It; ++It)
+			{
+				UPuffField* Field = *It;
+				if (!Field || Field->HasAnyFlags(RF_ClassDefaultObject) || !Field->GetWorld() || !Field->GetWorld()->IsGameWorld()) continue;
+				if (Field->GetStaticMesh() != TargetMesh) Field->SetStaticMesh(TargetMesh);
+			}
 		}, false, true);
 
 	// ================================================================ 10. BIG GROUPS TOGETHER

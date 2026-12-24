@@ -1471,9 +1471,8 @@ void ACrowd::EnsureStandInPools()
 	{
 		if (UStaticMesh* CardMesh = Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Engine/BasicShapes/Plane.Plane")).TryLoad()))
 		{
-			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, CardMesh, 3, false, false, 64);
-			if (UMaterialInterface* DropMat = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Drop.M_Drop")).TryLoad()))
-				C->SetMaterial(0, DropMat);
+			UMaterialInterface* DropMat = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Drop.M_Drop")).TryLoad());
+			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, CardMesh, 3, false, false, 64, DropMat);
 			C->bReceivesDecals = false;
 			Meshes.Add(C);
 			StandInCards.Mesh = C;
