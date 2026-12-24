@@ -1,0 +1,29 @@
+# The part of the speed check that needs no Unreal: a raised limit says why, and a note on what a change adds to the code.
+# It's free: the repo is public, and GitHub's standard machines cost nothing there. Counting in the scenes needs Unreal and can't run here, see docs/speed-check.md.
+name: Speed check
+on:
+  pull_request:
+    paths:
+      - Game/Source/**
+      - Game/Tests/speed-*.json
+      - Game/Tools/speed_check.py
+      - .github/workflows/speed-check.yml
+permissions:
+  contents: read
+concurrency:
+  group: speed-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  limits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # By hand instead of the usual checkout step: the repo holds gigabytes of art, and this fetches only the code's history and the three folders it reads. A few seconds.
+      - name: Fetch the code, without the art
+        run: |
+          git clone --quiet --filter=blob:none --no-checkout --sparse --single-branch --branch "$GITHUB_BASE_REF" "https://github.com/$GITHUB_REPOSITORY" .
+          git sparse-checkout set Game/Source Game/Tests Game/Tools
+          git fetch --quiet --filter=blob:none origin "+$GITHUB_REF:refs/remotes/origin/change"
+          git checkout --quiet origin/change
+      - name: Check the limits
+        run: python3 Game/Tools/speed_check.py lint
