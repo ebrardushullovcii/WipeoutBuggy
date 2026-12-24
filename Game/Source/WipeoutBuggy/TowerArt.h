@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "InstanceDataTypes.h"
+#include "TowerSkin.h"
 
 class AActor;
 class UInstancedStaticMeshComponent;
@@ -90,6 +91,9 @@ public:
 	void Count(int32& OutParts, int32& OutGroups) const;
 	/** Syncs VSM static shadow caching across all existing pools after bStaticShadow toggles live. */
 	void RefreshStaticShadows();
+
+	/** Whole towers as one mesh. Its handles go through the same calls as those of single parts. */
+	FTowerSkin Skin;
 
 	/** Distance thresholds matching build_round.py's 25 m / 65 m per-part screen-size LODs, scaled by view FOV/aspect/CVar with hysteresis. */
 	static int32 PickLod(double InDistCm, int32 InCurrentLod, double InLodDistScale = 1.0);

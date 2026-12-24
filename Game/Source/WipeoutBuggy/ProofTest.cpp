@@ -105,14 +105,24 @@ void AProofTest::Begin(const FString& InMode)
 		UE_LOG(LogTemp, Display, TEXT("ProofTest play: starting %d passes (%.0f s each, seed=%d, seed_global=%d, render=%d)"),
 			PlayPasses.Num(), PlaySeconds, TestSeed, bSeedGlobal ? 1 : 0, FApp::CanEverRender() ? 1 : 0);
 	}
-	else if (Mode == TEXT("look"))
+	else if (Mode == TEXT("look") || Mode == TEXT("skins"))
 	{
-		FString PartsArg = TEXT("normal+merged+pan");
-		FParse::Value(Cmd, TEXT("ProofParts="), PartsArg);
-		const FString LowerParts = PartsArg.ToLower();
-		bWantNormal = LowerParts.Contains(TEXT("normal")) || LowerParts == TEXT("all");
-		bWantMerged = LowerParts.Contains(TEXT("merged")) || LowerParts == TEXT("all");
-		bWantPan = LowerParts.Contains(TEXT("pan")) || LowerParts == TEXT("all");
+		if (Mode == TEXT("skins"))
+		{
+			if (!FParse::Value(Cmd, TEXT("ProofSwitch="), SwitchFilter)) SwitchFilter = TEXT("TowerSkins");
+			bWantNormal = true;
+			bWantMerged = false;
+			bWantPan = false;
+		}
+		else
+		{
+			FString PartsArg = TEXT("normal+merged+pan");
+			FParse::Value(Cmd, TEXT("ProofParts="), PartsArg);
+			const FString LowerParts = PartsArg.ToLower();
+			bWantNormal = LowerParts.Contains(TEXT("normal")) || LowerParts == TEXT("all");
+			bWantMerged = LowerParts.Contains(TEXT("merged")) || LowerParts == TEXT("all");
+			bWantPan = LowerParts.Contains(TEXT("pan")) || LowerParts == TEXT("all");
+		}
 		IFileManager::Get().MakeDirectory(*(OutDir / TEXT("pairs")), true);
 		IFileManager::Get().MakeDirectory(*(OutDir / TEXT("compare")), true);
 		IFileManager::Get().MakeDirectory(*(OutDir / TEXT("worst")), true);
@@ -120,17 +130,26 @@ void AProofTest::Begin(const FString& InMode)
 		{
 			ShotHandle = UGameViewportClient::OnScreenshotCaptured().AddUObject(this, &AProofTest::OnShotCaptured);
 		}
-		UE_LOG(LogTemp, Display, TEXT("ProofTest look: tag=%s parts=%s seed=%d"), *Tag, *PartsArg, TestSeed);
+		UE_LOG(LogTemp, Display, TEXT("ProofTest %s: tag=%s switch=%s seed=%d"), *Mode, *Tag, *SwitchFilter, TestSeed);
 	}
 	else
 	{
-		UE_LOG(LogTemp, Error, TEXT("ProofTest: unknown mode '%s' (expected 'play' or 'look')"), *Mode);
+		UE_LOG(LogTemp, Error, TEXT("ProofTest: unknown mode '%s' (expected 'play', 'look', or 'skins')"), *Mode);
 		FinishAndExit();
 	}
 }
 
 void AProofTest::ApplyProofOff(bool bOff) const
 {
+	if (Mode == TEXT("skins") && LookJobs.IsValidIndex(LookJobIdx) && LookJobs[LookJobIdx].bCompareSkinShadows)
+	{
+		for (FSpeedSwitch& Sw : FSpeedSwitches::All())
+		{
+			if (Sw.Key == "TowerSkins") FSpeedSwitches::Set(Sw, 0);
+			else if (Sw.Key == "SkinShadows") FSpeedSwitches::Set(Sw, bOff ? 1 : 0);
+		}
+		return;
+	}
 	if (SwitchFilter.IsEmpty() || SwitchFilter.Equals(TEXT("all"), ESearchCase::IgnoreCase))
 	{
 		FSpeedSwitches::SetAllPerfOff(bOff);
@@ -202,11 +221,11 @@ void AProofTest::Tick(float Dt)
 		if (PlayPassIdx < 0) StartPlayPass();
 		else TickPlay(Dt);
 	}
-	else if (Mode == TEXT("look"))
+	else if (Mode == TEXT("look") || Mode == TEXT("skins"))
 	{
 		if (!FApp::CanEverRender())
 		{
-			UE_LOG(LogTemp, Error, TEXT("ProofTest look: requires rendering (cannot run with -nullrhi)"));
+			UE_LOG(LogTemp, Error, TEXT("ProofTest %s: requires rendering (cannot run with -nullrhi)"), *Mode);
 			FinishAndExit();
 			return;
 		}
@@ -712,9 +731,9 @@ float AProofTest::PickClearAzimuth(const FVector& InCenter, float InBaseYaw) con
 
 FTransform AProofTest::ComputeTowerCamera(const FVector& InTowerLoc, float InAzimuthDeg, int32 InDistMeters, bool bMerged, float InTallScale, FVector& OutFocus) const
 {
-	const float FocusZ = bMerged ? (1200.f * InTallScale) : (900.f * InTallScale);
+	const float FocusZ = InDistMeters <= 15 ? (720.f * InTallScale) : (bMerged ? (1200.f * InTallScale) : (900.f * InTallScale));
 	OutFocus = InTowerLoc + FVector(0.0, 0.0, double(FocusZ));
-	const float ElevDeg = InDistMeters <= 50 ? 20.f : 24.f;
+	const float ElevDeg = InDistMeters <= 15 ? 12.f : (InDistMeters <= 50 ? 20.f : 24.f);
 	const float DistCm = float(InDistMeters) * 100.f;
 	const float Horiz = DistCm * FMath::Cos(FMath::DegreesToRadians(ElevDeg));
 	const float Up = DistCm * FMath::Sin(FMath::DegreesToRadians(ElevDeg));
@@ -827,6 +846,65 @@ void AProofTest::BuildLookJobs()
 	const TArray<FIntPoint> TierMixes = bFastTiers
 		? TArray<FIntPoint>{ {0, 0}, {3, 0}, {6, 2}, {2, 6} }
 		: TArray<FIntPoint>{ {0, 0}, {1, 0}, {2, 0}, {3, 0}, {4, 0}, {5, 0}, {6, 0}, {6, 2}, {0, 1}, {0, 2}, {0, 3}, {0, 4}, {0, 5}, {0, 6}, {2, 6} };
+
+	if (Mode == TEXT("skins"))
+	{
+		FString SkinTierArg = TEXT("62");
+		FParse::Value(Cmd, TEXT("ProofSkinTiers="), SkinTierArg);
+		const TArray<FIntPoint> SkinMixes = SkinTierArg.Equals(TEXT("both"), ESearchCase::IgnoreCase)
+			? TArray<FIntPoint>{ {6, 2}, {2, 6} }
+			: TArray<FIntPoint>{ {6, 2} };
+		int32 SkinDistM = 10;
+		FParse::Value(Cmd, TEXT("ProofDist="), SkinDistM);
+		SkinDistM = FMath::Clamp(SkinDistM, 8, 200);
+		static const TCHAR* StateNames[3] = { TEXT("idle"), TEXT("aim"), TEXT("shoot") };
+		const FGameData& Data = FGameData::Get();
+		for (const FName Kind : Data.TowerOrder)
+		{
+			if (Kind == "Gnorman" || MergedTowers::Info(Kind).IsSet()) continue;
+			const FTowerInfo* TInfo = Data.Tower(Kind);
+			if (!TInfo || !TInfo->bReady) continue;
+			if (FilterList.Num() && !FilterList.ContainsByPredicate([Kind](const FString& Item) { return Item.Equals(Kind.ToString(), ESearchCase::IgnoreCase); })) continue;
+			for (const FIntPoint& Mix : SkinMixes)
+			{
+				for (int32 StIdx = 0; StIdx < 3; ++StIdx)
+				{
+					FLookJob& Job = LookJobs.AddDefaulted_GetRef();
+					Job.Category = StateNames[StIdx];
+					Job.TowerType = Kind;
+					Job.TierA = Mix.X;
+					Job.TierB = Mix.Y;
+					Job.DistMeters = SkinDistM;
+					Job.bMerged = false;
+					Job.ActionState = StIdx;
+					Job.Id = FString::Printf(TEXT("%s_%d%d_%dm_%s"), *Kind.ToString(), Mix.X, Mix.Y, SkinDistM, StateNames[StIdx]);
+				}
+			}
+		}
+		// Add dedicated 28 m ground-shadow checks: HermitCrab (TowerSkins ON vs OFF) and turning/spinning turrets (SkinShadows ON vs OFF).
+		if (FilterList.IsEmpty())
+		{
+			auto AddShadowCheck = [&](FName KindName, const TCHAR* Suffix, int32 StIdx, bool bFlipSkinShadows)
+			{
+				FLookJob& SJob = LookJobs.AddDefaulted_GetRef();
+				SJob.Category = TEXT("shadow");
+				SJob.TowerType = KindName;
+				SJob.TierA = 6;
+				SJob.TierB = 2;
+				SJob.DistMeters = 28;
+				SJob.bMerged = false;
+				SJob.ActionState = StIdx;
+				SJob.bCompareSkinShadows = bFlipSkinShadows;
+				SJob.Id = FString::Printf(TEXT("%s_62_28m_%s"), *KindName.ToString(), Suffix);
+			};
+			AddShadowCheck("HermitCrab", TEXT("shadow"), 2, false);
+			AddShadowCheck("WaterCannon", TEXT("turn_shadow"), 1, true);
+			AddShadowCheck("GiantFan", TEXT("spin_shadow"), 2, true);
+			AddShadowCheck("Lighthouse", TEXT("spin_shadow"), 2, true);
+		}
+		UE_LOG(LogTemp, Display, TEXT("ProofTest skins: queued %d close-up & shadow ON/OFF pairs (dist=%dm)"), LookJobs.Num(), SkinDistM);
+		return;
+	}
 
 	if (bWantNormal)
 	{
@@ -1019,6 +1097,51 @@ void AProofTest::StartLookJob()
 		return;
 	}
 
+	if (Mode == TEXT("skins") && ActiveTower)
+	{
+		if (Job.ActionState == 0)
+		{
+			Round->Crowd()->Clear();
+		}
+		else
+		{
+			if (Job.ActionState == 1)
+			{
+				Round->SkipTo(1);
+				Round->bEndlessHealth = true;
+			}
+			Round->Crowd()->Clear();
+			// Spawn 8 tanky surfers on the nearest road point inside range so the tower visibly aims and shoots.
+			const FVector2f Tow2(ActiveTower->GetActorLocation().X, ActiveTower->GetActorLocation().Y);
+			const TArray<FRoad>& AllRoads = Round->Map().Roads;
+			int32 BestRoad = 0;
+			float BestAlong = 10.f;
+			float BestDistSq = TNumericLimits<float>::Max();
+			for (int32 RIdx = 0; RIdx < AllRoads.Num(); ++RIdx)
+			{
+				const FRoad& Rd = AllRoads[RIdx];
+				for (float Al = 4.f; Al < Rd.Length() - 4.f; Al += 4.f)
+				{
+					const float DSq = FVector2f::DistSquared(Rd.At(Al), Tow2);
+					if (DSq < BestDistSq) { BestDistSq = DSq; BestRoad = RIdx; BestAlong = Al; }
+				}
+			}
+			if (AllRoads.IsValidIndex(BestRoad))
+			{
+				const float RoadLen = AllRoads[BestRoad].Length();
+				for (int32 SIdx = 0; SIdx < 8; ++SIdx)
+				{
+					const float Al = FMath::Clamp(BestAlong + float(SIdx - 3) * 1.6f, 2.f, FMath::Max(RoadLen - 4.f, 3.f));
+					const float Off = float((SIdx % 3) - 1) * 160.f;
+					Round->Crowd()->Spawn("Surfer", BestRoad, Al, Off, 18.f, 0.01f);
+				}
+			}
+			ActiveTower->Cooldown = (Job.ActionState == 1) ? 5.0f : 0.02f;
+		}
+		ActiveActionState = Job.ActionState;
+		bActiveSkinWasOn = false;
+	}
+
 	// Park car behind the tower / out of shot.
 	const FVector TowLoc = ActiveTower->GetActorLocation();
 	const FVector BehindDir = -FRotator(0.f, ActiveAzimuth, 0.f).Vector();
@@ -1038,10 +1161,10 @@ void AProofTest::StartLookJob()
 	const FVector HalfExt = Job.bMerged ? FVector(1600.0, 1600.0, TowTopZ) : FVector(700.0, 700.0, TowTopZ);
 	ActiveWorldBox = FBox(TowLoc + FVector(-HalfExt.X, -HalfExt.Y, -120.0), TowLoc + FVector(HalfExt.X, HalfExt.Y, HalfExt.Z));
 
-	LookStage = bRebuilt ? 0 : 1;
+	LookStage = (bRebuilt || Mode == TEXT("skins")) ? 0 : 1;
 	LookFrames = 0;
 	LookSettleClock = 0.f;
-	if (!bRebuilt) ARoundGame::bFreezeVisuals = true;
+	if (LookStage == 1) ARoundGame::bFreezeVisuals = true;
 }
 
 void AProofTest::RequestShotCapture()
@@ -1069,10 +1192,14 @@ void AProofTest::TickLook(float Dt)
 
 	if (LookStage == 0)
 	{
-		// Let spawn/upgrade squash finish (~0.75 s) before freezing the exact pose.
 		LookSettleClock += Dt;
-		if (LookSettleClock >= 0.75f && (!ActiveTower || !ActiveTower->IsSquashing()))
+		const float MinWait = (Mode == TEXT("skins"))
+			? (Job.ActionState == 0 ? 0.85f : (Job.ActionState == 1 ? 0.55f : 0.40f))
+			: 0.75f;
+		const bool bWaitSkinPso = (Mode == TEXT("skins")) && ActiveTower && !ActiveTower->IsUsingSkin() && LookSettleClock < 40.0f;
+		if (LookSettleClock >= MinWait && !bWaitSkinPso && (!ActiveTower || !ActiveTower->IsSquashing()))
 		{
+			bActiveSkinWasOn = ActiveTower && ActiveTower->IsUsingSkin();
 			ARoundGame::bFreezeVisuals = true;
 			ApplyProofOff(false);
 			LookStage = 1;
@@ -1122,8 +1249,14 @@ void AProofTest::TickLook(float Dt)
 	{
 		if (!bCaptureReady) return;
 		bCaptureReady = false;
-		const FIntRect TowerRect = ProjectBoxToScreen(ActiveCamTf, 70.0, PairOnW, PairOnH, ActiveWorldBox);
-		EvaluateAndSavePair(Job.Id, Job.Category, Job.DistMeters, TowerRect, PairOnPixels, CapturedPixels, PairOnW, PairOnH);
+		const FIntRect TowerRect = (Job.DistMeters <= 15 || Job.Category == TEXT("shadow"))
+			? FIntRect(0, 0, PairOnW, PairOnH)
+			: ProjectBoxToScreen(ActiveCamTf, 70.0, PairOnW, PairOnH, ActiveWorldBox);
+		const FString Note = (Mode == TEXT("skins"))
+			? FString::Printf(TEXT("%s%s"), bActiveSkinWasOn ? TEXT("skin=ACTIVE") : TEXT("skin=FALLBACK_NOT_READY"),
+				Job.bCompareSkinShadows ? TEXT(" (SkinShadows ON vs OFF)") : TEXT(""))
+			: FString();
+		EvaluateAndSavePair(Job.Id, Job.Category, Job.DistMeters, TowerRect, PairOnPixels, CapturedPixels, PairOnW, PairOnH, Note);
 		ApplyProofOff(false);
 		StartLookJob();
 	}
@@ -1369,7 +1502,7 @@ void AProofTest::FinishLook()
 	{
 		const FLookMetric& M = LookMetrics[Idx];
 		if (!M.bSavedCompare) continue;
-		if (Idx < TopN || M.Category == TEXT("pan"))
+		if (Idx < TopN || M.Category == TEXT("pan") || M.Category == TEXT("shadow"))
 		{
 			const FString Src = OutDir / TEXT("compare") / (M.Id + TEXT("_compare.png"));
 			const FString Dst = OutDir / TEXT("worst") / FString::Printf(TEXT("%03d_%s_compare.png"), Idx + 1, *M.Id);
@@ -1429,7 +1562,7 @@ void AProofTest::FinishLook()
 	for (int32 Idx = 0; Idx < LookMetrics.Num(); ++Idx)
 	{
 		const FLookMetric& M = LookMetrics[Idx];
-		if (Idx >= 60 && M.Category != TEXT("pan")) continue;
+		if (Idx >= 60 && M.Category != TEXT("pan") && M.Category != TEXT("shadow")) continue;
 		Html += FString::Printf(TEXT("<div class='card'><div class='meta'>#%d <b>%s</b> [%s, %dm] — tower &gt;12: <b>%.3f%%</b>, tower MAE: %.3f, max: %d | full &gt;12: %.3f%%, full MAE: %.3f %s</div>"
 			"<img src='compare/%s_compare.png'></div>\n"),
 			Idx + 1, *M.Id, *M.Category, M.DistMeters, M.TowerPctOver12, M.TowerMae, M.TowerMaxDiff, M.FullPctOver12, M.FullMae, *M.Note, *M.Id);

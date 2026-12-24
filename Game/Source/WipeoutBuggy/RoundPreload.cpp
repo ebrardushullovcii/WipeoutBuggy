@@ -1,4 +1,5 @@
 #include "RoundPreload.h"
+#include "TowerSkin.h"
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/IAssetRegistry.h"
@@ -142,6 +143,9 @@ namespace
 				}
 			}
 		}
+
+		// The joined tower meshes.
+		for (const FString& Path : FTowerSkin::MeshesOf()) PinObject(Path, true);
 
 		// All tower part meshes from tower_parts.json so building/upgrading never stalls on disk.
 		{

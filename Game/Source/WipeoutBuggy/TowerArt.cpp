@@ -18,6 +18,30 @@ namespace
 		TEXT("Draw standing tower pieces in shared instanced groups (1 = on, 0 = individual components)."),
 		ECVF_Default);
 
+	FAutoConsoleVariableRef CVarTowerSkins(
+		TEXT("wb.TowerSkins"),
+		FTowerSkin::bEnabled,
+		TEXT("Draw a finished tower as one mesh whose parts the graphics card moves (1 = on, 0 = part by part)."),
+		ECVF_Default);
+
+	FAutoConsoleVariableRef CVarTowerSkinLodScale(
+		TEXT("wb.TowerSkinLodScale"),
+		FTowerSkin::Reach,
+		TEXT("How far away joined towers get their lighter versions (1 = from 25, 65 and 120 m on, 0.5 = from half as far)."),
+		ECVF_Default);
+
+	FAutoConsoleVariableRef CVarTowerShadowRate(
+		TEXT("wb.TowerShadowRate"),
+		FTowerShadows::Rate,
+		TEXT("How often a second the shadow of a moving tower is drawn again (0 = in every picture)."),
+		ECVF_Default);
+
+	FAutoConsoleVariableRef CVarMergedLightShadows(
+		TEXT("wb.MergedLightShadows"),
+		FTowerShadows::bLightMerged,
+		TEXT("Merged towers up close throw the shadow of their lighter version (1 = on, 0 = their own)."),
+		ECVF_Default);
+
 	FAutoConsoleVariableRef CVarTowerThrottle(
 		TEXT("wb.TowerThrottle"),
 		FTowerArt::bThrottleFar,
@@ -114,10 +138,12 @@ void FTowerArt::Setup(AActor* InOwner)
 	PoolMap.Reset();
 	Pools.Reset();
 	Owner = InOwner;
+	Skin.Setup(InOwner);
 }
 
 void FTowerArt::Clear()
 {
+	Skin.Clear();
 	DirtyPools.Reset();
 	Settling.Reset();
 	Slots.Reset();
@@ -425,6 +451,7 @@ int32 FTowerArt::Add(UStaticMesh* InMesh, int32 InLod, const FTransform& InWorld
 
 void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool bEmitVelocity)
 {
+	if (FTowerSkin::IsSkin(InHandle)) { Skin.Update(InHandle, InWorldTransform, bEmitVelocity); return; }
 	if (!Slots.IsValidIndex(InHandle)) return;
 	FSlot& Slot = Slots[InHandle];
 	if (!Slot.bAlive || !Pools.IsValidIndex(Slot.Pool)) return;
@@ -512,6 +539,7 @@ void FTowerArt::Remove(int32& InHandle)
 {
 	const int32 SlotIdx = InHandle;
 	InHandle = InvalidHandle;
+	if (FTowerSkin::IsSkin(SlotIdx)) { Skin.Hide(SlotIdx); return; }
 	if (!Slots.IsValidIndex(SlotIdx)) return;
 	FSlot& Slot = Slots[SlotIdx];
 	if (!Slot.bAlive) return;
@@ -557,6 +585,7 @@ void FTowerArt::SetLod(int32& InHandle, int32 InNewLod)
 void FTowerArt::EndFrame()
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_TowerArt_EndFrame);
+	Skin.EndFrame();
 	for (const int32 PoolIdx : DirtyPools)
 	{
 		if (!Pools.IsValidIndex(PoolIdx)) continue;

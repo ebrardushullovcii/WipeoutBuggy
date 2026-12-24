@@ -154,7 +154,7 @@ bool FMergedArt::Spot(FName Model, FName Name, FName Clip, float Time, FTransfor
 	return true;
 }
 
-void FMergedArt::FPool::End()
+void FMergedArt::FPool::End(int32 Index)
 {
 	UInstancedStaticMeshComponent* Comp = Mesh.Get();
 	if (!Comp) return;
@@ -171,6 +171,14 @@ void FMergedArt::FPool::End()
 	}
 	if (!Comp->IsRegistered() && Comp->GetOwner() && !Comp->GetOwner()->IsActorBeingDestroyed()) Comp->RegisterComponent();
 	if (!Comp->IsVisible()) Comp->SetVisibility(true);
+	const bool bCast = bShadow && !(bFinest && FTowerShadows::bLightMerged);
+	if (bool(Comp->CastShadow) != bCast) Comp->SetCastShadow(bCast);
+	if (const bool bWant = FTowerShadows::Rate > 0.f; bTimed != bWant)
+	{
+		bTimed = bWant;
+		Comp->ShadowCacheInvalidationBehavior = bTimed ? EShadowCacheInvalidationBehavior::Rigid : EShadowCacheInvalidationBehavior::Auto;
+		Comp->MarkRenderStateDirty();
+	}
 
 	const int32 Have = Comp->GetInstanceCount();
 	const bool bCountChanged = (Used != Shown || Used != Have);
@@ -188,6 +196,12 @@ void FMergedArt::FPool::End()
 		{
 			if (FMath::Abs(Data[Idx] - LastData[Idx]) > 0.0005f) { bDataChanged = true; break; }
 		}
+	}
+	if (bTimed && bCast)
+	{
+		// The material moves the points, which the engine doesn't see. Saying that the tower moved, even to where it already is, redraws its shadow.
+		bStale |= bTransformChanged || bDataChanged;
+		if (bStale && Clock.Due(Index)) { bStale = false; bTransformChanged = true; }
 	}
 	if (!bTransformChanged && !bDataChanged && !bHadMotion) return;
 
@@ -250,6 +264,7 @@ UInstancedStaticMeshComponent* FMergedArt::EnsurePool(FShown& InShown, FPool& In
 	Comp->SetCanEverAffectNavigation(false);
 	Comp->SetCastShadow(InPool.bShadow);
 	Comp->SetCastFarShadow(false);
+	if (InPool.bShadeOnly) { Comp->SetRenderInMainPass(false); Comp->SetRenderInDepthPass(false); }
 	Comp->bCastContactShadow = false;
 	Comp->bAffectDistanceFieldLighting = false;
 	Comp->bAffectDynamicIndirectLighting = false;
@@ -295,6 +310,10 @@ void FMergedArt::Need(FName Model)
 		FPool& Pool = S.Pools.AddDefaulted_GetRef();
 		Pool.MeshPath = Part.Mesh;
 		Pool.bShadow = M->bShadow;
+		Pool.bFinest = Part.Lod == 0 && M->Lods > 1;
+		FPool& Shade = S.Shades.AddDefaulted_GetRef();
+		Shade.MeshPath = Part.Mesh;
+		Shade.bShadeOnly = true;
 	}
 	for (FPool& Pool : S.Pools) EnsurePool(S, Pool);
 }
@@ -303,13 +322,14 @@ void FMergedArt::Begin(const FVector* InEye)
 {
 	if (InEye) Eye = *InEye;
 	else if (const APlayerCameraManager* Cam = Owner ? UGameplayStatics::GetPlayerCameraManager(Owner, 0) : nullptr) Eye = Cam->GetCameraLocation();
-	for (TPair<FName, FShown>& S : Shown) for (FPool& P : S.Value.Pools) P.Begin();
+	for (TPair<FName, FShown>& S : Shown) { for (FPool& P : S.Value.Pools) P.Begin(); for (FPool& P : S.Value.Shades) P.Begin(); }
 }
 
 void FMergedArt::End()
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_MergedArt_End);
-	for (TPair<FName, FShown>& S : Shown) for (FPool& P : S.Value.Pools) P.End();
+	int32 Index = 0;
+	for (TPair<FName, FShown>& S : Shown) { ++Index; for (FPool& P : S.Value.Pools) P.End(Index); for (FPool& P : S.Value.Shades) P.End(Index); }
 }
 
 void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play, FMergedMemo* Memo, float Aim, float Flash, float Fade)
@@ -334,11 +354,12 @@ void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play,
 	for (int32 i = 0; i < M->Parts.Num(); ++i)
 	{
 		const FModel::FPart& Part = M->Parts[i];
-		if (Part.Lod != Lod) continue;
-		FPool& Pool = S.Pools[i];
+		const bool bShade = FTowerShadows::bLightMerged && M->bShadow && Lod == 0 && Part.Lod == 1;
+		if (Part.Lod != Lod && !bShade) continue;
+		FPool& Pool = bShade ? S.Shades[i] : S.Pools[i];
 		if (!EnsurePool(S, Pool)) continue;
 		Pool.Now.Add(Part.bAim ? (Turned * At) : At);
-		Pool.Before.Add(Part.bAim ? (Turned * Was) : Was);
+		Pool.Before.Add(bShade ? Pool.Now.Last() : Part.bAim ? (Turned * Was) : Was);
 		Pool.Data.Append(CustomData, 6);
 	}
 	if (Memo) { Memo->At = At; Memo->Frame = F; Memo->Seen = GFrameCounter; }

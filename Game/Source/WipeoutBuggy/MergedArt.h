@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "TowerShadows.h"
 
 class AActor;
 class UInstancedStaticMeshComponent;
@@ -80,16 +81,22 @@ private:
 		FString MeshPath;
 		TWeakObjectPtr<UInstancedStaticMeshComponent> Mesh;
 		bool bShadow = true, bTried = false, bHasPrev = false, bHadMotion = false;
+		/** Only throws a shadow, in place of a finer version that shows. */
+		bool bShadeOnly = false;
+		/** The finest of several versions, whose shadow a lighter one can throw. */
+		bool bFinest = false;
+		bool bTimed = false, bStale = false;
+		FTowerShadows::FClock Clock;
 		TArray<FTransform> Now, Before, LastNow;
 		TArray<float> Data, LastData;
 		int32 Shown = 0;
 
 		void Begin() { Now.Reset(); Before.Reset(); Data.Reset(); }
-		void End();
+		void End(int32 Index);
 	};
 	struct FShown
 	{
-		TArray<FPool> Pools;
+		TArray<FPool> Pools, Shades;
 		TMap<FString, TArray<UMaterialInstanceDynamic*>> Lamps;
 		TMap<FString, float> GlowValues;
 	};

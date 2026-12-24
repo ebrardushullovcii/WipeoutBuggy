@@ -99,8 +99,10 @@ private:
 		FString Category; // "normal", "merged"
 		FName TowerType;
 		int32 TierA = 0, TierB = 0;
-		int32 DistMeters = 28; // 0 = close, 100, 200
+		int32 DistMeters = 28; // 0 = close, 100, 200 (10 for skins mode)
 		bool bMerged = false;
+		int32 ActionState = 0; // 0=idle, 1=aim, 2=shoot (used in skins mode)
+		bool bCompareSkinShadows = false; // in skins mode, flip SkinShadows instead of TowerSkins
 	};
 
 	struct FLookMetric
@@ -175,6 +177,8 @@ private:
 	int32 ActiveSite = INDEX_NONE;
 	float ActiveAzimuth = 0.f;
 	bool bActiveMerged = false;
+	bool bActiveSkinWasOn = false;
+	int32 ActiveActionState = 0;
 	UPROPERTY() TObjectPtr<ATowerActor> ActiveTower;
 	FTransform ActiveCamTf = FTransform::Identity;
 	FBox ActiveWorldBox = FBox(ForceInit);
