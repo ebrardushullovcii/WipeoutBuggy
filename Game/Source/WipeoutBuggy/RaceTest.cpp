@@ -348,7 +348,15 @@ void ARaceTest::Trip(UWorld* Coast)
 			if (To == "Redwater") Check(TEXT("the one to the dam is not"), !Me.IsRaceOpen("Dam"));
 			Check(TEXT("the menus know the race"), FMenuHooks::Races(To));
 			T->Before = Me.Points();
-			if (FMenuHooks::Race) FMenuHooks::Race(W, To);
+			// The way a player goes: the card, then the car.
+			if (const ARoundController* C = Cast<ARoundController>(W->GetFirstPlayerController()); C && C->Menu())
+			{
+				SMenuScreens& Menu = *C->Menu();
+				Menu.Open(EMenu::Map);
+				Menu.PickRace(SMenuScreens::RaceTo(To));
+				Check(TEXT("the card leads to the car"), Menu.Current() == EMenu::Ride && !Menu.Racing.IsNone());
+				Menu.Next();
+			}
 			T->Step = 1; T->Wait = 8.f;
 			break;
 		case 1:
@@ -376,6 +384,11 @@ void ARaceTest::Trip(UWorld* Coast)
 			break;
 		case 4:
 			Check(TEXT("back on the coast, with its menus"), !Race && Cast<ARoundController>(W->GetFirstPlayerController()));
+			if (const ARoundController* C = Cast<ARoundController>(W->GetFirstPlayerController()); C && C->Menu())
+			{
+				Check(TEXT("the race's card is up"), C->Menu()->Current() == EMenu::Map && C->Menu()->ShownRace == SMenuScreens::RaceTo(To));
+				Check(TEXT("and it can be raced again"), Me.CanRace(To));
+			}
 			Picture(TEXT("back"));
 			T->Step = 9; T->Wait = 2.f;
 			break;

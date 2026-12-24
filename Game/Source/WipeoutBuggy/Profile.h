@@ -91,12 +91,19 @@ public:
 	/** Four stars for each map: easy, medium, hard, and five waves of endless. A harder win counts for the easier ones too. Bit by bit. */
 	int32 StarsOn(FName Map) const;
 	int32 Stars() const;
+	/** All the stars there are, on every map together. */
+	static int32 MostStars();
 	static constexpr int32 EndlessForStar = 5;
 	int32 BestExtra(FName Map) const { return Extras.FindRef(Map); }
 	/** The race to this map opens with enough stars on the map before it. One rule for all of them, from data/rules.csv or the F1 menu. */
 	bool IsRaceOpen(FName Map) const;
 	static int32 StarsForRace();
 	static inline int32 RaceStars = 0;
+	/** Whether the race to this map can be driven right now. Once it can, it always can: before and after the map is open, as often as you like. A race without a Race row in data/unlocks.csv is always open. */
+	bool CanRace(FName Map) const;
+	/** From the F1 menu: every race is open from the start. */
+	static inline bool bAllRaces = false;
+	bool HasWonRace(FName Race) const { return RacesWon.Contains(Race); }
 	/** How many are still missing. */
 	int32 StarsToRace(FName Map) const;
 	/** The map where that race starts. */

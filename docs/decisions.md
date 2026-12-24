@@ -18,7 +18,7 @@ The owner played the dam on hard to the end. "You guys cooked", "this game is al
   - Today six weapons at level 1 or 2 look almost as big as finished ones. So every weapon starts with few, small and clear shots, and only grows with its levels.
   - The [clear view](calm-view.md) is strictest at the start and loosens over the round. Bosses can always be seen, also the last one.
   - A weapon's reach has to feel earned. Nothing shoots across the whole map at full strength.
-- **A calm screen.** The small map, the race's progress and all the other signs together are too much, even at 80% size.
+- **A calm screen.** The small map, the race's progress and all the other signs together are too much, even at 80% size. Built, and waits for a try in the game: signs only come when they matter. Which one when is agents' choice, all in [calm-screen.md](calm-screen.md).
 - **Far more waves than 15, about ten times the surfers,** and they come spread out instead of all at once.
 - **Much harder.** Hard was far too easy. A good setup should win about half of its rounds on medium, or a bit less. The first five waves get easier, the later ones harder.
 - **Waves come by themselves.** Starting them yourself stays a setting.
@@ -207,6 +207,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **The dam:** you win the moment the king falls, even with surfers left. Only 15 solid trees stand inside the map. The timing of the finale is in [finale.md](../art/map-dam/finale.md).
 - **The six finds:** shrines start only during a wave and pay once per round, but you can retry the sandcastle and the leap. Which blessings and curses the wheel has besides double jump and square wheels, where everything stands, that Gnorman is an extra tower card, and that the shopping cart drives like a light buggy. All in [finds.md](finds.md).
 - **Stars and prices:** how many stars each tower needs, and cars for 2,000 to 5,000 garage points.
+- **Races in the menu** (24 December): the owner wants to click a race and just drive it, like a map of its own. How that works is ours: races have their own row below the maps, a race opens with the first win on the map above it and stays open for good, and it asks only for driver and car. F1 can open them all from the start.
 - **Losing:** after a lost race you just try again. A lost map still gives some garage points.
 - **Bosses:** which one comes on which map.
 - **The bosses' moves** (23 December 2026): the captain flies to one of the two closest roads at 12 m/s, a fall always takes the same 7 s and can't happen again for 8 s, the shark only dives where the ground is wide enough, the king sends no wave once he's at the tank, and all their numbers. They're in [boss-moves.md](boss-moves.md) and can be tried in F1. Nobody has played with them yet.

@@ -23,6 +23,7 @@ class UProfile;
  * -MenuTest=kept     F3 in a round, back to that moment, and every chest on the map
  * -MenuTest=slopes   towers on steep ground, their bases, and people who walk around them
  * -MenuTest=stars    a win, what its stars open, five waves of endless, and how that ends
+ * -MenuTest=races    the race cards: locked, open, and the way to the car. -RaceTrip goes on from there into a race and back
  * -MenuTest=continue a saved round: leaving, going on, starting another one, losing it, and towers that are hard to bring back
  * -MenuTest=nonstop  waves that come by themselves, the sign that counts down, and Dustin
  * -MenuTest=newcars  the garage and the driver page of every car, as if all were owned

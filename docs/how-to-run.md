@@ -19,6 +19,7 @@
 | Change the camera, in a round | C | D-pad down |
 | Watch the crowd for as long as you hold it, in a round | V | Press the left stick (L3) |
 | Turn the view, with the free look camera | Mouse | Right stick |
+| See every sign for as long as you hold it | Tab | D-pad left |
 | Back on track | R | D-pad up |
 | Start the next wave early | Enter | View |
 | Build and upgrade towers | B | Y |
@@ -66,6 +67,7 @@ If a file is broken, the game goes back to the newest good one, keeps the broken
 
 Surfers come off the ships and walk to the water tank. Keep it from bursting for 5 waves. More roads open in waves 3, 4 and 5.
 
+- **The screen is calm.** Your health is always there, and every other sign comes when it matters. Hold Tab, or left on the D-pad, to see all of them. Rather have everything all the time? Settings, Comfort, "Signs while driving". Which sign comes when: [calm-screen.md](calm-screen.md).
 - **Waves come by themselves.** You have 20 seconds before the first one and about 6 between two. Enter starts the next one early. Rather decide yourself? Settings, Comfort, "Next wave".
 - **Your buggy** sends out a wave of its own whenever surfers are close. Driving into them works too, but it slows you down and hurts a little.
 - **Towers:** B stops time and lifts the camera. Pick a tower, then any place on the ground: green is fine, red says why not. Or the place first and then the tower. The marked squares are always good places. With a gamepad, the right stick moves the view and the tower goes in its middle. Every tower has two paths with 6 upgrades. Only one path can go past 2.
@@ -97,7 +99,9 @@ In the building view, the mouse, the arrow keys or the left stick pick things. E
 
 ## A race
 
-Win Sunbreak Cay, then pick Redwater on the map and choose **Go race for it**. The first win opens Redwater. To race without that, press F1, turn to the page **Go racing** and press Enter. **Salt Rush** is about 1.9 km long, with seven rivals, and you drive your own car with its garage upgrades.
+Every race has its own card in the menu, in the row **Races** below the maps. Click one, pick driver and car, and press **Race!**. A race opens when you win the map above it, and then you can drive it as often as you like. The first win opens the next map. A locked card says what opens it. At the finish you choose between going on, racing again and the menu.
+
+To try a race that's still locked, press F1. **Every race is open from the start** on the page **Progress** opens all cards, and the page **Go racing** starts a race right away. **Salt Rush** is about 1.9 km long, with seven rivals, and you drive your own car with its garage upgrades.
 
 - **Flying start:** press the gas just before GO.
 - **Hurt the others:** ram them, land on them, or throw what you find in the item boxes. The first 10 hits pay 4 garage points each.
@@ -145,6 +149,7 @@ Blue lines differ from the default.
 | Go racing | Drive any race whose level is built, from any map |
 | Beside the road | Only on Pipe Dream: whether big rocks stop you, and rocks, grass and the layers on the cliffs on or off, to see what they cost |
 | Pipe Dream's surprises | Only on Pipe Dream, see [pipe-dream-surprises.md](pipe-dream-surprises.md). The bathtub, the sneaking forest and the toll booth: each one on or off, race from just before it, set it off right now, how early it starts, its size, how many firs, and whether they wait for you or for the first car |
+| Signs | Few signs while driving, or everything. All of them for 5 seconds. With few: how big they are, how long one stays, how many arrows there are, from which wave the throws, the trick and the small map come, and for every single sign: when it matters, always, or only with Tab |
 | Race | Start from any point of the track, take any item, how long item boxes stay away, bridges, endless life. Also the small map: on the right under the style points, at the top in the middle or nowhere, and how big it is |
 | Race rivals | **After you:** how aggressive they are, how many come at once, how long you see an attack coming, your break after a hit, which cars they go easier on, how hard they ram, and "Attack me now", which sends the closest one to ram you, squeeze you to the edge, block you or brake in front of you. **Catching up:** how fast rivals ahead of you and behind you may be next to your usual speed, from how many meters on, how much of the end of the race goes without it, and your usual speed right now. **Always:** how fast they are altogether, how many mistakes they make, whether they back out when stuck and for how long, how many seconds before a stuck car is rescued, and how many rivals there are |
 | Round | Waves by themselves or when you say so, the time before the first one and between two, how many may be left when the next one comes, whether it waits for a boss, start it now. Endless health, skip to a wave, 5 or 30 waves, from which wave on chests can bring a second weapon, and how many waves later there is room for the next one, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave, how far away something has to be for an arrow, bosses in the preview, the lit road and the lines where surfers will walk while building, 100 XP for every tower's own bar, and how much faster towers close to the buggy fill theirs, and how much less damage they take close to the monster truck |
@@ -191,7 +196,7 @@ Blue lines differ from the default.
 | Surfing | Whether cars surf on water, never, only when the lake floods back or everywhere, from which speed on, and the boards under the wheels |
 | Moving water | Let the storm tide or Redwater's flood come and go, any height by hand, how high and how fast it comes, from which depth on surfers swim, whether ships and buckets float, a hole in the water. Only once it is [hooked in](moving-water.md) |
 | Dam finale | Only on the giant dam, and only once it is [hooked in](finale-code.md): let the lake fall, start the last wave, put the king on his road, flood the lake, bring back an old boss, both endings from any moment, the bursting dam, the Plughole, a postcard of right now, and the numbers behind them |
-| Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, forgetting your first super weapons and merged towers so they pay again, ending a round, starting fresh |
+| Progress | Garage points, any number of stars, every race open from the start, staying for endless, unlocking everything, winning the map, single garage levels, forgetting your first super weapons and merged towers so they pay again, ending a round, starting fresh |
 | Saved round | What's saved and how long that took, saving now, something worth saving, the towers that are hardest to bring back (merged on a slope, a ramp, long paths in endless), saving and loading and what differs, leaving, going on, throwing it away, and whether rounds are saved at all |
 | Endless | Start endless right now, the swap screen, all 15 reactions on the surfers near the car, how strong they are, how long wet or cold lasts, the big names, both paths of a tower to tier 6, what comes back when you sell one |
 | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
@@ -273,6 +278,8 @@ Every line below goes to Unreal Editor after `Game/WipeoutBuggy.uproject` and th
 |---|---|
 | The countdown to the next wave, the tower menu with all towers, and Dustin from landing to flying off | `/Game/Maps/Coast -MenuTest=nonstop -MenuTag=name` |
 | Every car's garage and driver page | `-MenuTest=newcars` |
+| The race cards: locked, open, and the way to the car | `/Game/Maps/Coast -MenuTest=races -MenuTag=name` |
+| From a race card into the race, to the finish and back to the card | `/Game/Maps/Coast -RaceTrip -RaceTest=1 -ProfileDir=<empty folder>`, for Pipe Dream with `-RaceTripTo=Dam` |
 | Every older enemy and boss, or the five newer bosses, with each of their moves | `-RoundTest=enemies` or `-RoundTest=newbosses`, with `-RoundTag=name` |
 | Big Phony's bags from the hand to the last tug, and how he topples | `-TowerTest=throws -Mixes=00+40+62 -TowerTag=name`. He only topples with the second number at 3 or more, like `03` |
 | A whole round with certain towers | `-RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=91 -Build=LightningTower+HermitCrab`. The first one is the robot's favourite |
