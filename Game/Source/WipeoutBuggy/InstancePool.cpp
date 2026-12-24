@@ -20,9 +20,24 @@ UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* S
 	return C;
 }
 
+void FInstancePool::Begin()
+{
+	Now.Reset(); Data.Reset();
+	if (!bEnded) KeptIn = 0; // they came too early to be seen, like before
+}
+
 void FInstancePool::Add(const FTransform& At, const FTransform& Was, TConstArrayView<float> Custom)
 {
 	if (!Mesh) return;
+	if (Thinks.bNow)
+	{
+		if (KeptIn != Thinks.Count) { Kept.Reset(); KeptWas.Reset(); KeptData.Reset(); KeptIn = Thinks.Count; }
+		bEnded = false;
+		Kept.Add(At); KeptWas.Add(Was);
+		const int32 Start = KeptData.AddZeroed(Mesh->NumCustomDataFloats);
+		for (int32 k = 0; k < FMath::Min(Mesh->NumCustomDataFloats, Custom.Num()); ++k) KeptData[Start + k] = Custom[k];
+		return;
+	}
 	const int32 i = Now.Add(At);
 	if (Before.Num() <= i) Before.SetNum(i + 1);
 	Before[i] = Was;
@@ -34,6 +49,19 @@ void FInstancePool::Add(const FTransform& At, const FTransform& Was, TConstArray
 void FInstancePool::End()
 {
 	if (!Mesh) return;
+	bEnded = true;
+	if (Thinks.bShown && KeptIn == Thinks.Count)
+	{
+		const TGuardValue<bool> Really(Thinks.bNow, false);
+		for (int32 i = 0; i < Kept.Num(); ++i)
+		{
+			FVector Way = Kept[i].GetLocation() - KeptWas[i].GetLocation();
+			Way = Thinks.Long > 0.f && Way.SizeSquared() < FMath::Square(400.) ? Way / Thinks.Long : FVector::ZeroVector;
+			FTransform At = Kept[i], Was = Kept[i];
+			At.AddToTranslation(Way * Thinks.Since); Was.AddToTranslation(Way * Thinks.Before);
+			Add(At, Was, MakeArrayView(KeptData.GetData() + i * Mesh->NumCustomDataFloats, Mesh->NumCustomDataFloats));
+		}
+	}
 	const int32 Used = Now.Num();
 	const int32 Have = Mesh->GetInstanceCount();
 	static const FTransform Hidden(FQuat::Identity, FVector(0, 0, -100000), FVector(0.0001));

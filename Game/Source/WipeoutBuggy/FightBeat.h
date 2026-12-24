@@ -12,6 +12,7 @@ struct FSurfer;
  * - Below about 65 pictures a second there's nothing to save, and everything runs once per picture, exactly like before.
  * - Only what's drawn glides. FSurfer::Pos is always where somebody really is, except between Show() and Hide(), where it's where they're seen.
  *   Everything that draws something on a surfer runs in between those two, so it sits right without knowing about any of this.
+ * - What surfers and towers draw while they think, such as a beam, stays and glides along until they think again, see FPoolThinks.
  *
  * Someone may also think less often than that, for example far away: see Moves().
  */

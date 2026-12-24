@@ -1,5 +1,6 @@
 #include "FightBeat.h"
 #include "Crowd.h"
+#include "InstancePool.h"
 #include "MapTrick.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -17,21 +18,28 @@ float FFightBeat::Take(float Dt)
 	static const bool bAsked = FParse::Value(FCommandLine::Get(), TEXT("FightBeat="), PerSecond); // for tests: -FightBeat=0 is as before
 	const float Step = PerSecond > 1.f ? 1.f / PerSecond : 0.f;
 	Usual += (Dt - Usual) * 0.1f;
+	FPoolThinks& Thinks = FInstancePool::Thinks;
 	// Two limits, so a rate right between them doesn't switch back and forth.
 	const bool bWant = Step > 0.f && Usual < Step * (bGlides ? 0.97f : 0.92f);
 	if (!bWant)
 	{
 		const float All = Dt + Left;
 		Left = 0.f; bGlides = false; At += All;
+		++Thinks.Count; Thinks.bNow = Thinks.bShown = false;
 		return All;
 	}
 	bGlides = true;
 	Left += Dt;
 	// A slow picture in between makes one longer step instead of several.
 	const float Now = FMath::FloorToFloat(Left / Step + 0.001f) * Step;
-	if (Now <= 0.f) return 0.f;
-	Left = FMath::Max(Left - Now, 0.f);
-	At += Now;
+	if (Now > 0.f)
+	{
+		Left = FMath::Max(Left - Now, 0.f);
+		At += Now;
+		++Thinks.Count; Thinks.Long = Now;
+	}
+	Thinks.bNow = Now > 0.f; Thinks.bShown = true;
+	Thinks.Since = Left; Thinks.Before = Left - Dt;
 	return Now;
 }
 
@@ -44,6 +52,7 @@ void FFightBeat::Moves(FSurfer& S, float Dt, float Next) const
 
 void FFightBeat::End(ACrowd& Crowd) const
 {
+	FInstancePool::Thinks.bNow = false;
 	for (FSurfer& S : Crowd.Surfers)
 	{
 		FSurferGlide& G = S.Glide;
@@ -91,6 +100,7 @@ void FFightBeat::Show(ACrowd& Crowd) const
 
 void FFightBeat::Hide(ACrowd& Crowd) const
 {
+	FInstancePool::Thinks.bShown = false; // while nothing runs, nobody says what they draw
 	if (!bGlides) return;
 	for (FSurfer& S : Crowd.Surfers)
 	{
