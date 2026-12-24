@@ -116,6 +116,7 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 | `--again 10` | Plays the 10 best and 10 worst mixes again exactly, more often |
 | `--every 2` | Every tower, alone and beside three others, twice on every map, exactly. Also the six the rough stage doesn't know |
 | `--only good,average --level Medium` | Only these players on this difficulty. With `--check 42` they're played exactly instead, 21 each |
+| `--garage 1` | Exact rounds with a car that has about 60% of the garage upgrades. Without it the car is new |
 | `--report` | Only counts what's there |
 | `--part 2/4` | A quarter of them, for one of four computers |
 

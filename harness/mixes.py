@@ -327,7 +327,7 @@ def everything(t):
     return t
 
 
-def exact(tasks, folder, h, t, workers, minutes):
+def exact(tasks, folder, h, t, workers, minutes, garage=0):
     """Plays tasks with the game's own code. The results go into exact.jsonl."""
     files, prices = everything(t).files(), worth(t)
     have, groups = {key(r) for r in rows(folder, "exact")}, {}
@@ -347,7 +347,7 @@ def exact(tasks, folder, h, t, workers, minutes):
             out = folder / f"work-{os.getpid()}-{number}"
             shutil.rmtree(out, ignore_errors=True)
             out.mkdir(parents=True)
-            job = {"name": "mixes", "map": b[0]["map"], "switches": f"-Waves=Normal -Difficulty={b[0]['difficulty']}", "last_wave": 0, "garage": 0, "fast": True, "steps": 2, "style": "mixed", "player": {"skill": 0.6}, "first": [], "then": [],
+            job = {"name": "mixes", "map": b[0]["map"], "switches": f"-Waves=Normal -Difficulty={b[0]['difficulty']}", "last_wave": 0, "garage": garage, "fast": True, "steps": 2, "style": "mixed", "player": {"skill": 0.6}, "first": [], "then": [],
                    "state": {"difficulty": b[0]["difficulty"], "driver": "NanaNitro", "acting": "NanaNitro", "car": "Buggy", "wave": 0, "mode": "Normal"}, "each": {str(x["seed"]): orders(x["mix"], x["seed"]) for x in b}, "seeds": [x["seed"] for x in b], "workers": 1, "files": files}
             (out / "job.json").write_text(json.dumps(job), encoding="utf-8")
             subprocess.run([str(h.BUILD / "play"), "job", str(h.REPO), str(h.maps()), str(out / "job.json"), str(out)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -379,7 +379,7 @@ def main(o, h):
         if not done and not o.every and not o.only:
             raise scenario.Wrong(f"there are no rounds called {o.name} yet")
         tasks = every(t, o.every) if o.every else list(itertools.islice(line_up(Things(t), o.only.split(","), o.level), o.check)) if o.check and o.only else mixes_report.sample(done, o.check) if o.check else mixes_report.extremes(done, o.again)
-        exact(tasks, folder, h, t, o.workers, o.minutes)
+        exact(tasks, folder, h, t, o.workers, o.minutes, o.garage)
     elif not o.report:
         rough(line_up(Things(t, UNKNOWN), o.only and o.only.split(","), o.level), folder, h, t, o.workers, o.minutes, o.rounds, part)
     mixes_report.show(folder, rows(folder), rows(folder, "exact"))
