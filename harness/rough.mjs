@@ -183,7 +183,7 @@ class Player extends Brain {
 
 // ---------- rounds ----------
 // Every plan is made for 15 waves. With more of them, each one counts less.
-const pace = g => Math.min(1, 15/g.scaling.length);
+const pace = g => (g.scale(1), Math.min(1, 15/g.scaling.length));
 const d = load(), R1 = v => Math.round(v*10)/10, all0 = o => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, Math.round(v)]));
 function round(task) {
   const P = task.play.player, kinds = task.play.state.kinds, g = new Rough(d, {map: task.map, difficulty: task.difficulty, seed: task.seed, skill: P.skill, garage: 'new', roam: ROADS}); g.brain = new Player(g, P, kinds);
