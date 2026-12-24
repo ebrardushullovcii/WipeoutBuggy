@@ -41,12 +41,13 @@ SKILL = {"planner": 0.85, "random": 0.4, "nonsense": 0.3}
 class Things:
     """What a mix can be made of, from the tables of this version."""
 
-    def __init__(self, t):
+    def __init__(self, t, unknown=()):
+        """unknown: towers that nobody may pick, although they are ready."""
         def col(table, name):
             return t.get(table)[0].index(name)
         rows = t.get("towers")[1:]
         self.towers = [r[0] for r in rows if r[0] not in UNKNOWN]
-        self.ready = [r[0] for r in rows if r[col("towers", "Ready")] == "True"]
+        self.ready = [r[0] for r in rows if r[col("towers", "Ready")] == "True" and r[0] not in unknown]
         self.paths = {r[0]: (r[col("towers", "PathA")], r[col("towers", "PathB")]) for r in rows}
         w = t.get("weapons")
         self.weapons = [r[0] for r in w[1:] if r[col("weapons", "Kind")] == "Weapon" and r[col("weapons", "Ready")] == "True"]
@@ -377,5 +378,5 @@ def main(o, h):
         tasks = every(t, o.every) if o.every else list(itertools.islice(line_up(Things(t), o.only.split(","), o.level), o.check)) if o.check and o.only else mixes_report.sample(done, o.check) if o.check else mixes_report.extremes(done, o.again)
         exact(tasks, folder, h, t, o.workers, o.minutes)
     elif not o.report:
-        rough(line_up(Things(t), o.only and o.only.split(","), o.level), folder, h, t, o.workers, o.minutes, o.rounds, part)
+        rough(line_up(Things(t, UNKNOWN), o.only and o.only.split(","), o.level), folder, h, t, o.workers, o.minutes, o.rounds, part)
     mixes_report.show(folder, rows(folder), rows(folder, "exact"))

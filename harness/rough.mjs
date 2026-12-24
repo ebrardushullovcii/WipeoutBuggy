@@ -3,7 +3,7 @@
 // Use: node rough.mjs <repo> [file with one task per line, or they come in one by one]. Every finished round comes out as one line, with the same fields as from the exact stage.
 import fs from 'node:fs'; import readline from 'node:readline'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const [repo, file] = process.argv.slice(2), from = f => import(pathToFileURL(path.join(repo, 'sim', f)).href);
-const { load } = await from('load.mjs'), { Round, DT } = await from('game.mjs'), { Brain } = await from('players.mjs'), roam = await from('roam.mjs'), { flyMelons } = await from('specials.mjs'), { swingAtCar } = await from('attacks.mjs'), { guarded, runPools, runGuards, runMerged } = await from('more-towers.mjs'), { Fields } = await from('fields.mjs');
+const { load } = await from('load.mjs'), { Round, DT } = await from('game.mjs'), { Brain } = await from('players.mjs'), roam = await from('roam.mjs'), { flyMelons } = await from('specials.mjs'), { swingAtCar } = await from('attacks.mjs'), { guarded, runPools, runGuards, runMerged } = await from('more-towers.mjs'), { Fields } = await from('fields.mjs'), dustin = await from('dustin.mjs');
 
 // ---------- what makes both stages agree ----------
 const WALK = 0.96;
@@ -43,7 +43,7 @@ class Rough extends Round {
     this.t += DT; this.hitters = 0; if (this.queue.length && this.queue[0].t <= this.t) this.land(); while (this.chestPlan?.length && this.chestPlan[0].t <= this.t) { const p = this.chestPlan.shift(); this.chests.push({...p.spot, until: this.t + this.R.ChestSeconds, jump: true}); this.stats.chestsSeen++; }
     const all = this.enemies, n = all.length; for (let i = 0; i < n; i++) { const e = all[i]; if (!e.dead) this.moveEnemy(e); }
     if (this.rings.length) this.runRings(); if (this.melons) flyMelons(this); for (const tw of this.towers) this.runTower(tw); if (this.tornadoes.length) this.runTornadoes(); if (this.pools.length) runPools(this); if (this.guards.length) runGuards(this); if (this.merged.length) runMerged(this);
-    this.moveCar(this.brain.drive(this)); this.music(); this.snowball(); this.runWeapons(); if (this.zones.length) this.runZones(); this.pickUp(); this.brain.think(this);
+    dustin.step(this); this.moveCar(this.brain.drive(this)); this.music(); this.snowball(); this.runWeapons(); if (this.zones.length) this.runZones(); this.pickUp(); this.brain.think(this);
     // The fallen ones are only taken off the list once a second. Everybody who asks for someone passes them over anyway.
     if (n < 16 || (this.turn & 3) === 0) { let k = 0; for (const e of this.enemies) if (!e.dead) this.enemies[k++] = e; this.enemies.length = k; this.stats.peak = Math.max(this.stats.peak, k); } if (this.grid) this.grid.t = -1;
   }
