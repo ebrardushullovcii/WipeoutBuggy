@@ -434,5 +434,6 @@ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_weapons.py'), encoding='utf
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_finds.py'), encoding='utf8').read(), 'build_finds.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_tricks.py'), encoding='utf8').read(), 'build_tricks.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_items.py'), encoding='utf8').read(), 'build_items.py', 'exec'))
+exec(compile(open(os.path.join(ROOT, 'Tools', 'build_bosses.py'), encoding='utf8').read(), 'build_bosses.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_enemies.py'), encoding='utf8').read(), 'build_enemies.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_haze.py'), encoding='utf8').read(), 'build_haze.py', 'exec'))
