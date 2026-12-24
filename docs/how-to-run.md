@@ -227,6 +227,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
 | Changed the race track, rivals or items | `.\Import-Race.ps1`, and for the second race `.\Import-Race.ps1 -Only track,map -Track PipeDream` |
 | Grandpa, the goat, the springboard or the marks for aiming | `.\Import-Items.ps1` |
+| The loose pieces of the bosses on the new maps: butter, eggs, suitcases, cheese and the old lady | `.\Import-Bosses.ps1`. The bosses themselves come with `.\Import-Weapons.ps1` |
 | Changed the code | `.\Build.ps1` |
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
 | Make it, but try it before it replaces the desktop version | `.\Build.ps1 -Package -NoSwap`, then `.\Build.ps1 -Swap` |

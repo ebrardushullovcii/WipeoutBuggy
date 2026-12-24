@@ -50,7 +50,8 @@ function Export-BigMoves([string]$Blender, [string]$Art, [switch]$ForTowers) {
 
 # What bake_crowd.py needs to know about every boss whose .glb lies next to his .blend: his kind, and one look per damage step. With $Cache only those who aren't in the crowd there yet, or have a newer file.
 function Get-BossLooks([string]$Art, [string]$Cache) {
-  $bosses = @('SurfVan', 'Van', 'surf-van'), @('BoardGiant', 'Giant', 'board-giant'), @('KiteCaptain', 'Captain', 'kite-captain'), @('SharkRider', 'Shark', 'shark-rider'), @('SurferKing', 'King', 'surfer-king\surfer-king')
+  $bosses = @('SurfVan', 'Van', 'surf-van'), @('BoardGiant', 'Giant', 'board-giant'), @('KiteCaptain', 'Captain', 'kite-captain'), @('SharkRider', 'Shark', 'shark-rider'), @('SurferKing', 'King', 'surfer-king\surfer-king'),
+    @('LordThermidor', 'Thermidor', 'lord-thermidor\lord-thermidor'), @('BigBrenda', 'Brenda', 'big-brenda\big-brenda'), @('ExcessBaggage', 'Baggage', 'excess-baggage\excess-baggage'), @('CuckooKlaus', 'Klaus', 'cuckoo-klaus\cuckoo-klaus'), @('PlanetGouda', 'Gouda', 'planet-gouda\planet-gouda')
   foreach ($b in $bosses) {
     $g = Join-Path $Art "bosses\$($b[2]).glb"
     if (-not (Test-Path $g)) { continue }
@@ -58,7 +59,9 @@ function Get-BossLooks([string]$Art, [string]$Cache) {
       $done = Join-Path $Cache "crowd\$($b[0])\bones_$($b[0]).exr"
       if ((Test-Path $done) -and (Get-Item $done).LastWriteTime -ge (Get-Item $g).LastWriteTime) { continue }
     }
-    foreach ($step in 0..3) { "$($b[0]):$($b[1])$step=$g#*$step" }
+    # The suitcase comes in three sizes, and looks 4 to 6 are the same three with plasters.
+    $steps = @('0', '1', '2', '3') + @(if ($b[0] -eq 'ExcessBaggage') { '0D1', '1D1', '2D1' })
+    for ($i = 0; $i -lt $steps.Count; $i++) { "$($b[0]):$($b[1])$i=$g#*$($steps[$i])" }
   }
 }
 

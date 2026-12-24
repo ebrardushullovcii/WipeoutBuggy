@@ -1,9 +1,10 @@
 """What the car throws, baked by bake_items.py. Part of build_content.py, run by build_round.py with its helpers."""
 
 
-def make_items():
-    src = os.path.join(CACHE, 'items', 'baked'); dest = '/Game/Art/Props'; parts = '/Game/Art/Parts/items'; mats = {}
-    kinds = prop_materials(texture(os.path.join(src, 'items.exr'), dest, 'data'), 'M_Item')
+def loose_pieces(folder, sheet, look):
+    """Pieces that bake_items.bake_all baked into a sheet of their own. Returns what there is to say about them."""
+    src = os.path.join(CACHE, folder, 'baked'); dest = '/Game/Art/Props'; parts = '/Game/Art/Parts/' + folder; mats = {}
+    kinds = prop_materials(texture(os.path.join(src, sheet + '.exr'), dest, 'data'), look)
     for name, s in json.load(open(os.path.join(src, 'materials.json'))).items():
         mi = fresh('MI_T_' + clean(name), dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, kinds['M_PropGlass' if s['see'] else 'M_Prop'])
         file = lambda k: next(p for p in (os.path.join(src, 'pictures', s[k] + e) for e in ('.png', '.jpg')) if os.path.exists(p))
@@ -14,11 +15,16 @@ def make_items():
         MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(*s['color'][:3], 1)); MEL.update_material_instance(mi); mats[clean(name)] = mi
     files = sorted(glob.glob(os.path.join(src, 'pieces', '*.glb')))
     new = plain_meshes(files, dest, mats, True)
-    os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'items.json'), DATA)
+    os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, sheet + '.json'), DATA)
+    return len(files), 'pieces,', new, 'new,', len(mats), 'materials'
+
+
+def make_items():
+    done = loose_pieces('items', 'items', 'M_Item')
     # The two round pictures at the bottom of the screen
     for name, f in (('item-grandpa', 'road-items/icons/grandpas-nap.png'), ('item-goat', 'angry-goat/icons/angry-goat.png')):
         to = os.path.join(CACHE, 'items', name + '.png'); shutil.copy2(os.path.join(ART, f), to); texture(to, '/Game/Art/Screens', 'ui')
-    say('items', len(files), 'pieces,', new, 'new,', len(mats), 'materials')
+    say('items', *done)
 
 
 ROUND_STAGES += (('items', make_items),)
