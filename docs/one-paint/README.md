@@ -48,7 +48,7 @@ The same switches are in the F1 menu.
 
 - **The buggy works.** 10 pieces, 1 material, and all of them switch over live in the game. The pictures show only the plain colours, without light. They match, and the shape is the same model. Metal, gloss and glow still need a look on a real graphics card. The stripe on the bonnet looks sharper after, probably because the old picture hadn't fully loaded in the cloud.
 - **The plants work.** 53 plants are made as Nanite models, and all 49 groups on the coast swap live. The cloud's graphics card can't draw Nanite, so how far leaves look has to be checked on the PC.
-- **The water tank works.** 57 of its 59 pieces are Nanite models. The glass stays as it was, because Nanite can't draw it. All of them swap live, and its moving parts are the same pieces as before.
+- **The water tank works.** 71 of its 73 models are made with Nanite. The two with glass stay as they were, because Nanite can't draw glass. The 62 pieces that stand in the round swap live, and its moving parts are the same pieces as before.
 - **The ground swaps live** on 110 pieces of the coast. Its look isn't compared yet.
 - **Not measured: milliseconds, and the count of orders in the running game.** The cloud can do neither. The orders above are counted from the models.
 - **Next:** pictures of the ground.
