@@ -1645,7 +1645,8 @@ void ACrowd::Draw(float Dt)
 		{
 			const float BlobScale = K.Wide * S.Size * 0.36f;
 			const FTransform BlobTf(FQuat::Identity, FVector(At.X, At.Y, At.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
-			StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, Fade * 0.55f, 0.f });
+			static const float BlobFrame = FPropArt::StillFrame("Burp_Shadow");
+			StandInBlobs.Add(BlobTf, BlobTf, { BlobFrame, BlobFrame, Fade * 0.55f, 0.f });
 		}
 		if (bFarCards && !S.Info->bBoss && RawDist > 2800.f)
 		{

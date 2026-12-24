@@ -678,7 +678,8 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		{
 			const float BlobScale = K.Wide * S.Size * 0.36f;
 			const FTransform BlobTf(FQuat::Identity, FVector(AtPos.X, AtPos.Y, AtPos.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
-			Crowd.StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, P.Data[8] * 0.55f, 0.f });
+			static const float BlobFrame = FPropArt::StillFrame("Burp_Shadow");
+			Crowd.StandInBlobs.Add(BlobTf, BlobTf, { BlobFrame, BlobFrame, P.Data[8] * 0.55f, 0.f });
 		}
 		if (bFarCards && !S.Info->bBoss && DistSqF > 2800.f * 2800.f)
 		{

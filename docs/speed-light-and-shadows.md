@@ -111,7 +111,7 @@ These runs had a pretend card without Nanite and with plain cascades, so the PC'
 - **Four of five casters were tower parts.** Only 106 to 151 of about 900 part groups moved at any time. PR 241 is the fix, and after it nothing else in the list stands out.
 - **Leaving out the shadows of tiny tower parts isn't worth it.** Unreal keeps them because it looks at the box around a whole group. Splitting them off saved 21 of 243 shadow orders, but cost 35 color orders, and no time that could be measured. The code was thrown away.
 - **Orders for how things move (motion) aren't extra.** Unreal draws moving things and plants in the wind there instead of in the depth step, not on top of it.
-- **For kept shadows of still things:** the part groups are all set to Movable, so Unreal counts every one of them as moving, even when it stands still.
+- **For kept shadows of still things:** the part groups were all set to Movable, so Unreal counted every one of them as moving. `TowerStaticShadow` in `perf-all` has since changed that.
 
 ### What the drawing thread waits for
 
@@ -132,7 +132,7 @@ On the PC, the drawing thread stood still for 3.3 to 3.8 ms while it found out w
 
 **Why merged weapons get slower is still open.** One guess is that more gets drawn behind the big weapons. But in the first run in [speed-map.md](speed-map.md) (`O1_never_ask`), the picture took 2.39 ms longer while the card's own work took 0.67 ms *less*, and there were 22 fewer orders. That looks more like the threads getting out of step: the marker behind the questions also stops the drawing thread from running ahead, and it's gone without them. `OccNoneSync` puts the threads back in step (`r.GTSyncType 1`). If it wins in `merged_crowd` too, no rule is needed:
 
-`-SpeedTest=towers_35+merged_crowd+crowd_700 -SpeedCompare=OccNone,OccNoneSync`
+`-SpeedTest=towers_35+merged_crowd+crowd_700 -SpeedCompare=OccNone+OccNoneSync`
 
 **To see that nothing goes missing:** `-SpeedTest=towers_35 -HiddenShots` stops the game at three moments and takes three pictures of each: asking, the card alone, and asking again. The third shows how much two pictures differ anyway. They land in `Saved/SpeedTests/HiddenShots`.
 

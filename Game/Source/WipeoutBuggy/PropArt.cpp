@@ -94,6 +94,21 @@ void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 	if (Paths.Num() && !FRoundArt::Brings(Owner->GetWorld())) Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
 }
 
+float FPropArt::StillFrame(FName Piece)
+{
+	static TMap<FName, float> Known;
+	if (const float* Was = Known.Find(Piece)) return *Was;
+	float& Frame = Known.Add(Piece, 0.f);
+	FString Text;
+	TSharedPtr<FJsonObject> Root;
+	const TSharedPtr<FJsonObject> *All = nullptr, *One = nullptr, *Clips = nullptr;
+	const TArray<TSharedPtr<FJsonValue>>* Clip = nullptr;
+	if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/props.json"))) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) && Root
+		&& Root->TryGetObjectField(TEXT("pieces"), All) && (*All)->TryGetObjectField(Piece.ToString(), One) && (*One)->TryGetObjectField(TEXT("clips"), Clips)
+		&& (*Clips)->TryGetArrayField((*One)->GetStringField(TEXT("first")), Clip) && Clip->Num()) Frame = float((*Clip)[0]->AsNumber());
+	return Frame;
+}
+
 FPropArt::FPiece* FPropArt::FindPiece(FName Piece)
 {
 	if (LastPiecePtr && LastPieceName == Piece) return LastPiecePtr;

@@ -11,6 +11,7 @@
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
+#include "SoftSpots.h"
 #include "SpeedSwitches.h"
 #include "SunShadows.h"
 #include "TunePanel.h"
@@ -159,6 +160,11 @@ namespace LightShadows
 		P.Number(TEXT("Kept shadows: contact shadow under wheels"), TEXT("cm"), "LightShadowContact", 5, 0, 35, 0,
 			[] { return double(FSunShadows::ContactShadowCm); },
 			[](double Val) { FSunShadows::ContactShadowCm = float(Val); FSunShadows::RefreshAllWorlds(false); }).Starts(0).EveryCar();
+
+		P.Switch(TEXT("Long soft spots on the ground, no sun shadows"), "LightSoftSpots",
+			[] { return USoftSpots::bOn; }, [](bool bOn) { USoftSpots::Set(bOn); }).Starts(0).EveryCar();
+		P.Number(TEXT("Soft spots: how dark"), TEXT("%"), "LightSoftSpotsDark", 5, 10, 90, 0,
+			[] { return double(USoftSpots::Dark) * 100.0; }, [](double V) { USoftSpots::Dark = float(V / 100.0); }).Starts(50).EveryCar();
 
 		// Step 5 independent next-step shadow cuts (all OFF by default)
 		P.Choice(TEXT("Shadows only for what's near"), "LightShadowNearOnly",
