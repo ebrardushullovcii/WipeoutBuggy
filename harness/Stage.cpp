@@ -49,6 +49,8 @@ void UGameplayStatics::OpenLevel(const UObject*, FName Level, bool, FString) { U
 void FStage::Wake(const std::string& Repo)
 {
 	RepoDir = Repo; FHarnessFiles::Project = Repo + "/Game/"; AllGameClasses(); GEngine = NewObject<UEngine>(); GetDefault<UBuggyTuning>();
+	// Written by towers.py. The game has its own when the art was imported.
+	for (const char* Name : { "tower_parts.json", "tower_moves.json" }) if (std::string Text; !FHarnessFiles::Read(FHarnessFiles::Project + "Content/Data/" + Name, Text) && FHarnessFiles::Read(std::string(HARNESS_DIR) + "/art/" + Name, Text)) FHarnessFiles::Put(FHarnessFiles::Project + "Content/Data/" + Name, Text);
 }
 
 bool FStage::LoadMap(const std::string& Folder, const FString& Map)

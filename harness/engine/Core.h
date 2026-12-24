@@ -445,6 +445,9 @@ template <class T, class... A> TUniquePtr<T> MakeUnique(A&&... a) { return TUniq
 extern const char* LogTemp;
 namespace ELogVerbosity { enum Type { NoLogging, Fatal, Error, Warning, Display, Log, Verbose, VeryVerbose }; }
 void LogLine_(const char* Cat, ELogVerbosity::Type Level, const TCHAR* Text); extern ELogVerbosity::Type GLogLevel;
+#define TRACE_CPUPROFILER_EVENT_SCOPE(...)
+#define TRACE_CPUPROFILER_EVENT_SCOPE_STR(...)
+#define TRACE_CPUPROFILER_EVENT_SCOPE_TEXT(...)
 #define UE_LOG(Cat, Level, Fmt, ...) do { (void)Cat; if (ELogVerbosity::Level <= GLogLevel) LogLine_(Cat, ELogVerbosity::Level, *FString::Printf(Fmt, ##__VA_ARGS__)); } while (0)
 struct FCriticalSection { void Lock() {} void Unlock() {} }; struct FScopeLock { FScopeLock(FCriticalSection*) {} ~FScopeLock() {} void Unlock() {} };
 struct FDelegateHandle { uint64 Id = 0; bool IsValid() const { return Id != 0; } void Reset() { Id = 0; } bool operator==(const FDelegateHandle& O) const { return Id == O.Id; } static FDelegateHandle New() { static uint64 Next = 0; FDelegateHandle H; H.Id = ++Next; return H; } };

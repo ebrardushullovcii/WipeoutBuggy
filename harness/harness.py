@@ -6,6 +6,7 @@
   harness.py show scenario.txt             the results from last time, without playing
   harness.py draw scenario.txt             pictures from above, and a film you can scrub through
   harness.py real scenario.txt             the same start as files for the real game, to compare
+  harness.py mixes --name v35 --minutes 30 thousands of different ways to play, and which of them win
   harness.py names enemies                 what enemies, towers, weapons and so on are called
 """
 import argparse, hashlib, json, os, subprocess, sys, time
@@ -107,7 +108,7 @@ def load(path, s, rounds, first):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "names"])
+    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names"])
     a.add_argument("files", nargs="*")
     a.add_argument("-n", "--rounds", type=int, help="how many rounds for each variant, instead of what the file says")
     a.add_argument("-j", "--workers", type=int, default=os.cpu_count() or 2)
@@ -115,6 +116,14 @@ def main():
     a.add_argument("-w", "--waves", action="store_true", help="also wave by wave")
     a.add_argument("--json", metavar="FILE", help="the numbers as a file")
     a.add_argument("--results", nargs="+", metavar="FILE", help="real: reports from the real game to compare with")
+    m = a.add_argument_group("mixes")
+    m.add_argument("--name", default="now", help="one name for each version of the numbers")
+    m.add_argument("--data", type=Path, help="a folder with other tables than the ones in data/")
+    m.add_argument("--minutes", type=float, default=30)
+    m.add_argument("--part", default="1/1", help="2/4 plays the second quarter, for one of four computers")
+    m.add_argument("--check", type=int, default=0, metavar="N", help="plays N of the rounds again with the game's own code")
+    m.add_argument("--again", type=int, default=0, metavar="N", help="plays the N best and N worst mixes again with the game's own code")
+    m.add_argument("--report", action="store_true", help="only counts what's there")
     o = a.parse_args()
     try:
         if o.what == "build":
@@ -124,6 +133,9 @@ def main():
             for n in o.files or ["enemies", "towers", "weapons", "effects", "super_weapons", "cars", "drivers", "difficulties", "maps"]:
                 print(f"{n}: {', '.join(t.names(n))}")
             return
+        if o.what == "mixes":
+            import mixes
+            return mixes.main(o, sys.modules[__name__])
         if not (BUILD / "play").exists():
             build(True)
         every = {}

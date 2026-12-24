@@ -17,6 +17,10 @@
 #include "Misc/Paths.h"
 #include "Moments.h"
 #include "PlayLog.h"
+#include "Birds.h"
+#include "Leaves.h"
+#include "PuffField.h"
+#include "Sea.h"
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -57,6 +61,8 @@ namespace
 	/** One round, with everything the scenario wants to happen in it. */
 	struct FRound
 	{
+		static inline FRound* Now = nullptr;
+		/** Leaves out what only looks good and takes bigger steps. */ static inline bool bFast = false;
 		FJson Job; std::string Data; int32 Seed = 1;
 		ARoundGame* Game = nullptr; ABuggyPawn* Car = nullptr; ARoundTest* Player = nullptr;
 		struct FDo { FJson What; bool bDone = false; }; std::vector<FDo> Plan;
@@ -65,6 +71,10 @@ namespace
 		std::map<int32, std::map<std::string, int32>> Reached; TSet<int32> Near; struct FWalker { int32 Road; float Left; int32 Seen; }; std::map<int32, FWalker> Walkers; std::map<int32, float> Longest; std::map<int32, std::array<int32, 10>> Fell; int32 Look = 0; float LeastCar = 1e9f, Careless = 0; int32 SiteWas = INDEX_NONE;
 		/** What a player who plans wants by the end: this many towers finished and the others half, and this many weapons with their mini evolution. 0 weapons: no plan at all, the robot decides. */
 		int32 PlanFull = 0, PlanWeapons = 0, PlanSite = INDEX_NONE, PlanTowers = 0; float PlanPerWave = 0, NextBuy = 0; FName PlanType; std::map<int32, std::array<int32, 6>> Stood;
+		/** How that player goes about it. The words are in docs/harness.md, "Who plays". */
+		FString Place = TEXT("robot"), Next = TEXT("even"), Order = TEXT("half"), Cards = TEXT("plan"), HoldAt, HoldNear; TArray<FName> Wants; /** Kinds that don't fit anywhere right now. */ TSet<FName> NoRoom; /** Where they walked, in squares of 6 m, for whoever plans with it. */ TMap<FIntPoint, float> SeenAt; int32 SeenSum = 0;
+		/** Who beat how many, by wave and road. Towers by their number from 0, -1 for the car's weapons, -2 for ramming, -3 for things thrown. */
+		std::map<std::pair<int32, int32>, std::map<int32, int32>> Beat; TMap<FName, int32> CarBeat;
 
 		void Note(const FString& S) { Notes.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("wave %d, %.0f s: %s"), Game->Wave(), Game->News.RoundSeconds, *S))); }
 		double WaveSeconds() const { return Game->Crowd()->Clock() - Game->WaveClock; }
@@ -179,6 +189,8 @@ namespace
 			T.Style.Fight = float(Num(P, TEXT("fight"), T.Style.Fight)); T.Style.KeepAway = float(Num(P, TEXT("keep_away"), T.Style.KeepAway)); T.Style.Chest = float(Num(P, TEXT("chests"), T.Style.Chest));
 			const auto KindOf = [](FName N) { static const FName First[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; for (int32 i = 0; i < 4; ++i) if (First[i] == N) return i; return FMath::Clamp(FGameData::Get().TowerOrder.Find(N), 0, 14); };
 			PlanFull = int32(Num(P, TEXT("full"), PlanFull)); PlanWeapons = int32(Num(P, TEXT("weapons"), PlanWeapons)); PlanTowers = T.Style.Towers; PlanPerWave = T.Style.PerWave;
+			for (const auto& X : { std::make_pair(TEXT("place"), &Place), std::make_pair(TEXT("next"), &Next), std::make_pair(TEXT("order"), &Order), std::make_pair(TEXT("cards"), &Cards), std::make_pair(TEXT("hold_at"), &HoldAt), std::make_pair(TEXT("hold_near"), &HoldNear) }) if (P->HasField(X.first)) *X.second = Text(P, X.first);
+			if (P->HasField(TEXT("wants"))) { Wants.Reset(); for (const auto& X : Parts(P, TEXT("wants"))) Wants.Add(FName(*X->AsString())); }
 			if (const FJson L = Part(P, TEXT("likes"))) for (const auto& X : L->Values) { const FName N(*FString(X.Key)); if (FGameData::Get().Tower(N)) T.Like[KindOf(N)] = float(X.Value->AsNumber()); else T.Taste.Add(N, float(X.Value->AsNumber())); }
 			if (const FJson L = Part(P, TEXT("paths"))) for (const auto& X : L->Values) T.MainPath[KindOf(FName(*FString(X.Key)))] = X.Value->AsString() == TEXT("b");
 			if (const FList B = Parts(P, TEXT("builds")); B.Num()) { T.Allowed.Reset(); for (const auto& X : B) T.Allowed.Add(FName(*X->AsString())); }
@@ -194,6 +206,62 @@ namespace
 			FGameData& Now = const_cast<FGameData&>(FGameData::Get()); FTowerInfo New = *Now.Tower("WaterCannon"); New.BuildXp = 1000000000; Now.Towers.Add(Name, New);
 			for (int32 i = 0; i < Kinds.Num(); ++i) if (const FTowerInfo* I = Now.Tower(Kinds[i])) Game->Towers[i]->Info = I;
 		}
+		/** Towers that stop or slow a crowd instead of beating it. */
+		static bool Holds(FName Kind) { static const TSet<FName> Is = { "Freezer", "Whirlpool", "Decoy", "LifeguardPost", "Signpost" }; return Is.Contains(Kind); }
+		/** The square this player takes for such a tower. random: any. robot: where it covers the most road, a bit better close to the tank. smart: where most of the coming enemies pass and the least stands so far. */
+		int32 Square(FName Kind)
+		{
+			ARoundTest& T = *Player; const FRoadMap& M = Game->Map(); const bool bSmart = Place == TEXT("smart"), bHolds = Holds(Kind); const FString At = bHolds ? HoldAt : FString(), Near = bHolds ? HoldNear : FString();
+			TArray<int32> Free; for (int32 i = 0; i < Game->Roads.OwnSites; ++i) if (!Game->TowerAt(i) && Game->Fits(i, Kind)) Free.Add(i); if (Free.IsEmpty()) return INDEX_NONE;
+			if (Place == TEXT("random")) return Free[T.Dice.RandRange(0, Free.Num() - 1)];
+			if (!bSmart && At.IsEmpty() && Near.IsEmpty()) return T.PickSite(Kind);
+			const float Range = FMath::Max(FGameData::Get().TowerStats(Kind, 0, 0).FindRef("Range"), 18.f); const int32 Ways = M.Roads.Num(); std::vector<float> Threat(Ways, bSmart ? 0.f : 1.f), Have(Ways, 0.f);
+			for (const ATowerActor* X : Game->AllTowers()) for (int32 r = 0; r < Ways; ++r) Have[r] += (X->Site->Near[r].X < 25.f) * (bSmart ? 1 + 0.5f * Levels(*X) : 1.f);
+			int32 Open = FMath::Min(Game->RoadsOpen(), Ways);
+			if (bSmart) for (int32 w = Game->Wave(); w < FMath::Min(Game->Wave() + 3, Game->Waves.Num()); ++w)
+			{
+				const FWaveInfo& W = Game->Waves[w]; Open = FMath::Clamp(W.RoadsOpen, Open, Ways);
+				for (const FWaveGroup& G : W.Groups) { const float All = G.Count * FMath::Sqrt(FMath::Max(FGameData::Get().Enemy(G.Enemy).Health, 1.f)); if (G.Road > 0 && G.Road <= Ways) Threat[G.Road - 1] += All; else for (int32 r = 0; r < FMath::Clamp(W.RoadsOpen, 1, Ways); ++r) Threat[r] += All / FMath::Clamp(W.RoadsOpen, 1, Ways); }
+			}
+			if (bSmart) { float All = 0; for (int32 r = 0; r < Open; ++r) All += Threat[r]; if (All > 0) for (int32 r = 0; r < Open; ++r) Threat[r] *= Open / All; }
+			// Somebody who plans remembers where they all came by, most of all close to the tank, and what already reaches that far.
+			std::vector<std::pair<FVector2f, float>> Cells; if (bSmart && SeenSum > 400) for (const auto& X : SeenAt)
+			{
+				const FVector2f At6(X.Key.X * 600.f, X.Key.Y * 600.f); float N = 0; for (const ATowerActor* X2 : Game->AllTowers()) if (FVector2D::Distance(FVector2D(X2->Site->Where.X, X2->Site->Where.Y), FVector2D(At6.X, At6.Y)) < X2->Range()) N += 1 + 0.25f * Levels(*X2); Cells.push_back({ At6, X.Value / (1 + N / 2) });
+			}
+			int32 Best = INDEX_NONE; float Top = -1.f;
+			for (const int32 i : Free)
+			{
+				const FTowerSite& S = M.Sites[i]; float V = 0.f, Along = 0.f, Whole = 0.f;
+				for (int32 r = 0; r < Open; ++r)
+				{
+					const FVector2f N = S.Near[r]; if (N.X >= Range) continue; const float Covers = FMath::Sqrt(Range * Range - N.X * N.X) / Range, P = N.Y / M.Roads[r].Length();
+					V += Covers * (0.5f + P) * Threat[r] / (0.6f + Have[r]); Along += Covers * P; Whole += Covers;
+				}
+				if (!Cells.empty()) { V = 0.f; for (const auto& C : Cells) if (FVector2D::Distance(FVector2D(C.first.X, C.first.Y), FVector2D(S.Where.X, S.Where.Y)) < Range * 100) V += C.second; } const float P = Whole > 0 ? Along / Whole : 0.5f; V += 1e-4f;
+				if (At == TEXT("start")) V *= P < 0.4f ? 1.f : 0.05f * (1.2f - P); else if (At == TEXT("end")) V *= P > 0.65f ? 1.f : 0.05f * (0.2f + P); else if (At == TEXT("middle")) V *= P >= 0.4f && P <= 0.65f ? 1.f : 0.05f;
+				int32 Mates = 0, Same = 0; for (const ATowerActor* X : Game->AllTowers()) if (FVector2D::Distance(FVector2D(X->Site->Where.X, X->Site->Where.Y), FVector2D(S.Where.X, S.Where.Y)) < 2500.) (Holds(X->Info->Name) == bHolds ? Same : Mates)++;
+				if (Near == TEXT("close")) V *= Mates ? 1.f : 0.1f; else if (Near == TEXT("apart")) V *= Mates ? 0.1f : 1.f; else if (bSmart) V *= Mates ? 1.25f : 1.f;
+				V *= bSmart ? 0.95f + 0.1f * T.Dice.FRand() : 0.85f + 0.3f * T.Dice.FRand(); if (V > Top) { Top = V; Best = i; }
+			}
+			return Best;
+		}
+		/** What to build next. random: anything. even: what it likes, and not too many of one. fits: what has beaten the most so far, and something against flyers before they come. */
+		FName Kind()
+		{
+			ARoundTest& T = *Player; TArray<FName> Kinds = T.Allowed.Num() ? T.Allowed : Game->TowerKinds(); Kinds.RemoveAll([this](FName K) { return NoRoom.Contains(K); }); if (Kinds.IsEmpty()) return NAME_None; if (Next == TEXT("random")) return Kinds[T.Dice.RandRange(0, Kinds.Num() - 1)];
+			const auto No = [](FName N) { static const FName First[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; for (int32 i = 0; i < 4; ++i) if (First[i] == N) return i; return FMath::Clamp(FGameData::Get().TowerOrder.Find(N), 0, 14); };
+			int32 Many[15] = {}; float Earned[15] = {}, Whole = 0; for (const ATowerActor* X : Game->AllTowers()) { ++Many[No(X->Info->Name)]; Earned[No(X->Info->Name)] += X->Earned; Whole += X->Earned; }
+			float Fly = 0, All = 0; if (Next == TEXT("fits")) for (int32 w = Game->Wave(); w < FMath::Min(Game->Wave() + 3, Game->Waves.Num()); ++w) for (const FWaveGroup& G : Game->Waves[w].Groups) { const FEnemyInfo& E = FGameData::Get().Enemy(G.Enemy); All += G.Count * E.Health; Fly += E.bFlies ? G.Count * E.Health : 0; }
+			FName Best; float Top = -1; const int32 N = FMath::Max(Game->AllTowers().Num(), 1);
+			for (const FName K : Kinds)
+			{
+				const int32 i = No(K); float V = T.Like[i] / (1 + Many[i]); if (Game->AllTowers().IsEmpty() && (K == "GiantFan" || Holds(K) || K == "MaxVolume" || K == "Bank")) V *= 0.2f;
+				if (Next == TEXT("fits")) { if (Many[i] && Whole > 0) V *= FMath::Clamp(Earned[i] / Many[i] / (Whole / N), 0.4f, 2.5f); if (All > 0 && Fly / All > 0.08f && !Many[i] && (K == "GiantFan" || K == "LightningTower")) V *= 3.f; }
+				if (V > Top) { Top = V; Best = K; }
+			}
+			return Best;
+		}
 		/** Buys the next thing of the plan as long as there's XP for it, and saves up otherwise. The robot itself only repairs and takes free upgrades: it saves for something nobody can pay. */
 		void Shop()
 		{
@@ -201,22 +269,24 @@ namespace
 			static const FName Never("SavingUp"); if (!FGameData::Get().Towers.Contains(Never)) Dear(Never);
 			if (Game->Phase == ERoundPhase::Ready || T.Clock >= NextBuy)
 			{
-				NextBuy = T.Clock + 14.f - 6.f * T.Skill;
+				NextBuy = T.Clock + 14.f - 6.f * T.Skill; if (Game->Phase == ERoundPhase::Ready) NoRoom.Reset();
 				for (int32 k = 0; k < 60; ++k)
 				{
-					const TArray<TObjectPtr<ATowerActor>>& All = Game->AllTowers(); const int32 Goal = FMath::Min(PlanTowers, int32(1 + (Game->Wave() + 1) * PlanPerWave)); int32 Site = INDEX_NONE, Path = 0, Cost = 0; FName Type; ATowerActor* Up = nullptr;
-					if (All.Num() < Goal)
+					const TArray<TObjectPtr<ATowerActor>>& All = Game->AllTowers(); const int32 Goal = FMath::Min(PlanTowers, int32(1 + (Game->Wave() + 1) * PlanPerWave)); int32 Path = 0, Cost = 0; ATowerActor* Up = nullptr;
+					const bool bRandom = Order == TEXT("random"); if (All.Num() < Goal && (!bRandom || All.IsEmpty() || T.Dice.FRand() < 0.5f))
 					{
-						T.Style.Towers = PlanTowers; T.Style.PerWave = 1000; T.SavedSite = PlanSite; T.SavedType = PlanType; T.Wants(Site, Type, Up, Path, Cost); PlanSite = T.SavedSite; PlanType = T.SavedType; Up = nullptr;
-						if (Site != INDEX_NONE) { if (FClam::Purse(*Game) < Cost) break; const bool bBuilt = Game->Build(Site, Type) != nullptr; PlanSite = INDEX_NONE; if (bBuilt) continue; break; }
+						if (PlanSite == INDEX_NONE || Game->TowerAt(PlanSite)) { PlanType = Kind(); PlanSite = PlanType.IsNone() ? INDEX_NONE : Square(PlanType); if (PlanSite == INDEX_NONE && !PlanType.IsNone()) { NoRoom.Add(PlanType); continue; } }
+						if (PlanSite != INDEX_NONE) { if (FClam::Purse(*Game) < FGameData::Get().Tower(PlanType)->BuildXp) break; const bool bBuilt = Game->Build(PlanSite, PlanType) != nullptr; PlanSite = INDEX_NONE; if (!bBuilt) NoRoom.Add(PlanType); continue; }
 					}
 					int32 Started = 0; for (const ATowerActor* X : All) Started += Finished(*X) || FMath::Max(X->Tier[0], X->Tier[1]) > 3; float Top = 0;
 					for (ATowerActor* X : All)
 					{
-						const bool bGoesOn = FMath::Max(X->Tier[0], X->Tier[1]) > 3; if (X->IsKnockedOut() || X->bFree || T.Waits(*X) || (!bGoesOn && Levels(*X) >= 4 && Started >= PlanFull)) continue;
-						const int32 P = T.NextPath(*X, false); if (P == INDEX_NONE) continue;
-						// As the robot weighs them, but the ones that aren't half done come first.
-						if (const float V = (0.8f + X->Earned / 800.f) * (1.f + 0.5f * X->Tier[P]) / FMath::Sqrt(float(X->Price(P))) * (Levels(*X) < 4 ? 2.f : 1.f); V > Top) { Top = V; Up = X; Path = P; Cost = X->Price(P); }
+						const bool bGoesOn = FMath::Max(X->Tier[0], X->Tier[1]) > 3; if (X->IsKnockedOut() || X->bFree || (!bRandom && T.Waits(*X)) || (!bRandom && !bGoesOn && Levels(*X) >= 4 && Started >= PlanFull)) continue;
+						int32 P = T.NextPath(*X, false); if (bRandom) { const int32 Any = T.Dice.RandRange(0, 1); P = X->CanUpgrade(Any) ? Any : X->CanUpgrade(1 - Any) ? 1 - Any : INDEX_NONE; } if (P == INDEX_NONE) continue;
+						const float Price = X->Price(P), Good = (0.8f + X->Earned / 800.f) * (1.f + 0.5f * X->Tier[P]) / FMath::Sqrt(Price);
+						// half: everybody halfway first, then the best ones on. one: one tower to the end, then the next. good: what the robot of the game thinks is worth the most.
+						const float V = bRandom ? T.Dice.FRand() + (FClam::Purse(*Game) >= Price) : Order == TEXT("one") ? 100.f * Levels(*X) + X->Earned / 100.f + 1.f : Order == TEXT("good") ? Good : Good * (Levels(*X) < 4 ? 2.f : 1.f);
+						if (V > Top) { Top = V; Up = X; Path = P; Cost = X->Price(P); }
 					}
 					if (!Up || FClam::Purse(*Game) < Cost || !Game->PayUpgrade(*Up, Path)) break;
 				}
@@ -227,12 +297,15 @@ namespace
 		/** Which card a planner takes: levels for the weapons there are, the effect that finishes one of them, and new weapons only until there are enough. */
 		int32 Pick(const TArray<FOffer>& Offers)
 		{
-			if (!PlanWeapons) return Player->PickLoot(Offers);
+			if (Cards == TEXT("random")) return Player->Dice.RandRange(0, Offers.Num() - 1);
+			if (!PlanWeapons || Cards == TEXT("robot")) return Player->PickLoot(Offers);
 			const FLoadout& L = Game->Weapons->Load; const TMap<FName, float> Was = Player->Taste; int32 Own = 0; for (const FCarried& C : L.Weapons) { const FWeaponInfo* W = L.Weapon(C.Name); Own += W && W->bSuper ? 2 : 1; }
 			for (const FOffer& O : Offers)
 			{
 				float& Like = Player->Taste.FindOrAdd(O.Name, 1.f); bool bKey = false; if (O.bEffect) for (const FCarried& C : L.Weapons) bKey |= !C.bEvolved && L.KeyFor(C.Name).IsNone() && L.KeysOf(C.Name).Contains(O.Name);
 				if (O.bEffect) Like *= bKey ? 2.5f : O.From ? 0.6f : L.Effects.Num() < 3 ? 0.5f : 0.1f; else if (O.From) Like *= 1.5f + 0.25f * O.From; else Like *= Own < PlanWeapons ? 1.6f : 0.25f;
+				// Somebody who knows what they want waits for it, and gets the effects for it early.
+				if (Wants.Num()) { bool bFor = Wants.Contains(O.Name); if (O.bEffect) for (const FName W : Wants) bFor |= L.KeysOf(W).Contains(O.Name); Like *= bFor ? 2.5f : O.From ? 0.8f : 0.4f; }
 			}
 			const int32 Taken = Player->PickLoot(Offers); for (const FOffer& O : Offers) if (const float* W = Was.Find(O.Name)) Player->Taste.Add(O.Name, *W); else Player->Taste.Remove(O.Name);
 			return Taken;
@@ -282,9 +355,11 @@ namespace
 				if (bNow) { D.bDone = true; Do(D.What); }
 			}
 			if (++Look % 4 == 0) SeeWhoFell();
+			if (Place == TEXT("smart") && bFights && Look % 120 == 0) for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs && !S.Info->bFlies) { SeenAt.FindOrAdd(FIntPoint(FMath::RoundToInt(S.Pos.X / 600), FMath::RoundToInt(S.Pos.Y / 600))) += FMath::Pow(1.5f - FMath::Min(S.Left, 300.f) / 300.f, 4.f); ++SeenSum; }
 			if (bFights) for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs && S.Left < 18.f && !Near.Contains(S.Id)) { Near.Add(S.Id); ++Reached[Game->Wave()][ToUtf8(*FString::Printf(TEXT("road %d %s"), S.Road + 1, *S.Info->Name.ToString()))]; }
 			if (Every > 0 && Game->News.RoundSeconds >= NextFrame) { NextFrame = Game->News.RoundSeconds + Every; Film(); }
 		}
+		void Beaten(const FSurfer& S, const FDamageFrom& From) { const int32 Who = !From.Item.IsNone() ? -3 : From.IsCar() ? (From.Weapon == "Ram" ? -2 : -1) : From.Tower; ++Beat[{ Game->Wave(), S.Road }][Who]; if (Who == -1 || Who == -2) ++CarBeat.FindOrAdd(From.Weapon); }
 		/** How far everybody got, in tenths of their road from the sea to the tank. */
 		void SeeWhoFell()
 		{
@@ -305,6 +380,15 @@ namespace
 			for (const ATowerActor* T : Game->Towers) { FList L; L.Add(MakeShared<FJsonValueString>(T->Info->Name.ToString())); const FVector P = T->GetActorLocation(); for (const double V : { R1(P.X / 100), R1(-P.Y / 100), double(T->Tier[0]), double(T->Tier[1]), T->IsKnockedOut() ? 0. : 1. }) L.Add(MakeShared<FJsonValueNumber>(V)); Stand.Add(MakeShared<FJsonValueArray>(L)); }
 			F->SetArrayField(TEXT("surfers"), Who); F->SetArrayField(TEXT("towers"), Stand); Frames.Add(MakeShared<FJsonValueObject>(F));
 		}
+		/** Switches off what only the eye would miss: puffs, the shoreline's foam, birds and leaves. */
+		void Blind()
+		{
+			for (TActorIterator<AActor> It(FStage::World); It; ++It)
+			{
+				if (ASea* Sea = Cast<ASea>(*It)) Sea->FloorMap = nullptr; if (It->IsA<ALeaves>() || It->IsA<ABirds>()) It->SetActorTickEnabled(false);
+				TArray<UPuffField*> Puffs; It->GetComponents(Puffs); for (UPuffField* P : Puffs) P->SetComponentTickEnabled(false);
+			}
+		}
 		/** Whether the scenario is over, and how. */
 		FString Over() const
 		{
@@ -316,10 +400,10 @@ namespace
 		{
 			const double Start = RealClock(); UWorld* W = FStage::World; const bool bBegan = Begin(); const FString Saved = FString(FHarnessFiles::Saved.c_str()); bool bEndless = Yes(Job, TEXT("endless")), bStopped = false; const double Limit = Num(Job, TEXT("real_seconds"), 300);
 			if (bBegan && Yes(Job, TEXT("moments"))) Photo(TEXT("start"));
-			FString Broke; double Frozen = 0;
+			FString Broke; double Frozen = 0; bFast = Yes(Job, TEXT("fast")); const int32 Steps = FMath::Clamp(int32(Num(Job, TEXT("steps"), bFast ? 4 : 2)), 1, 6); if (bBegan && bFast) Blind();
 			while (bBegan && !FStage::bQuit)
 			{
-				const double Was = W->TimeSeconds; W->Step(2 * 0.008333f); if (FStage::bQuit) break; Watch();
+				const double Was = W->TimeSeconds; W->Step(Steps * 0.008333f); if (FStage::bQuit) break; Watch();
 				if (bEndless && Game->Phase == ERoundPhase::Won) { Game->KeepGoing(); }
 				if (!bStopped) if (const FString Why = Over(); !Why.IsEmpty()) { bStopped = true; if (Player->bPlaying) Player->EndRound(*Why); }
 				Frozen = W->TimeSeconds > Was ? 0 : Frozen + 1; if (Frozen > 60 * 120) { Broke = TEXT("the world stands still for good"); break; } if (RealClock() - Start > Limit) { Broke = TEXT("took too long to work out"); break; }
@@ -331,6 +415,9 @@ namespace
 			if (bBegan)
 			{
 				FList Rows; for (const auto& X : Stood) { FList L; L.Add(MakeShared<FJsonValueNumber>(X.first)); for (const int32 V : X.second) L.Add(MakeShared<FJsonValueNumber>(V)); Rows.Add(MakeShared<FJsonValueArray>(L)); } All->SetArrayField(TEXT("stood"), Rows);
+				Rows.Reset(); for (const auto& X : Beat) { const FJson O = MakeShared<FJsonObject>(), By = MakeShared<FJsonObject>(); O->SetNumberField(TEXT("wave"), X.first.first); O->SetNumberField(TEXT("road"), X.first.second + 1); for (const auto& Y : X.second) By->SetNumberField(Y.first == -1 ? FString(TEXT("car")) : Y.first == -2 ? FString(TEXT("ram")) : Y.first == -3 ? FString(TEXT("item")) : FString::FromInt(Y.first + 1), Y.second); O->SetObjectField(TEXT("by"), By); Rows.Add(MakeShared<FJsonValueObject>(O)); } All->SetArrayField(TEXT("sides"), Rows);
+				{ const FJson By = MakeShared<FJsonObject>(); for (const auto& X : CarBeat) By->SetNumberField(X.Key.ToString(), X.Value); All->SetObjectField(TEXT("car_beat"), By); }
+				{ FList L; for (const ATowerActor* X : Game->Towers) { const FJson O = MakeShared<FJsonObject>(); O->SetStringField(TEXT("kind"), X->Info->Name.ToString()); O->SetNumberField(TEXT("square"), X->Site->Id); O->SetNumberField(TEXT("earned"), R1(X->Earned)); L.Add(MakeShared<FJsonValueObject>(O)); } All->SetArrayField(TEXT("stands"), L); }
 				All->SetNumberField(TEXT("least_car"), R1(LeastCar * 100)); All->SetNumberField(TEXT("xp_left"), Game->Xp); All->SetNumberField(TEXT("extra_waves"), Game->ExtraCleared());
 				// What the game's own log wrote about every wave, and what happened in it.
 				if (UPlayLog* L = UPlayLog::Get(Game)) { if (L->bInWave) L->EndWave(); L->Flush(); FString S; FList Waves, Events; if (FFileHelper::LoadFileToString(S, *L->File)) { TArray<FString> Lines; S.ParseIntoArrayLines(Lines); for (const FString& X : Lines) if (const FJson O = Parsed(X)) { const FString Kind = Text(O, TEXT("line")); if (Kind == TEXT("event")) Events.Add(MakeShared<FJsonValueObject>(O)); if (Kind == TEXT("wave")) { FJson By = MakeShared<FJsonObject>(); for (const auto& R : Reached[int32(Num(O, TEXT("wave"), 0))]) By->SetNumberField(FString(R.first.c_str()), R.second); O->SetObjectField(TEXT("reached_tank"), By); FList At; for (const int32 N : Fell[int32(Num(O, TEXT("wave"), 0))]) At.Add(MakeShared<FJsonValueNumber>(N)); O->SetArrayField(TEXT("fell_at"), At); Waves.Add(MakeShared<FJsonValueObject>(O)); } } } All->SetArrayField(TEXT("waves"), Waves); All->SetArrayField(TEXT("events"), Events); }
@@ -341,6 +428,20 @@ namespace
 		}
 	};
 }
+
+// The linker sends the game's own calls through here (--wrap in the Makefile), so the harness sees who beat whom without a change to the game.
+extern "C" void __real__ZN10ARoundGame12SurferBeatenER7FSurferRK11FDamageFrom(ARoundGame*, FSurfer&, const FDamageFrom&);
+extern "C" void __wrap__ZN10ARoundGame12SurferBeatenER7FSurferRK11FDamageFrom(ARoundGame* G, FSurfer& S, const FDamageFrom& From) { if (FRound::Now) FRound::Now->Beaten(S, From); __real__ZN10ARoundGame12SurferBeatenER7FSurferRK11FDamageFrom(G, S, From); }
+// Nobody looks at a fast round, so what only draws runs three times a second instead of in every step. It isn't left out, because the game also puts a few things in their place there.
+#define SELDOM(Class, Name) \
+	extern "C" void __real_##Name(Class*, float); \
+	extern "C" void __wrap_##Name(Class* C, float Dt) { static float Waited = 0; Waited += Dt; if (FRound::bFast && Waited < 0.33f) return; const float All = Waited; Waited = 0; __real_##Name(C, All); }
+extern "C" void __real__ZN10UPuffField3AddERK5FPuff(UPuffField*, const FPuff&); extern "C" void __real__ZN10UPuffField7AdvanceEf(UPuffField*, float);
+extern "C" void __wrap__ZN10UPuffField3AddERK5FPuff(UPuffField* C, const FPuff& P) { if (!FRound::bFast) __real__ZN10UPuffField3AddERK5FPuff(C, P); }
+extern "C" void __wrap__ZN10UPuffField7AdvanceEf(UPuffField* C, float Dt) { if (!FRound::bFast) __real__ZN10UPuffField7AdvanceEf(C, Dt); }
+SELDOM(ACrowd, _ZN6ACrowd4DrawEf)
+SELDOM(AArsenal, _ZN8AArsenal4DrawEf)
+extern "C" int __llvm_profile_write_file(void) __attribute__((weak));
 
 /** rounds <repo> <maps folder> <job file> <out folder>: the job says map, switches, changed files, seeds and what happens. Prints one line per finished round. */
 int PlayJob(const std::string& Repo, const std::string& Maps, const std::string& JobFile, const std::string& Out)
@@ -355,7 +456,9 @@ int PlayJob(const std::string& Repo, const std::string& Maps, const std::string&
 		while (Next < Seeds.size() && Runs.size() < Many)
 		{
 			const int32 Seed = Seeds[Next++]; const pid_t P = fork(); if (P < 0) { std::perror("fork"); return 3; }
-			if (!P) { FHarnessFiles::Saved = Work + std::to_string(Seed) + "/"; std::filesystem::create_directories(FHarnessFiles::Saved); FRound R; R.Job = Job; R.Data = Data; R.Seed = Seed; const int Code = R.Play(Out + "/" + std::to_string(Seed) + ".json"); std::fflush(stdout); std::fflush(stderr); _exit(Code); } Runs[P] = Seed;
+			if (!P) { FHarnessFiles::Saved = Work + std::to_string(Seed) + "/"; std::filesystem::create_directories(FHarnessFiles::Saved); FRound R; R.Job = Job; R.Data = Data; R.Seed = Seed; FRound::Now = &R;
+				// Every seed can have a player and towers of its own, so hundreds of different mixes need the map only once.
+				if (const FJson Own = Part(Part(Job, TEXT("each")), *FString::FromInt(Seed))) { if (const FJson P = Part(Own, TEXT("player"))) Job->SetObjectField(TEXT("player"), P); if (const FString Style = Text(Own, TEXT("style")); !Style.IsEmpty()) Job->SetStringField(TEXT("style"), Style); if (const FJson St = Part(Job, TEXT("state"))) if (const FJson More = Part(Own, TEXT("state"))) for (const auto& X : More->Values) St->SetField(X.Key, X.Value); } const int Code = R.Play(Out + "/" + std::to_string(Seed) + ".json"); std::fflush(stdout); std::fflush(stderr); if (__llvm_profile_write_file) __llvm_profile_write_file(); _exit(Code); } Runs[P] = Seed;
 		}
 		int Status = 0; const pid_t P = wait(&Status); if (P <= 0) break; const int32 Seed = Runs[P]; Runs.erase(P); std::error_code E; std::filesystem::remove_all(Work + std::to_string(Seed), E); const bool bFine = WIFEXITED(Status) && WEXITSTATUS(Status) == 0; Bad += !bFine;
 		if (!bFine) { std::ofstream F(Out + "/" + std::to_string(Seed) + ".json"); F << "{\"seed\":" << Seed << ",\"result\":\"crashed\",\"notes\":[\"the round ended with " << (WIFSIGNALED(Status) ? "signal " : "code ") << (WIFSIGNALED(Status) ? WTERMSIG(Status) : WEXITSTATUS(Status)) << "\"]}"; }
