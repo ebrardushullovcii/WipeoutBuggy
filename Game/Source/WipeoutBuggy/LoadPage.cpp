@@ -1,0 +1,41 @@
+// The "Loading & memory" page of the F1 menu: how long this level took, what came for the round and what lies in memory now.
+#include "HAL/PlatformMemory.h"
+#include "LoadBook.h"
+#include "RoundArt.h"
+#include "RoundGame.h"
+#include "RoundPreload.h"
+#include "SoundBoard.h"
+#include "TuneMenu.h"
+#include "TunePanel.h"
+
+namespace LoadPage
+{
+	static FLoadBook::FVisit Counted;
+
+	static FTunePageMaker Page(TEXT("Loading & memory"), 51, [](FTunePage& P, UTunePanel& Panel)
+	{
+		P.Choice(TEXT("What a round loads (from the next map on)"), "LoadHow",
+			[] { return TArray<FString>{ TEXT("When it first shows"), TEXT("All there is, before the round"), TEXT("Only this round's, in the background") }; },
+			[] { return (int32)RoundPreload::How; }, [](int32 To) { RoundPreload::How = (RoundPreload::EHow)FMath::Clamp(To, 0, 2); }).EveryCar();
+		P.Number(TEXT("Time per picture for getting models ready"), TEXT(" ms"), "LoadPoolMs", .1, .1, 5, 1, [] { return double(FRoundArt::PoolMs); }, [](double V) { FRoundArt::PoolMs = float(V); }).EveryCar();
+
+		const auto Show = [&P](const TCHAR* Name, const TCHAR* Unit, int32 Digits, TFunction<double()> Get) { P.Number(Name, Unit, NAME_None, 1, 0, 1e6, Digits, MoveTemp(Get), [](double) {}).OnlyShown(); };
+		Show(TEXT("This level opened in"), TEXT(" s"), 1, [] { return FLoadBook::Now().Open / 1000.0; });
+		Show(TEXT("Longest picture since then"), TEXT(" ms"), 0, [] { return FLoadBook::Now().Longest; });
+		Show(TEXT("Pictures over 33 ms since then"), TEXT(""), 0, [] { return double(FLoadBook::Now().Slow); });
+		Show(TEXT("Models and pictures for this round"), TEXT(""), 0, [] { return double(FRoundArt::LastCount); });
+		Show(TEXT("Still on their way"), TEXT(""), 0, [] { return double(FRoundArt::Left()); });
+		Show(TEXT("All of them were here after"), TEXT(" s"), 1, [] { return double(FRoundArt::LastSeconds); });
+		Show(TEXT("Memory the game uses"), TEXT(" MB"), 0, [] { return FPlatformMemory::GetStats().UsedPhysical / 1048576.0; });
+
+		UTunePanel* Me = &Panel;
+		P.Action(TEXT("Count what lies in memory"), [Me]
+		{
+			FLoadBook::Count(Counted);
+			Counted.Folders.ValueSort([](const FLoadBook::FFolder& A, const FLoadBook::FFolder& B) { return A.Mb > B.Mb; });
+			Me->Say(FString::Printf(TEXT("%.0f MB of art, %d parts in the world. The biggest folders are in the log"), Counted.Total(), Counted.Components));
+			for (const TPair<FString, FLoadBook::FFolder>& F : Counted.Folders) UE_LOG(LogTemp, Display, TEXT("Memory: %7.1f MB in %4d %s"), F.Value.Mb, F.Value.Count, *F.Key);
+			for (int32 i = 0; i < FMath::Min(40, Counted.Biggest.Num()); ++i) UE_LOG(LogTemp, Display, TEXT("Memory: %7.1f MB %s"), Counted.Biggest[i].Value, *Counted.Biggest[i].Key);
+		}, [] { return Counted.Folders.Num() ? FString::Printf(TEXT("%.0f MB"), Counted.Total()) : FString(); });
+	});
+}

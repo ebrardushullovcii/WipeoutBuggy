@@ -32,6 +32,25 @@ namespace
 	struct FToyBox { FInstancePool Pool; TWeakObjectPtr<UInstancedStaticMeshComponent> Mesh; };
 	FToyBox Boxes[Shapes];
 
+	void EnsureBoxes(ARoundGame& Round)
+	{
+		if (!Round.Fx()) return;
+		UMaterialInterface* Paint = nullptr;
+		for (int32 ShapeIdx = 0; ShapeIdx < Shapes; ++ShapeIdx)
+		{
+			FToyBox& BoxEntry = Boxes[ShapeIdx];
+			if (BoxEntry.Mesh.IsValid()) continue;
+			BoxEntry = FToyBox();
+			if (UStaticMesh* Mesh = ShapeMesh(ShapeNames[ShapeIdx]))
+			{
+				if (!Paint) Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Puff.M_Puff")).TryLoad());
+				// The puffs' material takes a color for every single one.
+				BoxEntry.Mesh = FInstancePool::Make(Round.Fx(), Mesh, 5, true, false, 16, Paint);
+			}
+			BoxEntry.Pool.Mesh = BoxEntry.Mesh.Get();
+		}
+	}
+
 	struct FSquare { float Z = 0.f; bool bFree = false; };
 	/** What is known about the ground of this map, and where people walked in this round. */
 	struct FGroundMap
@@ -119,7 +138,11 @@ void FShoreAct::DrawThrown(FPropArt& Art)
 
 // ---------------------------------------------------------------- the round
 
-void FShoreAct::Begin() { Acts().AddUnique(this); }
+void FShoreAct::Begin()
+{
+	Acts().AddUnique(this);
+	EnsureBoxes(R);
+}
 void FShoreAct::End() { Acts().Remove(this); }
 
 TArray<FShoreAct*> FShore::All(const ARoundGame& Round) { return Acts().FilterByPredicate([&Round](const FShoreAct* A) { return A->Where() == &Round; }); }
@@ -157,23 +180,8 @@ void FShore::Draw(ARoundGame& Round, FPropArt& Art)
 {
 	const TArray<FShoreAct*> Here = All(Round);
 	if (Here.IsEmpty() && !Boxes[0].Mesh.IsValid()) return;
-	for (int32 i = 0; i < Shapes; ++i)
-	{
-		FToyBox& B = Boxes[i];
-		if (!B.Mesh.IsValid())
-		{
-			B = FToyBox();
-			UStaticMesh* Mesh = ShapeMesh(ShapeNames[i]);
-			if (Mesh && Round.Fx())
-			{
-				// The puffs' material takes a color for every single one.
-				B.Mesh = FInstancePool::Make(Round.Fx(), Mesh, 5, true);
-				if (UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Puff.M_Puff")).TryLoad())) B.Mesh->SetMaterial(0, Paint);
-			}
-			B.Pool.Mesh = B.Mesh.Get();
-		}
-		B.Pool.Begin();
-	}
+	EnsureBoxes(Round);
+	for (int32 i = 0; i < Shapes; ++i) Boxes[i].Pool.Begin();
 	for (FShoreAct* A : Here) { A->Draw(Art); A->DrawThrown(Art); }
 	for (FToyBox& B : Boxes) B.Pool.End();
 }

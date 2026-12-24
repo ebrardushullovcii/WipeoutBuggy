@@ -32,6 +32,15 @@ namespace
 {
 	const FName WaterCannon("WaterCannon"), Freezer("Freezer"), GiantFan("GiantFan"), LightningTower("LightningTower");
 
+	UMaterialInterface* CachedGhostMaterial(bool bAllowed)
+	{
+		static TWeakObjectPtr<UMaterialInterface> CachedYes, CachedNo;
+		TWeakObjectPtr<UMaterialInterface>& Slot = bAllowed ? CachedYes : CachedNo;
+		if (!Slot.IsValid())
+			Slot = Cast<UMaterialInterface>(FSoftObjectPath(bAllowed ? TEXT("/Game/Art/Materials/MI_GhostYes.MI_GhostYes") : TEXT("/Game/Art/Materials/MI_GhostNo.MI_GhostNo")).TryLoad());
+		return Slot.Get();
+	}
+
 	/** Which parts of the model are visible, from the art's own tables. */
 	TSet<FName> CannonModules(int32 F, int32 P)
 	{
@@ -293,12 +302,19 @@ void ATowerActor::SetSolid(FName Name, bool bOn, float Up)
 	if ((*S)->GetCollisionEnabled() != WantCol) (*S)->SetCollisionEnabled(WantCol);
 }
 
+void ATowerActor::ArtOf(FName Tower, TArray<FString>& Out)
+{
+	if (const FTowerSchema* Schema = SchemaOf(Tower)) for (const FTowerSchemaEntry& Entry : Schema->Entries) if (!Entry.bNoMesh) Out.Add(Entry.MeshPath.ToString());
+}
+
 void ATowerActor::LoadPieces()
 {
 	FTowerSchema* Schema = const_cast<FTowerSchema*>(SchemaOf(Info->Name));
 	if (!Schema) return;
 	static TWeakObjectPtr<UPhysicalMaterial> CachedWood;
 	if (!CachedWood.IsValid()) CachedWood = Cast<UPhysicalMaterial>(FSoftObjectPath(TEXT("/Game/Art/Materials/PM_Wood.PM_Wood")).TryLoad());
+	CachedGhostMaterial(true);
+	CachedGhostMaterial(false);
 
 	YawPiece = Schema->YawPiece;
 	PitchPiece = Schema->PitchPiece;
@@ -647,7 +663,7 @@ void ATowerActor::ShowTiers(int32 A, int32 B)
 void ATowerActor::SetGhost(bool bGhost, bool bAllowed)
 {
 	bGhostLook = bGhost;
-	UMaterialInterface* M = bGhost ? Cast<UMaterialInterface>(FSoftObjectPath(bAllowed ? TEXT("/Game/Art/Materials/MI_GhostYes.MI_GhostYes") : TEXT("/Game/Art/Materials/MI_GhostNo.MI_GhostNo")).TryLoad()) : nullptr;
+	UMaterialInterface* M = bGhost ? CachedGhostMaterial(bAllowed) : nullptr;
 	for (USceneComponent* C : Parts) if (UStaticMeshComponent* S = Cast<UStaticMeshComponent>(C)) { S->SetOverlayMaterial(M); S->SetCastShadow(!bGhost); }
 }
 

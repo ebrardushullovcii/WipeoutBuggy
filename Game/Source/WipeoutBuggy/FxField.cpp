@@ -57,8 +57,7 @@ void AFxField::BeginPlay()
 	const auto Make = [&](FInstancePool& Pool, UStaticMesh* Mesh, UMaterialInterface* Look, int32 Floats, bool bShadow, int32 Cap)
 	{
 		if (!Mesh) return;
-		Pool.Mesh = FInstancePool::Make(this, Mesh, Floats, bShadow, false, Cap);
-		if (Look) { Pool.Mesh->SetMaterial(0, Look); Pool.Mesh->PrecachePSOs(); }
+		Pool.Mesh = FInstancePool::Make(this, Mesh, Floats, bShadow, false, Cap, Look);
 		Meshes.Add(Pool.Mesh);
 	};
 	Make(Balls, Sphere, Puff, 5, bCastShadows, 128);

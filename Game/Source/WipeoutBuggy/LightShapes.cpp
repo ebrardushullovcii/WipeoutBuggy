@@ -76,6 +76,8 @@ namespace
 			Faces = MoveTemp(Finer);
 		}
 		for (const FIntVector& F : Faces) S.Face(F.X, F.Y, F.Z);
+		// Flat faces cut the round off. A bit bigger, the outline is as much outside as inside.
+		for (FVector3f& P : S.At) P *= 1.f + 0.1f / FMath::Pow(4.f, float(Splits));
 		return S;
 	}
 
@@ -156,7 +158,7 @@ namespace
 		{
 			const auto Add = [](const TCHAR* Of, UStaticMesh* Ours) { All.Add({ Of, TStrongObjectPtr<UStaticMesh>(), TStrongObjectPtr<UStaticMesh>(Ours) }); };
 			// At these sizes the outline is never more than about a pixel and a half off.
-			Add(TEXT("/Engine/BasicShapes/Sphere.Sphere"), Make(TEXT("LightBall"), { Ball(2), Ball(1), Ball(0) }, { 0.06f, 0.012f }));
+			Add(TEXT("/Engine/BasicShapes/Sphere.Sphere"), Make(TEXT("LightBall"), { Ball(3), Ball(2), Ball(1), Ball(0) }, { 0.4f, 0.06f, 0.012f }));
 			Add(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), Make(TEXT("LightTube"), { Tube(20) }, {}));
 		}
 		return All;

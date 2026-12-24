@@ -1,15 +1,17 @@
 #include "InstancePool.h"
 #include "Engine/StaticMesh.h"
 #include "LightShapes.h"
+#include "Materials/MaterialInterface.h"
 #include "PooledMesh.h"
 #include "SpeedSwitches.h"
 #include "ViewCull.h"
 
-UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* StaticMesh, int32 CustomFloats, bool bShadow, bool bPrevTransforms, int32 InitialCapacity)
+UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* StaticMesh, int32 CustomFloats, bool bShadow, bool bPrevTransforms, int32 InitialCapacity, UMaterialInterface* OverrideMaterial)
 {
 	UPooledMeshComponent* C = NewObject<UPooledMeshComponent>(Owner, NAME_None, RF_Transient);
 	C->SetMobility(EComponentMobility::Movable);
 	C->SetStaticMesh(FLightShapes::For(StaticMesh));
+	if (OverrideMaterial) C->SetMaterial(0, OverrideMaterial);
 	C->bDisableCollision = true;
 	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	C->SetGenerateOverlapEvents(false);

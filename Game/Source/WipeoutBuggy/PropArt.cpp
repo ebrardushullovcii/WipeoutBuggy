@@ -8,6 +8,7 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "RoundArt.h"
 #include "ViewCull.h"
 
 namespace
@@ -88,7 +89,8 @@ void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 		if (!Entry.Value.Mesh.Split(TEXT("."), &Pkg, nullptr)) Pkg = Entry.Value.Mesh;
 		if (FPackageName::DoesPackageExist(Pkg)) Paths.Add(FSoftObjectPath(Entry.Value.Mesh));
 	}
-	if (Paths.Num()) Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
+	// A round asks for the pieces that it can show, once it knows its map and car. See RoundArt.h.
+	if (Paths.Num() && !FRoundArt::Brings(Owner->GetWorld())) Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
 }
 
 FPropArt::FPiece* FPropArt::FindPiece(FName Piece)
@@ -135,6 +137,24 @@ void FPropArt::PrewarmAll()
 		Entry.Value.Pool.End();
 	}
 }
+
+void FPropArt::Prewarm(FName Piece)
+{
+	Need(Piece);
+	if (FPiece* P = FindPiece(Piece); P && !P->bActive) P->Pool.End();
+}
+
+void FPropArt::Each(TFunctionRef<void(FName Piece, const FString& Mesh)> Do) const
+{
+	for (const TPair<FName, FPiece>& P : Pieces) Do(P.Key, P.Value.Mesh);
+}
+
+TArray<FPropArt*> FPropArt::LiveIn(const UWorld* World)
+{
+	return LivePropArts().FilterByPredicate([World](const FPropArt* Art) { return IsValid(Art->Owner) && Art->Owner->GetWorld() == World; });
+}
+
+bool FPropArt::IsLive(const FPropArt* Art) { return LivePropArts().Contains(Art) && IsValid(Art->Owner); }
 
 void FPropArt::Begin()
 {

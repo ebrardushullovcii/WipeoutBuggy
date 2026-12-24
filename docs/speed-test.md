@@ -200,8 +200,8 @@ What it found on 24 December, with `LightShapes` off and on:
 
 | `merged_crowd` | Unreal's own balls | Lighter balls |
 |---|---:|---:|
-| Triangles in the picture, without the map | 1,850,000 | 1,015,000 |
-| Of that balls | 973,000 (about 1,010 balls) | 181,000 (about 980) |
+| Triangles in the picture, without the map | 1,850,000 | about 1,000,000 |
+| Of that balls | 973,000 (about 1,010 balls) | about 180,000 |
 
 With `LightTornado` on as well, the towers' tornadoes are one piece each instead of 26 balls. What they'd cover together goes from about 6 whole pictures to about 2, and another 100,000 triangles go.
 

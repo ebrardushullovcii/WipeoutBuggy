@@ -45,6 +45,9 @@ public:
 	/** A named place on the model at that moment, in the model's own space. False when there is none. */
 	static bool Spot(FName Model, FName Name, FName Clip, float Time, FTransform& Out, float Aim = 0.f);
 
+	/** The models of these merged towers, and of everything that merged towers send out. */
+	static void ArtOf(const TArray<FName>& Towers, TArray<FString>& Out);
+
 	void Setup(AActor* InOwner) { Owner = InOwner; }
 	/** Registers a model's pool descriptors before it shows for the first time. */
 	void Need(FName Model);

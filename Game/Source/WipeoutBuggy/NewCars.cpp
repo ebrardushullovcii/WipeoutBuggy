@@ -74,6 +74,38 @@ namespace NewCars
 	const TCHAR* const ShapeNames[Shapes] = { TEXT("Cube"), TEXT("Cylinder"), TEXT("Cone"), TEXT("Sphere") };
 	struct FBox { FInstancePool Pool; TWeakObjectPtr<UInstancedStaticMeshComponent> Mesh; };
 	static FBox Boxes[Shapes];
+
+	static void EnsureShapes(ARoundGame& Round)
+	{
+		if (!Round.Fx()) return;
+		UMaterialInterface* Paint = nullptr;
+		for (int32 ShapeIdx = 0; ShapeIdx < Shapes; ++ShapeIdx)
+		{
+			FBox& BoxEntry = Boxes[ShapeIdx];
+			if (BoxEntry.Mesh.IsValid()) continue;
+			BoxEntry = FBox();
+			if (UStaticMesh* ShapeMesh = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), ShapeNames[ShapeIdx], ShapeNames[ShapeIdx])).TryLoad()))
+			{
+				if (!Paint) Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Puff.M_Puff")).TryLoad());
+				// The puffs' material takes a color for every single one.
+				BoxEntry.Mesh = FInstancePool::Make(Round.Fx(), ShapeMesh, 5, true, false, 16, Paint);
+			}
+			BoxEntry.Pool.Mesh = BoxEntry.Mesh.Get();
+		}
+	}
+
+	static FPropArt& EnsurePainted(ARoundGame& Round)
+	{
+		// The hay bale is painted in its points, so it's in the same list as the boards, which keeps that paint. Never deleted, because models can't be let go after the engine.
+		static FPropArt& Painted = *new FPropArt;
+		static TWeakObjectPtr<AActor> Holder;
+		if (Round.Fx() && Holder.Get() != Round.Fx())
+		{
+			Holder = Round.Fx();
+			Painted.Setup(Round.Fx(), TEXT("finale.json"));
+		}
+		return Painted;
+	}
 }
 
 bool FNewCars::Is(FName Car) { return Car == NewCars::Mower || Car == NewCars::Bumper || Car == NewCars::Swan || Car == NewCars::Dragster || Car == NewCars::Limo; }
@@ -98,6 +130,13 @@ void FNewCars::Reset(ARoundGame& Round)
 	NewCars::Memory() = NewCars::FMemory();
 	FNewCarMoves::Forget();
 	if (Round.Car()) Round.Car()->SetPace(1.f);
+	const FName CarName = NewCars::CarOf(Round);
+	const bool bHasNewTrick = FNewCarTrick::Knows(CarName);
+	if (Round.Fx() && (Is(CarName) || bHasNewTrick))
+	{
+		NewCars::EnsureShapes(Round);
+		if (bHasNewTrick) NewCars::EnsurePainted(Round);
+	}
 }
 
 void FNewCars::Advance(ARoundGame& Round, float Dt)
@@ -336,28 +375,11 @@ void FNewCars::Draw(ARoundGame& Round, FPropArt& Art)
 	FNewCarTrick* Trick = Round.Trick.Newer();
 	const bool bNeeded = Is(Name) || Trick;
 	if (!Round.Fx() || (!bNeeded && !NewCars::Boxes[0].Mesh.IsValid())) return;
-	for (int32 i = 0; i < NewCars::Shapes; ++i)
-	{
-		NewCars::FBox& B = NewCars::Boxes[i];
-		if (!B.Mesh.IsValid())
-		{
-			B = NewCars::FBox();
-			if (UStaticMesh* Mesh = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), NewCars::ShapeNames[i], NewCars::ShapeNames[i])).TryLoad()))
-			{
-				// The puffs' material takes a color for every single one.
-				B.Mesh = FInstancePool::Make(Round.Fx(), Mesh, 5, true);
-				if (UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Puff.M_Puff")).TryLoad())) B.Mesh->SetMaterial(0, Paint);
-			}
-			B.Pool.Mesh = B.Mesh.Get();
-		}
-		B.Pool.Begin();
-	}
+	NewCars::EnsureShapes(Round);
+	for (int32 i = 0; i < NewCars::Shapes; ++i) NewCars::Boxes[i].Pool.Begin();
 	if (Trick)
 	{
-		// The hay bale is painted in its points, so it's in the same list as the boards, which keeps that paint. Never deleted, because models can't be let go after the engine.
-		static FPropArt& Painted = *new FPropArt;
-		static TWeakObjectPtr<AActor> Holder;
-		if (Holder.Get() != Round.Fx()) { Holder = Round.Fx(); Painted.Setup(Round.Fx(), TEXT("finale.json")); }
+		FPropArt& Painted = NewCars::EnsurePainted(Round);
 		Painted.Begin();
 		Trick->Draw(Round, Art, Painted);
 		Painted.End();

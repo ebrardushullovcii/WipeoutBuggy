@@ -43,6 +43,7 @@
 #include "ViewCull.h"
 #include "SignKit.h"
 #include "SoundBoard.h"
+#include "TankActor.h"
 #include "TowerActor.h"
 #include "TowerArt.h"
 #include "TunePanel.h"
@@ -434,7 +435,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		TEXT("r.TSR.History.ScreenPercentage=200|r.TSR.History.UpdateQuality=3|r.TSR.RejectionAntiAliasingQuality=2")
 		TEXT("|r.SceneColorFormat=4|r.SSR.Quality=3|r.SSR.HalfResSceneColor=0|r.AmbientOcclusionLevels=-1")
 		TEXT("|r.TranslucencyLightingVolume.Dim=64|r.TranslucencyLightingVolume.Blur=1|r.VolumetricFog=1")
-		TEXT("|r.AnisotropicMaterials=1|r.VRS.EnableSoftware=0|r.VRS.ContrastAdaptiveShading=0");
+		TEXT("|r.AnisotropicMaterials=1|r.Streaming.FramesForFullUpdate=5");
 
 	const auto SetTowerGroupsNow = [](bool bOn)
 	{
@@ -476,10 +477,16 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		for (TObjectIterator<AArtInstances> It; It; ++It)
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->ApplyCull();
 	};
+	const auto SetTankStaticNow = [](bool bOn)
+	{
+		ATankActor::bStaticSplit = bOn;
+		for (TObjectIterator<ATankActor> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncMobility();
+	};
 
 	AddOpt("AllOpts", TEXT("OPT ALL: every optimization on vs all off (before)"),
 		{ { TEXT("All optimizations ON"), 1.f }, { TEXT("All optimizations OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -504,12 +511,13 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bHideEmptyPools = bOn;
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
+			SetTankStaticNow(bOn);
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
 		});
 
 	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
 		{ { TEXT("All C++ opts ON"), 1.f }, { TEXT("All C++ opts OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -534,6 +542,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bHideEmptyPools = bOn;
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
+			SetTankStaticNow(bOn);
 		});
 
 	AddOpt("EngineFree", TEXT("OPT: Engine & picture defaults (perf-free)"),
@@ -612,6 +621,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Cached (20 Hz)"), 1.f }, { TEXT("Rebuild every frame, as before"), 0.f } },
 		[](float V) { FViewCull::bMinimapCache = V > 0.5f; });
 
+	AddOpt("TankStatic", TEXT("OPT: Keep 44 still water-tank shell parts Static for shadow cache"),
+		{ { TEXT("Static shell"), 1.f }, { TEXT("All 73 movable, as before"), 0.f } },
+		[SetTankStaticNow](float V) { SetTankStaticNow(V > 0.5f); });
+
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
 		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },
 		[](float V) { FInstancePool::bFastBounds = V > 0.5f; });
@@ -632,9 +645,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("10 Hz scan & cached"), 1.f }, { TEXT("Every frame, as before"), 0.f } },
 		[](float V) { USoundBoard::bFast = V > 0.5f; });
 
-	AddOwn("Preload", TEXT("Optimizations"), TEXT("OPT: Preload round assets before wave 1 (next round)"),
-		{ { TEXT("Preload at round start"), 1.f }, { TEXT("Load on demand, as before"), 0.f } },
-		[](float V) { RoundPreload::bEnabled = V > 0.5f; }, false, false, false, 1, false);
+	AddOwn("Preload", TEXT("Optimizations"), TEXT("OPT: Load the round's models and pictures ahead (next map)"),
+		{ { TEXT("Only this round's, in the background"), 2.f }, { TEXT("All there are, before the round"), 1.f }, { TEXT("When they first show"), 0.f } },
+		[](float V) { RoundPreload::How = (RoundPreload::EHow)FMath::RoundToInt(V); }, false, false, false, 1, false);
 
 	// ---- PR 210 / calm view diagnostics (from perf-graphics)
 	AddOwn("CalmGrow", TEXT("Calm"), TEXT("Weapons grow and picture budget (PR 210)"), { { TEXT("On"), 1.f }, { TEXT("Off (before PR 210)"), 0.f } }, [](float V) { FCalmView::bGrows = V > 0.f; });
@@ -726,6 +739,14 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("Csm4Hi", TEXT("Picture"), TEXT("Picture: shadows CSM 4x4096"),
 		TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=4|r.Shadow.MaxCSMResolution=4096|r.Shadow.DistanceScale=1.0|r.Shadow.RadiusThreshold=0.02"),
 		{ { TEXT("On"), 1.f } });
+	AddVar("ShadowTurns", TEXT("Picture"), TEXT("Picture: CSM 4x2048 depth reuse (static /3, near dyn /1)"),
+		TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=4|r.Shadow.MaxCSMResolution=2048|r.Shadow.RadiusThreshold=0.02|r.Shadow.CSMShadowDepthReuse=1|r.Shadow.CSMShadowDepthReuse.Interval=3|r.Shadow.CSMShadowDepthReuse.SeparateDynamic=1|r.Shadow.CSMShadowDepthReuse.DynamicInterval=1|r.Shadow.CSMShadowDepthReuse.DynamicCascadeMask=3"),
+		{ { TEXT("On"), 1.f } }, true, false);
+	AddVar("ShadowKeep", TEXT("Picture"), TEXT("Picture: CSM 4x2048 cached static shadows"),
+		TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=4|r.Shadow.MaxCSMResolution=2048|r.Shadow.RadiusThreshold=0.02|r.Shadow.CSMCaching=1"),
+		{ { TEXT("On"), 1.f } }, true, false);
+	AddVar("ShadowHalf", TEXT("Picture"), TEXT("Picture: VSM half-res projection"),
+		TEXT("r.Shadow.Virtual.ProjectionResolutionScale"), { { TEXT("Half (0.5)"), 0.5f } }, true, false);
 	AddVar("ShadowSharp", TEXT("Picture"), TEXT("How sharp shadows are"), TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional|r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving"),
 		{ { TEXT("A bit softer (-1)"), -1.f }, { TEXT("Softer (-0.5)"), -0.5f }, { TEXT("As in High (0)"), 0.f }, { TEXT("Medium (0.5)"), 0.5f } });
 	AddVar("ShadowEdge", TEXT("Picture"), TEXT("Soft edges of shadows"), TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"), { { TEXT("Half (4)"), 4.f }, { TEXT("Hard (0)"), 0.f } });
@@ -733,6 +754,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("ShadowSmall", TEXT("Picture"), TEXT("Shadows of small things"), TEXT("r.Shadow.RadiusThreshold"), { { TEXT("Fewer (0.02)"), 0.02f }, { TEXT("As in High (0.04)"), 0.04f } });
 	AddVar("VsmWpoBias", TEXT("Picture"), TEXT("VSM WPO shadow bias"), TEXT("r.Shadow.Virtual.Clipmap.WPODisableDistance.LodBias"), { { TEXT("Tighter (1)"), 1.f }, { TEXT("Exact (0)"), 0.f } });
 	AddVar("VsmStatic", TEXT("Picture"), TEXT("VSM static cache delay"), TEXT("r.Shadow.Virtual.Cache.FramesStaticThreshold"), { { TEXT("30 frames"), 30.f } });
+	AddVar("VsmRecvMask", TEXT("Picture"), TEXT("VSM sun receiver mask"), TEXT("r.Shadow.Virtual.UseReceiverMaskDirectional"), { { TEXT("Off (0)"), 0.f } }, true, false);
 	AddVar("VsmFirst", TEXT("Picture"), TEXT("VSM closest clipmap"), TEXT("r.Shadow.Virtual.Clipmap.FirstLevel"), { { TEXT("Level 7"), 7.f } });
 	AddVar("Contact", TEXT("Picture"), TEXT("Picture: contact shadows"), TEXT("r.ContactShadows"), { { TEXT("Off"), 0.f } }, true, false);
 	AddVar("Smoother", TEXT("Picture"), TEXT("Picture: smoothing (AA / TSR)"), TEXT("r.AntiAliasingMethod"),
@@ -740,6 +762,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("Smooth", TEXT("Picture"), TEXT("Picture: TSR 100% history"), TEXT("r.TSR.History.ScreenPercentage"), { { TEXT("100%"), 100.f } }, true, false);
 	AddVar("TsrQual", TEXT("Picture"), TEXT("TSR update quality"), TEXT("r.TSR.History.UpdateQuality"), { { TEXT("High (2)"), 2.f }, { TEXT("Medium (1)"), 1.f }, { TEXT("Low (0)"), 0.f } });
 	AddVar("TsrExtra", TEXT("Picture"), TEXT("TSR reprojection & resurrection"), TEXT("r.TSR.ReprojectionField|r.TSR.Resurrection"), { { TEXT("Off"), 0.f } });
+	AddVar("SmoothBeside", TEXT("Picture"), TEXT("TSR async compute"), TEXT("r.TSR.AsyncCompute"), { { TEXT("All passes (3)"), 3.f } }, true, false);
+	AddVar("NoNanite", TEXT("Picture"), TEXT("Nanite off (fallback meshes)"), TEXT("r.Nanite"), { { TEXT("Off (0)"), 0.f } }, true, false);
 	AddVar("Corners", TEXT("Picture"), TEXT("Picture: ambient occlusion (SSAO)"), TEXT("r.AmbientOcclusionLevels"), { { TEXT("Off"), 0.f } }, true, false);
 	AddVar("AoMip", TEXT("Picture"), TEXT("SSAO sharpness"), TEXT("r.AmbientOcclusionMipLevelFactor"), { { TEXT("High (0.6)"), 0.6f }, { TEXT("Medium (1.0)"), 1.0f } });
 	AddVar("Water", TEXT("Picture"), TEXT("Mirror in the water"), TEXT("r.Water.SingleLayer.Reflection"), { { TEXT("Only the sky"), 2.f }, { TEXT("Off"), 0.f } });
@@ -749,7 +773,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("WaterRefrDown", TEXT("Picture"), TEXT("Water refraction downsample"), TEXT("r.Water.SingleLayer.RefractionDownsampleFactor"), { { TEXT("Half (2)"), 2.f } });
 	AddVar("Mirrors", TEXT("Picture"), TEXT("Picture: mirrors & reflections (SSR + water)"),
 		TEXT("r.SSR.Quality=0|r.Water.SingleLayer.Reflection=0"), { { TEXT("Off"), 0.f } }, true, false);
-	AddVar("Bloom", TEXT("Picture"), TEXT("Picture: bloom"), TEXT("r.BloomQuality"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("Bloom", TEXT("Picture"), TEXT("Picture: bloom"), TEXT("r.BloomQuality"),
+		{ { TEXT("Quality 3"), 3.f }, { TEXT("Off (0)"), 0.f } }, true, false, 2);
 	AddVar("Fog", TEXT("Picture"), TEXT("Picture: fog & volumetric fog"),
 		TEXT("r.Fog=0|r.VolumetricFog=0|r.VolumetricCloud=0"), { { TEXT("Off"), 0.f } }, true, false);
 	AddVar("TransVol", TEXT("Picture"), TEXT("Picture: translucency light volume"), TEXT("r.TranslucencyLightingVolume.Dim"), { { TEXT("Medium (32)"), 32.f }, { TEXT("Low (24)"), 24.f }, { TEXT("Off (0)"), 0.f } }, true, false, 3);
@@ -759,6 +784,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		TEXT("r.BloomQuality=0|r.AmbientOcclusionLevels=0|r.DepthOfFieldQuality=0|r.MotionBlurQuality=0|r.LensFlareQuality=0|r.SceneColorFringeQuality=0|r.Tonemapper.GrainQuantization=0"),
 		{ { TEXT("Off"), 0.f } }, true, true);
 	AddVar("Vrs", TEXT("Picture"), TEXT("Picture: software VRS off"), TEXT("r.VRS.EnableSoftware|r.VRS.ContrastAdaptiveShading|r.Nanite.SoftwareVRS"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("VrsCas", TEXT("Picture"), TEXT("Picture: VRS CAS + software VRS off"), TEXT("r.VRS.ContrastAdaptiveShading=0|r.VRS.EnableSoftware=0"), { { TEXT("Off (CAS+SoftVRS=0)"), 0.f } }, false, true);
 	AddVar("ColorFmt", TEXT("Picture"), TEXT("Picture: 32-bit scene color"), TEXT("r.SceneColorFormat"), { { TEXT("32-bit (3)"), 3.f } }, true, false);
 	AddVar("NaniteEdge", TEXT("Picture"), TEXT("Nanite triangle size"), TEXT("r.Nanite.MaxPixelsPerEdge"), { { TEXT("2 px"), 2.f }, { TEXT("4 px"), 4.f } });
 	AddVar("GpuPart", TEXT("Picture"), TEXT("GPU particle simulation"), TEXT("r.GPUParticle.Simulate"), { { TEXT("Off"), 0.f } });
@@ -819,6 +845,12 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("Occlusion", TEXT("Offscreen"), TEXT("Offscreen: instance occlusion cull"), TEXT("r.InstanceCulling.OcclusionCull"), { { TEXT("On"), 1.f } });
 	AddVar("ShadowFar", TEXT("Offscreen"), TEXT("Offscreen: skip coarse far VSM shadows"), TEXT("r.Shadow.Virtual.NonNanite.IncludeInCoarsePages"), { { TEXT("Left out"), 0.f } }, true, false);
 	AddVar("OccQueries", TEXT("Offscreen"), TEXT("Offscreen: hardware occlusion queries off"), TEXT("r.AllowOcclusionQueries"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("OccBuffer", TEXT("Offscreen"), TEXT("Offscreen: buffered occlusion queries"), TEXT("r.NumBufferedOcclusionQueries"),
+		{ { TEXT("2 frames"), 2.f }, { TEXT("3 frames"), 3.f } }, true, false);
+	AddVar("OccNone", TEXT("Offscreen"), TEXT("Offscreen: no occ queries + GPU instance occ cull"),
+		TEXT("r.AllowOcclusionQueries=0|r.InstanceCulling.OcclusionCull=1"), { { TEXT("On"), 1.f } }, true, false);
+	AddVar("VisDirect", TEXT("Offscreen"), TEXT("Offscreen: visibility direct on render thread"),
+		TEXT("r.Visibility.TaskSchedule"), { { TEXT("Direct (0)"), 0.f } }, true, false);
 	AddVar("Hzb", TEXT("Offscreen"), TEXT("Offscreen: HZB occlusion"), TEXT("r.HZBOcclusion"),
 		{ { TEXT("Off (0)"), 0.f }, { TEXT("Approximate (1)"), 1.f }, { TEXT("Conservative (2)"), 2.f } }, true, false);
 
@@ -1014,8 +1046,8 @@ bool FSpeedSwitches::StartCompare(const FString& Scene)
 	ActiveBlock = INDEX_NONE;
 	ActiveStep = INDEX_NONE;
 	ShotsDir.Reset();
-	bBaseShotTaken = false;
-	LastShotStep = INDEX_NONE;
+	LastBaseShotStep = INDEX_NONE;
+	LastChangedShotStep = INDEX_NONE;
 	ShotSkipFrames = 0;
 	FString Names;
 	if (!FParse::Value(FCommandLine::Get(), TEXT("SpeedCompare="), Names)) return false;
@@ -1118,22 +1150,26 @@ void FSpeedSwitches::CompareFrame(float Clock, float FrameMs, float GameMs, floa
 
 	// Skip initial settle time after a switch transition so stale pipelined frames do not pollute the block.
 	const float BlockClock = Clock - GlobalBlock * BlockSeconds;
-	if (!ShotsDir.IsEmpty())
+	if (!ShotsDir.IsEmpty() && BlockClock >= BlockSeconds - 0.12f)
 	{
-		if (StepIdx == 0 && SubIdx == 0 && !bBaseShotTaken && BlockClock >= BlockSeconds - 0.12f)
+		const FSpeedSwitch& ShotSw = All()[Steps[StepIdx].Switch];
+		const int32 ShotChoiceIdx = Steps[StepIdx].Choice;
+		const FString StepTag = ShotSw.Choices.Num() > 2
+			? FString::Printf(TEXT("%s-%s"), *ShotSw.Key.ToString(), *FString::SanitizeFloat(ShotSw.Choices[ShotChoiceIdx].Value, 0))
+			: ShotSw.Key.ToString();
+		if (SubIdx == 0 && LastBaseShotStep != StepIdx)
 		{
-			bBaseShotTaken = true;
-			const FString ShotPath = ShotsDir / FString::Printf(TEXT("%s-Baseline.png"), *SceneName);
+			LastBaseShotStep = StepIdx;
+			const FString ShotPath = ShotsDir / FString::Printf(TEXT("%s-%s-base.png"), *SceneName, *StepTag);
 			FScreenshotRequest::RequestScreenshot(ShotPath, false, false);
 			ShotSkipFrames = 3;
 			UE_LOG(LogTemp, Display, TEXT("SpeedCompare shot: %s"), *ShotPath);
 			return;
 		}
-		if (SubIdx == 2 && LastShotStep != StepIdx && BlockClock >= BlockSeconds - 0.12f)
+		if (SubIdx == 2 && LastChangedShotStep != StepIdx)
 		{
-			LastShotStep = StepIdx;
-			const FSpeedSwitch& ShotSw = All()[Steps[StepIdx].Switch];
-			const FString ShotPath = ShotsDir / FString::Printf(TEXT("%s-%s.png"), *SceneName, *ShotSw.Key.ToString());
+			LastChangedShotStep = StepIdx;
+			const FString ShotPath = ShotsDir / FString::Printf(TEXT("%s-%s-changed.png"), *SceneName, *StepTag);
 			FScreenshotRequest::RequestScreenshot(ShotPath, false, false);
 			ShotSkipFrames = 3;
 			UE_LOG(LogTemp, Display, TEXT("SpeedCompare shot: %s"), *ShotPath);

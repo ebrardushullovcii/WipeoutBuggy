@@ -460,7 +460,7 @@ void FCarTrick::Draw(ARoundGame& Round, FPropArt& Art)
 		{
 			const FString Pkg = FString::Printf(TEXT("/Game/Art/Tricks/%s"), MoreTricks::ArtNames[i]);
 			if (!FPackageName::DoesPackageExist(Pkg)) continue;
-			if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *(Pkg + TEXT(".") + MoreTricks::ArtNames[i]), nullptr, LOAD_NoWarn | LOAD_Quiet)) M.Pools[i].Mesh = FInstancePool::Make(Fx, Mesh, 0, true);
+			if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *(Pkg + TEXT(".") + MoreTricks::ArtNames[i]), nullptr, LOAD_NoWarn | LOAD_Quiet)) M.Pools[i].Mesh = FInstancePool::Make(Fx, Mesh, 0, true, i < 3, i == 4 ? 16 : 1);
 		}
 	}
 	for (FInstancePool& P : M.Pools) P.Begin();

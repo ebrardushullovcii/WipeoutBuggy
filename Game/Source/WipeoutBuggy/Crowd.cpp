@@ -19,7 +19,9 @@
 #include "Misc/Paths.h"
 #include "MovingWater.h"
 #include "NorbertAct.h"
+#include "RoundArt.h"
 #include "RoundGame.h"
+#include "RoundPreload.h"
 #include "SpeedSwitches.h"
 #include "SmallSurprises.h"
 #include "SpeedSwitches.h"
@@ -203,8 +205,12 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		if (!FPackageName::DoesPackageExist(Pkg)) return nullptr;
 		return Cast<UStaticMesh>(FSoftObjectPath(Pkg + TEXT(".") + AssetName).TryLoad());
 	};
+	FRoundArt::FetchCrowd(Map->Name);
+	const bool bOnlyHere = RoundPreload::How == RoundPreload::EHow::Round;
 	for (FKind& K : Kinds) for (const FString& Name : K.LookNames)
 	{
+		// Some have a look for each kind of map. Those for the others keep their place in the list, but nobody loads them.
+		if (bOnlyHere && FRoundArt::IsNeverHere(Name, Map->Name, [&K](const FString& N) { return K.LookNames.Contains(N); })) { K.Looks.AddDefaulted(); continue; }
 		bool bAnyLook = false;
 		for (int32 L = 0; L < 4; ++L)
 		{
@@ -273,7 +279,9 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		static const TSet<FName> Own = { "Surfer", "SmallSurfer", "TowerBreaker", "CarHunter", "KiteSurfer", "CrowdCarrier" };
 		const FString Whose = Own.Contains(K.Name) ? K.Name.ToString() : FString(TEXT("Surfer"));
 		const FString Things[] = { TEXT("Team_Shirt_") + Whose + TEXT("_0"), TEXT("Team_Shirt_") + Whose + TEXT("_1"), TEXT("Team_Shirt_") + Whose + TEXT("_2"), TEXT("Captain_Set_") + Whose + TEXT("_0"), TEXT("Shirt_Shrunk_") + Whose + TEXT("_0") };
-		UMaterialInterface* Skin = K.Looks[0].Pools[0].Mesh->GetMaterial(0);
+		const FLook* Seen = K.Looks.FindByPredicate([](const FLook& O) { return O.Pools[0].Mesh != nullptr; });
+		if (!Seen) continue;
+		UMaterialInterface* Skin = Seen->Pools[0].Mesh->GetMaterial(0);
 		for (int32 i = 0; i < UE_ARRAY_COUNT(Things); ++i)
 		{
 			if (K.Name == "KiteSurfer" && i == 3) continue; // no captain can see nothing

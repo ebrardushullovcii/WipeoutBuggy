@@ -56,6 +56,18 @@ AGeyser::AGeyser()
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
 }
 
+void AGeyser::BeginPlay()
+{
+	Super::BeginPlay();
+	if (Seconds > 0.f && !Smoke)
+	{
+		Smoke = NewObject<UPuffField>(this);
+		Smoke->SetupAttachment(RootComponent);
+		Smoke->RegisterComponent();
+		Smoke->Prewarm();
+	}
+}
+
 FVector AGeyser::LaunchFor(const ABuggyPawn* Car) const
 {
 	if (Seconds <= 0.f || !Car) return Launch;

@@ -7,7 +7,7 @@
 
 The cars drive with the game's own code: BuggySim.cpp, the shapes from CarModels.cpp, CarsNew.cpp and CarCart.cpp and the numbers in data/.
 """
-import csv, json, os, random, re, subprocess, sys
+import csv, json, math, os, random, re, struct, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.normpath(HERE + '/../..'); CODE = REPO + '/Game/Source/WipeoutBuggy'
 CARS = ['Buggy', 'Motorcycle', 'MonsterTruck', 'TowTruck', 'IceCreamTruck', 'Lawnmower', 'BumperCar', 'SwanBoat', 'Dragster', 'StretchLimo', 'ShoppingCart']
@@ -65,6 +65,35 @@ def world(name):
     return name.split('@')[0]
 
 
+def box(a, b, depth, low, top):
+    """One straight line of data/map_guards.csv as in MapGuards.cpp: an upright box behind the line from a to b, on the right of the way."""
+    long = math.dist(a, b); back = ((b[1] - a[1]) / long * depth, (a[0] - b[0]) / long * depth); p = [(x + i * back[0], y + i * back[1], z) for x, y in (a, b) for i in (0, 1) for z in (low, top)]
+    return [[(p[a], p[b], p[c]) for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)) for a, b, c in ((f[0], f[1], f[2]), (f[0], f[2], f[3]))]]
+
+
+def post(at, r, low, top, n=12):
+    ring = [(at[0] + r * math.cos(2 * math.pi * k / n), at[1] + r * math.sin(2 * math.pi * k / n)) for k in range(n)]; out = []
+    for p, q in zip(ring, ring[1:] + ring[:1]): out += [((*p, low), (*q, low), (*q, top)), ((*p, low), (*q, top), (*p, top)), ((*p, top), (*q, top), (*at, top)), ((*q, low), (*p, low), (*at, low))]
+    return [out]
+
+
+def guards(name):
+    """The invisible walls of data/map_guards.csv as triangles, front side out. WB_GUARDS=none leaves them out, or names another table to try."""
+    file = os.getenv('WB_GUARDS') or REPO + '/data/map_guards.csv'
+    if file == 'none' or not os.path.exists(file): return []
+    out = []
+    for r in csv.DictReader(open(file, encoding='utf-8-sig')):
+        if r['Map'] != world(name): continue
+        a, b = (float(r['X']), float(r['Y'])), (float(r['ToX']), float(r['ToY'])); depth, low, top = (float(r[k]) for k in ('Depth', 'Ground', 'Top'))
+        for shape in post(a, depth, low - 1, top) if a == b else box(a, b, depth, low - 1, top):
+            mid = [sum(p[i] for t in shape for p in t) / len(shape) / 3 for i in range(3)]; faces = []
+            for p, q, s in shape:
+                u, v = [q[i] - p[i] for i in range(3)], [s[i] - p[i] for i in range(3)]; n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+                faces.append((p, q, s) if sum(n[i] * (p[i] - mid[i]) for i in range(3)) > 0 else (p, s, q))
+            out.append((r['Name'], faces))
+    return out
+
+
 def level(name, work):
     """The level as drive.cpp reads it: centimetres, and Y the other way round as in the game."""
     d = json.load(open(f'{work}/{world(name)}.json')); out = []; cm = lambda p: '%.1f %.1f %.1f' % (p[0] * 100, -p[1] * 100, p[2] * 100)
@@ -72,6 +101,10 @@ def level(name, work):
     rules = json.load(open(REPO + '/Game/Tools/map_settings.json', encoding='utf8')); fades = re.compile(rules.get('camera_sees_through') or '$^')
     out += ['water %.1f' % (d['water'] * 100), 'low %.1f %.1f %.1f' % (d['low'][0] * 100, -d['high'][1] * 100, d['low'][2] * 100), 'high %.1f %.1f %.1f' % (d['high'][0] * 100, -d['low'][1] * 100, d['high'][2] * 100)]
     for p in d['pieces']: out.append('piece %d %s' % (1 if p['role'] == 'ground' else 2 if p['role'] == 'trunk' else 3 if fades.search(p['name']) else 0, re.sub(r'\s+', '_', p['name'])))
+    walls = guards(name); raw = open(f'{work}/{world(name)}.bin', 'rb').read(); n = struct.unpack('<i', raw[:4])[0]; tri, piece, surf = raw[4:4 + n * 36], raw[4 + n * 36:4 + n * 40], raw[4 + n * 40:]
+    for i, (what, faces) in enumerate(walls):
+        out.append('piece 4 Guard_%s' % what); tri += b''.join(struct.pack('<9f', *(v for p in f for v in p)) for f in faces); piece += struct.pack('<i', len(d['pieces']) + i) * len(faces); surf += bytes(4 * len(faces)); n += len(faces)
+    with open(f'{work}/{name}-all.bin', 'wb') as f: f.write(struct.pack('<i', n) + tri + piece + surf)
     for n, m in d['markers'].items():
         kind = re.split(r'[ _•]', n)[0]; M = m['matrix']; at = [r[3] for r in M]; ahead = [M[i][1] for i in range(3)]
         if kind in ('Recovery', 'PlayerStart', 'Loot', 'Spawn', 'TowerSquare', 'Shrine', 'Launch', 'Hoop'): out.append('spot %s %s %s' % ('Fun' if kind in ('Launch', 'Hoop') else kind, cm(at), cm(ahead)))
@@ -81,6 +114,8 @@ def level(name, work):
     for g in d['geysers']:
         c = d['cannon']; out.append('spot Jet %s 100 0 0' % cm(g['at']))
         out.append('jet %d %.1f %s %s %s' % (bool(c), g['radius'] * 100, c['seconds'] if c else 0, cm(g['at']), cm(c['target'] if c else d['launch'])))
+    trick = {r['Number']: r['Value'] for r in table('map_tricks') if r['Map'] == world(name)}
+    if 'AirGravity' in trick: out.append('air %s %s' % (trick['AirGravity'], trick.get('FlipAfter', 0)))  # the moon
     for r in table('finale_cars'): out.append('over %s %.1f' % (r['Name'], float(r['OverWater']) * 100))
     if d.get('route'):
         r = d['route']; out.append('race %g %g' % (r['first'], r['length'])); out += ['road %s %g' % (cm(p), h) for p, h in zip(r['points'], r['half'])] + ['jump %g %g' % (j['lip'], j['gap']) for j in r['jumps']]
@@ -97,7 +132,7 @@ def jobs(hours, seconds=150, cars=CARS, drivers=DRIVERS, seed=1):
 
 def run(name, work, todo, out):
     text = ''.join('%d %d %s %d %s %g%s\n' % (j['id'], j['seed'], j['car'], j['stage'], j['driver'], j['seconds'], ' %g %g' % (j['from'], j['to']) if 'to' in j else '') for j in todo)
-    subprocess.run([work + '/drive', f'{work}/{name}.txt', f'{work}/{world(name)}.bin', out], input=text, text=True, check=True)
+    subprocess.run([work + '/drive', f'{work}/{name}.txt', f'{work}/{name}-all.bin', out], input=text, text=True, check=True)
 
 
 if __name__ == '__main__':
