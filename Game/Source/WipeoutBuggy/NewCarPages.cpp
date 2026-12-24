@@ -54,7 +54,7 @@ namespace NewCarPages
 		Line(P, FNewCarTry::PoleLean, "BumperPoleLean", TEXT("Look: how far the pole leans, 0 lets it swing"), TEXT("°"), 1, 0, 30, 0);
 		Line(P, FNewCarTry::PoleWay, "BumperPoleWay", TEXT("Look: which way, 0 is ahead and 90 is right"), TEXT("°"), 15, 0, 360, 0);
 		Flag(P, FNewCarTry::bBulbs, "BumperBulbs", TEXT("Look: light bulbs"));
-		Flag(P, FNewCarTry::bRacks, "BumperRacks", TEXT("Look: all weapon racks, on the lawnmower, the swan and the dragster too"));
+		Flag(P, FNewCarTry::bRacks, "BumperRacks", TEXT("Look: all weapon racks, on the lawnmower, the swan, the dragster and the piano too"));
 		Flag(P, FNewCarTry::bBoard, "NewCarsBoard", TEXT("Look: surfboard under it, on all new cars"));
 		Flag(P, FNewCarTry::bGhost, "NewCarsGhost", TEXT("Look: its ghost 7 m behind it, on all new cars"));
 	}, Works);

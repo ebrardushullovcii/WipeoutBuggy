@@ -490,7 +490,7 @@ def make_cars():
             wide = mesh.get_bounds().sphere_radius / 100
             SM.set_lod_screen_sizes(mesh, [1., 1.78 * wide / 20, 1.78 * wide / 45][:len(far) + 1])
         light = [n for n in made if re.search('_LOD[12]$', n)]
-        for name in light: EAL.delete_asset(f'{dest}/{name}')
+        for name in light: EAL.delete_asset(f'{dest}/{name}'); EAL.delete_directory(f'/Game/Art/Parts/cars/{car}/{name}')  # with its copy of the paint
         made = {n: m for n, m in made.items() if n not in light}
         say('cars', car, len(made), 'meshes', list(looks))
 

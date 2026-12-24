@@ -13,6 +13,7 @@ Most folders have their own README with more pictures, sizes, moving parts and h
 | [`hero-buggy`](hero-buggy/renders/hero.png) | The main car: a yellow-orange beach buggy with a grin, a roof surfboard and a rubber duck on the hood |
 | [`motorcycle`](motorcycle) | Scorchfin 77, a very fast drag bike that sets the ground on fire |
 | [`monster-truck`](monster-truck) | Cannonball, a grumpy pickup on huge wheels with a ten-ton weight in the bed |
+| [`five-more-cars`](five-more-cars) | The scripts and facts of five cars that are at home on one map: [`snow-cat`](snow-cat/renders/hero.png), [`popcorn-harvester`](popcorn-harvester/renders/hero.png), [`runaway-piano`](runaway-piano/renders/hero.png), [`lost-luggage`](lost-luggage/renders/hero.png) and [`flying-saucer`](flying-saucer/renders/hero.png) |
 | [`car-tricks`](car-tricks) | What two tricks leave behind: the monster truck's crater with its three judges, and the ice cream truck's giant scoop |
 | [`astra-buggy`](astra-buggy/renders/hero.png), [`claude-buggy`](claude-buggy/renders/hero.png) | Two earlier buggies the main one was built from |
 
@@ -34,7 +35,12 @@ Any driver can use any car, so each one has poses for the buggy and the motorcyc
 | [`lucky-lou`](drivers/lucky-lou) | A lost tourist with a camera and a terrible sunburn |
 | [`sir-floats`](drivers/sir-floats) | A knight in pool-float armor with a crowned flamingo |
 | [`kevin-the-intern`](drivers/kevin-the-intern) | Thought this was an office job |
-| [`group`](drivers/group) | The picture of all ten at the top of this page |
+| [`brrnard`](drivers/brrnard/renders/hero.png) | A yeti who is always cold |
+| [`scaredy-crow`](drivers/scaredy-crow/renders/hero.png) | A scarecrow who is afraid of everything, with a crow on his hat |
+| [`bella-forte`](drivers/bella-forte/renders/hero.png) | An opera singer who never holds back |
+| [`captain-jetlag`](drivers/captain-jetlag/renders/hero.png) | A pilot who sleeps behind a mask with painted eyes |
+| [`auntie-gravity`](drivers/auntie-gravity/renders/hero.png) | An alien aunt with three eyes and a cup of tea |
+| [`group`](drivers/group) | The picture of the first ten at the top of this page |
 
 ## Towers and the water tank
 

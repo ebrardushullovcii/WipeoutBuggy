@@ -83,7 +83,12 @@ namespace
 		{ "BumperCar", TEXT("side-bumper-car"), TEXT("photo-bumper-car"), { { 576, 732 }, { 1200, 672 }, { 684, 919 }, { 1212, 919 } }, { { 500, 300 }, { 1390, 300 }, { 510, 700 }, { 1410, 740 } } },
 		{ "SwanBoat", TEXT("side-swan-boat"), TEXT("photo-swan-boat"), { { 580, 560 }, { 981, 628 }, { 395, 872 }, { 1165, 905 } }, { { 500, 300 }, { 1380, 300 }, { 490, 700 }, { 1420, 700 } } },
 		{ "Dragster", TEXT("side-dragster"), TEXT("photo-dragster"), { { 804, 456 }, { 890, 570 }, { 561, 825 }, { 1500, 885 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
-		{ "StretchLimo", TEXT("side-stretch-limo"), TEXT("photo-stretch-limo"), { { 705, 636 }, { 1410, 705 }, { 570, 840 }, { 1386, 830 } }, { { 520, 300 }, { 1400, 300 }, { 500, 700 }, { 1432, 700 } } } };
+		{ "StretchLimo", TEXT("side-stretch-limo"), TEXT("photo-stretch-limo"), { { 705, 636 }, { 1410, 705 }, { 570, 840 }, { 1386, 830 } }, { { 520, 300 }, { 1400, 300 }, { 500, 700 }, { 1432, 700 } } },
+		{ "SnowCat", TEXT("side-snow-cat"), TEXT("photo-snow-cat"), { { 648, 540 }, { 1344, 540 }, { 636, 792 }, { 1327, 792 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
+		{ "PopcornHarvester", TEXT("side-popcorn-harvester"), TEXT("photo-popcorn-harvester"), { { 588, 636 }, { 1056, 636 }, { 576, 816 }, { 1253, 768 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
+		{ "RunawayPiano", TEXT("side-runaway-piano"), TEXT("photo-runaway-piano"), { { 792, 384 }, { 1296, 624 }, { 629, 833 }, { 1358, 833 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
+		{ "LostLuggage", TEXT("side-lost-luggage"), TEXT("photo-lost-luggage"), { { 720, 564 }, { 1416, 588 }, { 629, 835 }, { 1351, 835 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
+		{ "FlyingSaucer", TEXT("side-flying-saucer"), TEXT("photo-flying-saucer"), { { 840, 564 }, { 1176, 655 }, { 672, 821 }, { 1313, 821 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } } };
 	const FCarView& ViewOf(FName Car) { for (const FCarView& V : Views) if (V.Name == Car) return V; return Views[0]; }
 
 	struct FTowerFace { FName Name; const TCHAR* Title; const TCHAR* Picture; const TCHAR* Role; };

@@ -22,7 +22,7 @@ CARS = {
     # The five at home on one map. One paint each, and every part has two lighter versions for the distance.
     'SnowCat': dict(collection='SNOW CAT', moving=r'Wheel_|Head$|Tail$'),
     'PopcornHarvester': dict(collection='POPCORN HARVESTER', moving=r'Wheel_|Reel$|Popcorn$'),
-    'RunawayPiano': dict(collection='RUNAWAY PIANO', moving=r'Wheel_|Lid$|Pendulum$'),
+    'RunawayPiano': dict(collection='RUNAWAY PIANO', moving=r'Wheel_|Lid$|Pendulum$|Rack_'),
     'LostLuggage': dict(collection='LOST LUGGAGE', moving=r'Wheel_|Lid$|Tag$'),
     'FlyingSaucer': dict(collection='FLYING SAUCER', moving=r'Wheel_|Spoon$|TeaTag$'),
 }

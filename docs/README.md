@@ -41,6 +41,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [road-items.md](road-items.md) | Items you throw from the car |
 | [new-cars.md](new-cars.md) | Five more cars: looks, tricks, sizes and numbers |
 | [new-car-code.md](new-car-code.md) | How to put those five cars into the game, and how to test them |
+| [home-cars.md](home-cars.md) | Five cars and drivers that are at home on one map each: what they feel there, their numbers, and how to put them in |
 | [nonstop-waves.md](nonstop-waves.md) | How waves come by themselves, and what happened to the break |
 | [endless.md](endless.md) | Endless mode and its silly reactions |
 | [first-round.md](first-round.md) | The first round for a new player |

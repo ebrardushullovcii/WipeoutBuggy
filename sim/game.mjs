@@ -30,7 +30,7 @@ export const GUESS = {
   weaponAim: 1.3,      // the player points the car so front weapons catch more than their arc alone
 };
 const HILLS = {Redwater: 1.25}; // how much more time a car spends in the air than on the coast, from the drives in the map's README
-const WIDTH = {Motorcycle: 0.6, MonsterTruck: 1.5, TowTruck: 1.25, IceCreamTruck: 1.25, Lawnmower: 0.8, BumperCar: 0.95, SwanBoat: 0.95, Dragster: 1.1, StretchLimo: 0.95}; // how wide the models are, against the buggy
+const WIDTH = {Motorcycle: 0.6, MonsterTruck: 1.5, TowTruck: 1.25, IceCreamTruck: 1.25, Lawnmower: 0.8, BumperCar: 0.95, SwanBoat: 0.95, Dragster: 1.1, StretchLimo: 0.95, SnowCat: 1, PopcornHarvester: 1.15, RunawayPiano: 0.95, LostLuggage: 0.95, FlyingSaucer: 1}; // how wide the models are, against the buggy
 // Ways to drive. air is how many more jumps, big how much longer they are, drift the share of circling a crowd that is spent drifting, charge how far they shoot through a crowd before they turn round, and dodge is added to the share of surfers the driver steers around.
 export const HABITS = {normal: {air: 1, big: 1, drift: 0.3, dodge: 0}, stunts: {air: 1.5, big: 1.35, drift: 0.2, dodge: 0}, drifts: {air: 0.8, big: 1, drift: 0.65, dodge: 0}, rams: {air: 0.8, big: 1, drift: 0.2, dodge: -0.45, charge: 16}};
 const D2 = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2;

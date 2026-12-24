@@ -33,7 +33,7 @@ FCarModel MakeSnowCat()
 	C.Exhaust = FVector(-190, 60, -20);
 	C.FlameSize = 0.9f; C.DustSize = 1.2f; C.EnginePitch = 0.72f;
 	C.Box = FVector2f(215, 121); C.WaveSize = 1.05f;
-	C.PartsAt = FVector(0.95, 0.95, 1.05); C.PartSize = 0.75f;
+	C.PartsAt = FVector(0.95, 0.95, 1.05); C.PartSize = 0.62f;
 	C.Feel = [](UBuggyTuning& T)
 	{
 		// It never slips and it never hurries. Snow counts as grass, so that is where it walks like at home.
@@ -60,7 +60,7 @@ FCarModel MakePopcornHarvester()
 	C.Exhaust = FVector(-176, 60, -14);
 	C.FlameSize = 1.f; C.DustSize = 1.2f; C.EnginePitch = 0.8f;
 	C.Box = FVector2f(232, 124); C.WaveSize = 1.1f;
-	C.PartsAt = FVector(1.0, 0.95, 1.1); C.PartSize = 0.75f;
+	C.PartsAt = FVector(1.0, 0.95, 1.1); C.PartSize = 0.62f;
 	C.Feel = [](UBuggyTuning& T)
 	{
 		// Big wheels in front and small ones behind, so it swings its tail round like every harvester. Mud is only wet corn field.
@@ -86,7 +86,7 @@ FCarModel MakeRunawayPiano()
 	C.Exhaust = FVector(-180, 50, -10);
 	C.FlameSize = 0.9f; C.EnginePitch = 1.25f;
 	C.Box = FVector2f(178, 116);
-	C.PartsAt = FVector(0.92, 0.9, 1.1); C.PartSize = 0.7f;
+	C.PartsAt = FVector(0.92, 0.9, 1.1); C.PartSize = 0.62f;
 	C.Feel = [](UBuggyTuning& T)
 	{
 		// Brass castors on a dance floor: it swings into a drift by itself, holds it as long as you like and comes out softly.
@@ -112,7 +112,7 @@ FCarModel MakeLostLuggage()
 	C.Exhaust = FVector(-178, 52, -18);
 	C.FlameSize = 1.2f; C.DustSize = 0.9f; C.EnginePitch = 1.5f;
 	C.Box = FVector2f(180, 117);
-	C.PartsAt = FVector(0.95, 0.9, 0.95); C.PartSize = 0.7f;
+	C.PartsAt = FVector(0.95, 0.9, 0.95); C.PartSize = 0.62f;
 	C.Feel = [](UBuggyTuning& T)
 	{
 		// Four little wheels that were only ever tested on polished floors. There they are the fastest ones around.
@@ -136,7 +136,7 @@ FCarModel MakeFlyingSaucer()
 	C.Exhaust = FVector(-150, 45, -16);
 	C.FlameSize = 0.8f; C.DustSize = 0.8f; C.EnginePitch = 1.8f;
 	C.Box = FVector2f(158, 124); C.WaveSize = 0.95f;
-	C.PartsAt = FVector(0.95, 0.8, 1.05); C.PartSize = 0.65f;
+	C.PartsAt = FVector(0.95, 0.8, 1.05); C.PartSize = 0.62f;
 	C.Feel = [](UBuggyTuning& T)
 	{
 		// A plate is made for flying. On the ground it is still a plate, and slides like one.

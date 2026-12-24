@@ -30,6 +30,8 @@ for view in sys.argv[2:]:
     people, acts = bring(ART + f'/drivers/{who}/{who}.blend', lambda n: True, lambda n: n.endswith('Drive' if at else 'Garage')); rig = next(o for o in people if o.type == 'ARMATURE'); rig.animation_data_create(); rig.animation_data.use_nla = False; rig.animation_data.action = acts[0]; rig.animation_data.action_slot = acts[0].slots[0]
     if at: rig.parent = seat; rig.location = (0, 0, 0)
     else: rig.location = (-2.84, -2.49, 0); rig.rotation_euler.z = .073
+    if view == 'side':  # the garage shows it empty, like the others
+        for o in people: o.hide_render = True
     s.frame_set(9 if at else 1)
     D.objects['Palms'].scale.x = 1.72 if view != 'side' else 1; D.objects['Islets'].location.x = -8.54 if view != 'side' else -5.039; D.objects['Islets'].scale.x = 1.28 if view != 'side' else 1
     c = s.camera; c.location = loc; c.data.lens = lens; c.rotation_euler = (V(look) - V(loc)).to_track_quat('-Z', 'Y').to_euler(); c.data.dof.use_dof = False; D.objects['Shoreline • turntable'].rotation_euler.z = atan2(loc[0], -loc[1])

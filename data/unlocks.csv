@@ -34,4 +34,4 @@ Driver_ScaredyCrow,Driver,ScaredyCrow,RammedOnMap,200,Corn,Beat 200 surfers in t
 Driver_BellaForte,Driver,BellaForte,DriftSecondsOnMap,120,Ship,Drift for 2 minutes in total on the cruise ship
 Driver_CaptainJetlag,Driver,CaptainJetlag,AirSecondsOnMap,60,Airport,Spend 60 seconds in the air in total at the airport
 Driver_Brrnard,Driver,Brrnard,MetersOnMap,5000,Ski,Drive 5 km in the ski valley
-Driver_AuntieGravity,Driver,AuntieGravity,JumpSecondsOnMap,6,Moon,Stay in the air for 6 seconds in one jump on the moon
+Driver_AuntieGravity,Driver,AuntieGravity,JumpSecondsOnMap,4,Moon,Stay in the air for 4 seconds in one jump on the moon
