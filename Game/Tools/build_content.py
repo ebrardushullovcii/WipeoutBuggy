@@ -256,6 +256,7 @@ def place_plants(groups, held, spawn):
     for name, ts in sorted(groups.items()):
         mesh = EAL.load_asset(f'{PLANTS}/{name}_LOD0'); rule = rules[name]
         held.add_batch(mesh, ts, 'BlockAll' if info[name]['hulls'] else 'NoCollision', rule['seen_m'] * 100, rule['shadow'])
+    if not SETTINGS.get('leaves', True): return
     leaves = spawn(ue.Leaves, 'Loose leaves')
     for part, n in (('green', 1), ('petals', 4)): leaves.get_editor_property(part).set_static_mesh(EAL.load_asset(f'/Game/Art/Plants/Scatter_0{n}_LOD0'))
     say('plants placed', sum(map(len, groups.values())), 'of', len(groups), 'kinds')
