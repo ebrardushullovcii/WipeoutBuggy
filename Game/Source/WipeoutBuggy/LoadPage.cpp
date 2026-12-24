@@ -26,6 +26,7 @@ namespace LoadPage
 		Show(TEXT("Models and pictures for this round"), TEXT(""), 0, [] { return double(FRoundArt::LastCount); });
 		Show(TEXT("Still on their way"), TEXT(""), 0, [] { return double(FRoundArt::Left()); });
 		Show(TEXT("All of them were here after"), TEXT(" s"), 1, [] { return double(FRoundArt::LastSeconds); });
+		Show(TEXT("Files the game stopped and waited for since then"), TEXT(""), 0, [] { return double(FLoadBook::Now().Waited.Num()); });
 		Show(TEXT("Memory the game uses"), TEXT(" MB"), 0, [] { return FPlatformMemory::GetStats().UsedPhysical / 1048576.0; });
 
 		UTunePanel* Me = &Panel;

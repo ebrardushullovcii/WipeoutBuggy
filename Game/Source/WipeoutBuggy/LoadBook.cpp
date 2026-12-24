@@ -10,6 +10,7 @@
 #include "HAL/PlatformMemory.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
+#include "Misc/CoreDelegates.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
@@ -18,6 +19,7 @@
 #include "RoundPreload.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "SignKit.h"
 #include "Sound/SoundWave.h"
 #include "UObject/Package.h"
 #include "UObject/UObjectArray.h"
@@ -29,7 +31,7 @@ namespace
 	FLoadBook::FVisit ActiveVisit;
 	TWeakObjectPtr<UWorld> Here;
 	double AskedAt = 0.0, ShownAt = 0.0, LastPicture = 0.0;
-	FDelegateHandle Before, After;
+	FDelegateHandle Before, After, Waits;
 	FTSTicker::FDelegateHandle Ticking;
 
 	// ---- the test
@@ -49,8 +51,16 @@ namespace
 	void Arrive(UWorld* World)
 	{
 		if (!World) return;
+		if (RoundPreload::How == RoundPreload::EHow::Round) Sign::PreloadBasics();
 		Here = World;
 		ActiveVisit.Map = FPackageName::GetShortName(UWorld::RemovePIEPrefix(World->GetOutermost()->GetName()));
+	}
+
+	void Wait(const FString& File)
+	{
+		if (!Here.IsValid() || bCounted) return;
+		ActiveVisit.Waited.Add(FPackageName::GetShortName(File));
+		UE_LOG(LogTemp, Display, TEXT("Loading: the game waited for %s"), *File);
 	}
 
 	void ReadTrip()
@@ -146,6 +156,7 @@ void FLoadBook::Begin()
 	if (int32 How = 0; FParse::Value(FCommandLine::Get(), TEXT("LoadHow="), How)) RoundPreload::How = (RoundPreload::EHow)FMath::Clamp(How, 0, 2);
 	Before = FCoreUObjectDelegates::PreLoadMap.AddStatic(&Leave);
 	After = FCoreUObjectDelegates::PostLoadMapWithWorld.AddStatic(&Arrive);
+	Waits = FCoreDelegates::OnSyncLoadPackage.AddStatic(&Wait);
 	Ticking = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));
 }
 
@@ -153,6 +164,7 @@ void FLoadBook::End()
 {
 	FCoreUObjectDelegates::PreLoadMap.Remove(Before);
 	FCoreUObjectDelegates::PostLoadMapWithWorld.Remove(After);
+	FCoreDelegates::OnSyncLoadPackage.Remove(Waits);
 	FTSTicker::RemoveTicker(Ticking);
 }
 
@@ -198,6 +210,7 @@ void FLoadBook::Write(const TArray<FVisit>& Visits, const FString& InTag)
 		Out->WriteObjectStart();
 		Out->WriteValue(TEXT("map"), V.Map); Out->WriteValue(TEXT("open_ms"), V.Open);
 		Out->WriteValue(TEXT("longest_picture_ms"), V.Longest); Out->WriteValue(TEXT("pictures_over_33_ms"), V.Slow);
+		Out->WriteArrayStart(TEXT("waited_for")); for (const FString& W : V.Waited) Out->WriteValue(W); Out->WriteArrayEnd();
 		Out->WriteValue(TEXT("used_mb"), V.Used); Out->WriteValue(TEXT("art_mb"), V.Total());
 		Out->WriteValue(TEXT("objects"), V.Objects); Out->WriteValue(TEXT("components"), V.Components);
 		Out->WriteObjectStart(TEXT("steps_ms"));

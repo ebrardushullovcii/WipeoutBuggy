@@ -60,9 +60,15 @@ protected:
 		TArray<TWeakObjectPtr<UAudioComponent>> Now;
 	};
 	FSound* Find(FName Name);
-	/** One of its files. They come in the background after the level opens, and one that isn't here yet is loaded on the spot. */
+	/** One of its files. If it isn't here yet, it's loaded on the spot, which holds up the picture. Only for before the first one. */
 	USoundWave* LoadedFile(const FSound& S, int32 Index);
+	/** The same, but one that isn't here yet comes in the background, and this gives nothing until then. */
+	USoundWave* FileIfHere(const FSound& S, int32 Index);
 	TSharedPtr<struct FStreamableHandle> Coming;
+	/** Those that somebody wanted before they were here. */
+	TMap<FSoftObjectPath, TSharedPtr<struct FStreamableHandle>> Wanted;
+	/** The last step of Start: a voice for this file. */
+	void Voice(FName Name, USoundWave* Wave, const FVector* At, float Volume, float Tone, float From);
 	UAudioComponent* AcquireVoice();
 	void Start(FName Name, const FVector* At, float Volume, float Pitch = 1.f, float Delay = 0.f, float From = 0.f);
 	void Loop(FName Name, float Want, float Dt, float Rate = 3.f);

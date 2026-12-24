@@ -34,7 +34,7 @@ public:
 	bool CastsShadow(FName Piece) const { const FPiece* P = FindPiece(Piece); return P && P->bShadow; }
 	/** Enables or disables real sun shadows on this prop set (keeping LootBox shadowed). */
 	void SetShadows(bool bAllow);
-	/** Loads a piece ahead of its first show, for example while the loot screen is open. */
+	/** Loads a piece ahead of its first show, for example while the loot screen is open. In a round it comes in the background. */
 	void Need(FName Piece);
 	/** Loads and builds pools for every piece up front so combat never stalls on first appearance. */
 	void PrewarmAll();
@@ -65,6 +65,8 @@ public:
 	}
 
 private:
+	/** Loads a piece now, if it has to, and makes its pool. */
+	void Make(FName Piece);
 	struct FClip { float Start = 0, Count = 1, Fps = 30; bool bLoop = false; };
 	struct FPiece
 	{

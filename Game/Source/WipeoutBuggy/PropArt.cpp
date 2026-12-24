@@ -91,7 +91,9 @@ void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 		if (FPackageName::DoesPackageExist(Pkg)) Paths.Add(FSoftObjectPath(Entry.Value.Mesh));
 	}
 	// A round asks for the pieces that it can show, once it knows its map and car. See RoundArt.h.
-	if (Paths.Num() && !FRoundArt::Brings(Owner->GetWorld())) Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
+	if (Paths.IsEmpty()) return;
+	if (FRoundArt::Brings(Owner->GetWorld())) FRoundArt::Join(*this, Owner->GetWorld());
+	else Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
 }
 
 FPropArt::FPiece* FPropArt::FindPiece(FName Piece)
@@ -110,12 +112,23 @@ const FPropArt::FPiece* FPropArt::FindPiece(FName Piece) const
 
 void FPropArt::Need(FName Name)
 {
+	const FPiece* P = FindPiece(Name);
+	if (!P || P->bAsked || !Owner) return;
+	if (!FSoftObjectPath(P->Mesh).ResolveObject() && FRoundArt::Soon(*this, Name, P->Mesh, Owner->GetWorld())) return;
+	Make(Name);
+}
+
+void FPropArt::Make(FName Name)
+{
 	FPiece* P = FindPiece(Name);
 	if (!P || P->bAsked || !Owner) return;
 	P->bAsked = true;
 	FString Pkg;
 	if (!P->Mesh.Split(TEXT("."), &Pkg, nullptr)) Pkg = P->Mesh;
-	UStaticMesh* M = FPackageName::DoesPackageExist(Pkg) ? Cast<UStaticMesh>(FSoftObjectPath(P->Mesh).TryLoad()) : nullptr;
+	const FSoftObjectPath Path(P->Mesh);
+	UStaticMesh* M = Cast<UStaticMesh>(Path.ResolveObject());
+	if (M && M->HasAnyFlags(RF_NeedLoad | RF_NeedPostLoad)) M = nullptr;
+	if (!M && FPackageName::DoesPackageExist(Pkg)) M = Cast<UStaticMesh>(Path.TryLoad());
 	if (!M) { UE_LOG(LogTemp, Warning, TEXT("Weapons: no model for %s"), *Name.ToString()); return; }
 	P->Pool.Mesh = FInstancePool::Make(Owner, M, 4, P->bShadow && (bAllowShadows || Name == "LootBox"));
 	P->Pool.Mesh->SetWorldPositionOffsetDisableDistance(0);
@@ -141,14 +154,14 @@ void FPropArt::PrewarmAll()
 {
 	for (TPair<FName, FPiece>& Entry : Pieces)
 	{
-		Need(Entry.Key);
+		Make(Entry.Key);
 		Entry.Value.Pool.End();
 	}
 }
 
 void FPropArt::Prewarm(FName Piece)
 {
-	Need(Piece);
+	Make(Piece);
 	if (FPiece* P = FindPiece(Piece); P && !P->bActive) P->Pool.End();
 }
 
@@ -237,7 +250,7 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 {
 	FPiece* P = FindPiece(Name);
 	if (!P || Fade <= 0.f) return;
-	if (!P->bAsked) Need(Name);
+	if (!P->bAsked) Make(Name);
 	if (!P->Pool.Mesh) return;
 	const UStaticMesh* ModelMesh = P->Pool.Mesh->GetStaticMesh();
 	if (bFastPath && ModelMesh && P->CachedMesh != ModelMesh)

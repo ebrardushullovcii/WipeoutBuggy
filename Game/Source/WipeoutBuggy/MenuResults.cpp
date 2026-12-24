@@ -257,7 +257,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 		{
 			static TMap<FString, TSharedPtr<FSlateBrush>> Shots;
 			TSharedPtr<FSlateBrush>& Shot = Shots.FindOrAdd(Cards[i].Shot);
-			if (!Shot) { Shot = MakeShared<FSlateBrush>(*Picture(Cards[i].Shot)); Shot->SetUVRegion(FBox2f(FVector2f(.11f, 0), FVector2f(.89f, 1))); }
+			if (!Shot) { Shot = MakeShared<FSlateBrush>(PictureToKeep(Cards[i].Shot)); Shot->SetUVRegion(FBox2f(FVector2f(.11f, 0), FVector2f(.89f, 1))); }
 			FSlateDrawElement::MakeBox(Q.Out, ++Q.Layer, Q.Geo.ToPaintGeometry(FVector2f(340, 272), FSlateLayoutTransform(At + FVector2f(14, 14))), Shot.Get(), ESlateDrawEffect::None, FLinearColor(1, 1, 1, Q.Fade));
 		}
 		const float TW = Measure(Cards[i].Title, Font(EFont::Sign, 42)).X;

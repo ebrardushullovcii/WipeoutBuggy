@@ -31,7 +31,16 @@ namespace Sign
 	/** Imported pictures from /Game/Art/Screens, by file name. */
 	void PreloadAll();
 	bool HasPicture(const FString& Name);
+	/** Its picture may still be on the way. */
 	const FSlateBrush* Picture(const FString& Name);
+	/** The same, but loaded on the spot if it has to be, and never let go. For whoever makes a copy of it. */
+	const FSlateBrush& PictureToKeep(const FString& Name);
+	/** From one level to the next: lets go of all pictures that nobody else holds. Those that are shown again come back by themselves. */
+	void LetGo();
+	/** Reads the four fonts, so the first sign doesn't have to. */
+	void PreloadFonts();
+	/** The fonts and the few pictures that every sign is made of. Once, before the first level shows. */
+	void PreloadBasics();
 	FVector2f PictureSize(const FString& Name);
 	FVector2f Measure(const FString& Text, const FSlateFontInfo& Font);
 	FString Number(int32 N);
