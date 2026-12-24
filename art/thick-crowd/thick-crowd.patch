@@ -1,0 +1,292 @@
+diff --git a/Game/Source/WipeoutBuggy/Arsenal.cpp b/Game/Source/WipeoutBuggy/Arsenal.cpp
+index 0f96773..ef8660d 100644
+--- a/Game/Source/WipeoutBuggy/Arsenal.cpp
++++ b/Game/Source/WipeoutBuggy/Arsenal.cpp
+@@ -732,12 +732,14 @@ void AArsenal::Wound(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow
+ 		// The hit hops on to whoever stands close.
+ 		int32 Left = P.ExtraHits;
+ 		FBlow Hop; Hop.bAlone = true;
+-		for (FSurfer* O : Crowd->Gather(FVector2f(At.X, At.Y), 700.f))
++		TArray<FSurfer*, TInlineAllocator<8>> Close;
++		if (bQuickHops) Crowd->GatherFirst(FVector2f(At.X, At.Y), 700.f, Left, Id, Close); else Close.Append(Crowd->Gather(FVector2f(At.X, At.Y), 700.f));
++		for (FSurfer* O : Close)
+ 		{
+ 			if (Left <= 0) break;
+ 			if (O->Id == Id || O->bDead) continue;
+ 			--Left;
+-			if (Dice.FRand() < 0.5f) { FFxShot F; F.From = At + FVector(0, 0, 110); F.To = O->Pos + FVector(0, 0, 90); F.Flight = 0.16f; F.Arch = 170.f; F.Size = 26.f; F.Look = EFxLook::Heat; F.Trail = 3; Round->Fx()->Throw(F); }
++			if (Dice.FRand() < 0.5f && Round->Fx()->ActiveShots() < MostHopBalls) { FFxShot F; F.From = At + FVector(0, 0, 110); F.To = O->Pos + FVector(0, 0, 90); F.Flight = 0.16f; F.Arch = 170.f; F.Size = 26.f; F.Look = EFxLook::Heat; F.Trail = 3; Round->Fx()->Throw(F); }
+ 			Wound(*O, Damage * P.ExtraHitShare, W, Hop);
+ 		}
+ 	}
+diff --git a/Game/Source/WipeoutBuggy/Arsenal.h b/Game/Source/WipeoutBuggy/Arsenal.h
+index 3ca2dce..21aaccd 100644
+--- a/Game/Source/WipeoutBuggy/Arsenal.h
++++ b/Game/Source/WipeoutBuggy/Arsenal.h
+@@ -100,6 +100,14 @@ public:
+ 	TArray<FString> PartLabels() const;
+ 
+ 	// ---- from the F1 menu
++	/** Hits that hop on look for as many as they need, not for everybody close. The same ones get hit. */
++	static inline bool bQuickHops = true;
++	/** No more little balls fly from one surfer to the next than this at once. In a thick crowd there were up to 6,000, three balls each. The hits stay. */
++	static inline int32 MostHopBalls = 250;
++	/** Several tornadoes hit one after the other within their half second, not all in the same picture. */
++	static inline bool bStormTurns = true;
++	/** Seconds until the first hit of tornado i of Count. With one alone, or all together, that's half a portion. */
++	static float FirstPortion(int32 i, int32 Count, float Portion) { return Portion * (bStormTurns ? (i + 0.5f) / FMath::Max(Count, 1) : 0.5f); }
+ 	static inline float DamageScale = 1.f, ShakeScale = 1.f, RateScale = 1.f;
+ 	/** Every weapon picks its targets its own way. Off: whoever happens to be in reach, as it used to be. */
+ 	static inline bool bTastes = true;
+diff --git a/Game/Source/WipeoutBuggy/ArsenalWeapons.cpp b/Game/Source/WipeoutBuggy/ArsenalWeapons.cpp
+index 2151308..1bfbae1 100644
+--- a/Game/Source/WipeoutBuggy/ArsenalWeapons.cpp
++++ b/Game/Source/WipeoutBuggy/ArsenalWeapons.cpp
+@@ -584,7 +584,7 @@ bool AArsenal::FireStorms(const FShot& W)
+ 	for (int32 i = 0; i < W.Count; ++i)
+ 	{
+ 		FStorm S;
+-		S.W = W; S.Born = T; S.Until = T + W.Seconds; S.Next = T + 0.25;
++		S.W = W; S.Born = T; S.Until = T + W.Seconds; S.Next = T + FirstPortion(i, W.Count, 0.5f);
+ 		const float A = i * 2.4f;
+ 		const FVector Back = -Round->Car()->GetActorForwardVector().GetSafeNormal2D() * 450.f;
+ 		S.At = CarFlat() + FVector2f(Back.X, Back.Y) + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (i ? 500.f : 0.f);
+diff --git a/Game/Source/WipeoutBuggy/Crowd.h b/Game/Source/WipeoutBuggy/Crowd.h
+index 75053d5..9320f9b 100644
+--- a/Game/Source/WipeoutBuggy/Crowd.h
++++ b/Game/Source/WipeoutBuggy/Crowd.h
+@@ -437,6 +437,12 @@ public:
+ 		for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
+ 			if (!Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+ 	}
++	/** The first few that Gather() would find, without looking at the rest. In a thick crowd that's three instead of a hundred. */
++	void GatherFirst(const FVector2f& At, float Radius, int32 Most, int32 Except, TArray<FSurfer*, TInlineAllocator<8>>& Out)
++	{
++		Out.Reset();
++		if (Most > 0) AnyNear(At, Radius, [&](const FSurfer& S) { if (S.Id != Except) Out.Add(const_cast<FSurfer*>(&S)); return Out.Num() >= Most; });
++	}
+ 	/** Same as Near(), but stops as soon as Match(S) returns true. */
+ 	template <class F> bool AnyNear(const FVector2f& At, float Radius, F&& Match) const
+ 	{
+diff --git a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
+index 44749f9..a19fe50 100644
+--- a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
++++ b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
+@@ -1126,6 +1126,18 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
+ 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetComponentTickEnabled(true);
+ 		});
+ 
++	AddOpt("QuickHops", TEXT("OPT: A hit that hops on only looks for as many as it needs"),
++		{ { TEXT("As many as it needs"), 1.f }, { TEXT("Everybody close, as before"), 0.f } },
++		[](float V) { AArsenal::bQuickHops = V > 0.5f; });
++
++	AddOpt("HopBalls", TEXT("OPT: Balls that fly from one hit surfer to the next, at most at once"),
++		{ { TEXT("250"), 250.f }, { TEXT("As many as there are hits, as before"), 1000000.f }, { TEXT("100"), 100.f } },
++		[](float V) { AArsenal::MostHopBalls = FMath::RoundToInt(V); });
++
++	AddOpt("StormTurns", TEXT("OPT: Tornadoes hit one after the other"),
++		{ { TEXT("Take turns"), 1.f }, { TEXT("All in the same picture, as before"), 0.f } },
++		[](float V) { AArsenal::bStormTurns = V > 0.5f; });
++
+ 	AddOpt("CullScenery", TEXT("OPT: Cull tiny far scenery & ground-cover shadows"),
+ 		{ { TEXT("Cull & drop small plant shadows"), 1.f }, { TEXT("Map defaults, as before"), 0.f } },
+ 		[SetSceneryCullNow](float V) { SetSceneryCullNow(V > 0.5f); });
+diff --git a/Game/Source/WipeoutBuggy/SpeedTest.cpp b/Game/Source/WipeoutBuggy/SpeedTest.cpp
+index 44e08af..b2a2e0f 100644
+--- a/Game/Source/WipeoutBuggy/SpeedTest.cpp
++++ b/Game/Source/WipeoutBuggy/SpeedTest.cpp
+@@ -139,6 +139,7 @@ namespace SpeedTestLocal
+ 		if (Names.IsEmpty() || Names.Equals(TEXT("all"), ESearchCase::IgnoreCase)) { AddGroup("all"); return Out; }
+ 		if (Names.Equals(TEXT("crowds"), ESearchCase::IgnoreCase)) { AddGroup("crowds"); return Out; }
+ 		if (Names.Equals(TEXT("maps"), ESearchCase::IgnoreCase)) { AddGroup("maps"); return Out; }
++		if (Names.Equals(TEXT("packed"), ESearchCase::IgnoreCase)) { AddGroup("packed"); return Out; }
+ 		if (Names.Equals(TEXT("races"), ESearchCase::IgnoreCase)) { AddGroup("races"); return Out; }
+ 		if (Names.Equals(TEXT("everything"), ESearchCase::IgnoreCase))
+ 		{
+@@ -153,6 +154,7 @@ namespace SpeedTestLocal
+ 			if (Trimmed.Equals(TEXT("all"), ESearchCase::IgnoreCase)) AddGroup("all");
+ 			else if (Trimmed.Equals(TEXT("crowds"), ESearchCase::IgnoreCase)) AddGroup("crowds");
+ 			else if (Trimmed.Equals(TEXT("maps"), ESearchCase::IgnoreCase)) AddGroup("maps");
++			else if (Trimmed.Equals(TEXT("packed"), ESearchCase::IgnoreCase)) AddGroup("packed");
+ 			else if (Trimmed.Equals(TEXT("races"), ESearchCase::IgnoreCase)) AddGroup("races");
+ 			else if (FindScene(FName(*Trimmed))) Out.AddUnique(FName(*Trimmed));
+ 			else FSpeedCount::AddToPlan(Trimmed, Out);
+@@ -254,6 +256,13 @@ const TArray<ASpeedTest::FSceneInfo>& ASpeedTest::Scenes()
+ 		{ "crowd_1000",          TEXT("1,000 surfers and 45 towers"),                                  "Redwater",          202, "redwater_wave", 1000, "crowds",  45, "SharkRider", false },
+ 		{ "crowd_1500",          TEXT("1,500 surfers and 45 towers"),                                  "Redwater",          202, "redwater_wave", 1500, "crowds",  45, "SharkRider", false },
+ 
++		// ---- The same late coast wave with more and more surfers right around the car ("packed"): shows what grows faster than their number
++		{ "packed_0",            TEXT("Late coast wave (614 surfers), nobody at the car"),              "Coast",             101, "packed",        614,  "packed",  30, NAME_None,    false },
++		{ "packed_100",          TEXT("Late coast wave (614 surfers), 100 around the car"),             "Coast",             101, "packed",        614,  "packed",  30, NAME_None,    false },
++		{ "packed_200",          TEXT("Late coast wave (614 surfers), 200 around the car"),             "Coast",             101, "packed",        614,  "packed",  30, NAME_None,    false },
++		{ "packed_200_chain",    TEXT("Late coast wave (614 surfers), 200 around the car, Chain reaction"), "Coast",         101, "packed",        614,  "packed",  30, NAME_None,    false },
++		{ "packed_400",          TEXT("Late coast wave (614 surfers), 400 around the car"),             "Coast",             101, "packed",        614,  "packed",  30, NAME_None,    false },
++
+ 		// ---- Opt-in worst-case tower stress scene: all 14 merged towers + 45 finished normal towers and 700 surfers
+ 		{ "merged_14",           TEXT("45 towers and all 14 merged towers (700 surfers)"),             "Redwater",          606, "redwater_wave", 700,  "optin",   45, "SharkRider", false },
+ 		// ---- Opt-in 4 mini-evolution light shows (Conga Line, Wall of Sound, Sticky Ball, Roaming Hole) in a full fight
+@@ -1393,7 +1402,7 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
+ 	{
+ 		// Quiet moment: no towers, no weapons, no crowd.
+ 	}
+-	else if (Scene.Like == "towers_35")
++	else if (Scene.Like == "towers_35")
+ 	{
+ 		BuildFinishedTowers(35, Tank, true, 0);
+ 		Load.Give("PersonalWave", 1);
+@@ -1418,13 +1427,13 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
+ 		for (const FName E : { FName("MoreAtOnce"), FName("BiggerArea"), FName("FasterFiring"), FName("LongerLasting"), FName("Bounce"), FName("ChainReaction") })
+ 			Load.Give(E, 3);
+ 	}
+-	else if (Scene.Like == "endgame")
++	else if (Scene.Like == "endgame" || Scene.Like == "packed")
+ 	{
+-		BuildFinishedTowers(Scene.Towers, Tank, false, 5);
++		BuildFinishedTowers(Scene.Towers, Tank, false, Scene.Like == "packed" ? 0 : 5);
+ 		for (const FName W : { FName("Tsunami"), FName("Pinball"), FName("StormGrid"), FName("GhostArmy"), FName("MeteorShower"), FName("Sharknado") })
+ 			Load.Give(W, 1);
+ 		for (const FName E : { FName("MoreAtOnce"), FName("BiggerArea"), FName("FasterFiring"), FName("LongerLasting"), FName("Bounce"), FName("ChainReaction") })
+-			Load.Give(E, 3);
++			if (E != "ChainReaction" || Scene.Like != "packed" || Scene.Name == "packed_200_chain") Load.Give(E, 3);
+ 	}
+ 	else
+ 	{
+@@ -1559,6 +1568,7 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
+ 	Measure = Session.MeasureSeconds;
+ 	if (Session.bExitWhenDone && FSpeedSwitches::StartCompare(Scene.Name.ToString())) Measure = FSpeedSwitches::CompareSeconds();
+ 	CrowdMoveSum = CrowdDrawSum = 0.0;
++	PackedSum = 0.0; PackedCount = 0;
+ 	SwapSum = DrawCallsSum = TrisSum = 0.0;
+ 	InstUploadSum = PoolsChangedSum = ProxyRebuildSum = SurfersSeenSum = 0.0;
+ 	Costs.Reset(); Costs.Reserve(3000);
+@@ -1581,6 +1591,7 @@ void ASpeedTest::TopUpCrowd(const FSceneInfo& Scene)
+ 	if (FSpeedCount::IsItem(Scene.Name)) { FSpeedCount::TopUp(Scene, *Round, Dice, SpawnCounter, Clock); return; }
+ 
+ 	const int32 Target = Scene.Surfers;
++	if (Scene.Like == "packed") { PackAroundCar(Scene); return; }
+ 
+ 	if (!Round->Crowd()->Boss())
+ 	{
+@@ -1622,6 +1633,40 @@ void ASpeedTest::TopUpCrowd(const FSceneInfo& Scene)
+ 	}
+ }
+ 
++void ASpeedTest::PackAroundCar(const FSceneInfo& Scene)
++{
++	constexpr float Close = 1500.f; // as far as they look for the car
++	ACrowd& C = *Round->Crowd();
++	const TArray<FRoad>& Ways = Round->Map().Roads;
++	const FVector CarAt = Car->GetActorLocation();
++	const FVector2f Me(CarAt.X, CarAt.Y);
++	const int32 Wanted = FCString::Atoi(*Scene.Name.ToString().RightChop(7));
++	int32 Here = 0;
++	for (const FSurfer& S : C.Surfers) Here += !S.bDead && FVector2f::DistSquared(S.Flat(), Me) < Close * Close;
++	const auto Pack = [&](FSurfer& S)
++	{
++		const float A = Dice.FRandRange(0.f, 2.f * PI);
++		const FVector2f At = Me + FVector2f(FMath::Cos(A), FMath::Sin(A)) * Dice.FRandRange(500.f, Close - 100.f);
++		S.Pos = S.Was = FVector(At.X, At.Y, C.Ground(At, CarAt.Z + 300.f) + S.Lift);
++		S.AngryUntil = C.Clock() + 1000.;
++		++Here;
++	};
++	for (int32 i = C.Alive(); i < Scene.Surfers; ++i)
++	{
++		const int32 Idx = SpawnCounter++, Road = Idx % Ways.Num();
++		const bool bPack = Here < Wanted;
++		FSurfer& S = C.Spawn(SpeedTestLocal::PickEnemy("coast_wave", Idx), Road, Ways[Road].Length() * Dice.FRandRange(0.1f, 0.6f), Dice.FRandRange(-450.f, 450.f), 5000.f, 1.f); // nobody dies, or the refilling would cover the map with thousands of beaten ones
++		if (bPack) Pack(S);
++	}
++	// The car drives, so whoever falls behind is put in front of it again.
++	for (FSurfer& S : C.Surfers)
++	{
++		if (Here >= Wanted) break;
++		if (!S.bDead && !S.Info->bBoss && FVector2f::DistSquared(S.Flat(), Me) >= Close * Close) Pack(S);
++	}
++	PackedSum += Here; ++PackedCount;
++}
++
+ void ASpeedTest::DriveLoop(const FSceneInfo& Scene, float Dt)
+ {
+ 	if (Scene.Like == "towers_35" || Scene.Like == "quiet")
+@@ -1958,6 +2003,7 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
+ 	const double Inv = 1.0 / FMath::Max(Res.Frames, 1);
+ 	Res.SwapAvgMs = float(SwapSum * Inv);
+ 	Res.CrowdMoveMs = float(CrowdMoveSum * Inv);
++	if (PackedCount > 0) UE_LOG(LogTemp, Display, TEXT("SpeedTest: %.0f surfers within 15 m of the car on average"), PackedSum / PackedCount);
+ 	Res.CrowdDrawMs = float(CrowdDrawSum * Inv);
+ 	Res.DrawCallsAvg = float(DrawCallsSum * Inv);
+ 	Res.TrisAvg = float(TrisSum * Inv);
+diff --git a/Game/Source/WipeoutBuggy/SpeedTest.h b/Game/Source/WipeoutBuggy/SpeedTest.h
+index 44ef0ed..a2c1e42 100644
+--- a/Game/Source/WipeoutBuggy/SpeedTest.h
++++ b/Game/Source/WipeoutBuggy/SpeedTest.h
+@@ -113,6 +113,10 @@ private:
+ 	void BuildFinishedTowers(int32 Count, const FVector2f& NearPoint, bool bAllSites, int32 WantMerged = 0);
+ 	void BuildMerged14AndTowers(int32 NormalCount, const FVector2f& NearPoint);
+ 	void TopUpCrowd(const FSceneInfo& Scene);
++	/** Keeps as many surfers within 15 m of the car as the scene's name says. */
++	void PackAroundCar(const FSceneInfo& Scene);
++	double PackedSum = 0.0;
++	int32 PackedCount = 0;
+ 	void DriveLoop(const FSceneInfo& Scene, float Dt);
+ 	void RecordScene(const FSceneInfo& Scene);
+ 	void DumpSceneDraws(const FSceneInfo& InScene);
+diff --git a/Game/Source/WipeoutBuggy/SpeedTestPage.cpp b/Game/Source/WipeoutBuggy/SpeedTestPage.cpp
+index 6c07efe..5740c1c 100644
+--- a/Game/Source/WipeoutBuggy/SpeedTestPage.cpp
++++ b/Game/Source/WipeoutBuggy/SpeedTestPage.cpp
+@@ -55,6 +55,9 @@ namespace SpeedTestPage
+ 		P.Action(TEXT("Run the 4 crowds, 400 to 1,500 surfers"),
+ 			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("crowds")); },
+ 			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
++		P.Action(TEXT("Run the late wave with 0 to 400 surfers around the car"),
++			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("packed")); },
++			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
+ 
+ 		P.Action(TEXT("Run end of round (650 surfers, 45 towers, 6 super weapons, Dustin)"),
+ 			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("endgame")); },
+diff --git a/Game/Source/WipeoutBuggy/WeaponStorm.h b/Game/Source/WipeoutBuggy/WeaponStorm.h
+index 2b92a4f..51b9789 100644
+--- a/Game/Source/WipeoutBuggy/WeaponStorm.h
++++ b/Game/Source/WipeoutBuggy/WeaponStorm.h
+@@ -58,7 +58,7 @@ public:
+ 			// They start in a ring around the car, the first one where the driver sees it.
+ 			const FVector P = CarAt() + Toward(Front + 35.f + i * 360.f / W.Count) * StartsAt;
+ 			FStorm S;
+-			S.W = W; S.Born = T; S.Until = T + W.Seconds; S.Next = T + 0.25;
++			S.W = W; S.Born = T; S.Until = T + W.Seconds; S.Next = T + AArsenal::FirstPortion(i, W.Count, Portion);
+ 			S.At = S.Aim = OnFloor(FVector2f(P.X, P.Y), CarAt().Z);
+ 			S.Yaw = Looks(S.At);
+ 			S.bSeen = Shown++ < Style().MostSeen;
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index eca16c5..a8e2b80 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -214,7 +214,7 @@ Blue lines differ from the default.
+ | Endless | Start endless right now, the swap screen, all 15 reactions on the surfers near the car, how strong they are, how long wet or cold lasts, the big names, both paths of a tower to tier 6, what comes back when you sell one |
+ | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
+ | Merge numbers | Every number of these effects, such as how many sharks swim around the tank, or how far the dancer throws your car |
+-| What costs speed | Live FPS and frame/game/draw/GPU ms delta against baseline, optimization switches (ISM fast-path, O(1) pooled bounds, 60 Hz fight beat with gliding, parallel crowd, loose things lying still, pictures not waiting for the physics, fast calm-view/audio, weapon soft ground shadows, cached empty-air floor levels & fast shadow slope, fast weapon/boss draw path, cached world actor lookups & batched birds/leaves, map trick shape shadows, crowd extra-shadow trimming, tuned VSM shadow density/4x2 SMRT/no coarse non-Nanite, 2-frame buffered occlusion queries, adaptive smart occlusion rule & near-distance occlusion skip, lean/low 100% TSR presets, puff fade/near-camera culling, 1-level SSAO, tower grouping/throttling/small-piece culling, HUD batching, HUD invalidation cache, async end-of-frame updates, UI font & text-size caching, static water-tank shell split, buggy overlap & 30 Hz Driver URO cleanup, stationary pool & idle puff-field sleep, off-screen culling for crowd/effects/props/nature, idle pool hiding, far tiny scenery & ground-cover shadows, minimap/edge-arrow caching, shadows, VRS, TSR/TAA, reflections, LOD distances, presets), plus cost-map isolation switches for surfers, towers, weapons, splashes, sparks, numbers, every HUD sign by itself, sounds, world, render passes, physics, offscreen/far/hidden work, ceiling/object/stand-in diagnostics, and big groups — all live while playing |
++| What costs speed | Live FPS and frame/game/draw/GPU ms delta against baseline, optimization switches (ISM fast-path, O(1) pooled bounds, 60 Hz fight beat with gliding, parallel crowd, loose things lying still, pictures not waiting for the physics, hits that hop on only looking for as many as they need, how many of their little balls fly at once, tornadoes hitting one after the other, fast calm-view/audio, weapon soft ground shadows, cached empty-air floor levels & fast shadow slope, fast weapon/boss draw path, cached world actor lookups & batched birds/leaves, map trick shape shadows, crowd extra-shadow trimming, tuned VSM shadow density/4x2 SMRT/no coarse non-Nanite, 2-frame buffered occlusion queries, adaptive smart occlusion rule & near-distance occlusion skip, lean/low 100% TSR presets, puff fade/near-camera culling, 1-level SSAO, tower grouping/throttling/small-piece culling, HUD batching, HUD invalidation cache, async end-of-frame updates, UI font & text-size caching, static water-tank shell split, buggy overlap & 30 Hz Driver URO cleanup, stationary pool & idle puff-field sleep, off-screen culling for crowd/effects/props/nature, idle pool hiding, far tiny scenery & ground-cover shadows, minimap/edge-arrow caching, shadows, VRS, TSR/TAA, reflections, LOD distances, presets), plus cost-map isolation switches for surfers, towers, weapons, splashes, sparks, numbers, every HUD sign by itself, sounds, world, render passes, physics, offscreen/far/hidden work, ceiling/object/stand-in diagnostics, and big groups — all live while playing |
+ | Speed test | Run the five classic scenes, the 4 crowds (400–1,500 surfers), `merged_14` (45 towers + all 14 merged towers), the true endgame (650 surfers, 45 towers with merges, 6 super weapons, boss, Dustin), all 8 maps, or all 7 races; read average, worst 1%, longest frame and game/draw/GPU times on screen; stop early, change scene length, unlock the fixed camera. "Test camera" chooses the driving camera or one that flies around the fight or over the towers, the same ones [comparison videos](compare-looks.md) use, and "Flying camera: one circle takes" sets its pace. "Show where the time goes" lists the most expensive parts of a frame while you play, "Surfers and towers think" sets how often a second they do that (60, 120, 30 or in every picture, as before) while gliding in between, "Surfers and towers take turns" (off at first) spreads that over the pictures so none has to carry it all, plus live toggles for tower grouping and far throttling |
+ | Speed test (counting) | More lines on the same page. "Show draw orders, parts and ticks of this moment" counts what the world asks of the processor while you play. "Speed tests also count" writes those counts next to a test's report. Three lines run every tower, every merged tower or every weapon by itself, and one shows the last count again. See [speed-check.md](speed-check.md) |
+ | Fast mode | Toggle the "Fast" picture mode live while playing (Balanced 100% or Bolder 75% + close shadows + steeper LOD), and tune or reset every ingredient inside it (kept sun shadows + simple invisible shadow shapes for big things, lean/low TSR vs TAA/FXAA smoothing, ambient occlusion, sky-only half-res water reflections, bloom and film grain, trimmed puffs and faded weapons, model detail/Nanite edge size, hidden-object checks, and Fast render size override) |
+diff --git a/docs/speed-test.md b/docs/speed-test.md
+index 7af086a..e98b3b6 100644
+--- a/docs/speed-test.md
++++ b/docs/speed-test.md
+@@ -146,6 +146,14 @@ If a map level (`Redwater` or `Dam`) is not cooked/built yet in a given build, t
+ .\WipeoutBuggy.exe -SpeedTest=crowds -SpeedTag=crowds -SpeedSeconds=20 "-ExecCmds=t.MaxFPS 0, r.VSync 0"
+ ```
+ 
++### A crowd right around the car: what grows faster than its number
++
++`packed_0`, `packed_100`, `packed_200` and `packed_400` are one late wave on the coast with 614 surfers, 30 towers and six super weapons. Only the number of surfers within 15 m of the car changes. Whoever dies or falls behind is put next to the car again, and they take so many hits that few die. So this is worse than a real wave, and good for finding what gets out of hand. `packed_200_chain` adds the Chain reaction, where beaten surfers explode. Then thousands lie around, so don't compare it with the others.
++
++```powershell
++.\WipeoutBuggy.exe -SpeedTest=packed -SpeedTag=packed -SpeedSeconds=20 "-ExecCmds=t.MaxFPS 0, r.VSync 0"
++```
++
+ ### What every scene reports
+ 
+ Measured the same way as `ARoundTest::Crowd` (`FApp::GetDeltaTime()`, `GGameThreadTime`, `GRenderThreadTime`, `RHIGetGPUFrameCycles()`, plus `ACrowd::MoveMs` and `DrawMs`):
