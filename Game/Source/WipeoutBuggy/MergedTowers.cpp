@@ -246,7 +246,7 @@ void FMergedAct::Hide(bool bOn)
 	for (const TWeakObjectPtr<ATowerActor>& Half : Halves)
 	{
 		ATowerActor* Tower = Half.Get();
-		if (!Tower) continue;
+		if (!Tower || Tower->IsActorBeingDestroyed()) continue;
 		Tower->HideBase(bOn && T.WideDrop > 0.f); // one wide base for both
 		for (const ATowerActor::FPiece& P : Tower->Pieces) if (P.Part) P.Part->SetHiddenInGame(bOn);
 		if (Tower->Pieces.Num()) continue;
