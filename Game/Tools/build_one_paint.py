@@ -70,26 +70,25 @@ def by_distance(mesh, got, name, metres):
     SM.set_lod_screen_sizes(mesh, shows)
 
 
-def both_ways(folder, dest, look, metres, called=''):
-    """Every piece of ArtCache/<folder> twice: in dest with its lighter versions, and in dest + 'Nanite' as a Nanite model, which gets simpler by itself."""
+def with_far(folder, dest, look, metres, called=''):
+    """Every piece of ArtCache/<folder> with its lighter versions. Not as Nanite: on the Mac that put speckles on the buggy up close."""
     got = import_meshes(folder, dest + '/Single')
+    if EAL.does_directory_exist(dest + 'Nanite'): EAL.delete_directory(dest + 'Nanite')  # an earlier version of this script made those
     for name in sorted(n for n in got if not re.search(r'_L\d$', n)):
-        for to, light in ((dest, True), (dest + 'Nanite', False)):
-            full = f'{to}/{called}{name}'
-            if EAL.does_asset_exist(full): EAL.delete_asset(full)
-            mesh = EAL.duplicate_asset(f'{dest}/Single/{name}', full); SM.remove_collisions(mesh); nanite(mesh, not light, True)
-            if light: by_distance(mesh, got, name, metres)
-            for i in range(len(mesh.static_materials)): mesh.set_material(i, look)  # after the lighter versions, because each brings its own
-            say('one paint', full.split('/One/')[1], [mesh.get_num_triangles(k) for k in range(mesh.get_num_lods())], 'triangles')
+        full = f'{dest}/{called}{name}'
+        if EAL.does_asset_exist(full): EAL.delete_asset(full)
+        mesh = EAL.duplicate_asset(f'{dest}/Single/{name}', full); SM.remove_collisions(mesh); nanite(mesh, False, True); by_distance(mesh, got, name, metres)
+        for i in range(len(mesh.static_materials)): mesh.set_material(i, look)  # after the lighter versions, because each brings its own
+        say('one paint', full.split('/One/')[1], [mesh.get_num_triangles(k) for k in range(mesh.get_num_lods())], 'triangles')
     for n in got: EAL.delete_asset(f'{dest}/Single/{n}')
-    for to in (dest, dest + 'Nanite'): EAL.save_directory(to, only_if_is_dirty=True, recursive=True)
+    EAL.save_directory(dest, only_if_is_dirty=True, recursive=True)
 
 
 def build(name):
     src = os.path.join(CACHE, name + '-one'); dest = f'{ONE}/{name}'; info = json.load(open(os.path.join(src, 'looks.json')))
     TC = ue.TextureCompressionSettings
     look = paint(dest, name, info['looks'], pictures(src, dest, 'color', info['layers'], True, TC.TC_DEFAULT), pictures(src, dest, 'rest', info['layers'], False, TC.TC_BC7))
-    both_ways(name + '-one', dest, look, (25, 100))
+    with_far(name + '-one', dest, look, (25, 100))
 
 
 def build_plants():

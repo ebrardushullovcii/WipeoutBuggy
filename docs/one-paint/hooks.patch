@@ -30,8 +30,26 @@ index 56c6b93..b42a63e 100644
  }
  
  void ABuggyPawn::SyncCleanBuggy()
+diff --git a/Game/Source/WipeoutBuggy/MapActors.cpp b/Game/Source/WipeoutBuggy/MapActors.cpp
+index d1c7814..2d47217 100644
+--- a/Game/Source/WipeoutBuggy/MapActors.cpp
++++ b/Game/Source/WipeoutBuggy/MapActors.cpp
+@@ -1,4 +1,5 @@
+ #include "MapActors.h"
++#include "OnePaint.h"
+ #include "SpeedSwitches.h"
+ #include "ProfilingDebugging/CpuProfilerTrace.h"
+ #include "BuggyPawn.h"
+@@ -228,6 +229,7 @@ void AArtInstances::ApplySceneryCull(UWorld* World)
+ {
+ 	if (!World) return;
+ 	for (TActorIterator<AArtInstances> It(World); It; ++It) It->ApplyCull();
++	FOnePaint::Refresh(World); // the Nanite plants see farther
+ }
+ 
+ void AArtInstances::AddBatch(UStaticMesh* Mesh, const TArray<FTransform>& Where, FName Collision, float CullDistance, bool bShadow)
 diff --git a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
-index 3f87c56..664e495 100644
+index 3f87c56..8cb55c9 100644
 --- a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
 +++ b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
 @@ -30,6 +30,7 @@
@@ -42,7 +60,7 @@ index 3f87c56..664e495 100644
  #include "Materials/Material.h"
  #include "Misc/App.h"
  #include "Misc/CommandLine.h"
-@@ -1193,6 +1194,24 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
+@@ -1193,6 +1194,16 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
  			}
  		}, false, true);
  
@@ -51,18 +69,10 @@ index 3f87c56..664e495 100644
 +	{
 +		AddOwn(Key, TEXT("One paint"), Title, { { TEXT("As before"), 0.f }, { TEXT("One paint"), 1.f } }, [What](float Val) { FOnePaint::Set(What, Val > 0.5f); }, true);
 +	};
++	AddPaint("OneCar", TEXT("Buggy: one paint instead of 29, lighter far away"), FOnePaint::Car);
 +	AddPaint("OnePlants", TEXT("Plants on every map: Nanite, no drawing orders"), FOnePaint::Plants);
 +	AddPaint("OneTank", TEXT("Water tank: Nanite, no drawing orders"), FOnePaint::Tank);
 +	AddPaint("OneGround", TEXT("Coast ground, rocks, houses: lighter paint"), FOnePaint::Ground);
-+	// Two ways for the buggy. First off, then on, because a piece wears only one of them.
-+	AddOwn("OneCar", TEXT("One paint"), TEXT("Buggy: one paint instead of 29"), { { TEXT("As before"), 0.f }, { TEXT("One paint, Nanite"), 1.f }, { TEXT("One paint, lighter far away"), 2.f } }, [](float Val)
-+	{
-+		const int32 Way = FMath::RoundToInt(Val);
-+		if (Way != 1) FOnePaint::Set(FOnePaint::Car, false);
-+		if (Way != 2) FOnePaint::Set(FOnePaint::CarLight, false);
-+		if (Way == 1) FOnePaint::Set(FOnePaint::Car, true);
-+		if (Way == 2) FOnePaint::Set(FOnePaint::CarLight, true);
-+	}, true);
 +
  	// ================================================================ 10. BIG GROUPS TOGETHER
  	AddOff("GroupSurfers", TEXT("Groups"), TEXT("GROUP: all surfers (think+walk+draw+anim+shadow)"), [](bool bOff)

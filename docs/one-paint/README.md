@@ -12,7 +12,7 @@ Textures help when they let **many paints become one**: the game then gives the 
 
 | # | Idea | Who does it | What it could save here | What changes in the look | Work |
 |---|---|---|---|---|---|
-| 1 | **The buggy with one paint.** Its 29 paints become one, with the numbers in a small table | [Epic's advice on draw calls](https://dev.epicgames.com/documentation/en-us/fortnite/reducing-draw-calls-in-fortnite), [one-texture environment](https://www.unrealengine.com/showcase/amazing-one-texture-enviroment) | Counted from the model: 69 drawing orders each time it's drawn, down to 10. **Measured on the Mac, quiet coast: 132 drawing orders to 2** with Nanite. On the PC the merged weapons scene has about 170 orders in the main pass and 159 in the motion pass, so the buggy may be over a third of them. The time saved is a guess: 0.2 to 0.5 ms | Meant to be none | Built, swaps live, colours compared |
+| 1 | **The buggy with one paint.** Its 29 paints become one, with the numbers in a small table | [Epic's advice on draw calls](https://dev.epicgames.com/documentation/en-us/fortnite/reducing-draw-calls-in-fortnite), [one-texture environment](https://www.unrealengine.com/showcase/amazing-one-texture-enviroment) | Counted from the model: 69 drawing orders each time it's drawn, down to 10. **Measured on the Mac: 130 drawing orders to 12.** On the PC the merged weapons scene has about 170 orders in the main pass and 159 in the motion pass, so the buggy may be over a third of them. The time saved is a guess: 0.2 to 0.5 ms | Meant to be none | Built, swaps live, colours compared |
 | 2 | **Plants drawn with Nanite** | [Fortnite's trees](https://www.unrealengine.com/tech-blog/bringing-nanite-to-fortnite-battle-royale-in-chapter-4), [Epic's Nanite guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/working-with-naniteenabled-content) | Counted from 60 car views on the coast: only about 32,000 plant triangles, but about 62 drawing orders each time (83 at most). **Measured on the Mac, quiet coast: 110 to 0.** | Nearly none, far leaves may differ slightly | Built, swaps live. Leaves far away still to check |
 | 3 | **Lighter paint for ground, rock and houses** | [One look instead of three](https://arxiv.org/html/2407.06107v1), [Valorant](https://www.unrealengine.com/tech-blog/valorant-s-foundation-is-unreal-engine?lang=en-US) | 6 looks into a texture per pixel become 2, and 1 far away. The time is a guess | The fine grain may shimmer slightly. Needs pictures | Built, swaps live, colours compared |
 | 4 | **The water tank drawn with Nanite.** One paint wasn't needed for it, the towers are done separately | [Epic: Nanite needs one order per paint, not per piece](https://dev.epicgames.com/documentation/en-us/fortnite/reducing-draw-calls-in-fortnite) | Counted from its pieces: 49 drawing orders each time while it's whole, 57 and 69 when it's damaged, 44 at the end. **Measured on the Mac: 69 to 1.** | Meant to be none | Built, swaps live, not compared |
@@ -30,16 +30,23 @@ Textures help when they let **many paints become one**: the game then gives the 
 | `Game/Tools/bake_far.py`, `art/buggy-far` | The buggy's lighter versions for far away: a body of 101,776 triangles, then about 20,200 from 25 m and 8,000 from 100 m, all with the same single paint. Made with Blender once, so the import needs none |
 | `Game/Tools/shaders/one_paint_ground.hlsl` | The lighter ground paint |
 | `Game/Source/WipeoutBuggy/OnePaint.h`, `.cpp` | Swaps old and new while playing and remembers the old ones |
-| [hooks.patch](hooks.patch) | Switches `OneCar`, `OnePlants`, `OneTank` and `OneGround` and one line in the buggy. For `perf-all` |
+| [hooks.patch](hooks.patch) | Switches `OneCar`, `OnePlants`, `OneTank` and `OneGround` one line in the buggy and one in the scenery. For `perf-all` |
 
 ## What the Mac measured
 
-Quiet coast, a small picture, everything off against everything on, medians: drawing orders outside Nanite 334 to 26, the drawing thread 9.19 to 8.97 ms, its wait for visibility 3.51 to 2.38 ms, the graphics card 8.16 to 7.48 ms, Nanite's memory 3.4 to 7.5 MB.
-The maps' ground, rocks and houses are Nanite already, so its fixed cost is paid either way.
+A small picture, commit 630dafd:
 
-The buggy comes in two versions, to compare them: `OneCar` 1 is Nanite, 2 is ordinary with lighter models from 25 and 100 m on.
+| Switch | Drawing orders | Time | Look |
+|---|---|---|---|
+| `OneCar` | 130 to 12, far triangles 148,700 to 29,600 | `merged_crowd`: drawing thread -1.1 ms, graphics card -1.7 ms | Like the original |
+| `OneTank` | 71 to 83 down to 1 | `quiet`: drawing thread -1.4 ms, graphics card -0.9 ms | The same |
+| `OnePlants`, Redwater | 70 to 0 | frame -1.5 ms | Clean |
+| `OnePlants`, coast | not listed | not listed | 85 to 90% of the flowers and grass tufts were gone at 70 to 100 m. Changed since, see below |
 
-The new pieces are loaded together with the level when a switch is on or about to be compared. Turned on for the first time in the F1 menu, they're read at that moment, so the picture may stop briefly.
+- **The buggy isn't a Nanite model.** That version had speckles up close, so it's gone. The buggy now has ordinary lighter models that start at 25 and 100 m. Checked in pictures with the normal camera (90 degrees): the second one starts between 95 and 105 m. Fast mode's `r.StaticMeshLODDistanceScale` of 1.6 brings it closer.
+- **Small plants are seen 45 m farther with Nanite.** Before, whole patches of 30 to 50 m faded out together, as soon as their nearest corner was too far. Nanite fades every plant by itself, which left few of them at 70 to 100 m. Not looked at on a real graphics card yet.
+- The maps' ground, rocks and houses are Nanite already, so its fixed cost is paid either way.
+- The new pieces are loaded together with the level when a switch is on or about to be compared. Turned on for the first time in the F1 menu, they're read at that moment, so the picture may stop briefly.
 
 ## Try it on the PC
 
