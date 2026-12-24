@@ -159,7 +159,7 @@ void AArsenal::Preload(FName Weapon)
 		{ "LoudSpeakers", { "BeatRing" } }, { "DiscoBall", { "DiscoBall", "Disco_Lights" } }, { "HarpoonChain", { "HarpoonDog", "Chain_Meter" } }, { "GiantOctopus", { "OctoArm", "Squashed" } }, { "InflatableFlamingo", { "Flamingo", "Chain_Meter" } },
 		{ "GiantMode", { "Squashed" } }, { "Pinball", { "Boing", "Bonk" } }, { "Tsunami", { "FloWave" } } };
 	if (const TArray<FName>* List = Models.Find(Weapon)) for (const FName N : *List) Props.Need(N);
-	for (const FName Name : { Weapon, FTricks::Late(Weapon) }) if (const FWeaponAct* X = Act(Name)) for (const FName N : X->Pieces()) Props.Need(N);
+	for (const FName Name : { Weapon, FTricks::Late(Weapon) }) if (FWeaponAct* X = Act(Name)) { X->Prewarm(); for (const FName N : X->Pieces()) Props.Need(N); }
 	if (const FPartLook* L = FindLook(Weapon)) Props.Need(L->Part);
 }
 
