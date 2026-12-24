@@ -1,0 +1,22 @@
+diff --git a/docs/README.md b/docs/README.md
+index 9cf014a4..0423149b 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -138,4 +138,5 @@ How to put finished code into the game, and what was checked. Most of it was wri
+ | [speed-code.md](speed-code.md) | What the code costs per frame, most expensive first. Mostly estimates |
+ | [loading.md](loading.md) | What a round loads and when, a short test of loading and memory, and keeping one of each picture |
+ | [speed-models.md](speed-models.md) | What every model costs the graphics card, heaviest first |
++| [race-speed.md](race-speed.md) | What a race holds and costs, the switches that price each thing in it, and lighter spectators |
+ | [speed-light-and-shadows.md](speed-light-and-shadows.md) | Cheaper light, shadows and picture steps: tests for the PC, one line each. Suggestions from the cloud, 24 December |
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 4b873d11..f65759c1 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -162,6 +162,7 @@ Blue lines differ from the default.
+ | Black Run | Only on Black Run: gravity that fades on the last 600 m, on or off, how much is left at the top, where it starts and ends, and a race from just before the climb |
+ | Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, what stands under towers on a slope (this map's own, another map's, or a plain block), how far that stands above the ground, one wide base under merged towers, whether surfers go around towers, a freezer on the steepest place around the car, 5,000 XP |
+ | Race corn | Only in a race with corn. Whether rivals open lanes through standing corn themselves, how flat a lane has to be for them, how wide a car's lane is, how much speed standing corn leaves, how high it is, corn on or off, all shortcuts flat, all corn standing |
++| Race speed | Only in a race. Counts what the race holds into `Saved/Census`. Rivals' wheels and propellers without shadows, item boxes without shadows, far spectators in their lighter versions. And a price for each thing in a race: hide the spectators, the cones and tires, the rivals' wheels, riders or bodies, the item boxes, the plants or everything else that stands there as copies, to see what it costs. [race-speed.md](race-speed.md) has the numbers |
+ | Race extras | The camera flight over the start grid and the one around the winner: on or off, how long, how fast, how far and how high, and each one right now. Also opens the race's own settings page |
+ | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
+ | Gurgle | The whirlpool at any tier, everything he can do right now, 25 surfers for him, how hard his whirlpools pull, how fast surfers go round, how many whirlpools at once, how much surfers slow down in them, how often he burps |
