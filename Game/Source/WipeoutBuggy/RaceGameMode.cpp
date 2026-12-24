@@ -8,6 +8,7 @@
 #include "RaceDirector.h"
 #include "RaceFlight.h"
 #include "RaceTest.h"
+#include "SpeedSwitches.h"
 #include "SpeedTest.h"
 
 void ARaceGameMode::InitGame(const FString& MapName, const FString& Options, FString& Error)
@@ -23,6 +24,7 @@ void ARaceGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 void ARaceGameMode::StartPlay()
 {
 	Super::StartPlay();
+	FSpeedSwitches::ApplyCommandLine();
 	// Test drives have the track to themselves.
 	if (FString Drive; FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Drive)) return;
 	Director = GetWorld()->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
