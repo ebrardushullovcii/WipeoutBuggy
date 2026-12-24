@@ -34,3 +34,4 @@ Then play one round with `-LoadHow=2`, build each of the four towers, open a che
 
 The towers' folder, the merged towers, the weapons and the surfers each bring their own copy of the same paint. `Tools/Share-Pictures.ps1` keeps one and lets all materials use it. `-OnlyLook` only lists them. Run it after an import, with the editor closed, and run it again after the next import.
 
+Tried on a full copy of the art on 24 December: it took half a minute, 135 pictures became small pointers to the one that stays, and the art went from 3.9 to 3.3 GB. Pictures with other settings, such as the race's item boxes, are left alone. Importing a model again brings its own copy back.
