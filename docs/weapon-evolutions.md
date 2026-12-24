@@ -225,7 +225,9 @@ This goes on top of the rules in [endless.md](endless.md) *(detail)*:
 
 ### The tables
 
-**`data/weapon_evolutions.csv`** has one row per weapon: its new name, what it does, `DamageShare` and `Ready`. `DamageShare` multiplies the damage of level 5. If a trick hits many more surfers, lower it until the whole weapon does about 25% more.
+**`data/weapon_evolutions.csv`** has one row per weapon: its new name, what it does, `DamageShare` and `Ready`. `DamageShare` multiplies the damage of level 5. Set it so that the whole weapon does about 1.1 to 1.3 times the damage of level 5. That can take a share far above 1.25, because some tricks hit rarely or only a few surfers.
+
+**After a change to a weapon's levels, measure its evolution again.** On 24 December new numbers for the levels had left six evolved weapons weaker than level 5. In the [harness](harness.md), play one wave with `weapon: BeachBall 5`, once as it is and once with `f1: The last level is enough, without the right effect = on`. Do it a second time with `set: enemies.*.Health = *3`, because against weak surfers a strong weapon runs out of surfers and both look the same.
 
 **The effect isn't in there.** The game works it out from `super_weapons`: every effect that opens a merge of a weapon also evolves it. So the two tables can't disagree.
 

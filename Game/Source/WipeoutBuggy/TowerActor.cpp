@@ -1023,7 +1023,8 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 		S.ShatterShare = Stat("ShatterShare"); S.ShatterRadius = Stat("ShatterRadius");
 	};
 
-	if (Stat("IceAgeEvery") > 0.f && C->Alive() > 8 && Every("age", Stat("IceAgeEvery") / Rate))
+	// They take turns: the whole map never freezes again right after it has thawed, however many freezers can do it.
+	if (Stat("IceAgeEvery") > 0.f && C->Alive() > 8 && Round->IceAgeCanCome() && Every("age", Stat("IceAgeEvery") / Rate))
 	{
 		for (FSurfer& S : C->Surfers) if (!S.bDead) Freeze(S, Stat("IceAgeSeconds"), !S.Info->bBoss);
 		Round->IceAge(GetActorLocation());

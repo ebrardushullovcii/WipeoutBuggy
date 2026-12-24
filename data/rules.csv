@@ -34,6 +34,7 @@ TowerAssistShare,0.35,share,Tower XP a tower gets from damage others do to enemi
 MostSlow,0.55,share,Slows never stack past this
 PushRestSeconds,5,seconds,After a push a surfer cannot be pushed again for this long
 StunRestSeconds,5,seconds,After a freeze or stun a surfer cannot be stopped again for this long
+IceAgeRestSeconds,12,seconds,After one Ice Age the next one comes at the earliest this long after it started however many freezers can do it
 DecoyRestSeconds,12,seconds,After a decoy has fooled a surfer no decoy can fool that one again for this long
 OffPathTiers,2,tiers,Most tiers you can take on the second path
 RepairCostShare,0.25,share,Price to repair a knocked-out tower from the pause view as a share of its build price
