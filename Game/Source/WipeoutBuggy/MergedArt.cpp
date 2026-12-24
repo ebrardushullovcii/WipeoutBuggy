@@ -1,4 +1,5 @@
 #include "MergedArt.h"
+#include "MergedTowers.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "SpeedSwitches.h"
 #include "Camera/PlayerCameraManager.h"
@@ -94,6 +95,17 @@ const TMap<FName, FMergedArt::FModel>& FMergedArt::All()
 	return Out;
 }
 
+void FMergedArt::ArtOf(const TArray<FName>& Towers, TArray<FString>& Out)
+{
+	const TArray<FName> Whole = MergedTowers::Names();
+	for (const TPair<FName, FModel>& M : All())
+	{
+		if (Whole.Contains(M.Key) && !Towers.Contains(M.Key)) continue;
+		for (const FModel::FPart& P : M.Value.Parts) Out.Add(P.Mesh);
+		if (M.Value.bSolid) Out.Add(FString::Printf(TEXT("/Game/Art/Merged/%s_Solid.%s_Solid"), *M.Key.ToString(), *M.Key.ToString()));
+	}
+}
+
 float FMergedArt::Frame(const FModel& M, FName Clip, float Time)
 {
 	const FClip* C = M.Clips.Find(Clip.IsNone() ? M.First : Clip);
@@ -147,13 +159,14 @@ void FMergedArt::FPool::End()
 	const int32 Used = Now.Num();
 	if (Used == 0)
 	{
-		if (Shown > 0 || Comp->GetInstanceCount() > 0) Comp->ClearInstances();
+		if (Shown > 0 || Comp->IsVisible()) Comp->SetVisibility(false);
 		Shown = 0;
 		bHadMotion = false;
 		LastNow.Reset();
 		LastData.Reset();
 		return;
 	}
+	if (!Comp->IsVisible()) Comp->SetVisibility(true);
 
 	const int32 Have = Comp->GetInstanceCount();
 	const bool bCountChanged = (Used != Shown || Used != Have);
@@ -243,6 +256,8 @@ UInstancedStaticMeshComponent* FMergedArt::EnsurePool(FShown& InShown, FPool& In
 	Comp->SetupAttachment(Owner->GetRootComponent());
 	Comp->SetWorldTransform(FTransform::Identity);
 	Comp->RegisterComponent();
+	Comp->PrecachePSOs();
+	Comp->SetVisibility(false);
 	InPool.Mesh = Comp;
 
 	// Apply any active Glow() material overrides to this lazily-created LOD pool too.
@@ -273,6 +288,7 @@ void FMergedArt::Need(FName Model)
 		Pool.MeshPath = Part.Mesh;
 		Pool.bShadow = M->bShadow;
 	}
+	for (FPool& Pool : S.Pools) EnsurePool(S, Pool);
 }
 
 void FMergedArt::Begin(const FVector* InEye)

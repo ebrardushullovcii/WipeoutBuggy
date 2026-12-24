@@ -1,0 +1,41 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+class ARoundGame;
+class FPropArt;
+class UWorld;
+struct FSoftObjectPath;
+
+/**
+ * Loads what this round can show, and only that, while the round is already running: the towers that were picked and what they can merge into, this map's looks and things, this car's.
+ * It comes in the background, the nearest needs first, and is let go when the next round has its own. Whatever isn't here when somebody wants it is still loaded on the spot, so nothing can be missing.
+ */
+class FRoundArt
+{
+public:
+	/** The round knows its towers, map and car. Everything for it starts to come. */
+	static void Start(ARoundGame& Round);
+	/** Everyone who can walk around on this map, all at once instead of one after the other. Waits for them. */
+	static void FetchCrowd(FName Map);
+	/** Every round plays from the same sounds. They come a few per picture, in this order, and stay in memory from one map to the next. */
+	static void Sounds(TArray<FSoftObjectPath>&& Files);
+	/** How many things and pools are still to come. */
+	static int32 Left();
+
+	/** True when Start brings the pieces of this world's props, so they don't have to load all of them by themselves. */
+	static bool Brings(const UWorld* World);
+	/** Something made for another map: BuilderDesert at the coast, Tent_Dam in the desert. */
+	static bool IsForOtherMap(const FString& Name, FName Map);
+	/** The same, and also something from the coast that this map has its own of. Has says whether a name exists. */
+	static bool IsNeverHere(const FString& Name, FName Map, TFunctionRef<bool(const FString&)> Has);
+	/** Something made for another car: Ghost_SwanBoat for the buggy. */
+	static bool IsForOtherCar(const FString& Name, FName Car);
+	/** Whether a piece from a list of props can show up in this round. */
+	static bool Comes(const ARoundGame& Round, const FPropArt& Art, FName Piece);
+
+	/** From the F1 menu: milliseconds per picture for making pools ahead of their first show. */
+	static inline float PoolMs = 0.5f;
+	static inline int32 LastCount = 0;
+	static inline float LastSeconds = 0.f;
+};

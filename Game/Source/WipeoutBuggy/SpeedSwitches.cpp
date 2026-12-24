@@ -613,7 +613,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		TEXT("r.TSR.History.ScreenPercentage=200|r.TSR.History.UpdateQuality=3|r.TSR.RejectionAntiAliasingQuality=2")
 		TEXT("|r.SceneColorFormat=4|r.SSR.Quality=3|r.SSR.HalfResSceneColor=0|r.AmbientOcclusionLevels=-1")
 		TEXT("|r.TranslucencyLightingVolume.Dim=64|r.TranslucencyLightingVolume.Blur=1|r.VolumetricFog=1")
-		TEXT("|r.AnisotropicMaterials=1|r.VRS.EnableSoftware=0|r.VRS.ContrastAdaptiveShading=0");
+		TEXT("|r.AnisotropicMaterials=1|r.Streaming.FramesForFullUpdate=5");
 
 	const auto SetTowerGroupsNow = [](bool bOn)
 	{
@@ -655,10 +655,16 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		for (TObjectIterator<AArtInstances> It; It; ++It)
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->ApplyCull();
 	};
+	const auto SetTankStaticNow = [](bool bOn)
+	{
+		ATankActor::bStaticSplit = bOn;
+		for (TObjectIterator<ATankActor> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncMobility();
+	};
 
 	AddOpt("AllOpts", TEXT("OPT ALL: every optimization on vs all off (before)"),
 		{ { TEXT("All optimizations ON"), 1.f }, { TEXT("All optimizations OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -682,12 +688,13 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bHideEmptyPools = bOn;
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
+			SetTankStaticNow(bOn);
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
 		});
 
 	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
 		{ { TEXT("All C++ opts ON"), 1.f }, { TEXT("All C++ opts OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -711,6 +718,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bHideEmptyPools = bOn;
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
+			SetTankStaticNow(bOn);
 		});
 
 	AddOpt("EngineFree", TEXT("OPT: Engine & picture defaults (perf-free)"),
@@ -781,6 +789,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Cached (20 Hz)"), 1.f }, { TEXT("Rebuild every frame, as before"), 0.f } },
 		[](float V) { FViewCull::bMinimapCache = V > 0.5f; });
 
+	AddOpt("TankStatic", TEXT("OPT: Keep 44 still water-tank shell parts Static for shadow cache"),
+		{ { TEXT("Static shell"), 1.f }, { TEXT("All 73 movable, as before"), 0.f } },
+		[SetTankStaticNow](float V) { SetTankStaticNow(V > 0.5f); });
+
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
 		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },
 		[](float V) { FInstancePool::bFastBounds = V > 0.5f; });
@@ -801,9 +813,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("10 Hz scan & cached"), 1.f }, { TEXT("Every frame, as before"), 0.f } },
 		[](float V) { USoundBoard::bFast = V > 0.5f; });
 
-	AddOwn("Preload", TEXT("Optimizations"), TEXT("OPT: Preload round assets before wave 1 (next round)"),
-		{ { TEXT("Preload at round start"), 1.f }, { TEXT("Load on demand, as before"), 0.f } },
-		[](float V) { RoundPreload::bEnabled = V > 0.5f; }, false, false, false, 1, false);
+	AddOwn("Preload", TEXT("Optimizations"), TEXT("OPT: Load the round's models and pictures ahead (next map)"),
+		{ { TEXT("Only this round's, in the background"), 2.f }, { TEXT("All there are, before the round"), 1.f }, { TEXT("When they first show"), 0.f } },
+		[](float V) { RoundPreload::How = (RoundPreload::EHow)FMath::RoundToInt(V); }, false, false, false, 1, false);
 
 	// ---- PR 210 / calm view diagnostics (from perf-graphics)
 	AddOwn("CalmGrow", TEXT("Calm"), TEXT("Weapons grow and picture budget (PR 210)"), { { TEXT("On"), 1.f }, { TEXT("Off (before PR 210)"), 0.f } }, [](float V) { FCalmView::bGrows = V > 0.f; });
