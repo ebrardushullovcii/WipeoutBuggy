@@ -114,6 +114,7 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 | `--data folder` | Other tables than the ones in `data/` |
 | `--check 100` | Plays 100 of the rounds again exactly and says how well both stages agree |
 | `--again 10` | Plays the 10 best and 10 worst mixes again exactly, more often |
+| `--every 2` | Every tower, alone and beside three others, twice on every map, exactly. Also the six the rough stage doesn't know |
 | `--report` | Only counts what's there |
 | `--part 2/4` | A quarter of them, for one of four computers |
 

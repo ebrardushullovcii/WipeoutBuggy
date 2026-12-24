@@ -105,8 +105,12 @@ class Player extends Brain {
   }
   free(g) { const now = g.wave + (this.pause ? 1 : 0), taken = new Set(g.towers.map(t => t.site)); return g.map.sites.filter(s => s.from <= now && !taken.has(s)); }
   coming(g) { const now = g.wave + 1; return this.soon?.w === now ? this.soon.l : (this.soon = {w: now, l: g.d.waves.filter(r => r.Mode === g.mode && r.Wave >= now && r.Wave < now + 3)}).l; }
+  /** Whoever gets here on a road has just come past a tower with a place of its own, for example one that slows. As long as there is none, everything counts. */
+  behind(g, s, open) {
+    let any = false; for (const t of g.towers) { if (this.P.spots[t.type] === 'behind') continue; any = true; for (let r = 0; r < open; r++) { const a = t.site.near[r], b = s.near[r]; if (a.d < 25 && b.d < 25 && b.s - a.s >= 5 && b.s - a.s <= 50) return true; } } return !any;
+  }
   site(g, type) {
-    const P = this.P, holds = HOLDS.has(type), at = holds ? P.hold_at : '', close = holds ? P.hold_near : '', smart = P.place === 'smart', free = this.free(g); if (!free.length) return null;
+    const P = this.P, holds = HOLDS.has(type), at = P.spots?.[type] ?? (holds ? P.hold_at : ''), close = holds ? P.hold_near : '', smart = P.place === 'smart', free = this.free(g); if (!free.length) return null;
     if (P.place === 'random') return free[Math.floor(g.rand()*free.length)];
     const range = Math.max(18, g.d.tower_stats.find(s => s.Tower === type && s.Tier === 0 && s.Stat === 'Range')?.Value ?? 36), roads = g.map.roads, threat = roads.map(() => 1), have = roads.map((_, r) => g.towers.reduce((q, t) => q + (t.site.near[r].d < 25 ? smart ? 1 + 0.5*levels(t) : 1 : 0), 0)); let open = g.scale(Math.max(1, g.wave)).roads;
     if (smart) { const sum = roads.map(() => 0); let whole = 0; for (const w of this.coming(g)) { const n = g.scale(w.Wave).roads, e = g.d.enemy[w.Enemy], all = w.Count*Math.sqrt(Math.max(1, e?.Health ?? 500)); whole += all; open = Math.max(open, n); if (w.Road) sum[w.Road - 1] += all; else for (let r = 0; r < n; r++) sum[r] += all/n; } if (whole) for (let r = 0; r < open; r++) threat[r] = sum[r]/whole*open; }
@@ -116,7 +120,7 @@ class Player extends Brain {
     for (const s of free) {
       let v = 1e-4, along = 0, whole = 0; for (let r = 0; r < open; r++) { const n = s.near[r]; if (n.d >= range) continue; const covers = Math.sqrt(range*range - n.d*n.d)/range, p = n.s/roads[r].len; v += covers*(0.5 + p)*threat[r]/(0.6 + have[r]); along += covers*p; whole += covers; }
       if (cells) { v = 1e-4; for (let i = 0; i < cells.length; i++) if ((cells[i].x - s.x)**2 + (cells[i].y - s.y)**2 < range*range) v += worth[i]; }
-      const p = whole ? along/whole : 0.5; if (at === 'start') v *= p < 0.4 ? 1 : 0.05*(1.2 - p); else if (at === 'end') v *= p > 0.65 ? 1 : 0.05*(0.2 + p); else if (at === 'middle') v *= p >= 0.4 && p <= 0.65 ? 1 : 0.05;
+      const p = whole ? along/whole : 0.5; if (at === 'start') v *= p < 0.4 ? 1 : 0.05*(1.2 - p); else if (at === 'end') v *= p > 0.65 ? 1 : 0.05*(0.2 + p); else if (at === 'middle') v *= p >= 0.4 && p <= 0.65 ? 1 : 0.05; else if (at === 'behind' && !this.behind(g, s, open)) v *= 0.05;
       const mates = g.towers.some(t => HOLDS.has(t.type) !== holds && d2(t, s) < 625); if (close === 'close') v *= mates ? 1 : 0.1; else if (close === 'apart') v *= mates ? 0.1 : 1; else if (smart && mates) v *= 1.25;
       v *= smart ? 0.95 + 0.1*g.rand() : 0.85 + 0.3*g.rand(); if (v > top) { top = v; best = s; }
     }
@@ -145,7 +149,7 @@ class Player extends Brain {
     const P = this.P, random = P.order === 'random'; this.wave = g.wave;
     for (let i = 0; i < 60; i++) {
       for (const t of g.towers) { while (t.free) { const u = this.nextFree(g, t); t.free = 0; if (!u) break; t[u.p]++; g.stats.free++; g.fill(t); g.refreshTowers(); } if (t.ko) { const c = g.d.tower[t.type].BuildXp*g.R.RepairCostShare; if (g.xp >= c) { g.xp -= c; t.ko = false; t.hp = g.d.tower[t.type].Health; } } }
-      const goal = Math.min(P.towers, Math.floor(1 + (g.wave + 1)*P.per_wave));
+      const lean = g.wave + 1 < (P.lean ?? 0), goal = Math.min(P.towers, lean ? 3 : Math.floor(1 + (g.wave + 1)*P.per_wave));
       if (g.towers.length < goal && (!random || !g.towers.length || g.rand() < 0.5)) {
         if (!this.plot || g.towers.some(t => t.site === this.plot.site)) { const type = this.kind(g), site = type && this.site(g, type); this.plot = site ? {type, site} : null; }
         if (this.plot) { const c = g.d.tower[this.plot.type].BuildXp; if (g.xp < c) break; g.xp -= c; g.stats.spent += c; g.build(this.plot.type, this.plot.site); this.plot = null; continue; }
@@ -153,7 +157,7 @@ class Player extends Brain {
       const started = g.towers.filter(t => Math.max(t.a, t.b) > 3).length; let best = null, top = 0;
       for (const t of g.towers) {
         const on = Math.max(t.a, t.b) > 3; if (t.ko || t.free || !random && (this.waits(g, t) || !on && levels(t) >= 4 && started >= P.full)) continue; const u = random ? this.either(g, t) : this.next(g, t); if (!u) continue; const cost = this.cost(g, u); if (!isFinite(cost)) continue;
-        const good = (0.8 + t.earned/800)*(1 + 0.5*t[u.p])/Math.sqrt(cost), v = random ? g.rand() + (g.xp >= cost) : P.order === 'one' ? 100*levels(t) + t.earned/100 + 1 : P.order === 'good' ? good : good*(levels(t) < 4 ? 2 : 1); if (v > top) { top = v; best = {...u, cost}; }
+        const good = (0.8 + t.earned/800)*(1 + 0.5*t[u.p])/Math.sqrt(cost), v = random ? g.rand() + (g.xp >= cost) : lean || P.order === 'one' ? 100*levels(t) + t.earned/100 + 1 : P.order === 'good' ? good : good*(levels(t) < 4 ? 2 : 1); if (v > top) { top = v; best = {...u, cost}; }
       }
       if (!best || g.xp < best.cost) break; g.xp -= best.cost; g.stats.spent += best.cost; best.tw.bar = 0; best.tw[best.p]++; g.stats.paid++; g.refreshTowers();
     }
@@ -168,8 +172,13 @@ class Player extends Brain {
     super.pickLoot(g); this.likeW = W; this.likeE = E;
   }
   between(g) { this.count(g); super.between(g); }
+  /** What every kind of tower did in this wave: how many stand, what they are worth with all their upgrades, and their damage. */
+  work(g) {
+    const P = this.prices ??= Object.fromEntries(g.d.tower_upgrades.map(u => [u.Tower + u.Path + u.Tier, u.XpCost])), was = this.was ??= {}, now = {}; for (const t of g.towers) { const i = g.d.tower[t.type], x = now[t.type] ??= [0, 0, 0]; x[0]++; x[1] += i.BuildXp; for (let k = 1; k <= t.a; k++) x[1] += P[t.type + i.PathA + k] ?? 0; for (let k = 1; k <= t.b; k++) x[1] += P[t.type + i.PathB + k] ?? 0; }
+    for (const [k, x] of Object.entries(now)) { const all = g.stats.by[k] ?? 0; x[2] = Math.round(all - (was[k] ?? 0)); was[k] = all; } (g.work ??= []).push(now);
+  }
   /** Towers, finished, half and low ones, evolved and merged weapons after every wave. */
-  count(g) { if (!g.wave) return; const c = g.car, b = g.began, s = g.stats; (g.lost ??= []).push([R1((b.tank - g.tank)/g.tankMax*100), Math.round((s.carLost ?? 0) - b.car), s.kills - b.kills, Math.round(g.t - b.t), Math.round(s.xpKill + s.xpDrop - b.xp)]); const isSuper = g.d.super_weapons.filter(s => c.weapons[s.Name]).length, all = g.towers; (g.stood ??= []).push([g.wave, all.length, all.filter(full).length, all.filter(t => !full(t) && levels(t) >= 3).length, all.filter(t => levels(t) < 3).length, Object.keys(c.evolved ?? {}).filter(w => c.weapons[w]).length, isSuper]); }
+  count(g) { if (!g.wave) return; const c = g.car, b = g.began, s = g.stats; (g.lost ??= []).push([R1((b.tank - g.tank)/g.tankMax*100), Math.round((s.carLost ?? 0) - b.car), s.kills - b.kills, Math.round(g.t - b.t), Math.round(s.xpKill + s.xpDrop - b.xp)]); const isSuper = g.d.super_weapons.filter(s => c.weapons[s.Name]).length, all = g.towers; (g.stood ??= []).push([g.wave, all.length, all.filter(full).length, all.filter(t => !full(t) && levels(t) >= 3).length, all.filter(t => levels(t) < 3).length, Object.keys(c.evolved ?? {}).filter(w => c.weapons[w]).length, isSuper]); this.work(g); }
 }
 
 // ---------- rounds ----------
@@ -182,7 +191,7 @@ function round(task) {
   for (const [k, v] of Object.entries(st.by)) (d.tower[k] || k === 'Other' ? tower : by)[k] = Math.round(v);
   const last = g.stood?.at(-1) ?? [0, 0, 0, 0, 0, 0, 0];
   return {result: r.won ? 'won' : r.over === 'car' ? 'car wrecked' : r.over === 'tank' ? 'tank burst' : r.over, won: r.won, wave: r.wave, seconds: Math.round(r.minutes*60), tank: R1(r.tank/g.tankMax*100), kills: st.kills, xp_earned: Math.round(st.xpKill + st.xpDrop), xp_left: Math.round(r.xp), repairs: st.repairs, chests: st.chests, speed: R1(st.speed/(st.drove || 1)),
-    damage_by: by, tower_damage_by: tower, stood: last.slice(1), by_wave: (g.stood ?? []).map(x => x.slice(0, 3)), lost: g.lost ?? [], tank_lost_by: all0(st.tankBy), car_lost_by: all0(st.hurtBy), car_share: Math.round(st.car/all*1000)/1000, held, earned, towers: g.towers.map(t => [t.type, t.site.id, t.a, t.b, Math.round(t.earned)]), carries: {...r.weapons, ...r.effects}, evolved: Object.keys(g.car.evolved ?? {})};
+    damage_by: by, tower_damage_by: tower, stood: last.slice(1), by_wave: (g.stood ?? []).map(x => x.slice(0, 3)), lost: g.lost ?? [], work: g.work ?? [], tank_lost_by: all0(st.tankBy), car_lost_by: all0(st.hurtBy), car_share: Math.round(st.car/all*1000)/1000, held, earned, towers: g.towers.map(t => [t.type, t.site.id, t.a, t.b, Math.round(t.earned)]), carries: {...r.weapons, ...r.effects}, evolved: Object.keys(g.car.evolved ?? {})};
 }
 if (process.argv[1] === import.meta.filename) for await (const line of readline.createInterface({input: file ? fs.createReadStream(file) : process.stdin})) {
   if (!line) continue; const {play, ...task} = JSON.parse(line), t0 = performance.now(); let r; try { r = round({...task, play}); } catch (e) { r = {result: 'broken', won: false, broken: true, notes: [String(e.stack).slice(0, 400)]}; }
