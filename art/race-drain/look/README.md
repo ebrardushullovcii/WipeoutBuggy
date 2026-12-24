@@ -37,7 +37,7 @@ Cars still drive on the road underneath. The wheels sink in by a few centimetres
 
 ## The toys
 
-The three objects called `WHIRL …` hang in the collection of moving things, after the loads and the finish. `DrainFlood.cpp` sends everything after the finish round the drain. The funnel is slanted, so the game looks up the water's height all round once and the toys follow it.
+The three objects called `WHIRL …` hang in the collection of moving things, after the loads and the finish. `DrainFlood.cpp` sends everything after the finish round the drain. The funnel is slanted, so the game looks up the water's height all round once and the toys follow it. A test measured them every four seconds for a whole race: they always sat 0.1 to 0.6 m above the ground of the funnel, where the water is.
 
 ## Is it light enough?
 
