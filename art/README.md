@@ -81,7 +81,7 @@ Every tower is a character about 15 meters tall, with two upgrade paths of six t
 |---|---|
 | [`map-coast`](map-coast) | Sunbreak Cay, the first map: green hills to jump off, flat roofs, a gorge and a ship |
 | [`race-coast`](race-coast) | Salt Rush, the first race, from the coast into a red canyon |
-| [`race-ship`](race-ship) | Abandon Ship, a race through a leaning cruise ship and off its front. Still a layout in plain shapes |
+| [`race-ship`](race-ship) | Abandon Ship, a race through a leaning cruise ship and off its front. `look` puts the finished look over the plain layout |
 | [`map-redwater`](map-redwater) | The second map: a red canyon in a sea of dunes. Still a layout in plain shapes |
 | [`map-ship`](map-ship) | UNSINKABLE 7, a cruise ship that leans. Like the next eight, still in plain shapes |
 | [`map-corn`](map-corn) | Crop Circle County, a corn field in which lanes stay where you drove. `corn-look.blend` is the finished map, built by [`look`](map-corn/look) |

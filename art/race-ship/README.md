@@ -2,7 +2,7 @@
 
 The ship is sinking, the band keeps playing, and everybody leaves by car: through the kitchen and the ballroom, down a slide, over the car deck and out of the door in the bow.
 
-Open **race-ship.blend** in Blender 5.3.1. It is a **layout in plain gray shapes** for the first test drive. The finished art comes once the track is fun. Amber is what throws you up, teal is a shortcut.
+**race-ship.blend** holds the layout in plain grays, and stays that way. Open it in Blender 5.3.1. [The look](#the-look) goes over it when the race is exported or photographed. Orange arrows show what throws you up, teal is a shortcut.
 
 ![The route from above, with its jumps, shortcuts and heights](renders/0-map.jpg)
 
@@ -17,6 +17,30 @@ One unit is one metre, Z is up, the sea is at 0. The race starts at the origin a
 | ![Adjoining Rooms](renders/5-adjoining-rooms.jpg) **Adjoining Rooms, shortcut 2.** From cabin to cabin. Saves 36 m | ![Stairwell](renders/6-stairwell-jump.jpg) **Jump 2, the stairwell** |
 | ![Slide](renders/7-slide.jpg) **The slide.** Half a circle round the stern, 15 m down | ![Hole](renders/8-hole-in-the-ship.jpg) **Jump 3, the hole in the ship** |
 | ![Bow door](renders/9-bow-door.jpg) **Jump 4, out of the bow door** and onto the beach | ![Corn](renders/10-corn.jpg) **Finish.** Through the first corn |
+
+## The look
+
+The race and the [cruise ship](../map-ship/README.md) are the same ship: the same kit of parts, paints and words. The ship says for days that everything is fine. The race admits a little more.
+
+| Where | What you see |
+| --- | --- |
+| Sun deck | The funnel counts what has passed since the ship sank. DAYS is crossed out for MINUTES, and it says 04 |
+| Kitchen | Checkered tiles, towers of plates, King Kelvin doing the dishes, and a buffet the shortcut drives over |
+| Ballroom | Red walls, round windows, pianos on their way downhill, champagne, and a quartet that plays whatever happens |
+| Cabins | Doors 701 to 706, luggage trolleys, and beds and bathtubs where the shortcut goes through people's cabins |
+| Stairwell and slide | The first six ships, each on its best day, a staircase that ends in the air, then the slide round the stern |
+| Hole in the ship | The iceberg was a giant rubber duck. It still looks in |
+| Car deck | Parked cars, and windows that have given up, with a bucket under each |
+| Beach and field | The queue for the buffet, which has moved ashore in good order, a castle, wrecks one to six, and corn |
+
+`look/place.py` puts it over the plain race, in memory. The game's export calls it (`"pieces"` in `Game/Tools/races/AbandonShip.json`), and so does `look/photo.py`. Take that line out, and the race is gray again.
+
+- **It finds every place by itself,** through `route.py`, `rooms.py` and the plain shapes. After a change of the layout nothing in it has to be moved.
+- **Nothing you drive on changes.** `look/check.py` compares ground, road, solid shapes, drops and markers with the plain race, 451 things in all. Only the drawn shoulder of the road is lower where it runs beside a shortcut. It used to stick out through the planks, up to a metre above what the car really drives on.
+- **Everything new stands beside the road and never stops a car.** Nothing of it moves.
+- **`look/ship_kit.py` and `look/king-window.npz` are copies** of the cruise ship's kit. Changes belong there first.
+- **2.5 million triangles** with the look. Paint lies as thin strips 7 cm above the road, with no picture and nothing see-through.
+- **Switches:** the F1 page "Abandon Ship: what you see" turns every group of things off.
 
 ## Where everything is
 
@@ -62,13 +86,11 @@ A simulated car drives on exactly the shapes that the game's own race export mak
 - **Space:** nothing sticks into the road, the shortcuts or the 8.5 m above them (`source/clearance.py`).
 - **The game's race export**, unchanged from `next`, takes the file, and its parts come back the same size (`source/verify.py`).
 
-## Not tried in Unreal
-
-Nothing here has been in Unreal yet. Only the game can show:
+## Only a test drive can show
 
 - how the landings, the slide and the curved floor feel with the real car
 - whether the real camera shakes or clips under the beams
-- how dark it is inside. The lamps in the ceiling glow, but light nothing
+- how dark it is inside. The lamps in the ceiling glow, but light nothing. Sun falls in between the beams
 - how rivals take the shortcuts and the slide
 - the course crossing under itself at station 1758, where the game must not mix up the two decks
 - the real lean
@@ -76,7 +98,6 @@ Nothing here has been in Unreal yet. Only the game can show:
 ## Still weak
 
 - **Holding boost through every bend** goes wrong in 40 of 100 laps. Mostly the car stops at a wall, in the bends beside the shortcuts and round the front of the ship. Boost lasts about three seconds, so nobody drives like that.
-- **The rooms look alike.** Only their signs tell the kitchen from the cabins. That is for the finished pieces.
 - **The upper decks stay between 24 and 32 m high** for the first kilometre. The big drop only comes after the stairwell.
 
 ## Try it in the game
@@ -107,5 +128,7 @@ python source/solids.py         # the game's own export, read back
 python source/clearance.py
 python source/drive.py          # the driving test, "quick" for fewer laps
 python source/verify.py         # markers, colours and parts
-python source/render.py         # pictures, then source/label.py for the map
+python source/render.py         # pictures of the plain race, then source/label.py for the map
+python look/check.py            # the look changed nothing you drive on, and nothing stands in the way
+python look/photo.py            # pictures with the look
 ```
