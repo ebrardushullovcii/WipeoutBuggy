@@ -25,7 +25,48 @@ Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ig
 
 Nothing here starts Blender. The import lines start Unreal.
 
-## The newest: sounds for the five new bosses
+## The newest: sounds for Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha
+
+70 sounds in 236 files. Until now sounds of others stood in for them. The five bosses' sounds below are in `next` already.
+
+**1. Fetch and patch.** From the top folder of the repo, on `next` at `4cf1eab7` or newer, in PowerShell:
+
+```
+git fetch origin claude/project-thread-05kvdb
+git checkout FETCH_HEAD -- "art/sound/effects/ouch_*.wav" "art/sound/effects/sublet_*.wav" "art/sound/effects/topps_*.wav" "art/sound/effects/norbert_*.wav" "art/sound/effects/clam_*.wav" art/sound/source/ouch.py art/sound/source/sublet.py art/sound/source/topps.py art/sound/source/norbert.py art/sound/source/clamantha.py
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/tower-sounds.patch
+tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
+Remove-Item Game\Saved\export.tar
+git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\tower-sounds.patch
+```
+
+**2. Import.** From `Game\Tools`. It imports the pictures for the screens and all sounds, and needs no Blender:
+
+```
+.\Import-Art.ps1 -Only screens
+```
+
+**3. Build the game.**
+
+**What the patch changes:** `SoundBoard.cpp`, the five towers' `OuchAct.cpp`, `SubletAct.cpp`, `ToppsAct.cpp`, `NorbertAct.cpp` and `ClamAct.cpp`, the sound list, and three docs. No damage, speed or time changes. New moments with a sound: each tower getting back up, Auntie Ouch's "Oops", steps on Big Sister, Sublet sitting down at home, his burning hits and his camper van while it drives, the signed shirt landing on a boss, and Norbert nodding off standing up. Tank Topps and Clamantha now also talk now and then while surfers are near. The music steps back for five more of the big moments.
+
+**To try them:** each tower has a page in the F1 menu. `Play one of his moves` now plays the sound too, and `His best trick, right now` has the big ones. Hits are only heard when somebody is there to be hit.
+
+**If somebody else's sounds came in between** and `art/sound/sounds.csv`, `README.md` or `index.html` don't merge, take the version from `next` and run `python page.py text` in `art/sound/source`. It writes all three again.
+
+**Checked**
+
+- `check.py` finds no problem in any of the 236 files.
+- Every one of the 70 sounds is used by the game's code, and every sound the code asks for is in the list.
+- The five towers' code compiles and runs on the stand-in for Unreal in `harness`: 45 short rounds with different upgrades, knock-outs, repairs and every move from the F1 menu.
+- In those rounds two moments didn't happen: Tank Topps' final whistle, and Clamantha paying another tower's repair. The hum of the camper van isn't logged there, so that one is unseen too.
+- `node sim/check-data.mjs` no longer finds any mistake.
+
+**Not checked:** Unreal itself, and how it sounds in the middle of a fight. Nobody has listened to the sounds yet.
+
+## Before that: sounds for the five new bosses
+
+**In `next` since `6c86cd12`.** Nothing to do here any more.
 
 Lord Thermidor, Big Brenda, Excess Baggage, Cuckoo Klaus and Planet Gouda get their own sounds, 112 of them in 318 files. Until now sounds of others stood in for them.
 
@@ -60,7 +101,7 @@ git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\boss-soun
 - Every sound in the list is used by the game's code, and every sound the code asks for is in the list.
 - The game's own code with the patch compiles on the stand-in for Unreal in `harness`, and rounds ran there with each of the five bosses, once on the road and once at the tank. The sounds came at the right moments of the moves. The stand-in needed a few missing functions first, which aren't part of this patch.
 - In those rounds these didn't happen: Gouda catching a surfer for her ring, and the avalanche that stops Klaus.
-- `node sim/check-data.mjs` no longer misses sounds for the five. It still does for Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha, as before.
+- `node sim/check-data.mjs` no longer misses sounds for the five. The five towers above were still missing then.
 
 **Not checked:** Unreal itself, and how it sounds in the middle of a fight. Nobody has listened to the sounds yet.
 
