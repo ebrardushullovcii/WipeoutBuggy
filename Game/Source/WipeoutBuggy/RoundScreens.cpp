@@ -42,7 +42,8 @@ namespace
 	const FTowerLook Looks[] = {
 #include "TowerLooks.inl"
 	};
-	const FTowerLook& LookOf(FName Type) { for (const FTowerLook& L : Looks) if (Type == L.Name) return L; return Looks[0]; }
+	const FTowerLook* FindLook(FName Type) { for (const FTowerLook& L : Looks) if (Type == L.Name) return &L; return nullptr; }
+	const FTowerLook& LookOf(FName Type) { const FTowerLook* Found = FindLook(Type); return Found ? *Found : Looks[0]; }
 	FString PathName(const FTowerInfo& I, int32 Path) 
 	{
 		// "StuntShow" reads as "Stunt show".
@@ -989,7 +990,31 @@ void SRoundScreens::Shake(FName What) { ShakeWhat = What; ShakeAt = Now; if (Rou
 float SRoundScreens::ShakeOf(FName What) const { const float T = Now - ShakeAt; return (What == ShakeWhat || What == "Wallet") && T < .38f ? 12.f * FMath::Sin(T * 42.f) * (1.f - T / .38f) : 0.f; }
 
 FString SRoundScreens::TowerNumber(FName Type) const { return LookOf(Type).Number; }
-FString SRoundScreens::TowerPicture(FName Type, int32 Path, int32 Tier) const { const TCHAR* K = LookOf(Type).Picture; return Tier ? FString::Printf(TEXT("%s-%s%d"), K, Path ? TEXT("b") : TEXT("a"), Tier) : FString::Printf(TEXT("%s-0"), K); }
+FString SRoundScreens::MergedPicture(FName Type) const
+{
+	const FString Pic = TEXT("tower-") + FLootScreen::Icon(Type);
+	return HasPicture(Pic) ? Pic : FString();
+}
+FString SRoundScreens::TowerPicture(FName Type, int32 Path, int32 Tier) const
+{
+	if (MergedTowers::Info(Type).IsSet()) return MergedPicture(Type);
+	const FTowerLook* Found = FindLook(Type);
+	const TCHAR* K = Found ? Found->Picture : Type == "Decoy" ? TEXT("decoy") : nullptr;
+	if (K)
+	{
+		const FString Pic = Tier ? FString::Printf(TEXT("%s-%s%d"), K, Path ? TEXT("b") : TEXT("a"), Tier) : FString::Printf(TEXT("%s-0"), K);
+		if (HasPicture(Pic)) return Pic;
+	}
+	const FString Icon = TEXT("tower-") + FLootScreen::Icon(Type);
+	return HasPicture(Icon) ? Icon : FString();
+}
+FString SRoundScreens::TowerPicture(const ATowerActor& T) const
+{
+	if (MergedTowers::IsMerged(T)) return MergedPicture(T.Info->Name);
+	const FIntPoint Look = AEndless::LookOf(Round, T);
+	const int32 MainPath = Look.Y > Look.X ? 1 : 0;
+	return TowerPicture(T.Info->Name, MainPath, MainPath ? Look.Y : Look.X);
+}
 FLinearColor SRoundScreens::PathColor(FName Type, int32 Path) const { return Hex(LookOf(Type).Path[Path].Color); }
 
 void SRoundScreens::BuildMap(FPainter& P)
@@ -1445,11 +1470,70 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
 	if (SubTier <= T.Tier[SubPath])
 	{
 		ATowerActor* Other = nullptr; FMergeInfo Becomes;
-		if (const ATowerActor* Whole = MergedTowers::Whole(*Round, T)) { Wide(EPlate::Teal, Whole->Info->DisplayName, Whole->Info->What + TEXT("."), -1, NAME_None, nullptr); return; }
+		if (const ATowerActor* Whole = MergedTowers::Whole(*Round, T))
+		{
+			const FString MergedPic = MergedPicture(Whole->Info->Name);
+			P.Plate(EPlate::Teal, At, { 1066, 166 });
+			float TextX = 26.f;
+			if (!MergedPic.IsEmpty())
+			{
+				P.Circle(At + FVector2f(102, 83), 66, Ink.CopyWithNewOpacity(.22f));
+				P.Standing(MergedPic, At + FVector2f(14, -10), { 176, 176 });
+				TextX = 208.f;
+			}
+			const FString BadgeText = TEXT("MERGED TOWER");
+			const float PillW = Measure(BadgeText, Font(EFont::Sign, 22)).X + 34.f;
+			P.Outlined(At + FVector2f(1040.f - PillW, 22.f), { PillW, 38.f }, Mustard, 10, 3);
+			P.Text(BadgeText, At + FVector2f(1040.f - PillW * .5f, 26.f), EFont::Sign, 22, Ink, EAlign::Center);
+			const float MaxTitleW = 1020.f - PillW - TextX;
+			const float TitlePx = FMath::Min(36.f, 36.f * MaxTitleW / FMath::Max(Measure(Whole->Info->DisplayName, Font(EFont::Sign, 36)).X, 1.f));
+			P.Text(Whole->Info->DisplayName, At + FVector2f(TextX, 18.f), EFont::Sign, TitlePx, Mustard);
+			P.Wrapped(Whole->Info->What + TEXT("."), At + FVector2f(TextX, 76.f), 1040.f - TextX, EFont::ExtraBold, 26, Cream, 1.15f);
+			return;
+		}
 		if (MergedTowers::Offered(*Round, T, Other, Becomes))
 		{
-			Wide(EPlate::Mustard, FString::Printf(TEXT("Merge into the %s"), *Becomes.DisplayName), FString::Printf(TEXT("With your %s next to it. %s."), *Other->Info->DisplayName, *Becomes.What), MergedTowers::Price(*Round), "Merge",
-				[this, &T] { if (MergedTowers::Buy(*Round, T)) Close(); else Shake("Merge"); });
+			if (Spots.Is("Merge")) P.FocusRing(At, { 1066, 166 }, 18, Cream);
+			const FVector2f OfferAt = At + FVector2f(ShakeOf("Merge"), 0);
+			P.Plate(EPlate::Mustard, OfferAt, { 1066, 166 });
+			const FString PicA = TowerPicture(T), PicB = Other ? TowerPicture(*Other) : FString(), MergedPic = MergedPicture(Becomes.Name);
+			const bool bHasHalves = !PicA.IsEmpty() || !PicB.IsEmpty();
+			float TextX = 26.f;
+			if (bHasHalves)
+			{
+				if (!PicA.IsEmpty()) P.Standing(PicA, OfferAt + FVector2f(16, 26), { 84, 114 });
+				if (!PicA.IsEmpty() && !PicB.IsEmpty()) P.Text(TEXT("+"), OfferAt + FVector2f(112, 60), EFont::Sign, 34, Ink, EAlign::Center);
+				if (!PicB.IsEmpty()) P.Standing(PicB, OfferAt + FVector2f(124, 26), { 84, 114 });
+				P.Fill(OfferAt + FVector2f(214, 79), { 14, 10 }, Ink, 2);
+				P.Shape(TArray<FVector2f>{ OfferAt + FVector2f(226, 70), OfferAt + FVector2f(242, 84), OfferAt + FVector2f(226, 98) }, Ink);
+				TextX = 254.f;
+			}
+			if (!MergedPic.IsEmpty())
+			{
+				const float IconX = bHasHalves ? 246.f : 16.f;
+				P.Fan(OfferAt + FVector2f(IconX + 91.f, 83.f), 90.f, 12, FGameSettings::Live.bCalm ? 0.f : (float)Now * 18.f, Cream.CopyWithNewOpacity(.35f), 0.f);
+				P.Standing(MergedPic, OfferAt + FVector2f(IconX, -12.f), { 182, 182 });
+				TextX = IconX + 198.f;
+			}
+			const int32 Cost = MergedTowers::Price(*Round);
+			Price(OfferAt + FVector2f(1040, 12), Cost, Ink);
+			const FString TitleText = FString::Printf(TEXT("Merge into %s"), *Becomes.DisplayName);
+			const float PriceWidth = Measure(Number(Cost), Font(EFont::Black, 52)).X + 68.f;
+			const float MaxTitleW = FMath::Max(1040.f - PriceWidth - TextX - 14.f, 180.f);
+			const float TitlePx = FMath::Min(34.f, 34.f * MaxTitleW / FMath::Max(Measure(TitleText, Font(EFont::Sign, 34)).X, 1.f));
+			P.Text(TitleText, OfferAt + FVector2f(TextX, 20.f), EFont::Sign, TitlePx, Ink);
+			P.Wrapped(FString::Printf(TEXT("With your %s. %s."), *Other->Info->DisplayName, *Becomes.What), OfferAt + FVector2f(TextX, 74.f), 1040.f - TextX, EFont::ExtraBold, 24, Ink, 1.12f);
+			const FMergeInfo Built = Becomes;
+			Spots.Add({ "Merge", At, { 1066, 166 }, [this, &T, Built]
+			{
+				if (!MergedTowers::Buy(*Round, T)) { Shake("Merge"); return; }
+				Close();
+				SixAt = Now;
+				SixTag = TEXT("MERGED!");
+				SixPicture = MergedPicture(Built.Name);
+				SixName = Built.DisplayName;
+				SixWhat = Built.What;
+			}, true });
 			return;
 		}
 	}
@@ -1512,7 +1596,14 @@ void SRoundScreens::Buy()
 	if (SubTier != NextTier(T, SubPath)) return;
 	const int32 Path = SubPath, Tier = SubTier;
 	if (!Round->PayUpgrade(T, Path)) { Shake("Buy"); return; }
-	if (Tier == 6) { SixAt = Now; SixPicture = TowerPicture(T.Info->Name, Path, 6) + TEXT("-full"); SixName = T.Info->Upgrades[Path][5].DisplayName; SixWhat = T.Info->Upgrades[Path][5].What; }
+	if (Tier == 6)
+	{
+		SixAt = Now; SixTag = TEXT("TIER 6");
+		const FString Base = TowerPicture(T.Info->Name, Path, 6);
+		const FString Full = Base.IsEmpty() ? FString() : Base + TEXT("-full");
+		SixPicture = HasPicture(Full) ? Full : Base;
+		SixName = T.Info->Upgrades[Path][5].DisplayName; SixWhat = T.Info->Upgrades[Path][5].What;
+	}
 	if (const int32 N = NextTier(T, Path)) SubTier = N;
 	Spots.Focus(SpotId(TEXT("Tier"), SubPath * 10 + SubTier));
 }
@@ -1524,7 +1615,14 @@ void SRoundScreens::TakeFree()
 	if (SubTier != NextTier(T, SubPath)) return;
 	const int32 Path = SubPath, Tier = SubTier;
 	if (!Round->FreeUpgrade(T, Path)) return;
-	if (Tier == 6) { SixAt = Now; SixPicture = TowerPicture(T.Info->Name, Path, 6) + TEXT("-full"); SixName = T.Info->Upgrades[Path][5].DisplayName; SixWhat = T.Info->Upgrades[Path][5].What; }
+	if (Tier == 6)
+	{
+		SixAt = Now; SixTag = TEXT("TIER 6");
+		const FString Base = TowerPicture(T.Info->Name, Path, 6);
+		const FString Full = Base.IsEmpty() ? FString() : Base + TEXT("-full");
+		SixPicture = HasPicture(Full) ? Full : Base;
+		SixName = T.Info->Upgrades[Path][5].DisplayName; SixWhat = T.Info->Upgrades[Path][5].What;
+	}
 	if (const int32 N = NextTier(T, Path)) SubTier = N;
 	Spots.Focus(SpotId(TEXT("Tier"), SubPath * 10 + SubTier));
 }
@@ -1540,6 +1638,7 @@ void SRoundScreens::Close()
 void SRoundScreens::TierSix(const FPainter& P)
 {
 	const float T = Now - SixAt;
+	const bool bIsMerge = SixTag == TEXT("MERGED!");
 	P.Fill({ 0, 0 }, { W, H }, Water);
 	const FVector2f C(W * .5f, H * .52f);
 	for (int32 i = 0; i < 20; ++i) { const float A = FMath::DegreesToRadians(i * 18.f + (float)Now * 9.f); P.Line(TArray<FVector2f>{ C, C + FVector2f(FMath::Cos(A), FMath::Sin(A)) * 1500.f }, WaterLight, 120.f); }
@@ -1549,11 +1648,35 @@ void SRoundScreens::TierSix(const FPainter& P)
 	for (float x = Roll - 140; x < W + 140; x += 140) P.Circle({ x + 70, H - 188 }, 74, Teal);
 	P.Fill({ 0, H - 200 }, { W, 200 }, Teal);
 	const float Up = T > .12f ? Pop((T - .12f) / .6f) : 0.f;
-	if (Up > 0.f) P.Standing(SixPicture, { W * .5f - 450 * Up, H - 200 - 790 * Up }, FVector2f(900, 790) * Up);
+	if (Up > 0.f && HasPicture(SixPicture))
+	{
+		const FVector2f PicBox = bIsMerge ? FVector2f(700, 700) : FVector2f(900, 790);
+		const float PicBottom = bIsMerge ? H - 220.f : H - 200.f;
+		P.Standing(SixPicture, { W * .5f - PicBox.X * .5f * Up, PicBottom - PicBox.Y * Up }, PicBox * Up);
+	}
 	float Y, An; Drop((T - .3f) / .7f, Y, An);
-	if (T > .3f) { P.Plate(EPlate::Red, { W * .5f - 100, 44 + Y }, { 200, 78 }); P.Text(TEXT("TIER 6"), { W * .5f, 57 + Y }, EFont::Sign, 38, Cream, EAlign::Center); }
-	if (T > .55f) { float A2; const float Sc = Slam((T - .55f) / .4f, A2); const FPainter G = P.Group({ W * .5f - 800, H - 300 }, { 1600, 150 }, Sc, A2); G.Text(SixName, { 800, 0 }, EFont::Sign, 128, Mustard, EAlign::Center, 12, 6); P.Layer = G.Layer; }
-	if (T > .95f) { const float SW = Measure(SixWhat, Font(EFont::ExtraBold, 38)).X + 80; P.Plate(EPlate::Navy, { W * .5f - SW * .5f, H - 132 }, { SW, 82 }); P.Text(SixWhat, { W * .5f, H - 116 }, EFont::ExtraBold, 38, Cream, EAlign::Center); }
+	if (T > .3f)
+	{
+		const FString TagText = SixTag.IsEmpty() ? FString(TEXT("TIER 6")) : SixTag;
+		const float TagW = FMath::Max(Measure(TagText, Font(EFont::Sign, 38)).X + 68.f, 200.f);
+		P.Plate(bIsMerge ? EPlate::Mustard : EPlate::Red, { W * .5f - TagW * .5f, 44 + Y }, { TagW, 78 });
+		P.Text(TagText, { W * .5f, 57 + Y }, EFont::Sign, 38, bIsMerge ? Ink : Cream, EAlign::Center);
+	}
+	if (T > .55f)
+	{
+		float A2; const float Sc = Slam((T - .55f) / .4f, A2);
+		const float NamePx = FMath::Min(128.f, 128.f * 1680.f / FMath::Max(Measure(SixName, Font(EFont::Sign, 128, 12)).X, 1.f));
+		const FPainter G = P.Group({ W * .5f - 850, H - 300 }, { 1700, 150 }, Sc, A2);
+		G.Text(SixName, { 850, 0 }, EFont::Sign, NamePx, Mustard, EAlign::Center, 12, 6);
+		P.Layer = G.Layer;
+	}
+	if (T > .95f)
+	{
+		const float WhatPx = FMath::Min(38.f, 38.f * (W - 200.f) / FMath::Max(Measure(SixWhat, Font(EFont::ExtraBold, 38)).X, 1.f));
+		const float WhatW = FMath::Min(Measure(SixWhat, Font(EFont::ExtraBold, WhatPx)).X + 80.f, W - 120.f);
+		P.Plate(EPlate::Navy, { W * .5f - WhatW * .5f, H - 132 }, { WhatW, 82 });
+		P.Text(SixWhat, { W * .5f, H - 132 + (82.f - WhatPx * 1.25f) * .5f }, EFont::ExtraBold, WhatPx, Cream, EAlign::Center);
+	}
 	if (T < .5f) P.Fill({ 0, 0 }, { W, H }, FLinearColor(1, 1, 1, 1.f - T * 2.f));
 }
 

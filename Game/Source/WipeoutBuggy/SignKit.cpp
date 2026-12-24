@@ -38,26 +38,25 @@ namespace Sign
 	}
 
 	struct FLoaded { TStrongObjectPtr<UTexture2D> Texture; TSharedPtr<FSlateBrush> Brush; FVector2f Size = FVector2f(64, 64); };
-	static FLoaded& Find(const FString& Name)
+	static FLoaded& Find(const FString& Name, bool bQuiet = false)
 	{
 		static TMap<FString, FLoaded> All;
 		if (FLoaded* L = All.Find(Name)) return *L;
 		FLoaded& L = All.Add(Name);
-		if (UTexture2D* T = Cast<UTexture2D>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Screens/%s.%s"), *Name, *Name)).TryLoad()))
+		if (!Name.IsEmpty()) if (UTexture2D* T = Cast<UTexture2D>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Screens/%s.%s"), *Name, *Name)).TryLoad()))
 		{
 			L.Texture.Reset(T);
 			// The size of the file. The texture itself may still be getting ready and say something else.
 			const FIntPoint Real = T->GetImportedSize();
 			L.Size = Real.X > 0 ? FVector2f(Real.X, Real.Y) : FVector2f(T->GetSizeX(), T->GetSizeY());
 			L.Brush = MakeShared<FSlateImageBrush>(T, FVector2f(L.Size));
+			return L;
 		}
-		else
-		{
-			UE_LOG(LogTemp, Warning, TEXT("Screens: no picture %s"), *Name);
-			L.Brush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor(1, 0, 1, .25f), 6.f);
-		}
+		if (!bQuiet) UE_LOG(LogTemp, Warning, TEXT("Screens: no picture %s"), *Name);
+		L.Brush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor(1, 0, 1, .25f), 6.f);
 		return L;
 	}
+	bool HasPicture(const FString& Name) { return !Name.IsEmpty() && Find(Name, true).Texture.IsValid(); }
 	const FSlateBrush* Picture(const FString& Name) { return Find(Name).Brush.Get(); }
 	FVector2f PictureSize(const FString& Name) { return Find(Name).Size; }
 
@@ -162,6 +161,7 @@ namespace Sign
 
 	void FPainter::Image(const FString& Name, FVector2f At, FVector2f Size, const FLinearColor& Tint, float Degrees) const
 	{
+		if (Name.IsEmpty()) return;
 		FLinearColor C = Tint; C.A *= Fade;
 		if (Degrees == 0.f) { FSlateDrawElement::MakeBox(Out, ++Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), Picture(Name), ESlateDrawEffect::None, C); return; }
 		const FGeometry G = Geo.MakeChild(Size, FSlateLayoutTransform(At), FSlateRenderTransform(FQuat2f(FMath::DegreesToRadians(Degrees))), FVector2f(.5f, .5f));
@@ -170,6 +170,7 @@ namespace Sign
 
 	void FPainter::Piece(const FString& Name, FVector2f At, FVector2f Size, const FLinearColor& Tint, float Degrees) const
 	{
+		if (Name.IsEmpty()) return;
 		const FVector2f Whole = PictureSize(Name), Inside = Whole - FVector2f(104, 104);
 		if (Inside.X <= 4.f || Inside.Y <= 4.f) { Image(Name, At, Size, Tint, Degrees); return; }
 		const FVector2f K = Size / Inside;
@@ -178,6 +179,7 @@ namespace Sign
 
 	void FPainter::Standing(const FString& Name, FVector2f At, FVector2f Box, const FLinearColor& Tint) const
 	{
+		if (Name.IsEmpty()) return;
 		const FVector2f S = PictureSize(Name);
 		const float K = FMath::Min(Box.X / S.X, Box.Y / S.Y);
 		Image(Name, FVector2f(At.X + (Box.X - S.X * K) * .5f, At.Y + Box.Y - S.Y * K), S * K, Tint);
