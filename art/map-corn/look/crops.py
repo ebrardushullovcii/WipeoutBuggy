@@ -28,7 +28,7 @@ class Leafy:
         me.color_attributes.active_color = a; me.color_attributes.render_color_index = 0; me.normals_split_custom_set_from_vertices([tuple(n) for n in s.n]); me.update(); me.use_fake_user = True; return me
 
 
-SOIL, STEM, LEAF, SUN, TIP, COB, SILK = '9a7426', 'c9a236', 'd6ae38', 'f0c140', 'ffd95e', 'ffb21e', 'e8784a'   # gold down to the foot, so near corn is as bright as the closed field far away
+SOIL, STEM, LEAF, SUN, TIP, COB, SILK = 'b08c30', 'd2b03e', 'dcb83f', 'edc343', 'ffd95e', 'ffb21e', 'e8784a'   # gold down to the foot, so near corn is as bright as the closed field far away
 H = 1.5
 
 
@@ -37,7 +37,7 @@ def stand(k, seed=1):
     q = Leafy(seed); r = q.r
     if k == 2:                                                               # twelve triangles: four sides and a top of two roofs along the rows
         a, b, h = 1.5, .5, H
-        low, mid, top = SOIL, mix(LEAF, SOIL, .2), mix(LEAF, SUN, .6); P = [(-a, -a), (a, -a), (a, a), (-a, a)]
+        low, mid, top = SOIL, mix(LEAF, SUN, .2), SUN; P = [(-a, -a), (a, -a), (a, a), (-a, a)]
         for i in range(4): (x, y), (u, v) = P[i], P[(i + 1) % 4]; q.face([(x, y, -.4), (u, v, -.4), (u, v, h * .72), (x, y, h * .72)], [low, low, mid, mid], [0, 0, .5, .5], .55, (0, 0, .5))
         for i in range(4): (x, y), (u, v) = P[i], P[(i + 1) % 4]; q.face([(x, y, h * .72), (u, v, h * .72), (0, 0, h * .97)], [mid, mid, top], [.5, .5, .8], .8, (0, 0, 0))
         return q
