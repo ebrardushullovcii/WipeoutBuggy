@@ -91,6 +91,9 @@ namespace SpeedCountLocal
 		const bool bNanite = M->HasValidNaniteData(); // Unreal picks those triangles itself, and draws them without an order per part
 		const FBoxSphereBounds Box = M->GetBounds();
 		const bool bShadow = Part.CastShadow != 0;
+		// A part can say which lighter version is drawn, or the first one that may be. Unreal obeys that before it looks at the distance.
+		const int32 Levels = FMath::Max(M->GetNumLODs(), 1), Forced = FMath::Min(Part.ForcedLodModel, Levels);
+		const int32 Least = FMath::Clamp(Part.bOverrideMinLOD ? Part.MinLOD : M->GetMinLODIdx(), 0, Levels - 1);
 		const double EndCull = Many && Many->InstanceEndCullDistance > 0 ? double(Many->InstanceEndCullDistance) : Part.CachedMaxDrawDistance > 0.f ? double(Part.CachedMaxDrawDistance) : 0.0;
 		uint32 Seen = 0, Shadows = 0;
 		int32 Live = 0;
@@ -106,7 +109,7 @@ namespace SpeedCountLocal
 			const bool bSeen = View.InFrustum(Middle, float(Radius));
 			bInView |= bSeen;
 			if (bNanite) return;
-			const int32 Lod = Level(*M, Radius, Far, View);
+			const int32 Lod = Forced > 0 ? Forced - 1 : FMath::Max(Level(*M, Radius, Far, View), Least);
 			if (bSeen) { Seen |= 1u << Lod; Triangles += M->GetNumTriangles(Lod); }
 			if (bShadow && View.InViewOrShadow(Middle, float(Radius), float(Radius * 2.0))) Shadows |= 1u << Lod;
 		};
@@ -278,6 +281,9 @@ FSpeedCount::FRow FSpeedCount::Now(UWorld* World, TMap<FName, FRow>* ByOwner)
 			if (const UStaticMeshComponent* Solid = Cast<UStaticMeshComponent>(Shown)) { if (!CountMesh(*Solid, View, Mine, bInView)) continue; }
 			else CountOther(*Shown, View, Mine, bInView);
 			Mine.N[Parts] += 1;
+			// What may move is sent to the graphics card by itself whenever it does, and its shadow can't be kept from the last picture
+			if (Shown->Mobility == EComponentMobility::Movable) Mine.N[MovableParts] += 1;
+			if (Shown->IsSimulatingPhysics()) Mine.N[Bodies] += 1;
 			if (bInView) for (int32 i = 0, Count = Shown->GetNumMaterials(); i < Count; ++i) if (const UMaterialInterface* Paint = Shown->GetMaterial(i)) Paints.Add(Paint);
 		}
 		if (!Paints.IsEmpty())
@@ -313,8 +319,8 @@ double FSpeedCount::LoadedMb()
 
 FString FSpeedCount::Text(const FRow& Row)
 {
-	return FString::Printf(TEXT("%.0f draw orders (%.0f for shadows), %.0f parts drawn of %.0f in use, %.0f groups with %.0f instances, %.0f actors and %.0f parts tick, %.0fk triangles, %.0f lights, %.0f MB of pictures in view"),
-		Row.N[DrawOrders], Row.N[ShadowOrders], Row.N[DrawnParts], Row.N[Parts], Row.N[Groups], Row.N[Instances], Row.N[TickingActors], Row.N[TickingParts], Row.N[Triangles] / 1000.0, Row.N[Lights], Row.N[PictureMb]);
+	return FString::Printf(TEXT("%.0f draw orders (%.0f for shadows), %.0f parts drawn of %.0f in use, %.0f of them may move and %.0f fall and roll, %.0f groups with %.0f instances, %.0f actors and %.0f parts tick, %.0fk triangles, %.0f lights, %.0f MB of pictures in view"),
+		Row.N[DrawOrders], Row.N[ShadowOrders], Row.N[DrawnParts], Row.N[Parts], Row.N[MovableParts], Row.N[Bodies], Row.N[Groups], Row.N[Instances], Row.N[TickingActors], Row.N[TickingParts], Row.N[Triangles] / 1000.0, Row.N[Lights], Row.N[PictureMb]);
 }
 
 void FSpeedCount::Begin(const ASpeedTest::FSceneInfo& Scene)
@@ -345,13 +351,14 @@ void FSpeedCount::End(UWorld* World, const FString& Tag, const ASpeedTest::FScen
 	using namespace SpeedCountLocal;
 	if (Scene.Name != Counting || Rows.IsEmpty()) return;
 	if (Tag != FileTag) { FileTag = Tag; Lines.Reset(); }
-	FRow Usual, Most;
+	FRow Usual, Most, High;
 	TArray<double> List;
 	for (int32 i = 0; i < Num; ++i)
 	{
 		List.Reset();
 		for (const FRow& Row : Rows) { List.Add(Row.N[i]); Most.N[i] = FMath::Max(Most.N[i], Row.N[i]); }
 		Usual.N[i] = Median(List);
+		High.N[i] = List[FMath::Min(List.Num() * 19 / 20, List.Num() - 1)]; // sorted by now: only one sample in twenty needs more
 	}
 	int32 Surfers = 0, Towers = 0;
 	if (TActorIterator<ARoundGame> Round(World); Round)
@@ -367,9 +374,9 @@ void FSpeedCount::End(UWorld* World, const FString& Tag, const ASpeedTest::FScen
 		for (double& Value : Owner.Value.N) Value *= Each;
 		By += FString::Printf(TEXT("%s\"%s\":{%s}"), By.IsEmpty() ? TEXT("") : TEXT(","), *Owner.Key.ToString(), *Json(Owner.Value));
 	}
-	const FString Line = FString::Printf(TEXT("\"%s\":{\"map\":\"%s\",\"item\":\"%s\",\"samples\":%d,\"surfers\":%d,\"towers\":%d,\"counts\":{%s,\"loaded_mb\":%.0f,\"instances_sent\":%.0f,\"groups_rebuilt\":%.1f},\"most\":{%s},\"by_owner\":{%s}}"),
+	const FString Line = FString::Printf(TEXT("\"%s\":{\"map\":\"%s\",\"item\":\"%s\",\"samples\":%d,\"surfers\":%d,\"towers\":%d,\"counts\":{%s,\"loaded_mb\":%.0f,\"instances_sent\":%.0f,\"groups_rebuilt\":%.1f},\"most\":{%s},\"high\":{%s},\"by_owner\":{%s}}"),
 		*Scene.Name.ToString(), *Scene.Map.ToString(), *Thing(Scene.Name).ToString(), Rows.Num(), Surfers, Towers,
-		*Json(Usual), LoadedMb(), Sent / FMath::Max(Frames, 1), Rebuilt / FMath::Max(Frames, 1), *Json(Most), *By);
+		*Json(Usual), LoadedMb(), Sent / FMath::Max(Frames, 1), Rebuilt / FMath::Max(Frames, 1), *Json(Most), *Json(High), *By);
 	Lines.RemoveAll([&](const FString& Old) { return Old.StartsWith(FString::Printf(TEXT("\"%s\":"), *Scene.Name.ToString())); });
 	Lines.Add(Line);
 	Write();
