@@ -2,7 +2,22 @@
 #include "BuggyPawn.h"
 #include "CarModels.h"
 #include "Crowd.h"
+#include "DamFinale.h"
+#include "Endless.h"
+#include "EngineUtils.h"
+#include "HAL/CriticalSection.h"
 #include "KickerAct.h"
+#include "Kismet/GameplayStatics.h"
+#include "LootField.h"
+#include "MergedArt.h"
+#include "MergedTowers.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/OutputDevice.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "Misc/ScopeLock.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
@@ -14,6 +29,50 @@ namespace
 {
 	double R2(double V) { return FMath::RoundToDouble(V * 100) / 100; }
 	TArray<FString> Split(const TCHAR* Key, const TCHAR* Or) { FString S = Or; FParse::Value(FCommandLine::Get(), Key, S); TArray<FString> L; S.ParseIntoArray(L, TEXT("+")); return L; }
+
+	/** Captures errors (and merged-tower asset warnings) logged while each merged tower runs. */
+	class FMergedLogCatcher : public FOutputDevice
+	{
+	public:
+		virtual bool CanBeUsedOnAnyThread() const override { return true; }
+		virtual void Serialize(const TCHAR* InText, ELogVerbosity::Type Verbosity, const FName& Category) override
+		{
+			if (!InText) return;
+			if (Verbosity == ELogVerbosity::Error || Verbosity == ELogVerbosity::Fatal)
+			{
+				FScopeLock Guard(&Lock);
+				++ErrorCount;
+				if (Errors.Num() < 20) Errors.AddUnique(FString::Printf(TEXT("[%s] %s"), *Category.ToString(), InText));
+			}
+			else if (Verbosity == ELogVerbosity::Warning
+				&& (FCString::Stristr(InText, TEXT("Merged")) || FCString::Stristr(InText, TEXT("Screens: no picture")) || FCString::Stristr(InText, TEXT("Ensure"))))
+			{
+				FScopeLock Guard(&Lock);
+				if (Warnings.Num() < 20) Warnings.AddUnique(FString::Printf(TEXT("[%s] %s"), *Category.ToString(), InText));
+			}
+		}
+
+		void ResetCase()
+		{
+			FScopeLock Guard(&Lock);
+			ErrorCount = 0;
+			Errors.Reset();
+			Warnings.Reset();
+		}
+
+		void Snapshot(int32& OutCount, TArray<FString>& OutErrors, TArray<FString>& OutWarnings)
+		{
+			FScopeLock Guard(&Lock);
+			OutCount = ErrorCount;
+			OutErrors = Errors;
+			OutWarnings = Warnings;
+		}
+
+	private:
+		FCriticalSection Lock;
+		int32 ErrorCount = 0;
+		TArray<FString> Errors, Warnings;
+	};
 }
 
 ATowerTest::ATowerTest()
@@ -51,7 +110,20 @@ void ATowerTest::Tick(float Dt)
 	else if (Part == TEXT("film")) Film(Dt);
 	else if (Part == TEXT("tank")) AtTank(Dt);
 	else if (Part == TEXT("smash")) Smash(Dt);
+	else if (Part == TEXT("merged")) Merged(Dt);
 	else { if (Part == TEXT("sites")) Sites(); NextPart(); }
+}
+
+void ATowerTest::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (LogCatcher.IsValid())
+	{
+		if (GLog) GLog->RemoveOutputDevice(LogCatcher.Get());
+		LogCatcher.Reset();
+		FMerged::bAnyRound = Merge.bWasAnyRound;
+		FMerged::bFree = Merge.bWasFree;
+	}
+	Super::EndPlay(Reason);
 }
 
 void ATowerTest::NextPart()
@@ -62,6 +134,26 @@ void ATowerTest::NextPart()
 	Round->bEndlessHealth = true;
 	Car->bAutoDrive = true; Car->AutoInput = FBuggyInput();
 	Healths.Reset(); Hurt.Reset(); Lost = 0.f;
+	if (Part == TEXT("merged"))
+	{
+		Merge.bWasAnyRound = FMerged::bAnyRound; Merge.bWasFree = FMerged::bFree;
+		Merge.Queue.Reset(); Merge.Report.Reset(); Merge.Csv.Reset();
+		const TArray<FString> WantedMerges = Split(TEXT("Merged="), TEXT("all"));
+		if (WantedMerges.IsEmpty() || WantedMerges.ContainsByPredicate([](const FString& Item) { return Item.Equals(TEXT("all"), ESearchCase::IgnoreCase); }))
+			Merge.Queue = MergedTowers::Names();
+		else
+			for (const FString& Item : WantedMerges)
+			{
+				const FName Key(*Item.TrimStartAndEnd());
+				if (MergedTowers::Info(Key).IsSet()) Merge.Queue.Add(Key);
+				else UE_LOG(LogTemp, Error, TEXT("TowerTest merged: unknown merged tower '%s'"), *Item);
+			}
+		Merge.Csv.Add(TEXT("name,display,merged,model,attacks,own_hits,unique_hit,wet,stopped,held,frozen,knocked,lured,killed,own_damage,total_damage,avg_ms,p99_ms,max_ms,split_or_sell,left_after_restart,log_errors"));
+		if (!LogCatcher.IsValid()) { LogCatcher = MakeShared<FMergedLogCatcher>(); if (GLog) GLog->AddOutputDevice(LogCatcher.Get()); }
+		UE_LOG(LogTemp, Display, TEXT("TowerTest: merged (%d tower%s)"), Merge.Queue.Num(), Merge.Queue.Num() == 1 ? TEXT("") : TEXT("s"));
+		StartMerged();
+		return;
+	}
 	Type = Part == TEXT("tank") ? FName("WaterCannon") : Part == TEXT("smash") ? FName("Freezer") : Wanted;
 	// A square where it fits, with room on both sides
 	Site = INDEX_NONE;
@@ -326,8 +418,326 @@ void ATowerTest::Smash(float Dt)
 	else if (Step == 2 && Clock > 4.f) { UE_LOG(LogTemp, Display, TEXT("TowerTest smash: FAILED, the car missed")); NextPart(); }
 }
 
+void ATowerTest::LookMerged(float Yaw, float Back, float Up, float High, float ForwardShift)
+{
+	if (!Tower || !Player()) return;
+	const FVector Mid = Tower->GetActorLocation() + Tower->GetActorRightVector() * ForwardShift + FVector(0, 0, High);
+	const FVector Eye = Tower->GetActorLocation() + FRotator(0, Tower->GetActorRotation().Yaw + 90.f + Yaw, 0).Vector() * Back + FVector(0, 0, Up);
+	Player()->Watch = FTransform((Mid - Eye).Rotation(), Eye);
+}
+
+void ATowerTest::KeepMergedCrowd(int32 Count)
+{
+	if (!Round->Map().Sites.IsValidIndex(Merge.SiteA) || !Round->Map().Roads.IsValidIndex(Merge.Road)) return;
+	const FTowerSite& BaseSite = Round->Map().Sites[Merge.SiteA];
+	const FRoad& Way = Round->Map().Roads[Merge.Road];
+	const float CenterAlong = BaseSite.Near[Merge.Road].Y;
+	static const FName MixWho[] = { "Surfer", "Surfer", "Surfer", "Surfer", "Surfer", "Surfer", "SmallSurfer", "TowerBreaker", "KiteSurfer", "CrowdCarrier", "CarHunter", "Surfer" };
+	for (int32 i = Round->Crowd()->Alive(); i < Count; ++i)
+	{
+		const FName KindName = MixWho[Dice.RandHelper(UE_ARRAY_COUNT(MixWho))];
+		const float HpScale = (KindName == "Surfer" || KindName == "SmallSurfer") ? 700.f : 120.f;
+		Round->Crowd()->Spawn(KindName, Merge.Road, FMath::Clamp(CenterAlong + Dice.FRandRange(-28.f, 10.f), 2.f, Way.Length() - 20.f), Dice.FRandRange(-400.f, 400.f), HpScale, 1.f);
+	}
+}
+
+void ATowerTest::StartMerged()
+{
+	if (++At >= Merge.Queue.Num()) { FinishMerged(); NextPart(); return; }
+	Merge.Current = Merge.Queue[At];
+	const TOptional<FMergeInfo> InfoOpt = MergedTowers::Info(Merge.Current);
+	Merge.DisplayName = InfoOpt ? InfoOpt->DisplayName : Merge.Current.ToString();
+	Merge.SiteA = Merge.SiteB = INDEX_NONE; Merge.Road = 0;
+	Merge.Phase = 1; Merge.ShotIdx = 0; Merge.PauseFrames = 0;
+	Merge.AttackCount = 0; Merge.OwnHits = 0;
+	Merge.PhaseTime = 0.f; Merge.ShotTimer = 0.f; Merge.DamageBefore = 0.f; Merge.OwnDamage = 0.f; Merge.TotalDamage = 0.f;
+	Merge.bMergedOk = Merge.bModelOk = Merge.bAttackShotA = Merge.bAttackShotB = false;
+	Merge.SplitNote = TEXT("not attempted");
+	Healths.Reset();
+	Merge.HitIds.Reset(); Merge.WetIds.Reset(); Merge.StoppedIds.Reset(); Merge.HeldIds.Reset();
+	Merge.FrozenIds.Reset(); Merge.KnockedIds.Reset(); Merge.LuredIds.Reset(); Merge.KilledIds.Reset();
+	Merge.FramesMs.Reset();
+	Tower = nullptr;
+	if (LogCatcher.IsValid()) static_cast<FMergedLogCatcher*>(LogCatcher.Get())->ResetCase();
+
+	Round->Restart();
+	Round->bEndlessHealth = true;
+	Round->bQuiet = true;
+	ALootField::StaySeconds = 0.1f; ALootField::ChestScale = 0.f;
+	Car->bAutoDrive = true; Car->AutoInput = FBuggyInput();
+	if (Player() && Player()->Screens()) Player()->Screens()->SetVisibility(EVisibility::Hidden);
+	// Clear the last wave right away so KeepGoing() enters real endless mode (enabling player-style Sell).
+	Round->SkipTo(Round->WaveCount());
+	Round->StartWave();
+	Round->SkipQueue();
+	Round->Crowd()->Clear();
+}
+
+void ATowerTest::Merged(float Dt)
+{
+	if (Player() && Player()->Screens()) Player()->Screens()->SetVisibility(EVisibility::Hidden);
+	Merge.PhaseTime += Dt;
+
+	if (Merge.Phase == 1)
+	{
+		if (Round->GetPhase() != ERoundPhase::Won && Merge.PhaseTime < 1.5f) return;
+		if (Round->GetPhase() == ERoundPhase::Won) Round->KeepGoing();
+		const TOptional<FMergeInfo> InfoOpt = MergedTowers::Info(Merge.Current);
+		if (!InfoOpt) { RecordMerged(0, 0, 0); StartMerged(); return; }
+
+		// Pick the best pair of dry linked squares where both halves fit and can reach a road.
+		const TArray<FTowerSite>& MapSites = Round->Map().Sites;
+		int32 PickA = INDEX_NONE, PickB = INDEX_NONE;
+		float BestScore = -1e9f;
+		const auto TryPair = [&](int32 FirstIdx, int32 SecondIdx)
+		{
+			if (!Round->Fits(FirstIdx, InfoOpt->From[0]) || !Round->Fits(SecondIdx, InfoOpt->From[1])) return;
+			float NearRoad = 1e9f;
+			for (int32 r = 0; r < MapSites[FirstIdx].Near.Num(); ++r) NearRoad = FMath::Min(NearRoad, MapSites[FirstIdx].Near[r].X);
+			int32 FrontA = 0, BackA = 0, FrontB = 0, BackB = 0;
+			TowerFit::Room(*Round, FirstIdx, InfoOpt->From[0], FrontA, BackA);
+			TowerFit::Room(*Round, SecondIdx, InfoOpt->From[1], FrontB, BackB);
+			const float Score = (NearRoad < 38.f ? 500.f : 0.f) - NearRoad * 4.f + float(FMath::Min(FrontA, BackA) + FMath::Min(FrontB, BackB)) * 6.f + float(FrontA + BackA + FrontB + BackB);
+			if (Score > BestScore) { BestScore = Score; PickA = FirstIdx; PickB = SecondIdx; }
+		};
+		for (int32 i = 0; i < MapSites.Num(); ++i)
+		{
+			if (!MapSites[i].Group || !ADamFinale::IsDry(*Round, i)) continue;
+			for (int32 k = i + 1; k < MapSites.Num(); ++k)
+			{
+				if (MapSites[k].Group != MapSites[i].Group || !ADamFinale::IsDry(*Round, k)) continue;
+				if (FVector::Dist2D(MapSites[i].Where, MapSites[k].Where) > 2236.) continue;
+				if (SiteId && MapSites[i].Id != SiteId && MapSites[k].Id != SiteId) continue;
+				TryPair(i, k);
+				TryPair(k, i);
+			}
+		}
+
+		Merge.SiteA = PickA; Merge.SiteB = PickB;
+		Merge.bModelOk = FMergedArt::Has(Merge.Current);
+		if (PickA == INDEX_NONE || PickB == INDEX_NONE)
+		{
+			UE_LOG(LogTemp, Error, TEXT("TowerTest merged: no dry linked pair fits %s"), *Merge.Current.ToString());
+			Merge.Phase = 5; Merge.PauseFrames = 0;
+			return;
+		}
+
+		Round->Xp = 100000;
+		ATowerActor* HalfA = Round->Build(PickA, InfoOpt->From[0]);
+		ATowerActor* HalfB = Round->Build(PickB, InfoOpt->From[1]);
+		if (HalfA) while (HalfA->Tier[0] < 6 && Round->PayUpgrade(*HalfA, 0)) {}
+		if (HalfB) while (HalfB->Tier[0] < 6 && Round->PayUpgrade(*HalfB, 0)) {}
+		// Ready is still False while judging, so allow the merge offer while keeping the real MergeXp price.
+		FMerged::bAnyRound = true; FMerged::bFree = false;
+		const int32 XpWas = Round->Xp;
+		const int32 Cost = MergedTowers::Price(*Round);
+		const bool bBought = HalfA && HalfB && MergedTowers::Buy(*Round, *HalfA);
+		Tower = HalfA ? MergedTowers::Whole(*Round, *HalfA) : nullptr;
+		Merge.bMergedOk = bBought && Tower != nullptr && Round->Xp == XpWas - Cost;
+		if (!Merge.bMergedOk || !Tower)
+		{
+			UE_LOG(LogTemp, Error, TEXT("TowerTest merged: %s failed to merge on squares %d and %d"), *Merge.Current.ToString(), MapSites[PickA].Id, MapSites[PickB].Id);
+			Merge.Phase = 5; Merge.PauseFrames = 0;
+			return;
+		}
+
+		Merge.Road = 0;
+		for (int32 r = 1; r < MapSites[PickA].Near.Num(); ++r) if (MapSites[PickA].Near[r].X < MapSites[PickA].Near[Merge.Road].X) Merge.Road = r;
+		// Park behind the tower: out of front shots, close enough for Near() visual details.
+		const FVector CarPos = Tower->GetActorLocation() - Tower->GetActorRightVector() * 3200. + FVector(0, 0, 200);
+		Car->PlaceAt(CarPos, -Tower->GetActorRightVector());
+		Car->AutoInput = FBuggyInput(); Car->AutoInput.Brake = 1.f;
+		Merge.Phase = 2; Merge.PhaseTime = 0.f; Merge.ShotIdx = 0; Merge.ShotTimer = 0.f;
+		return;
+	}
+
+	const float Scale = Merge.Current == "WackyWalter" ? 1.25f : 1.f;
+
+	if (Merge.Phase == 2)
+	{
+		// Three standing views before the crowd arrives.
+		static const float StandYaws[3] = { 24.f, -40.f, 154.f };
+		static const TCHAR* const StandNames[3] = { TEXT("stand_front"), TEXT("stand_side"), TEXT("stand_back") };
+		const int32 ClampIdx = FMath::Min(Merge.ShotIdx, 2);
+		const float DistBack = ClampIdx == 2 ? 4600.f : 4400.f;
+		const float DistUp = ClampIdx == 2 ? 1900.f : 1750.f;
+		LookMerged(StandYaws[ClampIdx], DistBack * Scale, DistUp * Scale, 1200.f * Scale);
+		Merge.ShotTimer += Dt;
+		if (Merge.ShotIdx < 3 && Merge.ShotTimer >= 0.45f && !FScreenshotRequest::IsScreenshotRequested())
+		{
+			Shot(FString::Printf(TEXT("%s_%s"), *Merge.Current.ToString(), StandNames[Merge.ShotIdx]));
+			++Merge.ShotIdx;
+			Merge.ShotTimer = 0.f;
+		}
+		else if (Merge.ShotIdx >= 3 && Merge.ShotTimer >= 0.35f && !FScreenshotRequest::IsScreenshotRequested())
+		{
+			Merge.DamageBefore = Round->News.TowerDamage;
+			Healths.Reset();
+			KeepMergedCrowd(55);
+			LookMerged(20.f, 5000.f * Scale, 2300.f * Scale, 950.f * Scale, 650.f);
+			Merge.Phase = 3; Merge.PhaseTime = 0.f; Merge.ShotTimer = 0.f;
+		}
+		return;
+	}
+
+	if (Merge.Phase == 3)
+	{
+		Merge.FramesMs.Add(FApp::GetDeltaTime() * 1000.f);
+		KeepMergedCrowd(55);
+		const double NowClock = Round->Crowd()->Clock();
+		for (const FSurfer& Surf : Round->Crowd()->Surfers)
+		{
+			float& PrevHp = Healths.FindOrAdd(Surf.Id, Surf.Health);
+			if (Surf.Health < PrevHp - 0.01f) { Merge.HitIds.Add(Surf.Id); PrevHp = Surf.Health; }
+			if (Surf.bDead) { Merge.KilledIds.Add(Surf.Id); continue; }
+			if (NowClock < Surf.WetUntil) Merge.WetIds.Add(Surf.Id);
+			if (NowClock < Surf.StopUntil) Merge.StoppedIds.Add(Surf.Id);
+			if (Surf.Mood == ESurferMood::Held) Merge.HeldIds.Add(Surf.Id);
+			if (NowClock < Surf.FrozenUntil) Merge.FrozenIds.Add(Surf.Id);
+			if (Surf.Mood == ESurferMood::Fly || Surf.Mood == ESurferMood::Slide) Merge.KnockedIds.Add(Surf.Id);
+			if (Surf.Lure != 0) Merge.LuredIds.Add(Surf.Id);
+		}
+
+		FMergedAct* Act = Tower && Tower->Character() ? static_cast<FMergedAct*>(Tower->Character()) : nullptr;
+		if (!Merge.bAttackShotA) LookMerged(20.f, 5000.f * Scale, 2300.f * Scale, 950.f * Scale, 650.f);
+		else LookMerged(-30.f, 5200.f * Scale, 2500.f * Scale, 850.f * Scale, 650.f);
+
+		if (Merge.bAttackShotA) Merge.ShotTimer += Dt;
+		if (Act && !Merge.bAttackShotA && Act->IsAttacking() && Act->AttackTime() >= Act->Merge.HitSecond + 0.05f && !FScreenshotRequest::IsScreenshotRequested())
+		{
+			Shot(FString::Printf(TEXT("%s_attack_a"), *Merge.Current.ToString()));
+			Merge.bAttackShotA = true;
+			Merge.ShotTimer = 0.f;
+		}
+		else if (Act && Merge.bAttackShotA && !Merge.bAttackShotB
+			&& ((Act->IsAttacking() && Act->AttackTime() >= Act->Merge.HitSecond + 1.15f) || Merge.ShotTimer >= 1.15f)
+			&& !FScreenshotRequest::IsScreenshotRequested())
+		{
+			Shot(FString::Printf(TEXT("%s_attack_b"), *Merge.Current.ToString()));
+			Merge.bAttackShotB = true;
+		}
+
+		const int32 DoneAttacks = Act ? Act->AttackCount() : 0;
+		const bool bEnough = Merge.PhaseTime >= 11.5f && Merge.bAttackShotA && Merge.bAttackShotB && DoneAttacks >= 2;
+		if ((bEnough || Merge.PhaseTime >= 16.f) && !FScreenshotRequest::IsScreenshotRequested())
+		{
+			if (Act) { Merge.AttackCount = Act->AttackCount(); Merge.OwnHits = Act->OwnHits(); Merge.OwnDamage = Act->OwnDamage(); }
+			Merge.TotalDamage = Round->News.TowerDamage - Merge.DamageBefore;
+			Merge.Phase = 4; Merge.PhaseTime = 0.f; Merge.PauseFrames = 0;
+		}
+		return;
+	}
+
+	if (Merge.Phase == 4)
+	{
+		Round->Crowd()->Clear();
+		FMergedAct* Act = Tower && Tower->Character() ? static_cast<FMergedAct*>(Tower->Character()) : nullptr;
+		ATowerActor* HalfA = Act ? Act->Part(0) : nullptr;
+		ATowerActor* HalfB = Act ? Act->Part(1) : nullptr;
+		AEndless* Endless = AEndless::Of(Round);
+		if (Endless && HalfA && Endless->Sell(*HalfA))
+		{
+			const int32 LeftCount = Round->AllTowers().Num();
+			const bool bPartnerBack = HalfB && Round->AllTowers().Contains(HalfB) && !MergedTowers::Whole(*Round, *HalfB);
+			Merge.SplitNote = FString::Printf(TEXT("sold half (%d left, partner back: %s)"), LeftCount, bPartnerBack ? TEXT("yes") : TEXT("no"));
+		}
+		else if (Tower)
+		{
+			MergedTowers::Split(*Round, *Tower);
+			Merge.SplitNote = FString::Printf(TEXT("split (%d halves left)"), Round->AllTowers().Num());
+		}
+		else Merge.SplitNote = TEXT("nothing to split");
+		Tower = nullptr;
+		Merge.Phase = 5; Merge.PauseFrames = 0;
+		return;
+	}
+
+	if (Merge.Phase == 5)
+	{
+		if (++Merge.PauseFrames < 2) return;
+		Round->Restart();
+		Merge.Phase = 6; Merge.PauseFrames = 0;
+		return;
+	}
+
+	if (Merge.Phase == 6)
+	{
+		if (++Merge.PauseFrames < 2) return;
+		const int32 LeftTowers = Round->AllTowers().Num();
+		int32 LeftActors = 0;
+		for (TActorIterator<ATowerActor> It(GetWorld()); It; ++It) if (IsValid(*It) && !It->IsActorBeingDestroyed()) ++LeftActors;
+		const int32 LeftSurfers = Round->Crowd()->Alive();
+		RecordMerged(LeftTowers, LeftActors, LeftSurfers);
+		StartMerged();
+	}
+}
+
+void ATowerTest::RecordMerged(int32 LeftTowers, int32 LeftActors, int32 LeftSurfers)
+{
+	float AvgMs = 0.f, P99Ms = 0.f, MaxMs = 0.f;
+	if (Merge.FramesMs.Num())
+	{
+		double SumMs = 0.0;
+		for (const float Sample : Merge.FramesMs) SumMs += Sample;
+		TArray<float> SortedMs = Merge.FramesMs;
+		SortedMs.Sort();
+		AvgMs = float(SumMs / SortedMs.Num());
+		P99Ms = SortedMs[FMath::Clamp(FMath::FloorToInt(SortedMs.Num() * 0.99f), 0, SortedMs.Num() - 1)];
+		MaxMs = SortedMs.Last();
+	}
+	int32 ErrCount = 0;
+	TArray<FString> ErrLines, WarnLines;
+	if (LogCatcher.IsValid()) static_cast<FMergedLogCatcher*>(LogCatcher.Get())->Snapshot(ErrCount, ErrLines, WarnLines);
+
+	const FString How = FString::Printf(TEXT("wet %d, stopped %d, held %d, frozen %d, knocked %d, lured %d, wiped out %d"),
+		Merge.WetIds.Num(), Merge.StoppedIds.Num(), Merge.HeldIds.Num(), Merge.FrozenIds.Num(), Merge.KnockedIds.Num(), Merge.LuredIds.Num(), Merge.KilledIds.Num());
+	const int32 LeftTotal = LeftTowers + LeftActors + LeftSurfers;
+	const FString RestartNote = LeftTotal == 0 ? TEXT("clean (0 left)") : FString::Printf(TEXT("LEFT STANDING: %d in list, %d actors, %d surfers"), LeftTowers, LeftActors, LeftSurfers);
+	const FString Summary = FString::Printf(TEXT("%-18s merge=%s model=%s | attacks=%d | hit=%d (merged hits=%d; %s) | dmg=%.0f (merged=%.0f) | frame avg=%.1f p99=%.1f max=%.1f ms | %s | restart=%s | errors=%d"),
+		*Merge.Current.ToString(), Merge.bMergedOk ? TEXT("OK") : TEXT("FAIL"), Merge.bModelOk ? TEXT("yes") : TEXT("no"),
+		Merge.AttackCount, Merge.HitIds.Num(), Merge.OwnHits, *How, Merge.TotalDamage, Merge.OwnDamage,
+		AvgMs, P99Ms, MaxMs, *Merge.SplitNote, *RestartNote, ErrCount);
+	Merge.Report.Add(Summary);
+	for (const FString& E : ErrLines) Merge.Report.Add(TEXT("  ERROR: ") + E);
+	for (const FString& W : WarnLines) Merge.Report.Add(TEXT("  WARN:  ") + W);
+	UE_LOG(LogTemp, Display, TEXT("TowerTest merged: %s"), *Summary);
+
+	const FString EscDisplay = Merge.DisplayName.Replace(TEXT("\""), TEXT("\"\""));
+	const FString EscSplit = Merge.SplitNote.Replace(TEXT("\""), TEXT("\"\""));
+	Merge.Csv.Add(FString::Printf(TEXT("%s,\"%s\",%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.0f,%.0f,%.2f,%.2f,%.2f,\"%s\",%d,%d"),
+		*Merge.Current.ToString(), *EscDisplay, Merge.bMergedOk ? 1 : 0, Merge.bModelOk ? 1 : 0,
+		Merge.AttackCount, Merge.OwnHits, Merge.HitIds.Num(),
+		Merge.WetIds.Num(), Merge.StoppedIds.Num(), Merge.HeldIds.Num(), Merge.FrozenIds.Num(), Merge.KnockedIds.Num(), Merge.LuredIds.Num(), Merge.KilledIds.Num(),
+		Merge.OwnDamage, Merge.TotalDamage, R2(AvgMs), R2(P99Ms), R2(MaxMs), *EscSplit, LeftTotal, ErrCount));
+}
+
+void ATowerTest::FinishMerged()
+{
+	if (Player()) Player()->Watch.Reset();
+	if (Round) Round->bQuiet = false;
+	if (LogCatcher.IsValid())
+	{
+		if (GLog) GLog->RemoveOutputDevice(LogCatcher.Get());
+		LogCatcher.Reset();
+	}
+	FMerged::bAnyRound = Merge.bWasAnyRound;
+	FMerged::bFree = Merge.bWasFree;
+	const FString TxtPath = FPaths::ProjectSavedDir() / FString::Printf(TEXT("TowerTests/%s_merged.txt"), *Tag);
+	const FString CsvPath = FPaths::ProjectSavedDir() / FString::Printf(TEXT("TowerTests/%s_merged.csv"), *Tag);
+	FFileHelper::SaveStringArrayToFile(Merge.Report, *TxtPath);
+	FFileHelper::SaveStringArrayToFile(Merge.Csv, *CsvPath);
+	UE_LOG(LogTemp, Display, TEXT("TowerTest merged: report saved to %s (%d towers)"), *TxtPath, Merge.Queue.Num());
+}
+
 void ATowerTest::Finish()
 {
+	if (LogCatcher.IsValid())
+	{
+		if (GLog) GLog->RemoveOutputDevice(LogCatcher.Get());
+		LogCatcher.Reset();
+		FMerged::bAnyRound = Merge.bWasAnyRound;
+		FMerged::bFree = Merge.bWasFree;
+	}
 	Tape.Stop();
 	UE_LOG(LogTemp, Display, TEXT("TowerTest: done"));
 	SetActorTickEnabled(false);

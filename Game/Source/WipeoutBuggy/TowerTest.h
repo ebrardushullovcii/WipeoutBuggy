@@ -10,6 +10,7 @@ class ABuggyPawn;
 class ARoundController;
 class ARoundGame;
 class ATowerActor;
+class FOutputDevice;
 
 /**
  * Tries out one tower. -TowerTest=sites+ramps+tiers+film  in that order  -Tower=RampTower  -TowerTag=name  -Site=12 (number on the map, otherwise a good one)
@@ -18,6 +19,7 @@ class ATowerActor;
  * tiers   a picture of every tier, with a crowd in front
  * tank    do floods from the water cannon reach surfers who are already at the tank?
  * smash   freezes a boss with Absolute Zero and rams it
+ * merged  builds and merges one (-Merged=CarWash) or all (-Merged=all) merged towers, takes standing and attack pictures, measures hits/damage/frames, sells or splits and restarts
  * film    from the driver's seat.  -Mixes=00+32+62  -TowerVideo=file.mp4 -FFmpeg=...
  * Results go to Saved/TowerTests.
  */
@@ -30,6 +32,7 @@ public:
 	ATowerTest();
 	void Begin(const FString& What);
 	virtual void Tick(float Dt) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
 	struct FCase { FName Car; int32 Tier; float Speed, Off, Turn; int32 Side; };
@@ -47,6 +50,12 @@ private:
 	void Film(float Dt);
 	void AtTank(float Dt);
 	void Smash(float Dt);
+	void Merged(float Dt);
+	void StartMerged();
+	void KeepMergedCrowd(int32 Count);
+	void LookMerged(float Yaw, float Back, float Up, float High, float ForwardShift = 0.f);
+	void RecordMerged(int32 LeftTowers, int32 LeftActors, int32 LeftSurfers);
+	void FinishMerged();
 	/** For those two: health of everyone last frame, and what they lost. */
 	TMap<int32, float> Healths;
 	TSet<int32> Hurt;
@@ -71,6 +80,25 @@ private:
 	FVector From = FVector::ZeroVector;
 	FBuggyLanding Landing;
 	FFilmTape Tape;
+
+	struct FMergedRun
+	{
+		TArray<FName> Queue;
+		TArray<FString> Report, Csv;
+		FName Current = NAME_None;
+		FString DisplayName;
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE, Road = 0;
+		int32 Phase = 0, ShotIdx = 0, PauseFrames = 0;
+		int32 AttackCount = 0, OwnHits = 0;
+		float PhaseTime = 0.f, ShotTimer = 0.f, DamageBefore = 0.f, OwnDamage = 0.f, TotalDamage = 0.f;
+		bool bMergedOk = false, bModelOk = false, bAttackShotA = false, bAttackShotB = false;
+		bool bWasAnyRound = false, bWasFree = false;
+		FString SplitNote;
+		TSet<int32> HitIds, WetIds, StoppedIds, HeldIds, FrozenIds, KnockedIds, LuredIds, KilledIds;
+		TArray<float> FramesMs;
+	};
+	FMergedRun Merge;
+	TSharedPtr<FOutputDevice> LogCatcher;
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TObjectPtr<ABuggyPawn> Car;

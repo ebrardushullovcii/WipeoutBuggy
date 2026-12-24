@@ -418,6 +418,7 @@ void FMergedAct::Attack()
 	if (T.IsKnockedOut()) return;
 	DropRiders();
 	const TArray<FSurfer*> Them = Targets();
+	++Attacks;
 	AttackAt = 0.f; bFlushed = false; bAimFree = true;
 	T.Cooldown = Merge.Every * FMerged::Pause / 100.f;
 	PlayClip("Attack");
