@@ -112,6 +112,8 @@ public:
 	~FSmallSurprises();
 	void Reset(ARoundGame& Game, FRandomStream& Luck);
 	void Advance(ARoundGame& Game, float Dt);
+	/** Asks for the models of this map's surprises, so nothing is missing when one starts. */
+	void Prepare(ARoundGame& Game, FPropArt& Art);
 	void Draw(ARoundGame& Game, FPropArt& Art);
 	/** A round is only written down between two waves, when none of them runs. So this is just what already happened. */
 	void Save(FJsonObject& Into) const;

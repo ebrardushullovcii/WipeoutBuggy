@@ -27,6 +27,8 @@ public:
 	static bool Brings(const UWorld* World);
 	/** A set of props that was made after the round began, for example with the first handbag: its pieces come in the background too. */
 	static void Join(FPropArt& Art, const UWorld* World);
+	/** The level has shown nothing yet, and the switch LoadBeforeStart says that this is the time to wait for files. */
+	static bool IsOpening(const UWorld* World);
 	/** This piece is wanted soon, so it comes before the others. False if there is no round to bring it. */
 	static bool Soon(FPropArt& Art, FName Piece, const FString& Mesh, const UWorld* World);
 	/** Two towers are about to merge. Where merging is allowed, everything for it is here already. Saved games and tests merge without that, and then this fetches the tower and all it throws at once, instead of one by one in the seconds after. */

@@ -141,6 +141,8 @@ void ARoundGame::BeginPlay()
 	{ const FLoadBook::FStep Its(TEXT("surprises")); GetWorld()->SpawnActor<ASurprises>()->Setup(this); }
 	{ const FLoadBook::FStep Its(TEXT("everything ahead")); RoundPreload::Warmup(*this); }
 	{ const FLoadBook::FStep Its(TEXT("start of the round")); Restart(); }
+	// Otherwise they ask for their models in the first picture.
+	if (ASurprises* Extra = ASurprises::Of(this); Extra && Weapons && FRoundArt::IsOpening(GetWorld())) Extra->Prepare(Weapons->Art());
 }
 
 void ARoundGame::TakeCar()

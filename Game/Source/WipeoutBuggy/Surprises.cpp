@@ -76,6 +76,12 @@ void ASurprises::Advance(float Dt)
 	Hats.Advance(*Round);
 }
 
+void ASurprises::Prepare(FPropArt& Art)
+{
+	NewRound();
+	Small.Prepare(*Round, Art);
+}
+
 void ASurprises::Draw(FPropArt& Art)
 {
 	NewRound();

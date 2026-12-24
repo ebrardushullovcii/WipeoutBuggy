@@ -6,6 +6,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "RoundArt.h"
 #include "RoundPreload.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -63,7 +64,9 @@ void FWildArt::Need(const TArray<FName>& Names)
 	}
 	for (const FName N : Coming) for (int32 L = 0; L < Pieces[N].Levels; ++L)
 		if (FString Pkg, Rest; Path(N, L).Split(TEXT("."), &Pkg, &Rest) && FPackageName::DoesPackageExist(Pkg)) Paths.Emplace(Path(N, L));
-	if (Paths.Num()) Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
+	if (Paths.IsEmpty()) return;
+	Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
+	if (Loading && Owner && FRoundArt::IsOpening(Owner->GetWorld())) Loading->WaitUntilComplete();
 }
 
 void FWildArt::Make(FName Name, FPiece& P)

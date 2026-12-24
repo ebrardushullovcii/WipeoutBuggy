@@ -170,7 +170,7 @@ void FSmallSurprises::Advance(ARoundGame& Game, float Dt)
 	++Done;
 }
 
-void FSmallSurprises::Draw(ARoundGame& Game, FPropArt& Art)
+void FSmallSurprises::Prepare(ARoundGame& Game, FPropArt& Art)
 {
 	if (!bWildAsked && Host.IsValid()) { bWildAsked = true; bWild = Wild.Setup(Host.Get()); }
 	for (int32 i = 0; i < (int32)ESmall::Num; ++i)
@@ -180,6 +180,11 @@ void FSmallSurprises::Draw(ARoundGame& Game, FPropArt& Art)
 		if (bHas && !bArt[i] && All[i]->Map() == Game.MapName()) All[i]->Need(Art, Wild);
 		bArt[i] = bHas;
 	}
+}
+
+void FSmallSurprises::Draw(ARoundGame& Game, FPropArt& Art)
+{
+	Prepare(Game, Art);
 	if (!bWild) return;
 	Wild.Begin();
 	if (FSmallSurprise* It = Now()) It->Draw(Game, Art, Wild);
