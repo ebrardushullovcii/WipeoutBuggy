@@ -726,6 +726,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bHideEmptyPools = bOn;
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
+			FPropArt::bFastPath = bOn;
+			AArsenal::bDrawFast = bOn;
+			FViewCull::bWorldFast = bOn;
 			SetTankStaticNow(bOn);
 			SetBuggyCleanNow(bOn);
 			FInstancePool::bPoolSleep = bOn;
@@ -764,6 +767,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bHideEmptyPools = bOn;
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
+			FPropArt::bFastPath = bOn;
+			AArsenal::bDrawFast = bOn;
+			FViewCull::bWorldFast = bOn;
 			SetTankStaticNow(bOn);
 			SetBuggyCleanNow(bOn);
 			FInstancePool::bPoolSleep = bOn;
@@ -864,6 +870,14 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("TankStatic", TEXT("OPT: Keep 44 still water-tank shell parts Static for shadow cache"),
 		{ { TEXT("Static shell"), 1.f }, { TEXT("All 73 movable, as before"), 0.f } },
 		[SetTankStaticNow](float V) { SetTankStaticNow(V > 0.5f); });
+
+	AddOpt("WeaponsDrawFast", TEXT("OPT: Fast weapon draw (cached prop bounds, view cull, boss list, 3-pt shadows)"),
+		{ { TEXT("Fast weapon draw"), 1.f }, { TEXT("As before"), 0.f } },
+		[](float V) { const bool bOn = V > 0.5f; FPropArt::bFastPath = bOn; AArsenal::bDrawFast = bOn; });
+
+	AddOpt("NatureWorldFast", TEXT("OPT: Cached world actor lookups & batched bird/leaf updates"),
+		{ { TEXT("Cached & batched"), 1.f }, { TEXT("Per-frame scans, as before"), 0.f } },
+		[](float V) { FViewCull::bWorldFast = V > 0.5f; });
 
 	AddOpt("BuggyClean", TEXT("OPT: Buggy overlaps off & Driver skeletal URO (30 Hz)"),
 		{ { TEXT("Clean (no overlaps + 30 Hz Driver)"), 1.f }, { TEXT("As before"), 0.f } },

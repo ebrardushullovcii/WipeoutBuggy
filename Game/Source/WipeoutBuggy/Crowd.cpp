@@ -374,7 +374,7 @@ void ACrowd::MeasureRoads()
 
 void ACrowd::Clear()
 {
-	Surfers.Reset(); Bosses.Reset(); IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
+	Surfers.Reset(); Bosses.Reset(); bHasDyingBoss = false; IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
 	Attractions.Reset(); NextAttraction = 1;
 	Guesses.Reset(); GuessedFor = 0;
 	Widest = 1.f;
@@ -635,12 +635,12 @@ void ACrowd::Advance(float Dt)
 		Special.Advance(Dt);
 		Fresh.Advance(Dt);
 	}
-	Swinging = 0; Widest = 1.f; Bosses.Reset();
+	Swinging = 0; Widest = 1.f; Bosses.Reset(); bHasDyingBoss = false;
 	for (int32 i = 0; i < Surfers.Num(); ++i)
 	{
 		const FSurfer& S = Surfers[i];
 		if (S.bSwinging && S.bSwingAtCar) ++Swinging;
-		if (S.bDead) continue;
+		if (S.bDead) { if (S.Info->bBoss) bHasDyingBoss = true; continue; }
 		if (S.Info->bBoss) Bosses.Add(i); else Widest = FMath::Max(Widest, Kind(S).Wide);
 	}
 	const int32 Count = Surfers.Num();
