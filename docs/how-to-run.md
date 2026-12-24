@@ -298,7 +298,7 @@ Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `B
 
 ## Compare two looks in a video
 
-`.\Compare-Looks.ps1` films the same 8 seconds on the coast with Ultra and with Fast, and joins both into one video with each look's frame rate on it. `-Scenes maps`, `races` or `fights` films more, and `-Looks 'Now: Ultra; No bloom: Ultra, r.BloomQuality=0'` compares any picture quality, speed switch, console setting, rule or F1 line. No window, no sound, one game at a time. The results are in `Game\Saved\Looks`. See [compare-looks.md](compare-looks.md).
+`.\Compare-Looks.ps1` films the same 8 seconds on the coast with Ultra and with Fast, and joins both into one video with each look's frame rate on it. `-Scenes maps`, `races` or `fights` films more, and `-Looks 'Now: Ultra; No bloom: Ultra, r.BloomQuality=0'` compares any picture quality, speed switch, console setting, rule or F1 line. No window, no sound, one game at a time. The results are in `Game\Saved\Looks`: the video, each look alone, and a real screenshot of each look that the video is checked against, so a soft video can't pass for a soft look. See [compare-looks.md](compare-looks.md).
 
 ## Look at things without playing
 

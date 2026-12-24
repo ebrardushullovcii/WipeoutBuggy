@@ -44,6 +44,7 @@ QUALITY = {'low': 0, 'medium': 1, 'high': 2, 'ultra': 3, 'fast': 2}
 QUALITY_GROUPS = ['ViewDistance', 'AntiAliasing', 'Shadow', 'GlobalIllumination', 'Reflection', 'PostProcess', 'Texture',
                   'Effects', 'Foliage', 'Shading', 'Landscape']
 
+META = re.compile(r'SpeedTestMeta: .*?viewport=(\d+)x(\d+) .*?r\.ScreenPercentage=(-?[\d.]+)')
 RESULT = re.compile(r'SpeedTest (\S+): (\d+) frames in ([\d.]+) s \| avg ([\d.]+) fps \(([\d.]+) ms\) \| 1% ([\d.]+) fps(?:.*?\| gpu ([\d.]+)/[\d.]+/[\d.]+)?')
 running = []  # the games this script started and hasn't seen end yet
 
@@ -68,6 +69,8 @@ class Look:
         self.tables = {}         # 'rules' or 'race_rules' -> {row: value}
         self.f1 = {}             # key of an F1 line -> value
         self.film = self.fps = self.note = None
+        self.real = {}           # scene -> the real screenshot of the film's middle picture
+        self.render = None       # (percent, width, height) the game rendered at, if its log says so
 
     def changes_play(self):
         return bool(self.tables)
@@ -301,7 +304,9 @@ def film_pass(look, opts, front, is_editor, scenes, look_args, commands, work):
     width, height = opts.size
     args = base_arguments(opts, is_editor, scenes, width, height) + [
         '-benchmark', '-UseFixedTimeStep', f'-FPS={opts.fps}', f'-SpeedSeconds={opts.seconds:g}', f'-SpeedTag=looks-{look.slug}-film',
-        f'-SpeedVideo={clip}', f'-FFmpeg={opts.ffmpeg}', f'-FilmCrf={opts.crf}', f'-abslog={log}'] + look_args
+        f'-SpeedVideo={clip}', f'-FFmpeg={opts.ffmpeg}', f'-FilmCrf={opts.crf}', f'-FilmStill={still_frame(opts)}', f'-abslog={log}'] + look_args
+    if opts.crf == 0:
+        args.append('-FilmColour=full')   # the raw film keeps everything, so only the finished video costs any sharpness
     if commands:
         args.append('-ExecCmds=' + ', '.join(commands))
     command = front + args
@@ -322,8 +327,37 @@ def film_pass(look, opts, front, is_editor, scenes, look_args, commands, work):
             clips[scene] = file
     if not clips:
         raise Problem(f'Filming "{look.label}" made no video. Its log: {log}')
+    for scene, file in clips.items():
+        check_film(opts, look, scene, file)
+        real = os.path.splitext(file)[0] + '.still.bmp'
+        if os.path.isfile(real):
+            look.real[scene] = real
+    meta = META.search(text)
+    if meta and float(meta.group(3)) > 0:
+        percent = float(meta.group(3))
+        look.render = (percent, round(int(meta.group(1)) * percent / 100), round(int(meta.group(2)) * percent / 100))
+        if abs(percent - 100) > 0.5:
+            print(f'  this look renders at {percent:.0f}% of the size ({look.render[1]}x{look.render[2]}) and the game scales that up. It belongs to the look.')
     print(f'  filmed {len(clips)} of {len(scenes)} in {took:.0f} s')
     return clips
+
+
+def still_frame(opts):
+    """The film's middle picture, which the game also saves as it is."""
+    return int(opts.seconds * opts.fps / 2)
+
+
+def check_film(opts, look, scene, file):
+    """A film that isn't at the asked size or rate would be scaled somewhere on the way, and a comparison of sharpness is worth nothing then."""
+    width, height, _, rate, frames = clip_facts(opts, file)
+    if (width, height) != tuple(opts.size):
+        raise Problem(f'The game filmed "{look.label}" in {scene} at {width}x{height}, not at {opts.size[0]}x{opts.size[1]}. '
+                      f'Its window didn\'t get the full size: is the screen smaller than that, or scaled by Windows? Film at a --size the screen holds.')
+    if rate and abs(rate - opts.fps) > 0.01:
+        raise Problem(f'The film of "{look.label}" in {scene} has {rate:g} pictures a second, not {opts.fps}. The fixed time step didn\'t take.')
+    wanted = round(opts.seconds * opts.fps)
+    if frames and abs(frames - wanted) > 2:
+        print(f'  note: the film of {scene} has {frames} pictures, {wanted} were expected')
 
 
 def fps_pass(look, opts, front, is_editor, scenes, look_args, commands, work):
@@ -374,20 +408,25 @@ def ffmpeg_run(opts, args, cwd, what):
         raise Problem(f'ffmpeg could not {what}: {done.stderr.strip()[-600:]}')
 
 
-def clip_size(opts, file):
-    """Width, height and seconds of a film, read from what ffmpeg says about it."""
+def clip_facts(opts, file):
+    """Width, height, seconds, pictures a second and number of pictures of a film, read from what ffmpeg says about it."""
     text = subprocess.run([opts.ffmpeg, '-hide_banner', '-i', file], capture_output=True, text=True).stderr
-    size = re.search(r'Video:.*?\b(\d{2,5})x(\d{2,5})\b', text)
+    video = re.search(r'Video:.*', text)
+    size = re.search(r'\b(\d{2,5})x(\d{2,5})\b', video.group(0)) if video else None
     length = re.search(r'Duration: (\d+):(\d+):([\d.]+)', text)
     if not size or not length:
         raise Problem(f'{file} is not a film ffmpeg can read')
-    return int(size.group(1)), int(size.group(2)), int(length.group(1)) * 3600 + int(length.group(2)) * 60 + float(length.group(3))
+    seconds = int(length.group(1)) * 3600 + int(length.group(2)) * 60 + float(length.group(3))
+    found = re.search(r'([\d.]+) fps', video.group(0))
+    rate = float(found.group(1)) if found else 0.0
+    return int(size.group(1)), int(size.group(2)), seconds, rate, round(seconds * rate)
 
 
 def film_codec(opts):
     """Close to lossless, because these films are there to judge sharpness. A fast fight with grass, water and a crowd falls apart at the usual
     settings, and looked like 720p. So: the processor's slow preset, no ceiling on the bitrate. About 40 to 80 Mbit/s for a wild scene, which every player shows."""
-    return ['-c:v', 'libx264', '-preset', 'slow', '-crf', str(opts.final_crf), '-threads', '4', '-pix_fmt', 'yuv420p']
+    return ['-c:v', 'libx264', '-preset', 'slow', '-crf', str(opts.final_crf), '-threads', '4', '-pix_fmt', 'yuv444p' if opts.colour == 'full' else 'yuv420p',
+            '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']  # as the game's films say it, so players don't guess
 
 
 def find_font(opts):
@@ -425,6 +464,8 @@ def find_ffmpeg(given):
 def label_text(look, scene, first):
     """What stands on a look's part of the picture: its name, and its frame rate (+ GPU ms) if measured."""
     lines = [look.label]
+    if look.render and abs(look.render[0] - 100) > 0.5:
+        lines[0] += f'  (renders at {look.render[0]:.0f}%: {look.render[1]}x{look.render[2]})'
     if look.fps and scene in look.fps:
         fps, low, gpu = look.fps[scene]
         if gpu is not None:
@@ -441,7 +482,10 @@ def label_text(look, scene, first):
 def join(opts, scene, looks, work, out, font, codec):
     """One video of a scene: the parts named in --layout, one after the other."""
     count = len(looks)
-    width, height, seconds = clip_size(opts, looks[0].film[scene])
+    width, height, seconds = clip_facts(opts, looks[0].film[scene])[:3]
+    frames = [clip_facts(opts, look.film[scene])[4] for look in looks]
+    where = {}   # look number -> (first picture, x, y, width, height) of a part of the video that shows it unscaled
+    start = 0
     layouts = opts.layout if count > 1 else ['turns']
     uses = len(layouts)
     # Texts and the font lie next to the films and are named without their folder: a filter then needs no escaping, on any system.
@@ -476,6 +520,9 @@ def join(opts, scene, looks, work, out, font, codec):
             lines = ','.join(f'drawbox=x={strip * i - 1}:y=0:w=3:h={height}:color=white@0.9:t=fill' for i in range(1, count))
             chains.append(''.join(f'[s{k}_{i}]' for i in range(count)) + f'hstack=inputs={count}:shortest=1,{lines}[p{k}]')
             parts.append(f'[p{k}]')
+            for i in range(count):
+                where.setdefault(i, (start, strip * i, 0, strip if i < count - 1 else width - strip * (count - 1), height))
+            start += min(frames)
         elif name == 'side':
             # Whole pictures next to each other, smaller. Good for the overall impression, not for details.
             w = width // count // 2 * 2
@@ -484,11 +531,14 @@ def join(opts, scene, looks, work, out, font, codec):
                 chains.append(f'[in{i}x{k}]scale={w}:{h}:flags=lanczos,setsar=1,{label(i, w)}[s{k}_{i}]')
             chains.append(''.join(f'[s{k}_{i}]' for i in range(count)) + f'hstack=inputs={count}:shortest=1,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[p{k}]')
             parts.append(f'[p{k}]')
+            start += min(frames)
         else:
             # One after the other at full size.
             for i in range(count):
                 chains.append(f'[in{i}x{k}]{label(i, width)}[s{k}_{i}]')
                 parts.append(f'[s{k}_{i}]')
+                where[i] = (start, 0, 0, width, height)   # the whole picture beats a strip
+                start += frames[i]
     chains.append(''.join(parts) + f'concat=n={len(parts)}:v=1:a=0[out]')
 
     target = os.path.join(out, f'{scene}.mp4')
@@ -499,11 +549,75 @@ def join(opts, scene, looks, work, out, font, codec):
     still = os.path.join(out, f'{scene}.jpg')
     ffmpeg_run(opts, ['-ss', f'{seconds / 2:.2f}', '-i', os.path.abspath(target), '-frames:v', '1', '-q:v', '3', os.path.abspath(still)], work, f'take a picture of {scene}')
     singles = []
-    for look in looks:
+    for i, look in enumerate(looks):
+        # Each look alone, whole and at full size, made from the raw film in one step like the video above.
         single = os.path.join(out, f'{scene}-{look.slug}.mp4')
-        shutil.copyfile(look.film[scene], single)
+        ffmpeg_run(opts, ['-i', os.path.relpath(look.film[scene], work), '-vf', f'setsar=1,{label(i, width)}'] + codec + ['-movflags', '+faststart', '-an', os.path.abspath(single)], work, f'finish {scene} for {look.label}')
         singles.append(single)
-    return target, still, singles
+    return target, still, singles, where
+
+
+def against_real(opts, scene, looks, where, work, out, font):
+    """Holds the finished video against the real screenshots the game saved of the same moment. Gives back each look's real picture
+    and how close the video comes to it, and writes <scene>-check.png: a piece of each at full size, the real picture left, the video right."""
+    target = os.path.abspath(os.path.join(out, f'{scene}.mp4'))
+    pictures, close, rows, inputs = [], [], [], []
+    for i, look in enumerate(looks):
+        real = look.real.get(scene)
+        if not real:
+            pictures.append(None)
+            close.append(None)
+            continue
+        picture = os.path.join(out, f'{scene}-{look.slug}.png')
+        ffmpeg_run(opts, ['-i', os.path.abspath(real), '-frames:v', '1', '-update', '1', os.path.abspath(picture)], work, 'save the real picture')
+        pictures.append(picture)
+        if i not in where:
+            close.append(None)
+            continue
+        first, x, y, w, h = where[i]
+        # Without the label at the top and the white lines between strips, which the real picture doesn't have.
+        x, w, y, h = x + 4, (w - 8) // 2 * 2, y + h * 3 // 10 // 2 * 2, h * 7 // 10 // 2 * 2
+        from_video = (f"select='eq(n,{first + still_frame(opts)})',scale=in_color_matrix=bt709:in_range=tv:flags=accurate_rnd+full_chroma_int,format=bgr24,crop={w}:{h}:{x}:{y}")
+        from_real = f'format=bgr24,crop={w}:{h}:{x}:{y}'
+        measured = []
+        for last in ('', ',format=gray'):   # the whole picture, then its brightness alone, which is what reads as sharp or soft
+            done = subprocess.run([opts.ffmpeg, '-hide_banner', '-i', target, '-i', os.path.abspath(real), '-filter_complex',
+                                   f'[0:v]{from_video}{last}[a];[1:v]{from_real}{last}[b];[a][b]psnr', '-frames:v', '1', '-f', 'null', '-'], cwd=work, capture_output=True, text=True)
+            found = re.search(r'PSNR.*?average:(inf|[\d.]+)', done.stderr)
+            measured.append(None if not found else 99.0 if found.group(1) == 'inf' else round(float(found.group(1)), 1))
+        close.append(tuple(measured) if None not in measured else None)
+        # A piece from the middle at full size for the check picture.
+        pw, ph = min(640, w) // 2 * 2, min(400, h) // 2 * 2
+        px, py = (w - pw) // 2, (h - ph) // 2
+        n = len(rows)
+
+        def named(text, tag):
+            if not font:
+                return 'null'
+            with open(os.path.join(work, f'check{n}{tag}.txt'), 'w', encoding='utf-8', newline='\n') as f:
+                f.write(text)
+            return f'drawtext=fontfile=label.ttf:textfile=check{n}{tag}.txt:expansion=none:fontsize=18:fontcolor=white:x=10:y=10:box=1:boxcolor=black@0.6:boxborderw=6'
+
+        rows.append(f"[{2 * n + 1}:v]{from_real},crop={pw}:{ph}:{px}:{py},{named(look.label + ': the real picture', 'a')}[r{n}];"
+                    f"[{2 * n}:v]{from_video},crop={pw}:{ph}:{px}:{py},{named(look.label + ': the video', 'b')}[v{n}];[r{n}][v{n}]hstack=inputs=2[row{n}]")
+        inputs += ['-i', target, '-i', os.path.abspath(real)]   # the video once per look, so every row finds its own picture in it
+    check = None
+    if rows:
+        check = os.path.join(out, f'{scene}-check.png')
+        graph = ';'.join(rows) + ';' + ''.join(f'[row{n}]' for n in range(len(rows))) + (f'vstack=inputs={len(rows)}[out]' if len(rows) > 1 else 'null[out]')
+        ffmpeg_run(opts, inputs + ['-filter_complex', graph, '-map', '[out]', '-frames:v', '1', '-update', '1', os.path.abspath(check)], work, 'make the check picture')
+    return pictures, close, check
+
+
+def how_close(close, opts):
+    """The two PSNRs in words. The steps come from holding films of this game against its screenshots."""
+    whole, bright = close
+    text = f'against the real picture: brightness {bright:.0f} dB, with colour {whole:.0f} dB. '
+    if bright < 36:
+        return text + 'Visibly softer than the game: lower --final-crf'
+    if whole < 34 and opts.colour != 'full':
+        return text + 'As sharp as the game, but fine coloured points lose colour, because video stores colour at half the size. --colour full keeps them'
+    return text + ('Hard to tell apart' if bright >= 40 else 'Close, fine edges a little softer')
 
 
 # ---------------------------------------------------------------- the whole job
@@ -527,8 +641,9 @@ def read_options():
     p.add_argument('--data', help='the game\'s data folder, for looks that change rules')
     p.add_argument('--ffmpeg', default=os.environ.get('FFMPEG') or 'ffmpeg')
     p.add_argument('--font', help='a .ttf file for the labels')
-    p.add_argument('--crf', type=int, default=4, help='how exact the raw film is, lower is closer to the real picture. 4 is close to lossless, it gets encoded a second time')
+    p.add_argument('--crf', type=int, default=0, help='how exact the raw film is. 0 keeps everything, with colour at full size, and is big: 50 to 80 MB a second. 4 is close to that at a fifth of the size')
     p.add_argument('--final-crf', type=int, default=12, help='how exact the finished film is. 12 is hard to tell from the game, 18 is the usual and too soft for a fight')
+    p.add_argument('--colour', choices=['half', 'full'], default='half', help='full keeps colour at the full size, for thin coloured lines. Plays in VLC, mpv and browsers, not in every player')
     p.add_argument('--timeout', type=float, default=900, help='most seconds for one start of the game')
     p.add_argument('--launcher', help='put before the game\'s command, e.g. "sudo -u ue4 -H"')
     p.add_argument('--extra', help='more arguments for every start of the game')
@@ -584,6 +699,13 @@ def main():
         if free is not None and free < 5:
             raise Problem(f'Only {free:.1f} GB of memory are free, and the game needs about 5. Close something, or pass --force.')
 
+    if not opts.dry_run and not opts.force and opts.crf == 0:
+        # A raw film that keeps everything is big, and all of them lie there until they're joined.
+        need = len(looks) * len(opts.scenes) * opts.seconds * 0.07 * (opts.size[0] * opts.size[1] / (1920 * 1080)) * (opts.fps / 60) * 1.5 + 1
+        free = shutil.disk_usage(out).free / 2 ** 30
+        if free < need:
+            raise Problem(f'The raw films need about {need:.0f} GB in {out} and {free:.0f} GB are free. Film fewer scenes at once, or pass --crf 4, which needs a fifth of that.')
+
     if any(look.changes_play() for look in looks):
         print('Note: a look that changes rules plays differently, so its drive is not exactly the same one.')
     print(f'{len(looks)} looks x {len(opts.scenes)} scenes, {opts.seconds:g} s each at {opts.size[0]}x{opts.size[1]}. One game at a time, {1 if opts.no_fps else 2} starts per look.')
@@ -610,14 +732,17 @@ def main():
             missing += 1
             print(f'{scene}: left out, because not every look has a film of it. Is its level built?')
             continue
-        target, still, singles = join(opts, scene, looks, work, out, font, codec)
-        entry = {'scene': scene, 'video': target, 'picture': still, 'looks': []}
+        target, still, singles, where = join(opts, scene, looks, work, out, font, codec)
+        pictures, close, check = against_real(opts, scene, looks, where, work, out, font)
+        entry = {'scene': scene, 'video': target, 'picture': still, 'check_picture': check, 'looks': []}
         print(f'\n{scene}')
-        for look, single in zip(looks, singles):
+        for look, single, picture, db in zip(looks, singles, pictures, close):
             fps, low, gpu = (look.fps or {}).get(scene, (None, None, None))
             first = (looks[0].fps or {}).get(scene, (None, None, None))[0]
             change = round((fps / first - 1) * 100, 1) if fps and first and look is not looks[0] else None
-            row = {'look': look.label, 'fps': fps, 'slowest_1_fps': low, 'change_percent': change, 'video': single}
+            row = {'look': look.label, 'fps': fps, 'slowest_1_fps': low, 'change_percent': change, 'video': single,
+                   'real_picture': picture, 'video_against_real_picture_db': db[0] if db else None, 'brightness_against_real_picture_db': db[1] if db else None,
+                   'renders_at_percent': look.render[0] if look.render else None}
             if gpu is not None:
                 row['gpu_ms'] = gpu
             entry['looks'].append(row)
@@ -626,7 +751,15 @@ def main():
             else:
                 numbers = 'not measured'
             print(f'  {look.label:<24} {numbers}' + (f'   {change:+.0f}% against {looks[0].label}' if change is not None else ''))
+            if db:
+                print(f'  {"":<24} {how_close(db, opts)}')
         print(f'  Video:   {target}\n  Picture: {still}')
+        if check:
+            print(f'  Check:   {check}  (the real picture left, the video right, at full size)')
+        elif not any(pictures):
+            print('  This build of the game saves no real picture with a film, so the video isn\'t checked against one.')
+        elif 'side' in opts.layout:
+            print('  The side layout scales the pictures, so this video isn\'t checked against the real ones. Add split or turns for that.')
         report['scenes'].append(entry)
     with open(os.path.join(out, 'report.json'), 'w', encoding='utf-8') as f:
         json.dump(report, f, indent=1)

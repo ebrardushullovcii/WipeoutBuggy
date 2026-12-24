@@ -1,0 +1,56 @@
+diff --git a/Game/Source/WipeoutBuggy/FilmTape.cpp b/Game/Source/WipeoutBuggy/FilmTape.cpp
+index 797c33a1..a861ca94 100644
+--- a/Game/Source/WipeoutBuggy/FilmTape.cpp
++++ b/Game/Source/WipeoutBuggy/FilmTape.cpp
+@@ -4,7 +4,9 @@
+ #include "Framework/Application/SlateApplication.h"
+ #include "Misc/App.h"
+ #include "Misc/CommandLine.h"
++#include "Misc/FileHelper.h"
+ #include "Misc/Parse.h"
++#include "Misc/Paths.h"
+ #include "Widgets/SViewport.h"
+ #include <stdio.h>
+ 
+@@ -22,17 +24,29 @@ void FFilmTape::Frame(UWorld* World)
+ 		int32 Crf = 20;
+ 		FParse::Value(FCommandLine::Get(), TEXT("FilmCrf="), Crf);
+ 		Crf = FMath::Clamp(Crf, 0, 40);
++		// -FilmColour=full keeps colour at the picture's full size (yuv444p). The usual video stores it at half the size, which every player shows.
++		FString Colour;
++		FParse::Value(FCommandLine::Get(), TEXT("FilmColour="), Colour);
++		const TCHAR* Format = Colour.Equals(TEXT("full"), ESearchCase::IgnoreCase) ? TEXT("yuv444p") : TEXT("yuv420p");
++		// -FilmStill=120 also saves the film's 120th picture as it left the game, next to the film as <film>.still.bmp. That's the real screenshot a film can be checked against.
++		Still = -1;
++		FParse::Value(FCommandLine::Get(), TEXT("FilmStill="), Still);
++		Count = 0;
++		// Colours are written the way players read an HD film (BT.709) and the film says so. Without that, players guess, and greens and reds come out a little off.
++		const FString Coding = FString::Printf(TEXT("-vf scale=out_color_matrix=bt709:out_range=tv -c:v libx264 -preset veryfast -crf %d -pix_fmt %s -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv"), Crf, Format);
+ #if PLATFORM_WINDOWS
+-		const FString Command = FString::Printf(TEXT("\"\"%s\" -y -loglevel error -f rawvideo -pix_fmt bgra -s %dx%d -r %d -i - -c:v libx264 -preset veryfast -crf %d -pix_fmt yuv420p \"%s\"\""), *FFmpeg, Size.X, Size.Y, Rate, Crf, *File);
++		const FString Command = FString::Printf(TEXT("\"\"%s\" -y -loglevel error -f rawvideo -pix_fmt bgra -s %dx%d -r %d -i - %s \"%s\"\""), *FFmpeg, Size.X, Size.Y, Rate, *Coding, *File);
+ 		Pipe = _wpopen(*Command, L"wb");
+ #else
+ 		// The Mac and Linux film the same way, for comparison films from there.
+-		const FString Command = FString::Printf(TEXT("\"%s\" -y -loglevel error -f rawvideo -pix_fmt bgra -s %dx%d -r %d -i - -c:v libx264 -preset veryfast -crf %d -pix_fmt yuv420p \"%s\""), *FFmpeg, Size.X, Size.Y, Rate, Crf, *File);
++		const FString Command = FString::Printf(TEXT("\"%s\" -y -loglevel error -f rawvideo -pix_fmt bgra -s %dx%d -r %d -i - %s \"%s\""), *FFmpeg, Size.X, Size.Y, Rate, *Coding, *File);
+ 		Pipe = popen(TCHAR_TO_UTF8(*Command), "w");
+ #endif
+ 		if (!Pipe) { UE_LOG(LogTemp, Error, TEXT("Cannot start %s"), *FFmpeg); File.Reset(); return; }
+ 	}
+ 	fwrite(Pixels.GetData(), sizeof(FColor), Pixels.Num(), Pipe);
++	if (Count++ == Still && Pixels.Num() == Size.X * Size.Y)
++		FFileHelper::CreateBitmap(*(FPaths::ChangeExtension(File, TEXT("")) + TEXT(".still.bmp")), Size.X, Size.Y, Pixels.GetData());
+ }
+ 
+ void FFilmTape::Stop()
+diff --git a/Game/Source/WipeoutBuggy/FilmTape.h b/Game/Source/WipeoutBuggy/FilmTape.h
+index 368a47fd..3fd135c6 100644
+--- a/Game/Source/WipeoutBuggy/FilmTape.h
++++ b/Game/Source/WipeoutBuggy/FilmTape.h
+@@ -17,4 +17,5 @@ public:
+ private:
+ 	FString File, FFmpeg;
+ 	FILE* Pipe = nullptr;
++	int32 Count = 0, Still = -1;
+ };

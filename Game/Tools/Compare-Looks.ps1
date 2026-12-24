@@ -13,13 +13,13 @@
 #>
 param([string]$Scenes = 'map_coast', [string]$Looks = 'Ultra; Fast', [string]$Base = 'Ultra', [double]$Seconds = 8, [double]$FpsSeconds = 0,
   [string]$Size = '1920x1080', [int]$Fps = 60, [string]$Layout = 'split,turns', [ValidateSet('auto', 'drive', 'fly')][string]$Camera = 'auto',
-  [string]$Out, [string]$Name = 'last', [string]$Exe, [string]$Data, [string]$Font, [string]$Commands, [string]$Extra, [int]$Crf = 4, [int]$FinalCrf = 12, [int]$Timeout = 900,
+  [string]$Out, [string]$Name = 'last', [string]$Exe, [string]$Data, [string]$Font, [string]$Commands, [string]$Extra, [int]$Crf = 0, [int]$FinalCrf = 12, [ValidateSet('half', 'full')][string]$Colour = 'half', [int]$Timeout = 900,
   [switch]$NoFps, [switch]$Force, [switch]$Keep, [switch]$DryRun,
   [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }), [string]$Engine = $env:UE_ROOT)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $a = @('--scenes', $Scenes, '--looks', $Looks, '--base', $Base, '--seconds', $Seconds.ToString([Globalization.CultureInfo]::InvariantCulture),
-  '--size', $Size, '--fps', $Fps, '--layout', $Layout, '--camera', $Camera, '--name', $Name, '--crf', $Crf, '--final-crf', $FinalCrf, '--timeout', $Timeout, '--ffmpeg', $FFmpeg)
+  '--size', $Size, '--fps', $Fps, '--layout', $Layout, '--camera', $Camera, '--name', $Name, '--crf', $Crf, '--final-crf', $FinalCrf, '--colour', $Colour, '--timeout', $Timeout, '--ffmpeg', $FFmpeg)
 if ($FpsSeconds) { $a += '--fps-seconds', $FpsSeconds.ToString([Globalization.CultureInfo]::InvariantCulture) }
 if ($Exe) { $a += '--exe', $Exe } else { $a += '--engine', (Find-Engine $Engine) }
 if ($Out) { $a += '--out', $Out }
