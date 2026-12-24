@@ -23,6 +23,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Items.h"
 #include "LootField.h"
+#include "MergedTowers.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Profile.h"
@@ -1190,7 +1191,7 @@ bool ARoundGame::PayRepair(ATowerActor& T)
 {
 	if (!T.IsKnockedOut() || FClam::Purse(*this) < RepairPrice(T)) return false;
 	Xp -= RepairPrice(T);
-	T.Repair();
+	if (ATowerActor* Whole = MergedTowers::Whole(*this, T)) Whole->Repair(); else T.Repair();
 	LinkTowers();
 	Noise2D("TowerRepairPaid");
 	return true;
