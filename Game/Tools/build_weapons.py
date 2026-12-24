@@ -1,9 +1,9 @@
 """The art for the car's weapons and loot, baked by bake_props.py and bake_reactions.py. Part of build_content.py, run by build_round.py with its helpers."""
 
 
-def prop_materials(bones, name='M_Prop'):
+def prop_materials(bones, name='M_Prop', near=(170, 230)):
     """Three looks for everything the weapons throw: solid, see-through and flowing water. All bend with the bones in one shared picture.
-    Every picture of movements needs looks of its own, so the items bring another name. Four numbers per piece: the frame, the frame before, how solid it is, and how much it flashes."""
+    Every picture of movements needs looks of its own, so the items bring another name. Near: from how far in front of the camera they start to show, and over how many cm. Four numbers per piece: the frame, the frame before, how solid it is, and how much it flashes."""
     white, out = EAL.load_asset('/Engine/EngineResources/WhiteSquareTexture'), {}
     for kind in ('M_Prop', 'M_PropGlass', 'M_PropWater'):
         m = fresh(kind.replace('M_Prop', name), MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
@@ -35,7 +35,7 @@ def prop_materials(bones, name='M_Prop'):
             g.out(g.mul(g.mul(g.lerp(g.num(1), (base, 'A'), g.scalar('AlphaPainted', 0)), g.scalar('Alpha', .3)), fade), 'OPACITY')
         else:
             m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-            g.out(near_fade(g, 170, 230, fade), 'OPACITY_MASK', 'Result')
+            g.out(near_fade(g, *near, fade), 'OPACITY_MASK', 'Result')
         MEL.recompile_material(m); out[kind] = m
     return out
 
