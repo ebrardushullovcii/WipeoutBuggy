@@ -160,8 +160,12 @@ void FCornField::Show(const FVector& Eye)
 	{
 		// From the nearest edge of the block. The mesh has three levels: whole plants, a few fat spikes, one lump.
 		const float Far = FMath::Max(FVector2f::Distance(B.Middle, FVector2f(Eye.X, Eye.Y)) / 100.f - 14.f, 0.f);
-		const int32 Detail = GCornProbe == 2 ? 3 : Far < Whole ? 1 : GCornProbe == 1 ? 3 : Far < Simple ? 2 : 3;
-		const bool bStanding = bShow && GCornProbe != 4 && !(GCornProbe == 3 && Far >= Whole) && !(GCornProbe == 5 && Far >= Simple);
+		const int32 Ring = Far < Whole ? 1 : Far < Simple ? 2 : 3;
+		// Keep the straw, the same camera and the same plants in the two other rings.
+		const bool bStanding = bShow && !(GCornProbe == 2 && Ring == 1)
+			&& !(GCornProbe == 3 && Ring == 2) && !(GCornProbe == 5 && Ring == 3);
+		const int32 Detail = GCornProbe == 1 && Ring == 2 ? 3 :
+			GCornProbe == 4 && Ring == 1 && Far >= 15.f ? 2 : Ring;
 		if (Detail != B.Detail) { B.Detail = Detail; if (!bPlain) B.Mesh->SetForcedLodModel(Detail); if (B.Straw) B.Straw->SetForcedLodModel(FMath::Min(Detail, 2)); }
 		if (B.Mesh->IsVisible() != bStanding) B.Mesh->SetVisibility(bStanding);
 		if (B.Straw && B.Straw->IsVisible() != bShow) B.Straw->SetVisibility(bShow);
