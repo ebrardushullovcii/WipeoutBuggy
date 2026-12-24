@@ -38,6 +38,11 @@ void FRaceHunt::Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId
 {
 	const FRacer* Me = All.IsValidIndex(PlayerId) ? &All[PlayerId] : nullptr;
 	FollowPlayer(Me, Clock, Dt);
+	// A brand new car takes longer and breaks sooner, so they go easier on it. The faster it gets, the rougher they get.
+	const float Easy = FMath::Clamp(CarTop / FMath::Max(Num(TEXT("HuntCarTop")), 1.f), 0.3f, 1.f);
+	Fight *= FMath::Pow(Easy, 2.5f);
+	// Such a car also corners worse, which theirs don't.
+	Level *= FMath::Pow(Easy, 0.3f);
 	float Middle = 0.f;
 	if (Me) Middle = Me->Spot.S;
 	else { for (const FRacer& X : All) Middle += X.Spot.S; Middle /= FMath::Max(All.Num(), 1); }
@@ -54,7 +59,7 @@ void FRaceHunt::Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId
 		if (bOut && (Me->HitAge < 3.f || bHunted)) ++TookOut;
 		bHurt = bOut || (Me->HitsTaken > SeenHits && Me->Mercy > 0.f);
 		SeenHits = Me->HitsTaken; SeenFalls = Me->Falls; SeenWipeouts = Me->Wipeouts;
-		if (bHurt || Me->Down > 0.f || Me->Fall > 0.f) Break = FMath::Max(Break, Num(TEXT("HuntBreak")));
+		if (bHurt || Me->Down > 0.f || Me->Fall > 0.f) Break = FMath::Max(Break, Num(TEXT("HuntBreak")) / Easy);
 	}
 	const bool bPrey = Me && Fight > 0.f && Break <= 0.f && Clock > Num(TEXT("HuntFrom")) && !Me->State().bSpinning && Along(*Me) > 5.f;
 	// Nobody starts anything right before the finish, where there's no time left to make up for it.
@@ -86,7 +91,7 @@ void FRaceHunt::Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId
 				if (const float Won = Chance > 0.f ? Chance / FMath::Max(X.Brain.Dice.FRand(), 1e-6f) : 0.f; Won > 1.f && Won > Most) { Most = Won; Best = &X; How = Move; }
 			}
 		}
-		if (Best) { Begin(*Best, *Me, How); Next = Num(TEXT("HuntGap")) / FMath::Clamp(Fight, 0.5f, 3.f); }
+		if (Best) { Begin(*Best, *Me, How); Next = Num(TEXT("HuntGap")) / FMath::Clamp(Fight, 0.2f, 3.f); }
 	}
 
 	for (FRacer& X : All) if (!X.bPlayer) SetSpeed(X, Me, Road, Middle, Level, Dt);
@@ -140,11 +145,13 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	// An attack needs that speed now and not on average, so it asks for a little more until it has it.
 	if (H.IsOn()) Top = FMath::Clamp(H.Speed * 1.04f + FMath::Max(H.Speed - Along(X), 0.f), 6.f, Most);
 	// A jump takes the same run-up for everyone, however easy the others take it.
-	if (X.Spot.Cut < 0 && (Road.ToLip(X.Spot.S) < 45.f || Road.GapAt(X.Spot.S, 1.f) >= 0)) Top = FMath::Max(Top, X.CarTop * 0.95f);
+	// And nobody hurries so much that it flies past the bend behind the jump.
+	const bool bRunUp = X.Spot.Cut < 0 && (Road.ToLip(X.Spot.S) < 45.f || Road.GapAt(X.Spot.S, 1.f) >= 0);
+	if (bRunUp) Top = FMath::Clamp(Top, X.CarTop * 0.95f, X.CarTop * 1.05f);
 	X.Top = Top;
 	// Boost is a short push. Behind the player it adds as much as the player's own, ahead of the player only a little.
 	const float More = FMath::Max(X.CarBoost - X.CarTop, 0.f) * FMath::GetMappedRangeValueClamped(FVector2f(-25.f, 0.f), FVector2f(1.f, 0.15f), Me ? Gap : -25.f);
-	X.BoostTop = FMath::Min(Top + (H.IsOn() ? 0.f : More), FMath::Max(Most, Top));
+	X.BoostTop = bRunUp ? Top : FMath::Min(Top + (H.IsOn() ? 0.f : More), FMath::Max(Most, Top));
 }
 
 // ---------------------------------------------------------------- the hunt

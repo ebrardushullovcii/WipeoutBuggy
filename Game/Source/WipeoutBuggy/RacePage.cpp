@@ -89,6 +89,7 @@ namespace RacePage
 		Rule(P, TEXT("How many come after you at once"), TEXT(""), "HuntAtOnce", 1, 1, 7, 0, 1);
 		Rule(P, TEXT("How long you see an attack coming"), TEXT(" s"), "HuntWarn", 0.05, 0.1, 2, 2, 1);
 		Rule(P, TEXT("Your break after a hit or a crash"), TEXT(" s"), "HuntBreak", 0.5, 0, 10, 1, 1);
+		Rule(P, TEXT("They go easier on cars slower than"), TEXT(" km/h"), "HuntCarTop", 5, 5, 150, 0, 3.6);
 		Rule(P, TEXT("How hard they ram you"), TEXT("%"), "HuntPower", 5, 50, 300, 0, 100);
 		P.Choice(TEXT("Attack me now (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("Ram from the side"), TEXT("Ram from behind"), TEXT("Squeeze me to the edge"), TEXT("Get in my way"), TEXT("Brake in front of me") }; }, [] { return How; }, [](int32 I) { How = I; })
 			.OnEnter([G, Me] { ARaceDirector* R = G(); Me->Say(R && R->SendRival(Moves[How]) ? TEXT("Here they come") : TEXT("Nobody is close enough right now")); });

@@ -36,6 +36,7 @@ HuntWarn,0.55,seconds,How long an attack can be seen coming
 HuntGap,0.9,seconds,Between the start of one attack and the next
 HuntRest,3,seconds,Until the same rival attacks again
 HuntBreak,4,seconds,Nobody attacks for this long after the player was hit or put back on the road
+HuntCarTop,21,m/s,Against a car with a lower top speed than this they attack less often and leave longer breaks
 HuntPower,1.1,times,A ram on purpose hits the player this much harder
 LevelPace,0.74,times,Top speed of the rivals next to your car wherever they drive at their own pace: on the last stretch and in races without a player
 GiveUpSeconds,40,seconds,The race ends this long after the first one finishes

@@ -389,7 +389,7 @@ A race is its own level between two maps. Beat the surfer gang to the next water
 
 - **Ways to fight:** ram them off the road, land on them, use pickups, or drop parts of the track on them. They can hurt you too.
 - **Rivals:** seven racers of three types. Rocket surfboards are fast and easy to knock around, flamingo karts are all-rounders, and shark boats are heavy and ram you back.
-- **They're after you:** at most two at a time ram you from the side or from behind, squeeze you to the edge, block you or brake in front of you. Who likes to do what depends on the character. Every attack can be seen coming and dodged, and after a hit you get a short break. The numbers are in `race_rules.csv` and `race_rivals.csv`.
+- **They're after you:** at most two at a time ram you from the side or from behind, squeeze you to the edge, block you or brake in front of you. Who likes to do what depends on the character. Every attack can be seen coming and dodged, and after a hit you get a short break. Against a brand new car they hold back. The numbers are in `race_rules.csv` and `race_rivals.csv`.
 - **Close races:** rivals ahead of you are never faster than you usually are, and rivals behind you may be up to half as fast again. Crash or stop, and they go on a little slower. On the last stretch they get no more help, so good driving wins.
 - **First race:** Salt Rush, about 1.9 km from the coast into a red canyon, with three jumps, two shortcuts and three bridges you can drop on racers.
 - **Items:** water balloon, banana board, mini wave and seagull thief
