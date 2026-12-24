@@ -753,7 +753,7 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 
 void SRoundScreens::Edges(const FPainter& P) const
 {
-	struct FEdge { float Angle; const TCHAR* Piece; FString Icon; int32 Count; FString Word; int32 Rank; bool bHit; };
+	struct FEdge { float Angle; const TCHAR* Piece; FString Icon; int32 Count; FString Word; int32 Rank; bool bHit; float Alpha = 1.f; };
 	TArray<FEdge> List;
 	const FVector Eye = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
 	const float View = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraRotation().Yaw : 0.f;
@@ -777,6 +777,8 @@ void SRoundScreens::Edges(const FPainter& P) const
 	// A tower that fell asleep and a castle that opened are easy to miss from far away.
 	for (const FFarNews& F : Round->Crowd()->Special.FarAway()) Point(F.At, TEXT("edge-warn"), EnemyIcon(F.Who), 0, F.Word, 2, false);
 	if (Round->CarHealth() <= Round->CarMax() * .3f && Round->RepairWait() <= 0.f) Point(FVector(Round->Map().Tank.X, Round->Map().Tank.Y, 1900), TEXT("edge-home"), *FChallenges::Icon(Round->DriverName(), true), 0, TEXT("Repairs"), 1, false);
+	// With few signs, the way to the surfers goes before the way to a chest.
+	const int32 ToChest = FCalmScreen::IsOn() ? 4 : 2;
 	{
 		// The closest chest. Its tag takes over once it is in view.
 		const FChest* Best = nullptr; double Near = 1e18;
@@ -785,13 +787,23 @@ void SRoundScreens::Edges(const FPainter& P) const
 		if (Best && !(((Best->At - Eye) | FRotator(0, View, 0).Vector()) > 0. && Project(Best->At + FVector(0, 0, 330), S) && S.X > 90 && S.X < W - 90 && S.Y > 180 && S.Y < H - 60))
 		{
 			const FVector D = Best->At - Car;
-			List.Add({ (float)FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - View), TEXT("edge-loot"), TEXT("chest"), 0, FString::Printf(TEXT("%d s"), FMath::CeilToInt(Round->Loot()->SecondsLeft(*Best))), 2, false });
+			List.Add({ (float)FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - View), TEXT("edge-loot"), TEXT("chest"), 0, FString::Printf(TEXT("%d s"), FMath::CeilToInt(Round->Loot()->SecondsLeft(*Best))), ToChest, false });
 		}
 	}
 	// The chest that runs away has no arrow, unless the F1 menu wants one.
-	if (FVector Runner; ASurprises::Arrow(Round, Runner)) Point(Runner, TEXT("edge-loot"), TEXT("chest"), 0, ASurprises::ArrowText(Round), 2, false);
+	if (FVector Runner; ASurprises::Arrow(Round, Runner)) Point(Runner, TEXT("edge-loot"), TEXT("chest"), 0, ASurprises::ArrowText(Round), ToChest, false);
 	if (const ASurprises* S = ASurprises::Of(Round); S && FDustin::bArrow && S->Dustin.IsWaiting())
-		Point(S->Dustin.Where(), TEXT("edge-loot"), DustinIcon(), 0, FString::Printf(TEXT("%d s"), FMath::CeilToInt(S->Dustin.SecondsLeft())), 2, false);
+		Point(S->Dustin.Where(), TEXT("edge-loot"), DustinIcon(), 0, FString::Printf(TEXT("%d s"), FMath::CeilToInt(S->Dustin.SecondsLeft())), ToChest, false);
+	if (FCalmScreen::IsOn())
+	{
+		// One arrow is enough, and only while nobody is around: to the biggest crowd, wherever it is.
+		if (const int32 Known = List.Num(); ToCrowd.Shown() > 0.f)
+		{
+			Point(FVector(ToCrowd.At().X, ToCrowd.At().Y, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), ToCrowd.Count(), FString(), 3, false);
+			if (List.Num() > Known) List.Last().Alpha = ToCrowd.Shown();
+		}
+	}
+	else
 	{
 		// The circle around the tank in eight: on each side, the group that is closest to it. Whoever is near the car is in plain sight, and spotting those who are after the car is up to you.
 		struct FSide { float Front = MAX_flt; FVector2f Sum = FVector2f::ZeroVector; int32 N = 0; } Sides[8];
@@ -806,15 +818,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 		};
 		Each([](const FSurfer& S, FSide& Side) { Side.Front = FMath::Min(Side.Front, S.Left); });
 		Each([](const FSurfer& S, FSide& Side) { if (S.Left < Side.Front + 40.f) { Side.Sum += S.Flat(); ++Side.N; } });
-		if (FCalmScreen::IsOn())
-		{
-			// One arrow is enough, and only while nobody is around: to those who are closest to the tank.
-			const auto IsHere = [&](const FSurfer& S) { return !S.bDead && !S.Info->bBoss && FVector::Dist2D(S.Pos, Car) < FMath::Max(WarnFrom, 60.f) * 100.f; };
-			const FSide* First = nullptr;
-			for (const FSide& Side : Sides) if (Side.N && (!First || Side.Front < First->Front)) First = &Side;
-			if (First && List.IsEmpty() && !Round->Crowd()->Surfers.ContainsByPredicate(IsHere)) Point(FVector(First->Sum.X / First->N, First->Sum.Y / First->N, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), First->N, FString(), 3, false, WarnFrom);
-		}
-		else for (const FSide& Side : Sides) if (Side.N) Point(FVector(Side.Sum.X / Side.N, Side.Sum.Y / Side.N, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), Side.N, FString(), 3, false, WarnFrom);
+		for (const FSide& Side : Sides) if (Side.N) Point(FVector(Side.Sum.X / Side.N, Side.Sum.Y / Side.N, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), Side.N, FString(), 3, false, WarnFrom);
 	}
 	List.StableSort([](const FEdge& A, const FEdge& B) { return A.Rank != B.Rank ? A.Rank < B.Rank : A.Count > B.Count; });
 	TArray<FEdge> Shown;
@@ -845,7 +849,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 		if (bCall && X < 940 * K && Y > H - 670 * K) Y = H - 670 * K;
 		if (bTold && X < 700 * K && Y < 440 * K) Y = 440 * K;
 		const float Pulse = E.bHit ? 1.f + .07f * Beat(Now * 14.0) : 1.f;
-		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K);
+		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K).Faded(E.Alpha);
 		const FVector2f C(0, 0);
 		Q.Piece(E.Piece, C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, E.Angle);
 		Q.Image(E.Icon, C - FVector2f(39, 41), { 78, 78 });
