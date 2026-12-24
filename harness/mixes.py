@@ -55,7 +55,8 @@ class Things:
         at = {h: i for i, h in enumerate(s[0])}
         self.merges = [(r[0], r[at["Weapon1"]], r[at["Weapon2"]], [e for e in (r[at["EffectNeeded"]], r[at["Effect2"]]) if e != "None"], r[at["Ready"]] == "True") for r in s[1:]]
         self.effects = t.names("effects")
-        self.waves = sum(r[col("wave_scaling", "Mode")] == "Normal" for r in t.get("wave_scaling")[1:])
+        # How many waves every map has. Some have their own ones.
+        self.waves = {m[0]: sum(r[col("wave_scaling", "Mode")] == m[col("maps", "WaveMode")] for r in t.get("wave_scaling")[1:]) for m in t.get("maps")[1:]}
         self.keys = {x: {e for m in self.merges if x in m[1:3] for e in m[3]} for x in self.weapons}
 
 
@@ -157,7 +158,7 @@ def line_up(th, only=None, level=None):
         else:
             where = [(m, "Medium") for m in MAPS] + [(dice.choice(MAPS), "Hard")]
         for i, (m, l) in enumerate(where):
-            yield {"group": g, "n": "+".join(n) if g in of else n, "map": m, "difficulty": l, "waves": th.waves, "seed": int(hashlib.md5(f"{g} {n} {turn} {m} {l}".encode()).hexdigest()[:7], 16) + 1, "mix": mix(g, n, th)}
+            yield {"group": g, "n": "+".join(n) if g in of else n, "map": m, "difficulty": l, "waves": th.waves[m], "seed": int(hashlib.md5(f"{g} {n} {turn} {m} {l}".encode()).hexdigest()[:7], 16) + 1, "mix": mix(g, n, th)}
 
 
 # Whoever stands next to the tower that is tried. All of them are ordinary ones that hit crowds.
