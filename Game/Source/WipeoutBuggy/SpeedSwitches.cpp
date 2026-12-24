@@ -55,6 +55,7 @@
 #include "UObject/UObjectIterator.h"
 #include "UnrealClient.h"
 #include "WeaponCalm.h"
+#include "WeaponStage.h"
 #include "Wildlife.h"
 
 namespace SpeedParts
@@ -632,6 +633,11 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		TEXT("|r.SceneColorFormat=4|r.SSR.Quality=3|r.SSR.HalfResSceneColor=0|r.AmbientOcclusionLevels=-1")
 		TEXT("|r.TranslucencyLightingVolume.Dim=64|r.TranslucencyLightingVolume.Blur=1|r.VolumetricFog=1")
 		TEXT("|r.AnisotropicMaterials=1|r.Streaming.FramesForFullUpdate=5");
+	static const TCHAR* const OldVsmShadowVars =
+		TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional=-1.5|r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving=-1.5")
+		TEXT("|r.Shadow.Virtual.NonNanite.IncludeInCoarsePages=1|r.Shadow.Virtual.SMRT.RayCountDirectional=8")
+		TEXT("|r.Shadow.Virtual.SMRT.SamplesPerRayDirectional=4|r.Shadow.RadiusThreshold=0.01");
+	static const TCHAR* const OldOccBufVars = TEXT("r.NumBufferedOcclusionQueries=1");
 
 	const auto SetTowerGroupsNow = [](bool bOn)
 	{
@@ -722,6 +728,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetTankStaticNow(bOn);
 			SetBuggyCleanNow(bOn);
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
+			ApplyConsoleVars(OldVsmShadowVars, 1.f, bOn);
+			ApplyConsoleVars(OldOccBufVars, 1.f, bOn);
 		});
 
 	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
@@ -794,6 +802,14 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("CrowdExtraShadows", TEXT("OPT: Cap 3-LOD enemy shadows at 60 m & skip gear shadows"),
 		{ { TEXT("Trimmed"), 1.f }, { TEXT("Infinite 3-LOD + gear shadows, as before"), 0.f } },
 		[SetCrowdExtraShadowsNow](float V) { SetCrowdExtraShadowsNow(V > 0.5f); });
+
+	AddOpt("VsmTune", TEXT("OPT: Normal VSM shadow density (bias 0), 4x2 SMRT & no coarse non-Nanite"),
+		{ { TEXT("Tuned VSM (bias 0, 4x2 SMRT)"), 1.f }, { TEXT("Old Ultra VSM (-1.5 bias, 8x4 SMRT, coarse)"), 0.f } },
+		[](float V) { ApplyConsoleVars(OldVsmShadowVars, 1.f, V > 0.5f); });
+
+	AddOpt("OccBuf2", TEXT("OPT: Buffer hardware occlusion queries 2 frames (cut RT wait)"),
+		{ { TEXT("2 frames buffered"), 1.f }, { TEXT("1 frame, as before"), 0.f } },
+		[](float V) { ApplyConsoleVars(OldOccBufVars, 1.f, V > 0.5f); });
 
 	AddOpt("CullCrowd", TEXT("OPT: Skip off-screen crowd drawing (keep shadows)"),
 		{ { TEXT("Cull off-screen"), 1.f }, { TEXT("Draw all, as before"), 0.f } },
@@ -904,6 +920,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOff("Sparks", TEXT("Weapons & FX"), TEXT("Sparks, foam & dust (tick + mesh)"), [](bool bOff) { FSpeedLab::bNoSparks = bOff; bGone[VG_Puffs] = bOff; bDirtyScan = true; });
 	AddOff("PuffsGone", TEXT("Weapons & FX"), TEXT("Puff particles hidden only"), [](bool bOff) { bGone[VG_Puffs] = bOff; bDirtyScan = true; }, false);
 	AddOff("Numbers", TEXT("Weapons & FX"), TEXT("Floating numbers, shouts & hit tags"), [](bool bOff) { FSpeedLab::bNoNumbers = bOff; });
+	AddOff("TrickLights", TEXT("Weapons & FX"), TEXT("Mini-evolution light shows (spots, spouts, equalizer)"), [](bool bOff) { FWeaponStage::Lights.Mine = bOff ? 0.f : -1.f; });
 
 	// ================================================================ 4. EVERY SIGN ON THE SCREEN BY ITSELF
 	AddOwn("HudCache", TEXT("HUD"), TEXT("HUD: cache SRoundScreens in SInvalidationPanel while driving"),
@@ -1071,7 +1088,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("ShadowFar", TEXT("Offscreen"), TEXT("Offscreen: skip coarse far VSM shadows"), TEXT("r.Shadow.Virtual.NonNanite.IncludeInCoarsePages"), { { TEXT("Left out"), 0.f } }, true, false);
 	AddVar("OccQueries", TEXT("Offscreen"), TEXT("Offscreen: hardware occlusion queries off"), TEXT("r.AllowOcclusionQueries"), { { TEXT("Off"), 0.f } }, true, false);
 	AddVar("OccBuffer", TEXT("Offscreen"), TEXT("Offscreen: buffered occlusion queries"), TEXT("r.NumBufferedOcclusionQueries"),
-		{ { TEXT("2 frames"), 2.f }, { TEXT("3 frames"), 3.f } }, true, false);
+		{ { TEXT("1 frame (old)"), 1.f }, { TEXT("3 frames"), 3.f } }, true, false);
 	AddVar("OccNone", TEXT("Offscreen"), TEXT("Offscreen: no occ queries + GPU instance occ cull"),
 		TEXT("r.AllowOcclusionQueries=0|r.InstanceCulling.OcclusionCull=1"), { { TEXT("On"), 1.f } }, true, false);
 	AddVar("VisDirect", TEXT("Offscreen"), TEXT("Offscreen: visibility direct on render thread"),

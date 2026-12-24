@@ -161,6 +161,11 @@ void AArtInstances::PostInitializeComponents()
 		C->bReceivesDecals = false;
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
+		if (C->GetStaticMesh() && C->GetStaticMesh()->GetNumLODs() > 1)
+		{
+			C->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Rigid;
+			if (C->WorldPositionOffsetDisableDistance == 0) C->SetWorldPositionOffsetDisableDistance(11000);
+		}
 		OrigCulls.Add({ C, C->InstanceStartCullDistance, C->InstanceEndCullDistance, C->CastShadow != 0 });
 	}
 	ApplyCull();
@@ -170,7 +175,8 @@ static bool IsSmallGroundCover(const FString& MeshName)
 {
 	static const TCHAR* Prefixes[] = {
 		TEXT("Tuft"), TEXT("Reed"), TEXT("Fern"), TEXT("Moss"),
-		TEXT("Goldgrass"), TEXT("Marigold"), TEXT("Dune"), TEXT("Oats"), TEXT("Poppy")
+		TEXT("Goldgrass"), TEXT("Marigold"), TEXT("Dune"), TEXT("Oats"), TEXT("Poppy"),
+		TEXT("Lake_weed"), TEXT("Mussel"), TEXT("Shingle")
 	};
 	for (const TCHAR* Prefix : Prefixes)
 		if (MeshName.StartsWith(Prefix)) return true;
