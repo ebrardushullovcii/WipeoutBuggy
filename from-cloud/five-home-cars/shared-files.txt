@@ -1,0 +1,5 @@
+Shared with others, so they aren't in the tars.
+
+Game/Content/Data/<tables>.csv   from data/, copied like after every merge: cars, car_extras, garage_stats, garage_upgrades, finale_cars, duck_places, drivers, unlocks
+Game/Content/Data/engines.csv    copy art/sound/engines.csv here. It has five new lines, the older ones are the same
+Game/Content/Data/sounds.csv     leave it as it is, the engines don't use it
