@@ -48,6 +48,7 @@ struct FSpeedResult
  * -SpeedTest=crowds                                the same Redwater scene with 400, 700, 1,000 and 1,500 surfers and 45 towers. Not part of "all"
  * -SpeedTag=speed                                  output file name (default: last)
  * -SpeedSeconds=20                                 measured seconds per scene (default: 20)
+ * -SpeedCompare=all                                also measures what every line of "What costs speed" saves in each scene, see SpeedSwitches.h
  */
 UCLASS()
 class ASpeedTest : public AActor
