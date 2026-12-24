@@ -110,18 +110,19 @@ void SMenuScreens::RaceInfo(FPainter& P)
 	else if (!bOpen) Closed = UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win on %s to open it."), *MapInWords(Start)) : FString::Printf(TEXT("Get %d stars on %s to open this race."), UProfile::StarsForRace(), *MapInWords(Start));
 
 	const float WordsHigh = P.Faded(0.f).Wrapped(Words, { 0, 0 }, 492, EFont::Bold, 29, Cream, 1.2f), ClosedHigh = bOpen ? 0.f : P.Faded(0.f).Wrapped(Closed, { 0, 0 }, 424, EFont::ExtraBold, 29, Mustard, 1.2f);
+	float* Best = RaceTimes.Find(ShownRace);
+	if (!Best) Best = &RaceTimes.Add(ShownRace, ARaceDirector::BestOn(ShownRace));
+	const int32 Rows = 1 + (*Best > 0.f ? 1 : 0) + (Me().HasWonRace(ShownRace) ? 1 : 0);
 	const FVector2f At(W - 590 + ShakeOf("Info"), 128), In = At + FVector2f(34, 26);
-	P.Plate(EPlate::Rivets, At, { 560, 26 + 76 + WordsHigh + 22 + (bOpen ? 3 * 68.f : FMath::Max(ClosedHigh, 60.f)) + 34 });
+	P.Plate(EPlate::Rivets, At, { 560, 26 + 76 + WordsHigh + 22 + (bOpen ? Rows * 68.f : FMath::Max(ClosedHigh, 60.f)) + 34 });
 	Tight(P, T->Title, In, 492, 58, Mustard, EAlign::Left);
 	P.Wrapped(Words, { In.X, In.Y + 76 }, 492, EFont::Bold, 29, Cream, 1.2f);
 	FVector2f L(In.X, In.Y + 76 + WordsHigh + 22);
 	if (bOpen)
 	{
-		float* Best = RaceTimes.Find(ShownRace);
-		if (!Best) Best = &RaceTimes.Add(ShownRace, ARaceDirector::BestOn(ShownRace));
 		L.Y += Dotted(P, L, 492, TEXT("Rivals"), FString::FromInt(ARaceDirector::RivalCount));
-		L.Y += Dotted(P, L, 492, TEXT("Your best time"), *Best > 0.f ? TimeText(*Best) : FString(TEXT("None yet")));
-		Dotted(P, L, 492, TEXT("Finished first"), Me().HasWonRace(ShownRace) ? TEXT("Yes") : TEXT("Not yet"));
+		if (*Best > 0.f) L.Y += Dotted(P, L, 492, TEXT("Your best time"), TimeText(*Best));
+		if (Me().HasWonRace(ShownRace)) Dotted(P, L, 492, TEXT("Finished first"), TEXT("Yes"));
 		Button(P, "Go", EPlate::Mustard, { W - 410, H - 134 }, { 380, 104 }, TEXT("Next"), 42, [this] { Next(); }, &KeyOn);
 		return;
 	}

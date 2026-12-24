@@ -293,6 +293,7 @@ Every line below goes to Unreal Editor after `Game/WipeoutBuggy.uproject` and th
 | What you want to see | Add |
 |---|---|
 | The countdown to the next wave, the tower menu with all towers, and Dustin from landing to flying off | `/Game/Maps/Coast -MenuTest=nonstop -MenuTag=name` |
+| Everything somebody new sees: title to the first won round, then every map and race, first locked and then open | `/Game/Maps/Coast -MenuTest=first -MenuTag=name -benchmark -UseFixedTimeStep -FPS=20`. This one has its own clock, so it can run faster than real time |
 | Every car's garage and driver page | `-MenuTest=newcars` |
 | The race cards: locked, open, and the way to the car | `/Game/Maps/Coast -MenuTest=races -MenuTag=name` |
 | From a race card into the race, to the finish and back to the card | `/Game/Maps/Coast -RaceTrip -RaceTest=1 -ProfileDir=<empty folder>`, for Pipe Dream with `-RaceTripTo=Dam` |
