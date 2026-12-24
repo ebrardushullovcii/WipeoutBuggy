@@ -60,7 +60,7 @@ private:
 	UPooledMeshComponent* CachedPooled = nullptr;
 	uint32 KeptIn = 0;
 	int32 Shown = 0;
-	int32 IdleFrames = 30;
+	int32 IdleFrames = 240;
 	bool bEnded = true;
 	bool bTrackPrev = true;
 	bool bHasLast = false;

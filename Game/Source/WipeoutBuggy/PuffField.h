@@ -43,7 +43,7 @@ private:
 	TArray<FTransform> Where;
 	TArray<float> Looks;
 	FBoxSphereBounds PuffBounds = FBoxSphereBounds(FVector(0.0, 0.0, -100000.0), FVector::ZeroVector, 0.0f);
-	int32 Next = 0, Shown = 0, IdleFrames = 30;
+	int32 Next = 0, Shown = 0, IdleFrames = 240;
 	bool bMoved = false;
 	bool bUsePuffBounds = false;
 };

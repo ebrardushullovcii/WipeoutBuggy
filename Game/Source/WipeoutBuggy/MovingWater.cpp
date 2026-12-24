@@ -279,6 +279,7 @@ void AMovingWater::FindFloaters()
 			const FString Mesh = C->GetStaticMesh()->GetName();
 			const FFloatKind* Kind = Plan().Floats.FindByPredicate([&](const FFloatKind& F) { return F.Map == Name && Mesh.StartsWith(F.Mesh); });
 			if (!Kind) continue;
+			if (C->Mobility != EComponentMobility::Movable) C->SetMobility(EComponentMobility::Movable);
 			FFloater F;
 			F.Mesh = C; F.Draft = Kind->Draft * 100.f; F.Bob = Kind->Bob;
 			if (const UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(C)) for (int32 i = 0; i < Many->GetInstanceCount(); ++i) { FTransform T; Many->GetInstanceTransform(i, T, true); F.Rest.Add(T); }
