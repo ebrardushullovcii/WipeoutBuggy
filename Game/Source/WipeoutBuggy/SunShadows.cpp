@@ -325,7 +325,7 @@ FSunShadowMapProfile FSunShadows::ProfileFor(const UWorld* World, float SunEleva
 		Prof.FarDistanceCm = 120000.f;
 		Prof.ReuseInterval = 2; // faster refresh for high-speed travel
 		Prof.FarInterval = 5;
-		Prof.DynamicCascadeMask = 3;
+		Prof.DynamicCascadeMask = 1;
 		Prof.RadiusThreshold = 0.025f;
 		if (Prof.MapKey == "DownTheDrain" || Prof.MapKey == "AbandonShip" || Prof.MapKey == "SaltRush") Prof.bHasWater = true;
 	}
@@ -340,7 +340,7 @@ FSunShadowMapProfile FSunShadows::ProfileFor(const UWorld* World, float SunEleva
 		Prof.FarDistanceCm = 105000.f;
 		Prof.ReuseInterval = 3;
 		Prof.FarInterval = 6;
-		Prof.DynamicCascadeMask = 3;
+		Prof.DynamicCascadeMask = 1;
 	}
 	else if (Prof.MapKey == "Dam")
 	{
@@ -353,7 +353,7 @@ FSunShadowMapProfile FSunShadows::ProfileFor(const UWorld* World, float SunEleva
 		Prof.FarDistanceCm = 120000.f;
 		Prof.ReuseInterval = 3;
 		Prof.FarInterval = 6;
-		Prof.DynamicCascadeMask = 3;
+		Prof.DynamicCascadeMask = 1;
 		Prof.bHasWater = true;
 	}
 	else if (Prof.MapKey == "Ship")
@@ -367,7 +367,7 @@ FSunShadowMapProfile FSunShadows::ProfileFor(const UWorld* World, float SunEleva
 		Prof.FarDistanceCm = 95000.f;
 		Prof.ReuseInterval = 3;
 		Prof.FarInterval = 6;
-		Prof.DynamicCascadeMask = 3;
+		Prof.DynamicCascadeMask = 1;
 		Prof.bHasWater = true;
 	}
 	else if (Prof.MapKey == "Corn")
@@ -381,7 +381,7 @@ FSunShadowMapProfile FSunShadows::ProfileFor(const UWorld* World, float SunEleva
 		Prof.FarDistanceCm = 95000.f;
 		Prof.ReuseInterval = 3;
 		Prof.FarInterval = 6;
-		Prof.DynamicCascadeMask = 3;
+		Prof.DynamicCascadeMask = 1;
 	}
 	else if (Prof.MapKey == "Airport")
 	{
@@ -394,7 +394,7 @@ FSunShadowMapProfile FSunShadows::ProfileFor(const UWorld* World, float SunEleva
 		Prof.FarDistanceCm = 100000.f;
 		Prof.ReuseInterval = 3;
 		Prof.FarInterval = 6;
-		Prof.DynamicCascadeMask = 7; // keep cascades 0-2 dynamic every frame so Flight 9's shadow never steps while landing
+		Prof.DynamicCascadeMask = 3; // keep cascades 0-1 dynamic every frame so Flight 9's shadow stays smooth near runway
 	}
 	else if (Prof.MapKey == "Ski")
 	{
@@ -407,7 +407,7 @@ FSunShadowMapProfile FSunShadows::ProfileFor(const UWorld* World, float SunEleva
 		Prof.FarDistanceCm = 105000.f;
 		Prof.ReuseInterval = 3;
 		Prof.FarInterval = 6;
-		Prof.DynamicCascadeMask = 7; // keep moving ski-lift chair shadows smooth up to ~135 m
+		Prof.DynamicCascadeMask = 3; // keep moving ski-lift chair shadows smooth up to ~60 m
 	}
 	else if (Prof.MapKey == "Moon")
 	{
@@ -420,7 +420,7 @@ FSunShadowMapProfile FSunShadows::ProfileFor(const UWorld* World, float SunEleva
 		Prof.FarDistanceCm = 100000.f;
 		Prof.ReuseInterval = 3;
 		Prof.FarInterval = 6;
-		Prof.DynamicCascadeMask = 3;
+		Prof.DynamicCascadeMask = 1;
 	}
 	else // Coast and any future map
 	{
@@ -432,7 +432,7 @@ FSunShadowMapProfile FSunShadows::ProfileFor(const UWorld* World, float SunEleva
 		Prof.FarDistanceCm = 95000.f;
 		Prof.ReuseInterval = 3;
 		Prof.FarInterval = 6;
-		Prof.DynamicCascadeMask = 3;
+		Prof.DynamicCascadeMask = 1;
 		Prof.bHasWater = true;
 	}
 
@@ -450,6 +450,7 @@ FSunShadowMapProfile FSunShadows::ProfileFor(const UWorld* World, float SunEleva
 		Prof.DynamicCascades = 3;
 		Prof.CascadeDistributionExponent = 2.25f;
 		Prof.FarCascades = 0;
+		Prof.DynamicCascadeMask = 1;
 		Prof.RadiusThreshold = FMath::Max(Prof.RadiusThreshold, 0.035f);
 	}
 	else if (NearOnlyMode == EShadowNearMode::Close110)
@@ -458,6 +459,7 @@ FSunShadowMapProfile FSunShadows::ProfileFor(const UWorld* World, float SunEleva
 		Prof.DynamicCascades = 2;
 		Prof.CascadeDistributionExponent = 2.5f;
 		Prof.FarCascades = 0;
+		Prof.DynamicCascadeMask = 1;
 		Prof.RadiusThreshold = FMath::Max(Prof.RadiusThreshold, 0.045f);
 	}
 
