@@ -14,17 +14,36 @@ Everybody in it is a simulated player. Real ones will play better and worse than
 
 ## Who should win how often
 
-**The owner's goals from 23 December, in the evening.** They replace 7 of 10 on medium and 3 of 10 on hard. What counts isn't one number, it's the gap between a player who picks anything and one with a plan.
+**The owner's goal, 24 December, replaces all earlier ones:** on medium and a normal map, a good setup played by the simulation wins **about 50 of 100, rather a bit less than more**. Real players will squeeze everything out of it and get close to 100 with that.
 
-Rounds won out of 100, with 15 waves and a new car:
+**A good setup on a normal map,** in the owner's words turned into an order along the road:
+
+1. **Near the start:** slowers and freezers, and damage that lasts a while.
+2. **Behind them:** area damage and towers for big targets, so everybody walks through it slowly.
+
+Some maps need something else, so no single layout should be best everywhere.
+
+**The first few waves are nearly free,** like in Bloons. The owner wants players to plan their start tightly for a better late game. How many waves that is was left open, so this split is an agent's suggestion:
+
+| Waves | What they ask for |
+|---|---|
+| 1 to 3 | Safe with two or three basic towers of any kind |
+| 4 and 5 | Gentle. Only having no plan at all costs you something |
+| 6 to 15 | Choices count, and the boss in wave 8 is the first big test |
+
+**Not every tower should be strong all the time.** Some are early towers that carry you until you can afford the expensive ones. So judge a tower by the waves it's meant for: a cheap one that fades late is fine.
+
+Rounds won out of 100, with 15 waves and a new car. **Only the bold one is the owner's.** Agents suggest the others so that they fit to it:
 
 | | Easy | Medium | Hard |
 |---|---:|---:|---:|
-| **Picks anything:** towers anywhere, no plan for upgrades or weapons | over 50 | 10 to 30 | 0 to 2 |
-| **Average player:** good places, about 30 towers, half of them finished | over 90 | **about 50** | up to 15 |
-| **Plans well:** the right towers in the right places, the right weapons, drives well | nearly always | 75 to 90 | **about 50** |
-| Only builds, car parked | | up to 15 | 0 |
+| **Picks anything:** towers anywhere, no plan for upgrades or weapons | over 50 | 0 to 10 | 0 |
+| **Average player:** decent places, about 30 towers, almost half of them finished | over 90 | 20 to 35 | 0 to 10 |
+| **Good setup:** the layout above, fitting upgrades and weapons, drives well | nearly always | **40 to 50** | 15 to 30 |
+| Only builds, car parked | | 0 to 5 | 0 |
 | Only drives, no towers | | 0 to 5 | 0 |
+
+**The numbers in the game don't meet this yet.** They were made for the goal before, where an average player won about half on medium. They change once the simulator has measured the good setup.
 
 - **Several different good mixes win about equally often.** Choices have to matter without only one of them being right. No tower path, weapon or effect moves the chance to win by more than 10 points against the average one, up or down.
 - **Losses are spread out.** No wave causes more than 30 of 100 losses, and hardly anyone loses before wave 5.
@@ -43,7 +62,7 @@ Only what the makers or the shops publish, looked up on 23 December 2026. Only t
 | Bloons TD 6, players | 86 of 100 ever won on a beginner map, 44 on an advanced one. Nothing found about hard | [Steam](https://steamcommunity.com/stats/960090/achievements) |
 | Vampire Survivors, players | 84 of 100 ever lasted 20 minutes. Nothing found about how many rounds are won | [Steam](https://steamcommunity.com/stats/1794680/achievements) |
 
-**Nothing here speaks against 50 on medium.** For a roguelike it's rather generous, and rounds are short enough to try again. Classic tower defense games are much easier on normal, because there you repeat a level until it works. Here a lost round pays for the garage, so losing still moves you forward.
+**Nothing here speaks against 50 on medium for a good setup.** and rounds are short enough to try again. Classic tower defense games are much easier on normal, because there you repeat a level until it works. Here a lost round pays for the garage, so losing still moves you forward.
 
 ## How a round should feel
 

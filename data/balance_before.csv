@@ -47,60 +47,106 @@ enemies_SurferKing_Health,enemies,SurferKing,Health,4000,1600,So that crowds dec
 enemies_SurferKing_KillXp,enemies,SurferKing,KillXp,150,345,Pays about as much as before although each surfer now pays less than half
 enemies_SurferKing_DropXp,enemies,SurferKing,DropXp,300,690,Pays about as much as before although each surfer now pays less than half
 maps_Dam_MidBoss,maps,Dam,MidBoss,SharkRider,BoardGiant,No boss comes twice in a row from map to map
-wave_scaling_N01_XpMultiplier,wave_scaling,N01,XpMultiplier,0.4,0.78,Pays 210 XP instead of 137
-wave_scaling_N02_XpMultiplier,wave_scaling,N02,XpMultiplier,0.4,0.88,Pays 380 XP instead of 171
-wave_scaling_N03_HealthMultiplier,wave_scaling,N03,HealthMultiplier,0.945,0.8316,"Less health than before, because so many more come"
-wave_scaling_N03_XpMultiplier,wave_scaling,N03,XpMultiplier,0.5,1.04,Pays 550 XP instead of 219
-wave_scaling_N04_HealthMultiplier,wave_scaling,N04,HealthMultiplier,1.473,1.296,"Less health than before, because so many more come"
-wave_scaling_N04_XpMultiplier,wave_scaling,N04,XpMultiplier,0.667,1.04,Pays 720 XP instead of 270
-wave_scaling_N05_XpMultiplier,wave_scaling,N05,XpMultiplier,1.053,1.03,Pays 890 XP instead of 338
+wave_scaling_N01_DamageMultiplier,wave_scaling,N01,DamageMultiplier,0.433,0.216,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N01_XpMultiplier,wave_scaling,N01,XpMultiplier,0.4,1.41,Pays 210 XP instead of 116
+wave_scaling_N02_DamageMultiplier,wave_scaling,N02,DamageMultiplier,0.433,0.216,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N02_XpMultiplier,wave_scaling,N02,XpMultiplier,0.4,1.62,Pays 380 XP instead of 207
+wave_scaling_N03_HealthMultiplier,wave_scaling,N03,HealthMultiplier,0.945,0.8316,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N03_DamageMultiplier,wave_scaling,N03,DamageMultiplier,0.65,0.39,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N03_XpMultiplier,wave_scaling,N03,XpMultiplier,0.5,1.73,Pays 550 XP instead of 331
+wave_scaling_N04_HealthMultiplier,wave_scaling,N04,HealthMultiplier,1.473,1.037,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N04_DamageMultiplier,wave_scaling,N04,DamageMultiplier,0.867,0.65,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N04_XpMultiplier,wave_scaling,N04,XpMultiplier,0.667,1.59,Pays 720 XP instead of 471
+wave_scaling_N05_HealthMultiplier,wave_scaling,N05,HealthMultiplier,2.6,1.82,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N05_DamageMultiplier,wave_scaling,N05,DamageMultiplier,1.37,1.16,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N05_XpMultiplier,wave_scaling,N05,XpMultiplier,1.053,1.37,Pays 890 XP instead of 670
 wave_scaling_N06_XpMultiplier,wave_scaling,N06,XpMultiplier,0.928,0.86,Pays 1060 XP instead of 1036
 wave_scaling_N07_XpMultiplier,wave_scaling,N07,XpMultiplier,0.996,0.88,Pays 1230 XP instead of 542
 wave_scaling_N08_XpMultiplier,wave_scaling,N08,XpMultiplier,1.042,0.91,Pays 1600 XP instead of 713
+wave_scaling_N09_DamageMultiplier,wave_scaling,N09,DamageMultiplier,1.467,1.47,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N09_XpMultiplier,wave_scaling,N09,XpMultiplier,0.861,0.66,Pays 1570 XP instead of 825
 wave_scaling_N10_RoadsOpen,wave_scaling,N10,RoadsOpen,3,4,On more roads the crowd is a danger to the tank and not only to the car
+wave_scaling_N10_DamageMultiplier,wave_scaling,N10,DamageMultiplier,1.436,1.44,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N10_XpMultiplier,wave_scaling,N10,XpMultiplier,0.881,0.50,Pays 1740 XP instead of 1046
+wave_scaling_N11_DamageMultiplier,wave_scaling,N11,DamageMultiplier,1.584,1.58,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N11_XpMultiplier,wave_scaling,N11,XpMultiplier,1.103,0.53,Pays 1910 XP instead of 1291
+wave_scaling_N12_DamageMultiplier,wave_scaling,N12,DamageMultiplier,1.966,1.97,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N12_XpMultiplier,wave_scaling,N12,XpMultiplier,1.288,0.52,Pays 2080 XP instead of 1613
+wave_scaling_N13_DamageMultiplier,wave_scaling,N13,DamageMultiplier,1.606,1.61,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N13_XpMultiplier,wave_scaling,N13,XpMultiplier,1.109,0.34,Pays 2250 XP instead of 1974
+wave_scaling_N14_DamageMultiplier,wave_scaling,N14,DamageMultiplier,2.223,2.22,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N14_XpMultiplier,wave_scaling,N14,XpMultiplier,0.887,0.32,Pays 2420 XP instead of 2511
+wave_scaling_N15_HealthMultiplier,wave_scaling,N15,HealthMultiplier,36.741,36.74,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N15_XpMultiplier,wave_scaling,N15,XpMultiplier,0.84,0.29,Pays 2590 XP instead of 2753
 wave_scaling_P01_HealthMultiplier,wave_scaling,P01,HealthMultiplier,0.333,0.2,Goes with weaker towers
 wave_scaling_P02_HealthMultiplier,wave_scaling,P02,HealthMultiplier,0.567,0.34,Goes with weaker towers
 wave_scaling_P03_HealthMultiplier,wave_scaling,P03,HealthMultiplier,3,0.75,Goes with weaker towers
 wave_scaling_P04_HealthMultiplier,wave_scaling,P04,HealthMultiplier,9,2.25,Goes with weaker towers
 wave_scaling_P05_HealthMultiplier,wave_scaling,P05,HealthMultiplier,12.5,3.12,Goes with weaker towers
-wave_scaling_R01_XpMultiplier,wave_scaling,R01,XpMultiplier,0.4,0.95,Pays 210 XP instead of 190
-wave_scaling_R02_XpMultiplier,wave_scaling,R02,XpMultiplier,0.4,1.03,Pays 380 XP instead of 344
-wave_scaling_R03_XpMultiplier,wave_scaling,R03,XpMultiplier,0.5,1.44,Pays 550 XP instead of 499
-wave_scaling_R04_XpMultiplier,wave_scaling,R04,XpMultiplier,0.667,1.87,Pays 720 XP instead of 561
-wave_scaling_R05_XpMultiplier,wave_scaling,R05,XpMultiplier,1.098,1.16,Pays 890 XP instead of 804
+wave_scaling_R01_DamageMultiplier,wave_scaling,R01,DamageMultiplier,0.433,0.216,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R01_XpMultiplier,wave_scaling,R01,XpMultiplier,0.4,1.73,Pays 210 XP instead of 116
+wave_scaling_R02_DamageMultiplier,wave_scaling,R02,DamageMultiplier,0.433,0.216,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R02_XpMultiplier,wave_scaling,R02,XpMultiplier,0.4,1.87,Pays 380 XP instead of 209
+wave_scaling_R03_DamageMultiplier,wave_scaling,R03,DamageMultiplier,0.65,0.39,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R03_XpMultiplier,wave_scaling,R03,XpMultiplier,0.5,2.41,Pays 550 XP instead of 329
+wave_scaling_R04_HealthMultiplier,wave_scaling,R04,HealthMultiplier,1.733,1.386,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R04_DamageMultiplier,wave_scaling,R04,DamageMultiplier,0.9,0.675,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R04_XpMultiplier,wave_scaling,R04,XpMultiplier,0.667,2.22,Pays 720 XP instead of 606
+wave_scaling_R05_HealthMultiplier,wave_scaling,R05,HealthMultiplier,3.07,2.149,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R05_DamageMultiplier,wave_scaling,R05,DamageMultiplier,1.4,1.19,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R05_XpMultiplier,wave_scaling,R05,XpMultiplier,1.098,1.55,Pays 890 XP instead of 668
 wave_scaling_R06_XpMultiplier,wave_scaling,R06,XpMultiplier,0.936,1.03,Pays 1060 XP instead of 966
 wave_scaling_R07_XpMultiplier,wave_scaling,R07,XpMultiplier,1.013,1.07,Pays 1230 XP instead of 1129
 wave_scaling_R08_XpMultiplier,wave_scaling,R08,XpMultiplier,1.081,1.18,Pays 1600 XP instead of 1490
+wave_scaling_R09_DamageMultiplier,wave_scaling,R09,DamageMultiplier,1.503,1.5,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R09_XpMultiplier,wave_scaling,R09,XpMultiplier,0.662,0.79,Pays 1570 XP instead of 1447
 wave_scaling_R10_RoadsOpen,wave_scaling,R10,RoadsOpen,3,4,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R10_XpMultiplier,wave_scaling,R10,XpMultiplier,0.902,0.69,Pays 1740 XP instead of 1599
+wave_scaling_R11_HealthMultiplier,wave_scaling,R11,HealthMultiplier,11.351,11.35,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R11_DamageMultiplier,wave_scaling,R11,DamageMultiplier,1.944,1.94,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R11_XpMultiplier,wave_scaling,R11,XpMultiplier,0.796,0.86,Pays 1910 XP instead of 1752
+wave_scaling_R12_HealthMultiplier,wave_scaling,R12,HealthMultiplier,13.668,13.67,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R12_DamageMultiplier,wave_scaling,R12,DamageMultiplier,1.674,1.67,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R12_XpMultiplier,wave_scaling,R12,XpMultiplier,1.777,0.78,Pays 2080 XP instead of 1904
+wave_scaling_R13_HealthMultiplier,wave_scaling,R13,HealthMultiplier,10.812,10.81,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R13_XpMultiplier,wave_scaling,R13,XpMultiplier,0.928,0.44,Pays 2250 XP instead of 2031
+wave_scaling_R14_HealthMultiplier,wave_scaling,R14,HealthMultiplier,30.422,30.42,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R14_XpMultiplier,wave_scaling,R14,XpMultiplier,0.854,0.44,Pays 2420 XP instead of 2210
 wave_scaling_R15_XpMultiplier,wave_scaling,R15,XpMultiplier,0.765,0.42,Pays 2590 XP instead of 2402
-wave_scaling_D01_XpMultiplier,wave_scaling,D01,XpMultiplier,0.4,0.58,Pays 210 XP instead of 136
-wave_scaling_D02_XpMultiplier,wave_scaling,D02,XpMultiplier,0.4,0.68,Pays 380 XP instead of 167
-wave_scaling_D03_XpMultiplier,wave_scaling,D03,XpMultiplier,0.5,0.98,Pays 550 XP instead of 216
-wave_scaling_D04_XpMultiplier,wave_scaling,D04,XpMultiplier,0.667,0.89,Pays 720 XP instead of 711
-wave_scaling_D05_XpMultiplier,wave_scaling,D05,XpMultiplier,1.434,0.92,Pays 890 XP instead of 338
+wave_scaling_D01_DamageMultiplier,wave_scaling,D01,DamageMultiplier,0.45,0.225,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D01_XpMultiplier,wave_scaling,D01,XpMultiplier,0.4,1.05,Pays 210 XP instead of 116
+wave_scaling_D02_DamageMultiplier,wave_scaling,D02,DamageMultiplier,0.45,0.225,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D02_XpMultiplier,wave_scaling,D02,XpMultiplier,0.4,1.19,Pays 380 XP instead of 217
+wave_scaling_D03_DamageMultiplier,wave_scaling,D03,DamageMultiplier,0.69,0.414,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D03_XpMultiplier,wave_scaling,D03,XpMultiplier,0.5,1.63,Pays 550 XP instead of 331
+wave_scaling_D04_HealthMultiplier,wave_scaling,D04,HealthMultiplier,1.213,0.9704,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D04_DamageMultiplier,wave_scaling,D04,DamageMultiplier,0.947,0.71,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D04_XpMultiplier,wave_scaling,D04,XpMultiplier,0.667,1.37,Pays 720 XP instead of 468
+wave_scaling_D05_HealthMultiplier,wave_scaling,D05,HealthMultiplier,1.819,1.273,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D05_DamageMultiplier,wave_scaling,D05,DamageMultiplier,1.302,1.11,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D05_XpMultiplier,wave_scaling,D05,XpMultiplier,1.434,1.22,Pays 890 XP instead of 673
+wave_scaling_D06_DamageMultiplier,wave_scaling,D06,DamageMultiplier,1.355,1.35,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D06_XpMultiplier,wave_scaling,D06,XpMultiplier,0.993,0.79,Pays 1060 XP instead of 1046
+wave_scaling_D07_DamageMultiplier,wave_scaling,D07,DamageMultiplier,1.408,1.41,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D07_XpMultiplier,wave_scaling,D07,XpMultiplier,1.163,0.87,Pays 1230 XP instead of 529
+wave_scaling_D08_DamageMultiplier,wave_scaling,D08,DamageMultiplier,1.478,1.48,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D08_XpMultiplier,wave_scaling,D08,XpMultiplier,1.074,0.86,Pays 1600 XP instead of 670
+wave_scaling_D09_DamageMultiplier,wave_scaling,D09,DamageMultiplier,1.663,1.66,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D09_XpMultiplier,wave_scaling,D09,XpMultiplier,0.63,0.61,Pays 1570 XP instead of 825
 wave_scaling_D10_RoadsOpen,wave_scaling,D10,RoadsOpen,3,4,On more roads the crowd is a danger to the tank and not only to the car
+wave_scaling_D10_DamageMultiplier,wave_scaling,D10,DamageMultiplier,1.361,1.36,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D10_XpMultiplier,wave_scaling,D10,XpMultiplier,1.048,0.51,Pays 1740 XP instead of 1031
+wave_scaling_D11_DamageMultiplier,wave_scaling,D11,DamageMultiplier,1.489,1.49,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D11_XpMultiplier,wave_scaling,D11,XpMultiplier,1.546,0.54,Pays 1910 XP instead of 1282
+wave_scaling_D12_DamageMultiplier,wave_scaling,D12,DamageMultiplier,1.647,1.65,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D12_XpMultiplier,wave_scaling,D12,XpMultiplier,1.322,0.54,Pays 2080 XP instead of 1595
+wave_scaling_D13_DamageMultiplier,wave_scaling,D13,DamageMultiplier,1.511,1.51,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D13_XpMultiplier,wave_scaling,D13,XpMultiplier,1.029,0.39,Pays 2250 XP instead of 1973
+wave_scaling_D14_HealthMultiplier,wave_scaling,D14,HealthMultiplier,18.659,18.66,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D14_DamageMultiplier,wave_scaling,D14,DamageMultiplier,2.107,2.11,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D14_XpMultiplier,wave_scaling,D14,XpMultiplier,0.98,0.37,Pays 2420 XP instead of 2519
+wave_scaling_D15_HealthMultiplier,wave_scaling,D15,HealthMultiplier,22.658,22.66,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D15_DamageMultiplier,wave_scaling,D15,DamageMultiplier,1.892,1.89,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D15_XpMultiplier,wave_scaling,D15,XpMultiplier,0.853,0.38,Pays 2590 XP instead of 2346
 waves_N10_Beachcomber_Count,waves,N10_Beachcomber,Count,4,6,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_N11_MelonDad_Count,waves,N11_MelonDad,Count,4,6,"Special ones grow far less than the crowd, or they alone wreck the car"
@@ -138,22 +184,22 @@ waves_D13_Lullaby_Count,waves,D13_Lullaby,Count,6,9,"Special ones grow far less 
 waves_D14_TireRoller_Count,waves,D14_TireRoller,Count,12,19,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_D14_Twins_Count,waves,D14_Twins,Count,14,22,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_D14_WorriedMum_Count,waves,D14_WorriedMum,Count,6,9,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_N01_Surfer_Count,waves,N01_Surfer,Count,54,168,Many more surfers for three times as many towers
+waves_N01_Surfer_Count,waves,N01_Surfer,Count,54,93,Many more surfers for three times as many towers
 waves_N01_Surfer_GroupSize,waves,N01_Surfer,GroupSize,7,8,About a dozen groups so they keep coming
-waves_N02_Surfer_Count,waves,N02_Surfer,Count,90,237,Many more surfers for three times as many towers
+waves_N02_Surfer_Count,waves,N02_Surfer,Count,90,130,Many more surfers for three times as many towers
 waves_N02_Surfer_GroupSize,waves,N02_Surfer,GroupSize,9,11,About a dozen groups so they keep coming
 waves_N02_Noodles_Mode,waves,N02_Noodles,Mode,Off,Normal,New row. Off means that nobody from it comes
-waves_N03_Surfer_Count,waves,N03_Surfer,Count,72,218,Many more surfers for three times as many towers
+waves_N03_Surfer_Count,waves,N03_Surfer,Count,72,131,Many more surfers for three times as many towers
 waves_N03_Surfer_GroupSize,waves,N03_Surfer,GroupSize,8,10,About a dozen groups so they keep coming
-waves_N03_Noodles_Count,waves,N03_Noodles,Count,12,79,Many more surfers for three times as many towers
+waves_N03_Noodles_Count,waves,N03_Noodles,Count,12,47,Many more surfers for three times as many towers
 waves_N03_Noodles_GroupSize,waves,N03_Noodles,GroupSize,8,4,About a dozen groups so they keep coming
-waves_N03_Breaker_Count,waves,N03_Breaker,Count,4,5,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_N04_Surfer_Count,waves,N04_Surfer,Count,58,272,Many more surfers for three times as many towers
+waves_N03_Breaker_Count,waves,N03_Breaker,Count,4,3,"Special ones grow far less than the crowd, or they alone wreck the car"
+waves_N04_Surfer_Count,waves,N04_Surfer,Count,58,177,Many more surfers for three times as many towers
 waves_N04_Surfer_GroupSize,waves,N04_Surfer,GroupSize,6,11,About a dozen groups so they keep coming
-waves_N04_Noodles_Count,waves,N04_Noodles,Count,23,135,Many more surfers for three times as many towers
-waves_N05_Surfer_Count,waves,N05_Surfer,Count,23,251,Many more surfers for three times as many towers
+waves_N04_Noodles_Count,waves,N04_Noodles,Count,23,88,Many more surfers for three times as many towers
+waves_N05_Surfer_Count,waves,N05_Surfer,Count,23,188,Many more surfers for three times as many towers
 waves_N05_Surfer_GroupSize,waves,N05_Surfer,GroupSize,4,10,About a dozen groups so they keep coming
-waves_N05_Noodles_Count,waves,N05_Noodles,Count,34,251,Many more surfers for three times as many towers
+waves_N05_Noodles_Count,waves,N05_Noodles,Count,34,188,Many more surfers for three times as many towers
 waves_N05_Noodles_GroupSize,waves,N05_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
 waves_N05_Kite_Count,waves,N05_Kite,Count,4,3,It hurt the tank more than anybody else in this wave
 waves_N05_Kite_GroupSize,waves,N05_Kite,GroupSize,2,1,About a dozen groups so they keep coming
@@ -241,28 +287,27 @@ waves_N15_Kite_Count,waves,N15_Kite,Count,22,35,"Special ones grow far less than
 waves_N15_Breaker_Count,waves,N15_Breaker,Count,10,16,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_N15_Rubber_Count,waves,N15_Rubber,Count,32,51,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_N15_Chain_Count,waves,N15_Chain,Count,10,16,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R01_Surfer_Count,waves,R01_Surfer,Count,60,138,Many more surfers for three times as many towers
+waves_R01_Surfer_Count,waves,R01_Surfer,Count,60,76,Many more surfers for three times as many towers
 waves_R01_Surfer_GroupSize,waves,R01_Surfer,GroupSize,7,8,About a dozen groups so they keep coming
-waves_R02_Surfer_Count,waves,R02_Surfer,Count,94,202,Many more surfers for three times as many towers
+waves_R02_Surfer_Count,waves,R02_Surfer,Count,94,111,Many more surfers for three times as many towers
 waves_R02_Surfer_GroupSize,waves,R02_Surfer,GroupSize,9,11,About a dozen groups so they keep coming
-waves_R02_Noodles_Count,waves,R02_Noodles,Count,5,26,Many more surfers for three times as many towers
+waves_R02_Noodles_Count,waves,R02_Noodles,Count,5,14,Many more surfers for three times as many towers
 waves_R02_Noodles_GroupSize,waves,R02_Noodles,GroupSize,5,1,About a dozen groups so they keep coming
-waves_R03_Surfer_Count,waves,R03_Surfer,Count,68,168,Many more surfers for three times as many towers
+waves_R03_Surfer_Count,waves,R03_Surfer,Count,68,101,Many more surfers for three times as many towers
 waves_R03_Surfer_GroupSize,waves,R03_Surfer,GroupSize,8,9,About a dozen groups so they keep coming
-waves_R03_Noodles_Count,waves,R03_Noodles,Count,16,46,Many more surfers for three times as many towers
+waves_R03_Noodles_Count,waves,R03_Noodles,Count,16,27,Many more surfers for three times as many towers
 waves_R03_Noodles_GroupSize,waves,R03_Noodles,GroupSize,8,2,About a dozen groups so they keep coming
-waves_R03_Kite_Count,waves,R03_Kite,Count,6,8,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R04_Surfer_Count,waves,R04_Surfer,Count,54,155,Many more surfers for three times as many towers
+waves_R03_Kite_Count,waves,R03_Kite,Count,6,5,"Special ones grow far less than the crowd, or they alone wreck the car"
+waves_R04_Surfer_Count,waves,R04_Surfer,Count,54,134,Many more surfers for three times as many towers
 waves_R04_Surfer_GroupSize,waves,R04_Surfer,GroupSize,6,11,About a dozen groups so they keep coming
-waves_R04_Noodles_Count,waves,R04_Noodles,Count,30,47,Many more surfers for three times as many towers
+waves_R04_Noodles_Count,waves,R04_Noodles,Count,30,41,Many more surfers for three times as many towers
 waves_R04_Noodles_GroupSize,waves,R04_Noodles,GroupSize,6,3,About a dozen groups so they keep coming
-waves_R04_Breaker_Count,waves,R04_Breaker,Count,4,5,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R05_Surfer_Count,waves,R05_Surfer,Count,23,205,Many more surfers for three times as many towers
+waves_R04_Breaker_Count,waves,R04_Breaker,Count,4,3,"Special ones grow far less than the crowd, or they alone wreck the car"
+waves_R05_Surfer_Count,waves,R05_Surfer,Count,23,154,Many more surfers for three times as many towers
 waves_R05_Surfer_GroupSize,waves,R05_Surfer,GroupSize,4,10,About a dozen groups so they keep coming
-waves_R05_Noodles_Count,waves,R05_Noodles,Count,34,231,Many more surfers for three times as many towers
+waves_R05_Noodles_Count,waves,R05_Noodles,Count,34,173,Many more surfers for three times as many towers
 waves_R05_Noodles_GroupSize,waves,R05_Noodles,GroupSize,4,11,About a dozen groups so they keep coming
 waves_R05_Kitchen_GroupSize,waves,R05_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
-waves_R05_Kite_Count,waves,R05_Kite,Count,4,5,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R06_Surfer_Count,waves,R06_Surfer,Count,30,234,Many more surfers for three times as many towers
 waves_R06_Surfer_GroupSize,waves,R06_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_R06_Noodles_Count,waves,R06_Noodles,Count,43,292,Many more surfers for three times as many towers
@@ -345,25 +390,25 @@ waves_R15_Kite_Count,waves,R15_Kite,Count,22,35,"Special ones grow far less than
 waves_R15_Breaker_Count,waves,R15_Breaker,Count,10,16,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R15_Rubber_Count,waves,R15_Rubber,Count,32,51,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R15_Chain_Count,waves,R15_Chain,Count,10,16,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_D01_Surfer_Count,waves,D01_Surfer,Count,66,227,Many more surfers for three times as many towers
+waves_D01_Surfer_Count,waves,D01_Surfer,Count,66,125,Many more surfers for three times as many towers
 waves_D01_Surfer_GroupSize,waves,D01_Surfer,GroupSize,7,11,About a dozen groups so they keep coming
-waves_D02_Surfer_Count,waves,D02_Surfer,Count,108,297,Many more surfers for three times as many towers
+waves_D02_Surfer_Count,waves,D02_Surfer,Count,108,163,Many more surfers for three times as many towers
 waves_D02_Surfer_GroupSize,waves,D02_Surfer,GroupSize,9,13,About a dozen groups so they keep coming
 waves_D02_Noodles_Mode,waves,D02_Noodles,Mode,Off,Dam,New row. Off means that nobody from it comes
-waves_D03_Surfer_Count,waves,D03_Surfer,Count,83,262,Many more surfers for three times as many towers
+waves_D03_Surfer_Count,waves,D03_Surfer,Count,83,157,Many more surfers for three times as many towers
 waves_D03_Surfer_GroupSize,waves,D03_Surfer,GroupSize,8,11,About a dozen groups so they keep coming
-waves_D03_Noodles_Count,waves,D03_Noodles,Count,9,69,Many more surfers for three times as many towers
+waves_D03_Noodles_Count,waves,D03_Noodles,Count,9,42,Many more surfers for three times as many towers
 waves_D03_Noodles_GroupSize,waves,D03_Noodles,GroupSize,8,3,About a dozen groups so they keep coming
-waves_D03_Kite_Count,waves,D03_Kite,Count,4,5,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_D04_Surfer_Count,waves,D04_Surfer,Count,71,348,Many more surfers for three times as many towers
+waves_D03_Kite_Count,waves,D03_Kite,Count,4,3,"Special ones grow far less than the crowd, or they alone wreck the car"
+waves_D04_Surfer_Count,waves,D04_Surfer,Count,71,226,Many more surfers for three times as many towers
 waves_D04_Surfer_GroupSize,waves,D04_Surfer,GroupSize,6,14,About a dozen groups so they keep coming
-waves_D04_Noodles_Count,waves,D04_Noodles,Count,19,96,Many more surfers for three times as many towers
+waves_D04_Noodles_Count,waves,D04_Noodles,Count,19,62,Many more surfers for three times as many towers
 waves_D04_Noodles_GroupSize,waves,D04_Noodles,GroupSize,6,4,About a dozen groups so they keep coming
-waves_D04_Breaker_Count,waves,D04_Breaker,Count,4,5,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_D04_Hunter_Count,waves,D04_Hunter,Count,6,5,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_D05_Surfer_Count,waves,D05_Surfer,Count,35,398,Many more surfers for three times as many towers
+waves_D04_Breaker_Count,waves,D04_Breaker,Count,4,3,"Special ones grow far less than the crowd, or they alone wreck the car"
+waves_D04_Hunter_Count,waves,D04_Hunter,Count,6,3,"Special ones grow far less than the crowd, or they alone wreck the car"
+waves_D05_Surfer_Count,waves,D05_Surfer,Count,35,298,Many more surfers for three times as many towers
 waves_D05_Surfer_GroupSize,waves,D05_Surfer,GroupSize,4,15,About a dozen groups so they keep coming
-waves_D05_Noodles_Count,waves,D05_Noodles,Count,24,179,Many more surfers for three times as many towers
+waves_D05_Noodles_Count,waves,D05_Noodles,Count,24,134,Many more surfers for three times as many towers
 waves_D05_Noodles_GroupSize,waves,D05_Noodles,GroupSize,4,7,About a dozen groups so they keep coming
 waves_D06_Surfer_Count,waves,D06_Surfer,Count,37,368,Many more surfers for three times as many towers
 waves_D06_Surfer_GroupSize,waves,D06_Surfer,GroupSize,4,13,About a dozen groups so they keep coming

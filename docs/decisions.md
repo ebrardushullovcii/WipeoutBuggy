@@ -26,9 +26,13 @@ What's decided about the game, and what's still open. Read this before you chang
 
 3. **Only after that, more maps:** 7 to 10 in total, about 8, with a race between each of them, so 6 to 9 races. Until then the next five are only designed.
 
-**New: how a round should be balanced** (23 December, evening). What the owner wants, newest first:
+**New: how a round should be balanced** (23 and 24 December). What the owner wants, newest first:
 
-- **On medium an average player wins about half of the rounds,** and somebody who picks anything clearly fewer. **On hard you really need a good plan:** the right towers in the right places, the right upgrades and weapons. Even then it's only about half. Easy stays easy.
+- **New, 24 December: on medium a good setup wins about half of the simulated rounds, rather a bit less.** Real players will squeeze everything out of it and get close to 100 of 100. This replaces the goal that an average player wins half.
+- **A good setup on a normal map:** slowers, freezers and lasting damage near the start, area damage and towers for big targets behind them. Some maps need something else.
+- **The first few waves are nearly free** with a few basic towers, like in Bloons, and a tightly planned start pays off later. Agents chose which: 1 to 3 are safe, 4 and 5 gentle, from 6 on choices count.
+- **Towers can be good at different times.** Some are early ones that carry you until you can afford the expensive ones.
+- **Hard should really be hard,** with the right towers in the right places and the right upgrades and weapons. Easy stays easy.
 - **A round gets harder through many more enemies, not through stronger ones,** because the game is a roguelike survival game first. Big enemies and bosses stay rare.
 - **About 30 towers by the end of a map,** half of them fully upgraded, the rest about half. On the car about four fully evolved weapons, or one or two merged ones.
 - **Towers and car both do the work.** One or two towers shouldn't hold a whole side most of the time, and neither should the car by driving into the crowd. On easy that's fine now and then.
