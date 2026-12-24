@@ -132,7 +132,7 @@ public:
 			const float Strong = FWeaponStage::Light(), Out = N.Do == EDo::Rises ? Eased(N.T / Long) : N.Do == EDo::Leaves ? 1.f - Eased(N.T / Long) : 1.f;
 			if (Strong <= 0.f) continue;
 			Fx().LightBeam(N.At, N.At + Skyward(1000.f * Out), N.W.Radius * 1.5f, Sea, 0.9f * Strong, FMath::Min(0.2f * Strong * Out, 0.6f));
-			if (N.Do == EDo::Gulps) Fx().Tornado(N.At + Skyward(40), N.W.Radius * 0.65f * FMath::Sin(PI * FMath::Min(N.T / Long, 1.f)), 950.f, Clock() * 4.f);
+			if (N.Do == EDo::Gulps) FWeaponStage::Spout(Fx(), N.At, N.W.Radius * 0.65f, 950.f * FMath::Sin(PI * FMath::Min(N.T / Long, 1.f)), Clock() * 4.f);
 		}
 	}
 

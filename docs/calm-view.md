@@ -128,11 +128,13 @@ A look at every weapon alone, with how much of the picture it takes, showed two 
 - **The conga line has a light show.** Every third dancer dances in a spot, and the spot is as wide as the kicks reach. Four coloured lights swing from the bandleader's stage.
 - **The wall of sound has bars of light** in a circle as wide as the beat reaches. They jump up with every beat.
 - **The sticky ball gets fatter** with every surfer on it, up to half as big again, and shows with a ring how far it bursts.
-- **The roaming hole stands in a column of light,** and the water spouts up while it eats.
+- **The roaming hole stands in a column of light,** and six jets of water twist up while it eats.
 
 The lights are `ViewTrickLights`, 0 is none. They use the shapes that all effects share, and cast no shadow.
 
 ![A crab at level 1, the conga line from the seat and from above, and the wall of sound, above before and below now](calm-view/clear-and-lit.jpg)
+
+![The roaming hole with its column of light, and with its water jets while it eats](calm-view/roaming-hole.jpg)
 
 | Level 1, share of the picture | before | now |
 |---|---:|---:|
@@ -146,7 +148,7 @@ The lights are `ViewTrickLights`, 0 is none. They use the shapes that all effect
 
 **Damage is the same,** within luck. All nine together at level 1 made 6489 before and 6626 now, on average of 27 and 25 drives for each weapon. The four mini evolutions made 120,209 and 121,073, in 8 drives each.
 
-**Still small, even at level 5:** ghost cars, the roof tower, the whale and the meteor. At level 1, UFOs, bubbles and ghost cars take more of the picture now, but they're still hard to find in stills from the driver's seat. The lights of the roaming hole weren't seen in many pictures. The mini evolutions of the fire trail, UFO, crabs, flamingo, popcorn, squirt gun and flip-flops, and the merged drive-in and fire brigade, have no show of their own yet.
+**Still small, even at level 5:** ghost cars, the roof tower, the whale and the meteor. At level 1, UFOs, bubbles and ghost cars take more of the picture now, but they're still hard to find in stills from the driver's seat. The mini evolutions of the fire trail, UFO, crabs, flamingo, popcorn, squirt gun and flip-flops, and the merged drive-in and fire brigade, have no show of their own yet.
 
 ## Try it
 
