@@ -136,4 +136,5 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [random-mixes.md](random-mixes.md) | Ranking every weapon and effect at once in the simulation. It only measures |
 | [speed-test.md](speed-test.md) | The fixed speed test: five heavy moments, always the same |
 | [speed-code.md](speed-code.md) | What the code costs per frame, most expensive first. Mostly estimates |
+| [loading.md](loading.md) | What a round loads and when, a short test of loading and memory, and keeping one of each picture |
 | [speed-models.md](speed-models.md) | What every model costs the graphics card, heaviest first |

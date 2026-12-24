@@ -35,6 +35,12 @@ public:
 	void PrewarmAll();
 	/** Prewarms every FPropArt instance currently set up in the world. */
 	static void PrewarmAllRegistered();
+	/** Makes the pool of one piece, and leaves it hidden. */
+	void Prewarm(FName Piece);
+	void Each(TFunctionRef<void(FName Piece, const FString& Mesh)> Do) const;
+	/** Those of one world, and whether one is still there. */
+	static TArray<FPropArt*> LiveIn(const UWorld* World);
+	static bool IsLive(const FPropArt* Art);
 	void Begin();
 	void End();
 	/** Shows a piece for one frame. Time is in seconds into the clip. The transform is that of the art, which faces +Y: see Facing. */

@@ -7,12 +7,16 @@
 #include "KickerAct.h"
 #include "Components/AudioComponent.h"
 #include "Crowd.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
 #include "Finds.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "RoundArt.h"
 #include "RoundGame.h"
+#include "RoundPreload.h"
 #include "Serialization/Csv/CsvParser.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWave.h"
@@ -188,6 +192,8 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 	const auto Column = [&](const TCHAR* Name) { return Rows[0].IndexOfByPredicate([Name](const TCHAR* C) { return FCString::Stricmp(C, Name) == 0; }); };
 	const int32 CName = Column(TEXT("Name")), CVersions = Column(TEXT("Versions")), CLoop = Column(TEXT("Loop")), CMost = Column(TEXT("MaxAtOnce")), CGap = Column(TEXT("MinGapMs")), CPitch = Column(TEXT("PitchPercent")), CAlways = Column(TEXT("HighPriority")), CGroup = Column(TEXT("Group")), CGroupGap = Column(TEXT("GroupGapMs"));
 	if (CName < 0 || CVersions < 0) return;
+	const TSet<FString> Known(RoundPreload::NamesIn(TEXT("Sound")));
+	TArray<FSoftObjectPath> Paths;
 	for (int32 i = 1; i < Rows.Num(); ++i)
 	{
 		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
@@ -199,16 +205,31 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		for (int32 v = 1; v <= FMath::Max(N, 1); ++v)
 		{
 			const FString File = N > 1 ? FString::Printf(TEXT("%s_%02d"), *Name, v) : Name;
-			if (!FPackageName::DoesPackageExist(TEXT("/Game/Art/Sound/") + File)) continue; // the table lists far more than a round needs
-			if (USoundWave* W = Cast<USoundWave>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File)).TryLoad())) { S.Files.Add(W); Keep.Add(W); }
+			if (Known.Num() ? !Known.Contains(File) : !FPackageName::DoesPackageExist(TEXT("/Game/Art/Sound/") + File)) continue; // the table lists more than there is
+			S.Files.Emplace(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File));
 		}
 		S.bLoop = Cell(CLoop).ToBool(); S.bAlways = Cell(CAlways).ToBool(); S.bMusic = Name.StartsWith(TEXT("music"));
 		S.Most = FMath::Max(FCString::Atoi(*Cell(CMost)), 1);
 		S.Gap = FCString::Atof(*Cell(CGap)) / 1000.f; S.Pitch = FCString::Atof(*Cell(CPitch)) / 100.f;
 		S.Group = FName(*Cell(CGroup)); S.GroupGap = FCString::Atof(*Cell(CGroupGap)) / 1000.f;
 		if (S.GroupGap > 0.f) Groups.Add(S.Group, -100.0);
-		if (S.Files.Num()) All.Add(FName(*Name), MoveTemp(S));
+		if (S.Files.IsEmpty()) continue;
+		// The music and what the car, the menus and the start of a round play come first.
+		if (S.bLoop || S.bMusic || S.bAlways) Paths.Insert(S.Files, 0); else Paths.Append(S.Files);
+		All.Add(FName(*Name), MoveTemp(S));
 	}
+	if (Paths.IsEmpty()) return;
+	if (!bRace && RoundPreload::How == RoundPreload::EHow::Round) { FRoundArt::Sounds(MoveTemp(Paths)); return; }
+	Coming = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate(), FStreamableManager::DefaultAsyncLoadPriority + 2);
+	if (RoundPreload::How != RoundPreload::EHow::Round && Coming) Coming->WaitUntilComplete(); // as before: all of them before the first picture
+}
+
+USoundWave* USoundBoard::LoadedFile(const FSound& S, int32 Index)
+{
+	if (USoundWave* Here = Cast<USoundWave>(S.Files[Index].ResolveObject())) return Here;
+	USoundWave* Now = Cast<USoundWave>(S.Files[Index].TryLoad());
+	if (Now) Keep.Add(Now);
+	return Now;
 }
 
 USoundBoard::FSound* USoundBoard::Find(FName Name) { return All.Find(Name); }
@@ -306,11 +327,13 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		for (const FVoice& V : Voices) if (V.Group == S->Group && V.Sound.IsValid()) V.Sound->FadeOut(0.05f, 0.f);
 	}
 	const float Tone = Pitch * (1.f + FMath::FRandRange(-S->Pitch, S->Pitch));
-	if (Heard) Heard(S->Files[Pick]->GetName(), At, Volume, Tone);
+	if (Heard) Heard(S->Files[Pick].GetAssetName(), At, Volume, Tone);
 	if (!GEngine->UseSound()) return;
+	USoundWave* Wave = LoadedFile(*S, Pick);
+	if (!Wave) return;
 	const bool bIsMusic = bFast ? S->bMusic : Name.ToString().StartsWith(TEXT("music"));
-	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Place, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume * FGameSettings::Live.Effects, Tone, From, Far)
-		: UGameplayStatics::SpawnSound2D(Place, S->Files[Pick], Volume * (bIsMusic ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), Tone, From, nullptr, false, true);
+	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Place, Wave, *At, FRotator::ZeroRotator, Volume * EffectVolume * FGameSettings::Live.Effects, Tone, From, Far)
+		: UGameplayStatics::SpawnSound2D(Place, Wave, Volume * (bIsMusic ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), Tone, From, nullptr, false, true);
 	if (!C) return;
 	C->bIsUISound = !At; // these keep playing while the game is paused for building
 	S->Now.Add(C);
@@ -336,8 +359,10 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
 		TObjectPtr<UAudioComponent>& C = Loops.FindOrAdd(Name);
 		if (!C)
 		{
-			S->Files[0]->bLooping = true;
-			C = UGameplayStatics::SpawnSound2D(Place, S->Files[0], FMath::Max(S->Level, 0.001f), 1.f, 0.f, nullptr, false, false);
+			USoundWave* Wave = LoadedFile(*S, 0);
+			if (!Wave) return;
+			Wave->bLooping = true;
+			C = UGameplayStatics::SpawnSound2D(Place, Wave, FMath::Max(S->Level, 0.001f), 1.f, 0.f, nullptr, false, false);
 			if (!C) return;
 			C->bIsUISound = true;
 			S->LastVol = -1.f;
@@ -353,8 +378,10 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
 	if (!C)
 	{
 		if (S->Level <= 0.f) return;
-		S->Files[0]->bLooping = true;
-		C = UGameplayStatics::SpawnSound2D(Place, S->Files[0], FMath::Max(S->Level, 0.001f), 1.f, 0.f, nullptr, false, false);
+		USoundWave* Wave = LoadedFile(*S, 0);
+		if (!Wave) return;
+		Wave->bLooping = true;
+		C = UGameplayStatics::SpawnSound2D(Place, Wave, FMath::Max(S->Level, 0.001f), 1.f, 0.f, nullptr, false, false);
 		if (!C) return;
 		C->bIsUISound = true;
 	}

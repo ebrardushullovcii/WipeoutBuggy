@@ -1,0 +1,36 @@
+# Loading and memory
+
+A suggestion by an agent, 24 December. What a round loads, what it no longer loads, and a short test for the PC.
+
+## How a round loads
+
+`Game/Source/WipeoutBuggy/RoundArt.cpp` asks for what the round can show, as soon as the round knows its map, car and towers. It comes in the background while the round runs, in this order:
+
+1. The picked towers with all their upgrades, and this map's tower base.
+2. The things of the weapons, surfers, bosses and road items that this map and this car can show.
+3. The pictures of the screens, without those of towers nobody picked.
+4. Merged towers, only once endless mode starts or merging is allowed in every round, and only those the picked towers can become.
+
+The surfers come before the first picture, all at once, without the looks that belong to other maps. The sounds come in the background, with music, loops and important ones first.
+
+**Nothing can be missing.** Whatever isn't here when it's needed is loaded on the spot, as before. When the next round has everything of its own, the last round's is let go.
+
+In F1, **Loading & memory** shows how long the level took, what's still on its way and what lies in memory. It also switches between the three ways to load: only this round's, everything there is, or each thing when it first shows. `-LoadHow=2`, `1` and `0` do the same on the command line.
+
+## Test on the PC
+
+About three minutes, with nothing else running. It opens the maps one after the other, waits on each until everything is here, writes a file and quits:
+
+```
+WipeoutBuggy.exe -LoadTest=Coast+Redwater+Dam+Ship+Coast -LoadHow=1 -LoadTag=all
+WipeoutBuggy.exe -LoadTest=Coast+Redwater+Dam+Ship+Coast -LoadHow=2 -LoadTag=round
+```
+
+The files are `all.json` and `round.json` in `Saved/LoadTests`. For each map they say how long it took to open (`open_ms`), which part of that took how long (`steps_ms`), the longest picture afterwards, the memory, the parts in the world, and the biggest pictures and models. The coast comes twice, so the second time shows what stays behind.
+
+Then play one round with `-LoadHow=2`, build each of the four towers, open a chest and look for a hitch at each first time.
+
+## One of each picture
+
+The towers' folder, the merged towers, the weapons and the surfers each bring their own copy of the same paint. `Tools/Share-Pictures.ps1` keeps one and lets all materials use it. `-OnlyLook` only lists them. Run it after an import, with the editor closed, and run it again after the next import.
+

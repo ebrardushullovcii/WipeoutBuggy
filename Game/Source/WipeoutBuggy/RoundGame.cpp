@@ -37,6 +37,8 @@
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundPreload.h"
+#include "RoundArt.h"
+#include "LoadBook.h"
 #include "RoundSave.h"
 #include "SoundBoard.h"
 #include "SpeedTest.h"
@@ -97,10 +99,10 @@ void ARoundGame::BeginPlay()
 	if (int32 Upgraded = 0; FParse::Value(FCommandLine::Get(), TEXT("CarStage="), Upgraded)) SetStage(Upgraded);
 	Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	Surfers = GetWorld()->SpawnActor<ACrowd>();
-	Effects = GetWorld()->SpawnActor<AFxField>();
+	{ const FLoadBook::FStep Its(TEXT("effects")); Effects = GetWorld()->SpawnActor<AFxField>(); }
 	for (TActorIterator<ATankActor> It(GetWorld()); It; ++It) WaterTank = *It;
 	Sounds = NewObject<USoundBoard>(this);
-	Sounds->Setup(this);
+	{ const FLoadBook::FStep Its(TEXT("sounds")); Sounds->Setup(this); }
 	FGameData::Reload();
 	Roads.Load(ADriveMap::NameOf(GetWorld()));
 	// Squares can be turned: each has a marker in the level with its name on it.
@@ -123,20 +125,20 @@ void ARoundGame::BeginPlay()
 		TakeCar();
 		if (!Had.IsNone()) CarInfo.StartingWeapon = Had;
 	});
-	Surfers->Setup(this, &Roads);
+	{ const FLoadBook::FStep Its(TEXT("surfers")); Surfers->Setup(this, &Roads); }
 	Weapons = GetWorld()->SpawnActor<AArsenal>();
-	Weapons->Setup(this);
+	{ const FLoadBook::FStep Its(TEXT("weapons")); Weapons->Setup(this); }
 	Thrower = GetWorld()->SpawnActor<AItemThrower>();
-	Thrower->Setup(this);
+	{ const FLoadBook::FStep Its(TEXT("items")); Thrower->Setup(this); }
 	Chests = GetWorld()->SpawnActor<ALootField>();
-	Chests->Setup(this);
-	GetWorld()->SpawnActor<AFinds>()->Setup(this);
+	{ const FLoadBook::FStep Its(TEXT("chests")); Chests->Setup(this); }
+	{ const FLoadBook::FStep Its(TEXT("finds")); GetWorld()->SpawnActor<AFinds>()->Setup(this); }
 	if (Buggy) Buggy->OnLanded.AddUObject(this, &ARoundGame::CarLanded);
 	if (Buggy) Buggy->OnBounced.AddWeakLambda(this, [this](float) { FNewCars::Rang(*this); });
 	GetWorld()->SpawnActor<AEndless>()->Setup(this);
-	GetWorld()->SpawnActor<ASurprises>()->Setup(this);
-	RoundPreload::Warmup(*this);
-	Restart();
+	{ const FLoadBook::FStep Its(TEXT("surprises")); GetWorld()->SpawnActor<ASurprises>()->Setup(this); }
+	{ const FLoadBook::FStep Its(TEXT("everything ahead")); RoundPreload::Warmup(*this); }
+	{ const FLoadBook::FStep Its(TEXT("start of the round")); Restart(); }
 }
 
 void ARoundGame::TakeCar()
@@ -222,6 +224,7 @@ void ARoundGame::Restart()
 	if (WaterTank) WaterTank->Reset();
 	if (Buggy) { Buggy->SoundScale = 0.4f; Buggy->SetWrecked(false); Buggy->BackToStart(); }
 	if (Mood < 2) { Noise2D("RoundStart"); News.Began = GetWorld()->GetRealTimeSeconds(); }
+	FRoundArt::Start(*this);
 }
 
 void ARoundGame::ResetTrick()

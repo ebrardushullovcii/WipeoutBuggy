@@ -150,6 +150,8 @@ public:
 	void UpdateLodFromDistance(double DistCm, double LodDistScale = 1.0);
 	/** Switches between shared instanced groups and per-piece components live (F1 > Speed test). */
 	void SetGrouped(bool bGroup);
+	/** The models of every upgrade of one kind of tower. */
+	static void ArtOf(FName Tower, TArray<FString>& Out);
 
 private:
 	void LoadPieces();

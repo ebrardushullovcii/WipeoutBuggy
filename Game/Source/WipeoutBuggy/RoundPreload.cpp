@@ -14,6 +14,7 @@
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
 #include "PropArt.h"
+#include "RoundArt.h"
 #include "RoundGame.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -266,9 +267,27 @@ namespace
 
 namespace RoundPreload
 {
+	int32 Left() { return FRoundArt::Left(); }
+
+	const TArray<FString>& NamesIn(const TCHAR* Folder)
+	{
+		static TMap<FString, TArray<FString>> Known;
+		if (const TArray<FString>* Had = Known.Find(Folder)) return *Had;
+		TArray<FString>& Names = Known.Add(Folder);
+		const FString Path = FString(TEXT("/Game/Art/")) + Folder;
+		if (IAssetRegistry* Registry = IAssetRegistry::Get())
+		{
+			if (Registry->IsLoadingAssets()) Registry->ScanPathsSynchronous({ Path }, false);
+			TArray<FAssetData> Found;
+			Registry->GetAssetsByPath(FName(*Path), Found, false);
+			for (const FAssetData& A : Found) Names.Add(A.AssetName.ToString());
+		}
+		return Names;
+	}
+
 	void Warmup(ARoundGame& Round)
 	{
-		if (!bEnabled || FParse::Param(FCommandLine::Get(), TEXT("NoPreload"))) return;
+		if (How != EHow::Everything || FParse::Param(FCommandLine::Get(), TEXT("NoPreload"))) return;
 		const double StartSec = FPlatformTime::Seconds();
 		WarmStaticAssets();
 		FPropArt::PrewarmAllRegistered();

@@ -1,0 +1,247 @@
+#include "RoundArt.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "CarModels.h"
+#include "Containers/Ticker.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
+#include "Engine/World.h"
+#include "GameFramework/GameModeBase.h"
+#include "MapActors.h"
+#include "MergedArt.h"
+#include "MergedTowers.h"
+#include "Misc/PackageName.h"
+#include "PropArt.h"
+#include "RoundGame.h"
+#include "RoundPreload.h"
+#include "TowerActor.h"
+#include "UObject/SoftObjectPath.h"
+
+namespace
+{
+	using FHandle = TSharedPtr<FStreamableHandle>;
+	/** What this round holds, and what the one before it held until this one is complete. */
+	TArray<FHandle> Mine, Last;
+	/** The surfers of this map. They stay until the next map has its own, which are mostly the same. */
+	FHandle Crowd;
+	/** Those that are here or coming, those still to ask for, and how many of all there are. */
+	TArray<FHandle> Heard;
+	TArray<FSoftObjectPath> Unasked;
+	int32 HeardOf = 0;
+	/** Pools that still have to be made. */
+	struct FPoolLeft { FPropArt* Art; FName Piece; };
+	TArray<FPoolLeft> Pools;
+	TWeakObjectPtr<ARoundGame> For;
+	FTSTicker::FDelegateHandle Ticking;
+	double Began = 0.0;
+	/** Whether the merged towers have been asked for. Without endless mode there are none, and they are heavy. */
+	bool bMerges = false;
+
+	struct FList
+	{
+		TArray<FSoftObjectPath> Paths;
+		TSet<FString> Had;
+		void Add(const FString& Path)
+		{
+			bool bKnown = false;
+			Had.Add(Path, &bKnown);
+			if (!bKnown && !Path.IsEmpty() && FPackageName::DoesPackageExist(FPackageName::ObjectPathToPackageName(Path))) Paths.Emplace(Path);
+		}
+		/** "Art/Items", "Goat". */
+		void Add(const FString& Folder, const FString& Name) { Add(FString::Printf(TEXT("/Game/%s/%s.%s"), *Folder, *Name, *Name)); }
+	};
+
+	void Ask(FList& List, TAsyncLoadPriority Priority)
+	{
+		if (List.Paths.IsEmpty()) return;
+		FRoundArt::LastCount += List.Paths.Num();
+		if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(List.Paths), FStreamableDelegate(), Priority)) Mine.Add(H);
+		List.Paths.Reset();
+	}
+
+	bool AreHere() { return !Mine.ContainsByPredicate([](const FHandle& H) { return !H->HasLoadCompleted(); }); }
+
+	void ForgetSounds() { Heard.Reset(); Unasked.Reset(); HeardOf = 0; }
+
+	void AskSounds(double Until)
+	{
+		int32 At = 0;
+		while (At < Unasked.Num() && FPlatformTime::Seconds() < Until)
+		{
+			const int32 N = FMath::Min(8, Unasked.Num() - At);
+			if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(TArray<FSoftObjectPath>(Unasked.GetData() + At, N))) Heard.Add(H);
+			At += N;
+		}
+		Unasked.RemoveAt(0, At);
+	}
+
+	void AskMerges(const ARoundGame& Round)
+	{
+		bMerges = true;
+		FList List;
+		const TArray<FName>& Kinds = Round.TowerKinds();
+		TArray<FName> Merged;
+		for (int32 a = 0; a < Kinds.Num(); ++a) for (int32 b = a; b < Kinds.Num(); ++b)
+			if (const TOptional<FMergeInfo> M = MergedTowers::Of(Kinds[a], Kinds[b]); M && M->bReady) Merged.AddUnique(M->Name);
+		if (Merged.IsEmpty()) return;
+		TArray<FString> Parts;
+		FMergedArt::ArtOf(Merged, Parts);
+		for (const FString& P : Parts) List.Add(P);
+		List.Add(TEXT("Art/Towers/Bases"), TEXT("TowerBase_") + Round.MapName().ToString() + TEXT("Wide"));
+		Ask(List, FStreamableManager::DefaultAsyncLoadPriority);
+	}
+
+	bool Tick(float)
+	{
+		if (!For.IsValid())
+		{
+			// The level is gone, and its pools with it. What it held stays until the next round has its own. A race lets go of all of it.
+			Pools.Reset();
+			const UWorld* World = GWorld;
+			if (World && World->IsGameWorld() && World->HasBegunPlay() && !World->GetAuthGameMode<ARoundGame>()) { Mine.Reset(); Last.Reset(); Crowd.Reset(); ForgetSounds(); }
+			return true;
+		}
+		AskSounds(FPlatformTime::Seconds() + FRoundArt::PoolMs / 1000.0);
+		if (!bMerges && (For->IsEndless() || FMerged::bAnyRound)) AskMerges(*For);
+		if (!AreHere()) return true;
+		if (Last.Num()) Last.Reset();
+		const double Until = FPlatformTime::Seconds() + FRoundArt::PoolMs / 1000.0;
+		while (Pools.Num() && FPlatformTime::Seconds() < Until)
+		{
+			const FPoolLeft P = Pools.Pop(EAllowShrinking::No);
+			if (FPropArt::IsLive(P.Art)) P.Art->Prewarm(P.Piece);
+		}
+		if (Pools.IsEmpty() && Began > 0.0)
+		{
+			FRoundArt::LastSeconds = float(FPlatformTime::Seconds() - Began); Began = 0.0;
+			UE_LOG(LogTemp, Display, TEXT("Round art: %d things for this round are here after %.1f s"), FRoundArt::LastCount, FRoundArt::LastSeconds);
+		}
+		return true;
+	}
+
+	/** Pictures of the towers nobody picked: there are 14 or more of each. */
+	bool IsOtherTowersPicture(const FString& Name, const TArray<FName>& Kinds)
+	{
+		static const TPair<FName, const TCHAR*> Pictures[] = { { "WaterCannon", TEXT("cannon-") }, { "WaterCannon", TEXT("3d-cannon-") }, { "Freezer", TEXT("freezer-") }, { "GiantFan", TEXT("gusto-") }, { "LightningTower", TEXT("livewire-") }, { "Decoy", TEXT("decoy-") },
+			{ "RampTower", TEXT("ramp-") }, { "Whirlpool", TEXT("whirlpool-") }, { "Lighthouse", TEXT("lighthouse-") }, { "LifeguardPost", TEXT("lifeguard-") }, { "MaxVolume", TEXT("max-") }, { "UrchinNursery", TEXT("ouch-") }, { "HermitCrab", TEXT("sublet-") },
+			{ "ShirtCannon", TEXT("topps-") }, { "Signpost", TEXT("norbert-") }, { "Bank", TEXT("clamantha-") } };
+		// The menu shows every tower at its first level.
+		if (Name.EndsWith(TEXT("-0"))) return false;
+		for (const auto& P : Pictures) if (Name.StartsWith(P.Value)) return !Kinds.Contains(P.Key);
+		return false;
+	}
+}
+
+bool FRoundArt::IsForOtherMap(const FString& Name, FName Map)
+{
+	if (Name.EndsWith(TEXT("Desert"))) return Map != "Redwater";
+	if (Name.EndsWith(TEXT("Dam"))) return Map != "Dam";
+	return false;
+}
+
+bool FRoundArt::IsNeverHere(const FString& Name, FName Map, TFunctionRef<bool(const FString&)> Has)
+{
+	if (IsForOtherMap(Name, Map)) return true;
+	const TCHAR* Here = Map == "Redwater" ? TEXT("Desert") : Map == "Dam" ? TEXT("Dam") : nullptr;
+	return Here && !Name.EndsWith(Here) && (Has(Name + Here) || Has(Name + TEXT("_") + Here));
+}
+
+bool FRoundArt::IsForOtherCar(const FString& Name, FName Car)
+{
+	for (const TCHAR* Family : { TEXT("Ghost_"), TEXT("Board_"), TEXT("Wake_") })
+	{
+		if (!Name.StartsWith(Family)) continue;
+		const FString Rest = Name.Mid(FCString::Strlen(Family));
+		const FString Me = Car == "MonsterTruck" && Name.StartsWith(TEXT("Ghost_")) ? FString(TEXT("Monster")) : Car.ToString();
+		if (Rest.StartsWith(Me) || Rest.StartsWith(TEXT("Buggy"))) return false; // some cars borrow the buggy's
+		if (Rest.StartsWith(TEXT("Monster"))) return true;
+		for (const FName Other : FCarModel::Ready()) if (Rest.StartsWith(Other.ToString())) return true;
+	}
+	return false;
+}
+
+bool FRoundArt::Comes(const ARoundGame& Round, const FPropArt& Art, FName Piece)
+{
+	const FString Name = Piece.ToString();
+	// The surfers and the weapons read the same list, and each of them needs only its own part of it.
+	if (Art.Has("Shark") && Art.Has("Melon"))
+	{
+		bool bSurfers = false;
+		for (const TCHAR* Theirs : { TEXT("Melon"), TEXT("Castle"), TEXT("SneakBoard"), TEXT("Tent"), TEXT("TireLoose"), TEXT("BalloonPop"), TEXT("Nightcap"), TEXT("Zzz") }) bSurfers |= Name.StartsWith(Theirs);
+		if (bSurfers == (Round.Arms() && &Round.Arms()->Art() == &Art)) return false;
+	}
+	return !IsNeverHere(Name, Round.MapName(), [&Art](const FString& N) { return Art.Has(FName(*N)); }) && !IsForOtherCar(Name, Round.Car() ? Round.Car()->Model().Name : FName("Buggy"));
+}
+
+bool FRoundArt::Brings(const UWorld* World)
+{
+	return RoundPreload::How == RoundPreload::EHow::Round && World && World->GetAuthGameMode<ARoundGame>();
+}
+
+int32 FRoundArt::Left()
+{
+	int32 N = Pools.Num() + Unasked.Num();
+	for (const TArray<FHandle>* List : { &Mine, &Heard }) for (const FHandle& H : *List) { int32 Here = 0, All = 0; H->GetLoadedCount(Here, All); N += All - Here; }
+	return N;
+}
+
+void FRoundArt::Sounds(TArray<FSoftObjectPath>&& Files)
+{
+	if (HeardOf == Files.Num()) return; // the same as on the last map
+	ForgetSounds();
+	HeardOf = Files.Num(); Unasked = MoveTemp(Files);
+}
+
+void FRoundArt::FetchCrowd(FName Map)
+{
+	if (RoundPreload::How != RoundPreload::EHow::Round) return;
+	FList List;
+	const TArray<FString>& Names = RoundPreload::NamesIn(TEXT("Crowd"));
+	const TSet<FString> Known(Names);
+	for (const FString& Name : Names)
+	{
+		// Models end with how far away they are for, _0 to _3. The pictures come with them.
+		if (Name.Len() < 3 || Name.StartsWith(TEXT("T_")) || Name.StartsWith(TEXT("M_")) || Name.StartsWith(TEXT("MI_")) || Name[Name.Len() - 2] != '_' || !FChar::IsDigit(Name[Name.Len() - 1])) continue;
+		const FString Level = Name.Right(2);
+		if (!IsNeverHere(Name.LeftChop(2), Map, [&](const FString& N) { return Known.Contains(N + Level); })) List.Add(TEXT("Art/Crowd"), Name);
+	}
+	if (List.Paths.IsEmpty()) return;
+	if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(List.Paths), FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority)) { H->WaitUntilComplete(); Crowd = H; }
+}
+
+void FRoundArt::Start(ARoundGame& Round)
+{
+	if (RoundPreload::How != RoundPreload::EHow::Round) { Mine.Reset(); Last.Reset(); Crowd.Reset(); Pools.Reset(); ForgetSounds(); return; }
+	if (!Ticking.IsValid()) Ticking = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));
+	// Again on the same level: keep what is here until the new list is complete, because most of it is the same.
+	Last.Append(MoveTemp(Mine)); Mine.Reset(); Pools.Reset();
+	bMerges = false;
+	For = &Round; Began = FPlatformTime::Seconds(); LastCount = 0;
+	const FString Map = Round.MapName().ToString();
+
+	// First what can be on the screen within seconds: a tower to place, and what it stands on.
+	FList List;
+	for (const TCHAR* M : { TEXT("MI_GhostYes"), TEXT("MI_GhostNo"), TEXT("PM_Wood"), TEXT("M_Puff"), TEXT("M_Atlas"), TEXT("MI_Marine_enamel"), TEXT("M_Haze"), TEXT("M_Disc") }) List.Add(TEXT("Art/Materials"), M);
+	for (const TCHAR* Shape : { TEXT("Cube"), TEXT("Sphere"), TEXT("Cylinder"), TEXT("Plane"), TEXT("Cone") }) List.Add(FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Shape, Shape));
+	List.Add(TEXT("Art/Towers/Bases"), TEXT("TowerBase_") + Map);
+	TArray<FString> Parts;
+	for (const FName K : Round.TowerKinds()) ATowerActor::ArtOf(K, Parts);
+	for (const FString& P : Parts) List.Add(P);
+	Ask(List, FStreamableManager::AsyncLoadHighPriority);
+
+	// Then what the car, the surfers and the chests bring.
+	const TArray<FPropArt*> Live = FPropArt::LiveIn(Round.GetWorld());
+	for (FPropArt* Art : Live)
+		Art->Each([&](FName Piece, const FString& Mesh)
+		{
+			if (!Comes(Round, *Art, Piece)) return;
+			List.Add(Mesh);
+			Pools.Add({ Art, Piece });
+		});
+	for (const TCHAR* Folder : { TEXT("Items"), TEXT("Tricks"), TEXT("Effects"), TEXT("Finds") }) for (const FString& Name : RoundPreload::NamesIn(Folder)) List.Add(FString(TEXT("Art/")) + Folder, Name);
+	Ask(List, FStreamableManager::DefaultAsyncLoadPriority + 1);
+
+	// Last the pictures of the screens. Some of them are only for the menus.
+	for (const FString& Name : RoundPreload::NamesIn(TEXT("Screens"))) if (!IsOtherTowersPicture(Name, Round.TowerKinds())) List.Add(TEXT("Art/Screens"), Name);
+	Ask(List, FStreamableManager::DefaultAsyncLoadPriority);
+}

@@ -293,6 +293,11 @@ void ATowerActor::SetSolid(FName Name, bool bOn, float Up)
 	if ((*S)->GetCollisionEnabled() != WantCol) (*S)->SetCollisionEnabled(WantCol);
 }
 
+void ATowerActor::ArtOf(FName Tower, TArray<FString>& Out)
+{
+	if (const FTowerSchema* Schema = SchemaOf(Tower)) for (const FTowerSchemaEntry& Entry : Schema->Entries) if (!Entry.bNoMesh) Out.Add(Entry.MeshPath.ToString());
+}
+
 void ATowerActor::LoadPieces()
 {
 	FTowerSchema* Schema = const_cast<FTowerSchema*>(SchemaOf(Info->Name));

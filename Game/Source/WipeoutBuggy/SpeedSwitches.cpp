@@ -591,9 +591,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("10 Hz scan & cached"), 1.f }, { TEXT("Every frame, as before"), 0.f } },
 		[](float V) { USoundBoard::bFast = V > 0.5f; });
 
-	AddOwn("Preload", TEXT("Optimizations"), TEXT("OPT: Preload round assets before wave 1 (next round)"),
-		{ { TEXT("Preload at round start"), 1.f }, { TEXT("Load on demand, as before"), 0.f } },
-		[](float V) { RoundPreload::bEnabled = V > 0.5f; }, false, false, false, 1, false);
+	AddOwn("Preload", TEXT("Optimizations"), TEXT("OPT: Load the round's models and pictures ahead (next map)"),
+		{ { TEXT("Only this round's, in the background"), 2.f }, { TEXT("All there are, before the round"), 1.f }, { TEXT("When they first show"), 0.f } },
+		[](float V) { RoundPreload::How = (RoundPreload::EHow)FMath::RoundToInt(V); }, false, false, false, 1, false);
 
 	// ---- PR 210 / calm view diagnostics (from perf-graphics)
 	AddOwn("CalmGrow", TEXT("Calm"), TEXT("Weapons grow and picture budget (PR 210)"), { { TEXT("On"), 1.f }, { TEXT("Off (before PR 210)"), 0.f } }, [](float V) { FCalmView::bGrows = V > 0.f; });

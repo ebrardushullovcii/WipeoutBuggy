@@ -1,4 +1,5 @@
 #include "MergedArt.h"
+#include "MergedTowers.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "SpeedSwitches.h"
 #include "Camera/PlayerCameraManager.h"
@@ -92,6 +93,17 @@ const TMap<FName, FMergedArt::FModel>& FMergedArt::All()
 			}
 	}
 	return Out;
+}
+
+void FMergedArt::ArtOf(const TArray<FName>& Towers, TArray<FString>& Out)
+{
+	const TArray<FName> Whole = MergedTowers::Names();
+	for (const TPair<FName, FModel>& M : All())
+	{
+		if (Whole.Contains(M.Key) && !Towers.Contains(M.Key)) continue;
+		for (const FModel::FPart& P : M.Value.Parts) Out.Add(P.Mesh);
+		if (M.Value.bSolid) Out.Add(FString::Printf(TEXT("/Game/Art/Merged/%s_Solid.%s_Solid"), *M.Key.ToString(), *M.Key.ToString()));
+	}
 }
 
 float FMergedArt::Frame(const FModel& M, FName Clip, float Time)
