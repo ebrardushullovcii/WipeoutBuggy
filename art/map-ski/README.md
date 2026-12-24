@@ -135,7 +135,7 @@ For the rest:
 - **Avalanches stop at the foot,** where the fence stands. All numbers above count on that.
 - **Snow counts as grass and packed snow as dirt,** because the game knows no snow. **Ice doesn't exist as a surface at all,** so the rink drives like grass until somebody adds it.
 - **Extra markers:** `RaceArrival`, `AvalanchePath_01` to `_06` and `HeadPath_01` with their width, `LiftPath_01` and `_02`, `Rink_01` with its size, and `Snowman`. `RaceGate` still says `race-redwater`, because this map's race doesn't exist yet.
-- **The chairs hang still.** They're loose props without collision until the lifts run.
+- **The chairs move in the game,** down one side of the lift and back up the other (`SkiTrick.cpp`). They're loose props without collision, and here they hang where they start.
 
 **F1 menu, page "Ski":** the lines from [the plan](../../docs/next-maps/ski.md#f1-page-ski), with 1.3 s in the air instead of 1.0 and sledding at 6 m/s or less instead of 7. Also: after how many waves a slope is full again (2), and show the six slopes and the way of the head (off).
 

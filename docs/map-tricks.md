@@ -102,6 +102,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **Land on a full slope** after 1.3 seconds in the air and its snow comes down. It buries surfers for 5 seconds and takes half their health. Bosses only stumble. You can surf on it. The slope is full again two waves later.
 - **Live lines for the avalanches:** how wide they are, how much health they take, how long they bury, after how many waves a slope is full again, how fast they are, and how long a jump it takes.
 - **Surfers sled** at 6 m/s wherever it goes down, and the rink is slippery.
+- **The two chairlifts run** at 3 m/s, down on one side and back up on the other. Nobody rides on them yet, and they stop nothing.
 - **The Snowman's head,** wave 10: crooked one wave earlier. It rolls around the valley, grows, and up to 40 surfers stick to it. Ram it to send it somewhere else. It bursts after one and a half laps or eight bumps, with a chest for every 15 surfers on it.
 
 ## Places

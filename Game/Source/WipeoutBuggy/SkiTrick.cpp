@@ -1,10 +1,13 @@
-// The ski valley: a long jump onto a loaded slope starts an avalanche, everybody sleds downhill, the rink is slippery, and in wave 10 the snowman loses his head.
+// The ski valley: a long jump onto a loaded slope starts an avalanche, everybody sleds downhill, the rink is slippery, and in wave 10 the snowman loses his head. The chairlifts run all the time.
 // The numbers and places come from art/map-ski.
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
+#include "EngineUtils.h"
 #include "FxField.h"
+#include "MapActors.h"
 #include "MapTrick.h"
 #include "RoundGame.h"
 #include "TunePanel.h"
@@ -14,12 +17,15 @@ namespace SkiTrick
 	const TCHAR* Ski = TEXT("Ski");
 	const FMapValue Sled(Ski, TEXT("SledSpeed")), SledSlopes(Ski, TEXT("SledOnSlopes")), AirTime(Ski, TEXT("AirTime")), Wide(Ski, TEXT("SnowWidth")), Hurts(Ski, TEXT("SnowHurts")), Buried(Ski, TEXT("BuriedSeconds")),
 		Refill(Ski, TEXT("RefillWaves")), SnowSpeed(Ski, TEXT("SnowSpeed")), Surf(Ski, TEXT("SurfTheSnow")), Slippery(Ski, TEXT("RinkSlippery")),
-		HeadSize(Ski, TEXT("HeadSize")), HeadSpeed(Ski, TEXT("HeadSpeed")), HeadHolds(Ski, TEXT("HeadHolds")), HeadLaps(Ski, TEXT("HeadLaps")), HeadRams(Ski, TEXT("HeadRams")), HeadHurts(Ski, TEXT("HeadHurts"));
+		HeadSize(Ski, TEXT("HeadSize")), HeadSpeed(Ski, TEXT("HeadSpeed")), HeadHolds(Ski, TEXT("HeadHolds")), HeadLaps(Ski, TEXT("HeadLaps")), HeadRams(Ski, TEXT("HeadRams")), HeadHurts(Ski, TEXT("HeadHurts")),
+		LiftSpeed(Ski, TEXT("LiftSpeed"));
 	const FLinearColor Snow(.93f, .97f, 1.f), Shade(.55f, .75f, .95f), Crack(.12f, .45f, .9f), Flag(.95f, .25f, .1f), Carrot(1.f, .45f, .05f), Coal(.05f, .05f, .06f);
 	/** Where the snow is loaded, as a share of the way from the crack to the foot. */
 	constexpr float Loaded = .68f;
 	/** The head's size when it falls off, in metres. */
 	constexpr float Small = 12.f;
+	/** How far apart the chairs of a lift hang, in metres. */
+	constexpr float ChairGap = 15.f;
 }
 
 class FSkiTrick : public FMapTrick
@@ -49,6 +55,7 @@ public:
 			FSlope& S = Slopes.AddDefaulted_GetRef();
 			S.At = Z->At; S.To = Z->To; S.Half = Z->Width * .5f;
 		}
+		FindChairs();
 	}
 
 	virtual void NewRound() override
@@ -61,6 +68,7 @@ public:
 	virtual void Step(float Dt) override
 	{
 		using namespace SkiTrick;
+		if (LiftSpeed > 0.f) MoveChairs(LiftSpeed / ChairGap * Dt);
 		ABuggyPawn* C = Buggy();
 		// A landing says how long the jump was.
 		if (C && !C->OnLanded.IsBoundToObject(Home)) C->OnLanded.AddWeakLambda(Home, [this](const FBuggyLanding& L, float) { Landed(L.AirTime); });
@@ -252,6 +260,66 @@ private:
 		TSet<int32> Hit;
 	};
 
+	/** The chairs hang in two rows on each lift and face the way they go. Down one row and back up the other makes a ring, and every chair goes on to where the next one hung. */
+	void FindChairs()
+	{
+		for (TActorIterator<AArtInstances> It(Home->GetWorld()); It && !Chairs; ++It)
+		{
+			TInlineComponentArray<UInstancedStaticMeshComponent*> All(*It);
+			for (UInstancedStaticMeshComponent* M : All) if (M->GetStaticMesh() && M->GetStaticMesh()->GetName() == TEXT("Chair_float")) { Chairs = M; break; }
+		}
+		if (!Chairs) return;
+		TArray<TArray<int32>> Rows;
+		ChairSpots.SetNum(Chairs->GetInstanceCount());
+		for (int32 i = 0; i < ChairSpots.Num(); ++i)
+		{
+			Chairs->GetInstanceTransform(i, ChairSpots[i], true);
+			TArray<int32>* Row = Rows.FindByPredicate([&](const TArray<int32>& R) { return (ChairSpots[R[0]].GetRotation().GetForwardVector() | ChairSpots[i].GetRotation().GetForwardVector()) > .99; });
+			(Row ? *Row : Rows.AddDefaulted_GetRef()).Add(i);
+		}
+		NextChair.Init(INDEX_NONE, ChairSpots.Num());
+		for (TArray<int32>& R : Rows)
+		{
+			const FVector Ahead = ChairSpots[R[0]].GetRotation().GetForwardVector();
+			R.Sort([&](int32 A, int32 B) { return (ChairSpots[A].GetLocation() | Ahead) < (ChairSpots[B].GetLocation() | Ahead); });
+			for (int32 i = 1; i < R.Num(); ++i) NextChair[R[i - 1]] = R[i];
+		}
+		for (const TArray<int32>& R : Rows)
+		{
+			// On to the row that comes back. Without one they start again at the front.
+			const FVector Ahead = ChairSpots[R[0]].GetRotation().GetForwardVector();
+			const TArray<int32>* Back = Rows.FindByPredicate([&](const TArray<int32>& B) { return (ChairSpots[B[0]].GetRotation().GetForwardVector() | Ahead) < -.99; });
+			NextChair[R.Last()] = Back ? (*Back)[0] : R[0];
+		}
+		Chairs->SetMobility(EComponentMobility::Movable);
+	}
+
+	/** By this share of the way to the next chair. */
+	void MoveChairs(float By)
+	{
+		if (!IsValid(Chairs)) return;
+		ChairShare += By;
+		// Whoever has arrived counts as the next chair from here on, so nothing jumps.
+		for (; ChairShare >= 1.f; ChairShare -= 1.f) for (int32& At : ChairAt()) At = NextChair[At];
+		TArray<FTransform> Hang;
+		Hang.Reserve(ChairSpots.Num());
+		for (const int32 At : ChairAt())
+		{
+			const FTransform &A = ChairSpots[At], &B = ChairSpots[NextChair[At]];
+			// Always turns the same way round at the ends.
+			const float Yaw = FRotator::ClampAxis(B.Rotator().Yaw - A.Rotator().Yaw + 1.) - 1.;
+			Hang.Emplace(FQuat(FVector::UpVector, FMath::DegreesToRadians(Yaw * ChairShare)) * A.GetRotation(), FMath::Lerp(A.GetLocation(), B.GetLocation(), ChairShare), A.GetScale3D());
+		}
+		Chairs->BatchUpdateInstancesTransforms(0, Hang, true, true);
+	}
+
+	/** Which chair's place each one left last. */
+	TArray<int32>& ChairAt()
+	{
+		if (ChairNow.IsEmpty()) for (int32 i = 0; i < ChairSpots.Num(); ++i) ChairNow.Add(i);
+		return ChairNow;
+	}
+
 	bool IsReady(const FSlope& S) const { return S.Front < 0.f && WaveNow >= S.ReadyIn; }
 	/** Somewhere on this slope, up to this share of the way down. */
 	bool IsOn(const FSlope& S, const FVector2f& P, float Share) const
@@ -344,6 +412,12 @@ private:
 	float Radius = 13600.f, Size = SkiTrick::Small, Fall = 0.f, Gone = 0.f, Loose = 0.f, RamRest = 0.f;
 	bool bHead = false;
 	UStaticMeshComponent* Ball = nullptr;
+
+	/** The lifts' chairs, part of the level. Where each one hangs in it, which place comes after that, and how far they are on the way there. */
+	UInstancedStaticMeshComponent* Chairs = nullptr;
+	TArray<FTransform> ChairSpots;
+	TArray<int32> NextChair, ChairNow;
+	float ChairShare = 0.f;
 };
 
 static FMapTrickMaker SkiMaker(TEXT("Ski"), [] { return TUniquePtr<FMapTrick>(new FSkiTrick); });
@@ -357,6 +431,6 @@ static FTunePageMaker SkiPage(TEXT("Ski"), 6, [](FTunePage& P, UTunePanel& Panel
 	P.Action(TEXT("Fill all slopes with snow now"), AMapTricks::Do<FSkiTrick>(Me, [](FSkiTrick& T) { T.RefillAll(); }),
 		[Me] { const FMapTrick* T = AMapTricks::On(Me); return T ? static_cast<const FSkiTrick*>(T)->Text() : FString(TEXT("-")); });
 	FMapTables::Lines(P, "Ski", { TEXT("SnowWidth"), TEXT("SnowHurts"), TEXT("BuriedSeconds"), TEXT("RefillWaves"), TEXT("AirTime"), TEXT("SnowSpeed"), TEXT("SurfTheSnow"), TEXT("SledSpeed"), TEXT("SledOnSlopes"), TEXT("RinkSlippery"),
-		TEXT("HeadSize"), TEXT("HeadSpeed"), TEXT("HeadHolds"), TEXT("HeadLaps"), TEXT("HeadRams"), TEXT("HeadHurts") });
+		TEXT("HeadSize"), TEXT("HeadSpeed"), TEXT("HeadHolds"), TEXT("HeadLaps"), TEXT("HeadRams"), TEXT("HeadHurts"), TEXT("LiftSpeed") });
 	AMapTricks::WaveLines(P, TEXT("Ski"));
 }, [](UWorld* W) { return AMapTricks::IsOn(W, TEXT("Ski")); });
