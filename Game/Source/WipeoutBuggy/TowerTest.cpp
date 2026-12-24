@@ -331,7 +331,7 @@ void ATowerTest::Throws(float Dt)
 {
 	if (Player() && Player()->Screens()) Player()->Screens()->SetVisibility(EVisibility::Hidden);
 	const auto Name = [this](const TCHAR* What) { return FString::Printf(TEXT("%s_%d%d_%02d"), What, Mixes[At].X, Mixes[At].Y, Shots++); };
-	float Age = 0.f; FVector Where; int32 Id = 0;
+	float Age = 0.f; FVector Where = FVector::ZeroVector; int32 Id = 0;
 	const bool bLies = Tower && FHandbags::GroundBagOf(*Round, Tower, Age, Where, Id);
 	const auto Count = [this, bLies](const TCHAR* When)
 	{
