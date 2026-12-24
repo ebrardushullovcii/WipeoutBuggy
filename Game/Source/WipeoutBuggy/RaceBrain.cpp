@@ -80,9 +80,14 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 		{
 			B.CutAsked = c;
 			// The second one is narrower. Heavy boats mostly know better. Standing corn isn't worth it for them, so the player decides which lanes get opened.
-			B.bTakeCut = Race.IsOpen(c) && B.Dice.FRand() < Who.Brave * (T.IsFirstCut(c) ? 0.95f : 0.75f) && B.Slip == FRaceBrain::ESlip::None;
+			// The robot that drives for the player in test races goes into standing corn too, because somebody has to open the lanes.
+			B.bTakeCut = (Race.IsOpen(c) || Me.bPlayer) && B.Dice.FRand() < Who.Brave * (T.IsFirstCut(c) ? 0.95f : 0.75f) && B.Slip == FRaceBrain::ESlip::None;
+			B.bWantCut = B.bTakeCut;
 		}
 	}
+	// The robot player picks its shortcut up again after a spin, a knock or being put back, as a person would. A rival stays on the road then.
+	if (Me.bPlayer && B.bWantCut && !B.bTakeCut && !bOnCut && T.Cuts.IsValidIndex(B.CutAsked) && P.S < T.Cuts[B.CutAsked].Start + 20.f
+		&& !S.bSpinning && B.BackTime <= 0.f && OffRoad < 1.5f) B.bTakeCut = true;
 	const bool bToCut = B.bTakeCut && B.CutAsked >= 0 && P.S > T.Cuts[B.CutAsked].Start - 40.f && P.S < T.Cuts[B.CutAsked].End;
 	if (B.bTakeCut && !bOnCut && (P.S > T.Cuts[B.CutAsked].Start + 45.f || S.bSpinning || B.BackTime > 0.f || (P.S > T.Cuts[B.CutAsked].Start && OffRoad > 1.5f))) B.bTakeCut = false; // missed it or knocked off line, stay on the road
 
