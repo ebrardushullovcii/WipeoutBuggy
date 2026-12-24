@@ -81,6 +81,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [harness.md](harness.md) | Playing hundreds of whole rounds of the real game's code without Unreal, from small scenario files. Built by agents on 23 December |
 | [weapon-strength.md](weapon-strength.md) | Why the whale was too big and too strong, what changed, and which other weapons are too much |
 | [driving-cameras.md](driving-cameras.md) | The three cameras for driving in a round: how they work, what they never change, and how to test them |
+| [calm-screen.md](calm-screen.md) | Few signs while driving: which one comes when, in a round and in a race, and how to get all of them back |
 | [calm-view.md](calm-view.md) | How six weapons leave the road in sight: sizes, places, fading and what was measured |
 
 ## Art and sound
