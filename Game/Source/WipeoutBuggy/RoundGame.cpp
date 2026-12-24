@@ -69,6 +69,7 @@ ARoundGame::ARoundGame()
 	PrimaryActorTick.bTickEvenWhenPaused = true;
 	PrimaryActorTick.TickGroup = TG_PostPhysics;
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	RootComponent->SetMobility(EComponentMobility::Static);
 }
 
 ARoundGame::~ARoundGame() = default;
