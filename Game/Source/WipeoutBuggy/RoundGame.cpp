@@ -1200,9 +1200,11 @@ bool ARoundGame::PayRepair(ATowerActor& T)
 bool ARoundGame::HasAffordable() const
 {
 	const int32 Have = FClam::Purse(*this);
+	ATowerActor* Mate = nullptr; FMergeInfo MergeOut;
 	for (const ATowerActor* T : Towers)
 	{
 		if (T->IsKnockedOut()) { if (Have >= RepairPrice(*T)) return true; continue; }
+		if (MergedTowers::Offered(*this, *T, Mate, MergeOut) && Have >= MergedTowers::Price(*this)) return true;
 		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || Have >= T->Price(p))) return true;
 	}
 	if (FBuildRules::Count(*this) < FBuildRules::Most(*this)) for (const FName N : Kinds) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Have >= I->BuildXp) return true;
