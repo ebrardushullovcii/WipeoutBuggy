@@ -73,7 +73,15 @@ public:
 	}
 	// He irons his own hem, and throws an arm up when one of the others scares somebody.
 	virtual FPartClips Part() const override { return { TEXT("Ironing_Loop"), TEXT("Ironing_Boo"), 1.5f }; }
-	virtual void Clear() override { Trail.Reset(); Ghosts.Reset(); Spares.Reset(); Souls.List.Reset(); }
+	virtual void Clear() override
+	{
+		Trail.Reset(); Ghosts.Reset(); Spares.Reset(); Souls.List.Reset();
+		Prewarm();
+	}
+	virtual void Prewarm() override
+	{
+		if (Arms && Car() && Car()->Model().Name != Shape) EnsureDressed(Car()->Model());
+	}
 	/** The same boo. What is new happens to those who hear it, see Scare(). */
 	virtual bool FireEvolved(const FShot& W) override { return Fire(W); }
 
@@ -157,8 +165,13 @@ private:
 	/** Another car, another sheet. The good white one, grandma's roses, and the picnic cloth, if they are there. */
 	void Dress(const FCarModel& C)
 	{
+		Trail.Reset(); Ghosts.Reset(); Spares.Reset();
+		EnsureDressed(C);
+	}
+
+	void EnsureDressed(const FCarModel& C)
+	{
 		Shape = C.Name;
-		Clear();
 		const FString Kind = C.bBike ? TEXT("Motorcycle") : C.Name == "MonsterTruck" ? TEXT("Monster") : Arms->Art().Has(FName(*(TEXT("Ghost_") + C.Name.ToString()))) ? *C.Name.ToString() : TEXT("Buggy");
 		const TCHAR* More[3] = { TEXT(""), TEXT("_Roses"), TEXT("_Picnic") };
 		for (int32 i = 0; i < 3; ++i)
@@ -174,7 +187,7 @@ private:
 			const FString Path = Wheel ? FString::Printf(TEXT("%s%s.%s"), C.Folder, Wheel, Wheel) : FString();
 			if (Path.IsEmpty() || Rims.Contains(Path)) continue;
 			FInstancePool& P = Rims.Add(Path);
-			if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet)) P.Mesh = FInstancePool::Make(Arms, M, 0, true);
+			if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet)) P.Mesh = FInstancePool::Make(Arms, M, 0, true, true, 8);
 		}
 	}
 

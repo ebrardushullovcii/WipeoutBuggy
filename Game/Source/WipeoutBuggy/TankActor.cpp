@@ -1,4 +1,5 @@
 #include "TankActor.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
@@ -10,11 +11,13 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "TankHats.h"
+#include "TowerArt.h"
 #include "UObject/UObjectIterator.h"
 
 ATankActor::ATankActor()
 {
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	RootComponent->SetMobility(EComponentMobility::Static);
 }
 
 void ATankActor::BeginPlay()
@@ -44,6 +47,9 @@ void ATankActor::BeginPlay()
 			UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(this);
 			S->SetStaticMesh(M);
 			S->SetCollisionEnabled(ECollisionEnabled::NoCollision); // the map's own tank is still there to drive against, only unseen
+			S->bReceivesDecals = false;
+			S->bAffectDynamicIndirectLighting = false;
+			S->bAffectDistanceFieldLighting = false;
 			C = S; ++Loaded;
 		}
 		else C = NewObject<USceneComponent>(this);
@@ -64,12 +70,70 @@ void ATankActor::BeginPlay()
 	Doors[0] = Piece(TEXT("Door_In_Upper")); Doors[1] = Piece(TEXT("Door_Out_Upper")); Doors[2] = Piece(TEXT("Door_In_Lower")); Doors[3] = Piece(TEXT("Door_Out_Lower"));
 	Brushes[0] = Piece(TEXT("Brush_Left")); Brushes[1] = Piece(TEXT("Brush_Right"));
 	for (int32 i = 0; i < Pieces.Num(); ++i) { if (Pieces[i].Name.Contains(TEXT("_Eye_"))) Eyes.Add(i); if (Pieces[i].Name.Contains(TEXT("_Arm_"))) Arms.Add(i); }
+
+	const auto MarkMoving = [this](int32 Idx) { if (Pieces.IsValidIndex(Idx)) Pieces[Idx].bMoves = true; };
+	MarkMoving(Wave); MarkMoving(Column); MarkMoving(Goggles); MarkMoving(Blink);
+	MarkMoving(NeedleL); MarkMoving(NeedleR);
+	for (const int32 DoorIdx : Doors) MarkMoving(DoorIdx);
+	for (const int32 BrushIdx : Brushes) MarkMoving(BrushIdx);
+	for (const int32 EyeIdx : Eyes) MarkMoving(EyeIdx);
+	for (const int32 ArmIdx : Arms) MarkMoving(ArmIdx);
+	bool bPropagated = true;
+	while (bPropagated)
+	{
+		bPropagated = false;
+		for (FPiece& PieceItem : Pieces)
+		{
+			if (!PieceItem.bMoves && Pieces.IsValidIndex(PieceItem.Parent) && Pieces[PieceItem.Parent].bMoves)
+			{
+				PieceItem.bMoves = true;
+				bPropagated = true;
+			}
+		}
+	}
+	SyncMobility();
 	Reset();
+}
+
+void ATankActor::SyncMobility()
+{
+	if (bStaticSplit)
+	{
+		// Set static parents before static children so attachment mobility is always valid.
+		bool bAnyLeft = true;
+		for (int32 Pass = 0; Pass < Pieces.Num() && bAnyLeft; ++Pass)
+		{
+			bAnyLeft = false;
+			for (FPiece& PieceItem : Pieces)
+			{
+				if (!PieceItem.Part) continue;
+				const EComponentMobility::Type Want = PieceItem.bMoves ? EComponentMobility::Movable : EComponentMobility::Static;
+				if (PieceItem.Part->Mobility == Want) continue;
+				if (Want == EComponentMobility::Static && Pieces.IsValidIndex(PieceItem.Parent)
+					&& Pieces[PieceItem.Parent].Part && Pieces[PieceItem.Parent].Part->Mobility != EComponentMobility::Static)
+				{
+					bAnyLeft = true;
+					continue;
+				}
+				PieceItem.Part->SetMobility(Want);
+			}
+		}
+	}
+	else
+	{
+		// Set movable children before movable parents so attachment mobility is always valid.
+		for (int32 Idx = Pieces.Num() - 1; Idx >= 0; --Idx)
+			if (Pieces[Idx].Part && Pieces[Idx].Part->Mobility != EComponentMobility::Movable)
+				Pieces[Idx].Part->SetMobility(EComponentMobility::Movable);
+		for (FPiece& PieceItem : Pieces)
+			if (PieceItem.Part && PieceItem.Part->Mobility != EComponentMobility::Movable)
+				PieceItem.Part->SetMobility(EComponentMobility::Movable);
+	}
 }
 
 int32 ATankActor::Piece(const TCHAR* Ending) const { return Pieces.IndexOfByPredicate([Ending](const FPiece& P) { return P.Name.EndsWith(Ending); }); }
 
-void ATankActor::Reset() { Look = 0; Level = 1.f; bWorking = false; Wobble = 0.f; Show(); }
+void ATankActor::Reset() { Look = 0; Level = 1.f; bWorking = false; Wobble = 0.f; bVisualsInit = false; bWasBusy = false; bWasBlinking = false; bTankCulled = false; LastColScaleZ = -1.f; LastDial = 1e9f; LastDoor = -1.f; Show(); }
 void ATankActor::SetLook(int32 State) { if (State == Look) return; Look = State; Wobble = 1.f; Show(); }
 
 void ATankActor::Show()
@@ -79,8 +143,9 @@ void ATankActor::Show()
 	if (Blink != INDEX_NONE) Pieces[Blink].Part->SetVisibility(false);
 }
 
-void ATankActor::Animate(float Dt, ARoundGame& Round)
+void ATankActor::Animate(float Dt, ARoundGame& Round, const FTowerView* View)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_Tank_Animate);
 	if (Pieces.IsEmpty()) return;
 	Clock += Dt;
 	const auto Place = [this](int32 I, const FVector& Move, const FRotator& Turn, const FVector& Scale = FVector::OneVector)
@@ -92,14 +157,8 @@ void ATankActor::Animate(float Dt, ARoundGame& Round)
 	};
 	// The water stands as high as the tank's health, between the art's own full and critical marks and a little below.
 	Level = FMath::FInterpTo(Level, Round.TankShare(), Dt, 1.6f);
-	const float Surface = FMath::Lerp(12.6f, 19.7f, FMath::Clamp(Level, 0.f, 1.f)), Slosh = FMath::Sin(Clock * 7.f) * Wobble * 25.f;
-	Place(Wave, FVector(0, 0, Surface * 100.f - (Wave != INDEX_NONE ? Pieces[Wave].Pivot.Z : 0.f) + Slosh), FRotator(FMath::Sin(Clock * 5.f) * Wobble * 2.f, Clock * -16.f, 0));
-	Place(Column, FVector::ZeroVector, FRotator::ZeroRotator, FVector(1, 1, FMath::Max((Surface - 11.1f) / 8.6f, 0.02f)));
 	Wobble = FMath::Max(Wobble - Dt * 0.8f, 0.f);
 	if (Round.News.TankHit != SeenHit) { SeenHit = Round.News.TankHit; Wobble = FMath::Min(Wobble + 0.35f, 1.f); }
-	const float Dial = FMath::DegreesToRadians(FMath::Lerp(-125.f, 107.5f, Level) + FMath::Sin(Clock * 23.f) * Wobble * 6.f);
-	if (NeedleR != INDEX_NONE) Pieces[NeedleR].Part->SetRelativeRotation(FQuat(FVector::ForwardVector, Dial));
-	if (NeedleL != INDEX_NONE) Pieces[NeedleL].Part->SetRelativeRotation(FQuat(FVector::ForwardVector, -Dial));
 
 	// The face looks at whoever hits it, else at the car.
 	const FVector Here = GetActorLocation();
@@ -108,23 +167,59 @@ void ATankActor::Animate(float Dt, ARoundGame& Round)
 	const float Want = FRotator::NormalizeAxis(To.Rotation().Yaw - 90.f - GetActorRotation().Yaw);
 	Face = FRotator::NormalizeAxis(Face + FMath::FindDeltaAngleDegrees(Face, Want) * (1.f - FMath::Exp(-1.6f * Dt)));
 	FTankHats::Face = Face; FTankHats::Look = Look; // its hat goes along
-	Place(Goggles, FVector(0, 0, FMath::Sin(Clock * (Look == 2 ? 17.f : 1.7f)) * (Look == 2 ? 5.f : 8.f)), FRotator(0, Face, FMath::Sin(Clock * 31.f) * Wobble * 2.f));
-	const float Side = FMath::Clamp(FMath::FindDeltaAngleDegrees(Face, Want), -18.f, 18.f);
-	for (const int32 E : Eyes) Place(E, FVector::ZeroVector, FRotator(0, Side + FMath::Sin(Clock * .9f) * 4.f, 0));
 	NextBlink -= Dt;
-	if (Blink != INDEX_NONE) Pieces[Blink].Part->SetVisibility(Look < 3 && NextBlink < 0.f);
+	const bool bBlinkNow = Look < 3 && NextBlink < 0.f;
 	if (NextBlink < -0.1f) NextBlink = FMath::FRandRange(1.6f, 4.5f);
 
 	// Doors close behind the car while the arms and brushes work.
 	Door = FMath::FInterpConstantTo(Door, bWorking ? 0.f : 1.f, Dt, bWorking ? 3.5f : 4.5f);
-	for (int32 i = 0; i < 4; ++i) Place(Doors[i], FVector(0, 0, (Door - 1.f) * (i < 2 ? 250.f : 560.f)), FRotator::ZeroRotator);
 	Busy = FMath::FInterpTo(Busy, bWorking ? 1.f : 0.f, Dt, 5.f);
-	for (int32 i = 0; i < 2; ++i) Place(Brushes[i], FVector::ZeroVector, FRotator(0, Clock * (i ? -520.f : 520.f) * (Busy > .05f ? 1.f : 0.f), 0));
-	for (int32 k = 0; k < Arms.Num(); ++k)
+
+	if (View && View->bHasCam)
 	{
-		const FPiece& P = Pieces[Arms[k]];
-		const int32 Joint = P.Name.Right(1)[0] - '1'; const float Way = P.Name.Contains(TEXT("Left")) ? 1.f : -1.f;
-		const float Swing = Busy * FMath::Sin(Clock * (5.f + Joint) + Joint * 1.4f + Way);
-		Place(Arms[k], FVector::ZeroVector, Joint == 0 ? FRotator(0, Swing * 28.f * Way, 0) : FRotator(Swing * 13.f, 0, 0));
+		double DistCm = 0.0;
+		const ETowerStep StepMode = View->Evaluate(Here + FVector(0.0, 0.0, 1500.0), 2600.0, FTowerArt::bThrottleFar, !bVisualsInit, bTankCulled, DistCm);
+		if (StepMode == ETowerStep::Skip) return;
+	}
+	bVisualsInit = true;
+
+	const float Surface = FMath::Lerp(12.6f, 19.7f, FMath::Clamp(Level, 0.f, 1.f)), Slosh = FMath::Sin(Clock * 7.f) * Wobble * 25.f;
+	Place(Wave, FVector(0, 0, Surface * 100.f - (Wave != INDEX_NONE ? Pieces[Wave].Pivot.Z : 0.f) + Slosh), FRotator(FMath::Sin(Clock * 5.f) * Wobble * 2.f, Clock * -16.f, 0));
+	const float ColScaleZ = FMath::Max((Surface - 11.1f) / 8.6f, 0.02f);
+	if (FMath::Abs(ColScaleZ - LastColScaleZ) > 0.0005f)
+	{
+		LastColScaleZ = ColScaleZ;
+		Place(Column, FVector::ZeroVector, FRotator::ZeroRotator, FVector(1, 1, ColScaleZ));
+	}
+	const float Dial = FMath::DegreesToRadians(FMath::Lerp(-125.f, 107.5f, Level) + FMath::Sin(Clock * 23.f) * Wobble * 6.f);
+	if (FMath::Abs(Dial - LastDial) > 0.001f)
+	{
+		LastDial = Dial;
+		if (NeedleR != INDEX_NONE) Pieces[NeedleR].Part->SetRelativeRotation(FQuat(FVector::ForwardVector, Dial));
+		if (NeedleL != INDEX_NONE) Pieces[NeedleL].Part->SetRelativeRotation(FQuat(FVector::ForwardVector, -Dial));
+	}
+
+	Place(Goggles, FVector(0, 0, FMath::Sin(Clock * (Look == 2 ? 17.f : 1.7f)) * (Look == 2 ? 5.f : 8.f)), FRotator(0, Face, FMath::Sin(Clock * 31.f) * Wobble * 2.f));
+	const float Side = FMath::Clamp(FMath::FindDeltaAngleDegrees(Face, Want), -18.f, 18.f);
+	for (const int32 E : Eyes) Place(E, FVector::ZeroVector, FRotator(0, Side + FMath::Sin(Clock * .9f) * 4.f, 0));
+	if (Blink != INDEX_NONE && bBlinkNow != bWasBlinking) { bWasBlinking = bBlinkNow; Pieces[Blink].Part->SetVisibility(bBlinkNow); }
+
+	if (FMath::Abs(Door - LastDoor) > 0.0005f)
+	{
+		LastDoor = Door;
+		for (int32 i = 0; i < 4; ++i) Place(Doors[i], FVector(0, 0, (Door - 1.f) * (i < 2 ? 250.f : 560.f)), FRotator::ZeroRotator);
+	}
+	const bool bBusyNow = Busy > 0.001f;
+	if (bBusyNow || bWasBusy)
+	{
+		bWasBusy = bBusyNow;
+		for (int32 i = 0; i < 2; ++i) Place(Brushes[i], FVector::ZeroVector, FRotator(0, Clock * (i ? -520.f : 520.f) * (Busy > .05f ? 1.f : 0.f), 0));
+		for (int32 k = 0; k < Arms.Num(); ++k)
+		{
+			const FPiece& P = Pieces[Arms[k]];
+			const int32 Joint = P.Name.Right(1)[0] - '1'; const float Way = P.Name.Contains(TEXT("Left")) ? 1.f : -1.f;
+			const float Swing = Busy * FMath::Sin(Clock * (5.f + Joint) + Joint * 1.4f + Way);
+			Place(Arms[k], FVector::ZeroVector, Joint == 0 ? FRotator(0, Swing * 28.f * Way, 0) : FRotator(Swing * 13.f, 0, 0));
+		}
 	}
 }

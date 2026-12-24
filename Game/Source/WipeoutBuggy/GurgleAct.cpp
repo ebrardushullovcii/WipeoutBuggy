@@ -93,6 +93,14 @@ public:
 	}
 
 protected:
+	virtual bool KeepShapeWhenOffscreen() const override
+	{
+		if (Next.Num() > 0) return true;
+		for (const FWhirl& W : Whirls) if (W.bOn) return true;
+		for (const FGeyser& G : Geysers) if (G.bOn) return true;
+		return false;
+	}
+
 	virtual void Shape(float Dt) override
 	{
 		const double Now = C->Clock();
@@ -173,7 +181,7 @@ private:
 		if (Next.Contains("Swallow") || Body == "Chew" || Body == "Swallow") return;
 		Next.Reset();
 		Next.Add("Chew"); Next.Add("Swallow");
-		if (FMath::FRand() * 100.f < FGurgle::Burps) Next.Add("Burp");
+		if (T.Dice.FRand() * 100.f < FGurgle::Burps) Next.Add("Burp");
 	}
 
 	// ---------------------------------------------------------------- whirlpools
@@ -233,7 +241,7 @@ private:
 			const FName Part = Radius >= FromGiant ? Big[i] : Little[i];
 			W.Parts[i] = Had[i] ? Had[i] : Copy(Part);
 			if (!W.Parts[i]) continue; // no art yet: it works all the same
-			if (const int32 I = Piece(Part); I != INDEX_NONE) if (const UStaticMeshComponent* Like = Cast<UStaticMeshComponent>(T.Pieces[I].Part)) W.Parts[i]->SetStaticMesh(Like->GetStaticMesh());
+			if (const int32 I = Piece(Part); I != INDEX_NONE && T.Pieces[I].Mesh) W.Parts[i]->SetStaticMesh(T.Pieces[I].Mesh.Get());
 			W.Parts[i]->SetVisibility(false);
 		}
 		R.Fx()->Splash(W.At + FVector(0, 0, 40), FMath::Clamp(Radius / 700.f, 0.6f, 2.5f));

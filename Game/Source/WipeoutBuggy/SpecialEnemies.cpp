@@ -6,7 +6,9 @@
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
 #include "Misc/PackageName.h"
+#include "RoundArt.h"
 #include "RoundGame.h"
+#include "RoundPreload.h"
 #include "TowerActor.h"
 
 #ifdef WITH_SPECIAL_ENEMIES // from Crowd.h, once docs/newest-enemies/hooks.patch is in
@@ -120,6 +122,7 @@ void FSpecialEnemies::Setup(ACrowd& InCrowd, ARoundGame& InRound, FEnemyDress& I
 		for (const TCHAR* Thing : ThingNames) for (const TCHAR* On : MapNames)
 		{
 			const FString Name = Enemy.ToString() + TEXT("_") + Thing + On;
+			if (RoundPreload::How == RoundPreload::EHow::Round && FRoundArt::IsNeverHere(Name, Round->MapName(), [](const FString& N) { return FPackageName::DoesPackageExist(TEXT("/Game/Art/Crowd/") + N + TEXT("_0")); })) continue;
 			FPiece P;
 			for (int32 L = 0; L < 4; ++L)
 			{

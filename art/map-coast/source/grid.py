@@ -18,7 +18,7 @@ TANK=12.                  # everything this close to the tank's middle counts as
 HEAD=1.9                  # headroom, and how high something lying on the ground may be to count as ground: kickers, ramps
 SIDE=((.17,.23),(-.31,.11))   # where look() measures as well as in the middle of a cell, in metres
 STAGES=dict(Coast=[(1,.02)],Redwater=[(1,-50.)],Dam=[(1,20.),(4,15.),(7,10.),(11,5.),(15,-50.)],Ship=[(1,.02)],Corn=[(1,-50.)],Airport=[(1,-50.)],Ski=[(1,-50.)],Moon=[(1,-50.)])      # first wave, height of the water in metres
-ART=os.path.join(HERE,'..','..');MAPS=dict(Coast='map-coast/map-coast.blend',Redwater='map-redwater/redwater-look.blend',Dam='map-dam/map-dam.blend',Ship='map-ship/map-ship.blend',Corn='map-corn/map-corn.blend',Airport='map-airport/map-airport.blend',Ski='map-ski/map-ski.blend',Moon='map-moon/map-moon.blend')      # what the game imports
+ART=os.path.join(HERE,'..','..');MAPS=dict(Coast='map-coast/map-coast.blend',Redwater='map-redwater/redwater-look.blend',Dam='map-dam/map-dam.blend',Ship='map-ship/map-ship.blend',Corn='map-corn/map-corn.blend',Airport='map-airport/map-airport.blend',Ski='map-ski/map-ski.blend',Moon='map-moon/moon-look.blend')      # what the game imports
 def drivable(name,npz):
  """Stops here if a car can reach ground that's too steep. What's steep on purpose stands in art/map-<name>/source/steep-<name>.json, with the reason."""
  f=os.path.join(ART,os.path.dirname(MAPS[name]),'source','steep-%s.json'%name.lower());f=f if os.path.exists(f) else None;bad=steep.check(npz,f)

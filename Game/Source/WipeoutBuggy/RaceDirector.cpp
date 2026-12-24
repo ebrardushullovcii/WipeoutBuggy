@@ -1,4 +1,6 @@
 #include "RaceDirector.h"
+#include "LooseThings.h"
+#include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Animation/AnimSequence.h"
 #include "BuggyPawn.h"
@@ -15,6 +17,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformProcess.h"
 #include "InputCoreTypes.h"
+#include "InstancePool.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
@@ -76,6 +79,7 @@ void ARaceDirector::BeginPlay()
 		Meshes.Add(Name, Load<UStaticMesh>(*FString::Printf(TEXT("/Game/Art/Race/Items/%s.%s"), Name, Name)));
 	Puffs->SetStaticMesh(Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
 	if (auto* M = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Puff.M_Puff"))) Puffs->SetMaterial(0, M);
+	Puffs->Prewarm();
 	BoxFrames->SetStaticMesh(Meshes["ItemBox_Frame"]);
 	BoxPanels->SetStaticMesh(Meshes["ItemBox_Panels"]);
 	BoxMarks->SetStaticMesh(Meshes["ItemBox_Question"]);
@@ -273,6 +277,7 @@ void ARaceDirector::Restart()
 		L.Key->SetActorTransform(L.Value, false, nullptr, ETeleportType::ResetPhysics);
 		if (UStaticMeshComponent* M = L.Key->GetStaticMeshComponent(); M && M->IsSimulatingPhysics()) { M->SetPhysicsLinearVelocity(FVector::ZeroVector); M->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector); }
 	}
+	ULooseThings::Rest(GetWorld());
 	for (FRacer& X : Racers)
 	{
 		// Numbers may have been edited since the last race.
@@ -290,6 +295,7 @@ void ARaceDirector::Restart()
 void ARaceDirector::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARaceDirector_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Race);
 	Super::Tick(Dt);
 	Dt = FMath::Min(Dt, 0.1f);
 	Clock += Dt;
@@ -1023,9 +1029,9 @@ void ARaceDirector::MoveItems(float Dt)
 		const FVector At = B.Pos + FVector(0, 0, 8.f * FMath::Sin(BounceClock * 2.2f + i));
 		const FQuat Turn = FQuat(FVector::UpVector, Spin) * FQuat(FVector::RightVector, 0.22f * FMath::Sin(Spin)) * FQuat(FVector::ForwardVector, 0.18f * FMath::Cos(Spin));
 		const bool bLast = i == Boxes.Num() - 1;
-		BoxFrames->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast, true);
-		BoxPanels->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast, true);
-		BoxMarks->UpdateInstanceTransform(i, FTransform(FRotationMatrix::MakeFromXZ((Eye - At).GetSafeNormal2D(), FVector::UpVector).ToQuat() * Art, At, FVector(Pop * 1.15f)), true, bLast, true);
+		BoxFrames->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
+		BoxPanels->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
+		BoxMarks->UpdateInstanceTransform(i, FTransform(FRotationMatrix::MakeFromXZ((Eye - At).GetSafeNormal2D(), FVector::UpVector).ToQuat() * Art, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
 	}
 
 	// ---- What is flying and lying around

@@ -26,6 +26,7 @@ Corn_FollowShare,Corn,FollowShare,35,%,5,0,100,0,How many follow them
 Corn_Detour,Corn,Detour,3.5,x,0.1,1,6,1,Longest detour for a lane
 Corn_ShowWays,Corn,ShowWays,0,switch,1,0,1,0,Show their ways
 Corn_ShowCorn,Corn,ShowCorn,1,switch,1,0,1,0,Show corn
+Corn_Combed,Corn,Combed,1,switch,1,0,1,0,Flat corn shows combed straw
 Corn_Whole,Corn,Whole,35,m,5,0,150,0,Whole plants up to
 Corn_Simple,Corn,Simple,110,m,10,0,400,0,Simple plants up to
 Corn_CombineSpeed,Corn,CombineSpeed,11,m/s,1,2,30,0,How fast the combine drives

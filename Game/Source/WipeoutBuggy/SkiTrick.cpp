@@ -6,7 +6,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
 #include "EngineUtils.h"
+#include "FlyAways.h"
 #include "FxField.h"
+#include "InstancePool.h"
 #include "MapActors.h"
 #include "MapTrick.h"
 #include "RoundGame.h"
@@ -40,6 +42,8 @@ public:
 		if (Best) Start(*Best);
 	}
 	void StartAll() { for (FSlope& S : Slopes) Start(S); }
+	void StandAll() { LooseThings.Reset(); }
+	FString LooseText() const { return FString::Printf(TEXT("%d of %d lie around"), LooseThings.Away(), LooseThings.Num()); }
 	void RefillAll() { for (FSlope& S : Slopes) S.ReadyIn = 0; }
 	FString Text() const
 	{
@@ -56,12 +60,15 @@ public:
 			S.At = Z->At; S.To = Z->To; S.Half = Z->Width * .5f;
 		}
 		FindChairs();
+		FindHead();
+		LooseThings.Begin(Home->GetWorld(), { { TEXT("Avalanche_fence") }, { TEXT("Slope_flag"), true }, { TEXT("Piste_disc"), true }, { TEXT("Sign_") }, { TEXT("Metre_board") }, { TEXT("Hockey_goal") },
+			{ TEXT("Skis_in_the_snow") }, { TEXT("Sledge") }, { TEXT("Snowballs") }, { TEXT("Surfer_in_the_snow") } });
 	}
 
 	virtual void NewRound() override
 	{
 		for (FSlope& S : Slopes) { S.ReadyIn = 0; S.Front = -1.f; S.Hit.Reset(); }
-		Under.Reset(); Ride = FVector2f::ZeroVector; bHead = false; Stuck.Reset(); Groove.Reset();
+		Under.Reset(); Ride = FVector2f::ZeroVector; bHead = false; Stuck.Reset(); Groove.Reset(); LooseThings.Reset();
 	}
 	virtual void NewWave(int32 Wave) override { WaveNow = Wave; }
 
@@ -70,6 +77,14 @@ public:
 		using namespace SkiTrick;
 		if (LiftSpeed > 0.f) MoveChairs(LiftSpeed / ChairGap * Dt);
 		ABuggyPawn* C = Buggy();
+		LooseThings.Step(Dt, C, [this, C](const FVector& At, const FVector& Fast, const FString& Mesh)
+		{
+			const bool bSnow = Mesh.StartsWith(TEXT("Snowballs")) || Mesh.StartsWith(TEXT("Surfer")) || Mesh.StartsWith(TEXT("Skis"));
+			const float Hard = FMath::Clamp(float(Fast.Size2D()) / 2500.f, .3f, 1.f);
+			Round().Noise(bSnow ? "SnowballHit" : "Ram", At, .5f * Hard, bSnow ? 1.1f : 1.5f);
+			Round().Fx()->Burst(At, 12, .8f * Hard, Snow, bSnow ? Shade : FLinearColor(.45f, .25f, .12f), .1f);
+			C->Shake(.12f * Hard);
+		});
 		// A landing says how long the jump was.
 		if (C && !C->OnLanded.IsBoundToObject(Home)) C->OnLanded.AddWeakLambda(Home, [this](const FBuggyLanding& L, float) { Landed(L.AirTime); });
 		const FVector2f P = C ? FVector2f(C->GetActorLocation().X, C->GetActorLocation().Y) : FVector2f(1e9f, 1e9f);
@@ -237,6 +252,7 @@ public:
 		Place(Ball, FTransform(Turned, HeadMiddle()), bHead && Fall <= 0.f);
 		if (Ball && bHead) Ball->SetWorldScale3D(FVector(Big / 100.f));
 		if (bHead && !Ball) Ball = Wall(EToyShape::Sphere, FVector(Big));
+		if (IsValid(OwnHead)) { DrawOwnHead(bSoon, T); return; }
 		if (!bHead && !(bSoon && Man)) return;
 		// Crooked already, one wave before.
 		const FQuat Q = bHead ? Turned : FQuat(FRotator(0, 90, 9.f + 6.f * FMath::Sin(T * 1.7f)));
@@ -259,6 +275,38 @@ private:
 		float Front = -1.f;
 		TSet<int32> Hit;
 	};
+
+	/** The level's own snowman has a head with a face, one piece whose middle is its origin. The plain valley's stands on the ground and stays where it is. */
+	void FindHead()
+	{
+		for (TActorIterator<AArtInstances> It(Home->GetWorld()); It && !OwnHead; ++It)
+		{
+			TInlineComponentArray<UInstancedStaticMeshComponent*> All(*It);
+			for (UInstancedStaticMeshComponent* M : All)
+			{
+				const UStaticMesh* Is = M->GetStaticMesh();
+				if (!Is || Is->GetName() != TEXT("Snowman_head_float") || M->GetInstanceCount() != 1 || Is->GetBounds().Origin.Size() > 300.) continue;
+				OwnHead = M;
+				M->GetInstanceTransform(0, HeadRest, true);
+				M->SetMobility(EComponentMobility::Movable);
+				break;
+			}
+		}
+	}
+
+	/** The same head sits on his shoulders, wobbles, rolls through the valley, and is gone after that. */
+	void DrawOwnHead(bool bSoon, float T)
+	{
+		FTransform Is = HeadRest;
+		if (bHead) Is = FTransform(Turned * HeadRest.GetRotation(), HeadMiddle(), FVector(Size / SkiTrick::Small));
+		else if (bSoon) Is.SetRotation(HeadRest.GetRotation() * FQuat(FRotator(4.f * FMath::Sin(T * 2.3f), 0, 9.f + 6.f * FMath::Sin(T * 1.7f))));
+		else if (Home->Clock.bHappened) Is.SetScale3D(FVector(.001));
+		if (Is.Equals(HeadIs, 1e-4)) return;
+		HeadIs = Is;
+		static TArray<FTransform> One;
+		One.SetNum(1); One[0] = Is;
+		OwnHead->BatchUpdateInstancesTransforms(0, One, true, FInstancePool::bRebuild, true);
+	}
 
 	/** The chairs hang in two rows on each lift and face the way they go. Down one row and back up the other makes a ring, and every chair goes on to where the next one hung. */
 	void FindChairs()
@@ -292,6 +340,8 @@ private:
 			NextChair[R.Last()] = Back ? (*Back)[0] : R[0];
 		}
 		Chairs->SetMobility(EComponentMobility::Movable);
+		// Shadows of moving things cost the most on the graphics card, and nobody misses these.
+		Chairs->SetCastShadow(false);
 	}
 
 	/** By this share of the way to the next chair. */
@@ -310,7 +360,7 @@ private:
 			const float Yaw = FRotator::ClampAxis(B.Rotator().Yaw - A.Rotator().Yaw + 1.) - 1.;
 			Hang.Emplace(FQuat(FVector::UpVector, FMath::DegreesToRadians(Yaw * ChairShare)) * A.GetRotation(), FMath::Lerp(A.GetLocation(), B.GetLocation(), ChairShare), A.GetScale3D());
 		}
-		Chairs->BatchUpdateInstancesTransforms(0, Hang, true, true);
+		Chairs->BatchUpdateInstancesTransforms(0, Hang, true, FInstancePool::bRebuild, true);
 	}
 
 	/** Which chair's place each one left last. */
@@ -413,6 +463,13 @@ private:
 	bool bHead = false;
 	UStaticMeshComponent* Ball = nullptr;
 
+	/** The snowman's own head, part of the level, and where it sits. */
+	UInstancedStaticMeshComponent* OwnHead = nullptr;
+	FTransform HeadRest, HeadIs;
+
+	/** Fences, flags and signs that fly away when the car hits them. */
+	FFlyAways LooseThings;
+
 	/** The lifts' chairs, part of the level. Where each one hangs in it, which place comes after that, and how far they are on the way there. */
 	UInstancedStaticMeshComponent* Chairs = nullptr;
 	TArray<FTransform> ChairSpots;
@@ -432,5 +489,8 @@ static FTunePageMaker SkiPage(TEXT("Ski"), 6, [](FTunePage& P, UTunePanel& Panel
 		[Me] { const FMapTrick* T = AMapTricks::On(Me); return T ? static_cast<const FSkiTrick*>(T)->Text() : FString(TEXT("-")); });
 	FMapTables::Lines(P, "Ski", { TEXT("SnowWidth"), TEXT("SnowHurts"), TEXT("BuriedSeconds"), TEXT("RefillWaves"), TEXT("AirTime"), TEXT("SnowSpeed"), TEXT("SurfTheSnow"), TEXT("SledSpeed"), TEXT("SledOnSlopes"), TEXT("RinkSlippery"),
 		TEXT("HeadSize"), TEXT("HeadSpeed"), TEXT("HeadHolds"), TEXT("HeadLaps"), TEXT("HeadRams"), TEXT("HeadHurts"), TEXT("LiftSpeed") });
+	FFlyAways::Lines(P);
+	P.Action(TEXT("Stand them all up again"), AMapTricks::Do<FSkiTrick>(Me, [](FSkiTrick& T) { T.StandAll(); }),
+		[Me] { const FMapTrick* T = AMapTricks::On(Me); return T ? static_cast<const FSkiTrick*>(T)->LooseText() : FString(TEXT("-")); });
 	AMapTricks::WaveLines(P, TEXT("Ski"));
 }, [](UWorld* W) { return AMapTricks::IsOn(W, TEXT("Ski")); });

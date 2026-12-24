@@ -52,6 +52,8 @@ public:
 	virtual void Draw() {}
 	/** A new round: forget everything. Things that hold surfers don't have to let go, they are gone too. */
 	virtual void Clear() {}
+	/** Loads any extra materials or pools once when the weapon is preloaded, never on the first combat frame. */
+	virtual void Prewarm() {}
 
 	// ---- the mini evolution
 	virtual bool FireEvolved(const FShot& W) { return Fire(W); }

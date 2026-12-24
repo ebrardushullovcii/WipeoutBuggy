@@ -1,4 +1,6 @@
 #include "RoundScreens.h"
+#include "SpeedSwitches.h"
+#include "ViewCull.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Arsenal.h"
 #include "Endless.h"
@@ -150,6 +152,13 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRoundScreens_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Screens);
+	if (FSpeedLab::bNoHud)
+	{
+		if (!bWasNoHud) { bWasNoHud = true; Invalidate(EInvalidateWidgetReason::Paint); }
+		return;
+	}
+	const bool bHudRestored = bWasNoHud;
+	bWasNoHud = false;
 	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = Geo.Scale;
@@ -241,7 +250,21 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 		LookAt.X = FMath::Clamp(LookAt.X, -24000., 24000.); LookAt.Y = FMath::Clamp(LookAt.Y, -30000., 10000.);
 	}
 	else if (Ghost.IsValid()) { Ghost->Destroy(); Ghost = nullptr; GhostType = NAME_None; }
-	Invalidate(EInvalidateWidgetReason::Paint);
+	const bool bFullRate = HudCacheHz <= 0.f || bHudRestored || IsModal() || !Round || Round->CountDown() > 0.f || (Round->Items() && Round->Items()->IsAiming());
+	if (bFullRate)
+	{
+		PaintAccum = 0.f;
+		Invalidate(EInvalidateWidgetReason::Paint);
+	}
+	else
+	{
+		PaintAccum += InDt;
+		if (PaintAccum >= 1.f / HudCacheHz)
+		{
+			PaintAccum = 0.f;
+			Invalidate(EInvalidateWidgetReason::Paint);
+		}
+	}
 }
 
 void SRoundScreens::BuildView(FVector& Focus, float& Distance, float& Yaw, FVector2f& Shift) const
@@ -287,6 +310,7 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRoundScreens_OnPaint);
 	const FFrameCost::FScope Cost(FFrameCost::Screens);
+	if (FSpeedLab::bNoHud) return Layer;
 	SRoundScreens* Me = const_cast<SRoundScreens*>(this);
 	if (!Round || !Round->Car() || Round->bQuiet || (Owner->Menu() && Owner->Menu()->IsOpen())) return Layer;
 	Lens = MakeLens();
@@ -318,29 +342,34 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 
 void SRoundScreens::Drive(FPainter& P)
 {
-	if (Round->TankLook() >= 2)
+	if (Round->TankLook() >= 2 && !FSpeedLab::bHideHudTank)
 	{
 		// Red edge while the tank is leaking badly.
 		const float A = (.35f + .3f * Beat(Now * 6.0)) * (FCalmScreen::IsOn() ? .6f : 1.f);
-		for (int32 i = 0; i < 7; ++i) { FLinearColor C = FGameSettings::Live.Danger; C.A = A * (1.f - i / 7.f) * .5f; const float T = 12.f + i * 13.f; P.Fill({ 0, 0 }, { W, T }, C); P.Fill({ 0, H - T }, { W, T }, C); P.Fill({ 0, 0 }, { T, H }, C); P.Fill({ W - T, 0 }, { T, H }, C); }
+		if (Sign::bBatch) P.EdgeGlow({ W, H }, 90.f, FGameSettings::Live.Danger.CopyWithNewOpacity(A));
+		else for (int32 i = 0; i < 7; ++i) { FLinearColor C = FGameSettings::Live.Danger; C.A = A * (1.f - i / 7.f) * .5f; const float T = 12.f + i * 13.f; P.Fill({ 0, 0 }, { W, T }, C); P.Fill({ 0, H - T }, { W, T }, C); P.Fill({ 0, 0 }, { T, H }, C); P.Fill({ W - T, 0 }, { T, H }, C); }
 	}
-	if (!Round->IsOver() && AItemThrower::bInGame) ItemAim(P);
+	if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) ItemAim(P);
 	const bool bFew = FCalmScreen::IsOn();
 	if (bFew) DriveCalm(P);
 	else
 	{
-		WaveSign(P);
-		TankBar(P);
-		BossBar(P);
-		Minimap(P);
-		if (Round->IsEndless()) { Record(P); ToGo(P); }
-		Story(P);
+		if (!FSpeedLab::bHideHudWave) WaveSign(P);
+		if (!FSpeedLab::bHideHudTank) TankBar(P);
+		if (!FSpeedLab::bHideHudBoss) BossBar(P);
+		if (!FSpeedLab::bHideHudMinimap) Minimap(P);
+		if (Round->IsEndless() && !FSpeedLab::bHideHudEndless) { Record(P); ToGo(P); }
+		if (!FSpeedLab::bHideHudChests) Story(P);
 		CarCorner(P);
-		WeaponCorner(P);
-		if (!Round->IsOver() && AItemThrower::bInGame) ItemSlots(P);
+		if (!FSpeedLab::bHideHudWeapons) WeaponCorner(P);
+		if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) ItemSlots(P);
 	}
-	if (!Round->IsOver()) { ChestTags(P); Edges(P); }
-	if (Round->CountDown() > 0.f)
+	if (!Round->IsOver())
+	{
+		if (!FSpeedLab::bHideHudChests && !FSpeedLab::bNoNumbers) ChestTags(P);
+		if (!FSpeedLab::bHideHudEdges) Edges(P);
+	}
+	if (Round->CountDown() > 0.f && !FSpeedLab::bNoNumbers)
 	{
 		const float C = Round->CountDown() / .6f, Part = FMath::Frac(C);
 		const FPainter G = P.Group({ W * .5f - 200, H * .5f - 170 }, { 400, 260 }, .8f + .5f * Part * Part);
@@ -348,8 +377,8 @@ void SRoundScreens::Drive(FPainter& P)
 		P.Layer = G.Layer;
 	}
 	if (bFew) return;
-	Banner(P);
-	if (bHelp) Help(P.Faded(FMath::Clamp(HelpFade * 4.f, 0.f, 1.f)));
+	if (!FSpeedLab::bHideHudChests) Banner(P);
+	if (bHelp && !FSpeedLab::bHideHudChests) Help(P.Faded(FMath::Clamp(HelpFade * 4.f, 0.f, 1.f)));
 }
 
 /** In endless mode, under the map: how far you got before, and what this is worth so far. */
@@ -422,7 +451,12 @@ void SRoundScreens::TankBar(const FPainter& P0) const
 	P.Fill(B + FVector2f(26, 0), { Wd, 64 }, Body, 14);
 	P.Fill(B + FVector2f(28, 2), { FMath::Max(Wd - 4.f, 0.f), 13 }, Crest, 7);
 	const float Roll = FMath::Fmod((float)Now * 38.f, 60.f);
-	for (float x = 6.f + Roll; x < Wd - 34.f; x += 60.f) P.Line(TArray<FVector2f>{ B + FVector2f(26 + x, 5), B + FVector2f(34 + x, 11), B + FVector2f(44 + x, 13), B + FVector2f(54 + x, 11), B + FVector2f(60 + x, 5) }, Foam, 4.f);
+	if (Sign::bBatch)
+	{
+		++P.Layer;
+		for (float x = 6.f + Roll; x < Wd - 34.f; x += 60.f) P.LineSame(TArray<FVector2f>{ B + FVector2f(26 + x, 5), B + FVector2f(34 + x, 11), B + FVector2f(44 + x, 13), B + FVector2f(54 + x, 11), B + FVector2f(60 + x, 5) }, Foam, 4.f);
+	}
+	else for (float x = 6.f + Roll; x < Wd - 34.f; x += 60.f) P.Line(TArray<FVector2f>{ B + FVector2f(26 + x, 5), B + FVector2f(34 + x, 11), B + FVector2f(44 + x, 13), B + FVector2f(54 + x, 11), B + FVector2f(60 + x, 5) }, Foam, 4.f);
 	P.Text(TEXT("HIGH TIDE"), B + FVector2f(46, 16), EFont::ExtraBold, 27, Cream, EAlign::Left, 4);
 	P.Text(FString::Printf(TEXT("%d%%"), FMath::CeilToInt(ShownTank * 100.f - .01f)), B + FVector2f(424, 4), EFont::Black, 46, Cream, EAlign::Right, 5);
 	static const TCHAR* Faces[] = { TEXT("tank-face-calm"), TEXT("tank-face-worried"), TEXT("tank-face-crying") };
@@ -455,23 +489,56 @@ void SRoundScreens::Minimap(const FPainter& P) const
 	const FVector2f At(W - 380.f, 28);
 	MiniNow = MiniMapOf(Round->MapName(), Round->MapName() == "Dam" && ADriveMap::WaterAt(Round->GetWorld()) > 300.);
 	const FRoadMap& M = Round->Map();
+	const int32 Open = Round->RoadsOpen();
+	const bool bUseMiniCache = FViewCull::bMinimapCache;
+	const bool bMiniRoadsDirty = !bUseMiniCache || MiniCacheMap != Round->MapName() || MiniCacheOpen != Open
+		|| MiniCachePlain != MiniNow.bPlain || MiniCacheAt != At
+		|| MiniCacheScale != MiniNow.Scale || MiniCacheX != MiniNow.X || MiniCacheY != MiniNow.Y;
+	if (bMiniRoadsDirty)
+	{
+		MiniCacheMap = Round->MapName();
+		MiniCacheOpen = Open;
+		MiniCachePlain = MiniNow.bPlain;
+		MiniCacheAt = At;
+		MiniCacheScale = MiniNow.Scale;
+		MiniCacheX = MiniNow.X;
+		MiniCacheY = MiniNow.Y;
+		MiniCacheAllRoads.Reset();
+		if (MiniNow.bPlain)
+		{
+			MiniCacheAllRoads.Reserve(M.Roads.Num());
+			for (const FRoad& Road : M.Roads)
+			{
+				TArray<FVector2f>& LinePts = MiniCacheAllRoads.AddDefaulted_GetRef();
+				for (int32 k = 0; k < Road.Points.Num(); k += 6) LinePts.Add(At + MapDot(Road.Points[k]));
+			}
+		}
+		MiniCacheOpenRoads.Reset();
+		const int32 OpenCount = FMath::Min(Open, M.Roads.Num());
+		MiniCacheOpenRoads.Reserve(OpenCount);
+		for (int32 i = 0; i < OpenCount; ++i)
+		{
+			TArray<FVector2f>& LinePts = MiniCacheOpenRoads.AddDefaulted_GetRef();
+			for (int32 k = 0; k < M.Roads[i].Points.Num(); k += 6) LinePts.Add(At + MapDot(M.Roads[i].Points[k]));
+		}
+		MiniCacheDotsTime = -100.0; // refresh dots whenever map layout/bounds change
+	}
 	if (MiniNow.bPlain)
 	{
 		P.Outlined(At, { 350, 291 }, Cream, 22.f); P.Fill(At + FVector2f(10, 10), { 330, 271 }, Hex(0xA9B09A), 12.f);
-		for (const FRoad& Road : M.Roads)
-		{
-			TArray<FVector2f> L;
-			for (int32 k = 0; k < Road.Points.Num(); k += 6) L.Add(At + MapDot(Road.Points[k]));
-			P.Line(L, Hex(0x7E7A66), 6.5f);
-		}
+		for (const TArray<FVector2f>& LinePts : MiniCacheAllRoads) P.Line(LinePts, Hex(0x7E7A66), 6.5f);
 	}
 	else P.Piece(MiniNow.Picture, At, { 350, 291 });
-	const int32 Open = Round->RoadsOpen();
-	for (int32 i = 0; i < FMath::Min(Open, M.Roads.Num()); ++i)
+	if (Sign::bBatch && MiniCacheOpenRoads.Num() > 0)
 	{
-		TArray<FVector2f> L;
-		for (int32 k = 0; k < M.Roads[i].Points.Num(); k += 6) L.Add(At + MapDot(M.Roads[i].Points[k]));
-		P.Line(L, Ink, 12.f); P.Line(L, RoadTints[i % 4], 6.5f);
+		++P.Layer;
+		for (int32 i = 0; i < MiniCacheOpenRoads.Num(); ++i) P.LineSame(MiniCacheOpenRoads[i], Ink, 12.f);
+		++P.Layer;
+		for (int32 i = 0; i < MiniCacheOpenRoads.Num(); ++i) P.LineSame(MiniCacheOpenRoads[i], RoadTints[i % 4], 6.5f);
+	}
+	else for (int32 i = 0; i < MiniCacheOpenRoads.Num(); ++i)
+	{
+		P.Line(MiniCacheOpenRoads[i], Ink, 12.f); P.Line(MiniCacheOpenRoads[i], RoadTints[i % 4], 6.5f);
 	}
 	if (FMapTrick* Trick = FMapTrick::Get())
 	{
@@ -484,12 +551,57 @@ void SRoundScreens::Minimap(const FPainter& P) const
 			if (L.Num() > 1) P.Line(L, Is.Color, Is.Width);
 		}
 	}
-	// Crowds: everyone within the same square of the map
-	TMap<FIntPoint, TPair<FVector2f, int32>> Groups;
-	for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) { auto& G = Groups.FindOrAdd(SquareOf(S)); G.Key += S.Flat(); ++G.Value; }
+	// Crowds: everyone within the same square of the map (cached at 20 Hz when enabled)
 	const float Pulse = 1.f + .08f * Beat(Now * 6.0);
-	for (const auto& G : Groups) P.Circle(At + MapDot(G.Value.Key / G.Value.Value), (4.f + FMath::Sqrt((float)G.Value.Value) * 1.5f) * Pulse, FGameSettings::Live.Danger, 3.f);
-	for (const ATowerActor* T : Round->AllTowers())
+	if (!bUseMiniCache || Now < MiniCacheDotsTime || Now - MiniCacheDotsTime >= 0.05)
+	{
+		MiniCacheDotsTime = Now;
+		MiniScratchGroups.Reset();
+		for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) { auto& G = MiniScratchGroups.FindOrAdd(SquareOf(S)); G.Key += S.Flat(); ++G.Value; }
+		MiniCacheDots.Reset();
+		MiniCacheDots.Reserve(MiniScratchGroups.Num());
+		for (const auto& G : MiniScratchGroups)
+		{
+			const FVector2f DotPos = At + MapDot(G.Value.Key / G.Value.Value);
+			MiniCacheDots.Emplace(DotPos.X, DotPos.Y, 4.f + FMath::Sqrt((float)G.Value.Value) * 1.5f);
+		}
+	}
+	if (Sign::bBatch)
+	{
+		TArray<FVector3f> PulsedDots;
+		PulsedDots.Reserve(MiniCacheDots.Num());
+		for (const FVector3f& Dot : MiniCacheDots) PulsedDots.Emplace(Dot.X, Dot.Y, Dot.Z * Pulse);
+		P.Discs(PulsedDots, FGameSettings::Live.Danger, 3.f, Cream);
+	}
+	else for (const FVector3f& Dot : MiniCacheDots) P.Circle(FVector2f(Dot.X, Dot.Y), Dot.Z * Pulse, FGameSettings::Live.Danger, 3.f);
+	if (Sign::bBatch)
+	{
+		struct FPin { FVector2f At; bool bOut, bFree; };
+		TArray<FPin> Pins; Pins.Reserve(Round->AllTowers().Num());
+		bool bAnyOut = false;
+		for (const ATowerActor* T : Round->AllTowers())
+		{
+			if (MergedTowers::IsMerged(*T)) continue;
+			const bool bOut = T->IsKnockedOut();
+			bAnyOut |= bOut;
+			Pins.Add({ At + MapDot(FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y)), bOut, T->bFree });
+		}
+		if (Pins.Num())
+		{
+			++P.Layer;
+			for (const FPin& Pin : Pins)
+				if (Pin.bOut) P.FillSame(Pin.At - FVector2f(8, 8), { 16, 16 }, Ink, 3);
+				else P.FillSame(Pin.At - FVector2f(9.5f, 9.5f), { 19, 19 }, Cream, 6);
+			++P.Layer;
+			for (const FPin& Pin : Pins) if (!Pin.bOut) P.FillSame(Pin.At - FVector2f(6.5f, 6.5f), { 13, 13 }, Pin.bFree ? Purple : Teal, 3);
+			if (bAnyOut)
+			{
+				++P.Layer;
+				for (const FPin& Pin : Pins) if (Pin.bOut) { P.LineSame(TArray<FVector2f>{ Pin.At - FVector2f(6, 6), Pin.At + FVector2f(6, 6) }, Red, 5); P.LineSame(TArray<FVector2f>{ Pin.At + FVector2f(-6, 6), Pin.At + FVector2f(6, -6) }, Red, 5); }
+			}
+		}
+	}
+	else for (const ATowerActor* T : Round->AllTowers())
 	{
 		if (MergedTowers::IsMerged(*T)) continue; // its two halves have their pins
 		const FVector2f C = At + MapDot(FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y));
@@ -508,7 +620,13 @@ void SRoundScreens::Minimap(const FPainter& P) const
 	// Dustin, the one who sucks in all XP: hot pink with a star. While he does, every star on its way to him is a dot.
 	if (const ASurprises* S = ASurprises::Of(Round))
 	{
-		S->Dustin.EachStar([&](const FVector& Star) { P.Circle(At + MapDot(FVector2f(Star.X, Star.Y)), 3.f, Mustard, 0); });
+		if (Sign::bBatch)
+		{
+			TArray<FVector3f> Stars;
+			S->Dustin.EachStar([&](const FVector& Star) { const FVector2f D = At + MapDot(FVector2f(Star.X, Star.Y)); Stars.Emplace(D.X, D.Y, 3.f); });
+			P.Discs(Stars, Mustard, 0.f, Cream, 10);
+		}
+		else S->Dustin.EachStar([&](const FVector& Star) { P.Circle(At + MapDot(FVector2f(Star.X, Star.Y)), 3.f, Mustard, 0); });
 		if (S->Dustin.IsWaiting())
 		{
 			const FVector2f D = At + MapDot(FVector2f(S->Dustin.Where().X, S->Dustin.Where().Y));
@@ -526,12 +644,10 @@ void SRoundScreens::Minimap(const FPainter& P) const
 
 void SRoundScreens::CarCorner(const FPainter& P) const
 {
-	LifeRing(P);
-	XpCount(P);
-	BoostBoard(P);
-	BuildHint(P);
-	TrickButton(P);
-	TrickCall(P);
+	if (!FSpeedLab::bHideHudCar) LifeRing(P);
+	if (!FSpeedLab::bHideHudBoost) { XpCount(P); BoostBoard(P); }
+	if (!FSpeedLab::bHideHudBuild) { BuildHint(P); TrickButton(P); }
+	if (!FSpeedLab::bHideHudBuild && !FSpeedLab::bNoNumbers) TrickCall(P);
 }
 
 void SRoundScreens::LifeRing(const FPainter& P) const
@@ -567,7 +683,7 @@ void SRoundScreens::BoostBoard(const FPainter& P) const
 		const FVector2f Whole = PictureSize(TEXT("boost-full"));
 		const float K = 356.f / (Whole.X - 104.f), Cut = FMath::Clamp((52.f + (Whole.X - 104.f) * ShownBoost) / Whole.X, 0.f, 1.f);
 		static TSharedPtr<FSlateBrush> Part;
-		if (!Part) Part = MakeShared<FSlateBrush>(*Picture(TEXT("boost-full")));
+		if (!Part) Part = MakeShared<FSlateBrush>(PictureToKeep(TEXT("boost-full")));
 		Part->SetUVRegion(FBox2f(FVector2f(0, 0), FVector2f(Cut, 1)));
 		FSlateDrawElement::MakeBox(B.Out, ++B.Layer, B.Geo.ToPaintGeometry(FVector2f(Whole.X * K * Cut, Whole.Y * K), FSlateLayoutTransform(FVector2f(-52 * K, -52 * K))), Part.Get(), ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, B.Fade));
 		P.Layer = B.Layer;
@@ -668,7 +784,7 @@ void SRoundScreens::ItemAim(const FPainter& P) const
 {
 	const AItemThrower* T = Round->Items();
 	if (!T) return;
-	for (const AItemThrower::FHit& Hit : T->Hits)
+	if (!FSpeedLab::bNoNumbers) for (const AItemThrower::FHit& Hit : T->Hits)
 	{
 		FVector2f O;
 		if (!AItemThrower::bShowHits || !Project(Hit.At + FVector(0, 0, 260), O)) continue;
@@ -832,19 +948,35 @@ void SRoundScreens::Edges(const FPainter& P) const
 	else
 	{
 		// The circle around the tank in eight: on each side, the group that is closest to it. Whoever is near the car is in plain sight, and spotting those who are after the car is up to you.
-		struct FSide { float Front = MAX_flt; FVector2f Sum = FVector2f::ZeroVector; int32 N = 0; } Sides[8];
-		const auto Each = [&](auto&& Do)
+		const bool bRefreshEdge = !FViewCull::bMinimapCache || Now < EdgeCacheTime || Now - EdgeCacheTime >= 0.05;
+		if (bRefreshEdge)
 		{
-			for (const FSurfer& S : Round->Crowd()->Surfers)
+			EdgeCacheTime = Now;
+			for (FEdgeSideCache& Side : EdgeCacheSides) Side = FEdgeSideCache();
+			const double WarnDistSq = FMath::Square(double(WarnFrom) * 100.0);
+			const FVector2f TankPos = Round->Map().Tank;
+			const auto SectorOf = [](const FVector2f& Delta) -> int32
 			{
-				if (S.bDead || S.Info->bBoss || S.Info->bHuntsCar || FVector::Dist2D(S.Pos, Car) < WarnFrom * 100.f) continue;
-				const FVector2f D = S.Flat() - Round->Map().Tank;
-				Do(S, Sides[FMath::FloorToInt(FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) + 22.5f) / 45.f) % 8]);
+				const float AbsX = FMath::Abs(Delta.X), AbsY = FMath::Abs(Delta.Y);
+				if (AbsY < 0.41421356f * AbsX) return Delta.X >= 0.f ? 0 : 4;
+				if (AbsX < 0.41421356f * AbsY) return Delta.Y >= 0.f ? 2 : 6;
+				return Delta.X >= 0.f ? (Delta.Y >= 0.f ? 1 : 7) : (Delta.Y >= 0.f ? 3 : 5);
+			};
+			const TArray<FSurfer>& AllSurfers = Round->Crowd()->Surfers;
+			for (const FSurfer& S : AllSurfers)
+			{
+				if (S.bDead || S.Info->bBoss || S.Info->bHuntsCar || FVector::DistSquared2D(S.Pos, Car) < WarnDistSq) continue;
+				FEdgeSideCache& Side = EdgeCacheSides[SectorOf(S.Flat() - TankPos)];
+				Side.Front = FMath::Min(Side.Front, S.Left);
 			}
-		};
-		Each([](const FSurfer& S, FSide& Side) { Side.Front = FMath::Min(Side.Front, S.Left); });
-		Each([](const FSurfer& S, FSide& Side) { if (S.Left < Side.Front + 40.f) { Side.Sum += S.Flat(); ++Side.N; } });
-		for (const FSide& Side : Sides) if (Side.N) Point(FVector(Side.Sum.X / Side.N, Side.Sum.Y / Side.N, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), Side.N, FString(), 3, false, WarnFrom);
+			for (const FSurfer& S : AllSurfers)
+			{
+				if (S.bDead || S.Info->bBoss || S.Info->bHuntsCar || FVector::DistSquared2D(S.Pos, Car) < WarnDistSq) continue;
+				FEdgeSideCache& Side = EdgeCacheSides[SectorOf(S.Flat() - TankPos)];
+				if (S.Left < Side.Front + 40.f) { Side.Sum += S.Flat(); ++Side.N; }
+			}
+		}
+		for (const FEdgeSideCache& Side : EdgeCacheSides) if (Side.N) Point(FVector(Side.Sum.X / Side.N, Side.Sum.Y / Side.N, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), Side.N, FString(), 3, false, WarnFrom);
 	}
 	List.StableSort([](const FEdge& A, const FEdge& B) { return A.Rank != B.Rank ? A.Rank < B.Rank : A.Count > B.Count; });
 	TArray<FEdge> Shown;
@@ -1239,8 +1371,11 @@ void SRoundScreens::BuildMap(FPainter& P)
 		const float SW = Measure(S, Font(EFont::Bold, 30)).X + 56;
 		P.Plate(EPlate::Cream, { W * .5f - SW * .5f, 138 }, { SW, 64 }); P.Text(S, { W * .5f, 150 }, EFont::Bold, 30, Ink, EAlign::Center);
 	}
-	P.Text(P.bPad ? FBuildRules::bAnywhere ? TEXT("Right stick: any place     Left stick: squares     Triggers: zoom") : TEXT("Right stick: move     Triggers: zoom") : TEXT("Drag or W A S D: move     Mouse wheel: zoom"), { W * .5f, H - 306 }, EFont::Bold, 25, Cream, EAlign::Center, 4);
-	Cards(P);
+	// The cards say how high they stand, so the line above them never sits on a tower's head.
+	const float CardsTop = Cards(P);
+	const bool bManyKinds = Round->TowerKinds().Num() > 4;
+	P.Text(P.bPad ? FBuildRules::bAnywhere ? bManyKinds ? TEXT("Right stick: any place     Left stick: squares     LB RB: next tower     Triggers: zoom") : TEXT("Right stick: any place     Left stick: squares     Triggers: zoom") : bManyKinds ? TEXT("Right stick: move     LB RB: next tower     Triggers: zoom") : TEXT("Right stick: move     Triggers: zoom")
+		: bManyKinds ? TEXT("Drag or W A S D: move     Mouse wheel: zoom     1 to 9: take a tower") : TEXT("Drag or W A S D: move     Mouse wheel: zoom"), { W * .5f, FMath::Min(H - 306.f, CardsTop - 40.f) }, EFont::Bold, 25, Cream, EAlign::Center, 4);
 }
 
 void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
@@ -1382,33 +1517,98 @@ void SRoundScreens::Reach(const FPainter& P, const FVector& Where, FName Kind, b
 	Label(S, (Free ? Seen : Metres + Later) > 0);
 }
 
-void SRoundScreens::Cards(FPainter& All)
+float SRoundScreens::Cards(FPainter& All)
 {
 	const TArray<FName>& Types = Round->TowerKinds();
-	// Endless brings more kinds than the usual four, so the cards shrink until all of them fit.
-	const float Row = FMath::Max(Types.Num() * 422.f - 22.f, 1.f), Fit = FMath::Min(1.f, (W - 40.f) / Row);
-	float X = W * .5f - Row * Fit * .5f;
-	for (const FName Type : Types)
+	const int32 N = Types.Num();
+	// Up to five kinds get the big card with its sentence. More get a slim one: picture, price and name, and the sentence moves to a sign above the card you're on.
+	// Endless brings every kind you own, so past ten there are two rows.
+	const bool bSlim = N > 5;
+	const int32 Rows = N > 10 ? 2 : 1, Across = FMath::Max(FMath::DivideAndRoundUp(N, Rows), 1);
+	const FVector2f Size = bSlim ? FVector2f(222, 180) : FVector2f(400, 206);
+	const float Gap = bSlim ? 14.f : 22.f, Pitch = Size.X + Gap, Head = bSlim ? 30.f : 20.f;
+	const float Fit = FMath::Min(Rows > 1 ? .86f : 1.f, (W - 40.f) / FMath::Max(Across * Pitch - Gap, 1.f));
+	const float Top = H - 28 - Size.Y * Fit - (Rows - 1) * (Size.Y + Head + 8) * Fit;
+	FVector2f SignAt; FString Sign1; bool bSignOn = false;
+	for (int32 i = 0; i < N; ++i)
 	{
+		const FName Type = Types[i];
 		const FTowerInfo* I = FGameData::Get().Tower(Type);
 		if (!I) continue;
 		const bool bPoor = FClam::Purse(*Round) < I->BuildXp;
 		const FName Id(*(TEXT("Card") + Type.ToString()));
-		const FVector2f Place(X + ShakeOf(Id), H - 28 - 206 * Fit), At(0, 0), Size(400, 206);
+		const int32 RowAt = i / Across, InLine = FMath::Min(Across, N - RowAt * Across);
+		const float X = W * .5f - (InLine * Pitch - Gap) * Fit * .5f + (i % Across) * Pitch * Fit;
+		const FVector2f Place(X + ShakeOf(Id), Top + RowAt * (Size.Y + Head + 8) * Fit), At(0, 0);
 		FPainter P = All.Group(Place, Size, Fit, 0.f, { 0, 0 });
 		if (Spots.Is(Id)) P.FocusRing(At, Size);
 		P.Plate(bPoor ? EPlate::Off : Pick == Type ? EPlate::Mustard : EPlate::Navy, At, Size);
-		const FLinearColor Text = Pick == Type && !bPoor ? Ink : Cream;
-		P.Standing(TowerPicture(Type, 0, 0), At + FVector2f(16, -20), { 138, 214 }, bPoor ? FLinearColor(.55f, .55f, .55f) : FLinearColor::White);
-		P.Text(I->DisplayName, At + FVector2f(158, 14), EFont::Sign, FMath::Min(29.f, 29.f * 218.f / FMath::Max(Measure(I->DisplayName, Font(EFont::Sign, 29)).X, 1.f)), Text);
-		P.Wrapped(LookOf(Type).Role, At + FVector2f(158, 56), 222, EFont::Bold, 25, Text, 1.12f);
-		if (bPoor) P.Text(FString::Printf(TEXT("%d more"), I->BuildXp - FClam::Purse(*Round)), At + FVector2f(158, 154), EFont::ExtraBold, 25, Mustard);
-		const float PW = P.Text(FString::FromInt(I->BuildXp), At + FVector2f(380, 142), EFont::Black, 42, Text, EAlign::Right);
-		P.Piece(TEXT("xp-star"), At + FVector2f(380 - PW - 50, 146), { 44, 44 });
+		const FLinearColor Text = Pick == Type && !bPoor ? Ink : Cream, Tint = bPoor ? FLinearColor(.55f, .55f, .55f) : FLinearColor::White;
+		// The number key that takes this card. Ten keys, so the eleventh card has none.
+		const FString Digit = i < 10 && !All.bPad ? FString::FromInt((i + 1) % 10) : FString();
+		if (bSlim)
+		{
+			P.Standing(TowerPicture(Type, 0, 0), At + FVector2f(6, -Head), { 104, 136 + Head }, Tint);
+			const float PW = P.Text(FString::FromInt(I->BuildXp), At + FVector2f(208, 28), EFont::Black, 40, Text, EAlign::Right);
+			P.Piece(TEXT("xp-star"), At + FVector2f(208 - PW - 46, 33), { 40, 40 });
+			if (bPoor) P.Text(FString::Printf(TEXT("%d more"), I->BuildXp - FClam::Purse(*Round)), At + FVector2f(208, 84), EFont::ExtraBold, 22, Mustard, EAlign::Right);
+			P.Text(I->DisplayName, At + FVector2f(111, 139), EFont::Sign, FMath::Min(25.f, 25.f * 200.f / FMath::Max(Measure(I->DisplayName, Font(EFont::Sign, 25)).X, 1.f)), Text, EAlign::Center);
+			if (!Digit.IsEmpty()) { P.Fill(At + FVector2f(186, 104), { 28, 30 }, Ink.CopyWithNewOpacity(.55f), 7); P.Text(Digit, At + FVector2f(200, 105), EFont::ExtraBold, 21, Cream, EAlign::Center); }
+			if (Spots.Is(Id) || (Pick == Type && !bSignOn)) { bSignOn = true; Sign1 = LookOf(Type).Role; SignAt = FVector2f(Place.X + Size.X * Fit * .5f, 0); }
+		}
+		else
+		{
+			P.Standing(TowerPicture(Type, 0, 0), At + FVector2f(16, -20), { 138, 214 }, Tint);
+			P.Text(I->DisplayName, At + FVector2f(158, 14), EFont::Sign, FMath::Min(29.f, 29.f * 218.f / FMath::Max(Measure(I->DisplayName, Font(EFont::Sign, 29)).X, 1.f)), Text);
+			P.Wrapped(LookOf(Type).Role, At + FVector2f(158, 56), 222, EFont::Bold, 25, Text, 1.12f);
+			if (bPoor) P.Text(FString::Printf(TEXT("%d more"), I->BuildXp - FClam::Purse(*Round)), At + FVector2f(158, 154), EFont::ExtraBold, 25, Mustard);
+			const float PW = P.Text(FString::FromInt(I->BuildXp), At + FVector2f(380, 142), EFont::Black, 42, Text, EAlign::Right);
+			P.Piece(TEXT("xp-star"), At + FVector2f(380 - PW - 50, 146), { 44, 44 });
+			if (!Digit.IsEmpty() && N > 4) { P.Fill(At + FVector2f(362, 10), { 28, 30 }, Ink.CopyWithNewOpacity(.55f), 7); P.Text(Digit, At + FVector2f(376, 11), EFont::ExtraBold, 21, Cream, EAlign::Center); }
+		}
 		All.Layer = P.Layer;
-		Spots.Add({ Id, Place, Size * Fit, [this, Type] { ChooseCard(Type); }, false, FVector2f(Place.X + 200 * Fit, H + 4000.f) });
-		X += 422 * Fit;
+		// For the keys, the cards are a block of their own far below everything on the map.
+		Spots.Add({ Id, Place, Size * Fit, [this, Type] { ChooseCard(Type); }, false, FVector2f(Place.X + Size.X * Fit * .5f, H + 4000.f + RowAt * 300.f) });
 	}
+	float Above = Top - Head * Fit;
+	if (bSignOn)
+	{
+		// What the tower does, for the card you're on. Slim cards have no room for it.
+		const float SW = Measure(Sign1, Font(EFont::Bold, 25)).X + 48;
+		Above -= 62;
+		const FVector2f At(FMath::Clamp(SignAt.X - SW * .5f, 20.f, W - 20.f - SW), Above);
+		All.Plate(EPlate::Navy, At, { SW, 54 });
+		All.Text(Sign1, At + FVector2f(24, 10), EFont::Bold, 25, Cream);
+	}
+	else if (bSlim) Above -= 62; // so the line above doesn't jump when the sign comes
+	return Above;
+}
+
+void SRoundScreens::StepCard(int32 Way)
+{
+	const TArray<FName>& Types = Round->TowerKinds();
+	if (Types.IsEmpty() || Chosen.IsValid()) return;
+	const FString On = Spots.Current.ToString();
+	int32 At = !Pick.IsNone() ? Types.Find(Pick) : On.StartsWith(TEXT("Card")) ? Types.Find(FName(*On.Mid(4))) : INDEX_NONE;
+	if (At == INDEX_NONE) At = Way > 0 ? -1 : 0;
+	// On to the next one you can pay for. If there is none, the neighbour shakes its head.
+	for (int32 Tries = 0; Tries < Types.Num(); ++Tries)
+	{
+		At = (At + Way + Types.Num()) % Types.Num();
+		const FTowerInfo* I = FGameData::Get().Tower(Types[At]);
+		if (I && FClam::Purse(*Round) >= I->BuildXp) { GrabCard(At); return; }
+	}
+	GrabCard((At + Way + Types.Num()) % Types.Num());
+}
+
+void SRoundScreens::GrabCard(int32 Which)
+{
+	const TArray<FName>& Types = Round->TowerKinds();
+	if (!Types.IsValidIndex(Which) || Chosen.IsValid()) return;
+	const FName Type = Types[Which];
+	Spots.Focus(FName(*(TEXT("Card") + Type.ToString())));
+	// With a place already waiting, the card builds there, exactly like a click on it. Otherwise it's the tower in your hand now.
+	if (bHeld || Pad != INDEX_NONE || Pick != Type) ChooseCard(Type);
 }
 
 bool SRoundScreens::OnGround() const
@@ -1850,7 +2050,7 @@ void SRoundScreens::Pause(FPainter& P)
 		P.Text(Asking == 1 ? TEXT("Start this round over?") : TEXT("Leave the tank alone?"), At + FVector2f(380, 32), EFont::Sign, 44, Cream, EAlign::Center);
 		P.Wrapped(Asking == 1 ? TEXT("You go back to wave 1. Your towers and XP are gone.") : TEXT("This round ends here, and the game closes."), At + FVector2f(40, 108), 680, EFont::Bold, 31, Cream, 1.2f, EAlign::Center);
 		Buttons = { { TEXT("Keep"), TEXT("Keep playing"), EPlate::Mustard, [this] { Asking = 0; Spots.Focus("Resume"); } },
-			{ TEXT("Yes"), Asking == 1 ? TEXT("Start over") : TEXT("Leave"), EPlate::Red, [this] { const int32 What = Asking; Asking = 0; if (What == 1) Round->Restart(); else if (Owner.IsValid()) Owner->ConsoleCommand(TEXT("quit")); } } };
+			{ TEXT("Yes"), Asking == 1 ? TEXT("Start over") : TEXT("Leave"), EPlate::Red, [this] { const int32 What = Asking; Asking = 0; if (What == 1) Round->Restart(); else FPlatformMisc::RequestExit(false); } } };
 	}
 	else Buttons = { { TEXT("Resume"), TEXT("Keep driving"), EPlate::Mustard, [this] { Round->SetPaused(false); } },
 		{ TEXT("Towers"), TEXT("Build towers"), EPlate::Teal, [this] { Round->SetBuilding(true); Round->SetPaused(false); } },
@@ -2011,6 +2211,11 @@ bool SRoundScreens::Press(const FKey& K)
 	{
 		if (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton) { Close(); return true; }
 		if (K == FGameSettings::Get().KeyOf(EAct::Build, false) || K == FGameSettings::Get().KeyOf(EAct::Build, true)) { Round->SetBuilding(false); return true; }
+		// With up to eight kinds, the cards have number keys in the order you picked them, and the shoulder buttons walk through them.
+		static const FKey Digits[10] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero };
+		static const FKey NumPad[10] = { EKeys::NumPadOne, EKeys::NumPadTwo, EKeys::NumPadThree, EKeys::NumPadFour, EKeys::NumPadFive, EKeys::NumPadSix, EKeys::NumPadSeven, EKeys::NumPadEight, EKeys::NumPadNine, EKeys::NumPadZero };
+		for (int32 i = 0; i < 10; ++i) if (K == Digits[i] || K == NumPad[i]) { if (!Chosen.IsValid()) { GrabCard(i); return true; } return false; }
+		if (K == EKeys::Gamepad_LeftShoulder || K == EKeys::Gamepad_RightShoulder) { StepCard(K == EKeys::Gamepad_RightShoulder ? 1 : -1); return true; }
 		return false;
 	}
 	const auto Go = [&](FName Id) { Spots.Focus(Id); Spots.Act(); return true; };

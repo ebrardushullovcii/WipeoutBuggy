@@ -778,8 +778,7 @@ void AEndless::DrawShow(FShow& A, FPropArt& Art)
 void AEndless::DrawCrown(const ATowerActor& T)
 {
 	// On top of whatever the tower shows right now.
-	float Top = 0.f;
-	T.ForEachComponent<UStaticMeshComponent>(false, [&Top](const UStaticMeshComponent* M) { if (M->IsVisible()) Top = FMath::Max(Top, float(M->Bounds.Origin.Z + M->Bounds.BoxExtent.Z)); });
+	const float Top = float(T.VisibleTopZ());
 	const bool bBoth = T.Tier[0] >= 6 && T.Tier[1] >= 6;
 	const float R = bBoth ? 130.f : 85.f, High = bBoth ? 150.f : 95.f, Turn = bBoth ? float(FMath::Fmod(Now() * 0.6, 2.0 * PI)) : 0.f;
 	const FVector C(T.GetActorLocation().X, T.GetActorLocation().Y, (Top > 0.f ? Top : T.GetActorLocation().Z + 1300.f) + 45.f);

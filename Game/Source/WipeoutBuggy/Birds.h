@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Birds.generated.h"
 
+class APawn;
 class ASea;
 class UInstancedStaticMeshComponent;
 
@@ -58,6 +59,11 @@ private:
 	TArray<FPerch> Perches;
 	TArray<FFlock> Flocks;
 	TArray<FBird> Birds;
+	TArray<FTransform> UpBuf, DownBuf;
+	TArray<float> FlyDataBuf, SitDataBuf;
+	TArray<TWeakObjectPtr<APawn>> CachedPawns;
+	float PawnRefreshAt = -10.f;
+	bool bFlyAllCulled = false, bSitAllCulled = false;
 	UPROPERTY() TObjectPtr<ASea> Sea;
 	float Time = 0.f;
 	FRandomStream Dice;

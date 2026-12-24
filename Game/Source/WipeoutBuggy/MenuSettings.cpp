@@ -282,7 +282,7 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 		if (Key == "level" && V == 0) Move.Y = 14.f * FMath::Sin(Now * 1.8);
 		// Only the part that fits the frame is drawn, so nothing sticks out.
 		static TSharedPtr<FSlateBrush> View;
-		if (!View) View = MakeShared<FSlateBrush>(*Picture(TEXT("drive-open")));
+		if (!View) View = MakeShared<FSlateBrush>(PictureToKeep(TEXT("drive-open")));
 		const FVector2f Part(1.f / Zoom, 1.f / Zoom * (386.f / 684.f) * 1.6f), Mid = FVector2f(.5f, .56f) - Move / (Size * Zoom);
 		const FVector2f A(FMath::Clamp(Mid.X - Part.X * .5f, 0.f, 1.f - Part.X), FMath::Clamp(Mid.Y - Part.Y * .5f, 0.f, 1.f - FMath::Min(Part.Y, 1.f)));
 		View->SetUVRegion(FBox2f(A, A + FVector2f(Part.X, FMath::Min(Part.Y, 1.f))));

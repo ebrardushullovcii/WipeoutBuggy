@@ -1,5 +1,6 @@
 // Water that rises and falls during a round. The guide is docs/moving-water.md.
 #include "MovingWater.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Birds.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -9,6 +10,7 @@
 #include "EngineUtils.h"
 #include "FrameCost.h"
 #include "GameData.h"
+#include "InstancePool.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMaterialLibrary.h"
 #include "MapActors.h"
@@ -20,6 +22,7 @@
 #include "Sea.h"
 #include "Serialization/Csv/CsvParser.h"
 #include "TunePanel.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -121,15 +124,34 @@ AMovingWater::AMovingWater()
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
 }
 
+namespace MovingWaterLookup
+{
+	static TWeakObjectPtr<const UWorld> CachedWorld;
+	static TWeakObjectPtr<AMovingWater> CachedActor;
+	static bool bHasCached = false;
+}
+
 AMovingWater* AMovingWater::Get(const UWorld* World)
 {
-	if (World) if (TActorIterator<AMovingWater> It(World); It) return *It;
-	return nullptr;
+	if (!World) return nullptr;
+	if (FViewCull::bWorldFast && MovingWaterLookup::bHasCached && MovingWaterLookup::CachedWorld.Get() == World)
+	{
+		return MovingWaterLookup::CachedActor.Get();
+	}
+	AMovingWater* Found = nullptr;
+	if (TActorIterator<AMovingWater> It(World); It) Found = *It;
+	MovingWaterLookup::CachedWorld = World;
+	MovingWaterLookup::CachedActor = Found;
+	MovingWaterLookup::bHasCached = true;
+	return Found;
 }
 
 void AMovingWater::BeginPlay()
 {
 	Super::BeginPlay();
+	MovingWaterLookup::CachedWorld = GetWorld();
+	MovingWaterLookup::CachedActor = this;
+	MovingWaterLookup::bHasCached = true;
 	DryZ = SwimZ = GooseZ = Nowhere;
 	if (TActorIterator<ADriveMap> It(GetWorld()); It) { Map = *It; }
 	Sea = ASea::Get(GetWorld());
@@ -146,6 +168,7 @@ void AMovingWater::BeginPlay()
 void AMovingWater::EndPlay(const EEndPlayReason::Type Reason)
 {
 	DryZ = SwimZ = GooseZ = Nowhere;
+	if (MovingWaterLookup::CachedActor.Get() == this) { MovingWaterLookup::CachedActor.Reset(); MovingWaterLookup::bHasCached = false; }
 	Super::EndPlay(Reason);
 }
 
@@ -194,7 +217,7 @@ void AMovingWater::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AMovingWater_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Water);
 	Super::Tick(Dt);
-	if (!Map) return;
+	if (FSpeedLab::bNoWater || !Map) return;
 	if (!Round) if (TActorIterator<ARoundGame> It(GetWorld()); It) { Round = *It; AddTickPrerequisiteActor(Round); }
 
 	if (Rise)
@@ -277,6 +300,7 @@ void AMovingWater::FindFloaters()
 			const FString Mesh = C->GetStaticMesh()->GetName();
 			const FFloatKind* Kind = Plan().Floats.FindByPredicate([&](const FFloatKind& F) { return F.Map == Name && Mesh.StartsWith(F.Mesh); });
 			if (!Kind) continue;
+			if (C->Mobility != EComponentMobility::Movable) C->SetMobility(EComponentMobility::Movable);
 			FFloater F;
 			F.Mesh = C; F.Draft = Kind->Draft * 100.f; F.Bob = Kind->Bob;
 			if (const UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(C)) for (int32 i = 0; i < Many->GetInstanceCount(); ++i) { FTransform T; Many->GetInstanceTransform(i, T, true); F.Rest.Add(T); }
@@ -311,7 +335,7 @@ void AMovingWater::MoveFloaters()
 			Now[i].SetLocation(At);
 			Now[i].SetRotation(FRotator(Rock * 1.6f * FMath::Sin(Turn * .83f), 0, Rock * 2.2f * FMath::Cos(Turn * .71f)).Quaternion() * Now[i].GetRotation());
 		}
-		if (UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(C)) Many->BatchUpdateInstancesTransforms(0, Now, true, true, true);
+		if (UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(C)) Many->BatchUpdateInstancesTransforms(0, Now, true, FInstancePool::bRebuild, true);
 		else C->SetWorldTransform(Now[0], false, nullptr, ETeleportType::TeleportPhysics);
 	}
 }

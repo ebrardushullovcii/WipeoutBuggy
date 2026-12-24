@@ -54,8 +54,17 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 	if (const float Pull = Stat("PullRange"); Pull > 0.f)
 		C->Near(Here, Pull * 100.f * Reach, [&](FSurfer& S) { if (S.Info->bFlies) { C->Ground(S, 1.f, Stat("GroundedDamageTaken", 1.f)); S.HeldBy = Index; S.HeldUntil = C->Clock() + 3.0; } });
 	// Flyers first: nobody else can reach them.
-	TArray<FSurfer*> Flyers = InRange.FilterByPredicate([](const FSurfer* S) { return S->Info->bFlies; });
-	const FSurfer* Main = First(Flyers.Num() ? Flyers : InRange);
+	const FSurfer* BestFlyer = nullptr;
+	const FSurfer* BestGround = nullptr;
+	float FlyerLeft = TNumericLimits<float>::Max();
+	float GroundLeft = TNumericLimits<float>::Max();
+	for (const FSurfer* S : InRange)
+	{
+		if (S->bDead) continue;
+		if (S->Info->bFlies) { if (S->Left < FlyerLeft) { FlyerLeft = S->Left; BestFlyer = S; } }
+		else if (S->Left < GroundLeft) { GroundLeft = S->Left; BestGround = S; }
+	}
+	const FSurfer* Main = BestFlyer ? BestFlyer : BestGround;
 	if (Main) AimAt(Main->Pos);
 	if (Cooldown > 0.f || !Main) return;
 	Cooldown = Stat("Interval", 2.f);

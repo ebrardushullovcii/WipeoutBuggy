@@ -107,6 +107,7 @@ private:
 	TArray<FChest> Boxes;
 	TArray<FOffer> Signs;
 	TArray<FName> Merges;
+	TArray<FName> PendingPreloads;
 	bool bPicking = false;
 	FRandomStream Dice;
 };

@@ -8,9 +8,11 @@
 #include "MapTour.h"
 #include "MenuTest.h"
 #include "Misc/ConfigCacheIni.h"
+#include "ProofTest.h"
 #include "RaceTest.h"
 #include "RoundController.h"
 #include "RoundTest.h"
+#include "SpeedSwitches.h"
 #include "SpeedTest.h"
 #include "TowerTest.h"
 #include "WalkTape.h"
@@ -56,6 +58,7 @@ void ADriveGameMode::StartPlay()
 {
 	Super::StartPlay();
 	GAreScreenMessagesEnabled = false; // engine warnings belong in the log, not over the game
+	FSpeedSwitches::ApplyCommandLine();
 	FString Tests;
 	if (FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Tests)) GetWorld()->SpawnActor<ADriveTest>()->Begin(Tests);
 	if (FParse::Param(FCommandLine::Get(), TEXT("RaceTrip"))) ARaceTest::Trip(GetWorld());
@@ -67,4 +70,5 @@ void ADriveGameMode::StartPlay()
 	else ASpeedTest::Resume(GetWorld());
 	if (FParse::Value(FCommandLine::Get(), TEXT("TowerTest="), Tests)) GetWorld()->SpawnActor<ATowerTest>()->Begin(Tests);
 	if (FParse::Value(FCommandLine::Get(), TEXT("WeaponTest="), Tests)) GetWorld()->SpawnActor<AWeaponTest>()->Begin(Tests);
+	if (FParse::Value(FCommandLine::Get(), TEXT("ProofTest="), Tests)) GetWorld()->SpawnActor<AProofTest>()->Begin(Tests);
 }

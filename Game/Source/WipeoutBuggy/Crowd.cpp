@@ -15,13 +15,20 @@
 #include "MapTrick.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "MovingWater.h"
+#include "NorbertAct.h"
+#include "RoundArt.h"
 #include "RoundGame.h"
+#include "RoundPreload.h"
+#include "SpeedSwitches.h"
 #include "SmallSurprises.h"
+#include "SpeedSwitches.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "TowerActor.h"
+#include "ViewCull.h"
 #include "Misc/ScopeExit.h"
 #include "WeaponAlienAbduction.h"
 #include "WeaponMapShow.h"
@@ -177,27 +184,74 @@ void ACrowd::Pose(FSurfer& S, ESurferClip Clip, float Time, bool bCut)
 	if (bCut) { S.ClipBlend = 1.f; S.Was = S.Pos; S.WasYaw = S.Yaw; }
 }
 
+void ACrowd::SyncExtraShadows()
+{
+	for (UInstancedStaticMeshComponent* C : ExtraShadowPools)
+		if (C) C->SetCastShadow(!bTrimExtraShadows);
+}
+
+void ACrowd::SyncShadowStandIns()
+{
+	for (FKind& K : Kinds)
+	{
+		if (!K.Shade.Mesh) continue;
+		K.Shade.Mesh->SetCastShadow(bShadowStandIns);
+		for (FLook& O : K.Looks) for (int32 L = 0; L < 3; ++L) if (O.Pools[L].Mesh) O.Pools[L].Mesh->SetCastShadow(!bShadowStandIns);
+	}
+}
+
 void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 {
 	Round = InRound;
 	Map = InMap;
+	ExtraShadowPools.Reset();
 	Dice.Initialize(Round->Seed());
 	LoadClips();
 	MeasureRoads();
 	Grid.Load(Map->Name, Map->Tank);
-	for (FKind& K : Kinds) for (const FString& Name : K.LookNames) for (int32 L = 0; L < 4; ++L)
+	const auto LoadCrowdMesh = [](const FString& AssetName) -> UStaticMesh*
 	{
-		UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Crowd/%s_%d.%s_%d"), *Name, L, *Name, L)).TryLoad());
-		if (L == 0 && !M) break;
-		if (L == 0) K.Looks.AddDefaulted();
-		if (!M) continue;
-		UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, L < 3);
-		C->SetWorldPositionOffsetDisableDistance(0);
-		C->BoundsScale = 2.5f;
-		Meshes.Add(C);
-		K.Looks.Last().Pools[L].Mesh = C;
+		const FString Pkg = TEXT("/Game/Art/Crowd/") + AssetName;
+		if (!FPackageName::DoesPackageExist(Pkg)) return nullptr;
+		return Cast<UStaticMesh>(FSoftObjectPath(Pkg + TEXT(".") + AssetName).TryLoad());
+	};
+	FRoundArt::FetchCrowd(Map->Name);
+	const bool bOnlyHere = RoundPreload::How == RoundPreload::EHow::Round;
+	for (FKind& K : Kinds) for (const FString& Name : K.LookNames)
+	{
+		// Some have a look for each kind of map. Those for the others keep their place in the list, but nobody loads them.
+		if (bOnlyHere && FRoundArt::IsNeverHere(Name, Map->Name, [&K](const FString& N) { return K.LookNames.Contains(N); })) { K.Looks.AddDefaulted(); continue; }
+		bool bAnyLook = false;
+		for (int32 L = 0; L < 4; ++L)
+		{
+			UStaticMesh* M = LoadCrowdMesh(FString::Printf(TEXT("%s_%d"), *Name, L));
+			if (L == 0 && !M) break;
+			if (L == 0) { K.Looks.AddDefaulted(); bAnyLook = true; }
+			if (!M) continue;
+			const int32 SeedCap = K.Name == "Surfer" ? (L == 0 ? 16 : L == 1 ? 24 : 48) : (L < 2 ? 4 : 8);
+			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, L < 3, L < 2, SeedCap);
+			C->SetWorldPositionOffsetDisableDistance(0);
+			C->BoundsScale = 2.5f;
+			Meshes.Add(C);
+			K.Looks.Last().Pools[L].Mesh = C;
+		}
+		if (bAnyLook && !FGameData::Get().Enemy(K.Name).bBoss && !K.Looks.Last().Pools[3].Mesh)
+		{
+			UStaticMesh* FarMesh = nullptr;
+			for (int32 Prev = 2; Prev >= 0 && !FarMesh; --Prev)
+				if (K.Looks.Last().Pools[Prev].Mesh) FarMesh = K.Looks.Last().Pools[Prev].Mesh->GetStaticMesh();
+			if (FarMesh)
+			{
+				UInstancedStaticMeshComponent* C = FInstancePool::Make(this, FarMesh, 9, !bTrimExtraShadows, false, 8);
+				C->SetWorldPositionOffsetDisableDistance(0);
+				C->BoundsScale = 2.5f;
+				Meshes.Add(C);
+				ExtraShadowPools.Add(C);
+				K.Looks.Last().Pools[3].Mesh = C;
+			}
+		}
 	}
-	if (UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Art/Crowd/Suit_0.Suit_0")).TryLoad()))
+	if (UStaticMesh* M = LoadCrowdMesh(TEXT("Suit_0")))
 	{
 		Suit.Mesh = FInstancePool::Make(this, M, 9, true);
 		Suit.Mesh->SetWorldPositionOffsetDisableDistance(0);
@@ -206,7 +260,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	}
 	const TCHAR* WornNames[] = { TEXT("Socks"), TEXT("Note1"), TEXT("Note2"), TEXT("Note3"), TEXT("Spines") };
 	for (int32 i = 0; i < UE_ARRAY_COUNT(WornNames); ++i)
-		if (UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Crowd/Worn_%s.Worn_%s"), WornNames[i], WornNames[i])).TryLoad()))
+		if (UStaticMesh* M = LoadCrowdMesh(FString::Printf(TEXT("Worn_%s"), WornNames[i])))
 		{
 			WornBits[i].Mesh = FInstancePool::Make(this, M, 9, false);
 			WornBits[i].Mesh->SetWorldPositionOffsetDisableDistance(0);
@@ -216,16 +270,33 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	// Sandwiches and hard hats, made on the surfer's own bones
 	const TCHAR* PropNames[] = { TEXT("Sandwich"), TEXT("SandwichBite"), TEXT("HardHat") };
 	for (int32 i = 0; i < UE_ARRAY_COUNT(PropNames); ++i) for (int32 L = 0; L < 3; ++L)
-		if (UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Crowd/%s_%d.%s_%d"), PropNames[i], L, PropNames[i], L)).TryLoad()))
+		if (UStaticMesh* M = LoadCrowdMesh(FString::Printf(TEXT("%s_%d"), PropNames[i], L)))
 		{
-			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, L < 2);
+			const bool bHadShadow = L < 2;
+			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, bHadShadow && !bTrimExtraShadows, L < 2);
 			C->SetWorldPositionOffsetDisableDistance(0);
 			C->BoundsScale = 2.5f;
 			Meshes.Add(C);
+			if (bHadShadow) ExtraShadowPools.Add(C);
 			PropBits[i][L].Mesh = C;
 		}
 	// Someone without a mesh would be invisible, so their kind doesn't count until its art is in.
 	for (int32 i = Kinds.Num() - 1; i > 0; --i) if (Kinds[i].Looks.IsEmpty()) Kinds.RemoveAt(i);
+	for (FKind& K : Kinds)
+	{
+		if (K.Looks.IsEmpty() || FGameData::Get().Enemy(K.Name).bBoss) continue;
+		const FInstancePool* Pools = K.Looks[0].Pools;
+		const int32 L = Pools[2].Mesh ? 2 : Pools[1].Mesh ? 1 : 0;
+		if (!Pools[L].Mesh) continue;
+		UInstancedStaticMeshComponent* C = FInstancePool::Make(this, Pools[L].Mesh->GetStaticMesh(), 9, bShadowStandIns, false, K.Name == "Surfer" ? 64 : 8);
+		C->SetWorldPositionOffsetDisableDistance(0);
+		C->BoundsScale = 2.5f;
+		C->SetHiddenInGame(true);
+		C->SetCastHiddenShadow(true);
+		Meshes.Add(C);
+		K.Shade.Mesh = C;
+	}
+	if (bShadowStandIns) SyncShadowStandIns();
 	// Tank Topps's shirts. Six of them have their own. Everybody else on foot has a surfer's bones, so a surfer's shirt follows them too.
 	for (FKind& K : Kinds)
 	{
@@ -233,13 +304,16 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		static const TSet<FName> Own = { "Surfer", "SmallSurfer", "TowerBreaker", "CarHunter", "KiteSurfer", "CrowdCarrier" };
 		const FString Whose = Own.Contains(K.Name) ? K.Name.ToString() : FString(TEXT("Surfer"));
 		const FString Things[] = { TEXT("Team_Shirt_") + Whose + TEXT("_0"), TEXT("Team_Shirt_") + Whose + TEXT("_1"), TEXT("Team_Shirt_") + Whose + TEXT("_2"), TEXT("Captain_Set_") + Whose + TEXT("_0"), TEXT("Shirt_Shrunk_") + Whose + TEXT("_0") };
-		UMaterialInterface* Skin = K.Looks[0].Pools[0].Mesh->GetMaterial(0);
+		const FLook* Seen = K.Looks.FindByPredicate([](const FLook& O) { return O.Pools[0].Mesh != nullptr; });
+		if (!Seen) continue;
+		UMaterialInterface* Skin = Seen->Pools[0].Mesh->GetMaterial(0);
 		for (int32 i = 0; i < UE_ARRAY_COUNT(Things); ++i)
 		{
 			if (K.Name == "KiteSurfer" && i == 3) continue; // no captain can see nothing
-			UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Crowd/%s.%s"), *Things[i], *Things[i])).TryLoad());
+			UStaticMesh* M = LoadCrowdMesh(Things[i]);
 			if (!M) { if (i == 0) break; continue; } // not imported yet
-			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, i < 2);
+			const bool bHadShadow = i < 2;
+			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, bHadShadow && !bTrimExtraShadows, i < 2);
 			C->SetWorldPositionOffsetDisableDistance(0);
 			C->BoundsScale = 2.5f;
 			// The wearer's own material knows the picture of his movements. Only the paint is the shirt's.
@@ -251,6 +325,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 				C->SetMaterial(0, Cloth);
 			}
 			Meshes.Add(C);
+			if (bHadShadow) ExtraShadowPools.Add(C);
 			K.Kit[i].Mesh = C;
 		}
 	}
@@ -299,8 +374,12 @@ void ACrowd::MeasureRoads()
 
 void ACrowd::Clear()
 {
-	Surfers.Reset(); Bosses.Reset(); IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
-	AliveCount = Swinging = 0;
+	Surfers.Reset(); Bosses.Reset(); bHasDyingBoss = false; IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
+	Attractions.Reset(); NextAttraction = 1;
+	Guesses.Reset(); GuessedFor = 0;
+	Widest = 1.f;
+	Now = 0.0; NextId = 1; AliveCount = 0; Swinging = 0;
+	if (Round) Dice.Initialize(Round->Seed());
 	Waves.Reset(); Pieces.Reset();
 	for (TPair<FName, float>& H : Hums) H.Value = 0.f;
 	Newer.Clear();
@@ -344,7 +423,7 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	S.Road = FMath::Clamp(Road, 0, Map->Roads.Num() - 1);
 	S.Along = Along;
 	S.Off = Off;
-	if (S.Info->bBoss) S.Off = 0.f; // they need the whole road
+	if (S.Info->bBoss) { S.Off = 0.f; Bosses.Add(Slot); } // they need the whole road
 	S.WantOff = FMath::Clamp(S.Off, -LaneHalf, LaneHalf);
 	if (!S.Info->bFlies) S.Off = FMath::Clamp(S.Off, -Room(S.Road, Along), Room(S.Road, Along));
 	S.Health = S.MaxHealth = S.Info->Health * HealthScale;
@@ -521,13 +600,15 @@ void ACrowd::Along(const FVector2f& From, const FVector2f& Dir, float Length, fl
 
 // ---------------------------------------------------------------- moving
 
-void ACrowd::Advance(float Dt)
+void ACrowd::Advance()
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ACrowd_Advance);
+	const FFightBeat& Fight = Round->Beat;
+	const float All = Fight.Due(); // for what belongs to everybody. 0 when it isn't that turn
+	if (FSpeedLab::bNoSurferWalk) return;
 	const double Began = FPlatformTime::Seconds();
 	ON_SCOPE_EXIT { MoveMs += (FPlatformTime::Seconds() - Began) * 1000.0; };
-	Now += Dt;
-	for (TPair<FName, float>& H : Hums) H.Value = 0.f; // silent instead of gone, or nobody would tell the hum to stop
+	if (All > 0.f) for (TPair<FName, float>& H : Hums) H.Value = 0.f; // silent instead of gone, or nobody would tell the hum to stop
 	for (int32 i = Births.Num() - 1; i >= 0; --i)
 	{
 		if (Now < Births[i].When) continue;
@@ -542,43 +623,93 @@ void ACrowd::Advance(float Dt)
 		if (bJumps) { S.Pos = S.Was = B.At; S.Yaw = S.WasYaw = B.Speed.Rotation().Yaw; }
 		KnockDown(S, bJumps ? B.Speed : FVector(FMath::Cos(A) * V, FMath::Sin(A) * V, Dice.FRandRange(450.f, 800.f)));
 	}
-	Grid.UseWave(Round->Wave());
-	Grid.Update();
-	FillCells();
-	Allure();
-	Newer.Advance(Dt);
-	Special.Advance(Dt);
-	Fresh.Advance(Dt);
-	Swinging = 0; Widest = 1.f; Bosses.Reset();
+	const bool bThink = !FSpeedLab::bNoSurferThink;
+	if (bThink && All > 0.f)
+	{
+		Grid.UseWave(Round->Wave());
+		Grid.Update();
+	}
+	if (All > 0.f) FillCells(); // otherwise it's from the picture before, and only a few have moved since
+	if (bThink && All > 0.f)
+	{
+		Allure();
+		Newer.Advance(All);
+		Special.Advance(All);
+		Fresh.Advance(All);
+	}
+	Swinging = 0; Widest = 1.f; Bosses.Reset(); bHasDyingBoss = false;
 	for (int32 i = 0; i < Surfers.Num(); ++i)
 	{
 		const FSurfer& S = Surfers[i];
 		if (S.bSwinging && S.bSwingAtCar) ++Swinging;
-		if (S.bDead) continue;
+		if (S.bDead) { if (S.Info->bBoss) bHasDyingBoss = true; continue; }
 		if (S.Info->bBoss) Bosses.Add(i); else Widest = FMath::Max(Widest, Kind(S).Wide);
 	}
 	const int32 Count = Surfers.Num();
-	for (int32 i = 0; i < Count; ++i)
+	if (FCrowdFast::bEnabled && bThink)
 	{
-		FSurfer& S = Surfers[i];
-		S.Was = S.Pos; S.WasYaw = S.Yaw;
-		S.MoodTime += Dt;
-		S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
-		if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
-		Move(S, Dt);
-		if (!S.bDead) { FMapTrick::AfterMove(S, Dt); MeasureLeft(S); }
+		if (bTowersDirty || BuiltForTowers != Round->AllTowers().Num()) RebuildTowers();
+		const ABuggyPawn* CarNow = Round->Car();
+		const FVector CarLoc = CarNow ? CarNow->GetActorLocation() : FVector::ZeroVector;
+		FCrowdFast::StepCrowd(*this, Personal, TankRing, CarNow != nullptr, CarLoc, Newer.Chains.HasActive(), FNorbert::HasActive(*Round), SepScratch, AwayScratch, SerialScratch);
+		for (int32 i = 0; i < Count; ++i)
+		{
+			if (!SerialScratch[i]) continue;
+			FSurfer& S = Surfers[i];
+			const int32 Turn = FFightBeat::TurnOf(S);
+			const float Dt = Fight.Due(Turn);
+			FInstancePool::Thinks.Who = uint8(Turn);
+			S.Was = S.Pos; S.WasYaw = S.Yaw;
+			Fight.Moves(S, Dt);
+			S.MoodTime += Dt;
+			S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
+			if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
+			Move(S, Dt, &AwayScratch[i]);
+			if (!S.bDead) { FMapTrick::AfterMove(S, Dt); MeasureLeft(S); }
+		}
 	}
-	MoveWaves(Dt);
-	Special.After(Dt);
-	Fresh.After(Dt);
+	else
+	{
+		for (int32 i = 0; i < Count; ++i)
+		{
+			FSurfer& S = Surfers[i];
+			const int32 Turn = FFightBeat::TurnOf(S);
+			const float Dt = Fight.Due(Turn);
+			if (Dt <= 0.f) continue;
+			FInstancePool::Thinks.Who = uint8(Turn);
+			S.Was = S.Pos; S.WasYaw = S.Yaw;
+			Fight.Moves(S, Dt);
+			S.MoodTime += Dt;
+			S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
+			if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
+			Move(S, Dt);
+			if (!S.bDead) { FMapTrick::AfterMove(S, Dt); MeasureLeft(S); }
+		}
+	}
+	FInstancePool::Thinks.Who = 0;
+	if (bThink && All > 0.f)
+	{
+		MoveWaves(All);
+		Special.After(All);
+		Fresh.After(All);
+	}
 	for (int32 i = Surfers.Num() - 1; i >= 0; --i)
 	{
 		FSurfer& S = Surfers[i];
 		if (!S.bDead || Now < S.GoneAt) continue;
 		{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls); Round->FoamPuff(S.Pos, 1.f); }
+		const int32 LastIdx = Surfers.Num() - 1;
 		IdIndex.Remove(S.Id);
+		if (S.Info->bBoss) Bosses.RemoveSwap(i, EAllowShrinking::No);
 		Surfers.RemoveAtSwap(i, EAllowShrinking::No);
-		if (i < Surfers.Num()) IdIndex.Add(Surfers[i].Id, i);
+		if (i < Surfers.Num())
+		{
+			IdIndex.Add(Surfers[i].Id, i);
+			if (Surfers[i].Info->bBoss)
+			{
+				for (int32& BIdx : Bosses) if (BIdx == LastIdx) { BIdx = i; break; }
+			}
+		}
 	}
 	FillCells();
 }
@@ -613,7 +744,7 @@ void ACrowd::MoveFlying(FSurfer& S, float Dt)
 	SetMood(S, ESurferMood::Slide);
 }
 
-void ACrowd::Move(FSurfer& S, float Dt)
+void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 {
 	const FRoad& R = Map->Roads[S.Road];
 	ABuggyPawn* Car = Round->Car();
@@ -698,20 +829,27 @@ void ACrowd::Move(FSurfer& S, float Dt)
 	};
 	// Room between surfers. Everyone gives way a little, so a crowd flows instead of stacking.
 	FVector2f Away = FVector2f::ZeroVector;
-	const float MyRoom = Personal * 0.5f * Kind(S).Wide;
-	const auto GiveWay = [&](const FSurfer& O)
+	if (PrecomputedAway)
 	{
-		if (O.Id == S.Id || O.Info->bFlies != S.Info->bFlies) return;
-		const float Room = MyRoom + Personal * 0.5f * Kind(O).Wide;
-		FVector2f D = S.Flat() - O.Flat();
-		const float L = D.Size();
-		if (L >= Room) return;
-		if (L < 1.f) D = FVector2f((S.Id * 7919) % 13 - 6.f, (S.Id * 104729) % 13 - 6.f);
-		Away += D.GetSafeNormal() * (1.f - L / Room);
-	};
-	Near(S.Flat(), MyRoom + Personal * 0.5f * Widest, [&](FSurfer& O) { if (!O.Info->bBoss) GiveWay(O); });
-	for (const int32 i : Bosses) if (!Surfers[i].bDead && !Surfers[i].bUnder) GiveWay(Surfers[i]);
-	Away = Away.GetClampedToMaxSize(1.6f) * 210.f;
+		Away = *PrecomputedAway;
+	}
+	else if (!FSpeedLab::bNoSurferThink)
+	{
+		const float MyRoom = Personal * 0.5f * Kind(S).Wide;
+		const auto GiveWay = [&](const FSurfer& O)
+		{
+			if (O.Id == S.Id || O.Info->bFlies != S.Info->bFlies) return;
+			const float Room = MyRoom + Personal * 0.5f * Kind(O).Wide;
+			FVector2f D = S.Flat() - O.Flat();
+			const float L = D.Size();
+			if (L >= Room) return;
+			if (L < 1.f) D = FVector2f((S.Id * 7919) % 13 - 6.f, (S.Id * 104729) % 13 - 6.f);
+			Away += D.GetSafeNormal() * (1.f - L / Room);
+		};
+		Near(S.Flat(), MyRoom + Personal * 0.5f * Widest, [&](FSurfer& O) { if (!O.Info->bBoss) GiveWay(O); });
+		for (const int32 i : Bosses) if (!Surfers[i].bDead && !Surfers[i].bUnder) GiveWay(Surfers[i]);
+		Away = Away.GetClampedToMaxSize(1.6f) * 210.f;
+	}
 	const auto Step = [&](const FVector2f& V)
 	{
 		S.Pos.X += V.X * Dt; S.Pos.Y += V.Y * Dt;
@@ -723,6 +861,18 @@ void ACrowd::Move(FSurfer& S, float Dt)
 	// A move plays at normal speed when they go as fast as the numbers say, so feet keep hold of the ground.
 	const float Stride = Kind(S).Stride > 0.f ? Kind(S).Stride * 100.f : S.Kind ? S.Info->Speed * 100.f : 400.f;
 	const auto WalkRate = [&](float V) { return FMath::Clamp(V / Stride, 0.25f, 1.6f); };
+
+	if (FSpeedLab::bNoSurferThink)
+	{
+		// Walking only (no AI decisions, separation, special brains, or lures): march straight down the road.
+		S.Along = FMath::Min(S.Along + Pace * 0.01f * Dt, R.Length());
+		const FVector2f GoalPt = R.At(S.Along, S.Off);
+		const FVector2f Dir2 = (GoalPt - S.Flat()).GetSafeNormal();
+		Face(Dir2, 9.f);
+		Play(S, ESurferClip::Run, WalkRate(Pace));
+		Step(Dir2 * Pace);
+		return;
+	}
 
 	// ---- around the car, hand in hand
 	if (Newer.Move(S, Dt, Pace, Away)) return;
@@ -1347,14 +1497,56 @@ void ACrowd::Celebrate()
 
 float ACrowd::Icy(const FSurfer& S) const { return Stiff(S) ? FrozenLook : Now < S.FrozenUntil || Now < S.SlowUntil ? ColdLook : 0.f; }
 
+void ACrowd::EnsureStandInPools()
+{
+	if (FSpeedLab::bStandInCrowdBlobs && !StandInBlobs.Mesh)
+	{
+		if (UStaticMesh* BlobMesh = Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Art/Props/Burp_Shadow.Burp_Shadow")).TryLoad()))
+		{
+			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, BlobMesh, 4, false, false, 64);
+			C->SetEvaluateWorldPositionOffset(false); // its paint bends with the weapons' bones, and frame 0 there folds the disc up to nothing
+			C->bReceivesDecals = false;
+			Meshes.Add(C);
+			StandInBlobs.Mesh = C;
+		}
+	}
+	if (FSpeedLab::bStandInCrowdCards && !StandInCards.Mesh)
+	{
+		if (UStaticMesh* CardMesh = Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Engine/BasicShapes/Plane.Plane")).TryLoad()))
+		{
+			UMaterialInterface* DropMat = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Drop.M_Drop")).TryLoad());
+			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, CardMesh, 3, false, false, 64, DropMat);
+			C->bReceivesDecals = false;
+			Meshes.Add(C);
+			StandInCards.Mesh = C;
+		}
+	}
+}
+
 void ACrowd::Draw(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ACrowd_Draw);
+	if (FSpeedLab::bNoSurferDraw) return;
 	const double Began = FPlatformTime::Seconds();
 	ON_SCOPE_EXIT { DrawMs += (FPlatformTime::Seconds() - Began) * 1000.0; };
+	if (FCrowdFast::bEnabled)
+	{
+		FCrowdFast::DrawCrowd(*this, Dt, DrawScratch);
+		return;
+	}
 	FVector Eye = FVector::ZeroVector;
-	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0)) Eye = Cam->GetCameraLocation();
-	const bool bStill = GetWorld()->IsPaused();
+	FVector EyeFwd = FVector::ForwardVector;
+	bool bHaveCam = false;
+	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	{
+		Eye = Cam->GetCameraLocation();
+		EyeFwd = Cam->GetCameraRotation().Vector();
+		bHaveCam = true;
+	}
+	const FViewCull& CamCull = FViewCull::Current(GetWorld());
+	const bool bDoCrowdCull = FViewCull::bCrowdCull && CamCull.bValid;
+	const bool bStill = GetWorld()->IsPaused() || FSpeedLab::bNoSurferAnim;
+	const float NearScale = FMath::Max(FSpeedSwitches::CrowdNear, 0.1f);
 	const auto Frame = [](const FClip& C, float Time)
 	{
 		const float Last = FMath::Max(C.Count - 1.f, 0.f);
@@ -1364,16 +1556,25 @@ void ACrowd::Draw(float Dt)
 	if (Kinds.IsEmpty() || Kinds[0].Looks.IsEmpty()) return;
 	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
 	for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.Begin();
+	for (FKind& K : Kinds) K.Shade.Begin();
 	Suit.Begin();
 	for (FInstancePool& P : WornBits) P.Begin();
 	for (auto& Three : PropBits) for (FInstancePool& P : Three) P.Begin();
 	Newer.Dress.Begin();
 	Special.BeginDraw();
+	EnsureStandInPools();
+	if (StandInBlobs.Mesh) StandInBlobs.Begin();
+	if (StandInCards.Mesh) StandInCards.Begin();
+	const bool bNoBoss = FSpeedLab::bNoBosses;
+	const bool bNoGear = FSpeedLab::bNoCrowdGear;
+	const bool bBlobShadows = FSpeedLab::bStandInCrowdBlobs && StandInBlobs.Mesh != nullptr;
+	const bool bFarCards = FSpeedLab::bStandInCrowdCards && StandInCards.Mesh != nullptr;
 	static const FQuat Art(FRotator(0, -90, 0)); // the model faces +Y once it is in Unreal
 	FrozenLook = FClearFight::Frozen(); ColdLook = FClearFight::Chilled();
 	for (FSurfer& S : Surfers)
 	{
 		if (Now < S.FlatUntil || (S.bUnder && S.Boss.Act == EBossAct::Under)) continue;
+		if (bNoBoss && S.Info->bBoss) continue;
 		if (!bStill)
 		{
 			S.ClipTime += Dt * (Stiff(S) ? 0.f : S.ClipRate);
@@ -1382,11 +1583,26 @@ void ACrowd::Draw(float Dt)
 		}
 		FKind& K = Kinds[S.Kind];
 		const FClip& C = K.Clips[(int32)S.Clip];
-		FQuat Turn(FRotator(0, S.Yaw, 0));
 		FVector At = S.Pos;
 		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, ADamFinale::FloodZ); // on their boards while the lake is back
 		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, (double)(S.Info->bHuntsCar ? AMovingWater::GooseZ : AMovingWater::SwimZ)); // geese swim on top
 		At.Z += FCrowdHop::Lift(S, Now) + FMapTrick::LiftFor(S, Now); // on the moon, and when the bass drops
+		if (bDoCrowdCull && !S.Info->bBoss)
+		{
+			const FVector SurferSeenPos = S.Kind ? Special.SeenAt(S) : At;
+			const FVector VisCenter(SurferSeenPos.X, SurferSeenPos.Y, FMath::Max(SurferSeenPos.Z, At.Z) + 90.f * S.Size);
+			const float SurferCullRad = FMath::Max(180.f, K.Wide * 150.f) * S.Size;
+			const float SurferFarEst = FVector::Dist(Eye, VisCenter) / (FMath::Clamp(K.Wide, 0.7f, 1.8f) * NearScale);
+			const FInstancePool* SurferPools = K.Looks[FMath::Min(S.Model, K.Looks.Num() - 1)].Pools;
+			const bool bSurferShadow = SurferFarEst < 6000.f || !SurferPools[3].Mesh;
+			const float SurferCullH = bSurferShadow ? FMath::Max(240.f, K.Wide * 190.f) * S.Size : 0.f;
+			if (!CamCull.InViewOrShadow(VisCenter, SurferCullRad, SurferCullH))
+			{
+				S.WasFrame = Frame(C, S.ClipTime);
+				continue;
+			}
+		}
+		FQuat Turn(FRotator(0, S.Yaw, 0));
 		if (S.Tilt != 0.f) Turn = Turn * FQuat(S.Clip == ESurferClip::Baled ? FVector::ForwardVector : FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
 		// These clips turn around the middle of the body, the others stand on the ground.
 		if (((S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted) || S.Clip == ESurferClip::Shaken || S.Clip == ESurferClip::Flying) && C.bReal) At.Z += 85.f * S.Size;
@@ -1402,30 +1618,67 @@ void ACrowd::Draw(float Dt)
 		FTransform Tf(Turn * Art, At, FVector(S.Size));
 		FTransform Was(Turn * Art, bStill ? At : At - (S.Pos - S.Was), FVector(S.Size));
 
-		const float Far = FVector::Dist(Eye, Special.SeenAt(S)) / FMath::Clamp(K.Wide, 0.7f, 1.8f);
+		const FVector SeenPos = Special.SeenAt(S);
+		const bool bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, SeenPos, 350.f, 0.22f);
+		if (!S.bDead && bFront) ++FSpeedLab::CurSurfersSeen;
+		if (FSpeedLab::bCullBehindCam && !bFront) continue;
+		const float RawDist = FVector::Dist(Eye, SeenPos);
+		if (FSpeedLab::bCullFarAway && RawDist > FSpeedLab::FarCutoffCm) continue;
+		const float Far = RawDist / (FMath::Clamp(K.Wide, 0.7f, 1.8f) * NearScale);
 		int32 L = Far < 1200.f ? 0 : Far < 3000.f ? 1 : Far < 6000.f ? 2 : 3;
 		FInstancePool* Pools = K.Looks[FMath::Min(S.Model, K.Looks.Num() - 1)].Pools;
 		while (L > 0 && !Pools[L].Mesh) --L;
-		float A = Frame(K.Clips[(int32)S.LastClip], S.LastClipTime), B = Frame(C, S.ClipTime), Blend = S.ClipBlend;
-		Newer.Dress.Jiggle(S, Now, B);
-		Newer.Chains.Pose(S, A, B, Blend);
-		Special.Pose(S, A, B, Blend);
-		Fresh.Pose(S, A, B, Blend);
-		float Fade = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
+		float A = 0.f, B = 0.f, Blend = 1.f;
+		if (!FSpeedLab::bNoSurferAnim)
+		{
+			A = Frame(K.Clips[(int32)S.LastClip], S.LastClipTime);
+			B = Frame(C, S.ClipTime);
+			Blend = S.ClipBlend;
+			Newer.Dress.Jiggle(S, Now, B);
+			Newer.Chains.Pose(S, A, B, Blend);
+			Special.Pose(S, A, B, Blend);
+			Fresh.Pose(S, A, B, Blend);
+		}
+		const float Left = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
+		float Fade = Left;
 		if (Fade < 1.f && FClearFight::Shrinks()) FClearFight::Shrink(Fade, Tf, &Was);
 		const float Ice = Icy(S);
-		Newer.Dress.Add(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
-		Special.Carry(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
+		if (bBlobShadows && !S.Info->bBoss && RawDist < 9000.f)
+		{
+			const float BlobScale = K.Wide * S.Size * 0.36f;
+			const FTransform BlobTf(FQuat::Identity, FVector(At.X, At.Y, At.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
+			StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, Left * 0.55f, 0.f });
+		}
+		if (bFarCards && !S.Info->bBoss && RawDist > 2800.f)
+		{
+			const FVector ToEye = (Eye - At).GetSafeNormal2D();
+			const float YawToEye = FMath::RadiansToDegrees(FMath::Atan2(ToEye.Y, ToEye.X));
+			const FQuat CardRot = FQuat(FRotator(0.f, YawToEye, 0.f)) * FQuat(FRotator(90.f, 0.f, 0.f));
+			const float W = K.Wide * S.Size * 1.05f, H = S.Size * 1.75f;
+			const FTransform CardTf(CardRot, FVector(At.X, At.Y, At.Z + 90.f * S.Size), FVector(H, W, 1.f));
+			const float Cr = 0.25f + 0.65f * FMath::Frac(S.Look * 3.17f);
+			const float Cg = 0.30f + 0.55f * FMath::Frac(S.Look * 7.31f);
+			const float Cb = 0.35f + 0.55f * FMath::Frac(S.Look * 11.73f);
+			StandInCards.Add(CardTf, CardTf, { Cr, Cg, Cb });
+			S.WasFrame = B;
+			continue;
+		}
+		if (!bNoGear)
+		{
+			Newer.Dress.Add(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
+			Special.Carry(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
+		}
 		Pools[L].Add(Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
-		if (S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
-		if (S.Wears && S.Kind == 0) for (int32 i = 0; i < UE_ARRAY_COUNT(WornBits); ++i) if (S.Wears & 1 << i) WornBits[i].Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, 0.f, 0.f, 0.f, S.Look, Fade });
-		if (S.Props && S.Kind == 0) for (int32 i = 0; i < 3; ++i) if (S.Props & SmallCrowd::Sandwich << i)
+		if (bShadowStandIns && L < 3) K.Shade.Add(Tf, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
+		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
+		if (!bNoGear && S.Wears && S.Kind == 0) for (int32 i = 0; i < UE_ARRAY_COUNT(WornBits); ++i) if (S.Wears & 1 << i) WornBits[i].Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, 0.f, 0.f, 0.f, S.Look, Fade });
+		if (!bNoGear && S.Props && S.Kind == 0) for (int32 i = 0; i < 3; ++i) if (S.Props & SmallCrowd::Sandwich << i)
 		{
 			int32 V = FMath::Min(L, 2);
 			while (V > 0 && !PropBits[i][V].Mesh) --V;
 			PropBits[i][V].Add(Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, 0.f, S.Look, Fade });
 		}
-		if (S.Kit || Now < S.ShrunkUntil)
+		if (!bNoGear && (S.Kit || Now < S.ShrunkUntil))
 		{
 			const float Same[] = { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade };
 			int32 V = FMath::Min(L, 2);
@@ -1436,12 +1689,15 @@ void ACrowd::Draw(float Dt)
 		}
 		S.WasFrame = B;
 	}
-	Fresh.Draw();
+	if (!bNoBoss) Fresh.Draw();
 	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
 	for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.End();
+	for (FKind& K : Kinds) K.Shade.End();
 	Suit.End();
 	for (FInstancePool& P : WornBits) P.End();
 	for (auto& Three : PropBits) for (FInstancePool& P : Three) P.End();
 	Newer.Dress.End();
 	Special.EndDraw();
+	if (StandInBlobs.Mesh) StandInBlobs.End();
+	if (StandInCards.Mesh) StandInCards.End();
 }

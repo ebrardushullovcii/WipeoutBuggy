@@ -6,10 +6,12 @@
 
 class ARoundGame;
 class FTowerAct;
+class UStaticMesh;
 class UStaticMeshComponent;
 struct FSurfer;
 struct FTowerInfo;
 struct FTowerSite;
+struct FTowerView;
 
 /** One built tower: its shots, its own XP bar, its health, and a model that changes with every upgrade. */
 UCLASS()
@@ -25,7 +27,7 @@ public:
 	/** One step of fighting. Follows sim/game.mjs, so balance results carry over. */
 	void Think(float Dt);
 	/** Aiming, spinning parts and squash. Runs while paused too. */
-	void Animate(float Dt, bool bPaused);
+	void Animate(float Dt, bool bPaused, const FTowerView* View = nullptr);
 
 	bool CanUpgrade(int32 Path) const;
 	int32 Price(int32 Path) const;
@@ -51,7 +53,7 @@ public:
 	FVector Stand() const { return (Exit ? Exit : this)->GetActorLocation(); }
 
 	float Stat(FName Name, float Or = 0.f) const { const float* V = Stats.Find(Name); return V ? *V : Or; }
-	float Range() const { return Stat("Range") * 100.f * Reach; }
+	float Range() const { return CachedRangeBase * Reach; }
 	/** Help from towers nearby: how much farther this one reaches and how much faster it fires. */
 	float Reach = 1.f, Rate = 1.f;
 	/** True once per wave after the Mega Battery has let go. */
@@ -104,16 +106,62 @@ public:
 		FVector SpinAxis = FVector::ZeroVector, Size = FVector::OneVector;
 		FQuat Rest = FQuat::Identity;
 		float SpinSpeed = 0.f;
+		/** Loaded static mesh for this piece (null for empty pivot joints). */
+		TObjectPtr<UStaticMesh> Mesh;
+		/** Only created for ghost preview towers (Index == INDEX_NONE). Null for standing instanced towers. */
 		TObjectPtr<USceneComponent> Part;
-		/** Tiers this part shows at, as path A times ten plus path B. Empty for towers whose modules decide. */
-		TArray<int32> When;
-		/** Shows at the tower's tiers, or holds something that does. The others don't have to turn. */
+		/** Bitmask of visible tiers: bit (A * 7 + B) is set when shown at tier (A, B). */
+		uint64 WhenMask = 0;
+		bool bUsesWhen = false;
+		/** Shows at the tower's current tiers (before dynamic move overrides). */
+		bool bTierSeen = true;
+		/** Currently visible on screen. */
 		bool bSeen = true;
+		/** Visible, or holds a visible descendant so its transform must be computed. */
+		bool bNeeded = true;
+		/** Whether this piece's WorldPose was computed on the previous Act pass. */
+		bool bWasNeeded = false;
+		/** Current local transform (parent space) and computed world transform. */
+		FTransform LocalPose = FTransform::Identity;
+		FTransform WorldPose = FTransform::Identity;
+		/** Handle into ARoundGame's shared FTowerArt (INDEX_NONE when hidden, empty joint, or ghost). */
+		int32 ArtHandle = INDEX_NONE;
 	};
 	TArray<FPiece> Pieces;
 
+	// ---- instanced visual accessors for FTowerAct, MergedTowers, MaxAct, Endless, etc.
+	FTransform PieceWorldTransform(int32 PieceIdx) const;
+	FVector PieceLocalLocation(int32 PieceIdx) const;
+	bool IsPieceVisible(int32 PieceIdx) const;
+	/** Sets a piece's local offset/scale directly (also updates immediately while paused). */
+	void SetPieceBase(int32 PieceIdx, const FVector& InLoc, const FVector& InScale = FVector::OneVector);
+	/** Hides or shows this tower's pieces (used when merging/splitting towers). */
+	void SetVisualHidden(bool bHide);
+	bool IsVisualHidden() const { return bVisualHidden; }
+	bool IsInstanced() const { return bInstanced; }
+	bool IsMergedTower() const { return bIsMerged; }
+	bool IsSquashing() const { return Squash < 1.f; }
+	bool IsVisualDirty() const { return bVisualDirty; }
+	bool IsVisualCulled() const;
+	FTransform VisualRootTransform() const;
+	double VisibleTopZ() const;
+	void SyncTierVisuals();
+	void ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<bool>& InShown, TArray<bool>& InOutNeeded, bool bEmitVelocity = true);
+	void UpdateLodFromDistance(double DistCm, double LodDistScale = 1.0);
+	/** Switches between shared instanced groups and per-piece components live (F1 > Speed test). */
+	void SetGrouped(bool bGroup);
+	/** Syncs standing tower base visuals between shared FTowerArt instancing and per-tower Under component. */
+	void SyncBaseVisual();
+	/** The models of every upgrade of one kind of tower. */
+	static void ArtOf(FName Tower, TArray<FString>& Out);
+	/** Looks again for a joined mesh, after they were switched on or off live. */
+	void RefreshSkin() { if (bInstanced && !Pieces.IsEmpty()) { ReleaseArtHandles(); SyncTierVisuals(); } }
+	bool IsUsingSkin() const { return SkinRow != INDEX_NONE; }
+
 private:
 	void LoadPieces();
+	void CacheStats();
+	bool TimerDue(FName Key) const;
 	void PlugIn(float Dt, TArray<FSurfer*>& InRange);
 	void ThinkCannon(float Dt, TArray<FSurfer*>& InRange);
 	void ThinkFreezer(float Dt, TArray<FSurfer*>& InRange);
@@ -135,6 +183,7 @@ private:
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> Parts;
+	UPROPERTY() TArray<TObjectPtr<UStaticMesh>> PieceMeshes;
 	UPROPERTY() TObjectPtr<class UCapsuleComponent> Block;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Under;
 	/** Where it was built. The actor itself may lean, or stand inside a merged tower. */
@@ -143,6 +192,7 @@ private:
 	TSharedPtr<FTowerAct> Act;
 	UPROPERTY() TMap<FName, TObjectPtr<UStaticMeshComponent>> Solids;
 	int32 YawPiece = INDEX_NONE, PitchPiece = INDEX_NONE, HeavePiece = INDEX_NONE;
+	TArray<int32> AimBranch, SpinBranch, SpinOnlyBranch;
 	TMap<FName, float> Stats;
 	TMap<FName, double> Timers;
 	float Ramp = 1.f, Kick = 0.f, Squash = 1.f, OutTime = 0.f;
@@ -152,6 +202,24 @@ private:
 	const ATowerActor* Exit = nullptr;
 	float Lump = -1.f;
 	FVector AimPoint = FVector::ZeroVector;
+	FVector CurrentScale = FVector::OneVector;
+	FTransform LastRootTf = FTransform::Identity;
 	float Yaw = 0.f, Pitch = 0.f, Clock = 0.f;
-	bool bGhostLook = false;
+	float LastAimYaw = 1e9f, LastAimPitch = 1e9f, LastKick = -1.f, CoreSkipped = 0.f, CachedRangeBase = 0.f;
+	int32 CurrentLod = 0;
+	int32 BaseArtHandle = INDEX_NONE;
+	bool bGhostLook = false, bInstanced = false, bIsMerged = false, bVisualHidden = false, bVisualDirty = true, bWasOut = false, bWasCulled = false;
+	bool bHasContinuousRange = false, bHasBossFreeze = false, bHasFlood = false, bHasSnowman = false, bHasTornado = false;
+	mutable double CachedTopZ = -1e12;
+	mutable bool bTopZValid = false;
+	/** The parts, not the base: that one only changes in SetBase and SyncBaseVisual. */
+	void ReleaseArtHandles();
+	void ReleaseBaseHandle();
+	/** Its row in the joined tower meshes (FTowerSkin), or none while it's drawn part by part. */
+	int32 SkinRow = INDEX_NONE, SkinLod = 0;
+	/** There is a joined mesh for it, but the graphics card isn't ready for it yet. */
+	const void* SkinWaits = nullptr;
+	/** Takes the joined mesh that fits what shows now, or none. */
+	void PickSkin(class FTowerArt& Art);
+	int32 AddArt(class FTowerArt& Art, int32 PieceIdx, const FTransform& At);
 };

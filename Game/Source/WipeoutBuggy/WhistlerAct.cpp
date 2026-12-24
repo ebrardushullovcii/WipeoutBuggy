@@ -294,6 +294,7 @@ public:
 
 protected:
 	virtual void OnEvent(FName Move, FName Event) override { if (Event == "whistle_starts") Whistle(); }
+	virtual bool KeepShapeWhenOffscreen() const override { return bAway || (T.IsKnockedOut() && (Crew.Num() > 0 || Rings.Num() > 0)); }
 
 	virtual void Shape(float Dt) override
 	{

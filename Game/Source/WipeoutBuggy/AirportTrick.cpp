@@ -48,6 +48,7 @@ public:
 			for (float A = B.From; A <= B.Until; A += 1.f) for (float O = -B.Half; O <= B.Half; O += 100.f)
 				if (const int32 i = SquareOf(M.Roads[B.Road].At(A, O)); i != INDEX_NONE && !Squares[i]) Squares[i] = (uint8)Belts.Num();
 		}
+		FindPlane();
 	}
 
 	virtual void NewRound() override

@@ -1,13 +1,46 @@
 {
-  "note": "Final Boarding Call, the race from the airport to the ski valley, in gray shapes. The same kind of file as PipeDream.json. export_race.py and build_race.py read it.",
+  "note": "Final Boarding Call, the race from the airport to the ski valley, on a pink morning that ends in the snow. The same kind of file as PipeDream.json. export_race.py, export_plants.py and build_race.py read it.",
 
+  "pieces": ["look/place.py"],
+  "pieces_note": "Without this line the race comes in plain gray shapes. It drives the same.",
   "solid": "trestle|derby",
+  "solid_tag": "Solid",
   "distance": true,
   "far_ground": "^Hinterland",
 
-  "no_shadow": "^Line|Runway light",
+  "plants_from": ["map-airport/plants", "race-airport/plants"],
+  "plants": {
+    "Blossom": { "seen_m": 0, "shadow": false },
+    "Poplar": { "seen_m": 0, "shadow": false },
+    "Snowfir": { "seen_m": 0, "shadow": false },
+    "Youngfir": { "seen_m": 0, "shadow": false },
+    "Azalea": { "seen_m": 220, "shadow": false },
+    "Tulip": { "seen_m": 130, "shadow": false },
+    "Meadow": { "seen_m": 120, "shadow": false }
+  },
+
+  "no_shadow": "^Line|^Snowed runway light|^Road bollard|^Snow pole|^Jump flag|^Ski flag|^Lift|^Ploughed snow|^Course sign|^Duty Free edge|^Shop plinth|^Flight 10",
+  "shadow_note": "Flight 10 moves, and moving shadows are what costs most in a race. The F1 menu can switch its shadow on.",
   "small_m": 2.7,
   "small_seen_m": 350,
+
+  "look": {
+    "sun": 6.2,
+    "sun_color": [1.0, 0.85, 0.70],
+    "sky_light": 1.7,
+    "sky_light_color": [1.0, 0.90, 0.94],
+    "ground_bounce": [0.30, 0.29, 0.30],
+    "sky_horizon": [1.0, 0.62, 0.50],
+    "sky_middle": [0.78, 0.50, 0.76],
+    "sky_middle_at": 0.42,
+    "sky_top": [0.10, 0.27, 0.80],
+    "sky_power": 0.55,
+    "haze": 0.0016,
+    "haze_color": [0.90, 0.70, 0.80],
+    "haze_spares_sky": true,
+    "exposure": 0.2,
+    "warmth": 6700, "tint": 0.02, "saturation": 1.0
+  },
 
   "sea": false,
   "gulls": 0,

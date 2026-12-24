@@ -1,5 +1,6 @@
 // The animals of a map. What they do and why is in docs/animals.md, the models and their moves are in art/wildlife.
 #include "Wildlife.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -17,6 +18,7 @@
 #include "RoundGame.h"
 #include "Sea.h"
 #include "TankHats.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -747,7 +749,7 @@ void AWildlife::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AWildlife_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
-	if (!bArt) return;
+	if (FSpeedLab::bNoAnimals || !bArt || ARoundGame::bFreezeVisuals) return;
 	Dt = FMath::Min(Dt, 0.05f);
 	Time += Dt;
 	WindYaw += 1.5f * Dt;
@@ -804,10 +806,12 @@ void AWildlife::DrawOne(const FWildInfo& I, bool bGopher, const FTransform& At, 
 void AWildlife::Draw(float Dt)
 {
 	Art.Begin();
+	const FViewCull& View = FViewCull::Current(GetWorld());
 	if (bOn)
 		for (FAnimal& A : Animals)
 		{
 			if (A.Mood == EMood::Lost) continue;
+			if (FViewCull::bNatureCull && !View.InViewOrShadow(A.Pos, 220.f * A.Size, 220.f * A.Size)) continue;
 			const FTransform At(FQuat(FRotator(A.Pitch, A.Yaw, A.Bank)) * FPropArt::Facing(0.f), A.Pos, FVector(A.Size));
 			// Comes and goes at the edge of what can be seen
 			const float Edge = (float)FMath::Clamp((Info(A).Seen * 1.1 - FVector::Dist(Eye, A.Pos)) / 1500., 0., 1.);

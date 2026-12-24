@@ -257,7 +257,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 		{
 			static TMap<FString, TSharedPtr<FSlateBrush>> Shots;
 			TSharedPtr<FSlateBrush>& Shot = Shots.FindOrAdd(Cards[i].Shot);
-			if (!Shot) { Shot = MakeShared<FSlateBrush>(*Picture(Cards[i].Shot)); Shot->SetUVRegion(FBox2f(FVector2f(.11f, 0), FVector2f(.89f, 1))); }
+			if (!Shot) { Shot = MakeShared<FSlateBrush>(PictureToKeep(Cards[i].Shot)); Shot->SetUVRegion(FBox2f(FVector2f(.11f, 0), FVector2f(.89f, 1))); }
 			FSlateDrawElement::MakeBox(Q.Out, ++Q.Layer, Q.Geo.ToPaintGeometry(FVector2f(340, 272), FSlateLayoutTransform(At + FVector2f(14, 14))), Shot.Get(), ESlateDrawEffect::None, FLinearColor(1, 1, 1, Q.Fade));
 		}
 		const float TW = Measure(Cards[i].Title, Font(EFont::Sign, 42)).X;
@@ -289,6 +289,14 @@ void SMenuScreens::Stay()
 FString SMenuScreens::OpensText(FName Unlock, bool bInSentence) const
 {
 	const FDataRow& R = FGameData::Get().Table("unlocks").Get(Unlock);
+	if (R.Name("Kind") == "TowerSpot")
+	{
+		// One more kind of tower to bring. The row's Unlocks is the number of the spot.
+		static const TCHAR* const Nth[] = { TEXT("a second"), TEXT("a third"), TEXT("a fourth"), TEXT("a fifth"), TEXT("a sixth"), TEXT("a seventh"), TEXT("an eighth"), TEXT("a ninth"), TEXT("a tenth"), TEXT("an eleventh"), TEXT("a twelfth") };
+		const int32 N = R.Int("Unlocks");
+		const FString Which = N >= 2 && N <= 12 ? FString(Nth[N - 2]) : FString(TEXT("one more"));
+		return bInSentence ? Which + TEXT(" kind of tower to bring") : TEXT("Bring ") + Which + TEXT(" kind of tower");
+	}
 	if (R.Name("Kind") == "Tower") return (bInSentence ? TEXT("") : TEXT("New tower: ")) + FGameData::Get().Table("towers").Get(R.Name("Unlocks")).Text("DisplayName") + (UProfile::InGame("Tower", R.Name("Unlocks")) ? TEXT("") : TEXT(", coming soon"));
 	return (bInSentence ? TEXT("the race to ") : TEXT("The race to ")) + MapInWords(R.Name("Unlocks")) + (!FMenuHooks::Races(R.Name("Unlocks")) ? TEXT(", coming soon") : bInSentence ? TEXT("") : TEXT(" is open"));
 }

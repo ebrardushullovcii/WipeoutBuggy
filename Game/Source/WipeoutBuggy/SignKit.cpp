@@ -1,12 +1,21 @@
 #include "SignKit.h"
+#include "AssetRegistry/AssetData.h"
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "AssetRegistry/IAssetRegistry.h"
 #include "Brushes/SlateImageBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/Texture2D.h"
 #include "Fonts/CompositeFont.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameSettings.h"
+#include "HAL/FileManager.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "Modules/ModuleManager.h"
+#include "RoundPreload.h"
 
 namespace Sign
 {
@@ -19,6 +28,14 @@ namespace Sign
 
 	FSlateFontInfo Font(EFont Face, float Px, float OutlinePx)
 	{
+		static TMap<uint64, FSlateFontInfo> CachedFonts;
+		const uint64 FontKey = (uint64(uint8(Face)) << 48)
+			| (uint64(FMath::Clamp(FMath::RoundToInt(Px * 4.f), 0, 65535)) << 24)
+			| uint64(FMath::Clamp(FMath::RoundToInt(OutlinePx * 4.f), 0, 65535));
+		if (bMeasureCache)
+		{
+			if (const FSlateFontInfo* Cached = CachedFonts.Find(FontKey)) return *Cached;
+		}
 		static TSharedPtr<const FCompositeFont> Fonts[4];
 		TSharedPtr<const FCompositeFont>& F = Fonts[(int32)Face];
 		if (!F)
@@ -34,33 +51,196 @@ namespace Sign
 			Info.OutlineSettings.bMiteredCorners = false;
 		}
 		if (Face == EFont::Sign && OutlinePx > 9.f) Info.LetterSpacing = 35;
+		if (bMeasureCache)
+		{
+			if (CachedFonts.Num() >= 512) CachedFonts.Reset();
+			CachedFonts.Add(FontKey, Info);
+		}
 		return Info;
 	}
 
-	struct FLoaded { TStrongObjectPtr<UTexture2D> Texture; TSharedPtr<FSlateBrush> Brush; FVector2f Size = FVector2f(64, 64); };
-	static FLoaded& Find(const FString& Name, bool bQuiet = false)
+	/** One picture. The brush stays the same for the whole game, whether its picture is here or not, so whoever holds it sees the picture as soon as it comes. */
+	struct FLoaded
 	{
-		static TMap<FString, FLoaded> All;
-		if (FLoaded* L = All.Find(Name)) return *L;
-		FLoaded& L = All.Add(Name);
-		if (!Name.IsEmpty()) if (UTexture2D* T = Cast<UTexture2D>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Screens/%s.%s"), *Name, *Name)).TryLoad()))
-		{
-			L.Texture.Reset(T);
-			// The size of the file. The texture itself may still be getting ready and say something else.
-			const FIntPoint Real = T->GetImportedSize();
-			L.Size = Real.X > 0 ? FVector2f(Real.X, Real.Y) : FVector2f(T->GetSizeX(), T->GetSizeY());
-			L.Brush = MakeShared<FSlateImageBrush>(T, FVector2f(L.Size));
-			return L;
-		}
+		TStrongObjectPtr<UTexture2D> Texture;
+		TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
+		TSharedPtr<FStreamableHandle> Coming;
+		FSoftObjectPath Path;
+		FVector2f Size = FVector2f(64, 64);
+		bool bExists = false, bSized = false, bKeep = false;
+	};
+	static TMap<FString, FLoaded> Pictures;
+	static bool bPreloadedAll = false;
+
+	static FLoaded& Entry(const FString& Name, bool bQuiet)
+	{
+		if (FLoaded* L = Pictures.Find(Name)) return *L;
+		FLoaded& L = Pictures.Add(Name);
+		const FString Pkg = TEXT("/Game/Art/Screens/") + Name;
+		L.bExists = !Name.IsEmpty() && FPackageName::DoesPackageExist(Pkg);
+		if (L.bExists) { L.Path = FSoftObjectPath(Pkg + TEXT(".") + Name); L.Brush->DrawAs = ESlateBrushDrawType::NoDrawType; return L; }
 		if (!bQuiet) UE_LOG(LogTemp, Warning, TEXT("Screens: no picture %s"), *Name);
-		L.Brush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor(1, 0, 1, .25f), 6.f);
+		*L.Brush = FSlateRoundedBoxBrush(FLinearColor(1, 0, 1, .25f), 6.f);
 		return L;
 	}
-	bool HasPicture(const FString& Name) { return !Name.IsEmpty() && Find(Name, true).Texture.IsValid(); }
-	const FSlateBrush* Picture(const FString& Name) { return Find(Name).Brush.Get(); }
-	FVector2f PictureSize(const FString& Name) { return Find(Name).Size; }
 
-	FVector2f Measure(const FString& Text, const FSlateFontInfo& F) { return FVector2f(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, F)); }
+	/** bNow: load it on the spot if it isn't here. Otherwise it comes in the background, and until then nothing is drawn, for a few pictures at most. */
+	static FLoaded& Find(const FString& Name, bool bQuiet = false, bool bNow = false)
+	{
+		FLoaded& L = Entry(Name, bQuiet);
+		if (!L.bExists || L.Texture.IsValid()) return L;
+		UTexture2D* T = Cast<UTexture2D>(L.Path.ResolveObject());
+		if (!T || T->HasAnyFlags(RF_NeedLoad | RF_NeedPostLoad))
+		{
+			if (!bNow && RoundPreload::How == RoundPreload::EHow::Round)
+			{
+				if (!L.Coming) L.Coming = UAssetManager::GetStreamableManager().RequestAsyncLoad(L.Path, FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority);
+				return L;
+			}
+			if (bPreloadedAll) UE_LOG(LogTemp, Display, TEXT("SignKit: late load %s"), *Name);
+			T = Cast<UTexture2D>(L.Path.TryLoad());
+			if (!T) return L;
+		}
+		L.Texture.Reset(T); L.Coming.Reset();
+		// The size of the file. The texture itself may still be getting ready and say something else.
+		const FIntPoint Real = T->GetImportedSize();
+		L.Size = Real.X > 0 ? FVector2f(Real.X, Real.Y) : FVector2f(T->GetSizeX(), T->GetSizeY());
+		L.bSized = true;
+		*L.Brush = FSlateImageBrush(T, FVector2f(L.Size));
+		return L;
+	}
+
+	void LetGo()
+	{
+		for (TPair<FString, FLoaded>& P : Pictures)
+		{
+			FLoaded& L = P.Value;
+			if (L.bKeep || !L.Texture.IsValid()) continue;
+			L.Brush->SetResourceObject(nullptr); L.Brush->DrawAs = ESlateBrushDrawType::NoDrawType;
+			L.Texture.Reset();
+		}
+		bPreloadedAll = false;
+	}
+
+	void PreloadBasics()
+	{
+		static bool bDone = false;
+		if (bDone) return;
+		bDone = true;
+		PreloadFonts();
+		for (const TCHAR* Name : { TEXT("plate-navy"), TEXT("plate-navy-rivets"), TEXT("plate-red"), TEXT("plate-teal"), TEXT("plate-mustard"), TEXT("plate-cream"), TEXT("plate-off"), TEXT("plate-focus"), TEXT("hazard-stripes"), TEXT("boost-full") })
+			PictureToKeep(Name);
+	}
+
+	void PreloadFonts()
+	{
+		if (!FSlateApplication::IsInitialized() || !FSlateApplication::Get().GetRenderer()) return;
+		for (int32 i = 0; i < 4; ++i) FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(TEXT("A"), Font((EFont)i, 32.f));
+	}
+
+	void PreloadAll()
+	{
+		if (bPreloadedAll) return;
+		PreloadFonts();
+		// Preload every screen texture in /Game/Art/Screens so OnPaint never stalls on TryLoad.
+		IAssetRegistry* AssetReg = (FModuleManager::Get().IsModuleLoaded(TEXT("AssetRegistry")) || FModuleManager::Get().LoadModule(TEXT("AssetRegistry")) != nullptr)
+			? &FModuleManager::GetModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get()
+			: nullptr;
+		if (AssetReg && AssetReg->IsLoadingAssets())
+		{
+			AssetReg->ScanPathsSynchronous({ TEXT("/Game/Art/Screens") }, false);
+		}
+		TArray<FAssetData> ScreenAssets;
+		if (AssetReg) AssetReg->GetAssetsByPath(FName(TEXT("/Game/Art/Screens")), ScreenAssets, false);
+		if (ScreenAssets.Num() > 0)
+		{
+			for (const FAssetData& Asset : ScreenAssets) Find(Asset.AssetName.ToString(), true);
+			bPreloadedAll = true;
+			return;
+		}
+		const FString Dir = FPaths::ProjectContentDir() / TEXT("Art/Screens");
+		TArray<FString> Files;
+		IFileManager::Get().FindFiles(Files, *(Dir / TEXT("*.uasset")), true, false);
+		for (const FString& File : Files) Find(FPaths::GetBaseFilename(File), true);
+		bPreloadedAll = true;
+	}
+	bool HasPicture(const FString& Name) { return !Name.IsEmpty() && Entry(Name, true).bExists; }
+	const FSlateBrush* Picture(const FString& Name) { return Find(Name).Brush.Get(); }
+	const FSlateBrush& PictureToKeep(const FString& Name) { FLoaded& L = Find(Name, false, true); L.bKeep = true; return *L.Brush; }
+	FVector2f PictureSize(const FString& Name)
+	{
+		FLoaded& L = Find(Name);
+		if (L.bSized || !L.bExists) return L.Size;
+		// Not here yet, but the list of all files knows how big it is.
+		RoundPreload::NamesIn(TEXT("Screens"));
+		FString Text, X, Y;
+		if (const IAssetRegistry* Registry = IAssetRegistry::Get())
+			if (Registry->GetAssetByObjectPath(L.Path).GetTagValue(TEXT("Dimensions"), Text) && Text.Split(TEXT("x"), &X, &Y) && FCString::Atoi(*X) > 0 && FCString::Atoi(*Y) > 0)
+			{
+				L.Size = FVector2f(FCString::Atoi(*X), FCString::Atoi(*Y)); L.bSized = true;
+				return L.Size;
+			}
+		return Find(Name, false, true).Size;
+	}
+
+	namespace MeasureDetail
+	{
+		struct FKey
+		{
+			FString Str;
+			const void* CompositePtr = nullptr;
+			const void* ObjectPtr = nullptr;
+			FName Typeface;
+			int32 Size4 = 0;
+			int32 OutlinePx = 0;
+			int32 Spacing = 0;
+
+			bool operator==(const FKey& Other) const
+			{
+				return CompositePtr == Other.CompositePtr
+					&& ObjectPtr == Other.ObjectPtr
+					&& Size4 == Other.Size4
+					&& OutlinePx == Other.OutlinePx
+					&& Spacing == Other.Spacing
+					&& Typeface == Other.Typeface
+					&& Str.Equals(Other.Str, ESearchCase::CaseSensitive);
+			}
+
+			friend uint32 GetTypeHash(const FKey& K)
+			{
+				uint32 H = GetTypeHash(K.Str);
+				H = HashCombineFast(H, PointerHash(K.CompositePtr));
+				H = HashCombineFast(H, PointerHash(K.ObjectPtr));
+				H = HashCombineFast(H, GetTypeHash(K.Typeface));
+				H = HashCombineFast(H, GetTypeHash(K.Size4));
+				H = HashCombineFast(H, GetTypeHash(K.OutlinePx));
+				H = HashCombineFast(H, GetTypeHash(K.Spacing));
+				return H;
+			}
+		};
+	}
+
+	FVector2f Measure(const FString& Text, const FSlateFontInfo& F)
+	{
+		if (!bMeasureCache)
+			return FVector2f(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, F));
+
+		static TMap<MeasureDetail::FKey, FVector2f> MeasureCache;
+		MeasureDetail::FKey Lookup;
+		Lookup.Str = Text;
+		Lookup.CompositePtr = F.CompositeFont.Get();
+		Lookup.ObjectPtr = F.FontObject.Get();
+		Lookup.Typeface = F.TypefaceFontName;
+		Lookup.Size4 = FMath::RoundToInt(F.Size * 4.f);
+		Lookup.OutlinePx = F.OutlineSettings.OutlineSize;
+		Lookup.Spacing = F.LetterSpacing;
+
+		if (const FVector2f* Hit = MeasureCache.Find(Lookup)) return *Hit;
+		const FVector2f Measured(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, F));
+		if (MeasureCache.Num() >= 2048) MeasureCache.Reset();
+		MeasureCache.Add(MoveTemp(Lookup), Measured);
+		return Measured;
+	}
 
 	FString Number(int32 N)
 	{
@@ -109,8 +289,18 @@ namespace Sign
 	void FPainter::Fill(FVector2f At, FVector2f Size, const FLinearColor& Color, float Round) const
 	{
 		if (Size.X <= 0.f || Size.Y <= 0.f) return;
+		++Layer;
+		FillSame(At, Size, Color, Round);
+	}
+
+	void FPainter::FillSame(FVector2f At, FVector2f Size, const FLinearColor& Color, float Round) const
+	{
+		if (Size.X <= 0.f || Size.Y <= 0.f) return;
 		FLinearColor C = Color; C.A *= Fade;
-		FSlateDrawElement::MakeBox(Out, ++Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), Rounded(FMath::Min(Round, FMath::Min(Size.X, Size.Y) * .5f), 0.f, Ink), ESlateDrawEffect::None, C);
+		const FSlateBrush* Brush = (bBatch && Round <= 0.f)
+			? FCoreStyle::Get().GetBrush("WhiteBrush")
+			: Rounded(FMath::Min(Round, FMath::Min(Size.X, Size.Y) * .5f), 0.f, Ink);
+		FSlateDrawElement::MakeBox(Out, Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), Brush, ESlateDrawEffect::None, C);
 	}
 
 	void FPainter::Outlined(FVector2f At, FVector2f Size, const FLinearColor& Color, float Round, float L, const FLinearColor& LineColor) const
@@ -134,7 +324,7 @@ namespace Sign
 			const float U[4] = { 0.f, Cut, 1.f - Cut, 1.f };
 			for (int32 i = 0; i < 9; ++i)
 			{
-				P[i] = MakeShared<FSlateBrush>(*Picture(Names[(int32)Kind]));
+				P[i] = MakeShared<FSlateBrush>(PictureToKeep(Names[(int32)Kind]));
 				P[i]->DrawAs = ESlateBrushDrawType::Image;
 				FVector2f A(U[i % 3], U[i / 3]), B(U[i % 3 + 1], U[i / 3 + 1]);
 				if (bSlim && i % 3 == 1) { A.X = 0.495f; B.X = 0.505f; }
@@ -188,6 +378,14 @@ namespace Sign
 	float FPainter::Text(const FString& S, FVector2f At, EFont Face, float Px, const FLinearColor& Color, EAlign Align, float Outline, float ShadowDown) const
 	{
 		if (S.IsEmpty() || Px < 1.f) return 0.f;
+		if (ShadowDown > 0.f) ++Layer;
+		++Layer;
+		return TextSame(S, At, Face, Px, Color, Align, Outline, ShadowDown);
+	}
+
+	float FPainter::TextSame(const FString& S, FVector2f At, EFont Face, float Px, const FLinearColor& Color, EAlign Align, float Outline, float ShadowDown) const
+	{
+		if (S.IsEmpty() || Px < 1.f) return 0.f;
 		FSlateFontInfo F = Font(Face, Px, Outline);
 		const FVector2f Size = Measure(S, F);
 		if (Align == EAlign::Center) At.X -= Size.X * .5f; else if (Align == EAlign::Right) At.X -= Size.X;
@@ -196,9 +394,9 @@ namespace Sign
 		if (ShadowDown > 0.f)
 		{
 			FLinearColor Dark = Ink; Dark.A = C.A;
-			FSlateDrawElement::MakeText(Out, ++Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At + FVector2f(0, ShadowDown))), S, F, ESlateDrawEffect::None, Dark);
+			FSlateDrawElement::MakeText(Out, Layer - 1, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At + FVector2f(0, ShadowDown))), S, F, ESlateDrawEffect::None, Dark);
 		}
-		FSlateDrawElement::MakeText(Out, ++Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), S, F, ESlateDrawEffect::None, C);
+		FSlateDrawElement::MakeText(Out, Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), S, F, ESlateDrawEffect::None, C);
 		return Size.X;
 	}
 
@@ -265,7 +463,7 @@ namespace Sign
 	void FPainter::Hazard(FVector2f At, FVector2f Size) const
 	{
 		static TSharedPtr<FSlateBrush> B;
-		if (!B) { B = MakeShared<FSlateBrush>(*Picture(TEXT("hazard-stripes"))); B->Tiling = ESlateBrushTileType::Horizontal; B->ImageSize = FVector2f(432, 21); }
+		if (!B) { B = MakeShared<FSlateBrush>(PictureToKeep(TEXT("hazard-stripes"))); B->Tiling = ESlateBrushTileType::Horizontal; B->ImageSize = FVector2f(432, 21); }
 		FSlateDrawElement::MakeBox(Out, ++Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), B.Get(), ESlateDrawEffect::None, FLinearColor(1, 1, 1, Fade));
 	}
 
@@ -274,8 +472,15 @@ namespace Sign
 	void FPainter::Line(TConstArrayView<FVector2f> Points, const FLinearColor& Color, float Thick) const
 	{
 		if (Points.Num() < 2) return;
+		++Layer;
+		LineSame(Points, Color, Thick);
+	}
+
+	void FPainter::LineSame(TConstArrayView<FVector2f> Points, const FLinearColor& Color, float Thick) const
+	{
+		if (Points.Num() < 2) return;
 		FLinearColor C = Color; C.A *= Fade;
-		FSlateDrawElement::MakeLines(Out, ++Layer, Geo.ToPaintGeometry(), TArray<FVector2f>(Points), ESlateDrawEffect::None, C, true, Thick * Thin);
+		FSlateDrawElement::MakeLines(Out, Layer, Geo.ToPaintGeometry(), TArray<FVector2f>(Points), ESlateDrawEffect::None, C, true, Thick * Thin);
 	}
 
 	void FPainter::Shape(TConstArrayView<FVector2f> Corners, const FLinearColor& Color) const
@@ -336,6 +541,69 @@ namespace Sign
 	{
 		if (L > 0.f) Fill(Center - FVector2f(R + L, R + L), FVector2f(R + L, R + L) * 2.f, LineColor, R + L);
 		Fill(Center - FVector2f(R, R), FVector2f(R, R) * 2.f, Color, R);
+	}
+
+	void FPainter::Discs(TConstArrayView<FVector3f> Circles, const FLinearColor& Color, float L, const FLinearColor& LineColor, int32 Sides) const
+	{
+		if (Circles.IsEmpty()) return;
+		if (!bBatch)
+		{
+			for (const FVector3f& D : Circles) Circle({ D.X, D.Y }, D.Z, Color, L, LineColor);
+			return;
+		}
+		Sides = FMath::Clamp(Sides, 8, 32);
+		const FSlateResourceHandle White = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush("WhiteBrush"));
+		const FSlateRenderTransform& T = Geo.GetAccumulatedRenderTransform();
+		const int32 Passes = L > 0.f ? 2 : 1;
+		TArray<FSlateVertex> V; TArray<SlateIndex> I;
+		V.Reserve(Circles.Num() * Passes * (Sides + 1));
+		I.Reserve(Circles.Num() * Passes * Sides * 3);
+		TArray<FVector2f, TInlineAllocator<32>> Unit;
+		Unit.SetNumUninitialized(Sides);
+		const float Step = 2.f * PI / Sides;
+		for (int32 k = 0; k < Sides; ++k) Unit[k] = FVector2f(FMath::Cos(k * Step), FMath::Sin(k * Step));
+		const auto Emit = [&](float Extra, const FLinearColor& Col)
+		{
+			const FColor A = Col.CopyWithNewOpacity(Col.A * Fade).ToFColor(true);
+			for (const FVector3f& D : Circles)
+			{
+				const float R = D.Z + Extra;
+				if (R <= 0.f) continue;
+				const FVector2f C(D.X, D.Y);
+				const SlateIndex Base = (SlateIndex)V.Num();
+				V.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, C, FVector2f(.5f, .5f), A));
+				for (int32 k = 0; k < Sides; ++k) V.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, C + Unit[k] * R, FVector2f(.5f, .5f), A));
+				for (int32 k = 0; k < Sides; ++k) I.Append({ Base, (SlateIndex)(Base + 1 + k), (SlateIndex)(Base + 1 + (k + 1) % Sides) });
+			}
+		};
+		if (L > 0.f) Emit(L, LineColor);
+		Emit(0.f, Color);
+		if (I.Num()) FSlateDrawElement::MakeCustomVerts(Out, ++Layer, White, V, I, nullptr, 0, 0);
+	}
+
+	void FPainter::EdgeGlow(FVector2f Size, float Depth, const FLinearColor& Color) const
+	{
+		if (Size.X <= 0.f || Size.Y <= 0.f || Depth <= 0.f) return;
+		const FSlateResourceHandle White = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush("WhiteBrush"));
+		const FSlateRenderTransform& T = Geo.GetAccumulatedRenderTransform();
+		const float OuterA = FMath::Clamp(1.f - FMath::Pow(1.f - FMath::Clamp(Color.A * 0.5f, 0.f, 0.9f), 3.6f), 0.f, 0.92f) * Fade;
+		const FColor OutC = Color.CopyWithNewOpacity(OuterA).ToFColor(true);
+		const FColor InC = Color.CopyWithNewOpacity(0.f).ToFColor(true);
+		const float D = FMath::Min3(Depth, Size.X * .5f, Size.Y * .5f);
+		const FVector2f P[8] = {
+			{ 0.f, 0.f }, { Size.X, 0.f }, { Size.X, Size.Y }, { 0.f, Size.Y },
+			{ D, D }, { Size.X - D, D }, { Size.X - D, Size.Y - D }, { D, Size.Y - D }
+		};
+		TArray<FSlateVertex> V; V.Reserve(8);
+		for (int32 i = 0; i < 8; ++i) V.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, P[i], FVector2f(.5f, .5f), i < 4 ? OutC : InC));
+		static const SlateIndex Idx[] = {
+			0, 1, 5,  0, 5, 4,
+			1, 2, 6,  1, 6, 5,
+			2, 3, 7,  2, 7, 6,
+			3, 0, 4,  3, 4, 7
+		};
+		TArray<SlateIndex> I(Idx, UE_ARRAY_COUNT(Idx));
+		FSlateDrawElement::MakeCustomVerts(Out, ++Layer, White, V, I, nullptr, 0, 0);
 	}
 
 	// ---------------------------------------------------------------- the duck

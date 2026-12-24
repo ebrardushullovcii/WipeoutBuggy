@@ -6,7 +6,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 24 December 2026, 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 24 December 2026, 19:30, with more kinds of towers per map. Before that: 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
 
@@ -119,7 +119,8 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 ### Towers and items · 23 December 2026
 
 - **New: you can build towers nearly anywhere,** not only on the marked squares. Which limits that needs is up to us, see [below](#decided-by-agents-not-confirmed-by-the-owner).
-- You can pause at any time to build, and building is instant. You bring 4 kinds of towers.
+- You can pause at any time to build, and building is instant.
+- **New, 24 December, 19:24: more kinds of towers per map, "maybe up to 8".** Until then it was 4. How you get from 4 to 8 is agents' choice, see [below](#decided-by-agents-not-confirmed-by-the-owner).
 - Each tower has two paths with 6 tiers: one all the way, plus up to 2 tiers of the other.
 - Paying XP for an upgrade resets that tower's own bar.
 - Nine towers: water cannon, freezer, fan, lightning, and five more that get better when you do something fun with the car: Big Phony, Kicker, Glare, Gurgle and Whistler.
@@ -129,7 +130,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **New, for now:** you can build at most as many lifeguard towers as the map has entrances for enemies, so four on a map with four. More playing will show whether that's balanced.
 - The fan's lift: surfers get a short break before they're thrown up again.
 - Two finished towers side by side can merge. There are 12 merged towers, mostly for endless.
-- **New: you throw items from the car,** like with a catapult. You see where they'll land, and each item has its own reach. You bring two kinds to each map, next to your four towers, and each has its own button. The plan is in [road-items.md](road-items.md).
+- **New: you throw items from the car,** like with a catapult. You see where they'll land, and each item has its own reach. You bring two kinds to each map, next to your towers, and each has its own button. The plan is in [road-items.md](road-items.md).
 - **New: Big Phony is the taunt tower. He throws Nana's Handbag** into the thickest crowd near him, and surfers stop to fight over it. The bag is no longer an item of its own. The plan is in [big-phony.md](big-phony.md). Its numbers, the bag that grows with him, the car's part, the new last upgrades and the twists of his merged towers are agents' suggestions.
 
 ### Driving and cars · 23 December 2026
@@ -193,6 +194,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 **Choices agents made themselves.** They're in the plan or the data, but the owner didn't pick them. They're fine to build on and easy to change.
 
+- **Up to 8 kinds of towers, earned with stars** (24 December). The owner wants more kinds per map, maybe up to 8. Agents chose that you start with 4 spots and that stars open the others: the fifth with 3 stars, then 6, 10 and 14. That way the pick stays a real choice while you still own few towers, a new player's build menu stays small, and stars keep opening something after the last tower at 9. You may bring fewer, but at least one. The most is one number, `TowerKinds` in `data/rules.csv`, and F1 changes it and opens every spot. All of it, with what the simulator says about balance, is in [tower-spots.md](tower-spots.md).
 - **Damage:** the car should do about half of it late in a round. Towers earn XP for damage, not for last hits.
 - **All 14 weapon merges stay,** the ones from before the steady weapons. The owner has heard this suggestion and hasn't objected. Dropping one would mean finding its weapons a new partner, because every weapon keeps a way to merge.
 - **Two more cameras to try** (24 December): free look, and one that keeps the biggest group nearby in the picture. The owner asked to explore other cameras, but how they work was left to us. Today's camera stays the standard until one of them feels better. See [driving-cameras.md](driving-cameras.md).

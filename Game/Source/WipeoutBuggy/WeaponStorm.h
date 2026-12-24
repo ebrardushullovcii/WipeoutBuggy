@@ -58,7 +58,7 @@ public:
 			// They start in a ring around the car, the first one where the driver sees it.
 			const FVector P = CarAt() + Toward(Front + 35.f + i * 360.f / W.Count) * StartsAt;
 			FStorm S;
-			S.W = W; S.Born = T; S.Until = T + W.Seconds; S.Next = T + 0.25;
+			S.W = W; S.Born = T; S.Until = T + W.Seconds; S.Next = T + AArsenal::FirstPortion(i, W.Count, Portion);
 			S.At = S.Aim = OnFloor(FVector2f(P.X, P.Y), CarAt().Z);
 			S.Yaw = Looks(S.At);
 			S.bSeen = Shown++ < Style().MostSeen;

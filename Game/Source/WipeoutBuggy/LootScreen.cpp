@@ -104,6 +104,53 @@ void FLootScreen::Slots(const FPainter& P, const ARoundGame& Round, float InW, f
 	P.Plate(EPlate::Navy, At, { 516, 178 });
 	const double Clock = Round.Crowd()->Clock();
 	const int32 MostWeapon = FMath::RoundToInt(Round.Rule("WeaponMaxLevel")), MostEffect = FMath::RoundToInt(Round.Rule("EffectMaxLevel"));
+	if (Sign::bBatch)
+	{
+		TArray<FVector3f, TInlineAllocator<12>> EmptyOuter, EmptyInner;
+		struct FBadge { FVector2f At; float Wide, Px; FString Text; bool bMax; };
+		TArray<FBadge, TInlineAllocator<12>> Badges;
+		for (int32 Row = 0; Row < 2; ++Row)
+		{
+			const TArray<FCarried>& In = Row ? Load.Effects : Load.Weapons;
+			const float Size = Row ? 58.f : 72.f;
+			int32 Glow = INDEX_NONE;
+			if (Hot && Hot->bEffect == (Row == 1)) { Glow = In.IndexOfByPredicate([&](const FCarried& C) { return C.Name == Hot->Name; }); if (Glow == INDEX_NONE) Glow = In.Num(); }
+			for (int32 i = 0; i < 6; ++i)
+			{
+				const FVector2f Mid = Row ? At + FVector2f(100.f + i * 68.f + 29.f, 128.f) : At + FVector2f(16.f + i * 82.f + 36.f, 50.f);
+				if (i == Glow) { const float R = Size * .5f + 6.f + 2.f * FMath::Sin(InNow * 9.0); P.Circle(Mid, R + 4.f, Ink); P.Circle(Mid, R, Mustard); }
+				if (!In.IsValidIndex(i))
+				{
+					if (i != Glow) { EmptyOuter.Emplace(Mid.X, Mid.Y, Size * .5f); EmptyInner.Emplace(Mid.X, Mid.Y, Size * .5f - 3.f); }
+					continue;
+				}
+				const float Shot = Row ? 9.f : float(Clock - Round.Arms()->FiredAt(In[i].Name)), Kick = 1.f + .2f * FMath::Exp(-Shot * 9.f), S = Size * Kick;
+				if (!Row && i != Glow && Load.IsEvolved(In[i].Name)) TrickRing(P, Mid, S * .5f);
+				P.Image(Icon(In[i].Name), Mid - FVector2f(S, S) * .5f, { S, S });
+				const FWeaponInfo* Info = Row ? nullptr : Load.Weapon(In[i].Name);
+				const bool bMax = (Info && Info->bSuper) || In[i].Level >= (Row ? MostEffect : MostWeapon);
+				const FString Text = bMax ? TEXT("MAX") : FString::FromInt(In[i].Level);
+				const float Px = bMax ? 21.f : 24.f, Wide = bMax ? Measure(Text, Font(EFont::Black, Px)).X + 14.f : 32.f;
+				Badges.Add({ Mid + FVector2f(Size * .5f + 6.f - Wide, Size * .5f - 24.f), Wide, Px, Text, bMax });
+			}
+		}
+		if (EmptyOuter.Num())
+		{
+			P.Discs(EmptyOuter, Hex(0x0E1B28, .55f), 0.f, Cream, 20);
+			P.Discs(EmptyOuter, Hex(0xFBF0D0, .16f), 0.f, Cream, 20);
+			P.Discs(EmptyInner, Hex(0x14222F), 0.f, Cream, 20);
+		}
+		if (Badges.Num())
+		{
+			++P.Layer;
+			for (const FBadge& B : Badges) P.FillSame(B.At - FVector2f(3, 3), { B.Wide + 6.f, 36.f }, B.bMax ? Ink : Cream, 18.f);
+			++P.Layer;
+			for (const FBadge& B : Badges) P.FillSame(B.At, { B.Wide, 30.f }, B.bMax ? Mustard : Ink, 15.f);
+			++P.Layer;
+			for (const FBadge& B : Badges) P.TextSame(B.Text, B.At + FVector2f(B.Wide * .5f, B.bMax ? 2.f : 0.f), EFont::Black, B.Px, B.bMax ? Ink : Cream, EAlign::Center);
+		}
+		return;
+	}
 	for (int32 Row = 0; Row < 2; ++Row)
 	{
 		const TArray<FCarried>& In = Row ? Load.Effects : Load.Weapons;

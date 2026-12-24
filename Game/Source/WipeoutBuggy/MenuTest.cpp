@@ -30,6 +30,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
+#include "TowerCount.h"
 #include "RoundTest.h"
 #include "SignKit.h"
 #include "Surprises.h"
@@ -664,6 +665,81 @@ void AMenuTest::Fill()
 			{ TEXT("again"), .5f, [this] { Round->bEndlessHealth = false; Round->Restart(); }, [this, Count] { return Round->AllTowers().IsEmpty() && Count() == 0; }, false } };
 		return;
 	}
+	if (Name == TEXT("spots"))
+	{
+		// More kinds of towers in a round: four spots at the start, more with stars, eight at most. Whoever saved four keeps them, fewer is allowed, and the build menu holds them all.
+		const auto First = [](int32 Many) { TArray<FName> L; for (const FName T : FGameData::Get().TowerOrder) if (L.Num() < Many) L.Add(T); return L; };
+		const auto InHand = [this] { return Player->Screens()->InHand(); };
+		const auto Kind = [this](int32 i) { return Round->TowerKinds().IsValidIndex(i) ? Round->TowerKinds()[i] : FName(); };
+		Stops = {
+			{ TEXT("spots_new"), 1.2f, [this] { Me().SetStars(0); Menu->Open(EMenu::Title); Then([this] { Menu->Open(EMenu::Towers); }); }, [this] { return Me().TowerSpots() == 4 && UProfile::MostTowerSpots() == 8 && UProfile::StarsForSpot(4) == 0 && UProfile::StarsForSpot(5) > 0 && Menu->Pick.Towers.Num() == 4; } },
+			// A new spot is empty, and the four from before stay where they were.
+			{ TEXT("spots_five"), 1.2f, [this] { Me().SetStars(UProfile::StarsForSpot(5)); }, [this] { return Me().TowerSpots() == 5 && Menu->Pick.Towers.Num() == 4 && Me().Loadout().Towers.Num() == 4; } },
+			{ TEXT("spots_fewer"), 1.5f, [this] { Menu->Next(); }, [this] { return !Menu->IsOpen() && Round->HasSetup() && Round->TowerKinds().Num() == 4; }, false },
+			{ TEXT("spots_eight"), 1.2f, [this, First] { for (const FName T : FGameData::Get().TowerOrder) UProfile::Pretend.Add(T); Me().UnlockEverything(); Menu->Open(EMenu::Towers); Then([this, First] { Menu->Pick.Towers = First(8); }); }, [this] { return Me().TowerSpots() == 8 && Menu->Pick.Towers.Num() == 8; } },
+			{ TEXT("spots_full"), .6f, [this] { Point("Tower9"); Press(EKeys::Enter); }, [this] { return Menu->Pick.Towers.Num() == 8; }, false },
+			{ TEXT("spots_swap"), .8f, [this] { Point("Tower0"); Press(EKeys::Enter); Point("Tower9"); Press(EKeys::Enter); }, [this] { return Menu->Pick.Towers.Num() == 8 && Menu->Pick.Towers.Last() == FGameData::Get().TowerOrder[9] && !Menu->Pick.Towers.Contains(FGameData::Get().TowerOrder[0]); } },
+			// With none at all nothing starts, and the last good ones are what's remembered.
+			{ TEXT("spots_none"), .8f, [this] { Menu->Keep(); Menu->Pick.Towers.Reset(); Then([this] { Menu->Next(); }); }, [this] { return Menu->Current() == EMenu::Towers; } },
+			{ TEXT("spots_kept"), .6f, [this] { Menu->BackOne(); }, [this] { return Menu->Current() == EMenu::Ride && Me().Loadout().Towers.Num() == 8; }, false },
+			// The F1 menu's number counts at once, in both directions.
+			{ TEXT("spots_six"), 1.f, [this, First] { UProfile::SpotsAsked = 6; Menu->Open(EMenu::Towers); Then([this, First] { Menu->Pick.Towers = First(8); }); }, [this] { return UProfile::MostTowerSpots() == 6 && Me().TowerSpots() == 6 && Menu->Pick.Towers.Num() == 6; } },
+			{ TEXT("spots_four"), 1.f, [this] { UProfile::SpotsAsked = 4; }, [this] { return Me().TowerSpots() == 4 && Menu->Pick.Towers.Num() == 4; } },
+			{ TEXT("spots_all"), .6f, [this] { UProfile::SpotsAsked = 0; Me().StartFresh(); UProfile::bAllSpots = true; }, [this] { return Me().Stars() == 0 && Me().TowerSpots() == 8; }, false },
+			{ TEXT("start"), 2.f, [this, First] { UProfile::bAllSpots = false; Me().UnlockEverything(); Menu->Pick = Me().Loadout(); Menu->Pick.Towers = First(8); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->TowerKinds().Num() == 8; }, false },
+			{ TEXT("build_eight"), 2.f, [this] { Round->bEndlessHealth = true; Round->Xp = 52; Press(EKeys::B); }, [this] { return Round->IsBuilding(); } },
+			// The third key takes the third card, and the right shoulder button goes on to the next one you can pay for.
+			{ TEXT("build_key"), 1.f, [this] { Press(EKeys::Three); }, [InHand, Kind] { return InHand() == Kind(2); } },
+			{ TEXT("build_shoulder"), 1.f, [this] { Press(EKeys::Gamepad_RightShoulder); }, [this, InHand] { const FTowerInfo* I = FGameData::Get().Tower(InHand()); return !InHand().IsNone() && InHand() != Round->TowerKinds()[2] && I && I->BuildXp <= Round->Xp; } },
+			{ TEXT("build_back"), .6f, [this] { Press(EKeys::Gamepad_LeftShoulder); }, [InHand, Kind] { return InHand() == Kind(2); }, false },
+			{ TEXT("build_rich"), 1.f, [this] { Round->Xp = 5000; Press(EKeys::Eight); }, [InHand, Kind] { return InHand() == Kind(7); } },
+			// Endless brings every kind you own, in two rows.
+			{ TEXT("endless"), 3.f, [this] { Menu->SkipToEndless(); }, [this] { return Round->IsEndless() && Round->TowerKinds().Num() >= FGameData::Get().TowerOrder.Num(); }, false },
+			{ TEXT("build_endless"), 2.f, [this] { Round->Xp = 5000; Press(EKeys::B); }, [this] { return Round->IsBuilding(); } },
+			{ TEXT("build_endless_key"), 1.f, [this] { Press(EKeys::Zero); }, [InHand, Kind] { return InHand() == Kind(9); } },
+			// A saved round remembers the eight that were picked and every kind it had, and comes back with them.
+			{ TEXT("saved"), 1.5f, [this] { Then([this] { Round->SetBuilding(false); }); Then([this]
+				{
+					const TSharedRef<FJsonObject> O = FRoundSave::Snap(*Round, Me());
+					const TArray<TSharedPtr<FJsonValue>>* Picked = nullptr;
+					const int32 Had = Round->TowerKinds().Num();
+					KillsWas = O->TryGetArrayField(TEXT("picked"), Picked) && Picked->Num() == 8 && FRoundSave::Get().LoadOther(*Round, Me(), O) && Round->TowerKinds().Num() == Had ? Had : -1;
+				}); }, [this] { return KillsWas >= FGameData::Get().TowerOrder.Num(); }, false },
+			{ TEXT("saved_over"), .5f, [this] { Round->SetBuilding(false); }, [this] { return !Round->IsBuilding(); }, false } };
+		// What more kinds cost the graphics card: a full map before its last wave, 30 towers with half of them finished, with the four lightest kinds, four heavy ones, the first eight and the eight heaviest.
+		struct FTeam { const TCHAR* Key; TArray<FName> Value; };
+		static const FTeam Teams[] = {
+			{ TEXT("first four"), { "WaterCannon", "Freezer", "GiantFan", "LightningTower" } }, { TEXT("four heavy ones"), { "MaxVolume", "Bank", "HermitCrab", "Whirlpool" } },
+			{ TEXT("first eight"), { "WaterCannon", "Freezer", "GiantFan", "LightningTower", "Decoy", "Whirlpool", "RampTower", "Lighthouse" } },
+			{ TEXT("eight heavy ones"), { "MaxVolume", "Bank", "HermitCrab", "Whirlpool", "Signpost", "RampTower", "ShirtCannon", "UrchinNursery" } } };
+		for (const FTeam& Team : Teams)
+			Stops.Add({ FString(TEXT("count_")) + FString(Team.Key).Replace(TEXT(" "), TEXT("_")), 2.5f, [this, &Team]
+			{
+				Menu->Open(EMenu::Towers);
+				Then([this, &Team] { Menu->Pick.Towers = Team.Value; Menu->StartRound(); });
+				Then([this, &Team]
+				{
+					// The same full map as "Try the end of a map" on the F1 page Balance.
+					const TArray<FName> Kinds = Round->TowerKinds();
+					const int32 Sites = Round->Map().Sites.Num();
+					for (int32 i = 0; i < Sites && Round->AllTowers().Num() < 30 && Kinds.Num(); ++i)
+					{
+						const int32 Site = i * 11 % Sites, N = Round->AllTowers().Num();
+						const FName Kind = Kinds[N % Kinds.Num()];
+						if (Round->TowerAt(Site)) continue;
+						Round->Xp += 100000;
+						ATowerActor* T = Round->Build(Site, Kind);
+						if (!T) continue;
+						const int32 Main = N / Kinds.Num() % 2, Tiers = N % 2 ? 3 : 6, Side = N % 2 ? 1 : 2;
+						while (T->Tier[1 - Main] < Side && T->CanUpgrade(1 - Main)) T->Upgrade(1 - Main);
+						while (T->Tier[Main] < Tiers && T->CanUpgrade(Main)) T->Upgrade(Main);
+					}
+					UE_LOG(LogTemp, Display, TEXT("MENU: TowerCount, %s: %s"), Team.Key, *FTowerCount::Of(*Round).Text());
+				});
+			}, [this, &Team] { const FTowerCount C = FTowerCount::Of(*Round); return C.Towers == 30 && C.Kinds == Team.Value.Num() && C.Different > 0; }, false });
+		Stops.Add({ TEXT("over"), .5f, [this] { UProfile::Pretend.Reset(); }, nullptr, false });
+		return;
+	}
 	if (Name == TEXT("stars"))
 	{
 		const auto Wave = [this] { return TFunction<void()>([this] { Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }); };
@@ -691,7 +767,7 @@ void AMenuTest::Fill()
 			{ TEXT("race_3"), .3f, [this] { UProfile::RaceStars = 3; }, [this] { return Me().IsRaceOpen("Redwater"); }, false },
 			{ TEXT("race_data"), .3f, [this] { UProfile::RaceStars = 0; }, [this] { return Me().IsRaceOpen("Redwater") && UProfile::StarsForRace() == 1; }, false },
 			{ TEXT("towers"), 1.f, [this] { Menu->Open(EMenu::Towers); }, Is(EMenu::Towers) },
-			{ TEXT("all_stars"), 1.f, [this] { Me().SetStars(12); Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 12 && !Me().NextForStars() && Me().Owns("Tower", "Lighthouse"); } },
+			{ TEXT("all_stars"), 1.f, [this] { Me().SetStars(14); Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 14 && !Me().NextForStars() && Me().Owns("Tower", "Lighthouse") && Me().TowerSpots() == UProfile::MostTowerSpots(); } },
 			// What F1 takes away has to stay away after a restart, so it has to be gone from the file as well.
 			{ TEXT("no_stars"), .5f, [this] { Me().SetChallenge("Pinchy", 100.f); Me().Keep(); KillsWas = Me().InFile(TEXT("challenges")) * 10 + Me().InFile(TEXT("endless")); Me().SetStars(0); Me().LockDrivers(); }, [this] { return KillsWas >= 11 && Me().Stars() == 0 && Me().InFile(TEXT("endless")) == 0 && Me().InFile(TEXT("challenges")) == 0; }, false },
 			{ TEXT("lost_first"), 6.f, [this] { Menu->Pick.Map = "Coast"; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); Then([this] { Round->StartWave(); Round->HurtTank(1000000.f, FVector::ZeroVector); }); }, [this] { return Menu->Current() == EMenu::Result && !Me().HasWon("Coast", "Easy"); }, false },

@@ -11,6 +11,9 @@ struct FPropMemo
 	uint64 Seen = 0;
 };
 
+class UStaticMesh;
+struct FViewCull;
+
 /**
  * The animated pieces of the weapons: sharks, ducks, whales, the parts on the car. Like the surfers they are instances that a small picture of bone
  * movements bends on the graphics card, so a hundred ducks cost one draw call. Names and clips come from Content/Data/props.json, see Tools/bake_props.py.
@@ -18,12 +21,31 @@ struct FPropMemo
 class FPropArt
 {
 public:
+	/** F1 "What costs speed": cache prop mesh bounds, frame view culler, and skip redundant weapon-draw work. */
+	static inline bool bFastPath = true;
+	FPropArt() = default;
+	FPropArt(const FPropArt&) = delete;
+	FPropArt& operator=(const FPropArt&) = delete;
+	~FPropArt();
 	/** Reads the list. The models then load in the background, so nothing has to stop the game when it shows up for the first time. */
 	void Setup(AActor* InOwner, const TCHAR* File = TEXT("props.json"));
-	bool Has(FName Piece) const { return Pieces.Contains(Piece); }
-	bool Has(FName Piece, FName Clip) const { const FPiece* P = Pieces.Find(Piece); return P && P->Clips.Contains(Clip); }
-	/** Loads a piece ahead of its first show, for example while the loot screen is open. */
+	bool Has(FName Piece) const { return FindPiece(Piece) != nullptr; }
+	bool Has(FName Piece, FName Clip) const { const FPiece* P = FindPiece(Piece); return P && P->Clips.Contains(Clip); }
+	bool CastsShadow(FName Piece) const { const FPiece* P = FindPiece(Piece); return P && P->bShadow; }
+	/** Enables or disables real sun shadows on this prop set (keeping LootBox shadowed). */
+	void SetShadows(bool bAllow);
+	/** Loads a piece ahead of its first show, for example while the loot screen is open. In a round it comes in the background. */
 	void Need(FName Piece);
+	/** Loads and builds pools for every piece up front so combat never stalls on first appearance. */
+	void PrewarmAll();
+	/** Prewarms every FPropArt instance currently set up in the world. */
+	static void PrewarmAllRegistered();
+	/** Makes the pool of one piece, and leaves it hidden. */
+	void Prewarm(FName Piece);
+	void Each(TFunctionRef<void(FName Piece, const FString& Mesh)> Do) const;
+	/** Those of one world, and whether one is still there. */
+	static TArray<FPropArt*> LiveIn(const UWorld* World);
+	static bool IsLive(const FPropArt* Art);
 	void Begin();
 	void End();
 	/** Shows a piece for one frame. Time is in seconds into the clip. The transform is that of the art, which faces +Y: see Facing. */
@@ -35,24 +57,49 @@ public:
 	/** A named place on a piece at that moment, such as the seat in a tornado, in the piece's own space. */
 	FTransform Spot(FName Piece, FName Name, FName Clip = NAME_None, float Time = 0.f) const;
 	/** Turns the art so that its face looks along this yaw. */
-	static FQuat Facing(float Yaw) { return FQuat(FRotator(0, Yaw - 90.f, 0)); }
+	static FQuat Facing(float Yaw)
+	{
+		double S, C;
+		FMath::SinCos(&S, &C, FMath::DegreesToRadians((double)Yaw - 90.0) * 0.5);
+		return FQuat(0.0, 0.0, S, C);
+	}
 
 private:
+	/** Loads a piece now, if it has to, and makes its pool. */
+	void Make(FName Piece);
 	struct FClip { float Start = 0, Count = 1, Fps = 30; bool bLoop = false; };
 	struct FPiece
 	{
 		TMap<FName, FClip> Clips;
 		FName First;
+		const FClip* FirstClip = nullptr;
+		mutable FName LastClipName;
+		mutable const FClip* LastClipPtr = nullptr;
 		TMap<FName, TMap<FName, TArray<FTransform>>> Spots;
 		FInstancePool Pool;
 		FString Mesh;
-		bool bShadow = true, bAsked = false, bBlends = false;
+		const UStaticMesh* CachedMesh = nullptr;
+		FBox CachedBox = FBox(ForceInit);
+		FVector CachedCenter = FVector::ZeroVector;
+		FVector CachedExtent = FVector::ZeroVector;
+		bool bShadow = true, bAsked = false, bActive = false, bBlends = false;
 	};
+	FPiece* FindPiece(FName Piece);
+	const FPiece* FindPiece(FName Piece) const;
 	float Frame(const FPiece& P, FName Clip, float Time) const;
 	static bool IsGlass(const FPiece& P);
 	static bool CanShrink(const FPiece& P);
 	void Blend(FName Name, FPiece& P);
 	TMap<FName, FPiece> Pieces;
+	TArray<FPiece*> ActivePieces;
+	FName LastPieceName;
+	FPiece* LastPiecePtr = nullptr;
+	const FViewCull* FrameView = nullptr;
 	AActor* Owner = nullptr;
+	/** The same one, to ask whether it's still there. A list can outlive its owner's level: the new cars' painted one is never deleted, and then Owner points at memory that is gone. */
+	TWeakObjectPtr<AActor> OwnerAlive;
 	TSharedPtr<struct FStreamableHandle> Loading;
+	bool bRegistered = false;
+	bool bAllowShadows = true;
+	bool bLastHideEmpty = true;
 };

@@ -41,7 +41,7 @@ def boxes(tri, ids, names):
 
 T, I, N = [], [], []
 for p in doc['places']:
-    if p['role'] not in ('solid', 'gate', 'tank'): continue
+    if p['role'] not in ('solid', 'gate', 'tank') or p['mesh'].startswith('Guide'): continue  # the game adds the guide logs by itself
     if p['mesh'] not in cache: a, b, _ = load(p['mesh']); cache[p['mesh']] = a[np.vstack(b)]
     m = np.array(p['matrix']); t = cache[p['mesh']] @ m[:3, :3].T + m[:3, 3]; T.append(t); I.append(np.full(len(t), len(N))); N.append(title[p['mesh']])
 A, B = boxes(ours['tri'], ours['id'], ours['names']), boxes(np.vstack(T), np.concatenate(I), N); assert A.keys() == B.keys(), A.keys() ^ B.keys()

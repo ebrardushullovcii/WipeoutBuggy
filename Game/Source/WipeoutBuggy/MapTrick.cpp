@@ -1,5 +1,6 @@
 // The shared part of all maps' tricks: the clock of the big event, plain shapes, and handing the car its forces. The guide is docs/map-tricks.md.
 #include "MapTrick.h"
+#include "FrameCost.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
@@ -12,6 +13,7 @@
 #include "RoundGame.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -102,10 +104,12 @@ void FMapTrick::Chests(const FVector2f& At, int32 Count, float Ring, bool bGold)
 	}
 }
 
-void FMapTrick::Put(EToyShape Shape, const FVector& Middle, const FVector& Size, const FLinearColor& Color, const FQuat& Turn, float Glow)
+void FMapTrick::Put(EToyShape Shape, const FVector& Middle, const FVector& Size, const FLinearColor& Color, const FQuat& Turn, float Glow, TOptional<bool> bShadow)
 {
 	const float Look[5] = { Color.R, Color.G, Color.B, Glow, 1.f };
-	Home->Shapes[(int32)Shape].Add(FTransform(Turn, Middle, Size / 100.), Look);
+	const bool bCast = AMapTricks::ShadowMode == 0
+		|| (AMapTricks::ShadowMode == 1 && (bShadow.IsSet() ? bShadow.GetValue() : (Size.GetAbsMin() >= 45. && Size.GetAbsMax() >= 250. && Glow < 1.5f)));
+	(bCast ? Home->Shapes : Home->PlainShapes)[(int32)Shape].Add(FTransform(Turn, Middle, Size / 100.), Look);
 }
 
 UStaticMeshComponent* FMapTrick::Wall(EToyShape Shape, const FVector& Size)
@@ -168,10 +172,26 @@ AMapTricks::AMapTricks()
 	RootComponent->SetMobility(EComponentMobility::Movable);
 }
 
+namespace MapTricksLookup
+{
+	static TWeakObjectPtr<const UWorld> CachedWorld;
+	static TWeakObjectPtr<AMapTricks> CachedActor;
+	static bool bHasCached = false;
+}
+
 AMapTricks* AMapTricks::Get(const UWorld* World)
 {
-	if (World) if (TActorIterator<AMapTricks> It(World); It) return *It;
-	return nullptr;
+	if (!World) return nullptr;
+	if (FViewCull::bWorldFast && MapTricksLookup::bHasCached && MapTricksLookup::CachedWorld.Get() == World)
+	{
+		return MapTricksLookup::CachedActor.Get();
+	}
+	AMapTricks* Found = nullptr;
+	if (TActorIterator<AMapTricks> It(World); It) Found = *It;
+	MapTricksLookup::CachedWorld = World;
+	MapTricksLookup::CachedActor = Found;
+	MapTricksLookup::bHasCached = true;
+	return Found;
 }
 
 bool AMapTricks::IsOn(const UWorld* World, const TCHAR* Map) { return World && ADriveMap::NameOf(World) == FName(Map) && Get(World); }
@@ -184,6 +204,9 @@ FMapTrick* AMapTricks::On(UTunePanel* Panel)
 
 void AMapTricks::Open(FName Map)
 {
+	MapTricksLookup::CachedWorld = GetWorld();
+	MapTricksLookup::CachedActor = this;
+	MapTricksLookup::bHasCached = true;
 	MapName = Map;
 	Plan = FMapTables::Event(Map);
 	for (const FMapTrickMaker* M : FMapTrickMaker::All()) if (Map == M->Map) { Trick = M->Make(); break; }
@@ -194,8 +217,10 @@ void AMapTricks::Open(FName Map)
 		UStaticMesh* Mesh = MeshOf((EToyShape)i);
 		if (!Mesh) continue;
 		Shapes[i].Mesh = FInstancePool::Make(this, Mesh, 5, true);
-		if (Paint) Shapes[i].Mesh->SetMaterial(0, Paint);
+		PlainShapes[i].Mesh = FInstancePool::Make(this, Mesh, 5, false);
+		if (Paint) { Shapes[i].Mesh->SetMaterial(0, Paint); PlainShapes[i].Mesh->SetMaterial(0, Paint); }
 		Meshes.Add(Shapes[i].Mesh);
+		Meshes.Add(PlainShapes[i].Mesh);
 	}
 }
 
@@ -214,6 +239,7 @@ void AMapTricks::HandOver()
 
 void AMapTricks::Tick(float Dt)
 {
+	const FFrameCost::FScope Cost(FFrameCost::MapExtras);
 	Super::Tick(Dt);
 	if (!Trick) return;
 	if (!Round) if (TActorIterator<ARoundGame> It(GetWorld()); It) { Round = *It; AddTickPrerequisiteActor(Round); }
@@ -235,8 +261,10 @@ void AMapTricks::Tick(float Dt)
 	HandOver();
 
 	for (FInstancePool& P : Shapes) P.Begin();
+	for (FInstancePool& P : PlainShapes) P.Begin();
 	Trick->Draw();
 	for (FInstancePool& P : Shapes) P.End();
+	for (FInstancePool& P : PlainShapes) P.End();
 }
 
 void AMapTricks::Run(float Dt)

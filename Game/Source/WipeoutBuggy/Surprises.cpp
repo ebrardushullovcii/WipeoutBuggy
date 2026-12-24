@@ -6,12 +6,39 @@
 #include "LootField.h"
 #include "MovingWater.h"
 #include "RoundGame.h"
+#include "ViewCull.h"
 
-ASurprises::ASurprises() { RootComponent = CreateDefaultSubobject<USceneComponent>("Root"); }
+namespace SurprisesLookup
+{
+	static TWeakObjectPtr<ASurprises> LastActor;
+	static TWeakObjectPtr<const ARoundGame> MissGame;
+	static uint64 MissFrame = 0;
+}
+
+ASurprises::ASurprises()
+{
+	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	SurprisesLookup::MissGame.Reset();
+}
 
 ASurprises* ASurprises::Of(const ARoundGame* Game)
 {
-	if (Game) for (TActorIterator<ASurprises> It(Game->GetWorld()); It; ++It) if (It->Round.Get() == Game) return *It;
+	if (!Game) return nullptr;
+	if (FViewCull::bWorldFast)
+	{
+		if (ASurprises* Cached = SurprisesLookup::LastActor.Get(); Cached && Cached->Round.Get() == Game) return Cached;
+		if (SurprisesLookup::MissFrame == GFrameCounter && SurprisesLookup::MissGame.Get() == Game) return nullptr;
+	}
+	for (TActorIterator<ASurprises> It(Game->GetWorld()); It; ++It)
+	{
+		if (It->Round.Get() == Game)
+		{
+			SurprisesLookup::LastActor = *It;
+			return *It;
+		}
+	}
+	SurprisesLookup::MissGame = Game;
+	SurprisesLookup::MissFrame = GFrameCounter;
 	return nullptr;
 }
 

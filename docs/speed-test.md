@@ -146,6 +146,14 @@ If a map level (`Redwater` or `Dam`) is not cooked/built yet in a given build, t
 .\WipeoutBuggy.exe -SpeedTest=crowds -SpeedTag=crowds -SpeedSeconds=20 "-ExecCmds=t.MaxFPS 0, r.VSync 0"
 ```
 
+### A crowd right around the car: what grows faster than its number
+
+`packed_0`, `packed_100`, `packed_200` and `packed_400` are one late wave on the coast with 614 surfers, 30 towers and six super weapons. Only the number of surfers within 15 m of the car changes. Whoever dies or falls behind is put next to the car again, and they take so many hits that few die. So this is worse than a real wave, and good for finding what gets out of hand. `packed_200_chain` adds the Chain reaction, where beaten surfers explode. Then thousands lie around, so don't compare it with the others.
+
+```powershell
+.\WipeoutBuggy.exe -SpeedTest=packed -SpeedTag=packed -SpeedSeconds=20 "-ExecCmds=t.MaxFPS 0, r.VSync 0"
+```
+
 ### What every scene reports
 
 Measured the same way as `ARoundTest::Crowd` (`FApp::GetDeltaTime()`, `GGameThreadTime`, `GRenderThreadTime`, `RHIGetGPUFrameCycles()`, plus `ACrowd::MoveMs` and `DrawMs`):
@@ -183,6 +191,39 @@ Run a subset of scenes (separated by `+`), or override the measured length per s
 ```powershell
 .\WipeoutBuggy.exe -SpeedTest=coast_wave+towers_35+merged_crowd -SpeedTag=quick -SpeedSeconds=10
 ```
+
+### Which models cost the most (also without a graphics card)
+
+Add `-SpeedPieces` to see, model by model, how many are really shown, how many triangles they bring, how many shadow triangles, and how much of the picture they'd cover if nothing stood in front of them:
+
+```powershell
+.\WipeoutBuggy.exe -SpeedTest=merged_crowd -SpeedTag=pieces -SpeedPieces
+```
+
+It writes `Saved/SpeedTests/pieces-merged_crowd-pieces.csv`, the most triangles first. The map itself isn't in it, because Unreal picks its triangles by itself (Nanite). Don't compare frame rates from such a run, because the counting takes time.
+
+For two pictures of the same moment, before and after a switch, add `-SpeedPieces -SpeedPicture=<file.png> -SpeedPair=LightShapes+LightTornado`. The world stops there, so nothing but the switch is different. It saves `<file>-LightShapes-0.png` and `-1.png` (the switch's first and second choice), and so on, and then closes the game.
+
+What it found on 24 December, with `LightShapes` off and on:
+
+| `merged_crowd` | Unreal's own balls | Lighter balls |
+|---|---:|---:|
+| Triangles in the picture, without the map | 1,580,000 | 810,000 |
+| Of that balls | 743,000 (about 770 balls) | 112,000 |
+
+With `LightTornado` on as well, the towers' tornadoes are one piece each instead of 26 balls. What they'd cover together goes from about 6 whole pictures to about 2, and another 100,000 triangles go.
+
+### What casts a shadow (also without a graphics card)
+
+Add `-ShadowReport` for a list of everything that casts a shadow while the test runs. It writes `Saved/SpeedTests/<tag>-<scene>-shadows.csv`, the most draw orders first, with these columns next to the usual ones:
+
+- **ShadowCache and MaterialsThatMove**: if a model's material moves its points, its shadow is drawn anew in every picture.
+- **MovedComponents**: how many really changed their place since the picture before. **MarkedAsMoving**: how many groups Unreal treats that way anyway.
+- **OrdersTooSmall**: already left out by Unreal (`r.Shadow.RadiusThreshold`). **OrdersTooSmallAlone**: only there because small parts lie in one group, and Unreal looks at the box around the whole group.
+
+The log gets every light with it. `"-ShadowReportThen=r.MeshDrawCommands.LogDynamicInstancingStats 1"` also logs how many draw orders each step really gets, shadows included, after equal ones were joined. That's the exact number, `RHI/DrawCalls` isn't.
+
+A second list, `<tag>-<scene>-drawn.csv`, has everything that was in the picture, with a shadow or not. **MotionOrdersThoughStill** counts what Unreal draws as moving although it stands still, like plants in the wind.
 
 ### In `Build.ps1` / `Version.ps1` (automatic version comparison)
 

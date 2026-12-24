@@ -38,8 +38,10 @@ void URaceSound::Begin(ARaceDirector* InRace)
 		if (!S) continue;
 		Motor.Last().File = Name;
 		if (!GEngine || !GEngine->UseSound()) continue;
-		S->Files[0]->bLooping = true;
-		Motors.Last() = UGameplayStatics::SpawnSoundAttached(S->Files[0], X.Rival->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true, 0.01f, 1.f, FMath::FRandRange(0.f, 3.5f), Near);
+		USoundWave* Wave = LoadedFile(*S, 0);
+		if (!Wave) continue;
+		Wave->bLooping = true;
+		Motors.Last() = UGameplayStatics::SpawnSoundAttached(Wave, X.Rival->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true, 0.01f, 1.f, FMath::FRandRange(0.f, 3.5f), Near);
 	}
 }
 
@@ -108,7 +110,7 @@ void URaceSound::FollowRace(float Dt)
 	Loop2("music_race", bRace ? 1.f : 0.f, FinalPitch, Dt, bRace ? 100.f : 6.f);
 	Loop2("race_final_loop", bRace && Final > 2.667f ? 1.f : 0.f, FinalPitch, Dt, 100.f);
 	Loop2("music_title", DoneFor > 4.f ? 0.8f : 0.f, 1.f, Dt, 1.f);
-	Loop2("beach_loop", 0.7f, 1.f, Dt, 1.f);
+	Surroundings(0.7f, Dt);
 	if (!Me) return;
 
 	// ---- The crowds at the start and the finish
@@ -149,6 +151,6 @@ void URaceSound::FollowRace(float Dt)
 
 void URaceSound::Tones(TArray<FTone>& Out) const
 {
-	for (const TPair<FName, float>& L : LoopLevel) if (L.Value > 0.001f) Out.Add({ L.Key.ToString(), L.Value, LoopPitch.FindRef(L.Key), 0.f });
+	for (const TPair<FName, FSound>& L : All) if (L.Value.Level > 0.001f) Out.Add({ L.Key.ToString(), L.Value.Level, LoopPitch.FindRef(L.Key), 0.f });
 	for (int32 i = 0; i < Motor.Num(); ++i) if (Motor[i].Volume > 0.004f) { FTone T = Motor[i]; T.File += FString::Printf(TEXT("#%d"), i); Out.Add(T); }
 }

@@ -1,7 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CrowdFast.h"
 #include "CrowdLookups.h"
+#include "FightBeat.h"
 #include "FreshBosses.h"
 #include "GameData.h"
 #include "GameFramework/Actor.h"
@@ -233,6 +235,8 @@ struct FSurfer
 	/** How much harder hits land while it is pulled down. */
 	float DownTaken = 1.f;
 	FBossState Boss;
+	/** For the pictures between two steps, see FightBeat.h. */
+	FSurferGlide Glide;
 
 	FVector2f Flat() const { return FVector2f(Pos.X, Pos.Y); }
 };
@@ -249,8 +253,10 @@ public:
 	void Clear();
 
 	FSurfer& Spawn(FName Enemy, int32 Road, float Along, float Off, float HealthScale, float HitScale);
-	/** Moves everyone. Called by the round, so pausing stops them. */
-	void Advance(float Dt);
+	/** The clock runs in every picture, also when nobody moves in it. */
+	void PassTime(float Dt) { Now += Dt; }
+	/** Moves everyone whose turn it is, see FightBeat.h. Called by the round, so pausing stops them. */
+	void Advance();
 	/** Fills the instanced meshes. Runs while paused too, so the camera can fly around. */
 	void Draw(float Dt);
 
@@ -384,7 +390,22 @@ public:
 	bool Stiff(const FSurfer& S) const { return Now < S.FrozenUntil && !(S.StopClip >= ESurferClip::Lick && S.StopClip <= ESurferClip::LickFree && Has(S, S.StopClip)); }
 	/** How icy they look, 0 to 1. */
 	float Icy(const FSurfer& S) const;
-	const FSurfer* Boss() const { return Surfers.FindByPredicate([](const FSurfer& S) { return S.Info->bBoss && !S.bDead; }); }
+	const FSurfer* Boss() const
+	{
+		for (const int32 Idx : Bosses)
+		{
+			if (Surfers.IsValidIndex(Idx) && !Surfers[Idx].bDead && Surfers[Idx].Info->bBoss) return &Surfers[Idx];
+		}
+		return nullptr;
+	}
+	const TArray<int32>& BossIndices() const { return Bosses; }
+	/** F1 "What costs speed": skip shadows on 3-LOD enemies past 60 m and on hats/shirts/gear drawn atop shadowed surfers. */
+	static inline bool bTrimExtraShadows = true;
+	void SyncExtraShadows();
+	/** One simple mesh per kind of surfer casts the shadow for all its looks and levels, instead of up to 18 (F1, "Light & shadows"). */
+	static inline bool bShadowStandIns = false;
+	void SyncShadowStandIns();
+	void TrackExtraShadow(UInstancedStaticMeshComponent* Comp) { if (Comp) ExtraShadowPools.Add(Comp); }
 
 	template <class F> void Near(const FVector2f& At, float Radius, F&& Do)
 	{
@@ -415,6 +436,12 @@ public:
 		// So wide (or so few alive) that asking everyone is quicker than looking into every cell.
 		for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
 			if (!Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+	}
+	/** The first few that Gather() would find, without looking at the rest. In a thick crowd that's three instead of a hundred. */
+	void GatherFirst(const FVector2f& At, float Radius, int32 Most, int32 Except, TArray<FSurfer*, TInlineAllocator<8>>& Out)
+	{
+		Out.Reset();
+		if (Most > 0) AnyNear(At, Radius, [&](const FSurfer& S) { if (S.Id != Except) Out.Add(const_cast<FSurfer*>(&S)); return Out.Num() >= Most; });
 	}
 	/** Same as Near(), but stops as soon as Match(S) returns true. */
 	template <class F> bool AnyNear(const FVector2f& At, float Radius, F&& Match) const
@@ -528,9 +555,10 @@ public:
 	float Ground(const FVector2f& At, float FromZ);
 
 private:
+	friend struct FCrowdFast;
 	static int32 CellOf(float V) { return FCrowdCells<300>::Of(V); }
 	void FillCells();
-	void Move(FSurfer& S, float Dt);
+	void Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway = nullptr);
 	// ---- away from the roads, in CrowdWalk.cpp
 	struct FPlan { int32 Left = 0, Gate = INDEX_NONE; double Until = 0; bool bFree = false; float LeaveAt = 0.f; };
 	TMap<FString, FPlan> Plans;
@@ -603,12 +631,17 @@ private:
 
 	struct FClip { float Start = 0, Count = 1, Fps = 24; bool bLoop = true, bReal = false; };
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> ExtraShadowPools;
 	/** The beach ball that surfers get stuffed into. It follows the same bones. */
 	FInstancePool Suit;
 	/** Wet socks, notes and spines from the car's effects, on the same bones as well. */
 	FInstancePool WornBits[5];
 	/** A sandwich, a bitten one and a hard hat, each in three levels of detail. */
 	FInstancePool PropBits[3][3];
+	/** Optional Question-2 stand-in pools (lazy-created only when enabled in F1 / SpeedCompare). */
+	FInstancePool StandInBlobs;
+	FInstancePool StandInCards;
+	void EnsureStandInPools();
 	/** Every look is its own set of up to four meshes, from close up to far away. */
 	struct FLook { FInstancePool Pools[4]; };
 	/** One sort of enemy. All its looks share one skeleton and all clips. */
@@ -617,6 +650,7 @@ private:
 		FName Name;
 		TArray<FString> LookNames;
 		TArray<FLook> Looks;
+		FInstancePool Shade; // the simple mesh that only casts shadows, see bShadowStandIns
 		FClip Clips[(int32)ESurferClip::Num];
 		TArray<FTransform> Hats; // where a hat sits in every frame, for the bosses
 		FInstancePool Kit[5]; // Tank Topps's shirt from close up to far away, the captain's gear and the shrunk shirt, on the same bones
@@ -641,6 +675,7 @@ private:
 	/** The widest one alive, without bosses. Those have their own short list, so one of them doesn't make everybody search far around. */
 	float Widest = 1.f;
 	TArray<int32> Bosses;
+	bool bHasDyingBoss = false;
 
 	ARoundGame* Round = nullptr;
 	const FRoadMap* Map = nullptr;
@@ -656,6 +691,10 @@ private:
 	mutable bool bTowersDirty = true;
 	FGroundHeights Heights;
 	TSet<int32> TakenSlots;
+	TArray<FCrowdFast::FSepItem> SepScratch;
+	TArray<FVector2f> AwayScratch;
+	TArray<uint8> SerialScratch;
+	TArray<FCrowdFast::FDrawPrep> DrawScratch;
 	double Now = 0;
 	int32 NextId = 1, AliveCount = 0, Swinging = 0;
 	FRandomStream Dice;
