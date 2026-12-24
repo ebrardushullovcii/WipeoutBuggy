@@ -60,6 +60,7 @@ struct FBuggyState
 	int32 GroundedWheels = 0;
 	bool bBoosting = false;
 	bool bDrifting = false;
+	bool bSpinning = false;
 	uint32 Steps = 0;
 };
 

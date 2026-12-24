@@ -69,6 +69,9 @@ public:
 	void WipeOutPlayer();
 	/** From the F1 menu, all as shares of normal. */
 	static inline float RivalSpeed = 1.f, RivalFight = 1.f, RivalMistakes = 1.f, CatchUp = 1.f, BoxWait = 1.f;
+	/** Backing out of trouble and when the rescue steps in, also in the F1 menu. */
+	static inline bool bRivalBackOut = true;
+	static inline float BackOutSeconds = 0.7f, StuckSeconds = 3.f;
 	static inline int32 RivalCount = 7;
 	/** Off for tests: nobody slows down for anything. */
 	static inline bool bBrakes = true;

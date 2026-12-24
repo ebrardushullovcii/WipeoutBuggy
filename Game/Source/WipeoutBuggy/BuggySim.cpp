@@ -58,6 +58,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 {
 	++State.Steps;
 	SpinTime = FMath::Max(SpinTime - Dt, 0.f);
+	State.bSpinning = SpinTime > 0.f;
 	const FBuggyInput In = SpinTime > 0.f ? FBuggyInput() : Given;
 	const FQuat Rot = Body.R();
 	const FVector Pos = Body.X();
