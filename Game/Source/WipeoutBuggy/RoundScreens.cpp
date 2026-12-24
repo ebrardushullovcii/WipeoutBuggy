@@ -64,6 +64,10 @@ namespace
 	FMiniMap MiniNow = { TEXT("minimap-base"), 1.3f, 111.f, .651f };
 	/** Whoever is beyond the edge of the small map stays at its edge. */
 	FVector2f MapDot(FVector2f World) { return FVector2f(FMath::Clamp((World.X / 100.f - MiniNow.X) * MiniNow.Scale + 175.f, 14.f, 336.f), FMath::Clamp((World.Y / 100.f + MiniNow.Y) * MiniNow.Scale + 145.5f, 14.f, 277.f)); }
+	/** Dustin's mark on the small map. No crowd, chest or tower has this pink. */
+	const FLinearColor DustinPink = Hex(0xFF2E7E);
+	/** His picture, or a star until it is imported. */
+	const TCHAR* DustinIcon() { static const bool bHas = FPackageName::DoesPackageExist(TEXT("/Game/Art/Screens/dustin")); return bHas ? TEXT("dustin") : TEXT("chest"); }
 	/** "Kiln Bend road opens", but "King's Road opens". */
 	FString RoadOpens(const FString& Name) { return Name + (Name.EndsWith(TEXT("Road")) ? TEXT(" opens") : TEXT(" road opens")); }
 	int32 NextTier(const ATowerActor& T, int32 Path) { return T.CanUpgrade(Path) ? T.Tier[Path] + 1 : 0; }
@@ -324,7 +328,9 @@ void SRoundScreens::WaveSign(const FPainter& P) const
 {
 	const FVector2f At(30, 28);
 	const bool bReady = Round->GetPhase() == ERoundPhase::Ready;
-	const int32 Left = Round->SurfersLeft();
+	// How long until the next one comes by itself. Right after a wave the good news goes first.
+	const bool bCounts = bReady && FNonstop::Runs(*Round) && !(Round->Wave() && Now - PhaseAt < 1.4);
+	const int32 Left = bCounts ? FMath::CeilToInt(Round->Nonstop.Left()) : Round->SurfersLeft();
 	const bool bExtra = Round->IsEndless();
 	P.Plate(bExtra ? EPlate::Teal : EPlate::Red, At, { 428, 134 });
 	P.Text(bExtra ? TEXT("ENDLESS") : TEXT("WAVE"), At + FVector2f(24, 15), EFont::ExtraBold, 26);
@@ -334,9 +340,9 @@ void SRoundScreens::WaveSign(const FPainter& P) const
 	P.Fill(At + FVector2f(167, 10), { 5, 114 }, Cream);
 	P.Fill(At + FVector2f(172, 10), { 246, 114 }, Navy, 9);
 	P.Image(TEXT("enemy-surfer"), At + FVector2f(182, 14), { 78, 78 });
-	if (bReady) P.Text(Round->Wave() ? TEXT("CLEAR!") : TEXT("READY?"), At + FVector2f(264, 34), EFont::Sign, 32);
-	else { P.Text(Number(Left), At + FVector2f(266, 10), EFont::Black, 58); P.Text(TEXT("LEFT"), At + FVector2f(266, 66), EFont::ExtraBold, 24); }
-	P.Bar(At + FVector2f(184, 101), { 220, 12 }, bReady ? 0.f : (float)Left / FMath::Max(Round->SurfersInWave(), 1), Mustard);
+	if (bReady && !bCounts) P.Text(Round->Wave() ? TEXT("CLEAR!") : TEXT("READY?"), At + FVector2f(264, 34), EFont::Sign, 32);
+	else { P.Text(Number(Left), At + FVector2f(266, 10), EFont::Black, 58); P.Text(bCounts ? TEXT("SECONDS") : TEXT("LEFT"), At + FVector2f(266, 66), EFont::ExtraBold, 24); }
+	P.Bar(At + FVector2f(184, 101), { 220, 12 }, bCounts ? Round->Nonstop.Share() : bReady ? 0.f : (float)Left / FMath::Max(Round->SurfersInWave(), 1), Mustard);
 }
 
 void SRoundScreens::TankBar(const FPainter& P0) const
@@ -417,6 +423,16 @@ void SRoundScreens::Minimap(const FPainter& P) const
 		P.Line(TArray<FVector2f>{ D + FVector2f(0, -R), D + FVector2f(R, 0), D + FVector2f(0, R), D + FVector2f(-R, 0), D + FVector2f(0, -R) }, Cream, 9.f);
 		P.Line(TArray<FVector2f>{ D + FVector2f(0, -R), D + FVector2f(R, 0), D + FVector2f(0, R), D + FVector2f(-R, 0), D + FVector2f(0, -R) }, C.bGold ? Mustard : Purple, 5.f);
 		P.Fill(D - FVector2f(5, 5), { 10, 10 }, C.bGold ? Mustard : Purple, 2);
+	}
+	// Dustin, the one who sucks in all XP: hot pink with a star. While he does, every star on its way to him is a dot.
+	if (const ASurprises* S = ASurprises::Of(Round))
+	{
+		S->Dustin.EachStar([&](const FVector& Star) { P.Circle(At + MapDot(FVector2f(Star.X, Star.Y)), 3.f, Mustard, 0); });
+		if (S->Dustin.IsWaiting())
+		{
+			const FVector2f D = At + MapDot(FVector2f(S->Dustin.Where().X, S->Dustin.Where().Y));
+			P.Circle(D, 14.f * Pulse, Cream, 0); P.Circle(D, 11.5f * Pulse, DustinPink, 0); P.Star(D, 9.f * Pulse, Mustard);
+		}
 	}
 	const FVector2f Tk = At + MapDot(M.Tank);
 	P.Circle(Tk, 16, Ink); P.Circle(Tk, 12.5f, Water, 0); P.Line(TArray<FVector2f>{ Tk + FVector2f(0, -8), Tk + FVector2f(4.5f, 0), Tk + FVector2f(0, 4), Tk + FVector2f(-4.5f, 0), Tk + FVector2f(0, -8) }, Cream, 3);
@@ -683,6 +699,8 @@ void SRoundScreens::Edges(const FPainter& P) const
 	}
 	// The chest that runs away has no arrow, unless the F1 menu wants one.
 	if (FVector Runner; ASurprises::Arrow(Round, Runner)) Point(Runner, TEXT("edge-loot"), TEXT("chest"), 0, ASurprises::ArrowText(Round), 2, false);
+	if (const ASurprises* S = ASurprises::Of(Round); S && FDustin::bArrow && S->Dustin.IsWaiting())
+		Point(S->Dustin.Where(), TEXT("edge-loot"), DustinIcon(), 0, FString::Printf(TEXT("%d s"), FMath::CeilToInt(S->Dustin.SecondsLeft())), 2, false);
 	{
 		// The circle around the tank in eight: on each side, the group that is closest to it. Whoever is near the car is in plain sight, and spotting those who are after the car is up to you.
 		struct FSide { float Front = MAX_flt; FVector2f Sum = FVector2f::ZeroVector; int32 N = 0; } Sides[8];
@@ -786,7 +804,7 @@ void SRoundScreens::Story(const FPainter& P) const
 	const FWaveStory& S = Round->LastWave();
 	const float T = Round->Crowd()->Clock() - Round->News.WaveCleared;
 	if (!bStoryShown || !S.Wave || S.Best.IsNone() || Round->GetPhase() != ERoundPhase::Ready || T < .6f || T > 14.f) return;
-	const float In = EaseOut((T - .6f) / .35f), Out = FMath::Clamp((14.f - T) / .4f, 0.f, 1.f);
+	const float In = EaseOut((T - .6f) / .35f), Out = FMath::Clamp((FNonstop::Runs(*Round) ? FMath::Min(14.f - T, Round->Nonstop.Left()) : 14.f - T) / .4f, 0.f, 1.f); // away before the next wave's own sign comes down
 	const FString Bad = S.Worst.IsNone() ? FString(TEXT("Nobody got to the tank!")) : FString::Printf(TEXT("%s did %d%% of the damage"), *Many(S.Worst), FMath::RoundToInt(S.WorstShare * 100));
 	const FString Good = FString::Printf(TEXT("%s helped most"), *Round->NameOf(S));
 	const float Wide = FMath::Clamp(FMath::Max(Measure(Bad, Font(EFont::Bold, 28)).X, Measure(Good, Font(EFont::Bold, 28)).X) + 116.f, 380.f, 640.f);
@@ -858,12 +876,15 @@ void SRoundScreens::Banner(const FPainter& P) const
 	};
 	if (Round->GetPhase() == ERoundPhase::Ready)
 	{
+		const bool bComes = FNonstop::Runs(*Round);
+		const int32 In = FMath::CeilToInt(Round->Nonstop.Left());
 		if (SignSize < .5f)
 		{
 			// One slim line under the tank's bar: the key, the wave and who is coming.
 			const FPainter Q = P.Faded(1.f - SignSize * 2.f);
-			const FString Name = FString::Printf(TEXT("Wave %d"), Info->Number);
-			const float KW = FPainter::KeyWidth(KeyStart, P.bPad), NW = Measure(Name, Font(EFont::Sign, 28)).X;
+			const FString Name = bComes ? FString::Printf(TEXT("Wave %d in %d"), Info->Number, In) : FString::Printf(TEXT("Wave %d"), Info->Number);
+			// The line keeps its width while it counts down.
+			const float KW = FPainter::KeyWidth(KeyStart, P.bPad), NW = Measure(bComes ? FString::Printf(TEXT("Wave %d in 00"), Info->Number) : Name, Font(EFont::Sign, 28)).X;
 			float CW = -16.f; for (const auto& C : Coming) CW += 40 + 16 + (C.Value ? 8 + Measure(FString::Printf(TEXT("×%d"), C.Value), Font(EFont::Black, 28)).X : 0.f);
 			const float Flag = bOpens ? 48.f : 0.f, All4 = 18 + KW + 16 + NW + 20 + CW + Flag + 22;
 			const FVector2f At(W * .5f - All4 * .5f, Round->TankLook() >= 2 ? 232.f : 160.f);
@@ -890,7 +911,7 @@ void SRoundScreens::Banner(const FPainter& P) const
 		}
 		const float More = Coming.Num() > 1 ? 58.f : 0.f; // several kinds get a row of their own
 		Q.Plate(EPlate::Navy, At, { 560, 226 + More });
-		Q.Text(FString::Printf(TEXT("Wave %d is waiting"), Info->Number), At + FVector2f(26, 14), EFont::Sign, 38);
+		Q.Text(bComes ? FString::Printf(TEXT("Wave %d in %d"), Info->Number, In) : FString::Printf(TEXT("Wave %d is waiting"), Info->Number), At + FVector2f(26, 14), EFont::Sign, 38);
 		const float Row = Chips(Q, At + FVector2f(26, 62), 62, More > 0.f ? 34 : 38, 22, false);
 		const float CW = More > 0.f ? -96.f : Row - 70.f;
 		// The theme starts right after the count and shrinks if it is long.
@@ -898,16 +919,16 @@ void SRoundScreens::Banner(const FPainter& P) const
 		const float Room = 560.f - 96.f - CW - 52.f - (bOpens ? 60.f : 0.f), Px = FMath::Min(26.f, 26.f * Room / FMath::Max(Measure(Theme, Font(EFont::Sign, 26)).X, 1.f));
 		RoadLine(Q, At + FVector2f(96.f + CW + 26.f + (Measure(Theme, Font(EFont::Sign, Px)).X + (bOpens ? 60.f : 0.f)) * .5f, 90.f + More * 1.05f - Px * .5f), Px, 40);
 		const float KW = Q.Key(KeyStart, At + FVector2f(26, 154 + More));
-		Q.Text(TEXT("Bring them on"), At + FVector2f(42 + KW, 157 + More), EFont::Bold, 30);
+		Q.Text(bComes ? TEXT("Don't wait, bring them on") : TEXT("Bring them on"), At + FVector2f(42 + KW, 157 + More), EFont::Bold, 30);
 		// The next boss is on the sign from the first wave on, so there is time to get ready.
 		if (bBossShown)
 			for (const TPair<FName, int32>& Boss : BossesIn(All)) if (Boss.Value >= Info->Number)
 			{
-				const int32 In = Boss.Value - Info->Number;
+				const int32 Later = Boss.Value - Info->Number;
 				const FVector2f Sign2 = At + FVector2f(0, 238 + More);
 				if (Round->Wave() == 0 && !Round->HasSetup()) break; // that place is taken in a quick test
-				Q.Plate(In ? EPlate::Navy : EPlate::Red, Sign2, { 560, 122 });
-				BossLine(Q, Sign2 + FVector2f(22, 20), 512, Boss.Key, In == 0 ? FString(TEXT("Now!")) : In == 1 ? FString(TEXT("Next wave")) : FString::Printf(TEXT("Wave %d"), Boss.Value));
+				Q.Plate(Later ? EPlate::Navy : EPlate::Red, Sign2, { 560, 122 });
+				BossLine(Q, Sign2 + FVector2f(22, 20), 512, Boss.Key, Later == 0 ? FString(TEXT("Now!")) : Later == 1 ? FString(TEXT("Next wave")) : FString::Printf(TEXT("Wave %d"), Boss.Value));
 				break;
 			}
 		P.Layer = Q.Layer;

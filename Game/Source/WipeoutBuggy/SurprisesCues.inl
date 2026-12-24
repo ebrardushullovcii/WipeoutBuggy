@@ -10,3 +10,6 @@
 { "InspectionWhistle", { { TEXT("lifeguard_whistle"), 1.f, 1.1f } } }, { "InspectionHat", { { TEXT("tough_hit_pot"), 1.f, 1.3f, 0.f, .6f } } },
 { "BurpRumble", { { TEXT("whirlpool_burp"), 1.f, .6f } } }, { "Burp", { { TEXT("king_burp"), 1.f, 1.1f }, { TEXT("whale_fall"), .5f, 1.2f, .5f, .6f } } },
 { "BurpPiano", { { TEXT("whale_flop") }, { TEXT("pinball_bumper"), 1.f, .5f } } }, { "BurpMetal", { { TEXT("tough_off"), 1.f, .7f } } }, { "BurpSoft", { { TEXT("bag_lands"), 1.f, .8f } } },
+// Dustin. The vacuum itself is a loop of the arsenal, "mother_vacuum_loop". art/finds/dustin/README.md says what each moment should sound like.
+{ "DustinHere", { { TEXT("chest_appear"), 1.f, 1.3f } } }, { "DustinLands", { { TEXT("rubber_boing"), 1.f, .7f }, { TEXT("loot_drop"), 1.f, 1.2f, 0.f, .7f } } }, { "DustinHop", { { TEXT("rubber_boing"), 1.f, 1.2f }, { TEXT("xp_large"), 1.f, 1.f, .1f } } },
+{ "DustinGulp", { { TEXT("xp_small") } } }, { "DustinBurp", { { TEXT("gulp_burp"), 1.f, 1.15f } } }, { "DustinFlies", { { TEXT("rubber_deflate"), 1.f, 1.1f } } },
