@@ -18,7 +18,6 @@
 #include "MovingWater.h"
 #include "RoundGame.h"
 #include "SmallSurprises.h"
-#include "SpeedSwitches.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "TowerActor.h"
@@ -1395,7 +1394,7 @@ void ACrowd::Draw(float Dt)
 		const FTransform Tf(Turn * Art, At, FVector(S.Size));
 		const FTransform Was(Turn * Art, bStill ? At : At - (S.Pos - S.Was), FVector(S.Size));
 
-		const float Far = FVector::Dist(Eye, Special.SeenAt(S)) / (FMath::Clamp(K.Wide, 0.7f, 1.8f) * FSpeedSwitches::CrowdNear);
+		const float Far = FVector::Dist(Eye, Special.SeenAt(S)) / FMath::Clamp(K.Wide, 0.7f, 1.8f);
 		int32 L = Far < 1200.f ? 0 : Far < 3000.f ? 1 : Far < 6000.f ? 2 : 3;
 		FInstancePool* Pools = K.Looks[FMath::Min(S.Model, K.Looks.Num() - 1)].Pools;
 		while (L > 0 && !Pools[L].Mesh) --L;

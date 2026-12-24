@@ -3,7 +3,6 @@
 #include "MapActors.h"
 #include "RoundController.h"
 #include "SpeedTest.h"
-#include "TowerParts.h"
 #include "TunePanel.h"
 #include "RenderTimer.h"
 
@@ -54,7 +53,6 @@ namespace SpeedTestPage
 
 		P.Switch(TEXT("Show where the time goes"), "SpeedCost", [] { return bShowCost; }, [](bool b) { bShowCost = b; }).EveryCar();
 		Panel.EveryFrame([Me](float Dt) { ShowCost(*Me, Dt); });
-		P.Switch(TEXT("Same tower parts are drawn as one group"), "SpeedTowerGroups", [] { return FTowerPart::bGroups; }, [](bool b) { FTowerPart::bGroups = b; }).Starts(1).EveryCar();
 
 		for (const ASpeedTest::FSceneInfo& S : ASpeedTest::Scenes())
 		{

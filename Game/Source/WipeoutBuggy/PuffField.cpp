@@ -1,7 +1,6 @@
 #include "PuffField.h"
 #include "BuggyTuning.h"
 #include "FrameCost.h"
-#include "InstancePool.h"
 
 UPuffField::UPuffField()
 {
@@ -71,5 +70,5 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 		Looks.Append({ P.Color.R, P.Color.G, P.Color.B, P.Glow, P.Solid < 1.f ? P.Solid * FMath::Square(1.f - A) : 1.f });
 	}
 	if (Used) SetCustomData(0, Used - 1, Looks, false);
-	BatchUpdateInstancesTransforms(0, Where, true, FInstancePool::bRebuild, true);
+	BatchUpdateInstancesTransforms(0, Where, true, true, true);
 }

@@ -415,7 +415,7 @@ bool UPlayLog::IsHarmless(const FString& Page)
 {
 	using namespace PlayLines;
 	// Looks, sound and tests. Everything else can change how a round goes.
-	static const TSet<FString> Names = { TEXT("Camera"), TEXT("World"), TEXT("Desert"), TEXT("Maps"), TEXT("Strips"), TEXT("Every strip"), TEXT("Animals"), TEXT("Beside the road"), TEXT("Weapon sizes"), TEXT("Sound"), TEXT("Speed test"), TEXT("What costs speed"), TEXT("Your rounds"), TEXT("Problems"), TEXT("Saved round") };
+	static const TSet<FString> Names = { TEXT("Camera"), TEXT("World"), TEXT("Desert"), TEXT("Maps"), TEXT("Strips"), TEXT("Every strip"), TEXT("Animals"), TEXT("Beside the road"), TEXT("Weapon sizes"), TEXT("Sound"), TEXT("Speed test"), TEXT("Your rounds"), TEXT("Problems"), TEXT("Saved round") };
 	return Names.Contains(Page);
 }
 

@@ -5,7 +5,6 @@
 #include "FxField.h"
 #include "RoundGame.h"
 #include "ShoreKit.h"
-#include "TowerParts.h"
 
 namespace
 {
@@ -230,7 +229,7 @@ private:
 		const int32 Tiers = O.Index * 100 + O.Tier[0] * 10 + O.Tier[1];
 		if (const double* Is = Roofs.Find(Tiers)) return *Is;
 		double Top = O.GetActorLocation().Z + 400.;
-		for (const ATowerActor::FPiece& P : O.Pieces) if (P.Part->GetStaticMesh() && P.Part->IsVisible()) Top = FMath::Max(Top, P.Part->GetBounds().GetBox().Max.Z);
+		for (const ATowerActor::FPiece& P : O.Pieces) if (const UPrimitiveComponent* X = Cast<UPrimitiveComponent>(P.Part.Get()); X && X->IsVisible()) Top = FMath::Max(Top, X->Bounds.Origin.Z + X->Bounds.BoxExtent.Z);
 		return Roofs.Add(Tiers, Top);
 	}
 

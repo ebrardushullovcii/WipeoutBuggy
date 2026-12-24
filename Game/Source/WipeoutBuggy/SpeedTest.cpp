@@ -18,7 +18,6 @@
 #include "RenderTimer.h"
 #include "RoundController.h"
 #include "RoundGame.h"
-#include "SpeedSwitches.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "TowerActor.h"
@@ -338,7 +337,6 @@ void ASpeedTest::Tick(float Dt)
 		CrowdDrawSum += Round->Crowd()->DrawMs;
 		FCosts& C = Costs.AddDefaulted_GetRef();
 		for (int32 i = 0; i < FFrameCost::Num; ++i) C.Ms[i] = float(FFrameCost::Last[i]);
-		if (FSpeedSwitches::IsComparing()) FSpeedSwitches::CompareFrame(Clock - Warmup, FrameMs.Last(), GameMs.Last(), RenderMs.Last(), GpuMs.Last());
 	}
 	Round->Crowd()->MoveMs = Round->Crowd()->DrawMs = 0.0;
 
@@ -353,7 +351,6 @@ void ASpeedTest::Tick(float Dt)
 
 	if (Clock < Warmup + Measure) return;
 
-	FSpeedSwitches::EndCompare(Session.Tag);
 	RecordScene(*Scene);
 	++Session.Index;
 	bSceneReady = false;
@@ -577,7 +574,6 @@ void ASpeedTest::SetupScene(const FSceneInfo& Scene)
 	LastSay = -10.f;
 	Warmup = 3.f;
 	Measure = Session.MeasureSeconds;
-	if (Session.bExitWhenDone && FSpeedSwitches::StartCompare(Scene.Name.ToString())) Measure = FSpeedSwitches::CompareSeconds();
 	CrowdMoveSum = CrowdDrawSum = 0.0;
 	Costs.Reset(); Costs.Reserve(3000);
 	FrameMs.Reset(); GameMs.Reset(); RenderMs.Reset(); GpuMs.Reset();

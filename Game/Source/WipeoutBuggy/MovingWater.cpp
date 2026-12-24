@@ -9,7 +9,6 @@
 #include "EngineUtils.h"
 #include "FrameCost.h"
 #include "GameData.h"
-#include "InstancePool.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMaterialLibrary.h"
 #include "MapActors.h"
@@ -307,7 +306,7 @@ void AMovingWater::MoveFloaters()
 			Now[i].SetLocation(At);
 			Now[i].SetRotation(FRotator(Rock * 1.6f * FMath::Sin(Turn * .83f), 0, Rock * 2.2f * FMath::Cos(Turn * .71f)).Quaternion() * Now[i].GetRotation());
 		}
-		if (UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(C)) Many->BatchUpdateInstancesTransforms(0, Now, true, FInstancePool::bRebuild, true);
+		if (UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(C)) Many->BatchUpdateInstancesTransforms(0, Now, true, true, true);
 		else C->SetWorldTransform(Now[0], false, nullptr, ETeleportType::TeleportPhysics);
 	}
 }

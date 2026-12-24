@@ -6,7 +6,6 @@
 
 class ARoundGame;
 class FTowerAct;
-class FTowerPart;
 class UStaticMeshComponent;
 struct FSurfer;
 struct FTowerInfo;
@@ -76,9 +75,6 @@ public:
 	ARoundGame* Game() const { return Round; }
 	/** Keeps something a character made for as long as the tower stands. */
 	void Keep(USceneComponent* C) { Parts.Add(C); }
-	void Forget(USceneComponent* C) { Parts.Remove(C); }
-	/** Around everything it has, also what doesn't show right now. */
-	FBox ModelBox() const;
 	/** Puts something down to the ground under it on a slope, or changes what's there. See TowerBase.h. */
 	void SetBase();
 	/** Only for a preview: to another place, with its base. Yes when it got a new part that still needs the preview's color. */
@@ -106,7 +102,7 @@ public:
 		FVector SpinAxis = FVector::ZeroVector, Size = FVector::OneVector;
 		FQuat Rest = FQuat::Identity;
 		float SpinSpeed = 0.f;
-		TSharedPtr<FTowerPart> Part;
+		TObjectPtr<USceneComponent> Part;
 		/** Tiers this part shows at, as path A times ten plus path B. Empty for towers whose modules decide. */
 		TArray<int32> When;
 		/** Shows at the tower's tiers, or holds something that does. The others don't have to turn. */
@@ -115,9 +111,6 @@ public:
 	TArray<FPiece> Pieces;
 
 private:
-	void Pose(float Dt, bool bPaused);
-	/** The same parts once more, in one list for FTowerPart::Draw(). */
-	TArray<TSharedPtr<FTowerPart>> Drawn;
 	void LoadPieces();
 	void PlugIn(float Dt, TArray<FSurfer*>& InRange);
 	void ThinkCannon(float Dt, TArray<FSurfer*>& InRange);

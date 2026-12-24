@@ -6,7 +6,6 @@
 #include "WhistlerAct.h"
 #include "TowerAct.h"
 #include "TowerBase.h"
-#include "TowerParts.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
@@ -111,7 +110,6 @@ void ATowerActor::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (Act && Index != INDEX_NONE) Act->End();
 	Act.Reset();
-	for (const TSharedPtr<FTowerPart>& P : Drawn) P->Drop();
 	Super::EndPlay(Reason);
 }
 
@@ -136,13 +134,6 @@ bool ATowerActor::MoveTo(const FTransform& To)
 	if (!Under) { SetBase(); return Under != nullptr; }
 	FTowerBase::Settle(*Under, *this, Foot, Site->Base - (Site->Where.Z - To.GetLocation().Z));
 	return false;
-}
-
-FBox ATowerActor::ModelBox() const
-{
-	FBox Out = GetComponentsBoundingBox(true);
-	for (const FPiece& P : Pieces) if (P.Part->GetStaticMesh()) Out += P.Part->GetBounds().GetBox();
-	return Out;
 }
 
 float ATowerActor::Girth() const { return Act ? Act->Girth : 520.f; }
@@ -210,10 +201,21 @@ void ATowerActor::LoadPieces()
 		double Speed = 0; O->TryGetNumberField(TEXT("speed"), Speed); P.SpinSpeed = Speed;
 		FString Parent, Part;
 		if (O->TryGetStringField(TEXT("parent"), Parent)) if (const int32* I = ByName.Find(Parent)) P.Parent = *I;
-		ATowerParts* Groups = ATowerParts::Get(GetWorld());
-		UStaticMesh* M = Groups ? Groups->Load(FString::Printf(TEXT("/Game/Art/Towers/%s/%s.%s"), *Info->Name.ToString(), *Name, *Name)) : nullptr;
-		P.Part = MakeShared<FTowerPart>(*this, P.Parent == INDEX_NONE ? nullptr : Pieces[P.Parent].Part.Get(), M, FTransform(P.Rest, P.Pivot, P.Size));
-		Drawn.Add(P.Part);
+		USceneComponent* C;
+		if (UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Towers/%s/%s.%s"), *Info->Name.ToString(), *Name, *Name)).TryLoad()))
+		{
+			UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(this);
+			S->SetStaticMesh(M);
+			S->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C = S;
+		}
+		else C = NewObject<USceneComponent>(this);
+		C->SetMobility(EComponentMobility::Movable);
+		C->SetupAttachment(P.Parent == INDEX_NONE ? RootComponent.Get() : Pieces[P.Parent].Part.Get());
+		C->SetRelativeTransform(FTransform(P.Rest, P.Pivot, P.Size));
+		C->RegisterComponent();
+		P.Part = C;
+		Parts.Add(C);
 		const int32 I = Pieces.Add(P);
 		ByName.Add(Name, I);
 		if (O->TryGetStringField(TEXT("role"), Part))
@@ -229,7 +231,7 @@ void ATowerActor::ShowTiers(int32 A, int32 B)
 {
 	if (Act) { Act->SetTiers(A, B); return; }
 	const TSet<FName> On = Info->Name == WaterCannon ? CannonModules(A, B) : Info->Name == Freezer ? FreezerModules(A, B) : TSet<FName>();
-	for (FPiece& P : Pieces) { P.bSeen = P.When.Num() ? P.When.Contains(A * 10 + B) : On.Contains(P.Module); P.Part->SetVisibility(P.bSeen); }
+	for (FPiece& P : Pieces) { P.bSeen = P.When.Num() ? P.When.Contains(A * 10 + B) : On.Contains(P.Module); P.Part->SetVisibility(P.bSeen, false); }
 	// Something hidden still has to turn while a part that hangs on it can be seen. Parents come before their children.
 	for (int32 i = Pieces.Num() - 1; i >= 0; --i) if (Pieces[i].bSeen && Pieces[i].Parent != INDEX_NONE) Pieces[Pieces[i].Parent].bSeen = true;
 	// The wind tunnel is there to drive through.
@@ -242,7 +244,6 @@ void ATowerActor::SetGhost(bool bGhost, bool bAllowed)
 {
 	bGhostLook = bGhost;
 	UMaterialInterface* M = bGhost ? Cast<UMaterialInterface>(FSoftObjectPath(bAllowed ? TEXT("/Game/Art/Materials/MI_GhostYes.MI_GhostYes") : TEXT("/Game/Art/Materials/MI_GhostNo.MI_GhostNo")).TryLoad()) : nullptr;
-	for (const TSharedPtr<FTowerPart>& P : Drawn) P->SetOverlay(M, !bGhost);
 	for (USceneComponent* C : Parts) if (UStaticMeshComponent* S = Cast<UStaticMeshComponent>(C)) { S->SetOverlayMaterial(M); S->SetCastShadow(!bGhost); }
 }
 
@@ -375,9 +376,9 @@ FVector ATowerActor::Muzzle() const
 	if (Exit) return Exit->Muzzle();
 	const bool bCannon = Info->Name == WaterCannon;
 	if (Info->Name == LightningTower) return GetActorTransform().TransformPosition(FVector(0, 0, Tier[0] >= 6 ? 2145.f : Tier[1] >= 3 ? 1650.f : 1450.f));
-	const FTransform At = PitchPiece != INDEX_NONE ? Pieces[PitchPiece].Part->GetComponentTransform() : RootComponent->GetComponentTransform();
+	const USceneComponent* P = PitchPiece != INDEX_NONE ? Pieces[PitchPiece].Part.Get() : RootComponent.Get();
 	// The models face +Y in Unreal.
-	return At.TransformPosition(FVector(0, bCannon ? 640.f : 230.f, bCannon ? 40.f : 0.f));
+	return P->GetComponentTransform().TransformPosition(FVector(0, bCannon ? 640.f : 230.f, bCannon ? 40.f : 0.f));
 }
 
 void ATowerActor::AimAt(const FVector& P) { AimPoint = P; }
@@ -645,12 +646,6 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 // ---------------------------------------------------------------- looks
 
 void ATowerActor::Animate(float Dt, bool bPaused)
-{
-	Pose(Dt, bPaused);
-	FTowerPart::Draw(Drawn, RootComponent->GetComponentTransform());
-}
-
-void ATowerActor::Pose(float Dt, bool bPaused)
 {
 	Squash = FMath::Min(Squash + Dt * 2.3f, 1.f);
 	const float Pop = Squash >= 1.f ? 0.f : FMath::Exp(-Squash * 4.5f) * FMath::Cos(Squash * 17.f);
