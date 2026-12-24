@@ -62,7 +62,7 @@ void AFxField::BeginPlay()
 		Meshes.Add(Pool.Mesh);
 	};
 	Make(Balls, Sphere, Puff, 5, bCastShadows, 128);
-	Make(Clouds, FLightShapes::Cloud(), Puff, 5, bCastShadows, 64);
+	Make(Twisters, FLightShapes::Twister(), Puff, 5, bCastShadows, 64);
 	Make(Beams, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), Puff, 5, false, 128);
 	Make(LightBeams, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Mist.M_Mist")), 5, false, 32);
 	Make(Discs, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Plane.Plane")), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Disc.M_Disc")), 5, false, 64);
@@ -75,7 +75,7 @@ void AFxField::BeginPlay()
 
 void AFxField::SyncShadows()
 {
-	for (FInstancePool* P : { &Balls, &Clouds, &WaveL, &WaveR, &Snowmen })
+	for (FInstancePool* P : { &Balls, &Twisters, &WaveL, &WaveR, &Snowmen })
 		if (P->Mesh) P->Mesh->SetCastShadow(bCastShadows);
 }
 
@@ -296,15 +296,9 @@ void AFxField::Tornado(const FVector& At, float Radius, float Height, float Spin
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InViewOrShadow(At + FVector(0, 0, Height * 0.5f), FMath::Max(Radius * 1.5f, Height * 0.6f), Height)) return;
 	if (bLightTornado)
 	{
-		// The same funnel, but every layer is one cushion that turns by itself, faster the lower it is.
-		constexpr int32 Layers = 7;
-		for (int32 i = 0; i < Layers; ++i)
-		{
-			const float H = (i + 0.4f) / Layers, Across = Radius * (0.46f + 0.5f * H + 0.82f * H * H) / 50.f, Shade = 0.78f + 0.2f * (i % 2) + 0.03f * i;
-			const FVector Sway = FVector(FMath::Sin(Spin * 0.9f + H * 3.f), FMath::Cos(Spin * 0.7f + H * 3.f), 0) * Radius * 0.3f * H;
-			const FQuat Lean(FVector(FMath::Cos(Spin + i * 2.1f), FMath::Sin(Spin + i * 2.1f), 0), 0.14f);
-			Clouds.Add(FTransform(Lean * FQuat(FVector::UpVector, Spin * (3.2f - H) + i * 1.3f), At + Sway + FVector(0, 0, H * Height), FVector(Across, Across, Height * (0.17f + 0.06f * H) / 100.f)), { 0.62f * Shade, 0.78f * Shade, 0.86f * Shade, 0.12f, 0.75f });
-		}
+		// One closed shape, so there's never more than one layer of it to draw. Its ridges seem to climb as it turns.
+		const FQuat Lean(FVector(FMath::Cos(Spin * 0.8f), FMath::Sin(Spin * 0.8f), 0), 0.07f);
+		Twisters.Add(FTransform(Lean * FQuat(FVector::UpVector, Spin * 2.8f), At, FVector(Radius / 50.f, Radius / 50.f, Height / 100.f)), { 0.56f, 0.7f, 0.78f, 0.12f, 0.75f });
 		return;
 	}
 	// A funnel of tumbling puffs, wide at the top, plus rings that make it read from far away.
@@ -360,5 +354,5 @@ void AFxField::Draw()
 			Balls.Add(FTransform(FRotator(Clock * 300.f, k * 50.f, 0), P, FVector(Size)), { K.R, K.G, K.B, 0.25f, 1.f });
 		}
 	}
-	for (FInstancePool* P : { &Balls, &Clouds, &WaveL, &WaveR, &Beams, &LightBeams, &StarsSmall, &StarsLarge, &Discs, &Snowmen }) { P->End(); P->Begin(); }
+	for (FInstancePool* P : { &Balls, &Twisters, &WaveL, &WaveR, &Beams, &LightBeams, &StarsSmall, &StarsLarge, &Discs, &Snowmen }) { P->End(); P->Begin(); }
 }

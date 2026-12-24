@@ -203,6 +203,8 @@ What it found on 24 December, with `LightShapes` off and on:
 | Triangles in the picture, without the map | 1,850,000 | 1,015,000 |
 | Of that balls | 973,000 (about 1,010 balls) | 181,000 (about 980) |
 
+With `LightTornado` on as well, the towers' tornadoes are one piece each instead of 26 balls. What they'd cover together goes from about 6 whole pictures to about 2, and another 100,000 triangles go.
+
 ### In `Build.ps1` / `Version.ps1` (automatic version comparison)
 
 `Game/Tools/Version.ps1` now uses `-SpeedTest=all` in place of `-RoundTest=crowd`:

@@ -98,25 +98,28 @@ namespace
 		return S;
 	}
 
-	/** A round, lumpy cushion of cloud, 100 cm across without its lumps and 100 high. A few on top of each other make a tornado. */
-	FShape Cloud(int32 Sides, int32 Rings, float Lump)
+	/** A tornado in one piece: narrow at the ground and wide at the top, with three ridges winding up around it. Its foot is at 0, it's 100 high, and 100 across means a radius of 50. */
+	FShape Twister(int32 Sides, int32 Rings)
 	{
+		constexpr int32 Roof = 2;
 		FShape S;
-		for (int32 k = 0; k <= Rings; ++k)
+		const auto Middle = [](float H) { return FVector3f(FMath::Cos(4.f * H), FMath::Sin(4.f * H), 0) * 14.f * H; };
+		for (int32 k = 0; k <= Rings + Roof; ++k)
 			for (int32 i = 0; i < Sides; ++i)
 			{
-				const float V = 2.f * k / Rings - 1.f, A = UE_TWO_PI * i / Sides;
-				const float R = 50.f * (0.62f + 0.38f * FMath::Sqrt(1.f - V * V)) * (1.f + Lump * FMath::Cos(7.f * A + 1.2f * V));
-				S.Corner(FVector3f(FMath::Cos(A) * R, FMath::Sin(A) * R, 50.f * V), FVector3f(FMath::Cos(A), FMath::Sin(A), V).GetSafeNormal());
+				const float H = FMath::Min(float(k) / Rings, 1.f), Up = UE_HALF_PI * FMath::Max(k - Rings, 0) / (Roof + 1), A = UE_TWO_PI * i / Sides;
+				const float R = 50.f * (0.46f + 0.5f * H + 0.75f * H * H) * (0.94f + 0.12f * FMath::Cos(3.f * A + 16.f * H)) * FMath::Cos(Up);
+				const FVector3f Way(FMath::Cos(A), FMath::Sin(A), 0);
+				S.Corner(Middle(H) + Way * R + FVector3f(0, 0, 100.f * H + 14.f * FMath::Sin(Up)), (Way + FVector3f(0, 0, FMath::Sin(Up))).GetSafeNormal());
 			}
-		const int32 Low = S.Corner(FVector3f(0, 0, -50), FVector3f(0, 0, -1)), High = S.Corner(FVector3f(0, 0, 50), FVector3f(0, 0, 1)), Last = Rings * Sides;
+		const int32 Low = S.Corner(FVector3f::ZeroVector, FVector3f(0, 0, -1)), High = S.Corner(Middle(1.f) + FVector3f(0, 0, 114), FVector3f(0, 0, 1)), Last = (Rings + Roof) * Sides;
 		for (int32 i = 0; i < Sides; ++i)
 		{
 			const int32 Next = (i + 1) % Sides;
-			for (int32 k = 0; k < Rings; ++k) { const int32 A = k * Sides; S.Face(A + i, A + Next, A + Sides + i); S.Face(A + Next, A + Sides + Next, A + Sides + i); }
+			for (int32 k = 0; k < Rings + Roof; ++k) { const int32 A = k * Sides; S.Face(A + i, A + Next, A + Sides + i); S.Face(A + Next, A + Sides + Next, A + Sides + i); }
 			S.Face(Low, Next, i); S.Face(High, Last + i, Last + Next);
 		}
-		// Smooth normals that follow the lumps
+		// Smooth normals that follow the ridges
 		TArray<FVector3f> Sum; Sum.SetNumZeroed(S.At.Num());
 		for (const FIntVector& F : S.Faces)
 		{
@@ -160,9 +163,9 @@ namespace
 	}
 }
 
-UStaticMesh* FLightShapes::Cloud()
+UStaticMesh* FLightShapes::Twister()
 {
-	static TStrongObjectPtr<UStaticMesh> Mesh(Make(TEXT("LightCloud"), { ::Cloud(28, 4, 0.12f), ::Cloud(14, 2, 0.1f) }, { 0.12f }));
+	static TStrongObjectPtr<UStaticMesh> Mesh(Make(TEXT("LightTwister"), { ::Twister(27, 18), ::Twister(15, 10) }, { 0.25f }));
 	return Mesh.Get();
 }
 

@@ -15,8 +15,8 @@ public:
 	static inline bool bOn = true;
 	/** The light version of Unreal's ball or tube. Anything else, or both while they're off, comes back as it is. */
 	static UStaticMesh* For(UStaticMesh* Mesh);
-	/** A round, lumpy cushion of cloud, 100 cm across and high. Seven on top of each other make a tornado (AFxField::Tornado). */
-	static UStaticMesh* Cloud();
+	/** A tornado in one piece, for AFxField::Tornado. */
+	static UStaticMesh* Twister();
 	/** Changes everything that's already there. */
 	static void Set(bool bLight);
 };

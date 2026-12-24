@@ -87,7 +87,10 @@ void FSpeedPieces::Sample(UWorld* World)
 			if (!bSeen) return;
 			Row->Shown += 1.0;
 			Row->Drawn += Tris;
-			Row->Pixels += FMath::Min(PI * FMath::Square(Radius / (Far * FMath::Max(View.TanV, 0.01)) * High * 0.5), High * High * 16.0 / 9.0);
+			// The outline of an egg that fills the model's box, seen from the camera
+			const FVector Half = Box.BoxExtent * At.GetScale3D().GetAbs(), Way = At.GetRotation().UnrotateVector((Middle - View.Eye) / Far);
+			const double Outline = PI * FVector(Half.Y * Half.Z * Way.X, Half.X * Half.Z * Way.Y, Half.X * Half.Y * Way.Z).Size();
+			Row->Pixels += FMath::Min(Outline * FMath::Square(High * 0.5 / (Far * FMath::Max(View.TanV, 0.01))), High * High * 16.0 / 9.0);
 		};
 		if (const UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(C))
 		{

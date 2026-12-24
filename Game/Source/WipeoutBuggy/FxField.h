@@ -56,7 +56,7 @@ public:
 	static constexpr float WideRing = 1200.f;
 	/** F1 "What costs speed": real sun shadows on FX balls, personal waves and snowmen. Off by default. */
 	static inline bool bCastShadows = false;
-	/** F1 "What costs speed": tornadoes of 7 spinning cushions of cloud instead of 26 balls. Off until the owner has chosen a look. */
+	/** F1 "What costs speed": tornadoes in one spinning piece instead of 26 balls. Off until the owner has chosen a look. */
 	static inline bool bLightTornado = false;
 	void SyncShadows();
 
@@ -84,7 +84,7 @@ private:
 	TArray<FRing> Rings;
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
-	FInstancePool Balls, Clouds, WaveL, WaveR, Beams, LightBeams, StarsSmall, StarsLarge, Discs, Snowmen;
+	FInstancePool Balls, Twisters, WaveL, WaveR, Beams, LightBeams, StarsSmall, StarsLarge, Discs, Snowmen;
 	float Clock = 0.f;
 	/** How many splashes there were in about the last second, for FClearFight. */
 	float Recent = 0.f;
