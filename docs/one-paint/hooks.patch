@@ -11,7 +11,7 @@ index 617cd67..aa092c9 100644
  +DirectoriesToAlwaysCook=(Path="/Game/Art/Cars")
  +DirectoriesToAlwaysCook=(Path="/Game/Art/Driver")
 diff --git a/Game/Source/WipeoutBuggy/BuggyPawn.cpp b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
-index 9b33c16..5a4801f 100644
+index 13cfbfd..0f75d45 100644
 --- a/Game/Source/WipeoutBuggy/BuggyPawn.cpp
 +++ b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
 @@ -25,6 +25,7 @@
@@ -22,7 +22,7 @@ index 9b33c16..5a4801f 100644
  #include "MapTrick.h"
  #include "Materials/MaterialInstanceDynamic.h"
  #include "Materials/MaterialInterface.h"
-@@ -729,6 +730,7 @@ void ABuggyPawn::WearShape()
+@@ -731,6 +732,7 @@ void ABuggyPawn::WearShape()
  	for (UStaticMeshComponent* W : Worn) if (W) W->SetVisibility(C.Name == "Buggy");
  	BikeLean = WeightUp = WeightSpeed = JawOpen = JawSpeed = FlapOpen = 0.f;
  	FNewCarLooks::Wear(NewLooks, *this);
@@ -30,28 +30,11 @@ index 9b33c16..5a4801f 100644
  }
  
  void ABuggyPawn::ShowRacks(const TArray<FString>& Names) { if (NewLooks) NewLooks->ShowRacks(Names); }
-diff --git a/Game/Source/WipeoutBuggy/SignKit.cpp b/Game/Source/WipeoutBuggy/SignKit.cpp
-index f3ab2fa..e297f76 100644
---- a/Game/Source/WipeoutBuggy/SignKit.cpp
-+++ b/Game/Source/WipeoutBuggy/SignKit.cpp
-@@ -145,10 +145,10 @@ namespace Sign
- 
- 		inline uint32 GetTypeHash(const FKey& K)
- 		{
--			uint32 H = ::GetTypeHash(K.Str);
-+			uint32 H = GetTypeHash(K.Str);
- 			H = HashCombineFast(H, PointerHash(K.CompositePtr));
- 			H = HashCombineFast(H, PointerHash(K.ObjectPtr));
--			H = HashCombineFast(H, ::GetTypeHash(K.Typeface));
-+			H = HashCombineFast(H, GetTypeHash(K.Typeface));
- 			H = HashCombineFast(H, ::GetTypeHash(K.Size4));
- 			H = HashCombineFast(H, ::GetTypeHash(K.OutlinePx));
- 			H = HashCombineFast(H, ::GetTypeHash(K.Spacing));
 diff --git a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
-index bde9cb1..3d53db8 100644
+index db829db..a5570ef 100644
 --- a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
 +++ b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
-@@ -26,6 +26,7 @@
+@@ -29,6 +29,7 @@
  #include "Leaves.h"
  #include "MapActors.h"
  #include "MapTrick.h"
@@ -59,11 +42,11 @@ index bde9cb1..3d53db8 100644
  #include "Materials/Material.h"
  #include "Misc/App.h"
  #include "Misc/CommandLine.h"
-@@ -811,6 +812,16 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
- 	AddVar("Hzb", TEXT("Offscreen"), TEXT("Offscreen: HZB occlusion"), TEXT("r.HZBOcclusion"),
- 		{ { TEXT("Off (0)"), 0.f }, { TEXT("Approximate (1)"), 1.f }, { TEXT("Conservative (2)"), 2.f } }, true, false);
+@@ -1097,6 +1098,16 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
+ 			}
+ 		}, false, true);
  
-+	// ================================================================ 9b. ONE PAINT INSTEAD OF MANY
++	// ================================================================ 9c. ONE PAINT INSTEAD OF MANY
 +	const auto AddPaint = [&AddOwn](FName Key, const TCHAR* Title, FOnePaint::EWhat What)
 +	{
 +		AddOwn(Key, TEXT("One paint"), Title, { { TEXT("As before"), 0.f }, { TEXT("One paint"), 1.f } }, [What](float Val) { FOnePaint::Set(What, Val > 0.5f); }, true);
@@ -77,11 +60,11 @@ index bde9cb1..3d53db8 100644
  	AddOff("GroupSurfers", TEXT("Groups"), TEXT("GROUP: all surfers (think+walk+draw+anim+shadow)"), [](bool bOff)
  	{
 diff --git a/docs/README.md b/docs/README.md
-index ae50c7f..bce85f1 100644
+index a096f02..1e5df3c 100644
 --- a/docs/README.md
 +++ b/docs/README.md
-@@ -137,3 +137,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
- | [speed-test.md](speed-test.md) | The fixed speed test: five heavy moments, always the same |
+@@ -138,3 +138,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
  | [speed-code.md](speed-code.md) | What the code costs per frame, most expensive first. Mostly estimates |
+ | [loading.md](loading.md) | What a round loads and when, a short test of loading and memory, and keeping one of each picture |
  | [speed-models.md](speed-models.md) | What every model costs the graphics card, heaviest first |
 +| [one-paint/](one-paint/README.md) | What a texture can replace: many paints made into one. Ranked list, tools and hooks for the F1 switches |

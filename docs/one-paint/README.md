@@ -1,7 +1,7 @@
 # Textures instead of objects
 
 What a painted picture can replace in this game, what that saves, and how far each build is.
-Made in the cloud against `perf-all` f1a19565. The cloud has no graphics card, so it can count drawing orders and triangles, but not milliseconds on the graphics card.
+Made in the cloud against `perf-all` fff76c7f. The cloud has no graphics card, so it can count drawing orders and triangles, but not milliseconds on the graphics card.
 
 ## The short version
 
@@ -29,10 +29,7 @@ Textures help when they let **many paints become one**: the game then gives the 
 | `Game/Tools/Import-OnePaint.ps1` | Does both on Windows, without Blender |
 | `Game/Tools/shaders/one_paint_ground.hlsl` | The lighter ground paint |
 | `Game/Source/WipeoutBuggy/OnePaint.h`, `.cpp` | Swaps old and new while playing and remembers the old ones |
-| [hooks.patch](hooks.patch) | Switches `OneCar`, `OnePlants`, `OneTank` and `OneGround`, one line in the buggy, and the fix below. For `perf-all` |
-
-The patch also fixes `SignKit.cpp`, which doesn't compile on Linux: two calls to `::GetTypeHash` have to be `GetTypeHash`.
-With the patch, everything compiles on Linux.
+| [hooks.patch](hooks.patch) | Switches `OneCar`, `OnePlants`, `OneTank` and `OneGround` and one line in the buggy. For `perf-all` |
 
 ## Try it on the PC
 
