@@ -266,7 +266,7 @@ private:
 		const FName Muzzles[] = { B >= 4 ? "S4_Cannon" : "TT_Snout", "T3_Snout_L", "T3_Snout_R" };
 		const FVector Ends[] = { FVector(0, 540, 0), FVector(-160, 385, -23), FVector(160, 455, -23) };
 		const int32 K = A >= 3 ? Pipe % 3 : 0, I = Piece(Muzzles[K]);
-		return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 1230) : T.Pieces[I].Part->GetComponentTransform().TransformPosition(Ends[K]);
+		return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 1230) : T.PieceWorldTransform(I).TransformPosition(Ends[K]);
 	}
 
 	/** This one gets a shirt that leaves the snout in so many seconds. */

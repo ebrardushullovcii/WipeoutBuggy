@@ -1,4 +1,5 @@
 #include "FxStrips.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/StaticMesh.h"
@@ -156,6 +157,7 @@ bool AFxStrips::Make(const FStrip& Strip, FLive& L) const
 
 void AFxStrips::Play(const UObject* Where, const FStrip& Strip)
 {
+	if (FSpeedLab::bNoSplashes) return;
 	AFxStrips* Me = Get(Where);
 	if (!Me || !Me->bArt || Most < 1) return;
 	if (!Strip.bAnySize && (Me->Covered > MostCover || FVector::DistSquared(Strip.At, Me->Seen.At) > FMath::Square(TooFar) || !FViewCull::Current(Me->GetWorld()).CanSpawnFx(Strip.At, 400.f))) return;
@@ -180,6 +182,7 @@ void AFxStrips::Play(const UObject* Where, const FStrip& Strip)
 
 void AFxStrips::Hold(const UObject* Where, const FStrip& Strip, float Clock)
 {
+	if (FSpeedLab::bNoSplashes) return;
 	AFxStrips* Me = Get(Where);
 	FLive L;
 	if (!Me || !Me->bArt || !Me->Make(Strip, L)) return;
@@ -194,6 +197,7 @@ void AFxStrips::Hold(const UObject* Where, const FStrip& Strip, float Clock)
 
 void AFxStrips::Line(const UObject* Where, const FStrip& Strip, const FVector& To, float Clock)
 {
+	if (FSpeedLab::bNoSplashes) return;
 	const AFxStrips* Me = Get(Where);
 	const int32* I = Me ? Me->ByName.Find(Strip.Name) : nullptr;
 	const FVector D = To - Strip.At;
@@ -317,7 +321,7 @@ void AFxStrips::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AFxStrips_Tick);
 	const FFrameCost::FScope Scope(FFrameCost::Splashes);
 	Super::Tick(Dt);
-	if (!bArt) return;
+	if (FSpeedLab::bNoSplashes || !bArt) return;
 	const double Began = FPlatformTime::Seconds();
 	Look(Seen);
 	Quads.Reset();

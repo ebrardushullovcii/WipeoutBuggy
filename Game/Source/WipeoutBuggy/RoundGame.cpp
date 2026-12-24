@@ -1,5 +1,6 @@
 #include "RoundGame.h"
 #include "Engine/Engine.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Endless.h"
 #include "WhistlerAct.h"
@@ -38,6 +39,8 @@
 #include "TankActor.h"
 #include "TowerActor.h"
 #include "TowerAct.h"
+#include "TowerArt.h"
+#include "Camera/PlayerCameraManager.h"
 #include "TunePanel.h"
 #include "WeaponKraken.h"
 #include "WeaponMapShow.h"
@@ -59,6 +62,18 @@ ARoundGame::ARoundGame()
 	PrimaryActorTick.bTickEvenWhenPaused = true;
 	PrimaryActorTick.TickGroup = TG_PostPhysics;
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+}
+
+ARoundGame::~ARoundGame() = default;
+
+FTowerArt& ARoundGame::TowerVisuals()
+{
+	if (!TowerArt)
+	{
+		TowerArt = MakeShared<FTowerArt>();
+		TowerArt->Setup(this);
+	}
+	return *TowerArt;
 }
 
 void ARoundGame::BeginPlay()
@@ -151,6 +166,10 @@ void ARoundGame::Restart()
 	// First, because merged towers still look at their tables when they go.
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
 	Towers.Reset();
+	if (TowerArt) TowerArt->Clear();
+	CachedBirds.Reset();
+	CachedWildlife.Reset();
+	bAmbientCached = false;
 	FGameData::Reload(); // so an edited CSV counts from the next round on
 	bBuilding = bMenu = bLooting = false; Waiting = 0.f;
 	UGameplayStatics::SetGamePaused(this, false);
@@ -326,15 +345,35 @@ void ARoundGame::Tick(float Dt)
 		const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt / 0.034f), 1, 4);
 		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(Dt / Steps);
 	}
+	if (!FSpeedLab::bNoTowerParts)
 	{
 		const FFrameCost::FScope Its(FFrameCost::TowerParts);
-		for (ATowerActor* T : Towers) T->Animate(bPaused ? FApp::GetDeltaTime() : Dt, bPaused);
-		if (WaterTank) WaterTank->Animate(Dt, *this);
+		FTowerView View;
+		View.Frame = GFrameCounter;
+		if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+		{
+			const FRotationMatrix RotMat(Cam->GetCameraRotation());
+			View.CamLoc = Cam->GetCameraLocation();
+			View.CamForward = RotMat.GetScaledAxis(EAxis::X);
+			View.CamRight = RotMat.GetScaledAxis(EAxis::Y);
+			View.CamUp = RotMat.GetScaledAxis(EAxis::Z);
+			const double HalfH = FMath::DegreesToRadians(FMath::Clamp(double(Cam->GetFOVAngle()), 40.0, 140.0) * 0.5);
+			View.TanHalfH = FMath::Tan(HalfH) * 1.35;
+			View.TanHalfV = View.TanHalfH * 0.80;
+			View.bHasCam = true;
+		}
+		const float AnimDt = bPaused ? FApp::GetDeltaTime() : Dt;
+		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Animate);
+			for (ATowerActor* T : Towers) T->Animate(AnimDt, bPaused, &View);
+		}
+		if (TowerArt) TowerArt->EndFrame();
+		if (WaterTank) WaterTank->Animate(Dt, *this, &View);
 	}
-	if (Sounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bPaused ? FApp::GetDeltaTime() : Dt); }
-	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(Dt); }
-	{ const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(Dt); Thrower->Draw(Dt); }
-	{ const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
+	if (Sounds && !FSpeedLab::bNoSounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bPaused ? FApp::GetDeltaTime() : Dt); }
+	if (!FSpeedLab::bNoSurferDraw) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(Dt); }
+	if (!FSpeedLab::bNoWeaponsDraw) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(Dt); Thrower->Draw(Dt); }
+	if (!FSpeedLab::bNoShots) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw); const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
 }
 
 void ARoundGame::Fight(float Dt)
@@ -364,16 +403,23 @@ void ARoundGame::Fight(float Dt)
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
 	if (bRunning)
 	{
-		{ const FFrameCost::FScope Its(FFrameCost::Towers); for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt); }
-		if (Buggy) { const FFrameCost::FScope Its(FFrameCost::Car); DriveIntoSurfers(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
-		FMax::Advance(*this, Dt);
-		FShore::Advance(*this, Dt);
+		if (!FSpeedLab::bNoTowerAim) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Think); const FFrameCost::FScope Its(FFrameCost::Towers); for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt); }
+		if (Buggy)
+		{
+			const FFrameCost::FScope Its(FFrameCost::Car);
+			if (!FSpeedLab::bNoWorldPhysics) DriveIntoSurfers(Dt);
+			Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt);
+		}
+		if (!FSpeedLab::bNoTowerAim) { FMax::Advance(*this, Dt); FShore::Advance(*this, Dt); }
 	}
-	{ const FFrameCost::FScope Its(FFrameCost::Weapons); Weapons->Advance(Dt); }
-	if (bRunning) FHandbags::Advance(*this, Dt);
-	Trick.Advance(*this, Dt);
-	if (bRunning && !IsOver()) FNewCars::Advance(*this, Dt);
-	Thrower->Advance(Dt);
+	if (!FSpeedLab::bNoWeaponsThink)
+	{
+		{ const FFrameCost::FScope Its(FFrameCost::Weapons); Weapons->Advance(Dt); }
+		if (bRunning) FHandbags::Advance(*this, Dt);
+		Trick.Advance(*this, Dt);
+		if (bRunning && !IsOver()) FNewCars::Advance(*this, Dt);
+		Thrower->Advance(Dt);
+	}
 	// The Dance floor's Drop: everything fires at once and reloads from there.
 	if (FTheDrop::Take() && bRunning) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
 	{
@@ -387,16 +433,22 @@ void ARoundGame::Fight(float Dt)
 	}
 	{
 		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Waters_Tornadoes_Drops);
-		MoveWaters(Dt);
-		MoveTornadoes(Dt);
+		if (!FSpeedLab::bNoTowerFx)
+		{
+			MoveWaters(Dt);
+			MoveTornadoes(Dt);
+		}
 		MoveDrops(Dt);
 	}
-	for (FJet& J : Jets) J.Time += Dt;
-	Jets.RemoveAll([](const FJet& J) { return J.Time > 0.3f; });
-	for (FSnowRow& S : Snow) S.Time += Dt;
-	Snow.RemoveAll([](const FSnowRow& S) { return S.Time > S.Seconds; });
+	if (!FSpeedLab::bNoTowerFx)
+	{
+		for (FJet& J : Jets) J.Time += Dt;
+		Jets.RemoveAll([](const FJet& J) { return J.Time > 0.3f; });
+		for (FSnowRow& S : Snow) S.Time += Dt;
+		Snow.RemoveAll([](const FSnowRow& S) { return S.Time > S.Seconds; });
+	}
 	if (AEndless* E = AEndless::Of(this)) E->Advance(Dt);
-	{ const FFrameCost::FScope Its(FFrameCost::Shots); Effects->Advance(Dt); }
+	if (!FSpeedLab::bNoShots) { const FFrameCost::FScope Its(FFrameCost::Shots); Effects->Advance(Dt); }
 	if (bRunning) CheckEnd();
 }
 
@@ -1098,8 +1150,20 @@ void ARoundGame::Noise(FName Sound, const FVector& At, float Volume, float Pitch
 		{ "PersonalWave", 16.f }, { "PersonalWaveBig", 24.f }, { "CannonShot", 14.f }, { "CannonWave", 24.f }, { "FanGust", 26.f }, { "FanTornado", 40.f }, { "Lightning", 22.f }, { "TowerOut", 45.f }, { "CarrierBurst", 25.f }, { "VanRam", 35.f }, { "VanDown", 60.f }, { "TinyStep", 18.f }, { "TinySmash", 45.f }, { "TinyDown", 60.f },
 		{ "CaptainFalls", 40.f }, { "CaptainDown", 60.f }, { "SharkRises", 45.f }, { "SharkRiderBite", 30.f }, { "SharkDown", 60.f }, { "KingWave", 60.f }, { "KingWaveBreaks", 40.f }, { "KingAttack", 45.f }, { "KingTantrum", 60.f }, { "KingDown", 80.f },
 		{ "ThermidorBeaten", 60.f }, { "BrendaBeaten", 60.f }, { "BaggageBeaten", 60.f }, { "KlausBeaten", 60.f }, { "GoudaBeaten", 60.f } };
-	if (const float* Reach = Loud.Find(Sound)) for (TActorIterator<ABirds> B(GetWorld()); B; ++B) B->Scare(At, *Reach * 100.f);
-	if (const float* Reach = Loud.Find(Sound)) for (TActorIterator<AWildlife> A(GetWorld()); A; ++A) A->Scare(At, *Reach * 100.f);
+	if (const float* Reach = Loud.Find(Sound))
+	{
+		if (!bAmbientCached)
+		{
+			bAmbientCached = true;
+			CachedBirds.Reset();
+			CachedWildlife.Reset();
+			for (TActorIterator<ABirds> B(GetWorld()); B; ++B) CachedBirds.Add(*B);
+			for (TActorIterator<AWildlife> A(GetWorld()); A; ++A) CachedWildlife.Add(*A);
+		}
+		const float ReachCm = *Reach * 100.f;
+		for (const TWeakObjectPtr<ABirds>& BirdPtr : CachedBirds) if (ABirds* Bird = BirdPtr.Get()) Bird->Scare(At, ReachCm);
+		for (const TWeakObjectPtr<AWildlife>& WildPtr : CachedWildlife) if (AWildlife* Wild = WildPtr.Get()) Wild->Scare(At, ReachCm);
+	}
 }
 void ARoundGame::Noise2D(FName Sound, float Volume) { const FFrameCost::FScope Cost(FFrameCost::Sounds); if (Sounds) Sounds->Play(Sound, nullptr, Volume); }
 

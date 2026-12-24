@@ -1,4 +1,5 @@
 #include "RaceDirector.h"
+#include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Animation/AnimSequence.h"
 #include "BuggyPawn.h"
@@ -15,6 +16,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformProcess.h"
 #include "InputCoreTypes.h"
+#include "InstancePool.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
@@ -290,6 +292,7 @@ void ARaceDirector::Restart()
 void ARaceDirector::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARaceDirector_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Race);
 	Super::Tick(Dt);
 	Dt = FMath::Min(Dt, 0.1f);
 	Clock += Dt;
@@ -1014,9 +1017,9 @@ void ARaceDirector::MoveItems(float Dt)
 		const FVector At = B.Pos + FVector(0, 0, 8.f * FMath::Sin(BounceClock * 2.2f + i));
 		const FQuat Turn = FQuat(FVector::UpVector, Spin) * FQuat(FVector::RightVector, 0.22f * FMath::Sin(Spin)) * FQuat(FVector::ForwardVector, 0.18f * FMath::Cos(Spin));
 		const bool bLast = i == Boxes.Num() - 1;
-		BoxFrames->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast, true);
-		BoxPanels->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast, true);
-		BoxMarks->UpdateInstanceTransform(i, FTransform(FRotationMatrix::MakeFromXZ((Eye - At).GetSafeNormal2D(), FVector::UpVector).ToQuat() * Art, At, FVector(Pop * 1.15f)), true, bLast, true);
+		BoxFrames->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
+		BoxPanels->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
+		BoxMarks->UpdateInstanceTransform(i, FTransform(FRotationMatrix::MakeFromXZ((Eye - At).GetSafeNormal2D(), FVector::UpVector).ToQuat() * Art, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
 	}
 
 	// ---- What is flying and lying around

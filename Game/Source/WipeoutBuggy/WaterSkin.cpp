@@ -1,4 +1,5 @@
 #include "WaterSkin.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Components/BoxComponent.h"
@@ -42,6 +43,7 @@ void AWaterSkin::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AWaterSkin_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Water);
 	Super::Tick(Dt);
+	if (FSpeedLab::bNoWater) return;
 	if (!Car) { Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0)); if (Car) AddTickPrerequisiteActor(Car); }
 	if (!Map) if (TActorIterator<ADriveMap> It(GetWorld()); It) { Map = *It; }
 	if (!Sea) Sea = ASea::Get(GetWorld());

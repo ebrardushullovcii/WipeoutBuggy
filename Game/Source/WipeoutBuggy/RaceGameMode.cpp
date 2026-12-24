@@ -1,10 +1,14 @@
 #include "RaceGameMode.h"
 #include "Engine/World.h"
 #include "GameSettings.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "RaceController.h"
+#include "RaceData.h"
 #include "RaceDirector.h"
 #include "RaceFlight.h"
 #include "RaceTest.h"
+#include "SpeedTest.h"
 
 void ARaceGameMode::InitGame(const FString& MapName, const FString& Options, FString& Error)
 {
@@ -25,7 +29,21 @@ void ARaceGameMode::StartPlay()
 	int32 Races = 0;
 	ARaceTest* Test = nullptr;
 	if (FParse::Value(FCommandLine::Get(), TEXT("RaceTest="), Races)) { Test = GetWorld()->SpawnActor<ARaceTest>(); Test->Prepare(*Director, Races); }
+	FString SpeedPlan;
+	const bool bSpeedTest = FParse::Value(FCommandLine::Get(), TEXT("SpeedTest="), SpeedPlan) || ASpeedTest::IsRunning();
+	if (bSpeedTest && !Races)
+	{
+		FRaceRivalRow SpeedBot;
+		SpeedBot.Pace = 1.f; SpeedBot.Fight = 0.35f; SpeedBot.Brave = 0.45f; SpeedBot.Slips = 1.2f; SpeedBot.ItemWait = 1.6f; SpeedBot.Tricks = 0.45f;
+		Director->SetBot(&SpeedBot, 1.f);
+	}
 	Director->FinishSpawning(FTransform::Identity);
+	if (bSpeedTest)
+	{
+		if (!SpeedPlan.IsEmpty()) ASpeedTest::Start(GetWorld(), SpeedPlan);
+		else ASpeedTest::Resume(GetWorld());
+		return;
+	}
 	if (Races) return;
 	FGameSettings::Get().Start(GetWorld()); // the player's volume, view and buttons
 	ARaceFlight::Begin(Director);

@@ -47,15 +47,21 @@ void AFxField::BeginPlay()
 		if (Look) Pool.Mesh->SetMaterial(0, Look);
 		Meshes.Add(Pool.Mesh);
 	};
-	Make(Balls, Sphere, Puff, 5, true);
+	Make(Balls, Sphere, Puff, 5, bCastShadows);
 	Make(Beams, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), Puff, 5, false);
 	Make(LightBeams, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Mist.M_Mist")), 5, false);
 	Make(Discs, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Plane.Plane")), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Disc.M_Disc")), 5, false);
-	Make(WaveL, Load<UStaticMesh>(TEXT("/Game/Art/Items/Wave_L.Wave_L")), nullptr, 1, true);
-	Make(WaveR, Load<UStaticMesh>(TEXT("/Game/Art/Items/Wave_R.Wave_R")), nullptr, 1, true);
+	Make(WaveL, Load<UStaticMesh>(TEXT("/Game/Art/Items/Wave_L.Wave_L")), nullptr, 1, bCastShadows);
+	Make(WaveR, Load<UStaticMesh>(TEXT("/Game/Art/Items/Wave_R.Wave_R")), nullptr, 1, bCastShadows);
 	Make(StarsSmall, Load<UStaticMesh>(TEXT("/Game/Art/Items/XP_Small.XP_Small")), nullptr, 0, false);
 	Make(StarsLarge, Load<UStaticMesh>(TEXT("/Game/Art/Items/XP_Large.XP_Large")), nullptr, 0, false);
-	Make(Snowmen, Load<UStaticMesh>(TEXT("/Game/Art/Items/Snowman.Snowman")), nullptr, 0, true);
+	Make(Snowmen, Load<UStaticMesh>(TEXT("/Game/Art/Items/Snowman.Snowman")), nullptr, 0, bCastShadows);
+}
+
+void AFxField::SyncShadows()
+{
+	for (FInstancePool* P : { &Balls, &WaveL, &WaveR, &Snowmen })
+		if (P->Mesh) P->Mesh->SetCastShadow(bCastShadows);
 }
 
 void AFxField::Clear() { Shots.Reset(); Rings.Reset(); }

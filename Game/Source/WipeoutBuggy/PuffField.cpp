@@ -1,6 +1,8 @@
 #include "PuffField.h"
 #include "BuggyTuning.h"
 #include "FrameCost.h"
+#include "InstancePool.h"
+#include "SpeedSwitches.h"
 #include "ViewCull.h"
 
 UPuffField::UPuffField()
@@ -58,6 +60,7 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 {
 	const FFrameCost::FScope Cost(FFrameCost::Splashes);
 	Super::TickComponent(Dt, Kind, Me);
+	if (FSpeedLab::bNoSparks) return;
 	FViewCull::ReportFieldPuffs(Puffs.Num());
 	if (!bMoved)
 	{
@@ -115,5 +118,8 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 	if (Touch == 0) return;
 	while (Where.Num() < Touch) Where.Add(OutOfSight);
 	if (Used) SetCustomData(0, Used - 1, Looks, false);
-	BatchUpdateInstancesTransforms(0, Where, true, true, true);
+	const bool bMarkDirty = FInstancePool::bRebuild && !FSpeedLab::bNoProxyRebuild;
+	BatchUpdateInstancesTransforms(0, Where, true, bMarkDirty, true);
+	FSpeedLab::CurInstancesUploaded += Touch;
+	if (bMarkDirty) ++FSpeedLab::CurProxiesRebuilt;
 }

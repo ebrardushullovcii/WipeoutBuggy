@@ -1,3 +1,4 @@
+#include "FrameBlackBox.h"
 #include "FrameCost.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
@@ -9,6 +10,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
+#include "SpeedSwitches.h"
 
 namespace ShippingSupport
 {
@@ -98,7 +100,12 @@ class FWipeoutBuggyModule : public FDefaultGameModuleImpl
 public:
 	virtual void StartupModule() override
 	{
-		BeginFrame = FCoreDelegates::OnBeginFrame.AddStatic(&FFrameCost::NextFrame);
+		FFrameBlackBox::RegisterDelegates();
+		BeginFrame = FCoreDelegates::OnBeginFrame.AddLambda([]
+		{
+			FFrameCost::NextFrame();
+			FSpeedLab::NextFrame();
+		});
 #if UE_BUILD_SHIPPING
 		ShippingSupport::ApplyCmdLine();
 		PostEngineInit = FCoreDelegates::OnPostEngineInit.AddStatic(&ShippingSupport::ApplyCmdLine);
@@ -114,6 +121,7 @@ public:
 		FCoreDelegates::OnBeginFrame.Remove(BeginFrame);
 		if (PostEngineInit.IsValid()) FCoreDelegates::OnPostEngineInit.Remove(PostEngineInit);
 		if (SystemError.IsValid()) FCoreDelegates::OnHandleSystemError.Remove(SystemError);
+		FFrameBlackBox::UnregisterDelegates();
 	}
 };
 

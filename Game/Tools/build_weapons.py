@@ -31,11 +31,11 @@ def prop_materials(bones, name='M_Prop', near=(170, 230)):
         g.out(g.mul((orm, 'G'), g.scalar('Rough', .5)), 'ROUGHNESS'); g.out(g.mul((orm, 'B'), g.scalar('Metal', 0)), 'METALLIC'); g.out(g.num(.4), 'SPECULAR')
         g.out(g.mul(col, g.add(g.scalar('Glow', .22 if kind == 'M_PropWater' else 0), g.mul(flash, g.num(1.2)))), 'EMISSIVE_COLOR')
         if kind == 'M_PropGlass':
-            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', ue.TranslucencyLightingMode.TLM_SURFACE)
             g.out(g.mul(g.mul(g.lerp(g.num(1), (base, 'A'), g.scalar('AlphaPainted', 0)), g.scalar('Alpha', .3)), fade), 'OPACITY')
         else:
             m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-            g.out(near_fade(g, *near, fade), 'OPACITY_MASK', 'Result')
+            g.out(near_fade(g, *near, fade), 'OPACITY_MASK')
         MEL.recompile_material(m); out[kind] = m
     return out
 
@@ -48,8 +48,8 @@ def make_weapons():
         mi = fresh('MI_W_' + clean(name), dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(mi, kinds['M_PropGlass' if see else 'M_PropWater' if water else 'M_Prop'])
         file = lambda k: next(p for p in (os.path.join(src, 'pictures', s[k] + e) for e in ('.png', '.jpg')) if os.path.exists(p))
-        if s.get('base'): MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(file('base'), parts))
-        if s.get('orm'): MEL.set_material_instance_texture_parameter_value(mi, 'ORM', texture(file('orm'), parts, 'orm'))
+        if s.get('base'): MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(file('base'), parts, max_size=2048))
+        if s.get('orm'): MEL.set_material_instance_texture_parameter_value(mi, 'ORM', texture(file('orm'), parts, 'orm', max_size=1024))
         # A picture with holes brings its own transparency. Plain glass is thin everywhere.
         painted = s.get('see') and s.get('base') and 'glass' not in low
         values = dict(Rough=s['rough'], Metal=s['metal'] if s.get('orm') else min(s['metal'], .2), Glow=min(s['glow'], 5) if s['glow'] else .22 if water else .25 if painted else 0, Alpha=s['color'][3] if name == 'M_Mirage' else .92 if painted else min(s['color'][3], .32), AlphaPainted=1 if painted else 0)

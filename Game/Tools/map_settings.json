@@ -19,10 +19,10 @@
     "Joshua": { "seen_m": 0, "shadow": true },
     "Ocotillo": { "seen_m": 450, "shadow": true },
     "Paddle": { "seen_m": 350, "shadow": true },
-    "Barrel": { "seen_m": 300, "shadow": true },
+    "Barrel": { "seen_m": 180, "shadow": true },
     "Tumbleweed": { "seen_m": 280, "shadow": true },
-    "Marigold": { "seen_m": 260, "shadow": true },
-    "Goldgrass": { "seen_m": 240, "shadow": true },
+    "Marigold": { "seen_m": 120, "shadow": false },
+    "Goldgrass": { "seen_m": 120, "shadow": false },
 
     "MapleRed": { "seen_m": 0, "shadow": true },
     "MapleGold": { "seen_m": 0, "shadow": true },

@@ -83,7 +83,7 @@ public:
 	{
 		Girth = 460.f;
 		Loop("Idle");
-		for (const FName L : Lifted) if (const int32 I = Piece(L); I != INDEX_NONE) T.Pieces[I].Part->SetRelativeLocation(T.Pieces[I].Pivot + FVector(0, 0, B >= 6 ? Station : 0.f)); // also while the game is paused
+		for (const FName L : Lifted) if (const int32 I = Piece(L); I != INDEX_NONE) T.SetPieceBase(I, T.Pieces[I].Pivot + FVector(0, 0, B >= 6 ? Station : 0.f)); // also while the game is paused
 		Bump(!T.IsKnockedOut());
 	}
 

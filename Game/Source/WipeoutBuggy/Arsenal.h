@@ -128,6 +128,9 @@ public:
 	static inline bool bAlways = false;
 	/** Which of the car parts and effects are left out of the picture. */
 	static inline bool bHideParts = false;
+	/** F1 "What costs speed": 0 real sun shadows as before, 1 soft round ground shadows under big weapons (default), 2 no weapon shadows. */
+	static inline int32 WeaponShadowMode = 1;
+	void SyncWeaponShadows() { Props.SetShadows(WeaponShadowMode == 0); }
 
 private:
 	/** Weapons in their own files, see WeaponAct.h. Made when they are first needed. */

@@ -1,4 +1,5 @@
 #include "Leaves.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -73,6 +74,7 @@ void ALeaves::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ALeaves_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
+	if (FSpeedLab::bNoAnimals) return;
 	const float Now = GetWorld()->GetTimeSeconds();
 	for (TActorIterator<APawn> It(GetWorld()); It; ++It)
 	{

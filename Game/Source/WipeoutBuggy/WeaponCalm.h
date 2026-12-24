@@ -40,6 +40,8 @@ public:
 	static inline bool bEnds = true;
 	/** F1 and tests: the budgets as if the round were this far, 0 to 1. Below 0 is how far it really is. */
 	static inline float Pretend = -1.f;
+	/** Pieces faded down to or below this share are skipped instead of drawn dotted. 0 draws everything. */
+	static inline float SkipBelow = 0.f;
 	/** How much show a weapon makes at each level, and as a mini evolution or merge. */
 	static inline FCalmNumber Shows[6] = { FCalmNumber(TEXT("ViewShowLevel1")), FCalmNumber(TEXT("ViewShowLevel2")), FCalmNumber(TEXT("ViewShowLevel3")), FCalmNumber(TEXT("ViewShowLevel4")), FCalmNumber(TEXT("ViewShowLevel5")), FCalmNumber(TEXT("ViewShowLast")) };
 	/** How much of the whole picture all weapons together may take: at the start of a round, in the middle, and at the end. */
@@ -156,6 +158,7 @@ public:
 				const bool bMounted = Half.Size() < 170. * Size && FVector::DistSquared(Mid, Hull) < FMath::Square(240. * Size);
 				if (!bMounted && !Hollow().Contains(Piece) && Hides({ Hull - FVector(0, 0, 60. * Size), 220. * Size }, Box, At, Mid, Half.Size())) Out = FMath::Min(Out, 0.4f);
 			}
+			if (SkipBelow > 0.f && Out <= SkipBelow) return 0.f;
 			Takes += Big * Out;
 			if (FWeaponShow::bMeter && !FWeaponShow::Of.IsNone()) FWeaponShow::Metered.FindOrAdd(FWeaponShow::Of) += Big * Out * MeterDt;
 		}

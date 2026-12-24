@@ -1,8 +1,11 @@
 // Merged towers: who can merge, what stays of the two, and what all of them share. Their own shows are in MergedShows.cpp, MergedCrowds.cpp and MergedMax.cpp.
 #include "MergedTowers.h"
+#include "FrameBlackBox.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "ClamAct.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Endless.h"
 #include "FxField.h"
 #include "GameData.h"
@@ -93,7 +96,7 @@ namespace MergedTowers
 		}
 	}
 
-	bool IsMerged(const ATowerActor& Tower) { return Tower.Character() && Tower.Info && FGameData::Get().Table("merged_towers").Find(Tower.Info->Name); }
+	bool IsMerged(const ATowerActor& Tower) { return Tower.Character() && Tower.IsMergedTower(); }
 
 	ATowerActor* Whole(const ARoundGame& Round, const ATowerActor& Part)
 	{
@@ -184,6 +187,7 @@ namespace MergedTowers
 		Round.Fx()->Confetti(Stand + FVector(0, 0, 1800), 90);
 		Round.Fx()->Ring(Stand + FVector(0, 0, 30), 2200.f, Shine, 0.8f);
 		Round.Noise2D("TowersMerge");
+		FFrameBlackBox::NoteEvent(EBlackBoxEvent::Merge);
 		return Tower;
 	}
 
@@ -241,7 +245,7 @@ void FMergedAct::Join(ATowerActor& One, ATowerActor& Two)
 		}
 	}
 	// The world may stand still while the player builds, so it has to be there at once.
-	Art.Begin(); Art.Put(Merge.Name, Here, Play, &Memo); Art.End();
+	Art.Begin(bHasViewEye ? &ViewEye : nullptr); Art.Put(Merge.Name, Here, Play, &Memo); Art.End();
 }
 
 void FMergedAct::Hide(bool bOn)
@@ -251,7 +255,7 @@ void FMergedAct::Hide(bool bOn)
 		ATowerActor* Tower = Half.Get();
 		if (!Tower || Tower->IsActorBeingDestroyed()) continue;
 		Tower->HideBase(bOn && T.WideDrop > 0.f); // one wide base for both
-		for (const ATowerActor::FPiece& P : Tower->Pieces) if (P.Part) P.Part->SetHiddenInGame(bOn);
+		Tower->SetVisualHidden(bOn);
 		if (Tower->Pieces.Num()) continue;
 		// Max Volume is made of plain shapes until his model is imported. What stands still by itself is the block on a slope.
 		TInlineComponentArray<UPrimitiveComponent*> Plain(Tower);
@@ -707,7 +711,7 @@ void FMergedAct::Hum(FName Sound, const FVector& From, float Volume)
 	Level = FMath::Max(Level, Volume * FMath::Clamp(1.3f - float(FVector::Dist(From, R.Car()->GetActorLocation())) / 7000.f, 0.f, 1.f));
 }
 
-void FMergedAct::Shape(float Dt)
+void FMergedAct::SyncMergedStatus()
 {
 	// Think stops while it's knocked out, so a repaired half is noticed here.
 	if (T.IsKnockedOut()) for (const TWeakObjectPtr<ATowerActor>& Half : Halves) if (Half.IsValid() && !Half->IsKnockedOut()) { T.Repair(); R.LinkTowers(); break; }
@@ -728,10 +732,29 @@ void FMergedAct::Shape(float Dt)
 		}
 		bHushed = bQuietNow;
 	}
+}
+
+void FMergedAct::OffscreenShape(float Dt)
+{
+	SyncMergedStatus();
 	if (!bArt) return;
 	const bool bOut = T.IsKnockedOut();
 	const float Length = FMergedArt::Seconds(Merge.Name, Play.Clip);
 	Play.Advance(Dt);
+	PlayAdvanced += Dt;
+	if (Play.Rate < 0.f ? Play.Time <= 0.f : Play.Time >= Length && Play.Clip != "Idle" && !bOut && !bGoesRound) PlayClip("Idle");
+	if (bAimFree) Aim = FMath::FInterpTo(Aim, bOut ? 0.f : WantAim, Dt, 6.f);
+}
+
+void FMergedAct::Shape(float Dt)
+{
+	SyncMergedStatus();
+	if (!bArt) return;
+	const float PlayDt = FMath::Max(Dt - PlayAdvanced, 0.f);
+	PlayAdvanced = 0.f;
+	const bool bOut = T.IsKnockedOut();
+	const float Length = FMergedArt::Seconds(Merge.Name, Play.Clip);
+	Play.Advance(PlayDt);
 	if (Play.Rate < 0.f ? Play.Time <= 0.f : Play.Time >= Length && Play.Clip != "Idle" && !bOut && !bGoesRound) PlayClip("Idle");
 	if (Play.Clip == "Idle" && Length > 0.f)
 	{
@@ -740,8 +763,8 @@ void FMergedAct::Shape(float Dt)
 		if (Passed(2.f, IdleWas, Into) && Near(T.GetActorLocation(), 7000.f) && FMath::FRand() < 0.4f) Say(TEXT("Idle"), T.GetActorLocation() + FVector(0, 0, 1000));
 		IdleWas = Into;
 	}
-	if (bAimFree) Aim = FMath::FInterpTo(Aim, bOut ? 0.f : WantAim, Dt, 6.f);
-	Art.Begin();
+	if (bAimFree) Aim = FMath::FInterpTo(Aim, bOut ? 0.f : WantAim, PlayDt, 6.f);
+	Art.Begin(bHasViewEye ? &ViewEye : nullptr);
 	Art.Put(Merge.Name, T.GetActorTransform(), Play, &Memo, Aim);
 	Show(Dt);
 	Art.End();

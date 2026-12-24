@@ -1,5 +1,6 @@
 #include "InstancePool.h"
 #include "Engine/StaticMesh.h"
+#include "SpeedSwitches.h"
 #include "ViewCull.h"
 
 UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* StaticMesh, int32 CustomFloats, bool bShadow)
@@ -69,6 +70,9 @@ void FInstancePool::End()
 	for (int32 i = Used; i < Touch; ++i) Before[i] = Hidden;
 	const int32 N = Mesh->NumCustomDataFloats;
 	if (N > 0 && Used > 0) Mesh->SetCustomData(0, Used - 1, Data, false);
-	Mesh->BatchUpdateInstancesTransforms(0, Now, Before, true, true, true);
+	const bool bMarkDirty = bRebuild && !FSpeedLab::bNoProxyRebuild;
+	Mesh->BatchUpdateInstancesTransforms(0, Now, Before, true, bMarkDirty, true);
+	FSpeedLab::CurInstancesUploaded += Touch;
+	if (bMarkDirty) ++FSpeedLab::CurProxiesRebuilt;
 	Shown = Used;
 }

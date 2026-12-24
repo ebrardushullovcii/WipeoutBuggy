@@ -1,4 +1,5 @@
 #include "Sea.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Async/ParallelFor.h"
 #include "Components/DirectionalLightComponent.h"
@@ -372,6 +373,7 @@ void ASea::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ASea_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Water);
 	Super::Tick(Dt);
+	if (FSpeedLab::bNoWater) return;
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	if (!Cam) return;
 	const FVector Eye = Cam->GetCameraLocation(), Fwd = Cam->GetCameraRotation().Vector();
