@@ -32,6 +32,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Profile.h"
+#include "RoundPreload.h"
 #include "RoundSave.h"
 #include "SoundBoard.h"
 #include "SpeedTest.h"
@@ -130,6 +131,7 @@ void ARoundGame::BeginPlay()
 	if (Buggy) Buggy->OnBounced.AddWeakLambda(this, [this](float) { FNewCars::Rang(*this); });
 	GetWorld()->SpawnActor<AEndless>()->Setup(this);
 	GetWorld()->SpawnActor<ASurprises>()->Setup(this);
+	RoundPreload::Warmup(*this);
 	Restart();
 }
 

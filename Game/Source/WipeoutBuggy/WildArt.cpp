@@ -4,6 +4,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StreamableManager.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -28,6 +29,7 @@ FString FWildArt::Path(FName Piece, int32 Level)
 bool FWildArt::Setup(AActor* InOwner)
 {
 	Owner = InOwner;
+	ActivePieces.Reset();
 	Pieces.Reset();
 	FString Text;
 	TSharedPtr<FJsonObject> Root;
@@ -49,9 +51,7 @@ bool FWildArt::Setup(AActor* InOwner)
 
 void FWildArt::Need(const TArray<FName>& Names)
 {
-	TArray<FSoftObjectPath> Paths;
-	for (const FName N : Names) if (const FPiece* P = Pieces.Find(N)) for (int32 L = 0; L < P->Levels; ++L) Paths.Add(FSoftObjectPath(Path(N, L)));
-	if (Paths.Num()) Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
+	for (const FName N : Names) if (FPiece* P = Pieces.Find(N); P && !P->bMade) Make(N, *P);
 }
 
 void FWildArt::Make(FName Name, FPiece& P)
@@ -59,8 +59,11 @@ void FWildArt::Make(FName Name, FPiece& P)
 	P.bMade = true;
 	for (int32 L = 0; L < P.Levels; ++L)
 	{
-		UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(Path(Name, L)).TryLoad());
-		if (!M) { UE_LOG(LogTemp, Warning, TEXT("Wildlife: no model %s"), *Path(Name, L)); continue; }
+		const FString FullPath = Path(Name, L);
+		FString Pkg;
+		if (!FullPath.Split(TEXT("."), &Pkg, nullptr)) Pkg = FullPath;
+		UStaticMesh* M = FPackageName::DoesPackageExist(Pkg) ? Cast<UStaticMesh>(FSoftObjectPath(FullPath).TryLoad()) : nullptr;
+		if (!M) { UE_LOG(LogTemp, Warning, TEXT("Wildlife: no model %s"), *FullPath); continue; }
 		// Only the two finest cast a shadow. Farther away nobody can tell.
 		UInstancedStaticMeshComponent* C = FInstancePool::Make(Owner, M, 5, L < 2);
 		C->SetWorldPositionOffsetDisableDistance(0);
@@ -69,8 +72,29 @@ void FWildArt::Make(FName Name, FPiece& P)
 	}
 }
 
-void FWildArt::Begin() { for (TPair<FName, FPiece>& P : Pieces) for (FInstancePool& One : P.Value.Pools) One.Begin(); }
-void FWildArt::End() { for (TPair<FName, FPiece>& P : Pieces) for (FInstancePool& One : P.Value.Pools) One.End(); }
+void FWildArt::Begin()
+{
+	for (FPiece* P : ActivePieces)
+		for (int32 L = 0; L < P->Levels; ++L) P->Pools[L].Begin();
+}
+void FWildArt::End()
+{
+	for (int32 i = ActivePieces.Num() - 1; i >= 0; --i)
+	{
+		FPiece* P = ActivePieces[i];
+		bool bAnyShown = false;
+		for (int32 L = 0; L < P->Levels; ++L)
+		{
+			P->Pools[L].End();
+			bAnyShown |= P->Pools[L].Num() > 0;
+		}
+		if (!bAnyShown)
+		{
+			P->bActive = false;
+			ActivePieces.RemoveAtSwap(i, EAllowShrinking::No);
+		}
+	}
+}
 
 float FWildArt::Frame(const FPiece& P, FName Clip, float Time) const
 {
@@ -112,6 +136,8 @@ void FWildArt::Put(FName Name, const FTransform& At, int32 Level, const FWildPos
 	}
 	int32 L = FMath::Clamp(Level, 0, P->Levels - 1);
 	while (L > 0 && !P->Pools[L].Mesh) --L;
+	if (!P->Pools[L].Mesh) return;
+	if (!P->bActive) { P->bActive = true; ActivePieces.Add(P); }
 	const float Now = Frame(*P, Pose.Clip, Pose.Time), From = Pose.Blend < 1.f ? Frame(*P, Pose.LastClip, Pose.LastTime) : Now;
 	const bool bKnown = Pose.Seen + 1 >= GFrameCounter && Pose.Seen > 0;
 	P->Pools[L].Add(At, bKnown ? Pose.Was : At, { From, Now, Pose.Blend, bKnown ? Pose.WasFrame : Now, Fade });

@@ -30,16 +30,20 @@ class UPuffField : public UInstancedStaticMeshComponent
 
 public:
 	UPuffField();
+	void Prewarm();
 	void Add(const FPuff& Puff);
 	/** Moves them. Can run several times a frame, the picture is sent once at the end of it. */
 	void Advance(float Dt);
 	virtual void TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFunction* Me) override;
+	virtual FBoxSphereBounds CalcBounds(const FTransform& InBoundTransform) const override;
 
 private:
 	TArray<FPuff> Puffs;
 	/** Kept from frame to frame, so filling them takes no new memory. */
 	TArray<FTransform> Where;
 	TArray<float> Looks;
+	FBoxSphereBounds PuffBounds = FBoxSphereBounds(FVector(0.0, 0.0, -100000.0), FVector::ZeroVector, 0.0f);
 	int32 Next = 0, Shown = 0;
 	bool bMoved = false;
+	bool bUsePuffBounds = false;
 };

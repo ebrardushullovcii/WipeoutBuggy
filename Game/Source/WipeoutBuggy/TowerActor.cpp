@@ -19,6 +19,7 @@
 #include "GameData.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "RoadMap.h"
@@ -177,6 +178,7 @@ namespace
 	{
 		if (Entry.bNoMesh) return nullptr;
 		if (UStaticMesh* Existing = Entry.CachedMesh.Get()) return Existing;
+		if (!FPackageName::DoesPackageExist(Entry.MeshPath.GetLongPackageName())) { Entry.bNoMesh = true; return nullptr; }
 		UStaticMesh* Loaded = Cast<UStaticMesh>(Entry.MeshPath.TryLoad());
 		if (Loaded) Entry.CachedMesh = Loaded;
 		else Entry.bNoMesh = true;

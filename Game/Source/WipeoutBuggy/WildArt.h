@@ -49,12 +49,13 @@ private:
 		TMap<FName, FClip> Clips;
 		FInstancePool Pools[4];
 		int32 Levels = 0;
-		bool bMade = false;
+		bool bMade = false, bActive = false;
 	};
 	float Frame(const FPiece& P, FName Clip, float Time) const;
 	static FString Path(FName Piece, int32 Level);
 	void Make(FName Name, FPiece& P);
 	TMap<FName, FPiece> Pieces;
+	TArray<FPiece*> ActivePieces;
 	AActor* Owner = nullptr;
 	TSharedPtr<struct FStreamableHandle> Loading;
 };

@@ -1,4 +1,7 @@
 #include "SignKit.h"
+#include "AssetRegistry/AssetData.h"
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "AssetRegistry/IAssetRegistry.h"
 #include "Brushes/SlateImageBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Engine/Texture2D.h"
@@ -6,7 +9,10 @@
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameSettings.h"
+#include "HAL/FileManager.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "Modules/ModuleManager.h"
 
 namespace Sign
 {
@@ -43,18 +49,47 @@ namespace Sign
 		static TMap<FString, FLoaded> All;
 		if (FLoaded* L = All.Find(Name)) return *L;
 		FLoaded& L = All.Add(Name);
-		if (!Name.IsEmpty()) if (UTexture2D* T = Cast<UTexture2D>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Screens/%s.%s"), *Name, *Name)).TryLoad()))
+		if (!Name.IsEmpty())
 		{
-			L.Texture.Reset(T);
-			// The size of the file. The texture itself may still be getting ready and say something else.
-			const FIntPoint Real = T->GetImportedSize();
-			L.Size = Real.X > 0 ? FVector2f(Real.X, Real.Y) : FVector2f(T->GetSizeX(), T->GetSizeY());
-			L.Brush = MakeShared<FSlateImageBrush>(T, FVector2f(L.Size));
-			return L;
+			const FString Pkg = TEXT("/Game/Art/Screens/") + Name;
+			if (FPackageName::DoesPackageExist(Pkg))
+			{
+				if (UTexture2D* T = Cast<UTexture2D>(FSoftObjectPath(Pkg + TEXT(".") + Name).TryLoad()))
+				{
+					L.Texture.Reset(T);
+					// The size of the file. The texture itself may still be getting ready and say something else.
+					const FIntPoint Real = T->GetImportedSize();
+					L.Size = Real.X > 0 ? FVector2f(Real.X, Real.Y) : FVector2f(T->GetSizeX(), T->GetSizeY());
+					L.Brush = MakeShared<FSlateImageBrush>(T, FVector2f(L.Size));
+					return L;
+				}
+			}
 		}
 		if (!bQuiet) UE_LOG(LogTemp, Warning, TEXT("Screens: no picture %s"), *Name);
 		L.Brush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor(1, 0, 1, .25f), 6.f);
 		return L;
+	}
+	void PreloadAll()
+	{
+		static bool bDone = false;
+		if (bDone) return;
+		bDone = true;
+		for (int32 i = 0; i < 4; ++i) Font((EFont)i, 32.f);
+		// Preload every screen texture in /Game/Art/Screens so OnPaint never stalls on TryLoad.
+		IAssetRegistry* AssetReg = (FModuleManager::Get().IsModuleLoaded(TEXT("AssetRegistry")) || FModuleManager::Get().LoadModule(TEXT("AssetRegistry")) != nullptr)
+			? &FModuleManager::GetModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get()
+			: nullptr;
+		TArray<FAssetData> ScreenAssets;
+		if (AssetReg) AssetReg->GetAssetsByPath(FName(TEXT("/Game/Art/Screens")), ScreenAssets, false);
+		if (ScreenAssets.Num() > 0)
+		{
+			for (const FAssetData& Asset : ScreenAssets) Find(Asset.AssetName.ToString(), true);
+			return;
+		}
+		const FString Dir = FPaths::ProjectContentDir() / TEXT("Art/Screens");
+		TArray<FString> Files;
+		IFileManager::Get().FindFiles(Files, *(Dir / TEXT("*.uasset")), true, false);
+		for (const FString& File : Files) Find(FPaths::GetBaseFilename(File), true);
 	}
 	bool HasPicture(const FString& Name) { return !Name.IsEmpty() && Find(Name, true).Texture.IsValid(); }
 	const FSlateBrush* Picture(const FString& Name) { return Find(Name).Brush.Get(); }

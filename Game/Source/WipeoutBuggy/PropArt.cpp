@@ -4,14 +4,49 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StreamableManager.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
+namespace
+{
+	TArray<FPropArt*>& LivePropArts()
+	{
+		static TArray<FPropArt*> All;
+		return All;
+	}
+}
+
+FPropArt::~FPropArt()
+{
+	if (bRegistered)
+	{
+		LivePropArts().RemoveSwap(this);
+		bRegistered = false;
+	}
+}
+
+void FPropArt::PrewarmAllRegistered()
+{
+	for (FPropArt* Art : LivePropArts())
+	{
+		if (Art && IsValid(Art->Owner)) Art->PrewarmAll();
+	}
+}
+
 void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 {
 	Owner = InOwner;
+	if (!bRegistered)
+	{
+		LivePropArts().Add(this);
+		bRegistered = true;
+	}
+	ActivePieces.Reset();
 	Pieces.Reset();
+	LastPieceName = NAME_None;
+	LastPiecePtr = nullptr;
 	FString Text;
 	TSharedPtr<FJsonObject> Root;
 	const TSharedPtr<FJsonObject>* All = nullptr;
@@ -45,28 +80,77 @@ void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 			}
 	}
 	TArray<FSoftObjectPath> Paths;
-	for (const TPair<FName, FPiece>& P : Pieces) Paths.Add(FSoftObjectPath(P.Value.Mesh));
+	for (TPair<FName, FPiece>& Entry : Pieces)
+	{
+		Entry.Value.FirstClip = Entry.Value.Clips.Find(Entry.Value.First);
+		FString Pkg;
+		if (!Entry.Value.Mesh.Split(TEXT("."), &Pkg, nullptr)) Pkg = Entry.Value.Mesh;
+		if (FPackageName::DoesPackageExist(Pkg)) Paths.Add(FSoftObjectPath(Entry.Value.Mesh));
+	}
 	if (Paths.Num()) Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
+}
+
+FPropArt::FPiece* FPropArt::FindPiece(FName Piece)
+{
+	if (LastPiecePtr && LastPieceName == Piece) return LastPiecePtr;
+	FPiece* Found = Pieces.Find(Piece);
+	if (Found) { LastPieceName = Piece; LastPiecePtr = Found; }
+	return Found;
+}
+
+const FPropArt::FPiece* FPropArt::FindPiece(FName Piece) const
+{
+	if (LastPiecePtr && LastPieceName == Piece) return LastPiecePtr;
+	return Pieces.Find(Piece);
 }
 
 void FPropArt::Need(FName Name)
 {
-	FPiece* P = Pieces.Find(Name);
+	FPiece* P = FindPiece(Name);
 	if (!P || P->bAsked || !Owner) return;
 	P->bAsked = true;
-	UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(P->Mesh).TryLoad());
+	FString Pkg;
+	if (!P->Mesh.Split(TEXT("."), &Pkg, nullptr)) Pkg = P->Mesh;
+	UStaticMesh* M = FPackageName::DoesPackageExist(Pkg) ? Cast<UStaticMesh>(FSoftObjectPath(P->Mesh).TryLoad()) : nullptr;
 	if (!M) { UE_LOG(LogTemp, Warning, TEXT("Weapons: no model for %s"), *Name.ToString()); return; }
 	P->Pool.Mesh = FInstancePool::Make(Owner, M, 4, P->bShadow);
 	P->Pool.Mesh->SetWorldPositionOffsetDisableDistance(0);
 	P->Pool.Mesh->BoundsScale = 3.f;
 }
 
-void FPropArt::Begin() { for (TPair<FName, FPiece>& P : Pieces) P.Value.Pool.Begin(); }
-void FPropArt::End() { for (TPair<FName, FPiece>& P : Pieces) P.Value.Pool.End(); }
+void FPropArt::PrewarmAll()
+{
+	for (TPair<FName, FPiece>& Entry : Pieces) Need(Entry.Key);
+}
+
+void FPropArt::Begin()
+{
+	for (FPiece* P : ActivePieces) P->Pool.Begin();
+}
+void FPropArt::End()
+{
+	for (int32 i = ActivePieces.Num() - 1; i >= 0; --i)
+	{
+		FPiece* P = ActivePieces[i];
+		P->Pool.End();
+		if (P->Pool.Num() == 0)
+		{
+			P->bActive = false;
+			ActivePieces.RemoveAtSwap(i, EAllowShrinking::No);
+		}
+	}
+}
 
 float FPropArt::Frame(const FPiece& P, FName Clip, float Time) const
 {
-	const FClip* C = P.Clips.Find(Clip.IsNone() ? P.First : Clip);
+	const FClip* C = nullptr;
+	if (Clip.IsNone() || Clip == P.First) C = P.FirstClip;
+	else if (P.LastClipPtr && P.LastClipName == Clip) C = P.LastClipPtr;
+	else
+	{
+		C = P.Clips.Find(Clip);
+		if (C) { P.LastClipName = Clip; P.LastClipPtr = C; }
+	}
 	if (!C) return 0.f;
 	const float Last = FMath::Max(C->Count - 1.f, 0.f), T = FMath::Max(Time, 0.f) * C->Fps;
 	return C->Start + (C->bLoop && Last > 0.f ? FMath::Fmod(T, Last) : FMath::Min(T, Last));
@@ -74,29 +158,36 @@ float FPropArt::Frame(const FPiece& P, FName Clip, float Time) const
 
 float FPropArt::Seconds(FName Piece, FName Clip) const
 {
-	const FPiece* P = Pieces.Find(Piece);
-	const FClip* C = P ? P->Clips.Find(Clip) : nullptr;
+	const FPiece* P = FindPiece(Piece);
+	const FClip* C = nullptr;
+	if (P)
+	{
+		if (!Clip.IsNone() && Clip == P->First) C = P->FirstClip;
+		else if (P->LastClipPtr && P->LastClipName == Clip) C = P->LastClipPtr;
+		else C = P->Clips.Find(Clip);
+	}
 	return C ? FMath::Max(C->Count - 1.f, 1.f) / C->Fps : 1.f;
 }
 
 FTransform FPropArt::Spot(FName Piece, FName Name, FName Clip, float Time) const
 {
-	const FPiece* P = Pieces.Find(Piece);
+	const FPiece* P = FindPiece(Piece);
 	const TMap<FName, TArray<FTransform>>* Spots = P ? P->Spots.Find(Name) : nullptr;
 	const FName Which = P && Clip.IsNone() ? P->First : Clip;
 	const TArray<FTransform>* Track = Spots ? Spots->Find(Which) : nullptr;
 	if (!Track || Track->IsEmpty()) return FTransform::Identity;
-	const FClip* C = P->Clips.Find(Which);
+	const FClip* C = (Which == P->First) ? P->FirstClip : P->Clips.Find(Which);
 	const float F = C ? Frame(*P, Which, Time) - C->Start : 0.f;
 	return (*Track)[FMath::Clamp(FMath::RoundToInt(F), 0, Track->Num() - 1)];
 }
 
 void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPropMemo* Memo, float Fade, float Flash)
 {
-	FPiece* P = Pieces.Find(Name);
+	FPiece* P = FindPiece(Name);
 	if (!P || Fade <= 0.f) return;
 	if (!P->bAsked) Need(Name);
 	if (!P->Pool.Mesh) return;
+	if (!P->bActive) { P->bActive = true; ActivePieces.Add(P); }
 	if (Veil) if (const UStaticMesh* Model = P->Pool.Mesh->GetStaticMesh()) Fade = Veil(Name, Model->GetBoundingBox(), At, Fade);
 	if (Fade <= 0.f) return;
 	const float F = Frame(*P, Clip, Time);

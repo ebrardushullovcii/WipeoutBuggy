@@ -18,12 +18,20 @@ struct FPropMemo
 class FPropArt
 {
 public:
+	FPropArt() = default;
+	FPropArt(const FPropArt&) = delete;
+	FPropArt& operator=(const FPropArt&) = delete;
+	~FPropArt();
 	/** Reads the list. The models then load in the background, so nothing has to stop the game when it shows up for the first time. */
 	void Setup(AActor* InOwner, const TCHAR* File = TEXT("props.json"));
-	bool Has(FName Piece) const { return Pieces.Contains(Piece); }
-	bool Has(FName Piece, FName Clip) const { const FPiece* P = Pieces.Find(Piece); return P && P->Clips.Contains(Clip); }
+	bool Has(FName Piece) const { return FindPiece(Piece) != nullptr; }
+	bool Has(FName Piece, FName Clip) const { const FPiece* P = FindPiece(Piece); return P && P->Clips.Contains(Clip); }
 	/** Loads a piece ahead of its first show, for example while the loot screen is open. */
 	void Need(FName Piece);
+	/** Loads and builds pools for every piece up front so combat never stalls on first appearance. */
+	void PrewarmAll();
+	/** Prewarms every FPropArt instance currently set up in the world. */
+	static void PrewarmAllRegistered();
 	void Begin();
 	void End();
 	/** Shows a piece for one frame. Time is in seconds into the clip. The transform is that of the art, which faces +Y: see Facing. */
@@ -35,7 +43,12 @@ public:
 	/** A named place on a piece at that moment, such as the seat in a tornado, in the piece's own space. */
 	FTransform Spot(FName Piece, FName Name, FName Clip = NAME_None, float Time = 0.f) const;
 	/** Turns the art so that its face looks along this yaw. */
-	static FQuat Facing(float Yaw) { return FQuat(FRotator(0, Yaw - 90.f, 0)); }
+	static FQuat Facing(float Yaw)
+	{
+		double S, C;
+		FMath::SinCos(&S, &C, FMath::DegreesToRadians((double)Yaw - 90.0) * 0.5);
+		return FQuat(0.0, 0.0, S, C);
+	}
 
 private:
 	struct FClip { float Start = 0, Count = 1, Fps = 30; bool bLoop = false; };
@@ -43,13 +56,22 @@ private:
 	{
 		TMap<FName, FClip> Clips;
 		FName First;
+		const FClip* FirstClip = nullptr;
+		mutable FName LastClipName;
+		mutable const FClip* LastClipPtr = nullptr;
 		TMap<FName, TMap<FName, TArray<FTransform>>> Spots;
 		FInstancePool Pool;
 		FString Mesh;
-		bool bShadow = true, bAsked = false;
+		bool bShadow = true, bAsked = false, bActive = false;
 	};
+	FPiece* FindPiece(FName Piece);
+	const FPiece* FindPiece(FName Piece) const;
 	float Frame(const FPiece& P, FName Clip, float Time) const;
 	TMap<FName, FPiece> Pieces;
+	TArray<FPiece*> ActivePieces;
+	FName LastPieceName;
+	FPiece* LastPiecePtr = nullptr;
 	AActor* Owner = nullptr;
 	TSharedPtr<struct FStreamableHandle> Loading;
+	bool bRegistered = false;
 };

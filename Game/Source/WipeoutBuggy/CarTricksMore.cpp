@@ -28,6 +28,7 @@
 #include "Crowd.h"
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
+#include "Misc/PackageName.h"
 #include "GameData.h"
 #include "PropArt.h"
 #include "RoundController.h"
@@ -456,7 +457,11 @@ void FCarTrick::Draw(ARoundGame& Round, FPropArt& Art)
 		// With the car, not with the first drop, so that one doesn't stutter.
 		M.bAsked = true;
 		for (int32 i = 0; i < 5; ++i)
-			if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Art/Tricks/%s.%s"), MoreTricks::ArtNames[i], MoreTricks::ArtNames[i]), nullptr, LOAD_NoWarn | LOAD_Quiet)) M.Pools[i].Mesh = FInstancePool::Make(Fx, Mesh, 0, true);
+		{
+			const FString Pkg = FString::Printf(TEXT("/Game/Art/Tricks/%s"), MoreTricks::ArtNames[i]);
+			if (!FPackageName::DoesPackageExist(Pkg)) continue;
+			if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *(Pkg + TEXT(".") + MoreTricks::ArtNames[i]), nullptr, LOAD_NoWarn | LOAD_Quiet)) M.Pools[i].Mesh = FInstancePool::Make(Fx, Mesh, 0, true);
+		}
 	}
 	for (FInstancePool& P : M.Pools) P.Begin();
 

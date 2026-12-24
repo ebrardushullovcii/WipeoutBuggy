@@ -6,6 +6,7 @@
 #include "GameData.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/PackageName.h"
 #include "RoundGame.h"
 #include "SubletAct.h"
 #include "TowerActor.h"
@@ -20,7 +21,8 @@ namespace
 		if (FTowerBase::Shown > (int32)UE_ARRAY_COUNT(Maps)) return nullptr;
 		const FString Map = FTowerBase::Shown > 0 ? FString(Maps[FTowerBase::Shown - 1]) : ADriveMap::NameOf(World).ToString();
 		const FString Name = TEXT("TowerBase_") + Map + (bMerged ? TEXT("Wide") : TEXT(""));
-		return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Art/Towers/Bases/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		const FString Pkg = FString::Printf(TEXT("/Game/Art/Towers/Bases/%s"), *Name);
+		return FPackageName::DoesPackageExist(Pkg) ? LoadObject<UStaticMesh>(nullptr, *(Pkg + TEXT(".") + Name), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
 	}
 
 	/** What has to be on the base: how far its middle is from the tower's along the line of the two, and half its size, in cm. */

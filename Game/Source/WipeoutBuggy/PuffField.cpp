@@ -1,5 +1,6 @@
 #include "PuffField.h"
 #include "BuggyTuning.h"
+#include "Engine/StaticMesh.h"
 #include "FrameCost.h"
 #include "InstancePool.h"
 #include "SpeedSwitches.h"
@@ -8,6 +9,7 @@ UPuffField::UPuffField()
 {
 	PrimaryComponentTick.bCanEverTick = true;
 	PrimaryComponentTick.TickGroup = TG_PostUpdateWork; // after everything that moves puffs
+	bDisableCollision = true;
 	SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	SetGenerateOverlapEvents(false);
 	SetCanEverAffectNavigation(false);
@@ -16,6 +18,31 @@ UPuffField::UPuffField()
 	SetUsingAbsoluteLocation(true);
 	SetUsingAbsoluteRotation(true);
 	SetUsingAbsoluteScale(true);
+}
+
+FBoxSphereBounds UPuffField::CalcBounds(const FTransform& InBoundTransform) const
+{
+	if (bUsePuffBounds && FInstancePool::bFastBounds)
+	{
+		if (InBoundTransform.Equals(FTransform::Identity, 1e-4)) return PuffBounds;
+		return PuffBounds.TransformBy(InBoundTransform);
+	}
+	return Super::CalcBounds(InBoundTransform);
+}
+
+void UPuffField::Prewarm()
+{
+	if (!GetStaticMesh()) return;
+	if (GetInstanceCount() == 0)
+	{
+		static const FTransform OutOfSight(FQuat::Identity, FVector(0, 0, -100000), FVector(0.0001));
+		TArray<FTransform> Seed;
+		Seed.Init(OutOfSight, 64);
+		AddInstances(Seed, false, false, false);
+		bUsePuffBounds = true;
+		PuffBounds = FBoxSphereBounds(FVector(0.0, 0.0, -100000.0), FVector::ZeroVector, 0.0f);
+	}
+	PrecachePSOs();
 }
 
 void UPuffField::Add(const FPuff& Puff)
@@ -55,26 +82,49 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 		// A good deal at once, because the list gets rebuilt every time it grows.
 		TArray<FTransform> More;
 		More.Init(OutOfSight, FMath::Max(Used - GetInstanceCount(), 32));
-		AddInstances(More, false, true, false);
+		AddInstances(More, false, false, false);
 	}
 	// Those that were shown last time and aren't any more have to go out of sight. The ones after them already are.
 	const int32 Touch = FMath::Max(Used, Shown);
 	Shown = Used;
 	if (Touch == 0) return;
 	Where.Reset(); Looks.Reset();
+	Where.Reserve(Touch);
+	Looks.Reserve(Used * 5);
+	FVector MinP(BIG_NUMBER), MaxP(-BIG_NUMBER);
+	double MaxScale = 0.0;
 	for (int32 i = 0; i < Touch; ++i)
 	{
 		if (i >= Used) { Where.Add(OutOfSight); continue; }
 		const FPuff& P = Puffs[i];
 		const float A = P.Age / P.Life;
 		// Solid bits pop in and shrink away. Dust swells and thins out instead.
-		const float S = P.Size * FMath::Lerp(1.f, P.Grow, FMath::Sqrt(A)) * FMath::Min(A * 12.f, 1.f) * (P.Solid < 1.f ? 1.f : 1.f - FMath::Pow(A, 3.f)) / 100.f;
-		Where.Emplace(P.Rot, P.Pos, FVector(FMath::Max(S, 0.0001f)));
-		Looks.Append({ P.Color.R, P.Color.G, P.Color.B, P.Glow, P.Solid < 1.f ? P.Solid * FMath::Square(1.f - A) : 1.f });
+		const float S = FMath::Max(P.Size * FMath::Lerp(1.f, P.Grow, FMath::Sqrt(A)) * FMath::Min(A * 12.f, 1.f) * (P.Solid < 1.f ? 1.f : 1.f - FMath::Pow(A, 3.f)) / 100.f, 0.0001f);
+		Where.Emplace(P.Rot, P.Pos, FVector(S));
+		MinP = MinP.ComponentMin(P.Pos);
+		MaxP = MaxP.ComponentMax(P.Pos);
+		if ((double)S > MaxScale) MaxScale = (double)S;
+		Looks.Add(P.Color.R);
+		Looks.Add(P.Color.G);
+		Looks.Add(P.Color.B);
+		Looks.Add(P.Glow);
+		Looks.Add(P.Solid < 1.f ? P.Solid * FMath::Square(1.f - A) : 1.f);
 	}
-	if (Used) SetCustomData(0, Used - 1, Looks, false);
+	bUsePuffBounds = true;
+	if (Used > 0)
+	{
+		const UStaticMesh* SM = GetStaticMesh();
+		const double MeshReach = SM ? (SM->GetBounds().Origin.Size() + SM->GetBounds().SphereRadius) : 100.0;
+		const FVector PadVec(MeshReach * MaxScale * FMath::Max((double)BoundsScale, 1.0));
+		PuffBounds = FBoxSphereBounds(FBox(MinP - PadVec, MaxP + PadVec));
+		SetCustomData(0, Used - 1, Looks, false);
+	}
+	else
+	{
+		PuffBounds = FBoxSphereBounds(FVector(0.0, 0.0, -100000.0), FVector::ZeroVector, 0.0f);
+	}
 	const bool bMarkDirty = FInstancePool::bRebuild && !FSpeedLab::bNoProxyRebuild;
-	BatchUpdateInstancesTransforms(0, Where, true, bMarkDirty, true);
+	BatchUpdateInstancesTransforms(0, Where, !FInstancePool::bFastBounds, bMarkDirty, true);
 	FSpeedLab::CurInstancesUploaded += Touch;
 	if (bMarkDirty) ++FSpeedLab::CurProxiesRebuilt;
 }

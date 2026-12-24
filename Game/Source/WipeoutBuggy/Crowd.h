@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CrowdFast.h"
 #include "CrowdLookups.h"
 #include "FreshBosses.h"
 #include "GameData.h"
@@ -380,7 +381,15 @@ public:
 	bool Show(FSurfer& S, ESurferClip Clip, int32 ByTower = INDEX_NONE);
 	/** Frozen all over. Whoever only hangs on the ice by the tongue still moves. */
 	bool Stiff(const FSurfer& S) const { return Now < S.FrozenUntil && !(S.StopClip >= ESurferClip::Lick && S.StopClip <= ESurferClip::LickFree && Has(S, S.StopClip)); }
-	const FSurfer* Boss() const { return Surfers.FindByPredicate([](const FSurfer& S) { return S.Info->bBoss && !S.bDead; }); }
+	const FSurfer* Boss() const
+	{
+		for (const int32 Idx : Bosses)
+		{
+			if (Surfers.IsValidIndex(Idx) && !Surfers[Idx].bDead && Surfers[Idx].Info->bBoss) return &Surfers[Idx];
+		}
+		return Surfers.FindByPredicate([](const FSurfer& S) { return S.Info->bBoss && !S.bDead; });
+	}
+	const TArray<int32>& BossIndices() const { return Bosses; }
 
 	template <class F> void Near(const FVector2f& At, float Radius, F&& Do)
 	{
@@ -522,9 +531,10 @@ public:
 	float Ground(const FVector2f& At, float FromZ);
 
 private:
+	friend struct FCrowdFast;
 	static int32 CellOf(float V) { return FCrowdCells<300>::Of(V); }
 	void FillCells();
-	void Move(FSurfer& S, float Dt);
+	void Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway = nullptr);
 	// ---- away from the roads, in CrowdWalk.cpp
 	struct FPlan { int32 Left = 0, Gate = INDEX_NONE; double Until = 0; bool bFree = false; float LeaveAt = 0.f; };
 	TMap<FString, FPlan> Plans;
@@ -650,6 +660,10 @@ private:
 	mutable bool bTowersDirty = true;
 	FGroundHeights Heights;
 	TSet<int32> TakenSlots;
+	TArray<FCrowdFast::FSepItem> SepScratch;
+	TArray<FVector2f> AwayScratch;
+	TArray<uint8> SerialScratch;
+	TArray<FCrowdFast::FDrawPrep> DrawScratch;
 	double Now = 0;
 	int32 NextId = 1, AliveCount = 0, Swinging = 0;
 	FRandomStream Dice;

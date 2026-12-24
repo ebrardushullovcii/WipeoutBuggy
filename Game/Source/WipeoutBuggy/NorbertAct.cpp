@@ -505,6 +505,11 @@ private:
 	TArray<FBus> Buses;
 };
 
+bool FNorbert::HasActive(const ARoundGame& Round)
+{
+	return Known.Serial == Round.Serial && Known.Of.Get() == &Round && Known.On.Num() > 0;
+}
+
 bool FNorbert::Leads(ARoundGame& Round, FSurfer& S, float Dt, float Pace, const FVector2f& Away, FVector2f& V)
 {
 	FTrips& All = TripsOf(Round);

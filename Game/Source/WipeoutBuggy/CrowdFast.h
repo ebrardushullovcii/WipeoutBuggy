@@ -1,0 +1,32 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+class ACrowd;
+
+/** Per-surfer scratch and lock-free parallel helpers for ACrowd::Advance and ACrowd::Draw. */
+struct FCrowdFast
+{
+	/** Switchable at runtime in F1 ("What costs speed") and -SpeedCompare=CrowdFast. */
+	static inline bool bEnabled = true;
+
+	struct FSepItem
+	{
+		float X, Y, HalfRoom;
+		int32 Id;
+		uint8 Flags; // bit 0: active collidable, bit 1: flies, bit 2: boss, bit 3: wants separation
+	};
+
+	struct FDrawPrep
+	{
+		FTransform Tf, Was;
+		float Data[9];
+		int32 Model = 0, Lod = 0;
+		bool bSkip = true;
+		bool bFront = true;
+		bool bFixup = false;
+	};
+
+	static void StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRing, bool bHasCar, const FVector& CarAt, bool bHasChains, bool bHasNorbert, TArray<FSepItem>& Scratch, TArray<FVector2f>& OutAway, TArray<uint8>& OutSerial);
+	static void DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch);
+};

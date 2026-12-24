@@ -30,6 +30,7 @@ public:
 	void Setup(ACrowd& InCrowd, ARoundGame& InRound);
 	/** Everyone is gone, and the numbers may have changed. */
 	void Clear();
+	bool HasMinds() const { return !Minds.IsEmpty(); }
 
 	// ---- asked by the crowd
 	static EFreshBoss WhoIs(const FSurfer& S);
