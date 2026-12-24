@@ -5,14 +5,30 @@
 - **Built from:** T3's branch `after` at `96faec33`, which already has PR 175, then PR 177 at `6017f159` with its `fading-gravity.patch`, and PR 165 at `17e5d800`. The files were imported on `next` at `4dfb11a4`
 - **Engine:** 5.9.0, changelist 61469031. The branch name is `UE5`, because it's Epic's Linux container
 
-**On `after` from 5704d066 on, skip steps 1 to 3 below.** The code, tables and ground are in it already. Only `edge-fix.patch` is new.
+**On `after` from 5704d066 on, skip steps 1 to 3 below.** The code, tables and ground are in it already. New are `edge-fix.patch` and `closer-squares.patch`.
+
+## New: ten tower squares closer to the roads
+
+Ten of the 35 squares were more than 36 m from any road, about as far as a normal tower reaches. Ten squares in four groups moved to the roads: the nose four, the chin bend pair, the brow pair and the hairline pair. Their numbers and groups stay the same.
+
+1. From the top folder, on `after` at 5704d066 or newer: `git -c core.autocrlf=false am --3way from-cloud/moon-map/closer-squares.patch`. It's one commit with the map, the tables, the walking grid and the plan.
+2. Unpack `moon-map.tar` in `Game/Content` again, over the old files. **Both belong together:** the game reads the squares from the level, so with the old level they stay where they were, and the walking grid no longer fits.
+
+| | Before | Now | Coast |
+| --- | ---: | ---: | ---: |
+| Middle square to the nearest road | 31 m | 27 m | 17 m |
+| Squares within 25 m of a road | 4 | 12 | 31 |
+| Squares more than 36 m away | 10 | 3 | 0 |
+| Metres of road within 36 m, all squares added up | 1,051 | 1,584 | 2,309 |
+
+Checked: the ground is level under every square, road 2 got slightly steeper (13.4% instead of 12.1%), no other road did, a car still gets through everywhere, and surfers reach the tank from all 720 places round the edge. The new squares keep at least 10 m from the line where cars cut the bends.
 
 ## Put it in
 
 1. **First** `after`, then PR 165. It merges without conflicts.
 2. **What PR 165 still lacks,** from the top folder: `git -c core.autocrlf=false apply --3way --ignore-whitespace from-cloud/moon-map/for-the-game.patch`. Other new maps add rows at the end of the same tables. If they clash, keep all rows.
 3. **The ground:** copy `art/map-moon/data/ground-moon.bin.gz` to `data`. Without it the game still runs, but every surfer stays on the roads and only the log says so ("Walking grid: … is missing").
-4. **The imported files:** unpack `moon-map.tar` in `Game/Content`. It only holds new files, see `moon-map-new-files.txt`, so nothing gets overwritten.
+4. **The imported files:** unpack `moon-map.tar` in `Game/Content`. It only holds the moon's own files, see `moon-map-new-files.txt`.
 
 It uses three things the game already has: `Art/Map/Water_tank` and `Water_tank_trim`, the coast's tank, and `Art/Materials/M_Sky` and the other shared materials. They aren't in here.
 
