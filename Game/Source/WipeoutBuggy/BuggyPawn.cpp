@@ -1,4 +1,5 @@
 #include "BuggyPawn.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameSettings.h"
 #include "RaceController.h"
 #include "RoundController.h"
@@ -302,6 +303,7 @@ void ABuggyPawn::ReadInput(float Dt)
 
 void ABuggyPawn::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ABuggyPawn_Tick);
 	Super::Tick(Dt);
 	ReadInput(Dt);
 	TArray<FBuggyLanding> Landed;
