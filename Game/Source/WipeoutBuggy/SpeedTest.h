@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "FilmTape.h"
 #include "FrameCost.h"
 #include "GameFramework/Actor.h"
 #include "SpeedTest.generated.h"
@@ -68,6 +69,7 @@ class ASpeedTest : public AActor
 public:
 	ASpeedTest();
 	virtual void Tick(float Dt) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 	/** Starts from the command line, or continues after OpenLevel between maps/races. */
 	static void Start(UWorld* World, const FString& Names);
@@ -136,4 +138,5 @@ private:
 	struct FCosts { float Ms[FFrameCost::Num] = {}; };
 	TArray<FCosts> Costs;
 	TArray<float> FrameMs, GameMs, RenderMs, GpuMs, RhiMs;
+	FFilmTape VideoTape;
 };
