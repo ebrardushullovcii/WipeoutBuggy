@@ -8,7 +8,7 @@
 class UWorld;
 
 /** Things a key or button can do. The order is the one on the settings page. */
-enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, Item2, Build, Wave, Reset, Menu, Count };
+enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, Item2, Build, Wave, Camera, Watch, Reset, Menu, Count };
 
 /** One line of the settings screen. */
 struct FSettingRow
@@ -35,6 +35,10 @@ struct FLiveSettings
 	float Shake = 1.f, Fov = 0.f, Dead = .16f, Hud = 1.f, Vibration = .7f, Music = 1.f, Effects = 1.f, Speed = 1.f;
 	bool bLevel = false, bCalm = false, bBoostToggle = false, bAutoGas = false, bSymbols = false, bCountdown = true, bNonstop = true, bFrames = false;
 	FLinearColor Danger = Sign::Red;
+	/** While driving in a round, see DriveCamera.h: which camera, after how many seconds free look swings back (0 never), and how fast it turns. */
+	int32 Camera = 0;
+	float LookBack = 1.5f, LookSpeed = 1.f;
+	bool bLookFlipped = false;
 };
 
 /**
@@ -69,8 +73,8 @@ public:
 	/** Which action has it already. Count when nobody does. */
 	EAct Holder(const FKey& K, bool bPad) const;
 	static bool IsFixed(EAct A, bool bPad) { return A == EAct::Menu || (bPad && (A == EAct::Left || A == EAct::Right)); }
-	/** Whether an action does anything in a race. Building, waves, tricks and throwing only exist in a round, so those may share a button with the race. */
-	static bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Trick && A != EAct::Item1 && A != EAct::Item2 && A != EAct::Count; }
+	/** Whether an action does anything in a race. Building, waves, tricks, throwing and the other cameras only exist in a round, so those may share a button with the race. */
+	static bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Trick && A != EAct::Item1 && A != EAct::Item2 && A != EAct::Camera && A != EAct::Watch && A != EAct::Count; }
 	/** Buttons the race has for itself. The one list for the main menu, the race's own settings and the race. */
 	struct FRaceButton { const TCHAR* Name; Sign::FKeyName Shown; TArray<FKey> Keys; };
 	static const TArray<FRaceButton>& RaceButtons();
