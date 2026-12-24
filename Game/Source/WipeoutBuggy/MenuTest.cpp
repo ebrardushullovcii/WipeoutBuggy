@@ -222,6 +222,17 @@ void AMenuTest::Fill()
 			{ TEXT("over"), .5f, [this] { Round->Restart(); }, [this] { return Round->Items()->Thrown == 0 && Round->Items()->Left(0) == 1; }, false } };
 		return;
 	}
+	if (Name == TEXT("newcars"))
+	{
+		// The garage and the driver page of every car from the table that can be driven, as if they were all owned.
+		for (const FDataRow& R : FGameData::Get().Table("cars").Rows)
+		{
+			const FName Car(*R.Cells[0]);
+			Stops.Add({ Car.ToString() + TEXT("_garage"), 1.4f, [this, Car] { for (const FDataRow& C : FGameData::Get().Table("cars").Rows) UProfile::Pretend.Add(FName(*C.Cells[0])); Me().SetPoints(5000); Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); }, Is(EMenu::Garage) });
+			Stops.Add({ Car.ToString() + TEXT("_ride"), 1.4f, [this, Car, At = &R - FGameData::Get().Table("cars").Rows.GetData()] { Menu->Pick.Car = Car; Menu->Open(EMenu::Ride); Then([this, At] { Point(*FString::Printf(TEXT("Car%d"), int32(At))); }); }, Is(EMenu::Ride) });
+		}
+		return;
+	}
 	if (Name == TEXT("finale"))
 	{
 		// The giant dam's last wave and both endings, with a picture every few seconds. Start it on the dam: /Game/Maps/Dam -MenuTest=finale
