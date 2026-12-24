@@ -12,17 +12,19 @@ The numbers are in [data](../data/README.md) and the simulation is in `sim`. All
 
 ## Dustin, the XP vacuum
 
-[Dustin](surprises-code.md#dustin) collects all the XP on the map and half of what had already faded. Average player on medium on the coast, new car, nonstop waves:
+[Dustin](surprises-code.md#dustin) collects all the XP on the map and a tenth of what had already faded. Average player on medium on the coast, new car, nonstop waves, 100 simulated rounds each:
 
-| For each round | Without him | With him | With all of the faded XP |
-|---|---:|---:|---:|
-| XP from kills | 3,144 | 3,074 | 3,016 |
-| XP from stars the player picks up | 1,657 | 1,627 | 1,536 |
-| XP from Dustin | | **944** | 1,789 |
-| He comes, and gets reached | | 2.4 and 2.1 times | 2.6 and 2.3 times |
-| **Rounds won** | 70 of 100 | 70 of 100 | 63 of 100 |
+| For each round | Without him | With him |
+|---|---:|---:|
+| XP from kills | 9,291 | 9,790 |
+| XP from stars the player picks up | 4,621 | 4,832 |
+| XP from Dustin | | **1,041** |
+| He comes, and gets reached | | 2.1 and 1.6 times |
+| **Rounds won** | 59 of 100 | 66 of 100 |
 
-The first two are 100 rounds, the last one 40, so luck moves the wins by about 5 and 8 points. **One visit brings about 440 XP, and a round has about 18% more than without him.** That didn't change how many rounds are won, so he's a nice moment and not a must. With all of the faded XP he'd bring more than the stars you pick up yourself, and collecting them wouldn't matter any more. That's why it's half.
+**One visit brings about 660 XP, and he makes up about 7% of a round's XP.** Luck moves the wins by about 5 points each, so the 7 between them say little. In 40 rounds each it was 68 without him and 70 with him.
+
+He brought back half of the faded XP at first. With the many more surfers so much fades that this would be over 20% of a round's XP, and picking up stars yourself would hardly matter.
 
 `DUSTIN=off node sim/balance.mjs` leaves him out, and `DUSTIN=1` brings back all of it.
 

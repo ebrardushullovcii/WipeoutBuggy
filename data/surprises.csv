@@ -48,5 +48,5 @@ DustinRest,3,waves,Dustin: after a visit so many waves are always without him
 DustinChance,0.4,share,Dustin: how likely he comes in every wave after that. About 2 or 3 visits in 15 waves
 DustinStaySeconds,60,seconds,Dustin: how long he waits for the car. The time between two waves does not count
 DustinSuckSeconds,3,seconds,Dustin: how long the stars keep coming in
-DustinFadedShare,0.5,share,Dustin: so much of the XP that faded since his last visit comes back. Everything that still lies there counts in full
+DustinFadedShare,0.1,share,Dustin: so much of the XP that faded since his last visit comes back. Everything that still lies there counts in full
 DustinSize,1,times,Dustin: how big he is
