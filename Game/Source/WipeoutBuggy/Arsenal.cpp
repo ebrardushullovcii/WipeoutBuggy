@@ -478,7 +478,7 @@ float AArsenal::LookOf(FName Weapon) const
 	if (Info && Info->bSuper) if (const FGun* G = Guns.Find(Weapon)) Look = FMath::Min(Look + 0.15f * FMath::Max(Round->Wave() - G->BornWave, 0), FMath::Max(Look, 1.f));
 	const float* Own = SizeOf.Find(Weapon);
 	Look *= FCalmView::Small(Weapon, Load.WeaponLevel(Weapon), Load.IsEvolved(Weapon));
-	return FMath::Max(Look, FWeaponStage::Clear(Weapon, Load.WeaponLevel(Weapon))) * SizeAll * (Own ? *Own : 1.f);
+	return FMath::Max(Look, FWeaponStage::Clear(Weapon, Load.WeaponLevel(Weapon))) * FWeaponStage::Big(Weapon, Load.WeaponLevel(Weapon)) * SizeAll * (Own ? *Own : 1.f);
 }
 
 FShot AArsenal::MakeShot(FName Weapon) const

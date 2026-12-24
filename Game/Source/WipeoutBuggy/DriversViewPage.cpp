@@ -82,6 +82,8 @@ static FTunePageMaker DriversViewLines(TEXT("Driver's view"), 45, [](FTunePage& 
 	Share(P, TEXT("Size at level 5"), "ViewSize5", FCalmView::Sizes[4], 5, 200);
 	Share(P, TEXT("Small ones like crabs, bubbles and coconuts are at level 1 at least so big"), "ViewSmallest", FWeaponStage::Smallest, 5, 150);
 	Share(P, TEXT("Lights around the mini evolutions"), "ViewTrickLights", FWeaponStage::Lights, 10, 300);
+	Share(P, TEXT("Ghost cars, meteors and the roof tower's shots grow so much more until level 5"), "ViewBigEnd", FWeaponStage::Ends, 10, 200);
+	Share(P, TEXT("Beams and tails that show whom small and far things hit"), "ViewHitBeams", FWeaponStage::Beams, 10, 300);
 	Share(P, TEXT("Line on the ground where something small hits further than it looks"), "ViewMark", FCalmView::Marks, 5, 100);
 	P.Switch(TEXT("Wide rings of towers and bosses are only a line"), "ViewThinRings", [] { return AFxField::bThinRings; }, [](bool b) { AFxField::bThinRings = b; }).Starts(1);
 	P.Switch(TEXT("What goes beyond a limit fades"), "ViewFade", [] { return FDriversView::bFade; }, [](bool b) { FDriversView::bFade = b; }).Starts(1);
