@@ -66,7 +66,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [what-makes-maps-fun.md](research/what-makes-maps-fun.md) | What good maps do, ideas for our three, and four spare maps |
 | [merged-tower-ideas.md](research/merged-tower-ideas.md) | A move for the car at every merged tower, and 24 more pairs, with [numbers](research/merged-tower-ideas.csv) |
 | [sound-and-music.md](research/sound-and-music.md) | Mixing hundreds of sounds, music that grows, jingles, and which sound sources we may use |
-| [big-crowds.md](research/big-crowds.md) | Keeping big crowds fast in Unreal 5.9, how to measure it, and limits for models |
+| [big-crowds.md](research/big-crowds.md) | Keeping big crowds fast in Unreal 5.9: what to change first, how to measure it, and limits for models. Goes with the speed documents on `next`, [below](#not-here-yet) |
 | [balance-findings.md](research/balance-findings.md) | What a balance test found. For later, there's no balancing for now |
 | [steam.md](research/steam.md) | Launching on Steam: similar games, rules, costs, demo and wishlists |
 
@@ -101,10 +101,11 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 
 ## Not here yet
 
-Some documents come with pull requests that were still open on 23 December 2026. Whoever merges one adds its line above.
+Some documents come with pull requests, or with the `next` branch, that weren't merged on 23 December 2026. Whoever merges one adds its line above.
 
-| Pull request | Brings |
+| Pull request or branch | Brings |
 |---|---|
+| [`next`](https://github.com/ebrardushullovcii/wipeoutbuggy/tree/next/docs) | [speed-code.md](https://github.com/ebrardushullovcii/wipeoutbuggy/blob/next/docs/speed-code.md), what the code costs per frame. [speed-models.md](https://github.com/ebrardushullovcii/wipeoutbuggy/blob/next/docs/speed-models.md), what every model costs. [speed-test.md](https://github.com/ebrardushullovcii/wipeoutbuggy/blob/next/docs/speed-test.md), the fixed speed test |
 | [83](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/83) | `finds.md`, the shrines and secrets |
 | [95](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/95) | `animals.md` |
 | [107](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/107) | `car-tricks.md` and `round-save.md` |
