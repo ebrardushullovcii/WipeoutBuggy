@@ -4,6 +4,7 @@
 #include "FrameCost.h"
 #include "InstancePool.h"
 #include "SpeedSwitches.h"
+#include "ViewCull.h"
 
 UPuffField::UPuffField()
 {
@@ -14,6 +15,9 @@ UPuffField::UPuffField()
 	SetGenerateOverlapEvents(false);
 	SetCanEverAffectNavigation(false);
 	CastShadow = false;
+	bReceivesDecals = false;
+	bAffectDynamicIndirectLighting = false;
+	bAffectDistanceFieldLighting = false;
 	NumCustomDataFloats = 5;
 	SetUsingAbsoluteLocation(true);
 	SetUsingAbsoluteRotation(true);
@@ -49,6 +53,17 @@ void UPuffField::Add(const FPuff& Puff)
 {
 	const int32 Max = FMath::Max(UBuggyTuning::Get().MaxPuffs, 0);
 	if (Max == 0) return;
+	if (FViewCull::bFxCull)
+	{
+		const FViewCull& View = FViewCull::Current(GetWorld());
+		if (!View.CanSpawnFx(Puff.Pos, FMath::Max(Puff.Size * 2.f, 200.f))) return;
+		if (FViewCull::MaxGlobalPuffs > 0 && FViewCull::GlobalPuffCount() >= FViewCull::MaxGlobalPuffs && Puffs.Num() >= 16)
+		{
+			Next = (Next + 1) % Puffs.Num();
+			Puffs[Next] = Puff;
+			return;
+		}
+	}
 	if (Puffs.Num() < Max) Puffs.Add(Puff);
 	else { Next = (Next + 1) % Max; Puffs[Next] = Puff; }
 }
@@ -73,30 +88,30 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 	const FFrameCost::FScope Cost(FFrameCost::Splashes);
 	Super::TickComponent(Dt, Kind, Me);
 	if (FSpeedLab::bNoSparks) return;
-	if (!bMoved) return;
-	bMoved = false;
-	const int32 Used = Puffs.Num();
-	static const FTransform OutOfSight(FQuat::Identity, FVector(0, 0, -100000), FVector(0.0001));
-	if (GetInstanceCount() < Used)
+	FViewCull::ReportFieldPuffs(Puffs.Num());
+	if (!bMoved)
 	{
-		// A good deal at once, because the list gets rebuilt every time it grows.
-		TArray<FTransform> More;
-		More.Init(OutOfSight, FMath::Max(Used - GetInstanceCount(), 32));
-		AddInstances(More, false, false, false);
+		if (Puffs.IsEmpty() && Shown == 0)
+		{
+			if (FViewCull::bHideEmptyPools)
+			{
+				if (IdleFrames < 30) ++IdleFrames;
+				else if (IsVisible()) SetVisibility(false);
+			}
+			else if (!IsVisible()) SetVisibility(true);
+		}
+		return;
 	}
-	// Those that were shown last time and aren't any more have to go out of sight. The ones after them already are.
-	const int32 Touch = FMath::Max(Used, Shown);
-	Shown = Used;
-	if (Touch == 0) return;
+	bMoved = false;
+	const FViewCull& View = FViewCull::Current(GetWorld());
+	const bool bCull = FViewCull::bFxCull && View.bValid;
 	Where.Reset(); Looks.Reset();
-	Where.Reserve(Touch);
-	Looks.Reserve(Used * 5);
 	FVector MinP(BIG_NUMBER), MaxP(-BIG_NUMBER);
 	double MaxScale = 0.0;
-	for (int32 i = 0; i < Touch; ++i)
+	for (int32 i = 0; i < Puffs.Num(); ++i)
 	{
-		if (i >= Used) { Where.Add(OutOfSight); continue; }
 		const FPuff& P = Puffs[i];
+		if (bCull && !View.InFrustum(P.Pos, FMath::Max(P.Size * P.Grow, 120.f))) continue;
 		const float A = P.Age / P.Life;
 		// Solid bits pop in and shrink away. Dust swells and thins out instead.
 		const float S = FMath::Max(P.Size * FMath::Lerp(1.f, P.Grow, FMath::Sqrt(A)) * FMath::Min(A * 12.f, 1.f) * (P.Solid < 1.f ? 1.f : 1.f - FMath::Pow(A, 3.f)) / 100.f, 0.0001f);
@@ -110,6 +125,34 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 		Looks.Add(P.Glow);
 		Looks.Add(P.Solid < 1.f ? P.Solid * FMath::Square(1.f - A) : 1.f);
 	}
+	const int32 Used = Where.Num();
+	if (Used > 0)
+	{
+		IdleFrames = 0;
+		if (!IsVisible()) SetVisibility(true);
+	}
+	else if (FViewCull::bHideEmptyPools)
+	{
+		if (IdleFrames < 30) ++IdleFrames;
+		else if (IsVisible()) SetVisibility(false);
+	}
+	else if (!IsVisible())
+	{
+		SetVisibility(true);
+	}
+	static const FTransform OutOfSight(FQuat::Identity, FVector(0, 0, -100000), FVector(0.0001));
+	if (GetInstanceCount() < Used)
+	{
+		// A good deal at once, because the list gets rebuilt every time it grows.
+		TArray<FTransform> More;
+		More.Init(OutOfSight, FMath::Max(Used - GetInstanceCount(), 32));
+		AddInstances(More, false, false, false);
+	}
+	// Those that were shown last time and aren't any more have to go out of sight. The ones after them already are.
+	const int32 Touch = FMath::Max(Used, Shown);
+	Shown = Used;
+	if (Touch == 0) return;
+	while (Where.Num() < Touch) Where.Add(OutOfSight);
 	bUsePuffBounds = true;
 	if (Used > 0)
 	{

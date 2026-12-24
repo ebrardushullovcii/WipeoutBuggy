@@ -38,6 +38,7 @@
 #include "Surprises.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
+#include "UObject/Package.h"
 #include "UObject/UObjectIterator.h"
 #include "WeaponCalm.h"
 

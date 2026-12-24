@@ -9,6 +9,7 @@
 #include "MovingWater.h"
 #include "SmallSurprises.h"
 #include "SpeedSwitches.h"
+#include "ViewCull.h"
 #include "WeaponMapShow.h"
 
 void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRing, bool bHasCar, const FVector& CarAt, bool bHasChains, bool bHasNorbert, TArray<FSepItem>& Scratch, TArray<FVector2f>& OutAway, TArray<uint8>& OutSerial)
@@ -409,6 +410,8 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const bool bCullFar = FSpeedLab::bCullFarAway;
 	const double FarCutoffSq = double(FSpeedLab::FarCutoffCm) * double(FSpeedLab::FarCutoffCm);
 	const double NearScale = (double)FMath::Max(FSpeedSwitches::CrowdNear, 0.1f);
+	const FViewCull& CamCull = FViewCull::Current(Crowd.GetWorld());
+	const bool bDoCrowdCull = FViewCull::bCrowdCull && CamCull.bValid;
 
 	for (ACrowd::FKind& K : Crowd.Kinds) for (ACrowd::FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
 	for (ACrowd::FKind& K : Crowd.Kinds) for (FInstancePool& P : K.Kit) P.Begin();
@@ -476,6 +479,26 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		}
 		At.Z += FCrowdHop::Lift(S, CrowdNow);
 
+		const bool bNeedsSpecialPos = bHasSpecial && Crowd.Special.HasJob(S.Id);
+		P.bSpecialJob = bNeedsSpecialPos;
+		const int32 ModelIdx = FMath::Min(S.Model, K.Looks.Num() - 1);
+		const FInstancePool* Pools = K.Looks[ModelIdx].Pools;
+		if (bDoCrowdCull && !S.Info->bBoss && !bNeedsSpecialPos && !bHasMapTrick)
+		{
+			const FVector VisCenter(At.X, At.Y, At.Z + 90.f * S.Size);
+			const float SurferCullRad = FMath::Max(180.f, K.Wide * 150.f) * S.Size;
+			const float SurferFarEst = float(FVector::Dist(Eye, VisCenter) / (double(FMath::Clamp(K.Wide, 0.7f, 1.8f)) * NearScale));
+			const bool bSurferShadow = SurferFarEst < 6000.f || !Pools[3].Mesh;
+			const float SurferCullH = bSurferShadow ? FMath::Max(240.f, K.Wide * 190.f) * S.Size : 0.f;
+			if (!CamCull.InViewOrShadow(VisCenter, SurferCullRad, SurferCullH))
+			{
+				S.WasFrame = bNoAnim ? 0.f : FastFrame(C, S.ClipTime);
+				P.bSkip = true;
+				P.bFront = false;
+				return;
+			}
+		}
+
 		const bool bHasTilt = S.Tilt != 0.f;
 		const bool bTumbleClip = !C.bReal && S.Clip != ESurferClip::Run && S.Clip != ESurferClip::Idle && S.Clip != ESurferClip::Attack && S.Clip != ESurferClip::Cheer;
 		if (((S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted) || S.Clip == ESurferClip::Shaken || S.Clip == ESurferClip::Flying) && C.bReal) At.Z += 85.f * S.Size;
@@ -511,8 +534,6 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Tf = FTransform(FinalRot, At, ScaleVec);
 		P.Was = FTransform(FinalRot, bStill ? At : At - (S.Pos - S.Was), ScaleVec);
 
-		const bool bNeedsSpecialPos = bHasSpecial && Crowd.Special.HasJob(S.Id);
-		P.bSpecialJob = bNeedsSpecialPos;
 		const double DistSq = FVector::DistSquared(Eye, S.Pos);
 		P.bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, S.Pos, 350.f, 0.22f);
 		if (!bNeedsSpecialPos && ((bCullBehind && !P.bFront) || (bCullFar && DistSq > FarCutoffSq)))
@@ -523,8 +544,6 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		const double WideScaled = (double)FMath::Clamp(K.Wide, 0.7f, 1.8f) * NearScale;
 		const double T0 = 1200.0 * WideScaled, T1 = 3000.0 * WideScaled, T2 = 6000.0 * WideScaled;
 		int32 Lod = DistSq < T0 * T0 ? 0 : DistSq < T1 * T1 ? 1 : DistSq < T2 * T2 ? 2 : 3;
-		const int32 ModelIdx = FMath::Min(S.Model, K.Looks.Num() - 1);
-		const FInstancePool* Pools = K.Looks[ModelIdx].Pools;
 		while (Lod > 0 && !Pools[Lod].Mesh) --Lod;
 		P.Model = ModelIdx;
 		P.Lod = Lod;
@@ -567,6 +586,22 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 					At.Z += ExtraLift;
 					P.Tf.SetLocation(At);
 					P.Was.SetLocation(bStill ? At : At - (S.Pos - S.Was));
+				}
+			}
+			if (bDoCrowdCull && !S.Info->bBoss && (P.bSpecialJob || bHasMapTrick))
+			{
+				const FVector CurAt = P.Tf.GetLocation();
+				const FVector SurferSeenPos = P.bSpecialJob ? Crowd.Special.SeenAt(S) : CurAt;
+				const FVector VisCenter(SurferSeenPos.X, SurferSeenPos.Y, FMath::Max(SurferSeenPos.Z, CurAt.Z) + 90.f * S.Size);
+				const float SurferCullRad = FMath::Max(180.f, K.Wide * 150.f) * S.Size;
+				const float SurferFarEst = float(FVector::Dist(Eye, VisCenter) / (double(FMath::Clamp(K.Wide, 0.7f, 1.8f)) * NearScale));
+				const FInstancePool* SurferPools = K.Looks[P.Model].Pools;
+				const bool bSurferShadow = SurferFarEst < 6000.f || !SurferPools[3].Mesh;
+				const float SurferCullH = bSurferShadow ? FMath::Max(240.f, K.Wide * 190.f) * S.Size : 0.f;
+				if (!CamCull.InViewOrShadow(VisCenter, SurferCullRad, SurferCullH))
+				{
+					S.WasFrame = P.Data[1];
+					continue;
 				}
 			}
 			if (P.bSpecialJob)

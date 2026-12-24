@@ -8,6 +8,7 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "ViewCull.h"
 
 void FWildPose::Play(FName New, float BlendSeconds)
 {
@@ -79,16 +80,27 @@ void FWildArt::Begin()
 }
 void FWildArt::End()
 {
+	const bool bHideNow = FViewCull::bHideEmptyPools;
+	if (bHideNow != bLastHideEmpty)
+	{
+		bLastHideEmpty = bHideNow;
+		for (TPair<FName, FPiece>& Entry : Pieces)
+		{
+			if (!Entry.Value.bActive)
+				for (int32 L = 0; L < Entry.Value.Levels; ++L)
+					if (Entry.Value.Pools[L].Mesh) Entry.Value.Pools[L].End();
+		}
+	}
 	for (int32 i = ActivePieces.Num() - 1; i >= 0; --i)
 	{
 		FPiece* P = ActivePieces[i];
-		bool bAnyShown = false;
+		bool bAllDormant = true;
 		for (int32 L = 0; L < P->Levels; ++L)
 		{
 			P->Pools[L].End();
-			bAnyShown |= P->Pools[L].Num() > 0;
+			bAllDormant &= P->Pools[L].IsDormant();
 		}
-		if (!bAnyShown)
+		if (bAllDormant)
 		{
 			P->bActive = false;
 			ActivePieces.RemoveAtSwap(i, EAllowShrinking::No);

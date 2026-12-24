@@ -13,6 +13,7 @@
 #include "MapActors.h"
 #include "MovingWater.h"
 #include "Sea.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -33,6 +34,9 @@ ABirds::ABirds()
 		C->SetupAttachment(RootComponent);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetCanEverAffectNavigation(false);
+		C->bReceivesDecals = false;
+		C->bAffectDynamicIndirectLighting = false;
+		C->bAffectDistanceFieldLighting = false;
 		C->NumCustomDataFloats = Floats;
 		C->SetCullDistances(26000, 32000);
 		return C;
@@ -236,6 +240,7 @@ void ABirds::Tick(float Dt)
 	for (TActorIterator<APawn> It(GetWorld()); It; ++It) if (Shy > 0.f) Scare(It->GetActorLocation(), Shy * (500.f + It->GetVelocity().Size() * .52f));
 
 	for (FFlock& F : Flocks) F.Clock += Dt;
+	const FViewCull& View = FViewCull::Current(GetWorld());
 	TArray<FTransform> Up, Down;
 	Up.SetNumUninitialized(Birds.Num()); Down.SetNumUninitialized(Birds.Num());
 	const FTransform Gone(FQuat::Identity, FVector(0, 0, -100000), FVector(.001f));
@@ -314,6 +319,12 @@ void ABirds::Tick(float Dt)
 		B.Beat = FMath::FInterpTo(B.Beat, Beat, Dt, 6.f);
 		B.Phase = FMath::Fmod(B.Phase + Dt * (7.f + 11.f * B.Beat) * B.Pace, 2.f * PI);
 		const bool bSit = B.Mood == EMood::Sit;
+		if (FViewCull::bNatureCull && !View.InViewOrShadow(B.Pos, 160.f * B.Size, 180.f * B.Size))
+		{
+			Up[i] = Gone;
+			Down[i] = Gone;
+			continue;
+		}
 		const FVector Bob(0, 0, bSit && Perches[B.Perch].bWater ? 5.f * FMath::Sin(Time * 1.4f + i) : 0.f);
 		const FTransform T(FRotator(B.Pitch, B.Yaw, B.Bank), B.Pos + Bob, FVector(B.Size));
 		Up[i] = bSit ? Gone : T;

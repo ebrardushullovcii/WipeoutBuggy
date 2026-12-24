@@ -3,6 +3,7 @@
 #include "Materials/MaterialInterface.h"
 #include "PuffField.h"
 #include "StripFx.h"
+#include "ViewCull.h"
 #include "WeaponShow.h"
 
 namespace
@@ -88,6 +89,7 @@ void AFxField::Splash(const FVector& At, float Power, EFxLook Look, const FVecto
 {
 	Power *= FWeaponShow::Part(0.4f);
 	if (FWeaponShow::bMeter) FWeaponShow::Meter(At, FMath::Square(260. * FMath::Clamp(0.28f + 0.42f * Power, 0.3f, 1.7f)), 0.6);
+	if (!FViewCull::Current(GetWorld()).CanSpawnFx(At, 350.f)) return;
 	{
 		const FWeaponShow::FScope Done(FWeaponShow::Of, 1.f); // the strips are smaller already
 		if (StripFx::Splash(this, At, Power, Look, Drift)) return;
@@ -115,6 +117,7 @@ void AFxField::Foam(const FVector& At, float Power)
 	Power *= FWeaponShow::Part(0.35f);
 	const int32 N = FMath::Clamp(FMath::RoundToInt(9 * Power), 2, 16);
 	MeterBits(At, N, 29.f * (0.6f + 0.5f * Power), 0.5f);
+	if (!FViewCull::Current(GetWorld()).CanSpawnFx(At, 300.f)) return;
 	for (int32 i = 0; i < N; ++i)
 	{
 		FPuff P;
@@ -147,6 +150,7 @@ void AFxField::Burst(const FVector& At, int32 Count, float Power, const FLinearC
 {
 	Count = Fewer(Count); Power *= FWeaponShow::Part(0.55f);
 	MeterBits(At, Count, 29.f * (0.6f + 0.5f * Power), 0.55f);
+	if (!FViewCull::Current(GetWorld()).CanSpawnFx(At, 350.f)) return;
 	for (int32 i = 0; i < Count; ++i)
 	{
 		FPuff P;
@@ -166,6 +170,7 @@ void AFxField::Puff(const FVector& At, float Size, const FLinearColor& Color, fl
 	if (FMath::FRand() > FWeaponShow::Part(0.2f)) return;
 	Size *= FWeaponShow::Part(0.65f);
 	MeterBits(At, 1, Size * 1.4f, Life);
+	if (!FViewCull::Current(GetWorld()).CanSpawnFx(At, FMath::Max(Size * 2.f, 200.f))) return;
 	FPuff P;
 	P.Pos = At; P.Vel = Vel; P.Size = Size; P.Grow = Solid < 1.f ? 2.2f : 0.4f; P.Life = Life; P.Drag = 1.5f; P.Solid = Solid; P.Color = Color; P.Glow = Glow;
 	P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
@@ -209,7 +214,6 @@ void AFxField::Advance(float Dt)
 void AFxField::Wave(const FFxWave& W, bool bLeftAndRight)
 {
 	const FTransform T(FastYawQuat(W.Yaw - 90.f), W.At - FVector(0, 0, 40.f * W.Size * (1.f - W.Rise)), FVector(W.Size, W.Size, W.Size * FMath::Max(W.Rise, 0.02f)));
-	WaveL.Add(T, { Clock });
 	if (FWeaponShow::bMeter && WaveL.Mesh && WaveL.Mesh->GetStaticMesh())
 	{
 		const FVector Half = WaveL.Mesh->GetStaticMesh()->GetBoundingBox().GetExtent() * T.GetScale3D();
@@ -222,6 +226,8 @@ void AFxField::Wave(const FFxWave& W, bool bLeftAndRight)
 		FWeaponShow::Seen(Mid, FVector2f(Half.X, Half.Y), T.Rotator().Yaw);
 		if (bLeftAndRight) FWeaponShow::Seen(W.At * 2. - Mid, FVector2f(Half.X, Half.Y), T.Rotator().Yaw);
 	}
+	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InViewOrShadow(W.At, 650.f * W.Size, 320.f * W.Size)) return;
+	WaveL.Add(T, { Clock });
 	if (bLeftAndRight) WaveR.Add(T, { Clock });
 }
 
@@ -231,8 +237,10 @@ void AFxField::Beam(const FVector& From, const FVector& To, float Width, const F
 	const float L = D.Size();
 	if (L < 1.f) return;
 	Width *= FWeaponShow::Part(0.55f);
-	if (FWeaponShow::bReach) FWeaponShow::Seen(From + D * 0.5, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
-	Beams.Add(FTransform(FastUpQuat(D * (1.0 / L)), From + D * 0.5f, FVector(Width / 100.f, Width / 100.f, L / 100.f)), { Color.R, Color.G, Color.B, Glow, 1.f });
+	const FVector MidPt = From + D * 0.5;
+	if (FWeaponShow::bReach) FWeaponShow::Seen(MidPt, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
+	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(MidPt, L * 0.5f + Width)) return;
+	Beams.Add(FTransform(FastUpQuat(D * (1.0 / L)), MidPt, FVector(Width / 100.f, Width / 100.f, L / 100.f)), { Color.R, Color.G, Color.B, Glow, 1.f });
 }
 
 void AFxField::LightBeam(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Glow, float Solid)
@@ -241,15 +249,18 @@ void AFxField::LightBeam(const FVector& From, const FVector& To, float Width, co
 	const float L = D.Size();
 	if (L < 1.f) return;
 	Width *= FWeaponShow::Part(0.55f);
-	if (FWeaponShow::bReach) FWeaponShow::Seen(From + D * 0.5, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
-	LightBeams.Add(FTransform(FastUpQuat(D * (1.0 / L)), From + D * 0.5f, FVector(Width / 100.f, Width / 100.f, L / 100.f)), { Color.R, Color.G, Color.B, Glow, Solid });
+	const FVector MidPt = From + D * 0.5;
+	if (FWeaponShow::bReach) FWeaponShow::Seen(MidPt, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
+	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(MidPt, L * 0.5f + Width)) return;
+	LightBeams.Add(FTransform(FastUpQuat(D * (1.0 / L)), MidPt, FVector(Width / 100.f, Width / 100.f, L / 100.f)), { Color.R, Color.G, Color.B, Glow, Solid });
 }
 
 void AFxField::Bolt(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, int32 Seed)
 {
-	FRandomStream R(Seed);
 	const FVector D = To - From;
 	const float L = D.Size();
+	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(From + D * 0.5, L * 0.55f + Width)) return;
+	FRandomStream R(Seed);
 	const int32 N = FMath::Clamp(FMath::RoundToInt(L / 260.f), 3, 9);
 	FVector Was = From;
 	for (int32 i = 1; i <= N; ++i)
@@ -263,6 +274,7 @@ void AFxField::Bolt(const FVector& From, const FVector& To, float Width, const F
 
 void AFxField::Cloud(const FVector& At)
 {
+	if (!FViewCull::Current(GetWorld()).CanSpawnFx(At, 400.f)) return;
 	for (int32 i = 0; i < 7; ++i)
 	{
 		FPuff P;
@@ -275,6 +287,7 @@ void AFxField::Cloud(const FVector& At)
 
 void AFxField::Tornado(const FVector& At, float Radius, float Height, float Spin)
 {
+	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InViewOrShadow(At + FVector(0, 0, Height * 0.5f), FMath::Max(Radius * 1.5f, Height * 0.6f), Height)) return;
 	// A funnel of tumbling puffs, wide at the top, plus rings that make it read from far away.
 	constexpr int32 N = 26;
 	for (int32 i = 0; i < N; ++i)
@@ -286,12 +299,28 @@ void AFxField::Tornado(const FVector& At, float Radius, float Height, float Spin
 	}
 }
 
-void AFxField::Star(const FVector& At, float Yaw, float Size, bool bLarge) { (bLarge ? StarsLarge : StarsSmall).Add(FTransform(FastYawQuat(Yaw), At, FVector(Size))); }
-void AFxField::Snowman(const FVector& At, float Yaw, float Size) { Snowmen.Add(FTransform(FastYawQuat(Yaw - 90.f), At, FVector(Size))); }
-void AFxField::Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha) { FWeaponShow::Seen(At, FVector2f(Radius), 0.f, true); Discs.Add(FTransform(FQuat::Identity, At + FVector(0, 0, 14), FVector(Radius / 50.f, Radius / 50.f, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) }); }
+void AFxField::Star(const FVector& At, float Yaw, float Size, bool bLarge)
+{
+	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(At, 160.f * Size)) return;
+	(bLarge ? StarsLarge : StarsSmall).Add(FTransform(FastYawQuat(Yaw), At, FVector(Size)));
+}
+
+void AFxField::Snowman(const FVector& At, float Yaw, float Size)
+{
+	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InViewOrShadow(At, 200.f * Size, 240.f * Size)) return;
+	Snowmen.Add(FTransform(FastYawQuat(Yaw - 90.f), At, FVector(Size)));
+}
+
+void AFxField::Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha)
+{
+	FWeaponShow::Seen(At, FVector2f(Radius), 0.f, true);
+	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InFrustum(At, Radius + 100.f)) return;
+	Discs.Add(FTransform(FQuat::Identity, At + FVector(0, 0, 14), FVector(Radius / 50.f, Radius / 50.f, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) });
+}
 
 void AFxField::Draw()
 {
+	const FViewCull& View = FViewCull::Current(GetWorld());
 	for (const FRing& R : Rings)
 	{
 		const float A = R.Time / R.Seconds;
@@ -306,6 +335,7 @@ void AFxField::Draw()
 			if (k > 0 && A <= 0.f) break;
 			FVector P = FMath::Lerp(S.From, S.To, A);
 			P.Z += S.Arch * 4.f * A * (1.f - A);
+			if (FViewCull::bFxCull && !View.InViewOrShadow(P, S.Size * 1.5f + 80.f, S.Size * 2.f)) continue;
 			const float Size = S.Size * (1.f - k * 0.09f) / 100.f;
 			const FLinearColor K = k % 2 && S.Look == EFxLook::Water ? FLinearColor(0.8f, 0.95f, 1.f) : C;
 			Balls.Add(FTransform(FRotator(Clock * 300.f, k * 50.f, 0), P, FVector(Size)), { K.R, K.G, K.B, 0.25f, 1.f });

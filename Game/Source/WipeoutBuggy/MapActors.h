@@ -91,7 +91,21 @@ public:
 	/** How strong the breeze in the plants is. 1 is what the map asks for. For the F1 test menu. */
 	void SetWind(float Strength);
 
+	/** Reapplies or resets runtime small/medium scenery cull distances across the world. For the F1 test menu. */
+	void ApplyCull();
+	static void ApplySceneryCull(UWorld* World);
+
 	/** For the import: gives a mesh these convex pieces as its only collision. Points of all pieces in a row, Counts says how many each has. */
 	UFUNCTION(BlueprintCallable, Category = "Art")
 	static void SetHulls(UStaticMesh* Mesh, const TArray<FVector>& Points, const TArray<int32>& Counts);
+
+private:
+	struct FOrigCull
+	{
+		TWeakObjectPtr<class UInstancedStaticMeshComponent> Comp;
+		int32 Start = 0;
+		int32 End = 0;
+		bool bCastShadow = false;
+	};
+	TArray<FOrigCull> OrigCulls;
 };

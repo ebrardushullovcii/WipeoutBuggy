@@ -138,6 +138,10 @@ public:
 	static TArray<FSpeedSwitch>& All();
 	static void Set(FSpeedSwitch& Switch, int32 Choice);
 	static void ResetAll();
+	/** Turns all perf-all optimization switches off (bOff=true) or back on (bOff=false) without touching F1 saved settings. */
+	static void SetAllPerfOff(bool bOff);
+	/** Applies -SpeedOff=<all|Key1+Key2> and -SpeedOn=<Key1+Key2> for the current run without touching F1 saved settings. */
+	static void ApplyCommandLine();
 	/** Applies world/component visibility, shadow, WPO and physics toggles whenever changed or new actors spawn. */
 	static void Tick(UWorld* World, float Dt);
 

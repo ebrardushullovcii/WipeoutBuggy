@@ -78,4 +78,5 @@ private:
 	TSharedPtr<struct FStreamableHandle> Loading;
 	bool bRegistered = false;
 	bool bAllowShadows = true;
+	bool bLastHideEmpty = true;
 };

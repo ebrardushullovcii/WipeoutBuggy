@@ -38,7 +38,7 @@ void ARoundController::BeginPlay()
 	if (!IsLocalController()) return;
 	// Test rounds play right away. Everyone else starts on the title.
 	FString Test;
-	const bool bMenus = !FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("SpeedTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("WeaponTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("TowerTest="), Test);
+	const bool bMenus = !FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("SpeedTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("WeaponTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("TowerTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("ProofTest="), Test);
 	Round = GetWorld()->SpawnActorDeferred<ARoundGame>(ARoundGame::StaticClass(), FTransform::Identity);
 	if (bMenus) Round->Mood = 2;
 	Round->FinishSpawning(FTransform::Identity);

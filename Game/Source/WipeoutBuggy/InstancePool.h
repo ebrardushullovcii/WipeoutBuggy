@@ -23,6 +23,8 @@ struct FInstancePool
 	void Add(const FTransform& At, TConstArrayView<float> Custom = {});
 	void End();
 	int32 Num() const { return Now.Num(); }
+	/** True when empty and already settled into its desired visibility state so sparse lists can skip polling it. */
+	bool IsDormant() const;
 
 	/**
 	 * Unreal sends moved instances to the graphics card by itself. Asking it to mark the drawing data as changed on top throws the whole
@@ -53,6 +55,7 @@ private:
 	UInstancedStaticMeshComponent* CachedMesh = nullptr;
 	UPooledMeshComponent* CachedPooled = nullptr;
 	int32 Shown = 0;
+	int32 IdleFrames = 30;
 	bool bTrackPrev = true;
 	bool bHasLast = false;
 };

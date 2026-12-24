@@ -374,6 +374,11 @@ FTransform ATowerActor::VisualRootTransform() const
 	return FTransform(GetActorRotation(), GetActorLocation(), CurrentScale);
 }
 
+bool ATowerActor::IsVisualCulled() const
+{
+	return Act ? Act->IsVisualCulled() : bWasCulled;
+}
+
 FTransform ATowerActor::PieceWorldTransform(int32 PieceIdx) const
 {
 	if (!Pieces.IsValidIndex(PieceIdx)) return GetActorTransform();
@@ -954,13 +959,14 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		Kick = 1.f;
 		const int32 Id = T->Id;
 		const FVector From = Muzzle();
-		const float Flight = FMath::Clamp(FVector::Dist(From, T->Pos) / 6500.f, 0.12f, 0.55f);
+		const FVector Origin = Stand() + FVector(0, 0, 1200.f);
+		const float Flight = FMath::Clamp(FVector::Dist(Origin, T->Pos) / 6500.f, 0.12f, 0.55f);
 		if (Stat("LineLength") > 0.f)
 		{
 			// The cutting jet is instant and goes through everyone in line.
 			Line(*T, Stat("LineLength") * 100.f, Stat("LineWidth") * 100.f, BeamHits);
-			const FVector2f Dir = (T->Flat() - FVector2f(From.X, From.Y)).GetSafeNormal();
-			const FVector End = T->Pos + FVector(Dir.X, Dir.Y, 0) * FMath::Max(Stat("LineLength") * 100.f - FVector::Dist2D(From, T->Pos), 300.f);
+			const FVector2f Dir = (T->Flat() - FVector2f(Origin.X, Origin.Y)).GetSafeNormal();
+			const FVector End = T->Pos + FVector(Dir.X, Dir.Y, 0) * FMath::Max(Stat("LineLength") * 100.f - FVector::Dist2D(Origin, T->Pos), 300.f);
 			Round->Jet(From, FVector(End.X, End.Y, C->Ground(FVector2f(End.X, End.Y), T->Pos.Z) + 60.f), Burn > 0.f);
 			for (FSurfer* S : BeamHits) Strike(*S, S == T, Dir);
 			BeamHits.Reset();
@@ -1084,7 +1090,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	FFxShot Shot;
 	Shot.From = bGiant ? Stand() + FVector(0, 0, 1750.f) : Muzzle();
 	Shot.To = T->Pos; Shot.Look = EFxLook::Snow;
-	Shot.Flight = bGiant ? 0.55f : FMath::Clamp(FVector::Dist(Shot.From, T->Pos) / 5500.f, 0.12f, 0.5f);
+	Shot.Flight = bGiant ? 0.55f : FMath::Clamp(FVector::Dist(Stand() + FVector(0, 0, 1200.f), T->Pos) / 5500.f, 0.12f, 0.5f);
 	Shot.Arch = bGiant ? 700.f : 120.f; Shot.Size = bGiant ? 330.f : 70.f; Shot.Trail = bGiant ? 2 : 5;
 	Shot.Follow = [this, Id, Last = T->Pos]() mutable { if (const FSurfer* S = Round->Crowd()->Find(Id)) Last = S->Pos + FVector(0, 0, 50); return Last; };
 	const float Radius = Stat("SplashRadius", 4.5f) * 100.f, Damage = Stat("Damage"), Slow = Stat("Slow"), SlowFor = Stat("SlowSeconds"), PushBy = Stat("Push"), FreezeFor = Stat("FreezeSeconds");

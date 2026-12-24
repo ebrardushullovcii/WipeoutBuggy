@@ -21,7 +21,7 @@ bool SRoundScreens::HasCall() const { return Round->Crowd()->Clock() - Round->Ne
 void SRoundScreens::Watch(float Pace)
 {
 	using ESign = FCalmScreen;
-	if (SeenSerial != Round->Serial) { SeenSerial = Round->Serial; Signs.Reset(); BoostWas = Round->Car()->GetState().Boost; }
+	if (SeenSerial != Round->Serial) { SeenSerial = Round->Serial; Signs.Reset(); ToCrowd.Reset(); BoostWas = Round->Car()->GetState().Boost; }
 	const FRoundNews& News = Round->News;
 	const double Clock = Round->Crowd()->Clock();
 	const int32 InWave = Round->Wave();
@@ -73,6 +73,7 @@ void SRoundScreens::Watch(float Pace)
 		const ASurprises* Guests = ASurprises::Of(Round);
 		Signs.Watch(ESign::Map, Round->RoadsOpen() * 2 + (Guests && Guests->Dustin.IsWaiting()));
 	}
+	if (FCalmScreen::IsOn()) ToCrowd.Step(*Round->Crowd(), Round->Car()->GetActorLocation(), Dt);
 	Signs.Step(Owner.Get(), Dt, !IsModal() && !(Owner->Menu() && Owner->Menu()->IsOpen()));
 }
 

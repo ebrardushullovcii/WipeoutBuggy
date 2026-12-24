@@ -35,6 +35,7 @@
 #include "Sea.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "ViewCull.h"
 #include "SignKit.h"
 #include "SoundBoard.h"
 #include "TowerActor.h"
@@ -449,10 +450,16 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		for (TObjectIterator<AFxField> It; It; ++It)
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncShadows();
 	};
+	const auto SetSceneryCullNow = [](bool bOn)
+	{
+		FViewCull::bSceneryCull = bOn;
+		for (TObjectIterator<AArtInstances> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->ApplyCull();
+	};
 
 	AddOpt("AllOpts", TEXT("OPT ALL: every optimization on vs all off (before)"),
 		{ { TEXT("All optimizations ON"), 1.f }, { TEXT("All optimizations OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetSceneryCullNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -466,12 +473,19 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			Sign::bBatch = bOn;
 			SetWeaponShadowsNow(bOn ? 1 : 0);
 			AMapTricks::ShadowMode = bOn ? 1 : 0;
+			FViewCull::bCrowdCull = bOn;
+			FViewCull::bFxCull = bOn;
+			FViewCull::bPropCull = bOn;
+			FViewCull::bNatureCull = bOn;
+			FViewCull::bHideEmptyPools = bOn;
+			SetSceneryCullNow(bOn);
+			FViewCull::bMinimapCache = bOn;
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
 		});
 
-	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows)"),
+	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
 		{ { TEXT("All C++ opts ON"), 1.f }, { TEXT("All C++ opts OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetSceneryCullNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -485,6 +499,13 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			Sign::bBatch = bOn;
 			SetWeaponShadowsNow(bOn ? 1 : 0);
 			AMapTricks::ShadowMode = bOn ? 1 : 0;
+			FViewCull::bCrowdCull = bOn;
+			FViewCull::bFxCull = bOn;
+			FViewCull::bPropCull = bOn;
+			FViewCull::bNatureCull = bOn;
+			FViewCull::bHideEmptyPools = bOn;
+			SetSceneryCullNow(bOn);
+			FViewCull::bMinimapCache = bOn;
 		});
 
 	AddOpt("EngineFree", TEXT("OPT: Engine & picture defaults (perf-free)"),
@@ -518,6 +539,34 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("MapTrickShadows", TEXT("OPT: Map trick shapes cast shadows"),
 		{ { TEXT("Big shapes only"), 1.f }, { TEXT("All shapes, as before"), 0.f }, { TEXT("None"), 2.f } },
 		[](float V) { AMapTricks::ShadowMode = FMath::RoundToInt(V); });
+
+	AddOpt("CullCrowd", TEXT("OPT: Skip off-screen crowd drawing (keep shadows)"),
+		{ { TEXT("Cull off-screen"), 1.f }, { TEXT("Draw all, as before"), 0.f } },
+		[](float V) { FViewCull::bCrowdCull = V > 0.5f; });
+
+	AddOpt("CullFx", TEXT("OPT: Skip off-screen splashes, puffs & strips + puff cap"),
+		{ { TEXT("Cull off-screen"), 1.f }, { TEXT("Spawn & draw all, as before"), 0.f } },
+		[](float V) { FViewCull::bFxCull = V > 0.5f; });
+
+	AddOpt("CullProps", TEXT("OPT: Skip off-screen weapon props"),
+		{ { TEXT("Cull off-screen"), 1.f }, { TEXT("Draw all, as before"), 0.f } },
+		[](float V) { FViewCull::bPropCull = V > 0.5f; });
+
+	AddOpt("CullNature", TEXT("OPT: Skip off-screen birds & wildlife"),
+		{ { TEXT("Cull off-screen"), 1.f }, { TEXT("Draw all, as before"), 0.f } },
+		[](float V) { FViewCull::bNatureCull = V > 0.5f; });
+
+	AddOpt("HideEmpty", TEXT("OPT: Hide idle instance pools & puff fields"),
+		{ { TEXT("Hide after 30 idle frames"), 1.f }, { TEXT("Always visible, as before"), 0.f } },
+		[](float V) { FViewCull::bHideEmptyPools = V > 0.5f; });
+
+	AddOpt("CullScenery", TEXT("OPT: Cull tiny far scenery & ground-cover shadows"),
+		{ { TEXT("Cull & drop small plant shadows"), 1.f }, { TEXT("Map defaults, as before"), 0.f } },
+		[SetSceneryCullNow](float V) { SetSceneryCullNow(V > 0.5f); });
+
+	AddOpt("MiniCache", TEXT("OPT: Cache minimap roads & 20 Hz crowd/edge arrows"),
+		{ { TEXT("Cached (20 Hz)"), 1.f }, { TEXT("Rebuild every frame, as before"), 0.f } },
+		[](float V) { FViewCull::bMinimapCache = V > 0.5f; });
 
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
 		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },
@@ -821,6 +870,59 @@ void FSpeedSwitches::ResetAll()
 	for (FSpeedSwitch& Sw : All()) Set(Sw, 0);
 	FSpeedLab::bForceAllSigns = false;
 	bDirtyScan = true;
+}
+
+void FSpeedSwitches::SetAllPerfOff(bool bOff)
+{
+	const int32 Target = bOff ? 1 : 0;
+	for (FSpeedSwitch& Sw : All())
+	{
+		if (!Sw.bOptimization) continue;
+		if (Sw.Key == "AllOpts" || Sw.Key == "AllCodeOpts") { Sw.Now = Target; continue; }
+		Set(Sw, Target);
+	}
+}
+
+void FSpeedSwitches::ApplyCommandLine()
+{
+	const auto ApplyList = [](const TCHAR* ParamName, int32 DefaultChoice)
+	{
+		FString Arg;
+		if (!FParse::Value(FCommandLine::Get(), ParamName, Arg) || Arg.IsEmpty()) return;
+		TArray<FString> Items;
+		Arg.ParseIntoArray(Items, TEXT("+"));
+		TArray<FString> Applied;
+		for (const FString& RawItem : Items)
+		{
+			const FString Item = RawItem.TrimStartAndEnd();
+			if (Item.IsEmpty()) continue;
+			if (Item.Equals(TEXT("all"), ESearchCase::IgnoreCase))
+			{
+				SetAllPerfOff(DefaultChoice != 0);
+				Applied.Add(TEXT("all"));
+				continue;
+			}
+			FString KeyStr = Item, ChoiceStr;
+			int32 WantChoice = DefaultChoice;
+			if (Item.Split(TEXT("="), &KeyStr, &ChoiceStr)) WantChoice = FCString::Atoi(*ChoiceStr);
+			bool bMatched = false;
+			for (FSpeedSwitch& Sw : All())
+			{
+				if (Sw.Key.ToString().Equals(KeyStr, ESearchCase::IgnoreCase))
+				{
+					Set(Sw, WantChoice);
+					Applied.Add(FString::Printf(TEXT("%s=%d"), *Sw.Key.ToString(), Sw.Now));
+					bMatched = true;
+					break;
+				}
+			}
+			if (!bMatched) UE_LOG(LogTemp, Warning, TEXT("SpeedSwitches: unknown switch '%s' in %s"), *KeyStr, ParamName);
+		}
+		if (Applied.Num()) UE_LOG(LogTemp, Display, TEXT("SpeedSwitches %s applied: %s"), ParamName, *FString::Join(Applied, TEXT(", ")));
+	};
+
+	ApplyList(TEXT("SpeedOff="), 1);
+	ApplyList(TEXT("SpeedOn="), 0);
 }
 
 void FSpeedSwitches::Tick(UWorld* World, float Dt)

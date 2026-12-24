@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "BuildRules.h"
 #include "CalmScreen.h"
+#include "CrowdArrow.h"
 #include "RoadMap.h"
 #include "LootScreen.h"
 #include "SignKit.h"
@@ -74,6 +75,7 @@ private:
 	void Drive(Sign::FPainter& P);
 	// ---- few signs, in RoundCalm.cpp
 	FCalmScreen Signs;
+	FCrowdArrow ToCrowd;
 	int32 SeenSerial = -1;
 	float BoostWas = 1.f;
 	/** Tells the signs what has changed. */
@@ -209,4 +211,21 @@ private:
 	FName ShakeWhat;
 	double ShakeAt = -100;
 	bool bLeftSide = true;
+
+	// Minimap caches: projected road polylines (invalidated on map/open-road/size change) and 20 Hz crowd dots.
+	mutable FName MiniCacheMap;
+	mutable int32 MiniCacheOpen = -1;
+	mutable bool MiniCachePlain = false;
+	mutable float MiniCacheScale = 0.f, MiniCacheX = 0.f, MiniCacheY = 0.f;
+	mutable FVector2f MiniCacheAt = FVector2f(-1.f, -1.f);
+	mutable TArray<TArray<FVector2f>> MiniCacheAllRoads;
+	mutable TArray<TArray<FVector2f>> MiniCacheOpenRoads;
+	mutable double MiniCacheDotsTime = -100.0;
+	mutable TArray<FVector3f> MiniCacheDots;
+	mutable TMap<FIntPoint, TPair<FVector2f, int32>> MiniScratchGroups;
+
+	// Edge-arrow crowd sector cache (20 Hz, zero atan2/sqrt per frame).
+	struct FEdgeSideCache { float Front = MAX_flt; FVector2f Sum = FVector2f::ZeroVector; int32 N = 0; };
+	mutable double EdgeCacheTime = -100.0;
+	mutable FEdgeSideCache EdgeCacheSides[8];
 };

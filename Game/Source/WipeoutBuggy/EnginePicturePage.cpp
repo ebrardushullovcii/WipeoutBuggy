@@ -2,8 +2,10 @@
 // shader/VRS option, and garbage collection setting, so changes can be A/B compared while playing.
 #include "Engine/Engine.h"
 #include "HAL/IConsoleManager.h"
+#include "MapActors.h"
 #include "RoundGame.h"
 #include "TunePanel.h"
+#include "ViewCull.h"
 
 namespace EnginePicture
 {
@@ -44,6 +46,10 @@ namespace EnginePicture
 	static FTunePageMaker Page(TEXT("Engine & picture"), 50, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* PanelPtr = &Panel;
+
+		P.Number(TEXT("Render resolution scale"), TEXT("%"), "EngScreenPct", 5, 50, 100, 0,
+			[] { return double(GetFloatVar(TEXT("r.ScreenPercentage"), 100.f)); },
+			[](double Val) { SetFloatVar(TEXT("r.ScreenPercentage"), float(Val)); }).EveryCar();
 
 		P.Choice(TEXT("TSR history resolution"), "EngTsrHistory",
 			[] { return TArray<FString>{ TEXT("100% (screen)"), TEXT("200% (4K supersample)") }; },
@@ -122,6 +128,55 @@ namespace EnginePicture
 				SetIntVar(TEXT("r.VRS.EnableSoftware"), bOn ? 1 : 0);
 				SetIntVar(TEXT("r.VRS.ContrastAdaptiveShading"), bOn ? 1 : 0);
 			}).EveryCar();
+
+		P.Choice(TEXT("HZB occlusion culling"), "EngHzbOcc",
+			[] { return TArray<FString>{ TEXT("Hardware queries (0)"), TEXT("HZB conservative (1)"), TEXT("HZB aggressive (2)") }; },
+			[] { return FMath::Clamp(GetIntVar(TEXT("r.HZBOcclusion"), 0), 0, 2); },
+			[](int32 ChoiceIdx) { SetIntVar(TEXT("r.HZBOcclusion"), FMath::Clamp(ChoiceIdx, 0, 2)); }).EveryCar();
+
+		P.Switch(TEXT("GPU instance occlusion culling"), "EngInstOcc",
+			[] { return GetIntVar(TEXT("r.InstanceCulling.OcclusionCull"), 0) != 0; },
+			[](bool bOn) { SetIntVar(TEXT("r.InstanceCulling.OcclusionCull"), bOn ? 1 : 0); }).EveryCar();
+
+		P.Switch(TEXT("Skip off-screen crowd drawing"), "EngCullCrowd",
+			[] { return FViewCull::bCrowdCull; },
+			[](bool bOn) { FViewCull::bCrowdCull = bOn; }).EveryCar();
+
+		P.Switch(TEXT("Skip off-screen splashes & puffs"), "EngCullFx",
+			[] { return FViewCull::bFxCull; },
+			[](bool bOn) { FViewCull::bFxCull = bOn; }).EveryCar();
+
+		P.Switch(TEXT("Skip off-screen weapon props"), "EngCullProps",
+			[] { return FViewCull::bPropCull; },
+			[](bool bOn) { FViewCull::bPropCull = bOn; }).EveryCar();
+
+		P.Switch(TEXT("Skip off-screen birds & wildlife"), "EngCullNature",
+			[] { return FViewCull::bNatureCull; },
+			[](bool bOn) { FViewCull::bNatureCull = bOn; }).EveryCar();
+
+		P.Switch(TEXT("Hide idle instance pools"), "EngHideEmpty",
+			[] { return FViewCull::bHideEmptyPools; },
+			[](bool bOn) { FViewCull::bHideEmptyPools = bOn; }).EveryCar();
+
+		P.Switch(TEXT("Cull tiny far scenery props"), "EngCullScenery",
+			[] { return FViewCull::bSceneryCull; },
+			[PanelPtr](bool bOn)
+			{
+				FViewCull::bSceneryCull = bOn;
+				AArtInstances::ApplySceneryCull(PanelPtr->World());
+			}).EveryCar();
+
+		P.Switch(TEXT("Cache minimap roads & crowd dots"), "EngMiniCache",
+			[] { return FViewCull::bMinimapCache; },
+			[](bool bOn) { FViewCull::bMinimapCache = bOn; }).EveryCar();
+
+		P.Number(TEXT("Global puff limit"), TEXT(""), "EngMaxPuffs", 60, 120, 1200, 0,
+			[] { return double(FViewCull::MaxGlobalPuffs); },
+			[](double Val) { FViewCull::MaxGlobalPuffs = FMath::RoundToInt(Val); }).EveryCar();
+
+		P.Number(TEXT("Max effect spawn distance"), TEXT("m"), "EngFxDist", 10, 50, 300, 0,
+			[] { return double(FViewCull::FxMaxDistM); },
+			[](double Val) { FViewCull::FxMaxDistM = float(Val); }).EveryCar();
 
 		P.Number(TEXT("Texture streaming pool"), TEXT("MB"), "EngTexPool", 250, 500, 3000, 0,
 			[] { return double(GetFloatVar(TEXT("r.Streaming.PoolSize"), 2000.f)); },

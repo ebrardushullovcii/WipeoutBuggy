@@ -372,7 +372,7 @@ private:
 		if (!N->Mesh) { Nuts.Pop(); return; }
 		if (const int32 PieceIdx = Piece(Part); PieceIdx != INDEX_NONE && T.Pieces[PieceIdx].Mesh) N->Mesh->SetStaticMesh(T.Pieces[PieceIdx].Mesh.Get());
 		N->From = Spot(Part); N->To = ShotTo; N->Time = 0.f; N->Id = ShotAt; N->bOn = true;
-		N->Flight = FMath::Clamp(FVector::Dist(N->From, N->To) / 5200.f, 0.18f, 0.8f);
+		N->Flight = FMath::Clamp(FVector::Dist(T.GetActorLocation() + FVector(0, 0, 900.f), N->To) / 5200.f, 0.18f, 0.8f);
 		N->Mesh->SetVisibility(true);
 	}
 

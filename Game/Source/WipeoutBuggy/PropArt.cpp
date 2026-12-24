@@ -8,6 +8,7 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -128,7 +129,11 @@ void FPropArt::SetShadows(bool bAllow)
 
 void FPropArt::PrewarmAll()
 {
-	for (TPair<FName, FPiece>& Entry : Pieces) Need(Entry.Key);
+	for (TPair<FName, FPiece>& Entry : Pieces)
+	{
+		Need(Entry.Key);
+		Entry.Value.Pool.End();
+	}
 }
 
 void FPropArt::Begin()
@@ -137,11 +142,20 @@ void FPropArt::Begin()
 }
 void FPropArt::End()
 {
+	const bool bHideNow = FViewCull::bHideEmptyPools;
+	if (bHideNow != bLastHideEmpty)
+	{
+		bLastHideEmpty = bHideNow;
+		for (TPair<FName, FPiece>& Entry : Pieces)
+		{
+			if (!Entry.Value.bActive && Entry.Value.Pool.Mesh) Entry.Value.Pool.End();
+		}
+	}
 	for (int32 i = ActivePieces.Num() - 1; i >= 0; --i)
 	{
 		FPiece* P = ActivePieces[i];
 		P->Pool.End();
-		if (P->Pool.Num() == 0)
+		if (P->Pool.IsDormant())
 		{
 			P->bActive = false;
 			ActivePieces.RemoveAtSwap(i, EAllowShrinking::No);
@@ -195,9 +209,16 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 	if (!P || Fade <= 0.f) return;
 	if (!P->bAsked) Need(Name);
 	if (!P->Pool.Mesh) return;
-	if (!P->bActive) { P->bActive = true; ActivePieces.Add(P); }
+	if (FViewCull::bPropCull && Owner)
+	{
+		float BoundR = 250.f;
+		if (const UStaticMesh* ModelMesh = P->Pool.Mesh->GetStaticMesh())
+			BoundR = FMath::Max(float((ModelMesh->GetBoundingBox().GetExtent() * At.GetScale3D().GetAbs()).Size()), 180.f);
+		if (!FViewCull::Current(Owner->GetWorld()).InViewOrShadow(At.GetLocation(), BoundR, P->Pool.Mesh->CastShadow ? BoundR * 2.f : 0.f)) return;
+	}
 	if (Veil) if (const UStaticMesh* Model = P->Pool.Mesh->GetStaticMesh()) Fade = Veil(Name, Model->GetBoundingBox(), At, Fade);
 	if (Fade <= 0.f) return;
+	if (!P->bActive) { P->bActive = true; ActivePieces.Add(P); }
 	const float F = Frame(*P, Clip, Time);
 	const bool bKnown = Memo && Memo->Seen + 1 >= GFrameCounter;
 	P->Pool.Add(At, bKnown ? Memo->At : At, { F, bKnown ? Memo->Frame : F, Fade, Flash });
