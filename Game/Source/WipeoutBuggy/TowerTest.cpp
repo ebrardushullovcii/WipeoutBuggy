@@ -546,7 +546,7 @@ void ATowerTest::Merged(float Dt)
 		// Park behind the tower: out of front shots, close enough for Near() visual details.
 		const FVector CarPos = Tower->GetActorLocation() - Tower->GetActorRightVector() * 3200. + FVector(0, 0, 200);
 		Car->PlaceAt(CarPos, -Tower->GetActorRightVector());
-		Car->AutoInput = FBuggyInput(); Car->AutoInput.Brake = 1.f;
+		Car->AutoInput = FBuggyInput(); Car->AutoInput.bDrift = true; // the handbrake
 		Merge.Phase = 2; Merge.PhaseTime = 0.f; Merge.ShotIdx = 0; Merge.ShotTimer = 0.f;
 		return;
 	}
