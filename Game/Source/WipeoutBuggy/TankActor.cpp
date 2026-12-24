@@ -82,6 +82,7 @@ void ATankActor::Show()
 
 void ATankActor::Animate(float Dt, ARoundGame& Round, const FTowerView* View)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_Tank_Animate);
 	if (Pieces.IsEmpty()) return;
 	Clock += Dt;
 	const auto Place = [this](int32 I, const FVector& Move, const FRotator& Turn, const FVector& Scale = FVector::OneVector)

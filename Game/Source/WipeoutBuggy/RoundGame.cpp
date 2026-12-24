@@ -347,14 +347,17 @@ void ARoundGame::Tick(float Dt)
 			View.bHasCam = true;
 		}
 		const float AnimDt = bPaused ? FApp::GetDeltaTime() : Dt;
-		for (ATowerActor* T : Towers) T->Animate(AnimDt, bPaused, &View);
+		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Animate);
+			for (ATowerActor* T : Towers) T->Animate(AnimDt, bPaused, &View);
+		}
 		if (TowerArt) TowerArt->EndFrame();
 		if (WaterTank) WaterTank->Animate(Dt, *this, &View);
 	}
 	if (Sounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bPaused ? FApp::GetDeltaTime() : Dt); }
 	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(Dt); }
 	{ const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(Dt); Thrower->Draw(Dt); }
-	{ const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
+	{ TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw); const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
 }
 
 void ARoundGame::Fight(float Dt)
@@ -384,7 +387,7 @@ void ARoundGame::Fight(float Dt)
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
 	if (bRunning)
 	{
-		{ const FFrameCost::FScope Its(FFrameCost::Towers); for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt); }
+		{ TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Think); const FFrameCost::FScope Its(FFrameCost::Towers); for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt); }
 		if (Buggy) { const FFrameCost::FScope Its(FFrameCost::Car); DriveIntoSurfers(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
 		FMax::Advance(*this, Dt);
 		FShore::Advance(*this, Dt);

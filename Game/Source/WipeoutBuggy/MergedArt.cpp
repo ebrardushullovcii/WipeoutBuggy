@@ -251,7 +251,11 @@ void FMergedArt::Begin(const FVector* InEye)
 	for (TPair<FName, FShown>& S : Shown) for (FPool& P : S.Value.Pools) P.Begin();
 }
 
-void FMergedArt::End() { for (TPair<FName, FShown>& S : Shown) for (FPool& P : S.Value.Pools) P.End(); }
+void FMergedArt::End()
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_MergedArt_End);
+	for (TPair<FName, FShown>& S : Shown) for (FPool& P : S.Value.Pools) P.End();
+}
 
 void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play, FMergedMemo* Memo, float Aim, float Flash, float Fade)
 {

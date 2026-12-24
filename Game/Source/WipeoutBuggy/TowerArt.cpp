@@ -219,6 +219,7 @@ void FTowerArt::SetLod(int32& InHandle, int32 InNewLod)
 
 void FTowerArt::EndFrame()
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_TowerArt_EndFrame);
 	for (const int32 PoolIdx : DirtyPools)
 	{
 		if (!Pools.IsValidIndex(PoolIdx)) continue;
