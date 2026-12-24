@@ -15,6 +15,7 @@
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "RaceRival.h"
 #include "RoundGame.h"
+#include "SceneryCasters.h"
 #include "SpeedSwitches.h"
 #include "TankActor.h"
 #include "TowerActor.h"
@@ -127,9 +128,10 @@ void USoftSpots::PutStill()
 		// Leaves let light through, and a round spot fills more than most outlines do
 		Put(Still, At, Up, Radius * 0.8f, float(Half.Z * 2.), 0.f, 0.8f);
 	};
-	const auto PutPart = [&PutOne](const UStaticMeshComponent& Part)
+	const USceneryCasters* Casters = GetWorld()->GetSubsystem<USceneryCasters>();
+	const auto PutPart = [&PutOne, Casters](const UStaticMeshComponent& Part)
 	{
-		if (!Part.CastShadow || !Part.IsVisible() || !Part.GetStaticMesh()) return;
+		if (!(Part.CastShadow || (Casters && Casters->Replaces(Part))) || !Part.IsVisible() || !Part.GetStaticMesh()) return;
 		const FBox Box = Part.GetStaticMesh()->GetBoundingBox();
 		if (const UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(&Part))
 		{

@@ -11,6 +11,7 @@
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
+#include "SceneryCasters.h"
 #include "SoftSpots.h"
 #include "SpeedSwitches.h"
 #include "SunShadows.h"
@@ -160,6 +161,9 @@ namespace LightShadows
 		P.Number(TEXT("Kept shadows: contact shadow under wheels"), TEXT("cm"), "LightShadowContact", 5, 0, 35, 0,
 			[] { return double(FSunShadows::ContactShadowCm); },
 			[](double Val) { FSunShadows::ContactShadowCm = float(Val); FSunShadows::RefreshAllWorlds(false); }).Starts(0).EveryCar();
+
+		P.Switch(TEXT("Kept shadows: scenery casts through hidden simple models"), "LightSceneryCasters",
+			[] { return USceneryCasters::bOn; }, [](bool bOn) { USceneryCasters::bOn = bOn; }).Starts(0).EveryCar();
 
 		P.Switch(TEXT("Long soft spots on the ground, no sun shadows"), "LightSoftSpots",
 			[] { return USoftSpots::bOn; }, [](bool bOn) { USoftSpots::Set(bOn); }).Starts(0).EveryCar();

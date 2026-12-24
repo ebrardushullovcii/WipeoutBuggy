@@ -11,7 +11,7 @@ At 100%, in the finished game without the speed work of `perf-all`, from the che
 | Test | Before and after | Saved | What it means |
 |---|---:|---:|---|
 | **L5**, normal shadow size | 20.8 to 13.2 ms | **7.6 ms** | Nearly the same picture. **Already on in `perf-all`** as the switch `VsmTune`, so `ShadowLean` shows about nothing there. With 700 surfers it's 1.2 of 11.8 ms |
-| **L2**, cascades in turns | 21.6 to 12.4 ms | **9.2 ms** | The most of all shadow tests. Still open: how much it adds in `perf-all`, and how it looks |
+| **L2**, cascades in turns | 21.6 to 12.4 ms | **9.2 ms** | **Too good to be true:** the scenery had no shadows in it, see [below](#why-kept-shadows-lose-the-scenery-and-the-hidden-casters) |
 | L3, cascades that are kept | 20.6 to 13.3 ms | 7.3 ms | Behind L2 |
 | L1, plain cascades | 21.8 to 14.8 ms | 7.1 ms | 367 more draw calls |
 | L4, half-size lookup | 20.6 to 20.1 ms | 0.4 ms | Small |
@@ -138,13 +138,26 @@ On the PC, the drawing thread stood still for 3.3 to 3.8 ms while it found out w
 
 `.\Compare-Looks.ps1 -Scenes towers_35 -Looks 'Asking: Ultra; Card alone: Ultra, OccNone=1'` (in `Game\Tools`, see [compare-looks.md](compare-looks.md))
 
-### Why kept shadows can lose the scenery
+### Why kept shadows lose the scenery, and the hidden casters
 
-With `SeparateDynamic=1`, the PC saw only moving things cast a shadow. What Unreal 5.9's source says about it, not yet confirmed on the PC:
+With `r.Shadow.CSMShadowDepthReuse=1`, only cars, surfers and other moving things cast a shadow. No Nanite palm, sign, arch or cliff does. The source says why, and a picture of Salt Rush on the PC shows it:
 
-- **Kept cascades never draw Nanite models.** The engine draws a cascade's ordinary models first and notes that it was drawn in this picture. The Nanite step comes after, asks whether the cascade is being reused, finds that note, and skips it. The maps' scenery is Nanite, moving things aren't.
-- **No setting of the kept shadows gets around it.** Turning Nanite off next to them should (`r.Nanite 0`, the switch `NoNanite`): the scenery is then drawn as ordinary models. An older run had that at 0.39 ms less on the card, for 129 more orders.
-- **By the same reading, `SeparateDynamic=0` should lose Nanite scenery too,** but the PC saw all shadows there. So look at a picture of trees and rocks before trusting either.
+- **The engine always skips Nanite there.** It draws a cascade's ordinary models first and notes that the cascade was drawn in this picture. The Nanite step comes right after, takes that note as "already up to date" and does nothing. This holds for `SeparateDynamic` 0 and 1, even with an interval of 1.
+- **So every number measured with it is too good,** because the scenery's shadows were missing. That includes L2 above.
+- **No setting fixes it while the scenery is Nanite.** `r.Nanite 0` does, but then everything is drawn as ordinary models, in the picture too.
+
+**The switch `SceneryCasters`** (F1 > Light & shadows, "Kept shadows: scenery casts through hidden simple models", off at first) gives the scenery hidden copies that aren't Nanite and only cast shadows. The scenery itself then casts none, and is still drawn with Nanite. See `SceneryCasters.h`.
+
+| Map | Pieces | Groups, each one order in a cascade | Triangles, before | Triangles, with the switch |
+|---|---|---|---|---|
+| Coast | 77 | 58 | 1.46 million | 0.49 million |
+| Redwater | 132 | 84 | 1.02 million | 0.36 million |
+| Salt Rush | 316 | 78 | 1.77 million | 0.76 million |
+
+- **The ground casts through a light grid,** with a corner every 2.5 to 4 m. It lies a bit under the real ground, so a hill's shadow can end up to about a step too early. A tunnel or overhang that's part of the ground itself counts as solid.
+- **Things under 40 cm are left as they are,** so with kept shadows they have none.
+- **Checked in the cloud, with ordinary cascades and without Nanite:** with kept shadows and the switch on, Salt Rush's start and one view of Coast look the same as today's shadows there. On Salt Rush, none of the 175 kinds of scenery still casts by itself. Turning it off brings everything back.
+- **Not known yet:** what it costs on the PC. Only turn it on together with kept shadows. With today's virtual shadow maps it just adds work.
 
 ### What no sun shadows at all would bring
 
