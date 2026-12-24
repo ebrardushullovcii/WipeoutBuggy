@@ -1,7 +1,7 @@
 # Textures instead of objects
 
 What a painted picture can replace in this game, what that saves, and how far each build is.
-Made in the cloud against `perf-all` fff76c7f. The cloud has no graphics card, so it can count drawing orders and triangles, but not milliseconds on the graphics card.
+Made in the cloud against `perf-all` d80391a3. The cloud has no graphics card, so it can count drawing orders and triangles, but not milliseconds on the graphics card.
 
 ## The short version
 
