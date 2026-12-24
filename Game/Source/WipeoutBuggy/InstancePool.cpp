@@ -59,7 +59,7 @@ void FInstancePool::Begin()
 	MinP = FVector(BIG_NUMBER);
 	MaxP = FVector(-BIG_NUMBER);
 	MaxScale = 0.0;
-	if (!bEnded) KeptIn = 0; // they came too early to be seen, like before
+	if (!bEnded && Kept.Num() > KeptSeen) { Kept.SetNum(KeptSeen, EAllowShrinking::No); KeptData.SetNum(Mesh ? KeptSeen * Mesh->NumCustomDataFloats : 0, EAllowShrinking::No); } // they came too early to be seen, like before
 }
 
 void FInstancePool::SyncMesh()
@@ -80,15 +80,20 @@ bool FInstancePool::IsDormant() const
 	return Mesh->IsRegistered() && Mesh->IsVisible();
 }
 
+int32 FInstancePool::StillKept() const
+{
+	int32 N = 0;
+	for (const FKept& K : Kept) N += K.IsStill();
+	return N;
+}
+
 void FInstancePool::Add(const FTransform& At, const FTransform& Was, TConstArrayView<float> Custom)
 {
 	if (!Mesh) return;
 	if (Thinks.bNow)
 	{
-		if (KeptIn != Thinks.Count) { Kept.Reset(); KeptWas.Reset(); KeptData.Reset(); KeptIn = Thinks.Count; }
 		bEnded = false;
-		Kept.Add(At);
-		KeptWas.Add(Was);
+		Kept.Add({ At, Was, Thinks.Turns[Thinks.Who].Count, Thinks.Who });
 		const int32 KeptFloats = Mesh->NumCustomDataFloats;
 		if (KeptFloats > 0)
 		{
@@ -139,22 +144,34 @@ void FInstancePool::End()
 	if (!Mesh) return;
 	if (CachedMesh != Mesh) SyncMesh();
 	bEnded = true;
-	const bool bReplayedKept = Thinks.bShown && KeptIn == Thinks.Count && Kept.Num() > 0;
+	if (!Thinks.bShown) { Kept.Reset(); KeptData.Reset(); }
+	int32 Stay = 0;
 	bool bAnyGlided = false;
-	if (bReplayedKept)
 	{
 		const TGuardValue<bool> Really(Thinks.bNow, false);
 		const int32 NCustom = Mesh->NumCustomDataFloats;
-		for (int32 KeptIdx = 0; KeptIdx < Kept.Num(); ++KeptIdx)
+		for (int32 i = 0; i < Kept.Num(); ++i)
 		{
-			FVector Way = Kept[KeptIdx].GetLocation() - KeptWas[KeptIdx].GetLocation();
-			Way = Thinks.Long > 0.f && Way.SizeSquared() < FMath::Square(400.) ? Way / Thinks.Long : FVector::ZeroVector;
+			if (!Kept[i].IsStill()) continue;
+			if (Stay != i)
+			{
+				Kept[Stay] = Kept[i];
+				if (NCustom > 0) FMemory::Memcpy(KeptData.GetData() + Stay * NCustom, KeptData.GetData() + i * NCustom, NCustom * sizeof(float));
+			}
+			const FKept& K = Kept[Stay];
+			const FPoolThinks::FTurn& Turn = Thinks.Turns[K.Who];
+			FVector Way = K.At.GetLocation() - K.Was.GetLocation();
+			Way = Turn.Long > 0.f && Way.SizeSquared() < FMath::Square(400.) ? Way / Turn.Long : FVector::ZeroVector;
 			if (!Way.IsNearlyZero(1e-4)) bAnyGlided = true;
-			FTransform At = Kept[KeptIdx], Was = Kept[KeptIdx];
-			At.AddToTranslation(Way * Thinks.Since); Was.AddToTranslation(Way * Thinks.Before);
-			Add(At, Was, NCustom > 0 ? MakeArrayView(KeptData.GetData() + KeptIdx * NCustom, NCustom) : TConstArrayView<float>());
+			FTransform At = K.At, Was = K.At;
+			At.AddToTranslation(Way * Turn.Since); Was.AddToTranslation(Way * Turn.Before);
+			Add(At, Was, NCustom > 0 ? MakeArrayView(KeptData.GetData() + Stay * NCustom, NCustom) : TConstArrayView<float>());
+			++Stay;
 		}
+		Kept.SetNum(Stay, EAllowShrinking::No); KeptData.SetNum(Stay * NCustom, EAllowShrinking::No);
 	}
+	KeptSeen = Stay;
+	const bool bReplayedKept = Stay > 0;
 	const int32 Used = Now.Num();
 	if (Used > 0)
 	{

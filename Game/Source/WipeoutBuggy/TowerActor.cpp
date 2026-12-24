@@ -914,7 +914,7 @@ void ATowerActor::Think(float Dt)
 			else if (FTowerArt::bThrottleFar)
 			{
 				// Visual turret aim between shots: sleep off-screen, refresh every 4th think step (~15 Hz at 60 Hz FightBeat, smooth in Animate).
-				bNeedGather = !bWasCulled && (((uint64(Round->Beat.StepCount()) + uint64(Index)) & 3) == 0);
+				bNeedGather = !bWasCulled && (((uint64(Round->Beat.StepCount(FFightBeat::TurnOfTower(Index))) + uint64(Index)) & 3) == 0);
 			}
 		}
 	}
