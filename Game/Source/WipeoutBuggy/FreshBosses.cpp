@@ -432,7 +432,7 @@ void FFreshBosses::After(float Dt)
 			for (int32 i = 0; i < 6; ++i)
 			{
 				const FVector2f At = S->Flat() + FVector2f(Dice.FRandRange(350.f, 900.f), 0).GetRotated(Dice.FRandRange(0.f, 360.f));
-				Litter.Add({ "Brenda_Feather", FVector(At.X, At.Y, Crowd->Ground(At, S->Pos.Z + 200.f)), Dice.FRandRange(0.f, 360.f), Now(), Now() + 10., 40.f, FLinearColor(.95f, .88f, .75f) });
+				Litter.Add({ "Brenda_Feather", FVector(At.X, At.Y, Crowd->Ground(At, S->Pos.Z + 200.f)), float(Dice.FRandRange(0.f, 360.f)), Now(), Now() + 10., 40.f, FLinearColor(.95f, .88f, .75f) });
 			}
 		}
 		if (M.Who != EFreshBoss::Mouse || F < 64.f) continue;

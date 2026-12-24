@@ -459,7 +459,7 @@ bool FFreshBosses::Hen(FSurfer& S, FMind& M, float Dt)
 				const FVector Start(P.X, P.Y, S.Pos.Z + Dice.FRandRange(120.f, 520.f));
 				const FVector Gust = (FVector(F.X, F.Y, 0) + FVector(-F.Y, F.X, 0) * Dice.FRandRange(-.22f, .22f)) * Dice.FRandRange(1600.f, 2400.f) + FVector(0, 0, Dice.FRandRange(60.f, 260.f));
 				if (bArt && Art.Has("Brenda_Feather"))
-					Feathers.Add({ Start, Gust, FRotator(Dice.FRandRange(-40.f, 40.f), Dice.FRandRange(0.f, 360.f), Dice.FRandRange(-40.f, 40.f)), FRotator(Dice.FRandRange(-320.f, 320.f), Dice.FRandRange(-420.f, 420.f), Dice.FRandRange(-320.f, 320.f)), Dice.FRandRange(.75f, 1.35f), 0.f, Dice.FRandRange(.85f, 1.35f) });
+					Feathers.Add({ Start, Gust, FRotator(Dice.FRandRange(-40.f, 40.f), Dice.FRandRange(0.f, 360.f), Dice.FRandRange(-40.f, 40.f)), FRotator(Dice.FRandRange(-320.f, 320.f), Dice.FRandRange(-420.f, 420.f), Dice.FRandRange(-320.f, 320.f)), float(Dice.FRandRange(.75f, 1.35f)), 0.f, float(Dice.FRandRange(.85f, 1.35f)) });
 				else
 					Round->Fx()->Puff(Start, Dice.FRandRange(18.f, 34.f), EggWhite, .55f, .35f, .05f, Gust);
 			}
@@ -506,7 +506,7 @@ void FFreshBosses::RunEggs(float Dt)
 			Round->Noise("EggOmelette", E.At);
 			Round->Fx()->Burst(E.At + FVector(0, 0, 60), 18, .9f, FLinearColor::White, Gold);
 			Round->DropXp(E.At, Num(EFreshBoss::Hen, TEXT("EggXp"), 12.f));
-			Litter.Add({ "Brenda_Omelette", E.At, Dice.FRandRange(0.f, 360.f), Now(), Now() + 12., 150.f, Gold });
+			Litter.Add({ "Brenda_Omelette", E.At, float(Dice.FRandRange(0.f, 360.f)), Now(), Now() + 12., 150.f, Gold });
 			Eggs.RemoveAtSwap(i);
 			continue;
 		}
@@ -519,7 +519,7 @@ void FFreshBosses::RunEggs(float Dt)
 			const float A = (k + Dice.FRand() * .5f) * 2.f * PI / FMath::Max(Count, 1);
 			Crowd->Births.Add({ "SmallSurfer", E.Road, E.Along, E.Health, E.Hits, E.At + FVector(FMath::Cos(A) * 60.f, FMath::Sin(A) * 60.f, 60.f), Now(), FVector(FMath::Cos(A) * 330.f, FMath::Sin(A) * 330.f, 420.f) });
 		}
-		Litter.Add({ "Brenda_Shell", E.At, Dice.FRandRange(0.f, 360.f), Now(), Now() + 15., 70.f, EggWhite });
+		Litter.Add({ "Brenda_Shell", E.At, float(Dice.FRandRange(0.f, 360.f)), Now(), Now() + 15., 70.f, EggWhite });
 		Eggs.RemoveAtSwap(i);
 	}
 }
