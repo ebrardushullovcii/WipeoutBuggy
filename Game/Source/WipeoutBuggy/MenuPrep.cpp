@@ -2,6 +2,7 @@
 #include "MenuScreens.h"
 #include "MapActors.h"
 #include "GameData.h"
+#include "Misc/PackageName.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
@@ -17,7 +18,26 @@ namespace
 	const FMapCard Maps[] = {
 		{ "Coast", TEXT("Sunbreak Cay"), TEXT("Green hills, sandy beaches, and surfers arriving by ship."), TEXT("overview"), TEXT("overview") },
 		{ "Redwater", TEXT("Redwater"), TEXT("A hot red canyon with a tall tank and nowhere to hide."), TEXT("map-redwater"), TEXT("map-redwater") },
-		{ "Dam", TEXT("The giant dam"), TEXT("The biggest tank of all, and the surfer king is on his way."), TEXT("map-dam"), TEXT("map-dam") } };
+		{ "Dam", TEXT("The giant dam"), TEXT("The biggest tank of all, and the surfer king is on his way."), TEXT("map-dam"), TEXT("map-dam") },
+		{ "Ship", TEXT("Unsinkable 7"), TEXT("A cruise ship that leans, and everything on deck slides along."), TEXT("map-ship"), TEXT("map-ship") },
+		{ "Corn", TEXT("Crop Circle County"), TEXT("Drive the tall corn flat, and the surfers follow your lanes."), TEXT("map-corn"), TEXT("map-corn") },
+		{ "Airport", TEXT("Lost Luggage International"), TEXT("Turn the luggage belts around, and stay off the runway for Flight 9."), TEXT("map-airport"), TEXT("map-airport") },
+		{ "Ski", TEXT("Off-Piste"), TEXT("A snowy valley where avalanches bury whole crowds."), TEXT("map-ski"), TEXT("map-ski") },
+		{ "Moon", TEXT("Moon Beach"), TEXT("Hardly any gravity and very long jumps. Mind the edge."), TEXT("map-moon"), TEXT("map-moon") } };
+	/** The first three are always there, also while they are locked. The others show up once their level is in the game. */
+	TArray<int32> MapTiles()
+	{
+		TArray<int32> Out;
+		for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Maps); ++i) if (i < 3 || UProfile::InGame("Map", Maps[i].Name)) Out.Add(i);
+		return Out;
+	}
+	/** A new map can be in the game before its picture is. Then its card stays plain. */
+	bool HasPicture(const FMapCard& M)
+	{
+		static TMap<FName, bool> Known;
+		if (const bool* Had = Known.Find(M.Name)) return *Had;
+		return Known.Add(M.Name, FPackageName::DoesPackageExist(FString(TEXT("/Game/Art/Screens/")) + M.Small));
+	}
 	/** A map by the name on its card. */
 	FString TitleOf(FName Map) { for (const FMapCard& M : Maps) if (M.Name == Map) return M.Title; return FGameData::Get().Table("maps").Get(Map).Text("DisplayName"); }
 	const FName Difficulties[] = { "Easy", "Medium", "Hard" };
@@ -163,6 +183,7 @@ void SMenuScreens::BackOne()
 }
 
 FString SMenuScreens::MapTitle(FName Map) { return TitleOf(Map); }
+FString SMenuScreens::MapInWords(FName Map) { return Map == "Dam" ? FString(TEXT("the giant dam")) : TitleOf(Map); }
 void SMenuScreens::ShowMap(FName Map) { for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Maps); ++i) if (Maps[i].Name == Map) ShownMap = i; }
 
 /** The next map's level opens while everything is under water, and there the round starts by itself. */
@@ -215,24 +236,27 @@ void SMenuScreens::StartRound()
 
 void SMenuScreens::Map(FPainter& P)
 {
-	constexpr int32 Many = UE_ARRAY_COUNT(Maps);
-	for (int32 i = 0; i < Many; ++i) if (On(SpotId(TEXT("Map"), i))) ShownMap = i;
+	const TArray<int32> Tiles = MapTiles();
+	for (const int32 i : Tiles) if (On(SpotId(TEXT("Map"), i))) ShownMap = i;
 	const FMapCard& M = Maps[ShownMap];
 	const bool bOpen = Me().CanUse("Map", M.Name), bSoon = !bOpen && Me().Owns("Map", M.Name);
-	Backdrop(P, M.Big ? M.Big : TEXT("race-map"), !M.Big, M.Big ? 0.f : .3f);
+	const bool bBig = M.Big && HasPicture(M);
+	Backdrop(P, bBig ? M.Big : TEXT("race-map"), !bBig, bBig ? 0.f : .3f);
 
-	// Cards first, so the duck starts there.
-	for (int32 i = 0; i < Many; ++i)
+	// Cards first, so the duck starts there. More than five take two rows, four in each.
+	const bool bTwoRows = Tiles.Num() > 5;
+	for (int32 n = 0; n < Tiles.Num(); ++n)
 	{
+		const int32 i = Tiles[n], Column = bTwoRows ? n % 4 : n, RowsBelow = bTwoRows && n < 4 ? 1 : 0;
 		const FMapCard& C = Maps[i];
 		const bool bHere = i == ShownMap, bLocked = !Me().CanUse("Map", C.Name);
 		const FName Id = SpotId(TEXT("Map"), i);
-		const FVector2f At(30 + i * 260, H - 236 - (bHere ? 22 : 0)), Size(240, 206);
-		const FPainter Q = P.Group(At, Size, 1, bHere ? 0.f : i % 2 ? 1.f : -1.2f);
+		const FVector2f At(30 + Column * 260, H - 236 - RowsBelow * 234 - (bHere ? 22 : 0)), Size(240, 206);
+		const FPainter Q = P.Group(At, Size, 1, bHere ? 0.f : n % 2 ? 1.f : -1.2f);
 		if (On(Id)) Q.FocusRing({ 0, 0 }, Size);
 		Q.Plate(EPlate::Cream, { 0, 0 }, Size);
 		Q.Outlined({ 12, 12 }, { 216, 134 }, Hex(0x5D7387), 9, 3);
-		if (C.Small) Q.Image(C.Small, { 12, 12 }, { 216, 134 }, bLocked ? FLinearColor(.35f, .37f, .42f) : FLinearColor::White);
+		if (C.Small && HasPicture(C)) Q.Image(C.Small, { 12, 12 }, { 216, 134 }, bLocked ? FLinearColor(.35f, .37f, .42f) : FLinearColor::White);
 		if (bLocked) Lock(Q, { 120, 79 }, 66);
 		Fitted(Q, C.Title, { 120, 158 }, 212, EFont::Sign, 24, Ink, EAlign::Center);
 		P.Layer = Q.Layer;
@@ -276,7 +300,7 @@ void SMenuScreens::Map(FPainter& P)
 		{
 			const FDataRow* Next = Me().NextForStars();
 			const int32 Short = Next ? Next->Int("Amount") - Me().Stars() : 0;
-			const FString Text = FString::Printf(TEXT("%d of 12 stars. "), Me().Stars()) + (Next ? FString::Printf(TEXT("%d more: %s"), Short, *OpensText(FName(*Next->Cells[0]))) : FString(TEXT("That's all of them!")));
+			const FString Text = FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars()) + (Next ? FString::Printf(TEXT("%d more: %s"), Short, *OpensText(FName(*Next->Cells[0]))) : FString(TEXT("That's all of them!")));
 			const float TW = FMath::Min(Measure(Text, Font(EFont::ExtraBold, 26)).X, 470.f);
 			P.Plate(EPlate::Navy, { W - 90 - TW, At.Y + High + 22 }, { TW + 60, 66 });
 			Fitted(P, Text, { W - 60 - TW, At.Y + High + 37 }, 470, EFont::ExtraBold, 26, Mustard);
@@ -286,13 +310,14 @@ void SMenuScreens::Map(FPainter& P)
 	else
 	{
 		Lock(P, { In.X + 27, Y + 30 }, 54);
-		const FString First = TitleOf(UProfile::RaceFrom(M.Name)), LockedText = Me().IsRaceOpen(M.Name) ? FString::Printf(TEXT("Win the race from %s to open this map."), *First)
+		const FName OpenedBy = UProfile::RaceFrom(M.Name);
+		const FString First = OpenedBy.IsNone() ? FString() : MapInWords(OpenedBy), LockedText = OpenedBy.IsNone() ? FString(TEXT("No race leads here yet. \"Unlock everything\" in the F1 menu opens it.")) : Me().IsRaceOpen(M.Name) ? FString::Printf(TEXT("Win the race from %s to open this map."), *First)
 			: UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win on %s, then win the race from there."), *First) : FString::Printf(TEXT("Get %d stars on %s, then win the race from there."), UProfile::StarsForRace(), *First);
 		P.Wrapped(bSoon ? TEXT("The road there is open. The map is coming soon.") : *LockedText, { In.X + 68, Y + (bSoon ? 0 : 12) }, 424, EFont::ExtraBold, 29, Mustard, 1.2f);
 		if (!bSoon)
 		{
 			const FName To = M.Name;
-			if (ShownMap > 1 && !Me().Owns("Map", Maps[ShownMap - 1].Name)) {}
+			if (OpenedBy.IsNone() || !Me().Owns("Map", OpenedBy)) {}
 			else if (!Me().IsRaceOpen(To))
 			{
 				const int32 Short = Me().StarsToRace(To);

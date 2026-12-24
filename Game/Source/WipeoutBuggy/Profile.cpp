@@ -296,6 +296,8 @@ int32 UProfile::StarsOn(FName Map) const
 
 int32 UProfile::Stars() const { int32 N = 0; for (const FDataRow& R : FGameData::Get().Table("maps").Rows) N += FMath::CountBits(StarsOn(FName(*R.Cells[0]))); return N; }
 int32 UProfile::StarsForTower(FName Tower) { const FDataRow* R = UnlockOf(KTower, Tower); return R ? R->Int("Amount") : 0; }
+int32 UProfile::MostStars() { return FGameData::Get().Table("maps").Rows.Num() * 4; }
+
 FName UProfile::RaceFrom(FName Map) { const FDataRow* R = UnlockOf("Race", Map); return R ? R->Name("OpensWith") : NAME_None; }
 
 int32 UProfile::StarsForRace() { return FMath::Clamp(RaceStars ? RaceStars : FMath::RoundToInt(FGameData::Get().Rule("StarsForRace")), 1, 4); }
@@ -433,7 +435,7 @@ void UProfile::UnlockEverything()
 	for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) Open.FindOrAdd(KDriver).Add(FName(*R.Cells[0]));
 	for (const FDataRow& R : FGameData::Get().Table("cars").Rows) Open.FindOrAdd(KCar).Add(FName(*R.Cells[0]));
 	for (const FName T : FGameData::Get().TowerOrder) Open.FindOrAdd(KTower).Add(T);
-	for (const TCHAR* Map : { TEXT("Redwater"), TEXT("Dam") }) Open.FindOrAdd(KMap).Add(Map);
+	for (const FDataRow& R : FGameData::Get().Table("maps").Rows) Open.FindOrAdd(KMap).Add(FName(*R.Cells[0]));
 	Save();
 }
 
