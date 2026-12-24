@@ -283,7 +283,7 @@ float SMenuScreens::Plank(FPainter& P, FName Id, float X, float Y, float Width, 
 	if (!Under.IsEmpty())
 	{
 		// "Lost Luggage International" is a long name for a plank.
-		const float Small = FMath::Min(26.f, 26.f * (Width - 44.f) / FMath::Max(Measure(Under, Font(EFont::ExtraBold, 26)).X, 1.f));
+		const float Small = FMath::Min(26.f, 26.f * (Width - 60.f) / FMath::Max(Measure(Under, Font(EFont::ExtraBold, 26)).X, 1.f));
 		B.Text(Under, { 28, 84 + (26.f - Small) * .6f }, EFont::ExtraBold, Small, C);
 	}
 	if (Key) B.Key(*Key, { Width - 28.f - FPainter::KeyWidth(*Key, P.bPad), High * .5f - 21.f });
