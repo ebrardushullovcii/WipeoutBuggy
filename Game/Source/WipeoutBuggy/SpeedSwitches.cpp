@@ -29,6 +29,7 @@
 #include "InstancePool.h"
 #include "Leaves.h"
 #include "LightShapes.h"
+#include "LooseThings.h"
 #include "MapActors.h"
 #include "MapTrick.h"
 #include "Materials/Material.h"
@@ -1144,6 +1145,14 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("NatureWorldFast", TEXT("OPT: Cached world actor lookups & batched bird/leaf updates"),
 		{ { TEXT("Cached & batched"), 1.f }, { TEXT("Per-frame scans, as before"), 0.f } },
 		[](float V) { FViewCull::bWorldFast = V > 0.5f; });
+
+	AddOpt("LooseRest", TEXT("OPT: Loose things lie still until something hits them"),
+		{ { TEXT("Lie still"), 1.f }, { TEXT("Jump up at the start, as before"), 0.f } },
+		[](float V) { ULooseThings::bRest = V > 0.5f; });
+
+	AddOpt("PhysicsNoWait", TEXT("OPT: Pictures don't wait for the physics"),
+		{ { TEXT("Don't wait"), 1.f }, { TEXT("Wait, as before"), 0.f } },
+		[](float V) { ULooseThings::bNoWait = V > 0.5f; ULooseThings::Refresh(); });
 
 	AddOpt("BuggyClean", TEXT("OPT: Buggy overlaps off & Driver skeletal URO (30 Hz)"),
 		{ { TEXT("Clean (no overlaps + 30 Hz Driver)"), 1.f }, { TEXT("As before"), 0.f } },

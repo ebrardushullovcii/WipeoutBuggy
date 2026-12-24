@@ -1,4 +1,5 @@
 #include "RaceDirector.h"
+#include "LooseThings.h"
 #include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Animation/AnimSequence.h"
@@ -276,6 +277,7 @@ void ARaceDirector::Restart()
 		L.Key->SetActorTransform(L.Value, false, nullptr, ETeleportType::ResetPhysics);
 		if (UStaticMeshComponent* M = L.Key->GetStaticMeshComponent(); M && M->IsSimulatingPhysics()) { M->SetPhysicsLinearVelocity(FVector::ZeroVector); M->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector); }
 	}
+	ULooseThings::Rest(GetWorld());
 	for (FRacer& X : Racers)
 	{
 		// Numbers may have been edited since the last race.

@@ -180,6 +180,8 @@ public:
 	/** From the F1 menu. */
 	static inline bool bCountDown = true;
 	static inline bool bWaveBreakGC = true;
+	/** But not after every wave: the picture it happens in takes tens of milliseconds, and only little piles up in a wave. In seconds. */
+	static inline float WaveBreakGCEvery = 120.f;
 	static inline float WaveSizeShown = 0.75f;
 	bool CanBuild(int32 Site, FName Type) const;
 	/** Is the ground right for this kind of tower? */
