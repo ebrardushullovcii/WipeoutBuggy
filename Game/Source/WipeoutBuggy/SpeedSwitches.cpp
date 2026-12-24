@@ -729,6 +729,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetTankStaticNow(bOn);
 			SetBuggyCleanNow(bOn);
 			FInstancePool::bPoolSleep = bOn;
+			AArsenal::bFloorCache = bOn;
 			for (TObjectIterator<UPuffField> It; It; ++It)
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetComponentTickEnabled(true);
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
@@ -766,6 +767,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetTankStaticNow(bOn);
 			SetBuggyCleanNow(bOn);
 			FInstancePool::bPoolSleep = bOn;
+			AArsenal::bFloorCache = bOn;
 			for (TObjectIterator<UPuffField> It; It; ++It)
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetComponentTickEnabled(true);
 		});
@@ -875,6 +877,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			for (TObjectIterator<UPuffField> It; It; ++It)
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetComponentTickEnabled(true);
 		});
+
+	AddOpt("FloorCache", TEXT("OPT: Fill empty-air floor levels & reuse 1 m cell slope for weapon shadows"),
+		{ { TEXT("Cached levels + fast shadow slope"), 1.f }, { TEXT("Trace each level + 4x OnSlope, as before"), 0.f } },
+		[](float V) { AArsenal::bFloorCache = V > 0.5f; });
 
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
 		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },

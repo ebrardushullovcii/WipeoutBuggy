@@ -381,12 +381,14 @@ void AArsenal::DrawParts(float Dt)
 double AArsenal::Now() const { return Crowd ? Crowd->Clock() : 0.0; }
 FVector AArsenal::CarAt() const { return Elsewhere ? Elsewhere->GetLocation() : Round->Car() ? Round->Car()->GetActorLocation() : FVector::ZeroVector; }
 FVector2f AArsenal::CarFlat() const { const FVector C = CarAt(); return FVector2f(C.X, C.Y); }
-float AArsenal::Floor(const FVector2f& At, float FromZ, bool bBed) const
+void AArsenal::SampleFloorQuad(const FVector2f& At, float FromZ, float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const
 {
 	// Traced once per metre and per floor of about a house's height, then remembered in 64x64 m blocks.
 	const int32 Level = FMath::FloorToInt(FromZ / 400.f);
-	const float X = At.X / 100.f, Y = At.Y / 100.f;
-	const int32 i = FMath::FloorToInt(X), j = FMath::FloorToInt(Y);
+	const float GridX = At.X / 100.f, GridY = At.Y / 100.f;
+	const int32 CellI = FMath::FloorToInt(GridX), CellJ = FMath::FloorToInt(GridY);
+	OutFx = GridX - CellI;
+	OutFy = GridY - CellJ;
 	FGroundHeights* LevelHeightsPtr = Level == LastFloorLevel ? LastFloorPtr : nullptr;
 	if (!LevelHeightsPtr)
 	{
@@ -395,32 +397,115 @@ float AArsenal::Floor(const FVector2f& At, float FromZ, bool bBed) const
 		LastFloorPtr = LevelHeightsPtr;
 	}
 	FGroundHeights& LevelHeights = *LevelHeightsPtr;
-	float H00, H10, H01, H11;
-	if (LevelHeights.FindQuad(i, j, H00, H10, H01, H11))
+	if (LevelHeights.FindQuad(CellI, CellJ, OutH00, OutH10, OutH01, OutH11))
 	{
-		const float Bed = FMath::BiLerp(H00, H10, H01, H11, X - i, Y - j);
-		return bBed ? Bed : FMath::Max(Bed, AMovingWater::SwimZ);
+		return;
 	}
 	const float Top = (Level + 1) * 400.f + 120.f;
-	const auto Cell = [&](int32 CX, int32 CY)
+	struct FFillCell { int32 CX, CY, MinL; float Mid; };
+	FFillCell Fill[4];
+	int32 NumFill = 0;
+	const auto Cell = [&](int32 CX, int32 CY) -> float
 	{
-		if (const float* H = LevelHeights.Find(CX, CY)) return *H;
+		if (const float* FoundH = LevelHeights.Find(CX, CY)) return *FoundH;
 		// The middle of three points off the grid, like for the surfers. The gaps between a bridge's planks can lie exactly on whole metres, and then the ground would be the river below.
 		static const FVector2f Points[3] = { { 11.f, 7.f }, { 31.f, 23.f }, { -17.f, 37.f } };
 		float Found[3];
-		for (int32 k = 0; k < 3; ++k)
+		bool bAllHit = true;
+		float MaxHit = -1e30f;
+		for (int32 RayIdx = 0; RayIdx < 3; ++RayIdx)
 		{
 			FHitResult Hit;
-			const FVector P(CX * 100. + Points[k].X, CY * 100. + Points[k].Y, 0.);
-			const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, FVector(P.X, P.Y, Top), FVector(P.X, P.Y, -1200.), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(WeaponFloor), true));
-			Found[k] = bHit ? (float)Hit.ImpactPoint.Z : FromZ;
+			const FVector SamplePt(CX * 100. + Points[RayIdx].X, CY * 100. + Points[RayIdx].Y, 0.);
+			const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, FVector(SamplePt.X, SamplePt.Y, Top), FVector(SamplePt.X, SamplePt.Y, -1200.), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(WeaponFloor), true));
+			if (bHit)
+			{
+				const float HitZ = (float)Hit.ImpactPoint.Z;
+				Found[RayIdx] = HitZ;
+				if (HitZ > MaxHit) MaxHit = HitZ;
+			}
+			else
+			{
+				Found[RayIdx] = FromZ;
+				bAllHit = false;
+			}
 		}
 		const float Mid = FMath::Max(FMath::Min(Found[0], Found[1]), FMath::Min(FMath::Max(Found[0], Found[1]), Found[2]));
 		LevelHeights.Add(CX, CY, Mid);
+		// Every lower level whose Top lies strictly above MaxHit (by >=5 cm) traversed proven empty air on all 3 rays and must yield the exact same Mid.
+		if (bFloorCache && bAllHit && MaxHit <= Top)
+		{
+			const int32 MinL = FMath::Max(FMath::CeilToInt((MaxHit + 5.f - 120.f) / 400.f) - 1, -4);
+			if (MinL < Level && NumFill < 4) Fill[NumFill++] = { CX, CY, MinL, Mid };
+		}
 		return Mid;
 	};
-	const float Bed = FMath::BiLerp(Cell(i, j), Cell(i + 1, j), Cell(i, j + 1), Cell(i + 1, j + 1), X - i, Y - j);
+	OutH00 = Cell(CellI, CellJ);
+	OutH10 = Cell(CellI + 1, CellJ);
+	OutH01 = Cell(CellI, CellJ + 1);
+	OutH11 = Cell(CellI + 1, CellJ + 1);
+	if (NumFill > 0)
+	{
+		const int32 PrevBuckets = Floors.Num();
+		for (int32 FillIdx = 0; FillIdx < NumFill; ++FillIdx)
+		{
+			const FFillCell& Entry = Fill[FillIdx];
+			const int32 DenseMax = FMath::Min(Level - 1, Entry.MinL + 6);
+			for (int32 LowerL = Entry.MinL; LowerL <= DenseMax; ++LowerL)
+			{
+				FGroundHeights& LowerHeights = Floors.FindOrAdd(LowerL);
+				if (!LowerHeights.Find(Entry.CX, Entry.CY)) LowerHeights.Add(Entry.CX, Entry.CY, Entry.Mid);
+			}
+			for (int32 LowerL = DenseMax + 1; LowerL < Level; ++LowerL)
+			{
+				if (FGroundHeights* LowerPtr = Floors.Find(LowerL))
+				{
+					if (!LowerPtr->Find(Entry.CX, Entry.CY)) LowerPtr->Add(Entry.CX, Entry.CY, Entry.Mid);
+				}
+			}
+		}
+		if (Floors.Num() != PrevBuckets)
+		{
+			LastFloorPtr = nullptr;
+			LastFloorLevel = MIN_int32;
+		}
+	}
+}
+
+float AArsenal::Floor(const FVector2f& At, float FromZ, bool bBed) const
+{
+	float H00, H10, H01, H11, FracX, FracY;
+	SampleFloorQuad(At, FromZ, H00, H10, H01, H11, FracX, FracY);
+	const float Bed = FMath::BiLerp(H00, H10, H01, H11, FracX, FracY);
 	return bBed ? Bed : FMath::Max(Bed, AMovingWater::SwimZ);
+}
+
+float AArsenal::FloorAndSlope(const FVector2f& At, float FromZ, FQuat& OutSlope, bool bBed) const
+{
+	float H00, H10, H01, H11, FracX, FracY;
+	SampleFloorQuad(At, FromZ, H00, H10, H01, H11, FracX, FracY);
+	const float Bed = FMath::BiLerp(H00, H10, H01, H11, FracX, FracY);
+	const float Ground = bBed ? Bed : FMath::Max(Bed, AMovingWater::SwimZ);
+	if (!bBed)
+	{
+		H00 = FMath::Max(H00, AMovingWater::SwimZ);
+		H10 = FMath::Max(H10, AMovingWater::SwimZ);
+		H01 = FMath::Max(H01, AMovingWater::SwimZ);
+		H11 = FMath::Max(H11, AMovingWater::SwimZ);
+	}
+	const float SlopeX = FMath::Lerp(H10 - H00, H11 - H01, FracY);
+	const float SlopeY = FMath::Lerp(H01 - H00, H11 - H10, FracX);
+	// Same cliff guard ratio as SlopeQuat (300 / 240 = 1.25 -> 125 cm per 100 cm cell).
+	if (FMath::Abs(SlopeX) > 125.f || FMath::Abs(SlopeY) > 125.f)
+	{
+		OutSlope = FQuat::Identity;
+	}
+	else
+	{
+		const FVector Up = FVector(-SlopeX, -SlopeY, 100.f).GetSafeNormal();
+		OutSlope = FQuat(-Up.Y, Up.X, 0.0, 1.0 + Up.Z).GetNormalized();
+	}
+	return Ground;
 }
 
 FQuat AArsenal::SlopeQuat(const FVector& At) const
@@ -961,7 +1046,10 @@ void AArsenal::Draw(float Dt)
 	const FVector CamFwd = CamTf.GetRotation().GetForwardVector();
 	for (const FWeaponShadow& S : Shadows)
 	{
-		const float GroundZ = Floor(FVector2f(float(S.Mid.X), float(S.Mid.Y)), float(S.Mid.Z) + 200.f);
+		FQuat ShadowSlope = FQuat::Identity;
+		const float GroundZ = bFloorCache
+			? FloorAndSlope(FVector2f(float(S.Mid.X), float(S.Mid.Y)), float(S.Mid.Z) + 200.f, ShadowSlope)
+			: Floor(FVector2f(float(S.Mid.X), float(S.Mid.Y)), float(S.Mid.Z) + 200.f);
 		if (S.Mid.Z + S.Half.Z < GroundZ - 20.) continue;
 		const float Above = FMath::Max(float(S.Mid.Z - S.Half.Z) - GroundZ, 0.f);
 		if (Above >= 200.f && Above <= 1600.f)
@@ -981,7 +1069,7 @@ void AArsenal::Draw(float Dt)
 		const float Shade = FMath::Clamp(S.Fade * 0.65f * Air, 0.f, 0.85f);
 		if (Shade <= 0.02f) continue;
 		const float Radius = FMath::Clamp(FMath::Sqrt(float(S.Half.X * S.Half.Y)) * 0.9f, 85.f, 650.f) * Air;
-		const FQuat Tilt = OnSlope(FVector(S.Mid.X, S.Mid.Y, GroundZ), S.Yaw);
+		const FQuat Tilt = bFloorCache ? (ShadowSlope * FPropArt::Facing(S.Yaw)) : OnSlope(FVector(S.Mid.X, S.Mid.Y, GroundZ), S.Yaw);
 		Props.Put("Burp_Shadow", FTransform(Tilt, FVector(S.Mid.X, S.Mid.Y, GroundZ + 14.f), FVector(Radius / 400.f, Radius / 400.f, 1.f)), NAME_None, 0.f, nullptr, Shade);
 	}
 	Round->DrawLoot(Props, Dt);

@@ -94,6 +94,8 @@ public:
 	/** Height of the ground below a place, looking down from there. Kept apart from the crowd's own memory: from inside the gorge the ground is the gorge, but for surfers it is still the bridge above. */
 	/** bBed looks through the water of a storm tide or a flood. Without it, things land on the water. */
 	float Floor(const FVector2f& At, float FromZ, bool bBed = false) const;
+	/** Same height as Floor(), plus the local ground slope from the same 1 m cell without four extra Floor() queries. */
+	float FloorAndSlope(const FVector2f& At, float FromZ, FQuat& OutSlope, bool bBed = false) const;
 	/** The parts on the car with the numbers of their places, written like in the lists of places: "Cat 4". */
 	TArray<FString> PartLabels() const;
 
@@ -130,9 +132,12 @@ public:
 	static inline bool bHideParts = false;
 	/** F1 "What costs speed": 0 real sun shadows as before, 1 soft round ground shadows under big weapons (default), 2 no weapon shadows. */
 	static inline int32 WeaponShadowMode = 1;
+	/** F1 "What costs speed": fill proven empty-air floor levels below a traced height and reuse the 1 m quad slope for soft weapon shadows. */
+	static inline bool bFloorCache = true;
 	void SyncWeaponShadows() { Props.SetShadows(WeaponShadowMode == 0); }
 
 private:
+	void SampleFloorQuad(const FVector2f& At, float FromZ, float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const;
 	/** Weapons in their own files, see WeaponAct.h. Made when they are first needed. */
 	friend class FWeaponAct;
 	friend class FCarEffects;
