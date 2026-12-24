@@ -2,9 +2,9 @@
 
 **Suggested by agents, 23 December 2026.** The owner asked for the code, to find out while driving whether each trick is fun. He hasn't picked the numbers. What each trick should feel like is in [next-maps.md](next-maps.md) and in the README of each gray map.
 
-**It compiles in Unreal, but nobody has played it.** Unreal 5.9 on a cloud machine built it without errors on `next` at `4dfb11a4`, with and without the patch below, and the editor starts with it. That was Linux, so Visual Studio may still find something. Afterwards some local names changed, and only a normal compiler with a stand-in for the engine has read those. See [what was checked](#what-was-checked).
+**It compiles in Unreal, but nobody has played it.** Unreal 5.9 on a cloud machine built it without errors on `next` at `4dfb11a4`, with and without the lines in other files, and the editor starts with it. That was Linux, so Visual Studio may still find something. Afterwards some local names changed, and only a normal compiler with a stand-in for the engine has read those. See [what was checked](#what-was-checked).
 
-**The maps we already have stay the same.** A trick only starts on its own map, and on every other one each line of the patch multiplies by 1 or adds 0.
+**The maps we already have stay the same.** A trick only starts on its own map, and on every other one each of its lines multiplies by 1 or adds 0.
 
 ## What's new
 
@@ -22,25 +22,36 @@
 
 The code files are in `Game/Source/WipeoutBuggy`. Nothing has to be placed in a level.
 
-## Hook it in
+## What it changes in other files
 
-```
-git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-maps-code/hooks.patch
-```
+It's in the game on `after`, so nothing has to be applied. `docs/new-maps-code/hooks.patch` is only for looking up these lines.
 
-It's made for `next` at `e3ba710b` and fits `4dfb11a4` too. Everything builds without it. The tricks then run without what they need from other files:
-
-| File | What the patch adds | Without it |
-|---|---|---|
-| `BuggySim`, `BuggyPawn` | The car feels leaning, belts, ice and the moon, and the camera leans and goes back | The car drives as always |
-| `Crowd`, `CrowdWalk` | Surfers slide, sled, ride belts, follow lanes, fall slowly and get buried | They walk as always |
-| `RoundGame`, `LootField` | XP and chests slide on the ship, golden chests from the combine | They stay where they are |
-| `MapActors`, `KickerAct` | Springboards and Kicker still throw you to the right place on the moon | You fly too far |
-| `RoundScreens` | Lanes, belts and full slopes on the small map | They aren't shown |
-| `MovingWater` | Skips the big events that aren't water | Must come together with the table |
-| `data/map_events.csv` | The five big events | They don't exist, and neither do their F1 lines |
+| File | What it does there |
+|---|---|
+| `BuggySim`, `BuggyPawn` | The car feels leaning, belts, ice and the moon, and the camera leans and goes back |
+| `Crowd`, `CrowdWalk` | Surfers slide, sled, ride belts, follow lanes, fall slowly and get buried |
+| `RoundGame`, `LootField` | XP and chests slide on the ship, golden chests from the combine |
+| `MapActors`, `KickerAct` | Springboards and Kicker still throw you to the right place on the moon |
+| `RoundScreens` | Lanes, belts and full slopes on the small map |
+| `MovingWater` | Skips the big events that aren't water |
+| `data/map_events.csv` | The five big events |
 
 A map only plays its trick when its level is called `Ship`, `Corn`, `Airport`, `Moon` or `Ski`, as in the map pull requests [150](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/150), [153](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/153), [165](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/165), [166](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/166) and [168](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/168).
+
+## Menus, small maps and packaging
+
+These work for any new map, so most of a new map needs no code:
+
+| What | How |
+|---|---|
+| **Small map** | `Game/Tools/make_minimaps.py` draws `art/screens/unreal/minimap-<map>.png`, and the game works out from the map's roads and build squares which part of the world it shows. Without a picture it shows the roads on plain ground, never the coast. After new roads or squares, draw it again |
+| **Card in the menu** | Name and text are in `MenuPrep.cpp`. The picture is `art/map-<map>/renders/overview.jpg`, and without it the card stays plain. A new map's card appears once its level is there. More than five cards take two rows |
+| **What opens it** | A `Race` row in `data/unlocks.csv`. The menus, the button after a win and the one after a race all read it from there. Without a row only "Unlock everything" in F1 opens the map |
+| **Stars** | Four for each row in `data/maps.csv` |
+| **A race's sea** | `"sea"` in `Game/Tools/races/<Race>.json`. **Without that line the import makes one.** The game never adds the coast's sea to a race |
+| **Finished game** | The level must be in `MapsToCook` in `Game/Config/DefaultGame.ini`, and so must every folder that the code loads by name, in `DirectoriesToAlwaysCook`. All five maps and five races are in. `Build.ps1` stops if one is imported but didn't get into the package, and says which ones aren't imported yet |
+
+Cards and small maps are pictures, so they need `Import-Art.ps1` once.
 
 ## The big events
 
