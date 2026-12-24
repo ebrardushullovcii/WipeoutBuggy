@@ -8,9 +8,9 @@ Whirlpool,Whirlpool,50,100,1,SpinCycle,Plughole,Opens a whirlpool in the road th
 RampTower,Ramp tower,50,110,1,StuntShow,Kickboxer,Shoots at surfers and your car can launch off it,True
 Lighthouse,Lighthouse,55,90,1,Searchlight,Lookout,Its beam sets surfers on fire and it helps other towers see farther,True
 LifeguardPost,Lifeguard post,50,120,1,BeachPatrol,Rescue,Sends lifeguards to block the road and repairs towers,True
-MaxVolume,Max Volume,50,110,1,BigTalk,Audiobook,Talks other towers into hitting harder and never shoots,False
-UrchinNursery,Auntie Ouch,45,90,1,Playtime,SharpLessons,Lays sleeping urchins in the sand before anyone arrives. Whoever steps on one hops away,False
-HermitCrab,Sublet,55,160,1,PropertyLadder,AlwaysMoving,Leaves his square and walks to the enemies,False
-ShirtCannon,Tank Topps,50,100,1,TeamSpirit,StarSigning,Shoots free shirts. Whoever wears one fights for you,False
-Signpost,Norbert,45,100,1,ScenicRoute,RushHour,"Sends surfers the long way, past your other towers",False
-Bank,Clamantha,50,120,1,Savings,LoanShark,Collects XP you would lose and pays it back with interest,False
+MaxVolume,Max Volume,50,110,1,BigTalk,Audiobook,Talks other towers into hitting harder and never shoots,True
+UrchinNursery,Auntie Ouch,45,90,1,Playtime,SharpLessons,Lays sleeping urchins in the sand before anyone arrives. Whoever steps on one hops away,True
+HermitCrab,Sublet,55,160,1,PropertyLadder,AlwaysMoving,Leaves his square and walks to the enemies,True
+ShirtCannon,Tank Topps,50,100,1,TeamSpirit,StarSigning,Shoots free shirts. Whoever wears one fights for you,True
+Signpost,Norbert,45,100,1,ScenicRoute,RushHour,"Sends surfers the long way, past your other towers",True
+Bank,Clamantha,50,120,1,Savings,LoanShark,Collects XP you would lose and pays it back with interest,True
