@@ -2,7 +2,7 @@
 
 ![All icons, old and new](overview.jpg)
 
-59 icons, 512 × 512 PNG, transparent, with the same light, camera and navy and white edge as the 16 in `weapons-and-items/icons`. All original, built in Blender from code or rendered from our own models.
+69 icons, 512 × 512 PNG, transparent, with the same light, camera and navy and white edge as the 16 in `weapons-and-items/icons`. All original, built in Blender from code or rendered from our own models.
 
 **The rule that keeps rows apart:** weapons have eyes. Effects are things with a gag and never do. Garage parts are the buggy's real parts, each tested by the rubber duck from its hood.
 
@@ -17,6 +17,11 @@
 | Armor | One surfer tried. The shield remembers the shape |
 | Chain reaction | Barbecue sausages on a fuse. One goes off, they all go off |
 | Last stand | The health ring from the driving screen, half eaten and flexing |
+| Wet socks | Two soaked socks on one clothespin, and a puddle deep enough to need a life ring |
+| Grudge | A notepad full of tally marks. The pencil was snapped in anger and patched up again |
+| Show-off | A proud trophy, and in it the score: 6.5 |
+| Snacks | A hot dog with a wrench for a fork |
+| Cactus hug | A cactus with open arms, in a pot that says HUGS. The last one who believed it left a plaster |
 
 | Others | What you see | Name in `screens/img/icons` |
 |---|---|---|
@@ -32,7 +37,9 @@
 | `repair` | The wrench sign over the tank's garage, drawn in code by `source/repair.py` | same |
 | `…-small`, `…-small-worried` | Only the face, for everything below 150 px. For the five drivers with a wide sticker | `driver-…-small` |
 | `motorcycle`, `monster-truck`, `tow-truck`, `ice-cream-truck` | Scorchfin 77, Cannonball, Fetch and Sundae Driver | `car-…` |
+| `lawnmower`, `bumper-car`, `swan-boat`, `dragster`, `stretch-limo` | The five newest cars | `car-…` |
 | `kite-captain`, `shark-rider`, `surfer-king` | Captain Gorgeous with his mirror, Joanie on Princess, and King Kelvin with his plunger | `enemy-boss-…` |
+| `planet-gouda`, `lord-thermidor`, `cuckoo-klaus`, `big-brenda`, `excess-baggage` | Gouda with the moon, Thermidor with his claws in rubber bands, Klaus in his snowed-in house, Brenda with her sash, and the suitcase that weighs 9,999 kg | `enemy-boss-…` |
 
 The six shrines and secrets have their stickers in `finds/icons`.
 
@@ -56,5 +63,7 @@ python look.py /tmp/look.png lucky magnet   # 300 px on teal, 58 px on navy and 
 python to_screens.py             # copies all finished icons of the repo into the screens at 256 px
 python overview.py
 ```
+
+**The five newest cars** come from `python garage.py <car> icon`. The same script makes their two big pictures for the menus, on the buggy's own beach: `side` for the garage and `hero` for the driver page. They land in `<car>/renders` as PNG. It needs `bpy` 5.3.1 from pip and no graphics card, about two minutes a picture on four cores.
 
 `WORRIED=1 ONLY=pinchy zsh run.sh cast.py` renders both faces of a driver. `DEV=CPU` leaves the graphics chip alone. On Windows run `blender -b --factory-startup -t 3 -P effects.py` directly. It then renders on the CPU. Raw pictures go to `work/`, which git ignores.
