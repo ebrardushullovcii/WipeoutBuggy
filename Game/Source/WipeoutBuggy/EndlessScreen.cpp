@@ -450,8 +450,8 @@ void SEndlessScreen::PaintAbout(FPainter& P, FName Piece, FVector2f At, FVector2
 
 FString SEndlessScreen::TowerPicture(const ATowerActor& T)
 {
-	// The first four have a picture for every look, the others their sticker.
-	static const TMap<FName, const TCHAR*> First = { { "WaterCannon", TEXT("cannon") }, { "Freezer", TEXT("freezer") }, { "GiantFan", TEXT("gusto") }, { "LightningTower", TEXT("livewire") } };
+	// The same names as in TowerLooks.inl: every tower has a picture for every look.
+	static const TMap<FName, const TCHAR*> First = { { "WaterCannon", TEXT("cannon") }, { "Freezer", TEXT("freezer") }, { "GiantFan", TEXT("gusto") }, { "LightningTower", TEXT("livewire") }, { "Decoy", TEXT("decoy") }, { "RampTower", TEXT("ramp") }, { "Whirlpool", TEXT("whirlpool") }, { "Lighthouse", TEXT("lighthouse") }, { "LifeguardPost", TEXT("lifeguard") }, { "MaxVolume", TEXT("max") }, { "UrchinNursery", TEXT("ouch") }, { "HermitCrab", TEXT("sublet") }, { "ShirtCannon", TEXT("topps") }, { "Signpost", TEXT("norbert") }, { "Bank", TEXT("clamantha") } };
 	const TCHAR* const* K = First.Find(T.Info->Name);
 	if (!K) return TEXT("tower-") + FLootScreen::Icon(T.Info->Name);
 	const int32 p = T.Tier[1] > T.Tier[0] ? 1 : 0;
