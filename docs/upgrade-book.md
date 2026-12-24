@@ -24,15 +24,12 @@ It opens from the main menu, from the pause menu and from F1. In a round, the ga
 | File | What's in it |
 |---|---|
 | `Game/Source/WipeoutBuggy/MenuBook.cpp` | The page, its F1 page "All upgrades" and its test |
-| `docs/upgrade-book/hooks.patch` | The lines in existing files |
 
-Without the patch, `MenuBook.cpp` compiles to nothing. `#define WB_UPGRADE_BOOK 1` in `MenuScreens.h` switches it on.
+`#define WB_UPGRADE_BOOK 1` in `MenuScreens.h` switches it on. Without that line, `MenuBook.cpp` compiles to nothing.
 
 The main menu had no room for one more plank. **Credits** is a small button at the bottom left now, beside "Honk".
 
-## Put it in
+## After merging
 
-1. `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/upgrade-book/hooks.patch`. It fits `next` at `afd90ce`.
-2. Build.
-3. `.\Import-Art.ps1 -Only screens`, once. It brings the pictures of the merged towers, if they aren't in yet.
-4. `.\Test-Menus.ps1 -Tests book,tour,mouse`. `book` turns every tab, from the title and in a round, and takes a picture of each.
+1. `.\Import-Art.ps1 -Only screens`, once. It brings the pictures of the merged towers, if they aren't in yet.
+2. `.\Test-Menus.ps1 -Tests book,tour,mouse`. `book` turns every tab, from the title and in a round, and takes a picture of each.

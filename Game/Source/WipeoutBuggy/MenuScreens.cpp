@@ -178,6 +178,10 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 		if (bBack || K == EKeys::Gamepad_Special_Right) { LeaveSettings(); return true; }
 		if (K == EKeys::R || K == EKeys::Gamepad_FaceButton_Left) { Spots.Focus("Reset"); Spots.Act(); return true; }
 		break;
+	case EMenu::Book:
+		if (bLeft || bRight) { TurnBook(bRight ? 1 : -1); return true; }
+		if (bBack || K == EKeys::Gamepad_Special_Right) { LeaveBook(); return true; }
+		break;
 	case EMenu::Pause:
 		if (bBack || K == EKeys::Gamepad_Special_Right) { Resume(); return true; }
 		if ((K == FGameSettings::Get().KeyOf(EAct::Build, false) || K == FGameSettings::Get().KeyOf(EAct::Build, true)) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
@@ -414,6 +418,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Pause: My->Pause(P); break;
 	case EMenu::Result: My->Result(P); break;
 	case EMenu::Meet: My->Meet(P); break;
+	case EMenu::Book: My->Book(P); break;
 	default: break;
 	}
 	My->bUnder = false;
@@ -522,15 +527,16 @@ void SMenuScreens::Title(FPainter& P)
 			const float NW = Q.Text(N, { 418, At + 21 }, EFont::Black, 32, Cream, EAlign::Right);
 			Bolt(Q, { 418 - NW - 46, At + 22 }, 36);
 		}
-		Y = Plank(Q, "Settings", 58, Y, 386, TEXT("Settings"), [this] { OpenSettings(); });
+		Y = Plank(Q, "Book", 58, Y, 386, TEXT("All upgrades"), [this] { OpenBook(); });
 		// With one plank more, the last two share a row.
 		const float Low = Y;
-		Y = Plank(Q, "Credits", 58, Y, bWaits ? 214 : 386, TEXT("Credits"), [this] { bCredits = true; Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); });
+		Y = Plank(Q, "Settings", 58, Y, bWaits ? 214 : 386, TEXT("Settings"), [this] { OpenSettings(); });
 		Y = Plank(Q, "Quit", bWaits ? 292 : 58, bWaits ? Low : Y, bWaits ? 152 : 386, TEXT("Quit"), [this] { Press(EKeys::Escape); });
 		P.Layer = Q.Layer;
 	}
 	const float KW = P.Key(KeyHonk, { 58, H - 68 });
-	P.Text(TEXT("Honk"), { 72 + KW, H - 66 }, EFont::ExtraBold, 26, Cream, EAlign::Left, 4);
+	const float HonkW = P.Text(TEXT("Honk"), { 72 + KW, H - 66 }, EFont::ExtraBold, 26, Cream, EAlign::Left, 4);
+	if (Rise > 0.f && !bGoing) Button(P, "Credits", EPlate::Navy, { 72 + KW + HonkW + 30, H - 72 }, { 150, 50 }, TEXT("Credits"), 21, [this] { bCredits = true; Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
 	P.Text(TEXT("Version 0.1"), { W - 30, H - 58 }, EFont::ExtraBold, 26, Cream, EAlign::Right, 4);
 	if (!Me().Notice.IsEmpty())
 	{
