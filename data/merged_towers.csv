@@ -1,15 +1,15 @@
-Name,DisplayName,Tower1,Tower2,Every,WholeRoad,Radius,OnlyWet,Damage,HoldSeconds,PushBack,Wet,Lures,BoostFill,What,Ready
-SlushieMachine,Slushie Machine,WaterCannon,Freezer,8,True,0,False,345,4,0,True,False,0,Floods a whole road with blue slush and everyone is stuck in it up to the waist,False
-CarWash,Car Wash,WaterCannon,GiantFan,7,True,0,False,345,0,120,True,False,1,Giant brushes sweep a whole road back to the beach. Drive through to fill your boost,False
-EelOfFortune,Eel of Fortune,WaterCannon,LightningTower,8,False,0,True,210,0.6,0,False,False,0,Spins its wheel and shocks every wet surfer on the map,False
-DunkTank,Dunk Tank,WaterCannon,Decoy,6,False,45,False,430,2,0,True,True,0,Surfers line up to dunk it and get dunked themselves,False
-SnowGlobe,Snow Globe,Freezer,GiantFan,7,False,50,False,695,4,0,False,False,0,Traps everyone nearby in a giant snow globe and shakes it,False
-Frankenfridge,Frankenfridge,Freezer,LightningTower,6.5,True,0,False,560,1.5,0,False,False,0,Its snowmen come alive and march down the road hugging surfers,False
-FreeSamples,Free Samples,Freezer,Decoy,7,False,45,False,460,5,0,False,True,0,Surfers lick the giant ice cream and get stuck by their tongues,False
-BadHairDay,Bad Hair Day,GiantFan,LightningTower,5.5,False,55,False,330,1,0,False,False,0,A giant hair dryer charges everyone up until they stick together and zap each other,False
-WackyWalter,Wacky Walter,GiantFan,Decoy,6.5,False,45,False,355,0,150,False,False,0,Nobody can look away from the dancing tube man until he slaps them into the sea,False
-BugZapper,Bug Zapper,LightningTower,Decoy,8,False,50,False,290,0,0,False,True,0,Surfers can't resist the pretty light. Bzzt,False
-FlumeOfDoom,Flume of Doom,Whirlpool,RampTower,7,False,50,False,495,1.5,100,True,True,0,A 25 m water slide. Surfers get sucked in at the bottom and shot out at the top,False
-SpeedTrap,Speed Trap,Lighthouse,LifeguardPost,8,True,0,False,395,4,0,False,False,0,NO RUNNING! She takes the photo and he writes the ticket. A whole road stops and looks guilty,False
-GoWithTheFlow,Go With the Flow,MaxVolume,Whirlpool,7,False,50,False,430,3,0,True,True,0,Surfers drift down a giant whirlpool with their eyes closed. Drift around it to turn it faster,False
-GoodCoachBadCoach,"Good Coach, Bad Coach",MaxVolume,RampTower,7,False,50,False,530,1,80,False,False,0,Half the crowd runs left and half runs right. Jump off the ramp to motivate every tower,False
+Name,DisplayName,Tower1,Tower2,Every,WholeRoad,Radius,OnlyWet,Damage,HoldSeconds,PushBack,Wet,Lures,BoostFill,BagReach,BagPush,BagSlowSeconds,BagShock,What,Ready
+SlushieMachine,Slushie Machine,WaterCannon,Freezer,8,True,0,False,345,4,0,True,False,0,0,0,0,0,Floods a whole road with blue slush and everyone is stuck in it up to the waist,False
+CarWash,Car Wash,WaterCannon,GiantFan,7,True,0,False,345,0,120,True,False,1,0,0,0,0,Giant brushes sweep a whole road back to the beach. Drive through to fill your boost,False
+EelOfFortune,Eel of Fortune,WaterCannon,LightningTower,8,False,0,True,210,0.6,0,False,False,0,0,0,0,0,Spins its wheel and shocks every wet surfer on the map,False
+DunkTank,Dunk Tank,WaterCannon,Decoy,6,False,45,False,430,2,0,True,True,0,0,0,0,0,Surfers line up to dunk it and get dunked themselves,False
+SnowGlobe,Snow Globe,Freezer,GiantFan,7,False,50,False,695,4,0,False,False,0,0,0,0,0,Traps everyone nearby in a giant snow globe and shakes it,False
+Frankenfridge,Frankenfridge,Freezer,LightningTower,6.5,True,0,False,560,1.5,0,False,False,0,0,0,0,0,Its snowmen come alive and march down the road hugging surfers,False
+FreeSamples,Free Samples,Freezer,Decoy,7,False,45,False,460,5,0,False,True,0,0,0,4,0,Surfers lick the giant ice cream and get stuck by their tongues,False
+BadHairDay,Bad Hair Day,GiantFan,LightningTower,5.5,False,55,False,330,1,0,False,False,0,0,0,0,0,A giant hair dryer charges everyone up until they stick together and zap each other,False
+WackyWalter,Wacky Walter,GiantFan,Decoy,6.5,False,45,False,355,0,150,False,False,0,120,20,0,0,Nobody can look away from the dancing tube man until he slaps them into the sea,False
+BugZapper,Bug Zapper,LightningTower,Decoy,8,False,50,False,290,0,0,False,True,0,0,0,0,265,Surfers can't resist the pretty light. Bzzt,False
+FlumeOfDoom,Flume of Doom,Whirlpool,RampTower,7,False,50,False,495,1.5,100,True,True,0,0,0,0,0,A 25 m water slide. Surfers get sucked in at the bottom and shot out at the top,False
+SpeedTrap,Speed Trap,Lighthouse,LifeguardPost,8,True,0,False,395,4,0,False,False,0,0,0,0,0,NO RUNNING! She takes the photo and he writes the ticket. A whole road stops and looks guilty,False
+GoWithTheFlow,Go With the Flow,MaxVolume,Whirlpool,7,False,50,False,430,3,0,True,True,0,0,0,0,0,Surfers drift down a giant whirlpool with their eyes closed. Drift around it to turn it faster,False
+GoodCoachBadCoach,"Good Coach, Bad Coach",MaxVolume,RampTower,7,False,50,False,530,1,80,False,False,0,0,0,0,0,Half the crowd runs left and half runs right. Jump off the ramp to motivate every tower,False

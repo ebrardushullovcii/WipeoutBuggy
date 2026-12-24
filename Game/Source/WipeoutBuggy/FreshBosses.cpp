@@ -10,6 +10,7 @@
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "MergedTowers.h"
 #include "Misc/Paths.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
@@ -253,7 +254,7 @@ ATowerActor* FFreshBosses::ClosestTower(const FVector& At, float Radius, bool bA
 	float Far = Radius * 100.f;
 	for (ATowerActor* T : Round->AllTowers())
 	{
-		if (!T || T->IsKnockedOut() || !TowerHeight(*T, At.Z) || (bAwake && Quiets(*T))) continue;
+		if (!T || T->IsKnockedOut() || MergedTowers::Whole(*Round, *T) || !TowerHeight(*T, At.Z) || (bAwake && Quiets(*T))) continue;
 		if (const float D = FVector::Dist2D(T->GetActorLocation(), At); D < Far) { Far = D; Best = T; }
 	}
 	return Best;
@@ -264,8 +265,9 @@ void FFreshBosses::Quiet(ATowerActor& T, float Long, bool bCase, const FVector& 
 bool FFreshBosses::Quiets(const ATowerActor& T) const
 {
 	const double At = Crowd ? Crowd->Clock() : 0;
+	const ATowerActor* Whole = Round ? MergedTowers::Whole(*Round, T) : nullptr;
 	// A suitcase needs 0.9 seconds to get there.
-	return Hushed.ContainsByPredicate([&](const FQuiet& Q) { return Q.Who.Get() == &T && At < Q.Until && At >= Q.Since + (Q.bCase ? 0.9 : 0.0); });
+	return Hushed.ContainsByPredicate([&](const FQuiet& Q) { return (Q.Who.Get() == &T || (Whole && Q.Who.Get() == Whole)) && At < Q.Until && At >= Q.Since + (Q.bCase ? 0.9 : 0.0); });
 }
 
 bool FFreshBosses::IsDown(const FSurfer& S) const { const FMind* M = Minds.Find(S.Id); return M && M->bDown; }
@@ -375,7 +377,7 @@ void FFreshBosses::Advance(float Dt)
 		const ABuggyPawn* C = Car();
 		const bool bBumped = Q.bCase && T > Q.Since + 0.9 && C && CarSpeed() > 3.f && FVector::Dist2D(C->GetActorLocation(), W->GetActorLocation()) < W->Girth() + 330.f;
 		if (!bBumped && T < Q.Until) return false;
-		if (Q.bCase) { Round->Noise("BaggageUnpack", W->GetActorLocation()); Round->Fx()->Burst(W->GetActorLocation() + FVector(0, 0, 350), 14, 520.f, FLinearColor(.4f, .13f, .03f), FLinearColor(1.f, .1f, .3f)); }
+		if (Q.bCase) { Round->Noise("BaggageUnpack", W->GetActorLocation()); Round->Fx()->Burst(W->GetActorLocation() + FVector(0, 0, 350), 14, .9f, FLinearColor(.4f, .13f, .03f), FLinearColor(1.f, .1f, .3f)); }
 		return true;
 	});
 	Puddles.RemoveAll([T](const FPuddle& P) { return T >= P.Until; });
@@ -432,7 +434,7 @@ void FFreshBosses::After(float Dt)
 			for (int32 i = 0; i < 6; ++i)
 			{
 				const FVector2f At = S->Flat() + FVector2f(Dice.FRandRange(350.f, 900.f), 0).GetRotated(Dice.FRandRange(0.f, 360.f));
-				Litter.Add({ "Brenda_Feather", FVector(At.X, At.Y, Crowd->Ground(At, S->Pos.Z + 200.f)), Dice.FRandRange(0.f, 360.f), Now(), Now() + 10., 40.f, FLinearColor(.95f, .88f, .75f) });
+				Litter.Add({ "Brenda_Feather", FVector(At.X, At.Y, Crowd->Ground(At, S->Pos.Z + 200.f)), float(Dice.FRandRange(0.f, 360.f)), Now(), Now() + 10., 40.f, FLinearColor(.95f, .88f, .75f) });
 			}
 		}
 		if (M.Who != EFreshBoss::Mouse || F < 64.f) continue;

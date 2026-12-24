@@ -28,6 +28,8 @@ MORE['Surfer'] += ['surfer-baled']
 # Lunch break, and headfirst into a lake that isn't there
 MORE['Surfer'] += ['surfer-lunch', 'surfer-dive']
 ONCE |= {'Lunch_Sit', 'Lunch_GetUp', 'Mirage_Dive', 'Mirage_Out'}
+# Big Phony: surfers tugging at Nana's Handbag (loops, without board)
+MORE['Surfer'].append('surfer-tug')
 # The other enemies drive karts of their own. All five drivers stand side by side in one file, each on his own skeleton. Where they have a board, it's part of the kart.
 DRIVERS = dict(TowerBreaker='tower-breaker', CarHunter='car-hunter', KiteSurfer='kite-surfer', SmallSurfer='small-surfer', CrowdCarrier='crowd-carrier')
 for kind in DRIVERS: MORE.setdefault(kind, []).append('enemy-karts')

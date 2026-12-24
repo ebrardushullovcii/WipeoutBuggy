@@ -46,7 +46,8 @@ namespace
 		TEXT("ShirtOn|Fall|Tumble|Cheer|Hit"), TEXT("ShirtProud|Crash|Cheer|Idle"),
 		TEXT("Grabbed"), TEXT("Carried"), TEXT("Tossed"), TEXT("Flying"), TEXT("Wrestled"),
 		TEXT("Lunch_Sit"), TEXT("Lunch_Chew"), TEXT("Lunch_ChewFast"), TEXT("Lunch_GetUp"), TEXT("Mirage_Dive"), TEXT("Mirage_Stuck"), TEXT("Mirage_Out"),
-		TEXT("Dash"), TEXT("Crash"), TEXT("Take_Off"), TEXT("Dive"), TEXT("Pop"), TEXT("Big_Wave"), TEXT("Drop"), TEXT("Tantrum") };
+		TEXT("Dash"), TEXT("Crash"), TEXT("Take_Off"), TEXT("Dive"), TEXT("Pop"), TEXT("Big_Wave"), TEXT("Drop"), TEXT("Tantrum"),
+		TEXT("Surfer_Tug|Attack|Idle") };
 	static_assert(UE_ARRAY_COUNT(ClipNames) == (int32)ESurferClip::Num, "Every ESurferClip needs its names in the art here, in the same order.");
 	struct FWays { const TCHAR* Kind; float Lands, Wide, Kick, Lasts, Stride = 0.f, Breaks = 0.f, Stand = 0.f; };
 	const FWays Ways[] = { { TEXT("SmallSurfer"), 0.4f, 0.75f, 1.f, 1.5f }, { TEXT("TowerBreaker"), 0.8f, 1.6f, 0.6f, 1.25f }, { TEXT("CarHunter"), 0.4f, 2.4f, 0.45f, 2.2f }, { TEXT("KiteSurfer"), 0.533f, 2.8f, 0.4f, 2.1f }, { TEXT("CrowdCarrier"), 0.667f, 2.6f, 0.f, 2.1f },
@@ -728,7 +729,16 @@ void ACrowd::Move(FSurfer& S, float Dt)
 	if (S.Lure)
 	{
 		FAttraction* A = Attraction(S.Lure);
-		if (!A || Now >= S.LureUntil) Unlure(S);
+		if (!A || Now >= S.LureUntil || (A->bGroundOnly && InAir(S)))
+		{
+			if (A && Now >= S.LureUntil && S.bLureThere && A->Leaves)
+			{
+				const TFunction<void(FSurfer&)> LeaveFn = A->Leaves;
+				LeaveFn(S);
+				if (S.bDead || !S.Lure) return;
+			}
+			Unlure(S);
+		}
 		else
 		{
 			if (S.Mood != ESurferMood::Gather) SetMood(S, ESurferMood::Gather);
@@ -753,7 +763,20 @@ void ACrowd::Move(FSurfer& S, float Dt)
 				if (A->Arrives) { const TFunction<void(FSurfer&)> Tell = A->Arrives; Tell(S); if (S.bDead) return; A = Attraction(S.Lure); if (!A) return; }
 			}
 			Face(To, 9.f);
-			if (S.bSwinging || (A->Poke && Now >= S.NextAttack)) Swing(S, Dt, false); else if (Own >= 0.f) { Play(S, A->OwnClip); Step(To.GetSafeNormal() * (To.Size() - Own) * 6.f); } else { Play(S, A->Clip); Step(Away); }
+			if (A->bKeepClip && Has(S, A->Clip))
+			{
+				Play(S, A->Clip); Step(Away);
+				if (A->Poke && Now >= S.NextAttack)
+				{
+					S.NextAttack = Now + S.Info->AttackSeconds;
+					const TFunction<void(FSurfer&)> HitFn = A->Poke;
+					HitFn(S);
+					if (S.bDead) return;
+				}
+			}
+			else if (S.bSwinging || (A->Poke && Now >= S.NextAttack)) Swing(S, Dt, false);
+			else if (Own >= 0.f) { Play(S, A->OwnClip); Step(To.GetSafeNormal() * (To.Size() - Own) * 6.f); }
+			else { Play(S, A->Clip); Step(Away); }
 			return;
 		}
 	}
@@ -1231,13 +1254,27 @@ void ACrowd::Unlure(FSurfer& S)
 	WalkOn(S, 90.f);
 }
 
+bool ACrowd::DirectWalk(const FVector2f& From, const FVector2f& To) const
+{
+	if (!Grid.IsLoaded()) return true;
+	const float Dist = FVector2f::Distance(From, To);
+	const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dist / 250.f), 1, 16);
+	for (int32 StepIdx = 1; StepIdx < Steps; ++StepIdx)
+		if (!Grid.CanWalk(FMath::Lerp(From, To, float(StepIdx) / Steps))) return false;
+	return true;
+}
+
 bool ACrowd::Lure(FSurfer& S, int32 Id, float Stay)
 {
 	FAttraction* A = Attraction(Id);
-	if (!A || S.bDead || S.Info->bBoss || S.Lure || S.Mood == ESurferMood::Cheer || (S.Info->bHuntsCar && !A->bHunters)) return false;
+	if (!A || S.bDead || S.bOurs || S.bUnder || S.Info->bBoss || S.Lure || S.Mood == ESurferMood::Cheer || (S.Info->bHuntsCar && !A->bHunters)) return false;
+	if (A->bGroundOnly && InAir(S)) return false;
+	if (A->bNoChains && (S.Info->Name == "ChainSurfer" || Newer.InRing(S))) return false;
+	if (A->bDirectWay && !DirectWalk(S.Flat(), FVector2f(A->At.X, A->At.Y))) return false;
 	double& Rest = RestOf(S, A->Kind);
 	if (Now < Rest || S.Mood == ESurferMood::Held) return false;
 	S.Lure = Id; S.bLureThere = false; S.Tower = INDEX_NONE;
+	if (A->Kind == "Fooled") S.AngryUntil = 0;
 	S.LureStay = Stay < 0.f ? A->Stay : Stay;
 	S.LureUntil = Now + A->Walk;
 	Rest = S.LureUntil + A->Rest;
@@ -1260,9 +1297,29 @@ void ACrowd::Allure()
 		if (!A.bPulls || Now < A.Next || A.Coming + A.There >= A.Holds) continue;
 		A.Next = Now + 0.2;
 		const int32 Id = A.Id, Free = A.Holds - A.Coming - A.There;
-		TArray<FSurfer*> Nearby = Gather(FVector2f(A.At.X, A.At.Y), A.Reach * 100.f);
+		const FName MyKind = A.Kind;
+		const FVector2f MyAt(A.At.X, A.At.Y);
+		TArray<FSurfer*> Nearby = Gather(MyAt, A.Reach * 100.f);
 		int32 Sent = 0;
-		for (FSurfer* S : Nearby) if (Sent < Free && Lure(*S, Id)) ++Sent;
+		for (FSurfer* S : Nearby)
+		{
+			if (Sent >= Free) break;
+			// When both Big Phony and a bag (or two Big Phonies) are in reach, a surfer takes the nearer one.
+			if (MyKind == "Fooled")
+			{
+				const float MyD2 = FVector2f::DistSquared(S->Flat(), MyAt);
+				bool bCloser = false;
+				for (const FAttraction& Other : Attractions)
+				{
+					if (Other.Id == Id || !Other.bPulls || Other.Kind != MyKind || Other.Coming + Other.There >= Other.Holds) continue;
+					if ((S->Info->bHuntsCar && !Other.bHunters) || (Other.bGroundOnly && InAir(*S))) continue;
+					const float Od2 = FVector2f::DistSquared(S->Flat(), FVector2f(Other.At.X, Other.At.Y));
+					if (Od2 < MyD2 && Od2 <= FMath::Square(Other.Reach * 100.f) && (!Other.bDirectWay || DirectWalk(S->Flat(), FVector2f(Other.At.X, Other.At.Y)))) { bCloser = true; break; }
+				}
+				if (bCloser) continue;
+			}
+			if (Lure(*S, Id)) ++Sent;
+		}
 	}
 }
 

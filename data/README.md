@@ -34,7 +34,8 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `items` | One item the car can throw, see [docs/road-items.md](../docs/road-items.md) |
 | `towers`, `tower_upgrades` | One tower, and one of its 12 upgrades with price and text |
 | `tower_stats` | One number of a tower or upgrade |
-| `merged_towers` | What two tier 6 towers become, and the one extra power they get |
+| `handbags` | One size of Nana's Handbag that Big Phony throws (`FromTier`, `Holds`, `Health`, `HealthPerWave`, `Shares`), see [docs/big-phony.md](../docs/big-phony.md) |
+| `merged_towers` | What two tier 6 towers become, the one extra power they get, and the handbag twists (`BagReach`, `BagPush`, `BagSlowSeconds`, `BagShock`) |
 | `merged_looks` | How each merged tower plays in the game: its model, sounds, where the two towers stand in it, how fast it moves, what caught surfers do, and how big Kicker's ramp is next to her own |
 | `tower_bars` | How long a tower's own XP bar is after that many upgrades |
 | `merge_effect_stats` | One number of a merged weapon's round effect. The `On` row turns the effect off, and the weapon still works. The rules are in [docs/merge-effects.md](../docs/merge-effects.md) |

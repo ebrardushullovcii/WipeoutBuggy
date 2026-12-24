@@ -68,13 +68,15 @@ public:
 		const FVector At = T.GetActorQuat().UnrotateVector(Car.GetActorLocation() - T.GetActorLocation()), V = T.GetActorQuat().UnrotateVector(S.Velocity);
 		const float Speed = V.Size2D();
 		Guide = 0.f;
+		const ATowerActor* MergedWhole = MergedTowers::Whole(R, T);
+		const float RampScale = MergedWhole && MergedWhole->Character() ? static_cast<const FMergedAct*>(MergedWhole->Character())->Merge.Ramp : 1.f;
 		// Coming at the ramp roughly right: the car is led to the middle. Steering hard still wins.
-		const float Far = T.Stat("RampReach", 20.f) * 100.f + 600.f;
+		const float Far = T.Stat("RampReach", 20.f) * 100.f + 600.f * RampScale;
 		const float Way = At.Y > 0.f ? -1.f : 1.f, In = V.Y * Way, Left = FMath::Abs(At.Y);
 		if (S.GroundedWheels > 1 && Left > 150.f && Left < Far && In > 500.f && FMath::Abs(V.X) < In * 0.6f)
 		{
-			const float Hits = At.X + V.X / In * FMath::Max(Left - Half, 0.f); // where it would cross the front of the ramp
-			if (FMath::Abs(Hits) < 480.f)
+			const float Hits = At.X + V.X / In * FMath::Max(Left - Half * RampScale, 0.f); // where it would cross the front of the ramp
+			if (FMath::Abs(Hits) < 480.f * RampScale)
 			{
 				if (T.Every("coach", 8.f)) R.Noise("KickerCoach", T.GetActorLocation() + FVector(0, 0, 900));
 				// Aim at a point behind the ramp's front, so the car also straightens out.
@@ -85,13 +87,13 @@ public:
 			}
 		}
 
-		const bool bOver = FMath::Abs(At.X) < Deck + 220.f && Left < Half + 60.f;
-		// Nothing but this jump gets a car up to her belly, and nobody should bump their head there.
-		const bool bUnder = bOver || (bFlying && FMath::Abs(At.X) < 700. && Left < 900.f);
+		const bool bOver = FMath::Abs(At.X) < (Deck + 220.f) * RampScale && Left < (Half + 60.f) * RampScale;
+		// Nothing but this jump gets a car up to her belly, and nobody should bump their head there. On a bigger merged ramp KK_Col_Body stays off.
+		const bool bUnder = RampScale > 1.f || bOver || (bFlying && FMath::Abs(At.X) < 700. * RampScale && Left < 900.f * RampScale);
 		if (bUnder != bOpen) { bOpen = bUnder; T.SetSolid("KK_Col_Body", !bOpen); }
 		// The camera follows between her legs instead of through her.
 		const FVector Eye = T.GetActorQuat().UnrotateVector(Car.CameraSpot() - T.GetActorLocation());
-		if (FMath::Abs(Eye.X) < 520. && FMath::Abs(Eye.Y) < 1500.) Car.KeepCameraBelow(T.GetActorLocation().Z + 600.f + FMath::Max(FMath::Abs(float(Eye.Y)) - 420.f, 0.f) * 1.1f);
+		if (FMath::Abs(Eye.X) < 520. * RampScale && FMath::Abs(Eye.Y) < 1500. * RampScale) Car.KeepCameraBelow(T.GetActorLocation().Z + 600.f * RampScale + FMath::Max(FMath::Abs(float(Eye.Y)) - 420.f * RampScale, 0.f) * 1.1f);
 		if (S.GroundedWheels > 0)
 		{
 			OnRamp = bOver && At.Z > 95.f ? 0.25f : FMath::Max(OnRamp - Dt, 0.f);

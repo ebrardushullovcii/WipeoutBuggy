@@ -349,7 +349,7 @@ private:
 			B.Pos = Put(Game, Flat(B.Pos), (float)B.Pos.Z + 100.f) + FVector(0, 0, Radius(B));
 			B.Body.Play("Golden_Burst", 0.05f);
 			Game.Noise("DerbyGold", B.Pos);
-			Game.Fx()->Burst(B.Pos, 30, 700.f, RedwaterFacts::Gold, RedwaterFacts::Sand, 0.8f);
+			Game.Fx()->Burst(B.Pos, 30, 1.2f, RedwaterFacts::Gold, RedwaterFacts::Sand, 0.8f);
 			Shout(Game, TEXT("THE GOLDEN ONE!"), TEXT("A chest"));
 			return;
 		}

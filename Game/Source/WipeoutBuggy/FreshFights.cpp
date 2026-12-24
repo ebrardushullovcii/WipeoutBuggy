@@ -8,6 +8,7 @@
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "MergedTowers.h"
 #include "RoundGame.h"
 #include "ShoreKit.h"
 #include "TowerActor.h"
@@ -459,7 +460,7 @@ bool FFreshBosses::Hen(FSurfer& S, FMind& M, float Dt)
 				const FVector Start(P.X, P.Y, S.Pos.Z + Dice.FRandRange(120.f, 520.f));
 				const FVector Gust = (FVector(F.X, F.Y, 0) + FVector(-F.Y, F.X, 0) * Dice.FRandRange(-.22f, .22f)) * Dice.FRandRange(1600.f, 2400.f) + FVector(0, 0, Dice.FRandRange(60.f, 260.f));
 				if (bArt && Art.Has("Brenda_Feather"))
-					Feathers.Add({ Start, Gust, FRotator(Dice.FRandRange(-40.f, 40.f), Dice.FRandRange(0.f, 360.f), Dice.FRandRange(-40.f, 40.f)), FRotator(Dice.FRandRange(-320.f, 320.f), Dice.FRandRange(-420.f, 420.f), Dice.FRandRange(-320.f, 320.f)), Dice.FRandRange(.75f, 1.35f), 0.f, Dice.FRandRange(.85f, 1.35f) });
+					Feathers.Add({ Start, Gust, FRotator(Dice.FRandRange(-40.f, 40.f), Dice.FRandRange(0.f, 360.f), Dice.FRandRange(-40.f, 40.f)), FRotator(Dice.FRandRange(-320.f, 320.f), Dice.FRandRange(-420.f, 420.f), Dice.FRandRange(-320.f, 320.f)), float(Dice.FRandRange(.75f, 1.35f)), 0.f, float(Dice.FRandRange(.85f, 1.35f)) });
 				else
 					Round->Fx()->Puff(Start, Dice.FRandRange(18.f, 34.f), EggWhite, .55f, .35f, .05f, Gust);
 			}
@@ -504,22 +505,22 @@ void FFreshBosses::RunEggs(float Dt)
 		if (C && FVector::Dist2D(C->GetActorLocation(), E.At) < 210.f && FMath::Abs(C->GetActorLocation().Z - E.At.Z) < 260.f)
 		{
 			Round->Noise("EggOmelette", E.At);
-			Round->Fx()->Burst(E.At + FVector(0, 0, 60), 18, 520.f, FLinearColor::White, Gold);
+			Round->Fx()->Burst(E.At + FVector(0, 0, 60), 18, .9f, FLinearColor::White, Gold);
 			Round->DropXp(E.At, Num(EFreshBoss::Hen, TEXT("EggXp"), 12.f));
-			Litter.Add({ "Brenda_Omelette", E.At, Dice.FRandRange(0.f, 360.f), Now(), Now() + 12., 150.f, Gold });
+			Litter.Add({ "Brenda_Omelette", E.At, float(Dice.FRandRange(0.f, 360.f)), Now(), Now() + 12., 150.f, Gold });
 			Eggs.RemoveAtSwap(i);
 			continue;
 		}
 		if (Now() < E.Hatches) { if (E.Hatches - Now() < 3. && Dice.FRand() < Dt * 1.5f) Round->Noise("EggWobble", E.At, .7f); continue; }
 		Round->Noise("EggHatch", E.At);
-		Round->Fx()->Burst(E.At + FVector(0, 0, 90), 14, 420.f, FLinearColor::White, EggWhite);
+		Round->Fx()->Burst(E.At + FVector(0, 0, 90), 14, .7f, FLinearColor::White, EggWhite);
 		const int32 Count = FMath::RoundToInt(Num(EFreshBoss::Hen, TEXT("EggSurfers"), 6.f));
 		for (int32 k = 0; k < Count; ++k)
 		{
 			const float A = (k + Dice.FRand() * .5f) * 2.f * PI / FMath::Max(Count, 1);
 			Crowd->Births.Add({ "SmallSurfer", E.Road, E.Along, E.Health, E.Hits, E.At + FVector(FMath::Cos(A) * 60.f, FMath::Sin(A) * 60.f, 60.f), Now(), FVector(FMath::Cos(A) * 330.f, FMath::Sin(A) * 330.f, 420.f) });
 		}
-		Litter.Add({ "Brenda_Shell", E.At, Dice.FRandRange(0.f, 360.f), Now(), Now() + 15., 70.f, EggWhite });
+		Litter.Add({ "Brenda_Shell", E.At, float(Dice.FRandRange(0.f, 360.f)), Now(), Now() + 15., 70.f, EggWhite });
 		Eggs.RemoveAtSwap(i);
 	}
 }
@@ -567,7 +568,7 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 		{
 			const bool bBig = M.Stage == 0;
 			Round->Noise("BaggageBurst", S.Pos);
-			Round->Fx()->Burst(S.Pos + FVector(0, 0, 400), 30, 900.f, bBig ? Leather : FLinearColor(.1f, .5f, .8f), Pink);
+			Round->Fx()->Burst(S.Pos + FVector(0, 0, 400), 30, 1.5f, bBig ? Leather : FLinearColor(.1f, .5f, .8f), Pink);
 			// The empty one stays as a ramp for a while.
 			const FVector2f Behind = S.Flat() - F * (bBig ? 900.f : 600.f);
 			PlaceRamp(bBig, FVector(Behind.X, Behind.Y, Crowd->Ground(Behind, S.Pos.Z + 300.f)), S.Yaw, Now() + N(TEXT("ShellSeconds"), 60.f));
@@ -734,7 +735,7 @@ void FFreshBosses::HitPendulum(FSurfer& S, FMind& M)
 	const float Last = Num(M.Who, TEXT("BackfireLast"), 4.f) / FMath::Max(Num(M.Who, TEXT("HandSeconds"), 12.f), 1.f);
 	M.Rest.Add("Pendulum", Num(M.Who, TEXT("PendulumRest"), 6.f));
 	Round->Noise("KlausPendulum", S.Pos);
-	Round->Fx()->Burst(S.Pos + FVector(0, 0, 250), 12, 420.f, Pink, Gold);
+	Round->Fx()->Burst(S.Pos + FVector(0, 0, 250), 12, .7f, Pink, Gold);
 	if (M.Hand >= 1.f - Last) { M.Hand = 0.f; ++M.Strikes; Do(S, M, "Backfire"); Round->Noise("KlausBackfire", S.Pos); }
 	else M.Hand = FMath::Max(M.Hand - Last, 0.f);
 }
@@ -800,7 +801,7 @@ bool FFreshBosses::Clock(FSurfer& S, FMind& M, float Dt)
 			const float Around = N(TEXT("MidnightReach"), 24.f);
 			Round->Noise("KlausMidnight", S.Pos);
 			for (int32 i = 1; i < 4; ++i) Round->Fx()->Ring(S.Pos + FVector(0, 0, 120), Around * 100.f * i / 3.f, Gold, .3f + i * .2f);
-			for (ATowerActor* T : Round->AllTowers()) if (T && !T->IsKnockedOut() && TowerHeight(*T, S.Pos.Z) && FVector::Dist2D(T->GetActorLocation(), S.Pos) < Around * 100.f) Quiet(*T, N(TEXT("MidnightSeconds"), 3.f), false, FVector::ZeroVector);
+			for (ATowerActor* T : Round->AllTowers()) if (T && !T->IsKnockedOut() && !MergedTowers::Whole(*Round, *T) && TowerHeight(*T, S.Pos.Z) && FVector::Dist2D(T->GetActorLocation(), S.Pos) < Around * 100.f) Quiet(*T, N(TEXT("MidnightSeconds"), 3.f), false, FVector::ZeroVector);
 		}
 		if (Frame(M, 75.f)) Drop(S, "Surfer", FMath::RoundToInt(N(TEXT("MidnightSurfers"), 10.f)), S.Pos + FVector(F.X, F.Y, 0) * 450.f, 420.f);
 		if (M.Time >= 149.f * Art30) { ++M.Strikes; Over(S, M); }
@@ -873,7 +874,7 @@ void FFreshBosses::BreakPiece(FSurfer& S, FMind& M, int32 Piece)
 	const FVector At = RingAt(S, M, Piece);
 	M.Ring[Piece] = false;
 	Round->Noise("GoudaRing", At, 1.f, 1.f + (M.Ring.Num() - Left(M)) * .08f);
-	Round->Fx()->Burst(At, 14, 600.f, Cheese, FLinearColor::White);
+	Round->Fx()->Burst(At, 14, 1.f, Cheese, FLinearColor::White);
 }
 
 bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)

@@ -35,6 +35,15 @@ namespace
 			{ "Snowmen", { { TEXT("freezer_snowball_throw") } } }, { "SnowballHit", { { TEXT("freezer_snowball_hit") } } }, { "IceAge", { { TEXT("freezer_ice_age") } } },
 			{ "FanGust", { { TEXT("fan_gust") } } }, { "FanLift", { { TEXT("fan_lift"), .4f } } }, { "FanTornado", { { TEXT("fan_tornado_start") } } }, { "FanCategory6", { { TEXT("fan_category6") } } }, { "FanBoost", { { TEXT("fan_boost") } } }, { "FanLaunch", { { TEXT("fan_launch") } } }, { "FanCircus", { { TEXT("fan_circus_start") } } },
 			{ "Lightning", { { TEXT("bolt_zap") } } }, { "LightningBig", { { TEXT("bolt_big") } } }, { "LightningCloud", { { TEXT("bolt_cloud") } } }, { "BigBang", { { TEXT("bolt_big_bang") } } }, { "Battery", { { TEXT("bolt_battery_fire") } } }, { "BoltCharge", { { TEXT("bolt_charge_car") } } },
+			// ---- Big Phony, the decoy, and Nana's Handbag
+			{ "DecoyWave", { { TEXT("decoy_wave") } } }, { "DecoyThrow", { { TEXT("decoy_throw") } } }, { "DecoyTomato", { { TEXT("decoy_tomato") } } }, { "DecoySweat", { { TEXT("decoy_sweat") } } },
+			{ "DecoyPunch", { { TEXT("decoy_punch") } } }, { "DecoyTopple", { { TEXT("decoy_topple") } } }, { "DecoyFlash", { { TEXT("decoy_flash") } } }, { "DecoyPremiere", { { TEXT("decoy_premiere") } } },
+			{ "DecoyRocket", { { TEXT("decoy_rocket") } } }, { "DecoyRocketFall", { { TEXT("mortar_fall"), 1.f, 0.7f } } }, { "DecoyRocketLand", { { TEXT("decoy_rocket_land") } } }, { "DecoyFireworks", { { TEXT("decoy_fireworks") } } },
+			{ "DecoyDeath", { { TEXT("decoy_death") } } }, { "DecoyBagTake", { { TEXT("decoy_bag_take") } } }, { "DecoyBagThrow", { { TEXT("decoy_bag_throw") } } }, { "DecoyPurseThrow", { { TEXT("decoy_purse_throw") } } },
+			{ "DecoyBagPunch", { { TEXT("decoy_bag_punch") } } }, { "DecoyBagShop", { { TEXT("decoy_bag_shop") } } },
+			{ "BagFlies", { { TEXT("bag_flies") } } }, { "BagLands", { { TEXT("bag_lands") } } }, { "BagBursts", { { TEXT("bag_bursts") } } }, { "BagPopsOut", { { TEXT("bag_pops_out") } } },
+			{ "BagTeethOut", { { TEXT("bag_teeth_out") } } }, { "BagTeethGone", { { TEXT("bag_teeth_gone") } } },
+			{ "BagLoops", { { TEXT("bag_fight_loop") }, { TEXT("bag_strains_loop") }, { TEXT("bag_teeth_loop") } } },
 			// ---- Kicker, the ramp tower
 			{ "KickerCoach", { { TEXT("ramp_coach") } } }, { "KickerNut", { { TEXT("ramp_shoot") } } }, { "KickerNutLand", { { TEXT("ramp_coconut") } } }, { "KickerLaunch", { { TEXT("ramp_launch") } } }, { "KickerHoop", { { TEXT("ramp_hoop") } } },
 			{ "KickerOoh", { { TEXT("ramp_ooh") } } }, { "KickerTeam", { { TEXT("ramp_team") } } }, { "KickerLand", { { TEXT("ramp_fire_land") } } }, { "KickerScore", { { TEXT("ramp_score") } } }, { "KickerTen", { { TEXT("ramp_perfect") } } }, { "KickerOuch", { { TEXT("ramp_cover_eyes") } } },
@@ -57,13 +66,13 @@ namespace
 			{ "SlushieAttack", { { TEXT("slushie_attack") } } }, { "SlushieKnocked", { { TEXT("slushie_knocked") } } }, { "SlushieCaught", { { TEXT("slushie_stuck") } } }, { "SlushieIdle", { { TEXT("slushie_drinks") } } },
 			{ "CarWashAttack", { { TEXT("carwash_attack") } } }, { "CarWashKnocked", { { TEXT("carwash_knocked") } } }, { "CarWashCaught", { { TEXT("carwash_scrubbed") } } }, { "CarWashWash", { { TEXT("carwash_wash") } } },
 			{ "EelAttack", { { TEXT("eel_spin") } } }, { "EelKnocked", { { TEXT("eel_knocked") } } }, { "EelCaught", { { TEXT("link_zap") } } }, { "EelIdle", { { TEXT("eel_host") } } },
-			{ "DunkAttack", { { TEXT("dunk_attack") } } }, { "DunkKnocked", { { TEXT("dunk_knocked") } } }, { "DunkCaught", { { TEXT("dunk_wet") } } },
+			{ "DunkAttack", { { TEXT("dunk_attack") } } }, { "DunkKnocked", { { TEXT("dunk_knocked") } } }, { "DunkCaught", { { TEXT("dunk_wet") } } }, { "DunkBag", { { TEXT("dunk_bag") } } },
 			{ "GlobeAttack", { { TEXT("globe_attack") } } }, { "GlobeKnocked", { { TEXT("globe_knocked") } } }, { "GlobeCaught", { { TEXT("globe_trapped") } } }, { "GlobePops", { { TEXT("globe_pops") } } }, { "GlobeIdle", { { TEXT("globe_jiggle") } } },
 			{ "FridgeAttack", { { TEXT("frankenfridge_attack") } } }, { "FridgeKnocked", { { TEXT("frankenfridge_knocked") } } }, { "FridgeHug", { { TEXT("frankenfridge_hug") } } }, { "FridgeMelt", { { TEXT("frankenfridge_melt") } } }, { "FridgeIdle", { { TEXT("frankenfridge_bump") } } },
-			{ "SamplesAttack", { { TEXT("samples_attack") } } }, { "SamplesKnocked", { { TEXT("samples_knocked") } } }, { "SamplesCaught", { { TEXT("samples_stuck") } } }, { "SamplesFree", { { TEXT("samples_free") } } },
+			{ "SamplesAttack", { { TEXT("samples_attack") } } }, { "SamplesKnocked", { { TEXT("samples_knocked") } } }, { "SamplesCaught", { { TEXT("samples_stuck") } } }, { "SamplesFree", { { TEXT("samples_free") } } }, { "SamplesBag", { { TEXT("samples_bag") } } },
 			{ "HairDayAttack", { { TEXT("hairday_attack") } } }, { "HairDayKnocked", { { TEXT("hairday_knocked") } } }, { "HairDayCaught", { { TEXT("hairday_cling") } } },
-			{ "WalterAttack", { { TEXT("walter_slaps") } } }, { "WalterKnocked", { { TEXT("walter_knocked") } } }, { "WalterCaught", { { TEXT("walter_look") } } },
-			{ "ZapperAttack", { { TEXT("zapper_attack") } } }, { "ZapperKnocked", { { TEXT("zapper_knocked") } } }, { "ZapperCaught", { { TEXT("zapper_lured") } } }, { "ZapperZap", { { TEXT("link_zap") } } },
+			{ "WalterAttack", { { TEXT("walter_slaps") } } }, { "WalterKnocked", { { TEXT("walter_knocked") } } }, { "WalterCaught", { { TEXT("walter_look") } } }, { "WalterBag", { { TEXT("walter_bag") } } },
+			{ "ZapperAttack", { { TEXT("zapper_attack") } } }, { "ZapperKnocked", { { TEXT("zapper_knocked") } } }, { "ZapperCaught", { { TEXT("zapper_lured") } } }, { "ZapperZap", { { TEXT("link_zap") } } }, { "ZapperBag", { { TEXT("zapper_bag") } } },
 			{ "FlumeAttack", { { TEXT("flume_ride") } } }, { "FlumeKnocked", { { TEXT("flume_knocked") } } },
 			// ---- Go With the Flow and Good Coach, Bad Coach. No sounds of their own yet. art/speaker-tower/sounds.md has every moment, and one sound per movement is enough
 			{ "FlowAttack", { { TEXT("whirlpool_flush"), 1.f, .8f, 0.f, .5f } } }, { "FlowKnocked", { { TEXT("whirlpool_knocked"), 1.f, .8f, 0.f, .7f } } }, { "FlowCaught", { { TEXT("surfer_voice_cheer"), 1.f, .8f, 0.f, .5f } } }, { "FlowFaster", { { TEXT("whirlpool_laugh"), 1.f, 1.f, 0.f, .5f } } },
@@ -219,7 +228,7 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
 	if (Event == "PinballFire") BumperStep = 0;
 	if (AFinds::IsBig(Event)) DuckTime = 3.f;
-	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f }, { "TowersMerge", 3.f }, { "ToppsMatch", 3.f } }; // the music steps back this long
+	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f }, { "TowersMerge", 3.f }, { "ToppsMatch", 3.f }, { "DecoyPremiere", 5.f }, { "DecoyDeath", 5.f } }; // the music steps back this long
 	if (const float* For = Quiet.Find(Event)) DuckTime = FMath::Max(DuckTime, *For);
 }
 

@@ -401,9 +401,11 @@ bool ARoundTest::Wants(int32& Site, FName& Type, ATowerActor*& Tower, int32& Pat
 		{
 			// What this player likes best and doesn't have too many of yet. A giant fan is nobody's first tower.
 			int32 N[15] = {}; for (const ATowerActor* T : All) ++N[KindOf(T->Info->Name)];
-			float TopLike = -1.f;
-			for (const FName K : Allowed.Num() ? Allowed : Round->TowerKinds()) { const int32 i = KindOf(K); const float V = Like[i] / (1 + N[i]) * (All.IsEmpty() && i == 2 ? 0.2f : 1.f); if (V > TopLike) { TopLike = V; SavedType = K; } }
-			SavedSite = PickSite(SavedType);
+			TArray<TPair<float, FName>> Order;
+			for (const FName K : Allowed.Num() ? Allowed : Round->TowerKinds()) { const int32 i = KindOf(K); Order.Emplace(Like[i] / (1 + N[i]) * (All.IsEmpty() && i == 2 ? 0.2f : 1.f), K); }
+			Order.StableSort([](const TPair<float, FName>& A, const TPair<float, FName>& B) { return A.Key > B.Key; });
+			// Max Volume is no use before others stand around him, so then it's the next one's turn. Otherwise nothing would ever get built.
+			for (const TPair<float, FName>& One : Order) { SavedType = One.Value; SavedSite = PickSite(SavedType); if (SavedSite != INDEX_NONE) break; }
 		}
 		if (SavedSite != INDEX_NONE) { Site = SavedSite; Type = SavedType; Cost = FGameData::Get().Tower(Type)->BuildXp; return true; }
 	}

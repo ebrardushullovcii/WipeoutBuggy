@@ -6,6 +6,7 @@
 #include "Endless.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "PhonyAct.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 #include "TowerBase.h"
@@ -35,6 +36,7 @@ namespace
 		M.Name = FName(*Row.Cells[0]); M.DisplayName = Row.Text("DisplayName"); M.What = Row.Text("What");
 		M.From[0] = Row.Name("Tower1"); M.From[1] = Row.Name("Tower2");
 		M.Every = Row.Num("Every"); M.Radius = Row.Num("Radius") * 100.f; M.Damage = Row.Num("Damage"); M.HoldSeconds = Row.Num("HoldSeconds"); M.PushBack = Row.Num("PushBack"); M.BoostFill = Row.Num("BoostFill");
+		M.BagReach = Row.Num("BagReach"); M.BagPush = Row.Num("BagPush"); M.BagSlowSeconds = Row.Num("BagSlowSeconds"); M.BagShock = Row.Num("BagShock");
 		M.bWholeRoad = Row.Flag("WholeRoad"); M.bOnlyWet = Row.Flag("OnlyWet"); M.bWet = Row.Flag("Wet"); M.bLures = Row.Flag("Lures"); M.bReady = Row.Flag("Ready");
 		if (const FDataRow* Look = FGameData::Get().Table("merged_looks").Find(M.Name))
 		{
@@ -101,11 +103,11 @@ namespace MergedTowers
 
 	static bool Finished(const ARoundGame& Round, const ATowerActor& Tower)
 	{
-		return Tower.Site && (Tower.Site->Group || Tower.Site->bAdded) && (Tower.Tier[0] >= 6 || Tower.Tier[1] >= 6) && !Tower.IsKnockedOut() && !IsMerged(Tower) && !Whole(Round, Tower);
+		return Tower.Site && (Tower.Tier[0] >= 6 || Tower.Tier[1] >= 6) && !Tower.IsKnockedOut() && !IsMerged(Tower) && !Whole(Round, Tower);
 	}
 
 	/** Two squares have to belong together. In free places being close is enough, also next to a square. */
-	static bool Linked(const FTowerSite& A, const FTowerSite& B) { return (A.bAdded || B.bAdded || A.Group == B.Group) && FVector::Dist2D(A.Where, B.Where) <= Apart; }
+	static bool Linked(const FTowerSite& A, const FTowerSite& B) { return (A.bAdded || B.bAdded || (A.Group && A.Group == B.Group)) && FVector::Dist2D(A.Where, B.Where) <= Apart; }
 
 	ATowerActor* Partner(const ARoundGame& Round, const ATowerActor& Tower, FMergeInfo* Becomes)
 	{
@@ -208,6 +210,7 @@ void FMergedAct::Join(ATowerActor& One, ATowerActor& Two)
 	bArt = FMergedArt::Has(Merge.Name);
 	Girth = 900.f;
 	Play.Clip = "Idle";
+	SyncedHealth = -1.f;
 	ShareHealth();
 	if (!bArt) return; // the two stay as they are, and the power works anyway
 
@@ -246,7 +249,7 @@ void FMergedAct::Hide(bool bOn)
 	for (const TWeakObjectPtr<ATowerActor>& Half : Halves)
 	{
 		ATowerActor* Tower = Half.Get();
-		if (!Tower) continue;
+		if (!Tower || Tower->IsActorBeingDestroyed()) continue;
 		Tower->HideBase(bOn && T.WideDrop > 0.f); // one wide base for both
 		for (const ATowerActor::FPiece& P : Tower->Pieces) if (P.Part) P.Part->SetHiddenInGame(bOn);
 		if (Tower->Pieces.Num()) continue;
@@ -279,9 +282,9 @@ void FMergedAct::Settle()
 			if (!bRamp) { Tower->SetSolid(FName(*Name), false); continue; }
 			const FTransform To(Tower->GetActorRotation(), Tower->GetActorLocation(), FVector(Merge.Ramp));
 			if (!M->GetComponentTransform().Equals(To, 0.01)) M->SetWorldTransform(To, false, nullptr, ETeleportType::TeleportPhysics);
-			// The model has the plain ramp, whatever she had before.
+			// The model has the plain ramp, whatever she had before. Coaches' heads never stop the car.
 			if (Name == TEXT("KK_Col_Ramp")) Tower->SetSolid("KK_Col_Ramp", true);
-			else if (Name == TEXT("S1_Col_Ramp")) Tower->SetSolid("S1_Col_Ramp", false);
+			else if (Name == TEXT("S1_Col_Ramp") || (Merge.Ramp > 1.f && Name == TEXT("KK_Col_Body"))) Tower->SetSolid(FName(*Name), false);
 		}
 	}
 }
@@ -292,6 +295,7 @@ void FMergedAct::End()
 	if (!World || World->bIsTearingDown || !IsValid(C)) return;
 	DropRiders();
 	Stopped();
+	FPhony::MergedStop(*this);
 	if (Attraction) C->StopAttracting(Attraction);
 	Attraction = 0;
 	if (!bArt) return;
@@ -337,8 +341,14 @@ void FMergedAct::ShareHealth()
 		R.News.KnockedOut = Before; // it already counted
 		return;
 	}
-	const float Share = (One->Health + Two->Health) / FMath::Max(T.MaxHealth, 1.f);
+	const float Sum = One->Health + Two->Health;
+	float Total = Sum;
+	// Direct hits or healing on the merged tower itself (for example from a boss or Whistler) would otherwise be erased.
+	if (SyncedHealth >= 0.f && FMath::IsNearlyEqual(Sum, SyncedHealth, 0.01f) && !FMath::IsNearlyEqual(T.Health, SyncedHealth, 0.01f))
+		Total = FMath::Clamp(T.Health, 0.f, T.MaxHealth);
+	const float Share = Total / FMath::Max(T.MaxHealth, 1.f);
 	One->Health = One->MaxHealth * Share; Two->Health = Two->MaxHealth * Share; T.Health = T.MaxHealth * Share;
+	SyncedHealth = T.Health;
 }
 
 void FMergedAct::KnockedOut(bool bOut)
@@ -349,9 +359,10 @@ void FMergedAct::KnockedOut(bool bOut)
 		const int32 Before = R.News.KnockedOut;
 		for (const TWeakObjectPtr<ATowerActor>& Half : Halves) if (ATowerActor* Tower = Half.Get(); Tower && !Tower->IsKnockedOut()) { Tower->Health = 0.f; Tower->HurtTower(1.f); }
 		R.News.KnockedOut = Before;
-		AttackAt = -1.f; WantAim = 0.f; Due.Reset(); Hurts.Reset(); Placed.Reset(); DropRiders();
+		AttackAt = -1.f; WantAim = 0.f; Due.Reset(); Hurts.Reset(); Placed.Reset(); DropRiders(); bHushed = false;
 		if (Attraction) { C->StopAttracting(Attraction); Attraction = 0; }
 		Stopped();
+		FPhony::MergedStop(*this, false);
 		PlayClip("KnockedOut");
 		Say(TEXT("Knocked"), T.GetActorLocation() + FVector(0, 0, 1000));
 		return;
@@ -360,6 +371,7 @@ void FMergedAct::KnockedOut(bool bOut)
 	Say(TEXT("Revive"), T.GetActorLocation() + FVector(0, 0, 1000));
 	if (FMergedArt::Seconds(Merge.Name, "Revive") > 0.f) PlayClip("Revive"); else PlayClip("KnockedOut", -1.6f, FMergedArt::Seconds(Merge.Name, "KnockedOut"));
 	for (const TWeakObjectPtr<ATowerActor>& Half : Halves) if (ATowerActor* Tower = Half.Get(); Tower && Tower->IsKnockedOut()) Tower->Repair();
+	SyncedHealth = -1.f;
 	T.Cooldown = FMath::Max(T.Cooldown, FirstWait);
 }
 
@@ -410,6 +422,7 @@ void FMergedAct::Attack()
 	if (T.IsKnockedOut()) return;
 	DropRiders();
 	const TArray<FSurfer*> Them = Targets();
+	++Attacks;
 	AttackAt = 0.f; bFlushed = false; bAimFree = true;
 	T.Cooldown = Merge.Every * FMerged::Pause / 100.f;
 	PlayClip("Attack");
@@ -459,6 +472,14 @@ void FMergedAct::Think(float Dt, TArray<FSurfer*>& InRange)
 		else T.Cooldown = 0.25f; // look again soon
 	}
 	Always(Dt);
+	FPhony::MergedTick(*this, Dt);
+}
+
+bool FMergedAct::MergedBagSpot(FTransform& Out) const
+{
+	if (!bArt || !FMergedArt::Spot(Merge.Name, "bag", Play.Clip, Play.Time, Out, Aim)) return false;
+	Out = Out * T.GetActorTransform();
+	return true;
 }
 
 void FMergedAct::Blow(const TArray<FSurfer*>& Them)
@@ -665,6 +686,23 @@ void FMergedAct::Shape(float Dt)
 {
 	// Think stops while it's knocked out, so a repaired half is noticed here.
 	if (T.IsKnockedOut()) for (const TWeakObjectPtr<ATowerActor>& Half : Halves) if (Half.IsValid() && !Half->IsKnockedOut()) { T.Repair(); R.LinkTowers(); break; }
+	// Boss pack-up, boss silence and lullabies skip Think() too: drop riders and keep shared health synced while hushed.
+	if (!T.IsKnockedOut())
+	{
+		const bool bQuietNow = C->Special.Sleeps(T);
+		if (bQuietNow)
+		{
+			ShareHealth();
+			if (!bHushed)
+			{
+				AttackAt = -1.f; WantAim = 0.f; Due.Reset(); Hurts.Reset(); Placed.Reset(); DropRiders();
+				if (Attraction) { C->StopAttracting(Attraction); Attraction = 0; }
+				Stopped();
+				FPhony::MergedStop(*this, false);
+			}
+		}
+		bHushed = bQuietNow;
+	}
 	if (!bArt) return;
 	const bool bOut = T.IsKnockedOut();
 	const float Length = FMergedArt::Seconds(Merge.Name, Play.Clip);
