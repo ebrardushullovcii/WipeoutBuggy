@@ -11,7 +11,8 @@ struct FDataRow;
 /** What a player brings to a round. Remembered, so the next one starts with a few presses of Enter. */
 struct FMenuPick
 {
-	FName Map = "Coast", Difficulty = "Medium", Driver = "NanaNitro", Car = "Buggy";
+	/** Somebody new starts on easy. After that it's whatever they played last. */
+	FName Map = "Coast", Difficulty = "Easy", Driver = "NanaNitro", Car = "Buggy";
 	TArray<FName> Towers;
 };
 

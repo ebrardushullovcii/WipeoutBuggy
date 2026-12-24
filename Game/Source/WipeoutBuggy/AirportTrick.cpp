@@ -53,7 +53,8 @@ public:
 	virtual void NewRound() override
 	{
 		for (FBelt& B : Belts) { B.Flow = 1.f; B.BackUntil = B.RestUntil = 0.; }
-		Grumpy.Reset(); Ride = FVector2f::ZeroVector; QueueId = 0;
+		StopQueue();
+		Grumpy.Reset(); Ride = FVector2f::ZeroVector;
 		TakeAway();
 	}
 

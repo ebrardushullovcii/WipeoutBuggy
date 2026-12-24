@@ -513,6 +513,7 @@ FVector2f ARoundTest::Steer(const FVector2f& To, bool& bCorner, bool& bEnds)
 {
 	const FVector C = Car->GetActorLocation();
 	bCorner = bEnds = false;
+	if (FVector2f Out; Finder.Under(C, Out)) { Route.Reset(); return Out; }
 	if (!Finder.IsReady() || Finder.Straight(C, FVector(To.X, To.Y, C.Z))) { Route.Reset(); return To; }
 	if (Route.IsEmpty() || Clock >= NextRoute || FVector2f::Distance(To, RouteTo) > 800.f)
 	{

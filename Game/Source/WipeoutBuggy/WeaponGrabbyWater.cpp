@@ -1,3 +1,4 @@
+#include "WeaponClear.h"
 #include "WeaponTrick.h"
 
 /**
@@ -20,6 +21,8 @@ class FGrabbyWaterAct : public FTrickAct
 
 	/** From the art, at 30 a second: the hands turn while they swing up until frame 13, lie on the ground from frame 22, meet on frame 27, have pulled the heap in by frame 48 and let go on frame 66. */
 	static constexpr float Aimed = 12 / 30.f, Down = 21 / 30.f, Meets = 26 / 30.f, Pulled = 47 / 30.f, LetGo = 65 / 30.f;
+	/** The seconds they need to come out of the ground or go back into it, and how tall they are, in cm. */
+	static constexpr float Swings = 8 / 30.f, Deep = 420.f;
 	/** Where the heap ends up, ahead of the car, and the 15 places in it, in cm. They are from the art's own picture. */
 	static constexpr float HeapAhead = 640.f;
 	static constexpr int32 Seats = 15;
@@ -65,10 +68,10 @@ public:
 		}
 		switch (Step)
 		{
-		case EStep::Away: if (bOut) { Next(EStep::Rise); Say("grabby_rises", At); } break;
+		case EStep::Away: if (bOut) { Next(EStep::Rise); if (!FClearFight::Rests()) Say("grabby_rises", At); } break;
 		case EStep::Rise: if (T >= ClipSeconds("GrabbyWater", "Hands_Rise")) Next(EStep::Ready); break;
 		case EStep::Ready:
-			if (!bOut) { Next(EStep::Sink); Say("grabby_sinks", At); break; }
+			if (!bOut) { Next(EStep::Sink); if (!FClearFight::Rests()) Say("grabby_sinks", At); break; }
 			if (!bWants) break;
 			bWants = false; bClosed = false;
 			Aim = Thickest(Heading);
@@ -106,7 +109,13 @@ public:
 			static const FName Clips[] = { "Hands_Rise", "Hands_Rise", "Hands_Ready", "Hands_Grab", "Hands_Sink" };
 			const FName Clip = Clips[(int32)Step];
 			const float Time = Step == EStep::Ready ? FMath::Fmod(T, ClipSeconds("GrabbyWater", Clip)) : T;
-			Put("GrabbyWater", FTransform(OnSlope(At, Yaw), At, FVector(Big())), Clip, Time, &Memo);
+			// They come up to grab, and then go back into the ground. Between two waves they'd only stand beside the car, and nobody would know what for.
+			const bool bRests = FClearFight::Rests();
+			const float Out = !bRests ? 1.f : Step == EStep::Grab ? FMath::Min(Eased(T / Swings), 1.f - Eased((T - LetGo) / Swings)) : 0.f;
+			const TGuardValue<bool> Clearly(FWeaponShow::bSolid, bRests);
+			// Whoever stands beside the car is grabbed across it. Then the driver has to see through.
+			const bool bAcross = bRests && FMath::Abs(FMath::FindDeltaAngleDegrees(YawAlong(Ahead()), Yaw)) > 35.f;
+			if (Out > 0.f) Put("GrabbyWater", FTransform(OnSlope(At, Yaw), At - Skyward((1.f - Out) * Deep * Big()), FVector(Big())), Clip, Time, &Memo, bAcross ? 0.45f : 1.f);
 		}
 		for (FSitter& G : Heap)
 		{
