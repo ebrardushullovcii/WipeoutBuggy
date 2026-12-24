@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
+#include "UObject/SoftObjectPath.h"
 #include "SoundBoard.generated.h"
 
 class ARoundGame;
@@ -47,7 +48,7 @@ public:
 protected:
 	struct FSound
 	{
-		TArray<TObjectPtr<USoundWave>> Files;
+		TArray<FSoftObjectPath> Files;
 		bool bLoop = false, bAlways = false, bMusic = false;
 		int32 Most = 3, Last = -1, Next = -1;
 		float Gap = 0.f, Pitch = 0.f, LastVol = -1.f, Level = 0.f;
@@ -58,6 +59,10 @@ protected:
 		TArray<TWeakObjectPtr<UAudioComponent>> Now;
 	};
 	FSound* Find(FName Name);
+	/** One of its files. They come in the background after the level opens, and one that isn't here yet is loaded on the spot. */
+	USoundWave* LoadedFile(const FSound& S, int32 Index);
+	TSharedPtr<struct FStreamableHandle> Coming;
+	UAudioComponent* AcquireVoice();
 	void Start(FName Name, const FVector* At, float Volume, float Pitch = 1.f, float Delay = 0.f, float From = 0.f);
 	void Loop(FName Name, float Want, float Dt, float Rate = 3.f);
 	void Music(float Dt);
@@ -65,9 +70,11 @@ protected:
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	/** Whose world the sounds play in. */
 	UPROPERTY() TObjectPtr<AActor> Place;
+	/** Those that had to be loaded on the spot. */
 	UPROPERTY() TArray<TObjectPtr<USoundWave>> Keep;
 	UPROPERTY() TObjectPtr<USoundAttenuation> Far;
 	UPROPERTY() TMap<FName, TObjectPtr<UAudioComponent>> Loops;
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> VoicePool;
 	TMap<FName, FSound> All;
 	/** Everything that Start has started and that may still be playing, so nobody has to go through all sounds for it. */
 	struct FVoice { TWeakObjectPtr<UAudioComponent> Sound; FName Group; };

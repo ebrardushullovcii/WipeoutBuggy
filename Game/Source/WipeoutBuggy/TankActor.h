@@ -21,9 +21,12 @@ public:
 	void SetLook(int32 State);
 	void SetGarageBusy(bool bBusy) { bWorking = bBusy; }
 	void Animate(float Dt, ARoundGame& Round, const FTowerView* View = nullptr);
+	/** Marks the 44 non-animated tank shell pieces Static so VSM keeps them cached instead of redrawing every frame. */
+	static inline bool bStaticSplit = true;
+	void SyncMobility();
 
 private:
-	struct FPiece { FString Name, States; int32 Parent = INDEX_NONE; FVector Pivot = FVector::ZeroVector, Size = FVector::OneVector; FQuat Rest = FQuat::Identity; TObjectPtr<USceneComponent> Part; };
+	struct FPiece { FString Name, States; int32 Parent = INDEX_NONE; FVector Pivot = FVector::ZeroVector, Size = FVector::OneVector; FQuat Rest = FQuat::Identity; TObjectPtr<USceneComponent> Part; bool bMoves = false; };
 	int32 Piece(const TCHAR* Ending) const;
 	void Show();
 

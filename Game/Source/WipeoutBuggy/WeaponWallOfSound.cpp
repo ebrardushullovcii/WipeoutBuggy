@@ -1,3 +1,4 @@
+#include "WeaponStage.h"
 #include "WeaponTrick.h"
 
 /**
@@ -140,6 +141,8 @@ public:
 			if (B.T < 0.f) continue;
 			const int32 i = B.Step == EStep::Rise ? Rises : B.Step == EStep::Beat ? Beats : B.Step == EStep::Duck ? Ducks : B.Step == EStep::Low ? Lows : B.Step == EStep::Up ? Ups : Sinks;
 			const float Time = i == Beats || i == Lows ? FMath::Fmod(Song, Long(B, i)) : B.T;
+			// The bars stand where the beat ends, and get small together with a tower that lets you see the road.
+			if (Plays(B)) FWeaponStage::Equalizer(Fx(), B.At, Reach(), Song, B.Step == EStep::Beat || B.Step == EStep::Up ? 1.f : 0.3f, [this](const FVector2f& At, float Z) { return Floor(At, Z); });
 			Put(B.bHorn ? "SpeakerTower_B" : "SpeakerTower_A", FTransform(OnSlope(B.At, B.Yaw), B.At, FVector(Big(B))), Clip(B, i), Time, &B.Memo);
 		}
 	}

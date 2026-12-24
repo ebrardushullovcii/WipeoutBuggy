@@ -137,9 +137,11 @@ void ABuggyPawn::BeginPlay()
 	OnCarChanged.Broadcast(); // with -Vehicle, a round that began first still has the buggy's places for weapons
 	Puffs->SetStaticMesh(Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
 	if (UMaterialInterface* PuffLook = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Puff.M_Puff"))) Puffs->SetMaterial(0, PuffLook);
+	Puffs->Prewarm();
 	Dust->SetStaticMesh(Puffs->GetStaticMesh());
 	ThinPaint = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Thin.M_Thin"));
 	if (UMaterialInterface* DustLook = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Mist.M_Mist"))) Dust->SetMaterial(0, DustLook);
+	Dust->Prewarm();
 
 	for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) Map = *It;
 	Sea = ASea::Get(GetWorld());

@@ -53,6 +53,16 @@ struct FSpeedLab
 	static inline bool bNoCarPhysics = false;
 	static inline bool bNoWorldPhysics = false;
 
+	// ---- Object-by-object isolation & Question-2 stand-ins (all off by default)
+	static inline bool bNoDriver = false;
+	static inline bool bNoCrowdGear = false;
+	static inline bool bNoBosses = false;
+	static inline bool bStandInCrowdBlobs = false;
+	static inline bool bStandInCrowdCards = false;
+	static inline bool bStandInTowerJoined = false;
+	static inline bool bStandInSimpleWater = false;
+	static inline bool bStandInSimpleBuggyTank = false;
+
 	// ---- Behind camera, far away, hidden, proxy rebuilds
 	static inline bool bCullBehindCam = false;
 	static inline bool bCullFarAway = false;
@@ -180,7 +190,7 @@ private:
 	static inline float BlockSeconds = 2.0f;
 	static inline FString SceneName;
 	static inline FString ShotsDir;
-	static inline bool bBaseShotTaken = false;
-	static inline int32 LastShotStep = INDEX_NONE;
+	static inline int32 LastBaseShotStep = INDEX_NONE;
+	static inline int32 LastChangedShotStep = INDEX_NONE;
 	static inline int32 ShotSkipFrames = 0;
 };

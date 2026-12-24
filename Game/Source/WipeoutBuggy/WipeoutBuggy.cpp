@@ -3,6 +3,7 @@
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformStackWalk.h"
+#include "LoadBook.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DateTime.h"
@@ -112,6 +113,7 @@ public:
 	virtual void StartupModule() override
 	{
 		FFrameBlackBox::RegisterDelegates();
+		FLoadBook::Begin();
 		BeginFrame = FCoreDelegates::OnBeginFrame.AddLambda([]
 		{
 			FFrameCost::NextFrame();
@@ -132,6 +134,7 @@ public:
 		FCoreDelegates::OnBeginFrame.Remove(BeginFrame);
 		if (PostEngineInit.IsValid()) FCoreDelegates::OnPostEngineInit.Remove(PostEngineInit);
 		if (SystemError.IsValid()) FCoreDelegates::OnHandleSystemError.Remove(SystemError);
+		FLoadBook::End();
 		FFrameBlackBox::UnregisterDelegates();
 	}
 };
