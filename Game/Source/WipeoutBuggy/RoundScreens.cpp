@@ -21,6 +21,7 @@
 #include "ShoreKit.h"
 #include "ClamAct.h"
 #include "FrameCost.h"
+#include "MapTrick.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SceneView.h"
@@ -396,6 +397,17 @@ void SRoundScreens::Minimap(const FPainter& P) const
 		TArray<FVector2f> L;
 		for (int32 k = 0; k < M.Roads[i].Points.Num(); k += 6) L.Add(At + MapDot(M.Roads[i].Points[k]));
 		P.Line(L, Ink, 12.f); P.Line(L, RoadTints[i % 4], 6.5f);
+	}
+	if (FMapTrick* Trick = FMapTrick::Get())
+	{
+		TArray<FMapLine> Own;
+		Trick->Lines(Own);
+		for (const FMapLine& Is : Own)
+		{
+			TArray<FVector2f> L;
+			for (const FVector2f& Dot : Is.Points) L.Add(At + MapDot(Dot));
+			if (L.Num() > 1) P.Line(L, Is.Color, Is.Width);
+		}
 	}
 	// Crowds: everyone within the same square of the map
 	TMap<FIntPoint, TPair<FVector2f, int32>> Groups;

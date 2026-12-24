@@ -58,6 +58,8 @@ namespace
 		const auto Num = [](const FString& S) { return FCString::Atof(*S); };
 		Read(TEXT("map_events"), [&](TFunctionRef<FString(const TCHAR*)> C)
 		{
+			// Whatever else happens on a map is in the same table. AMapTricks reads that.
+			if (const FString Kind = C(TEXT("Kind")); !Kind.IsEmpty() && Kind != TEXT("Water")) return;
 			FWaterRise& R = P.Rises.AddDefaulted_GetRef();
 			R.Name = FName(*C(TEXT("Name"))); R.Map = FName(*C(TEXT("Map"))); R.Wave = FCString::Atoi(*C(TEXT("Wave")));
 			R.High = Num(C(TEXT("WaterM"))); R.Low = Num(C(TEXT("LowM")));
