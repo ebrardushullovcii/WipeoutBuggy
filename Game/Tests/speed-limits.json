@@ -4,7 +4,7 @@
   "python Game/Tools/speed_check.py count compares a run with these numbers. For a scene with one tower or weapon they are what that thing adds.",
   "Never raise a number by hand. count --accept \"why\" raises it and writes the reason into \"raised\", count --tighten lowers them after a win."
  ],
- "room": {"draw_orders": [4, 8], "shadow_orders": [5, 4], "drawn_parts": [3, 6], "movable_parts": [3, 4], "bodies": [0, 2], "groups": [3, 6], "instances": [8, 150], "parts": [3, 6], "ticking_parts": [0, 1], "actors": [0, 2], "ticking_actors": [0, 0], "lights": [0, 0], "triangles": [12, 40000], "picture_mb": [5, 12], "instances_sent": [12, 60], "groups_rebuilt": [0, 1]},
+ "room": {"draw_orders": [4, 8], "shadow_orders": [5, 4], "drawn_parts": [3, 6], "movable_parts": [3, 4], "bodies": [0, 2], "groups": [3, 6], "instances": [8, 150], "parts": [3, 6], "ticking_parts": [0, 1], "actors": [0, 2], "ticking_actors": [0, 0], "lights": [0, 0], "triangles": [12, 40000], "picture_mb": [5, 12], "instances_sent": [12, 60], "groups_rebuilt": [0, 1], "blocking_loads": [0, 0]},
  "scenes": {
   "merged_crowd": {"draw_orders":231,"shadow_orders":136,"drawn_parts":505,"groups":416,"instances":6031,"parts":629,"ticking_parts":9,"actors":176,"ticking_actors":14,"lights":1,"triangles":963783,"picture_mb":407,"instances_sent":838,"groups_rebuilt":1},
   "map_coast": {"draw_orders":609,"shadow_orders":527,"drawn_parts":647,"groups":556,"instances":6429,"parts":779,"ticking_parts":6,"actors":184,"ticking_actors":14,"lights":1,"triangles":2189632,"picture_mb":543,"instances_sent":1023,"groups_rebuilt":1},
@@ -97,8 +97,8 @@
   "redwater_wave": {"draw_orders":462,"shadow_orders":411,"drawn_parts":561,"groups":439,"instances":2286,"parts":686,"ticking_parts":6,"actors":223,"ticking_actors":13,"lights":1,"triangles":1458620,"picture_mb":578,"instances_sent":801,"groups_rebuilt":1},
   "map_redwater": {"draw_orders":530,"shadow_orders":480,"drawn_parts":668,"groups":544,"instances":2481,"parts":798,"ticking_parts":6,"actors":227,"ticking_actors":13,"lights":1,"triangles":1685346,"picture_mb":578,"instances_sent":883,"groups_rebuilt":1},
   "map_dam": {"draw_orders":570,"shadow_orders":536,"drawn_parts":895,"groups":660,"instances":10556,"parts":1054,"ticking_parts":6,"actors":348,"ticking_actors":14,"lights":1,"triangles":1731688,"picture_mb":351,"instances_sent":515,"groups_rebuilt":1},
-  "race_saltrush": {"draw_orders":263,"shadow_orders":227,"drawn_parts":458,"movable_parts":222,"groups":131,"instances":3178,"parts":482,"ticking_parts":18,"actors":299,"ticking_actors":20,"bodies":143,"lights":1,"triangles":893615,"picture_mb":160,"instances_sent":172,"groups_rebuilt":1},
-  "race_pipedream": {"draw_orders":169,"shadow_orders":149,"drawn_parts":350,"movable_parts":79,"groups":182,"instances":1865,"parts":373,"ticking_parts":15,"actors":150,"ticking_actors":19,"bodies":2,"lights":1,"triangles":671344,"picture_mb":200,"instances_sent":152,"groups_rebuilt":1}
+  "race_saltrush": {"draw_orders":263,"shadow_orders":227,"drawn_parts":458,"movable_parts":222,"groups":131,"instances":3178,"parts":482,"ticking_parts":18,"actors":299,"ticking_actors":20,"bodies":143,"lights":1,"triangles":893615,"picture_mb":160,"instances_sent":172,"groups_rebuilt":1,"blocking_loads":0},
+  "race_pipedream": {"draw_orders":169,"shadow_orders":149,"drawn_parts":350,"movable_parts":79,"groups":182,"instances":1865,"parts":373,"ticking_parts":15,"actors":150,"ticking_actors":19,"bodies":2,"lights":1,"triangles":671344,"picture_mb":200,"instances_sent":152,"groups_rebuilt":1,"blocking_loads":0}
  },
  "raised": []
 }

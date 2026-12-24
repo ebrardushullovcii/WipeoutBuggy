@@ -34,6 +34,7 @@ What can be counted is what makes the frame rate: how many draw orders go to the
 | `triangles` | Triangles of the parts in view, by the lighter version the part is told to draw, or else the one Unreal's own rule would pick at that distance |
 | `picture_mb` | The pictures that the paints of the parts in view use, each one once, at full size: one byte per dot and a third more for the smaller copies. Only the game's own pictures |
 | `instances_sent`, `groups_rebuilt` | Per picture: instances whose place was sent to the graphics card again, and groups that had to be built again. From the counters the game already had |
+| `blocking_loads` | Files the game stopped and waited for while the scene was measured. Each one holds up the picture, often for a tenth of a second, so there's no room: the limit is what was counted, and for the races that's none. The check names the files. Loads in the background don't count |
 
 Everything is also split by the kind of actor it belongs to (`RoundGame`, `Crowd`, `Arsenal`, `BuggyPawn` and so on). When a count goes up, the check says whose it is.
 
@@ -72,6 +73,7 @@ A limit is what was counted plus some room, because the same code doesn't count 
 | Triangles | 40,000, 2% | 12%, 40,000 |
 | Pictures in view | 11 MB, 5% | 5%, 12 MB |
 | Instances sent | 7% | 12%, 60 |
+| Files waited for | 0 | none |
 
 The biggest differences in draw orders, parts and triangles come from one weapon, Meteor Landing, whose meteors land inside the counted seconds in one run and just outside in the next. Every other tower and weapon differs by 3 draw orders at most.
 
@@ -92,7 +94,7 @@ python Game/Tools/speed_check.py count --accept "The freezer got a second ice bl
 
 That raises the limits this run is over and writes the day, the old and new number and the sentence into the file. Commit both files with the change. A limit that was raised by hand, without such a line, fails the check on GitHub.
 
-**The limits belong to the content they were counted with.** The cloud's models and maps can be older than the PC's. On a computer whose content differs, compare two runs with each other instead: count the code before the change, then the code with it.
+**The limits belong to the content they were counted with.** The cloud's models and maps can be older than the PC's, and one cloud machine's can be older than another's. The check says so when a scene has under a third of its draw orders: that is rarely a win, and usually a tower whose models aren't there. It happened on 24 December: ten merged-tower scenes were over their limits on a machine with content from the day before, and no change to the code had done it. The Decoy tower's and the handbag's models were missing, so the game drew stand-in cubes and balls with shadows, and `tower_Decoy_a` counted 6 draw orders of 67. On a computer whose content differs, compare two runs with each other instead: count the code before the change, then the code with it.
 
 ```
 python Game/Tools/speed_check.py count --tag before          on the branch without the change
@@ -122,6 +124,8 @@ What the first count found, on `perf-all` as it was on 24 December at 20:00, on 
 - **The check sees the spectators.** With them hidden (`-SpeedOff=RaceNoPeople`), Salt Rush goes from 252 to 189 draw orders and from 798,000 to 616,000 triangles, and the check says it's well under its limit. When they get one paint, `count --tighten` keeps that win.
 - **Salt Rush has 215 parts that may move, Pipe Dream 75.** The difference is the 141 cones and tires, each a part and a body of its own.
 - **It doesn't see twin wheels.** Unreal draws two parts with the same model and the same paint with one order. The count takes every part by itself, so [`RaceTwinWheels`](race-speed.md) changes nothing here. Real draw calls on the PC show it.
+- **A race waited for two files,** the seagull's model and its flying, the first time a racer threw one. [`RaceLoadFirst`](race-speed.md) loads them before the start, and the limit is none now.
+- **Nine merged-tower scenes wait for 36 files,** all in `Art/Merged`, more than three seconds after the merge. No other scene waits for any. They have no limit for it until the limits are next set.
 - The other five races have no limits yet, because their levels aren't in the cloud's content. `count --only races --tighten` on the PC gives them one.
 
 ## Running it
@@ -180,6 +184,8 @@ On the page **Speed test**:
 New files: `SpeedCount.h`, `SpeedCount.cpp`, `SpeedCountPage.cpp`, `Game/Tools/speed_check.py`, the two files in `Game/Tests` and the workflow. They build by themselves.
 
 [speed-check/hooks.patch](speed-check/hooks.patch) connects them: nine places in `SpeedTest.cpp` (eleven lines) and a row for the F1 lines in `how-to-run.md`. Without it, `-SpeedCount` and the new groups do nothing. Apply it as [cloud-guide.md](cloud-guide.md) says.
+
+[speed-check/handbag-standins.patch](speed-check/handbag-standins.patch) is a fix that this found in `Handbag.cpp`: the handbag's stand-in shapes stayed where they were after a round ended, forever, and every new round made two more groups for them. It only happens where the handbag's models are missing. With the patch, eleven scenes in a row left nothing behind (the effect field went from 9 groups to 1 in the last one).
 
 The races need no patch: the speed test already had them as scenes, and the tool only had to learn their names. [speed-check/linux-build.patch](speed-check/linux-build.patch) is one line in `SpeedSwitches.cpp` that stopped the Linux build on 24 December (a loop that can only run once, which Clang refuses).
 
