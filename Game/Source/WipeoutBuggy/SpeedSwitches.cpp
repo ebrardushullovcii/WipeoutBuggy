@@ -738,7 +738,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("WaterRefrDown", TEXT("Picture"), TEXT("Water refraction downsample"), TEXT("r.Water.SingleLayer.RefractionDownsampleFactor"), { { TEXT("Half (2)"), 2.f } });
 	AddVar("Mirrors", TEXT("Picture"), TEXT("Picture: mirrors & reflections (SSR + water)"),
 		TEXT("r.SSR.Quality=0|r.Water.SingleLayer.Reflection=0"), { { TEXT("Off"), 0.f } }, true, false);
-	AddVar("Bloom", TEXT("Picture"), TEXT("Picture: bloom"), TEXT("r.BloomQuality"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("Bloom", TEXT("Picture"), TEXT("Picture: bloom"), TEXT("r.BloomQuality"),
+		{ { TEXT("Quality 3"), 3.f }, { TEXT("Off (0)"), 0.f } }, true, false, 2);
 	AddVar("Fog", TEXT("Picture"), TEXT("Picture: fog & volumetric fog"),
 		TEXT("r.Fog=0|r.VolumetricFog=0|r.VolumetricCloud=0"), { { TEXT("Off"), 0.f } }, true, false);
 	AddVar("TransVol", TEXT("Picture"), TEXT("Picture: translucency light volume"), TEXT("r.TranslucencyLightingVolume.Dim"), { { TEXT("Medium (32)"), 32.f }, { TEXT("Low (24)"), 24.f }, { TEXT("Off (0)"), 0.f } }, true, false, 3);
@@ -748,6 +749,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		TEXT("r.BloomQuality=0|r.AmbientOcclusionLevels=0|r.DepthOfFieldQuality=0|r.MotionBlurQuality=0|r.LensFlareQuality=0|r.SceneColorFringeQuality=0|r.Tonemapper.GrainQuantization=0"),
 		{ { TEXT("Off"), 0.f } }, true, true);
 	AddVar("Vrs", TEXT("Picture"), TEXT("Picture: software VRS off"), TEXT("r.VRS.EnableSoftware|r.VRS.ContrastAdaptiveShading|r.Nanite.SoftwareVRS"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("VrsCas", TEXT("Picture"), TEXT("Picture: VRS CAS + software VRS off"), TEXT("r.VRS.ContrastAdaptiveShading=0|r.VRS.EnableSoftware=0"), { { TEXT("Off (CAS+SoftVRS=0)"), 0.f } }, false, true);
 	AddVar("ColorFmt", TEXT("Picture"), TEXT("Picture: 32-bit scene color"), TEXT("r.SceneColorFormat"), { { TEXT("32-bit (3)"), 3.f } }, true, false);
 	AddVar("NaniteEdge", TEXT("Picture"), TEXT("Nanite triangle size"), TEXT("r.Nanite.MaxPixelsPerEdge"), { { TEXT("2 px"), 2.f }, { TEXT("4 px"), 4.f } });
 	AddVar("GpuPart", TEXT("Picture"), TEXT("GPU particle simulation"), TEXT("r.GPUParticle.Simulate"), { { TEXT("Off"), 0.f } });
@@ -1003,8 +1005,8 @@ bool FSpeedSwitches::StartCompare(const FString& Scene)
 	ActiveBlock = INDEX_NONE;
 	ActiveStep = INDEX_NONE;
 	ShotsDir.Reset();
-	bBaseShotTaken = false;
-	LastShotStep = INDEX_NONE;
+	LastBaseShotStep = INDEX_NONE;
+	LastChangedShotStep = INDEX_NONE;
 	ShotSkipFrames = 0;
 	FString Names;
 	if (!FParse::Value(FCommandLine::Get(), TEXT("SpeedCompare="), Names)) return false;
@@ -1107,22 +1109,26 @@ void FSpeedSwitches::CompareFrame(float Clock, float FrameMs, float GameMs, floa
 
 	// Skip initial settle time after a switch transition so stale pipelined frames do not pollute the block.
 	const float BlockClock = Clock - GlobalBlock * BlockSeconds;
-	if (!ShotsDir.IsEmpty())
+	if (!ShotsDir.IsEmpty() && BlockClock >= BlockSeconds - 0.12f)
 	{
-		if (StepIdx == 0 && SubIdx == 0 && !bBaseShotTaken && BlockClock >= BlockSeconds - 0.12f)
+		const FSpeedSwitch& ShotSw = All()[Steps[StepIdx].Switch];
+		const int32 ShotChoiceIdx = Steps[StepIdx].Choice;
+		const FString StepTag = ShotSw.Choices.Num() > 2
+			? FString::Printf(TEXT("%s-%s"), *ShotSw.Key.ToString(), *FString::SanitizeFloat(ShotSw.Choices[ShotChoiceIdx].Value, 0))
+			: ShotSw.Key.ToString();
+		if (SubIdx == 0 && LastBaseShotStep != StepIdx)
 		{
-			bBaseShotTaken = true;
-			const FString ShotPath = ShotsDir / FString::Printf(TEXT("%s-Baseline.png"), *SceneName);
+			LastBaseShotStep = StepIdx;
+			const FString ShotPath = ShotsDir / FString::Printf(TEXT("%s-%s-base.png"), *SceneName, *StepTag);
 			FScreenshotRequest::RequestScreenshot(ShotPath, false, false);
 			ShotSkipFrames = 3;
 			UE_LOG(LogTemp, Display, TEXT("SpeedCompare shot: %s"), *ShotPath);
 			return;
 		}
-		if (SubIdx == 2 && LastShotStep != StepIdx && BlockClock >= BlockSeconds - 0.12f)
+		if (SubIdx == 2 && LastChangedShotStep != StepIdx)
 		{
-			LastShotStep = StepIdx;
-			const FSpeedSwitch& ShotSw = All()[Steps[StepIdx].Switch];
-			const FString ShotPath = ShotsDir / FString::Printf(TEXT("%s-%s.png"), *SceneName, *ShotSw.Key.ToString());
+			LastChangedShotStep = StepIdx;
+			const FString ShotPath = ShotsDir / FString::Printf(TEXT("%s-%s-changed.png"), *SceneName, *StepTag);
 			FScreenshotRequest::RequestScreenshot(ShotPath, false, false);
 			ShotSkipFrames = 3;
 			UE_LOG(LogTemp, Display, TEXT("SpeedCompare shot: %s"), *ShotPath);
