@@ -167,6 +167,7 @@ BESIDE = ("WaterCannon", "RampTower", "LightningTower")
 
 def every(t, times):
     """Every tower there is, for the exact stage: only that one, and that one together with three others."""
+    waves = Things(t).waves
     for k in t.names("towers"):
         for g, kinds in ("only", [k]), ("beside", [k, *[x for x in BESIDE if x != k]]):
             for turn in range(times):
@@ -176,7 +177,7 @@ def every(t, times):
                     x = {"skill": 0.6, "towers": 30, "full": 15, "per_wave": 2, "place": "robot", "next": "even", "order": "half", "cards": "plan", "split": "both", "wants": [], "hold_at": "", "hold_near": "", "kinds": kinds, "paths": {q: d.choice("ab") for q in kinds}}
                     # The paths take turns, so both get their chance.
                     x["paths"][k] = "ab"[(turn + MAPS.index(m)) % 2]
-                    yield {"group": g, "n": k, "map": m, "difficulty": "Medium", "seed": int(hashlib.md5(f"{g} {k} {turn} {m}".encode()).hexdigest()[:7], 16) + 1, "mix": x}
+                    yield {"group": g, "n": k, "map": m, "difficulty": "Medium", "waves": waves[m], "seed": int(hashlib.md5(f"{g} {k} {turn} {m}".encode()).hexdigest()[:7], 16) + 1, "mix": x}
 
 
 def by_wave(r, prices):
