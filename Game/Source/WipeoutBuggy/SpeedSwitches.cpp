@@ -638,7 +638,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional=-1.5|r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving=-1.5")
 		TEXT("|r.Shadow.Virtual.NonNanite.IncludeInCoarsePages=1|r.Shadow.Virtual.SMRT.RayCountDirectional=8")
 		TEXT("|r.Shadow.Virtual.SMRT.SamplesPerRayDirectional=4|r.Shadow.RadiusThreshold=0.01");
-	static const TCHAR* const OldOccBufVars = TEXT("r.NumBufferedOcclusionQueries=1");
+	static const TCHAR* const OldOccBufVars = TEXT("r.NumBufferedOcclusionQueries=1|r.Occlusion.ResetHoldsBufferedFrames=0");
 
 	const auto SetTowerGroupsNow = [](bool bOn)
 	{
@@ -906,6 +906,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOwn("CalmOff", TEXT("Calm"), TEXT("Calm view (size, show and fade)"), { { TEXT("On"), 1.f }, { TEXT("Off (23 Dec)"), 0.f } }, [](float V) { FCalmView::bOn = V > 0.f; });
 	AddOwn("ShowCap", TEXT("Calm"), TEXT("Maxed/merged weapon show multiplier"), { { TEXT("As in rules.csv (1.5)"), -1.f }, { TEXT("Capped at 1.0"), 1.f } }, [](float V) { FCalmView::Shows[5].Mine = V; });
 	AddOwn("SkipLowFade", TEXT("Calm"), TEXT("Skip heavily faded weapon pieces"), { { TEXT("Draw dotted"), 0.f }, { TEXT("Skip <= 0.16"), 0.16f }, { TEXT("Skip <= 0.30"), 0.30f } }, [](float V) { FCalmView::SkipBelow = V; });
+	AddOwn("PuffFadeCut", TEXT("Calm"), TEXT("Skip invisible near & faint swollen puffs"),
+		{ { TEXT("Draw all puffs"), 0.f }, { TEXT("Skip <0.08 + inside 250cm"), 1.f }, { TEXT("Skip <0.16 + close veil"), 2.f } },
+		[](float V) { UPuffField::FadeCutMode = FMath::RoundToInt(V); }, false, true);
 
 	// ================================================================ 1. SURFERS
 	AddOff("SurferThink", TEXT("Surfers"), TEXT("Surfers: thinking and AI"), [](bool bOff) { FSpeedLab::bNoSurferThink = bOff; });
@@ -1026,6 +1029,15 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("Smooth", TEXT("Picture"), TEXT("Picture: TSR 100% history"), TEXT("r.TSR.History.ScreenPercentage"), { { TEXT("100%"), 100.f } }, true, false);
 	AddVar("TsrQual", TEXT("Picture"), TEXT("TSR update quality"), TEXT("r.TSR.History.UpdateQuality"), { { TEXT("High (2)"), 2.f }, { TEXT("Medium (1)"), 1.f }, { TEXT("Low (0)"), 0.f } });
 	AddVar("TsrExtra", TEXT("Picture"), TEXT("TSR reprojection & resurrection"), TEXT("r.TSR.ReprojectionField|r.TSR.Resurrection"), { { TEXT("Off"), 0.f } });
+	AddVar("TsrFlicker", TEXT("Picture"), TEXT("TSR flicker luma prepass"), TEXT("r.TSR.ShadingRejection.Flickering"), { { TEXT("Off (0)"), 0.f } }, false, true);
+	AddVar("TsrRejectAA", TEXT("Picture"), TEXT("TSR spatial rejection AA pass"), TEXT("r.TSR.RejectionAntiAliasingQuality"), { { TEXT("Off (0)"), 0.f } }, false, true);
+	AddVar("TsrOverscan", TEXT("Picture"), TEXT("TSR shading rejection tile overscan"), TEXT("r.TSR.ShadingRejection.TileOverscan"), { { TEXT("1 px"), 1.f }, { TEXT("2 px"), 2.f } }, false, true);
+	AddVar("TsrLean", TEXT("Picture"), TEXT("TSR lean at 100% (Med update, no flicker/AA/reproj/resurrect, overscan 1)"),
+		TEXT("r.TSR.History.UpdateQuality=1|r.TSR.ShadingRejection.Flickering=0|r.TSR.RejectionAntiAliasingQuality=0|r.TSR.ReprojectionField=0|r.TSR.Resurrection=0|r.TSR.ShadingRejection.TileOverscan=1|r.TSR.LensDistortion=0"),
+		{ { TEXT("Lean TSR"), 1.f } }, false, true);
+	AddVar("TsrLow", TEXT("Picture"), TEXT("TSR low at 100% (Low update + lean passes)"),
+		TEXT("r.TSR.History.UpdateQuality=0|r.TSR.ShadingRejection.Flickering=0|r.TSR.RejectionAntiAliasingQuality=0|r.TSR.ReprojectionField=0|r.TSR.Resurrection=0|r.TSR.ShadingRejection.TileOverscan=1|r.TSR.LensDistortion=0"),
+		{ { TEXT("Low TSR"), 1.f } }, false, true);
 	AddVar("SmoothBeside", TEXT("Picture"), TEXT("TSR async compute"), TEXT("r.TSR.AsyncCompute"), { { TEXT("All passes (3)"), 3.f } }, true, false);
 	AddVar("NoNanite", TEXT("Picture"), TEXT("Nanite off (fallback meshes)"), TEXT("r.Nanite"), { { TEXT("Off (0)"), 0.f } }, true, false);
 	AddVar("Corners", TEXT("Picture"), TEXT("Picture: ambient occlusion (SSAO)"), TEXT("r.AmbientOcclusionLevels"), { { TEXT("Off"), 0.f } }, true, false);
@@ -1113,6 +1125,12 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("1 frame (old)"), 1.f }, { TEXT("3 frames"), 3.f } }, true, false);
 	AddVar("OccNone", TEXT("Offscreen"), TEXT("Offscreen: no occ queries + GPU instance occ cull"),
 		TEXT("r.AllowOcclusionQueries=0|r.InstanceCulling.OcclusionCull=1"), { { TEXT("On"), 1.f } }, true, false);
+	AddVar("OccNoneSync", TEXT("Offscreen"), TEXT("Offscreen: no occ queries + N-1 RHI sync (no ring stall)"),
+		TEXT("r.AllowOcclusionQueries=0|r.InstanceCulling.OcclusionCull=1|r.GTSyncType=1"), { { TEXT("On"), 1.f } }, false, true);
+	AddVar("OccDist", TEXT("Offscreen"), TEXT("Offscreen: skip near/mid occ queries (keep far fence)"),
+		TEXT("r.NeverOcclusionTestDistance"), { { TEXT("120 m"), 12000.f }, { TEXT("200 m"), 20000.f }, { TEXT("400 m"), 40000.f } }, false, true);
+	AddVar("OccDownsample", TEXT("Offscreen"), TEXT("Offscreen: downsampled hardware occlusion queries"),
+		TEXT("r.DownsampledOcclusionQueries"), { { TEXT("Half depth"), 1.f } }, false, true);
 	AddVar("VisDirect", TEXT("Offscreen"), TEXT("Offscreen: visibility direct on render thread"),
 		TEXT("r.Visibility.TaskSchedule"), { { TEXT("Direct (0)"), 0.f } }, true, false);
 	AddVar("Hzb", TEXT("Offscreen"), TEXT("Offscreen: HZB occlusion"), TEXT("r.HZBOcclusion"),

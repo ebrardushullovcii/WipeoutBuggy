@@ -1,6 +1,6 @@
 # Wipeout Buggy — Live Speed Map
 
-*Generated automatically by `Game/Tools/speed_map.py` on **2026-12-24 18:07** from commit `643dfd1e` (`perf-lab`: Merge remote-tracking branch 'origin/perf-all' into research-big-cuts).*
+*Generated automatically by `Game/Tools/speed_map.py` on **2026-12-24 18:25** from commit `409689c3` (`perf-lab`: Add OccDist/OccNoneSync/OccDownsample, TSR lean switches, PuffFadeCut, and occlusion reset hold).*
 
 > **Goal:** slowest 1% never below **144 fps (6.94 ms)** at **100% internal resolution (`r.ScreenPercentage 100`, 1920×1080)**, then push toward 500 fps without hurting visuals or gameplay.
 > **Measurement rule:** Always verify internal render scale (`r.ScreenPercentage 100` -> `TSR.History.Guide` **33.75 MB**, vs. UE default auto ~75% -> 19.25 MB). Do **not** mix pre-16:25 75%-auto averages or quiet-PC averages with runs taken while browser video is playing; within-run ABBA switch deltas stay valid.
@@ -10,30 +10,28 @@ Re-generate anytime:
 python Game/Tools/speed_map.py --results <results-dir> --traces <traces-dir> --out docs/speed-map.md
 ```
 
-## 0. Where to Cut First — Biggest Verified Costs
+## 0. Where to Cut First — Biggest Verified Costs (100% 1080p)
 
-Synthesized from headless Unreal Insights `.utrace` (100% internal 1080p on `yardstick-big`) and UE CSV Profiler captures (`perf-all`, 75% auto-res — ratios and CPU/RenderThread costs apply directly; full 100% ABBA switch sweep & `endgame` cost map are queued and will populate Sections 1–3 automatically as soon as they land):
+Synthesized from 100%-resolution `perf-all` CSV X-rays (`perf-all-162814-1`, before `VsmTune`/`OccBuf2`/`LightShapes`/`PoolSleep`/`BuggyClean`), headless Unreal Insights `.utrace`, and lab-audited 100%-resolution A/B sweeps:
 
-| Pipeline Stage | Hotspot | Measured Cost | Source & Notes |
+| Pipeline Stage | Hotspot | Measured Cost (100% 1080p) | Source & Verified Laws |
 |---|---|---:|---|
-| **GPU (100% 1080p)** | `ShadowDepths` + `RenderVirtualShadowMaps` + `ShadowProjection` | **2.65–9.05 ms** (+0.74–0.96 ms proj) | `yardstick-big` 100% Insights (`merged_crowd` VSM `Batched` alone 8.28 ms = ~45% of GPU; still 1.27–1.62 ms on `perf-all` at 75%) |
-| **GPU (100% 1080p)** | `BasePass` + `PrePass` + `NaniteBasePass` + `NaniteVisBuffer` | **2.18–4.0 ms** | 2.18–2.99 ms on `perf-all` (75%), ~3.6–4.0 ms at 100% |
-| **GPU (100% 1080p)** | `TemporalSuperResolution` + `RenderVelocities` + `PostProcess` | **1.37–2.95 ms** | TSR 200% history = 2.49–2.64 ms at 100%; 100% history saves ~1 ms; 75% internal scale cuts total GPU 20–35% |
-| **GPU (100% 1080p)** | `PrepareImageBasedVRS` (`ContrastAdaptiveShading`) | **2.31 ms** (when on) | Observed in fullscreen 100% `yardstick-merged.utrace` — verify software VRS cost in ABBA! |
-| **GPU (100% 1080p)** | `RenderDeferredLighting` / `SSAO` / `ReflectionEnvironment` | **0.48–2.17 ms** | `Lights` + `ScreenSpace` pre-lighting + `SSAO` (0.21 ms at 75%) + reflections |
-| **GPU + RenderThread** | `BeginOcclusionTests` (hardware occlusion queries) | **818 DC/f (`towers_35`), 446 DC/f (`crowd_700`)** | **37% of all 2,190 draw calls** in `towers_35` + 0.30–0.36 ms GPU + heavy RT overhead |
-| **GPU (100% 1080p)** | `SingleLayerWater` + `SingleLayerWaterDepthPrepass` | **0.32–0.63 ms** | Active whenever sea/water is visible (`towers_35` 0.40 ms at 75%, `merged_crowd` 0.63 ms at 100%) |
-| **RenderThread** | `RenderOther` + `RDG_CollectResources` + `RDG` + `RDG_Execute` | **3.79–4.39 ms** | Scales directly with draw calls (`2,190` in `towers_35`, `1,812` in `crowd_700`, `605` in `merged_crowd`) |
-| **RenderThread** | `EventWait/Visibility` + `InitViews_Scene` | **1.46–2.05 ms** (max **27.5 ms**) | Visibility task waits + major 1% low hitch contributor |
-| **RenderThread** | `RenderShadows` + `ShadowInitDynamic` (RT + Workers) | **0.75–0.84 ms RT** + **0.45–0.56 ms workers** | Worker spikes up to **20.0 ms** in `ShadowInitDynamic` (`towers_35`) |
-| **GameThread** | `StaticMeshComponent` component ticks (`next` baseline) | **1.65–1.94 ms** (`2,391 calls/f`) | Seen in `crowd_700` Insights — disabling unnecessary `bCanEverTick` cuts pure GameThread overhead |
-| **GameThread** | `EndOfFrameUpdates` (`DeferredRenderUpdates` / transforms) | **0.76–1.61 ms** (max **10.1 ms**) | Largest non-gameplay chunk inside `unreal_and_unnamed` on `perf-all` (`crowd_700` 1.61 ms, `towers_35` 1.17 ms) |
-| **GameThread** | `UI` / Slate (`WB_SRoundScreens_OnPaint` + layout) | **0.58–0.74 ms** (max **19.9 ms**) | Steady ~0.65 ms plus severe 1% low spikes (19.9 ms in `towers_35`; `UiMeasure` cache just added) |
-| **GameThread** | `surfers_walk` + `surfers_draw` (`WB_ACrowd_Advance/Draw`) | **0.74–0.98 ms** (`perf-all`) | Down from 2.33 ms on `next` |
-| **GameThread** | `weapons_draw` + `weapons` (`WB_AArsenal_Draw/Advance`) | **0.63–0.98 ms** (`perf-all`) | Still ~0.76 ms in `merged_crowd`, 0.63 ms in `crowd_700` |
-| **GameThread** | `towers_aim` + `towers_move_parts` | **0.59–0.70 ms** (`perf-all`) | Active across 35–45 towers (`towers_35`, `crowd_700`) |
-| **GameThread + Workers** | `Physics` + `SyncBodies` | **0.27–0.52 ms GT** + **0.39–0.70 ms workers** | **Huge 1% low killer:** spikes to **5.2 ms GT / 25.5 ms workers** |
-| **1% Low Hitch Killers** | `EventWait` (28.9 ms), `UI` (19.9 ms), `ShadowInitDynamic` (20.0 ms), `Physics` (25.5 ms), `TickActors` (12–31 ms), `EndOfFrameUpdates` (10.1 ms), `UpdateStreamingState` (2.7 ms) | **11–44 ms worst frames** | Drops 1% low to 58–90 fps even when average is 111–130 fps |
+| **GPU** | `BasePass` + `PrePass` + `NaniteBasePass` + `NaniteVisBuffer` | **2.52–3.56 ms** (`perf-all`) | `towers_35` 3.56 ms, `merged_crowd` 3.28 ms, `crowd_700` 2.52 ms (before `LightShapes` 12× puff tri cut!) |
+| **GPU** | `ShadowDepths` + `ShadowProjection` | **1.75–2.48 ms** (`perf-all`) | Already down from **12.45 ms** (`next` `merged_crowd`) via soft weapon shadows; `VsmTune` + `ShadowTurns` (`L2`) attack the rest; only **9–38 of 700** surfers cast shadows |
+| **GPU** | `TemporalSuperResolution` + `RenderVelocities` + `PostProcess` | **1.95–2.23 ms** (`perf-all`) | TSR 100% history = 1.53–1.63 ms (`perf-all`), TSR 200% adds +0.88–1.04 ms; **keep Software VRS + CAS ON** (turning off *hurts* GPU by +0.17 to +1.54 ms across 3 tests!) |
+| **GPU** | `SSAO` + `ReflectionEnvironment` + `Lights` | **0.99–1.12 ms** (`perf-all`) | `SSAO` 0.50–0.51 ms, `ReflectionEnvironment` 0.17–0.19 ms, `Lights` 0.14–0.16 ms |
+| **GPU** | `SingleLayerWater` + `SingleLayerWaterDepthPrepass` | **0.53–0.65 ms** (Coast) | Active whenever ocean is visible (`merged_crowd` 0.53 ms, `towers_35` 0.65 ms) |
+| **GPU + RenderThread** | `BeginOcclusionTests` (hardware occlusion queries) | **823 DC (`towers_35`), 453 DC (`crowd_700`)** + **0.52–0.61 ms GPU** | **38% of all 2,189 draw calls** in `towers_35`; `O1_never_ask` cuts **-779 DC / -6.40 ms Frame** (`towers_35` 50 → 76 fps); `OccBuf2` cuts **-3.25 ms Draw** (`crowd_700`) |
+| **RenderThread** | `EventWait/Visibility` + `InitViews_Scene` | **3.50–3.96 ms** (max **39.5 ms**) | **#1 RenderThread bottleneck** on 100% `perf-all` (`merged_crowd` 3.76 ms, `towers_35` 3.36 ms, `crowd_700` 3.25 ms) |
+| **RenderThread** | `RenderOther` + `RDG_CollectResources` + `RDG` + `RDG_Execute` | **4.83–5.62 ms** (`perf-all`) | Scales directly with draw calls (`2,189` `towers_35`, `1,831` `crowd_700`, `519` `merged_crowd`) — `TowerSkins` + `OneCar`/`OneTank` attack this |
+| **RenderThread** | `RenderShadows` + `ShadowInitDynamic` (RT + Workers) | **0.84–1.01 ms RT** + **0.45–0.55 ms workers** | Cuts cleanly with `ShadowTurns` / `TowerSkins` |
+| **GameThread** | `EndOfFrameUpdates` (`DeferredRenderUpdates` / transforms) | **0.90–1.54 ms** (max **18.9 ms**) | Largest non-gameplay chunk inside `unreal_and_unnamed` (`crowd_700` 1.54 ms, `towers_35` 1.23 ms); `PoolSleep` + `AsyncEof` attack this |
+| **GameThread** | `UI` / Slate (`WB_SRoundScreens_OnPaint` + layout) | **0.69–0.72 ms** (max **15.5 ms**) | Steady ~0.70 ms plus 1% low spikes; `HudCache` (`SInvalidationPanel`) attacks this |
+| **GameThread** | `surfers_walk` + `surfers_draw` (`WB_ACrowd_Advance/Draw`) | **0.74–1.23 ms** (`perf-all`) | Surfers are CPU-bound: +1,100 surfers (400→1,500) add only **+0.31 ms GPU** |
+| **GameThread** | `weapons_draw` + `weapons` (`WB_AArsenal_Draw/Advance`) | **0.95–1.43 ms** (`perf-all`) | `merged_crowd` 1.43 ms, `crowd_700` 0.95 ms |
+| **GameThread** | `towers_aim` + `towers_move_parts` | **0.59–0.64 ms** (`perf-all`) | 35–45 towers (`towers_35` 0.59 ms, `crowd_700` 0.64 ms) |
+| **GameThread + Workers** | `Physics` + `SyncBodies` + `EventWait/EndPhysics` | **0.51–0.70 ms GT** + **0.68–1.21 ms workers** | **Severe 1% low killer:** `EventWait/EndPhysics` spikes to **43.6 ms (`crowd_700`) / 91.6 ms (`merged_crowd`)**; `BuggyClean` disables buggy overlaps |
+| **Renderer Choice** | **Desktop Lean SM6 (`ren-ed-lean`) vs. Mobile Forward (`ren-mobfwd`)** | **97 / 109 fps** vs. **84 / 103 fps** | **Desktop Lean SM6 beats Mobile Forward in real FPS** (`4.1–6.7 ms` GPU, `2.8–3.4 ms` RHI, `2.4–2.9M` tris vs Mobile's `5.5–12.9 ms` RHI & `5.8–7.3M` tris without Nanite); **keep Nanite ON** (`r.Nanite 0` saves only 0.39 ms GPU & adds +129 DC) |
 
 ## 1. Optimizations: Everything On vs. Off & Each Switch by Itself (ABBA)
 
@@ -67,12 +65,57 @@ ABBA comparison on packaged yardstick-big (1920x1080): crowd_700: fullscreen+sou
 | Scene | Map | Res | Surfers | Towers | Avg FPS | 1% Low FPS | Game ms | Draw ms | GPU ms | RHI ms | Worst ms | Draw calls | Tris | Unnamed Game ms | Tag |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | `crowd_400` | Redwater | auto | 400 | 45 | 58.6 | 15.7 | 17.00 | 10.15 | 8.75 | - | 220.4 | - | - | 9.03 | `next-041611-2` |
-| `crowd_700` | Redwater | auto | 700 | 45 | 123.5 | 65.5 | 7.72 | 7.62 | 7.01 | 2.36 | 30.3 | 1812 | 470k | 4.17 | `perf-all-153117-1` |
-| `merged_crowd` | Coast | auto | 450 | 8 | 130.4 | 90.4 | 6.09 | 7.65 | 6.84 | 2.26 | 40.9 | 605 | 464k | 3.25 | `perf-all-153117-1` |
+| `crowd_700` | Redwater | 100% | 700 | 45 | 91.4 | 37.1 | 8.79 | 10.63 | 9.70 | 2.78 | 70.5 | 1831 | 488k | 4.59 | `perf-all-162814-1` |
+| `merged_crowd` | Coast | 100% | 452 | 8 | 86.6 | 30.3 | 7.74 | 11.43 | 10.11 | 3.04 | 123.1 | 519 | 313k | 3.96 | `perf-all-162814-1` |
 | `redwater_wave` | Redwater | auto | 400 | 12 | 126.4 | 93.7 | 7.06 | 7.89 | 7.41 | - | 26.2 | - | - | 3.96 | `perf-rest-042839-2` |
-| `towers_35` | Coast | auto | 247 | 35 | 110.8 | 58.3 | 6.19 | 8.93 | 7.50 | 2.55 | 43.6 | 2190 | 689k | 3.64 | `perf-all-153117-1` |
+| `towers_35` | Coast | 100% | 240 | 35 | 78.9 | 26.9 | 7.45 | 12.57 | 10.13 | 3.40 | 89.8 | 2189 | 690k | 4.40 | `perf-all-162814-1` |
 
 ## 7. X-Ray Breakdown (Unreal Insights & CSV Profiler)
+
+### Trace: `perf-all-162814-1-crowd_700.csv`
+Avg **91.4 fps** (10.95 ms), 1% low **37.1 fps** (26.97 ms), worst **70.47 ms**.
+
+**GameThread top exclusive timers (ms/frame):** `TickActors` 3.84, `EventWait` 2.11, `EndOfFrameUpdates` 1.54, `UI` 0.72, `SyncBodies` 0.39, `Physics` 0.31, `ViewportMisc` 0.22, `WorldTickMisc` 0.19
+
+**RenderThread top exclusive timers (ms/frame):** `EventWait/Visibility` 3.25, `RenderOther` 2.35, `RenderThreadOther` 0.88, `RenderShadows` 0.75, `RDG_CollectResources` 0.62, `EventWait` 0.52, `RDG` 0.50, `RDG_Execute` 0.29
+
+**GPU top exclusive timers (ms/frame):** `TemporalSuperResolution` 1.58, `ShadowDepths` 1.55, `Basepass` 0.93, `ShadowProjection` 0.92, `BeginOcclusionTests` 0.61, `NaniteBasePass` 0.55, `Unaccounted` 0.50, `SSAO` 0.50
+
+**RenderThread by category (exclusive ms/frame):** Other 4.83, Visibility & Culling 3.50, Shadows (VSM/CSM) 0.84, Wait & Sync 0.55, ISM / Scene Proxy Updates 0.36, PostProcess, TSR & Velocities 0.28, Lighting & Reflections 0.25, BasePass & PrePass 0.15, Water & Translucency 0.08, Slate & HUD 0.08
+
+**GPU by category (exclusive ms/frame):** BasePass & PrePass 2.52, Shadows (VSM/CSM) 2.48, PostProcess, TSR & Velocities 2.15, Lighting & Reflections 0.99, Visibility & Culling 0.61, Other 0.56, Water & Translucency 0.22, Slate & HUD 0.10
+
+**Draw calls by pass (avg/max):** `BeginOcclusionTests` 453 (max 923), `Basepass` 438 (max 941), `ShadowDepths` 350 (max 726), `Prepass` 290 (max 606), `RenderVelocities` 215 (max 484), `SlateUI` 30 (max 94), `Translucency` 6 (max 14), `Fog` 1 (max 2)
+
+### Trace: `perf-all-162814-1-towers_35.csv`
+Avg **78.9 fps** (12.67 ms), 1% low **26.9 fps** (37.12 ms), worst **89.81 ms**.
+
+**GameThread top exclusive timers (ms/frame):** `EventWait` 5.19, `TickActors` 2.67, `EndOfFrameUpdates` 1.23, `UI` 0.70, `Physics` 0.44, `ViewportMisc` 0.26, `DeferredTickTime` 0.24, `WorldTickMisc` 0.17
+
+**RenderThread top exclusive timers (ms/frame):** `EventWait/Visibility` 3.36, `RenderOther` 2.77, `RenderShadows` 0.87, `EventWait` 0.84, `RenderThreadOther` 0.83, `RDG_CollectResources` 0.70, `RDG` 0.66, `RDG_Execute` 0.40
+
+**GPU top exclusive timers (ms/frame):** `TemporalSuperResolution` 1.53, `Basepass` 1.14, `ShadowDepths` 1.01, `NaniteBasePass` 0.86, `ShadowProjection` 0.74, `Prepass` 0.67, `BeginOcclusionTests` 0.52, `SSAO` 0.50
+
+**RenderThread by category (exclusive ms/frame):** Other 5.62, Visibility & Culling 3.73, Shadows (VSM/CSM) 1.01, Wait & Sync 0.87, ISM / Scene Proxy Updates 0.38, PostProcess, TSR & Velocities 0.31, Lighting & Reflections 0.28, BasePass & PrePass 0.18, Water & Translucency 0.16, Slate & HUD 0.09
+
+**GPU by category (exclusive ms/frame):** BasePass & PrePass 3.56, PostProcess, TSR & Velocities 1.95, Shadows (VSM/CSM) 1.75, Lighting & Reflections 1.00, Water & Translucency 0.65, Other 0.57, Visibility & Culling 0.52, Slate & HUD 0.08
+
+**Draw calls by pass (avg/max):** `BeginOcclusionTests` 823 (max 2507), `Basepass` 464 (max 1415), `Prepass` 389 (max 1166), `ShadowDepths` 329 (max 984), `RenderVelocities` 74 (max 243), `SlateUI` 24 (max 74), `Translucency` 10 (max 30), `SingleLayerWaterDepthPrepass` 4 (max 12)
+
+### Trace: `perf-all-162814-1-merged_crowd.csv`
+Avg **86.7 fps** (11.54 ms), 1% low **30.3 fps** (32.97 ms), worst **123.12 ms**.
+
+**GameThread top exclusive timers (ms/frame):** `EventWait` 3.76, `TickActors` 3.32, `EndOfFrameUpdates` 0.90, `UI` 0.69, `WorldTickMisc` 0.28, `Physics` 0.28, `SyncBodies` 0.23, `ViewportMisc` 0.23
+
+**RenderThread top exclusive timers (ms/frame):** `EventWait/Visibility` 3.76, `RenderOther` 2.49, `RenderShadows` 0.84, `RenderThreadOther` 0.69, `RDG_CollectResources` 0.66, `RDG` 0.55, `EventWait` 0.40, `RDG_Execute` 0.29
+
+**GPU top exclusive timers (ms/frame):** `TemporalSuperResolution` 1.63, `ShadowDepths` 1.32, `Basepass` 1.13, `Prepass` 0.76, `ShadowProjection` 0.68, `SSAO` 0.51, `NaniteBasePass` 0.49, `Unaccounted` 0.48
+
+**RenderThread by category (exclusive ms/frame):** Other 4.88, Visibility & Culling 3.96, Shadows (VSM/CSM) 0.93, Wait & Sync 0.43, PostProcess, TSR & Velocities 0.30, Lighting & Reflections 0.27, ISM / Scene Proxy Updates 0.27, BasePass & PrePass 0.18, Water & Translucency 0.16, Slate & HUD 0.09
+
+**GPU by category (exclusive ms/frame):** BasePass & PrePass 3.28, PostProcess, TSR & Velocities 2.23, Shadows (VSM/CSM) 1.99, Lighting & Reflections 1.12, Water & Translucency 0.55, Other 0.54, Visibility & Culling 0.28, Slate & HUD 0.09
+
+**Draw calls by pass (avg/max):** `Basepass` 137 (max 405), `RenderVelocities` 122 (max 379), `ShadowDepths` 117 (max 270), `BeginOcclusionTests` 49 (max 148), `SlateUI` 32 (max 106), `Prepass` 10 (max 76), `Translucency` 3 (max 10), `SingleLayerWaterDepthPrepass` 3 (max 6)
 
 ### Trace: `yardstick-merged.utrace`
 Avg **54.0 fps** (18.51 ms), 1% low **40.5 fps** (24.67 ms), worst **40.15 ms**.
@@ -101,36 +144,6 @@ Avg **123.4 fps** (8.1 ms), 1% low **65.5 fps** (15.26 ms), worst **30.25 ms**.
 **GPU by category (exclusive ms/frame):** BasePass & PrePass 2.18, Shadows (VSM/CSM) 1.62, PostProcess, TSR & Velocities 1.53, Other 0.56, Lighting & Reflections 0.48, Visibility & Culling 0.36, Water & Translucency 0.16, Slate & HUD 0.09
 
 **Draw calls by pass (avg/max):** `BeginOcclusionTests` 446 (max 922), `Basepass` 424 (max 917), `ShadowDepths` 350 (max 728), `Prepass` 285 (max 627), `RenderVelocities` 207 (max 473), `SlateUI` 30 (max 100), `Translucency` 6 (max 14), `Fog` 1 (max 2)
-
-### Trace: `perf-all-153117-1-merged_crowd.csv`
-Avg **130.4 fps** (7.67 ms), 1% low **90.4 fps** (11.07 ms), worst **40.87 ms**.
-
-**GameThread top exclusive timers (ms/frame):** `TickActors` 2.51, `EventWait` 1.56, `EndOfFrameUpdates` 0.76, `UI` 0.58, `WorldTickMisc` 0.23, `Physics` 0.22, `SyncBodies` 0.20, `ViewportMisc` 0.18
-
-**RenderThread top exclusive timers (ms/frame):** `RenderOther` 2.00, `EventWait/Visibility` 1.79, `RenderShadows` 0.69, `RenderThreadOther` 0.55, `RDG_CollectResources` 0.54, `RDG` 0.38, `RenderPostProcessing` 0.23, `RDG_Execute` 0.19
-
-**GPU top exclusive timers (ms/frame):** `TemporalSuperResolution` 1.00, `ShadowDepths` 0.93, `Basepass` 0.81, `Unaccounted` 0.47, `Prepass` 0.42, `NaniteVisBuffer` 0.39, `RenderVelocities` 0.35, `ShadowProjection` 0.35
-
-**RenderThread by category (exclusive ms/frame):** Other 3.79, Visibility & Culling 1.96, Shadows (VSM/CSM) 0.77, PostProcess, TSR & Velocities 0.25, Lighting & Reflections 0.23, ISM / Scene Proxy Updates 0.21, BasePass & PrePass 0.14, Water & Translucency 0.13, Wait & Sync 0.09, Slate & HUD 0.07
-
-**GPU by category (exclusive ms/frame):** BasePass & PrePass 2.24, PostProcess, TSR & Velocities 1.60, Shadows (VSM/CSM) 1.27, Other 0.53, Lighting & Reflections 0.53, Water & Translucency 0.43, Visibility & Culling 0.16, Slate & HUD 0.09
-
-**Draw calls by pass (avg/max):** `Basepass` 170 (max 414), `RenderVelocities` 159 (max 390), `ShadowDepths` 125 (max 270), `BeginOcclusionTests` 54 (max 148), `SlateUI` 33 (max 104), `Prepass` 10 (max 67), `Translucency` 4 (max 10), `SingleLayerWater` 3 (max 9)
-
-### Trace: `perf-all-153117-1-towers_35.csv`
-Avg **110.8 fps** (9.03 ms), 1% low **58.3 fps** (17.15 ms), worst **43.64 ms**.
-
-**GameThread top exclusive timers (ms/frame):** `EventWait` 2.81, `TickActors` 2.19, `EndOfFrameUpdates` 1.17, `UI` 0.63, `Physics` 0.27, `ViewportMisc` 0.23, `DeferredTickTime` 0.16, `WorldTickMisc` 0.15
-
-**RenderThread top exclusive timers (ms/frame):** `RenderOther` 2.23, `EventWait/Visibility` 1.78, `RenderShadows` 0.75, `RenderThreadOther` 0.71, `RDG_CollectResources` 0.60, `EventWait` 0.54, `RDG` 0.44, `RDG_Execute` 0.28
-
-**GPU top exclusive timers (ms/frame):** `Basepass` 1.04, `TemporalSuperResolution` 0.96, `ShadowDepths` 0.90, `Prepass` 0.68, `NaniteBasePass` 0.58, `Unaccounted` 0.49, `NaniteVisBuffer` 0.39, `ShadowProjection` 0.38
-
-**RenderThread by category (exclusive ms/frame):** Other 4.39, Visibility & Culling 2.05, Shadows (VSM/CSM) 0.84, Wait & Sync 0.57, ISM / Scene Proxy Updates 0.27, PostProcess, TSR & Velocities 0.27, Lighting & Reflections 0.24, BasePass & PrePass 0.15, Water & Translucency 0.14, Slate & HUD 0.07
-
-**GPU by category (exclusive ms/frame):** BasePass & PrePass 2.99, PostProcess, TSR & Velocities 1.37, Shadows (VSM/CSM) 1.28, Other 0.56, Lighting & Reflections 0.49, Water & Translucency 0.44, Visibility & Culling 0.30, Slate & HUD 0.07
-
-**Draw calls by pass (avg/max):** `BeginOcclusionTests` 819 (max 1679), `Basepass` 461 (max 949), `Prepass` 385 (max 814), `ShadowDepths` 332 (max 692), `RenderVelocities` 74 (max 200), `SlateUI` 22 (max 76), `Translucency` 10 (max 22), `SingleLayerWaterDepthPrepass` 4 (max 8)
 
 ## 8. Researcher Script Results (Opus & Big-Cuts)
 
@@ -217,11 +230,17 @@ Empty → full game (proves exactly where the 19.17 ms GPU comes from):
 
 ### Newly Landed 100% Benchmarks (`crowd_700`, `towers_35`, `merged_crowd`, & Steady-State Mobile Forward)
 
-- **Steady-state Mobile Forward (`ren-mobfwd.json`, `-es31 -d3d12`, 100% 1080p, Editor `-game`):**
-  - `merged_crowd`: **GPU 5.06 ms** (4.2× faster than desktop 21.4 ms!), Draw 8.11 ms, Game 8.84 ms, **103 fps** — but without Nanite, triangles jump to **7.29M**, RHI to **5.45 ms**, DC 956.
-  - `crowd_700`: **GPU 4.28 ms** (2.7× faster than desktop 11.6 ms!), Draw 9.95 ms, Game 11.17 ms, **84 fps**, **5.84M tris**, RHI **7.70 ms**, DC 2,366.
-  - `redwater_wave`: **GPU 3.42 ms** (3× faster than desktop!).
-  - *Key takeaway:* Mobile Forward demolishes GPU time (3.4–5.1 ms), but pushes triangles to 5.8–7.3M and RHI to 5.5–7.7 ms — CPU + draw-call cuts (`OneCar`, `OneTank`, `TowerSkins`, Shipping) are still mandatory to hit 144–300 fps.
+- **Steady-state Desktop Lean SM6 (`ren-ed-lean.json`) vs. Mobile Forward (`ren-mobfwd.json`, `-es31 -d3d12`), both 100% 1080p Editor `-game`:**
+  | Scene | Desktop Lean SM6 (FPS / GPU / Draw / RHI / Tris) | Mobile Forward ES31 (FPS / GPU / Draw / RHI / Tris) | Winner |
+  |---|---:|---:|---|
+  | `redwater_wave` | 73* fps / **4.09 ms GPU** / 8.26 D / **3.38 RHI** / 2.37M tris | 28* fps / **3.42 ms GPU** / 17.89 D / 12.91 RHI / 5.91M tris | **Desktop Lean SM6** (RHI 3.8× faster!) |
+  | `crowd_700` | **97.3 fps** / **5.22 ms GPU** / **7.30 D** / **2.75 RHI** / 2.42M tris | 84.3 fps / **4.28 ms GPU** / 9.95 D / 7.70 RHI / 5.84M tris | **Desktop Lean SM6** (+13 fps, RHI 2.8× faster, 2.4× fewer tris!) |
+  | `merged_crowd` | **109.0 fps** / **6.65 ms GPU** / **8.10 D** / **3.17 RHI** / 2.86M tris | 102.8 fps / **5.06 ms GPU** / 8.11 D / 5.45 RHI / 7.29M tris | **Desktop Lean SM6** (+6.2 fps, RHI 1.7× faster, 2.5× fewer tris!) |
+  - *Verdict:* **Desktop Lean SM6 beats Mobile Forward in real FPS across all three scenes** (`97 vs 84`, `109 vs 103`) because it keeps Nanite/fewer triangles (2.4–2.9M vs 5.8–7.3M) and cuts RHI thread time by **2×–3×** (`2.75–3.38 ms` vs `5.45–12.91 ms`) while coming within 0.7–1.6 ms of Mobile GPU — with zero mobile shader/water/material rewrites! (*`redwater_wave` had cold-run shader/load spikes on both.)
+- **First 100%-res `perf-all` (`666b6891`, BEFORE `VsmTune`/`OccBuf2`/`LightShapes`/`PoolSleep`/`BuggyClean`!) baseline + CSV X-ray (`perf-all-162814-1`):**
+  - `merged_crowd`: **86.6 fps** (1% 30.3), Game 7.74, Draw 11.43, **GPU 10.11 ms** (down **2.1×** from `next`'s 21.4 ms even before `VsmTune`/`LightShapes`!), RHI 3.04, **519 DC, 313k tris**, 0 proxy rebuilds. Top X-ray passes: GPU TSR 1.63, ShadowDepths 1.32, Basepass 1.13, Prepass 0.76, ShadowProj 0.68, SSAO 0.51; RT `EventWait/Visibility` **3.76 ms**; GT `TickActors` 3.32, `EventWait` 3.76, `EndOfFrameUpdates` 0.90, `UI` 0.69.
+  - `towers_35`: **78.9 fps** (1% 26.9), Game 7.45, Draw 12.57, **GPU 10.13 ms**, RHI 3.40, **2,189 DC** (`BeginOcclusionTests` 823, `Basepass` 464, `Prepass` 389, `ShadowDepths` 329), **690k tris**. Top X-ray: RT `EventWait/Visibility` **3.36 ms**; GPU TSR 1.53, Basepass 1.14, ShadowDepths 1.01, NaniteBasePass 0.86, ShadowProj 0.74, `BeginOcclusionTests` 0.52.
+  - `crowd_700`: **91.4 fps** (1% 37.1), Game 8.79, Draw 10.63, **GPU 9.70 ms**, RHI 2.78, **1,831 DC** (`BeginOcclusionTests` 453, `Basepass` 438, `ShadowDepths` 350, `Prepass` 290, `RenderVelocities` 215), **488k tris**. Top X-ray: RT `EventWait/Visibility` **3.25 ms**; GT `TickActors` 3.84, `EndOfFrameUpdates` 1.54, `UI` 0.72, `EventWait/EndPhysics` max **43.6 ms** (91.6 ms in `merged_crowd`!); GPU TSR 1.58, ShadowDepths 1.55, Basepass 0.93, ShadowProj 0.92, `BeginOcclusionTests` 0.61. *(Measured during browser video + `MsMpEng` 118% CPU; newest `perf-all` adds `VsmTune` + `OccBuf2` + `LightShapes` + `LightTornado` + `PoolSleep` + `BuggyClean` on top!)*
 - **`L2_csm4_reuse` (`ShadowTurns`, CSM 4×2048 + depth reuse interval 3) wins across ALL THREE scenes:**
   - `merged_crowd`: **-9.20 to -9.74 ms GPU** | `crowd_700`: **-2.62 ms GPU** | `towers_35`: **-1.66 ms GPU, -3.55 ms Draw, -3.52 ± 1.52 ms Frame (60 → 82 fps), -138 DC**!
 - **Occlusion & Visibility (`ren-ab-towers_35` & `ren-half-towers_35`):**
@@ -234,7 +253,7 @@ Empty → full game (proves exactly where the 19.17 ms GPU comes from):
 
 # Big Cuts: Take It Away Completely, Then Replace It Cheaply
 
-*Updated 24 December 2026 (18:04) — **v0.6**: **TWO complete 100%-res put-back ladders (`cut-ab-merged` + `cut-ab-crowd700`) + `MeshDrawCommandStats` + screenshots**, **steady-state Mobile Forward (`ren-mobfwd.json`)**, **audited `ren-ab-towers_35` & `ren-half-towers_35`**, **`painted/merged1`**, **`cut-bare`**, **`cut-norender`**, **audited `ren-ab-merged_crowd` / `ren-more-merged_crowd` / `cr-shadow-700`**, `cr-scale`, `coast1`, and full sub-0.2 ms forensic dissection of `perf-all` `unreal_and_unnamed`. All numbers at **1920×1080, 100% internal resolution** on RTX 4060.*
+*Updated 24 December 2026 (18:22) — **v0.8**: **First 100%-res `perf-all` X-ray (`perf-all-162814-1`, `666b6891`, BEFORE `VsmTune`/`OccBuf2`/`LightBall`/`BuggyClean`/`PoolSleep`!)**, **TWO complete 100%-res put-back ladders (`cut-ab-merged` + `cut-ab-crowd700`) + `MeshDrawCommandStats` + screenshots**, **Desktop SM6 Lean (`ren-ed-lean.json`)**, **steady-state Mobile Forward (`ren-mobfwd.json`)**, **`ren-ab-towers_35` / `ren-half-towers_35` / `ren-ab-crowd_700`**, **`painted/merged1`**, **`cut-bare`**, **`cut-norender`**, **audited `ren-ab-merged_crowd` / `ren-more-merged_crowd` / `cr-shadow-700`**, `cr-scale`, `coast1`, and full sub-0.2 ms forensic dissection of `perf-all` `unreal_and_unnamed`. All numbers at **1920×1080, 100% internal resolution** on RTX 4060.*
 
 ## The Most Important Line (Plain Words)
 
@@ -256,7 +275,7 @@ Empty → full game (proves exactly where the 19.17 ms GPU comes from):
    - **Cliff #1 — Dynamic VSM Shadows (`+12.29 ms` GPU in `merged_crowd` = 65% of the card; `+3.41 ms` GPU + `-5.07 ms` Draw in `crowd_700`):** `cut_ism` proved **`10.14 ms` of `10.82 ms` `ShadowDepths` in `merged_crowd` is purely instanced weapons/surfers**!
      - **Stand-in A (keeps real dynamic VSM shadows!):** VSM Bias `0` + No Coarse Non-Nanite (`L5_vsm_normal` -> now `VsmTune` on `perf-all`) cuts **`-7.61 ms` GPU (`45 → 72 fps`, +60%)** on `merged_crowd` and `-1.22 ms` on `crowd_700` with almost no visible change!
      - **Stand-in B:** `WeaponShadows` soft ground ovals (`perf-all`) + `L2_csm4_reuse` (`-9.20 ms` GPU) / `L3_csm4_cached` (`38 → 70 fps`) attacks the entire **~10–12 ms** shadow cliff!
-   - **Cliff #2 — TSR 200% History + Post-Processing (`+3.31 ms` GPU in `merged_crowd`, `+3.44 ms` GPU in `crowd_700`):** `cut_aa` alone saves **`-2.93 to -3.03 ms` GPU** (`TSR -2.61 to -2.64 ms`). `TSR 100%` (`tsr100`) saves **`-1.04 ms` GPU / `-1.69 ms` Frame** almost invisibly (`merged1`); `C2_all_cheap` (CSM2+reuse+TAA+HZB+noAO+noBloom) hits **`45 → 98 fps` (`7.64 ms` GPU!)**; **Mobile Forward (`ren-mobfwd.json`) hits `3.4–5.1 ms` GPU (`198–292 fps` GPU!)**.
+   - **Cliff #2 — TSR 200% History + Post-Processing (`+3.31 ms` GPU in `merged_crowd`, `+3.44 ms` GPU in `crowd_700`):** `cut_aa` alone saves **`-2.93 to -3.03 ms` GPU** (`TSR -2.61 to -2.64 ms`). `TSR 100%` (`tsr100`) saves **`-1.04 ms` GPU / `-1.69 ms` Frame** almost invisibly (`merged1`); `C2_all_cheap` hits **`45 → 98 fps` (`7.64 ms` GPU!)**; **Desktop SM6 Lean (`ren-ed-lean.json`, pure CVars — CSM4+Cache + FXAA + no AO/Nanite!) ALREADY hits `4.09 / 5.22 / 6.65 ms` GPU (`150–244 fps` GPU!) with HALF the RHI cost (`2.75–3.38 ms`) of Mobile Forward (`5.45–12.91 ms`)!** And **Mobile Forward (`ren-mobfwd.json`) hits `3.4–5.1 ms` GPU (`198–292 fps` GPU!)**.
    - **Cliff #3 — Hardware Occlusion Query Stall on RenderThread:** In `towers_35` (`ren-ab-towers_35`), `OccNone` (`AllowOcclusionQueries 0 + InstanceCulling.OcclusionCull 1`) jumped **`76 → 111 fps` (+46%, `-4.09 ms` Frame, `-3.76 ms` Draw, `-826` DC!)** — BIGGER than turning ALL shadows off (`76 → 91 fps`)! And `r.NumBufferedOcclusionQueries 2` (`OccBuf2`, now ON in `perf-all`) saved **`-3.25 ms` Draw / `-3.19 ms` Frame** on `crowd_700` invisibly!
    - **Object Bombshells (`mesh-cut-ab-merged_560.csv` & `mesh-cut-ab-crowd700_710.csv`):**
      1. **`Sphere.Sphere` (960 tris) + `M_Puff` is the #1 mesh in BOTH `merged_crowd` (`984,000 tris` × 2 passes = `1.97M tris/frame`, `64%` BasePass, `97%` DepthPass!) AND `crowd_700` (`346,560 tris` × 2 = `693k tris/frame`)!** *(Caught & fixed UE5 non-HISM `ISMC` LOD0 trap in `LightShapes.cpp` `db930641`: `Ball(3)` 1,280 tris -> `Ball(1)` 80 tris = **12× fewer tris than stock Sphere, -1.80M tris/frame**!)*
@@ -327,13 +346,18 @@ Empty → full game (proves exactly where the 19.17 ms GPU comes from):
 | 13. **`Animation`** *(unnamed)* | **0.11 ms** | **0.12 ms** | **0.12 ms** | **WHO:** Single `ABuggyPawn::Driver` `USkeletalMeshComponent` (19.6k tris, running `AnimationParallelEvaluation` every frame). **FIX:** **`BuggyClean` (pushed in `06384a66`!)** enables URO + 30 Hz tick on the tiny 40 px driver! |
 | 14. **`buggy` + `minimap` + `animals` + `weapons` + `BatchUpdate` + `RenderAssetStreaming`** | **0.61 ms** | **0.61 ms** | **0.61 ms** | Small individual items (0.08–0.13 ms each); `RenderAssetStreaming` already cut 6× (0.52 → 0.08 ms) by `perf-all`. |
 
-### 2b. Where the Milliseconds Go on `perf-all` RenderThread (`Draw` — 7.62 to 8.93 ms)
+### 2b. Where the Milliseconds Go on `perf-all` RenderThread (`Draw` — NOW THE #1 BOTTLENECK AT 100% RES!)
 
-*Why `Draw` stayed `5.0–8.6 ms` under `ShowFlag.Rendering 0`:* `SceneRenderBuilder.cpp:891` skips `RenderNode.Function`, **but `SendAllEndOfFrameUpdates` RT commands (`UpdatePrimitiveTransforms`, `UpdateInstances`, `GPUScene`), `FRDGBuilder` setup/flush, and `Slate::DrawWindow_RenderThread` still run!**
-- `RenderOther` + `RenderThreadOther`: **2.55–2.95 ms** (scene primitive/instance ingestion for 6,278–6,925 updated instances/f!)
-- `EventWait/Visibility` + `InitViews_Scene`: **1.46–2.03 ms** (**`r.NumBufferedOcclusionQueries 2` cut `-3.25 ms` Draw in `cr-shadow-700` audited; `OccNone` cut `-3.76 ms` Draw & `-826` DC in `towers_35`!**)
-- `RDG_CollectResources` + `RDG` + `RDG_Execute`: **1.11–1.31 ms** (338 RDG passes, 310 buffers, 140 textures in UE5 Deferred!)
-- `RenderShadows` + `ShadowInitDynamic`: **0.74–0.83 ms** | `UpdatePrimitiveInstances` + `UpdateGPUScene`: **0.18–0.29 ms** | Pass recording + Slate: **0.62–0.66 ms**.
+**First 100%-res `perf-all` X-ray (`perf-all-162814-1`, `666b6891` — BEFORE `OccBuf2`, `VsmTune`, `LightBall` 80-tri, `TankStatic`, `BuggyClean`, `PoolSleep`):**
+- `merged_crowd`: ALREADY jumped **`46 → 86.6 fps`** (1% low `30.3`), GPU **`21.4 → 10.11 ms` (-53%, `ShadowDepths 1.32 ms`!)**, **RenderThread `11.43 ms` is NOW THE BOTTLENECK** (`EventWait/Visibility = 3.76 ms` [33%!], `RenderOther = 2.49 ms`, `Game = 7.74 ms`, `unreal_and_unnamed = 3.96 ms`)!
+- `towers_35`: **`78.9 fps`** (1% low `26.9`), GPU `10.13 ms`, **RenderThread `12.57 ms` is THE BOTTLENECK** (`EventWait/Visibility = 3.36 ms`, **`BeginOcclusionTests = 823.2` DCs [38% of all 2,189 DCs!]**, `RenderOther = 2.77 ms`, `Game = 7.45 ms`, `unreal_and_unnamed = 4.40 ms`)!
+- `crowd_700`: **`91.4 fps`** (1% low `37.1`), GPU `9.70 ms`, **RenderThread `10.63 ms` is THE BOTTLENECK** (`EventWait/Visibility = 3.25 ms`, `BeginOcclusionTests = 453.2` DCs, `RenderOther = 2.35 ms`, `Game = 8.79 ms` [non-wait `6.68 ms`: `EndOfFrameUpdates 1.54`, `UI 0.72`, `SyncBodies 0.39`, `Physics 0.31`, `WorldTickMisc+Deferred 0.34`, `Animation 0.12`])!
+
+*Why `Draw` stayed `5.0–8.6 ms` even under `ShowFlag.Rendering 0`:* `SceneRenderBuilder.cpp:891` skips `RenderNode.Function`, **but `SendAllEndOfFrameUpdates` RT commands (`UpdatePrimitiveTransforms`, `UpdateInstances`, `GPUScene`), `FRDGBuilder` setup/flush, and `Slate::DrawWindow_RenderThread` still run!**
+- `EventWait/Visibility` + `InitViews_Scene`: **3.50–3.96 ms** on `666b6891` (**`OccBuf2` & `OccNone` directly target this 3.25–3.76 ms stall!**)
+- `RenderOther` + `RenderThreadOther`: **3.18–3.60 ms** (scene primitive/instance ingestion for updated instances/f — `PoolSleep` + `TowerSkins` directly target this!)
+- `RDG_CollectResources` + `RDG` + `RDG_Execute`: **1.41–1.76 ms** (338 RDG passes, 310 buffers, 140 textures in UE5 Deferred!)
+- `RenderShadows` + `ShadowInitDynamic`: **0.84–1.01 ms** | `UpdatePrimitiveInstances` + `UpdateGPUScene`: **0.27–0.38 ms** | Pass recording + Slate: **0.65–0.75 ms**.
 
 ---
 
@@ -344,7 +368,7 @@ Empty → full game (proves exactly where the 19.17 ms GPU comes from):
 | Thing (Whole Approach or Block) | FPS now (`merged` / `700` / `towers` / `red`) | FPS without it (Q1, real card) | Cheapest Stand-In (Q2) | FPS with Stand-In | What You'd Notice | Notes / Stacking |
 |---|---|---|---|---|---|---|
 | **1. Whole 3D Renderer OFF (`ShowFlag.Rendering 0` — Ceiling)** | 46–50 / 74–83 / 76 / 95 | **`merged`: `50 → 148` med (`108.5` avg), GPU `0.41 ms`**; **`700`: `74 → 117` med (`94.0` avg), GPU `0.53 ms`**; **`red`: `95 → 162.4` (+70%), GPU `0.32 ms`** (`cut-norender`, `cut-ab-*`); **`cut-bare`**: `143.3 / 101.6 / — / 145.3 fps` | `perf-all` + `BuggyClean` + `HudCache` + `AsyncEof` + 1-mesh towers | *queued* (`res-perf-ceil-abba` w/ `CeilWall1`) | Blank 3D viewport (diagnostic ceiling) | **Proves Wall #1:** GPU cuts alone hit this CPU/RT ceiling unless paired with `perf-all` + `unreal_and_unnamed` fixes! |
-| **2. Whole Renderer Approach: Mobile Forward (`ren-mobfwd.json` steady-state)** | 46 / 83 / — / 95 | **GPU drops 3×–4×:** `merged` **`21.4 → 5.06 ms` (`198 fps` GPU, -76%!)**; `700` **`11.6 → 4.28 ms` (`233 fps` GPU, -63%!)**; `red` **`10.1 → 3.42 ms` (`292 fps` GPU, -66%!)** | Mobile Forward / Desktop Forward renderer (CSM, no Nanite, no Deferred GBuffer, simpler shaders) | **`102.8 fps` (`merged`) / `84.3 fps` (`700`)** right now — **100% CPU/RT/RHI-capped (`G 8.8–11.2, D 8.1–9.9, RHI 5.5–7.7 ms`)!** | Simpler lighting/water/shadows (needs material pass + picture check) | **Massive architectural proof:** Switching renderer slashes GPU to 3.4–5.1 ms at 100% 1080p — proving **Wall #1 (CPU/RT/RHI/DrawCalls)** is the ultimate gate to 200+ fps! |
+| **2. Whole Renderer Approach: Desktop SM6 Lean (`ren-ed-lean`) vs Mobile Forward (`ren-mobfwd`)** | 46 / 83 / — / 95 | **Mobile Forward (`ren-mobfwd`):** GPU **`5.06 ms` (`merged`, -76%) / `4.28 ms` (`700`, -63%) / `3.42 ms` (`red`, -66%)**, but RHI **`5.5–12.9 ms`** (no Nanite, 5.8–7.3M tris). **Desktop SM6 Lean (`ren-ed-lean` — pure CVars, NO engine rewrite!):** GPU **`6.65 ms` (`merged`) / `5.22 ms` (`700`) / `4.09 ms` (`red`)** with RHI **`2.75–3.38 ms` (2×–4× lower RHI!)** | **Desktop SM6 Lean** (CSM4+Cache/Reuse + FXAA/TAA + no AO + keep Software VRS ON + `WeaponShadows` + `LightBall` 80-tri) | **`ren-ed-lean`: `109.0 fps` (`merged`, 1% low `31.2`) / `97.3 fps` (`700`, 1% low `23.3`)**; **`ren-mobfwd`: `102.8` / `84.3 fps`** — BOTH **100% CPU/RT-capped!** | Desktop SM6 Lean keeps SingleLayerWater & desktop materials; Mobile Forward needs material pass | **GAME-CHANGING PROOF:** We do **NOT** need a Mobile Forward rewrite to hit **4–6 ms GPU at 100% 1080p** — pure Desktop SM6 CVars (`ren-ed-lean`) ALREADY reach `4.1–6.7 ms` GPU with HALF the RHI time, and keeping Software VRS ON + `WeaponShadows` pushes GPU even lower (~4–5 ms)! **Wall #1 (CPU/RT) is the true gate to 200+ fps!** |
 | **3. Instanced Static Meshes All Off (`ShowFlag.InstancedStaticMeshes 0`)** | 50 / 74–78 / — / — | **`merged`: `50 → 142 fps` (+184%, `-12.89 ms` GPU, `SD -10.14 ms`, `-347` DC!)** (`cut-ab-merged`); **`700`: `74 → 96 fps` (+30%, `-1.88 to -2.12 ms` GPU, `-363` DC)** (`cut-ab-crowd700`, `cr-shadow-700`) | Keep all models; cut only their **VSM shadows** (#5) & **960-tri Puff/Ball spheres -> 80-tri `LightBall`** (`db930641`) | See #5 & Objects #1 | All surfers, weapons, puffs & plants vanish (see `cut-ab-merged_cut_ism.png` & `cut-ab-crowd700_cut_ism.png`) | Proves **`10.14 ms` of `10.82 ms` `ShadowDepths` in `merged_crowd` comes purely from ISMs**, while in `crowd_700` all 700 surfers+weapons+plants are only `1.88 ms` GPU! |
 | **4. Render Resolution / Fill Rate (`100% → 75% / 67% / 50% / 25%`)** | 46–50 / 74–83 / — / 95 | **`merged` 50%:** `50 → 140 fps` (+179%, `-12.45 ms` GPU); **`merged` 25%:** GPU `21.35 → 6.22 ms` (`-15.13 ms` / -71%!); **`700` 50%:** `74 → 96 fps` (+31%, `-4.71 ms` GPU); **`merged` 67%:** `-6.83 ms` GPU (`merged1`) | **75% internal scale + TSR 100% (`inside75`)**: `merged` **`-5.54 ms` GPU / `-5.68 ms` Frame** (`merged1`), Coast **`-2.67 ms` GPU** (`coast1`) | **75%: 80 / 101 / — / 114 fps** (`TOGETHER.md`) | 75% slightly softens thin edges & fine ground paint while driving; 50% visibly softer | Proves **71% of `merged_crowd` GPU (`15.1 ms`) is pixel/VSM-page fill**. |
 | **5. Dynamic Shadows (VSM on Non-Nanite Weapons/Towers/Surfers)** | 45–50 / 74–78 / 76–77 / 95 | **`merged`: `50 → 112 fps` (+124%, `-10.79 to -11.89 ms` GPU, `-204` to `-235` DC)**; **`700`: `74 → 98 fps` (+33%, `-3.05 to -3.48 ms` GPU, `-5.07 to -10.36 ms` Draw, `-430` DC)**; **`towers`: `77 → 132 fps` (+71%, `-3.51 ms` frame, `-304` DC)** (`ren-half-towers_35`); **`coast`: `-2.50 ms` GPU** | **A (keeps real VSM!):** `VsmTune` / `L5_vsm_normal` (VSM bias `0` + no coarse non-Nanite, ON in `perf-all`). **B:** `WeaponShadows` soft ground ovals (`perf-all`) + `L2_csm4_reuse` / `L3_csm4_cached` | **`L5_vsm_normal` (`merged`): `45 → 72 fps` (+60%, `-7.61 ms` GPU, `-7.82 ms` frame)**; **`shadow_soft`: `-5.30 ms` GPU** (`merged1`); **`L2_csm4_reuse`: `-9.20 ms` GPU**; **`L3_csm4_cached`: `38 → 70 fps`**; **`towers` CSM4+reuse: `76 → 88 fps` (`-1.54 ms` GPU)** | `VsmTune` keeps real VSM shadows (nearly invisible in PNG pair); `WeaponShadows` gives soft ovals under flying weapons | **#1 single graphics cut!** Adds **`+12.29 ms` GPU** in `merged_crowd` and **`+3.41 ms` GPU + `+5.22 ms` Draw** in `crowd_700`. |
