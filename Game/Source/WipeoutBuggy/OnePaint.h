@@ -1,0 +1,23 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+class UWorld;
+
+/**
+ * Pieces that wear one shared paint instead of many, so they need far fewer drawing orders. Tools/build_one_paint.py makes them.
+ * The pieces they replace stay in the game, so the F1 menu and the speed test can switch between the two while playing.
+ */
+struct FOnePaint
+{
+	enum EWhat : uint8 { Car, Plants, Tank, Ground, Count };
+
+	/** Switches one group in every game world that's open. Does nothing, and says so once, if its pieces were never built. */
+	static void Set(EWhat What, bool bOn);
+	static bool IsOn(EWhat What) { return bIsOn[What]; }
+	/** For whatever was made or changed since the last time: a new round, a new car. Call it after a car put its model on. */
+	static void Refresh(UWorld* World);
+
+private:
+	static inline bool bIsOn[Count] = {};
+};
