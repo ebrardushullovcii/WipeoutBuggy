@@ -103,6 +103,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	Var("ColorFmt", TEXT("Scene color precision"), TEXT("r.SceneColorFormat"), { { TEXT("32-bit (High)"), 3.f } });
 	Var("ShadowMode", TEXT("Shadow map kind"), TEXT("r.Shadow.Virtual.Enable"), { { TEXT("Cascaded (CSM)"), 0.f } });
 	Var("ShadowProj", TEXT("VSM shadow projection"), TEXT("r.Shadow.Virtual.ProjectionMethodDirectional"), { { TEXT("PCSS (1)"), 1.f } });
+	Var("VsmPcss", TEXT("VSM tuned (PCSS + bias 0)"), TEXT("r.Shadow.Virtual.ProjectionMethodDirectional=1|r.Shadow.Virtual.PCSS.SampleCountDirectional=8|r.Shadow.Virtual.ResolutionLodBiasDirectional=0|r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving=0|r.Shadow.RadiusThreshold=0.03"), { { TEXT("On"), 1.f } });
+	Var("Csm3", TEXT("Cascaded shadows (3x2048)"), TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=3|r.Shadow.MaxCSMResolution=2048|r.Shadow.DistanceScale=0.85|r.Shadow.RadiusThreshold=0.03"), { { TEXT("On"), 1.f } });
 	Var("ShadowSharp", TEXT("How sharp shadows are"), TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional|r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving"), { { TEXT("A bit softer (-1)"), -1.f }, { TEXT("Softer (-0.5)"), -0.5f }, { TEXT("As in High (0)"), 0.f }, { TEXT("Medium (0.5)"), 0.5f } });
 	Var("ShadowEdge", TEXT("Soft edges of shadows"), TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"), { { TEXT("Half the work (4)"), 4.f }, { TEXT("Hard edges (0)"), 0.f } });
 	Var("ShadowRay", TEXT("Shadow ray steps"), TEXT("r.Shadow.Virtual.SMRT.SamplesPerRayDirectional"), { { TEXT("Half (2)"), 2.f } });
@@ -127,6 +129,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	Var("NaniteEdge", TEXT("Nanite triangle size"), TEXT("r.Nanite.MaxPixelsPerEdge"), { { TEXT("2 px"), 2.f }, { TEXT("4 px"), 4.f } });
 	Var("GpuPart", TEXT("GPU particle simulation"), TEXT("r.GPUParticle.Simulate"), { { TEXT("Off"), 0.f } });
 	Var("SkinCache", TEXT("GPU skin cache"), TEXT("r.SkinCache.Mode"), { { TEXT("Off"), 0.f } });
+	Var("Aniso", TEXT("Anisotropic material pass"), TEXT("r.AnisotropicMaterials"), { { TEXT("Off"), 0.f } });
 	Var("TransVol", TEXT("Translucency light volume"), TEXT("r.TranslucencyLightingVolume.Dim"), { { TEXT("Medium (32)"), 32.f }, { TEXT("Low (24)"), 24.f } });
 	Var("TransBlur", TEXT("Translucency light blur"), TEXT("r.TranslucencyLightingVolume.Blur"), { { TEXT("Off"), 0.f } });
 	Var("SeeThrough", TEXT("Splashes, smoke and glass drawn at"), TEXT("r.SeparateTranslucencyScreenPercentage"), { { TEXT("75% size"), 75.f }, { TEXT("50% size"), 50.f } });
@@ -150,10 +153,12 @@ void FSpeedSwitches::Set(FSpeedSwitch& Switch, int32 Choice)
 	if (Switch.Now == Choice) return;
 	Switch.Now = Choice;
 	if (Switch.Apply) { Switch.Apply(Switch.Choices[Choice].Value); return; }
-	TArray<FString> Names;
-	FString(Switch.Vars).ParseIntoArray(Names, TEXT("|"));
-	for (const FString& Name : Names)
+	TArray<FString> Entries;
+	FString(Switch.Vars).ParseIntoArray(Entries, TEXT("|"));
+	for (const FString& Entry : Entries)
 	{
+		FString Name = Entry, Fixed;
+		const bool bFixed = Entry.Split(TEXT("="), &Name, &Fixed);
 		IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(*Name);
 		if (!V) { UE_LOG(LogTemp, Warning, TEXT("Speed: this Unreal has no %s"), *Name); continue; }
 		// The picture settings write the same ones, so ours lies on top and comes off again.
@@ -166,7 +171,7 @@ void FSpeedSwitches::Set(FSpeedSwitch& Switch, int32 Choice)
 			FString Old;
 			if (Usual.RemoveAndCopyValue(Name, Old) && V->GetString() != Old) V->Set(*Old, ECVF_SetByCode, "WipeoutSpeed");
 		}
-		else V->Set(*FString::SanitizeFloat(Switch.Choices[Choice].Value, 0), ECVF_SetByCode, "WipeoutSpeed");
+		else V->Set(bFixed ? *Fixed : *FString::SanitizeFloat(Switch.Choices[Choice].Value, 0), ECVF_SetByCode, "WipeoutSpeed");
 	}
 }
 
