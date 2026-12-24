@@ -50,7 +50,7 @@ public:
 	void Setup(AActor* InOwner) { Owner = InOwner; }
 	void Clear();
 	/** Whether the graphics card has everything for this mesh. Until then Unreal draws it in a plain grey that can't move its parts, so the tower has to wait with single parts. */
-	bool Ready(const FLook* Look);
+	bool Ready(const FLook* Look, int32 Lod);
 	/** Room for one tower, or none while its mesh isn't ready. Its parts stay hidden until Show. */
 	int32 Open(const FLook* Look, int32 Lod, const FVector& Where);
 	void Close(int32& Row);
@@ -80,6 +80,7 @@ private:
 
 	int32 FindShown(const FLook* Look, int32 Lod);
 	void Place(FRow& Row, int32 Index);
+	void TakeOut(FRow& Row);
 	void Touch(FRow& Row);
 	static bool MovedSince(const FRow& Row);
 	UMaterialInterface* Wired(UMaterialInterface* Paint);
@@ -88,6 +89,8 @@ private:
 
 	TWeakObjectPtr<AActor> Owner;
 	TArray<FRow> Rows;
+	/** What the picture holds, two lines per row. */
+	TArray<FVector4f> Lines;
 	TArray<FShown> Meshes;
 	TMap<TWeakObjectPtr<UMaterialInterface>, TStrongObjectPtr<UMaterialInstanceDynamic>> Paints;
 	TStrongObjectPtr<UTexture2D> Poses;

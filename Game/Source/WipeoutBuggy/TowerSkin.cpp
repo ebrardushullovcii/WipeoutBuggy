@@ -142,41 +142,43 @@ int32 FTowerSkin::FindShown(const FLook* Look, int32 Lod)
 	Comp->SetUsingAbsoluteScale(true);
 	Comp->SetupAttachment(On->GetRootComponent());
 	Comp->SetWorldTransform(FTransform::Identity);
+	Comp->SetVisibility(false);
 	Comp->RegisterComponent();
 	Comp->PrecachePSOs();
 	return Meshes.Add({ Look, Lod, Comp });
 }
 
-bool FTowerSkin::Ready(const FLook* Look)
+bool FTowerSkin::Ready(const FLook* Look, int32 Lod)
 {
-	bool bReady = Look != nullptr;
-	for (int32 Lod = 0; Look && Lod < 4; ++Lod)
-	{
-		const int32 Idx = FindShown(Look, Lod);
-		if (Idx == INDEX_NONE || Meshes[Idx].Mesh->IsPSOPrecaching()) bReady = false;
-	}
-	return bReady;
+	// All its versions wear the same materials, so when the graphics card is ready for one, it is for all.
+	const int32 Idx = Look ? FindShown(Look, Lod) : INDEX_NONE;
+	return Idx != INDEX_NONE && !Meshes[Idx].Mesh->IsPSOPrecaching();
+}
+
+void FTowerSkin::TakeOut(FRow& Row)
+{
+	UInstancedStaticMeshComponent* Comp = Meshes.IsValidIndex(Row.Comp) ? Meshes[Row.Comp].Mesh.Get() : nullptr;
+	if (Comp && Comp->IsValidId(Row.Id)) Comp->RemoveInstanceById(Row.Id);
+	if (Comp && Comp->GetInstanceCount() == 0) Comp->SetVisibility(false);
+	Row.Id = FPrimitiveInstanceId();
 }
 
 void FTowerSkin::Place(FRow& Row, int32 Index)
 {
 	const int32 Want = FindShown(Row.Look, Row.Lod);
-	if (Row.Comp != INDEX_NONE && Row.Comp != Want)
-	{
-		if (UInstancedStaticMeshComponent* Old = Meshes[Row.Comp].Mesh.Get()) if (Old->IsValidId(Row.Id)) Old->RemoveInstanceById(Row.Id);
-		Row.Id = FPrimitiveInstanceId();
-	}
+	if (Row.Comp != INDEX_NONE && Row.Comp != Want) TakeOut(Row);
 	Row.Comp = Want;
 	if (Want == INDEX_NONE) return;
 	UInstancedStaticMeshComponent* Comp = Meshes[Want].Mesh.Get();
 	if (Comp->IsValidId(Row.Id)) { Comp->UpdateInstanceTransformById(Row.Id, FTransform(Row.Anchor), false, true); return; }
+	if (!Comp->IsVisible()) Comp->SetVisibility(true);
 	Row.Id = Comp->AddInstanceById(FTransform(Row.Anchor), false);
 	Comp->SetCustomDataValueById(Row.Id, 0, float(Index));
 }
 
 int32 FTowerSkin::Open(const FLook* Look, int32 Lod, const FVector& Where)
 {
-	if (!Ready(Look)) return INDEX_NONE;
+	if (!Ready(Look, Lod)) return INDEX_NONE;
 	int32 Index = Rows.IndexOfByPredicate([](const FRow& R) { return !R.Look; });
 	if (Index == INDEX_NONE)
 	{
@@ -201,7 +203,7 @@ void FTowerSkin::Close(int32& Index)
 	if (Rows.IsValidIndex(Index) && Rows[Index].Look)
 	{
 		FRow& Row = Rows[Index];
-		if (Meshes.IsValidIndex(Row.Comp)) if (UInstancedStaticMeshComponent* Comp = Meshes[Row.Comp].Mesh.Get()) if (Comp->IsValidId(Row.Id)) Comp->RemoveInstanceById(Row.Id);
+		TakeOut(Row);
 		Row = FRow();
 	}
 	Index = INDEX_NONE;
@@ -302,9 +304,7 @@ void FTowerSkin::EndFrame()
 	UTexture2D* Tex = Num > 0 ? Picture() : nullptr;
 	if (!Tex || !Tex->GetResource()) return;
 
-	FVector4f* Data = static_cast<FVector4f*>(FMemory::Malloc(sizeof(FVector4f) * SkinWide * 2 * Num));
-	FUpdateTextureRegion2D* Regions = new FUpdateTextureRegion2D[Num];
-	int32 Line = 0;
+	int32 First = MAX_int32, Last = 0, Wide = 0;
 	for (int32 Index = 0; Index < Rows.Num(); ++Index)
 	{
 		FRow& Row = Rows[Index];
@@ -317,19 +317,24 @@ void FTowerSkin::EndFrame()
 				if (FVector::DistSquared(P.At, Row.Anchor) > FMath::Square(4000.0)) { Row.Anchor = P.At; Place(Row, Index); }
 				break;
 			}
+		if (Lines.Num() < (Index + 1) * 2 * SkinWide) Lines.SetNumZeroed((Index + 1) * 2 * SkinWide);
 		for (int32 Side = 0; Side < 2; ++Side)
 		{
-			const TArray<FPlace>& Places = Side ? Row.Before : Row.Now;
-			FVector4f* To = Data + (Line * 2 + Side) * SkinWide;
-			for (const FPlace& P : Places)
+			FVector4f* To = &Lines[(Index * 2 + Side) * SkinWide];
+			for (const FPlace& P : Side ? Row.Before : Row.Now)
 			{
 				const FVector3f At = (P.X.IsZero() && P.Y.IsZero()) ? FVector3f::ZeroVector : FVector3f(P.At - Row.Anchor);
 				*To++ = FVector4f(P.X, At.X); *To++ = FVector4f(P.Y, At.Y); *To++ = FVector4f(P.Z, At.Z);
 			}
 		}
-		Regions[Line] = FUpdateTextureRegion2D(0, Index * 2, 0, Line * 2, Row.Look->Num * 3, 2);
-		++Line;
+		First = FMath::Min(First, Index);
+		Last = FMath::Max(Last, Index);
+		Wide = FMath::Max(Wide, Row.Look->Num * 3);
 	}
-	Tex->UpdateTextureRegions(0, Line, Regions, SkinWide * sizeof(FVector4f), sizeof(FVector4f), reinterpret_cast<uint8*>(Data),
-		[](uint8* Bytes, const FUpdateTextureRegion2D* Areas) { FMemory::Free(Bytes); delete[] Areas; });
+	// Everything between the first and the last tower that moved goes over in one piece. That beats sending each tower by itself.
+	const int32 Tall = (Last - First + 1) * 2;
+	FVector4f* Data = static_cast<FVector4f*>(FMemory::Malloc(sizeof(FVector4f) * Wide * Tall));
+	for (int32 Line = 0; Line < Tall; ++Line) FMemory::Memcpy(Data + Line * Wide, &Lines[(First * 2 + Line) * SkinWide], sizeof(FVector4f) * Wide);
+	Tex->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, First * 2, 0, 0, Wide, Tall), Wide * sizeof(FVector4f), sizeof(FVector4f), reinterpret_cast<uint8*>(Data),
+		[](uint8* Bytes, const FUpdateTextureRegion2D* Area) { FMemory::Free(Bytes); delete Area; });
 }

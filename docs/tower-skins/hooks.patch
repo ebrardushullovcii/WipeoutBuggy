@@ -204,7 +204,7 @@ index 89a3247a..3b02a622 100644
  			[] { return FTowerArt::bThrottleFar; },
  			[](bool b)
 diff --git a/Game/Source/WipeoutBuggy/TowerActor.cpp b/Game/Source/WipeoutBuggy/TowerActor.cpp
-index c1155688..0168ce03 100644
+index c1155688..fdcbf167 100644
 --- a/Game/Source/WipeoutBuggy/TowerActor.cpp
 +++ b/Game/Source/WipeoutBuggy/TowerActor.cpp
 @@ -263,6 +263,30 @@ void ATowerActor::ReleaseArtHandles()
@@ -250,7 +250,7 @@ index c1155688..0168ce03 100644
  {
  	if (!bInstanced || bVisualHidden || !Round) return;
  	const int32 NewLod = FTowerArt::PickLod(DistCm, CurrentLod, LodDistScale);
-+	if (SkinWaits && Round->TowerVisuals().Skin.Ready(static_cast<const FTowerSkin::FLook*>(SkinWaits))) { SkinWaits = nullptr; RefreshSkin(); }
++	if (SkinWaits && Round->TowerVisuals().Skin.Ready(static_cast<const FTowerSkin::FLook*>(SkinWaits), SkinLod)) { SkinWaits = nullptr; RefreshSkin(); }
 +	if (SkinRow != INDEX_NONE)
 +	{
 +		// One more version than the single parts have, for towers more than 120 m away.
