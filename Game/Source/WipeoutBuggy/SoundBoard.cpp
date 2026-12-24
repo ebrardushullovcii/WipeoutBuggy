@@ -219,7 +219,7 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		if (S.bLoop || S.bMusic || S.bAlways) Paths.Insert(S.Files, 0); else Paths.Append(S.Files);
 		All.Add(FName(*Name), MoveTemp(S));
 	}
-	VoicePool.Reset();
+	VoicePool.Reset(); VoicePlays.Reset();
 	if (bFast && Place && GEngine && GEngine->UseSound())
 	{
 		UWorld* SoundWorld = Place->GetWorld();
@@ -386,6 +386,10 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	{
 		if (UAudioComponent* Pooled = AcquireVoice())
 		{
+			// It may still be on the lists of what it played last. There it would count as one of those, and be faded out as one of them.
+			if (const FName* Was = VoicePlays.Find(Pooled)) if (FSound* Old = Find(*Was)) Old->Now.RemoveAll([Pooled](const TWeakObjectPtr<UAudioComponent>& V) { return V.Get() == Pooled; });
+			Voices.RemoveAll([Pooled](const FVoice& V) { return V.Sound.Get() == Pooled; });
+			VoicePlays.Add(Pooled, Name);
 			Pooled->SetSound(Wave);
 			Pooled->bAllowSpatialization = At != nullptr;
 			Pooled->AttenuationSettings = At ? Far.Get() : nullptr;
