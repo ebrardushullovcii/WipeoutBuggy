@@ -18,7 +18,7 @@ def finish(im,N=11,W=17,sat=1.22,m=27,like=None):
  x=np.asarray(C).astype(float)/255;al=x[...,3];rgb=x[...,:3];g=rgb.mean(-1,keepdims=True);rgb=np.clip(g+(rgb-g)*sat,0,1);rgb=np.clip((rgb-.5)*1.05+.515,0,1)
  navy=np.array([11,27,48])/255;white=np.array([1,.99,.95]);A=grow(al,W);N1=grow(al,N)[...,None]
  res=rgb*al[...,None]+(navy*N1+white*(1-N1))*(1-al[...,None]);return Image.fromarray(np.uint8(np.dstack([res,np.maximum(A,al)]).clip(0,1)*255),'RGBA')
-CUT={'car-hunter','crowd-carrier','small-surfer','board-giant','big-tuna','dj-coconut','pinchy','professor-puddle','lucky-lou','sir-floats','kevin-the-intern'} # cut off at the bottom: round those corners
+CUT={'car-hunter','crowd-carrier','small-surfer','board-giant','big-tuna','dj-coconut','pinchy','professor-puddle','lucky-lou','sir-floats','kevin-the-intern','brrnard','scaredy-crow','bella-forte','captain-jetlag','auntie-gravity'} # cut off at the bottom: round those corners
 def soften(im):
  a=np.asarray(im).copy();y,x=np.where(a[...,3]>40);y1=y.max();row=x[y>y1-4];l,r=row.min(),row.max();q=max(8,min(44,(r-l)//5));Y,X=np.mgrid[:a.shape[0],:a.shape[1]]
  for cx,s in((l+q,-1),(r-q,1)):

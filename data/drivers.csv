@@ -8,4 +8,9 @@ ProfessorPuddle,Professor Puddle,Duration,Add,0.12,Trails and tornadoes and pets
 TinaTorque,Tina Torque,DamageTaken,Add,-0.1,The car takes 10% less damage
 LuckyLou,Lucky Lou,Luck,Add,0.12,Rare loot is a bit more common
 SirFloats,Sir Floats,IgnoreFirstHit,Set,1,Ignores the first hit of every wave
-Kevin,Kevin the intern,Random,Set,1,Gets one of the other nine bonuses at random every round
+Kevin,Kevin the intern,Random,Set,1,Gets one of the others' bonuses at random every round
+Brrnard,Brrnard,HitSlow,Add,0.08,Everyone you hit walks 8% slower for 3 seconds
+ScaredyCrow,Scaredy Crow,Thorns,Add,0.08,Whoever hits the car gets a fright and loses 8% of their health
+BellaForte,Bella Forte,BoostRefill,Add,0.12,Boost fills 12% faster
+CaptainJetlag,Captain Jetlag,DamageAtTopSpeed,Add,0.12,Up to 12% more damage the faster you drive
+AuntieGravity,Auntie Gravity,AirDamage,Add,0.3,30% more damage in the air and shortly after landing

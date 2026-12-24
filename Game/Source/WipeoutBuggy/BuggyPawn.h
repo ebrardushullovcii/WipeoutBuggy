@@ -65,7 +65,12 @@ public:
 	/** A trick that makes the car faster without boost: 1.2 is 20% more top speed and push. 1 is as always. */
 	void SetPace(float To) { FScopeLock Lock(&Guard); Sim.Pace = To; }
 	/** What the map does to the car, once a frame. See MapForces.h. */
-	void SetPlace(const FMapForces& Is) { FScopeLock Lock(&Guard); Sim.Place = Is; }
+	void SetPlace(const FMapForces& Is);
+	/** The same map, felt by another car or with other numbers. In HomeCars.cpp, like SetPlace and SetThrough. */
+	void FeelHome();
+	/** What the map does to every car, before this one feels its own share of it. */
+	const FMapForces& GetMapForces() const { return MapSays; }
+	float GetThrough() const { return CornSays; }
 	/** Share of the usual gravity that counts in the air on this map. 1 everywhere but on the moon. */
 	float MapGravity() const { return Sim.Place.AirGravity; }
 	/** Moves the car, its speed and the camera along with it, without a cut. For coming back in on the other side of the moon. */
@@ -117,7 +122,7 @@ public:
 	/** The big tank: more seconds of boost, and every reward fills more of it. */
 	void SetBoostTank(float ExtraSeconds, float ExtraRefill) { FScopeLock Lock(&Guard); Sim.ExtraBoostSeconds = ExtraSeconds; Sim.BoostGain = 1.f + ExtraRefill; }
 	/** Something thick to drive through, like corn: the share of speed and push it leaves. 1 is nothing in the way. */
-	void SetThrough(float Share) { FScopeLock Lock(&Guard); Sim.Through = Share; }
+	void SetThrough(float Share);
 	UEngineSound* GetSound() const { return Sound; }
 	/** The round has music and a crowd, so the engine steps back there. */
 	float SoundScale = 1.f;
@@ -193,6 +198,8 @@ private:
 	void WatchForTrouble(float Dt);
 	void MoveParts(float Dt);
 	void WearShape();
+	FMapForces MapSays;
+	float CornSays = 1.f;
 	/** Leans everything visible of a bike about the line where it touches the ground. */
 	void Pose(USceneComponent* Part, FVector At, FQuat Turn, const FVector& Scale = FVector::OneVector) const;
 	void MakeEffects(float Dt);

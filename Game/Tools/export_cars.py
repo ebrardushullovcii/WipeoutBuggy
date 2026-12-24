@@ -19,6 +19,12 @@ CARS = {
     'Dragster': dict(collection='DRAGSTER', moving=r'Wheel_|Caliper_|Axle_|Spring_|ShockTop_|ShockRod_|Link_|Shaft_|Engine$|Blower$|SunHat$|Umbrella$|Rack_', points=r'Nose$|Pipe_|Smoke_|Umbrella_Tip$',
                      # The umbrella opens with shape keys, which the game doesn't have. So it comes in seven poses, and the game shows one at a time.
                      steps={'Umbrella': dict(Umbrella_1=dict(Open=.25, Halfway=.75), Umbrella_2=dict(Open=.5, Halfway=1), Umbrella_3=dict(Open=.75, Halfway=.75), Umbrella_Open=dict(Open=1), Umbrella_Blown=dict(Open=1, InsideOut=.5), Umbrella_InsideOut=dict(Open=1, InsideOut=1))}),
+    # The five at home on one map. One paint each, and every part has two lighter versions for the distance.
+    'SnowCat': dict(collection='SNOW CAT', moving=r'Wheel_|Head$|Tail$'),
+    'PopcornHarvester': dict(collection='POPCORN HARVESTER', moving=r'Wheel_|Reel$|Popcorn$'),
+    'RunawayPiano': dict(collection='RUNAWAY PIANO', moving=r'Wheel_|Lid$|Pendulum$'),
+    'LostLuggage': dict(collection='LOST LUGGAGE', moving=r'Wheel_|Lid$|Tag$'),
+    'FlyingSaucer': dict(collection='FLYING SAUCER', moving=r'Wheel_|Spoon$|TeaTag$'),
 }
 name, cache = sys.argv[sys.argv.index('--') + 1:][:2]
 car = CARS[name]; out = os.path.join(os.path.abspath(cache), 'cars', name); os.makedirs(out, exist_ok=True)
@@ -83,6 +89,16 @@ me.uv_layers.new(name='UVMap')
 for i, m in enumerate(looks): me.materials.append(m); me.polygons[i].material_index = i
 save('Look', [(me, None)], pictures=True); info['looks'] = [m.name for m in looks]
 info['body'] = save('Body', [(o.data, o.matrix_world) for o in meshes if o not in moving])
+# Lighter versions for the distance, where the car has them: <part>_LOD1 and _LOD2, built around the same middle as the part.
+light = {o.name: o for o in bpy.data.objects if o.type == 'MESH' and re.search(r'_LOD[12]$', o.name) and any(c.name.startswith(car.get('collection', '-') + ' LOD') for c in o.users_collection)}
+if light:
+    fixed = [o.name for o in meshes if o not in moving]
+    for k in '12':
+        for o in moving:
+            if o.name + '_LOD' + k in light: save(o.name + '_LOD' + k, [(light[o.name + '_LOD' + k].data, None)])
+        rest = [light[n + '_LOD' + k] for n in fixed if n + '_LOD' + k in light]
+        if rest: save('Body_LOD' + k, [(o.data, o.matrix_world) for o in rest])
+    print('CAR   lighter versions', len(light))
 json.dump(info, open(os.path.join(out, 'car.json'), 'w'), indent=1)
 print('CAR', name, len(moving), 'moving parts, body', info['body'])
 for k, v in info['parts'].items(): print('CAR  ', k, v['at'], v['turn'], v['parent'], v['faces'])

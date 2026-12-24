@@ -75,7 +75,7 @@ if ($Only -in 'all', 'cars', 'driver') {
 }
 if ($Only -in 'all', 'cars') {
   $jobs | ForEach-Object { Wait-Tool $_ }
-  $cars = [ordered]@{ MonsterTruck = 'monster-truck\monster-truck.blend'; Motorcycle = 'motorcycle\motorcycle.blend'; ShoppingCart = 'finds\shopping-cart.blend'; Lawnmower = 'lawnmower\lawnmower.blend'; BumperCar = 'bumper-car\bumper-car.blend'; SwanBoat = 'swan-boat\swan-boat.blend'; StretchLimo = 'stretch-limo\stretch-limo.blend'; Dragster = 'dragster\dragster.blend' }
+  $cars = [ordered]@{ MonsterTruck = 'monster-truck\monster-truck.blend'; Motorcycle = 'motorcycle\motorcycle.blend'; ShoppingCart = 'finds\shopping-cart.blend'; Lawnmower = 'lawnmower\lawnmower.blend'; BumperCar = 'bumper-car\bumper-car.blend'; SwanBoat = 'swan-boat\swan-boat.blend'; StretchLimo = 'stretch-limo\stretch-limo.blend'; Dragster = 'dragster\dragster.blend'; SnowCat = 'snow-cat\snow-cat.blend'; PopcornHarvester = 'popcorn-harvester\popcorn-harvester.blend'; RunawayPiano = 'runaway-piano\runaway-piano.blend'; LostLuggage = 'lost-luggage\lost-luggage.blend'; FlyingSaucer = 'flying-saucer\flying-saucer.blend' }
   foreach ($car in $cars.Keys) {
     Write-Host "Exporting $car from Blender..."
     Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art $cars[$car]), '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_cars.py'), '--', $car, $cache) "export-$car")
@@ -83,10 +83,10 @@ if ($Only -in 'all', 'cars') {
 }
 if ($Only -in 'all', 'drivers') {
   # Everybody but Nana. They all sit in the buggy the way she does.
-  $crew = [ordered]@{ CaptainCrumbs = 'captain-crumbs'; BigTuna = 'big-tuna'; DJCoconut = 'dj-coconut'; Pinchy = 'pinchy'; ProfessorPuddle = 'professor-puddle'; TinaTorque = 'tina-torque'; LuckyLou = 'lucky-lou'; SirFloats = 'sir-floats'; Kevin = 'kevin-the-intern' }
+  $crew = [ordered]@{ CaptainCrumbs = 'captain-crumbs'; BigTuna = 'big-tuna'; DJCoconut = 'dj-coconut'; Pinchy = 'pinchy'; ProfessorPuddle = 'professor-puddle'; TinaTorque = 'tina-torque'; LuckyLou = 'lucky-lou'; SirFloats = 'sir-floats'; Kevin = 'kevin-the-intern'; Brrnard = 'brrnard'; ScaredyCrow = 'scaredy-crow'; BellaForte = 'bella-forte'; CaptainJetlag = 'captain-jetlag'; AuntieGravity = 'auntie-gravity' }
   $out = Join-Path $cache 'drivers'
   if (Test-Path $out) { Remove-Item $out -Recurse -Force }
-  Write-Host 'Exporting nine drivers from Blender...'
+  Write-Host "Exporting $($crew.Count) drivers from Blender..."
   foreach ($who in $crew.Keys) {
     Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art "drivers\$($crew[$who])\$($crew[$who]).blend"), '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_art.py'), '--', "driver:$who", $cache) "export-$who")
   }

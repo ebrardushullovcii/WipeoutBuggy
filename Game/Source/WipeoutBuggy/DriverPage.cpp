@@ -37,13 +37,13 @@ namespace DriverPage
 			{
 				UProfile* F = G(); const FName Who = FChallenges::Everyone()[Nearly];
 				if (!F) return;
-				const bool bAdds = Who == "ProfessorPuddle" || Who == "Pinchy" || Who == "SirFloats";
+				const bool bAdds = Who == "ProfessorPuddle" || Who == "Pinchy" || Who == "SirFloats" || Who == "ScaredyCrow" || Who == "BellaForte" || Who == "CaptainJetlag" || Who == "Brrnard";
 				if (!bAdds) { Me->Say(TEXT("That one has to happen in a single round")); return; }
 				F->KeepCopy();
 				// Nothing counts before the map that brings the driver is open.
 				const bool bOpened = !FChallenges::IsKnown(Who, *F);
 				if (bOpened) F->Unlock("Map", FChallenges::MapFor(Who));
-				F->SetChallenge(Who, FChallenges::Need(Who) - (Who == "Pinchy" ? 3.f : 1.f)); F->Keep();
+				F->SetChallenge(Who, FChallenges::Need(Who) - (Who == "Pinchy" || Who == "BellaForte" || Who == "CaptainJetlag" ? 3.f : Who == "Brrnard" ? 40.f : 1.f)); F->Keep();
 				Me->Say(bOpened ? FString::Printf(TEXT("%s is open now, too. %s"), *FChallenges::MapOf(Who), *FChallenges::Text(Who)) : FChallenges::Text(Who));
 			});
 		P.Action(TEXT("Lock all drivers again"), [G, R] { if (UProfile* F = G()) { F->KeepCopy(); F->LockDrivers(); } if (ARoundGame* X = R()) X->SwapDriver("NanaNitro"); }, [G] { const UProfile* F = G(); int32 N = 0; if (F) for (const FName D : FChallenges::Everyone()) N += F->CanUse("Driver", D); return FString::Printf(TEXT("%d of %d are yours"), N, FChallenges::Everyone().Num()); });

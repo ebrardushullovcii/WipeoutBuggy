@@ -8,6 +8,7 @@
 #include "Crowd.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "HomeCars.h"
 #include "MapActors.h"
 #include "NewCarLooks.h"
 #include "PropArt.h"
@@ -700,7 +701,7 @@ private:
 
 const TCHAR* FNewCarTrick::TitleOf(FName Kind)
 {
-	return Kind == "FreshCut" ? TEXT("Fresh cut") : Kind == "DingDing" ? TEXT("Ding ding") : Kind == "UglyTakeoff" ? TEXT("Ugly takeoff") : Kind == "ParasolBrake" ? TEXT("Parasol brake") : Kind == "RedCarpet" ? TEXT("Red carpet") : TEXT("");
+	return Kind == "FreshCut" ? TEXT("Fresh cut") : Kind == "DingDing" ? TEXT("Ding ding") : Kind == "UglyTakeoff" ? TEXT("Ugly takeoff") : Kind == "ParasolBrake" ? TEXT("Parasol brake") : Kind == "RedCarpet" ? TEXT("Red carpet") : FHomeCars::TitleOf(Kind);
 }
 
 TSharedPtr<FNewCarTrick> FNewCarTrick::Make(FName Kind)
@@ -710,6 +711,6 @@ TSharedPtr<FNewCarTrick> FNewCarTrick::Make(FName Kind)
 	if (Kind == "UglyTakeoff") return MakeShared<FUglyTakeoff>();
 	if (Kind == "ParasolBrake") return MakeShared<FParasolBrake>();
 	if (Kind == "RedCarpet") return MakeShared<FRedCarpet>();
-	return nullptr;
+	return FHomeCars::MakeTrick(Kind);
 }
 #endif
