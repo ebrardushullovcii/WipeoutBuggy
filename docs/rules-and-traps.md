@@ -40,6 +40,7 @@ These add to [AGENTS.md](../AGENTS.md#leave-the-computers-tidy).
 - **Never set the car's velocity directly.** Use `LaunchFrom`, `PlaceAt`, `AddBoost` and `Recover`.
 - **Never edit `Content` or `ArtCache` by hand.** The import rebuilds them.
 - **Walls built in separate runs leave holes where they meet.** Abandon Ship's outer wall had four of 2 to 3.7 m, where the road's wall ends and a shortcut's begins, and rivals drove out through them. They're closed with invisible walls in `data/map_guards.csv`, which works for race courses too. In the picture they're still open, until `walls()` in `art/race-ship/source/rooms.py` joins the ends.
+- **A rounded rim is a ramp, not a wall.** Down the Drain's aqueduct has rims that rise 1.8 m in a curve, and a car that drifted onto one was thrown up to 8 m high and over the side, 18 m down. The landing before it also narrows from 34 m to 13 m on each side, so cars drove off beside it. In 40 races 7 cars left the course there, and with four invisible walls in `data/map_guards.csv` none did in the next 40. Where a car must not leave, build an upright wall.
 - **Slow rivals miss jumps.** Whoever drives at 80% to be fair lands in the gap. So `RaceHunt.cpp` gives everybody a full run-up from 45 m before a jump, and no more than that, or they fly past the next bend.
 - **If the driving changes in `BuggyTuning.h`,** change the 65% level in `data` too. `node sim/load.mjs` complains when they disagree.
 - **Sounds with a `VersionPer`** in `sounds.csv` have one version per thing, so don't pick them at random.

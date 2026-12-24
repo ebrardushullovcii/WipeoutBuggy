@@ -23,3 +23,7 @@ AbandonShip_Wall_01,AbandonShip,Wall,106.9,22.8,101.4,24.4,0.8,32.2,36.7
 AbandonShip_Wall_02,AbandonShip,Wall,236.9,23.9,232.3,22.8,0.8,31.1,35.6
 AbandonShip_Wall_03,AbandonShip,Wall,336.2,-232.9,340.6,-233.8,0.8,28.7,33.2
 AbandonShip_Wall_04,AbandonShip,Wall,205.1,-234.5,210.9,-232.8,0.8,28.9,33.4
+DownTheDrain_Aqueduct_01,DownTheDrain,Aqueduct,773.4,119.3,848.4,197.0,0.8,40.5,48.3
+DownTheDrain_Aqueduct_02,DownTheDrain,Aqueduct,834.3,210.6,759.3,132.9,0.8,40.5,48.3
+DownTheDrain_Aqueduct_03,DownTheDrain,Aqueduct,766.5,77.3,773.4,119.3,0.8,42.0,48.3
+DownTheDrain_Aqueduct_04,DownTheDrain,Aqueduct,759.3,132.9,717.6,124.5,0.8,42.0,48.3
