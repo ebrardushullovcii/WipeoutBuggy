@@ -193,7 +193,7 @@ void SMenuScreens::Buttons(FPainter& P)
 	const FVector2f L(96, 132);
 	P.Text(TEXT("KEYBOARD"), L + FVector2f(638, 28), EFont::ExtraBold, 26, Cream, EAlign::Center);
 	P.Text(TEXT("GAMEPAD"), L + FVector2f(882, 28), EFont::ExtraBold, 26, Cream, EAlign::Center);
-	const float Row = 690.f / (int32)EAct::Count;
+	const float Row = 750.f / (int32)EAct::Count;
 	for (int32 a = 0; a < (int32)EAct::Count; ++a)
 	{
 		const FVector2f R = L + FVector2f(28, 68 + a * Row);
@@ -290,7 +290,8 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 		FSlateDrawElement::MakeBox(P.Out, ++P.Layer, P.Geo.ToPaintGeometry(Size, FSlateLayoutTransform(Box)), View.Get(), ESlateDrawEffect::None, FLinearColor(Light, Light, Light));
 		if (Key == "bright" && V > 100) P.Fill(Box, Size, FLinearColor(1, 1, 1, (V - 100) / 180.f));
 		const float K = Key == "hud" ? V / 100.f : 1.f;
-		if (Key != "ctr" && Key != "count")
+		if (Key == "signs" && V == 0) P.Piece(TEXT("life-ring-6"), Box + FVector2f(12, 386 - 12 - 54), { 54, 54 });
+		else if (Key != "ctr" && Key != "count")
 		{
 			P.Plate(EPlate::Red, Box + FVector2f(16, 16), FVector2f(118, 48) * K); P.Text(TEXT("WAVE 4"), Box + FVector2f(16 + 59 * K, 16 + 11 * K), EFont::Sign, 19 * K, Cream, EAlign::Center);
 			P.Bar(Box + FVector2f(342 - 90 * K, 22), FVector2f(180, 26) * K, .84f, Water, 7);
@@ -335,7 +336,7 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 		else
 		{
 			const float V = Key == "vib" && !FGameSettings::Live.bCalm ? S.Num("vib") * .07f : 0.f;
-			PadPicture(P, Box + FVector2f(92 + V * FMath::Sin(Now * 70.0), 20 + V * .5f * FMath::Cos(Now * 63.0)), 500, Key == "gas" ? TEXT("rt") : Key == "boost" ? TEXT("a") : nullptr);
+			PadPicture(P, Box + FVector2f(92 + V * FMath::Sin(Now * 70.0), 20 + V * .5f * FMath::Cos(Now * 63.0)), 500, Key == "gas" ? TEXT("rt") : Key == "cam" ? TEXT("d") : Key.ToString().StartsWith(TEXT("cam")) ? TEXT("rs") : Key == "boost" ? TEXT("a") : nullptr);
 		}
 	}
 	else

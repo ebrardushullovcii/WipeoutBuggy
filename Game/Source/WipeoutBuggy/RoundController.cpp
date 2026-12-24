@@ -94,6 +94,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 	const bool bDown = Args.Event == IE_Pressed || Args.Event == IE_DoubleClick;
 	if (bDown) bPadNow = Args.Key.IsGamepadKey();
 	else if (Args.Key.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > 0.4f) bPadNow = true;
+	if (Args.Key == EKeys::MouseX) Looked.X += Args.AmountDepressed; else if (Args.Key == EKeys::MouseY) Looked.Y += Args.AmountDepressed;
 	const FGameSettings& Set = FGameSettings::Get();
 	if (Menus && Round)
 	{
@@ -152,6 +153,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 			}
 			if (K == EKeys::Escape || K == EKeys::Gamepad_Special_Right) { Round->SetPaused(true); return true; }
 			if (K == EKeys::H) { Panel->ToggleHelp(); return true; }
+			if (K == Set.KeyOf(EAct::Camera, false) || K == Set.KeyOf(EAct::Camera, true)) { if (const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) FDriveCamera::Next(*Car); return true; }
 		}
 	}
 	if (Args.Event == IE_Released && bDrag && (Args.Key == EKeys::LeftMouseButton || Args.Key == EKeys::MiddleMouseButton))
@@ -206,6 +208,7 @@ void ARoundController::PlayerTick(float Dt)
 		if (bMouse) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
 		else SetInputMode(FInputModeGameOnly());
 	}
+	LookAround(!bMouse && !Round->IsPicking() && Round->CountDown() <= 0.f);
 	double X, Y;
 	if (bModal && !(bTune && Tune->HasMouse()) && GetMousePosition(X, Y))
 	{
@@ -265,6 +268,21 @@ void ARoundController::AimItem(float Dt, bool bMayAim)
 	if (AItemThrower::bFlipped) Nudge.Y = -Nudge.Y;
 	T->Aim(Nudge, Dt);
 	if (const float Want = T->IsAiming() ? AItemThrower::AimTime : 1.f; Want != SeenAim) { SeenAim = Want; UGameplayStatics::SetGlobalTimeDilation(this, FGameSettings::Live.Speed * UTunePanel::TimeScale * Want); }
+}
+
+void ARoundController::LookAround(bool bMayLook)
+{
+	const FVector2f By = Looked;
+	Looked = FVector2f::ZeroVector;
+	ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn());
+	if (!Car) return;
+	const FGameSettings& Set = FGameSettings::Get();
+	Car->View.bAiming = Round->Items() && Round->Items()->IsAiming();
+	Car->View.bCrowdKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Watch, false)) || IsInputKeyDown(Set.KeyOf(EAct::Watch, true)));
+	const bool bLook = bMayLook && !Car->View.bAiming;
+	// The car may take a frame longer to look, so points add up until it does.
+	Car->View.Mouse = bLook ? Car->View.Mouse + By : FVector2f::ZeroVector;
+	Car->View.Stick = bLook ? FVector2f(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY)) : FVector2f::ZeroVector;
 }
 
 void ARoundController::MoveView(float Dt)

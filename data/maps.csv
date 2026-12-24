@@ -1,4 +1,4 @@
 Name,DisplayName,MidBoss,EndBoss,TankX,TankY,WaveMode,EndBossEndsRound
 Coast,Hilly coast,SurfVan,BoardGiant,32,104,Normal,False
 Redwater,Redwater canyon,KiteCaptain,SharkRider,0,0,Redwater,False
-Dam,Giant dam,SharkRider,SurferKing,0,0,Dam,True
+Dam,Giant dam,BoardGiant,SurferKing,0,0,Dam,True

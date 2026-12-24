@@ -2,7 +2,7 @@
 
 Every stage remembers what it imported last time (ArtCache/round.json) and only does what changed. WB_ANEW=1 imports everything again, that's -Anew in the PowerShell scripts.
 """
-import glob, shutil, struct
+import csv, glob, shutil, struct
 
 ART = os.environ.get('WB_ART') or os.path.normpath(os.path.join(ROOT, '..', 'art'))
 DATA = os.path.join(ROOT, 'Content', 'Data')
@@ -432,6 +432,13 @@ def make_screens():
     for name, f in (('map-redwater', 'map-redwater/renders/look-harbour.png'), ('map-dam', 'map-dam/renders/look-01-town-and-dam.jpg')):
         os.makedirs(os.path.join(CACHE, 'photos'), exist_ok=True); to = os.path.join(CACHE, 'photos', name + os.path.splitext(f)[1])
         shutil.copy(f'{ART}/{f}', to); texture(to, dest, 'photo'); n += 1
+    # Every race in race_tracks.csv, for its card: the picture of its start
+    for row in csv.DictReader(open(os.path.join(ROOT, '..', 'data', 'race_tracks.csv'), encoding='utf-8-sig')):
+        shots = [f for f in (os.path.join(ART, os.path.dirname(row['Art']), 'renders', shot) for shot in ('1-start.jpg', 'start.png')) if os.path.exists(f)] if row.get('Art') else []
+        if row['Name'] == 'SaltRush': continue  # shows race-start from above
+        if not shots: say('no picture yet for the card of the race', row['Name']); continue
+        os.makedirs(os.path.join(CACHE, 'photos'), exist_ok=True); to = os.path.join(CACHE, 'photos', f"race-{row['Name'].lower()}" + os.path.splitext(shots[0])[1])
+        shutil.copy(shots[0], to); texture(to, dest, 'photo'); n += 1
     # Every driver on the beach. The files are all called hero.png, so they get names here.
     os.makedirs(os.path.join(CACHE, 'photos'), exist_ok=True)
     for f in sorted(glob.glob(ART + '/drivers/*/renders/hero.png')):

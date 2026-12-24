@@ -133,7 +133,7 @@ void URaceSound::FollowRace(float Dt)
 		const FVector To = X.Pos - Eye;
 		const float Dist = To.Size() * 0.01f, Speed = X.Vel.Size() * 0.01f;
 		const bool bBehind = (To | View.GetUnitAxis(EAxis::X)) < 0.f;
-		const float Rev = Phase == ERacePhase::Count ? 0.78f + 0.09f * FMath::Max(FMath::Sin(Clock * 4.f + X.Id * 1.7f), 0.f) : FMath::GetMappedRangeValueClamped(FVector2f(0, 20), FVector2f(0.75f, 1.f), Speed) + (X.State().bBoosting ? 0.2f : 0.f);
+		const float Rev = Phase == ERacePhase::Count ? 0.78f + 0.09f * FMath::Max(FMath::Sin(Clock * 4.f + X.Id * 1.7f), 0.f) : FMath::GetMappedRangeValueClamped(FVector2f(0, 20), FVector2f(0.75f, 1.f), Speed) + (X.State().bBoosting || X.Brain.Hunt.IsWarning() ? 0.2f : 0.f);
 		T.Pitch = FMath::FInterpTo(T.Pitch, Rev * (0.91f + 0.03f * X.Id), Dt, 6.f);
 		const float Loud = X.Down > 0.f || X.Fall > 0.f ? 0.f : (bBehind ? 1.55f : 1.f) * EffectVolume * FGameSettings::Live.Effects;
 		T.Volume = Loud * FMath::Square(FMath::Clamp(1.f - (Dist - 5.f) / 45.f, 0.f, 1.f));

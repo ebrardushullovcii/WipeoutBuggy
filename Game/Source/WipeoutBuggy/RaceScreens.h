@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CalmScreen.h"
 #include "RaceSettings.h"
 #include "SignKit.h"
 #include "Widgets/SLeafWidget.h"
@@ -38,6 +39,16 @@ public:
 
 private:
 	void Racing(const Sign::FPainter& P) const;
+	/** Few signs: each one comes when it changes. The rules are in CalmScreen.h. */
+	void RacingCalm(const Sign::FPainter& P) const;
+	void Watch();
+	void Call(const Sign::FPainter& P) const;
+	void WrongWay(const Sign::FPainter& P) const;
+	void Feed(const Sign::FPainter& P, float Right, float Top, bool bBeside, int32 Most) const;
+	void LifeRing(const Sign::FPainter& P) const;
+	void BoostBoard(const Sign::FPainter& P) const;
+	FCalmScreen Signs;
+	float BoostWas = -1.f;
 	void PlaceSign(const Sign::FPainter& P) const;
 	void TrackSign(const Sign::FPainter& P) const;
 	void Points(const Sign::FPainter& P) const;

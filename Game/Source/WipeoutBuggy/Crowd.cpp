@@ -25,6 +25,7 @@
 #include "Misc/ScopeExit.h"
 #include "WeaponAlienAbduction.h"
 #include "WeaponMapShow.h"
+#include "WeaponShow.h"
 #include "WeaponStormGrid.h"
 
 namespace
@@ -573,7 +574,7 @@ void ACrowd::Advance(float Dt)
 	{
 		FSurfer& S = Surfers[i];
 		if (!S.bDead || Now < S.GoneAt) continue;
-		Round->FoamPuff(S.Pos, 1.f);
+		{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls); Round->FoamPuff(S.Pos, 1.f); }
 		IdIndex.Remove(S.Id);
 		Surfers.RemoveAtSwap(i, EAllowShrinking::No);
 		if (i < Surfers.Num()) IdIndex.Add(Surfers[i].Id, i);
@@ -589,6 +590,7 @@ void ACrowd::MoveFlying(FSurfer& S, float Dt)
 	const float Floor = Ground(S.Flat(), S.Pos.Z);
 	if (S.Pos.Z > Floor || S.Vel.Z > 0) return;
 	S.Pos.Z = Floor;
+	const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls);
 	if (S.bDead)
 	{
 		// Bounce once or twice, then skid.
@@ -972,7 +974,7 @@ void ACrowd::Swing(FSurfer& S, float Dt, bool bAtCar)
 	{
 		if (S.bSwingAtCar) Round->SwingAtCar(S);
 		else if (S.Mood == ESurferMood::HitTank) Round->HurtTank(S.Info->TankDamage * Force(S), S.Pos, S.Info->Name.ToString());
-		else if (S.Mood == ESurferMood::HitTower) Round->HurtTower(S.Tower, S.Info->TowerDamage * Force(S));
+		else if (S.Mood == ESurferMood::HitTower) Round->SwingAtTower(S.Tower, S.Info->TowerDamage * Force(S));
 		else if (S.Mood == ESurferMood::Gather) if (const FAttraction* A = Attraction(S.Lure); A && A->Poke) { const TFunction<void(FSurfer&)> Hit = A->Poke; Hit(S); if (S.bDead) return; }
 	}
 	const float Length = C.bReal ? FMath::Clamp((C.Count - 1) / C.Fps, 0.5f, S.Info->AttackSeconds) : 0.7f;
@@ -1006,6 +1008,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	if (S.Props & SmallCrowd::HardHat) Damage *= FSmallSurprises::HatShare;
 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
 	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
+	if (!From.IsCar() && From.Item.IsNone()) Damage *= ARoundGame::TowerPower;
 	Damage *= FStripped::Times(S.Id, Now) * (From.IsCar() ? 1.f : FPluggedIn::ShareOf(From.Tower)); // Alien abduction and Storm grid
 	Damage = Special.Takes(S, Newer.Takes(S, Damage, From), From);
 	Damage = Fresh.Takes(S, Damage, From);

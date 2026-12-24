@@ -21,6 +21,8 @@ namespace DustinFacts
 	static constexpr float HopSeconds = 0.6f, BurpSeconds = 1.2f;
 	/** The end of the hose while he sucks, ahead of and above his feet, in cm of the art. */
 	static constexpr float HoseAhead = 56.f, HoseHigh = 205.f;
+	/** The top of his belly in cm of the art, and how far ahead of the car the road stays in sight. */
+	static constexpr float BellyHigh = 125.f, RoadAhead = 1200.f;
 	/** Faded stars this close to each other count as one place, in cm. There are never more places than this. */
 	static constexpr float Together = 600.f;
 	static constexpr int32 MostPlaces = 150, MostFlow = 420;
@@ -139,10 +141,25 @@ FTransform FDustin::OnCar(const ARoundGame& Game) const
 
 float FDustin::Swollen() const { return 1.f + 0.55f * FMath::Clamp(Got / FMath::Max(Got + 60.f, 1.f), 0.f, 1.f) * FMath::Min(FlowAge, 1.f) + 0.08f * Bump; }
 
+FVector FDustin::OnRoof(const ARoundGame& Game, float More) const
+{
+	const float Wanted = OnCarSize * FMath::Max(Tuned(TEXT("DustinSize")), 0.1f) * Swollen() * More;
+	const ABuggyPawn* Car = Game.Car();
+	if (!Car || !bLow) return FVector(Wanted);
+	// From the camera to the road 12 m ahead of the car. His belly stays below that line. The hose is thin and may stick out.
+	const FVector Foot = OnCar(Game).GetLocation(), Eye = Car->CameraSpot(), Ahead = Car->GetActorLocation() + Car->GetActorForwardVector().GetSafeNormal2D() * RoadAhead;
+	const FVector Line = Ahead - Eye;
+	const double Far = Line.SizeSquared2D(), Along = (Foot.X - Eye.X) * Line.X + (Foot.Y - Eye.Y) * Line.Y;
+	if (Far < 1. || Along <= 0. || Along >= Far) return FVector(Wanted); // he isn't in between, as when the driver looks back
+	const float Fits = float(Eye.Z + Line.Z * Along / Far - Foot.Z) / BellyHigh;
+	const float Tall = FMath::Min(Wanted, FMath::Max(Fits, OnCarSize * 0.4f)), Fat = FMath::Min(Wanted, Tall * 1.45f);
+	return FVector(Fat, Fat, Tall);
+}
+
 FVector FDustin::Hose(const ARoundGame& Game) const
 {
 	const FTransform T = OnCar(Game);
-	return T.GetLocation() + T.GetRotation().RotateVector(FVector(0, HoseAhead, HoseHigh) * (OnCarSize * Swollen()));
+	return T.GetLocation() + T.GetRotation().RotateVector(FVector(0, HoseAhead, HoseHigh) * OnRoof(Game));
 }
 
 bool FDustin::Touches(const ARoundGame& Game) const
@@ -245,7 +262,7 @@ void FDustin::FlyOff(ARoundGame& Game, bool bFull)
 	if (const ABuggyPawn* Car = Game.Car(); Car && bFull)
 	{
 		const FTransform T = OnCar(Game);
-		Pos = T.GetLocation(); Turned = T.GetRotation();
+		Pos = T.GetLocation(); Turned = T.GetRotation(); FlewAt = OnRoof(Game);
 		Go = Car->GetState().Velocity * 0.6;
 	}
 	else { Turned = FPropArt::Facing(Yaw); Go = FVector::ZeroVector; }
@@ -329,9 +346,9 @@ void FDustin::Draw(ARoundGame& Game, FPropArt& Art)
 	const float Clock = Game.Crowd()->Clock();
 	const bool bArt = Art.Has("Dustin");
 	const float Big = FMath::Max(Tuned(TEXT("DustinSize")), 0.1f);
-	const auto Show = [&](FName Clip, float Time, const FTransform& At, float Flash = 0.f)
+	const auto Show = [&](FName Clip, float Time, const FTransform& At, float Flash = 0.f, float Fade = 1.f)
 	{
-		if (bArt) Art.Put("Dustin", At, Clip, Time, &Memo, 1.f, Flash);
+		if (bArt) Art.Put("Dustin", At, Clip, Time, &Memo, Fade, Flash);
 		else Fx->Star(At.GetLocation() + At.GetRotation().RotateVector(FVector(0, 0, 90)), Clock * 160.f, 3.2f * float(At.GetScale3D().Z), true);
 	};
 	switch (State)
@@ -365,16 +382,14 @@ void FDustin::Draw(ARoundGame& Game, FPropArt& Art)
 	case EState::Burps:
 	{
 		FTransform T = OnCar(Game);
-		const float Swell = Swollen();
-		FVector Scale = FVector(OnCarSize * Big * Swell);
+		FVector Scale = OnRoof(Game, State == EState::Burps ? FMath::Lerp(1.f, 1.1f, FMath::Clamp(Age / 0.4f, 0.f, 1.f)) : 1.f);
 		if (State == EState::Hops)
 		{
 			const float A = FMath::Clamp(Age / HopSeconds, 0.f, 1.f);
 			T.SetLocation(FMath::Lerp(Pos, T.GetLocation(), A) + FVector(0, 0, 420.f * FMath::Sin(A * PI)));
 			T.SetRotation(FQuat::Slerp(Turned, T.GetRotation(), A));
-			Scale = FVector(FMath::Lerp(OnGround, OnCarSize, A) * Big);
+			Scale = FMath::Lerp(FVector(OnGround * Big), OnRoof(Game), A);
 		}
-		if (State == EState::Burps) Scale *= FMath::Lerp(1.f, 1.1f, FMath::Clamp(Age / 0.4f, 0.f, 1.f));
 		T.SetScale3D(Scale);
 		Show(State == EState::Hops ? FName("Dustin_Hop") : State == EState::Sucks ? FName("Dustin_Suck_Loop") : FName("Dustin_Burp"), Age, T);
 		if (State != EState::Sucks) break;
@@ -399,7 +414,9 @@ void FDustin::Draw(ARoundGame& Game, FPropArt& Art)
 		const float A = FMath::Clamp(Age / FlySeconds, 0.f, 1.f), Turn = Age * (5.f + 5.f * A) + Yaw, Loop = 620.f * FMath::Min(Age * 1.5f, 1.f) * (1.f - 0.4f * A);
 		const FVector At = Pos + Go * Age + FVector(FMath::Cos(Turn) * Loop - FMath::Cos(Yaw) * Loop, FMath::Sin(Turn) * Loop - FMath::Sin(Yaw) * Loop, 700.f * Age + 700.f * Age * Age + 260.f * FMath::Sin(Age * 8.f) * FMath::Min(Age, 1.f));
 		const FQuat Spin = FQuat(FVector(FMath::Cos(Turn), FMath::Sin(Turn), 0), FMath::Sin(Age * 9.f) * 1.1f) * FQuat(FVector::UpVector, Turn) * Turned;
-		Show("Dustin_Fly", Age, FTransform(Spin, At, FVector(FMath::Lerp(Got > 0.f ? Swollen() * OnCarSize : OnGround, 0.45f, A) * Big)));
+		// The car drives on below him, so the camera may come close. There he gets see-through.
+		const float Off = Game.Car() ? float(FVector::Dist(Game.Car()->CameraSpot(), At)) : 1.e6f;
+		Show("Dustin_Fly", Age, FTransform(Spin, At, FMath::Lerp(Got > 0.f ? FlewAt : FVector(OnGround * Big), FVector(0.45f * Big), A)), 0.f, bLow ? FMath::GetMappedRangeValueClamped(FVector2f(350.f, 1000.f), FVector2f(0.1f, 1.f), Off) : 1.f);
 		Fx->Puff(At, 70.f * (1.f - A), Air, 0.45f, 0.5f);
 		break;
 	}

@@ -300,7 +300,7 @@ namespace Sign
 	{
 		if (Points.Num() < 2) return;
 		FLinearColor C = Color; C.A *= Fade;
-		FSlateDrawElement::MakeLines(Out, Layer, Geo.ToPaintGeometry(), TArray<FVector2f>(Points), ESlateDrawEffect::None, C, true, Thick);
+		FSlateDrawElement::MakeLines(Out, Layer, Geo.ToPaintGeometry(), TArray<FVector2f>(Points), ESlateDrawEffect::None, C, true, Thick * Thin);
 	}
 
 	void FPainter::Shape(TConstArrayView<FVector2f> Corners, const FLinearColor& Color) const

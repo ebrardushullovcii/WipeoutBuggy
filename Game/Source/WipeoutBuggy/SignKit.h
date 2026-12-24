@@ -97,6 +97,8 @@ namespace Sign
 		mutable int32 Layer;
 		bool bPad;
 		float Fade = 1.f;
+		/** Lines don't shrink with a group, so signs that are painted smaller say here how thin theirs get. */
+		float Thin = 1.f;
 	};
 
 	/** Something the duck can sit on. */

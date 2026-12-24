@@ -185,7 +185,7 @@ public:
 	{
 		if (!Car()) return;
 		const bool bCling = IsOn();
-		const float Thick = Shot().Radius / 140.f;
+		const float Thick = Shot().Radius / 140.f * FMath::Min(FWeaponShow::Part(0.4f), 1.f);
 		bool bLinked = false, bBalloon[4] = {};
 		for (FLink& K : Links)
 		{
@@ -263,7 +263,7 @@ private:
 		for (int32 m = 0; m < 16; ++m)
 		{
 			const float D = FMath::Fmod(Run + m * MouseGap, MouseGap * 16.f);
-			if (D < Long && Age > 0.15f) Put("Spark_Mouse", FTransform(Way, K.From + Dir * D + Skyward(16.f * Thick), FVector(1.5)), "Mouse_Run", Trot, &K.Mice[m]);
+			if (FWeaponShow::Extras() && D < Long && Age > 0.15f) Put("Spark_Mouse", FTransform(Way, K.From + Dir * D + Skyward(16.f * Thick), FVector(1.5)), "Mouse_Run", Trot, &K.Mice[m]);
 		}
 	}
 
