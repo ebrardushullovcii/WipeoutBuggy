@@ -114,6 +114,7 @@ namespace
 		}
 		const double Took = (Now - LastPicture) * 1000.0;
 		LastPicture = Now;
+		if (Took > 60.0 && !bCounted && !LoadTag.IsEmpty()) UE_LOG(LogTemp, Display, TEXT("Loading: a picture took %.0f ms, %.2f s after %s opened"), Took, Now - ShownAt, *ActiveVisit.Map);
 		if (!bCounted) { ActiveVisit.Longest = FMath::Max(ActiveVisit.Longest, Took); ActiveVisit.Slow += Took > 33.0; }
 		if (LoadTag.IsEmpty() || bCounted || Now - ShownAt < StayFor || RoundPreload::Left() > 0) return true;
 		bCounted = true;

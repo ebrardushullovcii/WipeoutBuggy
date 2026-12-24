@@ -271,6 +271,19 @@ void FRoundArt::FetchCrowd(FName Map)
 	if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(List.Paths), FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority)) { H->WaitUntilComplete(); Crowd = H; }
 }
 
+void FRoundArt::Merging(const ARoundGame& Round, FName Merged)
+{
+	if (bMerges || For.Get() != &Round) return;
+	TArray<FString> Parts;
+	FMergedArt::ArtOf({ Merged }, Parts);
+	FList List;
+	for (const FString& P : Parts) List.Add(P);
+	List.Add(TEXT("Art/Towers/Bases"), TEXT("TowerBase_") + Round.MapName().ToString() + TEXT("Wide"));
+	const int32 Before = Mine.Num();
+	Ask(List, FStreamableManager::AsyncLoadHighPriority);
+	if (Mine.Num() > Before) Mine.Last()->WaitUntilComplete();
+}
+
 void FRoundArt::Start(ARoundGame& Round)
 {
 	if (RoundPreload::How != RoundPreload::EHow::Round) { Mine.Reset(); Last.Reset(); Crowd.Reset(); Pools.Reset(); ForgetSounds(); return; }

@@ -29,6 +29,8 @@ public:
 	static void Join(FPropArt& Art, const UWorld* World);
 	/** This piece is wanted soon, so it comes before the others. False if there is no round to bring it. */
 	static bool Soon(FPropArt& Art, FName Piece, const FString& Mesh, const UWorld* World);
+	/** Two towers are about to merge. Where merging is allowed, everything for it is here already. Saved games and tests merge without that, and then this fetches the tower and all it throws at once, instead of one by one in the seconds after. */
+	static void Merging(const ARoundGame& Round, FName Merged);
 	/** Something made for another map: BuilderDesert at the coast, Tent_Dam in the desert. */
 	static bool IsForOtherMap(const FString& Name, FName Map);
 	/** The same, and also something from the coast that this map has its own of. Has says whether a name exists. */

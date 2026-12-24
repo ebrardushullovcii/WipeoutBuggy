@@ -10,6 +10,7 @@
 #include "FxField.h"
 #include "GameData.h"
 #include "PhonyAct.h"
+#include "RoundArt.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 #include "TowerBase.h"
@@ -154,6 +155,7 @@ namespace MergedTowers
 		if (!M || !One.Site || !Two.Site || Whole(Round, One) || Whole(Round, Two)) return nullptr;
 		if (!FGameData::Get().Tower(M->Name)) { UE_LOG(LogTemp, Error, TEXT("Merged towers: GameData.cpp doesn't call MergedTowers::AddTo yet, see docs/merged-towers.md")); return nullptr; }
 
+		FRoundArt::Merging(Round, M->Name);
 		// In the middle of the two, in line with them, and its face to the closest road.
 		const FVector Where = (One.GetActorLocation() + Two.GetActorLocation()) * 0.5, Line = (Two.GetActorLocation() - One.GetActorLocation()).GetSafeNormal2D();
 		FVector Front(-Line.Y, Line.X, 0);

@@ -9,7 +9,7 @@ A suggestion by an agent, 24 December. What a round loads, what it no longer loa
 1. The picked towers with all their upgrades, and this map's tower base.
 2. The things of the weapons, surfers, bosses and road items that this map and this car can show.
 3. The pictures of the screens, without those of the menus, other maps and towers nobody picked. The big cards at the end come when the round is over.
-4. Merged towers, only once endless mode starts or merging is allowed in every round, and only those the picked towers can become.
+4. Merged towers, only once endless mode starts or merging is allowed in every round, and only those the picked towers can become. A merge in a saved game or a test brings its own files, all at once.
 
 The surfers come before the first picture, all at once, without the looks that belong to other maps. What stands around on the map from the start, such as the finds and the gulls, comes with them, and so do the fonts and the few pictures that every sign is made of. The sounds come in the background, with music, loops and important ones first.
 
@@ -28,7 +28,7 @@ WipeoutBuggy.exe -LoadTest=Coast+Redwater+Dam+Ship+Coast -LoadHow=1 -LoadTag=all
 WipeoutBuggy.exe -LoadTest=Coast+Redwater+Dam+Ship+Coast -LoadHow=2 -LoadTag=round
 ```
 
-The files are `all.json` and `round.json` in `Saved/LoadTests`. For each map they say how long it took to open (`open_ms`), which part of that took how long (`steps_ms`), the longest picture afterwards, the files the game stopped and waited for (`waited_for`), the memory, the parts in the world, and the biggest pictures and models. The coast comes twice, so the second time shows what stays behind.
+The files are `all.json` and `round.json` in `Saved/LoadTests`. For each map they say how long it took to open (`open_ms`), which part of that took how long (`steps_ms`), the longest picture afterwards, the files the game stopped and waited for (`waited_for`), the memory, the parts in the world, and the biggest pictures and models. The coast comes twice, so the second time shows what stays behind. The log names each picture over 60 ms. In a test with the editor, the longest one right after opening is Unreal listing its own files (`Asset Registry Tick` in a trace, 217 to 274 ms on later maps in the cloud). A packaged game has that list ready.
 
 Then play one round with `-LoadHow=2`, build each of the four towers, open a chest and look for a hitch at each first time.
 
