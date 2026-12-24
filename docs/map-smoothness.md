@@ -21,16 +21,12 @@ Test drives by agents in the cloud, 23 December 2026. Numbers 1, 2, 4 and 5 are 
 | 9 | **Redwater, ferries** (117, 200) and (−189, 25) | The Sand Ferry's ramp has open sides and catches cars that come at an angle. Under the Express Ferry's bow a car falls over and can't get out: 32 of 720 drives | Pile sand up to both sides of the ramp for 5 m. Fill the space under the bow |
 | 10 | **Salt Rush**, jumps 1 (353, −2) and 3 (1009, 52) | The lawnmower and a monster truck without upgrades fall short: 7 and 5 of 120 runs. They leave the edge at 10 to 12.5 m/s | Shorten both gaps by 3 m |
 
-## The newer maps, 24 December
+## The corn field and the moon
 
-40 hours in the simulator on each map, all 11 cars, places away from the tank. Nothing is changed there yet. Round posts and leaning walls around obstacles made it worse everywhere, so they aren't an answer.
+40 hours in the simulator on each map on 24 December, all 11 cars, places away from the tank. Nothing is changed there: round posts and walls around obstacles made it no better or worse.
 
-| Map | Trapped | Where it's worst | What would help |
-| --- | --- | --- | --- |
-| Corn | 31 | The stranded ship at (−327, 83) and (−313, 78): the hill rises steeply right up to its hull, and cars slide down sideways and get wedged against it | Level the ground for about 3 m along the hull |
-| Ski | 35 | The closed race gate (154, 244), the uphill side of the snowman (−62, 274), and fir trunks on steep slopes, such as (177, −228) and (264, −152) | Flatter ground above the snowman, and no firs where the slope is steep |
-| Airport | 17 | The closed race gate (−283, −37) and the control tower (92, 96) | Not known yet |
-| Moon | 0 | Cars hop free at the rocket's legs, but none gets trapped | Nothing |
+- **Corn field, 31 places where a car got trapped.** The worst is the stranded ship, at (−327, 83) and (−313, 78): the hill climbs steeply right up to its hull, and cars slide down sideways and get wedged against it. Level ground for about 3 m along the hull should help. After that come the closed race gate (287, −2) and the posts at (209, 169), (229, −148) and (−113, 235).
+- **Moon, none.** Cars sometimes have to hop free at the rockets' legs, such as (13, 234) and (−79, −227), but none stays trapped.
 
 ## Maps with the spots
 
