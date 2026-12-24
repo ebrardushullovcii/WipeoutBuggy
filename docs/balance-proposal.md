@@ -163,7 +163,7 @@ For a while the real Unreal looked much easier than the harness: its robot won 5
 
 **If somebody changes these maps:** six to ten squares closer to the roads would help more than any number here.
 
-**The last bosses stay as they are.** The Surfer King empties a full tank with 8 hits in 28 seconds once he gets there. With half the damage the same 20 rounds ended the same way (15 won), because nobody could stop him any more by then. He decides few rounds: with the moon's closer squares, 1 of 33 that got to him.
+**The last bosses stay as they are for now.** The Surfer King empties a full tank with 8 hits in 28 seconds once he gets there. How often he decides a round depends on the player. With good towers it's rare: on the moon with the closer squares, 1 of 33 rounds that got to him. For the robot with mixed towers and the middle car it was 3 of 8 (1 of 5 in the simulation, 2 of 3 in the real game, both of those with the same seed). Half his damage saved neither of the 2 rounds lost to him with good towers, but it did save the simulated one with mixed towers. So it's the first thing to try if losing a nearly perfect round to him feels unfair.
 
 ## Still open
 
