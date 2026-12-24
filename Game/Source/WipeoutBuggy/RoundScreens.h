@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "BuildRules.h"
 #include "CalmScreen.h"
+#include "CrowdArrow.h"
 #include "RoadMap.h"
 #include "LootScreen.h"
 #include "SignKit.h"
@@ -74,6 +75,7 @@ private:
 	void Drive(Sign::FPainter& P);
 	// ---- few signs, in RoundCalm.cpp
 	FCalmScreen Signs;
+	FCrowdArrow ToCrowd;
 	int32 SeenSerial = -1;
 	float BoostWas = 1.f;
 	/** Tells the signs what has changed. */
@@ -226,5 +228,4 @@ private:
 	struct FEdgeSideCache { float Front = MAX_flt; FVector2f Sum = FVector2f::ZeroVector; int32 N = 0; };
 	mutable double EdgeCacheTime = -100.0;
 	mutable FEdgeSideCache EdgeCacheSides[8];
-	mutable bool bEdgeCacheAnyNear = false;
 };
