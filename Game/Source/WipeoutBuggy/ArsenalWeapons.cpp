@@ -591,7 +591,9 @@ bool AArsenal::FireStorms(const FShot& W)
 		Storms.Add(MoveTemp(S));
 	}
 	Say("TornadoStart", C);
-	Round->Fx()->Ring(C, 700.f, Pinky, 0.4f);
+	// The ring says how far it hits, so a small one starts with a small ring, right where it is.
+	if (W.Look < 0.95f && Storms.Num()) { const FVector2f P = Storms.Last().At; Round->Fx()->Ring(FVector(P.X, P.Y, Floor(P, C.Z)), W.Radius, Pinky, 0.4f); }
+	else Round->Fx()->Ring(C, 700.f, Pinky, 0.4f);
 	Shake(C, 0.25f);
 	return true;
 }
