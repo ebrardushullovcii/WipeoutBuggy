@@ -599,8 +599,9 @@ def heading(m):
     return ue.Transform(location=ue.Vector(m[0][3] * 100, -m[1][3] * 100, m[2][3] * 100), rotation=ue.Rotator(0, 0, math.degrees(math.atan2(-m[1][1], m[0][1]))))
 
 
-def make_light(m, spawn, place):
-    """Sun, sky, haze and colours, shared by every level. The sun keeps the angle it has in Blender."""
+def make_light(m, spawn, place, paint=None):
+    """Sun, sky, haze and colours, shared by every level. The sun keeps the angle it has in Blender. paint: the folder for a sky of its own."""
+    paint = paint or (PAINT if MAP != 'Coast' else None)
     look = SETTINGS['look']
     d = ue.Vector(-m[0][2], m[1][2], -m[2][2])
     sun = spawn(ue.DirectionalLight, 'Sun', ue.Vector(0, 0, 5000), ue.MathLibrary.make_rot_from_x(d))
@@ -609,8 +610,8 @@ def make_light(m, spawn, place):
     c.set_editor_property('light_source_angle', 1.2)
     sky = place(EAL.load_asset('/Engine/EngineSky/SM_SkySphere'), ue.Transform(scale=ue.Vector(400, 400, 400)), 'Sky', 'NoCollision', shadow=False)
     sky.static_mesh_component.set_material(0, EAL.load_asset(MATS + '/M_Sky'))
-    if MAP != 'Coast':
-        own = fresh('MI_Sky', PAINT, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(own, EAL.load_asset(MATS + '/M_Sky'))
+    if paint:
+        own = fresh('MI_Sky', paint, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(own, EAL.load_asset(MATS + '/M_Sky'))
         middle = look.get('sky_middle') or [(a + b) / 2 for a, b in zip(look['sky_horizon'], look['sky_top'])]
         for k, c in (('Horizon', look['sky_horizon']), ('Middle', middle), ('Top', look['sky_top'])): MEL.set_material_instance_vector_parameter_value(own, k, ue.LinearColor(*c, 1))
         for k, c in (('Power', look['sky_power']), ('MiddleAt', look.get('sky_middle_at', .5))): MEL.set_material_instance_scalar_parameter_value(own, k, c)
