@@ -261,7 +261,7 @@ Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `B
 
 ## Test the race
 
-`.\Test-Race.ps1 -Races 6` runs races with a simulated average player and prints places, times, overtakes, falls and trouble spots. `-Player none` lets the rivals race alone, and `-Player careful` or `good` changes who plays. `-FullBoost` gives the player endless boost, and `-Stand 40-60` makes them stand still from second 40 to 60. `-Races 1 -Video D:\race.mp4 -Film 0-60` films the first minute, with sound. `-ShotsAt 795+905` takes pictures at these metres along the road, and `-Size 1280x720` shows how it looks on a small screen. The numbers are in `data\race_*.csv` and are read again at every start.
+`.\Test-Race.ps1 -Races 6` runs races with a simulated average player and prints places, times, overtakes, falls and trouble spots. `-Player none` lets the rivals race alone, and `-Player careful` or `good` changes who plays. `-Garage Buggy:new` or `:full` puts the player into that car from the garage. `-FullBoost` gives the player endless boost, and `-Stand 40-60` makes them stand still from second 40 to 60. `-Races 1 -Video D:\race.mp4 -Film 0-60` films the first minute, with sound. `-ShotsAt 795+905` takes pictures at these metres along the road, and `-Size 1280x720` shows how it looks on a small screen. The numbers are in `data\race_*.csv` and are read again at every start.
 
 ## Look at things without playing
 

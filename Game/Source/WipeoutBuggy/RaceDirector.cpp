@@ -191,8 +191,17 @@ void ARaceDirector::Begin(FRacer& X)
 void ARaceDirector::DressPlayer()
 {
 	// The car from the garage, with everything the player bought for it. Tests and the F1 menu's own cars stay as they are.
-	if (PlayerId < 0 || IsTest()) return;
+	if (PlayerId < 0) return;
 	FRacer& Me = Racers[PlayerId];
+	if (IsTest())
+	{
+		if (TestCar.IsNone()) return;
+		const FCarInfo Car = FGameData::Get().Car(TestCar, FCarModel::Levels(TestStage));
+		Me.Car->DriveThis(TestCar);
+		Me.Car->SetTuning([&Car](UBuggyTuning& T) { Car.Drive(T); });
+		Me.Type.Toughness = Car.Health;
+		return;
+	}
 	const UProfile* Mine = UProfile::Get(this);
 	const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
 	SeenTuning = Panel ? Panel->Version : 0;
