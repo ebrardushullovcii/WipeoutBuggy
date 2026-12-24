@@ -28,7 +28,7 @@ It runs without a window and without sound, and starts one game at a time. The r
 
 A look that names no picture quality gets `-Base`, which is `Ultra`. `-Base asis` takes this computer's own settings instead.
 
-`-SpeedOn=FastMode=100` does not give Fast at 100%: the number is the choice, and anything over 3 counts as 3, which is Fast at 75%. Fast at 100% is `FastMode=1`.
+`-SpeedOn=FastMode=100` does not give Fast at 100%: the number is the choice (`1` = Balanced 100%, `2` = 85%, `3` = 75%, `4` = Bolder 75% + close shadows + steeper LOD). Fast at 100% is `FastMode=1`.
 
 ## Scenes and cameras
 

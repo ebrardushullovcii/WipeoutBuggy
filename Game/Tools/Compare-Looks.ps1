@@ -13,7 +13,7 @@
 #>
 param([string]$Scenes = 'map_coast', [string]$Looks = 'Ultra; Fast', [string]$Base = 'Ultra', [double]$Seconds = 8, [double]$FpsSeconds = 0,
   [string]$Size = '1920x1080', [int]$Fps = 60, [string]$Layout = 'split,turns', [ValidateSet('auto', 'drive', 'fly')][string]$Camera = 'auto',
-  [string]$Out, [string]$Name = 'last', [string]$Exe, [string]$Data, [string]$Font, [int]$Crf = 4, [int]$FinalCrf = 12, [int]$Timeout = 900,
+  [string]$Out, [string]$Name = 'last', [string]$Exe, [string]$Data, [string]$Font, [string]$Commands, [string]$Extra, [int]$Crf = 4, [int]$FinalCrf = 12, [int]$Timeout = 900,
   [switch]$NoFps, [switch]$Force, [switch]$Keep, [switch]$DryRun,
   [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }), [string]$Engine = $env:UE_ROOT)
 $ErrorActionPreference = 'Stop'
@@ -25,6 +25,8 @@ if ($Exe) { $a += '--exe', $Exe } else { $a += '--engine', (Find-Engine $Engine)
 if ($Out) { $a += '--out', $Out }
 if ($Data) { $a += '--data', $Data }
 if ($Font) { $a += '--font', $Font }
+if ($Commands) { $a += "--commands=$Commands" }
+if ($Extra) { $a += "--extra=$Extra" }
 if ($NoFps) { $a += '--no-fps' }
 if ($Force) { $a += '--force' }
 if ($Keep) { $a += '--keep' }

@@ -10,6 +10,7 @@ gets exactly the same drive, and one at real speed without filming, which measur
 docs/compare-looks.md says what a look can be made of.
 """
 import argparse
+import glob
 import json
 import os
 import re
@@ -43,7 +44,7 @@ QUALITY = {'low': 0, 'medium': 1, 'high': 2, 'ultra': 3, 'fast': 2}
 QUALITY_GROUPS = ['ViewDistance', 'AntiAliasing', 'Shadow', 'GlobalIllumination', 'Reflection', 'PostProcess', 'Texture',
                   'Effects', 'Foliage', 'Shading', 'Landscape']
 
-RESULT = re.compile(r'SpeedTest (\S+): (\d+) frames in ([\d.]+) s \| avg ([\d.]+) fps \(([\d.]+) ms\) \| 1% ([\d.]+) fps')
+RESULT = re.compile(r'SpeedTest (\S+): (\d+) frames in ([\d.]+) s \| avg ([\d.]+) fps \(([\d.]+) ms\) \| 1% ([\d.]+) fps(?:.*?\| gpu ([\d.]+)/[\d.]+/[\d.]+)?')
 running = []  # the games this script started and hasn't seen end yet
 
 
@@ -125,6 +126,10 @@ def look_arguments(look, work, data_from):
     args, commands = [], []
     if look.quality is not None:
         commands += [f'sg.{group}Quality {look.quality}' for group in QUALITY_GROUPS] + ['sg.ResolutionQuality 100']
+        has_sp = any(k.lower() == 'r.screenpercentage' for k in look.console)
+        # Keep 100% explicit unless a FastMode scale preset (2=85%, 3=75%, 4=Bolder 75%) or explicit r.ScreenPercentage owns it.
+        if not has_sp and look.switches.get('FastMode', 0) <= 1:
+            commands.append('r.ScreenPercentage 100')
     commands += [f'{name} {value}' for name, value in look.console.items()]
     if look.switches:
         args.append('-SpeedOn=' + '+'.join(f'{key}={choice}' for key, choice in look.switches.items()))
@@ -334,10 +339,18 @@ def fps_pass(look, opts, front, is_editor, scenes, look_args, commands, work):
         return {}
     took = run_game(command, os.path.join(work, f'{look.slug}-fps.out.txt'), opts.timeout, f'Measuring "{look.label}"')
     text = read_log(log)
-    found = {m.group(1): (float(m.group(4)), float(m.group(6))) for m in RESULT.finditer(text)}
+    found = {}
+    for m in RESULT.finditer(text):
+        gpu = float(m.group(7)) if m.group(7) else None
+        found[m.group(1)] = (float(m.group(4)), float(m.group(6)), gpu)
     if not found:
         raise Problem(f'Measuring "{look.label}" gave no frame rate. {why_it_failed(text)} Its log: {log}')
-    print(f'  measured in {took:.0f} s: ' + ', '.join(f'{s} {found[s][0]:.0f} fps' for s in scenes if s in found))
+    parts = []
+    for s in scenes:
+        if s in found:
+            fps, low, gpu = found[s]
+            parts.append(f'{s} {fps:.0f} fps (1% {low:.0f}' + (f', GPU {gpu:.1f} ms)' if gpu is not None else ')'))
+    print(f'  measured in {took:.0f} s: ' + ', '.join(parts))
     return found
 
 
@@ -348,7 +361,7 @@ def base_arguments(opts, is_editor, scenes, width, height):
         args.append(f'/Game/Maps/{level}')  # starts on the first scene's level, which saves loading another one first
     if is_editor:
         args.append('-game')
-    args += ['-unattended', '-nosplash', '-nosound', '-RenderOffscreen', '-windowed', '-ForceRes', f'-ResX={width}', f'-ResY={height}', '-Seed=1',
+    args += ['-unattended', '-nosplash', '-nosound', '-RenderOffscreen', '-windowed', '-ForceRes', f'-ResX={width}', f'-ResY={height}', '-Seed=1', '-FixedSeed',
              '-SpeedTest=' + '+'.join(scenes), f'-SpeedCam={opts.camera}']
     return args + (shlex.split(opts.extra) if opts.extra else [])
 
@@ -385,12 +398,39 @@ def find_font(opts):
     return next((p for p in places if p and os.path.isfile(p)), None)
 
 
+def find_ffmpeg(given):
+    """Finds ffmpeg on PATH or in standard Windows install folders, normalized for Windows cmd/_wpopen."""
+    found = shutil.which(given)
+    if not found and WINDOWS and os.path.isfile(given):
+        found = given
+    if not found and WINDOWS and given.lower() in ('ffmpeg', 'ffmpeg.exe'):
+        patterns = []
+        local = os.environ.get('LOCALAPPDATA')
+        if local:
+            patterns.append(os.path.join(local, 'Microsoft', 'WinGet', 'Packages', '*FFmpeg*', '*', 'bin', 'ffmpeg.exe'))
+            patterns.append(os.path.join(local, 'Microsoft', 'WinGet', 'Links', 'ffmpeg.exe'))
+        for pf in (os.environ.get('ProgramFiles'), os.environ.get('ProgramFiles(x86)')):
+            if pf:
+                patterns.append(os.path.join(pf, '*ffmpeg*', 'bin', 'ffmpeg.exe'))
+        for pat in patterns:
+            matches = sorted(glob.glob(pat), reverse=True)
+            if matches and os.path.isfile(matches[0]):
+                found = matches[0]
+                break
+    if found and WINDOWS:
+        return os.path.normpath(found)
+    return found
+
+
 def label_text(look, scene, first):
-    """What stands on a look's part of the picture: its name, and its frame rate if it was measured."""
+    """What stands on a look's part of the picture: its name, and its frame rate (+ GPU ms) if measured."""
     lines = [look.label]
     if look.fps and scene in look.fps:
-        fps, low = look.fps[scene]
-        line = f'{fps:.0f} fps, slowest 1%: {low:.0f}'
+        fps, low, gpu = look.fps[scene]
+        if gpu is not None:
+            line = f'{fps:.0f} fps, 1% {low:.0f} | GPU {gpu:.1f} ms'
+        else:
+            line = f'{fps:.0f} fps, slowest 1%: {low:.0f}'
         if first is not look and first.fps and scene in first.fps and first.fps[scene][0] > 0:
             change = (fps / first.fps[scene][0] - 1) * 100
             line += f' ({change:+.0f}%)'
@@ -407,14 +447,18 @@ def join(opts, scene, looks, work, out, font, codec):
     # Texts and the font lie next to the films and are named without their folder: a filter then needs no escaping, on any system.
     if font:
         shutil.copyfile(font, os.path.join(work, 'label.ttf'))
+    texts = []
     for i, look in enumerate(looks):
+        txt = label_text(look, scene, looks[0])
+        texts.append(txt)
         with open(os.path.join(work, f'label{i}.txt'), 'w', encoding='utf-8', newline='\n') as f:
-            f.write(label_text(look, scene, looks[0]))
+            f.write(txt)
 
     def label(i, part_width):
         if not font:
             return 'null'
-        size = max(14, int(min(height / 27, part_width / 22)))
+        longest = max((len(line) for line in texts[i].splitlines()), default=12)
+        size = max(14, int(min(height / 27, part_width / max(22.0, longest * 0.68))))
         edge = max(8, size // 2)
         return (f'drawtext=fontfile=label.ttf:textfile=label{i}.txt:expansion=none:fontsize={size}:fontcolor=white:line_spacing={size // 5}'
                 f':x={edge * 2}:y={edge * 2}:box=1:boxcolor=black@0.6:boxborderw={edge}')
@@ -504,10 +548,10 @@ def read_options():
     opts.layout = [x.strip().lower() for x in opts.layout.split(',') if x.strip()]
     if not opts.layout or any(x not in ('split', 'side', 'turns') for x in opts.layout):
         raise Problem('--layout is made of split, side and turns')
-    found = shutil.which(opts.ffmpeg)
+    found = find_ffmpeg(opts.ffmpeg)
     if not found and not opts.dry_run:
         raise Problem(f'ffmpeg not found ({opts.ffmpeg}). Give it with --ffmpeg or in FFMPEG.')
-    opts.ffmpeg = found or opts.ffmpeg
+    opts.ffmpeg = found or (os.path.normpath(opts.ffmpeg) if WINDOWS else opts.ffmpeg)
     scenes = []
     for name in opts.scenes.replace(',', '+').split('+'):
         name = name.strip()
@@ -570,11 +614,17 @@ def main():
         entry = {'scene': scene, 'video': target, 'picture': still, 'looks': []}
         print(f'\n{scene}')
         for look, single in zip(looks, singles):
-            fps, low = (look.fps or {}).get(scene, (None, None))
-            first = (looks[0].fps or {}).get(scene, (None, None))[0]
+            fps, low, gpu = (look.fps or {}).get(scene, (None, None, None))
+            first = (looks[0].fps or {}).get(scene, (None, None, None))[0]
             change = round((fps / first - 1) * 100, 1) if fps and first and look is not looks[0] else None
-            entry['looks'].append({'look': look.label, 'fps': fps, 'slowest_1_fps': low, 'change_percent': change, 'video': single})
-            numbers = f'{fps:6.1f} fps, slowest 1%: {low:6.1f}' if fps else 'not measured'
+            row = {'look': look.label, 'fps': fps, 'slowest_1_fps': low, 'change_percent': change, 'video': single}
+            if gpu is not None:
+                row['gpu_ms'] = gpu
+            entry['looks'].append(row)
+            if fps:
+                numbers = f'{fps:6.1f} fps, 1%: {low:5.1f}' + (f' | GPU {gpu:4.1f} ms' if gpu is not None else '')
+            else:
+                numbers = 'not measured'
             print(f'  {look.label:<24} {numbers}' + (f'   {change:+.0f}% against {looks[0].label}' if change is not None else ''))
         print(f'  Video:   {target}\n  Picture: {still}')
         report['scenes'].append(entry)
