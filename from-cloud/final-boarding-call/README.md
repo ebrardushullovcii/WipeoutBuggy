@@ -9,9 +9,10 @@
 
 1. **Code first:** PR 175, then PR 181. It has one conflict in `docs/how-to-run.md`: keep both sides.
 2. **The belts and the rolling plane,** from the top folder: `git -c core.autocrlf=false apply --3way --ignore-whitespace from-cloud/final-boarding-call/race-code.patch`. **It replaces `belts.patch` and `plane.patch`** from `art/race-airport/game`. `plane.patch` no longer fits, because the race code has changed since. The lines in `RaceRival.h` are the same as in Black Run's `fading-gravity.patch`, so they're needed only once.
-3. **The table rows** come with `from-cloud/ski-valley/rows-and-test-drives.patch`.
-4. **The imported files:** unpack `final-boarding-call.tar` in `Game`. Its paths start with `Content/`. It only holds new files, see `final-boarding-call-new-files.txt`, so nothing gets overwritten.
-5. **The changed race files:** copy what's in `changed-files` over the top folder.
+3. **Easier belts for slow cars:** apply `belts-for-slow-cars.patch` the same way. It changes `RaceBelts.cpp`, `RaceBelts.h` and one line in `docs/how-to-run.md`.
+4. **The table rows** come with `from-cloud/ski-valley/rows-and-test-drives.patch`.
+5. **The imported files:** unpack `final-boarding-call.tar` in `Game`. Its paths start with `Content/`. It only holds new files, see `final-boarding-call-new-files.txt`, so nothing gets overwritten.
+6. **The changed race files:** copy what's in `changed-files` over the top folder.
 
 It uses shared materials the game already has, listed in `final-boarding-call-shared-files.txt`. They aren't in here.
 
@@ -38,7 +39,11 @@ The gaps of all four jumps went from 16 to 26 m down to 8.5 to 9 m, because slow
 
 With normal cars nobody missed a jump in four races either, and all eight got aboard the plane each time. The numbers of the new cars aren't final yet.
 
-**Still hard for the slowest car:** the carousel and the belt that runs against you (1188 to 1288). Somebody got stuck there six times in the four races, and twice elsewhere. The game put them back. The belt runs at 5 m/s, which is a lot against a car that does 11.
+## Belts are easier on slow cars
+
+A belt that runs against you at 5 m/s is a lot for a car that does 11. Now such belts get slower while you drive a slow car, down to half. From a top speed of 21 m/s on, the buggy with two thirds of its upgrades, nothing changes. The rivals get the same belts as you. You can switch it off in the F1 menu, on the page "Race belts".
+
+In cars like the slowest new one, somebody got stuck on a belt twice in eight races. Before, it was six times in four. Away from the belts, slow cars still get stuck now and then, 12 times in those eight races, and the game puts them back.
 
 ## Look at this on the PC
 

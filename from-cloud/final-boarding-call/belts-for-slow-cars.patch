@@ -1,0 +1,86 @@
+diff --git a/Game/Source/WipeoutBuggy/RaceBelts.cpp b/Game/Source/WipeoutBuggy/RaceBelts.cpp
+index 4f53cff..f92aef6 100644
+--- a/Game/Source/WipeoutBuggy/RaceBelts.cpp
++++ b/Game/Source/WipeoutBuggy/RaceBelts.cpp
+@@ -21,6 +21,10 @@ namespace RaceBeltFacts
+ 	static constexpr float Reach = 2.6f;
+ 	/** Rivals start to change lanes this far before a belt. */
+ 	static constexpr float See = 26.f;
++	/** From this top speed on, in m/s, belts run against you at full speed. It's the buggy with two thirds of its upgrades. */
++	static constexpr float FullFrom = 21.f;
++	/** The slowest car still gets this share. */
++	static constexpr float Least = .5f;
+ 	static const FLinearColor Along(.95f, .75f, .1f), Against(.95f, .2f, .12f);
+ 
+ 	static ARaceDirector* DirectorOf(const UWorld* W)
+@@ -86,11 +90,19 @@ void ARaceBelts::BeginPlay()
+ 	}
+ }
+ 
++float ARaceBelts::Runs(const FRaceBelt& B) const
++{
++	const float Speed = B.Speed * Share;
++	if (!bEasy || Speed >= 0.f) return Speed;
++	const FRacer* You = Race ? Race->GetPlayer() : nullptr;
++	return You && You->Car ? Speed * FMath::Clamp(You->Car->Tuning().TopSpeed / RaceBeltFacts::FullFrom, RaceBeltFacts::Least, 1.f) : Speed;
++}
++
+ FVector ARaceBelts::Under(const FRacer& X) const
+ {
+ 	if (!bOn || X.Spot.Cut >= 0 || X.Spot.Above > RaceBeltFacts::Reach || X.Fall > 0.f || X.Down > 0.f) return FVector::ZeroVector;
+ 	for (const FRaceBelt& B : Belts)
+-		if (X.Spot.S > B.From && X.Spot.S < B.Until && FMath::Abs(X.Spot.U - B.Side) < B.Half) return X.Spot.Dir * (B.Speed * Share * 100.f);
++		if (X.Spot.S > B.From && X.Spot.S < B.Until && FMath::Abs(X.Spot.U - B.Side) < B.Half) return X.Spot.Dir * (Runs(B) * 100.f);
+ 	return FVector::ZeroVector;
+ }
+ 
+@@ -152,8 +164,8 @@ void ARaceBelts::Draw(float Dt)
+ 	Arrows.Begin();
+ 	for (FRaceBelt& B : Belts)
+ 	{
+-		const float Runs = bOn ? B.Speed * Share : 0.f, Way = B.Speed < 0.f ? -1.f : 1.f;
+-		B.Phase = FMath::Fmod(B.Phase + Runs * Dt + ArrowEvery, ArrowEvery);
++		const float Moves = bOn ? Runs(B) : 0.f, Way = B.Speed < 0.f ? -1.f : 1.f;
++		B.Phase = FMath::Fmod(B.Phase + Moves * Dt + ArrowEvery, ArrowEvery);
+ 		const FLinearColor Color = Way < 0.f ? Against : Along;
+ 		const float Paint[5] = { Color.R, Color.G, Color.B, .25f, 1.f };
+ 		for (float S = B.From + B.Phase; S < B.Until; S += ArrowEvery)
+@@ -175,6 +187,7 @@ static FTunePageMaker RaceBeltPage(TEXT("Race belts"), 38, [](FTunePage& P, UTun
+ 	const auto Belts = [Me]() -> TArray<FRaceBelt> { const ARaceBelts* B = ARaceBelts::Of(Me->World()); return B ? B->All() : TArray<FRaceBelt>(); };
+ 	P.Switch(TEXT("Belts carry cars along"), "RaceBelts", [] { return ARaceBelts::bOn; }, [](bool b) { ARaceBelts::bOn = b; }).Starts(1).EveryCar();
+ 	P.Number(TEXT("How fast they run"), TEXT("%"), "RaceBeltSpeed", 10, 0, 300, 0, [] { return ARaceBelts::Share * 100.0; }, [](double V) { ARaceBelts::Share = float(V / 100.0); }).Starts(100).EveryCar();
++	P.Switch(TEXT("Belts against you are slower for slow cars"), "RaceBeltEasy", [] { return ARaceBelts::bEasy; }, [](bool b) { ARaceBelts::bEasy = b; }).Starts(1).EveryCar();
+ 	P.Switch(TEXT("Rivals look for the better belt"), "RaceBeltRivals", [] { return ARaceBelts::bRivalsKnow; }, [](bool b) { ARaceBelts::bRivalsKnow = b; }).Starts(1).EveryCar();
+ 	P.Choice(TEXT("Race from just before (Enter)"), NAME_None, [Belts] { TArray<FString> L; for (const FRaceBelt& B : Belts()) L.Add(B.Title); return L; }, [] { return Before; }, [](int32 I) { Before = I; })
+ 		.OnEnter([Me, Belts] { const TArray<FRaceBelt> All = Belts(); if (ARaceDirector* R = RaceBeltFacts::DirectorOf(Me->World()); R && All.IsValidIndex(Before)) R->StartFrom(All[Before].From - 40.f); });
+diff --git a/Game/Source/WipeoutBuggy/RaceBelts.h b/Game/Source/WipeoutBuggy/RaceBelts.h
+index 3f49b52..ff72d80 100644
+--- a/Game/Source/WipeoutBuggy/RaceBelts.h
++++ b/Game/Source/WipeoutBuggy/RaceBelts.h
+@@ -51,9 +51,13 @@ public:
+ 	static inline bool bOn = true, bRivalsKnow = true;
+ 	/** 1 is the speed from the table. */
+ 	static inline float Share = 1.f;
++	/** Belts that run against the race are slower while the player drives a slow car. */
++	static inline bool bEasy = true;
+ 
+ private:
+ 	void Draw(float Dt);
++	/** How fast a belt really runs right now, in m/s along the road. The same for everybody, because the rivals copy the player's speed. */
++	float Runs(const FRaceBelt& B) const;
+ 
+ 	UPROPERTY() TObjectPtr<ARaceDirector> Race;
+ 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Look;
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index d9d0403..b0762c8 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -143,7 +143,7 @@ Blue lines differ from the default.
+ | Race | Start from any point of the track, take any item, how fast the rivals are, how much they fight, how many mistakes they make, how much the pack stays together, how long item boxes stay away, whether rivals back out when stuck, how long they back up, how many seconds before a stuck car is rescued, how many rivals there are, bridges, endless life. Also the small map: on the right under the style points, at the top in the middle or nowhere, and how big it is |
+ | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave, how far away something has to be for an arrow, bosses in the preview, the lit road and the lines where surfers will walk while building, 100 XP for every tower's own bar, and how much faster towers close to the buggy fill theirs, and how much less damage they take close to the monster truck |
+ | Final Boarding Call | Only in that race: whether the plane at the end rolls away, a race from just before the runway, start the plane now, its speed, its head start, how long its door stays open, and how hard it takes off |
+-| Race belts | Only on races with belts, so far Final Boarding Call: whether they carry cars along, how fast they run, whether rivals look for the better one, and a race from just before any of them |
++| Race belts | Only on races with belts, so far Final Boarding Call: whether they carry cars along, how fast they run, whether the ones that run against you are slower for slow cars, whether rivals look for the better one, and a race from just before any of them |
+ | Race | Start from any point of the track, take any item, how fast the rivals are, how much they fight, how many mistakes they make, how much the pack stays together, how many rivals there are, bridges, endless life |
+ | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave, how far away something has to be for an arrow, bosses in the preview, the lit road and the lines where surfers will walk while building |
+ | Crowd | The most surfers at once, who leaves the road, how far around they go, how big the groups are, how much they weave, calmer first waves, how close big ones have to come to turn on a tower, 100 surfers at once |
