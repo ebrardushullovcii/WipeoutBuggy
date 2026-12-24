@@ -13,6 +13,7 @@
 #include "UnrealClient.h"
 #include "WeaponAct.h"
 #include "WeaponCalm.h"
+#include "WeaponClear.h"
 
 AWeaponTest::AWeaponTest()
 {
@@ -40,13 +41,14 @@ ARoundController* AWeaponTest::Player() const { return Cast<ARoundController>(Ge
 void AWeaponTest::Begin(const FString& What)
 {
 	const TCHAR* L = FCommandLine::Get();
-	FParse::Value(L, TEXT("WeaponTag="), Tag); FParse::Value(L, TEXT("Surfers="), Surfers); FParse::Value(L, TEXT("Crowd="), Crowd); FParse::Value(L, TEXT("Each="), Seconds); FParse::Value(L, TEXT("Shots="), Every);
+	FParse::Value(L, TEXT("WeaponTag="), Tag); FParse::Value(L, TEXT("Surfers="), Surfers); FParse::Value(L, TEXT("Crowd="), Crowd); FParse::Value(L, TEXT("Tough="), Tough); FParse::Value(L, TEXT("Each="), Seconds); FParse::Value(L, TEXT("Shots="), Every);
 	bCover = FParse::Param(L, TEXT("Cover"));
 	if (bCover) { Every = 0.f; FWeaponShow::bMeter = true; }
 	bReach = FParse::Param(L, TEXT("Reach"));
 	if (bReach) { bCover = true; Every = 0.f; FWeaponShow::bMeter = FWeaponShow::bReach = true; }
 	if (int32 View = 0; FParse::Value(L, TEXT("ViewMode="), View)) { FCalmView::bOn = View != 1; FCalmView::bGrows = View != 2; FDriversView::bFade = View != 3; }
 	FParse::Value(L, TEXT("ViewLate="), FCalmView::Pretend);
+	if (int32 Clear = 1; FParse::Value(L, TEXT("ClearFight="), Clear)) FClearFight::bOn = Clear != 0;
 	FString Text, FFmpeg;
 	TArray<FString> List;
 	if (FParse::Value(L, TEXT("Effects="), Text)) { Text.ParseIntoArray(List, TEXT("+")); for (const FString& S : List) Effects.Add(Parse(S)); }
@@ -82,7 +84,7 @@ void AWeaponTest::KeepCrowd(int32 Count, float Near)
 	const FRoad& R = Round->Map().Roads[Road];
 	const float Me = R.Closest(FVector2f(Car->GetActorLocation().X, Car->GetActorLocation().Y));
 	for (int32 i = Round->Crowd()->Alive(); i < Count; ++i)
-		Round->Crowd()->Spawn("Surfer", Road, FMath::Clamp(Me + Dice.FRandRange(-Near, Near), 2.f, R.Length() - 20.f), Dice.FRandRange(-450.f, 450.f), 3.f, 1.f);
+		Round->Crowd()->Spawn("Surfer", Road, FMath::Clamp(Me + Dice.FRandRange(-Near, Near), 2.f, R.Length() - 20.f), Dice.FRandRange(-450.f, 450.f), Tough, 1.f);
 }
 
 void AWeaponTest::Next()
@@ -96,6 +98,7 @@ void AWeaponTest::Next()
 			const auto Told = [](TArray<float>& Of) { Of.Sort(); double All = 0.; for (const float V : Of) All += V; return FString::Printf(TEXT("%.2f%% on average, %.2f%% at its worst"), All / Of.Num() * 100., Of[FMath::Min(int32(Of.Num() * 0.95f), Of.Num() - 1)] * 100.f); };
 			Lines.Last() += FString::Printf(TEXT(" | picture %s"), *Told(OfPicture));
 			Lines.Last() += FString::Printf(TEXT(" | road %s | drove %.0f m"), *Told(OfRoad), Drove);
+			Lines.Last() += FString::Printf(TEXT(" | white and ice hide %.0f%% of the surfers' colours, %.0f%% of them are pale"), 100. * Hidden / FMath::Max(Looked, 1.), 100. * Pale / FMath::Max(Looked, 1.));
 		}
 		if (bReach && Gaps.Num())
 		{
@@ -133,8 +136,9 @@ void AWeaponTest::Next()
 		for (int32 i = 0; i < FMath::Min(Order.Num(), 4); ++i) Round->Build(Order[i], Kinds[i]);
 	}
 	Car->bAutoDrive = true;
-	OfPicture.Reset(); OfRoad.Reset(); Drove = 0.f;
+	OfPicture.Reset(); OfRoad.Reset(); Drove = 0.f; Hidden = Pale = Looked = 0.;
 	Clock = 0.f; NextShot = 1.f; NextToss = 1.2f; bAbove = false; Taken = 0;
+	Step = 0; // every drive starts the same way
 	KeepCrowd(Crowd, 38.f);
 }
 
@@ -245,6 +249,8 @@ void AWeaponTest::Tick(float Dt)
 		return;
 	}
 	if (!Items.IsValidIndex(At)) return;
+	// What the car finds on its way opens the loot signs, and then the round would stand still for the rest of the drive.
+	if (Round->IsPicking()) Round->Loot()->Close();
 	KeepCrowd(Crowd, 38.f);
 	Drive(Dt);
 	if (bReach) MeasureReach(Dt);
@@ -254,7 +260,16 @@ void AWeaponTest::Tick(float Dt)
 	{
 		double Now = 0.; for (const TPair<FName, double>& M : FWeaponShow::Metered) Now += M.Value;
 		// The first two seconds are the car coming down and the first shots.
-		if (Clock > 2.f) { OfPicture.Add(float((Now - Counted) / Dt)); OfRoad.Add(FCalmView::Does); }
+		if (Clock > 2.f)
+		{
+			OfPicture.Add(float((Now - Counted) / Dt)); OfRoad.Add(FCalmView::Does);
+			for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead)
+			{
+				// As M_Crowd mixes it, see crowd_material() in build_round.py.
+				const double Own = (1. - 0.72 * Round->Crowd()->Icy(S)) * (1. - 0.75 * S.Flash);
+				Hidden += 1. - Own; Pale += Own < 0.67; ++Looked;
+			}
+		}
 		Drove += float(Car->GetState().Velocity.Size()) / 100.f * Dt;
 		Counted = Now;
 	}

@@ -8,6 +8,7 @@
 #include "CarEffects.h"
 #include "WeaponAlienAbduction.h"
 #include "WeaponKraken.h"
+#include "WeaponClear.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
 #include "WeaponStormGrid.h"
@@ -843,7 +844,7 @@ void AArsenal::Draw(float Dt)
 	Calm.MeterDt = Dt;
 	FWeaponShow::Falls = FCalmView::bOn && FCalmView::bGrows ? FMath::Clamp(0.2f + Late2 * 1.6f, 0.2f, 1.f) : 1.f;
 	Calm.Begin(*Round->Car(), Late2, Round->IsOver(), Bosses, Dt, [this](const FVector& P) { return Floor(FVector2f(P.X, P.Y), P.Z); });
-	Props.Veil = [this](FName Piece, const FBox& Box, const FTransform& At, float Fade) { return Calm.Let(Piece, Box, At, Fade); };
+	Props.Veil = [this](FName Piece, const FBox& Box, const FTransform& At, float Fade) { return FWeaponShow::bSolid ? Fade * Calm.Stays() : FClearFight::Close(Box, At, Calm.Let(Piece, Box, At, Fade)); };
 	DrawWeapons();
 	Props.Veil = nullptr;
 	Calm.End();

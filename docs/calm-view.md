@@ -94,6 +94,32 @@ The line is `ViewReachMark` in [rules.csv](../data/rules.csv), from 0 to 1. With
 
 Rings of towers and bosses wider than 12 m, like those of Bad Hair Day and Wacky Walter, are only a line too, so they don't hide the road.
 
+## Strong colours in a big fight
+
+Ten minutes of film from the last waves showed two things: everything turned pale, and arms that nobody could make out stood beside the car nearly all the time.
+
+- **White only blinks.** Every hit turned a surfer white for a moment. With six finished weapons the next hit came before the white was gone, so with six merged ones a fifth of the crowd stayed white, and up to a third in thick crowds. Now a surfer keeps their own colours for 0.6 seconds after each flash, flashes half as white if the next hit follows right away, and everybody flashes less when more than ten do at once.
+- **Ice only tints.** A frozen surfer gets half as much ice blue as before, and one who's only slow from the cold gets less than half. That they're frozen shows because they stand still.
+- **Foam doesn't pile up.** Up to 12 splashes and puffs of foam in a second stay as big as they are. With more of them each one gets smaller. When many rings lie on top of each other, only their lines stay clear.
+- **The water hands of the personal wave's mini evolution only come up to grab.** Then they are clear, solid water. They used to wait beside the car the whole time, and because they stood around it, the fading turned them into columns of dots.
+- **The octopus lowers his arms** until somebody comes within 4 m of his reach. That goes for his mini evolution, who keeps two arms ready to juggle, and for his waiting arms before that. The two juggling arms aren't dotted any more either.
+- **What has faded disappears right in front of the camera.** It used to leave a curtain of dots there. Weapons that are still clear stay, however close they are.
+
+![Four pictures of a fight with four merged weapons and two mini evolutions, above before and below now](calm-view/strong-colours.jpg)
+
+The pictures are without light and shadow, so the colours are flatter than in the game.
+
+| Last wave, 150 surfers, 20 seconds a drive | before | now |
+|---|---|---|
+| Six merged weapons: how much of the surfers' colours is hidden | 16% | 4% |
+| Six merged weapons: surfers who look pale | 19% | 0% |
+| Six merged weapons: how much of the picture weapons cover | 109% | 92% |
+| Six mini evolutions: how much of the surfers' colours is hidden | 12% | 5% |
+| Six mini evolutions: surfers who look pale | 13% | 7% |
+| Six mini evolutions: how much of the picture weapons cover | 51% | 49% |
+
+The picture can be covered more than once, so it can be more than 100%. A surfer counts as pale when less than two thirds of their own colour is left. Damage and reach are the same.
+
 ## Try it
 
 F1, page **Driver's view.**
@@ -103,13 +129,14 @@ F1, page **Driver's view.**
 - **The limits below, as if the round were** tries out the start, the middle or the end without playing there first.
 - **Line on the ground where something small hits further than it looks** makes that line clearer, or takes it away with 0.
 - **Wide rings of towers and bosses are only a line** switches their old filled discs back on.
+- **Surfers keep their own colours in a fight** switches all of the last part off and on. The lines below it set the white, the ice and the foam one by one, and **Octopus arms and water hands stay low until there's somebody to grab** is a switch of its own. So is **Faded weapons right in front of the camera disappear instead of leaving dots**.
 - Below that: how much weapons take right now, the show and the size at each level, and all the limits.
 
 The numbers start with `View` in [rules.csv](../data/rules.csv). Dustin's switch is on his own page.
 
 ## For new weapons
 
-Draw them with `Put()` and with `Fx()` like the others, and all of this happens by itself: `AArsenal` tells `FWeaponShow` whose turn it is. For your own effects, `FWeaponShow::Part(0.3f)` is 0.3 at level 1 and grows to 1, and `FWeaponShow::Extras()` is true from level 3 on.
+Draw them with `Put()` and with `Fx()` like the others, and all of this happens by itself: `AArsenal` tells `FWeaponShow` whose turn it is. For your own effects, `FWeaponShow::Part(0.3f)` is 0.3 at level 1 and grows to 1, and `FWeaponShow::Extras()` is true from level 3 on. Something that bends, like an arm, counts as big as it is when it's stretched out, so it gets dotted even where it hides nothing. If it only shows up while it does something, draw it with `FWeaponShow::bSolid` set, and it never fades.
 
 Measure it like this. It takes about 40 seconds, needs no pictures, and writes into `Game/Saved/WeaponTests/<tag>/numbers.txt`:
 
@@ -119,4 +146,4 @@ Measure it like this. It takes about 40 seconds, needs no pictures, and writes i
 
 With `-Reach` in place of `-Cover` it also counts how many hits land where nothing of the weapon is seen, and how far away. If that's more than a few percent, call `MarkReach()` where you draw it.
 
-6 is the mini evolution, and `~` puts several weapons on the car at once. `-ViewMode=1` measures how it was on 23 December, `-ViewMode=3` the new looks without any fading. Aim for less than 2% of the picture at level 1.
+6 is the mini evolution, and `~` puts several weapons on the car at once. `-ViewMode=1` measures how it was on 23 December, `-ViewMode=3` the new looks without any fading. `-ClearFight=0` measures fights as they were before surfers kept their colours, and `-Tough=100` gives the crowd as much health as late in a round, or most of them are gone after one hit. Aim for less than 2% of the picture at level 1.
