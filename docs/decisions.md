@@ -115,6 +115,8 @@ The owner played the dam on hard to the end. "You guys cooked", "this game is al
 
 - **New: boost pushes where the car's nose points,** also in the air. Nose up makes you fly up, nose down makes you dive. It doesn't just throw you straight ahead.
 - **New, for now: his own camera is the standard.** It's farther back (8.4 m), higher (4.7 m) and wider (90 degrees), follows a little slower (80%) and widens less at speed (60%). The old one stays as a choice in F1.
+- **On the motorcycle the camera is farther away** (24 December, as he left it in F1): 10 m back, 5.4 m up and 100 degrees wide. The other cars keep the one above.
+- **The sea has higher waves and clearer water** (24 December, as he left it in F1): 250% and 200% of how it was built.
 - **The driving is approved** as it was in the third test version. That's a buggy with 60 to 70% of its upgrades, so a new one is clearly weaker.
 - Ramming slows you down. **New:** driving fast into small surfers flattens them and costs you only a little. Getting stuck in a crowd hurts a lot.
 - Five cars. Each has one trick, and all tricks share one button.
