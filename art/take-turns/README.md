@@ -18,9 +18,22 @@ git -c core.autocrlf=false apply --3way --ignore-whitespace art/take-turns/take-
 
 The size of the lumps is calculated from the average and not measured directly.
 
+- 32 robot rounds of up to 15 minutes, 16 with it and 16 without on the same seeds, on Coast, Dam and Redwater at a fixed 144 pictures a second. No crash, failed check or error in any log. No difference beyond chance (paired t-test):
+
+| Average per round | Without | With | t |
+|---|---|---|---|
+| Last wave | 17.9 | 18.9 | 1.71 |
+| Rounds lost | 5 | 6 | |
+| Kills | 4,396 | 4,800 | 1.47 |
+| XP | 8,553 | 9,397 | 1.72 |
+| Water lost | 399 | 440 | 0.36 |
+| Car health lost | 133 | 157 | 1.05 |
+| Damage by towers | 257,000 | 281,000 | 1.08 |
+
+A real difference would need a t of about 2.1. Waves, kills and XP all lean the same way though, about 5 to 10% more with it, so a small effect can't be ruled out.
+
 ## What's next
 
 1. **Measure it on the PC**, with and without: `-SpeedTest=crowd_700 -FightSpread=1` and `-FightSpread=0`. Compare the slowest 1%. If that doesn't get better, leave it off.
-2. **Play robot rounds both ways** to check that the game plays the same. Not done yet. The 60 steps themselves were checked with 32 rounds, this patch wasn't.
-3. **Look at it on a real screen**, above all at beams and water jets, which now glide in eight groups.
-4. The extra 0.2 ms comes from looking at the whole crowd in every picture instead of every second or third one. Refilling the crowd's squares less often didn't help.
+2. **Look at it on a real screen**, above all at beams and water jets, which now glide in eight groups.
+3. The extra 0.2 ms comes from looking at the whole crowd in every picture instead of every second or third one. Refilling the crowd's squares less often didn't help.
