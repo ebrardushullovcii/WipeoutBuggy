@@ -1057,6 +1057,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("When a part moved"), 1.f }, { TEXT("In every picture"), 0.f } },
 		[](float V)
 		{
+			// Also for a round that doesn't exist yet, such as with -SpeedOff on the command line.
+			FTowerSkin::ShadowStep = V > 0.5f ? 0.5f : -1.f;
 			for (TObjectIterator<ARoundGame> It; It; ++It)
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) if (FTowerArt* Art = It->TowerVisualsOrNull()) Art->Skin.SetShadowStep(V > 0.5f ? 0.5f : -1.f);
 		});
