@@ -28,6 +28,7 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 | `TowerTest` | Tries out one tower: squares it fits on, a picture of every tier, test drives over Kicker's ramp. Its options are at the top of the header. |
 | `WeaponTest` | Films every weapon in a crowd and measures the frame rate. Its options are at the top of the header. |
 | `Tools/Import-Weapons.ps1` | Exports, bakes and imports the weapon models. |
+| `Tools/join_paints.py` | Puts the painted and the glowing part of a weapon under one material, so each costs one draw order instead of two. Runs by itself after `bake_props.py`. |
 | `Tools/build_content.py` | Imports the art and builds the whole level. |
 
 ## Hooks that are ready
