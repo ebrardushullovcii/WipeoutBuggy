@@ -50,6 +50,8 @@ public:
 	/** Esc has something to close here before it opens the menu. */
 	bool HasSomethingOpen() const { return Chosen.IsValid() || !Pick.IsNone() || Pad != INDEX_NONE || bHeld || Now - SixAt < 60.0; }
 	void Opened();
+	/** The closest empty square that a road passes where surfers already walk. */
+	int32 CloseToRoad(const FVector& From) const;
 	/** Where the build camera should look, and how close. */
 	void BuildView(FVector& Focus, float& Distance, float& Yaw, FVector2f& Shift) const;
 	void ToggleHelp() { bHelp = bHelpAsked = !bHelp; HelpFade = 1.f; }
