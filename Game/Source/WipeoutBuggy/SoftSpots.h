@@ -20,7 +20,7 @@ public:
 	/** F1 > Light & shadows, or -SpeedOn=SoftSpots=1. */
 	static inline bool bOn = false;
 	/** 0 to 1. */
-	static inline float Dark = 0.5f;
+	static inline float Dark = 0.8f;
 	/** How far away the surfers' spots still show, in metres. */
 	static inline float SurfersUpTo = 110.f;
 
@@ -45,6 +45,6 @@ private:
 	FInstancePool Moving, Still;
 	/** Where a shadow falls on flat ground, and how long it is for each cm of height. */
 	FVector Away = FVector::ForwardVector;
-	float Long = 1.f, NextStill = 0.f;
+	float Long = 1.f, NextStill = 0.f, StillDark = -1.f;
 	int32 StillFor = -1;
 };

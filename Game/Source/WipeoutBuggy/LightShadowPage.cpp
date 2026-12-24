@@ -164,7 +164,7 @@ namespace LightShadows
 		P.Switch(TEXT("Long soft spots on the ground, no sun shadows"), "LightSoftSpots",
 			[] { return USoftSpots::bOn; }, [](bool bOn) { USoftSpots::Set(bOn); }).Starts(0).EveryCar();
 		P.Number(TEXT("Soft spots: how dark"), TEXT("%"), "LightSoftSpotsDark", 5, 10, 90, 0,
-			[] { return double(USoftSpots::Dark) * 100.0; }, [](double V) { USoftSpots::Dark = float(V / 100.0); }).Starts(50).EveryCar();
+			[] { return double(USoftSpots::Dark) * 100.0; }, [](double V) { USoftSpots::Dark = float(V / 100.0); }).Starts(80).EveryCar();
 
 		// Step 5 independent next-step shadow cuts (all OFF by default)
 		P.Choice(TEXT("Shadows only for what's near"), "LightShadowNearOnly",

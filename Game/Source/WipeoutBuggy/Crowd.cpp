@@ -1504,7 +1504,7 @@ void ACrowd::EnsureStandInPools()
 		if (UStaticMesh* BlobMesh = Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Art/Props/Burp_Shadow.Burp_Shadow")).TryLoad()))
 		{
 			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, BlobMesh, 4, false, false, 64);
-			C->SetWorldPositionOffsetDisableDistance(0);
+			C->SetEvaluateWorldPositionOffset(false); // its paint bends with the weapons' bones, and frame 0 there folds the disc up to nothing
 			C->bReceivesDecals = false;
 			Meshes.Add(C);
 			StandInBlobs.Mesh = C;
@@ -1645,8 +1645,7 @@ void ACrowd::Draw(float Dt)
 		{
 			const float BlobScale = K.Wide * S.Size * 0.36f;
 			const FTransform BlobTf(FQuat::Identity, FVector(At.X, At.Y, At.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
-			static const float BlobFrame = FPropArt::StillFrame("Burp_Shadow");
-			StandInBlobs.Add(BlobTf, BlobTf, { BlobFrame, BlobFrame, Fade * 0.55f, 0.f });
+			StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, Fade * 0.55f, 0.f });
 		}
 		if (bFarCards && !S.Info->bBoss && RawDist > 2800.f)
 		{

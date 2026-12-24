@@ -217,6 +217,10 @@ The log gets every light with it. `"-ShadowReportThen=r.MeshDrawCommands.LogDyna
 
 A second list, `<tag>-<scene>-drawn.csv`, has everything that was in the picture, with a shadow or not. **MotionOrdersThoughStill** counts what Unreal draws as moving although it stands still, like plants in the wind.
 
+### Films of two looks next to each other
+
+`Game/Tools/film_looks.py` plays the same seconds of a scene once per look and puts the films side by side with their names on. Its first lines say how. Every picture lasts exactly as long in the game, so a film is smooth even when the computer is slow, and it says nothing about fps. The scenes aren't the same down to the last surfer. The game saves single pictures for it with `-LookFilm=<folder> -LookFilmFrom=<s> -LookFilmSeconds=<s>`, which also works on a Mac and in the cloud. `-SpeedVideo=<file.mp4>` films straight into one file, but only on Windows.
+
 ### In `Build.ps1` / `Version.ps1` (automatic version comparison)
 
 `Game/Tools/Version.ps1` now uses `-SpeedTest=all` in place of `-RoundTest=crowd`:

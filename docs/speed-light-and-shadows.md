@@ -134,7 +134,25 @@ On the PC, the drawing thread stood still for 3.3 to 3.8 ms while it found out w
 
 `-SpeedTest=towers_35+merged_crowd+crowd_700 -SpeedCompare=OccNone+OccNoneSync`
 
-**To see that nothing goes missing:** `-SpeedTest=towers_35 -HiddenShots` stops the game at three moments and takes three pictures of each: asking, the card alone, and asking again. The third shows how much two pictures differ anyway. They land in `Saved/SpeedTests/HiddenShots`.
+**To see that nothing goes missing**, film both next to each other. Watch for things that pop up late behind towers:
+
+`python Game/Tools/film_looks.py --game "<WipeoutBuggy.exe>" --scene towers_35 --out <folder> --look "Asking:" --look "Card alone: -SpeedOn=OccNone=1"`
+
+### What no sun shadows at all would bring
+
+Ebrar said on 24 December that details may go when the gain is big. In light and shadows, the biggest gain left is having the sun cast none:
+
+| Measured on the PC | Faster by |
+|---|---|
+| 700 surfers, all shadows off (`no_shadows`) | 3.05 ms on the card, 10.36 ms per picture, 281 fewer orders |
+| The same on top of Fast mode (`fast_no_shadow`) | 1.84 ms on the card, 295 fewer orders |
+
+A game without any shadows looks as if everything floats. So the switch **`SoftSpots`** puts one long soft spot on the ground under each thing, on the side away from the sun: buggy, rivals, surfers up to 110 m away, towers, tank, trees, rocks and houses. All of them together are two draw orders. They only get worked out once for what stands still, and again when a tower comes or goes.
+
+- **What gets lost:** real outlines, shadows on walls and on other things, and the buggy getting darker when it drives into the shadow of a rock. A spot also lies flat, so on steep ground its far end can sink in.
+- **Off unless somebody turns it on.** F1 > Light & shadows > "Long soft spots on the ground, no sun shadows", and next to it how dark they are.
+- **Not measured yet.** The table is what leaving out the shadows brings. The spots cost a bit of that, the PC has to say how much: `-SpeedTest=crowd_700+merged_crowd+towers_35 -SpeedCompare=SoftSpots`.
+- **To look at it moving:** `python Game/Tools/film_looks.py --game "<WipeoutBuggy.exe>" --scene crowd_700 --out <folder> --look "Now:" --look "Soft spots: -SpeedOn=SoftSpots=1" --look "Fast: -SpeedOn=FastMode=100"`
 
 ## The drawing thread waits for the card
 

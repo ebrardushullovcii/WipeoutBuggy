@@ -45,6 +45,8 @@ def main():
             old.unlink()
         command = game + [f'-SpeedTest={a.scene}', '-SpeedTag=film', '-SpeedSeconds=60', f'-LookFilm={folder.resolve()}', f'-LookFilmFrom={a.start}', f'-LookFilmSeconds={a.seconds}',
                           '-benchmark', '-UseFixedTimeStep', f'-FPS={a.fps}', '-windowed', '-ForceRes', f'-ResX={width}', f'-ResY={height}', '-unattended']
+        if a.scene == 'towers_35':  # far from the car, so the camera has to stay where the towers are
+            command.append('-SpeedVideoLocked')
         command += shlex.split(a.more) + shlex.split(extra)
         print('Filming', name, flush=True)
         subprocess.run(command, check=False)

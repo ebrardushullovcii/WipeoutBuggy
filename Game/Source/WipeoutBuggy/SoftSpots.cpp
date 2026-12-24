@@ -13,7 +13,6 @@
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/CoreDelegates.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
-#include "PropArt.h"
 #include "RaceRival.h"
 #include "RoundGame.h"
 #include "SpeedSwitches.h"
@@ -82,6 +81,9 @@ bool USoftSpots::Prepare()
 	Root->RegisterComponent();
 	Moving.Mesh = FInstancePool::Make(Holder, Disc, 4, false, false, 256);
 	Still.Mesh = FInstancePool::Make(Holder, Disc, 4, false, false, 256);
+	// Its paint bends with the weapons' bones, and frame 0 there belongs to another piece that folds the disc up to nothing
+	Moving.Mesh->SetEvaluateWorldPositionOffset(false);
+	Still.Mesh->SetEvaluateWorldPositionOffset(false);
 	return true;
 }
 
@@ -103,11 +105,10 @@ void USoftSpots::Put(FInstancePool& Pool, const FVector& Ground, const FVector& 
 	if (Out < 0.03f) return;
 	const float Reach = FMath::Min(Tall * Long, Radius * 5.f);
 	const FVector Along = FVector::VectorPlaneProject(Away, Up).GetSafeNormal();
-	const FVector Mid = Ground + Along * (Above * Long + Reach * 0.5f) + Up * 14.f;
+	const FVector Mid = Ground + Along * (Above * Long + Reach * 0.5f) + Up * (14.f + Reach * 0.04f);
 	const FQuat Lies = FRotationMatrix::MakeFromXZ(Along, Up).ToQuat();
 	const FTransform At(Lies, Mid, FVector((Radius + Reach * 0.5f) / SoftSpotsLocal::DiscRadius, Radius / SoftSpotsLocal::DiscRadius, 1.f));
-	static const float Frame = FPropArt::StillFrame("Burp_Shadow");
-	Pool.Add(At, At, { Frame, Frame, Out, 0.f });
+	Pool.Add(At, At, { 0.f, 0.f, Out, 0.f });
 }
 
 /** Trees, rocks, crates, houses, towers and the tank. They only change when a tower comes or goes. */
@@ -195,6 +196,6 @@ void USoftSpots::Tick(float Dt)
 	for (TActorIterator<ARoundGame> It(GetWorld()); It; ++It) Towers += It->AllTowers().Num();
 	NextStill -= Dt;
 	// Once more after a while, because maps finish loading after they begin
-	if (StillFor != Towers || (NextStill <= 0.f && NextStill + Dt > 0.f)) { if (StillFor < 0) NextStill = 3.f; StillFor = Towers; PutStill(); }
+	if (StillFor != Towers || StillDark != Dark || (NextStill <= 0.f && NextStill + Dt > 0.f)) { if (StillFor < 0) NextStill = 3.f; StillFor = Towers; StillDark = Dark; PutStill(); }
 	PutMoving();
 }
