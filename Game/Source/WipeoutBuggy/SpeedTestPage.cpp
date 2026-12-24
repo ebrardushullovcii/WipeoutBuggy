@@ -94,6 +94,13 @@ namespace SpeedTestPage
 				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "FightBeat") { FSpeedSwitches::Set(Sw, SwChoice); return; }
 				FFightBeat::PerSecond = New == 3 ? 0.f : New == 2 ? 30.f : New == 1 ? 120.f : 60.f;
 			}).Starts(0).EveryCar();
+		P.Switch(TEXT("Surfers and towers take turns"), FName(),
+			[] { return FFightBeat::bSpread; },
+			[](bool b)
+			{
+				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "FightSpread") { FSpeedSwitches::Set(Sw, b ? 1 : 0); return; }
+				FFightBeat::bSpread = b;
+			}).Starts(0).EveryCar();
 
 		for (const ASpeedTest::FSceneInfo& S : ASpeedTest::Scenes())
 		{

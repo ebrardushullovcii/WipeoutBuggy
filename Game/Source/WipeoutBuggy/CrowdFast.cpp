@@ -14,7 +14,7 @@
 #include "WeaponClear.h"
 #include "WeaponMapShow.h"
 
-void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRing, bool bHasCar, const FVector& CarAt, bool bHasChains, bool bHasNorbert, TArray<FSepItem>& Scratch, TArray<FVector2f>& OutAway, TArray<uint8>& OutSerial)
+void FCrowdFast::StepCrowd(ACrowd& Crowd, float Personal, float TankRing, bool bHasCar, const FVector& CarAt, bool bHasChains, bool bHasNorbert, TArray<FSepItem>& Scratch, TArray<FVector2f>& OutAway, TArray<uint8>& OutSerial)
 {
 	const int32 Count = Crowd.Surfers.Num();
 	Scratch.SetNumUninitialized(Count, EAllowShrinking::No);
@@ -86,10 +86,21 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 	const FFightBeat* BeatPtr = Crowd.Round ? &Crowd.Round->Beat : nullptr;
 	static const FName ChainSurferName("ChainSurfer");
 
-	ParallelFor(Count, [&](int32 Idx)
+	// Only those whose turn it is, so the few of them don't wake every core for nothing.
+	static TArray<int32> Now;
+	Now.Reset(Count);
+	for (int32 Idx = 0; Idx < Count; ++Idx)
 	{
+		SerialPtr[Idx] = 0;
+		if (BeatPtr && BeatPtr->Due((ItemsPtr[Idx].Flags & 4) ? 0 : ItemsPtr[Idx].Id & (FFightBeat::Turns - 1)) > 0.f) Now.Add(Idx);
+	}
+
+	if (Now.Num() > 0) ParallelFor(TEXT("WB_StepCrowd"), Now.Num(), 32, [&](int32 Which)
+	{
+		const int32 Idx = Now[Which];
 		// Step 1: separation push computed solely from the pre-move snapshot ItemsPtr.
 		const FSepItem& Me = ItemsPtr[Idx];
+		const float Dt = BeatPtr->Due(FFightBeat::TurnOf(SurferPtr[Idx]));
 		FVector2f AwayVec = FVector2f::ZeroVector;
 		if (Me.Flags & 8)
 		{
@@ -393,7 +404,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 		const float OnGrid = GridRef.Left(NewFlat);
 		S.Left = OnGrid >= 0.f ? OnGrid : RoadRef.Length() - NewAlong;
 		SerialPtr[Idx] = 0;
-	}, Count < 64);
+	});
 }
 
 void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)

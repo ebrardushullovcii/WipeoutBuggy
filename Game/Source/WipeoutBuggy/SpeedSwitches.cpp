@@ -868,6 +868,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FInstancePool::bRebuild = !bOn;
 			FInstancePool::bFastBounds = bOn;
 			FFightBeat::PerSecond = bOn ? 60.f : 0.f;
+			if (!bOn) FFightBeat::bSpread = false;
 			FCrowdFast::bEnabled = bOn;
 			FCalmView::bFast = bOn;
 			USoundBoard::bFast = bOn;
@@ -912,6 +913,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FInstancePool::bRebuild = !bOn;
 			FInstancePool::bFastBounds = bOn;
 			FFightBeat::PerSecond = bOn ? 60.f : 0.f;
+			if (!bOn) FFightBeat::bSpread = false;
 			FCrowdFast::bEnabled = bOn;
 			FCalmView::bFast = bOn;
 			USoundBoard::bFast = bOn;
@@ -1082,6 +1084,11 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("FightBeat", TEXT("OPT: Surfers & towers think 60 Hz, gliding in between"),
 		{ { TEXT("60 Hz, gliding"), 60.f }, { TEXT("Every picture, as before"), 0.f }, { TEXT("120 Hz, gliding"), 120.f }, { TEXT("30 Hz, gliding"), 30.f } },
 		[](float V) { FFightBeat::PerSecond = V; });
+
+	// Off by default until measured on the PC: use AddOwn (bOptimization=false) so -SpeedOff=all never flips it ON.
+	AddOwn("FightSpread", TEXT("Optimizations"), TEXT("OPT: Surfers & towers take turns, so no picture carries all of them"),
+		{ { TEXT("All in one picture, as before"), 0.f }, { TEXT("An eighth at a time"), 1.f } },
+		[](float V) { FFightBeat::bSpread = V > 0.5f; }, false, true, false);
 
 	AddOpt("CrowdFast", TEXT("OPT: Parallel surfer separation, walk and draw"),
 		{ { TEXT("Parallel"), 1.f }, { TEXT("Single-threaded, as before"), 0.f } },
