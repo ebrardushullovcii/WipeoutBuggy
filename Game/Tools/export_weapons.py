@@ -64,6 +64,8 @@ FILES.update({n: f'merged-towers/{d}/{n}' for d, n in (('go-with-the-flow', 'sur
 
 # The three steady weapons, each with its mini evolution, and the two merges made of them
 FILES.update({n: 'steady-weapons/' + n for n in ('popcorn-cannon', 'squirt-gun', 'flip-flop-launcher', 'drive-in', 'fire-brigade')})
+# Big Phony's handbags, Nana's false teeth, and surfers tugging at the bag
+FILES.update({'nanas-handbag': 'road-items/nanas-handbag', 'surfer-tug': 'road-items/surfer-tug'})
 
 
 def drive():

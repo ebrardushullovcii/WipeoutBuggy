@@ -26,7 +26,7 @@ What's decided and what's a suggestion stands at the top of each one.
 |---|---|
 | [proposals.md](proposals.md) | Details behind the game plan: towers, cars, merged towers, shrines, unlocks |
 | [tower-designs.md](tower-designs.md) | What every upgrade of the five newer towers looks like |
-| [big-phony.md](big-phony.md) | The taunt tower who throws Nana's Handbag |
+| [big-phony.md](big-phony.md) | The taunt tower who throws Nana's Handbag, with [export](big-phony/export.md) |
 | [max-volume.md](max-volume.md) | The support tower |
 | [new-towers.md](new-towers.md) | Five more towers, with [models](new-towers/models.md) |
 | [enemies-off-road.md](enemies-off-road.md) | How surfers leave the roads, with new tower ranges |
