@@ -1,0 +1,24 @@
+{
+  "note": "The corn field. Only what differs from map_settings.json. Goes to Game/Tools/maps. Import with Import-Art.ps1 -Map Corn.",
+  "art": "map-corn/map-corn.blend",
+  "plants_from": "map-corn/plants",
+  "tank_from": "Coast",
+  "sea": false,
+  "gulls": 0,
+  "water_level_m": -50,
+  "geyser_launch_mps": [
+    53.24,
+    16.47,
+    32.37
+  ],
+  "plants": {
+    "Corn": {
+      "seen_m": 0,
+      "shadow": false
+    },
+    "CornFlat": {
+      "seen_m": 200,
+      "shadow": false
+    }
+  }
+}

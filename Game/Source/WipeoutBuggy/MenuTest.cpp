@@ -275,6 +275,39 @@ void AMenuTest::Fill()
 			{ TEXT("over"), .3f, [Pick] { Pick(0); }, nullptr, false } };
 		return;
 	}
+	if (Name == TEXT("calm"))
+	{
+		// What the owner asked for, as pictures: few signs, all of them with Tab, and six weapons from level 1 to mini evolutions, first at the start of a round and then late in one with a boss in front.
+		const auto Send = [this](const FKey& K, bool bDown) { if (Player.IsValid()) Player->InputKey(FInputKeyEventArgs::CreateSimulated(K, bDown ? IE_Pressed : IE_Released, bDown ? 1.f : 0.f)); };
+		const auto Place = [this](FName Boss)
+		{
+			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .45f;
+			const FVector2f P = R.At(From), F = R.Forward(From);
+			Round->Crowd()->Clear();
+			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(-F.X, -F.Y, 0));
+			for (int32 i = 0; i < 90; ++i) Round->Crowd()->Spawn("Surfer", 0, From - 14.f - i / 6 * 2.f, (i % 6 - 2.5f) * 130.f, 30.f, 0.f);
+			if (!Boss.IsNone()) Round->Crowd()->Spawn(Boss, 0, From - 26.f, 0.f, 30.f, 0.f);
+			Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput(); Round->Car()->AutoInput.Throttle = .35f;
+		};
+		const auto Arm = [this](int32 Level)
+		{
+			for (const FName W : { FName("SharkPack"), FName("BeachBall"), FName("RubberDuckArmy"), FName("LightningLink"), FName("CoconutMortar"), FName("BubbleBlower") }) Round->Arms()->Load.Give(W, Level);
+			Round->Arms()->Refresh();
+		};
+		const auto Fights = [this] { return !Menu->IsOpen() && Round->GetPhase() == ERoundPhase::Fighting; };
+		const auto Bosses = [this, Fights] { return Fights() && Round->Crowd()->Boss(); };
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen(); } },
+			{ TEXT("wave_starts"), 1.5f, [this, Place] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Place(NAME_None); }, Fights },
+			{ TEXT("few_signs"), 7.f, [Place] { Place(NAME_None); }, Fights },
+			{ TEXT("tab"), 1.f, [Place, Send] { Place(NAME_None); Send(EKeys::Tab, true); }, [this] { return Player->IsInputKeyDown(EKeys::Tab); } },
+			{ TEXT("tab_let_go"), 1.5f, [Send] { Send(EKeys::Tab, false); }, [this] { return !Player->IsInputKeyDown(EKeys::Tab); } },
+			{ TEXT("early_level_1"), 3.f, [Place, Arm] { Arm(1); Place(NAME_None); }, Fights },
+			{ TEXT("late_level_5"), 3.f, [this, Place, Arm] { Round->SkipTo(Round->WaveCount() - 1); Round->StartWave(); Round->SkipQueue(); Arm(5); Place(NAME_None); }, Fights } };
+		for (const int32 Level : { 5, 6 }) for (int32 i = 0; i < 3; ++i)
+			Stops.Add({ FString::Printf(TEXT("boss_level_%d_%d"), Level, i + 1), 1.5f, [Place, Arm, Level, i] { if (!i) { Arm(Level); Place("BoardGiant"); } }, Bosses });
+		return;
+	}
 	if (Name == TEXT("newcars"))
 	{
 		// The garage and the driver page of every car from the table that can be driven, as if they were all owned.

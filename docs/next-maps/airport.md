@@ -53,10 +53,10 @@ Somebody built the airport on hills because the land was cheap. RUNWAY 1. MIND T
 
 A surfer walks 4 m/s. On a belt that runs backward at 5 m/s, he slowly loses. He won't notice for a while.
 
-## The big event: Flight 9 lands, wave 11
+## The big event: Flight 9 lands, wave 21
 
-1. **Wave 10.** The departure board changes. FLIGHT 9: DELAYED 9 YEARS becomes FLIGHT 9: LANDING. All surfers look up. A small dot with a light comes closer.
-2. **Wave 11.** Their plane finally lands, along the runway from east to west, over all seven humps and right through the crowd that's coming from halls C and D. It bounces seven times. At each bounce, suitcases fall out.
+1. **Wave 20.** The departure board changes. FLIGHT 9: DELAYED 9 YEARS becomes FLIGHT 9: LANDING. All surfers look up. A small dot with a light comes closer.
+2. **Wave 21.** Their plane finally lands, along the runway from east to west, over all seven humps and right through the crowd that's coming from halls C and D. It bounces seven times. At each bounce, suitcases fall out.
 3. **It stops** at about (−16, −132), south of the tank, and opens its door. **For 20 seconds every normal surfer within 60 m forgets about you and queues.** They've waited nine years for this.
 4. The pilot announces that the flight is full. They turn around, and now they're in a bad mood.
 5. **What you can do:** jump over the plane while it lands, sweep the queue, and collect the suitcases. Three of them are chests. The others hold socks.
@@ -68,8 +68,8 @@ Towers on the runway get in the way, so the runway is a place where you can't bu
 
 ## Bosses, crowd and jokes
 
-- **Halfway, wave 8: the board giant.** OVERSIZE BAGGAGE. He comes down the belt lying on his back, waving, and doesn't fit through the curtain.
-- **Last, wave 15: Excess Baggage,** a giant suitcase with an angrier one inside, and the angriest inside that. It packs your towers into suitcases, and on a belt it's just luggage. [What it does](../new-bosses/excess-baggage.md).
+- **Halfway, wave 16: the board giant.** OVERSIZE BAGGAGE. He comes down the belt lying on his back, waving, and doesn't fit through the curtain.
+- **Last, wave 30: Excess Baggage,** a giant suitcase with an angrier one inside, and the angriest inside that. It packs your towers into suitcases, and on a belt it's just luggage. [What it does](../new-bosses/excess-baggage.md).
 - **Newer enemies with a big part:** the hitchhiker with a sign for the wrong country, the get-along twins on one leash, and the worried mum with nine passports.
 
 | Who | Outfit |

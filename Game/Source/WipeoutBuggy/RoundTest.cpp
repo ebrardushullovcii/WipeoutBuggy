@@ -982,6 +982,7 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	if (!Brought.IsEmpty()) R->SetStringField(TEXT("from"), FPaths::GetCleanFilename(Brought));
 	R->SetStringField(TEXT("map"), Round->MapName().ToString());
 	R->SetStringField(TEXT("difficulty"), Round->DifficultyInfo().DisplayName);
+	R->SetNumberField(TEXT("car_stage"), Round->Stage()); R->SetNumberField(TEXT("car_max"), Round->CarMax());
 	R->SetStringField(TEXT("result"), Why);
 	R->SetNumberField(TEXT("wave"), Round->Wave());
 	R->SetNumberField(TEXT("seconds"), R1(N.RoundSeconds));

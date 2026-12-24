@@ -63,6 +63,23 @@ def hull(step=3.):
         if area < 0: inn, out, low = inn[::-1], out[::-1], low[::-1]
         S.face([out[0], out[1], inn[1], inn[0]], dark); S.face([low[0], low[1], out[1], out[0]], light if (i // 6) % 2 else mid)
     return S.data()
+def rail(step=2.):
+    """The bumper round the deck, from gap to gap. Its ends slope down, so there's no post to hit."""
+    from scipy.ndimage import map_coordinates
+    Z = np.load(WORK / 'map.npz')['z'].astype(float); L = d.outline(.5); n = len(L); T = np.roll(L, -4, 0) - np.roll(L, 4, 0); T /= np.linalg.norm(T, axis=1)[:, None]; N = np.c_[T[:, 1], -T[:, 0]]; N *= np.sign((N * L).sum(1).mean())
+    free = np.min([np.hypot(L[:, 0] - x, L[:, 1] - y) - half for x, y, half in d.gaps(L)], axis=0); first = int(np.argmin(free)); k = np.r_[np.arange(first, first + n, int(step * 2)), first + n] % n; S = Shape()
+    z = lambda i, a: float(map_coordinates(Z, [[L[i, 1] + a * N[i, 1] - d.Y0], [L[i, 0] + a * N[i, 0] - d.X0]], order=1)[0])
+    def cut(i):
+        h = d.RAIL * min(1, max(0, free[i]) / d.RAIL_END); a, b, c, e = d.RAIL_AT; g = z(i, a); q = [(a, g - .25), (a, g + .02), (b, g + h), (c, g + h), (e, z(i, e) - .05), (e, z(i, e) - .5)]; return [(*(L[i] + u * N[i]), v) for u, v in q]
+    parts = 0
+    for m, (i, j) in enumerate(zip(k, k[1:])):
+        if free[i] <= 0 or free[j] <= 0: continue
+        p, q = cut(i), cut(j); parts += 1
+        for a in range(5): S.face([p[a], p[a + 1], q[a + 1], q[a]], [dark, mid, light, dark if (m // 3) % 2 else mid, dark][a])
+        for r, near in ((p, k[m - 1]), (q[::-1], k[(m + 2) % len(k)])):
+            if free[near] <= 0: S.face(r, dark)
+    v, f, c = S.data(); w = np.asarray(v)[triangles(f)]; area = np.cross(w[:, 1] - w[:, 0], w[:, 2] - w[:, 0])
+    return (v, f, c) if area[:, 2].sum() > 0 else (v, [q[::-1] for q in f], c)
 def bottle(plan):
     """The champagne bottle, lying behind the spot that fires you."""
     x, y, r, z = plan['bottle']; tx, ty = plan['catch']; a = atan2(ty - y, tx - x); s = Shape(); prof = [(-6.5, 1.6), (-10, 1.9), (-13, 4.), (-27, 4.2)]; n = 12
@@ -84,7 +101,7 @@ def lay(plan):
 def fixed(plan):
     """Solid pieces there's only one of: (name, points, faces, colours) in world space."""
     slide_, block = slide(plan); x, y, r, h = plan['funnel']; g = d.DECK + .8; gx, gy = plan['gate']; z = plan['slide']['base']
-    out = [('Ship side', *hull()), ('Funnel', *drum(x, y, z - 3, r, h, 24)), ('Water slide', *slide_), ('Slide foot', *block), ('Champagne bottle', *bottle(plan))]
+    out = [('Ship side', *hull()), ('Ship rail', *rail()), ('Funnel', *drum(x, y, z - 3, r, h, 24)), ('Water slide', *slide_), ('Slide foot', *block), ('Champagne bottle', *bottle(plan))]
     for k in (-1, 1): out.append(('Garage wall', *box_at(k * 8, 0, 5, 28, 0, g - 3, g + 9, dark))); out.append(('Race post', *box_at(gx, gy + k * 15, 3, 3, 0, 14, 34, dark)))
     return out + [('Garage frame', *box_at(0, 0, 21, 28, 0, g + 9, g + 11, dark)), ('Tank base', *drum(0, 0, g + 11, 11.8, g + 29)), ('Arch gate', *box_at(gx, gy, 3, 33, 0, 34, 35.4, dark)), ('LOCK rising barrier', *box_at(gx, gy, 1, 27, 0, 31.4, 33.9, light))]
 def solids(plan):

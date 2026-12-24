@@ -1,6 +1,11 @@
 Name,Kind,Unlocks,Needs,Amount,OpensWith,What
 Race_Redwater,Race,Redwater,StarsForRace,0,Coast,The race from the coast. Win the coast to enter and win the race to open Redwater
 Race_Dam,Race,Dam,StarsForRace,0,Redwater,The race from Redwater. Win Redwater to enter and win the race to open the giant dam
+Race_Ship,Race,Ship,StarsForRace,0,Dam,The race from the giant dam. Win the dam to enter and win the race to open the cruise ship
+Race_Corn,Race,Corn,StarsForRace,0,Ship,The race from the cruise ship. Win the ship to enter and win the race to open the corn field
+Race_Airport,Race,Airport,StarsForRace,0,Corn,The race from the corn field. Win the corn field to enter and win the race to open the airport
+Race_Ski,Race,Ski,StarsForRace,0,Airport,The race from the airport. Win the airport to enter and win the race to open the ski valley
+Race_Moon,Race,Moon,StarsForRace,0,Ski,The race from the ski valley. Win the ski valley to enter and win the race to open the moon
 Tower_Decoy,Tower,Decoy,Stars,1,Coast,Your first win on any map
 Tower_RampTower,Tower,RampTower,Stars,2,Coast,
 Tower_Whirlpool,Tower,Whirlpool,Stars,4,Coast,

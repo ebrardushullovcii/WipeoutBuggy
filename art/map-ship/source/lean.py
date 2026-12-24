@@ -9,6 +9,7 @@ HERE = Path(__file__).resolve().parent; WORK = HERE / '..' / 'work'; COAST = HER
 # Degrees, seconds between two leans, seconds to get there (and back), seconds it stays. It takes turns: port, starboard, port
 LEAN = dict(degrees=6., every=45., over=12., stay=8., event_degrees=12.)
 CROWD = .25                                                             # how much faster people walk downhill at the full 6 degrees, and slower uphill
+BOUNCE, HOP = .7, 1.5                                                    # the rail round the deck: share of the speed into it that comes back, and metres per second up.
 GRIP = .35                                                              # share of the sideways pull a car feels while its tyres hold. In the air it feels all of it
 CYCLE = np.array([radians(LEAN['degrees']), LEAN['every'], LEAN['over'], LEAN['stay'], GRIP])
 @njit(cache=True)
@@ -27,7 +28,9 @@ def _car():
     swap("  x+=c*v*dt;y+=s*v*dt;dist+=v*dt", "  if pull_!=0:\n   if air:y+=sy_*dt\n   else:\n    v=max(v+pull_*s*.4*dt,0.);l=pull_*c*tilt[4]/max(v,6.)*dt;cc=c*np.cos(l)-s*np.sin(l);s=c*np.sin(l)+s*np.cos(l);c=cc;y+=sy_*dt\n  x+=c*v*dt;y+=s*v*dt;dist+=v*dt")
     swap("def batch(T,N,ids,start,items,m,lo,G,S,speed,limit,soft=np.ones((1,1)),water=.02):", "def batch(T,N,ids,start,items,m,lo,G,S,speed,limit,soft=np.ones((1,1)),water=.02,tilt=np.zeros(5),t0=np.zeros(1)):")
     swap("tr,np.zeros((0,2)),13.,-1.,soft,water)", "tr,np.zeros((0,2)),13.,-1.,soft,water,.45,-99.,tilt,t0[i%len(t0)])")
-    import types; m = types.ModuleType('roam_lean'); m.__file__ = str(COAST / 'roam.py'); m.angle = angle; exec(compile(s, 'roam.py with a lean', 'exec'), m.__dict__); return m
+    # The rail round the deck throws the car back instead of stopping it
+    swap("   if keep<.5 or (v<4. and first<0):", "   if who==RAIL and v>2.:\n    vx_=v*(c-(1+BOUNCE)*into*nx);vy_=v*(s-(1+BOUNCE)*into*ny);v=hypot(vx_,vy_);c=vx_/v;s=vy_/v;bumps+=1;x+=nx*.1;y+=ny*.1\n    if not air:vz=HOP;z+=.02;air=True;x0,y0=x,y\n    continue\n   if keep<.5 or (v<4. and first<0):")
+    import types; m = types.ModuleType('roam_lean'); m.__file__ = str(COAST / 'roam.py'); m.angle = angle; m.BOUNCE, m.HOP = BOUNCE, HOP; f = WORK / 'collision.npz'; n = [str(q) for q in np.load(f)['names']] if f.exists() else []; m.RAIL = n.index('Ship rail') if 'Ship rail' in n else -5; exec(compile(s, 'roam.py with a lean', 'exec'), m.__dict__); return m
 roam = _car()
 def batch(w, S, v, limit, how=None):
     """Like roam.batch. With a lean, every drive starts at its own moment of the cycle."""
@@ -50,8 +53,10 @@ def slide(H, x0, y0, P, degrees_=None, t0=0., limit=45., drag=.03, air=.1, every
     how = CYCLE.copy(); how[0] = radians(LEAN['degrees'] if degrees_ is None else degrees_); return _slide(H.astype(float), float(x0), float(y0), np.asarray(P, float), how, t0, limit, drag, air, every)
 def table():
     """What the game needs, with what each line means."""
+    import design as d
     return dict(note='The deck leans by turning gravity, the sea and the sky. The ground, the towers and the walking grid never move. Positive leans make port, map +Y, the low side.', lean_degrees=LEAN['degrees'], every_seconds=LEAN['every'], seconds_to_get_there=LEAN['over'], seconds_it_stays=LEAN['stay'],
-        first_side=1, eases='k * k * (3 - 2 * k) on the way there and back', crowd_faster_downhill=CROWD, car_grip_share=GRIP, event=dict(wave=10, lean_degrees=LEAN['event_degrees']), net=dict(throws_you_metres=40, up_metres=9, inside_from_edge_metres=[3, 22]))
+        first_side=1, eases='k * k * (3 - 2 * k) on the way there and back', crowd_faster_downhill=CROWD, car_grip_share=GRIP, event=dict(wave=10, lean_degrees=LEAN['event_degrees']), net=dict(throws_you_metres=40, up_metres=9, inside_from_edge_metres=[3, 22]),
+        rail=dict(height_metres=d.RAIL, metres_from_edge=d.RAIL_AT, throws_back_share=BOUNCE, up_metres_per_second=HOP, open_at_x_y_half_width=d.gaps()))
 if __name__ == '__main__':
     (HERE / '..' / 'lean.json').write_text(json.dumps(table(), indent=1) + '\n'); m = np.load(WORK / 'map.npz'); Z = m['z'].astype(float); D = m['d']; import design as d
     print('second  lean'); print('  '.join('%d: %.1f' % (t, degrees(angle(t, CYCLE))) for t in range(0, 100, 6)))

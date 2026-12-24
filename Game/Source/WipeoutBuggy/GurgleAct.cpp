@@ -153,7 +153,7 @@ private:
 
 	FSurfer* Find(int32 Id) const { return C->Find(Id); }
 	FVector Head() const { return T.GetActorLocation() + FVector(0, 0, 900); }
-	/** From Double flush on there are two of them. */
+	/** From tier 3 of the spin cycle on there are two of them. */
 	FVector Mouth() const { return A >= 3 ? Spot(bRight ? "C3_Tongue_R" : "C3_Tongue_L") : B >= 3 ? Spot("P3_Grid") : Spot("GU_Tongue"); }
 
 	/** Starts a move of his whole body, unless he is busy with something grander. */
@@ -183,7 +183,7 @@ private:
 		const float Radius = T.Stat("PoolRadius", 5.f) * 100.f;
 		TArray<FVector> Used;
 		for (const FWhirl& W : Whirls) if (W.bOn && !W.bCloses) Used.Add(W.At);
-		const int32 Count = FMath::Max(FMath::RoundToInt(T.Stat("PoolCount", 1.f)), 1);
+		const int32 Count = FMath::Max(FMath::RoundToInt(T.Stat("PoolCount", 1.f) + FGurgle::More), 1);
 		for (int32 i = 0; i < Count; ++i)
 		{
 			FVector At;
@@ -253,6 +253,7 @@ private:
 		const ABuggyPawn* Car = R.Car();
 		const float Stir = T.Stat("StirDamage"), Reach = T.Stat("StirReach", 20.f) * 100.f;
 		const float Wear = T.Stat("WornSeconds"), Wet = T.Stat("WetSeconds"), Dizzy = T.Stat("DizzyDamage"), Below = T.Stat("FlushBelow");
+		const float Wade = T.Stat("BigSlow", 0.4f) * FGurgle::Wade / 100.f;
 		const bool bBig = T.Stat("HoldsBig") > 0.f, bWash = T.Stat("WashesArmor") > 0.f;
 		for (int32 w = 0; w < Whirls.Num(); ++w)
 		{
@@ -272,7 +273,7 @@ private:
 				if (S->bDead || S->Lure || S->Mood == ESurferMood::Held || S->Mood == ESurferMood::Cheer || FMath::Abs(S->Pos.Z - W.At.Z) > Radius * 0.6f + 500.f) continue;
 				if (S->Info->bFlies) C->Ground(*S, 1.5f);
 				const bool bLoose = S->Mood != ESurferMood::Fly && S->Mood != ESurferMood::Ride;
-				if (!Light(*S) && !(bBig && !S->Info->bBoss)) C->Chill(*S, T.Stat("BigSlow", 0.4f), 0.5f, T.Index);
+				if (!Light(*S) && !(bBig && !S->Info->bBoss)) C->Chill(*S, Wade, 0.5f, T.Index);
 				else if (Left > 0.3f && bLoose)
 				{
 					if (C->CanStop(*S))
@@ -281,6 +282,8 @@ private:
 						S->StopClip = ESurferClip::Spun;
 						if (Dizzy > 0.f) C->MakeDizzy(*S, Left + T.Stat("DizzySeconds", 3.f), Dizzy, T.Index);
 					}
+					// Whoever just got out of one has to rest from being held, but still wades.
+					else if (Now >= S->StopUntil) C->Chill(*S, Wade, 0.5f, T.Index);
 					if (Now < S->StopUntil) Swirl(W, *S, Dt, Radius, Hit > 0.f);
 				}
 				if (Wear > 0.f) C->Wear(*S, W.Worn, Left + Wear, bWash);
