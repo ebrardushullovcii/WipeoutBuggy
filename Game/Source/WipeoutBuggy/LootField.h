@@ -53,8 +53,8 @@ public:
 	float Closest() const;
 	void Advance(float Dt);
 	void Draw(FPropArt& Art, float Dt);
-	/** What a chest would show now, without a chest. */
-	void Open(bool bGold = false);
+	/** What a chest would show now, without a chest. Luck: more than a golden chest has, for this one chest. Below 0 is the usual. */
+	void Open(bool bGold = false, float Luck = -1.f);
 
 	// ---- the pick
 	bool IsPicking() const { return bPicking; }
@@ -100,6 +100,8 @@ private:
 	float DropAround(const FVector& At) const;
 	TArray<bool> Hard;
 	bool bOpenGold = false;
+	/** The open chest's own luck, from Open. It lasts until the next chest opens, so it still counts when the signs are dealt after a merge question. */
+	float OpenLuck = -1.f;
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	TArray<FTransform> Places;

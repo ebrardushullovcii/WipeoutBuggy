@@ -261,6 +261,8 @@ void AFinds::PutBack(const FFindsKept& K)
 
 bool AFinds::IsGift(const ATowerActor& T) const { return T.bFree && Gift.ContainsByPredicate([&T](const FGift& X) { return X.Tower.Get() == &T; }); }
 
+void AFinds::GiftMoved(const ATowerActor& Old, ATowerActor& New) { for (FGift& G : Gift) if (G.Tower.Get() == &Old) G.Tower = &New; }
+
 void AFinds::Refill()
 {
 	Duck = EDuck::Nest; bDuckPaid = false;
@@ -378,9 +380,8 @@ void AFinds::PayOut()
 	Due.RemoveAt(0);
 	if (What == EPay::Epic)
 	{
-		// So much luck that all three are epic.
-		TGuardValue<float> Lucky(ALootField::GoldLuck, 10000.f);
-		Round->Loot()->Open(true);
+		// So much luck that all three are epic. The chest keeps it, because it may ask about a merge first and only deal its signs after the answer.
+		Round->Loot()->Open(true, 10000.f);
 		return;
 	}
 	if (What == EPay::Weapon)

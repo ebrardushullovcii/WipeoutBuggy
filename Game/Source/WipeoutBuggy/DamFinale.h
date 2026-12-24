@@ -130,6 +130,7 @@ private:
 	bool IsLast(int32 Wave) const;
 	int32 NextWave() const;
 	void SetLake(float Metres);
+	void KeepDry(float Metres);
 	void Lakes(float Dt);
 	void LastWave(float Dt);
 	void Floods(float Dt);

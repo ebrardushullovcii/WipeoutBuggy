@@ -95,6 +95,8 @@ void ADamFinale::BeginPlay()
 	Sea = ASea::Get(GetWorld());
 	Skin = AWaterSkin::Get(GetWorld());
 	if (Map) { Dry = Map->Recovery; FullDepth = Map->MaxWaterDepth; Lake = Map->WaterLevel * .01f; }
+	// Without a round nobody moves the lake, and the places on its floor are under water from the start.
+	if (Map) KeepDry(Lake);
 	Art.Setup(this, TEXT("finale.json"));
 	MakeWave();
 	FindDuck();
@@ -256,10 +258,15 @@ void ADamFinale::SetLake(float Metres)
 		if (DuckOf == INDEX_NONE) Duck->SetWorldLocation(To);
 		else if (UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(Duck)) { FTransform T; if (Many->GetInstanceTransform(DuckOf, T, true) && !T.GetLocation().Equals(To, .5)) { T.SetLocation(To); Many->UpdateInstanceTransform(DuckOf, T, true, true); } }
 	}
+	KeepDry(Metres);
+}
+
+/** The car is only put back on places that are out of the water now. */
+void ADamFinale::KeepDry(float Metres)
+{
 	if (FMath::Abs(Metres - DryFor) < .25f) return;
-	// The car is only put back on places that are out of the water now.
 	DryFor = Metres;
-	const float Least = Z + FFinalePlan::Get().Rule("SafeAbove") * 100.f;
+	const float Least = (Metres + FFinalePlan::Get().Rule("SafeAbove")) * 100.f;
 	Map->Recovery = Dry.FilterByPredicate([Least](const FTransform& T) { return T.GetLocation().Z >= Least; });
 	if (Map->Recovery.IsEmpty()) Map->Recovery = Dry;
 }
