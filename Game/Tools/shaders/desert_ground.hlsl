@@ -3,7 +3,6 @@
 // Pos: world, cm. N: vertex normal. Paint: painted colour in linear light. Sandy: the paint's alpha, 1 sand, 0 rock or hard ground. PixelZ: distance, cm.
 struct FDesert
 {
-	float3 Lin(float3 C) { return pow(C / 255, 2.2); }
 	// The shared noise has 8 cells per tile. F: cells per metre.
 	float4 At(Texture2D T, SamplerState S, float2 P, float F) { return T.Sample(S, P * F / 8); }
 };
@@ -23,40 +22,62 @@ float Rock = smoothstep(.05, .115, 1 - N.z + (Mid - .5) * .075);
 // ---- Dunes: broad strokes along the wind for speed, ripples up close. They fade out before they can flicker.
 float Phase = U * 7.2 + Mid * 8 + Big * 30;
 float Calm = smoothstep(.36, .5, Big) * (1 - smoothstep(16, 62, Far)) * Ripples;
-float Ripple = smoothstep(-.75, .95, sin(Phase));
-float T = saturate(.12 + Paint.g * .62 + (Stroke - .5) * 1.15 + (Big - .5) * .35);
-float3 S0 = D.Lin(float3(217, 141, 104)), S1 = D.Lin(float3(240, 176, 112)), S2 = D.Lin(float3(255, 210, 138)), S3 = D.Lin(float3(255, 236, 186));
-float3 Dune = T < .34 ? lerp(S0, S1, T / .34) : T < .63 ? lerp(S1, S2, (T - .34) / .29) : lerp(S2, S3, (T - .63) / .37);
-Dune *= (1 - (1 - Ripple) * Calm * .17) * (.93 + Fine * .14);
+float3 Dune = 0;
+[branch] if (Sand > .001)
+{
+	float Ripple = smoothstep(-.75, .95, sin(Phase));
+	float T = saturate(.12 + Paint.g * .62 + (Stroke - .5) * 1.15 + (Big - .5) * .35);
+	// Pre-linearized pow(rgb/255, 2.2) constants: avoids 14 per-pixel pow() calls.
+	const float3 S0 = float3(.70117, .27158, .13902), S1 = float3(.87514, .44232, .16364);
+	const float3 S2 = float3(1.00000, .65237, .25903), S3 = float3(1.00000, .84337, .49951);
+	Dune = T < .34 ? lerp(S0, S1, T / .34) : T < .63 ? lerp(S1, S2, (T - .34) / .29) : lerp(S2, S3, (T - .63) / .37);
+	Dune *= (1 - (1 - Ripple) * Calm * .17) * (.93 + Fine * .14);
+}
 
 // ---- Rock: ten layers, the same order all over the map, bent and chipped by the noise.
-static const float Thick[10] = { 2.3, .75, 1.7, .42, 2.5, .95, 1.5, .5, 2.0, .9 };
-static const float3 Layer[10] = { float3(189, 69, 44), float3(246, 170, 102), float3(217, 95, 55), float3(139, 48, 54), float3(233, 122, 64),
-	float3(255, 203, 134), float3(198, 76, 49), float3(127, 47, 59), float3(239, 141, 79), float3(211, 85, 59) };
-float H = frac((M.z + (Big - .5) * 6.5 + (Mid - .5)) / 13.52 + 40) * 13.52, Low = 0, Up = .5;
+float Up = .5;
 float3 Stone = 0;
-for (int i = 0; i < 10; i++)
+[branch] if (Sand < .999 && Rock > .001)
 {
-	float Into = H - Low;
-	if (Into >= 0 && Into < Thick[i])
+	static const float Thick[10] = { 2.3, .75, 1.7, .42, 2.5, .95, 1.5, .5, 2.0, .9 };
+	static const float3 Layer[10] = {
+		float3(.51740, .05637, .02095), float3(.92399, .40983, .13321), float3(.70117, .11392, .03423), float3(.26317, .02537, .03288), float3(.81996, .19752, .04778),
+		float3(1.00000, .60548, .24280), float3(.57316, .06973, .02655), float3(.21576, .02422, .03995), float3(.86714, .27158, .07593), float3(.65922, .08919, .03995) };
+	const float3 RockDark = float3(.10363, .01188, .02899), RockLite = float3(1.00000, .75190, .41515), RockFlat = float3(.68002, .12199, .04145);
+	float H = frac((M.z + (Big - .5) * 6.5 + (Mid - .5)) / 13.52 + 40) * 13.52, Low = 0;
+	for (int i = 0; i < 10; i++)
 	{
-		float3 C = D.Lin(Layer[i]);
-		Up = Into / Thick[i];
-		Stone = lerp(lerp(C, D.Lin(float3(91, 34, 51)), .22), C, smoothstep(0, .2, Into));
-		Stone = lerp(Stone, lerp(C, D.Lin(float3(255, 224, 171)), .28), Up);
+		float Into = H - Low;
+		if (Into >= 0 && Into < Thick[i])
+		{
+			float3 C = Layer[i];
+			Up = Into / Thick[i];
+			Stone = lerp(lerp(C, RockDark, .22), C, smoothstep(0, .2, Into));
+			Stone = lerp(Stone, lerp(C, RockLite, .28), Up);
+		}
+		Low += Thick[i];
 	}
-	Low += Thick[i];
+	Stone = lerp(RockFlat, Stone, Layers);
+	float Stain = Noise.Sample(NoiseSampler, float2(dot(M.xy, float2(.9, -.7)), M.z * .1) / 8).r;
+	Stone *= (.72 + Stain * .52) * (.9 + Fine * .2);
 }
-Stone = lerp(D.Lin(float3(214, 98, 60)), Stone, Layers);
-float Stain = Noise.Sample(NoiseSampler, float2(dot(M.xy, float2(.9, -.7)), M.z * .1) / 8).r;
-Stone *= (.72 + Stain * .52) * (.9 + Fine * .2);
 
 // ---- Hard ground: the painted colour, cracks, grit and a film of blown sand.
-float Crackle = D.At(Noise, NoiseSampler, M.xy + 31, .42).r;
-float Crack = (1 - smoothstep(.002, .013, abs(Crackle - .5))) * smoothstep(.5, .6, Mid) * (1 - smoothstep(25, 70, Far)) * Cracks;
-float3 Hard = lerp(Paint * (.62 + Mid * .72), D.Lin(float3(140, 63, 51)), saturate(Crack * .38));
-Hard = lerp(Hard, D.Lin(float3(255, 211, 146)), smoothstep(.64, .72, Fine) * .38);
-Hard = lerp(Hard, D.Lin(float3(243, 189, 124)), smoothstep(.47, .66, Stroke) * .6);
+float3 Hard = 0;
+[branch] if (Sand < .999 && Rock < .999)
+{
+	float CrackMask = smoothstep(.5, .6, Mid) * (1 - smoothstep(25, 70, Far)) * Cracks;
+	float Crack = 0;
+	[branch] if (CrackMask > .001)
+	{
+		float Crackle = D.At(Noise, NoiseSampler, M.xy + 31, .42).r;
+		Crack = (1 - smoothstep(.002, .013, abs(Crackle - .5))) * CrackMask;
+	}
+	const float3 HardCrack = float3(.26736, .04615, .02899), HardGrit = float3(1.00000, .65922, .29322), HardDust = float3(.89938, .51740, .20471);
+	Hard = lerp(Paint * (.62 + Mid * .72), HardCrack, saturate(Crack * .38));
+	Hard = lerp(Hard, HardGrit, smoothstep(.64, .72, Fine) * .38);
+	Hard = lerp(Hard, HardDust, smoothstep(.47, .66, Stroke) * .6);
+}
 
 // ---- Small tilts instead of real bumps.
 float Close = saturate(18 / max(Far, 1));

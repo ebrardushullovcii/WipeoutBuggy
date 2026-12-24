@@ -1,4 +1,5 @@
 #include "RaceDirector.h"
+#include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Animation/AnimSequence.h"
 #include "BuggyPawn.h"
@@ -291,6 +292,7 @@ void ARaceDirector::Restart()
 void ARaceDirector::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARaceDirector_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Race);
 	Super::Tick(Dt);
 	Dt = FMath::Min(Dt, 0.1f);
 	Clock += Dt;

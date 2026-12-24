@@ -56,9 +56,17 @@ void FPropArt::Need(FName Name)
 	P->bAsked = true;
 	UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(P->Mesh).TryLoad());
 	if (!M) { UE_LOG(LogTemp, Warning, TEXT("Weapons: no model for %s"), *Name.ToString()); return; }
-	P->Pool.Mesh = FInstancePool::Make(Owner, M, 4, P->bShadow);
+	P->Pool.Mesh = FInstancePool::Make(Owner, M, 4, P->bShadow && (bAllowShadows || Name == "LootBox"));
 	P->Pool.Mesh->SetWorldPositionOffsetDisableDistance(0);
 	P->Pool.Mesh->BoundsScale = 3.f;
+}
+
+void FPropArt::SetShadows(bool bAllow)
+{
+	bAllowShadows = bAllow;
+	for (TPair<FName, FPiece>& P : Pieces)
+		if (P.Value.Pool.Mesh)
+			P.Value.Pool.Mesh->SetCastShadow(P.Value.bShadow && (bAllow || P.Key == "LootBox"));
 }
 
 void FPropArt::Begin() { for (TPair<FName, FPiece>& P : Pieces) P.Value.Pool.Begin(); }

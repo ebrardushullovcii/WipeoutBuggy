@@ -51,11 +51,11 @@ def merged_materials(bones):
         g.out(g.mul((orm, 'G'), g.scalar('Rough', .5)), 'ROUGHNESS'); g.out(g.mul((orm, 'B'), g.scalar('Metal', 0)), 'METALLIC'); g.out(g.num(.4), 'SPECULAR')
         g.out(g.mul(col, g.add(g.scalar('Glow', 0), g.mul(flash, g.num(1.2)))), 'EMISSIVE_COLOR')
         if kind == 'M_MergedGlass':
-            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', ue.TranslucencyLightingMode.TLM_SURFACE)
             g.out(g.mul(g.mul(g.lerp(g.num(1), (base, 'A'), g.scalar('AlphaPainted', 0)), g.scalar('Alpha', .3)), fade), 'OPACITY')
         elif kind == 'M_Merged':
             m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-            g.out(near_fade(g, 170, 230, fade), 'OPACITY_MASK', 'Result')  # the camera follows the car through the towers
+            g.out(near_fade(g, 170, 230, fade), 'OPACITY_MASK')  # the camera follows the car through the towers
         MEL.recompile_material(m); out[kind] = m
     return out
 

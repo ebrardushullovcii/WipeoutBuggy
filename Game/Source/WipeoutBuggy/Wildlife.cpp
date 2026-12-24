@@ -1,5 +1,6 @@
 // The animals of a map. What they do and why is in docs/animals.md, the models and their moves are in art/wildlife.
 #include "Wildlife.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -747,7 +748,7 @@ void AWildlife::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AWildlife_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
-	if (!bArt) return;
+	if (FSpeedLab::bNoAnimals || !bArt) return;
 	Dt = FMath::Min(Dt, 0.05f);
 	Time += Dt;
 	WindYaw += 1.5f * Dt;

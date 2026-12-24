@@ -247,7 +247,7 @@ def crowd_material(bones, water=False, opaque=False):
     g.out(g.mul(col, g.add(g.mul(flash, g.num(.9)), g.mul(ice, g.num(.12))) if not water else g.add(g.mul(flash, g.num(.9)), g.num(.16))), 'EMISSIVE_COLOR')
     if not opaque:
         m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-        g.out(near_fade(g, 90, 160, fade), 'OPACITY_MASK', 'Result')
+        g.out(near_fade(g, 90, 160, fade), 'OPACITY_MASK')
     MEL.recompile_material(m)
     return m
 

@@ -70,6 +70,7 @@ void AProofTest::Begin(const FString& InMode)
 	Mode = InMode.TrimStartAndEnd().ToLower();
 	const TCHAR* Cmd = FCommandLine::Get();
 	FParse::Value(Cmd, TEXT("ProofTag="), Tag);
+	FParse::Value(Cmd, TEXT("ProofSwitch="), SwitchFilter);
 	FParse::Value(Cmd, TEXT("Seed="), TestSeed);
 	FParse::Value(Cmd, TEXT("ProofSeconds="), PlaySeconds);
 	PlaySeconds = FMath::Clamp(PlaySeconds, 10.f, 300.f);
@@ -125,6 +126,29 @@ void AProofTest::Begin(const FString& InMode)
 	{
 		UE_LOG(LogTemp, Error, TEXT("ProofTest: unknown mode '%s' (expected 'play' or 'look')"), *Mode);
 		FinishAndExit();
+	}
+}
+
+void AProofTest::ApplyProofOff(bool bOff) const
+{
+	if (SwitchFilter.IsEmpty() || SwitchFilter.Equals(TEXT("all"), ESearchCase::IgnoreCase))
+	{
+		FSpeedSwitches::SetAllPerfOff(bOff);
+		return;
+	}
+	TArray<FString> Items;
+	SwitchFilter.ParseIntoArray(Items, TEXT("+"));
+	for (const FString& RawItem : Items)
+	{
+		const FString Item = RawItem.TrimStartAndEnd();
+		for (FSpeedSwitch& Sw : FSpeedSwitches::All())
+		{
+			if (Sw.Key.ToString().Equals(Item, ESearchCase::IgnoreCase))
+			{
+				FSpeedSwitches::Set(Sw, bOff ? 1 : 0);
+				break;
+			}
+		}
 	}
 }
 
@@ -298,7 +322,7 @@ void AProofTest::StartPlayPass()
 
 	FPlayPass& Pass = PlayPasses[PlayPassIdx];
 	ARoundGame::bFreezeVisuals = false;
-	FSpeedSwitches::SetAllPerfOff(Pass.bPerfOff);
+	ApplyProofOff(Pass.bPerfOff);
 
 	if (bSeedGlobal)
 	{
@@ -863,7 +887,7 @@ void AProofTest::BuildLookJobs()
 void AProofTest::StartLookJob()
 {
 	ARoundGame::bFreezeVisuals = false;
-	FSpeedSwitches::SetAllPerfOff(false);
+	ApplyProofOff(false);
 
 	if (++LookJobIdx >= LookJobs.Num())
 	{
@@ -1049,7 +1073,7 @@ void AProofTest::TickLook(float Dt)
 		if (LookSettleClock >= 0.75f && (!ActiveTower || !ActiveTower->IsSquashing()))
 		{
 			ARoundGame::bFreezeVisuals = true;
-			FSpeedSwitches::SetAllPerfOff(false);
+			ApplyProofOff(false);
 			LookStage = 1;
 			LookFrames = 0;
 		}
@@ -1075,8 +1099,8 @@ void AProofTest::TickLook(float Dt)
 		PairOnH = CapturedH;
 		bCaptureReady = false;
 
-		// Flip all perf switches OFF live on the exact same frozen frame.
-		FSpeedSwitches::SetAllPerfOff(true);
+		// Flip selected perf switches OFF live on the exact same frozen frame.
+		ApplyProofOff(true);
 		LookStage = 3;
 		LookFrames = 0;
 		return;
@@ -1084,8 +1108,8 @@ void AProofTest::TickLook(float Dt)
 
 	if (LookStage == 3)
 	{
-		// Settle TSR on frozen frame with perf switches OFF.
-		if (++LookFrames >= 4)
+		// Wait 6 frames so TSR/rendering settles cleanly after live switch flip on the frozen pose.
+		if (++LookFrames >= 6)
 		{
 			RequestShotCapture();
 			LookStage = 4;
@@ -1099,7 +1123,7 @@ void AProofTest::TickLook(float Dt)
 		bCaptureReady = false;
 		const FIntRect TowerRect = ProjectBoxToScreen(ActiveCamTf, 70.0, PairOnW, PairOnH, ActiveWorldBox);
 		EvaluateAndSavePair(Job.Id, Job.Category, Job.DistMeters, TowerRect, PairOnPixels, CapturedPixels, PairOnW, PairOnH);
-		FSpeedSwitches::SetAllPerfOff(false);
+		ApplyProofOff(false);
 		StartLookJob();
 	}
 }
@@ -1182,7 +1206,7 @@ void AProofTest::BeginPanPhase()
 void AProofTest::SetupPanScene(bool bPerfOff)
 {
 	ARoundGame::bFreezeVisuals = false;
-	FSpeedSwitches::SetAllPerfOff(bPerfOff);
+	ApplyProofOff(bPerfOff);
 	FMath::SRandInit(TestSeed);
 	FMath::RandInit(TestSeed);
 
@@ -1328,7 +1352,7 @@ void AProofTest::TickPan(float Dt)
 void AProofTest::FinishLook()
 {
 	ARoundGame::bFreezeVisuals = false;
-	FSpeedSwitches::SetAllPerfOff(false);
+	ApplyProofOff(false);
 
 	// Sort worst-first by TowerPctOver12, then TowerMae, then FullMae.
 	LookMetrics.Sort([](const FLookMetric& A, const FLookMetric& B)

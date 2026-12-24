@@ -139,6 +139,7 @@ private:
 	static void BuildCompareSheet(const TArray<FColor>& InOff, const TArray<FColor>& InOn, int32 InW, int32 InH, const FIntRect& InCrop, TArray<FColor>& OutSheet, int32& OutW, int32& OutH);
 
 	ARoundController* Player() const;
+	void ApplyProofOff(bool bOff) const;
 	void FinishAndExit();
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
@@ -146,6 +147,7 @@ private:
 
 	FString Mode;
 	FString Tag = TEXT("proof");
+	FString SwitchFilter = TEXT("all");
 	int32 TestSeed = 1;
 	bool bDone = false;
 	bool bSavedGlobals = false;

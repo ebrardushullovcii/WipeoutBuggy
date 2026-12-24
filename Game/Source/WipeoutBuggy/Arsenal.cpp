@@ -1,4 +1,5 @@
 #include "Arsenal.h"
+#include "FrameBlackBox.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GlareAct.h"
 #include "WhistlerAct.h"
@@ -55,6 +56,8 @@ void AArsenal::Setup(ARoundGame* InRound)
 	Crowd = Round->Crowd();
 	Dice.Initialize(Round->Seed() * 31 + 7);
 	Props.Setup(this);
+	Props.SetShadows(WeaponShadowMode == 0);
+	if (WeaponShadowMode == 1 && Props.Has("Burp_Shadow")) Props.Need("Burp_Shadow");
 	LoadPlaces();
 	// Tests compare the weapons' new habits with the old ones.
 	if (FParse::Param(FCommandLine::Get(), TEXT("OldHabits"))) { bTastes = bBowling = bDucksHitBack = false; BallGrowth = 0.f; }
@@ -107,6 +110,7 @@ void AArsenal::ShowTricks()
 		if (FWeaponAct* X = Act(N)) X->Evolve(); else if (FLateAct* L = Late(N)) L->Evolve();
 		Round->Fx()->Confetti(PartPlace(N).GetLocation(), 30);
 		Round->News.Evolved = Now(); Round->News.EvolvedWhat = N;
+		FFrameBlackBox::NoteEvent(EBlackBoxEvent::Evolution);
 	}
 	Round->Fx()->Ring(CarAt(), 800.f, Violet, 0.7f);
 	Round->Fx()->Burst(CarAt() + FVector(0, 0, 120), 18, 1.f, Violet, FLinearColor(1.f, 0.72f, 0.1f), 1.5f);
@@ -843,10 +847,42 @@ void AArsenal::Draw(float Dt)
 	Calm.MeterDt = Dt;
 	FWeaponShow::Falls = FCalmView::bOn && FCalmView::bGrows ? FMath::Clamp(0.2f + Late2 * 1.6f, 0.2f, 1.f) : 1.f;
 	Calm.Begin(*Round->Car(), Late2, Round->IsOver(), Bosses, Dt, [this](const FVector& P) { return Floor(FVector2f(P.X, P.Y), P.Z); });
-	Props.Veil = [this](FName Piece, const FBox& Box, const FTransform& At, float Fade) { return Calm.Let(Piece, Box, At, Fade); };
+	struct FWeaponShadow { FVector Mid, Half; float Yaw, Fade; };
+	TArray<FWeaponShadow> Shadows;
+	const bool bSoftShadows = WeaponShadowMode == 1 && Props.Has("Burp_Shadow");
+	const FVector CarPos = CarAt();
+	Props.Veil = [this, bSoftShadows, CarPos, &Shadows](FName Piece, const FBox& Box, const FTransform& At, float Fade)
+	{
+		const float Out = Calm.Let(Piece, Box, At, Fade);
+		if (bSoftShadows && Out > 0.05f && Shadows.Num() < 64 && Props.CastsShadow(Piece))
+		{
+			const FVector Half = Box.GetExtent() * At.GetScale3D().GetAbs();
+			const bool bFlat = Half.Z < 0.15 * FMath::Min(Half.X, Half.Y);
+			if (!bFlat && FMath::Max(Half.X, Half.Y) >= 90. && Half.Z >= 55.)
+			{
+				const FVector Mid = At.TransformPosition(Box.GetCenter());
+				if (FVector::DistSquared2D(Mid, CarPos) <= FMath::Square(8500.))
+					Shadows.Add({ Mid, Half, float(At.Rotator().Yaw), Out });
+			}
+		}
+		return Out;
+	};
 	DrawWeapons();
 	Props.Veil = nullptr;
 	Calm.End();
+	for (const FWeaponShadow& S : Shadows)
+	{
+		const float GroundZ = Floor(FVector2f(float(S.Mid.X), float(S.Mid.Y)), float(S.Mid.Z) + 200.f);
+		if (S.Mid.Z + S.Half.Z < GroundZ - 20.) continue;
+		const float Above = FMath::Max(float(S.Mid.Z - S.Half.Z) - GroundZ, 0.f);
+		if (Above > 2800.f) continue;
+		const float Air = FMath::Clamp(1.f - Above / 2400.f, 0.25f, 1.f);
+		const float Shade = FMath::Clamp(S.Fade * 0.65f * Air, 0.f, 0.85f);
+		if (Shade <= 0.02f) continue;
+		const float Radius = FMath::Clamp(FMath::Sqrt(float(S.Half.X * S.Half.Y)) * 0.9f, 85.f, 650.f) * Air;
+		const FQuat Tilt = OnSlope(FVector(S.Mid.X, S.Mid.Y, GroundZ), S.Yaw);
+		Props.Put("Burp_Shadow", FTransform(Tilt, FVector(S.Mid.X, S.Mid.Y, GroundZ + 14.f), FVector(Radius / 400.f, Radius / 400.f, 1.f)), NAME_None, 0.f, nullptr, Shade);
+	}
 	Round->DrawLoot(Props, Dt);
 	FWhistler::Draw(*Round, Props);
 	FShore::Draw(*Round, Props);

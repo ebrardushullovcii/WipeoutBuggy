@@ -1,4 +1,5 @@
 #include "SoundBoard.h"
+#include "SpeedSwitches.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "GameSettings.h"
@@ -214,6 +215,7 @@ USoundBoard::FSound* USoundBoard::Find(FName Name) { return All.Find(Name); }
 
 void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch)
 {
+	if (FSpeedLab::bNoSounds) return;
 	if (bOwnEnd && (Event == "Win" || Event == "Lose")) return;
 	const TArray<FCue>* List = Cues().Find(Event);
 	if (!List)
@@ -328,6 +330,7 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
 
 void USoundBoard::Follow(float Dt)
 {
+	if (FSpeedLab::bNoSounds) return;
 	if (!Round || !Round->Crowd() || All.IsEmpty()) return;
 	const bool bBuild = Round->IsBuilding();
 	int32 Near = 0;

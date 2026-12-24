@@ -1,5 +1,8 @@
 #include "TowerActor.h"
+#include "Camera/PlayerCameraManager.h"
 #include "ClamAct.h"
+#include "Kismet/GameplayStatics.h"
+#include "SpeedSwitches.h"
 #include "Endless.h"
 #include "MergedTowers.h"
 #include "NewCars.h"
@@ -1115,6 +1118,18 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 
 void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 {
+	if (FSpeedLab::bNoTowerParts) return;
+	if (FSpeedLab::bSkipHiddenWork && (IsHidden() || !RootComponent || !RootComponent->IsVisible())) return;
+	if (FSpeedLab::bCullBehindCam || FSpeedLab::bCullFarAway)
+	{
+		if (const APlayerCameraManager* CamMgr = UGameplayStatics::GetPlayerCameraManager(this, 0))
+		{
+			const FVector CamPos = CamMgr->GetCameraLocation();
+			const FVector MyLoc = GetActorLocation();
+			if (FSpeedLab::bCullBehindCam && !FSpeedLab::IsInFrontOfCamera(CamPos, CamMgr->GetCameraRotation().Vector(), MyLoc, 1200.f, 0.20f)) return;
+			if (FSpeedLab::bCullFarAway && FVector::DistSquared(CamPos, MyLoc) > FMath::Square(FSpeedLab::FarCutoffCm)) return;
+		}
+	}
 	const bool bWasSquashing = Squash < 1.f;
 	Squash = FMath::Min(Squash + Dt * 2.3f, 1.f);
 	const bool bPopChanged = bWasSquashing || Squash < 1.f;
@@ -1131,7 +1146,7 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 		if (bInstanced && !bVisualHidden && (bPopChanged || bVisualDirty)) SyncTierVisuals();
 		return;
 	}
-	DrawGusts(Dt);
+	if (!FSpeedLab::bNoTowerFx) DrawGusts(Dt);
 	Clock += Dt;
 	Kick = FMath::Max(Kick - Dt * 4.f, 0.f);
 

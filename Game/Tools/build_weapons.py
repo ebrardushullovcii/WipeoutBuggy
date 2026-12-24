@@ -31,11 +31,11 @@ def prop_materials(bones, name='M_Prop', near=(170, 230)):
         g.out(g.mul((orm, 'G'), g.scalar('Rough', .5)), 'ROUGHNESS'); g.out(g.mul((orm, 'B'), g.scalar('Metal', 0)), 'METALLIC'); g.out(g.num(.4), 'SPECULAR')
         g.out(g.mul(col, g.add(g.scalar('Glow', .22 if kind == 'M_PropWater' else 0), g.mul(flash, g.num(1.2)))), 'EMISSIVE_COLOR')
         if kind == 'M_PropGlass':
-            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', ue.TranslucencyLightingMode.TLM_SURFACE)
             g.out(g.mul(g.mul(g.lerp(g.num(1), (base, 'A'), g.scalar('AlphaPainted', 0)), g.scalar('Alpha', .3)), fade), 'OPACITY')
         else:
             m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-            g.out(near_fade(g, *near, fade), 'OPACITY_MASK', 'Result')
+            g.out(near_fade(g, *near, fade), 'OPACITY_MASK')
         MEL.recompile_material(m); out[kind] = m
     return out
 

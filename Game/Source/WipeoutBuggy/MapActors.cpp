@@ -1,4 +1,5 @@
 #include "MapActors.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
@@ -87,6 +88,7 @@ void AGeyser::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AGeyser_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
+	if (FSpeedLab::bNoAnimals) return;
 	Cooldown -= Dt;
 	Burst = FMath::Max(Burst - Dt * 0.9f, 0.f);
 	if (Seconds > 0.f)

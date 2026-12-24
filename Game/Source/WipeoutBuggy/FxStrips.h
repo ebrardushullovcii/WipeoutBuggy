@@ -118,6 +118,7 @@ public:
 	static void Hold(const UObject* Where, const FStrip& Strip, float Clock);
 	/** A bolt or a jet between two points, for this one frame, in as many pieces as it needs. */
 	static void Line(const UObject* Where, const FStrip& Strip, const FVector& To, float Clock);
+	int32 ActiveCount() const { return Live.Num(); }
 
 	/** True when strips should show in the game, and their pictures have been imported. */
 	static bool On(const UObject* Where);
