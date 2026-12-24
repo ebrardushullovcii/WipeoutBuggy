@@ -48,7 +48,7 @@ void FSpeedPieces::Sample(UWorld* World)
 			if (const FStaticMeshRenderData* Data = M->GetRenderData()) while (Lod + 1 < Levels && Size < Data->ScreenSize[Lod + 1].GetValue()) ++Lod;
 			if (!Row)
 			{
-				Row = &Rows.FindOrAdd(M->GetName());
+				Row = &Rows.FindOrAdd(C->IsA<UPuffField>() && C->GetOwner() ? M->GetName() + TEXT(" ") + C->GetOwner()->GetClass()->GetName() + TEXT(" ") + C->GetName() : M->GetName()); // puffs belong to the car, the sea or a fight
 				if (Row->Kind.IsEmpty())
 				{
 					const FString Path = M->GetPathName();
