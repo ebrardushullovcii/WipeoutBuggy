@@ -89,6 +89,8 @@ public:
 	/** Backing out of trouble and when the rescue steps in, also in the F1 menu. */
 	static inline bool bRivalBackOut = true;
 	static inline float BackOutSeconds = 0.7f, StuckSeconds = 3.f;
+	/** F1: a race is over after this long, whoever is where. */
+	static inline float MostSeconds = 400.f;
 	static inline int32 RivalCount = 7;
 	/** Off for tests: nobody slows down for anything. */
 	static inline bool bBrakes = true;

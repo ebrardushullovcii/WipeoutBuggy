@@ -341,7 +341,7 @@ void ARaceDirector::Tick(float Dt)
 	if (Phase == ERacePhase::Race)
 	{
 		const bool bAll = !Racers.ContainsByPredicate([](const FRacer& X) { return !X.bFinished; });
-		if (bAll || (FirstFinish >= 0.f && Clock - FirstFinish > R("GiveUpSeconds") && (PlayerId < 0 || bBot)) || Clock > 400.f) EndRace();
+		if (bAll || (FirstFinish >= 0.f && Clock - FirstFinish > R("GiveUpSeconds") && (PlayerId < 0 || bBot)) || Clock > MostSeconds) EndRace();
 	}
 }
 

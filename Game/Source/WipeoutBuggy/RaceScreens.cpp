@@ -494,7 +494,9 @@ void SRaceScreens::Result(const FPainter& P) const
 	const FPainter S = P.Group(Base + FVector2f(0, Y), { 860, 850 }, 1, An, { .5f, -.25f });
 	S.Rope(130, 0); S.Rope(712, 0);
 	// As tall as what's on it: a first win has more to say than an eighth place.
-	const FString Words = Race->IsMissed() ? FString(TEXT("The plane left without you. Catch it next time.")) : bWon ? Race->Course().Won : Race->Course().Lost;
+	// Out of time with no rival at the finish either: then nobody "got there first".
+	const bool bNobody = !Me->bFinished && !Race->IsMissed() && !Race->GetRacers().ContainsByPredicate([](const FRacer& X) { return X.bFinished; });
+	const FString Words = Race->IsMissed() ? FString(TEXT("The plane left without you. Catch it next time.")) : bNobody ? FString(TEXT("Nobody got there in time, not even the Tank Chasers. Try again.")) : bWon ? Race->Course().Won : Race->Course().Lost;
 	const float Tall = 150 + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 66 * Race->GetResultLines().Num() + 104 + 92 + 40;
 	S.Plate(EPlate::Navy, { 0, 0 }, { 860, Tall });
 	S.Text(Me->bFinished ? Places[Place] : Race->IsMissed() ? TEXT("TOO LATE") : TEXT("OUT OF TIME"), { 52, 26 }, EFont::Sign, 92, Mustard);
