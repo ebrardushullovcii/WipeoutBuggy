@@ -6,7 +6,7 @@
 # python towers_finish.py [cannon freezer ...]
 import os,sys,numpy as np
 from PIL import Image,ImageFilter,ImageDraw
-from towers_frame import frame,NEWER
+from towers_frame import frame,NEWER,LATEST
 H=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));A=os.path.dirname(H);O=A+'/screens/img/towers/';U=A+'/screens/unreal/towers/';os.makedirs(U,exist_ok=True)
 CREAM=np.array([251,240,208])/255;INK=np.array([14,27,40])/255;SKY=np.array([169,211,238])/255
 arr=lambda im:np.asarray(im).astype(float)/255
@@ -37,11 +37,11 @@ def put(im,n):
  im.save(O+n,optimize=True);im.save(U+n,optimize=True)
 def small(im,px=512):return im.convert('RGBa').resize((px,px),Image.LANCZOS).convert('RGBA')
 if __name__=='__main__':
- for k in sys.argv[1:] or ['cannon','freezer','gusto','livewire',*NEWER]:
+ for k in sys.argv[1:] or ['cannon','freezer','gusto','livewire',*NEWER,*LATEST]:
   L=lambda t:Image.open(f'{H}/work/towers/{k}-{t}.png').convert('RGBA')
   z=plain(L('0'));put(z.crop(z.getchannel('A').point(lambda v:255*(v>16)).getbbox()),f'{k}-0.png')
   for p in 'ab':
-   for i in range(1,7):put(small(board(L(f'{p}{i}'),L(f'{p}{i}-new'),L(f'{p}{i}-all') if k in NEWER else None,*frame(k))),f'{k}-{p}{i}.png')
+   for i in range(1,7):put(small(board(L(f'{p}{i}'),L(f'{p}{i}-new'),L(f'{p}{i}-all') if k in NEWER or k in LATEST else None,*frame(k))),f'{k}-{p}{i}.png')
    f=plain(L(p+'6'));put(f.crop(f.getchannel('A').point(lambda v:255*(v>16)).getbbox()),f'{k}-{p}6-full.png')
  b=Image.new('RGB',(336,224))
  d=ImageDraw.Draw(b)

@@ -51,6 +51,8 @@ The six shrines and secrets have their stickers in `finds/icons`.
 
 `source/towers.py` renders all 108 tiers and the 9 plain towers from the tower models with one camera and one light. Every tower keeps one scale from tier to tier. `source/towers_frame.py` says how much each picture shows: 28 m, except for Kicker, Whistler and Big Phony, who don't fit. The five later towers bring their own table of parts, `source/tiers.py` in their folder. For every tier it also renders only the parts that tier adds. `source/towers_finish.py` puts both together for the upgrade board and Unreal. Sizes and rules are in `screens/README.md` under Building.
 
+The six latest towers (Max Volume, Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha) are built with their arms out, so `source/towers_latest.py` renders them in the idle pose from their own folders, one tower per run: `TOWER=max`. The rest is the same. One picture is seen from the other side: Tank Topps' trophy cabinet, `topps-b5`, stands behind him. They aren't on the sheet above.
+
 ## Make them again
 
 Needs Blender 5.3.1 and Python with Pillow and NumPy. A picture takes about a second. The sibling folders are only read.
