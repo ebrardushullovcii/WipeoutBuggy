@@ -120,17 +120,19 @@ On the PC, the drawing thread stood still for 3.3 to 3.8 ms while it found out w
 1. **For the last picture's orders to be handed to the card.** Unreal puts a marker behind the questions "is this hidden?" and doesn't start sorting before the marker has gone through.
 2. **For the card's answers.** Every question is read with "wait until it's there". One late answer holds up the helper that needs it, and the drawing thread waits for all helpers.
 
-**The 823 questions with 35 towers aren't worth it.** The PC measured both ways ([speed-map.md](speed-map.md), `OccNone`): without them, 76 became 111 fps, the drawing thread took 3.76 ms less, there were 826 fewer draw orders, and even the card was 0.32 ms faster. So asking costs more than the hidden things it saves.
+**Whether the questions are worth it depends on the scene.** The PC measured both ways:
 
-**So the game no longer asks.** `r.AllowOcclusionQueries=0` and `r.InstanceCulling.OcclusionCull=1` are the normal settings now. The card compares each instance with the last picture's depth and skips it when something is in front. It never has to report back, and its depth is one picture old. The answers used before were up to two pictures old, so things coming out from behind a corner appear earlier, not later.
+| Without asking (`OccNone`) | On the PC |
+|---|---|
+| 35 towers | About 4 ms faster per picture, 76 to 111 fps, 826 fewer orders. Even the card was 0.32 ms faster. **The 823 questions aren't worth it here** |
+| 700 surfers | 1.3 to 2.7 ms faster |
+| 6 merged weapons on the coast | **3.2 ms slower** in every repeat, on the Mac about 1 ms slower |
 
-- **Switch back:** F1 > Engine & picture > "Who skips hidden things", or the speed switch `NeverAskHidden` with "Ask and wait, as before".
-- **To compare `OccBuf2`, `OccBuffer`, `OccDist`, `OccDownsample` or `Hzb`,** switch the questions on first. Without them, those change nothing. The same goes for the choices "Smart" and "HZB" of Fast mode.
-- **One thing to check:** an old run with six merged weapons had 2.39 ms longer pictures without the questions, although the drawing thread and the card were faster. The card needed 20 ms then, about 10 now. If the pictures come unevenly, `OccNoneSync` also sets `r.GTSyncType 1`.
+**So asking stays the normal setting**, and the switch `SmartOcc` picks by scene: no questions with many towers, questions near big weapons. F1 > Engine & picture > "Who skips hidden things" switches by hand.
 
-**To measure on the PC**, at 100%, with PR 241 on and off:
+**Why merged weapons get slower is still open.** One guess is that more gets drawn behind the big weapons. But in the first run in [speed-map.md](speed-map.md) (`O1_never_ask`), the picture took 2.39 ms longer while the card's own work took 0.67 ms *less*, and there were 22 fewer orders. That looks more like the threads getting out of step: the marker behind the questions also stops the drawing thread from running ahead, and it's gone without them. `OccNoneSync` puts the threads back in step (`r.GTSyncType 1`). If it wins in `merged_crowd` too, no rule is needed:
 
-`-SpeedTest=towers_35+merged_crowd+crowd_700 -SpeedCompare=NeverAskHidden`
+`-SpeedTest=towers_35+merged_crowd+crowd_700 -SpeedCompare=OccNone,OccNoneSync`
 
 **To see that nothing goes missing:** `-SpeedTest=towers_35 -HiddenShots` stops the game at three moments and takes three pictures of each: asking, the card alone, and asking again. The third shows how much two pictures differ anyway. They land in `Saved/SpeedTests/HiddenShots`.
 
