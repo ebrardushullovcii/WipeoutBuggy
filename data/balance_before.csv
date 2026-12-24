@@ -1,10 +1,10 @@
 Name,Table,Row,Column,Before,Now,Why
-difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.3,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.35,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.35,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_EnemyCount,difficulties,Easy,EnemyCount,0.9,0.6,"Easy stays easy, also for somebody who picks badly"
-difficulties_Hard_EnemyHealth,difficulties,Hard,EnemyHealth,1.4,1.6,On hard only a really good plan wins about half of the rounds
-difficulties_Hard_BossHealth,difficulties,Hard,BossHealth,1.4,1.6,On hard only a really good plan wins about half of the rounds
+difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.25,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.3,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.3,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_EnemyCount,difficulties,Easy,EnemyCount,0.9,0.55,"Easy stays easy, also for somebody who picks badly"
+difficulties_Hard_EnemyHealth,difficulties,Hard,EnemyHealth,1.4,1.7,On hard only a really good plan wins about half of the rounds
+difficulties_Hard_BossHealth,difficulties,Hard,BossHealth,1.4,1.8,On hard only a really good plan wins about half of the rounds
 difficulties_Hard_EnemyDamage,difficulties,Hard,EnemyDamage,1.15,1.7,On hard only a really good plan wins about half of the rounds
 difficulties_Hard_EnemyCount,difficulties,Hard,EnemyCount,1.1,1.3,On hard only a really good plan wins about half of the rounds
 enemies_Surfer_Health,enemies,Surfer,Health,9,6,A new buggy's ram still wipes out a plain surfer
@@ -31,19 +31,19 @@ enemies_BalloonSeller_Speed,enemies,BalloonSeller,Speed,2.6,3.9,A side without e
 enemies_Lullaby_Speed,enemies,Lullaby,Speed,3.6,5.4,A side without enough towers now costs water
 enemies_Twins_Speed,enemies,Twins,Speed,3.8,5.7,A side without enough towers now costs water
 enemies_TireRoller_Speed,enemies,TireRoller,Speed,6.5,9.8,A side without enough towers now costs water
-enemies_SurfVan_Health,enemies,SurfVan,Health,1500,750,So that crowds decide a round and not only the last boss
+enemies_SurfVan_Health,enemies,SurfVan,Health,1500,600,So that crowds decide a round and not only the last boss
 enemies_SurfVan_KillXp,enemies,SurfVan,KillXp,60,140,Pays about as much as before although each surfer now pays less than half
 enemies_SurfVan_DropXp,enemies,SurfVan,DropXp,120,275,Pays about as much as before although each surfer now pays less than half
-enemies_KiteCaptain_Health,enemies,KiteCaptain,Health,800,325,So that crowds decide a round and not only the last boss
+enemies_KiteCaptain_Health,enemies,KiteCaptain,Health,800,260,So that crowds decide a round and not only the last boss
 enemies_KiteCaptain_KillXp,enemies,KiteCaptain,KillXp,60,140,Pays about as much as before although each surfer now pays less than half
 enemies_KiteCaptain_DropXp,enemies,KiteCaptain,DropXp,120,275,Pays about as much as before although each surfer now pays less than half
-enemies_BoardGiant_Health,enemies,BoardGiant,Health,3200,1600,So that crowds decide a round and not only the last boss
+enemies_BoardGiant_Health,enemies,BoardGiant,Health,3200,1280,So that crowds decide a round and not only the last boss
 enemies_BoardGiant_KillXp,enemies,BoardGiant,KillXp,80,185,Pays about as much as before although each surfer now pays less than half
 enemies_BoardGiant_DropXp,enemies,BoardGiant,DropXp,150,345,Pays about as much as before although each surfer now pays less than half
-enemies_SharkRider_Health,enemies,SharkRider,Health,1400,550,So that crowds decide a round and not only the last boss
+enemies_SharkRider_Health,enemies,SharkRider,Health,1400,440,So that crowds decide a round and not only the last boss
 enemies_SharkRider_KillXp,enemies,SharkRider,KillXp,70,160,Pays about as much as before although each surfer now pays less than half
 enemies_SharkRider_DropXp,enemies,SharkRider,DropXp,140,320,Pays about as much as before although each surfer now pays less than half
-enemies_SurferKing_Health,enemies,SurferKing,Health,4000,2000,So that crowds decide a round and not only the last boss
+enemies_SurferKing_Health,enemies,SurferKing,Health,4000,1600,So that crowds decide a round and not only the last boss
 enemies_SurferKing_KillXp,enemies,SurferKing,KillXp,150,345,Pays about as much as before although each surfer now pays less than half
 enemies_SurferKing_DropXp,enemies,SurferKing,DropXp,300,690,Pays about as much as before although each surfer now pays less than half
 maps_Dam_MidBoss,maps,Dam,MidBoss,SharkRider,BoardGiant,No boss comes twice in a row from map to map
@@ -54,11 +54,9 @@ wave_scaling_N03_XpMultiplier,wave_scaling,N03,XpMultiplier,0.5,1.04,Pays 550 XP
 wave_scaling_N04_HealthMultiplier,wave_scaling,N04,HealthMultiplier,1.473,1.296,"Less health than before, because so many more come"
 wave_scaling_N04_XpMultiplier,wave_scaling,N04,XpMultiplier,0.667,1.04,Pays 720 XP instead of 270
 wave_scaling_N05_XpMultiplier,wave_scaling,N05,XpMultiplier,1.053,1.03,Pays 890 XP instead of 338
-wave_scaling_N06_RoadsOpen,wave_scaling,N06,RoadsOpen,2,3,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N06_XpMultiplier,wave_scaling,N06,XpMultiplier,0.928,0.86,Pays 1060 XP instead of 1036
 wave_scaling_N07_XpMultiplier,wave_scaling,N07,XpMultiplier,0.996,0.88,Pays 1230 XP instead of 542
 wave_scaling_N08_XpMultiplier,wave_scaling,N08,XpMultiplier,1.042,0.91,Pays 1600 XP instead of 713
-wave_scaling_N09_RoadsOpen,wave_scaling,N09,RoadsOpen,3,4,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N09_XpMultiplier,wave_scaling,N09,XpMultiplier,0.861,0.66,Pays 1570 XP instead of 825
 wave_scaling_N10_RoadsOpen,wave_scaling,N10,RoadsOpen,3,4,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N10_XpMultiplier,wave_scaling,N10,XpMultiplier,0.881,0.50,Pays 1740 XP instead of 1046
@@ -72,34 +70,30 @@ wave_scaling_P02_HealthMultiplier,wave_scaling,P02,HealthMultiplier,0.567,0.34,G
 wave_scaling_P03_HealthMultiplier,wave_scaling,P03,HealthMultiplier,3,0.75,Goes with weaker towers
 wave_scaling_P04_HealthMultiplier,wave_scaling,P04,HealthMultiplier,9,2.25,Goes with weaker towers
 wave_scaling_P05_HealthMultiplier,wave_scaling,P05,HealthMultiplier,12.5,3.12,Goes with weaker towers
-wave_scaling_R01_XpMultiplier,wave_scaling,R01,XpMultiplier,0.4,0.86,Pays 210 XP instead of 191
-wave_scaling_R02_XpMultiplier,wave_scaling,R02,XpMultiplier,0.4,0.93,Pays 380 XP instead of 345
-wave_scaling_R03_XpMultiplier,wave_scaling,R03,XpMultiplier,0.5,1.31,Pays 550 XP instead of 505
-wave_scaling_R04_XpMultiplier,wave_scaling,R04,XpMultiplier,0.667,1.32,Pays 720 XP instead of 663
-wave_scaling_R05_XpMultiplier,wave_scaling,R05,XpMultiplier,1.098,1.05,Pays 890 XP instead of 807
-wave_scaling_R06_RoadsOpen,wave_scaling,R06,RoadsOpen,2,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R06_XpMultiplier,wave_scaling,R06,XpMultiplier,0.936,0.94,Pays 1060 XP instead of 971
-wave_scaling_R07_XpMultiplier,wave_scaling,R07,XpMultiplier,1.013,0.98,Pays 1230 XP instead of 1133
-wave_scaling_R08_XpMultiplier,wave_scaling,R08,XpMultiplier,1.081,1.10,Pays 1600 XP instead of 1497
-wave_scaling_R09_RoadsOpen,wave_scaling,R09,RoadsOpen,3,4,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R09_XpMultiplier,wave_scaling,R09,XpMultiplier,0.662,0.73,Pays 1570 XP instead of 1463
+wave_scaling_R01_XpMultiplier,wave_scaling,R01,XpMultiplier,0.4,0.95,Pays 210 XP instead of 190
+wave_scaling_R02_XpMultiplier,wave_scaling,R02,XpMultiplier,0.4,1.03,Pays 380 XP instead of 344
+wave_scaling_R03_XpMultiplier,wave_scaling,R03,XpMultiplier,0.5,1.44,Pays 550 XP instead of 499
+wave_scaling_R04_XpMultiplier,wave_scaling,R04,XpMultiplier,0.667,1.87,Pays 720 XP instead of 561
+wave_scaling_R05_XpMultiplier,wave_scaling,R05,XpMultiplier,1.098,1.16,Pays 890 XP instead of 804
+wave_scaling_R06_XpMultiplier,wave_scaling,R06,XpMultiplier,0.936,1.03,Pays 1060 XP instead of 966
+wave_scaling_R07_XpMultiplier,wave_scaling,R07,XpMultiplier,1.013,1.07,Pays 1230 XP instead of 1129
+wave_scaling_R08_XpMultiplier,wave_scaling,R08,XpMultiplier,1.081,1.18,Pays 1600 XP instead of 1490
+wave_scaling_R09_XpMultiplier,wave_scaling,R09,XpMultiplier,0.662,0.79,Pays 1570 XP instead of 1447
 wave_scaling_R10_RoadsOpen,wave_scaling,R10,RoadsOpen,3,4,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R10_XpMultiplier,wave_scaling,R10,XpMultiplier,0.902,0.63,Pays 1740 XP instead of 1587
-wave_scaling_R11_XpMultiplier,wave_scaling,R11,XpMultiplier,0.796,0.79,Pays 1910 XP instead of 1764
-wave_scaling_R12_XpMultiplier,wave_scaling,R12,XpMultiplier,1.777,0.71,Pays 2080 XP instead of 1909
-wave_scaling_R13_XpMultiplier,wave_scaling,R13,XpMultiplier,0.928,0.40,Pays 2250 XP instead of 2077
-wave_scaling_R14_XpMultiplier,wave_scaling,R14,XpMultiplier,0.854,0.40,Pays 2420 XP instead of 2219
-wave_scaling_R15_XpMultiplier,wave_scaling,R15,XpMultiplier,0.765,0.39,Pays 2590 XP instead of 2406
+wave_scaling_R10_XpMultiplier,wave_scaling,R10,XpMultiplier,0.902,0.69,Pays 1740 XP instead of 1599
+wave_scaling_R11_XpMultiplier,wave_scaling,R11,XpMultiplier,0.796,0.86,Pays 1910 XP instead of 1752
+wave_scaling_R12_XpMultiplier,wave_scaling,R12,XpMultiplier,1.777,0.78,Pays 2080 XP instead of 1904
+wave_scaling_R13_XpMultiplier,wave_scaling,R13,XpMultiplier,0.928,0.44,Pays 2250 XP instead of 2031
+wave_scaling_R14_XpMultiplier,wave_scaling,R14,XpMultiplier,0.854,0.44,Pays 2420 XP instead of 2210
+wave_scaling_R15_XpMultiplier,wave_scaling,R15,XpMultiplier,0.765,0.42,Pays 2590 XP instead of 2402
 wave_scaling_D01_XpMultiplier,wave_scaling,D01,XpMultiplier,0.4,0.58,Pays 210 XP instead of 136
 wave_scaling_D02_XpMultiplier,wave_scaling,D02,XpMultiplier,0.4,0.68,Pays 380 XP instead of 167
 wave_scaling_D03_XpMultiplier,wave_scaling,D03,XpMultiplier,0.5,0.98,Pays 550 XP instead of 216
 wave_scaling_D04_XpMultiplier,wave_scaling,D04,XpMultiplier,0.667,0.89,Pays 720 XP instead of 711
 wave_scaling_D05_XpMultiplier,wave_scaling,D05,XpMultiplier,1.434,0.92,Pays 890 XP instead of 338
-wave_scaling_D06_RoadsOpen,wave_scaling,D06,RoadsOpen,2,3,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D06_XpMultiplier,wave_scaling,D06,XpMultiplier,0.993,0.79,Pays 1060 XP instead of 1046
 wave_scaling_D07_XpMultiplier,wave_scaling,D07,XpMultiplier,1.163,0.87,Pays 1230 XP instead of 529
 wave_scaling_D08_XpMultiplier,wave_scaling,D08,XpMultiplier,1.074,0.86,Pays 1600 XP instead of 670
-wave_scaling_D09_RoadsOpen,wave_scaling,D09,RoadsOpen,3,4,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D09_XpMultiplier,wave_scaling,D09,XpMultiplier,0.63,0.61,Pays 1570 XP instead of 825
 wave_scaling_D10_RoadsOpen,wave_scaling,D10,RoadsOpen,3,4,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D10_XpMultiplier,wave_scaling,D10,XpMultiplier,1.048,0.51,Pays 1740 XP instead of 1031
@@ -247,92 +241,92 @@ waves_N15_Kite_Count,waves,N15_Kite,Count,22,35,"Special ones grow far less than
 waves_N15_Breaker_Count,waves,N15_Breaker,Count,10,16,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_N15_Rubber_Count,waves,N15_Rubber,Count,32,51,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_N15_Chain_Count,waves,N15_Chain,Count,10,16,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R01_Surfer_Count,waves,R01_Surfer,Count,60,153,Many more surfers for three times as many towers
+waves_R01_Surfer_Count,waves,R01_Surfer,Count,60,138,Many more surfers for three times as many towers
 waves_R01_Surfer_GroupSize,waves,R01_Surfer,GroupSize,7,8,About a dozen groups so they keep coming
-waves_R02_Surfer_Count,waves,R02_Surfer,Count,94,224,Many more surfers for three times as many towers
+waves_R02_Surfer_Count,waves,R02_Surfer,Count,94,202,Many more surfers for three times as many towers
 waves_R02_Surfer_GroupSize,waves,R02_Surfer,GroupSize,9,11,About a dozen groups so they keep coming
-waves_R02_Noodles_Count,waves,R02_Noodles,Count,5,29,Many more surfers for three times as many towers
+waves_R02_Noodles_Count,waves,R02_Noodles,Count,5,26,Many more surfers for three times as many towers
 waves_R02_Noodles_GroupSize,waves,R02_Noodles,GroupSize,5,1,About a dozen groups so they keep coming
-waves_R03_Surfer_Count,waves,R03_Surfer,Count,68,187,Many more surfers for three times as many towers
+waves_R03_Surfer_Count,waves,R03_Surfer,Count,68,168,Many more surfers for three times as many towers
 waves_R03_Surfer_GroupSize,waves,R03_Surfer,GroupSize,8,9,About a dozen groups so they keep coming
-waves_R03_Noodles_Count,waves,R03_Noodles,Count,16,51,Many more surfers for three times as many towers
+waves_R03_Noodles_Count,waves,R03_Noodles,Count,16,46,Many more surfers for three times as many towers
 waves_R03_Noodles_GroupSize,waves,R03_Noodles,GroupSize,8,2,About a dozen groups so they keep coming
 waves_R03_Kite_Count,waves,R03_Kite,Count,6,8,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R04_Surfer_Count,waves,R04_Surfer,Count,54,230,Many more surfers for three times as many towers
+waves_R04_Surfer_Count,waves,R04_Surfer,Count,54,155,Many more surfers for three times as many towers
 waves_R04_Surfer_GroupSize,waves,R04_Surfer,GroupSize,6,11,About a dozen groups so they keep coming
-waves_R04_Noodles_Count,waves,R04_Noodles,Count,30,69,Many more surfers for three times as many towers
+waves_R04_Noodles_Count,waves,R04_Noodles,Count,30,47,Many more surfers for three times as many towers
 waves_R04_Noodles_GroupSize,waves,R04_Noodles,GroupSize,6,3,About a dozen groups so they keep coming
 waves_R04_Breaker_Count,waves,R04_Breaker,Count,4,5,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R05_Surfer_Count,waves,R05_Surfer,Count,23,228,Many more surfers for three times as many towers
+waves_R05_Surfer_Count,waves,R05_Surfer,Count,23,205,Many more surfers for three times as many towers
 waves_R05_Surfer_GroupSize,waves,R05_Surfer,GroupSize,4,10,About a dozen groups so they keep coming
-waves_R05_Noodles_Count,waves,R05_Noodles,Count,34,257,Many more surfers for three times as many towers
+waves_R05_Noodles_Count,waves,R05_Noodles,Count,34,231,Many more surfers for three times as many towers
 waves_R05_Noodles_GroupSize,waves,R05_Noodles,GroupSize,4,11,About a dozen groups so they keep coming
 waves_R05_Kitchen_GroupSize,waves,R05_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
 waves_R05_Kite_Count,waves,R05_Kite,Count,4,5,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R06_Surfer_Count,waves,R06_Surfer,Count,30,260,Many more surfers for three times as many towers
+waves_R06_Surfer_Count,waves,R06_Surfer,Count,30,234,Many more surfers for three times as many towers
 waves_R06_Surfer_GroupSize,waves,R06_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
-waves_R06_Noodles_Count,waves,R06_Noodles,Count,43,325,Many more surfers for three times as many towers
+waves_R06_Noodles_Count,waves,R06_Noodles,Count,43,292,Many more surfers for three times as many towers
 waves_R06_Noodles_GroupSize,waves,R06_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_R06_Kitchen_GroupSize,waves,R06_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
 waves_R06_Hunter_Count,waves,R06_Hunter,Count,10,8,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R06_Breaker_Count,waves,R06_Breaker,Count,4,5,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R07_Surfer_Count,waves,R07_Surfer,Count,34,293,Many more surfers for three times as many towers
+waves_R07_Surfer_Count,waves,R07_Surfer,Count,34,264,Many more surfers for three times as many towers
 waves_R07_Surfer_GroupSize,waves,R07_Surfer,GroupSize,4,12,About a dozen groups so they keep coming
-waves_R07_Noodles_Count,waves,R07_Noodles,Count,47,345,Many more surfers for three times as many towers
+waves_R07_Noodles_Count,waves,R07_Noodles,Count,47,311,Many more surfers for three times as many towers
 waves_R07_Noodles_GroupSize,waves,R07_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_R07_Kitchen_Count,waves,R07_Kitchen,Count,3,1,Makes room for the others
 waves_R07_Kitchen_GroupSize,waves,R07_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
 waves_R07_Carrier_Count,waves,R07_Carrier,Count,4,5,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R07_Chain_Count,waves,R07_Chain,Count,8,11,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R07_Kite_Count,waves,R07_Kite,Count,5,7,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R08_Surfer_Count,waves,R08_Surfer,Count,35,306,Many more surfers for three times as many towers
+waves_R08_Surfer_Count,waves,R08_Surfer,Count,35,275,Many more surfers for three times as many towers
 waves_R08_Surfer_GroupSize,waves,R08_Surfer,GroupSize,4,12,About a dozen groups so they keep coming
-waves_R08_Noodles_Count,waves,R08_Noodles,Count,39,270,Many more surfers for three times as many towers
+waves_R08_Noodles_Count,waves,R08_Noodles,Count,39,243,Many more surfers for three times as many towers
 waves_R08_Noodles_GroupSize,waves,R08_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
 waves_R08_Kitchen_Count,waves,R08_Kitchen,Count,4,1,Makes room for the others
 waves_R08_Kitchen_GroupSize,waves,R08_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
 waves_R08_Chain_Count,waves,R08_Chain,Count,9,13,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R09_Surfer_Count,waves,R09_Surfer,Count,38,362,Many more surfers for three times as many towers
+waves_R09_Surfer_Count,waves,R09_Surfer,Count,38,325,Many more surfers for three times as many towers
 waves_R09_Surfer_GroupSize,waves,R09_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
-waves_R09_Noodles_Count,waves,R09_Noodles,Count,48,366,Many more surfers for three times as many towers
+waves_R09_Noodles_Count,waves,R09_Noodles,Count,48,330,Many more surfers for three times as many towers
 waves_R09_Noodles_GroupSize,waves,R09_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
-waves_R09_Kitchen_Count,waves,R09_Kitchen,Count,9,144,Many more surfers for three times as many towers
+waves_R09_Kitchen_Count,waves,R09_Kitchen,Count,9,130,Many more surfers for three times as many towers
 waves_R09_Kitchen_GroupSize,waves,R09_Kitchen,GroupSize,4,5,About a dozen groups so they keep coming
-waves_R10_Surfer_Count,waves,R10_Surfer,Count,124,710,Many more surfers for three times as many towers
+waves_R10_Surfer_Count,waves,R10_Surfer,Count,124,639,Many more surfers for three times as many towers
 waves_R10_Surfer_GroupSize,waves,R10_Surfer,GroupSize,10,25,About a dozen groups so they keep coming
-waves_R10_Noodles_Count,waves,R10_Noodles,Count,53,380,Many more surfers for three times as many towers
+waves_R10_Noodles_Count,waves,R10_Noodles,Count,53,342,Many more surfers for three times as many towers
 waves_R10_Noodles_GroupSize,waves,R10_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
-waves_R10_Kitchen_Count,waves,R10_Kitchen,Count,13,200,Many more surfers for three times as many towers
+waves_R10_Kitchen_Count,waves,R10_Kitchen,Count,13,180,Many more surfers for three times as many towers
 waves_R10_Kitchen_GroupSize,waves,R10_Kitchen,GroupSize,4,7,About a dozen groups so they keep coming
 waves_R10_Carrier_Count,waves,R10_Carrier,Count,5,7,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R10_Rubber_Count,waves,R10_Rubber,Count,14,20,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R11_Surfer_Count,waves,R11_Surfer,Count,40,386,Many more surfers for three times as many towers
+waves_R11_Surfer_Count,waves,R11_Surfer,Count,40,348,Many more surfers for three times as many towers
 waves_R11_Surfer_GroupSize,waves,R11_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
-waves_R11_Noodles_Count,waves,R11_Noodles,Count,40,315,Many more surfers for three times as many towers
+waves_R11_Noodles_Count,waves,R11_Noodles,Count,40,284,Many more surfers for three times as many towers
 waves_R11_Noodles_GroupSize,waves,R11_Noodles,GroupSize,4,11,About a dozen groups so they keep coming
-waves_R11_Kitchen_Count,waves,R11_Kitchen,Count,20,260,Many more surfers for three times as many towers
+waves_R11_Kitchen_Count,waves,R11_Kitchen,Count,20,234,Many more surfers for three times as many towers
 waves_R11_Kitchen_GroupSize,waves,R11_Kitchen,GroupSize,4,9,About a dozen groups so they keep coming
 waves_R11_Rubber_Count,waves,R11_Rubber,Count,68,74,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R12_Surfer_Count,waves,R12_Surfer,Count,36,343,Many more surfers for three times as many towers
+waves_R12_Surfer_Count,waves,R12_Surfer,Count,36,309,Many more surfers for three times as many towers
 waves_R12_Surfer_GroupSize,waves,R12_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
-waves_R12_Noodles_Count,waves,R12_Noodles,Count,28,299,Many more surfers for three times as many towers
+waves_R12_Noodles_Count,waves,R12_Noodles,Count,28,269,Many more surfers for three times as many towers
 waves_R12_Noodles_GroupSize,waves,R12_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
-waves_R12_Kitchen_Count,waves,R12_Kitchen,Count,26,465,Many more surfers for three times as many towers
+waves_R12_Kitchen_Count,waves,R12_Kitchen,Count,26,419,Many more surfers for three times as many towers
 waves_R12_Kitchen_GroupSize,waves,R12_Kitchen,GroupSize,4,16,About a dozen groups so they keep coming
 waves_R12_Kite_Count,waves,R12_Kite,Count,48,73,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R13_Surfer_Count,waves,R13_Surfer,Count,195,844,Many more surfers for three times as many towers
+waves_R13_Surfer_Count,waves,R13_Surfer,Count,195,760,Many more surfers for three times as many towers
 waves_R13_Surfer_GroupSize,waves,R13_Surfer,GroupSize,13,27,About a dozen groups so they keep coming
-waves_R13_Noodles_Count,waves,R13_Noodles,Count,45,366,Many more surfers for three times as many towers
+waves_R13_Noodles_Count,waves,R13_Noodles,Count,45,329,Many more surfers for three times as many towers
 waves_R13_Noodles_GroupSize,waves,R13_Noodles,GroupSize,4,12,About a dozen groups so they keep coming
-waves_R13_Kitchen_Count,waves,R13_Kitchen,Count,60,1041,Many more surfers for three times as many towers
+waves_R13_Kitchen_Count,waves,R13_Kitchen,Count,60,937,Many more surfers for three times as many towers
 waves_R13_Kitchen_GroupSize,waves,R13_Kitchen,GroupSize,4,34,About a dozen groups so they keep coming
 waves_R13_Chain_Count,waves,R13_Chain,Count,20,31,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R13_Kite_Count,waves,R13_Kite,Count,10,15,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R14_Surfer_Count,waves,R14_Surfer,Count,79,465,Many more surfers for three times as many towers
+waves_R14_Surfer_Count,waves,R14_Surfer,Count,79,419,Many more surfers for three times as many towers
 waves_R14_Surfer_GroupSize,waves,R14_Surfer,GroupSize,5,15,About a dozen groups so they keep coming
-waves_R14_Noodles_Count,waves,R14_Noodles,Count,42,291,Many more surfers for three times as many towers
+waves_R14_Noodles_Count,waves,R14_Noodles,Count,42,262,Many more surfers for three times as many towers
 waves_R14_Noodles_GroupSize,waves,R14_Noodles,GroupSize,4,9,About a dozen groups so they keep coming
-waves_R14_Kitchen_Count,waves,R14_Kitchen,Count,104,1079,Many more surfers for three times as many towers
+waves_R14_Kitchen_Count,waves,R14_Kitchen,Count,104,971,Many more surfers for three times as many towers
 waves_R14_Kitchen_GroupSize,waves,R14_Kitchen,GroupSize,7,34,About a dozen groups so they keep coming
 waves_R14_Carrier_Count,waves,R14_Carrier,Count,16,25,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R14_Breaker_Count,waves,R14_Breaker,Count,14,22,"Special ones grow far less than the crowd, or they alone wreck the car"
@@ -340,11 +334,11 @@ waves_R14_Hunter_Count,waves,R14_Hunter,Count,35,38,"Special ones grow far less 
 waves_R14_Kite_Count,waves,R14_Kite,Count,18,28,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R14_Rubber_Count,waves,R14_Rubber,Count,34,53,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R14_Chain_Count,waves,R14_Chain,Count,10,16,"Special ones grow far less than the crowd, or they alone wreck the car"
-waves_R15_Surfer_Count,waves,R15_Surfer,Count,105,600,Many more surfers for three times as many towers
+waves_R15_Surfer_Count,waves,R15_Surfer,Count,105,540,Many more surfers for three times as many towers
 waves_R15_Surfer_GroupSize,waves,R15_Surfer,GroupSize,6,18,About a dozen groups so they keep coming
-waves_R15_Noodles_Count,waves,R15_Noodles,Count,35,270,Many more surfers for three times as many towers
+waves_R15_Noodles_Count,waves,R15_Noodles,Count,35,243,Many more surfers for three times as many towers
 waves_R15_Noodles_GroupSize,waves,R15_Noodles,GroupSize,4,8,About a dozen groups so they keep coming
-waves_R15_Kitchen_Count,waves,R15_Kitchen,Count,160,1188,Many more surfers for three times as many towers
+waves_R15_Kitchen_Count,waves,R15_Kitchen,Count,160,1069,Many more surfers for three times as many towers
 waves_R15_Kitchen_GroupSize,waves,R15_Kitchen,GroupSize,9,36,About a dozen groups so they keep coming
 waves_R15_Carrier_Count,waves,R15_Carrier,Count,14,22,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R15_Kite_Count,waves,R15_Kite,Count,22,35,"Special ones grow far less than the crowd, or they alone wreck the car"
@@ -908,141 +902,141 @@ towers_HermitCrab_BuildXp,towers,HermitCrab,BuildXp,70,55,About 30 towers by wav
 towers_ShirtCannon_BuildXp,towers,ShirtCannon,BuildXp,65,50,About 30 towers by wave 15 instead of 9
 towers_Signpost_BuildXp,towers,Signpost,BuildXp,60,45,About 30 towers by wave 15 instead of 9
 towers_Bank_BuildXp,towers,Bank,BuildXp,65,50,About 30 towers by wave 15 instead of 9
-merged_towers_SlushieMachine_Damage,merged_towers,SlushieMachine,Damage,5200,300,"Three times as many towers stand now, so each one does less"
-merged_towers_CarWash_Damage,merged_towers,CarWash,Damage,5200,300,"Three times as many towers stand now, so each one does less"
-merged_towers_EelOfFortune_Damage,merged_towers,EelOfFortune,Damage,3200,186,"Three times as many towers stand now, so each one does less"
-merged_towers_DunkTank_Damage,merged_towers,DunkTank,Damage,6500,375,"Three times as many towers stand now, so each one does less"
-merged_towers_SnowGlobe_Damage,merged_towers,SnowGlobe,Damage,10500,610,"Three times as many towers stand now, so each one does less"
-merged_towers_Frankenfridge_Damage,merged_towers,Frankenfridge,Damage,8500,495,"Three times as many towers stand now, so each one does less"
-merged_towers_FreeSamples_Damage,merged_towers,FreeSamples,Damage,7000,405,"Three times as many towers stand now, so each one does less"
-merged_towers_BadHairDay_Damage,merged_towers,BadHairDay,Damage,5000,290,"Three times as many towers stand now, so each one does less"
-merged_towers_WackyWalter_Damage,merged_towers,WackyWalter,Damage,5400,315,"Three times as many towers stand now, so each one does less"
-merged_towers_BugZapper_Damage,merged_towers,BugZapper,Damage,4400,255,"Three times as many towers stand now, so each one does less"
-merged_towers_FlumeOfDoom_Damage,merged_towers,FlumeOfDoom,Damage,7500,435,"Three times as many towers stand now, so each one does less"
-merged_towers_SpeedTrap_Damage,merged_towers,SpeedTrap,Damage,6000,350,"Three times as many towers stand now, so each one does less"
-merged_towers_GoWithTheFlow_Damage,merged_towers,GoWithTheFlow,Damage,6500,375,"Three times as many towers stand now, so each one does less"
-merged_towers_GoodCoachBadCoach_Damage,merged_towers,GoodCoachBadCoach,Damage,8000,465,"Three times as many towers stand now, so each one does less"
-tower_stats_WaterCannon_Base_0_Damage_Value,tower_stats,WaterCannon_Base_0_Damage,Value,31,1.44,"Three times as many towers stand now, so each one does less"
-tower_stats_WaterCannon_Flood_1_Damage_Value,tower_stats,WaterCannon_Flood_1_Damage,Value,10,0.21,"Three times as many towers stand now, so each one does less"
-tower_stats_WaterCannon_Flood_2_Damage_Value,tower_stats,WaterCannon_Flood_2_Damage,Value,12,0.25,"Three times as many towers stand now, so each one does less"
-tower_stats_WaterCannon_Flood_6_RoadFloodDamage_Value,tower_stats,WaterCannon_Flood_6_RoadFloodDamage,Value,1835,18.7,"Three times as many towers stand now, so each one does less"
-tower_stats_WaterCannon_Pressure_1_Damage_Value,tower_stats,WaterCannon_Pressure_1_Damage,Value,7,0.15,"Three times as many towers stand now, so each one does less"
-tower_stats_Freezer_Base_0_Damage_Value,tower_stats,Freezer_Base_0_Damage,Value,19,1.1,"Three times as many towers stand now, so each one does less"
-tower_stats_Freezer_Blizzard_1_Damage_Value,tower_stats,Freezer_Blizzard_1_Damage,Value,15,0.39,"Three times as many towers stand now, so each one does less"
-tower_stats_Freezer_Blizzard_2_Damage_Value,tower_stats,Freezer_Blizzard_2_Damage,Value,22,0.57,"Three times as many towers stand now, so each one does less"
-tower_stats_Freezer_Blizzard_3_Damage_Value,tower_stats,Freezer_Blizzard_3_Damage,Value,230,6,"Three times as many towers stand now, so each one does less"
-tower_stats_Freezer_Blizzard_5_StormDps_Value,tower_stats,Freezer_Blizzard_5_StormDps,Value,160,2,"Three times as many towers stand now, so each one does less"
-tower_stats_Freezer_IceBeam_1_Damage_Value,tower_stats,Freezer_IceBeam_1_Damage,Value,7,0.18,"Three times as many towers stand now, so each one does less"
-tower_stats_Freezer_IceBeam_2_Damage_Value,tower_stats,Freezer_IceBeam_2_Damage,Value,21,0.55,"Three times as many towers stand now, so each one does less"
-tower_stats_Freezer_IceBeam_3_BeamDps_Value,tower_stats,Freezer_IceBeam_3_BeamDps,Value,380,9.9,"Three times as many towers stand now, so each one does less"
-tower_stats_Freezer_IceBeam_3_Damage_Value,tower_stats,Freezer_IceBeam_3_Damage,Value,25,0.65,"Three times as many towers stand now, so each one does less"
-tower_stats_Freezer_IceBeam_6_BossSmashDamage_Value,tower_stats,Freezer_IceBeam_6_BossSmashDamage,Value,9570,122,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Base_0_Damage_Value,tower_stats,GiantFan_Base_0_Damage,Value,23,0.8,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Hurricane_2_Damage_Value,tower_stats,GiantFan_Hurricane_2_Damage,Value,15,0.23,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Hurricane_3_FallDamage_Value,tower_stats,GiantFan_Hurricane_3_FallDamage,Value,150,2.3,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Hurricane_3_Damage_Value,tower_stats,GiantFan_Hurricane_3_Damage,Value,18.5,0.29,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Hurricane_4_TornadoDps_Value,tower_stats,GiantFan_Hurricane_4_TornadoDps,Value,380,2.9,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Hurricane_6_HurricaneDamage_Value,tower_stats,GiantFan_Hurricane_6_HurricaneDamage,Value,3215,25,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Tailwind_1_Damage_Value,tower_stats,GiantFan_Tailwind_1_Damage,Value,18,0.41,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Tailwind_2_Damage_Value,tower_stats,GiantFan_Tailwind_2_Damage,Value,32,0.78,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Tailwind_3_Damage_Value,tower_stats,GiantFan_Tailwind_3_Damage,Value,260,6,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Tailwind_4_LaunchBlastDamage_Value,tower_stats,GiantFan_Tailwind_4_LaunchBlastDamage,Value,1085,8.3,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Tailwind_4_Damage_Value,tower_stats,GiantFan_Tailwind_4_Damage,Value,240,2.8,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Tailwind_5_Damage_Value,tower_stats,GiantFan_Tailwind_5_Damage,Value,420,3.2,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Tailwind_6_Damage_Value,tower_stats,GiantFan_Tailwind_6_Damage,Value,735,5.6,"Three times as many towers stand now, so each one does less"
-tower_stats_LightningTower_Base_0_Damage_Value,tower_stats,LightningTower_Base_0_Damage,Value,66,2.3,"Three times as many towers stand now, so each one does less"
+merged_towers_SlushieMachine_Damage,merged_towers,SlushieMachine,Damage,5200,345,"Three times as many towers stand now, so each one does less"
+merged_towers_CarWash_Damage,merged_towers,CarWash,Damage,5200,345,"Three times as many towers stand now, so each one does less"
+merged_towers_EelOfFortune_Damage,merged_towers,EelOfFortune,Damage,3200,210,"Three times as many towers stand now, so each one does less"
+merged_towers_DunkTank_Damage,merged_towers,DunkTank,Damage,6500,430,"Three times as many towers stand now, so each one does less"
+merged_towers_SnowGlobe_Damage,merged_towers,SnowGlobe,Damage,10500,695,"Three times as many towers stand now, so each one does less"
+merged_towers_Frankenfridge_Damage,merged_towers,Frankenfridge,Damage,8500,560,"Three times as many towers stand now, so each one does less"
+merged_towers_FreeSamples_Damage,merged_towers,FreeSamples,Damage,7000,460,"Three times as many towers stand now, so each one does less"
+merged_towers_BadHairDay_Damage,merged_towers,BadHairDay,Damage,5000,330,"Three times as many towers stand now, so each one does less"
+merged_towers_WackyWalter_Damage,merged_towers,WackyWalter,Damage,5400,355,"Three times as many towers stand now, so each one does less"
+merged_towers_BugZapper_Damage,merged_towers,BugZapper,Damage,4400,290,"Three times as many towers stand now, so each one does less"
+merged_towers_FlumeOfDoom_Damage,merged_towers,FlumeOfDoom,Damage,7500,495,"Three times as many towers stand now, so each one does less"
+merged_towers_SpeedTrap_Damage,merged_towers,SpeedTrap,Damage,6000,395,"Three times as many towers stand now, so each one does less"
+merged_towers_GoWithTheFlow_Damage,merged_towers,GoWithTheFlow,Damage,6500,430,"Three times as many towers stand now, so each one does less"
+merged_towers_GoodCoachBadCoach_Damage,merged_towers,GoodCoachBadCoach,Damage,8000,530,"Three times as many towers stand now, so each one does less"
+tower_stats_WaterCannon_Base_0_Damage_Value,tower_stats,WaterCannon_Base_0_Damage,Value,31,1.64,"Three times as many towers stand now, so each one does less"
+tower_stats_WaterCannon_Flood_1_Damage_Value,tower_stats,WaterCannon_Flood_1_Damage,Value,10,0.24,"Three times as many towers stand now, so each one does less"
+tower_stats_WaterCannon_Flood_2_Damage_Value,tower_stats,WaterCannon_Flood_2_Damage,Value,12,0.29,"Three times as many towers stand now, so each one does less"
+tower_stats_WaterCannon_Flood_6_RoadFloodDamage_Value,tower_stats,WaterCannon_Flood_6_RoadFloodDamage,Value,1835,21,"Three times as many towers stand now, so each one does less"
+tower_stats_WaterCannon_Pressure_1_Damage_Value,tower_stats,WaterCannon_Pressure_1_Damage,Value,7,0.17,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_Base_0_Damage_Value,tower_stats,Freezer_Base_0_Damage,Value,19,1.25,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_Blizzard_1_Damage_Value,tower_stats,Freezer_Blizzard_1_Damage,Value,15,0.45,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_Blizzard_2_Damage_Value,tower_stats,Freezer_Blizzard_2_Damage,Value,22,0.65,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_Blizzard_3_Damage_Value,tower_stats,Freezer_Blizzard_3_Damage,Value,230,6.8,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_Blizzard_5_StormDps_Value,tower_stats,Freezer_Blizzard_5_StormDps,Value,160,2.3,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_IceBeam_1_Damage_Value,tower_stats,Freezer_IceBeam_1_Damage,Value,7,0.21,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_IceBeam_2_Damage_Value,tower_stats,Freezer_IceBeam_2_Damage,Value,21,0.62,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_IceBeam_3_BeamDps_Value,tower_stats,Freezer_IceBeam_3_BeamDps,Value,380,11.3,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_IceBeam_3_Damage_Value,tower_stats,Freezer_IceBeam_3_Damage,Value,25,0.74,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_IceBeam_6_BossSmashDamage_Value,tower_stats,Freezer_IceBeam_6_BossSmashDamage,Value,9570,139,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Base_0_Damage_Value,tower_stats,GiantFan_Base_0_Damage,Value,23,0.91,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Hurricane_2_Damage_Value,tower_stats,GiantFan_Hurricane_2_Damage,Value,15,0.27,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Hurricane_3_FallDamage_Value,tower_stats,GiantFan_Hurricane_3_FallDamage,Value,150,2.7,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Hurricane_3_Damage_Value,tower_stats,GiantFan_Hurricane_3_Damage,Value,18.5,0.33,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Hurricane_4_TornadoDps_Value,tower_stats,GiantFan_Hurricane_4_TornadoDps,Value,380,3.3,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Hurricane_6_HurricaneDamage_Value,tower_stats,GiantFan_Hurricane_6_HurricaneDamage,Value,3215,28,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Tailwind_1_Damage_Value,tower_stats,GiantFan_Tailwind_1_Damage,Value,18,0.46,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Tailwind_2_Damage_Value,tower_stats,GiantFan_Tailwind_2_Damage,Value,32,0.89,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Tailwind_3_Damage_Value,tower_stats,GiantFan_Tailwind_3_Damage,Value,260,6.8,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Tailwind_4_LaunchBlastDamage_Value,tower_stats,GiantFan_Tailwind_4_LaunchBlastDamage,Value,1085,9.5,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Tailwind_4_Damage_Value,tower_stats,GiantFan_Tailwind_4_Damage,Value,240,3.1,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Tailwind_5_Damage_Value,tower_stats,GiantFan_Tailwind_5_Damage,Value,420,3.7,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Tailwind_6_Damage_Value,tower_stats,GiantFan_Tailwind_6_Damage,Value,735,6.4,"Three times as many towers stand now, so each one does less"
+tower_stats_LightningTower_Base_0_Damage_Value,tower_stats,LightningTower_Base_0_Damage,Value,66,2.6,"Three times as many towers stand now, so each one does less"
 tower_stats_LightningTower_Storm_3_ShockShare_Value,tower_stats,LightningTower_Storm_3_ShockShare,Value,0.4,0.3,Won 18 points more often than the average path
 tower_stats_LightningTower_Storm_3_Damage_Value,tower_stats,LightningTower_Storm_3_Damage,Value,2.4,2,Won 18 points more often than the average path
-tower_stats_LightningTower_Storm_4_CloudDamage_Value,tower_stats,LightningTower_Storm_4_CloudDamage,Value,240,1.3,"Three times as many towers stand now, so each one does less"
+tower_stats_LightningTower_Storm_4_CloudDamage_Value,tower_stats,LightningTower_Storm_4_CloudDamage,Value,240,1.48,"Three times as many towers stand now, so each one does less"
 tower_stats_LightningTower_Storm_5_CloudDamage_Value,tower_stats,LightningTower_Storm_5_CloudDamage,Value,2,1.6,Won 18 points more often than the average path
-tower_stats_LightningTower_Storm_6_BigBangDamage_Value,tower_stats,LightningTower_Storm_6_BigBangDamage,Value,1000,7.7,"Three times as many towers stand now, so each one does less"
+tower_stats_LightningTower_Storm_6_BigBangDamage_Value,tower_stats,LightningTower_Storm_6_BigBangDamage,Value,1000,8.7,"Three times as many towers stand now, so each one does less"
 tower_stats_LightningTower_Overcharge_1_Interval_Value,tower_stats,LightningTower_Overcharge_1_Interval,Value,0.7,0.55,Won 22 points less often than the average path
 tower_stats_LightningTower_Overcharge_3_Damage_Value,tower_stats,LightningTower_Overcharge_3_Damage,Value,7,10,Won 22 points less often than the average path
 tower_stats_LightningTower_Overcharge_4_Damage_Value,tower_stats,LightningTower_Overcharge_4_Damage,Value,1.6,2,Won 22 points less often than the average path
-tower_stats_Decoy_Base_0_Damage_Value,tower_stats,Decoy_Base_0_Damage,Value,24,1.39,"Three times as many towers stand now, so each one does less"
+tower_stats_Decoy_Base_0_Damage_Value,tower_stats,Decoy_Base_0_Damage,Value,24,1.58,"Three times as many towers stand now, so each one does less"
 tower_stats_Decoy_Base_0_LureHolds_Value,tower_stats,Decoy_Base_0_LureHolds,Value,7,5,Won 15 points more often than the average tower. Not in the game yet
 tower_stats_Decoy_Base_0_LureSeconds_Value,tower_stats,Decoy_Base_0_LureSeconds,Value,4,3,Won 15 points more often than the average tower. Not in the game yet
-tower_stats_Decoy_Superstar_1_Damage_Value,tower_stats,Decoy_Superstar_1_Damage,Value,8,0.21,"Three times as many towers stand now, so each one does less"
-tower_stats_Decoy_Superstar_2_Damage_Value,tower_stats,Decoy_Superstar_2_Damage,Value,12,0.31,"Three times as many towers stand now, so each one does less"
-tower_stats_Decoy_Superstar_3_FlashDamage_Value,tower_stats,Decoy_Superstar_3_FlashDamage,Value,115,2.2,"Three times as many towers stand now, so each one does less"
+tower_stats_Decoy_Superstar_1_Damage_Value,tower_stats,Decoy_Superstar_1_Damage,Value,8,0.24,"Three times as many towers stand now, so each one does less"
+tower_stats_Decoy_Superstar_2_Damage_Value,tower_stats,Decoy_Superstar_2_Damage,Value,12,0.36,"Three times as many towers stand now, so each one does less"
+tower_stats_Decoy_Superstar_3_FlashDamage_Value,tower_stats,Decoy_Superstar_3_FlashDamage,Value,115,2.5,"Three times as many towers stand now, so each one does less"
 tower_stats_Decoy_Superstar_4_LureHolds_Value,tower_stats,Decoy_Superstar_4_LureHolds,Value,6,4,Won 15 points more often than the average tower. Not in the game yet
-tower_stats_Decoy_Superstar_6_PremiereDamage_Value,tower_stats,Decoy_Superstar_6_PremiereDamage,Value,1500,19.1,"Three times as many towers stand now, so each one does less"
-tower_stats_Decoy_Stuntman_1_Damage_Value,tower_stats,Decoy_Stuntman_1_Damage,Value,8,0.21,"Three times as many towers stand now, so each one does less"
-tower_stats_Decoy_Stuntman_2_Damage_Value,tower_stats,Decoy_Stuntman_2_Damage,Value,10,0.26,"Three times as many towers stand now, so each one does less"
-tower_stats_Decoy_Stuntman_3_SwingDamage_Value,tower_stats,Decoy_Stuntman_3_SwingDamage,Value,450,8.6,"Three times as many towers stand now, so each one does less"
-tower_stats_Decoy_Stuntman_6_RocketDamage_Value,tower_stats,Decoy_Stuntman_6_RocketDamage,Value,5200,66,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_Base_0_PoolDps_Value,tower_stats,Whirlpool_Base_0_PoolDps,Value,21,1.22,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_SpinCycle_1_PoolDps_Value,tower_stats,Whirlpool_SpinCycle_1_PoolDps,Value,10,0.26,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_SpinCycle_2_PoolDps_Value,tower_stats,Whirlpool_SpinCycle_2_PoolDps,Value,18,0.47,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_SpinCycle_4_DizzyDamage_Value,tower_stats,Whirlpool_SpinCycle_4_DizzyDamage,Value,120,1.53,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_SpinCycle_6_MaelstromDps_Value,tower_stats,Whirlpool_SpinCycle_6_MaelstromDps,Value,560,7.1,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_Plughole_4_GulpDamage_Value,tower_stats,Whirlpool_Plughole_4_GulpDamage,Value,2200,28,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_Plughole_5_GeyserDamage_Value,tower_stats,Whirlpool_Plughole_5_GeyserDamage,Value,330,4.2,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_Plughole_6_RoyalDamage_Value,tower_stats,Whirlpool_Plughole_6_RoyalDamage,Value,11000,140,"Three times as many towers stand now, so each one does less"
-tower_stats_RampTower_Base_0_Damage_Value,tower_stats,RampTower_Base_0_Damage,Value,42,3.5,"Three times as many towers stand now, so each one does less"
-tower_stats_RampTower_StuntShow_1_Damage_Value,tower_stats,RampTower_StuntShow_1_Damage,Value,16,0.42,"Three times as many towers stand now, so each one does less"
-tower_stats_RampTower_StuntShow_2_Damage_Value,tower_stats,RampTower_StuntShow_2_Damage,Value,22,0.57,"Three times as many towers stand now, so each one does less"
-tower_stats_RampTower_StuntShow_3_LandDamage_Value,tower_stats,RampTower_StuntShow_3_LandDamage,Value,420,23,"Three times as many towers stand now, so each one does less"
+tower_stats_Decoy_Superstar_6_PremiereDamage_Value,tower_stats,Decoy_Superstar_6_PremiereDamage,Value,1500,22,"Three times as many towers stand now, so each one does less"
+tower_stats_Decoy_Stuntman_1_Damage_Value,tower_stats,Decoy_Stuntman_1_Damage,Value,8,0.24,"Three times as many towers stand now, so each one does less"
+tower_stats_Decoy_Stuntman_2_Damage_Value,tower_stats,Decoy_Stuntman_2_Damage,Value,10,0.3,"Three times as many towers stand now, so each one does less"
+tower_stats_Decoy_Stuntman_3_SwingDamage_Value,tower_stats,Decoy_Stuntman_3_SwingDamage,Value,450,9.8,"Three times as many towers stand now, so each one does less"
+tower_stats_Decoy_Stuntman_6_RocketDamage_Value,tower_stats,Decoy_Stuntman_6_RocketDamage,Value,5200,76,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_Base_0_PoolDps_Value,tower_stats,Whirlpool_Base_0_PoolDps,Value,21,1.39,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_SpinCycle_1_PoolDps_Value,tower_stats,Whirlpool_SpinCycle_1_PoolDps,Value,10,0.3,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_SpinCycle_2_PoolDps_Value,tower_stats,Whirlpool_SpinCycle_2_PoolDps,Value,18,0.53,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_SpinCycle_4_DizzyDamage_Value,tower_stats,Whirlpool_SpinCycle_4_DizzyDamage,Value,120,1.74,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_SpinCycle_6_MaelstromDps_Value,tower_stats,Whirlpool_SpinCycle_6_MaelstromDps,Value,560,8.1,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_Plughole_4_GulpDamage_Value,tower_stats,Whirlpool_Plughole_4_GulpDamage,Value,2200,32,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_Plughole_5_GeyserDamage_Value,tower_stats,Whirlpool_Plughole_5_GeyserDamage,Value,330,4.8,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_Plughole_6_RoyalDamage_Value,tower_stats,Whirlpool_Plughole_6_RoyalDamage,Value,11000,160,"Three times as many towers stand now, so each one does less"
+tower_stats_RampTower_Base_0_Damage_Value,tower_stats,RampTower_Base_0_Damage,Value,42,4,"Three times as many towers stand now, so each one does less"
+tower_stats_RampTower_StuntShow_1_Damage_Value,tower_stats,RampTower_StuntShow_1_Damage,Value,16,0.48,"Three times as many towers stand now, so each one does less"
+tower_stats_RampTower_StuntShow_2_Damage_Value,tower_stats,RampTower_StuntShow_2_Damage,Value,22,0.65,"Three times as many towers stand now, so each one does less"
+tower_stats_RampTower_StuntShow_3_LandDamage_Value,tower_stats,RampTower_StuntShow_3_LandDamage,Value,420,27,"Three times as many towers stand now, so each one does less"
 tower_stats_RampTower_StuntShow_3_Damage_Value,tower_stats,RampTower_StuntShow_3_Damage,Value,2.6,4,Both paths won 19 points less often than the average
 tower_stats_RampTower_StuntShow_4_Damage_Value,tower_stats,RampTower_StuntShow_4_Damage,Value,1.7,2.2,Both paths won 19 points less often than the average
-tower_stats_RampTower_Kickboxer_1_Damage_Value,tower_stats,RampTower_Kickboxer_1_Damage,Value,12,0.31,"Three times as many towers stand now, so each one does less"
-tower_stats_RampTower_Kickboxer_3_KickDamage_Value,tower_stats,RampTower_Kickboxer_3_KickDamage,Value,210,11,"Three times as many towers stand now, so each one does less"
+tower_stats_RampTower_Kickboxer_1_Damage_Value,tower_stats,RampTower_Kickboxer_1_Damage,Value,12,0.36,"Three times as many towers stand now, so each one does less"
+tower_stats_RampTower_Kickboxer_3_KickDamage_Value,tower_stats,RampTower_Kickboxer_3_KickDamage,Value,210,12.5,"Three times as many towers stand now, so each one does less"
 tower_stats_RampTower_Kickboxer_4_KickDamage_Value,tower_stats,RampTower_Kickboxer_4_KickDamage,Value,1.7,2.2,Both paths won 19 points less often than the average
-tower_stats_RampTower_Kickboxer_6_GoldenDamage_Value,tower_stats,RampTower_Kickboxer_6_GoldenDamage,Value,3300,42,"Three times as many towers stand now, so each one does less"
-tower_stats_Lighthouse_Base_0_BurnDps_Value,tower_stats,Lighthouse_Base_0_BurnDps,Value,14,0.81,"Three times as many towers stand now, so each one does less"
-tower_stats_Lighthouse_Searchlight_2_BurnDps_Value,tower_stats,Lighthouse_Searchlight_2_BurnDps,Value,8,0.21,"Three times as many towers stand now, so each one does less"
-tower_stats_Lighthouse_Searchlight_3_FocusDps_Value,tower_stats,Lighthouse_Searchlight_3_FocusDps,Value,190,5,"Three times as many towers stand now, so each one does less"
-tower_stats_Lighthouse_Searchlight_6_NoonDps_Value,tower_stats,Lighthouse_Searchlight_6_NoonDps,Value,520,6.6,"Three times as many towers stand now, so each one does less"
-tower_stats_Lighthouse_Lookout_1_BurnDps_Value,tower_stats,Lighthouse_Lookout_1_BurnDps,Value,6,0.16,"Three times as many towers stand now, so each one does less"
-tower_stats_Lighthouse_Lookout_2_BurnDps_Value,tower_stats,Lighthouse_Lookout_2_BurnDps,Value,9,0.23,"Three times as many towers stand now, so each one does less"
-tower_stats_LifeguardPost_Base_0_GuardDamage_Value,tower_stats,LifeguardPost_Base_0_GuardDamage,Value,14,0.81,"Three times as many towers stand now, so each one does less"
-tower_stats_LifeguardPost_Base_0_RingDamage_Value,tower_stats,LifeguardPost_Base_0_RingDamage,Value,34,1.97,"Three times as many towers stand now, so each one does less"
-tower_stats_LifeguardPost_BeachPatrol_1_RingDamage_Value,tower_stats,LifeguardPost_BeachPatrol_1_RingDamage,Value,10,0.26,"Three times as many towers stand now, so each one does less"
-tower_stats_LifeguardPost_BeachPatrol_2_RingDamage_Value,tower_stats,LifeguardPost_BeachPatrol_2_RingDamage,Value,14,0.37,"Three times as many towers stand now, so each one does less"
-tower_stats_LifeguardPost_BeachPatrol_4_FlopDamage_Value,tower_stats,LifeguardPost_BeachPatrol_4_FlopDamage,Value,1300,16.6,"Three times as many towers stand now, so each one does less"
-tower_stats_LifeguardPost_BeachPatrol_6_HunkDamage_Value,tower_stats,LifeguardPost_BeachPatrol_6_HunkDamage,Value,260,3.3,"Three times as many towers stand now, so each one does less"
-tower_stats_LifeguardPost_Rescue_1_RingDamage_Value,tower_stats,LifeguardPost_Rescue_1_RingDamage,Value,14,0.21,"Three times as many towers stand now, so each one does less"
-tower_stats_LifeguardPost_Rescue_2_RideDamage_Value,tower_stats,LifeguardPost_Rescue_2_RideDamage,Value,120,3.1,"Three times as many towers stand now, so each one does less"
-tower_stats_LifeguardPost_Rescue_2_RingDamage_Value,tower_stats,LifeguardPost_Rescue_2_RingDamage,Value,16,0.26,"Three times as many towers stand now, so each one does less"
+tower_stats_RampTower_Kickboxer_6_GoldenDamage_Value,tower_stats,RampTower_Kickboxer_6_GoldenDamage,Value,3300,48,"Three times as many towers stand now, so each one does less"
+tower_stats_Lighthouse_Base_0_BurnDps_Value,tower_stats,Lighthouse_Base_0_BurnDps,Value,14,0.92,"Three times as many towers stand now, so each one does less"
+tower_stats_Lighthouse_Searchlight_2_BurnDps_Value,tower_stats,Lighthouse_Searchlight_2_BurnDps,Value,8,0.24,"Three times as many towers stand now, so each one does less"
+tower_stats_Lighthouse_Searchlight_3_FocusDps_Value,tower_stats,Lighthouse_Searchlight_3_FocusDps,Value,190,5.6,"Three times as many towers stand now, so each one does less"
+tower_stats_Lighthouse_Searchlight_6_NoonDps_Value,tower_stats,Lighthouse_Searchlight_6_NoonDps,Value,520,7.6,"Three times as many towers stand now, so each one does less"
+tower_stats_Lighthouse_Lookout_1_BurnDps_Value,tower_stats,Lighthouse_Lookout_1_BurnDps,Value,6,0.18,"Three times as many towers stand now, so each one does less"
+tower_stats_Lighthouse_Lookout_2_BurnDps_Value,tower_stats,Lighthouse_Lookout_2_BurnDps,Value,9,0.27,"Three times as many towers stand now, so each one does less"
+tower_stats_LifeguardPost_Base_0_GuardDamage_Value,tower_stats,LifeguardPost_Base_0_GuardDamage,Value,14,0.92,"Three times as many towers stand now, so each one does less"
+tower_stats_LifeguardPost_Base_0_RingDamage_Value,tower_stats,LifeguardPost_Base_0_RingDamage,Value,34,2.2,"Three times as many towers stand now, so each one does less"
+tower_stats_LifeguardPost_BeachPatrol_1_RingDamage_Value,tower_stats,LifeguardPost_BeachPatrol_1_RingDamage,Value,10,0.3,"Three times as many towers stand now, so each one does less"
+tower_stats_LifeguardPost_BeachPatrol_2_RingDamage_Value,tower_stats,LifeguardPost_BeachPatrol_2_RingDamage,Value,14,0.42,"Three times as many towers stand now, so each one does less"
+tower_stats_LifeguardPost_BeachPatrol_4_FlopDamage_Value,tower_stats,LifeguardPost_BeachPatrol_4_FlopDamage,Value,1300,18.9,"Three times as many towers stand now, so each one does less"
+tower_stats_LifeguardPost_BeachPatrol_6_HunkDamage_Value,tower_stats,LifeguardPost_BeachPatrol_6_HunkDamage,Value,260,3.8,"Three times as many towers stand now, so each one does less"
+tower_stats_LifeguardPost_Rescue_1_RingDamage_Value,tower_stats,LifeguardPost_Rescue_1_RingDamage,Value,14,0.24,"Three times as many towers stand now, so each one does less"
+tower_stats_LifeguardPost_Rescue_2_RideDamage_Value,tower_stats,LifeguardPost_Rescue_2_RideDamage,Value,120,3.6,"Three times as many towers stand now, so each one does less"
+tower_stats_LifeguardPost_Rescue_2_RingDamage_Value,tower_stats,LifeguardPost_Rescue_2_RingDamage,Value,16,0.3,"Three times as many towers stand now, so each one does less"
 tower_stats_LifeguardPost_Rescue_3_RingDamage_Value,tower_stats,LifeguardPost_Rescue_3_RingDamage,Value,3,2.2,Won 24 points more often than the average path. Not in the game yet
 tower_stats_LifeguardPost_Rescue_4_AllyDamageTaken_Value,tower_stats,LifeguardPost_Rescue_4_AllyDamageTaken,Value,0.5,0.65,Won 24 points more often than the average path. Not in the game yet
 tower_stats_LifeguardPost_Rescue_4_RideDamage_Value,tower_stats,LifeguardPost_Rescue_4_RideDamage,Value,5,3.5,Won 24 points more often than the average path. Not in the game yet
 tower_stats_LifeguardPost_Rescue_5_RingRadius_Value,tower_stats,LifeguardPost_Rescue_5_RingRadius,Value,7,5.5,Won 24 points more often than the average path. Not in the game yet
-tower_stats_LifeguardPost_Rescue_6_RescueDamage_Value,tower_stats,LifeguardPost_Rescue_6_RescueDamage,Value,6000,77,"Three times as many towers stand now, so each one does less"
+tower_stats_LifeguardPost_Rescue_6_RescueDamage_Value,tower_stats,LifeguardPost_Rescue_6_RescueDamage,Value,6000,87,"Three times as many towers stand now, so each one does less"
 tower_stats_LifeguardPost_Rescue_6_RingCount_Value,tower_stats,LifeguardPost_Rescue_6_RingCount,Value,3,2,Won 24 points more often than the average path. Not in the game yet
 tower_stats_MaxVolume_BigTalk_5_PepDamage_Value,tower_stats,MaxVolume_BigTalk_5_PepDamage,Value,0.6,0.45,Far too strong by calculation. Not in the game yet
 tower_stats_MaxVolume_BigTalk_6_KeynoteDamage_Value,tower_stats,MaxVolume_BigTalk_6_KeynoteDamage,Value,0.6,0.45,Far too strong by calculation. Not in the game yet
 tower_stats_MaxVolume_Audiobook_6_LiveSeconds_Value,tower_stats,MaxVolume_Audiobook_6_LiveSeconds,Value,12,8,Far too strong by calculation. Not in the game yet
 tower_stats_MaxVolume_Audiobook_6_TapeDamage_Value,tower_stats,MaxVolume_Audiobook_6_TapeDamage,Value,1,0.65,Far too strong by calculation. Not in the game yet
-tower_stats_UrchinNursery_Base_0_Damage_Value,tower_stats,UrchinNursery_Base_0_Damage,Value,92,5.3,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_Playtime_2_Damage_Value,tower_stats,UrchinNursery_Playtime_2_Damage,Value,22,0.57,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_Playtime_6_SchoolDamage_Value,tower_stats,UrchinNursery_Playtime_6_SchoolDamage,Value,1500,19.1,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_SharpLessons_1_Damage_Value,tower_stats,UrchinNursery_SharpLessons_1_Damage,Value,26,0.68,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_SharpLessons_2_Damage_Value,tower_stats,UrchinNursery_SharpLessons_2_Damage,Value,36,0.94,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_SharpLessons_3_SisterDamage_Value,tower_stats,UrchinNursery_SharpLessons_3_SisterDamage,Value,260,6.8,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_SharpLessons_6_SitDamage_Value,tower_stats,UrchinNursery_SharpLessons_6_SitDamage,Value,9000,70,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_Base_0_Damage_Value,tower_stats,HermitCrab_Base_0_Damage,Value,58,3.4,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_PropertyLadder_1_Damage_Value,tower_stats,HermitCrab_PropertyLadder_1_Damage,Value,35,0.91,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_PropertyLadder_2_Damage_Value,tower_stats,HermitCrab_PropertyLadder_2_Damage,Value,25,0.65,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_PropertyLadder_4_PotDamage_Value,tower_stats,HermitCrab_PropertyLadder_4_PotDamage,Value,260,3.3,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_PropertyLadder_6_HotelDamage_Value,tower_stats,HermitCrab_PropertyLadder_6_HotelDamage,Value,5000,64,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_Base_0_Damage_Value,tower_stats,UrchinNursery_Base_0_Damage,Value,92,6.1,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_Playtime_2_Damage_Value,tower_stats,UrchinNursery_Playtime_2_Damage,Value,22,0.65,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_Playtime_6_SchoolDamage_Value,tower_stats,UrchinNursery_Playtime_6_SchoolDamage,Value,1500,22,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_SharpLessons_1_Damage_Value,tower_stats,UrchinNursery_SharpLessons_1_Damage,Value,26,0.77,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_SharpLessons_2_Damage_Value,tower_stats,UrchinNursery_SharpLessons_2_Damage,Value,36,1.07,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_SharpLessons_3_SisterDamage_Value,tower_stats,UrchinNursery_SharpLessons_3_SisterDamage,Value,260,7.7,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_SharpLessons_6_SitDamage_Value,tower_stats,UrchinNursery_SharpLessons_6_SitDamage,Value,9000,80,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_Base_0_Damage_Value,tower_stats,HermitCrab_Base_0_Damage,Value,58,3.8,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_PropertyLadder_1_Damage_Value,tower_stats,HermitCrab_PropertyLadder_1_Damage,Value,35,1.04,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_PropertyLadder_2_Damage_Value,tower_stats,HermitCrab_PropertyLadder_2_Damage,Value,25,0.74,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_PropertyLadder_4_PotDamage_Value,tower_stats,HermitCrab_PropertyLadder_4_PotDamage,Value,260,3.8,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_PropertyLadder_6_HotelDamage_Value,tower_stats,HermitCrab_PropertyLadder_6_HotelDamage,Value,5000,73,"Three times as many towers stand now, so each one does less"
 tower_stats_HermitCrab_PropertyLadder_6_Damage_Value,tower_stats,HermitCrab_PropertyLadder_6_Damage,Value,2,1.5,Too strong by calculation. Not in the game yet
-tower_stats_HermitCrab_AlwaysMoving_1_Damage_Value,tower_stats,HermitCrab_AlwaysMoving_1_Damage,Value,15,0.39,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_AlwaysMoving_2_Damage_Value,tower_stats,HermitCrab_AlwaysMoving_2_Damage,Value,30,0.78,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_AlwaysMoving_3_RollDamage_Value,tower_stats,HermitCrab_AlwaysMoving_3_RollDamage,Value,170,4.4,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_AlwaysMoving_5_MateDamage_Value,tower_stats,HermitCrab_AlwaysMoving_5_MateDamage,Value,420,5.4,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_AlwaysMoving_6_ShipDamage_Value,tower_stats,HermitCrab_AlwaysMoving_6_ShipDamage,Value,4500,57,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_Base_0_Damage_Value,tower_stats,Signpost_Base_0_Damage,Value,34,1.97,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_ScenicRoute_1_Damage_Value,tower_stats,Signpost_ScenicRoute_1_Damage,Value,12,0.31,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_ScenicRoute_2_Damage_Value,tower_stats,Signpost_ScenicRoute_2_Damage,Value,16,0.42,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_RushHour_1_Damage_Value,tower_stats,Signpost_RushHour_1_Damage,Value,26,0.68,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_RushHour_2_Damage_Value,tower_stats,Signpost_RushHour_2_Damage,Value,34,0.89,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_RushHour_3_BusDamage_Value,tower_stats,Signpost_RushHour_3_BusDamage,Value,520,13.6,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_RushHour_6_RushDamage_Value,tower_stats,Signpost_RushHour_6_RushDamage,Value,3800,33,"Three times as many towers stand now, so each one does less"
-tower_stats_Bank_Base_0_Damage_Value,tower_stats,Bank_Base_0_Damage,Value,60,3.5,"Three times as many towers stand now, so each one does less"
-tower_stats_Bank_LoanShark_1_Damage_Value,tower_stats,Bank_LoanShark_1_Damage,Value,50,1.3,"Three times as many towers stand now, so each one does less"
-tower_stats_Bank_LoanShark_2_Damage_Value,tower_stats,Bank_LoanShark_2_Damage,Value,60,1.57,"Three times as many towers stand now, so each one does less"
-tower_stats_Bank_LoanShark_3_SharkDamage_Value,tower_stats,Bank_LoanShark_3_SharkDamage,Value,1500,11,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_AlwaysMoving_1_Damage_Value,tower_stats,HermitCrab_AlwaysMoving_1_Damage,Value,15,0.45,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_AlwaysMoving_2_Damage_Value,tower_stats,HermitCrab_AlwaysMoving_2_Damage,Value,30,0.89,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_AlwaysMoving_3_RollDamage_Value,tower_stats,HermitCrab_AlwaysMoving_3_RollDamage,Value,170,5,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_AlwaysMoving_5_MateDamage_Value,tower_stats,HermitCrab_AlwaysMoving_5_MateDamage,Value,420,6.1,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_AlwaysMoving_6_ShipDamage_Value,tower_stats,HermitCrab_AlwaysMoving_6_ShipDamage,Value,4500,65,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_Base_0_Damage_Value,tower_stats,Signpost_Base_0_Damage,Value,34,2.2,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_ScenicRoute_1_Damage_Value,tower_stats,Signpost_ScenicRoute_1_Damage,Value,12,0.36,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_ScenicRoute_2_Damage_Value,tower_stats,Signpost_ScenicRoute_2_Damage,Value,16,0.48,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_RushHour_1_Damage_Value,tower_stats,Signpost_RushHour_1_Damage,Value,26,0.77,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_RushHour_2_Damage_Value,tower_stats,Signpost_RushHour_2_Damage,Value,34,1.01,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_RushHour_3_BusDamage_Value,tower_stats,Signpost_RushHour_3_BusDamage,Value,520,15.4,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_RushHour_6_RushDamage_Value,tower_stats,Signpost_RushHour_6_RushDamage,Value,3800,38,"Three times as many towers stand now, so each one does less"
+tower_stats_Bank_Base_0_Damage_Value,tower_stats,Bank_Base_0_Damage,Value,60,4,"Three times as many towers stand now, so each one does less"
+tower_stats_Bank_LoanShark_1_Damage_Value,tower_stats,Bank_LoanShark_1_Damage,Value,50,1.48,"Three times as many towers stand now, so each one does less"
+tower_stats_Bank_LoanShark_2_Damage_Value,tower_stats,Bank_LoanShark_2_Damage,Value,60,1.78,"Three times as many towers stand now, so each one does less"
+tower_stats_Bank_LoanShark_3_SharkDamage_Value,tower_stats,Bank_LoanShark_3_SharkDamage,Value,1500,12.5,"Three times as many towers stand now, so each one does less"
 tower_stats_Bank_LoanShark_4_SharkDamage_Value,tower_stats,Bank_LoanShark_4_SharkDamage,Value,2,1.6,Far too strong by calculation. Not in the game yet
 tower_stats_Bank_LoanShark_5_SharkDamage_Value,tower_stats,Bank_LoanShark_5_SharkDamage,Value,2.2,1.7,Far too strong by calculation. Not in the game yet
 tower_stats_Bank_LoanShark_6_SharkDamage_Value,tower_stats,Bank_LoanShark_6_SharkDamage,Value,2.2,1.7,Far too strong by calculation. Not in the game yet
