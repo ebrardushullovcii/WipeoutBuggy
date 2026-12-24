@@ -275,7 +275,7 @@ void FCarEffects::MoveSigns()
 		if (!S) continue;
 		S->Wears = Signs[i].Bits;
 		Closest.Add(S->Id);
-		if (!(Signs[i].Bits & OnSurfer::Socks) || Crowd().InAir(*S) || S->Info->bBoss || (S->Mood != ESurferMood::Walk && S->Mood != ESurferMood::Chase && S->Mood != ESurferMood::GoHome)) continue;
+		if (!(Signs[i].Bits & OnSurfer::Socks) || Crowd().InAir(*S) || S->Info->bBoss || (S->Mood != ESurferMood::Walk && S->Mood != ESurferMood::Chase && S->Mood != ESurferMood::GoHome && S->Mood != ESurferMood::Roam)) continue;
 		FMark& M = Marks[S->Id];
 		if (FVector::DistSquared2D(M.LastPrint, S->Pos) < FMath::Square(PrintEvery)) continue;
 		M.LastPrint = S->Pos;
