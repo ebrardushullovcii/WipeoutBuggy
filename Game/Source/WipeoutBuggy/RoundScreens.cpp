@@ -104,6 +104,26 @@ void SRoundScreens::Construct(const FArguments&, ARoundController* InOwner)
 
 bool SRoundScreens::IsModal() const { return Round && (Round->IsBuilding() || Round->IsPaused() || Round->IsPicking() || (!Owner->Menu() && Round->IsOver() && Now - PhaseAt > 1.6)); }
 
+int32 SRoundScreens::CloseToRoad(const FVector& From) const
+{
+	// Only as far as the view reaches when it opens, and near enough to the road for every kind of tower
+	constexpr float View = 12000.f, Beside = 2500.f;
+	const FRoadMap& Ground = Round->Map();
+	int32 Found = INDEX_NONE;
+	float Least = View * View;
+	for (int32 i = 0; i < Ground.Sites.Num(); ++i)
+	{
+		const FVector& Where = Ground.Sites[i].Where;
+		const float Away = FVector::DistSquared2D(Where, From);
+		if (Away >= Least || Round->TowerAt(i) || Round->IsCrowded(i)) continue;
+		bool bRoad = false;
+		for (int32 r = 0; r < FMath::Min(Round->RoadsOpen(), Ground.Roads.Num()) && !bRoad; ++r)
+			bRoad = Ground.Roads[r].Points.ContainsByPredicate([&](const FVector2f& Point) { return FVector2f::DistSquared(Point, FVector2f(Where.X, Where.Y)) < Beside * Beside; });
+		if (bRoad) { Least = Away; Found = i; }
+	}
+	return Found;
+}
+
 void SRoundScreens::Opened()
 {
 	OpenedAt = Now;
@@ -116,9 +136,15 @@ void SRoundScreens::Opened()
 		// Start on the closest square, so the first choice is the one at hand.
 		int32 Best = 0;
 		for (int32 i = 1; i < Round->Map().Sites.Num(); ++i) if (FVector::DistSquared2D(Round->Map().Sites[i].Where, C) < FVector::DistSquared2D(Round->Map().Sites[Best].Where, C)) Best = i;
+		// An empty one should also reach a road that's open, so somebody new doesn't build where nobody walks yet.
+		if (!Round->TowerAt(Best)) if (const int32 Useful = CloseToRoad(C); Useful != INDEX_NONE) Best = Useful;
 		Spots.Focus(SpotId(Round->TowerAt(Best) ? TEXT("Tower") : TEXT("Pad"), Best));
 		// Start between the car and the tank, high enough to see where the crowds are.
 		LookAt = FMath::Lerp(C, FVector(Round->Map().Tank.X, Round->Map().Tank.Y, C.Z), .45f);
+		// The chosen square stays clear of the words and the tower cards below, and of the signs above.
+		const FVector& Square = Round->Map().Sites[Best].Where;
+		LookAt.X = FMath::Clamp(LookAt.X, Square.X - .36f * Zoom, Square.X + .36f * Zoom);
+		LookAt.Y = FMath::Clamp(LookAt.Y, Square.Y - .025f * Zoom, Square.Y + .16f * Zoom);
 	}
 }
 
@@ -1172,7 +1198,7 @@ void SRoundScreens::Banner(const FPainter& P) const
 		const float Room = 560.f - 96.f - CW - 52.f - (bOpens ? 60.f : 0.f), Px = FMath::Min(26.f, 26.f * Room / FMath::Max(Measure(Theme, Font(EFont::Sign, 26)).X, 1.f));
 		RoadLine(Q, At + FVector2f(96.f + CW + 26.f + (Measure(Theme, Font(EFont::Sign, Px)).X + (bOpens ? 60.f : 0.f)) * .5f, 90.f + More * 1.05f - Px * .5f), Px, 40);
 		const float KW = Q.Key(KeyStart, At + FVector2f(26, 154 + More));
-		Q.Text(bComes ? TEXT("Don't wait, bring them on") : TEXT("Bring them on"), At + FVector2f(42 + KW, 157 + More), EFont::Bold, 30);
+		Q.Text(TEXT("Bring them on"), At + FVector2f(42 + KW, 157 + More), EFont::Bold, 30);
 		// The next boss is on the sign from the first wave on, so there is time to get ready.
 		if (bBossShown)
 			for (const TPair<FName, int32>& Boss : BossesIn(All)) if (Boss.Value >= Info->Number)
@@ -1483,7 +1509,7 @@ void SRoundScreens::Reach(const FPainter& P, const FVector& Where, FName Kind, b
 	}
 	const FTowerInfo* I = FGameData::Get().Tower(Kind);
 	if (!I) return;
-	const FString S = Free ? FString::Printf(TEXT("%s sees %d of %d surfers"), *I->DisplayName, Seen, People.Num()) : Metres && Later ? FString::Printf(TEXT("%s: %d m of road, %d m more later"), *I->DisplayName, Metres, Later) : Metres ? FString::Printf(TEXT("%s: %d m of road"), *I->DisplayName, Metres)
+	const FString S = Free ? FString::Printf(TEXT("%s sees %d of %d surfers"), *I->DisplayName, Seen, People.Num()) : Metres && Later ? FString::Printf(TEXT("%s: %d m of road, %d m later"), *I->DisplayName, Metres, Later) : Metres ? FString::Printf(TEXT("%s: %d m of road"), *I->DisplayName, Metres)
 		: Later ? FString::Printf(TEXT("%s: no road yet, %d m later"), *I->DisplayName, Later) : FString::Printf(TEXT("%s reaches no road from here"), *I->DisplayName);
 	Label(S, (Free ? Seen : Metres + Later) > 0);
 }
