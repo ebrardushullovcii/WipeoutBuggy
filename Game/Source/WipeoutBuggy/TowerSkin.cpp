@@ -78,9 +78,9 @@ FTowerSkin::FPlace FTowerSkin::From(const FTransform& T)
 {
 	const FMatrix M = T.ToMatrixWithScale();
 	FPlace P;
-	P.X = FVector3f(M.M[0][0], M.M[1][0], M.M[2][0]);
-	P.Y = FVector3f(M.M[0][1], M.M[1][1], M.M[2][1]);
-	P.Z = FVector3f(M.M[0][2], M.M[1][2], M.M[2][2]);
+	P.X = FVector3f(float(M.M[0][0]), float(M.M[1][0]), float(M.M[2][0]));
+	P.Y = FVector3f(float(M.M[0][1]), float(M.M[1][1]), float(M.M[2][1]));
+	P.Z = FVector3f(float(M.M[0][2]), float(M.M[1][2]), float(M.M[2][2]));
 	P.At = T.GetTranslation();
 	return P;
 }
@@ -132,6 +132,7 @@ int32 FTowerSkin::FindShown(const FLook* Look, int32 Lod)
 	Comp->bCastContactShadow = false;
 	Comp->bAffectDistanceFieldLighting = false;
 	Comp->bAffectDynamicIndirectLighting = false;
+	Comp->ShadowCacheInvalidationBehavior = ShadowStep >= 0 ? EShadowCacheInvalidationBehavior::Rigid : EShadowCacheInvalidationBehavior::Always;
 	Comp->NumCustomDataFloats = 1;
 	// Without the picture all parts would lie in one heap, so it may never switch itself off.
 	Comp->SetWorldPositionOffsetDisableDistance(0);
@@ -250,6 +251,31 @@ void FTowerSkin::Hide(int32 Handle)
 	Row.Before[Part] = Row.Now[Part] = FPlace();
 }
 
+bool FTowerSkin::MovedSince(const FRow& Row)
+{
+	if (Row.Shade.Num() != Row.Now.Num()) return true;
+	// Turning moves what is 2 m from a part's middle by that much.
+	const float Turn = FMath::Square(ShadowStep / 200.f);
+	const double Step = FMath::Square(double(ShadowStep));
+	for (int32 Idx = 0; Idx < Row.Now.Num(); ++Idx)
+	{
+		const FPlace& A = Row.Now[Idx]; const FPlace& B = Row.Shade[Idx];
+		if (FVector::DistSquared(A.At, B.At) > Step || FVector3f::DistSquared(A.X, B.X) > Turn || FVector3f::DistSquared(A.Y, B.Y) > Turn || FVector3f::DistSquared(A.Z, B.Z) > Turn) return true;
+	}
+	return false;
+}
+
+void FTowerSkin::SetShadowStep(float Cm)
+{
+	ShadowStep = Cm;
+	for (FShown& S : Meshes)
+		if (UInstancedStaticMeshComponent* Comp = S.Mesh.Get())
+		{
+			Comp->ShadowCacheInvalidationBehavior = Cm >= 0 ? EShadowCacheInvalidationBehavior::Rigid : EShadowCacheInvalidationBehavior::Always;
+			Comp->MarkRenderStateDirty();
+		}
+}
+
 void FTowerSkin::EndFrame()
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_TowerSkin_EndFrame);
@@ -279,11 +305,17 @@ void FTowerSkin::EndFrame()
 				if (FVector::DistSquared(P.At, Row.Anchor) > FMath::Square(4000.0)) { Row.Anchor = P.At; Place(Row, Index); }
 				break;
 			}
+		if (ShadowStep >= 0 && MovedSince(Row))
+		{
+			// The engine doesn't see what the material moves. Saying that the tower moved, even to where it already is, redraws its shadow.
+			Row.Shade = Row.Now;
+			if (Meshes.IsValidIndex(Row.Comp)) if (UInstancedStaticMeshComponent* Comp = Meshes[Row.Comp].Mesh.Get()) if (Comp->IsValidId(Row.Id)) Comp->UpdateInstanceTransformById(Row.Id, FTransform(Row.Anchor), false, true);
+		}
 		for (int32 Side = 0; Side < 2; ++Side)
 		{
-			const TArray<FPlace>& From = Side ? Row.Before : Row.Now;
+			const TArray<FPlace>& Places = Side ? Row.Before : Row.Now;
 			FVector4f* To = Data + (Line * 2 + Side) * SkinWide;
-			for (const FPlace& P : From)
+			for (const FPlace& P : Places)
 			{
 				const FVector3f At = (P.X.IsZero() && P.Y.IsZero()) ? FVector3f::ZeroVector : FVector3f(P.At - Row.Anchor);
 				*To++ = FVector4f(P.X, At.X); *To++ = FVector4f(P.Y, At.Y); *To++ = FVector4f(P.Z, At.Z);

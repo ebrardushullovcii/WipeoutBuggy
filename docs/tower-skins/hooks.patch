@@ -19,10 +19,10 @@ index b081f46a..49136389 100644
  		{
  			FString JsonText;
 diff --git a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
-index db829db8..4f1e17cf 100644
+index db829db8..5180a3cb 100644
 --- a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
 +++ b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
-@@ -748,6 +748,15 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
+@@ -748,6 +748,23 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
  		{ { TEXT("Grouped (100 m cells)"), 1.f }, { TEXT("One component per part, as before"), 0.f } },
  		[SetTowerGroupsNow](float V) { SetTowerGroupsNow(V > 0.5f); });
  
@@ -33,6 +33,14 @@ index db829db8..4f1e17cf 100644
 +			FTowerSkin::bEnabled = V > 0.5f;
 +			for (TObjectIterator<ATowerActor> It; It; ++It)
 +				if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->RefreshSkin();
++		});
++
++	AddOpt("SkinShadows", TEXT("OPT: One-mesh towers redraw their shadow only when a part moved"),
++		{ { TEXT("When a part moved"), 1.f }, { TEXT("In every picture"), 0.f } },
++		[](float V)
++		{
++			for (TObjectIterator<ARoundGame> It; It; ++It)
++				if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) if (FTowerArt* Art = It->TowerVisualsOrNull()) Art->Skin.SetShadowStep(V > 0.5f ? 0.5f : -1.f);
 +		});
 +
  	AddOpt("TowerThrottle", TEXT("OPT: Far & off-screen tower updates throttled"),

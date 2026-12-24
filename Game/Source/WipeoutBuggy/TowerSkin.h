@@ -25,6 +25,9 @@ public:
 	static inline bool bEnabled = true;
 	/** How much of what a tower shows has to be in a joined mesh, in percent. With less, too much of the mesh would be there for nothing. */
 	static inline int32 Least = 60;
+	/** A joined tower's shadow is drawn again once a part has moved this many cm. Below 0 it is drawn anew in every picture. */
+	static inline float ShadowStep = .5f;
+	void SetShadowStep(float Cm);
 	/** From here on a handle means a part in a joined mesh: its tower's row times MaxParts, plus the part. */
 	static constexpr int32 SkinBase = 1 << 24;
 	static constexpr int32 MaxParts = 128;
@@ -69,13 +72,14 @@ private:
 		FVector Anchor = FVector::ZeroVector;
 		uint64 Touched = 0;
 		bool bSend = false, bSettle = false;
-		TArray<FPlace> Now, Before;
+		TArray<FPlace> Now, Before, Shade;  // Shade: where the parts were when the shadow was last drawn
 	};
 	struct FShown { const FLook* Look = nullptr; int32 Lod = 0; TWeakObjectPtr<UInstancedStaticMeshComponent> Mesh; };
 
 	int32 FindShown(const FLook* Look, int32 Lod);
 	void Place(FRow& Row, int32 Index);
 	void Touch(FRow& Row);
+	static bool MovedSince(const FRow& Row);
 	UMaterialInterface* Wired(UMaterialInterface* Paint);
 	UTexture2D* Picture();
 	static FPlace From(const FTransform& T);

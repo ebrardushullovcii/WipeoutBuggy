@@ -21,7 +21,7 @@ namespace
 	constexpr int32 SimpleTris = 60, LabelTris = 200;
 	constexpr float SimpleSize = 80.f, LabelSize = 30.f;
 
-	struct FSkinPaint { int32 Slot = 0; float Rough = .5f, Metal = 0, Glow = 0, Alpha = 1; bool bOrm = false, bFlat = false; FLinearColor Tint = FLinearColor::White; };
+	struct FSkinPaint { int32 Slot = 0; float Rough = .5f, Metal = 0, Glow = 0; bool bOrm = false, bFlat = false; FLinearColor Tint = FLinearColor::White; };
 
 	/** One version of one part, as it is drawn today, with one group of triangles per material. */
 	void ReadPart(const UStaticMesh* Mesh, int32 Lod, FMeshDescription& Out)
@@ -188,8 +188,8 @@ namespace
 					To.GetVertexInstanceNormals()[New] = From.GetVertexInstanceNormals()[Old];
 					To.GetVertexInstanceTangents()[New] = From.GetVertexInstanceTangents()[Old];
 					To.GetVertexInstanceBinormalSigns()[New] = From.GetVertexInstanceBinormalSigns()[Old];
-					To.GetVertexInstanceColors()[New] = FVector4f(Paint->Tint.R, Paint->Tint.G, Paint->Tint.B, Paint->Alpha);
-					To.GetVertexInstanceUVs().Set(New, 0, From.GetVertexInstanceUVs().Get(Old, 0));
+					To.GetVertexInstanceColors()[New] = FVector4f(Paint->Tint.R, Paint->Tint.G, Paint->Tint.B, 1);
+					To.GetVertexInstanceUVs().Set(New, 0, Paint->bFlat ? FVector2f::ZeroVector : From.GetVertexInstanceUVs().Get(Old, 0));
 					To.GetVertexInstanceUVs().Set(New, 1, FVector2f(float(Index), Paint->Glow));
 					To.GetVertexInstanceUVs().Set(New, 2, FVector2f(Paint->Rough, Paint->Metal * .5f + .25f + (Paint->bOrm ? 1.f : 0.f) + (Paint->bFlat ? 2.f : 0.f)));
 				}
@@ -214,22 +214,34 @@ TArray<int32> UTowerSkinTools::Join(UStaticMesh* Into, const FString& Json)
 		const TSharedPtr<FJsonObject>& Obj = Item.Value->AsObject();
 		FSkinPaint& Paint = Paints.Add(FName(*Item.Key));
 		Paint.Slot = Obj->GetIntegerField(TEXT("slot"));
-		Paint.Rough = Obj->GetNumberField(TEXT("rough")); Paint.Metal = Obj->GetNumberField(TEXT("metal"));
-		Paint.Glow = Obj->GetNumberField(TEXT("glow")); Paint.Alpha = Obj->GetNumberField(TEXT("alpha")); Paint.bOrm = Obj->GetBoolField(TEXT("orm")); Paint.bFlat = Obj->GetBoolField(TEXT("flat"));
+		Paint.Rough = float(Obj->GetNumberField(TEXT("rough"))); Paint.Metal = float(Obj->GetNumberField(TEXT("metal")));
+		Paint.Glow = float(Obj->GetNumberField(TEXT("glow"))); Paint.bOrm = Obj->GetBoolField(TEXT("orm")); Paint.bFlat = Obj->GetBoolField(TEXT("flat"));
 		const TArray<TSharedPtr<FJsonValue>>& Tint = Obj->GetArrayField(TEXT("tint"));
-		Paint.Tint = FLinearColor(Tint[0]->AsNumber(), Tint[1]->AsNumber(), Tint[2]->AsNumber());
+		Paint.Tint = FLinearColor(float(Tint[0]->AsNumber()), float(Tint[1]->AsNumber()), float(Tint[2]->AsNumber()));
 	}
 	TArray<FStaticMaterial> Materials;
-	TArray<bool> Shadows;
 	for (const TSharedPtr<FJsonValue>& Item : Root->GetArrayField(TEXT("slots")))
 	{
 		const TSharedPtr<FJsonObject>& Obj = Item->AsObject();
 		const FName Name(*Obj->GetStringField(TEXT("name")));
 		Materials.Add(FStaticMaterial(LoadObject<UMaterialInterface>(nullptr, *Obj->GetStringField(TEXT("material"))), Name, Name));
-		Shadows.Add(Obj->GetBoolField(TEXT("shadow")));
 	}
 	TArray<double> Cuts;
 	for (const TSharedPtr<FJsonValue>& Item : Root->GetArrayField(TEXT("cuts"))) Cuts.Add(Item->AsNumber());
+
+	// How much a picture is stretched says how sharp it has to be loaded. The engine would take the average of all parts, so parts that need more would stay blurry.
+	for (const TSharedPtr<FJsonValue>& Item : Root->GetArrayField(TEXT("parts")))
+	{
+		const UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Item->AsObject()->GetStringField(TEXT("mesh")));
+		if (Mesh) for (const FStaticMaterial& Material : Mesh->GetStaticMaterials())
+		{
+			const FSkinPaint* Paint = Material.MaterialInterface ? Paints.Find(Material.MaterialInterface->GetFName()) : nullptr;
+			if (!Paint || Paint->bFlat || !Materials.IsValidIndex(Paint->Slot)) continue;
+			FMeshUVChannelInfo& Info = Materials[Paint->Slot].UVChannelData;
+			Info.bInitialized = Info.bOverrideDensities = true;
+			Info.LocalUVDensities[0] = FMath::Max(Info.LocalUVDensities[0], Material.UVChannelData.LocalUVDensities[0]);
+		}
+	}
 
 	Into->Modify();
 	Into->SetStaticMaterials(Materials);
@@ -281,7 +293,6 @@ TArray<int32> UTowerSkinTools::Join(UStaticMesh* Into, const FString& Json)
 			if (Whole->GetNumPolygonGroupTriangles(Slots[Slot]) == 0) continue;
 			FMeshSectionInfo Info(Slot);
 			Info.bEnableCollision = false;
-			Info.bCastShadow = Shadows[Slot];
 			Into->GetSectionInfoMap().Set(Lod, Section++, Info);
 		}
 		Out.Add(Whole->Triangles().Num());
