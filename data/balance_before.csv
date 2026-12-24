@@ -1,8 +1,8 @@
 Name,Table,Row,Column,Before,Now,Why
-difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.24,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.35,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.3,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_EnemyCount,difficulties,Easy,EnemyCount,0.9,0.6,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.12,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.2,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.15,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_EnemyCount,difficulties,Easy,EnemyCount,0.9,0.5,"Easy stays easy, also for somebody who picks badly"
 difficulties_Medium_EnemyHealth,difficulties,Medium,EnemyHealth,1,1.05,A good setup wins a bit less than half on medium
 difficulties_Hard_EnemyHealth,difficulties,Hard,EnemyHealth,1.4,1.5,Hard is really hard: a good plan wins about one round in five
 difficulties_Hard_BossHealth,difficulties,Hard,BossHealth,1.4,1.5,Hard is really hard: a good plan wins about one round in five
@@ -114,25 +114,25 @@ wave_scaling_N10_DamageMultiplier,wave_scaling,N10,DamageMultiplier,1.436,1.16,"
 wave_scaling_N10_XpMultiplier,wave_scaling,N10,XpMultiplier,0.881,1.70,Pays 1740 XP instead of 1398
 wave_scaling_N10_MapChests,wave_scaling,N10,MapChests,0,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N11_RoadsOpen,wave_scaling,N11,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_N11_HealthMultiplier,wave_scaling,N11,HealthMultiplier,7.962,2.721,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N11_HealthMultiplier,wave_scaling,N11,HealthMultiplier,7.962,2.642,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N11_DamageMultiplier,wave_scaling,N11,DamageMultiplier,1.584,1.288,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N11_XpMultiplier,wave_scaling,N11,XpMultiplier,1.103,0.89,Pays 1910 XP instead of 2241
 wave_scaling_N11_MapChests,wave_scaling,N11,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N12_RoadsOpen,wave_scaling,N12,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_N12_HealthMultiplier,wave_scaling,N12,HealthMultiplier,12.6,4.004,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N12_HealthMultiplier,wave_scaling,N12,HealthMultiplier,12.6,3.796,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N12_DamageMultiplier,wave_scaling,N12,DamageMultiplier,1.966,1.43,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N12_XpMultiplier,wave_scaling,N12,XpMultiplier,1.288,0.89,Pays 2080 XP instead of 3959
 wave_scaling_N13_RoadsOpen,wave_scaling,N13,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_N13_HealthMultiplier,wave_scaling,N13,HealthMultiplier,9.18,4.762,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N13_HealthMultiplier,wave_scaling,N13,HealthMultiplier,9.18,4.428,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N13_DamageMultiplier,wave_scaling,N13,DamageMultiplier,1.606,1.46,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N13_XpMultiplier,wave_scaling,N13,XpMultiplier,1.109,1.19,Pays 2250 XP instead of 5301
 wave_scaling_N13_MapChests,wave_scaling,N13,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N14_RoadsOpen,wave_scaling,N14,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_N14_HealthMultiplier,wave_scaling,N14,HealthMultiplier,27.3,5.609,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N14_HealthMultiplier,wave_scaling,N14,HealthMultiplier,27.3,5.132,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N14_DamageMultiplier,wave_scaling,N14,DamageMultiplier,2.223,1.49,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N14_XpMultiplier,wave_scaling,N14,XpMultiplier,0.887,1.19,Pays 2420 XP instead of 6390
 wave_scaling_N15_RoadsOpen,wave_scaling,N15,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_N15_HealthMultiplier,wave_scaling,N15,HealthMultiplier,36.741,6.592,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N15_HealthMultiplier,wave_scaling,N15,HealthMultiplier,36.741,5.949,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N15_DamageMultiplier,wave_scaling,N15,DamageMultiplier,2.08,1.525,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N15_XpMultiplier,wave_scaling,N15,XpMultiplier,0.84,0.97,Pays 2590 XP instead of 6410
 wave_scaling_N15_MapChests,wave_scaling,N15,MapChests,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -199,25 +199,25 @@ wave_scaling_R10_DamageMultiplier,wave_scaling,R10,DamageMultiplier,1.47,1.19,"T
 wave_scaling_R10_XpMultiplier,wave_scaling,R10,XpMultiplier,0.902,1.79,Pays 1740 XP instead of 1566
 wave_scaling_R10_MapChests,wave_scaling,R10,MapChests,0,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R11_RoadsOpen,wave_scaling,R11,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R11_HealthMultiplier,wave_scaling,R11,HealthMultiplier,11.351,3.206,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R11_HealthMultiplier,wave_scaling,R11,HealthMultiplier,11.351,3.089,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R11_DamageMultiplier,wave_scaling,R11,DamageMultiplier,1.944,1.318,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R11_XpMultiplier,wave_scaling,R11,XpMultiplier,0.796,0.98,Pays 1910 XP instead of 2613
 wave_scaling_R11_MapChests,wave_scaling,R11,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R12_RoadsOpen,wave_scaling,R12,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R12_HealthMultiplier,wave_scaling,R12,HealthMultiplier,13.668,4.71,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R12_HealthMultiplier,wave_scaling,R12,HealthMultiplier,13.668,4.404,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R12_DamageMultiplier,wave_scaling,R12,DamageMultiplier,1.674,1.46,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R12_XpMultiplier,wave_scaling,R12,XpMultiplier,1.777,0.98,Pays 2080 XP instead of 4204
 wave_scaling_R13_RoadsOpen,wave_scaling,R13,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R13_HealthMultiplier,wave_scaling,R13,HealthMultiplier,10.812,5.622,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R13_HealthMultiplier,wave_scaling,R13,HealthMultiplier,10.812,5.129,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R13_DamageMultiplier,wave_scaling,R13,DamageMultiplier,1.64,1.49,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R13_XpMultiplier,wave_scaling,R13,XpMultiplier,0.928,1.34,Pays 2250 XP instead of 5630
 wave_scaling_R13_MapChests,wave_scaling,R13,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R14_RoadsOpen,wave_scaling,R14,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R14_HealthMultiplier,wave_scaling,R14,HealthMultiplier,30.422,6.643,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R14_HealthMultiplier,wave_scaling,R14,HealthMultiplier,30.422,5.936,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R14_DamageMultiplier,wave_scaling,R14,DamageMultiplier,2.28,1.52,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R14_XpMultiplier,wave_scaling,R14,XpMultiplier,0.854,1.34,Pays 2420 XP instead of 6652
 wave_scaling_R15_RoadsOpen,wave_scaling,R15,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R15_HealthMultiplier,wave_scaling,R15,HealthMultiplier,38.63,7.771,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R15_HealthMultiplier,wave_scaling,R15,HealthMultiplier,38.63,6.823,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R15_DamageMultiplier,wave_scaling,R15,DamageMultiplier,2.08,1.559,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R15_XpMultiplier,wave_scaling,R15,XpMultiplier,0.765,1.18,Pays 2590 XP instead of 6592
 wave_scaling_R15_MapChests,wave_scaling,R15,MapChests,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -280,26 +280,26 @@ wave_scaling_D10_DamageMultiplier,wave_scaling,D10,DamageMultiplier,1.361,1.11,"
 wave_scaling_D10_XpMultiplier,wave_scaling,D10,XpMultiplier,1.048,1.40,Pays 1740 XP instead of 1762
 wave_scaling_D10_MapChests,wave_scaling,D10,MapChests,0,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D11_RoadsOpen,wave_scaling,D11,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_D11_HealthMultiplier,wave_scaling,D11,HealthMultiplier,6.177,2.004,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D11_HealthMultiplier,wave_scaling,D11,HealthMultiplier,6.177,1.837,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D11_DamageMultiplier,wave_scaling,D11,DamageMultiplier,1.489,1.224,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D11_XpMultiplier,wave_scaling,D11,XpMultiplier,1.546,0.75,Pays 1910 XP instead of 2944
 wave_scaling_D11_MapChests,wave_scaling,D11,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D12_RoadsOpen,wave_scaling,D12,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_D12_HealthMultiplier,wave_scaling,D12,HealthMultiplier,8.8,3.069,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D12_HealthMultiplier,wave_scaling,D12,HealthMultiplier,8.8,2.631,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D12_DamageMultiplier,wave_scaling,D12,DamageMultiplier,1.647,1.35,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D12_XpMultiplier,wave_scaling,D12,XpMultiplier,1.322,0.75,Pays 2080 XP instead of 5138
 wave_scaling_D13_RoadsOpen,wave_scaling,D13,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_D13_HealthMultiplier,wave_scaling,D13,HealthMultiplier,6.365,3.744,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D13_HealthMultiplier,wave_scaling,D13,HealthMultiplier,6.365,3.042,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D13_DamageMultiplier,wave_scaling,D13,DamageMultiplier,1.511,1.38,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D13_XpMultiplier,wave_scaling,D13,XpMultiplier,1.029,1.08,Pays 2250 XP instead of 7298
 wave_scaling_D13_MapChests,wave_scaling,D13,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D14_RoadsOpen,wave_scaling,D14,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_D14_HealthMultiplier,wave_scaling,D14,HealthMultiplier,18.659,4.498,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D14_HealthMultiplier,wave_scaling,D14,HealthMultiplier,18.659,3.498,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D14_DamageMultiplier,wave_scaling,D14,DamageMultiplier,2.107,1.41,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D14_XpMultiplier,wave_scaling,D14,XpMultiplier,0.98,1.08,Pays 2420 XP instead of 8356
 wave_scaling_D14_MapChests,wave_scaling,D14,MapChests,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D15_RoadsOpen,wave_scaling,D15,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_D15_HealthMultiplier,wave_scaling,D15,HealthMultiplier,22.658,5.422,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D15_HealthMultiplier,wave_scaling,D15,HealthMultiplier,22.658,4.066,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D15_DamageMultiplier,wave_scaling,D15,DamageMultiplier,1.892,1.445,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D15_XpMultiplier,wave_scaling,D15,XpMultiplier,0.853,0.82,Pays 2590 XP instead of 7996
 wave_scaling_D15_MapChests,wave_scaling,D15,MapChests,3,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -2200,6 +2200,8 @@ rules_MostEnemiesAlive_Value,rules,MostEnemiesAlive,Value,700,600,"Never more th
 rules_MergeXp_Value,rules,MergeXp,Value,1500,3500,Costs as much of a late wave as before
 rules_TowerHitMost_Value,rules,TowerHitMost,Value,1000,0.6,The board giant knocked full towers out in one hit
 rules_ArmorLeast_Value,rules,ArmorLeast,Value,1,0.2,Pots and pans are the reason to finish towers and weapons instead of spreading XP thinly
+rules_MainRoadShare_Value,rules,MainRoadShare,Value,0,0.65,One big crowd in every later wave instead of four thin ones
+rules_LeaveRoadShare_Value,rules,LeaveRoadShare,Value,0,0.75,"Most surfers come from all sides, as decided on 23 December"
 loot_Common_BaseChance,loot,Common,BaseChance,0.8,0.5,About four finished weapons by the end of a map
 loot_Rare_BaseChance,loot,Rare,BaseChance,0.17,0.37,About four finished weapons by the end of a map
 loot_Epic_BaseChance,loot,Epic,BaseChance,0.03,0.13,About four finished weapons by the end of a map
