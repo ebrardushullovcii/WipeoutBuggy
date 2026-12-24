@@ -588,7 +588,7 @@ void SMenuScreens::BuyCar(int32 Which)
 	{
 		if (!Me().BuyCar(Cars[Which].Name)) { Shake("Info"); return; }
 		Pick.Car = Cars[Which].Name; ShownCar = Which; bCarInfo = true;
-		Me().Choose(Pick);
+		Keep();
 		Sound(TEXT("unlock_new")); Sound(TEXT("pick_car"), 10, Which % 10 + 1);
 		for (const float X : { .25f, .5f, .75f }) Confetti({ W * X, H * .35f }, 40);
 	};

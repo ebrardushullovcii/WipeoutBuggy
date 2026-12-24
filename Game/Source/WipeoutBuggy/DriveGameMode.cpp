@@ -15,6 +15,7 @@
 #include "SpeedSwitches.h"
 #include "SpeedTest.h"
 #include "TowerTest.h"
+#include "WalkTape.h"
 #include "WeaponTest.h"
 
 ADriveGameMode::ADriveGameMode()
@@ -62,6 +63,7 @@ void ADriveGameMode::StartPlay()
 	if (FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Tests)) GetWorld()->SpawnActor<ADriveTest>()->Begin(Tests);
 	if (FParse::Param(FCommandLine::Get(), TEXT("RaceTrip"))) ARaceTest::Trip(GetWorld());
 	FMapTour::Start(GetWorld());
+	FWalkTape::Start(GetWorld());
 	if (FParse::Value(FCommandLine::Get(), TEXT("MenuTest="), Tests)) GetWorld()->SpawnActor<AMenuTest>()->Begin(Tests);
 	if (FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Tests)) GetWorld()->SpawnActor<ARoundTest>()->Begin(Tests);
 	if (FParse::Value(FCommandLine::Get(), TEXT("SpeedTest="), Tests)) ASpeedTest::Start(GetWorld(), Tests);

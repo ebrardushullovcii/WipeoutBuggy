@@ -1,0 +1,25 @@
+# Speed: what we know, and who does what
+
+**The goal:** the slowest 1% never below 144 fps (6.9 ms) in the worst scenes, on a Ryzen 5 5500 with an RTX 4060, 1920 x 1080, everything on the highest, drawn at 100%. After that as far towards 300 or 500 as it gets. The owner wants big steps, not 2% here and 5% there: "If we cut this we gain 200, and if we replace it, we only lose 20." Nothing is off limits. Anything a player could see gets a switch and a picture pair, and he decides.
+
+Where the time goes: [speed-numbers.md](speed-numbers.md). Ideas and who has them: [speed-ranking.md](speed-ranking.md).
+
+## Findings of 24 December 2026
+1. **The size of the picture inside matters most of all settings.** Without a saved setting, Unreal draws at about 75% and sharpens it. At 100% six merged weapons run at 46 instead of 80 fps, 700 surfers at 82 instead of 101. Every measurement sets `r.ScreenPercentage 100` itself and checks it.
+2. **The crowd is cheap.** 300 more surfers cost 0.17 ms on the card and about 0.1 ms on the drawing thread.
+3. **The maps are cheap.** All 3,169 plants of the coast have 1.15 million triangles together, and nearly the whole map's shadows cost 0.3 ms. Flat pictures for far trees would bring almost nothing.
+4. **Expensive are** merged towers (107,000 to 184,000 triangles each), towers without lighter far versions (water cannon 188,000, freezer 140,000, fan, lightning tower, lighthouse), big weapon pieces with one version only (Whale 28,500, Nest 24,900, GrownUp 16,200, Tornado 12,000), and plain balls for sparks and splashes, half of all triangles outside the map with six merged weapons.
+5. **Shadows took 9 of 20 ms with six merged weapons.** With soft painted shadows for weapons they're down to about 1 ms in `perf-all`.
+6. **When a shadow is drawn anew (virtual shadow maps, our sun):** the moving half of every page in use, in every picture. A group counts as moving when one instance in it moves. Movement in the material counts as moving, too. `Rigid` ignores it and keeps the shadow, `Static` is only redrawn when something is added or removed, but adding an instance to an existing group doesn't refresh it.
+7. **On the drawing thread the number of changed groups counts, not the number of instances,** about 1.5 µs each. If one instance moves, its whole group is sent again.
+8. **Cheapest ways to move something:** by time in the material (nothing is sent), written by a compute shader (`UpdatePrimitiveInstancesFromCompute`), instances in few groups. Never single components.
+9. **The drawing thread has about 6 ms of real work left in `perf-all`,** so fewer draw orders are the next wall after the card. It also waits about 2 ms for the card's answer about what's hidden (`r.AllowOcclusionQueries`).
+
+## Who does what
+| Topic | Who |
+|---|---|
+| Towers as one mesh each, parts moved by the card; many paints into one; lighter splashes and weapon models; loading and memory; the crowd's steps | Agents in the cloud, on their own branches |
+| The renderer (Unreal's mobile renderer, shadows, smoothing), settings on the real card, big cuts object by object, Shipping build, slow moments, cost map | Agents on the Windows PC, on `perf-all` |
+| **The maps and races, the drawing thread's orders, ideas from consoles and phones** | Agents on the Mac |
+
+`perf-all` is the shared branch: small steps that compile, each with a switch in `SpeedSwitches`. Nobody merges it into `next`, `after` or `main`.

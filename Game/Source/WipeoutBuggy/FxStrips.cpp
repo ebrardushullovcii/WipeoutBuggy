@@ -111,8 +111,7 @@ void AFxStrips::BeginPlay()
 	{
 		UMaterialInterface* M = Cast<UMaterialInterface>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Effects/MI_%s.MI_%s"), *S.Name.ToString(), *S.Name.ToString())).TryLoad());
 		if (!M) { UE_LOG(LogTemp, Error, TEXT("Strips: no material for %s"), *S.Name.ToString()); continue; }
-		S.Pool.Mesh = FInstancePool::Make(this, Quad, Numbers, false);
-		S.Pool.Mesh->SetMaterial(0, M);
+		S.Pool.Mesh = FInstancePool::Make(this, Quad, Numbers, false, false, 16, M);
 		// First what lies on the ground, then hard edges, then the soft ones over them.
 		S.Pool.Mesh->SetTranslucentSortPriority(S.Facing == EStripFacing::Ground ? 1 : S.bSoft ? 3 : 2);
 		Meshes.Add(S.Pool.Mesh);

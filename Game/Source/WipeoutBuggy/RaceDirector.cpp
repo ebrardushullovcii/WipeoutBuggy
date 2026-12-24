@@ -78,6 +78,7 @@ void ARaceDirector::BeginPlay()
 		Meshes.Add(Name, Load<UStaticMesh>(*FString::Printf(TEXT("/Game/Art/Race/Items/%s.%s"), Name, Name)));
 	Puffs->SetStaticMesh(Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
 	if (auto* M = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Puff.M_Puff"))) Puffs->SetMaterial(0, M);
+	Puffs->Prewarm();
 	BoxFrames->SetStaticMesh(Meshes["ItemBox_Frame"]);
 	BoxPanels->SetStaticMesh(Meshes["ItemBox_Panels"]);
 	BoxMarks->SetStaticMesh(Meshes["ItemBox_Question"]);
@@ -596,7 +597,7 @@ void ARaceDirector::EndRace()
 	Sound->Finish(Place == 1 && Me.bFinished);
 	int32 Total = 0;
 	const auto Line = [&](const FString& Text, int32 Points) { ResultLines.Add({ Text, Points }); Total += Points; };
-	const auto Clock2 = [](float T) { return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); };
+	const auto Clock2 = [](float T) { T = FMath::RoundToFloat(T * 10.f) / 10.f; return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); };
 	if (bTried) { ResultLines.Add({ TEXT("Started midway, so it doesn't count"), 0, TEXT("-") }); return; }
 	if (!Me.bFinished && !bMissed) return;
 	if (bMissed) ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") });

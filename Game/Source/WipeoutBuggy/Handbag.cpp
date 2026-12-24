@@ -186,9 +186,8 @@ namespace
 				{
 					if (UStaticMesh* Mesh = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), ShapeName, ShapeName)).TryLoad()))
 					{
-						WeakMesh = FInstancePool::Make(Round.Fx(), Mesh, 5, true);
-						if (UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Puff.M_Puff")).TryLoad()))
-							WeakMesh->SetMaterial(0, Paint);
+						UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Puff.M_Puff")).TryLoad());
+						WeakMesh = FInstancePool::Make(Round.Fx(), Mesh, 5, true, false, 16, Paint);
 					}
 					Pool.Mesh = WeakMesh.Get();
 				}
