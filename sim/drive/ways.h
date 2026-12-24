@@ -13,7 +13,7 @@ struct Ways {
 		struct Cut { double z; bool up; double slope; uint8 surf; }; std::vector<Cut> cuts;
 		for (int c = 0; c < nx * ny; ++c) {
 			first[c] = (int)nodes.size(); const double x = x0 + (c % nx + .5) * 100 + .13, y = y0 + (c / nx + .5) * 100 + .17; cuts.clear();
-			M.cells(x, y, x, y, [&](size_t k) { for (int i = M.first[k]; i < M.first[k + 1]; ++i) { const Tri& t = M.tris[M.items[i]]; if (x < t.lo[0] || x > t.hi[0] || y < t.lo[1] || y > t.hi[1] || std::abs(t.n.Z) < 1e-3) continue; const FVector p(x, y, t.a.Z - ((x - t.a.X) * t.n.X + (y - t.a.Y) * t.n.Y) / t.n.Z); if (UWorld::inside(t, p)) cuts.push_back({p.Z, t.n.Z > 0, std::abs(t.n.Z), uint8(t.surf)}); } });
+			M.cells(x, y, x, y, [&](size_t k) { for (int i = M.first[k]; i < M.first[k + 1]; ++i) { const Tri& t = M.tris[M.items[i]]; if (M.role[t.piece] == 4 || x < t.lo[0] || x > t.hi[0] || y < t.lo[1] || y > t.hi[1] || std::abs(t.n.Z) < 1e-3) continue; const FVector p(x, y, t.a.Z - ((x - t.a.X) * t.n.X + (y - t.a.Y) * t.n.Y) / t.n.Z); if (UWorld::inside(t, p)) cuts.push_back({p.Z, t.n.Z > 0, std::abs(t.n.Z), uint8(t.surf)}); } });
 			std::sort(cuts.begin(), cuts.end(), [](auto& a, auto& b) { return a.z > b.z; });
 			for (size_t i = 0; i < cuts.size(); ++i) if (cuts[i].up && cuts[i].slope > .8 && (i == 0 || (!cuts[i - 1].up && cuts[i - 1].z - cuts[i].z > 260))) { Node n; n.z = cuts[i].z; n.cell = c; n.room = 99; n.surf = cuts[i].surf; n.wet = L.water - n.z > 50; nodes.push_back(n); }
 		}
