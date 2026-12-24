@@ -12,6 +12,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "PuffField.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -384,10 +385,12 @@ void ASea::Tick(float Dt)
 	Quiet += Dt;
 
 	// ---- Waterfalls churn up the water, throw drops and hang in a cloud of mist
+	const FViewCull& View = FViewCull::Current(GetWorld());
 	for (const FSeaFall& F : Falls)
 	{
 		const float Far = FVector::Dist(Eye, F.Foot);
 		if (Far > 16000.f) continue;
+		if (!View.CanSpawnFx(F.Foot, F.Width * 0.7f + 450.f)) continue;
 		const bool bLow = F.Foot.Z < Level + 150.f;
 		const FVector Foot(F.Foot.X, F.Foot.Y, FMath::Max(F.Foot.Z, Level));
 		const float Few = 1.f - .6f * FMath::Clamp(Far / 16000.f, 0.f, 1.f);
@@ -437,6 +440,7 @@ void ASea::Tick(float Dt)
 
 void ASea::Splash(const FVector& At, const FVector& Along, float Power, int32 Count)
 {
+	if (!FViewCull::Current(GetWorld()).CanSpawnFx(At, 400.f)) return;
 	Disturb(At, FVector(1400.f * Power, 0, 0), 70.f + 70.f * Power, FMath::Min(Power * 1.6f, 2.5f));
 	for (int32 i = 0; i < Count; ++i)
 	{

@@ -40,6 +40,6 @@ private:
 	/** Kept from frame to frame, so filling them takes no new memory. */
 	TArray<FTransform> Where;
 	TArray<float> Looks;
-	int32 Next = 0, Shown = 0;
+	int32 Next = 0, Shown = 0, IdleFrames = 30;
 	bool bMoved = false;
 };

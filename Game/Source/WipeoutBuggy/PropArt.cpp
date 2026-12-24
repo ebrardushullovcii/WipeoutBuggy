@@ -7,6 +7,7 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "ViewCull.h"
 
 void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 {
@@ -97,6 +98,13 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 	if (!P || Fade <= 0.f) return;
 	if (!P->bAsked) Need(Name);
 	if (!P->Pool.Mesh) return;
+	if (FViewCull::bPropCull && Owner)
+	{
+		float BoundR = 250.f;
+		if (const UStaticMesh* ModelMesh = P->Pool.Mesh->GetStaticMesh())
+			BoundR = FMath::Max(float((ModelMesh->GetBoundingBox().GetExtent() * At.GetScale3D().GetAbs()).Size()), 180.f);
+		if (!FViewCull::Current(Owner->GetWorld()).InViewOrShadow(At.GetLocation(), BoundR, P->bShadow ? BoundR * 2.f : 0.f)) return;
+	}
 	if (Veil) if (const UStaticMesh* Model = P->Pool.Mesh->GetStaticMesh()) Fade = Veil(Name, Model->GetBoundingBox(), At, Fade);
 	if (Fade <= 0.f) return;
 	const float F = Frame(*P, Clip, Time);

@@ -22,6 +22,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "TowerActor.h"
+#include "ViewCull.h"
 #include "Misc/ScopeExit.h"
 #include "WeaponAlienAbduction.h"
 #include "WeaponMapShow.h"
@@ -1351,6 +1352,8 @@ void ACrowd::Draw(float Dt)
 	ON_SCOPE_EXIT { DrawMs += (FPlatformTime::Seconds() - Began) * 1000.0; };
 	FVector Eye = FVector::ZeroVector;
 	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0)) Eye = Cam->GetCameraLocation();
+	const FViewCull& CamCull = FViewCull::Current(GetWorld());
+	const bool bDoCrowdCull = FViewCull::bCrowdCull && CamCull.bValid;
 	const bool bStill = GetWorld()->IsPaused();
 	const auto Frame = [](const FClip& C, float Time)
 	{
@@ -1378,11 +1381,26 @@ void ACrowd::Draw(float Dt)
 		}
 		FKind& K = Kinds[S.Kind];
 		const FClip& C = K.Clips[(int32)S.Clip];
-		FQuat Turn(FRotator(0, S.Yaw, 0));
 		FVector At = S.Pos;
 		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, ADamFinale::FloodZ); // on their boards while the lake is back
 		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, (double)(S.Info->bHuntsCar ? AMovingWater::GooseZ : AMovingWater::SwimZ)); // geese swim on top
 		At.Z += FCrowdHop::Lift(S, Now) + FMapTrick::LiftFor(S, Now); // on the moon, and when the bass drops
+		if (bDoCrowdCull && !S.Info->bBoss)
+		{
+			const FVector SeenPos = S.Kind ? Special.SeenAt(S) : At;
+			const FVector VisCenter(SeenPos.X, SeenPos.Y, FMath::Max(SeenPos.Z, At.Z) + 90.f * S.Size);
+			const float SurferCullRad = FMath::Max(180.f, K.Wide * 150.f) * S.Size;
+			const float SurferFarEst = FVector::Dist(Eye, VisCenter) / FMath::Clamp(K.Wide, 0.7f, 1.8f);
+			const FInstancePool* SurferPools = K.Looks[FMath::Min(S.Model, K.Looks.Num() - 1)].Pools;
+			const bool bSurferShadow = SurferFarEst < 6000.f || !SurferPools[3].Mesh;
+			const float SurferCullH = bSurferShadow ? FMath::Max(240.f, K.Wide * 190.f) * S.Size : 0.f;
+			if (!CamCull.InViewOrShadow(VisCenter, SurferCullRad, SurferCullH))
+			{
+				S.WasFrame = Frame(C, S.ClipTime);
+				continue;
+			}
+		}
+		FQuat Turn(FRotator(0, S.Yaw, 0));
 		if (S.Tilt != 0.f) Turn = Turn * FQuat(S.Clip == ESurferClip::Baled ? FVector::ForwardVector : FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
 		// These clips turn around the middle of the body, the others stand on the ground.
 		if (((S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted) || S.Clip == ESurferClip::Shaken || S.Clip == ESurferClip::Flying) && C.bReal) At.Z += 85.f * S.Size;

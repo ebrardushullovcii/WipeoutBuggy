@@ -21,4 +21,5 @@ private:
 	TArray<FTransform> Now, Before;
 	TArray<float> Data;
 	int32 Shown = 0;
+	int32 IdleFrames = 30;
 };

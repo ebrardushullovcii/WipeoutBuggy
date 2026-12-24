@@ -1,5 +1,6 @@
 #include "InstancePool.h"
 #include "Engine/StaticMesh.h"
+#include "ViewCull.h"
 
 UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* StaticMesh, int32 CustomFloats, bool bShadow)
 {
@@ -10,6 +11,9 @@ UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* S
 	C->SetGenerateOverlapEvents(false);
 	C->SetCanEverAffectNavigation(false);
 	C->SetCastShadow(bShadow);
+	C->bReceivesDecals = false;
+	C->bAffectDynamicIndirectLighting = false;
+	C->bAffectDistanceFieldLighting = false;
 	C->SetHasPerInstancePrevTransforms(true);
 	C->NumCustomDataFloats = CustomFloats;
 	C->SetUsingAbsoluteLocation(true);
@@ -35,6 +39,21 @@ void FInstancePool::End()
 {
 	if (!Mesh) return;
 	const int32 Used = Now.Num();
+	if (Used > 0)
+	{
+		IdleFrames = 0;
+		if (!Mesh->IsVisible()) Mesh->SetVisibility(true);
+	}
+	else if (FViewCull::bHideEmptyPools)
+	{
+		if (IdleFrames < 30) ++IdleFrames;
+		else if (Mesh->IsVisible()) Mesh->SetVisibility(false);
+	}
+	else if (!Mesh->IsVisible())
+	{
+		Mesh->SetVisibility(true);
+	}
+
 	const int32 Have = Mesh->GetInstanceCount();
 	static const FTransform Hidden(FQuat::Identity, FVector(0, 0, -100000), FVector(0.0001));
 	if (Used > Have)
