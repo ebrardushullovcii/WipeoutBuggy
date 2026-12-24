@@ -6,6 +6,7 @@
 
 class ACameraActor;
 class ARoundGame;
+class SInvalidationPanel;
 class SMenuScreens;
 class SRoundScreens;
 
@@ -31,6 +32,8 @@ public:
 	SMenuScreens* Menu() const { return Menus.Get(); }
 	/** A camera that stands somewhere and looks, for tests and films. */
 	TOptional<FTransform> Watch;
+	/** Sync SInvalidationPanel caching on SRoundScreens when HudCache switch changes. */
+	void SyncHudCache();
 
 private:
 	void MoveView(float Dt);
@@ -38,6 +41,7 @@ private:
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TObjectPtr<ACameraActor> Sky;
 	TSharedPtr<SRoundScreens> Panel;
+	TSharedPtr<SInvalidationPanel> HudCache;
 	TSharedPtr<SMenuScreens> Menus;
 	TSharedPtr<SWidget> Holder, MenuHolder;
 	FDelegateHandle WindowFocus, Pads;

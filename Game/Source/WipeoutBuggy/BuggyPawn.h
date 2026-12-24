@@ -152,6 +152,9 @@ public:
 	/** Lets a test or a replay drive instead of the player. */
 	bool bAutoDrive = false;
 	FBuggyInput AutoInput;
+	/** Disable unused overlap checks on buggy components and throttle Driver skeletal anim to 30 Hz (OPT: BuggyClean). */
+	static inline bool bCleanBuggy = true;
+	void SyncCleanBuggy();
 
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBuggyLanded, const FBuggyLanding&, float /*Boost earned*/);
 	FOnBuggyLanded OnLanded;

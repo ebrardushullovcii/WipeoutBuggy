@@ -21,6 +21,7 @@
 #include "Items.h"
 #include "Misc/App.h"
 #include "TunePanel.h"
+#include "Widgets/SInvalidationPanel.h"
 #include "Widgets/SViewport.h"
 #include "Widgets/SWeakWidget.h"
 #include "Engine/GameInstance.h"
@@ -46,7 +47,9 @@ void ARoundController::BeginPlay()
 	Sky->SetTickableWhenPaused(true);
 	Sky->GetCameraComponent()->bConstrainAspectRatio = false;
 	SAssignNew(Panel, SRoundScreens, this);
-	SAssignNew(Holder, SWeakWidget).PossiblyNullContent(Panel);
+	SAssignNew(HudCache, SInvalidationPanel)[ Panel.ToSharedRef() ];
+	HudCache->SetCanCache(SRoundScreens::HudCacheHz > 0.f);
+	SAssignNew(Holder, SWeakWidget).PossiblyNullContent(HudCache);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(Holder.ToSharedRef(), 10);
 	SetInputMode(FInputModeGameOnly());
 	if (!bMenus) return;
@@ -77,8 +80,17 @@ void ARoundController::EndPlay(const EEndPlayReason::Type Reason)
 		if (Holder) V->RemoveViewportWidgetContent(Holder.ToSharedRef());
 		if (MenuHolder) V->RemoveViewportWidgetContent(MenuHolder.ToSharedRef());
 	}
-	Holder.Reset(); Panel.Reset(); MenuHolder.Reset(); Menus.Reset();
+	Holder.Reset(); HudCache.Reset(); Panel.Reset(); MenuHolder.Reset(); Menus.Reset();
 	Super::EndPlay(Reason);
+}
+
+void ARoundController::SyncHudCache()
+{
+	if (HudCache)
+	{
+		HudCache->SetCanCache(SRoundScreens::HudCacheHz > 0.f);
+		if (Panel) Panel->Invalidate(EInvalidateWidgetReason::Paint);
+	}
 }
 
 float ARoundController::ViewScale() const
