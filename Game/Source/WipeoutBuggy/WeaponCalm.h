@@ -132,7 +132,7 @@ private:
 	static float Thin(FName Piece)
 	{
 		static const TMap<FName, float> List = { { "Bubble", 0.4f }, { "Wrap_Film", 0.2f }, { "Wrap_Print", 0.2f }, { "Wrap_Bumps_1", 0.2f }, { "Wrap_Bumps_2", 0.2f }, { "Wrap_Bumps_3", 0.2f }, { "LaserBeam", 0.4f }, { "BeatRing", 0.5f }, { "Mothership_Beam", 0.3f },
-			{ "Disco_Lights", 0.3f }, { "DiscoStar_Beams", 0.3f }, { "BathDuck_Bubble", 0.3f }, { "FrostCloud", 0.5f }, { "DizzyWind", 0.4f } };
+			{ "Disco_Lights", 0.3f }, { "DiscoStar_Beams", 0.3f }, { "BathDuck_Bubble", 0.3f }, { "FrostCloud", 0.5f }, { "DizzyWind", 0.4f }, { "Water_Jet", 0.4f }, { "Fire_Jet", 0.4f }, { "Steam_Burst", 0.5f } };
 		const float* T = List.Find(Piece);
 		return T ? *T : 1.f;
 	}
