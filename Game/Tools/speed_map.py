@@ -147,11 +147,57 @@ def generate_markdown(args, repo_dir):
     lines.append("")
     lines.append(f"*Generated automatically by `Game/Tools/speed_map.py` on **{now}** from commit `{info['commit']}` (`{info['branch']}`: {info['subject']}).*")
     lines.append("")
+    lines.append("> **Goal:** slowest 1% never below **144 fps (6.94 ms)** at **100% internal resolution (`r.ScreenPercentage 100`, 1920×1080)**, then push toward 500 fps without hurting visuals or gameplay.")
+    lines.append("> **Measurement rule:** Always verify internal render scale (`r.ScreenPercentage 100` -> `TSR.History.Guide` **33.75 MB**, vs. UE default auto ~75% -> 19.25 MB). Do **not** mix pre-16:25 75%-auto averages or quiet-PC averages with runs taken while browser video is playing; within-run ABBA switch deltas stay valid.")
+    lines.append("")
     lines.append("Re-generate anytime:")
     lines.append("```sh")
     lines.append("python Game/Tools/speed_map.py --results <results-dir> --traces <traces-dir> --out docs/speed-map.md")
     lines.append("```")
     lines.append("")
+
+    # Section 0: Executive summary of where time actually goes right now (synthesized from X-rays & ABBA)
+    lines.append("## 0. Where to Cut First — Biggest Verified Costs")
+    lines.append("")
+    lines.append("Synthesized from headless Unreal Insights `.utrace` (100% internal 1080p on `yardstick-big`) and UE CSV Profiler captures (`perf-all`, 75% auto-res — ratios and CPU/RenderThread costs apply directly; full 100% ABBA switch sweep & `endgame` cost map are queued and will populate Sections 1–3 automatically as soon as they land):")
+    lines.append("")
+    lines.append("| Pipeline Stage | Hotspot | Measured Cost | Source & Notes |")
+    lines.append("|---|---|---:|---|")
+    lines.append("| **GPU (100% 1080p)** | `ShadowDepths` + `RenderVirtualShadowMaps` + `ShadowProjection` | **2.65–9.05 ms** (+0.74–0.96 ms proj) | `yardstick-big` 100% Insights (`merged_crowd` VSM `Batched` alone 8.28 ms = ~45% of GPU; still 1.27–1.62 ms on `perf-all` at 75%) |")
+    lines.append("| **GPU (100% 1080p)** | `BasePass` + `PrePass` + `NaniteBasePass` + `NaniteVisBuffer` | **2.18–4.0 ms** | 2.18–2.99 ms on `perf-all` (75%), ~3.6–4.0 ms at 100% |")
+    lines.append("| **GPU (100% 1080p)** | `TemporalSuperResolution` + `RenderVelocities` + `PostProcess` | **1.37–2.95 ms** | TSR 200% history = 2.49–2.64 ms at 100%; 100% history saves ~1 ms; 75% internal scale cuts total GPU 20–35% |")
+    lines.append("| **GPU (100% 1080p)** | `PrepareImageBasedVRS` (`ContrastAdaptiveShading`) | **2.31 ms** (when on) | Observed in fullscreen 100% `yardstick-merged.utrace` — verify software VRS cost in ABBA! |")
+    lines.append("| **GPU (100% 1080p)** | `RenderDeferredLighting` / `SSAO` / `ReflectionEnvironment` | **0.48–2.17 ms** | `Lights` + `ScreenSpace` pre-lighting + `SSAO` (0.21 ms at 75%) + reflections |")
+    lines.append("| **GPU + RenderThread** | `BeginOcclusionTests` (hardware occlusion queries) | **818 DC/f (`towers_35`), 446 DC/f (`crowd_700`)** | **37% of all 2,190 draw calls** in `towers_35` + 0.30–0.36 ms GPU + heavy RT overhead |")
+    lines.append("| **GPU (100% 1080p)** | `SingleLayerWater` + `SingleLayerWaterDepthPrepass` | **0.32–0.63 ms** | Active whenever sea/water is visible (`towers_35` 0.40 ms at 75%, `merged_crowd` 0.63 ms at 100%) |")
+    lines.append("| **RenderThread** | `RenderOther` + `RDG_CollectResources` + `RDG` + `RDG_Execute` | **3.79–4.39 ms** | Scales directly with draw calls (`2,190` in `towers_35`, `1,812` in `crowd_700`, `605` in `merged_crowd`) |")
+    lines.append("| **RenderThread** | `EventWait/Visibility` + `InitViews_Scene` | **1.46–2.05 ms** (max **27.5 ms**) | Visibility task waits + major 1% low hitch contributor |")
+    lines.append("| **RenderThread** | `RenderShadows` + `ShadowInitDynamic` (RT + Workers) | **0.75–0.84 ms RT** + **0.45–0.56 ms workers** | Worker spikes up to **20.0 ms** in `ShadowInitDynamic` (`towers_35`) |")
+    lines.append("| **GameThread** | `StaticMeshComponent` component ticks (`next` baseline) | **1.65–1.94 ms** (`2,391 calls/f`) | Seen in `crowd_700` Insights — disabling unnecessary `bCanEverTick` cuts pure GameThread overhead |")
+    lines.append("| **GameThread** | `EndOfFrameUpdates` (`DeferredRenderUpdates` / transforms) | **0.76–1.61 ms** (max **10.1 ms**) | Largest non-gameplay chunk inside `unreal_and_unnamed` on `perf-all` (`crowd_700` 1.61 ms, `towers_35` 1.17 ms) |")
+    lines.append("| **GameThread** | `UI` / Slate (`WB_SRoundScreens_OnPaint` + layout) | **0.58–0.74 ms** (max **19.9 ms**) | Steady ~0.65 ms plus severe 1% low spikes (19.9 ms in `towers_35`; `UiMeasure` cache just added) |")
+    lines.append("| **GameThread** | `surfers_walk` + `surfers_draw` (`WB_ACrowd_Advance/Draw`) | **0.74–0.98 ms** (`perf-all`) | Down from 2.33 ms on `next` |")
+    lines.append("| **GameThread** | `weapons_draw` + `weapons` (`WB_AArsenal_Draw/Advance`) | **0.63–0.98 ms** (`perf-all`) | Still ~0.76 ms in `merged_crowd`, 0.63 ms in `crowd_700` |")
+    lines.append("| **GameThread** | `towers_aim` + `towers_move_parts` | **0.59–0.70 ms** (`perf-all`) | Active across 35–45 towers (`towers_35`, `crowd_700`) |")
+    lines.append("| **GameThread + Workers** | `Physics` + `SyncBodies` | **0.27–0.52 ms GT** + **0.39–0.70 ms workers** | **Huge 1% low killer:** spikes to **5.2 ms GT / 25.5 ms workers** |")
+    lines.append("| **1% Low Hitch Killers** | `EventWait` (28.9 ms), `UI` (19.9 ms), `ShadowInitDynamic` (20.0 ms), `Physics` (25.5 ms), `TickActors` (12–31 ms), `EndOfFrameUpdates` (10.1 ms), `UpdateStreamingState` (2.7 ms) | **11–44 ms worst frames** | Drops 1% low to 58–90 fps even when average is 111–130 fps |")
+    lines.append("")
+
+    if not opt_compare_by_scene:
+        lines.append("## 1. Optimizations: Everything On vs. Off & Each Switch by Itself (ABBA)")
+        lines.append("")
+        lines.append("*Queued now at `r.ScreenPercentage 100` (`perf-lab-switches2` on `crowd_700+towers_35+merged_crowd` covering `AllOpts`, `AllCodeOpts`, `EngineFree`, and all 24 individual optimization switches). Will be filled automatically on completion.*")
+        lines.append("")
+    if not res_compare_by_scene:
+        lines.append("## 2. Render Resolution × TSR History Matrix (ABBA vs. 100% / TSR 100%)")
+        lines.append("")
+        lines.append("*Queued now (`perf-lab-res` on `towers_35+crowd_700+merged_crowd`: 100% vs. 77%, 75%, 67% × TSR history 100%/200%, with standing-still and driving-fast 1920×1080 PNG picture pairs). Will be filled automatically on completion.*")
+        lines.append("")
+    if not costmap_by_scene:
+        lines.append("## 3. Cost Map — What Still Costs Speed (ABBA)")
+        lines.append("")
+        lines.append("*Queued now at `r.ScreenPercentage 100` (`perf-lab-costmap2` on `endgame`: 650 surfers, 45 towers w/ merges, 6 super weapons, final boss, Dustin — every subsystem, HUD sign, world layer, render pass, physics, offscreen culling, and 8 big groups). Will be filled automatically on completion.*")
+        lines.append("")
 
     def fmt_res(d):
         sp = d.get("screen_percentage") or d.get("resolution_quality") or 0
@@ -353,7 +399,10 @@ def generate_markdown(args, repo_dir):
                     lines.append("")
             dcp = xd.get("draw_calls_by_pass") or []
             if dcp:
-                lines.append("**Draw calls by pass (avg/max):** " + ", ".join(f"`{p['pass']}` {p['avg']:.0f} (max {p['max']:.0f})" for p in dcp[:8]))
+                lines.append("**Draw calls by pass (avg/max):** " + ", ".join(
+                    f"`{p.get('pass') or p.get('name', '?')}` {p.get('avg', p.get('excl_per_frame_ms', 0)):.0f} (max {p.get('max', p.get('max_ms', 0)):.0f})"
+                    for p in dcp[:8]
+                ))
                 lines.append("")
 
     return "\n".join(lines) + "\n"
