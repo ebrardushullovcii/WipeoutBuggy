@@ -636,8 +636,8 @@ void AMenuTest::Fill()
 		Stops = {
 			{ TEXT("map_none"), 1.2f, [this] { Me().Unlock("Driver", "Kevin"); /* nobody drives in here, which is just what he waits for */ Me().SetStars(0); Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 0 && !Me().IsRaceOpen("Redwater") && !Me().Owns("Tower", "Decoy") && Me().Owns("Tower", "Freezer"); } },
 			{ TEXT("start"), 1.f, [this] { Menu->Pick.Difficulty = "Medium"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-			// A win on medium is worth the easy star too, and one star opens a tower and a race.
-			{ TEXT("won"), 6.f, [this, Finish] { Finish(true)(); }, [this] { return Menu->Current() == EMenu::Result && Menu->Pay.Stars == 3 && Menu->Pay.StarsBefore == 0 && Menu->Pay.Opened.Num() == 2 && Me().IsRaceOpen("Redwater") && !Me().IsRaceOpen("Dam") && Me().Owns("Tower", "Decoy") && !Me().Owns("Tower", "RampTower"); } },
+			// A win on medium is worth the easy star too. One star opens a tower and a race, two open another tower.
+			{ TEXT("won"), 6.f, [this, Finish] { Finish(true)(); }, [this] { return Menu->Current() == EMenu::Result && Menu->Pay.Stars == 3 && Menu->Pay.StarsBefore == 0 && Menu->Pay.Opened.Num() == 3 && Me().IsRaceOpen("Redwater") && !Me().IsRaceOpen("Dam") && Me().Owns("Tower", "Decoy") && !Me().Owns("Tower", "RampTower"); } },
 			{ TEXT("stay"), 1.6f, [this] { KillsWas = Me().Points(); Press(EKeys::Two); }, [this] { return !Menu->IsOpen() && Round->IsEndless() && Round->GetPhase() == ERoundPhase::Ready && Me().Points() == KillsWas; } },
 			{ TEXT("extra_1"), 2.f, [this] { Round->StartWave(); }, [this] { const FWaveInfo* W = Round->WaveInfo(); return W && W->Number == Round->WaveCount() + 1 && W->HealthMultiplier > Round->AllWaves()[Round->WaveCount() - 1].HealthMultiplier * 1.15f; } },
 			{ TEXT("extra_1_done"), 1.5f, [this] { Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return Round->ExtraCleared() == 1 && Round->CanStartWave(); } },
