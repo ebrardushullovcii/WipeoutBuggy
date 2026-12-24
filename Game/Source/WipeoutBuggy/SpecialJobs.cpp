@@ -175,6 +175,8 @@ void FSpecialEnemies::HandOut(FSurfer& S)
 	}
 }
 
+float FSpecialEnemies::Armour(const FSurfer& S) const { return Dress->Outfits.FindRef(S.Id) * Num("GearHealth"); }
+
 void FSpecialEnemies::TakeOffWashed()
 {
 	if (Dress->Outfits.IsEmpty()) return;

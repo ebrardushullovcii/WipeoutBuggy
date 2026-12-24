@@ -698,6 +698,7 @@ void FMergedAct::Shape(float Dt)
 				AttackAt = -1.f; WantAim = 0.f; Due.Reset(); Hurts.Reset(); Placed.Reset(); DropRiders();
 				if (Attraction) { C->StopAttracting(Attraction); Attraction = 0; }
 				Stopped();
+				FPhony::MergedStop(*this, false);
 			}
 		}
 		bHushed = bQuietNow;
