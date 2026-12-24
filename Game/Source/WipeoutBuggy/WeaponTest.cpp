@@ -15,6 +15,7 @@
 #include "WeaponAct.h"
 #include "WeaponCalm.h"
 #include "WeaponClear.h"
+#include "WeaponStage.h"
 
 AWeaponTest::AWeaponTest()
 {
@@ -51,6 +52,7 @@ void AWeaponTest::Begin(const FString& What)
 	bQuick = FParse::Param(L, TEXT("Quick"));
 	FParse::Value(L, TEXT("FilmFrom="), FilmFrom);
 	FParse::Value(L, TEXT("TowerTornadoes="), TowerTornadoes);
+	FParse::Value(L, TEXT("TowerJets="), FWeaponStage::Funnels.Mine);
 	FParse::Value(L, TEXT("ViewLate="), FCalmView::Pretend);
 	if (int32 Clear = 1; FParse::Value(L, TEXT("ClearFight="), Clear)) FClearFight::bOn = Clear != 0;
 	FString Text, FFmpeg;
@@ -143,7 +145,23 @@ void AWeaponTest::Next()
 	OfPicture.Reset(); OfRoad.Reset(); Drove = 0.f; Hidden = Pale = Looked = 0.;
 	Clock = 0.f; NextShot = 1.f; NextToss = 1.2f; bAbove = false; Taken = 0;
 	Step = 0; // every drive starts the same way
+	Placed = 0;
 	KeepCrowd(Crowd, 38.f);
+}
+
+void AWeaponTest::PlaceTornadoes(float Dt)
+{
+	// They walk down the road by themselves, nearly as fast as the car. Here they only creep, so it gets past all of them.
+	for (FTornado& T : Round->Tornadoes) T.Along += 3.4f * Dt;
+	if (Clock < 1.f || Placed >= TowerTornadoes) return;
+	const FRoad& R = Round->Map().Roads[Road];
+	const float Here = R.Closest(FVector2f(Car->GetActorLocation().X, Car->GetActorLocation().Y));
+	for (; Placed < TowerTornadoes; ++Placed)
+	{
+		FTornado T;
+		T.Road = Road; T.Along = FMath::Max(Here - 16.f - 15.f * Placed, 1.f); T.At = R.At(T.Along); T.Until = Round->Crowd()->Clock() + 60.;
+		Round->Tornadoes.Add(T);
+	}
 }
 
 void AWeaponTest::Drive(float Dt)
@@ -155,8 +173,8 @@ void AWeaponTest::Drive(float Dt)
 	// Up and down a stretch of road, right through them.
 	const float Mid = R.Length() * 0.27f, Here = R.Closest(Me);
 	if (Step == 0) Step = -1;
-	if (Here < Mid - 28.f) Step = 1; else if (Here > Mid + 28.f) Step = -1;
-	const FVector2f To = R.At(FMath::Clamp(Here + Step * 14.f, 1.f, R.Length() - 1.f), 220.f * FMath::Sin(Clock * 0.9f));
+	if (Here < (TowerTornadoes > 0 ? 12.f : Mid - 28.f)) Step = 1; else if (Here > Mid + 28.f) Step = -1;
+	const FVector2f To = R.At(FMath::Clamp(Here + Step * 14.f, 1.f, R.Length() - 1.f), TowerTornadoes > 0 ? 620.f * FMath::Sin(Clock * 0.9f + 1.f) : 220.f * FMath::Sin(Clock * 0.9f));
 	const float Turn = FMath::FindDeltaAngleDegrees(Car->GetActorRotation().Yaw, FMath::RadiansToDegrees(FMath::Atan2(To.Y - Me.Y, To.X - Me.X)));
 	FBuggyInput In;
 	const float Speed = Car->GetState().Velocity.Size2D() / 100.f;
@@ -256,17 +274,11 @@ void AWeaponTest::Tick(float Dt)
 	// What the car finds on its way opens the loot signs, and then the round would stand still for the rest of the drive.
 	if (Round->IsPicking()) Round->Loot()->Close();
 	KeepCrowd(Crowd, 38.f);
-	while (Round->Tornadoes.Num() < TowerTornadoes)
-	{
-		const FRoad& R = Round->Map().Roads[Road];
-		FTornado T;
-		T.Road = Road; T.Along = R.Length() * 0.27f + Dice.FRandRange(-20.f, 30.f); T.At = R.At(T.Along); T.Until = Round->Crowd()->Clock() + 10.;
-		Round->Tornadoes.Add(T);
-	}
+	if (TowerTornadoes > 0) PlaceTornadoes(Dt);
 	Drive(Dt);
 	if (bReach) MeasureReach(Dt);
 	// The last third from above, about as high as a tower
-	bAbove = !bCover && FilmFrom < 0.f && Clock > Seconds * 0.66f;
+	bAbove = !bCover && FilmFrom < 0.f && TowerTornadoes == 0 && Clock > Seconds * 0.66f;
 	if (bCover && Dt > 0.f)
 	{
 		double Now = 0.; for (const TPair<FName, double>& M : FWeaponShow::Metered) Now += M.Value;
