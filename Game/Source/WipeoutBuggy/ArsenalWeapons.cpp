@@ -584,7 +584,7 @@ bool AArsenal::FireStorms(const FShot& W)
 	for (int32 i = 0; i < W.Count; ++i)
 	{
 		FStorm S;
-		S.W = W; S.Born = T; S.Until = T + W.Seconds; S.Next = T + 0.25;
+		S.W = W; S.Born = T; S.Until = T + W.Seconds; S.Next = T + FirstPortion(i, W.Count, 0.5f);
 		const float A = i * 2.4f;
 		const FVector Back = -Round->Car()->GetActorForwardVector().GetSafeNormal2D() * 450.f;
 		S.At = CarFlat() + FVector2f(Back.X, Back.Y) + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (i ? 500.f : 0.f);

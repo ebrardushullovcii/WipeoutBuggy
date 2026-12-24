@@ -1126,6 +1126,18 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetComponentTickEnabled(true);
 		});
 
+	AddOpt("QuickHops", TEXT("OPT: A hit that hops on only looks for as many as it needs"),
+		{ { TEXT("As many as it needs"), 1.f }, { TEXT("Everybody close, as before"), 0.f } },
+		[](float V) { AArsenal::bQuickHops = V > 0.5f; });
+
+	AddOpt("HopBalls", TEXT("OPT: Balls that fly from one hit surfer to the next, at most at once"),
+		{ { TEXT("250"), 250.f }, { TEXT("As many as there are hits, as before"), 1000000.f }, { TEXT("100"), 100.f } },
+		[](float V) { AArsenal::MostHopBalls = FMath::RoundToInt(V); });
+
+	AddOpt("StormTurns", TEXT("OPT: Tornadoes hit one after the other"),
+		{ { TEXT("Take turns"), 1.f }, { TEXT("All in the same picture, as before"), 0.f } },
+		[](float V) { AArsenal::bStormTurns = V > 0.5f; });
+
 	AddOpt("CullScenery", TEXT("OPT: Cull tiny far scenery & ground-cover shadows"),
 		{ { TEXT("Cull & drop small plant shadows"), 1.f }, { TEXT("Map defaults, as before"), 0.f } },
 		[SetSceneryCullNow](float V) { SetSceneryCullNow(V > 0.5f); });

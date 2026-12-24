@@ -139,6 +139,7 @@ namespace SpeedTestLocal
 		if (Names.IsEmpty() || Names.Equals(TEXT("all"), ESearchCase::IgnoreCase)) { AddGroup("all"); return Out; }
 		if (Names.Equals(TEXT("crowds"), ESearchCase::IgnoreCase)) { AddGroup("crowds"); return Out; }
 		if (Names.Equals(TEXT("maps"), ESearchCase::IgnoreCase)) { AddGroup("maps"); return Out; }
+		if (Names.Equals(TEXT("packed"), ESearchCase::IgnoreCase)) { AddGroup("packed"); return Out; }
 		if (Names.Equals(TEXT("races"), ESearchCase::IgnoreCase)) { AddGroup("races"); return Out; }
 		if (Names.Equals(TEXT("everything"), ESearchCase::IgnoreCase))
 		{
@@ -153,6 +154,7 @@ namespace SpeedTestLocal
 			if (Trimmed.Equals(TEXT("all"), ESearchCase::IgnoreCase)) AddGroup("all");
 			else if (Trimmed.Equals(TEXT("crowds"), ESearchCase::IgnoreCase)) AddGroup("crowds");
 			else if (Trimmed.Equals(TEXT("maps"), ESearchCase::IgnoreCase)) AddGroup("maps");
+			else if (Trimmed.Equals(TEXT("packed"), ESearchCase::IgnoreCase)) AddGroup("packed");
 			else if (Trimmed.Equals(TEXT("races"), ESearchCase::IgnoreCase)) AddGroup("races");
 			else if (FindScene(FName(*Trimmed))) Out.AddUnique(FName(*Trimmed));
 			else FSpeedCount::AddToPlan(Trimmed, Out);
@@ -253,6 +255,13 @@ const TArray<ASpeedTest::FSceneInfo>& ASpeedTest::Scenes()
 		{ "crowd_700",           TEXT("700 surfers and 45 towers"),                                    "Redwater",          202, "redwater_wave", 700,  "crowds",  45, "SharkRider", false },
 		{ "crowd_1000",          TEXT("1,000 surfers and 45 towers"),                                  "Redwater",          202, "redwater_wave", 1000, "crowds",  45, "SharkRider", false },
 		{ "crowd_1500",          TEXT("1,500 surfers and 45 towers"),                                  "Redwater",          202, "redwater_wave", 1500, "crowds",  45, "SharkRider", false },
+
+		// ---- The same late coast wave with more and more surfers right around the car ("packed"): shows what grows faster than their number
+		{ "packed_0",            TEXT("Late coast wave (614 surfers), nobody at the car"),              "Coast",             101, "packed",        614,  "packed",  30, NAME_None,    false },
+		{ "packed_100",          TEXT("Late coast wave (614 surfers), 100 around the car"),             "Coast",             101, "packed",        614,  "packed",  30, NAME_None,    false },
+		{ "packed_200",          TEXT("Late coast wave (614 surfers), 200 around the car"),             "Coast",             101, "packed",        614,  "packed",  30, NAME_None,    false },
+		{ "packed_200_chain",    TEXT("Late coast wave (614 surfers), 200 around the car, Chain reaction"), "Coast",         101, "packed",        614,  "packed",  30, NAME_None,    false },
+		{ "packed_400",          TEXT("Late coast wave (614 surfers), 400 around the car"),             "Coast",             101, "packed",        614,  "packed",  30, NAME_None,    false },
 
 		// ---- Opt-in worst-case tower stress scene: all 14 merged towers + 45 finished normal towers and 700 surfers
 		{ "merged_14",           TEXT("45 towers and all 14 merged towers (700 surfers)"),             "Redwater",          606, "redwater_wave", 700,  "optin",   45, "SharkRider", false },
@@ -1418,13 +1427,13 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 		for (const FName E : { FName("MoreAtOnce"), FName("BiggerArea"), FName("FasterFiring"), FName("LongerLasting"), FName("Bounce"), FName("ChainReaction") })
 			Load.Give(E, 3);
 	}
-	else if (Scene.Like == "endgame")
+	else if (Scene.Like == "endgame" || Scene.Like == "packed")
 	{
-		BuildFinishedTowers(Scene.Towers, Tank, false, 5);
+		BuildFinishedTowers(Scene.Towers, Tank, false, Scene.Like == "packed" ? 0 : 5);
 		for (const FName W : { FName("Tsunami"), FName("Pinball"), FName("StormGrid"), FName("GhostArmy"), FName("MeteorShower"), FName("Sharknado") })
 			Load.Give(W, 1);
 		for (const FName E : { FName("MoreAtOnce"), FName("BiggerArea"), FName("FasterFiring"), FName("LongerLasting"), FName("Bounce"), FName("ChainReaction") })
-			Load.Give(E, 3);
+			if (E != "ChainReaction" || Scene.Like != "packed" || Scene.Name == "packed_200_chain") Load.Give(E, 3);
 	}
 	else
 	{
@@ -1559,6 +1568,7 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 	Measure = Session.MeasureSeconds;
 	if (Session.bExitWhenDone && FSpeedSwitches::StartCompare(Scene.Name.ToString())) Measure = FSpeedSwitches::CompareSeconds();
 	CrowdMoveSum = CrowdDrawSum = 0.0;
+	PackedSum = 0.0; PackedCount = 0;
 	SwapSum = DrawCallsSum = TrisSum = 0.0;
 	InstUploadSum = PoolsChangedSum = ProxyRebuildSum = SurfersSeenSum = 0.0;
 	Costs.Reset(); Costs.Reserve(3000);
@@ -1581,6 +1591,7 @@ void ASpeedTest::TopUpCrowd(const FSceneInfo& Scene)
 	if (FSpeedCount::IsItem(Scene.Name)) { FSpeedCount::TopUp(Scene, *Round, Dice, SpawnCounter, Clock); return; }
 
 	const int32 Target = Scene.Surfers;
+	if (Scene.Like == "packed") { PackAroundCar(Scene); return; }
 
 	if (!Round->Crowd()->Boss())
 	{
@@ -1620,6 +1631,40 @@ void ASpeedTest::TopUpCrowd(const FSceneInfo& Scene)
 		}
 		Round->Crowd()->Spawn(Enemy, Road, Along, Dice.FRandRange(-450.f, 450.f), HealthScale, 1.f);
 	}
+}
+
+void ASpeedTest::PackAroundCar(const FSceneInfo& Scene)
+{
+	constexpr float Close = 1500.f; // as far as they look for the car
+	ACrowd& C = *Round->Crowd();
+	const TArray<FRoad>& Ways = Round->Map().Roads;
+	const FVector CarAt = Car->GetActorLocation();
+	const FVector2f Me(CarAt.X, CarAt.Y);
+	const int32 Wanted = FCString::Atoi(*Scene.Name.ToString().RightChop(7));
+	int32 Here = 0;
+	for (const FSurfer& S : C.Surfers) Here += !S.bDead && FVector2f::DistSquared(S.Flat(), Me) < Close * Close;
+	const auto Pack = [&](FSurfer& S)
+	{
+		const float A = Dice.FRandRange(0.f, 2.f * PI);
+		const FVector2f At = Me + FVector2f(FMath::Cos(A), FMath::Sin(A)) * Dice.FRandRange(500.f, Close - 100.f);
+		S.Pos = S.Was = FVector(At.X, At.Y, C.Ground(At, CarAt.Z + 300.f) + S.Lift);
+		S.AngryUntil = C.Clock() + 1000.;
+		++Here;
+	};
+	for (int32 i = C.Alive(); i < Scene.Surfers; ++i)
+	{
+		const int32 Idx = SpawnCounter++, Road = Idx % Ways.Num();
+		const bool bPack = Here < Wanted;
+		FSurfer& S = C.Spawn(SpeedTestLocal::PickEnemy("coast_wave", Idx), Road, Ways[Road].Length() * Dice.FRandRange(0.1f, 0.6f), Dice.FRandRange(-450.f, 450.f), 5000.f, 1.f); // nobody dies, or the refilling would cover the map with thousands of beaten ones
+		if (bPack) Pack(S);
+	}
+	// The car drives, so whoever falls behind is put in front of it again.
+	for (FSurfer& S : C.Surfers)
+	{
+		if (Here >= Wanted) break;
+		if (!S.bDead && !S.Info->bBoss && FVector2f::DistSquared(S.Flat(), Me) >= Close * Close) Pack(S);
+	}
+	PackedSum += Here; ++PackedCount;
 }
 
 void ASpeedTest::DriveLoop(const FSceneInfo& Scene, float Dt)
@@ -1958,6 +2003,7 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 	const double Inv = 1.0 / FMath::Max(Res.Frames, 1);
 	Res.SwapAvgMs = float(SwapSum * Inv);
 	Res.CrowdMoveMs = float(CrowdMoveSum * Inv);
+	if (PackedCount > 0) UE_LOG(LogTemp, Display, TEXT("SpeedTest: %.0f surfers within 15 m of the car on average"), PackedSum / PackedCount);
 	Res.CrowdDrawMs = float(CrowdDrawSum * Inv);
 	Res.DrawCallsAvg = float(DrawCallsSum * Inv);
 	Res.TrisAvg = float(TrisSum * Inv);

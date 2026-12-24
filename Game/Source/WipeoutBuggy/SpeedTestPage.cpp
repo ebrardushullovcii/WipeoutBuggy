@@ -55,6 +55,9 @@ namespace SpeedTestPage
 		P.Action(TEXT("Run the 4 crowds, 400 to 1,500 surfers"),
 			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("crowds")); },
 			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
+		P.Action(TEXT("Run the late wave with 0 to 400 surfers around the car"),
+			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("packed")); },
+			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
 
 		P.Action(TEXT("Run end of round (650 surfers, 45 towers, 6 super weapons, Dustin)"),
 			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("endgame")); },

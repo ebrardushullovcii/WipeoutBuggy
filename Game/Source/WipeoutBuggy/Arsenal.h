@@ -100,6 +100,14 @@ public:
 	TArray<FString> PartLabels() const;
 
 	// ---- from the F1 menu
+	/** Hits that hop on look for as many as they need, not for everybody close. The same ones get hit. */
+	static inline bool bQuickHops = true;
+	/** No more little balls fly from one surfer to the next than this at once. In a thick crowd there were up to 6,000, three balls each. The hits stay. */
+	static inline int32 MostHopBalls = 250;
+	/** Several tornadoes hit one after the other within their half second, not all in the same picture. */
+	static inline bool bStormTurns = true;
+	/** Seconds until the first hit of tornado i of Count. With one alone, or all together, that's half a portion. */
+	static float FirstPortion(int32 i, int32 Count, float Portion) { return Portion * (bStormTurns ? (i + 0.5f) / FMath::Max(Count, 1) : 0.5f); }
 	static inline float DamageScale = 1.f, ShakeScale = 1.f, RateScale = 1.f;
 	/** Every weapon picks its targets its own way. Off: whoever happens to be in reach, as it used to be. */
 	static inline bool bTastes = true;
