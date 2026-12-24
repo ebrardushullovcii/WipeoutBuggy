@@ -3,7 +3,7 @@
 
 def make_items():
     src = os.path.join(CACHE, 'items', 'baked'); dest = '/Game/Art/Props'; parts = '/Game/Art/Parts/items'; mats = {}
-    kinds = prop_materials(texture(os.path.join(src, 'items.exr'), dest, 'data'), 'M_Item')
+    kinds = prop_materials(texture(os.path.join(src, 'items.exr'), dest, 'data'), 'M_Item', (40, 60))  # the springboard sits behind the car, close to the camera, and must not dissolve there
     for name, s in json.load(open(os.path.join(src, 'materials.json'))).items():
         mi = fresh('MI_T_' + clean(name), dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, kinds['M_PropGlass' if s['see'] else 'M_Prop'])
         file = lambda k: next(p for p in (os.path.join(src, 'pictures', s[k] + e) for e in ('.png', '.jpg')) if os.path.exists(p))
