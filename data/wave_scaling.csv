@@ -94,18 +94,33 @@ D27,Dam,27,4,18.84,1.785,0.11,1,0,Everything at once
 D28,Dam,28,4,33.82,2.11,0.11,1,0,"Everything at once, again"
 D29,Dam,29,4,36.59,1.997,0.12,2,0,Nobody stayed at home
 D30,Dam,30,4,39.59,1.89,0.12,2,0,Final boss
-S01,Ship,1,1,0.38,0.433,0.3,1,0,All aboard. One gangway
-S02,Ship,2,1,0.46,0.433,0.3,1,0,More passengers without a ticket
-S03,Ship,3,1,0.85,0.65,0.35,1,0,First tower breakers
-S04,Ship,4,2,1.35,0.867,0.45,2,0,A second gangway. Nobody checks tickets there either
-S05,Ship,5,2,2.2,1.35,0.6,1,0,Nine kids in one captain's coat
-S06,Ship,6,2,2.6,1.4,0.6,2,0,First kite surfers
-S07,Ship,7,3,2.9,1.46,0.6,2,0,A third gangway and the first car hunters
-S08,Ship,8,3,3,1.5,0.6,2,0,Halfway boss. He takes a gangway for a diving board
-S09,Ship,9,3,5,1.56,0.6,2,0,Something white on the horizon. It gets bigger
-S10,Ship,10,3,7,1.62,0.6,3,0,The Ice Cube. We are unsinkable
-S11,Ship,11,4,9.5,1.68,0.6,2,0,A calmer moment and the fourth gangway
-S12,Ship,12,4,13,1.74,0.6,2,0,The buffet is open
-S13,Ship,13,4,17,1.8,0.6,2,0,Napkins in the sky
-S14,Ship,14,4,22,1.86,0.6,3,0,Everybody on deck
-S15,Ship,15,4,27,1.95,0.6,3,0,The kite captain finally has a ship
+S01,Ship,1,1,0.433,0.216,1.53,1,0,All aboard. One gangway
+S02,Ship,2,1,0.433,0.216,1.53,0,0,Even more without a ticket
+S03,Ship,3,1,0.4745,0.216,1.74,0,0,More passengers without a ticket
+S04,Ship,4,1,0.52,0.216,1.74,1,0,The gangway bends a little
+S05,Ship,5,1,0.6576,0.2902,1.85,0,0,First tower breakers
+S06,Ship,6,1,0.8316,0.39,1.85,1,0,The captain asks for tickets. Nobody has one
+S07,Ship,7,2,0.9286,0.5035,1.85,0,0,A second gangway. Nobody checks tickets there either
+S08,Ship,8,2,1.037,0.65,1.85,1,0,"Two gangways, twice the noise"
+S09,Ship,9,2,1.374,0.8683,1.70,0,0,Nine kids in one captain's coat
+S10,Ship,10,2,1.82,1.16,1.70,1,0,And ten more under the coat
+S11,Ship,11,2,2.383,1.288,0.89,0,0,First kite surfers
+S12,Ship,12,2,3.12,1.43,0.89,1,0,The wind is on their side
+S13,Ship,13,3,3.342,1.46,1.19,0,0,A third gangway and the first car hunters
+S14,Ship,14,3,3.58,1.49,1.19,1,0,They found your car
+S15,Ship,15,3,3.859,1.525,0.97,1,0,Passengers make room on the gangway
+S16,Ship,16,3,4.16,1.56,0.97,0,0,Halfway boss. He takes a gangway for a diving board
+S17,Ship,17,3,4.751,1.514,0.70,1,0,Something white on the horizon. It gets bigger
+S18,Ship,18,3,5.426,1.47,0.70,1,0,It is really close now
+S19,Ship,19,3,5.662,1.455,0.62,1,0,The Ice Cube. We are unsinkable
+S20,Ship,20,3,5.908,1.44,0.62,1,0,"The ice cube, from close up"
+S21,Ship,21,4,7.498,1.508,0.45,1,0,A calmer moment and the fourth gangway
+S22,Ship,22,4,9.515,1.58,0.45,1,0,No more calm moment
+S23,Ship,23,4,13.5,1.764,0.27,1,0,The buffet is open
+S24,Ship,24,4,19.15,1.97,0.27,1,0,They went back for seconds
+S25,Ship,25,4,17.03,1.781,0.14,1,0,Napkins in the sky
+S26,Ship,26,4,15.15,1.61,0.14,1,0,The napkins come down again
+S27,Ship,27,4,27.38,1.891,0.12,1,0,Everybody on deck
+S28,Ship,28,4,49.48,2.22,0.12,1,0,The deck is full. They keep coming
+S29,Ship,29,4,56.36,2.149,0.12,2,0,The band plays on
+S30,Ship,30,4,64.2,2.08,0.12,2,0,The kite captain finally has a ship
