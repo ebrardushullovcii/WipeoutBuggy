@@ -193,7 +193,7 @@ private:
 	bool Send(const FVector& From)
 	{
 		if (Buckets.Num() >= 12 || Round().IsOver()) return false;
-		const bool bTank = Round().TankShare() < 0.999f;
+		const bool bTank = Round().TankShare() < 0.999f && Effect(TEXT("TankHealth")) > 0.f; // at 0 in F1 they are all for the car
 		if (bTank ? Given >= Effect(TEXT("MostPerWave")) : Round().CarHealth() >= Round().CarMax()) return false;
 		FBucket B;
 		B.From = From + Skyward(60); B.bTank = bTank;

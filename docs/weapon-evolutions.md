@@ -226,12 +226,15 @@ Don't weaken the ones above three. A merge takes a lot to get, so it should feel
 |---|---:|---:|---:|
 | UFO | 25,890 | 30,622 | ×1.18 |
 | Crab crew | 23,224 | 25,509 | ×1.10 |
-| Flamingo | 28,872 | 30,333 | ×1.05 |
+| Flamingo | 28,774 | 32,790 | ×1.14 |
+| Popcorn cannon | 13,388 | 17,418 | ×1.30 |
+| Squirt gun | 10,546 | 13,382 | ×1.27 |
+| Flip-flops | 17,444 | 21,832 | ×1.25 |
 | Fire trail | 30,299 | 36,121 | ×1.19 |
 
-That's against surfers with 30 times their health, 8 drives each. The fire trail swings by 15% from drive to drive, because it depends on whether the car closes a circle. **Against very tough ones,** with 100 times their health, the UFO and the flamingo do about twice as much as level 5 and the crabs one and a half times. Against weak ones they run out of surfers.
+That's against surfers with 30 times their health, 8 drives each, 3 for the popcorn cannon and the squirt gun. The fire trail swings by 15% from drive to drive, because it depends on whether the car closes a circle. **Against very tough ones,** with 100 times their health, the UFO and the flamingo do about twice as much as level 5 and the crabs one and a half times. Against weak ones they run out of surfers.
 
-**The steady weapons look bigger, but stay off:** flip-flops, the drive-in's popcorn flip-flops and both jets of the fire brigade have a trail of light, so you see whom they hit. The giant pair of Sole Mates is twice as big and claps every 3 seconds. `Ready` is still `False` for these three weapons and their two merges.
+**The steady weapons are in the game, too:** the popcorn cannon, the squirt gun and the flip-flop launcher, with Movie Night, Fire Drill, Sole Mates and their merges, the drive-in and the fire brigade. The owner hasn't seen them yet, and `Ready` in `weapons`, `weapon_evolutions` and `super_weapons` switches each of them off again. To see whom they hit, flip-flops, the drive-in's popcorn flip-flops and both jets of the fire brigade have a trail of light. The giant pair of Sole Mates is twice as big and claps every 3 seconds. In the same drives the drive-in does 46,607 and the fire brigade 26,879. Other merges are between 13,798 (crab bombers) and 73,353 (dance floor).
 
 ![Sole Mates, the fire brigade, the drive-in and the popcorn cannon](weapon-evolutions/steady-weapons.jpg)
 

@@ -1,8 +1,8 @@
-Name,DisplayName,OpensMap,Art,RivalPace,WonText,LostText
-SaltRush,Salt Rush,Redwater,race-coast/race-coast.blend,1,You reached Redwater first. The canyon is yours.,The Tank Chasers got to Redwater first. Beat them next time.
-PipeDream,Pipe Dream,Dam,race-canyon/race-canyon.blend,1,You reached the giant dam first. So that's where all the water went.,The Tank Chasers got to the dam first and jumped in. Beat them next time.
-DownTheDrain,Down the Drain,Ship,race-drain/race-drain.blend,1,You caught the finish line and got on board first. Nobody checked your ticket.,The Tank Chasers got on board first and took all the deck chairs. Beat them next time.
-AbandonShip,Abandon Ship,Corn,race-ship/race-ship.blend,1,You reached the corn field first. The ship can lean on its own now.,The Tank Chasers got off the ship first. Beat them next time.
-ShortCut,Short Cut,Airport,race-corn/race-corn-look.blend,1,You reached the airport first. The hole in the fence is yours to keep.,The Tank Chasers got to the airport first. They thank you for the road. Beat them next time.
-FinalBoardingCall,Final Boarding Call,Ski,race-airport/race-airport.blend,1,You caught the plane. It goes to the wrong place.,"You got on, but not first. Catch it faster next time."
-BlackRun,Black Run,Moon,race-black-run/race-black-run.blend,1,You reached the moon first. It looked closer from the ski valley.,The Tank Chasers got to the moon first. Beat them next time.
+Name,DisplayName,OpensMap,Art,RivalPace,RivalWait,WonText,LostText
+SaltRush,Salt Rush,Redwater,race-coast/race-coast.blend,1.12,1,You reached Redwater first. The canyon is yours.,The Tank Chasers got to Redwater first. Beat them next time.
+PipeDream,Pipe Dream,Dam,race-canyon/race-canyon.blend,1,1,You reached the giant dam first. So that's where all the water went.,The Tank Chasers got to the dam first and jumped in. Beat them next time.
+DownTheDrain,Down the Drain,Ship,race-drain/race-drain.blend,1.55,0.5,You caught the finish line and got on board first. Nobody checked your ticket.,The Tank Chasers got on board first and took all the deck chairs. Beat them next time.
+AbandonShip,Abandon Ship,Corn,race-ship/race-ship.blend,1.03,0.5,You reached the corn field first. The ship can lean on its own now.,The Tank Chasers got off the ship first. Beat them next time.
+ShortCut,Short Cut,Airport,race-corn/race-corn-look.blend,1.19,0.5,You reached the airport first. The hole in the fence is yours to keep.,The Tank Chasers got to the airport first. They thank you for the road. Beat them next time.
+FinalBoardingCall,Final Boarding Call,Ski,race-airport/race-airport.blend,1.15,0.5,You caught the plane. It goes to the wrong place.,"You got on, but not first. Catch it faster next time."
+BlackRun,Black Run,Moon,race-black-run/race-black-run.blend,1.35,0.5,You reached the moon first. It looked closer from the ski valley.,The Tank Chasers got to the moon first. Beat them next time.

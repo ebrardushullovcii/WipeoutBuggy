@@ -171,7 +171,7 @@ void AMenuTest::Fill()
 			{ TEXT("landed"), 4.f, [this] { ACrowd::FreeShare = 1.f; Then([this] { Round->SetBuilding(false); Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Round->LandSurfers(100); }); }, [this] { return Round->Crowd()->Alive() >= 90; } },
 			{ TEXT("on_the_way"), 22.f, [] {}, [this] { int32 N = 0; for (const FSurfer& S : Round->Crowd()->Surfers) N += !S.bDead && S.Mood == ESurferMood::Roam; UE_LOG(LogTemp, Display, TEXT("MENU: %d are off the road"), N); return N > 20; } },
 			{ TEXT("counts"), 1.2f, [this] { Round->SetBuilding(true); }, [this] { return Round->IsBuilding(); } },
-			{ TEXT("over"), .5f, [this] { ACrowd::FreeShare = 0.f; ACrowd::bCalmStart = true; ACrowd::Detour = 1.7f; Round->SetBuilding(false); }, nullptr, false } };
+			{ TEXT("over"), .5f, [this] { ACrowd::FreeShare = -1.f; ACrowd::bCalmStart = true; ACrowd::Detour = 1.7f; Round->SetBuilding(false); }, nullptr, false } };
 		return;
 	}
 	if (Name == TEXT("items"))

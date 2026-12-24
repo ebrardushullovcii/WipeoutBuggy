@@ -123,7 +123,7 @@ def mix(group, n, th):
 def orders(m, seed):
     """The mix as the harness understands it."""
     s = SPLIT[m["split"]]
-    p = {"weapons": 4, "careless": 0, **{k: m[k] for k in ("skill", "towers", "full", "per_wave", "place", "next", "order", "cards", "hold_at", "hold_near", "wants", "paths")}, "spots": m.get("spots", {}), "at_most": m.get("at_most", {}), "lean": m.get("lean", 0), **({"second": m["second"]} if "second" in m else {}), **{k: s[k] for k in ("fight", "chests", "stars", "keep_away")}}
+    p = {"to_crowd": float(os.environ.get("MIX_CROWD", 0)), "weapons": 4, "careless": 0, **{k: m[k] for k in ("skill", "towers", "full", "per_wave", "place", "next", "order", "cards", "hold_at", "hold_near", "wants", "paths")}, "spots": m.get("spots", {}), "at_most": m.get("at_most", {}), "lean": m.get("lean", 0), **({"second": m["second"]} if "second" in m else {}), **{k: s[k] for k in ("fight", "chests", "stars", "keep_away")}}
     p["towers"] = min(p["towers"], s.get("towers", 99))
     p["full"] = max(1, min(p["full"], (p["towers"] + 1) // 2 if m["order"] == "half" else p["towers"]))
     # Every round of a mix has its own small tastes, but no strong ones.
@@ -232,7 +232,7 @@ def short(r, prices):
     earned = {}
     for s in r.get("stands", []):
         earned.setdefault(s["kind"], []).append(s["earned"])
-    keep = {k: r.get(k) for k in ("result", "wave", "seconds", "tank", "least_car", "kills", "xp_earned", "xp_left", "repairs", "chests", "speed", "damage_by", "tower_damage_by", "tank_lost_by", "car_lost_by", "towers", "carries", "supers", "car_beat", "notes", "took", "stands")}
+    keep = {k: r.get(k) for k in ("result", "wave", "seconds", "tank", "around", "car_damage", "tower_damage", "least_car", "kills", "xp_earned", "xp_left", "repairs", "chests", "speed", "damage_by", "tower_damage_by", "tank_lost_by", "car_lost_by", "towers", "carries", "supers", "car_beat", "notes", "took", "stands")}
     return {**keep, "won": r.get("result") == "won", "stood": (r.get("stood") or [[0] * 7])[-1][1:], "by_wave": [x[:3] for x in r.get("stood", [])], "lost": [[round(w["tank_lost"], 1), round(w["car_lost"]), w["kills"], round(w["seconds"]), w["xp_earned"]] for w in r.get("waves", [])], "car_share": round(r["car_damage"] / whole, 3), "held": held, "work": by_wave(r, prices), "earned": {k: [len(v), round(sum(v))] for k, v in earned.items()}}
 
 

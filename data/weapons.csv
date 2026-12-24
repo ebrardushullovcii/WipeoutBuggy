@@ -26,9 +26,9 @@ SunscreenSlick,Sunscreen slick,Weapon,True,Trail,Always,0,Seconds,1,0.2,Surfers 
 BubbleBlower,Bubble blower,Weapon,True,Pick,Always,1,Damage,0.3,0,Floats surfers away and drops them
 WhaleDrop,Whale drop,Weapon,True,Bomb,Always,0.3,None,0,0,A whale jumps over the crowd
 InflatableFlamingo,Inflatable flamingo,Weapon,True,Pick,Always,1,Damage,0.35,0,Circles the car on a long rope and knocks everyone over
-PopcornCannon,Popcorn cannon,Weapon,False,Spray,Always,1,Damage,0.35,0,Sprays kernels at the closest surfer and they pop into popcorn
-SquirtGun,Squirt gun,Weapon,False,Jet,Always,1,Reach,0.4,0,A steady jet at the closest surfer that goes right through
-FlipFlopLauncher,Flip-flop launcher,Weapon,False,Chain,Always,1,Bounces,1,0,Flip-flops slap the closest surfer and hop on to the next
+PopcornCannon,Popcorn cannon,Weapon,True,Spray,Always,1,Damage,0.35,0,Sprays kernels at the closest surfer and they pop into popcorn
+SquirtGun,Squirt gun,Weapon,True,Jet,Always,1,Reach,0.4,0,A steady jet at the closest surfer that goes right through
+FlipFlopLauncher,Flip-flop launcher,Weapon,True,Chain,Always,1,Bounces,1,0,Flip-flops slap the closest surfer and hop on to the next
 Pinball,Pinball,Super,True,Ball,Always,1,Bounces,1,0,Giant balls and boards that never stop bouncing
 FireTornado,Fire tornado,Super,True,Storm,Always,1,Seconds,1,0,Burning tornadoes hunt the crowds
 Sharknado,Sharknado,Super,True,Storm,Always,1,Seconds,1,0,Tornadoes full of sharks
@@ -43,5 +43,5 @@ NuclearDucks,Nuclear ducks,Super,True,Pick,Always,0.5,Reach,0.4,0,Every duck is 
 CrabBombers,Crab bombers,Super,True,Bomb,Always,1,Damage,0.35,0,Seagulls drop crabs on every crowd and bring you the XP
 SlipAndSlide,Slip and slide,Super,True,Trail,Always,0.3,Seconds,1,0.2,A frozen slide behind you that nobody can stand on
 FlamingoBlender,Flamingo blender,Super,True,Ring,Always,1,Damage,0.35,0.15,Spinning flamingos shred everyone around you
-DriveIn,Drive-in,Super,False,Chain,Always,1,Bounces,1,0.15,Popcorn flip-flops pop on everyone and the crowd stops for a film
-FireBrigade,Fire brigade,Super,False,Jet,Always,1,Reach,0.4,0,Water and fire hit together and leave clouds of steam
+DriveIn,Drive-in,Super,True,Chain,Always,1,Bounces,1,0.15,Popcorn flip-flops pop on everyone and the crowd stops for a film
+FireBrigade,Fire brigade,Super,True,Jet,Always,1,Reach,0.4,0,Water and fire hit together and leave clouds of steam

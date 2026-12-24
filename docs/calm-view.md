@@ -124,7 +124,7 @@ The picture can be covered more than once, so it can be more than 100%. A surfer
 
 A look at every weapon alone, with how much of the picture it takes, showed two weak spots. Crabs, ghost cars, UFOs, bubbles and others were so tiny at level 1 that nobody found them in a crowd, because the calm view shrank what was small already. And some mini evolutions showed less than level 5 did.
 
-- **Nothing small shrinks below 70%.** Crabs, ghost cars, UFOs, boomerangs, coconuts, beach balls and the personal wave are at least 70% as big at level 1 as at level 5, seagulls 56% and bubbles 91%. They grow a bit with every level. It's `ViewSmallest` in [rules.csv](../data/rules.csv), and which weapons it's for is in `WeaponStage.h`. The whale isn't one of them, because he's small on purpose.
+- **Nothing small shrinks below 70%.** Crabs, ghost cars, UFOs, boomerangs, coconuts, beach balls and the personal wave are at least 70% as big at level 1 as at level 5, seagulls 56%, and bubbles, popcorn and flip-flops 91%. They grow a bit with every level. It's `ViewSmallest` in [rules.csv](../data/rules.csv), and which weapons it's for is in `WeaponStage.h`. The whale isn't one of them, because he's small on purpose.
 - **The conga line has a light show.** Every third dancer dances in a spot, and the spot is as wide as the kicks reach. Four coloured lights swing from the bandleader's stage.
 - **The wall of sound has bars of light** in a circle as wide as the beat reaches. They jump up with every beat.
 - **The sticky ball gets fatter** with every surfer on it, up to half as big again, and shows with a ring how far it bursts.
@@ -173,8 +173,6 @@ Beams don't count in this measurement, and for the others the difference is no b
 **Damage is the same,** within luck. The six weapons at levels 1, 5 and as mini evolutions, and the four merges, made 341,875 together before and 350,374 now, in 80 drives before and 80 now. That's 2% more, and nothing that decides about hits has changed.
 
 **Still modest:** the boomerang and coconuts at level 3. Bubbles and UFOs at level 1 are easy to see up close, but still hard to find in a crowd.
-
-**Not switched on yet:** the popcorn cannon, the squirt gun and the flip-flop launcher with their mini evolutions, and their two merges, the drive-in and the fire brigade. They look good now, see [weapon-evolutions.md](weapon-evolutions.md#the-last-ones), but the owner hasn't seen them yet.
 
 ## Try it
 
