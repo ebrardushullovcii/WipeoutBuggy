@@ -118,12 +118,13 @@ def parse_timer_stats(path, num_frames):
 
 
 RENDER_BUCKETS = [
+    ("Visibility & Culling", ("visibility", "occlusion", "cull", "initviews")),
     ("Shadows (VSM/CSM)", ("shadow", "vsm", "virtualshadow", "csm", "projection", "clipmap", "shadowdepth")),
-    ("BasePass & PrePass", ("basepass", "prepass", "depthpass", "nanite", "hzb", "initviews", "visibility")),
+    ("BasePass & PrePass", ("basepass", "prepass", "depthpass", "nanite", "hzb")),
     ("ISM / Scene Proxy Updates", ("updateallprimitive", "sendrender", "sceneproxy", "instancedstatic", "instancestatic", "markrenderstate", "gpusecene", "gpuscene", "primitive", "recreate")),
     ("Water & Translucency", ("water", "singlelayerwater", "translucen", "separate", "fog", "volumetric", "atmosphere", "sky")),
     ("Lighting & Reflections", ("light", "reflection", "ssr", "lumen", "ssao", "ambientocclusion", "ao", "specular", "diffuse")),
-    ("PostProcess & AA/TSR", ("postprocess", "tsr", "taa", "fxaa", "bloom", "tonemap", "vrs", "velocity", "motionblur")),
+    ("PostProcess, TSR & Velocities", ("postprocess", "temporalsuperresolution", "tsr", "taa", "fxaa", "bloom", "tonemap", "vrs", "velocit", "motionblur")),
     ("Slate & HUD", ("slate", "hud", "ui", "widget", "viewport", "backbuffer", "present", "swap")),
     ("Wait & Sync", ("wait", "stall", "flush", "fence", "sync", "idle", "sleep")),
 ]
@@ -293,6 +294,146 @@ def analyze_trace(trace_path, insights_exe, start_time=None, end_time=None, top_
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def analyze_csv(csv_path, top_n=18, slow_count=10):
+    """Analyzes a UE CSV Profiler capture (-SpeedCsv) into the same agent-readable format."""
+    with open(csv_path, "r", encoding="utf-8-sig", errors="replace") as fh:
+        reader = csv.reader(fh)
+        header = next(reader, [])
+        rows = list(reader)
+    if not header or not rows:
+        return {"trace": os.path.abspath(csv_path), "frame_summary": {}, "threads": {}, "slowest_frames": []}
+
+    # Strip trailing metadata/empty rows (UE CSV appends metadata rows at the end)
+    data_rows = []
+    ft_idx = header.index("FrameTime") if "FrameTime" in header else -1
+    for r in rows:
+        if len(r) < len(header) // 2:
+            continue
+        if ft_idx >= 0:
+            try:
+                v = float(r[ft_idx])
+                if v > 0:
+                    data_rows.append(r)
+            except (ValueError, IndexError):
+                continue
+        else:
+            data_rows.append(r)
+
+    n = len(data_rows)
+    if n == 0:
+        return {"trace": os.path.abspath(csv_path), "frame_summary": {}, "threads": {}, "slowest_frames": []}
+
+    col_vals = {}
+    for ci, name in enumerate(header):
+        if not name or name == "EVENTS":
+            continue
+        vals = []
+        ok = True
+        for r in data_rows:
+            if ci >= len(r) or r[ci] == "":
+                vals.append(0.0)
+            else:
+                try:
+                    vals.append(float(r[ci]))
+                except ValueError:
+                    ok = False
+                    break
+        if ok:
+            col_vals[name] = vals
+
+    def metric_list(prefix_match, strip_prefix=None):
+        out = []
+        for col, vals in col_vals.items():
+            if not prefix_match(col):
+                continue
+            avg = sum(vals) / n
+            mx = max(vals)
+            if avg < 0.005 and mx < 0.05:
+                continue
+            label = col[len(strip_prefix):] if (strip_prefix and col.startswith(strip_prefix)) else col
+            out.append({
+                "name": label,
+                "count": n,
+                "incl_total_ms": avg * n,
+                "excl_total_ms": avg * n,
+                "incl_per_frame_ms": round(avg, 3),
+                "excl_per_frame_ms": round(avg, 3),
+                "avg_call_ms": round(avg, 3),
+                "max_ms": round(mx, 2),
+            })
+        out.sort(key=lambda x: -x["excl_per_frame_ms"])
+        return out
+
+    ft = col_vals.get("FrameTime", [])
+    frame_summary = {}
+    if ft:
+        sft = sorted(ft)
+        avg_ms = sum(sft) / len(sft)
+        p99_ms = sft[min(int(len(sft) * 0.99), len(sft) - 1)]
+        frame_summary = {
+            "frames": len(sft),
+            "window_start_s": 0.0,
+            "window_end_s": round(sum(sft) / 1000.0, 2),
+            "avg_ms": round(avg_ms, 2),
+            "avg_fps": round(1000.0 / avg_ms, 1) if avg_ms > 0 else 0.0,
+            "p50_ms": round(sft[len(sft) // 2], 2),
+            "low_1_ms": round(p99_ms, 2),
+            "low_1_fps": round(1000.0 / p99_ms, 1) if p99_ms > 0 else 0.0,
+            "worst_ms": round(sft[-1], 2),
+        }
+
+    gt_timers = metric_list(lambda c: c.startswith("Exclusive/GameThread/"), "Exclusive/GameThread/")
+    rt_timers = metric_list(lambda c: c.startswith("Exclusive/RenderThread/"), "Exclusive/RenderThread/")
+    rhi_timers = metric_list(lambda c: c.startswith("Exclusive/RHIThread/"), "Exclusive/RHIThread/")
+    gpu_timers = metric_list(lambda c: c.startswith("GPU/") and c != "GPU/Total", "GPU/")
+    dc_timers = metric_list(lambda c: c.startswith("DrawCall/"), "DrawCall/")
+    worker_timers = metric_list(lambda c: c.startswith("Exclusive/AllWorkers/"), "Exclusive/AllWorkers/")
+    rhi_counters = metric_list(lambda c: c.startswith("RHI/") or c in ("ShadowCacheUsageMB", "LightCount/UpdatedShadowMaps"), None)
+
+    # Slowest 10 frames from CSV
+    slow_details = []
+    if ft:
+        ranked = sorted(range(n), key=lambda i: -ft[i])[:slow_count]
+        for rank, idx in enumerate(ranked):
+            def top_cols(prefix, strip_p):
+                pairs = []
+                for col, vals in col_vals.items():
+                    if col.startswith(prefix) and col != "GPU/Total":
+                        v = vals[idx]
+                        if v >= 0.08:
+                            pairs.append((v, col[len(strip_p):]))
+                pairs.sort(reverse=True)
+                return [{"timer": nm, "ms": round(val, 2)} for val, nm in pairs[:5]]
+            slow_details.append({
+                "rank": rank + 1,
+                "frame_index": idx,
+                "time_s": round(sum(ft[:idx]) / 1000.0, 2),
+                "frame_ms": round(ft[idx], 2),
+                "top_timers": {
+                    "GameThread": top_cols("Exclusive/GameThread/", "Exclusive/GameThread/"),
+                    "RenderThread": top_cols("Exclusive/RenderThread/", "Exclusive/RenderThread/"),
+                    "RHIThread": top_cols("Exclusive/RHIThread/", "Exclusive/RHIThread/"),
+                    "GPU": top_cols("GPU/", "GPU/"),
+                },
+            })
+
+    return {
+        "trace": os.path.abspath(csv_path),
+        "kind": "csv",
+        "frame_summary": frame_summary,
+        "threads": {
+            "GameThread": {"all_count": len(gt_timers), "top_exclusive": gt_timers[:top_n], "top_inclusive": [], "buckets": []},
+            "RenderThread": {"all_count": len(rt_timers), "top_exclusive": rt_timers[:top_n], "top_inclusive": [], "buckets": bucket_summary(rt_timers)},
+            "RHIThread": {"all_count": len(rhi_timers), "top_exclusive": rhi_timers[:top_n], "top_inclusive": [], "buckets": []},
+            "GPU": {"all_count": len(gpu_timers), "top_exclusive": gpu_timers[:top_n], "top_inclusive": [], "buckets": bucket_summary(gpu_timers)},
+            "AllWorkers": {"all_count": len(worker_timers), "top_exclusive": worker_timers[:top_n], "top_inclusive": [], "buckets": []},
+        },
+        "draw_calls_by_pass": dc_timers[:top_n],
+        "rhi_counters": rhi_counters[:top_n],
+        "slowest_frames": slow_details,
+    }
+
+
 def format_report(data, top_n=15):
     lines = []
     fs = data.get("frame_summary") or {}
@@ -305,7 +446,7 @@ def format_report(data, top_n=15):
         )
     lines.append("")
 
-    for thread_name in ("GameThread", "RenderThread", "RHIThread", "GPU"):
+    for thread_name in ("GameThread", "RenderThread", "RHIThread", "GPU", "AllWorkers"):
         tinfo = data["threads"].get(thread_name, {})
         excl = tinfo.get("top_exclusive", [])[:top_n]
         incl = tinfo.get("top_inclusive", [])[:top_n]
@@ -319,14 +460,15 @@ def format_report(data, top_n=15):
                 f"{t['max_ms']:8.2f} {t['count']:8d}"
             )
         lines.append("")
-        lines.append(f"## {thread_name} — Top Inclusive Timers (ms/frame)")
-        lines.append(f"{'Timer':<48} {'Incl/f':>8} {'Excl/f':>8} {'Max ms':>8} {'Calls':>8}")
-        for t in incl[:min(12, top_n)]:
-            lines.append(
-                f"{t['name'][:48]:<48} {t['incl_per_frame_ms']:8.2f} {t['excl_per_frame_ms']:8.2f} "
-                f"{t['max_ms']:8.2f} {t['count']:8d}"
-            )
-        lines.append("")
+        if incl:
+            lines.append(f"## {thread_name} — Top Inclusive Timers (ms/frame)")
+            lines.append(f"{'Timer':<48} {'Incl/f':>8} {'Excl/f':>8} {'Max ms':>8} {'Calls':>8}")
+            for t in incl[:min(12, top_n)]:
+                lines.append(
+                    f"{t['name'][:48]:<48} {t['incl_per_frame_ms']:8.2f} {t['excl_per_frame_ms']:8.2f} "
+                    f"{t['max_ms']:8.2f} {t['count']:8d}"
+                )
+            lines.append("")
 
         buckets = tinfo.get("buckets") or []
         if buckets:
@@ -337,6 +479,22 @@ def format_report(data, top_n=15):
                     continue
                 lines.append(f"{b['kind']:<28} {b['excl_ms_per_frame']:8.2f}  {', '.join(b['top'])}")
             lines.append("")
+
+    dc_pass = data.get("draw_calls_by_pass") or []
+    if dc_pass:
+        lines.append("## Draw Calls by Pass (avg / max per frame)")
+        lines.append(f"{'Pass':<40} {'Avg DC':>8} {'Max DC':>8}")
+        for d in dc_pass:
+            lines.append(f"{d['name'][:40]:<40} {d['excl_per_frame_ms']:8.1f} {d['max_ms']:8.0f}")
+        lines.append("")
+
+    rcnt = data.get("rhi_counters") or []
+    if rcnt:
+        lines.append("## RHI & Memory Counters (avg / max per frame)")
+        lines.append(f"{'Counter':<40} {'Avg':>12} {'Max':>12}")
+        for d in rcnt:
+            lines.append(f"{d['name'][:40]:<40} {d['excl_per_frame_ms']:12.1f} {d['max_ms']:12.1f}")
+        lines.append("")
 
     slow = data.get("slowest_frames") or []
     if slow:
@@ -364,8 +522,11 @@ def main():
     ap.add_argument("--out", default=None, help="Optional text report output path")
     args = ap.parse_args()
 
-    insights_exe = find_insights(args.insights)
-    data = analyze_trace(args.trace, insights_exe, args.start, args.end, args.top, args.slow)
+    if args.trace.lower().endswith(".csv"):
+        data = analyze_csv(args.trace, args.top, args.slow)
+    else:
+        insights_exe = find_insights(args.insights)
+        data = analyze_trace(args.trace, insights_exe, args.start, args.end, args.top, args.slow)
     report = format_report(data, args.top)
     print(report)
     if args.json:
