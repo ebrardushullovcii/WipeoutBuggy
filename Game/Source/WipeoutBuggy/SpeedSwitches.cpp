@@ -626,7 +626,7 @@ namespace SpeedParts
 		if (!SmartOccRound.IsValid() || SmartOccRound->GetWorld() != World)
 		{
 			SmartOccRound.Reset();
-			for (TActorIterator<ARoundGame> It(World); It; ++It) { SmartOccRound = *It; break; }
+			if (TActorIterator<ARoundGame> It(World); It) SmartOccRound = *It;
 		}
 		const int32 TowerCount = SmartOccRound.IsValid() ? SmartOccRound->AllTowers().Num() : 0;
 
