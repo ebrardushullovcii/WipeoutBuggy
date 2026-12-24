@@ -21,7 +21,7 @@ One sticker for each of the fifteen reactions in [endless mode](../../docs/endle
 
 | File in `icons` | Mix | What you see |
 |---|---|---|
-| `popsicle` | Wet + cold | Frozen into an ice pop. Someone has already had two bites |
+| `popsicle` | Wet + cold | The game's own [ice pop](../endless/ice-pop), Tropical flavour, with a bigger face and a shorter stick. Someone has already taken a bite |
 | `geyser` | Wet + hot | Sitting on top of the steam, legs in the air |
 | `conga-shock` | Wet + zappy | Three in a line, and the shock hops from head to head |
 | `bubble-trouble` | Wet + floaty | A nice big bubble, and a sea urchin |
@@ -44,17 +44,17 @@ One sticker for each of the fifteen reactions in [endless mode](../../docs/endle
 - **In the album.** Not decided yet. The album has 24 places for super weapons and merged towers. Suggestion: a page of its own that fills up the first time each reaction happens.
 - **F1 menu, Endless page:** "Set off a reaction on the surfers ahead" should show the sticker too, so all fifteen can be checked without playing for them.
 - File names are the reactions' names in small letters with dashes.
-- `../icons/source/to_screens.py` doesn't know this folder yet. Add `'reaction-stickers/icons'` to its list when the screens need them.
+- `../icons/source/to_screens.py` copies them into the screens' pictures, so they come in with the next import of the round.
 
 ## Weak spots
 
 - At 58 px the disc and the big shape carry it. The faces don't, and Conga Shock and Magnetic Personality are the busiest.
 - The surfers are the six from the coast, on every map.
-- Popsicle was drawn before the ice pop's 3D model was finished, so check that the two match.
+- Popsicle always shows the Tropical flavour, also when the pop in the game is Melon or Lagoon.
 
 ## Make them again
 
-Needs Python with `bpy` 5.3.1, Pillow and NumPy. The surfers, the building kit and the light come from the sibling folders, which are only read.
+Needs Python with `bpy` 5.3.1, Pillow and NumPy. The surfers, the ice pop, the building kit and the light come from the sibling folders, which are only read.
 
 ```sh
 cd source

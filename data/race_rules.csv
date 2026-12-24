@@ -1,0 +1,49 @@
+Name,Value,Unit,What
+CountSeconds,3,seconds,Lights before the start
+StartWindow,0.35,seconds,Press gas within this long before GO for a flying start
+StartBoost,0.35,share,Boost for a flying start
+CarHealth,100,health,The player's life ring. At zero the car wipes out and comes back with a full ring
+MercySeconds,1.6,seconds,After a hit nothing else can hurt you for this long
+WipeoutSeconds,2.2,seconds,From a wipeout to being back on the road
+RespawnSpeed,15,m/s,Speed after being put back on the road
+FallSeconds,0.55,seconds,From falling off to being back on the road
+RamMinSpeed,3,m/s,Slower bumps are just bumps
+RamPush,0.75,share,Sideways speed given per m/s of a ram after counting both weights
+RamSpin,6.5,m/s,A shove this hard spins the other one out
+BoostRam,1.5,times,Ramming while boosting hits this much harder
+HitBoost,0.15,share,Boost for landing a hit
+BoxBoost,0.08,share,Boost from every item box
+BoxSeconds,4,seconds,Until an item box comes back
+BridgeWarn,0.2,seconds,The bridge creaks before it falls
+BridgeFall,0.55,seconds,How long it falls
+BridgeDamage,35,health,
+BridgeReach,4.4,m,Half the length of road it hits
+SpeedAhead,0.95,share,Rivals ahead of the player drive at most this share of the player's own usual speed
+SpeedFarAhead,0.78,share,And this share once they're EaseMetres ahead
+SpeedBehind,1.5,share,Rivals behind the player get up to this share of the player's usual speed
+CatchUpMetres,90,m,Rivals this far behind get all of SpeedBehind. Closer ones get less
+EaseMetres,40,m,Rivals this far ahead are down to SpeedFarAhead
+LostMetres,160,m,Rivals this far ahead stop waiting: the player lost more than a crash costs
+SpeedChange,3.5,m/s²,How quickly a rival's top speed may change. Low hides the help
+PaceSeconds,5,seconds,The player's usual speed is measured over about this long. Crashes and stops don't count
+PaceTrouble,0.78,share,What the rivals go by while the player lies on the ground or stands still
+PaceLeast,0.6,share,The usual speed never counts as less than this share of the car's top speed
+LastStretch,0.3,share,Over this last part of the race the catching up fades away
+Aggression,1,times,How often rivals go after the player. 0 is never
+HuntAtOnce,2,rivals,At most this many go after the player at the same time
+HuntFrom,6,seconds,Nobody goes after the player this soon after the start
+HuntWarn,0.55,seconds,How long an attack can be seen coming
+HuntGap,0.9,seconds,Between the start of one attack and the next
+HuntRest,3,seconds,Until the same rival attacks again
+HuntBreak,4,seconds,Nobody attacks for this long after the player was hit or put back on the road
+HuntCarTop,21,m/s,Against a car with a lower top speed than this they attack less often and leave longer breaks
+HuntPower,1.1,times,A ram on purpose hits the player this much harder
+LevelPace,0.74,times,Top speed of the rivals next to your car wherever they drive at their own pace: on the last stretch and in races without a player
+GiveUpSeconds,40,seconds,The race ends this long after the first one finishes
+TubSeconds,3.7,seconds,Pipe Dream's bathtub launches this long before the first car reaches the jump over the leak
+TubMetresLeast,55,m,Pipe Dream's bathtub: but never later than this far before the jump
+TubMetresMost,95,m,Pipe Dream's bathtub: and never earlier than this
+FirsSneakMetres,132,m,Pipe Dream's firs start to tiptoe when the first car on the road is this close
+FirsFreezeMetres,64,m,Pipe Dream's firs freeze from here on
+FirsPanicMetres,37,m,Pipe Dream's firs run away from here on
+TollWakeSeconds,2.1,seconds,The guard at Pipe Dream's toll booth wakes up this long before the first car reaches his paper barrier

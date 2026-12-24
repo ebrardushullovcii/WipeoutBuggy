@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "round": {
+  "map": "Redwater",
+  "difficulty": "Medium",
+  "car": "ShoppingCart",
+  "driver": "NanaNitro",
+  "wave": 0,
+  "moment": {
+   "what": "spot 9, express ferry",
+   "after": 1,
+   "fights": false,
+   "car": {
+    "x": -18866,
+    "y": -2486,
+    "z": 952,
+    "yaw": 8.1,
+    "speed": 4.8
+   }
+  }
+ }
+}

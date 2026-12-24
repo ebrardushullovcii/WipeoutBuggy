@@ -1,12 +1,15 @@
 #include "Birds.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "FrameCost.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
+#include "MovingWater.h"
 #include "Sea.h"
 
 namespace
@@ -85,7 +88,7 @@ void ABirds::FindPerches()
 {
 	const FCollisionObjectQueryParams Fixed(ECC_WorldStatic);
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdPerch), true);
-	const float Level = Sea ? Sea->GetActorLocation().Z : 0.f;
+	const float Level = Began = Sea ? Sea->GetActorLocation().Z : 0.f;
 	FBox Land(ForceInit);
 
 	// ---- Tops of roofs, posts, ships and floats
@@ -96,16 +99,17 @@ void ABirds::FindPerches()
 		bool bSeat = false;
 		for (const TCHAR* S : Seats) bSeat |= Name.StartsWith(S);
 		if (!bSeat) return;
+		const bool bSways = AMovingWater::Floats(Name);
 		const FBox Box = Mesh->GetBoundingBox().TransformBy(At);
 		Land += Box;
 		const bool bSmall = Box.GetSize().Size2D() < 250.f || !bSolid;
 		// Thin things: only now and then, right on top. Big ones: a few tries over the roof.
-		if (bSmall) { if (Dice.FRand() < .3f) Perches.Add({ FVector(Box.GetCenter().X, Box.GetCenter().Y, Box.Max.Z), 0, false, -1 }); return; }
+		if (bSmall) { if (Dice.FRand() < .3f) Perches.Add({ FVector(Box.GetCenter().X, Box.GetCenter().Y, Box.Max.Z), 0, false, -1, bSways }); return; }
 		for (int32 k = 0; k < 7; ++k)
 		{
 			const FVector P(Dice.FRandRange(Box.Min.X, Box.Max.X), Dice.FRandRange(Box.Min.Y, Box.Max.Y), Box.Max.Z + 60.f);
 			FHitResult Hit;
-			if (GetWorld()->LineTraceSingleByObjectType(Hit, P, P - FVector(0, 0, Box.GetSize().Z * .7f + 60.f), Fixed, Q) && Hit.ImpactNormal.Z > .72f && Hit.ImpactPoint.Z > Level + 120.f) Perches.Add({ Hit.ImpactPoint, 0, false, -1 });
+			if (GetWorld()->LineTraceSingleByObjectType(Hit, P, P - FVector(0, 0, Box.GetSize().Z * .7f + 60.f), Fixed, Q) && Hit.ImpactNormal.Z > .72f && Hit.ImpactPoint.Z > Level + 120.f) Perches.Add({ Hit.ImpactPoint, 0, false, -1, bSways });
 		}
 	};
 	for (TActorIterator<AArtInstances> It(GetWorld()); It; ++It)
@@ -180,6 +184,13 @@ int32 ABirds::CountSitting() const
 	return N;
 }
 
+bool ABirds::Dry(const FPerch& P) const
+{
+	if (!Sea) return true;
+	if (P.bWater || P.bSways) return FMath::Abs(Sea->GetActorLocation().Z - Began) < 20.;
+	return P.At.Z - Feet * SizeUp >= AMovingWater::DryZ;
+}
+
 void ABirds::Leave(FBird& B, const FVector& From)
 {
 	if (B.Perch >= 0) { Perches[B.Perch].By = -1; B.Perch = -1; }
@@ -212,6 +223,8 @@ void ABirds::Fly(FBird& B, const FVector& Want, float Speed, float Agile, float 
 
 void ABirds::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ABirds_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
 	if (Birds.IsEmpty()) return;
 	Dt = FMath::Min(Dt, .05f);
@@ -245,7 +258,7 @@ void ABirds::Tick(float Dt)
 			if (B.Clock > B.Wait && F.Perches.Num())
 			{
 				const int32 P = F.Perches[Dice.RandHelper(F.Perches.Num())];
-				bool bQuiet = Perches[P].By < 0;
+				bool bQuiet = Perches[P].By < 0 && Dry(Perches[P]);
 				for (TActorIterator<APawn> It(GetWorld()); It && bQuiet; ++It) bQuiet = FVector::DistSquared(It->GetActorLocation(), Perches[P].At) > FMath::Square(3200.f);
 				B.Clock = 0.f; B.Wait = 1.5f;
 				if (bQuiet) { B.Mood = EMood::Land; B.Perch = P; Perches[P].By = i; }
@@ -274,7 +287,7 @@ void ABirds::Tick(float Dt)
 			if (Dice.FRand() < Dt * .22f) B.Nod = 1.f;
 			if (Dice.FRand() < Dt * .10f) B.Yaw += Dice.FRandRange(-70.f, 70.f);
 			B.Nod = FMath::Max(B.Nod - Dt * 1.6f, 0.f);
-			if (B.Clock > B.Wait) { Leave(B, B.Pos + Dice.GetUnitVector() * 300.f); B.Vel *= .7f; }
+			if (B.Clock > B.Wait || !Dry(Perches[B.Perch])) { Leave(B, B.Pos + Dice.GetUnitVector() * 300.f); B.Vel *= .7f; }
 			break;
 		case EMood::Burst:
 		{

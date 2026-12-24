@@ -35,7 +35,8 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 ## Playing a map
 
 - Pick a car, a driver, 4 types of tower and 2 kinds of items to bring.
-- You start each wave yourself.
+- Waves come by themselves, one after the other, with a few seconds in between. A setting lets you start each one yourself. See [nonstop-waves.md](nonstop-waves.md).
+- Now and then Dustin the vacuum cleaner stands somewhere beside a road. Touch him and he sucks in all the XP on the map.
 - Surfers start from 1 place at first, growing to 4 as the waves go on. From there, they spread out and come from all sides.
 - There's a boss halfway through and a bigger one on the last wave.
 - **Win:** clear all the waves.
@@ -92,6 +93,14 @@ Decided after research on Vampire Survivors, Megabonk, Bloons and others.
 - **Boomerang surfboard:** flies out and comes back
 - **Laser headlights:** burn everything ahead
 
+### Steady weapons
+
+They always shoot the closest surfer, all the time. Easy to understand, so they're good first weapons. Finished in the cloud, not tested in the game yet.
+
+- **Popcorn cannon:** a handful of kernels, and each pops on a small area
+- **Squirt gun:** a constant jet that goes through everybody in a row
+- **Flip-flop launcher:** a slap that jumps from surfer to surfer
+
 ### Silly weapons
 
 - **Shark pack:** sharks swim through the ground around you
@@ -105,7 +114,7 @@ Decided after research on Vampire Survivors, Megabonk, Bloons and others.
 - **Disco ball:** surfers stop to dance
 - **Sunscreen slick:** surfers slip and slide
 - **Bubble blower:** floats surfers away
-- **Whale drop:** a whale falls from the sky
+- **Whale drop:** a whale jumps from one whirlpool to another
 - **Inflatable flamingo:** pecks everything nearby
 
 ### Picking loot
@@ -155,6 +164,8 @@ Every weapon changes once more at its last level, but only with the right effect
 | Crab bombers | Seagull swarm | Crab crew | Faster firing |
 | Slip and slide | Sunscreen slick | Frost exhaust | Speed is power |
 | Flamingo blender | Inflatable flamingo | Saw wheels | Critical hits |
+| Drive-in | Popcorn cannon | Flip-flop launcher | Chain reaction |
+| Fire Brigade | Squirt gun | Fire trail | Grudge |
 
 ## Cars
 
@@ -285,7 +296,7 @@ A quick tap drops the item behind the car. Holding the button shows where it wil
 There's no money. XP builds and upgrades towers, and never upgrades your car.
 
 - **Your XP:** a little from every kill, plus more from driving over drops. Spend it on any tower.
-- **Tower XP:** each tower fills its own bar by fighting, then gets a free upgrade.
+- **Tower XP:** each tower fills its own bar by fighting, then gets a free upgrade. What's left over, and what it earns while that upgrade waits, counts for the next one.
 - **The choice:** wait for the free upgrade, or spend your own XP to get it sooner. Paying resets the tower's own bar to zero, so you lose the progress it had. The upgrade screen has to make that clear.
 
 ## Knowing what's going on
@@ -378,6 +389,8 @@ A race is its own level between two maps. Beat the surfer gang to the next water
 
 - **Ways to fight:** ram them off the road, land on them, use pickups, or drop parts of the track on them. They can hurt you too.
 - **Rivals:** seven racers of three types. Rocket surfboards are fast and easy to knock around, flamingo karts are all-rounders, and shark boats are heavy and ram you back.
+- **They're after you:** at most two at a time ram you from the side or from behind, squeeze you to the edge, block you or brake in front of you. Who likes to do what depends on the character. Every attack can be seen coming and dodged, and after a hit you get a short break. Against a brand new car they hold back. The numbers are in `race_rules.csv` and `race_rivals.csv`.
+- **Close races:** rivals ahead of you are never faster than you usually are, and rivals behind you may be up to half as fast again. Crash or stop, and they go on a little slower. On the last stretch they get no more help, so good driving wins.
 - **First race:** Salt Rush, about 1.9 km from the coast into a red canyon, with three jumps, two shortcuts and three bridges you can drop on racers.
 - **Items:** water balloon, banana board, mini wave and seagull thief
 - **Points:** stylish hits earn garage points

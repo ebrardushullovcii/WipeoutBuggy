@@ -1,0 +1,420 @@
+diff --git a/Game/Source/WipeoutBuggy/BuildRules.cpp b/Game/Source/WipeoutBuggy/BuildRules.cpp
+index 64da38f..00d89de 100644
+--- a/Game/Source/WipeoutBuggy/BuildRules.cpp
++++ b/Game/Source/WipeoutBuggy/BuildRules.cpp
+@@ -8,6 +8,7 @@
+ #include "RoundGame.h"
+ #include "TowerAct.h"
+ #include "TowerActor.h"
++#include "TowerBase.h"
+ #include "TunePanel.h"
+ #include "WhistlerAct.h"
+ 
+@@ -63,6 +64,8 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed,
+ 		bBlocked |= !Grid.CanWalk(P);
+ 	}
+ 	Out.Where.Z = High; Out.Base = High - Low > 10.f ? High - Low : 0.f;
++	// On a base it stands a little higher, so the ground doesn't come through. Not those that cars drive through.
++	if (Out.Base > 0.f && !bGate) { Out.Where.Z += FTowerBase::Lift; Out.Base += FTowerBase::Lift; }
+ 	if (!Grid.IsInside(At)) return No(TEXT("Off the map"));
+ 	const FVector2f D = At - Map.Tank;
+ 	if (D.Size() < FromTank * 100.f) return No(TEXT("Too close to the tank"));
+@@ -103,6 +106,23 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed,
+ 
+ namespace BuildPage
+ {
++	static FString Found;
++
++	/** To see what stands under a tower. It has to follow all the rules, so what it finds also depends on the lines above. */
++	static void Steepest(ARoundGame& Round)
++	{
++		const ABuggyPawn* Car = Round.Car();
++		const FTowerInfo* Kind = FGameData::Get().Tower("Freezer");
++		if (!Car || !Kind || !FBuildRules::Knows(Round)) { Found = TEXT("Not here"); return; }
++		const FVector2f Middle(Car->GetActorLocation().X, Car->GetActorLocation().Y);
++		FBuildSpot Best;
++		for (int32 x = -60; x <= 60; x += 4) for (int32 y = -60; y <= 60; y += 4)
++			if (const FBuildSpot S = FBuildRules::Check(Round, Middle + FVector2f(x, y) * 100.f, "Freezer"); S.bOk && S.Base > Best.Base) Best = S;
++		if (!Best.bOk) { Found = TEXT("No slope within 60 m"); return; }
++		Round.Xp += Kind->BuildXp;
++		Found = Round.BuildAt(Best, "Freezer") ? FString::Printf(TEXT("%.1f m uneven, %.0f m from the car"), Best.Base / 100.f, FVector::Dist2D(Best.Where, Car->GetActorLocation()) / 100.) : FString(TEXT("Not now"));
++	}
++
+ 	static FTunePageMaker Page(TEXT("Building"), 41, [](FTunePage& P, UTunePanel& Panel)
+ 	{
+ 		UTunePanel* Me = &Panel;
+@@ -116,6 +136,13 @@ namespace BuildPage
+ 		P.Number(TEXT("Most towers in a round"), TEXT(""), "BuildMost", 5, 5, 100, 0, [] { return FBuildRules::MostTowers; }, [](double V) { FBuildRules::MostTowers = FMath::RoundToInt(V); }).Starts(35);
+ 		P.Switch(TEXT("Towers that could merge snap to each other"), "BuildSnap", [] { return FBuildRules::bSnap; }, [](bool b) { FBuildRules::bSnap = b; });
+ 		P.Number(TEXT("They snap at"), TEXT("m"), "BuildSnapTo", 1, 10, 30, 0, [] { return FBuildRules::SnapTo; }, [](double V) { FBuildRules::SnapTo = V; }).Starts(18);
++		P.Choice(TEXT("Under towers on a slope"), "BuildBase", [Me]
++		{
++			const TCHAR* const Own = FTowerBase::Shown == 0 && !FTowerBase::IsHere(Me->World()) ? TEXT("This map's own (not imported yet, so a block)") : TEXT("This map's own");
++			return TArray<FString>{ Own, TEXT("The coast's"), TEXT("Redwater's"), TEXT("The dam's"), TEXT("A plain block") };
++		}, [] { return FTowerBase::Shown; }, [G](int32 I) { FTowerBase::Shown = I; if (const ARoundGame* R = G()) FTowerBase::Renew(*R); }).Starts(0);
++		P.Number(TEXT("They stand above the ground by (next towers)"), TEXT("cm"), "BuildBaseLift", 2, 0, 60, 0, [] { return FTowerBase::Lift; }, [](double V) { FTowerBase::Lift = V; }).Starts(12);
++		P.Action(TEXT("Build a freezer on the steepest place around the car"), [G] { if (ARoundGame* R = G()) Steepest(*R); }, [] { return Found; });
+ 		P.Action(TEXT("5,000 XP for towers"), [G] { if (ARoundGame* R = G()) R->Xp += 5000; }, [G] { const ARoundGame* R = G(); return R ? FString::Printf(TEXT("%d towers, you have %d"), R->AllTowers().Num(), R->Xp) : FString(); });
+ 	}, [](UWorld* W) { const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr; return C && C->GetRound(); });
+ }
+diff --git a/Game/Source/WipeoutBuggy/TowerActor.cpp b/Game/Source/WipeoutBuggy/TowerActor.cpp
+index 119e148..1956f2b 100644
+--- a/Game/Source/WipeoutBuggy/TowerActor.cpp
++++ b/Game/Source/WipeoutBuggy/TowerActor.cpp
+@@ -4,6 +4,7 @@
+ #include "MergedTowers.h"
+ #include "WhistlerAct.h"
+ #include "TowerAct.h"
++#include "TowerBase.h"
+ #include "Components/CapsuleComponent.h"
+ #include "Components/StaticMeshComponent.h"
+ #include "Crowd.h"
+@@ -96,24 +97,8 @@ void ATowerActor::Build(ARoundGame* InRound, FName Type, const FTowerSite* InSit
+ 	Dice.Initialize(InRound->Seed() + InIndex * 31 + 7);
+ 	Stats = FGameData::Get().TowerStats(Type, 0, 0);
+ 	LoadPieces();
+-	if (Site && Site->Base > 0.f && Type != "RampTower")
+-	{
+-		// A block down to the ground, so nobody floats on a slope. It doesn't squash and stretch with the tower.
+-		UStaticMeshComponent* B = NewObject<UStaticMeshComponent>(this);
+-		B->SetStaticMesh(Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Engine/BasicShapes/Cube.Cube")).TryLoad()));
+-		if (UMaterialInterface* M = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/MI_Marine_enamel.MI_Marine_enamel")).TryLoad())) B->SetMaterial(0, M);
+-		B->SetCollisionEnabled(Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+-		B->SetCollisionObjectType(ECC_WorldDynamic);
+-		B->SetCollisionResponseToAllChannels(ECR_Ignore);
+-		B->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+-		B->SetMobility(EComponentMobility::Movable);
+-		B->SetUsingAbsoluteLocation(true); B->SetUsingAbsoluteRotation(true); B->SetUsingAbsoluteScale(true);
+-		B->SetupAttachment(RootComponent);
+-		const float Deep = Site->Base + 40.f;
+-		B->SetWorldTransform(FTransform(FRotator(0, GetActorRotation().Yaw, 0), Site->Where - FVector(0, 0, Deep * 0.5f - 2.f), FVector(8.3f, 8.3f, Deep / 100.f)));
+-		B->RegisterComponent();
+-		Keep(B);
+-	}
++	Foot = FTransform(FRotator(0, GetActorRotation().Yaw, 0), GetActorLocation());
++	SetBase();
+ 	Act = FTowerAct::For(*this);
+ 	ShowTiers(0, 0);
+ 	Squash = 0.2f;
+@@ -127,6 +112,16 @@ void ATowerActor::EndPlay(const EEndPlayReason::Type Reason)
+ 	Super::EndPlay(Reason);
+ }
+ 
++void ATowerActor::SetBase()
++{
++	if (Under) { Parts.RemoveAll([this](const TObjectPtr<USceneComponent>& P) { return P.Get() == Under.Get(); }); Under->DestroyComponent(); Under = nullptr; }
++	// The ramp only goes where it's level. A merged tower stands on what its two halves have.
++	if (!Site || Site->Base <= 0.f || !Info || Info->Name == "RampTower" || MergedTowers::Info(Info->Name).IsSet()) return;
++	// The top is at its feet, so nobody floats on a slope. One with a way through may stand a little lower than its place.
++	Under = FTowerBase::Make(*this, Foot, Site->Base - (Site->Where.Z - Foot.GetLocation().Z));
++	Keep(Under);
++}
++
+ float ATowerActor::Girth() const { return Act ? Act->Girth : 520.f; }
+ 
+ void ATowerActor::SetBlock(float Radius)
+diff --git a/Game/Source/WipeoutBuggy/TowerActor.h b/Game/Source/WipeoutBuggy/TowerActor.h
+index 56898c0..4af7506 100644
+--- a/Game/Source/WipeoutBuggy/TowerActor.h
++++ b/Game/Source/WipeoutBuggy/TowerActor.h
+@@ -73,6 +73,8 @@ public:
+ 	ARoundGame* Game() const { return Round; }
+ 	/** Keeps something a character made for as long as the tower stands. */
+ 	void Keep(USceneComponent* C) { Parts.Add(C); }
++	/** Puts something down to the ground under it on a slope, or changes what's there. See TowerBase.h. */
++	void SetBase();
+ 	/** Switches one of the shapes that stop the car. Up lifts it, in cm. */
+ 	void SetSolid(FName Name, bool bOn, float Up = 0.f);
+ 	/** How close attackers come to its middle, in cm. */
+@@ -120,6 +122,9 @@ private:
+ 	UPROPERTY() TObjectPtr<ARoundGame> Round;
+ 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> Parts;
+ 	UPROPERTY() TObjectPtr<class UCapsuleComponent> Block;
++	UPROPERTY() TObjectPtr<UStaticMeshComponent> Under;
++	/** Where it was built. The actor itself may lean, or stand inside a merged tower. */
++	FTransform Foot;
+ 	TSharedPtr<FTowerAct> Act;
+ 	UPROPERTY() TMap<FName, TObjectPtr<UStaticMeshComponent>> Solids;
+ 	int32 YawPiece = INDEX_NONE, PitchPiece = INDEX_NONE, HeavePiece = INDEX_NONE;
+diff --git a/Game/Source/WipeoutBuggy/TowerBase.cpp b/Game/Source/WipeoutBuggy/TowerBase.cpp
+new file mode 100644
+index 0000000..c2c0059
+--- /dev/null
++++ b/Game/Source/WipeoutBuggy/TowerBase.cpp
+@@ -0,0 +1,86 @@
++// What stands under towers on a slope. The models come from art/tower-bases, see docs/tower-bases.md.
++#include "TowerBase.h"
++#include "Components/StaticMeshComponent.h"
++#include "Crowd.h"
++#include "Engine/StaticMesh.h"
++#include "MapActors.h"
++#include "Materials/MaterialInterface.h"
++#include "RoundGame.h"
++#include "TowerActor.h"
++
++namespace
++{
++	const TCHAR* const Maps[] = { TEXT("Coast"), TEXT("Redwater"), TEXT("Dam") };
++
++	/** None for the plain block, for a map without a base of its own, and as long as the models aren't imported. */
++	UStaticMesh* Model(const UWorld* World)
++	{
++		if (FTowerBase::Shown > (int32)UE_ARRAY_COUNT(Maps)) return nullptr;
++		const FString Map = FTowerBase::Shown > 0 ? FString(Maps[FTowerBase::Shown - 1]) : ADriveMap::NameOf(World).ToString();
++		return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Art/Towers/Bases/TowerBase_%s.TowerBase_%s"), *Map, *Map), nullptr, LOAD_NoWarn | LOAD_Quiet);
++	}
++
++	/** The front is where the lifebuoy, the gauge and the pipe are. It looks downhill, because that's the side most of which is above the ground. */
++	float Downhill(const ATowerActor& Tower, const FTransform& Foot)
++	{
++		const float Yaw = Foot.Rotator().Yaw;
++		const ACrowd* Crowd = Tower.Game() ? Tower.Game()->Crowd() : nullptr;
++		if (!Crowd || !Crowd->Grid.IsLoaded()) return Yaw;
++		float Best = Yaw, Low = MAX_flt;
++		for (int32 i = 0; i < 4; ++i)
++		{
++			const FVector P = Foot.GetLocation() + FRotator(0, Yaw + 90.f * i, 0).RotateVector(FVector(0, 600, 0)); // the front is +Y
++			const FVector2f At(P.X, P.Y);
++			if (!Crowd->Grid.IsInside(At)) continue;
++			// A few centimetres don't matter. Then it looks the same way as the tower.
++			if (const float Z = Crowd->Grid.HeightAt(At); Z < Low - 5.f) { Low = Z; Best = Yaw + 90.f * i; }
++		}
++		return Best;
++	}
++}
++
++bool FTowerBase::IsHere(const UWorld* World)
++{
++	// The F1 menu asks all the time, and looking for something that isn't there takes a while.
++	static TWeakObjectPtr<const UWorld> On;
++	static bool bIs = false;
++	if (On.Get() != World) { On = World; bIs = World && Model(World); }
++	return bIs;
++}
++
++UStaticMeshComponent* FTowerBase::Make(ATowerActor& Tower, const FTransform& Foot, float Drop)
++{
++	UStaticMeshComponent* B = NewObject<UStaticMeshComponent>(&Tower);
++	const float Deep = FMath::Max(Drop, 0.f) + 40.f;
++	FTransform At = Foot;
++	if (UStaticMesh* Mesh = Model(Tower.GetWorld()))
++	{
++		// It goes 6.2 m down, and whatever isn't needed is in the ground. On the steepest slopes the F1 menu allows it gets longer, so it never floats.
++		B->SetStaticMesh(Mesh);
++		const float Has = -Mesh->GetBoundingBox().Min.Z;
++		At = FTransform(FRotator(0, Downhill(Tower, Foot), 0), Foot.GetLocation() + FVector(0, 0, 2.f), FVector(1.f, 1.f, Has > 0.f ? FMath::Max(1.f, Deep / Has) : 1.f));
++	}
++	else
++	{
++		B->SetStaticMesh(Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Engine/BasicShapes/Cube.Cube")).TryLoad()));
++		if (UMaterialInterface* M = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/MI_Marine_enamel.MI_Marine_enamel")).TryLoad())) B->SetMaterial(0, M);
++		At = FTransform(Foot.GetRotation(), Foot.GetLocation() - FVector(0, 0, Deep * 0.5f - 2.f), FVector(8.3f, 8.3f, Deep / 100.f));
++	}
++	// Only the car bumps into it, and a preview stops nobody.
++	B->SetCollisionEnabled(Tower.Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
++	B->SetCollisionObjectType(ECC_WorldDynamic);
++	B->SetCollisionResponseToAllChannels(ECR_Ignore);
++	B->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
++	B->SetMobility(EComponentMobility::Movable);
++	// It doesn't squash and stretch with the tower.
++	B->SetUsingAbsoluteLocation(true); B->SetUsingAbsoluteRotation(true); B->SetUsingAbsoluteScale(true);
++	B->SetupAttachment(Tower.GetRootComponent());
++	B->SetWorldTransform(At);
++	B->RegisterComponent();
++	return B;
++}
++
++void FTowerBase::Renew(const ARoundGame& Round)
++{
++	for (ATowerActor* T : Round.AllTowers()) if (T) T->SetBase();
++}
+diff --git a/Game/Source/WipeoutBuggy/TowerBase.h b/Game/Source/WipeoutBuggy/TowerBase.h
+new file mode 100644
+index 0000000..5d27952
+--- /dev/null
++++ b/Game/Source/WipeoutBuggy/TowerBase.h
+@@ -0,0 +1,24 @@
++#pragma once
++
++#include "CoreMinimal.h"
++
++class ARoundGame;
++class ATowerActor;
++class UStaticMeshComponent;
++
++/** What a tower stands on where the ground isn't level. Every map has its own, from art/tower-bases. Without the models it's the plain block, as before. */
++class FTowerBase
++{
++public:
++	/** Foot is where the tower stands and how it is turned, Drop is how far below that the lowest ground is, in cm. */
++	static UStaticMeshComponent* Make(ATowerActor& Tower, const FTransform& Foot, float Drop);
++	/** Whether this map's own model has been imported. */
++	static bool IsHere(const UWorld* World);
++	/** All standing towers get theirs again, after a change in the F1 menu. */
++	static void Renew(const ARoundGame& Round);
++
++	/** From the F1 menu: 0 is the map's own, then those of the coast, Redwater and the dam, and the last one is the plain block. */
++	static inline int32 Shown = 0;
++	/** How far the top stands above the highest ground under it, in cm, so no grass comes through. */
++	static inline float Lift = 12.f;
++};
+diff --git a/Game/Tools/Import-Bases.ps1 b/Game/Tools/Import-Bases.ps1
+new file mode 100644
+index 0000000..3cc2e42
+--- /dev/null
++++ b/Game/Tools/Import-Bases.ps1
+@@ -0,0 +1,33 @@
++<#
++.SYNOPSIS
++  Brings what towers stand on where it's steep from art/tower-bases into the game. Import-Art.ps1 has to have run once before. Touches nothing else.
++.EXAMPLE
++  .\Import-Bases.ps1               # everything
++  .\Import-Bases.ps1 -Step import  # only one of: export (Blender), import (Unreal)
++#>
++param([ValidateSet('all', 'export', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT)
++$ErrorActionPreference = 'Stop'
++. (Join-Path $PSScriptRoot 'Common.ps1')
++if (-not $Art) { $Art = Join-Path $PSScriptRoot '..\..\art' }
++$Art = (Resolve-Path $Art).Path
++$glb = Join-Path $Game 'ArtCache\bases'
++if ($Step -in 'all', 'export') {
++  New-Item -ItemType Directory -Force $glb | Out-Null
++  Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_bases.py'), '--', $Art, $glb) 'export-bases')
++  Get-Content (Join-Path $Game 'Saved\Logs\export-bases.out.txt') | Select-String '^BASES' | ForEach-Object { $_.Line }
++}
++if ($Step -in 'all', 'import') {
++  if (-not (Test-Path (Join-Path $glb 'bases.json'))) { throw "Nothing exported yet in $glb. Run it with -Step export first, or copy the folder over from a computer that has Blender." }
++  # The same as Build-Content in Common.ps1, but with a script of its own.
++  $Engine = Find-Engine $Engine
++  $env:WB_ART = $Art
++  $log = Join-Path $Game 'Saved\Logs\ImportBases.log'
++  if (Test-Path $log) { Remove-Item $log }
++  $p = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot 'build_bases.py')", '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") 'ImportBases-content'
++  $p.Process.WaitForExit()
++  if (-not (Test-Path $log)) { throw "Unreal didn't start. See $($p.Log)" }
++  $lines = @(Get-Content $log | Select-String 'WB:|LogPython: Error' | ForEach-Object { $_.Line })
++  $lines
++  if (-not ($lines -match 'WB: OK bases')) { throw "Not finished. See $log" }
++}
++Write-Host 'Done.'
+diff --git a/Game/Tools/build_bases.py b/Game/Tools/build_bases.py
+new file mode 100644
+index 0000000..a4b352a
+--- /dev/null
++++ b/Game/Tools/build_bases.py
+@@ -0,0 +1,43 @@
++"""What towers stand on where it's steep, from export_bases.py. Run by Import-Bases.ps1 inside the Unreal editor.
++
++It borrows the helpers of build_content.py without running any of its stages, so nothing else gets rebuilt.
++"""
++import os
++import unreal as ue
++
++os.environ['WB_STAGES'] = 'none'
++HERE = os.path.join(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir()), 'Tools')
++exec(compile(open(os.path.join(HERE, 'build_content.py'), encoding='utf8').read(), 'build_content.py', 'exec'))
++
++# The same paint as on each map: size of the pattern, how rough it is, how deep its bumps are, and what it sounds and feels like. From art/tower-bases/build.py.
++PAINT = {
++    'Salted cedar': (1.5, .61, .024, 'Wood'), 'Marine enamel': (.98, .38, .014, 'Wood'),
++    'Redwater stone': (.43, .82, .05, 'Dirt'), 'Redwater cedar': (1.5, .66, .024, 'Wood'), 'Redwater enamel': (.98, .42, .014, 'Wood'), 'Redwater brass': (.7, .27, .01, 'Wood'),
++    'Concrete • wet': (.35, .62, .03, 'Dirt'), 'Dam enamel': (.8, .36, .014, 'Wood'), 'Rusty steel': (1.3, .58, .03, 'Wood'),
++}
++
++
++def make_bases():
++    # Beside the towers, because that folder is already on the list of what gets packaged.
++    src, dest, mats = os.path.join(CACHE, 'bases'), '/Game/Art/Towers/Bases', {}
++    for name, (freq, rough, bump, feel) in PAINT.items():
++        mi = fresh('MI_Base_' + clean(name), MATS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
++        MEL.set_material_instance_parent(mi, EAL.load_asset(f'{MATS}/M_Painted'))
++        for k, v in dict(Freq=freq, Mottle=1, Rough=rough, Glow=0, Bump=min(bump * 14, .8), WetHeight=85).items(): MEL.set_material_instance_scalar_parameter_value(mi, k, v)
++        mi.set_editor_property('phys_material', EAL.load_asset(f'{MATS}/PM_{feel}'))
++        MEL.update_material_instance(mi); mats[clean(name)] = mi
++    bases = json.load(open(os.path.join(src, 'bases.json'), encoding='utf8'))
++    for b in bases:
++        tower_mesh(src, dest, b, mats)
++        mesh = EAL.load_asset(f'{dest}/{b["name"]}')
++        size = mesh.get_bounding_box(); say(b['name'], SM.get_lod_count(mesh), 'versions, top at', round(size.max.z, 1), 'down to', round(size.min.z), 'cm')
++        if SM.get_lod_count(mesh) != b['lods'] + 1 or abs(size.max.z) > 5: raise RuntimeError(b['name'] + ' came out wrong')
++    say('bases', len(bases), 'models')
++
++
++try:
++    make_bases()
++    EAL.save_directory('/Game/Art', only_if_is_dirty=True, recursive=True)
++    say('OK', 'bases')
++except Exception:
++    ue.log_error('WB: FAILED bases\n' + traceback.format_exc())
+diff --git a/Game/Tools/export_bases.py b/Game/Tools/export_bases.py
+new file mode 100644
+index 0000000..bf5a8a9
+--- /dev/null
++++ b/Game/Tools/export_bases.py
+@@ -0,0 +1,45 @@
++"""Exports what towers stand on where it's steep: blender -b --factory-startup -P export_bases.py -- <art folder> <output folder>
++
++One GLB for each base and each lighter version, and bases.json with the corners of the block that stops the car. The paint is in the points, so there are no pictures.
++Reads the .blend files without changing them.
++"""
++import glob, json, os, re, sys
++import bpy
++
++art, out = sys.argv[sys.argv.index('--') + 1:][:2]
++src, out = os.path.join(os.path.abspath(art), 'tower-bases'), os.path.abspath(out)
++os.makedirs(out, exist_ok=True)
++for f in os.listdir(out):
++    if f.endswith(('.glb', '.json')): os.remove(os.path.join(out, f))
++bpy.ops.wm.read_factory_settings(use_empty=True)
++meshes = []
++for file in sorted(glob.glob(os.path.join(src, '*.blend'))):
++    with bpy.data.libraries.load(file) as (have, want): want.meshes = list(have.meshes)
++    meshes += want.meshes
++# Every file brings its own paint, and Blender numbers all but the first. The game goes by the name.
++for me in meshes:
++    for i, m in enumerate(me.materials): me.materials[i] = bpy.data.materials.get(re.sub(r'\.\d{3}$', '', m.name), m)
++bases = {}
++for me in sorted(meshes, key=lambda m: m.name):
++    # "Tower Base Coast_LOD1" becomes TowerBase_Coast_LOD1.
++    label, solid = re.sub(r' Solid$', '', me.name), me.name.endswith(' Solid')
++    name, lod = re.fullmatch(r'Tower Base (.+?)(?:_LOD(\d))?', label).groups()
++    name = 'TowerBase_' + name.replace(' ', '')
++    base = bases.setdefault(name, dict(name=name, lods=0, solid=[]))
++    if solid:
++        base['solid'] = sorted({(round(v.co.x * 100, 1), round(-v.co.y * 100, 1), round(v.co.z * 100, 1)) for v in me.vertices})  # as Unreal sees it
++        continue
++    # The game changes to a lighter one twice, at the same distances as the towers. The third version isn't needed.
++    if lod and int(lod) > 2: continue
++    if lod: base['lods'] = max(base['lods'], int(lod))
++    me.validate(); me.color_attributes.active_color = me.color_attributes['Dye']
++    o = bpy.data.objects.new(me.name, me); bpy.context.scene.collection.objects.link(o)
++    bpy.context.view_layer.update(); o.select_set(True); bpy.context.view_layer.objects.active = o
++    file = name + (f'_LOD{lod}' if lod else '')
++    bpy.ops.export_scene.gltf(filepath=os.path.join(out, file + '.glb'), export_format='GLB', use_selection=True, export_yup=True, export_normals=True,
++                              export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_animations=False)
++    print('BASES', file, len(me.polygons), 'faces', [round(v, 2) for v in o.dimensions], [m.name for m in me.materials], flush=True)
++    bpy.data.objects.remove(o)
++for b in bases.values():
++    if not b['solid'] or b['lods'] != 2: raise SystemExit(f'{b["name"]} is not complete: {b["lods"]} lighter versions, {len(b["solid"])} corners')
++json.dump(list(bases.values()), open(os.path.join(out, 'bases.json'), 'w', encoding='utf8'), indent=1)
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 737a132..06989b3 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -131,7 +131,7 @@ Blue lines differ from the default.
+ | Go racing | Drive the first race, from the coast |
+ | Race | Start from any point of the track, take any item, how fast the rivals are, how much they fight, how many mistakes they make, how much the pack stays together, how many rivals there are, bridges, endless life |
+ | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave, how far away something has to be for an arrow, bosses in the preview, the lit road and the lines where surfers will walk while building |
+-| Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, 5,000 XP |
++| Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, what stands under towers on a slope (this map's own, another map's, or a plain block), how far that stands above the ground, a freezer on the steepest place around the car, 5,000 XP |
+ | Race extras | The camera flight over the start grid and the one around the winner: on or off, how long, how fast, how far and how high, and each one right now. Also opens the race's own settings page |
+ | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
+ | Gurgle | The whirlpool at any tier, everything he can do right now, 25 surfers for him, how hard his whirlpools pull, how fast surfers go round, how often he burps |
+@@ -200,6 +200,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
+ | New splashes, fire, smoke or lightning in `art/effects` | `.\Import-Art.ps1 -Only effects` |
+ | The dam's finale | `.\Import-Finale.ps1 -Baked finale-baked.zip`, see [finale-code.md](finale-code.md) |
+ | Merged towers | `.\Import-Merged.ps1` |
++| What towers stand on where it's steep | `.\Import-Bases.ps1` |
+ | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
+ | Changed the race track, rivals or items | `.\Import-Race.ps1` |
+ | Changed the code | `.\Build.ps1` |

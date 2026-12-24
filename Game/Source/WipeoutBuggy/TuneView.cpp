@@ -1,4 +1,5 @@
 #include "TuneView.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "SignKit.h"
 #include "TunePanel.h"
 
@@ -48,6 +49,7 @@ bool STuneView::Middle(ETunePart Part, int32 Index, FVector2D& Screen) const
 
 int32 STuneView::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_STuneView_OnPaint);
 	Spots.Reset();
 	if (!Panel.IsValid()) return Layer;
 	const FVector2f Size(Geo.GetLocalSize());
@@ -198,7 +200,7 @@ void STuneView::Paint(FPainter& P, float High) const
 
 	// ---- the bottom
 	const float F = From + Fits * Row + 10.f;
-	const bool bAny = Lines.ContainsByPredicate([&T](const FTuneLine& L) { return T.Changed(L) && !T.Locked(L) && !L.bKeep; });
+	const bool bAny = Lines.ContainsByPredicate([&T](const FTuneLine& L) { return T.Changed(L) && !L.Key.IsNone() && !T.Locked(L) && !L.bKeep; });
 	Button(ETunePart::ResetPage, 0, { Wide - 20 - 190, F }, { 190, 32 }, TEXT("Reset this page"), 18, !bAny);
 	P.Text(TEXT("Changes save themselves and turn blue. Keep driving with your keys."), { Edge, F + 4 }, EFont::Bold, 14.5f, Quiet);
 	P.Text(TEXT("Mouse: click, drag the sliders, wheel to scroll or change a value. Round arrow: reset"), { Edge, F + 44 }, EFont::Bold, 14.5f, Quiet);

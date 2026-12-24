@@ -42,7 +42,8 @@ public:
 	UPROPERTY(Config) float BoostTopSpeed = 26.4f;
 	UPROPERTY(Config) float BoostAccel = 19.f;
 	UPROPERTY(Config) float BoostSeconds = 3.2f;
-	UPROPERTY(Config) float BoostAirAccel = 5.f;
+	/** How strong boost is in the air, as a share of the ground. It pushes wherever the nose points, so nose up climbs. */
+	UPROPERTY(Config) float BoostAir = 1.f;
 	UPROPERTY(Config) float StartBoost = 0.5f;
 
 	// Steering and grip
@@ -120,14 +121,14 @@ public:
 	UPROPERTY(Config) FBuggySurface Wood;
 
 	// Camera
-	UPROPERTY(Config) float CamDistance = 6.6f;
-	UPROPERTY(Config) float CamHeight = 2.9f;
-	UPROPERTY(Config) float CamFov = 78.f;
+	UPROPERTY(Config) float CamDistance = 8.4f;
+	UPROPERTY(Config) float CamHeight = 4.7f;
+	UPROPERTY(Config) float CamFov = 90.f;
 	UPROPERTY(Config) float CamFovFast = 94.f;
 	UPROPERTY(Config) float CamFovBoost = 104.f;
 	/** Scales how much wider the view gets at speed and with boost. */
-	UPROPERTY(Config) float CamWiden = 1.f;
-	UPROPERTY(Config) float CamTurn = 4.2f;
+	UPROPERTY(Config) float CamWiden = 0.6f;
+	UPROPERTY(Config) float CamTurn = 3.36f;
 	UPROPERTY(Config) float CamShake = 1.f;
 	/** How much of a house you still see while it stands between the camera and the car. 1 never fades it. */
 	UPROPERTY(Config) float CamWallSeen = 0.2f;

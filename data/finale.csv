@@ -1,0 +1,56 @@
+Name,Value,Unit,What
+FallSeconds,14,s,From beaten wave to lower lake and open road
+FallSip,1,s,The king takes his sip
+FallStart,2,s,The lake starts to fall and his wave to grow
+SafeAbove,0.3,m,The car is only put back on places this far above the lake
+WaveFootY,344,m,"Where the king's wave stands, north of the middle of the map"
+GaugeLeast,1.8,m,The gauge duck never sits lower than this above the lake's floor
+KingDive,4,s,He dives into the last pool
+KingCircles,5,s,Only his crown shows and the clip Entrance starts
+KingLeaps,6.9,s,"He shoots up, and the lake is sucked away"
+LakeGone,3,s,How long that takes
+KingSurges,9,s,He rushes to the start of his road
+KingSurgeSpeed,8,m/s,How fast
+WaveWeak,0.66,None,Below this share of his health the wave behind him trembles and turns greener
+WaveLeans,0.33,None,Below this share it leans over
+WaveShake,1.6,m,How much it trembles
+WaveLean,0.28,None,"How far it leans, compared with its height"
+FloodAtFirst,0.66,None,The first flood comes below this share of his health
+FloodAtSecond,0.33,None,The second one
+FloodHeight,9,m,How high the water comes
+FloodRises,2,s,How long it takes to come
+FloodStays,8,s,How long it stays
+FloodFalls,2,s,How long it takes to run off
+FloodRowSize,0.5,None,Size of the foam row that runs in with it
+FloodRowSpeed,42,m/s,How fast that row comes from the north
+SlowSeconds,0.5,s,"The hit that beats him, in real time"
+SlowSpeed,0.3,None,Speed of the world during that time
+KingCameraDistance,24,m,The camera in front of him when he falls
+KingCameraHeight,1.6,m,It stands low
+KingCameraFov,62,degrees,Width of that view
+CurtainFrom,6.7,s,Foam starts to fill the picture
+ClearAt,7.6,s,You sit on the golden board
+RideReach,8,m,How far the board slides to each side
+RideSlide,7,m/s,How fast it slides
+RingReach,6,m,A ring counts when the board passes this close
+LiftReach,9,m,The same for a surfer who wants to come along
+RidePoints,5,None,Garage points for every ring and every passenger
+RideFov,78,degrees,Width of the view during the last ride
+RideBack,9.5,m,The camera behind the board
+RideUp,4,m,And above it
+SkipHold,1,s,Hold a key this long to skip the ride the first time
+LeakAt,35,s,The dam cracks
+JumpAt,38.6,s,The board leaves the dam and the wall bursts
+PhotoAt,39.2,s,The camera cuts to where the postcard is taken from
+CardAt,39.6,s,The picture freezes
+ResultsAt,41.8,s,The card turns into your results
+WhirlFrom,7,s,The Plughole turns
+WhirlEmpty,42,s,It runs empty
+WhirlBurp,55.5,s,And burps
+WhirlGone,56,s,And is gone
+LoseDrink,2.5,s,The king's wave drinks the tank
+LoseCheer,4,s,He stands on the crest with his arms up
+LoseCurtain,5.5,s,It rolls over everything
+LoseDam,7.5,s,You see it come over the dam from behind
+LoseSeconds,9,s,Then his postcard arrives
+SurfDeep,0.06,m,How far the wheels reach into the water while surfing

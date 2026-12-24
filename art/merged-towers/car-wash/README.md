@@ -115,7 +115,7 @@ Six. Three belong to the finished towers and use their maps, so load each only o
 - It's the heaviest merged tower so far. Use the lighter versions early.
 - From some angles the shower head hides half of Riptide's face.
 - The second line of the sign at the way out, NOW GET DIRTY AGAIN, is too small to read from far away.
-- The surfer clip doesn't cover the big enemies.
+- The surfer clip doesn't cover the big enemies. Theirs are in [big-enemy-moves](../../big-enemy-moves#car-wash).
 - Nobody has decided how the attack starts. The clips work every 7 seconds, as in the data, and also right after somebody drives through.
 
 ## Rebuild

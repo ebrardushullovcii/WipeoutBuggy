@@ -1,0 +1,225 @@
+{
+ "note": "Car space, Blender axes, metres, degrees (Euler XYZ), +X is the left side. Stand Aerial_Rod on foot, turn it by rod_turn and stretch it in Z to rod_m. The aerial stands on its upper end at aerial, not turned, and is drawn size times as big, charms included.",
+ "cars": {
+  "hero-buggy": {
+   "where": "Left edge of the roof, behind the seats",
+   "foot": [
+    0.42,
+    0.42,
+    1.98
+   ],
+   "rod_m": 0.952,
+   "rod_turn": [
+    -7.24,
+    36.38,
+    0
+   ],
+   "aerial": [
+    0.98,
+    0.54,
+    2.74
+   ],
+   "size": 0.65
+  },
+  "monster-truck": {
+   "where": "Right bed rail, front",
+   "foot": [
+    -1.54,
+    0.86,
+    2.1
+   ],
+   "rod_m": 0.265,
+   "rod_turn": [
+    -17.55,
+    -18.43,
+    0
+   ],
+   "aerial": [
+    -1.62,
+    0.94,
+    2.34
+   ],
+   "size": 0.8
+  },
+  "ice-cream-truck": {
+   "where": "Rear left corner",
+   "foot": [
+    1.22,
+    2.42,
+    1.38
+   ],
+   "rod_m": 0.781,
+   "rod_turn": [
+    -30.82,
+    17.35,
+    0
+   ],
+   "aerial": [
+    1.42,
+    2.82,
+    2.02
+   ],
+   "size": 0.75
+  },
+  "tow-truck": {
+   "where": "Right side, behind the door",
+   "foot": [
+    -1.62,
+    0.7,
+    1.34
+   ],
+   "rod_m": 0.77,
+   "rod_turn": [
+    -2.98,
+    -27.9,
+    0
+   ],
+   "aerial": [
+    -1.98,
+    0.74,
+    2.02
+   ],
+   "size": 0.8
+  },
+  "motorcycle": {
+   "where": "Right side of the tail",
+   "foot": [
+    -0.3,
+    1.3,
+    1.02
+   ],
+   "rod_m": 1.019,
+   "rod_turn": [
+    -18.3,
+    -29.74,
+    0
+   ],
+   "aerial": [
+    -0.78,
+    1.62,
+    1.86
+   ],
+   "size": 0.62
+  },
+  "shopping-cart": {
+   "where": "Rear left corner",
+   "foot": [
+    0.62,
+    1.82,
+    0.98
+   ],
+   "rod_m": 1.753,
+   "rod_turn": [
+    -20.01,
+    29.05,
+    0
+   ],
+   "aerial": [
+    1.42,
+    2.42,
+    2.42
+   ],
+   "size": 0.75
+  },
+  "lawnmower": {
+   "where": "Left on the hood",
+   "foot": [
+    0.33,
+    -0.62,
+    1.045
+   ],
+   "rod_m": 0,
+   "rod_turn": [
+    0,
+    0,
+    0
+   ],
+   "aerial": [
+    0.33,
+    -0.62,
+    1.045
+   ],
+   "size": 0.62
+  },
+  "bumper-car": {
+   "where": "At its Spot_Aerial",
+   "foot": [
+    -0.735,
+    0.66,
+    1.045
+   ],
+   "rod_m": 0,
+   "rod_turn": [
+    0,
+    0,
+    0
+   ],
+   "aerial": [
+    -0.735,
+    0.66,
+    1.045
+   ],
+   "size": 0.62
+  },
+  "swan-boat": {
+   "where": "On the chrome hoop",
+   "foot": [
+    0.76,
+    1.14,
+    1.62
+   ],
+   "rod_m": 0,
+   "rod_turn": [
+    0,
+    0,
+    0
+   ],
+   "aerial": [
+    0.76,
+    1.14,
+    1.62
+   ],
+   "size": 0.62
+  },
+  "dragster": {
+   "where": "Right rear tower, on a rod above the racks",
+   "foot": [
+    -0.36,
+    1.775,
+    1.275
+   ],
+   "rod_m": 0.6,
+   "rod_turn": [
+    0,
+    0,
+    0
+   ],
+   "aerial": [
+    -0.36,
+    1.775,
+    1.875
+   ],
+   "size": 0.62
+  },
+  "stretch-limo": {
+   "where": "Right side, beside the hot tub",
+   "foot": [
+    -0.6,
+    1.36,
+    1.08
+   ],
+   "rod_m": 0,
+   "rod_turn": [
+    0,
+    0,
+    0
+   ],
+   "aerial": [
+    -0.6,
+    1.36,
+    1.08
+   ],
+   "size": 0.62
+  }
+ }
+}

@@ -1,0 +1,351 @@
+diff --git a/Game/Source/WipeoutBuggy/LootField.h b/Game/Source/WipeoutBuggy/LootField.h
+index 87757b73..631d9ec2 100644
+--- a/Game/Source/WipeoutBuggy/LootField.h
++++ b/Game/Source/WipeoutBuggy/LootField.h
+@@ -74,6 +74,7 @@ public:
+ 	static inline float StaySeconds = 0.f, ChestScale = 1.f, GoldLuck = 1.2f;
+ 
+ private:
++	friend class FRoundSave;
+ 	struct FPlan { double At; int32 Place; };
+ 	void Touch(int32 Chest);
+ 	double Now() const;
+diff --git a/Game/Source/WipeoutBuggy/MenuPrep.cpp b/Game/Source/WipeoutBuggy/MenuPrep.cpp
+index beded89f..58066a41 100644
+--- a/Game/Source/WipeoutBuggy/MenuPrep.cpp
++++ b/Game/Source/WipeoutBuggy/MenuPrep.cpp
+@@ -117,7 +117,7 @@ void SMenuScreens::Next()
+ 		Sound(TEXT("ui_click"), 3); Open(EMenu::Ride);
+ 	}
+ 	else if (Page == EMenu::Ride) { Sound(TEXT("ui_click"), 3); Open(EMenu::Towers); }
+-	else if (Page == EMenu::Towers) { if (Pick.Towers.Num() == 4) StartRound(); else Shake("Go"); return; }
++	else if (Page == EMenu::Towers) { if (Pick.Towers.Num() == 4) NewRound(); else Shake("Go"); return; }
+ 	else { Sound(TEXT("ui_click"), 3); Open(EMenu::Map); }
+ 	Keep();
+ }
+@@ -129,8 +129,15 @@ void SMenuScreens::BackOne()
+ 	Open(Page == EMenu::Map ? EMenu::Title : Page == EMenu::Towers ? EMenu::Ride : EMenu::Map);
+ }
+ 
++FString SMenuScreens::MapTitle(FName Which)
++{
++	for (const FMapCard& M : Maps) if (M.Name == Which) return M.Title;
++	return Which.ToString();
++}
++
+ void SMenuScreens::StartRound()
+ {
++	DropSaved();
+ 	Me().Choose(Pick);
+ 	FRoundSetup S;
+ 	S.Map = Pick.Map; S.Difficulty = Pick.Difficulty; S.Car = Pick.Car; S.Driver = Pick.Driver; S.Towers = Pick.Towers;
+diff --git a/Game/Source/WipeoutBuggy/MenuResults.cpp b/Game/Source/WipeoutBuggy/MenuResults.cpp
+index 2edbb446..603e83d0 100644
+--- a/Game/Source/WipeoutBuggy/MenuResults.cpp
++++ b/Game/Source/WipeoutBuggy/MenuResults.cpp
+@@ -8,6 +8,7 @@
+ #include "RoundScreens.h"
+ #include "RoundController.h"
+ #include "RoundGame.h"
++#include "RoundSave.h"
+ 
+ using namespace Sign;
+ 
+@@ -44,6 +45,7 @@ void SMenuScreens::LeaveRound()
+ {
+ 	if (Round->IsEndless() && !Round->IsOver()) Me().FinishEndless(Pick.Map, Round->DifficultyName(), Round->ExtraCleared());
+ 	else if (Round->Wave() > 0 && !Round->IsOver()) Me().FinishRound(UProfile::Read(*Round, Pick.Map));
++	FRoundSave::Get().Forget(); // paid, so nobody goes on with it
+ 	bPaidOut = false;
+ 	Round->Mood = 2; // quietly, the menu is next
+ 	Round->Restart();
+@@ -52,6 +54,7 @@ void SMenuScreens::LeaveRound()
+ void SMenuScreens::SaveUnfinished()
+ {
+ 	Me().Keep(); // challenges count, however the round ends
++	if (KeepForLater()) return;
+ 	// Nothing was cleared, so there is nothing to keep, and it isn't a round worth counting.
+ 	if (Round && Round->IsEndless()) { if (!Round->IsOver()) Me().FinishEndless(Pick.Map, Round->DifficultyName(), Round->ExtraCleared()); return; }
+ 	if (Round && !CoversWorld() && !Round->IsOver() && !Round->bQuiet && UProfile::Read(*Round, Pick.Map).Cleared > 0) Me().FinishRound(UProfile::Read(*Round, Pick.Map));
+@@ -84,8 +87,10 @@ void SMenuScreens::Pause(FPainter& P)
+ 		Q.OnYes = [this] { LeaveRound(); StartRound(); };
+ 		Ask(MoveTemp(Q));
+ 	});
+-	Plank(P, "LeaveRound", 58, Y, 430, TEXT("Leave round"), [this, Lose, Stays]
++	const bool bWaits = CanWait();
++	Plank(P, "LeaveRound", 58, Y, 430, bWaits ? TEXT("Save and leave") : TEXT("Leave round"), [this, Lose, Stays, bWaits]
+ 	{
++		if (bWaits) { AskSaveAndLeave(); return; }
+ 		FAsk Q;
+ 		Q.Title = TEXT("Leave the tank alone?"); Q.Lose = Lose; Q.Keep = Stays; Q.Yes = TEXT("Leave"); Q.No = TEXT("Keep playing");
+ 		Q.OnYes = [this] { LeaveRound(); Open(EMenu::Garage); };
+diff --git a/Game/Source/WipeoutBuggy/MenuScreens.cpp b/Game/Source/WipeoutBuggy/MenuScreens.cpp
+index bd7b3823..e4317924 100644
+--- a/Game/Source/WipeoutBuggy/MenuScreens.cpp
++++ b/Game/Source/WipeoutBuggy/MenuScreens.cpp
+@@ -9,6 +9,7 @@
+ #include "Misc/App.h"
+ #include "RoundController.h"
+ #include "RoundGame.h"
++#include "RoundSave.h"
+ #include "Sound/SoundWave.h"
+ 
+ using namespace Sign;
+@@ -67,6 +68,7 @@ void SMenuScreens::Watch(float RealDt)
+ 		else if (!IsOpen() && Now - OverAt > 1.6) Open(EMenu::Result);
+ 	}
+ 	else bPaidOut = false;
++	WatchSave(RealDt);
+ 
+ 	const uint8 Mood = CoversWorld() ? 2 : IsOpen() && Page != EMenu::Result ? 1 : 0;
+ 	if (Mood || Round->Mood == 1) Round->Mood = Mood;
+@@ -105,7 +107,7 @@ void SMenuScreens::Open(EMenu To)
+ 	else if (To == EMenu::Ride) { bCarInfo = false; Spots.Focus(FName(*FString::Printf(TEXT("Driver%d"), ShownDriver))); }
+ 	else if (To == EMenu::Towers) Spots.Focus("Go");
+ 	else if (To == EMenu::Garage) { const FGarageOffer O = Me().Cheapest(Pick.Car); Spots.Focus(O.Level ? O.Part : FName("Engine")); }
+-	else if (To == EMenu::Title) { Pick = Me().Loadout(); Spots.Focus("Play"); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
++	else if (To == EMenu::Title) { Pick = Me().Loadout(); Spots.Focus(FRoundSave::Get().Has(Me()) ? FName("Continue") : FName("Play")); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
+ 	else if (To == EMenu::Pause) Spots.Focus("Resume");
+ 	else if (To == EMenu::Result) Spots.Focus("First");
+ 	if (Was == EMenu::Title && To != EMenu::Title) bSeen = true;
+@@ -377,7 +379,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
+ 	if (bAsking) My->Question(P);
+ 	else if (bCredits) My->Credits(P);
+ 	Spots.End();
+-	if (Me().bUnsaved || FGameSettings::Get().bUnsaved)
++	if (Me().bUnsaved || FGameSettings::Get().bUnsaved || FRoundSave::Get().bUnsaved)
+ 	{
+ 		const FString S = TEXT("The game can't save right now. Is the disk full? It keeps trying.");
+ 		const float SW = Measure(S, Font(EFont::Bold, 28)).X;
+@@ -466,7 +468,9 @@ void SMenuScreens::Title(FPainter& P)
+ 		const bool bFirst = IsNew();
+ 		float Y = (bFirst ? 462.f : 452.f) + (1.f - Rise) * 60.f;
+ 		const FDifficultyInfo* D = FGameData::Get().Difficulties.Find(Me().Loadout().Difficulty);
+-		Y = Plank(Q, "Play", 58, Y, 386, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst || !D ? FString() : TEXT("Next: Sunbreak Cay, ") + D->DisplayName);
++		const bool bWaits = FRoundSave::Get().Has(Me());
++		if (bWaits) Y = ContinuePlanks(Q, Y);
++		else Y = Plank(Q, "Play", 58, Y, 386, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst || !D ? FString() : TEXT("Next: Sunbreak Cay, ") + D->DisplayName);
+ 		if (!bFirst)
+ 		{
+ 			const float At = Y;
+@@ -476,8 +480,10 @@ void SMenuScreens::Title(FPainter& P)
+ 			Bolt(Q, { 418 - NW - 46, At + 22 }, 36);
+ 		}
+ 		Y = Plank(Q, "Settings", 58, Y, 386, TEXT("Settings"), [this] { OpenSettings(); });
+-		Y = Plank(Q, "Credits", 58, Y, 386, TEXT("Credits"), [this] { bCredits = true; Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); });
+-		Y = Plank(Q, "Quit", 58, Y, 386, TEXT("Quit"), [this] { Press(EKeys::Escape); });
++		// With one plank more, the last two share a row.
++		const float Low = Y;
++		Y = Plank(Q, "Credits", 58, Y, bWaits ? 214 : 386, TEXT("Credits"), [this] { bCredits = true; Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); });
++		Y = Plank(Q, "Quit", bWaits ? 292 : 58, bWaits ? Low : Y, bWaits ? 152 : 386, TEXT("Quit"), [this] { Press(EKeys::Escape); });
+ 		P.Layer = Q.Layer;
+ 	}
+ 	const float KW = P.Key(KeyHonk, { 58, H - 68 });
+diff --git a/Game/Source/WipeoutBuggy/MenuScreens.h b/Game/Source/WipeoutBuggy/MenuScreens.h
+index aa9b21ab..002c8750 100644
+--- a/Game/Source/WipeoutBuggy/MenuScreens.h
++++ b/Game/Source/WipeoutBuggy/MenuScreens.h
+@@ -59,6 +59,10 @@ public:
+ 	void SaveUnfinished();
+ 	/** For the F1 menu: the win is paid, and endless begins. */
+ 	void SkipToEndless();
++	/** The saved round, see MenuContinue.cpp. */
++	void Continue();
++	void SaveAndLeave();
++	bool CanWait() const;
+ 
+ private:
+ 	friend class AMenuTest;
+@@ -147,6 +151,17 @@ private:
+ 	void Pause(Sign::FPainter& P);
+ 	void Resume();
+ 	void LeaveRound();
++
++	// ---- a round that waits
++	float ContinuePlanks(Sign::FPainter& P, float Y);
++	void NewRound();
++	void DropSaved();
++	void AskSaveAndLeave();
++	bool KeepForLater();
++	void WatchSave(float RealDt);
++	/** The name on the map's card. */
++	static FString MapTitle(FName Which);
++
+ 	void Result(Sign::FPainter& P);
+ 	void Found(Sign::FPainter& P, FVector2f At, bool bBelow);
+ 	void ResultWon(Sign::FPainter& P);
+diff --git a/Game/Source/WipeoutBuggy/MenuTest.cpp b/Game/Source/WipeoutBuggy/MenuTest.cpp
+index 2f28b583..f63617ff 100644
+--- a/Game/Source/WipeoutBuggy/MenuTest.cpp
++++ b/Game/Source/WipeoutBuggy/MenuTest.cpp
+@@ -8,6 +8,7 @@
+ #include "InputKeyEventArgs.h"
+ #include "Arsenal.h"
+ #include "LootField.h"
++#include "RoundSave.h"
+ #include "TimerManager.h"
+ #include "MenuScreens.h"
+ #include "Misc/CommandLine.h"
+@@ -132,6 +133,31 @@ void AMenuTest::Fill()
+ 			{ TEXT("garage"), 1.5f, [this] { Menu->Open(EMenu::Garage); }, Is(EMenu::Garage) } };
+ 		return;
+ 	}
++	if (Name == TEXT("continue"))
++	{
++		const auto Leave = [this] { return TFunction<void()>([this] { Press(EKeys::Escape); Point("LeaveRound"); Press(EKeys::Enter); Then([this] { Menu->Answer(true); }); }); };
++		const auto Saved = [this] { return FRoundSave::Get().Has(Me()); };
++		const auto Back = [this] { return !Menu->IsOpen() && Round->GetPhase() == ERoundPhase::Ready && Round->Wave() == 3 && Round->AllTowers().Num() == 4 && Round->Xp == 777; };
++		Stops = {
++			{ TEXT("start"), 1.5f, [this] { Menu->StartRound(); }, [this, Saved] { return !Menu->IsOpen() && Round->HasSetup() && !Saved(); }, false },
++			{ TEXT("example"), 1.5f, [this] { FRoundSave::Example(*Round); }, [Back, Saved] { return Back() && Saved(); } },
++			{ TEXT("compare"), 1.f, [this] { Differs = FRoundSave::Get().Compare(*Round, Me()); }, [this, Back] { if (!Differs.IsEmpty()) UE_LOG(LogTemp, Display, TEXT("MENU: differs in %s"), *Differs); return Differs.IsEmpty() && Back(); } },
++			{ TEXT("left"), 1.5f, Leave(), [this, Saved] { return Menu->Current() == EMenu::Title && Saved() && Round->Wave() == 0 && Me().Rounds() == 0; } },
++			{ TEXT("continued"), 1.5f, [this] { Press(EKeys::Enter); }, Back },
++			// Leaving in the middle of a wave goes back to before it.
++			{ TEXT("fight"), 1.f, [this] { Round->StartWave(); Round->Xp = 5; }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
++			{ TEXT("fight_left"), 1.5f, Leave(), [this, Saved] { return Menu->Current() == EMenu::Title && Saved(); } },
++			{ TEXT("fight_again"), 1.5f, [this] { Press(EKeys::Enter); }, Back },
++			// There is room for one. A new round asks, and pays the old one.
++			{ TEXT("left_again"), 1.f, Leave(), [Saved] { return Saved(); }, false },
++			{ TEXT("new_asks"), 1.f, [this] { Menu->Open(EMenu::Towers); Press(EKeys::Enter); }, [this] { return Menu->bAsking; } },
++			{ TEXT("new_starts"), 1.f, [this] { KillsWas = Me().Points() + FRoundSave::Get().Worth(Me()); Menu->Answer(true); }, [this, Saved] { return !Menu->IsOpen() && !Saved() && Round->Wave() == 0 && Me().Points() == KillsWas && Me().Rounds() == 1; } },
++			// A lost round stays lost.
++			{ TEXT("saved"), 1.f, [this] { FRoundSave::Example(*Round); }, [Saved] { return Saved(); }, false },
++			{ TEXT("lost"), 4.f, [this] { Round->StartWave(); Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this, Saved] { return Menu->Current() == EMenu::Result && !Saved() && Me().Rounds() == 2; } },
++			{ TEXT("title"), 1.f, [this] { Menu->Open(EMenu::Title); }, [this] { return Menu->Spots.Is("Play"); } } };
++		return;
++	}
+ 	if (Name == TEXT("film"))
+ 	{
+ 		const FKey Go = EKeys::Enter;
+@@ -257,7 +283,7 @@ void AMenuTest::Fill()
+ 		{ TEXT("count"), .5f, Keys({ Esc, Esc }), [this] { return Round->CountDown() > 0.f && !Menu->IsOpen(); } },
+ 		{ TEXT("after_count"), 3.f, [] {}, [this] { return Round->CountDown() <= 0.f && !GetWorld()->IsPaused(); } },
+ 		// Leaving in the middle of a pick, and the next chest is a fresh one.
+-		{ TEXT("loot_left"), 1.8f, [this] { Round->Loot()->Open(); Then([this] { Press(EKeys::Escape); Point("LeaveRound"); Press(EKeys::Enter); Then([this] { Menu->Answer(true); }); }); }, [this] { return Menu->Current() == EMenu::Garage && !Round->IsPicking(); } },
++		{ TEXT("loot_left"), 1.8f, [this] { Round->Loot()->Open(); Then([this] { Press(EKeys::Escape); Point("LeaveRound"); Press(EKeys::Enter); Then([this] { Menu->Answer(true); }); }); }, [this] { return Menu->Current() == EMenu::Title && !Round->IsPicking(); } },
+ 		{ TEXT("loot_next"), 1.8f, [this] { Menu->StartRound(); Round->StartWave(); Round->Loot()->Open(); }, [this] { return Round->IsPicking() && Round->Loot()->Offers().Num() > 0; } },
+ 		{ TEXT("loot_next_taken"), 2.6f, Keys({ Enter }), [this] { return !Round->IsPicking() && !GetWorld()->IsPaused(); } },
+ 		{ TEXT("lost_tank"), 4.f, Finish(false), Is(EMenu::Result) },
+diff --git a/Game/Source/WipeoutBuggy/MenuTest.h b/Game/Source/WipeoutBuggy/MenuTest.h
+index 5922173b..c55122d6 100644
+--- a/Game/Source/WipeoutBuggy/MenuTest.h
++++ b/Game/Source/WipeoutBuggy/MenuTest.h
+@@ -19,6 +19,7 @@ class UProfile;
+  * -MenuTest=drivers  every challenge, one after the other, and the entrances afterwards
+  * -MenuTest=real     a whole round from the menu, played by the test driver, and what the end of it says. Takes minutes
+  * -MenuTest=stars    a win, what its stars open, five waves of endless, and how that ends
++ * -MenuTest=continue a saved round: leaving, going on, starting another one, and losing it
+  * -MenuTest=film -MenuVideo=file.mp4 -FFmpeg=...   films the way from the title to the first wave, and from a win back to the garage
+  * -ProfileDir=folder is where it saves. Without it nothing is saved.   -MenuTag=name for the pictures
+  */
+@@ -49,6 +50,7 @@ private:
+ 	FFilmTape Tape;
+ 	double Film = 0, Picking = 0;
+ 	int32 KillsWas = 0;
++	FString Differs;
+ 	float ChestTime = 0, Left2 = 0;
+ 	bool bDrive = false;
+ 	int32 At = -1, Failed = 0;
+diff --git a/Game/Source/WipeoutBuggy/Profile.cpp b/Game/Source/WipeoutBuggy/Profile.cpp
+index a57598e5..7c44b1b4 100644
+--- a/Game/Source/WipeoutBuggy/Profile.cpp
++++ b/Game/Source/WipeoutBuggy/Profile.cpp
+@@ -7,6 +7,7 @@
+ #include "GameSettings.h"
+ #include "Misc/PackageName.h"
+ #include "RoundGame.h"
++#include "RoundSave.h"
+ 
+ namespace
+ {
+@@ -450,6 +451,7 @@ void UProfile::LockDrivers()
+ void UProfile::StartFresh()
+ {
+ 	File->SetAside(TEXT("before-fresh-start"));
++	FRoundSave::Get().Forget();
+ 	Raw = MakeShared<FJsonObject>();
+ 	ReadAll();
+ 	Save();
+diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
+index acd2ee9c..79f8bdb0 100644
+--- a/Game/Source/WipeoutBuggy/RoundGame.cpp
++++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
+@@ -13,6 +13,7 @@
+ #include "LootField.h"
+ #include "Misc/CommandLine.h"
+ #include "Misc/Parse.h"
++#include "RoundSave.h"
+ #include "SoundBoard.h"
+ #include "TankActor.h"
+ #include "TowerActor.h"
+@@ -107,6 +108,7 @@ void ARoundGame::Restart()
+ 	bBuilding = bMenu = bLooting = false; Waiting = 0.f;
+ 	UGameplayStatics::SetGamePaused(this, false);
+ 	const FGameData& D = FGameData::Get();
++	PlayedMode = Mode;
+ 	Waves = D.Waves(Mode, MapName());
+ 	UsualWaves = Waves.Num(); bEndless = false;
+ 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+@@ -192,6 +194,7 @@ int32 ARoundGame::TankLook() const
+ void ARoundGame::StartWave()
+ {
+ 	if (!CanStartWave()) return;
++	FRoundSave::Get().BeforeWave(*this);
+ 	const FWaveInfo& W = Waves[WaveNow++];
+ 	Phase = ERoundPhase::Fighting;
+ 	TankWas = News.TankBy; DoneWas = News.DoneBy;
+diff --git a/Game/Source/WipeoutBuggy/RoundGame.h b/Game/Source/WipeoutBuggy/RoundGame.h
+index 0da1867a..b9d76e03 100644
+--- a/Game/Source/WipeoutBuggy/RoundGame.h
++++ b/Game/Source/WipeoutBuggy/RoundGame.h
+@@ -7,6 +7,9 @@
+ #include "RoadMap.h"
+ #include "RoundGame.generated.h"
+ 
++/** The parts in RoundSave.cpp and MenuContinue.cpp are hooked in. */
++#define WB_ROUND_SAVE 1
++
+ class AArsenal;
+ class ABuggyPawn;
+ class AFxField;
+@@ -263,6 +266,9 @@ public:
+ 	bool bQuiet = false;
+ 
+ private:
++	friend class FRoundSave;
++	/** The list of waves this round uses, however the switch in F1 stands now. */
++	FName PlayedMode = Mode;
+ 	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; };
+ 	void Fight(float Dt);
+ 	void DriveIntoSurfers(float Dt);
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 6bbc34b4..58d77412 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -32,7 +32,8 @@ Arrows, W A S D, the D-pad, the left stick and the mouse all move the duck. Ente
+ 
+ - **Before a round:** map and difficulty, driver and car, four towers.
+ - **Garage:** spend points on engine, suspension, tires and armor. It counts from the next round on.
+-- **Points:** every cleared wave pays, also when you lose, leave the round or close the game. The first win on each difficulty pays extra.
++- **Leave and go on later:** after the first wave, "Save and leave" in the pause menu puts the round away, and closing the game does the same. "Continue" on the title starts at the wave that was next. In the middle of a fight, that wave starts again. There is room for one round, and it's gone once the round ends.
++- **Points:** every cleared wave pays, also when you lose. A saved round pays when it ends, or when you start another one. The first win on each difficulty pays extra.
+ - **Soon** or **Coming soon** means it's planned, but not in the game yet.
+ 
+ ## Your saved game
+@@ -43,6 +44,7 @@ It's in `%LOCALAPPDATA%\WipeoutBuggy\Saved`, outside the game's folder, so a new
+ |---|---|
+ | `Profile.json` | Points, garage, unlocks, records and your last picks |
+ | `Settings.json` | Settings and buttons |
++| `Round.json` | The round you left, for "Continue" |
+ | `*.copy.json` | The same save once more. Used if the first one breaks |
+ | `*.previous.json`, `*.older-1.json` to `*.older-3.json` | The save before, and copies from three earlier days |
+ 
+@@ -108,6 +110,7 @@ Blue lines differ from the default.
+ | Weapon habits | Old and new side by side: whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, and how fast the beach ball grows |
+ | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
+ | Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
++| Saved round | What's saved and how long that took, saving now, something worth saving, saving and loading and what differs, leaving, going on, throwing it away, and whether rounds are saved at all |
+ | Sound | How loud the engine, music and everything else is |
+ 
+ New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.

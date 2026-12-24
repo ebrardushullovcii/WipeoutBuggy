@@ -1,0 +1,402 @@
+#include "RaceTest.h"
+#include "Audio.h"
+#include "BuggyPawn.h"
+#include "CarModels.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Containers/Ticker.h"
+#include "Dom/JsonObject.h"
+#include "Engine/GameViewportClient.h"
+#include "EngineSound.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/App.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "MenuScreens.h"
+#include "Profile.h"
+#include "RaceController.h"
+#include "RaceDirector.h"
+#include "RaceGameMode.h"
+#include "InputKeyEventArgs.h"
+#include "RaceSettings.h"
+#include "RaceSound.h"
+#include "RaceTrack.h"
+#include "RoundController.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+#include "UnrealClient.h"
+#include "Widgets/SViewport.h"
+
+namespace
+{
+	TSharedPtr<FJsonValue> N(double V) { return MakeShared<FJsonValueNumber>(FMath::RoundToDouble(V * 100) / 100); }
+}
+
+ARaceTest::ARaceTest()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PostUpdateWork;
+}
+
+void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
+{
+	Race = &InRace;
+	Wanted = FMath::Max(Races, 1);
+	Who = TEXT("average");
+	const TCHAR* Line = FCommandLine::Get();
+	FParse::Value(Line, TEXT("RacePlayer="), Who);
+	FParse::Value(Line, TEXT("RaceSeed="), InRace.Seed);
+	FParse::Value(Line, TEXT("RaceTag="), Tag);
+	FParse::Value(Line, TEXT("RaceVideo="), Video);
+	FParse::Value(Line, TEXT("FFmpeg="), FFmpeg);
+	// -RaceCar=0.79 races with a weaker car, like a new one without upgrades.
+	float Car = 1.f;
+	if (FParse::Value(Line, TEXT("RaceCar="), Car))
+	{
+		UBuggyTuning* Tune = GetMutableDefault<UBuggyTuning>();
+		for (float* V : { &Tune->TopSpeed, &Tune->BoostTopSpeed, &Tune->EngineAccel, &Tune->BoostAccel, &Tune->DriftHoldSpeed }) *V *= Car;
+	}
+	// -RaceGarage=Buggy:new races with that car as it stands in the garage, brand new or full, with its own grip, steering and health.
+	if (FString Text; FParse::Value(Line, TEXT("RaceGarage="), Text)) { FString Name, Stage; if (!Text.Split(TEXT(":"), &Name, &Stage)) Name = Text; InRace.TestCar = *Name; InRace.TestStage = Stage == TEXT("full") ? 2 : 0; }
+	FParse::Value(Line, TEXT("RaceRivals="), ARaceDirector::RivalCount);
+	ARaceDirector::bBrakes = !FParse::Param(Line, TEXT("RaceNoBrakes"));
+	// -RaceFullBoost never lets the player's boost run out. -RaceStand=40-60 makes the player stand still from second 40 to 60.
+	bFullBoost = FParse::Param(Line, TEXT("RaceFullBoost"));
+	FString Text;
+	if (FParse::Value(Line, TEXT("RaceStand="), Text)) { FString A, B; if (Text.Split(TEXT("-"), &A, &B)) { StandFrom = FCString::Atof(*A); StandTo = FCString::Atof(*B); } }
+	if (FParse::Value(Line, TEXT("RaceFilm="), Text)) { FString A, B; if (Text.Split(TEXT("-"), &A, &B)) { FilmFrom = FCString::Atof(*A); FilmTo = FCString::Atof(*B); } }
+	if (FParse::Value(Line, TEXT("RaceShots="), Text)) { TArray<FString> Parts; Text.ParseIntoArray(Parts, TEXT("+")); for (const FString& P : Parts) Shots.Add(FCString::Atof(*P)); }
+
+	if (FParse::Value(Line, TEXT("RaceShotsAt="), Text)) { TArray<FString> Parts; Text.ParseIntoArray(Parts, TEXT("+")); for (const FString& P : Parts) ShotsAt.Add(FCString::Atof(*P)); }
+
+	FRaceRivalRow Bot;
+	float Human = 1.f;
+	Bot.Pace = 1.f; Bot.Fight = 0.35f; Bot.Brave = 0.45f; Bot.Slips = 1.4f; Bot.ItemWait = 1.6f; Bot.Tricks = 0.45f;
+	if (Who == TEXT("careful")) { Bot.Fight = 0.1f; Bot.Brave = 0.1f; Bot.Slips = 2.4f; Bot.Tricks = 0.1f; Bot.ItemWait = 3.f; Human = 1.5f; }
+	if (Who == TEXT("good")) { Bot.Fight = 0.55f; Bot.Brave = 0.95f; Bot.Slips = 0.4f; Bot.Tricks = 0.95f; Bot.ItemWait = 0.7f; Human = 0.5f; }
+	if (Who == TEXT("steady")) { Bot.Fight = 0.f; Bot.Brave = 0.f; Bot.Slips = 0.f; Bot.Tricks = 0.f; Human = 1.f; } // just drives, for testing the road
+	if (Who == TEXT("none")) InRace.BenchPlayer();
+	else InRace.SetBot(&Bot, Human);
+	Started = FPlatformTime::Seconds();
+}
+
+void ARaceTest::Film()
+{
+#if PLATFORM_WINDOWS
+	UGameViewportClient* View = GetWorld()->GetGameViewport();
+	const TSharedPtr<SViewport> Screen = View ? View->GetGameViewportWidget() : nullptr;
+	if (!Screen) return;
+	TArray<FColor> Pixels;
+	FIntVector Size;
+	if (!FSlateApplication::Get().TakeScreenshot(Screen.ToSharedRef(), Pixels, Size) || Pixels.IsEmpty()) return;
+	const int32 Rate = FMath::RoundToInt(1.0 / FApp::GetFixedDeltaTime());
+	if (!Pipe)
+	{
+		const FString Command = FString::Printf(TEXT("\"\"%s\" -y -loglevel error -f rawvideo -pix_fmt bgra -s %dx%d -r %d -i - -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p \"%s\"\""), *FFmpeg, Size.X, Size.Y, Rate, *Video);
+		Pipe = _wpopen(*Command, L"wb");
+		if (!Pipe) { UE_LOG(LogTemp, Error, TEXT("RaceTest: cannot start %s"), *FFmpeg); Video.Reset(); return; }
+	}
+	fwrite(Pixels.GetData(), sizeof(FColor), Pixels.Num(), Pipe);
+	if (const FRacer* Me = Race->GetPlayer()) Me->Car->GetSound()->Render(Sound, 48000 / Rate, 48000);
+	const float T = float(Frames++) / Rate;
+	if (Frames % 3 == 1 && Race->GetSound())
+	{
+		TArray<URaceSound::FTone> Tones;
+		Race->GetSound()->Tones(Tones);
+		for (const URaceSound::FTone& X : Tones) Cues += FString::Printf(TEXT("%.3f,loop,%s,%.3f,%.3f,%.2f\n"), T, *X.File, X.Volume, X.Pitch, X.Pan);
+	}
+	if (!USoundBoard::Heard) USoundBoard::Heard = [this, Rate](const FString& File, const FVector* At, float Volume, float Pitch)
+	{
+		float Pan = 0.f;
+		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+		if (At && Cam)
+		{
+			const FVector To = *At - Cam->GetCameraLocation();
+			const float Far = To.Size() * 0.01f;
+			if (Far > 120.f) return;
+			Volume *= FMath::Pow(10.f, -FMath::Max(Far - 15.f, 0.f) / 105.f * 60.f / 20.f);
+			Pan = To.GetSafeNormal() | FRotationMatrix(Cam->GetCameraRotation()).GetUnitAxis(EAxis::Y);
+		}
+		Cues += FString::Printf(TEXT("%.3f,once,%s,%.3f,%.3f,%.2f\n"), float(Frames) / Rate, *File, Volume, Pitch, Pan);
+	};
+#endif
+}
+
+void ARaceTest::EndPlay(const EEndPlayReason::Type Reason)
+{
+#if PLATFORM_WINDOWS
+	if (Pipe) { _pclose(Pipe); Pipe = nullptr; }
+#endif
+	USoundBoard::Heard = nullptr;
+	Super::EndPlay(Reason);
+}
+
+void ARaceTest::Note()
+{
+	const TArray<FRacer>& All = Race->GetRacers();
+	const TArray<int32> Order = Race->GetOrder();
+	if (Order[0] != LastLeader) { if (LastLeader >= 0) ++LeadChanges; LastLeader = Order[0]; }
+	if (const FRacer* Me = Race->GetPlayer())
+	{
+		Places.Add(N(Me->Place));
+		const bool bNear = All.ContainsByPredicate([&](const FRacer& X) { return X.Id != Me->Id && FMath::Abs(X.Spot.S - Me->Spot.S) < 30.f; });
+		NearAll += 1.f;
+		Near += bNear ? 1.f : 0.f;
+	}
+	Spread.Add(N(All[Order[0]].Spot.S - All[Order.Last()].Spot.S));
+}
+
+void ARaceTest::NoteSpeeds(float Dt)
+{
+	const FRacer* Me = Race->GetPlayer();
+	const float T = Race->GetClock();
+	if (!Me || Me->bFinished || T < 5.f) { Usual = Me ? float(Me->Vel | Me->Spot.Dir) * 0.01f : 0.f; return; }
+	const float Mine = float(Me->Vel | Me->Spot.Dir) * 0.01f;
+	// Somebody who has just crashed is no measure for the others.
+	if (Me->Fall > 0.f || Me->Down > 0.f || Me->State().bSpinning || Mine < Usual * 0.55f) return;
+	Usual += (Mine - Usual) * Dt / 5.f;
+	for (const FRacer& X : Race->GetRacers())
+	{
+		if (X.bPlayer || X.bFinished || X.Fall > 0.f || X.Down > 0.f || X.State().GroundedWheels < 3 || Usual < 3.f || T < 12.f) continue;
+		const float Speed = float(X.Vel | X.Spot.Dir) * 0.01f, Gap = X.Spot.S - Me->Spot.S;
+		if (X.HitAge > 2.f && Gap > 10.f) AheadOf.Add(Speed / Usual);
+		if (X.HitAge > 2.f && Gap < -40.f) BehindOf.Add(Speed / Usual);
+	}
+}
+
+void ARaceTest::Picture(const FString& Name) const
+{
+	FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots") / Tag + TEXT("_") + Name + TEXT(".png")), true, false);
+}
+
+void ARaceTest::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	if (!Race || Race->GetRacers().IsEmpty()) return;
+	if (float From = 0.f; !bPlaced && FParse::Value(FCommandLine::Get(), TEXT("RaceFrom="), From)) { bPlaced = true; Race->StartFrom(From); return; }
+	const float T = Race->GetClock();
+	if (bFullBoost) if (const FRacer* Me = Race->GetPlayer()) Me->Car->AddBoost(1.f);
+	Race->bBotStands = T > StandFrom && T < StandTo;
+	if (Shots.Num() && T >= Shots[0])
+	{
+		Picture(FString::Printf(TEXT("%05.1f"), Shots[0]));
+		Shots.RemoveAt(0);
+	}
+	else if (const FRacer* Me = Race->GetPlayer(); Me && ShotsAt.Num())
+	{
+		const ARaceTrack& Road = *Race->GetTrack();
+		for (int32 i = 0; i < Road.Bridges.Num(); ++i)
+		{
+			const float Ahead = Road.Bridges[i] - Me->Spot.S;
+			if (!Race->BridgeUp(i) && !SeenFall.Contains(i)) { SeenFall.Add(i); if (Ahead > 5.f && Ahead < 70.f) FallShot = T + 0.45f; } // it creaks first
+		}
+		const int32 k = Me->Fall > 0.f ? INDEX_NONE : ShotsAt.IndexOfByPredicate([Me](float S) { return Me->Spot.S >= S && Me->Spot.S < S + 12.f; });
+		if (FallShot >= 0.f && T >= FallShot) { Picture(FString::Printf(TEXT("falling_%.0f"), Me->Spot.S)); FallShot = -1.f; }
+		else if (k != INDEX_NONE) { Picture(FString::Printf(TEXT("at_%04.0f"), ShotsAt[k])); ShotsAt.RemoveAt(k); }
+	}
+	// Every flight: where it began, how long, and where across the road it ended. Shows which crests throw people off.
+	if (Race->GetPhase() == ERacePhase::Race) for (const FRacer& X : Race->GetRacers())
+	{
+		TArray<float>& Split = Splits.FindOrAdd(X.Id);
+		while (Split.Num() <= X.Spot.S / 100.f && !X.bFinished) Split.Add(T);
+		FFlight& F = Flights.FindOrAdd(X.Id);
+		const bool bAir = X.State().GroundedWheels == 0 && X.Fall <= 0.f && X.Down <= 0.f && !X.bFinished;
+		if (bAir && F.Air <= 0.f) { F.S = X.Spot.S; F.U = X.Spot.U; F.Speed = X.Vel.Size2D() * 0.01f; F.bHit = X.HitAge < 1.5f; }
+		if (bAir) { F.Air += Dt; continue; }
+		if (F.Air > 0.35f) Air += FString::Printf(TEXT("%s,%.0f,%.2f,%.1f,%.1f,%.1f,%.1f,%d,%d\n"), *X.Row.Title, F.S, F.Air, F.Speed, F.U, X.Spot.U, X.Spot.Half, X.Fall > 0.f ? 1 : 0, F.bHit ? 1 : 0);
+		F.Air = 0.f;
+	}
+	if (Race->GetPhase() == ERacePhase::Race) NoteSpeeds(Dt);
+	const bool bDone = Race->GetPhase() == ERacePhase::Done;
+	if (!Video.IsEmpty() && T >= FilmFrom && T <= FilmTo) Film();
+	if (Race->GetPhase() == ERacePhase::Race && T >= NextNote) { NextNote += 5.f; Note(); }
+	if (!bDone || Race->GetDoneAge() < (Video.IsEmpty() ? 0.1f : 4.5f)) return;
+
+	TSharedRef<FJsonObject> R = MakeShared<FJsonObject>();
+	TArray<TSharedPtr<FJsonValue>> Lines;
+	const TArray<int32> Order = Race->GetOrder();
+	for (int32 i = 0; i < Order.Num(); ++i)
+	{
+		const FRacer& X = Race->GetRacers()[Order[i]];
+		TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
+		O->SetStringField(TEXT("name"), X.Row.Title);
+		O->SetNumberField(TEXT("place"), i + 1);
+		O->SetField(TEXT("time"), N(X.bFinished ? X.Time : 0));
+		O->SetField(TEXT("reached"), N(X.Spot.S));
+		O->SetNumberField(TEXT("overtakes"), X.Overtakes); O->SetNumberField(TEXT("falls"), X.Falls); O->SetNumberField(TEXT("stuck"), X.StuckCount);
+		O->SetNumberField(TEXT("wipeouts"), X.Wipeouts); O->SetNumberField(TEXT("hits"), X.Hits); O->SetNumberField(TEXT("taken"), X.HitsTaken); O->SetNumberField(TEXT("cuts"), X.Cuts); O->SetNumberField(TEXT("rammed"), X.Rammed);
+		TArray<TSharedPtr<FJsonValue>> Tr;
+		for (const FString& S : X.Troubles) Tr.Add(MakeShared<FJsonValueString>(S));
+		O->SetArrayField(TEXT("troubles"), Tr);
+		TArray<TSharedPtr<FJsonValue>> Sp;
+		for (float V : Splits.FindOrAdd(X.Id)) Sp.Add(N(V));
+		O->SetArrayField(TEXT("splits"), Sp);
+		Lines.Add(MakeShared<FJsonValueObject>(O));
+	}
+	R->SetArrayField(TEXT("racers"), Lines);
+	R->SetNumberField(TEXT("player_place"), Race->GetPlayer() ? Race->GetPlayer()->Place : 0);
+	R->SetNumberField(TEXT("score"), Race->GetScore());
+	R->SetNumberField(TEXT("garage"), Race->GetGaragePoints());
+	R->SetNumberField(TEXT("lead_changes"), LeadChanges);
+	R->SetField(TEXT("company"), N(NearAll > 0.f ? Near / NearAll : 0.f));
+	R->SetArrayField(TEXT("places"), Places);
+	R->SetArrayField(TEXT("spread"), Spread);
+	const auto Speeds = [&R](const TCHAR* Name, TArray<float>& Of)
+	{
+		Of.Sort();
+		double Sum = 0.0; for (float V : Of) Sum += V;
+		R->SetField(Name, N(Of.Num() ? Sum / Of.Num() : 0.0)); // on average, and the fastest twentieth
+		R->SetField(*(FString(Name) + TEXT("_most")), N(Of.Num() ? Of[Of.Num() * 19 / 20] : 0.0));
+		Of.Reset();
+	};
+	Speeds(TEXT("speed_ahead"), AheadOf); Speeds(TEXT("speed_behind"), BehindOf);
+	R->SetField(TEXT("usual"), N(Usual));
+	const FRaceHunt& Hunt = Race->GetHunt();
+	TSharedRef<FJsonObject> Attacks = MakeShared<FJsonObject>(), Hits = MakeShared<FJsonObject>();
+	for (int32 i = 1; i < 6; ++i) { Attacks->SetNumberField(FRaceHunt::NameOf((EHuntMove)i), Hunt.Begun[i]); Hits->SetNumberField(FRaceHunt::NameOf((EHuntMove)i), Hunt.Landed[i]); }
+	R->SetObjectField(TEXT("attacks"), Attacks); R->SetObjectField(TEXT("attack_hits"), Hits);
+	R->SetNumberField(TEXT("taken_out"), Hunt.TookOut);
+	Report.Add(MakeShared<FJsonValueObject>(R));
+	Places.Reset(); Spread.Reset(); NextNote = 0.f; Near = NearAll = 0.f; Splits.Reset(); Flights.Reset(); LastLeader = -1; LeadChanges = 0;
+
+	const FString Dir = FPaths::ProjectSavedDir() / TEXT("RaceTests");
+	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
+	Root->SetStringField(TEXT("player"), Who);
+	Root->SetArrayField(TEXT("races"), Report);
+	Root->SetField(TEXT("seconds"), N(FPlatformTime::Seconds() - Started));
+	FString Json;
+	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Json));
+	FFileHelper::SaveStringToFile(Json, *(Dir / Tag + TEXT(".json")));
+	FFileHelper::SaveStringToFile(TEXT("who,from,air,speed,u0,u1,half,fell,hit\n") + Air, *(Dir / Tag + TEXT("_air.csv")));
+	UE_LOG(LogTemp, Display, TEXT("RaceTest: race %d of %d done"), Report.Num(), Wanted);
+	if (Report.Num() < Wanted) { Race->Restart(); return; }
+	if (Sound.Num())
+	{
+		TArray<int16> Pcm;
+		for (float S : Sound) Pcm.Add((int16)(FMath::Clamp(S, -1.f, 1.f) * 32000));
+		TArray<uint8> Wav;
+		SerializeWaveFile(Wav, (const uint8*)Pcm.GetData(), Pcm.Num() * 2, 1, 48000);
+		FFileHelper::SaveArrayToFile(Wav, *FPaths::ChangeExtension(Video, TEXT("wav")));
+		FFileHelper::SaveStringToFile(TEXT("time,kind,file,volume,pitch,pan\n") + Cues, *FPaths::ChangeExtension(Video, TEXT("csv")));
+	}
+	SetActorTickEnabled(false);
+	if (!FParse::Param(FCommandLine::Get(), TEXT("RaceTrip"))) FPlatformMisc::RequestExit(false);
+}
+
+void ARaceTest::Look(UWorld* World)
+{
+	struct FStep { float Wait; const TCHAR* Name; TFunction<void(ARaceController&, ARaceDirector&)> Do; };
+	const TSharedRef<TArray<FStep>> Steps = MakeShared<TArray<FStep>>(TArray<FStep>{
+		{ 1.5f, TEXT("flight1"), [](ARaceController&, ARaceDirector&) {} },
+		{ 1.5f, TEXT("flight2"), [](ARaceController&, ARaceDirector&) {} },
+		{ 6.f, nullptr, [](ARaceController& C, ARaceDirector&) { C.Stop(true); } },
+		{ 1.f, TEXT("pause"), [](ARaceController&, ARaceDirector&) {} },
+		{ .5f, nullptr, [](ARaceController& C, ARaceDirector&) { FRaceSettings::OpenNow(&C); } },
+		{ 1.f, TEXT("settings1"), [](ARaceController& C, ARaceDirector&) { C.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::E, IE_Pressed, 1.f)); } },
+		{ 1.f, TEXT("settings2"), [](ARaceController& C, ARaceDirector&) { C.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::E, IE_Pressed, 1.f)); } },
+		{ 1.f, TEXT("settings3"), [](ARaceController& C, ARaceDirector&) { C.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.f)); } },
+		{ 1.f, TEXT("pause_again"), [](ARaceController& C, ARaceDirector&) { C.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.f)); } },
+		{ 1.f, TEXT("three_two_one"), [](ARaceController&, ARaceDirector&) {} },
+		{ 3.f, nullptr, [](ARaceController& C, ARaceDirector& R) { UE_LOG(LogTemp, Display, TEXT("RaceLook: %s"), C.IsStopped() || C.IsPaused() ? TEXT("WRONG still paused") : TEXT("ok    goes on after the pause")); R.StartFrom(R.GetTrack()->Length - 32.f); } },
+		{ 5.5f, TEXT("winner1"), [](ARaceController&, ARaceDirector& R) { UE_LOG(LogTemp, Display, TEXT("RaceLook: %s"), R.GetPhase() == ERacePhase::Done ? TEXT("ok    over the line") : TEXT("WRONG not finished")); } },
+		{ 4.f, TEXT("winner2"), [](ARaceController& C, ARaceDirector&) { C.Again(); } },
+		{ 2.f, TEXT("again"), [](ARaceController&, ARaceDirector&) {} } });
+	const TSharedRef<int32> At = MakeShared<int32>(0);
+	const TSharedRef<double> Next = MakeShared<double>(FPlatformTime::Seconds() + (*Steps)[0].Wait + 1.0);
+	// In real seconds, because half of it happens while the race stands still.
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Steps, At, Next, W = TWeakObjectPtr<UWorld>(World)](float)
+	{
+		if (FPlatformTime::Seconds() < *Next) return true;
+		ARaceController* C = W.IsValid() ? Cast<ARaceController>(W->GetFirstPlayerController()) : nullptr;
+		if (!C || !C->GetRace() || *At >= Steps->Num()) { UE_LOG(LogTemp, Display, TEXT("RaceLook: finished after %d of %d steps"), *At, Steps->Num()); FPlatformMisc::RequestExit(false); return false; }
+		const FStep& S = (*Steps)[*At];
+		// The picture first, what comes next a moment later.
+		if (S.Name) { FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots/menu_") + S.Name + TEXT(".png")), true, false); UE_LOG(LogTemp, Display, TEXT("RaceLook: %s"), S.Name); }
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Steps, I = *At, W](float) { if (ARaceController* Now = W.IsValid() ? Cast<ARaceController>(W->GetFirstPlayerController()) : nullptr; Now && Now->GetRace()) (*Steps)[I].Do(*Now, *Now->GetRace()); return false; }), .35f);
+		++*At;
+		*Next = FPlatformTime::Seconds() + .35 + (Steps->IsValidIndex(*At) ? (*Steps)[*At].Wait : 1.f);
+		return true;
+	}));
+}
+
+void ARaceTest::Trip(UWorld* Coast)
+{
+	static bool bRunning = false;
+	if (bRunning) return; // the way back leads through here as well
+	bRunning = true;
+	// Outside of any level, because it goes through three of them.
+	struct FTrip { int32 Step = 0, Before = 0; float Wait = 6.f; };
+	const TSharedRef<FTrip> T = MakeShared<FTrip>();
+	FName To = "Redwater"; // or -RaceTripTo=Dam
+	FParse::Value(FCommandLine::Get(), TEXT("RaceTripTo="), To);
+	const auto Check = [](const TCHAR* What, bool bOk) { UE_LOG(LogTemp, Display, TEXT("RaceTrip: %s %s"), bOk ? TEXT("ok   ") : TEXT("WRONG"), What); };
+	const auto Picture = [](const TCHAR* Name) { FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots/trip_") + Name + TEXT(".png")), true, false); };
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([T, To, Check, Picture, Game = TWeakObjectPtr<UGameInstance>(Coast->GetGameInstance())](float Dt)
+	{
+		UWorld* W = Game.IsValid() ? Game->GetWorld() : nullptr;
+		if (!W || (T->Wait -= FMath::Min(Dt, 0.1f)) > 0.f) return true;
+		UProfile& Me = *Game->GetSubsystem<UProfile>();
+		const ARaceGameMode* Mode = W->GetAuthGameMode<ARaceGameMode>();
+		ARaceDirector* Race = Mode ? Mode->GetDirector() : nullptr;
+		switch (T->Step)
+		{
+		case 0:
+			Me.WinMap("Coast", "Medium");
+			if (To == "Dam") { Me.Unlock("Map", "Redwater"); Me.WinMap("Redwater", "Medium"); }
+			Check(TEXT("the next map is still locked"), !Me.Owns("Map", To));
+			Check(TEXT("the race to it is open"), Me.IsRaceOpen(To));
+			if (To == "Redwater") Check(TEXT("the one to the dam is not"), !Me.IsRaceOpen("Dam"));
+			Check(TEXT("the menus know the race"), FMenuHooks::Races(To));
+			T->Before = Me.Points();
+			// The way a player goes: the card, then the car.
+			if (const ARoundController* C = Cast<ARoundController>(W->GetFirstPlayerController()); C && C->Menu())
+			{
+				SMenuScreens& Menu = *C->Menu();
+				Menu.Open(EMenu::Map);
+				Menu.PickRace(SMenuScreens::RaceTo(To));
+				Check(TEXT("the card leads to the car"), Menu.Current() == EMenu::Ride && !Menu.Racing.IsNone());
+				Menu.Next();
+			}
+			T->Step = 1; T->Wait = 8.f;
+			break;
+		case 1:
+			if (!Race) { Check(TEXT("the race level opened"), false); T->Step = 9; break; }
+			Check(TEXT("the race level opened, with eight racers"), Race->GetRacers().Num() == ARaceDirector::RivalCount + 1);
+			Check(TEXT("no round is running here"), Cast<ARoundController>(W->GetFirstPlayerController()) == nullptr);
+			Check(TEXT("in the car from the menu"), Race->GetPlayer() && Race->GetPlayer()->Car->Model().Name == Me.Loadout().Car);
+			Picture(TEXT("race"));
+			T->Step = 2; T->Wait = 1.f;
+			break;
+		case 2:
+			if (!Race || Race->GetPhase() != ERacePhase::Done || Race->GetDoneAge() < 3.f) { T->Wait = 0.5f; break; }
+			{
+				const bool bWon = Race->GetPlayer()->Place == 1;
+				UE_LOG(LogTemp, Display, TEXT("RaceTrip: place %d, %d points before, %d for the race, %d now"), Race->GetPlayer()->Place, T->Before, Race->GetGaragePoints(), Me.Points());
+				Check(TEXT("the points on the sign are the points in the garage"), Me.Points() - T->Before == Race->GetGaragePoints());
+				Check(TEXT("winning opens the next map, losing doesn't"), Me.Owns("Map", To) == bWon);
+				Picture(TEXT("result"));
+			}
+			T->Step = 3; T->Wait = 2.f;
+			break;
+		case 3:
+			if (ARaceController* C = Cast<ARaceController>(W->GetFirstPlayerController())) C->Leave();
+			T->Step = 4; T->Wait = 8.f;
+			break;
+		case 4:
+			Check(TEXT("back on the coast, with its menus"), !Race && Cast<ARoundController>(W->GetFirstPlayerController()));
+			if (const ARoundController* C = Cast<ARoundController>(W->GetFirstPlayerController()); C && C->Menu())
+			{
+				Check(TEXT("the race's card is up"), C->Menu()->Current() == EMenu::Map && C->Menu()->ShownRace == SMenuScreens::RaceTo(To));
+				Check(TEXT("and it can be raced again"), Me.CanRace(To));
+			}
+			Picture(TEXT("back"));
+			T->Step = 9; T->Wait = 2.f;
+			break;
+		default:
+			UE_LOG(LogTemp, Display, TEXT("RaceTrip: finished"));
+			FPlatformMisc::RequestExit(false);
+			return false;
+		}
+		return true;
+	}));
+}

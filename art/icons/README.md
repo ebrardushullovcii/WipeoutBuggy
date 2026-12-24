@@ -2,7 +2,7 @@
 
 ![All icons, old and new](overview.jpg)
 
-69 icons, 512 × 512 PNG, transparent, with the same light, camera and navy and white edge as the 16 in `weapons-and-items/icons`. All original, built in Blender from code or rendered from our own models.
+64 icons, 512 × 512 PNG, transparent, with the same light, camera and navy and white edge as the 16 in `weapons-and-items/icons`. All original, built in Blender from code or rendered from our own models.
 
 **The rule that keeps rows apart:** weapons have eyes. Effects are things with a gag and never do. Garage parts are the buggy's real parts, each tested by the rubber duck from its hood.
 
@@ -39,7 +39,6 @@
 | `motorcycle`, `monster-truck`, `tow-truck`, `ice-cream-truck` | Scorchfin 77, Cannonball, Fetch and Sundae Driver | `car-…` |
 | `lawnmower`, `bumper-car`, `swan-boat`, `dragster`, `stretch-limo` | The five newest cars | `car-…` |
 | `kite-captain`, `shark-rider`, `surfer-king` | Captain Gorgeous with his mirror, Joanie on Princess, and King Kelvin with his plunger | `enemy-boss-…` |
-| `planet-gouda`, `lord-thermidor`, `cuckoo-klaus`, `big-brenda`, `excess-baggage` | Gouda with the moon, Thermidor with his claws in rubber bands, Klaus in his snowed-in house, Brenda with her sash, and the suitcase that weighs 9,999 kg | `enemy-boss-…` |
 
 The six shrines and secrets have their stickers in `finds/icons`.
 
@@ -50,8 +49,6 @@ The six shrines and secrets have their stickers in `finds/icons`.
 ![All 108 tiers, large and in a board tile](towers-overview.png)
 
 `source/towers.py` renders all 108 tiers and the 9 plain towers from the tower models with one camera and one light. Every tower keeps one scale from tier to tier. `source/towers_frame.py` says how much each picture shows: 28 m, except for Kicker, Whistler and Big Phony, who don't fit. The five later towers bring their own table of parts, `source/tiers.py` in their folder. For every tier it also renders only the parts that tier adds. `source/towers_finish.py` puts both together for the upgrade board and Unreal. Sizes and rules are in `screens/README.md` under Building.
-
-The six latest towers (Max Volume, Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha) are built with their arms out, so `source/towers_latest.py` renders them in the idle pose from their own folders, one tower per run: `TOWER=max`. The rest is the same. One picture is seen from the other side: Tank Topps' trophy cabinet, `topps-b5`, stands behind him. They aren't on the sheet above.
 
 ## Make them again
 

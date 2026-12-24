@@ -4,6 +4,8 @@
 #include "GameFramework/Pawn.h"
 #include "BuggySim.h"
 #include "CarModels.h"
+#include "DriveCamera.h"
+#include "StripFx.h"
 #include "BuggyPawn.generated.h"
 
 class ADriveMap;
@@ -44,6 +46,8 @@ public:
 	FVector CameraSpot() const;
 	FTransform CameraPlace() const;
 	float CameraFov() const;
+	/** Free look and the crowd camera. The controller tells it what the mouse and the stick do. */
+	FDriveCamera View;
 	/** Broken cars don't drive. Smokes until it is whole again. */
 	void SetWrecked(bool bOn);
 	void BackToStart();
@@ -52,8 +56,18 @@ public:
 	void LetGo() { bHeld = false; }
 	/** Neither held in place nor flying. */
 	bool IsFree() const { return !bHeld && !Sim.bFly; }
-	/** From the giant fan: how much gravity counts in the air, and whether the car flies like a plane right now. */
-	void SetAir(float Gravity, bool bFly);
+	/** From the giant fan: how much gravity counts in the air, and whether the car flies like a plane right now, this many cm above the ground. */
+	void SetAir(float Gravity, bool bFly, float High = 780.f);
+	/** A trick that makes the car faster without boost: 1.2 is 20% more top speed and push. 1 is as always. */
+	void SetPace(float To) { FScopeLock Lock(&Guard); Sim.Pace = To; }
+	/** Helps the player steer: this many degrees a second to the right, until it is set again. */
+	void SetGuide(float Degrees) { FScopeLock Lock(&Guard); Sim.Guide = FMath::DegreesToRadians(Degrees); }
+	/** What the bosses of the new maps do to the car, once a step while they do something. See BossForces.h. */
+	void SetBoss(const FBossForces& Is) { FScopeLock Lock(&Guard); Sim.Boss = Is; }
+	/** For driving under something: the camera stays below this height for one frame. Call it every frame. */
+	void KeepCameraBelow(float Z) { CamCeiling = Z; }
+	/** A push straight up, in cm/s on top of what the car has. */
+	void Hop(float Speed);
 	/** Gives this car its own driving numbers, starting from today's buggy. The player's camera settings stay. */
 	void SetTuning(TFunctionRef<void(UBuggyTuning&)> Change);
 	/** Back to the shared numbers, which the F1 panel can change while driving. */
@@ -61,11 +75,21 @@ public:
 	const UBuggyTuning& Tuning() const;
 	/** Bolts a piece of art onto the body, for weapons. The place is in the art's own axes, in cm. */
 	void Wear(const TCHAR* Mesh, const FVector& At);
-	void ForgetKeys() { Wanted = FBuggyInput(); }
+	void ForgetKeys() { Wanted = FBuggyInput(); bBoostOn = bBoostHeld = false; }
 	/** Whether somebody is driving right now, or just sitting there. */
 	bool IsTouched() const { const FBuggyInput& I = bAutoDrive ? AutoInput : Wanted; return FMath::Abs(I.Throttle) > .1f || FMath::Abs(I.Steer) > .1f || I.bBoost || I.bDrift; }
 	/** Who sits behind the wheel, by the name in data/drivers.csv. */
 	void SetDriver(FName Name);
+	/** Takes the surfboard off the roof and rides on it, up on the heads of the crowd. Only looks: the wheels still drive on the ground. */
+	void SetSurfing(bool bOn) { bSurfing = bOn; }
+	/** The racks that weapons need to stand on, for the lawnmower and the bumper car. */
+	void ShowRacks(const TArray<FString>& Names);
+	/** Plain shapes stand in for a car whose model isn't imported yet. */
+	bool HasPlainLooks() const;
+	/** For a wheelie: the nose goes this many degrees up about the rear axle, smoothly. For a hammer throw: everything is turned this far, at once. Only looks, too. */
+	void SetStunt(float InNoseUp, float InTurn) { WantNose = InNoseUp; StuntTurn = InTurn; }
+	/** The same wheelie for a car that always does it on boost, so no trick has to know. For one frame, call it every frame. */
+	void LiftNose(float Degrees) { Rears = Degrees; }
 	static FString DriverFolder(FName Name);
 	/** Where weapon parts are bolted on: the body, with its origin on the ground under the car. */
 	USceneComponent* GetBody() const;
@@ -100,13 +124,31 @@ public:
 	void Recover(const TCHAR* Why = TEXT("asked"));
 	void AddBoost(float Amount);
 
+	// ---- For races
+	/** Shoves the car by a change of speed in cm/s and, if asked, spins it out. */
+	void Knock(const FVector& Push, float SpinSeconds = 0.f, float Side = 1.f);
+	/** Decides where the car goes when it needs putting back. Return false to use the normal way. */
+	TFunction<bool(const TCHAR* Why)> OnRecover;
+	void SetOthers(const TArray<const AActor*>& Racers);
+	/** Waiting for the start: the engine revs, the car stays. */
+	bool bHold = false;
+	const FBuggyInput& GetInput() const { return bAutoDrive ? AutoInput : Wanted; }
+	UPuffField* GetPuffs() const { return Puffs; }
+	/** Shakes the camera, 0 to 1. */
+	void Jolt(float Power) { CamKick = FMath::Max(CamKick, Power); }
+
 	/** Lets a test or a replay drive instead of the player. */
 	bool bAutoDrive = false;
 	FBuggyInput AutoInput;
 
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBuggyLanded, const FBuggyLanding&, float /*Boost earned*/);
 	FOnBuggyLanded OnLanded;
+	/** The bumper car bounced off something, this fast in m/s. */
+	DECLARE_MULTICAST_DELEGATE_OneParam(FOnBuggyBounced, float);
+	FOnBuggyBounced OnBounced;
 	int32 Recoveries = 0;
+	/** How often it went into deep water. The rescue is so quick that nobody else may see it. */
+	int32 Dips = 0;
 	/** Times the car freed itself with a small hop. */
 	int32 TotalHops = 0;
 	/** What the car last ran into and what last pushed the camera in, for the tests. */
@@ -121,6 +163,15 @@ private:
 	int32 SeenKeys = 0;
 	FName DriverNow = "NanaNitro";
 	void LoadDriver();
+	/** In NewCars.cpp. True when it bounced off instead of sliding along. */
+	bool Bounce(const FVector& Away);
+	float BounceRest = 0.f;
+	/** The parts that only one of the five newest cars has. Empty for all others. */
+	TSharedPtr<struct FNewCarLooks> NewLooks;
+	bool bSurfing = false;
+	/** How far the board is under the wheels, from 0 to 1, how long it has been swaying, and how high that lifts the car in cm. */
+	float Surfed = 0.f, Swing = 0.f, SurfLift = 0.f;
+	float WantNose = 0.f, NoseUp = 0.f, StuntTurn = 0.f, Rears = 0.f;
 	bool bBoostHeld = false, bBoostOn = false;
 	void ReadInput(float Dt);
 	void HandleLanding(const FBuggyLanding& L);
@@ -133,7 +184,7 @@ private:
 	void MoveCamera(float Dt);
 	/** True for a house: it turns see-through, so it may stand between the camera and the car. */
 	bool MayFade(const UPrimitiveComponent* C) const;
-	void FadeWalls(float Dt, const FVector& Aim, const FVector& Eye);
+	void FadeWalls(float Dt, const FVector& Aim, const FVector& Eye, const FVector& Way);
 	void MakeNoise(float Dt);
 	void Burst(const FVector& At, EBuggyGround Ground, int32 Count, float Power);
 	static FLinearColor GroundColor(EBuggyGround Ground);
@@ -141,6 +192,7 @@ private:
 	UPROPERTY() TObjectPtr<UBoxComponent> Hull;
 	UPROPERTY() TObjectPtr<UCapsuleComponent> Roof;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Body;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Board;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Wheels[4];
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Calipers[4];
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Driver;
@@ -191,11 +243,14 @@ private:
 	float WheelTurn[4] = {};
 	float DustDebt = 0.f, FlameDebt = 0.f, Size = 1.f, WantSize = 1.f;
 	bool bWasWet = false;
+	FWheelStrips WheelStrips;
 
 	FVector CamDir = FVector::ForwardVector;
 	FVector CamFocus = FVector::ZeroVector;
 	float CamAir = 0.f, CamSlope = 0.f, CamBack = 0.f, CamPull = 1.f, CamKick = 0.f, CamClock = 0.f, CamLift = 0.f;
 	bool bCutCamera = true;
+	float CamCeiling = 1e9f, CamDuck = 0.f;
+	TArray<const AActor*> RacersNearby;
 	struct FThinWall { TWeakObjectPtr<UStaticMeshComponent> Is; float Seen = 1.f, Hold = 0.f; };
 	TArray<FThinWall> Thin;
 };

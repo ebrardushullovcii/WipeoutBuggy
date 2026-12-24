@@ -5,6 +5,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TunePanel.h"
+#include "WeaponAct.h"
 
 namespace ArsenalPage
 {
@@ -27,9 +28,17 @@ namespace ArsenalPage
 	/** A line per weapon or effect. 0 means it isn't on the car. */
 	static void Line(FTunePage& P, UTunePanel* Me, const TCHAR* Text, FName Name, int32 Most, bool bEffect, int32 Start)
 	{
-		P.Number(Text, TEXT(""), NAME_None, 1, 0, Most, 0,
-			[Me, Name, bEffect, Start] { const ARoundGame* R = Round(Me->World()); return R ? bEffect ? R->Arms()->Load.EffectLevel(Name) : R->Arms()->Load.WeaponLevel(Name) : Start; },
-			[Me, Name](double V) { Set(Round(Me->World()), Name, FMath::RoundToInt(V)); }).Starts(Start);
+		// One step after the last level is the mini evolution, even without its effect.
+		const bool bTrick = !bEffect && FGameData::Get().Table("weapon_evolutions").Find(Name) != nullptr;
+		const auto Level = [Me, Name, bEffect, bTrick, Most, Start]
+		{
+			const ARoundGame* R = Round(Me->World());
+			if (!R) return Start;
+			const FLoadout& L = R->Arms()->Load;
+			return bEffect ? L.EffectLevel(Name) : bTrick && L.IsEvolved(Name) ? Most + 1 : L.WeaponLevel(Name);
+		};
+		FTuneLine& X = P.Number(Text, TEXT(""), NAME_None, 1, 0, bTrick ? Most + 1 : Most, 0, Level, [Me, Name](double V) { Set(Round(Me->World()), Name, FMath::RoundToInt(V)); }).Starts(Start);
+		if (bTrick) X.Text = [Level, Most, Name] { const int32 N = Level(); const FEvolution* E = FLoadout::Evolution(Name); return N > Most && E ? E->DisplayName : FString::FromInt(N); };
 	}
 
 	static void Fill(ARoundGame* R, TConstArrayView<const TCHAR*> Weapons, TConstArrayView<const TCHAR*> Effects)
@@ -43,14 +52,15 @@ namespace ArsenalPage
 		for (const TCHAR* W : Weapons) R->Arms()->Welcome(W);
 	}
 
-	/** One pick away from a super weapon, and the chest that has it. */
+	/** Both weapons of a merge with their tricks, and a chest that asks. */
 	static void NearlySuper(ARoundGame* R, FName Super)
 	{
 		const FRecipe* Recipe = R ? R->Arms()->Load.Recipe(Super) : nullptr;
 		if (!Recipe) return;
 		FLoadout& L = R->Arms()->Load;
 		L.Clear(); L.Merged.Reset();
-		L.Give(Recipe->Weapon1, 5); L.Give(Recipe->Weapon2, 5);
+		L.Give(Recipe->Weapon1, 5); L.Give(Recipe->Weapon2, 5); L.Give(Recipe->Effect, FMath::Max(Recipe->EffectLevel, 1));
+		for (FCarried& C : L.Weapons) C.Since = -1000.;
 		R->Arms()->Refresh();
 	}
 
@@ -60,9 +70,15 @@ namespace ArsenalPage
 		const struct { const TCHAR* Text; const TCHAR* Name; int32 Most; } All[] = {
 			{ TEXT("Personal wave"), TEXT("PersonalWave"), 5 }, { TEXT("Shark pack"), TEXT("SharkPack"), 5 }, { TEXT("Beach ball"), TEXT("BeachBall"), 5 }, { TEXT("Coconut mortar"), TEXT("CoconutMortar"), 5 }, { TEXT("Rubber duck army"), TEXT("RubberDuckArmy"), 5 },
 			{ TEXT("Boomerang surfboard"), TEXT("BoomerangSurfboard"), 5 }, { TEXT("Tornado drift: drift for 2 seconds"), TEXT("TornadoDrift"), 5 }, { TEXT("Meteor landing: jump"), TEXT("MeteorLanding"), 5 }, { TEXT("Fire trail: boost"), TEXT("FireTrail"), 5 }, { TEXT("Bubble blower"), TEXT("BubbleBlower"), 5 },
-			{ TEXT("Whale drop"), TEXT("WhaleDrop"), 5 }, { TEXT("Loud speakers"), TEXT("LoudSpeakers"), 5 }, { TEXT("Disco ball"), TEXT("DiscoBall"), 5 }, { TEXT("Harpoon chain"), TEXT("HarpoonChain"), 5 }, { TEXT("Giant octopus"), TEXT("GiantOctopus"), 5 }, { TEXT("Inflatable flamingo"), TEXT("InflatableFlamingo"), 5 },
+			{ TEXT("Loud speakers"), TEXT("LoudSpeakers"), 5 }, { TEXT("Disco ball"), TEXT("DiscoBall"), 5 }, { TEXT("Harpoon chain"), TEXT("HarpoonChain"), 5 }, { TEXT("Giant octopus"), TEXT("GiantOctopus"), 5 }, { TEXT("Inflatable flamingo"), TEXT("InflatableFlamingo"), 5 },
 			{ TEXT("SUPER: Pinball"), TEXT("Pinball"), 1 }, { TEXT("SUPER: Tsunami"), TEXT("Tsunami"), 1 } };
 		for (const auto& W : All) Line(P, Me, W.Text, W.Name, W.Most, false, FName(W.Name) == "PersonalWave" ? 1 : 0);
+		// Weapons in their own files bring their lines along.
+		for (const FWeaponActMaker* M : FWeaponActMaker::All()) for (const FDataRow& R : FGameData::Get().Table("weapons").Rows) if (R.Cells[0] == M->Weapon)
+		{
+			const bool bSuper = R.Text("Kind") == TEXT("Super");
+			Line(P, Me, *((bSuper ? TEXT("SUPER: ") : TEXT("")) + R.Text("DisplayName")), FName(M->Weapon), bSuper ? 1 : 5, false, 0);
+		}
 		P.Action(TEXT("Take everything off the car"), [Me] { Fill(Round(Me->World()), {}, {}); }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%d of 6 slots used"), R ? R->Arms()->Load.Weapons.Num() : 0); });
 	}, Shown);
 
@@ -71,7 +87,8 @@ namespace ArsenalPage
 		UTunePanel* Me = &Panel;
 		const TPair<const TCHAR*, const TCHAR*> All[] = { { TEXT("More at once"), TEXT("MoreAtOnce") }, { TEXT("Bigger area"), TEXT("BiggerArea") }, { TEXT("Faster firing"), TEXT("FasterFiring") }, { TEXT("Longer lasting"), TEXT("LongerLasting") }, { TEXT("Bounce"), TEXT("Bounce") },
 			{ TEXT("Critical hits"), TEXT("CriticalHits") }, { TEXT("Speed is power"), TEXT("SpeedIsPower") }, { TEXT("Air time"), TEXT("AirTime") }, { TEXT("Giant mode"), TEXT("GiantMode") }, { TEXT("Lucky"), TEXT("Lucky") }, { TEXT("Magnet"), TEXT("Magnet") }, { TEXT("Big tank"), TEXT("BigTank") },
-			{ TEXT("Armor"), TEXT("Armor") }, { TEXT("Chain reaction"), TEXT("ChainReaction") }, { TEXT("Last stand"), TEXT("LastStand") } };
+			{ TEXT("Armor"), TEXT("Armor") }, { TEXT("Chain reaction"), TEXT("ChainReaction") }, { TEXT("Last stand"), TEXT("LastStand") },
+			{ TEXT("Wet socks"), TEXT("WetSocks") }, { TEXT("Grudge"), TEXT("Grudge") }, { TEXT("Show-off: flip or drift"), TEXT("ShowOff") }, { TEXT("Snacks"), TEXT("Snacks") }, { TEXT("Cactus hug"), TEXT("CactusHug") } };
 		for (const auto& E : All) Line(P, Me, E.Key, E.Value, 3, true, 0);
 		P.Action(TEXT("Take all effects off"), [Me] { if (ARoundGame* R = Round(Me->World())) { R->Arms()->Load.Effects.Reset(); R->Arms()->Load.Give("MoreAtOnce", 0); R->Arms()->Refresh(); } }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%d of 6 slots used"), R ? R->Arms()->Load.Effects.Num() : 0); });
 	}, Shown);
@@ -84,15 +101,27 @@ namespace ArsenalPage
 		P.Action(TEXT("A chest right in front of the car"), [G] { if (ARoundGame* R = G()) R->Loot()->DropAhead(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the map"), R ? R->Loot()->Chests().Num() : 0); });
 		P.Action(TEXT("A golden chest, like after a good jump"), [G] { if (ARoundGame* R = G()) R->Loot()->DropAhead(true); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d golden spots"), R ? R->Loot()->GoldSpots() : 0); });
 		P.Action(TEXT("A chest on every loot spot"), [G] { if (ARoundGame* R = G()) R->Loot()->DropEverywhere(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d spots"), R ? R->Loot()->Spots() : 0); });
-		P.Choice(TEXT("Six weapons at the top level (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("The first six"), TEXT("Things that fall and burn"), TEXT("The party"), TEXT("Two super weapons and friends") }; }, [] { return Mix; }, [](int32 I) { Mix = I; })
+		P.Action(TEXT("Three chests on the same spot, they should land side by side"), [G] { if (ARoundGame* R = G()) R->Loot()->DropTogether(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%.1f m between the closest two"), R ? R->Loot()->Closest() : 0.f); });
+		P.Choice(TEXT("Six weapons at the top level (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("The first six"), TEXT("Things that fall and burn"), TEXT("The party"), TEXT("Two super weapons and friends"), TEXT("The steady ones") }; }, [] { return Mix; }, [](int32 I) { Mix = I; })
 			.OnEnter([G]
 			{
-				static const TArray<const TCHAR*> Mixes[4] = { { TEXT("PersonalWave"), TEXT("SharkPack"), TEXT("BeachBall"), TEXT("CoconutMortar"), TEXT("RubberDuckArmy"), TEXT("BoomerangSurfboard") }, { TEXT("WhaleDrop"), TEXT("TornadoDrift"), TEXT("MeteorLanding"), TEXT("FireTrail"), TEXT("BubbleBlower"), TEXT("CoconutMortar") },
-					{ TEXT("DiscoBall"), TEXT("LoudSpeakers"), TEXT("HarpoonChain"), TEXT("GiantOctopus"), TEXT("SharkPack"), TEXT("BubbleBlower") }, { TEXT("Tsunami"), TEXT("Pinball"), TEXT("SharkPack"), TEXT("RubberDuckArmy"), TEXT("CoconutMortar"), TEXT("GiantOctopus") } };
+				static const TArray<const TCHAR*> Mixes[5] = { { TEXT("PersonalWave"), TEXT("SharkPack"), TEXT("BeachBall"), TEXT("CoconutMortar"), TEXT("RubberDuckArmy"), TEXT("BoomerangSurfboard") }, { TEXT("WhaleDrop"), TEXT("TornadoDrift"), TEXT("MeteorLanding"), TEXT("FireTrail"), TEXT("BubbleBlower"), TEXT("CoconutMortar") },
+					{ TEXT("DiscoBall"), TEXT("LoudSpeakers"), TEXT("HarpoonChain"), TEXT("GiantOctopus"), TEXT("SharkPack"), TEXT("BubbleBlower") }, { TEXT("Tsunami"), TEXT("Pinball"), TEXT("SharkPack"), TEXT("RubberDuckArmy"), TEXT("CoconutMortar"), TEXT("GiantOctopus") },
+					{ TEXT("PopcornCannon"), TEXT("SquirtGun"), TEXT("FlipFlopLauncher") } };
 				Fill(G(), Mixes[Mix], {});
 			});
-		P.Choice(TEXT("One pick away from a super weapon (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("Pinball: take Bounce"), TEXT("Tsunami: take Bigger area") }; }, [] { return Super; }, [](int32 I) { Super = I; })
-			.OnEnter([G] { if (ARoundGame* R = G()) { NearlySuper(R, Super ? "Tsunami" : "Pinball"); R->Loot()->DropAhead(); } });
+		P.Choice(TEXT("Everything for a merge, and a chest that asks (Enter)"), NAME_None, [G]
+			{
+				TArray<FString> Out;
+				if (const ARoundGame* R = G()) for (const FRecipe& X : R->Arms()->Load.AllRecipes()) { const FWeaponInfo* I = R->Arms()->Load.Weapon(X.Name); Out.Add((I ? I->DisplayName : X.Name.ToString()) + (X.bReady ? TEXT("") : TEXT(", not in the game yet"))); }
+				if (Out.IsEmpty()) Out.Add(TEXT("Only in a round"));
+				return Out;
+			}, [] { return Super; }, [](int32 I) { Super = I; })
+			.OnEnter([G] { if (ARoundGame* R = G()) if (const TArray<FRecipe>& All = R->Arms()->Load.AllRecipes(); All.IsValidIndex(Super)) { NearlySuper(R, All[Super].Name); R->Loot()->DropAhead(); } });
+		P.Action(TEXT("Merge now, if two weapons on the car are ready"), [G] { if (ARoundGame* R = G()) for (const FName N : R->Arms()->Load.CanMerge(true)) if (R->Arms()->Load.Merge(N)) { R->Arms()->Welcome(N); R->Noise2D("LootMerge"); break; } },
+			[G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d possible"), R ? R->Arms()->Load.CanMerge(true).Num() : 0); });
+		const float Waits = FGameData::Get().Rule("MergeWaitSeconds");
+		P.Number(TEXT("Wait before a chest offers a merge"), TEXT("s"), "MergeWait", 5, 0, 300, 0, [] { return FLoadout::WaitForMerge(); }, [Waits](double V) { FLoadout::MergeWait = FMath::IsNearlyEqual(float(V), Waits) ? -1.f : float(V); }).Starts(Waits);
 		P.Number(TEXT("Chests per wave"), TEXT("%"), "ChestCount", 50, 0, 600, 0, [] { return ALootField::ChestScale * 100.0; }, [](double V) { ALootField::ChestScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("Chests stay for, 0 is the usual time"), TEXT("s"), "ChestStay", 15, 0, 300, 0, [] { return ALootField::StaySeconds; }, [](double V) { ALootField::StaySeconds = V; }).Starts(0);
 		P.Number(TEXT("Extra luck in golden chests"), TEXT("%"), "GoldLuck", 20, 0, 400, 0, [] { return ALootField::GoldLuck * 100.0; }, [](double V) { ALootField::GoldLuck = V / 100.0; }).Starts(120);
@@ -106,10 +135,42 @@ namespace ArsenalPage
 	static FTunePageMaker TasteLines(TEXT("Weapon habits"), 44, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
-		P.Switch(TEXT("Every weapon picks its own targets (off: anyone in reach)"), "WeaponTastes", [] { return AArsenal::bTastes; }, [](bool b) { AArsenal::bTastes = b; }).Starts(0);
-		P.Switch(TEXT("Surfers who get blown away knock others over"), "Bowling", [] { return AArsenal::bBowling; }, [](bool b) { AArsenal::bBowling = b; }).Starts(0);
-		P.Switch(TEXT("Rubber ducks burst when somebody hits you"), "DucksHitBack", [] { return AArsenal::bDucksHitBack; }, [](bool b) { AArsenal::bDucksHitBack = b; }).Starts(0);
-		P.Number(TEXT("Beach ball grows with every 50 hits, 0 is never"), TEXT("%"), "BallGrowth", 0.5, 0, 25, 1, [] { return AArsenal::BallGrowth; }, [](double V) { AArsenal::BallGrowth = V; }).Starts(0);
+		P.Choice(TEXT("Personal wave"), "WaveBeat", [] { return TArray<FString>{ TEXT("Every 3.5 s"), TEXT("Every 5 s, hits harder") }; }, [] { return AArsenal::WaveBeat; }, [](int32 I) { AArsenal::WaveBeat = I; }).Starts(0);
+		P.Switch(TEXT("Every weapon picks its own targets (off: anyone in reach)"), "WeaponTastes", [] { return AArsenal::bTastes; }, [](bool b) { AArsenal::bTastes = b; }).Starts(1);
+		P.Switch(TEXT("Surfers who get blown away knock others over"), "Bowling", [] { return AArsenal::bBowling; }, [](bool b) { AArsenal::bBowling = b; }).Starts(1);
+		P.Switch(TEXT("Rubber ducks burst when somebody hits you"), "DucksHitBack", [] { return AArsenal::bDucksHitBack; }, [](bool b) { AArsenal::bDucksHitBack = b; }).Starts(1);
+		P.Number(TEXT("Beach ball grows with every 50 hits, 0 is never"), TEXT("%"), "BallGrowth", 0.5, 0, 25, 1, [] { return AArsenal::BallGrowth; }, [](double V) { AArsenal::BallGrowth = V; }).Starts(2.5);
+		P.Number(TEXT("No ball gets wider than this"), TEXT("m"), "BallLargest", 1, 4, 40, 0, [] { return AArsenal::BallLargest * 2.0; }, [](double V) { AArsenal::BallLargest = float(V / 2.0); }).Starts(11);
 		P.Action(TEXT("Make the beach ball 500 hits older"), [Me] { if (ARoundGame* R = Round(Me->World())) R->Arms()->BallHits += 500; }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%.0f%% of its first size"), R ? R->Arms()->BallSize() * 100.f : 100.f); });
 	}, Shown);
+
+	static FTunePageMaker SizeLines(TEXT("Weapon sizes"), 45, [](FTunePage& P, UTunePanel&)
+	{
+		P.Number(TEXT("All weapons"), TEXT("%"), "SizeAll", 5, 20, 300, 0, [] { return AArsenal::SizeAll * 100.0; }, [](double V) { AArsenal::SizeAll = V / 100.0; }).Starts(100);
+		static const TPair<const TCHAR*, const TCHAR*> All[] = { { TEXT("Personal wave"), TEXT("PersonalWave") }, { TEXT("Shark pack"), TEXT("SharkPack") }, { TEXT("Beach ball"), TEXT("BeachBall") }, { TEXT("Coconut mortar"), TEXT("CoconutMortar") },
+			{ TEXT("Rubber duck army"), TEXT("RubberDuckArmy") }, { TEXT("Boomerang surfboard"), TEXT("BoomerangSurfboard") }, { TEXT("Tornado drift"), TEXT("TornadoDrift") }, { TEXT("Meteor landing"), TEXT("MeteorLanding") }, { TEXT("Fire trail"), TEXT("FireTrail") },
+			{ TEXT("Bubble blower"), TEXT("BubbleBlower") }, { TEXT("Harpoon chain"), TEXT("HarpoonChain") }, { TEXT("Inflatable flamingo"), TEXT("InflatableFlamingo") }, { TEXT("SUPER: Pinball"), TEXT("Pinball") }, { TEXT("SUPER: Tsunami"), TEXT("Tsunami") } };
+		const auto Slider = [&P](const TCHAR* Text, const TCHAR* Weapon)
+		{
+			const FName Name(Weapon);
+			P.Number(Text, TEXT("%"), FName(*(FString(TEXT("Size")) + Weapon)), 5, 20, 300, 0, [Name] { const float* S = AArsenal::SizeOf.Find(Name); return S ? *S * 100.0 : 100.0; }, [Name](double V) { AArsenal::SizeOf.Add(Name, V / 100.0); }).Starts(100);
+		};
+		for (const auto& W : All) Slider(W.Key, W.Value);
+		for (const FWeaponActMaker* M : FWeaponActMaker::All()) for (const FDataRow& R : FGameData::Get().Table("weapons").Rows) if (R.Cells[0] == M->Weapon) Slider(*R.Text("DisplayName"), M->Weapon);
+		P.Number(TEXT("How much Bigger area also makes them look bigger. The hits always grow fully"), TEXT("%"), "AreaLook", 10, 0, 100, 0, [] { return AArsenal::AreaLook * 100.0; }, [](double V) { AArsenal::AreaLook = float(V / 100.0); }).Starts(50);
+	}, Shown);
+
+	/** One line per weapon and super weapon, 100 is what weapon_levels.csv says. */
+	static void Shares(FTunePage& P, const TCHAR* Key, TMap<FName, float>& Of, double Most)
+	{
+		TMap<FName, float>* Mine = &Of;
+		for (const FDataRow& R : FGameData::Get().Table("weapons").Rows)
+		{
+			const FName Name(*R.Cells[0]);
+			P.Number(*((R.Text("Kind") == TEXT("Super") ? TEXT("SUPER: ") : TEXT("")) + R.Text("DisplayName")), TEXT("%"), FName(*(Key + Name.ToString())), 5, 0, Most, 0, [Mine, Name] { const float* S = Mine->Find(Name); return S ? *S * 100.0 : 100.0; }, [Mine, Name](double V) { Mine->Add(Name, float(V / 100.0)); }).Starts(100);
+		}
+	}
+
+	static FTunePageMaker StrengthLines(TEXT("Weapon strength"), 45, [](FTunePage& P, UTunePanel&) { Shares(P, TEXT("Damage"), AArsenal::DamageOf, 500); }, Shown);
+	static FTunePageMaker AreaLines(TEXT("Weapon areas"), 45, [](FTunePage& P, UTunePanel&) { Shares(P, TEXT("Area"), AArsenal::AreaOf, 300); }, Shown);
 }

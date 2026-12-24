@@ -1,0 +1,31 @@
+{
+  "note": "Pipe Dream, the race from Redwater to the dam. What it needs beyond the coast's race. export_race.py, export_plants.py and build_race.py read this. A race without such a file is imported as before.",
+
+  "pieces_note": "The .blend holds the race in plain shapes. These scripts, next to it, put the finished pieces in their place while it's being exported.",
+  "pieces": ["pieces/canyon/source/place.py", "pieces/place.py"],
+  "lighter": ["pieces/start-arch/start-arch-lods.blend", "pieces/finish/finish-lods.blend", "pieces/spillway/spillway-lods.blend", "pieces/track/track-lods.blend", "pieces/canyon/*.blend"],
+  "nanite_note": "true: Unreal thins the pieces out by itself, further and further, like on the coast. false: it switches between the lighter versions that were made by hand. Change it to compare the two with the speed test, then import track and map.",
+  "nanite": true,
+
+  "solid": "trestle|quay|lighthouse|derby",
+  "rivers": true,
+  "distance": true,
+  "far_ground": "^Hinterland",
+  "plants_from": ["plants-dam", "map-redwater/look/plants"],
+
+  "shadow_note": "Small things and what lies flat on the ground cast no shadow. small_m: how big something may be to count as small. seen_m: from how far away you still see it.",
+  "no_shadow": "Hill grass|Road edge|planks|^Line|Kick.* trim|Leak",
+  "small_m": 2.7,
+  "small_seen_m": 350,
+
+  "plants_note": "The same distances as on the maps, but the small ones cast no shadow here.",
+  "plants": {
+    "Goldgrass": { "seen_m": 240, "shadow": false },
+    "Marigold": { "seen_m": 260, "shadow": false },
+    "Barrel": { "seen_m": 300, "shadow": false }
+  },
+
+  "sea": false,
+  "gulls": 0,
+  "water_level_m": -50
+}

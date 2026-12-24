@@ -62,9 +62,10 @@ for x,y in feet:
 b=Batch();n=380;ra=[(0,0),(26,.0),(80,.05),(150,.13),(230,.24),(320,.36),(410,.52),(500,.70),(580,.88),(650,1.),(740,.8),(840,.4)];nr=len(ra);r_=np.random.default_rng(5);ph=r_.uniform(0,tau,12)
 for i in range(n):
  t=radians(172)+i*radians(196)/(n-1);c_,s_=cos(t),sin(t);k=min((X1 if c_>0 else -X0)/max(1e-6,abs(c_)),(Y1 if s_>0 else -Y0)/max(1e-6,abs(s_)))
- ridge=100+38*sin(4*t+ph[0])+30*sin(9*t+ph[1])+22*abs(sin(13*t+ph[2]))+16*sin(27*t+ph[3])
+ w_=min(1,i/60,(n-1-i)/60);w_=w_*w_*(3-2*w_)                                 # both ends run out into flat land instead of being cut off
+ ridge=100+38*sin(4*t+ph[0])+30*sin(9*t+ph[1])+22*abs(sin(13*t+ph[2]))+16*sin(27*t+ph[3]);ridge*=w_
  for j,(d_,f) in enumerate(ra):
-  x,y=c_*(k+d_),s_*(k+d_);e=ht(x,y)-.3;rib=1+(.16*sin(31*t+ph[4]+j*.5)+.09*sin(67*t+ph[5]+j*.9))*(1 if j>3 else .3);z=e if j==0 else e*(1-min(1,d_/170))+21*min(1,d_/170)+ridge*f*rib+(r_.uniform(-3,3) if j>4 else 0);b.v.append(V((x,y,z)))
+  x,y=c_*(k+d_),s_*(k+d_);e=ht(x,y)-.3;rib=1+(.16*sin(31*t+ph[4]+j*.5)+.09*sin(67*t+ph[5]+j*.9))*(1 if j>3 else .3);z=e if j==0 else e*(1-min(1,d_/170))+21*min(1,d_/170)+ridge*f*rib+(r_.uniform(-3,3)*w_ if j>4 else 0);b.v.append(V((x,y,z)))
   snow=122+10*sin(i*.37)+7*sin(i*.9);q=.5+.5*sin(i*.21+j)
   c=hexmix('e0bb52','d9793a',q) if z<44 else hexmix('d98a45','8fa05a',min(1,(z-44)/40)) if z<84 else hexmix('7f9fb4','9dbccd',min(1,(z-84)/40));c=rgb('f7fbff') if z>snow else c;b.c.append(c)
 b.f=[(i*nr+j,i*nr+j+1,(i+1)*nr+j+1,(i+1)*nr+j) for i in range(n-1) for j in range(nr-1)];b.sm=[True]*len(b.f);look('Far mountains',b,shader('Far mountains',0,.95),far)

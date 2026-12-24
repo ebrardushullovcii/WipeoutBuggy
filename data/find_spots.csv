@@ -1,0 +1,23 @@
+Name,Map,Kind,Number,X,Y,Heading,Where
+Coast_Duck,Coast,GoldenDuck,1,176,-4,180,Her nest in the east
+Coast_Pond,Coast,DuckPond,1,-160,60,0,Her pond on the other side of the map
+Coast_Wheel,Coast,Wheel,1,56,164,0,Flat grass north of the tank
+Coast_Sandcastle,Coast,Sandcastle,1,104,136,0,Between the roads in the northeast
+Coast_Leap,Coast,LeapOfShame,1,-53.5,216.5,75,Edge of the northern cliff
+Coast_Cart,Coast,CartWheel,1,-178,33,0,In a dip behind the western hills
+Coast_Gnorman_1,Coast,Gnorman,1,-120,88,200,In somebody's garden in the village
+Coast_Gnorman_2,Coast,Gnorman,2,144,180,250,Behind the last house in the northeast
+Coast_Gnorman_3,Coast,Gnorman,3,-80,88,340,Between two houses in the village
+Redwater_Duck,Redwater,GoldenDuck,1,200,16,180,Her nest in the east
+Redwater_Pond,Redwater,DuckPond,1,-180,68,0,The only pond in the desert
+Redwater_Wheel,Redwater,Wheel,1,92,-208,105,On the flat rock in the south
+Redwater_Sandcastle,Redwater,Sandcastle,1,92,136,0,The one place with enough sand
+Redwater_Leap,Redwater,LeapOfShame,1,-173.5,0.5,270,Edge of the western mesa
+Redwater_Cart,Redwater,CartWheel,2,74,-163,0,At the foot of the southern cliffs
+Redwater_Gnorman_1,Redwater,Gnorman,1,-19,104,180,In the shade north of the tank
+Redwater_Gnorman_2,Redwater,Gnorman,2,191,44,220,Behind the eastern rocks
+Redwater_Gnorman_3,Redwater,Gnorman,3,-34,-175,90,Under the southern cliffs
+Dam_Gnorman_1,Dam,Gnorman,1,-200,-45,0,On the western shore
+Dam_Gnorman_2,Dam,Gnorman,2,49,-114,90,Below the wall
+Dam_Gnorman_3,Dam,Gnorman,3,-320,225,300,In the far northwest
+SaltRush_Cart,SaltRush,CartWheel,4,795.9,-13.6,0,In the middle of Flume Nine and narrower than the other shortcut

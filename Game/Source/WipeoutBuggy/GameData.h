@@ -30,6 +30,10 @@ struct FEnemyInfo
 	FName Name;
 	FString DisplayName;
 	float Health = 20, Speed = 4, TankDamage = 4, TowerDamage = 2, CarDamage = 1.5f, AttackSeconds = 1.5f, AttackRange = 2;
+	/** Big ones turn on a tower this close to them, in metres. */
+	float TowerAggro = 0;
+	/** Whether they may leave the road at all. Some strong ones need a fixed path, which is their weakness. */
+	bool bRoams = false;
 	float TowerAttackChance = 0, TurnsOnCarChance = 0, PushTaken = 1, SlowTaken = 1, RamSpeedLoss = 0.1f, RamHurtsCar = 0.4f;
 	float KillXp = 1, DropChance = 0, DropXp = 0, TowerXp = 4;
 	bool bFlies = false, bBoss = false, bHuntsCar = false;
@@ -82,6 +86,8 @@ struct FWeaponLevelInfo
 {
 	int32 Level = 1, Count = 1;
 	float Damage = 8, Interval = 1.8f, Radius = 0, Reach = 12, Arc = 130, Push = 1, Seconds = 0, Slow = 0, StopSeconds = 0, Grow = 0;
+	/** How big it looks, 1 is the full size from the pictures. Says nothing about how far it hits. */
+	float Size = 1;
 	int32 Bounces = 0;
 	/** What this level adds, for the loot screen. */
 	FString New;
@@ -107,7 +113,7 @@ struct FDifficultyInfo
 	float EnemyHealth = 1, BossHealth = 1, EnemyDamage = 1, EnemyCount = 1, StartXp = 140, GaragePoints = 1;
 };
 
-/** Everything in data/*.csv, read when a round starts. Edit a CSV and restart the round: no import, no compile. */
+/** Everything in the CSV files of data, read when a round starts. Edit a CSV and restart the round: no import, no compile. */
 class FGameData
 {
 public:
@@ -143,5 +149,6 @@ public:
 private:
 	bool Load(const FString& From);
 	TMap<FName, FDataTableFile> Files;
+	TMap<FName, float> Rules;
 	TMap<FName, TArray<FWeaponLevelInfo>> WeaponLevels;
 };

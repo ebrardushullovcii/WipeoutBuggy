@@ -76,6 +76,10 @@ def tape(b):
         v0, f0 = len(b.v), len(b.f); [b.vt(low(p + s * e - o * .004 * (side < 0)), w) for p in q for e in (-.165, .165)]
         for k in range(4): f = [v0 + 2 * k, v0 + 2 * k + 2, v0 + 2 * k + 3, v0 + 2 * k + 1]; b.fc(f if side > 0 else f[::-1], 'tapeback' if side < 0 else 'tape', None if side < 0 else [((1 + k * .15) / 3, 0), ((1 + (k + 1) * .15) / 3, 0), ((1 + (k + 1) * .15) / 3, 1), ((1 + k * .15) / 3, 1)])
         b.close(v0, f0, o * side)
+EYE = V((0, 6.6, 3.45))          # the chase camera behind the buggy
+def window(az, el):
+    # the camera looks through here at the car and the road ahead, so there are no small bubbles in the way, neither on this side nor on the far one
+    p = skin(P(az, el)); d = p - EYE; return abs(degrees(atan2(d.x, -d.y))) < 17.5 and degrees(atan2(d.z, hypot(d.x, d.y))) > -26
 def spots():
     # rows of small bubbles, each row shifted by half a step, as on a real sheet. Clear above, where the driver looks out
     S = []
@@ -92,7 +96,7 @@ def bubble_wrap():
     b = B(); sheet(b, -24, 44, 1.10, 1.10, 'sticker', bone='label_front', roll=-8); sheet(b, 207, 8, 1.15, .92, 'nopop', bone='label_back', roll=6, curl=(-1, 1)); b.make('Wrap_Labels', rig=rig, sharp=180)
     busy = lambda az, el: any((skin(P(az, el)) - skin(P(*c))).length < q for c, q in (((207, 8), .86),))
     for g in range(3):
-        b = B(); [bump(b, P(az, el), .205) for az, el, r, i in spots() if (i + r) % 3 == g and not busy(az, el)]; b.make('Wrap_Bumps_%d' % (g + 1), rig=rig, sharp=180)
+        b = B(); [bump(b, P(az, el), .205) for az, el, r, i in spots() if (i + r) % 3 == g and not busy(az, el) and not window(az, el)]; b.make('Wrap_Bumps_%d' % (g + 1), rig=rig, sharp=180)
     b = B(); b.bone = 'bits'; q = random.Random(4)
     for i in range(46):
         z = 1 - 1.35 * (i + .5) / 46; a = i * 2.4; d = V((sqrt(1 - z * z) * sin(a), sqrt(1 - z * z) * cos(a), z)); l = q.uniform(.45, .95); c = skin(d, .93); o = out(d); b.tube([c, c + o * l * .45, c + o * l * .85, c + o * l], [.095, .075, .045, 0], ('aqua', 'foam', 'pink', 'white')[i % 4], 6)

@@ -8,9 +8,9 @@ The mini evolution of the **sunscreen slick**. It comes at the last level, with 
 |---|---|
 | ![In action](renders/strike.jpg) | ![From above](renders/strike-from-above.jpg) |
 
-| The ball | The vampire's new sunshade |
+| The ball | The vampire's bat |
 |---|---|
-| ![The ball](renders/strike-ball.jpg) | ![The sunshade](renders/strike-sunshade.jpg) |
+| ![The ball](renders/strike-ball.jpg) | ![The bat](renders/strike-sunshade.jpg) |
 
 The lane, two balls, the pins and the sign:
 
@@ -34,7 +34,7 @@ All clips run at 24 fps, like those of the sunscreen slick. They stay in place a
 | `StrikeBall` | The ball with a face, over the surfer's head | 0.84 across | Middle of the ball | 2,016 / 805 / 473 | 5 |
 | `Pin` | A bowling pin that is scared | 0.97 high | Between its feet | 836 / 334 / 116 | 2 |
 | `StrikeSign` | STRIKE! with a red splash and seven flying pins | 10.4 wide with pins, letters about 6.5 | Middle of the letters, faces −Y | 15,436 / 6,946 / 2,467 | 16 |
-| `CountBall` | On the car: a sunshade in the shape of a ball, with the vampire's face, bat wings and two pins for fangs. Takes the place of his parasol | 2.0 × 0.9 × 1.9 | The origin of `Coffin` | 3,686 / 1,170 / 489 | 7 |
+| `CountBall` | On the car: a bowling ball that is a bat, with two pins for fangs. It sits on the lid of his coffin, in a gold ring. His parasol goes | 1.2 × 0.5 × 0.5 | The origin of `Coffin` | 3,668 / 1,163 / 489 | 7 |
 
 | Clip | Frames | |
 |---|---:|---|
@@ -70,24 +70,24 @@ All clips run at 24 fps, like those of the sunscreen slick. They stay in place a
 
 ## Where it sits on every car
 
-The evolved part stands in the places of `Coffin` in each car's list from [`car-places`](../../car-places/README.md). It is taller than before, 2.76 m from its base to the top of the ball, with wings 2.06 m wide. All places turn it by 180° about Z, so he looks at the player. The best place comes first, so take the first one that's free.
+The evolved part stands in the places of `Coffin` in each car's list from [`car-places`](../../car-places/README.md). With the bat it is 1.97 m high, about as high as with the parasol. All places turn it by 180° about Z, so he looks at the player.
 
-| Car | Places, X, Y, Z in the space of the car | Leave out |
-|---|---|---|
-| Buggy | Roof (0, 0.30, 2.18), left and right rear fender (±1.18, 1.80, 1.36), front bumper (0, −2.55, 0.60) | Rear bumper |
-| Motorcycle, **size 0.62** like all parts there, on its racks | Low rack (−0.01, 1.75, 0.50), rear racks (0.99 and −1.01, 1.25, 0.86), front racks (0.79 and −0.81, −0.43, 0.52), side racks (0.99 and −1.01, 0.61, 0.86). **New:** the shelf (−0.01, 1.91, 2.02) | Tail rack |
-| Monster truck | Behind the bumper (0, 3.25, 1.22), bed rails (±1.24, 2.10, 2.33), front fenders (±1.08, −1.02, 2.345) and (±1.06, −1.98, 2.345), tailgate (0, 2.47, 2.31), roof (0, 0.16, 2.99) | |
-| Ice cream truck | Behind the spoon (0, 3.36, 0.54), right rear fender (−1.50, 1.56, 1.675), roof (0, 0.42, 2.325), left front fender (1.03, −1.60, 1.345), left rear fender (1.14, 1.56, 1.675), right front fender (−1.03, −1.60, 1.345) | Deck behind the seats |
-| Tow truck | Left front fender (1.02, −1.70, 1.69), roof (0, −0.12, 2.425), hips (±1.14, 1.50, 1.83), right front fender (−1.02, −1.70, 1.69) | |
-| Shopping cart, on its crates | Pallet (0, −0.42, 2.98) and (0, 0.84, 2.98), rim crates (±1.09, 1.22, 2.17), front crates (±0.50, −2.88, 1.02) and between them (0, −3.00, 1.02) | All three places on the rear crates |
+| Car | Places, X, Y, Z in the space of the car |
+|---|---|
+| Buggy | Rear bumper (0, 2.62, 0.50), roof (0, 0.30, 2.18), rear fenders (±1.18, 1.80, 1.36), front bumper (0, −2.55, 0.60) |
+| Motorcycle, **size 0.62** like all parts there, on its racks | Low rack (−0.01, 1.75, 0.50), side racks (0.99 and −1.01, 0.61, 0.86), rear racks (0.99 and −1.01, 1.25, 0.86), front racks (0.79 and −0.81, −0.43, 0.52), tail rack (−0.01, 1.73, 1.30) |
+| Monster truck | Tailgate (0, 2.47, 2.31), behind the bumper (0, 3.25, 1.22), bed rails (±1.24, 2.10, 2.33), front fenders (±1.08, −1.02, 2.345) and (±1.06, −1.98, 2.345), roof (0, 0.16, 2.99) |
+| Ice cream truck | Behind the spoon (0, 3.36, 0.54), right rear fender (−1.50, 1.56, 1.675), roof (0, 0.42, 2.325), left front fender (1.03, −1.60, 1.345), deck behind the seats (−0.24, 1.57, 1.485), left rear fender (1.14, 1.56, 1.675), right front fender (−1.03, −1.60, 1.345) |
+| Tow truck | Left front fender (1.02, −1.70, 1.69), roof (0, −0.12, 2.425), hips (±1.14, 1.50, 1.83), right front fender (−1.02, −1.70, 1.69) |
+| Shopping cart, on its crates | Rear crates (±0.50, 2.92, 1.50) and between them (0, 3.05, 1.50), pallet (0, −0.42, 2.98) and (0, 0.84, 2.98), front crates (±0.50, −2.88, 1.02) and between them (0, −3.00, 1.02). **Leave out the rim crates** |
 
-Where it says leave out, he doesn't bump into anything. He just hides more than a quarter of the road from the camera behind the car. So when a vampire evolves in one of those places, move him to the first free one.
+**The player sees the road.** From the camera behind the car, he hides 8% of the road on average over all places of the six cars when he stands still. Before he evolves, it's 7%. On the shopping cart's rim crates he hides just over a quarter while he moves. When he evolves there, move him to the first free place. Everywhere else he can stay where he is.
 
 **Any six weapons still fit.** `fit_cars.py` runs the test of `car-places` with both evolved parts, this one and the snowman of [It's Catching](../its-catching/README.md), in place of the old ones: 41 parts, 2,543,728 sets of six, swept through all their clips, against each car, its moving parts and all ten drivers. No set fails on any of the six cars. On the buggy that needs the snowman's two extra places, see there.
 
 ## Good to know
 
-- He is tall. On the roof of the monster truck the ball reaches 5.75 m, and in most places he covers 10 to 25% of the road from the camera behind the car.
+- In motion he hides the most, 21 to 24% of the road, on the buggy's rear fenders, the tow truck's hips, and the ice cream truck's left rear fender and deck. About half of that is the vampire and his coffin, without the bat.
 - The surfer's neck ends inside the ball. Look at it from below and you see that there's no head in there.
 - The lane is flat across. On a steep side slope one kerb digs in and the skirt of the other shows, up to 0.5 m.
 - In the pictures the tiles are bent in Blender. Nothing here has been tried in Unreal, and the triangle advice isn't measured.

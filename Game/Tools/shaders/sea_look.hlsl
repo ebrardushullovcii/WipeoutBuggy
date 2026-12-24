@@ -42,6 +42,9 @@ Foam = max(Foam, smoothstep(.3, 1.2, -F.x) * saturate(1.25 - F.y / Collar) * .95
 float Top = Sea.Swell(P, T).x * Tall;
 Foam = max(Foam, smoothstep(.14, .30, Top) * Calm * smoothstep(.55, .9, Low) * .5 * Open);
 
+// Where the whirl of the Plughole dips under the lake
+Foam = max(Foam, smoothstep(6, 0, abs(length(P - Hole.xy) - Hole.z * 2.6)) * (.35 + .5 * Low) * step(.1, Hole.z));
+
 float2 R = (P - Wake.xy) * Wake.z;
 float2 Rim = smoothstep(.0, .06, R) * smoothstep(1, .94, R);
 float4 Rip = Ripples.SampleLevel(RipplesSampler, saturate(R), 0) * (Rim.x * Rim.y * Open);

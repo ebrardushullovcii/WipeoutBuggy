@@ -68,18 +68,18 @@ The moon is [the Big Cheese](../storm-tide.md) from the coast, the surf judge wi
 2. **Wave 9.** It goes from LOW past HIGH to **WHY.** For **ten seconds there's no gravity at all.** Everybody floats up, 6 to 10 m: surfers, chests, the goldfish. They swim. It doesn't help.
 3. **Your car flies.** Boost pushes it where the nose points. Ram everyone up there, and they bounce off each other like balloons.
 4. **Then it comes back.** Everybody falls at once and gets hurt, but not you: cars land softly. Three chests that were stuck in the ground have come loose.
-5. **After it.** The lever is broken and swings. It comes loose twice more in the last fight, when the king has 66% and 33% of his health left.
+5. **After it.** The lever is broken and swings. It comes loose twice more in the last fight, when Planet Gouda has 66% and 33% of her health left.
 
 It's built from one number, gravity, so it's the cheapest of the five events.
 
 ## The last fight and the way home
 
-**King Kelvin has followed the water.** He's king of the moon now. Nobody else wanted it. He wears a goldfish bowl as a helmet, and the goldfish is on your side.
+**King Kelvin has followed the water.** He's king of the moon now, for exactly eight waves. Nobody else wanted it. He wears a goldfish bowl as a helmet, and the goldfish is on your side.
 
-1. He pulls the sea up from Earth, with his plunger. It stands beside the moon as a blue column, all the way down.
-2. He fights with it: waves in low gravity are three times as high and fall slowly.
-3. At 66% and 33%, the lever goes to WHY. He floats, too, and he hates it. That's your chance to ram him from below.
-4. When he's beaten, the goldfish pulls the plug of the bowl. The column falls back to Earth, **and you ride down on it:** past the ski jumper's sky, the plane, the ship and the dam, all the way to the beach where the game began. You can't fail this ride, like at the dam.
+1. **In wave 8** he pulls the sea up from Earth, with his plunger. It stands beside the moon as a blue column, all the way down. He fights with it: waves in low gravity are three times as high and fall slowly.
+2. When he's beaten, the column doesn't fall. Something behind the horizon swallows it, slurping. That was **Planet Gouda,** a mouse who came for a piece of cheese and stayed.
+3. **In wave 15** she arrives, with a ring of everything she has pulled in. King Kelvin flies in it and waves. At 66% and 33%, the lever goes to WHY. She floats, too, and can't hold on to anything. That's your chance to ram her from below. How the fight goes is in [her page](../new-bosses/planet-gouda.md).
+4. When she's beaten, she leaves like a balloon, and the whole sea comes out of her again. The column falls back to Earth, **and you ride down on it:** past the ski jumper's sky, the plane, the ship and the dam, all the way to the beach where the game began. You can't fail this ride, like at the dam.
 5. The Big Cheese holds up his card: **11.** Then the names.
 
 **This only works if the dam's finale stays special in its own way.** There it's the lake that falls, here it's everything at once.
@@ -88,8 +88,8 @@ After the ending, the map has endless like all the others. There's no race after
 
 ## Bosses, crowd and jokes
 
-- **Halfway, wave 8: the kite captain.** There's no wind on the moon. Nobody has told him.
-- **Last, wave 15: King Kelvin.**
+- **Halfway, wave 8: King Kelvin** in his goldfish bowl.
+- **Last, wave 15: Planet Gouda,** a mouse who ate so much moon that she has her own gravity and a ring. King Kelvin flies in it and waves. [What she does](../new-bosses/planet-gouda.md).
 - **Newer enemies with a big part:** the balloon seller, whose balloons go up and don't come back, and the sandcastle builder with moon dust.
 
 | Who | Outfit |

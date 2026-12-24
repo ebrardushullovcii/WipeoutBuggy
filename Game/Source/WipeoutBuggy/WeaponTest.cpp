@@ -11,6 +11,7 @@
 #include "RoundScreens.h"
 #include "TowerActor.h"
 #include "UnrealClient.h"
+#include "WeaponAct.h"
 
 AWeaponTest::AWeaponTest()
 {
@@ -47,11 +48,17 @@ void AWeaponTest::Begin(const FString& What)
 	if (Mode.Len()) return;
 	if (What == TEXT("all"))
 	{
-		for (const TCHAR* W : { TEXT("PersonalWave"), TEXT("SharkPack"), TEXT("BeachBall"), TEXT("CoconutMortar"), TEXT("RubberDuckArmy"), TEXT("BoomerangSurfboard"), TEXT("TornadoDrift"), TEXT("MeteorLanding"), TEXT("FireTrail"), TEXT("BubbleBlower"), TEXT("WhaleDrop"), TEXT("LoudSpeakers"), TEXT("DiscoBall"), TEXT("HarpoonChain"), TEXT("GiantOctopus") })
+		for (const TCHAR* W : { TEXT("PersonalWave"), TEXT("SharkPack"), TEXT("BeachBall"), TEXT("CoconutMortar"), TEXT("RubberDuckArmy"), TEXT("BoomerangSurfboard"), TEXT("TornadoDrift"), TEXT("MeteorLanding"), TEXT("FireTrail"), TEXT("BubbleBlower"), TEXT("LoudSpeakers"), TEXT("DiscoBall"), TEXT("HarpoonChain"), TEXT("GiantOctopus") })
 			for (const int32 Level : { 1, 5 }) Items.Add({ W, Level });
 		Items.Add({ "Tsunami", 1 }); Items.Add({ "Pinball", 1 });
+		// Weapons in their own files, and merged ones among them, which only have one level
+		// Names with a plus are only what an older weapon becomes, see TLateAct.
+		for (const FWeaponActMaker* M : FWeaponActMaker::All()) if (!FString(M->Weapon).EndsWith(TEXT("+"))) for (const int32 Level : { 1, 5 }) if (Level <= FLoadout::MostWeaponLevel(M->Weapon)) Items.Add({ M->Weapon, Level });
 		return;
 	}
+	// All mini evolutions, as one level more than the last, or all merges
+	if (What == TEXT("tricks")) { for (const FDataRow& R : FGameData::Get().Table("weapon_evolutions").Rows) Items.Add({ FName(*R.Cells[0]), 6 }); return; }
+	if (What == TEXT("merges")) { for (const FDataRow& R : FGameData::Get().Table("super_weapons").Rows) Items.Add({ FName(*R.Cells[0]), 1 }); return; }
 	What.ParseIntoArray(List, TEXT("+"));
 	for (const FString& S : List) Items.Add(Parse(S));
 }
@@ -78,7 +85,7 @@ void AWeaponTest::Next()
 	if (++At >= Items.Num()) { Finish(); return; }
 	Round->Restart();
 	Round->bEndlessHealth = true;
-	ALootField::StaySeconds = 0.1f; // a chest that somebody drops would stop the test
+	ALootField::StaySeconds = 0.1f; ALootField::ChestScale = 0.f; // a chest would stop the test
 	if (Player()) Player()->Watch.Reset();
 	FLoadout& Load = Round->Arms()->Load;
 	Load.Weapons.Reset();
@@ -89,6 +96,16 @@ void AWeaponTest::Next()
 	const float Along = R.Length() * 0.27f;
 	const FVector2f P = R.At(Along), F = -R.Forward(Along);
 	Car->PlaceAt(FVector(P.X, P.Y, Round->Arms()->Floor(P, 2600.f)), FVector(F.X, F.Y, 0), 6.f);
+	if (Items[At].Weapon == "LightningLink" || Items[At].Weapon == "RoofTower" || Items[At].Weapon == "StormGrid" || Items[At].Weapon == "GhostArmy")
+	{
+		// These need towers: the four closest places to this stretch of road, a different kind on each.
+		static const FName Kinds[4] = { "LightningTower", "Freezer", "GiantFan", "WaterCannon" };
+		Round->Xp = 100000;
+		TArray<int32> Order;
+		for (int32 i = 0; i < Round->Map().Sites.Num(); ++i) Order.Add(i);
+		Order.Sort([&](int32 A, int32 B) { const TArray<FTowerSite>& S = Round->Map().Sites; return FVector::DistSquared2D(S[A].Where, FVector(P.X, P.Y, 0)) < FVector::DistSquared2D(S[B].Where, FVector(P.X, P.Y, 0)); });
+		for (int32 i = 0; i < FMath::Min(Order.Num(), 4); ++i) Round->Build(Order[i], Kinds[i]);
+	}
 	Car->bAutoDrive = true;
 	Clock = 0.f; NextShot = 1.f; NextToss = 1.2f; bAbove = false; Taken = 0;
 	KeepCrowd(Crowd, 38.f);
@@ -118,6 +135,13 @@ void AWeaponTest::Drive(float Dt)
 		const float Back = FMath::FindDeltaAngleDegrees(Car->GetActorRotation().Yaw, FMath::RadiansToDegrees(FMath::Atan2(Spot.Y, Spot.X)));
 		In.bDrift = Speed > 8.f; In.Throttle = Speed < 13.f ? 1.f : 0.3f;
 		In.Steer = Spot.Size() < 700.f ? 1.f : FMath::Clamp(Back / 40.f, -1.f, 1.f);
+	}
+	if (W == "FireTrail" && Items[At].Level > 5)
+	{
+		// The frying pan needs a closed circle.
+		const FVector2f Spot = R.At(Mid) - Me;
+		In.bBoost = true; Car->AddBoost(0.02f); In.Throttle = 1.f;
+		In.Steer = Spot.Size() < 1300.f ? 0.7f : FMath::Clamp(FMath::FindDeltaAngleDegrees(Car->GetActorRotation().Yaw, FMath::RadiansToDegrees(FMath::Atan2(Spot.Y, Spot.X))) / 40.f, -1.f, 1.f);
 	}
 	if (W == "MeteorLanding" && Clock > NextToss) { NextToss = Clock + 2.6f; const FVector V = Car->GetActorForwardVector().GetSafeNormal2D() * 900.; Car->Toss(V + FVector(0, 0, 900)); }
 	Car->AutoInput = In;
@@ -205,10 +229,13 @@ void AWeaponTest::Loot(float Dt)
 		{ TEXT("signs_step"), 0.4f, [S] { S->Step({ 1, 0 }); } },
 		{ TEXT("chosen"), 0.45f, [Press] { Press(EKeys::One); } },
 		{ TEXT("on_the_car"), 1.6f, [] {} },
-		{ TEXT("nearly_super"), 1.7f, [this, Carry] { Carry({ TEXT("PersonalWave4"), TEXT("BeachBall5"), TEXT("BoomerangSurfboard5"), TEXT("SharkPack2"), TEXT("BiggerArea2") }); Round->Loot()->Open(); for (int32 i = 0; i < 400 && !Round->Loot()->Offers().ContainsByPredicate([](const FOffer& O) { return O.bCompletes; }); ++i) Round->Loot()->Open(); } },
-		{ TEXT("merge_flying"), 1.62f, [this, Press] { const TArray<FOffer>& O = Round->Loot()->Offers(); const int32 i = O.IndexOfByPredicate([](const FOffer& X) { return X.bCompletes; }); Press(i == 1 ? EKeys::Two : i == 2 ? EKeys::Three : EKeys::One); } },
+		{ TEXT("nearly_super"), 1.7f, [this, Carry] { Carry({ TEXT("PersonalWave4"), TEXT("BeachBall5"), TEXT("BoomerangSurfboard5"), TEXT("SharkPack2"), TEXT("BiggerArea2") }); Round->Loot()->Open(); for (int32 i = 0; i < 400 && !Round->Loot()->Offers().ContainsByPredicate([](const FOffer& O) { return O.IsBig(); }); ++i) Round->Loot()->Open(); } },
+		{ TEXT("evolving"), 1.9f, [this, Press] { const TArray<FOffer>& O = Round->Loot()->Offers(); const int32 i = O.IndexOfByPredicate([](const FOffer& X) { return X.IsBig(); }); Press(i == 1 ? EKeys::Two : i == 2 ? EKeys::Three : EKeys::One); } },
+		{ TEXT("merge_question"), 1.7f, [this] { FLoadout::MergeWait = 0.f; Round->Loot()->Open(); } },
+		{ TEXT("merge_flying"), 0.7f, [Press] { Press(EKeys::One); } },
 		{ TEXT("merge"), 1.7f, [] {} },
-		{ TEXT("super_on_the_car"), 1.8f, [Press] { Press(EKeys::Enter); } },
+		{ TEXT("signs_after_merge"), 1.7f, [Press] { Press(EKeys::Enter); } },
+		{ TEXT("super_on_the_car"), 1.8f, [Press] { Press(EKeys::One); } },
 	};
 	const TArray<FStop> PartStops = {
 		{ TEXT("first_six"), 1.5f, [Carry] { Carry({ TEXT("PersonalWave5"), TEXT("SharkPack5"), TEXT("BeachBall5"), TEXT("CoconutMortar5"), TEXT("RubberDuckArmy5"), TEXT("BoomerangSurfboard5") }); } },

@@ -149,9 +149,9 @@ def nest_egg():
                 for k in ('body', 'low', 'head', 'helmet', 'wing_L', 'wing_R', 'foot_L', 'foot_R'): D[k] = D[k].lerp(M1[k], mix_)
         return D
     clip(rig, 'Egg_Wait', 49, lambda f: move(rig, wait(f)), 1); clip(rig, 'Egg_Drop', 41, lambda f: move(rig, drop(f)), 1); clip(rig, 'Egg_Hatch', 37, lambda f: move(rig, hatch(f)), 1); rest(rig); return root
-# ------------------------------------------------------------------ on the car: the drill sergeant broods on top of the gumball machine
+# ------------------------------------------------------------------ on the car: the drill sergeant broods on a shelf beside the gumball machine
 def brood():
-    root = empty('BroodNest'); root['socket'] = 'on top of DuckDispenser'; bn = {'root': ((0, 0, 0), None), 'body': ((0, 0, .16), 'root'), 'head': ((0, -.08, .50), 'body'), 'hat': ((0, -.06, .82), 'head'), 'whistle': ((0, -.40, .60), 'head'), 'wing_L': ((.24, -.05, .36), 'body'), 'wing_R': ((-.24, -.05, .36), 'body'), 'egg': ((0, .02, .10), 'root'), 'egg_L': ((.31, -.20, .12), 'root'), 'egg_R': ((-.31, -.16, .12), 'root')}
+    root = empty('BroodNest'); root['socket'] = 'Brood_Spot of BroodShelf'; bn = {'root': ((0, 0, 0), None), 'body': ((0, 0, .16), 'root'), 'head': ((0, -.08, .50), 'body'), 'hat': ((0, -.06, .82), 'head'), 'whistle': ((0, -.40, .60), 'head'), 'wing_L': ((.24, -.05, .36), 'body'), 'wing_R': ((-.24, -.05, .36), 'body'), 'egg': ((0, .02, .10), 'root'), 'egg_L': ((.31, -.20, .12), 'root'), 'egg_R': ((-.31, -.16, .12), 'root')}
     rig = armature('BroodNest_Rig', bone_table(bn), root); b = B(); b.bone = 'root'
     b.lathe([(.16, -.06), (.24, -.045), (.40, .03), (.455, .11), (.45, .165), (.38, .185), (.30, .13), (0, .09)], 'straw', 22, uv=lambda u, v: (u * 3 % 1 if u * 3 % 1 or u == 0 else 1, v)); q = random.Random(5)
     for i in range(54):
@@ -190,9 +190,20 @@ def brood():
         for k, s in (('L', 1), ('R', -1)): D['wing_' + k] = Bd @ at(BN2['wing_' + k], rot('Y', -s * (keys(t, [(0, 4), (4, 0), (7, 70), (17, 70), (22, 4)]) + 22 * sin(t * 2.4) * (6 < t < 19)))); D['egg_' + k] = at(BN2['egg_' + k], I4, Z * .05 * max(0, sin(t * 1.3 + s)) * (6 < t < 18))
         D['egg'] = at((0, .02, .10), ev(keys(t, [(4, .02), (8, 1.15), (11, 1), (18, 1), (21, .02)]))); return D
     clip(rig, 'Brood_Guard', 73, lambda f: move(rig, base(tau * (f - 1) / 72)), 2); clip(rig, 'Brood_Drill', 25, lambda f: move(rig, drill(f)), 1); rest(rig); return root
-LODS = {'NestEgg_Mesh': (.34, .12), 'NestEgg_Chute': (.45, .2), 'Recruit_Mesh': (.36, .13), 'BroodNest_Mesh': (.34, .12)}
+def shelf():
+    # her seat: a round shelf that is clamped to the neck of the gumball machine, under the yellow plate. Its origin is the foot of the machine, it points to -Y, and she sits at Brood_Spot
+    root = empty('BroodShelf'); root['socket'] = 'foot of DuckDispenser'; b = B()
+    b.lathe([(.196, .300), (.232, .300), (.232, .345), (.196, .345)], 'navy', 20, cap=False); b.lathe([(.196, .345), (.196, .300)], 'navy', 20, cap=False)
+    for x in (-.05, .05): b.tube([(x, -.215, .322), (x, -.50, .318)], .017, 'chrome', 7)
+    b.tube([(0, -.215, .312), (0, -.40, .262), (0, -.60, .300)], .015, 'orange', 7, sm=3)
+    b.lathe([(0, .312), (.30, .312), (.318, .322), (.318, .336), (.30, .345), (0, .345)], 'bamboo', 26, T((0, SEAT[1], 0)))
+    b.lathe([(.310, .306), (.330, .306), (.330, .340), (.310, .340)], 'olive', 26, T((0, SEAT[1], 0)), cap=False)
+    for a in (60, 120, 240, 300): b.ball((.255 * sin(radians(a)), SEAT[1] - .255 * cos(radians(a)), .345), (.018, .018, .010), 'chrome', 7, 4)
+    b.make('BroodShelf_Mesh', root, sharp=50); empty('Brood_Spot', root, SEAT, (0, 0, 0), .2, 'ARROWS'); return root
+SEAT = (0, -.76, .390)          # where BroodNest stands on it, at size .8
+LODS = {'NestEgg_Mesh': (.34, .12), 'NestEgg_Chute': (.45, .2), 'Recruit_Mesh': (.36, .13), 'BroodNest_Mesh': (.34, .12), 'BroodShelf_Mesh': (.5, .25)}
 KEEP = ('head',)
 def build(layout=True):
-    for n, fn, p in (('01 The egg and its parachute', nest_egg, (0, 0, 0)), ('02 The recruit', recruit, (2.4, 0, 0)), ('03 The sergeant on the car', brood, (4.6, 0, 0))):
+    for n, fn, p in (('01 The egg and its parachute', nest_egg, (0, 0, 0)), ('02 The recruit', recruit, (2.4, 0, 0)), ('03 The sergeant on the car', brood, (4.6, 0, 0)), ('04 Her shelf', shelf, (6.4, 0, 0))):
         collection(n); r = fn()
         if layout: r.location = p

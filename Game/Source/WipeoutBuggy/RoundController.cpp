@@ -1,4 +1,6 @@
 #include "RoundController.h"
+#include "Endless.h"
+#include "MapActors.h"
 #include "BuggySim.h"
 #include "BuggyPawn.h"
 #include "Camera/CameraActor.h"
@@ -16,6 +18,10 @@
 #include "Misc/Parse.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
+#include "Items.h"
+#include "Misc/App.h"
+#include "TunePanel.h"
+#include "Widgets/SViewport.h"
 #include "Widgets/SWeakWidget.h"
 #include "Engine/GameInstance.h"
 #include "TunePanel.h"
@@ -32,7 +38,7 @@ void ARoundController::BeginPlay()
 	if (!IsLocalController()) return;
 	// Test rounds play right away. Everyone else starts on the title.
 	FString Test;
-	const bool bMenus = !FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("WeaponTest="), Test);
+	const bool bMenus = !FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("SpeedTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("WeaponTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("TowerTest="), Test);
 	Round = GetWorld()->SpawnActorDeferred<ARoundGame>(ARoundGame::StaticClass(), FTransform::Identity);
 	if (bMenus) Round->Mood = 2;
 	Round->FinishSpawning(FTransform::Identity);
@@ -48,7 +54,8 @@ void ARoundController::BeginPlay()
 	SAssignNew(Menus, SMenuScreens, this);
 	SAssignNew(MenuHolder, SWeakWidget).PossiblyNullContent(Menus);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(MenuHolder.ToSharedRef(), 11);
-	Menus->Open(EMenu::Title);
+	if (ADriveMap::CameToPlay()) Menus->Arrive(); else Menus->Open(SMenuScreens::FirstPage);
+	SMenuScreens::FirstPage = EMenu::Title;
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->OnLanded.AddWeakLambda(this, [this](const FBuggyLanding& L, float)
 	{
 		if (bPadNow && L.Impact > 3.f) PlayDynamicForceFeedback(FMath::Clamp(L.Impact / 16.f, .1f, 1.f) * FGameSettings::Live.Vibration, .16f, true, true, true, true);
@@ -83,9 +90,11 @@ float ARoundController::ViewScale() const
 
 bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 {
-	const bool bDown = Args.Event == IE_Pressed;
+	// The second of two quick clicks comes as a double click. It has to count as well, or arrows only listen to every other one.
+	const bool bDown = Args.Event == IE_Pressed || Args.Event == IE_DoubleClick;
 	if (bDown) bPadNow = Args.Key.IsGamepadKey();
 	else if (Args.Key.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > 0.4f) bPadNow = true;
+	if (Args.Key == EKeys::MouseX) Looked.X += Args.AmountDepressed; else if (Args.Key == EKeys::MouseY) Looked.Y += Args.AmountDepressed;
 	const FGameSettings& Set = FGameSettings::Get();
 	if (Menus && Round)
 	{
@@ -100,6 +109,18 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		if (Round->CountDown() > 0.f) return Super::InputKey(Args);
 		const bool bEsc = Args.Key == EKeys::Escape, bMenuKey = Args.Key == EKeys::Gamepad_Special_Right;
 		if (bDown && (bEsc || bMenuKey) && !Round->IsOver() && !(bEsc && Round->IsBuilding() && Panel && Panel->HasSomethingOpen())) { Menus->PauseGame(); return true; }
+	}
+	if (Round && Panel && Round->Items() && !Panel->IsModal() && !Round->IsOver() && (bDown || Args.Event == IE_Released))
+	{
+		// The mouse buttons always throw. The settings only know keys.
+		const FKey& K = Args.Key;
+		const auto Is = [&](EAct A) { return K == Set.KeyOf(A, false) || K == Set.KeyOf(A, true); };
+		const int32 Slot = K == EKeys::LeftMouseButton || Is(EAct::Item1) ? 0 : K == EKeys::RightMouseButton || Is(EAct::Item2) ? 1 : INDEX_NONE;
+		if (Slot != INDEX_NONE)
+		{
+			if (bDown) Round->Items()->Press(Slot, K); else Round->Items()->Release(Slot, K);
+			return true;
+		}
 	}
 	if (bDown && Round && Panel)
 	{
@@ -122,6 +143,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		else if (!Round->IsOver())
 		{
 			if (K == Set.KeyOf(EAct::Build, false) || K == Set.KeyOf(EAct::Build, true)) { Round->SetBuilding(true); return true; }
+			if (K == Set.KeyOf(EAct::Trick, false) || K == Set.KeyOf(EAct::Trick, true)) { Round->Trick.Press(*Round); return true; }
 			if (K == Set.KeyOf(EAct::Wave, false) || K == Set.KeyOf(EAct::Wave, true)) { if (Round->CanStartWave()) Round->StartWave(); return true; }
 			if (Round->GetPhase() == ERoundPhase::Ready && Round->Wave() == 0 && !Round->HasSetup())
 			{
@@ -131,6 +153,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 			}
 			if (K == EKeys::Escape || K == EKeys::Gamepad_Special_Right) { Round->SetPaused(true); return true; }
 			if (K == EKeys::H) { Panel->ToggleHelp(); return true; }
+			if (K == Set.KeyOf(EAct::Camera, false) || K == Set.KeyOf(EAct::Camera, true)) { if (const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) FDriveCamera::Next(*Car); return true; }
 		}
 	}
 	if (Args.Event == IE_Released && bDrag && (Args.Key == EKeys::LeftMouseButton || Args.Key == EKeys::MiddleMouseButton))
@@ -146,6 +169,7 @@ void ARoundController::PlayerTick(float Dt)
 	Super::PlayerTick(Dt);
 	if (!Round || !Panel) return;
 	const float Real = FMath::Min(FApp::GetDeltaTime(), 0.05f);
+	AimItem(Real, !Panel->IsModal() && !(Menus && Menus->IsOpen()));
 	const bool bBuild = Round->IsBuilding(), bStop = bBuild || Round->IsPaused();
 	if (bBuild && !bWasBuilding) Panel->Opened();
 	bWasBuilding = bBuild;
@@ -169,14 +193,22 @@ void ARoundController::PlayerTick(float Dt)
 		// Being hit shakes the gamepad, and the player's own game speed counts for the whole round.
 		if (Round->News.CarHit > SeenHit && bPadNow) PlayDynamicForceFeedback(.55f * FGameSettings::Live.Vibration, .12f, true, false, true, false);
 		SeenHit = Round->News.CarHit;
-		if (SeenSpeed != FGameSettings::Live.Speed) { SeenSpeed = FGameSettings::Live.Speed; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed); }
+		if (SeenSpeed != FGameSettings::Live.Speed) { SeenSpeed = FGameSettings::Live.Speed; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed * UTunePanel::TimeScale); }
 	}
 	const bool bModal = bMenu || Panel->IsModal();
-	// The duck is the cursor. The F1 menu lies on top of everything and needs a real one, also while driving.
+	// The duck marks the choice, and the mouse keeps its normal pointer wherever it can do something. Only driving and gamepads go without.
 	const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
-	const bool bTune = Tune && Tune->IsOpen();
-	bShowMouseCursor = bTune || (bModal && !bPadNow);
-	CurrentMouseCursor = bTune ? EMouseCursor::Default : EMouseCursor::None;
+	const bool bTune = Tune && Tune->IsOpen(), bSwap = AEndless::WantsMouse(Round), bMouse = bTune || bModal || bSwap;
+	bShowMouseCursor = bTune || (bModal && !bPadNow) || bSwap;
+	CurrentMouseCursor = EMouseCursor::Default;
+	if (bMouse != bMouseInMenus)
+	{
+		// While driving, the engine holds on to the mouse and hides it. In menus it has to let go completely.
+		bMouseInMenus = bMouse;
+		if (bMouse) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
+		else SetInputMode(FInputModeGameOnly());
+	}
+	LookAround(!bMouse && !Round->IsPicking() && Round->CountDown() <= 0.f);
 	double X, Y;
 	if (bModal && !(bTune && Tune->HasMouse()) && GetMousePosition(X, Y))
 	{
@@ -206,6 +238,51 @@ void ARoundController::PlayerTick(float Dt)
 	}
 	else { StepWait = 0.f; bDrag = false; }
 	MoveView(Real);
+}
+
+void ARoundController::AimItem(float Dt, bool bMayAim)
+{
+	AItemThrower* T = Round->Items();
+	if (!T) return;
+	if (!bMayAim) T->Cancel();
+	FVector2f Nudge = FVector2f::ZeroVector;
+	if (T->IsAiming())
+	{
+		const FVector2f Pad(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY));
+		if (Pad.Size() > .2f) Nudge += Pad * AItemThrower::StickSpeed * 100.f * Dt;
+	}
+	// Tests run beside somebody who works on this computer, so those leave the mouse alone.
+	FSlateApplication& App = FSlateApplication::Get();
+	const TSharedPtr<SViewport> View = GetWorld()->GetGameViewport() ? GetWorld()->GetGameViewport()->GetGameViewportWidget() : nullptr;
+	const bool bMouse = T->IsAiming() && !T->HeldByPad() && !FApp::IsUnattended() && View && App.IsActive();
+	if (bMouse)
+	{
+		const FGeometry& G = View->GetCachedGeometry();
+		const FVector2D Middle = FVector2D(G.LocalToAbsolute(G.GetLocalSize() * .5f)).RoundToVector();
+		if (bMouseHeld) { const FVector2D By = App.GetCursorPos() - Middle; Nudge += FVector2f(By.X, -By.Y) * 1.5f * AItemThrower::MouseScale; }
+		else MouseWas = App.GetCursorPos();
+		App.SetCursorPos(Middle);
+	}
+	else if (bMouseHeld && App.IsActive()) App.SetCursorPos(MouseWas);
+	bMouseHeld = bMouse;
+	if (AItemThrower::bFlipped) Nudge.Y = -Nudge.Y;
+	T->Aim(Nudge, Dt);
+	if (const float Want = T->IsAiming() ? AItemThrower::AimTime : 1.f; Want != SeenAim) { SeenAim = Want; UGameplayStatics::SetGlobalTimeDilation(this, FGameSettings::Live.Speed * UTunePanel::TimeScale * Want); }
+}
+
+void ARoundController::LookAround(bool bMayLook)
+{
+	const FVector2f By = Looked;
+	Looked = FVector2f::ZeroVector;
+	ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn());
+	if (!Car) return;
+	const FGameSettings& Set = FGameSettings::Get();
+	Car->View.bAiming = Round->Items() && Round->Items()->IsAiming();
+	Car->View.bCrowdKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Watch, false)) || IsInputKeyDown(Set.KeyOf(EAct::Watch, true)));
+	const bool bLook = bMayLook && !Car->View.bAiming;
+	// The car may take a frame longer to look, so points add up until it does.
+	Car->View.Mouse = bLook ? Car->View.Mouse + By : FVector2f::ZeroVector;
+	Car->View.Stick = bLook ? FVector2f(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY)) : FVector2f::ZeroVector;
 }
 
 void ARoundController::MoveView(float Dt)

@@ -82,6 +82,8 @@ class AArtInstances : public AActor
 
 public:
 	AArtInstances();
+	/** Leaves out the painted chests that only show where loot can land in the map's file. The real ones land on the same spots. */
+	virtual void PostInitializeComponents() override;
 
 	UFUNCTION(BlueprintCallable, Category = "Art")
 	void AddBatch(UStaticMesh* Mesh, const TArray<FTransform>& Where, FName Collision, float CullDistance, bool bShadow);

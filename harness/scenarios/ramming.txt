@@ -1,0 +1,7 @@
+# How much damage ramming should do, for somebody who does nothing else.
+name: Ramming
+waves: 1-6
+player: rammer
+rounds: 40
+# The garage's numbers replace the ones in cars.csv, so both have to change.
+sweep: cars.Buggy.RamDamage and garage_stats.Buggy_Armor_*_RamDamage.Value = *0.5 | *1 | *1.5 | *2

@@ -1,0 +1,201 @@
+diff --git a/Game/Source/WipeoutBuggy/CrowdTricks.cpp b/Game/Source/WipeoutBuggy/CrowdTricks.cpp
+index 208cf56..2e19395 100644
+--- a/Game/Source/WipeoutBuggy/CrowdTricks.cpp
++++ b/Game/Source/WipeoutBuggy/CrowdTricks.cpp
+@@ -1,6 +1,7 @@
+ // What towers talk surfers into: running back home, slipping on ice, being dizzy, freezing, and hurting more for a while.
+ // Part of ACrowd, like Bosses.cpp. Rules and numbers follow sim/more-towers.mjs and data/README.md.
+ #include "Crowd.h"
++#include "NorbertAct.h"
+ #include "RoundGame.h"
+ #include "TowerActor.h"
+ 
+@@ -96,6 +97,18 @@ bool ACrowd::MoveTricked(FSurfer& S, float Dt, float Pace, const FVector2f& Away
+ 			if (S.bDead) return true;
+ 		}
+ 	}
++	// One of Norbert's signs. They walk on by themselves, only somewhere else.
++	if (FVector2f V; FNorbert::Leads(*Round, S, Dt, Pace, Away, V))
++	{
++		if (S.Mood == ESurferMood::Slide) return true; // the paint is still wet
++		S.Pos.X += V.X * Dt; S.Pos.Y += V.Y * Dt;
++		S.Pos.Z = FMath::FInterpTo(S.Pos.Z, Ground(S.Flat(), S.Pos.Z), Dt, 16.f);
++		if (V.SizeSquared() > 100.f) S.Yaw += FMath::FindDeltaAngleDegrees(S.Yaw, FMath::RadiansToDegrees(FMath::Atan2(V.Y, V.X))) * FMath::Min(8.f * Dt, 1.f);
++		Play(S, V.SizeSquared() > 400.f ? ESurferClip::Run : ESurferClip::Idle, V.SizeSquared() > 400.f ? FMath::Clamp(V.Size() / 400.f, 0.4f, 1.6f) : 1.f);
++		S.Along = Nearest(S, 12.f);
++		if (S.Mood != ESurferMood::GoHome) SetMood(S, ESurferMood::GoHome);
++		return true;
++	}
+ 	const bool bBack = S.BackLeft > 0.f, bWrong = Now < S.WrongUntil;
+ 	if (!bBack && !bWrong) return false;
+ 
+diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+index d458700..28e74c6 100644
+--- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
++++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+@@ -59,6 +59,9 @@ namespace
+ 			// ---- Tank Topps. No sounds of his own yet
+ 			{ "ToppsVoice", { { TEXT("tina_torque_boost"), .4f, 1.3f } } }, { "ToppsFire", { { TEXT("mortar_fire"), 1.f, 1.3f } } }, { "ToppsWear", { { TEXT("bubble_pop") }, { TEXT("surfer_voice_cheer"), .4f } } }, { "ToppsCaptain", { { TEXT("ramp_team") } } }, { "ToppsHit", { { TEXT("surfer_bonk") } } },
+ 			{ "ToppsGoal", { { TEXT("ramp_score") } } }, { "ToppsShrink", { { TEXT("fan_pull"), 1.f, 1.5f, 0.f, .6f } } }, { "ToppsFinal", { { TEXT("lifeguard_whistle") } } }, { "ToppsMatch", { { TEXT("race_crowd_cheer") } } }, { "ToppsSign", { { TEXT("ramp_golden") } } }, { "ToppsBoss", { { TEXT("tiny_smash") } } }, { "ToppsOut", { { TEXT("tower_knocked") } } },
++			// ---- Norbert. No sounds of his own yet
++			{ "NorbertVoice", { { TEXT("professor_puddle_boost"), .5f, .8f } } }, { "NorbertPoint", { { TEXT("wheel_tick") } } }, { "NorbertArrow", { { TEXT("wheel_invite") } } }, { "NorbertSign", { { TEXT("surfer_bonk"), 1.f, .8f }, { TEXT("palm_throw"), .5f } } }, { "NorbertKnot", { { TEXT("wheel_curse") } } },
++			{ "NorbertBus", { { TEXT("van_horn") } } }, { "NorbertBell", { { TEXT("ui_click"), 1.f, 1.4f } } }, { "NorbertBump", { { TEXT("van_ram_hit") } } }, { "NorbertRush", { { TEXT("van_horn"), 1.f, .8f }, { TEXT("van_horn"), 1.f, 1.2f, .4f } } }, { "NorbertOut", { { TEXT("tower_knocked") } } },
+ 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
+ 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
+ 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
+diff --git a/Game/Source/WipeoutBuggy/TowerAct.cpp b/Game/Source/WipeoutBuggy/TowerAct.cpp
+index 2c050f6..d7dbde8 100644
+--- a/Game/Source/WipeoutBuggy/TowerAct.cpp
++++ b/Game/Source/WipeoutBuggy/TowerAct.cpp
+@@ -11,6 +11,7 @@ TSharedPtr<FTowerAct> MakeMax(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeOuch(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeSublet(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeTopps(ATowerActor& Tower);
++TSharedPtr<FTowerAct> MakeNorbert(ATowerActor& Tower);
+ 
+ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
+ {
+@@ -22,6 +23,7 @@ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
+ 	if (Tower.Info->Name == "UrchinNursery") return MakeOuch(Tower);
+ 	if (Tower.Info->Name == "HermitCrab") return MakeSublet(Tower);
+ 	if (Tower.Info->Name == "ShirtCannon") return MakeTopps(Tower);
++	if (Tower.Info->Name == "Signpost") return MakeNorbert(Tower);
+ 	return nullptr;
+ }
+ 
+diff --git a/Game/Source/WipeoutBuggy/TowerLooks.inl b/Game/Source/WipeoutBuggy/TowerLooks.inl
+index 79879ac..7c93b9f 100644
+--- a/Game/Source/WipeoutBuggy/TowerLooks.inl
++++ b/Game/Source/WipeoutBuggy/TowerLooks.inl
+@@ -12,3 +12,4 @@
+ 	{ TEXT("UrchinNursery"), TEXT("ouch"), TEXT("11"), TEXT("Sleeping urchins in the sand"), { TEXT("Damage"), TEXT("Urchins"), TEXT("Reach") }, { 2, 3, 3 }, { { TEXT("Urchins everywhere"), 0xF2B01E, { { 2, 5, 3 }, { 3, 5, 4 }, { 4, 7, 4 }, { 6, 7, 5 }, { 7, 9, 6 }, { 9, 10, 6 } } }, { TEXT("Steps that hurt"), 0x6656D6, { { 3, 3, 3 }, { 4, 3, 3 }, { 6, 4, 3 }, { 7, 4, 3 }, { 9, 5, 3 }, { 10, 5, 3 } } } } },
+ 	{ TEXT("HermitCrab"), TEXT("sublet"), TEXT("12"), TEXT("Walks to the enemies himself"), { TEXT("Damage"), TEXT("Speed"), TEXT("Reach") }, { 2, 3, 5 }, { { TEXT("Bigger houses, harder hits"), 0xE86A1C, { { 3, 3, 5 }, { 4, 3, 5 }, { 6, 3, 5 }, { 7, 3, 5 }, { 9, 3, 5 }, { 10, 3, 5 } } }, { TEXT("Faster and farther"), 0x3C9A3A, { { 2, 5, 5 }, { 3, 5, 7 }, { 5, 8, 7 }, { 6, 8, 8 }, { 7, 9, 8 }, { 9, 10, 10 } } } } },
+ 	{ TEXT("ShirtCannon"), TEXT("topps"), TEXT("13"), TEXT("Enemies in his shirts fight for you"), { TEXT("Damage"), TEXT("Team"), TEXT("Reach") }, { 2, 2, 4 }, { { TEXT("A bigger team"), 0x0C8784, { { 2, 3, 4 }, { 3, 3, 4 }, { 4, 5, 4 }, { 5, 5, 4 }, { 6, 7, 4 }, { 8, 10, 4 } } }, { TEXT("Stronger players"), 0xE86A1C, { { 3, 2, 4 }, { 4, 2, 4 }, { 6, 3, 4 }, { 7, 4, 4 }, { 8, 5, 4 }, { 10, 7, 4 } } } } },
++	{ TEXT("Signpost"), TEXT("norbert"), TEXT("14"), TEXT("Sends them past your other towers"), { TEXT("Detour"), TEXT("Damage"), TEXT("Reach") }, { 4, 1, 4 }, { { TEXT("Longer detours"), 0x3C9A3A, { { 5, 1, 4 }, { 6, 1, 4 }, { 8, 2, 4 }, { 8, 3, 4 }, { 9, 4, 4 }, { 10, 5, 6 } } }, { TEXT("Bring a bus"), 0xF24A22, { { 4, 2, 4 }, { 4, 3, 4 }, { 4, 6, 4 }, { 5, 7, 4 }, { 5, 9, 4 }, { 5, 10, 10 } } } } },
+diff --git a/data/README.md b/data/README.md
+index 3284c32..eb442b5 100644
+--- a/data/README.md
++++ b/data/README.md
+@@ -443,6 +443,15 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
+ | `CaptainHit`, `CaptainSeconds` | How many times harder the captain hits, and how long he stays |
+ | `HomeEvery`, `HomeShirts`, `HomeStop` | Home Game: how often, how many shirts, and how long the crowd does the wave |
+ | `BossEvery`, `BossSeconds`, `BossHit` | Signs a boss: how often, for how long, and a quarter of what he does in a second, as a share of his full health |
++| `PointEvery`, `PointCount`, `PointLength`, `PointMost` | Norbert: how often he sends people another way, how many at once, how far, and how often one surfer believes any Norbert |
++| `PointBig` | Breakers and carriers follow the sign too |
++| `ArrowSeconds`, `ArrowReach` | How long the arrow points the way you drove, and how close you have to pass |
++| `LapSeconds`, `LapRadius`, `FileSeconds` | First so long in a circle this wide, and then so long in single file |
++| `KnotEvery`, `KnotRadius`, `KnotSeconds` | Spaghetti Junction: how often, how far, and how long they go round |
++| `SlipSeconds` | How long they lie on the wet paint |
++| `BusEvery`, `BusLength`, `BusWidth`, `BusDamage`, `BusBig` | The bus: how often, how far it drives at least, how wide, how hard, and how many times harder for big ones |
++| `StopSeconds`, `StopRadius` | How long they wait for it in one heap, and from how far |
++| `RushEvery`, `RushBuses`, `RushRadius`, `RushDamage` | Rush Hour: how often, how many buses, how far they come from, and twice what each of them does |
+ | `RescueWaves`, `RescueDamage` | A wrecked car comes back with full health once in this many waves, with a blast around the post |
+ 
+ ## Walking grids
+diff --git a/data/tower_stats.csv b/data/tower_stats.csv
+index 90d3c2c..ca81d82 100644
+--- a/data/tower_stats.csv
++++ b/data/tower_stats.csv
+@@ -599,3 +599,52 @@ ShirtCannon_StarSigning_6_BossSeconds,ShirtCannon,StarSigning,6,BossSeconds,Set,
+ ShirtCannon_StarSigning_6_BossHit,ShirtCannon,StarSigning,6,BossHit,Set,0.012
+ ShirtCannon_StarSigning_6_TeamMost,ShirtCannon,StarSigning,6,TeamMost,Set,12
+ ShirtCannon_StarSigning_6_TeamHit,ShirtCannon,StarSigning,6,TeamHit,Set,0.85
++Signpost_Base_0_Range,Signpost,Base,0,Range,Set,40
++Signpost_Base_0_PointEvery,Signpost,Base,0,PointEvery,Set,6
++Signpost_Base_0_PointCount,Signpost,Base,0,PointCount,Set,10
++Signpost_Base_0_PointLength,Signpost,Base,0,PointLength,Set,35
++Signpost_Base_0_PointMost,Signpost,Base,0,PointMost,Set,2
++Signpost_Base_0_ArrowSeconds,Signpost,Base,0,ArrowSeconds,Set,15
++Signpost_Base_0_ArrowReach,Signpost,Base,0,ArrowReach,Set,14
++Signpost_Base_0_Damage,Signpost,Base,0,Damage,Set,34
++Signpost_Base_0_Interval,Signpost,Base,0,Interval,Set,1.5
++Signpost_Base_0_SplashRadius,Signpost,Base,0,SplashRadius,Set,3.5
++Signpost_ScenicRoute_1_PointCount,Signpost,ScenicRoute,1,PointCount,Set,18
++Signpost_ScenicRoute_1_Damage,Signpost,ScenicRoute,1,Damage,Add,12
++Signpost_ScenicRoute_2_PointLength,Signpost,ScenicRoute,2,PointLength,Set,50
++Signpost_ScenicRoute_2_Damage,Signpost,ScenicRoute,2,Damage,Add,16
++Signpost_ScenicRoute_3_LapSeconds,Signpost,ScenicRoute,3,LapSeconds,Set,7
++Signpost_ScenicRoute_3_LapRadius,Signpost,ScenicRoute,3,LapRadius,Set,5
++Signpost_ScenicRoute_3_Damage,Signpost,ScenicRoute,3,Damage,Multiply,2
++Signpost_ScenicRoute_4_FileSeconds,Signpost,ScenicRoute,4,FileSeconds,Set,6
++Signpost_ScenicRoute_4_PointEvery,Signpost,ScenicRoute,4,PointEvery,Set,5
++Signpost_ScenicRoute_4_Damage,Signpost,ScenicRoute,4,Damage,Multiply,1.8
++Signpost_ScenicRoute_5_PointBig,Signpost,ScenicRoute,5,PointBig,Set,1
++Signpost_ScenicRoute_5_PointCount,Signpost,ScenicRoute,5,PointCount,Set,30
++Signpost_ScenicRoute_5_Damage,Signpost,ScenicRoute,5,Damage,Multiply,1.9
++Signpost_ScenicRoute_6_KnotEvery,Signpost,ScenicRoute,6,KnotEvery,Set,25
++Signpost_ScenicRoute_6_KnotRadius,Signpost,ScenicRoute,6,KnotRadius,Set,60
++Signpost_ScenicRoute_6_KnotSeconds,Signpost,ScenicRoute,6,KnotSeconds,Set,8
++Signpost_ScenicRoute_6_Damage,Signpost,ScenicRoute,6,Damage,Multiply,2
++Signpost_RushHour_1_Damage,Signpost,RushHour,1,Damage,Add,26
++Signpost_RushHour_2_SlipSeconds,Signpost,RushHour,2,SlipSeconds,Set,0.8
++Signpost_RushHour_2_Damage,Signpost,RushHour,2,Damage,Add,34
++Signpost_RushHour_3_BusEvery,Signpost,RushHour,3,BusEvery,Set,8
++Signpost_RushHour_3_BusLength,Signpost,RushHour,3,BusLength,Set,40
++Signpost_RushHour_3_BusWidth,Signpost,RushHour,3,BusWidth,Set,5
++Signpost_RushHour_3_BusDamage,Signpost,RushHour,3,BusDamage,Set,520
++Signpost_RushHour_3_Damage,Signpost,RushHour,3,Damage,Multiply,1.6
++Signpost_RushHour_4_StopSeconds,Signpost,RushHour,4,StopSeconds,Set,2
++Signpost_RushHour_4_StopRadius,Signpost,RushHour,4,StopRadius,Set,9
++Signpost_RushHour_4_BusDamage,Signpost,RushHour,4,BusDamage,Multiply,1.7
++Signpost_RushHour_4_Damage,Signpost,RushHour,4,Damage,Multiply,1.6
++Signpost_RushHour_5_BusWidth,Signpost,RushHour,5,BusWidth,Set,8
++Signpost_RushHour_5_BusDamage,Signpost,RushHour,5,BusDamage,Multiply,2
++Signpost_RushHour_5_BusBig,Signpost,RushHour,5,BusBig,Set,2.5
++Signpost_RushHour_5_Damage,Signpost,RushHour,5,Damage,Multiply,1.7
++Signpost_RushHour_6_RushEvery,Signpost,RushHour,6,RushEvery,Set,20
++Signpost_RushHour_6_RushBuses,Signpost,RushHour,6,RushBuses,Set,6
++Signpost_RushHour_6_RushRadius,Signpost,RushHour,6,RushRadius,Set,20
++Signpost_RushHour_6_RushDamage,Signpost,RushHour,6,RushDamage,Set,3800
++Signpost_RushHour_6_BusDamage,Signpost,RushHour,6,BusDamage,Multiply,1.8
++Signpost_RushHour_6_Damage,Signpost,RushHour,6,Damage,Multiply,1.7
+diff --git a/data/tower_upgrades.csv b/data/tower_upgrades.csv
+index 80d0548..f7f8de6 100644
+--- a/data/tower_upgrades.csv
++++ b/data/tower_upgrades.csv
+@@ -155,3 +155,15 @@ ShirtCannon_StarSigning_3,ShirtCannon,StarSigning,3,Team captain,220,One captain
+ ShirtCannon_StarSigning_4,ShirtCannon,StarSigning,4,Size XXXL,400,Shirts fit breakers and carriers now
+ ShirtCannon_StarSigning_5,ShirtCannon,StarSigning,5,Trophy cabinet,650,Everyone a team member beats adds time to the shirt
+ ShirtCannon_StarSigning_6,ShirtCannon,StarSigning,6,Transfer of the Century,1000,Signs a boss for a few seconds. He hits his own crowd
++Signpost_ScenicRoute_1,Signpost,ScenicRoute,1,Group ticket,60,Bigger groups follow the sign
++Signpost_ScenicRoute_2,Signpost,ScenicRoute,2,Scenic view,110,The detour gets longer
++Signpost_ScenicRoute_3,Signpost,ScenicRoute,3,Roundabout,220,They walk round in a circle first
++Signpost_ScenicRoute_4,Signpost,ScenicRoute,4,Guided tour,400,"They come out in single file, all looking the same way"
++Signpost_ScenicRoute_5,Signpost,ScenicRoute,5,Coach parties,650,Breakers and carriers follow the sign too
++Signpost_ScenicRoute_6,Signpost,ScenicRoute,6,Spaghetti Junction,1000,Every 25 seconds everybody near him drives in circles
++Signpost_RushHour_1,Signpost,RushHour,1,Heavy signs,60,Falling signs hurt more
++Signpost_RushHour_2,Signpost,RushHour,2,Wet paint,110,Surfers slip on the white line
++Signpost_RushHour_3,Signpost,RushHour,3,The Number 9,220,A bus drives along the arrow and takes nobody along
++Signpost_RushHour_4,Signpost,RushHour,4,Request stop,400,They wait for the bus in one neat heap
++Signpost_RushHour_5,Signpost,RushHour,5,Double-decker,650,A wider bus that flattens the big ones too
++Signpost_RushHour_6,Signpost,RushHour,6,Rush Hour,1000,Buses from every side drive through the thickest crowd
+diff --git a/data/towers.csv b/data/towers.csv
+index 48c85da..3bd74b8 100644
+--- a/data/towers.csv
++++ b/data/towers.csv
+@@ -12,3 +12,4 @@ MaxVolume,Max Volume,65,110,1,BigTalk,Audiobook,Talks other towers into hitting
+ UrchinNursery,Auntie Ouch,60,90,1,Playtime,SharpLessons,Lays sleeping urchins in the sand before anyone arrives. Whoever steps on one hops away,False
+ HermitCrab,Sublet,70,160,1,PropertyLadder,AlwaysMoving,Leaves his square and walks to the enemies,False
+ ShirtCannon,Tank Topps,65,100,1,TeamSpirit,StarSigning,Shoots free shirts. Whoever wears one fights for you,False
++Signpost,Norbert,60,100,1,ScenicRoute,RushHour,"Sends surfers the long way, past your other towers",False
+diff --git a/data/unlocks.csv b/data/unlocks.csv
+index 5983646..b53ac2a 100644
+--- a/data/unlocks.csv
++++ b/data/unlocks.csv
+@@ -19,3 +19,4 @@ Tower_MaxVolume,Tower,MaxVolume,Stars,5,Coast,
+ Tower_UrchinNursery,Tower,UrchinNursery,Stars,4,Coast,
+ Tower_HermitCrab,Tower,HermitCrab,Stars,2,Coast,
+ Tower_ShirtCannon,Tower,ShirtCannon,Stars,7,Coast,
++Tower_Signpost,Tower,Signpost,Stars,9,Coast,
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 76e94b0..b5c46b0 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -112,6 +112,7 @@ Blue lines differ from the default.
+ | Auntie Ouch | The urchins at any tier, fill or clear the ground, three on your bumper, any of her moves, an urchin, Big Sister or the beanbag in front of you, everybody near you hops, her best trick right now, 25 surfers for her, how many lie there, how long they sleep, how long people hop, and circles where they lie down |
+ | Sublet | The hermit crab at any tier, follow me, go home, his best trick right now, 25 surfers for him, how far he goes, how fast he walks, how long he follows you, and a line along his way |
+ | Tank Topps | The shirt cannon at any tier, a shirt for everyone near you, his best trick right now, 25 surfers for him, how many are on the team, how long a shirt lasts, how hard the team hits, how many on the whole map, and one team member who never changes back |
++| Norbert | The signpost at any tier, point where your car looks, one bus now, his best trick right now, 25 surfers for him, how far they walk, how many follow a sign, how often one surfer believes him, and lines where the detours go |
+ | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
+ | Effects | Every effect at any level |
+ | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |

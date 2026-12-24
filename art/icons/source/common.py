@@ -15,6 +15,10 @@ def stage():
   p.compute_device_type='METAL';p.get_devices()
   for d in p.devices:d.use=d.type=='METAL'
   s.cycles.device='GPU'
+ elif os.getenv('DEV')=='OPTIX':
+  p.compute_device_type='OPTIX';p.get_devices()
+  for d in p.devices:d.use=d.type=='OPTIX'
+  s.cycles.device='GPU'
  s.cycles.samples=int(os.getenv('SPP','32'));s.cycles.use_denoising=True;s.cycles.max_bounces=5;s.render.film_transparent=True;s.render.resolution_x=s.render.resolution_y=int(os.getenv('PX','640'));s.render.image_settings.color_mode='RGBA'
  s.view_settings.view_transform='AgX';s.view_settings.look='AgX - Medium High Contrast';s.view_settings.exposure=-.12
  if not s.world:s.world=bpy.data.worlds.new('World')

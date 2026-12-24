@@ -2,6 +2,7 @@
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "FxField.h"
+#include "MaxAct.h"
 #include "GameData.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
@@ -17,7 +18,7 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 	ACrowd* C = Round->Crowd();
 	const FDamageFrom Me{ Index, NAME_None };
 	Cooldown = FMath::Max(Cooldown, -1.f);
-	const FVector2f Here(GetActorLocation().X, GetActorLocation().Y);
+	const FVector2f Here(Stand().X, Stand().Y);
 
 	if (Stat("HurricaneEvery") > 0.f && C->Alive() > 10 && Every("cat6", Stat("HurricaneEvery") / Rate))
 	{
@@ -44,7 +45,7 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 			if (!S) continue;
 			FTornado T;
 			T.At = S->Flat(); T.Road = S->Road; T.Along = S->Along; T.Until = C->Clock() + Stat("TornadoSeconds", 10.f);
-			T.Radius = Stat("TornadoRadius", 5.f) * 100.f; T.Dps = Stat("TornadoDps"); T.Tower = Index; T.bChases = Stat("TornadoChases") > 0.f;
+			T.Radius = Stat("TornadoRadius", 5.f) * 100.f; T.Dps = Stat("TornadoDps"); T.Tower = Index; T.bChases = Stat("TornadoChases") > 0.f; T.bAir = C->InAir(*S);
 			Round->Tornadoes.Add(T);
 		}
 		Round->Noise("FanTornado", GetActorLocation());
@@ -69,11 +70,16 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 		float D = Stat("Damage");
 		if (Stat("LiftSeconds") > 0.f && S->Info->PushTaken >= 0.8f && !S->Info->bBoss)
 		{
-			// Up they go, and down again.
-			C->Stop(*S, Stat("LiftSeconds"), false, Index);
-			C->KnockDown(*S, FVector(To.X * 260.f, To.Y * 260.f, 980.f));
+			// Up they go, and down again. Then they get a short break: once back on their feet they can walk a bit before a fan lifts them again. It still hurts and pushes them.
 			D += Stat("FallDamage");
-			Round->Noise("FanLift", S->Pos);
+			if (C->CanStop(*S) && S->Mood != ESurferMood::Fly && S->Mood != ESurferMood::Held)
+			{
+				constexpr float Rise = 980.f, Air = 2.f * Rise / 1500.f, GettingUp = 0.6f;
+				C->Stop(*S, Stat("LiftSeconds"), false, Index);
+				C->KnockDown(*S, FVector(To.X * 260.f, To.Y * 260.f, Rise));
+				S->StopRest = C->Clock() + Air + GettingUp + Round->Rule("StunRestSeconds");
+				Round->Noise("FanLift", S->Pos);
+			}
 		}
 		C->Hurt(*S, D, Me);
 	}
@@ -86,7 +92,7 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 		const FVector2f E = Here + U * Far * FMath::FRandRange(0.7f, 0.95f);
 		Gusts.Add({ From, FVector(E.X, E.Y, C->Ground(E, From.Z) + FMath::FRandRange(80.f, 420.f)), 0.f });
 	}
-	Round->Noise("FanGust", GetActorLocation());
+	Round->Noise("FanGust", Stand());
 }
 
 void ATowerActor::DrawGusts(float Dt)
@@ -113,7 +119,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 	const double Now = C->Clock();
 	const FDamageFrom Me{ Index, NAME_None };
 	const float WetTimes = Stat("WetDamage", 1.f);
-	const FVector2f Here(GetActorLocation().X, GetActorLocation().Y);
+	const FVector2f Here(Stand().X, Stand().Y);
 
 	if (Stat("BigBangEvery") > 0.f && C->Alive() > 8 && Every("bang", Stat("BigBangEvery") / Rate))
 	{
@@ -161,7 +167,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 				{
 					if (Charge <= 0.f) break;
 					if (Shown++ < 30) Zap(Muzzle(), Up(S->Pos, 80.f), 80.f, Gold, 0.6f);
-					Charge -= C->Hurt(*S, FMath::Min(Charge, S->Health + 1.f), Me);
+					Charge -= C->Hurt(*S, FMath::Min(Charge, S->Health + 1.f), Me) / FMax::Boost(*Round, Me); // help from Max Volume comes on top of what was saved up
 				}
 				Round->Noise2D("Battery");
 			}
@@ -177,7 +183,9 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 	float D = Stat("Damage");
 	TSet<int32> Done;
 	const bool bHuge = Stat("Damage") > 600.f;
-	for (int32 j = 0; j <= FMath::RoundToInt(Stat("Jumps")) && S; ++j)
+	const int32 Jumps = FMath::RoundToInt(Stat("Jumps"));
+	const float JumpRange = Stat("JumpRange", 8.f) * 100.f;
+	for (int32 j = 0; j <= Jumps && S; ++j)
 	{
 		Done.Add(S->Id);
 		const bool bWet = Now < S->WetUntil;
@@ -193,9 +201,17 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 			for (FSurfer* K : C->Gather(FVector2f(At.X, At.Y), Stat("ShockRadius") * 100.f)) if (K->Id != Id) C->Hurt(*K, X * Stat("ShockShare"), Me);
 		}
 		FSurfer* Next = nullptr;
-		float Best = FMath::Square(Stat("JumpRange", 8.f) * 100.f);
-		for (FSurfer& K : C->Surfers) if (!K.bDead && !Done.Contains(K.Id)) if (const float Q = FVector::DistSquared2D(K.Pos, At); Q < Best) { Best = Q; Next = &K; }
+		if (j < Jumps && JumpRange > 0.f)
+		{
+			float Best = FMath::Square(JumpRange);
+			C->Near(FVector2f(At.X, At.Y), JumpRange, [&](FSurfer& K)
+			{
+				if (Done.Contains(K.Id)) return;
+				const float Q = FVector::DistSquared2D(K.Pos, At);
+				if (Q < Best || (Next && Q == Best && &K < Next)) { Best = Q; Next = &K; }
+			});
+		}
 		From = Up(At, 90.f); S = Next; D *= 0.9f;
 	}
-	Round->Noise(bHuge ? "LightningBig" : "Lightning", GetActorLocation());
+	Round->Noise(bHuge ? "LightningBig" : "Lightning", Stand());
 }

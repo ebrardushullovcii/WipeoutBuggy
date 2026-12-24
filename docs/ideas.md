@@ -9,7 +9,7 @@ Ideas that came up but aren't in the [game plan](game-plan.md).
 - **Build time for big towers:** small towers are instant, huge ones take a while. Instant was picked for all towers.
 - **Secret merge recipes:** only certain tower pairs work, and you discover them by trying.
 - **Tricks that power up weapons:** huge tricks make weapons stronger for a few seconds.
-- **Early start bonus:** extra XP for starting the next wave quickly.
+- **Early start bonus:** extra XP for starting the next wave quickly. Fits even better since waves [come by themselves](nonstop-waves.md), because Enter only skips the last seconds.
 
 Small surprises during a wave, places for the coast, and hats for the water tank have [their own page](more-surprises.md). So do [the next five maps](next-maps.md).
 
@@ -22,8 +22,8 @@ The menu keeps growing, see [AGENTS.md](../AGENTS.md). Ideas for more:
 - **Playground:** three saved setups to switch between while driving, jumping to places on the map, slow motion, endless boost, a meter for jump length and air time with a record
 - **World:** time of day, waves, wind
 - **Vehicles:** every vehicle, driver and upgrade level
+- **Bosses:** two at once, a boss of any size, every boss in a row without waves in between
 - **Fighting:** dropping in 10, 50 or 300 surfers, any weapon at any level, any tower at any tier for free, skipping to a wave, health that never runs out
-- **Races:** how strong the rivals are, any item, starting from any point of the track
 
 ## Races
 
@@ -41,6 +41,13 @@ The menu keeps growing, see [AGENTS.md](../AGENTS.md). Ideas for more:
 - **Harder versions:** every map opens again with new rules and better rewards.
 - **Endless milestones:** reach certain waves to unlock unique cars, towers or looks.
 - **Car looks:** paint, wheels and silly decorations in the garage.
+
+## For later: two games out of one
+
+**An idea from the owner, 24 December 2026. Nobody works on this yet:** "This is just future talk."
+
+- **Separate versions of the game** where you play only one half of it: just the tower defense, or just the roguelike survivor part in the car. Both are fun by themselves.
+- **How he got there:** while he was driving a lot, he forgot about the towers. He thinks that's because the F1 cheats made his car too strong, and that he'd need the towers more without them.
 
 ## Other enemy themes
 

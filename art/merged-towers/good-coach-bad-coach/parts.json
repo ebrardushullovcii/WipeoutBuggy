@@ -1,0 +1,1474 @@
+{
+ "units": "metres, Z up, front -Y, origin on the ground in the middle of the ramp, which is the middle between the two squares",
+ "kicker_size": 1.35,
+ "ground": "28 x 10 m, the foundation of a linked pair. The ramp reaches 9.5 m to the front and back",
+ "triangles": {
+  "full": {
+   "tower": 92534,
+   "road": 8357
+  },
+  "LOD1": {
+   "tower": 38841,
+   "road": 3507
+  },
+  "LOD2": {
+   "tower": 14991,
+   "road": 1294
+  }
+ },
+ "good_from_metres": {
+  "full": 0,
+  "LOD1": 45,
+  "LOD2": 110
+ },
+ "ramp": {
+  "length": 18.9,
+  "width": 9.45,
+  "height": 2.63,
+  "launch_degrees": 26,
+  "collision": "KK_Col_Ramp"
+ },
+ "score_cards": {
+  "hers": {
+   "6": "KK_Card_06",
+   "7": "KK_Card_07",
+   "8": "KK_Card_08",
+   "9": "KK_Card_09",
+   "10": "KK_Card_10"
+  },
+  "his": {
+   "6": "MV_Card_06",
+   "7": "MV_Card_07",
+   "8": "MV_Card_08",
+   "9": "MV_Card_09",
+   "10": "MV_Card_10"
+  },
+  "always_together": 16,
+  "shown_in_the_file": [
+   6,
+   10
+  ]
+ },
+ "parts": {
+  "GB_Base": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 0
+  },
+  "GB_Torso": {
+   "parent": "KK_Hips",
+   "position": [
+    0.0,
+    0.0675,
+    0.6075
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0675,
+    12.6225
+   ],
+   "triangles": 9402
+  },
+  "KK_Base": {
+   "parent": "GB_Base",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 2096
+  },
+  "KK_Ramp": {
+   "parent": "KK_Base",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 2464
+  },
+  "KK_Leg_L": {
+   "parent": "KK_Base",
+   "position": [
+    2.0925,
+    0.2025,
+    12.0825
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    2.0925,
+    0.2025,
+    12.0825
+   ],
+   "triangles": 5210
+  },
+  "KK_Leg_R": {
+   "parent": "KK_Base",
+   "position": [
+    -2.0925,
+    0.2025,
+    12.0825
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -2.0925,
+    0.2025,
+    12.0825
+   ],
+   "triangles": 5218
+  },
+  "KK_Hips": {
+   "parent": "KK_Base",
+   "position": [
+    0.0,
+    0.0,
+    12.015
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    12.015
+   ],
+   "triangles": 1316
+  },
+  "KK_Tail": {
+   "parent": "KK_Hips",
+   "position": [
+    0.3375,
+    1.8225,
+    0.7425
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.3375,
+    1.8225,
+    12.7575
+   ],
+   "triangles": 2180
+  },
+  "KK_Head": {
+   "parent": "GB_Torso",
+   "position": [
+    -3.267,
+    0.0,
+    6.5475
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -3.267,
+    0.0675,
+    19.17
+   ],
+   "triangles": 5288
+  },
+  "KK_Jaw": {
+   "parent": "KK_Head",
+   "position": [
+    0.0,
+    -1.08,
+    0.8208
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -3.267,
+    -1.0125,
+    19.9908
+   ],
+   "triangles": 1140
+  },
+  "KK_Eye_L": {
+   "parent": "KK_Head",
+   "position": [
+    1.1448,
+    -1.62,
+    3.24
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -2.1222,
+    -1.5525,
+    22.41
+   ],
+   "triangles": 980
+  },
+  "KK_Lid_L": {
+   "parent": "KK_Head",
+   "position": [
+    1.1448,
+    -1.62,
+    3.24
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -2.1222,
+    -1.5525,
+    22.41
+   ],
+   "triangles": 572
+  },
+  "KK_Brow_L": {
+   "parent": "KK_Head",
+   "position": [
+    1.2096,
+    -2.636,
+    4.7952
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -2.0574,
+    -2.5685,
+    23.9652
+   ],
+   "triangles": 196
+  },
+  "KK_Eye_R": {
+   "parent": "KK_Head",
+   "position": [
+    -1.1448,
+    -1.62,
+    3.24
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -4.4118,
+    -1.5525,
+    22.41
+   ],
+   "triangles": 980
+  },
+  "KK_Lid_R": {
+   "parent": "KK_Head",
+   "position": [
+    -1.1448,
+    -1.62,
+    3.24
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -4.4118,
+    -1.5525,
+    22.41
+   ],
+   "triangles": 572
+  },
+  "KK_Brow_R": {
+   "parent": "KK_Head",
+   "position": [
+    -1.2096,
+    -2.186,
+    5.0976
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -4.4766,
+    -2.1185,
+    24.2676
+   ],
+   "triangles": 196
+  },
+  "KK_Ear_L": {
+   "parent": "KK_Head",
+   "position": [
+    1.728,
+    0.756,
+    3.9312
+   ],
+   "rotation_xyzw": [
+    0.04096,
+    -0.20773,
+    0.00871,
+    0.97729
+   ],
+   "pivot_in_the_tower": [
+    -1.539,
+    0.8235,
+    23.1012
+   ],
+   "triangles": 270
+  },
+  "KK_Ear_R": {
+   "parent": "KK_Head",
+   "position": [
+    -1.728,
+    0.756,
+    3.9312
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -4.995,
+    0.8235,
+    23.1012
+   ],
+   "triangles": 270
+  },
+  "KK_Fringe": {
+   "parent": "KK_Head",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -3.267,
+    0.0675,
+    19.17
+   ],
+   "triangles": 324
+  },
+  "KK_Kid": {
+   "parent": "GB_Torso",
+   "position": [
+    0.0,
+    -2.6325,
+    0.432
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    -2.565,
+    13.0545
+   ],
+   "triangles": 940
+  },
+  "KK_Kid_Head": {
+   "parent": "KK_Kid",
+   "position": [
+    0.0,
+    -0.6269,
+    1.5093
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    -3.1919,
+    14.5638
+   ],
+   "triangles": 2734
+  },
+  "KK_Kid_Arm_L": {
+   "parent": "KK_Kid",
+   "position": [
+    0.7895,
+    -0.3947,
+    1.0913
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.7895,
+    -2.9597,
+    14.1458
+   ],
+   "triangles": 312
+  },
+  "KK_Kid_Arm_R": {
+   "parent": "KK_Kid",
+   "position": [
+    -0.7895,
+    -0.3947,
+    1.0913
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -0.7895,
+    -2.9597,
+    14.1458
+   ],
+   "triangles": 312
+  },
+  "MV_Head": {
+   "parent": "GB_Torso",
+   "position": [
+    3.35,
+    0.0325,
+    5.1275
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    3.35,
+    0.1,
+    17.75
+   ],
+   "triangles": 7668
+  },
+  "MV_Cone": {
+   "parent": "MV_Head",
+   "position": [
+    0.0,
+    -2.7776,
+    1.612
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    3.35,
+    -2.6776,
+    19.362
+   ],
+   "triangles": 468
+  },
+  "MV_Eye_L": {
+   "parent": "MV_Head",
+   "position": [
+    1.1532,
+    -1.8848,
+    4.3028
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    4.5032,
+    -1.7848,
+    22.0528
+   ],
+   "triangles": 1100
+  },
+  "MV_Lid_L": {
+   "parent": "MV_Head",
+   "position": [
+    1.1532,
+    -1.8848,
+    4.3028
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    4.5032,
+    -1.7848,
+    22.0528
+   ],
+   "triangles": 720
+  },
+  "MV_Brow_L": {
+   "parent": "MV_Head",
+   "position": [
+    1.2772,
+    -2.8408,
+    5.4972
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    4.6272,
+    -2.7408,
+    23.2472
+   ],
+   "triangles": 256
+  },
+  "MV_Eye_R": {
+   "parent": "MV_Head",
+   "position": [
+    -1.1532,
+    -1.8848,
+    4.3028
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    2.1968,
+    -1.7848,
+    22.0528
+   ],
+   "triangles": 1100
+  },
+  "MV_Lid_R": {
+   "parent": "MV_Head",
+   "position": [
+    -1.1532,
+    -1.8848,
+    4.3028
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    2.1968,
+    -1.7848,
+    22.0528
+   ],
+   "triangles": 720
+  },
+  "MV_Brow_R": {
+   "parent": "MV_Head",
+   "position": [
+    -1.2772,
+    -3.0808,
+    5.4972
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    2.0728,
+    -2.9808,
+    23.2472
+   ],
+   "triangles": 256
+  },
+  "MV_Hair": {
+   "parent": "MV_Head",
+   "position": [
+    0.0,
+    0.0,
+    0.5208
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    3.35,
+    0.1,
+    18.2708
+   ],
+   "triangles": 5938
+  },
+  "GB_Print": {
+   "parent": "GB_Torso",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0675,
+    12.6225
+   ],
+   "triangles": 10872
+  },
+  "GB_Whistle": {
+   "parent": "GB_Torso",
+   "position": [
+    0.0,
+    -2.8175,
+    5.5275
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    -2.75,
+    18.15
+   ],
+   "triangles": 824
+  },
+  "KK_UpArm_R": {
+   "parent": "GB_Torso",
+   "position": [
+    -5.02,
+    0.0525,
+    3.4775
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -5.02,
+    0.12,
+    16.1
+   ],
+   "triangles": 1456
+  },
+  "KK_Forearm_R": {
+   "parent": "KK_UpArm_R",
+   "position": [
+    -3.0494,
+    -0.262,
+    -1.7387
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -8.0694,
+    -0.142,
+    14.3613
+   ],
+   "triangles": 1008
+  },
+  "KK_Hand_R_Fist": {
+   "parent": "KK_Forearm_R",
+   "position": [
+    1.3194,
+    -2.758,
+    -1.6113
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -6.75,
+    -2.9,
+    12.75
+   ],
+   "triangles": 2424
+  },
+  "KK_Hand_R_Point": {
+   "parent": "KK_Forearm_R",
+   "position": [
+    1.3194,
+    -2.758,
+    -1.6113
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -6.75,
+    -2.9,
+    12.75
+   ],
+   "triangles": 2260,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "KK_Hand_R_Open": {
+   "parent": "KK_Forearm_R",
+   "position": [
+    1.3194,
+    -2.758,
+    -1.6113
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -6.75,
+    -2.9,
+    12.75
+   ],
+   "triangles": 2288,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "MV_UpArm_L": {
+   "parent": "GB_Torso",
+   "position": [
+    5.02,
+    0.0525,
+    3.4775
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    5.02,
+    0.12,
+    16.1
+   ],
+   "triangles": 1456
+  },
+  "MV_Forearm_L": {
+   "parent": "MV_UpArm_L",
+   "position": [
+    2.6558,
+    -1.4018,
+    -1.8363
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    7.6758,
+    -1.2818,
+    14.2637
+   ],
+   "triangles": 1008
+  },
+  "MV_Hand_L_Thumb": {
+   "parent": "MV_Forearm_L",
+   "position": [
+    1.0242,
+    -3.0182,
+    1.3363
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    8.7,
+    -4.3,
+    15.6
+   ],
+   "triangles": 2988
+  },
+  "MV_Hand_L_Point": {
+   "parent": "MV_Forearm_L",
+   "position": [
+    1.0242,
+    -3.0182,
+    1.3363
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    8.7,
+    -4.3,
+    15.6
+   ],
+   "triangles": 2240,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "MV_Hand_L_Fist": {
+   "parent": "MV_Forearm_L",
+   "position": [
+    1.0242,
+    -3.0182,
+    1.3363
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    8.7,
+    -4.3,
+    15.6
+   ],
+   "triangles": 2472,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "GB_Band": {
+   "parent": "GB_Torso",
+   "position": [
+    0.0415,
+    -0.0675,
+    11.1275
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0415,
+    0.0,
+    23.75
+   ],
+   "triangles": 3132
+  },
+  "KK_Card": {
+   "parent": "GB_Torso",
+   "position": [
+    -6.75,
+    -3.0675,
+    0.1275
+   ],
+   "rotation_xyzw": [
+    0.0,
+    -0.22495,
+    0.0,
+    0.97437
+   ],
+   "pivot_in_the_tower": [
+    -6.75,
+    -3.0,
+    12.75
+   ],
+   "triangles": 160,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "KK_Card_06": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -6.75,
+    -3.0,
+    12.75
+   ],
+   "triangles": 20
+  },
+  "KK_Card_07": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -6.75,
+    -3.0,
+    12.75
+   ],
+   "triangles": 20,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "KK_Card_08": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -6.75,
+    -3.0,
+    12.75
+   ],
+   "triangles": 20,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "KK_Card_09": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -6.75,
+    -3.0,
+    12.75
+   ],
+   "triangles": 20,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "KK_Card_10": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -6.75,
+    -3.0,
+    12.75
+   ],
+   "triangles": 20,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "MV_Card": {
+   "parent": "GB_Torso",
+   "position": [
+    8.7,
+    -4.4675,
+    2.9775
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.22495,
+    0.0,
+    0.97437
+   ],
+   "pivot_in_the_tower": [
+    8.7,
+    -4.4,
+    15.6
+   ],
+   "triangles": 160,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "MV_Card_06": {
+   "parent": "MV_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    8.7,
+    -4.4,
+    15.6
+   ],
+   "triangles": 20,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "MV_Card_07": {
+   "parent": "MV_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    8.7,
+    -4.4,
+    15.6
+   ],
+   "triangles": 20,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "MV_Card_08": {
+   "parent": "MV_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    8.7,
+    -4.4,
+    15.6
+   ],
+   "triangles": 20,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "MV_Card_09": {
+   "parent": "MV_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    8.7,
+    -4.4,
+    15.6
+   ],
+   "triangles": 20,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "MV_Card_10": {
+   "parent": "MV_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    8.7,
+    -4.4,
+    15.6
+   ],
+   "triangles": 20
+  },
+  "GB_Board": {
+   "parent": "KK_Kid",
+   "position": [
+    0.0,
+    -2.965,
+    -0.5345
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    -5.53,
+    12.52
+   ],
+   "triangles": 528
+  },
+  "GB_Towel": {
+   "parent": "KK_Kid",
+   "position": [
+    2.05,
+    -2.985,
+    -0.1545
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    2.05,
+    -5.55,
+    12.9
+   ],
+   "triangles": 156,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "GB_Plan": {
+   "parent": "GB_Base",
+   "position": [
+    -11.6,
+    -3.3,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    -11.6,
+    -3.3,
+    0.0
+   ],
+   "triangles": 1216
+  },
+  "GB_Bench": {
+   "parent": "GB_Base",
+   "position": [
+    13.0,
+    -4.2,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    13.0,
+    -4.2,
+    0.0
+   ],
+   "triangles": 3008
+  },
+  "GB_Cones": {
+   "parent": "GB_Base",
+   "position": [
+    0.0,
+    -5.5,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    -5.5,
+    0.0
+   ],
+   "triangles": 1376
+  },
+  "GB_Arrow_Left": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 596,
+   "own_root": true
+  },
+  "GB_Arrow_Right": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 877,
+   "own_root": true
+  },
+  "GB_Bonk": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    4.4
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    4.4
+   ],
+   "triangles": 6884,
+   "own_root": true
+  }
+ },
+ "collision": {
+  "KK_Col_Ramp": {
+   "shape": "mesh",
+   "triangles": 5904
+  },
+  "KK_Col_Guide_L": {
+   "shape": "convex",
+   "triangles": 84
+  },
+  "KK_Col_Leg_L": {
+   "shape": "convex",
+   "triangles": 12
+  },
+  "KK_Col_Guide_R": {
+   "shape": "convex",
+   "triangles": 84
+  },
+  "KK_Col_Leg_R": {
+   "shape": "convex",
+   "triangles": 12
+  },
+  "KK_Col_Tail": {
+   "shape": "convex",
+   "triangles": 20
+  },
+  "GB_Col_Body": {
+   "shape": "convex",
+   "triangles": 12
+  },
+  "GB_Col_Heads": {
+   "shape": "convex",
+   "triangles": 12
+  },
+  "GB_Col_Plan": {
+   "shape": "convex",
+   "triangles": 12
+  },
+  "GB_Col_Bench": {
+   "shape": "convex",
+   "triangles": 12
+  }
+ }
+}

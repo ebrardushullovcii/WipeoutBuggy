@@ -1,5 +1,7 @@
 // The cars. A new one needs its meshes (Tools/export_cars.py), its numbers in data/cars.csv and one entry here.
 #include "CarModels.h"
+#include "CarCart.h"
+#include "CarsNew.h"
 #include "BuggyTuning.h"
 #include "GameData.h"
 #include "Misc/PackageName.h"
@@ -55,7 +57,7 @@ namespace
 			T.DriftAngle *= 0.72f; T.DriftTurn *= 0.8f; T.DriftSwitchSeconds *= 1.25f; T.DriftSnap *= 0.75f;
 			T.FlipRate *= 0.8f; T.FlipMinAir = 1.7f; T.FlipBuild *= 0.7f; T.AirLean *= 0.75f; T.RightingRate *= 0.85f;
 			T.HillHelp = 0.8f;
-			T.CamDistance *= 1.36f; T.CamHeight *= 1.5f; T.CamTurn *= 0.85f; T.CamShake *= 1.5f;
+			T.CamDistance *= 1.2f; T.CamHeight *= 1.2f; T.CamTurn *= 0.85f; T.CamShake *= 1.5f;
 		};
 		return C;
 	}
@@ -95,14 +97,15 @@ namespace
 			T.TravelUp = 0.12f; T.TravelDown = 0.14f; T.SpringHz = 2.3f;
 			T.DriftAngle *= 1.1f; T.DriftSwitchSeconds *= 0.6f; T.DriftSnap *= 1.3f;
 			T.FlipRate *= 1.3f; T.FlipMinAir = 1.2f; T.FlipBuild *= 1.3f; T.AirLean *= 1.35f; T.AirTurn *= 1.3f;
-			T.CamDistance *= 0.82f; T.CamHeight *= 0.84f; T.CamTurn *= 1.2f;
+			// As the owner left it in F1 on 24 December: 10 m back, 5.4 m up and 100 degrees wide, much farther than the first standard.
+			T.CamDistance *= 1.19333f; T.CamHeight *= 1.15787f; T.CamTurn *= 1.075f; T.CamFov += 10.f;
 		};
 		return C;
 	}
 
 	const TArray<FCarModel>& All()
 	{
-		static const TArray<FCarModel> List = { MakeBuggy(), MakeMotorcycle(), MakeMonsterTruck() };
+		static const TArray<FCarModel> List = { MakeBuggy(), MakeMotorcycle(), MakeMonsterTruck(), MakeShoppingCart(), MakeLawnmower(), MakeBumperCar(), MakeSwanBoat(), MakeDragster(), MakeStretchLimo() };
 		return List;
 	}
 }

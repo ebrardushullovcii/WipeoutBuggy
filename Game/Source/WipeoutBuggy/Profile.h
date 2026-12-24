@@ -91,10 +91,21 @@ public:
 	/** Four stars for each map: easy, medium, hard, and five waves of endless. A harder win counts for the easier ones too. Bit by bit. */
 	int32 StarsOn(FName Map) const;
 	int32 Stars() const;
+	/** All the stars there are, on every map together. */
+	static int32 MostStars();
 	static constexpr int32 EndlessForStar = 5;
 	int32 BestExtra(FName Map) const { return Extras.FindRef(Map); }
-	/** The race to this map opens with a win on the map before it. */
+	/** The race to this map opens with enough stars on the map before it. One rule for all of them, from data/rules.csv or the F1 menu. */
 	bool IsRaceOpen(FName Map) const;
+	static int32 StarsForRace();
+	static inline int32 RaceStars = 0;
+	/** Whether the race to this map can be driven right now. Once it can, it always can: before and after the map is open, as often as you like. A race without a Race row in data/unlocks.csv is always open. */
+	bool CanRace(FName Map) const;
+	/** From the F1 menu: every race is open from the start. */
+	static inline bool bAllRaces = false;
+	bool HasWonRace(FName Race) const { return RacesWon.Contains(Race); }
+	/** How many are still missing. */
+	int32 StarsToRace(FName Map) const;
 	/** The map where that race starts. */
 	static FName RaceFrom(FName Map);
 	/** How many stars a tower takes, 0 when it's there from the start. */
@@ -115,6 +126,9 @@ public:
 	/** For the race: pays, and the first win opens the next map. */
 	FPay FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits);
 	static int32 PointsFor(const FRoundResult& R, bool bFirstWin);
+	/** The first time with this super weapon or merged tower. Pays at once and says how much, or 0 when it isn't the first time. */
+	int32 GiveSticker(FName What);
+	int32 Stickers() const { return Album.Num(); }
 	/** Reads a round that is over, or that the player leaves. */
 	static FRoundResult Read(const ARoundGame& Round, FName Map);
 
@@ -122,7 +136,12 @@ public:
 	void Choose(const FMenuPick& L);
 
 	// ---- for the F1 menu
+	/** Before the F1 menu changes anything here: puts a copy of the real save aside, once each time the game runs. */
+	void KeepCopy();
+	/** How many entries the saved file has under this name. For tests. */
+	int32 InFile(const TCHAR* Field) const;
 	void SetPoints(int32 To);
+	void ForgetStickers();
 	void UnlockEverything();
 	void WinMap(FName Map, FName Difficulty);
 	void SetStars(int32 Many);
@@ -149,16 +168,20 @@ private:
 	TUniquePtr<FSafeFile> File;
 	/** The file as it was read. Things this version doesn't know stay in it. */
 	TSharedPtr<FJsonObject> Raw;
+	bool bCopied = false;
 
 	int32 Bank = 0, Played = 0, Wins = 0, Kills = 0, Flips = 0, Earned = 0;
 	float Seconds = 0, SinceTry = 0;
 	TMap<FName, TMap<FName, int32>> Garage;
 	/** By kind: Car, Driver, Tower, Map. */
 	TMap<FName, TSet<FName>> Open;
-	struct FRecord { bool bWon = false; int32 Wave = 0; float Seconds = 0; };
+	/** Of is how many waves that round had: five short waves aren't a record for fifteen. */
+	struct FRecord { bool bWon = false; int32 Wave = 0; float Seconds = 0; int32 Of = 0; };
 	/** By map and difficulty. */
 	TMap<FName, TMap<FName, FRecord>> Records;
 	TSet<FName> RacesWon;
+	/** Super weapons and merged towers the player has had. */
+	TSet<FName> Album;
 	/** Most extra waves by map. */
 	TMap<FName, int32> Extras;
 	/** Notes in Pay what the difference in stars opened. */

@@ -12,6 +12,8 @@ class ARoundGame;
 struct FChest
 {
 	FVector At = FVector::ZeroVector;
+	/** What it lies on. It floats when the water is higher. */
+	double Floor = 0;
 	float Yaw = 0;
 	/** On the crowd's clock. */
 	double Born = 0, Until = 0;
@@ -43,6 +45,10 @@ public:
 	/** For the F1 menu: right in front of the car, or one on every spot. */
 	void DropAhead(bool bGold = false);
 	void DropEverywhere();
+	/** Three on exactly the same spot in front of the car, which have to end up side by side. */
+	void DropTogether();
+	/** Between the two chests that are closest to each other, seen from above, in metres. 0 with fewer than two. */
+	float Closest() const;
 	void Advance(float Dt);
 	void Draw(FPropArt& Art, float Dt);
 	/** What a chest would show now, without a chest. */
@@ -50,9 +56,12 @@ public:
 
 	// ---- the pick
 	bool IsPicking() const { return bPicking; }
+	/** The merges this chest asks about first. While there are any, there are no signs yet. */
+	const TArray<FName>& Asks() const { return Merges; }
+	/** Merge into this one, or none to keep both weapons. Then the chest shows its three signs. False if it has nothing more to show. */
+	bool Answer(FName Super);
 	const TArray<FOffer>& Offers() const { return Signs; }
-	/** Takes a sign. Returns the super weapon it made, if any. */
-	FName Take(int32 Sign);
+	void Take(int32 Sign);
 	/** The world runs again. */
 	void Close();
 
@@ -66,6 +75,8 @@ public:
 
 	/** A test decides by itself, without the screen and without a pause. */
 	TFunction<int32(const TArray<FOffer>&)> Decide;
+	/** Without it, a test says yes to the first merge. */
+	TFunction<FName(const TArray<FName>&)> DecideMerge;
 	int32 Opened = 0, Missed = 0, Seen = 0;
 	/** Everything that was picked this round, with the wave: for the tests. */
 	TArray<FString> Picks;
@@ -74,9 +85,15 @@ public:
 	static inline float StaySeconds = 0.f, ChestScale = 1.f, GoldLuck = 1.2f;
 
 private:
+	friend class FRoundSave;
 	struct FPlan { double At; int32 Place; };
 	void Touch(int32 Chest);
+	bool Deal();
 	double Now() const;
+	/** Whether there's room for a chest here, seen from above. */
+	bool IsFree(const FVector& At) const;
+	/** This spot, or the nearest one beside the chests that are there already. */
+	FVector Beside(const FVector& At) const;
 	/** How much of a spot's surroundings is a drop or water. Measured, so a new map needs no list. */
 	float DropAround(const FVector& At) const;
 	TArray<bool> Hard;
@@ -87,6 +104,7 @@ private:
 	TArray<FPlan> Plan;
 	TArray<FChest> Boxes;
 	TArray<FOffer> Signs;
+	TArray<FName> Merges;
 	bool bPicking = false;
 	FRandomStream Dice;
 };

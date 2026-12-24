@@ -20,20 +20,38 @@ class USoundBoard : public UObject
 
 public:
 	void Setup(ARoundGame* InRound);
+	/** Reads the table and loads either the race's sounds or everyone else's. */
+	void Open(AActor* InPlace, bool bRace);
 	/** From the F1 menu. */
 	static inline float MusicVolume = 1.f, EffectVolume = 1.f;
-	/** At a place in the world, or everywhere when there is none. */
+	/** At least this many seconds between two lines of a driver. Only a cry of pain comes right away. */
+	static inline float DriverPause = 4.f;
+	/** For films made without speakers: every sound that would start, so it can be mixed in afterwards. */
+	static inline TFunction<void(const FString& File, const FVector* At, float Volume, float Pitch)> Heard;
+	// ---- for the dam's finale
+	/** How loud the round's own music is. */
+	static inline float Hush = 1.f;
+	/** The boss layer plays before there is a boss. */
+	static inline bool bBossEarly = false;
+	/** Somebody else plays the end of the round, so it stays quiet here. */
+	static inline bool bOwnEnd = false;
+	/** More loops, by their names in sounds.csv, and how loud each one should be. */
+	static inline TMap<FName, float> Extra;
+	/** At a place in the world, or everywhere when there is none. A name from sounds.csv works as well, and "king_burp#2" is its second version. */
 	void Play(FName Event, const FVector* At = nullptr, float Volume = 1.f, float Pitch = 1.f);
 	/** Loops and music follow what is going on. */
 	void Follow(float Dt);
 
-private:
+protected:
 	struct FSound
 	{
 		TArray<TObjectPtr<USoundWave>> Files;
 		bool bLoop = false, bAlways = false;
-		int32 Most = 3, Last = -1;
+		int32 Most = 3, Last = -1, Next = -1;
 		float Gap = 0.f, Pitch = 0.f;
+		/** Sounds that belong together. GroupGap: how long after any of them this one has to wait. */
+		FName Group;
+		float GroupGap = 0.f;
 		double Started = -100.0;
 		TArray<TWeakObjectPtr<UAudioComponent>> Now;
 	};
@@ -43,13 +61,21 @@ private:
 	void Music(float Dt);
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
+	/** Whose world the sounds play in. */
+	UPROPERTY() TObjectPtr<AActor> Place;
 	UPROPERTY() TArray<TObjectPtr<USoundWave>> Keep;
 	UPROPERTY() TObjectPtr<USoundAttenuation> Far;
 	UPROPERTY() TMap<FName, TObjectPtr<UAudioComponent>> Loops;
 	TMap<FName, float> LoopLevel;
 	TMap<FName, FSound> All;
+	/** Everything that Start has started and that may still be playing, so nobody has to go through all sounds for it. */
+	struct FVoice { TWeakObjectPtr<UAudioComponent> Sound; FName Group; };
+	TArray<FVoice> Voices;
+	/** Groups whose sounds wait for each other, and when the last one of each started. */
+	TMap<FName, double> Groups;
 	bool bCrit = false;
-	int32 XpStep = 0, BumperStep = 0;
+	int32 XpStep = 0, BumperStep = 0, FoamStep = 0;
+	double FoamAt = -100.0;
 	double XpAt = -100.0, LayerOpened[4] = {}, MusicFrom = -1.0;
 	float DuckTime = 0.f;
 };

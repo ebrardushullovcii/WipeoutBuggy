@@ -188,7 +188,7 @@ chest_gone,effects,2,False,1.21,-21,1,500,3,False,Loot,Too late: the chest shuts
 boost_full,effects,3,False,0.58,-25,1,3000,2,False,Buggy,Your boost is full.,"2D, with the pulsing surfboard. Not again before half of it was used",,0
 title_logo,effects,1,False,2.65,-15.5,1,0,0,True,Title and garage,The logo drops in on its ropes and lands with a splash.,"When the animation starts, it lands after 0.48 s. Then title_honk 1 after 1.3 s. Start music_title with the splash or 2 s later",,0
 title_honk,effects,3,False,0.59,-18,1,150,0,False,Title and garage,The car honks on the title screen.,"1 HONK!, 2 QUACK!, 3 HONK HONK!",by word,0
-pick_car,effects,5,False,1.26,-19,1,150,0,False,Title and garage,Each car says hello when you pick it.,"1 buggy, 2 motorcycle, 3 monster truck, 4 tow truck, 5 ice cream truck. A new one cuts the last one",by car,0
+pick_car,effects,10,False,1.32,-19,1,150,0,False,Title and garage,Each car says hello when you pick it.,"1 buggy, 2 motorcycle, 3 monster truck, 4 tow truck, 5 ice cream truck, 6 lawnmower, 7 bumper car, 8 swan boat, 9 dragster, 10 stretch limo. A new one cuts the last one",by car,0
 pick_driver,effects,10,False,1.07,-19.5,1,150,0,False,Title and garage,Each driver has a little entrance.,"1 Nana Nitro, 2 Captain Crumbs, 3 Big Tuna, 4 DJ Coconut, 5 Pinchy, 6 Professor Puddle, 7 Tina Torque, 8 Lucky Lou, 9 Sir Floats, 10 Kevin. A new one cuts the last one",by driver,0
 pick_difficulty,effects,3,False,1.27,-19.5,1,100,0,False,Title and garage,"Easy, medium or hard.","1 easy, 2 medium, 3 hard",by difficulty,0
 garage_buy,effects,4,False,1.65,-18.5,1,150,0,False,Title and garage,You pay garage points and a part gets better.,"1 engine, 2 suspension, 3 tires, 4 armor. The bar fills after 0.45 s",by part,0
@@ -890,6 +890,198 @@ samples_stuck,effects,7,False,0.88,-25.5,3,250,7,False,Free Samples,A surfer han
 samples_free,effects,6,False,0.38,-25,4,60,8,False,Free Samples,Thwip! The tongue is back. It has a new length.,On frame 1 of Surfer_LickFree,,0
 samples_bag,effects,3,False,1.65,-21.5,1,1500,4,False,Free Samples,"The freezer door swings open, and the drawer kicks a frozen handbag out.","On frame 1 of FreeSamples_BagThrow, it's off on frame 16. For FreeSamples_BagReady nothing. Then bag_flies",,0
 samples_knocked,effects,1,False,3.3,-16,1,0,0,True,Free Samples,"Free Samples is knocked out. The wig melts, he faints with a hand on his forehead. Sold out.","On frame 1 of FreeSamples_KnockedOut, the sign falls on frame 28",,0
+flow_attack,effects,2,False,4.55,-20,1,0,3,True,Go With the Flow,"Shhh. Gurgle sighs, and a calm whirlpool opens. Nobody has ever been attacked so gently.","On frame 1 of Flow, the whole 4.4 s in one file. The whirlpool opens at 0.65 s, the bamboo knocks at 1.06, 1.51 and 1.96 s, thumbs up at 3.40 s. whirlpool_loop goes on with the water",,0
+flow_caught,effects,6,False,1.15,-26,3,200,6,False,Go With the Flow,"A surfer sits down in his ring, closes his eyes and gives up all his plans. Aaah.","With Surfer_Drift, once when the whirlpool opens and now and then for one who only stands there and relaxes",,0
+flow_knocked,effects,1,False,5.05,-17,1,0,0,True,Go With the Flow,Go With the Flow is knocked out. So relaxed that nothing works any more.,"On frame 1 of KnockedOut, 5.0 s",,0
+flow_revives,effects,1,False,1.65,-18.5,1,0,0,True,Go With the Flow,Wide awake again! And very sorry about the noise.,"On frame 1 of Revive, awake at 0.30 s. Together with tower_repair_done",,0
+flow_idle,effects,5,False,2.25,-29,1,5000,3,False,Go With the Flow,Max whispers something true into the microphone. The bamboo agrees.,"Starts 2.0 s into Idle, now and then. The bamboo knocks at 2.26 and 3.06 s of the clip",,0
+coach_attack,effects,3,False,3.35,-17,1,0,3,True,"Good Coach, Bad Coach","LEFT! RIGHT! Both at the same time. The band stretches, the band lets go, and two heads learn something.","On frame 1 of Orders, the whole 3.2 s in one file. They shout at 0.55 s, their heads meet at 2.00 s, and the pile flies back at 2.15 s. For the crash of the crowd play surfer_bonk on the road",,0
+coach_caught,effects,7,False,0.71,-25.5,3,180,7,False,"Good Coach, Bad Coach",Left? Right? Which way? A surfer turns around three times and has no idea.,"With Surfer_WhichWay or when he is hit, for a few of them",,0
+coach_knocked,effects,1,False,4.75,-16,1,0,0,True,"Good Coach, Bad Coach","Good Coach, Bad Coach is knocked out. Head against head, and the kid throws in the towel.","On frame 1 of KnockedOut, 5.0 s. Their heads meet at 1.60 s, the towel flies at 2.31 s",,0
+coach_revives,effects,1,False,1.5,-17.5,1,0,0,True,"Good Coach, Bad Coach",AGAIN! says she. AGAIN! says he. For the first time they agree.,"On frame 1 of Revive, the shout at 0.34 s. Together with tower_repair_done",,0
+coach_idle,effects,5,False,1.93,-26,1,5000,4,False,"Good Coach, Bad Coach","That was a six, says she. That was perfect, says he.","Starts 2.0 s into Idle, now and then. She finishes her sentence, and he talks from 2.90 s of the clip",,0
+thermidor_entrance,effects,1,False,4.75,-14,1,0,0,True,Boss: lord thermidor,"An orchestra tunes, the silver lid rises, and there he is. He puts in his monocle and rings for you.","On frame 1 of Entrance, the lid lifts on frame 24 and lands on 54, the monocle sits on 58, he rings on 93, 97 and 101. The boss layer of the music opens on the next bar",,0
+thermidor_roll_loop,effects,1,True,4.8,-26,1,0,0,True,Boss: lord thermidor,He rolls along: a trolley full of silver and one wheel that squeaks.,"In 3D on him while he drives, up to 90 m. 4.8 s, three turns of the wheels",,0
+thermidor_slide,effects,3,False,1.5,-18,1,400,4,True,Boss: lord thermidor,"The trolley goes sideways, and so does the silver. He doesn't look at it.","When he starts to roll: a bump, a leaning deck, water or wind",,0
+thermidor_clack,effects,4,False,0.24,-21,2,120,3,True,Boss: lord thermidor,"A warning: the big claw goes up and clacks. Twice, then it snaps.",On frames 14 and 26 of Snip. The snap comes on 40,,0
+thermidor_snip,effects,3,False,0.8,-15,1,200,4,True,Boss: lord thermidor,SNAP. Ten metres in front of him nothing is in one piece.,On frame 40 of Snip,,0
+thermidor_pour,effects,2,False,1.25,-20,1,0,3,True,Boss: lord thermidor,"A warning: he tips the gravy boat. Gluck, gluck, gluck.",On frame 1 of Butter. It lands on frame 36,,0
+thermidor_butter,effects,2,False,1.4,-17,1,300,4,True,Boss: lord thermidor,"Ten metres of melted butter. Now everything slides, and so does he.",On frame 36 of Butter,,0
+thermidor_bell,effects,3,False,0.9,-20,2,80,2,True,Boss: lord thermidor,He rings for service. Six waiters are already running.,"On frames 12, 24 and 36 of Ring. Again, quieter and higher, when a waiter arrives",,0
+thermidor_bump,effects,3,False,0.49,-19,1,300,5,False,Boss: lord thermidor,The trolley runs into something and stays on its wheels.,,,0
+thermidor_tip,effects,2,False,2.65,-14,1,500,3,True,Boss: lord thermidor,"The trolley tips over, and a tray of cutlery falls down the stairs. Now hit him.","On frame 1 of Tip, he is on his back on frame 18",,0
+thermidor_belly_loop,effects,1,True,4.8,-23.5,1,0,0,True,Boss: lord thermidor,"On his back. Ten small legs row through the air, and he explains that this is quite normal.","With Belly_Loop, 4.8 s. In 3D on him. His belly is open now",,0
+thermidor_up,effects,2,False,1.37,-18,1,0,3,False,Boss: lord thermidor,He swings himself up again and straightens his bow tie. Nobody saw anything.,On frame 1 of Tip_Up,,0
+thermidor_attack,effects,3,False,2.15,-16,1,600,4,True,Boss: lord thermidor,He knocks on the tank with one claw. Politely at first.,"On frame 1 of Attack, the hit is on frame 34. For the tank and for towers",,0
+thermidor_hit,effects,7,False,0.25,-25,3,90,7,False,Boss: lord thermidor,A shot hits his shell or the trolley. He takes only half of it.,,,0
+thermidor_belly,effects,5,False,0.38,-21.5,2,110,6,True,Boss: lord thermidor,A shot hits his pink belly: twice the damage. It should feel wonderful.,,,0
+thermidor_hurt,effects,6,False,0.53,-21,1,900,5,False,Boss: lord thermidor,"'I shall write to the captain!' Without words, but you can hear the letter.",Now and then while he lies on his back,,0
+thermidor_beaten,effects,1,False,7.05,-13,1,0,0,True,Boss: lord thermidor,"The trolley leaves without him. He sails into his own platter, the lid falls: ding. It lifts again, and he has a tank of his own.","On frame 1 of Wipeout. He lands on frame 58, the lid falls on 70 and lifts on 140",,0
+brenda_entrance,effects,1,False,5.05,-14,1,0,0,True,Boss: big brenda,"The longest and deepest cluck in the county. Then she stands up, and Keith tells everybody who she is.","On frame 1 of Entrance, the head is up on frame 12, the rest of her on 76, Keith crows on 80. The boss layer of the music opens on the next bar",,0
+brenda_step,effects,6,False,0.51,-21,2,250,4,True,Boss: big brenda,"A rubber boot, and her head snaps forward to catch up: bok.","Twice per round of Walk, every 0.67 s at normal speed",,0
+brenda_sits,effects,2,False,1.44,-20,1,0,3,True,Boss: big brenda,A warning: she sits down and wiggles. Something is on its way.,On frame 1 of Lay. The egg comes out on frame 46,,0
+brenda_lay,effects,3,False,1.15,-17.5,1,200,4,True,Boss: big brenda,"Pop! An egg as big as a door rolls into the corn, and nobody is more surprised than she is.",On frame 46 of Lay,,0
+brenda_aims,effects,3,False,0.89,-20,1,0,4,True,Boss: big brenda,A warning: her head goes up and one eye squints at you. Boooook?,"On frame 1 of Peck. The three hits are on 32, 44 and 56",,0
+brenda_peck,effects,6,False,0.51,-17,2,100,5,True,Boss: big brenda,"The beak lands. Three times, and every time a bit farther.","On frames 32, 44 and 56 of Peck",,0
+brenda_crow,effects,3,False,1.11,-20,1,500,4,True,Boss: big brenda,A warning: Keith crows. Hold on to something.,On frame 1 of Flap. The wind starts on frame 37,,0
+brenda_flap,effects,2,False,2.29,-16,1,0,3,True,Boss: big brenda,Two wings like barn doors. Everything small in front of her is on its way.,"On frame 37 of Flap, the wind lasts until 96",,0
+brenda_stare,effects,2,False,1.35,-18,1,0,3,True,Boss: big brenda,Bok? A straight line. She has never seen anything so beautiful.,On frame 1 of Stare_In. Then brenda_stare_loop. She takes 75% more damage now,,0
+brenda_stare_loop,effects,1,True,6.0,-25,1,0,0,True,Boss: big brenda,"Everything is quiet, one long note. A drop falls from her beak, and Keith shouts at her for nothing.","With Stare_Loop, 6 s. In 3D on her",,0
+brenda_wakes,effects,2,False,0.87,-20,1,0,4,False,Boss: big brenda,She shakes her head and looks around whether anybody saw that.,On frame 1 of Stare_Out,,0
+brenda_lifted,effects,1,False,2.11,-17,1,0,2,True,Boss: big brenda,"The UFO comes, takes her by the feathers and lifts with all it has.","On frame 1 of Lifted. Her feet are off the ground from 20 to 60, it lets go on 64",,0
+brenda_drops,effects,1,False,1.6,-14.5,1,0,3,True,Boss: big brenda,It gives up and drops her. The score card says 10.,On frame 64 of Lifted,,0
+brenda_attack,effects,3,False,1.95,-16,1,600,4,True,Boss: big brenda,She pecks at the tank as if there were a worm in it.,"On frame 1 of Attack, the hit is on frame 32. For the tank and for towers",,0
+brenda_hit,effects,7,False,0.34,-25,3,90,7,False,Boss: big brenda,A shot disappears in her feathers.,,,0
+brenda_behind,effects,5,False,0.34,-22,2,110,6,True,Boss: big brenda,A shot hits her where the feathers are missing. It should feel wonderful.,From behind: 30% more damage,,0
+brenda_hurt,effects,6,False,0.73,-20.5,1,900,5,False,Boss: big brenda,'Bok bok BOGAWK!' She will remember that face.,About 1 hit in 6,,0
+brenda_beaten,effects,1,False,7.05,-13,1,0,0,True,Boss: big brenda,"The judge takes her rosette. A whole audience gasps, she faints in a cloud of feathers, and the last egg opens: it's Keith.","On frame 1 of Wipeout. The rosette comes off on frame 33, she lands on 96, the egg rolls from 108 to 134 and opens on 150, Keith crows on 163",,0
+brenda_egg_wobble,effects,4,False,0.43,-25,2,250,6,False,Boss: big brenda,An egg in the corn wobbles. Find it before it opens.,"In the last 3 s before it hatches, now and then",,0
+brenda_egg_hatch,effects,3,False,0.85,-19,2,100,4,True,Boss: big brenda,"Crack! Six small surfers, and they already know where the tank is.",,,0
+brenda_egg_omelette,effects,4,False,1.22,-18.5,2,100,5,True,Boss: big brenda,Splat. Breakfast is ready.,When the car drives over an egg,,0
+baggage_entrance,effects,1,False,5.05,-14,1,0,0,True,Boss: excess baggage,"Bing, bong. An announcement nobody understands, and fifteen metres of luggage drop out of the ceiling.","On frame 1 of Entrance, it lands on frame 12 and again on 20, opens an eye on 38, stands on 78, one corner on 99, the other on 107. The boss layer of the music opens on the next bar",,0
+baggage_step,effects,6,False,0.54,-20.5,2,300,4,True,Boss: excess baggage,"It walks like a wardrobe that two people are moving: one corner, then the other.","Twice per round of Walk, every 0.8 s at normal speed",,0
+baggage_lid,effects,3,False,1.06,-19,1,300,4,True,Boss: excess baggage,A warning: two locks spring open and the lid goes up. A small suitcase climbs out.,"On frame 1 of Check_In, the case flies on frame 42, or on 34 from the middle one. Also before it bursts",,0
+baggage_pack,effects,2,False,2.05,-16,2,300,3,True,Boss: excess baggage,"A suitcase flies to a tower, zips itself around it and clicks. That tower is luggage now.","When the case leaves. It arrives after 0.90 s, the lock clicks after 1.40 s. In 3D on the tower",,0
+baggage_unpack,effects,2,False,0.77,-18,2,200,4,True,Boss: excess baggage,The case jumps open and the tower is free again.,"After 15 s, or when the car bumps into it",,0
+baggage_leans,effects,2,False,1.38,-18.5,1,0,3,True,Boss: excess baggage,"A warning: it leans back, and farther back. Get out from in front of it.",On frame 1 of Timber. It lands on frame 44,,0
+baggage_timber,effects,2,False,1.79,-13.5,1,0,3,True,Boss: excess baggage,"WHAM, flat on its face. Thirteen metres of road are now under it.",On frame 44 of Timber. The hatch in its back pops open on 48,,0
+baggage_down_loop,effects,1,True,4.5,-24,1,0,0,True,Boss: excess baggage,It lies there with its back open and its socks in the road. Ohhh.,"With Timber_Loop, 4.5 s. In 3D on it. It takes half as much damage again",,0
+baggage_up,effects,2,False,1.37,-18,1,0,3,False,Boss: excess baggage,"It gets up again, corner by corner, and shuts its back.",On frame 1 of Timber_Up,,0
+baggage_attack,effects,3,False,2.15,-15.5,1,600,4,True,Boss: excess baggage,The big one hits the tank with both buckles.,"On frame 1 of Attack, the hit is on frame 36. For the tank and for towers",,0
+baggage_hit,effects,6,False,0.19,-25,3,90,7,False,Boss: excess baggage,A shot hits leather.,For the big one,,0
+baggage_hurt,effects,5,False,0.65,-20.5,1,1000,5,False,Boss: excess baggage,The big one groans. It has been through worse airports.,About 1 hit in 6,,0
+baggage_burst,effects,1,False,2.45,-13.5,1,0,3,True,Boss: excess baggage,"The big one bursts open like a curtain, and an angrier one jumps out over your head.",On frame 24 of Burst_1. The middle one lands on frame 49,,0
+baggage_burst_small,effects,1,False,2.15,-14,1,0,3,True,Boss: excess baggage,"The middle one cracks, and the angriest of all jumps out. It is tiny.",On frame 24 of Burst_2. The small one lands on frame 49,,0
+baggage_wheels_loop,effects,1,True,3.2,-25,1,0,0,True,Boss: excess baggage,"The middle one rolls. Four wheels, and each of them wants to go somewhere else.","In 3D on it while it drives, up to 90 m. 3.2 s, four rounds of Mid_Roll",,0
+baggage_spins,effects,2,False,0.94,-19.5,1,0,4,True,Boss: excess baggage,A warning: the middle one spins around once. Laundry day.,On frame 1 of Mid_Laundry. The socks leave on frame 28,,0
+baggage_socks,effects,2,False,0.72,-18,1,200,4,True,Boss: excess baggage,Ten balls of socks in a fan. None of them match.,On frame 28 of Mid_Laundry,,0
+baggage_sock_sticks,effects,5,False,0.22,-22,3,40,6,False,Boss: excess baggage,A sock sticks to the car. It is not a clean one.,For each one that hits. Every sock makes the car a little slower for 5 s,,0
+baggage_attack_middle,effects,2,False,1.65,-17,1,500,4,True,Boss: excess baggage,The middle one whips the tank with its handle.,"On frame 1 of Mid_Attack, the hit is on frame 28",,0
+baggage_shell_hit,effects,6,False,0.16,-25,3,90,7,False,Boss: excess baggage,"A shot hits the hard shell, and the dent pops in and out.",For the middle one,,0
+baggage_shell_hurt,effects,5,False,0.44,-21,1,900,5,False,Boss: excess baggage,The middle one complains through its zipper.,About 1 hit in 6,,0
+baggage_run_loop,effects,1,True,2.8,-23.5,1,0,0,True,Boss: excess baggage,"The small one runs: four tiny legs, a flapping lid and no patience.","In 3D on it, up to 90 m. 2.8 s, six rounds of Small_Run",,0
+baggage_growl,effects,2,False,0.59,-19.5,1,0,4,True,Boss: excess baggage,"A warning: it stops, shakes and growls. Grrrrr.",On frame 1 of Small_Bite. It bites on frame 19,,0
+baggage_bite,effects,3,False,0.5,-18.5,1,200,5,True,Boss: excess baggage,Snap! The tag says BITES.,On frame 19 of Small_Bite,,0
+baggage_hang_loop,effects,1,True,2.0,-21,1,0,0,True,Boss: excess baggage,It hangs on your bumper by its teeth and has no plans to let go. Drift or jump.,"With Small_Hang. 2.0 s, three rounds of the clip",,0
+baggage_attack_small,effects,3,False,0.9,-20,1,400,5,True,Boss: excess baggage,The small one attacks the tank. The tank hasn't noticed.,"On frame 1 of Small_Attack, the hit is on frame 14",,0
+baggage_yap,effects,7,False,0.23,-21.5,2,120,6,True,Boss: excess baggage,"Yap! Yap yap! You have hit the smallest one, and now it's personal.","When it is hit, and when it lets go of the bumper",,0
+baggage_beaten,effects,1,False,6.65,-14,1,0,0,True,Boss: excess baggage,It gives up and opens its lid one last time. An old lady looks at the tag. There you are! Awww.,"On frame 1 of Wipeout. The lid opens on frame 30, the old lady comes on 80 and waves on 105, the leash clicks on 122, and they leave from 126",,0
+klaus_entrance,effects,1,False,4.99,-14,1,0,0,True,Boss: cuckoo klaus,"Somewhere an alarm clock rings. Three hops, a yawn, two stamps of the boots and a yodel. He would have liked to sleep on.","On frame 1 of Entrance, the alarm rings from frame 8 to 32, he stamps on 101 and 109. The boss layer of the music opens on the next bar",,0
+klaus_tick,effects,4,False,0.14,-23.6,1,200,2,True,Boss: cuckoo klaus,Tick. Louder and faster means: soon.,On every even second. The game makes the last ones louder. Always together with his step,,0
+klaus_tock,effects,4,False,0.14,-23.4,1,200,2,True,Boss: cuckoo klaus,"Tock, a third lower.",On every odd second,,0
+klaus_step,effects,6,False,0.31,-21,2,300,4,True,Boss: cuckoo klaus,"A boot lands. One step a second, never two.","0.37 s after the tick, while he walks",,0
+klaus_door,effects,2,False,0.81,-18,1,0,3,True,Boss: cuckoo klaus,"A warning: chains rattle, a spring winds up and the doors fly open.",On frame 1 of Door. The first punch comes after about 0.9 s,,0
+klaus_cuckoo,effects,3,False,0.54,-15.5,2,200,0,True,Boss: cuckoo klaus,Cuckoo! With a boxing glove.,"With every punch. The game raises the second and the third by 15% each, so don't change the pitch here",,0
+klaus_punch,effects,4,False,0.38,-18.6,2,60,4,True,Boss: cuckoo klaus,The glove hits something. Pow.,On the car and on towers,,0
+klaus_door_shut,effects,3,False,0.52,-22,1,0,5,False,Boss: cuckoo klaus,"The bird goes home, and the doors close.",On frame 1 of Door_Shut,,0
+klaus_pendulum,effects,3,False,0.66,-16,1,200,0,True,Boss: cuckoo klaus,You hit the pendulum. Dong... and somebody grabs it. The hand jumps back.,When the car or a shot hits the pendulum,,0
+klaus_backfire,effects,1,False,1.03,-17,1,0,0,True,Boss: cuckoo klaus,"Too late! The cuckoo leaves at the back, flies round the clock and comes in at the front.",On frame 1 of Backfire. It hits his own head on frame 34,,0
+klaus_bonk,effects,2,False,0.98,-14.5,1,0,3,True,Boss: cuckoo klaus,"Bonk. His own bird, his own head.",On frame 34 of Backfire. After that he's dizzy for 4 s and takes more damage,,0
+klaus_dizzy_loop,effects,1,True,4.0,-24,1,0,0,True,Boss: cuckoo klaus,"He's dizzy, and so are his hands. Now is the time.","With Stunned, 4 s. In 3D on him",,0
+klaus_lifts_boot,effects,2,False,1.06,-19,1,0,3,True,Boss: cuckoo klaus,"A warning: you're too close, and one boot goes up.",On frame 1 of Boot. It comes down on frame 34,,0
+klaus_boot,effects,3,False,1.12,-14.5,1,0,4,True,Boss: cuckoo klaus,STAMP. The snow slides off his roof.,On frame 34 of Boot,,0
+klaus_breath,effects,1,False,2.03,-18.5,1,0,0,True,Boss: cuckoo klaus,"A warning: he takes a very deep breath, and all his wheels start to turn. It's almost midnight.",On frame 1 of Midnight. The big strike is on frame 62,,0
+klaus_midnight,effects,1,False,3.42,-13,1,0,0,True,Boss: cuckoo klaus,"DONG! It's midnight, all towers around him have to be quiet, and ten surfers dance out of the doors.",On frame 62 of Midnight. The doors open 0.43 s later,,0
+klaus_stopped,effects,1,False,1.48,-19,1,0,0,True,Boss: cuckoo klaus,"Somebody has stopped the clock. Tick, to...",When a tower stops him,,0
+klaus_stopped_loop,effects,1,True,6.0,-24,1,0,0,True,Boss: cuckoo klaus,"Nothing ticks. He whistles a little song, and hopes that nobody winds him up again.","With Stopped. 6.0 s, in 3D on him",,0
+klaus_attack,effects,3,False,1.95,-15.5,1,600,4,True,Boss: cuckoo klaus,He hits the tank with his roof. It's the only part of him that is awake.,"On frame 1 of Attack, the hit is on frame 32. For the tank and for towers",,0
+klaus_hit,effects,7,False,0.21,-25,3,90,6,False,Boss: cuckoo klaus,A shot hits old wood.,,,0
+klaus_hurt,effects,5,False,0.62,-21,1,1000,5,False,Boss: cuckoo klaus,Klaus groans. Can't this wait until morning?,About 1 hit in 6,,0
+klaus_beaten,effects,1,False,6.53,-13,1,0,0,True,Boss: cuckoo klaus,"He strikes thirteen, his roof comes off, and he falls apart into a neat pile of boards. A white flag. Cuckoo?","On frame 1 of Wipeout. The roof opens on frame 45, he's a pile on 96, the flag comes on 140 and the cuckoo on 172",,0
+gouda_entrance,effects,1,False,5.05,-14,1,0,0,True,Boss: planet gouda,A new planet rises behind the road. It has ears. It burps.,"On frame 1 of Entrance, the eyes open on frame 67, the ears pop out on 73, the burp comes on 99. The boss layer of the music opens on the next bar",,0
+gouda_feet_loop,effects,1,True,2.67,-25.5,1,0,0,True,Boss: planet gouda,"Tiny feet, very fast, under very much mouse.","In 3D on her while she walks, up to 90 m. 2.667 s, two rounds of Walk",,0
+gouda_step,effects,5,False,0.81,-21.5,2,400,5,True,Boss: planet gouda,She comes down softly. The rest of her follows a little later.,"Every 1.33 s at normal speed, while she walks",,0
+gouda_inhale,effects,2,False,1.19,-19,1,0,3,True,Boss: planet gouda,A warning: she takes a small breath before the big one.,On frame 1 of Inhale_In. She starts to pull after 1.2 s,,0
+gouda_inhale_loop,effects,1,True,3.0,-21,1,0,0,True,Boss: planet gouda,Everything that isn't bolted down goes towards her mouth. So do you.,"With Inhale_Loop. 3.0 s, in 3D on her",,0
+gouda_swing,effects,2,False,1.03,-16,1,300,4,True,Boss: planet gouda,"A bit of speed to the side, and she swings you around her like a comet. Wheee.",In 3D on the car. It's 40% faster for 2 s,,0
+gouda_swallow,effects,2,False,1.11,-15.5,1,300,4,True,Boss: planet gouda,"Gulp. She tasted you, she didn't like it, and out you go.","In 3D on her, when the car gets into her mouth",,0
+gouda_catches,effects,3,False,0.7,-20,2,150,4,True,Boss: planet gouda,One of her own surfers got too close. He's part of the ring now.,In 3D on her. The hole in the ring is closed again,,0
+gouda_full,effects,2,False,1.06,-19,1,0,3,True,Boss: planet gouda,A warning: full. One finger goes up. Wait for it...,On frame 1 of Burp. The burp comes on frame 35,,0
+gouda_burp,effects,2,False,1.87,-12.5,1,0,3,True,Boss: planet gouda,BUUURP. Everybody who was close isn't any more.,On frame 35 of Burp. The wave reaches 30 m,,0
+gouda_ring,effects,4,False,0.51,-17,3,50,0,True,Boss: planet gouda,One piece of the ring breaks: a clear note. The next one is higher.,"In 3D on the piece. The game raises every further piece by 8%, so all versions have the same pitch. Don't change it here",,0
+gouda_ring_back,effects,1,False,1.7,-18,1,0,0,True,Boss: planet gouda,"Her ring is back: a whole row of glasses, from low to high.","At the end of the big breath, when the ring is full again",,0
+gouda_flat,effects,2,False,1.23,-18.5,1,0,3,True,Boss: planet gouda,"A warning: she makes herself flat, flatter than you'd think.",On frame 1 of Flat. She leaves the ground on frame 40,,0
+gouda_bounce,effects,2,False,1.79,-14.5,1,0,3,True,Boss: planet gouda,Boing! Eleven tons of mouse are in the air for three and a half seconds.,On frame 40 of Flat,,0
+gouda_land,effects,2,False,1.61,-12.5,1,0,3,True,Boss: planet gouda,She's back. The road is a little lower here now.,On frame 1 of Land. Get out of her shadow,,0
+gouda_sits,effects,2,False,1.2,-18,1,0,3,True,Boss: planet gouda,"She sits down, holds her belly and has regrets. Hit it!","On frame 1 of Belly_In, when most of the ring is gone",,0
+gouda_hiccup,effects,5,False,0.61,-20,1,250,5,True,Boss: planet gouda,Hic!,On frames 15 and 44 of every round of Belly_Loop,,0
+gouda_float_loop,effects,1,True,4.0,-23,1,0,0,True,Boss: planet gouda,"No gravity. She floats, and it is the best day of her life.","While she floats, 4 s. In 3D on her. Her belly takes more damage then",,0
+gouda_attack,effects,3,False,2.05,-15.5,1,600,4,True,Boss: planet gouda,She licks the tank first. Then she bites.,"On frame 1 of Attack, she bites on frame 38. For the tank and for towers",,0
+gouda_block,effects,5,False,0.32,-24,3,90,5,False,Boss: planet gouda,The ring takes the hit for her. Break it first.,Instead of gouda_hit while the ring holds,,0
+gouda_hit,effects,7,False,0.33,-25,3,90,7,False,Boss: planet gouda,A shot hits the space suit.,,,0
+gouda_belly,effects,5,False,0.76,-22,3,90,5,False,Boss: planet gouda,A hit on the belly while she holds it: the whole planet wobbles.,"Her weak spot, 50% more damage",,0
+gouda_hurt,effects,5,False,0.35,-21,1,1000,6,False,Boss: planet gouda,She squeaks. For somebody this size it's a surprisingly small squeak.,About 1 hit in 6,,0
+gouda_beaten,effects,1,False,13.05,-13.5,1,0,0,True,Boss: planet gouda,"One hiccup too many. She lets go of all of it, flies loops around the sky, and what lands is a very small mouse with a piece of cheese.","On frame 1 of Wipeout. The hiccup is on frame 20, she leaves the ground on 64 and has flown out by 270, the empty suit lands after 9.4 s, then she nibbles until about 13 s",,0
+ouch_talks,effects,8,False,1.39,-24,1,3500,4,False,Auntie Ouch,"'Mind your feet, dears.' Too late, as always.","About every 14 s while somebody is near her. In 3D, 9 m up",,0
+ouch_kiss,effects,5,False,1.45,-23,2,600,5,False,Auntie Ouch,"A kiss on the head, and off to bed. In the middle of the road.","On frame 1 of send. The kiss lands at 0.50 s, the child walks off at 0.90 s",,0
+ouch_oops,effects,4,False,0.68,-24,1,2500,5,False,Auntie Ouch,"'Oh dear!' Somebody stepped on one. She's terribly sorry, and she counts again.",On frame 1 of oops,,0
+ouch_step,effects,8,False,0.3,-22.5,4,90,6,False,Auntie Ouch,"Plink, and AU! A surfer hops away on one foot. The child never even woke up.","In 3D on the urchin, at most every 0.12 s",,0
+ouch_bell,effects,3,False,0.71,-20,3,100,2,True,Auntie Ouch,"Recess! The school bell swings, once per ring.","Three times per bell: at 0.32, 0.80 and 1.22 s, a different one each time",,0
+ouch_lift,effects,3,False,1.18,-19,1,800,4,True,Auntie Ouch,Three children climb onto your bumper and buckle up. Are we there yet?,"When you drive past her, at most every 12 s",,0
+ouch_sister,effects,2,False,1.07,-18,1,500,4,True,Auntie Ouch,Big Sister sits down where they walk. She's in a mood already.,In 3D on her,,0
+ouch_sister_step,effects,5,False,0.52,-19.5,2,200,5,True,Auntie Ouch,Somebody stepped on Big Sister. She takes it personally.,For each of her steps. Every one hurts more than the last,,0
+ouch_school,effects,1,False,2.39,-14.5,1,0,0,True,Auntie Ouch,"School's out! The doors fly open, and forty children roll through the middle of the crowd.","In 3D on the crowd. The bell rings at the same time, from ouch_bell",,0
+ouch_beanbag,effects,2,False,0.73,-18,1,500,4,True,Auntie Ouch,"'Please sit down, dear.' Something soft and enormous comes up right under the strongest one.",In 3D on him. It pops after 0.45 s,,0
+ouch_beanbag_pops,effects,2,False,1.12,-13.5,1,300,4,True,Auntie Ouch,It was not a beanbag.,0.45 s after ouch_beanbag. In 3D on it,,0
+ouch_knocked,effects,1,False,1.57,-17,1,0,0,True,Auntie Ouch,"Auntie Ouch is knocked out. The chair tips over, the slippers stick up, and all her spines go limp. Everybody be good.",On frame 1 of knocked_out. The spines go limp at 0.25 s,,0
+ouch_revives,effects,1,False,1.45,-18.5,1,0,0,True,Auntie Ouch,"One slipper twitches, the spines pop back, and nothing has happened.",On frame 1 of revive. The spines are back at 0.42 s,,0
+sublet_talks,effects,8,False,1.33,-24,1,3500,4,False,Sublet,"'Location, location, location.' He says it about every spot he stands on.","About every 16 s while he's away from his square. In 3D, 9 m up",,0
+sublet_rises,effects,2,False,1.36,-20,1,400,4,True,Sublet,"He stands up with his whole house: three feet first, and then the other three.","On frame 1 of rise, 1.5 s",,0
+sublet_settles,effects,2,False,1.37,-21,1,400,4,False,Sublet,"Home again. He sits down, and all the cups find their places.","On frame 1 of settle, 1.5 s",,0
+sublet_step,effects,7,False,0.18,-26,2,90,5,False,Sublet,"Six feet and a house: tick, tack, and something in the kitchen clinks.","Every 0.12 to 0.6 s while he walks, not in the camper van",,0
+sublet_drive_loop,effects,1,True,3.2,-25,2,0,0,False,Sublet,"The camper van: a tiny engine, a big house, and everything on board swings.","In 3D on him while he drives, up to 90 m. 3.2 s",,0
+sublet_slam,effects,5,False,0.51,-18.5,2,250,5,True,Sublet,The big claw comes down flat. Sold!,"On the hit of slam, at 0.42 s",,0
+sublet_sits,effects,3,False,0.84,-16.5,1,300,4,True,Sublet,He sits down on them with a whole villa. Very central.,"On the hit of sit, at 0.72 s",,0
+sublet_burnt,effects,4,False,0.68,-25,2,200,6,False,Sublet,Housewarming: the coals hiss.,With his hits as soon as they set people on fire,,0
+sublet_keys,effects,3,False,1.1,-18.5,1,800,3,True,Sublet,You drove under him. Keys jingle: 'Follow me!' And then he follows you.,When he starts following the car,,0
+sublet_runs_over,effects,5,False,0.25,-21,3,150,6,False,Sublet,The camper van runs somebody over. He apologizes with a brochure.,At most every 0.2 s,,0
+sublet_pot,effects,6,False,0.28,-21.5,3,120,6,False,Sublet,The neighbors throw a flowerpot. It was a nice geranium.,When it lands,,0
+sublet_hotel,effects,1,False,4.07,-16,1,0,0,True,Sublet,"Check-in at the Grand Hotel. The bell, the revolving door, thirty guests, full cheeks, and check-out through the laundry chute.","On frame 1 of check_in. In from 0.5 s, full at 2.0 s, out at 3.5 s. sublet_chute goes with each guest",,0
+sublet_chute,effects,6,False,0.37,-22,4,80,6,False,Sublet,"A guest leaves through the laundry chute, without the towels.","In 3D on each one, at most every 0.12 s",,0
+sublet_pinch,effects,5,False,0.16,-22.5,3,120,7,False,Sublet,"A flatmate pinches somebody: a teapot, a boot or a bucket. Tik!",At 0.23 s of Flatmate_Pinch,,0
+sublet_posts,effects,1,False,1.53,-18,1,0,3,True,Sublet,Worldwide shipping. He tapes his own mouth shut and drills himself into the ground.,"On frame 1 of ship. Tape at 0.30 s, the drill runs from 0.70 to 1.50",,0
+sublet_digs,effects,1,False,0.5,-20,1,0,3,True,Sublet,Something is coming up under them. It's insured.,"In 3D where he comes out, 0.5 s before he does",,0
+sublet_delivered,effects,2,False,1.85,-15.5,1,0,3,True,Sublet,BAM! A parcel for everybody within fourteen metres. No signature required.,On burst of ship. He lands 0.58 s later,,0
+sublet_knocked,effects,1,False,1.95,-16.5,1,0,0,True,Sublet,"Sublet is knocked out. He slips inside, the house drops, and the shutter comes down: NO VACANCY.","On frame 1 of knocked_out. The house lands at 0.62 s, the shutter shuts at 0.90 s",,0
+sublet_revives,effects,1,False,1.72,-18,1,0,0,True,Sublet,"The shutter goes up. Under new management, and it's him again.",On frame 1 of revive. The shutter is open at 0.40 s,,0
+topps_talks,effects,8,False,1.79,-23.5,1,3500,4,False,Tank Topps,'Free shirt! One size fits nobody.' The echo is his favourite part.,When he has something to say. In 3D on him,,0
+topps_fires,effects,7,False,0.3,-23,4,50,6,False,Tank Topps,THOOMP! A rolled-up shirt leaves his snout.,"When a shirt leaves the snout, 0.5 s after frame 1 of Fire. Many quickly after each other are fine",,0
+topps_shirt_on,effects,6,False,0.78,-22,3,120,6,False,Tank Topps,"FWAP. It's over his head, it's over his knees, and now he plays for us.",In 3D on the one who gets it,,0
+topps_captain,effects,2,False,1.38,-18,1,600,3,True,Tank Topps,"The captain's armband. He grows ten centimetres, and the trumpets know it.","Instead of topps_shirt_on, for the first one in the team",,0
+topps_hits,effects,7,False,0.22,-24,3,90,7,False,Tank Topps,"Our team tackles their team. All of it is legal, he wrote the rules.","At most every 0.1 s, for all shirts together",,0
+topps_goal,effects,4,False,1.75,-20.5,1,1500,4,False,Tank Topps,"GOAL! He has no idea which sport, but it counts.","When the team beats somebody, at most every 4 s",,0
+topps_shrinks,effects,5,False,0.38,-22,3,120,6,False,Tank Topps,The shirt shrinks to the size of a sock. Substitution!,When his time in the shirt is over,,0
+topps_final_whistle,effects,2,False,1.48,-19,1,1500,2,True,Tank Topps,"The final whistle: short, short, long. Everybody gives back their shirt.",When the wave is over and the whole team shrinks at once,,0
+topps_home_game,effects,1,False,3.75,-14.5,1,0,0,True,Tank Topps,"Home Game! Boom, boom, clap, and then everybody does the wave, whether they want to or not.","On frame 1 of Wave, 3 s. The music steps back for it",,0
+topps_signs,effects,1,False,2.15,-18,1,0,3,True,Tank Topps,"He signs a shirt as big as a sail with the golden pen. A line, a loop, a dot, and the fist goes up.","On frame 1 of Sign. He writes from 0.50 to 1.35 s, the dot is at 1.56, the fist at 1.85",,0
+topps_boss_shirt,effects,2,False,1.55,-16.5,1,500,3,True,Tank Topps,The boss is wearing it. It says STAFF.,When the signed shirt lands on the boss,,0
+topps_boss_swings,effects,4,False,0.29,-21.5,2,200,5,False,Tank Topps,The boss in the shirt swings at his own fans.,"Every 0.5 s while he wears it, 6 s long",,0
+topps_knocked,effects,1,False,2.76,-17,1,0,0,True,Tank Topps,"Tank Topps is knocked out. He folds his shirt first, properly, and his hits counter drops to zero.","On frame 1 of KnockedOut. He folds from 0.75 to 1.25 s, the counter falls at 1.95 s",,0
+topps_revives,effects,1,False,2.02,-18,1,0,0,True,Tank Topps,"He's back, he's up, and he acts as if that was the half-time show.",On frame 1 of Revive. He is up at 0.82 s,,0
+norbert_talks,effects,8,False,1.81,-23.5,1,3500,4,False,Norbert,'Trust me. It's left.' He explains the way to the beach to people who are standing on it.,"On frame 1 of Explain, about every 14 s. He talks from 0.30 to 2.45 s",,0
+norbert_points,effects,5,False,0.88,-20.5,2,400,5,False,Norbert,"The arrow creaks round to somewhere else, and off they go. In one line, with their luggage.",When he sends a group away. In 3D on them,,0
+norbert_shows_you,effects,3,False,0.82,-21,1,800,5,False,Norbert,"You drive past fast, and he shows you the way. This one is even right.",When the car makes him point,,0
+norbert_sign_falls,effects,6,False,0.42,-20.5,3,120,6,False,Norbert,"CLANG. An old sign lands on somebody. It said DANGER, FALLING SIGNS.","When a sign lands, at most every 0.15 s",,0
+norbert_junction,effects,1,False,2.43,-15,1,0,0,True,Norbert,"Spaghetti Junction: all roads knot themselves, and everybody on them walks in circles.",When it starts. In 3D on him,,0
+norbert_bus,effects,3,False,2.33,-17,1,500,3,True,Norbert,"The number 9 leaves. It honks, because it's early for the first time.",On frame 1 of Hail. The bus leaves at 0.55 s,,0
+norbert_stop,effects,3,False,0.7,-20,1,500,3,True,Norbert,Request stop. Ding! They queue up nicely in the middle of the road.,In 3D where they wait,,0
+norbert_bus_hits,effects,6,False,0.3,-20.5,3,80,6,False,Norbert,'Mind the doors.' The number 9 doesn't stop for people without a ticket.,"For each one it runs over, at most every 0.1 s",,0
+norbert_rush_hour,effects,1,False,3.34,-13.5,1,0,0,True,Norbert,"Rush hour: six buses from six directions, all of them the number 9, and one roundabout too few.","In 3D in the middle of them. They leave one after the other, 0.18 s apart",,0
+norbert_knocked,effects,1,False,2.05,-17,1,0,0,True,Norbert,"Norbert is knocked out. He creaks over to the left, of course, and the last sign pops up: SORRY, WE'RE LOST.","On frame 1 of KnockedOut. He hits the ground at 1.05 s, the sign pops up at 1.30 s",,0
+norbert_nods_off,effects,1,False,2.05,-18,1,0,0,True,Norbert,"With a merry-go-round on his back he can't fall over, so Norbert nods off standing up.","On frame 1 of KnockedOut_Big. His head drops at 0.80 s, the sign pops up at 1.20 s",,0
+norbert_revives,effects,1,False,1.95,-18.5,1,0,0,True,Norbert,"He's upright again, and he knows exactly where he is. Left.",On frame 1 of Revive and Revive_Big,,0
+clam_talks,effects,8,False,1.49,-24,1,3500,4,False,Clamantha,"'Sorry, we're clammed.' She sings it, so nobody minds.",When she has something to say. In 3D on her,,0
+clam_saves,effects,5,False,1.15,-23,2,400,5,False,Clamantha,"Stars drop into the shell, and white gloves count them. One, two, one for me.","On frame 1 of Collect, at most every 1.2 s. The stars drop in at 0.45 s",,0
+clam_snaps,effects,6,False,0.46,-18,2,200,5,False,Clamantha,SNAP. The shell slams shut on whoever stands too close to the counter.,"When the shell shuts, 0.22 s after frame 1 of Snap",,0
+clam_pays,effects,3,False,1.9,-18,1,800,3,True,Clamantha,"She pays out. A deep sigh, a glove that won't let go, and a sack full of XP.",On frame 1 of PayOut. The sack leaves her hand at 0.95 s,,0
+clam_dividend,effects,1,False,2.64,-15.5,1,0,0,True,Clamantha,"The dividend! The star wheel spins, and one tower gets an upgrade for free.","Once per wave, when a tower gets its free upgrade",,0
+clam_rainy_day,effects,2,False,1.54,-18,1,0,3,True,Clamantha,"Savings for a rainy day: she pays the repair of another tower. Drip, ka-ching, umbrella.","In 3D on the tower she repairs, once per wave",,0
+clam_shark,effects,3,False,1.2,-19,1,500,4,True,Clamantha,"Mr. Please, the loan shark, straightens his tie. 'Please.'",When he appears next to her,,0
+clam_briefcase,effects,4,False,0.51,-20,2,200,5,True,Clamantha,The briefcase bites. CHOMP. It was in the small print.,"When it bites, 0.7 s after he gets there",,0
+clam_repo,effects,2,False,1.24,-20,1,400,4,False,Clamantha,"The men with the hand truck take back boards, hats and dignity.","With clam_briefcase, once she sends the men",,0
+clam_takeover,effects,1,False,1.8,-14.5,1,0,0,True,Clamantha,"Hostile takeover! A contract as big as a door lands on the strongest one, and it's already signed.",When the contract lands. In 3D on him,,0
+clam_knocked,effects,1,False,2.15,-16.5,1,0,0,True,Clamantha,"Clamantha is knocked out. The shell drops, the padlock clicks, and a sign swings: CLOSED FOR LUNCH.","On frame 1 of KnockedOut. Shut at 0.75 s, the padlock at 0.95 s, the sign at 1.30 s",,0
+clam_revives,effects,1,False,1.95,-18,1,0,0,True,Clamantha,"The padlock springs off, the shell opens, and the counter is open again. Next, please!","On frame 1 of Revive. The padlock is gone at 0.45 s, the shell is open at 0.70 s",,0
 tide_ooh,effects,1,False,3.74,-15,1,0,0,True,Storm tide,"Storm tide: the moon stands up. OOOOOH. Even if you look the other way, you know that something is happening.","Second 0, right after wave 10. 2D, from the north-east. Let the gulls fly up at the same time",,0
 tide_rises,effects,1,False,14.62,-20.5,1,0,0,True,Storm tide,"Storm tide: the sea comes up six metres, because the moon wants a better seat.","Seconds 0 to 14, slowly at first. 2D. At second 14 he sits down, that's at the end of this file",,0
 tide_wave_loop,effects,1,True,6.0,-21,2,0,0,True,Storm tide,"Storm tide: a big wave with sixteen surfers on it. They have waited all their lives, and they're terrible.","In 3D on the wave, for the two closest, 9 s until it lands. The second one at pitch 1.08. Then tide_wave_breaks",,0
@@ -920,6 +1112,70 @@ grudge_scratch,effects,8,False,0.17,-30,1,300,6,False,Car effects,Grudge: one mo
 show_score,effects,4,False,0.74,-22.5,1,1000,3,True,Car effects,"Show-off: a bored cough, and one clap. 6.5.","Instead of ScoreSound in CarEffects.cpp. At the car, when the card comes up. At volume 1.0",,0
 snack_bite,effects,5,False,0.56,-23,1,200,6,False,Car effects,Snacks: CHOMP. A hot dog for the car. Mmh.,Instead of BiteSound in CarEffects.cpp. When the car picks up a hot dog. At volume 1.0 and pitch 1.0,,0
 hug_prick,effects,8,False,0.22,-27,3,80,8,False,Car effects,Cactus hug: prick! And one hop.,"Instead of PrickSound in CarEffects.cpp. In 3D on the enemy. At volume 1.0 and pitch 1.0. No voice in it, the 'ow' is surfer_voice_hurt as in the code",,0
+lawnmower_idle_loop,effects,1,True,4.0,-30,1,0,0,True,Car: lawnmower,The lawnmower stands and waits.,How to mix the three: see Engines,,0
+lawnmower_drive_loop,effects,1,True,4.0,-26.5,1,0,0,True,Car: lawnmower,The lawnmower drives.,How to mix the three: see Engines,,0
+lawnmower_full_loop,effects,1,True,4.0,-24.5,1,0,0,True,Car: lawnmower,The lawnmower goes flat out.,How to mix the three: see Engines,,0
+bumper_car_idle_loop,effects,1,True,4.0,-32,1,0,0,True,Car: bumper car,The bumper car stands and waits.,How to mix the three: see Engines,,0
+bumper_car_drive_loop,effects,1,True,4.0,-27.5,1,0,0,True,Car: bumper car,The bumper car drives.,How to mix the three: see Engines,,0
+bumper_car_full_loop,effects,1,True,4.0,-25.5,1,0,0,True,Car: bumper car,The bumper car goes flat out.,How to mix the three: see Engines,,0
+swan_boat_idle_loop,effects,1,True,4.0,-34,1,0,0,True,Car: swan boat,The swan stands and waits.,How to mix the three: see Engines,,0
+swan_boat_drive_loop,effects,1,True,4.0,-28,1,0,0,True,Car: swan boat,The swan drives.,How to mix the three: see Engines,,0
+swan_boat_full_loop,effects,1,True,4.0,-26,1,0,0,True,Car: swan boat,The swan goes flat out.,How to mix the three: see Engines,,0
+dragster_idle_loop,effects,1,True,4.0,-26.5,1,0,0,True,Car: dragster,The dragster stands and waits.,How to mix the three: see Engines,,0
+dragster_drive_loop,effects,1,True,4.0,-24,1,0,0,True,Car: dragster,The dragster drives.,How to mix the three: see Engines,,0
+dragster_full_loop,effects,1,True,4.0,-22.5,1,0,0,True,Car: dragster,The dragster goes flat out.,How to mix the three: see Engines,,0
+stretch_limo_idle_loop,effects,1,True,4.0,-33.5,1,0,0,True,Car: stretch limo,The limousine stands and waits.,How to mix the three: see Engines,,0
+stretch_limo_drive_loop,effects,1,True,4.0,-30,1,0,0,True,Car: stretch limo,The limousine drives.,How to mix the three: see Engines,,0
+stretch_limo_full_loop,effects,1,True,4.0,-28.5,1,0,0,True,Car: stretch limo,The limousine goes flat out.,How to mix the three: see Engines,,0
+lawnmower_boost_start,effects,3,False,0.97,-20.5,1,200,4,True,Car: lawnmower,"Boost: somebody pulls the cord, twice, and all three knives wake up.",,,0
+lawnmower_boost_loop,effects,1,True,3.0,-24,1,0,0,True,Car: lawnmower,Boost: the knives turn into a leaf blower.,"On top of the engine while boosting. In 0.06 s, out 0.3 s",,0
+lawnmower_land,effects,5,False,0.55,-20,1,130,6,True,Car: lawnmower,"The mower lands: a tin roof, three knives and a gnome on a spring.",Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing,,0
+lawnmower_pop,effects,6,False,0.42,-26.5,1,200,8,False,Car: lawnmower,"The engine coughs, and thinks about giving up.",Whenever you let go of the gas,,0
+mower_blades,effects,2,False,1.59,-20,1,500,3,True,Car: lawnmower,Fresh cut: the mower goes down on its knees and the knives speed up.,The moment the trick starts,,0
+mower_burp,effects,3,False,0.78,-20,1,400,5,True,Car: lawnmower,The grass bag has eaten too many surfers.,When the bag is full and empties itself,,0
+bumper_car_boost_start,effects,3,False,0.82,-20.5,1,200,4,True,Car: bumper car,Boost: too much electricity.,,,0
+bumper_car_boost_loop,effects,1,True,3.0,-24.5,1,0,0,True,Car: bumper car,Boost: a blue arc stands on the pole.,"On top of the hum while boosting. In 0.04 s, out 0.2 s",,0
+bumper_car_land,effects,5,False,0.69,-20,1,130,6,True,Car: bumper car,The bumper car lands on its ring and hops once more.,Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing,,0
+bumper_car_pop,effects,6,False,0.24,-28,1,160,8,False,Car: bumper car,The pole loses the current for a moment: bzzt.,Whenever you let go of the gas,,0
+bumper_boing,effects,5,False,0.45,-19.5,2,90,6,True,Car: bumper car,The rubber ring hits something and both fly apart: BOING.,"Every bump, with or without the trick",,0
+bumper_bell,effects,2,False,0.89,-19,1,400,2,True,Car: bumper car,Ding ding: the fairground bell starts the trick.,"The moment the trick starts. One stroke of it, higher each time, would do for every bump",,0
+swan_boat_boost_start,effects,3,False,0.86,-20,1,200,4,True,Car: swan boat,"Boost: she honks, stands up in the water and pedals for her life.",,,0
+swan_boat_boost_loop,effects,1,True,3.0,-24.5,1,0,0,True,Car: swan boat,"Boost: both wings beat the water, and nobody knew she could do that.","On top of the pedals while boosting. In 0.08 s, out 0.3 s",,0
+swan_boat_land,effects,5,False,0.84,-19.5,1,150,5,True,Car: swan boat,"The swan lands like a bathtub: thud, splash, and an insulted squeak.",Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing,,0
+swan_boat_pop,effects,6,False,0.29,-27,1,350,7,False,Car: swan boat,She says what she thinks of slowing down. Short.,Whenever you let go of the gas,,0
+swan_honk,effects,3,False,1.19,-18,1,500,3,True,Car: swan boat,"Ugly takeoff: one honk, much too deep for her neck.","At takeoff. Once more, softer, when she is down again",,0
+swan_flap,effects,5,False,0.26,-25,2,90,7,False,Car: swan boat,One beat of two very large wings.,With every beat of the wings in the trick,,0
+dragster_boost_start,effects,3,False,1.0,-18.5,1,200,4,True,Car: dragster,"Boost: eight pipes, eight flames, and the front wheels leave the ground.",,,0
+dragster_boost_loop,effects,1,True,3.0,-22.5,1,0,0,True,Car: dragster,Boost: nitro. The blower screams and the pipes crackle.,"On top of the engine while boosting. In 0.05 s, out 0.3 s",,0
+dragster_land,effects,5,False,0.91,-19,1,150,5,True,Car: dragster,"The dragster lands: two fat tires, then two bicycle wheels.",Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing,,0
+dragster_pop,effects,6,False,0.65,-23,2,150,8,False,Car: dragster,"Fire shoots out of the pipes: BANG, bababang.",Whenever you let go of the gas,,0
+dragster_parasol,effects,2,False,1.0,-18.5,1,500,3,True,Car: dragster,"Parasol brake: the beach umbrella pops open behind the car, and the tires complain.",The moment the trick starts,,0
+stretch_limo_boost_start,effects,3,False,0.82,-21,1,200,4,True,Car: stretch limo,Boost: somebody in the back opens the champagne.,,,0
+stretch_limo_boost_loop,effects,1,True,3.0,-26,1,0,0,True,Car: stretch limo,Boost: the bottle is used as a rocket. Very discreetly.,"On top of the engine while boosting. In 0.1 s, out 0.4 s",,0
+stretch_limo_land,effects,5,False,0.67,-21,1,150,5,True,Car: stretch limo,The limousine lands on cushions. The glasses and the hot tub don't.,Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing,,0
+stretch_limo_pop,effects,6,False,0.38,-29,1,250,6,False,Car: stretch limo,Everything on the bar slides forward: clink.,Whenever you let go of the gas,,0
+limo_carpet_out,effects,2,False,1.67,-18.5,1,800,2,True,Car: stretch limo,"Red carpet: it rolls out, the photographers wake up, and somebody important waves.",The moment the trick starts,,0
+limo_carpet_rolls,effects,2,False,1.4,-20,1,500,3,True,Car: stretch limo,"The carpet rolls itself up, with everybody still on it.",When the end of the carpet starts to move,,0
+popcorn_fire,effects,9,False,0.17,-31,2,90,7,False,Weapons,Popcorn cannon: the cob spits a handful of kernels.,"Once per shot, however many kernels fly. Every 0.4 to 0.55 s for the whole round, so it stays soft",,0
+popcorn_pop,effects,12,False,0.11,-32,5,28,9,False,Weapons,Popcorn cannon: a kernel pops open on a surfer.,"On frame 1 of Pop_Burst. Eight kernels a shot make a crackle, never a machine gun",,0
+movie_tub_fall,effects,2,False,0.78,-28,1,1500,4,False,Mini evolutions,Movie Night: a tub of popcorn as big as a van is on its way down.,When the tub appears in the sky,,0
+movie_tub_land,effects,3,False,0.7,-23.5,1,1500,4,False,Mini evolutions,Movie Night: the tub lands. The film can start.,On frame 1 of Tub_Land,,0
+movie_tub_burst,effects,3,False,1.09,-21.5,1,1200,4,True,Mini evolutions,Movie Night: the end. The whole tub pops at once.,"On the moment the popcorn leaves, a third into Tub_Burst",,0
+squirt_loop,effects,1,True,4.0,-33,1,0,0,False,Weapons,"Squirt gun: the stream while it's on, and a goldfish who has opinions.","One loop however many jets there are. Fade in 0.08 s, out 0.15 s. It's on for most of the round, so it hides under everything",,0
+squirt_refill,effects,4,False,0.91,-31,1,1500,5,False,Weapons,"Squirt gun: the bowl fills up again, glug by glug.",Every few seconds. The fish is relieved,,0
+drill_bell,effects,3,False,0.52,-27,1,1500,3,False,Mini evolutions,"Fire Drill: the fish chief rings the bell. Everybody out of the way, please.",Together with drill_whip,,0
+drill_whip,effects,3,False,1.39,-23.5,1,1500,4,True,Mini evolutions,Fire Drill: the hose swings once around the car.,"1.1 s for one turn, with the jet",,0
+flop_throw,effects,9,False,0.24,-31,3,80,8,False,Weapons,Flip-flop launcher: the centipede kicks one off.,"When it leaves the foot, frame 5 of Pede_Throw",,0
+flop_slap,effects,10,False,0.19,-29.5,4,35,5,False,Weapons,Flip-flop launcher: slap. And the next one. And the next one.,The game raises the pitch with every surfer it jumps to,,0
+mates_whoosh,effects,3,False,0.55,-27.5,1,1000,4,False,Mini evolutions,Sole Mates: two flip-flops as big as surfboards open up.,"On frame 1 of Mates_Clap, the clap comes 0.54 s later",,0
+mates_clap,effects,4,False,0.5,-22,1,800,4,True,Mini evolutions,Sole Mates: they meet. There was somebody in between.,On frame 14 of Mates_Clap,,0
+drive_film_start,effects,2,False,1.34,-24,1,3000,5,True,Super weapons,"Drive-in: a cinema screen gets up behind the crowd. Three proud notes, and everybody sits down.","When the screen appears, on frame 1 of Screen_Up. It has to be heard from 40 m away",,0
+drive_film_loop,effects,1,True,4.0,-33,1,0,0,False,Super weapons,"Drive-in: the projector ticks, and the film has music.","As long as the film runs, at the screen. Fade in 0.1 s, out 0.1 s",,0
+drive_the_end,effects,3,False,1.15,-21.5,1,1500,5,True,Super weapons,"Drive-in: THE END. All the popcorn of a cinema at once, and everybody is thrown out.",On frame 1 of Screen_Down,,0
+brigade_loop,effects,1,True,4.0,-32,1,0,0,False,Super weapons,Fire brigade: a stream of water and a stream of fire that can't stand each other.,"One loop for all jets. Fade in 0.08 s, out 0.15 s. It's on for most of the round, so it stays quiet",,0
+brigade_steam,effects,6,False,0.72,-30,2,250,6,False,Super weapons,Fire brigade: fire meets water. Pshhh.,"On frame 1 of Steam_Puff, about twice a second",,0
+brigade_bucket,effects,4,False,0.76,-27.5,2,400,5,False,Super weapons,"Fire brigade: a full bucket takes off, a bit too proud.",When the bucket appears,,0
+brigade_fill,effects,4,False,0.69,-26,2,400,5,True,Super weapons,"Fire brigade: a bucket goes into the tank. Glug, and a little ding.",When the bucket arrives,,0
 music_battle_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Battle, layer 1: bass, muted guitar, soft drums. On from the start of a wave.",48 bars. Start all five layers on the same sample,,0
 music_battle_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Battle, layer 2: the full surf beat, ringing chords, claps.",On when the fight gets going,,0
 music_battle_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Battle, layer 3: the guitar tune.",On when it gets busy,,0

@@ -19,8 +19,13 @@ class FJsonValue;
  * -RoundTest=crowd            the biggest crowd at once, to measure the frame rate   -Surfers=290
  * -RoundTest=tour             opens every screen once and takes a picture of each
  * -RoundVideo=file.mp4 -FFmpeg=...  films it   -FromWave=4 -Xp=900  starts there with that much XP   -RoundSeconds=60  stops after that long
+ * -RoundTest=newbosses        the five bosses of the new maps with every move of theirs, as pictures
  * -RoundTest=cars             every car from outside and from the driver's seat, as pictures
+ * -Build=RampTower+Freezer    only these towers   -Path=a or b  always this path first, for the first of them
  * -RoundTest=idle             nobody plays: how fast the tank falls
+ * -RoundMoments               takes a picture at every wave, boss, big leak, standstill and reset, and at the end. The report lists them with everything about that moment.
+ * -RoundFrom=file or folder   goes on from saved rounds or moments (see Moments.h), one after the other, opens their maps and takes a picture of each, from behind the car and from above
+ *                             -MomentAfter=1.5+10 says after how many seconds, -MomentView=car or above only one of the two. With -RoundMoments it plays on to the end.
  * -RoundTest=film             always the same route through the crowd on the first road, to film two versions side by side
  */
 UCLASS()
@@ -72,12 +77,40 @@ private:
 	int32 LostJump = 0, LostTime = 0, LostNever = 0;
 	double GoalChest = -1;
 	TArray<TSharedPtr<FJsonValue>> Supers;
+	/** Every chest: its wave, the cards in it and the one that was taken. */
+	TArray<TSharedPtr<FJsonValue>> CardLog;
 	int32 TourStep = 0, FromWave = 0, StartXp = 0;
 	float MostSeconds = 0.f;
+	/** Over a ramp on purpose: which tower, from which side (0 not now), and when next. */
+	int32 RampTower = INDEX_NONE, RampSide = 0, RampLeg = 0;
+	float NextRamp = 0.f, RampTime = 0.f;
+	bool TakeRamp(FBuggyInput& In, float Dt);
+	TArray<FName> Allowed;
 	/** Where the camera rides along beside the car, in the car's own directions, and what the car does meanwhile. For the tour of all cars. */
 	FVector Beside = FVector::ZeroVector;
 	FBuggyInput TourKeys;
 	FFilmTape Tape;
+	// ---- pictures of the moments worth looking at
+	void Moment(const FString& What);
+	void WatchMoments();
+	/** The robot goes on from this file, instead of from the start. False when that has to wait for another map or can't be done. */
+	bool Bring(const FString& File);
+	/** The pictures of a moment from a file: when, and from where. */
+	void TakePhotos(float Dt);
+	/** Not before they are taken, or the towers would be others. */
+	bool PhotosDone() const { return !PhotoAt.IsValidIndex(NextPhoto) && !Above; }
+	void LookFromAbove(bool bOn);
+	TArray<FString> Files;
+	TArray<float> PhotoAt;
+	FString Brought, PhotoOf;
+	float PhotoClock = 0.f, AboveAt = 0.f;
+	int32 NextPhoto = 0, Above = 0;
+	bool bPlaysOn = false, bFromCar = true, bFromAbove = true;
+	bool bMoments = false, bBossSeen = false, bResultNext = false;
+	TArray<FString> PicturesWaiting;
+	TArray<TSharedPtr<FJsonValue>> MomentRows;
+	float MiddleAt = 0.f, BossAt = 0.f, NextLeak = 0.f, NextStuck = 0.f, LeakFrom = 1.f, LeakSince = 0.f;
+	int32 MomentWave = 0, StandsSeen = 0, ResetsSeen = 0;
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TObjectPtr<ABuggyPawn> Car;
@@ -85,8 +118,8 @@ private:
 	FString Now, Tag = TEXT("last"), ShotPlan;
 	FStyle Style;
 	FRandomStream Dice;
-	int32 Index = -1, MainPath[4] = { 0, 0, 0, 0 }, Surfers = 290, SavedSite = INDEX_NONE, SeenWave = 0;
-	float Like[4] = { 1, 1, 1, 1 }, Clock = 0.f, NextShop = 0.f, NextDecision = 0.f, Angle = 0.f, Orbit = 0.f, Rest = 0.f, NextShot = 0.f, ShotEvery = 0.f, Skill = 0.6f;
+	int32 Index = -1, MainPath[15] = {}, Surfers = 290, SavedSite = INDEX_NONE, SeenWave = 0;
+	float Like[15] = {}, Clock = 0.f, NextShop = 0.f, NextDecision = 0.f, Angle = 0.f, Orbit = 0.f, Rest = 0.f, NextShot = 0.f, ShotEvery = 0.f, Skill = 0.6f;
 	FName SavedType;
 	FVector2f Goal = FVector2f::ZeroVector;
 	bool bGoal = false, bRepair = false, bPlaying = false, bCrowdOut = false;

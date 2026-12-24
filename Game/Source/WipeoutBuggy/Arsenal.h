@@ -6,11 +6,13 @@
 #include "GameFramework/Actor.h"
 #include "Loadout.h"
 #include "PropArt.h"
+#include "WeaponCalm.h"
 #include "Arsenal.generated.h"
 
 class ABuggyPawn;
 class AFxField;
 class ARoundGame;
+class FWeaponAct;
 
 /** A weapon's numbers at the moment it fires, with every effect already in them. Lengths in cm. */
 struct FShot
@@ -19,6 +21,10 @@ struct FShot
 	const FWeaponLevelInfo* L = nullptr;
 	int32 Count = 1, Bounces = 0;
 	float Reach = 0, Radius = 0, Damage = 0, Seconds = 0;
+	/** How big it looks. The radius says how far it hits. */
+	float Look = 1;
+	/** The weapon has learned its last trick. */
+	bool bEvolved = false;
 	FName Name() const { return Info ? Info->Name : NAME_None; }
 };
 
@@ -55,11 +61,15 @@ public:
 	// ---- called by the round
 	void CarLanded(float AirTime);
 	void SurferBeaten(const FSurfer& S, const FDamageFrom& From);
+	/** Wet socks, grudge, show-off, snacks, cactus hug, and the aerial with the charms. */
+	class FCarEffects& Extras();
 	/** All hits of the beach ball in this round, and how much bigger that made it. */
 	int32 BallHits = 0;
 	float BallSize() const { return 1.f + FMath::Min(BallGrowth * 0.01f * (BallHits / 50), 1.f); }
 	/** Somebody hit the car. */
 	void CarHurt();
+	/** Every weapon is loaded right away, also those that wait for a boost or a drift. */
+	void FireNow() { for (TPair<FName, FGun>& G : Guns) G.Value.Next = 0; bDrop = true; }
 	void CountDamage(FName Weapon, float Real) { Dealt.FindOrAdd(Weapon) += Real; ++Hits.FindOrAdd(Weapon); }
 	/** Flattens a small surfer in giant mode. False when this one can't be. */
 	bool Crush(FSurfer& S);
@@ -82,33 +92,61 @@ public:
 	TMap<FName, float> Loops;
 	FPropArt& Art() { return Props; }
 	/** Height of the ground below a place, looking down from there. Kept apart from the crowd's own memory: from inside the gorge the ground is the gorge, but for surfers it is still the bridge above. */
-	float Floor(const FVector2f& At, float FromZ) const;
+	/** bBed looks through the water of a storm tide or a flood. Without it, things land on the water. */
+	float Floor(const FVector2f& At, float FromZ, bool bBed = false) const;
+	/** The parts on the car with the numbers of their places, written like in the lists of places: "Cat 4". */
+	TArray<FString> PartLabels() const;
 
 	// ---- from the F1 menu
 	static inline float DamageScale = 1.f, ShakeScale = 1.f, RateScale = 1.f;
 	/** Every weapon picks its targets its own way. Off: whoever happens to be in reach, as it used to be. */
-	static inline bool bTastes = false;
+	static inline bool bTastes = true;
+	/** How big weapons look, all of them and one by one. 1 is what weapon_levels.csv says. */
+	static inline float SizeAll = 1.f;
+	static inline TMap<FName, float> SizeOf;
+	/** How hard and how far each weapon hits, next to what weapon_levels.csv says. */
+	static inline TMap<FName, float> DamageOf, AreaOf;
+	/** How much of Bigger area also shows on models that are drawn as big as their hits. 0: they stay the same, 1: they grow just as much. The hits always grow fully. */
+	static inline float AreaLook = 0.5f;
+	/** No ball gets a bigger radius than this, in metres. Bigger area and an old ball together made one 23 m wide. */
+	static inline float BallLargest = 5.5f;
+	/** How the whale drop comes, to compare. 0: she jumps from one whirlpool into another, 1: she falls and takes a bow, 2: like 1, but as big and strong as on 23 December. */
+	static inline int32 WhaleVersion = 0;
+	/** Small at level 1, full size at the last level. A super weapon grows with every wave after the merge. */
+	float LookOf(FName Weapon) const;
+	/** 0: the personal wave as in weapon_levels.csv. 1: it comes less often and hits harder, to compare how that feels. */
+	static inline int32 WaveBeat = 0;
 	/** Whoever gets blown away takes others along. */
-	static inline bool bBowling = false;
+	static inline bool bBowling = true;
 	/** Ducks also burst when somebody hits the car. */
-	static inline bool bDucksHitBack = false;
+	static inline bool bDucksHitBack = true;
 	/** How much the beach ball grows for good with every 50 hits, in percent. */
-	static inline float BallGrowth = 0.f;
+	static inline float BallGrowth = 2.5f;
 	/** Fires even with nobody around, to look at the weapons in peace. */
 	static inline bool bAlways = false;
 	/** Which of the car parts and effects are left out of the picture. */
 	static inline bool bHideParts = false;
 
 private:
+	/** Weapons in their own files, see WeaponAct.h. Made when they are first needed. */
+	friend class FWeaponAct;
+	friend class FCarEffects;
+	TSharedPtr<class FCarEffects> Extra;
+	TMap<FName, TSharedPtr<FWeaponAct>> Acts;
+	FWeaponAct* Act(FName Weapon);
+	/** The mini evolution of a weapon whose own code is in ArsenalWeapons.cpp, once it has it. See TLateAct in WeaponTrick.h. */
+	class FLateAct* Late(FName Weapon);
+
 	/** One carried weapon: when it may fire again, and its part on the car. */
 	struct FGun
 	{
 		double Next = 0, Fired = -100, Born = -100;
+		int32 BornWave = 0;
 		float Every = 1.f;
 		int32 Place = 0;
 		FPropMemo Memo[2];
 	};
-	struct FPlace { FVector At = FVector::ZeroVector; float Turn = 0; FString Where; TArray<FString> Blocked; };
+	struct FPlace { FVector At = FVector::ZeroVector; float Turn = 0; FString Where; TArray<FString> Blocked, Needs; };
 	struct FPartLook { FName Weapon, Part; TArray<FPlace> Places; };
 
 	struct FRipple { FShot W; FVector At, Vel; float Yaw = 0, Arc = 130, Front = 150; int32 Riders = 0; bool bSeen = true; TSet<int32> Done; };
@@ -120,7 +158,6 @@ private:
 	struct FStorm { FShot W; FVector2f At; double Born = 0, Until = 0, Next = 0; float Spin = 0; int32 Caught[3] = {}; bool bSeen = true, bSaidBye = false; FPropMemo Memo; };
 	struct FBubble { FShot W; int32 Target = 0, Mood = 0; float T = 0, Yaw = 0; FVector From, At; bool bHeld = false; FPropMemo Memo; };
 	struct FFire { FVector At; FQuat Turn; double Born = 0, Until = 0, Next = 0; float Radius = 200, Length = 3; FShot W; bool bBlue = false; int32 Seed = 0; };
-	struct FWhale { FShot W; FVector To; int32 Target = 0; float T = -0.4f, Yaw = 0; bool bSeen = true, bLanded = false, bFalling = false, bLeft = false; FPropMemo Memo; };
 	struct FFlat { FVector At; float Yaw = 0, T = 0, Life = 1; bool bGone = false; FPropMemo Memo; };
 	struct FTide { FShot W; FVector At, Vel; float Front = 300, T = 0; bool bSeen = true; TSet<int32> Done; TArray<int32> Riders; FPropMemo Memo[10]; };
 	struct FBeat { FShot W; FVector At; float T = 0; bool bSeen = true; TSet<int32> Done; FPropMemo Memo; };
@@ -135,6 +172,12 @@ private:
 	// ---- shared by all weapons
 	FShot MakeShot(FName Weapon) const;
 	float RateNow() const;
+	void FireElsewhere();
+	void ShowTricks();
+	bool bDrop = false;
+	/** Set while weapons fire from another place than the car, see FSecondPlace. */
+	TOptional<FTransform> Elsewhere;
+	TMap<FName, double> NextElsewhere;
 	double Now() const;
 	FVector CarAt() const;
 	FVector2f CarFlat() const;
@@ -175,7 +218,6 @@ private:
 	bool FireBoards(const FShot& W);
 	bool FireStorms(const FShot& W);
 	bool FireBubbles(const FShot& W);
-	bool FireWhales(const FShot& W);
 	bool FireTide(const FShot& W);
 	bool FireBeat(const FShot& W);
 	bool FireParty(const FShot& W);
@@ -194,7 +236,6 @@ private:
 	void MoveStorms(float Dt);
 	void MoveBubbles(float Dt);
 	void MoveFire(float Dt);
-	void MoveWhales(float Dt);
 	void MoveTides(float Dt);
 	void MoveBeats(float Dt);
 	void MoveParty(float Dt);
@@ -213,10 +254,10 @@ private:
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TObjectPtr<ACrowd> Crowd;
 	FPropArt Props;
+	FCalmView Calm;
 	TMap<FName, FGun> Guns;
 	TArray<FPartLook> Looks;
 	FRandomStream Dice;
-	TMap<int32, int32> Index;
 	mutable TMap<FIntVector, float> Floors;
 
 	TArray<FRipple> Ripples;
@@ -228,7 +269,6 @@ private:
 	TArray<FStorm> Storms;
 	TArray<FBubble> Bubbles;
 	TArray<FFire> Fires;
-	TArray<FWhale> Whales;
 	TArray<FFlat> Pancakes;
 	TArray<FTide> Tides;
 	TArray<FBeat> Beats;

@@ -107,12 +107,13 @@ def strip(name,i,l0,l1,paint,mat,step=1.):
  b.save(name,2,mat)
 d0=cutlen(0);TOWN=(47.5,143.5)                                          # eight houses, 12 m each
 def pools(l,u,w):
+ if l>cut_lip[0]-1:return coral if int(u+20)%2 else cream                 # the edge you jump off
  if not TOWN[0]<l<TOWN[1]:return coral if abs(u)>w-.8 and int(l/2)%2 else cream if abs(u)>w-.8 else gold if (l+abs(u)*.8)%14<1.6 and abs(u)<5 else ('d9a26a' if int(l)%2 else 'c98048')
  k=(l-TOWN[0])%12;n_=int((l-TOWN[0])//12)
  if n_%4==3:return [coral,cream][int(k)%2] if abs(abs(u)-3)<2.2 else 'f0b682'                # sunbathing towels
  if k<1.5 or k>10.5 or abs(u)>5.2:return cream if int(k*2+u)%2 else 'f0b682'
  return 'b8ecdd' if abs((u+8)%3.4-1.7)<.22 else ['56c6c4','2a9fb0'][n_%2]
-strip('Pool Roofs • boardwalk',0,0,d0,pools,wood)
+strip('Pool Roofs • boardwalk',0,0,cut_lip[0],pools,wood)
 d1=cutlen(1)
 def lining(l,u,w):
  if l<44 or l>d1-44:return coral if abs(u)>w-.8 and int(l/2)%2 else cream if abs(u)>w-.8 else gold if (l+abs(u)*.8)%14<1.6 and abs(u)<5 else ('d9a26a' if int(l)%2 else 'c98048')
@@ -161,7 +162,7 @@ for k in range(150):
   if np.hypot(LAND[0]-c.x,LAND[1]-c.y).min()>54:stand(rocks[k%4],'Ironstone %d'%(k%4),4,p,u,t,.4,29)
 # ================================================================ 07 landmarks. The finished pieces from Redwater's harbour stand in where we already have them
 with db.libraries.load(os.path.abspath('../map-redwater/redwater-look.blend')) as (a,b_):
- want=['Mining house 0','Mining house 1','Mining house 2','The Drip','The Drip • drop','Sign • next drop','Bathtub','Bucket 0','Bucket 1','Bucket 2','Fishing boat Hope','Rowing boat 0','Red butte 0','Red butte 1','Red butte 2','Joshua_00_LOD0','Ocotillo_00_LOD0','Barrel_00_LOD0','Goldgrass_00_LOD0','Marigold_00_LOD0'];b_.meshes=[w for w in want if w in a.meshes]
+ want=['Mining house 0','Mining house 1','Mining house 2','The Drip','The Drip • drop','Sign • next drop','Bathtub','Drum bucket 0','Drum bucket 1','Drum bucket 2','Fishing boat Hope','Rowing boat 0','Red butte 0','Red butte 1','Red butte 2','Joshua_00_LOD0','Ocotillo_00_LOD0','Barrel_00_LOD0','Goldgrass_00_LOD0','Marigold_00_LOD0'];b_.meshes=[w for w in want if w in a.meshes]
 kit={m.name.split('.')[0]:m for m in b_.meshes};assert len(kit)==len(want),set(want)-set(kit)
 swap={'Redwater leaves':leaf}
 for m in kit.values():
@@ -169,6 +170,7 @@ for m in kit.values():
   if k and k.name.split('.')[0] in swap:m.materials[i]=swap[k.name.split('.')[0]]
 def rename(old,new):kit[old].name=new;return kit[old]
 houses=[rename('Mining house %d'%i,'Boathouse %d'%i) for i in range(3)]
+buckets=[rename('Drum bucket %d'%i,'Bucket %d'%i) for i in range(3)]
 for k in range(8):
  l=TOWN[0]+6+12*k;x,y,z=short(0,l,0);obj('Boathouse',houses[[0,1,0,2][k%4]],7,(float(x),float(y),float(min(deck(0,l-5.9),deck(0,l+5.9),deck(0,l)))-.42))
 for k,(l,u) in enumerate([(62,24),(74,24),(98,24),(110,24),(122,24)]):       # the other side of the street
@@ -176,7 +178,7 @@ for k,(l,u) in enumerate([(62,24),(74,24),(98,24),(110,24),(122,24)]):       # t
 tap=rename('The Drip','The Drip • lighthouse');q_=beside(34,-34);tz=q_.z;obj('The Drip • lighthouse',tap,7,(q_.x,q_.y,tz),radians(180));occupied.append((q_.x,q_.y,14))
 obj('Drop',kit['The Drip • drop'],8,(q_.x,q_.y+15,tz+13.4-6.4)).scale=(1.25,)*3
 o=obj('Bathtub',kit['Bathtub'],8,beside(34,-19.5));o.rotation_euler.z=.3
-for k in range(7):q2=beside(37+1.6*k,-19.5+.2*k);obj('Bucket',kit['Bucket %d'%(k%3)],8,q2,k)
+for k in range(7):q2=beside(37+1.6*k,-19.5+.2*k);obj('Bucket',buckets[k%3],8,q2,k)
 obj('Sign • next drop',kit['Sign • next drop'],8,beside(22,-20.5),radians(-70))
 for p,u,nm,t in ((J[0]+9,-38,'Fishing boat Hope',.5),(J[0]+9,34,'Rowing boat 0',1.2),(J[0]+7,50,'Rowing boat 0',2.4)):q2=beside(p,u,-.3);obj(nm,kit[nm],8,q2,yaw(p)+t)
 # ---- The water main. It runs along the whole course, from the dam to a tap that never dripped
@@ -243,7 +245,7 @@ for k in range(9):
  if r0<l<r1:x,y,z=short(1,l,0);b.box((float(x),float(y),float(z)-3.2),(3.4,1.,4.),orange,t0)
 b.save('Open Pipe • bents',7,enamel)
 b=Shape()
-for l in np.arange(20,d0-10,24):
+for l in np.arange(20,cut_lip[0],24):
  if TOWN[0]-2<l<TOWN[1]+2:continue
  for k in (-1,1):
   w=float(shortcut_width(0,l))-.6;x,y,z=short(0,l,k*w);g=ht(float(x),float(y))
@@ -299,15 +301,15 @@ def pool(name,p,gap,z,half,side,c1='1fa3b8'):
  for u in U:
   for k in (-1,1):q_=at_(p+gap/2,u);t=yaw(p);f=V((-sin(t),cos(t),0));w=k*(half+4+max(0,abs(u)-40)*.12);q_=q_+f*w;P.append((q_.x,q_.y,z))
  F=[(2*i,2*i+2,2*i+3,2*i+1) for i in range(len(U)-1)];return obj(name,mesh(name,P,F,np.tile(col(c1),(len(P),1)),water),3)
-pool('River • gorge',J[2],16,float(grade(J[2]+16))-7.2,8,78);pool('River • spillway',J[3],26,float(grade(J[3]+26))-9.6,13,118)
+pool('River • gorge',J[2],16,float(grade(J[2]+16))-7.2,8,78);pool('River • spillway',J[3],20,float(grade(J[3]+26))-9.6,10,118)
 def cascade(name,p,u0,u1,z0,z1,out,c='bfeef2'):
- """A curtain of water: falls from z0 to z1 while it moves `out` metres along the road's direction."""
- T=np.linspace(0,1,9);UU=np.linspace(u0,u1,12);t=yaw(p);f=V((-sin(t),cos(t),0));P=[];C=[]
+ """A curtain of water: falls from z0 to z1 while it moves `out` metres along the road's direction. The game's export wants 'curtain' in the name and many rows."""
+ T=np.linspace(0,1,25);UU=np.linspace(u0,u1,12);t=yaw(p);f=V((-sin(t),cos(t),0));P=[];C=[]
  for a in T:
   for i,u in enumerate(UU):q_=at_(p,u)+f*(out*a**.6);P.append((q_.x,q_.y,z0+(z1-z0)*a*a));C.append(mix('ffffff',c,.35+.5*sin(i*1.9)*(1-a)))
- obj(name,mesh(name,np.array(P),quads(9,12),np.array(C),fall_,True),3)
-cascade('Leak • falls 1',J[2]+.5,-31.6,-28.4,LEAK+.6,float(grade(J[2]+16))-7.1,9)
-cascade('Spillway • falls 2',J[3]+3,58,112,float(grade(J[3]))-3.,float(grade(J[3]+26))-9.5,9)
+ obj(name,mesh(name,np.array(P),quads(25,12),np.array(C),fall_,True),3)
+cascade('Leak • curtain 1',J[2]+.5,-31.6,-28.4,LEAK+.6,float(grade(J[2]+16))-7.1,9)
+cascade('Spillway • curtain 2',J[3]+3,58,112,float(grade(J[3]))-3.,float(grade(J[3]+26))-9.5,9)
 q_=at_(J[2]-3,-30);q_.z=LEAK;b=Shape();b.tube(q_,q_+V((-sin(yaw(J[2])),cos(yaw(J[2])),0))*3.4,PIPE*1.05,coral,14,PIPE*1.35,False);b.save('Water main • broken end',7,enamel)
 # ================================================================ 05/06 plants
 def fir(name,h):
@@ -319,7 +321,7 @@ def round_tree(name,h,c):
  for x,y,z,r in ((0,0,.72,.27),(.2,.05,.6,.2),(-.18,.1,.62,.21),(.02,-.2,.58,.19)):
   for a,b1,b2 in ((0,-.95,-.3),(1,-.3,.45),(2,.45,1.)):R1,R2=(sqrt(max(1-b1*b1,.0)),sqrt(max(1-b2*b2,.0)));b.tube((x*h,y*h,h*(z+b1*r)),(x*h,y*h,h*(z+b2*r)),max(R1*r*h,.02),mix(c,'fff0b0',.12*a),8,max(R2*r*h,.02),a==0)
  return b.mesh(name,leaf)
-trees=[fir('Fir_00_LOD0',9.),fir('Fir_01_LOD0',12.),round_tree('Maple_00_LOD0',7.5,'d8472a'),round_tree('Maple_01_LOD0',8.5,'ee8a2a'),round_tree('Birch_00_LOD0',8.,'f0bf3a')]
+trees=[fir('Fir_00_LOD0',9.),fir('Fir_01_LOD0',12.),round_tree('MapleRed_00_LOD0',7.5,'d8472a'),round_tree('MapleGold_00_LOD0',8.5,'ee8a2a'),round_tree('Birch_00_LOD0',8.,'f0bf3a')]
 cnt=0
 for k in range(520):
  p=rnd.uniform(1520,2215);u=rnd.choice([-1,1])*rnd.uniform(26,85);g=int(p/23)*31%7
@@ -388,7 +390,7 @@ rescue=[]
 for i,(p,g,m,h,gap) in enumerate(jumps,1):
  for k in (-1,1):rescue.append(dict(marker='Jump %d • catch volume %d'%(i,k),target='Jump %d • miss reset'%i,right_m=[-42,0] if k<0 else [0,42],from_lip_m=[-1,gap+2],below_world_z_m=round(float(grade(p+gap))-1.3,3)))
 for i,name in enumerate(cut_names):
- d=cutlen(i);t=yaw(cuts[i][0]);st=np.linspace(48,d-48,5);lim=[34.]+[(a+c)/2 for a,c in zip(st,st[1:])]+[d-34.]
+ d=cutlen(i);t=yaw(cuts[i][0]);st=np.linspace(48,min(d-48,cut_end(i)-9),5);lim=[34.]+[(a+c)/2 for a,c in zip(st,st[1:])]+[d-34.]
  pt=lambda l,u=0.,h=0.:V([float(v) for v in short(i,l,u)])+V((0,0,h))
  for k,l in enumerate(st):
   point(name+' • line %d'%k,pt(l,0,.14),t);point(name+' • recover %d'%k,pt(l+5,0,.59),t,forward_speed=19)

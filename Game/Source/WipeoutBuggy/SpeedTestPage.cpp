@@ -1,0 +1,91 @@
+// The speed test page of the F1 menu: start any scene or all five, and read average, worst 1%, longest frame and game/draw/GPU times on screen.
+#include "FrameCost.h"
+#include "MapActors.h"
+#include "RoundController.h"
+#include "SpeedTest.h"
+#include "TunePanel.h"
+#include "RenderTimer.h"
+
+namespace SpeedTestPage
+{
+	static bool HasRound(UWorld* W)
+	{
+		const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr;
+		return C && C->GetRound();
+	}
+
+	/** The sum of the last half second, and the text made of it. */
+	static bool bShowCost = false;
+	static double Spent[FFrameCost::Num] = {}, Whole = 0.0;
+	static float Elapsed = 0.f;
+	static int32 Frames = 0;
+
+	static void ShowCost(UTunePanel& Panel, float Dt)
+	{
+		if (!bShowCost || ASpeedTest::IsRunning() || !HasRound(Panel.World())) { Frames = 0; Elapsed = 0.f; return; }
+		if (Frames == 0) { Whole = 0.0; Elapsed = 0.f; for (double& Ms : Spent) Ms = 0.0; }
+		++Frames;
+		Elapsed += Dt;
+		Whole += FPlatformTime::ToMilliseconds(GGameThreadTime);
+		for (int32 i = 0; i < FFrameCost::Num; ++i) Spent[i] += FFrameCost::Last[i];
+		if (Elapsed < 0.5f) return;
+		TArray<int32> Order;
+		double Ours = 0.0;
+		for (int32 i = 0; i < FFrameCost::Num; ++i) { Order.Add(i); Ours += Spent[i]; }
+		Order.Sort([](int32 A, int32 B) { return Spent[A] > Spent[B]; });
+		FString Text = FString::Printf(TEXT("Game %.1f ms: Unreal %.1f"), Whole / Frames, FMath::Max(Whole - Ours, 0.0) / Frames);
+		for (int32 i = 0; i < 6; ++i) Text += FString::Printf(TEXT(", %s %.2f"), *FString(FFrameCost::Name(Order[i])).Replace(TEXT("_"), TEXT(" ")), Spent[Order[i]] / Frames);
+		Panel.Say(Text, 2.f);
+		Frames = 0;
+	}
+
+	static FTunePageMaker Page(TEXT("Speed test"), 49, [](FTunePage& P, UTunePanel& Panel)
+	{
+		UTunePanel* Me = &Panel;
+
+		P.Action(TEXT("Run all 5 scenes (about 2 minutes)"),
+			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("all")); },
+			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
+
+		P.Action(TEXT("Run the 4 crowds, 400 to 1,500 surfers"),
+			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("crowds")); },
+			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
+
+		P.Switch(TEXT("Show where the time goes"), "SpeedCost", [] { return bShowCost; }, [](bool b) { bShowCost = b; }).EveryCar();
+		Panel.EveryFrame([Me](float Dt) { ShowCost(*Me, Dt); });
+
+		for (const ASpeedTest::FSceneInfo& S : ASpeedTest::Scenes())
+		{
+			const FName Scene = S.Name;
+			const FName Map = S.Map;
+			P.Action(S.DisplayName,
+				[Me, Scene] { ASpeedTest::StartFromMenu(Me->World(), Scene.ToString()); },
+				[Me, Scene, Map]
+				{
+					if (const FSpeedResult* R = ASpeedTest::LastResult(Scene)) return R->ShortText();
+					if (Me->World() && Map != ADriveMap::NameOf(Me->World()) && !ADriveMap::Exists(Map)) return FString(TEXT("map not built yet"));
+					return FString(TEXT("Enter"));
+				});
+		}
+
+		P.Action(TEXT("Stop running test"),
+			[Me] { ASpeedTest::Stop(Me->World()); Me->Say(TEXT("Speed test stopped")); },
+			[] { return ASpeedTest::StatusText(); });
+
+		P.Action(TEXT("Show last result on screen"),
+			[Me]
+			{
+				const FString Text = ASpeedTest::LastBanner();
+				Me->Say(Text.IsEmpty() ? TEXT("No speed test finished yet") : Text, 10.f);
+			},
+			[] { return ASpeedTest::LastBanner().IsEmpty() ? FString(TEXT("none yet")) : FString(TEXT("Enter")); });
+
+		P.Number(TEXT("Seconds per scene"), TEXT("s"), "SpeedSeconds", 5, 5, 60, 0,
+			[] { return double(ASpeedTest::SceneSeconds); },
+			[](double V) { ASpeedTest::SceneSeconds = float(V); }).Starts(20).EveryCar();
+
+		P.Switch(TEXT("Fixed test camera"), "SpeedLockCam",
+			[] { return ASpeedTest::bLockCamera; },
+			[](bool b) { ASpeedTest::bLockCamera = b; }).Starts(1).EveryCar();
+	}, HasRound);
+}

@@ -73,6 +73,56 @@ It takes the places of the inflatable flamingo it replaces, plus the left rear f
 
 `mount.py check` tests every frame against the parts of the first ten weapons and the driver: nothing touches. `fit_sets.py` runs the place solver of `more-weapons` with it: all 354,350 sets of six weapons fit. The parts of Kraken and Dance floor are not in that list yet.
 
+## The smoothie
+
+![The jug goes over, and the Board Giant is a milkshake](renders/smoothie-coast.jpg)
+
+Everyone you blend ends up in the boss's face. It is fruit, flip-flops and sunscreen, nothing worse. All of it is in **`smoothie.blend`**, made for `docs/merge-effects.md`. The jug, the splash and the puddle were asked for. The flying gulp and the hat are extras.
+
+| Piece | What | Size, m | Origin | Triangles, full / LOD1 / LOD2 | Bones |
+|---|---|---|---|---:|---:|
+| `SmoothieJug` | The measuring jug around the blender's glass, with 12 marks, a mark for each glass | 0.59 × 0.52 × 0.39 | Middle of the foot of `MusicBlender`: draw it with the blender's own transform | 4,888 / 1,930 / 853 | 9 |
+| `SmoothieSplash` | The splash in his face, with toppings | 4 wide at scale 1 | Where it hits. It bursts towards −Y | 4,406 / 1,761 / 611 | 28 |
+| `SmoothieBlob` | The gulp in the air | 1.8 × 3.6 × 2.0 | Its middle. It flies towards −Y | 1,926 / 770 / 267 | 9 |
+| `SmoothiePuddle` | On the road, flat | Radius exactly 1, 0.16 high | Middle, on the ground | 880 / 351 / 175 | none |
+| `SmoothieHat` | Smoothie, whipped cream, cherry, straw, umbrella and lemon: he becomes the milkshake | Opening of 1 m radius at scale 1 | Middle of the opening | 3,702 / 1,465 / 500 | 16 |
+
+| Clip | Frames | |
+|---|---:|---|
+| `SmoothieJug_Fill` | 31 | Not to play, but to jump to: frame 1 is empty, frame 31 is brim-full with froth and a FULL! sign. It rises evenly |
+| `SmoothieJug_Pour` | 25, once | Starts full. The smoothie leaves at frame 6 |
+| `SmoothieBlob_Fly` | 13 | Wobbles, loops |
+| `SmoothieSplash_Burst` | 30, once | Hits on the first frame. At the end nothing is bigger than 3 cm |
+| `SmoothieHat_On` | 25, once | Starts right with the splash |
+| `SmoothieHat_Idle` | 49 | Loops |
+| `SmoothieHat_Off` | 31, once | At the end nothing is bigger than 3 cm |
+
+![Jug, gulp and splash](renders/smoothie-pieces.jpg)
+
+**In the game**
+
+- Glasses in the jug go from 0 to 12: show frame 1 + 30 × glasses / 12 of `SmoothieJug_Fill`.
+- One pour: `SmoothieJug_Pour`, at frame 6 the `SmoothieBlob` leaves the blender's lid, −Y along its path. Where it lands, `SmoothieSplash` faces the car, scaled 0.6 to 1.6 by the size of the pour.
+- For the hat, play `On`, `Idle` as long as he should wear it, then `Off`. It hangs on his head bone. The places below are in the boss's own space in his rest pose, so convert them to the head bone once.
+- The jug takes no more room than the blender already sweeps, and `mount.py check smoothie` finds nothing that it touches on the roof.
+- At most three bones per vertex, no shape keys. Every piece has its own root empty with its name.
+
+| Boss | Place of the hat, X, Y, Z | Scale | Nods forward |
+|---|---|---:|---:|
+| Surf van, on the roof | 0, −1.0, 7.15 | 2.3 | 0° |
+| Board giant | 0, −0.35, 13.1 | 2.35 | −4° |
+| Shark rider, on the shark | 0, −3.9, 4.75 | 1.9 | 8° |
+| Kite captain, over the wig | 0, −0.05, 5.2 | 0.95 | 0° |
+| Surfer king, over the crown | 0, 0.05, 16.5 | 2.0 | 0° |
+
+![The hat on all five bosses](renders/smoothie-bosses.jpg)
+
+**For the F1 menu:** glasses in the jug (0 to 12), pour now, size of the splash, and how long the hat stays on.
+
+**Weak spots:** the hat was tried on the bosses in their rest pose only. On the kite captain it touches the lines of his kite, and on the shark rider it hides part of the rider from the front. From the driving camera the jug is small, so the FULL! sign says more than the marks.
+
+`M_Smoothie_Paint` and `M_Smoothie_Glass` have their own 2048 colour map and roughness/metal map, `source/maps/Smoothie_*.png`.
+
 ## Materials
 
 `M_Flamingo_Paint`, `M_Flamingo_Glow` and `M_Flamingo_Glass` share one 4096 colour map and one 4096 roughness/metal map, both in `source/maps` and packed in the .blend. The maps also hold the parents' own paint. Lettering is the game's own Bowlby One. `M_Surfer` is the surfers' own material.
@@ -94,6 +144,12 @@ python source/run.py mount.py check flamingo-blender
 python source/run.py fit_sets.py
 python source/run.py icon.py flamingo-blender && python source/run.py finish_icon.py flamingo-blender
 python source/run.py portrait.py 1800 48 work/full "name|file|mesh|clip|frame|azimuth|height"   # single pieces
+
+python source/smoothie_paint.py && python source/run.py package.py smoothie     # smoothie.blend and its .glb files
+python source/run.py verify.py none smoothie          # calls the clips that play once a "seam", which is fine
+python source/run.py mount.py check smoothie
+python source/run.py shot.py smoothie 100 24          # the coast, into work/
+python source/smoothie_pictures.py splash,surf-van,jug-14 760 20       # single pieces, bosses with the hat, and the jug at a frame of Fill
 ```
 
 ## Known limits

@@ -1,0 +1,360 @@
+diff --git a/Game/Source/WipeoutBuggy/Arsenal.cpp b/Game/Source/WipeoutBuggy/Arsenal.cpp
+index 4fed3f5..4a1e258 100644
+--- a/Game/Source/WipeoutBuggy/Arsenal.cpp
++++ b/Game/Source/WipeoutBuggy/Arsenal.cpp
+@@ -1,5 +1,6 @@
+ #include "Arsenal.h"
+ #include "GlareAct.h"
++#include "WhistlerAct.h"
+ #include "BuggyPawn.h"
+ #include "Dom/JsonObject.h"
+ #include "Engine/World.h"
+@@ -634,5 +635,6 @@ void AArsenal::Draw(float Dt)
+ 	DrawParts(Dt);
+ 	DrawWeapons();
+ 	Round->DrawLoot(Props, Dt);
++	FWhistler::Draw(*Round, Props);
+ 	Props.End();
+ }
+diff --git a/Game/Source/WipeoutBuggy/Crowd.cpp b/Game/Source/WipeoutBuggy/Crowd.cpp
+index 4386b03..f1f7599 100644
+--- a/Game/Source/WipeoutBuggy/Crowd.cpp
++++ b/Game/Source/WipeoutBuggy/Crowd.cpp
+@@ -722,7 +722,7 @@ void ACrowd::Beat(FSurfer& S, const FDamageFrom& From)
+ 	if (S.Info->bFlies) { S.Vel.Z = 0.f; S.GoneAt = Now + 8.0; Play(S, ESurferClip::Slide, 1.f, true); }
+ 	else Play(S, bOwnEnd ? S.EndClip : (ESurferClip)((int32)ESurferClip::WipeoutA + Dice.RandRange(0, 2)), 1.f, true);
+ 	if (Now < S.FlatUntil) S.GoneAt = Now; // a pancake doesn't fly, whoever pressed it shows the rest
+-	if (S.Info->BurstCount > 0) Burst(S);
++	if (S.Info->BurstCount > 0 && !S.bWhole) Burst(S);
+ 	Round->SurferBeaten(S, From);
+ 	if (bFrozen && S.ShatterShare > 0.f)
+ 	{
+diff --git a/Game/Source/WipeoutBuggy/Crowd.h b/Game/Source/WipeoutBuggy/Crowd.h
+index 7545b12..934a1b7 100644
+--- a/Game/Source/WipeoutBuggy/Crowd.h
++++ b/Game/Source/WipeoutBuggy/Crowd.h
+@@ -99,6 +99,8 @@ struct FSurfer
+ 	float BackLeft = 0.f, Worn = 1.f, LitTaken = 1.f, Weak = 1.f, DizzyDamage = 0.f;
+ 	double WrongUntil = 0, WornUntil = 0, LitUntil = 0, WeakUntil = 0, DizzyUntil = 0, NextBonk = 0;
+ 	int32 Turns = 0, DizzyBy = INDEX_NONE;
++	/** Carried off in one piece: nobody jumps out of it. */
++	bool bWhole = false;
+ 	/** Its armor is gone. */
+ 	bool bWashed = false;
+ 	/** Which attraction it has fallen for, 0 for none, until when, and whether it has arrived. Kinds it is tired of, and until when. */
+diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
+index d47a572..67b0637 100644
+--- a/Game/Source/WipeoutBuggy/RoundGame.cpp
++++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
+@@ -1,4 +1,5 @@
+ #include "RoundGame.h"
++#include "WhistlerAct.h"
+ #include "MapActors.h"
+ #include "Arsenal.h"
+ #include "Birds.h"
+@@ -536,7 +537,7 @@ void ARoundGame::HurtCar(float Damage, const FString& By)
+ 	News.CarBy.FindOrAdd(By) += Damage;
+ 	if (By != TEXT("Other") && !By.EndsWith(TEXT("rammed"))) Weapons->CarHurt();
+ 	if (Damage > 1.f) { News.CarHit = Surfers->Clock(); Noise2D("CarHit"); }
+-	if (Health <= 0.f) Lose(true);
++	if (Health <= 0.f && !FWhistler::Rescue(*this)) Lose(true);
+ }
+ 
+ float ARoundGame::GapToCar(const FVector& From) const
+@@ -962,7 +963,7 @@ bool ARoundGame::CanBuild(int32 SiteIndex, FName Type) const
+ 	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && Xp >= I->BuildXp && !IsOver() && Fits(SiteIndex, Type);
+ }
+ 
+-bool ARoundGame::Fits(int32 SiteIndex, FName Type) const { return TowerFit::Fits(*this, SiteIndex, Type); }
++bool ARoundGame::Fits(int32 SiteIndex, FName Type) const { return FWhistler::Room(*this, Type) && TowerFit::Fits(*this, SiteIndex, Type); }
+ FTransform ARoundGame::Stand(int32 SiteIndex, FName Type) const { return TowerFit::Stand(*this, SiteIndex, Type); }
+ 
+ ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)
+diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+index e652bca..f9e71ed 100644
+--- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
++++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+@@ -42,6 +42,10 @@ namespace
+ 			{ "GurgleMaelstrom", { { TEXT("whirlpool_maelstrom") } } }, { "GurgleRoyal", { { TEXT("whirlpool_royal") } } }, { "GurgleOut", { { TEXT("whirlpool_knocked") } } },
+ 			// ---- Glare, the lighthouse
+ 			{ "GlareVoice", { { TEXT("lighthouse_voice") } } }, { "GlareBurn", { { TEXT("lighthouse_burn") } } }, { "GlareLit", { { TEXT("lighthouse_lit") } } }, { "GlareHorn", { { TEXT("lighthouse_horn") } } }, { "GlareNoon", { { TEXT("lighthouse_noon") } } }, { "GlareOut", { { TEXT("lighthouse_knocked") } } },
++			// ---- Whistler, the lifeguard post
++			{ "WhistlerWhistle", { { TEXT("lifeguard_whistle") } } }, { "WhistlerVoice", { { TEXT("lifeguard_voice") } } }, { "WhistlerGuard", { { TEXT("lifeguard_guard") } } }, { "WhistlerSlowmo", { { TEXT("lifeguard_slowmo") } } }, { "WhistlerFlop", { { TEXT("lifeguard_flop") } } },
++			{ "WhistlerRing", { { TEXT("lifeguard_ring") } } }, { "WhistlerRingHit", { { TEXT("lifeguard_ring_hit") } } }, { "WhistlerRepair", { { TEXT("lifeguard_repair") } } }, { "WhistlerTaxi", { { TEXT("lifeguard_taxi") } } },
++			{ "WhistlerHunk", { { TEXT("lifeguard_hunk") } } }, { "WhistlerRescue", { { TEXT("lifeguard_rescue") } } }, { "WhistlerOut", { { TEXT("lifeguard_knocked") } } },
+ 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
+ 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
+ 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
+@@ -125,7 +129,7 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
+ 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
+ 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
+ 	if (Event == "PinballFire") BumperStep = 0;
+-	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f } }; // the music steps back this long
++	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f } }; // the music steps back this long
+ 	if (const float* For = Quiet.Find(Event)) DuckTime = FMath::Max(DuckTime, *For);
+ }
+ 
+diff --git a/Game/Source/WipeoutBuggy/TowerAct.cpp b/Game/Source/WipeoutBuggy/TowerAct.cpp
+index 112dd6b..3a4bd90 100644
+--- a/Game/Source/WipeoutBuggy/TowerAct.cpp
++++ b/Game/Source/WipeoutBuggy/TowerAct.cpp
+@@ -6,12 +6,14 @@
+ TSharedPtr<FTowerAct> MakeKicker(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeGurgle(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeGlare(ATowerActor& Tower);
++TSharedPtr<FTowerAct> MakeWhistler(ATowerActor& Tower);
+ 
+ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
+ {
+ 	if (Tower.Info->Name == "RampTower") return MakeKicker(Tower);
+ 	if (Tower.Info->Name == "Whirlpool") return MakeGurgle(Tower);
+ 	if (Tower.Info->Name == "Lighthouse") return MakeGlare(Tower);
++	if (Tower.Info->Name == "LifeguardPost") return MakeWhistler(Tower);
+ 	return nullptr;
+ }
+ 
+@@ -236,7 +238,7 @@ namespace TowerFit
+ 	{
+ 		const FTowerSite& S = Round.Map().Sites[Site];
+ 		FTransform Out(FRotator(0, S.Yaw, 0), S.Where);
+-		if (Type != "RampTower") return Out;
++		if (Type != "RampTower" && Type != "LifeguardPost") return Out; // both have a way through
+ 		const UWorld* W = Round.GetWorld();
+ 		// She looks at the closest road, because that's where she kicks.
+ 		FVector Road = FVector::ForwardVector; float Near = 1e9f;
+diff --git a/Game/Source/WipeoutBuggy/TowerActor.cpp b/Game/Source/WipeoutBuggy/TowerActor.cpp
+index dc60821..5fb4926 100644
+--- a/Game/Source/WipeoutBuggy/TowerActor.cpp
++++ b/Game/Source/WipeoutBuggy/TowerActor.cpp
+@@ -1,4 +1,5 @@
+ #include "TowerActor.h"
++#include "WhistlerAct.h"
+ #include "TowerAct.h"
+ #include "Components/CapsuleComponent.h"
+ #include "Components/StaticMeshComponent.h"
+@@ -268,7 +269,7 @@ void ATowerActor::Feed(float Xp)
+ void ATowerActor::HurtTower(float Damage)
+ {
+ 	if (bOut) return;
+-	Health -= Damage * Stat("DamageTaken", 1.f);
++	Health -= Damage * Stat("DamageTaken", 1.f) * FWhistler::Jackets(*this);
+ 	Kick = FMath::Max(Kick, 0.5f);
+ 	if (Health <= 0.f) { Health = 0.f; bOut = true; OutTime = 0.f; ParkTime = 0.f; if (Act) Act->KnockedOut(true); Round->TowerOut(*this); }
+ }
+diff --git a/Game/Source/WipeoutBuggy/TowerLooks.inl b/Game/Source/WipeoutBuggy/TowerLooks.inl
+index 5980ae7..a18d172 100644
+--- a/Game/Source/WipeoutBuggy/TowerLooks.inl
++++ b/Game/Source/WipeoutBuggy/TowerLooks.inl
+@@ -7,3 +7,4 @@
+ 	{ TEXT("RampTower"), TEXT("ramp"), TEXT("07"), TEXT("Her ramp makes you fly"), { TEXT("Damage"), TEXT("Jumps"), TEXT("Reach") }, { 2, 4, 4 }, { { TEXT("You're the weapon"), 0xE86A1C, { { 3, 6, 4 }, { 4, 7, 4 }, { 6, 7, 4 }, { 7, 8, 4 }, { 8, 9, 4 }, { 10, 10, 4 } } }, { TEXT("She's the weapon"), 0x3C9A3A, { { 2, 4, 5 }, { 4, 4, 5 }, { 6, 4, 6 }, { 7, 4, 7 }, { 8, 4, 7 }, { 10, 4, 10 } } } } },
+ 	{ TEXT("Whirlpool"), TEXT("whirlpool"), TEXT("06"), TEXT("Pulls surfers together"), { TEXT("Pull"), TEXT("Damage"), TEXT("Reach") }, { 3, 1, 3 }, { { TEXT("Big whirlpools"), 0x2B86DC, { { 5, 2, 3 }, { 6, 3, 3 }, { 8, 3, 3 }, { 8, 4, 3 }, { 9, 5, 3 }, { 10, 8, 4 } } }, { TEXT("Down the drain"), 0x6656D6, { { 3, 3, 3 }, { 3, 3, 3 }, { 4, 6, 3 }, { 4, 8, 4 }, { 4, 9, 4 }, { 4, 10, 4 } } } } },
+ 	{ TEXT("Lighthouse"), TEXT("lighthouse"), TEXT("08"), TEXT("Burns surfers, helps towers"), { TEXT("Fire"), TEXT("Help"), TEXT("Reach") }, { 2, 2, 5 }, { { TEXT("Set them on fire"), 0xF24A22, { { 3, 2, 5 }, { 4, 2, 5 }, { 6, 2, 5 }, { 7, 2, 5 }, { 8, 2, 6 }, { 10, 2, 6 } } }, { TEXT("Help other towers"), 0x0C8784, { { 2, 4, 6 }, { 2, 5, 6 }, { 2, 6, 7 }, { 3, 7, 7 }, { 3, 9, 8 }, { 3, 10, 10 } } } } },
++	{ TEXT("LifeguardPost"), TEXT("lifeguard"), TEXT("09"), TEXT("Blocks roads, repairs towers"), { TEXT("Block"), TEXT("Repair"), TEXT("Reach") }, { 3, 2, 3 }, { { TEXT("Close the beach"), 0xE86A1C, { { 4, 2, 3 }, { 6, 2, 3 }, { 7, 2, 4 }, { 8, 2, 4 }, { 9, 2, 5 }, { 10, 2, 6 } } }, { TEXT("Rescue everybody"), 0x3C9A3A, { { 3, 4, 3 }, { 3, 5, 4 }, { 4, 6, 4 }, { 4, 7, 5 }, { 4, 9, 9 }, { 4, 10, 10 } } } } },
+diff --git a/Game/Tools/Import-Art.ps1 b/Game/Tools/Import-Art.ps1
+index 4b8c350..b3e0df3 100644
+--- a/Game/Tools/Import-Art.ps1
++++ b/Game/Tools/Import-Art.ps1
+@@ -63,7 +63,7 @@ if ($Only -in 'all', 'round') {
+   # One after the other: these files carry large textures and the PC has 16 GB.
+   $pieces = [ordered]@{ 'tower:WaterCannon' = 'water-cannon-upgrades\water-cannon-upgrades.blend'; 'tower:Freezer' = 'freezer\freezer.blend'
+     'tower:GiantFan' = 'giant-fan\giant-fan.blend'; 'tower:LightningTower' = 'lightning-tower\lightning-tower.blend'
+-    'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Whirlpool' = 'whirlpool-tower\whirlpool-tower.blend'; 'tower:Lighthouse' = 'lighthouse-tower\lighthouse-tower.blend'; tank = 'water-tank\water-tank.blend'
++    'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Whirlpool' = 'whirlpool-tower\whirlpool-tower.blend'; 'tower:Lighthouse' = 'lighthouse-tower\lighthouse-tower.blend'; 'tower:LifeguardPost' = 'lifeguard-tower\lifeguard-tower.blend'; tank = 'water-tank\water-tank.blend'
+     weapons = 'weapons-and-items\weapons.blend'; items = 'weapons-and-items\items.blend'; snowman = 'freezer\freezer.blend' }
+   foreach ($kind in $pieces.Keys) {
+     Write-Host "Exporting $kind from Blender..."
+diff --git a/Game/Tools/Import-Weapons.ps1 b/Game/Tools/Import-Weapons.ps1
+index 509bcc7..503fcae 100644
+--- a/Game/Tools/Import-Weapons.ps1
++++ b/Game/Tools/Import-Weapons.ps1
+@@ -14,6 +14,12 @@ $cache = Join-Path $Game 'ArtCache'; $glb = Join-Path $cache 'weapons\glb'
+ New-Item -ItemType Directory -Force $glb | Out-Null
+ if ($Step -in 'all', 'export') {
+   Wait-Tool (Start-Tool $Blender (@('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_weapons.py'), '--', $Art, $glb) + $Files) 'export-weapons')
++  # Whistler's lifeguards write their own files, next to their .blend.
++  $crew = Join-Path $Art 'lifeguard-tower'; $names = 'lifeguard', 'lifeguard-muscle', 'lifeguard-hunk'
++  if ($names | Where-Object { -not (Test-Path "$crew\$_.glb") -or (Get-Item "$crew\$_.glb").LastWriteTime -lt (Get-Item "$crew\lifeguards.blend").LastWriteTime }) {
++    Wait-Tool (Start-Tool $Blender @('-b', "$crew\lifeguards.blend", '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', "$crew\source\export.py") 'export-lifeguards')
++  }
++  $names | ForEach-Object { Copy-Item "$crew\$_.glb" $glb -Force }
+   Get-Content (Join-Path $Game 'Saved\Logs\export-weapons.out.txt') | Select-String '^WEAPONS' | ForEach-Object { $_.Line }
+ }
+ if ($Step -in 'all', 'bake') {
+diff --git a/Game/Tools/bake_props.py b/Game/Tools/bake_props.py
+index 06c517c..edc16ec 100644
+--- a/Game/Tools/bake_props.py
++++ b/Game/Tools/bake_props.py
+@@ -14,7 +14,8 @@ WIDTH = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4, MAT4=16)
+ P3 = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]], float)  # glTF is Y up, Unreal is Z up and mirrored
+ 
+ # File, then per piece: the node it hangs on. '^' in front: the object moves by itself, so its place is that of its parent.
+-# only / but: which meshes below that node. spots: places the game asks for. lod: use the lighter mesh. loop: clips that go round, all others stop at the end.
++# only / but: which meshes below that node. spots: places the game asks for. lod: use the lighter mesh. clips: only these, or 0 for none. loop: clips that go round, all others stop at the end.
++CREW = ['Arrive', 'Stand', 'Block', 'Flex', 'Run', 'Cheer', 'Grab', 'CarryRun', 'Toss', 'Repair', 'Hold', 'GoHome']  # the moves of Whistler's lifeguards that the game plays
+ PIECES = {
+     'weapons': dict(Shark=dict(root='Shark', only=['Shark_Mesh']), Shark_Ripple=dict(shadow=0), ChumBucket={}, BeachBall=dict(root='BeachBall_Ball'), BeachBlaster={}, Coconut_Bomb={}, Coconut_Halves={}, Coconut_Target=dict(shadow=0),
+                     Mortar=dict(but=['Mortar_Turntable', 'Mortar_Barrel']), MortarTop=dict(root='Mortar_Turntable'), Duck=dict(root='^Duck'), DuckDispenser={}, Boomerang=dict(root='^Boomerang'), Catcher={}, WaveTap_L={}, WaveTap_R={}),
+@@ -31,6 +32,9 @@ PIECES = {
+     'whale': dict(Whale={}), 'squashed-surfer': dict(Squashed=dict(shadow=0)), 'splash': dict(Splash=dict(shadow=0)), 'whale-signal': dict(WhaleSignal={}),
+     'marks': dict(Warning_Ring=dict(shadow=0), Whale_Shadow=dict(shadow=0), Whale_Puddle=dict(shadow=0)),
+     'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(spots=['Ball_Spawn'])),
++    'lifeguard': dict(Guard=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Hair', 'Lifeguard_Float'], lod=1, clips=CREW), GuardCap=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Cap', 'Lifeguard_Float'], lod=1, clips=CREW)),
++    'lifeguard-muscle': dict(GuardMuscle=dict(root='Muscle', only=['Muscle_Body', 'Muscle_Cap'], lod=1, clips=CREW)),
++    'lifeguard-hunk': dict(GuardHunk=dict(root='Hunk', only=['Hunk_Body', 'Hunk_Cap'], lod=1, clips=['Arrive', 'Stand', 'Block', 'Flex', 'Run', 'Cheer', 'ScoopUp', 'ArmfulRun', 'ArmfulToss', 'Wrestle', 'GoHome'])),
+     'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers={}),
+ }
+ LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave')
+@@ -137,7 +141,7 @@ def bake(g, name, spec):
+     for i in meshes:
+         for k in (g.j['skins'][g.nodes[i]['skin']]['joints'] if 'skin' in g.nodes[i] else [i]): needs |= set(line(k))
+     for i in spots.values(): needs |= set(line(i))
+-    anims = [] if spec.get('clips') == 0 else [a for a in g.j.get('animations', []) if any(c['target'].get('node') in needs and c['target']['path'] != 'weights' for c in a['channels'])]
++    anims = [] if spec.get('clips') == 0 else [a for a in g.j.get('animations', []) if (not spec.get('clips') or a['name'].split('|')[-1].strip() in spec['clips']) and any(c['target'].get('node') in needs and c['target']['path'] != 'weights' for c in a['channels'])]
+     anims.sort(key=lambda a: a['name'])
+     clips = []
+     for a in anims or [None]:
+diff --git a/Game/Tools/build_round.py b/Game/Tools/build_round.py
+index db32ac7..778fd12 100644
+--- a/Game/Tools/build_round.py
++++ b/Game/Tools/build_round.py
+@@ -195,7 +195,7 @@ def make_crowd():
+     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
+ 
+ 
+-TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower'}  # and the folder in the art, if it comes with moves
++TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower'}  # and the folder in the art, if it comes with moves
+ 
+ 
+ def tower_mesh(src, dest, p, mats):
+@@ -323,7 +323,7 @@ def make_sounds():
+     dest = '/Game/Art/Sound'; src = os.path.join(ART, 'sound'); rows = open(os.path.join(src, 'sounds.csv'), encoding='utf8').read()
+     # Only what the game plays: every sound named in the code, in all its versions.
+     used = set(); code = os.path.join(ROOT, 'Source', 'WipeoutBuggy')
+-    for f in ['SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp', 'GurgleAct.cpp', 'GlareAct.cpp'] + [os.path.basename(m) for m in glob.glob(os.path.join(code, 'Menu*.cpp'))]: used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
++    for f in ['SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp', 'GurgleAct.cpp', 'GlareAct.cpp', 'WhistlerAct.cpp'] + [os.path.basename(m) for m in glob.glob(os.path.join(code, 'Menu*.cpp'))]: used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
+     files = [f for f in glob.glob(src + '/effects/*.wav') + glob.glob(src + '/music/*.wav') if clean_file(f) in used or re.sub(r'_\d\d$', '', clean_file(f)) in used]
+     todo = [f for f in files if changed(f'{dest}/{clean_file(f)}', f, 'sound 1')]
+     import_files(todo, dest)
+diff --git a/Game/Tools/export_round.py b/Game/Tools/export_round.py
+index 5d2e326..91f8d60 100644
+--- a/Game/Tools/export_round.py
++++ b/Game/Tools/export_round.py
+@@ -111,7 +111,7 @@ def when():
+         found = {}; exec(compile(open(rules, encoding='utf8').read(), rules, 'exec'), found)
+         for a, b in legal:
+             for n in found['visible'](a, b): out.setdefault(n, []).append(f'{a}{b}')
+-    if name == 'RampTower':
++    if name in ('RampTower', 'LifeguardPost'):
+         t = json.load(open(table, encoding='utf8')); out = {n: [] for n in t['parts']}
+         for mix, on in t['visible'].items():
+             for n in on: out[n].append(mix.replace(',', ''))
+@@ -150,7 +150,7 @@ SPIN = {  # axis and degrees per second, from the moving parts tables of the two
+ if kind.startswith('tower:') or kind == 'tank':
+     ROLE = {'02 • Slew carriage [Z]': 'yaw', 'RT_Tilt_X': 'pitch', 'Core_Penguin_Yaw': 'yaw', 'Core_Gimbal_Pitch': 'pitch', 'B3_Flipper_Heave': 'heave', 'GF_Yaw': 'yaw', 'GF_Tilt': 'pitch', 'LW_Head': 'yaw'}
+     todo = [o for o in objects if o.type == 'MESH' or o.name == 'RT_Tilt_X' or (o.type == 'EMPTY' and o.name in shows)]; done = set()
+-    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool') else {}
++    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool', 'LifeguardPost') else {}
+     if lods:
+         # Shapes to bump into. Blocks are written as points, the ramp as a mesh.
+         solid = [o for o in todo if o.get('collision')]; todo = [o for o in todo if o.name in shows]
+diff --git a/data/rules.csv b/data/rules.csv
+index 5df50a3..fc69fcd 100644
+--- a/data/rules.csv
++++ b/data/rules.csv
+@@ -28,6 +28,7 @@ StunRestSeconds,2.5,seconds,After a freeze or stun a surfer cannot be stopped ag
+ DecoyRestSeconds,12,seconds,After a decoy has fooled a surfer no decoy can fool that one again for this long
+ OffPathTiers,2,tiers,Most tiers you can take on the second path
+ RepairCostShare,0.25,share,Price to repair a knocked-out tower from the pause view as a share of its build price
++LifeguardsPerEntrance,1,towers,So many lifeguard posts can stand for every place where enemies come in
+ DriveRepairSeconds,3,seconds,Or park next to a knocked-out tower this long and it is repaired for free
+ BallMostRadius,3.5,m,Beach balls stop growing at this size before Bigger area
+ MostEnemiesAlive,450,enemies,Later groups wait on the ship when this many are alive
+diff --git a/data/tower_stats.csv b/data/tower_stats.csv
+index 80bba15..198c224 100644
+--- a/data/tower_stats.csv
++++ b/data/tower_stats.csv
+@@ -381,28 +381,33 @@ LifeguardPost_Base_0_RingRadius,LifeguardPost,Base,0,RingRadius,Set,3.5
+ LifeguardPost_Base_0_RingSeconds,LifeguardPost,Base,0,RingSeconds,Set,0.8
+ LifeguardPost_Base_0_RingDamage,LifeguardPost,Base,0,RingDamage,Set,34
+ LifeguardPost_BeachPatrol_1_GuardCount,LifeguardPost,BeachPatrol,1,GuardCount,Set,3
+-LifeguardPost_BeachPatrol_1_GuardDamage,LifeguardPost,BeachPatrol,1,GuardDamage,Add,6
++LifeguardPost_BeachPatrol_1_GuardHolds,LifeguardPost,BeachPatrol,1,GuardHolds,Set,0
++LifeguardPost_BeachPatrol_1_CarryEvery,LifeguardPost,BeachPatrol,1,CarryEvery,Set,5
++LifeguardPost_BeachPatrol_1_CarryWeight,LifeguardPost,BeachPatrol,1,CarryWeight,Set,1
++LifeguardPost_BeachPatrol_1_CarryReach,LifeguardPost,BeachPatrol,1,CarryReach,Set,10
+ LifeguardPost_BeachPatrol_1_RingDamage,LifeguardPost,BeachPatrol,1,RingDamage,Add,10
+ LifeguardPost_BeachPatrol_2_GuardHealth,LifeguardPost,BeachPatrol,2,GuardHealth,Multiply,2
+-LifeguardPost_BeachPatrol_2_GuardDamage,LifeguardPost,BeachPatrol,2,GuardDamage,Add,12
++LifeguardPost_BeachPatrol_2_CarryEvery,LifeguardPost,BeachPatrol,2,CarryEvery,Set,4.5
+ LifeguardPost_BeachPatrol_2_RingDamage,LifeguardPost,BeachPatrol,2,RingDamage,Add,14
+-LifeguardPost_BeachPatrol_3_GuardHolds,LifeguardPost,BeachPatrol,3,GuardHolds,Set,9
++LifeguardPost_BeachPatrol_3_CarryWeight,LifeguardPost,BeachPatrol,3,CarryWeight,Set,3
+ LifeguardPost_BeachPatrol_3_GuardHealth,LifeguardPost,BeachPatrol,3,GuardHealth,Multiply,2
+-LifeguardPost_BeachPatrol_3_GuardDamage,LifeguardPost,BeachPatrol,3,GuardDamage,Multiply,5
+-LifeguardPost_BeachPatrol_3_RingDamage,LifeguardPost,BeachPatrol,3,RingDamage,Multiply,3.2
+-LifeguardPost_BeachPatrol_4_FlopDamage,LifeguardPost,BeachPatrol,4,FlopDamage,Set,950
++LifeguardPost_BeachPatrol_3_CarryEvery,LifeguardPost,BeachPatrol,3,CarryEvery,Set,3.5
++LifeguardPost_BeachPatrol_3_RingDamage,LifeguardPost,BeachPatrol,3,RingDamage,Multiply,4
++LifeguardPost_BeachPatrol_4_FlopDamage,LifeguardPost,BeachPatrol,4,FlopDamage,Set,1300
+ LifeguardPost_BeachPatrol_4_FlopRadius,LifeguardPost,BeachPatrol,4,FlopRadius,Set,6
+ LifeguardPost_BeachPatrol_4_GuardEvery,LifeguardPost,BeachPatrol,4,GuardEvery,Set,7
+-LifeguardPost_BeachPatrol_4_GuardDamage,LifeguardPost,BeachPatrol,4,GuardDamage,Multiply,2.4
++LifeguardPost_BeachPatrol_4_CarryEvery,LifeguardPost,BeachPatrol,4,CarryEvery,Set,2.8
+ LifeguardPost_BeachPatrol_4_RingDamage,LifeguardPost,BeachPatrol,4,RingDamage,Multiply,2
+ LifeguardPost_BeachPatrol_5_GuardRoads,LifeguardPost,BeachPatrol,5,GuardRoads,Set,4
+ LifeguardPost_BeachPatrol_5_GuardHealth,LifeguardPost,BeachPatrol,5,GuardHealth,Multiply,1.8
++LifeguardPost_BeachPatrol_5_CarryEvery,LifeguardPost,BeachPatrol,5,CarryEvery,Set,2.2
+ LifeguardPost_BeachPatrol_5_FlopDamage,LifeguardPost,BeachPatrol,5,FlopDamage,Multiply,1.6
+-LifeguardPost_BeachPatrol_5_GuardDamage,LifeguardPost,BeachPatrol,5,GuardDamage,Multiply,2
+ LifeguardPost_BeachPatrol_5_RingDamage,LifeguardPost,BeachPatrol,5,RingDamage,Multiply,1.6
+ LifeguardPost_BeachPatrol_6_HunkEvery,LifeguardPost,BeachPatrol,6,HunkEvery,Set,14
+ LifeguardPost_BeachPatrol_6_HunkHealth,LifeguardPost,BeachPatrol,6,HunkHealth,Set,2600
+-LifeguardPost_BeachPatrol_6_HunkHolds,LifeguardPost,BeachPatrol,6,HunkHolds,Set,45
++LifeguardPost_BeachPatrol_6_HunkHolds,LifeguardPost,BeachPatrol,6,HunkHolds,Set,12
++LifeguardPost_BeachPatrol_6_HunkCarries,LifeguardPost,BeachPatrol,6,HunkCarries,Set,12
++LifeguardPost_BeachPatrol_6_HunkCarryEvery,LifeguardPost,BeachPatrol,6,HunkCarryEvery,Set,3
+ LifeguardPost_BeachPatrol_6_HunkDamage,LifeguardPost,BeachPatrol,6,HunkDamage,Set,260
+ LifeguardPost_BeachPatrol_6_FlopDamage,LifeguardPost,BeachPatrol,6,FlopDamage,Multiply,1.6
+ LifeguardPost_Rescue_1_RepairEvery,LifeguardPost,Rescue,1,RepairEvery,Set,7
+diff --git a/data/tower_upgrades.csv b/data/tower_upgrades.csv
+index a9b328f..7b2aa10 100644
+--- a/data/tower_upgrades.csv
++++ b/data/tower_upgrades.csv
+@@ -95,12 +95,12 @@ Lighthouse_Lookout_3,Lighthouse,Lookout,3,Caught in the light,220,Lit surfers ta
+ Lighthouse_Lookout_4,Lighthouse,Lookout,4,High beams,400,Your weapons cover more ground near it
+ Lighthouse_Lookout_5,Lighthouse,Lookout,5,Foghorn,650,One honk and every nearby tower shoots again at once
+ Lighthouse_Lookout_6,Lighthouse,Lookout,6,All-Seeing Eye,1000,Every tower on the map reaches much farther
+-LifeguardPost_BeachPatrol_1,LifeguardPost,BeachPatrol,1,Double shift,60,A third lifeguard
++LifeguardPost_BeachPatrol_1,LifeguardPost,BeachPatrol,1,Double shift,60,A third lifeguard. They pick up surfers and carry them off one by one
+ LifeguardPost_BeachPatrol_2,LifeguardPost,BeachPatrol,2,Tough swim caps,110,Lifeguards last much longer
+-LifeguardPost_BeachPatrol_3,LifeguardPost,BeachPatrol,3,Muscle Beach,220,Huge lifeguards who can hold big surfers too
++LifeguardPost_BeachPatrol_3,LifeguardPost,BeachPatrol,3,Muscle Beach,220,Strong enough for tower breakers and crowd carriers
+ LifeguardPost_BeachPatrol_4,LifeguardPost,BeachPatrol,4,Belly flop,400,Every lifeguard arrives with a belly flop
+ LifeguardPost_BeachPatrol_5,LifeguardPost,BeachPatrol,5,Beach closed,650,Lifeguards on every nearby road at once
+-LifeguardPost_BeachPatrol_6,LifeguardPost,BeachPatrol,6,The Big Hunk,1000,One gigantic lifeguard blocks a whole road. Even bosses
++LifeguardPost_BeachPatrol_6,LifeguardPost,BeachPatrol,6,The Big Hunk,1000,One gigantic lifeguard carries off a whole armful and wrestles even bosses
+ LifeguardPost_Rescue_1,LifeguardPost,Rescue,1,First aid kit,60,Repairs faster and keeps nearby towers healthy
+ LifeguardPost_Rescue_2,LifeguardPost,Rescue,2,Taxi!,110,Drive past and two lifeguards hop on. They jump off at the next crowd
+ LifeguardPost_Rescue_3,LifeguardPost,Rescue,3,Pit stop,220,Drive past and it patches up your car. Throws much bigger rescue rings
+diff --git a/data/towers.csv b/data/towers.csv
+index c90b746..a7e7f31 100644
+--- a/data/towers.csv
++++ b/data/towers.csv
+@@ -7,4 +7,4 @@ Decoy,Decoy,60,420,1,Superstar,Stuntman,Pretends to be the water tank so surfers
+ Whirlpool,Whirlpool,65,100,1,SpinCycle,Plughole,Opens a whirlpool in the road that pulls surfers together and holds them,True
+ RampTower,Ramp tower,65,110,1,StuntShow,Kickboxer,Shoots at surfers and your car can launch off it,True
+ Lighthouse,Lighthouse,70,90,1,Searchlight,Lookout,Its beam sets surfers on fire and it helps other towers see farther,True
+-LifeguardPost,Lifeguard post,65,120,1,BeachPatrol,Rescue,Sends lifeguards to block the road and repairs towers,False
++LifeguardPost,Lifeguard post,65,120,1,BeachPatrol,Rescue,Sends lifeguards to block the road and repairs towers,True
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index b8dedac..7df707d 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -106,6 +106,7 @@ Blue lines differ from the default.
+ | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
+ | Gurgle | The whirlpool at any tier, everything he can do right now, 25 surfers for him, how hard his whirlpools pull, how fast surfers go round, how often he burps |
+ | Glare | The lighthouse at any tier, High Noon and the foghorn right now, 25 surfers for her, how fast she turns her head, how many burning shorts you see |
++| Whistler | The lifeguard post at any tier, everything he can do right now, 25 surfers for him, wrecking your car to see the helicopter, how fast his lifeguards run, how far they throw surfers |
+ | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
+ | Effects | Every effect at any level |
+ | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |

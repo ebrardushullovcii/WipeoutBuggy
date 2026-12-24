@@ -1,0 +1,13 @@
+Name,Kind,Piece,Second,X,Y,Yaw,Surfer
+Thing_01,Ring,RideRing,12,174.88,297.03,260.1,None
+Thing_02,Lift,LiftSofa,14,242.37,294.51,226.3,coco
+Thing_03,Ring,RideRing,16,244.8,229.76,172.5,None
+Thing_04,Lift,LiftJetty,18,224.45,168.64,118.3,kip
+Thing_05,Ring,RideRing,20,160.79,187.26,74.3,None
+Thing_06,Lift,LiftFridge,22,98.43,189.81,84.7,luna
+Thing_07,Ring,RideRing,24,37.81,191.65,75.3,None
+Thing_08,Ring,RideRing,26,-22.34,187.62,141.7,None
+Thing_09,Ring,RideRing,28,-25.04,123.26,175,None
+Thing_10,Lift,LiftRoof,30,-33.86,59.61,162,june
+Thing_11,Lift,LiftWasher,32,-67.6,1.77,183.9,bo
+Thing_12,Lift,LiftBathtub,34,-50.14,-62.28,205.7,finn

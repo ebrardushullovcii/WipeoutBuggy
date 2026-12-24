@@ -29,6 +29,7 @@ namespace Sign
 
 	FSlateFontInfo Font(EFont Face, float Px, float OutlinePx = 0.f);
 	/** Imported pictures from /Game/Art/Screens, by file name. */
+	bool HasPicture(const FString& Name);
 	const FSlateBrush* Picture(const FString& Name);
 	FVector2f PictureSize(const FString& Name);
 	FVector2f Measure(const FString& Text, const FSlateFontInfo& Font);
@@ -75,6 +76,8 @@ namespace Sign
 		void Line(TConstArrayView<FVector2f> Points, const FLinearColor& Color, float Thick) const;
 		/** Rays of light around a point: this many wedges, each half as wide as its share. Fades out towards the rim when Rim is 0. */
 		/** A five-pointed star with an outline. */
+		/** A filled shape without dents, by its corners. */
+		void Shape(TConstArrayView<FVector2f> Corners, const FLinearColor& Color) const;
 		void Star(FVector2f Center, float Radius, const FLinearColor& Color, float Degrees = 0.f) const;
 		void Fan(FVector2f Center, float Radius, int32 Wedges, float Degrees, const FLinearColor& Color, float Rim = 1.f) const;
 		void Circle(FVector2f Center, float Radius, const FLinearColor& Color, float Line = 0.f, const FLinearColor& LineColor = Cream) const;
@@ -114,6 +117,8 @@ namespace Sign
 		/** Mouse position in design pixels. True when it is over something. */
 		bool Hover(FVector2f At);
 		void Act();
+		/** Where something is on the screen, in design pixels. For tests with the mouse. */
+		FVector2f MiddleOf(FName Id) const { const FSpot* S = All.FindByPredicate([Id](const FSpot& X) { return X.Id == Id; }); return S ? S->At + S->Size * .5f : FVector2f(-1.f, -1.f); }
 		void DrawDuck(const FPainter& P, float Dt, double Time);
 		FName Current;
 

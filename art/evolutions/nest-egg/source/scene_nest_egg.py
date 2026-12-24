@@ -10,9 +10,8 @@ if L5:
     for i, (m, s_, y) in enumerate(((4.4, -2.6, 20), (6.2, .6, -10), (7.4, 3.6, -30), (9.0, -1.4, 10), (10.2, 2.0, -16), (12.2, 5.2, -20), (12.6, -4.2, 24))): duck(m, s_, i, yaw=y)
     duck(14.4, .6, 9, 2.7, -6)
 else:
-    place(still(NE, 'BroodNest_Mesh', 'Brood_Guard', 1), DM @ Matrix.Translation((0, .18, 1.03)) @ Matrix.Rotation(pi, 4, 'Z') @ Matrix.Scale(.8, 4))
-    for o in bpy.data.objects:
-        if o.name.startswith('Beach pennant'): o.hide_render = True       # the buggy's little flag would go right through her
+    # the shelf turned to the back and outside, as in places.json
+    place(still(NE, 'BroodShelf_Mesh'), DM @ Matrix.Rotation(radians(-120), 4, 'Z')); place(still(NE, 'BroodNest_Mesh', 'Brood_Guard', 1), DM @ Matrix.Translation((.76 * sin(radians(-120)), -.76 * cos(radians(-120)), .39)) @ Matrix.Rotation(pi, 4, 'Z') @ Matrix.Scale(.8, 4))
     for m, s_, f, y in ((3.6, -2.7, 3, 26), (5.0, 4.1, 11, -34), (6.6, -4.9, 7, 30)): piece('Recruit_Mesh', 'Recruit_March', f, m, s_, y)
     piece('NestEgg_Mesh', 'Egg_Wait', 20, 6.4, .5, -4, room=1.1); piece('NestEgg_Mesh', 'Egg_Hatch', 18, 9.4, 3.8, -20, room=1.1); piece('NestEgg_Mesh', 'Egg_Wait', 1, 10.4, -3.2, 14, room=1.1); piece('NestEgg_Mesh', 'Egg_Wait', 30, 13.4, 1.0, -8, room=1.1)
     for m, s_, f, y, z in ((9.6, -.6, 16, 0, .9), (14.0, 5.0, 14, -16, 1.3), (15.0, -4.6, 20, 14, 2.4), (20.5, .8, 14, 0, 2.6), (22.0, 8.0, 18, -10, 2.2)):

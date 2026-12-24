@@ -26,7 +26,22 @@ struct FRecipe
 	FName Name, Weapon1, Weapon2, Effect;
 	int32 EffectLevel = 1;
 	bool bReady = false;
-	bool Has(FName Part) const { return Part == Weapon1 || Part == Weapon2 || Part == Effect; }
+	/** Some merges open with either of two effects. None for the others. */
+	FName Effect2;
+	/** F1: off, and only the first effect opens a merge. */
+	static inline bool bSecondKeys = true;
+	bool IsKey(FName Part) const { return !Part.IsNone() && (Part == Effect || (bSecondKeys && Part == Effect2)); }
+	bool HasTwoKeys() const { return bSecondKeys && !Effect2.IsNone(); }
+	bool Has(FName Part) const { return Part == Weapon1 || Part == Weapon2 || IsKey(Part); }
+};
+
+/** One line of weapon_evolutions.csv: the trick a weapon learns at its last level. Which effect it needs isn't there, because it's always one that opens a merge of that weapon, see FLoadout::KeysOf. */
+struct FEvolution
+{
+	FString DisplayName, What;
+	/** Damage of an evolved weapon, times that of its last level. */
+	float DamageShare = 1.25f;
+	bool bReady = false;
 };
 
 /** The sum of all effects the car carries. */
@@ -35,6 +50,9 @@ struct FPower
 	int32 ExtraCount = 0, ExtraHits = 0;
 	float Area = 0, FireRate = 0, Duration = 0, ExtraHitShare = 0, CritChance = 0, CritDamage = 2.5f, DamageAtTopSpeed = 0, AirDamage = 0, CrushDamage = 0, CarSize = 1;
 	float Luck = 0, PickupRadius = 0, BoostSeconds = 0, BoostRefill = 0, DamageTaken = 0, ExplodeChance = 0, ExplodeHealthShare = 0, LowHealthDamage = 0;
+	// What these do is in CarEffects.cpp.
+	int32 TrickReload = 0;
+	float HitSlow = 0, GrudgePerHit = 0, GrudgeMost = 0, TrickDamage = 0, SnackChance = 0, SnackHeal = 0, Thorns = 0;
 };
 
 /** One of the three signs. */
@@ -46,12 +64,26 @@ struct FOffer
 	int32 From = 0, To = 1;
 	/** 0 common, 1 rare, 2 epic. */
 	int32 Rarity = 0;
-	/** The super weapon this leads to, if any, and whether this very pick completes it. */
+	/** The super weapon this leads to, if any, and whether everything for it is there after this pick. Then the next chest asks. */
 	FName LeadsTo;
 	bool bCompletes = false;
+	/** The weapon that needs this for its mini evolution, the effect that goes with it, and whether this very pick does it. */
+	FName Evolves, Key;
+	bool bEvolves = false;
+	bool IsBig() const { return bCompletes || bEvolves; }
 };
 
-struct FCarried { FName Name; int32 Level = 1; };
+struct FCarried
+{
+	FName Name;
+	int32 Level = 1;
+	/** At its last level, and with the right effect on the car. This is what merges ask for, also while the trick itself isn't in the game yet. */
+	bool bEvolved = false;
+	/** F1: evolved whatever it needs. */
+	bool bForced = false;
+	/** When it evolved, on FLoadout::Clock. */
+	double Since = 0;
+};
 
 /** What the car carries: up to 6 weapons and 6 effects, and what the next chest may offer. The rules are those of data/README.md and sim/players.mjs. */
 class FLoadout
@@ -67,16 +99,51 @@ public:
 	const TArray<FName>& WeaponNames() const { return WeaponOrder; }
 	const TArray<FName>& EffectNames() const { return EffectOrder; }
 
+	// ---- mini evolutions, see docs/weapon-evolutions.md
+	/** Does it do its new trick? */
+	bool IsEvolved(FName Name) const;
+	/** Null for super weapons, and for a weapon without a line in the table. */
+	static const FEvolution* Evolution(FName Of) { return Evolutions.Find(Of); }
+	static float EvolvedDamage(FName Of) { const FEvolution* E = Evolution(Of); return DamageShare > 0.f ? DamageShare : E ? E->DamageShare : 1.f; }
+	/** Every effect that opens a merge of this weapon. */
+	TArray<FName> KeysOf(FName Of) const;
+	/** The one of them that is on the car, or none. */
+	FName KeyFor(FName Of) const;
+	/** Weapons that lose their trick when this effect goes. */
+	TArray<FName> NeedsFor(FName Of) const;
+	/** Weapons that have just learned their trick. Whoever shows it empties the list. */
+	TArray<FName> News;
+	/** Seconds that stop with the game. The arsenal sets it. */
+	double Clock = 0;
+
+	// ---- merging. It never happens by itself, only when the player says yes at a chest.
+	/** The merges a chest can ask about now. bNow: without waiting until the player has seen the second trick for a while. */
+	TArray<FName> CanMerge(bool bNow = false) const;
+	/** Two weapons become one, and a slot is free again. */
+	bool Merge(FName Super);
+
+	/** F1: no tricks at all, or tricks without the right effect. */
+	static inline bool bEvolutions = true, bAnyEffect = false;
+	/** F1: damage of all evolved weapons, and the wait before a merge. Below 0 is what the tables say. */
+	static inline float DamageShare = -1.f, MergeWait = -1.f;
+	static float WaitForMerge() { return MergeWait >= 0.f ? MergeWait : FGameData::Get().Rule("MergeWaitSeconds"); }
+
 	int32 WeaponLevel(FName Name) const { return LevelIn(Weapons, Name); }
 	int32 EffectLevel(FName Name) const { return LevelIn(Effects, Name); }
 	static int32 MostWeaponLevel(FName Name);
+	/** Level of the effect that opens a merge. With two on the car the higher one counts. */
+	int32 KeyLevel(const FRecipe& R) const { return FMath::Max(EffectLevel(R.Effect), R.HasTwoKeys() ? EffectLevel(R.Effect2) : 0); }
+	/** Which of the two to show: the one that is offered, or the one with the higher level. */
+	FName KeyOf(const FRecipe& R, FName Offered = NAME_None) const { return R.IsKey(Offered) ? Offered : R.HasTwoKeys() && EffectLevel(R.Effect2) > EffectLevel(R.Effect) ? R.Effect2 : R.Effect; }
 
 	/** Three things to choose from, or fewer when nearly everything is full. */
 	TArray<FOffer> Roll(FRandomStream& Dice, float ExtraLuck = 0.f, bool bRareForSure = false) const;
-	/** Takes an offer. Returns the super weapon it made, if any. */
-	FName Take(const FOffer& O);
-	/** For the F1 menu and tests. Level 0 takes it away. */
+	/** Takes an offer. A weapon that has everything for its trick now is in News. */
+	void Take(const FOffer& O);
+	/** For the F1 menu and tests. Level 0 takes it away, and one more than the last level of a weapon is its mini evolution, with or without the effect. */
 	void Give(FName Name, int32 Level);
+	/** After a rule has changed in the F1 menu. */
+	void Recount() { AddUp(); }
 	/** Takes everything off, and what it did with it. */
 	void Clear() { Weapons.Reset(); Effects.Reset(); AddUp(); }
 	bool IsFull() const;
@@ -91,12 +158,15 @@ public:
 private:
 	static int32 LevelIn(const TArray<FCarried>& In, FName Name) { for (const FCarried& C : In) if (C.Name == Name) return C.Level; return 0; }
 	void AddUp();
+	void Evolve();
+	void LeadsToTrick(FOffer& O) const;
 	FName LeadsTo(const FOffer& O, bool& bCompletes) const;
 
 	TMap<FName, FWeaponInfo> Kinds;
 	TMap<FName, FEffectInfo> EffectKinds;
 	TArray<FName> WeaponOrder, EffectOrder;
 	TArray<FRecipe> Recipes;
+	static inline TMap<FName, FEvolution> Evolutions;
 	FName First, GiftStat;
 	float Gift = 0;
 };

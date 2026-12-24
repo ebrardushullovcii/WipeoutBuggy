@@ -12,23 +12,34 @@
 class ARoundController;
 class ARoundGame;
 
-enum class EMenu : uint8 { None, Title, Map, Ride, Towers, Garage, Settings, Pause, Result, Meet };
+/** The sign in MenuHats.cpp is hooked in. */
+#define WB_HAT_SIGN 1
+
+enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet };
 
 /** Other parts of the game hang themselves in here. Until they do, the menus say "coming soon". */
 struct FMenuHooks
 {
 	/** Starts the race that opens this map. When it's over, call UProfile::FinishRace and SMenuScreens::Open(EMenu::Map). */
 	static inline TFunction<void(UWorld*, FName OpensMap)> Race;
+	/** Whether the race that opens this map is in the game yet. */
+	static inline TFunction<bool(FName OpensMap)> HasRace;
+	static bool Races(FName OpensMap) { return Race && (!HasRace || HasRace(OpensMap)); }
 };
 
 /**
  * Everything around a round: title, map, driver and car, towers, garage, settings, the pause menu and the end of a round.
  * Rebuilt from title, prep, settings, pause and result in the art/screens folder. One widget over the running level, so nothing has to load.
- * MenuPrep.cpp, MenuSettings.cpp, MenuResults.cpp and MenuDrivers.cpp hold their own pages.
+ * MenuPrep.cpp, MenuRaces.cpp, MenuSettings.cpp, MenuResults.cpp and MenuDrivers.cpp hold their own pages.
  */
 class SMenuScreens : public SLeafWidget
 {
 public:
+	/** What a freshly loaded map opens with. A race sets it before it leads back here, and then it's the title again. */
+	static inline EMenu FirstPage = EMenu::Title;
+	/** The race somebody just came from, so its card is up when the map page opens. */
+	static inline FName LastRace;
+
 	SLATE_BEGIN_ARGS(SMenuScreens) {}
 	SLATE_END_ARGS()
 	void Construct(const FArguments&, ARoundController* InOwner);
@@ -41,7 +52,7 @@ public:
 	/** While a menu is open it gets every key, and the round's own signs are hidden. */
 	bool IsOpen() const { return Page != EMenu::None; }
 	/** Full pictures: the world behind them isn't drawn at all. */
-	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || IsPrep() || Page == EMenu::Settings && From == EMenu::Title; }
+	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || IsPrep() || (Page == EMenu::Settings && From == EMenu::Title); }
 	EMenu Current() const { return Page; }
 
 	bool Press(const FKey& Key, bool bRepeat = false);
@@ -59,9 +70,24 @@ public:
 	void SaveUnfinished();
 	/** For the F1 menu: the win is paid, and endless begins. */
 	void SkipToEndless();
+	/** This level was opened to play right away: no title, and the round starts with the saved choice. */
+	void Arrive();
+	/** A map by the name on its card. */
+	static FString MapTitle(FName Map);
+	/** The same inside a sentence: "the giant dam". */
+	static FString MapInWords(FName Map);
+	/** Whether this race's level is in the game yet. */
+	static bool IsRaceThere(FName Race);
+	/** The race that starts on this map, if this player may drive it already. */
+	static FName NextRace(const UProfile& Who, FName Map);
+	/** The saved round, see MenuContinue.cpp. */
+	void Continue();
+	void SaveAndLeave();
+	bool CanWait() const;
 
 private:
 	friend class AMenuTest;
+	friend class ARaceTest;
 	struct FAsk
 	{
 		FString Title, Text, Lose, Keep, Yes, No;
@@ -108,12 +134,18 @@ private:
 	bool IsNew() const;
 
 	// ---- before a round
-	bool IsPrep() const { return Page == EMenu::Map || Page == EMenu::Ride || Page == EMenu::Towers || Page == EMenu::Garage; }
+	bool IsPrep() const { return Page == EMenu::Map || Page == EMenu::Hard || Page == EMenu::Ride || Page == EMenu::Towers || Page == EMenu::Garage; }
 	void Shell(Sign::FPainter& P);
 	void Map(Sign::FPainter& P);
+	/** Easy, medium or hard: three big cards, and nothing else. */
+	void HowHard(Sign::FPainter& P);
+	void StepHard(int32 Way);
+	void PickHard(int32 Which);
 	void Ride(Sign::FPainter& P);
 	void Towers(Sign::FPainter& P);
 	void GaragePage(Sign::FPainter& P);
+	/** Which hat the water tank wears, in MenuHats.cpp. */
+	void HatSign(Sign::FPainter& P, FVector2f At);
 	void Tab(int32 Way);
 	void Next();
 	void BackOne();
@@ -138,6 +170,15 @@ private:
 	void LeaveSettings();
 	void Change(const FSettingRow& Row, int32 Way);
 	void Put(const FSettingRow& Row, int32 To);
+	/** Screen and resolution wait here until the player presses "Use this". */
+	TMap<FName, int32> Draft;
+	int32 Wanted(FName Key) const;
+	void UseDraft();
+	/** All choices of a row at once. */
+	FName ListOf;
+	void OpenList(const FSettingRow& Row);
+	void CloseList();
+	void Choices(Sign::FPainter& P);
 	void Listen(EAct A, bool bPad);
 	void Heard(const FKey& K);
 	const FSettingRow* RowHere() const;
@@ -147,11 +188,22 @@ private:
 	void Pause(Sign::FPainter& P);
 	void Resume();
 	void LeaveRound();
+
+	// ---- a round that waits
+	float ContinuePlanks(Sign::FPainter& P, float Y);
+	void NewRound();
+	void DropSaved();
+	void AskSaveAndLeave();
+	bool KeepForLater();
+	void WatchSave(float RealDt);
+
 	void Result(Sign::FPainter& P);
 	void Found(Sign::FPainter& P, FVector2f At, bool bBelow);
 	void ResultWon(Sign::FPainter& P);
 	void ResultLost(Sign::FPainter& P);
 	void ResultEndless(Sign::FPainter& P);
+	/** What Grandpa and the goat did, in a line of its own. Nothing when neither was thrown at anybody. */
+	float Thrown(const Sign::FPainter& P, FVector2f At, float Width) const;
 	void Stay();
 	void Frames(const Sign::FPainter& P) const;
 
@@ -179,7 +231,38 @@ private:
 
 	// before a round
 	FMenuPick Pick;
+	/** On the way to another map, and just arrived from one. */
+	FName LeaveTo;
+	double LeftAt = 0, ArrivedAt = -1;
+	bool bArriving = false;
+	void ShowMap(FName Map);
+
+	// races, in MenuRaces.cpp. They come from data/race_tracks.csv, and the Race rows of data/unlocks.csv say where each one starts
+	/** The race whose card is up instead of a map, and the one somebody is picking a car for. */
+	FName ShownRace, Racing;
+	TMap<FName, float> RaceTimes;
+	/** The columns of the map page, by the names of their cards. Five fit next to each other. */
+	struct FColumn { FName Map, Race; };
+	TArray<FColumn> MapRow;
+	static constexpr int32 MostColumns = 5;
+	int32 FirstColumn = 0;
+	/** Brings the card that's up back into view. */
+	bool bFollow = true;
+	static FName RaceSpot(FName Race);
+	static FName RaceTo(FName Map);
+	static TArray<FName> RacesUnder(const TArray<FName>& Maps);
+	void RaceBackdrop(Sign::FPainter& P) const;
+	void RaceCard(Sign::FPainter& P, FName Race, FVector2f At, float Turn);
+	void RaceInfo(Sign::FPainter& P);
+	bool StepColumn(int32 Way);
+	void PickRace(FName Race);
+	void GoRace();
+	/** How much of the screen is under water, from 0 to 1. */
+	float Washed() const;
+	void Wash(const Sign::FPainter& P, float T, FName To = NAME_None) const;
 	int32 ShownMap = 0, ShownDriver = 0, ShownCar = 0;
+	int32 ShownHat = -1;
+	FName HatSeen;
 	bool bCarInfo = false;
 	float ShownPoints = 0;
 
@@ -206,6 +289,8 @@ private:
 	bool bPaidOut = false, bPadGone = false, bWasBuilding = false;
 	double OverAt = 0;
 	FPay Pay;
+	/** For a round that came from a kept moment. */
+	FPay NoPay();
 	FRoundResult Last;
 	float FrameTime = 0.016f;
 

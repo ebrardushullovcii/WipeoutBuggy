@@ -3,6 +3,7 @@
 #include "Crowd.h"
 #include "GameData.h"
 #include "GameSettings.h"
+#include "RaceGameMode.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
@@ -16,33 +17,37 @@ namespace RoundPage
 		const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr;
 		return C ? C->GetRound() : nullptr;
 	}
-	static const FName Enemies[8] = { "Surfer", "SmallSurfer", "TowerBreaker", "CarHunter", "KiteSurfer", "CrowdCarrier", "SurfVan", "BoardGiant" };
 	static int32 Who = 0;
+	/** Everybody in data/enemies.csv, so new ones and bosses show up by themselves. */
+	static const TArray<FName>& Enemies() { static const TArray<FName> List = [] { TArray<FName> L; for (const FDataRow& R : FGameData::Get().Table("enemies").Rows) L.Add(R.Name("Name")); return L; }(); return List; }
+	static FName Chosen() { return Enemies().IsValidIndex(Who) ? Enemies()[Who] : FName("Surfer"); }
 	static int32 Wave = 0, Many = 0, Tower = 0, Main = 0, Tier = 3, Side = 0;
 	static const int32 Counts[5] = { 1, 3, 10, 50, 300 };
-	static const FName Types[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+	/** Every tower that is in the game, so new ones show up by themselves. */
+	static TArray<FName> Types() { const FGameData& D = FGameData::Get(); return D.TowerOrder.FilterByPredicate([&D](FName N) { return D.Tower(N) && D.Tower(N)->bReady; }); }
+	static FName Picked() { const TArray<FName> L = Types(); return L.IsValidIndex(Tower) ? L[Tower] : FName("WaterCannon"); }
 
 	static FTunePageMaker Page(TEXT("Round"), 40, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
 		const auto G = [Me] { return Round(Me->World()); };
-		P.Switch(TEXT("Health never runs out"), NAME_None, [G] { const ARoundGame* R = G(); return R && R->bEndlessHealth; }, [G](bool b) { if (ARoundGame* R = G()) R->bEndlessHealth = b; });
+		P.Switch(TEXT("Health never runs out"), "EndlessHealth", [] { return ARoundGame::bEndlessHealth; }, [](bool b) { ARoundGame::bEndlessHealth = b; });
 		P.Choice(TEXT("Skip to wave (Enter)"), NAME_None, [G] { TArray<FString> L; const ARoundGame* R = G(); for (int32 i = 1; R && i <= R->WaveCount(); ++i) L.Add(FString::FromInt(i)); return L; }, [] { return Wave; }, [](int32 I) { Wave = I; })
 			.OnEnter([G, Me] { if (ARoundGame* R = G()) { R->SkipTo(Wave + 1); Me->Say(FString::Printf(TEXT("Wave %d is waiting"), Wave + 1)); } });
-		P.Choice(TEXT("Who to drop in"), NAME_None, [] { TArray<FString> L; for (const FName E : Enemies) L.Add(FGameData::Get().Enemy(E).DisplayName); return L; }, [] { return Who; }, [](int32 I) { Who = I; })
-			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Enemies[Who]); });
+		P.Choice(TEXT("Who to drop in"), NAME_None, [] { TArray<FString> L; for (const FName E : Enemies()) L.Add(FGameData::Get().Enemy(E).DisplayName); return L; }, [] { return Who; }, [](int32 I) { Who = I; })
+			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Chosen()); });
 		P.Choice(TEXT("Drop them in ahead of you (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("1"), TEXT("3"), TEXT("10"), TEXT("50"), TEXT("300") }; }, [] { return Many; }, [](int32 I) { Many = I; })
-			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Enemies[Who]); });
+			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Chosen()); });
 		P.Action(TEXT("Send all surfers home"), [G] { if (ARoundGame* R = G()) R->Crowd()->Clear(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the island"), R && R->Crowd() ? R->Crowd()->Alive() : 0); });
 		P.Choice(TEXT("Waves, from the next round on"), "WaveList", [] { return TArray<FString>{ TEXT("5, the short test"), TEXT("15, all enemies") }; }, [] { return ARoundGame::Mode == "Normal" ? 1 : 0; }, [](int32 I) { ARoundGame::Mode = I ? "Normal" : "Playtest"; });
-		P.Number(TEXT("Kinds of towers, from the next round on"), TEXT(""), NAME_None, 1, 1, 4, 0, [G] { const ARoundGame* R = G(); return R ? R->KindsInPlay : 4; }, [G](double V) { if (ARoundGame* R = G()) R->KindsInPlay = FMath::RoundToInt(V); }).Starts(4);
-		P.Choice(TEXT("Tower"), NAME_None, [] { return TArray<FString>{ TEXT("Water cannon"), TEXT("Freezer"), TEXT("Giant fan"), TEXT("Lightning tower") }; }, [] { return Tower; }, [](int32 I) { Tower = I; });
-		P.Choice(TEXT("Main path"), NAME_None, [] { const FTowerInfo* I = FGameData::Get().Tower(Types[Tower]); return I ? TArray<FString>{ I->Paths[0].ToString(), I->Paths[1].ToString() } : TArray<FString>{}; }, [] { return Main; }, [](int32 I) { Main = I; });
+		P.Number(TEXT("Kinds of towers, from the next round on"), TEXT(""), "TowerKinds", 1, 1, 9, 0, [] { return ARoundGame::KindsInPlay; }, [](double V) { ARoundGame::KindsInPlay = FMath::RoundToInt(V); }).Starts(4);
+		P.Choice(TEXT("Tower"), NAME_None, [] { TArray<FString> L; for (const FName N : Types()) L.Add(FGameData::Get().Tower(N)->DisplayName); return L; }, [] { return Tower; }, [](int32 I) { Tower = I; });
+		P.Choice(TEXT("Main path"), NAME_None, [] { const FTowerInfo* I = FGameData::Get().Tower(Picked()); return I ? TArray<FString>{ I->Paths[0].ToString(), I->Paths[1].ToString() } : TArray<FString>{}; }, [] { return Main; }, [](int32 I) { Main = I; });
 		P.Number(TEXT("Main path tier"), TEXT(""), NAME_None, 1, 0, 6, 0, [] { return Tier; }, [](double V) { Tier = FMath::RoundToInt(V); }).Starts(3);
 		P.Number(TEXT("Other path tier"), TEXT(""), NAME_None, 1, 0, 2, 0, [] { return Side; }, [](double V) { Side = FMath::RoundToInt(V); }).Starts(0);
-		P.Action(TEXT("Put it on the closest square, for free"), [G] { if (ARoundGame* R = G()) R->FreeTower(Types[Tower], Main == 0 ? Tier : Side, Main == 0 ? Side : Tier); });
+		P.Action(TEXT("Put it on the closest square, for free"), [G] { if (ARoundGame* R = G()) R->FreeTower(Picked(), Main == 0 ? Tier : Side, Main == 0 ? Side : Tier); });
 		P.Action(TEXT("500 XP"), [G] { if (ARoundGame* R = G()) R->Xp += 500; }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("You have %d"), R ? R->Xp : 0); });
-		P.Number(TEXT("Surfers' speed"), TEXT("%"), NAME_None, 10, 0, 400, 0, [G] { const ARoundGame* R = G(); return R && R->Crowd() ? R->Crowd()->SpeedScale * 100.0 : 100.0; }, [G](double V) { if (ARoundGame* R = G()) R->Crowd()->SpeedScale = V / 100.0; }).Starts(100);
+		P.Number(TEXT("Surfers' speed"), TEXT("%"), "SurferSpeed", 10, 0, 400, 0, [] { return ACrowd::SpeedScale * 100.0; }, [](double V) { ACrowd::SpeedScale = V / 100.0; }).Starts(100);
 		P.Switch(TEXT("Everybody hits the car when it's close"), "AllHitCar", [] { return ACrowd::bAllHitCar; }, [](bool b) { ACrowd::bAllHitCar = b; });
 		P.Number(TEXT("How hard surfers hit the car"), TEXT("%"), "CarHitPower", 10, 0, 400, 0, [] { return ACrowd::CarHitPower * 100.0; }, [](double V) { ACrowd::CarHitPower = V / 100.0; }).Starts(100);
 		P.Switch(TEXT("Fast driving flattens small surfers"), "FlattenSmall", [] { return ACrowd::bFlattenSmall; }, [](bool b) { ACrowd::bFlattenSmall = b; });
@@ -52,6 +57,9 @@ namespace RoundPage
 		P.Number(TEXT("Personal wave, how big it looks"), TEXT("%"), "WaveLook", 10, 20, 250, 0, [] { return ARoundGame::WaveSizeShown / 0.75 * 100.0; }, [](double V) { ARoundGame::WaveSizeShown = V / 100.0 * 0.75; }).Starts(100);
 		P.Number(TEXT("Height of the building view"), TEXT("m"), "BuildHeight", 20, 70, 520, 0, [] { return SRoundScreens::StartZoom; }, [](double V) { SRoundScreens::StartZoom = V; }).Starts(260);
 		P.Switch(TEXT("Lit road for the tower you choose"), "ReachShown", [] { return SRoundScreens::bReachShown; }, [](bool b) { SRoundScreens::bReachShown = b; });
+		P.Switch(TEXT("Lines where surfers will walk, while building"), "TrailsShown", [] { return SRoundScreens::bTrailsShown; }, [](bool b) { SRoundScreens::bTrailsShown = b; });
+		P.Number(TEXT("Arrows for bosses and crowds from this far on"), TEXT("m"), "WarnFrom", 10, 0, 300, 0, [] { return SRoundScreens::WarnFrom; }, [](double V) { SRoundScreens::WarnFrom = V; }).Starts(60);
+		P.Switch(TEXT("Bosses in the preview"), "BossShown", [] { return SRoundScreens::bBossShown; }, [](bool b) { SRoundScreens::bBossShown = b; });
 		P.Switch(TEXT("Two lines after every wave"), "StoryShown", [] { return SRoundScreens::bStoryShown; }, [](bool b) { SRoundScreens::bStoryShown = b; });
 		P.Switch(TEXT("Roads under the pictures before a wave"), "RoadsShown", [] { return SRoundScreens::bRoadsShown; }, [](bool b) { SRoundScreens::bRoadsShown = b; });
 		P.Switch(TEXT("Wave sign shrinks while you drive"), "SlimSign", [] { return SRoundScreens::bSlimSign; }, [](bool b) { SRoundScreens::bSlimSign = b; });
@@ -62,6 +70,7 @@ namespace RoundPage
 	static FTunePageMaker Volumes(TEXT("Sound"), 51, [](FTunePage& P, UTunePanel&)
 	{
 		P.Number(TEXT("Music"), TEXT("%"), "MusicVolume", 10, 0, 200, 0, [] { return USoundBoard::MusicVolume * 100.0; }, [](double V) { USoundBoard::MusicVolume = V / 100.0; }).Starts(100);
-		P.Number(TEXT("Surfers, towers and signals"), TEXT("%"), "EffectVolume", 10, 0, 200, 0, [] { return USoundBoard::EffectVolume * 100.0; }, [](double V) { USoundBoard::EffectVolume = V / 100.0; }).Starts(100);
-	}, [](UWorld* W) { return Round(W) != nullptr; });
+		P.Number(TEXT("Surfers, towers, rivals and signals"), TEXT("%"), "EffectVolume", 10, 0, 200, 0, [] { return USoundBoard::EffectVolume * 100.0; }, [](double V) { USoundBoard::EffectVolume = V / 100.0; }).Starts(100);
+		P.Number(TEXT("Pause between two lines of a driver"), TEXT("s"), "DriverPause", 0.5, 0, 30, 1, [] { return USoundBoard::DriverPause; }, [](double V) { USoundBoard::DriverPause = V; }).Starts(4);
+	}, [](UWorld* W) { return Round(W) || (W && W->GetAuthGameMode<ARaceGameMode>()); });
 }

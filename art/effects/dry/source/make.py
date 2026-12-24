@@ -1,10 +1,10 @@
-"""Draws the dry strips and strips.csv. Needs NumPy, SciPy and Pillow, no Blender and no graphics card.
+"""Draws the dry strips and fills in their rows of data/strips.csv. Needs NumPy, SciPy and Pillow, no Blender and no graphics card.
 
   python make.py                 all of them, a few seconds each
   python make.py Boom Flame      only these
-  python make.py --table         only strips.csv
+  python make.py --table         only the table
 """
-import csv, os, sys, time
+import os, sys, time
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image
@@ -12,6 +12,7 @@ from scipy.ndimage import distance_transform_edt
 from strips import STRIPS
 
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'strips'); EMPTY = 4        # pixels that stay empty around each cell
+sys.path.insert(0, os.path.join(HERE, '..', '..')); import table as strip_table
 
 
 def cell(name, look, i):
@@ -30,11 +31,11 @@ def sheet(name):
 
 
 def table():
-    with open(os.path.join(HERE, '..', 'strips.csv'), 'w', newline='\n') as f:
-        c = csv.writer(f, lineterminator='\n'); c.writerow('Name,Columns,Rows,FramesPerLook,Looks,Fps,Loop,CellWidthM,CellHeightM,PivotU,PivotV,Blend,Facing'.split(','))
-        for n, s in STRIPS.items():
-            (w, h), (cols, rows), (u, v) = s['cell'], s['grid'], s['pivot']; high = h / w * s['metres']
-            c.writerow([n, cols, rows, cols * rows // s['looks'], s['looks'], s['fps'], s['loop'], s['metres'], round(high, 3), f'{u:.3f}', round(1 - v / (h / w if h > w else 1), 3), s['blend'], s['facing']])
+    new = []
+    for n, s in STRIPS.items():
+        (w, h), (cols, rows), (u, v) = s['cell'], s['grid'], s['pivot']; high = h / w * s['metres']
+        new.append([n, cols, rows, cols * rows // s['looks'], s['looks'], s['fps'], s['loop'], float(s['metres']), round(high, 3), f'{u:.3f}', round(1 - v / (h / w if h > w else 1), 3), s['blend'], s['facing']])
+    strip_table.save(new)
 
 
 if __name__ == '__main__':

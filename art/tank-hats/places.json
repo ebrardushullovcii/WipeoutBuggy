@@ -1,0 +1,46 @@
+{
+ "note": "Metres and quaternions in the axes of art/water-tank: origin on the ground in its middle, Z up, front is -Y. They are x, y, z, w. Hat_Down turns with the goggles round the tank between yaw_min and yaw_max degrees.",
+ "yaw_min": -75,
+ "yaw_max": 25,
+ "places": {
+  "Hat_Up": {
+   "location": [
+    13.1498,
+    1.1505,
+    26.05
+   ],
+   "rotation": [
+    0.03325,
+    0.22248,
+    0.22746,
+    0.94745
+   ]
+  },
+  "Hat_Down": {
+   "location": [
+    5.3726,
+    -12.6569,
+    21.6
+   ],
+   "rotation": [
+    0.44797,
+    0.18924,
+    0.10897,
+    0.86697
+   ]
+  },
+  "Hat_Floor": {
+   "location": [
+    29.1564,
+    -22.7795,
+    0.15
+   ],
+   "rotation": [
+    0.05425,
+    0.02186,
+    0.05958,
+    0.99651
+   ]
+  }
+ }
+}

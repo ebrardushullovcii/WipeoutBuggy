@@ -1,6 +1,9 @@
 #include "DriveTest.h"
 #include "BuggyPawn.h"
 #include "EngineSound.h"
+#include "EngineUtils.h"
+#include "MapActors.h"
+#include "Sea.h"
 #include "TunePanel.h"
 #include "Dom/JsonObject.h"
 #include "Kismet/GameplayStatics.h"
@@ -70,6 +73,13 @@ void ADriveTest::Begin(const FString& Names)
 		}
 	}
 	if (Names == TEXT("buttons")) { bButtons = true; return; }
+	// -DriveWater=-50 puts the water at this height in metres, for example to drive over the dry floor of the giant dam's lake
+	float Water = 0.f;
+	if (FParse::Value(FCommandLine::Get(), TEXT("DriveWater="), Water))
+	{
+		for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) It->WaterLevel = Water * 100.f;
+		if (ASea* Sea = ASea::Get(GetWorld())) Sea->SetLevel(Water * 100.f);
+	}
 	bShow = FParse::Param(FCommandLine::Get(), TEXT("DriveShow"));
 	FString Text, File = FPaths::ProjectDir() / TEXT("Tests/drives.json");
 	FParse::Value(FCommandLine::Get(), TEXT("DriveFile="), File);
@@ -264,7 +274,7 @@ void ADriveTest::Steer(float Dt)
 	if (Run->TryGetNumberField(TEXT("random"), Seed))
 	{
 		// A careless driver: mostly flat out, turning, boosting and doing tricks at random. Finds places that trap the car.
-		if (Clock < Dt * 1.5f) { Dice.Initialize((int32)Seed); DiceClock = 0.f; }
+		if (Clock < Dt * 1.5f) { Dice.Initialize((int32)Seed); DiceClock = StillClock = 0.f; StillAt = At; }
 		DiceClock -= Dt;
 		if (DiceClock <= 0.f)
 		{
@@ -274,6 +284,15 @@ void ADriveTest::Steer(float Dt)
 			Rolled.Steer = Dice.FRand() < 0.35f ? 0.f : Dice.FRandRange(-1.f, 1.f);
 			Rolled.bBoost = Dice.FRand() < 0.3f;
 			Rolled.bDrift = Dice.FRand() < 0.3f;
+		}
+		// Two seconds on the same spot, for example with the nose against a house: he goes the other way for a moment, like a person would.
+		// The dice stay as they are, so a run that never gets stuck is exactly the same as before.
+		if (FVector::Dist2D(At, StillAt) > 150.f) { StillAt = At; StillClock = 0.f; }
+		else if ((StillClock += Dt) > 2.f)
+		{
+			const float Was = Rolled.Throttle, Turned = Rolled.Steer;
+			Rolled = FBuggyInput(); Rolled.Throttle = Was < 0.f ? 1.f : -1.f; Rolled.Steer = -Turned;
+			DiceClock = 1.5f; StillClock = 0.f;
 		}
 		Car->AutoInput = Rolled;
 		return;
@@ -333,7 +352,7 @@ void ADriveTest::Steer(float Dt)
 	In.Throttle = Speed < Goal ? FMath::Clamp((Goal - Speed) * 0.8f, 0.25f, 1.f) : Speed > Goal + 1.5f ? -FMath::Clamp((Speed - Goal) * 0.2f, 0.f, 1.f) : 0.1f;
 	In.bBoost = Goal > 21.5f && Speed < Goal;
 
-	// "do": list of { leg, boost, drift, trick: [pitch, steer, delay, hold] }
+	// "do": list of { leg, boost, drift, air_boost: [from, until], trick: [pitch, steer, delay, hold] }
 	const TArray<TSharedPtr<FJsonValue>>* Acts;
 	bool bTrick = false, bPlanned = false;
 	if (Run->TryGetArrayField(TEXT("do"), Acts)) for (const TSharedPtr<FJsonValue>& V : *Acts)
@@ -342,6 +361,9 @@ void ADriveTest::Steer(float Dt)
 		const int32 On = Num(Act, TEXT("leg"), -1);
 		if (On >= 0 && On != Leg) continue;
 		if (Flag(Act, TEXT("boost"))) In.bBoost = true;
+		// "air_boost": [from, until] boosts between these times in the air.
+		const TArray<TSharedPtr<FJsonValue>>* AirBoost;
+		if (Act->TryGetArrayField(TEXT("air_boost"), AirBoost) && S.GroundedWheels == 0 && S.AirTime > (*AirBoost)[0]->AsNumber() && S.AirTime < (*AirBoost)[1]->AsNumber()) In.bBoost = true;
 		if (Flag(Act, TEXT("drift")) && S.GroundedWheels)
 		{
 			In.bDrift = true;

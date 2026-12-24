@@ -2,6 +2,7 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "PuffField.h"
+#include "StripFx.h"
 
 namespace
 {
@@ -42,6 +43,7 @@ void AFxField::BeginPlay()
 	};
 	Make(Balls, Sphere, Puff, 5, true);
 	Make(Beams, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), Puff, 5, false);
+	Make(LightBeams, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Mist.M_Mist")), 5, false);
 	Make(Discs, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Plane.Plane")), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Disc.M_Disc")), 5, false);
 	Make(WaveL, Load<UStaticMesh>(TEXT("/Game/Art/Items/Wave_L.Wave_L")), nullptr, 1, true);
 	Make(WaveR, Load<UStaticMesh>(TEXT("/Game/Art/Items/Wave_R.Wave_R")), nullptr, 1, true);
@@ -54,6 +56,7 @@ void AFxField::Clear() { Shots.Reset(); Rings.Reset(); }
 
 void AFxField::Splash(const FVector& At, float Power, EFxLook Look, const FVector& Drift)
 {
+	if (StripFx::Splash(this, At, Power, Look, Drift)) return;
 	const int32 N = FMath::Clamp(FMath::RoundToInt(5 + 15 * Power), 4, 40);
 	const FLinearColor C = Tint(Look);
 	for (int32 i = 0; i < N; ++i)
@@ -161,6 +164,14 @@ void AFxField::Beam(const FVector& From, const FVector& To, float Width, const F
 	Beams.Add(FTransform(FRotationMatrix::MakeFromZ(D).ToQuat(), From + D * 0.5f, FVector(Width / 100.f, Width / 100.f, L / 100.f)), { Color.R, Color.G, Color.B, Glow, 1.f });
 }
 
+void AFxField::LightBeam(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Glow, float Solid)
+{
+	const FVector D = To - From;
+	const float L = D.Size();
+	if (L < 1.f) return;
+	LightBeams.Add(FTransform(FRotationMatrix::MakeFromZ(D).ToQuat(), From + D * 0.5f, FVector(Width / 100.f, Width / 100.f, L / 100.f)), { Color.R, Color.G, Color.B, Glow, Solid });
+}
+
 void AFxField::Bolt(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, int32 Seed)
 {
 	FRandomStream R(Seed);
@@ -227,5 +238,5 @@ void AFxField::Draw()
 			Balls.Add(FTransform(FRotator(Clock * 300.f, k * 50.f, 0), P, FVector(Size)), { K.R, K.G, K.B, 0.25f, 1.f });
 		}
 	}
-	for (FInstancePool* P : { &Balls, &WaveL, &WaveR, &Beams, &StarsSmall, &StarsLarge, &Discs, &Snowmen }) { P->End(); P->Begin(); }
+	for (FInstancePool* P : { &Balls, &WaveL, &WaveR, &Beams, &LightBeams, &StarsSmall, &StarsLarge, &Discs, &Snowmen }) { P->End(); P->Begin(); }
 }

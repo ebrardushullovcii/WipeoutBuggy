@@ -1,0 +1,209 @@
+diff --git a/Game/Source/WipeoutBuggy/Crowd.cpp b/Game/Source/WipeoutBuggy/Crowd.cpp
+index 318ba2b..b300f20 100644
+--- a/Game/Source/WipeoutBuggy/Crowd.cpp
++++ b/Game/Source/WipeoutBuggy/Crowd.cpp
+@@ -670,7 +670,7 @@ void ACrowd::Play(FSurfer& S, ESurferClip Clip, float Rate, bool bRestart)
+ 
+ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
+ {
+-	if (S.bDead || Damage <= 0.f) return 0.f;
++	if (S.bDead || S.bOurs || Damage <= 0.f) return 0.f;
+ 	Damage *= FMax::Boost(*Round, From) * Taken(S);
+ 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
+ 	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
+diff --git a/Game/Source/WipeoutBuggy/Crowd.h b/Game/Source/WipeoutBuggy/Crowd.h
+index b42e6dd..f56a05f 100644
+--- a/Game/Source/WipeoutBuggy/Crowd.h
++++ b/Game/Source/WipeoutBuggy/Crowd.h
+@@ -103,6 +103,8 @@ struct FSurfer
+ 	bool bWhole = false;
+ 	/** Its armor is gone. */
+ 	bool bWashed = false;
++	/** Wears a shirt from Tank Topps and is on your team. He holds it, nobody finds it with Near or Gather, and nobody can hurt it. */
++	bool bOurs = false;
+ 	/** Which attraction it has fallen for, 0 for none, until when, and whether it has arrived. Kinds it is tired of, and until when. */
+ 	int32 Lure = 0;
+ 	double LureUntil = 0;
+@@ -225,13 +227,13 @@ public:
+ 		{
+ 			// So wide that asking everyone is quicker than looking into every cell.
+ 			for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
+-				if (!Surfers[i].bDead && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
++				if (!Surfers[i].bDead && !Surfers[i].bOurs && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+ 			return;
+ 		}
+ 		for (int32 x = X0; x <= X1; ++x) for (int32 y = Y0; y <= Y1; ++y)
+ 			if (const TArray<int32>* Cell = Cells.Find(FIntPoint(x, y)))
+ 				for (const int32 i : *Cell)
+-					if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
++					if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+ 	}
+ 	/** Same, but gathered first, for actions that move or beat surfers while looping. */
+ 	TArray<FSurfer*> Gather(const FVector2f& At, float Radius);
+diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+index 779a1b7..d458700 100644
+--- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
++++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+@@ -56,6 +56,9 @@ namespace
+ 			{ "SubletVoice", { { TEXT("pinchy_boost"), .5f, .7f } } }, { "SubletRise", { { TEXT("walkabout_rise") } } }, { "SubletStep", { { TEXT("tiny_step"), 1.f, 1.2f, 0.f, .5f } } }, { "SubletSlam", { { TEXT("crab_pinch"), 1.f, .7f }, { TEXT("tiny_smash"), .5f, 1.3f } } }, { "SubletSits", { { TEXT("whale_flop") } } },
+ 			{ "SubletKeys", { { TEXT("pinchy_win"), 1.f, .8f } } }, { "SubletRoll", { { TEXT("surfer_bonk") } } }, { "SubletPot", { { TEXT("palm_throw") } } }, { "SubletHotel", { { TEXT("van_doors_open") }, { TEXT("van_doors_close"), 1.f, 1.f, .6f } } }, { "SubletChute", { { TEXT("ufo_drop"), 1.f, 1.2f } } },
+ 			{ "SubletPinch", { { TEXT("crab_pinch"), 1.f, 1.3f } } }, { "SubletTape", { { TEXT("van_doors_close"), 1.f, 1.3f } } }, { "SubletDrill", { { TEXT("drain_open") } } }, { "SubletShipped", { { TEXT("meteor_land") } } }, { "SubletOut", { { TEXT("tower_knocked") } } },
++			// ---- Tank Topps. No sounds of his own yet
++			{ "ToppsVoice", { { TEXT("tina_torque_boost"), .4f, 1.3f } } }, { "ToppsFire", { { TEXT("mortar_fire"), 1.f, 1.3f } } }, { "ToppsWear", { { TEXT("bubble_pop") }, { TEXT("surfer_voice_cheer"), .4f } } }, { "ToppsCaptain", { { TEXT("ramp_team") } } }, { "ToppsHit", { { TEXT("surfer_bonk") } } },
++			{ "ToppsGoal", { { TEXT("ramp_score") } } }, { "ToppsShrink", { { TEXT("fan_pull"), 1.f, 1.5f, 0.f, .6f } } }, { "ToppsFinal", { { TEXT("lifeguard_whistle") } } }, { "ToppsMatch", { { TEXT("race_crowd_cheer") } } }, { "ToppsSign", { { TEXT("ramp_golden") } } }, { "ToppsBoss", { { TEXT("tiny_smash") } } }, { "ToppsOut", { { TEXT("tower_knocked") } } },
+ 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
+ 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
+ 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
+@@ -139,7 +142,7 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
+ 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
+ 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
+ 	if (Event == "PinballFire") BumperStep = 0;
+-	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f } }; // the music steps back this long
++	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f }, { "ToppsMatch", 3.f } }; // the music steps back this long
+ 	if (const float* For = Quiet.Find(Event)) DuckTime = FMath::Max(DuckTime, *For);
+ }
+ 
+diff --git a/Game/Source/WipeoutBuggy/TowerAct.cpp b/Game/Source/WipeoutBuggy/TowerAct.cpp
+index 01bc8a5..2c050f6 100644
+--- a/Game/Source/WipeoutBuggy/TowerAct.cpp
++++ b/Game/Source/WipeoutBuggy/TowerAct.cpp
+@@ -10,6 +10,7 @@ TSharedPtr<FTowerAct> MakeWhistler(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeMax(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeOuch(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeSublet(ATowerActor& Tower);
++TSharedPtr<FTowerAct> MakeTopps(ATowerActor& Tower);
+ 
+ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
+ {
+@@ -20,6 +21,7 @@ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
+ 	if (Tower.Info->Name == "MaxVolume") return MakeMax(Tower);
+ 	if (Tower.Info->Name == "UrchinNursery") return MakeOuch(Tower);
+ 	if (Tower.Info->Name == "HermitCrab") return MakeSublet(Tower);
++	if (Tower.Info->Name == "ShirtCannon") return MakeTopps(Tower);
+ 	return nullptr;
+ }
+ 
+diff --git a/Game/Source/WipeoutBuggy/TowerLooks.inl b/Game/Source/WipeoutBuggy/TowerLooks.inl
+index 2280783..79879ac 100644
+--- a/Game/Source/WipeoutBuggy/TowerLooks.inl
++++ b/Game/Source/WipeoutBuggy/TowerLooks.inl
+@@ -11,3 +11,4 @@
+ 	{ TEXT("MaxVolume"), TEXT("max"), TEXT("10"), TEXT("Makes other towers hit harder"), { TEXT("Boost"), TEXT("Tapes"), TEXT("Reach") }, { 2, 2, 5 }, { { TEXT("Talk to the neighbours"), 0x2B86DC, { { 3, 2, 5 }, { 3, 2, 7 }, { 5, 2, 7 }, { 6, 2, 7 }, { 7, 2, 7 }, { 10, 2, 8 } } }, { TEXT("Tapes for everybody"), 0xE86A1C, { { 2, 3, 5 }, { 2, 4, 5 }, { 2, 6, 5 }, { 2, 7, 5 }, { 2, 9, 7 }, { 2, 10, 10 } } } } },
+ 	{ TEXT("UrchinNursery"), TEXT("ouch"), TEXT("11"), TEXT("Sleeping urchins in the sand"), { TEXT("Damage"), TEXT("Urchins"), TEXT("Reach") }, { 2, 3, 3 }, { { TEXT("Urchins everywhere"), 0xF2B01E, { { 2, 5, 3 }, { 3, 5, 4 }, { 4, 7, 4 }, { 6, 7, 5 }, { 7, 9, 6 }, { 9, 10, 6 } } }, { TEXT("Steps that hurt"), 0x6656D6, { { 3, 3, 3 }, { 4, 3, 3 }, { 6, 4, 3 }, { 7, 4, 3 }, { 9, 5, 3 }, { 10, 5, 3 } } } } },
+ 	{ TEXT("HermitCrab"), TEXT("sublet"), TEXT("12"), TEXT("Walks to the enemies himself"), { TEXT("Damage"), TEXT("Speed"), TEXT("Reach") }, { 2, 3, 5 }, { { TEXT("Bigger houses, harder hits"), 0xE86A1C, { { 3, 3, 5 }, { 4, 3, 5 }, { 6, 3, 5 }, { 7, 3, 5 }, { 9, 3, 5 }, { 10, 3, 5 } } }, { TEXT("Faster and farther"), 0x3C9A3A, { { 2, 5, 5 }, { 3, 5, 7 }, { 5, 8, 7 }, { 6, 8, 8 }, { 7, 9, 8 }, { 9, 10, 10 } } } } },
++	{ TEXT("ShirtCannon"), TEXT("topps"), TEXT("13"), TEXT("Enemies in his shirts fight for you"), { TEXT("Damage"), TEXT("Team"), TEXT("Reach") }, { 2, 2, 4 }, { { TEXT("A bigger team"), 0x0C8784, { { 2, 3, 4 }, { 3, 3, 4 }, { 4, 5, 4 }, { 5, 5, 4 }, { 6, 7, 4 }, { 8, 10, 4 } } }, { TEXT("Stronger players"), 0xE86A1C, { { 3, 2, 4 }, { 4, 2, 4 }, { 6, 3, 4 }, { 7, 4, 4 }, { 8, 5, 4 }, { 10, 7, 4 } } } } },
+diff --git a/data/README.md b/data/README.md
+index 2e245ab..3284c32 100644
+--- a/data/README.md
++++ b/data/README.md
+@@ -436,6 +436,13 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
+ | `RollDamage`, `RollRadius` | What running somebody over does, and how wide he is then |
+ | `MateCount`, `MateDamage`, `MateRadius` | His flatmates: how many, how hard, how wide |
+ | `ShipEvery`, `ShipRadius`, `ShipDamage` | Next-day delivery: how often, how wide, how hard |
++| `TeamMost`, `TeamSeconds`, `ShirtCount` | Tank Topps: how many are on his team at once, how long a shirt lasts, and how many shirts per shot |
++| `TeamHit`, `TeamRadius` | What a team member does in a second, as a share of its own full health, and how wide |
++| `TeamEndShare` | Share of its full health it loses when the shirt shrinks |
++| `TeamBig`, `HandDown`, `TrophySeconds` | Shirts fit big ones too, go on to the next one, and last longer for everybody the team beats |
++| `CaptainHit`, `CaptainSeconds` | How many times harder the captain hits, and how long he stays |
++| `HomeEvery`, `HomeShirts`, `HomeStop` | Home Game: how often, how many shirts, and how long the crowd does the wave |
++| `BossEvery`, `BossSeconds`, `BossHit` | Signs a boss: how often, for how long, and a quarter of what he does in a second, as a share of his full health |
+ | `RescueWaves`, `RescueDamage` | A wrecked car comes back with full health once in this many waves, with a blast around the post |
+ 
+ ## Walking grids
+diff --git a/data/tower_stats.csv b/data/tower_stats.csv
+index 66fbc97..90d3c2c 100644
+--- a/data/tower_stats.csv
++++ b/data/tower_stats.csv
+@@ -560,3 +560,42 @@ HermitCrab_AlwaysMoving_6_ShipDamage,HermitCrab,AlwaysMoving,6,ShipDamage,Set,45
+ HermitCrab_AlwaysMoving_6_MateDamage,HermitCrab,AlwaysMoving,6,MateDamage,Multiply,1.8
+ HermitCrab_AlwaysMoving_6_RollDamage,HermitCrab,AlwaysMoving,6,RollDamage,Multiply,1.6
+ HermitCrab_AlwaysMoving_6_Damage,HermitCrab,AlwaysMoving,6,Damage,Multiply,1.7
++ShirtCannon_Base_0_Range,ShirtCannon,Base,0,Range,Set,40
++ShirtCannon_Base_0_Interval,ShirtCannon,Base,0,Interval,Set,3
++ShirtCannon_Base_0_TeamMost,ShirtCannon,Base,0,TeamMost,Set,3
++ShirtCannon_Base_0_TeamSeconds,ShirtCannon,Base,0,TeamSeconds,Set,10
++ShirtCannon_Base_0_TeamHit,ShirtCannon,Base,0,TeamHit,Set,0.35
++ShirtCannon_Base_0_TeamRadius,ShirtCannon,Base,0,TeamRadius,Set,2.5
++ShirtCannon_Base_0_TeamEndShare,ShirtCannon,Base,0,TeamEndShare,Set,0.5
++ShirtCannon_Base_0_FollowReach,ShirtCannon,Base,0,FollowReach,Set,25
++ShirtCannon_TeamSpirit_1_TeamMost,ShirtCannon,TeamSpirit,1,TeamMost,Set,5
++ShirtCannon_TeamSpirit_1_Interval,ShirtCannon,TeamSpirit,1,Interval,Set,2.2
++ShirtCannon_TeamSpirit_2_TeamSeconds,ShirtCannon,TeamSpirit,2,TeamSeconds,Set,14
++ShirtCannon_TeamSpirit_3_ShirtCount,ShirtCannon,TeamSpirit,3,ShirtCount,Set,3
++ShirtCannon_TeamSpirit_3_TeamMost,ShirtCannon,TeamSpirit,3,TeamMost,Set,8
++ShirtCannon_TeamSpirit_4_TeamRadius,ShirtCannon,TeamSpirit,4,TeamRadius,Set,3.5
++ShirtCannon_TeamSpirit_4_TeamHit,ShirtCannon,TeamSpirit,4,TeamHit,Set,0.42
++ShirtCannon_TeamSpirit_5_HandDown,ShirtCannon,TeamSpirit,5,HandDown,Set,1
++ShirtCannon_TeamSpirit_5_TeamMost,ShirtCannon,TeamSpirit,5,TeamMost,Set,11
++ShirtCannon_TeamSpirit_6_HomeEvery,ShirtCannon,TeamSpirit,6,HomeEvery,Set,30
++ShirtCannon_TeamSpirit_6_HomeShirts,ShirtCannon,TeamSpirit,6,HomeShirts,Set,12
++ShirtCannon_TeamSpirit_6_HomeStop,ShirtCannon,TeamSpirit,6,HomeStop,Set,2.5
++ShirtCannon_TeamSpirit_6_TeamMost,ShirtCannon,TeamSpirit,6,TeamMost,Set,18
++ShirtCannon_StarSigning_1_TeamHit,ShirtCannon,StarSigning,1,TeamHit,Set,0.5
++ShirtCannon_StarSigning_2_TeamSeconds,ShirtCannon,StarSigning,2,TeamSeconds,Set,13
++ShirtCannon_StarSigning_2_TeamHit,ShirtCannon,StarSigning,2,TeamHit,Set,0.6
++ShirtCannon_StarSigning_3_CaptainHit,ShirtCannon,StarSigning,3,CaptainHit,Set,3
++ShirtCannon_StarSigning_3_CaptainSeconds,ShirtCannon,StarSigning,3,CaptainSeconds,Set,25
++ShirtCannon_StarSigning_3_TeamMost,ShirtCannon,StarSigning,3,TeamMost,Set,4
++ShirtCannon_StarSigning_4_TeamBig,ShirtCannon,StarSigning,4,TeamBig,Set,1
++ShirtCannon_StarSigning_4_TeamMost,ShirtCannon,StarSigning,4,TeamMost,Set,6
++ShirtCannon_StarSigning_4_TeamHit,ShirtCannon,StarSigning,4,TeamHit,Set,0.7
++ShirtCannon_StarSigning_5_TrophySeconds,ShirtCannon,StarSigning,5,TrophySeconds,Set,2
++ShirtCannon_StarSigning_5_TeamMost,ShirtCannon,StarSigning,5,TeamMost,Set,8
++ShirtCannon_StarSigning_5_Interval,ShirtCannon,StarSigning,5,Interval,Set,2.5
++ShirtCannon_StarSigning_5_TeamHit,ShirtCannon,StarSigning,5,TeamHit,Set,0.75
++ShirtCannon_StarSigning_6_BossEvery,ShirtCannon,StarSigning,6,BossEvery,Set,40
++ShirtCannon_StarSigning_6_BossSeconds,ShirtCannon,StarSigning,6,BossSeconds,Set,6
++ShirtCannon_StarSigning_6_BossHit,ShirtCannon,StarSigning,6,BossHit,Set,0.012
++ShirtCannon_StarSigning_6_TeamMost,ShirtCannon,StarSigning,6,TeamMost,Set,12
++ShirtCannon_StarSigning_6_TeamHit,ShirtCannon,StarSigning,6,TeamHit,Set,0.85
+diff --git a/data/tower_upgrades.csv b/data/tower_upgrades.csv
+index 7f22482..80d0548 100644
+--- a/data/tower_upgrades.csv
++++ b/data/tower_upgrades.csv
+@@ -143,3 +143,15 @@ HermitCrab_AlwaysMoving_3,HermitCrab,AlwaysMoving,3,Camper van,220,He drives and
+ HermitCrab_AlwaysMoving_4,HermitCrab,AlwaysMoving,4,House keys,400,He follows your car longer and hits harder while he does
+ HermitCrab_AlwaysMoving_5,HermitCrab,AlwaysMoving,5,Flatmates,650,Three small crabs go to other crowds
+ HermitCrab_AlwaysMoving_6,HermitCrab,AlwaysMoving,6,Worldwide Shipping,1000,He mails himself under the thickest crowd anywhere on the map
++ShirtCannon_TeamSpirit_1,ShirtCannon,TeamSpirit,1,Bigger squad,60,Five team members at once
++ShirtCannon_TeamSpirit_2,ShirtCannon,TeamSpirit,2,Extra starch,110,Shirts last longer
++ShirtCannon_TeamSpirit_3,ShirtCannon,TeamSpirit,3,Triple shirt,220,Three shirts per shot
++ShirtCannon_TeamSpirit_4,ShirtCannon,TeamSpirit,4,Pompoms,400,The team hits everyone around them
++ShirtCannon_TeamSpirit_5,ShirtCannon,TeamSpirit,5,Hand-me-downs,650,"When a shirt comes off, the nearest surfer puts it on"
++ShirtCannon_TeamSpirit_6,ShirtCannon,TeamSpirit,6,Home Game,1000,"Every 30 seconds twelve shirts at once, and the crowd does the wave"
++ShirtCannon_StarSigning_1,ShirtCannon,StarSigning,1,Size XL,60,Team members hit harder
++ShirtCannon_StarSigning_2,ShirtCannon,StarSigning,2,Shin pads,110,Team members last longer and hit harder
++ShirtCannon_StarSigning_3,ShirtCannon,StarSigning,3,Team captain,220,One captain who hits much harder and stays longer
++ShirtCannon_StarSigning_4,ShirtCannon,StarSigning,4,Size XXXL,400,Shirts fit breakers and carriers now
++ShirtCannon_StarSigning_5,ShirtCannon,StarSigning,5,Trophy cabinet,650,Everyone a team member beats adds time to the shirt
++ShirtCannon_StarSigning_6,ShirtCannon,StarSigning,6,Transfer of the Century,1000,Signs a boss for a few seconds. He hits his own crowd
+diff --git a/data/towers.csv b/data/towers.csv
+index c367189..48c85da 100644
+--- a/data/towers.csv
++++ b/data/towers.csv
+@@ -11,3 +11,4 @@ LifeguardPost,Lifeguard post,65,120,1,BeachPatrol,Rescue,Sends lifeguards to blo
+ MaxVolume,Max Volume,65,110,1,BigTalk,Audiobook,Talks other towers into hitting harder and never shoots,False
+ UrchinNursery,Auntie Ouch,60,90,1,Playtime,SharpLessons,Lays sleeping urchins in the sand before anyone arrives. Whoever steps on one hops away,False
+ HermitCrab,Sublet,70,160,1,PropertyLadder,AlwaysMoving,Leaves his square and walks to the enemies,False
++ShirtCannon,Tank Topps,65,100,1,TeamSpirit,StarSigning,Shoots free shirts. Whoever wears one fights for you,False
+diff --git a/data/unlocks.csv b/data/unlocks.csv
+index 5c3dbb3..5983646 100644
+--- a/data/unlocks.csv
++++ b/data/unlocks.csv
+@@ -18,3 +18,4 @@ Driver_TinaTorque,Driver,TinaTorque,WinWithRepairs,1,Dam,Win a map with at most
+ Tower_MaxVolume,Tower,MaxVolume,Stars,5,Coast,
+ Tower_UrchinNursery,Tower,UrchinNursery,Stars,4,Coast,
+ Tower_HermitCrab,Tower,HermitCrab,Stars,2,Coast,
++Tower_ShirtCannon,Tower,ShirtCannon,Stars,7,Coast,
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 13e906e..76e94b0 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -111,6 +111,7 @@ Blue lines differ from the default.
+ | New towers | For Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha: all five for free, the best trick of the closest one, knock it out, repair it, how hard they hit, how often they do things, how far they reach |
+ | Auntie Ouch | The urchins at any tier, fill or clear the ground, three on your bumper, any of her moves, an urchin, Big Sister or the beanbag in front of you, everybody near you hops, her best trick right now, 25 surfers for her, how many lie there, how long they sleep, how long people hop, and circles where they lie down |
+ | Sublet | The hermit crab at any tier, follow me, go home, his best trick right now, 25 surfers for him, how far he goes, how fast he walks, how long he follows you, and a line along his way |
++| Tank Topps | The shirt cannon at any tier, a shirt for everyone near you, his best trick right now, 25 surfers for him, how many are on the team, how long a shirt lasts, how hard the team hits, how many on the whole map, and one team member who never changes back |
+ | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
+ | Effects | Every effect at any level |
+ | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |

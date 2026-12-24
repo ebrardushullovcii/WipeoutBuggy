@@ -54,7 +54,7 @@ for (const f of files(DATA, '.csv')) {
   need(raw[0] !== '\uFEFF', place, 'The file starts with an invisible mark, so the first column has the wrong name.', 'Save it as plain "UTF-8", not as "UTF-8 with BOM" or "CSV UTF-8".');
   need(head.includes(',') || !head.includes(';'), place, 'The columns are separated by semicolons.', 'Save it with commas. Excel uses semicolons in some countries.');
   need(!raw.includes('\uFFFD'), place, 'Some letters are broken.', 'Save the file as UTF-8 and type those letters again.');
-  need(raw.replace('\uFEFF', '').startsWith('Name,') || head.includes(';'), place, 'The first column isn\'t Name.', 'Put the Name column back in front.');
+  need(raw.replace('\uFEFF', '').startsWith(f === 'race_places.csv' ? 'Track,' : 'Name,') || head.includes(';'), place, 'The first column isn\'t Name.', 'Put the Name column back in front.');
   need(raw.trim().split('\n').length > 1, place, 'The table is empty, and the game won\'t start a round without it.', 'Add its rows back.');
 }
 const readme = text(path.join(DATA, 'README.md')), listedFiles = [...(/## Files\n([\s\S]*?)\n## /.exec(readme)?.[1] ?? '').matchAll(/^\| (`[^|]*) \|/gm)].flatMap(m => [...m[1].matchAll(/`(\w+)`/g)].map(x => x[1])); // only plain names are tables, `ground-*.bin.gz` isn't one
@@ -77,18 +77,18 @@ for (const [t, rows] of Object.entries(d)) for (const c of Object.keys(rows[0]))
 
 // ---------------------------------------------------------------- what load.mjs finds, with the line and a fix
 
-const partOf = {Weapon1: 'weapons', Weapon2: 'weapons', EffectNeeded: 'effects'};
+const partOf = {Weapon1: 'weapons', Weapon2: 'weapons', EffectNeeded: 'effects', Effect2: 'effects'};
 const FIXES = [ // the words of load.mjs -> how to fix it
   [/no enemy (\S+)$/, m => didYouMean(m[1], names('enemies'))], [/no driver (\S+)$/, m => didYouMean(m[1], names('drivers'))], [/no tower (\S+)$/, m => didYouMean(m[1], names('towers'))],
   [/no boss (\S+)$/, m => didYouMean(m[1], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))], [/no weapon (\S+)$/, m => didYouMean(m[1], names('weapons'))],
   [/unknown boss$/, (m, r) => ['MidBoss', 'EndBoss'].filter(c => r && !names('enemies').includes(r[c])).map(c => `${c} "${r[c]}" isn't in enemies. ${didYouMean(r[c], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))}`).join(' ')], [/unknown kind$/, () => 'Kind is Race, Tower or Driver.'],
-  [/no pattern (\S+)$/, m => didYouMean(m[1], ['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost'])],
+  [/no pattern (\S+)$/, m => didYouMean(m[1], ['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost', 'Spray', 'Jet', 'Chain'])],
   [/cells, expected/, () => 'Every row needs as many commas as the first line. Put a text with a comma in it between "quotes".'], [/is used twice$/, () => 'Give one of them another name.'],
   [/^missing (\S+) (\S+) (\d)/, m => `Add the row ${m[1]}_${m[2]}_${m[3]} to tower_upgrades. Every path in towers needs tiers 1 to 6.`],
   [/^no numbers for (\S+) (\S+) (\d)/, m => `Add at least one row for ${m[1]}, ${m[2]}, ${m[3]} to tower_stats, or the upgrade does nothing.`],
   [/no such tower, no such Op, or no number$/, (m, r) => !r ? '' : !names('towers').includes(r.Tower) ? `Tower: ${didYouMean(r.Tower, names('towers'))}` : typeof r.Value !== 'number' ? `Value must be a number, not "${r.Value}".` : 'Op is Set, Add or Multiply.'],
   [/changes (\S+), but nothing sets it first$/, m => `Use Set in this row, or add a base row (Tier 0) that sets ${m[1]}.`],
-  [/missing part$/, (m, r) => r ? [...Object.entries(partOf).filter(([c, t]) => !names(t).includes(r[c])).map(([c, t]) => `${c} "${r[c]}" isn't in ${t}. ${didYouMean(r[c], names(t))}`), ...(names('weapons').includes(r.Name) ? [] : [`${r.Name} also needs a row in weapons, with Kind Super.`])].join(' ') : ''],
+  [/missing part$/, (m, r) => r ? [...Object.entries(partOf).filter(([c, t]) => !names(t).includes(r[c]) && !(c === 'Effect2' && r[c] === 'None')).map(([c, t]) => `${c} "${r[c]}" isn't in ${t}. ${didYouMean(r[c], names(t))}`), ...(names('weapons').includes(r.Name) ? [] : [`${r.Name} also needs a row in weapons, with Kind Super.`])].join(' ') : ''],
   [/wrong number of levels$/, (m, r) => `weapon_levels has ${table('weapon_levels').filter(l => l.Weapon === r?.Name).length} rows for it. A weapon needs levels 1 to 5, a super weapon only level 1.`],
   [/no recipe, or not a super weapon$/, () => 'Kind is Super exactly when super_weapons has a row with the same name.'],
   [/drops when leveling up$/, () => 'Make the number at least as high as one level below.'], [/cheaper than the tier before$/, () => 'Raise XpCost, or lower it in the tier before.'],
@@ -220,12 +220,22 @@ for (const s of table('super_weapons')) {
   for (const c of ['Weapon1', 'Weapon2']) need(row('weapons', s[c])?.Kind !== 'Super', at('super_weapons', s), `${c} ${s[c]} is a super weapon itself.`, 'Only normal weapons can merge.');
   need(s.EffectLevelNeeded >= 1 && s.EffectLevelNeeded <= (rule('EffectMaxLevel') ?? 3), at('super_weapons', s), `Effects have no level ${s.EffectLevelNeeded}.`, `Use 1 to ${rule('EffectMaxLevel') ?? 3}.`);
 }
+// Which effect evolves a weapon isn't in the table, because it's always one that opens a merge of that weapon.
+for (const e of table('weapon_evolutions')) {
+  need(row('weapons', e.Name) && row('weapons', e.Name).Kind !== 'Super', at('weapon_evolutions', e), `There's no normal weapon called ${e.Name}.`, 'Use a Name from weapons that isn\'t a super weapon.');
+  need(table('super_weapons').some(s => s.Weapon1 === e.Name || s.Weapon2 === e.Name), at('weapon_evolutions', e), `${e.Name} is in no merge, so no effect can evolve it.`, 'Add a merge with it to super_weapons.');
+  need(e.DamageShare > 0, at('weapon_evolutions', e), 'DamageShare must be above 0.', 'Write 1.25 for 25% more damage.');
+  need(!e.Ready || row('weapons', e.Name)?.Ready, at('weapon_evolutions', e), 'Ready, but the weapon itself isn\'t.', 'Set it to False until the weapon is in the game.');
+}
+for (const s of table('weapon_evolution_stats')) need(row('weapon_evolutions', s.Weapon) && s.Name === `${s.Weapon}_${s.Stat}`, at('weapon_evolution_stats', s), `Its Name should be ${s.Weapon}_${s.Stat}, and ${s.Weapon} should have a row in weapon_evolutions.`, 'Correct Name, Weapon or Stat.');
 // Everything that isn't there from the start needs a way to open it, one that players can reach.
 const order = names('maps'), opens = kind => table('unlocks').filter(u => u.Kind === kind).map(u => u.Unlocks);
 for (const [t, kind] of [['maps', 'Race'], ['drivers', 'Driver']]) table(t).filter(r => !opens(kind).includes(r.Name)).slice(1).forEach(r => need(!table('unlocks').length, at(t, r), 'Nothing unlocks it, so nobody can ever pick it.', `Add a row with Kind ${kind} to unlocks.`));
 for (const r of table('towers')) if (!r.Ready && !opens('Tower').includes(r.Name)) say(todo, at('towers', r), 'It has no row in unlocks, so it would be there from the start.', 'Add a row with Kind Tower to unlocks if players should earn it.');
 table('unlocks').forEach((u, i, all) => { need(!all.slice(0, i).some(x => x.Kind === u.Kind && x.Unlocks === u.Unlocks), at('unlocks', u), `Another row already unlocks ${u.Unlocks}.`, 'Remove one of them.');
-  if (u.Needs !== 'Stars') return; const maps = u.Kind === 'Race' ? order.indexOf(u.Unlocks) : order.length; need(maps < 0 || u.Amount <= 4*maps, at('unlocks', u), `It needs ${u.Amount} stars, but there are only ${4*maps} by then.`, 'Every map has 4 stars. Lower Amount.'); });
+  if (u.Kind === 'Race') { need(u.Needs === 'StarsForRace' && !u.Amount, at('unlocks', u), 'All races share one rule, StarsForRace in rules.', 'Write StarsForRace under Needs and leave Amount at 0.'); return; }
+  if (u.Needs !== 'Stars') return; need(u.Amount <= 4*order.length, at('unlocks', u), `It needs ${u.Amount} stars, but there are only ${4*order.length}.`, 'Every map has 4 stars. Lower Amount.'); });
+for (const r of table('rules').filter(r => r.Name === 'StarsForRace')) need(r.Value >= 1 && r.Value <= 4, at('rules', r), `A map has 4 stars, so nobody can get ${r.Value}.`, 'Use 1 to 4.');
 
 // ---------------------------------------------------------------- words that the game or the simulation has to know
 
@@ -281,13 +291,13 @@ else {
   for (const s of soundRows) if (['Weapons', 'Super weapons'].includes(s.Group)) need(table('weapons').some(w => called(w, s)), s.place, `Its Use starts with "${s.Use.split(':')[0]}", but no weapon is called that.`, didYouMean(s.Use.split(':')[0], table('weapons').map(w => w.DisplayName)));
   const groups = new Set(soundRows.map(s => s.Group.toLowerCase())), group = (t, r, g) => { if (!groups.has(g.toLowerCase())) missing(t, r, `It has no sounds: art/sound/sounds.csv has no Group "${g}".`, 'Add them, or use this DisplayName as their Group.'); };
   for (const t of table('towers')) group('towers', t, t.DisplayName); for (const c of table('cars')) group('cars', c, c.Name === 'Buggy' ? 'Buggy' : `Car: ${c.DisplayName.toLowerCase()}`); for (const e of table('enemies')) if (e.Kind === 'Boss') group('enemies', e, `Boss: ${e.DisplayName.toLowerCase()}`);
-  // What the game's code plays: an event has to be in the list in SoundBoard.cpp, and that list may only name sounds that exist.
-  const cues = /Cues\(\)\s*\{([\s\S]*?)\n\t\}/.exec(code['SoundBoard.cpp'] ?? '')?.[1];
+  // What the game's code plays: an event from the list in SoundBoard.cpp, which may only name sounds that exist, or a sound by its own name.
+  const cues = /Cues\(\)\s*\{([\s\S]*?)\n\t\}/.exec(code['SoundBoard.cpp'] ?? '')?.[1]?.replace(/#include "(\w+\.inl)"/g, (_, f) => code[f] ?? '');
   if (!cues) skipped.push('which sounds the game plays, because Cues() in SoundBoard.cpp looks different now');
   else {
     for (const [, n] of cues.matchAll(/TEXT\("(\w+)"\)/g)) need(sound.has(n), 'Game/Source/WipeoutBuggy/SoundBoard.cpp', `It plays "${n}", which isn't in art/sound/sounds.csv.`, typo(n, sound.keys()) ? `Did you mean "${typo(n, sound.keys())}"?` : 'Add the sound, or play another one.');
     const events = new Set([...cues.matchAll(/\{ "(\w+)", \{ \{/g)].map(m => m[1]));
-    for (const [f, c] of Object.entries(code)) c.split('\n').forEach((l, i) => { for (const [, call] of l.matchAll(/\bNoise(?:2D)?\(([^;]*);/g)) { const first = call.split(/,(?![^(]*\))/)[0].replace(/\w+\("\w+"\)\s*[<>=]/g, ''); for (const [, e] of first.matchAll(/"(\w+)"/g)) need(events.has(e), `Game/Source/WipeoutBuggy/${f} line ${i + 1}`, `It plays "${e}", but SoundBoard.cpp has no sound for that, so nothing is heard.`, typo(e, events) ? `Did you mean "${typo(e, events)}"?` : 'Add it to Cues() in SoundBoard.cpp, or remove the call.'); } });
+    for (const [f, c] of Object.entries(code)) c.split('\n').forEach((l, i) => { for (const [, call] of l.matchAll(/\bNoise(?:2D)?\(([^;]*);/g)) { const first = call.split(/,(?![^(]*\))/)[0].replace(/\w+\("\w+"\)\s*[<>=]/g, ''); for (const [, e] of first.matchAll(/"(\w+)"/g)) need(events.has(e) || sound.has(e), `Game/Source/WipeoutBuggy/${f} line ${i + 1}`, `It plays "${e}", but SoundBoard.cpp has no sound for that and sounds.csv no such name, so nothing is heard.`, typo(e, events) ? `Did you mean "${typo(e, events)}"?` : 'Add it to Cues() in SoundBoard.cpp, or remove the call.'); } });
   }
 }
 // ---------------------------------------------------------------- the maps' ground

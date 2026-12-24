@@ -1,0 +1,32 @@
+Name,Value,Unit,What
+DuckPickUp,2.5,metres,Golden Duck: how close the car has to come to her nest
+DuckCallRadius,80,metres,Golden Duck: everybody this close comes after you while she sits on your roof
+DuckBeamRadius,60,metres,Golden Duck: from here on she sees her pond and beams
+DuckPondRadius,5,metres,Golden Duck: this close to the middle of the pond she leaps
+DuckBump,4,m/s,Golden Duck: a landing or a crash this hard offends her
+WheelInviteRadius,40,metres,Wheel of Misfortune: he calls you over from here on
+WheelStop,3.5,metres,Wheel of Misfortune: how close to the middle of the turntable the car has to be
+WheelStopSpeed,5,m/s,Wheel of Misfortune: it only starts when the car is slower than this
+WheelSpinSeconds,4.5,seconds,Wheel of Misfortune: how long each of the two spins takes
+WheelTurns,3,turns,Wheel of Misfortune: full turns in each spin
+WheelCurseWaves,2,waves,Wheel of Misfortune: the curse is over after this many waves
+CastleSeconds,30,seconds,King of the Sandcastle: how long you have to stay on top
+CastleTop,5.6,metres,King of the Sandcastle: radius of the flat top
+CastleTopOnDam,14,metres,King of the Sandcastle: the same for the dam's own bigger hill
+CastleCallRadius,45,metres,King of the Sandcastle: everybody this close comes for you
+CastleShoveReach,1.2,metres,King of the Sandcastle: from here they shove the car
+CastleShoveEvery,0.8,seconds,King of the Sandcastle: time between two shoves
+CastleShovePower,1.3,m/s,King of the Sandcastle: speed that each of up to three surfers adds with one shove
+LeapHoopRadius,5.4,metres,Leap of Shame: inside of a hoop
+LeapHoopTouch,1.2,metres,Leap of Shame: the outer part of that where the car touches the ring
+LeapSpeed,66,km/h,Leap of Shame: the hoops hang where a car with this speed flies
+LeapLift,1.2,metres,Leap of Shame: middle of the hoops above that path
+LeapFirst,5,metres,Leap of Shame: first hoop past the edge
+LeapEvery,6,metres,Leap of Shame: distance between two hoops
+CartWheelPickUp,2,metres,Shopping cart: how close the car has to come to one of its hidden wheels
+CartPull,0.05,share of full steering,Shopping cart: how hard it pulls to the left all the time
+CartSqueak,0.6,volume,Shopping cart: how loud the wheel squeaks
+GnormanPickUp,4,metres,Gnorman: how close the car has to come to find him
+GnormanReach,22,metres,Gnorman: how close a boss has to walk past
+GnormanHealthShare,0.33,share,Gnorman: how much of his health a boss loses on the way back from the sea
+GnormanWetSeconds,12,seconds,Gnorman: how long the boss stays soaking wet afterwards

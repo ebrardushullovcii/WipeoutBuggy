@@ -4,24 +4,56 @@
 .EXAMPLE
   .\Import-Art.ps1                 # everything
   .\Import-Art.ps1 -Only map       # just the map: export, meshes and level
+  .\Import-Art.ps1 -Map Redwater      # another map: its pieces, plants, paint and level. Tools/maps/Redwater.json says what's different there
   .\Import-Art.ps1 -Only round     # surfers, towers, tank, items, screens and sounds
   .\Import-Art.ps1 -Only drivers   # everybody who can sit in the buggy besides Nana
   .\Import-Art.ps1 -Only cars      # every car besides the buggy
+  .\Import-Art.ps1 -Only car -NoBlender   # the files were exported on another computer and lie in Game\ArtCache
+  .\Import-Art.ps1 -Only round -Anew   # every model and picture again, not only what is new. For when the import itself has changed
   .\Import-Art.ps1 -Only screens   # only pictures for screens and menus, and sounds. Needs no Blender
+  .\Import-Art.ps1 -Only effects   # splashes, sand, fire and lightning: the picture strips. Needs no Blender
   .\Import-Art.ps1 -Only look      # materials, light and level, without exporting or importing meshes
 #>
 param(
-  [ValidateSet('all', 'map', 'plants', 'car', 'cars', 'driver', 'drivers', 'round', 'screens', 'look')][string]$Only = 'all',
+  [ValidateSet('all', 'map', 'plants', 'car', 'cars', 'driver', 'drivers', 'round', 'screens', 'effects', 'look')][string]$Only = 'all',
+  [string]$Map = 'Coast',
   [string]$Art = (Join-Path $PSScriptRoot '..\..\art'),
   [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe',
-  [string]$Engine = $env:UE_ROOT
+  [string]$Engine = $env:UE_ROOT,
+  [switch]$NoBlender,
+  [switch]$Anew
 )
+$env:WB_ANEW = if ($Anew) { '1' } else { '' }
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $Engine = Find-Engine $Engine
 $Art = (Resolve-Path $Art).Path
 $cache = Join-Path $Game 'ArtCache'
 New-Item -ItemType Directory -Force $cache | Out-Null
+if ($Map -ne 'Coast') {
+  # Everything that isn't shared goes into folders with the map's name, so the coast stays as it is.
+  if ($Only -notin 'all', 'map', 'plants', 'look') { throw "Only a map's own things can be imported for ${Map}: -Only map, plants or look." }
+  $own = Get-Content (Join-Path $PSScriptRoot "maps\$Map.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+  if (-not $NoBlender -and $Only -in 'all', 'map') {
+    $out = Join-Path $cache "map-$Map"
+    if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+    Write-Host "Exporting $Map from Blender..."
+    Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art $own.art), '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_art.py'), '--', 'map', $cache, $Map) "export-$Map")
+  }
+  if (-not $NoBlender -and $Only -in 'all', 'map', 'plants') {
+    $out = Join-Path $cache "plants-$Map"
+    if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+    Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_plants.py'), '--', (Join-Path $Art $own.plants_from), $cache, $Map) "export-plants-$Map")
+  }
+  $env:WB_MAP = $Map
+  $stages = @{ all = 'paint,plants,meshes,map'; map = 'paint,plants,meshes,map'; plants = 'plants,map'; look = 'paint,map' }[$Only]
+  Write-Host "Building $Map in Unreal ($stages)..."
+  try { Build-Content $Engine $Art $stages "Import$Map" } finally { $env:WB_MAP = '' }
+  Write-Host 'Done.'
+  return
+}
+# Everything up to the stages below needs Blender. With -NoBlender, what another computer exported has to be in the cache already.
+if (-not $NoBlender) {
 
 $sources = [ordered]@{ car = 'hero-buggy\buggy.blend'; driver = 'drivers\nana-nitro\nana-nitro.blend'; map = 'map-coast\map-coast.blend' }
 # Two Blenders at a time: these files carry large textures and the PC has 16 GB.
@@ -43,7 +75,7 @@ if ($Only -in 'all', 'cars', 'driver') {
 }
 if ($Only -in 'all', 'cars') {
   $jobs | ForEach-Object { Wait-Tool $_ }
-  $cars = [ordered]@{ MonsterTruck = 'monster-truck\monster-truck.blend'; Motorcycle = 'motorcycle\motorcycle.blend' }
+  $cars = [ordered]@{ MonsterTruck = 'monster-truck\monster-truck.blend'; Motorcycle = 'motorcycle\motorcycle.blend'; ShoppingCart = 'finds\shopping-cart.blend'; Lawnmower = 'lawnmower\lawnmower.blend'; BumperCar = 'bumper-car\bumper-car.blend'; SwanBoat = 'swan-boat\swan-boat.blend'; StretchLimo = 'stretch-limo\stretch-limo.blend'; Dragster = 'dragster\dragster.blend' }
   foreach ($car in $cars.Keys) {
     Write-Host "Exporting $car from Blender..."
     Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art $cars[$car]), '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_cars.py'), '--', $car, $cache) "export-$car")
@@ -62,8 +94,10 @@ if ($Only -in 'all', 'drivers') {
 if ($Only -in 'all', 'round') {
   # One after the other: these files carry large textures and the PC has 16 GB.
   $pieces = [ordered]@{ 'tower:WaterCannon' = 'water-cannon-upgrades\water-cannon-upgrades.blend'; 'tower:Freezer' = 'freezer\freezer.blend'
-    'tower:GiantFan' = 'giant-fan\giant-fan.blend'; 'tower:LightningTower' = 'lightning-tower\lightning-tower.blend'; tank = 'water-tank\water-tank.blend'
-    weapons = 'weapons-and-items\weapons.blend'; items = 'weapons-and-items\items.blend' }
+    'tower:GiantFan' = 'giant-fan\giant-fan.blend'; 'tower:LightningTower' = 'lightning-tower\lightning-tower.blend'
+    'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Decoy' = 'decoy-tower\decoy-tower.blend'; 'tower:Whirlpool' = 'whirlpool-tower\whirlpool-tower.blend'; 'tower:Lighthouse' = 'lighthouse-tower\lighthouse-tower.blend'; 'tower:LifeguardPost' = 'lifeguard-tower\lifeguard-tower.blend'; 'tower:UrchinNursery' = 'urchin-tower\urchin-tower.blend'
+    'tower:MaxVolume' = 'speaker-tower\speaker-tower.blend'; 'tower:ShirtCannon' = 'shirt-tower\shirt-tower.blend'; 'tower:Bank' = 'bank-tower\bank-tower.blend'; 'tower:HermitCrab' = 'hermit-crab-tower\hermit-crab-tower.blend'; 'tower:Signpost' = 'signpost-tower\signpost-tower.blend'; tank = 'water-tank\water-tank.blend'
+    weapons = 'weapons-and-items\weapons.blend'; items = 'weapons-and-items\items.blend'; snowman = 'freezer\freezer.blend' }
   foreach ($kind in $pieces.Keys) {
     Write-Host "Exporting $kind from Blender..."
     Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art $pieces[$kind]), '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_round.py'), '--', $kind, $cache) "export-$($kind -replace ':', '-')")
@@ -84,21 +118,27 @@ if ($Only -in 'all', 'round') {
   foreach ($e in @('CarHunter:Hunter', 'car-hunter'), @('KiteSurfer:Kite', 'kite-surfer'), @('CrowdCarrier:Carrier', 'crowd-carrier'), @('SmallSurfer:SmallA', 'small-surfer')) { $looks += "$($e[0])=$more\$($e[1]).glb+$more\$($e[1])-lod1.glb+$more\$($e[1])-lod2.glb" }
   foreach ($c in 'b', 'c') { $looks += "SmallSurfer:Small$($c.ToUpper())=$more\small-surfer.glb+$more\small-surfer-lod1.glb+$more\small-surfer-lod2.glb@$more\source\maps\small-surfer-color-$c.png" }
   # A boss has one look per damage step.
-  foreach ($b in 'surf-van', 'board-giant') {
-    $blend = Join-Path $Art "bosses\$b.blend"; $g = Join-Path $Art "bosses\$b.glb"
-    if (-not (Test-Path $g) -or (Get-Item $g).LastWriteTime -lt (Get-Item $blend).LastWriteTime) { Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', $blend, '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_boss.py')) "export-$b") }
+  foreach ($b in 'surf-van', 'board-giant', 'kite-captain', 'shark-rider', 'surfer-king\surfer-king', 'lord-thermidor\lord-thermidor', 'big-brenda\big-brenda', 'excess-baggage\excess-baggage', 'cuckoo-klaus\cuckoo-klaus', 'planet-gouda\planet-gouda') {
+    $blend = Join-Path $Art "bosses\$b.blend"; if (-not (Test-Path $blend)) { continue }; $g = Join-Path $Art "bosses\$b.glb"
+    if (-not (Test-Path $g) -or (Get-Item $g).LastWriteTime -lt (Get-Item $blend).LastWriteTime) { Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', $blend, '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_boss.py')) "export-$(Split-Path $b -Leaf)") }
   }
-  foreach ($b in @('SurfVan:Van', 'surf-van'), @('BoardGiant:Giant', 'board-giant')) { $g = Join-Path $Art "bosses\$($b[1]).glb"; if (Test-Path $g) { 0..3 | ForEach-Object { $looks += "$($b[0])$_=$g#*$_" } } }
+  $looks += Get-BossLooks $Art
   python -X utf8 (Join-Path $PSScriptRoot 'bake_crowd.py') $cache @looks
   if ($LASTEXITCODE) { throw 'Could not bake the surfers.' }
   # That starts their files from nothing, so put their reactions to the car's weapons back in.
   $glbs = Join-Path $cache 'weapons\glb'
   if (Test-Path "$glbs\*.glb") { python -X utf8 (Join-Path $PSScriptRoot 'bake_reactions.py') $cache $Art $glbs; if ($LASTEXITCODE) { throw 'Could not bake the reactions.' } }
+  # The newer enemies build on all of that, so they come last.
+  foreach ($s in 'export', 'bake') { & (Join-Path $PSScriptRoot 'Import-Enemies.ps1') -Step $s -Art $Art -Blender $Blender }
 }
-if ($Only -notin 'look', 'screens', 'drivers' -and -not (Test-Path "$cache\noise.png")) {
+if ($Only -in 'all', 'effects') {
+  python -X utf8 (Join-Path $PSScriptRoot 'bake_effects.py') $cache $Art
+  if ($LASTEXITCODE) { throw 'Could not copy the strips.' }
+}
+if ($Only -notin 'look', 'screens', 'effects', 'drivers' -and -not (Test-Path "$cache\noise.png")) {
   Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_noise.py'), '--', "$cache\noise.png") 'noise'
 }
-if ($Only -notin 'screens', 'drivers') {
+if ($Only -notin 'screens', 'effects', 'drivers') {
   Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_water.py'), '--', $cache) 'water'
   Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_birds.py'), '--', $cache) 'birds'
 }
@@ -108,8 +148,9 @@ if ($Only -in 'all', 'map', 'plants') {
   Add-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_plants.py'), '--', (Join-Path $Art 'plants'), $cache) 'export-plants'
 }
 $jobs | ForEach-Object { Wait-Tool $_ }
+}
 
-$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,round,screens,sounds,map'; round = 'crowd,round,screens,sounds'; screens = 'screens,sounds'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
+$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,enemies,round,haze,screens,sounds,effects,map'; round = 'crowd,enemies,round,haze,screens,sounds'; screens = 'screens,sounds'; effects = 'effects'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
 # Generated copies of the driver point at each other, so start those from nothing.
 foreach ($pair in @('driver', 'Driver'), @('drivers', 'Drivers')) {
   $old = Join-Path $Game "Content\Art\$($pair[1])"

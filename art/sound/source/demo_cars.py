@@ -1,4 +1,4 @@
-"""All five cars do the same short drive: standing, three gears, boost, a jump with a landing, letting go, standing.
+"""The cars all do the same short drive: standing, three gears, boost, a jump with a landing, letting go, standing.
 mix() is the recipe for the game. It writes engines.csv too, so the numbers exist only once."""
 import csv, sys
 import cars
@@ -39,14 +39,18 @@ def smooth(x, per_second=14):
     return signal.lfilter([k], [1, k - 1], x, zi=[x[0] * (1 - k)])[0]
 
 
+def revs(v, gears):
+    """The game's own Rpm: it falls back with every gear. Cars without gears just follow the speed."""
+    return .18 + (.5 * np.mod(np.minimum(v, .999) * gears, 1) if gears else .5 * np.minimum(v, 1)) + .32 * np.minimum(v, 1.2)
+
+
 def drive(car):
     d = 13.5
     t = tline(d)
     v = np.interp(t, [0, 1.8, 6.2, 6.4, 8.4, 8.9, 9.9, 10.6, 12.2, d], [0, 0, .97, .97, 1.12, 1.12, 1.05, .9, 0, 0])      # speed, 1 is top speed
     gas = np.interp(t, [0, .6, .65, .8, .85, 1.75, 1.8, 8.9, 8.95, 9.9, 9.95, 10.7, 10.75, d], [0, 0, .8, .8, 0, 0, 1, 1, .8, .8, 1, 1, 0, 0])
     air = (t > 8.9) & (t < 9.9)
-    gear = np.mod(np.minimum(v, .999) * 3, 1)
-    rpm = np.where(air, .55 + .45 * gas, .18 + .5 * gear + .32 * np.minimum(v, 1.2))
+    rpm = np.where(air, .55 + .45 * gas, revs(v, cars.GEARS.get(car, 3)))
     rpm = smooth(np.clip(rpm + (v < .02) * gas * .5, 0, 1.35), 7)
     boost = smooth(((t > 6.3) & (t < 8.5)).astype(float), 10)
     load_ = smooth(gas * np.where(air, .4, 1))
@@ -65,8 +69,8 @@ def drive(car):
     if car == "monster_truck":
         one("monster_truck_weight", 9.9 + .24, .9)
         for at in (.85, 8.95, 10.8, 11.3): one("monster_truck_lid", at)
-    if car == "motorcycle":
-        for at in (.9, 8.55, 10.85): one("motorcycle_pop", at)
+    if f"{car}_pop" in BY:
+        for at in (.9, 8.55, 10.85): one(f"{car}_pop", at)
     if car == "tow_truck":
         for at in (2.6, 5.1, 10.9, 12.3): one("tow_truck_chain", at)
     return x
@@ -75,9 +79,10 @@ def drive(car):
 def table():
     with open(os.path.join(ROOT, "engines.csv"), "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow("Car,Prefix,FiresBase,FiresPerRpm,IdleRpm,DriveRpm,FullRpm,DriveFrom,DriveTo,FullFrom,FullTo,VolumeNoGas,LowPassNoGas,LowPassGas".split(","))
-        for name, c in (("Motorcycle", "motorcycle"), ("MonsterTruck", "monster_truck"), ("TowTruck", "tow_truck"), ("IceCreamTruck", "ice_cream_truck"), ("ShoppingCart", "shopping_cart")):
-            w.writerow([name, c, *cars.SPEED[c], *cars.RPM.values(), *FADE[0], *FADE[1], QUIET, CALM, OPEN])
+        w.writerow("Car,Prefix,FiresBase,FiresPerRpm,IdleRpm,DriveRpm,FullRpm,DriveFrom,DriveTo,FullFrom,FullTo,VolumeNoGas,LowPassNoGas,LowPassGas,Gears".split(","))
+        for name, c in (("Motorcycle", "motorcycle"), ("MonsterTruck", "monster_truck"), ("TowTruck", "tow_truck"), ("IceCreamTruck", "ice_cream_truck"), ("ShoppingCart", "shopping_cart"),
+                        ("Lawnmower", "lawnmower"), ("BumperCar", "bumper_car"), ("SwanBoat", "swan_boat"), ("Dragster", "dragster"), ("StretchLimo", "stretch_limo")):
+            w.writerow([name, c, *cars.SPEED[c], *cars.RPM.values(), *FADE[0], *FADE[1], QUIET, CALM, OPEN, cars.GEARS.get(c, 3)])
 
 
 def jingle():
@@ -91,8 +96,10 @@ def jingle():
     save("demo/demo_jingle.wav", limit(x * db(3), -1.5))
 
 
-def main():
-    names = ("buggy", "monster_truck", "motorcycle", "tow_truck", "ice_cream_truck")
+OLD, NEW = ("buggy", "monster_truck", "motorcycle", "tow_truck", "ice_cream_truck"), ("lawnmower", "bumper_car", "swan_boat", "dragster", "stretch_limo")
+
+
+def main(names, file):
     runs = {c: drive(c) for c in names}
     print(f"{'':16}{'standing':>10}{'driving':>9}{'boost':>7}{'landing':>9}   brightness in Hz: standing, driving, boost")
     pics = {}
@@ -112,13 +119,14 @@ def main():
         print(f"{a:16}" + " ".join(f"{np.abs(np.maximum(pics[a], -40) - np.maximum(pics[b], -40)).mean():5.1f}" for b in names[:i]))
     out = np.concatenate([np.pad(x[:secs(13.2)] * np.clip((13.2 - tline(13.2)) / .4, 0, 1), (0, secs(.5))) for x in runs.values()])
     out = limit(np.stack([out, out], axis=1) * db(5), -1.5)
-    table()
-    if "save" in sys.argv:
-        save("demo/demo_cars.wav", out)
-        jingle()
+    if "save" in sys.argv: save(file, out)
     print(f"demo {len(out) / SR:.0f} s, {integrated(out):.1f} LUFS")
 
 
 if __name__ == "__main__":
     quiet()
-    main()
+    table()
+    if "new" not in sys.argv:
+        main(OLD, "demo/demo_cars.wav")
+        if "save" in sys.argv: jingle()
+    main(NEW, "demo/demo_newcars.wav")

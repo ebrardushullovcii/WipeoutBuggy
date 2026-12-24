@@ -199,3 +199,203 @@ IceCreamTruck_Armor_7,IceCreamTruck,Armor,7,580,Car health 122 to 133
 IceCreamTruck_Armor_8,IceCreamTruck,Armor,8,700,Car health 133 to 150
 IceCreamTruck_Armor_9,IceCreamTruck,Armor,9,840,The music reaches 26 m instead of 23 and they follow for longer
 IceCreamTruck_Armor_10,IceCreamTruck,Armor,10,1000,Car health 150 to 167
+Lawnmower_Engine_1,Lawnmower,Engine,1,60,Top speed 47 to 50 km/h
+Lawnmower_Engine_2,Lawnmower,Engine,2,130,Boost speed 61 to 69 km/h
+Lawnmower_Engine_3,Lawnmower,Engine,3,200,Boost lasts 2.2 to 2.9 seconds
+Lawnmower_Engine_4,Lawnmower,Engine,4,280,Top speed 50 to 54 km/h
+Lawnmower_Engine_5,Lawnmower,Engine,5,370,Boost speed 69 to 78 km/h
+Lawnmower_Engine_6,Lawnmower,Engine,6,470,Boost lasts 2.9 to 3.5 seconds
+Lawnmower_Engine_7,Lawnmower,Engine,7,580,Top speed 54 to 57 km/h
+Lawnmower_Engine_8,Lawnmower,Engine,8,700,Picks up speed 15% faster
+Lawnmower_Engine_9,Lawnmower,Engine,9,840,Boost lasts 3.5 to 4.2 seconds
+Lawnmower_Engine_10,Lawnmower,Engine,10,1000,A bit more of everything. Top speed 57 to 60 km/h
+Lawnmower_Suspension_1,Lawnmower,Suspension,1,40,Bounces less and grips sooner after a landing
+Lawnmower_Suspension_2,Lawnmower,Suspension,2,80,Tricks and jumps fill 14% more boost
+Lawnmower_Suspension_3,Lawnmower,Suspension,3,120,Bounces less and grips sooner after a landing
+Lawnmower_Suspension_4,Lawnmower,Suspension,4,170,Tricks and jumps fill 12% more boost
+Lawnmower_Suspension_5,Lawnmower,Suspension,5,220,Bounces less and grips sooner after a landing
+Lawnmower_Suspension_6,Lawnmower,Suspension,6,280,Tricks and jumps fill 11% more boost
+Lawnmower_Suspension_7,Lawnmower,Suspension,7,350,Bounces less and grips sooner after a landing
+Lawnmower_Suspension_8,Lawnmower,Suspension,8,420,Jumps go 7% higher and farther
+Lawnmower_Suspension_9,Lawnmower,Suspension,9,500,Tricks and jumps fill 15% more boost
+Lawnmower_Suspension_10,Lawnmower,Suspension,10,600,Jumps go 7% higher and farther
+Lawnmower_Tires_1,Lawnmower,Tires,1,40,Faster and more grip off the roads
+Lawnmower_Tires_2,Lawnmower,Tires,2,80,Drifting fills 19% more boost
+Lawnmower_Tires_3,Lawnmower,Tires,3,120,Drifting fills 16% more boost
+Lawnmower_Tires_4,Lawnmower,Tires,4,170,Faster and more grip off the roads
+Lawnmower_Tires_5,Lawnmower,Tires,5,220,Drifting fills 14% more boost
+Lawnmower_Tires_6,Lawnmower,Tires,6,280,Faster and more grip off the roads
+Lawnmower_Tires_7,Lawnmower,Tires,7,350,Faster and more grip off the roads
+Lawnmower_Tires_8,Lawnmower,Tires,8,420,Brakes 15% harder
+Lawnmower_Tires_9,Lawnmower,Tires,9,500,Drifting fills 16% more boost
+Lawnmower_Tires_10,Lawnmower,Tires,10,600,Corners with 10% more grip
+Lawnmower_Armor_1,Lawnmower,Armor,1,60,Car health 100 to 106
+Lawnmower_Armor_2,Lawnmower,Armor,2,130,Ramming hurts 37% more
+Lawnmower_Armor_3,Lawnmower,Armor,3,200,Repairs take 5 to 4.3 seconds
+Lawnmower_Armor_4,Lawnmower,Armor,4,280,Car health 106 to 113
+Lawnmower_Armor_5,Lawnmower,Armor,5,370,Ramming hurts 28% more
+Lawnmower_Armor_6,Lawnmower,Armor,6,470,Repairs take 4.3 to 3.6 seconds
+Lawnmower_Armor_7,Lawnmower,Armor,7,580,Car health 113 to 120
+Lawnmower_Armor_8,Lawnmower,Armor,8,700,Car health 120 to 134
+Lawnmower_Armor_9,Lawnmower,Armor,9,840,Ramming hurts 29% more
+Lawnmower_Armor_10,Lawnmower,Armor,10,1000,Car health 134 to 148
+BumperCar_Engine_1,BumperCar,Engine,1,60,Top speed 56 to 60 km/h
+BumperCar_Engine_2,BumperCar,Engine,2,130,Boost speed 68 to 78 km/h
+BumperCar_Engine_3,BumperCar,Engine,3,200,Boost lasts 2 to 2.6 seconds
+BumperCar_Engine_4,BumperCar,Engine,4,280,Top speed 60 to 64 km/h
+BumperCar_Engine_5,BumperCar,Engine,5,370,Boost speed 78 to 87 km/h
+BumperCar_Engine_6,BumperCar,Engine,6,470,Boost lasts 2.6 to 3.2 seconds
+BumperCar_Engine_7,BumperCar,Engine,7,580,Top speed 64 to 68 km/h
+BumperCar_Engine_8,BumperCar,Engine,8,700,Picks up speed 15% faster
+BumperCar_Engine_9,BumperCar,Engine,9,840,Boost lasts 3.2 to 3.8 seconds
+BumperCar_Engine_10,BumperCar,Engine,10,1000,A bit more of everything. Top speed 68 to 71 km/h
+BumperCar_Suspension_1,BumperCar,Suspension,1,40,Bounces less and grips sooner after a landing
+BumperCar_Suspension_2,BumperCar,Suspension,2,80,Tricks and jumps fill 14% more boost
+BumperCar_Suspension_3,BumperCar,Suspension,3,120,Bounces less and grips sooner after a landing
+BumperCar_Suspension_4,BumperCar,Suspension,4,170,Tricks and jumps fill 12% more boost
+BumperCar_Suspension_5,BumperCar,Suspension,5,220,Bounces less and grips sooner after a landing
+BumperCar_Suspension_6,BumperCar,Suspension,6,280,Tricks and jumps fill 11% more boost
+BumperCar_Suspension_7,BumperCar,Suspension,7,350,Bounces less and grips sooner after a landing
+BumperCar_Suspension_8,BumperCar,Suspension,8,420,Jumps go 7% higher and farther
+BumperCar_Suspension_9,BumperCar,Suspension,9,500,Tricks and jumps fill 15% more boost
+BumperCar_Suspension_10,BumperCar,Suspension,10,600,Jumps go 7% higher and farther
+BumperCar_Tires_1,BumperCar,Tires,1,40,Faster and more grip off the roads
+BumperCar_Tires_2,BumperCar,Tires,2,80,Drifting fills 18% more boost
+BumperCar_Tires_3,BumperCar,Tires,3,120,Drifting fills 17% more boost
+BumperCar_Tires_4,BumperCar,Tires,4,170,Faster and more grip off the roads
+BumperCar_Tires_5,BumperCar,Tires,5,220,Drifting fills 13% more boost
+BumperCar_Tires_6,BumperCar,Tires,6,280,Faster and more grip off the roads
+BumperCar_Tires_7,BumperCar,Tires,7,350,Faster and more grip off the roads
+BumperCar_Tires_8,BumperCar,Tires,8,420,Brakes 14% harder
+BumperCar_Tires_9,BumperCar,Tires,9,500,Drifting fills 15% more boost
+BumperCar_Tires_10,BumperCar,Tires,10,600,Corners with 9% more grip
+BumperCar_Armor_1,BumperCar,Armor,1,60,Car health 110 to 117
+BumperCar_Armor_2,BumperCar,Armor,2,130,Ramming hurts 38% more
+BumperCar_Armor_3,BumperCar,Armor,3,200,Repairs take 5.2 to 4.5 seconds
+BumperCar_Armor_4,BumperCar,Armor,4,280,Car health 117 to 124
+BumperCar_Armor_5,BumperCar,Armor,5,370,Ramming hurts 27% more
+BumperCar_Armor_6,BumperCar,Armor,6,470,Repairs take 4.5 to 3.8 seconds
+BumperCar_Armor_7,BumperCar,Armor,7,580,Car health 124 to 132
+BumperCar_Armor_8,BumperCar,Armor,8,700,Car health 132 to 148
+BumperCar_Armor_9,BumperCar,Armor,9,840,Ramming hurts 29% more
+BumperCar_Armor_10,BumperCar,Armor,10,1000,Car health 148 to 163
+SwanBoat_Engine_1,SwanBoat,Engine,1,60,Top speed 56 to 60 km/h
+SwanBoat_Engine_2,SwanBoat,Engine,2,130,Boost speed 72 to 82 km/h
+SwanBoat_Engine_3,SwanBoat,Engine,3,200,Boost lasts 2.4 to 3.1 seconds
+SwanBoat_Engine_4,SwanBoat,Engine,4,280,Top speed 60 to 64 km/h
+SwanBoat_Engine_5,SwanBoat,Engine,5,370,Boost speed 82 to 91 km/h
+SwanBoat_Engine_6,SwanBoat,Engine,6,470,Boost lasts 3.1 to 3.8 seconds
+SwanBoat_Engine_7,SwanBoat,Engine,7,580,Top speed 64 to 68 km/h
+SwanBoat_Engine_8,SwanBoat,Engine,8,700,Picks up speed 15% faster
+SwanBoat_Engine_9,SwanBoat,Engine,9,840,Boost lasts 3.8 to 4.6 seconds
+SwanBoat_Engine_10,SwanBoat,Engine,10,1000,A bit more of everything. Top speed 68 to 71 km/h
+SwanBoat_Suspension_1,SwanBoat,Suspension,1,40,Bounces less and grips sooner after a landing
+SwanBoat_Suspension_2,SwanBoat,Suspension,2,80,Tricks and jumps fill 15% more boost
+SwanBoat_Suspension_3,SwanBoat,Suspension,3,120,Bounces less and grips sooner after a landing
+SwanBoat_Suspension_4,SwanBoat,Suspension,4,170,Tricks and jumps fill 12% more boost
+SwanBoat_Suspension_5,SwanBoat,Suspension,5,220,Bounces less and grips sooner after a landing
+SwanBoat_Suspension_6,SwanBoat,Suspension,6,280,Tricks and jumps fill 11% more boost
+SwanBoat_Suspension_7,SwanBoat,Suspension,7,350,Bounces less and grips sooner after a landing
+SwanBoat_Suspension_8,SwanBoat,Suspension,8,420,Jumps go 7% higher and farther
+SwanBoat_Suspension_9,SwanBoat,Suspension,9,500,Tricks and jumps fill 15% more boost
+SwanBoat_Suspension_10,SwanBoat,Suspension,10,600,Jumps go 7% higher and farther
+SwanBoat_Tires_1,SwanBoat,Tires,1,40,Faster and more grip off the roads
+SwanBoat_Tires_2,SwanBoat,Tires,2,80,Drifting fills 19% more boost
+SwanBoat_Tires_3,SwanBoat,Tires,3,120,Drifting fills 15% more boost
+SwanBoat_Tires_4,SwanBoat,Tires,4,170,Faster and more grip off the roads
+SwanBoat_Tires_5,SwanBoat,Tires,5,220,Drifting fills 14% more boost
+SwanBoat_Tires_6,SwanBoat,Tires,6,280,Faster and more grip off the roads
+SwanBoat_Tires_7,SwanBoat,Tires,7,350,Faster and more grip off the roads
+SwanBoat_Tires_8,SwanBoat,Tires,8,420,Brakes 14% harder
+SwanBoat_Tires_9,SwanBoat,Tires,9,500,Drifting fills 15% more boost
+SwanBoat_Tires_10,SwanBoat,Tires,10,600,Corners with 10% more grip
+SwanBoat_Armor_1,SwanBoat,Armor,1,60,Car health 95 to 101
+SwanBoat_Armor_2,SwanBoat,Armor,2,130,Ramming hurts 38% more
+SwanBoat_Armor_3,SwanBoat,Armor,3,200,Repairs take 5.6 to 4.8 seconds
+SwanBoat_Armor_4,SwanBoat,Armor,4,280,Car health 101 to 107
+SwanBoat_Armor_5,SwanBoat,Armor,5,370,Ramming hurts 27% more
+SwanBoat_Armor_6,SwanBoat,Armor,6,470,Repairs take 4.8 to 4.1 seconds
+SwanBoat_Armor_7,SwanBoat,Armor,7,580,Car health 107 to 114
+SwanBoat_Armor_8,SwanBoat,Armor,8,700,Car health 114 to 128
+SwanBoat_Armor_9,SwanBoat,Armor,9,840,Ramming hurts 29% more
+SwanBoat_Armor_10,SwanBoat,Armor,10,1000,Car health 128 to 141
+Dragster_Engine_1,Dragster,Engine,1,60,Top speed 77 to 83 km/h
+Dragster_Engine_2,Dragster,Engine,2,130,Boost speed 94 to 106 km/h
+Dragster_Engine_3,Dragster,Engine,3,200,Boost lasts 1.6 to 2.1 seconds
+Dragster_Engine_4,Dragster,Engine,4,280,Top speed 83 to 89 km/h
+Dragster_Engine_5,Dragster,Engine,5,370,Boost speed 106 to 119 km/h
+Dragster_Engine_6,Dragster,Engine,6,470,Boost lasts 2.1 to 2.6 seconds
+Dragster_Engine_7,Dragster,Engine,7,580,Top speed 89 to 94 km/h
+Dragster_Engine_8,Dragster,Engine,8,700,Picks up speed 15% faster
+Dragster_Engine_9,Dragster,Engine,9,840,Boost lasts 2.6 to 3 seconds
+Dragster_Engine_10,Dragster,Engine,10,1000,A bit more of everything. Top speed 94 to 99 km/h
+Dragster_Suspension_1,Dragster,Suspension,1,40,Bounces less and grips sooner after a landing
+Dragster_Suspension_2,Dragster,Suspension,2,80,Tricks and jumps fill 14% more boost
+Dragster_Suspension_3,Dragster,Suspension,3,120,Bounces less and grips sooner after a landing
+Dragster_Suspension_4,Dragster,Suspension,4,170,Tricks and jumps fill 13% more boost
+Dragster_Suspension_5,Dragster,Suspension,5,220,Bounces less and grips sooner after a landing
+Dragster_Suspension_6,Dragster,Suspension,6,280,Tricks and jumps fill 11% more boost
+Dragster_Suspension_7,Dragster,Suspension,7,350,Bounces less and grips sooner after a landing
+Dragster_Suspension_8,Dragster,Suspension,8,420,Jumps go 7% higher and farther
+Dragster_Suspension_9,Dragster,Suspension,9,500,Tricks and jumps fill 15% more boost
+Dragster_Suspension_10,Dragster,Suspension,10,600,Jumps go 8% higher and farther
+Dragster_Tires_1,Dragster,Tires,1,40,Faster and more grip off the roads
+Dragster_Tires_2,Dragster,Tires,2,80,Drifting fills 18% more boost
+Dragster_Tires_3,Dragster,Tires,3,120,Drifting fills 17% more boost
+Dragster_Tires_4,Dragster,Tires,4,170,Faster and more grip off the roads
+Dragster_Tires_5,Dragster,Tires,5,220,Drifting fills 13% more boost
+Dragster_Tires_6,Dragster,Tires,6,280,Faster and more grip off the roads
+Dragster_Tires_7,Dragster,Tires,7,350,Faster and more grip off the roads
+Dragster_Tires_8,Dragster,Tires,8,420,Brakes 14% harder
+Dragster_Tires_9,Dragster,Tires,9,500,Drifting fills 15% more boost
+Dragster_Tires_10,Dragster,Tires,10,600,Corners with 10% more grip
+Dragster_Armor_1,Dragster,Armor,1,60,Car health 70 to 75
+Dragster_Armor_2,Dragster,Armor,2,130,Ramming hurts 38% more
+Dragster_Armor_3,Dragster,Armor,3,200,Repairs take 4.8 to 4.2 seconds
+Dragster_Armor_4,Dragster,Armor,4,280,Car health 75 to 79
+Dragster_Armor_5,Dragster,Armor,5,370,Ramming hurts 27% more
+Dragster_Armor_6,Dragster,Armor,6,470,Repairs take 4.2 to 3.5 seconds
+Dragster_Armor_7,Dragster,Armor,7,580,Car health 79 to 84
+Dragster_Armor_8,Dragster,Armor,8,700,Car health 84 to 94
+Dragster_Armor_9,Dragster,Armor,9,840,Ramming hurts 29% more
+Dragster_Armor_10,Dragster,Armor,10,1000,Car health 94 to 104
+StretchLimo_Engine_1,StretchLimo,Engine,1,60,Top speed 59 to 64 km/h
+StretchLimo_Engine_2,StretchLimo,Engine,2,130,Boost speed 74 to 84 km/h
+StretchLimo_Engine_3,StretchLimo,Engine,3,200,Boost lasts 2.4 to 3.1 seconds
+StretchLimo_Engine_4,StretchLimo,Engine,4,280,Top speed 64 to 68 km/h
+StretchLimo_Engine_5,StretchLimo,Engine,5,370,Boost speed 84 to 94 km/h
+StretchLimo_Engine_6,StretchLimo,Engine,6,470,Boost lasts 3.1 to 3.8 seconds
+StretchLimo_Engine_7,StretchLimo,Engine,7,580,Top speed 68 to 72 km/h
+StretchLimo_Engine_8,StretchLimo,Engine,8,700,Picks up speed 15% faster
+StretchLimo_Engine_9,StretchLimo,Engine,9,840,Boost lasts 3.8 to 4.6 seconds
+StretchLimo_Engine_10,StretchLimo,Engine,10,1000,A bit more of everything. Top speed 72 to 76 km/h
+StretchLimo_Suspension_1,StretchLimo,Suspension,1,40,Bounces less and grips sooner after a landing
+StretchLimo_Suspension_2,StretchLimo,Suspension,2,80,Tricks and jumps fill 14% more boost
+StretchLimo_Suspension_3,StretchLimo,Suspension,3,120,Bounces less and grips sooner after a landing
+StretchLimo_Suspension_4,StretchLimo,Suspension,4,170,Tricks and jumps fill 12% more boost
+StretchLimo_Suspension_5,StretchLimo,Suspension,5,220,Bounces less and grips sooner after a landing
+StretchLimo_Suspension_6,StretchLimo,Suspension,6,280,Tricks and jumps fill 11% more boost
+StretchLimo_Suspension_7,StretchLimo,Suspension,7,350,Bounces less and grips sooner after a landing
+StretchLimo_Suspension_8,StretchLimo,Suspension,8,420,Jumps go 7% higher and farther
+StretchLimo_Suspension_9,StretchLimo,Suspension,9,500,Tricks and jumps fill 15% more boost
+StretchLimo_Suspension_10,StretchLimo,Suspension,10,600,Jumps go 8% higher and farther
+StretchLimo_Tires_1,StretchLimo,Tires,1,40,Faster and more grip off the roads
+StretchLimo_Tires_2,StretchLimo,Tires,2,80,Drifting fills 19% more boost
+StretchLimo_Tires_3,StretchLimo,Tires,3,120,Drifting fills 16% more boost
+StretchLimo_Tires_4,StretchLimo,Tires,4,170,Faster and more grip off the roads
+StretchLimo_Tires_5,StretchLimo,Tires,5,220,Drifting fills 14% more boost
+StretchLimo_Tires_6,StretchLimo,Tires,6,280,Faster and more grip off the roads
+StretchLimo_Tires_7,StretchLimo,Tires,7,350,Faster and more grip off the roads
+StretchLimo_Tires_8,StretchLimo,Tires,8,420,Brakes 15% harder
+StretchLimo_Tires_9,StretchLimo,Tires,9,500,Drifting fills 15% more boost
+StretchLimo_Tires_10,StretchLimo,Tires,10,600,Corners with 9% more grip
+StretchLimo_Armor_1,StretchLimo,Armor,1,60,Car health 125 to 133
+StretchLimo_Armor_2,StretchLimo,Armor,2,130,Ramming hurts 38% more
+StretchLimo_Armor_3,StretchLimo,Armor,3,200,Repairs take 7 to 6 seconds
+StretchLimo_Armor_4,StretchLimo,Armor,4,280,Car health 133 to 141
+StretchLimo_Armor_5,StretchLimo,Armor,5,370,Ramming hurts 27% more
+StretchLimo_Armor_6,StretchLimo,Armor,6,470,Repairs take 6 to 5.1 seconds
+StretchLimo_Armor_7,StretchLimo,Armor,7,580,Car health 141 to 150
+StretchLimo_Armor_8,StretchLimo,Armor,8,700,Car health 150 to 168
+StretchLimo_Armor_9,StretchLimo,Armor,9,840,Ramming hurts 28% more
+StretchLimo_Armor_10,StretchLimo,Armor,10,1000,Car health 168 to 185

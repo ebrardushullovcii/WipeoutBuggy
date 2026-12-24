@@ -1,0 +1,81 @@
+# A round that waits
+
+A round takes about 20 minutes. Until now, leaving it ended it. With this, the round is saved between waves, and the title offers "Continue".
+
+It's hooked in on the branch `next`.
+
+**How it was checked:** outside Unreal. The real code of the round, towers, building rules, merged towers, endless mode, loot, garage and menus ran with the real tables and the real ground of all three maps, on hand-written stand-ins for the engine, the crowd, the weapons in action and the drawing. Thirty random rounds on each map, full of towers in free places, on slopes and bases, merged, knocked out, sold and moved, came back the same after the game was closed and started again. All three maps go on with their own 15 waves.
+
+The part about towers below was written after the first real build of `next`, so Unreal hasn't compiled that yet, and nobody has looked at it on a screen.
+
+## How it works
+
+- **Saved:** map, difficulty, wave, tank, XP, the four picked towers, every tower with place, tiers, bar and health, weapons and effects with their levels, car and driver, garage levels from the start of the round, the car's health, chests, stars on the ground, a chest that is open with the same three signs, and the numbers for the end of the round. Endless rounds too.
+- **When:** as soon as a wave is cleared, whenever the world stops or goes on between waves (building, pausing, picking), and right before the next wave. The first save comes after wave 1. With [nonstop waves](nonstop-waves.md) a wave can be cleared while a few surfers are left. They aren't saved.
+- **In the middle of a wave** nothing is saved. Whoever leaves there starts that wave again, and the question before leaving says so. This also means that quitting right before a loss replays the wave. Closing that hole would mean throwing away the round of everybody whose game crashes.
+- **One round.** A new round asks first if another one waits, and then pays the garage points for the waves it cleared.
+- **Gone** when the round is won or lost, with "Start over", with a restart from F1 and with a fresh start. A copy of an old file that turns up again doesn't count, because the number of finished rounds doesn't fit any more.
+- **Points:** "Save and leave" pays nothing yet. The round pays once, when it ends or when another one takes its place.
+- **The file** is `Round.json` beside `Profile.json`, with the same copies and the same care for broken files. Writing it happens a few times per wave, never while you fight.
+- **After an update** that no longer has the round's map, car or waves, the title says so and pays its points. A tower whose square is gone gives its XP back. So do upgrades that aren't allowed any more. A tower whose kind is gone is lost, because nobody knows what it cost.
+
+**For reports and pictures** the same format can also hold the middle of a wave, see [moments.md](moments.md). Those files never touch the player's own round.
+
+## How towers come back
+
+| What | How |
+|---|---|
+| On one of the map's squares | On the same square, found by its place first and by its number after that, because squares can be numbered anew |
+| Anywhere else | Exactly where it stood, with its direction and the height of its base |
+| Kicker's ramp and the lifeguard post | They look around before they decide how to stand. What stands around them may have changed since, so their direction and height are saved too |
+| Merged towers | The two inside are saved, and which one was first, because that decides which way the merged one looks. Then they merge again. A wide base is measured again on the ground |
+| Both paths past tier 2, in endless | Both, and which one the tower looks like. What F1 says about both paths doesn't matter for towers that stand already |
+| Knocked out, health, XP bar, free upgrade | As they were |
+| Clamantha's vault, Whistler's rescue | The XP in it, and the wave from which he rescues again |
+| What a merge cost and a coupon saved | Counts when the tower is sold |
+
+**The finds** give what they have to give once per round: the duck, the castle, the leap, the fishing and the wheel. What was won and not handed out yet comes back, and so do the wheel's blessing and curse.
+
+A map's own list of waves comes back too: the save has the name of the list, and the map says which one that is there.
+
+**Not saved:** the undo of the last swap and which reactions you have seen in endless, and free places where a tower was sold.
+
+## The files
+
+| File | What's in it |
+|---|---|
+| `Game/Source/WipeoutBuggy/RoundSave.h`, `RoundSave.cpp` | What's saved, when, and putting it back |
+| `Game/Source/WipeoutBuggy/MenuContinue.cpp` | "Continue", "New round", "Save and leave", and the F1 page "Saved round" |
+| `docs/round-save/hooks.patch` | The lines in existing files. They're in `next`, so this is only for looking them up |
+
+`#define WB_ROUND_SAVE 1` in `RoundGame.h` switches it all on.
+
+**New things in a round** have to be added to `FRoundSave::Picture` and `FRoundSave::Load`, one line each. The F1 line "Save, load and compare" finds what `Picture` knows, and looks at the towers themselves: place, direction, base, tiers, look, and whether they're knocked out.
+
+## What to test
+
+`.\Test-Menus.ps1 -Tests continue,tour` goes through most of it by itself. `continue` also runs when you start it without `-Tests`.
+
+By hand, with F1, page "Saved round":
+
+1. Start a round. "Something to save" jumps to wave 4 with four towers, weapons, a chest and some damage.
+2. "Save, load and compare" should say "All of it came back". Look at the towers: same places, same shapes, one knocked out.
+3. Pause, "Save and leave". The title says "Continue" with map and wave. Close the game, start it, press Enter: you're back before wave 4.
+4. Start the wave, close the game in the middle of it, start it again: the wave begins from the start.
+5. Leave once more and pick "New round". After the towers page it asks, and then the points of the old round are in the garage.
+6. Lose a round. "Continue" is gone, also after starting the game again.
+7. Win, stay for endless, clear a wave, leave, continue.
+8. Open a chest between two waves and leave: the same three signs are there again.
+9. "The same with a merged tower on a slope…" builds the towers that are hardest to bring back and says which ones found room. Once in a normal round and once in endless: remember which way they look, then "Save, load and compare".
+10. With a merged tower on a slope, pause and "Start over". The game goes on, and the tower is gone.
+11. Look at the title at 1280×720 and 1920×1080: five rows of planks, nothing under the "Honk" key, and the words on "Continue" fit.
+
+| F1 line | What it does |
+|---|---|
+| Rounds can wait | On from the start. Off: leaving and closing pay right away, as before |
+| Save now | Shows what's saved and how long the last writing took |
+| Something to save | Wave 4 with towers, weapons, a chest and damage |
+| The same with a merged tower on a slope, a ramp, and long paths in endless | Builds them wherever there's room around the tank, and says what it built |
+| Save, load and compare | Names everything that came back different |
+| Save and leave, Continue | The same as in the menus |
+| Throw the saved round away | Without points |

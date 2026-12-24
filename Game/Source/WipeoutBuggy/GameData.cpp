@@ -1,6 +1,8 @@
 #include "GameData.h"
 #include "CarModels.h"
+#include "MergedTowers.h"
 #include "BuggyTuning.h"
+#include "Finds.h"
 #include "HAL/FileManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -84,12 +86,18 @@ bool FGameData::Reload()
 
 bool FGameData::Load(const FString& From)
 {
-	for (const TCHAR* Name : { TEXT("rules"), TEXT("difficulties"), TEXT("waves"), TEXT("wave_scaling"), TEXT("enemies"), TEXT("water_tank"), TEXT("cars"),
-		TEXT("towers"), TEXT("tower_upgrades"), TEXT("tower_stats"), TEXT("tower_bars"), TEXT("weapons"), TEXT("weapon_levels"), TEXT("effects"), TEXT("super_weapons"), TEXT("loot"), TEXT("map_loot_spots"), TEXT("maps"), TEXT("map_roads"),
-		TEXT("map_road_points"), TEXT("map_sites"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("garage_upgrades"), TEXT("drivers"), TEXT("unlocks"), TEXT("endless_waves"), TEXT("car_extras"), TEXT("boss_moves") })
+	for (const TCHAR* Name : { TEXT("rules"), TEXT("endless"), TEXT("reactions"), TEXT("leaves"), TEXT("difficulties"), TEXT("waves"), TEXT("wave_scaling"), TEXT("enemies"), TEXT("water_tank"), TEXT("cars"),
+		TEXT("towers"), TEXT("tower_upgrades"), TEXT("tower_stats"), TEXT("tower_bars"), TEXT("handbags"), TEXT("weapons"), TEXT("weapon_levels"), TEXT("effects"), TEXT("super_weapons"), TEXT("weapon_evolutions"), TEXT("weapon_evolution_stats"), TEXT("loot"), TEXT("map_loot_spots"), TEXT("maps"), TEXT("map_roads"),
+		TEXT("map_road_points"), TEXT("map_sites"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("garage_upgrades"), TEXT("drivers"), TEXT("unlocks"), TEXT("endless_waves"), TEXT("car_extras"), TEXT("items"), TEXT("merged_towers"), TEXT("merged_looks"), TEXT("boss_tips"), TEXT("boss_moves"), TEXT("enemy_moves"),
+		TEXT("finds"), TEXT("wheel_fields"), TEXT("find_spots"), TEXT("duck_places"), TEXT("secret_towers"), TEXT("secret_cars"), TEXT("surprises"), TEXT("tank_hats") })
 	{
 		TArray<FString> Lines;
-		if (!FFileHelper::LoadFileToStringArray(Lines, *(From / Name + TEXT(".csv"))) || Lines.Num() < 2) { UE_LOG(LogTemp, Error, TEXT("Game data: %s.csv is missing or empty"), Name); return false; }
+		if (!FFileHelper::LoadFileToStringArray(Lines, *(From / Name + TEXT(".csv"))) || Lines.Num() < 2)
+		{
+			if (FString(Name) == TEXT("enemy_moves")) continue; // without it, the enemies with a job of their own are ordinary surfers
+			UE_LOG(LogTemp, Error, TEXT("Game data: %s.csv is missing or empty"), Name);
+			return false;
+		}
 		FDataTableFile& T = Files.Add(Name);
 		const TArray<FString> Head = Split(Lines[0]);
 		for (int32 i = 0; i < Head.Num(); ++i) T.Columns.Add(FName(*Head[i].TrimStartAndEnd()), i);
@@ -104,6 +112,8 @@ bool FGameData::Load(const FString& From)
 	// Rows point at their file's columns, which have settled now.
 	for (TPair<FName, FDataTableFile>& F : Files) for (FDataRow& R : F.Value.Rows) R.Columns = &F.Value.Columns;
 
+	Rules.Reset(); // read once, because the crowd asks for them hundreds of times a frame
+	if (const FDataTableFile* T = Files.Find("rules")) for (const FDataRow& R : T->Rows) Rules.Add(FName(*R.Cells[0]), R.Num("Value"));
 	for (const FDataRow& R : Files["enemies"].Rows)
 	{
 		FEnemyInfo E;
@@ -112,7 +122,7 @@ bool FGameData::Load(const FString& From)
 		E.AttackSeconds = R.Num("AttackSeconds"); E.AttackRange = R.Num("AttackRange"); E.TowerAttackChance = R.Num("TowerAttackChance"); E.TurnsOnCarChance = R.Num("TurnsOnCarChance");
 		E.PushTaken = R.Num("PushTaken"); E.SlowTaken = R.Num("SlowTaken"); E.RamSpeedLoss = R.Num("RamSpeedLoss"); E.RamHurtsCar = R.Num("RamHurtsCar");
 		E.KillXp = R.Num("KillXp"); E.DropChance = R.Num("DropChance"); E.DropXp = R.Num("DropXp"); E.TowerXp = R.Num("TowerXp");
-		E.bFlies = R.Flag("Flies"); E.bBoss = R.Text("Kind") == TEXT("Boss"); E.bHuntsCar = R.Text("FirstTarget") == TEXT("Car");
+		E.TowerAggro = R.Num("TowerAggroM"); E.bRoams = R.Flag("Roams"); E.bFlies = R.Flag("Flies"); E.bBoss = R.Text("Kind") == TEXT("Boss"); E.bHuntsCar = R.Text("FirstTarget") == TEXT("Car");
 		E.ChestChance = R.Num("ChestChance"); E.bCrushed = R.Flag("GiantModeCrushes");
 		if (R.Text("BurstInto") != TEXT("None")) { E.BurstInto = R.Name("BurstInto"); E.BurstCount = R.Int("BurstCount"); }
 		Enemies.Add(E.Name, E);
@@ -139,17 +149,24 @@ bool FGameData::Load(const FString& From)
 		FWeaponLevelInfo L;
 		L.Level = R.Int("Level"); L.Count = R.Int("Count"); L.Damage = R.Num("Damage"); L.Interval = R.Num("Interval"); L.Radius = R.Num("Radius"); L.Reach = R.Num("Reach");
 		L.Arc = R.Num("ArcDegrees"); L.Push = R.Num("Push"); L.Seconds = R.Num("Seconds"); L.Slow = R.Num("Slow"); L.StopSeconds = R.Num("StopSeconds");
-		L.Bounces = R.Int("Bounces"); L.Grow = R.Num("GrowPerHit"); L.New = R.Text("NewAtThisLevel");
+		L.Bounces = R.Int("Bounces"); L.Grow = R.Num("GrowPerHit"); if (const float Z = R.Num("Size"); Z > 0.f) L.Size = Z; L.New = R.Text("NewAtThisLevel");
 		TArray<FWeaponLevelInfo>& All = WeaponLevels.FindOrAdd(R.Name("Weapon"));
 		if (All.Num() < L.Level) All.SetNum(L.Level);
 		All[L.Level - 1] = L;
 	}
 	for (const FDataRow& R : Files["water_tank"].Rows) TankLooks.Add({ R.Int("LookState"), R.Num("FromHealthShare") });
 	TankLooks.Sort([](const auto& A, const auto& B) { return A.Value > B.Value; });
+	MergedTowers::AddTo(Files["merged_towers"], Towers); // after the towers they are made of
+	AFinds::AddData(Files, Towers);
 	return Enemies.Num() && Towers.Num() && Difficulties.Num() && Files["cars"].Rows.Num() && WeaponLevels.Num();
 }
 
-float FGameData::Rule(FName Name) const { return Files.Contains("rules") ? Files["rules"].Get(Name).Num("Value") : 0.f; }
+float FGameData::Rule(FName Name) const
+{
+	if (const float* V = Rules.Find(Name)) return *V;
+	if (Files.Num()) UE_LOG(LogTemp, Error, TEXT("Game data: no rule named %s"), *Name.ToString());
+	return 0.f;
+}
 
 const FDataTableFile& FGameData::Table(FName Name) const
 {
@@ -239,7 +256,7 @@ FWaveInfo FGameData::EndlessWave(const TArray<FWaveInfo>& Usual, int32 Extra, FN
 	W.RoadsOpen = Last.RoadsOpen; W.StartingWeaponLevel = Last.StartingWeaponLevel; W.Chests = FMath::Max(W.Chests, Last.Chests);
 	W.HealthMultiplier = Last.HealthMultiplier * FMath::Pow(Rule("EndlessHealthGrowth"), Extra);
 	W.DamageMultiplier = Last.DamageMultiplier * FMath::Pow(Rule("EndlessDamageGrowth"), Extra);
-	W.Theme = Step.Text("What");
+	if (At != INDEX_NONE) W.Theme = Step.Text("What"); // otherwise it would announce somebody who isn't in it
 	bool bBossWave = false;
 	for (FWaveGroup& G : W.Groups) { if (Enemy(G.Enemy).bBoss) bBossWave = true; else G.Count = FMath::RoundToInt(G.Count * FMath::Pow(Rule("EndlessCountGrowth"), Extra)); }
 	if (const FDataRow* Place = Table("maps").Find(MapName); Place && bBossWave && Extra >= Rule("EndlessBothBossesFrom")) W.Groups.Add({ Place->Name("MidBoss"), 1, 1, 0, 20.f, 1.f });

@@ -16,7 +16,7 @@ if path.startswith(SUPER):
     swap(*{'package.py': (("os.path.join(ROOT,'source','tidy.py')", repr(os.path.join(SUPER, 'tidy.py'))), ("'news2') if k in REG", "'eyevamp','eyegerm','eyebig') if k in REG"), ('*4096', '*2048'),
                           ("\nfull=[o for c in DEL", "\n_thin=lighter\ndef lighter(o,n,share):h=globals().get('HAND',{}).get(o.name);return h(o,n) if h else _thin(o,n,share)\nfull=[o for c in DEL")),
            'verify.py': (("ONCE=('Appear',", "ONCE=('_Land','_Dry','_Pop','_Strike','_Leap','_Nose','_Melt','_Sneeze','Appear',"), ('render.fps=30', 'render.fps=24')),
-           'shot.py': (("AR=os.path.dirname(ROOT_)", "AR=%r" % ART), ("SS=ROOT_+'/surfer-super.blend'", "SS=AR+'/super-weapons/surfer-super.blend'"), ("AR+'/more-weapons/surfer-actions.blend'):", "AR+'/more-weapons/surfer-actions.blend',ROOT_+'/%s.blend',%s):" % (FILES[SET], LAST))),
+           'shot.py': (("AR=os.path.dirname(ROOT_)", "AR=%r" % ART), ("SS=ROOT_+'/surfer-super.blend'", "SS=AR+'/super-weapons/surfer-super.blend'"), ("ROOT_+'/surfer-dance.blend'", "ROOT_+'/%s.blend',%s" % (FILES[SET], LAST))),
            'film.py': (("R=30//step", "R=24//step"),)}.get(name, ()))
 if os.environ.get('CPU', '1') == '1':      # no graphics card. CPU=0 uses it
     for a, b in (("p.compute_device_type='METAL' if sys.platform=='darwin' else 'OPTIX'", "p.compute_device_type='NONE'"), ("cycles.device='GPU'", "cycles.device='CPU'"), ("'BLENDER_EEVEE'", "'CYCLES'"), ("s.eevee.taa_render_samples=4", "s.cycles.samples=6;s.cycles.use_denoising=True;s.cycles.max_bounces=2")): text = text.replace(a, b)

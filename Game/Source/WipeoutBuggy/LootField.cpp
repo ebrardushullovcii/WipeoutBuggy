@@ -1,4 +1,5 @@
 #include "LootField.h"
+#include "Endless.h"
 #include "MapActors.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -7,10 +8,13 @@
 #include "FxField.h"
 #include "Misc/ScopeExit.h"
 #include "RoundGame.h"
+#include "Surprises.h"
 
 namespace
 {
 	constexpr float FallSeconds = 0.95f, FallFrom = 5200.f, LeaveSeconds = 0.7f;
+	/** Two chests closer than this look like one standing on the other, and you'd open both at once. */
+	constexpr double ChestRoom = 450.;
 	const FLinearColor LootPurple(0.45f, 0.13f, 1.f), LootGold(1.f, 0.7f, 0.12f);
 }
 
@@ -25,7 +29,14 @@ void ALootField::Setup(ARoundGame* InRound)
 	Places.Reset(); Hard.Reset();
 	ON_SCOPE_EXIT
 	{
-		for (const FTransform& P : Places) { const float D = DropAround(P.GetLocation()); Hard.Add(D > 0.6f); UE_LOG(LogTemp, Display, TEXT("Loot spot at %.0f, %.0f, height %.1f: %.0f%% of the ways lead to an edge%s"), P.GetLocation().X / 100, -P.GetLocation().Y / 100, P.GetLocation().Z / 100, D * 100, D > 0.6f ? TEXT(", golden") : TEXT("")); }
+		for (FTransform& P : Places)
+		{
+			const float D = DropAround(P.GetLocation()); Hard.Add(D > 0.6f); UE_LOG(LogTemp, Display, TEXT("Loot spot at %.0f, %.0f, height %.1f: %.0f%% of the ways lead to an edge%s"), P.GetLocation().X / 100, -P.GetLocation().Y / 100, P.GetLocation().Z / 100, D * 100, D > 0.6f ? TEXT(", golden") : TEXT(""));
+			// The markers hang a little over the ground, where the painted chests used to be. A real one stands on it. Those that hang high up on purpose stay there.
+			FHitResult Hit;
+			const FVector At = P.GetLocation();
+			if (GetWorld()->LineTraceSingleByObjectType(Hit, At + FVector(0, 0, 30), At - FVector(0, 0, 200), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(LootSpot), true)) && !Hit.bStartPenetrating) P.SetLocation(Hit.ImpactPoint);
+		}
 	};
 	for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It) if (It->Tags.Num() && It->Tags[0] == "Loot") Places.Add(It->GetActorTransform());
 	if (Places.Num()) return;
@@ -60,7 +71,7 @@ float ALootField::DropAround(const FVector& At) const
 
 void ALootField::Clear()
 {
-	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Picks.Reset();
+	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Merges.Reset(); Picks.Reset();
 	bPicking = false;
 	Opened = Missed = Seen = 0;
 }
@@ -70,7 +81,7 @@ void ALootField::PlanWave(int32 Count)
 	Plan.Reset();
 	const double T = Now();
 	TArray<int32> Free;
-	for (int32 i = 0; i < Places.Num(); ++i) if (!Boxes.ContainsByPredicate([&](const FChest& C) { return FVector::Dist2D(C.At, Places[i].GetLocation()) < 400.; })) Free.Add(i);
+	for (int32 i = 0; i < Places.Num(); ++i) if (!Boxes.ContainsByPredicate([&](const FChest& C) { return FVector::Dist2D(C.At, Places[i].GetLocation()) < ChestRoom; })) Free.Add(i);
 	const int32 N = FMath::RoundToInt(Count * ChestScale);
 	for (int32 i = 0; i < N && Free.Num(); ++i)
 	{
@@ -80,11 +91,39 @@ void ALootField::PlanWave(int32 Count)
 	}
 }
 
-void ALootField::Drop(const FVector& At, bool bJump)
+bool ALootField::IsFree(const FVector& At) const
 {
+	return !Boxes.ContainsByPredicate([&](const FChest& C) { return !C.bLeaving && FVector::Dist2D(C.At, At) < ChestRoom; });
+}
+
+FVector ALootField::Beside(const FVector& At) const
+{
+	if (IsFree(At)) return At;
+	// First at about the same height, so a chest stays on its roof. If there's no such place, anywhere near.
+	for (const double Step : { 150., 1e9 })
+		for (int32 i = 0; i < 48; ++i)
+		{
+			const double A = i * PI / 8., R = ChestRoom * (1.05 + i / 16);
+			FVector P(At.X + FMath::Cos(A) * R, At.Y + FMath::Sin(A) * R, At.Z);
+			P.Z = Round->Arms()->Floor(FVector2f(P.X, P.Y), At.Z, true);
+			if (FMath::Abs(P.Z - At.Z) < Step && IsFree(P)) return P;
+		}
+	return At;
+}
+
+float ALootField::Closest() const
+{
+	double Best = 1e12;
+	for (int32 i = 0; i < Boxes.Num(); ++i) for (int32 k = 0; k < i; ++k) Best = FMath::Min(Best, FVector::DistSquared2D(Boxes[i].At, Boxes[k].At));
+	return Boxes.Num() > 1 ? float(FMath::Sqrt(Best) / 100.) : 0.f;
+}
+
+void ALootField::Drop(const FVector& Where, bool bJump)
+{
+	const FVector At = Beside(Where);
 	FChest C;
-	C.At = At; C.Born = Now(); C.bJump = bJump;
-	const int32 Place = bJump ? Places.IndexOfByPredicate([&](const FTransform& P) { return P.GetLocation().Equals(At, 50.); }) : INDEX_NONE;
+	C.At = At; C.Floor = At.Z; C.Born = Now(); C.bJump = bJump;
+	const int32 Place = bJump ? Places.IndexOfByPredicate([&](const FTransform& P) { return FVector::Dist2D(P.GetLocation(), Where) < 50.; }) : INDEX_NONE;
 	C.bGold = Hard.IsValidIndex(Place) && Hard[Place];
 	C.Stay = StaySeconds > 0.f ? StaySeconds : Round->Rule("ChestSeconds");
 	C.Until = C.Born + FallSeconds + C.Stay;
@@ -103,15 +142,40 @@ void ALootField::DropAhead(bool bGold)
 	Boxes.Last().bGold = bGold;
 }
 
+void ALootField::DropTogether()
+{
+	const ABuggyPawn* Car = Round->Car();
+	if (!Car) return;
+	const FVector P = Car->GetActorLocation() + Car->GetActorForwardVector().GetSafeNormal2D() * 2500.;
+	const FVector At(P.X, P.Y, Round->Arms()->Floor(FVector2f(P.X, P.Y), Car->GetActorLocation().Z));
+	for (int32 i = 0; i < 3; ++i) Drop(At, false);
+}
+
 void ALootField::DropEverywhere() { for (const FTransform& P : Places) Drop(P.GetLocation(), true); }
 float ALootField::SecondsLeft(const FChest& C) const { return FMath::Max(float(C.Until - Now()), 0.f); }
 
 void ALootField::Advance(float Dt)
 {
 	const double T = Now();
-	while (Plan.Num() && T >= Plan[0].At) { const int32 P = Plan[0].Place; Plan.RemoveAt(0); if (Places.IsValidIndex(P)) Drop(Places[P].GetLocation(), true); }
+	while (Plan.Num() && T >= Plan[0].At)
+	{
+		int32 P = Plan[0].Place;
+		Plan.RemoveAt(0);
+		if (!Places.IsValidIndex(P)) continue;
+		if (!IsFree(Places[P].GetLocation()))
+		{
+			// Somebody lost a chest right here since the wave began: another spot takes this one.
+			TArray<int32> Free;
+			for (int32 i = 0; i < Places.Num(); ++i) if (IsFree(Places[i].GetLocation()) && !Plan.ContainsByPredicate([i](const FPlan& N) { return N.Place == i; })) Free.Add(i);
+			if (Free.Num()) P = Free[Dice.RandRange(0, Free.Num() - 1)];
+		}
+		Drop(Places[P].GetLocation(), true);
+	}
 	const ABuggyPawn* Car = Round->Car();
+	const double Water = ADriveMap::WaterAt(GetWorld());
+	for (FChest& B : Boxes) B.At.Z = FMath::Max(B.Floor, Water);
 	if (!Car) return;
+	ASurprises::Watch(Round, Boxes); // one of them may get up and run
 	const FVector C = Car->GetActorLocation();
 	AFxField* Fx = Round->Fx();
 	const FChest* Closest = nullptr; double Best = 1e12;
@@ -160,42 +224,72 @@ void ALootField::Touch(int32 i)
 void ALootField::Open(bool bGold)
 {
 	bOpenGold = bGold;
-	FLoadout& Load = Round->Arms()->Load;
-	Signs = Load.Roll(Dice, bGold ? GoldLuck : 0.f, bGold);
-	if (Signs.IsEmpty())
+	Signs.Reset();
+	// Even with everything full, a merge can still be waiting.
+	Merges = Round->Arms()->Load.CanMerge();
+	if (Decide)
 	{
-		// Nothing left to improve: the chest fixes the car instead.
-		Round->HealCar(25.f);
-		Round->Noise2D("RepairDone");
+		if (Merges.IsEmpty() ? Deal() : Answer(DecideMerge ? DecideMerge(Merges) : Merges[0])) Take(FMath::Clamp(Decide(Signs), 0, Signs.Num() - 1));
+		Signs.Reset();
 		return;
 	}
-	if (Decide) { Take(FMath::Clamp(Decide(Signs), 0, Signs.Num() - 1)); Signs.Reset(); return; }
-	for (const FOffer& O : Signs) for (const FName N : { O.Name, O.LeadsTo }) Round->Arms()->Preload(N);
+	if (Merges.IsEmpty() && !Deal()) return;
+	for (const FName N : Merges) Round->Arms()->Preload(N);
 	bPicking = true;
 	Round->Freeze(true);
 	Round->Noise2D("LootOpen");
 }
 
-FName ALootField::Take(int32 Sign)
+/** Three signs for what the car carries right now. */
+bool ALootField::Deal()
 {
-	if (!Signs.IsValidIndex(Sign)) return NAME_None;
+	Signs = Round->Arms()->Load.Roll(Dice, bOpenGold ? GoldLuck : 0.f, bOpenGold);
+	if (Signs.IsEmpty())
+	{
+		// Nothing left to improve: the chest fixes the car instead.
+		AEndless::FullChest(Round);
+		Round->Noise2D("RepairDone");
+		return false;
+	}
+	if (!Decide) for (const FOffer& O : Signs) for (const FName N : { O.Name, O.LeadsTo }) Round->Arms()->Preload(N);
+	return true;
+}
+
+bool ALootField::Answer(FName Super)
+{
+	const bool bYes = Merges.Contains(Super) && Round->Arms()->Load.Merge(Super);
+	Merges.Reset();
+	if (bYes)
+	{
+		Picks.Add(FString::Printf(TEXT("%d merged %s"), Round->Wave(), *Super.ToString()));
+		Round->Arms()->Welcome(Super);
+		const FWeaponInfo* Info = Round->Arms()->Load.Weapon(Super);
+		Round->GiveSticker(Super, Info ? Info->DisplayName : Super.ToString());
+	}
+	return Deal();
+}
+
+void ALootField::Take(int32 Sign)
+{
+	if (!Signs.IsValidIndex(Sign)) return;
 	const FOffer O = Signs[Sign];
-	const FName Made = Round->Arms()->Load.Take(O);
-	Picks.Add(FString::Printf(TEXT("%d %s %d%s"), Round->Wave(), *O.Name.ToString(), O.To, Made.IsNone() ? TEXT("") : *(TEXT(" -> ") + Made.ToString())));
-	if (O.bEffect && Made.IsNone()) Round->Arms()->Refresh(); else Round->Arms()->Welcome(Made.IsNone() ? O.Name : Made);
-	return Made;
+	Round->Arms()->Load.Take(O);
+	Picks.Add(FString::Printf(TEXT("%d %s %d%s"), Round->Wave(), *O.Name.ToString(), O.To, O.bEvolves ? *(TEXT(" evolves ") + O.Evolves.ToString()) : TEXT("")));
+	if (O.bEffect) Round->Arms()->Refresh(); else Round->Arms()->Welcome(O.Name);
 }
 
 void ALootField::Close()
 {
 	if (!bPicking) return;
 	bPicking = false;
-	Signs.Reset();
+	Signs.Reset(); Merges.Reset();
 	Round->Freeze(false);
+	ASurprises::PickDone(Round); // the chest that ran away gives more than one
 }
 
 void ALootField::Draw(FPropArt& Art, float Dt)
 {
+	if (AEndless* E = AEndless::Of(Round)) E->Draw(Art, Dt);
 	const double T = Now();
 	AFxField* Fx = Round->Fx();
 	for (FChest& B : Boxes)

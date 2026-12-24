@@ -2,8 +2,11 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "GameSettings.h"
+#include "Items.h"
+#include "KickerAct.h"
 #include "Components/AudioComponent.h"
 #include "Crowd.h"
+#include "Finds.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
@@ -13,6 +16,7 @@
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWave.h"
 #include "TankActor.h"
+#include "WeaponMerge.h"
 
 namespace
 {
@@ -31,6 +35,69 @@ namespace
 			{ "Snowmen", { { TEXT("freezer_snowball_throw") } } }, { "SnowballHit", { { TEXT("freezer_snowball_hit") } } }, { "IceAge", { { TEXT("freezer_ice_age") } } },
 			{ "FanGust", { { TEXT("fan_gust") } } }, { "FanLift", { { TEXT("fan_lift"), .4f } } }, { "FanTornado", { { TEXT("fan_tornado_start") } } }, { "FanCategory6", { { TEXT("fan_category6") } } }, { "FanBoost", { { TEXT("fan_boost") } } }, { "FanLaunch", { { TEXT("fan_launch") } } }, { "FanCircus", { { TEXT("fan_circus_start") } } },
 			{ "Lightning", { { TEXT("bolt_zap") } } }, { "LightningBig", { { TEXT("bolt_big") } } }, { "LightningCloud", { { TEXT("bolt_cloud") } } }, { "BigBang", { { TEXT("bolt_big_bang") } } }, { "Battery", { { TEXT("bolt_battery_fire") } } }, { "BoltCharge", { { TEXT("bolt_charge_car") } } },
+			// ---- Big Phony, the decoy, and Nana's Handbag
+			{ "DecoyWave", { { TEXT("decoy_wave") } } }, { "DecoyThrow", { { TEXT("decoy_throw") } } }, { "DecoyTomato", { { TEXT("decoy_tomato") } } }, { "DecoySweat", { { TEXT("decoy_sweat") } } },
+			{ "DecoyPunch", { { TEXT("decoy_punch") } } }, { "DecoyTopple", { { TEXT("decoy_topple") } } }, { "DecoyFlash", { { TEXT("decoy_flash") } } }, { "DecoyPremiere", { { TEXT("decoy_premiere") } } },
+			{ "DecoyRocket", { { TEXT("decoy_rocket") } } }, { "DecoyRocketFall", { { TEXT("mortar_fall"), 1.f, 0.7f } } }, { "DecoyRocketLand", { { TEXT("decoy_rocket_land") } } }, { "DecoyFireworks", { { TEXT("decoy_fireworks") } } },
+			{ "DecoyDeath", { { TEXT("decoy_death") } } }, { "DecoyBagTake", { { TEXT("decoy_bag_take") } } }, { "DecoyBagThrow", { { TEXT("decoy_bag_throw") } } }, { "DecoyPurseThrow", { { TEXT("decoy_purse_throw") } } },
+			{ "DecoyBagPunch", { { TEXT("decoy_bag_punch") } } }, { "DecoyBagShop", { { TEXT("decoy_bag_shop") } } },
+			{ "BagFlies", { { TEXT("bag_flies") } } }, { "BagLands", { { TEXT("bag_lands") } } }, { "BagBursts", { { TEXT("bag_bursts") } } }, { "BagPopsOut", { { TEXT("bag_pops_out") } } },
+			{ "BagTeethOut", { { TEXT("bag_teeth_out") } } }, { "BagTeethGone", { { TEXT("bag_teeth_gone") } } },
+			{ "BagLoops", { { TEXT("bag_fight_loop") }, { TEXT("bag_strains_loop") }, { TEXT("bag_teeth_loop") } } },
+			// ---- Kicker, the ramp tower
+			{ "KickerCoach", { { TEXT("ramp_coach") } } }, { "KickerNut", { { TEXT("ramp_shoot") } } }, { "KickerNutLand", { { TEXT("ramp_coconut") } } }, { "KickerLaunch", { { TEXT("ramp_launch") } } }, { "KickerHoop", { { TEXT("ramp_hoop") } } },
+			{ "KickerOoh", { { TEXT("ramp_ooh") } } }, { "KickerTeam", { { TEXT("ramp_team") } } }, { "KickerLand", { { TEXT("ramp_fire_land") } } }, { "KickerScore", { { TEXT("ramp_score") } } }, { "KickerTen", { { TEXT("ramp_perfect") } } }, { "KickerOuch", { { TEXT("ramp_cover_eyes") } } },
+			{ "KickerKick", { { TEXT("ramp_kick") } } }, { "KickerOneTwo", { { TEXT("ramp_one_two") } } }, { "KickerGold", { { TEXT("ramp_golden") } } }, { "KickerOut", { { TEXT("ramp_knocked") } } },
+			// ---- Gurgle, the whirlpool
+			{ "GurgleFlush", { { TEXT("whirlpool_flush") } } }, { "GurgleClose", { { TEXT("whirlpool_close") } } }, { "GurgleDab", { { TEXT("whirlpool_dab") } } }, { "GurgleSwallow", { { TEXT("whirlpool_swallow") } } }, { "GurgleBurp", { { TEXT("whirlpool_burp") } } },
+			{ "GurgleOffended", { { TEXT("whirlpool_offended") } } }, { "GurgleGulp", { { TEXT("whirlpool_gulp") } } }, { "GurgleLaugh", { { TEXT("whirlpool_laugh") } } }, { "GurgleGeyser", { { TEXT("whirlpool_geyser") } } },
+			{ "GurgleMaelstrom", { { TEXT("whirlpool_maelstrom") } } }, { "GurgleRoyal", { { TEXT("whirlpool_royal") } } }, { "GurgleOut", { { TEXT("whirlpool_knocked") } } },
+			// ---- Glare, the lighthouse
+			{ "GlareVoice", { { TEXT("lighthouse_voice") } } }, { "GlareBurn", { { TEXT("lighthouse_burn") } } }, { "GlareLit", { { TEXT("lighthouse_lit") } } }, { "GlareHorn", { { TEXT("lighthouse_horn") } } }, { "GlareNoon", { { TEXT("lighthouse_noon") } } }, { "GlareOut", { { TEXT("lighthouse_knocked") } } },
+			// ---- Whistler, the lifeguard post
+			{ "WhistlerWhistle", { { TEXT("lifeguard_whistle") } } }, { "WhistlerVoice", { { TEXT("lifeguard_voice") } } }, { "WhistlerGuard", { { TEXT("lifeguard_guard") } } }, { "WhistlerSlowmo", { { TEXT("lifeguard_slowmo") } } }, { "WhistlerFlop", { { TEXT("lifeguard_flop") } } },
+			{ "WhistlerRing", { { TEXT("lifeguard_ring") } } }, { "WhistlerRingHit", { { TEXT("lifeguard_ring_hit") } } }, { "WhistlerRepair", { { TEXT("lifeguard_repair") } } }, { "WhistlerTaxi", { { TEXT("lifeguard_taxi") } } },
+			{ "WhistlerHunk", { { TEXT("lifeguard_hunk") } } }, { "WhistlerRescue", { { TEXT("lifeguard_rescue") } } }, { "WhistlerOut", { { TEXT("lifeguard_knocked") } } },
+			// ---- Max Volume
+			{ "MaxTalks", { { TEXT("max_talks") } } }, { "MaxPoints", { { TEXT("max_points") } } }, { "MaxBand", { { TEXT("max_band") } } }, { "MaxFlips", { { TEXT("max_flips") } } }, { "MaxTapeThrow", { { TEXT("max_tape_throw") } } }, { "MaxTapeLands", { { TEXT("max_tape_lands") } } },
+			{ "MaxTapePlays", { { TEXT("max_tape_plays") } } }, { "MaxPodcast", { { TEXT("max_podcast") } } }, { "MaxKeynote", { { TEXT("max_keynote") } } }, { "MaxOnAir", { { TEXT("max_on_air") } } }, { "MaxOut", { { TEXT("max_knocked") } } }, { "MaxRevives", { { TEXT("max_revives") } } },
+			// ---- merged towers. Each one's names start with its Sound in data/merged_looks.csv
+			{ "TowersMerge", { { TEXT("towers_merge") } } },
+			{ "SlushieAttack", { { TEXT("slushie_attack") } } }, { "SlushieKnocked", { { TEXT("slushie_knocked") } } }, { "SlushieCaught", { { TEXT("slushie_stuck") } } }, { "SlushieIdle", { { TEXT("slushie_drinks") } } },
+			{ "CarWashAttack", { { TEXT("carwash_attack") } } }, { "CarWashKnocked", { { TEXT("carwash_knocked") } } }, { "CarWashCaught", { { TEXT("carwash_scrubbed") } } }, { "CarWashWash", { { TEXT("carwash_wash") } } },
+			{ "EelAttack", { { TEXT("eel_spin") } } }, { "EelKnocked", { { TEXT("eel_knocked") } } }, { "EelCaught", { { TEXT("link_zap") } } }, { "EelIdle", { { TEXT("eel_host") } } },
+			{ "DunkAttack", { { TEXT("dunk_attack") } } }, { "DunkKnocked", { { TEXT("dunk_knocked") } } }, { "DunkCaught", { { TEXT("dunk_wet") } } }, { "DunkBag", { { TEXT("dunk_bag") } } },
+			{ "GlobeAttack", { { TEXT("globe_attack") } } }, { "GlobeKnocked", { { TEXT("globe_knocked") } } }, { "GlobeCaught", { { TEXT("globe_trapped") } } }, { "GlobePops", { { TEXT("globe_pops") } } }, { "GlobeIdle", { { TEXT("globe_jiggle") } } },
+			{ "FridgeAttack", { { TEXT("frankenfridge_attack") } } }, { "FridgeKnocked", { { TEXT("frankenfridge_knocked") } } }, { "FridgeHug", { { TEXT("frankenfridge_hug") } } }, { "FridgeMelt", { { TEXT("frankenfridge_melt") } } }, { "FridgeIdle", { { TEXT("frankenfridge_bump") } } },
+			{ "SamplesAttack", { { TEXT("samples_attack") } } }, { "SamplesKnocked", { { TEXT("samples_knocked") } } }, { "SamplesCaught", { { TEXT("samples_stuck") } } }, { "SamplesFree", { { TEXT("samples_free") } } }, { "SamplesBag", { { TEXT("samples_bag") } } },
+			{ "HairDayAttack", { { TEXT("hairday_attack") } } }, { "HairDayKnocked", { { TEXT("hairday_knocked") } } }, { "HairDayCaught", { { TEXT("hairday_cling") } } },
+			{ "WalterAttack", { { TEXT("walter_slaps") } } }, { "WalterKnocked", { { TEXT("walter_knocked") } } }, { "WalterCaught", { { TEXT("walter_look") } } }, { "WalterBag", { { TEXT("walter_bag") } } },
+			{ "ZapperAttack", { { TEXT("zapper_attack") } } }, { "ZapperKnocked", { { TEXT("zapper_knocked") } } }, { "ZapperCaught", { { TEXT("zapper_lured") } } }, { "ZapperZap", { { TEXT("link_zap") } } }, { "ZapperBag", { { TEXT("zapper_bag") } } },
+			{ "FlumeAttack", { { TEXT("flume_ride") } } }, { "FlumeKnocked", { { TEXT("flume_knocked") } } },
+			// ---- Go With the Flow and Good Coach, Bad Coach. Shush, Faster, Gone, Bonk, Score and Blame still borrow. art/speaker-tower/sounds.md has every moment, and one sound per movement is enough
+			{ "FlowAttack", { { TEXT("flow_attack") } } }, { "FlowKnocked", { { TEXT("flow_knocked") } } }, { "FlowCaught", { { TEXT("flow_caught") } } }, { "FlowRevive", { { TEXT("flow_revives") } } }, { "FlowIdle", { { TEXT("flow_idle") } } }, { "FlowFaster", { { TEXT("whirlpool_laugh"), 1.f, 1.f, 0.f, .5f } } },
+			{ "FlowGone", { { TEXT("whirlpool_gulp"), 1.f, 1.f, .4f, .6f }, { TEXT("whirlpool_dab"), 1.f, 1.f, .95f, .5f } } }, { "FlowShush", { { TEXT("whirlpool_offended"), 1.f, 1.f, 0.f, .5f } } },
+			{ "CoachAttack", { { TEXT("coach_attack") } } }, { "CoachCaught", { { TEXT("coach_caught") } } }, { "CoachBonk", { { TEXT("surfer_bonk"), 1.f, .7f } } }, { "CoachScore", { { TEXT("ramp_score") }, { TEXT("max_talks"), 1.f, 1.f, 1.f, .7f } } },
+			{ "CoachBlame", { { TEXT("ramp_coach"), 1.f, 1.2f, .4f, .7f } } }, { "CoachKnocked", { { TEXT("coach_knocked") } } }, { "CoachRevive", { { TEXT("coach_revives") } } }, { "CoachIdle", { { TEXT("coach_idle") } } },
+			{ "SpeedTrapAttack", { { TEXT("speedtrap_attack") } } }, { "SpeedTrapKnocked", { { TEXT("speedtrap_knocked") } } }, { "SpeedTrapCaught", { { TEXT("speedtrap_caught") } } },
+			// Never played as an event. The import only brings in sounds that are named here, and these go on while the tower does.
+			{ "MergedLoops", { { TEXT("slushie_road_loop") }, { TEXT("frankenfridge_march_loop") }, { TEXT("carwash_brush_loop") }, { TEXT("walter_loop") }, { TEXT("zapper_loop") } } },
+			// ---- Auntie Ouch
+			{ "OuchVoice", { { TEXT("ouch_talks") } } }, { "OuchSend", { { TEXT("ouch_kiss") } } }, { "OuchOops", { { TEXT("ouch_oops") } } }, { "OuchStep", { { TEXT("ouch_step") } } }, { "OuchLift", { { TEXT("ouch_lift") } } }, { "OuchBell", { { TEXT("ouch_bell") } } }, { "OuchSister", { { TEXT("ouch_sister") } } }, { "OuchSisterStep", { { TEXT("ouch_sister_step") } } },
+			{ "OuchSchool", { { TEXT("ouch_school") } } }, { "OuchSitDown", { { TEXT("ouch_beanbag") } } }, { "OuchSitPop", { { TEXT("ouch_beanbag_pops") } } }, { "OuchOut", { { TEXT("ouch_knocked") } } }, { "OuchBack", { { TEXT("ouch_revives") } } },
+			// ---- Sublet. The camper van's loop goes on while it drives, and stands here for the import
+			{ "SubletVoice", { { TEXT("sublet_talks") } } }, { "SubletRise", { { TEXT("sublet_rises") } } }, { "SubletSettles", { { TEXT("sublet_settles") } } }, { "SubletStep", { { TEXT("sublet_step") } } }, { "SubletVan", { { TEXT("sublet_drive_loop") } } }, { "SubletSlam", { { TEXT("sublet_slam") } } }, { "SubletSits", { { TEXT("sublet_sits") } } }, { "SubletBurnt", { { TEXT("sublet_burnt") } } },
+			{ "SubletKeys", { { TEXT("sublet_keys") } } }, { "SubletRoll", { { TEXT("sublet_runs_over") } } }, { "SubletPot", { { TEXT("sublet_pot") } } }, { "SubletHotel", { { TEXT("sublet_hotel") } } }, { "SubletChute", { { TEXT("sublet_chute") } } }, { "SubletPinch", { { TEXT("sublet_pinch") } } },
+			{ "SubletTape", { { TEXT("sublet_posts") } } }, { "SubletDrill", { { TEXT("sublet_digs") } } }, { "SubletShipped", { { TEXT("sublet_delivered") } } }, { "SubletOut", { { TEXT("sublet_knocked") } } }, { "SubletBack", { { TEXT("sublet_revives") } } },
+			// ---- Tank Topps
+			{ "ToppsVoice", { { TEXT("topps_talks") } } }, { "ToppsFire", { { TEXT("topps_fires") } } }, { "ToppsWear", { { TEXT("topps_shirt_on") } } }, { "ToppsCaptain", { { TEXT("topps_captain") } } }, { "ToppsHit", { { TEXT("topps_hits") } } }, { "ToppsGoal", { { TEXT("topps_goal") } } }, { "ToppsShrink", { { TEXT("topps_shrinks") } } }, { "ToppsFinal", { { TEXT("topps_final_whistle") } } },
+			{ "ToppsMatch", { { TEXT("topps_home_game") } } }, { "ToppsSign", { { TEXT("topps_signs") } } }, { "ToppsBossShirt", { { TEXT("topps_boss_shirt") } } }, { "ToppsBoss", { { TEXT("topps_boss_swings") } } }, { "ToppsOut", { { TEXT("topps_knocked") } } }, { "ToppsBack", { { TEXT("topps_revives") } } },
+			// ---- Norbert. He opens his mouth 0.3 seconds after he starts to explain
+			{ "NorbertVoice", { { TEXT("norbert_talks"), 1.f, 1.f, .3f } } }, { "NorbertPoint", { { TEXT("norbert_points") } } }, { "NorbertArrow", { { TEXT("norbert_shows_you") } } }, { "NorbertSign", { { TEXT("norbert_sign_falls") } } }, { "NorbertKnot", { { TEXT("norbert_junction") } } }, { "NorbertBus", { { TEXT("norbert_bus") } } },
+			{ "NorbertBell", { { TEXT("norbert_stop") } } }, { "NorbertBump", { { TEXT("norbert_bus_hits") } } }, { "NorbertRush", { { TEXT("norbert_rush_hour") } } }, { "NorbertOut", { { TEXT("norbert_knocked") } } }, { "NorbertNods", { { TEXT("norbert_nods_off") } } }, { "NorbertBack", { { TEXT("norbert_revives") } } },
+			// ---- Clamantha
+			{ "ClamVoice", { { TEXT("clam_talks") } } }, { "ClamCollect", { { TEXT("clam_saves") } } }, { "ClamSnap", { { TEXT("clam_snaps") } } }, { "ClamPay", { { TEXT("clam_pays") } } }, { "ClamDividend", { { TEXT("clam_dividend") } } }, { "ClamRain", { { TEXT("clam_rainy_day") } } },
+			{ "ClamShark", { { TEXT("clam_shark") } } }, { "ClamBite", { { TEXT("clam_briefcase") } } }, { "ClamRepo", { { TEXT("clam_repo") } } }, { "ClamTake", { { TEXT("clam_takeover") } } }, { "ClamOut", { { TEXT("clam_knocked") } } }, { "ClamBack", { { TEXT("clam_revives") } } },
 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
@@ -39,6 +106,9 @@ namespace
 			{ "TowerRepair", { { TEXT("tower_repair_done") } } }, { "TowerRepairPaid", { { TEXT("tower_repair_paid") } } }, { "TowerPark", { { TEXT("tower_repair_park") } } }, { "Denied", { { TEXT("ui_denied") } } }, { "TowerFree", { { TEXT("xp_large"), 1.f, 1.12f } } }, { "TowerOut", { { TEXT("tower_knocked") } } }, { "Trick", { { TEXT("xp_large") } } },
 			// ---- the car's weapons
 			{ "SharkBite", { { TEXT("shark_bite") } } }, { "BallThrow", { { TEXT("ball_throw") } } }, { "BallBounce", { { TEXT("ball_bounce") } } }, { "MortarFire", { { TEXT("mortar_fire") } } }, { "MortarLand", { { TEXT("mortar_land") } } },
+			// ---- thrown from the car
+			{ "BoardFling", { { TEXT("board_fling") } } }, { "BoardFlick", { { TEXT("board_flick") } } }, { "GrandpaLands", { { TEXT("grandpa_lands") } } }, { "GrandpaWakes", { { TEXT("grandpa_wakes") } } }, { "GrandpaShouts", { { TEXT("grandpa_shouts") } } },
+			{ "BoardOut", { { TEXT("board_out") } } }, { "BoardAway", { { TEXT("board_away") } } }, { "GrandpaFolds", { { TEXT("grandpa_folds") } } }, { "GoatFlies", { { TEXT("goat_flies") } } }, { "GoatLands", { { TEXT("goat_lands") } } }, { "GoatButts", { { TEXT("goat_butts") } } }, { "GoatMad", { { TEXT("goat_mad") } } }, { "GoatLeaves", { { TEXT("goat_leaves") } } },
 			{ "DuckOut", { { TEXT("duck_out") } } }, { "DuckBoom", { { TEXT("duck_boom") } } }, { "BoardThrow", { { TEXT("boomerang_throw") } } }, { "BoardCatch", { { TEXT("boomerang_catch") } } },
 			{ "TornadoStart", { { TEXT("tornado_start") } } }, { "TornadoEnd", { { TEXT("tornado_end") } } }, { "BubbleBlow", { { TEXT("bubble_blow") } } }, { "BubblePop", { { TEXT("bubble_pop") } } },
 			{ "MeteorFall", { { TEXT("meteor_fall") } } }, { "MeteorLand", { { TEXT("meteor_land") } } }, { "MeteorRex", { { TEXT("meteor_rex") } } }, { "FireStart", { { TEXT("fire_start") } } },
@@ -47,7 +117,18 @@ namespace
 			{ "TsunamiWave", { { TEXT("tsunami_wave") } } }, { "TsunamiCheer", { { TEXT("tsunami_cheer") } } }, { "TsunamiRide", { { TEXT("tsunami_ride") } } },
 			{ "SpeakerBeat", { { TEXT("speaker_beat") } } }, { "SpeakerLoud", { { TEXT("speaker_loud") } } }, { "DiscoStart", { { TEXT("disco_start") } } }, { "DiscoVoice", { { TEXT("disco_voice") } } }, { "DiscoEnd", { { TEXT("disco_end") } } },
 			{ "HarpoonFire", { { TEXT("harpoon_fire") } } }, { "HarpoonBite", { { TEXT("harpoon_bite") } } }, { "HarpoonHome", { { TEXT("harpoon_home") } } }, { "OctopusSwat", { { TEXT("octopus_swat") } } }, { "OctopusBored", { { TEXT("octopus_bored") } } },
-			{ "ChainBoom", { { TEXT("duck_boom") } } }, { "Squash", { { TEXT("ball_bounce") } } },
+			{ "ChainBoom", { { TEXT("duck_boom") } } }, { "Squash", { { TEXT("ball_bounce") } } }, { "TrickNo", { { TEXT("ui_denied"), .8f } } },
+			{ "WheelieUp", { { TEXT("wheelie_up") } } }, { "WheelieDown", { { TEXT("wheelie_down") } } }, { "WheelieFalls", { { TEXT("wheelie_falls") } } }, { "HammerSpins", { { TEXT("hammer_spins") } } }, { "HammerThrow", { { TEXT("hammer_throw") } } },
+			// The five newest cars. Whatever nothing else in the game sounds like has its own sound, the rest is borrowed.
+			{ "MowerCut", { { TEXT("mower_blades") } } }, { "MowerSuck", { { TEXT("whirlpool_gulp"), 1.f, 1.5f, 0.f, .5f } } }, { "MowerShoot", { { TEXT("ramp_shoot"), 1.f, 1.2f, 0.f, .7f } } }, { "MowerBowl", { { TEXT("surfer_bonk"), 1.f, .9f, 0.f, .8f } } },
+			{ "MowerBreak", { { TEXT("kite_crash"), 1.f, .8f, 0.f, .4f } } }, { "MowerScrape", { { TEXT("carwash_scrubbed"), 1.f, 1.3f, 0.f, .7f } } }, { "MowerCompost", { { TEXT("tower_repair_done"), 1.f, 1.2f, 0.f, .6f } } }, { "MowerBurp", { { TEXT("mower_burp") } } },
+			{ "BumperBoing", { { TEXT("bumper_boing") } } }, { "BumperBell", { { TEXT("bumper_bell") } } }, { "BumperDing", { { TEXT("pinball_bumper"), 1.f, 1.f, 0.f, .8f } } }, { "BumperEnds", { { TEXT("pinball_bonk"), 1.f, .7f, 0.f, .6f } } },
+			{ "CastleUp", { { TEXT("bubble_blow"), 1.f, .7f, 0.f, .7f } } }, { "CastleBoing", { { TEXT("pinball_bounce"), 1.f, .8f, 0.f, .6f } } },
+			{ "SwanTakeoff", { { TEXT("swan_honk") } } }, { "SwanFlap", { { TEXT("swan_flap") } } }, { "SwanLands", { { TEXT("surfer_slide"), 1.f, .8f, 0.f, .9f }, { TEXT("swan_honk"), 1.f, .9f, .3f, .4f } } },
+			{ "ParasolOpens", { { TEXT("dragster_parasol") } } }, { "ParasolBlast", { { TEXT("ramp_fire_land") } } },
+			{ "CarpetOut", { { TEXT("limo_carpet_out") } } }, { "CarpetRolls", { { TEXT("limo_carpet_rolls") } } }, { "CarpetGrabs", { { TEXT("small_slap"), 1.f, .8f, 0.f, .4f } } }, { "CarpetDumps", { { TEXT("strike_pin"), 1.f, .8f, 0.f, .8f } } },
+			{ "LimoSweep", { { TEXT("strike_pin"), 1.f, 1.f, 0.f, .6f } } }, { "VipRope", { { TEXT("loot_choose"), 1.f, 1.3f, 0.f, .4f } } },
+			{ "ScoopFalls", { { TEXT("scoop_falls") } } }, { "ScoopLands", { { TEXT("scoop_lands") } } }, { "ScoopShrinks", { { TEXT("scoop_shrinks") } } }, { "ScoopBursts", { { TEXT("scoop_bursts") } } },
 			// ---- loot
 			{ "LootDrop", { { TEXT("loot_drop") } } }, { "LootIdle", { { TEXT("loot_idle") } } }, { "LootOpen", { { TEXT("loot_open"), 1.f, 1.f, 0.f, 1.f, .6f } } }, { "LootChoose", { { TEXT("loot_choose") } } }, { "LootRare", { { TEXT("loot_rare") } } }, { "LootEpic", { { TEXT("loot_epic") } } },
 			{ "LootMerge", { { TEXT("loot_merge") } } }, { "ChestAppear", { { TEXT("chest_appear") } } }, { "ChestGone", { { TEXT("chest_gone") } } },
@@ -58,6 +139,21 @@ namespace
 			{ "CarrierHit", { { TEXT("carrier_hit") } } }, { "CarrierBurst", { { TEXT("carrier_burst") } } }, { "CarrierAttack", { { TEXT("carrier_attack") } } },
 			{ "VanArrives", { { TEXT("van_entrance") } } }, { "VanHorn", { { TEXT("van_horn") } } }, { "VanDoorsOpen", { { TEXT("van_doors_open") } } }, { "VanDrop", { { TEXT("van_drop") } } }, { "VanDoorsClose", { { TEXT("van_doors_close") } } }, { "VanRam", { { TEXT("van_ram") } } }, { "VanRamHit", { { TEXT("van_ram_hit") } } }, { "VanHit", { { TEXT("van_hit") } } }, { "VanWeak", { { TEXT("van_hit_weak") } } }, { "VanDown", { { TEXT("van_breakdown") } } },
 			{ "TinyArrives", { { TEXT("tiny_entrance") } } }, { "TinyStep", { { TEXT("tiny_step") } } }, { "TinyBlock", { { TEXT("tiny_block") } } }, { "TinyHurt", { { TEXT("tiny_hurt") } } }, { "TinyHit", { { TEXT("tiny_hit") } } }, { "TinySmash", { { TEXT("tiny_smash") } } }, { "TinyDown", { { TEXT("tiny_wipeout") } } },
+			{ "CaptainArrives", { { TEXT("kite_captain_entrance") } } }, { "CaptainSwitch", { { TEXT("kite_captain_switch") } } }, { "CaptainSwoop", { { TEXT("kite_captain_switch"), 1.f, 1.2f } } }, { "CaptainFalls", { { TEXT("kite_captain_fall") } } }, { "CaptainUp", { { TEXT("kite_captain_up") } } }, { "CaptainBlock", { { TEXT("kite_captain_block") } } }, { "CaptainHit", { { TEXT("kite_captain_hit") } } }, { "CaptainHurt", { { TEXT("kite_captain_hurt") } } }, { "CaptainDown", { { TEXT("kite_captain_beaten") } } },
+			{ "SharkArrives", { { TEXT("shark_rider_entrance") } } }, { "SharkDives", { { TEXT("shark_rider_dive") } } }, { "SharkRises", { { TEXT("shark_rider_rise") } } }, { "SharkRiderBite", { { TEXT("shark_rider_bite") } } }, { "SharkHit", { { TEXT("shark_rider_hit") } } }, { "SharkHurt", { { TEXT("shark_rider_hurt") } } }, { "SharkDown", { { TEXT("shark_rider_beaten") } } },
+			{ "KingArrives", { { TEXT("king_entrance") } } }, { "KingWave", { { TEXT("king_wave") } } }, { "KingWaveBreaks", { { TEXT("king_wave_break") } } }, { "KingDrop", { { TEXT("king_drop") } } }, { "KingAttack", { { TEXT("king_attack") } } }, { "KingHit", { { TEXT("king_hit") } } }, { "KingPlug", { { TEXT("king_plug") } } }, { "KingHurt", { { TEXT("king_hurt") } } }, { "KingTantrum", { { TEXT("king_tantrum") } } }, { "KingDown", { { TEXT("king_wipeout") } } },
+#include "FindsCues.inl"
+#include "SurprisesCues.inl"
+#include "FreshBossCues.inl"
+			// ---- the enemies with a job of their own
+			{ "MumDress", { { TEXT("worrier_dresses") } } }, { "MumSpit", { { TEXT("worrier_spits") } } }, { "MumAttack", { { TEXT("worrier_swings") } } }, { "MumDown", { { TEXT("worrier_down") } } },
+			{ "ComberScoop", { { TEXT("comber_scoop") } } }, { "ComberFull", { { TEXT("comber_full") } } }, { "ComberBursts", { { TEXT("comber_bursts") } } },
+			{ "MelonThrow", { { TEXT("melon_throw") } } }, { "MelonFlies", { { TEXT("melon_flies") } } }, { "MelonTank", { { TEXT("melon_tank") } } }, { "MelonLands", { { TEXT("melon_lands") } } }, { "MelonCheer", { { TEXT("melon_cheer") } } }, { "MelonDown", { { TEXT("melon_down") } } },
+			{ "SneakCaught", { { TEXT("sneak_caught") } } }, { "HitchHey", { { TEXT("hitch_hey") } } }, { "HitchOn", { { TEXT("hitch_on") } } }, { "HitchThanks", { { TEXT("hitch_thanks") } } }, { "HitchOff", { { TEXT("hitch_off") } } },
+			{ "BuilderOpens", { { TEXT("builder_opens") } } }, { "BuilderGuest", { { TEXT("builder_guest") } } }, { "BuilderBreaks", { { TEXT("builder_breaks") } } }, { "BuilderCries", { { TEXT("builder_cries") } } },
+			{ "BalloonPop", { { TEXT("balloon_pops") } } }, { "BalloonFalls", { { TEXT("balloon_falls") } } },
+			{ "LullabySong", { { TEXT("lullaby_song") } } }, { "LullabyBroken", { { TEXT("lullaby_broken") } } }, { "LullabySleeps", { { TEXT("lullaby_sleeps") } } }, { "LullabyWakes", { { TEXT("lullaby_wakes") } } }, { "LullabyDown", { { TEXT("lullaby_down") } } },
+			{ "TwinDown", { { TEXT("twins_one_down") } } }, { "TwinWaking", { { TEXT("twins_waking") } } }, { "TireRammed", { { TEXT("tire_rammed") } } }, { "TireFalls", { { TEXT("tire_falls") } } }, { "TireTank", { { TEXT("tire_tank") } } }, { "StrikePin", { { TEXT("strike_pin") } } },
 			{ "Win", { { TEXT("music_win") } } }, { "Lose", { { TEXT("music_lose"), 1.f, 1.f, 1.8f } } },
 		};
 		return Map;
@@ -69,6 +165,12 @@ namespace
 void USoundBoard::Setup(ARoundGame* InRound)
 {
 	Round = InRound;
+	Open(InRound, false);
+}
+
+void USoundBoard::Open(AActor* InPlace, bool bRace)
+{
+	Place = InPlace;
 	Far = NewObject<USoundAttenuation>(this);
 	Far->Attenuation.AttenuationShapeExtents = FVector(1500.f);
 	Far->Attenuation.FalloffDistance = 10500.f;
@@ -83,13 +185,14 @@ void USoundBoard::Setup(ARoundGame* InRound)
 	const FCsvParser::FRows& Rows = Csv.GetRows();
 	if (Rows.Num() < 2) return;
 	const auto Column = [&](const TCHAR* Name) { return Rows[0].IndexOfByPredicate([Name](const TCHAR* C) { return FCString::Stricmp(C, Name) == 0; }); };
-	const int32 CName = Column(TEXT("Name")), CVersions = Column(TEXT("Versions")), CLoop = Column(TEXT("Loop")), CMost = Column(TEXT("MaxAtOnce")), CGap = Column(TEXT("MinGapMs")), CPitch = Column(TEXT("PitchPercent")), CAlways = Column(TEXT("HighPriority"));
+	const int32 CName = Column(TEXT("Name")), CVersions = Column(TEXT("Versions")), CLoop = Column(TEXT("Loop")), CMost = Column(TEXT("MaxAtOnce")), CGap = Column(TEXT("MinGapMs")), CPitch = Column(TEXT("PitchPercent")), CAlways = Column(TEXT("HighPriority")), CGroup = Column(TEXT("Group")), CGroupGap = Column(TEXT("GroupGapMs"));
 	if (CName < 0 || CVersions < 0) return;
 	for (int32 i = 1; i < Rows.Num(); ++i)
 	{
 		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
 		const FString Name = Cell(CName);
-		if (Name.IsEmpty() || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_"))) continue;
+		if (Name.IsEmpty() || ((Name == TEXT("music_race") || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_")) || Name.StartsWith(TEXT("bridge_")) || Name.StartsWith(TEXT("dart_")) || Name.StartsWith(TEXT("float_")) || Name.StartsWith(TEXT("tug_"))) != bRace
+			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || Name == TEXT("beach_loop") || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume"))))) continue;
 		FSound S;
 		const int32 N = FCString::Atoi(*Cell(CVersions));
 		for (int32 v = 1; v <= FMath::Max(N, 1); ++v)
@@ -101,6 +204,8 @@ void USoundBoard::Setup(ARoundGame* InRound)
 		S.bLoop = Cell(CLoop).ToBool(); S.bAlways = Cell(CAlways).ToBool();
 		S.Most = FMath::Max(FCString::Atoi(*Cell(CMost)), 1);
 		S.Gap = FCString::Atof(*Cell(CGap)) / 1000.f; S.Pitch = FCString::Atof(*Cell(CPitch)) / 100.f;
+		S.Group = FName(*Cell(CGroup)); S.GroupGap = FCString::Atof(*Cell(CGroupGap)) / 1000.f;
+		if (S.GroupGap > 0.f) Groups.Add(S.Group, -100.0);
 		if (S.Files.Num()) All.Add(FName(*Name), MoveTemp(S));
 	}
 }
@@ -109,30 +214,43 @@ USoundBoard::FSound* USoundBoard::Find(FName Name) { return All.Find(Name); }
 
 void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch)
 {
-	if (const TArray<FCue>* List = Cues().Find(Event))
+	if (bOwnEnd && (Event == "Win" || Event == "Lose")) return;
+	const TArray<FCue>* List = Cues().Find(Event);
+	if (!List)
+	{
+		FString Name = Event.ToString(), Which;
+		if (Name.Split(TEXT("#"), &Name, &Which)) if (FSound* S = Find(FName(*Name))) S->Next = FMath::Max(FCString::Atoi(*Which) - 1, 0);
+		Start(FName(*Name), At, Volume, Pitch);
+	}
+	else
 		for (const FCue& C : *List) if (C.Chance >= 1.f || FMath::FRand() < C.Chance) Start(C.Sound, At, Volume * C.Volume, C.Pitch * Pitch, C.Delay, C.From);
 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
 	if (Event == "PinballFire") BumperStep = 0;
+	if (AFinds::IsBig(Event)) DuckTime = 3.f;
+	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f }, { "TowersMerge", 3.f }, { "ToppsMatch", 4.f }, { "OuchSchool", 2.5f }, { "SubletHotel", 3.f }, { "NorbertRush", 3.f }, { "NorbertKnot", 2.f }, { "ClamDividend", 2.5f }, { "DecoyPremiere", 5.f }, { "DecoyDeath", 5.f } }; // the music steps back this long
+	if (const float* For = Quiet.Find(Event)) DuckTime = FMath::Max(DuckTime, *For);
 }
 
 void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch, float Delay, float From)
 {
 	FSound* S = Find(Name);
-	if (!S || !Round || !GEngine || !GEngine->UseSound()) return;
+	if (!S || !Place || !GEngine || (!GEngine->UseSound() && !Heard)) return;
 	if (Delay > 0.f)
 	{
 		// Later, from the beginning. A sound that is stopped to wait is gone for good, because it cleans up after itself.
 		FTimerHandle T; TWeakObjectPtr<USoundBoard> Me = this; TOptional<FVector> Where; if (At) Where = *At;
-		Round->GetWorld()->GetTimerManager().SetTimer(T, [Me, Name, Where, Volume, Pitch, From] { if (Me.IsValid()) Me->Start(Name, Where.IsSet() ? &Where.GetValue() : nullptr, Volume, Pitch, 0.f, From); }, Delay, false);
+		Place->GetWorld()->GetTimerManager().SetTimer(T, [Me, Name, Where, Volume, Pitch, From] { if (Me.IsValid()) Me->Start(Name, Where.IsSet() ? &Where.GetValue() : nullptr, Volume, Pitch, 0.f, From); }, Delay, false);
 		return;
 	}
 	const double Now = FPlatformTime::Seconds();
 	if (Now - S->Started < S->Gap) return;
+	double* Talked = Groups.Find(S->Group);
+	if (Talked && S->GroupGap > 0.f && Now - *Talked < (S->Group == "Drivers" ? DriverPause : S->GroupGap)) return;
 	// In the building view the world is quiet.
-	if (At && Round->IsBuilding()) return;
+	if (At && Round && Round->IsBuilding()) return;
 	FVector Ear = FVector::ZeroVector;
-	if (const APlayerController* PC = Round->GetWorld()->GetFirstPlayerController()) if (PC->PlayerCameraManager) Ear = PC->PlayerCameraManager->GetCameraLocation();
+	if (const APlayerController* PC = Place->GetWorld()->GetFirstPlayerController()) if (PC->PlayerCameraManager) Ear = PC->PlayerCameraManager->GetCameraLocation();
 	const double Away = At ? FVector::Dist(*At, Ear) : 0.0;
 	if (Away > 12000.0) return;
 
@@ -146,9 +264,8 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		Out->FadeOut(0.03f, 0.f);
 	}
 	// Sounds that are over don't count, whichever list they are in.
-	int32 Voices = 0;
-	for (auto& O : All) { O.Value.Now.RemoveAll([](const TWeakObjectPtr<UAudioComponent>& C) { return !C.IsValid() || !C->IsPlaying(); }); Voices += O.Value.Now.Num(); }
-	if (Voices >= MostVoices && !S->bAlways && Away > 2500.0) return;
+	Voices.RemoveAll([](const FVoice& V) { return !V.Sound.IsValid() || !V.Sound->IsPlaying(); });
+	if (Voices.Num() >= MostVoices && !S->bAlways && Away > 2500.0) return;
 
 	int32 Pick = FMath::RandHelper(S->Files.Num());
 	if (Name == "xp_small")
@@ -157,15 +274,35 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		XpStep = Now - XpAt < 0.6 ? FMath::Min(XpStep + 1, S->Files.Num() - 1) : 0;
 		XpAt = Now; Pick = XpStep;
 	}
+	else if (Name == "foamparty_goes")
+	{
+		// One patch after the other, and every one a step higher.
+		FoamStep = Now - FoamAt < 0.6 ? FMath::Min(FoamStep + 1, S->Files.Num() - 1) : 0;
+		FoamAt = Now; Pick = FoamStep;
+	}
+	else if (const int32* Step = FSoundStep::Now.Find(Name)) Pick = FMath::Clamp(*Step - 1, 0, S->Files.Num() - 1); // the weapon says how high
 	else if (Name == "pinball_bumper") Pick = FMath::Min(BumperStep++, S->Files.Num() - 1); // the bells climb with every hit
+	else if (Name == "ramp_score") Pick = FMath::Clamp(FKicker::Flips - 1, 0, S->Files.Num() - 1); // one flip, two, three, more
+	else if (Name == "scoop_shrinks") Pick = FMath::Min(S->Last == 0 ? 1 : 0, S->Files.Num() - 1); // half eaten, then nearly gone
+	else if (S->Next >= 0) { Pick = S->Next % S->Files.Num(); S->Next = -1; }
 	else if (Pick == S->Last) Pick = (Pick + 1) % S->Files.Num();
+	if (const int32 Step = AFinds::StepOf(Name); Step >= 0) Pick = FMath::Min(Step, S->Files.Num() - 1);
 	S->Last = Pick; S->Started = Now;
+	if (Talked)
+	{
+		// One at a time: whoever cries out doesn't finish the sentence.
+		*Talked = Now;
+		for (const FVoice& V : Voices) if (V.Group == S->Group && V.Sound.IsValid()) V.Sound->FadeOut(0.05f, 0.f);
+	}
 	const float Tone = Pitch * (1.f + FMath::FRandRange(-S->Pitch, S->Pitch));
-	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Round, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume * FGameSettings::Live.Effects, Tone, From, Far)
-		: UGameplayStatics::SpawnSound2D(Round, S->Files[Pick], Volume * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), Tone, From, nullptr, false, true);
+	if (Heard) Heard(S->Files[Pick]->GetName(), At, Volume, Tone);
+	if (!GEngine->UseSound()) return;
+	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Place, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume * FGameSettings::Live.Effects, Tone, From, Far)
+		: UGameplayStatics::SpawnSound2D(Place, S->Files[Pick], Volume * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), Tone, From, nullptr, false, true);
 	if (!C) return;
 	C->bIsUISound = !At; // these keep playing while the game is paused for building
 	S->Now.Add(C);
+	Voices.Add({ C, S->Group });
 }
 
 void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
@@ -179,11 +316,12 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
 	{
 		if (Level <= 0.f) return;
 		S->Files[0]->bLooping = true;
-		C = UGameplayStatics::SpawnSound2D(Round, S->Files[0], FMath::Max(Level, 0.001f), 1.f, 0.f, nullptr, false, false);
+		C = UGameplayStatics::SpawnSound2D(Place, S->Files[0], FMath::Max(Level, 0.001f), 1.f, 0.f, nullptr, false, false);
 		if (!C) return;
 		C->bIsUISound = true;
 	}
 	if (Level > 0.f && !C->IsPlaying()) C->Play();
+	if (Name == "wheelie_loop" && Round->Trick.IsOn()) C->SetPitchMultiplier(1.f + .12f * (1.f - Round->Trick.Charge())); // climbs until he has to come down
 	if (Level <= 0.f) { if (C->IsPlaying()) C->Stop(); }
 	else C->SetVolumeMultiplier(FMath::Max(Level * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), 0.0001f));
 }
@@ -210,13 +348,17 @@ void USoundBoard::Follow(float Dt)
 	// Weapons and the closest chest say what should hum. The world is quiet while it stands still.
 	const bool bStill = Round->GetWorld()->IsPaused();
 	if (Round->Arms()) for (const TPair<FName, float>& L : Round->Arms()->Loops) Loop(L.Key, bStill || Round->IsOver() ? 0.f : L.Value, Dt, 5.f);
+	if (Round->Items()) for (const TPair<FName, float>& L : Round->Items()->Loops) Loop(L.Key, bStill || Round->IsOver() ? 0.f : L.Value, Dt, 5.f);
+	const bool bFights = bLive && !bStill && Round->GetPhase() == ERoundPhase::Fighting;
+	for (const TPair<FName, float>& L : Round->Crowd()->Hums) if (const float* E = Extra.Find(L.Key); !E || *E < L.Value) Loop(L.Key, bFights ? L.Value : 0.f, Dt, 4.f);
+	for (const TPair<FName, float>& L : Extra) if (const float* H = bFights ? Round->Crowd()->Hums.Find(L.Key) : nullptr; !H || *H <= L.Value) Loop(L.Key, bStill ? 0.f : L.Value, Dt, 2.f);
 	Music(Dt);
 }
 
 void USoundBoard::Music(float Dt)
 {
 	DuckTime = FMath::Max(DuckTime - Dt, 0.f);
-	const float Duck = Round->IsPicking() ? .4f : DuckTime > 0.f ? .55f : 1.f;
+	const float Duck = AFinds::bHush ? 0.f : Hush * (Round->IsPicking() ? .4f : DuckTime > 0.f ? .55f : 1.f);
 	const bool bFight = Round->GetPhase() == ERoundPhase::Fighting;
 	const double Now = Round->Crowd()->Clock(), Since = Now - Round->News.WaveStarted;
 	float Wild = Now - Round->News.TankHit < 5.0 ? .3f : 0.f;
@@ -236,9 +378,10 @@ void USoundBoard::Music(float Dt)
 		const float Level = Round->IsOver() || Round->Mood == 2 ? 0.f : Round->IsBuilding() || Round->Mood ? 0.001f : bHeld ? 1.f : 0.001f;
 		Loop(Layers[i], Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
 	}
-	Loop("music_battle_5_boss", Round->Crowd()->Boss() && !Round->IsOver() ? (Round->IsBuilding() ? 0.001f : Duck) : 0.f, Dt, 1.5f);
-	// The calm tune plays while building and between waves, once the all clear has rung out.
-	const bool bCalm = Round->Mood == 1 || Round->Mood == 0 && (Round->IsBuilding() || (Round->GetPhase() == ERoundPhase::Ready && Now - Round->News.WaveCleared > 3.0));
+	Loop("music_battle_5_boss", (Round->Crowd()->Boss() || bBossEarly) && !Round->IsOver() ? (Round->IsBuilding() ? 0.001f : Duck) : 0.f, Dt, 1.5f);
+	// The calm tune plays while building and between waves, once the all clear has rung out. When the next wave comes by itself, only before the first one: two seconds of it would be silly.
+	const bool bRest = Round->GetPhase() == ERoundPhase::Ready && !(FNonstop::Runs(*Round) && Round->Nonstop.Left() < 8.f);
+	const bool bCalm = Round->Mood == 1 || (Round->Mood == 0 && (Round->IsBuilding() || (bRest && Now - Round->News.WaveCleared > 3.0)));
 	// The start of a round is three seconds of that same tune, so it begins right after.
 	const bool bOpening = Round->GetWorld()->GetRealTimeSeconds() - Round->News.Began < 3.0;
 	Loop("music_build", bCalm && !bOpening ? Duck : 0.f, Dt, 1.7f);

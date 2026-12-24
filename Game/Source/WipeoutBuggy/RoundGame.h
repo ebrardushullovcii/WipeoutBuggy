@@ -1,14 +1,21 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "BuildRules.h"
+#include "CarTrick.h"
 #include "Crowd.h"
 #include "GameData.h"
 #include "GameFramework/Actor.h"
+#include "Nonstop.h"
 #include "RoadMap.h"
 #include "RoundGame.generated.h"
 
+/** The parts in RoundSave.cpp and MenuContinue.cpp are hooked in. */
+#define WB_ROUND_SAVE 1
+
 class AArsenal;
 class ABuggyPawn;
+class AItemThrower;
 class AFxField;
 class ALootField;
 class FPropArt;
@@ -37,7 +44,8 @@ struct FTornado
 	int32 Road = 0, Tower = INDEX_NONE;
 	float Along = 0, Radius = 500, Dps = 0, Spin = 0;
 	double Until = 0;
-	bool bChases = false;
+	/** Aimed at somebody with a kite, so it follows the straight line to the tank instead of a road. */
+	bool bChases = false, bAir = false;
 };
 
 struct FXpDrop
@@ -45,6 +53,8 @@ struct FXpDrop
 	FVector At = FVector::ZeroVector;
 	float Xp = 5, Age = 0, Fly = -1.f;
 	FVector FlyFrom = FVector::ZeroVector;
+	/** The water reached it once. Since then it goes up and down with it. */
+	bool bAfloat = false;
 };
 
 /** What the menus give a round. Without one, so in tests, a round picks for itself. */
@@ -67,15 +77,20 @@ struct FRoundNews
 	double Began = -100;
 	double WaveStarted = -100, WaveCleared = -100, TankHit = -100, CarHit = -100, XpGained = -100, WeaponFired = -100, TowerHit = -100, Trick = -100, Ended = -100, TankLookChanged = -100;
 	FString TrickText, TrickWorth;
+	/** When a weapon last got its mini evolution, and which one. */
+	double Evolved = -100;
+	FName EvolvedWhat;
 	FVector TankHitFrom = FVector::ZeroVector;
 	int32 TowerHitIndex = INDEX_NONE;
-	float CarDamage = 0, TowerDamage = 0, TankLost = 0, CarLost = 0;
+	float CarDamage = 0, TowerDamage = 0, ItemDamage = 0, TankLost = 0, CarLost = 0;
 	/** Who did it, by kind of enemy. Ramming someone counts extra, as "Surfer rammed". */
 	TMap<FString, float> TankBy, CarBy;
 	/** Damage to surfers by weapon or kind of tower. */
 	TMap<FName, float> DoneBy;
 	/** What each kind of tower did. */
 	TMap<FString, float> TowerBy;
+	/** How often something thrown from the car hit somebody. */
+	int32 ItemHits = 0;
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
 	// For the drivers' challenges, see Challenges.h
 	int32 DropsTaken = 0, KnightsBeaten = 0, Landings = 0;
@@ -112,7 +127,7 @@ public:
 	// ---- what a player can do
 	void Restart();
 	/** Counts from the next Restart() on. */
-	void UseSetup(const FRoundSetup& S) { Setup = S; bSetup = true; Difficulty = S.Difficulty; }
+	void UseSetup(const FRoundSetup& S) { Setup = S; bSetup = bNewSetup = true; Difficulty = S.Difficulty; }
 	bool HasSetup() const { return bSetup; }
 	/** Goes up with every new round. */
 	int32 Serial = 0;
@@ -120,6 +135,8 @@ public:
 	FName DriverName() const { return bSetup ? Setup.Driver : FName("NanaNitro"); }
 	/** Whose bonus counts. The same, except for Kevin, who tries somebody else's every round. */
 	FName ActingDriver() const { return Acting; }
+	/** Whose bonus counts: the driver's own, or for Kevin anybody's. */
+	static FName WhoActs(FName Driver);
 	/** For the F1 menu: somebody else takes the wheel, right now. */
 	void SwapDriver(FName Name);
 	static inline bool bDriverBonus = true;
@@ -130,17 +147,29 @@ public:
 	void CheckEnd();
 	bool CanStartWave() const { return Phase == ERoundPhase::Ready && !bBuilding && WaveNow < Waves.Num(); }
 	void StartWave();
+	/** Counts down to the next wave when they start by themselves. */
+	FNonstop Nonstop;
 	void SetBuilding(bool bOn);
 	/** The pause menu. */
 	void SetPaused(bool bOn);
 	bool IsPaused() const { return bMenu; }
 	/** After a pause in the middle of a fight the world waits a moment: what is left of 3, 2, 1. Zero when it runs. */
 	float CountDown() const { return Waiting; }
+	/** Something of its own that stood over the world has closed: it goes on, in a fight after 3, 2, 1. */
+	void GoOn() { Hold(true); }
 	/** From the F1 menu. */
 	static inline bool bCountDown = true;
 	static inline float WaveSizeShown = 0.75f;
 	bool CanBuild(int32 Site, FName Type) const;
+	/** Is the ground right for this kind of tower? */
+	bool Fits(int32 Site, FName Type) const;
+	/** Where on its place it will stand, and which way it looks. */
+	FTransform Stand(int32 Site, FName Type) const;
+	/** A tower built away from the squares stands so close to this one that this kind doesn't fit. Without a kind: that no other fits. Leaving is a tower that is about to move there. */
+	bool IsCrowded(int32 Site, FName Type = NAME_None, const ATowerActor* Leaving = nullptr) const;
 	ATowerActor* Build(int32 Site, FName Type);
+	/** Away from the squares. Checks the rules once more, pays and builds. */
+	ATowerActor* BuildAt(const FBuildSpot& Spot, FName Type);
 	bool PayUpgrade(ATowerActor& T, int32 Path);
 	bool FreeUpgrade(ATowerActor& T, int32 Path);
 	bool PayRepair(ATowerActor& T);
@@ -154,6 +183,13 @@ public:
 	/** Health and ramming follow when the car is switched in the middle of a round. */
 	void TakeCar();
 	void Splash(const FVector& At, float Size);
+	/** XP that came in from so many stars. Less than a whole XP waits in the bank. */
+	void TakeStars(float Worth, int32 Count);
+	void DropXp(const FVector& At, float Worth) { Drops.Add({ At, Worth, 0.f, -1.f, At }); }
+	/** This many surfers land at one of the open places, like in a wave. */
+	void LandSurfers(int32 Count);
+	/** Somebody else picks it up: everything within Reach cm, until they have at least Room. Returns how much XP that was. */
+	float TakeXp(const FVector& At, float Reach, float Room);
 	void DropSurfers(int32 Count, FName Enemy = "Surfer");
 	/** Sends nobody else this wave, so it ends with whoever is here. */
 	void SkipQueue() { Queue.Reset(); }
@@ -161,11 +197,13 @@ public:
 	void SetWeaponLevel(int32 Level);
 	/** A tower with these tiers on the closest square, whatever stood there before. */
 	ATowerActor* FreeTower(FName Type, int32 TierA, int32 TierB);
-	bool bEndlessHealth = false;
+	inline static bool bEndlessHealth = false;
 	/** The first so many of the four towers can be built. */
-	int32 KindsInPlay = 4;
+	inline static int32 KindsInPlay = 4;
 	/** Which list of waves the next round uses: Playtest is the short one with 5, Normal the real one with 15. */
-	static inline FName Mode = "Playtest";
+	static inline FName Mode = "Normal";
+	/** The list of waves for a map: the short test everywhere, or the map's own list. */
+	static FName WaveList(FName Map);
 	void NextDifficulty() { Difficulty = Difficulty == "Easy" ? "Medium" : Difficulty == "Medium" ? "Hard" : "Easy"; }
 
 	// ---- called by surfers and towers
@@ -174,11 +212,13 @@ public:
 	void HurtTank(float Damage, const FVector& From, const FString& By = TEXT("Other"));
 	void HurtTower(int32 Index, float Damage);
 	void SwingAtCar(FSurfer& S);
-	void HurtCar(float Damage, const FString& By = TEXT("Other"));
+	/** Who is only for those who hit the car themselves, so the cactus hug can prick them. */
+	void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr);
 	void Roll(const FRollingWave& W) { Waters.Add(W); }
 	void Jet(const FVector& From, const FVector& To, bool bHot);
 	void IceBurst(const FVector& At, float RadiusMetres);
 	void IceAge(const FVector& From);
+	void BossSmashed(const FVector& At);
 	void PlaceSnowmen(int32 Road, float Along, float Seconds);
 	void FoamPuff(const FVector& At, float Power);
 	void TowerReady(ATowerActor& T);
@@ -188,12 +228,19 @@ public:
 	void Noise2D(FName Sound, float Volume = 1.f);
 
 	// ---- for weapons and loot
+	/** The car's trick button. */
+	FCarTrick Trick;
+	void ResetTrick();
 	AArsenal* Arms() const { return Weapons; }
+	/** What the car throws. */
+	AItemThrower* Items() const { return Thrower; }
 	ALootField* Loot() const { return Chests; }
 	/** The world stands still while the player picks 1 of 3. */
 	void Freeze(bool bOn);
 	bool IsPicking() const { return bLooting; }
 	void HealCar(float By) { Health = FMath::Min(Health + By, MaxHealth); }
+	/** The Fire brigade's buckets. Nothing else ever puts water back into the tank. */
+	void FillTank(float By);
 	/** From the towers: how much faster the weapons fire now, and how much harder they hit while the car flies. */
 	float CarCharge() const;
 	float FlyBonus() const;
@@ -244,7 +291,8 @@ public:
 	bool LostByCar() const { return bWrecked; }
 	bool HasAffordable() const;
 	const FDifficultyInfo& DifficultyInfo() const;
-	int32 GaragePoints() const;
+	/** A super weapon or a merged tower. The first of each kind pays garage points, once for all rounds. */
+	void GiveSticker(FName What, const FString& Called);
 	/** The wave that ended last. */
 	const FWaveStory& LastWave() const { return Story; }
 	FWaveStory WholeRound() const { return Tell({}, {}); }
@@ -263,6 +311,11 @@ public:
 	bool bQuiet = false;
 
 private:
+	friend class AEndless; // sells and moves towers
+	friend class FRoundSave;
+	friend class FDustin; // sucks in all stars at once
+	/** The list of waves this round uses, however the switch in F1 stands now. */
+	FName PlayedMode = Mode;
 	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; };
 	void Fight(float Dt);
 	void DriveIntoSurfers(float Dt);
@@ -282,7 +335,8 @@ private:
 	FName Acting = "NanaNitro";
 	bool bShield = false;
 	FRoundSetup Setup;
-	bool bSetup = false;
+	/** New from the menu, so its car counts. Starting over keeps the car you are in, also one from the F1 menu. */
+	bool bSetup = false, bNewSetup = false;
 	int32 SeenTuning = -1;
 	bool bEndless = false;
 	int32 UsualWaves = 0;
@@ -304,6 +358,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<ATowerActor>> Towers;
 	UPROPERTY() TObjectPtr<USoundBoard> Sounds;
 	UPROPERTY() TObjectPtr<AArsenal> Weapons;
+	UPROPERTY() TObjectPtr<AItemThrower> Thrower;
 	UPROPERTY() TObjectPtr<ALootField> Chests;
 
 	FRoadMap Roads;

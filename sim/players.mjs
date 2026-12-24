@@ -1,4 +1,5 @@
 // Simple but believable players. They see what a player sees: crowds, chests, XP on the ground, tower bars and prices.
+import * as dustin from './dustin.mjs';
 import { Round, DT } from './game.mjs';
 export const STYLES = {
   // towers: how many they end up with. chest / xp: how keen they are to drive to each. fight: how early they meet a crowd.
@@ -6,7 +7,7 @@ export const STYLES = {
   mixed: {towers: 9,  perWave: 0.6,  chest: 0.65, xp: 0.8,  fight: 0.7, types: {GiantFan: 0.8, LightningTower: 1, Freezer: 1, WaterCannon: 1}},
   tower: {towers: 15, perWave: 1.0,  chest: 0.22, xp: 1.2,  fight: 0.25, keepAway: 10, types: {GiantFan: 0.7, LightningTower: 1, Freezer: 0.9, WaterCannon: 1.1}},
 };
-const USEFUL = {MoreAtOnce: 1.2, BiggerArea: 1.15, FasterFiring: 1.15, LongerLasting: 0.8, Bounce: 1, CriticalHits: 1, SpeedIsPower: 1, AirTime: 0.85, GiantMode: 0.9, Lucky: 0.8, Magnet: 0.7, BigTank: 0.6, Armor: 0.75, ChainReaction: 1, LastStand: 0.6};
+const USEFUL = {MoreAtOnce: 1.2, BiggerArea: 1.15, FasterFiring: 1.15, LongerLasting: 0.8, Bounce: 1, CriticalHits: 1, SpeedIsPower: 1, AirTime: 0.85, GiantMode: 0.9, Lucky: 0.8, Magnet: 0.7, BigTank: 0.6, Armor: 0.75, ChainReaction: 1, LastStand: 0.6, WetSocks: 0.9, Grudge: 1, ShowOff: 0.9, Snacks: 0.8, CactusHug: 0.75};
 const d2 = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2;
 export class Brain {
   constructor(g, style, o = {}) {
@@ -82,6 +83,7 @@ export class Brain {
     // Nearly wrecked and the drive-thru isn't ready: most players keep their distance until it is. New players notice less often.
     if (hurt && this.rand() < 0.4 + 0.6*g.skill()) { let far = -1; for (let i = 0; i < 6; i++) { const a = this.rand()*6.28, q = 30 + 45*this.rand(), p = {x: tank.x + Math.cos(a)*q, y: tank.y + Math.sin(a)*q}; let m = 1e9; for (const e of g.enemies) m = Math.min(m, d2(e, p)); if (m > far) { far = m; best = p; } } this.goal = best; return; }
     for (const p of g.chests) { const eta = Math.sqrt(d2(p, c))/v; if (t + eta < p.until) offer(st.chest * (p.boss ? 6 : 3) / (1 + eta/8), p); }
+    dustin.want(g, st, v, offer);
     // Crowds: the front group of each road
     let danger = 0;
     for (let r = 0; r < g.map.roads.length; r++) {
@@ -101,23 +103,33 @@ export class Brain {
   }
   // ---------- loot ----------
   pickLoot(g) {
+    this.merge(g);
     const c = g.car, R = g.R, pool = [], nW = Object.keys(c.weapons).length, nE = Object.keys(c.effects).length, only = this.o.weapons;
     for (const w of g.d.weapons) { if (w.Kind === 'Super' || !w.Ready && !g.o.allWeapons && w.Name !== c.base.StartingWeapon || c.merged?.has(w.Name)) continue; if (only && !only.includes(w.Name)) continue; const l = c.weapons[w.Name]; if (l ? l < R.WeaponMaxLevel : nW < R.WeaponSlots) pool.push({w: w.Name, l: l ?? 0}); }
     for (const e of g.d.effects) { if (this.o.noEffects || this.o.ban?.includes(e.Name)) continue; const l = c.effects[e.Name]; if (l ? l < R.EffectMaxLevel : nE < R.EffectSlots) pool.push({e: e.Name, l: l ?? 0}); }
     // The missing part of a super weapon you already have a weapon for is offered more often. Recipes that can't be finished yet don't count.
-    const parts = new Set(); for (const s of g.d.super_weapons) if ((s.Ready || g.o.allWeapons) && !c.weapons[s.Name] && (c.weapons[s.Weapon1] || c.weapons[s.Weapon2])) for (const n of [s.Weapon1, s.Weapon2, s.EffectNeeded]) if (!c.weapons[n] && !c.effects[n]) parts.add(n);
+    const parts = new Set(); for (const s of g.d.super_weapons) if ((s.Ready || g.o.allWeapons) && !c.weapons[s.Name] && (c.weapons[s.Weapon1] || c.weapons[s.Weapon2])) for (const n of [s.Weapon1, s.Weapon2, s.EffectNeeded, ...(s.Effect2 && s.Effect2 !== 'None' ? [s.Effect2] : [])]) if (!c.weapons[n] && !c.effects[n]) parts.add(n);
     // Both weapons of a recipe owned: levels for them come more often. Recipes without the starting weapon get their own weight, so that not everyone ends up with the same one.
     const ready = g.d.super_weapons.filter(s => (s.Ready || g.o.allWeapons) && !c.weapons[s.Name]), pairs = new Set(ready.filter(s => c.weapons[s.Weapon1] && c.weapons[s.Weapon2]).flatMap(s => [s.Weapon1, s.Weapon2])), first = c.base.StartingWeapon;
-    const others = new Set(ready.filter(s => s.Weapon1 !== first && s.Weapon2 !== first && (c.weapons[s.Weapon1] || c.weapons[s.Weapon2])).flatMap(s => [s.Weapon1, s.Weapon2, s.EffectNeeded]));
+    const others = new Set(ready.filter(s => s.Weapon1 !== first && s.Weapon2 !== first && (c.weapons[s.Weapon1] || c.weapons[s.Weapon2])).flatMap(s => [s.Weapon1, s.Weapon2, s.EffectNeeded, ...(s.Effect2 && s.Effect2 !== 'None' ? [s.Effect2] : [])]));
     const three = []; for (let i = 0; i < R.LootChoices && pool.length; i++) { const w = pool.map(o => o.l ? R.OwnedOfferWeight * (pairs.has(o.w) ? R.PairOfferWeight : 1) : parts.has(o.w ?? o.e) ? (others.has(o.w ?? o.e) ? R.OtherRecipeOfferWeight : R.RecipeOfferWeight) : 1); let x = this.rand() * w.reduce((a, b) => a+b, 0), k0 = 0; while (k0 < pool.length - 1 && (x -= w[k0]) > 0) k0++; const o = pool.splice(k0, 1)[0]; const u = this.rand(), k = c.s.Luck, [, ra, ep] = g.d.loot, pe = ep.BaseChance + ep.ChancePerLuck*k, pr = ra.BaseChance + ra.ChancePerLuck*k; o.n = u < pe ? ep.LevelsGiven : u < pe + pr ? ra.LevelsGiven : 1; three.push(o); }
     if (!three.length) { c.hp = Math.min(c.max, c.hp + 25); return; }
     const score = o => (o.w ? (o.l ? 1.1 + 0.08*o.l : nW < 3 ? 1.25 : 0.8) * this.likeW[o.w] : (USEFUL[o.e] ?? 1) * this.likeE[o.e] * (o.e === this.o.love ? 9 : 1) * (this.style === 'tower' && ['Magnet', 'Lucky', 'Armor'].includes(o.e) ? 1.3 : 1)) * (1 + 0.45*(o.n-1)) * (0.85 + 0.3*this.rand());
     // Aiming: a player who follows the "Leads to" hint. 'Any' goes for the recipe they are closest to.
-    const have = s => (c.weapons[s.Weapon1] ?? 0) + (c.weapons[s.Weapon2] ?? 0) + (c.weapons[s.Weapon1] && c.weapons[s.Weapon2] ? 3 : 0) + (c.effects[s.EffectNeeded] ? 2 : 0), open = g.d.super_weapons.filter(s => (s.Ready || g.o.allWeapons) && !c.weapons[s.Name] && !c.merged?.has(s.Weapon1) && have(s) > 0);
-    const sup = this.o.aim === 'Any' ? open.reduce((a, b) => !a || have(b) > have(a) ? b : a, null) : this.o.aim && g.d.super_weapons.find(s => s.Name === this.o.aim), wants = o => sup && (o.w === sup.Weapon1 || o.w === sup.Weapon2 || o.e === sup.EffectNeeded && !o.l) ? 5 : 1;
+    const have = s => (c.weapons[s.Weapon1] ?? 0) + (c.weapons[s.Weapon2] ?? 0) + (c.weapons[s.Weapon1] && c.weapons[s.Weapon2] ? 3 : 0) + (c.effects[s.EffectNeeded] || c.effects[s.Effect2] ? 2 : 0), open = g.d.super_weapons.filter(s => (s.Ready || g.o.allWeapons) && !c.weapons[s.Name] && !c.merged?.has(s.Weapon1) && have(s) > 0);
+    const sup = this.o.aim === 'Any' ? open.reduce((a, b) => !a || have(b) > have(a) ? b : a, null) : this.o.aim && g.d.super_weapons.find(s => s.Name === this.o.aim), wants = o => sup && (o.w === sup.Weapon1 || o.w === sup.Weapon2 || (o.e === sup.EffectNeeded || o.e === sup.Effect2) && !o.l && !c.effects[sup.EffectNeeded] && !c.effects[sup.Effect2]) ? 5 : 1;
     const o = three.map(o => [o, score(o)*wants(o)]).reduce((a, b) => b[1] > a[1] ? b : a)[0]; if (o.w) c.weapons[o.w] = Math.min(R.WeaponMaxLevel, o.l + o.n); else c.effects[o.e] = Math.min(R.EffectMaxLevel, o.l + o.n);
-    for (const s of g.d.super_weapons) if (c.weapons[s.Weapon1] >= R.WeaponMaxLevel && c.weapons[s.Weapon2] >= R.WeaponMaxLevel && (c.effects[s.EffectNeeded] ?? 0) >= s.EffectLevelNeeded && !c.weapons[s.Name]) { delete c.weapons[s.Weapon1]; delete c.weapons[s.Weapon2]; c.weapons[s.Name] = 1; (c.merged ??= new Set()).add(s.Weapon1).add(s.Weapon2); }
+    // Whatever has its last level and the effect of one of its merges has its mini evolution from now on.
+    for (const s of g.d.super_weapons) if (this.key(c, s) >= (R.EvolutionEffectLevel ?? 1)) for (const w of [s.Weapon1, s.Weapon2]) if (c.weapons[w] >= R.WeaponMaxLevel) (c.evolved ??= {})[w] ??= g.t;
     this.picks.push(o.w ?? o.e); g.refreshCar();
+  }
+  key(c, s) { return Math.max(c.effects[s.EffectNeeded] ?? 0, c.effects[s.Effect2] ?? 0); }
+  // Like FLoadout::CanMerge in the game: a chest merges two evolved weapons, but only once the second one has had its trick for a while. This player always says yes, to one merge per chest.
+  merge(g) {
+    const c = g.car, since = s => Math.max(c.evolved?.[s.Weapon1] ?? Infinity, c.evolved?.[s.Weapon2] ?? Infinity);
+    const s = g.d.super_weapons.find(s => c.weapons[s.Weapon1] && c.weapons[s.Weapon2] && !c.weapons[s.Name] && this.key(c, s) >= s.EffectLevelNeeded && g.t - since(s) >= (g.R.MergeWaitSeconds ?? 0));
+    if (!s) return;
+    delete c.weapons[s.Weapon1]; delete c.weapons[s.Weapon2]; c.weapons[s.Name] = 1; (c.merged ??= new Set()).add(s.Weapon1).add(s.Weapon2); g.refreshCar();
   }
 }
 const DT_ANGLE = DT * 1.6;

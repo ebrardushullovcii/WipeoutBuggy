@@ -1,12 +1,12 @@
 """The art for the car's weapons and loot, baked by bake_props.py and bake_reactions.py. Part of build_content.py, run by build_round.py with its helpers."""
 
 
-def prop_materials(bones):
+def prop_materials(bones, name='M_Prop', near=(170, 230)):
     """Three looks for everything the weapons throw: solid, see-through and flowing water. All bend with the bones in one shared picture.
-    Four numbers per piece: the frame, the frame before, how solid it is, and how much it flashes."""
+    Every picture of movements needs looks of its own, so the items bring another name. Near: from how far in front of the camera they start to show, and over how many cm. Four numbers per piece: the frame, the frame before, how solid it is, and how much it flashes."""
     white, out = EAL.load_asset('/Engine/EngineResources/WhiteSquareTexture'), {}
     for kind in ('M_Prop', 'M_PropGlass', 'M_PropWater'):
-        m = fresh(kind, MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+        m = fresh(kind.replace('M_Prop', name), MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
         m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('tangent_space_normal', False); m.set_editor_property('two_sided', True)
         per = lambda i: g.node('PerInstanceCustomData', data_index=i)
         tex = g.node('TextureObject', texture=bones, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
@@ -35,7 +35,7 @@ def prop_materials(bones):
             g.out(g.mul(g.mul(g.lerp(g.num(1), (base, 'A'), g.scalar('AlphaPainted', 0)), g.scalar('Alpha', .3)), fade), 'OPACITY')
         else:
             m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-            g.out(near_fade(g, 170, 230, fade), 'OPACITY_MASK', 'Result')
+            g.out(near_fade(g, *near, fade), 'OPACITY_MASK', 'Result')
         MEL.recompile_material(m); out[kind] = m
     return out
 
@@ -52,11 +52,13 @@ def make_weapons():
         if s.get('orm'): MEL.set_material_instance_texture_parameter_value(mi, 'ORM', texture(file('orm'), parts, 'orm'))
         # A picture with holes brings its own transparency. Plain glass is thin everywhere.
         painted = s.get('see') and s.get('base') and 'glass' not in low
-        values = dict(Rough=s['rough'], Metal=s['metal'] if s.get('orm') else min(s['metal'], .2), Glow=min(s['glow'], 5) if s['glow'] else .22 if water else .25 if painted else 0, Alpha=.92 if painted else min(s['color'][3], .32), AlphaPainted=1 if painted else 0)
+        values = dict(Rough=s['rough'], Metal=s['metal'] if s.get('orm') else min(s['metal'], .2), Glow=min(s['glow'], 5) if s['glow'] else .22 if water else .25 if painted else 0, Alpha=s['color'][3] if name == 'M_Mirage' else .92 if painted else min(s['color'][3], .32), AlphaPainted=1 if painted else 0)
+        dark = name == 'M_BurpShadow_Picture'  # a shadow has to darken the ground: no glow of its own, and black
+        if dark: values.update(Glow=0, Rough=1, Alpha=1.3)  # as dark as what the sun casts
         for k, v in values.items(): MEL.set_material_instance_scalar_parameter_value(mi, k, float(v))
-        MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(*s['color'][:3], 1)); MEL.update_material_instance(mi); mats[clean(name)] = mi
+        MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(0, 0, 0, 1) if dark else ue.LinearColor(*s['color'][:3], 1)); MEL.update_material_instance(mi); mats[clean(name)] = mi
     files = sorted(glob.glob(os.path.join(src, 'pieces', '*.glb')))
-    for f in files: plain_mesh(f, dest, mats, True)
+    new = plain_meshes(files, dest, mats, True)
     # The surfers' reactions and the ball they get stuffed into
     crowd = '/Game/Art/Crowd'; old = os.path.join(CACHE, 'crowd', 'bones.exr'); own = os.path.join(CACHE, 'crowd', 'Surfer', 'bones_Surfer.exr'); own = own if os.path.exists(own) else old
     bones = texture(own, crowd, 'data')
@@ -70,9 +72,39 @@ def make_weapons():
         MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(suit, 'T_Suit_Base.png'), crowd))
         if own != old: MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones)
         MEL.update_material_instance(mi); plain_mesh(os.path.join(suit, 'Suit_0.glb'), crowd, dict(Crowd=mi))
+    # Socks, notes and spines that enemies wear, on the surfers' bones like the ball
+    worn = os.path.join(CACHE, 'weapons', 'worn')
+    if os.path.exists(worn):
+        mi = fresh('MI_Worn', crowd, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Crowd'))
+        MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(worn, 'T_Worn_Base.png'), crowd))
+        if own != old: MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones)
+        MEL.update_material_instance(mi)
+        plain_meshes(sorted(glob.glob(os.path.join(worn, 'Worn_*.glb'))), crowd, dict(Crowd=mi))
+    # Tank Topps's team. Every kind has its own bones, so the game puts the wearer's own into the material and only takes the picture from this one.
+    shirts = os.path.join(CACHE, 'weapons', 'shirts')
+    if os.path.exists(shirts):
+        mi = fresh('MI_Shirts', crowd, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Crowd'))
+        MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(shirts, 'T_Shirts_Base.png'), crowd))
+        if own != old: MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones)
+        MEL.update_material_instance(mi)
+        plain_meshes(sorted(glob.glob(os.path.join(shirts, '*_[0-9].glb'))), crowd, dict(Crowd=mi))
+    # Sandwiches and hard hats, each with a picture of its own
+    more = os.path.join(CACHE, 'weapons', 'lunch-and-hats')
+    for look, base, pieces in (('MI_Sandwich', 'T_surfer-lunch_Base.png', 'Sandwich*_[0-9].glb'), ('MI_HardHat', 'T_surfer-hat_Base.png', 'HardHat_[0-9].glb')):
+        if not os.path.exists(os.path.join(more, base)): continue
+        mi = fresh(look, crowd, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Crowd'))
+        MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(more, base), crowd))
+        if own != old: MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones)
+        MEL.update_material_instance(mi)
+        plain_meshes(sorted(glob.glob(os.path.join(more, pieces))), crowd, dict(Crowd=mi))
+    charms = os.path.join(ART, 'effect-charms', 'places.json')
+    if os.path.exists(charms): shutil.copy(charms, os.path.join(DATA, 'aerial_places.json'))
     big = os.path.join(CACHE, 'weapons', 'chest-big.png'); shutil.copy(os.path.join(ART, 'screens', 'img', 'props', 'chest.png'), big); texture(big, '/Game/Art/Screens', 'ui')
-    shutil.copy(os.path.join(src, 'props.json'), DATA); shutil.copy(os.path.join(ART, 'more-weapons', 'places.json'), os.path.join(DATA, 'weapon_places.json'))
-    say('weapons', len(files), 'pieces,', len(mats), 'materials')
+    shutil.copy(os.path.join(src, 'props.json'), DATA)
+    # Two lists of places on the car, and the weapons that came later, see extra_places.py.
+    places = extra_places.buggy(ART)
+    json.dump(places, open(os.path.join(DATA, 'weapon_places.json'), 'w', encoding='utf8'), separators=(',', ':'))
+    say('weapons', len(files), 'pieces,', new, 'new,', len(mats), 'materials')
 
 
 ROUND_STAGES += (('weapons', make_weapons),)

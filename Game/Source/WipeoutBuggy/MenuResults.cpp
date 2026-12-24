@@ -8,6 +8,8 @@
 #include "RoundScreens.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundSave.h"
+#include "TankHats.h"
 
 using namespace Sign;
 
@@ -42,8 +44,11 @@ void SMenuScreens::Resume()
 /** Leaving counts as a lost round: the waves that are done still pay. */
 void SMenuScreens::LeaveRound()
 {
-	if (Round->IsEndless() && !Round->IsOver()) Me().FinishEndless(Pick.Map, Round->DifficultyName(), Round->ExtraCleared());
-	else if (Round->Wave() > 0 && !Round->IsOver()) Me().FinishRound(UProfile::Read(*Round, Pick.Map));
+	const bool bGuest = FRoundSave::Get().HasGuest(); // somebody else's round pays nothing, and the player's own one keeps waiting
+	if (bGuest) {}
+	else if (Round->IsEndless() && !Round->IsOver()) Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared());
+	else if (Round->Wave() > 0 && !Round->IsOver()) Me().FinishRound(UProfile::Read(*Round, Round->MapName()));
+	FRoundSave::Get().Forget(); // paid, so nobody goes on with it
 	bPaidOut = false;
 	Round->Mood = 2; // quietly, the menu is next
 	Round->Restart();
@@ -52,9 +57,10 @@ void SMenuScreens::LeaveRound()
 void SMenuScreens::SaveUnfinished()
 {
 	Me().Keep(); // challenges count, however the round ends
+	if (KeepForLater()) return;
 	// Nothing was cleared, so there is nothing to keep, and it isn't a round worth counting.
-	if (Round && Round->IsEndless()) { if (!Round->IsOver()) Me().FinishEndless(Pick.Map, Round->DifficultyName(), Round->ExtraCleared()); return; }
-	if (Round && !CoversWorld() && !Round->IsOver() && !Round->bQuiet && UProfile::Read(*Round, Pick.Map).Cleared > 0) Me().FinishRound(UProfile::Read(*Round, Pick.Map));
+	if (Round && Round->IsEndless()) { if (!Round->IsOver()) Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()); return; }
+	if (Round && !CoversWorld() && !Round->IsOver() && !Round->bQuiet && UProfile::Read(*Round, Round->MapName()).Cleared > 0) Me().FinishRound(UProfile::Read(*Round, Round->MapName()));
 }
 
 void SMenuScreens::Pause(FPainter& P)
@@ -71,7 +77,7 @@ void SMenuScreens::Pause(FPainter& P)
 
 	const FKeyName Build = FGameSettings::Get().Hint(EAct::Build);
 	const bool bExtra = Round->IsEndless();
-	const int32 Worth = bExtra ? UProfile::PointsForExtra(Round->ExtraCleared(), Round->DifficultyName()) : UProfile::PointsFor(UProfile::Read(*Round, Pick.Map), false), Done = bExtra ? Round->ExtraCleared() : UProfile::Read(*Round, Pick.Map).Cleared;
+	const int32 Worth = bExtra ? UProfile::PointsForExtra(Round->ExtraCleared(), Round->DifficultyName()) : UProfile::PointsFor(UProfile::Read(*Round, Round->MapName()), false), Done = bExtra ? Round->ExtraCleared() : UProfile::Read(*Round, Round->MapName()).Cleared;
 	const FString Lose = TEXT("This round: your towers and your XP."), Stays = Worth ? FString::Printf(TEXT("%s garage points for the %s you cleared."), *Number(Worth), *Few(Done, TEXT("wave"), TEXT("waves"))) : FString(TEXT("Everything in your garage."));
 	float Y = 234;
 	Y = Plank(P, "Resume", 58, Y, 430, bWasBuilding ? TEXT("Keep building") : TEXT("Keep driving"), [this] { Resume(); }, true, EPlate::Mustard, FString(), nullptr, 360);
@@ -84,8 +90,10 @@ void SMenuScreens::Pause(FPainter& P)
 		Q.OnYes = [this] { LeaveRound(); StartRound(); };
 		Ask(MoveTemp(Q));
 	});
-	Plank(P, "LeaveRound", 58, Y, 430, TEXT("Leave round"), [this, Lose, Stays]
+	const bool bWaits = CanWait();
+	Plank(P, "LeaveRound", 58, Y, 430, bWaits ? TEXT("Save and leave") : TEXT("Leave round"), [this, Lose, Stays, bWaits]
 	{
+		if (bWaits) { AskSaveAndLeave(); return; }
 		FAsk Q;
 		Q.Title = TEXT("Leave the tank alone?"); Q.Lose = Lose; Q.Keep = Stays; Q.Yes = TEXT("Leave"); Q.No = TEXT("Keep playing");
 		Q.OnYes = [this] { LeaveRound(); Open(EMenu::Garage); };
@@ -99,11 +107,11 @@ void SMenuScreens::Pause(FPainter& P)
 	const FGameSettings& S = FGameSettings::Get();
 	struct FLine { TArray<EAct> Acts; const TCHAR* What; };
 	const FLine Lines[] = { { { EAct::Go }, TEXT("Go. Hold it in the air to flip") }, { { EAct::Left, EAct::Right }, TEXT("Steer") }, { { EAct::Brake }, TEXT("Brake and reverse") }, { { EAct::Boost }, TEXT("Boost") },
-		{ { EAct::Drift }, TEXT("Brake. With steering: drift") }, { { EAct::Build }, TEXT("Build towers") }, { { EAct::Wave }, TEXT("Start the next wave") }, { { EAct::Reset }, TEXT("Back on track") } };
+		{ { EAct::Drift }, TEXT("Brake. With steering: drift") }, { { EAct::Trick }, Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { { EAct::Build }, TEXT("Build towers") }, { { EAct::Wave }, TEXT("Start the next wave") }, { { EAct::Reset }, TEXT("Back on track") }, { { EAct::Camera, EAct::Watch }, TEXT("Change the camera. Hold: watch the crowd") } };
 	const float Col = (Size.X - 132) * .5f;
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Lines); ++i)
 	{
-		const FVector2f R = At + FVector2f(46 + (i % 2) * (Col + 40), 104 + (i / 2) * 76);
+		const FVector2f R = At + FVector2f(46 + (i % 2) * (Col + 40), 104 + (i / 2) * 64);
 		float X = 0;
 		for (const EAct A : Lines[i].Acts) { if (P.bPad && A == EAct::Right) continue; X += P.Key(S.Hint(A), R + FVector2f(X, 10)) + 10; }
 		X = FMath::Max(X + 8, 176.f);
@@ -152,6 +160,12 @@ void SMenuScreens::Found(FPainter& P, FVector2f At, bool bBelow)
 	if (!bBelow) P.Wrapped(FString::Printf(TEXT("%d%% of your car's damage"), FMath::RoundToInt(Most / Sum * 100.f)), T + FVector2f(24, 112), Size.X - 48.f, EFont::Bold, 26);
 }
 
+float SMenuScreens::Thrown(const FPainter& P, FVector2f At, float Width) const
+{
+	const int32 Hits = Round->News.ItemHits;
+	return Hits > 0 ? Dotted(P, At, Width, TEXT("Grandpa and the goat"), Few(Hits, TEXT("hit"), TEXT("hits"))) : 0.f;
+}
+
 void SMenuScreens::ResultWon(FPainter& P)
 {
 	const float T = Now - PageAt;
@@ -166,8 +180,8 @@ void SMenuScreens::ResultWon(FPainter& P)
 	if (const float A = EaseOut((T - .5f) / .35f); A > 0.f)
 	{
 		const FPainter Q = P.Faded(A); const FVector2f At(40, 232 + (1 - A) * 60);
-		Q.Plate(EPlate::Navy, At, { 560, 480.f });
-		FVector2f L = At + FVector2f(32, 26);
+		Q.Plate(EPlate::Navy, At, { 560, 486.f });
+		FVector2f L = At + FVector2f(32, 20);
 		L.Y += Dotted(Q, L, 496, TEXT("Surfers wiped out"), Number(Last.Kills));
 		L.Y += Dotted(Q, L, 496, TEXT("Water saved"), FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Round->TankShare() * 100)));
 		L.Y += Dotted(Q, L, 496, TEXT("Your time"), ClockOf(Last.Seconds));
@@ -175,17 +189,20 @@ void SMenuScreens::ResultWon(FPainter& P)
 		const int32 Shown = FMath::RoundToInt(Pay.Points * FMath::Clamp((T - .7f) / .9f, 0.f, 1.f));
 		Q.Text(TEXT("Garage points"), L + FVector2f(0, 18), EFont::Sign, 30);
 		Q.Text(TEXT("+") + Number(Shown), L + FVector2f(436, 4), EFont::Black, 54, Mustard, EAlign::Right); Bolt(Q, L + FVector2f(446, 12), 50);
-		StarRow(Q, L + FVector2f(248, 116), 58, Pay.Stars, Pay.StarsBefore, T - 1.1f);
+		StarRow(Q, L + FVector2f(248, 108), 56, Pay.Stars, Pay.StarsBefore, T - 1.1f);
 		FPainter R = P.Faded(A);
 		Found(R, { W - 556, 232 + (1 - A) * 60 }, true);
+		// Between the garage and the two cards there is room for one line.
+		if (Round->News.ItemHits > 0) { R.Plate(EPlate::Navy, { W - 556, 658 + (1 - A) * 60 }, { 516, 74 }); Thrown(R, { W - 532, 664 + (1 - A) * 60 }, 468); }
 		// What the new stars opened, right under the title.
-		if (const float B = EaseOut((T - 2.f) / .4f); Pay.Opened.Num() && B > 0.f)
+		TArray<FString> Wins = FTankHats::NewLines();
+		for (const FName U : Pay.Opened) Wins.Add(OpensText(U));
+		if (const float B = EaseOut((T - 2.f) / .4f); Wins.Num() && B > 0.f)
 		{
 			const FPainter O = P.Faded(B);
 			float Down = 214;
-			for (const FName U : Pay.Opened)
+			for (const FString& Line : Wins)
 			{
-				const FString Line = OpensText(U);
 				// Between the two signs at the sides there is room for this much.
 				const float Px = FMath::Min(32.f, 32.f * (W - 1330.f) / FMath::Max(Measure(Line, Font(EFont::Sign, 32)).X, 1.f)), SW = Measure(Line, Font(EFont::Sign, Px)).X;
 				O.Plate(EPlate::Mustard, { (W - SW) * .5f - 62, Down + (1 - B) * 30 }, { SW + 124, 76 });
@@ -206,14 +223,17 @@ void SMenuScreens::ResultWon(FPainter& P)
 	const FGarageOffer Offer = Me().Cheapest(Pick.Car);
 	const int32 Can = Me().CanAfford(Pick.Car);
 	struct FCard { EPlate Kind; const TCHAR* Shot; FString Title, What, Go; FKeyName K; TFunction<void()> Act; };
-	const FName Onward = Pick.Map == "Coast" ? FName("Redwater") : FName("Dam");
-	const bool bRace = FMenuHooks::Race && Me().IsRaceOpen(Onward) && !Me().Owns("Map", Onward);
+	// The next map that a race from here opens, and that isn't open yet
+	FName Onward;
+	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows)
+		if (const FName To = R.Name("Unlocks"); Onward.IsNone() && R.Name("Kind") == "Race" && R.Name("OpensWith") == Round->MapName() && FMenuHooks::Races(To) && Me().IsRaceOpen(To) && !Me().Owns("Map", To)) Onward = To;
+	const bool bRace = !Onward.IsNone();
 	const FCard Cards[2] = {
 		bRace
-			? FCard{ EPlate::Red, TEXT("race-start"), FString(TEXT("Race to ")) + (Onward == "Dam" ? TEXT("the giant dam") : TEXT("Redwater")), TEXT("Beat the surfer gang there to open the next map."), TEXT("Move on"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
+			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to ") + MapInWords(Onward), TEXT("Beat the surfer gang there to open the next map."), TEXT("Move on"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
 			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : TEXT("Now try ") + (Harder ? Harder->DisplayName : FString()), bHardest ? TEXT("Can you save more water, or be faster?") : TEXT("Bigger crowds that hit harder, for the next star."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") },
 				[this, To = Order[FMath::Min(I + 1, 2)]] { Pick.Difficulty = To; StartRound(); } },
-		FCard{ EPlate::Teal, TEXT("attack"), TEXT("Endless tide"), Me().StarsOn(Pick.Map) & 8 ? FString::Printf(TEXT("Keep going with this car and these towers. Your record: %s extra waves."), *Number(Me().BestExtra(Pick.Map))) : FString(TEXT("Keep going with this car and these towers. Your win is safe, and five more waves bring a star.")), TEXT("Stay for more points"), { TEXT("2"), TEXT("X") }, [this] { Stay(); } } };
+		FCard{ EPlate::Teal, TEXT("attack"), TEXT("Endless tide"), Me().StarsOn(Round->MapName()) & 8 ? FString::Printf(TEXT("Keep going with this car and these towers. Your record: %s extra waves."), *Number(Me().BestExtra(Round->MapName()))) : FString(TEXT("Keep going with this car and these towers. Your win is safe, and five more waves bring a star.")), TEXT("Stay for more points"), { TEXT("2"), TEXT("X") }, [this] { Stay(); } } };
 	// The garage is always one key away, and glows when there is something to buy.
 	if (T > 1.1f)
 	{
@@ -249,8 +269,9 @@ void SMenuScreens::ResultWon(FPainter& P)
 
 void SMenuScreens::SkipToEndless()
 {
-	if (!Round || Round->IsEndless() || IsOpen() && Page != EMenu::Result) return;
-	if (Round->GetPhase() != ERoundPhase::Won) { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); Round->CheckEnd(); }
+	if (!Round || Round->IsEndless() || (IsOpen() && Page != EMenu::Result)) return;
+	// The win pays, also when a lost round was just paid out. And nothing starts while somebody builds.
+	if (Round->GetPhase() != ERoundPhase::Won) { Round->SetBuilding(false); bPaidOut = false; Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); Round->CheckEnd(); }
 	Watch(0.f); // pays for the win
 	Stay();
 }
@@ -267,7 +288,7 @@ FString SMenuScreens::OpensText(FName Unlock) const
 {
 	const FDataRow& R = FGameData::Get().Table("unlocks").Get(Unlock);
 	if (R.Name("Kind") == "Tower") return TEXT("New tower: ") + FGameData::Get().Table("towers").Get(R.Name("Unlocks")).Text("DisplayName") + (UProfile::InGame("Tower", R.Name("Unlocks")) ? TEXT("") : TEXT(", coming soon"));
-	return FString(TEXT("The race to ")) + (R.Name("Unlocks") == "Dam" ? TEXT("the giant dam") : TEXT("Redwater")) + (FMenuHooks::Race ? TEXT(" is open") : TEXT(", coming soon"));
+	return TEXT("The race to ") + MapInWords(R.Name("Unlocks")) + (FMenuHooks::Races(R.Name("Unlocks")) ? TEXT(" is open") : TEXT(", coming soon"));
 }
 
 void SMenuScreens::StarRow(const FPainter& P, FVector2f At, float Size, int32 Has, int32 Had, float T) const
@@ -308,6 +329,7 @@ void SMenuScreens::ResultEndless(FPainter& P)
 	float L = 226;
 	L += Dotted(S, { 50, L }, 760, TEXT("Surfers wiped out"), Number(Last.Kills));
 	L += Dotted(S, { 50, L }, 760, TEXT("Extra waves"), Number(Extra) + (Pay.bBestWave && Extra ? TEXT(", your record") : TEXT("")));
+	L += Thrown(S, { 50, L }, 760);
 	S.Text(TEXT("On top of your win"), { 50, L + 18 }, EFont::Sign, 30);
 	S.Text(TEXT("+") + Number(FMath::RoundToInt(Pay.Points * FMath::Clamp((T - .7f) / .7f, 0.f, 1.f))), { 750, L + 4 }, EFont::Black, 54, Mustard, EAlign::Right); Bolt(S, { 760, L + 12 }, 50);
 	StarRow(S, { 430, L + 140 }, 62, Pay.Stars, Pay.StarsBefore, T - 1.1f);
@@ -350,6 +372,7 @@ void SMenuScreens::ResultLost(FPainter& P)
 	// Where it went wrong and what worked, because this is where people decide what to do differently.
 	if (!Story.Worst.IsNone()) L += Dotted(S, { 50, L }, 760, TEXT("Hurt the tank most"), FString::Printf(TEXT("%s, %d%%"), *SRoundScreens::Many(Story.Worst), FMath::RoundToInt(Story.WorstShare * 100)));
 	if (!Story.Best.IsNone()) L += Dotted(S, { 50, L }, 760, TEXT("Helped you most"), FString::Printf(TEXT("%s, %d%%"), *Round->NameOf(Story), FMath::RoundToInt(Story.BestShare * 100)));
+	L += Thrown(S, { 50, L }, 760);
 	S.Text(TEXT("You keep"), { 50, L + 18 }, EFont::Sign, 30);
 	S.Text(TEXT("+") + Number(FMath::RoundToInt(Pay.Points * FMath::Clamp((T - .7f) / .7f, 0.f, 1.f))), { 750, L + 4 }, EFont::Black, 54, Mustard, EAlign::Right); Bolt(S, { 760, L + 12 }, 50);
 	L += 84;

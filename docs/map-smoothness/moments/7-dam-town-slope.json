@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "round": {
+  "map": "Dam",
+  "difficulty": "Medium",
+  "car": "Buggy",
+  "driver": "NanaNitro",
+  "wave": 0,
+  "moment": {
+   "what": "spot 7, dam town slope",
+   "after": 1,
+   "fights": false,
+   "car": {
+    "x": -2438,
+    "y": -10958,
+    "z": 1590,
+    "yaw": -5.7,
+    "speed": 6.8
+   }
+  }
+ }
+}

@@ -7,8 +7,11 @@
 #include "MapActors.h"
 #include "MenuTest.h"
 #include "Misc/ConfigCacheIni.h"
+#include "RaceTest.h"
 #include "RoundController.h"
 #include "RoundTest.h"
+#include "SpeedTest.h"
+#include "TowerTest.h"
 #include "WeaponTest.h"
 
 ADriveGameMode::ADriveGameMode()
@@ -32,7 +35,7 @@ void ADriveGameMode::InitGame(const FString& MapName, const FString& Options, FS
 
 AActor* ADriveGameMode::ChoosePlayerStart_Implementation(AController* Player)
 {
-	for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) return *It;
+	if (TActorIterator<ADriveMap> It(GetWorld()); It) return *It;
 	return Super::ChoosePlayerStart_Implementation(Player);
 }
 
@@ -53,7 +56,11 @@ void ADriveGameMode::StartPlay()
 	GAreScreenMessagesEnabled = false; // engine warnings belong in the log, not over the game
 	FString Tests;
 	if (FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Tests)) GetWorld()->SpawnActor<ADriveTest>()->Begin(Tests);
+	if (FParse::Param(FCommandLine::Get(), TEXT("RaceTrip"))) ARaceTest::Trip(GetWorld());
 	if (FParse::Value(FCommandLine::Get(), TEXT("MenuTest="), Tests)) GetWorld()->SpawnActor<AMenuTest>()->Begin(Tests);
 	if (FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Tests)) GetWorld()->SpawnActor<ARoundTest>()->Begin(Tests);
+	if (FParse::Value(FCommandLine::Get(), TEXT("SpeedTest="), Tests)) ASpeedTest::Start(GetWorld(), Tests);
+	else ASpeedTest::Resume(GetWorld());
+	if (FParse::Value(FCommandLine::Get(), TEXT("TowerTest="), Tests)) GetWorld()->SpawnActor<ATowerTest>()->Begin(Tests);
 	if (FParse::Value(FCommandLine::Get(), TEXT("WeaponTest="), Tests)) GetWorld()->SpawnActor<AWeaponTest>()->Begin(Tests);
 }

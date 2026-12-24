@@ -1,0 +1,302 @@
+#include "RaceRival.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "Animation/AnimSequence.h"
+#include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
+
+namespace
+{
+	template <class T> T* Load(const FString& Folder, const FString& Name) { return Cast<T>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Race/%s/%s.%s"), *Folder, *Name, *Name)).TryLoad()); }
+
+	/** Sizes from the rivals' art notes, in cm. The wheels that carry the physics are wider apart and bigger than the painted ones, so nobody topples. */
+	struct FBuild { FVector Box; float Height, Base, Track, Radius, PhysTrack, PhysRadius, Pivot, Lean; FVector Prop; };
+	const FBuild& BuildOf(FName Type)
+	{
+		static const FBuild Board = { FVector(138, 58, 26), 72, 163.8f, 93.6f, 20.2f, 156, 36, 100, 0.42f, FVector::ZeroVector };
+		static const FBuild Kart = { FVector(160, 88, 28), 76, 149.4f, 183.2f, 32.0f, 184, 38, 95, 0.12f, FVector::ZeroVector };
+		static const FBuild Boat = { FVector(168, 112, 30), 80, 185.6f, 231.0f, 49.0f, 226, 49, 105, 0.05f, FVector::ZeroVector };
+		return Type == "Board" ? Board : Type == "Boat" ? Boat : Kart;
+	}
+}
+
+ARaceRival::ARaceRival()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PostPhysics;
+	bAsyncPhysicsTickEnabled = true;
+
+	Hull = CreateDefaultSubobject<UBoxComponent>("Hull");
+	RootComponent = Hull;
+	Hull->SetBoxExtent(FVector(150, 80, 28));
+	Hull->SetCollisionProfileName("Vehicle");
+	Hull->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	Hull->BodyInstance.InertiaTensorScale = FVector(1.6f, 1.4f, 1.2f);
+	Hull->BodyInstance.bUseCCD = true;
+	Hull->SetNotifyRigidBodyCollision(true);
+
+	Top = CreateDefaultSubobject<UCapsuleComponent>("Top");
+	Top->SetupAttachment(Hull);
+	Top->SetCapsuleSize(34, 55);
+	Top->SetRelativeLocation(FVector(-10, 0, 60));
+	Top->SetCollisionProfileName("Vehicle");
+	Top->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+
+	Body = CreateDefaultSubobject<UStaticMeshComponent>("Body");
+	Body->SetupAttachment(Hull);
+	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Rider = CreateDefaultSubobject<USkeletalMeshComponent>("Rider");
+	Rider->SetupAttachment(Body);
+	Rider->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Rider->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+	Rider->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	Prop = CreateDefaultSubobject<UStaticMeshComponent>("Prop");
+	Prop->SetupAttachment(Body);
+	Prop->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	for (int32 i = 0; i < 4; ++i)
+	{
+		Wheels[i] = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Wheel%d"), i));
+		Wheels[i]->SetupAttachment(Hull);
+		Wheels[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+}
+
+void ARaceRival::Setup(const FRaceRivalRow& Who, const FRaceType& What)
+{
+	const FBuild& B = BuildOf(What.Name);
+	const FString Slot = Who.Name.ToString();
+	HullHeight = B.Height; WheelRadius = B.Radius; PivotHeight = B.Pivot; LeanAmount = B.Lean;
+
+	Hull->SetBoxExtent(B.Box);
+	UPhysicalMaterial* Slick = NewObject<UPhysicalMaterial>(this);
+	Slick->Friction = 0.12f;
+	Slick->bOverrideFrictionCombineMode = true;
+	Slick->FrictionCombineMode = EFrictionCombineMode::Min;
+	Slick->Restitution = 0.2f;
+	Hull->SetPhysMaterialOverride(Slick);
+	Hull->SetSimulatePhysics(true);
+	Hull->SetMassOverrideInKg(NAME_None, What.Mass);
+	Hull->SetLinearDamping(0.f);
+	Hull->SetAngularDamping(0.05f);
+	Hull->SetCenterOfMass(FVector(0, 0, -20));
+	Hull->BodyInstance.SetMaxAngularVelocityInRadians(14.f, false);
+	Hull->OnComponentHit.AddDynamic(this, &ARaceRival::Touched);
+
+	Body->SetRelativeLocationAndRotation(FVector(0, 0, -HullHeight), FRotator(0, -90, 0));
+	Body->SetStaticMesh(Load<UStaticMesh>(TEXT("Rivals"), Slot + TEXT("_Body")));
+	for (int32 i = 0; i < 4; ++i)
+	{
+		static const int32 Art[4] = { 1, 0, 3, 2 }; // the export lists front right, front left, rear right, rear left
+		Wheels[i]->SetStaticMesh(Load<UStaticMesh>(TEXT("Rivals"), FString::Printf(TEXT("%s_Wheel%d"), *Slot, Art[i])));
+	}
+	if (What.Name == "Kart") Prop->SetStaticMesh(Load<UStaticMesh>(TEXT("Rivals"), Slot + TEXT("_Prop")));
+	Prop->SetRelativeLocation(FVector(0, -157.2, 79));
+	if (USkeletalMesh* Mesh = Load<USkeletalMesh>(TEXT("Riders/") + Slot, TEXT("Rider"))) Rider->SetSkeletalMeshAsset(Mesh);
+	RideClip = Load<UAnimSequence>(TEXT("Riders/") + Slot, TEXT("Ride"));
+	WipeClip = Load<UAnimSequence>(TEXT("Riders/") + Slot, TEXT("Wipeout"));
+	if (RideClip) { Rider->PlayAnimation(RideClip, true); Rider->SetPosition(FMath::FRandRange(0.f, 2.f)); }
+
+	Tuning = NewObject<UBuggyTuning>(this);
+	Tuning->SpringHz = 1.9f; Tuning->DampingIn = 0.4f; Tuning->DampingOut = 0.34f;
+	TuneTo(What, UBuggyTuning::Get());
+
+	const float X = B.Base * 0.5f, Y = B.PhysTrack * 0.5f, Z = B.PhysRadius - HullHeight;
+	FScopeLock Lock(&Guard);
+	Sim.Mounts[0] = FVector(X, -Y, Z); Sim.Mounts[1] = FVector(X, Y, Z);
+	Sim.Mounts[2] = FVector(-X, -Y, Z); Sim.Mounts[3] = FVector(-X, Y, Z);
+	for (float& R : Sim.Radii) R = B.PhysRadius;
+	Sim.World = GetWorld();
+	Sim.Self = this;
+	Sim.WaterLevel = 2.f;
+	Sim.State.Boost = 0.4f;
+	bReady = true;
+}
+
+void ARaceRival::TuneTo(const FRaceType& What, const UBuggyTuning& Car)
+{
+	FScopeLock Lock(&Guard);
+	BaseTop = What.TopSpeed * Car.TopSpeed;
+	BaseBoost = What.BoostSpeed * Car.BoostTopSpeed;
+	Tuning->TopSpeed = BaseTop;
+	Tuning->BoostTopSpeed = BaseBoost;
+	Tuning->EngineAccel = What.Accel * Car.EngineAccel;
+	Tuning->BoostAccel = What.Accel * Car.BoostAccel;
+	Tuning->BoostSeconds = What.BoostSeconds;
+	Tuning->DriftHoldSpeed = Car.DriftHoldSpeed;
+	Tuning->SideGrip = What.SideGrip;
+}
+
+void ARaceRival::AsyncPhysicsTickActor(float Dt, float SimTime)
+{
+	Super::AsyncPhysicsTickActor(Dt, SimTime);
+	FScopeLock Lock(&Guard);
+	if (!bReady) return;
+	if (FBodyInstanceAsyncPhysicsTickHandle Handle = Hull->GetBodyInstanceAsyncPhysicsTickHandle()) Sim.Step(Dt, *Handle.operator->(), Shared, *Tuning);
+}
+
+void ARaceRival::Tick(float Dt)
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARaceRival_Tick);
+	Super::Tick(Dt);
+	TArray<FBuggyLanding> Landed;
+	{
+		FScopeLock Lock(&Guard);
+		State = Sim.State;
+		for (FBuggyLanding L; Sim.TakeLanding(L);) Landed.Add(L);
+		Shared = bHold || bDown ? FBuggyInput() : Input;
+		Tuning->TopSpeed = NowTop;
+		Tuning->BoostTopSpeed = NowBoost;
+	}
+	for (const FBuggyLanding& L : Landed) OnLand.ExecuteIfBound(this, L);
+	// On its roof or side: hop, and the car rights itself in the air, the same as the player's buggy.
+	const bool bLying = !bHold && !bDown && State.GroundedWheels < 2 && State.Velocity.Size() < 350.f;
+	LyingTime = bLying ? LyingTime + Dt : 0.f;
+	if (LyingTime > 0.55f)
+	{
+		LyingTime = -0.6f;
+		Hull->AddImpulse(FVector(0, 0, 520.f), NAME_None, true);
+		FScopeLock Lock(&Guard);
+		Sim.ClearAir();
+	}
+	MoveParts(Dt);
+}
+
+void ARaceRival::SetSpeed(float InTop, float InBoostTop) { NowTop = InTop; NowBoost = InBoostTop; }
+
+void ARaceRival::AddBoost(float Amount)
+{
+	FScopeLock Lock(&Guard);
+	Sim.AddBoost(Amount);
+}
+
+void ARaceRival::SetOthers(const TArray<const AActor*>& InRacers)
+{
+	Racers = InRacers;
+	FScopeLock Lock(&Guard);
+	Sim.Others = InRacers;
+}
+
+void ARaceRival::PlaceAt(const FVector& Where, const FVector& Heading, float Speed)
+{
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(RivalPlace), true, this);
+	Q.AddIgnoredActors(Racers);
+	FVector Ground = Where, Up = FVector::UpVector;
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Where + FVector(0, 0, 250), Where - FVector(0, 0, 3000), ECC_Vehicle, Q)) { Ground = Hit.ImpactPoint; Up = Hit.ImpactNormal; }
+	const FQuat Turn = FRotationMatrix::MakeFromZX(Up, Heading.GetSafeNormal2D()).ToQuat();
+	FScopeLock Lock(&Guard);
+	SetActorLocationAndRotation(Ground + Up * (HullHeight + 10.f), Turn, false, nullptr, ETeleportType::ResetPhysics);
+	Hull->SetPhysicsLinearVelocity(Turn.GetForwardVector() * Speed * 100.f);
+	Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
+	Sim.ClearAir();
+	Sim.SpinOut(0.f, 0, 1.f);
+	LyingTime = 0.f;
+}
+
+void ARaceRival::Knock(const FVector& Push, float SpinSeconds, float Side)
+{
+	Hull->AddImpulse(Push, NAME_None, true);
+	FScopeLock Lock(&Guard);
+	if (SpinSeconds > 0.f) Sim.SpinOut(SpinSeconds, FMath::Max(1, FMath::RoundToInt(SpinSeconds * 1.6f)), Side);
+}
+
+FVector ARaceRival::RiderAt() const { return bDown ? FlyPos : GetActorLocation() + FVector(0, 0, 40); }
+
+void ARaceRival::Wipeout(const FVector& Push)
+{
+	if (bDown) return;
+	Knock(Push * 0.35f + FVector(0, 0, 180), 2.f, FMath::RandBool() ? 1.f : -1.f);
+	bDown = true;
+	Rider->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+	if (WipeClip) Rider->PlayAnimation(WipeClip, false);
+	FlyTurn = Rider->GetComponentQuat();
+	FlyPos = Rider->GetComponentLocation() + FlyTurn.RotateVector(FVector(0, 0, PivotHeight));
+	FlyVel = State.Velocity * 0.75f + Push * 0.6f + FVector(FMath::FRandRange(-150.f, 150.f), FMath::FRandRange(-150.f, 150.f), FMath::FRandRange(720.f, 980.f));
+	FlyAxis = (FlyTurn.GetRightVector() + FMath::VRand() * 0.6f).GetSafeNormal();
+	FlySpin = FMath::FRandRange(7.f, 11.f) * (FMath::RandBool() ? 1.f : -1.f);
+	Top->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
+
+void ARaceRival::ClimbBackOn()
+{
+	if (!bDown) return;
+	bDown = false;
+	LyingTime = 0.f;
+	Rider->AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+	Rider->SetRelativeLocationAndRotation(FVector::ZeroVector, FQuat::Identity);
+	if (RideClip) Rider->PlayAnimation(RideClip, true);
+	Top->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+}
+
+void ARaceRival::SetGhost(bool bGhost)
+{
+	const ECollisionResponse R = bGhost ? ECR_Ignore : ECR_Block;
+	if (Hull->GetCollisionResponseToChannel(ECC_Vehicle) == R) return;
+	Hull->SetCollisionResponseToChannel(ECC_Vehicle, R);
+	Top->SetCollisionResponseToChannel(ECC_Vehicle, R);
+}
+
+void ARaceRival::Touched(UPrimitiveComponent*, AActor* Other, UPrimitiveComponent*, FVector, const FHitResult& Hit)
+{
+	const FVector N(Hit.ImpactNormal);
+	const FVector Away = ((GetActorLocation() - Hit.ImpactPoint) | N) >= 0 ? N : -N; // from what it hit towards this rival
+	if (Racers.Contains(Other)) { OnTouch.ExecuteIfBound(this, Other, Hit.ImpactPoint, -Away); return; }
+	FScopeLock Lock(&Guard);
+	Sim.Scrape(Away);
+}
+
+void ARaceRival::MoveParts(float Dt)
+{
+	const FQuat Art(FRotator(0, -90, 0));
+	const FBuild& B = BuildOf(LeanAmount > 0.3f ? FName("Board") : LeanAmount < 0.1f ? FName("Boat") : FName("Kart"));
+	const float Speed = State.Velocity.Size() * 0.01f;
+	const float Droop = Tuning->TravelDown * 100.f, Travel = (Tuning->TravelDown + Tuning->TravelUp) * 100.f + 4.f;
+
+	// Boards lean into turns like surfers do; heavier rides roll out a little.
+	const float Turning = State.GroundedWheels ? FMath::Clamp((float)State.AngularVelocity.Z * Speed / 28.f, -1.f, 1.f) : 0.f;
+	Lean = FMath::FInterpTo(Lean, (LeanAmount > 0.3f ? 1.f : -1.f) * Turning * LeanAmount, Dt, 7.f);
+	Dive = FMath::FInterpTo(Dive, State.bBoosting ? 0.10f : 0.f, Dt, 6.f);
+	const FQuat Tilt = FQuat(FVector::ForwardVector, -Lean) * FQuat(FVector::RightVector, -Dive);
+	Body->SetRelativeLocationAndRotation(FVector(0, 0, -HullHeight), Tilt * Art);
+
+	for (int32 i = 0; i < 4; ++i)
+	{
+		const FBuggyWheelState& W = State.Wheels[i];
+		WheelTurn[i] = FMath::Fmod(WheelTurn[i] + W.SpinSpeed * B.PhysRadius / WheelRadius * Dt, 2.f * PI);
+		const FQuat Steer(FVector::UpVector, i < 2 ? FMath::DegreesToRadians(State.SteerAngle) : 0.f);
+		const FVector At((i < 2 ? 0.5f : -0.5f) * B.Base, (i % 2 ? 0.5f : -0.5f) * B.Track, WheelRadius - HullHeight + FMath::Clamp(W.Lift, 0.f, Travel) - Droop);
+		Wheels[i]->SetRelativeLocationAndRotation(At, Steer * FQuat(FVector::RightVector, WheelTurn[i]) * Art);
+	}
+	if (Prop->GetStaticMesh())
+	{
+		PropTurn = FMath::Fmod(PropTurn + (6.f + Speed * 1.6f + (State.bBoosting ? 30.f : 0.f)) * Dt, 2.f * PI);
+		Prop->SetRelativeRotation(FQuat(FVector::RightVector, PropTurn));
+	}
+
+	if (bDown)
+	{
+		FlyVel.Z -= 1500.f * Dt; // a bit heavier than real, so it reads as slapstick
+		FVector Next = FlyPos + FlyVel * Dt;
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(RiderFly), false, this);
+		Q.AddIgnoredActors(Racers);
+		if (GetWorld()->SweepSingleByChannel(Hit, FlyPos, Next, FQuat::Identity, ECC_Vehicle, FCollisionShape::MakeSphere(38.f), Q) && !Hit.bStartPenetrating)
+		{
+			Next = Hit.Location + Hit.ImpactNormal * 1.f;
+			const float In = FlyVel | Hit.ImpactNormal;
+			FlyVel -= Hit.ImpactNormal * (In * 1.45f);
+			FlyVel *= 0.68f;
+			FlySpin *= 0.72f;
+		}
+		else if (Next.Z < 20.f) { Next.Z = 20.f; FlyVel *= 0.3f; FlyVel.Z = 60.f; FlySpin *= 0.5f; }
+		FlyPos = Next;
+		FlyTurn = FQuat(FlyAxis, FlySpin * Dt) * FlyTurn;
+		FlyTurn.Normalize();
+		Rider->SetWorldLocationAndRotation(FlyPos - FlyTurn.RotateVector(FVector(0, 0, PivotHeight)), FlyTurn);
+	}
+}

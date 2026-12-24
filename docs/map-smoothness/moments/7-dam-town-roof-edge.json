@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "round": {
+  "map": "Dam",
+  "difficulty": "Medium",
+  "car": "MonsterTruck",
+  "driver": "NanaNitro",
+  "wave": 0,
+  "moment": {
+   "what": "spot 7, dam town roof edge",
+   "after": 1,
+   "fights": false,
+   "car": {
+    "x": -2436,
+    "y": -14304,
+    "z": 1588,
+    "yaw": -161.2,
+    "speed": 14.3
+   }
+  }
+ }
+}

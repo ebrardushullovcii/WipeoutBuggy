@@ -8,16 +8,16 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
-void FPropArt::Setup(AActor* InOwner)
+void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 {
 	Owner = InOwner;
 	Pieces.Reset();
 	FString Text;
 	TSharedPtr<FJsonObject> Root;
 	const TSharedPtr<FJsonObject>* All = nullptr;
-	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/props.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root || !Root->TryGetObjectField(TEXT("pieces"), All))
+	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data") / File)) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root || !Root->TryGetObjectField(TEXT("pieces"), All))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Weapons: no props.json, so they work but can't be seen"));
+		UE_LOG(LogTemp, Warning, TEXT("Models: no %s, so they work but can't be seen"), File);
 		return;
 	}
 	for (const auto& P : (*All)->Values)
@@ -97,6 +97,7 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 	if (!P || Fade <= 0.f) return;
 	if (!P->bAsked) Need(Name);
 	if (!P->Pool.Mesh) return;
+	if (Veil) if (const UStaticMesh* Model = P->Pool.Mesh->GetStaticMesh()) Fade = Veil(Name, Model->GetBoundingBox(), At, Fade);
 	const float F = Frame(*P, Clip, Time);
 	const bool bKnown = Memo && Memo->Seen + 1 >= GFrameCounter;
 	P->Pool.Add(At, bKnown ? Memo->At : At, { F, bKnown ? Memo->Frame : F, Fade, Flash });

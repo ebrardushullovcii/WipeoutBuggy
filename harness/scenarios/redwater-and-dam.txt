@@ -1,0 +1,10 @@
+# Whole rounds on every map.
+name: The three maps
+rounds: 8
+
+[coast]
+map: Coast
+[Redwater]
+map: Redwater
+[dam]
+map: Dam

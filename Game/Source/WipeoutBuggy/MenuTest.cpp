@@ -1,24 +1,39 @@
 #include "MenuTest.h"
+#include "Items.h"
+#include "TimerManager.h"
 #include "BuggyPawn.h"
+#include "BuildRules.h"
+#include "Components/StaticMeshComponent.h"
 #include "Challenges.h"
 #include "Crowd.h"
+#include "DamFinale.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameData.h"
 #include "GameSettings.h"
+#include "HAL/FileManager.h"
 #include "InputKeyEventArgs.h"
 #include "Arsenal.h"
 #include "LootField.h"
+#include "MergedTowers.h"
+#include "RoundSave.h"
 #include "TimerManager.h"
+#include "MapActors.h"
 #include "MenuScreens.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Problems.h"
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundScreens.h"
 #include "RoundTest.h"
 #include "SignKit.h"
+#include "Surprises.h"
+#include "TowerActor.h"
 #include "UnrealClient.h"
 
 AMenuTest::AMenuTest()
@@ -32,6 +47,7 @@ UProfile& AMenuTest::Me() const { return *UProfile::Get(this); }
 void AMenuTest::Begin(const FString& InName)
 {
 	Name = InName;
+	FNonstop::bByHand = true; // every step here starts its own wave
 	FParse::Value(FCommandLine::Get(), TEXT("MenuTag="), Tag);
 	FString Video, FFmpeg;
 	if (FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Sign::FilmTime = 0; }
@@ -76,8 +92,8 @@ void AMenuTest::Fill()
 			{ TEXT("jumps_late"), 5.5f, [] {}, [this] { return !Me().Owns("Driver", "DJCoconut"); }, false },
 			{ TEXT("jumps_6"), 1.2f, [this] { for (int32 i = 0; i < 6; ++i) Then([this] { ++Round->News.Landings; Round->News.LastAir = .8f; }); }, Mine("DJCoconut"), false },
 			// Really sideways, for the last three seconds of ten minutes.
-			{ TEXT("sideways"), 9.f, [this, Go] { Me().SetChallenge("Pinchy", FChallenges::Need("Pinchy") - 1.f); Go(1.f, 0.f, false); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Go] { Go(1.f, 1.f, true); }, 2.2f, false); }, Mine("Pinchy"), false },
-			{ TEXT("places"), 1.6f, [this, Go] { Go(0.f, 0.f, false); const TArray<FTransform> All = Round->Loot()->AllPlaces(); for (int32 i = 0; i < All.Num(); ++i) Then([this, At = All[i].GetLocation()] { Round->Car()->PlaceAt(At + FVector(0, 0, 60), FVector::ForwardVector); }); }, Mine("LuckyLou") },
+			{ TEXT("sideways"), 9.f, [this, Go] { Me().SetChallenge("Pinchy", FChallenges::Need("Pinchy") - 1.f); Go(1.f, 0.f, false); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [this, Go] { Go(1.f, 1.f, true); KillsWas = Me().Changes; }, 2.2f, false); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: saved %d times while drifting between two waves"), Me().Changes - KillsWas); return Me().Owns("Driver", "Pinchy") && Me().Changes - KillsWas < 8; }, false },
+			{ TEXT("places"), 1.6f, [this, Go] { Go(0.f, 0.f, false); const TArray<FTransform> All = Round->Loot()->AllPlaces(); for (int32 i = 0; i < All.Num(); ++i) Then([this, Place = All[i].GetLocation()] { Round->Car()->PlaceAt(Place + FVector(0, 0, 140), FVector::ForwardVector); }); }, Mine("LuckyLou") },
 			// Into the sea, for real, for the tenth time.
 			{ TEXT("sea"), 3.f, [this] { Me().SetChallenge("ProfessorPuddle", 9.f); const FVector T(Round->Map().Tank.X, Round->Map().Tank.Y, 0); Round->Car()->PlaceAt(FVector(30000., T.Y, 60.), FVector::ForwardVector, 5.f); }, Mine("ProfessorPuddle"), false },
 			// Touching the wheel in wave 3 spoils it. In wave 4 nobody moves.
@@ -101,6 +117,514 @@ void AMenuTest::Fill()
 		for (const FName Who : FChallenges::Everyone()) Stops.Add({ TEXT("seat_") + Who.ToString(), .5f, [this, Who] { Round->SwapDriver(Who); }, [this, Who] { return Round->DriverName() == Who && UProfile::InGame("Driver", Who); } });
 		return;
 	}
+	if (Name == TEXT("tricks"))
+	{
+		const auto Go = [this](float Throttle) { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Throttle; };
+		// A crowd in front of the hood, close enough to be there in a second.
+		// The car on the first road, and forty people on it who walk towards the tank and the hood
+		const auto OnRoad = [this]
+		{
+			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f; const FVector2f P = R.At(From), F = -R.Forward(From);
+			Round->Crowd()->Clear();
+			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+			for (int32 i = 0; i < 40; ++i) Round->Crowd()->Spawn("Surfer", 0, From - 12.f - i / 5 * 1.6f, (i % 5 - 2) * 95.f, 1.f, 0.f);
+		};
+		const auto Crowd = [this] { const FVector C = Round->Car()->GetActorLocation(), F = Round->Car()->GetActorForwardVector(); int32 i = 0; for (FSurfer& S : Round->Crowd()->Surfers) { const FVector To = C + F * (900. + 110. * (i / 5)) + FVector(-F.Y, F.X, 0) * (i % 5 - 2) * 95.; S.Pos = FVector(To.X, To.Y, Round->Crowd()->Ground(FVector2f(To.X, To.Y), C.Z)); S.HoldUntil = 0; ++i; } };
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->Trick.Exists() && Round->Trick.Charge() >= 1.f; } },
+			{ TEXT("on_the_road"), .5f, [this, Go, OnRoad] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); OnRoad(); Go(0.f); }, [this] { return Round->SurfersLeft() >= 40; }, false },
+			{ TEXT("board_out"), .22f, [this, Go, OnRoad] { OnRoad(); Go(1.f); Press(EKeys::F); KillsWas = Round->News.Kills; ChestTime = Round->CarHealth(); }, [this] { return Round->Trick.IsOn(); } },
+			{ TEXT("surfing"), 1.1f, [] {}, [this] { return Round->Trick.IsOn(); } },
+			{ TEXT("surfed"), 1.2f, [] {}, [this] { int32 Carried = 0; for (const FSurfer& S : Round->Crowd()->Surfers) Carried += S.TrickUse == Round->Trick.Used; UE_LOG(LogTemp, Display, TEXT("MENU: %d carried the car, %d beaten, %.0f km/h"), Carried, Round->News.Kills - KillsWas, Round->Car()->GetState().Velocity.Size2D() * .036); return Carried + Round->News.Kills - KillsWas >= 5 && Round->CarHealth() >= ChestTime; } },
+			{ TEXT("board_back"), 3.2f, [Go] { Go(0.f); }, [this] { return !Round->Trick.IsOn() && Round->Trick.Charge() < .5f; } },
+			{ TEXT("too_early"), .3f, [this] { KillsWas = Round->Trick.Refused; Press(EKeys::F); }, [this] { return !Round->Trick.IsOn() && Round->Trick.Refused == KillsWas + 1; } },
+			{ TEXT("gamepad"), .4f, [this] { Round->Trick.MakeReady(); Press(EKeys::Gamepad_RightThumbstick); }, [this] { return Round->Trick.IsOn(); }, false },
+			{ TEXT("flat_ground"), 1.6f, [this, Go] { Go(0.f); Round->Crowd()->Clear(); Round->Car()->BackToStart(); }, [this] { return Round->Car()->GetState().GroundedWheels > 2; }, false },
+			{ TEXT("flop_ground"), .4f, [this] { FCarTrick::Forced = "BellyFlop"; Round->ResetTrick(); KillsWas = Round->Trick.Refused; Press(EKeys::F); }, [this] { return !Round->Trick.IsOn() && Round->Trick.Refused == KillsWas + 1; }, false },
+			{ TEXT("flop_air"), .75f, [this, Crowd] { Round->SkipQueue(); Round->DropSurfers(40); Crowd(); const FVector F = Round->Car()->GetActorForwardVector(); KillsWas = Round->News.Kills; Round->Car()->Toss(FVector(F.X * 1100., F.Y * 1100., 1250.)); }, [this] { return Round->Car()->GetState().GroundedWheels == 0; }, false },
+			{ TEXT("flop"), .45f, [this] { Press(EKeys::F); }, [this] { return Round->Trick.Used > 0 && !Round->Trick.IsOn(); } },
+			{ TEXT("flop_done"), 2.4f, [Go] { Go(0.f); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %d beaten by the flop"), Round->News.Kills - KillsWas); return Round->Car()->GetState().GroundedWheels > 2; } },
+			{ TEXT("own_again"), .3f, [this] { FCarTrick::Forced = NAME_None; Round->ResetTrick(); }, [this] { return FString(Round->Trick.Title()) == TEXT("Crowd surf"); }, false } };
+		return;
+	}
+	if (Name == TEXT("danger"))
+	{
+		// Signs for people away from the roads: lines and numbers while building, and arrows by side.
+		const auto Free = [this] { int32 N = 0; for (const ACrowd::FTrail& T : Round->Crowd()->Trails()) N += T.bFree; return N; };
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; ACrowd::FreeShare = 0.75f; ACrowd::bCalmStart = false; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("lines"), 1.2f, [this] { Round->SetBuilding(true); }, [this, Free]
+			{
+				// Everybody has to arrive at the tank, and nobody takes a second to work out.
+				const double T0 = FPlatformTime::Seconds(); ACrowd::Detour += .001f; const TArray<ACrowd::FTrail>& All = Round->Crowd()->Trails();
+				const double Ms = (FPlatformTime::Seconds() - T0) * 1000.; int32 Lost = 0;
+				for (const ACrowd::FTrail& T : All) if (T.bFree) Lost += !T.Points.Num() || FVector2f::Distance(FVector2f(T.Points.Last().X, T.Points.Last().Y), Round->Map().Tank) > 2000.f;
+				UE_LOG(LogTemp, Display, TEXT("MENU: %d of %d walk freely, %d never arrive, %.1f ms"), Free(), All.Num(), Lost, Ms);
+				return All.Num() == 100 && Free() >= 70 && Free() <= 80 && Lost == 0 && Ms < 100.;
+			} },
+			{ TEXT("sees"), .8f, Keys({ EKeys::Enter }), [this] { return Round->IsBuilding(); } },
+			{ TEXT("sees_next"), .8f, Keys({ EKeys::Right }), [this] { return Round->IsBuilding(); } },
+			{ TEXT("no_one_free"), .8f, [] { ACrowd::FreeShare = 0.f; }, [this, Free] { return Round->IsBuilding() && Free() == 0; } },
+			{ TEXT("landed"), 4.f, [this] { ACrowd::FreeShare = 1.f; Then([this] { Round->SetBuilding(false); Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Round->LandSurfers(100); }); }, [this] { return Round->Crowd()->Alive() >= 90; } },
+			{ TEXT("on_the_way"), 22.f, [] {}, [this] { int32 N = 0; for (const FSurfer& S : Round->Crowd()->Surfers) N += !S.bDead && S.Mood == ESurferMood::Roam; UE_LOG(LogTemp, Display, TEXT("MENU: %d are off the road"), N); return N > 20; } },
+			{ TEXT("counts"), 1.2f, [this] { Round->SetBuilding(true); }, [this] { return Round->IsBuilding(); } },
+			{ TEXT("over"), .5f, [this] { ACrowd::FreeShare = 0.f; ACrowd::bCalmStart = true; ACrowd::Detour = 1.7f; Round->SetBuilding(false); }, nullptr, false } };
+		return;
+	}
+	if (Name == TEXT("items"))
+	{
+		// Throwing: tap, hold, both buttons, on mouse, keys and gamepad, and everything that has to put the item back.
+		const auto Send = [this](const FKey& K, bool bDown) { if (Player.IsValid()) Player->InputKey(FInputKeyEventArgs::CreateSimulated(K, bDown ? IE_Pressed : IE_Released, bDown ? 1.f : 0.f)); };
+		const auto Drive = [this](float Throttle) { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Throttle; };
+		const auto Far = [this] { return FVector::Dist2D(Round->Items()->Spot(), Round->Car()->GetActorLocation()) / 100.; };
+		// The car on the first road, looking along it, and people some way ahead.
+		const auto Place = [this](float Ahead, int32 People)
+		{
+			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f;
+			const FVector2f P = R.At(From), F = -R.Forward(From);
+			Round->Crowd()->Clear();
+			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+			for (int32 i = 0; i < People; ++i) Round->Crowd()->Spawn("Surfer", 0, From - Ahead - i % 6 * .9f, (i / 6 - People / 12) * 110.f, 1.f, 0.f);
+		};
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { AItemThrower::bReal = false; AItemThrower::Again = -1.f; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->Items()->Left(0) == 1 && Round->Items()->Left(1) == 1; } },
+			{ TEXT("tap"), .15f, [this, Send, Place, Drive] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Place(14.f, 30); Send(EKeys::LeftMouseButton, true); }, [this] { return Round->Items()->IsHeld() && !Round->Items()->IsAiming(); }, false },
+			{ TEXT("dropped"), 1.f, [Send] { Send(EKeys::LeftMouseButton, false); }, [this] { const auto& H = Round->Items()->Hits; const FVector To = H.Num() ? H[0].At - Round->Car()->GetActorLocation() : FVector::ZeroVector; return Round->Items()->Thrown == 1 && Round->Items()->Left(0) == 0 && H.Num() == 1 && (To | Round->Car()->GetActorForwardVector()) < 0. && To.Size2D() < 900.; } },
+			{ TEXT("empty"), .2f, [this, Send] { KillsWas = Round->Items()->Refused; Send(EKeys::Q, true); Send(EKeys::Q, false); }, [this] { return Round->Items()->Refused == KillsWas + 1 && Round->Items()->Thrown == 1; } },
+			{ TEXT("aim_wide"), .8f, [this, Send, Place] { Round->Items()->Fill(); Place(17.f, 40); Send(EKeys::LeftMouseButton, true); }, [this, Far] { return Round->Items()->IsAiming() && Far() <= 20.1 && Far() > 10.; } },
+			// The plan says: holding and letting go, without moving the ring, is already a good throw.
+			{ TEXT("wide_lands"), 1.35f, [this, Send] { ChestTime = Round->Items()->Spot().X; Left2 = Round->Items()->Spot().Y; Send(EKeys::LeftMouseButton, false); }, [this] { const auto& H = Round->Items()->Hits; UE_LOG(LogTemp, Display, TEXT("MENU: Grandpa, %d people inside, %.2f m beside the ring"), H.Num() ? H[0].People : -1, H.Num() ? FVector2D::Distance(FVector2D(H[0].At), FVector2D(ChestTime, Left2)) / 100. : -1.); return H.Num() == 1 && H[0].People >= 25 && FVector2D::Distance(FVector2D(H[0].At), FVector2D(ChestTime, Left2)) < 1.; } },
+			{ TEXT("aim_fast"), 1.5f, [this, Send, Place, Drive] { Place(52.f, 40); Drive(1.f); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, true); }, .8f, false); }, [this, Far] { UE_LOG(LogTemp, Display, TEXT("MENU: aiming at %.0f km/h, the ring is %.1f m away"), Round->Car()->GetVelocity().Size() * .036, Far()); return Round->Items()->IsAiming() && Round->Items()->HeldSlot() == 1 && Far() <= 30.1; } },
+			{ TEXT("fast_lands"), 1.6f, [this, Send] { ChestTime = Round->Items()->Spot().X; Left2 = Round->Items()->Spot().Y; Send(EKeys::RightMouseButton, false); }, [this, Drive] { Drive(0.f); const auto& H = Round->Items()->Hits; UE_LOG(LogTemp, Display, TEXT("MENU: the goat, %d people inside, %.2f m beside the ring"), H.Num() ? H.Last().People : -1, H.Num() ? FVector2D::Distance(FVector2D(H.Last().At), FVector2D(ChestTime, Left2)) / 100. : -1.); return H.Num() && H.Last().People >= 3 && FVector2D::Distance(FVector2D(H.Last().At), FVector2D(ChestTime, Left2)) < 1.; } },
+			{ TEXT("nobody_there"), .8f, [this, Send, Place] { Round->Items()->Fill(); Place(0.f, 0); Send(EKeys::E, true); }, [this, Far] { return Round->Items()->IsAiming() && FMath::Abs(Far() - 15.) < 1.5; } },
+			{ TEXT("other_button"), .3f, [Send] { Send(EKeys::Q, true); Send(EKeys::Q, false); Send(EKeys::E, false); }, [this] { return !Round->Items()->IsHeld() && Round->Items()->Left(0) == 1 && Round->Items()->Left(1) == 1; }, false },
+			{ TEXT("pad_lb"), .6f, [Send] { Send(EKeys::Gamepad_LeftShoulder, true); }, [this] { return Round->Items()->IsAiming() && Round->Items()->HeldSlot() == 0; } },
+			{ TEXT("pause"), .8f, [this] { Press(EKeys::Gamepad_Special_Right); }, [this] { return Menu->Current() == EMenu::Pause && !Round->Items()->IsHeld(); }, false },
+			{ TEXT("resume"), 2.6f, [this, Send] { Send(EKeys::Gamepad_LeftShoulder, false); Then([this] { Press(EKeys::Escape); }); }, [this] { return !Menu->IsOpen() && Round->Items()->Left(0) == 1; }, false },
+			{ TEXT("pad_rb"), .6f, [this, Send] { Round->Car()->bAutoDrive = false; Send(EKeys::Gamepad_RightShoulder, true); }, [this] { return Round->Items()->IsAiming() && Round->Items()->HeldSlot() == 1 && !Round->Car()->IsTouched(); } },
+			{ TEXT("build"), .6f, [this] { Round->SetBuilding(true); }, [this] { return !Round->Items()->IsHeld() && Round->Items()->Left(1) == 1; }, false },
+			// The F1 line gives RB back to the drift, and the D-pad throws.
+			{ TEXT("rb_drifts"), 1.5f, [this, Send] { Send(EKeys::Gamepad_RightShoulder, false); Round->SetBuilding(false); FGameSettings::Get().Bind(EAct::Item2, true, EKeys::Gamepad_DPad_Right); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::Gamepad_RightShoulder, true); }, .9f, false); }, [this] { return Round->Car()->IsTouched() && !Round->Items()->IsHeld(); }, false },
+			{ TEXT("dpad_throws"), .6f, [Send] { Send(EKeys::Gamepad_RightShoulder, false); Send(EKeys::Gamepad_DPad_Right, true); }, [this] { return Round->Items()->IsAiming() && Round->Items()->HeldSlot() == 1; }, false },
+			{ TEXT("rb_again"), .5f, [Send] { Send(EKeys::Gamepad_DPad_Right, false); FGameSettings::Get().Bind(EAct::Item2, true, EKeys::Gamepad_RightShoulder); }, [] { return FGameSettings::Get().KeyOf(EAct::Item2, true) == EKeys::Gamepad_RightShoulder; }, false },
+			// At the landing place, looking out to the sea: the ring turns red and stays where something can stand.
+			{ TEXT("sea"), 1.f, [this, Send] { Round->Items()->Fill(); const FRoad& R = Round->Map().Roads[0]; const FVector2f P = R.At(12.f), F = -R.Forward(12.f); Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0)); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, true); }, .3f, false); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: at the sea, blocked %d, height %.0f"), Round->Items()->IsBlocked(), Round->Items()->Spot().Z); return Round->Items()->IsAiming(); } },
+			// Grandpa in the middle of forty: they fly back and sit there, and nobody blames the car.
+			{ TEXT("grandpa"), 3.4f, [this, Send, Place, Drive] { Send(EKeys::RightMouseButton, false); Drive(0.f); AItemThrower::bReal = true; if (Round->GetPhase() == ERoundPhase::Ready) { Round->StartWave(); Round->SkipQueue(); } Round->Items()->Reset(); Place(15.f, 40); Send(EKeys::LeftMouseButton, true); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::LeftMouseButton, false); }, .5f, false); }, [this]
+			{
+				int32 Angry = 0; float Back = 0.f; const double Now = Round->Crowd()->Clock();
+				for (const FSurfer& S : Round->Crowd()->Surfers) { Angry += S.AngryUntil > Now; Back += FVector2f::Distance(S.Flat(), Round->Items()->LastAt(0)) / 100.f; }
+				UE_LOG(LogTemp, Display, TEXT("MENU: Grandpa hit %d, they are %.1f m away on average, %d are angry at the car"), Round->Items()->Beaten[0], Back / FMath::Max(Round->Crowd()->Surfers.Num(), 1), Angry);
+				return Round->Items()->Beaten[0] >= 25 && Angry == 0;
+			} },
+			// Two people aren't worth waking up for.
+			{ TEXT("sleeps_on"), 3.4f, [this, Send, Place] { if (Round->GetPhase() == ERoundPhase::Ready) { Round->StartWave(); Round->SkipQueue(); } Round->Items()->Reset(); Place(12.f, 2); Send(EKeys::LeftMouseButton, true); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::LeftMouseButton, false); }, .5f, false); }, [this] { return Round->Items()->Beaten[0] == 0; } },
+			{ TEXT("goat"), 9.f, [this, Send, Place] { if (Round->GetPhase() == ERoundPhase::Ready) { Round->StartWave(); Round->SkipQueue(); } Round->Items()->Reset(); Place(22.f, 30); Send(EKeys::RightMouseButton, true); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, false); }, .5f, false); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: the goat butted %d in about 7 seconds"), Round->Items()->Beaten[1]); return Round->Items()->Beaten[1] >= 4; } },
+			{ TEXT("new_wave"), .8f, [this, Send] { Send(EKeys::RightMouseButton, false); KillsWas = Round->Wave(); Round->Crowd()->Clear(); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [this] { Round->StartWave(); }, .4f, false); }, [this] { return Round->Wave() == KillsWas + 1 && Round->Items()->Left(1) == 1; }, false },
+			{ TEXT("over"), .5f, [this] { Round->Restart(); }, [this] { return Round->Items()->Thrown == 0 && Round->Items()->Left(0) == 1; }, false } };
+		return;
+	}
+	if (Name == TEXT("cameras"))
+	{
+		// The other cameras for driving: their keys, the mouse, everything that has to keep the mouse for itself, and whether the crowd really is in the picture.
+		const auto Send = [this](const FKey& K, bool bDown) { if (Player.IsValid()) Player->InputKey(FInputKeyEventArgs::CreateSimulated(K, bDown ? IE_Pressed : IE_Released, bDown ? 1.f : 0.f)); };
+		const auto Move = [this](float Right, float Higher) { if (Player.IsValid()) { Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::MouseX, IE_Axis, Right, 1)); Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::MouseY, IE_Axis, Higher, 1)); } };
+		const auto Drive = [this](float Throttle, float Steer) { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Throttle; Car->AutoInput.Steer = Steer; };
+		const auto Turned = [this] { return Round->Car()->View.Turned(); };
+		const auto Pick = [this](int32 Which) { FGameSettings::Get().Set("cam", Which, GetWorld()); };
+		// The car on the first road, looking so many degrees away from it, and forty people on it who come up from behind when that is 0.
+		const auto Place = [this, Drive](float Degrees, float Metres)
+		{
+			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f;
+			const FVector2f P = R.At(From), F = R.Forward(From);
+			Drive(0.f, 0.f);
+			Round->Crowd()->Clear();
+			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0).RotateAngleAxis(Degrees, FVector::UpVector));
+			for (int32 i = 0; i < 40; ++i) Round->Crowd()->Spawn("Surfer", 0, From - Metres - i / 5 * 1.6f, (i % 5 - 2) * 95.f, 1.f, 0.f);
+		};
+		const auto Seen = [this](const FVector2f& P, const TCHAR* What)
+		{
+			const ABuggyPawn* Car = Round->Car(); const FTransform Eye = Car->CameraPlace();
+			const float Half = Car->CameraFov() * .5f, Off = FMath::FindDeltaAngleDegrees(float(Eye.Rotator().Yaw), float((FVector(P.X, P.Y, 0) - Eye.GetLocation()).Rotation().Yaw));
+			UE_LOG(LogTemp, Display, TEXT("MENU: %s is %.0f degrees from the middle, the edge is at %.0f, turned %.0f, %d watched"), What, Off, Half, Car->View.Turned(), Car->View.Watched());
+			return FMath::Abs(Off) < Half * .9f;
+		};
+		const auto CarSeen = [this, Seen] { const FVector C = Round->Car()->GetActorLocation(); return Seen(FVector2f(C.X, C.Y), TEXT("the car")); };
+		const auto CrowdSeen = [this, Seen] { return Round->Car()->View.Watched() >= 10 && Seen(Round->Car()->View.WatchedAt(), TEXT("the crowd")); };
+		const auto IsHome = [Turned] { return FMath::Abs(Turned()) < 1.f; };
+		Stops = {
+			{ TEXT("start"), 1.5f, [this, Pick] { Pick(0); FGameSettings::Get().Set("camback", 15, GetWorld()); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("behind"), 1.f, [this, Place, Move] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Place(75.f, 14.f); Move(400.f, 0.f); }, [this, Turned] { return Turned() == 0.f && Round->Car()->View.Lifted() == 0.f && Round->Car()->View.Away() == 1.f && !Round->Car()->View.Watched(); } },
+			// Free look
+			{ TEXT("key_c"), .3f, [this, Send] { Send(EKeys::C, true); Send(EKeys::C, false); }, [] { return FGameSettings::Get().Num("cam") == 1; }, false },
+			{ TEXT("look_side"), .6f, [Place, Move] { Place(75.f, 14.f); Move(-500.f, -100.f); }, [this, Turned, CarSeen] { return FMath::IsNearlyEqual(Turned(), -60.f, 6.f) && Round->Car()->View.Lifted() > 5.f && CarSeen(); } },
+			{ TEXT("look_pad"), .5f, [this] { Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightX, IE_Axis, 1.f, 1)); ChestTime = Round->Car()->View.Turned(); }, [this, Turned] { Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightX, IE_Axis, 0.f, 1)); return Turned() > ChestTime + 20.f; }, false },
+			{ TEXT("look_back"), 3.2f, nullptr, IsHome, false },
+			{ TEXT("look_waits"), .9f, [this, Send, Move] { Move(300.f, 0.f); Then([this, Send] { Round->Items()->Fill(); Send(EKeys::LeftMouseButton, true); }); }, [this, Turned, Move] { ChestTime = Turned(); Move(500.f, 0.f); return Round->Items()->IsAiming() && ChestTime > 25.f; }, false },
+			{ TEXT("look_waited"), 1.6f, nullptr, [this, Turned, Send] { const float Is = Turned(); Send(EKeys::LeftMouseButton, false); return FMath::Abs(Is - ChestTime) < 2.f; }, false },
+			{ TEXT("look_paused"), .6f, [this, Move] { Press(EKeys::Escape); Then([Move] { Move(700.f, 0.f); }); }, [this, Turned] { return Menu->Current() == EMenu::Pause && Turned() < 60.f; }, false },
+			{ TEXT("look_goes_on"), 5.f, [this] { Press(EKeys::Escape); }, [this, IsHome] { return !Menu->IsOpen() && IsHome(); }, false },
+			// The crowd camera, first for as long as its key is down
+			{ TEXT("hold_v"), 2.2f, [Place, Pick, Send] { Pick(0); Place(90.f, 14.f); Send(EKeys::V, true); }, [Turned, CarSeen, CrowdSeen] { return FMath::Abs(Turned()) > 15.f && CarSeen() && CrowdSeen(); } },
+			{ TEXT("let_go"), 2.5f, [Send] { Send(EKeys::V, false); }, [this, Turned] { return Turned() == 0.f && Round->Car()->View.Away() == 1.f; }, false },
+			{ TEXT("crowd_side"), 2.5f, [Place, Pick] { Pick(2); Place(-90.f, 18.f); }, [CarSeen, CrowdSeen] { return CarSeen() && CrowdSeen(); } },
+			{ TEXT("crowd_behind"), 2.5f, [Place] { Place(0.f, 16.f); }, [Turned, CarSeen, CrowdSeen] { return FMath::Abs(Turned()) > 60.f && CarSeen() && CrowdSeen(); } },
+			{ TEXT("crowd_drive"), 1.8f, [Drive] { Drive(1.f, 0.f); }, [CarSeen, CrowdSeen] { return CarSeen() && CrowdSeen(); } },
+			{ TEXT("crowd_gone"), 4.f, [this, Drive] { Drive(0.f, 0.f); Round->Crowd()->Clear(); }, [this, IsHome] { return !Round->Car()->View.Watched() && IsHome(); }, false },
+			{ TEXT("over"), .3f, [Pick] { Pick(0); }, nullptr, false } };
+		return;
+	}
+	if (Name == TEXT("newcars"))
+	{
+		// The garage and the driver page of every car from the table that can be driven, as if they were all owned.
+		for (const FDataRow& R : FGameData::Get().Table("cars").Rows)
+		{
+			const FName Car(*R.Cells[0]);
+			Stops.Add({ Car.ToString() + TEXT("_garage"), 1.4f, [this, Car] { for (const FDataRow& C : FGameData::Get().Table("cars").Rows) UProfile::Pretend.Add(FName(*C.Cells[0])); Me().SetPoints(5000); Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); }, Is(EMenu::Garage) });
+			Stops.Add({ Car.ToString() + TEXT("_ride"), 1.4f, [this, Car, At = &R - FGameData::Get().Table("cars").Rows.GetData()] { Menu->Pick.Car = Car; Menu->Open(EMenu::Ride); Then([this, At] { Point(*FString::Printf(TEXT("Car%d"), int32(At))); }); }, Is(EMenu::Ride) });
+		}
+		return;
+	}
+	if (Name == TEXT("nonstop"))
+	{
+		// Waves that come by themselves, the sign that counts down, and Dustin from landing to flying off.
+		const auto Dustin = [this]() -> FDustin* { ASurprises* S = ASurprises::Of(Round); return S ? &S->Dustin : nullptr; };
+		const auto Straight = [this](float Throttle) { Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput(); Round->Car()->AutoInput.Throttle = Throttle; };
+		const auto Counts = [this] { return FNonstop::Runs(*Round) && Round->CanStartWave() && Round->Nonstop.Left() > 0.f; };
+		const auto Fights = [this] { return Round->GetPhase() == ERoundPhase::Fighting; };
+		Stops = {
+			{ TEXT("towers_locked"), 1.6f, [this] { FNonstop::bByHand = false; Menu->Open(EMenu::Towers); }, Is(EMenu::Towers) },
+			{ TEXT("towers_new"), 1.f, [this] { for (const FName T : FGameData::Get().TowerOrder) UProfile::Pretend.Add(T); Menu->Pick.Towers = { "HermitCrab", "ShirtCannon", "Signpost" }; }, Is(EMenu::Towers) },
+			{ TEXT("towers"), 1.f, [this] { Menu->Pick.Towers = { "MaxVolume", "UrchinNursery", "Signpost", "Bank" }; }, Is(EMenu::Towers) },
+			{ TEXT("start"), 3.f, [this] { Menu->StartRound(); }, Counts },
+			{ TEXT("build"), 2.f, [this] { Round->bEndlessHealth = true; Press(EKeys::B); Then([this] { ChestTime = Round->Nonstop.Left(); }); }, [this] { return Round->IsBuilding(); } } };
+		Stops.Append({
+			// Building stops the countdown.
+			{ TEXT("clock_stood"), .3f, [this] { Then([this] { Round->SetBuilding(false); }); }, [this] { return !Round->IsBuilding() && FMath::Abs(Round->Nonstop.Left() - ChestTime) < 1.f; }, false },
+			{ TEXT("last_seconds"), 25.f, nullptr, [this] { return Round->Nonstop.Left() < 2.8f; }, true, true },
+			{ TEXT("wave_1"), 5.f, nullptr, Fights, true, true },
+			{ TEXT("wave_1_later"), 2.5f, nullptr, Fights },
+			{ TEXT("dustin_falls"), .35f, [this, Dustin] { FDustin::Scatter(*Round, 100); if (FDustin* D = Dustin()) D->PutAhead(*Round); }, [Dustin] { return Dustin() && Dustin()->IsWaiting(); } },
+			{ TEXT("dustin_lands"), .7f, nullptr, [Dustin] { return Dustin() && Dustin()->IsWaiting(); } },
+			{ TEXT("dustin_waits"), 2.f, nullptr, [Dustin] { return Dustin() && Dustin()->IsWaiting(); } },
+			{ TEXT("dustin_touched"), 8.f, [Straight] { Straight(.6f); }, [Dustin] { return Dustin() && Dustin()->IsSucking(); }, true, true },
+			{ TEXT("dustin_sucks"), 1.f, [Straight] { Straight(.25f); }, [Dustin] { return Dustin() && Dustin()->IsSucking(); } },
+			{ TEXT("dustin_sucks_later"), 1.2f, nullptr, [Dustin] { return Dustin() && Dustin()->IsSucking(); } } });
+		for (int32 i = 1; i <= 5; ++i) Stops.Add({ FString::Printf(TEXT("dustin_leaves_%d"), i), .6f, nullptr, nullptr });
+		Stops.Append({
+			{ TEXT("wave_done"), 6.f, [this, Straight] { Straight(0.f); Round->SkipQueue(); Then([this] { Round->Crowd()->Clear(); }); }, Counts, true, true },
+			{ TEXT("sign_next"), 2.2f, nullptr, Counts },
+			{ TEXT("wave_2"), 8.f, nullptr, [this, Fights] { return Fights() && Round->Wave() == 2; }, true, true } });
+		return;
+	}
+	if (Name == TEXT("finale"))
+	{
+		// The giant dam's last wave and both endings, with a picture every few seconds. Start it on the dam: /Game/Maps/Dam -MenuTest=finale
+		const auto Dam = [this] { return ADamFinale::Get(GetWorld()); };
+		const auto Say = [Dam](const TCHAR* What, TFunction<bool(ADamFinale&)> Good)
+		{
+			return TFunction<bool()>([Dam, What, Good] { ADamFinale* F = Dam(); UE_LOG(LogTemp, Display, TEXT("MENU: %s: %s"), What, F ? *F->Where() : TEXT("no finale here")); return F && Good(*F); });
+		};
+		const auto Watch = [this, Say](const TCHAR* What, int32 Count, float Every, TFunction<bool(ADamFinale&)> Good) { for (int32 i = 1; i <= Count; ++i) Stops.Add({ FString::Printf(TEXT("%s_%02d"), What, i), Every, nullptr, Say(What, Good) }); };
+		const auto Any = [](ADamFinale&) { return true; };
+		Stops.Add({ TEXT("start"), 3.f, [this] { Me().Unlock("Map", "Dam"); Menu->Pick.Map = "Dam"; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this, Dam] { return Dam() && !Menu->IsOpen() && Round->HasSetup() && Round->MapName() == "Dam"; } });
+		Stops.Add({ TEXT("fall"), 1.f, [this, Dam] { Round->bEndlessHealth = true; if (Dam()) Dam()->TryFall(3); }, nullptr, false });
+		Watch(TEXT("fall"), 4, 4.f, Any);
+		Stops.Add({ TEXT("last"), 1.f, [Dam] { if (Dam()) Dam()->TryLastWave(); }, nullptr, false });
+		Watch(TEXT("king"), 8, 3.f, Any);
+		Stops.Add({ TEXT("dry"), 2.f, nullptr, Say(TEXT("the lake is empty"), [](ADamFinale& F) { return F.LakeMetres() < 0.f; }) });
+		Stops.Add({ TEXT("win"), .5f, [Dam] { if (Dam()) Dam()->TryWin(0.f); }, Say(TEXT("the ending begins"), [](ADamFinale& F) { return F.Act() == EFinaleAct::Win; }) });
+		Watch(TEXT("win"), 15, 3.f, Any);
+		Stops.Add({ TEXT("card"), 60.f, nullptr, Say(TEXT("the postcard"), [](ADamFinale& F) { return F.ShowsCard(); }), true, true });
+		Stops.Add({ TEXT("results"), 30.f, nullptr, [Dam] { return Dam() && Dam()->ResultSeconds() > 2.f; }, true, true });
+		Stops.Add({ TEXT("garage"), 2.f, [Dam] { if (Dam()) Dam()->Press(1); }, Is(EMenu::Garage) });
+		Stops.Add({ TEXT("again"), 3.f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false });
+		Stops.Add({ TEXT("lose"), .5f, [Dam] { if (Dam()) Dam()->TryLose(0.f); }, Say(TEXT("he wins"), [](ADamFinale& F) { return F.Act() == EFinaleAct::Lose; }) });
+		Watch(TEXT("lose"), 7, 2.f, Any);
+		Stops.Add({ TEXT("his_card"), 40.f, nullptr, Say(TEXT("his postcard"), [](ADamFinale& F) { return F.ShowsCard(); }), true, true });
+		Stops.Add({ TEXT("lost"), 40.f, nullptr, Is(EMenu::Result), true, true });
+		return;
+	}
+	if (Name == TEXT("travel"))
+	{
+		// From Sunbreak Cay to Redwater and into a round there, without anybody pressing a key. The new level starts this test again, on the other side.
+		const auto Here = [this] { return ADriveMap::NameOf(GetWorld()); };
+		if (Here() == "Coast") Stops = {
+			{ TEXT("map"), 1.2f, [this] { Me().Unlock("Map", "Redwater"); Menu->ShowMap("Redwater"); Menu->Open(EMenu::Map); }, [this] { return Me().CanUse("Map", "Redwater") && Menu->ShownMap == 1; } },
+			{ TEXT("under_water"), .6f, [this] { Menu->Next(); Then([this] { Menu->Pick.Difficulty = "Easy"; Menu->Pick.Driver = "NanaNitro"; Menu->StartRound(); }); }, [this] { return Menu->LeaveTo == "Redwater" && Menu->Washed() > .9f; } },
+			{ TEXT("too_long"), 30.f, [] {}, [] { return false; } } };
+		else Stops = {
+			{ TEXT("arrived"), 2.5f, [] {}, [this, Here] { UE_LOG(LogTemp, Display, TEXT("MENU: on %s, %d waves, %d roads, %d squares"), *Here().ToString(), Round->WaveCount(), Round->Map().Roads.Num(), Round->Map().Sites.Num()); return Here() == "Redwater" && Round->MapName() == "Redwater" && !Menu->IsOpen() && Menu->Washed() == 0.f && Round->HasSetup() && Round->DifficultyName() == "Easy" && Round->CanStartWave(); } },
+			{ TEXT("wave"), 6.f, [this] { Press(EKeys::Enter); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting && Round->Crowd()->Alive() > 0; } },
+			{ TEXT("won"), 6.f, [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return (Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet) && Me().HasWon("Redwater", "Easy") && !Me().HasWon("Coast", "Easy"); } },
+			{ TEXT("title"), 1.f, [this] { Menu->Open(EMenu::Title); }, [this] { return Menu->Pick.Map == "Redwater"; } } };
+		return;
+	}
+	if (Name == TEXT("slopes"))
+	{
+		// Towers on steep ground, what stands under them, and people who walk around them.
+		const auto Steepest = [this](FName Type)
+		{
+			FBuildSpot Best;
+			for (int32 X = -120; X <= 120; X += 4) for (int32 Y = -120; Y <= 120; Y += 4) if (const FBuildSpot S = FBuildRules::Check(*Round, Round->Map().Tank + FVector2f(X, Y) * 100.f, Type); S.bOk && S.Base > Best.Base) Best = S;
+			return Best;
+		};
+		// The car stands downhill and looks at it. That's where most of the base is above the ground.
+		const auto LookUp = [this](const FVector& At, float Metres)
+		{
+			const FWalkGrid& Grid = Round->Crowd()->Grid;
+			FVector2f Best = FVector2f::ZeroVector; float Low = MAX_flt;
+			for (int32 k = 0; k < 24; ++k) if (const FVector2f P = FVector2f(FVector2D(At)) + FVector2f(FMath::Cos(k * PI / 12.f), FMath::Sin(k * PI / 12.f)) * Metres * 100.f; Grid.CanWalk(P) && Grid.HeightAt(P) < Low) { Low = Grid.HeightAt(P); Best = P; }
+			if (Low < MAX_flt) Round->Car()->PlaceAt(FVector(Best.X, Best.Y, Low + 90.), FVector(At.X - Best.X, At.Y - Best.Y, 0).GetSafeNormal());
+		};
+		const auto Newest = [this]() -> const ATowerActor* { return Round->AllTowers().Num() ? Round->AllTowers().Last() : nullptr; };
+		const auto Merged = [this]() -> const ATowerActor* { for (const ATowerActor* T : Round->AllTowers()) if (T && MergedTowers::IsMerged(*T)) return T; return nullptr; };
+		// How far the lowest part of what it stands on is below its feet, in metres, and whether that's a model of its own
+		const auto Under = [](const ATowerActor* T, bool& bModel)
+		{
+			float Deep = 0.f; bModel = false;
+			if (T) for (const UActorComponent* C : T->GetComponents()) if (const UStaticMeshComponent* M = Cast<UStaticMeshComponent>(C); M && M->GetStaticMesh() && M->IsVisible())
+			{
+				const FString Mesh = M->GetStaticMesh()->GetName();
+				if (!Mesh.StartsWith(TEXT("TowerBase_")) && Mesh != TEXT("Cube")) continue;
+				bModel = Mesh.StartsWith(TEXT("TowerBase_"));
+				Deep = FMath::Max(Deep, float(T->GetActorLocation().Z - M->Bounds.GetBox().Min.Z) / 100.f);
+			}
+			return Deep;
+		};
+		// A hundred people outside of the ring of towers, on their way to the tank. Counts how often one of them is inside a base.
+		const auto Walk = [this](bool bAround)
+		{
+			ACrowd::bAroundTowers = bAround;
+			Round->Crowd()->Clear(); Round->LandSurfers(100);
+			const FWalkGrid& Grid = Round->Crowd()->Grid; int32 k = 0;
+			for (FSurfer& S : Round->Crowd()->Surfers) for (int32 Try = 0; Try < 40; ++Try, ++k)
+			{
+				const FVector2f P = Round->Map().Tank + FVector2f(FMath::Cos(k * 2.4f), FMath::Sin(k * 2.4f)) * (8800.f + k % 7 * 200.f);
+				if (!Grid.CanWalk(P) || Grid.Left(P) <= 0.f) continue;
+				S.Pos = FVector(P.X, P.Y, Grid.HeightAt(P)); S.bFree = true; S.LeaveAt = 0.f; S.Gate = INDEX_NONE; S.Mood = ESurferMood::Roam; S.StuckAt = P; S.StuckTime = 0.f; S.Health = S.MaxHealth = 1e6f;
+				++k; break;
+			}
+			KillsWas = 0; Left2 = 0.f;
+			TSharedRef<FTimerHandle> T = MakeShared<FTimerHandle>(); TSharedRef<int32> Looks = MakeShared<int32>(0);
+			GetWorld()->GetTimerManager().SetTimer(*T, [this, T, Looks]
+			{
+				for (const FSurfer& S : Round->Crowd()->Surfers)
+				{
+					if (S.bDead || S.Mood != ESurferMood::Roam) continue;
+					Left2 += 1.f;
+					for (const ATowerActor* W : Round->AllTowers()) if (W && !MergedTowers::IsMerged(*W) && FVector2f::Distance(S.Flat(), FVector2f(FVector2D(W->GetActorLocation()))) < 420.f) { ++KillsWas; break; }
+				}
+				if (++*Looks >= 80) GetWorld()->GetTimerManager().ClearTimer(*T);
+			}, .2f, true);
+		};
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); Round->Xp = 100000; }, [this] { return !Menu->IsOpen() && FBuildRules::Knows(*Round); }, false },
+			{ TEXT("points"), 1.f, [this, Steepest] { Round->Xp = 100000; Round->SetBuilding(true); const FBuildSpot S = Steepest("Freezer"); ChestTime = S.Base / 100.f; Player->Screens()->TestPick("Freezer", FVector2f(FVector2D(S.Where))); Player->Screens()->ZoomBy(.35f); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: the steepest place needs a base of %.1f m"), ChestTime); return Round->IsBuilding() && ChestTime > 2.6f && ChestTime < 5.3f; } },
+			{ TEXT("built"), 1.f, [this, Steepest, Newest] { if (const FBuildSpot S = Steepest("Freezer"); S.bOk) Round->BuildAt(S, "Freezer"); if (const ATowerActor* T = Newest()) Player->Screens()->TestPick(NAME_None, FVector2f(FVector2D(T->GetActorLocation()))); }, [this, Under, Newest]
+			{
+				bool bModel = false; const float Deep = Under(Newest(), bModel);
+				UE_LOG(LogTemp, Display, TEXT("MENU: it stands on %s, %.1f m deep"), bModel ? TEXT("this map's base") : TEXT("a plain block"), Deep);
+				return Newest() && Newest()->Info->Name == "Freezer" && Deep >= ChestTime;
+			} },
+			{ TEXT("from_below"), 2.f, [this, LookUp, Newest] { Round->SetBuilding(false); if (const ATowerActor* T = Newest()) LookUp(T->GetActorLocation(), 24.f); }, [this] { return !Round->IsBuilding(); } },
+			{ TEXT("merged"), 2.5f, [this, LookUp, Merged] { UE_LOG(LogTemp, Display, TEXT("MENU: %s"), *FRoundSave::Tricky(*Round)); if (const ATowerActor* T = Merged()) LookUp(T->GetActorLocation(), 34.f); }, [this, Merged, Under]
+			{
+				bool bModel = false; const ATowerActor* T = Merged(); const float Deep = Under(T, bModel);
+				UE_LOG(LogTemp, Display, TEXT("MENU: %s stands on %s, %.1f m deep"), T ? *T->Info->Name.ToString() : TEXT("nothing merged"), bModel ? TEXT("a wide base") : TEXT("a plain block"), Deep);
+				return T && Deep > 1.f;
+			} },
+			{ TEXT("merged_side"), 1.5f, [this, Merged] { if (const ATowerActor* T = Merged()) { const FVector Side = T->GetActorForwardVector().GetSafeNormal2D(), P = T->GetActorLocation() + Side * 3800.; Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Grid.HeightAt(FVector2f(P.X, P.Y)) + 90.), -Side); } } },
+			// A ring of towers that do nothing, and people who have to get past it. First around them, then straight through as before.
+			{ TEXT("walk_around"), 17.5f, [this, Walk]
+			{
+				Round->Xp = 100000; Round->bEndlessHealth = true;
+				for (const float R : { 55.f, 72.f }) for (int32 k = 0; k < 48; ++k) if (const FBuildSpot S = FBuildRules::Check(*Round, Round->Map().Tank + FVector2f(FMath::Cos(k * PI / 24.f), FMath::Sin(k * PI / 24.f)) * R * 100.f, "Freezer"); S.bOk) Round->BuildAt(S, "Freezer");
+				Round->StartWave(); Round->SkipQueue();
+				for (int32 i = 0; i < Round->AllTowers().Num(); ++i) Round->HurtTower(i, 1e7f);
+				Round->Car()->BackToStart(); Walk(true);
+			}, [this] { ChestTime = 100.f * KillsWas / FMath::Max(Left2, 1.f); UE_LOG(LogTemp, Display, TEXT("MENU: %d towers, around them: %.2f%% of the time inside a base (%.0f looks)"), Round->AllTowers().Num(), ChestTime, Left2); return Left2 > 1000.f && ChestTime < 1.5f; } },
+			{ TEXT("walk_through"), 17.5f, [Walk] { Walk(false); }, [this] { const float Now = 100.f * KillsWas / FMath::Max(Left2, 1.f); UE_LOG(LogTemp, Display, TEXT("MENU: straight through: %.2f%% of the time inside a base (%.0f looks)"), Now, Left2); return Left2 > 1000.f && Now > ChestTime * 2.f; }, false },
+			{ TEXT("over"), .5f, [this] { ACrowd::bAroundTowers = true; Round->Restart(); }, nullptr, false } };
+		return;
+	}
+	if (Name == TEXT("kept"))
+	{
+		// F3 with real keys, back to that moment, and every chest on the map.
+		const auto Tap = [](const FKey& K, uint32 Letter = 0) { const FKeyEvent E(K, FModifierKeysState(), 0, false, Letter, 0); FSlateApplication::Get().ProcessKeyDownEvent(E); FSlateApplication::Get().ProcessKeyUpEvent(E); };
+		struct FThen { FVector Car = FVector::ZeroVector; int32 Xp = 0, Alive = 0, Towers = 0, Wave = 0, Before = 0; TArray<FVector> Chests; };
+		const TSharedRef<FThen> Was = MakeShared<FThen>();
+		const auto Folder = [] { return FProblems::Moments().Num() ? FPaths::GetPath(FProblems::Moments()[0].Key) : FString(); };
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); Round->bEndlessHealth = true; }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("playing"), 4.f, [this]
+			{
+				Round->Xp = 5000;
+				for (float R = 40.f; R < 120.f; R += 6.f) if (const FBuildSpot S = FBuildRules::Check(*Round, Round->Map().Tank + FVector2f(R, R) * 70.f, "Freezer"); S.bOk) { Round->BuildAt(S, "Freezer"); break; }
+				Round->StartWave(); Round->SkipQueue(); Round->LandSurfers(25);
+				const FRoad& R = Round->Map().Roads[0]; const FVector2f P = R.At(R.Length() * .5f), F = R.Forward(R.Length() * .5f);
+				Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+			}, [this] { return Round->Crowd()->Alive() > 15; }, false },
+			{ TEXT("f3"), 1.2f, [this, Tap, Was]
+			{
+				FProblems::LookAgain(); Was->Before = FProblems::Moments().Num();
+				Was->Car = Round->Car()->GetActorLocation(); Was->Xp = Round->Xp; Was->Alive = Round->Crowd()->Alive(); Was->Towers = Round->AllTowers().Num(); Was->Wave = Round->Wave();
+				Tap(EKeys::F3);
+			}, [this, Was, Folder]
+			{
+				const int64 Picture = IFileManager::Get().FileSize(*(Folder() / TEXT("picture.png"))), Moment = IFileManager::Get().FileSize(*(Folder() / TEXT("moment.json")));
+				UE_LOG(LogTemp, Display, TEXT("MENU: F3 kept a picture of %lld KB and a moment of %lld KB. The world stands still: %d"), Picture / 1024, Moment / 1024, GetWorld()->IsPaused());
+				return FProblems::Moments().Num() == Was->Before + 1 && Picture > 50000 && Moment > 1000 && GetWorld()->IsPaused();
+			} },
+			{ TEXT("words"), .8f, [this, Tap] { for (const TCHAR L : FString(TEXT("test"))) Then([Tap, L] { Tap(FKey(*FString::Chr(FChar::ToUpper(L))), L); }); Then([Tap] { Tap(EKeys::Enter); }); }, [this, Folder]
+			{
+				FString Text; FFileHelper::LoadFileToString(Text, *(Folder() / TEXT("problem.json")));
+				return Text.Contains(TEXT("\"test\"")) && !GetWorld()->IsPaused();
+			} },
+			{ TEXT("later"), 2.f, [this] { Round->Crowd()->Clear(); Round->LandSurfers(3); Round->Xp += 777; Round->Car()->BackToStart(); }, [this, Was] { return Round->Crowd()->Alive() < Was->Alive && Round->Xp != Was->Xp && FVector::Dist(Round->Car()->GetActorLocation(), Was->Car) > 2000.; }, false },
+			{ TEXT("back"), .7f, [this] { FString Why; if (!FProblems::Moments().Num() || !FProblems::GoTo(GetWorld(), FProblems::Moments()[0].Key, Why)) UE_LOG(LogTemp, Display, TEXT("MENU: can't go back: %s"), *Why); }, [this, Was]
+			{
+				const float Off = FVector::Dist(Round->Car()->GetActorLocation(), Was->Car) / 100.f;
+				UE_LOG(LogTemp, Display, TEXT("MENU: back again: car %.1f m off, %d of %d surfers, %d of %d XP, %d of %d towers, wave %d of %d"), Off, Round->Crowd()->Alive(), Was->Alive, Round->Xp, Was->Xp, Round->AllTowers().Num(), Was->Towers, Round->Wave(), Was->Wave);
+				return Off < 5.f && FMath::Abs(Round->Crowd()->Alive() - Was->Alive) <= 2 && FMath::Abs(Round->Xp - Was->Xp) < 200 && Round->AllTowers().Num() == Was->Towers && Round->Wave() == Was->Wave;
+			} },
+			// ---- chests
+			{ TEXT("goes_on"), 3.f, [] {}, [this] { return !GetWorld()->IsPaused(); }, false },
+			{ TEXT("every_spot"), 2.5f, [this, Was] { Round->bEndlessHealth = true; Round->Crowd()->Clear(); Round->LandSurfers(5); Round->Loot()->Clear(); Round->Loot()->Decide = [](const TArray<FOffer>&) { return 0; }; Round->Loot()->DropEverywhere(); Round->Loot()->DropEverywhere(); }, [this, Was]
+			{
+				for (const FChest& C : Round->Loot()->Chests()) Was->Chests.Add(C.At);
+				UE_LOG(LogTemp, Display, TEXT("MENU: %d chests on %d spots, twice on each, the closest two are %.1f m apart"), Was->Chests.Num(), Round->Loot()->Spots(), Round->Loot()->Closest());
+				return Was->Chests.Num() >= Round->Loot()->Spots() && Round->Loot()->Closest() >= 3.f;
+			} },
+			// To each of them in turn, right in front of it.
+			{ TEXT("open_all"), 22.f, [this, Was]
+			{
+				const TSharedRef<FTimerHandle> T = MakeShared<FTimerHandle>(); const TSharedRef<int32> Next = MakeShared<int32>(0);
+				KillsWas = 0;
+				GetWorld()->GetTimerManager().SetTimer(*T, [this, Was, T, Next]
+				{
+					// The one before had its time.
+					if (*Next > 0) if (const FVector Old = Was->Chests[*Next - 1]; Round->Loot()->Chests().ContainsByPredicate([&Old](const FChest& C) { return !C.bLeaving && FVector::Dist2D(C.At, Old) < 20.; })) { ++KillsWas; UE_LOG(LogTemp, Display, TEXT("MENU: the chest at %.0f, %.0f stays shut"), Old.X / 100., Old.Y / 100.); }
+					if (*Next >= Was->Chests.Num()) { GetWorld()->GetTimerManager().ClearTimer(*T); return; }
+					const FVector To = Was->Chests[(*Next)++];
+					Round->Car()->PlaceAt(To + FVector(150, 0, 80), FVector::ForwardVector);
+				}, .2f, true);
+			}, [this, Was] { UE_LOG(LogTemp, Display, TEXT("MENU: %d opened, %d stayed shut, %d still there"), Round->Loot()->Opened, KillsWas, Round->Loot()->Chests().Num()); return KillsWas == 0 && Round->Loot()->Opened >= Was->Chests.Num(); }, false },
+			{ TEXT("three"), 2.6f, [this] { Round->Loot()->Clear(); Round->Car()->BackToStart(); Then([this] { Round->Loot()->DropTogether(); }); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %d on one spot, the closest two are %.1f m apart"), Round->Loot()->Chests().Num(), Round->Loot()->Closest()); return Round->Loot()->Chests().Num() == 3 && Round->Loot()->Closest() >= 3.f; } },
+			{ TEXT("drive_in"), 3.5f, [this] { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = .6f; }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: driving straight at them opened %d"), Round->Loot()->Opened); return Round->Loot()->Opened >= 1; } },
+			{ TEXT("over"), .5f, [this] { Round->Car()->AutoInput = FBuggyInput(); Round->Car()->bAutoDrive = false; Round->Loot()->Decide = nullptr; Round->Restart(); }, nullptr, false } };
+		return;
+	}
+	if (Name == TEXT("anywhere"))
+	{
+		// Towers away from the squares: the rules, a click on the ground, the stick, and a clean list afterwards.
+		const auto Why = [this](FVector2f Place) { return FBuildRules::Check(*Round, Place, "WaterCannon").Why; };
+		const auto Count = [this] { return Round->Map().Sites.Num() - Round->Map().OwnSites; };
+		// The first good place on a spiral around the tank, at least this far from it.
+		const auto Good = [this](float From) { for (float R = From; R < 160.f; R += 3.f) for (int32 k = 0; k < 24; ++k) { const FVector2f P = Round->Map().Tank + FVector2f(FMath::Cos(k * PI / 12.f), FMath::Sin(k * PI / 12.f)) * R * 100.f; if (FBuildRules::Check(*Round, P, "WaterCannon").bOk) return P; } return FVector2f::ZeroVector; };
+		// Where a place on the ground is on the screen, as the mouse sees it.
+		const auto Hand = [this](const FVector& Place) { FVector2D S; Player->ProjectWorldLocationToScreen(Place, S, false); Player->Screens()->MouseMoved(FVector2f(S)); };
+		const auto Click = [this] { for (const EInputEvent E : { IE_Pressed, IE_Released }) Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftMouseButton, E, E == IE_Pressed ? 1.f : 0.f)); };
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); Round->Xp = 20000; }, [this] { return !Menu->IsOpen() && FBuildRules::Knows(*Round); }, false },
+			{ TEXT("rules"), .4f, [this] { Round->Xp = 20000; Round->SetBuilding(true); }, [this, Why]
+			{
+				const FRoad& R = Round->Map().Roads[0];
+				const FString Road = Why(R.At(R.Length() * .5f)), Tank = Why(Round->Map().Tank + FVector2f(1500.f, 300.f)), Ship = Why(R.At(3.f, 1600.f));
+				// How much of the island is free, and what one look costs
+				int32 Yes = 0, All = 0; TMap<FString, int32> No; const double T0 = FPlatformTime::Seconds();
+				for (float x = -160; x <= 160; x += 8) for (float y = -160; y <= 160; y += 8) { const FBuildSpot S = FBuildRules::Check(*Round, Round->Map().Tank + FVector2f(x, y) * 100.f, "WaterCannon"); ++All; Yes += S.bOk; if (!S.bOk) ++No.FindOrAdd(S.Why); }
+				const double Ms = (FPlatformTime::Seconds() - T0) * 1000. / All;
+				FString List; for (const auto& N : No) List += FString::Printf(TEXT(", %s %d"), *N.Key, N.Value);
+				UE_LOG(LogTemp, Display, TEXT("MENU: %d of %d places are fine, %.3f ms each%s. Road: %s. Tank: %s. Ship: %s"), Yes, All, Ms, *List, *Road, *Tank, *Ship);
+				return Yes > 60 && Ms < 1. && Road == TEXT("Too close to the road") && Tank == TEXT("Too close to the tank") && !Ship.IsEmpty() && No.Contains(TEXT("Not in the water"));
+			}, false },
+			// Green has to be right: nothing of the world may stick out of the ground where a tower would stand.
+			{ TEXT("green_is_right"), .3f, [] {}, [this, Why]
+			{
+				const FWalkGrid& Grid = Round->Crowd()->Grid; const FVector2f Tank = Round->Map().Tank;
+				int32 Green = 0, Wrong = 0, Slopes = 0, Wet = 0, WetGreen = 0, Beside = 0, BesideGreen = 0, RoadGreen = 0; TMap<FString, int32> In;
+				for (float x = -170; x <= 170; x += 5) for (float y = -170; y <= 170; y += 5)
+				{
+					const FVector2f P = Tank + FVector2f(x, y) * 100.f;
+					const FBuildSpot S = FBuildRules::Check(*Round, P, "WaterCannon");
+					if (Grid.IsInside(P) && Grid.HeightAt(P) < Grid.Water()) { ++Wet; WetGreen += S.bOk; }
+					// Free ground with a wall, a rock or a cliff within three metres
+					bool bWall = false; for (int32 k = 0; k < 8; ++k) bWall |= !Grid.CanWalk(P + FVector2f(FMath::Cos(k * PI / 4.f), FMath::Sin(k * PI / 4.f)) * 300.f);
+					if (Grid.CanWalk(P) && bWall) { ++Beside; BesideGreen += S.bOk; }
+					if (!S.bOk) continue;
+					++Green; Slopes += S.Base > 80.f;
+					bool bBad = false;
+					for (int32 i = -1; i <= 1; ++i) for (int32 j = -1; j <= 1; ++j)
+					{
+						const FVector2f Q = P + FVector2f(i, j).GetRotated(S.Yaw) * 380.f; FHitResult Hit;
+						if (!GetWorld()->LineTraceSingleByObjectType(Hit, FVector(Q.X, Q.Y, S.Where.Z + 1500.f), FVector(Q.X, Q.Y, S.Where.Z - 1500.f), FCollisionObjectQueryParams(ECC_WorldStatic)) || Hit.ImpactPoint.Z < S.Where.Z + 120.f) continue;
+						bBad = true; ++In.FindOrAdd(GetNameSafe(Hit.GetActor()) + TEXT(" ") + GetNameSafe(Hit.GetComponent()));
+					}
+					Wrong += bBad;
+				}
+				for (const FRoad& R : Round->Map().Roads) for (float M = 0; M < R.Length(); M += 4.f) for (const float Side : { -500.f, 0.f, 500.f }) RoadGreen += FBuildRules::Check(*Round, R.At(M, Side), "WaterCannon").bOk;
+				In.ValueSort([](int32 A, int32 B) { return A > B; }); FString List; int32 n = 0; for (const auto& One : In) if (n++ < 6) List += FString::Printf(TEXT(", %s %d"), *One.Key, One.Value);
+				UE_LOG(LogTemp, Display, TEXT("MENU: %d green, %d of them on slopes, %d with something in them%s"), Green, Slopes, Wrong, *List);
+				UE_LOG(LogTemp, Display, TEXT("MENU: in the water %d of %d green, beside walls %d of %d green, on roads %d green"), WetGreen, Wet, BesideGreen, Beside, RoadGreen);
+				return Green > 100 && Slopes > 0 && Wrong * 50 <= Green && WetGreen == 0 && BesideGreen == 0 && RoadGreen == 0;
+			}, false },
+			// Somebody builds as many as allowed, as close to the tank as allowed. The car, two metres to each side, must still get everywhere it could before.
+			{ TEXT("nobody_locked_in"), .3f, [] {}, [this]
+			{
+				const FWalkGrid& Grid = Round->Crowd()->Grid; const FVector2f Tank = Round->Map().Tank;
+				constexpr int32 N = 190; const auto Spot = [&](int32 i) { return Tank + FVector2f(i % N - N / 2, i / N - N / 2) * 200.f; };
+				const auto Reached = [&](const TArray<const ATowerActor*>& Towers)
+				{
+					TArray<uint8> Free; Free.SetNumZeroed(N * N);
+					for (int32 i = 0; i < N * N; ++i) { const FVector2f P = Spot(i); bool b = Grid.CanWalk(P); for (const ATowerActor* T : Towers) { const FVector2f D = (P - FVector2f(FVector2D(T->GetActorLocation()))).GetRotated(-T->GetActorRotation().Yaw); b &= FMath::Max(FMath::Abs(D.X), FMath::Abs(D.Y)) > 600.f; } Free[i] = b; }
+					TArray<int32> Todo; const FRoad& R = Round->Map().Roads[0]; const FVector2f From = (R.At(R.Length() * .5f) - Tank) / 200.f; const int32 First = (FMath::RoundToInt(From.Y) + N / 2) * N + FMath::RoundToInt(From.X) + N / 2;
+					if (Free.IsValidIndex(First) && Free[First]) { Free[First] = 2; Todo.Add(First); }
+					for (int32 t = 0; t < Todo.Num(); ++t) for (const int32 Step : { -1, 1, -N, N }) { const int32 To = Todo[t] + Step; if (Free.IsValidIndex(To) && Free[To] == 1) { Free[To] = 2; Todo.Add(To); } }
+					return Free;
+				};
+				const TArray<uint8> Before = Reached({});
+				Round->Xp = 1000000;
+				for (float r = 26.f; r < 150.f && Round->AllTowers().Num() < FBuildRules::Most(*Round); r += 2.f) for (int32 k = 0; k < 72; ++k) { const FBuildSpot S = FBuildRules::Check(*Round, Tank + FVector2f(FMath::Cos(k * PI / 36.f), FMath::Sin(k * PI / 36.f)) * r * 100.f, "Freezer"); if (S.bOk) Round->BuildAt(S, "Freezer"); }
+				TArray<const ATowerActor*> All; for (const ATowerActor* T : Round->AllTowers()) All.Add(T);
+				const TArray<uint8> After = Reached(All);
+				int32 Had = 0, Lost = 0; for (int32 i = 0; i < N * N; ++i) { Had += Before[i] == 2; Lost += Before[i] == 2 && After[i] == 1; }
+				UE_LOG(LogTemp, Display, TEXT("MENU: %d towers in a tight ring. The car reached %d places before, %d of them are cut off now"), All.Num(), Had, Lost);
+				const bool bGood = All.Num() >= 30 && Had > 3000 && Lost * 200 <= Had;
+				Round->Restart(); Round->Xp = 20000; Round->SetBuilding(true);
+				return bGood;
+			}, false },
+			// First the card, then the place, like in Bloons
+			{ TEXT("look"), 1.8f, [this, Good] { Player->Screens()->TestPick("WaterCannon", Good(45.f)); }, nullptr, false },
+			{ TEXT("ghost"), .8f, [this, Good, Hand] { const FVector2f P = Good(45.f); Hand(FBuildRules::Check(*Round, P, "WaterCannon").Where); }, [this] { return Player->Screens()->TestAim().bOk; } },
+			{ TEXT("built"), 1.f, [Click] { Click(); }, [this, Count, Why] { return Round->AllTowers().Num() == 1 && Count() == 1 && Round->TowerAt(Round->Map().OwnSites) == Round->AllTowers()[0] && Why(FVector2f(FVector2D(Round->AllTowers()[0]->GetActorLocation()))) == TEXT("Too close to another tower"); } },
+			// Right on top of it nothing is built, and the sign says why
+			{ TEXT("red_look"), 1.5f, [this] { if (Round->AllTowers().Num()) { const FVector Place = Round->AllTowers()[0]->GetActorLocation(); Player->Screens()->TestPick("Freezer", FVector2f(Place.X, Place.Y)); } }, nullptr, false },
+			{ TEXT("red"), .8f, [this, Hand, Click] { if (Round->AllTowers().IsEmpty()) return; const FVector Place = Round->AllTowers()[0]->GetActorLocation() + FVector(900, 0, 0); Hand(Place); Then([Click] { Click(); }); }, [this, Count] { return Round->AllTowers().Num() == 1 && Count() == 1 && !Player->Screens()->TestAim().bOk; } },
+			// First the place, then the card
+			{ TEXT("held_look"), 1.8f, [this, Good] { Player->Screens()->TestPick(NAME_None, Good(70.f)); }, nullptr, false },
+			{ TEXT("held"), .8f, [this, Good, Hand, Click] { Then([this, Good, Hand] { const FVector2f P = Good(70.f); Hand(FVector(P.X, P.Y, FBuildRules::Check(*Round, P, "WaterCannon").Where.Z)); }); Then([Click] { Click(); }); }, [this] { return Player->Screens()->HasSomethingOpen() && Round->AllTowers().Num() == 1; } },
+			{ TEXT("held_built"), .8f, [this] { Player->Screens()->Step(FVector2f(0, 0)); Press(EKeys::Enter); }, [this, Count] { return Round->AllTowers().Num() == 2 && Count() == 2; } },
+			// The stick moves the view, and its middle builds
+			{ TEXT("stick"), .8f, [this, Good] { Player->Screens()->Step(FVector2f(0, 0)); Player->Screens()->TestPick("GiantFan", Good(90.f)); Player->Screens()->Pan(FVector2f(.01f, 0)); }, [this] { return Player->Screens()->TestAim().bOk; } },
+			{ TEXT("stick_built"), .8f, [this] { Player->Screens()->Pan(FVector2f(.01f, 0)); Press(EKeys::Gamepad_FaceButton_Bottom); }, [this, Count] { return Round->AllTowers().Num() == 3 && Count() == 3; } },
+			// Beside an empty square: afterwards that square is gone, so no tower ends up inside another.
+			{ TEXT("beside_square"), .5f, [this]
+			{
+				KillsWas = INDEX_NONE; const FRoadMap& M = Round->Map();
+				for (int32 i = 1; i < M.OwnSites && KillsWas == INDEX_NONE; ++i) for (int32 k = 0; k < 16 && !Round->TowerAt(i) && !Round->IsCrowded(i); ++k)
+				{
+					const FBuildSpot S = FBuildRules::Check(*Round, FVector2f(FVector2D(M.Sites[i].Where)) + FVector2f(FMath::Cos(k * PI / 8.f), FMath::Sin(k * PI / 8.f)) * 600.f, "Freezer");
+					if (S.bOk && Round->BuildAt(S, "Freezer")) { KillsWas = i; break; }
+				}
+			}, [this, Count] { return KillsWas != INDEX_NONE && Count() == 4 && !Round->CanBuild(KillsWas, "Freezer") && !Round->Build(KillsWas, "Freezer"); } },
+			// On a slope it stands level on a block
+			{ TEXT("slope"), 1.2f, [this] { const FVector2f Tank = Round->Map().Tank; float Most = 0; FBuildSpot Best; for (float x = -120; x <= 120; x += 4) for (float y = -120; y <= 120; y += 4) if (const FBuildSpot S = FBuildRules::Check(*Round, Tank + FVector2f(x, y) * 100.f, "Freezer"); S.bOk && S.Base > Most) { Most = S.Base; Best = S; } ChestTime = Most; if (Best.bOk) { Round->BuildAt(Best, "Freezer"); Player->Screens()->TestPick(NAME_None, FVector2f(Best.Where.X, Best.Where.Y)); Player->Screens()->ZoomBy(.35f); } }, [this, Count] { UE_LOG(LogTemp, Display, TEXT("MENU: the steepest place is %.1f m uneven"), ChestTime / 100.f); return ChestTime > 80.f && Count() == 5; } },
+			{ TEXT("squares"), .5f, [this] { Round->Build(0, "LightningTower"); }, [this, Count] { return Round->AllTowers().Num() == 6 && Count() == 5 && Round->TowerAt(0); }, false },
+			{ TEXT("fight"), 5.f, [this] { Round->SetBuilding(false); Round->bEndlessHealth = true; Round->StartWave(); Round->DropSurfers(40); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } },
+			{ TEXT("again"), .5f, [this] { Round->bEndlessHealth = false; Round->Restart(); }, [this, Count] { return Round->AllTowers().IsEmpty() && Count() == 0; }, false } };
+		return;
+	}
 	if (Name == TEXT("stars"))
 	{
 		const auto Wave = [this] { return TFunction<void()>([this] { Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }); };
@@ -118,8 +642,47 @@ void AMenuTest::Fill()
 			{ TEXT("end"), 6.f, [this] { Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Menu->Current() == EMenu::Result && Me().Points() == KillsWas + UProfile::PointsForExtra(5, "Medium") && Me().StarsOn("Coast") == 11 && Me().BestExtra("Coast") == 5 && Me().HasWon("Coast", "Medium"); } },
 			{ TEXT("map_three"), 1.2f, [this] { Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 3; } },
 			{ TEXT("map_dam"), .8f, Keys({ EKeys::Right, EKeys::Right }), [this] { return Menu->ShownMap == 2; } },
+			// One rule for all races: with three stars the coast is still enough, with four it isn't.
+			// The full 15 waves: who waits there, on the map page and on the sign before every wave.
+			{ TEXT("bosses_map"), 1.f, [this] { ARoundGame::Mode = "Normal"; Menu->Open(EMenu::Map); Then([this] { Menu->Spots.Focus("Map0"); }); }, [this] { return SRoundScreens::BossesIn(FGameData::Get().Waves("Normal", "Coast")).Num() == 2; } },
+			{ TEXT("bosses_sign"), 1.4f, [this] { Menu->StartRound(); }, [this] { return Round->WaveCount() == 15; } },
+			{ TEXT("bosses_now"), 1.4f, [this] { Round->SkipTo(8); }, [this] { return Round->WaveInfo() && Round->WaveInfo()->Number == 8; } },
+			{ TEXT("bosses_out"), .5f, [this] { ARoundGame::Mode = "Playtest"; Menu->Open(EMenu::Map); }, Is(EMenu::Map), false },
+			{ TEXT("race_4"), .8f, [this] { UProfile::RaceStars = 4; Menu->Open(EMenu::Map); Press(EKeys::Right); }, [this] { return !Me().IsRaceOpen("Redwater") && Me().StarsToRace("Redwater") == 1; } },
+			{ TEXT("race_3"), .3f, [this] { UProfile::RaceStars = 3; }, [this] { return Me().IsRaceOpen("Redwater"); }, false },
+			{ TEXT("race_data"), .3f, [this] { UProfile::RaceStars = 0; }, [this] { return Me().IsRaceOpen("Redwater") && UProfile::StarsForRace() == 1; }, false },
 			{ TEXT("towers"), 1.f, [this] { Menu->Open(EMenu::Towers); }, Is(EMenu::Towers) },
-			{ TEXT("all_stars"), 1.f, [this] { Me().SetStars(12); Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 12 && !Me().NextForStars() && Me().Owns("Tower", "Lighthouse"); } } };
+			{ TEXT("all_stars"), 1.f, [this] { Me().SetStars(12); Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 12 && !Me().NextForStars() && Me().Owns("Tower", "Lighthouse"); } },
+			// What F1 takes away has to stay away after a restart, so it has to be gone from the file as well.
+			{ TEXT("no_stars"), .5f, [this] { Me().SetChallenge("Pinchy", 100.f); Me().Keep(); KillsWas = Me().InFile(TEXT("challenges")) * 10 + Me().InFile(TEXT("endless")); Me().SetStars(0); Me().LockDrivers(); }, [this] { return KillsWas >= 11 && Me().Stars() == 0 && Me().InFile(TEXT("endless")) == 0 && Me().InFile(TEXT("challenges")) == 0; }, false },
+			{ TEXT("lost_first"), 6.f, [this] { Menu->Pick.Map = "Coast"; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); Then([this] { Round->StartWave(); Round->HurtTank(1000000.f, FVector::ZeroVector); }); }, [this] { return Menu->Current() == EMenu::Result && !Me().HasWon("Coast", "Easy"); }, false },
+			{ TEXT("won_after"), 1.5f, [this] { Menu->SkipToEndless(); }, [this] { return Round->IsEndless() && !Menu->IsOpen() && Me().HasWon("Coast", "Easy"); }, false },
+			{ TEXT("won_building"), 1.5f, [this] { Me().SetStars(0); Menu->LeaveRound(); Menu->StartRound(); Then([this] { Round->SetBuilding(true); }); Then([this] { Menu->SkipToEndless(); }); }, [this] { return Round->IsEndless() && !Round->IsBuilding() && Me().HasWon("Coast", "Easy"); }, false } };
+		return;
+	}
+	if (Name == TEXT("races"))
+	{
+		const auto Up = [this](FName Race) { return Menu->Current() == EMenu::Map && Menu->ShownRace == Race; };
+		Stops = {
+			// Somebody new sees that there are races, and what opens the first one.
+			{ TEXT("new"), 1.2f, [this] { Me().SetStars(0); Menu->Open(EMenu::Map); }, [this, Up] { return Up(NAME_None) && Menu->ShownMap == 0 && Menu->MapRow.Num() >= 3; } },
+			{ TEXT("shut"), .8f, Keys({ EKeys::Down }), [this, Up] { return Up("SaltRush") && !Me().CanRace("Redwater"); } },
+			{ TEXT("stays_shut"), .5f, Keys({ EKeys::Enter }), [this, Up] { return Up("SaltRush") && Menu->Racing.IsNone(); }, false },
+			{ TEXT("second_shut"), .8f, Keys({ EKeys::Right }), [this, Up] { return Up("PipeDream") && !Me().CanRace("Dam"); } },
+			// One win opens it. A race needs a driver and a car, but no difficulty and no towers.
+			{ TEXT("open"), .8f, [this] { Me().WinMap("Coast", "Medium"); Press(EKeys::Left); }, [this, Up] { return Up("SaltRush") && Me().CanRace("Redwater") && !Me().Owns("Map", "Redwater"); } },
+			{ TEXT("car"), 1.f, Keys({ EKeys::Enter }), [this] { return Menu->Current() == EMenu::Ride && Menu->Racing == "SaltRush"; } },
+			{ TEXT("garage"), .8f, Keys({ EKeys::E }), [this] { return Menu->Current() == EMenu::Garage && Menu->Racing == "SaltRush"; } },
+			{ TEXT("car_again"), .5f, Keys({ EKeys::Q }), Is(EMenu::Ride), false },
+			{ TEXT("back"), .5f, Keys({ EKeys::Escape }), [this, Up] { return Up("SaltRush") && Menu->Racing.IsNone(); }, false },
+			{ TEXT("a_map"), .5f, Keys({ EKeys::Up, EKeys::Enter }), [this] { return Menu->Current() == EMenu::Hard && Menu->Racing.IsNone() && Menu->Pick.Map == "Coast"; }, false },
+			// The locked map's own button leads to the same race.
+			{ TEXT("from_map"), .8f, [this] { Menu->Open(EMenu::Map); Press(EKeys::Right); Point("Go"); Press(EKeys::Enter); }, [this] { return Menu->Current() == EMenu::Ride && Menu->Racing == "SaltRush"; }, false },
+			// After the map is open the race stays, however the map was opened.
+			{ TEXT("for_good"), .8f, [this] { Me().Unlock("Map", "Redwater"); Me().SetStars(0); Menu->Open(EMenu::Map); }, [this, Up] { return Up("SaltRush") && Me().CanRace("Redwater") && !Me().CanRace("Dam"); } },
+			{ TEXT("all_open"), .8f, [this] { UProfile::bAllRaces = true; Press(EKeys::Right); }, [this, Up] { return Up("PipeDream") && Me().CanRace("Dam"); } },
+			{ TEXT("not_all"), .4f, [this] { UProfile::bAllRaces = false; }, [this] { return !Me().CanRace("Dam"); }, false },
+			{ TEXT("mouse"), .8f, [this] { Then([this] { Menu->MouseMoved(Menu->Spots.MiddleOf("Race_SaltRush") * Player->ViewScale() * Menu->Fit); Menu->Click(); }); }, [this] { return Menu->Current() == EMenu::Ride && Menu->Racing == "SaltRush"; }, false } };
 		return;
 	}
 	if (Name == TEXT("real"))
@@ -132,13 +695,48 @@ void AMenuTest::Fill()
 			{ TEXT("garage"), 1.5f, [this] { Menu->Open(EMenu::Garage); }, Is(EMenu::Garage) } };
 		return;
 	}
+	if (Name == TEXT("continue"))
+	{
+		const auto Leave = [this] { return TFunction<void()>([this] { Press(EKeys::Escape); Point("LeaveRound"); Press(EKeys::Enter); Then([this] { Menu->Answer(true); }); }); };
+		const auto Saved = [this] { return FRoundSave::Get().Has(Me()); };
+		const auto Compare = [this] { Differs = FRoundSave::Get().Compare(*Round, Me()); };
+		const auto Same = [this] { if (!Differs.IsEmpty()) UE_LOG(LogTemp, Display, TEXT("MENU: differs in %s"), *Differs); return Differs.IsEmpty(); };
+		const auto Back = [this] { return !Menu->IsOpen() && Round->GetPhase() == ERoundPhase::Ready && Round->Wave() == 3 && Round->AllTowers().Num() == 4 && Round->Xp == 777; };
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { Menu->StartRound(); }, [this, Saved] { return !Menu->IsOpen() && Round->HasSetup() && !Saved(); }, false },
+			{ TEXT("example"), 1.5f, [this] { FRoundSave::Example(*Round); }, [Back, Saved] { return Back() && Saved(); } },
+			{ TEXT("compare"), 1.f, Compare, [Same, Back] { return Same() && Back(); } },
+			{ TEXT("left"), 1.5f, Leave(), [this, Saved] { return Menu->Current() == EMenu::Title && Saved() && Round->Wave() == 0 && Me().Rounds() == 0; } },
+			{ TEXT("continued"), 1.5f, [this] { Press(EKeys::Enter); }, Back },
+			// Leaving in the middle of a wave goes back to before it.
+			{ TEXT("fight"), 1.f, [this] { Round->StartWave(); Round->Xp = 5; }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
+			{ TEXT("fight_left"), 1.5f, Leave(), [this, Saved] { return Menu->Current() == EMenu::Title && Saved(); } },
+			{ TEXT("fight_again"), 1.5f, [this] { Press(EKeys::Enter); }, Back },
+			// There is room for one. A new round asks, and pays the old one.
+			{ TEXT("left_again"), 1.f, Leave(), [Saved] { return Saved(); }, false },
+			{ TEXT("new_asks"), 1.f, [this] { Menu->Open(EMenu::Towers); Press(EKeys::Enter); }, [this] { return Menu->bAsking; } },
+			{ TEXT("new_starts"), 1.f, [this] { KillsWas = Me().Points() + FRoundSave::Get().Worth(Me()); Menu->Answer(true); }, [this, Saved] { return !Menu->IsOpen() && !Saved() && Round->Wave() == 0 && Me().Points() == KillsWas && Me().Rounds() == 1; } },
+			// A lost round stays lost.
+			{ TEXT("saved"), 1.f, [this] { FRoundSave::Example(*Round); }, [Saved] { return Saved(); }, false },
+			{ TEXT("lost"), 4.f, [this] { Round->StartWave(); Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this, Saved] { return Menu->Current() == EMenu::Result && !Saved() && Me().Rounds() == 2; } },
+			{ TEXT("title"), 1.f, [this] { Menu->Open(EMenu::Title); }, [this] { return Menu->Spots.Is("Play"); } },
+			// Merged on a slope, a ramp, and in endless both paths to the end
+			{ TEXT("tricky_start"), 1.5f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->Wave() == 0; }, false },
+			{ TEXT("tricky"), 1.5f, [this] { Differs = FRoundSave::Tricky(*Round); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %s"), *Differs); return Differs.Contains(TEXT("slope")) && Differs.Contains(TEXT("merged")) && Differs.Contains(TEXT("ramp")); } },
+			{ TEXT("tricky_compare"), 1.5f, Compare, Same },
+			{ TEXT("tricky_won"), 4.f, [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return Round->GetPhase() == ERoundPhase::Won; }, false },
+			{ TEXT("tricky_stay"), 1.6f, [this] { Round->KeepGoing(); Menu->Open(EMenu::None); }, [this] { return !Menu->IsOpen() && Round->IsEndless(); }, false },
+			{ TEXT("tricky_endless"), 1.5f, [this] { Differs = FRoundSave::Tricky(*Round); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %s"), *Differs); return Differs.Contains(TEXT("long paths")); } },
+			{ TEXT("tricky_endless_compare"), 1.5f, Compare, Same } };
+		return;
+	}
 	if (Name == TEXT("film"))
 	{
 		const FKey Go = EKeys::Enter;
 		const auto Wait = [] {};
 		Stops = {
 			{ TEXT("title"), 3.f, Wait, nullptr, false }, { TEXT("honk"), 1.4f, Keys({ EKeys::H }), nullptr, false },
-			{ TEXT("map"), 2.8f, Keys({ Go }), Is(EMenu::Map), false }, { TEXT("ride"), 1.6f, Keys({ Go }), Is(EMenu::Ride), false },
+			{ TEXT("map"), 2.8f, Keys({ Go }), Is(EMenu::Map), false }, { TEXT("how_hard"), 1.8f, Keys({ Go }), Is(EMenu::Hard), false }, { TEXT("ride"), 1.6f, Keys({ Go }), Is(EMenu::Ride), false },
 			{ TEXT("someone"), .7f, Keys({ EKeys::Right }), nullptr, false }, { TEXT("else"), .7f, Keys({ EKeys::Right }), nullptr, false }, { TEXT("nana"), .6f, Keys({ EKeys::Left, EKeys::Left }), nullptr, false },
 			{ TEXT("towers"), 1.8f, Keys({ Go }), Is(EMenu::Towers), false }, { TEXT("start"), 1.6f, Keys({ Go }), [this] { return !Menu->IsOpen(); }, false },
 			{ TEXT("build"), 1.6f, Keys({ EKeys::B }), [this] { return Round->IsBuilding(); }, false }, { TEXT("pick"), 1.f, Keys({ Go }), nullptr, false }, { TEXT("place"), 1.6f, Keys({ Go }), nullptr, false },
@@ -151,6 +749,104 @@ void AMenuTest::Fill()
 	}
 	const FKey Down = EKeys::Down, Left = EKeys::Left, Right = EKeys::Right, Enter = EKeys::Enter, Esc = EKeys::Escape;
 
+	// The normal pointer: there in every menu, gone while driving.
+	const auto Pointer = [this] { return Player->bShowMouseCursor && Player->CurrentMouseCursor == EMouseCursor::Default; };
+	// In the middle of a settings row sits its left arrow, so those get clicked on their name.
+	const auto Aside = [](FName Id) { return Id.ToString().StartsWith(TEXT("Row_")) ? FVector2f(330.f, 0.f) : FVector2f::ZeroVector; };
+	if (Name == TEXT("mouse"))
+	{
+		// From the title into a round, through the settings and back, with nothing but clicks.
+		const auto ClickOn = [this, Aside](FName Id) { return TFunction<void()>([this, Aside, Id] { Then([this, Aside, Id]
+		{
+			const FVector2f M = Menu->Spots.MiddleOf(Id) - Aside(Id);
+			Menu->MouseMoved(M * Player->ViewScale() * Menu->Fit);
+			for (const EInputEvent E : { IE_Pressed, IE_Released }) Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftMouseButton, E, E == IE_Pressed ? 1.f : 0.f));
+		}); }); };
+		const auto Num = [](FName Key) { return FGameSettings::Get().Num(Key); };
+		Stops = {
+			{ TEXT("title"), 1.5f, [] {}, [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Title; } },
+			{ TEXT("play"), 1.4f, ClickOn("Play"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Map; } },
+			{ TEXT("a_map"), .8f, ClickOn("Map0"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Hard; } },
+			{ TEXT("hard"), .8f, ClickOn("Hard2"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Ride && Menu->Pick.Difficulty == "Hard"; } },
+			{ TEXT("back"), .8f, ClickOn("Home"), Is(EMenu::Hard) },
+			{ TEXT("easy"), .8f, ClickOn("Hard0"), [this] { return Menu->Current() == EMenu::Ride && Menu->Pick.Difficulty == "Easy"; }, false },
+			{ TEXT("towers"), .8f, ClickOn("Go"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Towers; } },
+			{ TEXT("driving"), 1.f, ClickOn("Go"), [this] { return !Menu->IsOpen() && !Player->bShowMouseCursor && Round->DifficultyName() == "Easy"; } },
+			{ TEXT("building"), 1.2f, [this] { Round->SetBuilding(true); }, [this, Pointer] { return Pointer() && Round->IsBuilding(); } },
+			{ TEXT("loot"), 1.6f, [this] { Round->SetBuilding(false); Round->StartWave(); Round->Loot()->Open(); }, [this, Pointer] { return Pointer() && Round->IsPicking(); } },
+			{ TEXT("pause"), .8f, Keys({ Esc }), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Pause; } },
+			{ TEXT("settings"), .6f, ClickOn("Settings"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Settings; } },
+			{ TEXT("picture"), .6f, ClickOn("Page3"), [this] { return Menu->Tabs == 3; } },
+			{ TEXT("res_list"), .6f, ClickOn("Row_res"), [this] { return Menu->ListOf == "res"; } },
+			// Picking one changes nothing yet. In borderless it also means full screen.
+			{ TEXT("res_picked"), .6f, [this, ClickOn, Num] { KillsWas = Num("res"); Left2 = Num("mode"); const FSettingRow* R = FGameSettings::Get().Row("res"); const int32 V = Menu->Wanted("res"); const int32 i = R->Options.IndexOfByPredicate([V](const auto& O) { return O.Key != V; }); ClickOn(FName(*FString::Printf(TEXT("Opt_%d"), i)))(); }, [this, Num] { return Menu->ListOf.IsNone() && !Menu->bAsking && Menu->Draft.Num() > 0 && Menu->Wanted("mode") != 1 && Num("res") == KillsWas && Num("mode") == (int32)Left2; } },
+			{ TEXT("mode_list"), .6f, ClickOn("Row_mode"), [this] { return Menu->ListOf == "mode"; } },
+			{ TEXT("mode_picked"), .6f, ClickOn("Opt_2"), [this, Num] { return Menu->Wanted("mode") == 2 && !Menu->bAsking && Num("mode") == (int32)Left2; } },
+			{ TEXT("used"), .8f, ClickOn("Use"), [this, Num] { return Menu->bAsking && Menu->Draft.IsEmpty() && Num("mode") == 2; } },
+			{ TEXT("went_back"), 10.5f, [] {}, [this, Num] { return !Menu->bAsking && Num("res") == KillsWas && Num("mode") == (int32)Left2; } },
+			{ TEXT("leave"), .6f, ClickOn("Leave"), Is(EMenu::Pause), false },
+			{ TEXT("resume"), .8f, ClickOn("Resume"), [this, Pointer] { return !Menu->IsOpen() && Pointer(); /* the chest is still open */ }, false },
+			{ TEXT("end"), 6.f, [this, Finish] { Menu->StartRound(); /* closes the chest */ Finish(true)(); }, [this, Pointer] { return Pointer() && (Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet); } },
+			{ TEXT("gamepad"), .5f, Keys({ EKeys::Gamepad_LeftThumbstick }), [this] { return !Player->bShowMouseCursor; }, false } };
+		return;
+	}
+	if (Name == TEXT("merge"))
+	{
+		// What a player sees around a merge: the sign over the two towers, the offer, the big sign afterwards, and what the menu says from then on.  -Merges=CarWash+SpeedTrap
+		FString Given = TEXT("CarWash+SpeedTrap+GoodCoachBadCoach");
+		FParse::Value(FCommandLine::Get(), TEXT("Merges="), Given);
+		TArray<FString> Wanted;
+		Given.ParseIntoArray(Wanted, TEXT("+"));
+		const auto Half = [this]() -> ATowerActor* { for (ATowerActor* T : Round->AllTowers()) if (T && !MergedTowers::IsMerged(*T)) return T; return nullptr; };
+		Stops = { { TEXT("start"), 1.5f, [this] { FMerged::bAnyRound = true; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false } };
+		for (const FString& One : Wanted)
+		{
+			const FName Which(*One);
+			Stops.Add({ One + TEXT("_sign"), 2.5f, [this, Which, Half]
+			{
+				Round->Restart(); Round->Xp = 100000;
+				const TOptional<FMergeInfo> M = MergedTowers::Info(Which);
+				if (!M) return;
+				const TArray<FTowerSite>& Sites = Round->Map().Sites;
+				for (int32 a = 0; a < Sites.Num() && !Half(); ++a) for (int32 b = 0; b < Sites.Num(); ++b)
+				{
+					if (a == b || !Sites[a].Group || Sites[a].Group != Sites[b].Group || FVector::Dist2D(Sites[a].Where, Sites[b].Where) > 2200. || !Round->Fits(a, M->From[0]) || !Round->Fits(b, M->From[1])) continue;
+					for (ATowerActor* T : { Round->Build(a, M->From[0]), Round->Build(b, M->From[1]) }) if (T) while (T->Tier[0] < 6 && Round->PayUpgrade(*T, 0)) {}
+					break;
+				}
+				Round->SetBuilding(true);
+				Then([this, Half] { if (const ATowerActor* T = Half()) Player->Screens()->TestPick(NAME_None, FVector2f(FVector2D(T->GetActorLocation()))); });
+			}, [this, Half] { ATowerActor* Other = nullptr; FMergeInfo Becomes; const ATowerActor* T = Half(); return T && MergedTowers::Offered(*Round, *T, Other, Becomes); } });
+			Stops.Add({ One + TEXT("_offer"), 1.5f, [this, Half] { if (ATowerActor* T = Half()) { Player->Screens()->Select(T, 0); Player->Screens()->TestFocus("Merge"); } }, [this] { return Player->Screens()->IsBoardOpen(); } });
+			Stops.Add({ One + TEXT("_merged"), 1.6f, Keys({ EKeys::Enter }), [this, Half] { const ATowerActor* T = Half(); return T && MergedTowers::Whole(*Round, *T); } });
+			Stops.Add({ One + TEXT("_after"), 1.5f, [this, Half] { Press(EKeys::Enter); Then([this, Half] { if (ATowerActor* T = Half()) Player->Screens()->Select(T, 0); }); }, [this] { return Player->Screens()->IsBoardOpen(); } });
+		}
+		Stops.Add({ TEXT("over"), .5f, [this] { FMerged::bAnyRound = false; Round->SetBuilding(false); Round->Restart(); }, [this] { return Round->AllTowers().IsEmpty(); }, false });
+		return;
+	}
+	if (Name == TEXT("pointer"))
+	{
+		// For Tools/Test-Pointer.ps1, which reads these lines and moves the real mouse of Windows: look here, click there, or make sure it's gone.
+		const auto Tell = [this, Aside](const TCHAR* What, FName Id) { return TFunction<void()>([this, Aside, What, Id]
+		{
+			for (int32 i = 0; i < 12; ++i) Then([] {}); // the page has to be on the screen first
+			Then([this, Aside, What, Id] { const FVector2f M = Id.IsNone() ? FVector2f(Menu->W, Menu->H) * .5f : Menu->Spots.MiddleOf(Id) - Aside(Id); UE_LOG(LogTemp, Display, TEXT("POINTER: %s %.4f %.4f"), What, M.X / Menu->W, M.Y / Menu->H); });
+		}); };
+		Stops = {
+			{ TEXT("title"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
+			{ TEXT("play"), 8.f, Tell(TEXT("click"), "Play"), Is(EMenu::Map), false, true }, { TEXT("map"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
+			{ TEXT("a_map"), 8.f, Tell(TEXT("click"), "Map0"), Is(EMenu::Hard), false, true }, { TEXT("how_hard"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
+			{ TEXT("hard"), 8.f, Tell(TEXT("click"), "Hard2"), Is(EMenu::Ride), false, true }, { TEXT("ride"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
+			{ TEXT("next"), 8.f, Tell(TEXT("click"), "Go"), Is(EMenu::Towers), false, true }, { TEXT("towers"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
+			{ TEXT("start"), 8.f, Tell(TEXT("click"), "Go"), [this] { return !Menu->IsOpen(); }, false, true }, { TEXT("driving"), 3.f, Tell(TEXT("gone"), NAME_None), [this] { return !Player->bShowMouseCursor; }, false },
+			{ TEXT("building"), 4.f, [this, Tell] { Round->SetBuilding(true); Tell(TEXT("look"), NAME_None)(); }, Pointer, false },
+			{ TEXT("loot"), 4.f, [this, Tell] { Round->SetBuilding(false); Round->StartWave(); Round->Loot()->Open(); Tell(TEXT("look"), NAME_None)(); }, Pointer, false },
+			{ TEXT("pause"), 3.f, [this, Tell] { Press(EKeys::Escape); Tell(TEXT("look"), NAME_None)(); }, Pointer, false },
+			{ TEXT("settings"), 8.f, Tell(TEXT("click"), "Settings"), Is(EMenu::Settings), false, true }, { TEXT("picture"), 8.f, Tell(TEXT("click"), "Page3"), [this] { return Menu->Tabs == 3; }, false, true },
+			{ TEXT("res_list"), 8.f, Tell(TEXT("click"), "Row_res"), [this] { return Menu->ListOf == "res"; }, false, true }, { TEXT("list"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
+			{ TEXT("end"), 8.f, [this, Tell, Finish] { Menu->StartRound(); Finish(true)(); for (int32 i = 0; i < 40; ++i) Then([] {}); Tell(TEXT("look"), NAME_None)(); }, Pointer, false } };
+		return;
+	}
 	if (Name == TEXT("hurry") || Name == TEXT("pad"))
 	{
 		const bool bPad = Name == TEXT("pad");
@@ -158,7 +854,8 @@ void AMenuTest::Fill()
 		Stops = {
 			{ TEXT("title"), 1.5f, [] {}, Is(EMenu::Title) },
 			{ TEXT("play"), .9f, [this, Go] { Began = FPlatformTime::Seconds(); Press(Go); }, Is(EMenu::Map) },
-			{ TEXT("map"), .2f, Keys({ Go }), Is(EMenu::Ride) },
+			{ TEXT("map"), .2f, Keys({ Go }), Is(EMenu::Hard) },
+			{ TEXT("how_hard"), .2f, Keys({ Go }), Is(EMenu::Ride) },
 			{ TEXT("ride"), .2f, Keys({ Go }), Is(EMenu::Towers) },
 			{ TEXT("driving"), .5f, Keys({ Go }), [this] { UE_LOG(LogTemp, Display, TEXT("MENU: from the title to driving in %.1f s"), FPlatformTime::Seconds() - Began); return !Menu->IsOpen() && !GetWorld()->IsPaused(); } } };
 		if (bPad) Stops.Append({
@@ -204,8 +901,12 @@ void AMenuTest::Fill()
 		{ TEXT("title_credits"), .8f, [this] { Press(EKeys::Escape); Point("Credits"); Press(EKeys::Enter); }, [this] { return Menu->bCredits && !Menu->bAsking; } },
 		{ TEXT("map"), 1.4f, [this] { Press(EKeys::Escape); Point("Play"); Press(EKeys::Enter); }, Is(EMenu::Map) },
 		{ TEXT("map_locked"), .6f, Keys({ Right }), [this] { return Menu->ShownMap == 1; } },
-		{ TEXT("map_hard"), .6f, [this] { Press(EKeys::Left); Point("Hard2"); Press(EKeys::Enter); }, [this] { return Menu->Pick.Difficulty == "Hard" && Menu->Current() == EMenu::Map; } },
-		{ TEXT("ride"), .8f, Keys({ Enter }), Is(EMenu::Ride) },
+		{ TEXT("how_hard"), .8f, Keys({ Left, Enter }), [this] { return Menu->Current() == EMenu::Hard && Menu->Spots.Is("Hard1"); } },
+		// Left and right walk through the three and stop at the ends, up and down do nothing, Esc goes back.
+		{ TEXT("hard_easy"), .5f, Keys({ Left, Left, EKeys::Up, Down }), [this] { return Menu->Spots.Is("Hard0") && Menu->Pick.Difficulty == "Easy"; }, false },
+		{ TEXT("hard_hard"), .6f, Keys({ Right, Right, Right, Right }), [this] { return Menu->Spots.Is("Hard2") && Menu->Pick.Difficulty == "Hard"; } },
+		{ TEXT("hard_back"), .4f, Keys({ Esc }), Is(EMenu::Map), false },
+		{ TEXT("ride"), .8f, Keys({ Enter, Enter }), [this] { return Menu->Current() == EMenu::Ride && Menu->Pick.Difficulty == "Hard"; } },
 		{ TEXT("ride_locked"), .6f, [this] { for (int32 i = 0; i < 6; ++i) Press(EKeys::Right); Press(EKeys::Enter); }, [this] { return Menu->Pick.Driver == "NanaNitro"; } },
 		{ TEXT("ride_car"), .6f, [this] { Point("Car1"); }, [this] { return Menu->bCarInfo; } },
 		// The shop, with a truck that counts as finished for the moment.
@@ -226,7 +927,10 @@ void AMenuTest::Fill()
 		{ TEXT("settings_slider"), .6f, Keys({ Left, Left, Left }), [] { return FGameSettings::Get().Num("shake") == 70; } },
 		{ TEXT("settings_driving"), .6f, Keys({ EKeys::E }), [this] { return Menu->Tabs == 1; } },
 		{ TEXT("settings_buttons"), .6f, Keys({ EKeys::E }), [this] { return Menu->Tabs == 2; } },
-		{ TEXT("settings_listen"), .6f, [this] { Point("Key_4_0"); Press(EKeys::Enter); }, [this] { return Menu->bListening; } },
+		// E uses the item in a race, so boost can't have it. Neither may drifting end up there because somebody swaps.
+		{ TEXT("settings_race"), .6f, [this] { Menu->Listen(EAct::Boost, false); Press(EKeys::E); }, [this] { return Menu->bListening && !Menu->ListenNote.IsEmpty() && FGameSettings::Get().KeyOf(EAct::Boost, false) == EKeys::LeftShift; } },
+		{ TEXT("settings_swap"), .6f, [this] { Press(EKeys::Escape); Then([this] { Menu->Listen(EAct::Item2, false); }); Press(EKeys::SpaceBar); }, [this] { return Menu->bListening && !Menu->bAsking && !Menu->ListenNote.IsEmpty() && FGameSettings::Get().KeyOf(EAct::Item2, false) == EKeys::E; }, false },
+		{ TEXT("settings_listen"), .6f, [this] { Press(EKeys::Escape); Point("Key_4_0"); Press(EKeys::Enter); }, [this] { return Menu->bListening; } },
 		{ TEXT("settings_taken"), .8f, Keys({ EKeys::SpaceBar }), [this] { return Menu->bAsking && !Menu->bListening; } },
 		{ TEXT("settings_swapped"), .5f, [this] { Menu->Answer(true); }, [] { const FGameSettings& S = FGameSettings::Get(); return S.KeyOf(EAct::Boost, false) == EKeys::SpaceBar && S.KeyOf(EAct::Drift, false) == EKeys::LeftShift; } },
 		{ TEXT("settings_reset"), .8f, Keys({ EKeys::R }), [this] { return Menu->bAsking; } },
@@ -257,7 +961,7 @@ void AMenuTest::Fill()
 		{ TEXT("count"), .5f, Keys({ Esc, Esc }), [this] { return Round->CountDown() > 0.f && !Menu->IsOpen(); } },
 		{ TEXT("after_count"), 3.f, [] {}, [this] { return Round->CountDown() <= 0.f && !GetWorld()->IsPaused(); } },
 		// Leaving in the middle of a pick, and the next chest is a fresh one.
-		{ TEXT("loot_left"), 1.8f, [this] { Round->Loot()->Open(); Then([this] { Press(EKeys::Escape); Point("LeaveRound"); Press(EKeys::Enter); Then([this] { Menu->Answer(true); }); }); }, [this] { return Menu->Current() == EMenu::Garage && !Round->IsPicking(); } },
+		{ TEXT("loot_left"), 1.8f, [this] { Round->Loot()->Open(); Then([this] { Press(EKeys::Escape); Point("LeaveRound"); Press(EKeys::Enter); Then([this] { Menu->Answer(true); }); }); }, [this] { return Menu->Current() == EMenu::Title && !Round->IsPicking(); } },
 		{ TEXT("loot_next"), 1.8f, [this] { Menu->StartRound(); Round->StartWave(); Round->Loot()->Open(); }, [this] { return Round->IsPicking() && Round->Loot()->Offers().Num() > 0; } },
 		{ TEXT("loot_next_taken"), 2.6f, Keys({ Enter }), [this] { return !Round->IsPicking() && !GetWorld()->IsPaused(); } },
 		{ TEXT("lost_tank"), 4.f, Finish(false), Is(EMenu::Result) },
@@ -312,22 +1016,22 @@ void AMenuTest::Tick(float)
 		Since = Now;
 		return;
 	}
-	if (At >= 0)
+	if (NowAt >= 0)
 	{
-		FStop& S = Stops[At];
+		FStop& S = Stops[NowAt];
 		if (Now - Since < S.Seconds && !(S.bUntil && S.Check && S.Check())) return;
 		if (!bShotTaken)
 		{
 			const bool bGood = !S.Check || S.Check();
 			Failed += !bGood;
 			UE_LOG(LogTemp, Display, TEXT("MENU: %-20s %s"), *S.Name, bGood ? TEXT("ok") : TEXT("FAILED"));
-			if (S.bShot && FApp::CanEverRender()) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("MenuTests/%s_%02d_%s.png"), *Tag, At, *S.Name), true, false);
+			if (S.bShot && FApp::CanEverRender()) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("MenuTests/%s_%02d_%s.png"), *Tag, NowAt, *S.Name), true, false);
 			bShotTaken = true;
 			Since = Now - S.Seconds + .12; // the picture is taken at the end of this frame
 			return;
 		}
 	}
-	if (++At >= Stops.Num())
+	if (++NowAt >= Stops.Num())
 	{
 		UE_LOG(LogTemp, Display, TEXT("MENU: %s, %d of %d stops ok"), Failed ? TEXT("FAILED") : TEXT("ALL GOOD"), Stops.Num() - Failed, Stops.Num());
 		Tape.Stop();
@@ -336,5 +1040,5 @@ void AMenuTest::Tick(float)
 		return;
 	}
 	bShotTaken = false; Since = Now;
-	if (Stops[At].Do) Stops[At].Do();
+	if (Stops[NowAt].Do) Stops[NowAt].Do();
 }

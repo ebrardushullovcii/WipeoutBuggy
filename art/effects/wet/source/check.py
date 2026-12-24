@@ -2,18 +2,19 @@
 
   python check.py
 Needs NumPy and Pillow."""
-import csv, os, sys
+import os, sys
 import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__)); bad = 0
+sys.path.insert(0, os.path.join(HERE, '..', '..')); import table
 
 
 def seen(c): return np.dstack([c[..., :3] * c[..., 3:], c[..., 3:]])   # what a pixel adds, so hidden colors don't count
 def far(a, b): return float(np.abs(a - b).mean())
 
 
-for r in csv.DictReader(open(os.path.join(HERE, '..', 'strips.csv'))):
+for r in table.rows('wet').values():
     a = np.asarray(Image.open(os.path.join(HERE, '..', 'strips', r['Name'] + '.png')), np.float32) / 255; cols, rows, n, looks = (int(r[k]) for k in ('Columns', 'Rows', 'FramesPerLook', 'Looks'))
     h, w = a.shape[0] // rows, a.shape[1] // cols; say = []; tiles = {'Water_Jet': 'up', 'Foam_Front': 'side'}.get(r['Name'])
     for look in range(looks):

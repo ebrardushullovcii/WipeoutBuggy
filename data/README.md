@@ -20,27 +20,82 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `difficulties` | Easy, Medium or Hard. Multiplies enemy health, damage and count |
 | `waves` | One type of enemy in one wave |
 | `endless_waves` | One step of endless mode, and which wave it copies |
+| `endless` | One number of what's special in endless, like how much XP selling a tower gives back |
+| `reactions` | One of the 15 reactions: its two states, the damage as a share of full health, how far it reaches |
+| `leaves` | What a hit from one weapon or tower leaves on a surfer: wet, cold, hot, zappy, floaty or bonked |
 | `unlocks` | One thing you unlock, and what it takes |
 | `wave_scaling` | One wave: open roads, enemy health and damage, `XpMultiplier`, chests on the map |
-| `enemies`, `boss_moves` | One enemy, and one number of a boss's special move |
+| `enemies`, `boss_moves`, `enemy_moves` | One enemy, one number of a boss's special move, and one number of what an enemy does besides walking and hitting. Without `enemy_moves` they all just walk and hit |
+| `boss_tips` | One boss and the line about what helps, for the screens |
 | `water_tank` | One look of the tank, used from that share of health down |
 | `cars` | One car as you get it, before any upgrades |
 | `car_extras` | One car's favorite ground, tower bonus and unique trick |
+| `items` | One item the car can throw, see [docs/road-items.md](../docs/road-items.md) |
 | `towers`, `tower_upgrades` | One tower, and one of its 12 upgrades with price and text |
 | `tower_stats` | One number of a tower or upgrade |
-| `merged_towers` | What two tier 6 towers become, and the one extra power they get |
+| `handbags` | One size of Nana's Handbag that Big Phony throws (`FromTier`, `Holds`, `Health`, `HealthPerWave`, `Shares`), see [docs/big-phony.md](../docs/big-phony.md) |
+| `merged_towers` | What two tier 6 towers become, the one extra power they get, and the handbag twists (`BagReach`, `BagPush`, `BagSlowSeconds`, `BagShock`) |
+| `merged_looks` | How each merged tower plays in the game: its model, sounds, where the two towers stand in it, how fast it moves, what caught surfers do, and how big Kicker's ramp is next to her own |
 | `tower_bars` | How long a tower's own XP bar is after that many upgrades |
+| `merge_effect_stats` | One number of a merged weapon's round effect. The `On` row turns the effect off, and the weapon still works. The rules are in [docs/merge-effects.md](../docs/merge-effects.md) |
 | `weapons`, `weapon_levels`, `super_weapons` | One weapon or super weapon, one of its levels, and one merge |
+| `weapon_evolutions`, `weapon_evolution_stats` | The mini evolution of one weapon, and one number of it. See [weapon-evolutions.md](../docs/weapon-evolutions.md) |
 | `effects`, `loot` | One effect with its 3 levels, and one rarity |
 | `drivers` | One driver |
+| `strips`, `strip_paints` | One picture strip of `art/effects`: its grid, speed, size and where it stands; and one set of colors for them. See [docs/strips.md](../docs/strips.md) |
 | `garage_upgrades`, `garage_stats` | One garage level with price and text, and one number it changes |
 | `garage_points` | One way to earn points |
+| `race_tracks`, `race_places` | One race course with its track file, texts and rivals' pace, and one spot on it to start from. A new race needs a row here, its level in `MapsToCook` and `Import-Race.ps1 -Track <Name>`. Its card in the menu then comes by itself: a `Race` row in `unlocks` says which map it starts from and opens with, and without that row it's always open. `Import-Art.ps1 -Only screens` makes the card's picture from `1-start.jpg` in the `renders` folder next to its `Art` file |
+| `race_types`, `race_rivals` | One kind of rival vehicle, and one of the seven rivals with their character |
+| `race_items`, `race_points`, `race_rules` | One race item, one way to earn style points, and every other race number |
+| `finds` | One number of the hidden things on the maps, see [finds.md](../docs/finds.md) |
+| `find_spots` | Where one of them is, for maps whose level has no marker for it. Metres of the map project, `Heading` is the way you drive there |
+| `wheel_fields` | One of the twelve fields of the Wheel of Misfortune. Even fields bless, odd ones curse |
+| `duck_places` | Where the Golden Duck's pole stands on one car, in metres from its middle, and how long it is |
+| `secret_towers`, `secret_cars` | What you have to find first: Gnorman, and the shopping cart, which copies the numbers of the car in `Like` |
+| `surprises` | One number of the chest that runs away, of the tank's hats or of Dustin the vacuum cleaner, see [surprises-code.md](../docs/surprises-code.md) |
+| `tank_hats` | One hat for the water tank: its map, what you have to do for it and how often, its icon. `Ready` is False while something it needs isn't in the game |
 | `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast and Redwater, copied from the map project |
+| `wildlife` | One animal that lives on a map: how many, how shy and how fast. See [the animals](../docs/animals.md) |
+| `finale` | One number of the giant dam's finale, see [finale-code.md](../docs/finale-code.md) |
+| `map_events` | One flood: its map, wave, height, seconds and sounds. See [moving-water.md](../docs/moving-water.md) |
+| `floating_things` | One kind of piece that floats when the water rises, and how deep it lies in it |
+| `finale_stages`, `finale_bosses` | How high the lake and the king's wave stand from that wave on, and one old boss who comes back |
+| `finale_tracks`, `finale_ride`, `finale_king_path` | One moment of the wave's and the lake's way in the endings, of the last ride, and of the king's way down |
+| `finale_things`, `finale_seats`, `finale_cars` | One ring or passenger of the last ride, one seat on the golden board, and how high one car stands on it |
 | `ground-*.bin.gz` | Where surfers can walk on each map, and how far it is to the tank. Made by `art/map-coast/source/grid.py`, see [Walking grids](#walking-grids) |
 
 ## How the numbers combine
 
 **Enemy health** = `Health` × the wave's `HealthMultiplier` × the difficulty. Bosses use `BossHealth` instead of `EnemyHealth`. Damage works the same way.
+
+**Weapon size.** `Size` in `weapon_levels` is how big a weapon looks: 1 is the full size from the pictures. Every weapon starts small and grows with each level. It says nothing about how far it hits, that is `Radius` and `Reach`. Whales, tornadoes, drains and a few more are drawn as big as they hit, times `Size`. With Bigger area these pictures only grow by the square root of what the hit grows, so they don't cover the road. Super weapons start at their `Size` and grow with every wave after the merge.
+
+**Seeing the road.** `ViewSizeLevel1` to `5` in `rules` make ducks, sharks and other weapons around the car look smaller than their `Size`. `ViewMostEarly`, `ViewMostMiddle` and `ViewMostLate` are how much of the road ahead all weapons together may cover before they fade, and `ViewLeast` is what always stays. More in [calm-view.md](../docs/calm-view.md).
+
+**The whale has two circles.** Whoever is within `WhaleBelly` of her `Radius` lies under her and takes all the `Damage`. Around it, out to `Radius`, the splash throws people and does `WhaleEdgeDamage` of it. Only the first whale of a shot is big. Every other one, from level 5 or More at once, is a calf with `WhaleCalfSize` and `WhaleCalfDamage`. Whoever still stands within one and a half times her `Radius` gets pushed up to `WhalePushMetres`. These five are in `rules.csv`. Why: [weapon-strength.md](../docs/weapon-strength.md)
+
+**Tougher surfers you can recognize.** Enemies with `HealthGrows` `False` ignore the wave's `HealthMultiplier`. Only the difficulty and endless mode make them tougher. That's how basic surfers come in three steps, and a wave gets harder by mixing in more of the tough ones:
+
+| | Health | What you see |
+|---|---:|---|
+| `Surfer` | 9 | Nothing special. Falls in one hit, also in the last wave |
+| `SurferNoodles` | 80 | Water wings and pool noodles |
+| `SurferKitchen` | 900 | A cooking pot on the head and a barbecue grate in front |
+
+**Rubber surfers.** Each hit from a tower loses `ShrugsOff` × the surfer's full health, but at least `LeastDamage` of it always gets through. Damage per second counts as many small hits. Burning and everything from the car ignore this. They wear all their swim rings at once and simply float, so water cannons and whirlpools only do `WaterTaken` of their damage, before the rule above. Lightning, fire, strong hits and the car are the answer. A Spin cycle at tier 5 washes the rubber off, and then none of this counts.
+
+**Surfer leaders** always drop a chest (`ChestChance` 1), where they fall. If one gets through to the tank, the chest is lost. `MapChests` is lower in waves with leaders, so the total stays about the same.
+
+**Surfer chains.** Each group of `ChainSurfer` is one chain. They walk like normal surfers until the car is within `ChainRange` of at least `ChainLeast` of them. Then they run around it and close the ring within `ChainCloseSeconds`.
+
+1. If the car is in the air when the ring closes, it's out.
+2. If it drives through the weak one, who can be told apart (he needs the toilet), the ring breaks, the car loses 40% of its speed and all of them stumble for 1 second.
+3. Otherwise the ring holds the car for `ChainHoldSeconds`. Every surfer in it hits for `ChainHoldHits` of its `CarDamage`.
+
+After that the chain leaves the car alone for `ChainRestSeconds`. With fewer than `ChainLeast` left it falls apart for good, and they are normal surfers.
+
+**Running back.** A fan goes back `TurnBackMeters` along his road at `TurnSpeed` times his speed, but not past the start, and then comes again. He doesn't attack anyone meanwhile. Each surfer turns around at most `TurnMost` times, whichever tower does it. Nobody turns around when the wave has fewer than `TurnNotBelow` surfers left, counting those still to come. Bosses never do. Kites fly the same distance straight away from the tank. The World Premiere uses the same rules for everyone on the busiest road at once.
 
 **Waves.** `Count` arrives in groups of `GroupSize`, spread over `OverSeconds` from `StartSecond`. `Road` 0 shares the groups between all open roads. `Mode` is `Playtest` for the 5-wave version. For the full game, take the map's `WaveMode` from `maps`: `Normal` is the coast and `Redwater` is Redwater. `wave_scaling` works the same way. `MidBoss` and `EndBoss` are looked up in `maps`. `MapChests` is how many chests appear on the map. `StartingWeaponLevel` can level the personal wave up by itself, for a version without loot. 0 means leave it alone. A wave can have two rows of the same enemy, like the last rush in the 5-wave version.
 
@@ -65,6 +120,10 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 **Weapon damage** = level damage × (1 + the sum of the damage effects). A critical hit then multiplies by `CritDamage`. `FireRate` divides the interval by (1 + bonus), and `Area` multiplies radius and reach by (1 + bonus). `FlyerDamage` is the share that hits flyers in the air. More on weapons [below](#weapons).
 
 **Loot.** Roll a rarity for each of the 3 choices: `BaseChance` + `ChancePerLuck` × luck. `LevelsGiven` is how many levels it adds, up to the maximum. Things you already own are offered `OwnedOfferWeight` times as often as new ones. Once you own one weapon of a super weapon, the parts you don't have yet are offered more often: `RecipeOfferWeight` times if it needs the car's starting weapon, and `OtherRecipeOfferWeight` times if not. If a part belongs to both kinds, `OtherRecipeOfferWeight` counts. Once you own both weapons, their next levels count `OwnedOfferWeight` × `PairOfferWeight`. Only offer weapons with `Kind` `Weapon` and `Ready` `True`, and only count super weapons that are `Ready`.
+
+**Race rivals.** `TopSpeed`, `Accel` and `BoostSpeed` in `race_types` are shares of the player's car, and `Pace` in `race_rivals` multiplies them. So rivals get faster when the player upgrades. `Fight`, `Brave` and `Tricks` are chances from 0 to 1. `LevelPace` in `race_rules` is how fast they are on their own, on the last stretch and without a player.
+
+How fast they may be next to the player's usual speed is in `race_rules`: `SpeedAhead` and `SpeedFarAhead` for the ones ahead, `SpeedBehind` for the ones behind. `Aggression` and everything that starts with `Hunt` decide how often and how hard they go after the player. `Ram`, `Squeeze`, `Block` and `Brake` in `race_rivals` say what each of them likes to do, from 0 for never to 1.
 
 **Knocked-out towers.** Park next to one for `DriveRepairSeconds` to fix it for free, or pay `RepairCostShare` of its build price from the pause view.
 
@@ -147,14 +206,14 @@ Surfers who were made angry by a hit attack as usual once they stop following.
 | `Needs` | Counts |
 |---|---|
 | `Stars` | All stars together |
-| `Win` | Only for races: how many stars you need on the map in `OpensWith`. With 1, any win there is enough |
+| `StarsForRace` | Only for races, and the same for all of them: the rule `StarsForRace` in `rules` says how many stars you need on the map in `OpensWith`. `Amount` stays 0 |
 | `SeaDives`, `DriftSeconds`, `KnightsRammed`, `BossLandings` | Over all rounds. Knights beaten by the car's weapons count too |
 | `DropsInOneRound`, `PlacesInOneRound` | In one round |
 | `JumpsInARow` | Jumps with less than 4 seconds between landing and takeoff |
 | `IdleWave` | From this wave on, survive one whole wave without steering, gas, building or paying |
 | `WinWithRepairs` | Win with at most this many visits to the garage |
 
-The first time a player gets a super weapon or merges a pair of towers, they get its sticker and `NewSticker` points.
+The first time a player gets a super weapon or merges a pair of towers, they get its sticker and `NewSticker` points. The points are paid at once and only once for each kind, whatever the difficulty. The album that shows the stickers isn't built yet, but the save already remembers them.
 
 **Points for a race.** `RaceFinish`, plus `RaceStyleHit` for each hit up to `RaceMostStyleHits`, plus `RaceWin` when you win, plus `RaceFirstWin` the first time you win that race. The difficulty doesn't count. `RaceMostStyleHits` is a limit, not points.
 
@@ -255,11 +314,11 @@ Each driver has one bonus: `Stat`, `Op` and `Value` work like the effects. How y
 
 ### Car extras
 
-Suggestions, not in the game yet. `sim/car-extras.mjs` shows exactly how they work.
+Decided. `Ready` means the car is in the game and can be bought. The tricks and tower bonuses of the lawnmower, bumper car, swan boat, dragster and stretch limo are in `NewCars.cpp` and `NewCarTricks.cpp`, see [docs/new-car-code.md](../docs/new-car-code.md). All five are off until their models are in. `sim/car-extras.mjs` shows how the simulation plays them.
 
-- **Favorite ground:** on `FavoriteGround`, tricks and drifts fill `FavoriteBoost` times as much boost. It never changes speed or grip.
-- **Tower bonus:** works for towers within `TowerBonusRadius`, or for `TowerBonusSeconds` after driving past. `BarSpeed` fills their own bars faster, `Delivery` makes them fire faster, `Bodyguard` takes that share off their damage, `MoveTower` lets you tow one to a free square, and `Queue` adds tower damage against surfers who stand around the truck.
-- **Trick:** can be used every `TrickEvery` seconds. It takes `TrickHealthShare` of a surfer's full health, or `TrickBossShare` of a boss's, so it stays useful in every wave. `TrickValue` is the extra fire rate of a wheelie.
+- **Favorite ground:** on `FavoriteGround`, tricks and drifts fill `FavoriteBoost` times as much boost. `FavoriteFor` says what counts: `Tricks` (jumps and flips that land there), `Drifts` or `Both`. It never changes speed or grip.
+- **Tower bonus:** works for towers within `TowerBonusRadius`, or for `TowerBonusSeconds` after driving past. `BarSpeed` fills their own bars faster, `Delivery` makes them fire faster, `Bodyguard` takes that share off their damage, `MoveTower` lets you tow one to a free square, and `Queue` adds tower damage against surfers who stand around the truck. `Compost` repairs that share of a tower's health when a hay bale rolls into it, `BouncyCastle` makes a tower you touch throw surfers back, `LongNeck` adds that share to towers' reach, `BurntRubber` slows surfers on your tire marks, and `VIP` adds that share of XP for everyone the closest tower beats.
+- **Trick:** can be used every `TrickEvery` seconds. It takes `TrickHealthShare` of a surfer's full health, or `TrickBossShare` of a boss's, so it stays useful in every wave. `TrickValue` is the extra fire rate of a wheelie, how much faster and harder each bump of Ding Ding makes the bumper car, and how much faster the limo is on its carpet.
 
 ## Weapons
 
@@ -267,11 +326,13 @@ Suggestions, not in the game yet. `sim/car-extras.mjs` shows exactly how they wo
 
 The simulation can play with weapons that aren't ready: `READY=11` or `READY=15` in front of a command, or a list of names. The two sets are in `sim/pool.mjs`.
 
-**"Leads to" on the loot screen.** Look up the offered weapon or effect in `Weapon1`, `Weapon2` and `EffectNeeded` of `super_weapons`. Only show rows that are `Ready`, or players will chase something they can't get.
+**"Leads to" on the loot screen.** Look up the offered weapon or effect in `Weapon1`, `Weapon2`, `EffectNeeded` and `Effect2` of `super_weapons`. Only show rows that are `Ready`, or players will chase something they can't get.
 
-**Merging.** Both weapons at level 5 plus the effect at `EffectLevelNeeded`. The super weapon takes one slot, has one level, and both old weapons are gone for the round.
+**Mini evolutions.** A weapon at `WeaponMaxLevel` learns a new trick as soon as an effect that opens one of its merges has `EvolutionEffectLevel`. That effect isn't in `weapon_evolutions`, so the tables can't disagree: it's always `EffectNeeded` or `Effect2` of a merge with that weapon. `DamageShare` multiplies the damage of the last level. With `Ready` at `False` the weapon doesn't change, but it still counts as evolved for merging.
 
-**`Pattern`** says how a weapon works, so 41 weapons need only 10 pieces of code:
+**Merging.** Both weapons evolved, plus the effect at `EffectLevelNeeded`. It never happens by itself: `MergeWaitSeconds` after the second one evolved, the next chest asks, and whoever says no is asked again by the one after that. Nine merges have a second effect in `Effect2` that opens them just as well, and with both on the car the higher level counts. The others say `None` there. The super weapon takes one slot, has one level, and both old weapons are gone for the round.
+
+**`Pattern`** says how a weapon works, so 44 weapons need only 13 pieces of code:
 
 | Pattern | What happens every `Interval` seconds |
 |---|---|
@@ -284,6 +345,9 @@ The simulation can play with weapons that aren't ready: `READY=11` or `READY=15`
 | `Storm` | Starts `Count` storms of size `Radius` that chase crowds at 6 m/s |
 | `Blast` | Hits everyone within `Radius` of the car. `Count` above 1 also hits nearby crowds. Damage grows with air time: × seconds in the air ÷ 1.1 |
 | `Link` | Hits everyone within `Radius` of the lines between the car and its `Count` nearest towers within `Reach`. `Bounces` 1 also links each tower to its closest neighbor |
+| `Spray` | One shot at the closest surfer and `Count` - 1 at others inside `ArcDegrees` around him. Each hits everyone within `Radius` |
+| `Jet` | Hits everyone in a line of length `Reach` and half-width `Radius` through the closest surfer. A second jet goes for the closest one outside the first |
+| `Chain` | `Count` shots at the closest surfers. Each jumps `Bounces` times to the closest one it hasn't hit yet, at most `Radius` away |
 | `Ghost` | `Count` ghosts drive where the car was, each `Seconds` behind the last, and hit everyone within `Radius` |
 
 **`Trigger`** says when a weapon works:
@@ -319,6 +383,10 @@ The simulation works out hits right away, so it never waits for a ball or tornad
 | Disco ball | 1 | 8 | 1 |
 | Harpoon chain | 4 | 14 | 8 |
 | Giant octopus, arms | 4 | 7 | 8 |
+| Popcorn cannon, kernels | 8 | 45 | 30 |
+| Popcorn cannon, pops | 8 | 45 | 14 |
+| Squirt gun, jets | 2 | 5 | 5 |
+| Flip-flop launcher | 8 | 35 | 14 |
 | Pinball | 25 | 176 | 8 |
 | Tsunami, rings | 2 | 16 | 3 |
 | Sharknado | 6 | 36 | 8 |
@@ -382,7 +450,8 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
 | `RocketEvery`, `…Radius`, `…Damage`, `RocketRamSkip` | It lands on the biggest crowd on the map. Every ram saves this many seconds |
 | `PoolCount`, `…Radius`, `…Seconds`, `…Dps` | Whirlpools. They pull surfers and kites to the middle and hold them. Heavy ones are only slowed |
 | `HoldsBig`, `DizzySeconds` | Carriers and breakers are held too. Afterward surfers walk the wrong way |
-| `StirDamage`, `StirRadius` | Extra damage and size while you drift within 20 m |
+| `StirDamage`, `StirRadius`, `StirReach` | Extra damage and size while you drift, and how close you have to be |
+| `BigSlow` | How much slower the big ones get who are too heavy to be held |
 | `FlushBelow` | Surfers in a whirlpool below this share of their health are gone at once. Not bosses |
 | `GeyserDamage`, `GeyserRadius` | The blast where someone was flushed |
 | `GulpEvery`, `GulpDamage` | Hits the strongest surfer in reach |
@@ -412,6 +481,54 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
 | `RideGuards`, `RideEvery`, `RideDamage` | Lifeguards who hop on your car, and their belly flop when they get off at the next crowd. They stay 14 seconds |
 | `CarHealShare`, `CarHealEvery` | Share of your car's health repaired when you drive past |
 | `AllyDamageTaken` | Share of damage that towers within `AllyRadius` take |
+| `PepRadius`, `PepDamage` | Max Volume: how far he reaches, and how much harder those towers hit. The best boost counts, they don't add up |
+| `KeynoteEvery`, `KeynoteSeconds`, `KeynoteDamage` | How often he turns all the way up, for how long, and how much comes on top of `PepDamage` |
+| `TapeEvery`, `TapeCount`, `TapeReach` | Seconds between two stops of your car, tapes per stop, and how close you have to pass, at him and at the other tower |
+| `TapeSeconds`, `TapeDamage`, `TapeFireRate` | How long a tape plays, and how much harder and faster that tower hits |
+| `CarPep`, `CarPepSeconds` | How much harder your own weapons hit after a stop |
+| `PodcastEvery` | He gives the busiest tower a tape himself |
+| `LiveEvery`, `LiveSeconds` | Drive past and every tower gets a tape: the shortest wait, and how long it plays |
+| `NapEvery`, `NapCount`, `NapMost`, `NapSeconds` | Auntie Ouch: how often she sends urchins out, how many at once, how many may lie there, and how long they sleep |
+| `NapRadius`, `HopSeconds` | How wide one stings, and how long people hop |
+| `RollReach`, `HopNext`, `TankRing` | How far they roll towards somebody, whether people hop on to the next one, and how close to the tank they also lie |
+| `LiftCount`, `LiftReach` | How many ride on your bumper, 3 at most, and how close you have to pass |
+| `SchoolEvery`, `SchoolCount`, `SchoolRadius`, `SchoolDamage` | School's out: how often, how many, how wide, and how hard |
+| `LimpSlow`, `LimpSeconds`, `HopsBig` | How much slower they limp and for how long, and whether big ones hop too |
+| `SisterEvery`, `SisterHits`, `SisterRadius`, `SisterDamage`, `SisterGrow` | The big sister: how often she comes, how many steps she takes, how wide, how hard, and how much more with every step |
+| `SitEvery`, `SitRadius`, `SitSeconds`, `SitDamage` | The beanbag: how often, how wide, how long they sit, and how hard it pops |
+| `WalkSpeed` | Sublet: how fast he walks, in metres a second. `Range` is how far he goes from his square |
+| `FollowSeconds`, `FollowReach`, `FollowDamage` | How long he follows your car, how close you have to pass, and how much harder he hits meanwhile |
+| `PotEvery`, `PotRange`, `PotRadius`, `PotDamage` | Flowerpots from the balcony: how often, how far, how wide, how hard |
+| `BigDamage` | How many times harder his claw hits breakers and carriers |
+| `HotelEvery`, `HotelHolds`, `HotelSeconds`, `HotelDamage` | The hotel: how often, how many guests, how long they stay, and what the laundry chute does |
+| `RollDamage`, `RollRadius` | What running somebody over does, and how wide he is then |
+| `MateCount`, `MateDamage`, `MateRadius` | His flatmates: how many, how hard, how wide |
+| `ShipEvery`, `ShipRadius`, `ShipDamage` | Next-day delivery: how often, how wide, how hard |
+| `TeamMost`, `TeamSeconds`, `ShirtCount` | Tank Topps: how many are on his team at once, how long a shirt lasts, and how many shirts per shot |
+| `TeamHit`, `TeamRadius` | What a team member does in a second, as a share of its own full health, and how wide |
+| `TeamEndShare` | Share of its full health it loses when the shirt shrinks |
+| `TeamBig`, `HandDown`, `TrophySeconds` | Shirts fit big ones too, go on to the next one, and last longer for everybody the team beats |
+| `CaptainHit`, `CaptainSeconds` | How many times harder the captain hits, and how long he stays |
+| `HomeEvery`, `HomeShirts`, `HomeStop` | Home Game: how often, how many shirts, and how long the crowd does the wave |
+| `BossEvery`, `BossSeconds`, `BossHit` | Signs a boss: how often, for how long, and a quarter of what he does in a second, as a share of his full health |
+| `PointEvery`, `PointCount`, `PointLength`, `PointMost` | Norbert: how often he sends people another way, how many at once, how far, and how often one surfer believes any Norbert |
+| `PointBig` | Breakers and carriers follow the sign too |
+| `ArrowSeconds`, `ArrowReach` | How long the arrow points the way you drove, and how close you have to pass |
+| `LapSeconds`, `LapRadius`, `FileSeconds` | First so long in a circle this wide, and then so long in single file |
+| `KnotEvery`, `KnotRadius`, `KnotSeconds` | Spaghetti Junction: how often, how far, and how long they go round |
+| `SlipSeconds` | How long they lie on the wet paint |
+| `BusEvery`, `BusLength`, `BusWidth`, `BusDamage`, `BusBig` | The bus: how often, how far it drives at least, how wide, how hard, and how many times harder for big ones |
+| `StopSeconds`, `StopRadius` | How long they wait for it in one heap, and from how far |
+| `RushEvery`, `RushBuses`, `RushRadius`, `RushDamage` | Rush Hour: how often, how many buses, how far they come from, and twice what each of them does |
+| `VaultMost`, `Interest`, `PayReach` | Clamantha: how much XP fits into the vault, what comes on top, and how close you have to pass to get it |
+| `SnapReach` | Whoever comes this close gets snapped at |
+| `CouponShare`, `CouponRadius` | How much cheaper upgrades get, and how close the tower has to be |
+| `RainyRepairs`, `RainyRadius` | Free repairs in each wave, and how close the tower has to be |
+| `DividendMost` | Dividend Day: the free upgrade may be worth so much |
+| `CreditMost` | How far below zero you may go |
+| `SharkEvery`, `SharkReach`, `SharkDamage`, `SharkXp` | The loan shark: how often, how far, how hard, and what he brings you |
+| `RepoCount`, `RepoTaken`, `RepoSeconds` | Repo men: how many lose their gear, how much more damage they take, and for how long |
+| `TakeEvery`, `TakeShare`, `TakeBossShare` | Hostile Takeover: how often, and which share of the full health, from a boss less |
 | `RescueWaves`, `RescueDamage` | A wrecked car comes back with full health once in this many waves, with a blast around the post |
 
 ## Walking grids

@@ -1,0 +1,4 @@
+# On after the win, until it's over or ten more waves are done.
+name: Endless
+waves: endless 10
+rounds: 8

@@ -1,0 +1,15 @@
+Name,Sound,Place1,Place2,Gate,HitSecond,Speed,Turn,HurtAfter,Frozen,Clip,BigClip,Ramp
+SlushieMachine,Slushie,-9,9,10,1.17,45,45,1.6,False,Dazed,Dazed,1
+CarWash,CarWash,-9.75,9.75,9.7,0.77,34,0,0,False,Dragged,Hit,1
+EelOfFortune,Eel,-9,9,8,3.97,0,0,0,False,Hit,Hit,1
+DunkTank,Dunk,-9,9,8.3,1.7,32,35,0,False,Dazed,Dazed,1
+SnowGlobe,Globe,-11.6,11.6,0,0.57,45,0,2.4,False,Bubble,Hit,1
+Frankenfridge,Fridge,-8.2,8.2,0,2.3,30,0,0,False,Dazed,Dazed,1
+FreeSamples,Samples,9,-9,8.6,1.17,0,0,2.2,True,Hit,Hit,1
+BadHairDay,HairDay,-9,9,6.3,1.33,90,0,0,False,Loud,Hit,1
+WackyWalter,Walter,-9,9,8.7,1.43,0,0,0,False,DanceSwim,DanceSwim,1
+BugZapper,Zapper,-9,9.7,9.2,1.17,40,0,0,False,Hit,Hit,1
+FlumeOfDoom,Flume,-9,9,0,2.05,45,0,0,False,Blasted,Hit,1
+SpeedTrap,SpeedTrap,-9,9,11,0.57,0,30,1.5,False,Idle,Idle,1
+GoWithTheFlow,Flow,10,-3,0,0.65,0,0,0,False,Dazed,Dazed,1
+GoodCoachBadCoach,Coach,5,0,9.45,2,0,0,0,False,Dazed,Dazed,1.35

@@ -9,30 +9,42 @@
 | Gas, brake and reverse | W, S | RT, LT |
 | Steer | A, D | Left stick |
 | Boost | Shift | A |
-| Brake, and drift with steering | Space | B, X or RB |
+| Brake, and drift with steering | Space | B or X, in a race RB too |
+| Throw item 1. Hold to aim, let go to throw, tap to drop it behind you | Left mouse button or Q | LB |
+| Throw item 2 | Right mouse button or E | RB |
+| Move the ring while you aim | Mouse | Right stick |
+| The car's trick, crowd surfing for the buggy. A second press ends a wheelie | F | Press the right stick (R3) |
 | Flip, in the air | Hold W for forward, S for backward | Hold RT or LT |
 | Steer a little, in the air | A, D | Left stick |
+| Change the camera, in a round | C | D-pad down |
+| Watch the crowd for as long as you hold it, in a round | V | Press the left stick (L3) |
+| Turn the view, with the free look camera | Mouse | Right stick |
 | Back on track | R | D-pad up |
-| Start the wave | Enter | View |
+| Start the next wave early | Enter | View |
 | Build and upgrade towers | B | Y |
+| Use your item, in a race | E | Y or LB |
 | Pause, settings, start over, leave | Esc | Menu |
 | Show or hide controls | H | |
 | Menu for trying things out | F1 | |
+| Something is wrong, annoying or great: keeps a picture and the moment | F3 | |
 | Next setup | F2 | |
 
 The arrow keys work too. Landing flips and holding drifts fill the boost bar. A drift also slows you down, so you can brake into a bend with it. Keep Space held and steer the other way to swing from one drift into the next.
 
 Hold W or S over a big jump and the car flips by itself, also when you were holding it since the ground. It only starts a turn it can finish, so small hops stay level and holding W never ends on the roof. Let go and it straightens out. The other key stops the turn. Space does nothing in the air. To swap the direction of the flips, set `bGasFlipsForward=False` in `Game\Config\DefaultBuggy.ini`.
 
-You can change the buttons in the settings.
+You can change the buttons in the settings. In a race they're in the pause menu. There, E, Y and LB always use your item.
 
 ## Menus
 
 Arrows, W A S D, the D-pad, the left stick and the mouse all move the duck. Enter or A picks, Esc or B goes back, and Q and E or LB and RB switch pages. When the duck sits on something you've already picked, Enter moves on.
 
-- **Before a round:** map and difficulty, driver and car, four towers.
+- **Before a round:** the map, then how hard, then driver and car, then four towers. A click on a map or a difficulty goes straight on. Back is always in the top left corner.
+- **The mouse** has its normal pointer in every menu, while building and while a chest is open. It's gone while you drive or use a gamepad.
+- **Settings:** a click on a line shows all its choices. Screen and resolution only change when you press "Use this", and the game asks once whether you can see the new picture. If you don't answer, the old one comes back after 10 seconds. Borderless always uses your screen's own resolution, so picking another one switches to full screen.
 - **Garage:** spend points on engine, suspension, tires and armor. It counts from the next round on.
-- **Points:** every cleared wave pays, also when you lose, leave the round or close the game. The first win on each difficulty pays extra.
+- **Leave and go on later:** after the first wave, "Save and leave" in the pause menu puts the round away, and closing the game does the same. "Continue" on the title starts at the wave that was next. In the middle of a fight, that wave starts again. There is room for one round, and it's gone once the round ends.
+- **Points:** every cleared wave pays, also when you lose. A saved round pays when it ends, or when you start another one. The first win on each difficulty pays extra.
 - **Soon** or **Coming soon** means it's planned, but not in the game yet.
 
 ## Your saved game
@@ -43,8 +55,10 @@ It's in `%LOCALAPPDATA%\WipeoutBuggy\Saved`, outside the game's folder, so a new
 |---|---|
 | `Profile.json` | Points, garage, unlocks, records and your last picks |
 | `Settings.json` | Settings and buttons |
+| `Round.json` | The round you left, for "Continue" |
 | `*.copy.json` | The same save once more. Used if the first one breaks |
 | `*.previous.json`, `*.older-1.json` to `*.older-3.json` | The save before, and copies from three earlier days |
+| `*.before-f1-*` | Your save as it was before the F1 menu first changed points, stars, drivers or cars, one for each time you played |
 
 If a file is broken, the game goes back to the newest good one, keeps the broken one beside it, and tells you on the title.
 
@@ -52,12 +66,13 @@ If a file is broken, the game goes back to the newest good one, keeps the broken
 
 Surfers come off the ships and walk to the water tank. Keep it from bursting for 5 waves. More roads open in waves 3, 4 and 5.
 
-- **Start each wave yourself** with Enter, when you're ready.
+- **Waves come by themselves.** You have 20 seconds before the first one and about 6 between two. Enter starts the next one early. Rather decide yourself? Settings, Comfort, "Next wave".
 - **Your buggy** sends out a wave of its own whenever surfers are close. Driving into them works too, but it slows you down and hurts a little.
-- **Towers:** B stops time and lifts the camera. Pick a square, then a tower. Every tower has two paths with 6 upgrades. Only one path can go past 2.
+- **Towers:** B stops time and lifts the camera. Pick a tower, then any place on the ground: green is fine, red says why not. Or the place first and then the tower. The marked squares are always good places. With a gamepad, the right stick moves the view and the tower goes in its middle. Every tower has two paths with 6 upgrades. Only one path can go past 2.
 - **Two ways to upgrade:** pay with XP, or wait until the tower has filled its own bar by fighting. Paying empties that bar.
 - **Damaged buggy:** drive into the garage under the tank. It takes a few seconds.
 - **Knocked-out tower:** park next to it, or pay.
+- **Kicker, the ramp tower:** drive between her sneakers and hold the gas for a flip. The better your jump, the higher her score, and every flip makes her kid shoot faster for a few seconds.
 
 The short list of 5 waves only has normal surfers. Switch to all 15 waves on the Round page of the F1 menu to meet the rest:
 
@@ -66,12 +81,33 @@ The short list of 5 waves only has normal surfers. Switch to all 15 waves on the
 - **Car hunters:** only want you. Your car is faster, so one alone is harmless, but they come in packs and cut off your way.
 - **Kite surfers:** fly straight to the tank. Jump into them, or let the giant fan blow them down.
 - **Crowd carriers:** nine small surfers in one coat. They all jump out when you beat it.
+- **Rubber surfers:** wear all their swim rings at once. Small hits bounce off and water does almost nothing. Use lightning, fire, strong hits or your car.
+- **Leaders:** carry a chest on their back. Beat one and it's yours. If he reaches the tank, it's gone.
+- **Chains:** run around your car, join hands and close the ring. Jump out, or drive through the one who needs the toilet.
+- **Tough surfers:** water wings and pool noodles mean tough, a cooking pot on the head means very tough.
 - **Surf van:** the boss halfway. It stops to let surfers out, and it rams you. When it stops turning, get out of its way.
 - **Board giant:** the last boss. His board takes most of the damage from the front. Ram him from behind to stun him.
+- **Kite captain:** takes half the damage in the air. Jump into him or let a fan blow him down, then hit him while he's on the ground.
+- **Shark rider:** dives and bursts out of the sand next to a tower. Nothing reaches her under the ground, so watch the fin.
+- **Surfer king:** after his third plunge a big wave rolls down his road. Jump over it. The pink plug behind him is his weak spot.
 
 You lose when the tank is empty or the buggy is wrecked.
 
 In the building view, the mouse, the arrow keys or the left stick pick things. Enter or A confirms, Esc or B goes back. Drag, W A S D or the right stick move the view, and the mouse wheel or the triggers zoom.
+
+## A race
+
+Every race has its own card in the menu, in the row **Races** below the maps. Click one, pick driver and car, and press **Race!**. A race opens when you win the map above it, and then you can drive it as often as you like. The first win opens the next map. A locked card says what opens it. At the finish you choose between going on, racing again and the menu.
+
+To try a race that's still locked, press F1. **Every race is open from the start** on the page **Progress** opens all cards, and the page **Go racing** starts a race right away. **Salt Rush** is about 1.9 km long, with seven rivals, and you drive your own car with its garage upgrades.
+
+- **Flying start:** press the gas just before GO.
+- **Hurt the others:** ram them, land on them, or throw what you find in the item boxes. The first 10 hits pay 4 garage points each.
+- **Red signs on the road** drop the bridge above onto whoever drives behind you.
+- **Shortcuts:** two wooden piers cut off a bend each. Falling off costs more than they save.
+- **Your life ring** empties when you're hit. At zero you wipe out, and come back with a full one.
+
+Backspace starts the race over at any time.
 
 ## The F1 menu
 
@@ -95,20 +131,73 @@ Blue lines differ from the default.
 
 | Page | What's on it |
 |---|---|
+| Problems | Write something down (F3), whether it asks for words, go back to any kept moment, open the folder. See [play-log.md](play-log.md) |
+| Your rounds | Whether your rounds are written down on this PC, from how many milliseconds on a picture counts as slow, open the folder |
 | Maps | Go to any map right away. A map whose level isn't built yet says so |
 | Desert | Only on Redwater: ripples in the sand, cracks in the hard ground, the layers in the rock, sunlight and haze |
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
-| Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs |
-| Camera | Distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |
+| Animals | How many vultures, tumbleweeds, herons and beavers there are and how shy, whether surfers startle them, wind and gophers for the tumbleweeds, bringing one in front of the car, watching every move |
+| Strips | Splashes, sand and mud from little balls or from picture strips, their size, speed and glow, how many there may be and how much of the road and the screen they may cover, 50 splashes at once with what they cost, a strike, an explosion, a fire |
+| Every strip | A button for each picture strip that plays it in front of the car, in any color |
+| Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs. Two lines are about flips that end on the nose: whether a flip only starts if it can be finished, and what boost does while a flip points down. The last two switch the invisible walls at the tank, which keep cars from getting caught there, and show them as lines |
+| Camera | Two ready-made views, far and high or closer and lower, then distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |
+| Look around | In a round: which camera, behind the car, free look or watch the crowd. For free look when and how softly it swings back, how fast the mouse and the stick turn it, up and down flipped, whether the view holds still while the car turns. For the crowd how many it watches right now, how far away and how big a group has to be, how far, how fast and how softly the view turns, how much faster while the key is held, where the group sits in the picture, how much farther, higher and wider it gets, how much road stays in view, and when it changes to another group. See [driving-cameras.md](driving-cameras.md) |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
-| Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave |
-| Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
+| Go racing | Drive any race whose level is built, from any map |
+| Beside the road | Only on Pipe Dream: whether big rocks stop you, and rocks, grass and the layers on the cliffs on or off, to see what they cost |
+| Pipe Dream's surprises | Only on Pipe Dream, see [pipe-dream-surprises.md](pipe-dream-surprises.md). The bathtub, the sneaking forest and the toll booth: each one on or off, race from just before it, set it off right now, how early it starts, its size, how many firs, and whether they wait for you or for the first car |
+| Race | Start from any point of the track, take any item, how long item boxes stay away, bridges, endless life. Also the small map: on the right under the style points, at the top in the middle or nowhere, and how big it is |
+| Race rivals | **After you:** how aggressive they are, how many come at once, how long you see an attack coming, your break after a hit, which cars they go easier on, how hard they ram, and "Attack me now", which sends the closest one to ram you, squeeze you to the edge, block you or brake in front of you. **Catching up:** how fast rivals ahead of you and behind you may be next to your usual speed, from how many meters on, how much of the end of the race goes without it, and your usual speed right now. **Always:** how fast they are altogether, how many mistakes they make, whether they back out when stuck and for how long, how many seconds before a stuck car is rescued, and how many rivals there are |
+| Round | Waves by themselves or when you say so, the time before the first one and between two, how many may be left when the next one comes, whether it waits for a boss, start it now. Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave, how far away something has to be for an arrow, bosses in the preview, the lit road and the lines where surfers will walk while building, 100 XP for every tower's own bar, and how much faster towers close to the buggy fill theirs, and how much less damage they take close to the monster truck |
+| Crowd | The most surfers at once, who leaves the road, how far around they go, how big the groups are, how much they weave, calmer first waves, the bosses' shadows, how wide and how dark they are, how close big ones have to come to turn on a tower, 100 surfers at once |
+| Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, what stands under towers on a slope (this map's own, another map's, or a plain block), how far that stands above the ground, one wide base under merged towers, whether surfers go around towers, a freezer on the steepest place around the car, 5,000 XP |
+| Race extras | The camera flight over the start grid and the one around the winner: on or off, how long, how fast, how far and how high, and each one right now. Also opens the race's own settings page |
+| Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
+| Gurgle | The whirlpool at any tier, everything he can do right now, 25 surfers for him, how hard his whirlpools pull, how fast surfers go round, how often he burps |
+| Glare | The lighthouse at any tier, High Noon and the foghorn right now, 25 surfers for her, how fast she turns her head, how many burning shorts you see |
+| Whistler | The lifeguard post at any tier, everything he can do right now, 25 surfers for him, wrecking your car to see the helicopter, carry off a crowd carrier or wrestle any boss right now, their own moves for that on or off, how much The Big Hunk can take, how fast his lifeguards run, how far they throw surfers |
+| Max Volume | The speaker at any tier, a tape for you, a tape for every tower, all the way up, how strong his boosts are, how far he reaches, how long tapes play, how often and how close you have to pass, whether boosts add up, who wears a sweatband and where it sits, lines to everybody he reaches, how loud he talks, and how much of the damage came from him |
+| New towers | For Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha: all five for free, the best trick of the closest one, knock it out, repair it, how hard they hit, how often they do things, how far they reach. The moves on their own pages play with their sounds |
+| Auntie Ouch | The urchins at any tier, fill or clear the ground, three on your bumper, any of her moves, an urchin, Big Sister or the beanbag in front of you, everybody near you hops, her best trick right now, 25 surfers for her, how many lie there, how long they sleep, how long people hop, and circles where they lie down |
+| Sublet | The hermit crab at any tier, follow me, go home, his best trick right now, 25 surfers for him, how far he goes, how fast he walks, how long he follows you, any of his moves, mail him to your car, feet and wheels that follow the ground, and a line along his way |
+| Tank Topps | The shirt cannon at any tier, a shirt for everyone near you, his best trick right now, 25 surfers for him, how many are on the team, how long a shirt lasts, how hard the team hits, how many on the whole map, one team member who never changes back, any of his moves, drop any enemy in with a shirt on, make a captain, shrink all shirts, and sign the boss who's here |
+| Norbert | The signpost at any tier, point where your car looks, one bus or double-decker now, one falling sign now, any of his moves, his best trick right now, 25 surfers for him, how far they walk, how many follow a sign, how often one surfer believes him, how fast everything on him turns, the big arrow follows your car, and lines where the detours go |
+| Clamantha | The bank at any tier, fill the vault, pay out, send the shark, any of her moves, how full she looks, her best trick right now, 50 XP next to her, 25 surfers for her, interest, how much fits into the vault, credit on or off, and how much XP she saved in this round |
+| Big Phony | The decoy at any tier, throw a bag now or at whoever is chasing you, 25 surfers for him, World Premiere, Topple and Blockbuster rocket right now, any of his moves, which bag, how often, how far, pull radius, room, health, max time, smallest crowd, only one bag on the map, car hunters, his own lure reach, rest time, flight time/height/somersaults, and circles for his reach and the bag's |
+| Newer enemies | Drop in rubber surfers, leaders, chains and tough surfers, send the closest chain after you, how long a chain takes to close and how fast it runs, rubber and gear on or off. The same page has the ten with a job of their own: drop them in, let the closest one show its next move, take his things, expose all cardboard sneaks, let a hitchhiker jump on, and what each of them does, from how many people the worried mum dresses to how long a tower sleeps |
+| Enemies in the waves | Which of the newer enemies come in the waves, all or one by one, whether those without a model come too, and how many. Good for leaving somebody out whose model or code doesn't work yet |
+| Surf van, Kite captain, Board giant, Shark rider, Surfer king | One page for each boss: drop one in, start any of their moves right now, and every number of them. When none is around, a move button drops one in first. How the moves work is in [boss-moves.md](boss-moves.md) |
+| Lord Thermidor, Big Brenda, Excess Baggage, Cuckoo Klaus, Planet Gouda | **Needs the patch** in [new-bosses/game-code.md](new-bosses/game-code.md). One page for each of the five new bosses: bring one in on any map, start any move right now, wear it down to the next phase, red spots where hits land, whether they push the car, and every number of theirs |
+| Merged towers | Put any of the fourteen on the closest pair of squares, start its attack, send surfers, drive through it, knock it out, split it again. Send a big enemy or a boss. Switch everybody's own moves off and on, the surfers' too, choose how often bosses stop for their joke, and change the size of snow globes and foam hats. Damage, pauses, how long surfers are stuck, how many get the full show, a calm version, and merging in normal rounds or for free. Play any of their movements. For the two with Max Volume: open the whirlpool or the arrows in front of you, how big and how fast the whirlpool is, the rubber rings, the coach's score, and how long the crowd hesitates. How to switch them on is in [merged-towers.md](merged-towers.md) |
+| Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car, and one step after level 5 is its mini evolution |
 | Effects | Every effect at any level |
-| Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
-| Weapon habits | Old and new side by side: whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, and how fast the beach ball grows |
+| Effect extras | Drop five hot dogs, get hungry, prick the nearest surfer, a trick without a trick, the grudge in numbers above every enemy, the aerial with its charms, how big it and they are, and all of them in turn, how many enemies show their socks, notes and spines, a second effect as the key for nine merges, and how long wet socks, show-off and the stumble last |
+| Loot | A chest right in front of the car or on every spot, three on the same spot to see them land side by side, six weapons at once or the three steady ones alone, everything for a merge and a chest that asks, merging right now, how long a chest waits before it offers a merge, how many chests there are and how long they stay, damage, firing speed and shaking |
+| Finds | Go to any shrine or secret, a column of light on each, their rewards, the wheel's next blessing and curse, driving the shopping cart, Gnorman and a boss, and their numbers |
+| Surprises | See [surprises-code.md](surprises-code.md). The treasure chest that runs away: put one ahead, wake it, catch it, let it get away, watch every move, its speed and how long you have. The tank's hats: try each one on, the bounce, how bad the tank looks, have one or give it back, how far you are with it |
+| Dustin, the XP vacuum | See [surprises-code.md](surprises-code.md#dustin). Put him in front of you, let him come where he would, suck in all XP right now, scatter 100 stars, watch every move, and when he comes, how long he waits, how long he sucks, how much faded XP comes back and his size |
+| Small surprises | **Three of the six need the patch** in [small-surprises-code.md](small-surprises-code.md). The six small ones of waves 5 and 13: start each one now, end it, go to the nest, the lake or the Plughole, each one on or off, the waves they come in, and every number: how long lunch takes, what the gulls carry off, how strongly the hot air shimmers, how many tumbleweeds race, what a hard hat stops, how hard the piano lands. Also hard hats for everybody |
+| Weapon habits | Old and new side by side: how often the personal wave comes and how hard it hits, whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, how fast the beach ball grows, and how wide any ball may get |
+| Mini evolutions | Evolve the weapons on the car right away, switch evolutions off or let them happen without the right effect, how much damage they do, how long they hold surfers and how long those rest, and how each evolution works: how many there are, how fast they are, how far they reach and when they do their thing |
+| Weapon sizes | How big weapons look, all at once or one by one, and how much Bigger area also makes them look bigger. It changes nothing about how far they hit |
+| Weapon strength | How hard each weapon and super weapon hits. **"Whale drop" switches between the jump, the smaller whale that falls, and the one from 23 December.** One can jump beside the road right now. For the new ones: how far she pushes, how much of the ring is under her belly, how hard the splash around her hits, and the size and strength of the calves |
+| Driver's view | Switches between the calm weapons and how they were on 23 December. How much of the road ahead they cover right now, how much they may cover early, in the middle and late in a round, and how much is left of what fades. How big ducks, sharks and others look at each level. For the whale: how much is left of her when she hides the road, and how many seconds ahead she keeps out of the car's way |
+| Weapon areas | How far each weapon and super weapon hits. Models that are drawn as big as they hit grow along |
+| Trick | Any car's trick on any car, how long and how hard, how much rest in between |
+| More tricks | The wheelie, the hammer throw and the dropped scoop: do one right now, skip to its next part, how high, how wild, how many surfers and how far they fly |
+| Items | Grandpa and the goat: hits for their line at the end of the round, how far you can throw them, how big the ring is, how hard they hit and how far people fly, when he shouts, how long the goat stays. How many you get, how soon the next one is ready, how the ring finds crowds and moves, slow motion while aiming, RB for drifting again. The springboard and how deep it bends, the rope of floats or drawn lines, the column of light, and every movement of the models in front of the car |
+| Lawnmower, Bumper car, Swan boat, Dragster, Stretch limo | One page for each of the five newest cars: drive it now, its trick on any car, a crowd ahead, every number of its trick, tower bonus and favorite ground, and each moving part held where you want to look at it. The swan has a face to choose and can ride its lily pad. The dragster has an umbrella that the wind turns inside out, and an engine with a mouth and a hat. Three of each car's own sounds play at a press: landing, boost and letting go of the gas, and you choose how many gears you hear. Until a model is imported, plain shapes stand in for the car. How it drives is on the page Driving while you sit in it |
 | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
-| Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
-| Sound | How loud the engine, music and everything else is |
+| Surfing | Whether cars surf on water, never, only when the lake floods back or everywhere, from which speed on, and the boards under the wheels |
+| Moving water | Let the storm tide or Redwater's flood come and go, any height by hand, how high and how fast it comes, from which depth on surfers swim, whether ships and buckets float, a hole in the water. Only once it is [hooked in](moving-water.md) |
+| Dam finale | Only on the giant dam, and only once it is [hooked in](finale-code.md): let the lake fall, start the last wave, put the king on his road, flood the lake, bring back an old boss, both endings from any moment, the bursting dam, the Plughole, a postcard of right now, and the numbers behind them |
+| Progress | Garage points, any number of stars, every race open from the start, staying for endless, unlocking everything, winning the map, single garage levels, forgetting your first super weapons and merged towers so they pay again, ending a round, starting fresh |
+| Saved round | What's saved and how long that took, saving now, something worth saving, the towers that are hardest to bring back (merged on a slope, a ramp, long paths in endless), saving and loading and what differs, leaving, going on, throwing it away, and whether rounds are saved at all |
+| Endless | Start endless right now, the swap screen, all 15 reactions on the surfers near the car, how strong they are, how long wet or cold lasts, the big names, both paths of a tower to tier 6, what comes back when you sell one |
+| Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
+| Merge numbers | Every number of these effects, such as how many sharks swim around the tank, or how far the dancer throws your car |
+| Speed test | Run any of the five fixed speed scenes (fullest wave on each map, 35 finished towers in one picture, 6 merged weapons in the thickest crowd) or all five in about two minutes, read average, worst 1%, longest frame and game/draw/GPU times on screen, stop early, change scene length, unlock the fixed camera. Four more scenes with 400, 700, 1,000 and 1,500 surfers and 45 towers. "Show where the time goes" lists the most expensive parts of a frame while you play |
+| Sound | How loud the engine, music and everything else is, and the pause between two lines of a driver |
 
 New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.
 
@@ -132,17 +221,31 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 |---|---|
 | First time, or when the art changes | `.\Build.ps1`, then `.\Import-Art.ps1` |
 | Only the map changed | `.\Import-Art.ps1 -Only map` |
+| Changed `map_shapes.json`, the invisible shapes that keep cars from getting stuck | The same, and with `-Map Redwater` or `-Map Dam` for those. The four humps in the garage are on every map |
 | Only the cars changed | `.\Import-Art.ps1 -Only cars` |
+| Any of the newer enemies changed: rubber surfers, leaders, chains, their gear, or the ten with a job of their own | `.\Import-Enemies.ps1` |
 | New drivers | `.\Import-Art.ps1 -Only drivers` |
 | New pictures for screens and menus, or new sounds | `.\Import-Art.ps1 -Only screens` |
 | Only the plants changed | `.\Import-Art.ps1 -Only plants` |
+| Only the animals changed | `.\Import-Wildlife.ps1` |
+| New splashes, fire, smoke or lightning in `art/effects` | `.\Import-Art.ps1 -Only effects` |
+| The dam's finale | `.\Import-Finale.ps1 -Baked finale-baked.zip`, see [finale-code.md](finale-code.md) |
+| Merged towers | `.\Import-Merged.ps1`, and `.\Import-Weapons.ps1` for what surfers do in the two with Max Volume |
+| What towers stand on where it's steep | `.\Import-Bases.ps1` |
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
+| Changed the race track, rivals or items | `.\Import-Race.ps1`, and for the second race `.\Import-Race.ps1 -Only track,map -Track PipeDream` |
+| Grandpa, the goat, the springboard or the marks for aiming | `.\Import-Items.ps1` |
+| The loose pieces of the bosses on the new maps: butter, eggs, suitcases, cheese and the old lady | `.\Import-Bosses.ps1`. The bosses themselves come with `.\Import-Weapons.ps1` |
 | Changed the code | `.\Build.ps1` |
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
 | Make it, but try it before it replaces the desktop version | `.\Build.ps1 -Package -NoSwap`, then `.\Build.ps1 -Swap` |
+| Repeat the check of a waiting version | `.\Build.ps1 -Check` |
+| Take a version although it failed its check | `.\Build.ps1 -Swap -Anyway` |
 | Open the editor | `Game\WipeoutBuggy.uproject` |
 
 Importing never edits the `art` folder. It exports from Blender into `Game\ArtCache`, then rebuilds `Game\Content`. Git ignores both folders because the import makes them. Don't edit anything in `Content` by hand, since the next import replaces it.
+
+A new version has to drive and play by itself before it replaces the one on the desktop. What it checks, and where logs and crash files are kept, is in [version-check.md](version-check.md).
 
 If scripts are blocked, start them with `powershell -ExecutionPolicy Bypass -File .\Build.ps1`.
 
@@ -157,3 +260,35 @@ Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `B
 ## Test the driving
 
 `.\Test-Drive.ps1` drives every jump, road and way out of the gorge, plus some careless random driving, and prints what happened. No window needed. `.\Test-Drive.ps1 -Runs 'show_*' -Video D:\drive.mp4` films it. `-Runs 'water_*' -Shots 1.5` saves pictures of the beach, the gorge and the open sea.
+
+## Test the race
+
+`.\Test-Race.ps1 -Races 6` runs races with a simulated average player and prints places, times, overtakes, falls and trouble spots. `-Player none` lets the rivals race alone, and `-Player careful` or `good` changes who plays. `-Garage Buggy:new` or `:full` puts the player into that car from the garage. `-FullBoost` gives the player endless boost, and `-Stand 40-60` makes them stand still from second 40 to 60. `-Races 1 -Video D:\race.mp4 -Film 0-60` films the first minute, with sound. `-ShotsAt 795+905` takes pictures at these metres along the road, and `-Size 1280x720` shows how it looks on a small screen. The numbers are in `data\race_*.csv` and are read again at every start.
+
+## Look at things without playing
+
+Every line below goes to Unreal Editor after `Game/WipeoutBuggy.uproject` and the map, together with `-game -unattended -nosplash -nosound`. For pictures add `-RenderOffscreen -windowed -ResX=1280 -ResY=720`, without pictures `-nullrhi`. `-benchmark -UseFixedTimeStep -FPS=30` makes it run as fast as the computer can, so a round of 15 waves takes under a minute. Leave that out for `-MenuTest`, which goes by the real clock.
+
+| What you want to see | Add |
+|---|---|
+| The countdown to the next wave, the tower menu with all towers, and Dustin from landing to flying off | `/Game/Maps/Coast -MenuTest=nonstop -MenuTag=name` |
+| Every car's garage and driver page | `-MenuTest=newcars` |
+| The race cards: locked, open, and the way to the car | `/Game/Maps/Coast -MenuTest=races -MenuTag=name` |
+| From a race card into the race, to the finish and back to the card | `/Game/Maps/Coast -RaceTrip -RaceTest=1 -ProfileDir=<empty folder>`, for Pipe Dream with `-RaceTripTo=Dam` |
+| Every older enemy and boss, or the five newer bosses, with each of their moves | `-RoundTest=enemies` or `-RoundTest=newbosses`, with `-RoundTag=name` |
+| Big Phony's bags from the hand to the last tug, and how he topples | `-TowerTest=throws -Mixes=00+40+62 -TowerTag=name`. He only topples with the second number at 3 or more, like `03` |
+| A whole round with certain towers | `-RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=91 -Build=LightningTower+HermitCrab`. The first one is the robot's favourite |
+| The same moment with another number from the F1 menu | `-TuneFile=file.json` with `{"setup":1,"other":{"BossShadows":{"value":0}}}` |
+
+**Good to know**
+
+- **Does a small change show at all?** Take the same picture with and without it and subtract the two. That's how the bosses' shadows turned out to be there, only far too weak.
+- **`bake_props.py` empties its output folder first** and then needs `art/last-weapons` beside `Game`. Without it, it stops halfway and the old files are gone. Copy `ArtCache/weapons/baked` before.
+- **`Burst` in `FxField` takes a strength of about 1,** not a speed in cm/s. With 420, the puffs are 90 m wide.
+- **One game with pictures at a time** on a computer with 16 GB. Two without pictures are fine.
+
+## Test the merged towers
+
+Pass `-game -unattended -nosplash -nosound -RenderOffscreen -windowed -ResX=1920 -ResY=1080 -TowerTest=merged -Merged=all -TowerTag=merged` to Unreal Editor with `Game/WipeoutBuggy.uproject` (or `-Merged=CarWash` for one, or `+`-separated names for a few). For each merged tower it enters endless mode, builds and upgrades both towers on two dry linked squares, merges them the way a player does, takes three standing pictures and two mid-attack pictures in `Game\Saved\TowerTests\<Tag>`, measures attacks, surfers hit, effects, damage, frame times and log errors, sells a half to split it while surfers are still in it, takes a picture of what's left 1.5 seconds later, and restarts the round to check nothing is left standing. The report goes to `Game\Saved\TowerTests\<Tag>_merged.txt` and `<Tag>_merged.csv`, and all 14 finish in a few minutes without a window.
+
+**What a player sees around a merge** is in `-MenuTest=merge -MenuTag=merge`, without `-benchmark`: the MERGE! sign over the two towers, the offer in the tower menu, the big MERGED! sign, and the menu afterwards. `-Merges=CarWash+SpeedTrap` picks which ones.

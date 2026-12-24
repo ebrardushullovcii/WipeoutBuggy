@@ -1,8 +1,8 @@
-# The nine effect icons that were missing. Rule of the family: weapons have eyes, effects are things with a gag and never do.
+# The effect icons that weapons-and-items doesn't have: nine, and the five of docs/more-effects.md. Rule of the family: weapons have eyes, effects are things with a gag and never do.
 # ONLY="lucky magnet" PX=320 SPP=8 blender -b -t 3 -P effects.py
 import os
 exec(open(os.path.dirname(os.path.abspath(__file__))+'/common.py').read())
-begin();tint('skin','e08a55',.45);tint('skindk','b5623a',.5);tint('lemon','ffe14a',.35);tint('pink','ff6fae',.4);tint('leaf','7ad03a',.5);tint('wurst','c4472a',.3);tint('crayon','58c030',.8)
+begin();tint('skin','e08a55',.45);tint('skindk','b5623a',.5);tint('lemon','ffe14a',.35);tint('pink','ff6fae',.4);tint('leaf','7ad03a',.5);tint('wurst','c4472a',.3);tint('crayon','58c030',.8);tint('bun','f0a24a',.55);tint('crumb','ffe2a0',.8);tint('cactus','4fb544',.5)
 def plaster(b,M,l=.62,w=.21,t=.035,c='skin'):
  # sticking plaster: rounded strip, pad and air holes
  with b.on(M):
@@ -201,7 +201,145 @@ def fx_last(b):
  for q,w in((((0,0,0),(.12,0,.26),(.10,0,.52),(.26,0,.70)),.13),(((0,0,0),(.24,0,.14),(.36,0,.36),(.58,0,.40)),.12)):b.tube([k+V(x)*.82 for x in q],[(.05,.06),(.03,w),(.03,w*1.1),(.02,w*1.2)],'yellow',8,up=X,sm=4)
  M=T((-.50,-.265,-.50))@FRONT();plaster(b,M@T(r=(0,0,-46)),.62,.20,.05);plaster(b,M@T((0,0,.03),(0,0,40)),.62,.20,.05)
  b.tube([(.70,-.275,.30),(.60,-.285,.18),(.74,-.28,.08),(.64,-.27,-.04)],.024,'ink',5)
-FXN={'longer-lasting':(fx_longer,(4,12)),'bounce':(fx_bounce,(6,8)),'critical-hits':(fx_crit,(-4,4)),'lucky':(fx_lucky,(-6,6)),'magnet':(fx_magnet,(4,10)),'big-tank':(fx_tank,(12,10)),'armor':(fx_armor,(-14,5)),'chain-reaction':(fx_chain,(0,6)),'last-stand':(fx_last,(0,5))}
+# ---- five more, for docs/more-effects.md
+def letters(b,t,size,M,c,h=.05,off=.006):
+ # words in the game's own font, raised by h
+ f=bpy.data.fonts.load(ART+'/screens/fonts/BowlbyOne-Regular.ttf',check_existing=True);q=bpy.data.curves.new('t','FONT');q.body=t;q.font=f;q.size=size;q.align_x='CENTER';q.align_y='CENTER';q.extrude=h/2;q.offset=off;q.resolution_u=4
+ o=bpy.data.objects.new('t',q);bpy.context.scene.collection.objects.link(o);bpy.context.view_layer.update();m=o.to_mesh()
+ cx,cy=[(min(v.co[k] for v in m.vertices)+max(v.co[k] for v in m.vertices))/2 for k in(0,1)]
+ with b.on(M):
+  k=len(b.v);[b.vt((v.co.x-cx,v.co.y-cy,v.co.z)) for v in m.vertices]
+  for p in m.polygons:b.fc([k+i for i in p.vertices],c,[(.5,.5)]*len(p.vertices))
+ o.to_mesh_clear();bpy.data.objects.remove(o)
+def drop(b,p,r,c='aqua'):b.lathe([(0,2.5*r),(.16*r,1.9*r),(.55*r,1.0*r),(.92*r,.25*r),(1.0*r,-.15*r),(.82*r,-.68*r),(.42*r,-.96*r),(0,-1.04*r)],c,14,T(p))
+def sock(b,M,a,c,heel,L=1.0,n=16):
+ # flat knitted tube: cuff, leg, heel, foot along +X. M puts the top of the cuff at the origin
+ P=[(0,0,0),(0,0,-.17),(.0,0,-.40),(.0,0,-.64),(.03,0,-.84),(.15,0,-1.01),(.35,0,-1.07),(.55,0,-1.07),(.70,0,-1.05)]
+ W=[(.27,.17),(.255,.16),(.245,.16),(.25,.17),(.29,.20),(.31,.21),(.27,.20),(.275,.20),(.24,.17)]
+ m=6;p=catmull(P,m);r=[(q.y,q.x) for q in catmull([V((*w,0)) for w in W],m)];N=len(p)
+ def col(i,j=0):
+  if i<5:return a
+  if m*4-1<=i<m*5+1:return heel
+  if i>=N-6:return heel
+  return (a,c)[(i//4)%2]
+ with b.on(M):
+  b.tube([(q[0]*L,q[1],q[2]*L) for q in p],r,[col(i) for i in range(N)],n,up=X,ends=True)
+  b.tube([(0,0,.03),(0,0,-.17)],[(.20,.30),(.19,.29)],a,n,up=X);b.lathe([(.235,.031),(.0,.034)],'ink',n,T(s=(1.05,.62,1)))
+def fx_socks(b):
+ # they were barefoot. Now they aren't
+ line=lambda x:.98-.10*(1-(x/1.25)**2)
+ b.tube([(x,.05,line(x)) for x in(-1.25,-.8,-.4,0,.4,.8,1.25)],.045,'rope',9,sm=3,ends=True)
+ sock(b,T((-.16,.02,.93),(0,14,0),(-1.02,1.02,1.02)),'red','white','yellow');sock(b,T((.18,-.26,.92),(0,-12,0),1.02),'teal','cream','coral')
+ # one peg for both
+ with b.on(T((.02,-.46,.98),(0,5,0),1.22)):
+  for s in(-1,1):b.prism([(s*.02,-.42),(s*.13,-.40),(s*.15,-.1),(s*.17,.18),(s*.24,.44),(s*.12,.47),(s*.05,.14),(s*.02,.0)],.17,'bamboo','wood',.02,FRONT())
+  b.ring((0,0,.02),.085,.032,'chrome',18,7,M=frame(X,Z,-Y,(0,-.03,0)));b.tube([(-.17,-.10,.02),(0,-.115,.06),(.17,-.10,.02)],.026,'chrome',7,sm=2,ends=True)
+ for x,y,z,r in((-1.04,-.02,-.50,.11),(-.60,-.05,-.62,.135),(-.24,-.05,-.52,.08),(.40,-.30,-.62,.13),(1.00,-.30,-.46,.11),(.74,-.30,-.70,.08)):drop(b,(x,y,z),r)
+ # the puddle, with a rubber ring for whoever lives in it
+ o=[(1.16*cos(t)*(1+.09*sin(3*t+.6)+.05*sin(5*t)),.62*sin(t)*(1+.10*sin(2*t+1))) for t in[tau*i/52 for i in range(52)]]
+ b.prism(o,.06,'blue','blue',.028,T((0,-.10,-1.04)));b.prism([(x*.80,y*.76) for x,y in o],.02,'foam','foam',.008,T((0,-.10,-1.008)));b.prism([(x*.73,y*.68) for x,y in o],.024,'aqua','aqua',.008,T((0,-.10,-1.002)))
+ with b.on(T((-.18,-.24,-.93),(16,-10,0))):
+  n=32;b.tube([(.235*cos(tau*i/n),.235*sin(tau*i/n),0) for i in range(n)],.095,['red' if (i//4)%2 else 'white' for i in range(n)],12,up=Z,closed=True)
+def fx_grudge(b):
+ # it writes everything down, and presses rather hard
+ with b.on(T((-.10,0,.04),(0,-7,0))):
+  F=FRONT()
+  rr=lambda w,h,r,n=5:[(sx*(w-r)+r*cos(a),sy*(h-r)+r*sin(a)) for sx,sy,a0 in((1,1,0),(-1,1,90),(-1,-1,180),(1,-1,270)) for a in[radians(a0+90*i/n) for i in range(n+1)]]
+  b.prism(rr(.90,1.12,.12),.10,'navy','navy',.03,F@T((0,-.02,-.20)))
+  for i in range(4):b.prism(rr(.83-.004*i,1.04-.006*i,.05),.05,'cream' if i%2 else 'white','cream',.012,F@T((.012*(i%2),-.03,-.12+.055*i),(0,0,(.8,-.7,.5,0)[i])))
+  b.prism(rr(.84,.13,.05),.03,'coral','coral',.01,F@T((0,.86,.075)))
+  for i in range(7):
+   x=-.66+.22*i;b.ball((x,-.095,.90),(.05,.02,.05),'ink',10,6);b.tube([(x,-.10,.90),(x,-.21,1.00),(x,-.13,1.22),(x,.14,1.24),(x,.24,1.08)],.036,'chrome',8,sm=4,ends=True)
+  g=random.Random(5);z=-.10
+  def stroke(p,q,w=.042):
+   P=[V((*p,0)).lerp(V((*q,0)),t)+V((g.uniform(-.012,.012),g.uniform(-.012,.012),0)) for t in(0,.33,.66,1)];b.tube([(a.x,z-.012,a.y) for a in P],[w*.7,w,w*1.05,w*.55],'red',7,sm=2,ends=True)
+  for gx,gy,n in((-.42,.44,5),(.36,.44,5),(-.42,-.14,5),(.36,-.14,5)):
+   for i in range(min(n,4)):x=gx-.21+.14*i;stroke((x+.015,gy+.20),(x-.015,gy-.20))
+   if n>4:stroke((gx-.33,gy-.13),(gx+.33,gy+.13))
+  # the last stroke went right through the paper
+  stroke((-.60,-.86),(-.30,-.78),.05);A=V((-.34,-.79));E=V((.42,-.60));d=E-A;n_=V((-d.y,d.x)).normalized();q=[0,.02,.055,.035,.07,.045,.075,.04,.06,.03,0];m=len(q)-1;up_=[A+d*i/m+n_*q[i] for i in range(m+1)];lo_=[A+d*i/m-n_*q[m-i]*.8 for i in range(m+1)]
+  b.prism([tuple(p) for p in up_+lo_[::-1]],.02,'ink',None,0,F@T((0,0,.078)))
+  for i,l in((3,.16),(6,.13)):
+   # the paper curls up along it
+   a,c=up_[i-2],up_[i+2];m_=(a+c)/2;w=V(((c-a).x/2,0,(c-a).y/2));e=m_+n_*l;b.loft([(V((m_.x,z-.01,m_.y)),w,Y*.008),(V((m_.lerp(e,.6).x,z-.09,m_.lerp(e,.6).y)),w*.8,Y*.010),(V((e.x,z-.13,e.y)),w*.35,Y*.006)],'white',8)
+ # the pencil has been through a lot too
+ def pencil(M,a,z1,tip):
+  with b.on(M):
+   b.lathe([(.125,a),(.125,z1)],'yellow',6)
+   if tip:b.lathe([(.125,a),(.05,a-.26)],'bamboo',12,cap=False);b.lathe([(.052,a-.25),(.012,a-.39),(0,a-.40)],'red',12)
+   else:b.lathe([(.133,z1-.04),(.133,z1+.12)],'chrome',14);b.lathe([(.122,z1+.12),(.122,z1+.25),(.08,z1+.31),(0,z1+.32)],'coral',14)
+ J=T((.86,-.42,-.18));pencil(J@T(r=(6,27,0)),-.46,0,True);pencil(J@T(r=(0,44,0)),0,.62,False)
+ for M,zs in((J@T(r=(6,27,0)),(-.36,-.25)),(J@T(r=(0,44,0)),(.34,.47,.56))):
+  # tooth marks
+  for q in zs:
+   for a in(-70,-105,-140):
+    with b.on(M@T((0,0,q))@T(r=(0,0,a))):b.ball((.112,0,0),(.026,.034,.042),'wood',8,5)
+ with b.on(J@T((-.01,-.13,.02),(3,35,0))@FRONT()@T(r=(0,0,-24))):plaster(b,I4,.66,.25,.05)
+ with b.on(J@T((-.02,-.17,.02),(3,35,0))@FRONT()@T(r=(0,0,38))):plaster(b,I4,.66,.25,.05)
+def fx_show(b):
+ # the best score in history, and a trophy that knows it
+ with b.on(T((.02,-.06,.10),(0,7,0))):
+  b.tube([(0,0,-.75),(0,0,.58)],.075,'bamboo',12,ends=True)
+  rr=lambda w,h,r,n=6:[(sx*(w-r)+r*cos(a),sy*(h-r)+r*sin(a)) for sx,sy,a0 in((1,1,0),(-1,1,90),(-1,-1,180),(1,-1,270)) for a in[radians(a0+90*i/n) for i in range(n+1)]]
+  M=FRONT((0,-.06,.88));b.prism(rr(.74,.50,.14),.13,'coral','coral',.045,M);b.prism(rr(.64,.40,.09),.05,'cream','cream',.015,M@T((0,0,.06)));letters(b,'6.5',.74,M@T((0,0,.10)),'navy',.05,.012)
+ with b.on(T((0,.06,-.02))):
+  b.lathe([(.40,-1.18),(.44,-1.14),(.44,-.99),(.38,-.95),(0,-.95)],['navy']*4,30);b.lathe([(.32,-.955),(.24,-.90),(.10,-.80),(.09,-.72),(.15,-.67),(.09,-.62),(.12,-.56),(.38,-.46),(.60,-.26),(.70,.02),(.71,.16),(.755,.19),(.755,.245),(.70,.25),(.66,.18),(.60,-.10),(.0,-.30)],['chrome']*9+['gold']*4+['slate']*3,40)
+  for s in(-1,1):b.tube([(s*.66,0,.08),(s*.94,0,.16),(s*1.08,0,-.04),(s*.96,0,-.28),(s*.72,0,-.33),(s*.50,0,-.36)],[.06,.062,.07,.062,.055,.05],'gold',11,up=Y,sm=5,ends=True)
+  b.prism([(sin(i*pi/5)*(.19 if i%2==0 else .085),cos(i*pi/5)*(.19 if i%2==0 else .085)) for i in range(10)],.07,'gold','gold',.015,FRONT((0,-.625,-.13))@T(r=(-18,0,0)))
+  b.prism([(-.24,-.055),(.24,-.055),(.24,.055),(-.24,.055)],.03,'gold','gold',.01,FRONT((0,-.445,-1.065)))
+ for p,r in(((-.98,-.3,.62),.13),((1.02,-.3,.50),.10),((-.92,-.3,.26),.07)):
+  b.mat='glow';b.prism([(r*(1.35 if i%2==0 else .34)*sin(i*pi/4),r*(1.35 if i%2==0 else .34)*cos(i*pi/4)) for i in range(8)],.05,'glowgold','orange',.0,FRONT(p));b.mat='paint'
+def fx_snacks(b):
+ # lunch, with a tool in it, because it repairs the car
+ with b.on(T((0,0,-.10),(0,-26,0),(.86,1.12,1.12))@T(r=(24,0,0))):
+  # the bun: two soft halves, open at the top, resting on each other below
+  for s in(-1,1):b.mat='bun';b.loft([((x,s*.30,-.10+.05*(x/1.1)**2),Y*.33*q,Z*.40*q) for x,q in((-1.16,.0),(-1.13,.34),(-1.02,.66),(-.80,.88),(-.4,.99),(0,1.02),(.4,.99),(.80,.88),(1.02,.66),(1.13,.34),(1.16,.0))],'cream',20,k=.86);b.mat='paint'
+  for s in(-1,1):b.mat='crumb';b.loft([((x,s*.13,.09+.05*(x/1.1)**2),Y*.15*q,Z*.15*q) for x,q in((-1.03,.2),(-.9,.8),(0,1),(.9,.8),(1.03,.2))],'cream',12);b.mat='paint'
+  P=[(-1.40,0,.36),(-1.0,0,.25),(-.5,0,.20),(0,0,.19),(.5,0,.20),(1.0,0,.25),(1.40,0,.36)];b.mat='wurst';b.tube(P,[.20,.245,.25,.25,.25,.245,.20],'cream',18,up=Z,sm=4,ends=True);b.mat='paint'
+  for s in(-1,1):b.ball((s*1.60,0,.45),.06,'wood',9,6)
+  z=lambda x:.445+.05*(x/1.0)**2+.03;n=9;b.tube([(-1.0+2.0*i/(n-1),(-.13 if i%2 else .13),z(-1.0+2.0*i/(n-1))) for i in range(n)],.062,'yellow',9,up=Z,sm=5,ends=True)
+ # a wrench instead of a cocktail stick
+ with b.on(T((.26,-.10,.24),(4,14,0),1.62)):
+  b.prism([(-.062,-.10),(.062,-.10),(.055,.42),(-.055,.42)],.09,'chrome','steel',.02,FRONT());a0=[radians(a) for a in range(128,413,15)];o=[(.21*cos(a),.60+.21*sin(a)) for a in a0]+[(.105,.70),(.085,.585),(-.085,.585),(-.105,.70)]
+  b.prism(o,.12,'chrome','steel',.02,FRONT());b.ring((0,0,.12),.085,.03,'coral',16,7)
+def fx_cactus(b):
+ # it only wants a hug. Nobody ever hugs it twice
+ C=V((0,0,.22));R_=(.66,.62,.70);n=11
+ def flute(c,r,k,M=I4,rows=15,m=66):
+  # ribbed ball
+  with b.on(M@T(c)):
+   b.mat='cactus';W=[]
+   for i in range(rows+1):t=-pi/2+pi*i/rows;W.append(((0,0,r[2]*sin(t)),X*r[0]*max(0,cos(t)),Y*r[1]*max(0,cos(t))))
+   def rib(i,a,d):q=1+.075*cos(k*atan2(a,-d))*min(1,W[i][1].length/r[0]*1.6);return a*q,d*q
+   b.loft(W,'cream',m,ring=rib);b.mat='paint'
+ flute(C,R_,n)
+ def spine(p,d,l=.17,w=.026):b.tube([p-d*.03,p+d*l*.5,p+d*l],[w,w*.7,w*.1],'cream',6)
+ for i in range(n):
+  a=-pi/2+tau*i/n
+  for e in(-38,-8,22,50):
+   d=V((cos(a)*cos(radians(e)),sin(a)*cos(radians(e)),sin(radians(e))))
+   if d.y>.45 or (i==1 and e==22):continue
+   p=C+V((d.x*R_[0],d.y*R_[1],d.z*R_[2]))*1.06;spine(p,(d+V((0,0,.12))).normalized())
+ # the arms, as wide as they go
+ for s in(-1,1):
+  P=[(s*.52,-.04,.10),(s*.84,-.10,.08),(s*1.08,-.16,.24),(s*1.20,-.20,.52),(s*1.24,-.22,.80)];b.mat='cactus';b.tube(P,[.15,.175,.195,.20,.165],'cream',16,up=Y,sm=5,ends=True);b.mat='paint'
+  for p,d in(((s*1.0,-.30,.06),(s*.3,-.7,-.55)),((s*1.27,-.30,.30),(s*.9,-.4,-.2)),((s*1.13,-.39,.45),(-s*.1,-1,.1)),((s*1.40,-.24,.60),(s*1,-.1,.1)),((s*1.05,-.24,.68),(-s*.9,-.2,.2)),((s*1.24,-.40,.80),(0,-.8,.6)),((s*1.30,-.22,.98),(s*.2,0,1)),((s*.78,-.25,.10),(0,-1,.1)),((s*.96,-.12,.34),(-s*.5,-.2,.8))):spine(V(p),V(d).normalized(),.15,.024)
+ # flower
+ with b.on(T((-.16,-.10,.92),(14,-16,0))):
+  b.mat='pink'
+  for i in range(6):
+   with b.on(T(r=(0,0,60*i))):b.loft([((.04,0,.0),Y*.04,Z*.03),((.16,0,.06),Y*.11,Z*.035),((.29,0,.09),Y*.10,Z*.03),((.36,0,.08),Y*.02,Z*.01)],'cream',10)
+  b.mat='paint';b.ball((0,0,.06),(.10,.10,.07),'yellow',12,7)
+ # the pot
+ b.lathe([(.44,-1.12),(.48,-1.10),(.50,-1.02),(.506,-1.00),(.605,-.585),(.61,-.56),(.62,-.50)],['coral','coral','coral','cream','coral','coral'],36);b.lathe([(.68,-.56),(.72,-.53),(.72,-.32),(.68,-.29),(.60,-.29),(.56,-.38),(0,-.38)],['coral','coral','coral','coral','coral','brown'],36)
+ k=len(b.v);letters(b,'HUGS',.40,FRONT((0,0,-.79)),'navy',.05,.012)
+ for i in range(k,len(b.v)):p=b.v[i];q=.60+(p.z+.79)*.238-p.y;b.v[i]=V((q*sin(p.x/.56),-q*cos(p.x/.56),p.z))
+ # the only spine that ever bent
+ a=-pi/2+tau/n*1;d=V((cos(a)*cos(radians(20)),sin(a)*cos(radians(20)),sin(radians(20))));p=C+V((d.x*R_[0],d.y*R_[1],d.z*R_[2]))*1.0
+ b.tube([p,p+d*.15,p+d*.24+V((.10,0,-.06)),p+d*.23+V((.20,0,-.16))],[.036,.03,.024,.004],'cream',7,sm=3)
+ plaster(b,aim(p+d*.155,V((.25,-1,.25)),V((.45,0,1))),.56,.21,.045)
+FXN={'longer-lasting':(fx_longer,(4,12)),'bounce':(fx_bounce,(6,8)),'critical-hits':(fx_crit,(-4,4)),'lucky':(fx_lucky,(-6,6)),'magnet':(fx_magnet,(4,10)),'big-tank':(fx_tank,(12,10)),'armor':(fx_armor,(-14,5)),'chain-reaction':(fx_chain,(0,6)),'last-stand':(fx_last,(0,5)),
+ 'wet-socks':(fx_socks,(0,14)),'grudge':(fx_grudge,(-8,8)),'show-off':(fx_show,(-10,10)),'snacks':(fx_snacks,(-14,24)),'cactus-hug':(fx_cactus,(-6,9))}
 stage()
 for n in (os.getenv('ONLY') or ' '.join(FXN)).split():
  f,v=FXN[n];b=B();f(b);o=b.make('FX_'+n,col=bpy.context.scene.collection);snap(n,view(*v),points([o]));bpy.data.objects.remove(o,do_unlink=True)

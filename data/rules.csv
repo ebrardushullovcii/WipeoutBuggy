@@ -10,6 +10,9 @@ CarHitLimit,8,surfers,Most surfers that can hit the car at the same moment
 XpDropSeconds,25,seconds,How long XP lies on the ground
 ChestSeconds,45,seconds,How long a chest on the map stays
 ChestFirstSecond,8,seconds,First map chest of a wave appears after this
+NonstopFirstSeconds,20,seconds,Waves start by themselves: time to build before the first one and after a round was continued
+NonstopNextSeconds,6,seconds,Waves start by themselves: from the end of one wave to the start of the next
+NonstopShareLeft,0.1,share,Waves start by themselves: a wave counts as done when everybody has landed and at most this share of it is left. Not for the last wave and not while a boss is there
 ChestEverySeconds,16,seconds,Time between map chests in one wave
 BossChests,2,chests,Chests dropped by a boss
 LootChoices,3,choices,You pick one
@@ -21,6 +24,10 @@ WeaponSlots,6,slots,
 EffectSlots,6,slots,
 WeaponMaxLevel,5,levels,
 EffectMaxLevel,3,levels,
+EvolutionEffectLevel,1,level,An effect needs this level to give a weapon at its last level the mini evolution
+EvolutionHoldSeconds,6,seconds,A mini evolution carries or leads a surfer at most this long
+EvolutionRestSeconds,6,seconds,After that no evolution can catch the same surfer for this long
+MergeWaitSeconds,30,seconds,Chests offer a merge only this long after its second weapon got its mini evolution
 TowerAssistShare,0.35,share,Tower XP a tower gets from damage others do to enemies it slowed pushed or froze
 MostSlow,0.7,share,Slows never stack past this
 PushRestSeconds,2.5,seconds,After a push a surfer cannot be pushed again for this long
@@ -28,12 +35,47 @@ StunRestSeconds,2.5,seconds,After a freeze or stun a surfer cannot be stopped ag
 DecoyRestSeconds,12,seconds,After a decoy has fooled a surfer no decoy can fool that one again for this long
 OffPathTiers,2,tiers,Most tiers you can take on the second path
 RepairCostShare,0.25,share,Price to repair a knocked-out tower from the pause view as a share of its build price
+LifeguardsPerEntrance,1,towers,So many lifeguard posts can stand for every place where enemies come in
 DriveRepairSeconds,3,seconds,Or park next to a knocked-out tower this long and it is repaired for free
 BallMostRadius,3.5,m,Beach balls stop growing at this size before Bigger area
-MostEnemiesAlive,450,enemies,Later groups wait on the ship when this many are alive
+MostEnemiesAlive,700,enemies,Later groups wait on the ship when this many are alive
 EndlessHealthGrowth,1.16,multiplier,Enemy health per endless wave
 EndlessCountGrowth,1.05,multiplier,Enemy count per endless wave
 EndlessDamageGrowth,1.08,multiplier,Enemy damage per endless wave
 EndlessBossEvery,5,waves,Same as the number of steps in endless_waves
 EndlessBothBossesFrom,10,waves,From this endless wave on the boss waves bring the halfway boss as well
 MergeXp,1500,XP,Price to merge two finished neighbours in endless mode
+SixteenSeconds,8,seconds,How long every tower is motivated after a jump over Good Coach Bad Coach
+StarsForRace,1,stars,Stars you need on a map before the race to the next one opens. The same for every map. With 1 any win is enough
+ThornBossShare,0.03,share,How much of the cactus hug a boss feels
+ThornRestSeconds,1,seconds,The same enemy is pricked at most this often
+SnackMost,8,hot dogs,Most hot dogs that drop in one wave
+ItemTapSeconds,0.2,seconds,Letting go of an item's button sooner than this drops it right behind the car
+ItemFlightSeconds,0.7,seconds,Time in the air of a thrown item before the distance is added
+ItemFlightSpeed,50,m/s,Every metre of a throw adds one over this in seconds
+ItemAimAngle,35,degrees,The ring looks for a crowd up to this far to either side of where the camera looks
+TurnMost,2,times,So often a surfer can be turned around in total
+TurnBackMeters,80,m,So far fans run back before they come again
+TurnSpeed,1.6,times,Fans run back this much faster than they walk
+TurnNotBelow,12,surfers,Nobody turns around anymore when fewer are left in the wave
+ChainLeast,4,surfers,With fewer left a chain lets go and they are normal surfers
+ChainRange,22,m,A chain closer than this runs around the car
+ChainCloseSeconds,2.2,seconds,From the first step until the ring is closed. That is the time to jump or drive through
+ChainHoldSeconds,1.5,seconds,How long a closed ring holds the car
+ChainHoldHits,0.35,hits,Damage of a closed ring as a share of one hit from every surfer in it
+ChainRestSeconds,12,seconds,Then the chain can try again
+WhaleBelly,0.6,share,Whoever is within this share of a whale's ring lies under her belly and takes all the damage
+WhaleEdgeDamage,0.3,share,The splash around her does this much of the damage
+WhaleCalfSize,0.6,share,Every whale after the first is a calf this big
+WhaleCalfDamage,0.5,share,And she hits this hard
+WhalePushMetres,7,m,How far she pushes whoever still stands away from where she lands
+ViewSizeLevel1,0.42,share,How big ducks and sharks look at level 1 next to their Size in weapon_levels. What comes and goes shrinks by the square root of it
+ViewSizeLevel2,0.46,share,The same at level 2
+ViewSizeLevel3,0.52,share,The same at level 3
+ViewSizeLevel4,0.56,share,The same at level 4
+ViewSizeLevel5,0.6,share,The same at level 5. Mini evolutions and merges stay as they are
+ViewMostEarly,0.1,share,So much of the road ahead all weapons together may cover in the first third of a round. The rest fades
+ViewMostMiddle,0.2,share,The same in the second third
+ViewMostLate,0.3,share,The same after that
+ViewLeast,0.15,share,Nothing in front of the road gets more see-through than this
+BossTowerHeight,8,m,A boss's hit only reaches towers at most this much higher or lower than he is

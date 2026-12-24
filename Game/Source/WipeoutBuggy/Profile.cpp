@@ -1,4 +1,5 @@
 #include "Profile.h"
+#include "MapActors.h"
 #include "BuggyPawn.h"
 #include "Dom/JsonObject.h"
 #include "Engine/GameInstance.h"
@@ -7,6 +8,8 @@
 #include "GameSettings.h"
 #include "Misc/PackageName.h"
 #include "RoundGame.h"
+#include "RoundSave.h"
+#include "TankHats.h"
 
 namespace
 {
@@ -67,7 +70,7 @@ void UProfile::Initialize(FSubsystemCollectionBase& Collection)
 void UProfile::ReadAll()
 {
 	Bank = Whole(Raw, TEXT("points"));
-	Garage.Reset(); Open.Reset(); Records.Reset(); RacesWon.Reset(); Challenges.Reset(); Welcome.Reset(); Extras.Reset();
+	Garage.Reset(); Open.Reset(); Records.Reset(); RacesWon.Reset(); Album.Reset(); Challenges.Reset(); Welcome.Reset(); Extras.Reset();
 	const auto Names = [](const TSharedPtr<FJsonObject>& Of, const TCHAR* Field, TSet<FName>& Into)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
@@ -86,9 +89,10 @@ void UProfile::ReadAll()
 				if (const TSharedPtr<FJsonObject> One = Look(Look(Maps, *FString(Map.Key)), *D.Key.ToString()))
 				{
 					FRecord& R = Records.FindOrAdd(FName(*FString(Map.Key))).Add(D.Key);
-					One->TryGetBoolField(TEXT("won"), R.bWon); R.Wave = Whole(One, TEXT("bestWave"), 10000); R.Seconds = Whole(One, TEXT("bestSeconds"));
+					One->TryGetBoolField(TEXT("won"), R.bWon); R.Wave = Whole(One, TEXT("bestWave"), 10000); R.Seconds = Whole(One, TEXT("bestSeconds")); R.Of = Whole(One, TEXT("ofWaves"), 1000);
 				}
 	Names(Raw, TEXT("racesWon"), RacesWon);
+	Names(Raw, TEXT("stickers"), Album);
 	if (const TSharedPtr<FJsonObject> Tried = Look(Raw, TEXT("challenges")))
 		for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) if (const int32 N = Whole(Tried, *R.Cells[0])) Challenges.Add(FName(*R.Cells[0]), N);
 	if (const TSharedPtr<FJsonObject> Most = Look(Raw, TEXT("endless")))
@@ -141,13 +145,17 @@ void UProfile::Save()
 	for (const auto& Map : Records) for (const auto& D : Map.Value)
 	{
 		const TSharedRef<FJsonObject> One = Child(Child(Maps, Map.Key.ToString()), D.Key.ToString());
-		One->SetBoolField(TEXT("won"), D.Value.bWon); One->SetNumberField(TEXT("bestWave"), D.Value.Wave); One->SetNumberField(TEXT("bestSeconds"), FMath::RoundToInt(D.Value.Seconds));
+		One->SetBoolField(TEXT("won"), D.Value.bWon); One->SetNumberField(TEXT("bestWave"), D.Value.Wave); One->SetNumberField(TEXT("ofWaves"), D.Value.Of); One->SetNumberField(TEXT("bestSeconds"), FMath::RoundToInt(D.Value.Seconds));
 	}
 	List(Root, TEXT("racesWon"), RacesWon.Array());
+	List(Root, TEXT("stickers"), Album.Array());
 	const TSharedRef<FJsonObject> Tried = Child(Root, TEXT("challenges"));
+	// What is gone here has to go there too. Names this version doesn't know stay.
+	for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) Tried->RemoveField(*R.Cells[0]);
 	for (const TPair<FName, float>& C : Challenges) Tried->SetNumberField(C.Key.ToString(), FMath::FloorToInt(C.Value));
 	List(Root, TEXT("newDrivers"), Welcome, false);
 	const TSharedRef<FJsonObject> Most = Child(Root, TEXT("endless"));
+	for (const FDataRow& R : FGameData::Get().Table("maps").Rows) Most->RemoveField(*R.Cells[0]);
 	for (const TPair<FName, int32>& E : Extras) Most->SetNumberField(E.Key.ToString(), E.Value);
 	const TSharedRef<FJsonObject> All = Child(Root, TEXT("totals"));
 	All->SetNumberField(TEXT("rounds"), Played); All->SetNumberField(TEXT("wins"), Wins); All->SetNumberField(TEXT("surfers"), Kills); All->SetNumberField(TEXT("flips"), Flips);
@@ -229,7 +237,7 @@ bool UProfile::BuyCar(FName Car)
 
 bool UProfile::InGame(FName Kind, FName Name)
 {
-	// Cars and towers follow the Ready columns of car_extras and towers. Add a map here when it can be played.
+	// Cars and towers follow the Ready columns of car_extras and towers, and a map is in once its level is.
 	if (Kind == KCar) return Name == "Buggy" || Pretend.Contains(Name) || Ready("car_extras", Name);
 	if (Kind == KDriver)
 	{
@@ -238,13 +246,13 @@ bool UProfile::InGame(FName Kind, FName Name)
 		if (const bool* b = Has.Find(Name)) return *b;
 		return Has.Add(Name, FPackageName::DoesPackageExist(ABuggyPawn::DriverFolder(Name) + TEXT("Driver")));
 	}
-	if (Kind == KMap) return Name == "Coast";
+	if (Kind == KMap) return ADriveMap::Exists(Name);
 	return Ready("towers", Name);
 }
 
 bool UProfile::Owns(FName Kind, FName Name) const
 {
-	if (Kind == KCar && Name == "Buggy" || Kind == KDriver && Name == "NanaNitro" || Kind == KMap && Name == "Coast") return true;
+	if ((Kind == KCar && Name == "Buggy") || (Kind == KDriver && Name == "NanaNitro") || (Kind == KMap && Name == "Coast")) return true;
 	// Four towers are there from the start, the others come with stars.
 	if (Kind == KTower) if (const int32 Need = StarsForTower(Name); Need ? Stars() >= Need : FGameData::Get().TowerOrder.Contains(Name)) return true;
 	const TSet<FName>* Set = Open.Find(Kind);
@@ -288,14 +296,14 @@ int32 UProfile::StarsOn(FName Map) const
 
 int32 UProfile::Stars() const { int32 N = 0; for (const FDataRow& R : FGameData::Get().Table("maps").Rows) N += FMath::CountBits(StarsOn(FName(*R.Cells[0]))); return N; }
 int32 UProfile::StarsForTower(FName Tower) { const FDataRow* R = UnlockOf(KTower, Tower); return R ? R->Int("Amount") : 0; }
+int32 UProfile::MostStars() { return FGameData::Get().Table("maps").Rows.Num() * 4; }
+
 FName UProfile::RaceFrom(FName Map) { const FDataRow* R = UnlockOf("Race", Map); return R ? R->Name("OpensWith") : NAME_None; }
 
-bool UProfile::IsRaceOpen(FName Map) const
-{
-	// A win on the map before it is enough, however hard. That win is worth at least one star there.
-	const FDataRow* R = UnlockOf("Race", Map);
-	return R && Owns(KMap, R->Name("OpensWith")) && (int32)FMath::CountBits(StarsOn(R->Name("OpensWith"))) >= (R->Name("Needs") == "Win" ? FMath::Max(R->Int("Amount"), 1) : 1);
-}
+int32 UProfile::StarsForRace() { return FMath::Clamp(RaceStars ? RaceStars : FMath::RoundToInt(FGameData::Get().Rule("StarsForRace")), 1, 4); }
+int32 UProfile::StarsToRace(FName Map) const { return FMath::Max(StarsForRace() - (int32)FMath::CountBits(StarsOn(RaceFrom(Map))), 0); }
+bool UProfile::IsRaceOpen(FName Map) const { const FName From = RaceFrom(Map); return !From.IsNone() && Owns(KMap, From) && !StarsToRace(Map); }
+bool UProfile::CanRace(FName Map) const { return bAllRaces || RaceFrom(Map).IsNone() || Owns(KMap, Map) || IsRaceOpen(Map); }
 
 const FDataRow* UProfile::NextForStars() const
 {
@@ -308,7 +316,7 @@ void UProfile::Compare(FPay& Pay, FName Map, int32 Before) const
 {
 	Pay.Stars = StarsOn(Map);
 	const int32 Now = Stars();
-	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Kind") == "Race" && R.Name("OpensWith") == Map && !Pay.StarsBefore && IsRaceOpen(R.Name("Unlocks")) && !Owns(KMap, R.Name("Unlocks"))) Pay.Opened.Add(FName(*R.Cells[0]));
+	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Kind") == "Race" && R.Name("OpensWith") == Map && (int32)FMath::CountBits(Pay.StarsBefore) < StarsForRace() && IsRaceOpen(R.Name("Unlocks")) && !Owns(KMap, R.Name("Unlocks"))) Pay.Opened.Add(FName(*R.Cells[0]));
 	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Kind") != "Race" && R.Name("Needs") == "Stars" && R.Int("Amount") > Before && R.Int("Amount") <= Now) Pay.Opened.Add(FName(*R.Cells[0]));
 }
 
@@ -352,11 +360,13 @@ FPay UProfile::FinishRound(const FRoundResult& R)
 	FRecord& Best = Records.FindOrAdd(R.Map).FindOrAdd(R.Difficulty);
 	Pay.Before = Bank;
 	Pay.bFirstWin = R.bWon && !Best.bWon;
-	Pay.bBestWave = R.Cleared > Best.Wave;
-	Pay.bBestTime = R.bWon && (Best.Seconds <= 0.f || R.Seconds < Best.Seconds);
+	if (R.Waves > Best.Of) { Best.Of = R.Waves; Best.Wave = 0; Best.Seconds = 0.f; }
+	const bool bCounts = R.Waves == Best.Of;
+	Pay.bBestWave = bCounts && R.Cleared > Best.Wave;
+	Pay.bBestTime = bCounts && R.bWon && (Best.Seconds <= 0.f || R.Seconds < Best.Seconds);
 	Pay.Points = PointsFor(R, Pay.bFirstWin);
 	Best.bWon |= R.bWon;
-	Best.Wave = FMath::Max(Best.Wave, R.Cleared);
+	if (bCounts) Best.Wave = FMath::Max(Best.Wave, R.Cleared);
 	if (Pay.bBestTime) Best.Seconds = R.Seconds;
 	Bank += Pay.Points; Earned += Pay.Points;
 	++Played; Wins += R.bWon; Kills += R.Kills; Flips += R.Flips; Seconds += R.Seconds;
@@ -394,6 +404,16 @@ FPay UProfile::FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits
 	return Pay;
 }
 
+int32 UProfile::GiveSticker(FName What)
+{
+	if (What.IsNone() || Album.Contains(What)) return 0;
+	Album.Add(What);
+	const int32 Points = FMath::RoundToInt(PointsOf(TEXT("NewSticker")));
+	Bank += Points; Earned += Points;
+	Save();
+	return Points;
+}
+
 void UProfile::Choose(const FMenuPick& L)
 {
 	Choice = L;
@@ -403,14 +423,20 @@ void UProfile::Choose(const FMenuPick& L)
 
 // ---------------------------------------------------------------- trying things out
 
+void UProfile::KeepCopy() { if (!bCopied) { bCopied = true; File->SetAside(TEXT("before-f1")); } }
+
+int32 UProfile::InFile(const TCHAR* Field) const { const TSharedPtr<FJsonObject> O = Look(Raw, Field); return O ? O->Values.Num() : 0; }
+
 void UProfile::SetPoints(int32 To) { Bank = FMath::Clamp(To, 0, 1000000); Save(); }
+
+void UProfile::ForgetStickers() { Album.Reset(); Save(); }
 
 void UProfile::UnlockEverything()
 {
 	for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) Open.FindOrAdd(KDriver).Add(FName(*R.Cells[0]));
 	for (const FDataRow& R : FGameData::Get().Table("cars").Rows) Open.FindOrAdd(KCar).Add(FName(*R.Cells[0]));
 	for (const FName T : FGameData::Get().TowerOrder) Open.FindOrAdd(KTower).Add(T);
-	for (const TCHAR* Map : { TEXT("Redwater"), TEXT("Dam") }) Open.FindOrAdd(KMap).Add(Map);
+	for (const FDataRow& R : FGameData::Get().Table("maps").Rows) Open.FindOrAdd(KMap).Add(FName(*R.Cells[0]));
 	Save();
 }
 
@@ -450,6 +476,8 @@ void UProfile::LockDrivers()
 void UProfile::StartFresh()
 {
 	File->SetAside(TEXT("before-fresh-start"));
+	FRoundSave::Get().Forget();
+	FTankHats::ForgetAll();
 	Raw = MakeShared<FJsonObject>();
 	ReadAll();
 	Save();

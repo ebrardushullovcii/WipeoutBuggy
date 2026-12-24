@@ -1,0 +1,347 @@
+diff --git a/Game/Source/WipeoutBuggy/Crowd.cpp b/Game/Source/WipeoutBuggy/Crowd.cpp
+index 40b96e2..318ba2b 100644
+--- a/Game/Source/WipeoutBuggy/Crowd.cpp
++++ b/Game/Source/WipeoutBuggy/Crowd.cpp
+@@ -21,7 +21,7 @@ namespace
+ 	const TCHAR* ClipNames[] = { TEXT("Run|Fly|Shuffle|Walk|Drive"), TEXT("Idle"), TEXT("Attack|Smash|Ram"), TEXT("Hit"), TEXT("Slide|Tumble|Fall|Hit"), TEXT("GetUp"), TEXT("Ride|Tumble|Fall|Hit"),
+ 		TEXT("Wipeout_A|Wipeout|Crash|Burst|Breakdown"), TEXT("Wipeout_B|Wipeout_A|Wipeout|Crash|Burst|Breakdown"), TEXT("Wipeout_C|Wipeout_A|Wipeout|Crash|Burst|Breakdown"), TEXT("Cheer"),
+ 		TEXT("Entrance"), TEXT("Doors_Open|Block"), TEXT("Doors_Drop_Loop|Block_Loop"), TEXT("Doors_Close"), TEXT("Stunned"),
+-		TEXT("Surfer_Spun|Breaker_Spun|Tumble|Fall|Hit"), TEXT("Surfer_Bubble|Breaker_Bubble|Tumble|Fall|Hit"), TEXT("Surfer_Dropped|Breaker_Spun|Tumble|Fall|Hit"), TEXT("Surfer_Blasted|Breaker_Blasted|Tumble|Fall|Hit"), TEXT("Surfer_HotFeet|Breaker_HotFeet"), TEXT("Surfer_Loud|Breaker_Headbang|Hit"), TEXT("Surfer_Dance_Point|Breaker_Ballet|Cheer|Idle"), TEXT("Surfer_Dance_Swim|Breaker_Ballet|Cheer|Idle"), TEXT("Surfer_Dance_Twist|Breaker_Ballet|Cheer|Idle"), TEXT("Surfer_Dragged|Breaker_Dragged|Slide|Tumble|Fall|Hit"), TEXT("Surfer_Swatted|Breaker_Swatted|Hit"), TEXT("Surfer_Stuffed"), TEXT("Surfer_StadiumWave|Ride|Tumble|Fall|Hit") };
++		TEXT("Surfer_Spun|Breaker_Spun|Tumble|Fall|Hit"), TEXT("Surfer_Bubble|Breaker_Bubble|Tumble|Fall|Hit"), TEXT("Surfer_Dropped|Breaker_Spun|Tumble|Fall|Hit"), TEXT("Surfer_Blasted|Breaker_Blasted|Tumble|Fall|Hit"), TEXT("Surfer_HotFeet|Breaker_HotFeet"), TEXT("Surfer_Loud|Breaker_Headbang|Hit"), TEXT("Surfer_Dance_Point|Breaker_Ballet|Cheer|Idle"), TEXT("Surfer_Dance_Swim|Breaker_Ballet|Cheer|Idle"), TEXT("Surfer_Dance_Twist|Breaker_Ballet|Cheer|Idle"), TEXT("Surfer_Dragged|Breaker_Dragged|Slide|Tumble|Fall|Hit"), TEXT("Surfer_Swatted|Breaker_Swatted|Hit"), TEXT("Surfer_Stuffed"), TEXT("Surfer_StadiumWave|Ride|Tumble|Fall|Hit"), TEXT("Surfer_Hop|Surfer_HotFeet|Breaker_HotFeet") };
+ 	struct FWays { const TCHAR* Kind; float Lands, Wide, Kick, Lasts, Stride = 0.f; };
+ 	const FWays Ways[] = { { TEXT("SmallSurfer"), 0.4f, 0.75f, 1.f, 1.5f }, { TEXT("TowerBreaker"), 0.8f, 1.6f, 0.6f, 1.25f }, { TEXT("CarHunter"), 0.4f, 2.4f, 0.45f, 2.2f }, { TEXT("KiteSurfer"), 0.533f, 2.8f, 0.4f, 2.1f }, { TEXT("CrowdCarrier"), 0.667f, 2.6f, 0.f, 2.1f },
+ 		{ TEXT("SurfVan"), 1.233f, 8.f, 0.f, 5.2f, 11.f }, { TEXT("BoardGiant"), 1.533f, 8.f, 0.f, 6.f } };
+diff --git a/Game/Source/WipeoutBuggy/Crowd.h b/Game/Source/WipeoutBuggy/Crowd.h
+index 934a1b7..b42e6dd 100644
+--- a/Game/Source/WipeoutBuggy/Crowd.h
++++ b/Game/Source/WipeoutBuggy/Crowd.h
+@@ -12,7 +12,7 @@ class ARoundGame;
+ enum class ESurferMood : uint8 { Walk, Chase, GoHome, HitTank, HitTower, Ride, Slide, GetUp, Fly, Cheer, Held, Gather };
+ enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, WipeoutA, WipeoutB, WipeoutC, Cheer, Arrive, SpecialIn, SpecialLoop, SpecialOut, Dazed,
+ 	// What the car's weapons do to them
+-	Spun, Bubble, Dropped, Blasted, HotFeet, Loud, DancePoint, DanceSwim, DanceTwist, Dragged, Swatted, Stuffed, StadiumWave, Num };
++	Spun, Bubble, Dropped, Blasted, HotFeet, Loud, DancePoint, DanceSwim, DanceTwist, Dragged, Swatted, Stuffed, StadiumWave, Hop, Num };
+ enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash };
+ 
+ /** Who caused some damage: the car's weapon, or a tower by its index in the round. */
+diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+index 92640dc..90c0899 100644
+--- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
++++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+@@ -49,6 +49,9 @@ namespace
+ 			// ---- Max Volume
+ 			{ "MaxTalks", { { TEXT("max_talks") } } }, { "MaxPoints", { { TEXT("max_points") } } }, { "MaxBand", { { TEXT("max_band") } } }, { "MaxFlips", { { TEXT("max_flips") } } }, { "MaxTapeThrow", { { TEXT("max_tape_throw") } } }, { "MaxTapeLands", { { TEXT("max_tape_lands") } } },
+ 			{ "MaxTapePlays", { { TEXT("max_tape_plays") } } }, { "MaxPodcast", { { TEXT("max_podcast") } } }, { "MaxKeynote", { { TEXT("max_keynote") } } }, { "MaxOnAir", { { TEXT("max_on_air") } } }, { "MaxOut", { { TEXT("max_knocked") } } }, { "MaxRevives", { { TEXT("max_revives") } } },
++			// ---- Auntie Ouch. No sounds of her own yet
++			{ "OuchVoice", { { TEXT("mother_call"), .5f, 1.1f } } }, { "OuchSend", { { TEXT("small_voice_cheer"), .5f, 1.3f } } }, { "OuchStep", { { TEXT("surfer_voice_hurt"), .6f, 1.2f }, { TEXT("bubble_pop") } } }, { "OuchLift", { { TEXT("duck_out"), 1.f, 1.2f } } },
++			{ "OuchBell", { { TEXT("pinball_bumper"), .8f, .5f } } }, { "OuchSister", { { TEXT("small_voice_cheer"), 1.f, .7f } } }, { "OuchSchool", { { TEXT("whale_fall") }, { TEXT("small_voice_cheer"), 1.f, 1.3f, .4f } } }, { "OuchSitDown", { { TEXT("ballet_appear") } } }, { "OuchSitPop", { { TEXT("whale_flop"), 1.f, 1.2f } } }, { "OuchOut", { { TEXT("tower_knocked") } } },
+ 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
+ 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
+ 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
+diff --git a/Game/Source/WipeoutBuggy/TowerAct.cpp b/Game/Source/WipeoutBuggy/TowerAct.cpp
+index a46769c..248a6df 100644
+--- a/Game/Source/WipeoutBuggy/TowerAct.cpp
++++ b/Game/Source/WipeoutBuggy/TowerAct.cpp
+@@ -8,6 +8,7 @@ TSharedPtr<FTowerAct> MakeGurgle(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeGlare(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeWhistler(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeMax(ATowerActor& Tower);
++TSharedPtr<FTowerAct> MakeOuch(ATowerActor& Tower);
+ 
+ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
+ {
+@@ -16,6 +17,7 @@ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
+ 	if (Tower.Info->Name == "Lighthouse") return MakeGlare(Tower);
+ 	if (Tower.Info->Name == "LifeguardPost") return MakeWhistler(Tower);
+ 	if (Tower.Info->Name == "MaxVolume") return MakeMax(Tower);
++	if (Tower.Info->Name == "UrchinNursery") return MakeOuch(Tower);
+ 	return nullptr;
+ }
+ 
+diff --git a/Game/Source/WipeoutBuggy/TowerActor.cpp b/Game/Source/WipeoutBuggy/TowerActor.cpp
+index 5fb4926..c6c83bd 100644
+--- a/Game/Source/WipeoutBuggy/TowerActor.cpp
++++ b/Game/Source/WipeoutBuggy/TowerActor.cpp
+@@ -131,10 +131,13 @@ void ATowerActor::SetBlock(float Radius)
+ 	Block->SetCollisionEnabled(Radius > 0.f && Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+ }
+ 
+-void ATowerActor::SetSolid(FName Name, bool bOn)
++void ATowerActor::SetSolid(FName Name, bool bOn, float Up)
+ {
+ 	// A preview stops nobody.
+-	if (const TObjectPtr<UStaticMeshComponent>* S = Solids.Find(Name)) (*S)->SetCollisionEnabled(bOn && Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
++	const TObjectPtr<UStaticMeshComponent>* S = Solids.Find(Name);
++	if (!S) return;
++	(*S)->SetWorldLocation(GetActorLocation() + FVector(0, 0, Up));
++	(*S)->SetCollisionEnabled(bOn && Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+ }
+ 
+ void ATowerActor::LoadPieces()
+diff --git a/Game/Source/WipeoutBuggy/TowerActor.h b/Game/Source/WipeoutBuggy/TowerActor.h
+index a1f9c71..d219e61 100644
+--- a/Game/Source/WipeoutBuggy/TowerActor.h
++++ b/Game/Source/WipeoutBuggy/TowerActor.h
+@@ -69,8 +69,8 @@ public:
+ 	ARoundGame* Game() const { return Round; }
+ 	/** Keeps something a character made for as long as the tower stands. */
+ 	void Keep(USceneComponent* C) { Parts.Add(C); }
+-	/** Switches one of the shapes that stop the car. */
+-	void SetSolid(FName Name, bool bOn);
++	/** Switches one of the shapes that stop the car. Up lifts it, in cm. */
++	void SetSolid(FName Name, bool bOn, float Up = 0.f);
+ 	/** How close attackers come to its middle, in cm. */
+ 	float Girth() const;
+ 	/** The simple round body, in cm. 0 lets cars through. */
+diff --git a/Game/Source/WipeoutBuggy/TowerLooks.inl b/Game/Source/WipeoutBuggy/TowerLooks.inl
+index d1eb45d..776257e 100644
+--- a/Game/Source/WipeoutBuggy/TowerLooks.inl
++++ b/Game/Source/WipeoutBuggy/TowerLooks.inl
+@@ -9,3 +9,4 @@
+ 	{ TEXT("Lighthouse"), TEXT("lighthouse"), TEXT("08"), TEXT("Burns surfers, helps towers"), { TEXT("Fire"), TEXT("Help"), TEXT("Reach") }, { 2, 2, 5 }, { { TEXT("Set them on fire"), 0xF24A22, { { 3, 2, 5 }, { 4, 2, 5 }, { 6, 2, 5 }, { 7, 2, 5 }, { 8, 2, 6 }, { 10, 2, 6 } } }, { TEXT("Help other towers"), 0x0C8784, { { 2, 4, 6 }, { 2, 5, 6 }, { 2, 6, 7 }, { 3, 7, 7 }, { 3, 9, 8 }, { 3, 10, 10 } } } } },
+ 	{ TEXT("LifeguardPost"), TEXT("lifeguard"), TEXT("09"), TEXT("Blocks roads, repairs towers"), { TEXT("Block"), TEXT("Repair"), TEXT("Reach") }, { 3, 2, 3 }, { { TEXT("Close the beach"), 0xE86A1C, { { 4, 2, 3 }, { 6, 2, 3 }, { 7, 2, 4 }, { 8, 2, 4 }, { 9, 2, 5 }, { 10, 2, 6 } } }, { TEXT("Rescue everybody"), 0x3C9A3A, { { 3, 4, 3 }, { 3, 5, 4 }, { 4, 6, 4 }, { 4, 7, 5 }, { 4, 9, 9 }, { 4, 10, 10 } } } } },
+ 	{ TEXT("MaxVolume"), TEXT("max"), TEXT("10"), TEXT("Makes other towers hit harder"), { TEXT("Boost"), TEXT("Tapes"), TEXT("Reach") }, { 2, 2, 5 }, { { TEXT("Talk to the neighbours"), 0x2B86DC, { { 3, 2, 5 }, { 3, 2, 7 }, { 5, 2, 7 }, { 6, 2, 7 }, { 7, 2, 7 }, { 10, 2, 8 } } }, { TEXT("Tapes for everybody"), 0xE86A1C, { { 2, 3, 5 }, { 2, 4, 5 }, { 2, 6, 5 }, { 2, 7, 5 }, { 2, 9, 7 }, { 2, 10, 10 } } } } },
++	{ TEXT("UrchinNursery"), TEXT("ouch"), TEXT("11"), TEXT("Sleeping urchins in the sand"), { TEXT("Damage"), TEXT("Urchins"), TEXT("Reach") }, { 2, 3, 3 }, { { TEXT("Urchins everywhere"), 0xF2B01E, { { 2, 5, 3 }, { 3, 5, 4 }, { 4, 7, 4 }, { 6, 7, 5 }, { 7, 9, 6 }, { 9, 10, 6 } } }, { TEXT("Steps that hurt"), 0x6656D6, { { 3, 3, 3 }, { 4, 3, 3 }, { 6, 4, 3 }, { 7, 4, 3 }, { 9, 5, 3 }, { 10, 5, 3 } } } } },
+diff --git a/Game/Tools/Import-Art.ps1 b/Game/Tools/Import-Art.ps1
+index b3e0df3..7695d79 100644
+--- a/Game/Tools/Import-Art.ps1
++++ b/Game/Tools/Import-Art.ps1
+@@ -63,7 +63,7 @@ if ($Only -in 'all', 'round') {
+   # One after the other: these files carry large textures and the PC has 16 GB.
+   $pieces = [ordered]@{ 'tower:WaterCannon' = 'water-cannon-upgrades\water-cannon-upgrades.blend'; 'tower:Freezer' = 'freezer\freezer.blend'
+     'tower:GiantFan' = 'giant-fan\giant-fan.blend'; 'tower:LightningTower' = 'lightning-tower\lightning-tower.blend'
+-    'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Whirlpool' = 'whirlpool-tower\whirlpool-tower.blend'; 'tower:Lighthouse' = 'lighthouse-tower\lighthouse-tower.blend'; 'tower:LifeguardPost' = 'lifeguard-tower\lifeguard-tower.blend'; tank = 'water-tank\water-tank.blend'
++    'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Whirlpool' = 'whirlpool-tower\whirlpool-tower.blend'; 'tower:Lighthouse' = 'lighthouse-tower\lighthouse-tower.blend'; 'tower:LifeguardPost' = 'lifeguard-tower\lifeguard-tower.blend'; 'tower:UrchinNursery' = 'urchin-tower\urchin-tower.blend'; tank = 'water-tank\water-tank.blend'
+     weapons = 'weapons-and-items\weapons.blend'; items = 'weapons-and-items\items.blend'; snowman = 'freezer\freezer.blend' }
+   foreach ($kind in $pieces.Keys) {
+     Write-Host "Exporting $kind from Blender..."
+diff --git a/Game/Tools/Import-Weapons.ps1 b/Game/Tools/Import-Weapons.ps1
+index 503fcae..aa9feed 100644
+--- a/Game/Tools/Import-Weapons.ps1
++++ b/Game/Tools/Import-Weapons.ps1
+@@ -20,6 +20,13 @@ if ($Step -in 'all', 'export') {
+     Wait-Tool (Start-Tool $Blender @('-b', "$crew\lifeguards.blend", '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', "$crew\source\export.py") 'export-lifeguards')
+   }
+   $names | ForEach-Object { Copy-Item "$crew\$_.glb" $glb -Force }
++  # So do Auntie Ouch's children, her beanbag and the surfer who hops on one foot.
++  $kids = Join-Path $Art 'urchin-tower'; $names = 'urchin-small', 'urchin-sister', 'urchin-beanbag', 'urchin-seatbelt', 'surfer-hop'
++  $newest = (Get-Item "$kids\urchins.blend", "$kids\surfer-hop.blend" | Sort-Object LastWriteTime | Select-Object -Last 1).LastWriteTime
++  if ($names | Where-Object { -not (Test-Path "$kids\$_.glb") -or (Get-Item "$kids\$_.glb").LastWriteTime -lt $newest }) {
++    Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', "$kids\source\export.py") 'export-urchins')
++  }
++  $names | ForEach-Object { Copy-Item "$kids\$_.glb" $glb -Force }
+   Get-Content (Join-Path $Game 'Saved\Logs\export-weapons.out.txt') | Select-String '^WEAPONS' | ForEach-Object { $_.Line }
+ }
+ if ($Step -in 'all', 'bake') {
+diff --git a/Game/Tools/bake_props.py b/Game/Tools/bake_props.py
+index edc16ec..c2aa7c6 100644
+--- a/Game/Tools/bake_props.py
++++ b/Game/Tools/bake_props.py
+@@ -35,9 +35,12 @@ PIECES = {
+     'lifeguard': dict(Guard=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Hair', 'Lifeguard_Float'], lod=1, clips=CREW), GuardCap=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Cap', 'Lifeguard_Float'], lod=1, clips=CREW)),
+     'lifeguard-muscle': dict(GuardMuscle=dict(root='Muscle', only=['Muscle_Body', 'Muscle_Cap'], lod=1, clips=CREW)),
+     'lifeguard-hunk': dict(GuardHunk=dict(root='Hunk', only=['Hunk_Body', 'Hunk_Cap'], lod=1, clips=['Arrive', 'Stand', 'Block', 'Flex', 'Run', 'Cheer', 'ScoopUp', 'ArmfulRun', 'ArmfulToss', 'Wrestle', 'GoHome'])),
++    'urchin-small': dict(Urchin_Small=dict(root='Urchin', only=['Urchin_Small']), Urchin_Yellow=dict(root='Urchin', only=['Urchin_Yellow'])),
++    'urchin-sister': dict(Urchin_Sister=dict(root='UrchinSister', only=['Urchin_Sister'])),
++    'urchin-beanbag': dict(Urchin_Beanbag={}, Urchin_Beanbag_Popped={}), 'urchin-seatbelt': dict(Urchin_SeatBelt={}),
+     'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers={}),
+ }
+-LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave')
++LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Urchin_Waddle|Urchin_Sleep|Urchin_Ride')
+ ONCE = {'Flippers_Wave'}
+ 
+ 
+diff --git a/Game/Tools/bake_reactions.py b/Game/Tools/bake_reactions.py
+index 2ad21ff..0b63130 100644
+--- a/Game/Tools/bake_reactions.py
++++ b/Game/Tools/bake_reactions.py
+@@ -11,8 +11,8 @@ import bake_props as b
+ cache, art, src = sys.argv[1:4]
+ crowd = os.path.join(cache, 'crowd'); new = os.path.join(crowd, 'crowd.json')
+ BASE = dict(Surfer='surfers/crowd/surfer-crowd.glb', TowerBreaker='surfers/animated/tower-breaker.glb')
+-MORE = dict(Surfer=['surfer-actions', 'surfer-super'], TowerBreaker=['breaker-actions'])
+-KEEPS_BOARD = {'Surfer_StadiumWave'}
++MORE = dict(Surfer=['surfer-actions', 'surfer-super', 'surfer-hop'], TowerBreaker=['breaker-actions'])
++KEEPS_BOARD = {'Surfer_StadiumWave', 'Surfer_Hop'}
+ 
+ 
+ def read_exr(path):
+diff --git a/Game/Tools/build_round.py b/Game/Tools/build_round.py
+index 9ad6154..d52d132 100644
+--- a/Game/Tools/build_round.py
++++ b/Game/Tools/build_round.py
+@@ -195,7 +195,7 @@ def make_crowd():
+     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
+ 
+ 
+-TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower'}  # and the folder in the art, if it comes with moves
++TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower', 'UrchinNursery': 'urchin-tower'}  # and the folder in the art, if it comes with moves
+ 
+ 
+ def tower_mesh(src, dest, p, mats):
+@@ -255,6 +255,8 @@ def make_moves():
+                     if 'rotation_wxyz' in k: e['rot'] = [turn(v[1], v[2], v[3], v[0]) for v in even(k['rotation_wxyz'], s, fps, True)]
+                     if 'scale' in k: e['size'] = [[round(x, 4) for x in v] for v in even(k['scale'], s, fps, False)]
+                 moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=c.get('hold', False), events=c.get('events', {}), parts=parts)
++                for p in [p for p in parts if p.endswith(' (throne)')]:  # Auntie Ouch's last chair rocks in its own way
++                    other = parts.pop(p); moves[n + '_throne'] = {**moves[n], 'parts': {**parts, p[:-9]: other}}
+             done[tower] = dict(fps=fps, moves=moves)
+     data('tower_moves.json', done); say('moves', {k: len(v['moves']) for k, v in done.items()})
+ 
+diff --git a/Game/Tools/export_round.py b/Game/Tools/export_round.py
+index 91f8d60..71529f7 100644
+--- a/Game/Tools/export_round.py
++++ b/Game/Tools/export_round.py
+@@ -111,7 +111,7 @@ def when():
+         found = {}; exec(compile(open(rules, encoding='utf8').read(), rules, 'exec'), found)
+         for a, b in legal:
+             for n in found['visible'](a, b): out.setdefault(n, []).append(f'{a}{b}')
+-    if name in ('RampTower', 'LifeguardPost'):
++    if name in ('RampTower', 'LifeguardPost', 'UrchinNursery'):
+         t = json.load(open(table, encoding='utf8')); out = {n: [] for n in t['parts']}
+         for mix, on in t['visible'].items():
+             for n in on: out[n].append(mix.replace(',', ''))
+@@ -150,12 +150,12 @@ SPIN = {  # axis and degrees per second, from the moving parts tables of the two
+ if kind.startswith('tower:') or kind == 'tank':
+     ROLE = {'02 • Slew carriage [Z]': 'yaw', 'RT_Tilt_X': 'pitch', 'Core_Penguin_Yaw': 'yaw', 'Core_Gimbal_Pitch': 'pitch', 'B3_Flipper_Heave': 'heave', 'GF_Yaw': 'yaw', 'GF_Tilt': 'pitch', 'LW_Head': 'yaw'}
+     todo = [o for o in objects if o.type == 'MESH' or o.name == 'RT_Tilt_X' or (o.type == 'EMPTY' and o.name in shows)]; done = set()
+-    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool', 'LifeguardPost') else {}
++    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool', 'LifeguardPost', 'UrchinNursery') else {}
+     if lods:
+         # Shapes to bump into. Blocks are written as points, the ramp as a mesh.
+-        solid = [o for o in todo if o.get('collision')]; todo = [o for o in todo if o.name in shows]
++        solid = [o for o in todo if o.get('collision') or '_Col_' in o.name]; todo = [o for o in todo if o.name in shows]
+         for o in solid:
+-            m = world(o); pts = [m @ v.co for v in o.data.vertices]; mesh = o['collision'] == 'mesh'
++            m = world(o); pts = [m @ v.co for v in o.data.vertices]; mesh = o.get('collision') == 'mesh'
+             pieces.append(dict(name=slug(o.name), module='', solid=[] if mesh else [[round(v.x * 100, 2), round(-v.y * 100, 2), round(v.z * 100, 2)] for v in pts]))
+             while o.data.materials and len(o.data.materials) > 1: o.data.materials.pop()
+             write_flat(slug(o.name), o, m)
+diff --git a/data/README.md b/data/README.md
+index 5452099..143c41b 100644
+--- a/data/README.md
++++ b/data/README.md
+@@ -420,6 +420,14 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
+ | `CarPep`, `CarPepSeconds` | How much harder your own weapons hit after a stop |
+ | `PodcastEvery` | He gives the busiest tower a tape himself |
+ | `LiveEvery`, `LiveSeconds` | Drive past and every tower gets a tape: the shortest wait, and how long it plays |
++| `NapEvery`, `NapCount`, `NapMost`, `NapSeconds` | Auntie Ouch: how often she sends urchins out, how many at once, how many may lie there, and how long they sleep |
++| `NapRadius`, `HopSeconds` | How wide one stings, and how long people hop |
++| `RollReach`, `HopNext`, `TankRing` | How far they roll towards somebody, whether people hop on to the next one, and how close to the tank they also lie |
++| `LiftCount`, `LiftReach` | How many ride on your bumper, 3 at most, and how close you have to pass |
++| `SchoolEvery`, `SchoolCount`, `SchoolRadius`, `SchoolDamage` | School's out: how often, how many, how wide, and how hard |
++| `LimpSlow`, `LimpSeconds`, `HopsBig` | How much slower they limp and for how long, and whether big ones hop too |
++| `SisterEvery`, `SisterHits`, `SisterRadius`, `SisterDamage`, `SisterGrow` | The big sister: how often she comes, how many steps she takes, how wide, how hard, and how much more with every step |
++| `SitEvery`, `SitRadius`, `SitSeconds`, `SitDamage` | The beanbag: how often, how wide, how long they sit, and how hard it pops |
+ | `RescueWaves`, `RescueDamage` | A wrecked car comes back with full health once in this many waves, with a blast around the post |
+ 
+ ## Walking grids
+diff --git a/data/tower_stats.csv b/data/tower_stats.csv
+index 652def5..4d9e063 100644
+--- a/data/tower_stats.csv
++++ b/data/tower_stats.csv
+@@ -459,3 +459,54 @@ MaxVolume_Audiobook_5_TapeDamage,MaxVolume,Audiobook,5,TapeDamage,Set,0.75
+ MaxVolume_Audiobook_6_LiveEvery,MaxVolume,Audiobook,6,LiveEvery,Set,25
+ MaxVolume_Audiobook_6_LiveSeconds,MaxVolume,Audiobook,6,LiveSeconds,Set,12
+ MaxVolume_Audiobook_6_TapeDamage,MaxVolume,Audiobook,6,TapeDamage,Set,1
++UrchinNursery_Base_0_Range,UrchinNursery,Base,0,Range,Set,36
++UrchinNursery_Base_0_NapEvery,UrchinNursery,Base,0,NapEvery,Set,1.5
++UrchinNursery_Base_0_NapCount,UrchinNursery,Base,0,NapCount,Set,1
++UrchinNursery_Base_0_NapMost,UrchinNursery,Base,0,NapMost,Set,24
++UrchinNursery_Base_0_NapSeconds,UrchinNursery,Base,0,NapSeconds,Set,60
++UrchinNursery_Base_0_NapRadius,UrchinNursery,Base,0,NapRadius,Set,4
++UrchinNursery_Base_0_RollReach,UrchinNursery,Base,0,RollReach,Set,4
++UrchinNursery_Base_0_Damage,UrchinNursery,Base,0,Damage,Set,92
++UrchinNursery_Base_0_HopSeconds,UrchinNursery,Base,0,HopSeconds,Set,1
++UrchinNursery_Base_0_LiftCount,UrchinNursery,Base,0,LiftCount,Set,3
++UrchinNursery_Base_0_LiftReach,UrchinNursery,Base,0,LiftReach,Set,14
++UrchinNursery_Playtime_1_NapEvery,UrchinNursery,Playtime,1,NapEvery,Set,1.1
++UrchinNursery_Playtime_1_NapMost,UrchinNursery,Playtime,1,NapMost,Set,36
++UrchinNursery_Playtime_2_Range,UrchinNursery,Playtime,2,Range,Add,12
++UrchinNursery_Playtime_2_Damage,UrchinNursery,Playtime,2,Damage,Add,22
++UrchinNursery_Playtime_3_NapCount,UrchinNursery,Playtime,3,NapCount,Set,3
++UrchinNursery_Playtime_3_NapMost,UrchinNursery,Playtime,3,NapMost,Set,45
++UrchinNursery_Playtime_3_HopNext,UrchinNursery,Playtime,3,HopNext,Set,1
++UrchinNursery_Playtime_3_Damage,UrchinNursery,Playtime,3,Damage,Multiply,1.8
++UrchinNursery_Playtime_4_RollReach,UrchinNursery,Playtime,4,RollReach,Set,7
++UrchinNursery_Playtime_4_Damage,UrchinNursery,Playtime,4,Damage,Multiply,2
++UrchinNursery_Playtime_5_TankRing,UrchinNursery,Playtime,5,TankRing,Set,30
++UrchinNursery_Playtime_5_NapMost,UrchinNursery,Playtime,5,NapMost,Set,60
++UrchinNursery_Playtime_5_Damage,UrchinNursery,Playtime,5,Damage,Multiply,2.1
++UrchinNursery_Playtime_6_SchoolEvery,UrchinNursery,Playtime,6,SchoolEvery,Set,20
++UrchinNursery_Playtime_6_SchoolCount,UrchinNursery,Playtime,6,SchoolCount,Set,40
++UrchinNursery_Playtime_6_SchoolRadius,UrchinNursery,Playtime,6,SchoolRadius,Set,22
++UrchinNursery_Playtime_6_SchoolDamage,UrchinNursery,Playtime,6,SchoolDamage,Set,1500
++UrchinNursery_Playtime_6_Damage,UrchinNursery,Playtime,6,Damage,Multiply,1.8
++UrchinNursery_SharpLessons_1_Damage,UrchinNursery,SharpLessons,1,Damage,Add,26
++UrchinNursery_SharpLessons_2_LimpSlow,UrchinNursery,SharpLessons,2,LimpSlow,Set,0.35
++UrchinNursery_SharpLessons_2_LimpSeconds,UrchinNursery,SharpLessons,2,LimpSeconds,Set,4
++UrchinNursery_SharpLessons_2_Damage,UrchinNursery,SharpLessons,2,Damage,Add,36
++UrchinNursery_SharpLessons_3_SisterEvery,UrchinNursery,SharpLessons,3,SisterEvery,Set,12
++UrchinNursery_SharpLessons_3_SisterHits,UrchinNursery,SharpLessons,3,SisterHits,Set,14
++UrchinNursery_SharpLessons_3_SisterRadius,UrchinNursery,SharpLessons,3,SisterRadius,Set,4.5
++UrchinNursery_SharpLessons_3_SisterDamage,UrchinNursery,SharpLessons,3,SisterDamage,Set,260
++UrchinNursery_SharpLessons_3_Damage,UrchinNursery,SharpLessons,3,Damage,Multiply,1.7
++UrchinNursery_SharpLessons_4_SisterGrow,UrchinNursery,SharpLessons,4,SisterGrow,Set,0.12
++UrchinNursery_SharpLessons_4_SisterDamage,UrchinNursery,SharpLessons,4,SisterDamage,Multiply,2
++UrchinNursery_SharpLessons_4_Damage,UrchinNursery,SharpLessons,4,Damage,Multiply,1.6
++UrchinNursery_SharpLessons_5_HopsBig,UrchinNursery,SharpLessons,5,HopsBig,Set,1
++UrchinNursery_SharpLessons_5_SisterDamage,UrchinNursery,SharpLessons,5,SisterDamage,Multiply,2
++UrchinNursery_SharpLessons_5_SisterHits,UrchinNursery,SharpLessons,5,SisterHits,Set,20
++UrchinNursery_SharpLessons_5_Damage,UrchinNursery,SharpLessons,5,Damage,Multiply,2
++UrchinNursery_SharpLessons_6_SitEvery,UrchinNursery,SharpLessons,6,SitEvery,Set,16
++UrchinNursery_SharpLessons_6_SitRadius,UrchinNursery,SharpLessons,6,SitRadius,Set,9
++UrchinNursery_SharpLessons_6_SitSeconds,UrchinNursery,SharpLessons,6,SitSeconds,Set,3
++UrchinNursery_SharpLessons_6_SitDamage,UrchinNursery,SharpLessons,6,SitDamage,Set,9000
++UrchinNursery_SharpLessons_6_SisterDamage,UrchinNursery,SharpLessons,6,SisterDamage,Multiply,1.8
++UrchinNursery_SharpLessons_6_Damage,UrchinNursery,SharpLessons,6,Damage,Multiply,1.8
+diff --git a/data/tower_upgrades.csv b/data/tower_upgrades.csv
+index ddfbdd9..83af9dd 100644
+--- a/data/tower_upgrades.csv
++++ b/data/tower_upgrades.csv
+@@ -119,3 +119,15 @@ MaxVolume_Audiobook_3,MaxVolume,Audiobook,3,Box set,220,Three tapes per stop and
+ MaxVolume_Audiobook_4,MaxVolume,Audiobook,4,In-car audio,400,Pick up a tape and your own weapons hit harder
+ MaxVolume_Audiobook_5,MaxVolume,Audiobook,5,Podcast,650,He sends the busiest tower a tape by himself
+ MaxVolume_Audiobook_6,MaxVolume,Audiobook,6,Live on Air,1000,Drive past and every tower on the map hears him
++UrchinNursery_Playtime_1,UrchinNursery,Playtime,1,Bigger class,60,"More urchins, and they lie down sooner"
++UrchinNursery_Playtime_2,UrchinNursery,Playtime,2,Field trip,110,They walk farther before their nap
++UrchinNursery_Playtime_3,UrchinNursery,Playtime,3,Hopscotch,220,"Three at a time, and whoever hops lands on the next one"
++UrchinNursery_Playtime_4,UrchinNursery,Playtime,4,Recess,400,A bell rings and urchins roll to the nearest surfer
++UrchinNursery_Playtime_5,UrchinNursery,Playtime,5,Sleepover,650,They also nap around the water tank
++UrchinNursery_Playtime_6,UrchinNursery,Playtime,6,School's Out,1000,Every 20 seconds the whole school rolls through the thickest crowd
++UrchinNursery_SharpLessons_1,UrchinNursery,SharpLessons,1,Extra pointy,60,Steps hurt more
++UrchinNursery_SharpLessons_2,UrchinNursery,SharpLessons,2,Splinters,110,Whoever stepped on one limps for a while
++UrchinNursery_SharpLessons_3,UrchinNursery,SharpLessons,3,Big Sister,220,One giant urchin that is not used up by the first step
++UrchinNursery_SharpLessons_4,UrchinNursery,SharpLessons,4,Growing pains,400,Big Sister hurts more with every step
++UrchinNursery_SharpLessons_5,UrchinNursery,SharpLessons,5,Steel toecaps,650,"Breakers and carriers hop too, and gear does not help"
++UrchinNursery_SharpLessons_6,UrchinNursery,SharpLessons,6,Please Sit Down,1000,A giant beanbag waits under the strongest enemy. It is not a beanbag
+diff --git a/data/towers.csv b/data/towers.csv
+index f54a591..f1413ca 100644
+--- a/data/towers.csv
++++ b/data/towers.csv
+@@ -9,3 +9,4 @@ RampTower,Ramp tower,65,110,1,StuntShow,Kickboxer,Shoots at surfers and your car
+ Lighthouse,Lighthouse,70,90,1,Searchlight,Lookout,Its beam sets surfers on fire and it helps other towers see farther,True
+ LifeguardPost,Lifeguard post,65,120,1,BeachPatrol,Rescue,Sends lifeguards to block the road and repairs towers,True
+ MaxVolume,Max Volume,65,110,1,BigTalk,Audiobook,Talks other towers into hitting harder and never shoots,False
++UrchinNursery,Auntie Ouch,60,90,1,Playtime,SharpLessons,Lays sleeping urchins in the sand before anyone arrives. Whoever steps on one hops away,False
+diff --git a/data/unlocks.csv b/data/unlocks.csv
+index 97c39c0..9e25254 100644
+--- a/data/unlocks.csv
++++ b/data/unlocks.csv
+@@ -16,3 +16,4 @@ Driver_CaptainCrumbs,Driver,CaptainCrumbs,DropsInOneRound,500,Dam,Pick up 500 XP
+ Driver_BigTuna,Driver,BigTuna,BossLandings,1,Dam,Land on a boss
+ Driver_TinaTorque,Driver,TinaTorque,WinWithRepairs,1,Dam,Win a map with at most one visit to the garage
+ Tower_MaxVolume,Tower,MaxVolume,Stars,5,Coast,
++Tower_UrchinNursery,Tower,UrchinNursery,Stars,4,Coast,
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index b1a4d0a..6178820 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -109,6 +109,7 @@ Blue lines differ from the default.
+ | Whistler | The lifeguard post at any tier, everything he can do right now, 25 surfers for him, wrecking your car to see the helicopter, how fast his lifeguards run, how far they throw surfers |
+ | Max Volume | The speaker at any tier, a tape for you, a tape for every tower, all the way up, how strong his boosts are, how far he reaches, how long tapes play, how often and how close you have to pass, whether boosts add up, who wears a sweatband and where it sits, lines to everybody he reaches, how loud he talks, and how much of the damage came from him |
+ | New towers | For Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha: all five for free, the best trick of the closest one, knock it out, repair it, how hard they hit, how often they do things, how far they reach |
++| Auntie Ouch | The urchins at any tier, fill or clear the ground, three on your bumper, any of her moves, an urchin, Big Sister or the beanbag in front of you, everybody near you hops, her best trick right now, 25 surfers for her, how many lie there, how long they sleep, how long people hop, and circles where they lie down |
+ | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
+ | Effects | Every effect at any level |
+ | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |

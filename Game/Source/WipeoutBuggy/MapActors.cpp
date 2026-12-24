@@ -1,9 +1,11 @@
 #include "MapActors.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
+#include "FrameCost.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/PackageName.h"
@@ -19,7 +21,7 @@ ADriveMap::ADriveMap()
 
 static const ADriveMap* MapOf(const UWorld* World)
 {
-	if (World) for (TActorIterator<ADriveMap> It(World); It; ++It) return *It;
+	if (World) if (TActorIterator<ADriveMap> It(World); It) return *It;
 	return nullptr;
 }
 
@@ -82,6 +84,8 @@ void AGeyser::Puff(int32 Count, float Power)
 
 void AGeyser::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AGeyser_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
 	Cooldown -= Dt;
 	Burst = FMath::Max(Burst - Dt * 0.9f, 0.f);
@@ -119,6 +123,19 @@ AArtInstances::AArtInstances()
 {
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
 	RootComponent->SetMobility(EComponentMobility::Static);
+}
+
+void AArtInstances::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+	if (!GetWorld() || !GetWorld()->IsGameWorld()) return;
+	TInlineComponentArray<UInstancedStaticMeshComponent*> All(this);
+	for (UInstancedStaticMeshComponent* C : All)
+	{
+		// Cache_loot, Cache_base, Cache_gold_glints and Salvage_prize. New imports leave them out already, see Tools/export_art.py.
+		const FString Name = C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : FString();
+		if (Name.StartsWith(TEXT("Cache_")) || Name.StartsWith(TEXT("Salvage_"))) C->DestroyComponent();
+	}
 }
 
 void AArtInstances::AddBatch(UStaticMesh* Mesh, const TArray<FTransform>& Where, FName Collision, float CullDistance, bool bShadow)

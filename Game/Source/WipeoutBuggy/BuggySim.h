@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "BossForces.h"
 #include "BuggyTuning.h"
 #include "PhysicsProxy/SingleParticlePhysicsProxy.h"
 
@@ -59,6 +60,7 @@ struct FBuggyState
 	int32 GroundedWheels = 0;
 	bool bBoosting = false;
 	bool bDrifting = false;
+	bool bSpinning = false;
 	uint32 Steps = 0;
 };
 
@@ -71,6 +73,8 @@ public:
 	float Radii[4] = { 49.f, 49.f, 57.f, 57.f };
 	const UWorld* World = nullptr;
 	const AActor* Self = nullptr;
+	/** Other racers. Their roofs don't count as ground for the wheels. */
+	TArray<const AActor*> Others;
 	float WaterLevel = 0.f;
 
 	void Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);
@@ -79,10 +83,18 @@ public:
 	bool TakeLanding(FBuggyLanding& Out);
 	void AddBoost(float Amount) { State.Boost = FMath::Clamp(State.Boost + Amount, 0.f, 1.f); }
 	void ClearAir();
+	/** Hit by something: whole turns on the spot while it keeps sliding forward, with no control until it ends. */
+	void SpinOut(float Seconds, int32 Turns, float Side) { SpinTime = SpinLength = Seconds; SpinTurn = Turns * 2.f * PI * (Side < 0 ? -1.f : 1.f); }
+	bool IsSpinning() const { return SpinTime > 0.f; }
 	/** Multiplies the car's speed along the ground, for running into things. */
 	void ScaleSpeed(float By, float Least) { SpeedScale *= By; SpeedFloor = Least; }
 	/** The body touched something. The normal points away from what it hit. */
 	void Scrape(const FVector& Away) { bScraped = true; WallNormal = Away; WallTime = 0.12f; }
+
+	/** For the F1 menu: a flip only starts if there is time to finish it. */
+	static inline bool bOnlyWhatFits = true;
+	/** Boost while the nose of a flipping car points down. 0 pushes, 1 waits only if the flip is short on time, 2 always waits, which flies a lot farther. */
+	static inline int32 BoostInFlips = 1;
 
 	FBuggyState State;
 	/** Share of gravity that counts while no wheel touches the ground. */
@@ -90,8 +102,14 @@ public:
 	/** The flying circus: gas pushes, steering turns, and the car keeps this height. */
 	bool bFly = false;
 	float FlyZ = 0.f;
+	/** A little help with steering, for example onto a ramp. Turns in radians a second, on top of the wheels. */
+	float Guide = 0.f;
+	/** From a boss: butter under the wheels, wind, a mouse that breathes in. Does nothing as long as no boss does. */
+	FBossForces Boss;
 	/** From the big tank: seconds on top of the tuning, and how much more every reward gives. */
 	float ExtraBoostSeconds = 0.f, BoostGain = 1.f;
+	/** From a trick: this many times its top speed and push. Boost gets half of it. 1 for as long as no trick asks. */
+	float Pace = 1.f;
 
 private:
 	void Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);
@@ -101,15 +119,16 @@ private:
 	float RumblePhase = 0.f;
 	float ClimbSpeed = 0.f;
 	float LandGrace = 0.f;
-	float GroundEta = 10.f;
+	float GroundEta = 10.f, HighUp = 0.f; // metres above whatever is below, while in the air
 	FVector EtaNormal = FVector::UpVector;
 	int32 EtaCountdown = 0;
 	bool bAirborne = false;
-	bool bTrickHeld = false;
+	bool bTrickHeld = false, bHurry = false;
 	bool bScraped = false;
 	bool bBailed = false;
 	float DriftSide = 1.f;
 	float DriftExit = 0.f;
+	float SpinTime = 0.f, SpinLength = 1.f, SpinTurn = 0.f;
 	float OtherWay = 0.f; // seconds the player has steered against the slide
 	float DriftLean = 1.f; // where the weight is while sliding, from -1 left to 1 right
 	FVector WallNormal = FVector::ZeroVector;

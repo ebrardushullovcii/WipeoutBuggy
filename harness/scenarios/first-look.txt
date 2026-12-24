@@ -1,0 +1,13 @@
+# The first eight waves on the coast, once on each difficulty.
+name: The coast until the halfway boss
+map: Coast
+waves: 1-8
+player: mixed, skill 0.6
+rounds: 12
+
+[Easy]
+difficulty: Easy
+[Medium]
+difficulty: Medium
+[Hard]
+difficulty: Hard
