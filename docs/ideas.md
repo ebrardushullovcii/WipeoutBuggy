@@ -42,6 +42,13 @@ The menu keeps growing, see [AGENTS.md](../AGENTS.md). Ideas for more:
 - **Endless milestones:** reach certain waves to unlock unique cars, towers or looks.
 - **Car looks:** paint, wheels and silly decorations in the garage.
 
+## For later: two games out of one
+
+**An idea from the owner, 24 December 2026. Nobody works on this yet:** "This is just future talk."
+
+- **Separate versions of the game** where you play only one half of it: just the tower defense, or just the roguelike survivor part in the car. Both are fun by themselves.
+- **How he got there:** while he was driving a lot, he forgot about the towers. He thinks that's because the F1 cheats made his car too strong, and that he'd need the towers more without them.
+
 ## Other enemy themes
 
 Surfers attacking a water tank won. The others were:
