@@ -90,7 +90,7 @@ LightningLink_HangsPerLink,LightningLink,HangsPerLink,6
 LightningLink_HangsAtOnce,LightningLink,HangsAtOnce,14
 SawWheels_RollMetres,SawWheels,RollMetres,20
 SawWheels_RollSpeed,SawWheels,RollSpeed,21
-SawWheels_RollSize,SawWheels,RollSize,1.6
+SawWheels_RollSize,SawWheels,RollSize,2
 SawWheels_RollRest,SawWheels,RollRest,0.2
 SawWheels_RollDamage,SawWheels,RollDamage,1.5
 SawWheels_RollReach,SawWheels,RollReach,5.2

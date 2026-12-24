@@ -1,6 +1,6 @@
 Name,DisplayName,DamageShare,Ready,What
-PersonalWave,Grabby Water,1.55,True,Two hands of water pull surfers into a dizzy heap
-SharkPack,Synchronised Sharks,4.4,True,They circle one group and leap together
+PersonalWave,Grabby Water,1.65,True,Two hands of water pull surfers into a dizzy heap
+SharkPack,Synchronised Sharks,4.8,True,They circle one group and leap together
 BeachBall,Sticky Ball,9,True,Rolls and everyone sticks to it until it bursts
 CoconutMortar,Angry Palm,1.25,True,A palm grows where it lands and throws coconuts
 RubberDuckArmy,Nest Egg,1.25,True,Every duck leaves an egg that hatches on the spot
@@ -13,7 +13,7 @@ LoudSpeakers,Wall of Sound,1.45,True,Speakers shoot out of the ground among the 
 TornadoDrift,Walkies,3.1,True,The tornado is on a lead behind your car
 HarpoonChain,Gift Wrap,4,True,The dog ties up a whole group and you drag the parcel
 LightningLink,Static Cling,1.4,True,Surfers stick to the lightning until it breaks
-SawWheels,Loose Screws,4.5,True,The blades roll off in four directions and return
+SawWheels,Loose Screws,5.5,True,The blades roll off in four directions and return
 FrostExhaust,It's Catching,1.4,True,The cold jumps to the surfers next to him
 LaserHeadlights,Hall of Mirrors,2.35,True,The beam zigzags from surfer to surfer
 SeagullSwarm,Finders Keepers,1.25,True,Gulls steal surfboards and the owners chase them
