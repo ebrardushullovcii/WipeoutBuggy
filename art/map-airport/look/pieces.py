@@ -37,7 +37,7 @@ def hall(letter):
         for x in (-1, 1):
             for v in (-1, 1): b.tube([(x * .5, y, 6.2), (x * 3.4, y + v * .5 * (1 if y * v < 0 else 0), 8.6), (x * 8.6, y + (-8.2 if y > 0 else 8.2) * (v > 0), 9.6)], [.5, .42, .34], 8, col)
         b.lathe([(1.44, 5.6), (1.7, 5.9), (1.7, 6.5), (1.44, 6.8)], 12, YELLOW, at(0, y, 0)); b.lathe([(1.42, .0), (1.75, .1), (1.75, .9), (1.42, 1.2)], 12, col, at(0, y, 0))
-    for i in range(10): t = -11.2 + i * 2.49; l.egg((13.28, t, 10.32), (.2, .2, .2), 8, 5, 'ffe39a'); l.egg((-13.28, t, 10.32), (.2, .2, .2), 8, 5, 'ffe39a')
+    for i in range(10): t = -11.2 + i * 2.49; i in (0, 1, 8, 9) and l.egg((13.28, (9.6 + 1.6 * (i % 2)) * (1 if i > 5 else -1), 10.32), (.24, .24, .24), 8, 5, 'ffe39a'); l.egg((-13.28, t, 10.32), (.2, .2, .2), 8, 5, 'ffe39a')
     for u in (-9, -3, 3, 9): l.box((u, -5, 9.44), (.5, 5, .16), 'fff3c4', None, .04); l.box((u, 5, 9.44), (.5, 5, .16), 'fff3c4', None, .04)
     # the sign: an old-fashioned fan with a big letter
     F = lambda e: SIDE(12.3, 0, 11.3, e); fan = [(6.6, 0)] + [(6.6 * cos(t), 6.6 * sin(t)) for t in np.linspace(0, pi, 15)][1:-1] + [(-6.6, 0)]; b.slab(fan, -.3, .3, CREAM, SIDE(12.3, 0, 11.3)); fan2 = [(p * .93, .15 + q * .9) for p, q in fan]; b.slab(fan2, -.42, .42, col, SIDE(12.3, 0, 11.3))
@@ -46,7 +46,7 @@ def hall(letter):
         for k in range(1, 9):
             t = pi * k / 9; c0, s0 = cos(t), sin(t); w = .16; b.add([M @ V((3.7 * c0 - w * s0, .2 + 3.7 * s0 + w * c0, .46)), M @ V((3.7 * c0 + w * s0, .2 + 3.7 * s0 - w * c0, .46)), M @ V((5.9 * c0 + 2 * w * s0, .2 + 5.7 * s0 - 2 * w * c0, .46)), M @ V((5.9 * c0 - 2 * w * s0, .2 + 5.7 * s0 + 2 * w * c0, .46))], [[0, 1, 2, 3]], light(col, .3), False, None, .02, M @ V((0, 2, -3)))
         b.slab([(3.4 * cos(t), .2 + 3.4 * sin(t)) for t in np.linspace(0, pi, 13)], -.02, .55, CREAM, M); words(b, flat(M), letter, 3.6, 2.6, col, 0, 1.75, .6)
-    b.box((13.2, 0, 10.32), (.3, 15, .92), NIGHT, None, .05); words(b, flat(SIDE(13.36, 0, 10.32)), 'BAGGAGE CLAIM', 13, .58, YELLOW, 0, 0, .04)
+    b.box((13.25, 0, 10.4), (.4, 17.6, 1.7), NIGHT, None, .08); words(b, flat(SIDE(13.46, 0, 10.4)), 'BAGGAGE CLAIM', 16, 1.15, YELLOW, 0, 0, .04)
     bag(b, 4.2, 1.8, 2.6, LEATHER['ABCD'.index(letter)], at(-3, 5, 12.75) @ rot('Z', 28) @ rot('Y', -5)); bag(b, 3.2, 1.5, 2.1, LEATHER['ABCD'.index(letter) + 1], at(-5.5, 1.5, 12.7) @ rot('Z', -40)); bag(b, 2.8, 2., 1.2, YELLOW, at(-3.1, 5., 15.2) @ rot('Z', 50))
     return dict(paint=b, leaf=g, lamp=l)
 

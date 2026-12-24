@@ -9,9 +9,9 @@
   "geyser_launch_mps": [55.5714, 18.4286, 34.4779],
   "camera_sees_through": "Control_tower",
   "plants": {
-    "Blossom": { "seen_m": 0, "shadow": true },
-    "Poplar": { "seen_m": 0, "shadow": true },
-    "Azalea": { "seen_m": 220, "shadow": true },
+    "Blossom": { "seen_m": 0, "shadow": false },
+    "Poplar": { "seen_m": 0, "shadow": false },
+    "Azalea": { "seen_m": 220, "shadow": false },
     "Tulip": { "seen_m": 130, "shadow": false },
     "Meadow": { "seen_m": 120, "shadow": false }
   },

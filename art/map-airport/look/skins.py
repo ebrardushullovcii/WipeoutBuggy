@@ -32,7 +32,7 @@ def runway(L, plan):
         x = r.uniform(-236, 236); v = r.normal(0, 7); l = r.uniform(8, 26); w = r.uniform(.25, .5); bend = r.normal(0, .5)
         if abs(v) > 17: continue
         for s_ in (-1.1, 1.1):
-            for j in range(4): a, b = x + l * j / 4, x + l * (j + 1) / 4; f = lambda t: v + s_ + bend * ((t - x) / l) ** 2; c.lay([(a, f(a) - w / 2), (b, f(b) - w / 2), (b, f(b) + w / 2), (a, f(a) + w / 2)], '484660', go, -.02)
+            for j in range(4): a, b = x + l * j / 4, x + l * (j + 1) / 4; f = lambda t: v + s_ + bend * ((t - x) / l) ** 2; c.lay([(a, f(a) - w / 2), (b, f(b) - w / 2), (b, f(b) + w / 2), (a, f(a) + w / 2)], '34323f', go, -.02)
     return c
 
 
@@ -134,6 +134,10 @@ def suitcase(L, q, i):
              [('THE DAM', '3f6fae', 'fff2da', 0, 0, 8.4, -5), ('THIS SIDE DOWN', 'fff2da', 'e0503f', -10, 0, 9.6, 90), ('SOCKS', '3fb39c', 'fff2da', 10, 0, 6.6, 90)], [('SKI VALLEY', 'fff2da', '3f6fae', 0, 0, 8.8, 6), ('FRAGILE', 'ffcb35', 'e0503f', 10, 0, 7, 90), ('STILL LOST', 'f9605f', 'fff2da', -10, 0, 8.4, 90)], [('MOON', '22364a', 'ffcb35', 0, 0, 8, -9), ('DO NOT OPEN', 'ffcb35', 'e0503f', -10, 0, 9, 90), ('OPENED', 'fff2da', '1f7d86', 10, 0, 7, 90)]][i]
     for text, back, ink, u, v, s, t in stick:
         F = (lambda f: lambda a, b: go(*f(a, b)))(frame(u, v, t)); H = s * .4; c.shape(oblong(s, H, .5, 3), 'fffaf0', F, .055); c.shape(oblong(s - .35, H - .35, .4, 3), back, F, .065); c.text(text, s - 1.3, H - 1.2, ink, F, 0, 0, .08)
+    # big ones on the slopes, for whoever comes across the grass
+    g = e / 2 + .3; out = [lambda a, b: go(-a, w / 2 + g - b), lambda a, b: go(l / 2 + g - b, a), lambda a, b: go(-l / 2 - g + b, -a)]
+    side = [('FRAGILE, PROBABLY', 'PARIS? NO', 'TO: SOMEWHERE'), ('LOST SINCE MAY', 'HEAVY', 'SOCKS ONLY'), ('PLEASE JUMP HERE', 'STILL LOST', 'NOT A RAMP'), ('CONTAINS A SNOWMAN', 'THIS WAY UP', 'WAS COLD'), ('FINDERS KEEPERS', 'OOPS', 'WRONG AIRPORT')][i]
+    for text, F, s in zip(side, out, (min(l * .46, 15.), min(w * .7, 12.), min(w * .7, 12.))): H = e * .5; c.shape(oblong(s, H, .6, 3), 'fffaf0', F, .07); c.shape(oblong(s - .5, H - .5, .5, 3), ('ffcb35', '3fb39c', 'ff8638')[(i + len(text)) % 3], F, .08); c.text(text, s - 1.6, H - 1.5, NIGHT, F, 0, 0, .095)
     return c
 
 

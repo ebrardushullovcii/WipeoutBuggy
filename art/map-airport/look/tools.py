@@ -89,6 +89,7 @@ class Coat:
                 k = (round(x, 3), round(y, 3), round(up, 3)); i = s.at.get(k)
                 if i is None: i = s.at[k] = len(s.v); s.v.append((x, y, s.land.z(x, y) + s.lift + up)); s.n.append(s.land.normal(x, y))
                 if not ids or ids[-1] != i: ids.append(i)
+            while len(ids) > 1 and ids[0] == ids[-1]: ids.pop()                               # two corners in one place, first and last
             if len(set(ids)) < 3 or len(set(ids)) != len(ids): continue
             s.f.append(ids); s.c.append([np.clip(rgb(col(*s.v[i][:2]) if callable(col) else col) * (1 + tone), 0, 1) for i in ids])
 
