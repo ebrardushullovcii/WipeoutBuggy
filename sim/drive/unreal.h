@@ -30,6 +30,7 @@ constexpr double RAD = 3.14159265358979 / 180;
 
 struct FRotator;
 struct FVector {
+    bool IsZero() const { return X == 0 && Y == 0 && Z == 0; }
 	double X = 0, Y = 0, Z = 0;
 	FVector() {} FVector(double x, double y, double z) : X(x), Y(y), Z(z) {}
 	FVector operator+(const FVector& b) const { return {X + b.X, Y + b.Y, Z + b.Z}; }

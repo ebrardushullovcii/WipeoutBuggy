@@ -13,6 +13,7 @@
 #include "BuggyPawn.h"
 #include "CarEffects.h"
 #include "CarModels.h"
+#include "CarStart.h"
 #include "DamFinale.h"
 #include "BuggyTuning.h"
 #include "Engine/GameInstance.h"
@@ -122,7 +123,7 @@ void ARoundGame::TakeCar()
 	// New, today's at about two thirds of its upgrades, or everything. With the menus, the middle one is what the garage has.
 	const int32 Stage = Panel && bSetup ? Panel->PickedCar() : CarStage;
 	const bool bGarage = bSetup && Stage == 1;
-	CarInfo = D.Car(Car, bGarage ? Setup.Levels : FCarModel::Levels(Stage));
+	CarInfo = D.Car(Car, bGarage ? FCarStart::Levels(Setup.Levels) : FCarModel::Levels(Stage));
 	if (bSetup)
 	{
 		const FDataRow& Bonus = D.Table("drivers").Get(Acting);

@@ -55,6 +55,8 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 **New: the whale drop is far too strong.** It's insanely big and beats everything in one hit, so its size and damage come down. She should jump from one whirlpool to the other, hit where she lands and be gone at once, and never get in the way of the car. That's built and waits for a try in the game. Her numbers are agents' choices, all in [weapon-strength.md](weapon-strength.md).
 
+**New: brand new cars are much weaker** (24 December). They drove too well, so there was too much control and nothing left to buy. A car without upgrades should be clearly worse, not just a bit, and from 50 to 60% of its upgrades on it already feels nice and stays as it is. Most garage points go into the cars, so every upgrade has to be felt. The numbers are agents' choices, all in [car-upgrades.md](car-upgrades.md), and can be changed in F1.
+
 **New: less clutter around the car.** While driving, weapons like the ducks were too much to look at. They should be much smaller, and circle higher above the car instead of standing on the ground. Big shows belong to very late in a round. That's built and waits for a try in the game. The numbers are agents' choices, all in [calm-view.md](calm-view.md).
 
 **Mini evolutions** can go in as soon as agents like them. The owner gives feedback once they're in the game. The same goes for small upgrades: build them, don't wait.
