@@ -4,7 +4,7 @@
 
 A sunny holiday lake whose plug somebody has pulled. Turquoise water races out between grass and golden trees, takes the bathing beach along with it, and ends in a harbour with a cruise ship. Everything here dresses the plain race in **../race-drain.blend**. The finished pieces are in **drain-look.blend**. Open it in Blender 5.3.1.
 
-[Start](../renders/look-start.jpg) · [The weir](../renders/look-weir.jpg) · [In the running game](../renders/look-in-the-game.jpg), where the car is only black and the colours are too strong because a cloud machine took the pictures
+[Start](../renders/look-start.jpg) · [The weir](../renders/look-weir.jpg) · [The quay](../renders/look-quay.jpg), also [in the running game](../renders/look-quay-in-the-game.jpg) · [In the running game](../renders/look-in-the-game.jpg), where the car is only black and the colours are too strong because a cloud machine took the pictures
 
 ## What's there
 
@@ -13,6 +13,8 @@ A sunny holiday lake whose plug somebody has pulled. Turquoise water races out b
 - **The first finish** is a banner on rubber ducks, so it's no wonder it floats away.
 - **Carpool Lane** is an old motorway with a gantry over it. **Express Shipping** goes over the lids of containers.
 - **Drowned houses,** a gift shop, a fish ladder that's out of order, and beavers with score cards as the jury.
+- **The sky** is a windy autumn day: gold at the horizon, blue above, and 22 clouds that the wind has torn to pieces. They hang more than 500 m outside the road, low enough for the camera, and stand still.
+- **The quay** has rock faces on its steep edges.
 - **The ship** has 0 DAYS SINCE WE SANK on its funnel, people in deck chairs who don't mind, and the ships before it beside it: UNSINKABLE 5 and 6.
 
 The Gift Shop, the Boat House, the Fish Ladder, the gauges, the plug, the spouts and the toys come from the dam's map, and the plants from **../../plants-dam**.
@@ -39,6 +41,12 @@ Cars still drive on the road underneath. The wheels sink in by a few centimetres
 
 The three objects called `WHIRL …` hang in the collection of moving things, after the loads and the finish. `DrainFlood.cpp` sends everything after the finish round the drain. The funnel is slanted, so the game looks up the water's height all round once and the toys follow it. A test measured them every four seconds for a whole race: they always sat 0.1 to 0.6 m above the ground of the funnel, where the water is.
 
+## The sky and the rock faces
+
+- **`sky.py`** heaps up four clouds from balls and pulls shreds out of their backs. The colours of the sky are in `Game/Tools/races/DownTheDrain.json`. `haze_spares_sky` has to stay there: without it the haze paints the whole sky in one pale gray.
+- **`quay.py`** lays rock over every slope at the harbour that's too steep for paint. The ground only has one point every 2 m, so a colour on a wall 17 m high gets drawn out into a block. The rock follows the ground, stands out 40 cm at most and stops no car. It stays off the edge of the road.
+- The F1 page "Down the Drain: the sky" switches both off and on, and changes the gold and the haze.
+
 ## Is it light enough?
 
 4,343 placed pieces, 3,419 of them plants, from 356 pieces and 23 kinds of plants. The game draws them in 77 batches.
@@ -61,6 +69,7 @@ If the plants cost too much, set `"shadow": false` for them in the race's settin
 - **The roofs in the flood stand still.** In the plan they float past as moving ramps.
 - The floating finish still slides over dry land after jump 3.
 - Behind the second half of the race the land is empty hills, further away than you usually look.
+- The clouds don't drift.
 - The ship's deck is big and rather empty between the finish and the sea.
 
 ## Build it again

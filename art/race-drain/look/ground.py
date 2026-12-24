@@ -12,7 +12,7 @@ def paint(x,y,z,slope,hollow,shade):
  c=paints(STRAW,(GOLDEN,.8*ease(0,1.2,-hollow+.4*A+.25*fine)),(OLIVE,.65*ease(.0,1.1,-A+.3*fine)),(MOSS,.9*ease(.1,.7,.8*shade+.55*hollow+.22*A+.12*C)),(EMERALD,.6*ease(.6,1.2,shade+.6*hollow+.15*fine)),(BRACKEN,.7*ease(1.0,1.7,.8*C+.7*B+.3*A)*ease(.5,.2,slope)))
  st=lambda q,k:np.copyto(c,c+np.clip(k,0,1)[...,None]*(rgb(q)-c))
  st(SAND_,sea*ease(26,9,z+2*B));st(SHELL,.7*sea*ease(.5,1.4,C+.5*B)*ease(20,7,z));st('c9b06a',.55*sea*ease(8,20,z+3*B))
- r=ease(.5,.78,slope+.10*C+.05*D);band=.5+.5*np.sin(z*2.3+1.6*C+.8*B);st(ROCK,r);st(ROCK2,r*.8*ease(.55,.9,band));st(WETROCK,r*.6*ease(.35,.1,band));st(MOSS,.45*r*ease(.6,1.3,B+.4*C))
+ r=ease(.5,.78,slope+.10*C+.05*D);band=.5+.5*np.sin(z*2.3+1.6*C+.8*B);st(ROCK,r);r*=1-.9*sea;st(ROCK2,r*.8*ease(.55,.9,band));st(WETROCK,r*.6*ease(.35,.1,band));st(MOSS,.45*r*ease(.6,1.3,B+.4*C))                      # the harbour's walls are too steep for bands and moss, see quay.py
  bank=np.where(wet,ease(7.5,1.,e+1.6*C)*ease(3.2,.6,z-h+.4*C),0)*(1-sea*.4);st(MUD,.8*bank);st('4f9a6a',.6*bank*ease(.2,1.,B+.5*C));st('55706a',.9*np.where(wet,ease(1.2,.15,z-h+.25*C)*ease(9,4,e),0))
  dry=np.where(~wet&(S<R.L),1,0);st('c9a268',.85*dry*ease(5.5,1.5,e+1.1*C)*ease(3,1,abs(z-h)))
  X0,Y0,rad=R.DRAIN;q=np.hypot(x-X0,y-Y0);ins=ease(rad-14,rad-16,q);st('6f8c90',ins)
