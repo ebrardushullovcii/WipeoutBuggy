@@ -464,8 +464,8 @@ void ASpeedTest::SetupScene(const FSceneInfo& Scene)
 	Round->Loot()->Clear();
 	Round->Loot()->Decide = [](const TArray<FOffer>&) { return 0; };
 
-	// Skip to a late wave (14 on Dam avoids the Wave 15 finale cutscene while opening all four roads and dry sites).
-	const int32 TargetWave = Scene.Like == "dam_wave" ? 14 : Scene.Like == "redwater_wave" ? 14 : 15;
+	// Skip to a late wave (the one before the last two on Dam avoids the finale cutscene while opening all four roads and dry sites).
+	const int32 TargetWave = Scene.Like == "dam_wave" || Scene.Like == "redwater_wave" ? Round->WaveCount() - (Round->WaveCount() > 15 ? 2 : 1) : Round->WaveCount();
 	Round->SkipTo(FMath::Min(TargetWave, Round->WaveCount()));
 	Round->StartWave();
 	Round->SkipQueue();

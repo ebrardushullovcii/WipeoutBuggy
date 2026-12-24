@@ -1,54 +1,99 @@
 Name,Mode,Wave,RoadsOpen,HealthMultiplier,DamageMultiplier,XpMultiplier,MapChests,StartingWeaponLevel,Theme
-N01,Normal,1,1,0.433,0.433,0.4,1,0,Warm-up on one road
-N02,Normal,2,1,0.52,0.433,0.4,1,0,More of the same
-N03,Normal,3,1,0.945,0.65,0.5,1,0,First tower breakers
-N04,Normal,4,2,1.473,0.867,0.667,1,0,A second road opens
-N05,Normal,5,2,2.6,1.37,1.053,1,0,First kite surfers
-N06,Normal,6,2,3.06,1.43,0.928,1,0,First car hunters
-N07,Normal,7,3,3.58,1.49,0.996,2,0,Crowd carriers and the first chain
-N08,Normal,8,3,4.16,1.56,1.042,1,0,Halfway boss
-N09,Normal,9,3,5.255,1.467,0.861,1,0,Air raid
-N10,Normal,10,3,5.616,1.436,0.881,0,0,A big easy crowd
-N11,Normal,11,4,7.962,1.584,1.103,1,0,Goose stampede
-N12,Normal,12,4,12.6,1.966,1.288,1,0,Everything bounces off
-N13,Normal,13,4,9.18,1.606,1.109,1,0,Another easy crowd
-N14,Normal,14,4,27.3,2.223,0.887,1,0,Everything at once
-N15,Normal,15,4,36.741,2.08,0.84,2,0,Final boss
-P01,Playtest,1,1,0.333,0.333,0.4,2,0,One road and one tower
-P02,Playtest,2,1,0.567,0.3,0.4,2,0,Bigger groups
-P03,Playtest,3,2,3,0.45,0.5,3,0,A second road opens
-P04,Playtest,4,3,9,0.75,1,4,0,A third road opens
-P05,Playtest,5,4,12.5,0.7,1,4,0,All four roads and a last rush for the tank
-R01,Redwater,1,1,0.513,0.433,0.4,1,0,Warm-up on the salt flats
-R02,Redwater,2,1,0.617,0.433,0.4,1,0,More of the same
-R03,Redwater,3,1,1.115,0.65,0.5,1,0,A windy day. The first kites already
-R04,Redwater,4,2,1.733,0.9,0.667,1,0,A second road and the first tower breakers
-R05,Redwater,5,2,3.07,1.4,1.098,1,0,First kite surfers
-R06,Redwater,6,2,3.6,1.46,0.936,1,0,First car hunters
-R07,Redwater,7,3,4.24,1.52,1.013,2,0,Crowd carriers and the first chain
-R08,Redwater,8,3,4.88,1.6,1.081,1,0,Halfway boss
-R09,Redwater,9,3,5.661,1.503,0.662,1,0,Goose stampede
-R10,Redwater,10,3,6.616,1.47,0.902,0,0,A big easy crowd
-R11,Redwater,11,4,11.351,1.944,0.796,1,0,Everything bounces off
-R12,Redwater,12,4,13.668,1.674,1.777,1,0,Air raid
-R13,Redwater,13,4,10.812,1.64,0.928,1,0,Another easy crowd
-R14,Redwater,14,4,30.422,2.28,0.854,1,0,Everything at once
-R15,Redwater,15,4,38.63,2.08,0.765,2,0,Final boss
-D01,Dam,1,1,0.363,0.45,0.4,1,0,The lake is still full. One road along the shore
-D02,Dam,2,1,0.437,0.45,0.4,1,0,More of the same and the first breaker
-D03,Dam,3,1,0.785,0.69,0.5,1,0,Kites over the lake
-D04,Dam,4,2,1.213,0.947,0.667,1,0,The water drops. A second road opens
-D05,Dam,5,2,1.819,1.302,1.434,1,0,First kite surfers
-D06,Dam,6,2,2.15,1.355,0.993,1,0,First car hunters
-D07,Dam,7,3,2.499,1.408,1.163,2,0,Crowd carriers and the first chain
-D08,Dam,8,3,2.941,1.478,1.074,2,0,Halfway boss
-D09,Dam,9,3,3.998,1.663,0.63,1,0,Everything bounces off
-D10,Dam,10,3,3.917,1.361,1.048,0,0,A big easy crowd
-D11,Dam,11,4,6.177,1.489,1.546,1,0,Air raid
-D12,Dam,12,4,8.8,1.647,1.322,1,0,Demolition crew
-D13,Dam,13,4,6.365,1.511,1.029,1,0,Another easy crowd
-D14,Dam,14,4,18.659,2.107,0.98,2,0,Everything at once
-D15,Dam,15,4,22.658,1.892,0.853,3,0,Final boss
+N01,Normal,1,1,0.433,0.216,1.53,1,0,Warm-up on one road
+N02,Normal,2,1,0.433,0.216,1.53,0,0,They brought friends
+N03,Normal,3,1,0.4745,0.216,1.74,0,0,More of the same
+N04,Normal,4,1,0.52,0.216,1.74,1,0,Word gets around
+N05,Normal,5,1,0.6576,0.2902,1.85,0,0,First tower breakers
+N06,Normal,6,1,0.8316,0.39,1.85,1,0,More of everybody
+N07,Normal,7,2,0.9286,0.5035,1.85,0,0,A second road opens
+N08,Normal,8,2,1.037,0.65,1.85,1,0,Busy roads
+N09,Normal,9,2,1.374,0.8683,1.70,0,0,First kite surfers
+N10,Normal,10,2,1.82,1.16,1.70,1,0,"Same wind, more people"
+N11,Normal,11,2,2.383,1.288,0.89,0,0,First car hunters
+N12,Normal,12,2,3.12,1.43,0.89,1,0,The hunters know your car now
+N13,Normal,13,3,3.342,1.46,1.19,0,0,Crowd carriers and the first chain
+N14,Normal,14,3,3.58,1.49,1.19,1,0,Nobody wants to miss this
+N15,Normal,15,3,3.859,1.525,0.97,1,0,The calm before the boss
+N16,Normal,16,3,4.16,1.56,0.97,0,0,Halfway boss
+N17,Normal,17,3,4.751,1.514,0.70,1,0,Air raid
+N18,Normal,18,3,5.426,1.47,0.70,1,0,It doesn't stop
+N19,Normal,19,4,5.662,1.455,0.62,1,0,A big easy crowd
+N20,Normal,20,4,5.908,1.44,0.62,1,0,An even bigger easy crowd
+N21,Normal,21,4,7.498,1.508,0.45,1,0,Goose stampede
+N22,Normal,22,4,9.515,1.58,0.45,1,0,No break for you
+N23,Normal,23,4,13.5,1.764,0.27,1,0,Everything bounces off
+N24,Normal,24,4,19.15,1.97,0.27,1,0,And they brought cousins
+N25,Normal,25,4,17.03,1.781,0.14,1,0,Another easy crowd
+N26,Normal,26,4,15.15,1.61,0.14,1,0,You can't see the end of the line
+N27,Normal,27,4,27.38,1.891,0.12,1,0,Everything at once
+N28,Normal,28,4,49.48,2.22,0.12,1,0,"Everything at once, again"
+N29,Normal,29,4,56.36,2.149,0.12,2,0,Nobody stayed at home
+N30,Normal,30,4,64.2,2.08,0.12,2,0,Final boss
+P01,Playtest,1,1,0.2,0.333,0.4,2,0,One road and one tower
+P02,Playtest,2,1,0.34,0.3,0.4,2,0,Bigger groups
+P03,Playtest,3,2,0.75,0.45,0.5,3,0,A second road opens
+P04,Playtest,4,3,2.25,0.75,1,4,0,A third road opens
+P05,Playtest,5,4,3.12,0.7,1,4,0,All four roads and a last rush for the tank
+R01,Redwater,1,1,0.513,0.216,1.73,1,0,Warm-up on the salt flats
+R02,Redwater,2,1,0.513,0.216,1.73,0,0,They brought friends
+R03,Redwater,3,1,0.5626,0.216,1.87,0,0,More of the same
+R04,Redwater,4,1,0.617,0.216,1.87,1,0,Word gets around
+R05,Redwater,5,1,0.8294,0.2902,2.41,0,0,A windy day. The first kites already
+R06,Redwater,6,1,1.115,0.39,2.41,1,0,More of everybody
+R07,Redwater,7,2,1.243,0.5131,2.40,0,0,A second road and the first tower breakers
+R08,Redwater,8,2,1.386,0.675,2.40,1,0,Busy roads
+R09,Redwater,9,2,1.726,0.8962,1.79,0,0,First kite surfers
+R10,Redwater,10,2,2.149,1.19,1.79,1,0,"Same wind, more people"
+R11,Redwater,11,2,2.808,1.318,0.98,0,0,First car hunters
+R12,Redwater,12,2,3.67,1.46,0.98,1,0,The hunters know your car now
+R13,Redwater,13,3,3.945,1.49,1.34,0,0,Crowd carriers and the first chain
+R14,Redwater,14,3,4.24,1.52,1.34,1,0,Nobody wants to miss this
+R15,Redwater,15,3,4.549,1.559,1.18,1,0,The calm before the boss
+R16,Redwater,16,3,4.88,1.6,1.18,0,0,Halfway boss
+R17,Redwater,17,3,5.341,1.549,0.76,1,0,Goose stampede
+R18,Redwater,18,3,5.845,1.5,0.76,1,0,It doesn't stop
+R19,Redwater,19,4,6.378,1.485,0.77,1,0,A big easy crowd
+R20,Redwater,20,4,6.96,1.47,0.77,1,0,An even bigger easy crowd
+R21,Redwater,21,4,9.715,1.689,0.63,1,0,Everything bounces off
+R22,Redwater,22,4,13.56,1.94,0.63,1,0,No break for you
+R23,Redwater,23,4,16.79,1.8,0.39,1,0,Air raid
+R24,Redwater,24,4,20.78,1.67,0.39,1,0,And they brought cousins
+R25,Redwater,25,4,19.25,1.655,0.18,1,0,Another easy crowd
+R26,Redwater,26,4,17.84,1.64,0.18,1,0,You can't see the end of the line
+R27,Redwater,27,4,31.36,1.934,0.16,1,0,Everything at once
+R28,Redwater,28,4,55.14,2.28,0.16,1,0,"Everything at once, again"
+R29,Redwater,29,4,61.01,2.178,0.17,2,0,Nobody stayed at home
+R30,Redwater,30,4,67.51,2.08,0.17,2,0,Final boss
+D01,Dam,1,1,0.363,0.225,1.05,1,0,The lake is still full. One road along the shore
+D02,Dam,2,1,0.363,0.225,1.05,0,0,They brought friends
+D03,Dam,3,1,0.3983,0.225,1.19,0,0,More of the same and the first breaker
+D04,Dam,4,1,0.437,0.225,1.19,1,0,Word gets around
+D05,Dam,5,1,0.5857,0.3052,1.63,0,0,Kites over the lake
+D06,Dam,6,1,0.785,0.414,1.63,1,0,More of everybody
+D07,Dam,7,2,0.8728,0.5422,1.47,0,0,The water drops. A second road opens
+D08,Dam,8,2,0.9704,0.71,1.47,1,0,Busy roads
+D09,Dam,9,2,1.111,0.8877,1.40,0,0,First kite surfers
+D10,Dam,10,2,1.273,1.11,1.40,1,0,"Same wind, more people"
+D11,Dam,11,2,1.67,1.224,0.75,0,0,First car hunters
+D12,Dam,12,2,2.192,1.35,0.75,1,0,The hunters know your car now
+D13,Dam,13,3,2.34,1.38,1.08,0,0,Crowd carriers and the first chain
+D14,Dam,14,3,2.499,1.41,1.08,1,0,Nobody wants to miss this
+D15,Dam,15,3,2.711,1.445,0.82,1,0,The calm before the boss
+D16,Dam,16,3,2.941,1.48,0.82,0,0,Halfway boss
+D17,Dam,17,3,3.484,1.567,0.54,1,0,Everything bounces off
+D18,Dam,18,3,4.128,1.66,0.54,1,0,It doesn't stop
+D19,Dam,19,4,4.124,1.503,0.50,1,0,A big easy crowd
+D20,Dam,20,4,4.121,1.36,0.50,1,0,An even bigger easy crowd
+D21,Dam,21,4,5.516,1.424,0.35,1,0,Air raid
+D22,Dam,22,4,7.382,1.49,0.35,1,0,No break for you
+D23,Dam,23,4,9.938,1.568,0.22,1,0,Demolition crew
+D24,Dam,24,4,13.38,1.65,0.22,1,0,And they brought cousins
+D25,Dam,25,4,11.85,1.578,0.12,1,0,Another easy crowd
+D26,Dam,26,4,10.5,1.51,0.12,1,0,You can't see the end of the line
+D27,Dam,27,4,18.84,1.785,0.11,1,0,Everything at once
+D28,Dam,28,4,33.82,2.11,0.11,1,0,"Everything at once, again"
+D29,Dam,29,4,36.59,1.997,0.12,2,0,Nobody stayed at home
+D30,Dam,30,4,39.59,1.89,0.12,2,0,Final boss
 S01,Ship,1,1,0.433,0.216,1.53,1,0,All aboard. One gangway
 S02,Ship,2,1,0.433,0.216,1.53,0,0,Even more without a ticket
 S03,Ship,3,1,0.4745,0.216,1.74,0,0,More passengers without a ticket

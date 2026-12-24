@@ -1,5 +1,6 @@
 // Sublet, the hermit crab and estate agent. The only tower that leaves its square: he walks to the enemies, hits them, and goes home when nobody is left. Follows docs/new-towers.md.
 #include "SubletAct.h"
+#include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
 #include "RoundGame.h"
@@ -39,6 +40,8 @@ namespace
 	const FName Struts[] = { "M3_Strut_FL", "M3_Strut_FR", "M3_Strut_BL", "M3_Strut_BR" };
 	const FName Bodies[] = { "Flatmate_Teapot", "Flatmate_Boot", "Flatmate_Bucket" }, Seats[] = { "M5_Mate_Teapot", "M5_Mate_Boot", "M5_Mate_Bucket" };
 	const TCHAR* const MoveNames[] = { TEXT("slam"), TEXT("sit"), TEXT("rise"), TEXT("settle"), TEXT("throw_pot_L"), TEXT("throw_pot_R"), TEXT("check_in"), TEXT("ship"), TEXT("knocked_out"), TEXT("revive") };
+	/** What each of them sounds like. The rest is only heard when he hits something. */
+	const FName MoveSounds[] = { NAME_None, NAME_None, "SubletRise", "SubletSettles", NAME_None, NAME_None, "SubletHotel", "SubletTape", "SubletOut", "SubletBack" };
 
 	constexpr int32 ShipCrowd = 6, HotelCrowd = 4;
 	constexpr float MatePace = 13.f, MateEvery = 1.5f;
@@ -82,7 +85,7 @@ public:
 		// He stays in the last pose until somebody repairs him, and gets up from there on his legs. If that was at home, he sits down by himself.
 		if (bOut) Play(For("knocked_out"));
 		else { StopMove(For("knocked_out")); Play(For("revive"), 1.f, 0.f); Loop(For("idle")); LoopPace = 1.f; bAway = true; T.SetBlock(0.f); StandsUntil = Now() + Rises; }
-		R.Noise(bOut ? "SubletOut" : "SubletVoice", T.GetActorLocation());
+		R.Noise(bOut ? "SubletOut" : "SubletBack", T.GetActorLocation());
 		if (!bOut) return;
 		if (Ship >= 0.f) { Ship = -1.f; StopMove("ship"); }
 		CheckOut(true);
@@ -325,9 +328,11 @@ private:
 	void Try()
 	{
 		StopMove(For("knocked_out"));
-		const FName Name = For(MoveNames[FMath::Clamp(FSublet::Move, 0, (int32)UE_ARRAY_COUNT(MoveNames) - 1)]);
+		const int32 I = FMath::Clamp(FSublet::Move, 0, (int32)UE_ARRAY_COUNT(MoveNames) - 1);
+		const FName Name = For(MoveNames[I]);
 		StandsUntil = Now() + 3.0;
-		Play(Name, 1.f, FSublet::Move == 9 ? 0.f : 0.12f);
+		Play(Name, 1.f, I == 9 ? 0.f : 0.12f);
+		if (!MoveSounds[I].IsNone()) R.Noise(MoveSounds[I], T.GetActorLocation());
 	}
 
 	/** Close to the tank, close to him, and best of all many at once. Two of him don't go for the same crowd. */
@@ -381,6 +386,7 @@ private:
 		T.SetBlock(Blocks());
 		R.LinkTowers();
 		Play(For("settle")); Loop(For("home")); LoopPace = 1.f;
+		R.Noise("SubletSettles", At);
 	}
 
 	void Walk(float Dt, float Stops, float Speed, bool bHomeward)
@@ -416,8 +422,17 @@ private:
 		const bool bFollows = Now() < FollowUntil, bRuns = !bFollows && Speed > RunsFrom * 100.f;
 		if (Lives == Van) { Loop(bFollows ? "follow_drive" : "drive"); LoopPace = Speed / 100.f / DriveFits; }
 		else { Loop(For(bFollows ? "follow" : bRuns ? "run" : "walk")); LoopPace = Speed / 100.f / (bRuns ? RunFits : WalkFits); }
-		if (T.Every("step", FMath::Clamp(300.f / FMath::Max(Speed, 1.f), 0.12f, 0.6f))) R.Noise("SubletStep", At);
+		if (Lives == Van) Hum();
+		else if (T.Every("step", FMath::Clamp(300.f / FMath::Max(Speed, 1.f), 0.12f, 0.6f))) R.Noise("SubletStep", At);
 		Moved();
+	}
+
+	/** The camper van can be heard for as long as it drives. */
+	void Hum()
+	{
+		if (!R.Arms() || !R.Car()) return;
+		float& Level = R.Arms()->Loops.FindOrAdd("sublet_drive_loop");
+		Level = FMath::Max(Level, FMath::Clamp(1.2f - float(FVector::Dist(At, R.Car()->GetActorLocation())) / 7500.f, 0.f, 1.f));
 	}
 
 	void Waits() { Loop(For("idle")); LoopPace = 1.f; }
@@ -448,6 +463,7 @@ private:
 		const FVector P(Hit.X, Hit.Y, Floor(Hit, float(T.GetActorLocation().Z)));
 		R.Fx()->Ring(P, Wide, T.Stat("BurnShare") > 0.f ? Coal : Mint, 0.35f); R.Fx()->Foam(P + FVector(0, 0, 60), 1.f);
 		R.Noise(bSits ? "SubletSits" : "SubletSlam", P);
+		if (T.Stat("BurnShare") > 0.f) R.Noise("SubletBurnt", P);
 	}
 
 	void ThrowPot(float Harder)

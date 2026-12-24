@@ -39,7 +39,7 @@ namespace RoundPage
 		P.Choice(TEXT("Drop them in ahead of you (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("1"), TEXT("3"), TEXT("10"), TEXT("50"), TEXT("300") }; }, [] { return Many; }, [](int32 I) { Many = I; })
 			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Chosen()); });
 		P.Action(TEXT("Send all surfers home"), [G] { if (ARoundGame* R = G()) R->Crowd()->Clear(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the island"), R && R->Crowd() ? R->Crowd()->Alive() : 0); });
-		P.Choice(TEXT("Waves, from the next round on"), "WaveList", [] { return TArray<FString>{ TEXT("5, the short test"), TEXT("15, all enemies") }; }, [] { return ARoundGame::Mode == "Normal" ? 1 : 0; }, [](int32 I) { ARoundGame::Mode = I ? "Normal" : "Playtest"; });
+		P.Choice(TEXT("Waves, from the next round on"), "WaveList", [] { return TArray<FString>{ TEXT("5, the short test"), TEXT("30, all enemies") }; }, [] { return ARoundGame::Mode == "Normal" ? 1 : 0; }, [](int32 I) { ARoundGame::Mode = I ? "Normal" : "Playtest"; });
 		P.Number(TEXT("Kinds of towers, from the next round on"), TEXT(""), "TowerKinds", 1, 1, 9, 0, [] { return ARoundGame::KindsInPlay; }, [](double V) { ARoundGame::KindsInPlay = FMath::RoundToInt(V); }).Starts(4);
 		P.Choice(TEXT("Tower"), NAME_None, [] { TArray<FString> L; for (const FName N : Types()) L.Add(FGameData::Get().Tower(N)->DisplayName); return L; }, [] { return Tower; }, [](int32 I) { Tower = I; });
 		P.Choice(TEXT("Main path"), NAME_None, [] { const FTowerInfo* I = FGameData::Get().Tower(Picked()); return I ? TArray<FString>{ I->Paths[0].ToString(), I->Paths[1].ToString() } : TArray<FString>{}; }, [] { return Main; }, [](int32 I) { Main = I; });

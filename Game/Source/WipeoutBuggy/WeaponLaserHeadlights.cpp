@@ -190,7 +190,7 @@ private:
 	static FVector2f Flat(const FVector& P) { return FVector2f(P.X, P.Y); }
 	static bool Aims(const FShot& W) { return W.L->Level >= 5; }
 	/** A thin beam at first. It burns the same width at every size, and that is about as wide as a surfer. */
-	static float Thin(const FShot& W) { return FMath::Lerp(0.5f, 1.f, FMath::Min(W.Look, 1.f)); }
+	static float Thin(const FShot& W) { return FMath::Lerp(0.5f, 1.f, FMath::Min(W.Look, 1.f)) * FMath::Min(FWeaponShow::Part(0.45f), 1.f); }
 	/** It stays on between two hits. */
 	bool Shining() const { return !Rays.IsEmpty() && Set.L && Now() - Lit < Set.L->Interval * 1.2f; }
 

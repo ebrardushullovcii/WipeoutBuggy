@@ -99,6 +99,11 @@ public:
 	bool IsRaceOpen(FName Map) const;
 	static int32 StarsForRace();
 	static inline int32 RaceStars = 0;
+	/** Whether the race to this map can be driven right now. Once it can, it always can: before and after the map is open, as often as you like. A race without a Race row in data/unlocks.csv is always open. */
+	bool CanRace(FName Map) const;
+	/** From the F1 menu: every race is open from the start. */
+	static inline bool bAllRaces = false;
+	bool HasWonRace(FName Race) const { return RacesWon.Contains(Race); }
 	/** How many are still missing. */
 	int32 StarsToRace(FName Map) const;
 	/** The map where that race starts. */
@@ -124,6 +129,7 @@ public:
 	/** The first time with this super weapon or merged tower. Pays at once and says how much, or 0 when it isn't the first time. */
 	int32 GiveSticker(FName What);
 	int32 Stickers() const { return Album.Num(); }
+	bool HasSticker(FName What) const { return Album.Contains(What); }
 	/** Reads a round that is over, or that the player leaves. */
 	static FRoundResult Read(const ARoundGame& Round, FName Map);
 

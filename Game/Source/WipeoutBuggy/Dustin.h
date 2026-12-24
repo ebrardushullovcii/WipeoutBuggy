@@ -37,6 +37,8 @@ public:
 
 	// ---- for the F1 menu
 	static inline bool bOn = true, bArrow = true;
+	/** F1: on the car he stays below the line of sight to the road. */
+	static inline bool bLow = true;
 	/** 25 m in front of the car, right now. */
 	void PutAhead(ARoundGame& Game);
 	/** Where he would come by himself, right now. */
@@ -73,6 +75,8 @@ private:
 	/** The end of his hose. */
 	FVector Hose(const ARoundGame& Game) const;
 	float Swollen() const;
+	/** How big he is on the roof. More: so much bigger than usual for a moment. He gets as fat as he likes, but never so tall that he hides the road ahead. */
+	FVector OnRoof(const ARoundGame& Game, float More = 1.f) const;
 
 	EState State = EState::Away;
 	float Age = 0.f, Left = 0.f, Yaw = 0.f;
@@ -88,6 +92,8 @@ private:
 	float FlowAge = 0.f, Got = 0.f, Bump = 0.f, SoundRest = 0.f;
 	int32 FlowStart = 1, Visits = 0, Shown = 0;
 	float LastGot = 0.f;
+	/** How big he was when he took off from the car. */
+	FVector FlewAt = FVector::OneVector;
 	FRandomStream Dice;
 	FPropMemo Memo;
 };
