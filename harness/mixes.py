@@ -15,7 +15,7 @@ from pathlib import Path
 import scenario
 
 HERE = Path(__file__).resolve().parent
-TASK = ("group", "n", "map", "difficulty", "seed", "mix")
+TASK = ("group", "n", "map", "difficulty", "waves", "seed", "mix")
 MAPS, LEVELS = ("Coast", "Redwater", "Dam"), ("Easy", "Medium", "Hard")
 # The simple simulation doesn't know the six newest towers. Only the exact stage can try those.
 UNKNOWN = ("MaxVolume", "UrchinNursery", "HermitCrab", "ShirtCannon", "Signpost", "Bank")
@@ -55,6 +55,7 @@ class Things:
         at = {h: i for i, h in enumerate(s[0])}
         self.merges = [(r[0], r[at["Weapon1"]], r[at["Weapon2"]], [e for e in (r[at["EffectNeeded"]], r[at["Effect2"]]) if e != "None"], r[at["Ready"]] == "True") for r in s[1:]]
         self.effects = t.names("effects")
+        self.waves = sum(r[col("wave_scaling", "Mode")] == "Normal" for r in t.get("wave_scaling")[1:])
         self.keys = {x: {e for m in self.merges if x in m[1:3] for e in m[3]} for x in self.weapons}
 
 
@@ -156,7 +157,7 @@ def line_up(th, only=None, level=None):
         else:
             where = [(m, "Medium") for m in MAPS] + [(dice.choice(MAPS), "Hard")]
         for i, (m, l) in enumerate(where):
-            yield {"group": g, "n": "+".join(n) if g in of else n, "map": m, "difficulty": l, "seed": int(hashlib.md5(f"{g} {n} {turn} {m} {l}".encode()).hexdigest()[:7], 16) + 1, "mix": mix(g, n, th)}
+            yield {"group": g, "n": "+".join(n) if g in of else n, "map": m, "difficulty": l, "waves": th.waves, "seed": int(hashlib.md5(f"{g} {n} {turn} {m} {l}".encode()).hexdigest()[:7], 16) + 1, "mix": mix(g, n, th)}
 
 
 # Whoever stands next to the tower that is tried. All of them are ordinary ones that hit crowds.

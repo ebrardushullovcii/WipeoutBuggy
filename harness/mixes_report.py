@@ -109,16 +109,17 @@ def numbers(done, exact):
     return out
 
 
-PHASES = {"early": (1, 5), "middle": (6, 10), "late": (11, 15)}
+PHASES = ("early", "middle", "late")  # a third of all waves each
 
 
 def phases(done):
     """How much damage every kind did for what it cost, compared with all towers of the same round in the same waves. 1 is average, 2 is twice as much for the money."""
     out = {}
-    for name, (first, last) in PHASES.items():
+    for i, name in enumerate(PHASES):
         got, fair, seen = defaultdict(float), defaultdict(float), defaultdict(int)
         for r in done:
-            waves = (r.get("work") or [])[first - 1:last]
+            third = r.get("waves", 15) // 3
+            waves = (r.get("work") or [])[i * third:(i + 1) * third]
             total = defaultdict(lambda: [0, 0])
             for w in waves:
                 for k, (_, worth, damage) in w.items():
@@ -251,7 +252,7 @@ def show(folder, done, exact):
         (folder / "every.json").write_text(json.dumps(x, indent=1), encoding="utf-8")
         table("Every tower in the game's own code, Medium. Work: what one does beside three others, 1 is as much as they do", ["", "only this: won", "wave", "stood", "beside three: won", "wave", "work", "path a", "path b", "rounds"],
               [[k, f"{v['only']['won']:.0f}", v["only"]["wave"], v["only"]["stood"], f"{v['beside']['won']:.0f}", v["beside"]["wave"], v["work"], v["a"], v["b"], v["only"]["rounds"] + v["beside"]["rounds"]] for k, v in sorted(x.items(), key=lambda i: -i[1]["only"]["wave"] - i[1]["beside"]["wave"])])
-    price_table("Damage for its price in the game's own code, compared with the other towers in the same waves (early 1 to 5, middle 6 to 10, late 11 to 15). 1 is average", phases([r for r in exact if not r.get("broken")]))
+    price_table("Damage for its price in the game's own code, compared with the other towers in the same waves (first, second and last third of the round). 1 is average", phases([r for r in exact if not r.get("broken")]))
     exact_table(exact)
     if not done:
         print("Nothing has been played yet")
@@ -267,7 +268,7 @@ def show(folder, done, exact):
     size = lambda x: -(x["in mixes"] or {"points": 0})["points"]
     table("Towers: points out of 100 more or less than usual, with it in the mix. Work: what one of them does, 1 is average", ["", "points", "±", "rounds", "path a", "path b", "work", "alone Medium", "alone Hard"],
           [[k, *points(x["in mixes"]), points(x["a"])[0], points(x["b"])[0], x["work"], *(f"{x['alone'][l]['won']:.0f} of {x['alone'][l]['rounds']}" if l in x["alone"] else "-" for l in ("Medium", "Hard"))] for k, x in sorted(n["towers"].items(), key=lambda i: size(i[1]))])
-    price_table("Damage for its price, compared with the other towers in the same waves (early 1 to 5, middle 6 to 10, late 11 to 15). 1 is average", n["for their price"])
+    price_table("Damage for its price, compared with the other towers in the same waves (first, second and last third of the round). 1 is average", n["for their price"])
     for name, some in n["choices"].items():
         table(name, ["", "points", "±", "rounds"], [[k, *points(x)] for k, x in some.items()])
     pairs = sorted(n["pairs"].items(), key=lambda x: -x[1]["points"])

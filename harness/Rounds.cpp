@@ -286,7 +286,9 @@ namespace
 				NextBuy = T.Clock + 14.f - 6.f * T.Skill; if (Game->Phase == ERoundPhase::Ready) NoRoom.Reset();
 				for (int32 k = 0; k < 60; ++k)
 				{
-					const TArray<TObjectPtr<ATowerActor>>& All = Game->AllTowers(); const bool bLean = Game->Wave() + 1 < Lean; const int32 Goal = FMath::Min(PlanTowers, bLean ? 3 : int32(1 + (Game->Wave() + 1) * PlanPerWave)); int32 Path = 0, Cost = 0; ATowerActor* Up = nullptr;
+					const TArray<TObjectPtr<ATowerActor>>& All = Game->AllTowers();
+					// Every plan is made for 15 waves. With more of them, each one counts less.
+					const float Waves = (Game->Wave() + 1) * FMath::Min(1.f, 15.f / FMath::Max(Game->WaveCount(), 1)); const bool bLean = Waves < Lean; const int32 Goal = FMath::Min(PlanTowers, bLean ? 3 : int32(1 + Waves * PlanPerWave)); int32 Path = 0, Cost = 0; ATowerActor* Up = nullptr;
 					const bool bRandom = Order == TEXT("random"); if (All.Num() < Goal && (!bRandom || All.IsEmpty() || T.Dice.FRand() < 0.5f))
 					{
 						if (PlanSite == INDEX_NONE || Game->TowerAt(PlanSite)) { PlanType = Kind(); PlanSite = PlanType.IsNone() ? INDEX_NONE : Square(PlanType); if (PlanSite == INDEX_NONE && !PlanType.IsNone()) { NoRoom.Add(PlanType); continue; } }

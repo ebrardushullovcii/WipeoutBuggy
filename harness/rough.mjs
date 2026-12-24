@@ -149,7 +149,7 @@ class Player extends Brain {
     const P = this.P, random = P.order === 'random'; this.wave = g.wave;
     for (let i = 0; i < 60; i++) {
       for (const t of g.towers) { while (t.free) { const u = this.nextFree(g, t); t.free = 0; if (!u) break; t[u.p]++; g.stats.free++; g.fill(t); g.refreshTowers(); } if (t.ko) { const c = g.d.tower[t.type].BuildXp*g.R.RepairCostShare; if (g.xp >= c) { g.xp -= c; t.ko = false; t.hp = g.d.tower[t.type].Health; } } }
-      const lean = g.wave + 1 < (P.lean ?? 0), goal = Math.min(P.towers, lean ? 3 : Math.floor(1 + (g.wave + 1)*P.per_wave));
+      const wave = (g.wave + 1)*pace(g), lean = wave < (P.lean ?? 0), goal = Math.min(P.towers, lean ? 3 : Math.floor(1 + wave*P.per_wave));
       if (g.towers.length < goal && (!random || !g.towers.length || g.rand() < 0.5)) {
         if (!this.plot || g.towers.some(t => t.site === this.plot.site)) { const type = this.kind(g), site = type && this.site(g, type); this.plot = site ? {type, site} : null; }
         if (this.plot) { const c = g.d.tower[this.plot.type].BuildXp; if (g.xp < c) break; g.xp -= c; g.stats.spent += c; g.build(this.plot.type, this.plot.site); this.plot = null; continue; }
@@ -182,11 +182,13 @@ class Player extends Brain {
 }
 
 // ---------- rounds ----------
+// Every plan is made for 15 waves. With more of them, each one counts less.
+const pace = g => Math.min(1, 15/g.scaling.length);
 const d = load(), R1 = v => Math.round(v*10)/10, all0 = o => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, Math.round(v)]));
 function round(task) {
   const P = task.play.player, kinds = task.play.state.kinds, g = new Rough(d, {map: task.map, difficulty: task.difficulty, seed: task.seed, skill: P.skill, garage: 'new', roam: ROADS}); g.brain = new Player(g, P, kinds);
   const r = g.play(0); if (r.over) g.brain.count(g); const st = r.stats, all = st.car + st.tower || 1, held = [0, 0, 0, 0], earned = {}, by = {}, tower = {};
-  for (const [k, s] of Object.entries(g.sides ?? {})) { let n = 0, car = 0; const t = []; for (const [w, v] of s) { n += v; if (w === 'car' || w === 'ram') car += v; else if (w?.type) t.push(v); } if (Math.floor(k/10) < 8 || n < 40) continue; t.sort((a, b) => b - a); const a = (t[0] ?? 0)/n, b = (t[1] ?? 0)/n; held[0]++; held[1] += car/n >= 0.7; held[2] += a >= 0.7; held[3] += a < 0.7 && a + b >= 0.7; }
+  for (const [k, s] of Object.entries(g.sides ?? {})) { let n = 0, car = 0; const t = []; for (const [w, v] of s) { n += v; if (w === 'car' || w === 'ram') car += v; else if (w?.type) t.push(v); } if (Math.floor(k/10)*pace(g) < 8 || n < 40) continue; t.sort((a, b) => b - a); const a = (t[0] ?? 0)/n, b = (t[1] ?? 0)/n; held[0]++; held[1] += car/n >= 0.7; held[2] += a >= 0.7; held[3] += a < 0.7 && a + b >= 0.7; }
   for (const t of g.towers) { const e = earned[t.type] ??= [0, 0]; e[0]++; e[1] = Math.round(e[1] + t.earned); }
   for (const [k, v] of Object.entries(st.by)) (d.tower[k] || k === 'Other' ? tower : by)[k] = Math.round(v);
   const last = g.stood?.at(-1) ?? [0, 0, 0, 0, 0, 0, 0];
