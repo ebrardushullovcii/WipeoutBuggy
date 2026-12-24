@@ -90,6 +90,8 @@ def mix(group, n, th):
         m["wants"] = together(d, th)
     elif group == "average":
         m["kinds"] = kinds(th.ready, 4)
+        # Nobody who thinks a little builds five of those who only help the others.
+        m["at_most"] = {"Bank": 2, "MaxVolume": 2}
         m.update(towers=d.choice([20, 25, 30]), per_wave=d.choice([1.5, 2]), order=d.choice(["half", "good"]), cards="robot", split=d.choice(["more car", "both", "both", "more towers"]))
     elif group in ("random", "nonsense"):
         # random picks everything by chance, but builds beside roads. nonsense doesn't even do that.
@@ -120,7 +122,7 @@ def mix(group, n, th):
 def orders(m, seed):
     """The mix as the harness understands it."""
     s = SPLIT[m["split"]]
-    p = {"weapons": 4, "careless": 0, **{k: m[k] for k in ("skill", "towers", "full", "per_wave", "place", "next", "order", "cards", "hold_at", "hold_near", "wants", "paths")}, "spots": m.get("spots", {}), "lean": m.get("lean", 0), **({"second": m["second"]} if "second" in m else {}), **{k: s[k] for k in ("fight", "chests", "stars", "keep_away")}}
+    p = {"weapons": 4, "careless": 0, **{k: m[k] for k in ("skill", "towers", "full", "per_wave", "place", "next", "order", "cards", "hold_at", "hold_near", "wants", "paths")}, "spots": m.get("spots", {}), "at_most": m.get("at_most", {}), "lean": m.get("lean", 0), **({"second": m["second"]} if "second" in m else {}), **{k: s[k] for k in ("fight", "chests", "stars", "keep_away")}}
     p["towers"] = min(p["towers"], s.get("towers", 99))
     p["full"] = max(1, min(p["full"], (p["towers"] + 1) // 2 if m["order"] == "half" else p["towers"]))
     # Every round of a mix has its own small tastes, but no strong ones.

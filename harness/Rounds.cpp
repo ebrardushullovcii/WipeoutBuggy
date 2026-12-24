@@ -72,7 +72,7 @@ namespace
 		/** What a player who plans wants by the end: this many towers finished and the others half, and this many weapons with their mini evolution. 0 weapons: no plan at all, the robot decides. */
 		int32 PlanFull = 0, PlanWeapons = 0, PlanSite = INDEX_NONE, PlanTowers = 0; float PlanPerWave = 0, NextBuy = 0; FName PlanType; std::map<int32, std::array<int32, 6>> Stood;
 		/** How that player goes about it. The words are in docs/harness.md, "Who plays". */
-		FString Place = TEXT("robot"), Next = TEXT("even"), Order = TEXT("half"), Cards = TEXT("plan"), HoldAt, HoldNear; /** Where each kind goes: start, middle, end, or behind the ones that have another place. */ TMap<FName, FString> Spots; /** Before this wave: only three towers, and all XP into finishing one of them. */ int32 Lean = 0; /** The second tower of the round, for example the one that invests. */ FName Second; TArray<FName> Wants; /** Kinds that don't fit anywhere right now. */ TSet<FName> NoRoom; /** Where they walked, in squares of 6 m, for whoever plans with it. */ TMap<FIntPoint, float> SeenAt; int32 SeenSum = 0;
+		FString Place = TEXT("robot"), Next = TEXT("even"), Order = TEXT("half"), Cards = TEXT("plan"), HoldAt, HoldNear; /** Where each kind goes: start, middle, end, or behind the ones that have another place. */ TMap<FName, FString> Spots; /** At most so many of a kind. */ TMap<FName, int32> AtMost; /** Before this wave: only three towers, and all XP into finishing one of them. */ int32 Lean = 0; /** The second tower of the round, for example the one that invests. */ FName Second; TArray<FName> Wants; /** Kinds that don't fit anywhere right now. */ TSet<FName> NoRoom; /** Where they walked, in squares of 6 m, for whoever plans with it. */ TMap<FIntPoint, float> SeenAt; int32 SeenSum = 0;
 		/** Who beat how many, by wave and road. Towers by their number from 0, -1 for the car's weapons, -2 for ramming, -3 for things thrown. */
 		std::map<std::pair<int32, int32>, std::map<int32, int32>> Beat; TMap<FName, int32> CarBeat;
 
@@ -191,6 +191,7 @@ namespace
 			PlanFull = int32(Num(P, TEXT("full"), PlanFull)); PlanWeapons = int32(Num(P, TEXT("weapons"), PlanWeapons)); PlanTowers = T.Style.Towers; PlanPerWave = T.Style.PerWave;
 			for (const auto& X : { std::make_pair(TEXT("place"), &Place), std::make_pair(TEXT("next"), &Next), std::make_pair(TEXT("order"), &Order), std::make_pair(TEXT("cards"), &Cards), std::make_pair(TEXT("hold_at"), &HoldAt), std::make_pair(TEXT("hold_near"), &HoldNear) }) if (P->HasField(X.first)) *X.second = Text(P, X.first);
 			Lean = int32(Num(P, TEXT("lean"), Lean)); if (P->HasField(TEXT("second"))) Second = FName(*Text(P, TEXT("second")));
+			if (const FJson L = Part(P, TEXT("at_most"))) { AtMost.Reset(); for (const auto& X : L->Values) AtMost.Add(FName(*FString(X.Key)), int32(X.Value->AsNumber())); }
 			if (const FJson L = Part(P, TEXT("spots"))) { Spots.Reset(); for (const auto& X : L->Values) Spots.Add(FName(*FString(X.Key)), X.Value->AsString()); }
 			if (P->HasField(TEXT("wants"))) { Wants.Reset(); for (const auto& X : Parts(P, TEXT("wants"))) Wants.Add(FName(*X->AsString())); }
 			if (const FJson L = Part(P, TEXT("likes"))) for (const auto& X : L->Values) { const FName N(*FString(X.Key)); if (FGameData::Get().Tower(N)) T.Like[KindOf(N)] = float(X.Value->AsNumber()); else T.Taste.Add(N, float(X.Value->AsNumber())); }
@@ -270,7 +271,8 @@ namespace
 			FName Best; float Top = -1; const int32 N = FMath::Max(Game->AllTowers().Num(), 1);
 			for (const FName K : Kinds)
 			{
-				const int32 i = No(K); float V = T.Like[i] / (1 + Many[i]); if (Game->AllTowers().IsEmpty() && (K == "GiantFan" || Holds(K) || K == "MaxVolume" || K == "Bank")) V *= 0.2f;
+				const int32 i = No(K); if (const int32* Most = AtMost.Find(K); Most && Many[i] >= *Most) continue;
+				float V = T.Like[i] / (1 + Many[i]); if (Game->AllTowers().IsEmpty() && (K == "GiantFan" || Holds(K) || K == "MaxVolume" || K == "Bank")) V *= 0.2f;
 				if (Next == TEXT("fits")) { if (Many[i] && Whole > 0) V *= FMath::Clamp(Earned[i] / Many[i] / (Whole / N), 0.4f, 2.5f); if (All > 0 && Fly / All > 0.08f && !Many[i] && (K == "GiantFan" || K == "LightningTower")) V *= 3.f; }
 				if (V > Top) { Top = V; Best = K; }
 			}
