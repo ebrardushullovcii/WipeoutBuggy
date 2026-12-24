@@ -25,6 +25,8 @@ CatchUpMetres,90,m,Rivals this far behind get all of SpeedBehind. Closer ones ge
 EaseMetres,40,m,Rivals this far ahead are down to SpeedFarAhead
 LostMetres,160,m,Rivals this far ahead stop waiting: the player lost more than a crash costs
 CarriedMost,2.5,times,Down the Drain: the flood carries rivals faster than they want to drive and they ease off for it. This is how much faster than wanted it may carry them before that ends. 1 switches it off
+PlaneHurry,0.9,share,Final Boarding Call: rivals wait for the player as in every race. But once reaching the plane before its door closes takes this share of what a rival's car can do it stops waiting and goes for the door. Without that the plane leaves without anybody in one race of five
+PlaneSpare,1,seconds,Final Boarding Call: such a rival drives just fast enough to be at the door this long before it closes. Whoever is on board before that is ahead of it. Below 0 switches the whole thing off
 SpeedChange,3.5,m/s²,How quickly a rival's top speed may change. Low hides the help
 PaceSeconds,5,seconds,The player's usual speed is measured over about this long. Crashes and stops don't count
 PaceTrouble,0.78,share,What the rivals go by while the player lies on the ground or stands still

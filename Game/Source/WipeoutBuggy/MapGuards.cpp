@@ -8,6 +8,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
+#include "RaceTrack.h"
 #include "Serialization/Csv/CsvParser.h"
 #include "TuneMenu.h"
 #include "TunePanel.h"
@@ -16,6 +17,14 @@ namespace MapGuards
 {
 	// How far the walls go into the ground, in metres.
 	constexpr double Below = 1.;
+
+	/** A race course has its walls in the same table, under the name of its track. */
+	static const ARaceTrack* RaceOf(const UWorld* World)
+	{
+		if (!World) return nullptr;
+		const TActorIterator<ARaceTrack> It(World);
+		return It ? *It : nullptr;
+	}
 }
 
 AMapGuards::AMapGuards()
@@ -61,7 +70,8 @@ void AMapGuards::BeginPlay()
 	if (!FFileHelper::LoadFileToString(Text, *(FGameData::Folder() / TEXT("map_guards.csv")))) { UE_LOG(LogTemp, Error, TEXT("Map guards: map_guards.csv is missing")); return; }
 	const FCsvParser Csv(MoveTemp(Text));
 	const FCsvParser::FRows& Rows = Csv.GetRows();
-	const FString Map = ADriveMap::NameOf(GetWorld()).ToString();
+	const ARaceTrack* Race = MapGuards::RaceOf(GetWorld());
+	const FString Map = (Race ? Race->TrackName : ADriveMap::NameOf(GetWorld())).ToString();
 	for (int32 i = 1; i < Rows.Num(); ++i)
 	{
 		const auto Cell = [&](const TCHAR* Column)
@@ -98,7 +108,7 @@ void UMapGuardStarter::OnWorldBeginPlay(UWorld& World)
 {
 	Super::OnWorldBeginPlay(World);
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoMapGuards"))) AMapGuards::bOn = false; // for tests that compare
-	if (TActorIterator<ADriveMap>(&World)) World.SpawnActor<AMapGuards>();
+	if (TActorIterator<ADriveMap>(&World) || MapGuards::RaceOf(&World)) World.SpawnActor<AMapGuards>();
 }
 
 namespace MapGuardLines

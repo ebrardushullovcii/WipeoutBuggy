@@ -27,6 +27,7 @@ The owner played the dam on hard to the end. "You guys cooked", "this game is al
 
 - **The other racers should be more aggressive towards you.** "Not that they're trying to beat me, they're trying to take me out."
 - **Rivals ahead of you may not be faster than you,** so you can always catch up. Rivals behind you may be up to 150% of your speed, "something like that".
+- **One exception, in Final Boarding Call** (24 December, 20:26 UTC, chosen on a card): rivals may outrun you in the last seconds to catch the plane. Without it the plane left without anybody in one race of five, because the rivals in front waited for a late player until their own flight was gone. A rival waits as long as it can afford to, then goes for the door and gets on in the last two seconds, so whoever is on board before that still wins. `PlaneHurry` and `PlaneSpare` in `race_rules.csv`, both in the F1 menu, and `PlaneSpare` below 0 switches it off. See [balance.md](balance.md#the-plane-that-left-without-anybody).
 - **If you crash or stop, they keep going,** maybe a little slower.
 
 ### What comes first · 23 December 2026, 18:15

@@ -427,6 +427,15 @@ void ARaceDirector::Drive(float Dt)
 	// How fast each of them may go next to the player, and who goes after the player
 	const float Me = PlayerId >= 0 ? Racers[PlayerId].Spot.S : 0.f, Close = R("CatchUpMetres") * 0.1f;
 	if (Phase != ERacePhase::Count) Hunt.Step(Racers, *Track, PlayerId, Clock, Dt, R("Aggression") * RivalFight, R("LevelPace") * Course().RivalPace);
+	// Nobody waits for the player until the plane has left without them. A rival waits as long as it can afford to and then goes for the door,
+	// so it gets there at the last moment: whoever is on board before that is ahead of it as before.
+	if (ARacePlane* Plane = Phase == ERacePhase::Race && R("PlaneSpare") >= 0.f ? ARacePlane::Of(GetWorld()) : nullptr)
+		for (FRacer& X : Racers)
+		{
+			if (X.bPlayer || X.bFinished) continue;
+			const float Top = Plane->HurryFor(X, R("PlaneSpare"), R("PlaneHurry")) / FMath::Max(X.Keeps, 0.5f);
+			if (Top > X.Top) { X.Top = Top; X.BoostTop = FMath::Max(X.BoostTop, Top); }
+		}
 
 	for (FRacer& X : Racers)
 	{

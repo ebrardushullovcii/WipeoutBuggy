@@ -19,3 +19,7 @@ Ship_Bottle_3,Ship,Bottle,-260.5,-113.2,-260.0,-116.5,1.5,12.9,18.2
 Ship_Bottle_4,Ship,Bottle,-260.0,-116.5,-266.4,-119.3,1.5,12.9,18.2
 Ship_Bottle_5,Ship,Bottle,-266.4,-119.3,-280.2,-121.4,1.5,12.9,19.9
 Ship_Bottle_6,Ship,Bottle,-280.2,-121.4,-281.3,-113.9,1.5,12.9,19.9
+AbandonShip_Wall_01,AbandonShip,Wall,106.9,22.8,101.4,24.4,0.8,32.2,36.7
+AbandonShip_Wall_02,AbandonShip,Wall,236.9,23.9,232.3,22.8,0.8,31.1,35.6
+AbandonShip_Wall_03,AbandonShip,Wall,336.2,-232.9,340.6,-233.8,0.8,28.7,33.2
+AbandonShip_Wall_04,AbandonShip,Wall,205.1,-234.5,210.9,-232.8,0.8,28.9,33.4
