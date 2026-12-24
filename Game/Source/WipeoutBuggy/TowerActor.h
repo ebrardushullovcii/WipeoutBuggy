@@ -155,7 +155,7 @@ public:
 	/** The models of every upgrade of one kind of tower. */
 	static void ArtOf(FName Tower, TArray<FString>& Out);
 	/** Looks again for a joined mesh, after they were switched on or off live. */
-	void RefreshSkin() { if (bInstanced && !Pieces.IsEmpty()) { ReleaseArtHandles(); SyncTierVisuals(); SyncBaseVisual(); } }
+	void RefreshSkin() { if (bInstanced && !Pieces.IsEmpty()) { ReleaseArtHandles(); SyncTierVisuals(); } }
 	bool IsUsingSkin() const { return SkinRow != INDEX_NONE; }
 
 private:
@@ -212,7 +212,9 @@ private:
 	bool bHasContinuousRange = false, bHasBossFreeze = false, bHasFlood = false, bHasSnowman = false, bHasTornado = false;
 	mutable double CachedTopZ = -1e12;
 	mutable bool bTopZValid = false;
+	/** The parts, not the base: that one only changes in SetBase and SyncBaseVisual. */
 	void ReleaseArtHandles();
+	void ReleaseBaseHandle();
 	/** Its row in the joined tower meshes (FTowerSkin), or none while it's drawn part by part. */
 	int32 SkinRow = INDEX_NONE, SkinLod = 0;
 	/** There is a joined mesh for it, but the graphics card isn't ready for it yet. */
