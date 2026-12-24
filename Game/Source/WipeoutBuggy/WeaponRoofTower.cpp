@@ -3,6 +3,7 @@
 #include "TowerActor.h"
 #include "TunePanel.h"
 #include "WeaponCarPart.h"
+#include "WeaponStage.h"
 
 /**
  * Roof tower. A mini tower is of course a baby tower, in a child seat. When the pacifier pops out, somebody gets it.
@@ -193,7 +194,8 @@ public:
 
 	virtual void Draw() override
 	{
-		for (FShotOut& B : Shots) if (B.bOut) Put(Baby(B.Kind).Shot, FTransform(Along(B.Way), B.At, FVector(B.W.Radius / 250.f)), "Shot_Fly", FMath::Fmod(Clock(), FMath::Max(ClipSeconds(Baby(B.Kind).Shot, "Shot_Fly"), 0.1f)), &B.Memo);
+		for (const FShotOut& B : Shots) if (B.bOut) FWeaponStage::Tail(Fx(), B.At, B.Way, 260.f * Shown(B), 17.f * Shown(B), Tone(B.Kind), Tone(B.Kind));
+		for (FShotOut& B : Shots) if (B.bOut) Put(Baby(B.Kind).Shot, FTransform(Along(B.Way), B.At, FVector(Shown(B))), "Shot_Fly", FMath::Fmod(Clock(), FMath::Max(ClipSeconds(Baby(B.Kind).Shot, "Shot_Fly"), 0.1f)), &B.Memo);
 		for (const FZap& Z : Zaps) Fx().Bolt(Z.From, Z.To, 14.f, Sun, Z.Seed + int32(Clock() * 20.f));
 		for (FDay& D : Days) DrawDay(D);
 		if (!PartShown()) return;
@@ -225,6 +227,8 @@ public:
 
 private:
 	bool Twins() const { return Shot().Count > 1; }
+	/** How big a shot looks. The ring where it lands shows how far it reaches. */
+	float Shown(const FShotOut& B) const { return B.W.Radius / 250.f * FWeaponStage::Big("RoofTower", B.W.L->Level); }
 	/** Twins do nothing at the same time. */
 	float Sucking(int32 i) const { return FMath::Fmod(Clock() + 1.3f * i, FMath::Max(ClipSeconds(Baby(Seats[i].Kind).Rig, "Baby_Suck"), 0.1f)); }
 	FTransform SeatNow(int32 i) const { return FTransform(FRotator(0, Seats[i].Yaw, 0), FVector(Twins() ? (i ? -Apart : Apart) : 0.f, 0, 0)) * PartNow(); }
