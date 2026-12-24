@@ -127,7 +127,7 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 - **Compare a new balance with `good` and `average`:** first the fast stage with a few hundred rounds, then 40 or more exact ones for the version you want. If the fast stage is far off, only the exact one counts.
 - **Points** say how much more often rounds with that choice were won than the same kind of rounds usually are. 5 points with ± 2 is something, 5 with ± 6 is nothing.
 - **Six towers are missing in the rough stage,** because `sim/` doesn't know them: MaxVolume, UrchinNursery, HermitCrab, ShirtCannon, Signpost and Bank.
-- **Surfers all stay on the road there,** like in the game at the moment. If they're allowed to leave it again (`ACrowd::FreeShare`), change `ROADS` in `harness/rough.mjs`.
+- **Surfers all stay on the road in the rough stage.** In the game and in the exact stage most leave it since 24 December (`LeaveRoadShare` in `rules.csv`), and later waves have a main road. The rough stage knows neither, so for anything about where surfers walk only the exact stage counts. `ROADS` in `harness/rough.mjs` can let them roam there.
 - **Waves come by themselves in both,** as in the game. For the old way in the exact stage, set `HARNESS_SWITCHES=-OwnWaves`. The tables need the `Nonstop` rows in `rules.csv`.
 - **`sim/` has to be one with `roam.mjs` and `dustin.mjs`.** If yours has none, point `HARNESS_REPO` at a copy of the game that does.
 - **The health in `wave_scaling` doesn't reach everybody.** Surfers with `HealthGrows` off in `enemies.csv` always have the health written there. Those are nearly the whole crowd, so a wave barely gets harder from that number.
@@ -142,6 +142,7 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 - With fewer than 8 rounds everything is called a hint.
 - **`-w` shows every wave:** who got to the tank on which road, what the tank lost to whom, and how many fell in the last fifth of their road. If nobody gets that far, the tank isn't in danger.
 - **"Against the target"** shows how close the end of the round is to what the owner wants (see "Who plays"). Full means a path at 6, half at least 3 upgrades, low fewer. The line below it compares what the towers are worth with what the target costs at these prices. `-w` shows how it grows from wave to wave. A weapon counts as evolved once it's at its last level with the right effect, also while its new trick isn't switched on in the game.
+- **`around` in a round's numbers** says how much went on near the car, one line for each wave: the wave, its seconds, how many surfers were within 40 m of the car on average, the share of the time with fewer than 10 of them, everybody on the map, the biggest crowd anywhere in a square of 60 m, how far the car was from that one, and the most within 40 m at one moment. The robot looks after the tank first, so it meets fewer than a person who drives for the crowds would.
 - **Damage for each XP a tower is worth** also depends on where it stands and what else shoots there. For a fair duel, use a fixed crowd as in `tower-duel.txt`.
 
 ## Is it the real game?
