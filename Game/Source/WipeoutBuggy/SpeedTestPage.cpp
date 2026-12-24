@@ -77,6 +77,13 @@ namespace SpeedTestPage
 				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "TowerGroups") { FSpeedSwitches::Set(Sw, b ? 0 : 1); return; }
 				FTowerArt::bEnabled = b;
 			}).Starts(1).EveryCar();
+		P.Switch(TEXT("Each finished tower is one mesh"), "TowerSkins",
+			[] { return FTowerSkin::bEnabled; },
+			[](bool b)
+			{
+				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "TowerSkins") { FSpeedSwitches::Set(Sw, b ? 0 : 1); return; }
+				FTowerSkin::bEnabled = b;
+			}).Starts(1).EveryCar();
 		P.Switch(TEXT("Slow down far tower parts"), FName(),
 			[] { return FTowerArt::bThrottleFar; },
 			[](bool b)

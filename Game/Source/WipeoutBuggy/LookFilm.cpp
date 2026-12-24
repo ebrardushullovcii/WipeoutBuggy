@@ -7,6 +7,7 @@
 #include "HAL/PlatformMisc.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "RoundController.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 #include "UnrealClient.h"
@@ -68,6 +69,7 @@ void ULookFilm::Tick(float Dt)
 	if (Player && Player->GetViewTarget() != Cam) Player->SetViewTarget(Cam);
 	const float Along = (Clock - Wait) / FMath::Max(Seconds, 0.1f);
 	Fly(FMath::Clamp(Along, 0.f, 1.f));
+	if (ARoundController* RC = Cast<ARoundController>(Player)) RC->Watch = Cam->GetActorTransform();
 	if (Along < 0.f) return;
 	if (Along > 1.f)
 	{
@@ -77,5 +79,11 @@ void ULookFilm::Tick(float Dt)
 	}
 	FString Folder;
 	FParse::Value(FCommandLine::Get(), TEXT("LookFilm="), Folder);
+	if (Shot == 0)
+	{
+		int32 SkinOn = 0;
+		for (const TObjectPtr<ATowerActor>& T : Round->AllTowers()) if (T && T->IsUsingSkin()) ++SkinOn;
+		UE_LOG(LogTemp, Display, TEXT("LookFilm: start, %d/%d towers using TowerSkins"), SkinOn, Round->AllTowers().Num());
+	}
 	FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%s/%05d.png"), *Folder, Shot++), false, false);
 }

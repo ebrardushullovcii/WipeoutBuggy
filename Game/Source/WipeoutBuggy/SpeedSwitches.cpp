@@ -1044,6 +1044,23 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Grouped (100 m cells)"), 1.f }, { TEXT("One component per part, as before"), 0.f } },
 		[SetTowerGroupsNow](float V) { SetTowerGroupsNow(V > 0.5f); });
 
+	AddOpt("TowerSkins", TEXT("OPT: A finished tower is one mesh"),
+		{ { TEXT("One mesh per tower"), 1.f }, { TEXT("Part by part, as before"), 0.f } },
+		[](float V)
+		{
+			FTowerSkin::bEnabled = V > 0.5f;
+			for (TObjectIterator<ATowerActor> It; It; ++It)
+				if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->RefreshSkin();
+		});
+
+	AddOpt("SkinShadows", TEXT("OPT: One-mesh towers redraw their shadow only when a part moved"),
+		{ { TEXT("When a part moved"), 1.f }, { TEXT("In every picture"), 0.f } },
+		[](float V)
+		{
+			for (TObjectIterator<ARoundGame> It; It; ++It)
+				if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) if (FTowerArt* Art = It->TowerVisualsOrNull()) Art->Skin.SetShadowStep(V > 0.5f ? 0.5f : -1.f);
+		});
+
 	AddOpt("TowerThrottle", TEXT("OPT: Far & off-screen tower updates throttled"),
 		{ { TEXT("Slow down and sleep"), 1.f }, { TEXT("Every frame, as before"), 0.f } },
 		[](float V) { FTowerArt::bThrottleFar = V > 0.5f; });
@@ -1219,6 +1236,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOff("TowerShadow", TEXT("Towers"), TEXT("Towers: shadows"), [](bool bOff) { bTowerShadowsOff = bOff; bDirtyScan = true; });
 	AddOff("TowerFx", TEXT("Towers"), TEXT("Towers: beams, bolts, waves, tornadoes"), [](bool bOff) { FSpeedLab::bNoTowerFx = bOff; });
 	AddOff("TowersGone", TEXT("Towers"), TEXT("Towers: meshes hidden"), [](bool bOff) { bGone[VG_Towers] = bOff; bGone[VG_MergedTowers] = bOff; bDirtyScan = true; });
+	AddVar("SkinNear", TEXT("Towers"), TEXT("One-mesh towers get lighter nearer"), TEXT("wb.TowerSkinLodScale"), { { TEXT("At 70% of the way"), 0.7f }, { TEXT("At half the way"), 0.5f }, { TEXT("At a third"), 0.33f } });
+	AddVar("TowerShadowRate", TEXT("Towers"), TEXT("Shadows of moving towers, times a second"), TEXT("wb.TowerShadowRate"), { { TEXT("60"), 60.f }, { TEXT("30"), 30.f } });
+	AddVar("MergedLightShadows", TEXT("Towers"), TEXT("Merged towers: shadow of the lighter version"), TEXT("wb.MergedLightShadows"), { { TEXT("On"), 1.f } });
 	AddVar("MergedNear", TEXT("Towers"), TEXT("Merged towers: LOD switch distance"), TEXT("wb.MergedLodScale"),
 		{ { TEXT("25 and 58 m"), 0.5f }, { TEXT("18 and 40 m"), 0.35f } });
 	AddVar("ModelNear", TEXT("Towers"), TEXT("Towers and scenery get simpler"), TEXT("r.StaticMeshLODDistanceScale"),

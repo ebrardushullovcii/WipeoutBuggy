@@ -98,6 +98,7 @@ namespace SpeedTestLocal
 		bool bDumpDraws = false;
 		FString Tag = TEXT("last");
 		float MeasureSeconds = 20.f;
+		float WarmupSeconds = 3.f;
 		double StartedAt = 0.0;
 		TArray<FName> Plan;
 		int32 Index = 0;
@@ -368,6 +369,9 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 		Session.MeasureSeconds = 20.f;
 		FParse::Value(FCommandLine::Get(), TEXT("SpeedSeconds="), Session.MeasureSeconds);
 		Session.MeasureSeconds = FMath::Clamp(Session.MeasureSeconds, 3.f, 180.f);
+		Session.WarmupSeconds = 3.f;
+		FParse::Value(FCommandLine::Get(), TEXT("SpeedWarmup="), Session.WarmupSeconds);
+		Session.WarmupSeconds = FMath::Clamp(Session.WarmupSeconds, 0.f, 120.f);
 		Session.Index = 0;
 		Session.Results.Reset();
 		Session.StartedAt = FPlatformTime::Seconds();
@@ -414,6 +418,7 @@ void ASpeedTest::StartFromMenu(UWorld* World, const FString& Names)
 	Session.bCsv = false;
 	Session.Tag = TEXT("menu");
 	Session.MeasureSeconds = FMath::Clamp(SceneSeconds, 5.f, 60.f);
+	Session.WarmupSeconds = 3.f;
 	Session.Plan = Plan;
 	Session.Index = 0;
 	Session.Results.Reset();
@@ -988,6 +993,14 @@ void ASpeedTest::Tick(float Dt)
 
 	if (Clock >= Warmup)
 	{
+		if (FrameMs.IsEmpty() && Round)
+		{
+			int32 SkinActive = 0, TotalTowers = 0;
+			for (const ATowerActor* Tow : Round->AllTowers())
+				if (Tow) { ++TotalTowers; if (Tow->IsUsingSkin()) ++SkinActive; }
+			UE_LOG(LogTemp, Display, TEXT("SpeedTest warmup done (%.1fs): %d/%d towers using TowerSkins"),
+				Warmup, SkinActive, TotalTowers);
+		}
 #if CSV_PROFILER
 		if (Session.bCsv && !bCsvStarted)
 		{
@@ -1331,7 +1344,7 @@ void ASpeedTest::SetupRaceScene(const FSceneInfo& Scene)
 	bDrawsDumped = false;
 	bDustinReady = false;
 	LastSay = -10.f;
-	Warmup = 3.f;
+	Warmup = Session.WarmupSeconds;
 	Measure = Session.MeasureSeconds;
 	if (Session.bExitWhenDone && FSpeedSwitches::StartCompare(Scene.Name.ToString())) Measure = FSpeedSwitches::CompareSeconds();
 	CrowdMoveSum = CrowdDrawSum = 0.0;
@@ -1555,7 +1568,7 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 	bCsvStarted = false;
 	bDrawsDumped = false;
 	LastSay = -10.f;
-	Warmup = 3.f;
+	Warmup = Session.WarmupSeconds;
 	Measure = Session.MeasureSeconds;
 	if (Session.bExitWhenDone && FSpeedSwitches::StartCompare(Scene.Name.ToString())) Measure = FSpeedSwitches::CompareSeconds();
 	CrowdMoveSum = CrowdDrawSum = 0.0;

@@ -263,6 +263,31 @@ void ATowerActor::ReleaseArtHandles()
 			else P.ArtHandle = FTowerArt::InvalidHandle;
 		}
 	}
+	if (Art) Art->Skin.Close(SkinRow);
+	SkinRow = INDEX_NONE;
+}
+
+void ATowerActor::PickSkin(FTowerArt& Art)
+{
+	uint64 Seen[2] = { 0, 0 };
+	for (int32 Idx = 0; Idx < FMath::Min(Pieces.Num(), FTowerSkin::MaxParts); ++Idx)
+		if (Pieces[Idx].bTierSeen && Pieces[Idx].Mesh) Seen[Idx >> 6] |= 1ULL << (Idx & 63);
+	const FTowerSkin::FLook* Want = Info ? FTowerSkin::Best(Info->Name, Seen) : nullptr;
+	if (Want == Art.Skin.LookOf(SkinRow)) return;
+	ReleaseArtHandles();
+	SyncBaseVisual();
+	SkinRow = Art.Skin.Open(Want, SkinLod, GetActorLocation());
+	SkinWaits = SkinRow == INDEX_NONE ? Want : nullptr;
+}
+
+int32 ATowerActor::AddArt(FTowerArt& Art, int32 PieceIdx, const FTransform& At)
+{
+	if (SkinRow != INDEX_NONE)
+	{
+		const int32 Handle = Art.Skin.Show(SkinRow, PieceIdx, At);
+		if (Handle != INDEX_NONE) return Handle;
+	}
+	return Art.Add(Pieces[PieceIdx].Mesh, CurrentLod, At, false);
 }
 
 void ATowerActor::SyncBaseVisual()
@@ -364,6 +389,7 @@ void ATowerActor::SetSolid(FName Name, bool bOn, float Up)
 void ATowerActor::ArtOf(FName Tower, TArray<FString>& Out)
 {
 	if (const FTowerSchema* Schema = SchemaOf(Tower)) for (const FTowerSchemaEntry& Entry : Schema->Entries) if (!Entry.bNoMesh) Out.Add(Entry.MeshPath.ToString());
+	Out.Append(FTowerSkin::MeshesOf(Tower));
 }
 
 void ATowerActor::LoadPieces()
@@ -531,6 +557,15 @@ void ATowerActor::UpdateLodFromDistance(double DistCm, double LodDistScale)
 {
 	if (!bInstanced || bVisualHidden || !Round) return;
 	const int32 NewLod = FTowerArt::PickLod(DistCm, CurrentLod, LodDistScale);
+	if (SkinWaits && Round->TowerVisuals().Skin.Ready(static_cast<const FTowerSkin::FLook*>(SkinWaits), SkinLod)) { SkinWaits = nullptr; RefreshSkin(); }
+	if (SkinRow != INDEX_NONE)
+	{
+		// One more version than the single parts have, for towers more than 120 m away.
+		const double SkinScale = LodDistScale * FMath::Max(FTowerSkin::Reach, 0.1f);
+		const int32 Rough = FTowerArt::PickLod(DistCm, FMath::Min(SkinLod, 2), SkinScale);
+		SkinLod = Rough < 2 ? Rough : DistCm > 12000.0 * SkinScale * (SkinLod == 3 ? 0.96 : 1.04) ? 3 : 2;
+		Round->TowerVisuals().Skin.SetLod(SkinRow, SkinLod);
+	}
 	if (NewLod == CurrentLod) return;
 	CurrentLod = NewLod;
 	FTowerArt& Art = Round->TowerVisuals();
@@ -631,6 +666,7 @@ void ATowerActor::SyncTierVisuals()
 	if (bVisualHidden || !Round) { ReleaseArtHandles(); return; }
 
 	FTowerArt& Art = Round->TowerVisuals();
+	PickSkin(Art);
 	const FTransform RootTf = VisualRootTransform();
 	LastRootTf = RootTf;
 	for (int32 Idx = 0; Idx < Pieces.Num(); ++Idx)
@@ -645,7 +681,7 @@ void ATowerActor::SyncTierVisuals()
 		P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
 		if (P.bSeen && P.Mesh)
 		{
-			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = Art.Add(P.Mesh, CurrentLod, P.WorldPose, false);
+			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = AddArt(Art, Idx, P.WorldPose);
 			else Art.Update(P.ArtHandle, P.WorldPose, false);
 		}
 		else if (P.ArtHandle != FTowerArt::InvalidHandle) Art.Remove(P.ArtHandle);
@@ -696,7 +732,7 @@ void ATowerActor::ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<
 		if (!Art) continue;
 		if (bShowNow && P.Mesh)
 		{
-			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = Art->Add(P.Mesh, CurrentLod, P.WorldPose, false);
+			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = AddArt(*Art, Idx, P.WorldPose);
 			else if (bMovedNow) Art->Update(P.ArtHandle, P.WorldPose, bAllowPrev);
 		}
 		else if (P.ArtHandle != FTowerArt::InvalidHandle) Art->Remove(P.ArtHandle);
