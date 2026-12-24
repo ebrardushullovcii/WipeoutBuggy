@@ -11,7 +11,7 @@ At 100%, in the finished game without the speed work of `perf-all`, from the che
 | Test | Before and after | Saved | What it means |
 |---|---:|---:|---|
 | **L5**, normal shadow size | 20.8 to 13.2 ms | **7.6 ms** | Nearly the same picture. **Already on in `perf-all`** as the switch `VsmTune`, so `ShadowLean` shows about nothing there. With 700 surfers it's 1.2 of 11.8 ms |
-| **L2**, cascades in turns | 21.6 to 12.4 ms | **9.2 ms** | The most of all shadow tests. Still open: how much it adds in `perf-all`, and how it looks |
+| **L2**, cascades in turns | 21.6 to 12.4 ms | **9.2 ms** | **Too good to be true:** the scenery had no shadows in it, see [below](#why-kept-shadows-lose-the-scenery-and-the-hidden-casters) |
 | L3, cascades that are kept | 20.6 to 13.3 ms | 7.3 ms | Behind L2 |
 | L1, plain cascades | 21.8 to 14.8 ms | 7.1 ms | 367 more draw calls |
 | L4, half-size lookup | 20.6 to 20.1 ms | 0.4 ms | Small |
@@ -85,9 +85,95 @@ L1 is the switch `Csm4` and S1 and S2 are `Smoother`, which were there before.
 
 | # | Settings to add | Scenes | Look at | What it changes |
 |---|---|---|---|---|
-| S1 | `r.AntiAliasingMethod 2` | all | PostProcessing | The older smoothing (TAA) instead of TSR. Slightly softer when driving fast |
-| S2 | `r.AntiAliasingMethod 1` | all | PostProcessing, RenderVelocities | The cheapest smoothing (FXAA). Thin edges flicker more |
+| S1 | `r.AntiAliasingMethod 2` | all | PostProcessing | The older smoothing (TAA) instead of TSR. **Out: on the PC, it wrecks every see-through weapon cloud** |
+| S2 | `r.AntiAliasingMethod 1` | all | PostProcessing, RenderVelocities | The cheapest smoothing (FXAA). **Out for the same reason** |
 | S3 | `r.AmbientOcclusionLevels 1` | all | SSAO | Dark corners in one step instead of two |
+
+## What light, shadows and visibility cost the processor
+
+Counted in the cloud on 24 December with `-ShadowReport`, on `perf-all` as of 17:50 UTC. Draw orders are the real ones, after Unreal joined equal ones. They don't need a graphics card. Milliseconds from the cloud do, so there are none in this table.
+
+**There is one sun and one sky light.** Neither moves or is updated while playing, the sky light isn't drawn again, and there are no lamps. So the cost isn't the lights, it's what casts a shadow.
+
+| | 700 surfers | 6 merged weapons | 35 towers |
+|---|---:|---:|---:|
+| Things that cast a shadow | 1,154 | 370 | 921 |
+| with each tower as one mesh (PR 241) | **284** | **189** | **169** |
+| Orders only for shadows | 659 | 273 | 256 |
+| with PR 241 | **263** | **206** | **109** |
+| Orders for depth | 363 | 74 | 472 |
+| with PR 241 | **126** | **70** | **184** |
+| Orders for color | 537 | 247 | 556 |
+| with PR 241 | **313** | **194** | **267** |
+
+These runs had a pretend card without Nanite and with plain cascades, so the PC's shadow counts differ. The proportions are what counts.
+
+- **Four of five casters were tower parts.** Only 106 to 151 of about 900 part groups moved at any time. PR 241 is the fix, and after it nothing else in the list stands out.
+- **Leaving out the shadows of tiny tower parts isn't worth it.** Unreal keeps them because it looks at the box around a whole group. Splitting them off saved 21 of 243 shadow orders, but cost 35 color orders, and no time that could be measured. The code was thrown away.
+- **Orders for how things move (motion) aren't extra.** Unreal draws moving things and plants in the wind there instead of in the depth step, not on top of it.
+- **For kept shadows of still things:** the part groups were all set to Movable, so Unreal counted every one of them as moving. `TowerStaticShadow` in `perf-all` has since changed that.
+
+### What the drawing thread waits for
+
+On the PC, the drawing thread stood still for 3.3 to 3.8 ms while it found out what's visible. It isn't the looking that takes long. Unreal's source shows two waits, one behind the other:
+
+1. **For the last picture's orders to be handed to the card.** Unreal puts a marker behind the questions "is this hidden?" and doesn't start sorting before the marker has gone through.
+2. **For the card's answers.** Every question is read with "wait until it's there". One late answer holds up the helper that needs it, and the drawing thread waits for all helpers.
+
+**Whether the questions are worth it depends on the scene.** The PC measured both ways:
+
+| Without asking (`OccNone`) | On the PC |
+|---|---|
+| 35 towers | About 4 ms faster per picture, 76 to 111 fps, 826 fewer orders. Even the card was 0.32 ms faster. **The 823 questions aren't worth it here** |
+| 700 surfers | 1.3 to 2.7 ms faster |
+| 6 merged weapons on the coast | **3.2 ms slower** in every repeat, on the Mac about 1 ms slower |
+
+**So asking stays the normal setting**, and the switch `SmartOcc` picks by scene: no questions with many towers, questions near big weapons. F1 > Engine & picture > "Who skips hidden things" switches by hand.
+
+**Why merged weapons get slower is still open.** One guess is that more gets drawn behind the big weapons. But in the first run in [speed-map.md](speed-map.md) (`O1_never_ask`), the picture took 2.39 ms longer while the card's own work took 0.67 ms *less*, and there were 22 fewer orders. That looks more like the threads getting out of step: the marker behind the questions also stops the drawing thread from running ahead, and it's gone without them. `OccNoneSync` puts the threads back in step (`r.GTSyncType 1`). If it wins in `merged_crowd` too, no rule is needed:
+
+`-SpeedTest=towers_35+merged_crowd+crowd_700 -SpeedCompare=OccNone+OccNoneSync`
+
+**To see that nothing goes missing**, film both next to each other. Watch for things that pop up late behind towers:
+
+`.\Compare-Looks.ps1 -Scenes towers_35 -Looks 'Asking: Ultra; Card alone: Ultra, OccNone=1'` (in `Game\Tools`, see [compare-looks.md](compare-looks.md))
+
+### Why kept shadows lose the scenery, and the hidden casters
+
+With `r.Shadow.CSMShadowDepthReuse=1`, only cars, surfers and other moving things cast a shadow. No Nanite palm, sign, arch or cliff does. The source says why, and a picture of Salt Rush on the PC shows it:
+
+- **The engine always skips Nanite there.** It draws a cascade's ordinary models first and notes that the cascade was drawn in this picture. The Nanite step comes right after, takes that note as "already up to date" and does nothing. This holds for `SeparateDynamic` 0 and 1, even with an interval of 1.
+- **So every number measured with it is too good,** because the scenery's shadows were missing. That includes L2 above.
+- **No setting fixes it while the scenery is Nanite.** `r.Nanite 0` does, but then everything is drawn as ordinary models, in the picture too.
+
+**The switch `SceneryCasters`** (F1 > Light & shadows, "Kept shadows: scenery casts through hidden simple models", off at first) gives the scenery hidden copies that aren't Nanite and only cast shadows. The scenery itself then casts none, and is still drawn with Nanite. See `SceneryCasters.h`.
+
+| Map | Pieces | Groups, each one order in a cascade | Triangles, before | Triangles, with the switch |
+|---|---|---|---|---|
+| Coast | 77 | 58 | 1.46 million | 0.49 million |
+| Redwater | 132 | 84 | 1.02 million | 0.36 million |
+| Salt Rush | 316 | 78 | 1.77 million | 0.76 million |
+
+- **The ground casts through a light grid,** with a corner every 2.5 to 4 m. It lies a bit under the real ground, so a hill's shadow can end up to about a step too early. A tunnel or overhang that's part of the ground itself counts as solid.
+- **Things under 40 cm are left as they are,** so with kept shadows they have none.
+- **Checked in the cloud, with ordinary cascades and without Nanite:** with kept shadows and the switch on, Salt Rush's start and one view of Coast look the same as today's shadows there. On Salt Rush, none of the 175 kinds of scenery still casts by itself. Turning it off brings everything back.
+- **Not known yet:** what it costs on the PC. Only turn it on together with kept shadows. With today's virtual shadow maps it just adds work.
+
+### What no sun shadows at all would bring
+
+Ebrar said on 24 December that details may go when the gain is big. In light and shadows, the biggest gain left is having the sun cast none:
+
+| Measured on the PC | Faster by |
+|---|---|
+| 700 surfers, all shadows off (`no_shadows`) | 3.05 ms on the card, 10.36 ms per picture, 281 fewer orders |
+| The same on top of Fast mode (`fast_no_shadow`) | 1.84 ms on the card, 295 fewer orders |
+
+A game without any shadows looks as if everything floats. So the switch **`SoftSpots`** puts one long soft spot on the ground under each thing, on the side away from the sun: buggy, rivals, surfers up to 110 m away, towers, tank, trees, rocks and houses. All of them together are two draw orders. They only get worked out once for what stands still, and again when a tower comes or goes.
+
+- **What gets lost:** real outlines, shadows on walls and on other things, and the buggy getting darker when it drives into the shadow of a rock. A spot also lies flat, so on steep ground its far end can sink in.
+- **Off unless somebody turns it on.** F1 > Light & shadows > "Long soft spots on the ground, no sun shadows", and next to it how dark they are.
+- **Not measured yet.** The table is what leaving out the shadows brings. The spots cost a bit of that, the PC has to say how much: `-SpeedTest=crowd_700+merged_crowd+towers_35 -SpeedCompare=SoftSpots`.
+- **To look at it moving:** `.\Compare-Looks.ps1 -Scenes race_saltrush,crowd_700 -Looks 'Ultra; Soft spots: Ultra, SoftSpots=1; Fast + spots: Fast, SoftSpots=1'`
 
 ## The drawing thread waits for the card
 
