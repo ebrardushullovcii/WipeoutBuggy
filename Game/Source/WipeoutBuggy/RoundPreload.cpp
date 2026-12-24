@@ -280,6 +280,7 @@ namespace RoundPreload
 			if (Registry->IsLoadingAssets()) Registry->ScanPathsSynchronous({ Path }, false);
 			TArray<FAssetData> Found;
 			Registry->GetAssetsByPath(FName(*Path), Found, false);
+			if (Found.IsEmpty()) { Registry->ScanPathsSynchronous({ Path }, false); Registry->GetAssetsByPath(FName(*Path), Found, false); } // a game that isn't packaged hasn't looked yet
 			for (const FAssetData& A : Found) Names.Add(A.AssetName.ToString());
 		}
 		return Names;
