@@ -251,7 +251,7 @@ void FMergedAct::Hide(bool bOn)
 		ATowerActor* Tower = Half.Get();
 		if (!Tower || Tower->IsActorBeingDestroyed()) continue;
 		Tower->HideBase(bOn && T.WideDrop > 0.f); // one wide base for both
-		for (const ATowerActor::FPiece& P : Tower->Pieces) if (P.Part) P.Part->SetHiddenInGame(bOn);
+		Tower->SetVisualHidden(bOn);
 		if (Tower->Pieces.Num()) continue;
 		// Max Volume is made of plain shapes until his model is imported. What stands still by itself is the block on a slope.
 		TInlineComponentArray<UPrimitiveComponent*> Plain(Tower);

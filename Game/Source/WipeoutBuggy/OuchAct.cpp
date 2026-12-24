@@ -53,7 +53,7 @@ public:
 	{
 		// The climbing frame, the school or the desks carry her, her chair and everything around it.
 		Up = A >= 6 ? 1100.f : A >= 3 ? 720.f : B >= 6 ? 670.f : 0.f;
-		if (const int32 I = Piece("AO_Lift"); I != INDEX_NONE) T.Pieces[I].Part->SetRelativeLocation(T.Pieces[I].Pivot + FVector(0, 0, Up)); // also while the game is paused
+		if (const int32 I = Piece("AO_Lift"); I != INDEX_NONE) T.SetPieceBase(I, T.Pieces[I].Pivot + FVector(0, 0, Up)); // also while the game is paused
 		T.SetBlock(T.Pieces.IsEmpty() ? 400.f : 0.f);
 		T.SetSolid("AO_Col_Lawn", true);
 		T.SetSolid("AO_Col_Chair", true, Up); T.SetSolid("AO_Col_Body", true, Up);

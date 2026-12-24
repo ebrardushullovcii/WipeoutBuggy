@@ -1257,7 +1257,7 @@ private:
 		if (SampleBagTrack(M, AllM ? AllM->Fps : 30.f, ActiveBagName, ClipSec, BagLocal))
 		{
 			const int32 ParentIdx = Piece(M->Bag.On);
-			const FTransform ParentWorld = ParentIdx != INDEX_NONE ? T.Pieces[ParentIdx].Part->GetComponentTransform() : T.GetActorTransform();
+			const FTransform ParentWorld = ParentIdx != INDEX_NONE ? T.PieceWorldTransform(ParentIdx) : T.GetActorTransform();
 			FHandbags::RegisterHeld(R, &T, ActiveBagName, BagLocal * ParentWorld, VisualClock);
 		}
 		else if (BagPhase == EBagPhase::Holding || BagPhase == EBagPhase::Turning)

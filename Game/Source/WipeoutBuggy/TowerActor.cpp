@@ -5,6 +5,7 @@
 #include "NewCars.h"
 #include "WhistlerAct.h"
 #include "TowerAct.h"
+#include "TowerArt.h"
 #include "TowerBase.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -72,6 +73,112 @@ namespace
 		if (E >= 6) { On.Add("E6"); On.Remove("E3"); }
 		return On;
 	}
+
+	/** Parsed once from Content/Data/tower_parts.json so building 45 towers never re-parses JSON or re-probes missing meshes. */
+	struct FTowerSchemaEntry
+	{
+		FName Name, Module;
+		int32 Parent = INDEX_NONE;
+		FVector Pivot = FVector::ZeroVector;
+		FVector SpinAxis = FVector::ZeroVector, Size = FVector::OneVector;
+		FQuat Rest = FQuat::Identity;
+		float SpinSpeed = 0.f;
+		uint64 WhenMask = 0;
+		uint8 Role = 0; // 1=yaw, 2=pitch, 3=heave
+		bool bUsesWhen = false, bSolid = false, bNoMesh = false;
+		FSoftObjectPath MeshPath;
+		TWeakObjectPtr<UStaticMesh> CachedMesh;
+	};
+
+	struct FTowerSchema
+	{
+		TArray<FTowerSchemaEntry> Entries;
+		int32 YawPiece = INDEX_NONE, PitchPiece = INDEX_NONE, HeavePiece = INDEX_NONE;
+	};
+
+	const FTowerSchema* SchemaOf(FName TowerName)
+	{
+		static TMap<FName, FTowerSchema> Cache;
+		static TSharedPtr<FJsonObject> AllJson;
+		static bool bLoadedJson = false;
+		if (!bLoadedJson)
+		{
+			bLoadedJson = true;
+			FString Text;
+			if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/tower_parts.json"))))
+				FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), AllJson);
+		}
+		if (const FTowerSchema* Found = Cache.Find(TowerName)) return Found;
+		const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+		if (!AllJson || !AllJson->TryGetArrayField(TowerName.ToString(), List)) return nullptr;
+
+		FTowerSchema& Schema = Cache.Add(TowerName);
+		const auto Vec = [](const TSharedPtr<FJsonObject>& Obj, const TCHAR* Key)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+			return Obj->TryGetArrayField(Key, Arr) && Arr->Num() == 3 ? FVector((*Arr)[0]->AsNumber(), (*Arr)[1]->AsNumber(), (*Arr)[2]->AsNumber()) : FVector::ZeroVector;
+		};
+		TMap<FString, int32> ByName;
+		int32 VisualCount = 0;
+		for (const TSharedPtr<FJsonValue>& Val : *List)
+		{
+			const TSharedPtr<FJsonObject> Obj = Val->AsObject();
+			FTowerSchemaEntry Entry;
+			const FString PieceName = Obj->GetStringField(TEXT("name"));
+			Entry.Name = FName(*PieceName);
+			Entry.Module = FName(*Obj->GetStringField(TEXT("module")));
+			Entry.MeshPath = FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Towers/%s/%s.%s"), *TowerName.ToString(), *PieceName, *PieceName));
+			if (Obj->HasField(TEXT("solid")))
+			{
+				Entry.bSolid = true;
+				Schema.Entries.Add(MoveTemp(Entry));
+				continue;
+			}
+			Entry.Pivot = Vec(Obj, TEXT("pivot"));
+			const TArray<TSharedPtr<FJsonValue>>* Tiers = nullptr;
+			if (Obj->TryGetArrayField(TEXT("when"), Tiers))
+			{
+				Entry.bUsesWhen = true;
+				for (const TSharedPtr<FJsonValue>& TierVal : *Tiers)
+				{
+					const int32 Mix = FCString::Atoi(*TierVal->AsString());
+					const int32 PathA = Mix / 10, PathB = Mix % 10;
+					if (PathA >= 0 && PathA <= 6 && PathB >= 0 && PathB <= 6) Entry.WhenMask |= (1ULL << (PathA * 7 + PathB));
+				}
+			}
+			Entry.SpinAxis = Vec(Obj, TEXT("spin"));
+			const TArray<TSharedPtr<FJsonValue>>* QuatArr = nullptr;
+			if (Obj->TryGetArrayField(TEXT("rest"), QuatArr) && QuatArr->Num() == 4)
+				Entry.Rest = FQuat((*QuatArr)[0]->AsNumber(), (*QuatArr)[1]->AsNumber(), (*QuatArr)[2]->AsNumber(), (*QuatArr)[3]->AsNumber());
+			if (Obj->HasField(TEXT("scale"))) Entry.Size = Vec(Obj, TEXT("scale"));
+			double SpeedVal = 0;
+			Obj->TryGetNumberField(TEXT("speed"), SpeedVal);
+			Entry.SpinSpeed = float(SpeedVal);
+			FString ParentName, RoleName;
+			if (Obj->TryGetStringField(TEXT("parent"), ParentName))
+				if (const int32* ParentIdx = ByName.Find(ParentName)) Entry.Parent = *ParentIdx;
+			const int32 PieceIdx = VisualCount++;
+			ByName.Add(PieceName, PieceIdx);
+			if (Obj->TryGetStringField(TEXT("role"), RoleName))
+			{
+				if (RoleName == TEXT("yaw")) { Entry.Role = 1; Schema.YawPiece = PieceIdx; }
+				else if (RoleName == TEXT("pitch")) { Entry.Role = 2; Schema.PitchPiece = PieceIdx; }
+				else if (RoleName == TEXT("heave")) { Entry.Role = 3; Schema.HeavePiece = PieceIdx; }
+			}
+			Schema.Entries.Add(MoveTemp(Entry));
+		}
+		return &Schema;
+	}
+
+	UStaticMesh* ResolveMesh(FTowerSchemaEntry& Entry)
+	{
+		if (Entry.bNoMesh) return nullptr;
+		if (UStaticMesh* Existing = Entry.CachedMesh.Get()) return Existing;
+		UStaticMesh* Loaded = Cast<UStaticMesh>(Entry.MeshPath.TryLoad());
+		if (Loaded) Entry.CachedMesh = Loaded;
+		else Entry.bNoMesh = true;
+		return Loaded;
+	}
 }
 
 ATowerActor::ATowerActor()
@@ -93,24 +200,45 @@ void ATowerActor::Build(ARoundGame* InRound, FName Type, const FTowerSite* InSit
 	Round = InRound;
 	Site = InSite;
 	Index = InIndex;
+	bInstanced = (InIndex != INDEX_NONE) && FTowerArt::bEnabled;
+	CoreSkipped = InIndex != INDEX_NONE ? float(InIndex % 7) * 0.014f : 0.f;
 	Info = FGameData::Get().Tower(Type);
 	Health = MaxHealth = Info->Health;
 	Dice.Initialize(InRound->Seed() + InIndex * 31 + 7);
 	Stats = FGameData::Get().TowerStats(Type, 0, 0);
+	Squash = 0.2f;
+	{
+		const float Pop = FMath::Exp(-Squash * 4.5f) * FMath::Cos(Squash * 17.f);
+		CurrentScale = FVector(1.f + Pop * 0.16f, 1.f + Pop * 0.16f, 1.f - Pop * 0.2f);
+	}
 	LoadPieces();
 	Foot = FTransform(FRotator(0, GetActorRotation().Yaw, 0), GetActorLocation());
 	SetBase();
 	Act = FTowerAct::For(*this);
 	ShowTiers(0, 0);
-	Squash = 0.2f;
 	if (Act && Index != INDEX_NONE) Act->Begin();
 }
 
 void ATowerActor::EndPlay(const EEndPlayReason::Type Reason)
 {
+	ReleaseArtHandles();
 	if (Act && Index != INDEX_NONE) Act->End();
 	Act.Reset();
 	Super::EndPlay(Reason);
+}
+
+void ATowerActor::ReleaseArtHandles()
+{
+	if (!bInstanced) return;
+	FTowerArt* Art = Round ? Round->TowerVisualsOrNull() : nullptr;
+	for (FPiece& P : Pieces)
+	{
+		if (P.ArtHandle != FTowerArt::InvalidHandle)
+		{
+			if (Art) Art->Remove(P.ArtHandle);
+			else P.ArtHandle = FTowerArt::InvalidHandle;
+		}
+	}
 }
 
 void ATowerActor::SetBase()
@@ -155,89 +283,311 @@ void ATowerActor::SetSolid(FName Name, bool bOn, float Up)
 
 void ATowerActor::LoadPieces()
 {
-	// tower_parts.json is written by the art import: which part hangs on which, where it turns, and what module it belongs to.
-	static TSharedPtr<FJsonObject> All;
-	if (!All)
+	FTowerSchema* Schema = const_cast<FTowerSchema*>(SchemaOf(Info->Name));
+	if (!Schema) return;
+	static TWeakObjectPtr<UPhysicalMaterial> CachedWood;
+	if (!CachedWood.IsValid()) CachedWood = Cast<UPhysicalMaterial>(FSoftObjectPath(TEXT("/Game/Art/Materials/PM_Wood.PM_Wood")).TryLoad());
+
+	YawPiece = Schema->YawPiece;
+	PitchPiece = Schema->PitchPiece;
+	HeavePiece = Schema->HeavePiece;
+	Pieces.Reserve(Schema->Entries.Num());
+
+	const FTransform RootTf = VisualRootTransform();
+	for (FTowerSchemaEntry& Entry : Schema->Entries)
 	{
-		FString Text;
-		if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/tower_parts.json")))) FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All);
-	}
-	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
-	if (!All || !All->TryGetArrayField(Info->Name.ToString(), List)) return;
-	const auto Vec = [](const TSharedPtr<FJsonObject>& O, const TCHAR* K) { const TArray<TSharedPtr<FJsonValue>>* A; return O->TryGetArrayField(K, A) && A->Num() == 3 ? FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber()) : FVector::ZeroVector; };
-	TMap<FString, int32> ByName;
-	for (const TSharedPtr<FJsonValue>& V : *List)
-	{
-		const TSharedPtr<FJsonObject> O = V->AsObject();
-		FPiece P;
-		const FString Name = O->GetStringField(TEXT("name"));
-		P.Name = FName(*Name);
-		P.Module = FName(*O->GetStringField(TEXT("module")));
-		if (O->HasField(TEXT("solid")))
+		UStaticMesh* MeshPtr = ResolveMesh(Entry);
+		if (Entry.bSolid)
 		{
 			// A shape that only the car feels. It stays put while the tower squashes and stretches.
-			UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(this);
-			S->SetStaticMesh(Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Towers/%s/%s.%s"), *Info->Name.ToString(), *Name, *Name)).TryLoad()));
-			S->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			S->SetCollisionObjectType(ECC_WorldDynamic);
-			S->SetCollisionResponseToAllChannels(ECR_Ignore);
-			S->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
-			S->SetPhysMaterialOverride(Cast<UPhysicalMaterial>(FSoftObjectPath(TEXT("/Game/Art/Materials/PM_Wood.PM_Wood")).TryLoad()));
-			S->SetUsingAbsoluteLocation(true); S->SetUsingAbsoluteRotation(true); S->SetUsingAbsoluteScale(true);
-			S->SetupAttachment(RootComponent);
-			S->SetWorldTransform(FTransform(GetActorRotation(), GetActorLocation()));
-			S->SetVisibility(false);
-			S->RegisterComponent();
-			Solids.Add(P.Name, S);
+			UStaticMeshComponent* SolidComp = NewObject<UStaticMeshComponent>(this);
+			SolidComp->SetStaticMesh(MeshPtr);
+			SolidComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			SolidComp->SetCollisionObjectType(ECC_WorldDynamic);
+			SolidComp->SetCollisionResponseToAllChannels(ECR_Ignore);
+			SolidComp->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+			SolidComp->SetPhysMaterialOverride(CachedWood.Get());
+			SolidComp->SetUsingAbsoluteLocation(true); SolidComp->SetUsingAbsoluteRotation(true); SolidComp->SetUsingAbsoluteScale(true);
+			SolidComp->SetupAttachment(RootComponent);
+			SolidComp->SetWorldTransform(FTransform(GetActorRotation(), GetActorLocation()));
+			SolidComp->SetVisibility(false);
+			SolidComp->RegisterComponent();
+			Solids.Add(Entry.Name, SolidComp);
 			continue;
 		}
-		P.Pivot = Vec(O, TEXT("pivot"));
-		const TArray<TSharedPtr<FJsonValue>>* Tiers;
-		if (O->TryGetArrayField(TEXT("when"), Tiers)) { for (const TSharedPtr<FJsonValue>& T : *Tiers) P.When.Add(FCString::Atoi(*T->AsString())); if (P.When.IsEmpty()) P.When.Add(-1); }
-		P.SpinAxis = Vec(O, TEXT("spin"));
-		const TArray<TSharedPtr<FJsonValue>>* Q;
-		if (O->TryGetArrayField(TEXT("rest"), Q) && Q->Num() == 4) P.Rest = FQuat((*Q)[0]->AsNumber(), (*Q)[1]->AsNumber(), (*Q)[2]->AsNumber(), (*Q)[3]->AsNumber());
-		if (O->HasField(TEXT("scale"))) P.Size = Vec(O, TEXT("scale"));
-		double Speed = 0; O->TryGetNumberField(TEXT("speed"), Speed); P.SpinSpeed = Speed;
-		FString Parent, Part;
-		if (O->TryGetStringField(TEXT("parent"), Parent)) if (const int32* I = ByName.Find(Parent)) P.Parent = *I;
-		USceneComponent* C;
-		if (UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Towers/%s/%s.%s"), *Info->Name.ToString(), *Name, *Name)).TryLoad()))
+		FPiece P;
+		P.Name = Entry.Name;
+		P.Module = Entry.Module;
+		P.Parent = Entry.Parent;
+		P.Pivot = Entry.Pivot;
+		P.SpinAxis = Entry.SpinAxis;
+		P.Size = Entry.Size;
+		P.Rest = Entry.Rest;
+		P.SpinSpeed = Entry.SpinSpeed;
+		P.WhenMask = Entry.WhenMask;
+		P.bUsesWhen = Entry.bUsesWhen;
+		P.Mesh = MeshPtr;
+		P.LocalPose = FTransform(P.Rest, P.Pivot, P.Size);
+		P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
+		if (MeshPtr) PieceMeshes.AddUnique(MeshPtr);
+
+		if (!bInstanced)
 		{
-			UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(this);
-			S->SetStaticMesh(M);
-			S->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			C = S;
+			USceneComponent* Comp;
+			if (MeshPtr)
+			{
+				UStaticMeshComponent* MeshComp = NewObject<UStaticMeshComponent>(this);
+				MeshComp->SetStaticMesh(MeshPtr);
+				MeshComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Comp = MeshComp;
+			}
+			else Comp = NewObject<USceneComponent>(this);
+			Comp->SetMobility(EComponentMobility::Movable);
+			Comp->SetupAttachment(P.Parent == INDEX_NONE ? RootComponent.Get() : Pieces[P.Parent].Part.Get());
+			Comp->SetRelativeTransform(P.LocalPose);
+			Comp->RegisterComponent();
+			P.Part = Comp;
+			Parts.Add(Comp);
 		}
-		else C = NewObject<USceneComponent>(this);
-		C->SetMobility(EComponentMobility::Movable);
-		C->SetupAttachment(P.Parent == INDEX_NONE ? RootComponent.Get() : Pieces[P.Parent].Part.Get());
-		C->SetRelativeTransform(FTransform(P.Rest, P.Pivot, P.Size));
-		C->RegisterComponent();
-		P.Part = C;
-		Parts.Add(C);
-		const int32 I = Pieces.Add(P);
-		ByName.Add(Name, I);
-		if (O->TryGetStringField(TEXT("role"), Part))
+		Pieces.Add(MoveTemp(P));
+	}
+}
+
+FTransform ATowerActor::VisualRootTransform() const
+{
+	return FTransform(GetActorRotation(), GetActorLocation(), CurrentScale);
+}
+
+FTransform ATowerActor::PieceWorldTransform(int32 PieceIdx) const
+{
+	if (!Pieces.IsValidIndex(PieceIdx)) return GetActorTransform();
+	if (!bInstanced && Pieces[PieceIdx].Part) return Pieces[PieceIdx].Part->GetComponentTransform();
+	return Pieces[PieceIdx].WorldPose;
+}
+
+FVector ATowerActor::PieceLocalLocation(int32 PieceIdx) const
+{
+	if (!Pieces.IsValidIndex(PieceIdx)) return FVector::ZeroVector;
+	if (!bInstanced && Pieces[PieceIdx].Part) return Pieces[PieceIdx].Part->GetRelativeLocation();
+	return Pieces[PieceIdx].LocalPose.GetLocation();
+}
+
+bool ATowerActor::IsPieceVisible(int32 PieceIdx) const
+{
+	if (bVisualHidden || !Pieces.IsValidIndex(PieceIdx)) return false;
+	if (!bInstanced && Pieces[PieceIdx].Part) return Pieces[PieceIdx].Part->GetVisibleFlag();
+	return Pieces[PieceIdx].bSeen;
+}
+
+void ATowerActor::SetPieceBase(int32 PieceIdx, const FVector& InLoc, const FVector& InScale)
+{
+	if (!Pieces.IsValidIndex(PieceIdx)) return;
+	Pieces[PieceIdx].LocalPose.SetLocation(InLoc);
+	Pieces[PieceIdx].LocalPose.SetScale3D(InScale);
+	if (!bInstanced && Pieces[PieceIdx].Part)
+	{
+		Pieces[PieceIdx].Part->SetRelativeLocation(InLoc);
+		Pieces[PieceIdx].Part->SetRelativeScale3D(InScale);
+	}
+	bVisualDirty = true;
+	bTopZValid = false;
+}
+
+void ATowerActor::SetVisualHidden(bool bHide)
+{
+	if (bVisualHidden == bHide) return;
+	bVisualHidden = bHide;
+	bTopZValid = false;
+	if (bInstanced)
+	{
+		if (bHide) ReleaseArtHandles();
+		else { bVisualDirty = true; SyncTierVisuals(); }
+		return;
+	}
+	for (const FPiece& P : Pieces) if (P.Part) P.Part->SetHiddenInGame(bHide);
+}
+
+double ATowerActor::VisibleTopZ() const
+{
+	if (Pieces.IsEmpty())
+	{
+		double Top = 0.0;
+		ForEachComponent<UStaticMeshComponent>(false, [&Top](const UStaticMeshComponent* M) { if (M->IsVisible()) Top = FMath::Max(Top, M->Bounds.Origin.Z + M->Bounds.BoxExtent.Z); });
+		return Top;
+	}
+	if (bTopZValid && Info && Info->Name != "HermitCrab") return CachedTopZ;
+	double Top = 0.0;
+	for (int32 PieceIdx = 0; PieceIdx < Pieces.Num(); ++PieceIdx)
+	{
+		const FPiece& P = Pieces[PieceIdx];
+		if (!IsPieceVisible(PieceIdx) || !P.Mesh) continue;
+		const FBox WorldBox = P.Mesh->GetBoundingBox().TransformBy(PieceWorldTransform(PieceIdx));
+		Top = FMath::Max(Top, WorldBox.Max.Z);
+	}
+	CachedTopZ = Top;
+	bTopZValid = true;
+	return Top;
+}
+
+void ATowerActor::UpdateLodFromDistance(double DistCm)
+{
+	if (!bInstanced || bVisualHidden || !Round) return;
+	const int32 NewLod = FTowerArt::PickLod(DistCm, CurrentLod);
+	if (NewLod == CurrentLod) return;
+	CurrentLod = NewLod;
+	FTowerArt& Art = Round->TowerVisuals();
+	for (FPiece& P : Pieces) if (P.ArtHandle != FTowerArt::InvalidHandle) Art.SetLod(P.ArtHandle, CurrentLod);
+}
+
+void ATowerActor::SetGrouped(bool bGroup)
+{
+	if (Index == INDEX_NONE || Pieces.IsEmpty() || bInstanced == bGroup) return;
+	if (!bGroup)
+	{
+		ReleaseArtHandles();
+		bInstanced = false;
+		RootComponent->SetRelativeScale3D(CurrentScale);
+		for (FPiece& P : Pieces)
 		{
-			if (Part == TEXT("yaw")) YawPiece = I;
-			else if (Part == TEXT("pitch")) PitchPiece = I;
-			else if (Part == TEXT("heave")) HeavePiece = I;
+			USceneComponent* Comp;
+			if (P.Mesh)
+			{
+				UStaticMeshComponent* MeshComp = NewObject<UStaticMeshComponent>(this);
+				MeshComp->SetStaticMesh(P.Mesh.Get());
+				MeshComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Comp = MeshComp;
+			}
+			else Comp = NewObject<USceneComponent>(this);
+			Comp->SetMobility(EComponentMobility::Movable);
+			Comp->SetupAttachment(P.Parent == INDEX_NONE ? RootComponent.Get() : Pieces[P.Parent].Part.Get());
+			Comp->SetRelativeTransform(P.LocalPose);
+			Comp->SetVisibility(P.bSeen, false);
+			Comp->SetHiddenInGame(bVisualHidden);
+			Comp->RegisterComponent();
+			P.Part = Comp;
+			Parts.Add(Comp);
+		}
+		return;
+	}
+	for (FPiece& P : Pieces)
+	{
+		if (USceneComponent* Comp = P.Part.Get())
+		{
+			Parts.RemoveAll([Comp](const TObjectPtr<USceneComponent>& Item) { return Item.Get() == Comp; });
+			Comp->DestroyComponent();
+		}
+		P.Part = nullptr;
+	}
+	RootComponent->SetRelativeScale3D(FVector::OneVector);
+	bInstanced = true;
+	bVisualDirty = true;
+	SyncTierVisuals();
+}
+
+void ATowerActor::SyncTierVisuals()
+{
+	bTopZValid = false;
+	SpinBranch.Reset();
+	if (Pieces.IsEmpty()) return;
+
+	// Propagate Needed upward (parents always precede children).
+	for (FPiece& P : Pieces) P.bNeeded = P.bSeen;
+	for (int32 Idx = Pieces.Num() - 1; Idx >= 0; --Idx)
+		if (Pieces[Idx].bNeeded && Pieces[Idx].Parent != INDEX_NONE) Pieces[Pieces[Idx].Parent].bNeeded = true;
+
+	// Build fast list of spinning pieces and any descendants of spinning pieces (e.g. LightningTower S5_FX_Bolts under S5_Clouds).
+	TArray<uint8, TInlineAllocator<128>> IsSpin;
+	IsSpin.SetNumZeroed(Pieces.Num());
+	for (int32 Idx = 0; Idx < Pieces.Num(); ++Idx)
+	{
+		if (!Pieces[Idx].bNeeded) continue;
+		const int32 Par = Pieces[Idx].Parent;
+		if (Pieces[Idx].SpinSpeed != 0.f || (Par != INDEX_NONE && IsSpin[Par]))
+		{
+			IsSpin[Idx] = 1;
+			SpinBranch.Add(Idx);
 		}
 	}
+
+	if (!bInstanced) return;
+	if (bVisualHidden || !Round) { ReleaseArtHandles(); return; }
+
+	FTowerArt& Art = Round->TowerVisuals();
+	const FTransform RootTf = VisualRootTransform();
+	LastRootTf = RootTf;
+	for (int32 Idx = 0; Idx < Pieces.Num(); ++Idx)
+	{
+		FPiece& P = Pieces[Idx];
+		if (!P.bNeeded)
+		{
+			if (P.ArtHandle != FTowerArt::InvalidHandle) Art.Remove(P.ArtHandle);
+			continue;
+		}
+		P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
+		if (P.bSeen && P.Mesh)
+		{
+			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = Art.Add(P.Mesh, CurrentLod, P.WorldPose);
+			else Art.Update(P.ArtHandle, P.WorldPose);
+		}
+		else if (P.ArtHandle != FTowerArt::InvalidHandle) Art.Remove(P.ArtHandle);
+	}
+	bVisualDirty = false;
+}
+
+void ATowerActor::ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<bool>& InShown, TArray<bool>& InOutNeeded)
+{
+	const int32 Count = FMath::Min(Pieces.Num(), FMath::Min(InPoses.Num(), InShown.Num()));
+	InOutNeeded.SetNumUninitialized(Count, EAllowShrinking::No);
+	for (int32 Idx = 0; Idx < Count; ++Idx) InOutNeeded[Idx] = InShown[Idx];
+	for (int32 Idx = Count - 1; Idx >= 0; --Idx)
+		if (InOutNeeded[Idx] && Pieces[Idx].Parent != INDEX_NONE) InOutNeeded[Pieces[Idx].Parent] = true;
+
+	const FTransform RootTf = VisualRootTransform();
+	LastRootTf = RootTf;
+	FTowerArt* Art = (!bVisualHidden && Round) ? &Round->TowerVisuals() : nullptr;
+
+	for (int32 Idx = 0; Idx < Count; ++Idx)
+	{
+		FPiece& P = Pieces[Idx];
+		P.bNeeded = InOutNeeded[Idx];
+		if (!P.bNeeded)
+		{
+			P.bSeen = false;
+			if (P.ArtHandle != FTowerArt::InvalidHandle && Art) Art->Remove(P.ArtHandle);
+			continue;
+		}
+		P.LocalPose = InPoses[Idx];
+		P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
+		const bool bShowNow = InShown[Idx] && !bVisualHidden;
+		P.bSeen = InShown[Idx];
+		if (!Art) continue;
+		if (bShowNow && P.Mesh)
+		{
+			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = Art->Add(P.Mesh, CurrentLod, P.WorldPose);
+			else Art->Update(P.ArtHandle, P.WorldPose);
+		}
+		else if (P.ArtHandle != FTowerArt::InvalidHandle) Art->Remove(P.ArtHandle);
+	}
+	bVisualDirty = false;
 }
 
 void ATowerActor::ShowTiers(int32 A, int32 B)
 {
+	bTopZValid = false;
 	if (Act) { Act->SetTiers(A, B); return; }
 	const TSet<FName> On = Info->Name == WaterCannon ? CannonModules(A, B) : Info->Name == Freezer ? FreezerModules(A, B) : TSet<FName>();
-	for (FPiece& P : Pieces) { P.bSeen = P.When.Num() ? P.When.Contains(A * 10 + B) : On.Contains(P.Module); P.Part->SetVisibility(P.bSeen, false); }
-	// Something hidden still has to turn while a part that hangs on it can be seen. Parents come before their children.
-	for (int32 i = Pieces.Num() - 1; i >= 0; --i) if (Pieces[i].bSeen && Pieces[i].Parent != INDEX_NONE) Pieces[Pieces[i].Parent].bSeen = true;
+	const uint64 TierBit = (A >= 0 && A <= 6 && B >= 0 && B <= 6) ? (1ULL << (A * 7 + B)) : 0ULL;
+	for (FPiece& P : Pieces)
+	{
+		P.bTierSeen = P.bUsesWhen ? ((P.WhenMask & TierBit) != 0ULL) : On.Contains(P.Module);
+		P.bSeen = P.bTierSeen;
+		if (!bInstanced && P.Part) P.Part->SetVisibility(P.bSeen, false);
+	}
 	// The wind tunnel is there to drive through.
 	Block->SetCollisionEnabled(Index != INDEX_NONE && !(Info->Name == GiantFan && B >= 4) ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 	// From Tailwind 2 on, the fan's neck is a spring and lifts his head.
-	if (Info->Name == GiantFan && YawPiece != INDEX_NONE) Pieces[YawPiece].Part->SetRelativeLocation(Pieces[YawPiece].Pivot + FVector(0, 0, B >= 2 ? 190.f : 0.f));
+	if (Info->Name == GiantFan && YawPiece != INDEX_NONE) SetPieceBase(YawPiece, Pieces[YawPiece].Pivot + FVector(0, 0, B >= 2 ? 190.f : 0.f), Pieces[YawPiece].Size);
+	SyncTierVisuals();
 }
 
 void ATowerActor::SetGhost(bool bGhost, bool bAllowed)
@@ -381,9 +731,9 @@ FVector ATowerActor::Muzzle() const
 	if (Exit) return Exit->Muzzle();
 	const bool bCannon = Info->Name == WaterCannon;
 	if (Info->Name == LightningTower) return GetActorTransform().TransformPosition(FVector(0, 0, Tier[0] >= 6 ? 2145.f : Tier[1] >= 3 ? 1650.f : 1450.f));
-	const USceneComponent* P = PitchPiece != INDEX_NONE ? Pieces[PitchPiece].Part.Get() : RootComponent.Get();
+	const FTransform Tf = PitchPiece != INDEX_NONE ? PieceWorldTransform(PitchPiece) : GetActorTransform();
 	// The models face +Y in Unreal.
-	return P->GetComponentTransform().TransformPosition(FVector(0, bCannon ? 640.f : 230.f, bCannon ? 40.f : 0.f));
+	return Tf.TransformPosition(FVector(0, bCannon ? 640.f : 230.f, bCannon ? 40.f : 0.f));
 }
 
 void ATowerActor::AimAt(const FVector& P) { AimPoint = P; }
@@ -650,20 +1000,55 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 
 // ---------------------------------------------------------------- looks
 
-void ATowerActor::Animate(float Dt, bool bPaused)
+void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 {
+	const bool bWasSquashing = Squash < 1.f;
 	Squash = FMath::Min(Squash + Dt * 2.3f, 1.f);
-	const float Pop = Squash >= 1.f ? 0.f : FMath::Exp(-Squash * 4.5f) * FMath::Cos(Squash * 17.f);
-	const float Shrink = Squash < 0.12f ? Squash / 0.12f : 1.f;
-	RootComponent->SetRelativeScale3D(FVector((1.f + Pop * 0.16f) * Shrink, (1.f + Pop * 0.16f) * Shrink, (1.f - Pop * 0.2f) * Shrink));
-	if (bPaused) return;
+	const bool bPopChanged = bWasSquashing || Squash < 1.f;
+	if (bPopChanged)
+	{
+		const float Pop = Squash >= 1.f ? 0.f : FMath::Exp(-Squash * 4.5f) * FMath::Cos(Squash * 17.f);
+		const float Shrink = Squash < 0.12f ? Squash / 0.12f : 1.f;
+		CurrentScale = FVector((1.f + Pop * 0.16f) * Shrink, (1.f + Pop * 0.16f) * Shrink, (1.f - Pop * 0.2f) * Shrink);
+		bVisualDirty = true;
+		if (!bInstanced || Pieces.IsEmpty()) RootComponent->SetRelativeScale3D(CurrentScale);
+	}
+	if (bPaused)
+	{
+		if (bInstanced && !bVisualHidden && (bPopChanged || bVisualDirty)) SyncTierVisuals();
+		return;
+	}
 	DrawGusts(Dt);
 	Clock += Dt;
 	Kick = FMath::Max(Kick - Dt * 4.f, 0.f);
 
-	if (Act) { Act->Animate(Dt); return; }
-	const FRotator Home(bOut ? FMath::Min(OutTime * 40.f, 9.f) : 0.f, GetActorRotation().Yaw, bOut ? 6.f : 0.f);
-	SetActorRotation(Home);
+	if (Act) { Act->Animate(Dt, View); return; }
+
+	if (bOut || bWasOut)
+	{
+		const FRotator Home(bOut ? FMath::Min(OutTime * 40.f, 9.f) : 0.f, GetActorRotation().Yaw, bOut ? 6.f : 0.f);
+		if (!GetActorRotation().Equals(Home, 0.01)) { SetActorRotation(Home); bVisualDirty = true; }
+		bWasOut = bOut;
+	}
+	if (bVisualHidden) return;
+
+	CoreSkipped += Dt;
+	if (View && View->bHasCam)
+	{
+		const FVector Delta = GetActorLocation() - View->CamLoc;
+		const double DistCm = Delta.Size();
+		if (bInstanced) UpdateLodFromDistance(DistCm);
+		if (FTowerArt::bThrottleFar)
+		{
+			const bool bBehind = FVector::DotProduct(Delta, View->CamForward) < -1800.0;
+			const float Wait = (bBehind || DistCm > 16000.0) ? 0.10f : DistCm > 8000.0 ? 0.045f : 0.f;
+			if (!bPopChanged && !bVisualDirty && Wait > 0.f && CoreSkipped < Wait) return;
+		}
+	}
+	const float StepDt = CoreSkipped;
+	CoreSkipped = 0.f;
+
+	bool bFullUpdate = bPopChanged || bVisualDirty;
 	if (YawPiece != INDEX_NONE)
 	{
 		float WantYaw = Yaw, WantPitch = bOut ? 24.f : 0.f;
@@ -673,12 +1058,68 @@ void ATowerActor::Animate(float Dt, bool bPaused)
 			WantYaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - 90.f;
 			WantPitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(-D.Z, FVector2D(D.X, D.Y).Size())), -10.f, 26.f);
 		}
-		Yaw += FMath::FindDeltaAngleDegrees(Yaw, WantYaw) * FMath::Min(Dt * 8.f, 1.f);
-		Pitch += (WantPitch - Pitch) * FMath::Min(Dt * 8.f, 1.f);
-		Pieces[YawPiece].Part->SetRelativeRotation(FRotator(0, Yaw, 0));
-		// Nose down turns about the model's side axis, which is X once it faces +Y.
-		if (PitchPiece != INDEX_NONE) Pieces[PitchPiece].Part->SetRelativeRotation(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(-(Pitch - Kick * 6.f))));
-		if (HeavePiece != INDEX_NONE) Pieces[HeavePiece].Part->SetRelativeRotation(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(FMath::Lerp(20.f, -28.f, FMath::Clamp(Kick, 0.f, 1.f)))));
+		Yaw += FMath::FindDeltaAngleDegrees(Yaw, WantYaw) * FMath::Min(StepDt * 8.f, 1.f);
+		Pitch += (WantPitch - Pitch) * FMath::Min(StepDt * 8.f, 1.f);
+		if (FMath::Abs(Yaw - LastAimYaw) > 0.01f || FMath::Abs(Pitch - LastAimPitch) > 0.01f || FMath::Abs(Kick - LastKick) > 0.002f)
+		{
+			bFullUpdate = true;
+			LastAimYaw = Yaw;
+			LastAimPitch = Pitch;
+			LastKick = Kick;
+			Pieces[YawPiece].LocalPose.SetRotation(FRotator(0, Yaw, 0).Quaternion());
+			// Nose down turns about the model's side axis, which is X once it faces +Y.
+			if (PitchPiece != INDEX_NONE) Pieces[PitchPiece].LocalPose.SetRotation(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(-(Pitch - Kick * 6.f))));
+			if (HeavePiece != INDEX_NONE) Pieces[HeavePiece].LocalPose.SetRotation(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(FMath::Lerp(20.f, -28.f, FMath::Clamp(Kick, 0.f, 1.f)))));
+			if (!bInstanced)
+			{
+				Pieces[YawPiece].Part->SetRelativeRotation(Pieces[YawPiece].LocalPose.GetRotation());
+				if (PitchPiece != INDEX_NONE) Pieces[PitchPiece].Part->SetRelativeRotation(Pieces[PitchPiece].LocalPose.GetRotation());
+				if (HeavePiece != INDEX_NONE) Pieces[HeavePiece].Part->SetRelativeRotation(Pieces[HeavePiece].LocalPose.GetRotation());
+			}
+		}
 	}
-	if (!bOut) for (FPiece& P : Pieces) if (P.bSeen && P.SpinSpeed != 0.f) P.Part->SetRelativeRotation(P.Rest * FQuat(P.SpinAxis, FMath::DegreesToRadians(FMath::Fmod(Clock * P.SpinSpeed, 360.f))));
+
+	if (!bInstanced)
+	{
+		if (!bOut) for (const int32 PieceIdx : SpinBranch) if (Pieces[PieceIdx].SpinSpeed != 0.f)
+		{
+			Pieces[PieceIdx].LocalPose.SetRotation(Pieces[PieceIdx].Rest * FQuat(Pieces[PieceIdx].SpinAxis, FMath::DegreesToRadians(FMath::Fmod(Clock * Pieces[PieceIdx].SpinSpeed, 360.f))));
+			Pieces[PieceIdx].Part->SetRelativeRotation(Pieces[PieceIdx].LocalPose.GetRotation());
+		}
+		return;
+	}
+
+	const FTransform RootTf = VisualRootTransform();
+	if (!RootTf.Equals(LastRootTf, 0.001)) bFullUpdate = true;
+	if (!bOut)
+	{
+		for (const int32 PieceIdx : SpinBranch)
+		{
+			FPiece& P = Pieces[PieceIdx];
+			if (P.SpinSpeed != 0.f) P.LocalPose.SetRotation(P.Rest * FQuat(P.SpinAxis, FMath::DegreesToRadians(FMath::Fmod(Clock * P.SpinSpeed, 360.f))));
+		}
+	}
+	if (!Round) return;
+	FTowerArt& Art = Round->TowerVisuals();
+	if (bFullUpdate)
+	{
+		LastRootTf = RootTf;
+		for (int32 PieceIdx = 0; PieceIdx < Pieces.Num(); ++PieceIdx)
+		{
+			FPiece& P = Pieces[PieceIdx];
+			if (!P.bNeeded) continue;
+			P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
+			if (P.bSeen && P.ArtHandle != FTowerArt::InvalidHandle) Art.Update(P.ArtHandle, P.WorldPose);
+		}
+		bVisualDirty = false;
+	}
+	else if (!bOut && SpinBranch.Num())
+	{
+		for (const int32 PieceIdx : SpinBranch)
+		{
+			FPiece& P = Pieces[PieceIdx];
+			P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
+			if (P.bSeen && P.ArtHandle != FTowerArt::InvalidHandle) Art.Update(P.ArtHandle, P.WorldPose);
+		}
+	}
 }

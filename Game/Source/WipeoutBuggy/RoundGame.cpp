@@ -35,6 +35,8 @@
 #include "TankActor.h"
 #include "TowerActor.h"
 #include "TowerAct.h"
+#include "TowerArt.h"
+#include "Camera/PlayerCameraManager.h"
 #include "TunePanel.h"
 #include "WeaponKraken.h"
 #include "WeaponMapShow.h"
@@ -56,6 +58,18 @@ ARoundGame::ARoundGame()
 	PrimaryActorTick.bTickEvenWhenPaused = true;
 	PrimaryActorTick.TickGroup = TG_PostPhysics;
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+}
+
+ARoundGame::~ARoundGame() = default;
+
+FTowerArt& ARoundGame::TowerVisuals()
+{
+	if (!TowerArt)
+	{
+		TowerArt = MakeShared<FTowerArt>();
+		TowerArt->Setup(this);
+	}
+	return *TowerArt;
 }
 
 void ARoundGame::BeginPlay()
@@ -146,6 +160,7 @@ void ARoundGame::Restart()
 	// First, because merged towers still look at their tables when they go.
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
 	Towers.Reset();
+	if (TowerArt) TowerArt->Clear();
 	FGameData::Reload(); // so an edited CSV counts from the next round on
 	bBuilding = bMenu = bLooting = false; Waiting = 0.f;
 	UGameplayStatics::SetGamePaused(this, false);
@@ -323,7 +338,17 @@ void ARoundGame::Tick(float Dt)
 	}
 	{
 		const FFrameCost::FScope Its(FFrameCost::TowerParts);
-		for (ATowerActor* T : Towers) T->Animate(bPaused ? FApp::GetDeltaTime() : Dt, bPaused);
+		FTowerView View;
+		View.Frame = GFrameCounter;
+		if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+		{
+			View.CamLoc = Cam->GetCameraLocation();
+			View.CamForward = Cam->GetCameraRotation().Vector();
+			View.bHasCam = true;
+		}
+		const float AnimDt = bPaused ? FApp::GetDeltaTime() : Dt;
+		for (ATowerActor* T : Towers) T->Animate(AnimDt, bPaused, &View);
+		if (TowerArt) TowerArt->EndFrame();
 		if (WaterTank) WaterTank->Animate(Dt, *this);
 	}
 	if (Sounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bPaused ? FApp::GetDeltaTime() : Dt); }

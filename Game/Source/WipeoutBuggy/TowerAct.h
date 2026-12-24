@@ -9,6 +9,7 @@ class ARoundGame;
 class ATowerActor;
 struct FBuggyLanding;
 struct FTowerSite;
+struct FTowerView;
 
 /**
  * A tower with a character of its own: how it fights, what it does with the car, and its moves. TowerActor keeps the rest, like upgrades, health and parts.
@@ -59,7 +60,7 @@ public:
 	/** How close attackers come to the middle, in cm. */
 	float Girth = 520.f;
 
-	void Animate(float Dt);
+	void Animate(float Dt, const FTowerView* View = nullptr);
 	/** Shows everything that belongs to these tiers. */
 	void SetTiers(int32 A, int32 B);
 
@@ -104,11 +105,18 @@ protected:
 
 private:
 	struct FPlay { FName Name; const FTowerMove* Move; float Time, Speed, Ease; bool bNew = true; };
+	struct FMoveBind
+	{
+		TArray<TPair<int32, const FMoveTrack*>> Tracks;
+		TArray<TPair<int32, const TArray<TPair<float, int8>>*>> Shows;
+	};
+	const FMoveBind& BindOf(const FTowerMove& M);
 	void Lay(const FTowerMove& M, float Time, float Weight);
 	const FTowerMoves* Moves;
 	TMap<FName, int32> Names;
+	TMap<const FTowerMove*, FMoveBind> MoveBinds;
 	TArray<FTransform> Base, Last;
-	TArray<bool> Seen;
+	TArray<bool> Seen, TierSeen, Needed;
 	TArray<FPlay> Plays;
 	FName LoopName;
 	/** The loop before this one fades out below it. */

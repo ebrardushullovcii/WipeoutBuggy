@@ -6,10 +6,12 @@
 
 class ARoundGame;
 class FTowerAct;
+class UStaticMesh;
 class UStaticMeshComponent;
 struct FSurfer;
 struct FTowerInfo;
 struct FTowerSite;
+struct FTowerView;
 
 /** One built tower: its shots, its own XP bar, its health, and a model that changes with every upgrade. */
 UCLASS()
@@ -25,7 +27,7 @@ public:
 	/** One step of fighting. Follows sim/game.mjs, so balance results carry over. */
 	void Think(float Dt);
 	/** Aiming, spinning parts and squash. Runs while paused too. */
-	void Animate(float Dt, bool bPaused);
+	void Animate(float Dt, bool bPaused, const FTowerView* View = nullptr);
 
 	bool CanUpgrade(int32 Path) const;
 	int32 Price(int32 Path) const;
@@ -104,13 +106,46 @@ public:
 		FVector SpinAxis = FVector::ZeroVector, Size = FVector::OneVector;
 		FQuat Rest = FQuat::Identity;
 		float SpinSpeed = 0.f;
+		/** Loaded static mesh for this piece (null for empty pivot joints). */
+		TObjectPtr<UStaticMesh> Mesh;
+		/** Only created for ghost preview towers (Index == INDEX_NONE). Null for standing instanced towers. */
 		TObjectPtr<USceneComponent> Part;
-		/** Tiers this part shows at, as path A times ten plus path B. Empty for towers whose modules decide. */
-		TArray<int32> When;
-		/** Shows at the tower's tiers, or holds something that does. The others don't have to turn. */
+		/** Bitmask of visible tiers: bit (A * 7 + B) is set when shown at tier (A, B). */
+		uint64 WhenMask = 0;
+		bool bUsesWhen = false;
+		/** Shows at the tower's current tiers (before dynamic move overrides). */
+		bool bTierSeen = true;
+		/** Currently visible on screen. */
 		bool bSeen = true;
+		/** Visible, or holds a visible descendant so its transform must be computed. */
+		bool bNeeded = true;
+		/** Current local transform (parent space) and computed world transform. */
+		FTransform LocalPose = FTransform::Identity;
+		FTransform WorldPose = FTransform::Identity;
+		/** Handle into ARoundGame's shared FTowerArt (INDEX_NONE when hidden, empty joint, or ghost). */
+		int32 ArtHandle = INDEX_NONE;
 	};
 	TArray<FPiece> Pieces;
+
+	// ---- instanced visual accessors for FTowerAct, MergedTowers, MaxAct, Endless, etc.
+	FTransform PieceWorldTransform(int32 PieceIdx) const;
+	FVector PieceLocalLocation(int32 PieceIdx) const;
+	bool IsPieceVisible(int32 PieceIdx) const;
+	/** Sets a piece's local offset/scale directly (also updates immediately while paused). */
+	void SetPieceBase(int32 PieceIdx, const FVector& InLoc, const FVector& InScale = FVector::OneVector);
+	/** Hides or shows this tower's pieces (used when merging/splitting towers). */
+	void SetVisualHidden(bool bHide);
+	bool IsVisualHidden() const { return bVisualHidden; }
+	bool IsInstanced() const { return bInstanced; }
+	bool IsSquashing() const { return Squash < 1.f; }
+	bool IsVisualDirty() const { return bVisualDirty; }
+	FTransform VisualRootTransform() const;
+	double VisibleTopZ() const;
+	void SyncTierVisuals();
+	void ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<bool>& InShown, TArray<bool>& InOutNeeded);
+	void UpdateLodFromDistance(double DistCm);
+	/** Switches between shared instanced groups and per-piece components live (F1 > Speed test). */
+	void SetGrouped(bool bGroup);
 
 private:
 	void LoadPieces();
@@ -135,6 +170,7 @@ private:
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> Parts;
+	UPROPERTY() TArray<TObjectPtr<UStaticMesh>> PieceMeshes;
 	UPROPERTY() TObjectPtr<class UCapsuleComponent> Block;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Under;
 	/** Where it was built. The actor itself may lean, or stand inside a merged tower. */
@@ -143,6 +179,7 @@ private:
 	TSharedPtr<FTowerAct> Act;
 	UPROPERTY() TMap<FName, TObjectPtr<UStaticMeshComponent>> Solids;
 	int32 YawPiece = INDEX_NONE, PitchPiece = INDEX_NONE, HeavePiece = INDEX_NONE;
+	TArray<int32> SpinBranch;
 	TMap<FName, float> Stats;
 	TMap<FName, double> Timers;
 	float Ramp = 1.f, Kick = 0.f, Squash = 1.f, OutTime = 0.f;
@@ -152,6 +189,13 @@ private:
 	const ATowerActor* Exit = nullptr;
 	float Lump = -1.f;
 	FVector AimPoint = FVector::ZeroVector;
+	FVector CurrentScale = FVector::OneVector;
+	FTransform LastRootTf = FTransform::Identity;
 	float Yaw = 0.f, Pitch = 0.f, Clock = 0.f;
-	bool bGhostLook = false;
+	float LastAimYaw = 1e9f, LastAimPitch = 1e9f, LastKick = -1.f, CoreSkipped = 0.f;
+	int32 CurrentLod = 0;
+	bool bGhostLook = false, bInstanced = false, bVisualHidden = false, bVisualDirty = true, bWasOut = false;
+	mutable double CachedTopZ = -1e12;
+	mutable bool bTopZValid = false;
+	void ReleaseArtHandles();
 };

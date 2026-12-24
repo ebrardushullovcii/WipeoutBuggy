@@ -81,7 +81,7 @@ namespace
 	/** What one tape does, as it was when he threw it. */
 	struct FTape { float Damage = 0.f, Rate = 0.f, Seconds = 0.f, Close = 0.f; TWeakObjectPtr<ATowerActor> From; };
 	struct FTalker { TWeakObjectPtr<ATowerActor> Who; double LoudFrom = 0, LoudUntil = 0; float LoudBy = 0.f; };
-	struct FBand { const FPlace* Place = nullptr; TWeakObjectPtr<USceneComponent> Head; TWeakObjectPtr<UStaticMeshComponent> Cloth, Stripe; };
+	struct FBand { const FPlace* Place = nullptr; int32 HeadIdx = INDEX_NONE; TWeakObjectPtr<UStaticMeshComponent> Cloth, Stripe; FTransform LastHeadTf = FTransform::Identity; float LastWide = -1.f, LastUp = -1.f; };
 	/** A tower and everything Max has to do with it. */
 	struct FListener
 	{
@@ -441,12 +441,16 @@ namespace
 		for (const FPlace& P : Places)
 		{
 			if (P.Tower != T.Info->Name) continue;
-			const ATowerActor::FPiece* Head = T.Pieces.FindByPredicate([&P](const ATowerActor::FPiece& X) { return X.Name == P.Part; });
-			if (!Head) continue;
+			const int32 HeadIdx = T.Pieces.IndexOfByPredicate([&P](const ATowerActor::FPiece& X) { return X.Name == P.Part; });
+			if (HeadIdx == INDEX_NONE) continue;
 			FBand& B = L.Bands.AddDefaulted_GetRef();
-			B.Place = &P; B.Head = Head->Part.Get();
-			UStaticMeshComponent* Cloth = Plain(T, Head->Part, TEXT("Cylinder"), Towel, 0.95f), *Stripe = Plain(T, Head->Part, TEXT("Cylinder"), Suit, 0.95f);
-			for (UStaticMeshComponent* S : { Cloth, Stripe }) { S->SetVisibility(false); T.Keep(S); }
+			B.Place = &P; B.HeadIdx = HeadIdx;
+			UStaticMeshComponent* Cloth = Plain(T, T.GetRootComponent(), TEXT("Cylinder"), Towel, 0.95f), *Stripe = Plain(T, T.GetRootComponent(), TEXT("Cylinder"), Suit, 0.95f);
+			for (UStaticMeshComponent* S : { Cloth, Stripe })
+			{
+				S->SetUsingAbsoluteLocation(true); S->SetUsingAbsoluteRotation(true); S->SetUsingAbsoluteScale(true);
+				S->SetVisibility(false); T.Keep(S);
+			}
 			B.Cloth = Cloth; B.Stripe = Stripe;
 		}
 	}
@@ -479,19 +483,23 @@ namespace
 			L.Hop = FMath::Max(L.Hop - Dt * 2.2f, 0.f);
 			// Stretches over the head and snaps back.
 			const float Wide = (1.f + 0.35f * FMath::Sin(L.Grow * PI) + 0.08f * FMath::Sin(L.Hop * PI * 3.f)) * FMax::BandWide / 100.f, Up = 0.4f * FMath::Abs(FMath::Sin(L.Hop * PI * 2.f));
-			for (const FBand& B : L.Bands)
+			for (FBand& B : L.Bands)
 			{
-				if (!B.Cloth.IsValid() || !B.Stripe.IsValid() || !B.Head.IsValid()) continue;
-				const bool bSeen = L.Grow > 0.05f && B.Head->GetVisibleFlag();
-				if (bSeen != B.Cloth->GetVisibleFlag()) { B.Cloth->SetVisibility(bSeen); B.Stripe->SetVisibility(bSeen); }
+				if (!B.Cloth.IsValid() || !B.Stripe.IsValid() || B.HeadIdx == INDEX_NONE) continue;
+				const bool bSeen = L.Grow > 0.05f && T->IsPieceVisible(B.HeadIdx);
+				if (bSeen != B.Cloth->GetVisibleFlag()) { B.Cloth->SetVisibility(bSeen); B.Stripe->SetVisibility(bSeen); if (bSeen) B.LastWide = -1.f; }
 				if (!bSeen) continue;
+				const FTransform HeadWorld = T->PieceWorldTransform(B.HeadIdx);
+				const float HighOffset = Up + (FMax::BandHigh - 100.f) / 50.f;
+				if (FMath::Abs(Wide - B.LastWide) < 0.0005f && FMath::Abs(HighOffset - B.LastUp) < 0.0005f && HeadWorld.Equals(B.LastHeadTf, 0.01)) continue;
+				B.LastWide = Wide; B.LastUp = HighOffset; B.LastHeadTf = HeadWorld;
 				const FPlace& P = *B.Place;
 				const FQuat Tip(FVector::ForwardVector, FMath::DegreesToRadians(P.Tip));
 				// Art has the front at -Y. Slid along the way the band faces, so the one around the barrel moves along it.
-				const FVector At = FVector(P.At.X, -P.At.Y, P.At.Z) * 100. + Tip.RotateVector(FVector(0, 0, (Up + (FMax::BandHigh - 100.f) / 50.f) * 100.f));
+				const FVector At = FVector(P.At.X, -P.At.Y, P.At.Z) * 100. + Tip.RotateVector(FVector(0, 0, HighOffset * 100.f));
 				// The engine's cylinder is 1 m wide and high. The band sits a little outside of the head, and the stripe a little outside of that.
-				B.Cloth->SetRelativeTransform(FTransform(Tip, At, FVector(P.Size.X * 2.08 * Wide, P.Size.Y * 2.08 * Wide, P.Size.Z * 2.)));
-				B.Stripe->SetRelativeTransform(FTransform(Tip, At, FVector(P.Size.X * 2.11 * Wide, P.Size.Y * 2.11 * Wide, P.Size.Z * 0.6)));
+				B.Cloth->SetWorldTransform(FTransform(Tip, At, FVector(P.Size.X * 2.08 * Wide, P.Size.Y * 2.08 * Wide, P.Size.Z * 2.)) * HeadWorld);
+				B.Stripe->SetWorldTransform(FTransform(Tip, At, FVector(P.Size.X * 2.11 * Wide, P.Size.Y * 2.11 * Wide, P.Size.Z * 0.6)) * HeadWorld);
 			}
 		}
 	}
