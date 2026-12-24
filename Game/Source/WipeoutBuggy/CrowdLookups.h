@@ -102,3 +102,54 @@ struct FRoadTower
 	int32 Index = INDEX_NONE;
 	float Along = 0.f;
 };
+
+/** Flat 10 m buckets along each road, rebuilt on demand so rolling and bowling waves skip surfers far away. */
+struct FRoadBuckets
+{
+	static constexpr float Step = 10.f;
+
+	void Reset() { RoadStart.Reset(); RoadBins.Reset(); First.Reset(); Next.Reset(); Who.Reset(); Put.Reset(); }
+
+	template <class FBinCount, class F> void Fill(int32 NumRoads, FBinCount&& BinsFor, int32 Count, F&& Take)
+	{
+		RoadStart.SetNumUninitialized(NumRoads);
+		RoadBins.SetNumUninitialized(NumRoads);
+		int32 TotalBins = 0;
+		for (int32 r = 0; r < NumRoads; ++r)
+		{
+			RoadStart[r] = TotalBins;
+			RoadBins[r] = FMath::Max(BinsFor(r), 1);
+			TotalBins += RoadBins[r];
+		}
+		First.Reset(); First.SetNumZeroed(TotalBins + 1);
+		Put.Reset();
+		if (TotalBins == 0) { Who.Reset(); return; }
+		for (int32 i = 0; i < Count; ++i)
+		{
+			int32 Road = 0; float Along = 0.f;
+			if (!Take(i, Road, Along)) continue;
+			if (Road < 0 || Road >= NumRoads) continue;
+			const int32 Bin = RoadStart[Road] + FMath::Clamp(FMath::FloorToInt(Along / Step), 0, RoadBins[Road] - 1);
+			Put.Add({ Bin, i });
+			++First[Bin + 1];
+		}
+		for (int32 i = 0; i < TotalBins; ++i) First[i + 1] += First[i];
+		Who.SetNumUninitialized(Put.Num());
+		Next.Reset(); Next.Append(First.GetData(), TotalBins);
+		for (const FPut& P : Put) Who[Next[P.Bin]++] = P.Index;
+	}
+
+	template <class F> void In(int32 Road, float MinAlong, float MaxAlong, F&& Do) const
+	{
+		if (Who.IsEmpty() || !RoadStart.IsValidIndex(Road) || MinAlong > MaxAlong) return;
+		const int32 Base = RoadStart[Road], Bins = RoadBins[Road];
+		const int32 B0 = FMath::Clamp(FMath::FloorToInt(MinAlong / Step), 0, Bins - 1);
+		const int32 B1 = FMath::Clamp(FMath::FloorToInt(MaxAlong / Step), 0, Bins - 1);
+		for (int32 k = First[Base + B0], End = First[Base + B1 + 1]; k < End; ++k) Do(Who[k]);
+	}
+
+private:
+	struct FPut { int32 Bin; int32 Index; };
+	TArray<int32> RoadStart, RoadBins, First, Next, Who;
+	TArray<FPut> Put;
+};

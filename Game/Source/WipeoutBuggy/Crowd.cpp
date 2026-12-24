@@ -290,7 +290,7 @@ void ACrowd::MeasureRoads()
 
 void ACrowd::Clear()
 {
-	Surfers.Reset(); IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
+	Surfers.Reset(); IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
 	AliveCount = Swinging = 0;
 	Waves.Reset(); Pieces.Reset(); Hums.Reset();
 	Newer.Clear();
@@ -327,6 +327,7 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	FSurfer& S = Surfers.AddDefaulted_GetRef();
 	S.Id = NextId++;
 	IdIndex.Add(S.Id, Slot);
+	bRoadDirty = true;
 	S.Info = &FGameData::Get().Enemy(Enemy);
 	S.Kind = KindOf(Enemy);
 	S.Road = FMath::Clamp(Road, 0, Map->Roads.Num() - 1);
@@ -421,6 +422,20 @@ void ACrowd::FillCells()
 	const auto Take = [this](int32 i, FVector2f& At) { At = Surfers[i].Flat(); return !Surfers[i].bDead; };
 	Cells.Fill(Surfers.Num(), Take);
 	WideCells.Fill(Surfers.Num(), Take);
+	bRoadDirty = true;
+}
+
+void ACrowd::RebuildRoadSurfers() const
+{
+	bRoadDirty = false;
+	if (!Map || Map->Roads.IsEmpty() || Surfers.IsEmpty()) { RoadSurfers.Reset(); return; }
+	RoadSurfers.Fill(Map->Roads.Num(), [this](int32 r) { return FMath::FloorToInt(Map->Roads[r].Length() / FRoadBuckets::Step) + 1; }, Surfers.Num(), [this](int32 i, int32& OutRoad, float& OutAlong)
+	{
+		const FSurfer& S = Surfers[i];
+		if (S.bDead || S.bUnder) return false;
+		OutRoad = S.Road; OutAlong = S.Along;
+		return true;
+	});
 }
 
 void ACrowd::Gather(const FVector2f& At, float Radius, TArray<FSurfer*>& Out)
@@ -1068,7 +1083,7 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 	if (S.bDead || S.bUnder || (Now < S.PushRest && !bForce) || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) return;
 	const float P = Metres * S.Info->PushTaken;
 	if (P <= 0.05f) return;
-	if (S.Info->bBoss) { S.PushRest = Now + Round->Rule("PushRestSeconds"); if (S.Mood == ESurferMood::Walk) S.Along = FMath::Max(S.Along - P, 0.f); return; } // a boss only loses a little ground
+	if (S.Info->bBoss) { S.PushRest = Now + Round->Rule("PushRestSeconds"); if (S.Mood == ESurferMood::Walk) { S.Along = FMath::Max(S.Along - P, 0.f); bRoadDirty = true; } return; } // a boss only loses a little ground
 	S.PushRest = Now + Round->Rule("PushRestSeconds");
 	const FVector2f D = Direction.IsNearlyZero() ? Uphill(S) : Direction.GetSafeNormal();
 	const float V = FMath::Sqrt(2.f * 1500.f * P * 100.f); // stops exactly P metres away

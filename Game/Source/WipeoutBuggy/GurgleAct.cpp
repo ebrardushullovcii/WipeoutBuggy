@@ -312,6 +312,7 @@ private:
 		if (!bPlace || S.Mood != ESurferMood::Walk || S.Info->bFlies) return;
 		const FRoad& Road = R.Map().Roads[S.Road];
 		S.Along = Road.Closest(To, S.Along, 15.f);
+		C->MarkRoadDirty();
 		if (Road.Side.Num()) S.Off = FVector2f::DotProduct(To - Road.At(S.Along), Road.Side[FMath::Clamp(FMath::RoundToInt(S.Along), 0, Road.Side.Num() - 1)]);
 	}
 

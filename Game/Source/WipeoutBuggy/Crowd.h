@@ -278,9 +278,9 @@ public:
 	/** On the own feet to the tank, on whichever way, and nothing else in mind. */
 	static bool IsWalking(const FSurfer& S) { return S.Mood == ESurferMood::Walk || S.Mood == ESurferMood::GoHome || S.Mood == ESurferMood::Roam; }
 	/** Lets them go on from wherever they are: over the open ground, or back to the closest bit of their road within so many metres. */
-	void WalkOn(FSurfer& S, float Window = 60.f) { if (!IsOffRoad(S)) S.Along = Nearest(S, Window); SetMood(S, OnTheWay(S)); }
+	void WalkOn(FSurfer& S, float Window = 60.f) { if (!IsOffRoad(S)) { S.Along = Nearest(S, Window); MarkRoadDirty(); } SetMood(S, OnTheWay(S)); }
 	/** Wherever they land now, they have so many metres more to go. For everybody who is thrown or carried to BackFrom(). */
-	void SetBack(FSurfer& S, float Metres) const { S.Tower = INDEX_NONE; if (!IsOffRoad(S)) S.Along = FMath::Max(S.Along - Metres, 0.f); }
+	void SetBack(FSurfer& S, float Metres) const { S.Tower = INDEX_NONE; if (!IsOffRoad(S)) { S.Along = FMath::Max(S.Along - Metres, 0.f); MarkRoadDirty(); } }
 	/** Runs back towards the beach for a while. False if this one can't or won't. */
 	bool TurnBack(FSurfer& S, int32 ByTower = INDEX_NONE);
 	/** Runs the wrong way for a moment. */
@@ -322,6 +322,8 @@ public:
 	}
 	/** Call whenever a tower is built, sold, merged, split, knocked out, repaired, or moves. */
 	void MarkTowersDirty() { bTowersDirty = true; }
+	/** Call whenever a surfer's Road or Along changes outside ACrowd::Advance(). */
+	void MarkRoadDirty() const { bRoadDirty = true; }
 	/** First non-knocked-out tower within 20 m of Road and within 3 m of Along. */
 	int32 TowerBeside(int32 Road, float Along) const;
 	/** Bosses are bigger than the usual bump: this one checks their whole body against the car. */
@@ -399,6 +401,16 @@ public:
 	void Gather(const FVector2f& At, float Radius, TArray<FSurfer*>& Out);
 	/** Surfers inside a beam from From along unit Dir of Length and HalfWidth, walking only the 3 m cells the beam touches. */
 	void Along(const FVector2f& From, const FVector2f& Dir, float Length, float HalfWidth, TArray<FSurfer*>& Out);
+	/** Alive, above-ground surfers on Road with Along in [MinAlong, MaxAlong], via lazy 10 m road buckets. */
+	template <class F> void OnRoad(int32 Road, float MinAlong, float MaxAlong, F&& Do)
+	{
+		if (MinAlong > MaxAlong) return;
+		if (bRoadDirty) RebuildRoadSurfers();
+		RoadSurfers.In(Road, MinAlong, MaxAlong, [&](int32 i)
+		{
+			if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bUnder && Surfers[i].Road == Road && Surfers[i].Along >= MinAlong && Surfers[i].Along <= MaxAlong) Do(Surfers[i]);
+		});
+	}
 	/** O(1) lookup by Id. Skips dead surfers unless bIncludeDead is true. */
 	FSurfer* Find(int32 Id, bool bIncludeDead = false)
 	{
@@ -470,6 +482,7 @@ private:
 	FVector2f AroundTowers(const FSurfer& S, const FVector2f& Way) const;
 	int32 TowerNear(const FSurfer& S) const;
 	void RebuildTowers() const;
+	void RebuildRoadSurfers() const;
 	/** Back to whatever they were doing before something got in the way. */
 	ESurferMood OnTheWay(const FSurfer& S) const { return S.bFree && S.Along >= S.LeaveAt ? ESurferMood::Roam : ESurferMood::GoHome; }
 	void MoveFlying(FSurfer& S, float Dt);
@@ -570,6 +583,8 @@ private:
 	const FRoadMap* Map = nullptr;
 	FCrowdCells<300> Cells;
 	FCrowdCells<1200> WideCells;
+	mutable FRoadBuckets RoadSurfers;
+	mutable bool bRoadDirty = true;
 	TMap<int32, int32> IdIndex;
 	mutable TArray<FTowerSnap> TowerSnaps;
 	mutable FCrowdCells<2400, 128> TowerCells;

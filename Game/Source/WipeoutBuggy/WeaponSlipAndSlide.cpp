@@ -421,7 +421,7 @@ private:
 		S->Pos.Z = Floor(S->Flat(), S->Pos.Z) + 10.f;
 		Release(*S, Speed);
 		// They look for their road near the place they left it, and that is far away now.
-		if (Round().Map().Roads.IsValidIndex(S->Road)) S->Along = Round().Map().Roads[S->Road].Closest(S->Flat());
+		if (Round().Map().Roads.IsValidIndex(S->Road)) { S->Along = Round().Map().Roads[S->Road].Closest(S->Flat()); Crowd().MarkRoadDirty(); }
 		S->AngryUntil = 0;
 		Daze(*S, Effect(TEXT("DizzySeconds")));
 		Rested.Add(Id, Now() + Effect(TEXT("RestSeconds")));
