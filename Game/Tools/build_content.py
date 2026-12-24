@@ -385,8 +385,9 @@ def make_paint():
         surf = name.split('_')[1] if name.startswith('Ground_') else 'Wood' if 'cedar' in low else 'Dirt'
         # Each road has its own copy of the soil material, so those come out as Ground_Dirt.001 and so on.
         mi = fresh('MI_' + clean(name), PAINT, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
-        MEL.set_material_instance_parent(mi, ground if ground and name.startswith('Ground_') else EAL.load_asset(f'{MATS}/{parent}'))
-        for k, v in dict(Freq=s['freq'] or 1, Mottle=1 if s['freq'] else 0, Rough=s['rough'], Glow=s['glow'] * SETTINGS['look']['glow_scale'],
+        on_top = ground and name.endswith('.paint') and EAL.load_asset(f'{MATS}/{ground.get_name()}_Paint')  # paint that lies on the ground
+        MEL.set_material_instance_parent(mi, on_top or (ground if ground and name.startswith('Ground_') else EAL.load_asset(f'{MATS}/{parent}')))
+        for k, v in dict(DyeGamma=SETTINGS['look']['dye_gamma'], Freq=s['freq'] or 1, Mottle=1 if s['freq'] else 0, Rough=s['rough'], Glow=s['glow'] * SETTINGS['look']['glow_scale'],
                          Bump=min(s['bump'] * 14, .8), WetHeight=0 if name.startswith(('Ground', 'Trade')) else 85, SeaLevel=SETTINGS['water_level_m'] * 100).items():
             MEL.set_material_instance_scalar_parameter_value(mi, k, v)
         mi.set_editor_property('phys_material', EAL.load_asset(f'{MATS}/PM_{surf.split(".")[0]}'))
@@ -740,7 +741,7 @@ def make_map():
         if role == 'plant': continue
         cull = look['small_plant_distance'] * 100 if role == 'foliage' else 0
         held.add_batch(EAL.load_asset(f'{MESH}/{name}'), ts, 'BlockAll' if role == 'solid' else 'NoCollision', cull,
-                       (role != 'backdrop' or 'Tuff' in name) and not (role == 'foliage' and re.search('oats|Shingle', name)))
+                       (role != 'backdrop' or 'Tuff' in name) and not (role == 'foliage' and re.search('oats|Shingle', name)) and not re.search(SETTINGS.get('no_shadow', '^$'), name))
     for i, (a, b, r) in enumerate(trunks):
         c = spawn(ue.StaticMeshActor, f'Trunk {i}', (a + b) * .5, ue.MathLibrary.make_rot_from_z(b - a))
         smc = c.static_mesh_component; smc.set_static_mesh(EAL.load_asset('/Engine/BasicShapes/Cylinder'))
