@@ -14,6 +14,7 @@ namespace MaxPage
 		P.Action(TEXT("Throw me a tape"), [Ask] { Ask(FMax::bThrow); }, [] { return FString::Printf(TEXT("%d tapes handed out"), FMax::Handed()); });
 		P.Action(TEXT("Every tower listens to a tape"), [Ask] { Ask(FMax::bEverybody); });
 		P.Action(TEXT("Turn him all the way up"), [Ask] { Ask(FMax::bLoud); });
+		P.Action(TEXT("Next sheet on his flip chart"), [Ask] { Ask(FMax::bTurn); });
 		P.Action(TEXT("Put 25 surfers on the closest road"), [Me] { if (ARoundGame* R = TowerTry::Round(Me->World())) R->DropSurfers(25); }, [] { return FString::Printf(TEXT("%d%% of all tower damage came from him"), FMath::RoundToInt(FMax::Share() * 100.f)); });
 		const auto Percent = [&P](const TCHAR* Name, FName Key, float& Of, double Most) { float* It = &Of; P.Number(Name, TEXT("%"), Key, 10, 0, Most, 0, [It] { return *It; }, [It](double V) { *It = V; }).Starts(100); };
 		Percent(TEXT("Boost for towers near him"), "MaxNear", FMax::Near, 500);
