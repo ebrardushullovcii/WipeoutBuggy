@@ -210,6 +210,7 @@ void ATowerActor::Build(ARoundGame* InRound, FName Type, const FTowerSite* InSit
 	Health = MaxHealth = Info->Health;
 	Dice.Initialize(InRound->Seed() + InIndex * 31 + 7);
 	Stats = FGameData::Get().TowerStats(Type, 0, 0);
+	CacheStats();
 	Squash = 0.2f;
 	{
 		const float Pop = FMath::Exp(-Squash * 4.5f) * FMath::Cos(Squash * 17.f);
@@ -655,6 +656,7 @@ void ATowerActor::Upgrade(int32 Path)
 	if (!CanUpgrade(Path)) return;
 	++Tier[Path];
 	Stats = FGameData::Get().TowerStats(Info->Name, Tier[0], Tier[1]);
+	CacheStats();
 	const FIntPoint Look = AEndless::LookOf(Round, *this);
 	ShowTiers(Look.X, Look.Y);
 	Squash = 0.f;
@@ -663,7 +665,23 @@ void ATowerActor::Upgrade(int32 Path)
 
 void ATowerActor::TakeNumbers()
 {
-	if (Info && !MergedTowers::IsMerged(*this)) Stats = FGameData::Get().TowerStats(Info->Name, Tier[0], Tier[1]);
+	if (Info && !MergedTowers::IsMerged(*this)) { Stats = FGameData::Get().TowerStats(Info->Name, Tier[0], Tier[1]); CacheStats(); }
+}
+
+void ATowerActor::CacheStats()
+{
+	CachedRangeBase = Stat("Range") * 100.f;
+	bHasContinuousRange = Stat("BeamRampPerSecond") > 0.f || Stat("BeamDps") > 0.f || Stat("IceRoadSlow") > 0.f || Stat("StormDps") > 0.f;
+	bHasBossFreeze = Stat("BossFreezeSeconds") > 0.f;
+	bHasFlood = Stat("RoadFloodEvery") > 0.f;
+	bHasSnowman = Stat("SnowmanEvery") > 0.f;
+	bHasTornado = Stat("TornadoEvery") > 0.f;
+}
+
+bool ATowerActor::TimerDue(FName Key) const
+{
+	const double* Next = Timers.Find(Key);
+	return !Next || Round->Crowd()->Clock() >= *Next;
 }
 
 void ATowerActor::Feed(float Xp)
@@ -784,17 +802,44 @@ void ATowerActor::Think(float Dt)
 	const FSpecialEnemies& Special = Round->Crowd()->Special;
 	if (Special.Sleeps(*this)) return; // somebody sang to it
 	Cooldown -= Dt * Rate;
-	if (!Act || Act->NeedsRange())
+	bool bNeedGather = Act ? Act->NeedsRange() : true;
+	if (!Act)
+	{
+		const bool bPlugged = FPluggedIn::ExitOf(Index) != INDEX_NONE;
+		const bool bCoreGameplay = Cooldown <= 0.f || bPlugged || bHasContinuousRange
+			|| (bHasBossFreeze && Round->Crowd()->Boss() != nullptr)
+			|| (bHasFlood && TimerDue("flood"))
+			|| (bHasSnowman && TimerDue("man"))
+			|| (bHasTornado && TimerDue("nado"));
+		if (!bCoreGameplay)
+		{
+			if (Info->Name == Freezer) bNeedGather = false;
+			else if (FTowerArt::bThrottleFar)
+			{
+				// Visual turret aim between shots: sleep off-screen, refresh ~15-25 Hz on-screen (smoothly interpolated in Animate).
+				bNeedGather = !bWasCulled && (((GFrameCounter + uint64(Index)) & 3) == 0);
+			}
+		}
+	}
+	if (bNeedGather)
 	{
 		const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
 		Round->Crowd()->Gather(Me, Range(), Targets);
-		int32 Write = 0;
-		for (FSurfer* S : Targets) if (!Special.Hides(*S)) Targets[Write++] = S;
-		Targets.SetNum(Write, EAllowShrinking::No);
+		if (Special.HasJobs())
+		{
+			int32 Write = 0;
+			for (FSurfer* S : Targets) if (!Special.Hides(*S)) Targets[Write++] = S;
+			Targets.SetNum(Write, EAllowShrinking::No);
+		}
 	}
 	else Targets.Reset();
 	const float Before = Cooldown;
-	if (!Act) { if (Targets.IsEmpty()) PlugIn(Dt, Targets); else Lump = -1.f; } // the Storm grid only knows the four towers from the start
+	if (!Act)
+	{
+		if (!bNeedGather) Lump = -1.f;
+		else if (Targets.IsEmpty()) PlugIn(Dt, Targets);
+		else Lump = -1.f; // the Storm grid only knows the four towers from the start
+	}
 	if (Act) Act->Think(Dt, Targets);
 	else if (Info->Name == WaterCannon) ThinkCannon(Dt, Targets);
 	else if (Info->Name == Freezer) ThinkFreezer(Dt, Targets);
@@ -834,13 +879,12 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 	ACrowd* C = Round->Crowd();
 	const double Now = C->Clock();
 	const FDamageFrom Me{ Index, NAME_None };
-	const float Wet = Stat("WetSeconds"), Damage = Stat("Damage"), PushBy = Stat("Push"), Slide = Stat("SlideSeconds"), Burn = Stat("BurnShare");
 
-	if (Stat("RoadFloodEvery") > 0.f && InRange.Num() && Every("flood", Stat("RoadFloodEvery") / Rate))
+	if (bHasFlood && InRange.Num() && Every("flood", Stat("RoadFloodEvery") / Rate))
 	{
 		FRollingWave W;
 		W.Road = BusiestRoad(40.f); W.From = W.At = Round->Map().Roads[W.Road].Length(); W.To = 0.f; W.Speed = 48.f; W.Size = 2.1f;
-		W.Damage = Stat("RoadFloodDamage"); W.Push = Stat("RoadFloodPush"); W.Wet = Wet; W.Tower = Index; W.bForce = true;
+		W.Damage = Stat("RoadFloodDamage"); W.Push = Stat("RoadFloodPush"); W.Wet = Stat("WetSeconds"); W.Tower = Index; W.bForce = true;
 		Round->Roll(W);
 		Round->Noise2D("CannonFlood");
 	}
@@ -848,6 +892,7 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 
 	if (Stat("BeamRampPerSecond") > 0.f)
 	{
+		const float Wet = Stat("WetSeconds"), Damage = Stat("Damage");
 		FSurfer* T = Locked();
 		if (!T) { T = Strongest(InRange); if (!T) return; LockId = T->Id; Ramp = 1.f; }
 		AimAt(T->Pos + FVector(0, 0, 80));
@@ -870,6 +915,7 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		return;
 	}
 	Cooldown = Stat("Interval", 1.5f);
+	const float Wet = Stat("WetSeconds"), Damage = Stat("Damage"), PushBy = Stat("Push"), Slide = Stat("SlideSeconds"), Burn = Stat("BurnShare");
 
 	const float Strong = Stat("StrongestDamage", 1.f);
 	const auto Strike = [=, this](FSurfer& S, bool bMain, const FVector2f& Dir)
@@ -963,7 +1009,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 		for (FSurfer& S : C->Surfers) if (!S.bDead) Freeze(S, Stat("IceAgeSeconds"), !S.Info->bBoss);
 		Round->IceAge(GetActorLocation());
 	}
-	if (Stat("BossFreezeSeconds") > 0.f)
+	if (bHasBossFreeze && C->Boss())
 		for (FSurfer* S : InRange)
 		{
 			// Absolute Zero: a boss turns to ice, and the ring on the ground says "ram me".
@@ -979,12 +1025,16 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 			}
 			if (S->Smash > 0.f && C->Clock() < S->FrozenUntil) Round->Fx()->Disc(S->Pos, 620.f + 90.f * FMath::Sin(C->Clock() * 9.0), FLinearColor(0.35f, 0.85f, 1.f), 0.55f);
 		}
-	if (Stat("IceRoadSlow") > 0.f || Stat("StormDps") > 0.f)
+	const float IceRoadSlow = Stat("IceRoadSlow"), StormDps = Stat("StormDps");
+	if (IceRoadSlow > 0.f || StormDps > 0.f)
+	{
+		const float StormDmg = StormDps * Dt * Rate;
 		for (FSurfer* S : InRange)
 		{
-			if (Stat("IceRoadSlow") > 0.f) C->Chill(*S, Stat("IceRoadSlow"), 0.5f, Index);
-			if (Stat("StormDps") > 0.f) C->Hurt(*S, Stat("StormDps") * Dt * Rate, Me);
+			if (IceRoadSlow > 0.f) C->Chill(*S, IceRoadSlow, 0.5f, Index);
+			if (StormDps > 0.f) C->Hurt(*S, StormDmg, Me);
 		}
+	}
 	if (Stat("SnowmanEvery") > 0.f && InRange.Num() > 3 && Every("man", Stat("SnowmanEvery") / Rate))
 	{
 		int32 Left = FMath::RoundToInt(Stat("SnowmanHolds"));

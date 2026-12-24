@@ -53,7 +53,7 @@ public:
 	FVector Stand() const { return (Exit ? Exit : this)->GetActorLocation(); }
 
 	float Stat(FName Name, float Or = 0.f) const { const float* V = Stats.Find(Name); return V ? *V : Or; }
-	float Range() const { return Stat("Range") * 100.f * Reach; }
+	float Range() const { return CachedRangeBase * Reach; }
 	/** Help from towers nearby: how much farther this one reaches and how much faster it fires. */
 	float Reach = 1.f, Rate = 1.f;
 	/** True once per wave after the Mega Battery has let go. */
@@ -152,6 +152,8 @@ public:
 
 private:
 	void LoadPieces();
+	void CacheStats();
+	bool TimerDue(FName Key) const;
 	void PlugIn(float Dt, TArray<FSurfer*>& InRange);
 	void ThinkCannon(float Dt, TArray<FSurfer*>& InRange);
 	void ThinkFreezer(float Dt, TArray<FSurfer*>& InRange);
@@ -195,9 +197,10 @@ private:
 	FVector CurrentScale = FVector::OneVector;
 	FTransform LastRootTf = FTransform::Identity;
 	float Yaw = 0.f, Pitch = 0.f, Clock = 0.f;
-	float LastAimYaw = 1e9f, LastAimPitch = 1e9f, LastKick = -1.f, CoreSkipped = 0.f;
+	float LastAimYaw = 1e9f, LastAimPitch = 1e9f, LastKick = -1.f, CoreSkipped = 0.f, CachedRangeBase = 0.f;
 	int32 CurrentLod = 0;
 	bool bGhostLook = false, bInstanced = false, bIsMerged = false, bVisualHidden = false, bVisualDirty = true, bWasOut = false, bWasCulled = false;
+	bool bHasContinuousRange = false, bHasBossFreeze = false, bHasFlood = false, bHasSnowman = false, bHasTornado = false;
 	mutable double CachedTopZ = -1e12;
 	mutable bool bTopZValid = false;
 	void ReleaseArtHandles();
