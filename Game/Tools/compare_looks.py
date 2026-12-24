@@ -1,0 +1,609 @@
+#!/usr/bin/env python3
+"""Films the same short drive with two or three looks and joins them into one comparison video, with each look's frame rate.
+
+Compare-Looks.ps1 calls this on Windows. It also runs by itself on the Mac and on Linux:
+
+  python compare_looks.py --scenes map_coast --looks "Ultra; Fast"
+
+Every look takes two starts of the game, one after the other: one that films with a fixed time step, so each look
+gets exactly the same drive, and one at real speed without filming, which measures the frame rate.
+docs/compare-looks.md says what a look can be made of.
+"""
+import argparse
+import json
+import os
+import re
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GAME = os.path.dirname(HERE)
+REPO = os.path.dirname(GAME)
+WINDOWS = os.name == 'nt'
+
+# The speed test's scenes that make sense as films, and the level each one opens. Other names of -SpeedTest= work too.
+MAPS = {'map_coast': 'Coast', 'map_redwater': 'Redwater', 'map_dam': 'Dam', 'map_ship': 'Ship', 'map_corn': 'Corn',
+        'map_airport': 'Airport', 'map_ski': 'Ski', 'map_moon': 'Moon'}
+RACES = {'race_saltrush': 'SaltRush', 'race_pipedream': 'PipeDream', 'race_downthedrain': 'DownTheDrain',
+         'race_abandonship': 'AbandonShip', 'race_shortcut': 'ShortCut', 'race_finalboardingcall': 'FinalBoardingCall',
+         'race_blackrun': 'BlackRun'}
+FIGHTS = {'merged_crowd': 'Coast', 'crowd_700': 'Redwater'}
+OTHERS = {'coast_wave': 'Coast', 'towers_35': 'Coast', 'redwater_wave': 'Redwater', 'dam_wave': 'Dam', 'crowd_400': 'Redwater',
+          'crowd_1000': 'Redwater', 'crowd_1500': 'Redwater', 'merged_14': 'Redwater', 'light_shows': 'Coast', 'quiet': 'Coast',
+          'endgame': 'Dam', 'endgame_redwater': 'Redwater'}
+GROUPS = {'maps': list(MAPS), 'races': list(RACES), 'fights': list(FIGHTS), 'everything': list(MAPS) + list(RACES) + list(FIGHTS)}
+LEVELS = {**MAPS, **RACES, **FIGHTS, **OTHERS}
+
+# Picture quality as in Settings > Picture. Fast is High with Fast mode on top, as the settings screen does it.
+QUALITY = {'low': 0, 'medium': 1, 'high': 2, 'ultra': 3, 'fast': 2}
+QUALITY_GROUPS = ['ViewDistance', 'AntiAliasing', 'Shadow', 'GlobalIllumination', 'Reflection', 'PostProcess', 'Texture',
+                  'Effects', 'Foliage', 'Shading', 'Landscape']
+
+RESULT = re.compile(r'SpeedTest (\S+): (\d+) frames in ([\d.]+) s \| avg ([\d.]+) fps \(([\d.]+) ms\) \| 1% ([\d.]+) fps')
+SKIPPED = re.compile(r'SpeedTest(?:: skipped)? (\S+)(?:: skipped)? \((?:level \S+ not built yet|map not built yet)\)')
+running = []  # the games this script started and hasn't seen end yet
+
+
+class Problem(Exception):
+    """Something the person at the keyboard can fix. Printed without a traceback."""
+
+
+def slug(text):
+    return re.sub(r'[^A-Za-z0-9]+', '-', text).strip('-').lower() or 'look'
+
+
+# ---------------------------------------------------------------- what a look is
+
+class Look:
+    def __init__(self, label):
+        self.label = label
+        self.slug = slug(label)
+        self.quality = None      # 0 to 3, or None for the base
+        self.switches = {}       # speed switch -> choice, as in -SpeedOn=
+        self.console = {}        # console setting -> value
+        self.tables = {}         # 'rules' or 'race_rules' -> {row: value}
+        self.f1 = {}             # key of an F1 line -> value
+        self.film = self.fps = self.note = None
+
+    def changes_play(self):
+        return bool(self.tables)
+
+
+def parse_looks(text, base):
+    looks = []
+    for part in text.split(';'):
+        part = part.strip()
+        if not part:
+            continue
+        # "Label: settings". A colon inside a setting's value doesn't count as the label's.
+        label, sep, settings = part.partition(':')
+        if not sep or '=' in label or ',' in label:
+            label, settings = part, part
+        look = Look(label.strip())
+        items = [s.strip() for s in settings.split(',') if s.strip()]
+        if not any(item.lower() in QUALITY or item.lower() == 'asis' for item in items) and base.lower() != 'asis':
+            items.insert(0, base)
+        for item in items:
+            name, eq, value = (s.strip() for s in item.partition('='))
+            low = name.lower()
+            if not eq and low in QUALITY:
+                look.quality = QUALITY[low]
+                if low == 'fast':
+                    look.switches.setdefault('FastMode', 1)
+            elif not eq and low == 'asis':
+                look.quality = None
+            elif low.startswith(('rules.', 'race_rules.')):
+                if not eq:
+                    raise Problem(f'"{item}" needs a value, like rules.TankHealth=900')
+                table, row = name.split('.', 1)
+                look.tables.setdefault(table.lower(), {})[row] = value
+            elif low.startswith('f1.'):
+                if not eq:
+                    raise Problem(f'"{item}" needs a value, like f1.SpeedSeconds=10')
+                look.f1[name[3:]] = float(value)
+            elif '.' in name:
+                if not eq:
+                    raise Problem(f'"{item}" needs a value, like r.BloomQuality=0')
+                look.console[name] = value
+            else:
+                # A speed switch by the name it has in -SpeedCompare= and -SpeedOn=. Without a number it's choice 1, the first one that isn't "as the game comes".
+                look.switches[name] = int(value) if eq else 1
+        looks.append(look)
+    if not 1 <= len(looks) <= 4:
+        raise Problem('Give one to four looks, divided by ";". Two or three compare best.')
+    slugs = [look.slug for look in looks]
+    if len(set(slugs)) != len(slugs):
+        raise Problem('Two looks have the same name. Give them labels: "A: Fast; B: Fast, r.BloomQuality=0"')
+    return looks
+
+
+def look_arguments(look, work, data_from):
+    """The game's arguments that make this look, and the console commands for -ExecCmds=."""
+    args, commands = [], []
+    if look.quality is not None:
+        commands += [f'sg.{group}Quality {look.quality}' for group in QUALITY_GROUPS] + ['sg.ResolutionQuality 100']
+    commands += [f'{name} {value}' for name, value in look.console.items()]
+    if look.switches:
+        args.append('-SpeedOn=' + '+'.join(f'{key}={choice}' for key, choice in look.switches.items()))
+    if look.tables:
+        if not data_from or not os.path.isfile(os.path.join(data_from, 'rules.csv')):
+            raise Problem(f'Look "{look.label}" changes a table, but the game\'s data folder was not found. Give it with --data.')
+        folder = os.path.join(work, f'data-{look.slug}')
+        if os.path.isdir(folder):
+            shutil.rmtree(folder)
+        shutil.copytree(data_from, folder)
+        for table, rows in look.tables.items():
+            change_table(os.path.join(folder, table + '.csv'), rows)
+        args.append(f'-DataDir={folder}')
+    if look.f1:
+        file = os.path.join(work, f'tune-{look.slug}.json')
+        with open(file, 'w', encoding='utf-8') as out:
+            json.dump({'other': {key: {'value': value} for key, value in look.f1.items()}}, out)
+        args.append(f'-TuneFile={file}')
+    return args, commands
+
+
+def change_table(file, rows):
+    """Sets the second column of the named rows, as in data/rules.csv: Name,Value,Unit,What."""
+    if not os.path.isfile(file):
+        raise Problem(f'There is no table {os.path.basename(file)}')
+    with open(file, encoding='utf-8-sig', newline='') as f:
+        lines = f.read().split('\n')
+    left = dict(rows)
+    for i, line in enumerate(lines):
+        cells = line.split(',', 2)
+        if len(cells) >= 2 and cells[0] in left:
+            cells[1] = str(left.pop(cells[0]))
+            lines[i] = ','.join(cells)
+    if left:
+        raise Problem(f'{os.path.basename(file)} has no row called {", ".join(left)}')
+    with open(file, 'w', encoding='utf-8', newline='') as f:
+        f.write('\n'.join(lines))
+
+
+# ---------------------------------------------------------------- starting and stopping the game
+
+def game_command(opts):
+    """What starts the game, before its own arguments."""
+    front = shlex.split(opts.launcher) if opts.launcher else []
+    if opts.exe:
+        if not os.path.isfile(opts.exe):
+            raise Problem(f'There is no game at {opts.exe}')
+        return front + [opts.exe], False
+    engine = opts.engine or os.environ.get('UE_ROOT') or ''
+    names = [('Win64', 'UnrealEditor-Cmd.exe')] if WINDOWS else [('Mac', 'UnrealEditor-Cmd'), ('Linux', 'UnrealEditor-Cmd')]
+    for folder, name in names:
+        editor = os.path.join(engine, 'Engine', 'Binaries', folder, name)
+        if engine and os.path.isfile(editor):
+            return front + [editor, os.path.join(GAME, 'WipeoutBuggy.uproject')], True
+    raise Problem('Unreal Engine 5.9 not found. Give its folder with --engine or in UE_ROOT, or a packaged game with --exe.')
+
+
+def windows_line(command):
+    """One command line in Unreal's own way: -Key="a value with spaces". Unreal reads a quoted value, not a quoted argument."""
+    parts = []
+    for arg in command:
+        key, eq, value = arg.partition('=')
+        if ' ' not in arg and '"' not in arg:
+            parts.append(arg)
+        elif arg.startswith('-') and eq and ' ' not in key:
+            parts.append(f'{key}="{value}"')
+        else:
+            parts.append(f'"{arg}"')
+    return ' '.join(parts)
+
+
+def kill(process):
+    """Ends a game this script started, with everything it started itself, such as its ffmpeg."""
+    if process.poll() is not None:
+        return
+    try:
+        if WINDOWS:
+            subprocess.run(['taskkill', '/PID', str(process.pid), '/T', '/F'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            os.killpg(process.pid, signal.SIGKILL)  # Unreal without a graphics card ignores a polite request
+    except (OSError, ProcessLookupError):
+        pass
+    try:
+        process.wait(20)
+    except subprocess.TimeoutExpired:
+        print(f'  Process {process.pid} did not end. Close it by hand.', file=sys.stderr)
+
+
+def run_game(command, console, seconds, what):
+    """One start of the game, until it closes by itself. It never outlives this script."""
+    with open(console, 'wb') as out:
+        if WINDOWS:
+            process = subprocess.Popen(windows_line(command), stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                       creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP)
+        else:
+            process = subprocess.Popen(command, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+    running.append(process)
+    began = time.time()
+    try:
+        try:
+            process.wait(seconds)
+        except subprocess.TimeoutExpired:
+            kill(process)
+            raise Problem(f'{what} was still running after {seconds:.0f} seconds and was stopped. Its log: {console}')
+    finally:
+        kill(process)
+        running.remove(process)
+    return time.time() - began
+
+
+def others_running():
+    """Names of Unreal or the game running already, from whoever started them."""
+    try:
+        if WINDOWS:
+            text = subprocess.run(['tasklist', '/FO', 'CSV', '/NH'], capture_output=True, text=True, timeout=30).stdout
+            names = [line.split('","')[0].strip('"') for line in text.splitlines() if line]
+        else:
+            names = subprocess.run(['ps', '-A', '-o', 'comm='], capture_output=True, text=True, timeout=30).stdout.split('\n')
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return sorted({n for n in (os.path.basename(x.strip()) for x in names) if n.startswith(('UnrealEditor', 'WipeoutBuggy'))})
+
+
+def free_memory_gb():
+    try:
+        if WINDOWS:
+            import ctypes
+
+            class Status(ctypes.Structure):
+                _fields_ = [('length', ctypes.c_ulong), ('load', ctypes.c_ulong)] + [(n, ctypes.c_ulonglong) for n in ('total', 'free', 'total_page', 'free_page', 'total_virtual', 'free_virtual', 'extended')]
+            status = Status()
+            status.length = ctypes.sizeof(Status)
+            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
+            return status.free / 2 ** 30
+        with open('/proc/meminfo') as f:
+            for line in f:
+                if line.startswith('MemAvailable:'):
+                    return int(line.split()[1]) / 2 ** 20
+    except (OSError, AttributeError, ValueError):
+        pass
+    return None
+
+
+# ---------------------------------------------------------------- the two passes of one look
+
+def read_log(file):
+    try:
+        with open(file, encoding='utf-8', errors='replace') as f:
+            return f.read()
+    except OSError:
+        return ''
+
+
+def why_it_failed(log):
+    lines = log.splitlines()
+    for i, line in enumerate(lines):
+        if re.search(r'Fatal error|Unhandled Exception|Assertion failed', line):
+            return ' / '.join(x.strip() for x in lines[i:i + 3])
+    return ''
+
+
+def film_pass(look, opts, front, is_editor, scenes, look_args, commands, work):
+    """Films every scene with this look. Gives back {scene: file}."""
+    for old in os.listdir(work):
+        if old.startswith(f'{look.slug}.raw') or old.startswith(f'{look.slug}.raw-'):
+            os.remove(os.path.join(work, old))
+    clip = os.path.join(work, f'{look.slug}.raw.mp4')
+    log = os.path.join(work, f'{look.slug}-film.log')
+    width, height = opts.size
+    args = base_arguments(opts, is_editor, scenes, width, height) + [
+        '-benchmark', '-UseFixedTimeStep', f'-FPS={opts.fps}', f'-SpeedSeconds={opts.seconds:g}', f'-SpeedTag=looks-{look.slug}-film',
+        f'-SpeedVideo={clip}', f'-FFmpeg={opts.ffmpeg}', f'-FilmCrf={opts.crf}', f'-abslog={log}'] + look_args
+    if commands:
+        args.append('-ExecCmds=' + ', '.join(commands))
+    command = front + args
+    if opts.dry_run:
+        print('  film:', windows_line(command) if WINDOWS else shlex.join(command))
+        return {}
+    took = run_game(command, os.path.join(work, f'{look.slug}-film.out.txt'), opts.timeout, f'Filming "{look.label}"')
+    text = read_log(log)
+    clips = {}
+    for scene in scenes:
+        file = clip if len(scenes) == 1 else os.path.join(work, f'{look.slug}.raw-{scene}.mp4')
+        if os.path.isfile(file) and os.path.getsize(file) > 1000:
+            clips[scene] = file
+    if not clips:
+        raise Problem(f'Filming "{look.label}" made no video. {why_it_failed(text)} Its log: {log}')
+    print(f'  filmed {len(clips)} of {len(scenes)} in {took:.0f} s')
+    return clips
+
+
+def fps_pass(look, opts, front, is_editor, scenes, look_args, commands, work):
+    """The same scenes at real speed, without filming. Gives back {scene: (fps, slowest 1%)}."""
+    log = os.path.join(work, f'{look.slug}-fps.log')
+    width, height = opts.size
+    args = base_arguments(opts, is_editor, scenes, width, height) + [
+        f'-SpeedSeconds={opts.fps_seconds:g}', f'-SpeedTag=looks-{look.slug}-fps', f'-abslog={log}'] + look_args
+    args.append('-ExecCmds=' + ', '.join(['t.MaxFPS 0', 'r.VSync 0'] + commands))
+    command = front + args
+    if opts.dry_run:
+        print('  fps: ', windows_line(command) if WINDOWS else shlex.join(command))
+        return {}
+    took = run_game(command, os.path.join(work, f'{look.slug}-fps.out.txt'), opts.timeout, f'Measuring "{look.label}"')
+    text = read_log(log)
+    found = {m.group(1): (float(m.group(4)), float(m.group(6))) for m in RESULT.finditer(text)}
+    if not found:
+        raise Problem(f'Measuring "{look.label}" gave no frame rate. {why_it_failed(text)} Its log: {log}')
+    print(f'  measured in {took:.0f} s: ' + ', '.join(f'{s} {found[s][0]:.0f} fps' for s in scenes if s in found))
+    return found
+
+
+def base_arguments(opts, is_editor, scenes, width, height):
+    args = []
+    level = LEVELS.get(scenes[0])
+    if level:
+        args.append(f'/Game/Maps/{level}')  # starts on the first scene's level, which saves loading another one first
+    if is_editor:
+        args.append('-game')
+    args += ['-unattended', '-nosplash', '-nosound', '-RenderOffscreen', '-windowed', '-ForceRes', f'-ResX={width}', f'-ResY={height}', '-Seed=1',
+             '-SpeedTest=' + '+'.join(scenes), f'-SpeedCam={opts.camera}']
+    return args + (shlex.split(opts.extra) if opts.extra else [])
+
+
+# ---------------------------------------------------------------- joining the films
+
+def ffmpeg_run(opts, args, cwd, what):
+    done = subprocess.run([opts.ffmpeg, '-y', '-hide_banner', '-loglevel', 'error'] + args, cwd=cwd, capture_output=True, text=True)
+    if done.returncode:
+        raise Problem(f'ffmpeg could not {what}: {done.stderr.strip()[-600:]}')
+
+
+def clip_size(opts, file):
+    """Width, height and seconds of a film, read from what ffmpeg says about it."""
+    text = subprocess.run([opts.ffmpeg, '-hide_banner', '-i', file], capture_output=True, text=True).stderr
+    size = re.search(r'Video:.*?\b(\d{2,5})x(\d{2,5})\b', text)
+    length = re.search(r'Duration: (\d+):(\d+):([\d.]+)', text)
+    if not size or not length:
+        raise Problem(f'{file} is not a film ffmpeg can read')
+    return int(size.group(1)), int(size.group(2)), int(length.group(1)) * 3600 + int(length.group(2)) * 60 + float(length.group(3))
+
+
+def film_codec(opts):
+    """On the graphics card where there's one that can, otherwise with four threads of the processor, as Common.ps1 does it."""
+    ways = [['h264_nvenc', '-preset', 'p5', '-rc', 'vbr', '-cq', '19', '-b:v', '0'], ['h264_videotoolbox', '-q:v', '70']]
+    for way in ways:
+        test = subprocess.run([opts.ffmpeg, '-y', '-loglevel', 'quiet', '-f', 'lavfi', '-i', 'color=black:s=256x256:d=0.1', '-c:v', way[0], '-f', 'null', '-'], capture_output=True)
+        if test.returncode == 0:
+            return ['-c:v'] + way + ['-maxrate', '20M', '-bufsize', '40M', '-pix_fmt', 'yuv420p']
+    return ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-threads', '4', '-maxrate', '20M', '-bufsize', '40M', '-pix_fmt', 'yuv420p']
+
+
+def find_font(opts):
+    places = [opts.font, os.path.join(REPO, 'art', 'screens', 'fonts', 'BarlowSemiCondensed-Bold.ttf'),
+              r'C:\Windows\Fonts\segoeuib.ttf', r'C:\Windows\Fonts\arialbd.ttf', '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
+              '/Library/Fonts/Arial Bold.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+              '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf']
+    return next((p for p in places if p and os.path.isfile(p)), None)
+
+
+def label_text(look, scene, first):
+    """What stands on a look's part of the picture: its name, and its frame rate if it was measured."""
+    lines = [look.label]
+    if look.fps and scene in look.fps:
+        fps, low = look.fps[scene]
+        line = f'{fps:.0f} fps, slowest 1%: {low:.0f}'
+        if first is not look and first.fps and scene in first.fps and first.fps[scene][0] > 0:
+            change = (fps / first.fps[scene][0] - 1) * 100
+            line += f' ({change:+.0f}%)'
+        lines.append(line)
+    return '\n'.join(lines)
+
+
+def join(opts, scene, looks, work, out, font, codec):
+    """One video of a scene: the parts named in --layout, one after the other."""
+    count = len(looks)
+    width, height, seconds = clip_size(opts, looks[0].film[scene])
+    layouts = [name for name in opts.layout if name != 'split' or count > 1] or ['turns']
+    if count == 1:
+        layouts = ['turns']
+    uses = len(layouts)
+    # Texts and the font lie next to the films and are named without their folder: a filter then needs no escaping, on any system.
+    if font:
+        shutil.copyfile(font, os.path.join(work, 'label.ttf'))
+    for i, look in enumerate(looks):
+        with open(os.path.join(work, f'label{i}.txt'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(label_text(look, scene, looks[0]))
+
+    def label(i, part_width):
+        if not font:
+            return 'null'
+        size = max(14, int(min(height / 27, part_width / 22)))
+        edge = max(8, size // 2)
+        return (f'drawtext=fontfile=label.ttf:textfile=label{i}.txt:expansion=none:fontsize={size}:fontcolor=white:line_spacing={size // 5}'
+                f':x={edge * 2}:y={edge * 2}:box=1:boxcolor=black@0.6:boxborderw={edge}')
+
+    chains, parts = [], []
+    for i in range(count):
+        chains.append(f'[{i}:v]setpts=PTS-STARTPTS,setsar=1,split={uses}' + ''.join(f'[in{i}x{k}]' for k in range(uses)))
+    for k, name in enumerate(layouts):
+        if name == 'split':
+            # Every look shows its own strip of the same picture, so nothing is scaled down.
+            strip = width // count // 2 * 2
+            for i in range(count):
+                w = strip if i < count - 1 else width - strip * (count - 1)
+                chains.append(f'[in{i}x{k}]crop={w}:{height}:{strip * i}:0,{label(i, w)}[s{k}_{i}]')
+            lines = ','.join(f'drawbox=x={strip * i - 1}:y=0:w=3:h={height}:color=white@0.9:t=fill' for i in range(1, count))
+            chains.append(''.join(f'[s{k}_{i}]' for i in range(count)) + f'hstack=inputs={count}:shortest=1,{lines}[p{k}]')
+            parts.append(f'[p{k}]')
+        elif name == 'side':
+            # Whole pictures next to each other, smaller. Good for the overall impression, not for details.
+            w = width // count // 2 * 2
+            h = int(height * w / width) // 2 * 2
+            for i in range(count):
+                chains.append(f'[in{i}x{k}]scale={w}:{h}:flags=lanczos,setsar=1,{label(i, w)}[s{k}_{i}]')
+            chains.append(''.join(f'[s{k}_{i}]' for i in range(count)) + f'hstack=inputs={count}:shortest=1,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[p{k}]')
+            parts.append(f'[p{k}]')
+        else:
+            # One after the other at full size.
+            for i in range(count):
+                chains.append(f'[in{i}x{k}]{label(i, width)}[s{k}_{i}]')
+                parts.append(f'[s{k}_{i}]')
+    chains.append(''.join(parts) + f'concat=n={len(parts)}:v=1:a=0[out]')
+
+    target = os.path.join(out, f'{scene}.mp4')
+    inputs = []
+    for look in looks:
+        inputs += ['-i', os.path.relpath(look.film[scene], work)]
+    ffmpeg_run(opts, inputs + ['-filter_complex', ';'.join(chains), '-map', '[out]'] + codec + ['-movflags', '+faststart', '-an', os.path.abspath(target)], work, f'join {scene}')
+    still = os.path.join(out, f'{scene}.jpg')
+    ffmpeg_run(opts, ['-ss', f'{seconds / 2:.2f}', '-i', os.path.abspath(target), '-frames:v', '1', '-q:v', '3', os.path.abspath(still)], work, f'take a picture of {scene}')
+    singles = []
+    for look in looks:
+        single = os.path.join(out, f'{scene}-{look.slug}.mp4')
+        shutil.copyfile(look.film[scene], single)
+        singles.append(single)
+    return target, still, singles
+
+
+# ---------------------------------------------------------------- the whole job
+
+def read_options():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--scenes', default='map_coast', help='speed test scenes divided by +, or maps, races, fights, everything')
+    p.add_argument('--looks', default='Ultra; Fast', help='looks divided by ";", each "Label: setting, setting"')
+    p.add_argument('--base', default='Ultra', help='picture quality of a look that names none: Ultra, High, Medium, Low, or asis for this computer\'s own settings')
+    p.add_argument('--seconds', type=float, default=8, help='length of each scene\'s film, 5 to 10 is enough')
+    p.add_argument('--fps-seconds', type=float, default=0, help='seconds measured for the frame rate, at least 10 by default')
+    p.add_argument('--size', default='1920x1080')
+    p.add_argument('--fps', type=int, default=60, help='pictures per second of the film')
+    p.add_argument('--layout', default='split,turns', help='parts of the video, in this order: split, side, turns')
+    p.add_argument('--camera', default='auto', choices=['auto', 'drive', 'fly'], help='auto drives on maps and flies around fights')
+    p.add_argument('--out', help='folder for the results, by default Game/Saved/Looks/<name>')
+    p.add_argument('--name', default='last')
+    p.add_argument('--no-fps', action='store_true', help='only film, don\'t measure')
+    p.add_argument('--engine', help='folder of Unreal Engine 5.9')
+    p.add_argument('--exe', help='a packaged game, instead of the editor\'s')
+    p.add_argument('--data', help='the game\'s data folder, for looks that change rules')
+    p.add_argument('--ffmpeg', default=os.environ.get('FFMPEG') or 'ffmpeg')
+    p.add_argument('--font', help='a .ttf file for the labels')
+    p.add_argument('--crf', type=int, default=15, help='how exact the raw film is, lower is closer to the real picture')
+    p.add_argument('--timeout', type=float, default=900, help='most seconds for one start of the game')
+    p.add_argument('--launcher', help='put before the game\'s command, e.g. "sudo -u ue4 -H"')
+    p.add_argument('--extra', help='more arguments for every start of the game')
+    p.add_argument('--commands', help='console commands for every look, divided by commas, e.g. to help a weak machine')
+    p.add_argument('--force', action='store_true', help='start although Unreal already runs or memory is short')
+    p.add_argument('--keep', action='store_true', help='keep the work folder with the logs')
+    p.add_argument('--dry-run', action='store_true', help='only print how the game would be started')
+    opts = p.parse_args()
+
+    size = re.fullmatch(r'(\d+)x(\d+)', opts.size)
+    if not size:
+        raise Problem('--size looks like 1920x1080')
+    opts.size = (int(size.group(1)) // 2 * 2, int(size.group(2)) // 2 * 2)
+    if not 3 <= opts.seconds <= 60:
+        raise Problem('--seconds is between 3 and 60')
+    opts.fps_seconds = opts.fps_seconds or max(opts.seconds, 10)
+    opts.layout = [x.strip().lower() for x in opts.layout.split(',') if x.strip()]
+    if not opts.layout or any(x not in ('split', 'side', 'turns') for x in opts.layout):
+        raise Problem('--layout is made of split, side and turns')
+    found = shutil.which(opts.ffmpeg)
+    if not found and not opts.dry_run:
+        raise Problem(f'ffmpeg not found ({opts.ffmpeg}). Give it with --ffmpeg or in FFMPEG.')
+    opts.ffmpeg = found or opts.ffmpeg
+    scenes = []
+    for name in opts.scenes.replace(',', '+').split('+'):
+        name = name.strip()
+        for one in GROUPS.get(name.lower(), [name]):
+            if one and one not in scenes:
+                scenes.append(one)
+    if not scenes:
+        raise Problem('Name at least one scene')
+    opts.scenes = scenes
+    return opts
+
+
+def main():
+    opts = read_options()
+    looks = parse_looks(opts.looks, opts.base)
+    front, is_editor = (['<game>'], True) if opts.dry_run and not (opts.exe or opts.engine or os.environ.get('UE_ROOT')) else game_command(opts)
+    data_from = opts.data or (os.path.join(REPO, 'data') if is_editor else os.path.join(os.path.dirname(opts.exe or ''), 'WipeoutBuggy', 'Content', 'Data'))
+    out = os.path.abspath(opts.out or os.path.join(GAME, 'Saved', 'Looks', slug(opts.name)))
+    work = os.path.join(out, 'work')
+    os.makedirs(work, exist_ok=True)
+    if not WINDOWS:
+        os.chmod(out, 0o777)
+        os.chmod(work, 0o777)  # the game may run as another user
+
+    if not opts.dry_run and not opts.force:
+        others = others_running()
+        if others:
+            raise Problem(f'Already running: {", ".join(others)}. One heavy job at a time: wait for it or close it, or pass --force.')
+        free = free_memory_gb()
+        if free is not None and free < 5:
+            raise Problem(f'Only {free:.1f} GB of memory are free, and the game needs about 5. Close something, or pass --force.')
+
+    if any(look.changes_play() for look in looks):
+        print('Note: a look that changes rules plays differently, so its drive is not exactly the same one.')
+    print(f'{len(looks)} looks x {len(opts.scenes)} scenes, {opts.seconds:g} s each at {opts.size[0]}x{opts.size[1]}. One game at a time, {1 if opts.no_fps else 2} starts per look.')
+
+    for look in looks:
+        print(f'{look.label}:')
+        look_args, commands = look_arguments(look, work, data_from)
+        commands = [c.strip() for c in (opts.commands or '').split(',') if c.strip()] + commands
+        look.film = film_pass(look, opts, front, is_editor, opts.scenes, look_args, commands, work)
+        if not opts.no_fps:
+            look.fps = fps_pass(look, opts, front, is_editor, opts.scenes, look_args, commands, work)
+    if opts.dry_run:
+        return 0
+
+    font = find_font(opts)
+    if not font:
+        print('No font found for the labels, so the video has none. Give one with --font.')
+    codec = film_codec(opts)
+    report = {'seconds': opts.seconds, 'size': f'{opts.size[0]}x{opts.size[1]}', 'film_fps': opts.fps, 'looks': [look.label for look in looks], 'scenes': []}
+    missing = 0
+    for scene in opts.scenes:
+        have = [look for look in looks if scene in look.film]
+        if len(have) < len(looks):
+            missing += 1
+            print(f'{scene}: left out, because not every look has a film of it. Is its level built?')
+            continue
+        target, still, singles = join(opts, scene, looks, work, out, font, codec)
+        entry = {'scene': scene, 'video': target, 'picture': still, 'looks': []}
+        print(f'\n{scene}')
+        for look, single in zip(looks, singles):
+            fps, low = (look.fps or {}).get(scene, (None, None))
+            first = (looks[0].fps or {}).get(scene, (None, None))[0]
+            change = round((fps / first - 1) * 100, 1) if fps and first and look is not looks[0] else None
+            entry['looks'].append({'look': look.label, 'fps': fps, 'slowest_1_fps': low, 'change_percent': change, 'video': single})
+            numbers = f'{fps:6.1f} fps, slowest 1%: {low:6.1f}' if fps else 'not measured'
+            print(f'  {look.label:<24} {numbers}' + (f'   {change:+.0f}% against {looks[0].label}' if change is not None else ''))
+        print(f'  Video:   {target}\n  Picture: {still}')
+        report['scenes'].append(entry)
+    with open(os.path.join(out, 'report.json'), 'w', encoding='utf-8') as f:
+        json.dump(report, f, indent=1)
+    if not opts.keep:
+        shutil.rmtree(work, ignore_errors=True)
+    print(f'\nEverything is in {out}')
+    return 1 if missing or not report['scenes'] else 0
+
+
+def stop_everything(*_):
+    raise KeyboardInterrupt
+
+
+if __name__ == '__main__':
+    signal.signal(signal.SIGINT, stop_everything)  # also when started in the background, where Ctrl+C is otherwise ignored
+    signal.signal(signal.SIGTERM, stop_everything)
+    if hasattr(signal, 'SIGBREAK'):
+        signal.signal(signal.SIGBREAK, stop_everything)
+    try:
+        sys.exit(main())
+    except Problem as problem:
+        print(f'Stopped: {problem}', file=sys.stderr)
+        sys.exit(2)
+    except KeyboardInterrupt:
+        print('Stopped by hand.', file=sys.stderr)
+        sys.exit(130)
+    finally:
+        for left in list(running):
+            kill(left)

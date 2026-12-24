@@ -135,6 +135,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [version-check.md](version-check.md) | A patch for `Build.ps1`, so that a bad test stops a new version |
 | [random-mixes.md](random-mixes.md) | Ranking every weapon and effect at once in the simulation. It only measures |
 | [speed-test.md](speed-test.md) | The fixed speed test: five heavy moments, always the same |
+| [compare-looks.md](compare-looks.md) | One command films the same drive with two or three looks and joins them into one video with each look's frame rate, to judge what a speed change costs in looks. Not run on the PC yet |
 | [speed-check.md](speed-check.md) | Stopping a change that makes the game slower: counts per scene, tower and weapon with limits, one command for real frame times on the PC, and a check on GitHub. Built in the cloud, 24 December |
 | [speed-code.md](speed-code.md) | What the code costs per frame, most expensive first. Mostly estimates |
 | [loading.md](loading.md) | What a round loads and when, a short test of loading and memory, and keeping one of each picture |
