@@ -89,6 +89,51 @@ L1 is the switch `Csm4` and S1 and S2 are `Smoother`, which were there before.
 | S2 | `r.AntiAliasingMethod 1` | all | PostProcessing, RenderVelocities | The cheapest smoothing (FXAA). Thin edges flicker more |
 | S3 | `r.AmbientOcclusionLevels 1` | all | SSAO | Dark corners in one step instead of two |
 
+## What light, shadows and visibility cost the processor
+
+Counted in the cloud on 24 December with `-ShadowReport`, on `perf-all` as of 17:50 UTC. Draw orders are the real ones, after Unreal joined equal ones. They don't need a graphics card. Milliseconds from the cloud do, so there are none in this table.
+
+**There is one sun and one sky light.** Neither moves or is updated while playing, the sky light isn't drawn again, and there are no lamps. So the cost isn't the lights, it's what casts a shadow.
+
+| | 700 surfers | 6 merged weapons | 35 towers |
+|---|---:|---:|---:|
+| Things that cast a shadow | 1,154 | 370 | 921 |
+| with each tower as one mesh (PR 241) | **284** | **189** | **169** |
+| Orders only for shadows | 659 | 273 | 256 |
+| with PR 241 | **263** | **206** | **109** |
+| Orders for depth | 363 | 74 | 472 |
+| with PR 241 | **126** | **70** | **184** |
+| Orders for color | 537 | 247 | 556 |
+| with PR 241 | **313** | **194** | **267** |
+
+These runs had a pretend card without Nanite and with plain cascades, so the PC's shadow counts differ. The proportions are what counts.
+
+- **Four of five casters were tower parts.** Only 106 to 151 of about 900 part groups moved at any time. PR 241 is the fix, and after it nothing else in the list stands out.
+- **Leaving out the shadows of tiny tower parts isn't worth it.** Unreal keeps them because it looks at the box around a whole group. Splitting them off saved 21 of 243 shadow orders, but cost 35 color orders, and no time that could be measured. The code was thrown away.
+- **Orders for how things move (motion) aren't extra.** Unreal draws moving things and plants in the wind there instead of in the depth step, not on top of it.
+- **For kept shadows of still things:** the part groups are all set to Movable, so Unreal counts every one of them as moving, even when it stands still.
+
+### What the drawing thread waits for
+
+On the PC, the drawing thread stood still for 3.3 to 3.8 ms while it found out what's visible. It isn't the looking that takes long. Unreal's source shows two waits, one behind the other:
+
+1. **For the last picture's orders to be handed to the card.** Unreal puts a marker behind the questions "is this hidden?" and doesn't start sorting before the marker has gone through.
+2. **For the card's answers.** Every question is read with "wait until it's there". One late answer holds up the helper that needs it, and the drawing thread waits for all helpers.
+
+**The 823 questions with 35 towers aren't worth it.** The PC measured both ways ([speed-map.md](speed-map.md), `OccNone`): without them, 76 became 111 fps, the drawing thread took 3.76 ms less, there were 826 fewer draw orders, and even the card was 0.32 ms faster. So asking costs more than the hidden things it saves.
+
+**So the game no longer asks.** `r.AllowOcclusionQueries=0` and `r.InstanceCulling.OcclusionCull=1` are the normal settings now. The card compares each instance with the last picture's depth and skips it when something is in front. It never has to report back, and its depth is one picture old. The answers used before were up to two pictures old, so things coming out from behind a corner appear earlier, not later.
+
+- **Switch back:** F1 > Engine & picture > "Who skips hidden things", or the speed switch `NeverAskHidden` with "Ask and wait, as before".
+- **To compare `OccBuf2`, `OccBuffer`, `OccDist`, `OccDownsample` or `Hzb`,** switch the questions on first. Without them, those change nothing. The same goes for the choices "Smart" and "HZB" of Fast mode.
+- **One thing to check:** an old run with six merged weapons had 2.39 ms longer pictures without the questions, although the drawing thread and the card were faster. The card needed 20 ms then, about 10 now. If the pictures come unevenly, `OccNoneSync` also sets `r.GTSyncType 1`.
+
+**To measure on the PC**, at 100%, with PR 241 on and off:
+
+`-SpeedTest=towers_35+merged_crowd+crowd_700 -SpeedCompare=NeverAskHidden`
+
+**To see that nothing goes missing:** `-SpeedTest=towers_35 -HiddenShots` stops the game at three moments and takes three pictures of each: asking, the card alone, and asking again. The third shows how much two pictures differ anyway. They land in `Saved/SpeedTests/HiddenShots`.
+
 ## The drawing thread waits for the card
 
 Unreal asks the card which things were hidden and, by default, reads the answer in the very next picture. If the card is behind, the thread stands still. What the engine's source and others say:

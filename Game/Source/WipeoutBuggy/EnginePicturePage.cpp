@@ -132,6 +132,15 @@ namespace EnginePicture
 				SetIntVar(TEXT("r.VRS.ContrastAdaptiveShading"), bOn ? 1 : 0);
 			}).EveryCar();
 
+		P.Choice(TEXT("Who skips hidden things"), "EngAskHidden",
+			[] { return TArray<FString>{ TEXT("Card alone"), TEXT("Ask the card and wait (old)") }; },
+			[] { return GetIntVar(TEXT("r.AllowOcclusionQueries"), 1) != 0 ? 1 : 0; },
+			[](int32 ChoiceIdx)
+			{
+				SetIntVar(TEXT("r.AllowOcclusionQueries"), ChoiceIdx == 1 ? 1 : 0);
+				SetIntVar(TEXT("r.InstanceCulling.OcclusionCull"), ChoiceIdx == 1 ? 0 : 1);
+			}).EveryCar();
+
 		P.Choice(TEXT("HZB occlusion culling"), "EngHzbOcc",
 			[] { return TArray<FString>{ TEXT("Hardware queries (0)"), TEXT("HZB conservative (1)"), TEXT("HZB aggressive (2)") }; },
 			[] { return FMath::Clamp(GetIntVar(TEXT("r.HZBOcclusion"), 0), 0, 2); },

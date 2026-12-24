@@ -215,6 +215,8 @@ Add `-ShadowReport` for a list of everything that casts a shadow while the test 
 
 The log gets every light with it. `"-ShadowReportThen=r.MeshDrawCommands.LogDynamicInstancingStats 1"` also logs how many draw orders each step really gets, shadows included, after equal ones were joined. That's the exact number, `RHI/DrawCalls` isn't.
 
+A second list, `<tag>-<scene>-drawn.csv`, has everything that was in the picture, with a shadow or not. **MotionOrdersThoughStill** counts what Unreal draws as moving although it stands still, like plants in the wind.
+
 ### In `Build.ps1` / `Version.ps1` (automatic version comparison)
 
 `Game/Tools/Version.ps1` now uses `-SpeedTest=all` in place of `-RoundTest=crowd`:

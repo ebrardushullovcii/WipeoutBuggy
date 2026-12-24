@@ -639,6 +639,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		TEXT("|r.Shadow.Virtual.NonNanite.IncludeInCoarsePages=1|r.Shadow.Virtual.SMRT.RayCountDirectional=8")
 		TEXT("|r.Shadow.Virtual.SMRT.SamplesPerRayDirectional=4|r.Shadow.RadiusThreshold=0.01");
 	static const TCHAR* const OldOccBufVars = TEXT("r.NumBufferedOcclusionQueries=1|r.Occlusion.ResetHoldsBufferedFrames=0");
+	static const TCHAR* const OldAskHiddenVars = TEXT("r.AllowOcclusionQueries=1|r.InstanceCulling.OcclusionCull=0");
 
 	const auto SetTowerGroupsNow = [](bool bOn)
 	{
@@ -734,6 +735,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
 			ApplyConsoleVars(OldVsmShadowVars, 1.f, bOn);
 			ApplyConsoleVars(OldOccBufVars, 1.f, bOn);
+			ApplyConsoleVars(OldAskHiddenVars, 1.f, bOn);
 		});
 
 	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
@@ -817,6 +819,11 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("OccBuf2", TEXT("OPT: Buffer hardware occlusion queries 2 frames (cut RT wait)"),
 		{ { TEXT("2 frames buffered"), 1.f }, { TEXT("1 frame, as before"), 0.f } },
 		[](float V) { ApplyConsoleVars(OldOccBufVars, 1.f, V > 0.5f); });
+
+	// To compare OccBuf2, OccBuffer, OccDist, OccDownsample or Hzb, set this one to 0 first: without questions they change nothing
+	AddOpt("NeverAskHidden", TEXT("OPT: The card skips hidden things itself, nobody waits for its answers"),
+		{ { TEXT("Card alone"), 1.f }, { TEXT("Ask and wait, as before"), 0.f } },
+		[](float V) { ApplyConsoleVars(OldAskHiddenVars, 1.f, V > 0.5f); });
 
 	AddOpt("CullCrowd", TEXT("OPT: Skip off-screen crowd drawing (keep shadows)"),
 		{ { TEXT("Cull off-screen"), 1.f }, { TEXT("Draw all, as before"), 0.f } },

@@ -18,6 +18,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "PrimitiveSceneProxy.h"
 #include "UObject/UObjectIterator.h"
 #include "ViewCull.h"
 
@@ -31,6 +32,10 @@ namespace ShadowReport
 		double Live = 0., Instances = 0., Moved = 0., Orders = 0., ShadowTris = 0., OutOfReach = 0., Hidden = 0., Dropped = 0., Late = 0., Streaks = 0.;
 	};
 	static TMap<FString, FRow> Rows;
+	/** Everything that was in the picture, shadow or not. */
+	struct FDrawn { FString Owner, Model, Kind; int32 Sections = 0; double Live = 0., Orders = 0., Motion = 0., MotionStill = 0.; };
+	static TMap<FString, FDrawn> Drawn;
+	static TMap<TWeakObjectPtr<UPrimitiveComponent>, uint32> LastDrawn;
 	static TMap<TWeakObjectPtr<UPrimitiveComponent>, uint32> Last;
 	static int32 Frames = 0, Samples = 0;
 
@@ -59,6 +64,39 @@ namespace ShadowReport
 		return H;
 	}
 
+	static void SampleDrawn(UWorld* World)
+	{
+		for (TObjectIterator<UPrimitiveComponent> It; It; ++It)
+		{
+			UPrimitiveComponent* C = *It;
+			if (C->GetWorld() != World || !C->IsRegistered() || !C->SceneProxy) continue;
+			int32 Num = 0; double Biggest = 0.; FBox Box(ForceInit);
+			const uint32 Now = Where(*C, Num, Biggest, Box);
+			uint32& Old = LastDrawn.FindOrAdd(C, Now);
+			const bool bMoved = Old != Now;
+			Old = Now;
+			if (!C->WasRecentlyRendered(0.05f) || !Num) continue;
+			const UStaticMeshComponent* S = Cast<UStaticMeshComponent>(C);
+			const USkinnedMeshComponent* K = Cast<USkinnedMeshComponent>(C);
+			const UStaticMesh* M = S ? S->GetStaticMesh() : nullptr;
+			const FString Model = M ? M->GetName() : K && K->GetSkinnedAsset() ? K->GetSkinnedAsset()->GetName() : C->GetClass()->GetName();
+			const FString Owner = C->GetOwner() ? C->GetOwner()->GetClass()->GetName() : TEXT("none");
+			FDrawn& R = Drawn.FindOrAdd(Owner + TEXT("|") + Model + (C->Mobility == EComponentMobility::Movable ? TEXT("|m") : TEXT("|s")));
+			if (R.Model.IsEmpty())
+			{
+				R.Owner = Owner; R.Model = Model;
+				R.Kind = FString::Printf(TEXT("%s%s%s"), S && S->IsA<UInstancedStaticMeshComponent>() ? TEXT("group") : K ? TEXT("bones") : M ? TEXT("single") : TEXT("other"),
+					M && M->HasValidNaniteData() ? TEXT(" nanite") : TEXT(""), C->Mobility == EComponentMobility::Movable ? TEXT(" movable") : TEXT(" still"));
+				R.Sections = M ? M->GetNumSections(0) : C->GetNumMaterials();
+			}
+			R.Live += 1.;
+			R.Orders += R.Sections;
+			const bool bAlways = C->SceneProxy->AlwaysHasVelocity();
+			if (bAlways || bMoved) R.Motion += R.Sections;
+			if (bAlways && !bMoved) R.MotionStill += R.Sections;
+		}
+	}
+
 	static void Sample(UWorld* World)
 	{
 		const FViewCull& View = FViewCull::Current(World);
@@ -66,6 +104,7 @@ namespace ShadowReport
 		const APlayerController* Player = World->GetFirstPlayerController();
 		const double Least = (LeastVar ? LeastVar->GetFloat() : 0.03) * (Player ? Player->LocalPlayerCachedLODDistanceFactor : 1.f);
 		++Samples;
+		SampleDrawn(World);
 		for (TObjectIterator<UPrimitiveComponent> It; It; ++It)
 		{
 			UPrimitiveComponent* C = *It;
@@ -127,6 +166,13 @@ namespace ShadowReport
 		}
 		FString Tag; FParse::Value(FCommandLine::Get(), TEXT("SpeedTag="), Tag);
 		FFileHelper::SaveStringArrayToFile(Lines, *(FPaths::ProjectSavedDir() / TEXT("SpeedTests") / Tag + TEXT("-shadows.csv")));
+		Lines = { TEXT("Owner,Model,Kind,Sections,Components,Orders,MotionOrders,MotionOrdersThoughStill") };
+		TArray<FDrawn> Seen;
+		Drawn.GenerateValueArray(Seen);
+		Seen.Sort([](const FDrawn& A, const FDrawn& B) { return A.Orders > B.Orders; });
+		for (const FDrawn& R : Seen)
+			Lines.Add(FString::Printf(TEXT("%s,%s,%s,%d,%.1f,%.1f,%.1f,%.1f"), *R.Owner, *R.Model, *R.Kind, R.Sections, R.Live * Inv, R.Orders * Inv, R.Motion * Inv, R.MotionStill * Inv));
+		FFileHelper::SaveStringArrayToFile(Lines, *(FPaths::ProjectSavedDir() / TEXT("SpeedTests") / Tag + TEXT("-drawn.csv")));
 		for (TObjectIterator<ULightComponentBase> It; It; ++It)
 			if (It->GetWorld() && It->GetWorld()->IsGameWorld() && It->IsRegistered())
 				UE_LOG(LogTemp, Display, TEXT("ShadowReport light %s %s casts=%d visible=%d drawsTheSkyAgain=%d"), It->GetOwner() ? *It->GetOwner()->GetName() : TEXT("-"), *It->GetClass()->GetName(), (int32)It->CastShadows, (int32)It->IsVisible(),
@@ -145,7 +191,7 @@ namespace ShadowReport
 			// Two pictures in a row every 6, so "moved" means since the last picture.
 			const int32 At = Frames++ % 6;
 			if (Frames < 180 || Samples >= 30) { if (Samples >= 30) { Write(); FString Ask; if (FParse::Value(FCommandLine::Get(), TEXT("ShadowReportThen="), Ask, false)) { TArray<FString> Each; Ask.ParseIntoArray(Each, TEXT("|")); for (const FString& One : Each) GEngine->Exec(World, *One); } return false; } return true; }
-			if (At == 0) { Last.Reset(); const int32 Was = Samples; TMap<FString, FRow> Keep = Rows; Sample(World); Rows = Keep; Samples = Was; }
+			if (At == 0) { Last.Reset(); const int32 Was = Samples; const TMap<FString, FRow> Keep = Rows; const TMap<FString, FDrawn> KeepDrawn = Drawn; LastDrawn.Reset(); Sample(World); Rows = Keep; Drawn = KeepDrawn; Samples = Was; }
 			if (At == 1) Sample(World);
 			return true;
 		}));
