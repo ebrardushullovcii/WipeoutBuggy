@@ -256,13 +256,14 @@ One for each super weapon, on top of the sounds it already has. The Use text sta
 
 ## Merged towers
 
-`towers_merge` when two become one. For everything the two towers could do before, keep their own sounds. All twelve work the same way:
+`towers_merge` when two become one. For everything the two towers could do before, keep their own sounds. All fourteen work the same way:
 
 1. **The attack is one single file.** It starts on frame 1 of the attack clip and includes everything that happens in it, so there's nothing to line up: `speedtrap_attack`, `flume_ride`, `slushie_attack`, `frankenfridge_attack` and so on. For Dunk Tank, Wacky Walter, Bug Zapper and Free Samples: `dunk_attack`, `walter_slaps`, `zapper_attack`, `samples_attack`.
 2. **The four with Big Phony** also throw the handbag. `dunk_bag`, `walter_bag`, `zapper_bag` and `samples_bag` start with the throw clip, then `bag_flies`.
 3. **`_knocked`** starts with the KnockedOut clip.
 4. **The surfers' own sounds** (`dunk_wet`, `walter_look`, `zapper_lured`, `samples_lick`, `samples_stuck`, `samples_free`) are for a few of them, not for all. The table has the limits.
 5. **`walter_loop` and `zapper_loop`** run while the tower stands there, and stop during an attack.
+6. **The two with Max Volume** have `flow_` and `coach_` for the attack, the surfers (`_caught`), `_knocked`, `_revives` and `_idle`, which starts 2.0 s into the idle clip. Their other moves borrow: `whirlpool_laugh`, `whirlpool_gulp`, `whirlpool_offended`, `ramp_score`, `ramp_coach`.
 
 ## Big Phony's bag, and things you throw
 
@@ -321,7 +322,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py`, `careffects.py`, `newcars.py`, `steady.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `merged4.py`, `crowd10.py`, `events.py`, `careffects.py`, `newcars.py`, `steady.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `dam.py`, `second.py`, `ride.py`, `music_table.py` | All music and its facts |

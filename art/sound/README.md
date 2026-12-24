@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-985 effects in 3310 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+995 effects in 3342 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -256,13 +256,14 @@ One for each super weapon, on top of the sounds it already has. The Use text sta
 
 ## Merged towers
 
-`towers_merge` when two become one. For everything the two towers could do before, keep their own sounds. All twelve work the same way:
+`towers_merge` when two become one. For everything the two towers could do before, keep their own sounds. All fourteen work the same way:
 
 1. **The attack is one single file.** It starts on frame 1 of the attack clip and includes everything that happens in it, so there's nothing to line up: `speedtrap_attack`, `flume_ride`, `slushie_attack`, `frankenfridge_attack` and so on. For Dunk Tank, Wacky Walter, Bug Zapper and Free Samples: `dunk_attack`, `walter_slaps`, `zapper_attack`, `samples_attack`.
 2. **The four with Big Phony** also throw the handbag. `dunk_bag`, `walter_bag`, `zapper_bag` and `samples_bag` start with the throw clip, then `bag_flies`.
 3. **`_knocked`** starts with the KnockedOut clip.
 4. **The surfers' own sounds** (`dunk_wet`, `walter_look`, `zapper_lured`, `samples_lick`, `samples_stuck`, `samples_free`) are for a few of them, not for all. The table has the limits.
 5. **`walter_loop` and `zapper_loop`** run while the tower stands there, and stop during an attack.
+6. **The two with Max Volume** have `flow_` and `coach_` for the attack, the surfers (`_caught`), `_knocked`, `_revives` and `_idle`, which starts 2.0 s into the idle clip. Their other moves borrow: `whirlpool_laugh`, `whirlpool_gulp`, `whirlpool_offended`, `ramp_score`, `ramp_coach`.
 
 ## Big Phony's bag, and things you throw
 
@@ -1177,6 +1178,26 @@ The speeds and distances are proposals.
 | `samples_bag` | The freezer door swings open, and the drawer kicks a frozen handbag out. | 3 | no | 1.6 s | -21.5 | 1 | 1500 ms | ±4% | On frame 1 of FreeSamples_BagThrow, it's off on frame 16. For FreeSamples_BagReady nothing. Then bag_flies |
 | `samples_knocked` **!** | Free Samples is knocked out. The wig melts, he faints with a hand on his forehead. Sold out. | 1 | no | 3.3 s | -16 | 1 | - | - | On frame 1 of FreeSamples_KnockedOut, the sign falls on frame 28 |
 
+### Go With the Flow
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `flow_attack` **!** | Shhh. Gurgle sighs, and a calm whirlpool opens. Nobody has ever been attacked so gently. | 2 | no | 4.5 s | -20 | 1 | - | ±3% | On frame 1 of Flow, the whole 4.4 s in one file. The whirlpool opens at 0.65 s, the bamboo knocks at 1.06, 1.51 and 1.96 s, thumbs up at 3.40 s. whirlpool_loop goes on with the water |
+| `flow_caught` | A surfer sits down in his ring, closes his eyes and gives up all his plans. Aaah. | 6 | no | 1.1 s | -26 | 3 | 200 ms | ±6% | With Surfer_Drift, once when the whirlpool opens and now and then for one who only stands there and relaxes |
+| `flow_knocked` **!** | Go With the Flow is knocked out. So relaxed that nothing works any more. | 1 | no | 5.0 s | -17 | 1 | - | - | On frame 1 of KnockedOut, 5.0 s |
+| `flow_revives` **!** | Wide awake again! And very sorry about the noise. | 1 | no | 1.6 s | -18.5 | 1 | - | - | On frame 1 of Revive, awake at 0.30 s. Together with tower_repair_done |
+| `flow_idle` | Max whispers something true into the microphone. The bamboo agrees. | 5 | no | 2.2 s | -29 | 1 | 5000 ms | ±3% | Starts 2.0 s into Idle, now and then. The bamboo knocks at 2.26 and 3.06 s of the clip |
+
+### Good Coach, Bad Coach
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `coach_attack` **!** | LEFT! RIGHT! Both at the same time. The band stretches, the band lets go, and two heads learn something. | 3 | no | 3.4 s | -17 | 1 | - | ±3% | On frame 1 of Orders, the whole 3.2 s in one file. They shout at 0.55 s, their heads meet at 2.00 s, and the pile flies back at 2.15 s. For the crash of the crowd play surfer_bonk on the road |
+| `coach_caught` | Left? Right? Which way? A surfer turns around three times and has no idea. | 7 | no | 0.7 s | -25.5 | 3 | 180 ms | ±7% | With Surfer_WhichWay or when he is hit, for a few of them |
+| `coach_knocked` **!** | Good Coach, Bad Coach is knocked out. Head against head, and the kid throws in the towel. | 1 | no | 4.8 s | -16 | 1 | - | - | On frame 1 of KnockedOut, 5.0 s. Their heads meet at 1.60 s, the towel flies at 2.31 s |
+| `coach_revives` **!** | AGAIN! says she. AGAIN! says he. For the first time they agree. | 1 | no | 1.5 s | -17.5 | 1 | - | - | On frame 1 of Revive, the shout at 0.34 s. Together with tower_repair_done |
+| `coach_idle` | That was a six, says she. That was perfect, says he. | 5 | no | 1.9 s | -26 | 1 | 5000 ms | ±4% | Starts 2.0 s into Idle, now and then. She finishes her sentence, and he talks from 2.90 s of the clip |
+
 ### Storm tide
 
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
@@ -1656,7 +1677,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py`, `careffects.py`, `newcars.py`, `steady.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `merged4.py`, `crowd10.py`, `events.py`, `careffects.py`, `newcars.py`, `steady.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `dam.py`, `second.py`, `ride.py`, `music_table.py` | All music and its facts |
