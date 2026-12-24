@@ -1182,6 +1182,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Lie still"), 1.f }, { TEXT("Jump up at the start, as before"), 0.f } },
 		[](float V) { ULooseThings::bRest = V > 0.5f; });
 
+	AddOpt("LooseFall", TEXT("OPT: Loose things that hang in the air fall down first"),
+		{ { TEXT("Fall, then lie still"), 1.f }, { TEXT("Hang until something hits them"), 0.f } },
+		[](float V) { ULooseThings::bFall = V > 0.5f; });
+
 	AddOpt("PhysicsNoWait", TEXT("OPT: Pictures don't wait for the physics"),
 		{ { TEXT("Don't wait"), 1.f }, { TEXT("Wait, as before"), 0.f } },
 		[](float V) { ULooseThings::bNoWait = V > 0.5f; ULooseThings::Refresh(); });

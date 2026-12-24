@@ -27,6 +27,8 @@ public:
 
 	// ---- for the F1 menu
 	static inline bool bRest = true;
+	/** Off: what hangs in the air when a level opens stays there until something hits it. */
+	static inline bool bFall = true;
 	/** Off: a picture doesn't start before the physics is done with the one before. When the computer is busy with something else, the whole game stands still for that long. */
 	static inline bool bNoWait = true;
 	/** After one of these has changed. */
@@ -48,5 +50,9 @@ private:
 		void Sleep(UStaticMeshComponent& M);
 	};
 	TArray<FThing> Things;
+	/** Whether the ground or another thing holds it up. */
+	static bool Stands(UStaticMeshComponent& M);
+	/** Lets it rest where it stands, or fall first. */
+	static void Settle(FThing& T, UStaticMeshComponent& M);
 	float Clock = 0.f;
 };
