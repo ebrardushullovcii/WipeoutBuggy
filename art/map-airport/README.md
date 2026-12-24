@@ -1,16 +1,42 @@
-# Lost Luggage International, in plain shapes
+# Lost Luggage International
 
-**A first version to drive on, not a finished map.** Only the ground, the ways, the jumps and the baggage belts are here, all in plain colors. Nothing is modeled or painted yet. The idea comes from [the plan for the next maps](../../docs/next-maps/airport.md), which the owner hasn't decided on.
+**An old-fashioned airport on a pink morning, in mint, orange and yellow, with grass on every roof.** The idea comes from [the plan for the next maps](../../docs/next-maps/airport.md).
 
 **Surfers come out of the baggage claim on moving belts. Drive over a red button, and a belt runs backward.**
 
-Open **map-airport.blend** in Blender 5.3.1.
+Open **map-airport.blend** in Blender 5.3.1. **airport-kit.blend** has all 57 pieces one by one, for the airport's race.
 
-![The map from above with halls, roads, belts, buttons, tower squares and loot](renders/plan.jpg)
+![The tank in the morning, with the tower and its lost suitcase](renders/look/1-start.jpg)
 
-[From the side](renders/overview.jpg) · [A belt from above](renders/belt-from-above.jpg) · [Start](renders/1-start.jpg) · [Riding a belt](renders/2-riding-a-belt.jpg) · [Hall and button](renders/3-hall-and-button.jpg) · [Terminal roofs](renders/4-terminal-roofs.jpg) · [Runway](renders/5-runway.jpg) · [Parked plane](renders/6-parked-plane.jpg) · [Boarding stairs](renders/7-boarding-stairs.jpg) · [Suitcases](renders/8-suitcases.jpg) · [Engine test](renders/9-engine-test.jpg) · [Flight 9](renders/10-flight-9.jpg)
+[From above](renders/look/overview.jpg) · [Terminal](renders/look/terminal-from-above.jpg) · [Baggage hall](renders/look/12-hall-b.jpg) · [Riding a belt](renders/look/2-riding-a-belt.jpg) · [Runway](renders/look/6-runway.jpg) · [Parked plane](renders/look/7-parked-plane.jpg) · [Suitcases](renders/look/suitcases-from-above.jpg) · [Engine test](renders/look/10-engine-test.jpg) · [Flight 9](renders/look/11-flight-9.jpg) · [Security gate](renders/look/13-gate-out.jpg)
 
-One unit is one metre, +Y north, up is +Z. The ground covers X -340…340 and Y -290…290, the playground is an oval of 610 × 510 m. Orange shapes throw you up. Turquoise squares are for towers that can merge, white ones for single towers.
+The [plan](renders/plan.jpg) still shows it in plain shapes. `renders/overview.jpg` is the picture for the map's card in the menu.
+
+One unit is one metre, +Y north, up is +Z. The ground covers X -340…340 and Y -290…290, the playground is an oval of 610 × 510 m. Teal stands with a number are for towers that can merge, white ones for single towers.
+
+## The look
+
+**It lies on top of the plain map, and nothing in it stops a car.** `look/look.py` reads every place from `work/map.json`, so after a change of the layout the same commands put the look back where it belongs.
+
+- **What was solid keeps its shape and only gets new colors.** `look/check.py` compares the exports of the plain and the finished map: 39 solid shapes, no surface moved more than 3 mm, and the same grip under all 394,400 squares of ground.
+- **The grip doesn't come from the paint.** The game's export sorts the ground by its color into grass and dirt. The plain colors live on in a second layer called `Kind`, which the export prefers, so nobody changes the grip by repainting.
+- **Paint on the ground** (runway, belts, planes, suitcases, the terminal's glass) is a skin 5 to 12 cm above it, cut along the ground's own triangles.
+- **Trees only stand beyond the fence,** where the game has already turned the car round. Everything inside is low and soft: flowers, bushes, grass, signs and bags. They keep off roads, runway, ramps, buttons, tower squares, loot and the engine's landing lane.
+- **The game draws the arrows on the belts and the red buttons itself,** so they aren't in the file.
+
+| What | Number | Triangles |
+| --- | ---: | ---: |
+| Ground, as before | 1 | 788,800 |
+| Paint, planes, suitcases, terminal | 27 parts | about 475,000 |
+| Halls, tower, signs, bags, fence, skyline, clouds | 189 of 60 kinds | about 250,000 |
+| Trees on the hills | 1,176 | 1,752 to 2,640 each up close, 54 to 182 far away |
+| Flowers, bushes, grass | 2,220 | 196 to 884 each up close, gone after 120 to 220 m |
+
+There are no textures and nothing is see-through. Paint, small things, the skyline and all plants cast no shadow, because shadows of things that sway are among the most expensive ones on the owner's PC. Nothing in the look moves except the plants in the wind. The plants are the dam's and the coast's own in new colors, with the same lighter versions and wind (`look/plants.py`).
+
+**Weak:** the small second lines on the signs are hard to read at speed, and the open grass is still the plainest part of the map.
+
+**F1 menu, page "Airport look":** each layer on and off (trees, flowers, paint, small things, everything beyond the fence), to see and to measure what it costs, and how pink the sky is.
 
 ## What works, what's weak
 
@@ -111,7 +137,7 @@ The coast's test car starts from 4,000 random open spots in random directions, o
 | The game's own export | 141 markers, 20 of them new, 43 meshes, 32 solid shapes in place, and Flight 9's solid shape fits its walking grid |
 | Simulated rounds | 540 rounds, all play to an end. With belts that never turn around, 70% are won on medium, and a round takes 19 minutes. With the same map without belts it's 78% and 24 minutes. The simulator sends surfers along the roads the whole way, so in the game belts matter less, and it can't press buttons |
 
-**These are checks with simple cars on simple shapes.** Not tried in Unreal at all: the import, the moving belts under the real car, the jumps with the real springs, and the landing.
+**These are checks with simple cars on simple shapes.** Not tried by hand: the moving belts under the real car, the jumps with the real springs, and the landing.
 
 **To find out in a real drive:** whether the car should feel the belt this much, whether you find the buttons while fighting, whether 5 m/s looks fast enough, and whether the humps on the runway throw you too far at full speed.
 
@@ -137,6 +163,10 @@ For the belts and Flight 9. The code for this is written separately, together wi
 
 **F1 menu, page "Airport":** how fast the belts run (5 m/s), how long they run backward (10 s), how long a button rests (40 s), turn all belts around now, belts move the car (on), how strongly (100%), "Surfers sit down when it runs backward" (on, off means they walk on against it), land Flight 9 now, take it away again, how long surfers queue (20 s), from how far (60 m), and how many suitcases it drops.
 
+## In Unreal
+
+Imported in the cloud with Unreal 5.9.0 on 24 December: 97 meshes, 18 plants, 3,655 things in 106 groups. The game's own test drives run on it: roads, garage, runway both ways, terminal, plane, stairs, suitcase and the engine test, 17 of 17 without a reset. **Frame rate and final colors still have to be seen on the PC.** The cloud has no graphics card.
+
 ## Rebuild
 
 From this folder, with **map-coast** and **hero-buggy** next to it. Python needs NumPy, SciPy, Numba and Matplotlib.
@@ -144,11 +174,15 @@ From this folder, with **map-coast** and **hero-buggy** next to it. Python needs
 ```
 python source/land.py && python source/shapes.py                             # also data/map_zones.csv
 blender -b --factory-startup --python-exit-code 1 -P source/build.py          # map-airport.blend and launch.json
-blender -b map-airport.blend --python-exit-code 1 -P ../../Game/Tools/export_art.py -- map work && python source/verify.py
+blender -b map-airport.blend --python-exit-code 1 -P ../../Game/Tools/export_art.py -- map work/plain        # the plain map, to compare with
+python look/paint.py                                                         # the ground's colors
+blender -b map-airport.blend --python-exit-code 1 -P look/look.py             # the look on top, into the same file
+blender -b map-airport.blend --python-exit-code 1 -P ../../Game/Tools/export_art.py -- map work && python source/verify.py && python look/check.py work/plain/map work/map
 python ../map-coast/source/steep.py work/collision.npz && python ../map-coast/source/steep.py work/collision-9.npz
 python source/roll.py && python source/ways.py && python source/fit.py && python source/ground.py
 python source/belts.py
-OUT=renders blender -b map-airport.blend --python-exit-code 1 -P source/photo.py && python source/atlas.py renders/plan.jpg renders/plan.jpg
+python look/plants.py && python look/kit_file.py                             # only after a change of the plants or the pieces
+python look/photo.py                                                         # pictures with the real buggy and tank, into work/look
 ```
 
-`source/design.py` holds the plan: where everything stands. `land.py` shapes the ground, `shapes.py` makes everything solid. `belts.py` tests the trick. The rows in **data** come from `sim/read-map.py` and `sim/import-map.mjs`, run on a copy of the repo.
+`source/design.py` holds the plan: where everything stands. `land.py` shapes the ground, `shapes.py` makes everything solid. `belts.py` tests the trick. In `look`, `pieces.py` has everything that stands, `skins.py` the paint on the ground, `garden.py` the plants and `beyond.py` the hills, sky and light. The scripts in `look` also run in plain Python with `bpy`. The rows in **data** come from `sim/read-map.py` and `sim/import-map.mjs`, run on a copy of the repo.
