@@ -26,6 +26,7 @@ for i in range(4):
 studio.pose(rig, PLAY[name][0][0], 0)
 studio.camera(s, view, target=(0, 0, mid), wide=wide)
 s.render.use_persistent_data = True
+s.cycles.denoising_prefilter = s.cycles.denoising_quality = 'FAST'
 with tempfile.TemporaryDirectory() as d:
     k = 0
     for clip, a, b, z0, z1 in PLAY[name]:

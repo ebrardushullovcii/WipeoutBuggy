@@ -4,6 +4,7 @@
 #include "FxField.h"
 #include "RoundGame.h"
 #include "WeaponClear.h"
+#include "WeaponStage.h"
 #include "WeaponTrick.h"
 
 namespace
@@ -1238,6 +1239,7 @@ void AArsenal::DrawWeapons()
 		{
 			const FVector D = (B.To - B.From).GetSafeNormal();
 			Props.Put("Meteor", FTransform(FRotationMatrix::MakeFromYZ(D, FVector::UpVector).ToQuat(), B.At, FVector(1.5f * B.W.Look)), "Meteor_Fly", Blink, &B.Memo);
+			FWeaponStage::Tail(*Round->Fx(), B.At, D, 1200.f * B.W.Look, 190.f * B.W.Look, Fiery, Sun);
 			continue;
 		}
 		Props.Put("Coconut_Bomb", FTransform(FQuat(FRotator(B.T * 520.f, YawAlong(B.To - B.From) + 90.f, B.T * 200.f)), B.At, FVector(2.3f * B.W.Look)), NAME_None, 0.f, &B.Memo);
@@ -1285,6 +1287,8 @@ void AArsenal::DrawWeapons()
 		if (B.Mood == 0 && B.T < 0.f) continue;
 		const float Grow = B.Mood == 0 ? 0.35f + 0.65f * Eased(B.T / 0.45f) : 1.f;
 		Props.Put("Bubble", FTransform(FPropArt::Facing(B.Yaw), B.At, FVector(1.05f * Grow * B.W.Look)), B.Mood == 2 ? FName("Bubble_Pop") : FName("Bubble_Float"), B.Mood == 2 ? B.T * 1.4f : Blink + B.Yaw, &B.Memo);
+		// Somebody floats in this one.
+		if (B.Mood == 1) FWeaponStage::Ray(*Round->Fx(), FVector(B.At.X, B.At.Y, Floor(FVector2f(B.At.X, B.At.Y), B.At.Z)), B.At, 170.f, B.Yaw > 0.f ? Pinky : Froth, 0.4f);
 	}
 	{
 		Whose("FireTrail");

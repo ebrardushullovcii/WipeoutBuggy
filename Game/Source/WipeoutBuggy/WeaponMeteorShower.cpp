@@ -2,6 +2,7 @@
 #include "RoundGame.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
+#include "WeaponStage.h"
 
 /**
  * Meteor shower: coconut mortar and meteor landing. The little T-rex finally gets to throw them: five giant coconuts leave the top of the screen, and come down on a crowd each. They land as a cocktail.
@@ -85,6 +86,9 @@ public:
 			if (N.T < Rises) { const float U = N.T / Rises; Put("CocoMeteor", FTransform(FQuat(FRotator(0, N.Turn, 0)), N.From + Skyward(Top * U * (0.35f + 0.65f * U)), FVector(Size * FMath::Lerp(0.18f, 0.6f, U))), "Coco_Fall", N.T, &N.Memo); continue; }
 			if (!N.bHit) Put("Warning_Ring", FTransform(OnSlope(N.To, 0.f) * FQuat(FVector::UpVector, Clock() * 0.6f), N.To + Skyward(22), FVector(N.W.Radius / 800.f)), NAME_None, 0.f, nullptr, FMath::Clamp((N.T - Rises) * 4.f, 0.f, 1.f));
 			if (N.T < Down) continue;
+			// A tail of fire from far up. Without it, a coconut that falls 65 metres in 0.8 seconds is gone before anybody looks up.
+			if (!N.bHit) FWeaponStage::Tail(Fx(), Falling(N), -(Toward(N.Turn) * 900. + Skyward(Top)).GetSafeNormal(), 2600.f, 260.f * Size, Fiery, Sun);
+			const TGuardValue<bool> Clearly(FWeaponShow::bSolid, FWeaponStage::Aside(Car(), Crowd(), N.To, MadeFor * Size));
 			if (!N.bHit) Put("CocoMeteor", FTransform(FQuat(FRotator(0, N.Turn, 0)), Falling(N), FVector(Size)), "Coco_Fall", N.T - Down, &N.Memo);
 			else Put("CocoMeteor", FTransform(OnSlope(N.To, N.Turn), N.To, FVector(Size)), "Coco_Land", N.T - Lands, &N.Memo);
 		}
