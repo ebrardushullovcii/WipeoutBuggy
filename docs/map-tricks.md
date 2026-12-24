@@ -2,7 +2,7 @@
 
 **Suggested by agents, 23 December 2026.** The owner asked for the code, to find out while driving whether each trick is fun. He hasn't picked the numbers. What each trick should feel like is in [next-maps.md](next-maps.md) and in the README of each gray map.
 
-**This code has never been compiled in Unreal, and nobody has played it.** A normal compiler read all of it with the game's real headers and a hand-written stand-in for the engine, with and without the patch below, for Windows and for the editor too. It found no errors in it. Expect a few things to fix in the first build. See [what was checked](#what-was-checked).
+**It compiles in Unreal, but nobody has played it.** Unreal 5.9 on a cloud machine built it without errors on `next` at `4dfb11a4`, with and without the patch below, and the editor starts with it. That was Linux, so Visual Studio may still find something. Afterwards some local names changed, and only a normal compiler with a stand-in for the engine has read those. See [what was checked](#what-was-checked).
 
 **The maps we already have stay the same.** A trick only starts on its own map, and on every other one each line of the patch multiplies by 1 or adds 0.
 
@@ -28,7 +28,7 @@ The code files are in `Game/Source/WipeoutBuggy`. Nothing has to be placed in a 
 git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-maps-code/hooks.patch
 ```
 
-Everything builds without it too. The tricks then run without what they need from other files:
+It's made for `next` at `e3ba7107` and fits `4dfb11a4` too. Everything builds without it. The tricks then run without what they need from other files:
 
 | File | What the patch adds | Without it |
 |---|---|---|

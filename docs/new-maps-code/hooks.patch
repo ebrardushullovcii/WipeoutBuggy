@@ -1,8 +1,8 @@
 diff --git a/Game/Source/WipeoutBuggy/BuggyPawn.cpp b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
-index aed808b..6d05a96 100644
+index 3033020..3ab845d 100644
 --- a/Game/Source/WipeoutBuggy/BuggyPawn.cpp
 +++ b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
-@@ -22,6 +22,7 @@
+@@ -24,6 +24,7 @@
  #include "InputMappingContext.h"
  #include "InputModifiers.h"
  #include "MapActors.h"
@@ -10,7 +10,7 @@ index aed808b..6d05a96 100644
  #include "Materials/MaterialInstanceDynamic.h"
  #include "Materials/MaterialInterface.h"
  #include "Misc/CommandLine.h"
-@@ -511,6 +512,17 @@ void ABuggyPawn::Toss(const FVector& Speed)
+@@ -516,6 +517,17 @@ void ABuggyPawn::Toss(const FVector& Speed)
  	Hull->SetPhysicsLinearVelocity(Speed);
  }
  
@@ -28,7 +28,7 @@ index aed808b..6d05a96 100644
  void ABuggyPawn::Hop(float Speed) { Hull->AddImpulse(FVector(0, 0, Speed), NAME_None, true); }
  
  void ABuggyPawn::Bump(float Keep, float Least)
-@@ -603,10 +615,12 @@ void ABuggyPawn::WatchForTrouble(float Dt)
+@@ -608,10 +620,12 @@ void ABuggyPawn::WatchForTrouble(float Dt)
  	}
  
  	// Held in the garage or wrecked, it stands still on purpose.
@@ -43,7 +43,7 @@ index aed808b..6d05a96 100644
  	LyingTime = bLying ? LyingTime + Dt : 0.f;
  	if (LyingTime > 0.55f)
  	{
-@@ -614,7 +628,7 @@ void ABuggyPawn::WatchForTrouble(float Dt)
+@@ -619,7 +633,7 @@ void ABuggyPawn::WatchForTrouble(float Dt)
  		Hull->AddImpulse(FVector(0, 0, 520.f), NAME_None, true);
  		{ FScopeLock Lock(&Guard); Sim.ClearAir(); }
  	}
@@ -52,7 +52,7 @@ index aed808b..6d05a96 100644
  
  	const FBuggyInput& In = Used;
  	StuckTime = !bHold && FMath::Abs(In.Throttle) > 0.5f && Speed < 90.f && (!In.bDrift || FMath::Abs(In.Steer) > 0.25f) ? StuckTime + Dt : 0.f; // holding the brake is not being stuck
-@@ -1098,7 +1112,7 @@ void ABuggyPawn::MoveCamera(float Dt)
+@@ -1105,7 +1119,7 @@ void ABuggyPawn::MoveCamera(float Dt)
  	CamClock += Dt;
  
  	const float Fast = FMath::Clamp(Speed / T.TopSpeed, 0.f, 1.f);
@@ -61,7 +61,7 @@ index aed808b..6d05a96 100644
  	const float Tilt = FMath::DegreesToRadians(CamSlope);
  	const FVector Aim = CamFocus + FVector(0, 0, 70.f);
  	const FVector BackDir = -(CamDir * FMath::Cos(Tilt) + FVector::UpVector * FMath::Sin(Tilt));
-@@ -1151,7 +1165,9 @@ void ABuggyPawn::MoveCamera(float Dt)
+@@ -1158,7 +1172,9 @@ void ABuggyPawn::MoveCamera(float Dt)
  	const float Shake = T.CamShake * FGameSettings::Live.Shake * (CamKick * CamKick * 22.f + (State.bBoosting ? 1.6f : 0.f));
  	Eye += FVector(0, 0, FMath::PerlinNoise1D(CamClock * 17.f)) * Shake + (CamDir ^ FVector::UpVector) * FMath::PerlinNoise1D(CamClock * 14.f + 31.f) * Shake * 0.7f;
  	const FVector Look = Aim + CamDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
@@ -73,7 +73,7 @@ index aed808b..6d05a96 100644
  	const float Fov = State.bBoosting ? FMath::Clamp(T.CamFov + (T.CamFovBoost - T.CamFov) * T.CamWiden, 40.f, 150.f) : FMath::Lerp(T.CamFov, FMath::Clamp(T.CamFov + (T.CamFovFast - T.CamFov) * T.CamWiden, 40.f, 150.f), FMath::Pow(FMath::Clamp(Speed / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
  	const float Wide = Fov + FGameSettings::Live.Fov;
 diff --git a/Game/Source/WipeoutBuggy/BuggyPawn.h b/Game/Source/WipeoutBuggy/BuggyPawn.h
-index 7e73dc6..cd5e279 100644
+index aedd25b..f8ba1a6 100644
 --- a/Game/Source/WipeoutBuggy/BuggyPawn.h
 +++ b/Game/Source/WipeoutBuggy/BuggyPawn.h
 @@ -3,10 +3,14 @@
@@ -103,12 +103,12 @@ index 7e73dc6..cd5e279 100644
 +	void Shift(const FVector& By);
  	/** Helps the player steer: this many degrees a second to the right, until it is set again. */
  	void SetGuide(float Degrees) { FScopeLock Lock(&Guard); Sim.Guide = FMath::DegreesToRadians(Degrees); }
- 	/** For driving under something: the camera stays below this height for one frame. Call it every frame. */
+ 	/** What the bosses of the new maps do to the car, once a step while they do something. See BossForces.h. */
 diff --git a/Game/Source/WipeoutBuggy/BuggySim.cpp b/Game/Source/WipeoutBuggy/BuggySim.cpp
-index dce8f7d..937f94a 100644
+index d2bfa39..8ed3806 100644
 --- a/Game/Source/WipeoutBuggy/BuggySim.cpp
 +++ b/Game/Source/WipeoutBuggy/BuggySim.cpp
-@@ -66,10 +66,15 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
+@@ -67,10 +67,15 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
  	FVector Vel = Body.V();
  	FVector Spin = Body.W();
  	const float Mass = Body.M();
@@ -125,7 +125,7 @@ index dce8f7d..937f94a 100644
  
  	const float Omega = 2.f * PI * T.SpringHz;
  	const float Quarter = Mass * 0.25f;
-@@ -166,7 +171,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
+@@ -167,7 +172,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
  	if (Grounded)
  	{
  		const float Inv = 1.f / Grounded;
@@ -134,7 +134,7 @@ index dce8f7d..937f94a 100644
  		int32 Best = 1;
  		for (int32 g = 1; g < 8; ++g) if (Votes[g] > Votes[Best]) Best = g;
  		State.Ground = (EBuggyGround)Best;
-@@ -182,7 +187,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
+@@ -184,7 +189,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
  		{
  			const float To = FMath::Max(Flat * SpeedScale, SpeedFloor * Metre) / Flat;
  			Vel.X *= To; Vel.Y *= To;
@@ -143,7 +143,7 @@ index dce8f7d..937f94a 100644
  		}
  		SpeedScale = 1.f;
  	}
-@@ -349,7 +354,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
+@@ -352,7 +357,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
  				const FVector Rest = Vel - Along;
  				const FVector Turned = FMath::Lerp(Along.GetSafeNormal(), F, FMath::Min(8.f * Dt, 1.f)).GetSafeNormal() * Along.Size();
  				Vel = Turned + Rest;
@@ -152,7 +152,7 @@ index dce8f7d..937f94a 100644
  			}
  			// Swing the nose to follow the steering, never faster than the grip can hold.
  			const float Round = Vf * FMath::Tan(FMath::DegreesToRadians(State.SteerAngle)) / FMath::Abs(Mounts[0].X - Mounts[2].X);
-@@ -387,6 +392,19 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
+@@ -390,6 +395,19 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
  		}
  	}
  
@@ -172,7 +172,7 @@ index dce8f7d..937f94a 100644
  	// ---- Tipping over sideways. With one side up on a bank or thrown up by a bump, look a moment ahead at where the roll is
  	// going. A lean is fine and stays loose; past that the roll is slowed and turned round, harder the further it goes.
  	// Flips turn about the car's side axis, so this never touches them.
-@@ -461,7 +479,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
+@@ -464,7 +482,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
  		W.SpinSpeed = Approach(W.SpinSpeed, Want, W.bGrounded ? 25.f : 2.5f, Dt);
  	}
  	bScraped = false;
@@ -181,7 +181,7 @@ index dce8f7d..937f94a 100644
  	State.AngularVelocity = Spin;
  }
  
-@@ -486,7 +504,7 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
+@@ -489,7 +507,7 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
  		for (float Time = 0.f; Time < 3.6f; Time += 0.12f)
  		{
  			const float Next = Time + 0.12f;
@@ -190,7 +190,7 @@ index dce8f7d..937f94a 100644
  			FHitResult Hit;
  			if (World->LineTraceSingleByChannel(Hit, From, To - FVector(0, 0, 60), ECC_Vehicle, Query))
  			{
-@@ -506,11 +524,12 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
+@@ -509,11 +527,12 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
  	const float Rolling = FMath::Abs(float(Spin | Right));
  	bool bFlip = false;
  	float FlipSpeed = 0.f;
@@ -206,18 +206,18 @@ index dce8f7d..937f94a 100644
  		const bool bBusy = (Part > 0.08f && (bTrickHeld || !bOnlyWhatFits)) || (Done <= 0.f && float(Spin | Right) * Gas > 0.4f && Left / Time < First * 1.25f), bStarts = Left / Time <= (Done > 0.f ? More : First), bAnother = (Left + 2.f * PI) / Time <= More;
  		// The last stretch belongs to the levelling below, which matches the ground, unless another turn follows.
 diff --git a/Game/Source/WipeoutBuggy/BuggySim.h b/Game/Source/WipeoutBuggy/BuggySim.h
-index b7c9112..655d671 100644
+index 2005334..46e7106 100644
 --- a/Game/Source/WipeoutBuggy/BuggySim.h
 +++ b/Game/Source/WipeoutBuggy/BuggySim.h
-@@ -2,6 +2,7 @@
- 
+@@ -3,6 +3,7 @@
  #include "CoreMinimal.h"
+ #include "BossForces.h"
  #include "BuggyTuning.h"
 +#include "MapForces.h"
  #include "PhysicsProxy/SingleParticlePhysicsProxy.h"
  
  enum class EBuggyGround : uint8 { Air, Dirt, Grass, Sand, Mud, Water, Wood };
-@@ -106,6 +107,8 @@ public:
+@@ -110,6 +111,8 @@ public:
  	float ExtraBoostSeconds = 0.f, BoostGain = 1.f;
  	/** From a trick: this many times its top speed and push. Boost gets half of it. 1 for as long as no trick asks. */
  	float Pace = 1.f;
@@ -227,10 +227,10 @@ index b7c9112..655d671 100644
  private:
  	void Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);
 diff --git a/Game/Source/WipeoutBuggy/Crowd.cpp b/Game/Source/WipeoutBuggy/Crowd.cpp
-index 58c9763..6163d62 100644
+index 4fb1112..9ba87a7 100644
 --- a/Game/Source/WipeoutBuggy/Crowd.cpp
 +++ b/Game/Source/WipeoutBuggy/Crowd.cpp
-@@ -10,6 +10,7 @@
+@@ -12,6 +12,7 @@
  #include "Finds.h"
  #include "GameFramework/PlayerController.h"
  #include "Kismet/GameplayStatics.h"
@@ -238,16 +238,16 @@ index 58c9763..6163d62 100644
  #include "Materials/MaterialInstanceDynamic.h"
  #include "Misc/FileHelper.h"
  #include "Misc/Paths.h"
-@@ -452,7 +453,7 @@ void ACrowd::Advance(float Dt)
+@@ -560,7 +561,7 @@ void ACrowd::Advance(float Dt)
  		S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
  		if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
  		Move(S, Dt);
 -		if (!S.bDead) MeasureLeft(S);
 +		if (!S.bDead) { FMapTrick::AfterMove(S, Dt); MeasureLeft(S); }
  	}
+ 	MoveWaves(Dt);
  	Special.After(Dt);
- 	for (int32 i = Surfers.Num() - 1; i >= 0; --i)
-@@ -467,7 +468,7 @@ void ACrowd::Advance(float Dt)
+@@ -579,7 +580,7 @@ void ACrowd::Advance(float Dt)
  
  void ACrowd::MoveFlying(FSurfer& S, float Dt)
  {
@@ -256,7 +256,7 @@ index 58c9763..6163d62 100644
  	S.Pos += S.Vel * Dt;
  	S.Spin += S.SpinSpeed * Dt;
  	const float Floor = Ground(S.Flat(), S.Pos.Z);
-@@ -504,7 +505,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
+@@ -616,7 +617,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
  	{
  		// Whoever was in the air comes down first. Kites may hang around and cheer up there.
  		const float Floor = InAir(S) ? S.Pos.Z : Ground(S.Flat(), S.Pos.Z);
@@ -265,7 +265,7 @@ index 58c9763..6163d62 100644
  		S.Pos.Z = FMath::Max(S.Pos.Z + S.Vel.Z * Dt, Floor);
  		S.Spin *= FMath::Exp(-9.f * Dt);
  		Play(S, ESurferClip::Cheer);
-@@ -566,7 +567,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
+@@ -679,7 +680,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
  
  	const bool bLow = S.Info->bFlies && !InAir(S);
  	if (S.Info->bFlies) S.Lift = FMath::FInterpTo(S.Lift, bLow ? 0.f : Special.FliesAt(S, FlyHeight(S)) + 35.f * FMath::Sin(Now * 1.3 + S.Look * 20.f), Dt, bLow ? 7.f : 1.8f);
@@ -274,7 +274,7 @@ index 58c9763..6163d62 100644
  	const float Pace = S.Info->bHuntsCar && Car ? FMath::Min(Usual, FMath::Max(Car->CouldDrive() * GoosePace, 300.f)) : Usual;
  	const auto Face = [&](const FVector2f& D, float Rate)
  	{
-@@ -1178,7 +1179,7 @@ void ACrowd::Draw(float Dt)
+@@ -1310,7 +1311,7 @@ void ACrowd::Draw(float Dt)
  		FVector At = S.Pos;
  		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, ADamFinale::FloodZ); // on their boards while the lake is back
  		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, (double)(S.Info->bHuntsCar ? AMovingWater::GooseZ : AMovingWater::SwimZ)); // geese swim on top
@@ -284,7 +284,7 @@ index 58c9763..6163d62 100644
  		// These clips turn around the middle of the body, the others stand on the ground.
  		if (((S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted) || S.Clip == ESurferClip::Shaken || S.Clip == ESurferClip::Flying) && C.bReal) At.Z += 85.f * S.Size;
 diff --git a/Game/Source/WipeoutBuggy/CrowdWalk.cpp b/Game/Source/WipeoutBuggy/CrowdWalk.cpp
-index 41b5ba5..a847c2a 100644
+index 673d6d7..3e025f1 100644
 --- a/Game/Source/WipeoutBuggy/CrowdWalk.cpp
 +++ b/Game/Source/WipeoutBuggy/CrowdWalk.cpp
 @@ -1,6 +1,7 @@
@@ -294,8 +294,8 @@ index 41b5ba5..a847c2a 100644
 +#include "MapTrick.h"
  #include "MergedTowers.h"
  #include "RoundGame.h"
- #include "TowerActor.h"
-@@ -187,6 +188,7 @@ FVector2f ACrowd::Heading(FSurfer& S, float Dt)
+ #include "ShoreKit.h"
+@@ -279,6 +280,7 @@ FVector2f ACrowd::Heading(FSurfer& S, float Dt)
  	if (Way.IsNearlyZero() && S.Gate >= 0) { S.Gate = INDEX_NONE; Way = Grid.Way(INDEX_NONE, At); }
  	// Off the grid, for example after a landing on a roof: towards the tank, and falling off does the rest.
  	if (Way.IsNearlyZero()) return (Map->Tank - At).GetSafeNormal();
@@ -304,7 +304,7 @@ index 41b5ba5..a847c2a 100644
  	{
  		const FVector2f Sway = Way.GetRotated(Weave * FMath::Sin(Now * 0.45 + S.Look * 40.f));
 diff --git a/Game/Source/WipeoutBuggy/KickerAct.cpp b/Game/Source/WipeoutBuggy/KickerAct.cpp
-index 534b958..510e4e2 100644
+index b3b4ea4..23d9f35 100644
 --- a/Game/Source/WipeoutBuggy/KickerAct.cpp
 +++ b/Game/Source/WipeoutBuggy/KickerAct.cpp
 @@ -247,7 +247,7 @@ private:
@@ -317,7 +317,7 @@ index 534b958..510e4e2 100644
  		Car.Hop(Up - V.Z);
  		if (A >= 1) Bounce = 1.f;
 diff --git a/Game/Source/WipeoutBuggy/LootField.cpp b/Game/Source/WipeoutBuggy/LootField.cpp
-index 7f22298..ae01e67 100644
+index 9e09707..fadbe35 100644
 --- a/Game/Source/WipeoutBuggy/LootField.cpp
 +++ b/Game/Source/WipeoutBuggy/LootField.cpp
 @@ -6,6 +6,7 @@
@@ -328,8 +328,8 @@ index 7f22298..ae01e67 100644
  #include "Misc/ScopeExit.h"
  #include "RoundGame.h"
  #include "Surprises.h"
-@@ -114,7 +115,11 @@ void ALootField::Advance(float Dt)
- 	while (Plan.Num() && T >= Plan[0].At) { const int32 P = Plan[0].Place; Plan.RemoveAt(0); if (Places.IsValidIndex(P)) Drop(Places[P].GetLocation(), true); }
+@@ -173,7 +174,11 @@ void ALootField::Advance(float Dt)
+ 	}
  	const ABuggyPawn* Car = Round->Car();
  	const double Water = ADriveMap::WaterAt(GetWorld());
 -	for (FChest& B : Boxes) B.At.Z = FMath::Max(B.Floor, Water);
@@ -342,7 +342,7 @@ index 7f22298..ae01e67 100644
  	ASurprises::Watch(Round, Boxes); // one of them may get up and run
  	const FVector C = Car->GetActorLocation();
 diff --git a/Game/Source/WipeoutBuggy/LootField.h b/Game/Source/WipeoutBuggy/LootField.h
-index c669654..bfb8ac8 100644
+index ad4c9c3..1b8bdf5 100644
 --- a/Game/Source/WipeoutBuggy/LootField.h
 +++ b/Game/Source/WipeoutBuggy/LootField.h
 @@ -44,6 +44,8 @@ public:
@@ -352,13 +352,13 @@ index c669654..bfb8ac8 100644
 +	/** A golden one, wherever that is. For the big events of the maps. */
 +	void DropGold(const FVector& At) { Drop(At, false); Boxes.Last().bGold = true; }
  	void DropEverywhere();
- 	void Advance(float Dt);
- 	void Draw(FPropArt& Art, float Dt);
+ 	/** Three on exactly the same spot in front of the car, which have to end up side by side. */
+ 	void DropTogether();
 diff --git a/Game/Source/WipeoutBuggy/MapActors.cpp b/Game/Source/WipeoutBuggy/MapActors.cpp
-index cd08c72..5d05a45 100644
+index 721da3d..3116dc6 100644
 --- a/Game/Source/WipeoutBuggy/MapActors.cpp
 +++ b/Game/Source/WipeoutBuggy/MapActors.cpp
-@@ -59,7 +59,7 @@ FVector AGeyser::LaunchFor(const ABuggyPawn* Car) const
+@@ -61,7 +61,7 @@ FVector AGeyser::LaunchFor(const ABuggyPawn* Car) const
  	FVector Way = Target - Car->GetActorLocation();
  	Way.Z += 80.;
  	Way /= Seconds;
@@ -368,10 +368,10 @@ index cd08c72..5d05a45 100644
  }
  
 diff --git a/Game/Source/WipeoutBuggy/MovingWater.cpp b/Game/Source/WipeoutBuggy/MovingWater.cpp
-index 5d8054e..fa70ba1 100644
+index 5c3cf20..e8ae849 100644
 --- a/Game/Source/WipeoutBuggy/MovingWater.cpp
 +++ b/Game/Source/WipeoutBuggy/MovingWater.cpp
-@@ -56,6 +56,8 @@ namespace
+@@ -58,6 +58,8 @@ namespace
  		const auto Num = [](const FString& S) { return FCString::Atof(*S); };
  		Read(TEXT("map_events"), [&](TFunctionRef<FString(const TCHAR*)> C)
  		{
@@ -381,18 +381,18 @@ index 5d8054e..fa70ba1 100644
  			R.Name = FName(*C(TEXT("Name"))); R.Map = FName(*C(TEXT("Map"))); R.Wave = FCString::Atoi(*C(TEXT("Wave")));
  			R.High = Num(C(TEXT("WaterM"))); R.Low = Num(C(TEXT("LowM")));
 diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
-index 7938725..1c681da 100644
+index f486fd4..9fd3856 100644
 --- a/Game/Source/WipeoutBuggy/RoundGame.cpp
 +++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
-@@ -21,6 +21,7 @@
+@@ -23,6 +23,7 @@
  #include "Kismet/GameplayStatics.h"
  #include "Items.h"
  #include "LootField.h"
 +#include "MapTrick.h"
  #include "Misc/CommandLine.h"
  #include "Misc/Parse.h"
- #include "RoundSave.h"
-@@ -962,6 +963,7 @@ void ARoundGame::MoveDrops(float Dt)
+ #include "Profile.h"
+@@ -988,6 +989,7 @@ void ARoundGame::MoveDrops(float Dt)
  	{
  		FXpDrop& D = Drops[i];
  		D.Age += Dt;
@@ -401,18 +401,18 @@ index 7938725..1c681da 100644
  		if (D.Fly < 0.f && D.bAfloat) D.At.Z = FMath::Max(Water, (double)Surfers->Ground(FVector2f(D.At.X, D.At.Y), D.At.Z));
  		if (D.Fly < 0.f && Buggy && !IsOver() && FVector::Dist2D(D.At, C) < Reach && FMath::Abs(D.At.Z - C.Z) < 900.f) { D.Fly = 0.f; D.FlyFrom = D.At; }
 diff --git a/Game/Source/WipeoutBuggy/RoundScreens.cpp b/Game/Source/WipeoutBuggy/RoundScreens.cpp
-index a176555..1cb5756 100644
+index 45f327d..e02e22a 100644
 --- a/Game/Source/WipeoutBuggy/RoundScreens.cpp
 +++ b/Game/Source/WipeoutBuggy/RoundScreens.cpp
-@@ -18,6 +18,7 @@
- #include "Misc/ScopeExit.h"
+@@ -21,6 +21,7 @@
  #include "ShoreKit.h"
  #include "ClamAct.h"
+ #include "FrameCost.h"
 +#include "MapTrick.h"
  #include "RoundController.h"
  #include "RoundGame.h"
  #include "SceneView.h"
-@@ -376,6 +377,17 @@ void SRoundScreens::Minimap(const FPainter& P) const
+@@ -397,6 +398,17 @@ void SRoundScreens::Minimap(const FPainter& P) const
  		for (int32 k = 0; k < M.Roads[i].Points.Num(); k += 6) L.Add(At + MapDot(M.Roads[i].Points[k]));
  		P.Line(L, Ink, 12.f); P.Line(L, RoadTints[i % 4], 6.5f);
  	}
