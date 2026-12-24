@@ -321,7 +321,7 @@ Every line below goes to Unreal Editor after `Game/WipeoutBuggy.uproject` and th
 | Everything somebody new sees: title to the first won round, then every map and race, first locked and then open | `/Game/Maps/Coast -MenuTest=first -MenuTag=name -benchmark -UseFixedTimeStep -FPS=20`. This one has its own clock, so it can run faster than real time |
 | Every car's garage and driver page | `-MenuTest=newcars` |
 | The tower spots: four at the start, five with their stars, eight, what the F1 number does, the build menu with eight kinds and its keys, and endless with every kind in two rows | `-MenuTest=spots -MenuTag=name` |
-| The five home cars with their drivers, six weapons and tricks | `/Game/Maps/Coast -MenuTest=homecars -MenuTag=name -benchmark -UseFixedTimeStep -FPS=30` |
+| The five home cars with their drivers, six weapons and tricks | `/Game/Maps/Coast -MenuTest=homecars -MenuTag=name -benchmark -UseFixedTimeStep -FPS=30`, for one of them add `-HomeCar=FlyingSaucer` |
 | The race cards: locked, open, and the way to the car | `/Game/Maps/Coast -MenuTest=races -MenuTag=name` |
 | From a race card into the race, to the finish and back to the card | `/Game/Maps/Coast -RaceTrip -RaceTest=1 -ProfileDir=<empty folder>`, for Pipe Dream with `-RaceTripTo=Dam` |
 | Every older enemy and boss, or the five newer bosses, with each of their moves | `-RoundTest=enemies` or `-RoundTest=newbosses`, with `-RoundTag=name` |

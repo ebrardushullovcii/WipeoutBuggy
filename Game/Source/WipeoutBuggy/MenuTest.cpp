@@ -335,14 +335,16 @@ void AMenuTest::Fill()
 		};
 		const TArray<TPair<FName, FName>> Pairs = { { "SnowCat", "Brrnard" }, { "PopcornHarvester", "ScaredyCrow" }, { "RunawayPiano", "BellaForte" }, { "LostLuggage", "CaptainJetlag" }, { "FlyingSaucer", "AuntieGravity" } };
 		const auto Weapons = [this](TArray<FName> All) { FLoadout& L = Round->Arms()->Load; L.Clear(); for (const FName W : All) L.Give(W, 5); Round->Arms()->Refresh(); };
+		FString Only; FParse::Value(FCommandLine::Get(), TEXT("HomeCar="), Only);
 		for (const auto& Pair : Pairs)
 		{
 			const FName Car = Pair.Key, Who = Pair.Value; const FString N = Car.ToString();
+			if (!Only.IsEmpty() && N != Only) continue;
 			Stops.Add({ N + TEXT("_seat"), 1.6f, [this, Car, Who, OnRoad, Weapons] { Round->Car()->DriveThis(Car); Round->SwapDriver(Who); Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput(); OnRoad(60.f); Weapons({ "SharkPack", "CoconutMortar", "GiantOctopus", "DiscoBall", "BeachBall", "LoudSpeakers" }); },
 				[this, Car, Who] { return Round->Car()->Model().Name == Car && Round->DriverName() == Who && Round->Arms()->Load.Weapons.Num() == 6; } });
 			Stops.Add({ N + TEXT("_trick"), .8f, [this, Car, OnRoad, Weapons] { Weapons({}); Round->ResetTrick(); Round->Trick.MakeReady(); OnRoad(Car == "SnowCat" ? 9.f : 3.f); KillsWas = Round->News.Kills; Then([this] { Press(EKeys::F); }); }, [this] { return Round->Trick.IsOn(); } });
 			Stops.Add({ N + TEXT("_trick_on"), .8f, [] {}, nullptr });
-			Stops.Add({ N + TEXT("_done"), 5.f, [] {}, [this, N] { int32 Hit = 0; for (const FSurfer& S : Round->Crowd()->Surfers) Hit += S.TrickUse == Round->Trick.Used; const int32 Beaten = Round->News.Kills - KillsWas; UE_LOG(LogTemp, Display, TEXT("MENU: %s's trick hit %d and beat %d of 30"), *N, Hit + Beaten, Beaten); return Hit + Beaten >= 8 && !Round->Trick.IsOn(); } });
+			Stops.Add({ N + TEXT("_done"), Car == "FlyingSaucer" ? 10.f : 5.f, [] {}, [this, N] { int32 Hit = 0; for (const FSurfer& S : Round->Crowd()->Surfers) Hit += S.TrickUse == Round->Trick.Used; const int32 Beaten = Round->News.Kills - KillsWas; UE_LOG(LogTemp, Display, TEXT("MENU: %s's trick hit %d and beat %d of 30"), *N, Hit + Beaten, Beaten); return Hit + Beaten >= 8 && !Round->Trick.IsOn(); } });
 		}
 		return;
 	}

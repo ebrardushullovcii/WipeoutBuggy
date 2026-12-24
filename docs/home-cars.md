@@ -59,6 +59,21 @@ They're in the same tables as every other car's: `cars`, `car_extras`, `garage_s
 
 **Engine sounds:** each car has its own set in `art/sound`, made from scratch like the others: a purring diesel, a combustion chamber full of popping corn, an old waltz that speeds up, suitcase wheels on tiles, and a wobbling hum. They're listed in `engines.csv` and `sounds.csv`.
 
+![Each car with six weapons](home-cars/weapons.jpg)
+
 **Two shelves on the piano:** `Rack_Back` and `Rack_Side` only show while a weapon stands on them, like the racks of the older cars.
 
 Everything about the models is in [art/five-more-cars](../art/five-more-cars/README.md).
+
+## How it was checked
+
+All of it on 24 December, on a computer without a graphics card. So the driving is measured, but nobody has felt it yet, and how the cars look in the running game still needs a look on the PC.
+
+| What | Result |
+|---|---|
+| **Robot drives** on eight maps, the same routes for every car. In brackets: seconds stuck, and how often the car had to be put back | Coast: buggy 24 of 30 routes finished (0, 0), the new cars 23 or 24 (0, at most 1). Redwater: buggy 13 of 19 (10, 0), the new cars 11 to 17 (1 to 8, 0) |
+| **On the home map** | Ski valley: Snow Cat 11 of 16 (10, 0), buggy 11 (8, 0). Corn field: harvester 15 of 23 (10, 0), buggy 12 (10, 0). Ship: piano 19 of 23 (18, 3), buggy 19 (15, 1). Airport: suitcase 16 of 20 (8, 2), buggy 15 (12, 1). Moon: saucer and buggy 14 of 17 (9, 2) |
+| **The simulation**, 12 rounds per car | Buggy wins 58%, monster truck 67%, stretch limo 58%. Snow Cat 42%, harvester 50%, piano 58%, suitcase 58%, saucer 50%. With 12 rounds that's the same within luck |
+| **Weapons** | All 5,627,180 sets of six have room on each of the five cars, together with all fifteen drivers |
+
+**The dam's lake can trap any car.** A car that lands in the water near 214, 84 or 98, 116 or −150, 128 is put back at a marked spot that is under water too, again and again. It happened to every car on one route, and to the suitcase on two more. That's the map's marked spots, not the cars, and it isn't fixed here.

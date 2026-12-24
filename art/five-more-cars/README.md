@@ -40,6 +40,7 @@ python racks.py                     # only the piano: its two shelves
 python photos.py snow-cat side hero driver      # the pictures for the garage and the driver's page
 python ../../dragster/source/sweep.py           # the room that weapons and drivers need, once
 for s in car fit write play; do python weapons.py snow-cat $s; done
+python armed.py snow-cat            # a picture with six weapons, where the game puts them
 ```
 
 The drivers come from `drivers/people.py` (shapes) and `drivers/cast.py` (skeleton, clips and paint). `look.py`, `shots.py` and `sheet.py` are for quick pictures while working.
