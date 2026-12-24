@@ -8,7 +8,7 @@
 class UShapeComponent;
 
 /**
- * Smooth, invisible walls at the places on a map where cars got caught, such as a wall that comes out of the ground at an entrance. Only cars feel them, as at the tank, see TankGuards.h. They come from data/map_guards.csv, so no level has to be imported
+ * Smooth, invisible walls at the places on a map or a race course where cars got caught or got out, such as a wall that comes out of the ground at an entrance. Only cars feel them, as at the tank, see TankGuards.h. They come from data/map_guards.csv, so no level has to be imported
  * again. sim/drive reads the same table and shows whether a wall helps: many don't, above all round posts and walls that lean.
  */
 UCLASS()
