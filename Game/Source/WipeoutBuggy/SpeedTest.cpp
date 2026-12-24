@@ -2,6 +2,7 @@
 #pragma clang diagnostic ignored "-Wunreachable-code-loop-increment"
 #endif
 #include "SpeedTest.h"
+#include "SpeedCount.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "BuildRules.h"
@@ -111,7 +112,7 @@ namespace SpeedTestLocal
 	static const ASpeedTest::FSceneInfo* FindScene(FName SceneName)
 	{
 		for (const ASpeedTest::FSceneInfo& Sc : ASpeedTest::Scenes()) if (Sc.Name == SceneName) return &Sc;
-		return nullptr;
+		return FSpeedCount::Item(SceneName);
 	}
 
 	static TArray<FName> ParsePlan(const FString& Names)
@@ -141,6 +142,7 @@ namespace SpeedTestLocal
 			else if (Trimmed.Equals(TEXT("maps"), ESearchCase::IgnoreCase)) AddGroup("maps");
 			else if (Trimmed.Equals(TEXT("races"), ESearchCase::IgnoreCase)) AddGroup("races");
 			else if (FindScene(FName(*Trimmed))) Out.AddUnique(FName(*Trimmed));
+			else FSpeedCount::AddToPlan(Trimmed, Out);
 		}
 		return Out;
 	}
@@ -949,6 +951,7 @@ void ASpeedTest::Tick(float Dt)
 		}
 #endif
 		if (FSpeedPieces::Wanted()) FSpeedPieces::Sample(GetWorld());
+		if (FSpeedCount::Wanted()) FSpeedCount::Sample(GetWorld(), Scene->Name);
 		const float CurFrameMs = RealDt * 1000.f;
 		const float CurGameMs = FPlatformTime::ToMilliseconds(GGameThreadTime);
 		const float CurDrawMs = FPlatformTime::ToMilliseconds(GRenderThreadTime);
@@ -1296,6 +1299,7 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 	}
 
 	Dice.Initialize(Scene.Seed * 7919 + 17);
+	FSpeedCount::Begin(Scene);
 	ARoundGame::Mode = "Normal";
 	Round->SetDifficulty("Hard");
 	Round->Restart();
@@ -1318,7 +1322,8 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 	// ---- towers and weapons
 	FLoadout& Load = Round->Arms()->Load;
 	Load.Clear();
-	if (Scene.Like == "towers_35")
+	if (FSpeedCount::IsItem(Scene.Name)) FSpeedCount::Build(Scene, *Round);
+	else if (Scene.Like == "towers_35")
 	{
 		BuildFinishedTowers(35, Tank, true, 0);
 		Load.Give("PersonalWave", 1);
@@ -1369,7 +1374,8 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 
 	// ---- fixed car place and fixed camera
 	FVector Eye = FVector::ZeroVector, Focus = FVector::ZeroVector;
-	if (Scene.Like == "towers_35")
+	if (FSpeedCount::IsItem(Scene.Name)) FSpeedCount::Place(Scene, *Round, *Car, Eye, Focus);
+	else if (Scene.Like == "towers_35")
 	{
 		const FVector2f Park = Tank + FVector2f(0.f, 1800.f);
 		Car->PlaceAt(FVector(Park.X, Park.Y, Round->Arms()->Floor(Park, 3000.f) + 60.f), FVector(0, -1, 0), 0.f);
@@ -1493,6 +1499,7 @@ void ASpeedTest::TopUpCrowd(const FSceneInfo& Scene)
 	using namespace SpeedTestLocal;
 	const TArray<FRoad>& Ways = Round->Map().Roads;
 	if (Ways.IsEmpty()) return;
+	if (FSpeedCount::IsItem(Scene.Name)) { FSpeedCount::TopUp(Scene, *Round, Dice, SpawnCounter, Clock); return; }
 
 	const int32 Target = Scene.Surfers;
 
@@ -1616,6 +1623,7 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 
 	Session.Results.Add(Res);
 	if (FSpeedPieces::Wanted()) FSpeedPieces::End(Session.Tag, Scene.Name.ToString());
+	if (FSpeedCount::Wanted()) FSpeedCount::End(GetWorld(), Session.Tag, Scene);
 	Session.ByScene.Add(Scene.Name, Res);
 	Session.Banner = Res.BannerText();
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: %d frames in %.1f s | avg %.1f fps (%.1f ms) | 1%% %.1f fps (%.1f ms) | worst %.1f ms | game %.1f/%.1f/%.1f | draw %.1f/%.1f/%.1f | gpu %.1f/%.1f/%.1f | rhi %.1f | dc %.0f tris %.0f | inst %.0f proxies %.1f"),
