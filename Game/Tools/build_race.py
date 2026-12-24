@@ -295,10 +295,10 @@ def make_race_map():
             else: place_falls(f, mesh, place, falls_back(f))
         elif role == 'pool': place(mesh, t, p['name'], 'NoCollision', shadow=False)
         elif role == 'solid' and p['mesh'].endswith('_Solid'):  # the simple shape of something you see: it only stops cars
-            a = place(mesh, t, p['name'], 'BlockAll', shadow=False); a.static_mesh_component.set_visibility(False); a.set_actor_hidden_in_game(True); a.set_editor_property('tags', ['RockStop'])
+            a = place(mesh, t, p['name'], 'BlockAll', shadow=False); a.static_mesh_component.set_visibility(False); a.set_actor_hidden_in_game(True); a.set_editor_property('tags', [OWN.get('solid_tag', 'RockStop')])  # RockStop: the F1 menu's page "Beside the road" can let you drive through these
         elif role == 'plant': plants.setdefault(p['mesh'], []).append(t)
         elif role == 'drop':
-            spans.append((p['name'], place(mesh, t, p['name'], 'NoCollision', move=True)))
+            spans.append((p['name'], place(mesh, t, p['name'], 'NoCollision', move=True, shadow=not re.search(OWN.get('no_shadow') or '$^', p['name']))))
         elif role == 'knock':
             a = place(mesh, t, p['name'], 'PhysicsActor', move=True); c = a.static_mesh_component
             c.set_simulate_physics(True); c.set_mass_override_in_kg('None', 5 if 'Cone' in p['mesh'] else 14, True); a.set_editor_property('tags', ['Drum'])

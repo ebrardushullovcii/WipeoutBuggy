@@ -41,7 +41,7 @@ def race_role(coll, name, ob=None):
 def paint_surfaces(me):
     """Splits the terrain into grass and loose sand. Both are slower than the packed road, so the road is the fast way."""
     n = len(me.vertices)
-    attr = me.color_attributes['Dye']
+    attr = me.color_attributes.get('Kind') or me.color_attributes['Dye']  # finished ground keeps the plain colours in Kind, so it drives as before
     col = np.empty(len(attr.data) * 4, np.float32); attr.data.foreach_get('color', col); col = col.reshape(-1, 4)[:, :3]
     f = len(me.polygons)
     start = np.empty(f, np.int32); me.polygons.foreach_get('loop_start', start)
