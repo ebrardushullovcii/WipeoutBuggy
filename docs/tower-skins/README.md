@@ -19,6 +19,13 @@ One run switches between new and old by itself:
 
 By hand: `wb.TowerSkins 0` and `1`, or F1 > Speed test > "Each finished tower is one mesh".
 
+Measured in the cloud, where the graphics card only pretends, switched live within one run. The PC decides:
+
+| Scene | Game thread, old to new | Drawing thread, old to new |
+|---|---|---|
+| `towers_35` | 7.3 to 6.0 ms (± 0.4) | 5.7 to 4.6 ms (± 0.2) |
+| `crowd_700`, 45 towers | 10.8 to 9.2 ms (± 0.8) | 6.2 to 4.8 ms (± 0.4) |
+
 ## How it works
 
 - `TowerSkin.h/.cpp` draws the joined towers while playing. One group per look and distance, one line per tower in the picture, two lines when you count the frame before.
