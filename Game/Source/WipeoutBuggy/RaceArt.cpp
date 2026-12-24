@@ -30,6 +30,25 @@ namespace RaceArt
 	/** Folders under /Game/Art whose things a race asks for only when they're first used. */
 	static const TCHAR* const Folders[] = { TEXT("Race/Seagull"), TEXT("Race/Items") };
 
+	/** Race HUD pictures in /Game/Art/Screens (skips tower/card art a race never shows; ~90 small files, ~8 MB). */
+	static bool IsRaceScreen(const FString& Name)
+	{
+		static const TCHAR* const Prefixes[] = {
+			TEXT("plate-"), TEXT("life-ring-"), TEXT("boost-"), TEXT("edge-"),
+			TEXT("rival-"), TEXT("driver-"), TEXT("gamepad"), TEXT("button-spot-")
+		};
+		for (const TCHAR* Prefix : Prefixes)
+			if (Name.StartsWith(Prefix)) return true;
+		static const TCHAR* const Exact[] = {
+			TEXT("garage-bolt"), TEXT("controls-sign"), TEXT("hazard-stripes"), TEXT("rope"),
+			TEXT("duck"), TEXT("race-start"), TEXT("water-balloon"), TEXT("banana-board"),
+			TEXT("mini-wave"), TEXT("seagull-thief"), TEXT("nana"), TEXT("lock")
+		};
+		for (const TCHAR* Item : Exact)
+			if (Name == Item) return true;
+		return false;
+	}
+
 	/** The switch: load when first used, as before. */
 	static bool bLate = false;
 	static TSharedPtr<FStreamableHandle> Coming;
@@ -45,6 +64,9 @@ namespace RaceArt
 		for (const TCHAR* Folder : Folders)
 			for (const FString& Name : RoundPreload::NamesIn(Folder))
 				Paths.Emplace(FString::Printf(TEXT("/Game/Art/%s/%s.%s"), Folder, *Name, *Name));
+		for (const FString& Name : RoundPreload::NamesIn(TEXT("Screens")))
+			if (IsRaceScreen(Name))
+				Paths.Emplace(FString::Printf(TEXT("/Game/Art/Screens/%s.%s"), *Name, *Name));
 		const int32 Count = Paths.Num();
 		if (Count) Coming = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority);
 		UE_LOG(LogTemp, Display, TEXT("RaceArt: asked for %d things before the start"), Count);
@@ -95,7 +117,7 @@ namespace RaceArt
 		FSpeedSwitch& Sw = FSpeedSwitches::All().AddDefaulted_GetRef();
 		Sw.Key = "RaceLoadFirst";
 		Sw.Category = TEXT("RaceSpeed");
-		Sw.Title = TEXT("Race: load the seagull and the items before the start");
+		Sw.Title = TEXT("Race: load the seagull, items and HUD pictures before the start");
 		Sw.Choices = { { TEXT("Before the start"), 0.f }, { TEXT("When first used"), 1.f } };
 		Sw.bOptimization = true;
 		Sw.Apply = [](float Val) { bLate = Val > 0.5f; };
