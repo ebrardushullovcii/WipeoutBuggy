@@ -362,9 +362,8 @@ void AFinds::PayOut()
 	Due.RemoveAt(0);
 	if (What == EPay::Epic)
 	{
-		// So much luck that all three are epic.
-		TGuardValue<float> Lucky(ALootField::GoldLuck, 10000.f);
-		Round->Loot()->Open(true);
+		// So much luck that all three are epic. The chest keeps it, because it may ask about a merge first and only deal its signs after the answer.
+		Round->Loot()->Open(true, 10000.f);
 		return;
 	}
 	if (What == EPay::Weapon)
