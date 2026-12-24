@@ -1,0 +1,4 @@
+Maps/DownTheDrain.umap
+Art/Race/Tracks/DownTheDrain/Aqueduct_railing.uasset
+Art/Race/Tracks/DownTheDrain/Aqueduct_railing_board_left.uasset
+Art/Race/Tracks/DownTheDrain/Aqueduct_railing_board_right.uasset
