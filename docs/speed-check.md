@@ -53,27 +53,31 @@ New towers and weapons get a scene by themselves, because the list comes from th
 
 `Game/Tests/speed-limits.json` has one line per scene. `Game/Tests/speed-counts.json` has what the scenes needed when the limits were last set, split by kind of actor. It's only there so the check can say what grew.
 
-A limit is what was counted plus some room, because the same code doesn't count exactly the same twice: the game's threads don't always finish in the same order. Four runs of the same code differed by this much, and the room is about twice that:
+A limit is what was counted plus some room, because the same code doesn't count exactly the same twice: the game's threads don't always finish in the same order, and some parts sleep while there's nothing to do. Six runs of the same code differed by this much:
 
-| Count | Biggest difference between runs | Room: percent, but at least |
+| Count | Biggest difference between six runs | Room: percent, but at least |
 |---|---|---|
-| Draw orders | 4 for one weapon, 3% in a full scene | 4%, 6 |
-| Draw orders for shadows | 1, 3% | 5%, 4 |
-| Parts drawn, groups, parts | 3, 1% | 3%, 4 |
-| Instances | 137, 4% | 8%, 120 |
+| Draw orders | 7 for one weapon, 5% in a full scene | 4%, 8 |
+| Draw orders for shadows | 1, 4% | 5%, 4 |
+| Parts drawn, groups, parts | 5, 3% | 3%, 6 |
+| Instances | 178, 2% | 8%, 150 |
 | Actors | 0 | 0%, 2 |
-| Things that tick, lights | 0 | none: every single one counts |
-| Triangles | 24,000, 8% | 12%, 30,000 |
-| Pictures in view | 11 MB, 10% | 5%, 12 MB |
-| Instances sent | 14% | 12%, 60 |
+| Parts that tick | 1 | 0%, 1 |
+| Actors that tick, lights | 0 | none: every single one counts |
+| Triangles | 40,000, 2% | 12%, 40,000 |
+| Pictures in view | 11 MB, 5% | 5%, 12 MB |
+| Instances sent | 7% | 12%, 60 |
 
-Three more things keep false alarms away:
+The biggest differences in draw orders, parts and triangles come from one weapon, Meteor Landing, whose meteors land inside the counted seconds in one run and just outside in the next. Every other tower and weapon differs by 3 draw orders at most.
 
+Four things keep false alarms away:
+
+- The room comes on top of the highest of five runs, not of one.
 - While counting, every scene starts all of the game's chance from its own seed. Without that, weapon scenes differed twice as much.
-- The limits come from the highest of four runs, not from one.
 - When a run is over a limit, the check counts those scenes a second time by itself and only complains about what is over both times.
+- A tower or weapon gets one part that ticks for free in its own scene, because of the sleeping. The full scenes catch it anyway: one more ticking part per tower is 45 more in `crowd_700`.
 
-Ten full runs of the same code have stayed within the limits so far.
+Sixteen full runs have stayed within the limits of their code so far: ten before `perf-all` moved on, six after.
 
 **Going over a limit on purpose** is fine, but it has to be said:
 
@@ -82,6 +86,13 @@ python Game/Tools/speed_check.py count --accept "The freezer got a second ice bl
 ```
 
 That raises the limits this run is over and writes the day, the old and new number and the sentence into the file. Commit both files with the change. A limit that was raised by hand, without such a line, fails the check on GitHub.
+
+**The limits belong to the content they were counted with.** The cloud's models and maps can be older than the PC's. On a computer whose content differs, compare two runs with each other instead: count the code before the change, then the code with it.
+
+```
+python Game/Tools/speed_check.py count --tag before          on the branch without the change
+python Game/Tools/speed_check.py count --against Game/Saved/SpeedTests/before-counts.json
+```
 
 **After a win**, `count --tighten` lowers every limit to what the run needs now, so the win can't be lost again. It never raises one. It also gives new scenes their first limit.
 
@@ -139,34 +150,37 @@ On the page **Speed test**:
 
 New files: `SpeedCount.h`, `SpeedCount.cpp`, `SpeedCountPage.cpp`, `Game/Tools/speed_check.py`, the two files in `Game/Tests` and the workflow. They build by themselves.
 
-[speed-check/hooks.patch](speed-check/hooks.patch) connects them: nine places in `SpeedTest.cpp` (eleven lines) and the line for the F1 page in `how-to-run.md`. Without it, `-SpeedCount` and the new groups do nothing. Apply it as [cloud-guide.md](cloud-guide.md) says.
+[speed-check/hooks.patch](speed-check/hooks.patch) connects them: nine places in `SpeedTest.cpp` (eleven lines) and a row for the F1 lines in `how-to-run.md`. Without it, `-SpeedCount` and the new groups do nothing. Apply it as [cloud-guide.md](cloud-guide.md) says.
 
 ## What the first count found
 
-Counted on `perf-all` at `77ebd632`, on Linux without pictures. These are the highest of four runs.
+Counted on `perf-all` as it was on 24 December in the evening, on Linux without pictures. These are the highest of five runs.
 
 | Scene | Draw orders | For shadows | Parts drawn | Groups | Instances | Things that tick | Triangles | Pictures in view |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `crowd_700` | 798 | 740 | 1,175 | 1,044 | 3,506 | 25 | 2,825,000 | 550 MB |
-| `merged_crowd` | 219 | 126 | 485 | 397 | 5,835 | 25 | 913,000 | 377 MB |
-| `redwater_wave` | 444 | 390 | 544 | 425 | 2,151 | 25 | 1,309,000 | 550 MB |
-| `map_coast` | 584 | 501 | 628 | 539 | 6,056 | 25 | 1,947,000 | 517 MB |
-| `map_redwater` | 510 | 457 | 646 | 528 | 2,343 | 25 | 1,506,000 | 550 MB |
-| `map_dam` | 548 | 509 | 868 | 639 | 9,896 | 25 | 1,545,000 | 366 MB |
+| `crowd_700` | 799 | 741 | 1,173 | 1,043 | 3,333 | 18 | 2,829,000 | 550 MB |
+| `merged_crowd` | 222 | 129 | 490 | 403 | 5,584 | 22 | 861,000 | 387 MB |
+| `redwater_wave` | 444 | 391 | 544 | 426 | 2,116 | 18 | 1,302,000 | 550 MB |
+| `map_coast` | 585 | 501 | 628 | 539 | 5,952 | 19 | 1,955,000 | 517 MB |
+| `map_redwater` | 509 | 457 | 648 | 528 | 2,297 | 18 | 1,505,000 | 550 MB |
+| `map_dam` | 548 | 510 | 868 | 640 | 9,774 | 19 | 1,546,000 | 334 MB |
 
-- **In `crowd_700` the towers are most of it:** 578 of the 798 draw orders belong to the 45 towers, 70 to the car, 48 to the water tank and 21 to all 700 surfers.
+- **In `crowd_700` the towers are most of it:** 580 of the 799 draw orders belong to the 45 towers, 70 to the car, 48 to the water tank and 20 to all 700 surfers.
 - **A finished tower adds 23 to 72 draw orders.** The heaviest are Max Volume and Bank on their second path (72 each), then Whirlpool (64) and Shirt Cannon (63). The lightest is the Freezer (23).
 - **A merged tower adds 8 to 34,** so less than the two towers it's made of. Go With The Flow is the heaviest.
-- **A weapon adds 1 to 24,** except Ghost Cars with 58, of which 37 are for shadows.
-- **Only 25 things tick** in every scene, and no tower or weapon adds one. That's the work on `perf-all` showing, and now a limit keeps it there.
+- **A weapon adds 2 to 25,** except Ghost Cars with 60, of which 37 are for shadows.
+- **Few things tick, and no tower or weapon adds a ticking actor.** The check already showed a win while it was being built: `perf-all` moved on by about forty changes, and the parts that tick in `crowd_700` went from 12 to 5.
+
+The cloud's content is older than the PC's. Changes that need new models, like joining a weapon's painted and glowing part into one draw order, aren't in these numbers yet.
 
 ## What was tried and what wasn't
 
 Tried, all in the cloud on Linux without a graphics card:
 
 - The game builds with the new files, with and without the hooks.
-- Ten full counts of the same code. All stayed within the limits.
+- Sixteen full counts, ten of the code before `perf-all` moved on and six after. All stayed within the limits of their code.
 - A limit lowered by hand: the check counted a second time and failed. `--accept` with a sentence raised it and wrote the line. `--accept` with two words was refused.
+- `--against` with two runs of the same code: no difference.
 - `lint` on a copy: nothing changed passes, a limit raised by hand fails, raised with a reason passes and says so, a new ticking actor gets a note.
 - `time` ran through twice with a pretend graphics card: three scenes, two turns, saved numbers, then "no difference". Its frame rates mean nothing there. The rule for slower was tried with made-up numbers.
 
@@ -174,7 +188,7 @@ Not tried:
 
 - **Nothing ran on Windows.** The new code avoids names that hide other names, which is what stops Visual Studio, but only the PC's compiler can say.
 - **`time` with a real graphics card,** and whether 5% and 10% are the right lines for the PC.
-- **`count` on the PC.** It uses the same rules without pictures, so it should say the same, but nobody compared. If the PC's content is newer than the cloud's, some scenes will be over at the first run. Then `--accept "newer content on the PC"` sets them right once.
+- **`count` on the PC.** It uses the same rules without pictures, so the same content should count the same, but nobody compared. The PC's content is newer than the cloud's, so some scenes will be over or well under at the first run. `count --accept "counted with the PC's content" --tighten` sets every limit to what the PC counts, once.
 - **The five new maps,** which weren't in the cloud's content. They have no limits yet.
 - **The F1 lines on a screen.** They build, and they call the same counting the runs used.
 - **Counting with pictures on.** The rules don't ask the graphics card, but it never ran that way.

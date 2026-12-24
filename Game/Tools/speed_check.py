@@ -8,6 +8,7 @@
 count   --only scenes,maps,towers,merged_towers,weapons   only these parts      --scenes tower_Freezer_a+weapon_SharkPack   only these scenes
         --from a-counts.json b-counts.json   compares finished runs instead of starting one. Of several it takes the highest of every count
         --once                    doesn't count a second time when something is over a limit
+        --against a-counts.json   compares with a run of the code before the change instead of with the limits. For a computer whose content is older or newer
         --accept "why"            raises the limits that this run is over, and writes down why
         --tighten                 lowers every limit to what this run needs, and gives new scenes a limit. Never raises one
 time    --turns 3   --seconds 20   --offscreen   --exe Packaged/Windows/WipeoutBuggy.exe (the packaged game instead of the editor's)
@@ -44,10 +45,12 @@ SAY = {'draw_orders': 'draw orders', 'shadow_orders': 'draw orders for shadows',
        'ticking_parts': 'parts that tick', 'actors': 'actors', 'ticking_actors': 'actors that tick', 'lights': 'lights', 'triangles': 'triangles',
        'picture_mb': 'MB of pictures in view', 'instances_sent': 'instances sent per frame', 'groups_rebuilt': 'groups rebuilt per frame'}
 # How far a count may go over what was measured before it's called a change: [this many percent, but at least this much].
-# The same code doesn't count exactly the same twice, because the game's threads don't always finish in the same order. Six runs of the same code set these: every one
-# is about twice the biggest difference seen (docs/speed-check.md has the numbers). Zero means every single one counts: one more thing that ticks or one more light is never chance.
-ROOM = {'draw_orders': [4, 6], 'shadow_orders': [5, 4], 'drawn_parts': [3, 4], 'groups': [3, 4], 'instances': [8, 120], 'parts': [3, 4], 'ticking_parts': [0, 0], 'actors': [0, 2],
-        'ticking_actors': [0, 0], 'lights': [0, 0], 'triangles': [12, 30000], 'picture_mb': [5, 12], 'instances_sent': [12, 60], 'groups_rebuilt': [0, 1]}
+# The same code doesn't count exactly the same twice, because the game's threads don't always finish in the same order. Runs of the same code set these: every one
+# is at least the biggest difference seen (docs/speed-check.md has the numbers), and it comes on top of the highest of several runs.
+# Zero means every single one counts: one more actor that ticks or one more light is never chance.
+# Parts that tick get one, because some of them sleep while there's nothing to do, and a scene can catch one awake or asleep.
+ROOM = {'draw_orders': [4, 8], 'shadow_orders': [5, 4], 'drawn_parts': [3, 6], 'groups': [3, 6], 'instances': [8, 150], 'parts': [3, 6], 'ticking_parts': [0, 1], 'actors': [0, 2],
+        'ticking_actors': [0, 0], 'lights': [0, 0], 'triangles': [12, 40000], 'picture_mb': [5, 12], 'instances_sent': [12, 60], 'groups_rebuilt': [0, 1]}
 # The fixed scenes, in an order that loads every map once.
 FIXED = ['merged_crowd', 'crowd_700', 'redwater_wave']
 MAPS = ['map_coast', 'map_redwater', 'map_dam', 'map_ship', 'map_corn', 'map_airport', 'map_ski', 'map_moon']
@@ -241,6 +244,11 @@ def over_limit(now, limits):
 
 def count(args):
     limits = load_limits()
+    if args.against:
+        if args.accept or args.tighten: fail('--against only compares two runs. It can\'t change the limits.')
+        was = highest([measured(read(f)) for f in args.against])
+        limits = {'room': ROOM, 'raised': [], 'scenes': {name: {w: roomy(v, w, ROOM) for w, v in m['counts'].items()} for name, m in was.items() if 'counts' in m and not m['note']}}
+        print(f'Comparing with {", ".join(args.against)} instead of the limits.')
     if args.source:
         runs = [read(f) for f in args.source]
         return compare(runs[0], highest([measured(r) for r in runs]), None, limits, args)
@@ -477,7 +485,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest='do', required=True)
     c = sub.add_parser('count')
-    c.add_argument('--only', default=''); c.add_argument('--scenes', default=''); c.add_argument('--from', dest='source', nargs='+'); c.add_argument('--once', action='store_true'); c.add_argument('--accept', default='')
+    c.add_argument('--only', default=''); c.add_argument('--scenes', default=''); c.add_argument('--from', dest='source', nargs='+'); c.add_argument('--once', action='store_true'); c.add_argument('--against', nargs='+'); c.add_argument('--accept', default='')
     c.add_argument('--tighten', action='store_true'); c.add_argument('--table', action='store_true'); c.add_argument('--engine'); c.add_argument('--tag', default='count')
     c.add_argument('--seconds', type=int, default=5); c.add_argument('--most', type=int, default=3000)
     t = sub.add_parser('time')

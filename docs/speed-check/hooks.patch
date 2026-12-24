@@ -1,5 +1,5 @@
 diff --git a/Game/Source/WipeoutBuggy/SpeedTest.cpp b/Game/Source/WipeoutBuggy/SpeedTest.cpp
-index cba9471c..e153e95b 100644
+index 7b8ae581..5c8a77bc 100644
 --- a/Game/Source/WipeoutBuggy/SpeedTest.cpp
 +++ b/Game/Source/WipeoutBuggy/SpeedTest.cpp
 @@ -1,4 +1,5 @@
@@ -8,7 +8,7 @@ index cba9471c..e153e95b 100644
  #include "Arsenal.h"
  #include "BuggyPawn.h"
  #include "BuildRules.h"
-@@ -99,7 +100,7 @@ namespace SpeedTestLocal
+@@ -108,7 +109,7 @@ namespace SpeedTestLocal
  	static const ASpeedTest::FSceneInfo* FindScene(FName SceneName)
  	{
  		for (const ASpeedTest::FSceneInfo& Sc : ASpeedTest::Scenes()) if (Sc.Name == SceneName) return &Sc;
@@ -17,7 +17,7 @@ index cba9471c..e153e95b 100644
  	}
  
  	static TArray<FName> ParsePlan(const FString& Names)
-@@ -129,6 +130,7 @@ namespace SpeedTestLocal
+@@ -138,6 +139,7 @@ namespace SpeedTestLocal
  			else if (Trimmed.Equals(TEXT("maps"), ESearchCase::IgnoreCase)) AddGroup("maps");
  			else if (Trimmed.Equals(TEXT("races"), ESearchCase::IgnoreCase)) AddGroup("races");
  			else if (FindScene(FName(*Trimmed))) Out.AddUnique(FName(*Trimmed));
@@ -25,7 +25,7 @@ index cba9471c..e153e95b 100644
  		}
  		return Out;
  	}
-@@ -592,6 +594,7 @@ void ASpeedTest::Tick(float Dt)
+@@ -946,6 +948,7 @@ void ASpeedTest::Tick(float Dt)
  		}
  #endif
  		if (FSpeedPieces::Wanted()) FSpeedPieces::Sample(GetWorld());
@@ -33,7 +33,7 @@ index cba9471c..e153e95b 100644
  		const float CurFrameMs = RealDt * 1000.f;
  		const float CurGameMs = FPlatformTime::ToMilliseconds(GGameThreadTime);
  		const float CurDrawMs = FPlatformTime::ToMilliseconds(GRenderThreadTime);
-@@ -932,6 +935,7 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
+@@ -1293,6 +1296,7 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
  	}
  
  	Dice.Initialize(Scene.Seed * 7919 + 17);
@@ -41,7 +41,7 @@ index cba9471c..e153e95b 100644
  	ARoundGame::Mode = "Normal";
  	Round->SetDifficulty("Hard");
  	Round->Restart();
-@@ -954,7 +958,8 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
+@@ -1315,7 +1319,8 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
  	// ---- towers and weapons
  	FLoadout& Load = Round->Arms()->Load;
  	Load.Clear();
@@ -51,7 +51,7 @@ index cba9471c..e153e95b 100644
  	{
  		BuildFinishedTowers(35, Tank, true, 0);
  		Load.Give("PersonalWave", 1);
-@@ -1005,7 +1010,8 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
+@@ -1366,7 +1371,8 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
  
  	// ---- fixed car place and fixed camera
  	FVector Eye = FVector::ZeroVector, Focus = FVector::ZeroVector;
@@ -61,7 +61,7 @@ index cba9471c..e153e95b 100644
  	{
  		const FVector2f Park = Tank + FVector2f(0.f, 1800.f);
  		Car->PlaceAt(FVector(Park.X, Park.Y, Round->Arms()->Floor(Park, 3000.f) + 60.f), FVector(0, -1, 0), 0.f);
-@@ -1122,6 +1128,7 @@ void ASpeedTest::TopUpCrowd(const FSceneInfo& Scene)
+@@ -1490,6 +1496,7 @@ void ASpeedTest::TopUpCrowd(const FSceneInfo& Scene)
  	using namespace SpeedTestLocal;
  	const TArray<FRoad>& Ways = Round->Map().Roads;
  	if (Ways.IsEmpty()) return;
@@ -69,7 +69,7 @@ index cba9471c..e153e95b 100644
  
  	const int32 Target = Scene.Surfers;
  
-@@ -1245,6 +1252,7 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
+@@ -1613,6 +1620,7 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
  
  	Session.Results.Add(Res);
  	if (FSpeedPieces::Wanted()) FSpeedPieces::End(Session.Tag, Scene.Name.ToString());
@@ -78,15 +78,23 @@ index cba9471c..e153e95b 100644
  	Session.Banner = Res.BannerText();
  	UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: %d frames in %.1f s | avg %.1f fps (%.1f ms) | 1%% %.1f fps (%.1f ms) | worst %.1f ms | game %.1f/%.1f/%.1f | draw %.1f/%.1f/%.1f | gpu %.1f/%.1f/%.1f | rhi %.1f | dc %.0f tris %.0f | inst %.0f proxies %.1f"),
 diff --git a/docs/how-to-run.md b/docs/how-to-run.md
-index 1d24802e..6cd69fea 100644
+index 674a4d65..f53eaf53 100644
 --- a/docs/how-to-run.md
 +++ b/docs/how-to-run.md
-@@ -214,7 +214,7 @@ Blue lines differ from the default.
- | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
+@@ -162,7 +162,7 @@ Blue lines differ from the default.
+ | Black Run | Only on Black Run: gravity that fades on the last 600 m, on or off, how much is left at the top, where it starts and ends, and a race from just before the climb |
+ | Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, what stands under towers on a slope (this map's own, another map's, or a plain block), how far that stands above the ground, one wide base under merged towers, whether surfers go around towers, a freezer on the steepest place around the car, 5,000 XP |
+ | Race corn | Only in a race with corn. Whether rivals open lanes through standing corn themselves, how flat a lane has to be for them, how wide a car's lane is, how much speed standing corn leaves, how high it is, corn on or off, all shortcuts flat, all corn standing |
+-| Race speed | Only in a race. Counts what the race holds into `Saved/Census`. Rivals' wheels and propellers without shadows, item boxes without shadows, far spectators in their lighter versions. And a price for each thing in a race: hide the spectators, the cones and tires, the rivals' wheels, riders or bodies, the item boxes, the plants or everything else that stands there as copies, to see what it costs. [race-speed.md](race-speed.md) has the numbers |
++| Race speed | Only in a race. Counts what the race holds into `Saved/Census`. Rivals' wheels and propellers without shadows, item boxes without shadows, far spectators in their lighter versions. And a price for each thing in a race: hide the spectators, the cones and tires, the rivals' wheels, riders or bodies, the item boxes, the plants or everything else that stands there as copies, to see what it costs. [race-speed.md](race-speed.md) has the numbers |
+ | Race extras | The camera flight over the start grid and the one around the winner: on or off, how long, how fast, how far and how high, and each one right now. Also opens the race's own settings page |
+ | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
+ | Gurgle | The whirlpool at any tier, everything he can do right now, 25 surfers for him, how hard his whirlpools pull, how fast surfers go round, how many whirlpools at once, how much surfers slow down in them, how often he burps |
+@@ -216,6 +216,7 @@ Blue lines differ from the default.
  | Merge numbers | Every number of these effects, such as how many sharks swim around the tank, or how far the dancer throws your car |
  | What costs speed | Live FPS and frame/game/draw/GPU ms delta against baseline, optimization switches (ISM fast-path, O(1) pooled bounds, 60 Hz fight beat with gliding, parallel crowd, fast calm-view/audio, weapon soft ground shadows, map trick shape shadows, crowd extra-shadow trimming, tuned VSM shadow density/4x2 SMRT/no coarse non-Nanite, 2-frame buffered occlusion queries, tower grouping/throttling/small-piece culling, HUD batching, UI font & text-size caching, static water-tank shell split, off-screen culling for crowd/effects/props/nature, idle pool hiding, far tiny scenery & ground-cover shadows, minimap/edge-arrow caching, shadows, VRS, TSR/TAA, reflections, LOD distances, presets), plus cost-map isolation switches for surfers, towers, weapons, splashes, sparks, numbers, every HUD sign by itself, sounds, world, render passes, physics, offscreen/far/hidden work, and big groups — all live while playing |
--| Speed test | Run the five classic scenes, the 4 crowds (400–1,500 surfers), `merged_14` (45 towers + all 14 merged towers), the true endgame (650 surfers, 45 towers with merges, 6 super weapons, boss, Dustin), all 8 maps, or all 7 races; read average, worst 1%, longest frame and game/draw/GPU times on screen; stop early, change scene length, unlock the fixed camera. "Show where the time goes" lists the most expensive parts of a frame while you play, "Surfers and towers think" sets how often a second they do that (60, 120, 30 or in every picture, as before) while gliding in between, plus live toggles for tower grouping and far throttling |
-+| Speed test | Run the five classic scenes, the 4 crowds (400–1,500 surfers), `merged_14` (45 towers + all 14 merged towers), the true endgame (650 surfers, 45 towers with merges, 6 super weapons, boss, Dustin), all 8 maps, or all 7 races; read average, worst 1%, longest frame and game/draw/GPU times on screen; stop early, change scene length, unlock the fixed camera. "Show where the time goes" lists the most expensive parts of a frame while you play, "Surfers and towers think" sets how often a second they do that (60, 120, 30 or in every picture, as before) while gliding in between, plus live toggles for tower grouping and far throttling. "Show draw orders, parts and ticks of this moment" counts what the world asks of the processor while you play, "Speed tests also count" writes those counts next to a test's report, and three lines run every tower, every merged tower or every weapon by itself, see [speed-check.md](speed-check.md) |
+ | Speed test | Run the five classic scenes, the 4 crowds (400–1,500 surfers), `merged_14` (45 towers + all 14 merged towers), the true endgame (650 surfers, 45 towers with merges, 6 super weapons, boss, Dustin), all 8 maps, or all 7 races; read average, worst 1%, longest frame and game/draw/GPU times on screen; stop early, change scene length, unlock the fixed camera. "Show where the time goes" lists the most expensive parts of a frame while you play, "Surfers and towers think" sets how often a second they do that (60, 120, 30 or in every picture, as before) while gliding in between, plus live toggles for tower grouping and far throttling |
++| Speed test (counting) | More lines on the same page. "Show draw orders, parts and ticks of this moment" counts what the world asks of the processor while you play. "Speed tests also count" writes those counts next to a test's report. Three lines run every tower, every merged tower or every weapon by itself, and one shows the last count again. See [speed-check.md](speed-check.md) |
+ | Fast mode | Toggle the "Fast" picture mode live while playing, and tune or reset every ingredient inside it (kept sun shadows + simple invisible shadow shapes for big things, lean/low TSR vs TAA/FXAA smoothing, ambient occlusion, sky-only half-res water reflections, bloom and film grain, trimmed puffs and faded weapons, model detail/Nanite edge size, hidden-object checks, and Fast render size override) |
  | Engine & picture | Live side-by-side switches for render resolution scale, TSR history resolution (100% vs 200%), TSR update and anti-aliasing quality, 32-bit vs 64-bit scene color, water reflection mode/quality/color size, ambient occlusion detail and quality, translucency light grid and blur, volumetric fog, anisotropic materials, software variable-rate shading, HZB & GPU instance occlusion culling, buffered occlusion queries (1/2/3 frames), VSM sun shadow density & SMRT rays, off-screen culling for crowd, splashes/puffs, weapon props, birds/wildlife, idle pool hiding, far tiny scenery & ground-cover shadows, minimap/edge-arrow caching, UI font & text-size caching, static water-tank shell parts, global puff cap & max effect spawn distance, texture streaming pool size & scan cadence, and garbage collection interval / between-wave cleanup |
  | Loading & memory | How this level loaded: how long it took, the longest picture since, what is still on its way for this round, and how much memory the game uses. Switches between loading only what the round can show, everything there is, or each thing when it first shows. Counts what lies in memory and writes the biggest to the log. See [loading.md](loading.md) |
- | Sound | How loud the engine, music and everything else is, and the pause between two lines of a driver |
