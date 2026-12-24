@@ -611,7 +611,7 @@ void ARaceDirector::EndRace()
 	const auto Clock2 = [](float T) { T = FMath::RoundToFloat(T * 10.f) / 10.f; return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); };
 	if (bTried) { ResultLines.Add({ TEXT("Started midway, so it doesn't count"), 0, TEXT("-") }); return; }
 	if (!Me.bFinished && !bMissed) return;
-	if (bMissed) ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") });
+	if (bMissed) { ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") }); if (!bMissedPays) return; } // like running out of time: no finish, no points
 	else
 	{
 		bNewBest = BestTime <= 0.f || Me.Time < BestTime;

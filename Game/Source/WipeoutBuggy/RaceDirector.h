@@ -93,6 +93,8 @@ public:
 	/** Off for tests: nobody slows down for anything. */
 	static inline bool bBrakes = true;
 	static inline bool bEndlessHealth = false, bDropBridges = true;
+	/** F1: whoever misses the plane is still paid for finishing and for style, as before 24 December. */
+	static inline bool bMissedPays = false;
 	/** Pays garage points for ramming and dropping things on rivals, up to a limit. */
 	int32 StyleMost() const;
 	/** Test races leave the garage and the records alone. A trip through the menus is the one test that plays for real, with a folder of its own. */

@@ -241,6 +241,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 **Proposals from the bug hunt (24 December).** The owner hasn't seen them yet. Each one has a line in the F1 menu that turns it around.
 
 - **The moon's round is won when Planet Gouda falls,** even with surfers left, as `EndBossEndsRound` in `maps.csv` says. Until now no code read that column for the moon, and the round went on until everybody was gone. Whoever is left goes home for nobody's XP, and nobody else comes. F1, page Round: "The final boss ends the round, where the maps table says so".
+- **Missing the plane in Final Boarding Call pays nothing,** like running out of time in any race. Until now it still paid the 10 points for "Finishing at all" and the style hits, right under "You weren't on it". F1, page Race: "A missed plane still pays for finishing".
 
 ## Still open
 
