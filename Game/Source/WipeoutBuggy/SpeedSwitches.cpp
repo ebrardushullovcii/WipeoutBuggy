@@ -592,6 +592,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Light shapes"), 1.f }, { TEXT("Unreal's own ball and tube, as before"), 0.f } },
 		[](float V) { FLightShapes::Set(V > 0.5f); });
 
+	AddOwn("LightTornado", TEXT("Looks to choose"), TEXT("Tornadoes from towers: 26 balls, or 7 spinning cushions of cloud (lighter)"),
+		{ { TEXT("26 balls, as before"), 0.f }, { TEXT("7 cushions of cloud"), 1.f } },
+		[](float V) { AFxField::bLightTornado = V > 0.5f; });
+
 	AddOpt("CullNature", TEXT("OPT: Skip off-screen birds & wildlife"),
 		{ { TEXT("Cull off-screen"), 1.f }, { TEXT("Draw all, as before"), 0.f } },
 		[](float V) { FViewCull::bNatureCull = V > 0.5f; });

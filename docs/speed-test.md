@@ -194,6 +194,8 @@ Add `-SpeedPieces` to see, model by model, how many are really shown, how many t
 
 It writes `Saved/SpeedTests/pieces-merged_crowd-pieces.csv`, the most triangles first. The map itself isn't in it, because Unreal picks its triangles by itself (Nanite). Don't compare frame rates from such a run, because the counting takes time.
 
+For two pictures of the same moment, before and after a switch, add `-SpeedPieces -SpeedPicture=<file.png> -SpeedPair=LightShapes+LightTornado`. The world stops there, so nothing but the switch is different. It saves `<file>-LightShapes-0.png` and `-1.png` (the switch's first and second choice), and so on, and then closes the game.
+
 What it found on 24 December, with `LightShapes` off and on:
 
 | `merged_crowd` | Unreal's own balls | Lighter balls |

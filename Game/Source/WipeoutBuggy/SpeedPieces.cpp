@@ -8,9 +8,11 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "PuffField.h"
+#include "SpeedSwitches.h"
 #include "UObject/UObjectIterator.h"
 #include "UnrealClient.h"
 #include "ViewCull.h"
+#include "GameFramework/WorldSettings.h"
 
 bool FSpeedPieces::Wanted()
 {
@@ -20,10 +22,29 @@ bool FSpeedPieces::Wanted()
 
 void FSpeedPieces::Begin() { Rows.Reset(); Frames = Samples = 0; }
 
+void FSpeedPieces::Picture(UWorld* World, const FString& Shot)
+{
+	FString Keys;
+	TArray<FString> List;
+	if (FParse::Value(FCommandLine::Get(), TEXT("SpeedPair="), Keys)) Keys.ParseIntoArray(List, TEXT("+"));
+	if (List.IsEmpty()) { if (Frames == 20) FScreenshotRequest::RequestScreenshot(Shot + TEXT(".png"), false, false); return; }
+	// The world stands still, so nothing but the switch is different.
+	constexpr int32 Settle = 4;
+	World->GetWorldSettings()->SetTimeDilation(0.0001f);
+	const int32 Step = (Frames - 20) / Settle, Key = Step / 2, Choice = Step % 2, Part = (Frames - 20) % Settle;
+	if (!List.IsValidIndex(Key)) { FPlatformMisc::RequestExit(false); return; }
+	for (FSpeedSwitch& Sw : FSpeedSwitches::All())
+		if (Sw.Key == *List[Key])
+		{
+			if (Part == 0) FSpeedSwitches::Set(Sw, Choice);
+			if (Part == Settle - 1) FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%s-%s-%d.png"), *Shot, *List[Key], Choice), false, false);
+		}
+}
+
 void FSpeedPieces::Sample(UWorld* World)
 {
 	FString Shot;
-	if (Frames == 20 && FParse::Value(FCommandLine::Get(), TEXT("SpeedPicture="), Shot)) FScreenshotRequest::RequestScreenshot(Shot, false, false);
+	if (Frames >= 20 && World && FParse::Value(FCommandLine::Get(), TEXT("SpeedPicture="), Shot)) Picture(World, FPaths::ChangeExtension(Shot, TEXT("")));
 	if (Frames++ % 10 || !World) return;
 	++Samples;
 	const FViewCull& View = FViewCull::Current(World);

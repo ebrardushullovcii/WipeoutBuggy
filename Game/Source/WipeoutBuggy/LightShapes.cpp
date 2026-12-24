@@ -98,6 +98,36 @@ namespace
 		return S;
 	}
 
+	/** A round, lumpy cushion of cloud, 100 cm across without its lumps and 100 high. A few on top of each other make a tornado. */
+	FShape Cloud(int32 Sides, int32 Rings, float Lump)
+	{
+		FShape S;
+		for (int32 k = 0; k <= Rings; ++k)
+			for (int32 i = 0; i < Sides; ++i)
+			{
+				const float V = 2.f * k / Rings - 1.f, A = UE_TWO_PI * i / Sides;
+				const float R = 50.f * (0.62f + 0.38f * FMath::Sqrt(1.f - V * V)) * (1.f + Lump * FMath::Cos(7.f * A + 1.2f * V));
+				S.Corner(FVector3f(FMath::Cos(A) * R, FMath::Sin(A) * R, 50.f * V), FVector3f(FMath::Cos(A), FMath::Sin(A), V).GetSafeNormal());
+			}
+		const int32 Low = S.Corner(FVector3f(0, 0, -50), FVector3f(0, 0, -1)), High = S.Corner(FVector3f(0, 0, 50), FVector3f(0, 0, 1)), Last = Rings * Sides;
+		for (int32 i = 0; i < Sides; ++i)
+		{
+			const int32 Next = (i + 1) % Sides;
+			for (int32 k = 0; k < Rings; ++k) { const int32 A = k * Sides; S.Face(A + i, A + Next, A + Sides + i); S.Face(A + Next, A + Sides + Next, A + Sides + i); }
+			S.Face(Low, Next, i); S.Face(High, Last + i, Last + Next);
+		}
+		// Smooth normals that follow the lumps
+		TArray<FVector3f> Sum; Sum.SetNumZeroed(S.At.Num());
+		for (const FIntVector& F : S.Faces)
+		{
+			FVector3f N = FVector3f::CrossProduct(S.At[F.Y] - S.At[F.X], S.At[F.Z] - S.At[F.X]);
+			if (FVector3f::DotProduct(N, S.Out[F.X] + S.Out[F.Y] + S.Out[F.Z]) < 0.f) N = -N;
+			Sum[F.X] += N; Sum[F.Y] += N; Sum[F.Z] += N;
+		}
+		for (int32 i = 0; i < Sum.Num(); ++i) S.Out[i] = Sum[i].GetSafeNormal();
+		return S;
+	}
+
 	/** Far: from which share of the picture's height on the next one is enough. */
 	UStaticMesh* Make(const TCHAR* Name, TConstArrayView<FShape> Shapes, TConstArrayView<float> Far)
 	{
@@ -128,6 +158,12 @@ namespace
 		}
 		return All;
 	}
+}
+
+UStaticMesh* FLightShapes::Cloud()
+{
+	static TStrongObjectPtr<UStaticMesh> Mesh(Make(TEXT("LightCloud"), { ::Cloud(28, 4, 0.12f), ::Cloud(14, 2, 0.1f) }, { 0.12f }));
+	return Mesh.Get();
 }
 
 UStaticMesh* FLightShapes::For(UStaticMesh* Mesh)
