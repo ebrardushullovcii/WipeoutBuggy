@@ -167,8 +167,8 @@ void FShore::Draw(ARoundGame& Round, FPropArt& Art)
 			if (Mesh && Round.Fx())
 			{
 				// The puffs' material takes a color for every single one.
-				B.Mesh = FInstancePool::Make(Round.Fx(), Mesh, 5, true);
-				if (UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Puff.M_Puff")).TryLoad())) B.Mesh->SetMaterial(0, Paint);
+				UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Puff.M_Puff")).TryLoad());
+				B.Mesh = FInstancePool::Make(Round.Fx(), Mesh, 5, true, false, 16, Paint);
 			}
 			B.Pool.Mesh = B.Mesh.Get();
 		}
