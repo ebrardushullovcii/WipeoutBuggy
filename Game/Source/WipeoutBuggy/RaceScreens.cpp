@@ -5,6 +5,7 @@
 #include "Challenges.h"
 #include "GameData.h"
 #include "MapActors.h"
+#include "MenuScreens.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
 #include "RaceFlight.h"
@@ -418,14 +419,15 @@ void SRaceScreens::Result(const FPainter& P) const
 	ARaceController* C = Owner.Get();
 	const struct { FName Id; FString Text; EPlate Kind; TFunction<void()> Act; } Buttons[2] = {
 		// The winner goes straight to the map they just opened, as soon as it is in the game.
-		{ "First", !bWon ? FString(TEXT("Race again")) : ADriveMap::Exists(Race->Course().OpensMap) ? TEXT("Defend ") + (Race->Course().OpensMap == "Dam" ? FString(TEXT("the dam")) : Race->Course().OpensMap.ToString()) : FString(TEXT("On to the maps")), EPlate::Mustard, [C, bWon] { if (bWon) C->GoOn(); else C->Again(); } },
+		{ "First", !bWon ? FString(TEXT("Race again")) : ADriveMap::Exists(Race->Course().OpensMap) ? TEXT("Defend ") + (Race->Course().OpensMap == "Dam" ? FString(TEXT("the dam")) : SMenuScreens::MapTitle(Race->Course().OpensMap)) : FString(TEXT("On to the maps")), EPlate::Mustard, [C, bWon] { if (bWon) C->GoOn(); else C->Again(); } },
 		{ "Second", TEXT("Visit the garage"), EPlate::Cream, [C] { C->Leave(true); } } };
 	for (int32 i = 0; i < 2; ++i)
 	{
 		const FVector2f A(52 + i * 391, L), Size(365, 92);
 		if (Spots.Is(Buttons[i].Id)) S.FocusRing(A, Size);
 		S.Plate(Buttons[i].Kind, A, Size);
-		S.Text(Buttons[i].Text, A + FVector2f(182, 25), EFont::Sign, i ? 27 : 31, Ink, EAlign::Center);
+		const float Px = i ? 27.f : 31.f, Shrunk = Px * FMath::Min(1.f, 337.f / FMath::Max(Measure(Buttons[i].Text, Font(EFont::Sign, Px)).X, 1.f)); // some maps have long names
+		S.Text(Buttons[i].Text, A + FVector2f(182, 25 + (Px - Shrunk) * .7f), EFont::Sign, Shrunk, Ink, EAlign::Center);
 		Spots.Add({ Buttons[i].Id, Base + A, Size, Buttons[i].Act });
 	}
 	P.Layer = S.Layer;

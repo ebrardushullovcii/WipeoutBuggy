@@ -26,7 +26,7 @@ namespace ProgressPage
 		P.Number(TEXT("Garage points"), TEXT(""), NAME_None, 100, 0, 100000, 0, [G] { const UProfile* F = G(); return F ? F->Points() : 0; }, [Real](double V) { if (UProfile* F = Real()) F->SetPoints(FMath::RoundToInt(V)); }).Careful();
 		P.Action(TEXT("5,000 points"), [Real] { if (UProfile* F = Real()) F->SetPoints(F->Points() + 5000); });
 		P.Action(TEXT("Unlock everything"), [Real, Me] { if (UProfile* F = Real()) { F->UnlockEverything(); Me->Say(TEXT("Everything is unlocked. What isn't in the game yet still says so")); } });
-		P.Number(TEXT("Stars"), TEXT("of 12"), NAME_None, 1, 0, 12, 0, [G] { const UProfile* F = G(); return F ? F->Stars() : 0; }, [Real](double V) { if (UProfile* F = Real()) F->SetStars(FMath::RoundToInt(V)); }).Careful();
+		P.Number(TEXT("Stars"), *FString::Printf(TEXT("of %d"), UProfile::MostStars()), NAME_None, 1, 0, UProfile::MostStars(), 0, [G] { const UProfile* F = G(); return F ? F->Stars() : 0; }, [Real](double V) { if (UProfile* F = Real()) F->SetStars(FMath::RoundToInt(V)); }).Careful();
 		P.Number(TEXT("Stars on a map for its race"), TEXT(""), "StarsForRace", 1, 1, 4, 0, [] { return UProfile::StarsForRace(); }, [](double V) { UProfile::RaceStars = FMath::RoundToInt(V); }).Starts(FGameData::Get().Rule("StarsForRace"));
 		P.Choice(TEXT("Win Sunbreak Cay (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("Easy"), TEXT("Medium"), TEXT("Hard") }; }, [] { return Hard; }, [](int32 I) { Hard = I; })
 			.OnEnter([Real, Me] { if (UProfile* F = Real()) { F->WinMap("Coast", Difficulties[Hard]); Me->Say(TEXT("Won, without a single surfer")); } });
