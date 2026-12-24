@@ -208,6 +208,7 @@ void FMergedAct::Join(ATowerActor& One, ATowerActor& Two)
 	bArt = FMergedArt::Has(Merge.Name);
 	Girth = 900.f;
 	Play.Clip = "Idle";
+	SyncedHealth = -1.f;
 	ShareHealth();
 	if (!bArt) return; // the two stay as they are, and the power works anyway
 
@@ -337,8 +338,14 @@ void FMergedAct::ShareHealth()
 		R.News.KnockedOut = Before; // it already counted
 		return;
 	}
-	const float Share = (One->Health + Two->Health) / FMath::Max(T.MaxHealth, 1.f);
+	const float Sum = One->Health + Two->Health;
+	float Total = Sum;
+	// Direct hits or healing on the merged tower itself (for example from a boss or Whistler) would otherwise be erased.
+	if (SyncedHealth >= 0.f && FMath::IsNearlyEqual(Sum, SyncedHealth, 0.01f) && !FMath::IsNearlyEqual(T.Health, SyncedHealth, 0.01f))
+		Total = FMath::Clamp(T.Health, 0.f, T.MaxHealth);
+	const float Share = Total / FMath::Max(T.MaxHealth, 1.f);
 	One->Health = One->MaxHealth * Share; Two->Health = Two->MaxHealth * Share; T.Health = T.MaxHealth * Share;
+	SyncedHealth = T.Health;
 }
 
 void FMergedAct::KnockedOut(bool bOut)
@@ -360,6 +367,7 @@ void FMergedAct::KnockedOut(bool bOut)
 	Say(TEXT("Revive"), T.GetActorLocation() + FVector(0, 0, 1000));
 	if (FMergedArt::Seconds(Merge.Name, "Revive") > 0.f) PlayClip("Revive"); else PlayClip("KnockedOut", -1.6f, FMergedArt::Seconds(Merge.Name, "KnockedOut"));
 	for (const TWeakObjectPtr<ATowerActor>& Half : Halves) if (ATowerActor* Tower = Half.Get(); Tower && Tower->IsKnockedOut()) Tower->Repair();
+	SyncedHealth = -1.f;
 	T.Cooldown = FMath::Max(T.Cooldown, FirstWait);
 }
 

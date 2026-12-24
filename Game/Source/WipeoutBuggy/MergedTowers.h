@@ -221,7 +221,7 @@ private:
 	bool bLeaving = false, bFlushed = false, bHushed = false;
 	/** The tiers of both when their shapes were last put in order. */
 	int32 SettledAt = -1;
-	float IdleWas = 0.f;
+	float IdleWas = 0.f, SyncedHealth = -1.f;
 };
 
 /** For FTowerAct::For(). None for every other tower. */
