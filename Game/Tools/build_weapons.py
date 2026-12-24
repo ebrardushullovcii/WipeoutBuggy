@@ -48,8 +48,8 @@ def make_weapons():
         mi = fresh('MI_W_' + clean(name), dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(mi, kinds['M_PropGlass' if see else 'M_PropWater' if water else 'M_Prop'])
         file = lambda k: next(p for p in (os.path.join(src, 'pictures', s[k] + e) for e in ('.png', '.jpg')) if os.path.exists(p))
-        if s.get('base'): MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(file('base'), parts))
-        if s.get('orm'): MEL.set_material_instance_texture_parameter_value(mi, 'ORM', texture(file('orm'), parts, 'orm'))
+        if s.get('base'): MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(file('base'), parts, max_size=2048))
+        if s.get('orm'): MEL.set_material_instance_texture_parameter_value(mi, 'ORM', texture(file('orm'), parts, 'orm', max_size=1024))
         # A picture with holes brings its own transparency. Plain glass is thin everywhere.
         painted = s.get('see') and s.get('base') and 'glass' not in low
         values = dict(Rough=s['rough'], Metal=s['metal'] if s.get('orm') else min(s['metal'], .2), Glow=min(s['glow'], 5) if s['glow'] else .22 if water else .25 if painted else 0, Alpha=s['color'][3] if name == 'M_Mirage' else .92 if painted else min(s['color'][3], .32), AlphaPainted=1 if painted else 0)
