@@ -1,4 +1,5 @@
 #include "EndlessScreen.h"
+#include "CalmScreen.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -10,6 +11,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LootScreen.h"
 #include "MenuScreens.h"
+#include "MergedTowers.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
@@ -111,7 +113,7 @@ void SEndlessScreen::Turn(bool bToTowers)
 	bTowers = bToTowers; bMoving = bSure = false;
 	Round->Noise2D("Click");
 	if (!bTowers) { Spots.Focus(Spot(TEXT("Slot"), Picked)); return; }
-	if (!Chosen.IsValid() && Round->AllTowers().Num()) Chosen = Round->AllTowers()[0].Get();
+	if (!Chosen.IsValid()) for (ATowerActor* Item : Round->AllTowers()) if (Item && !MergedTowers::IsMerged(*Item)) { Chosen = Item; break; }
 	Spots.Focus(Chosen.IsValid() ? Spot(TEXT("Tower"), Chosen->Index) : FName("TabTowers"));
 }
 
@@ -225,7 +227,13 @@ int32 SEndlessScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 	const float Full = W, FullH = H, K = Owner->Menu() ? FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f)) : 1.f;
 	Me->W = Full / K; Me->H = FullH / K;
 	const FPainter Q = P.Group({ 0, 0 }, { W, H }, K, 0.f, { 0, 0 });
-	if (E->CanSwap() && Round->GetPhase() == ERoundPhase::Ready) Me->PaintButton(Q);
+	if (E->CanSwap() && Round->GetPhase() == ERoundPhase::Ready)
+	{
+		// As small as the sign it hangs beside
+		const FPainter Small = Q.Group({ 0, 0 }, { W, H }, FCalmScreen::IsOn() ? FCalmScreen::Size : 1.f, 0.f, { .5f, 0.f });
+		Me->PaintButton(Small);
+		Q.Layer = Small.Layer;
+	}
 	Me->PaintShout(Q);
 	Me->W = Full; Me->H = FullH;
 	return Q.Layer + 1;
@@ -250,9 +258,9 @@ void SEndlessScreen::PaintShout(const FPainter& P)
 	const float Lasts = AEndless::Num("NameSeconds"), T = float(Round->Crowd()->Clock() - S.At);
 	if (S.Kind == EReaction::Num || T < 0.f || T > Lasts || AEndless::NameSize < .05f) return;
 	const FReactionInfo& I = AEndless::InfoOf(S.Kind);
-	float Angle; const float Sc = Slam(T / .32f, Angle) * AEndless::NameSize;
+	float Angle; const float Sc = Slam(T / .32f, Angle) * AEndless::NameSize * (FCalmScreen::IsOn() ? FCalmScreen::Size : 1.f);
 	// Where the trick calls are, a line above them, so both can be read.
-	const FPainter C = P.Group({ 34, H - 360 - 110 - 214 }, { 1100, 200 }, Sc, Angle - 4.f, { 0, 1 }).Faded(FMath::Clamp((Lasts - T) * 5.f, 0.f, 1.f));
+	const FPainter C = P.Group({ 34, FCalmScreen::IsOn() ? H - 570 * FCalmScreen::Size - 200 : H - 360 - 110 - 214 }, { 1100, 200 }, Sc, Angle - 4.f, { 0, 1 }).Faded(FMath::Clamp((Lasts - T) * 5.f, 0.f, 1.f));
 	C.Image(FLootScreen::Icon(I.Name), { 0, 5 }, { 190, 190 });
 	C.Text(I.DisplayName.ToUpper() + TEXT("!"), { 206, 28 }, EFont::Sign, 80, Mustard, EAlign::Left, 8, 6);
 	if (S.Chain > 1)
@@ -450,12 +458,21 @@ void SEndlessScreen::PaintAbout(FPainter& P, FName Piece, FVector2f At, FVector2
 
 FString SEndlessScreen::TowerPicture(const ATowerActor& T)
 {
+	if (MergedTowers::IsMerged(T))
+	{
+		const FString Icon = TEXT("tower-") + FLootScreen::Icon(T.Info->Name);
+		return HasPicture(Icon) ? Icon : FString();
+	}
 	// The same names as in TowerLooks.inl: every tower has a picture for every look.
 	static const TMap<FName, const TCHAR*> First = { { "WaterCannon", TEXT("cannon") }, { "Freezer", TEXT("freezer") }, { "GiantFan", TEXT("gusto") }, { "LightningTower", TEXT("livewire") }, { "Decoy", TEXT("decoy") }, { "RampTower", TEXT("ramp") }, { "Whirlpool", TEXT("whirlpool") }, { "Lighthouse", TEXT("lighthouse") }, { "LifeguardPost", TEXT("lifeguard") }, { "MaxVolume", TEXT("max") }, { "UrchinNursery", TEXT("ouch") }, { "HermitCrab", TEXT("sublet") }, { "ShirtCannon", TEXT("topps") }, { "Signpost", TEXT("norbert") }, { "Bank", TEXT("clamantha") } };
-	const TCHAR* const* K = First.Find(T.Info->Name);
-	if (!K) return TEXT("tower-") + FLootScreen::Icon(T.Info->Name);
-	const int32 p = T.Tier[1] > T.Tier[0] ? 1 : 0;
-	return T.Tier[p] ? FString::Printf(TEXT("%s-%s%d"), *K, p ? TEXT("b") : TEXT("a"), T.Tier[p]) : FString::Printf(TEXT("%s-0"), *K);
+	if (const TCHAR* const* K = First.Find(T.Info->Name))
+	{
+		const int32 p = T.Tier[1] > T.Tier[0] ? 1 : 0;
+		const FString Pic = T.Tier[p] ? FString::Printf(TEXT("%s-%s%d"), *K, p ? TEXT("b") : TEXT("a"), T.Tier[p]) : FString::Printf(TEXT("%s-0"), *K);
+		if (HasPicture(Pic)) return Pic;
+	}
+	const FString Icon = TEXT("tower-") + FLootScreen::Icon(T.Info->Name);
+	return HasPicture(Icon) ? Icon : FString();
 }
 
 void SEndlessScreen::PaintTowers(FPainter& P)
@@ -485,7 +502,18 @@ void SEndlessScreen::PaintTowers(FPainter& P)
 	P.Text(TEXT("Tank"), Dot(M.Tank) + FVector2f(0, 32), EFont::ExtraBold, 25, Cream, EAlign::Center, 4);
 
 	ATowerActor* T = Chosen.Get();
-	if (T && Round->Tower(T->Index) != T) { Chosen = nullptr; T = nullptr; }
+	if (T && (Round->Tower(T->Index) != T || MergedTowers::IsMerged(*T))) { Chosen = nullptr; T = nullptr; }
+	// Link bars connecting the two squares of each merged tower.
+	for (const ATowerActor* Whole : Round->AllTowers())
+	{
+		if (!Whole || !MergedTowers::IsMerged(*Whole) || !Whole->Character()) continue;
+		const FMergedAct* Act = static_cast<const FMergedAct*>(Whole->Character());
+		const ATowerActor* PartA = Act->Part(0);
+		const ATowerActor* PartB = Act->Part(1);
+		if (!PartA || !PartB || !PartA->Site || !PartB->Site) continue;
+		const TArray<FVector2f> BarPts = { Dot(FVector2f(PartA->Site->Where.X, PartA->Site->Where.Y)), Dot(FVector2f(PartB->Site->Where.X, PartB->Site->Where.Y)) };
+		P.Line(BarPts, Ink, 16); P.Line(BarPts, Mustard, 9);
+	}
 	for (int32 s = 0; s < M.Sites.Num(); ++s)
 	{
 		const FVector2f C = Dot(FVector2f(M.Sites[s].Where.X, M.Sites[s].Where.Y));
@@ -494,7 +522,9 @@ void SEndlessScreen::PaintTowers(FPainter& P)
 			const FName Id = Spot(TEXT("Tower"), On->Index);
 			if (Spots.Is(Id) && !bMoving && Chosen.Get() != On) { Chosen = On; T = On; bSure = false; }
 			const bool bOn = T == On;
-			P.Circle(C, 37, bOn ? Mustard : Teal, 4, bOn ? Cream : Ink);
+			const ATowerActor* OnWhole = MergedTowers::Whole(*Round, *On);
+			const bool bPartOn = bOn || (T && OnWhole && MergedTowers::Whole(*Round, *T) == OnWhole);
+			P.Circle(C, 37, bOn ? Mustard : Teal, 4, bPartOn ? Cream : Ink);
 			P.Standing(TowerPicture(*On), C - FVector2f(33, 62), { 66, 92 });
 			if (!bMoving) Spots.Add({ Id, C - FVector2f(38, 60), { 76, 98 }, [this] { Spots.Focus("Move"); } });
 			continue;
@@ -512,6 +542,21 @@ void SEndlessScreen::PaintTowers(FPainter& P)
 			Chosen = Round->TowerAt(s); // it was built anew there
 			Spots.Focus(Spot(TEXT("Tower"), Chosen->Index));
 		} });
+	}
+	// Draw each merged tower's own icon once, floating between its two squares.
+	for (const ATowerActor* Whole : Round->AllTowers())
+	{
+		if (!Whole || !MergedTowers::IsMerged(*Whole) || !Whole->Character()) continue;
+		const FString MergedPic = TowerPicture(*Whole);
+		if (MergedPic.IsEmpty()) continue;
+		const FMergedAct* Act = static_cast<const FMergedAct*>(Whole->Character());
+		const ATowerActor* PartA = Act->Part(0);
+		const ATowerActor* PartB = Act->Part(1);
+		if (!PartA || !PartB || !PartA->Site || !PartB->Site) continue;
+		const FVector2f LinkMid = (Dot(FVector2f(PartA->Site->Where.X, PartA->Site->Where.Y)) + Dot(FVector2f(PartB->Site->Where.X, PartB->Site->Where.Y))) * .5f;
+		const bool bMergeOn = T && MergedTowers::Whole(*Round, *T) == Whole;
+		P.Circle(LinkMid - FVector2f(0, 26), 36, bMergeOn ? Mustard : Navy, 4, bMergeOn ? Cream : Mustard);
+		P.Standing(MergedPic, LinkMid - FVector2f(35, 62), { 70, 70 });
 	}
 	P.Text(bMoving ? TEXT("Where should it go?") : TEXT("Pick a tower"), At + FVector2f(28, 16), EFont::ExtraBold, 30, bMoving ? Mustard : Cream);
 
@@ -532,6 +577,16 @@ void SEndlessScreen::PaintTowers(FPainter& P)
 	}
 	const ESurferState Leaves = AEndless::LeftBy(T->Info->Name);
 	if (Leaves != ESurferState::Num) { P.Text(TEXT("Leaves them"), Right + FVector2f(28, 432), EFont::ExtraBold, 26); Chip(P, Leaves, Right + FVector2f(186, 428)); }
+	if (const ATowerActor* Whole = MergedTowers::Whole(*Round, *T))
+	{
+		const FVector2f CardAt = Right + FVector2f(24, 476);
+		P.Outlined(CardAt, { 488, 100 }, Teal, 14, 3, Mustard);
+		const FString MergedPic = TowerPicture(*Whole);
+		float CardTextX = 18.f;
+		if (!MergedPic.IsEmpty()) { P.Standing(MergedPic, CardAt + FVector2f(10, 4), { 92, 92 }); CardTextX = 112.f; }
+		Fitted(P, Whole->Info->DisplayName, CardAt + FVector2f(CardTextX, 10), 472.f - CardTextX, EFont::Sign, 28, Mustard);
+		P.Wrapped(TEXT("Merged tower. Moving or selling splits it into two."), CardAt + FVector2f(CardTextX, 46), 472.f - CardTextX, EFont::Bold, 21, Cream, 1.1f);
+	}
 	const FVector2f Low = Right + FVector2f(28, Size.Y - 196.f);
 	if (bMoving) { P.Wrapped(TEXT("Pick an empty square on the map. Its upgrades, its XP bar and its health go with it."), Low + FVector2f(0, 20), 480, EFont::Bold, 28); return; }
 	Button(P, "Move", TEXT("Move it, for free"), FKey(), FKey(), Low, EPlate::Teal, [this]
@@ -548,7 +603,8 @@ void SEndlessScreen::PaintTowers(FPainter& P)
 		bSure = false;
 		AEndless* Me = Mine();
 		if (!Me || !Chosen.IsValid() || !Me->Sell(*Chosen)) { Round->Noise2D("Denied"); return; }
-		Chosen = Round->AllTowers().Num() ? Round->AllTowers()[0].Get() : nullptr;
+		Chosen = nullptr;
+		for (ATowerActor* Item : Round->AllTowers()) if (Item && !MergedTowers::IsMerged(*Item)) { Chosen = Item; break; }
 		Spots.Focus(Chosen.IsValid() ? Spot(TEXT("Tower"), Chosen->Index) : FName("TabTowers"));
 	});
 }

@@ -11,7 +11,7 @@ sudo apt-get install -y clang make xz-utils          only if clang is missing
 python3 harness/harness.py run harness/scenarios/first-look.txt
 ```
 
-The first start compiles the game, about two minutes. After that, four cores play 30 to 40 rounds of five to eight waves a minute, and about 8 full rounds of 15 waves.
+The first start compiles the game, about two minutes. After that, four cores play 30 to 40 rounds of five to eight waves a minute, and 6 to 10 full rounds of 30 waves.
 
 | Command | What you get |
 |---|---|
@@ -114,13 +114,22 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 | `--data folder` | Other tables than the ones in `data/` |
 | `--check 100` | Plays 100 of the rounds again exactly and says how well both stages agree |
 | `--again 10` | Plays the 10 best and 10 worst mixes again exactly, more often |
+| `--every 2` | Every tower, alone and beside three others, twice on every map, exactly. Also the six the rough stage doesn't know |
+| `--only good,average --level Medium` | Only these players on this difficulty. With `--check 42` they're played exactly instead, 21 each |
+| `--garage 1` | Exact rounds with a car that has about 60% of the garage upgrades. Without it the car is new |
 | `--report` | Only counts what's there |
 | `--part 2/4` | A quarter of them, for one of four computers |
 
 - **Give each version of the numbers its own name.** The rounds stay in `mixes/<name>/rounds.jsonl` in the runs folder, one line each with the mix and what came of it, so a new question often needs no new rounds. `numbers.json` next to it has all the tables.
+- **The owner's layout has its own players.** `good` shops and drives like an expert and puts slowing and burning towers in the first part of the road, with area damage and towers for big targets right behind them. `turned` builds the same the wrong way round, `anywhere` leaves the places to the robot. `lean` is good with only three towers in the first third and everything into finishing one of them, and `clam` builds Clamantha second (only exact).
+- **Plans are made for 15 waves.** With 30 waves, a player builds half as much per wave. Tables with "early, middle and late" mean thirds of the round.
+- **Compare a new balance with `good` and `average`:** first the fast stage with a few hundred rounds, then 40 or more exact ones for the version you want. If the fast stage is far off, only the exact one counts.
 - **Points** say how much more often rounds with that choice were won than the same kind of rounds usually are. 5 points with ± 2 is something, 5 with ± 6 is nothing.
 - **Six towers are missing in the rough stage,** because `sim/` doesn't know them: MaxVolume, UrchinNursery, HermitCrab, ShirtCannon, Signpost and Bank.
 - **Surfers all stay on the road there,** like in the game at the moment. If they're allowed to leave it again (`ACrowd::FreeShare`), change `ROADS` in `harness/rough.mjs`.
+- **Waves come by themselves in both,** as in the game. For the old way in the exact stage, set `HARNESS_SWITCHES=-OwnWaves`. The tables need the `Nonstop` rows in `rules.csv`.
+- **`sim/` has to be one with `roam.mjs` and `dustin.mjs`.** If yours has none, point `HARNESS_REPO` at a copy of the game that does.
+- **The health in `wave_scaling` doesn't reach everybody.** Surfers with `HealthGrows` off in `enemies.csv` always have the health written there. Those are nearly the whole crowd, so a wave barely gets harder from that number.
 - **After a big change to the game,** run `--check` first. If the two stages no longer agree, adjust `harness/rough_strength.json`: how strong each tower and weapon is there, measured against the exact stage. 0.8 means the simple simulation thinks it's a quarter too strong.
 
 **The words for the players** also work in a scenario: `player: random`, `player: average` and `player: planner`.
@@ -148,7 +157,7 @@ That's 40 rounds here against the 8 comparable rounds that exist from Unreal, on
 
 ## Covered
 
-- **Coast, Redwater and the dam**, all 15 waves, bosses included, and endless
+- **Coast, Redwater and the dam**, all waves, bosses included, and endless
 - **All 26 enemies, 15 towers and 41 weapons** were each tried once, also those that aren't switched on in the game yet
 - Levels and paths, merged towers, effects, evolutions, merged weapons, chests, choices, repairs, building on slopes
 - The three cars whose code is in the game, all drivers' bonuses, garage levels
@@ -158,6 +167,7 @@ That's 40 rounds here against the 8 comparable rounds that exist from Unreal, on
 ## Not covered yet
 
 - **Races against the real game.** They run from start to finish, but no result from Unreal exists here to compare them with
+- **Players don't merge towers** on their own, so win rates leave out merged towers. A scenario can merge two with `merge`
 - **A whole playthrough** from the first round to the last map, with the garage growing on the way
 - **Sound, pictures and speed.** Nothing is drawn, so it can't say how something looks or how fast it runs
 - **The towers' solid shape:** the car only bumps into the five kinds that bring their own shape for it, and drives through the others

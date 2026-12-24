@@ -72,13 +72,28 @@ All clips run at 30 frames a second and stay in place. The other two start in th
 
 The clip is 6 seconds long and `data` has one spin every 8 seconds, so 2 seconds of idle fit in between. Every other number in `data` can change without touching the model.
 
+### The surfers
+
+![Six moments of the shock](renders/surfer-jackpot.jpg)
+
+`surfer-jackpot.blend` has one clip for the crowd's skeleton, `Surfer_Jackpot`, 1–61, once. It starts on the first frame of `Run`.
+
+| Frame | What happens |
+|---:|---|
+| 3–18 | Up in the air like a star, with three hard jolts. The board dances over his head. That's the 0.6 seconds of `HoldSeconds` |
+| 22–27 | Stiff |
+| 27–45 | Dizzy |
+| 50–61 | He cheers, because he has won. Hold the last frame |
+
+`python source/surfers.py` makes it again, in Blender's own Python.
+
 ## What the game has to do
 
 - **Water:** the game's own jet and puddles come out of `riptide_gun`. In the bone's resting place the opening is at (−9, −5.8, 12.0). The jet in the pictures is only there for the pictures.
 - **Aiming her by code:** outside the spin, turn `riptide_turn` between −10° (outwards) and +60° (towards the wheel), and `riptide_gun` between 20° up and 12° down. In that range nothing touches the wheel. These are the angles of the bones themselves, not on top of a clip. The clips start and end with her half turned towards the wheel, at 30° and 9° down, so go back there before a clip starts.
 - **Bulbs:** they have two materials, `M_Eel_Bulbs_A` and `M_Eel_Bulbs_B`. Swap which one glows, about twice a second in the idle and faster in the spin, and the light runs around the wheel. The clips can't do that.
 - **Lightning:** the clip shows `EelOfFortune_Zap` only from frame 120 to 139 and scales it away otherwise, so hide it if no clip is playing. Add a short violet light in front of the wheel. A small bolt from the wheel to every wet surfer would show that it hits the whole map.
-- **The surfers:** no new clips needed. `Surfer_Zapped` and the X-ray bodies in [`last-weapons`](../../last-weapons) fit, and they're what the pictures show.
+- **The surfers:** `Surfer_Jackpot` in `surfer-jackpot.blend`, see below. The pictures of the whole tower were made before it and show `Surfer_Zapped` and the X-ray bodies from [`last-weapons`](../../last-weapons).
 - **Calm option:** the X-rays, the lightning and the bulbs all flash. Give them the same calm option the lightning weapon needs.
 - **F1 test menu:** when the tower goes into the game, add "spin now", "make everybody wet", the speed of the bulbs and the calm option.
 

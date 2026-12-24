@@ -2,7 +2,7 @@
 
   blender -b map-corn.blend --python-exit-code 1 -P source/photo.py -- [view ...]        PCT, SPP and OUT are optional
 
-Every picture flattens its own corn: where the car came from, and the lanes in LANES. Pink figures stand for surfers, 1.75 m tall with a 3.3 m board."""
+Every picture flattens its own corn: where the car came from, and the lanes in CAR and AIR. Pink figures stand for surfers, 1.75 m tall with a 3.3 m board."""
 import json, os, sys
 from math import *
 from pathlib import Path
@@ -27,22 +27,22 @@ HOOK = bend(*arc(178, 205, 128)), bend((-160, 78), (-128, 62), (-88, 60), (-46, 
 # name: car x, y, heading, look up by, lanes, corn height, where surfers stand
 CAR = {'1-start': (-7, -52, 118, 2.4, [], H, []),
        '2-in-the-corn': (-232, 113, -24, 1.2, [HOOK[0], HOOK[1], SPUR], H, [SPUR, HOOK[1]]),
-       '3-lower-corn': (-232, 113, -24, 1.2, [HOOK[0], HOOK[1], SPUR], 1.5, [SPUR, HOOK[1]]),
+       '3-first-plan-2.6m': (-232, 113, -24, 1.2, [HOOK[0], HOOK[1], SPUR], 2.6, [SPUR, HOOK[1]]),
        '4-barn-roof': (-112, 40, 223, 1.2, [], H, []), '5-greenhouses': (-52, 122, 12, 1.4, [], H, []), '6-ditch': (-196, -52, -14, .4, [], H, []), '7-big-ramp': (-52, 214, 0, 3.4, [], H, []), '8-stranded-bow': (-196, 48, 172, 3.4, [], H, []), '9-silo': (-160, -78, 200, 3.6, [], H, [])}
 AIR = {'overview': ((-70, -560, 300), (0, -30, 0), 30, [], H), 'lane-from-above': ((-262, 6, 96), (-112, 84, 4), 24, [*HOOK, SPUR], H), 'plan': ((0, 0, 700), None, 0, [], H)}
-want = sys.argv[sys.argv.index('--') + 1:] or [*CAR, *AIR]; cells = np.array([v.co[:] for v in db.objects['Corn cells'].data.vertices]); one = db.objects['Corn patch • one of them']; one.hide_render = True
+want = sys.argv[sys.argv.index('--') + 1:] or [*CAR, *AIR]; cells = np.array([v.co[:] for v in db.objects['Corn cells'].data.vertices]); db.objects['Corn patch • one of them'].hide_render = True; NEAR, FAR = 35., 110.; FULL = int(os.getenv('FULL', '0'))        # FULL=1 shows every plant of every patch with its shadow, to compare
 
 
-def corn(lanes, height, spots=()):
-    """Stands the corn up, except on the lanes and round the spots."""
-    cut = np.zeros(len(cells), bool)
+def corn(lanes, height, eye, spots=()):
+    """Stands the corn up, except on the lanes and round the spots. Like in the game, only plants near the camera are plants: see NEAR and FAR."""
+    cut = np.zeros(len(cells), bool); d = np.hypot(cells[:, 0] - eye[0], cells[:, 1] - eye[1]) if FULL < 1 else np.zeros(len(cells))
     for q in lanes:
         for p in q[::3]: cut |= np.hypot(*(cells[:, :2] - p).T) < 3.4
     for x, y, r in spots: cut |= np.hypot(cells[:, 0] - x, cells[:, 1] - y) < r
     for o in [o for o in db.objects if o.name.startswith('Photo corn')]: db.objects.remove(o)
-    for n, k, mesh, tall in (('Photo corn', ~cut, one.data, height / H), ('Photo corn flat', cut, db.meshes['Corn patch • flat'], 1.)):
+    for n, k, mesh, tall in (('near', ~cut & (d < NEAR), 'Corn patch', height / H), ('middle', ~cut & (d >= NEAR) & (d < FAR), 'Corn patch • middle', height / H), ('far', ~cut & (d >= FAR), 'Corn patch • far', height / H), ('flat', cut, 'Corn patch • flat', 1.)):
         if not k.any(): continue
-        m = db.meshes.new(n); m.vertices.add(int(k.sum())); m.vertices.foreach_set('co', cells[k].astype('f').ravel()); o = db.objects.new(n, m); s.collection.objects.link(o); o.instance_type = 'VERTS'; o.show_instancer_for_render = False; c = db.objects.new(n + ' patch', mesh); s.collection.objects.link(c); c.parent = o; c.scale.z = tall
+        n = 'Photo corn ' + n; m = db.meshes.new(n); m.vertices.add(int(k.sum())); m.vertices.foreach_set('co', cells[k].astype('f').ravel()); o = db.objects.new(n, m); s.collection.objects.link(o); o.instance_type = 'VERTS'; o.show_instancer_for_render = False; c = db.objects.new(n + ' patch', db.meshes[mesh]); s.collection.objects.link(c); c.parent = o; c.scale.z = tall; c.visible_shadow = FULL > 0
 
 
 def surfer():
@@ -69,9 +69,9 @@ for n in want:
         x, y, deg, up, lanes, height, lines = CAR[n]; q = radians(deg); c_, s_ = cos(q), sin(q); h = [ht(x + c_ * t - s_ * w, y + s_ * t + c_ * w) for t in (1.05, -1.05) for w in (-1, 1)]; car.hide_render = False; car.location = (x, y, sum(h) / 4)
         car.rotation_euler = (Matrix.Rotation(q + pi / 2, 3, 'Z') @ Matrix.Rotation(-atan((h[0] + h[1] - h[2] - h[3]) / 4.2), 3, 'X') @ Matrix.Rotation(-atan((h[1] + h[3] - h[0] - h[2]) / 4), 3, 'Y')).to_euler()
         ex, ey = x - 8.4 * c_, y - 8.4 * s_; cam.location = (ex, ey, max(ht(x, y) + 4.7, ht(ex, ey) + 1.6)); look = V((x + 11 * c_, y + 11 * s_, ht(x, y) + up)); cam.data.lens = 18
-        corn([*lanes, bend(*[(x - t * c_, y - t * s_) for t in np.linspace(-2, 40, 8)])], height); crowd(lines, [(x + r * cos(q + t), y + r * sin(q + t), q + pi) for r, t in zip(g.uniform(12, 60, 14), g.uniform(-.6, .6, 14))] if lines else [], (x, y, q))
+        corn([*lanes, bend(*[(x - t * c_, y - t * s_) for t in np.linspace(-2, 40, 8)])], height, (ex, ey)); crowd(lines, [(x + r * cos(q + t), y + r * sin(q + t), q + pi) for r, t in zip(g.uniform(12, 60, 14), g.uniform(-.6, .6, 14))] if lines else [], (x, y, q))
     else:
-        eye, look, lens, lanes, height = AIR[n]; car.hide_render = True; cam.location = eye; corn(lanes, height); crowd(lanes, [])
+        eye, look, lens, lanes, height = AIR[n]; car.hide_render = True; cam.location = eye; corn(lanes, height, eye); crowd(lanes, [])
         if look: cam.data.lens = lens; look = V(look)
         else: cam.data.ortho_scale = 680
     cam.rotation_euler = (look - cam.location).to_track_quat('-Z', 'Y').to_euler() if look else (0, 0, 0)

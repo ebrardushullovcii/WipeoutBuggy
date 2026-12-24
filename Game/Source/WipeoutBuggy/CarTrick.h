@@ -45,6 +45,9 @@ public:
 	/** For the F1 menu. */
 	static inline FName Forced;
 	static inline float RestScale = 1.f, LengthScale = 1.f, PowerScale = 1.f;
+	/** How much of a belly flop's circle lies under the truck. Below 0 it's TrickValue from data/car_extras.csv. */
+	static inline float BellyShare = -1.f;
+	static float BellyInTable();
 	void MakeReady() { Rest = 0.f; }
 	/** On to the next part of a wheelie, a hammer throw or a dropped scoop. */
 	void HurryUp();

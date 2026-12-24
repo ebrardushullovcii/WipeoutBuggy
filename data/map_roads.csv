@@ -11,3 +11,23 @@ Dam_1,Dam,1,Boat House,355.8,355.8,20.81
 Dam_2,Dam,2,Fish Ladder,336.2,336.2,15.8
 Dam_3,Dam,3,Sunken Town,306.4,306.4,10.77
 Dam_4,Dam,4,King's Road,341.8,341.8,5.82
+Ship_1,Ship,1,Port back,329.7,329.7,1.2
+Ship_2,Ship,2,Starboard front,321.9,321.9,1.2
+Ship_3,Ship,3,Starboard back,343.9,343.9,1.2
+Ship_4,Ship,4,Port front,316.6,316.6,1.2
+Corn_1,Corn,1,Stranded Bow,314.7,314.7,9.86
+Corn_2,Corn,2,Bus Stop,289,289,7.37
+Corn_3,Corn,3,County Fair,276,276,8.06
+Corn_4,Corn,4,Barn Dance,263.9,263.9,8.85
+Airport_1,Airport,1,Hall A,292.5,291.1,6.66
+Airport_2,Airport,2,Hall B,270.8,269.3,10.08
+Airport_3,Airport,3,Hall C,290.1,289.4,11.37
+Airport_4,Airport,4,Hall D,291.6,290.8,6.89
+Ski_1,Ski,1,Blue run,272,272,36.96
+Ski_2,Ski,2,Red run,279.6,279.6,39.85
+Ski_3,Ski,3,Black run,295.4,295.4,36.2
+Ski_4,Ski,4,The run nobody has named,298.3,298.3,38.41
+Moon_1,Moon,1,Left Cheek,275.1,275.1,18.3
+Moon_2,Moon,2,Right Cheek,276.6,276.6,15.12
+Moon_3,Moon,3,Chin,255.4,255.4,15.19
+Moon_4,Moon,4,Forehead,262.1,262.1,14.25

@@ -612,20 +612,31 @@ void ACrowd::DrawMoves(FPropArt& Art)
 				else if (Stage == 1) { Side = 360.f; Long = 260.f; }
 				else { Side = 165.f; Long = 135.f; }
 			}
+			Side *= BossShadowSize; Long *= BossShadowSize;
 			const float FloorZ = Ground(S.Flat(), float(S.Pos.Z) + 200.f);
 			const float Sample = FMath::Clamp(FMath::Min(Side, Long) * 0.5f, 100.f, 260.f);
 			const float Zx = Ground(S.Flat() + FVector2f(Sample, 0.f), FloorZ + 200.f) - Ground(S.Flat() - FVector2f(Sample, 0.f), FloorZ + 200.f);
 			const float Zy = Ground(S.Flat() + FVector2f(0.f, Sample), FloorZ + 200.f) - Ground(S.Flat() - FVector2f(0.f, Sample), FloorZ + 200.f);
 			const FQuat Tilt = FQuat::FindBetweenNormals(FVector::UpVector, FVector(-Zx, -Zy, 2.f * Sample).GetSafeNormal());
+			// Roads are domed, so a flat shadow would lie half under them. It goes up to the highest ground below it, but never climbs a wall.
+			float Lift = 0.f;
+			for (int32 i = 0; i < 16; ++i)
+			{
+				const float Angle = i * PI / 4.f, Out = i < 8 ? 0.45f : 0.85f;
+				const FVector Turned = FPropArt::Facing(S.Yaw).RotateVector(FVector(FMath::Cos(Angle) * Side, FMath::Sin(Angle) * Long, 0.f) * Out);
+				const FVector2f By(Turned.X, Turned.Y);
+				Lift = FMath::Max(Lift, Ground(S.Flat() + By, FloorZ + 200.f) - (FloorZ + (By.X * Zx + By.Y * Zy) / (2.f * Sample)));
+			}
+			Lift = FMath::Min(Lift, 60.f) + 10.f;
 			const float Above = FMath::Max(float(S.Pos.Z) - FloorZ, 0.f);
 			const float Air = FMath::Clamp(1.f - Above / 2600.f, 0.35f, 1.f);
-			const float Shade = (S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f) * 0.85f * Air;
+			const float Shade = (S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f) * BossShadowDark * Air;
 			if (Shade > 0.01f)
 			{
 				if (Art.Has("Burp_Shadow"))
-					Art.Put("Burp_Shadow", FTransform(Tilt * FPropArt::Facing(S.Yaw), FVector(S.Pos.X, S.Pos.Y, FloorZ + 10.f), FVector(Side / 400.f * S.Size * Air, Long / 400.f * S.Size * Air, 1.f)), NAME_None, 0.f, &Pieces.FindOrAdd(S.Id).Shadow, Shade);
+					Art.Put("Burp_Shadow", FTransform(Tilt * FPropArt::Facing(S.Yaw), FVector(S.Pos.X, S.Pos.Y, FloorZ + Lift), FVector(Side / 400.f * S.Size * Air, Long / 400.f * S.Size * Air, 1.f)), NAME_None, 0.f, &Pieces.FindOrAdd(S.Id).Shadow, Shade);
 				else
-					Round->Fx()->Disc(FVector(S.Pos.X, S.Pos.Y, FloorZ + 8.f), (Side + Long) * 0.45f * S.Size * Air, FLinearColor(0.02f, 0.02f, 0.05f), 0.32f * Shade);
+					Round->Fx()->Disc(FVector(S.Pos.X, S.Pos.Y, FloorZ + Lift), (Side + Long) * 0.45f * S.Size * Air, FLinearColor(0.02f, 0.02f, 0.05f), 0.32f * Shade);
 			}
 		}
 		if (S.bDead) continue;

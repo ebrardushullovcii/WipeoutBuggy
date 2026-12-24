@@ -35,6 +35,15 @@ namespace
 			{ "Snowmen", { { TEXT("freezer_snowball_throw") } } }, { "SnowballHit", { { TEXT("freezer_snowball_hit") } } }, { "IceAge", { { TEXT("freezer_ice_age") } } },
 			{ "FanGust", { { TEXT("fan_gust") } } }, { "FanLift", { { TEXT("fan_lift"), .4f } } }, { "FanTornado", { { TEXT("fan_tornado_start") } } }, { "FanCategory6", { { TEXT("fan_category6") } } }, { "FanBoost", { { TEXT("fan_boost") } } }, { "FanLaunch", { { TEXT("fan_launch") } } }, { "FanCircus", { { TEXT("fan_circus_start") } } },
 			{ "Lightning", { { TEXT("bolt_zap") } } }, { "LightningBig", { { TEXT("bolt_big") } } }, { "LightningCloud", { { TEXT("bolt_cloud") } } }, { "BigBang", { { TEXT("bolt_big_bang") } } }, { "Battery", { { TEXT("bolt_battery_fire") } } }, { "BoltCharge", { { TEXT("bolt_charge_car") } } },
+			// ---- Big Phony, the decoy, and Nana's Handbag
+			{ "DecoyWave", { { TEXT("decoy_wave") } } }, { "DecoyThrow", { { TEXT("decoy_throw") } } }, { "DecoyTomato", { { TEXT("decoy_tomato") } } }, { "DecoySweat", { { TEXT("decoy_sweat") } } },
+			{ "DecoyPunch", { { TEXT("decoy_punch") } } }, { "DecoyTopple", { { TEXT("decoy_topple") } } }, { "DecoyFlash", { { TEXT("decoy_flash") } } }, { "DecoyPremiere", { { TEXT("decoy_premiere") } } },
+			{ "DecoyRocket", { { TEXT("decoy_rocket") } } }, { "DecoyRocketFall", { { TEXT("mortar_fall"), 1.f, 0.7f } } }, { "DecoyRocketLand", { { TEXT("decoy_rocket_land") } } }, { "DecoyFireworks", { { TEXT("decoy_fireworks") } } },
+			{ "DecoyDeath", { { TEXT("decoy_death") } } }, { "DecoyBagTake", { { TEXT("decoy_bag_take") } } }, { "DecoyBagThrow", { { TEXT("decoy_bag_throw") } } }, { "DecoyPurseThrow", { { TEXT("decoy_purse_throw") } } },
+			{ "DecoyBagPunch", { { TEXT("decoy_bag_punch") } } }, { "DecoyBagShop", { { TEXT("decoy_bag_shop") } } },
+			{ "BagFlies", { { TEXT("bag_flies") } } }, { "BagLands", { { TEXT("bag_lands") } } }, { "BagBursts", { { TEXT("bag_bursts") } } }, { "BagPopsOut", { { TEXT("bag_pops_out") } } },
+			{ "BagTeethOut", { { TEXT("bag_teeth_out") } } }, { "BagTeethGone", { { TEXT("bag_teeth_gone") } } },
+			{ "BagLoops", { { TEXT("bag_fight_loop") }, { TEXT("bag_strains_loop") }, { TEXT("bag_teeth_loop") } } },
 			// ---- Kicker, the ramp tower
 			{ "KickerCoach", { { TEXT("ramp_coach") } } }, { "KickerNut", { { TEXT("ramp_shoot") } } }, { "KickerNutLand", { { TEXT("ramp_coconut") } } }, { "KickerLaunch", { { TEXT("ramp_launch") } } }, { "KickerHoop", { { TEXT("ramp_hoop") } } },
 			{ "KickerOoh", { { TEXT("ramp_ooh") } } }, { "KickerTeam", { { TEXT("ramp_team") } } }, { "KickerLand", { { TEXT("ramp_fire_land") } } }, { "KickerScore", { { TEXT("ramp_score") } } }, { "KickerTen", { { TEXT("ramp_perfect") } } }, { "KickerOuch", { { TEXT("ramp_cover_eyes") } } },
@@ -57,38 +66,38 @@ namespace
 			{ "SlushieAttack", { { TEXT("slushie_attack") } } }, { "SlushieKnocked", { { TEXT("slushie_knocked") } } }, { "SlushieCaught", { { TEXT("slushie_stuck") } } }, { "SlushieIdle", { { TEXT("slushie_drinks") } } },
 			{ "CarWashAttack", { { TEXT("carwash_attack") } } }, { "CarWashKnocked", { { TEXT("carwash_knocked") } } }, { "CarWashCaught", { { TEXT("carwash_scrubbed") } } }, { "CarWashWash", { { TEXT("carwash_wash") } } },
 			{ "EelAttack", { { TEXT("eel_spin") } } }, { "EelKnocked", { { TEXT("eel_knocked") } } }, { "EelCaught", { { TEXT("link_zap") } } }, { "EelIdle", { { TEXT("eel_host") } } },
-			{ "DunkAttack", { { TEXT("dunk_attack") } } }, { "DunkKnocked", { { TEXT("dunk_knocked") } } }, { "DunkCaught", { { TEXT("dunk_wet") } } },
+			{ "DunkAttack", { { TEXT("dunk_attack") } } }, { "DunkKnocked", { { TEXT("dunk_knocked") } } }, { "DunkCaught", { { TEXT("dunk_wet") } } }, { "DunkBag", { { TEXT("dunk_bag") } } },
 			{ "GlobeAttack", { { TEXT("globe_attack") } } }, { "GlobeKnocked", { { TEXT("globe_knocked") } } }, { "GlobeCaught", { { TEXT("globe_trapped") } } }, { "GlobePops", { { TEXT("globe_pops") } } }, { "GlobeIdle", { { TEXT("globe_jiggle") } } },
 			{ "FridgeAttack", { { TEXT("frankenfridge_attack") } } }, { "FridgeKnocked", { { TEXT("frankenfridge_knocked") } } }, { "FridgeHug", { { TEXT("frankenfridge_hug") } } }, { "FridgeMelt", { { TEXT("frankenfridge_melt") } } }, { "FridgeIdle", { { TEXT("frankenfridge_bump") } } },
-			{ "SamplesAttack", { { TEXT("samples_attack") } } }, { "SamplesKnocked", { { TEXT("samples_knocked") } } }, { "SamplesCaught", { { TEXT("samples_stuck") } } }, { "SamplesFree", { { TEXT("samples_free") } } },
+			{ "SamplesAttack", { { TEXT("samples_attack") } } }, { "SamplesKnocked", { { TEXT("samples_knocked") } } }, { "SamplesCaught", { { TEXT("samples_stuck") } } }, { "SamplesFree", { { TEXT("samples_free") } } }, { "SamplesBag", { { TEXT("samples_bag") } } },
 			{ "HairDayAttack", { { TEXT("hairday_attack") } } }, { "HairDayKnocked", { { TEXT("hairday_knocked") } } }, { "HairDayCaught", { { TEXT("hairday_cling") } } },
-			{ "WalterAttack", { { TEXT("walter_slaps") } } }, { "WalterKnocked", { { TEXT("walter_knocked") } } }, { "WalterCaught", { { TEXT("walter_look") } } },
-			{ "ZapperAttack", { { TEXT("zapper_attack") } } }, { "ZapperKnocked", { { TEXT("zapper_knocked") } } }, { "ZapperCaught", { { TEXT("zapper_lured") } } }, { "ZapperZap", { { TEXT("link_zap") } } },
+			{ "WalterAttack", { { TEXT("walter_slaps") } } }, { "WalterKnocked", { { TEXT("walter_knocked") } } }, { "WalterCaught", { { TEXT("walter_look") } } }, { "WalterBag", { { TEXT("walter_bag") } } },
+			{ "ZapperAttack", { { TEXT("zapper_attack") } } }, { "ZapperKnocked", { { TEXT("zapper_knocked") } } }, { "ZapperCaught", { { TEXT("zapper_lured") } } }, { "ZapperZap", { { TEXT("link_zap") } } }, { "ZapperBag", { { TEXT("zapper_bag") } } },
 			{ "FlumeAttack", { { TEXT("flume_ride") } } }, { "FlumeKnocked", { { TEXT("flume_knocked") } } },
-			// ---- Go With the Flow and Good Coach, Bad Coach. No sounds of their own yet. art/speaker-tower/sounds.md has every moment, and one sound per movement is enough
-			{ "FlowAttack", { { TEXT("whirlpool_flush"), 1.f, .8f, 0.f, .5f } } }, { "FlowKnocked", { { TEXT("whirlpool_knocked"), 1.f, .8f, 0.f, .7f } } }, { "FlowCaught", { { TEXT("surfer_voice_cheer"), 1.f, .8f, 0.f, .5f } } }, { "FlowFaster", { { TEXT("whirlpool_laugh"), 1.f, 1.f, 0.f, .5f } } },
+			// ---- Go With the Flow and Good Coach, Bad Coach. Shush, Faster, Gone, Bonk, Score and Blame still borrow. art/speaker-tower/sounds.md has every moment, and one sound per movement is enough
+			{ "FlowAttack", { { TEXT("flow_attack") } } }, { "FlowKnocked", { { TEXT("flow_knocked") } } }, { "FlowCaught", { { TEXT("flow_caught") } } }, { "FlowRevive", { { TEXT("flow_revives") } } }, { "FlowIdle", { { TEXT("flow_idle") } } }, { "FlowFaster", { { TEXT("whirlpool_laugh"), 1.f, 1.f, 0.f, .5f } } },
 			{ "FlowGone", { { TEXT("whirlpool_gulp"), 1.f, 1.f, .4f, .6f }, { TEXT("whirlpool_dab"), 1.f, 1.f, .95f, .5f } } }, { "FlowShush", { { TEXT("whirlpool_offended"), 1.f, 1.f, 0.f, .5f } } },
-			{ "CoachAttack", { { TEXT("ramp_coach"), 1.f, 1.f, .4f }, { TEXT("max_points"), 1.f, 1.f, .5f } } }, { "CoachCaught", { { TEXT("surfer_voice_hurt"), .5f } } }, { "CoachBonk", { { TEXT("surfer_bonk"), 1.f, .7f } } }, { "CoachScore", { { TEXT("ramp_score") }, { TEXT("max_talks"), 1.f, 1.f, 1.f, .7f } } },
-			{ "CoachBlame", { { TEXT("ramp_coach"), 1.f, 1.2f, .4f, .7f } } }, { "CoachKnocked", { { TEXT("ramp_knocked") }, { TEXT("max_knocked"), 1.f, 1.f, 0.f, .7f } } }, { "CoachRevive", { { TEXT("max_revives") } } },
+			{ "CoachAttack", { { TEXT("coach_attack") } } }, { "CoachCaught", { { TEXT("coach_caught") } } }, { "CoachBonk", { { TEXT("surfer_bonk"), 1.f, .7f } } }, { "CoachScore", { { TEXT("ramp_score") }, { TEXT("max_talks"), 1.f, 1.f, 1.f, .7f } } },
+			{ "CoachBlame", { { TEXT("ramp_coach"), 1.f, 1.2f, .4f, .7f } } }, { "CoachKnocked", { { TEXT("coach_knocked") } } }, { "CoachRevive", { { TEXT("coach_revives") } } }, { "CoachIdle", { { TEXT("coach_idle") } } },
 			{ "SpeedTrapAttack", { { TEXT("speedtrap_attack") } } }, { "SpeedTrapKnocked", { { TEXT("speedtrap_knocked") } } }, { "SpeedTrapCaught", { { TEXT("speedtrap_caught") } } },
 			// Never played as an event. The import only brings in sounds that are named here, and these go on while the tower does.
 			{ "MergedLoops", { { TEXT("slushie_road_loop") }, { TEXT("frankenfridge_march_loop") }, { TEXT("carwash_brush_loop") }, { TEXT("walter_loop") }, { TEXT("zapper_loop") } } },
-			// ---- Auntie Ouch. No sounds of her own yet
-			{ "OuchVoice", { { TEXT("mother_call"), .5f, 1.1f } } }, { "OuchSend", { { TEXT("small_voice_cheer"), .5f, 1.3f } } }, { "OuchStep", { { TEXT("surfer_voice_hurt"), .6f, 1.2f }, { TEXT("bubble_pop") } } }, { "OuchLift", { { TEXT("duck_out"), 1.f, 1.2f } } },
-			{ "OuchBell", { { TEXT("pinball_bumper"), .8f, .5f } } }, { "OuchSister", { { TEXT("small_voice_cheer"), 1.f, .7f } } }, { "OuchSchool", { { TEXT("whale_fall") }, { TEXT("small_voice_cheer"), 1.f, 1.3f, .4f } } }, { "OuchSitDown", { { TEXT("ballet_appear") } } }, { "OuchSitPop", { { TEXT("whale_flop"), 1.f, 1.2f } } }, { "OuchOut", { { TEXT("tower_knocked") } } },
-			// ---- Sublet. No sounds of his own yet
-			{ "SubletVoice", { { TEXT("pinchy_boost"), .5f, .7f } } }, { "SubletRise", { { TEXT("walkabout_rise") } } }, { "SubletStep", { { TEXT("tiny_step"), 1.f, 1.2f, 0.f, .5f } } }, { "SubletSlam", { { TEXT("crab_pinch"), 1.f, .7f }, { TEXT("tiny_smash"), .5f, 1.3f } } }, { "SubletSits", { { TEXT("whale_flop") } } },
-			{ "SubletKeys", { { TEXT("pinchy_win"), 1.f, .8f } } }, { "SubletRoll", { { TEXT("surfer_bonk") } } }, { "SubletPot", { { TEXT("palm_throw") } } }, { "SubletHotel", { { TEXT("van_doors_open") }, { TEXT("van_doors_close"), 1.f, 1.f, .6f } } }, { "SubletChute", { { TEXT("ufo_drop"), 1.f, 1.2f } } },
-			{ "SubletPinch", { { TEXT("crab_pinch"), 1.f, 1.3f } } }, { "SubletTape", { { TEXT("van_doors_close"), 1.f, 1.3f } } }, { "SubletDrill", { { TEXT("drain_open") } } }, { "SubletShipped", { { TEXT("meteor_land") } } }, { "SubletOut", { { TEXT("tower_knocked") } } },
-			// ---- Tank Topps. No sounds of his own yet
-			{ "ToppsVoice", { { TEXT("tina_torque_boost"), .4f, 1.3f } } }, { "ToppsFire", { { TEXT("mortar_fire"), 1.f, 1.3f } } }, { "ToppsWear", { { TEXT("bubble_pop") }, { TEXT("surfer_voice_cheer"), .4f } } }, { "ToppsCaptain", { { TEXT("ramp_team") } } }, { "ToppsHit", { { TEXT("surfer_bonk") } } },
-			{ "ToppsGoal", { { TEXT("ramp_score") } } }, { "ToppsShrink", { { TEXT("fan_pull"), 1.f, 1.5f, 0.f, .6f } } }, { "ToppsFinal", { { TEXT("lifeguard_whistle") } } }, { "ToppsMatch", { { TEXT("race_crowd_cheer") } } }, { "ToppsSign", { { TEXT("ramp_golden") } } }, { "ToppsBoss", { { TEXT("tiny_smash") } } }, { "ToppsOut", { { TEXT("tower_knocked") } } },
-			// ---- Norbert. No sounds of his own yet
-			{ "NorbertVoice", { { TEXT("professor_puddle_boost"), .5f, .8f } } }, { "NorbertPoint", { { TEXT("wheel_tick") } } }, { "NorbertArrow", { { TEXT("wheel_invite") } } }, { "NorbertSign", { { TEXT("surfer_bonk"), 1.f, .8f }, { TEXT("palm_throw"), .5f } } }, { "NorbertKnot", { { TEXT("wheel_curse") } } },
-			{ "NorbertBus", { { TEXT("van_horn") } } }, { "NorbertBell", { { TEXT("ui_click"), 1.f, 1.4f } } }, { "NorbertBump", { { TEXT("van_ram_hit") } } }, { "NorbertRush", { { TEXT("van_horn"), 1.f, .8f }, { TEXT("van_horn"), 1.f, 1.2f, .4f } } }, { "NorbertOut", { { TEXT("tower_knocked") } } },
-			// ---- Clamantha. No sounds of her own yet
-			{ "ClamVoice", { { TEXT("wheel_blessing"), .5f, 1.1f } } }, { "ClamCollect", { { TEXT("xp_small") } } }, { "ClamSnap", { { TEXT("shark_bite"), 1.f, .8f } } }, { "ClamPay", { { TEXT("xp_large") }, { TEXT("garage_buy"), 1.f, 1.f, .3f } } }, { "ClamDividend", { { TEXT("loot_epic") } } }, { "ClamRain", { { TEXT("tower_repair_done") } } },
-			{ "ClamShark", { { TEXT("shark_rider_rise"), 1.f, 1.2f } } }, { "ClamBite", { { TEXT("shark_rider_bite") } } }, { "ClamRepo", { { TEXT("thief_grab") } } }, { "ClamTake", { { TEXT("van_ram_hit"), 1.f, .7f } } }, { "ClamOut", { { TEXT("van_doors_close") }, { TEXT("tower_knocked") } } },
+			// ---- Auntie Ouch
+			{ "OuchVoice", { { TEXT("ouch_talks") } } }, { "OuchSend", { { TEXT("ouch_kiss") } } }, { "OuchOops", { { TEXT("ouch_oops") } } }, { "OuchStep", { { TEXT("ouch_step") } } }, { "OuchLift", { { TEXT("ouch_lift") } } }, { "OuchBell", { { TEXT("ouch_bell") } } }, { "OuchSister", { { TEXT("ouch_sister") } } }, { "OuchSisterStep", { { TEXT("ouch_sister_step") } } },
+			{ "OuchSchool", { { TEXT("ouch_school") } } }, { "OuchSitDown", { { TEXT("ouch_beanbag") } } }, { "OuchSitPop", { { TEXT("ouch_beanbag_pops") } } }, { "OuchOut", { { TEXT("ouch_knocked") } } }, { "OuchBack", { { TEXT("ouch_revives") } } },
+			// ---- Sublet. The camper van's loop goes on while it drives, and stands here for the import
+			{ "SubletVoice", { { TEXT("sublet_talks") } } }, { "SubletRise", { { TEXT("sublet_rises") } } }, { "SubletSettles", { { TEXT("sublet_settles") } } }, { "SubletStep", { { TEXT("sublet_step") } } }, { "SubletVan", { { TEXT("sublet_drive_loop") } } }, { "SubletSlam", { { TEXT("sublet_slam") } } }, { "SubletSits", { { TEXT("sublet_sits") } } }, { "SubletBurnt", { { TEXT("sublet_burnt") } } },
+			{ "SubletKeys", { { TEXT("sublet_keys") } } }, { "SubletRoll", { { TEXT("sublet_runs_over") } } }, { "SubletPot", { { TEXT("sublet_pot") } } }, { "SubletHotel", { { TEXT("sublet_hotel") } } }, { "SubletChute", { { TEXT("sublet_chute") } } }, { "SubletPinch", { { TEXT("sublet_pinch") } } },
+			{ "SubletTape", { { TEXT("sublet_posts") } } }, { "SubletDrill", { { TEXT("sublet_digs") } } }, { "SubletShipped", { { TEXT("sublet_delivered") } } }, { "SubletOut", { { TEXT("sublet_knocked") } } }, { "SubletBack", { { TEXT("sublet_revives") } } },
+			// ---- Tank Topps
+			{ "ToppsVoice", { { TEXT("topps_talks") } } }, { "ToppsFire", { { TEXT("topps_fires") } } }, { "ToppsWear", { { TEXT("topps_shirt_on") } } }, { "ToppsCaptain", { { TEXT("topps_captain") } } }, { "ToppsHit", { { TEXT("topps_hits") } } }, { "ToppsGoal", { { TEXT("topps_goal") } } }, { "ToppsShrink", { { TEXT("topps_shrinks") } } }, { "ToppsFinal", { { TEXT("topps_final_whistle") } } },
+			{ "ToppsMatch", { { TEXT("topps_home_game") } } }, { "ToppsSign", { { TEXT("topps_signs") } } }, { "ToppsBossShirt", { { TEXT("topps_boss_shirt") } } }, { "ToppsBoss", { { TEXT("topps_boss_swings") } } }, { "ToppsOut", { { TEXT("topps_knocked") } } }, { "ToppsBack", { { TEXT("topps_revives") } } },
+			// ---- Norbert. He opens his mouth 0.3 seconds after he starts to explain
+			{ "NorbertVoice", { { TEXT("norbert_talks"), 1.f, 1.f, .3f } } }, { "NorbertPoint", { { TEXT("norbert_points") } } }, { "NorbertArrow", { { TEXT("norbert_shows_you") } } }, { "NorbertSign", { { TEXT("norbert_sign_falls") } } }, { "NorbertKnot", { { TEXT("norbert_junction") } } }, { "NorbertBus", { { TEXT("norbert_bus") } } },
+			{ "NorbertBell", { { TEXT("norbert_stop") } } }, { "NorbertBump", { { TEXT("norbert_bus_hits") } } }, { "NorbertRush", { { TEXT("norbert_rush_hour") } } }, { "NorbertOut", { { TEXT("norbert_knocked") } } }, { "NorbertNods", { { TEXT("norbert_nods_off") } } }, { "NorbertBack", { { TEXT("norbert_revives") } } },
+			// ---- Clamantha
+			{ "ClamVoice", { { TEXT("clam_talks") } } }, { "ClamCollect", { { TEXT("clam_saves") } } }, { "ClamSnap", { { TEXT("clam_snaps") } } }, { "ClamPay", { { TEXT("clam_pays") } } }, { "ClamDividend", { { TEXT("clam_dividend") } } }, { "ClamRain", { { TEXT("clam_rainy_day") } } },
+			{ "ClamShark", { { TEXT("clam_shark") } } }, { "ClamBite", { { TEXT("clam_briefcase") } } }, { "ClamRepo", { { TEXT("clam_repo") } } }, { "ClamTake", { { TEXT("clam_takeover") } } }, { "ClamOut", { { TEXT("clam_knocked") } } }, { "ClamBack", { { TEXT("clam_revives") } } },
 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
@@ -219,7 +228,7 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
 	if (Event == "PinballFire") BumperStep = 0;
 	if (AFinds::IsBig(Event)) DuckTime = 3.f;
-	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f }, { "TowersMerge", 3.f }, { "ToppsMatch", 3.f } }; // the music steps back this long
+	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f }, { "TowersMerge", 3.f }, { "ToppsMatch", 4.f }, { "OuchSchool", 2.5f }, { "SubletHotel", 3.f }, { "NorbertRush", 3.f }, { "NorbertKnot", 2.f }, { "ClamDividend", 2.5f }, { "DecoyPremiere", 5.f }, { "DecoyDeath", 5.f } }; // the music steps back this long
 	if (const float* For = Quiet.Find(Event)) DuckTime = FMath::Max(DuckTime, *For);
 }
 

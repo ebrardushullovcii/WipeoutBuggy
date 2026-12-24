@@ -360,6 +360,13 @@ LOOPS = re.compile(LOOPS.pattern + r'|^(Movie)?Cob_Fire$|^(Gun|Drill|Fish|Chief)
 
 # What two bosses' moves show besides themselves. BossMoves.cpp repeats Fin_Run, Wake and Roll by itself.
 PIECES.update({'shark-fin': dict(SharkFin={}), 'sand-bulge': dict(SandBulge=dict(shadow=0)), 'sand-wake': dict(SandWake=dict(shadow=0)), 'kings-wave': dict(KingsWave=dict(root='KW_Rig'))})
+# Big Phony's handbags and Nana's false teeth. Each bag's _Stuff only shows during its _Burst clip.
+PIECES['nanas-handbag'] = {
+    **{b: dict(but=[b + '_Stuff'], lod=1) for b in ('HandbagBig', 'HandbagSmall', 'Purse')},
+    **{b + '_Stuff': dict(root=b, only=[b + '_Stuff'], clips=[b + '_Burst'], lod=1, shadow=0) for b in ('HandbagBig', 'HandbagSmall', 'Purse')},
+    'Teeth': dict(lod=1),
+}
+LOOPS = re.compile(LOOPS.pattern + r'|_Held$|_Tug$|^Teeth_Chatter$')
 
 def exr(path, rgba):
     """A plain uncompressed half-float EXR."""

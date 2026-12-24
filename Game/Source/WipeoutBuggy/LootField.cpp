@@ -6,6 +6,7 @@
 #include "Engine/TargetPoint.h"
 #include "EngineUtils.h"
 #include "FxField.h"
+#include "MapTrick.h"
 #include "Misc/ScopeExit.h"
 #include "RoundGame.h"
 #include "Surprises.h"
@@ -173,7 +174,11 @@ void ALootField::Advance(float Dt)
 	}
 	const ABuggyPawn* Car = Round->Car();
 	const double Water = ADriveMap::WaterAt(GetWorld());
-	for (FChest& B : Boxes) B.At.Z = FMath::Max(B.Floor, Water);
+	for (FChest& B : Boxes)
+	{
+		if (B.bLanded && !B.bLeaving) B.Floor += FMapTrick::Carry(B.At, Round->Crowd()->Grid, Dt);
+		B.At.Z = FMath::Max(B.Floor, Water);
+	}
 	if (!Car) return;
 	ASurprises::Watch(Round, Boxes); // one of them may get up and run
 	const FVector C = Car->GetActorLocation();
@@ -243,7 +248,7 @@ void ALootField::Open(bool bGold)
 /** Three signs for what the car carries right now. */
 bool ALootField::Deal()
 {
-	Signs = Round->Arms()->Load.Roll(Dice, bOpenGold ? GoldLuck : 0.f, bOpenGold);
+	Signs = Round->Arms()->Load.Roll(Dice, bOpenGold ? GoldLuck : 0.f, bOpenGold, Round->IsEndless() ? MAX_int32 : FLoadout::WeaponsBy(FMath::Max(Round->Wave(), 1)));
 	if (Signs.IsEmpty())
 	{
 		// Nothing left to improve: the chest fixes the car instead.

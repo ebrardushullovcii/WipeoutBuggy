@@ -18,6 +18,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 |---|---|
 | `rules` | A single number, like tank health or how long XP lies on the ground |
 | `difficulties` | Easy, Medium or Hard. Multiplies enemy health, damage and count |
+| `balance_before` | One number that the balancing changed: what it was, what it is and why. F1 switches back to the old ones. `node sim/balance-before.mjs` writes it, so run that after changing a number |
 | `waves` | One type of enemy in one wave |
 | `endless_waves` | One step of endless mode, and which wave it copies |
 | `endless` | One number of what's special in endless, like how much XP selling a tower gives back |
@@ -33,7 +34,8 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `items` | One item the car can throw, see [docs/road-items.md](../docs/road-items.md) |
 | `towers`, `tower_upgrades` | One tower, and one of its 12 upgrades with price and text |
 | `tower_stats` | One number of a tower or upgrade |
-| `merged_towers` | What two tier 6 towers become, and the one extra power they get |
+| `handbags` | One size of Nana's Handbag that Big Phony throws (`FromTier`, `Holds`, `Health`, `HealthPerWave`, `Shares`), see [docs/big-phony.md](../docs/big-phony.md) |
+| `merged_towers` | What two tier 6 towers become, the one extra power they get, and the handbag twists (`BagReach`, `BagPush`, `BagSlowSeconds`, `BagShock`) |
 | `merged_looks` | How each merged tower plays in the game: its model, sounds, where the two towers stand in it, how fast it moves, what caught surfers do, and how big Kicker's ramp is next to her own |
 | `tower_bars` | How long a tower's own XP bar is after that many upgrades |
 | `merge_effect_stats` | One number of a merged weapon's round effect. The `On` row turns the effect off, and the weapon still works. The rules are in [docs/merge-effects.md](../docs/merge-effects.md) |
@@ -44,7 +46,8 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `strips`, `strip_paints` | One picture strip of `art/effects`: its grid, speed, size and where it stands; and one set of colors for them. See [docs/strips.md](../docs/strips.md) |
 | `garage_upgrades`, `garage_stats` | One garage level with price and text, and one number it changes |
 | `garage_points` | One way to earn points |
-| `race_tracks`, `race_places` | One race course with its track file, texts and rivals' pace, and one spot on it to start from. A new race needs a row here, its level in `MapsToCook` and `Import-Race.ps1 -Track <Name>` |
+| `race_tracks`, `race_places` | One race course with its track file, texts and rivals' pace, and one spot on it to start from. A new race needs a row here, its level in `MapsToCook` and `Import-Race.ps1 -Track <Name>`. Its card in the menu then comes by itself: a `Race` row in `unlocks` says which map it starts from and opens with, and without that row it's always open. `Import-Art.ps1 -Only screens` makes the card's picture from `1-start.jpg` in the `renders` folder next to its `Art` file |
+| `race_belts` | One belt on a race road: where along it in metres, how far to the right of its middle, how wide, and its speed in metres per second. Below zero it runs against you |
 | `race_types`, `race_rivals` | One kind of rival vehicle, and one of the seven rivals with their character |
 | `race_items`, `race_points`, `race_rules` | One race item, one way to earn style points, and every other race number |
 | `finds` | One number of the hidden things on the maps, see [finds.md](../docs/finds.md) |
@@ -57,12 +60,15 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast and Redwater, copied from the map project |
 | `wildlife` | One animal that lives on a map: how many, how shy and how fast. See [the animals](../docs/animals.md) |
 | `finale` | One number of the giant dam's finale, see [finale-code.md](../docs/finale-code.md) |
-| `map_events` | One flood: its map, wave, height, seconds and sounds. See [moving-water.md](../docs/moving-water.md) |
+| `map_events` | One big event of a map. `Kind` is `Water` for a flood with its height, seconds and sounds, see [moving-water.md](../docs/moving-water.md), or `Show` for the newer maps, see [map-tricks.md](../docs/map-tricks.md) |
+| `map_tricks` | One number of a map's trick, with its line in the F1 menu: unit, step, least and most. `Digits` is how many decimals it shows, and the unit `switch` makes it an on and off. See [map-tricks.md](../docs/map-tricks.md) |
+| `map_zones` | One place that a map's trick needs, in metres of the map project: a belt, a gap in the rail, a slope full of snow. See [map-tricks.md](../docs/map-tricks.md#places) |
 | `floating_things` | One kind of piece that floats when the water rises, and how deep it lies in it |
 | `finale_stages`, `finale_bosses` | How high the lake and the king's wave stand from that wave on, and one old boss who comes back |
 | `finale_tracks`, `finale_ride`, `finale_king_path` | One moment of the wave's and the lake's way in the endings, of the last ride, and of the king's way down |
 | `finale_things`, `finale_seats`, `finale_cars` | One ring or passenger of the last ride, one seat on the golden board, and how high one car stands on it |
 | `ground-*.bin.gz` | Where surfers can walk on each map, and how far it is to the tank. Made by `art/map-coast/source/grid.py`, see [Walking grids](#walking-grids) |
+| `corn-cells.bin.gz` | Where corn grows, in squares of 3 m. Made by `art/map-corn`, see [map-tricks.md](../docs/map-tricks.md#corn) |
 
 ## How the numbers combine
 
@@ -70,7 +76,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 
 **Weapon size.** `Size` in `weapon_levels` is how big a weapon looks: 1 is the full size from the pictures. Every weapon starts small and grows with each level. It says nothing about how far it hits, that is `Radius` and `Reach`. Whales, tornadoes, drains and a few more are drawn as big as they hit, times `Size`. With Bigger area these pictures only grow by the square root of what the hit grows, so they don't cover the road. Super weapons start at their `Size` and grow with every wave after the merge.
 
-**Seeing the road.** `ViewSizeLevel1` to `5` in `rules` make ducks, sharks and other weapons around the car look smaller than their `Size`. `ViewMostEarly`, `ViewMostMiddle` and `ViewMostLate` are how much of the road ahead all weapons together may cover before they fade, and `ViewLeast` is what always stays. More in [calm-view.md](../docs/calm-view.md).
+**Seeing the road.** `ViewSizeLevel1` to `5` in `rules` make ducks, sharks and other big weapons look smaller than their `Size`. `ViewShowLevel1` to `5` and `ViewShowLast` are how much show there is around shots and hits. `ViewPictureEarly`, `ViewPictureMiddle` and `ViewPictureLate` are how much of the whole picture all weapons together may take before the biggest ones fade, `ViewMostEarly`, `ViewMostMiddle` and `ViewMostLate` the same for the road ahead, and `ViewLeast` is what always stays there. Only looks: damage and reach don't change. More in [calm-view.md](../docs/calm-view.md).
 
 **The whale has two circles.** Whoever is within `WhaleBelly` of her `Radius` lies under her and takes all the `Damage`. Around it, out to `Radius`, the splash throws people and does `WhaleEdgeDamage` of it. Only the first whale of a shot is big. Every other one, from level 5 or More at once, is a calf with `WhaleCalfSize` and `WhaleCalfDamage`. Whoever still stands within one and a half times her `Radius` gets pushed up to `WhalePushMetres`. These five are in `rules.csv`. Why: [weapon-strength.md](../docs/weapon-strength.md)
 
@@ -120,7 +126,9 @@ After that the chain leaves the car alone for `ChainRestSeconds`. With fewer tha
 
 **Loot.** Roll a rarity for each of the 3 choices: `BaseChance` + `ChancePerLuck` × luck. `LevelsGiven` is how many levels it adds, up to the maximum. Things you already own are offered `OwnedOfferWeight` times as often as new ones. Once you own one weapon of a super weapon, the parts you don't have yet are offered more often: `RecipeOfferWeight` times if it needs the car's starting weapon, and `OtherRecipeOfferWeight` times if not. If a part belongs to both kinds, `OtherRecipeOfferWeight` counts. Once you own both weapons, their next levels count `OwnedOfferWeight` × `PairOfferWeight`. Only offer weapons with `Kind` `Weapon` and `Ready` `True`, and only count super weapons that are `Ready`.
 
-**Race rivals.** `TopSpeed`, `Accel` and `BoostSpeed` in `race_types` are shares of the player's car, and `Pace` in `race_rivals` multiplies them. So rivals get faster when the player upgrades. `Fight`, `Brave` and `Tricks` are chances from 0 to 1. `LevelPace` in `race_rules` makes all rivals faster or slower at once.
+**Race rivals.** `TopSpeed`, `Accel` and `BoostSpeed` in `race_types` are shares of the player's car, and `Pace` in `race_rivals` multiplies them. So rivals get faster when the player upgrades. `Fight`, `Brave` and `Tricks` are chances from 0 to 1. `LevelPace` in `race_rules` is how fast they are on their own, on the last stretch and without a player.
+
+How fast they may be next to the player's usual speed is in `race_rules`: `SpeedAhead` and `SpeedFarAhead` for the ones ahead, `SpeedBehind` for the ones behind. `Aggression` and everything that starts with `Hunt` decide how often and how hard they go after the player. `Ram`, `Squeeze`, `Block` and `Brake` in `race_rivals` say what each of them likes to do, from 0 for never to 1.
 
 **Knocked-out towers.** Park next to one for `DriveRepairSeconds` to fix it for free, or pay `RepairCostShare` of its build price from the pause view.
 
@@ -138,7 +146,7 @@ After that the chain leaves the car alone for `ChainRestSeconds`. With fewer tha
 
 `cars` holds the **new** car. Every car has 4 parts with 10 levels, and each car is upgraded separately. For every level you own, `garage_stats` replaces the car's number with `Value`. Load the result over `BuggyTuning` when a round starts.
 
-**The buggy in `BuggyTuning.h` is the one with about 65% of its upgrades:** engine and armor at level 7, suspension and tires at level 6, so 26 of 40 levels. `node sim/check-data.mjs` complains if the two ever disagree. If the driving changes again, change both.
+**The buggy in `BuggyTuning.h` is the one with about 65% of its upgrades:** engine and armor at level 7, suspension and tires at level 6, so 26 of 40 levels. Only boost from tricks and drifts, steering in the air and soft ground are still a step or two short of it there. `node sim/check-data.mjs` complains if the two ever disagree. If the driving changes again, change both.
 
 | Column | What to do in `BuggyTuning` |
 |---|---|
@@ -152,6 +160,8 @@ After that the chain leaves the car alone for `ChainRestSeconds`. With fewer tha
 | `SoftGroundGrip` | For `Sand`, `Mud` and `Water`: multiply `Grip` |
 | `BrakePower` | Multiply `BrakeAccel` and `HandbrakeAccel` |
 | `CornerGrip` | Multiply `SideGrip` |
+| `Steering` | Multiply `SteerResponse`, `TurnIn` and `DriftTurn`: how quickly the car answers |
+| `AirControl` | Multiply `AirSteer` |
 
 **Two numbers must follow the car's top speed,** or a slower car steers and drifts differently:
 
@@ -160,7 +170,9 @@ After that the chain leaves the car alone for `ChainRestSeconds`. With fewer tha
 
 The camera already follows, because it compares the speed with `BoostTopSpeed`. That helps a slow car feel fast.
 
-Everything else is the same at every level: steering response, drift angle, flip speed and springs.
+Everything else is the same at every level: how far the wheels turn, drift angle, flip speed and springs.
+
+**A new car is weak on purpose,** see [car-upgrades.md](../docs/car-upgrades.md). The F1 page **Brand new cars** changes how weak while you drive. If you like what you set there, put it into `cars` and the first levels in `garage_stats`.
 
 The rest belongs to the round, not the driving:
 
@@ -210,7 +222,7 @@ Surfers who were made angry by a hit attack as usual once they stop following.
 | `IdleWave` | From this wave on, survive one whole wave without steering, gas, building or paying |
 | `WinWithRepairs` | Win with at most this many visits to the garage |
 
-The first time a player gets a super weapon or merges a pair of towers, they get its sticker and `NewSticker` points. The points are paid at once and only once for each kind, whatever the difficulty. The album that shows the stickers isn't built yet, but the save already remembers them.
+The first time a player gets a super weapon or merges a pair of towers, they get its sticker and `NewSticker` points. The points are paid at once and only once for each kind, whatever the difficulty. The page "All upgrades" shows the sticker on every merge you've made.
 
 **Points for a race.** `RaceFinish`, plus `RaceStyleHit` for each hit up to `RaceMostStyleHits`, plus `RaceWin` when you win, plus `RaceFirstWin` the first time you win that race. The difficulty doesn't count. `RaceMostStyleHits` is a limit, not points.
 
@@ -218,58 +230,71 @@ The first time a player gets a super weapon or merges a pair of towers, they get
 
 | Part | Number in `BuggyTuning` | New | Today (65%) | Full | Value from this level on |
 |---|---|---:|---:|---:|---|
-| Engine | `TopSpeed` | 17.2 | **21** | 22 | 1: 18.5, 4: 19.8, 7: 21, 10: 22 |
-| Engine | `EngineAccel` | 10 | **13** | 16.5 | 1: 11, 4: 12, 7: 13, 8: 15, 10: 16.5 |
-| Engine | `BoostTopSpeed` | 20.8 | **26.4** | 27.5 | 2: 23.6, 5: 26.4, 10: 27.5 |
-| Engine | `BoostAccel` | 14 | **19** | 21 | 2: 16.5, 5: 19, 10: 21 |
-| Engine | `BoostSeconds` | 2 | **3.2** | 3.8 | 3: 2.6, 6: 3.2, 9: 3.8 |
-| Engine | `SteerAngleFast` | 19.16 | **15** | 13.9 | 1: 17.74, 4: 16.31, 7: 15, 10: 13.9 |
-| Engine | `DriftHoldSpeed` | 13.1 | **16** | 16.76 | 1: 14.1, 4: 15.09, 7: 16, 10: 16.76 |
-| Suspension | `DampingIn` | 0.224 | **0.32** | 0.368 | 1: 0.256, 3: 0.288, 5: 0.32, 7: 0.368 |
-| Suspension | `DampingOut` | 0.182 | **0.26** | 0.299 | 1: 0.208, 3: 0.234, 5: 0.26, 7: 0.299 |
-| Suspension | `LandingAbsorb` | 0.112 | **0.16** | 0.184 | 1: 0.128, 3: 0.144, 5: 0.16, 7: 0.184 |
-| Suspension | `FlipReward` | 0.091 | **0.13** | 0.149 | 2: 0.104, 4: 0.117, 6: 0.13, 9: 0.149 |
-| Suspension | `SpinReward` | 0.07 | **0.1** | 0.115 | 2: 0.08, 4: 0.09, 6: 0.1, 9: 0.115 |
-| Suspension | `AirReward` | 0.021 | **0.03** | 0.034 | 2: 0.024, 4: 0.027, 6: 0.03, 9: 0.034 |
-| Suspension | `Gravity` | 9.81 | **9.81** | 8.53 | 8: 9.168, 10: 8.53 |
-| Tires | `DriftBoostPerSecond` | 0.056 | **0.087** | 0.1 | 2: 0.066, 3: 0.077, 5: 0.087, 9: 0.1 |
-| Tires | `BrakeAccel` | 24 | **24** | 27.6 | 8: 27.6 |
-| Tires | `HandbrakeAccel` | 15 | **15** | 17.25 | 8: 17.25 |
-| Tires | `SideGrip` | 29 | **29** | 31.9 | 10: 31.9 |
-| Tires | `Sand` TopSpeed / Accel / Grip | 0.675 / 0.6 / 0.623 | **0.87 / 0.84 / 0.76** | 0.935 / 0.92 / 0.836 | 1: 0.74 / 0.68 / 0.669, 4: 0.805 / 0.76 / 0.714, 6: 0.87 / 0.84 / 0.76, 7: 0.935 / 0.92 / 0.836 |
-| Tires | `Mud` TopSpeed / Accel / Grip | 0.5 / 0.5 / 0.41 | **0.74 / 0.76 / 0.5** | 0.87 / 0.88 / 0.55 | 1: 0.5 / 0.52 / 0.44, 4: 0.61 / 0.64 / 0.47, 6: 0.74 / 0.76 / 0.5, 7: 0.87 / 0.88 / 0.55 |
-| Tires | `Water` TopSpeed / Accel / Grip | 0.5 / 0.55 / 0.574 | **0.78 / 0.82 / 0.7** | 0.89 / 0.91 / 0.77 | 1: 0.56 / 0.64 / 0.616, 4: 0.67 / 0.73 / 0.658, 6: 0.78 / 0.82 / 0.7, 7: 0.89 / 0.91 / 0.77 |
+| Engine | `TopSpeed` | 14 | **21** | 22 | 1: 16.2, 4: 18.9, 7: 21, 10: 22 |
+| Engine | `EngineAccel` | 6.5 | **13** | 16.5 | 1: 8.6, 4: 10.9, 7: 13, 8: 15, 10: 16.5 |
+| Engine | `BoostTopSpeed` | 17.3 | **26.4** | 27.5 | 2: 21.8, 5: 26.4, 10: 27.5 |
+| Engine | `BoostAccel` | 9.5 | **19** | 21 | 2: 14.2, 5: 19, 10: 21 |
+| Engine | `BoostSeconds` | 1.3 | **3.2** | 3.8 | 3: 2.1, 6: 3.2, 9: 3.8 |
+| Engine | `SteerAngleFast` | 22.667 | **15** | 13.905 | 1: 20.257, 4: 17.3, 7: 15, 10: 13.905 |
+| Engine | `DriftHoldSpeed` | 10.667 | **16** | 16.762 | 1: 12.343, 4: 14.4, 7: 16, 10: 16.762 |
+| Suspension | `DampingIn` | 0.16 | **0.32** | 0.368 | 1: 0.24, 5: 0.32, 8: 0.368 |
+| Suspension | `DampingOut` | 0.13 | **0.26** | 0.299 | 1: 0.195, 5: 0.26, 8: 0.299 |
+| Suspension | `LandingAbsorb` | 0.08 | **0.16** | 0.184 | 1: 0.12, 5: 0.16, 8: 0.184 |
+| Suspension | `FlipReward` | 0.065 | **0.111** | 0.149 | 2: 0.088, 4: 0.111, 7: 0.13, 9: 0.149 |
+| Suspension | `SpinReward` | 0.05 | **0.085** | 0.115 | 2: 0.068, 4: 0.085, 7: 0.1, 9: 0.115 |
+| Suspension | `AirReward` | 0.015 | **0.025** | 0.034 | 2: 0.02, 4: 0.025, 7: 0.03, 9: 0.034 |
+| Suspension | `Gravity` | 9.81 | **9.81** | 8.53 | 10: 8.53 |
+| Suspension | `AirSteer` | 0.3 | **0.75** | 1 | 3: 0.5, 6: 0.75, 8: 1 |
+| Tires | `DriftBoostPerSecond` | 0.035 | **0.07** | 0.1 | 3: 0.052, 6: 0.07, 8: 0.087, 9: 0.1 |
+| Tires | `BrakeAccel` | 16.8 | **24** | 27.6 | 4: 24, 10: 27.6 |
+| Tires | `HandbrakeAccel` | 10.5 | **15** | 17.25 | 4: 15, 10: 17.25 |
+| Tires | `SideGrip` | 14.5 | **29** | 31.9 | 1: 20.88, 4: 29, 10: 31.9 |
+| Tires | `SteerResponse` | 7.15 | **13** | 13 | 1: 9.75, 4: 13 |
+| Tires | `TurnIn` | 4.4 | **8** | 8 | 1: 6, 4: 8 |
+| Tires | `DriftTurn` | 17.6 | **32** | 32 | 1: 24, 4: 32 |
+| Tires | `Sand` TopSpeed / Accel / Grip | 0.675 / 0.6 / 0.562 | **0.848 / 0.813 / 0.745** | 0.935 / 0.92 / 0.836 | 2: 0.762 / 0.707 / 0.654, 5: 0.848 / 0.813 / 0.745, 7: 0.935 / 0.92 / 0.836 |
+| Tires | `Mud` TopSpeed / Accel / Grip | 0.5 / 0.5 / 0.37 | **0.696 / 0.719 / 0.49** | 0.87 / 0.88 / 0.55 | 2: 0.524 / 0.561 / 0.43, 5: 0.696 / 0.719 / 0.49, 7: 0.87 / 0.88 / 0.55 |
+| Tires | `Water` TopSpeed / Accel / Grip | 0.5 / 0.55 / 0.518 | **0.743 / 0.789 / 0.686** | 0.89 / 0.91 / 0.77 | 2: 0.597 / 0.671 / 0.602, 5: 0.743 / 0.789 / 0.686, 7: 0.89 / 0.91 / 0.77 |
 
 Armor changes no driving numbers:
 
 | | New | Today (65%) | Full | Value from this level on |
 |---|---:|---:|---:|---|
-| `Health` | 108 | **130** | 160 | 1: 115, 4: 122, 7: 130, 8: 145, 10: 160 |
+| `Health` | 91 | **130** | 160 | 1: 109, 4: 130, 10: 160 |
 | `RamDamage` | 8 | **14** | 18 | 2: 11, 5: 14, 9: 18 |
-| Seconds in the drive-thru | 5.5 | **4** | 4 | 3: 4.75, 6: 4 |
+| `RamSlowdown` | 1.4 | **1** | 1 | 3: 1 |
+| `RamDamageTaken` | 1.25 | **1.25** | 1 | 8: 1 |
+| Seconds in the drive-thru | 6.8 | **4** | 4 | 6: 5.2, 7: 4 |
 
 **To try a car without compiling,** put one of these under the section line in `Game/Config/DefaultBuggy.ini`. Replace the `Sand`, `Mud` and `Water` lines that are there. To get back to today's buggy, undo the change in Git.
 
 New buggy:
 
 ```ini
-TopSpeed=17.2
-EngineAccel=10
-BoostTopSpeed=20.8
-BoostAccel=14
-BoostSeconds=2
-SteerAngleFast=19.162
-DriftHoldSpeed=13.105
-DampingIn=0.224
-DampingOut=0.182
-LandingAbsorb=0.112
-FlipReward=0.091
-SpinReward=0.07
-AirReward=0.021
-DriftBoostPerSecond=0.056
-Sand=(Grip=0.623,Accel=0.6,TopSpeed=0.675,Drag=3.4,Rumble=0.5)
-Mud=(Grip=0.41,Accel=0.5,TopSpeed=0.5,Drag=3.2,Rumble=1.1)
-Water=(Grip=0.574,Accel=0.55,TopSpeed=0.5,Drag=4.2,Rumble=0.3)
+TopSpeed=14
+EngineAccel=6.5
+BoostTopSpeed=17.3
+BoostAccel=9.5
+BoostSeconds=1.3
+SteerAngleFast=22.667
+DriftHoldSpeed=10.667
+DampingIn=0.16
+DampingOut=0.13
+LandingAbsorb=0.08
+FlipReward=0.065
+SpinReward=0.05
+AirReward=0.015
+AirSteer=0.3
+DriftBoostPerSecond=0.035
+BrakeAccel=16.8
+HandbrakeAccel=10.5
+SideGrip=14.5
+SteerResponse=7.15
+TurnIn=4.4
+DriftTurn=17.6
+Sand=(Grip=0.562,Accel=0.6,TopSpeed=0.675,Drag=3.4,Rumble=0.5)
+Mud=(Grip=0.37,Accel=0.5,TopSpeed=0.5,Drag=3.2,Rumble=1.1)
+Water=(Grip=0.518,Accel=0.55,TopSpeed=0.5,Drag=4.2,Rumble=0.3)
 ```
 
 Full buggy:
@@ -315,7 +340,7 @@ Decided. `Ready` means the car is in the game and can be bought. The tricks and 
 
 - **Favorite ground:** on `FavoriteGround`, tricks and drifts fill `FavoriteBoost` times as much boost. `FavoriteFor` says what counts: `Tricks` (jumps and flips that land there), `Drifts` or `Both`. It never changes speed or grip.
 - **Tower bonus:** works for towers within `TowerBonusRadius`, or for `TowerBonusSeconds` after driving past. `BarSpeed` fills their own bars faster, `Delivery` makes them fire faster, `Bodyguard` takes that share off their damage, `MoveTower` lets you tow one to a free square, and `Queue` adds tower damage against surfers who stand around the truck. `Compost` repairs that share of a tower's health when a hay bale rolls into it, `BouncyCastle` makes a tower you touch throw surfers back, `LongNeck` adds that share to towers' reach, `BurntRubber` slows surfers on your tire marks, and `VIP` adds that share of XP for everyone the closest tower beats.
-- **Trick:** can be used every `TrickEvery` seconds. It takes `TrickHealthShare` of a surfer's full health, or `TrickBossShare` of a boss's, so it stays useful in every wave. `TrickValue` is the extra fire rate of a wheelie, how much faster and harder each bump of Ding Ding makes the bumper car, and how much faster the limo is on its carpet.
+- **Trick:** can be used every `TrickEvery` seconds. It takes `TrickHealthShare` of a surfer's full health, or `TrickBossShare` of a boss's, so it stays useful in every wave. `TrickValue` is the extra fire rate of a wheelie, how much faster and harder each bump of Ding Ding makes the bumper car, how much faster the limo is on its carpet, and how much of a belly flop's circle lies under the truck. Everyone small enough for giant mode is beaten there, even fresh ones, and `TrickHealthShare` counts for the rest of the circle.
 
 ## Weapons
 
@@ -448,7 +473,7 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
 | `PoolCount`, `…Radius`, `…Seconds`, `…Dps` | Whirlpools. They pull surfers and kites to the middle and hold them. Heavy ones are only slowed |
 | `HoldsBig`, `DizzySeconds` | Carriers and breakers are held too. Afterward surfers walk the wrong way |
 | `StirDamage`, `StirRadius`, `StirReach` | Extra damage and size while you drift, and how close you have to be |
-| `BigSlow` | How much slower the big ones get who are too heavy to be held |
+| `BigSlow` | How much slower the big ones get who are too heavy to be held, and everyone else who was held a moment ago and can't be held again yet |
 | `FlushBelow` | Surfers in a whirlpool below this share of their health are gone at once. Not bosses |
 | `GeyserDamage`, `GeyserRadius` | The blast where someone was flushed |
 | `GulpEvery`, `GulpDamage` | Hits the strongest surfer in reach |

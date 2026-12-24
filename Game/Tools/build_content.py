@@ -250,6 +250,7 @@ def make_bird_materials():
 
 def place_plants(groups, held, spawn):
     """groups: plant name -> transforms. Small ones disappear in the distance, trees never do."""
+    if not groups: return  # a map still in plain shapes. Without plants there are no loose leaves either
     info = json.load(open(os.path.join(PLANT_CACHE, 'plants.json')))
     rules = plant_rules(groups)
     for name, ts in sorted(groups.items()):

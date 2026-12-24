@@ -268,7 +268,7 @@ def count_ui_screens(art_dir):
         p = os.path.join(img_root, 'img', 'bg', f + '.jpg')
         if os.path.exists(p):
             photos.append(p)
-    for rel in ('map-redwater/renders/look-harbour.png', 'map-dam/renders/look-01-town-and-dam.jpg'):
+    for rel in ('map-redwater/renders/look-harbour.png', 'map-dam/renders/look-01-town-and-dam.jpg', *(f'map-{m}/renders/overview.jpg' for m in ('ship', 'corn', 'airport', 'ski', 'moon')), 'race-canyon/renders/1-start.jpg'):
         p = os.path.join(art_dir, rel)
         if os.path.exists(p):
             photos.append(p)

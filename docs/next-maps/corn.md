@@ -63,10 +63,10 @@ So it only works if surfers really follow. Making them slower isn't enough. The 
 
 **Circles.** Drive a closed circle of 20 to 50 m across, around a crowd. A light goes on, the UFO comes, looks at your circle and holds up a score. Then it takes up to 25 normal surfers along as a souvenir. Once per wave. A bad circle also counts, but they sigh.
 
-## The big event: The Harvest, wave 9
+## The big event: The Harvest, wave 17
 
-1. **Wave 8.** Behind the hills stands something with a light on top. It's as wide as a house, and it's warming up.
-2. **Wave 9.** **The combine comes: 24 m wide, driven by a cow.** She has a license. She's looking at her phone.
+1. **Wave 16.** Behind the hills stands something with a light on top. It's as wide as a house, and it's warming up.
+2. **Wave 17.** **The combine comes: 24 m wide, driven by a cow.** She has a license. She's looking at her phone.
 3. It crosses the map from west to east, close to the north side of the tank, and then comes back along the south edge. Each trip takes about a minute.
 4. **Whoever is in the way goes in at the front and comes out at the back as a hay bale,** with a face. Bales roll downhill.
 5. **If it's you,** you're a bale for a second and a half. Then you pop out with full boost. It costs a little health and no pride at all.
@@ -77,8 +77,8 @@ The combine leaves towers alone. It lifts its front like a skirt and steps aroun
 
 ## Bosses, crowd and jokes
 
-- **Halfway, wave 8: the surf van,** pulling a hay wagon full of surfers.
-- **Last, wave 15: Big Brenda,** the prize hen, as big as a barn. She hides eggs in the corn that hatch into surfers. Drive a straight line in front of her beak, and she stares at it. Drive a full circle around her, and a UFO takes her. [What she does](../new-bosses/big-brenda.md).
+- **Halfway, wave 16: the surf van,** pulling a hay wagon full of surfers.
+- **Last, wave 30: Big Brenda,** the prize hen, as big as a barn. She hides eggs in the corn that hatch into surfers. Drive a straight line in front of her beak, and she stares at it. Drive a full circle around her, and a UFO takes her. [What she does](../new-bosses/big-brenda.md).
 - **Newer enemies with a big part:** the cardboard sneak, dressed as a hay bale, and the beachcomber, who steals XP and vanishes into the corn.
 
 | Who | Outfit |
