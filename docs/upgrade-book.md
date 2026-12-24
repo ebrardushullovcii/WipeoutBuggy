@@ -32,7 +32,7 @@ The main menu had no room for one more plank. **Credits** is a small button at t
 
 ## Put it in
 
-1. `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/upgrade-book/hooks.patch`. It fits `next` at `b8b2726`.
+1. `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/upgrade-book/hooks.patch`. It fits `next` at `afd90ce`.
 2. Build.
 3. `.\Import-Art.ps1 -Only screens`, once. It brings the pictures of the merged towers, if they aren't in yet.
 4. `.\Test-Menus.ps1 -Tests book,tour,mouse`. `book` turns every tab, from the title and in a round, and takes a picture of each.

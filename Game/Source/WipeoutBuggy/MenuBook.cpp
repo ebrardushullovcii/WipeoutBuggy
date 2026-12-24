@@ -66,6 +66,21 @@ namespace UpgradeBook
 		const float K = FMath::Min(1.f, Room / FMath::Max(Measure(S, Font(Face, Px)).X, 1.f));
 		return P.Text(S, At + FVector2f(0, Px * (1.f - K) * .7f), Face, Px * K, C, Align);
 	}
+	/** How many lines a text takes. */
+	static int32 Lines(const FString& S, float Room, EFont Face, float Px)
+	{
+		TArray<FString> Words;
+		S.ParseIntoArray(Words, TEXT(" "));
+		int32 Many = 1;
+		FString Line;
+		for (const FString& One : Words)
+		{
+			const FString More = Line.IsEmpty() ? One : Line + TEXT(" ") + One;
+			if (!Line.IsEmpty() && Measure(More, Font(Face, Px)).X > Room) { ++Many; Line = One; }
+			else Line = More;
+		}
+		return Many;
+	}
 	/** Two lines at most, smaller if a word is longer than the room. At is the middle of its left side. */
 	static void Name2(const FPainter& P, const FString& S, FVector2f At, float Room, float Px, const FLinearColor& C = Cream)
 	{
@@ -75,20 +90,8 @@ namespace UpgradeBook
 		for (const FString& One : Words) Longest = FMath::Max(Longest, Measure(One, Font(EFont::Sign, Px)).X);
 		// A hair smaller than it has to be, or rounding breaks a word that just fits.
 		float Real = Longest > Room ? Px * Room / Longest * .98f : Px;
-		const auto Lines = [&Words, Room](float Size)
-		{
-			int32 Many = 1;
-			FString Line;
-			for (const FString& One : Words)
-			{
-				const FString More = Line.IsEmpty() ? One : Line + TEXT(" ") + One;
-				if (!Line.IsEmpty() && Measure(More, Font(EFont::Sign, Size)).X > Room) { ++Many; Line = One; }
-				else Line = More;
-			}
-			return Many;
-		};
-		while (Lines(Real) > 2 && Real > Px * .6f) Real *= .94f;
-		P.Wrapped(S, At - FVector2f(0, Real * (Lines(Real) > 1 ? 1.23f : .73f)), Room, EFont::Sign, Real, C, 1.08f);
+		while (Lines(S, Room, EFont::Sign, Real) > 2 && Real > Px * .6f) Real *= .94f;
+		P.Wrapped(S, At - FVector2f(0, Real * (Lines(S, Room, EFont::Sign, Real) > 1 ? 1.23f : .73f)), Room, EFont::Sign, Real, C, 1.08f);
 	}
 	/** How far it is: a check, or "3/5". Nothing without it. */
 	static void Badge(const FPainter& P, FVector2f Corner, int32 Has, int32 Need)
@@ -607,8 +610,9 @@ struct FUpgradeBook
 					const bool bDone = L <= Has;
 					P.Circle(A + FVector2f(20, RowH * .5f), 19, bDone ? Mustard : Ink, 3, bDone ? Ink : Quiet);
 					P.Text(FString::FromInt(L), A + FVector2f(20, RowH * .5f - 18), EFont::Black, 26, bDone ? Ink : Cream, EAlign::Center);
-					const bool bTwo = Measure(What, Font(EFont::Bold, 27)).X > Width - 150.f;
-					P.Wrapped(What, A + FVector2f(56, RowH * .5f - (bTwo ? 30 : 18)), Width - 150.f, EFont::Bold, 27, Cream, 1.06f);
+					float Px = 27.f;
+					while (Lines(What, Width - 140.f, EFont::Bold, Px) > 2 && Px > 18.f) Px -= 1.f;
+					P.Wrapped(What, A + FVector2f(56, RowH * .5f - Px * (Lines(What, Width - 140.f, EFont::Bold, Px) > 1 ? 1.12f : .67f)), Width - 140.f, EFont::Bold, Px, Cream, 1.06f);
 					if (bDone) P.Piece(TEXT("check"), A + FVector2f(Width - 38, RowH * .5f - 17), { 34, 34 });
 					else P.Text(Number(Row->Int("Cost")), A + FVector2f(Width - 2, RowH * .5f - 20), EFont::Black, 29, L == Has + 1 ? Mustard : Quiet, EAlign::Right);
 				}
@@ -757,7 +761,7 @@ void AMenuTest::FillBook()
 		{ TEXT("tower"), 1.f, Pick(TowerList, TEXT("WaterCannon")), Here(TowerList) },
 		{ TEXT("tower_last"), 1.f, Pick(TowerList, TEXT("Bank")), Here(TowerList) },
 		{ TEXT("car"), 1.f, Pick(CarList, TEXT("Buggy")), Here(CarList) },
-		{ TEXT("part"), 1.f, Pick(CarList, TEXT("Suspension")), Here(CarList) },
+		{ TEXT("part"), 1.f, Pick(CarList, TEXT("Tires")), Here(CarList) },
 		{ TEXT("round_trip"), .6f, [this] { Press(EKeys::E); Press(EKeys::Q); Press(EKeys::Gamepad_RightShoulder); }, Here(WeaponMerges), false },
 		{ TEXT("all_of_it"), 1.f, [this] { bUnfinished = true; Menu->UpgradeSigns->Show(TowerMerges); }, Here(TowerMerges) },
 		{ TEXT("all_merges"), 1.f, [] {}, [this] { Menu->UpgradeSigns->Show(WeaponMerges); return Menu->UpgradeSigns->Names(WeaponMerges).Num() == FGameData::Get().Table("super_weapons").Rows.Num(); }, false },
