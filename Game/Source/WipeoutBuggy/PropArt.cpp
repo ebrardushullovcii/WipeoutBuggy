@@ -33,13 +33,14 @@ void FPropArt::PrewarmAllRegistered()
 {
 	for (FPropArt* Art : LivePropArts())
 	{
-		if (Art && IsValid(Art->Owner)) Art->PrewarmAll();
+		if (Art && Art->OwnerAlive.IsValid()) Art->PrewarmAll();
 	}
 }
 
 void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 {
 	Owner = InOwner;
+	OwnerAlive = InOwner;
 	if (!bRegistered)
 	{
 		LivePropArts().Add(this);
@@ -158,10 +159,10 @@ void FPropArt::Each(TFunctionRef<void(FName Piece, const FString& Mesh)> Do) con
 
 TArray<FPropArt*> FPropArt::LiveIn(const UWorld* World)
 {
-	return LivePropArts().FilterByPredicate([World](const FPropArt* Art) { return IsValid(Art->Owner) && Art->Owner->GetWorld() == World; });
+	return LivePropArts().FilterByPredicate([World](const FPropArt* Art) { return Art->OwnerAlive.IsValid() && Art->Owner->GetWorld() == World; });
 }
 
-bool FPropArt::IsLive(const FPropArt* Art) { return LivePropArts().Contains(Art) && IsValid(Art->Owner); }
+bool FPropArt::IsLive(const FPropArt* Art) { return LivePropArts().Contains(Art) && Art->OwnerAlive.IsValid(); }
 
 void FPropArt::Begin()
 {
