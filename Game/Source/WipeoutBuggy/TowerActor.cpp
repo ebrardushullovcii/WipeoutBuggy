@@ -487,7 +487,9 @@ void ATowerActor::SetGrouped(bool bGroup)
 void ATowerActor::SyncTierVisuals()
 {
 	bTopZValid = false;
+	AimBranch.Reset();
 	SpinBranch.Reset();
+	SpinOnlyBranch.Reset();
 	if (Pieces.IsEmpty()) return;
 
 	// Propagate Needed upward (parents always precede children).
@@ -495,17 +497,24 @@ void ATowerActor::SyncTierVisuals()
 	for (int32 Idx = Pieces.Num() - 1; Idx >= 0; --Idx)
 		if (Pieces[Idx].bNeeded && Pieces[Idx].Parent != INDEX_NONE) Pieces[Pieces[Idx].Parent].bNeeded = true;
 
-	// Build fast list of spinning pieces and any descendants of spinning pieces (e.g. LightningTower S5_FX_Bolts under S5_Clouds).
-	TArray<uint8, TInlineAllocator<128>> IsSpin;
+	// Build fast lists of aiming subtrees and spinning subtrees (including descendants like LightningTower S5_FX_Bolts under S5_Clouds).
+	TArray<uint8, TInlineAllocator<128>> IsAim, IsSpin;
+	IsAim.SetNumZeroed(Pieces.Num());
 	IsSpin.SetNumZeroed(Pieces.Num());
 	for (int32 Idx = 0; Idx < Pieces.Num(); ++Idx)
 	{
 		if (!Pieces[Idx].bNeeded) continue;
 		const int32 Par = Pieces[Idx].Parent;
+		if (Idx == YawPiece || Idx == PitchPiece || Idx == HeavePiece || (Par != INDEX_NONE && IsAim[Par]))
+		{
+			IsAim[Idx] = 1;
+			AimBranch.Add(Idx);
+		}
 		if (Pieces[Idx].SpinSpeed != 0.f || (Par != INDEX_NONE && IsSpin[Par]))
 		{
 			IsSpin[Idx] = 1;
 			SpinBranch.Add(Idx);
+			if (!IsAim[Idx]) SpinOnlyBranch.Add(Idx);
 		}
 	}
 
@@ -515,9 +524,11 @@ void ATowerActor::SyncTierVisuals()
 	FTowerArt& Art = Round->TowerVisuals();
 	const FTransform RootTf = VisualRootTransform();
 	LastRootTf = RootTf;
+	const bool bAllowPrev = Squash >= 1.f;
 	for (int32 Idx = 0; Idx < Pieces.Num(); ++Idx)
 	{
 		FPiece& P = Pieces[Idx];
+		P.bWasNeeded = P.bNeeded;
 		if (!P.bNeeded)
 		{
 			if (P.ArtHandle != FTowerArt::InvalidHandle) Art.Remove(P.ArtHandle);
@@ -526,8 +537,8 @@ void ATowerActor::SyncTierVisuals()
 		P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
 		if (P.bSeen && P.Mesh)
 		{
-			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = Art.Add(P.Mesh, CurrentLod, P.WorldPose);
-			else Art.Update(P.ArtHandle, P.WorldPose);
+			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = Art.Add(P.Mesh, CurrentLod, P.WorldPose, IsAim[Idx] != 0 || IsSpin[Idx] != 0);
+			else Art.Update(P.ArtHandle, P.WorldPose, bAllowPrev);
 		}
 		else if (P.ArtHandle != FTowerArt::InvalidHandle) Art.Remove(P.ArtHandle);
 	}
@@ -543,28 +554,42 @@ void ATowerActor::ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<
 		if (InOutNeeded[Idx] && Pieces[Idx].Parent != INDEX_NONE) InOutNeeded[Pieces[Idx].Parent] = true;
 
 	const FTransform RootTf = VisualRootTransform();
+	const bool bRootChanged = bVisualDirty || !RootTf.Equals(LastRootTf, 0.001);
 	LastRootTf = RootTf;
 	FTowerArt* Art = (!bVisualHidden && Round) ? &Round->TowerVisuals() : nullptr;
+	const bool bAllowPrev = Squash >= 1.f;
+
+	TArray<uint8, TInlineAllocator<128>> PieceMoved;
+	PieceMoved.SetNumZeroed(Count);
 
 	for (int32 Idx = 0; Idx < Count; ++Idx)
 	{
 		FPiece& P = Pieces[Idx];
+		const bool bWasNeed = P.bWasNeeded;
 		P.bNeeded = InOutNeeded[Idx];
+		P.bWasNeeded = P.bNeeded;
 		if (!P.bNeeded)
 		{
 			P.bSeen = false;
 			if (P.ArtHandle != FTowerArt::InvalidHandle && Art) Art->Remove(P.ArtHandle);
 			continue;
 		}
-		P.LocalPose = InPoses[Idx];
-		P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
+		const bool bParentMoved = (P.Parent != INDEX_NONE) ? (PieceMoved[P.Parent] != 0) : bRootChanged;
+		const bool bLocalChanged = !bWasNeed || !P.LocalPose.Equals(InPoses[Idx], 0.0005);
+		const bool bMovedNow = bParentMoved || bLocalChanged;
+		if (bMovedNow)
+		{
+			PieceMoved[Idx] = 1;
+			P.LocalPose = InPoses[Idx];
+			P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
+		}
 		const bool bShowNow = InShown[Idx] && !bVisualHidden;
 		P.bSeen = InShown[Idx];
 		if (!Art) continue;
 		if (bShowNow && P.Mesh)
 		{
-			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = Art->Add(P.Mesh, CurrentLod, P.WorldPose);
-			else Art->Update(P.ArtHandle, P.WorldPose);
+			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = Art->Add(P.Mesh, CurrentLod, P.WorldPose, false);
+			else if (bMovedNow) Art->Update(P.ArtHandle, P.WorldPose, bAllowPrev);
 		}
 		else if (P.ArtHandle != FTowerArt::InvalidHandle) Art->Remove(P.ArtHandle);
 	}
@@ -1033,10 +1058,11 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 	if (bVisualHidden) return;
 
 	CoreSkipped += Dt;
+	double DistCm = 0.0;
 	if (View && View->bHasCam)
 	{
 		const FVector Delta = GetActorLocation() - View->CamLoc;
-		const double DistCm = Delta.Size();
+		DistCm = Delta.Size();
 		if (bInstanced) UpdateLodFromDistance(DistCm);
 		if (FTowerArt::bThrottleFar)
 		{
@@ -1048,7 +1074,8 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 	const float StepDt = CoreSkipped;
 	CoreSkipped = 0.f;
 
-	bool bFullUpdate = bPopChanged || bVisualDirty;
+	bool bRootDirty = bPopChanged || bVisualDirty;
+	bool bAimChanged = false;
 	if (YawPiece != INDEX_NONE)
 	{
 		float WantYaw = Yaw, WantPitch = bOut ? 24.f : 0.f;
@@ -1060,9 +1087,10 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 		}
 		Yaw += FMath::FindDeltaAngleDegrees(Yaw, WantYaw) * FMath::Min(StepDt * 8.f, 1.f);
 		Pitch += (WantPitch - Pitch) * FMath::Min(StepDt * 8.f, 1.f);
-		if (FMath::Abs(Yaw - LastAimYaw) > 0.01f || FMath::Abs(Pitch - LastAimPitch) > 0.01f || FMath::Abs(Kick - LastKick) > 0.002f)
+		const float AimEps = (View && View->bHasCam && FTowerArt::bThrottleFar) ? (DistCm > 12000.0 ? 0.35f : DistCm > 6000.0 ? 0.15f : 0.05f) : 0.01f;
+		if (FMath::Abs(Yaw - LastAimYaw) > AimEps || FMath::Abs(Pitch - LastAimPitch) > AimEps || FMath::Abs(Kick - LastKick) > 0.002f)
 		{
-			bFullUpdate = true;
+			bAimChanged = true;
 			LastAimYaw = Yaw;
 			LastAimPitch = Pitch;
 			LastKick = Kick;
@@ -1090,7 +1118,7 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 	}
 
 	const FTransform RootTf = VisualRootTransform();
-	if (!RootTf.Equals(LastRootTf, 0.001)) bFullUpdate = true;
+	if (!RootTf.Equals(LastRootTf, 0.001)) bRootDirty = true;
 	if (!bOut)
 	{
 		for (const int32 PieceIdx : SpinBranch)
@@ -1101,7 +1129,8 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 	}
 	if (!Round) return;
 	FTowerArt& Art = Round->TowerVisuals();
-	if (bFullUpdate)
+	const bool bAllowPrev = !bPopChanged && Squash >= 1.f;
+	if (bRootDirty)
 	{
 		LastRootTf = RootTf;
 		for (int32 PieceIdx = 0; PieceIdx < Pieces.Num(); ++PieceIdx)
@@ -1109,9 +1138,24 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 			FPiece& P = Pieces[PieceIdx];
 			if (!P.bNeeded) continue;
 			P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
-			if (P.bSeen && P.ArtHandle != FTowerArt::InvalidHandle) Art.Update(P.ArtHandle, P.WorldPose);
+			if (P.bSeen && P.ArtHandle != FTowerArt::InvalidHandle) Art.Update(P.ArtHandle, P.WorldPose, bAllowPrev);
 		}
 		bVisualDirty = false;
+	}
+	else if (bAimChanged)
+	{
+		for (const int32 PieceIdx : AimBranch)
+		{
+			FPiece& P = Pieces[PieceIdx];
+			P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
+			if (P.bSeen && P.ArtHandle != FTowerArt::InvalidHandle) Art.Update(P.ArtHandle, P.WorldPose, true);
+		}
+		if (!bOut) for (const int32 PieceIdx : SpinOnlyBranch)
+		{
+			FPiece& P = Pieces[PieceIdx];
+			P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
+			if (P.bSeen && P.ArtHandle != FTowerArt::InvalidHandle) Art.Update(P.ArtHandle, P.WorldPose, true);
+		}
 	}
 	else if (!bOut && SpinBranch.Num())
 	{
@@ -1119,7 +1163,7 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 		{
 			FPiece& P = Pieces[PieceIdx];
 			P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
-			if (P.bSeen && P.ArtHandle != FTowerArt::InvalidHandle) Art.Update(P.ArtHandle, P.WorldPose);
+			if (P.bSeen && P.ArtHandle != FTowerArt::InvalidHandle) Art.Update(P.ArtHandle, P.WorldPose, true);
 		}
 	}
 }

@@ -119,6 +119,8 @@ public:
 		bool bSeen = true;
 		/** Visible, or holds a visible descendant so its transform must be computed. */
 		bool bNeeded = true;
+		/** Whether this piece's WorldPose was computed on the previous Act pass. */
+		bool bWasNeeded = false;
 		/** Current local transform (parent space) and computed world transform. */
 		FTransform LocalPose = FTransform::Identity;
 		FTransform WorldPose = FTransform::Identity;
@@ -179,7 +181,7 @@ private:
 	TSharedPtr<FTowerAct> Act;
 	UPROPERTY() TMap<FName, TObjectPtr<UStaticMeshComponent>> Solids;
 	int32 YawPiece = INDEX_NONE, PitchPiece = INDEX_NONE, HeavePiece = INDEX_NONE;
-	TArray<int32> SpinBranch;
+	TArray<int32> AimBranch, SpinBranch, SpinOnlyBranch;
 	TMap<FName, float> Stats;
 	TMap<FName, double> Timers;
 	float Ramp = 1.f, Kick = 0.f, Squash = 1.f, OutTime = 0.f;

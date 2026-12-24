@@ -349,7 +349,7 @@ void ARoundGame::Tick(float Dt)
 		const float AnimDt = bPaused ? FApp::GetDeltaTime() : Dt;
 		for (ATowerActor* T : Towers) T->Animate(AnimDt, bPaused, &View);
 		if (TowerArt) TowerArt->EndFrame();
-		if (WaterTank) WaterTank->Animate(Dt, *this);
+		if (WaterTank) WaterTank->Animate(Dt, *this, &View);
 	}
 	if (Sounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bPaused ? FApp::GetDeltaTime() : Dt); }
 	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(Dt); }

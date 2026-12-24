@@ -4,12 +4,6 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 
-FTowerArt::FTowerArt()
-{
-	TmpNow.SetNum(1);
-	TmpPrev.SetNum(1);
-}
-
 void FTowerArt::Setup(AActor* InOwner)
 {
 	if (Owner.Get() == InOwner) return;
@@ -21,11 +15,14 @@ void FTowerArt::Setup(AActor* InOwner)
 
 void FTowerArt::Clear()
 {
+	DirtyPools.Reset();
 	Settling.Reset();
 	Slots.Reset();
 	FreeSlots.Reset();
 	for (FPool& Pool : Pools)
 	{
+		Pool.DirtySlots.Reset();
+		Pool.bInDirtyList = false;
 		if (UInstancedStaticMeshComponent* Comp = Pool.Comp.Get())
 		{
 			if (Comp->GetInstanceCount() > 0) Comp->ClearInstances();
@@ -89,7 +86,7 @@ void FTowerArt::EnsureComponent(FPool& InPool)
 	Comp->SetGenerateOverlapEvents(false);
 	Comp->SetCanEverAffectNavigation(false);
 	Comp->SetCastShadow(true);
-	Comp->SetHasPerInstancePrevTransforms(true);
+	if (InPool.bHasPrev) Comp->SetHasPerInstancePrevTransforms(true);
 	if (InPool.NumLods > 1) Comp->ForcedLodModel = InPool.Lod + 1;
 	Comp->SetUsingAbsoluteLocation(true);
 	Comp->SetUsingAbsoluteRotation(true);
@@ -100,11 +97,24 @@ void FTowerArt::EnsureComponent(FPool& InPool)
 	InPool.Comp = Comp;
 }
 
-int32 FTowerArt::Add(UStaticMesh* InMesh, int32 InLod, const FTransform& InWorldTransform)
+void FTowerArt::EnablePrevTransforms(FPool& InPool)
+{
+	if (InPool.bHasPrev) return;
+	InPool.bHasPrev = true;
+	if (UInstancedStaticMeshComponent* Comp = InPool.Comp.Get())
+	{
+		Comp->SetHasPerInstancePrevTransforms(true);
+		Comp->MarkRenderStateDirty();
+	}
+}
+
+int32 FTowerArt::Add(UStaticMesh* InMesh, int32 InLod, const FTransform& InWorldTransform, bool bInDynamic)
 {
 	const int32 PoolIdx = FindOrCreatePool(InMesh, InLod);
 	if (PoolIdx == INDEX_NONE) return InvalidHandle;
-	UInstancedStaticMeshComponent* Comp = Pools[PoolIdx].Comp.Get();
+	FPool& Pool = Pools[PoolIdx];
+	if (bInDynamic && !Pool.bHasPrev) EnablePrevTransforms(Pool);
+	UInstancedStaticMeshComponent* Comp = Pool.Comp.Get();
 	if (!Comp) return InvalidHandle;
 
 	const FPrimitiveInstanceId NewId = Comp->AddInstanceById(InWorldTransform, false);
@@ -115,13 +125,16 @@ int32 FTowerArt::Add(UStaticMesh* InMesh, int32 InLod, const FTransform& InWorld
 	Slot.Pool = PoolIdx;
 	Slot.InstanceId = NewId;
 	Slot.LastTf = InWorldTransform;
+	Slot.PrevTf = InWorldTransform;
 	Slot.MovedFrame = GFrameCounter;
 	Slot.bAlive = true;
+	Slot.bDirty = false;
 	Slot.bSettling = false;
+	Slot.bEverDynamic = bInDynamic;
 	return SlotIdx;
 }
 
-void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform)
+void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool bAllowPrev)
 {
 	if (!Slots.IsValidIndex(InHandle)) return;
 	FSlot& Slot = Slots[InHandle];
@@ -134,17 +147,26 @@ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform)
 		return;
 	}
 
-	UInstancedStaticMeshComponent* Comp = Pools[Slot.Pool].Comp.Get();
-	if (!Comp || !Comp->IsValidId(Slot.InstanceId)) return;
-
-	const int32 InstIdx = Comp->GetInstanceIndexForId(Slot.InstanceId);
-	if (InstIdx == INDEX_NONE) return;
-	TmpNow[0] = InWorldTransform;
-	TmpPrev[0] = Slot.LastTf;
-	Comp->BatchUpdateInstancesTransforms(InstIdx, TmpNow, TmpPrev, false, false, true);
+	FPool& Pool = Pools[Slot.Pool];
+	if (bAllowPrev)
+	{
+		Slot.bEverDynamic = true;
+		if (!Pool.bHasPrev) EnablePrevTransforms(Pool);
+	}
+	if (!Slot.bDirty)
+	{
+		Slot.PrevTf = Slot.LastTf;
+		Slot.bDirty = true;
+		Pool.DirtySlots.Add(InHandle);
+		if (!Pool.bInDirtyList)
+		{
+			Pool.bInDirtyList = true;
+			DirtyPools.Add(Slot.Pool);
+		}
+	}
 	Slot.LastTf = InWorldTransform;
 	Slot.MovedFrame = GFrameCounter;
-	if (!Slot.bSettling)
+	if (Pool.bHasPrev && !Slot.bSettling)
 	{
 		Slot.bSettling = true;
 		Settling.Add(InHandle);
@@ -170,7 +192,9 @@ void FTowerArt::Remove(int32& InHandle)
 		}
 	}
 	Slot.bAlive = false;
+	Slot.bDirty = false;
 	Slot.bSettling = false;
+	Slot.bEverDynamic = false;
 	Slot.Pool = INDEX_NONE;
 	Slot.InstanceId = FPrimitiveInstanceId();
 	FreeSlots.Add(SlotIdx);
@@ -188,12 +212,68 @@ void FTowerArt::SetLod(int32& InHandle, int32 InNewLod)
 
 	UStaticMesh* MeshPtr = OldPool.Mesh.Get();
 	const FTransform SavedTf = Slot.LastTf;
+	const bool bDyn = Slot.bEverDynamic;
 	Remove(InHandle);
-	if (MeshPtr) InHandle = Add(MeshPtr, TargetLod, SavedTf);
+	if (MeshPtr) InHandle = Add(MeshPtr, TargetLod, SavedTf, bDyn);
 }
 
 void FTowerArt::EndFrame()
 {
+	for (const int32 PoolIdx : DirtyPools)
+	{
+		if (!Pools.IsValidIndex(PoolIdx)) continue;
+		FPool& Pool = Pools[PoolIdx];
+		Pool.bInDirtyList = false;
+		UInstancedStaticMeshComponent* Comp = Pool.Comp.Get();
+		FlushItems.Reset();
+		for (const int32 SlotIdx : Pool.DirtySlots)
+		{
+			if (!Slots.IsValidIndex(SlotIdx)) continue;
+			FSlot& Slot = Slots[SlotIdx];
+			if (!Slot.bAlive || !Slot.bDirty || Slot.Pool != PoolIdx) continue;
+			Slot.bDirty = false;
+			if (!Comp || !Comp->IsValidId(Slot.InstanceId)) continue;
+			const int32 InstIdx = Comp->GetInstanceIndexForId(Slot.InstanceId);
+			if (InstIdx != INDEX_NONE) FlushItems.Add({ InstIdx, SlotIdx });
+		}
+		Pool.DirtySlots.Reset();
+		if (!Comp || FlushItems.IsEmpty()) continue;
+		if (FlushItems.Num() > 1)
+		{
+			FlushItems.Sort([](const TPair<int32, int32>& Left, const TPair<int32, int32>& Right) { return Left.Key < Right.Key; });
+		}
+
+		int32 RunStart = 0;
+		while (RunStart < FlushItems.Num())
+		{
+			int32 RunEnd = RunStart + 1;
+			while (RunEnd < FlushItems.Num() && FlushItems[RunEnd].Key == FlushItems[RunEnd - 1].Key + 1) ++RunEnd;
+			const int32 RunLen = RunEnd - RunStart;
+			TmpNow.SetNumUninitialized(RunLen, EAllowShrinking::No);
+			if (Pool.bHasPrev)
+			{
+				TmpPrev.SetNumUninitialized(RunLen, EAllowShrinking::No);
+				for (int32 Offset = 0; Offset < RunLen; ++Offset)
+				{
+					const FSlot& Slot = Slots[FlushItems[RunStart + Offset].Value];
+					TmpNow[Offset] = Slot.LastTf;
+					TmpPrev[Offset] = Slot.PrevTf;
+				}
+				Comp->BatchUpdateInstancesTransforms(FlushItems[RunStart].Key, TmpNow, TmpPrev, false, false, true);
+			}
+			else
+			{
+				for (int32 Offset = 0; Offset < RunLen; ++Offset)
+				{
+					TmpNow[Offset] = Slots[FlushItems[RunStart + Offset].Value].LastTf;
+				}
+				Comp->BatchUpdateInstancesTransforms(FlushItems[RunStart].Key, MakeArrayView(TmpNow), false, false, true);
+			}
+			RunStart = RunEnd;
+		}
+	}
+	DirtyPools.Reset();
+
 	const uint64 NowFrame = GFrameCounter;
 	for (int32 Idx = Settling.Num() - 1; Idx >= 0; --Idx)
 	{
@@ -204,18 +284,22 @@ void FTowerArt::EndFrame()
 			continue;
 		}
 		FSlot& Slot = Slots[SlotIdx];
+		if (!Pools.IsValidIndex(Slot.Pool) || !Pools[Slot.Pool].bHasPrev)
+		{
+			Slot.bSettling = false;
+			Settling.RemoveAtSwap(Idx, EAllowShrinking::No);
+			continue;
+		}
 		if (Slot.MovedFrame >= NowFrame) continue;
 
-		if (Pools.IsValidIndex(Slot.Pool))
+		if (UInstancedStaticMeshComponent* Comp = Pools[Slot.Pool].Comp.Get())
 		{
-			if (UInstancedStaticMeshComponent* Comp = Pools[Slot.Pool].Comp.Get())
+			if (Comp->IsValidId(Slot.InstanceId))
 			{
-				if (Comp->IsValidId(Slot.InstanceId))
-				{
-					Comp->SetPreviousTransformById(Slot.InstanceId, Slot.LastTf, false);
-				}
+				Comp->SetPreviousTransformById(Slot.InstanceId, Slot.LastTf, false);
 			}
 		}
+		Slot.PrevTf = Slot.LastTf;
 		Slot.bSettling = false;
 		Settling.RemoveAtSwap(Idx, EAllowShrinking::No);
 	}
