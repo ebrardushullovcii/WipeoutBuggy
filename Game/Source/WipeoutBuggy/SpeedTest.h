@@ -109,9 +109,9 @@ private:
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TObjectPtr<ABuggyPawn> Car;
 	FRandomStream Dice;
-	float Rest = 0.f, Clock = 0.f, Warmup = 3.f, Measure = 20.f, LastSay = -10.f;
+	float Rest = 0.f, Clock = 0.f, Warmup = 3.f, Measure = 20.f, LastSay = -10.f, CsvWait = 0.f;
 	float SavedLootStay = 0.f;
-	bool bSavedEndless = false, bSceneReady = false, bSavedState = false;
+	bool bSavedEndless = false, bSceneReady = false, bSavedState = false, bCsvStarted = false, bWaitingExit = false;
 	FName SavedMode = "Normal";
 	int32 LoopDir = 1, SpawnCounter = 0;
 	double CrowdMoveSum = 0.0, CrowdDrawSum = 0.0;

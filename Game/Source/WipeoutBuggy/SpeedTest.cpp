@@ -7,6 +7,7 @@
 #include "DynamicRHI.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
+#include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
 #include "MapActors.h"
@@ -15,6 +16,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "ProfilingDebugging/CsvProfiler.h"
 #include "RenderTimer.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -49,6 +51,7 @@ namespace
 		bool bActive = false;
 		bool bFromMenu = false;
 		bool bExitWhenDone = false;
+		bool bCsv = false;
 		FString Tag = TEXT("last");
 		float MeasureSeconds = 20.f;
 		double StartedAt = 0.0;
@@ -57,6 +60,7 @@ namespace
 		TArray<FSpeedResult> Results;
 		TMap<FName, FSpeedResult> ByScene;
 		FString Banner;
+		TArray<TSharedFuture<FString>> CsvPending;
 	};
 	FSpeedSession Session;
 
@@ -195,6 +199,12 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 		Session.bActive = true;
 		Session.bFromMenu = false;
 		Session.bExitWhenDone = true;
+		Session.bCsv = FParse::Param(FCommandLine::Get(), TEXT("SpeedCsv"));
+		Session.CsvPending.Reset();
+		if (Session.bCsv)
+		{
+			if (IConsoleVariable* GpuCsv = IConsoleManager::Get().FindConsoleVariable(TEXT("r.GPUCsvStatsEnabled"))) GpuCsv->Set(1, ECVF_SetByCode);
+		}
 		Session.Tag = TEXT("last");
 		FParse::Value(FCommandLine::Get(), TEXT("SpeedTag="), Session.Tag);
 		Session.MeasureSeconds = 20.f;
@@ -306,7 +316,24 @@ void ASpeedTest::RestorePlayer()
 void ASpeedTest::Tick(float Dt)
 {
 	Super::Tick(Dt);
-	if (!Session.bActive) { SetActorTickEnabled(false); return; }
+	if (!Session.bActive)
+	{
+		if (bWaitingExit)
+		{
+			CsvWait += FApp::GetDeltaTime();
+			bool bReady = true;
+			for (const TSharedFuture<FString>& F : Session.CsvPending) if (F.IsValid() && !F.IsReady()) bReady = false;
+			if (bReady || CsvWait >= 8.f)
+			{
+				bWaitingExit = false;
+				Session.CsvPending.Reset();
+				FPlatformMisc::RequestExit(false);
+			}
+			return;
+		}
+		SetActorTickEnabled(false);
+		return;
+	}
 	if (!Round) if (const ARoundController* P = Player()) Round = P->GetRound();
 	if (!Car) Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (!Round || !Car || !Round->Crowd() || !Round->Arms()) return;
@@ -330,6 +357,13 @@ void ASpeedTest::Tick(float Dt)
 
 	if (Clock >= Warmup)
 	{
+#if CSV_PROFILER
+		if (Session.bCsv && !bCsvStarted)
+		{
+			bCsvStarted = true;
+			FCsvProfiler::Get()->BeginCapture(-1, FPaths::ProjectSavedDir() / TEXT("Profiling/CSV"), FString::Printf(TEXT("%s-%s.csv"), *Session.Tag, *Scene->Name.ToString()));
+		}
+#endif
 		FrameMs.Add(RealDt * 1000.f);
 		GameMs.Add(FPlatformTime::ToMilliseconds(GGameThreadTime));
 		RenderMs.Add(FPlatformTime::ToMilliseconds(GRenderThreadTime));
@@ -357,6 +391,13 @@ void ASpeedTest::Tick(float Dt)
 
 	if (Clock < Warmup + Measure) return;
 
+#if CSV_PROFILER
+	if (bCsvStarted)
+	{
+		bCsvStarted = false;
+		Session.CsvPending.Add(FCsvProfiler::Get()->EndCapture());
+	}
+#endif
 	FSpeedSwitches::EndCompare(Session.Tag);
 	RecordScene(*Scene);
 	++Session.Index;
@@ -578,6 +619,7 @@ void ASpeedTest::SetupScene(const FSceneInfo& Scene)
 	LoopDir = 1;
 	SpawnCounter = 0;
 	Clock = 0.f;
+	bCsvStarted = false;
 	LastSay = -10.f;
 	Warmup = 3.f;
 	Measure = Session.MeasureSeconds;
@@ -738,7 +780,17 @@ void ASpeedTest::AdvanceOrFinish()
 			Ran, Ran ? SumFps / Ran : 0.0, Worst);
 		Say(Session.Banner, 12.f);
 	}
-	if (bExit) FPlatformMisc::RequestExit(false);
+	if (bExit)
+	{
+		if (Session.CsvPending.Num() > 0)
+		{
+			bWaitingExit = true;
+			CsvWait = 0.f;
+			SetActorTickEnabled(true);
+			return;
+		}
+		FPlatformMisc::RequestExit(false);
+	}
 }
 
 void ASpeedTest::WriteReport()
