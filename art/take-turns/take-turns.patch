@@ -509,7 +509,7 @@ index 4dec969..a79049d 100644
  	int32 IdleFrames = 240;
  	bool bEnded = true;
 diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
-index 5b12810..4a798e6 100644
+index 6bd22ef..7d56e0f 100644
 --- a/Game/Source/WipeoutBuggy/RoundGame.cpp
 +++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
 @@ -1,4 +1,5 @@
@@ -595,7 +595,7 @@ index 89a3247..6c07efe 100644
  		for (const ASpeedTest::FSceneInfo& S : ASpeedTest::Scenes())
  		{
 diff --git a/Game/Source/WipeoutBuggy/TowerActor.cpp b/Game/Source/WipeoutBuggy/TowerActor.cpp
-index 99ff216..68080d9 100644
+index cc5f9f1..4c857dc 100644
 --- a/Game/Source/WipeoutBuggy/TowerActor.cpp
 +++ b/Game/Source/WipeoutBuggy/TowerActor.cpp
 @@ -835,7 +835,7 @@ void ATowerActor::Think(float Dt)
@@ -608,7 +608,7 @@ index 99ff216..68080d9 100644
  		}
  	}
 diff --git a/docs/how-to-run.md b/docs/how-to-run.md
-index 29927a2..28b4a2c 100644
+index 4e46c05..91498cf 100644
 --- a/docs/how-to-run.md
 +++ b/docs/how-to-run.md
 @@ -214,7 +214,7 @@ Blue lines differ from the default.
