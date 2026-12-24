@@ -32,6 +32,18 @@ The shadows have a switch of their own: `-SpeedTest=merged_14+towers_35 -SpeedCo
 
 Two more ways to save on shadows are off, because they could be visible: `wb.TowerShadowRate 30` (or 60) draws the shadows of moving towers that many times a second instead of in every picture, merged towers included. `wb.MergedLightShadows 1` lets a merged tower up close throw the shadow of its lighter version. To measure them: `-SpeedTest=merged_14 -SpeedCompare=TowerShadowRate+MergedLightShadows`
 
+Joined towers can also get lighter nearer: `wb.TowerSkinLodScale 0.5` starts the lighter versions from half as far. Measure with `-SpeedCompare=SkinNear`.
+
+## See it
+
+`Game/Tools/Film-Look.ps1` flies the same 8 seconds over the towers twice, with two sets of settings, and writes one film with before on the left and after on the right. It needs ffmpeg.
+
+| What | Command |
+|---|---|
+| Towers as one mesh, with lighter versions far away | `.\Film-Look.ps1 -Before 'wb.TowerSkins 0' -After 'wb.TowerSkins 1' -Name skins` |
+| Getting lighter from half as far | `.\Film-Look.ps1 -Before 'wb.TowerSkins 0' -After 'wb.TowerSkins 1, wb.TowerSkinLodScale 0.5' -Name skins-half` |
+| Shadows 30 times a second, and lighter ones for merged towers | `.\Film-Look.ps1 -Scene merged_14 -Map Redwater -Before 'wb.TowerShadowRate 0' -After 'wb.TowerShadowRate 30, wb.MergedLightShadows 1' -Name shadows` |
+
 Measured in the cloud, where the graphics card only pretends, switched live within one run:
 
 | Scene | Game thread, old to new | Drawing thread, old to new |

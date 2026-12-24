@@ -26,6 +26,8 @@ public:
 	static inline bool bEnabled = true;
 	/** How much of what a tower shows has to be in a joined mesh, in percent. With less, too much of the mesh would be there for nothing. */
 	static inline int32 Least = 60;
+	/** How far away joined towers get their lighter versions: 1 is from 25, 65 and 120 m on, 0.5 from half as far (wb.TowerSkinLodScale). */
+	static inline float Reach = 1.f;
 	/** A joined tower's shadow is drawn again once a part has moved this many cm. Below 0 it is drawn anew in every picture. */
 	static inline float ShadowStep = .5f;
 	void SetShadowStep(float Cm);
