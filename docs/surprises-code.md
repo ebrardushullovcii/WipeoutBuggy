@@ -1,4 +1,4 @@
-# The runaway chest and the tank's hats: how they work
+# The runaway chest, the tank's hats and Dustin: how they work
 
 The chest with legs and the nine hats, as planned in [more-surprises.md](more-surprises.md). What they look like, every clip and the places they sit in come with the [chest's](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/149) and the [hats'](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/140) models.
 
@@ -77,6 +77,36 @@ The plan left these open. They're the simplest choice each time, and the numbers
 - **Shots and towers go through it,** and surfers ignore it.
 - **It throws sand in the color of the coast,** on all maps. The other colors need a second model.
 - **The F1 menu's "End this round: win" counts as winning,** so it can bring a hat too.
+
+## Dustin
+
+The owner's idea from 23 December 2026: once in a while, something on the map collects all the XP. A magnet already exists as an effect, so this is a vacuum cleaner. His name is **Dustin**, he wears goggles and a swim ring, and his model is in [art/finds/dustin](../art/finds/dustin/README.md).
+
+**Nobody has seen him in the game yet.** The game's own test robot met him in rounds on all three maps, [without Unreal](harness.md) and without pictures. A first version compiled in Unreal 5.9.
+
+1. **He comes from wave 3 on.** Each wave he has a 40% chance. After a visit he rests for three waves. That makes two or three visits in 15 waves, never two close together, and you can't know when.
+2. **He falls from the sky 5 to 30 seconds into the wave** and lands beside a road that's already open. Never near the tank, near you, on a tower's square or close to a chest, and only on flat, dry ground that surfers can walk on, so a car gets there too. A pink light, his face on the minimap and an arrow show where.
+3. **He waits 60 seconds.** The clock only runs while there's a fight.
+4. **Touch him** and he hops on your roof. For 3 seconds every star on the map streams to his hose in big curves, the closest ones first. You keep driving. Each gulp sounds a little higher, and he gets fatter.
+5. **He also brings back a tenth of the XP that had faded** since his last visit, because stars only lie there for a while. That way it's a big stream even when you've just collected everything yourself. The faded stars rise from where they lay.
+6. **Then he burps,** says how much it was, and flies off like a balloon somebody let go.
+
+Hot dogs stay where they are, and he brings no XP of his own.
+
+**What it's worth:** see [balance.md](balance.md#dustin-the-xp-vacuum).
+
+**Saved rounds** know when he was last here, whether he's waiting and where, how long he still stays, and what had faded. If you save while he's sucking, you get the rest right away when you go on.
+
+| File | What's in it |
+|---|---|
+| `Dustin.h`, `Dustin.cpp` | Everything he does |
+| `DustinPage.cpp` | The F1 page "Dustin, the XP vacuum" |
+| `data/surprises.csv` | His numbers, the rows that start with Dustin |
+| `sim/dustin.mjs` | The same rules in the simulation |
+
+**Try him:** F1, page "Dustin, the XP vacuum". Scatter 100 stars, put him 25 m ahead and drive into him. Do the stars reach his hose, also at full speed and in the air? Does he sit well on every car? Then "Let him come where he would" about ten times: can you always get there?
+
+**He's the only thing that moves every star at once,** so look at the frame time with 400 stars in the air. The faded ones are bundled, so it's about 420 at most, unless more than that are lying there already.
 
 ## Not in here
 

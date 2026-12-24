@@ -20,6 +20,7 @@
 #include "RoundScreens.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "Surprises.h"
 #include "KickerAct.h"
 #include "MaxAct.h"
 #include "ClamAct.h"
@@ -101,6 +102,7 @@ void ARoundTest::Begin(const FString& Names)
 void ARoundTest::StartRound()
 {
 	Now = Plan[Index];
+	FNonstop::bRobots = false;
 	Style = Now == TEXT("car") ? FStyle{ 12, 0.8f, 0.35f, 1.f, 7.f, 1.f } : Now == TEXT("tower") ? FStyle{ 35, 2.5f, 1.2f, 0.25f, 10.f, 0.22f } : FStyle{ 30, 2.f, 0.8f, 0.7f, 7.f };
 	for (int32 i = 0; i < 4; ++i) { MainPath[i] = Dice.RandRange(0, 1); Like[i] = 0.5f + Dice.FRand(); }
 	FRandomStream More(Dice.GetCurrentSeed() ^ 77); // so rounds with only the first four go on as they always did
@@ -182,6 +184,9 @@ void ARoundTest::Tick(float Dt)
 	if (Now == TEXT("f1")) { ClickMenu(Dt); return; }
 	if (Now == TEXT("tour") || Now == TEXT("newbosses") || Now == TEXT("enemies") || Now == TEXT("cars") || Now == TEXT("drivers")) { Tour(Dt); return; }
 
+	// From here on somebody really plays, with the same waves as a player gets. With -OwnWaves the next one still waits for the last surfer.
+	static const bool bOwnWaves = FParse::Param(FCommandLine::Get(), TEXT("OwnWaves"));
+	FNonstop::bRobots = !bOwnWaves; FNonstop::bByHand = bOwnWaves;
 	if (GoalChest >= 0.) Headed.Add(GoalChest);
 	for (const FChest& B : Round->Loot()->Chests())
 	{
@@ -228,7 +233,7 @@ void ARoundTest::Tick(float Dt)
 	{
 		if (bShops) Shop();
 		// A breath between waves, as a player would take to look around and collect stars.
-		if (Round->Crowd()->Clock() - Round->News.WaveCleared > 6.0 && Clock > 2.f) Round->StartWave();
+		if (!FNonstop::Runs(*Round) && Round->Crowd()->Clock() - Round->News.WaveCleared > 6.0 && Clock > 2.f) Round->StartWave();
 	}
 	else if (bShops && Clock >= NextShop) { NextShop = Clock + 14.f - 6.f * Skill; Shop(); }
 	if (bPlays) Drive(Dt);
@@ -474,6 +479,9 @@ void ARoundTest::Decide()
 		Offer(Style.Chest * 3.f / (1.f + Eta / 8.f), FVector2f(B.At.X, B.At.Y), 0.f);
 		if (Top > Was) GoalChest = B.Born;
 	}
+	// Dustin brings all XP at once, so he is worth a trip like a chest.
+	if (const ASurprises* S = ASurprises::Of(Round); S && S->Dustin.IsWaiting())
+		if (const float Eta = FVector::Dist2D(S->Dustin.Where(), C) / 100.f / V; Eta < S->Dustin.SecondsLeft()) Offer((Style.Chest + Style.Xp) * 2.f / (1.f + Eta / 10.f), FVector2f(S->Dustin.Where().X, S->Dustin.Where().Y), 0.f);
 	for (int32 r = 0; r < Round->Map().Roads.Num(); ++r)
 	{
 		float Front = -1.f; for (const FSurfer& S : All) if (!S.bDead && S.Road == r) Front = FMath::Max(Front, S.Along);

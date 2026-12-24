@@ -1,4 +1,5 @@
 // Simple but believable players. They see what a player sees: crowds, chests, XP on the ground, tower bars and prices.
+import * as dustin from './dustin.mjs';
 import { Round, DT } from './game.mjs'; import * as roam from './roam.mjs';
 export const STYLES = {
   // towers: how many they end up with. chest / xp: how keen they are to drive to each. fight: how early they meet a crowd.
@@ -98,6 +99,7 @@ export class Brain {
     // Nearly wrecked and the drive-thru isn't ready: most players keep their distance until it is. New players notice less often.
     if (hurt && this.rand() < 0.4 + 0.6*g.skill()) { let far = -1; for (let i = 0; i < 6; i++) { const a = this.rand()*6.28, q = 30 + 45*this.rand(), p = {x: tank.x + Math.cos(a)*q, y: tank.y + Math.sin(a)*q}; let m = 1e9; for (const e of g.enemies) m = Math.min(m, d2(e, p)); if (m > far) { far = m; best = p; } } this.goal = best; return; }
     for (const p of g.chests) { const eta = Math.sqrt(d2(p, c))/v; if (t + eta < p.until) offer(st.chest * (p.boss ? 6 : 3) / (1 + eta/8), p); }
+    dustin.want(g, st, v, offer);
     // Crowds: the front group of each road
     let danger = g.roam && !g.roam.oldBrain ? this.crowds(g, offer, v, hurt) : 0;
     if (!g.roam || g.roam.oldBrain) for (let r = 0; r < g.map.roads.length; r++) {

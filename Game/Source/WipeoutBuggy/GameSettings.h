@@ -33,7 +33,7 @@ struct FSettingPage
 struct FLiveSettings
 {
 	float Shake = 1.f, Fov = 0.f, Dead = .16f, Hud = 1.f, Vibration = .7f, Music = 1.f, Effects = 1.f, Speed = 1.f;
-	bool bLevel = false, bCalm = false, bBoostToggle = false, bAutoGas = false, bSymbols = false, bCountdown = true, bFrames = false;
+	bool bLevel = false, bCalm = false, bBoostToggle = false, bAutoGas = false, bSymbols = false, bCountdown = true, bNonstop = true, bFrames = false;
 	FLinearColor Danger = Sign::Red;
 };
 

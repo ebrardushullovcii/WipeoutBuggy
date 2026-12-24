@@ -36,6 +36,7 @@ void ASurprises::NewRound()
 	Dice.Initialize(Round->Seed() * 19 + 7);
 	Chest.Reset(*Round, Dice);
 	Small.Reset(*Round, Dice);
+	Dustin.Reset(Dice);
 	Hats.Reset();
 }
 
@@ -44,6 +45,7 @@ void ASurprises::Advance(float Dt)
 	NewRound();
 	Chest.Advance(*Round, Dt);
 	Small.Advance(*Round, Dt);
+	Dustin.Advance(*Round, Dt);
 	Hats.Advance(*Round);
 }
 
@@ -52,6 +54,7 @@ void ASurprises::Draw(FPropArt& Art)
 	NewRound();
 	Chest.Draw(*Round, Art);
 	Small.Draw(*Round, Art);
+	Dustin.Draw(*Round, Art);
 	Hats.Draw(*Round, Art);
 }
 
@@ -88,6 +91,8 @@ const TCHAR* ASurprises::ArrowText(const ARoundGame* Game)
 	return S && S->Small.Points(At) ? TEXT("Your stars") : TEXT("Runs away");
 }
 
+void ASurprises::StarFaded(const ARoundGame* Game, const FVector& At, float Xp) { if (ASurprises* S = Of(Game)) { S->NewRound(); S->Dustin.Faded(At, Xp); } }
+
 bool ASurprises::IsQuietWave(const ARoundGame& Game)
 {
 	const FWaveInfo* Info = Game.WaveInfo();
@@ -100,7 +105,7 @@ bool ASurprises::IsQuietWave(const ARoundGame& Game)
 TSharedRef<FJsonObject> ASurprises::Picture(const ARoundGame& Game)
 {
 	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
-	if (ASurprises* S = Of(&Game)) { S->NewRound(); S->Chest.Save(*O); S->Small.Save(*O); S->Hats.Save(*O); }
+	if (ASurprises* S = Of(&Game)) { S->NewRound(); S->Chest.Save(*O); S->Small.Save(*O); S->Dustin.Save(*O); S->Hats.Save(*O); }
 	return O;
 }
 
@@ -110,5 +115,5 @@ void ASurprises::Load(const ARoundGame& Game, const TSharedPtr<FJsonObject>& Fro
 	if (!S) return;
 	S->NewRound();
 	// A round from an older version knows nothing of all this, and starts fresh.
-	if (From) { S->Chest.Load(*S->Round, *From); S->Small.Load(*From); S->Hats.Load(*From); }
+	if (From) { S->Chest.Load(*S->Round, *From); S->Small.Load(*From); S->Dustin.Load(*S->Round, *From); S->Hats.Load(*From); }
 }
