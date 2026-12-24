@@ -893,21 +893,21 @@ weapon_levels_SlipAndSlide_1_Radius,weapon_levels,SlipAndSlide_1,Radius,5,6.5,"T
 weapon_levels_FlamingoBlender_1_Damage,weapon_levels,FlamingoBlender_1,Damage,190,175,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_FlamingoBlender_1_Interval,weapon_levels,FlamingoBlender_1,Interval,0.35,0.23,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_FlamingoBlender_1_Reach,weapon_levels,FlamingoBlender_1,Reach,14,18.2,"The car should do almost half of the work, and finished weapons should feel it"
-towers_WaterCannon_BuildXp,towers,WaterCannon,BuildXp,65,10,About 30 towers by wave 15 instead of 9
-towers_Freezer_BuildXp,towers,Freezer,BuildXp,60,10,About 30 towers by wave 15 instead of 9
-towers_GiantFan_BuildXp,towers,GiantFan,BuildXp,60,10,About 30 towers by wave 15 instead of 9
-towers_LightningTower_BuildXp,towers,LightningTower,BuildXp,70,10,About 30 towers by wave 15 instead of 9
-towers_Decoy_BuildXp,towers,Decoy,BuildXp,60,10,About 30 towers by wave 15 instead of 9
-towers_Whirlpool_BuildXp,towers,Whirlpool,BuildXp,65,10,About 30 towers by wave 15 instead of 9
-towers_RampTower_BuildXp,towers,RampTower,BuildXp,65,10,About 30 towers by wave 15 instead of 9
-towers_Lighthouse_BuildXp,towers,Lighthouse,BuildXp,70,10,About 30 towers by wave 15 instead of 9
-towers_LifeguardPost_BuildXp,towers,LifeguardPost,BuildXp,65,10,About 30 towers by wave 15 instead of 9
-towers_MaxVolume_BuildXp,towers,MaxVolume,BuildXp,65,10,About 30 towers by wave 15 instead of 9
-towers_UrchinNursery_BuildXp,towers,UrchinNursery,BuildXp,60,10,About 30 towers by wave 15 instead of 9
-towers_HermitCrab_BuildXp,towers,HermitCrab,BuildXp,70,10,About 30 towers by wave 15 instead of 9
-towers_ShirtCannon_BuildXp,towers,ShirtCannon,BuildXp,65,10,About 30 towers by wave 15 instead of 9
-towers_Signpost_BuildXp,towers,Signpost,BuildXp,60,10,About 30 towers by wave 15 instead of 9
-towers_Bank_BuildXp,towers,Bank,BuildXp,65,10,About 30 towers by wave 15 instead of 9
+towers_WaterCannon_BuildXp,towers,WaterCannon,BuildXp,65,50,About 30 towers by wave 15 instead of 9
+towers_Freezer_BuildXp,towers,Freezer,BuildXp,60,45,About 30 towers by wave 15 instead of 9
+towers_GiantFan_BuildXp,towers,GiantFan,BuildXp,60,45,About 30 towers by wave 15 instead of 9
+towers_LightningTower_BuildXp,towers,LightningTower,BuildXp,70,55,About 30 towers by wave 15 instead of 9
+towers_Decoy_BuildXp,towers,Decoy,BuildXp,60,45,About 30 towers by wave 15 instead of 9
+towers_Whirlpool_BuildXp,towers,Whirlpool,BuildXp,65,50,About 30 towers by wave 15 instead of 9
+towers_RampTower_BuildXp,towers,RampTower,BuildXp,65,50,About 30 towers by wave 15 instead of 9
+towers_Lighthouse_BuildXp,towers,Lighthouse,BuildXp,70,55,About 30 towers by wave 15 instead of 9
+towers_LifeguardPost_BuildXp,towers,LifeguardPost,BuildXp,65,50,About 30 towers by wave 15 instead of 9
+towers_MaxVolume_BuildXp,towers,MaxVolume,BuildXp,65,50,About 30 towers by wave 15 instead of 9
+towers_UrchinNursery_BuildXp,towers,UrchinNursery,BuildXp,60,45,About 30 towers by wave 15 instead of 9
+towers_HermitCrab_BuildXp,towers,HermitCrab,BuildXp,70,55,About 30 towers by wave 15 instead of 9
+towers_ShirtCannon_BuildXp,towers,ShirtCannon,BuildXp,65,50,About 30 towers by wave 15 instead of 9
+towers_Signpost_BuildXp,towers,Signpost,BuildXp,60,45,About 30 towers by wave 15 instead of 9
+towers_Bank_BuildXp,towers,Bank,BuildXp,65,50,About 30 towers by wave 15 instead of 9
 merged_towers_SlushieMachine_Damage,merged_towers,SlushieMachine,Damage,5200,300,"Three times as many towers stand now, so each one does less"
 merged_towers_CarWash_Damage,merged_towers,CarWash,Damage,5200,300,"Three times as many towers stand now, so each one does less"
 merged_towers_EelOfFortune_Damage,merged_towers,EelOfFortune,Damage,3200,186,"Three times as many towers stand now, so each one does less"
