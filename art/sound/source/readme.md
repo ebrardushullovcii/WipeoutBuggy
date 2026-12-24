@@ -126,7 +126,7 @@ These numbers are proposals, tested in the demo mix but not in the game.
 ## Redwater, the second map
 
 - `music_redwater_1_groove` to `_5_boss` replace `music_battle_…` with exactly the same length, tempo, bars and rules. Only the name changes with the map.
-- `redwater_loop` replaces `beach_loop`.
+- `redwater_loop` replaces `beach_loop`. The later maps have `dam_loop`, `place_corn_loop`, `place_airport_loop`, `place_ski_loop` and `place_moon_loop`.
 - `music_build` and the ice cream truck's jingle work on both maps. They share the beat and most notes.
 - The shark rider and the kite captain are made from their moves in `data/boss_moves.csv`. Their models were not finished, so check the timing once they are in.
 

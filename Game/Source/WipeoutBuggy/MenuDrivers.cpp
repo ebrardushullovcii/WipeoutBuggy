@@ -86,7 +86,7 @@ void SMenuScreens::Meet(FPainter& P)
 		P.Layer = B.Layer;
 	}
 	if (In < .9f) return;
-	Button(P, "Take", EPlate::Mustard, { W - 960, H - 134 }, { 560, 100 }, TEXT("Take the wheel!"), 40, [this, Who] { Pick.Driver = Who; ShownDriver = FMath::Max(FChallenges::Everyone().Find(Who), 0); Me().Choose(Pick); Sound(TEXT("ui_click"), 3); Greeted(Who); }, &KeyTake);
+	Button(P, "Take", EPlate::Mustard, { W - 960, H - 134 }, { 560, 100 }, TEXT("Take the wheel!"), 40, [this, Who] { Pick.Driver = Who; ShownDriver = FMath::Max(FChallenges::Everyone().Find(Who), 0); Keep(); Sound(TEXT("ui_click"), 3); Greeted(Who); }, &KeyTake);
 	Button(P, "Later", EPlate::Navy, { W - 380, H - 134 }, { 320, 100 }, TEXT("Later"), 36, [this, Who] { Sound(TEXT("ui_back"), 2); Greeted(Who); }, &KeyLater);
 }
 

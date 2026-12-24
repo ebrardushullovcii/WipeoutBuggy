@@ -2,7 +2,7 @@
  "Airport": {
   "grid": "65299fc3a3ac570d6480fa0f9f69aa9b6c99afcbe7b4b253db0d508f420e73e3",
   "map": "art/map-airport/map-airport.blend",
-  "mapFile": "3b065e3fc0d7a0fb36376dbf29414d973d9761085c9d25727e3afb124402c025",
+  "mapFile": "3dc34b746b9e98f6345e186d91d3c8630214832d413aac8539a98998e59e0ed6",
   "steepOnPurpose": []
  },
  "Coast": {
@@ -21,9 +21,9 @@
   "steepOnPurpose": []
  },
  "Dam": {
-  "grid": "506e816b1300aeebbc3a39de374e747e6311b5b7c7e67048220e778f127cf150",
+  "grid": "7ab7447b08b891de920277f74f1d3248e4b590fc75e7117c02a26f8c671de974",
   "map": "art/map-dam/map-dam.blend",
-  "mapFile": "5aaa3a66e390ca59ff4da7d16cd151610147354898e0ee0213d652b325cda680",
+  "mapFile": "3f0e790edfc4737249fc2580f05ec695e2ad6d5a0f275c0e267894ff7e493769",
   "steepOnPurpose": []
  },
  "Moon": {
@@ -39,9 +39,9 @@
   "steepOnPurpose": []
  },
  "Ship": {
-  "grid": "7c93689fa8d6b2771d7088c5ca0cf543b103fc61531c165abd27c6c03cb15c7b",
+  "grid": "76dca3425b8361e74d688afb2d97723600b9be0599c88c6d71fead18176831c4",
   "map": "art/map-ship/map-ship.blend",
-  "mapFile": "aac0616c17dc6321b237eb155e188bfe2c9e293e4b2c0976150e758cb00785b3",
+  "mapFile": "86f6f12e913baf7ba0513d010ca1653b9f2e9c00b18b0664952d4dd96d3ae331",
   "steepOnPurpose": []
  },
  "Ski": {

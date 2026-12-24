@@ -28,7 +28,7 @@ class Leafy:
         me.color_attributes.active_color = a; me.color_attributes.render_color_index = 0; me.normals_split_custom_set_from_vertices([tuple(n) for n in s.n]); me.update(); me.use_fake_user = True; return me
 
 
-SOIL, STEM, LEAF, SUN, TIP, COB, SILK = '4a4a1e', '93972f', 'aeab35', 'e8bd3a', 'ffd95e', 'ffb21e', 'e8784a'
+SOIL, STEM, LEAF, SUN, TIP, COB, SILK = 'b08c30', 'd2b03e', 'dcb83f', 'edc343', 'ffd95e', 'ffb21e', 'e8784a'   # gold down to the foot, so near corn is as bright as the closed field far away
 H = 1.5
 
 
@@ -37,7 +37,7 @@ def stand(k, seed=1):
     q = Leafy(seed); r = q.r
     if k == 2:                                                               # twelve triangles: four sides and a top of two roofs along the rows
         a, b, h = 1.5, .5, H
-        low, mid, top = SOIL, mix(LEAF, SUN, .45), mix(SUN, TIP, .45); P = [(-a, -a), (a, -a), (a, a), (-a, a)]
+        low, mid, top = SOIL, mix(LEAF, SUN, .2), SUN; P = [(-a, -a), (a, -a), (a, a), (-a, a)]
         for i in range(4): (x, y), (u, v) = P[i], P[(i + 1) % 4]; q.face([(x, y, -.4), (u, v, -.4), (u, v, h * .72), (x, y, h * .72)], [low, low, mid, mid], [0, 0, .5, .5], .55, (0, 0, .5))
         for i in range(4): (x, y), (u, v) = P[i], P[(i + 1) % 4]; q.face([(x, y, h * .72), (u, v, h * .72), (0, 0, h * .97)], [mid, mid, top], [.5, .5, .8], .8, (0, 0, 0))
         return q
@@ -61,15 +61,22 @@ def stand(k, seed=1):
 
 
 def flat(k, seed=5):
-    """The same patch lying down: bright straw, all combed one way, a few cobs. It's what you see of a lane from far away, so it's pale."""
+    """The same patch lying down: bright straw, all combed one way, a few cobs. It's what you see of a lane from far away, so it's pale.
+    Its edge is ragged, reaches 15 to 45 cm over the 3 m of the patch and lies a little lower than the middle, so neighbours slide under each other and no square shows."""
     q = Leafy(seed); r = q.r; straw = ['f0d27c', 'e6c060', 'f7e19a', 'dcb04e']
-    if k: a = 1.5; q.face([(-a, -a, .07), (a, -a, .07), (a, a, .07), (-a, a, .07)], [straw[0], straw[1], straw[2], straw[0]], [0] * 4, 1.); return q
-    a = 1.5; q.face([(-a, -a, .035), (a, -a, .035), (a, a, .035), (-a, a, .035)], ['d8b45e', 'cfa651', 'e2c272', 'd8b45e'], [0] * 4, 1.)
+    n = 10 if k else 28; edge = []
+    for i in range(n):
+        t = (i + r.uniform(-.25, .25)) * tau / n; b = 1.5 / max(abs(cos(t)), abs(sin(t))); b = min(b, 1.85) + (.45 if i % 2 else .15) * r.uniform(.8, 1.); edge.append((b * cos(t), b * sin(t), .05 if k else .03))
+    for i in range(n): q.face([(0, 0, .09 if k else .07), edge[i], edge[(i + 1) % n]], [straw[0] if k else 'dcb964', *['ecca72' if k else 'd6b059'] * 2], [0] * 3, 1.)
+    if k: return q
     for i in range(18):                                                      # long stalks with their leaves, so a lane looks combed
-        x, y = -1.5 + (i % 3) * .85 + r.uniform(-.12, .12), -1.38 + (i // 3) * .54 + r.uniform(-.14, .14); t = r.uniform(-.16, .16); l = r.uniform(1.25, 1.6); w = r.uniform(.1, .17); c = straw[i % 4]; z = .05 + .01 * (i % 4); d, e = cos(t), sin(t)
+        x, y = -1.5 + (i % 3) * .85 + r.uniform(-.12, .12), -1.38 + (i // 3) * .54 + r.uniform(-.14, .14); t = r.uniform(-.16, .16); l = r.uniform(1.25, 1.6); w = r.uniform(.1, .17); c = straw[i % 4]; z = .075 + .01 * (i % 4); d, e = cos(t), sin(t)
         at = lambda u, v, h: (x + u * d - v * e, y + u * e + v * d, h); q.face([at(0, -.05, z), at(l * .6, -w, z + .025), at(l * .6, w, z + .025), at(0, .05, z)], [mix(c, 'a8803a', .5), c, c, mix(c, 'a8803a', .5)], [0] * 4, .93); q.face([at(l * .6, -w, z + .025), at(l, r.uniform(-.08, .08), z + .05), at(l * .6, w, z + .025)], [c, 'fbeab0', c], [0] * 3, .93)
     for i in range(3):
         x, y, t = r.uniform(-1.1, 1.1), r.uniform(-1.1, 1.1), r.uniform(0, tau); d, e = cos(t), sin(t); p = lambda u, v, z: (x + u * d - v * e, y + u * e + v * d, z); q.face([p(-.2, 0, .12), p(0, -.09, .14), p(.22, 0, .12), p(0, 0, .24)], [COB, COB, 'ffd75e', 'ffc233'], [0] * 4, .5); q.face([p(-.2, 0, .12), p(0, .09, .14), p(.22, 0, .12), p(0, 0, .24)], [COB, COB, 'ffd75e', 'ffc233'], [0] * 4, .5)
+    for i in range(12):                                                      # loose stalks over all four edges
+        t = i * tau / 12 + r.uniform(-.2, .2); x, y = 1.35 * cos(t), 1.35 * sin(t); e, l, w = r.uniform(-.5, .5) + (pi if x < 0 else 0), r.uniform(.6, .9), r.uniform(.05, .09); d, g = cos(e), sin(e); c = straw[i % 4]
+        q.face([(x - g * w, y + d * w, .075), (x + g * w, y - d * w, .075), (x + l * d, y + l * g, .06)], [c, c, 'fbeab0'], [0] * 3, .93)
     return q
 
 

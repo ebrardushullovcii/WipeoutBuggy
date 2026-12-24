@@ -1,5 +1,6 @@
 // The pages before a round: map, driver and car, towers, and the garage. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "BuildRules.h"
 #include "MapActors.h"
 #include "GameData.h"
 #include "Misc/PackageName.h"
@@ -42,7 +43,7 @@ namespace
 	/** A map by the name on its card. */
 	FString TitleOf(FName Map) { for (const FMapCard& M : Maps) if (M.Name == Map) return M.Title; return FGameData::Get().Table("maps").Get(Map).Text("DisplayName"); }
 	const FName Difficulties[] = { "Easy", "Medium", "Hard" };
-	const TCHAR* HowHardText[] = { TEXT("Fewer surfers. Good for a first try."), TEXT("The normal crowd. Start here."), TEXT("Bigger crowds that hit harder.") };
+	const TCHAR* HowHardText[] = { TEXT("Fewer surfers. Good for a first try."), TEXT("The normal crowd."), TEXT("Bigger crowds that hit harder.") };
 
 	struct FFace { FName Name; const TCHAR* Icon; const TCHAR* Who; };
 	const FFace Drivers[] = {
@@ -83,7 +84,7 @@ namespace
 	struct FTowerFace { FName Name; const TCHAR* Title; const TCHAR* Picture; const TCHAR* Role; };
 	const FTowerFace TowerFaces[] = {
 		{ "WaterCannon", TEXT("Water cannon"), TEXT("cannon-0"), TEXT("Pushes crowds back") }, { "Freezer", TEXT("Freezer"), TEXT("freezer-0"), TEXT("Slows and freezes surfers") },
-		{ "GiantFan", TEXT("Giant fan"), TEXT("gusto-0"), TEXT("Blows flyers down, lifts your car") }, { "LightningTower", TEXT("Lightning tower"), TEXT("livewire-0"), TEXT("Zaps groups, loves wet surfers") },
+		{ "GiantFan", TEXT("Giant fan"), TEXT("gusto-0"), TEXT("Drops flyers, lifts your car") }, { "LightningTower", TEXT("Lightning tower"), TEXT("livewire-0"), TEXT("Zaps groups, loves wet surfers") },
 		{ "Decoy", TEXT("Decoy"), TEXT("decoy-0"), TEXT("Throws a bag surfers fight over") }, { "Whirlpool", TEXT("Whirlpool"), TEXT("whirlpool-0"), TEXT("Pulls surfers together") }, { "RampTower", TEXT("Ramp tower"), TEXT("ramp-0"), TEXT("Her ramp makes you fly") },
 		{ "Lighthouse", TEXT("Lighthouse"), TEXT("lighthouse-0"), TEXT("Sets surfers on fire") }, { "LifeguardPost", TEXT("Lifeguard post"), TEXT("lifeguard-0"), TEXT("Blocks roads, repairs towers") },
 		{ "MaxVolume", TEXT("Max Volume"), TEXT("max-0"), TEXT("Makes other towers hit harder") }, { "UrchinNursery", TEXT("Auntie Ouch"), TEXT("ouch-0"), TEXT("Puts sleeping urchins in the sand") },
@@ -282,7 +283,9 @@ void SMenuScreens::Map(FPainter& P)
 		Q.Outlined({ 12, 12 }, { 216, 134 }, Hex(0x5D7387), 9, 3);
 		if (C.Small && HasPicture(C)) Q.Image(C.Small, { 12, 12 }, { 216, 134 }, bLocked ? FLinearColor(.35f, .37f, .42f) : FLinearColor::White);
 		if (bLocked) Lock(Q, { 120, 79 }, 66);
-		Fitted(Q, C.Title, { 120, 158 }, 212, EFont::Sign, 24, Ink, EAlign::Center);
+		FString Title = C.Title;
+		if (Measure(Title, Font(EFont::Sign, 24)).X > 212 * 1.4f) Title.Split(TEXT(" "), &Title, nullptr, ESearchCase::CaseSensitive, ESearchDir::FromEnd); // too long to read here, and the sign above has it whole
+		Fitted(Q, Title, { 120, 158 }, 212, EFont::Sign, 24, Ink, EAlign::Center);
 		P.Layer = Q.Layer;
 		Add(Id, At, Size, [this, i] { ShownMap = i; ShownRace = NAME_None; Next(); }, false, .78f); // the duck sits beside the words above the row
 	}
@@ -309,7 +312,8 @@ void SMenuScreens::Map(FPainter& P)
 		}
 	}
 
-	const float High = bOpen ? 500.f : 420.f;
+	const bool bSquares = !FBuildRules::bAnywhere; // towers can stand nearly anywhere, so the squares would say little
+	const float High = !bOpen ? 340.f : bSquares ? 500.f : 454.f;
 	const FVector2f At(W - 590 + ShakeOf("Info"), 128), In = At + FVector2f(34, 26);
 	P.Plate(EPlate::Rivets, At, { 560, High });
 	Fitted(P, M.Title, In, 492, EFont::Sign, 58, Mustard);
@@ -321,19 +325,19 @@ void SMenuScreens::Map(FPainter& P)
 		const auto Rows = [&M](FName Table) { int32 N = 0; for (const FDataRow& R : FGameData::Get().Table(Table).Rows) N += R.Name("Map") == M.Name; return N; };
 		const int32 Waves = FGameData::Get().Waves(ARoundGame::WaveList(M.Name), M.Name).Num(), Roads = Rows("map_roads"), Squares = Rows("map_sites");
 		const TPair<FString, FString> Facts[] = { { FString::FromInt(Waves), TEXT("waves") }, { FString::FromInt(Roads), TEXT("roads") }, { FString::FromInt(Squares), TEXT("build squares") } };
-		for (int32 i = 0; i < 3; ++i)
+		for (int32 i = 0; i < (bSquares ? 3 : 2); ++i)
 		{
 			const FVector2f F(In.X + (i % 2) * 254, Y + (i / 2) * 46);
 			const float FW = P.Text(Facts[i].Key, F, EFont::Black, 36);
 			P.Text(Facts[i].Value, F + FVector2f(FW + 9, 6), EFont::ExtraBold, 28);
 		}
-		Y += 112;
+		Y += bSquares ? 112 : 66;
 		StarRow(P, { In.X + 246, Y + 48 }, 56, Me().StarsOn(M.Name));
 		// What all the stars together open next.
 		{
 			const FDataRow* Next = Me().NextForStars();
 			const int32 Short = Next ? Next->Int("Amount") - Me().Stars() : 0;
-			const FString Text = FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars()) + (Next ? FString::Printf(TEXT("%d more: %s"), Short, *OpensText(FName(*Next->Cells[0]))) : FString(TEXT("That's all of them!")));
+			const FString Text = FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars()) + (Next ? FString::Printf(TEXT("%d more for %s"), Short, *OpensText(FName(*Next->Cells[0]), true)) : FString(TEXT("That's all of them!")));
 			const float TW = FMath::Min(Measure(Text, Font(EFont::ExtraBold, 26)).X, 470.f);
 			P.Plate(EPlate::Navy, { W - 90 - TW, At.Y + High + 22 }, { TW + 60, 66 });
 			Fitted(P, Text, { W - 60 - TW, At.Y + High + 37 }, 470, EFont::ExtraBold, 26, Mustard);
@@ -420,9 +424,9 @@ void SMenuScreens::HowHard(FPainter& P)
 		Q.Star({ 78, 618 }, 31, bWon ? Mustard : Hex(0x0E1B28, .75f));
 		Q.Text(Time > 0.f ? FString::Printf(TEXT("Won in %d:%02d"), FMath::RoundToInt(Time) / 60, FMath::RoundToInt(Time) % 60) : bWon ? FString(TEXT("Won")) : Best ? FString::Printf(TEXT("Your best: wave %d"), Best) : FString(TEXT("Not won yet")), { 126, 598 }, EFont::ExtraBold, 31, bWon ? Mustard : Cream);
 		P.Layer = Q.Layer;
-		Add(Id, At, Size, [this, i] { PickHard(i); Next(); });
+		Add(Id, At, Size, [this, i] { PickHard(i); Next(); }, false, .93f); // clear of the title
 	}
-	const FString Hint = P.bPad ? TEXT("picks one and goes on to driver and car") : TEXT("or a click picks one and goes on to driver and car");
+	const FString Hint = TEXT("Pick this one");
 	const FKeyName Go{ TEXT("Enter"), TEXT("A") };
 	const float KW = FPainter::KeyWidth(Go, P.bPad), TW = Measure(Hint, Font(EFont::ExtraBold, 28)).X, X = (W - KW - 16 - TW) * .5f;
 	P.Key(Go, { X, H - 92 }); P.Text(Hint, { X + KW + 16, H - 88 }, EFont::ExtraBold, 28, Cream, EAlign::Left, 4);
@@ -445,7 +449,8 @@ void SMenuScreens::Ride(FPainter& P)
 	P.Plate(EPlate::Navy, A, { 1164, 262 });
 	P.Text(TEXT("Driver"), A + FVector2f(24, 16), EFont::Sign, 38, Mustard);
 	const float DW = Measure(TEXT("Driver"), Font(EFont::Sign, 38)).X;
-	Fitted(P, FGameData::Get().Table("drivers").Get(Pick.Driver).Text("DisplayName") + TEXT(": ") + Small(Bonus(Pick.Driver)), A + FVector2f(42 + DW, 25), 1080 - DW, EFont::Bold, 28, Cream);
+	// The sign above already says it about whoever it shows.
+	if (bCarInfo || Drivers[ShownDriver].Name != Pick.Driver) Fitted(P, FGameData::Get().Table("drivers").Get(Pick.Driver).Text("DisplayName") + TEXT(": ") + Small(Bonus(Pick.Driver)), A + FVector2f(42 + DW, 25), 1080 - DW, EFont::Bold, 28, Cream);
 	for (int32 i = 0; i < 10; ++i)
 	{
 		const FFace& D = Drivers[i];
@@ -551,7 +556,7 @@ void SMenuScreens::Towers(FPainter& P)
 		P.Image(T.Picture, At + FVector2f(72 - S.X * K * .5f, 65 - S.Y * K * .5f), S * K, bUse ? FLinearColor::White : Shadow);
 		if (!bUse) Lock(P, At + FVector2f(72, 66), 56);
 		if (bUse) P.Wrapped(T.Title, At + FVector2f(10, 121), 124, EFont::ExtraBold, 24, Cream, 1.02f, EAlign::Center);
-		else { Fitted(P, T.Title, At + FVector2f(72, 119), 124, EFont::ExtraBold, 24, Cream, EAlign::Center); P.Text(*(UProfile::InGame("Tower", T.Name) ? FString::Printf(TEXT("%d stars"), UProfile::StarsForTower(T.Name)) : FString(TEXT("Soon"))), At + FVector2f(72, 144), EFont::ExtraBold, 24, Mustard, EAlign::Center); }
+		else { Fitted(P, T.Title, At + FVector2f(72, 119), 124, EFont::ExtraBold, 24, Cream, EAlign::Center); P.Text(*(UProfile::InGame("Tower", T.Name) ? FString::Printf(TEXT("%d %s"), UProfile::StarsForTower(T.Name), UProfile::StarsForTower(T.Name) == 1 ? TEXT("star") : TEXT("stars")) : FString(TEXT("Soon"))), At + FVector2f(72, 144), EFont::ExtraBold, 24, Mustard, EAlign::Center); }
 		if (bIn) P.Piece(TEXT("check"), At + FVector2f(106, -10), { 46, 46 });
 		Add(Id, { At.X - ShakeOf(Id), At.Y }, Size, [this, Id, bUse, Name = T.Name]
 		{
@@ -588,7 +593,7 @@ void SMenuScreens::BuyCar(int32 Which)
 	{
 		if (!Me().BuyCar(Cars[Which].Name)) { Shake("Info"); return; }
 		Pick.Car = Cars[Which].Name; ShownCar = Which; bCarInfo = true;
-		Me().Choose(Pick);
+		Keep();
 		Sound(TEXT("unlock_new")); Sound(TEXT("pick_car"), 10, Which % 10 + 1);
 		for (const float X : { .25f, .5f, .75f }) Confetti({ W * X, H * .35f }, 40);
 	};

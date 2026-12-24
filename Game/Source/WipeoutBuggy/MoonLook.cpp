@@ -4,6 +4,7 @@
 #include "EngineUtils.h"
 #include "MapActors.h"
 #include "MapTrick.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "TunePanel.h"
 
 namespace MoonLook
@@ -37,11 +38,32 @@ namespace MoonLook
 	}
 	static void Apply(const UWorld* W, const FGroup& G) { Each(W, G.Starts, [&G](UStaticMeshComponent& C) { C.SetVisibility(G.bShown); }); }
 
+	/** The edges the ground's material draws on top of its paint, Tools/shaders/moon_ground.hlsl. */
+	static bool bSharp = true;
+	static void Sharpen(UWorld* W)
+	{
+		if (!W) return;
+		// The ground is an actor of its own, not one of the instances above.
+		for (TActorIterator<AActor> It(W); It; ++It)
+			It->ForEachComponent<UStaticMeshComponent>(false, [](UStaticMeshComponent* C)
+			{
+				if (!C->GetStaticMesh() || C->GetStaticMesh()->GetName() != TEXT("Moon_ground")) return;
+				for (int32 i = 0; i < C->GetNumMaterials(); ++i)
+				{
+					UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(C->GetMaterial(i));
+					if (!M && bSharp) continue;  // that's what the import set
+					if (!M) M = C->CreateAndSetMaterialInstanceDynamic(i);
+					if (M) M->SetScalarParameterValue("Sharp", bSharp ? 1.f : 0.f);
+				}
+			});
+	}
+
 	static FTunePageMaker Page(TEXT("Moon: what you see"), 7, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
 		for (int32 i = 0; i < Groups().Num(); ++i)
 			P.Switch(Groups()[i].Name, Groups()[i].Key, [i] { return Groups()[i].bShown; }, [Me, i](bool b) { Groups()[i].bShown = b; Apply(Me->World(), Groups()[i]); }).Starts(1).EveryCar();
+		P.Switch(TEXT("Sharp edges in the painted ground"), "MoonSharp", [] { return bSharp; }, [Me](bool b) { bSharp = b; Sharpen(Me->World()); }).Starts(1).EveryCar();
 		// What was switched off last time stays off when the map opens again.
 		Panel.EveryFrame([Me](float)
 		{
@@ -50,6 +72,7 @@ namespace MoonLook
 			if (Last == W || !AMapTricks::IsOn(W, TEXT("Moon"))) return;
 			Last = W;
 			for (const FGroup& G : Groups()) if (!G.bShown) Apply(W, G);
+			if (!bSharp) Sharpen(W);
 		});
 	}, [](UWorld* W) { return AMapTricks::IsOn(W, TEXT("Moon")); });
 }

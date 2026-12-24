@@ -699,6 +699,59 @@ void AMenuTest::Fill()
 			{ TEXT("won_building"), 1.5f, [this] { Me().SetStars(0); Menu->LeaveRound(); Menu->StartRound(); Then([this] { Round->SetBuilding(true); }); Then([this] { Menu->SkipToEndless(); }); }, [this] { return Round->IsEndless() && !Round->IsBuilding() && Me().HasWon("Coast", "Easy"); }, false } };
 		return;
 	}
+	if (Name == TEXT("first"))
+	{
+		// Pictures of what somebody new gets to see, with waves that come by themselves. It only presses the keys the signs ask for.
+		FNonstop::bByHand = false;
+		const auto Wait = [] { return TFunction<void()>([] {}); };
+		Stops = {
+			{ TEXT("title"), 3.f, [this] { Me().StartFresh(); Menu->Open(EMenu::Title); }, Is(EMenu::Title) },
+			{ TEXT("map"), 1.5f, Keys({ EKeys::Enter }), Is(EMenu::Map) },
+			{ TEXT("how_hard"), 1.2f, Keys({ EKeys::Enter }), Is(EMenu::Hard) },
+			{ TEXT("ride"), 1.2f, Keys({ EKeys::Enter }), Is(EMenu::Ride) },
+			{ TEXT("towers"), 1.2f, Keys({ EKeys::Enter }), Is(EMenu::Towers) },
+			{ TEXT("start"), .8f, Keys({ EKeys::Enter }), [this] { return !Menu->IsOpen() && Round->HasSetup(); } },
+			{ TEXT("start_3s"), 2.2f, Wait(), {} },
+			{ TEXT("start_8s"), 5.f, Wait(), {} },
+			{ TEXT("build"), 1.8f, Keys({ EKeys::B }), [this] { return Round->IsBuilding(); } },
+			{ TEXT("build_square"), 1.2f, Keys({ EKeys::Enter }), [this] { return Round->IsBuilding(); } },
+			{ TEXT("build_done"), 1.2f, Keys({ EKeys::Enter }), [this] { return Round->AllTowers().Num() == 1; } },
+			{ TEXT("build_left"), 1.5f, Keys({ EKeys::B }), [this] { return !Round->IsBuilding(); } },
+			{ TEXT("first_wave"), 90.f, Wait(), [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, true, true } };
+		for (int32 i = 1; i <= 10; ++i) Stops.Add({ FString::Printf(TEXT("drive_%02ds"), i * 6), 6.f, [this] { bDrive = true; }, {} });
+		Stops.Append({
+			{ TEXT("chest"), 1.8f, [this] { bDrive = false; Round->Loot()->Open(); }, [this] { return Round->IsPicking(); } },
+			{ TEXT("chest_taken"), 2.6f, Keys({ EKeys::Enter }), [this] { return !Round->IsPicking(); } },
+			{ TEXT("wave_over"), 2.f, [this] { Round->SkipQueue(); Round->Crowd()->Clear(); }, {} },
+			{ TEXT("wave_over_6s"), 4.f, Wait(), {} },
+			{ TEXT("upgrade"), 1.8f, [this] { Round->Xp = 400; Press(EKeys::B); }, [this] { return Round->IsBuilding(); } },
+			{ TEXT("upgrade_tower"), 1.2f, Keys({ EKeys::Enter }), {} },
+			{ TEXT("upgrade_paid"), 1.2f, Keys({ EKeys::Enter }), {} },
+			{ TEXT("upgrade_left"), 1.2f, [this] { Then([this] { Round->SetBuilding(false); }); }, [this] { return !Round->IsBuilding(); } },
+			{ TEXT("keys"), 1.f, Keys({ EKeys::H }), {} },
+			{ TEXT("pause"), 1.f, Keys({ EKeys::H, EKeys::Escape }), [this] { return Menu->Current() == EMenu::Pause; } },
+			{ TEXT("boss"), 8.f, [this] { Press(EKeys::Escape); Then([this] { for (const FWaveInfo& W : Round->AllWaves()) if (W.Groups.ContainsByPredicate([](const FWaveGroup& G) { return FGameData::Get().Enemy(G.Enemy).bBoss; })) { Round->SkipTo(W.Number); break; } Round->StartWave(); bDrive = true; }); }, {} },
+			{ TEXT("boss_later"), 12.f, Wait(), {} },
+			{ TEXT("lost"), 2.5f, [this] { bDrive = false; Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Round->IsOver(); } },
+			{ TEXT("result"), 4.f, Wait(), Is(EMenu::Result) },
+			{ TEXT("garage"), 1.5f, Keys({ EKeys::Three }), Is(EMenu::Garage) },
+			{ TEXT("garage_bought"), 1.2f, Keys({ EKeys::Enter }), Is(EMenu::Garage) },
+			{ TEXT("won"), 5.f, [this, Finish] { Then([this] { Menu->Open(EMenu::Towers); Menu->StartRound(); }); Then(Finish(true)); Then([this] { Round->Crowd()->Clear(); }); }, [this] { return Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet; } },
+			{ TEXT("won_result"), 4.f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); }, Is(EMenu::Result) },
+			{ TEXT("title_again"), 1.2f, [this] { Menu->Open(EMenu::Title); }, Is(EMenu::Title) } });
+		// Every map and the race behind it, first as somebody who has only won the coast, then with all of them open
+		for (int32 Turn = 0; Turn < 2; ++Turn)
+			for (int32 i = 0, All = FGameData::Get().Table("maps").Rows.Num(); i < All; ++i)
+				for (const bool bRace : { false, true })
+					Stops.Add({ FString::Printf(TEXT("%s_%d%s"), Turn ? TEXT("open") : TEXT("shut"), i, bRace ? TEXT("_race") : TEXT("")), .9f, [this, Turn, i, bRace]
+					{
+						UProfile::bAllRaces = Turn > 0;
+						if (i == 0 && !bRace) { if (Turn) Me().SetPoints(100000); Menu->Open(EMenu::Map); for (int32 k = 0; k < 12; ++k) Press(EKeys::Left); }
+						else if (bRace) Press(EKeys::Down);
+						else { Press(EKeys::Up); Press(EKeys::Right); }
+					}, {} });
+		return;
+	}
 	if (Name == TEXT("races"))
 	{
 		const auto Up = [this](FName Race) { return Menu->Current() == EMenu::Map && Menu->ShownRace == Race; };
@@ -944,7 +997,7 @@ void AMenuTest::Fill()
 		{ TEXT("title_credits"), .8f, [this] { Press(EKeys::Escape); Point("Credits"); Press(EKeys::Enter); }, [this] { return Menu->bCredits && !Menu->bAsking; } },
 		{ TEXT("map"), 1.4f, [this] { Press(EKeys::Escape); Point("Play"); Press(EKeys::Enter); }, Is(EMenu::Map) },
 		{ TEXT("map_locked"), .6f, Keys({ Right }), [this] { return Menu->ShownMap == 1; } },
-		{ TEXT("how_hard"), .8f, Keys({ Left, Enter }), [this] { return Menu->Current() == EMenu::Hard && Menu->Spots.Is("Hard1"); } },
+		{ TEXT("how_hard"), .8f, Keys({ Left, Enter }), [this] { return Menu->Current() == EMenu::Hard && Menu->Spots.Is("Hard0"); } }, // easy, for somebody new
 		// Left and right walk through the three and stop at the ends, up and down do nothing, Esc goes back.
 		{ TEXT("hard_easy"), .5f, Keys({ Left, Left, EKeys::Up, Down }), [this] { return Menu->Spots.Is("Hard0") && Menu->Pick.Difficulty == "Easy"; }, false },
 		{ TEXT("hard_hard"), .6f, Keys({ Right, Right, Right, Right }), [this] { return Menu->Spots.Is("Hard2") && Menu->Pick.Difficulty == "Hard"; } },
@@ -1044,7 +1097,10 @@ void AMenuTest::Tick(float)
 {
 	// A film has a clock of its own, so it plays at the right speed however long a frame took.
 	if (Tape.IsOn()) { if (Menu) Tape.Frame(GetWorld()); Film += FApp::GetDeltaTime(); Sign::FilmTime = Film; Drive(); }
-	const double Now = Tape.IsOn() ? Film : FPlatformTime::Seconds();
+	// So do the pictures for somebody new, because a picture can take longer than a sign stays.
+	const bool bWalk = Name == TEXT("first") && !Tape.IsOn();
+	if (bWalk) { Film = Film > 0. ? Film + FApp::GetDeltaTime() : FSlateApplication::Get().GetCurrentTime(); Sign::FilmTime = Film; if (Menu) Drive(); }
+	const double Now = Tape.IsOn() || bWalk ? Film : FPlatformTime::Seconds();
 	if (!Menu)
 	{
 		Player = Cast<ARoundController>(GetWorld()->GetFirstPlayerController());

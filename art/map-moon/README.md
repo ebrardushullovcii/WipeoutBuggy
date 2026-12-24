@@ -86,7 +86,7 @@ OUT=renders blender -b moon-look.blend --python-exit-code 1 -P look/photo.py
 | **Weak: flips** | You hold the gas nearly all the time, and in the game that starts a flip after 1.5 s in the air. With flights this long, 22% of all landings go wrong. Starting after 4 s on this map brings that down to 7 to 10%, the same as on the other maps |
 | **Weak: boost in the air** | Whoever never lets go of boost lands more than 60 degrees over 23% of the time. The car rights itself, but it looks clumsy |
 | **Weak: the car's share of the fight** | You're in the air 42 to 62% of the time, and up there you can't ram anybody. In simulated rounds the car alone wins less often than at the dam, towers more often |
-| **Weak: edges of the colours** | The colours sit on the ground's corners, about a metre apart. Close up, the rim of an eye or a tooth has soft steps |
+| **Edges of the colours** | The colours sit on the ground's corners, a metre apart, so an edge between them fades over a metre. The game's material draws the hard ones sharp on top: eyes, brows, grin, teeth, holes, roads and the ski jump. `Game/Tools/shaders/moon_ground.hlsl` has their colours and sizes a second time, so change them in both. The pictures here are from Blender and show the soft ones |
 | **Unknown until someone drives it** | Whether 0.4 feels floaty or slow, whether the camera follows long flights well, and whether the other side at the edge is fun or confusing |
 
 ## Places

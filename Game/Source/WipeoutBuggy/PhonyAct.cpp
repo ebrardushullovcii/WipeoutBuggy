@@ -1057,8 +1057,8 @@ private:
 
 	void AdvanceBag(float Dt, bool bFighting)
 	{
-		// Wait until his current bag on the map is gone.
-		if (FHandbags::HasActiveBag(R, &T))
+		// Wait until his current bag on the map is gone. The throw itself still ends.
+		if (BagPhase != EBagPhase::Throwing && FHandbags::HasActiveBag(R, &T))
 		{
 			BagCooldown = EffectiveBagEvery() / T.Rate;
 			return;

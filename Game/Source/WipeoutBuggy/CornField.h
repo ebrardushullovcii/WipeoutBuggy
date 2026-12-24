@@ -1,10 +1,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "CornLanes.h"
 
 class AActor;
-class UInstancedStaticMeshComponent;
 
 /**
  * Corn that stands or lies flat, in patches of 3 x 3 m: which patches there are, the plants you see, and what lies flat. The corn field and the race Short Cut both use it.
@@ -19,8 +19,8 @@ public:
 
 	/** Puts up the plants, as parts of this actor, which has to keep them (a UPROPERTY). Ground gives the height at a place, in cm. */
 	TArray<UInstancedStaticMeshComponent*> Plant(AActor& Home, TFunction<float(const FVector2f&)> InGround);
-	/** Once a frame: lays down and stands up what changed, and picks how much detail each block gets from here. */
-	void Show(const FVector& Eye);
+	/** Once a frame: lays down and stands up what changed. How much detail each patch gets is up to the graphics card. */
+	void Show();
 
 	/** Flattens the way from one place to another, Half cm to each side, for Lanes.Waves waves. */
 	void Drive(const FVector2f& From, const FVector2f& To, float Half);
@@ -53,11 +53,17 @@ public:
 	bool bLook = true;
 
 private:
-	struct FBlock { UInstancedStaticMeshComponent* Mesh = nullptr; UInstancedStaticMeshComponent* Straw = nullptr; TArray<int32> Cells; TArray<uint8> Flat; FVector2f Middle = FVector2f::ZeroVector; int32 Detail = 0; };
+	/** One mesh of the whole field: the plants or the combed straw, at one of their levels of detail. Each patch is in all levels and Unreal draws the one for its distance, so the whole field takes five draws and driving through it only touches the patches that fall. */
+	struct FLevel { UInstancedStaticMeshComponent* Mesh = nullptr; TArray<FPrimitiveInstanceId> Ids; int32 Detail = 0; bool bStraw = false; };
 	FTransform Patch(int32 Cell, bool bFlat, bool bAsStraw) const;
+	/** From where to where each level is drawn. */
+	void Reach();
 
-	TArray<FBlock> Blocks;
+	TArray<FLevel> Levels;
+	/** The patches where corn grows, whether each is drawn flat (2 while it isn't drawn yet), and the ones that changed. */
+	TArray<int32> Cells, Changed;
+	TArray<uint8> Flat;
 	TFunction<float(const FVector2f&)> Ground;
-	float Tall = 1.f, Foot = 0.f, ShownHeight = -1.f;
-	bool bPlain = false, bShownStraw = true;
+	float Tall = 1.f, Foot = 0.f, ShownHeight = -1.f, ShownWhole = -1.f, ShownSimple = -1.f, ShownQuality = -1.f;
+	bool bPlain = false, bHasStraw = false, bShownStraw = true;
 };

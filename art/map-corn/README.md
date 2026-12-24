@@ -118,7 +118,7 @@ Counted through the owner's camera at 3,000 moments of simulated rounds, without
 | ![Corn that gets simpler with distance](renders/2-in-the-corn.jpg) | ![Every plant drawn](renders/2-every-plant.jpg) |
 
 1. **Plants only near the camera.** `Corn_LOD0` has 18 plants and 360 triangles, up to 35 m. `Corn_LOD1` has six fat spikes and 72 triangles, up to 110 m. `Corn_LOD2` is one block with 12.
-2. **One mesh with these three as its levels,** drawn as hierarchical instances like the island's plants. The game's plant import already makes that mesh from [plants/corn.blend](plants). It switches at about 19 and 48 m, though. For 35 and 110 m the screen sizes have to be 0.12 and 0.037.
+2. **One component per level for the whole field,** five with the combed straw. Every patch is in all levels, and the graphics card draws the one for its distance, so nothing has to be built again while you drive. `CornField.cpp` does it.
 3. **No shadows from single plants.** The ground under the corn is painted darker instead. If the edge of the field looks too light, only the blocks cast one.
 4. **Flatten with one number per instance** that the material uses to lay the plants down. Nothing gets added or removed. A car flattens about 11 patches a second.
 5. **Wind only near the camera,** in the material. The game already does that for plants, up to 110 m.

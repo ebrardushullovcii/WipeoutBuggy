@@ -11,6 +11,8 @@
   "cannon": { "target": [141, 24, 9.7], "seconds": 6, "muzzle": [-7.62, 0, 8.7] },
   "camera_sees_through": "Mining_house|Roof_wedge|Roof_bridge|The_Drip|Harbour_lock|Water_mine_portal",
   "desert": { "ripples": 1.0, "cracks": 1.0, "layers": 1.0 },
+  "no_shadow_note": "Flat things that lie on the ground. Their shadow would be hidden under them. It takes effect with the next import of the map.",
+  "no_shadow": "^Berth|^Foundation",
   "look": {
     "sun": 6.6,
     "sun_color": [1.0, 0.76, 0.50],

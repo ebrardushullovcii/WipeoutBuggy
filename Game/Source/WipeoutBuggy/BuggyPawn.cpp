@@ -9,6 +9,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "DrainFlood.h"
 #include "DriveHud.h"
 #include "EngineSound.h"
 #include "EngineUtils.h"
@@ -924,7 +925,8 @@ void ABuggyPawn::MakeEffects(float Dt)
 	{
 		const FBuggyWheelState& W = State.Wheels[2 + (FMath::RandBool() ? 1 : 0)];
 		if (!W.bGrounded || FWheelStrips::Covers(this, W.Ground)) continue;
-		const bool bWet = W.Ground == EBuggyGround::Water;
+		const EBuggyGround Under = FDrainFlood::Wets(this) ? EBuggyGround::Water : W.Ground; // the flood in "Down the Drain" lies on a dirt road
+		const bool bWet = Under == EBuggyGround::Water;
 		const bool bClod = W.Ground == EBuggyGround::Mud || (W.Ground == EBuggyGround::Grass && FMath::FRand() < 0.75f);
 		FPuff P;
 		P.Pos = W.Contact + FMath::VRand() * 14.f + FVector(0, 0, 8);
@@ -935,7 +937,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 		P.Life = FMath::FRandRange(0.35f, 0.85f);
 		P.Gravity = bWet || bClod ? 980.f : -50.f;
 		P.Drag = bWet || bClod ? 0.4f : 2.4f;
-		P.Color = (bWet ? GroundColor(W.Ground) : SnowLook::Dust(GetWorld(), GroundColor(W.Ground))) * FMath::FRandRange(0.85f, 1.2f);
+		P.Color = (bWet ? GroundColor(Under) : SnowLook::Dust(GetWorld(), GroundColor(Under))) * FMath::FRandRange(0.85f, 1.2f);
 		P.Glow = bWet ? 0.25f : 0.05f;
 		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);

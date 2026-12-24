@@ -60,9 +60,11 @@ By hand stand only: 12 signs, 6 mailboxes and the farms outside. Signs look for 
 | Triangles per patch, before | 360 | 72 | 12 |
 | **Now** | **324** | **72** | **12** |
 | Flat patch, before | 360 | 72 | 12 |
-| **Now, combed straw** | **68** | **2** | **2** |
+| **Now, combed straw** | **106** | **10** | **10** |
 
 Plants are cut from leaves that aren't see-through, so nothing is drawn twice. Straw is brighter than standing corn, which helps to see lanes, the layout's known weakness.
+
+All three levels of standing corn have the same gold, so no line shows where one takes over from the next. Straw has ragged edges that slide under the neighbour's, and it's only turned by half turns, so no squares show.
 
 ## Light enough?
 

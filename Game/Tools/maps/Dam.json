@@ -7,6 +7,8 @@
   "water_level_m": 20,
   "geyser_launch_mps": [-10.0, -41.75, 39.589],
   "camera_sees_through": "Lake_house|Roof_wedge|Roof_bridge|Dam_bridge",
+  "no_shadow_note": "Flat things that lie on the ground or stick to a wall. Their shadow would be hidden under them.",
+  "no_shadow": "^Lake_weed|^Mussel_bed|_mussels$|_paint$|^Berth|^Foundation|_landing|cobbles$",
   "look": {
     "sun": 6.0,
     "sun_color": [1.0, 0.86, 0.62],

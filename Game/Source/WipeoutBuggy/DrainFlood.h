@@ -20,6 +20,12 @@ public:
 	static double Strength, ForTheLast, Limit, Lead;
 	static bool bFloats;
 
+	/** How the water looks, in percent: how fast it runs, how white and how rough it is, and how fast the drain's toys go round. */
+	static double Speed, Whites, Ripple, Spin;
+	static bool bSpray;
+	/** Whether this car drives on the flood, so its wheels throw up water instead of dust. */
+	static bool Wets(const AActor* Car);
+
 	/** Once a frame. */
 	static void Tick(UWorld* World, float Dt);
 	/** The finish floats off now, or goes back to where it was moored. */
@@ -37,4 +43,11 @@ private:
 	static FTransform Home;
 	static double Moored, At, Shown;
 	static bool bLoose;
+
+	/** Something that circles in the drain: the ferry, the piano, the boots. Its height comes from the funnel under it, looked up once. */
+	struct FToy { TWeakObjectPtr<AStaticMeshActor> Actor; FTransform Home; double Radius = 0, Angle = 0; TArray<float> High, Slope; };
+	static TArray<FToy> Toys;
+	static double Turned;
+	static void MoveToys(const ARaceTrack& Track, float Dt);
+	static void LookAt(UWorld* World);
 };
