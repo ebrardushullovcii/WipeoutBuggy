@@ -13,6 +13,7 @@
 #include "Engine/SkyLight.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "FightBeat.h"
 #include "FxField.h"
 #include "FxStrips.h"
 #include "GameFramework/PlayerController.h"
@@ -464,6 +465,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
 			FInstancePool::bFastBounds = bOn;
+			FFightBeat::PerSecond = bOn ? 60.f : 0.f;
 			FCrowdFast::bEnabled = bOn;
 			FCalmView::bFast = bOn;
 			USoundBoard::bFast = bOn;
@@ -490,6 +492,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
 			FInstancePool::bFastBounds = bOn;
+			FFightBeat::PerSecond = bOn ? 60.f : 0.f;
 			FCrowdFast::bEnabled = bOn;
 			FCalmView::bFast = bOn;
 			USoundBoard::bFast = bOn;
@@ -571,6 +574,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
 		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },
 		[](float V) { FInstancePool::bFastBounds = V > 0.5f; });
+
+	AddOpt("FightBeat", TEXT("OPT: Surfers & towers think 60 Hz, gliding in between"),
+		{ { TEXT("60 Hz, gliding"), 60.f }, { TEXT("Every picture, as before"), 0.f }, { TEXT("120 Hz, gliding"), 120.f }, { TEXT("30 Hz, gliding"), 30.f } },
+		[](float V) { FFightBeat::PerSecond = V; });
 
 	AddOpt("CrowdFast", TEXT("OPT: Parallel surfer separation, walk and draw"),
 		{ { TEXT("Parallel"), 1.f }, { TEXT("Single-threaded, as before"), 0.f } },

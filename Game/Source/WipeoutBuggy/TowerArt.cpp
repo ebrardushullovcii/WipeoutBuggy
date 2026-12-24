@@ -58,8 +58,8 @@ ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool
 			InOutWasCulled = true;
 			return ETowerStep::Skip;
 		}
-		// Close off-screen towers can still cast shadows into view, so step them on the shared low-rate frame.
-		if ((Frame % 6) != 0)
+		// Close off-screen towers can still cast shadows into view, so step them on the shared low-rate time tick (10 Hz).
+		if (!bFarTick)
 		{
 			InOutWasCulled = true;
 			return ETowerStep::Skip;
@@ -76,8 +76,8 @@ ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool
 	}
 
 	if (OutDistCm <= 7500.0) return ETowerStep::StepNear;
-	if (OutDistCm <= 15000.0) return (Frame % 3) == 0 ? ETowerStep::StepSync : ETowerStep::Skip;
-	return (Frame % 6) == 0 ? ETowerStep::StepSync : ETowerStep::Skip;
+	if (OutDistCm <= 15000.0) return bMidTick ? ETowerStep::StepSync : ETowerStep::Skip;
+	return bFarTick ? ETowerStep::StepSync : ETowerStep::Skip;
 }
 
 void FTowerArt::Setup(AActor* InOwner)

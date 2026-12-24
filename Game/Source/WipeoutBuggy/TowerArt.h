@@ -29,6 +29,9 @@ struct FTowerView
 	double TanHalfV = 0.95;
 	uint64 Frame = 0;
 	bool bHasCam = false;
+	/** Synchronized time-based cadence ticks (20 Hz mid / 10 Hz far) so throttled towers don't stutter at high FPS or beat against FightBeat. */
+	bool bMidTick = true;
+	bool bFarTick = true;
 
 	/** Evaluates distance, frustum visibility and synchronized update cadence for a tower. */
 	ETowerStep Evaluate(const FVector& InCenter, double InRadiusCm, bool bAllowThrottle, bool bForceUpdate, bool& InOutWasCulled, double& OutDistCm) const;

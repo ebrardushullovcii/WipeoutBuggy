@@ -5,26 +5,30 @@
 
 class UPooledMeshComponent;
 
+/** Surfers and towers don't think in every picture, see FightBeat.h. What they add to a pool while they think stays until they think again, and glides on the way it went. */
+struct FPoolThinks
+{
+	uint32 Count = 1;
+	bool bNow = false, bShown = false;
+	/** Seconds of that step, since it, and since it in the picture before. */
+	float Long = 0.f, Since = 0.f, Before = 0.f;
+};
+
 /** Fills an instanced mesh from scratch every frame. Slots are kept and hidden rather than removed, which is far cheaper. */
 struct FInstancePool
 {
 	UInstancedStaticMeshComponent* Mesh = nullptr;
 
-	void Begin()
-	{
-		Now.Reset();
-		Data.Reset();
-		MinP = FVector(BIG_NUMBER);
-		MaxP = FVector(-BIG_NUMBER);
-		MaxScale = 0.0;
-	}
+	void Begin();
 	/** Before is where the same thing was last frame, so fast movers blur and sharpen correctly. */
 	void Add(const FTransform& At, const FTransform& Was, TConstArrayView<float> Custom = {});
 	void Add(const FTransform& At, TConstArrayView<float> Custom = {});
 	void End();
-	int32 Num() const { return Now.Num(); }
+	int32 Num() const { return Now.Num() + (KeptIn == Thinks.Count ? Kept.Num() : 0); }
 	/** True when empty and already settled into its desired visibility state so sparse lists can skip polling it. */
 	bool IsDormant() const;
+
+	static inline FPoolThinks Thinks;
 
 	/**
 	 * Unreal sends moved instances to the graphics card by itself. Asking it to mark the drawing data as changed on top throws the whole
@@ -48,14 +52,16 @@ private:
 		if (BigScale > MaxScale) MaxScale = BigScale;
 	}
 
-	TArray<FTransform> Now, Before, LastNow, LastBefore;
-	TArray<float> Data, LastData;
+	TArray<FTransform> Now, Before, LastNow, LastBefore, Kept, KeptWas;
+	TArray<float> Data, LastData, KeptData;
 	FVector MinP = FVector(BIG_NUMBER), MaxP = FVector(-BIG_NUMBER);
 	double MaxScale = 0.0;
 	UInstancedStaticMeshComponent* CachedMesh = nullptr;
 	UPooledMeshComponent* CachedPooled = nullptr;
+	uint32 KeptIn = 0;
 	int32 Shown = 0;
 	int32 IdleFrames = 30;
+	bool bEnded = true;
 	bool bTrackPrev = true;
 	bool bHasLast = false;
 };

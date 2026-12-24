@@ -7,6 +7,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MapTrick.h"
 #include "MovingWater.h"
+#include "RoundGame.h"
 #include "SmallSurprises.h"
 #include "SpeedSwitches.h"
 #include "ViewCull.h"
@@ -81,6 +82,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 	}
 	const bool bHasMapTrick = FMapTrick::Get() != nullptr;
 	const bool bHasSpecial = Crowd.Special.HasJobs();
+	const FFightBeat* BeatPtr = Crowd.Round ? &Crowd.Round->Beat : nullptr;
 	static const FName ChainSurferName("ChainSurfer");
 
 	ParallelFor(Count, [&](int32 Idx)
@@ -311,6 +313,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 			if (S.Pos.Z - FloorZ > 130.f) return;
 
 			S.Was = S.Pos; S.WasYaw = S.Yaw;
+			if (BeatPtr) BeatPtr->Moves(S, Dt);
 			S.MoodTime += Dt;
 			S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
 			S.Gate = NewGate; S.StuckTime = NewStuckTime; S.StuckAt = NewStuckAt; S.EscapeUntil = NewEscapeUntil;
@@ -371,6 +374,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 		const float FloorZ = FMath::Max(FMath::BiLerp(H00, H10, H01, H11, GX - GI, GY - GJ), SwimZVal);
 
 		S.Was = S.Pos; S.WasYaw = S.Yaw;
+		if (BeatPtr) BeatPtr->Moves(S, Dt);
 		S.MoodTime += Dt;
 		S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
 		S.Along = NewAlong; S.Off = NewOff;

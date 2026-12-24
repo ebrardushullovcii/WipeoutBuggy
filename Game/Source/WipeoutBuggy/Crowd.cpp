@@ -538,7 +538,6 @@ void ACrowd::Advance(float Dt)
 	if (FSpeedLab::bNoSurferWalk) return;
 	const double Began = FPlatformTime::Seconds();
 	ON_SCOPE_EXIT { MoveMs += (FPlatformTime::Seconds() - Began) * 1000.0; };
-	Now += Dt;
 	for (TPair<FName, float>& H : Hums) H.Value = 0.f; // silent instead of gone, or nobody would tell the hum to stop
 	for (int32 i = Births.Num() - 1; i >= 0; --i)
 	{
@@ -588,6 +587,7 @@ void ACrowd::Advance(float Dt)
 			if (!SerialScratch[i]) continue;
 			FSurfer& S = Surfers[i];
 			S.Was = S.Pos; S.WasYaw = S.Yaw;
+			Round->Beat.Moves(S, Dt);
 			S.MoodTime += Dt;
 			S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
 			if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
@@ -601,6 +601,7 @@ void ACrowd::Advance(float Dt)
 		{
 			FSurfer& S = Surfers[i];
 			S.Was = S.Pos; S.WasYaw = S.Yaw;
+			Round->Beat.Moves(S, Dt);
 			S.MoodTime += Dt;
 			S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
 			if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });

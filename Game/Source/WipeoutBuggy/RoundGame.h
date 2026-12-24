@@ -158,6 +158,8 @@ public:
 	void StartWave();
 	/** Counts down to the next wave when they start by themselves. */
 	FNonstop Nonstop;
+	/** When surfers and towers think, and how they glide in between. */
+	FFightBeat Beat;
 	void SetBuilding(bool bOn);
 	/** The pause menu. */
 	void SetPaused(bool bOn);
@@ -378,6 +380,8 @@ private:
 	UPROPERTY() TArray<TObjectPtr<ATowerActor>> Towers;
 	TSharedPtr<FTowerArt> TowerArt;
 	FTowerView CachedTowerView;
+	double TowerClock = 0.0;
+	int64 LastTowerMidTick = -1, LastTowerFarTick = -1;
 	TArray<TWeakObjectPtr<ABirds>> CachedBirds;
 	TArray<TWeakObjectPtr<AWildlife>> CachedWildlife;
 	bool bAmbientCached = false;

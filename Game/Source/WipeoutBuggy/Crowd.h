@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "CrowdFast.h"
 #include "CrowdLookups.h"
+#include "FightBeat.h"
 #include "FreshBosses.h"
 #include "GameData.h"
 #include "GameFramework/Actor.h"
@@ -232,6 +233,8 @@ struct FSurfer
 	/** How much harder hits land while it is pulled down. */
 	float DownTaken = 1.f;
 	FBossState Boss;
+	/** For the pictures between two steps, see FightBeat.h. */
+	FSurferGlide Glide;
 
 	FVector2f Flat() const { return FVector2f(Pos.X, Pos.Y); }
 };
@@ -248,7 +251,9 @@ public:
 	void Clear();
 
 	FSurfer& Spawn(FName Enemy, int32 Road, float Along, float Off, float HealthScale, float HitScale);
-	/** Moves everyone. Called by the round, so pausing stops them. */
+	/** The clock runs in every picture, also when nobody moves in it. */
+	void PassTime(float Dt) { Now += Dt; }
+	/** Moves everyone. Called by the round, so pausing stops them. Dt may be more than one picture, see FightBeat.h. */
 	void Advance(float Dt);
 	/** Fills the instanced meshes. Runs while paused too, so the camera can fly around. */
 	void Draw(float Dt);

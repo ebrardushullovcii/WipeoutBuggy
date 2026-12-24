@@ -170,6 +170,10 @@ void ARoundGame::Restart()
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
 	Towers.Reset();
 	if (TowerArt) TowerArt->Clear();
+	Beat.Reset();
+	TowerClock = 0.0;
+	LastTowerMidTick = -1;
+	LastTowerFarTick = -1;
 	CachedBirds.Reset();
 	CachedWildlife.Reset();
 	bAmbientCached = false;
@@ -348,11 +352,23 @@ void ARoundGame::Tick(float Dt)
 		const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt / 0.034f), 1, 4);
 		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(Dt / Steps);
 	}
+	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Show(*Surfers); }
 	if (!FSpeedLab::bNoTowerParts)
 	{
 		const FFrameCost::FScope Its(FFrameCost::TowerParts);
+		const float AnimDt = bFreezeVisuals ? 0.f : (bPaused ? FApp::GetDeltaTime() : Dt);
+		// Synchronized time-based cadence (20 Hz mid / 10 Hz far) so throttled towers stay smooth at any FPS and don't beat against 60 Hz FightBeat steps.
+		// While visuals are frozen (e.g. ProofTest=look camera moves), still step the cadence clock so far LODs settle within a few frames.
+		const float CadenceDt = bFreezeVisuals ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : AnimDt;
+		TowerClock += CadenceDt;
+		const int64 MidTick = FMath::FloorToInt64(TowerClock / 0.05 + 1e-6);
+		const int64 FarTick = FMath::FloorToInt64(TowerClock / 0.10 + 1e-6);
 		FTowerView View;
 		View.Frame = GFrameCounter;
+		View.bMidTick = (MidTick != LastTowerMidTick);
+		View.bFarTick = (FarTick != LastTowerFarTick);
+		LastTowerMidTick = MidTick;
+		LastTowerFarTick = FarTick;
 		// Read live camera directly from RoundController::Watch / BuggyPawn so instant 180-deg cuts wake sleeping towers on frame 0 and work in -nullrhi.
 		const ARoundController* Ctrl = Cast<ARoundController>(UGameplayStatics::GetPlayerController(this, 0));
 		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
@@ -395,7 +411,6 @@ void ARoundGame::Tick(float Dt)
 			View.bHasCam = true;
 		}
 		CachedTowerView = View;
-		const float AnimDt = bFreezeVisuals ? 0.f : (bPaused ? FApp::GetDeltaTime() : Dt);
 		{
 			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Animate);
 			for (ATowerActor* T : Towers) T->Animate(AnimDt, bPaused, &View);
@@ -408,6 +423,7 @@ void ARoundGame::Tick(float Dt)
 	if (!FSpeedLab::bNoSurferDraw) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(DrawDt); }
 	if (!FSpeedLab::bNoWeaponsDraw) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(DrawDt); Thrower->Draw(DrawDt); }
 	if (!FSpeedLab::bNoShots) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw); const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
+	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Hide(*Surfers); }
 }
 
 void ARoundGame::Fight(float Dt)
@@ -433,11 +449,22 @@ void ARoundGame::Fight(float Dt)
 		}
 	}
 	News.RoundSeconds += bRunning ? Dt : 0.f;
-	{ const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(Dt); }
+	Surfers->PassTime(Dt);
+	const float Think = Beat.Take(Dt); // 0 in most pictures when they come fast
+	if (Think > 0.f) { const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(Think); }
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
+	if (Think > 0.f)
+	{
+		if (bRunning && !FSpeedLab::bNoTowerAim)
+		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Think);
+			const FFrameCost::FScope Its(FFrameCost::Towers);
+			for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Think);
+		}
+		Beat.End(*Surfers);
+	}
 	if (bRunning)
 	{
-		if (!FSpeedLab::bNoTowerAim) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Think); const FFrameCost::FScope Its(FFrameCost::Towers); for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt); }
 		if (Buggy)
 		{
 			const FFrameCost::FScope Its(FFrameCost::Car);

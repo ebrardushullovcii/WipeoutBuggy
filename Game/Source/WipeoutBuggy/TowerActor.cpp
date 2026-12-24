@@ -825,8 +825,8 @@ void ATowerActor::Think(float Dt)
 			if (Info->Name == Freezer) bNeedGather = false;
 			else if (FTowerArt::bThrottleFar)
 			{
-				// Visual turret aim between shots: sleep off-screen, refresh ~15-25 Hz on-screen (smoothly interpolated in Animate).
-				bNeedGather = !bWasCulled && (((GFrameCounter + uint64(Index)) & 3) == 0);
+				// Visual turret aim between shots: sleep off-screen, refresh every 4th think step (~15 Hz at 60 Hz FightBeat, smooth in Animate).
+				bNeedGather = !bWasCulled && (((uint64(Round->Beat.StepCount()) + uint64(Index)) & 3) == 0);
 			}
 		}
 	}

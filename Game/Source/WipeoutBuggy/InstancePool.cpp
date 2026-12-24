@@ -44,6 +44,16 @@ UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* S
 	return C;
 }
 
+void FInstancePool::Begin()
+{
+	Now.Reset();
+	Data.Reset();
+	MinP = FVector(BIG_NUMBER);
+	MaxP = FVector(-BIG_NUMBER);
+	MaxScale = 0.0;
+	if (!bEnded) KeptIn = 0; // they came too early to be seen, like before
+}
+
 void FInstancePool::SyncMesh()
 {
 	CachedMesh = Mesh;
@@ -54,7 +64,7 @@ void FInstancePool::SyncMesh()
 
 bool FInstancePool::IsDormant() const
 {
-	if (Shown > 0 || Now.Num() > 0) return false;
+	if (Shown > 0 || Num() > 0) return false;
 	if (!Mesh) return true;
 	return FViewCull::bHideEmptyPools ? !Mesh->IsVisible() : Mesh->IsVisible();
 }
@@ -62,6 +72,21 @@ bool FInstancePool::IsDormant() const
 void FInstancePool::Add(const FTransform& At, const FTransform& Was, TConstArrayView<float> Custom)
 {
 	if (!Mesh) return;
+	if (Thinks.bNow)
+	{
+		if (KeptIn != Thinks.Count) { Kept.Reset(); KeptWas.Reset(); KeptData.Reset(); KeptIn = Thinks.Count; }
+		bEnded = false;
+		Kept.Add(At);
+		KeptWas.Add(Was);
+		const int32 KeptFloats = Mesh->NumCustomDataFloats;
+		if (KeptFloats > 0)
+		{
+			const int32 Start = KeptData.AddZeroed(KeptFloats);
+			const int32 CopyCount = FMath::Min(KeptFloats, Custom.Num());
+			if (CopyCount > 0) FMemory::Memcpy(KeptData.GetData() + Start, Custom.GetData(), CopyCount * sizeof(float));
+		}
+		return;
+	}
 	if (CachedMesh != Mesh) SyncMesh();
 	TrackBounds(At);
 	const int32 Idx = Now.Add(At);
@@ -83,6 +108,7 @@ void FInstancePool::Add(const FTransform& At, const FTransform& Was, TConstArray
 void FInstancePool::Add(const FTransform& At, TConstArrayView<float> Custom)
 {
 	if (!Mesh) return;
+	if (Thinks.bNow) { Add(At, At, Custom); return; }
 	if (CachedMesh != Mesh) SyncMesh();
 	if (bTrackPrev) { Add(At, At, Custom); return; }
 	TrackBounds(At);
@@ -101,6 +127,21 @@ void FInstancePool::End()
 {
 	if (!Mesh) return;
 	if (CachedMesh != Mesh) SyncMesh();
+	bEnded = true;
+	const bool bReplayedKept = Thinks.bShown && KeptIn == Thinks.Count && Kept.Num() > 0;
+	if (bReplayedKept)
+	{
+		const TGuardValue<bool> Really(Thinks.bNow, false);
+		const int32 NCustom = Mesh->NumCustomDataFloats;
+		for (int32 KeptIdx = 0; KeptIdx < Kept.Num(); ++KeptIdx)
+		{
+			FVector Way = Kept[KeptIdx].GetLocation() - KeptWas[KeptIdx].GetLocation();
+			Way = Thinks.Long > 0.f && Way.SizeSquared() < FMath::Square(400.) ? Way / Thinks.Long : FVector::ZeroVector;
+			FTransform At = Kept[KeptIdx], Was = Kept[KeptIdx];
+			At.AddToTranslation(Way * Thinks.Since); Was.AddToTranslation(Way * Thinks.Before);
+			Add(At, Was, NCustom > 0 ? MakeArrayView(KeptData.GetData() + KeptIdx * NCustom, NCustom) : TConstArrayView<float>());
+		}
+	}
 	const int32 Used = Now.Num();
 	if (Used > 0)
 	{
@@ -129,8 +170,9 @@ void FInstancePool::End()
 	if (Touch == 0) return;
 
 	// Skip redundant CPU + render-thread uploads for small static pools whose transforms, prev transforms and custom data are identical to last frame.
+	// Never skip when FightBeat replayed gliding Kept instances, and rely on exact transform/data equality so gliding figures always upload.
 	constexpr int32 StaticCheckLimit = 8;
-	if (bFastBounds && Used == Shown && Used > 0 && Used <= StaticCheckLimit && bHasLast)
+	if (bFastBounds && !bReplayedKept && Used == Shown && Used > 0 && Used <= StaticCheckLimit && bHasLast)
 	{
 		auto SameTransforms = [](const TArray<FTransform>& A, const TArray<FTransform>& B, int32 Count)
 		{
@@ -171,7 +213,7 @@ void FInstancePool::End()
 	FSpeedLab::CurInstancesUploaded += Touch;
 	if (bMarkDirty) ++FSpeedLab::CurProxiesRebuilt;
 
-	if (bFastBounds && Used > 0 && Used <= StaticCheckLimit)
+	if (bFastBounds && !bReplayedKept && Used > 0 && Used <= StaticCheckLimit)
 	{
 		LastNow.SetNumUninitialized(Used, EAllowShrinking::No);
 		for (int32 Idx = 0; Idx < Used; ++Idx) LastNow[Idx] = Now[Idx];
