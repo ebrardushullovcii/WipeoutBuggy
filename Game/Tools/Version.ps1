@@ -13,8 +13,8 @@ function Get-Kept {
 function Write-Json($Data, [string]$File) { ConvertTo-Json $Data -Depth 8 | Set-Content $File -Encoding UTF8 }
 function Read-Json([string]$File) { if (Test-Path $File) { try { Get-Content $File -Raw | ConvertFrom-Json } catch { $null } } }
 
-# Date, commit, and whether there were changes that aren't committed.
-function Set-Version([string]$Folder) {
+# Date, commit, configuration, and whether there were changes that aren't committed.
+function Set-Version([string]$Folder, [string]$Config = 'Development') {
   $hash = ''; $changed = $false
   try {
     $hash = "$(git -C $Game rev-parse --short HEAD)".Trim()
@@ -23,7 +23,7 @@ function Set-Version([string]$Folder) {
   $name = (Get-Date).ToString('yyyy-MM-dd_HHmmss', [Globalization.CultureInfo]::InvariantCulture)
   if ($hash) { $name += "_$hash" }
   if ($changed) { $name += '-changed' }
-  Write-Json ([ordered]@{ version = $name; commit = $hash; uncommitted_changes = $changed }) (Join-Path $Folder 'version.json')
+  Write-Json ([ordered]@{ version = $name; commit = $hash; config = $Config; uncommitted_changes = $changed }) (Join-Path $Folder 'version.json')
 }
 
 # Versions from before this script have no stamp. The date of the game file names them.
@@ -48,7 +48,21 @@ function Save-Version([string]$Folder, [switch]$WithProgram) {
     $from = Join-Path $inside "Saved\$part"
     if (Test-Path $from) { New-Item -ItemType Directory -Force (Join-Path $to $part) | Out-Null; Copy-Item (Join-Path $from '*') (Join-Path $to $part) -Recurse -Force }
   }
-  if ($WithProgram -and (Get-ChildItem (Join-Path $to 'Crashes') -Directory -ErrorAction SilentlyContinue)) {
+  # Packaged Shipping builds write desktop crashes into %LOCALAPPDATA%\WipeoutBuggy\Saved\Crashes unless -NotInstalled is passed.
+  $stampFile = Join-Path $Folder 'version.json'
+  $stamp = Read-Json $stampFile
+  if ($stamp -and $stamp.config -eq 'Shipping' -and (Test-Path $stampFile)) {
+    $userCrashes = Join-Path $env:LOCALAPPDATA 'WipeoutBuggy\Saved\Crashes'
+    if (Test-Path $userCrashes) {
+      $since = (Get-Item $stampFile).LastWriteTime
+      $recent = @(Get-ChildItem $userCrashes -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $since })
+      if ($recent.Count) {
+        New-Item -ItemType Directory -Force (Join-Path $to 'Crashes') | Out-Null
+        $recent | ForEach-Object { Copy-Item $_.FullName (Join-Path $to 'Crashes') -Recurse -Force }
+      }
+    }
+  }
+  if ($WithProgram -and (Get-ChildItem (Join-Path $to 'Crashes') -ErrorAction SilentlyContinue)) {
     New-Item -ItemType Directory -Force (Join-Path $to 'Program') | Out-Null
     Get-ChildItem (Join-Path $inside 'Binaries\Win64\*') -Include *.exe, *.pdb -ErrorAction SilentlyContinue | ForEach-Object {
       if (-not (Test-Path (Join-Path $to "Program\$($_.Name)"))) { Copy-Item $_.FullName (Join-Path $to 'Program') }
@@ -65,22 +79,49 @@ function Save-Version([string]$Folder, [switch]$WithProgram) {
 # The packaged exe only starts the real game, so both have to go. This is always a game that this script started.
 function Stop-Game($Process) { cmd /c "taskkill /PID $($Process.Id) /T /F >nul 2>&1" }
 
+# Extracts a readable reason from a crash directory (CrashContext.runtime-xml or ShippingCrash_*.txt).
+function Get-CrashWhy($Items) {
+  foreach ($item in @($Items)) {
+    if ($item.PSIsContainer) {
+      $xmlPath = Join-Path $item.FullName 'CrashContext.runtime-xml'
+      if (Test-Path $xmlPath) {
+        $raw = Get-Content $xmlPath -Raw -ErrorAction SilentlyContinue
+        if ($raw -match '<ErrorMessage>(.*?)</ErrorMessage>') { return ($Matches[1] -replace '&amp;', '&' -replace '&lt;', '<' -replace '&gt;', '>' -replace '\s+', ' ').Trim() }
+      }
+    } elseif ($item.Name -like 'ShippingCrash_*.txt') {
+      $first = @(Get-Content $item.FullName -TotalCount 4 -ErrorAction SilentlyContinue | Where-Object { $_ -match '\w' }) -join ' / '
+      if ($first) { return $first }
+    }
+  }
+  ''
+}
+
 # Starts the packaged game in $Folder with a test and waits. The log goes to $Log, so the player's own logs stay as they are.
 function Invoke-Game([string]$Folder, [string[]]$Arguments, [string]$Log, [int]$Seconds = 240) {
   if (Test-Path $Log) { Remove-Item $Log }
-  $always = @('-RenderOffscreen', '-unattended', '-nosound', '-windowed', '-ResX=1280', '-ResY=720', "-abslog=$Log")
+  $crashDir = Join-Path $Folder 'Windows\WipeoutBuggy\Saved\Crashes'
+  $hadCrashes = @(if (Test-Path $crashDir) { Get-ChildItem $crashDir -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name })
+  # -NotInstalled keeps Shipping test outputs and crashes inside $Folder instead of touching %LOCALAPPDATA%\WipeoutBuggy\Saved.
+  $always = @('-NotInstalled', '-RenderOffscreen', '-unattended', '-nosound', '-windowed', '-ResX=1280', '-ResY=720', "-abslog=$Log")
   $job = Start-Tool (Join-Path $Folder 'Windows\WipeoutBuggy.exe') ($always + $Arguments) "check-$([IO.Path]::GetFileNameWithoutExtension($Log))"
   $done = $job.Process.WaitForExit($Seconds * 1000)
   if (-not $done) { Stop-Game $job.Process; $null = $job.Process.WaitForExit(20000) }
   $lines = @(if (Test-Path $Log) { Get-Content $Log })
   $code = if ($done) { $job.Process.ExitCode } else { $null }
+  $newCrashes = @(if (Test-Path $crashDir) { Get-ChildItem $crashDir -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin $hadCrashes } })
+  if ($newCrashes.Count) {
+    $copyTo = Join-Path (Split-Path $Log) 'Crashes'
+    New-Item -ItemType Directory -Force $copyTo | Out-Null
+    $newCrashes | ForEach-Object { Copy-Item $_.FullName $copyTo -Recurse -Force }
+  }
   # An Unreal crash prints its reason right after "Fatal error".
   $at = -1
   for ($i = 0; $i -lt $lines.Count; ++$i) { if ($lines[$i] -match 'Fatal error|Unhandled Exception|Assertion failed') { $at = $i; break } }
   $why = if ($at -ge 0) { ($lines[$at..([Math]::Min($at + 3, $lines.Count - 1))] | ForEach-Object { ($_ -replace '^\[.*?\]\[.*?\]', '' -replace '^\w+: (Error: )?', '').Trim() } | Where-Object { $_ -match '\w' } | Select-Object -Unique) -join ' / ' }
+  if (-not $why -and $newCrashes.Count) { $why = Get-CrashWhy $newCrashes }
   [pscustomobject]@{
     TimedOut = -not $done
-    Crashed = $at -ge 0
+    Crashed = ($at -ge 0) -or ($newCrashes.Count -gt 0)
     Code = $code
     Why = "$why"
     Errors = @($lines | Where-Object { $_ -match 'Error: \S|Ensure condition failed' -and $_ -notmatch '\[Callstack\]|===' } | ForEach-Object { Get-Plain $_ } | Select-Object -Unique)
@@ -209,7 +250,8 @@ function Measure-Speed([string]$Old, [string]$New, [string]$To, [int]$Turns = 2)
 
   # Both with the player's picture settings.
   $ini = 'Windows\WipeoutBuggy\Saved\Config\Windows\GameUserSettings.ini'
-  if ($hasOld -and (Test-Path (Join-Path $Old $ini))) { New-Item -ItemType Directory -Force (Split-Path (Join-Path $New $ini)) | Out-Null; Copy-Item (Join-Path $Old $ini) (Join-Path $New $ini) -Force }
+  $srcIni = if ($hasOld -and (Test-Path (Join-Path $Old $ini))) { Join-Path $Old $ini } else { Join-Path $env:LOCALAPPDATA 'WipeoutBuggy\Saved\Config\Windows\GameUserSettings.ini' }
+  if (Test-Path $srcIni) { New-Item -ItemType Directory -Force (Split-Path (Join-Path $New $ini)) | Out-Null; Copy-Item $srcIni (Join-Path $New $ini) -Force }
 
   $runs = @{ old = @(); new = @() }
   if (-not $hasOld -or -not $oldHasScenes) {

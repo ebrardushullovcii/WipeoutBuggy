@@ -50,6 +50,6 @@ void FInstancePool::End()
 	for (int32 i = Used; i < Touch; ++i) Before[i] = Hidden;
 	const int32 N = Mesh->NumCustomDataFloats;
 	if (N > 0 && Used > 0) Mesh->SetCustomData(0, Used - 1, Data, false);
-	Mesh->BatchUpdateInstancesTransforms(0, Now, Before, true, true, true);
+	Mesh->BatchUpdateInstancesTransforms(0, Now, Before, true, bRebuild, true);
 	Shown = Used;
 }

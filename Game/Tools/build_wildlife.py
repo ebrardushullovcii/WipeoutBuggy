@@ -10,11 +10,13 @@ HERE = os.path.join(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir(
 exec(compile(open(os.path.join(HERE, 'build_content.py'), encoding='utf8').read(), 'build_content.py', 'exec'))
 
 
-def wildlife_material(bones):
+def wildlife_material(bones, opaque=False):
     """Paint from the points, moved by the bones like the surfers. The paint's alpha is shine: eyes, rubber boots and the hard hat.
     Five numbers per animal: the frame it comes from, the frame now, how far it has blended over, the frame now one picture ago, and how solid it is."""
-    m = fresh('M_Wildlife', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
-    for k, v in dict(used_with_instanced_static_meshes=True, tangent_space_normal=False, two_sided=True, blend_mode=ue.BlendMode.BLEND_MASKED).items(): m.set_editor_property(k, v)
+    m = fresh('M_WildlifeFar' if opaque else 'M_Wildlife', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+    props = dict(used_with_instanced_static_meshes=True, tangent_space_normal=False, two_sided=True)
+    if not opaque: props['blend_mode'] = ue.BlendMode.BLEND_MASKED
+    for k, v in props.items(): m.set_editor_property(k, v)
     per = lambda i: g.node('PerInstanceCustomData', data_index=i)
     tex = g.node('TextureObject', texture=bones, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
     pos = g.node('TransformPosition', transform_source_type=ue.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=ue.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
@@ -30,7 +32,7 @@ def wildlife_material(bones):
     col = dye(g); g.out(col, 'BASE_COLOR')
     g.out(g.lerp(g.num(.62), g.num(.12), (g.node('VertexColor'), 'A')), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR')
     g.out(g.mul(col, g.num(.10)), 'EMISSIVE_COLOR')  # as much as the seagulls have
-    g.out(near_fade(g, 90, 160, per(4)), 'OPACITY_MASK', 'Result')
+    if not opaque: g.out(near_fade(g, 90, 160, per(4)), 'OPACITY_MASK', 'Result')
     MEL.recompile_material(m)
     return m
 
@@ -38,9 +40,11 @@ def wildlife_material(bones):
 def make_wildlife():
     # The models live beside the weapons' pieces, because that folder is already on the list of what gets packaged.
     src = os.path.join(CACHE, 'wildlife', 'baked'); dest = '/Game/Art/Props'
-    look = wildlife_material(texture(os.path.join(src, 'wildlife.exr'), dest, 'data'))
+    bones = texture(os.path.join(src, 'wildlife.exr'), dest, 'data')
+    look, far_look = wildlife_material(bones), wildlife_material(bones, True)
     files = sorted(glob.glob(os.path.join(src, 'pieces', '*.glb')))
-    plain_meshes(files, dest, dict(Wildlife=look), True)
+    plain_meshes([p for p in files if not p.endswith(('_2.glb', '_3.glb'))], dest, dict(Wildlife=look), True)
+    plain_meshes([p for p in files if p.endswith(('_2.glb', '_3.glb'))], dest, dict(Wildlife=far_look), True)
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'wildlife.json'), DATA)
     say('wildlife', len(files), 'meshes')
 

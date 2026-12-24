@@ -296,7 +296,8 @@ void SRoundScreens::Drive(FPainter& P)
 	{
 		// Red edge while the tank is leaking badly.
 		const float A = (.35f + .3f * Beat(Now * 6.0)) * (FCalmScreen::IsOn() ? .6f : 1.f);
-		for (int32 i = 0; i < 7; ++i) { FLinearColor C = FGameSettings::Live.Danger; C.A = A * (1.f - i / 7.f) * .5f; const float T = 12.f + i * 13.f; P.Fill({ 0, 0 }, { W, T }, C); P.Fill({ 0, H - T }, { W, T }, C); P.Fill({ 0, 0 }, { T, H }, C); P.Fill({ W - T, 0 }, { T, H }, C); }
+		if (Sign::bBatch) P.EdgeGlow({ W, H }, 90.f, FGameSettings::Live.Danger.CopyWithNewOpacity(A));
+		else for (int32 i = 0; i < 7; ++i) { FLinearColor C = FGameSettings::Live.Danger; C.A = A * (1.f - i / 7.f) * .5f; const float T = 12.f + i * 13.f; P.Fill({ 0, 0 }, { W, T }, C); P.Fill({ 0, H - T }, { W, T }, C); P.Fill({ 0, 0 }, { T, H }, C); P.Fill({ W - T, 0 }, { T, H }, C); }
 	}
 	if (!Round->IsOver() && AItemThrower::bInGame) ItemAim(P);
 	const bool bFew = FCalmScreen::IsOn();
@@ -396,7 +397,12 @@ void SRoundScreens::TankBar(const FPainter& P0) const
 	P.Fill(B + FVector2f(26, 0), { Wd, 64 }, Body, 14);
 	P.Fill(B + FVector2f(28, 2), { FMath::Max(Wd - 4.f, 0.f), 13 }, Crest, 7);
 	const float Roll = FMath::Fmod((float)Now * 38.f, 60.f);
-	for (float x = 6.f + Roll; x < Wd - 34.f; x += 60.f) P.Line(TArray<FVector2f>{ B + FVector2f(26 + x, 5), B + FVector2f(34 + x, 11), B + FVector2f(44 + x, 13), B + FVector2f(54 + x, 11), B + FVector2f(60 + x, 5) }, Foam, 4.f);
+	if (Sign::bBatch)
+	{
+		++P.Layer;
+		for (float x = 6.f + Roll; x < Wd - 34.f; x += 60.f) P.LineSame(TArray<FVector2f>{ B + FVector2f(26 + x, 5), B + FVector2f(34 + x, 11), B + FVector2f(44 + x, 13), B + FVector2f(54 + x, 11), B + FVector2f(60 + x, 5) }, Foam, 4.f);
+	}
+	else for (float x = 6.f + Roll; x < Wd - 34.f; x += 60.f) P.Line(TArray<FVector2f>{ B + FVector2f(26 + x, 5), B + FVector2f(34 + x, 11), B + FVector2f(44 + x, 13), B + FVector2f(54 + x, 11), B + FVector2f(60 + x, 5) }, Foam, 4.f);
 	P.Text(TEXT("HIGH TIDE"), B + FVector2f(46, 16), EFont::ExtraBold, 27, Cream, EAlign::Left, 4);
 	P.Text(FString::Printf(TEXT("%d%%"), FMath::CeilToInt(ShownTank * 100.f - .01f)), B + FVector2f(424, 4), EFont::Black, 46, Cream, EAlign::Right, 5);
 	static const TCHAR* Faces[] = { TEXT("tank-face-calm"), TEXT("tank-face-worried"), TEXT("tank-face-crying") };
@@ -440,8 +446,18 @@ void SRoundScreens::Minimap(const FPainter& P) const
 		}
 	}
 	else P.Piece(MiniNow.Picture, At, { 350, 291 });
-	const int32 Open = Round->RoadsOpen();
-	for (int32 i = 0; i < FMath::Min(Open, M.Roads.Num()); ++i)
+	const int32 Open = FMath::Min(Round->RoadsOpen(), M.Roads.Num());
+	if (Sign::bBatch && Open > 0)
+	{
+		TArray<TArray<FVector2f>, TInlineAllocator<8>> Lines;
+		Lines.SetNum(Open);
+		for (int32 i = 0; i < Open; ++i) for (int32 k = 0; k < M.Roads[i].Points.Num(); k += 6) Lines[i].Add(At + MapDot(M.Roads[i].Points[k]));
+		++P.Layer;
+		for (int32 i = 0; i < Open; ++i) P.LineSame(Lines[i], Ink, 12.f);
+		++P.Layer;
+		for (int32 i = 0; i < Open; ++i) P.LineSame(Lines[i], RoadTints[i % 4], 6.5f);
+	}
+	else for (int32 i = 0; i < Open; ++i)
 	{
 		TArray<FVector2f> L;
 		for (int32 k = 0; k < M.Roads[i].Points.Num(); k += 6) L.Add(At + MapDot(M.Roads[i].Points[k]));
@@ -462,8 +478,41 @@ void SRoundScreens::Minimap(const FPainter& P) const
 	TMap<FIntPoint, TPair<FVector2f, int32>> Groups;
 	for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) { auto& G = Groups.FindOrAdd(SquareOf(S)); G.Key += S.Flat(); ++G.Value; }
 	const float Pulse = 1.f + .08f * Beat(Now * 6.0);
-	for (const auto& G : Groups) P.Circle(At + MapDot(G.Value.Key / G.Value.Value), (4.f + FMath::Sqrt((float)G.Value.Value) * 1.5f) * Pulse, FGameSettings::Live.Danger, 3.f);
-	for (const ATowerActor* T : Round->AllTowers())
+	if (Sign::bBatch)
+	{
+		TArray<FVector3f> Dots; Dots.Reserve(Groups.Num());
+		for (const auto& G : Groups) { const FVector2f D = At + MapDot(G.Value.Key / G.Value.Value); Dots.Emplace(D.X, D.Y, (4.f + FMath::Sqrt((float)G.Value.Value) * 1.5f) * Pulse); }
+		P.Discs(Dots, FGameSettings::Live.Danger, 3.f, Cream);
+	}
+	else for (const auto& G : Groups) P.Circle(At + MapDot(G.Value.Key / G.Value.Value), (4.f + FMath::Sqrt((float)G.Value.Value) * 1.5f) * Pulse, FGameSettings::Live.Danger, 3.f);
+	if (Sign::bBatch)
+	{
+		struct FPin { FVector2f At; bool bOut, bFree; };
+		TArray<FPin> Pins; Pins.Reserve(Round->AllTowers().Num());
+		bool bAnyOut = false;
+		for (const ATowerActor* T : Round->AllTowers())
+		{
+			if (MergedTowers::IsMerged(*T)) continue;
+			const bool bOut = T->IsKnockedOut();
+			bAnyOut |= bOut;
+			Pins.Add({ At + MapDot(FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y)), bOut, T->bFree });
+		}
+		if (Pins.Num())
+		{
+			++P.Layer;
+			for (const FPin& Pin : Pins)
+				if (Pin.bOut) P.FillSame(Pin.At - FVector2f(8, 8), { 16, 16 }, Ink, 3);
+				else P.FillSame(Pin.At - FVector2f(9.5f, 9.5f), { 19, 19 }, Cream, 6);
+			++P.Layer;
+			for (const FPin& Pin : Pins) if (!Pin.bOut) P.FillSame(Pin.At - FVector2f(6.5f, 6.5f), { 13, 13 }, Pin.bFree ? Purple : Teal, 3);
+			if (bAnyOut)
+			{
+				++P.Layer;
+				for (const FPin& Pin : Pins) if (Pin.bOut) { P.LineSame(TArray<FVector2f>{ Pin.At - FVector2f(6, 6), Pin.At + FVector2f(6, 6) }, Red, 5); P.LineSame(TArray<FVector2f>{ Pin.At + FVector2f(-6, 6), Pin.At + FVector2f(6, -6) }, Red, 5); }
+			}
+		}
+	}
+	else for (const ATowerActor* T : Round->AllTowers())
 	{
 		if (MergedTowers::IsMerged(*T)) continue; // its two halves have their pins
 		const FVector2f C = At + MapDot(FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y));
@@ -482,7 +531,13 @@ void SRoundScreens::Minimap(const FPainter& P) const
 	// Dustin, the one who sucks in all XP: hot pink with a star. While he does, every star on its way to him is a dot.
 	if (const ASurprises* S = ASurprises::Of(Round))
 	{
-		S->Dustin.EachStar([&](const FVector& Star) { P.Circle(At + MapDot(FVector2f(Star.X, Star.Y)), 3.f, Mustard, 0); });
+		if (Sign::bBatch)
+		{
+			TArray<FVector3f> Stars;
+			S->Dustin.EachStar([&](const FVector& Star) { const FVector2f D = At + MapDot(FVector2f(Star.X, Star.Y)); Stars.Emplace(D.X, D.Y, 3.f); });
+			P.Discs(Stars, Mustard, 0.f, Cream, 10);
+		}
+		else S->Dustin.EachStar([&](const FVector& Star) { P.Circle(At + MapDot(FVector2f(Star.X, Star.Y)), 3.f, Mustard, 0); });
 		if (S->Dustin.IsWaiting())
 		{
 			const FVector2f D = At + MapDot(FVector2f(S->Dustin.Where().X, S->Dustin.Where().Y));
@@ -1820,7 +1875,7 @@ void SRoundScreens::Pause(FPainter& P)
 		P.Text(Asking == 1 ? TEXT("Start this round over?") : TEXT("Leave the tank alone?"), At + FVector2f(380, 32), EFont::Sign, 44, Cream, EAlign::Center);
 		P.Wrapped(Asking == 1 ? TEXT("You go back to wave 1. Your towers and XP are gone.") : TEXT("This round ends here, and the game closes."), At + FVector2f(40, 108), 680, EFont::Bold, 31, Cream, 1.2f, EAlign::Center);
 		Buttons = { { TEXT("Keep"), TEXT("Keep playing"), EPlate::Mustard, [this] { Asking = 0; Spots.Focus("Resume"); } },
-			{ TEXT("Yes"), Asking == 1 ? TEXT("Start over") : TEXT("Leave"), EPlate::Red, [this] { const int32 What = Asking; Asking = 0; if (What == 1) Round->Restart(); else if (Owner.IsValid()) Owner->ConsoleCommand(TEXT("quit")); } } };
+			{ TEXT("Yes"), Asking == 1 ? TEXT("Start over") : TEXT("Leave"), EPlate::Red, [this] { const int32 What = Asking; Asking = 0; if (What == 1) Round->Restart(); else FPlatformMisc::RequestExit(false); } } };
 	}
 	else Buttons = { { TEXT("Resume"), TEXT("Keep driving"), EPlate::Mustard, [this] { Round->SetPaused(false); } },
 		{ TEXT("Towers"), TEXT("Build towers"), EPlate::Teal, [this] { Round->SetBuilding(true); Round->SetPaused(false); } },

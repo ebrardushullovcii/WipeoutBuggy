@@ -27,7 +27,7 @@ def full_texture(path, dest):
 def merged_materials(bones):
     """Solid and see-through. Six numbers per piece: the frame, the frame before, the frame it comes from, how far it is from there to the new one, how much it flashes, and how solid it is."""
     white, out = EAL.load_asset('/Engine/EngineResources/WhiteSquareTexture'), {}
-    for kind in ('M_Merged', 'M_MergedGlass'):
+    for kind in ('M_Merged', 'M_MergedFar', 'M_MergedGlass'):
         m = fresh(kind, MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
         m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('tangent_space_normal', False); m.set_editor_property('two_sided', True)
         per = lambda i: g.node('PerInstanceCustomData', data_index=i)
@@ -53,7 +53,7 @@ def merged_materials(bones):
         if kind == 'M_MergedGlass':
             m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
             g.out(g.mul(g.mul(g.lerp(g.num(1), (base, 'A'), g.scalar('AlphaPainted', 0)), g.scalar('Alpha', .3)), fade), 'OPACITY')
-        else:
+        elif kind == 'M_Merged':
             m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
             g.out(near_fade(g, 170, 230, fade), 'OPACITY_MASK', 'Result')  # the camera follows the car through the towers
         MEL.recompile_material(m); out[kind] = m
@@ -62,20 +62,31 @@ def merged_materials(bones):
 
 def make_merged():
     src = os.path.join(CACHE, 'merged', 'baked'); parts = '/Game/Art/Parts/merged'
-    kinds = merged_materials(full_texture(os.path.join(src, 'merged_bones.exr'), MERGED)); mats = {}
+    kinds = merged_materials(full_texture(os.path.join(src, 'merged_bones.exr'), MERGED)); mats, far_mats = {}, {}
     for name, s in json.load(open(os.path.join(src, 'materials.json'))).items():
-        mi = fresh('MI_G_' + clean(name), MERGED, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
-        MEL.set_material_instance_parent(mi, kinds['M_MergedGlass' if s.get('see') else 'M_Merged'])
         file = lambda k: next(p for p in (os.path.join(src, 'pictures', s[k] + e) for e in ('.png', '.jpg')) if os.path.exists(p))
         # Some lamps have no colour of their own, only a glow.
         base, tint = 'base' if s.get('base') else 'glow_map' if s.get('glow_map') else None, s['color'][:3]
         if s['glow'] and max(tint) < .3: top = max(s['glow_color']) or 1; tint = [c / top for c in s['glow_color']]
-        if base: MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(file(base), parts))
-        if s.get('orm'): MEL.set_material_instance_texture_parameter_value(mi, 'ORM', texture(file('orm'), parts, 'orm'))
+        base_tex = texture(file(base), parts, max_size=2048) if base else None
+        orm_tex = texture(file('orm'), parts, 'orm', max_size=1024) if s.get('orm') else None
         values = dict(Rough=s['rough'], Metal=s['metal'] if s.get('orm') else min(s['metal'], .2), Glow=min(s['glow'], 5), Alpha=min(s['color'][3], .6 if s['glow'] else .34), AlphaPainted=0)
-        for k, v in values.items(): MEL.set_material_instance_scalar_parameter_value(mi, k, float(v))
-        MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(*tint, 1)); MEL.update_material_instance(mi); mats[clean(name)] = mi
-    models = json.load(open(os.path.join(src, 'merged.json')))['models']; files = sorted(glob.glob(os.path.join(src, 'pieces', '*.glb'))); n = len(files); new = plain_meshes(files, MERGED, mats, True)
+        def make_mi(prefix, parent):
+            mi = fresh(prefix + clean(name), MERGED, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+            MEL.set_material_instance_parent(mi, parent)
+            if base_tex: MEL.set_material_instance_texture_parameter_value(mi, 'Base', base_tex)
+            if orm_tex: MEL.set_material_instance_texture_parameter_value(mi, 'ORM', orm_tex)
+            for k, v in values.items(): MEL.set_material_instance_scalar_parameter_value(mi, k, float(v))
+            MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(*tint, 1)); MEL.update_material_instance(mi)
+            return mi
+        mi = make_mi('MI_G_', kinds['M_MergedGlass' if s.get('see') else 'M_Merged'])
+        mats[clean(name)] = mi
+        far_mats[clean(name)] = mi if s.get('see') else make_mi('MI_GF_', kinds['M_MergedFar'])
+    models = json.load(open(os.path.join(src, 'merged.json')))['models']; files = sorted(glob.glob(os.path.join(src, 'pieces', '*.glb'))); n = len(files)
+    far_names = {p['mesh'].split('.')[-1] + '.glb' for m in models.values() for p in m['pieces'] if p.get('lod', 0) > 0}
+    near_files = [p for p in files if os.path.basename(p) not in far_names]
+    far_files = [p for p in files if os.path.basename(p) in far_names]
+    new = plain_meshes(near_files, MERGED, mats, True) + plain_meshes(far_files, MERGED, far_mats, True)
     # What the car bumps into: one invisible shape per tower, made of a few simple blocks.
     for name, m in models.items():
         if not m['solid']: continue

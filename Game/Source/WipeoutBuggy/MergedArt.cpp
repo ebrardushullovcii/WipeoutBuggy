@@ -13,6 +13,7 @@
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "SpeedSwitches.h"
 
 namespace
 {
@@ -295,7 +296,7 @@ void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play,
 	const bool bKnown = Memo && Memo->Seen + 1 >= GFrameCounter;
 	const FTransform Was = bKnown ? Memo->At : At;
 	const float CustomData[6] = { F, bKnown ? Memo->Frame : F, From, Play.Blend, Flash, Fade };
-	const double Far = FVector::Dist(Eye, At.GetLocation());
+	const double Far = FVector::Dist(Eye, At.GetLocation()) / FSpeedSwitches::MergedNear;
 	const int32 Lod = PickMergedLod(Far, Memo ? Memo->LastLod : -1, M->Lods - 1);
 	if (Memo) Memo->LastLod = Lod;
 	FTransform Turned = FTransform::Identity;

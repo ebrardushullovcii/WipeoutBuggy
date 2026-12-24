@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
   Compiles the game code. Add -Package to also make the playable build and the desktop shortcut.
+  Add -Shipping to build and package the fast Shipping configuration (Development stays the default for tests and logs).
   With -NoSwap the new build waits in PackagedNew and the desktop version stays as it is.
   -Swap only puts that waiting build behind the shortcut, after you have tried it.
   Every new version has to drive and play by itself first. If that fails, the desktop version stays, and you read why. -Anyway takes it all the same.
@@ -8,19 +9,21 @@
   -CrashReporter packs Unreal's crash tool too. Not tried yet, so it's off by default.
   On a shared PC, packaging can be split into a step that only compiles and one that never does: -GameOnly, then -Package -SkipCompile.
 #>
-param([switch]$Package, [switch]$NoSwap, [switch]$Swap, [switch]$GameOnly, [switch]$SkipCompile, [switch]$Check, [switch]$Anyway, [switch]$NoSpeed, [switch]$CrashReporter, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT)
+param([switch]$Package, [switch]$Shipping, [switch]$NoSwap, [switch]$Swap, [switch]$GameOnly, [switch]$SkipCompile, [switch]$Check, [switch]$Anyway, [switch]$NoSpeed, [switch]$CrashReporter, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 . (Join-Path $PSScriptRoot 'Version.ps1')
 $Engine = Find-Engine $Engine
 $batch = "$Engine\Engine\Build\BatchFiles"
+$config = if ($Shipping) { 'Shipping' } else { 'Development' }
 # A few compile jobs at a time keep a 16 GB PC usable. Each one needs up to 1 GB.
 # Without -UBADisableWaitOnMem, Unreal runs only one at a time as soon as the page file is 80% full, and here it nearly always is.
 # Only one compiler can run at a time, across all checkouts. -WaitMutex waits for the other one, the compile inside RunUAT would just fail.
 $targets = if ($SkipCompile -or (($Swap -or $Check) -and -not $Package)) { @() } elseif ($GameOnly) { @('WipeoutBuggy') } elseif ($Package) { @('WipeoutBuggyEditor', 'WipeoutBuggy') } else { @('WipeoutBuggyEditor') }
 foreach ($target in $targets) {
-  & "$batch\Build.bat" $target Win64 Development "-Project=$Project" -WaitMutex -NoUBA -DisableAdaptiveUnity "-MaxParallelActions=$Jobs" -UBADisableWaitOnMem
-  if ($LASTEXITCODE) { throw "Compiling $target failed." }
+  $targetConfig = if ($target -eq 'WipeoutBuggy') { $config } else { 'Development' }
+  & "$batch\Build.bat" $target Win64 $targetConfig "-Project=$Project" -WaitMutex -NoUBA -DisableAdaptiveUnity "-MaxParallelActions=$Jobs" -UBADisableWaitOnMem
+  if ($LASTEXITCODE) { throw "Compiling $target ($targetConfig) failed." }
 }
 $out = Join-Path $Game 'Packaged'
 $new = Join-Path $Game 'PackagedNew'
@@ -32,7 +35,7 @@ if ($Package) {
   Copy-Item (Join-Path $Game '..\data\*.bin.gz') (Join-Path $Game 'Content\Data') -Force # where surfers can walk, and the corn field
   if (Test-Path $new) { Save-Version $new; Remove-Item $new -Recurse -Force }
   $more = @(if ($CrashReporter) { '-CrashReporter' })
-  & "$batch\RunUAT.bat" BuildCookRun "-project=$Project" -noP4 -platform=Win64 -clientconfig=Development -skipbuild -nocompileeditor -cook -stage -pak -iostore -archive "-archivedirectory=$new" -unattended -utf8output @more
+  & "$batch\RunUAT.bat" BuildCookRun "-project=$Project" -noP4 -platform=Win64 "-clientconfig=$config" -skipbuild -nocompileeditor -cook -stage -pak -iostore -archive "-archivedirectory=$new" -unattended -utf8output @more
   if ($LASTEXITCODE) { throw 'Packaging failed.' }
   # Much is loaded by name, so nothing warns when a folder was left out of the package. Compare what is there with what got cooked.
   $listed = Get-Content (Join-Path $new 'Windows\Manifest_UFSFiles_Win64.txt') -Raw
@@ -49,9 +52,10 @@ if ($Package) {
   }
   # A crash file can only be read together with the debug file of exactly this build.
   $bin = Join-Path $new 'Windows\WipeoutBuggy\Binaries\Win64'
-  $pdb = Join-Path $Game 'Binaries\Win64\WipeoutBuggy.pdb'
-  if ((Test-Path $pdb) -and -not (Test-Path (Join-Path $bin 'WipeoutBuggy.pdb'))) { Copy-Item $pdb $bin }
-  Set-Version $new
+  $pdbName = if ($Shipping) { 'WipeoutBuggy-Win64-Shipping.pdb' } else { 'WipeoutBuggy.pdb' }
+  $pdb = Join-Path $Game "Binaries\Win64\$pdbName"
+  if ((Test-Path $pdb) -and -not (Test-Path (Join-Path $bin $pdbName))) { Copy-Item $pdb $bin }
+  Set-Version $new $config
 }
 if ($Package -or $Check) {
   if (-not (Test-Path (Join-Path $new 'Windows\WipeoutBuggy.exe'))) { throw 'There is no new version waiting in PackagedNew.' }

@@ -1,0 +1,145 @@
+// The "Engine & picture" page of the F1 menu: live switches for every picture-affecting scalability default,
+// shader/VRS option, and garbage collection setting, so changes can be A/B compared while playing.
+#include "Engine/Engine.h"
+#include "HAL/IConsoleManager.h"
+#include "RoundGame.h"
+#include "TunePanel.h"
+
+namespace EnginePicture
+{
+	static int32 GetIntVar(const TCHAR* VarName, int32 Fallback)
+	{
+		if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(VarName)) return Var->GetInt();
+		return Fallback;
+	}
+
+	static float GetFloatVar(const TCHAR* VarName, float Fallback)
+	{
+		if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(VarName)) return Var->GetFloat();
+		return Fallback;
+	}
+
+	static void SetIntVar(const TCHAR* VarName, int32 Val)
+	{
+		if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(VarName)) Var->Set(Val, ECVF_SetByCode);
+	}
+
+	static void SetFloatVar(const TCHAR* VarName, float Val)
+	{
+		if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(VarName)) Var->Set(Val, ECVF_SetByCode);
+	}
+
+	static int32 IndexOfClosest(int32 Current, const int32* Allowed, int32 Count)
+	{
+		int32 BestIdx = 0;
+		int32 BestDist = FMath::Abs(Current - Allowed[0]);
+		for (int32 Idx = 1; Idx < Count; ++Idx)
+		{
+			const int32 Dist = FMath::Abs(Current - Allowed[Idx]);
+			if (Dist < BestDist) { BestDist = Dist; BestIdx = Idx; }
+		}
+		return BestIdx;
+	}
+
+	static FTunePageMaker Page(TEXT("Engine & picture"), 50, [](FTunePage& P, UTunePanel& Panel)
+	{
+		UTunePanel* PanelPtr = &Panel;
+
+		P.Choice(TEXT("TSR history resolution"), "EngTsrHistory",
+			[] { return TArray<FString>{ TEXT("100% (screen)"), TEXT("200% (4K supersample)") }; },
+			[] { return GetFloatVar(TEXT("r.TSR.History.ScreenPercentage"), 100.f) >= 150.f ? 1 : 0; },
+			[](int32 ChoiceIdx) { SetFloatVar(TEXT("r.TSR.History.ScreenPercentage"), ChoiceIdx == 1 ? 200.f : 100.f); }).EveryCar();
+
+		P.Choice(TEXT("TSR update quality"), "EngTsrUpdate",
+			[] { return TArray<FString>{ TEXT("Low (0)"), TEXT("Medium (1)"), TEXT("High (2)"), TEXT("Epic (3)") }; },
+			[] { return FMath::Clamp(GetIntVar(TEXT("r.TSR.History.UpdateQuality"), 2), 0, 3); },
+			[](int32 ChoiceIdx) { SetIntVar(TEXT("r.TSR.History.UpdateQuality"), FMath::Clamp(ChoiceIdx, 0, 3)); }).EveryCar();
+
+		P.Choice(TEXT("TSR anti-aliasing quality"), "EngTsrRejectAA",
+			[] { return TArray<FString>{ TEXT("Off (0)"), TEXT("High (1)"), TEXT("Epic (2)") }; },
+			[] { return FMath::Clamp(GetIntVar(TEXT("r.TSR.RejectionAntiAliasingQuality"), 1), 0, 2); },
+			[](int32 ChoiceIdx) { SetIntVar(TEXT("r.TSR.RejectionAntiAliasingQuality"), FMath::Clamp(ChoiceIdx, 0, 2)); }).EveryCar();
+
+		P.Choice(TEXT("Scene color precision"), "EngSceneColor",
+			[] { return TArray<FString>{ TEXT("32-bit (fast)"), TEXT("64-bit (FP16)") }; },
+			[] { return GetIntVar(TEXT("r.SceneColorFormat"), 3) >= 4 ? 1 : 0; },
+			[](int32 ChoiceIdx) { SetIntVar(TEXT("r.SceneColorFormat"), ChoiceIdx == 1 ? 4 : 3); }).EveryCar();
+
+		P.Choice(TEXT("Water reflections"), "EngWaterRefl",
+			[] { return TArray<FString>{ TEXT("Off (0)"), TEXT("Sky only (2)"), TEXT("Screen reflections (3)") }; },
+			[] { static const int32 Opts[] = { 0, 2, 3 }; return IndexOfClosest(GetIntVar(TEXT("r.Water.SingleLayer.Reflection"), 3), Opts, 3); },
+			[](int32 ChoiceIdx) { static const int32 Opts[] = { 0, 2, 3 }; SetIntVar(TEXT("r.Water.SingleLayer.Reflection"), Opts[FMath::Clamp(ChoiceIdx, 0, 2)]); }).EveryCar();
+
+		P.Choice(TEXT("Water reflection quality"), "EngSsrQual",
+			[] { return TArray<FString>{ TEXT("Off (0)"), TEXT("Low (1)"), TEXT("High (2)"), TEXT("Ultra (3)") }; },
+			[] { return FMath::Clamp(GetIntVar(TEXT("r.SSR.Quality"), 2), 0, 3); },
+			[](int32 ChoiceIdx) { SetIntVar(TEXT("r.SSR.Quality"), FMath::Clamp(ChoiceIdx, 0, 3)); }).EveryCar();
+
+		P.Choice(TEXT("Water reflection color"), "EngSsrHalf",
+			[] { return TArray<FString>{ TEXT("Half size"), TEXT("Full size") }; },
+			[] { return GetIntVar(TEXT("r.SSR.HalfResSceneColor"), 1) == 0 ? 1 : 0; },
+			[](int32 ChoiceIdx) { SetIntVar(TEXT("r.SSR.HalfResSceneColor"), ChoiceIdx == 1 ? 0 : 1); }).EveryCar();
+
+		P.Choice(TEXT("Ambient occlusion detail"), "EngSsaoLevels",
+			[] { return TArray<FString>{ TEXT("Off (0)"), TEXT("Low (1)"), TEXT("High (2)"), TEXT("Full (-1)") }; },
+			[]
+			{
+				const int32 Levels = GetIntVar(TEXT("r.AmbientOcclusionLevels"), 2);
+				if (Levels < 0) return 3;
+				return FMath::Clamp(Levels, 0, 2);
+			},
+			[](int32 ChoiceIdx)
+			{
+				static const int32 Opts[] = { 0, 1, 2, -1 };
+				SetIntVar(TEXT("r.AmbientOcclusionLevels"), Opts[FMath::Clamp(ChoiceIdx, 0, 3)]);
+			}).EveryCar();
+
+		P.Number(TEXT("Ambient occlusion quality"), TEXT("%"), "EngSsaoQual", 25, 0, 100, 0,
+			[] { return double(GetFloatVar(TEXT("r.AmbientOcclusionMaxQuality"), 100.f)); },
+			[](double Val) { SetFloatVar(TEXT("r.AmbientOcclusionMaxQuality"), float(Val)); }).EveryCar();
+
+		P.Choice(TEXT("Translucency light grid"), "EngTransVol",
+			[] { return TArray<FString>{ TEXT("Low (24)"), TEXT("Medium (32)"), TEXT("High (48)"), TEXT("Ultra (64)") }; },
+			[] { static const int32 Opts[] = { 24, 32, 48, 64 }; return IndexOfClosest(GetIntVar(TEXT("r.TranslucencyLightingVolume.Dim"), 32), Opts, 4); },
+			[](int32 ChoiceIdx) { static const int32 Opts[] = { 24, 32, 48, 64 }; SetIntVar(TEXT("r.TranslucencyLightingVolume.Dim"), Opts[FMath::Clamp(ChoiceIdx, 0, 3)]); }).EveryCar();
+
+		P.Switch(TEXT("Translucency light blur"), "EngTransBlur",
+			[] { return GetIntVar(TEXT("r.TranslucencyLightingVolume.Blur"), 0) != 0; },
+			[](bool bOn) { SetIntVar(TEXT("r.TranslucencyLightingVolume.Blur"), bOn ? 1 : 0); }).EveryCar();
+
+		P.Switch(TEXT("Volumetric fog"), "EngVolFog",
+			[] { return GetIntVar(TEXT("r.VolumetricFog"), 0) != 0; },
+			[](bool bOn) { SetIntVar(TEXT("r.VolumetricFog"), bOn ? 1 : 0); }).EveryCar();
+
+		P.Switch(TEXT("Anisotropic materials"), "EngAnisoMat",
+			[] { return GetIntVar(TEXT("r.AnisotropicMaterials"), 0) != 0; },
+			[](bool bOn) { SetIntVar(TEXT("r.AnisotropicMaterials"), bOn ? 1 : 0); }).EveryCar();
+
+		P.Switch(TEXT("Software variable-rate shading"), "EngSoftVrs",
+			[] { return GetIntVar(TEXT("r.VRS.EnableSoftware"), 1) != 0; },
+			[](bool bOn)
+			{
+				SetIntVar(TEXT("r.VRS.EnableSoftware"), bOn ? 1 : 0);
+				SetIntVar(TEXT("r.VRS.ContrastAdaptiveShading"), bOn ? 1 : 0);
+			}).EveryCar();
+
+		P.Number(TEXT("Texture streaming pool"), TEXT("MB"), "EngTexPool", 250, 500, 3000, 0,
+			[] { return double(GetFloatVar(TEXT("r.Streaming.PoolSize"), 2000.f)); },
+			[](double Val) { SetFloatVar(TEXT("r.Streaming.PoolSize"), float(Val)); }).EveryCar();
+
+		P.Number(TEXT("Memory cleanup interval"), TEXT("s"), "EngGcInterval", 30, 60, 300, 0,
+			[] { return double(GetFloatVar(TEXT("gc.TimeBetweenPurgingPendingKillObjects"), 180.f)); },
+			[](double Val) { SetFloatVar(TEXT("gc.TimeBetweenPurgingPendingKillObjects"), float(Val)); }).EveryCar();
+
+		P.Switch(TEXT("Clean up memory between waves"), "EngWaveGc",
+			[] { return ARoundGame::bWaveBreakGC; },
+			[](bool bOn) { ARoundGame::bWaveBreakGC = bOn; }).EveryCar();
+
+		P.Action(TEXT("Run memory cleanup now"),
+			[PanelPtr]
+			{
+				if (GEngine) GEngine->ForceGarbageCollection(false);
+				PanelPtr->Say(TEXT("Memory cleanup scheduled"), 2.f);
+			});
+	});
+}

@@ -186,6 +186,28 @@ void FTowerArt::EnsureComponent(FPool& InPool)
 	Comp->bAffectDistanceFieldLighting = false;
 	Comp->bAffectDynamicIndirectLighting = false;
 
+	if (InPool.bHasPrev) Comp->SetHasPerInstancePrevTransforms(true);
+	if (InPool.NumLods > 1) Comp->ForcedLodModel = InPool.Lod + 1;
+	Comp->SetUsingAbsoluteLocation(true);
+	Comp->SetUsingAbsoluteRotation(true);
+	Comp->SetUsingAbsoluteScale(true);
+	Comp->SetupAttachment(OwnerPtr->GetRootComponent());
+	Comp->SetWorldTransform(FTransform::Identity);
+	Comp->RegisterComponent();
+	InPool.Comp = Comp;
+	ApplyCullDistances(InPool);
+}
+
+void FTowerArt::ApplyCullDistances(FPool& InPool)
+{
+	UInstancedStaticMeshComponent* Comp = InPool.Comp.Get();
+	const UStaticMesh* MeshPtr = InPool.Mesh.Get();
+	if (!Comp || !MeshPtr) return;
+	if (!bCullSmall)
+	{
+		Comp->SetCullDistances(0, 0);
+		return;
+	}
 	// Restore Unreal's small-piece distance culling per instance when grouped in an ISMC (never affects close/mid views < 130 m).
 	const double RadiusCm = MeshPtr->GetBounds().SphereRadius;
 	const FString MeshName = MeshPtr->GetName();
@@ -196,16 +218,12 @@ void FTowerArt::EnsureComponent(FPool& InPool)
 		const int32 StartCull = (EndCull * 85) / 100;
 		Comp->SetCullDistances(StartCull, EndCull);
 	}
+	else Comp->SetCullDistances(0, 0);
+}
 
-	if (InPool.bHasPrev) Comp->SetHasPerInstancePrevTransforms(true);
-	if (InPool.NumLods > 1) Comp->ForcedLodModel = InPool.Lod + 1;
-	Comp->SetUsingAbsoluteLocation(true);
-	Comp->SetUsingAbsoluteRotation(true);
-	Comp->SetUsingAbsoluteScale(true);
-	Comp->SetupAttachment(OwnerPtr->GetRootComponent());
-	Comp->SetWorldTransform(FTransform::Identity);
-	Comp->RegisterComponent();
-	InPool.Comp = Comp;
+void FTowerArt::RefreshCullDistances()
+{
+	for (FPool& Pool : Pools) ApplyCullDistances(Pool);
 }
 
 void FTowerArt::EnablePrevTransforms(FPool& InPool)

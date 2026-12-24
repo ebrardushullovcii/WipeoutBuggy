@@ -535,7 +535,6 @@ void ATowerActor::SyncTierVisuals()
 	FTowerArt& Art = Round->TowerVisuals();
 	const FTransform RootTf = VisualRootTransform();
 	LastRootTf = RootTf;
-	const bool bAllowPrev = Squash >= 1.f;
 	for (int32 Idx = 0; Idx < Pieces.Num(); ++Idx)
 	{
 		FPiece& P = Pieces[Idx];

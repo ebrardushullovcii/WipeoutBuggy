@@ -2,11 +2,17 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "BuildRules.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Crowd.h"
 #include "Dom/JsonObject.h"
 #include "DynamicRHI.h"
 #include "Engine/GameInstance.h"
+#include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
+#include "FxField.h"
+#include "FxStrips.h"
+#include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
 #include "MapActors.h"
@@ -16,13 +22,18 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "ProfilingDebugging/CsvProfiler.h"
+#include "PuffField.h"
 #include "RenderTimer.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "SpeedSwitches.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
+#include "UObject/UObjectIterator.h"
+#include "WeaponCalm.h"
 
 namespace
 {
@@ -49,6 +60,7 @@ namespace
 		bool bActive = false;
 		bool bFromMenu = false;
 		bool bExitWhenDone = false;
+		bool bCsv = false;
 		FString Tag = TEXT("last");
 		float MeasureSeconds = 20.f;
 		double StartedAt = 0.0;
@@ -57,6 +69,7 @@ namespace
 		TArray<FSpeedResult> Results;
 		TMap<FName, FSpeedResult> ByScene;
 		FString Banner;
+		TArray<TSharedFuture<FString>> CsvPending;
 	};
 	FSpeedSession Session;
 
@@ -197,6 +210,14 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 		Session.bActive = true;
 		Session.bFromMenu = false;
 		Session.bExitWhenDone = true;
+		Session.bCsv = FParse::Param(FCommandLine::Get(), TEXT("SpeedCsv"));
+		if (int32 View = 0; FParse::Value(FCommandLine::Get(), TEXT("ViewMode="), View)) { FCalmView::bOn = View != 1; FCalmView::bGrows = View != 2; FDriversView::bFade = View != 3; }
+		FParse::Value(FCommandLine::Get(), TEXT("ViewLate="), FCalmView::Pretend);
+		Session.CsvPending.Reset();
+		if (Session.bCsv)
+		{
+			if (IConsoleVariable* GpuCsv = IConsoleManager::Get().FindConsoleVariable(TEXT("r.GPUCsvStatsEnabled"))) GpuCsv->Set(1, ECVF_SetByCode);
+		}
 		Session.Tag = TEXT("last");
 		FParse::Value(FCommandLine::Get(), TEXT("SpeedTag="), Session.Tag);
 		Session.MeasureSeconds = 20.f;
@@ -308,7 +329,24 @@ void ASpeedTest::RestorePlayer()
 void ASpeedTest::Tick(float Dt)
 {
 	Super::Tick(Dt);
-	if (!Session.bActive) { SetActorTickEnabled(false); return; }
+	if (!Session.bActive)
+	{
+		if (bWaitingExit)
+		{
+			CsvWait += FApp::GetDeltaTime();
+			bool bReady = true;
+			for (const TSharedFuture<FString>& F : Session.CsvPending) if (F.IsValid() && !F.IsReady()) bReady = false;
+			if (bReady || CsvWait >= 8.f)
+			{
+				bWaitingExit = false;
+				Session.CsvPending.Reset();
+				FPlatformMisc::RequestExit(false);
+			}
+			return;
+		}
+		SetActorTickEnabled(false);
+		return;
+	}
 	if (!Round) if (const ARoundController* P = Player()) Round = P->GetRound();
 	if (!Car) Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (!Round || !Car || !Round->Crowd() || !Round->Arms()) return;
@@ -332,6 +370,13 @@ void ASpeedTest::Tick(float Dt)
 
 	if (Clock >= Warmup)
 	{
+#if CSV_PROFILER
+		if (Session.bCsv && !bCsvStarted)
+		{
+			bCsvStarted = true;
+			FCsvProfiler::Get()->BeginCapture(-1, FPaths::ProjectSavedDir() / TEXT("Profiling/CSV"), FString::Printf(TEXT("%s-%s.csv"), *Session.Tag, *Scene->Name.ToString()));
+		}
+#endif
 		FrameMs.Add(RealDt * 1000.f);
 		GameMs.Add(FPlatformTime::ToMilliseconds(GGameThreadTime));
 		RenderMs.Add(FPlatformTime::ToMilliseconds(GRenderThreadTime));
@@ -340,6 +385,11 @@ void ASpeedTest::Tick(float Dt)
 		CrowdDrawSum += Round->Crowd()->DrawMs;
 		FCosts& C = Costs.AddDefaulted_GetRef();
 		for (int32 i = 0; i < FFrameCost::Num; ++i) C.Ms[i] = float(FFrameCost::Last[i]);
+		if (FSpeedSwitches::IsComparing())
+		{
+			FSpeedSwitches::CompareFrame(Clock - Warmup, FrameMs.Last(), GameMs.Last(), RenderMs.Last(), GpuMs.Last());
+			FSpeedSwitches::Tick(GetWorld(), RealDt);
+		}
 	}
 	Round->Crowd()->MoveMs = Round->Crowd()->DrawMs = 0.0;
 
@@ -354,6 +404,14 @@ void ASpeedTest::Tick(float Dt)
 
 	if (Clock < Warmup + Measure) return;
 
+#if CSV_PROFILER
+	if (bCsvStarted)
+	{
+		bCsvStarted = false;
+		Session.CsvPending.Add(FCsvProfiler::Get()->EndCapture());
+	}
+#endif
+	FSpeedSwitches::EndCompare(Session.Tag);
 	RecordScene(*Scene);
 	++Session.Index;
 	bSceneReady = false;
@@ -676,9 +734,11 @@ void ASpeedTest::SetupScene(const FSceneInfo& Scene)
 	LoopDir = 1;
 	SpawnCounter = 0;
 	Clock = 0.f;
+	bCsvStarted = false;
 	LastSay = -10.f;
 	Warmup = 3.f;
 	Measure = Session.MeasureSeconds;
+	if (Session.bExitWhenDone && FSpeedSwitches::StartCompare(Scene.Name.ToString())) Measure = FSpeedSwitches::CompareSeconds();
 	CrowdMoveSum = CrowdDrawSum = 0.0;
 	Costs.Reset(); Costs.Reserve(3000);
 	FrameMs.Reset(); GameMs.Reset(); RenderMs.Reset(); GpuMs.Reset();
@@ -812,6 +872,25 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 		R.CrowdMoveMs, R.CrowdDrawMs);
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: %d surfers, %d towers | %s"), *R.Name.ToString(), R.Alive, R.Towers, *R.CostText(false));
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: %s"), *R.Name.ToString(), *R.CostText(true));
+	{
+		int32 PropInst = 0, PropShad = 0, FxInst = 0, FxShad = 0, StripInst = 0, PuffInst = 0, CrowdInst = 0, CrowdShad = 0;
+		for (TObjectIterator<UInstancedStaticMeshComponent> It; It; ++It)
+		{
+			const UInstancedStaticMeshComponent* C = *It;
+			if (C->GetWorld() != GetWorld() || !C->IsRegistered() || !C->GetStaticMesh()) continue;
+			const int32 N = C->GetInstanceCount();
+			if (N <= 0) continue;
+			const bool bSh = C->CastShadow;
+			const FString Path = C->GetStaticMesh()->GetPathName();
+			if (C->IsA<UPuffField>()) PuffInst += N;
+			else if (C->GetOwner() && C->GetOwner()->IsA<AFxStrips>()) StripInst += N;
+			else if (C->GetOwner() && C->GetOwner()->IsA<AFxField>()) { FxInst += N; if (bSh) FxShad += N; }
+			else if (Path.StartsWith(TEXT("/Game/Art/Props/")) || Path.StartsWith(TEXT("/Game/Art/Items/"))) { PropInst += N; if (bSh) PropShad += N; }
+			else if (Path.StartsWith(TEXT("/Game/Art/Crowd/"))) { CrowdInst += N; if (bSh) CrowdShad += N; }
+		}
+		UE_LOG(LogTemp, Display, TEXT("SpeedTest %s ISM slots: props %d (shadow %d) | fxfield %d (shadow %d) | strips %d | puffs %d | crowd %d (shadow %d) | calm wants %.2f takes %.2f"),
+			*R.Name.ToString(), PropInst, PropShad, FxInst, FxShad, StripInst, PuffInst, CrowdInst, CrowdShad, FCalmView::Wants, FCalmView::Takes);
+	}
 	Say(Session.Banner, 10.f);
 }
 
@@ -835,7 +914,17 @@ void ASpeedTest::AdvanceOrFinish()
 			Ran, Ran ? SumFps / Ran : 0.0, Worst);
 		Say(Session.Banner, 12.f);
 	}
-	if (bExit) FPlatformMisc::RequestExit(false);
+	if (bExit)
+	{
+		if (Session.CsvPending.Num() > 0)
+		{
+			bWaitingExit = true;
+			CsvWait = 0.f;
+			SetActorTickEnabled(true);
+			return;
+		}
+		FPlatformMisc::RequestExit(false);
+	}
 }
 
 void ASpeedTest::WriteReport()
@@ -890,6 +979,30 @@ void ASpeedTest::WriteReport()
 	Root->SetArrayField(TEXT("scenes"), List);
 	FString Json;
 	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Json));
-	FFileHelper::SaveStringToFile(Json, *(FPaths::ProjectSavedDir() / TEXT("SpeedTests") / Session.Tag + TEXT(".json")));
+	const FString PrimaryPath = FPaths::ProjectSavedDir() / TEXT("SpeedTests") / Session.Tag + TEXT(".json");
+	FFileHelper::SaveStringToFile(Json, *PrimaryPath);
+	if (Session.bExitWhenDone && FPaths::ShouldSaveToUserDir())
+	{
+		const FString LocalPath = FPaths::ProjectDir() / TEXT("Saved/SpeedTests") / Session.Tag + TEXT(".json");
+		if (FPaths::ConvertRelativePathToFull(LocalPath) != FPaths::ConvertRelativePathToFull(PrimaryPath))
+			FFileHelper::SaveStringToFile(Json, *LocalPath);
+	}
+#if UE_BUILD_SHIPPING
+	FString AbsLog;
+	if (Session.bExitWhenDone && FParse::Value(FCommandLine::Get(), TEXT("abslog="), AbsLog) && !AbsLog.IsEmpty())
+	{
+		AbsLog = AbsLog.TrimQuotes();
+		FString Summary;
+		for (const FSpeedResult& R : Session.Results)
+		{
+			if (!R.Skipped.IsEmpty()) Summary += FString::Printf(TEXT("SpeedTest %s: skipped (%s)\n"), *R.Name.ToString(), *R.Skipped);
+			else Summary += FString::Printf(TEXT("SpeedTest %s: %d frames in %.1f s | avg %.1f fps (%.1f ms) | 1%% %.1f fps (%.1f ms) | worst %.1f ms | game %.1f/%.1f/%.1f | draw %.1f/%.1f/%.1f | gpu %.1f/%.1f/%.1f ms\n"),
+				*R.Name.ToString(), R.Frames, R.Seconds, R.AvgFps(), R.Frame.AvgMs, R.Low1Fps(), R.Frame.Low1Ms, R.Frame.WorstMs,
+				R.Game.AvgMs, R.Game.Low1Ms, R.Game.WorstMs, R.Draw.AvgMs, R.Draw.Low1Ms, R.Draw.WorstMs, R.Gpu.AvgMs, R.Gpu.Low1Ms, R.Gpu.WorstMs);
+		}
+		IFileManager::Get().MakeDirectory(*FPaths::GetPath(AbsLog), true);
+		FFileHelper::SaveStringToFile(Summary, *AbsLog, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+	}
+#endif
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest: done, %d scenes saved to Saved/SpeedTests/%s.json"), Session.Results.Num(), *Session.Tag);
 }

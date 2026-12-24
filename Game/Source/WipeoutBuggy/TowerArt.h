@@ -46,8 +46,10 @@ public:
 	static constexpr int32 InvalidHandle = INDEX_NONE;
 	/** Off gives every part a component of its own again (F1 > Speed test / wb.TowerGroups), works live. */
 	static inline bool bEnabled = true;
-	/** Slows down or sleeps visual updates for towers far away or behind the camera (F1 > Speed test / wb.TowerThrottle), works live. */
+	/** Slows down or sleeps visual updates for towers far away or behind the camera (F1 > Speed test / What costs speed), works live. */
 	static inline bool bThrottleFar = true;
+	/** Per-instance distance culling for tiny decorative tower pieces beyond 130-220 m (F1 > What costs speed), works live. */
+	static inline bool bCullSmall = true;
 
 	FTowerArt() = default;
 	void Setup(AActor* InOwner);
@@ -65,6 +67,8 @@ public:
 
 	/** Call once per frame after all towers animate: flushes coalesced transform batches and settles velocity vectors. */
 	void EndFrame();
+	/** Re-applies small-piece per-instance cull distances to all existing pools after bCullSmall toggles live. */
+	void RefreshCullDistances();
 
 	/** Distance thresholds matching build_round.py's 60 m / 150 m tower LODs, with hysteresis in cm. */
 	static int32 PickLod(double InDistCm, int32 InCurrentLod);
@@ -122,6 +126,7 @@ private:
 
 	int32 FindOrCreatePool(UStaticMesh* InMesh, int32 InLod, int32 InCellX, int32 InCellY);
 	void EnsureComponent(FPool& InPool);
+	void ApplyCullDistances(FPool& InPool);
 	void EnablePrevTransforms(FPool& InPool);
 
 	TWeakObjectPtr<AActor> Owner;
