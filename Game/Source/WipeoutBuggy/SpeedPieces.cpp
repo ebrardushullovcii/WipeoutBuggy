@@ -57,6 +57,7 @@ void FSpeedPieces::Sample(UWorld* World)
 		const int32 Levels = FMath::Max(M->GetNumLODs(), 1);
 		const FBoxSphereBounds Box = M->GetBounds();
 		FRow* Row = nullptr;
+		const bool bGroup = C->IsA<UInstancedStaticMeshComponent>();
 		const auto One = [&](const FTransform& At)
 		{
 			const double Scale = At.GetScale3D().GetAbsMax();
@@ -67,7 +68,8 @@ void FSpeedPieces::Sample(UWorld* World)
 			if (!bSeen && !C->CastShadow) return;
 			const double Far = FMath::Max(FVector::Dist(Middle, View.Eye), 1.0);
 			// The same rule as Unreal's: a model's size is its share of half the picture's height.
-			const double Size = Radius * 2.0 / (Far * FMath::Max(View.TanH, 0.01));
+			// In a group the card picks the level for every instance by itself (r.InstancedStaticMeshes.GpuLod), and it takes the corner of the box for the radius.
+			const double Size = (bGroup ? Box.BoxExtent.Length() * Scale : Radius) * 2.0 / (Far * FMath::Max(View.TanH, 0.01));
 			int32 Lod = 0;
 			if (const FStaticMeshRenderData* Data = M->GetRenderData()) while (Lod + 1 < Levels && Size < Data->ScreenSize[Lod + 1].GetValue()) ++Lod;
 			if (!Row)

@@ -29,7 +29,11 @@ def prop_materials(bones, name='M_Prop', near=(170, 230)):
         col = g.lerp(g.mul((base, 'RGB'), g.vector('Tint', (1, 1, 1, 1))), g.node('Constant3Vector', constant=ue.LinearColor(1, 1, 1)), g.mul(flash, g.num(.7)))
         g.out(col, 'BASE_COLOR')
         g.out(g.mul((orm, 'G'), g.scalar('Rough', .5)), 'ROUGHNESS'); g.out(g.mul((orm, 'B'), g.scalar('Metal', 0)), 'METALLIC'); g.out(g.num(.4), 'SPECULAR')
-        g.out(g.mul(col, g.add(g.scalar('Glow', .22 if kind == 'M_PropWater' else 0), g.mul(flash, g.num(1.2)))), 'EMISSIVE_COLOR')
+        glow = g.scalar('Glow', .22 if kind == 'M_PropWater' else 0)
+        if kind == 'M_Prop':  # what join_paints.py has moved 8 pictures to the right shines on its own
+            right = g.mask(g.node('TextureCoordinate', coordinate_index=0), 'r')
+            glow = g.add(glow, g.mul(g.scalar('GlowMore', 0), g.op('Saturate', g.op('Subtract', right, g.num(4)))))
+        g.out(g.mul(col, g.add(glow, g.mul(flash, g.num(1.2)))), 'EMISSIVE_COLOR')
         if kind == 'M_PropGlass':
             m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', ue.TranslucencyLightingMode.TLM_SURFACE)
             g.out(g.mul(g.mul(g.lerp(g.num(1), (base, 'A'), g.scalar('AlphaPainted', 0)), g.scalar('Alpha', .3)), fade), 'OPACITY')
@@ -40,9 +44,12 @@ def prop_materials(bones, name='M_Prop', near=(170, 230)):
     return out
 
 
-def make_weapons():
-    src = os.path.join(CACHE, 'weapons', 'baked'); dest = '/Game/Art/Props'; parts = '/Game/Art/Parts/weapons'
+def weapon_pieces(src, dest, parts):
+    """All models of a folder that bake_props.py wrote, with their looks. Returns how many there are, how many were new, and the looks."""
     kinds = prop_materials(texture(os.path.join(src, 'props.exr'), dest, 'data')); mats = {}
+    # Models with their glowing part joined to the painted one, if join_paints.py has been here since the last bake
+    joined = os.path.join(src, 'joined', 'lit.json'); lit = json.load(open(joined)) if os.path.exists(joined) else {}
+    files = sorted(glob.glob(os.path.join(src, 'joined' if lit else 'pieces', '*.glb')))
     for name, s in json.load(open(os.path.join(src, 'materials.json'))).items():
         low = name.lower(); water = 'water' in low or 'wind' in low or name == 'Splash'; see = s.get('see') or 'glass' in low and 'lit' not in low
         mi = fresh('MI_W_' + clean(name), dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
@@ -55,10 +62,14 @@ def make_weapons():
         values = dict(Rough=s['rough'], Metal=s['metal'] if s.get('orm') else min(s['metal'], .2), Glow=min(s['glow'], 5) if s['glow'] else .22 if water else .25 if painted else 0, Alpha=s['color'][3] if name == 'M_Mirage' else .92 if painted else min(s['color'][3], .32), AlphaPainted=1 if painted else 0)
         dark = name == 'M_BurpShadow_Picture'  # a shadow has to darken the ground: no glow of its own, and black
         if dark: values.update(Glow=0, Rough=1, Alpha=1.3)  # as dark as what the sun casts
+        if name in lit: values['GlowMore'] = lit[name] - values['Glow']
         for k, v in values.items(): MEL.set_material_instance_scalar_parameter_value(mi, k, float(v))
         MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(0, 0, 0, 1) if dark else ue.LinearColor(*s['color'][:3], 1)); MEL.update_material_instance(mi); mats[clean(name)] = mi
-    files = sorted(glob.glob(os.path.join(src, 'pieces', '*.glb')))
-    new = plain_meshes(files, dest, mats, True)
+    return len(files), plain_meshes(files, dest, mats, True), mats
+
+
+def make_weapons():
+    src = os.path.join(CACHE, 'weapons', 'baked'); count, new, mats = weapon_pieces(src, '/Game/Art/Props', '/Game/Art/Parts/weapons')
     # The surfers' reactions and the ball they get stuffed into
     crowd = '/Game/Art/Crowd'; old = os.path.join(CACHE, 'crowd', 'bones.exr'); own = os.path.join(CACHE, 'crowd', 'Surfer', 'bones_Surfer.exr'); own = own if os.path.exists(own) else old
     bones = texture(own, crowd, 'data')
@@ -104,7 +115,7 @@ def make_weapons():
     # Two lists of places on the car, and the weapons that came later, see extra_places.py.
     places = extra_places.buggy(ART)
     json.dump(places, open(os.path.join(DATA, 'weapon_places.json'), 'w', encoding='utf8'), separators=(',', ':'))
-    say('weapons', len(files), 'pieces,', new, 'new,', len(mats), 'materials')
+    say('weapons', count, 'pieces,', new, 'new,', len(mats), 'materials')
 
 
 ROUND_STAGES += (('weapons', make_weapons),)

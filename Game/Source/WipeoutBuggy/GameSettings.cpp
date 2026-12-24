@@ -3,6 +3,7 @@
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "FastMode.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -64,7 +65,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "res", TEXT("Resolution"), TEXT("More pixels look sharper and cost speed. Borderless always uses your screen's own size, so another one switches to full screen."), 0, 0, 1, Size.X * 10000 + Size.Y, TEXT(""), Sizes },
 			{ "fps", TEXT("Frame limit"), TEXT("A steady lower number feels better than a jumping higher one."), 0, 0, 1, 0, TEXT(""), { { 30, TEXT("30") }, { 60, TEXT("60") }, { 120, TEXT("120") }, { 144, TEXT("144") }, { 0, TEXT("No limit") } } },
 			{ "sync", TEXT("V-Sync"), TEXT("Stops the picture from tearing, but adds a little delay."), 0, 1, 1, Now && Now->IsVSyncEnabled() ? 1 : 0, TEXT(""), OnOff },
-			{ "qual", TEXT("Picture quality"), TEXT("Shadows, water, grass and distance. The first thing to lower when hundreds of surfers slow things down."), 0, 3, 1, 3, TEXT(""), { { 0, TEXT("Low") }, { 1, TEXT("Medium") }, { 2, TEXT("High") }, { 3, TEXT("Ultra") } } },
+			{ "qual", TEXT("Picture quality"), TEXT("Fast gives the highest frame rate while keeping edges crisp and colours clean. Ultra is the full picture."), 0, 4, 1, 3, TEXT(""), { { 4, TEXT("Fast") }, { 0, TEXT("Low") }, { 1, TEXT("Medium") }, { 2, TEXT("High") }, { 3, TEXT("Ultra") } } },
 			{ "rend", TEXT("Render size"), TEXT("Draws the world smaller and sharpens it. Signs and text always stay sharp."), 50, 100, 5, 100, TEXT("%") },
 			{ "bright", TEXT("Brightness"), TEXT("You should just see the rocks in the dark corners."), 50, 150, 5, 100, TEXT("%") },
 			{ "view", TEXT("Field of view"), TEXT("Higher shows more road at the sides and feels faster."), 70, 110, 2, 90, TEXT("°") },
@@ -194,14 +195,19 @@ void FGameSettings::ApplyPicture()
 {
 	UGameUserSettings* S = GEngine ? GEngine->GetGameUserSettings() : nullptr;
 	if (!S || !FApp::CanEverRender() || FSafeFile::IsTest()) return; // tests never touch the real screen
-	const int32 Mode = Num("mode"), Size = Num("res");
+	const int32 Mode = Num("mode"), Size = Num("res"), Qual = Num("qual");
+	const bool bFast = (Qual == 4);
+	if (!bFast) FFastMode::NoteNonFastQuality(Qual);
+	// Clear Fast overrides before applying scalability so Low..Ultra are never shadowed by stale Fast CVars.
+	FFastMode::SetEnabled(false);
 	S->SetFullscreenMode(Mode == 0 ? EWindowMode::Fullscreen : Mode == 1 ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);
 	S->SetScreenResolution(FIntPoint(Size / 10000, Size % 10000));
 	S->SetVSyncEnabled(Num("sync") != 0);
 	S->SetFrameRateLimit(Num("fps"));
-	S->SetOverallScalabilityLevel(Num("qual"));
+	S->SetOverallScalabilityLevel(bFast ? 2 : FMath::Clamp(Qual, 0, 3));
 	S->SetResolutionScaleValueEx(Num("rend")); // after the quality, which sets it too
 	S->ApplySettings(false);
+	if (bFast) FFastMode::SetEnabled(true);
 }
 
 void FGameSettings::Apply(UWorld* World)

@@ -2,6 +2,7 @@
 
 #include "FxField.h"
 #include "WeaponDriversView.h"
+#include "WeaponStage.h"
 #include "WeaponTrick.h"
 
 /** One number from data/rules.csv. The F1 menu wins over it, and the whale as she was on 23 December wins over both. */
@@ -162,6 +163,8 @@ protected:
 			const float Shut = 1.f - Eased((L.T - Lands - (L.bStays ? 0.f : 0.35f)) / 0.5f);
 			Pool(L.To, Hole(L.W) * Eased(L.T / 0.35f) * Shut, &L.Hole[0]);
 			Pool(L.From, Hole(L.W) * 0.85f * Eased((L.T - 0.2f) / 0.35f) * (1.f - Eased((L.T - ComesOut - 0.5f) / 0.5f)), &L.Hole[1]);
+			// Light over the place where she comes down, because she jumps beside the road, where nobody looks.
+			if (!L.bLanded) FWeaponStage::Ray(Fx(), L.To, L.To + Skyward(1.6f * High(L.W)), Hole(L.W) * 1.2f * Eased(L.T / 0.5f), Sea, 0.16f * L.Seen);
 			const float U = (L.T - ComesOut) / FlyTime;
 			if (U < -DiveTime / FlyTime || U > 1.f + DiveTime / FlyTime || (L.bStays && L.bLanded)) continue;
 			FVector Speed = FVector::ZeroVector;

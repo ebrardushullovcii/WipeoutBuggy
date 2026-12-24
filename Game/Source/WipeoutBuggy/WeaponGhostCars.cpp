@@ -3,6 +3,7 @@
 #include "TunePanel.h"
 #include "WeaponCalm.h"
 #include "WeaponCarPart.h"
+#include "WeaponStage.h"
 
 /**
  * Ghost cars. Your own drive from a few seconds ago comes along behind you under a bed sheet, and shouts boo at everybody it passes.
@@ -42,6 +43,7 @@ class FGhostAct : public FCarPartAct
 		FPropMemo Memo;
 	};
 	TArray<FSpare> Spares;
+	FSouls Souls;
 	TArray<FMoment> Trail; // oldest first
 	TArray<FGhost> Ghosts;
 	TMap<FString, FInstancePool> Rims;
@@ -73,7 +75,7 @@ public:
 	virtual FPartClips Part() const override { return { TEXT("Ironing_Loop"), TEXT("Ironing_Boo"), 1.5f }; }
 	virtual void Clear() override
 	{
-		Trail.Reset(); Ghosts.Reset(); Spares.Reset();
+		Trail.Reset(); Ghosts.Reset(); Spares.Reset(); Souls.List.Reset();
 		Prewarm();
 	}
 	virtual void Prewarm() override
@@ -103,6 +105,7 @@ public:
 		WatchPart();
 		if (!Car()) return;
 		MoveSpares(Dt);
+		Souls.Move(Dt);
 		const FCarModel& C = Car()->Model();
 		if (C.Name != Shape) Dress(C);
 		const FShot W = Shot();
@@ -154,6 +157,7 @@ public:
 		for (TPair<FString, FInstancePool>& P : Rims) P.Value.End();
 		for (FSpare& B : Spares) Put(Cloth(B.Cloth), FTransform(FPropArt::Facing(B.Yaw), B.At, FVector(B.Size)), Moves(B.Do), SpareTime(B), &B.Memo);
 		if (PartShown() && IsOn()) DrawPile();
+		Souls.Draw(Fx(), CarAt(), 1.f + 0.12f * Level(), FLinearColor(0.2f, 0.85f, 1.f), FLinearColor(0.6f, 0.4f, 1.f));
 	}
 
 private:
@@ -259,6 +263,8 @@ private:
 			int32 Given = 0;
 			Heard.RemoveAll([&](FSurfer* S) { return Given < PerBoo && Cover(*S, W, i % 3) && ++Given; });
 		}
+		// The ghosts drive behind the camera, so the driver sees what they do from what comes flying to the car.
+		for (int32 k = 0; k < FMath::Min(Heard.Num(), 5); ++k) Souls.Add(Heard[k]->Pos + Skyward(110));
 		for (FSurfer* S : Heard)
 		{
 			// They run, trip and fly. Being scared is more of a jump than a hit.

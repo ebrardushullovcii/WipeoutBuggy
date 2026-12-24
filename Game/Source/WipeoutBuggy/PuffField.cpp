@@ -129,6 +129,20 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 		const float A = P.Age / P.Life;
 		// Solid bits pop in and shrink away. Dust swells and thins out instead.
 		const float S = FMath::Max(P.Size * FMath::Lerp(1.f, P.Grow, FMath::Sqrt(A)) * FMath::Min(A * 12.f, 1.f) * (P.Solid < 1.f ? 1.f : 1.f - FMath::Pow(A, 3.f)) / 100.f, 0.0001f);
+		const float Alpha = P.Solid < 1.f ? P.Solid * FMath::Square(1.f - A) : 1.f;
+		if (FadeCutMode > 0)
+		{
+			const float Cut = FadeCutMode >= 2 ? 0.16f : 0.08f;
+			if (Alpha < Cut) continue;
+			if (View.bValid)
+			{
+				const double Dist = FVector::Dist(P.Pos, View.Eye);
+				const double Rad = double(S) * 50.0;
+				// M_Puff near_fade(250, 350) discards 100% of pixels within 250 cm of the camera.
+				if (Dist + Rad <= 250.0) continue;
+				if (FadeCutMode >= 2 && Alpha < 0.30f && Dist - Rad < 450.0) continue;
+			}
+		}
 		Where.Emplace(P.Rot, P.Pos, FVector(S));
 		MinP = MinP.ComponentMin(P.Pos);
 		MaxP = MaxP.ComponentMax(P.Pos);
@@ -137,7 +151,7 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 		Looks.Add(P.Color.G);
 		Looks.Add(P.Color.B);
 		Looks.Add(P.Glow);
-		Looks.Add(P.Solid < 1.f ? P.Solid * FMath::Square(1.f - A) : 1.f);
+		Looks.Add(Alpha);
 	}
 	const int32 Used = Where.Num();
 	if (Used > 0)
