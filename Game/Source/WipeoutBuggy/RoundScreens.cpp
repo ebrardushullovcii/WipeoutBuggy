@@ -1781,7 +1781,7 @@ void SRoundScreens::Pause(FPainter& P)
 		P.Text(Asking == 1 ? TEXT("Start this round over?") : TEXT("Leave the tank alone?"), At + FVector2f(380, 32), EFont::Sign, 44, Cream, EAlign::Center);
 		P.Wrapped(Asking == 1 ? TEXT("You go back to wave 1. Your towers and XP are gone.") : TEXT("This round ends here, and the game closes."), At + FVector2f(40, 108), 680, EFont::Bold, 31, Cream, 1.2f, EAlign::Center);
 		Buttons = { { TEXT("Keep"), TEXT("Keep playing"), EPlate::Mustard, [this] { Asking = 0; Spots.Focus("Resume"); } },
-			{ TEXT("Yes"), Asking == 1 ? TEXT("Start over") : TEXT("Leave"), EPlate::Red, [this] { const int32 What = Asking; Asking = 0; if (What == 1) Round->Restart(); else if (Owner.IsValid()) Owner->ConsoleCommand(TEXT("quit")); } } };
+			{ TEXT("Yes"), Asking == 1 ? TEXT("Start over") : TEXT("Leave"), EPlate::Red, [this] { const int32 What = Asking; Asking = 0; if (What == 1) Round->Restart(); else FPlatformMisc::RequestExit(false); } } };
 	}
 	else Buttons = { { TEXT("Resume"), TEXT("Keep driving"), EPlate::Mustard, [this] { Round->SetPaused(false); } },
 		{ TEXT("Towers"), TEXT("Build towers"), EPlate::Teal, [this] { Round->SetBuilding(true); Round->SetPaused(false); } },

@@ -245,6 +245,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | The loose pieces of the bosses on the new maps: butter, eggs, suitcases, cheese and the old lady | `.\Import-Bosses.ps1`. The bosses themselves come with `.\Import-Weapons.ps1` |
 | Changed the code | `.\Build.ps1` |
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
+| Make the fast Shipping playable game (add `-NoSwap` to keep it in `PackagedNew`) | `.\Build.ps1 -Package -Shipping` |
 | Make it, but try it before it replaces the desktop version | `.\Build.ps1 -Package -NoSwap`, then `.\Build.ps1 -Swap` |
 | Repeat the check of a waiting version | `.\Build.ps1 -Check` |
 | Take a version although it failed its check | `.\Build.ps1 -Swap -Anyway` |
