@@ -1,0 +1,102 @@
+diff --git a/sim/fields.mjs b/sim/fields.mjs
+index a8e3280..6fe700a 100644
+--- a/sim/fields.mjs
++++ b/sim/fields.mjs
+@@ -3,7 +3,7 @@
+ import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
+ const DIR = import.meta.dirname, FAR = 65535;
+ export const GATES = 16;
+-const LAKE = {Coast: () => -0.02, Redwater: () => -99, Dam: w => w >= 15 ? -99 : w >= 11 ? 5 : w >= 7 ? 10 : w >= 4 ? 15 : 20}, WADE = 0.9; // they wade up to their hips
++const LAKE = {Coast: () => -0.02, Redwater: () => -99, Corn: () => -99, Dam: w => w >= 15 ? -99 : w >= 11 ? 5 : w >= 7 ? 10 : w >= 4 ? 15 : 20}, WADE = 0.9; // they wade up to their hips
+ const cache = new Map();
+ // ground-<map>.bin.gz, made by the game's own tool, wins over heights-<map>.bin.gz. Everything little-endian: the letters WBGR, then int32 version 1, width, height, cell in cm, x0 and y0 in cm (the outer corner of cell 0, same axes as data/map_*.csv),
+ // the number of water stages. Then width*height heights as int16 in cm, width*height bytes (1 = something solid stands here or nothing at all), and for each water stage int32 first wave, int32 water height in cm and the walking distance to the tank as uint16 in 10 cm, 65535 = no way.
+diff --git a/sim/game.mjs b/sim/game.mjs
+index c718445..ffd69d8 100644
+--- a/sim/game.mjs
++++ b/sim/game.mjs
+@@ -178,7 +178,7 @@ export class Round {
+     if (t < e.burnUntil) this.hit(e, e.burn*DT, e.burnBy, false); if (e.dead) return;
+     if (t < e.dragUntil) { // on the chain: slides along behind the car and forgets what it was doing
+       const n = 3 + e.link*0.7; e.x = c.x - c.dx*n; e.y = c.y - c.dy*n; e.offRoad = !e.fly; e.target = e.checked = null; if (c.v > 5) this.hit(e, e.dragHurt*DT, 'HarpoonChain', true); return; }
+-    if (e.boss) this.bossMoves(e); if (this.roam && !e.free && e.s >= e.leaveAt && !e.offRoad && !e.fly) roam.goFree(this, e); if (e.hidden) { e.s += b.Speed*DT; this.place(e); return; }
++    if (e.boss) this.bossMoves(e); if (this.roam && !e.free && !e.offRoad && !e.fly && (e.s >= e.leaveAt || !e.boss && b.FirstTarget !== 'Car' && e.type !== 'CrowdCarrier' && !e.stubborn && this.lanes?.wants(e.x, e.y, false))) roam.goFree(this, e); if (e.hidden) { e.s += b.Speed*DT; this.place(e); return; }
+     if (t < e.stopUntil) return;
+     const v = b.Speed * (t < e.slowUntil ? 1 - e.slow : 1) * DT * (e.fly && t < e.downUntil ? 0.6 : 1); e.atk -= DT; if (this.roam?.touch && roam.touch(this, e)) return;
+     if (e.lure && busy(this, e, v)) return; if (t < e.dizzyUntil && !e.offRoad) { roam.shove(this, e, v*0.7); this.place(e); return; }
+@@ -416,7 +416,7 @@ export class Round {
+     while (this.chestPlan?.length && this.chestPlan[0].t <= this.t) { const p = this.chestPlan.shift(); this.chests.push({...p.spot, until: this.t + this.R.ChestSeconds, jump: true}); this.stats.chestsSeen++; }
+     const n = this.enemies.length; for (let i = 0; i < n; i++) if (!this.enemies[i].dead) this.moveEnemy(this.enemies[i]);
+     for (const tw of this.towers) this.runTower(tw); if (this.tornadoes.length) this.runTornadoes(); if (this.pools.length) runPools(this); if (this.guards.length) runGuards(this); if (this.merged.length) runMerged(this);
+-    if (this.brain) { this.moveCar(this.brain.drive(this)); this.music(); this.snowball(); this.runWeapons(); if (this.zones.length) this.runZones(); this.pickUp(); this.brain.think(this); }
++    if (this.brain) { const wx = this.car.x, wy = this.car.y; this.moveCar(this.brain.drive(this)); if (this.lanes) { if (!this.airborne() && this.t >= this.car.busyUntil) this.lanes.drive(wx, wy, this.car.x, this.car.y); this.lanes.update(this.t); } this.music(); this.snowball(); this.runWeapons(); if (this.zones.length) this.runZones(); this.pickUp(); this.brain.think(this); }
+     let k = 0; for (const e of this.enemies) if (!e.dead) this.enemies[k++] = e; this.enemies.length = k; this.stats.peak = Math.max(this.stats.peak, k); if (this.t % 1 === 0) this.look();
+   }
+   // What is on screen right now: everywhere, and in front of the car within 120 m, the way the camera looks.
+diff --git a/sim/players.mjs b/sim/players.mjs
+index 0d6d940..63bc751 100644
+--- a/sim/players.mjs
++++ b/sim/players.mjs
+@@ -75,6 +75,13 @@ export class Brain {
+     if (this.o.guard) { const p = this.o.guard, l = g.near(p, 40); g.car.circling = true; g.car.angle += DT_ANGLE; let x = p.x, y = p.y; if (l.length) { const e = g.first(l); x = e.x; y = e.y; } return {x: x + Math.cos(g.car.angle)*7, y: y + Math.sin(g.car.angle)*7}; }
+     const c = g.car, t = g.t;
+     if (this.mode === 'repair') { g.garage(); if (c.hp >= c.max*0.99 || t < c.busyUntil) this.mode = null; else return g.map.tank; }
++    // Somebody who draws lanes on purpose: early in every second wave a quarter of a circle across everybody's way, then in past the strongest group of towers
++    if (this.o.draw && g.lanes && g.wave % 2 === 0 && this.drawn !== g.wave && g.towers.length && c.hp > c.max*0.5) {
++      this.drawn = g.wave; const k = g.map.tank; let best = null, top = 0; for (const a of g.towers) { let n = 0; for (const b of g.towers) if (!b.ko && d2(a, b) < 60*60) n++; if (Math.sqrt(d2(a, k)) > 45) n += 0.5; if (n > top) { top = n; best = a; } }
++      const a = Math.atan2(best.y-k.y, best.x-k.x), r = Math.sqrt(d2(best, k)), R = Math.min(200, Math.max(150, r + 30)), arc = this.o.arc ?? Math.PI/4, P = (q, t) => ({x: k.x + Math.cos(t)*q, y: k.y + Math.sin(t)*q}); this.line = [];
++      for (let i = 0; i <= 8; i++) this.line.push(P(R, a - arc + arc*2*i/8)); for (let i = 7; i >= 4; i--) this.line.push(P(R - 6, a - arc + arc*2*i/8)); for (let q = R - 20; q > 34; q -= 16) this.line.push(P(q, a + 12/Math.max(q, 40)*(Math.abs(q - r) < 24 ? 1 : 0)));
++    }
++    if (this.line?.length) { if (c.hp < c.max*0.35) this.line = null; else { if (d2(c, this.line[0]) < 81) this.line.shift(); if (this.line.length) { c.circling = false; g.stats.drawing = (g.stats.drawing ?? 0) + 0.25; return this.line[0]; } } }
+     // With a crowd on a strong chain, players pull it away from the tank before it lets go.
+     if (c.base.DragTime > 1 && this.o.pull !== false && c.hp > c.max*0.4) { let n = 0; for (const e of g.enemies) if (t < e.dragUntil) n++; if (n >= Math.max(3, c.base.DragMost*0.6)) { const k = g.map.tank, q = Math.sqrt(d2(c, k)) || 1; c.circling = false; return {x: c.x + (c.x-k.x)/q*40, y: c.y + (c.y-k.y)/q*40}; } }
+     c.angle += DT_ANGLE; if (t >= this.nextDecision) { this.nextDecision = t + 1.1 - 0.7*g.skill(); this.decide(g); }
+diff --git a/sim/roam.mjs b/sim/roam.mjs
+index f56eca7..fdd94bf 100644
+--- a/sim/roam.mjs
++++ b/sim/roam.mjs
+@@ -1,6 +1,7 @@
+ // Surfers who leave the road. game.mjs, more-towers.mjs and players.mjs call these when a round has o.roam.
+ // Everybody still starts at one of the four landing places. Whoever roams leaves the road somewhere, heads for one of 16 gates in a ring around the tank and goes in from there.
+ import { DT } from './game.mjs'; import { fieldsFor, GATES } from './fields.mjs';
++import { Lanes } from './lanes.mjs';
+ const FAR = 65535, TAU = 2*Math.PI, D2 = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2, dist = (a, b) => Math.sqrt(D2(a, b)), dir = {x: 0, y: 0};
+ export const ROAM = {
+   share: 0.75,        // how many normal surfers leave the road
+@@ -20,7 +21,7 @@ export const ROAM = {
+   crowdR: 26,         // "a whole road" becomes everyone this close to the biggest crowd
+ };
+ export function setup(g) { if (!g.o.roam) return; const r = g.o.roam === true ? {} : g.o.roam; g.roam = {...ROAM, ...r, type: {...ROAM.type, ...r.type}, aggro: {...ROAM.aggro, ...r.aggro}}; newWave(g); }
+-export function newWave(g) { if (g.roam) { g.field = fieldsFor(g.o.map ?? 'Coast', g.map, Math.min(15, g.wave), g.roam.ring); if (g.roam.moreSites) g.sitesNow ??= moreSites(g); } }
++export function newWave(g) { if (g.roam) { g.field = fieldsFor(g.o.map ?? 'Coast', g.map, Math.min(15, g.wave), g.roam.ring); if (g.roam.moreSites) g.sitesNow ??= moreSites(g); if (g.roam.lanes) { g.lanes ??= new Lanes(g.field, g.roam.lanes === true ? {} : g.roam.lanes); g.lanes.newWave(g.wave); } } }
+ // Trial: extra tower squares. {n: 8, at: 50} is a ring around the tank, {every: 16} is a square everywhere it's flat enough
+ const extra = new Map();
+ function moreSites(g) {
+@@ -37,7 +38,7 @@ function pickGate(g, i, a0, spread) {
+ }
+ // What a newcomer will do. One pack makes one plan.
+ export function plan(g, e, pack) {
+-  const r = g.roam; if (!r) return; e.sway = pack.sway ??= g.rand()*TAU; e.free = false; e.gate = -1; e.tried = null;
++  const r = g.roam; if (!r) return; if (g.lanes && g.lanes.o.share < 1) e.stubborn = (pack.lane ??= g.rand()) >= g.lanes.o.share; e.sway = pack.sway ??= g.rand()*TAU; e.free = false; e.gate = -1; e.tried = null;
+   if (e.fly) { if (e.boss || !r.kites) return; const t = g.map.tank, road = g.map.roads[e.road], a = pack.air ??= Math.atan2(road.py[0]-t.y, road.px[0]-t.x) + (g.rand() + g.rand() - 1)*r.kites/180*Math.PI; e.way = {x: t.x + Math.cos(a)*r.ring*1.2 + (g.rand()-0.5)*10, y: t.y + Math.sin(a)*r.ring*1.2 + (g.rand()-0.5)*10}; return; }
+   if (e.boss || e.b.FirstTarget === 'Car') { e.leaveAt = Infinity; return; }
+   const share = r.type[e.type] ?? r.share*(r.ramp[g.wave-1] ?? 1); e.leaveAt = g.rand() < share ? g.map.roads[e.road].len*(pack.leave ??= r.leaveFrom + (r.leaveTo - r.leaveFrom)*g.rand()) + g.rand()*4 : Infinity; e.pack = pack;
+@@ -45,7 +46,7 @@ export function plan(g, e, pack) {
+ export function goFree(g, e) { const i = g.field.at(e.x, e.y); if (i < 0 || g.field.tank[i] === FAR) { e.leaveAt += 6; return; } e.free = true; e.offRoad = false; e.guard = null; const p = e.pack ?? {}; e.gate = p.gate ??= pickGate(g, i, sideOf(g, e), g.roam.spread); }
+ // Metres still to walk, for everyone
+ export function left(g, e) {
+-  if (e.fly) return dist(e, g.map.tank) + (e.way && !e.boss ? 40 : 0); if (!e.free) return g.map.roads[e.road].len - e.s;
++  if (e.fly) return dist(e, g.map.tank) + (e.way && !e.boss ? 40 : 0); if (!e.free) return g.map.roads[e.road].len - e.s; if (e.lane && g.lanes.way) { const j = g.lanes.at(e.x, e.y); if (j >= 0) return Math.min(g.lanes.way[j]/10, 500); }
+   const f = g.field, i = f.at(e.x, e.y), G = e.gate >= 0 ? f.gates[e.gate] : null; if (i < 0) return 300; const d = G && G.far[i] < FAR ? G.far[i] + f.tank[G.i] : f.tank[i]; return d === FAR ? Math.max(20, dist(e, g.map.tank)) : d/10;
+ }
+ function step(g, e, dx, dy, m) { const f = g.field, i = f.at(e.x, e.y); while (m > 0) { const q = Math.min(m, 1.5), x = e.x + dx*q, y = e.y + dy*q, j = f.at(x, y); if (j < 0 || f.tank[j] === FAR && i >= 0 && f.tank[i] < FAR) return false; e.x = x; e.y = y; m -= q; } return true; }
+@@ -56,6 +57,9 @@ export function walk(g, e, v) {
+   if (aggro(g, e)) return;
+   const q = dist(e, t); if (q < 14) { if (e.atk <= 0) { e.atk = b.AttackSeconds; g.hurtTank(b.TankDamage*e.dmg, e.type); } return; }
+   if (e.gate >= 0) { const G = f.gates[e.gate]; if (D2(e, G) < 196) { if (e.pack && g.rand() < 0.5) {} e.gate = e.pack?.next === undefined ? (e.pack ? e.pack.next = g.rand() < r.wander ? (e.gate + (g.rand() < 0.5 ? 1 : GATES - 1)*(1 + Math.floor(g.rand()*2))) % GATES : -1 : -1) : e.changed ? -1 : e.pack.next; e.changed = true; } }
++  // On the corn field a lane that pays off beats every other plan
++  const lane = !e.stubborn && !!g.lanes?.wants(e.x, e.y, e.lane); if (lane !== !!e.lane) { e.lane = lane; if (lane) { g.stats.onLane = (g.stats.onLane ?? 0) + (e.laned ? 0 : 1); e.laned = true; e.gate = -1; } }
++  if (lane && !e.slowWay && g.lanes.down(e.x, e.y, dir)) { const c = r.sway*.5*Math.sin(g.t*0.9 + e.sway), x = dir.x*Math.cos(c) - dir.y*Math.sin(c), y = dir.x*Math.sin(c) + dir.y*Math.cos(c); if (g.t >= (e.look ?? 0)) { e.slowWay = e.been && dist(e, e.been) < v*3; e.been = {x: e.x, y: e.y}; e.look = g.t + 3; } if (step(g, e, x, y, v)) return; }
+   heading(g, e); const a = r.sway*Math.sin(g.t*0.9 + e.sway) + 0.25*Math.sin(g.t*0.4 + e.off*3), c = Math.cos(a), s = Math.sin(a), x = dir.x, y = dir.y;
+   if (g.t >= (e.look ?? 0)) { e.slowWay = e.been && dist(e, e.been) < v*3; e.been = {x: e.x, y: e.y}; e.look = g.t + 3; } // hardly moved in 3 s: from square to square until it works again
+   if (e.slowWay && f.next(e.gate >= 0 ? f.gates[e.gate].far : f.tank, e.x, e.y, dir)) { e.x += dir.x*v; e.y += dir.y*v; return; }
