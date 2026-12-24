@@ -56,6 +56,7 @@ public:
 			S.At = Z->At; S.To = Z->To; S.Half = Z->Width * .5f;
 		}
 		FindChairs();
+		FindHead();
 	}
 
 	virtual void NewRound() override
@@ -237,6 +238,7 @@ public:
 		Place(Ball, FTransform(Turned, HeadMiddle()), bHead && Fall <= 0.f);
 		if (Ball && bHead) Ball->SetWorldScale3D(FVector(Big / 100.f));
 		if (bHead && !Ball) Ball = Wall(EToyShape::Sphere, FVector(Big));
+		if (IsValid(OwnHead)) { DrawOwnHead(bSoon, T); return; }
 		if (!bHead && !(bSoon && Man)) return;
 		// Crooked already, one wave before.
 		const FQuat Q = bHead ? Turned : FQuat(FRotator(0, 90, 9.f + 6.f * FMath::Sin(T * 1.7f)));
@@ -259,6 +261,36 @@ private:
 		float Front = -1.f;
 		TSet<int32> Hit;
 	};
+
+	/** The level's own snowman has a head with a face, one piece whose middle is its origin. The plain valley's stands on the ground and stays where it is. */
+	void FindHead()
+	{
+		for (TActorIterator<AArtInstances> It(Home->GetWorld()); It && !OwnHead; ++It)
+		{
+			TInlineComponentArray<UInstancedStaticMeshComponent*> All(*It);
+			for (UInstancedStaticMeshComponent* M : All)
+			{
+				const UStaticMesh* Is = M->GetStaticMesh();
+				if (!Is || Is->GetName() != TEXT("Snowman_head_float") || M->GetInstanceCount() != 1 || Is->GetBounds().Origin.Size() > 300.) continue;
+				OwnHead = M;
+				M->GetInstanceTransform(0, HeadRest, true);
+				M->SetMobility(EComponentMobility::Movable);
+				break;
+			}
+		}
+	}
+
+	/** The same head sits on his shoulders, wobbles, rolls through the valley, and is gone after that. */
+	void DrawOwnHead(bool bSoon, float T)
+	{
+		FTransform Is = HeadRest;
+		if (bHead) Is = FTransform(Turned * HeadRest.GetRotation(), HeadMiddle(), FVector(Size / SkiTrick::Small));
+		else if (bSoon) Is.SetRotation(HeadRest.GetRotation() * FQuat(FRotator(4.f * FMath::Sin(T * 2.3f), 0, 9.f + 6.f * FMath::Sin(T * 1.7f))));
+		else if (Home->Clock.bHappened) Is.SetScale3D(FVector(.001));
+		if (Is.Equals(HeadIs, 1e-4)) return;
+		HeadIs = Is;
+		OwnHead->UpdateInstanceTransform(0, Is, true, true, true);
+	}
 
 	/** The chairs hang in two rows on each lift and face the way they go. Down one row and back up the other makes a ring, and every chair goes on to where the next one hung. */
 	void FindChairs()
@@ -292,6 +324,8 @@ private:
 			NextChair[R.Last()] = Back ? (*Back)[0] : R[0];
 		}
 		Chairs->SetMobility(EComponentMobility::Movable);
+		// Shadows of moving things cost the most on the graphics card, and nobody misses these.
+		Chairs->SetCastShadow(false);
 	}
 
 	/** By this share of the way to the next chair. */
@@ -412,6 +446,10 @@ private:
 	float Radius = 13600.f, Size = SkiTrick::Small, Fall = 0.f, Gone = 0.f, Loose = 0.f, RamRest = 0.f;
 	bool bHead = false;
 	UStaticMeshComponent* Ball = nullptr;
+
+	/** The snowman's own head, part of the level, and where it sits. */
+	UInstancedStaticMeshComponent* OwnHead = nullptr;
+	FTransform HeadRest, HeadIs;
 
 	/** The lifts' chairs, part of the level. Where each one hangs in it, which place comes after that, and how far they are on the way there. */
 	UInstancedStaticMeshComponent* Chairs = nullptr;
