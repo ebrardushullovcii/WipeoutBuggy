@@ -1,18 +1,27 @@
 # Faster light, shadows and picture steps: tests ready to run
 
-**A suggestion from an agent in the cloud, 24 December 2026. Nothing here is decided, and nothing here is measured on the PC yet.** The cloud has no graphics card, so every saving below is a guess until the PC has run its line. All settings were checked against the source of Unreal 5.9: they exist and can be changed while the game runs.
+**A suggestion from an agent in the cloud, 24 December 2026. Nothing here is decided.** The cloud has no graphics card, so every saving that isn't in the first table is a guess until the PC has run its line. All settings were checked against the source of Unreal 5.9: they exist and can be changed while the game runs.
 
 **Where the code stands (24 December, 16:50 UTC):** all ten switches and two `-SpeedTry` tests ran through `crowd_700` in the cloud without a crash or an unknown setting. `ShadowStandIns` was checked again after a fix: exactly as many simple shadow meshes as close surfers. Those runs had a pretend graphics card that draws nothing, so they say nothing about savings or looks. Pictures with light and shadows didn't finish in the cloud, two tries. Next: the PC measures them and takes the pictures with `-SpeedShots`.
 
-**The most that shadows can bring (measured on the PC at 100%, [speed-map.md](speed-map.md)).** This is the finished game without the speed work in `perf-all`:
+## What the PC has measured already
 
-| Scene | Graphics card, with shadows | Without any |
-|---|---:|---:|
-| Six merged weapons | 21.4 ms | 9.5 ms |
-| 700 surfers | 11.6 ms | 8.7 ms |
-| Redwater's fullest wave | 10.1 ms | 8.0 ms |
+At 100%, in the finished game without the speed work of `perf-all`, from the checked tables in [speed-map.md](speed-map.md). Graphics card with six merged weapons unless it says otherwise:
 
-`perf-all` has already taken a big part of the first line, because its weapons paint their shadows on the ground. So the tests below share what's left, not 11.9 ms. **Test C0 measures how much that is.**
+| Test | Before and after | Saved | What it means |
+|---|---:|---:|---|
+| **L5**, normal shadow size | 20.8 to 13.2 ms | **7.6 ms** | Nearly the same picture. **Already on in `perf-all`** as the switch `VsmTune`, so `ShadowLean` shows about nothing there. With 700 surfers it's 1.2 of 11.8 ms |
+| **L2**, cascades in turns | 21.6 to 12.4 ms | **9.2 ms** | The most of all shadow tests. Still open: how much it adds in `perf-all`, and how it looks |
+| L3, cascades that are kept | 20.6 to 13.3 ms | 7.3 ms | Behind L2 |
+| L1, plain cascades | 21.8 to 14.8 ms | 7.1 ms | 367 more draw calls |
+| L4, half-size lookup | 20.6 to 20.1 ms | 0.4 ms | Small |
+| L7, no Nanite | 21.1 to 20.7 ms | 0.4 ms | Not worth it, and 129 more draw calls |
+| L6, smoothing beside other work | 20.0 to 19.7 ms | 0.2 ms | Not worth it |
+| C0, no shadows | 21.5 to 9.7 ms | 11.8 ms | The limit |
+| C1, hardly any pixels | 21.4 to 6.2 ms | 15.1 ms | About 160 fps is all the card could do then |
+| C2, everything cheap | 20.5 to 7.6 ms | 12.9 ms | About 130 fps on the card |
+
+**So the next run is `Shadows`, `ShadowTurns` and `ShadowStandIns` on `perf-all`**, where `VsmTune` and painted weapon shadows are already on.
 
 ## How to run them
 
