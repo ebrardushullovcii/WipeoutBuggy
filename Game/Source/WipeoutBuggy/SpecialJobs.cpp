@@ -540,8 +540,9 @@ void FSpecialEnemies::PlaceCap(FNap& N, const ATowerActor& T)
 	const FVector At = T.GetActorLocation();
 	const FRotator Turn(0, T.GetActorRotation().Yaw, 0);
 	if (Best) { N.Top = At + Turn.RotateVector(FVector(Best->X, -Best->Y, Best->Z) * 100.); N.Size = Best->Size; N.Turn = FQuat(FRotator(0, Turn.Yaw, Best->Lean)); return; }
-	const FBox Box = T.GetComponentsBoundingBox(true); // a tower that came later
-	N.Top = FVector(At.X, At.Y, FMath::Clamp(Box.Max.Z, At.Z + 400., At.Z + 2600.));
+	const double VisTop = T.VisibleTopZ(); // a tower that came later
+	const double FallbackTop = VisTop > 0.0 ? VisTop : T.GetComponentsBoundingBox(true).Max.Z;
+	N.Top = FVector(At.X, At.Y, FMath::Clamp(FallbackTop, At.Z + 400., At.Z + 2600.));
 }
 
 void FSpecialEnemies::RunNaps()

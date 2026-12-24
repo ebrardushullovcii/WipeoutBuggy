@@ -1,4 +1,5 @@
 #include "SoundBoard.h"
+#include "SpeedSwitches.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "GameSettings.h"
@@ -6,6 +7,9 @@
 #include "KickerAct.h"
 #include "Components/AudioComponent.h"
 #include "Crowd.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
+#include "Engine/World.h"
 #include "Finds.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
@@ -13,7 +17,9 @@
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "RoundArt.h"
 #include "RoundGame.h"
+#include "RoundPreload.h"
 #include "Serialization/Csv/CsvParser.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWave.h"
@@ -188,6 +194,9 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 	const auto Column = [&](const TCHAR* Name) { return Rows[0].IndexOfByPredicate([Name](const TCHAR* C) { return FCString::Stricmp(C, Name) == 0; }); };
 	const int32 CName = Column(TEXT("Name")), CVersions = Column(TEXT("Versions")), CLoop = Column(TEXT("Loop")), CMost = Column(TEXT("MaxAtOnce")), CGap = Column(TEXT("MinGapMs")), CPitch = Column(TEXT("PitchPercent")), CAlways = Column(TEXT("HighPriority")), CGroup = Column(TEXT("Group")), CGroupGap = Column(TEXT("GroupGapMs"));
 	if (CName < 0 || CVersions < 0) return;
+	const TSet<FString> Known(RoundPreload::NamesIn(TEXT("Sound")));
+	TArray<FSoftObjectPath> Paths;
+	int32 First = 0;
 	for (int32 i = 1; i < Rows.Num(); ++i)
 	{
 		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
@@ -200,16 +209,86 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		for (int32 v = 1; v <= FMath::Max(N, 1); ++v)
 		{
 			const FString File = N > 1 ? FString::Printf(TEXT("%s_%02d"), *Name, v) : Name;
-			if (!FPackageName::DoesPackageExist(TEXT("/Game/Art/Sound/") + File)) continue; // the table lists far more than a round needs
-			if (USoundWave* W = Cast<USoundWave>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File)).TryLoad())) { S.Files.Add(W); Keep.Add(W); }
+			if (Known.Num() ? !Known.Contains(File) : !FPackageName::DoesPackageExist(TEXT("/Game/Art/Sound/") + File)) continue; // the table lists more than there is
+			S.Files.Emplace(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File));
 		}
-		S.bLoop = Cell(CLoop).ToBool(); S.bAlways = Cell(CAlways).ToBool();
+		S.bLoop = Cell(CLoop).ToBool(); S.bAlways = Cell(CAlways).ToBool(); S.bMusic = Name.StartsWith(TEXT("music"));
 		S.Most = FMath::Max(FCString::Atoi(*Cell(CMost)), 1);
 		S.Gap = FCString::Atof(*Cell(CGap)) / 1000.f; S.Pitch = FCString::Atof(*Cell(CPitch)) / 100.f;
 		S.Group = FName(*Cell(CGroup)); S.GroupGap = FCString::Atof(*Cell(CGroupGap)) / 1000.f;
 		if (S.GroupGap > 0.f) Groups.Add(S.Group, -100.0);
-		if (S.Files.Num()) All.Add(FName(*Name), MoveTemp(S));
+		if (S.Files.IsEmpty()) continue;
+		// The music and what the car, the menus and the start of a round play come first.
+		if (S.bLoop || S.bMusic || S.bAlways) { Paths.Insert(S.Files, 0); First += S.Files.Num(); } else Paths.Append(S.Files);
+		All.Add(FName(*Name), MoveTemp(S));
 	}
+	VoicePool.Reset(); VoicePlays.Reset();
+	if (bFast && Place && GEngine && GEngine->UseSound())
+	{
+		UWorld* SoundWorld = Place->GetWorld();
+		if (SoundWorld && SoundWorld->bAllowAudioPlayback && !SoundWorld->IsNetMode(NM_DedicatedServer))
+		{
+			VoicePool.Reserve(MostVoices);
+			for (int32 PoolIdx = 0; PoolIdx < MostVoices; ++PoolIdx)
+			{
+				UAudioComponent* Pooled = NewObject<UAudioComponent>(Place);
+				Pooled->bAutoActivate = false;
+				Pooled->bAutoDestroy = false;
+				Pooled->bStopWhenOwnerDestroyed = true;
+#if WITH_EDITORONLY_DATA
+				Pooled->bVisualizeComponent = false;
+#endif
+				Pooled->RegisterComponentWithWorld(SoundWorld);
+				VoicePool.Add(Pooled);
+			}
+		}
+	}
+	if (Paths.IsEmpty()) return;
+	if (!bRace && RoundPreload::How == RoundPreload::EHow::Round) { FRoundArt::Sounds(MoveTemp(Paths), First); return; }
+	Coming = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate(), FStreamableManager::DefaultAsyncLoadPriority + 2);
+	if (RoundPreload::How != RoundPreload::EHow::Round && Coming) Coming->WaitUntilComplete(); // as before: all of them before the first picture
+}
+
+USoundWave* USoundBoard::LoadedFile(const FSound& S, int32 Index)
+{
+	if (USoundWave* Here = Cast<USoundWave>(S.Files[Index].ResolveObject())) return Here;
+	USoundWave* Now = Cast<USoundWave>(S.Files[Index].TryLoad());
+	if (Now) Keep.Add(Now);
+	return Now;
+}
+
+USoundWave* USoundBoard::FileIfHere(const FSound& S, int32 Index)
+{
+	const FSoftObjectPath& File = S.Files[Index];
+	if (USoundWave* Here = Cast<USoundWave>(File.ResolveObject()); Here && !Here->HasAnyFlags(RF_NeedLoad | RF_NeedPostLoad)) return Here;
+	if (!Wanted.Contains(File)) Wanted.Add(File, UAssetManager::GetStreamableManager().RequestAsyncLoad(File, FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority));
+	return nullptr;
+}
+
+UAudioComponent* USoundBoard::AcquireVoice()
+{
+	if (!Place || !GEngine || !GEngine->UseSound()) return nullptr;
+	UWorld* SoundWorld = Place->GetWorld();
+	if (!SoundWorld || !SoundWorld->bAllowAudioPlayback || SoundWorld->IsNetMode(NM_DedicatedServer)) return nullptr;
+	for (TObjectPtr<UAudioComponent>& Entry : VoicePool)
+	{
+		if (UAudioComponent* Comp = Entry.Get(); Comp && Comp->GetWorld() == SoundWorld && !Comp->IsPlaying() && !Comp->IsActive())
+			return Comp;
+	}
+	if (VoicePool.Num() < MostVoices * 2)
+	{
+		UAudioComponent* Pooled = NewObject<UAudioComponent>(Place);
+		Pooled->bAutoActivate = false;
+		Pooled->bAutoDestroy = false;
+		Pooled->bStopWhenOwnerDestroyed = true;
+#if WITH_EDITORONLY_DATA
+		Pooled->bVisualizeComponent = false;
+#endif
+		Pooled->RegisterComponentWithWorld(SoundWorld);
+		VoicePool.Add(Pooled);
+		return Pooled;
+	}
+	return nullptr;
 }
 
 USoundBoard::FSound* USoundBoard::Find(FName Name) { return All.Find(Name); }
@@ -217,13 +296,13 @@ USoundBoard::FSound* USoundBoard::Find(FName Name) { return All.Find(Name); }
 bool USoundBoard::Bring(FName Name)
 {
 	if (All.Contains(Name)) return true;
+	if (Missing.Contains(Name)) return false;
 	const FString File = Name.ToString();
-	if (Missing.Contains(Name) || !FPackageName::DoesPackageExist(TEXT("/Game/Art/Sound/") + File)) { Missing.Add(Name); return false; }
-	USoundWave* W = Cast<USoundWave>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File)).TryLoad());
-	if (!W) { Missing.Add(Name); return false; }
+	if (!FPackageName::DoesPackageExist(TEXT("/Game/Art/Sound/") + File)) { Missing.Add(Name); return false; }
+	// Only its place is noted here. The file comes in the background when Loop asks for it, so a new piece in the middle of a round holds up no picture.
 	FSound S;
-	S.Files.Add(W); Keep.Add(W);
-	S.bLoop = true; S.Most = 1;
+	S.Files.Emplace(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File));
+	S.bLoop = true; S.Most = 1; S.bMusic = File.StartsWith(TEXT("music"));
 	All.Add(Name, MoveTemp(S));
 	return true;
 }
@@ -237,13 +316,23 @@ void USoundBoard::Surroundings(float Level, float Dt)
 
 void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch)
 {
+	if (FSpeedLab::bNoSounds) return;
 	if (bOwnEnd && (Event == "Win" || Event == "Lose")) return;
 	const TArray<FCue>* List = Cues().Find(Event);
 	if (!List)
 	{
-		FString Name = Event.ToString(), Which;
-		if (Name.Split(TEXT("#"), &Name, &Which)) if (FSound* S = Find(FName(*Name))) S->Next = FMath::Max(FCString::Atoi(*Which) - 1, 0);
-		Start(FName(*Name), At, Volume, Pitch);
+		if (bFast && Find(Event)) Start(Event, At, Volume, Pitch);
+		else
+		{
+			FString Name = Event.ToString(), Which;
+			if (Name.Split(TEXT("#"), &Name, &Which))
+			{
+				const FName Base(*Name);
+				if (FSound* S = Find(Base)) S->Next = FMath::Max(FCString::Atoi(*Which) - 1, 0);
+				Start(Base, At, Volume, Pitch);
+			}
+			else if (!bFast) Start(Event, At, Volume, Pitch);
+		}
 	}
 	else
 		for (const FCue& C : *List) if (C.Chance >= 1.f || FMath::FRand() < C.Chance) Start(C.Sound, At, Volume * C.Volume, C.Pitch * Pitch, C.Delay, C.From);
@@ -318,12 +407,55 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		for (const FVoice& V : Voices) if (V.Group == S->Group && V.Sound.IsValid()) V.Sound->FadeOut(0.05f, 0.f);
 	}
 	const float Tone = Pitch * (1.f + FMath::FRandRange(-S->Pitch, S->Pitch));
-	if (Heard) Heard(S->Files[Pick]->GetName(), At, Volume, Tone);
+	if (Heard) Heard(S->Files[Pick].GetAssetName(), At, Volume, Tone);
 	if (!GEngine->UseSound()) return;
-	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Place, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume * FGameSettings::Live.Effects, Tone, From, Far)
-		: UGameplayStatics::SpawnSound2D(Place, S->Files[Pick], Volume * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), Tone, From, nullptr, false, true);
-	if (!C) return;
-	C->bIsUISound = !At; // these keep playing while the game is paused for building
+	if (USoundWave* Wave = FileIfHere(*S, Pick)) { Voice(Name, Wave, At, Volume, Tone, From); return; }
+	// In the first seconds of a level it may still be on its way. Then it starts as soon as it's here, unless its moment is over. Music goes on from where it would be by then.
+	const TSharedPtr<FStreamableHandle> Way = Wanted.FindRef(S->Files[Pick]);
+	if (!Way || !Way->IsLoadingInProgress()) return;
+	TOptional<FVector> Where; if (At) Where = *At;
+	const FSoftObjectPath File = S->Files[Pick]; const bool bTune = S->bMusic;
+	Way->BindCompleteDelegate(FStreamableDelegate::CreateWeakLambda(this, [this, Name, File, Where, Volume, Tone, From, Now, bTune]
+	{
+		const float Since = float(FPlatformTime::Seconds() - Now);
+		USoundWave* Come = Cast<USoundWave>(File.ResolveObject());
+		if (Come && Place && Since < (bTune ? 2.f : .4f)) Voice(Name, Come, Where.IsSet() ? &Where.GetValue() : nullptr, Volume, Tone, bTune ? From + Since : From);
+	}));
+}
+
+void USoundBoard::Voice(FName Name, USoundWave* Wave, const FVector* At, float Volume, float Tone, float From)
+{
+	FSound* S = Find(Name);
+	if (!S) return;
+	const bool bIsMusic = bFast ? S->bMusic : Name.ToString().StartsWith(TEXT("music"));
+	const float TargetVol = Volume * (At ? EffectVolume * FGameSettings::Live.Effects : (bIsMusic ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects));
+	UAudioComponent* C = nullptr;
+	if (bFast)
+	{
+		if (UAudioComponent* Pooled = AcquireVoice())
+		{
+			// It may still be on the list of the sound it played last. There it would count as one of that sound's voices, and be faded out as one of them.
+			if (const FName* Was = VoicePlays.Find(Pooled)) if (FSound* Old = Find(*Was)) Old->Now.RemoveAll([Pooled](const TWeakObjectPtr<UAudioComponent>& V) { return V.Get() == Pooled; });
+			VoicePlays.Add(Pooled, Name);
+			Pooled->SetSound(Wave);
+			Pooled->bAllowSpatialization = At != nullptr;
+			Pooled->AttenuationSettings = At ? Far.Get() : nullptr;
+			Pooled->bIsUISound = !At;
+			if (At) Pooled->SetWorldLocationAndRotation(*At, FRotator::ZeroRotator);
+			Pooled->SetVolumeMultiplier(TargetVol);
+			Pooled->SetPitchMultiplier(Tone);
+			Pooled->SubtitlePriority = Wave->GetSubtitlePriority();
+			Pooled->Play(From);
+			C = Pooled;
+		}
+	}
+	if (!C)
+	{
+		C = At ? UGameplayStatics::SpawnSoundAtLocation(Place, Wave, *At, FRotator::ZeroRotator, TargetVol, Tone, From, Far)
+			: UGameplayStatics::SpawnSound2D(Place, Wave, TargetVol, Tone, From, nullptr, false, true);
+		if (!C) return;
+		C->bIsUISound = !At; // these keep playing while the game is paused for building
+	}
 	S->Now.Add(C);
 	Voices.Add({ C, S->Group });
 }
@@ -332,42 +464,101 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
 {
 	FSound* S = Find(Name);
 	if (!S) return;
-	float& Level = LoopLevel.FindOrAdd(Name);
-	Level = FMath::FInterpConstantTo(Level, Want, Dt, Rate);
+	S->Level = FMath::FInterpConstantTo(S->Level, Want, Dt, Rate);
+	if (bFast)
+	{
+		if (!GEngine || !GEngine->UseSound()) return;
+		if (S->Level <= 0.f)
+		{
+			if (TObjectPtr<UAudioComponent>* Found = Loops.Find(Name); Found && *Found)
+			{
+				if ((*Found)->IsPlaying()) { (*Found)->Stop(); S->LastVol = 0.f; }
+			}
+			return;
+		}
+		TObjectPtr<UAudioComponent>& C = Loops.FindOrAdd(Name);
+		if (!C)
+		{
+			USoundWave* Wave = FileIfHere(*S, 0);
+			if (!Wave) return;
+			Wave->bLooping = true;
+			C = UGameplayStatics::SpawnSound2D(Place, Wave, FMath::Max(S->Level, 0.001f), 1.f, 0.f, nullptr, false, false);
+			if (!C) return;
+			C->bIsUISound = true;
+			S->LastVol = -1.f;
+		}
+		if (!C->IsPlaying()) { C->Play(); S->LastVol = -1.f; }
+		static const FName WheelieLoop(TEXT("wheelie_loop"));
+		if (Name == WheelieLoop && Round->Trick.IsOn()) C->SetPitchMultiplier(1.f + .12f * (1.f - Round->Trick.Charge())); // climbs until he has to come down
+		const float TargetVol = FMath::Max(S->Level * (S->bMusic ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), 0.0001f);
+		if (FMath::Abs(TargetVol - S->LastVol) > 0.0005f) { C->SetVolumeMultiplier(TargetVol); S->LastVol = TargetVol; }
+		return;
+	}
 	TObjectPtr<UAudioComponent>& C = Loops.FindOrAdd(Name);
 	if (!C)
 	{
-		if (Level <= 0.f) return;
-		S->Files[0]->bLooping = true;
-		C = UGameplayStatics::SpawnSound2D(Place, S->Files[0], FMath::Max(Level, 0.001f), 1.f, 0.f, nullptr, false, false);
+		if (S->Level <= 0.f) return;
+		USoundWave* Wave = FileIfHere(*S, 0);
+		if (!Wave) return;
+		Wave->bLooping = true;
+		C = UGameplayStatics::SpawnSound2D(Place, Wave, FMath::Max(S->Level, 0.001f), 1.f, 0.f, nullptr, false, false);
 		if (!C) return;
 		C->bIsUISound = true;
 	}
-	if (Level > 0.f && !C->IsPlaying()) C->Play();
-	if (Name == "wheelie_loop" && Round->Trick.IsOn()) C->SetPitchMultiplier(1.f + .12f * (1.f - Round->Trick.Charge())); // climbs until he has to come down
-	if (Level <= 0.f) { if (C->IsPlaying()) C->Stop(); }
-	else C->SetVolumeMultiplier(FMath::Max(Level * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), 0.0001f));
+	S->LastVol = -1.f;
+	if (S->Level > 0.f && !C->IsPlaying()) C->Play();
+	if (Name == "wheelie_loop" && Round->Trick.IsOn()) C->SetPitchMultiplier(1.f + .12f * (1.f - Round->Trick.Charge()));
+	if (S->Level <= 0.f) { if (C->IsPlaying()) C->Stop(); }
+	else C->SetVolumeMultiplier(FMath::Max(S->Level * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), 0.0001f));
 }
 
 void USoundBoard::Follow(float Dt)
 {
+	if (FSpeedLab::bNoSounds) return;
 	if (!Round || !Round->Crowd() || All.IsEmpty()) return;
 	const bool bBuild = Round->IsBuilding();
 	int32 Near = 0;
-	if (Round->Car())
+	if (bFast)
+	{
+		CrowdScanTimer -= Dt;
+		if (CrowdScanTimer <= 0.f)
+		{
+			CrowdScanTimer = 0.1f;
+			CachedNearCar = 0;
+			CachedWildNear = 0;
+			if (Round->Car())
+			{
+				const FVector C = Round->Car()->GetActorLocation();
+				const FVector2f T = Round->Map().Tank;
+				constexpr double CarR2 = 6000.0 * 6000.0;
+				constexpr double WildCarR2 = 4500.0 * 4500.0;
+				constexpr float WildTankR2 = 4500.f * 4500.f;
+				for (const FSurfer& S : Round->Crowd()->Surfers)
+				{
+					if (S.bDead) continue;
+					const double DC2 = FVector::DistSquared2D(S.Pos, C);
+					if (DC2 < CarR2) ++CachedNearCar;
+					if (DC2 < WildCarR2 || FVector2f::DistSquared(FVector2f((float)S.Pos.X, (float)S.Pos.Y), T) < WildTankR2) ++CachedWildNear;
+				}
+			}
+		}
+		Near = CachedNearCar;
+	}
+	else if (Round->Car())
 	{
 		const FVector C = Round->Car()->GetActorLocation();
 		for (const FSurfer& S : Round->Crowd()->Surfers) Near += !S.bDead && FVector::DistSquared2D(S.Pos, C) < FMath::Square(6000.0);
 	}
+	static const FName CrowdFar(TEXT("crowd_far")), CrowdBig(TEXT("crowd_big")), CarCritical(TEXT("car_critical")), CarCritLoop(TEXT("car_critical_loop")), TankAlarmLoop(TEXT("tank_alarm_loop"));
 	const bool bLive = !Round->IsOver() && !bBuild;
-	Loop("crowd_far", bLive ? FMath::Clamp((Near - 5) / 35.f, 0.f, 1.f) : 0.f, Dt, 1.f);
-	Loop("crowd_big", bLive ? FMath::Clamp((Near - 40) / 110.f, 0.f, 1.f) : 0.f, Dt, 1.f);
+	Loop(CrowdFar, bLive ? FMath::Clamp((Near - 5) / 35.f, 0.f, 1.f) : 0.f, Dt, 1.f);
+	Loop(CrowdBig, bLive ? FMath::Clamp((Near - 40) / 110.f, 0.f, 1.f) : 0.f, Dt, 1.f);
 	Surroundings(1.f, Dt);
 	const bool bLow = bLive && Round->CarHealth() <= Round->CarMax() * .3f;
-	if (bLow && !bCrit) Start("car_critical", nullptr, 1.f);
+	if (bLow && !bCrit) Start(CarCritical, nullptr, 1.f);
 	bCrit = bLow;
-	Loop("car_critical_loop", bLow ? 1.f : 0.f, Dt);
-	Loop("tank_alarm_loop", bLive && Round->GetPhase() == ERoundPhase::Fighting && Round->TankLook() == 2 ? .7f : 0.f, Dt);
+	Loop(CarCritLoop, bLow ? 1.f : 0.f, Dt);
+	Loop(TankAlarmLoop, bLive && Round->GetPhase() == ERoundPhase::Fighting && Round->TankLook() == 2 ? .7f : 0.f, Dt);
 	// Weapons and the closest chest say what should hum. The world is quiet while it stands still.
 	const bool bStill = Round->GetWorld()->IsPaused();
 	if (Round->Arms()) for (const TPair<FName, float>& L : Round->Arms()->Loops) Loop(L.Key, bStill || Round->IsOver() ? 0.f : L.Value, Dt, 5.f);
@@ -387,9 +578,13 @@ void USoundBoard::Music(float Dt)
 	float Wild = Now - Round->News.TankHit < 5.0 ? .3f : 0.f;
 	if (Round->Car())
 	{
-		const FVector C = Round->Car()->GetActorLocation(); const FVector2f T = Round->Map().Tank; int32 N = 0;
-		for (const FSurfer& S : Round->Crowd()->Surfers) N += !S.bDead && (FVector::DistSquared2D(S.Pos, C) < FMath::Square(4500.0) || FVector2f::DistSquared(FVector2f(S.Pos.X, S.Pos.Y), T) < FMath::Square(4500.f));
-		Wild += N / 100.f;
+		if (bFast) Wild += CachedWildNear / 100.f;
+		else
+		{
+			const FVector C = Round->Car()->GetActorLocation(); const FVector2f T = Round->Map().Tank; int32 N = 0;
+			for (const FSurfer& S : Round->Crowd()->Surfers) N += !S.bDead && (FVector::DistSquared2D(S.Pos, C) < FMath::Square(4500.0) || FVector2f::DistSquared(FVector2f(S.Pos.X, S.Pos.Y), T) < FMath::Square(4500.f));
+			Wild += N / 100.f;
+		}
 	}
 	const float From[4] = { 0.f, .15f, .4f, .75f };
 	const bool bRush = Round->Wave() == Round->WaveCount() && Round->WaveInfo() && Round->WaveInfo()->Rush() && Since > Round->WaveInfo()->Rush()->StartSecond;
@@ -404,19 +599,23 @@ void USoundBoard::Music(float Dt)
 	}
 	PieceAsked = Asked; PieceSince = Round->News.WaveStarted;
 	for (int32 p = 0; p < FMapMusic::Pieces; ++p) if (p != Piece) for (int32 i = 0; i < FMapMusic::Layers; ++i) if (const FName L = FMapMusic::Layer(p, i); Loops.Contains(L)) Loop(L, 0.f, Dt, 8.f);
+	// The four layers run side by side, so none of them starts before all are here.
+	bool bLayers = true;
+	if (GEngine && GEngine->UseSound()) for (int32 i = 0; i < 4; ++i) if (const FName L = FMapMusic::Layer(Piece, i); !Loops.FindRef(L)) if (const FSound* S = Find(L)) bLayers &= FileIfHere(*S, 0) != nullptr;
 	for (int32 i = 0; i < 4; ++i)
 	{
 		const bool bOpen = bFight && Since > 2.05 && (i == 0 || bRush || Wild >= From[i]);
 		if (bOpen) LayerOpened[i] = Now;
 		const bool bHeld = bFight && (bOpen || (LayerOpened[i] > 0.0 && Now - LayerOpened[i] < 12.0 && LayerOpened[i] > Round->News.WaveStarted));
 		const float Level = Round->IsOver() || Round->Mood == 2 ? 0.f : Round->IsBuilding() || Round->Mood ? 0.001f : bHeld ? 1.f : 0.001f;
-		Loop(FMapMusic::Layer(Piece, i), Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
+		if (bLayers) Loop(FMapMusic::Layer(Piece, i), Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
 	}
+	static const FName BuildMusic(TEXT("music_build"));
 	Loop(FMapMusic::Layer(Piece, 4), (Round->Crowd()->Boss() || bBossEarly) && !Round->IsOver() ? (Round->IsBuilding() ? 0.001f : Duck) : 0.f, Dt, 1.5f);
 	// The calm tune plays while building and between waves, once the all clear has rung out. When the next wave comes by itself, only before the first one: two seconds of it would be silly.
 	const bool bRest = Round->GetPhase() == ERoundPhase::Ready && !(FNonstop::Runs(*Round) && Round->Nonstop.Left() < 8.f);
 	const bool bCalm = Round->Mood == 1 || (Round->Mood == 0 && (Round->IsBuilding() || (bRest && Now - Round->News.WaveCleared > 3.0)));
 	// The start of a round is three seconds of that same tune, so it begins right after.
 	const bool bOpening = Round->GetWorld()->GetRealTimeSeconds() - Round->News.Began < 3.0;
-	Loop("music_build", bCalm && !bOpening ? Duck : 0.f, Dt, 1.7f);
+	Loop(BuildMusic, bCalm && !bOpening ? Duck : 0.f, Dt, 1.7f);
 }

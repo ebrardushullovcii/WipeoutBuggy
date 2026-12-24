@@ -47,7 +47,7 @@ def finale_materials(bones, flow):
     col = g.lerp(col, g.node('Constant3Vector', constant=ue.LinearColor(1, 1, 1)), g.mul(per(3), g.num(.7)))
     g.out(col, 'BASE_COLOR'); g.out(g.mul((orm, 'G'), g.scalar('Rough', .5)), 'ROUGHNESS'); g.out(g.mul((orm, 'B'), g.scalar('Metal', 0)), 'METALLIC'); g.out(g.num(.35), 'SPECULAR')
     g.out(g.mul(col, g.add(g.scalar('Glow', .06), g.mul(per(3), g.num(1.2)))), 'EMISSIVE_COLOR')
-    g.out(near_fade(g, 40, 60, per(2)), 'OPACITY_MASK', 'Result')
+    g.out(near_fade(g, 40, 60, per(2)), 'OPACITY_MASK')
     MEL.recompile_material(m); out['M_Finale'] = m
     # The running water of the bursting dam: one picture slides over it, see art/map-dam/pieces/dam-burst
     for name, tiles, torn, rough, glow in (('M_BurstWater', 2, 0, .17, .08), ('M_BurstJet', 3, 1, .20, .10)):

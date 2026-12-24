@@ -6,6 +6,7 @@
 #include "GameData.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/PackageName.h"
 #include "RoundGame.h"
 #include "SubletAct.h"
 #include "TowerActor.h"
@@ -23,7 +24,8 @@ namespace
 		static const TMap<FString, FString> Borrowed = { { TEXT("Ship"), TEXT("Coast") }, { TEXT("Corn"), TEXT("Coast") }, { TEXT("Airport"), TEXT("Dam") }, { TEXT("Ski"), TEXT("Dam") }, { TEXT("Moon"), TEXT("Redwater") } };
 		if (const FString* From = Borrowed.Find(Map)) Map = *From;
 		const FString Name = TEXT("TowerBase_") + Map + (bMerged ? TEXT("Wide") : TEXT(""));
-		return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Art/Towers/Bases/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		const FString Pkg = FString::Printf(TEXT("/Game/Art/Towers/Bases/%s"), *Name);
+		return FPackageName::DoesPackageExist(Pkg) ? LoadObject<UStaticMesh>(nullptr, *(Pkg + TEXT(".") + Name), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
 	}
 
 	/** What has to be on the base: how far its middle is from the tower's along the line of the two, and half its size, in cm. */
@@ -121,6 +123,7 @@ UStaticMeshComponent* FTowerBase::Make(ATowerActor& Tower, const FTransform& Foo
 	B->SetCollisionResponseToAllChannels(ECR_Ignore);
 	B->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
 	B->SetMobility(EComponentMobility::Movable);
+	if (Tower.Index != INDEX_NONE) B->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Static;
 	// It doesn't squash and stretch with the tower.
 	B->SetUsingAbsoluteLocation(true); B->SetUsingAbsoluteRotation(true); B->SetUsingAbsoluteScale(true);
 	B->SetupAttachment(Tower.GetRootComponent());

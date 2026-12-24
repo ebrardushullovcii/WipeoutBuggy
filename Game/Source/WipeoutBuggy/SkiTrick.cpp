@@ -7,6 +7,7 @@
 #include "Crowd.h"
 #include "EngineUtils.h"
 #include "FxField.h"
+#include "InstancePool.h"
 #include "LooseThings.h"
 #include "MapActors.h"
 #include "MapTrick.h"
@@ -302,7 +303,9 @@ private:
 		else if (Home->Clock.bHappened) Is.SetScale3D(FVector(.001));
 		if (Is.Equals(HeadIs, 1e-4)) return;
 		HeadIs = Is;
-		OwnHead->UpdateInstanceTransform(0, Is, true, true, true);
+		static TArray<FTransform> One;
+		One.SetNum(1); One[0] = Is;
+		OwnHead->BatchUpdateInstancesTransforms(0, One, true, FInstancePool::bRebuild, true);
 	}
 
 	/** The chairs hang in two rows on each lift and face the way they go. Down one row and back up the other makes a ring, and every chair goes on to where the next one hung. */
@@ -357,7 +360,7 @@ private:
 			const float Yaw = FRotator::ClampAxis(B.Rotator().Yaw - A.Rotator().Yaw + 1.) - 1.;
 			Hang.Emplace(FQuat(FVector::UpVector, FMath::DegreesToRadians(Yaw * ChairShare)) * A.GetRotation(), FMath::Lerp(A.GetLocation(), B.GetLocation(), ChairShare), A.GetScale3D());
 		}
-		Chairs->BatchUpdateInstancesTransforms(0, Hang, true, true);
+		Chairs->BatchUpdateInstancesTransforms(0, Hang, true, FInstancePool::bRebuild, true);
 	}
 
 	/** Which chair's place each one left last. */

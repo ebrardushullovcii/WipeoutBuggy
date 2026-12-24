@@ -125,6 +125,7 @@ public:
 
 	virtual void End() override;
 	virtual void Think(float Dt, TArray<FSurfer*>& InRange) override;
+	virtual bool NeedsRange() const override { return false; }
 	virtual void KnockedOut(bool bOut) override;
 	virtual void MeetCar(float Dt, ABuggyPawn& Car) override;
 
@@ -132,6 +133,11 @@ public:
 
 protected:
 	virtual void Shape(float Dt) override;
+	virtual bool KeepShapeWhenOffscreen() const override { return HasActiveShow(); }
+	virtual void OffscreenShape(float Dt) override;
+	virtual double CullRadiusCm() const override { return 3200.0; }
+	/** True while this merged tower has active road props (slush, snowmen, brush, globes, etc.) that may be visible even if the tower itself is off-screen. */
+	virtual bool HasActiveShow() const { return false; }
 
 	// ---- for the ones with a show of their own
 	virtual TArray<FSurfer*> Targets();
@@ -226,6 +232,7 @@ protected:
 private:
 	bool Together();
 	void ShareHealth();
+	void SyncMergedStatus();
 	void Settle();
 	void StrikeDue();
 	void MovePlaced();
@@ -244,7 +251,7 @@ private:
 	bool bLeaving = false, bFlushed = false, bHushed = false;
 	/** The tiers of both when their shapes were last put in order. */
 	int32 SettledAt = -1, Attacks = 0, Struck = 0;
-	float IdleWas = 0.f, SyncedHealth = -1.f, Dealt = 0.f;
+	float IdleWas = 0.f, SyncedHealth = -1.f, Dealt = 0.f, PlayAdvanced = 0.f;
 };
 
 /** For FTowerAct::For(). None for every other tower. */

@@ -4,6 +4,7 @@
 
 class ARaceDirector;
 class ARaceTrack;
+struct FRacer;
 class AStaticMeshActor;
 
 /**
@@ -48,6 +49,6 @@ private:
 	struct FToy { TWeakObjectPtr<AStaticMeshActor> Actor; FTransform Home; double Radius = 0, Angle = 0; TArray<float> High, Slope; };
 	static TArray<FToy> Toys;
 	static double Turned;
-	static void MoveToys(const ARaceTrack& Track, float Dt);
+	static void MoveToys(const ARaceTrack& Track, const TArray<FRacer>& Racers, float Dt);
 	static void LookAt(UWorld* World);
 };

@@ -55,7 +55,7 @@ public:
 		// On the fountain and above the black marble she sits higher. Her moves leave this part alone.
 		Seat = A >= 6 ? FVector(0, -55, 1325) : B >= 6 ? FVector(0, 160, -42) : B >= 3 ? FVector(0, 0, 325) : FVector::ZeroVector;
 		SeatSize = A >= 6 ? 0.6f : B >= 6 ? 0.62f : 1.f;
-		if (const int32 I = Piece("CL_Head"); I != INDEX_NONE) { T.Pieces[I].Part->SetRelativeLocation(T.Pieces[I].Pivot + Seat); T.Pieces[I].Part->SetRelativeScale3D(FVector(SeatSize)); } // also while the game is paused
+		if (const int32 I = Piece("CL_Head"); I != INDEX_NONE) T.SetPieceBase(I, T.Pieces[I].Pivot + Seat, FVector(SeatSize)); // also while the game is paused
 		Loop(bShut ? "Closed" : "Idle");
 	}
 
@@ -215,7 +215,7 @@ protected:
 
 private:
 	/** On her cushion, where the XP lies. */
-	FVector Pile() const { const int32 I = Piece("CL_Nod"); return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 700) : T.Pieces[I].Part->GetComponentTransform().TransformPosition(FVector(0, 295, 190)); }
+	FVector Pile() const { const int32 I = Piece("CL_Nod"); return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 700) : T.PieceWorldTransform(I).TransformPosition(FVector(0, 295, 190)); }
 	bool Naps() const { return C->Special.Sleeps(T); }
 
 	/** The F1 menu plays one of her moves. */
@@ -234,8 +234,7 @@ private:
 	{
 		const int32 Tiers = O.Index * 100 + O.Tier[0] * 10 + O.Tier[1];
 		if (const double* Is = Roofs.Find(Tiers)) return *Is;
-		double Top = O.GetActorLocation().Z + 400.;
-		for (const ATowerActor::FPiece& P : O.Pieces) if (const UPrimitiveComponent* X = Cast<UPrimitiveComponent>(P.Part.Get()); X && X->IsVisible()) Top = FMath::Max(Top, X->Bounds.Origin.Z + X->Bounds.BoxExtent.Z);
+		const double Top = FMath::Max(O.GetActorLocation().Z + 400., O.VisibleTopZ());
 		return Roofs.Add(Tiers, Top);
 	}
 

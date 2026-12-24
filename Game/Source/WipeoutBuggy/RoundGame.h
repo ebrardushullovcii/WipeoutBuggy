@@ -8,19 +8,23 @@
 #include "GameFramework/Actor.h"
 #include "Nonstop.h"
 #include "RoadMap.h"
+#include "TowerArt.h"
 #include "RoundGame.generated.h"
 
 /** The parts in RoundSave.cpp and MenuContinue.cpp are hooked in. */
 #define WB_ROUND_SAVE 1
 
 class AArsenal;
+class ABirds;
 class ABuggyPawn;
 class AItemThrower;
 class AFxField;
 class ALootField;
+class AWildlife;
 class FPropArt;
 class ATankActor;
 class ATowerActor;
+class FTowerArt;
 class USoundBoard;
 
 enum class ERoundPhase : uint8 { Ready, Fighting, Won, Lost };
@@ -89,6 +93,8 @@ struct FRoundNews
 	TMap<FName, float> DoneBy;
 	/** What each kind of tower did. */
 	TMap<FString, float> TowerBy;
+	/** Damage dealt by each individual standing tower index (for determinism proof tests). */
+	TMap<int32, float> DamageByTowerIndex;
 	/** How often something thrown from the car hit somebody. */
 	int32 ItemHits = 0;
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
@@ -121,6 +127,7 @@ class ARoundGame : public AActor
 
 public:
 	ARoundGame();
+	virtual ~ARoundGame() override;
 	virtual void BeginPlay() override;
 	virtual void Tick(float Dt) override;
 
@@ -160,6 +167,8 @@ public:
 	static inline float OnMainRoad = -1.f, Hunters = -1.f;
 	/** Counts down to the next wave when they start by themselves. */
 	FNonstop Nonstop;
+	/** When surfers and towers think, and how they glide in between. */
+	FFightBeat Beat;
 	void SetBuilding(bool bOn);
 	/** The pause menu. */
 	void SetPaused(bool bOn);
@@ -170,6 +179,7 @@ public:
 	void GoOn() { Hold(true); }
 	/** From the F1 menu. */
 	static inline bool bCountDown = true;
+	static inline bool bWaveBreakGC = true;
 	static inline float WaveSizeShown = 0.75f;
 	bool CanBuild(int32 Site, FName Type) const;
 	/** Is the ground right for this kind of tower? */
@@ -276,6 +286,11 @@ public:
 	const FRoadMap& Map() const { return Roads; }
 	ATowerActor* Tower(int32 Index) const { return Towers.IsValidIndex(Index) ? Towers[Index].Get() : nullptr; }
 	const TArray<TObjectPtr<ATowerActor>>& AllTowers() const { return Towers; }
+	FTowerArt& TowerVisuals();
+	FTowerArt* TowerVisualsOrNull() const { return TowerArt.Get(); }
+	const FTowerView& LastTowerView() const { return CachedTowerView; }
+	/** Freezes simulation and visual animation time while AProofTest captures identical ON/OFF screenshot pairs. */
+	static inline bool bFreezeVisuals = false;
 	ATowerActor* TowerAt(int32 Site) const;
 	int32 TowerBeside(int32 Road, float Along) const;
 	int32 Seed() const { return RoundSeed; }
@@ -297,6 +312,7 @@ public:
 	int32 SurfersLeft() const;
 	int32 SurfersInWave() const { return WaveSize; }
 	float TankShare() const { return TankHealth / FMath::Max(TankMax, 1.f); }
+	float TankNow() const { return TankHealth; }
 	int32 TankLook() const;
 	float CarHealth() const { return Health; }
 	float CarMax() const { return MaxHealth; }
@@ -377,6 +393,13 @@ private:
 	UPROPERTY() TObjectPtr<AFxField> Effects;
 	UPROPERTY() TObjectPtr<ATankActor> WaterTank;
 	UPROPERTY() TArray<TObjectPtr<ATowerActor>> Towers;
+	TSharedPtr<FTowerArt> TowerArt;
+	FTowerView CachedTowerView;
+	double TowerClock = 0.0;
+	int64 LastTowerMidTick = -1, LastTowerFarTick = -1;
+	TArray<TWeakObjectPtr<ABirds>> CachedBirds;
+	TArray<TWeakObjectPtr<AWildlife>> CachedWildlife;
+	bool bAmbientCached = false;
 	UPROPERTY() TObjectPtr<USoundBoard> Sounds;
 	UPROPERTY() TObjectPtr<AArsenal> Weapons;
 	UPROPERTY() TObjectPtr<AItemThrower> Thrower;

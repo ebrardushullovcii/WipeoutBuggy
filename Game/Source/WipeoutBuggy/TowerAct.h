@@ -9,6 +9,7 @@ class ARoundGame;
 class ATowerActor;
 struct FBuggyLanding;
 struct FTowerSite;
+struct FTowerView;
 
 /**
  * A tower with a character of its own: how it fights, what it does with the car, and its moves. TowerActor keeps the rest, like upgrades, health and parts.
@@ -43,6 +44,10 @@ public:
 	virtual void Begin() {}
 	virtual void End() {}
 	virtual void Think(float Dt, TArray<FSurfer*>& InRange) {}
+	/** False for towers (merged towers, Max Volume) that don't use TowerActor's per-step range gather. */
+	virtual bool NeedsRange() const { return true; }
+	/** True while this tower's visual animation is sleeping outside the camera frustum. */
+	bool IsVisualCulled() const { return bWasCulled; }
 	virtual void TiersChanged() {}
 	/** While it isn't knocked out, every step. */
 	virtual void MeetCar(float Dt, ABuggyPawn& Car) {}
@@ -59,7 +64,7 @@ public:
 	/** How close attackers come to the middle, in cm. */
 	float Girth = 520.f;
 
-	void Animate(float Dt);
+	void Animate(float Dt, const FTowerView* View = nullptr);
 	/** Shows everything that belongs to these tiers. */
 	void SetTiers(int32 A, int32 B);
 
@@ -76,6 +81,12 @@ protected:
 	virtual void OnEvent(FName Move, FName Event) {}
 	/** Last changes to the pose by code: looking around, aiming, stretching. */
 	virtual void Shape(float Dt) {}
+	/** True while this tower drives visible loose effects out on the road so off-screen sleeping won't pause them. */
+	virtual bool KeepShapeWhenOffscreen() const { return false; }
+	/** Lightweight housekeeping (KO repair check, sleep check) run when Shape() is skipped off-screen. */
+	virtual void OffscreenShape(float Dt) {}
+	/** Bounding radius used for frustum sleeping, in cm. */
+	virtual double CullRadiusCm() const { return 2200.0; }
 
 	int32 Piece(FName Name) const { const int32* I = Names.Find(Name); return I ? *I : INDEX_NONE; }
 	/** Turns a part on top of its pose. Quiet when there is no such part. */
@@ -101,19 +112,29 @@ protected:
 	TArray<FTransform> Pose;
 	TArray<bool> Shown;
 	int32 A = 0, B = 0;
+	FVector ViewEye = FVector::ZeroVector;
+	bool bHasViewEye = false;
 
 private:
 	struct FPlay { FName Name; const FTowerMove* Move; float Time, Speed, Ease; bool bNew = true; };
+	struct FMoveBind
+	{
+		TArray<TPair<int32, const FMoveTrack*>> Tracks;
+		TArray<TPair<int32, const TArray<TPair<float, int8>>*>> Shows;
+	};
+	const FMoveBind& BindOf(const FTowerMove& M);
 	void Lay(const FTowerMove& M, float Time, float Weight);
 	const FTowerMoves* Moves;
 	TMap<FName, int32> Names;
+	TMap<const FTowerMove*, FMoveBind> MoveBinds;
 	TArray<FTransform> Base, Last;
-	TArray<bool> Seen;
+	TArray<bool> Seen, TierSeen, Needed;
 	TArray<FPlay> Plays;
 	FName LoopName;
 	/** The loop before this one fades out below it. */
 	const FTowerMove* LoopMove = nullptr, *LoopWas = nullptr;
 	float LoopTime = 0.f, LoopWasTime = 0.f, LoopFade = 1.f, Skipped = 0.f;
+	bool bWasCulled = false;
 };
 
 /** Where on a square a tower can stand. Most fit everywhere. Kicker's ramp needs level ground, and room to drive up to it. */

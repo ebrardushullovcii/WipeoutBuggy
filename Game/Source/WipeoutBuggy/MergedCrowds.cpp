@@ -55,6 +55,7 @@ protected:
 		for (const FSurfer* S : Them) if (C->IsOffRoad(*S)) HitLater(*S, Jump); else Brush.At = FMath::Max(Brush.At, S->Along + 5.f); // the brush only rolls along roads
 		Brush.At = FMath::Min(Brush.At, R.Map().Roads[Road].Length());
 		Brush.bOn = true;
+		FoamUntil = C->Clock() + 20.0;
 		Riders.Reset();
 	}
 
@@ -84,7 +85,7 @@ protected:
 				// Full program: he stays in front of the brush until he is far enough back.
 				S.WetUntil = C->Clock() + 8.;
 				const float Far = S.Info->bFlies ? FMath::Min(KiteRide, Merge.PushBack) : Merge.PushBack * S.Info->PushTaken;
-				Riders.Add({ S.Id, FMath::Max(S.Along - Far, 0.f), FMath::Clamp(S.Off, -480.f, 480.f), bOwn ? FMath::FRandRange(5.f, 6.5f) : FMath::FRandRange(3.2f, Front) });
+				Riders.Add({ S.Id, FMath::Max(S.Along - Far, 0.f), FMath::Clamp(S.Off, -480.f, 480.f), float(bOwn ? T.Dice.FRandRange(5.f, 6.5f) : T.Dice.FRandRange(3.2f, Front)) });
 				if (Near(S.Pos)) Say(TEXT("Caught"), S.Pos);
 			}
 			else Hit(S);
@@ -112,9 +113,11 @@ protected:
 		if (Brush.Gone > Leaves) Brush.bOn = false;
 	}
 
+	virtual bool HasActiveShow() const override { return Brush.bOn || C->Clock() < FoamUntil; }
+
 	virtual void Show(float Dt) override
 	{
-		if (FMerged::Foam > 0.f) for (const FSurfer& S : C->Surfers)
+		if (FMerged::Foam > 0.f && (Brush.bOn || C->Clock() < FoamUntil)) for (const FSurfer& S : C->Surfers)
 		{
 			FTransform Hat;
 			if (S.bDead || !Near(S.Pos, 9000.f) || !C->Wears(S, "Foam", Hat)) continue;
@@ -160,7 +163,7 @@ private:
 	TArray<FRider> Riders;
 	FMergedPlay Roll;
 	FMergedMemo Memo2;
-	double WashAt = -1.;
+	double WashAt = -1., FoamUntil = -100.;
 };
 
 // ---------------------------------------------------------------- Snow Globe
@@ -196,6 +199,8 @@ protected:
 		if (bOwn && S.Info->bFlies && S.StopClip == ESurferClip::Trapped) Place(S, S.Flat(), S.Yaw); // the globe stands on the ground
 	}
 
+	virtual bool HasActiveShow() const override { return Globes.Num() > 0 || Souvenirs.Num() > 0; }
+
 	virtual void Show(float Dt) override
 	{
 		const double Now = C->Clock();
@@ -219,21 +224,24 @@ protected:
 		Globes.RemoveAll([](const FGlobe& Ball) { return Ball.Id == INDEX_NONE; });
 
 		// The souvenirs of the bosses. They burst when the move is over.
-		for (const int32 Id : FindBosses()) if (const FSurfer* S = Someone(Id))
+		if (C->Boss() || Souvenirs.Num())
 		{
-			FTransform At;
-			if (!C->Wears(*S, "Globe", At)) continue;
-			At.SetScale3D(At.GetScale3D() * (FMerged::Globe / 100.f));
-			Souvenirs.Add(Id, At.GetLocation());
-			Art.Put("SurferGlobe", At);
-		}
-		for (auto It = Souvenirs.CreateIterator(); It; ++It)
-		{
-			const FSurfer* S = Someone(It.Key());
-			if (S && S->Clip == ESurferClip::Souvenir) continue;
-			R.Fx()->Splash(It.Value(), 1.f, EFxLook::Snow);
-			if (Near(It.Value())) Say(TEXT("Pops"), It.Value());
-			It.RemoveCurrent();
+			for (const int32 Id : FindBosses()) if (const FSurfer* S = Someone(Id))
+			{
+				FTransform At;
+				if (!C->Wears(*S, "Globe", At)) continue;
+				At.SetScale3D(At.GetScale3D() * (FMerged::Globe / 100.f));
+				Souvenirs.Add(Id, At.GetLocation());
+				Art.Put("SurferGlobe", At);
+			}
+			for (auto It = Souvenirs.CreateIterator(); It; ++It)
+			{
+				const FSurfer* S = Someone(It.Key());
+				if (S && S->Clip == ESurferClip::Souvenir) continue;
+				R.Fx()->Splash(It.Value(), 1.f, EFxLook::Snow);
+				if (Near(It.Value())) Say(TEXT("Pops"), It.Value());
+				It.RemoveCurrent();
+			}
 		}
 	}
 
@@ -324,6 +332,8 @@ protected:
 		}
 		Dunked.RemoveAll([](const FDunk& One) { return One.Id == INDEX_NONE; });
 	}
+
+	virtual bool HasActiveShow() const override { return (C->Clock() - WaveBegan < WaveFor) || Puddles.Num() > 0; }
 
 	virtual void Show(float Dt) override
 	{
@@ -459,7 +469,7 @@ protected:
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
 		Guilty.Reset();
-		for (const FSurfer* S : Them) HitLater(*S, FMath::FRand() * 5.f / 30.f);
+		for (const FSurfer* S : Them) HitLater(*S, T.Dice.FRand() * 5.f / 30.f);
 	}
 
 	virtual void Step(float Was, float Is, float Dt) override
@@ -476,6 +486,8 @@ protected:
 		if (!S.Info->bBoss) Guilty.Add(S.Id);
 		FMergedAct::Strike(S);
 	}
+
+	virtual bool HasActiveShow() const override { return Guilty.Num() > 0; }
 
 	virtual void Show(float Dt) override
 	{
@@ -654,11 +666,13 @@ protected:
 		}
 	}
 
+	virtual bool HasActiveShow() const override { return Cones.Num() > 0 || Lickers.Num() > 0 || AttackAt >= 0.f; }
+
 	virtual void Show(float Dt) override
 	{
 		const double Now = C->Clock();
 		// The tongue is a model of its own that does the same as its owner.
-		for (const FSurfer& S : C->Surfers)
+		if (Lickers.Num() > 0 || AttackAt >= 0.f || Cones.Num() > 0) for (const FSurfer& S : C->Surfers)
 		{
 			if (S.bDead || !Licks(S.Clip) || !Near(S.Pos, 6000.f)) continue;
 			FMergedPlay Does;

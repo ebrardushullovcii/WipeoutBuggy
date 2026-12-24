@@ -17,4 +17,5 @@ public:
 private:
 	FString File, FFmpeg;
 	FILE* Pipe = nullptr;
+	int32 Count = 0, Still = -1;
 };

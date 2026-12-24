@@ -6,13 +6,14 @@ FVector2f FRoad::At(float Metres, float SideCm) const
 	const float M = FMath::Clamp(Metres, 0.f, Length());
 	const int32 i = FMath::Min(FMath::FloorToInt(M), Points.Num() - 2);
 	const float F = M - i;
-	return FMath::Lerp(Points[i], Points[i + 1], F) + FMath::Lerp(Side[i], Side[i + 1], F).GetSafeNormal() * SideCm;
+	const FVector2f Center = FMath::Lerp(Points[i], Points[i + 1], F);
+	return SideCm == 0.f ? Center : Center + FMath::Lerp(Side[i], Side[i + 1], F).GetSafeNormal() * SideCm;
 }
 
 FVector2f FRoad::Forward(float Metres) const
 {
 	const int32 i = FMath::Clamp(FMath::RoundToInt(Metres), 1, Points.Num() - 2);
-	return (Points[i + 1] - Points[i - 1]).GetSafeNormal();
+	return ForwardDir.IsValidIndex(i) ? ForwardDir[i] : (Points[i + 1] - Points[i - 1]).GetSafeNormal();
 }
 
 float FRoad::Closest(const FVector2f& To, float Guess, float Window) const
@@ -53,10 +54,13 @@ bool FRoadMap::Load(FName Map)
 			while (k < Raw.Num() - 1 && Sum[k] < T) ++k;
 			Road.Points.Add(FMath::Lerp(Raw[k - 1].Value, Raw[k].Value, (T - Sum[k - 1]) / FMath::Max(Sum[k] - Sum[k - 1], 1.f)));
 		}
+		Road.Side.Reserve(N + 1);
+		Road.ForwardDir.SetNumUninitialized(N + 1);
 		for (int32 i = 0; i <= N; ++i)
 		{
 			const FVector2f F = (Road.Points[FMath::Min(i + 2, N)] - Road.Points[FMath::Max(i - 2, 0)]).GetSafeNormal();
 			Road.Side.Add(FVector2f(-F.Y, F.X));
+			Road.ForwardDir[i] = (i > 0 && i < N) ? (Road.Points[i + 1] - Road.Points[i - 1]).GetSafeNormal() : F;
 		}
 		Roads.Add(MoveTemp(Road));
 	}

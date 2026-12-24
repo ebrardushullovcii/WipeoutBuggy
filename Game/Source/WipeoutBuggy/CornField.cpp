@@ -6,6 +6,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/Compression.h"
 #include "Misc/FileHelper.h"
+#include "PooledMesh.h"
 
 namespace CornField
 {
@@ -38,15 +39,22 @@ void FCornField::Drive(const FVector2f& From, const FVector2f& To, float Half)
 {
 	if (!Cols) return;
 	Lanes.Half = Half / 100.f;
+	// Only a patch that stood until now changes the picture. Most of the time a car drives where the corn is flat already, and then nobody has to look through all patches.
+	const bool bWas = Lanes.bDirty;
+	Lanes.bDirty = false;
 	Lanes.Drive(From.X / 100.f, -From.Y / 100.f, To.X / 100.f, -To.Y / 100.f);
-	bLook = true;
+	bLook |= Lanes.bDirty;
+	Lanes.bDirty |= bWas;
 }
 
 void FCornField::Mow(const FVector2f& From, const FVector2f& To, float Half)
 {
 	if (!Cols) return;
+	const bool bWas = Lanes.bDirty;
+	Lanes.bDirty = false;
 	Lanes.Mow(From.X / 100.f, -From.Y / 100.f, To.X / 100.f, -To.Y / 100.f, Half / 100.f);
-	bLook = true;
+	bLook |= Lanes.bDirty;
+	Lanes.bDirty |= bWas;
 }
 
 TArray<UInstancedStaticMeshComponent*> FCornField::Plant(AActor& Home, TFunction<float(const FVector2f&)> InGround)
@@ -74,16 +82,18 @@ TArray<UInstancedStaticMeshComponent*> FCornField::Plant(AActor& Home, TFunction
 		const int32 To = Is ? *Is : Which.Add(Key, Blocks.AddDefaulted());
 		Blocks[To].Cells.Add(i);
 	}
+	// A pool's mesh takes its size from the pool. The corn fills its blocks itself, so without this they'd count as a point far under the ground and never be drawn.
+	const auto Own = [](UInstancedStaticMeshComponent* M) { if (UPooledMeshComponent* P = Cast<UPooledMeshComponent>(M)) P->MeasureItself(); M->SetHasPerInstancePrevTransforms(false); };
 	for (FBlock& B : Blocks)
 	{
 		B.Mesh = FInstancePool::Make(&Home, Mesh, bPlain ? 5 : 0, false);
-		B.Mesh->SetHasPerInstancePrevTransforms(false);
+		Own(B.Mesh);
 		if (Look) B.Mesh->SetMaterial(0, Look);
 		All.Add(B.Mesh);
 		if (Combed) // empty until a car comes by, and an empty one is never drawn
 		{
 			B.Straw = FInstancePool::Make(&Home, Combed, 0, false);
-			B.Straw->SetHasPerInstancePrevTransforms(false);
+			Own(B.Straw);
 			All.Add(B.Straw);
 		}
 		for (const int32 c : B.Cells) B.Middle += MiddleOf(c) / (float)B.Cells.Num();
@@ -132,13 +142,13 @@ void FCornField::Show(const FVector& Eye)
 			// Straw takes over the patches it lies on, so there are not always equally many plants.
 			const auto Fill = [](UInstancedStaticMeshComponent& M, const TArray<FTransform>& At)
 			{
-				if (M.GetInstanceCount() == At.Num()) { if (At.Num()) M.BatchUpdateInstancesTransforms(0, At, true, true, true); return; }
+				if (M.GetInstanceCount() == At.Num()) { if (At.Num()) M.BatchUpdateInstancesTransforms(0, At, true, FInstancePool::bRebuild, true); return; }
 				M.ClearInstances();
 				if (At.Num()) M.AddInstances(At, false, true, false);
 			};
 			Fill(*B.Mesh, All);
 			if (B.Straw) Fill(*B.Straw, Flat);
-			if (bPlain) B.Mesh->SetCustomData(0, B.Cells.Num() - 1, Colors, true);
+			if (bPlain) B.Mesh->SetCustomData(0, B.Cells.Num() - 1, Colors, FInstancePool::bRebuild);
 		}
 	}
 	for (FBlock& B : Blocks)

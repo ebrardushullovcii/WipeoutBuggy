@@ -499,7 +499,7 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 		if (Key == "level" && V == 0) Move.Y = 14.f * FMath::Sin(Now * 1.8);
 		// Only the part that fits the frame is drawn, so nothing sticks out.
 		static TSharedPtr<FSlateBrush> View;
-		if (!View) View = MakeShared<FSlateBrush>(*Picture(TEXT("race-start")));
+		if (!View) View = MakeShared<FSlateBrush>(PictureToKeep(TEXT("race-start")));
 		const FVector2f Part(1.f / Zoom, FMath::Min(1.f / Zoom * (386.f / 684.f) * 1.6f, 1.f)), Mid = FVector2f(.5f, .56f) - Move / (Size * Zoom);
 		const FVector2f A(FMath::Clamp(Mid.X - Part.X * .5f, 0.f, 1.f - Part.X), FMath::Clamp(Mid.Y - Part.Y * .5f, 0.f, 1.f - Part.Y));
 		View->SetUVRegion(FBox2f(A, A + Part));

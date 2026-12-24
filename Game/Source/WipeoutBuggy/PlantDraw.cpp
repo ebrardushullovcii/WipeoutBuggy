@@ -63,6 +63,7 @@ namespace PlantDraw
 		TArray<FTransform> Where;
 		Where.SetNum(Old.GetInstanceCount());
 		for (int32 i = 0; i < Where.Num(); ++i) Old.GetInstanceTransform(i, Where[i], false);
+		Home.Swapped(&Old, C);
 		Old.DestroyComponent();
 		Home.AddInstanceComponent(C);
 		C->AddInstances(Where, false, false);

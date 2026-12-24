@@ -7,6 +7,7 @@
 #include "EngineUtils.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "InstancePool.h"
 #include "MapActors.h"
 #include "MapTrick.h"
 #include "RoundGame.h"
@@ -224,7 +225,9 @@ private:
 		ArmShown = ArmAngle + Shaky;
 		FTransform T = ArmRest;
 		T.SetRotation(ArmRest.GetRotation() * FQuat(FVector::YAxisVector, FMath::DegreesToRadians(ArmShown)));
-		Arm->UpdateInstanceTransform(0, T, true, true);
+		static TArray<FTransform> One;
+		One.SetNum(1); One[0] = T;
+		Arm->BatchUpdateInstancesTransforms(0, One, true, FInstancePool::bRebuild);
 	}
 
 	/** Degrees away from straight up for LOW, HIGH and WHY, as they're painted on the dial in art/map-moon/look/pieces.py. */

@@ -1,4 +1,5 @@
 #include "RaceRival.h"
+#include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Animation/AnimSequence.h"
 #include "Components/BoxComponent.h"
@@ -142,6 +143,7 @@ void ARaceRival::AsyncPhysicsTickActor(float Dt, float SimTime)
 void ARaceRival::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARaceRival_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Race);
 	Super::Tick(Dt);
 	TArray<FBuggyLanding> Landed;
 	{

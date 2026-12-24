@@ -8,7 +8,7 @@ props.json says where each clip starts, and where named places such as the seats
 """
 import hashlib, json, os, re, shutil, struct, sys, unicodedata
 import numpy as np
-import finds_pieces
+import finds_pieces, join_paints
 
 FPS = 30
 MAPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'last-weapons', 'source', 'maps')
@@ -38,14 +38,14 @@ PIECES = {
     'crab-crew': dict(Crab={}, CrabKing={}, Toolbox=dict(but=['Toolbox_HitchArms', 'Toolbox_BumperArms']), Toolbox_HitchArms=dict(root='Toolbox', only=['Toolbox_HitchArms'], clips=0), Toolbox_BumperArms=dict(root='Toolbox', only=['Toolbox_BumperArms'], clips=0)),
     # The vampire and his five bottles are drawn by WeaponSunscreen.cpp, so nothing here is called Coffin like in places.json.
     'sunscreen-slick': dict(Slick=dict(shadow=0), Slick_Sun=dict(shadow=0), Glob=dict(lod=1), Coffin_Count=dict(root='Coffin', but=['Bottle_']), Coffin_Bald=dict(root='Coffin', but=['Bottle_'], hide=['shade']), **{f'Bottle_{i}': {} for i in range(1, 6)}),
-    'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(spots=['Ball_Spawn'])),
+    'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(lod=1, spots=['Ball_Spawn'])),
     'lifeguard': dict(Guard=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Hair', 'Lifeguard_Float'], lod=1, clips=CREW), GuardCap=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Cap', 'Lifeguard_Float'], lod=1, clips=CREW)),
     'lifeguard-muscle': dict(GuardMuscle=dict(root='Muscle', only=['Muscle_Body', 'Muscle_Cap'], lod=1, clips=CREW + ['Grab_Carrier', 'CarryRun_Carrier', 'Toss_Carrier'])),
     'lifeguard-hunk': dict(GuardHunk=dict(root='Hunk', only=['Hunk_Body', 'Hunk_Cap'], lod=1, clips=['Arrive', 'Stand', 'Block', 'Flex', 'Run', 'Cheer', 'ScoopUp', 'ArmfulRun', 'ArmfulToss', 'Wrestle', 'GoHome'])),
     'urchin-small': dict(Urchin_Small=dict(root='Urchin', only=['Urchin_Small']), Urchin_Yellow=dict(root='Urchin', only=['Urchin_Yellow'])),
     'urchin-sister': dict(Urchin_Sister=dict(root='UrchinSister', only=['Urchin_Sister'])),
     'urchin-beanbag': dict(Urchin_Beanbag={}, Urchin_Beanbag_Popped={}), 'urchin-seatbelt': dict(Urchin_SeatBelt={}),
-    'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers={}),
+    'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers=dict(lod=1)),
     # WeaponFrostExhaust.cpp draws both snowmen itself. Once they are contagious, the ice bag goes and somebody else sits on the head.
     'frost-exhaust': dict(Snowman_Cold=dict(root='Snowman'), Snowman_Host=dict(root='Snowman', hide=['bag'], spots=['head']), FrostCloud=dict(shadow=0), FrostCloud_Plain=dict(root='FrostCloud', but=['FrostCloud_Germs'], shadow=0), IceBlock=dict(shadow=0)),
     # WeaponLaserHeadlights.cpp draws the ants itself, because their heads turn. So they aren't called Ant_L and Ant_R like in places.json, or the arsenal would draw them too.
@@ -80,8 +80,8 @@ PIECES = {
     # The mini evolutions. Sheets come off the pile one by one from the top, so those that can go are pieces of their own.
     'spare-sheets': dict(**{'Spare_' + n: dict(root='SpareGhost', paint=dict(M_SpareSheets_White='M_SpareSheets_' + n) if n != 'White' else {}) for n in ('White', 'Roses', 'Picnic')}, FlipFlops=dict(shadow=0),
                          Stack_Rest=dict(root='SheetStack', only=['Stack_1', 'Stack_2', 'Stack_3']), **{f'Stack_{i}': dict(root='SheetStack', only=[f'Stack_{i}']) for i in range(4, 10)}, Stack_Sign=dict(root='SheetStack', only=['Stack_Sign'])),
-    'day-out': dict(**{'Day_' + n: dict(root=f'Day_{n}_Rig', spots=['Day_Shot_' + n]) for n in ('Riptide', 'BrainFreeze', 'Gusto', 'Livewire', 'BigPhony', 'Kicker', 'Glare', 'Gurgle')}, Seat_Back={}),
-    'static-cling': dict(Fluff_Body=dict(root='FluffCat', but=['FluffCat_Balloon_'], spots=['Cling_Spot_1', 'Cling_Spot_2', 'Cling_Spot_3', 'Cling_Spot_4']), **{f'Fluff_Balloon_{i}': dict(root='FluffCat', only=[f'FluffCat_Balloon_{i}']) for i in (1, 2, 3, 4)},
+    'day-out': dict(**{'Day_' + n: dict(root=f'Day_{n}_Rig', lod=1, spots=['Day_Shot_' + n]) for n in ('Riptide', 'BrainFreeze', 'Gusto', 'Livewire', 'BigPhony', 'Kicker', 'Glare', 'Gurgle')}, Seat_Back={}),
+    'static-cling': dict(Fluff_Body=dict(root='FluffCat', but=['FluffCat_Balloon_'], lod=1, spots=['Cling_Spot_1', 'Cling_Spot_2', 'Cling_Spot_3', 'Cling_Spot_4']), **{f'Fluff_Balloon_{i}': dict(root='FluffCat', only=[f'FluffCat_Balloon_{i}']) for i in (1, 2, 3, 4)},
                          **{f'ClingLine_{i}': dict(root=f'^ClingLine_{i}', shadow=0) for i in (1, 2, 3, 4)}, **{f'ClingPeg_{i}': dict(root='ClingPeg', only=['Peg_Mesh', 'Peg_LOD', f'Peg_Bow_{i}'], lod=1, spots=['Peg_Grip']) for i in (1, 2, 3, 4)}, OddSock={}),
     'its-catching': dict(Germ=dict(but=['Germ_Hat'], lod=1), **{f'Germ_Hat_{i}': dict(root='Germ', only=[f'Germ_Hat_{i}'], lod=1) for i in (1, 2, 3)}, Passenger=dict(lod=1)),
     'hall-of-mirrors': dict(**{f'MirrorAnt_{s}': dict(but=[f'MirrorAnt_{s}_Light'], lod=1, spots=[f'MirrorAnt_{s}_Beam']) for s in 'LR'}, **{f'MirrorLight_{s}': dict(root=f'MirrorAnt_{s}', only=[f'MirrorAnt_{s}_Light'], shadow=0) for s in 'LR'},
@@ -136,7 +136,7 @@ PIECES.update({
                         **{f'DanceTile_{i}': dict(root=f'Tile_{i}', shadow=0, lod=1) for i in range(1, 6)}, **{f'DanceShaft_{i}': dict(root=f'Shaft_{i}', shadow=0, lod=1) for i in range(1, 6)}),
     # The cat, her lightning wool, the red dot and the cat on the car, who aims it.
     'storm-grid': dict(StormCat=dict(lod=1), Wool_A=dict(root='Wool', only=['Wool_A'], shadow=0), Wool_B=dict(root='Wool', only=['Wool_B'], shadow=0), Wool_C=dict(root='Wool', only=['Wool_C'], shadow=0),
-                       WoolBall=dict(shadow=0), RedDot=dict(shadow=0), Laser_Line=dict(shadow=0), LaserCat=dict(lod=1)),
+                       WoolBall=dict(lod=1, shadow=0), RedDot=dict(shadow=0), Laser_Line=dict(shadow=0), LaserCat=dict(lod=1)),
     'alien-abduction': dict(Mothership=dict(lod=1, only=['Mothership_Mesh', 'Mothership_LOD1'], spots=[f'catch_{i}' for i in range(1, 9)] + [f'bag_{i}' for i in range(1, 4)]), Mothership_Beam=dict(root='Mothership', only=['Mothership_Beam'], lod=1, shadow=0),
                             MumPhone=dict(lod=1, but=['MumPhone_HitchArms']), MumPhone_HitchArms=dict(root='MumPhone', only=['MumPhone_HitchArms'], clips=0)),
     # What Mum takes off the surfers
@@ -472,4 +472,5 @@ if __name__ == '__main__':
         save(os.path.join(out, 'pieces', name + '.glb'), prims)
     exr(os.path.join(out, 'props.exr'), sheet); json.dump(columns, open(kept, 'w'), indent=0)
     json.dump(dict(pieces=pieces), open(os.path.join(out, 'props.json'), 'w'), separators=(',', ':')); json.dump(notes, open(os.path.join(out, 'materials.json'), 'w'), indent=1)
+    join_paints.folder(out)
     print('props.exr', sheet.shape[1], 'x', sheet.shape[0], 'largest move', round(float(np.abs(sheet[..., 3]).max()), 1), 'm,', len(pictures), 'pictures')

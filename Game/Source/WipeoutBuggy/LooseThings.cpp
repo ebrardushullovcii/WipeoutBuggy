@@ -11,6 +11,25 @@ namespace LooseThings
 {
 	constexpr float Square = 800.f, Gravity = 980.f;
 	constexpr int32 MostParts = 12;
+
+	UStaticMeshComponent* NewPart(AActor* Holder)
+	{
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Holder);
+		C->SetMobility(EComponentMobility::Movable);
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetCastShadow(false); // shadows of moving things cost the most on the graphics card
+		C->SetVisibility(false);
+		Holder->AddInstanceComponent(C);
+		C->RegisterComponent();
+		return C;
+	}
+
+	void Dress(UStaticMeshComponent& C, UInstancedStaticMeshComponent& As)
+	{
+		C.SetStaticMesh(As.GetStaticMesh());
+		for (int32 i = 0; i < As.GetNumMaterials(); ++i) C.SetMaterial(i, As.GetMaterial(i));
+		C.PrecachePSOs();
+	}
 	FIntPoint Cell(const FVector& P) { return FIntPoint(FMath::FloorToInt32(P.X / Square), FMath::FloorToInt32(P.Y / Square)); }
 }
 
@@ -36,6 +55,17 @@ void FLooseThings::Begin(UWorld* InWorld, TConstArrayView<FKind> Kinds)
 			}
 		}
 	}
+	// The parts that fly are made now and wear every kind once, hidden. So the first fence that flies makes nothing new and has its shaders ready.
+	for (const TWeakObjectPtr<UStaticMeshComponent>& Old : Parts) if (Old.IsValid()) Old->DestroyComponent();
+	Parts.Reset();
+	TArray<UInstancedStaticMeshComponent*> Seen;
+	for (const FThing& T : Things) if (UInstancedStaticMeshComponent* M = T.Batch.Get()) Seen.AddUnique(M);
+	for (int32 i = 0; i < Seen.Num(); ++i)
+	{
+		if (Parts.Num() < LooseThings::MostParts) Parts.Emplace(LooseThings::NewPart(Seen[i]->GetOwner()));
+		if (UStaticMeshComponent* C = Parts[i % Parts.Num()].Get()) LooseThings::Dress(*C, *Seen[i]);
+	}
+	for (const TWeakObjectPtr<UStaticMeshComponent>& P : Parts) if (P.IsValid()) P->SetStaticMesh(nullptr);
 }
 
 void FLooseThings::Show(int32 Thing, bool bThere)
@@ -69,17 +99,7 @@ void FLooseThings::Throw(int32 Thing, const FVector& From, const FVector& Fast)
 	// A part that's free, a new one, or the one that has been out for longest.
 	int32 Part = INDEX_NONE;
 	for (int32 i = 0; i < Parts.Num() && Part == INDEX_NONE; ++i) if (Parts[i].IsValid() && !Out.ContainsByPredicate([i](const FFlight& F) { return F.Part == i; })) Part = i;
-	if (Part == INDEX_NONE && Parts.Num() < LooseThings::MostParts)
-	{
-		AActor* Holder = M->GetOwner();
-		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Holder);
-		C->SetMobility(EComponentMobility::Movable);
-		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		C->SetCastShadow(false); // shadows of moving things cost the most on the graphics card
-		Holder->AddInstanceComponent(C);
-		C->RegisterComponent();
-		Part = Parts.Emplace(C);
-	}
+	if (Part == INDEX_NONE && Parts.Num() < LooseThings::MostParts) Part = Parts.Emplace(LooseThings::NewPart(M->GetOwner()));
 	if (Part == INDEX_NONE)
 	{
 		FFlight* Oldest = nullptr;
@@ -101,8 +121,7 @@ void FLooseThings::Throw(int32 Thing, const FVector& From, const FVector& Fast)
 	// The car hits it low down, so its top tips back towards the car.
 	F.Spin = -FVector::CrossProduct(FVector::UpVector, Ahead) * Dice.FRandRange(3.f, 7.f) + FVector(Dice.FRandRange(-1.5f, 1.5f), Dice.FRandRange(-1.5f, 1.5f), Dice.FRandRange(-3.f, 3.f));
 	UStaticMeshComponent* C = Parts[Part].Get();
-	C->SetStaticMesh(M->GetStaticMesh());
-	for (int32 i = 0; i < M->GetNumMaterials(); ++i) C->SetMaterial(i, M->GetMaterial(i));
+	LooseThings::Dress(*C, *M);
 	C->SetVisibility(true);
 }
 
@@ -135,7 +154,7 @@ void FLooseThings::Fly(FFlight& F, float Dt)
 		}
 		if (F.Age > 12.f || F.At.Z < -5000.f) F.Lies = FMath::Max(F.Lies, Dt);
 	}
-	else F.Lies += Dt;
+	else if ((F.Lies += Dt) < 14.f) return; // it lies where the last picture put it, until it starts to sink
 	if (!Parts.IsValidIndex(F.Part) || !Parts[F.Part].IsValid()) return;
 	// After a while it sinks into the ground, so its part is free for the next one.
 	const float Gone = FMath::Clamp((F.Lies - 14.f) / 1.5f, 0.f, 1.f);

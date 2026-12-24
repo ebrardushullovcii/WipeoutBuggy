@@ -1,4 +1,5 @@
 #include "TunePanel.h"
+#include "FrameCost.h"
 #include "BuggyPawn.h"
 #include "BuggyTuning.h"
 #include "CarModels.h"
@@ -244,7 +245,7 @@ void UTunePanel::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 	FString Test;
 	const TCHAR* Line = FCommandLine::Get();
-	const bool bTest = FParse::Value(Line, TEXT("DriveTest="), Test) || FParse::Value(Line, TEXT("RoundTest="), Test) || FParse::Value(Line, TEXT("SpeedTest="), Test) || FParse::Value(Line, TEXT("WeaponTest="), Test) || FParse::Value(Line, TEXT("TowerTest="), Test) || FParse::Value(Line, TEXT("RaceTest="), Test);
+	const bool bTest = FParse::Value(Line, TEXT("DriveTest="), Test) || FParse::Value(Line, TEXT("RoundTest="), Test) || FParse::Value(Line, TEXT("SpeedTest="), Test) || FParse::Value(Line, TEXT("WeaponTest="), Test) || FParse::Value(Line, TEXT("TowerTest="), Test) || FParse::Value(Line, TEXT("RaceTest="), Test) || FParse::Value(Line, TEXT("ProofTest="), Test) || FParse::Value(Line, TEXT("SpeedOff="), Test) || FParse::Value(Line, TEXT("SpeedOn="), Test);
 	UBuggyTuning::Plain(); // remembers the untouched numbers before anything changes them
 	FTunePageMaker::All().Sort([](const FTunePageMaker& A, const FTunePageMaker& B) { return A.Order < B.Order; });
 	// Makers with the same name share a page, so any file can add lines to one that exists.
@@ -284,6 +285,7 @@ void UTunePanel::Deinitialize()
 
 bool UTunePanel::Tick(float)
 {
+	const FFrameCost::FScope Cost(FFrameCost::Telemetry);
 	const double Now = FPlatformTime::Seconds();
 	const float Dt = FMath::Min(float(Now - Last), 0.1f);
 	Last = Now;

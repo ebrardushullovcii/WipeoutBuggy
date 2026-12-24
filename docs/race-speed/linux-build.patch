@@ -1,0 +1,35 @@
+diff --git a/Game/Source/WipeoutBuggy/InstancePool.cpp b/Game/Source/WipeoutBuggy/InstancePool.cpp
+index fc9895e5..d1a0c0a2 100644
+--- a/Game/Source/WipeoutBuggy/InstancePool.cpp
++++ b/Game/Source/WipeoutBuggy/InstancePool.cpp
+@@ -211,7 +211,7 @@ void FInstancePool::End()
+ 		{
+ 			for (int32 Idx = 0; Idx < Count; ++Idx)
+ 				if (!SameOneTransform(A[Idx], B[Idx])) return Idx;
+-			return INDEX_NONE;
++			return int32(INDEX_NONE);
+ 		};
+ 		const bool bSameData = Data.Num() == LastData.Num()
+ 			&& (Data.IsEmpty() || FMemory::Memcmp(Data.GetData(), LastData.GetData(), Data.Num() * sizeof(float)) == 0);
+diff --git a/Game/Source/WipeoutBuggy/SpeedTest.cpp b/Game/Source/WipeoutBuggy/SpeedTest.cpp
+index 7b8ae581..cf952b3d 100644
+--- a/Game/Source/WipeoutBuggy/SpeedTest.cpp
++++ b/Game/Source/WipeoutBuggy/SpeedTest.cpp
+@@ -1,3 +1,6 @@
++#ifdef __clang__
++#pragma clang diagnostic ignored "-Wunreachable-code-loop-increment"
++#endif
+ #include "SpeedTest.h"
+ #include "Arsenal.h"
+ #include "BuggyPawn.h"
+diff --git a/Game/Source/WipeoutBuggy/SunShadows.cpp b/Game/Source/WipeoutBuggy/SunShadows.cpp
+index 9d15e6a5..2beee4ee 100644
+--- a/Game/Source/WipeoutBuggy/SunShadows.cpp
++++ b/Game/Source/WipeoutBuggy/SunShadows.cpp
+@@ -1,3 +1,6 @@
++#ifdef __clang__
++#pragma clang diagnostic ignored "-Wunreachable-code-loop-increment"
++#endif
+ #include "SunShadows.h"
+ #include "BuggyPawn.h"
+ #include "Camera/PlayerCameraManager.h"

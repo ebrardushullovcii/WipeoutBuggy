@@ -54,7 +54,9 @@ void FDrainFlood::LookAt(UWorld* World)
 	static TWeakObjectPtr<UMaterialParameterCollection> Look;
 	static TWeakObjectPtr<UWorld> Asked;
 	static double Was[3];
-	if (!Look.IsValid()) Look = Cast<UMaterialParameterCollection>(FSoftObjectPath(TEXT("/Game/Art/Race/Materials/DownTheDrain/MPC_Flood.MPC_Flood")).TryLoad());
+	static TWeakObjectPtr<UWorld> Tried;
+	// Once per level. Without its files this would go to the disk in every picture.
+	if (!Look.IsValid() && Tried != World) { Tried = World; Look = Cast<UMaterialParameterCollection>(FSoftObjectPath(TEXT("/Game/Art/Race/Materials/DownTheDrain/MPC_Flood.MPC_Flood")).TryLoad()); }
 	if (!Look.IsValid() || (Asked == World && Was[0] == Speed && Was[1] == Whites && Was[2] == Ripple)) return;
 	Asked = World;
 	Was[0] = Speed; Was[1] = Whites; Was[2] = Ripple;
@@ -68,7 +70,7 @@ void FDrainFlood::LookAt(UWorld* World)
 }
 
 /** Everything in the drop collection after the finish line circles in the funnel. */
-void FDrainFlood::MoveToys(const ARaceTrack& Track, float Dt)
+void FDrainFlood::MoveToys(const ARaceTrack& Track, const TArray<FRacer>& Racers, float Dt)
 {
 	const FVector Drain(80255.0, -24997.0, 0.0); // DRAIN in art/race-drain/source/route.py
 	constexpr int32 Steps = 96;
@@ -104,6 +106,10 @@ void FDrainFlood::MoveToys(const ARaceTrack& Track, float Dt)
 		}
 	}
 	Turned = FMath::Fmod(Turned + Dt * 0.24 * Spin / 100.0, UE_DOUBLE_TWO_PI * 6);
+	// They circle at the very end of the road. Until a car is within 800 m nobody can see them move, so they rest and then go on from where they would be.
+	bool bSeen = Racers.IsEmpty();
+	for (const FRacer& X : Racers) bSeen |= FVector::DistSquared2D(X.Pos, Drain) < FMath::Square(80000.);
+	if (!bSeen) return;
 	const double Clock = Track.GetWorld()->GetTimeSeconds();
 	for (int32 i = 0; i < Toys.Num(); ++i)
 	{
@@ -138,7 +144,7 @@ void FDrainFlood::Tick(UWorld* World, float Dt)
 	const ARaceTrack& Track = *Race->GetTrack();
 	const TArray<FRacer>& Racers = Race->GetRacers();
 	LookAt(World);
-	MoveToys(Track, Dt);
+	MoveToys(Track, Racers, Dt);
 
 	// ---- The water runs from the landing of the first jump to the lip of the third
 	if (Track.Lips.Num() > 2)

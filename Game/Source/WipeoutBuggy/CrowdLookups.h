@@ -74,6 +74,28 @@ struct FGroundHeights
 		const float* H = &B[(X & 63) * 64 + (Y & 63)];
 		return *H == Unknown ? nullptr : H;
 	}
+	/** Fast-path bilinear quad lookup when all four corners are already cached in one block (or across a border). */
+	bool FindQuad(int32 X, int32 Y, float& H00, float& H10, float& H01, float& H11) const
+	{
+		const int32 LX = X & 63, LY = Y & 63;
+		if (LX < 63 && LY < 63)
+		{
+			const int32 BX = (X >> 6) + Half, BY = (Y >> 6) + Half;
+			if (uint32(BX) >= Side || uint32(BY) >= Side || Blocks.IsEmpty()) return false;
+			const TArray<float>& B = Blocks[BX * Side + BY];
+			if (B.IsEmpty()) return false;
+			const float* Base = B.GetData() + LX * 64 + LY;
+			H00 = Base[0]; H01 = Base[1]; H10 = Base[64]; H11 = Base[65];
+			return H00 != Unknown && H10 != Unknown && H01 != Unknown && H11 != Unknown;
+		}
+		const float* P00 = Find(X, Y);
+		const float* P10 = P00 ? Find(X + 1, Y) : nullptr;
+		const float* P01 = P10 ? Find(X, Y + 1) : nullptr;
+		const float* P11 = P01 ? Find(X + 1, Y + 1) : nullptr;
+		if (!P11) return false;
+		H00 = *P00; H10 = *P10; H01 = *P01; H11 = *P11;
+		return true;
+	}
 	void Add(int32 X, int32 Y, float Height)
 	{
 		const int32 BX = (X >> 6) + Half, BY = (Y >> 6) + Half;

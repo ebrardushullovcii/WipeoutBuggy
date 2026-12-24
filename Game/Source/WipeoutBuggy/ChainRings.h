@@ -18,6 +18,8 @@ public:
 	void Setup(ACrowd& InCrowd, ARoundGame& InRound, const FEnemyDress& InDress) { Crowd = &InCrowd; Round = &InRound; Dress = &InDress; }
 	/** Everybody is gone. Lets go of the car if a ring had it. */
 	void Clear();
+	bool HasActive() const { return Active != 0; }
+	bool HasMembers() const { return !Members.IsEmpty(); }
 
 	/** Whoever starts at the same moment on the same road belongs together. */
 	void Join(FSurfer& S);

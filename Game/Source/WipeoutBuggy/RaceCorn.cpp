@@ -38,14 +38,21 @@ void ARaceDirector::LoadCorn()
 }
 
 void ARaceDirector::StandCornUp() { if (Field.IsThere()) Field.StandUp(); Mowers.Reset(); }
-void ARaceDirector::OpenShortcuts() { if (Field.IsThere()) Lanes.OpenAll(Field.Lanes, RaceCorn.LaneWidth * .5f); }
+void ARaceDirector::OpenShortcuts() { if (Field.IsThere()) { Lanes.OpenAll(Field.Lanes, RaceCorn.LaneWidth * .5f); Field.bLook = true; } }
 
 void ARaceDirector::MowCorn(float Dt)
 {
 	if (!Field.IsThere()) return;
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	Field.Height = RaceCorn.Height; Field.bShow = RaceCorn.bShow; Field.bStraw = RaceCorn.bStraw;
-	for (TActorIterator<AArtInstances> It(GetWorld()); It; ++It) if (It->IsHidden() == RaceCorn.bScenery) It->SetActorHiddenInGame(!RaceCorn.bScenery);
+	// The F1 switch for everything beside the road. Nobody goes through the level for it while it stays as it is.
+	static TWeakObjectPtr<UWorld> SceneryIn;
+	static bool bSceneryWas = true;
+	if (SceneryIn != GetWorld() || bSceneryWas != RaceCorn.bScenery)
+	{
+		SceneryIn = GetWorld(); bSceneryWas = RaceCorn.bScenery;
+		for (TActorIterator<AArtInstances> It(GetWorld()); It; ++It) if (It->IsHidden() == RaceCorn.bScenery) It->SetActorHiddenInGame(!RaceCorn.bScenery);
+	}
 	Field.Show(Cam ? Cam->GetCameraLocation() : FVector::ZeroVector);
 	if (Phase == ERacePhase::Count) return;
 	Mowers.SetNum(Racers.Num());

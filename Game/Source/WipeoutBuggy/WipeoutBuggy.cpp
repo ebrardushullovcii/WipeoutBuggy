@@ -1,14 +1,142 @@
+#include "FrameBlackBox.h"
 #include "FrameCost.h"
+#include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
+#include "HAL/PlatformStackWalk.h"
+#include "LoadBook.h"
+#include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
+#include "Misc/DateTime.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
+#include "SpeedSwitches.h"
+
+namespace ShippingSupport
+{
+	// Unreal skips -ExecCmds=, -vsync and -novsync in Shipping; apply CVar overrides so speed tests and tools work identically.
+	static void ApplyCmdLine()
+	{
+		const TCHAR* CmdLine = FCommandLine::Get();
+		if (FParse::Param(CmdLine, TEXT("novsync")))
+		{
+			if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VSync")))
+				Var->Set(TEXT("0"), ECVF_SetByConsole);
+		}
+		else if (FParse::Param(CmdLine, TEXT("vsync")))
+		{
+			if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VSync")))
+				Var->Set(TEXT("1"), ECVF_SetByConsole);
+		}
+
+		FString ExecStr;
+		if (!FParse::Value(CmdLine, TEXT("ExecCmds="), ExecStr)) return;
+		ExecStr = ExecStr.TrimQuotes();
+
+		TArray<FString> Entries;
+		ExecStr.ParseIntoArray(Entries, TEXT(","), true);
+		for (const FString& RawEntry : Entries)
+		{
+			TArray<FString> SubEntries;
+			RawEntry.ParseIntoArray(SubEntries, TEXT(";"), true);
+			for (const FString& Sub : SubEntries)
+			{
+				FString Trimmed = Sub.TrimStartAndEnd();
+				if (Trimmed.IsEmpty()) continue;
+
+				FString VarName, VarVal;
+				if (!Trimmed.Split(TEXT(" "), &VarName, &VarVal))
+				{
+					if (!Trimmed.Split(TEXT("="), &VarName, &VarVal)) continue;
+				}
+				VarName.TrimStartAndEndInline();
+				VarVal.TrimStartAndEndInline();
+				if (VarName.IsEmpty() || VarVal.IsEmpty()) continue;
+
+				if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(*VarName))
+				{
+					Var->Set(*VarVal, ECVF_SetByConsole);
+					if (VarName.Equals(TEXT("sg.ResolutionQuality"), ESearchCase::IgnoreCase))
+					{
+						const float QualityPct = FCString::Atof(*VarVal);
+						if (QualityPct > 0.f)
+						{
+							if (IConsoleVariable* SpVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage")))
+								SpVar->Set(FMath::Clamp(QualityPct, 10.f, 200.f), ECVF_SetByScalability);
+						}
+					}
+				}
+			}
+		}
+	}
+
+	// UE_LOG is compiled out in Shipping, so write a readable summary and stack trace on crash.
+	static void WriteCrash()
+	{
+		static bool bWritten = false;
+		if (bWritten) return;
+		bWritten = true;
+
+		const FString Stamp = FDateTime::UtcNow().ToString(TEXT("%Y-%m-%d_%H-%M-%S"));
+		const FString Hist = (GErrorHist[0] != TEXT('\0')) ? FString(GErrorHist).TrimStartAndEnd() : FString(TEXT("Unhandled crash in Shipping build"));
+
+		ANSICHAR StackBuf[16384] = {};
+		FPlatformStackWalk::StackWalkAndDump(StackBuf, UE_ARRAY_COUNT(StackBuf), 1);
+
+		const FString Report = FString::Printf(
+			TEXT("Fatal error: %s\nTimeUTC: %s\nCommandLine: %s\n[Callstack]\n%s\n"),
+			*Hist, *Stamp, FCommandLine::Get(), ANSI_TO_TCHAR(StackBuf));
+
+		FString AbsLog;
+		if (FParse::Value(FCommandLine::Get(), TEXT("abslog="), AbsLog) && !AbsLog.IsEmpty())
+		{
+			AbsLog = AbsLog.TrimQuotes();
+			IFileManager::Get().MakeDirectory(*FPaths::GetPath(AbsLog), true);
+			FFileHelper::SaveStringToFile(Report, *AbsLog, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+		}
+
+		const FString CrashDir = FPaths::ProjectSavedDir() / TEXT("Crashes");
+		IFileManager::Get().MakeDirectory(*CrashDir, true);
+		const FString CrashFile = CrashDir / FString::Printf(TEXT("ShippingCrash_%s.txt"), *Stamp);
+		FFileHelper::SaveStringToFile(Report, *CrashFile, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	}
+}
 
 class FWipeoutBuggyModule : public FDefaultGameModuleImpl
 {
 	FDelegateHandle BeginFrame;
+	FDelegateHandle PostEngineInit;
+	FDelegateHandle SystemError;
 
 public:
-	virtual void StartupModule() override { BeginFrame = FCoreDelegates::OnBeginFrame.AddStatic(&FFrameCost::NextFrame); }
-	virtual void ShutdownModule() override { FCoreDelegates::OnBeginFrame.Remove(BeginFrame); }
+	virtual void StartupModule() override
+	{
+		FFrameBlackBox::RegisterDelegates();
+		FLoadBook::Begin();
+		BeginFrame = FCoreDelegates::OnBeginFrame.AddLambda([]
+		{
+			FFrameCost::NextFrame();
+			FSpeedLab::NextFrame();
+		});
+#if UE_BUILD_SHIPPING
+		ShippingSupport::ApplyCmdLine();
+		PostEngineInit = FCoreDelegates::GetOnPostEngineInit().AddStatic(&ShippingSupport::ApplyCmdLine);
+		SystemError = FCoreDelegates::OnHandleSystemError.AddStatic(&ShippingSupport::WriteCrash);
+#else
+		(void)&ShippingSupport::ApplyCmdLine;
+		(void)&ShippingSupport::WriteCrash;
+#endif
+	}
+
+	virtual void ShutdownModule() override
+	{
+		FCoreDelegates::OnBeginFrame.Remove(BeginFrame);
+		if (PostEngineInit.IsValid()) FCoreDelegates::GetOnPostEngineInit().Remove(PostEngineInit);
+		if (SystemError.IsValid()) FCoreDelegates::OnHandleSystemError.Remove(SystemError);
+		FLoadBook::End();
+		FFrameBlackBox::UnregisterDelegates();
+	}
 };
 
 IMPLEMENT_PRIMARY_GAME_MODULE(FWipeoutBuggyModule, WipeoutBuggy, "WipeoutBuggy");

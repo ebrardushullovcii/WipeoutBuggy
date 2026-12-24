@@ -27,8 +27,13 @@ public:
 	static inline int32 Asked = 0;
 
 private:
+	static void RebuildCache();
 	static inline TArray<FMergeLine> File;
 	static inline TMap<FName, float> Mine;
+	static inline TMap<FName, int32> NameIndex;
+	static inline TMap<TPair<FName, FName>, int32> PairIndex;
+	static inline TArray<float> Effective;
+	static inline uint64 LastReadFrame = MAX_uint64;
 	static inline bool bRead = false;
 };
 
@@ -64,8 +69,10 @@ public:
 protected:
 	bool EffectOn() const { return Level() > 0 && FMergeNumbers::On(Weapon); }
 	/** A number of the round effect. Metres stay metres, so use Far() for lengths. */
-	float Effect(const TCHAR* Stat) const { return FMergeNumbers::Get(Weapon, Stat); }
+	float Effect(const TCHAR* Stat) const { return FMergeNumbers::Get(Weapon, FName(Stat)); }
+	float Effect(FName Stat) const { return FMergeNumbers::Get(Weapon, Stat); }
 	float Far(const TCHAR* Stat) const { return Effect(Stat) * 100.f; }
+	float Far(FName Stat) const { return Effect(Stat) * 100.f; }
 	/** True once after somebody pressed "start now" in the F1 menu. */
 	bool AskedFor() { const bool bNew = LastAsked != FMergeNumbers::Asked; LastAsked = FMergeNumbers::Asked; return bNew && EffectOn(); }
 	/** Only while there is something to fight. */

@@ -102,15 +102,18 @@ def ramp(g, n, low):
     return g.lerp(g.num(low), g.num(1), t)
 
 
-def near_fade(g, start=220, over=330, times=None):
-    """Leaves right in front of the camera dissolve, so they never hide the car."""
+def near_fade(g, start=220, over=330, times=None, shadow=None):
+    """Leaves right in front of the camera dissolve, so they never hide the car. Shadows skip DitherTemporalAA and stay solid (or use shadow)."""
     d = g.node('PixelDepth')
     f = g.op('Saturate', g.op('Divide', g.op('Subtract', d, g.num(start)), g.num(over)))
     if times is not None: f = g.mul(f, times)
     fn = g.node('MaterialFunctionCall')
     fn.set_editor_property('material_function', EAL.load_asset('/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA'))
     g.link(f, fn, 'Alpha Threshold')
-    return fn
+    solid = g.node('ShadowReplace')
+    g.link((fn, 'Result'), solid, 'Default')
+    g.link(g.num(1) if shadow is None else shadow, solid, 'Shadow')
+    return solid
 
 
 SHADERS = os.path.join(ROOT, 'Tools', 'shaders')
@@ -180,7 +183,8 @@ def make_water_materials():
     shared = dict(Uv=g.node('TextureCoordinate', coordinate_index=0), T=g.node('Time'), Waves=picture(g, 'Waves'), Back=g.scalar('Back', 0))
     n = code(g, ('falls.hlsl',), dict(shared, Part=g.node('TextureCoordinate', coordinate_index=1), Width=g.scalar('Width', 10)), 3, (('Normal', 3), ('Mask', 1), ('Glow', 3), ('Rough', 1)))
     g.out((n, 'return'), 'BASE_COLOR'); g.out((n, 'Normal'), 'NORMAL'); g.out((n, 'Glow'), 'EMISSIVE_COLOR'); g.out((n, 'Rough'), 'ROUGHNESS'); g.out(g.num(.6), 'SPECULAR')
-    g.out(near_fade(g, 300, 500, g.op('Saturate', g.add((n, 'Mask'), g.num(.17)))), 'OPACITY_MASK', 'Result')
+    gap = g.op('Saturate', g.add((n, 'Mask'), g.num(.17)))
+    g.out(near_fade(g, 300, 500, gap, gap), 'OPACITY_MASK')
     g.out(code(g, ('falls_move.hlsl',), dict(shared, Face=g.node('VertexNormalWS')), 3), 'WORLD_POSITION_OFFSET')
     MEL.recompile_material(m)
     back = fresh('MI_Falls_Back', MATS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
@@ -199,7 +203,7 @@ def make_plant_materials():
         g.out(code(g, ('plant.hlsl',), dict(Pos=g.op('TruncateLWC', pos), Root=g.op('TruncateLWC', root), T=g.node('Time'), Sway=(paint, 'A'), Strength=g.scalar('Strength', SETTINGS['wind'])), 3), 'WORLD_POSITION_OFFSET')
         col = dye(g); g.out(col, 'BASE_COLOR'); g.out(g.num(.56), 'ROUGHNESS'); g.out(g.num(.3), 'SPECULAR'); g.out(g.mul(col, g.num(.12)), 'EMISSIVE_COLOR')
         if tree:
-            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED); g.out(near_fade(g), 'OPACITY_MASK', 'Result')
+            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED); g.out(near_fade(g), 'OPACITY_MASK')
         MEL.recompile_material(m)
 
 
@@ -289,7 +293,7 @@ def make_painted(names):
         col = dye(g)
         if leafy:
             m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-            g.out(near_fade(g), 'OPACITY_MASK', 'Result')
+            g.out(near_fade(g), 'OPACITY_MASK')
         else:
             f = g.scalar('Freq', 1); a, b = noise(g, f), noise(g, g.mul(f, g.num(16)))
             use = g.scalar('Mottle', 1)
@@ -357,7 +361,7 @@ def make_materials():
     m.set_editor_property('used_with_instanced_static_meshes', True)
     d3 = g.node('PerInstanceCustomData3Vector', data_index=0); d1 = g.node('PerInstanceCustomData', data_index=3)
     m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-    g.out(near_fade(g, 250, 350, g.node('PerInstanceCustomData', data_index=4)), 'OPACITY_MASK', 'Result')
+    g.out(near_fade(g, 250, 350, g.node('PerInstanceCustomData', data_index=4)), 'OPACITY_MASK')
     g.out(d3, 'BASE_COLOR'); g.out(g.num(.8), 'ROUGHNESS'); g.out(g.num(.1), 'SPECULAR')
     g.out(g.mul(d3, d1), 'EMISSIVE_COLOR')
     MEL.recompile_material(m)

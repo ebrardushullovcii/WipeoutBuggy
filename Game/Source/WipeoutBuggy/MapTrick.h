@@ -116,7 +116,7 @@ protected:
 	bool IsLight(const FSurfer& S) const;
 	/** Chests from a big event, on the ground around a place. */
 	void Chests(const FVector2f& At, int32 Count, float Ring, bool bGold = false);
-	void Put(EToyShape Shape, const FVector& Middle, const FVector& Size, const FLinearColor& Color, const FQuat& Turn = FQuat::Identity, float Glow = 0.f);
+	void Put(EToyShape Shape, const FVector& Middle, const FVector& Size, const FLinearColor& Color, const FQuat& Turn = FQuat::Identity, float Glow = 0.f, TOptional<bool> bShadow = {});
 	/** Something invisible that stops only cars, and that they can drive on. Size in cm. It moves with SetWorldLocationAndRotation. */
 	UStaticMeshComponent* Wall(EToyShape Shape, const FVector& Size);
 	/** The same in the shape of a mesh, in its own size. What stops cars are the mesh's own collision settings. */
@@ -170,6 +170,9 @@ public:
 	template <class T> static TFunction<void()> Do(UTunePanel* Panel, TFunction<void(T&)> What);
 	static FMapTrick* On(UTunePanel* Panel);
 
+	/** F1 "What costs speed": 0 all shapes cast shadows, 1 big 3D shapes only (default), 2 no trick shadows. */
+	static inline int32 ShadowMode = 1;
+
 	/** Keeps a component alive that a trick made itself. */
 	void Keep(UInstancedStaticMeshComponent* Mesh) { Meshes.Add(Mesh); }
 
@@ -189,6 +192,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Walls;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
 	FInstancePool Shapes[(int32)EToyShape::Num];
+	FInstancePool PlainShapes[(int32)EToyShape::Num];
 	int32 Serial = -1, SeenWave = -1;
 	double Seen = -1.;
 	bool bBegun = false, bFought = false, bByHand = false;

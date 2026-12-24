@@ -94,6 +94,8 @@ public:
 	/** Height of the ground below a place, looking down from there. Kept apart from the crowd's own memory: from inside the gorge the ground is the gorge, but for surfers it is still the bridge above. */
 	/** bBed looks through the water of a storm tide or a flood. Without it, things land on the water. */
 	float Floor(const FVector2f& At, float FromZ, bool bBed = false) const;
+	/** Same height as Floor(), plus the local ground slope from the same 1 m cell without four extra Floor() queries. */
+	float FloorAndSlope(const FVector2f& At, float FromZ, FQuat& OutSlope, bool bBed = false) const;
 	/** The parts on the car with the numbers of their places, written like in the lists of places: "Cat 4". */
 	TArray<FString> PartLabels() const;
 
@@ -128,8 +130,16 @@ public:
 	static inline bool bAlways = false;
 	/** Which of the car parts and effects are left out of the picture. */
 	static inline bool bHideParts = false;
+	/** F1 "What costs speed": 0 real sun shadows as before, 1 soft round ground shadows under big weapons (default), 2 no weapon shadows. */
+	static inline int32 WeaponShadowMode = 1;
+	/** F1 "What costs speed": fill proven empty-air floor levels below a traced height and reuse the 1 m quad slope for soft weapon shadows. */
+	static inline bool bFloorCache = true;
+	/** F1 "What costs speed": skip empty weapon draw setups, off-screen shadow floor probes, and extra trig in weapon draw. */
+	static inline bool bDrawFast = true;
+	void SyncWeaponShadows() { Props.SetShadows(WeaponShadowMode == 0); }
 
 private:
+	void SampleFloorQuad(const FVector2f& At, float FromZ, float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const;
 	/** Weapons in their own files, see WeaponAct.h. Made when they are first needed. */
 	friend class FWeaponAct;
 	friend class FCarEffects;
@@ -148,13 +158,13 @@ private:
 		int32 Place = 0;
 		FPropMemo Memo[2];
 	};
-	struct FPlace { FVector At = FVector::ZeroVector; float Turn = 0; FString Where; TArray<FString> Blocked, Needs; };
+	struct FPlace { FVector At = FVector::ZeroVector; float Turn = 0; FString Where; FName Bracket; TArray<FString> Blocked, Needs; };
 	struct FPartLook { FName Weapon, Part; TArray<FPlace> Places; };
 
 	struct FRipple { FShot W; FVector At, Vel; float Yaw = 0, Arc = 130, Front = 150; int32 Riders = 0; bool bSeen = true; TSet<int32> Done; };
-	struct FShark { FVector At = FVector::ZeroVector, From = FVector::ZeroVector, Aim = FVector::ZeroVector; float Yaw = 0, T = -1, Deep = 1, Size = 1; int32 Target = 0; bool bBit = true; FShot W; FPropMemo Memo, Water; };
+	struct FShark { FVector At = FVector::ZeroVector, From = FVector::ZeroVector, Aim = FVector::ZeroVector; float Yaw = 0, T = -1, Deep = 1, Size = 1; int32 Target = 0; bool bBit = true; FShot W; FPropMemo Memo, Water; FQuat SlopeTilt = FQuat::Identity; FVector2f SlopeAt = FVector2f(BIG_NUMBER, BIG_NUMBER); };
 	struct FBall { FShot W; FVector From, To, At; int32 Target = 0, Hits = 0; float Radius = 100, T = 0, Flight = 0.3f, Arch = 200, Spin = 0, Out = -1; bool bSeen = true, bBonk = false, bSuper = false; FVector Zip = FVector::ZeroVector; FPropMemo Memo; };
-	struct FBomb { FShot W; FVector From, To, At; int32 Target = 0; float T = 0, Flight = 1.2f, Arch = 1200, Damage = 0; bool bSeen = true, bMeteor = false; FPropMemo Memo; };
+	struct FBomb { FShot W; FVector From, To, At; int32 Target = 0; float T = 0, Flight = 1.2f, Arch = 1200, Damage = 0; bool bSeen = true, bMeteor = false; FPropMemo Memo; FQuat SlopeTilt = FQuat::Identity; FVector2f SlopeAt = FVector2f(BIG_NUMBER, BIG_NUMBER); };
 	struct FDuck { int32 Mood = 0; double Ready = 0; float T = 0, Yaw = 0, Size = 1; int32 Target = 0; FVector At = FVector::ZeroVector, From = FVector::ZeroVector; FShot W; FPropMemo Memo; };
 	struct FBoard { FShot W; FVector From, Dir, At, Far; float T = 0, Out = 0.8f, Bend = 0; bool bSeen = true; TSet<int32> Done[2]; FPropMemo Memo; };
 	struct FStorm { FShot W; FVector2f At; double Born = 0, Until = 0, Next = 0; float Spin = 0; int32 Caught[3] = {}; bool bSeen = true, bSaidBye = false; FPropMemo Memo; };
@@ -183,9 +193,11 @@ private:
 	double Now() const;
 	FVector CarAt() const;
 	FVector2f CarFlat() const;
+	FQuat SlopeQuat(const FVector& At) const;
 	FQuat OnSlope(const FVector& At, float Yaw) const;
 	FSurfer* Who(int32 Id);
 	TArray<FSurfer*> Near(const FVector2f& At, float Radius, const FShot& W);
+	bool AnyNear(const FVector2f& At, float Radius, const FShot& W) const;
 	/** The one with the highest score, out of that many looked at. Without tastes simply anyone. */
 	FSurfer* Choose(const TArray<FSurfer*>& List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score);
 	/** How many surfers stand around a point. */
@@ -253,6 +265,7 @@ private:
 	void DrawWeapons();
 	void LoadPlaces();
 	void PlaceParts();
+	const FPartLook* FindLook(FName Weapon) const { const int32* Idx = LookIndex.Find(Weapon); return Idx ? &Looks[*Idx] : nullptr; }
 	int32 Seen(FName Weapon) const;
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
@@ -261,8 +274,14 @@ private:
 	FCalmView Calm;
 	TMap<FName, FGun> Guns;
 	TArray<FPartLook> Looks;
+	TMap<FName, int32> LookIndex;
+	TArray<FCarried> ScratchMine;
+	TArray<TSharedPtr<FWeaponAct>> ScratchActs;
+	TArray<FBossInView> BossScratch;
 	FRandomStream Dice;
-	mutable TMap<FIntVector, float> Floors;
+	mutable TMap<int32, FGroundHeights> Floors;
+	mutable int32 LastFloorLevel = MIN_int32;
+	mutable FGroundHeights* LastFloorPtr = nullptr;
 
 	TArray<FRipple> Ripples;
 	TArray<FShark> Sharks;

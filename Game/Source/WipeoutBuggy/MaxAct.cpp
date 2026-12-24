@@ -56,12 +56,36 @@ namespace
 		return S ? *S : TEXT("YOU'RE DOING\nGREAT, MAX.");
 	}
 
+	UStaticMesh* CachedShape(const TCHAR* Shape)
+	{
+		static TMap<FName, TWeakObjectPtr<UStaticMesh>> Shapes;
+		const FName ShapeKey(Shape);
+		if (const TWeakObjectPtr<UStaticMesh>* Found = Shapes.Find(ShapeKey))
+		{
+			if (UStaticMesh* Existing = Found->Get()) return Existing;
+		}
+		UStaticMesh* Loaded = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Shape, Shape)).TryLoad());
+		if (Loaded) Shapes.Add(ShapeKey, Loaded);
+		return Loaded;
+	}
+
+	UMaterialInterface* CachedAtlas()
+	{
+		static TWeakObjectPtr<UMaterialInterface> Atlas;
+		if (!Atlas.IsValid()) Atlas = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Atlas.M_Atlas")).TryLoad());
+		return Atlas.Get();
+	}
+
 	/** A plain shape of the engine in one color. */
-	UStaticMeshComponent* Plain(AActor& Owner, USceneComponent* On, const TCHAR* Shape, const FLinearColor& Color, float Rough = 0.6f)
+	UStaticMeshComponent* Plain(AActor& Owner, USceneComponent* On, const TCHAR* Shape, const FLinearColor& Color, float Rough = 0.6f, UMaterialInterface* SharedMat = nullptr)
 	{
 		UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(&Owner);
-		S->SetStaticMesh(Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Shape, Shape)).TryLoad()));
-		if (UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Atlas.M_Atlas")).TryLoad()))
+		S->SetStaticMesh(CachedShape(Shape));
+		if (SharedMat)
+		{
+			S->SetMaterial(0, SharedMat);
+		}
+		else if (UMaterialInterface* Paint = CachedAtlas())
 		{
 			UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Paint, S);
 			M->SetVectorParameterValue("Tint", Color);
@@ -81,7 +105,7 @@ namespace
 	/** What one tape does, as it was when he threw it. */
 	struct FTape { float Damage = 0.f, Rate = 0.f, Seconds = 0.f, Close = 0.f; TWeakObjectPtr<ATowerActor> From; };
 	struct FTalker { TWeakObjectPtr<ATowerActor> Who; double LoudFrom = 0, LoudUntil = 0; float LoudBy = 0.f; };
-	struct FBand { const FPlace* Place = nullptr; TWeakObjectPtr<USceneComponent> Head; TWeakObjectPtr<UStaticMeshComponent> Cloth, Stripe; };
+	struct FBand { const FPlace* Place = nullptr; int32 HeadIdx = INDEX_NONE; TWeakObjectPtr<UStaticMeshComponent> Cloth, Stripe; FTransform LastHeadTf = FTransform::Identity; float LastWide = -1.f, LastUp = -1.f; };
 	/** A tower and everything Max has to do with it. */
 	struct FListener
 	{
@@ -103,6 +127,7 @@ namespace
 		int32 Tapes = 0;
 		double LandsAt = 0;
 		TArray<TWeakObjectPtr<UStaticMeshComponent>> OnRoof;
+		TWeakObjectPtr<UMaterialInstanceDynamic> ClothMat, StripeMat;
 		/** Your own weapons after a stop. */
 		double CarUntil = 0;
 		float CarBy = 0.f;
@@ -277,7 +302,11 @@ public:
 
 	FTalker* Mine() const { return StageOf(R).Talkers.FindByPredicate([this](const FTalker& K) { return K.Who.Get() == &T; }); }
 
+	virtual bool NeedsRange() const override { return false; }
+
 protected:
+	virtual bool KeepShapeWhenOffscreen() const override { return ThrowTime >= 0.f; }
+
 	virtual void Shape(float Dt) override
 	{
 		const auto Run = [Dt](float& Time, float Long) { if (Time >= 0.f && (Time += Dt) >= Long) Time = -1.f; };
@@ -434,19 +463,44 @@ static FMaxAct* ActOf(const ATowerActor* T) { return T && T->Info->Name == "MaxV
 namespace
 {
 	/** Ready to go on somebody's head, made the first time it's needed. */
-	void MakeBands(FListener& L, ATowerActor& T)
+	void MakeBands(FStage& Stage, FListener& L, ATowerActor& T, ARoundGame& R)
 	{
 		if (L.bMade) return;
 		L.bMade = true;
+		if (!Stage.ClothMat.IsValid() || !Stage.StripeMat.IsValid())
+		{
+			if (UMaterialInterface* Atlas = CachedAtlas())
+			{
+				if (!Stage.ClothMat.IsValid())
+				{
+					UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Atlas, &R);
+					Mid->SetVectorParameterValue("Tint", Towel);
+					Mid->SetScalarParameterValue("Rough", 0.95f);
+					Stage.ClothMat = Mid;
+				}
+				if (!Stage.StripeMat.IsValid())
+				{
+					UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Atlas, &R);
+					Mid->SetVectorParameterValue("Tint", Suit);
+					Mid->SetScalarParameterValue("Rough", 0.95f);
+					Stage.StripeMat = Mid;
+				}
+			}
+		}
 		for (const FPlace& P : Places)
 		{
 			if (P.Tower != T.Info->Name) continue;
-			const ATowerActor::FPiece* Head = T.Pieces.FindByPredicate([&P](const ATowerActor::FPiece& X) { return X.Name == P.Part; });
-			if (!Head) continue;
+			const int32 HeadIdx = T.Pieces.IndexOfByPredicate([&P](const ATowerActor::FPiece& X) { return X.Name == P.Part; });
+			if (HeadIdx == INDEX_NONE) continue;
 			FBand& B = L.Bands.AddDefaulted_GetRef();
-			B.Place = &P; B.Head = Head->Part.Get();
-			UStaticMeshComponent* Cloth = Plain(T, Head->Part, TEXT("Cylinder"), Towel, 0.95f), *Stripe = Plain(T, Head->Part, TEXT("Cylinder"), Suit, 0.95f);
-			for (UStaticMeshComponent* S : { Cloth, Stripe }) { S->SetVisibility(false); T.Keep(S); }
+			B.Place = &P; B.HeadIdx = HeadIdx;
+			UStaticMeshComponent* Cloth = Plain(T, T.GetRootComponent(), TEXT("Cylinder"), Towel, 0.95f, Stage.ClothMat.Get());
+			UStaticMeshComponent* Stripe = Plain(T, T.GetRootComponent(), TEXT("Cylinder"), Suit, 0.95f, Stage.StripeMat.Get());
+			for (UStaticMeshComponent* S : { Cloth, Stripe })
+			{
+				S->SetUsingAbsoluteLocation(true); S->SetUsingAbsoluteRotation(true); S->SetUsingAbsoluteScale(true);
+				S->SetVisibility(false); T.Keep(S);
+			}
 			B.Cloth = Cloth; B.Stripe = Stripe;
 		}
 	}
@@ -456,6 +510,7 @@ namespace
 	{
 		const double Now = R.Crowd()->Clock();
 		S.Listeners.RemoveAll([](const FListener& L) { return !L.Who.IsValid(); });
+		int32 BandsBuilt = 0;
 		for (ATowerActor* T : R.AllTowers())
 		{
 			if (!T || Talks(*T)) continue;
@@ -465,7 +520,7 @@ namespace
 			const bool bWant = (FMax::Bands == 2 || (FMax::Bands == 1 && ((H.By > 0.f && !T->IsKnockedOut()) || bTries))) && !MergedTowers::Whole(R, *T);
 			if (!bWant && !S.Listeners.ContainsByPredicate([T](const FListener& X) { return X.Who.Get() == T; })) continue;
 			FListener& L = ListenerOf(S, *T);
-			if (bWant) MakeBands(L, *T);
+			if (bWant && !L.bMade && BandsBuilt < 2) { MakeBands(S, L, *T, R); ++BandsBuilt; }
 			const FVector Over = L.Bands.Num() && L.Bands[0].Cloth.IsValid() ? L.Bands[0].Cloth->GetComponentLocation() : T->GetActorLocation() + FVector(0, 0, 1100);
 			if (bWant && !L.bOn && !bTries)
 			{
@@ -479,19 +534,23 @@ namespace
 			L.Hop = FMath::Max(L.Hop - Dt * 2.2f, 0.f);
 			// Stretches over the head and snaps back.
 			const float Wide = (1.f + 0.35f * FMath::Sin(L.Grow * PI) + 0.08f * FMath::Sin(L.Hop * PI * 3.f)) * FMax::BandWide / 100.f, Up = 0.4f * FMath::Abs(FMath::Sin(L.Hop * PI * 2.f));
-			for (const FBand& B : L.Bands)
+			for (FBand& B : L.Bands)
 			{
-				if (!B.Cloth.IsValid() || !B.Stripe.IsValid() || !B.Head.IsValid()) continue;
-				const bool bSeen = L.Grow > 0.05f && B.Head->GetVisibleFlag();
-				if (bSeen != B.Cloth->GetVisibleFlag()) { B.Cloth->SetVisibility(bSeen); B.Stripe->SetVisibility(bSeen); }
+				if (!B.Cloth.IsValid() || !B.Stripe.IsValid() || B.HeadIdx == INDEX_NONE) continue;
+				const bool bSeen = L.Grow > 0.05f && T->IsPieceVisible(B.HeadIdx);
+				if (bSeen != B.Cloth->GetVisibleFlag()) { B.Cloth->SetVisibility(bSeen); B.Stripe->SetVisibility(bSeen); if (bSeen) B.LastWide = -1.f; }
 				if (!bSeen) continue;
+				const FTransform HeadWorld = T->PieceWorldTransform(B.HeadIdx);
+				const float HighOffset = Up + (FMax::BandHigh - 100.f) / 50.f;
+				if (FMath::Abs(Wide - B.LastWide) < 0.0005f && FMath::Abs(HighOffset - B.LastUp) < 0.0005f && HeadWorld.Equals(B.LastHeadTf, 0.01)) continue;
+				B.LastWide = Wide; B.LastUp = HighOffset; B.LastHeadTf = HeadWorld;
 				const FPlace& P = *B.Place;
 				const FQuat Tip(FVector::ForwardVector, FMath::DegreesToRadians(P.Tip));
 				// Art has the front at -Y. Slid along the way the band faces, so the one around the barrel moves along it.
-				const FVector At = FVector(P.At.X, -P.At.Y, P.At.Z) * 100. + Tip.RotateVector(FVector(0, 0, (Up + (FMax::BandHigh - 100.f) / 50.f) * 100.f));
+				const FVector At = FVector(P.At.X, -P.At.Y, P.At.Z) * 100. + Tip.RotateVector(FVector(0, 0, HighOffset * 100.f));
 				// The engine's cylinder is 1 m wide and high. The band sits a little outside of the head, and the stripe a little outside of that.
-				B.Cloth->SetRelativeTransform(FTransform(Tip, At, FVector(P.Size.X * 2.08 * Wide, P.Size.Y * 2.08 * Wide, P.Size.Z * 2.)));
-				B.Stripe->SetRelativeTransform(FTransform(Tip, At, FVector(P.Size.X * 2.11 * Wide, P.Size.Y * 2.11 * Wide, P.Size.Z * 0.6)));
+				B.Cloth->SetWorldTransform(FTransform(Tip, At, FVector(P.Size.X * 2.08 * Wide, P.Size.Y * 2.08 * Wide, P.Size.Z * 2.)) * HeadWorld);
+				B.Stripe->SetWorldTransform(FTransform(Tip, At, FVector(P.Size.X * 2.11 * Wide, P.Size.Y * 2.11 * Wide, P.Size.Z * 0.6)) * HeadWorld);
 			}
 		}
 	}

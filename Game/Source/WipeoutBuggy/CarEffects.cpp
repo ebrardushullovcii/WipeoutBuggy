@@ -1,5 +1,6 @@
 // Wet socks, grudge, show-off, snacks and cactus hug: what they do, and how you see them. docs/more-effects.md is the plan.
 #include "CarEffects.h"
+#include "SpeedSwitches.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Dom/JsonObject.h"
@@ -465,7 +466,7 @@ void FCarEffects::Draw()
 	}
 	const float Since = float(T - ShowAt);
 	const FName Card = bSeven ? "Score_7" : "Score_6_5";
-	if (Since >= 0.f && Since < ClipSeconds(Card, "Score_Pop") && Car())
+	if (!FSpeedLab::bNoNumbers && Since >= 0.f && Since < ClipSeconds(Card, "Score_Pop") && Car())
 	{
 		// The written side looks at the camera.
 		const FVector At = CarAt() + Skyward(CardHeight);
