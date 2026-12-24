@@ -34,6 +34,7 @@
 #include "NewCarLooks.h"
 #include "PuffField.h"
 #include "Sea.h"
+#include "SnowLook.h"
 #include "TankGuards.h"
 #include "TunePanel.h"
 #include "WaterSkin.h"
@@ -895,7 +896,7 @@ void ABuggyPawn::Burst(const FVector& At, EBuggyGround Ground, int32 Count, floa
 		P.Life = FMath::FRandRange(0.4f, 0.95f);
 		P.Gravity = bWet ? 980.f : -40.f;
 		P.Drag = bWet ? 0.5f : 3.f;
-		P.Color = GroundColor(Ground) * FMath::FRandRange(0.85f, 1.15f);
+		P.Color = (bWet ? GroundColor(Ground) : SnowLook::Dust(GetWorld(), GroundColor(Ground))) * FMath::FRandRange(0.85f, 1.15f);
 		P.Glow = bWet ? 0.25f : 0.05f;
 		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
@@ -934,7 +935,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 		P.Life = FMath::FRandRange(0.35f, 0.85f);
 		P.Gravity = bWet || bClod ? 980.f : -50.f;
 		P.Drag = bWet || bClod ? 0.4f : 2.4f;
-		P.Color = GroundColor(W.Ground) * FMath::FRandRange(0.85f, 1.2f);
+		P.Color = (bWet ? GroundColor(W.Ground) : SnowLook::Dust(GetWorld(), GroundColor(W.Ground))) * FMath::FRandRange(0.85f, 1.2f);
 		P.Glow = bWet ? 0.25f : 0.05f;
 		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);

@@ -35,7 +35,7 @@ def race_materials(layout):
         surf = name.split('_')[1].split('.')[0] if name.startswith('Ground_') else 'Wood' if 'cedar' in low else 'Dirt'
         mi = fresh('MI_' + clean(name), LOOKS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(mi, EAL.load_asset(f'{MATS}/{parent}'))
-        for k, v in dict(Freq=s['freq'] or 1, Mottle=1 if s['freq'] else 0, Rough=s['rough'], Glow=s['glow'] * SETTINGS['look']['glow_scale'], Bump=min(s['bump'] * 14, .8)).items():
+        for k, v in dict(DyeGamma=SETTINGS['look']['dye_gamma'], Freq=s['freq'] or 1, Mottle=1 if s['freq'] else 0, Rough=s['rough'], Glow=s['glow'] * SETTINGS['look']['glow_scale'], Bump=min(s['bump'] * 14, .8)).items():
             MEL.set_material_instance_scalar_parameter_value(mi, k, v)
         mi.set_editor_property('phys_material', EAL.load_asset(f'{MATS}/PM_{surf}'))
         if 'enamel' in low:  # the arrows on one of the bend signs are built inside out
@@ -295,10 +295,10 @@ def make_race_map():
             else: place_falls(f, mesh, place, falls_back(f))
         elif role == 'pool': place(mesh, t, p['name'], 'NoCollision', shadow=False)
         elif role == 'solid' and p['mesh'].endswith('_Solid'):  # the simple shape of something you see: it only stops cars
-            a = place(mesh, t, p['name'], 'BlockAll', shadow=False); a.static_mesh_component.set_visibility(False); a.set_actor_hidden_in_game(True); a.set_editor_property('tags', ['RockStop'])
+            a = place(mesh, t, p['name'], 'BlockAll', shadow=False); a.static_mesh_component.set_visibility(False); a.set_actor_hidden_in_game(True); a.set_editor_property('tags', [OWN.get('solid_tag', 'RockStop')])  # RockStop: the F1 menu's page "Beside the road" can let you drive through these
         elif role == 'plant': plants.setdefault(p['mesh'], []).append(t)
         elif role == 'drop':
-            spans.append((p['name'], place(mesh, t, p['name'], 'NoCollision', move=True)))
+            spans.append((p['name'], place(mesh, t, p['name'], 'NoCollision', move=True, shadow=not re.search(OWN.get('no_shadow') or '$^', p['name']))))
         elif role == 'knock':
             a = place(mesh, t, p['name'], 'PhysicsActor', move=True); c = a.static_mesh_component
             c.set_simulate_physics(True); c.set_mass_override_in_kg('None', 5 if 'Cone' in p['mesh'] else 14, True); a.set_editor_property('tags', ['Drum'])
@@ -329,6 +329,7 @@ def make_race_map():
     dm = spawn(ue.DriveMap, 'Drive map')
     props(dm, play_min=ue.Vector((min(xs) - 150) * 100, (min(ys) - 150) * 100, -1500), play_max=ue.Vector((max(xs) + 150) * 100, (max(ys) + 150) * 100, 20000),
           water_level=SETTINGS['water_level_m'] * 100, start=heading(marks['Grid 08']['matrix']), recovery=resets)
+    # A race whose look names the colours of a sky gets one of its own. The others share the coast's.
     make_light(layout['suns'][0]['matrix'], spawn, place, LOOKS if 'sky_top' in OWN.get('look', {}) else None)
     ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_editor_world().get_world_settings().set_editor_property('default_game_mode', ue.RaceGameMode)
     levels.save_current_level()

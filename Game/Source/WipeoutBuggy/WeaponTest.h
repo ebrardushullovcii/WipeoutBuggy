@@ -15,7 +15,7 @@ class ARoundGame;
  * -WeaponTest=loot                    a chest, the pick, a super weapon: a picture of every step
  * -WeaponTest=chaos -Surfers=300      six weapons at once in the biggest crowd: measures the frame rate   -Mix=PersonalWave+SharkPack+...  which six
  * -Cover                              no pictures: how much of the picture and of the road ahead each weapon takes, into numbers.txt. -ViewMode=0 as it is, 1 as on 23 December, 2 the first calm version, 3 as it is without limits
- *                                     -ViewLate=0.5  the limits as in the middle of a round
+ *                                     -ViewLate=0.5  the limits as in the middle of a round   -ClearFight=0  fights as pale as they were   -Tough=100  so many times the usual health, 3 if you leave it out
  * -Reach                              the same, and how many hits land where nothing of the weapon is seen, and how far away
  * -WeaponTest=SharkPack1~BeachBall1+SharkPack5~BeachBall5   with ~ several weapons are on the car at once
  * -Each=9  seconds per weapon (Seconds= belongs to the engine)   -Shots=1  seconds between pictures   -Crowd=90   -Effects=MoreAtOnce3+Bounce1   -WeaponTag=name   -WeaponVideo=file.mp4 -FFmpeg=...
@@ -54,6 +54,10 @@ private:
 	bool bAbove = false, bReady = false, bCover = false, bReach = false;
 	/** Shares of the picture and of the road, a pair per frame, and how much was counted up to the last one. */
 	TArray<float> OfPicture, OfRoad;
+	/** With -Cover: how much of the surfers' own colours is hidden by white and ice, added up over all surfers and pictures. Pale counts those who have lost more than a third. */
+	double Hidden = 0., Pale = 0., Looked = 0.;
+	/** How many times as much a surfer in the crowd can take. Late in a round it's a lot. */
+	float Tough = 3.f;
 	double Counted = 0.;
 	/** For every hit how far outside of everything the weapon showed it was, in cm. */
 	TArray<float> Gaps;

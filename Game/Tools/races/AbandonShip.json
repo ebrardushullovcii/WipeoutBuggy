@@ -1,7 +1,35 @@
 {
-  "note": "Abandon Ship, the race from the cruise ship to the corn field, in plain gray shapes. With a file of its own it keeps its paints to itself, so it can't repaint Salt Rush. The other lines keep everything as on the coast.",
+  "note": "Abandon Ship, the race from the cruise ship to the corn field. What it needs beyond the coast's race. export_race.py and build_race.py read this. With a file of its own it also keeps its paints to itself, so it can't repaint Salt Rush.",
+
   "solid": "^$",
-  "no_shadow": "^$",
-  "small_m": 0,
-  "small_seen_m": 0
+  "solid_note": "Only the floors and walls in collection 04 stop a car. Every piece in collection 07 says itself that it doesn't (the property 'solid').",
+  "pieces": ["look/place.py"],
+  "pieces_note": "Puts the finished look over the plain race while it's exported. Take this line out to import the plain grays.",
+  "rivers": false,
+  "distance": true,
+
+  "shadow_note": "The beams of the roof cast none, because their stripes make the arrows on the road hard to read. The panels between them do. Flat paint, flags and the paint on the walls don't need any.",
+  "no_shadow": "roof$|lamps$|belly$|flags$|^Line|^Kick|^Packed|^Runout|^Walls|^Torn|^Sail|^PASS|^Sign",
+  "small_m": 2.7,
+  "small_seen_m": 350,
+
+  "look_note": "A warm afternoon: later than on the cruise ship, earlier than in the corn field. dye_gamma is the ship's, because the race has the same paints. Its sun is only a little stronger than there, because so much is white.",
+  "look": {
+    "dye_gamma": 1.5,
+    "sun": 5.0,
+    "sun_color": [1.0, 0.88, 0.70],
+    "sky_light": 1.7,
+    "sky_light_color": [0.93, 0.96, 1.0],
+    "ground_bounce": [0.42, 0.36, 0.30],
+    "sky_horizon": [1.0, 0.80, 0.58],
+    "sky_middle": [0.24, 0.60, 0.90],
+    "sky_middle_at": 0.34,
+    "sky_top": [0.03, 0.17, 0.62],
+    "sky_power": 0.5,
+    "haze": 0.0012,
+    "haze_color": [0.62, 0.78, 0.90],
+    "haze_spares_sky": true,
+    "exposure": 0.2,
+    "warmth": 6500, "tint": 0.0, "saturation": 1.0
+  }
 }

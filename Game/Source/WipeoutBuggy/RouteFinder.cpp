@@ -94,3 +94,21 @@ bool FRouteFinder::Straight(const FVector& From, const FVector& To) const
 	}
 	return true;
 }
+
+bool FRouteFinder::Under(const FVector& From, FVector2f& Out) const
+{
+	if (!IsReady()) return false;
+	const int32 Here = At(FVector2f(From.X, From.Y)), Reach = 8;
+	if (High[Here] < From.Z + 400.f) return false;
+	double Near = MAX_dbl;
+	for (int32 dy = -Reach; dy <= Reach; ++dy) for (int32 dx = -Reach; dx <= Reach; ++dx)
+	{
+		const int32 X = Here % Wide + dx, Y = Here / Wide + dy;
+		if (X < 0 || Y < 0 || X >= Wide || Y >= Tall) continue;
+		const FVector M = Middle(Y * Wide + X);
+		const double D = FVector::DistSquared2D(M, From);
+		if (FMath::Abs(M.Z - From.Z) > 250. || D < FMath::Square(450.)) continue; // too close to turn towards it
+		if (D < Near) { Near = D; Out = FVector2f(M.X, M.Y); }
+	}
+	return Near < MAX_dbl;
+}

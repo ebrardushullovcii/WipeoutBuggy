@@ -1,27 +1,36 @@
 {
-  "note": "The ski valley. Only what differs from map_settings.json. Goes to Game/Tools/maps. Import with Import-Art.ps1 -Map Ski. There are no plants yet: every tree that gets added later needs a line under plants.",
-  "art": "map-ski/map-ski.blend",
+  "note": "The ski valley, a clear late afternoon in the Alps. Only what differs from map_settings.json. Goes to Game/Tools/maps. Import with Import-Art.ps1 -Map Ski. art/map-ski/look/README.md says how the look is made.",
+  "art": "map-ski/ski-look.blend",
+  "plants_from": "map-ski/look/plants",
+  "ground": "ski_ground",
   "tank_from": "Coast",
   "sea": false,
   "gulls": 0,
   "water_level_m": -50,
-  "geyser_launch_mps": [
-    34.8,
-    6.67,
-    35.15
-  ],
-  "cannon": {
-    "target": [
-      75,
-      36,
-      7.4
-    ],
-    "seconds": 7.5,
-    "muzzle": [
-      0,
-      0,
-      20
-    ]
+  "geyser_launch_mps": [34.8, 6.67, 35.15],
+  "cannon": {"target": [75, 36, 7.4], "seconds": 7.5, "muzzle": [0, 0, 20]},
+  "leaves": false,
+  "snow": {"grooves": 1.0, "drifts": 1.0, "marks": 1.0, "sparkle": 1.0, "blue": 1.0},
+  "plants": {
+    "Snowfir": {"seen_m": 0, "shadow": true},
+    "Youngfir": {"seen_m": 260, "shadow": true}
   },
-  "plants": {}
+  "look": {
+    "sun": 4.9,
+    "sun_color": [1.0, 0.86, 0.68],
+    "sky_light": 1.6,
+    "sky_light_color": [1.0, 0.85, 0.7],
+    "ground_bounce": [0.55, 0.55, 0.58],
+    "sky_horizon": [0.74, 0.84, 0.93],
+    "sky_middle": [0.24, 0.52, 0.9],
+    "sky_top": [0.04, 0.2, 0.66],
+    "sky_power": 0.55,
+    "haze": 0.0016,
+    "haze_color": [0.6, 0.74, 0.92],
+    "haze_spares_sky": true,
+    "exposure": 0.0,
+    "warmth": 6500,
+    "tint": 0.0,
+    "saturation": 1.0
+  }
 }

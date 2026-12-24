@@ -1,14 +1,55 @@
-# UNSINKABLE 7, in plain gray
+# UNSINKABLE 7
 
-**The cruise ship as plain gray shapes, to drive on before anybody makes a finished piece.** The deck, four entrances, routes, ramps, tower room, the tank's place and the leaning. The idea behind it is in [docs/next-maps/ship.md](../../docs/next-maps/ship.md). It isn't in the game yet, and nobody has driven it in the real game.
-
-![The ship from above, with names](renders/plan.jpg)
+**A cruise ship at high noon that sank years ago and hasn't been told.** Wooden decks, a red running track where running isn't allowed, a sunken pool, a wedding cake you can drive over, and a king who watches it all through his window. The idea is in [docs/next-maps/ship.md](../../docs/next-maps/ship.md).
 
 ![The whole ship](renders/overview.jpg)
 
+![On deck](renders/deck.jpg)
+
+[Tank](renders/tank.jpg) · [Up a gangway](renders/gangway.jpg) · [Wedding Cake](renders/cake.jpg) · [Pool](renders/pool.jpg) · [Over the cabins](renders/cabins.jpg) · [Water slide](renders/slide.jpg) · [In the net](renders/net.jpg) · [Lifeboats](renders/lifeboat.jpg) · [The king's window](renders/kelvin.jpg) · [From the bow](renders/bow.jpg) · [Next to the coast, same camera and light](renders/beside-the-coast.jpg) · [From the running game](renders/in-the-game.jpg), where the green water and the black car are faults of the cloud's graphics card
+
+The plan with all names: [plan](renders/plan.jpg). Three pictures of the plain gray ship show what leans and bounces: [rail](renders/rail.jpg), [the deck's waves](renders/waves.jpg), [the Ice Cube](renders/cube.jpg).
+
 One unit is one metre. The bow points to +X, port is +Y. The ground covers X -400…400 and Y -240…240, sea floor included. The deck is 618 × 300 m, and with the net round it you can drive on about 219,000 m².
 
-[Up a gangway](renders/gangway.jpg) · [The tank](renders/tank.jpg) · [Waves in the deck](renders/waves.jpg) · [Wedding Cake](renders/cake.jpg) · [Over the cabins](renders/cabins.jpg) · [Water slide](renders/slide.jpg) · [Dry pool](renders/pool.jpg) · [Along the rail](renders/rail.jpg) · [In the net while it leans](renders/net.jpg) · [The Ice Cube](renders/cube.jpg) · [From the bow](renders/bow.jpg)
+## The look
+
+**It lies on top of the plain ship and changes nothing you can touch.** `source/dress.py` opens the plain ship, colours it and adds things around it. Every solid piece, the ground and its grip came out of the game's export point by point the same as before. Whatever needs a free place looks for it itself, so after a change of layout you only run it again.
+
+| What | Count |
+| --- | ---: |
+| Triangles, 768,000 of them ground | 1.19 million |
+| Placed pieces, from 60 models | 355 |
+| Plants, borrowed from the coast | 144 |
+| Things a car knocks away | 45 |
+| See-through surfaces | the pool's water |
+
+- **Planks, tiles and ropes are drawn by the game's material** (`Game/Tools/shaders/deck_ground.hlsl`), so they stay sharp up close and cost no pictures. The ground's paint only says where each of them goes.
+- **The paint's old gray lives on as a second colour layer called `Kind`.** The game reads from it how the car grips.
+- **Words and lines are one flat mesh,** 3.5 cm above the deck. Its material pulls it a little towards the camera, so it doesn't flicker from far away.
+- **The 43 tower squares are one mesh** instead of 86.
+- **Flat paint, letters, flags, flower boxes and loose things cast no shadow.**
+- **The F1 page "Ship's deck"** has planks, tiles, ropes, the depth of all colours, words, wrecks, sunlight and haze.
+
+For the races: `source/ship_kit.py` makes the pieces (flags, letters, loungers, parasols, signs, cabins, wrecks) and knows nothing about this layout. `source/dress_ship.py` and `source/dress_things.py` place them.
+
+### What to measure on the PC
+
+The cloud has no graphics card, so nobody knows the frame rate yet.
+
+1. **Frame rate** on the main deck (start, looking at the bow), on top of the cake and in the net, against the plain ship and the coast.
+2. **F1, "Ship's deck":** switch off words and wrecks, and set planks to 0, one after the other. What gets faster is what's too expensive.
+3. **The 45 loose things** while a wave walks through them.
+4. **Words on the deck from far away and while the ship leans:** do they flicker or float?
+5. **The brightness.** It was matched to the coast in pictures from the running game, but without the game's tone correction, because the cloud's software card turns that purple. "Sunlight" and "How deep the colours are" on the same page help to find better numbers, and `sun` and `dye_gamma` in `Game/Tools/maps/Ship.json` keep them.
+
+### What's weak about the look
+
+- **Nobody has seen it on a real graphics card.** The big pictures here are from Blender.
+- **The deck is big and still open between the pieces,** because the crowds need the room.
+- **The edge between planks and cake frosting is soft,** since it's painted into points one metre apart.
+- **One kicker hangs up to 1.2 m above the deck on one side** (at -55, 30). Its shape is part of the layout, so only a painted foot hides the gap.
+- **The pool's guests, a band and the captain are missing.** People on deck would be moving parts, and those cost the most.
 
 ## What there is to drive on
 
@@ -120,15 +161,15 @@ With the coast's test car and its walking grid, not in Unreal:
 2. Does the net feel better as a road, as a trampoline, or as both?
 3. Do the deck's waves throw the car nicely at 60 and 95 km/h, or do they get tiring?
 4. Does the rail feel like a bumper or like a wall? Try a bounce of 40, 70 and 100%.
-5. Does the big, open deck feel empty before there are finished pieces?
+5. Does the big, open deck feel empty?
 
 ## Putting it into the game
 
-Nothing outside this folder has changed. Whoever puts it in needs these steps:
+All of this has happened: the ship is in the game, and leans. These were the steps:
 
 1. **Tables and walking grid:** `python art/map-ship/source/hook_in.py` shows what it would change, and `write` does it: the map's rows in `data/`, the ship's grid, and its two entries in `grid.py`. The checker then asks for one more row, the race that unlocks the ship. That race doesn't exist yet, so the F1 page **Maps** is the way in until then.
 2. **Level:** export `map-ship.blend` with `export_art.py -- map <folder> Ship` and build a level named Ship from it, like the other maps. `launch.json` has the launcher and the water level.
-3. **The lean, the rail, the net and an F1 page "Ship":** [game/ShipLean.h](game/ShipLean.h) and [game/ShipLean.cpp](game/ShipLean.cpp) go into `Game/Source/WipeoutBuggy`. **They were only tried against small stand-ins for Unreal, never compiled in the game.** Three places have to ask them:
+3. **The lean, the rail, the net and an F1 page "Ship":** [game/ShipLean.h](game/ShipLean.h) and [game/ShipLean.cpp](game/ShipLean.cpp) go into `Game/Source/WipeoutBuggy`. Three places have to ask them:
 
 | Where | What |
 | --- | --- |
@@ -149,7 +190,20 @@ python source/ways.py roads                               # also: places loot sa
 python source/roll.py 16.7                                # free driving, speed in m/s
 python source/build.py && python source/verify.py export  # map-ship.blend, and the game's export read back
 python source/game_data.py                                # data/ with the waves, without touching the real tables
-python source/look.py && python source/plan.py            # the pictures
+python source/look.py && python source/plan.py            # pictures of the plain ship, and the plan
 ```
+
+Then the look, on top of a plain ship that's saved next to it:
+
+```
+python source/paint.py                                    # the colours of the ground
+SAVE=work/base.blend python source/build.py               # the plain ship
+python source/dress.py                                    # map-ship.blend
+python source/cover.py                                    # does the deck poke through words, lines or tower squares?
+python source/same.py <export before> <export after>       # everything a car can touch, point by point
+python source/photo.py                                    # the pictures
+```
+
+**`build.py` without `SAVE` writes the plain ship into `map-ship.blend`,** so run `dress.py` afterwards.
 
 `design.py` has every place and size. `place.py` finds new tower squares after bigger changes, and `lean.py` has the lean.
