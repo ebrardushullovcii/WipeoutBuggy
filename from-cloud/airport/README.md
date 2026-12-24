@@ -20,19 +20,20 @@ The plain gray airport from [#168](https://github.com/ebrardushullovcii/WipeoutB
 
 **100 test drives with the game's car:** 82 arrived and 18 ran out of time, 8 of those because random drives always run for their full 60 seconds. All four roads work in both directions, the garage and the runway too, and no car got stuck for good. One random drive left the map in the north and was put back: nothing stops you at the edge.
 
-**Robot rounds, 15 waves, Medium.** The first line is on the new ground, the others on the ground before the change. No robot stood still, and one needed a reset (seed 134 with the full content).
+**Robot rounds, 15 waves, Medium.**
 
-| Seed | With the full game content | Without it |
-| ---: | --- | --- |
-| 100, new ground | won, tank 100%, 31 min | not run |
-| 100 | won, tank 90%, 20 min | won, tank 100%, 21 min |
-| 117 | won, tank 86%, 18 min | won, tank 100%, 18 min |
-| 134 | tank burst, tank 0%, 22 min | won, tank 23%, 22 min |
-| 151 | not run | won, tank 99%, 19 min |
-| 168 | not run | won, tank 100%, 21 min |
-| 185 | won, tank 100%, 24 min | won, tank 25%, 24 min |
+| Seed | New ground | Old ground | Old ground, without the full game content |
+| ---: | --- | --- | --- |
+| 100 | won, tank 100%, 31 min | won, tank 90%, 20 min | won, tank 100%, 21 min |
+| 117 | tank burst, tank 0%, 23 min | won, tank 86%, 18 min | won, tank 100%, 18 min |
+| 134 | won, tank 100%, 21 min | tank burst, tank 0%, 22 min | won, tank 23%, 22 min |
+| 151 | won, tank 69%, 21 min | not run | won, tank 99%, 19 min |
+| 168 | won, tank 100%, 22 min | not run | won, tank 100%, 21 min |
+| 185 | not run | won, tank 100%, 24 min | won, tank 25%, 24 min |
 
 One round on Hard, seed 100, without the full content: lost in wave 15.
+
+**The robot sometimes gets wedged between the legs of the tank,** around (±5, -4) and (3, 6). It happened in 2 of 5 rounds on the new ground, and in the round on Hard on the old one. In seed 100 on the new ground that made the last wave 9 minutes long, probably because the robot never got away to the last boss. It isn't the new landing: the ground within 110 m of the tank is the same as before, and it also happened there. The airport borrows the tank from the coast, so the place to look is the tank, not this map.
 
 ## What to check
 
