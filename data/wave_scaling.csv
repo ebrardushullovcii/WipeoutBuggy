@@ -131,29 +131,29 @@ M04,Moon,4,1,0.437,0.225,1.638,1,0,Word gets around
 M05,Moon,5,1,0.5857,0.3052,2.321,0,0,Kites over the lake
 M06,Moon,6,1,0.785,0.414,2.311,1,0,More of everybody
 M07,Moon,7,2,0.8728,0.5422,2.04,0,0,The water drops. A second road opens
-M08,Moon,8,2,0.9704,0.71,1.759,1,0,Busy roads
-M09,Moon,9,2,1.111,0.8877,1.731,0,0,First kite surfers
-M10,Moon,10,2,1.273,1.11,1.742,1,0,"Same wind, more people"
-M11,Moon,11,2,1.67,1.224,0.9098,0,0,First car hunters
-M12,Moon,12,2,2.192,1.35,0.9101,1,0,The hunters know your car now
-M13,Moon,13,3,2.34,1.38,1.318,0,0,Crowd carriers and the first chain
-M14,Moon,14,3,2.499,1.41,1.307,1,0,Nobody wants to miss this
-M15,Moon,15,3,2.711,1.445,1.011,1,0,The calm before the boss
-M16,Moon,16,3,2.941,1.48,1.01,0,0,Halfway boss
-M17,Moon,17,3,3.484,1.567,0.6778,1,0,Everything bounces off
-M18,Moon,18,3,4.128,1.66,0.6759,1,0,It doesn't stop
-M19,Moon,19,4,4.124,1.503,0.6107,1,0,A big easy crowd
-M20,Moon,20,4,4.121,1.36,0.6153,1,0,An even bigger easy crowd
-M21,Moon,21,4,5.516,1.424,0.4275,1,0,Air raid
-M22,Moon,22,4,7.382,1.49,0.4295,1,0,No break for you
-M23,Moon,23,4,9.938,1.568,0.2766,1,0,Demolition crew
-M24,Moon,24,4,13.38,1.65,0.2759,1,0,And they brought cousins
-M25,Moon,25,4,11.85,1.578,0.1488,1,0,Another easy crowd
-M26,Moon,26,4,10.5,1.51,0.1488,1,0,You can't see the end of the line
-M27,Moon,27,4,18.84,1.785,0.1376,1,0,Everything at once
-M28,Moon,28,4,33.82,2.11,0.1381,1,0,"Everything at once, again"
-M29,Moon,29,4,36.59,1.997,0.1504,2,0,Nobody stayed at home
-M30,Moon,30,4,33.55,1.89,0.15,2,0,Final boss
+M08,Moon,8,2,0.9704,0.71,1.472,1,0,Busy roads
+M09,Moon,9,2,1.111,0.8877,1.393,0,0,First kite surfers
+M10,Moon,10,2,1.273,1.11,1.394,1,0,"Same wind, more people"
+M11,Moon,11,2,1.67,1.224,0.7429,0,0,First car hunters
+M12,Moon,12,2,2.192,1.35,0.745,1,0,The hunters know your car now
+M13,Moon,13,3,2.34,1.38,1.077,0,0,Crowd carriers and the first chain
+M14,Moon,14,3,2.499,1.41,1.07,1,0,Nobody wants to miss this
+M15,Moon,15,3,2.711,1.445,0.8144,1,0,The calm before the boss
+M16,Moon,16,3,2.941,1.48,0.8144,0,0,Halfway boss
+M17,Moon,17,3,3.484,1.567,0.5479,1,0,Everything bounces off
+M18,Moon,18,3,4.128,1.66,0.5483,1,0,It doesn't stop
+M19,Moon,19,4,4.124,1.503,0.497,1,0,A big easy crowd
+M20,Moon,20,4,4.121,1.36,0.5017,1,0,An even bigger easy crowd
+M21,Moon,21,4,5.516,1.424,0.348,1,0,Air raid
+M22,Moon,22,4,7.382,1.49,0.3496,1,0,No break for you
+M23,Moon,23,4,9.938,1.568,0.2221,1,0,Demolition crew
+M24,Moon,24,4,13.38,1.65,0.2217,1,0,And they brought cousins
+M25,Moon,25,4,11.85,1.578,0.1194,1,0,Another easy crowd
+M26,Moon,26,4,10.5,1.51,0.1194,1,0,You can't see the end of the line
+M27,Moon,27,4,18.84,1.785,0.1106,1,0,Everything at once
+M28,Moon,28,4,33.82,2.11,0.1109,1,0,"Everything at once, again"
+M29,Moon,29,4,36.59,1.997,0.1204,2,0,Nobody stayed at home
+M30,Moon,30,4,39.47,1.89,0.1203,2,0,Final boss
 C01,Corn,1,1,0.433,0.216,1.53,1,0,Warm-up on one road
 C02,Corn,2,1,0.433,0.216,1.53,0,0,They brought friends
 C03,Corn,3,1,0.4745,0.216,1.74,0,0,More of the same

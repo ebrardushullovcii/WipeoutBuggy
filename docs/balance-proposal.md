@@ -157,11 +157,13 @@ For a while the real Unreal looked much easier than the harness: its robot won 5
 | **Freezer** | Slows 35%, its road 35% and 60% | 30%, 25% and 45% | So both are about equal |
 | **Chests on the map** stay | 45 s | 75 s | A new car hardly reached them. Average play gets about a third more. Bringing them closer to the tank added nothing |
 | **Corn field** | The coast's waves | Its own: 30% fewer of the crowd, fewer noodles in waves 9 to 14, fewer rubber surfers late | Its tower squares are 26 m from the road, on the coast it's 17. A good setup with a new car won 1 of 8, now 7 of 16 |
-| **Moon** | The dam's waves | Its own, about a fifth fewer of the crowd | 8 of 12 won instead of 7 of 40. Squares at 31 m, and shorter roads |
+| **Moon** | The dam's waves | Its own mode with the dam's full crowd from wave 8 on, and ten tower squares closer to the roads | 29 of 40 won instead of 7 of 40, mostly thanks to the whirlpool |
 | **Ski valley, airport** | The coast's waves | Their own, about a quarter fewer of the crowd | 4 of 10 and 6 of 12 won, before that 1 of 8 and 4 of 6. Squares at 37 and 30 m |
 | **Ship** | The coast's crowd | Up to 42% fewer from wave 12, a quarter less health from 13, and every gangway opens slowly | 3 of 12 won instead of 1 of 8. Its chests lie at the bow, at the stern and in the nets, and the robot hardly ever gets there (6 chests a round, 16 on the coast). People probably will, so it's likely easier than that |
 
 **If somebody changes these maps:** six to ten squares closer to the roads would help more than any number here.
+
+**The last bosses stay as they are.** The Surfer King empties a full tank with 8 hits in 28 seconds once he gets there. With half the damage the same 20 rounds ended the same way (15 won), because nobody could stop him any more by then. He decides few rounds: with the moon's closer squares, 1 of 33 that got to him.
 
 ## Still open
 
