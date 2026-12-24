@@ -1,5 +1,6 @@
 // The shared part of all maps' tricks: the clock of the big event, plain shapes, and handing the car its forces. The guide is docs/map-tricks.md.
 #include "MapTrick.h"
+#include "FrameCost.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
@@ -214,6 +215,7 @@ void AMapTricks::HandOver()
 
 void AMapTricks::Tick(float Dt)
 {
+	const FFrameCost::FScope Cost(FFrameCost::MapExtras);
 	Super::Tick(Dt);
 	if (!Trick) return;
 	if (!Round) if (TActorIterator<ARoundGame> It(GetWorld()); It) { Round = *It; AddTickPrerequisiteActor(Round); }

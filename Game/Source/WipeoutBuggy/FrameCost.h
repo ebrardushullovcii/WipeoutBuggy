@@ -8,11 +8,11 @@
  */
 struct FFrameCost
 {
-	enum EPart : uint8 { Walk, DrawCrowd, Towers, TowerParts, Car, Weapons, DrawWeapons, Shots, Effects, Splashes, Sounds, Rest, Buggy, Minimap, Screens, Water, Nature, Num };
+	enum EPart : uint8 { Walk, DrawCrowd, Towers, TowerParts, Car, Weapons, DrawWeapons, Shots, Effects, Splashes, Sounds, Rest, Buggy, Minimap, Screens, Water, Nature, MapExtras, Race, Telemetry, Num };
 	static const TCHAR* Name(int32 Part)
 	{
 		static const TCHAR* Names[] = { TEXT("surfers_walk"), TEXT("surfers_draw"), TEXT("towers_aim"), TEXT("towers_move_parts"), TEXT("car_in_crowd"), TEXT("weapons"), TEXT("weapons_draw"), TEXT("shots"), TEXT("shots_draw"),
-			TEXT("splashes_and_dust"), TEXT("sounds"), TEXT("rest_of_round"), TEXT("buggy"), TEXT("minimap"), TEXT("screens"), TEXT("water"), TEXT("animals_and_leaves") };
+			TEXT("splashes_and_dust"), TEXT("sounds"), TEXT("rest_of_round"), TEXT("buggy"), TEXT("minimap"), TEXT("screens"), TEXT("water"), TEXT("animals_and_leaves"), TEXT("map_extras"), TEXT("race"), TEXT("playlog_and_f1") };
 		static_assert(UE_ARRAY_COUNT(Names) == Num, "Every part needs a name.");
 		return Names[Part];
 	}

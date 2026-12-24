@@ -102,6 +102,7 @@ void UPlayLog::Deinitialize()
 bool UPlayLog::Tick(float)
 {
 	using namespace PlayLines;
+	const FFrameCost::FScope Cost(FFrameCost::Telemetry);
 	const double T = FPlatformTime::Seconds();
 	const float Real = FMath::Min(float(T - Last), 1.f);
 	Last = T;

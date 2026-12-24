@@ -114,10 +114,11 @@ def decide(st, min_pairs, max_pairs, equiv_pct, equiv_ms):
     if n < min_pairs:
         return "NEED_MORE", f"only {n}/{min_pairs} pairs so far"
 
-    # Statistically certain difference: 95% CI excludes 0 AND exceeds tiny noise floor
-    if lo > 0.0 and st["saved_ms"] >= 0.08:
+    # Statistically certain difference: 95% CI excludes 0, exceeds tiny noise floor, and permutation p agrees
+    p_limit = 0.25 if n <= 3 else 0.125 if n == 4 else 0.05
+    if lo > 0.0 and st["saved_ms"] >= 0.08 and st["p_value"] <= p_limit:
         return "FASTER", f"B saves {st['saved_ms']:+.2f} ms ({st['saved_pct']:+.1f}% +- {st['ci95_pct']:.1f}%, p={st['p_value']:.4f})"
-    if hi < 0.0 and st["saved_ms"] <= -0.08:
+    if hi < 0.0 and st["saved_ms"] <= -0.08 and st["p_value"] <= p_limit:
         return "SLOWER", f"B costs {-st['saved_ms']:.2f} ms ({st['saved_pct']:+.1f}% +- {st['ci95_pct']:.1f}%, p={st['p_value']:.4f})"
 
     # Equivalence: entire 95% CI lies within +-equiv bound -> honestly no meaningful difference
