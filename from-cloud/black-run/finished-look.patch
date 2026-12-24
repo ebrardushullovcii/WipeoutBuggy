@@ -1,0 +1,172 @@
+diff --git a/Game/Source/WipeoutBuggy/BlackRunLook.cpp b/Game/Source/WipeoutBuggy/BlackRunLook.cpp
+new file mode 100644
+index 0000000..a13684f
+--- /dev/null
++++ b/Game/Source/WipeoutBuggy/BlackRunLook.cpp
+@@ -0,0 +1,56 @@
++// A page of the F1 menu for what you see on Black Run: every group of things on and off, to look at it without them and to measure what they cost.
++#include "Components/StaticMeshComponent.h"
++#include "Engine/StaticMesh.h"
++#include "EngineUtils.h"
++#include "FadingAir.h"
++#include "MapActors.h"
++#include "TunePanel.h"
++
++namespace BlackRunLook
++{
++	/** Pieces whose names start with one of these belong together. The names come from art/race-black-run/look/things.py and place.py. */
++	struct FGroup { const TCHAR* Name; FName Key; TArray<const TCHAR*> Starts; bool bShown = true; };
++	static TArray<FGroup>& Groups()
++	{
++		static TArray<FGroup> List = {
++			{ TEXT("Orange arrows on the road: show"), "BlackRunArrows", { TEXT("Line_arrows") } },
++			{ TEXT("Posts with lamps and flags: show"), "BlackRunPosts", { TEXT("PASS_Post"), TEXT("Sail_0") } },
++			{ TEXT("Fir trees beside the road: show"), "BlackRunFirs", { TEXT("Plain_fir") } },
++			{ TEXT("Snowmen, penguins, fondue and other fun: show"), "BlackRunFun", { TEXT("Snowman"), TEXT("Penguin"), TEXT("Fondue"), TEXT("Frozen_surfer"), TEXT("Frozen_fish"), TEXT("Lost_bobsled"), TEXT("Weather_balloon"), TEXT("Record_holder") } },
++			{ TEXT("Chairlift to the moon: show"), "BlackRunLift", { TEXT("Lift_"), TEXT("Line_lift") } },
++			{ TEXT("Clouds beside the climb: show"), "BlackRunClouds", { TEXT("Cloud_1"), TEXT("Cloud_2"), TEXT("Cloud_3") } },
++			{ TEXT("Mountains, woods and villages far away: show"), "BlackRunFar", { TEXT("Mountain"), TEXT("Wood"), TEXT("Village") } },
++			{ TEXT("Stars: show"), "BlackRunStars", { TEXT("Stars") } },
++			{ TEXT("What stands on the moon: show"), "BlackRunMoon", { TEXT("Moon_thing") } } };
++		return List;
++	}
++	static void Apply(const UWorld* W, const FGroup& G)
++	{
++		if (!W) return;
++		for (TActorIterator<AArtInstances> It(W); It; ++It)
++		{
++			TInlineComponentArray<UStaticMeshComponent*> All(*It);
++			for (UStaticMeshComponent* C : All)
++			{
++				const FString Name = C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : FString();
++				if (G.Starts.ContainsByPredicate([&Name](const TCHAR* S) { return Name.StartsWith(S); })) C->SetVisibility(G.bShown);
++			}
++		}
++	}
++
++	static FTunePageMaker Page(TEXT("Black Run: what you see"), 39, [](FTunePage& P, UTunePanel& Panel)
++	{
++		UTunePanel* Me = &Panel;
++		for (int32 i = 0; i < Groups().Num(); ++i)
++			P.Switch(Groups()[i].Name, Groups()[i].Key, [i] { return Groups()[i].bShown; }, [Me, i](bool b) { Groups()[i].bShown = b; Apply(Me->World(), Groups()[i]); }).Starts(1).EveryCar();
++		// What was switched off last time stays off when the race opens again.
++		Panel.EveryFrame([Me](float)
++		{
++			static TWeakObjectPtr<UWorld> Last;
++			UWorld* W = Me->World();
++			if (Last == W || !AFadingAir::IsHere(W)) return;
++			Last = W;
++			for (const FGroup& G : Groups()) if (!G.bShown) Apply(W, G);
++		});
++	}, [](UWorld* W) { return AFadingAir::IsHere(W); });
++}
+diff --git a/Game/Tools/build_content.py b/Game/Tools/build_content.py
+index 8c791b0..0654b8a 100644
+--- a/Game/Tools/build_content.py
++++ b/Game/Tools/build_content.py
+@@ -599,8 +599,9 @@ def heading(m):
+     return ue.Transform(location=ue.Vector(m[0][3] * 100, -m[1][3] * 100, m[2][3] * 100), rotation=ue.Rotator(0, 0, math.degrees(math.atan2(-m[1][1], m[0][1]))))
+ 
+ 
+-def make_light(m, spawn, place):
+-    """Sun, sky, haze and colours, shared by every level. The sun keeps the angle it has in Blender."""
++def make_light(m, spawn, place, paint=None):
++    """Sun, sky, haze and colours, shared by every level. The sun keeps the angle it has in Blender. paint: the folder for a sky of its own."""
++    paint = paint or (PAINT if MAP != 'Coast' else None)
+     look = SETTINGS['look']
+     d = ue.Vector(-m[0][2], m[1][2], -m[2][2])
+     sun = spawn(ue.DirectionalLight, 'Sun', ue.Vector(0, 0, 5000), ue.MathLibrary.make_rot_from_x(d))
+@@ -609,8 +610,8 @@ def make_light(m, spawn, place):
+     c.set_editor_property('light_source_angle', 1.2)
+     sky = place(EAL.load_asset('/Engine/EngineSky/SM_SkySphere'), ue.Transform(scale=ue.Vector(400, 400, 400)), 'Sky', 'NoCollision', shadow=False)
+     sky.static_mesh_component.set_material(0, EAL.load_asset(MATS + '/M_Sky'))
+-    if MAP != 'Coast':
+-        own = fresh('MI_Sky', PAINT, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(own, EAL.load_asset(MATS + '/M_Sky'))
++    if paint:
++        own = fresh('MI_Sky', paint, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(own, EAL.load_asset(MATS + '/M_Sky'))
+         middle = look.get('sky_middle') or [(a + b) / 2 for a, b in zip(look['sky_horizon'], look['sky_top'])]
+         for k, c in (('Horizon', look['sky_horizon']), ('Middle', middle), ('Top', look['sky_top'])): MEL.set_material_instance_vector_parameter_value(own, k, ue.LinearColor(*c, 1))
+         for k, c in (('Power', look['sky_power']), ('MiddleAt', look.get('sky_middle_at', .5))): MEL.set_material_instance_scalar_parameter_value(own, k, c)
+diff --git a/Game/Tools/build_race.py b/Game/Tools/build_race.py
+index 671c23d..4ff02dd 100644
+--- a/Game/Tools/build_race.py
++++ b/Game/Tools/build_race.py
+@@ -329,7 +329,7 @@ def make_race_map():
+     dm = spawn(ue.DriveMap, 'Drive map')
+     props(dm, play_min=ue.Vector((min(xs) - 150) * 100, (min(ys) - 150) * 100, -1500), play_max=ue.Vector((max(xs) + 150) * 100, (max(ys) + 150) * 100, 20000),
+           water_level=SETTINGS['water_level_m'] * 100, start=heading(marks['Grid 08']['matrix']), recovery=resets)
+-    make_light(layout['suns'][0]['matrix'], spawn, place)
++    make_light(layout['suns'][0]['matrix'], spawn, place, LOOKS if 'sky_top' in OWN.get('look', {}) else None)
+     ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_editor_world().get_world_settings().set_editor_property('default_game_mode', ue.RaceGameMode)
+     levels.save_current_level()
+     say('race map', len(layout['places']), 'placements,', len(batches), 'batches,', sum(map(len, plants.values())), 'plants,', len(spans), 'bridges,', len(resets), 'resets')
+diff --git a/Game/Tools/export_race.py b/Game/Tools/export_race.py
+index 37f3995..aaf6fa4 100644
+--- a/Game/Tools/export_race.py
++++ b/Game/Tools/export_race.py
+@@ -41,7 +41,7 @@ def race_role(coll, name, ob=None):
+ def paint_surfaces(me):
+     """Splits the terrain into grass and loose sand. Both are slower than the packed road, so the road is the fast way."""
+     n = len(me.vertices)
+-    attr = me.color_attributes['Dye']
++    attr = me.color_attributes.get('Kind') or me.color_attributes['Dye']  # finished ground keeps its plain colours in Kind
+     col = np.empty(len(attr.data) * 4, np.float32); attr.data.foreach_get('color', col); col = col.reshape(-1, 4)[:, :3]
+     f = len(me.polygons)
+     start = np.empty(f, np.int32); me.polygons.foreach_get('loop_start', start)
+diff --git a/Game/Tools/races/BlackRun.json b/Game/Tools/races/BlackRun.json
+index bf62cc1..7fd4fd5 100644
+--- a/Game/Tools/races/BlackRun.json
++++ b/Game/Tools/races/BlackRun.json
+@@ -1,17 +1,37 @@
+ {
+-  "note": "Black Run, the race from the ski valley to the moon, still in plain grays. What it needs beyond the coast's race. export_race.py and build_race.py read this.",
++  "note": "Black Run, the race from the ski valley to the moon, the last run of the day. What it needs beyond the coast's race. export_race.py and build_race.py read this.",
+ 
+   "solid": "trestle|derby",
+   "solid_note": "Every piece in collection 07 says itself whether it stops a car (the property 'solid'). These names are only a fallback.",
++  "pieces": ["look/place.py"],
++  "pieces_note": "Puts the finished look over the plain race while it's exported. Take this line out to import the plain grays.",
+   "rivers": false,
+   "distance": true,
+   "far_ground": "^Hinterland",
+ 
+-  "no_shadow": "^Line|^Kick|^Packed|^Ring",
++  "no_shadow": "^Line|^Kick|^Packed|^Ring|^Icicles|^Lift chair|^Cloud",
+   "small_m": 2.7,
+   "small_seen_m": 350,
+ 
+   "sea": false,
+   "gulls": 0,
+-  "water_level_m": -50
++  "water_level_m": -50,
++
++  "look": {
++    "sun": 6.6,
++    "sun_color": [1.0, 0.79, 0.58],
++    "sky_light": 1.9,
++    "sky_light_color": [0.90, 0.88, 1.0],
++    "ground_bounce": [0.36, 0.32, 0.42],
++    "sky_horizon": [1.0, 0.50, 0.36],
++    "sky_middle": [0.42, 0.20, 0.56],
++    "sky_middle_at": 0.42,
++    "sky_top": [0.030, 0.034, 0.20],
++    "sky_power": 0.5,
++    "haze": 0.0016,
++    "haze_color": [0.62, 0.40, 0.66],
++    "haze_spares_sky": true,
++    "exposure": 0.2,
++    "warmth": 6500, "tint": 0.0, "saturation": 1.0
++  }
+ }
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 68241bd..a7ae250 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -160,6 +160,7 @@ Blue lines differ from the default.
+ | Race belts | Only on races with belts, so far Final Boarding Call: whether they carry cars along, how fast they run, whether the ones that run against you are slower for slow cars, whether rivals look for the better one, and a race from just before any of them |
+ | Down the Drain | Only in that race: how hard the flood pushes, how much more it helps whoever is last, from which speed on it stops, whether the finish line floats away, how far ahead of you it stays, let it go now or put it back, and what the flood gives you at this spot |
+ | Black Run | Only on Black Run: gravity that fades on the last 600 m, on or off, how much is left at the top, where it starts and ends, and a race from just before the climb |
++| Black Run: what you see | Only on Black Run: the orange arrows, the posts and flags, the fir trees, the snowmen and other fun, the chairlift, the clouds, everything far away, the stars and what stands on the moon, each one on or off, to see what they cost |
+ | Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, what stands under towers on a slope (this map's own, another map's, or a plain block), how far that stands above the ground, one wide base under merged towers, whether surfers go around towers, a freezer on the steepest place around the car, 5,000 XP |
+ | Race corn | Only in a race with corn. Whether rivals open lanes through standing corn themselves, how flat a lane has to be for them, how wide a car's lane is, how much speed standing corn leaves, how high it is, corn on or off, all shortcuts flat, all corn standing |
+ | Race extras | The camera flight over the start grid and the one around the winner: on or off, how long, how fast, how far and how high, and each one right now. Also opens the race's own settings page |

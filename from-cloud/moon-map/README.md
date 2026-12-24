@@ -7,9 +7,9 @@
 
 ## Put it in
 
-1. **Take the commit** "The moon map's finished look": `git cherry-pick e2de1b8a5b`. It has the map, its source, the pictures, the new F1 page and the changes to shared files.
+1. **Take two commits:** "The moon map's finished look" and "The moon's lever casts no shadow": `git cherry-pick e2de1b8a5b cb24b64979`. The first has the map, its source, the pictures, the new F1 page and the changes to shared files.
 2. **If shared files clash** with another finished map, take everything else from the commit and use `git -c core.autocrlf=false apply --3way --ignore-whitespace from-cloud/moon-map/finished-look.patch` for these. It only holds code, tools, docs and the ground's check.
-3. **Delete `Art/Maps/Moon` and `Art/Parts/map-Moon` in `Game/Content`,** because the pieces have new names. Then unpack `moon-map.tar` there. `moon-map-new-files.txt` lists every file with its checksum.
+3. **Delete `Art/Maps/Moon` and `Art/Parts/map-Moon` in `Game/Content`,** because the pieces have new names. Then unpack `moon-map.tar` there. **New on 24 December, 14:40 UTC:** it also brings `Art/Materials/MI_Moon_paint_Both`, which the first version forgot. Without it the flags were plain gray. `moon-map-new-files.txt` lists every file with its checksum.
 4. **Import two pictures** with the stage `screens`: the menu's card (`art/map-moon/renders/overview.jpg`) and the small round map (`minimap-moon.png`).
 5. **Compile.** `MoonLook.cpp` is new, `MoonTrick.cpp` changed. The commit and the files need each other: without the new files the lever's arm isn't there, without the code it points straight up.
 
@@ -31,6 +31,7 @@
 
 - **Same map:** ground, 33 solid shapes and 127 markers are the same as in the plain layout
 - **84 test drives** with the moon's gravity: all end the same way as on the plain layout, and no car touches anything new
+- **Nothing of its own moves but the lever's arm,** and that casts no shadow. The map's look has no other movable part
 - **Four rounds** with 30 waves, played by the robot: no crash, the car never got stuck. It won one. With the plain layout it was two of four, both are too few to compare
 - **The lever** goes through all three settings in the running game
 
