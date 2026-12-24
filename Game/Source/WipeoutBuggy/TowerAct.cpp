@@ -180,6 +180,7 @@ void FTowerAct::Animate(float Dt, const FTowerView* View)
 		if (!Needed[i] || Pose[i].Equals(T.Pieces[i].LocalPose, 0.0005)) continue;
 		Last[i] = Pose[i];
 		T.Pieces[i].LocalPose = Pose[i];
+		T.Pieces[i].LocalPose = Pose[i];
 		T.Pieces[i].Part->SetRelativeTransform(Pose[i]);
 	}
 }

@@ -32,6 +32,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Profile.h"
+#include "RoundController.h"
 #include "RoundSave.h"
 #include "SoundBoard.h"
 #include "SpeedTest.h"
@@ -338,7 +339,7 @@ void ARoundGame::Tick(float Dt)
 		Waiting -= FMath::Min(FApp::GetDeltaTime(), 0.05);
 		if (Waiting <= 0.f) { Waiting = 0.f; UGameplayStatics::SetGamePaused(this, bBuilding || bMenu || bLooting); }
 	}
-	const bool bPaused = GetWorld()->IsPaused();
+	const bool bPaused = GetWorld()->IsPaused() || bFreezeVisuals;
 	if (!bPaused)
 	{
 		// Slow frames are cut into steps, so fast waves never skip a surfer.
@@ -350,29 +351,60 @@ void ARoundGame::Tick(float Dt)
 		const FFrameCost::FScope Its(FFrameCost::TowerParts);
 		FTowerView View;
 		View.Frame = GFrameCounter;
-		if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+		// Read live camera directly from RoundController::Watch / BuggyPawn so instant 180-deg cuts wake sleeping towers on frame 0 and work in -nullrhi.
+		const ARoundController* Ctrl = Cast<ARoundController>(UGameplayStatics::GetPlayerController(this, 0));
+		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+		FVector CamLoc = FVector::ZeroVector;
+		FRotator CamRot = FRotator::ZeroRotator;
+		double CamFov = 70.0;
+		bool bGotCam = false;
+		if (Ctrl && Ctrl->Watch.IsSet() && !bBuilding)
 		{
-			const FRotationMatrix RotMat(Cam->GetCameraRotation());
-			View.CamLoc = Cam->GetCameraLocation();
+			CamLoc = Ctrl->Watch->GetLocation();
+			CamRot = Ctrl->Watch->GetRotation().Rotator();
+			CamFov = 70.0;
+			bGotCam = true;
+		}
+		else if (Ctrl && Buggy && Ctrl->GetViewTarget() == Buggy)
+		{
+			const FTransform CarCam = Buggy->CameraPlace();
+			CamLoc = CarCam.GetLocation();
+			CamRot = CarCam.GetRotation().Rotator();
+			CamFov = double(Buggy->CameraFov());
+			bGotCam = true;
+		}
+		else if (Cam)
+		{
+			CamLoc = Cam->GetCameraLocation();
+			CamRot = Cam->GetCameraRotation();
+			CamFov = double(Cam->GetFOVAngle());
+			bGotCam = true;
+		}
+		if (bGotCam)
+		{
+			const FRotationMatrix RotMat(CamRot);
+			View.CamLoc = CamLoc;
 			View.CamForward = RotMat.GetScaledAxis(EAxis::X);
 			View.CamRight = RotMat.GetScaledAxis(EAxis::Y);
 			View.CamUp = RotMat.GetScaledAxis(EAxis::Z);
-			const double HalfH = FMath::DegreesToRadians(FMath::Clamp(double(Cam->GetFOVAngle()), 40.0, 140.0) * 0.5);
+			const double HalfH = FMath::DegreesToRadians(FMath::Clamp(CamFov, 40.0, 140.0) * 0.5);
 			View.TanHalfH = FMath::Tan(HalfH) * 1.35;
 			View.TanHalfV = View.TanHalfH * 0.80;
 			View.bHasCam = true;
 		}
-		const float AnimDt = bPaused ? FApp::GetDeltaTime() : Dt;
+		CachedTowerView = View;
+		const float AnimDt = bFreezeVisuals ? 0.f : (bPaused ? FApp::GetDeltaTime() : Dt);
 		{
 			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Animate);
 			for (ATowerActor* T : Towers) T->Animate(AnimDt, bPaused, &View);
 		}
 		if (TowerArt) TowerArt->EndFrame();
-		if (WaterTank) WaterTank->Animate(Dt, *this, &View);
+		if (WaterTank) WaterTank->Animate(bFreezeVisuals ? 0.f : Dt, *this, &View);
 	}
-	if (Sounds && !FSpeedLab::bNoSounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bPaused ? FApp::GetDeltaTime() : Dt); }
-	if (!FSpeedLab::bNoSurferDraw) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(Dt); }
-	if (!FSpeedLab::bNoWeaponsDraw) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(Dt); Thrower->Draw(Dt); }
+	const float DrawDt = bFreezeVisuals ? 0.f : Dt;
+	if (Sounds && !FSpeedLab::bNoSounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bFreezeVisuals ? 0.f : (bPaused ? FApp::GetDeltaTime() : Dt)); }
+	if (!FSpeedLab::bNoSurferDraw) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(DrawDt); }
+	if (!FSpeedLab::bNoWeaponsDraw) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(DrawDt); Thrower->Draw(DrawDt); }
 	if (!FSpeedLab::bNoShots) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw); const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
 }
 
@@ -645,7 +677,12 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 	News.ItemHits += bThrown;
 	if (const ATowerActor* T = From.IsCar() ? nullptr : Tower(From.Tower)) News.DoneBy.FindOrAdd(T->Info->Name) += Real; else if (From.IsCar()) News.DoneBy.FindOrAdd(From.Weapon) += Real;
 	if (From.IsCar()) Weapons->CountDamage(From.Weapon, Real);
-	else if (!bThrown) { const ATowerActor* By = Tower(From.Tower); News.TowerBy.FindOrAdd(By ? By->Info->Name.ToString() : FString(TEXT("Other"))) += Real; }
+	else if (!bThrown)
+	{
+		const ATowerActor* By = Tower(From.Tower);
+		News.TowerBy.FindOrAdd(By ? By->Info->Name.ToString() : FString(TEXT("Other"))) += Real;
+		if (From.Tower != INDEX_NONE) News.DamageByTowerIndex.FindOrAdd(From.Tower) += Real;
+	}
 	static const TMap<FName, FName> Ouch = { { "SmallSurfer", "SmallHit" }, { "TowerBreaker", "BreakerHit" }, { "CarHunter", "GooseHit" }, { "KiteSurfer", "KiteHit" }, { "CrowdCarrier", "CarrierHit" } };
 	const FName* Cry = Ouch.Find(S.Info->Name);
 	if (Real > S.MaxHealth * 0.05f && S.Health > 0.001f && !S.Info->bBoss) Noise(Cry ? *Cry : FName("WaterHit"), S.Pos);

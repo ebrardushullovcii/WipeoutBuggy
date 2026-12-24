@@ -841,6 +841,59 @@ void FSpeedSwitches::ResetAll()
 	bDirtyScan = true;
 }
 
+void FSpeedSwitches::SetAllPerfOff(bool bOff)
+{
+	const int32 Target = bOff ? 1 : 0;
+	for (FSpeedSwitch& Sw : All())
+	{
+		if (!Sw.bOptimization) continue;
+		if (Sw.Key == "AllOpts" || Sw.Key == "AllCodeOpts") { Sw.Now = Target; continue; }
+		Set(Sw, Target);
+	}
+}
+
+void FSpeedSwitches::ApplyCommandLine()
+{
+	const auto ApplyList = [](const TCHAR* ParamName, int32 DefaultChoice)
+	{
+		FString Arg;
+		if (!FParse::Value(FCommandLine::Get(), ParamName, Arg) || Arg.IsEmpty()) return;
+		TArray<FString> Items;
+		Arg.ParseIntoArray(Items, TEXT("+"));
+		TArray<FString> Applied;
+		for (const FString& RawItem : Items)
+		{
+			const FString Item = RawItem.TrimStartAndEnd();
+			if (Item.IsEmpty()) continue;
+			if (Item.Equals(TEXT("all"), ESearchCase::IgnoreCase))
+			{
+				SetAllPerfOff(DefaultChoice != 0);
+				Applied.Add(TEXT("all"));
+				continue;
+			}
+			FString KeyStr = Item, ChoiceStr;
+			int32 WantChoice = DefaultChoice;
+			if (Item.Split(TEXT("="), &KeyStr, &ChoiceStr)) WantChoice = FCString::Atoi(*ChoiceStr);
+			bool bMatched = false;
+			for (FSpeedSwitch& Sw : All())
+			{
+				if (Sw.Key.ToString().Equals(KeyStr, ESearchCase::IgnoreCase))
+				{
+					Set(Sw, WantChoice);
+					Applied.Add(FString::Printf(TEXT("%s=%d"), *Sw.Key.ToString(), Sw.Now));
+					bMatched = true;
+					break;
+				}
+			}
+			if (!bMatched) UE_LOG(LogTemp, Warning, TEXT("SpeedSwitches: unknown switch '%s' in %s"), *KeyStr, ParamName);
+		}
+		if (Applied.Num()) UE_LOG(LogTemp, Display, TEXT("SpeedSwitches %s applied: %s"), ParamName, *FString::Join(Applied, TEXT(", ")));
+	};
+
+	ApplyList(TEXT("SpeedOff="), 1);
+	ApplyList(TEXT("SpeedOn="), 0);
+}
+
 void FSpeedSwitches::Tick(UWorld* World, float Dt)
 {
 	using namespace SpeedParts;
