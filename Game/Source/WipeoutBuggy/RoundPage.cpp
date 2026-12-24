@@ -3,11 +3,13 @@
 #include "Crowd.h"
 #include "GameData.h"
 #include "GameSettings.h"
+#include "Profile.h"
 #include "RaceGameMode.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
 #include "SoundBoard.h"
+#include "TowerCount.h"
 #include "TunePanel.h"
 
 namespace RoundPage
@@ -40,7 +42,14 @@ namespace RoundPage
 			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Chosen()); });
 		P.Action(TEXT("Send all surfers home"), [G] { if (ARoundGame* R = G()) R->Crowd()->Clear(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the island"), R && R->Crowd() ? R->Crowd()->Alive() : 0); });
 		P.Choice(TEXT("Waves, from the next round on"), "WaveList", [] { return TArray<FString>{ TEXT("5, the short test"), TEXT("30, all enemies") }; }, [] { return ARoundGame::Mode == "Normal" ? 1 : 0; }, [](int32 I) { ARoundGame::Mode = I ? "Normal" : "Playtest"; });
-		P.Number(TEXT("Kinds of towers, from the next round on"), TEXT(""), "TowerKinds", 1, 1, 9, 0, [] { return ARoundGame::KindsInPlay; }, [](double V) { ARoundGame::KindsInPlay = FMath::RoundToInt(V); }).Starts(4);
+		// How many kinds of towers come along. The picking screen follows at once, a running round keeps what it has.
+		P.Number(TEXT("Most kinds of towers you can bring"), TEXT(""), "TowerSpotsMost", 1, 1, 12, 0, [] { return UProfile::MostTowerSpots(); }, [](double V) { UProfile::SpotsAsked = FMath::RoundToInt(V); }).Starts(FGameData::Get().Rule("TowerKinds"));
+		P.Switch(TEXT("Every tower spot is open, without stars"), "TowerSpotsOpen", [] { return UProfile::bAllSpots; }, [](bool b) { UProfile::bAllSpots = b; }).Starts(0);
+		P.Action(TEXT("Tower spots"), [] {}, [G] { const ARoundGame* R = G(); const UProfile* F = R ? UProfile::Get(R) : nullptr; return F ? FString::Printf(TEXT("%d of %d open, %d kinds in this round"), F->TowerSpots(), UProfile::MostTowerSpots(), R->TowerKinds().Num()) : FString(); });
+		// More kinds mean more different parts, and those can't be drawn together. Enter writes the count into the log.
+		P.Action(TEXT("Tower parts in view"), [G, Me] { if (const ARoundGame* R = G()) { const FString S = FTowerCount::Of(*R).Text(); UE_LOG(LogTemp, Display, TEXT("TowerCount: %s"), *S); Me->Say(S, 5.f); } },
+			[G] { const ARoundGame* R = G(); if (!R) return FString(); const FTowerCount C = FTowerCount::Of(*R); return FString::Printf(TEXT("%d parts, %d different"), C.Shown, C.Different); });
+		P.Number(TEXT("Kinds of towers in a round without the menu, from the next one on"), TEXT(""), "TowerKinds", 1, 1, 15, 0, [] { return ARoundGame::KindsInPlay; }, [](double V) { ARoundGame::KindsInPlay = FMath::RoundToInt(V); }).Starts(4);
 		P.Choice(TEXT("Tower"), NAME_None, [] { TArray<FString> L; for (const FName N : Types()) L.Add(FGameData::Get().Tower(N)->DisplayName); return L; }, [] { return Tower; }, [](int32 I) { Tower = I; });
 		P.Choice(TEXT("Main path"), NAME_None, [] { const FTowerInfo* I = FGameData::Get().Tower(Picked()); return I ? TArray<FString>{ I->Paths[0].ToString(), I->Paths[1].ToString() } : TArray<FString>{}; }, [] { return Main; }, [](int32 I) { Main = I; });
 		P.Number(TEXT("Main path tier"), TEXT(""), NAME_None, 1, 0, 6, 0, [] { return Tier; }, [](double V) { Tier = FMath::RoundToInt(V); }).Starts(3);

@@ -1239,8 +1239,11 @@ void SRoundScreens::BuildMap(FPainter& P)
 		const float SW = Measure(S, Font(EFont::Bold, 30)).X + 56;
 		P.Plate(EPlate::Cream, { W * .5f - SW * .5f, 138 }, { SW, 64 }); P.Text(S, { W * .5f, 150 }, EFont::Bold, 30, Ink, EAlign::Center);
 	}
-	P.Text(P.bPad ? FBuildRules::bAnywhere ? TEXT("Right stick: any place     Left stick: squares     Triggers: zoom") : TEXT("Right stick: move     Triggers: zoom") : TEXT("Drag or W A S D: move     Mouse wheel: zoom"), { W * .5f, H - 306 }, EFont::Bold, 25, Cream, EAlign::Center, 4);
-	Cards(P);
+	// The cards say how high they stand, so the line above them never sits on a tower's head.
+	const float CardsTop = Cards(P);
+	const bool bManyKinds = Round->TowerKinds().Num() > 4;
+	P.Text(P.bPad ? FBuildRules::bAnywhere ? bManyKinds ? TEXT("Right stick: any place     Left stick: squares     LB RB: next tower     Triggers: zoom") : TEXT("Right stick: any place     Left stick: squares     Triggers: zoom") : bManyKinds ? TEXT("Right stick: move     LB RB: next tower     Triggers: zoom") : TEXT("Right stick: move     Triggers: zoom")
+		: bManyKinds ? TEXT("Drag or W A S D: move     Mouse wheel: zoom     1 to 9: take a tower") : TEXT("Drag or W A S D: move     Mouse wheel: zoom"), { W * .5f, FMath::Min(H - 306.f, CardsTop - 40.f) }, EFont::Bold, 25, Cream, EAlign::Center, 4);
 }
 
 void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
@@ -1382,33 +1385,98 @@ void SRoundScreens::Reach(const FPainter& P, const FVector& Where, FName Kind, b
 	Label(S, (Free ? Seen : Metres + Later) > 0);
 }
 
-void SRoundScreens::Cards(FPainter& All)
+float SRoundScreens::Cards(FPainter& All)
 {
 	const TArray<FName>& Types = Round->TowerKinds();
-	// Endless brings more kinds than the usual four, so the cards shrink until all of them fit.
-	const float Row = FMath::Max(Types.Num() * 422.f - 22.f, 1.f), Fit = FMath::Min(1.f, (W - 40.f) / Row);
-	float X = W * .5f - Row * Fit * .5f;
-	for (const FName Type : Types)
+	const int32 N = Types.Num();
+	// Up to five kinds get the big card with its sentence. More get a slim one: picture, price and name, and the sentence moves to a sign above the card you're on.
+	// Endless brings every kind you own, so past ten there are two rows.
+	const bool bSlim = N > 5;
+	const int32 Rows = N > 10 ? 2 : 1, Across = FMath::Max(FMath::DivideAndRoundUp(N, Rows), 1);
+	const FVector2f Size = bSlim ? FVector2f(222, 180) : FVector2f(400, 206);
+	const float Gap = bSlim ? 14.f : 22.f, Pitch = Size.X + Gap, Head = bSlim ? 30.f : 20.f;
+	const float Fit = FMath::Min(Rows > 1 ? .86f : 1.f, (W - 40.f) / FMath::Max(Across * Pitch - Gap, 1.f));
+	const float Top = H - 28 - Size.Y * Fit - (Rows - 1) * (Size.Y + Head + 8) * Fit;
+	FVector2f SignAt; FString Sign1; bool bSignOn = false;
+	for (int32 i = 0; i < N; ++i)
 	{
+		const FName Type = Types[i];
 		const FTowerInfo* I = FGameData::Get().Tower(Type);
 		if (!I) continue;
 		const bool bPoor = FClam::Purse(*Round) < I->BuildXp;
 		const FName Id(*(TEXT("Card") + Type.ToString()));
-		const FVector2f Place(X + ShakeOf(Id), H - 28 - 206 * Fit), At(0, 0), Size(400, 206);
+		const int32 RowAt = i / Across, InLine = FMath::Min(Across, N - RowAt * Across);
+		const float X = W * .5f - (InLine * Pitch - Gap) * Fit * .5f + (i % Across) * Pitch * Fit;
+		const FVector2f Place(X + ShakeOf(Id), Top + RowAt * (Size.Y + Head + 8) * Fit), At(0, 0);
 		FPainter P = All.Group(Place, Size, Fit, 0.f, { 0, 0 });
 		if (Spots.Is(Id)) P.FocusRing(At, Size);
 		P.Plate(bPoor ? EPlate::Off : Pick == Type ? EPlate::Mustard : EPlate::Navy, At, Size);
-		const FLinearColor Text = Pick == Type && !bPoor ? Ink : Cream;
-		P.Standing(TowerPicture(Type, 0, 0), At + FVector2f(16, -20), { 138, 214 }, bPoor ? FLinearColor(.55f, .55f, .55f) : FLinearColor::White);
-		P.Text(I->DisplayName, At + FVector2f(158, 14), EFont::Sign, FMath::Min(29.f, 29.f * 218.f / FMath::Max(Measure(I->DisplayName, Font(EFont::Sign, 29)).X, 1.f)), Text);
-		P.Wrapped(LookOf(Type).Role, At + FVector2f(158, 56), 222, EFont::Bold, 25, Text, 1.12f);
-		if (bPoor) P.Text(FString::Printf(TEXT("%d more"), I->BuildXp - FClam::Purse(*Round)), At + FVector2f(158, 154), EFont::ExtraBold, 25, Mustard);
-		const float PW = P.Text(FString::FromInt(I->BuildXp), At + FVector2f(380, 142), EFont::Black, 42, Text, EAlign::Right);
-		P.Piece(TEXT("xp-star"), At + FVector2f(380 - PW - 50, 146), { 44, 44 });
+		const FLinearColor Text = Pick == Type && !bPoor ? Ink : Cream, Tint = bPoor ? FLinearColor(.55f, .55f, .55f) : FLinearColor::White;
+		// The number key that takes this card. Ten keys, so the eleventh card has none.
+		const FString Digit = i < 10 && !All.bPad ? FString::FromInt((i + 1) % 10) : FString();
+		if (bSlim)
+		{
+			P.Standing(TowerPicture(Type, 0, 0), At + FVector2f(6, -Head), { 104, 136 + Head }, Tint);
+			const float PW = P.Text(FString::FromInt(I->BuildXp), At + FVector2f(208, 28), EFont::Black, 40, Text, EAlign::Right);
+			P.Piece(TEXT("xp-star"), At + FVector2f(208 - PW - 46, 33), { 40, 40 });
+			if (bPoor) P.Text(FString::Printf(TEXT("%d more"), I->BuildXp - FClam::Purse(*Round)), At + FVector2f(208, 84), EFont::ExtraBold, 22, Mustard, EAlign::Right);
+			P.Text(I->DisplayName, At + FVector2f(111, 139), EFont::Sign, FMath::Min(25.f, 25.f * 200.f / FMath::Max(Measure(I->DisplayName, Font(EFont::Sign, 25)).X, 1.f)), Text, EAlign::Center);
+			if (!Digit.IsEmpty()) { P.Fill(At + FVector2f(186, 104), { 28, 30 }, Ink.CopyWithNewOpacity(.55f), 7); P.Text(Digit, At + FVector2f(200, 105), EFont::ExtraBold, 21, Cream, EAlign::Center); }
+			if (Spots.Is(Id) || (Pick == Type && !bSignOn)) { bSignOn = true; Sign1 = LookOf(Type).Role; SignAt = FVector2f(Place.X + Size.X * Fit * .5f, 0); }
+		}
+		else
+		{
+			P.Standing(TowerPicture(Type, 0, 0), At + FVector2f(16, -20), { 138, 214 }, Tint);
+			P.Text(I->DisplayName, At + FVector2f(158, 14), EFont::Sign, FMath::Min(29.f, 29.f * 218.f / FMath::Max(Measure(I->DisplayName, Font(EFont::Sign, 29)).X, 1.f)), Text);
+			P.Wrapped(LookOf(Type).Role, At + FVector2f(158, 56), 222, EFont::Bold, 25, Text, 1.12f);
+			if (bPoor) P.Text(FString::Printf(TEXT("%d more"), I->BuildXp - FClam::Purse(*Round)), At + FVector2f(158, 154), EFont::ExtraBold, 25, Mustard);
+			const float PW = P.Text(FString::FromInt(I->BuildXp), At + FVector2f(380, 142), EFont::Black, 42, Text, EAlign::Right);
+			P.Piece(TEXT("xp-star"), At + FVector2f(380 - PW - 50, 146), { 44, 44 });
+			if (!Digit.IsEmpty() && N > 4) { P.Fill(At + FVector2f(362, 10), { 28, 30 }, Ink.CopyWithNewOpacity(.55f), 7); P.Text(Digit, At + FVector2f(376, 11), EFont::ExtraBold, 21, Cream, EAlign::Center); }
+		}
 		All.Layer = P.Layer;
-		Spots.Add({ Id, Place, Size * Fit, [this, Type] { ChooseCard(Type); }, false, FVector2f(Place.X + 200 * Fit, H + 4000.f) });
-		X += 422 * Fit;
+		// For the keys, the cards are a block of their own far below everything on the map.
+		Spots.Add({ Id, Place, Size * Fit, [this, Type] { ChooseCard(Type); }, false, FVector2f(Place.X + Size.X * Fit * .5f, H + 4000.f + RowAt * 300.f) });
 	}
+	float Above = Top - Head * Fit;
+	if (bSignOn)
+	{
+		// What the tower does, for the card you're on. Slim cards have no room for it.
+		const float SW = Measure(Sign1, Font(EFont::Bold, 25)).X + 48;
+		Above -= 62;
+		const FVector2f At(FMath::Clamp(SignAt.X - SW * .5f, 20.f, W - 20.f - SW), Above);
+		All.Plate(EPlate::Navy, At, { SW, 54 });
+		All.Text(Sign1, At + FVector2f(24, 10), EFont::Bold, 25, Cream);
+	}
+	else if (bSlim) Above -= 62; // so the line above doesn't jump when the sign comes
+	return Above;
+}
+
+void SRoundScreens::StepCard(int32 Way)
+{
+	const TArray<FName>& Types = Round->TowerKinds();
+	if (Types.IsEmpty() || Chosen.IsValid()) return;
+	const FString On = Spots.Current.ToString();
+	int32 At = !Pick.IsNone() ? Types.Find(Pick) : On.StartsWith(TEXT("Card")) ? Types.Find(FName(*On.Mid(4))) : INDEX_NONE;
+	if (At == INDEX_NONE) At = Way > 0 ? -1 : 0;
+	// On to the next one you can pay for. If there is none, the neighbour shakes its head.
+	for (int32 Tries = 0; Tries < Types.Num(); ++Tries)
+	{
+		At = (At + Way + Types.Num()) % Types.Num();
+		const FTowerInfo* I = FGameData::Get().Tower(Types[At]);
+		if (I && FClam::Purse(*Round) >= I->BuildXp) { GrabCard(At); return; }
+	}
+	GrabCard((At + Way + Types.Num()) % Types.Num());
+}
+
+void SRoundScreens::GrabCard(int32 Which)
+{
+	const TArray<FName>& Types = Round->TowerKinds();
+	if (!Types.IsValidIndex(Which) || Chosen.IsValid()) return;
+	const FName Type = Types[Which];
+	Spots.Focus(FName(*(TEXT("Card") + Type.ToString())));
+	// With a place already waiting, the card builds there, exactly like a click on it. Otherwise it's the tower in your hand now.
+	if (bHeld || Pad != INDEX_NONE || Pick != Type) ChooseCard(Type);
 }
 
 bool SRoundScreens::OnGround() const
@@ -2011,6 +2079,11 @@ bool SRoundScreens::Press(const FKey& K)
 	{
 		if (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton) { Close(); return true; }
 		if (K == FGameSettings::Get().KeyOf(EAct::Build, false) || K == FGameSettings::Get().KeyOf(EAct::Build, true)) { Round->SetBuilding(false); return true; }
+		// With up to eight kinds, the cards have number keys in the order you picked them, and the shoulder buttons walk through them.
+		static const FKey Digits[10] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero };
+		static const FKey NumPad[10] = { EKeys::NumPadOne, EKeys::NumPadTwo, EKeys::NumPadThree, EKeys::NumPadFour, EKeys::NumPadFive, EKeys::NumPadSix, EKeys::NumPadSeven, EKeys::NumPadEight, EKeys::NumPadNine, EKeys::NumPadZero };
+		for (int32 i = 0; i < 10; ++i) if (K == Digits[i] || K == NumPad[i]) { if (!Chosen.IsValid()) { GrabCard(i); return true; } return false; }
+		if (K == EKeys::Gamepad_LeftShoulder || K == EKeys::Gamepad_RightShoulder) { StepCard(K == EKeys::Gamepad_RightShoulder ? 1 : -1); return true; }
 		return false;
 	}
 	const auto Go = [&](FName Id) { Spots.Focus(Id); Spots.Act(); return true; };

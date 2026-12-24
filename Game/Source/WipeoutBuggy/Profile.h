@@ -111,6 +111,18 @@ public:
 	static FName RaceFrom(FName Map);
 	/** How many stars a tower takes, 0 when it's there from the start. */
 	static int32 StarsForTower(FName Tower);
+	/**
+	 * How many kinds of towers fit into a round right now. The first ones are there from the start, the others open with stars: the TowerSpot rows of data/unlocks.csv.
+	 * A player may bring fewer, but at least one.
+	 */
+	int32 TowerSpots() const;
+	/** The most there can ever be: TowerKinds in data/rules.csv, or the F1 menu. Every screen lays itself out for this number, so it's the one place to change it. */
+	static int32 MostTowerSpots();
+	/** The stars the spot with this number takes, counted from 1. 0 when it's open from the start. */
+	static int32 StarsForSpot(int32 Spot);
+	/** From the F1 menu: another number than the table's, and every spot open without stars. */
+	static inline int32 SpotsAsked = 0;
+	static inline bool bAllSpots = false;
 	/** The next thing stars will open, or nothing. */
 	const FDataRow* NextForStars() const;
 	/** Best wave and fastest win, 0 when there is none. */

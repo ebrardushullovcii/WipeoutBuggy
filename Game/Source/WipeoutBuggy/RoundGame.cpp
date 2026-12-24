@@ -157,10 +157,12 @@ void ARoundGame::Restart()
 	Waves = D.Waves(WaveList(MapName()), MapName());
 	UsualWaves = Waves.Num(); bEndless = false;
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
-	if (bSetup && Setup.Towers.Num()) Kinds = Setup.Towers; // the four picked in the menu
+	// The ones picked in the menu, which has counted the spots already: up to eight, or fewer if the player wanted that.
+	const bool bPicked = bSetup && Setup.Towers.Num();
+	if (bPicked) Kinds = Setup.Towers;
 	else for (const FName K : D.TowerOrder) Kinds.AddUnique(K); // the first four keep their numbers, newer ones follow
 	Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; });
-	if (KindsInPlay < Kinds.Num()) Kinds.SetNum(KindsInPlay);
+	if (!bPicked && KindsInPlay < Kinds.Num()) Kinds.SetNum(KindsInPlay);
 	AFinds::AddKinds(this, Kinds);
 	++Serial;
 	Acting = WhoActs(DriverName());
