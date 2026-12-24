@@ -29,6 +29,8 @@ public:
 
 	/** Once a frame. */
 	static void Tick(UWorld* World, float Dt);
+	/** Looks up the funnel under every toy that circles in the drain, if that hasn't been done for this track. When says where it was asked from, for the log. */
+	static void MeasureToys(const ARaceTrack& Track, const TCHAR* When);
 	/** The finish floats off now, or goes back to where it was moored. */
 	static void LetGo();
 	static void PutBack();

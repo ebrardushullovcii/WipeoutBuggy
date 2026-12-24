@@ -6,10 +6,12 @@
 #include "Engine/World.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
 #include "RaceTrack.h"
 #include "TunePanel.h"
+#include "UObject/UObjectGlobals.h"
 
 double FDrainFlood::Strength = 100, FDrainFlood::ForTheLast = 30, FDrainFlood::Limit = 104, FDrainFlood::Lead = 70;
 bool FDrainFlood::bFloats = true;
@@ -69,14 +71,24 @@ void FDrainFlood::LookAt(UWorld* World)
 	}
 }
 
-/** Everything in the drop collection after the finish line circles in the funnel. */
-void FDrainFlood::MoveToys(const ARaceTrack& Track, const TArray<FRacer>& Racers, float Dt)
+namespace DrainShape
 {
 	const FVector Drain(80255.0, -24997.0, 0.0); // DRAIN in art/race-drain/source/route.py
 	constexpr int32 Steps = 96;
+}
+
+/**
+ * Looks up the funnel's height and slope under every toy, all the way round: 192 rays for each of them.
+ * The level's loading does this at its end, where nobody waits for a picture. It used to happen in the race's first picture.
+ * The ground gives the same heights there as in any picture after it. MoveToys still asks, so a level that got here another way has them too.
+ */
+void FDrainFlood::MeasureToys(const ARaceTrack& Track, const TCHAR* When)
+{
+	using namespace DrainShape;
 	const int32 Count = FMath::Max(Track.Spans.Num() - 4, 0);
 	if (Toys.Num() != Count || (Count && Toys[0].Actor.Get() != Track.Spans[4]))
 	{
+		const double Began = FPlatformTime::Seconds();
 		Toys.Reset();
 		Turned = 0;
 		for (int32 i = 0; i < Count; ++i)
@@ -104,7 +116,15 @@ void FDrainFlood::MoveToys(const ARaceTrack& Track, const TArray<FRacer>& Racers
 				T.Slope.Add(FMath::Atan2(Z[1] - Z[0], 600.f));
 			}
 		}
+		if (Count) UE_LOG(LogTemp, Display, TEXT("DrainFlood: measured the funnel under %d toys with %d rays in %.1f ms, %s"), Count, Count * Steps * 2, (FPlatformTime::Seconds() - Began) * 1000.0, When);
 	}
+}
+
+/** Everything in the drop collection after the finish line circles in the funnel. */
+void FDrainFlood::MoveToys(const ARaceTrack& Track, const TArray<FRacer>& Racers, float Dt)
+{
+	using namespace DrainShape;
+	MeasureToys(Track, TEXT("in a picture"));
 	Turned = FMath::Fmod(Turned + Dt * 0.24 * Spin / 100.0, UE_DOUBLE_TWO_PI * 6);
 	// They circle at the very end of the road. Until a car is within 800 m nobody can see them move, so they rest and then go on from where they would be.
 	bool bSeen = Racers.IsEmpty();
@@ -219,3 +239,12 @@ static FTunePageMaker DrainPage(TEXT("Down the Drain"), 39, [](FTunePage& P, UTu
 	P.Action(TEXT("What the flood gives you here"), [] {}, [] { return FDrainFlood::FlowText(); });
 	Panel.EveryFrame([Me](float) { if (UWorld* W = Me->World(); W && !W->IsPaused()) FDrainFlood::Tick(W, W->GetDeltaSeconds()); });
 }, [](UWorld* W) { return DrainShape::Race(W) != nullptr; });
+
+namespace DrainShape
+{
+	// When the level is open and its race stands, before the first picture.
+	static FDelayedAutoRegisterHelper AtLoading(EDelayedRegisterRunPhase::ObjectSystemReady, []
+	{
+		FCoreUObjectDelegates::PostLoadMapWithWorld.AddLambda([](UWorld* World) { if (const ARaceDirector* R = Race(World)) FDrainFlood::MeasureToys(*R->GetTrack(), TEXT("at the end of loading")); });
+	});
+}
