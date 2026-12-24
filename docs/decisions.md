@@ -15,7 +15,7 @@ What's decided about the game, and what's still open. Read this before you chang
 The owner played the dam on hard to the end. "You guys cooked", "this game is already fun". What he wants now:
 
 - **Start small, so the end can be huge.** Like Vampire Survivors: at first one knife, and every throw counts. At the end knives everywhere, so many that you can't even tell who the enemies are. That late chaos is good, and it's worth playing 25 minutes for.
-  - Today six weapons at level 1 or 2 look almost as big as finished ones. So every weapon starts with few, small and clear shots, and only grows with its levels.
+  - Today six weapons at level 1 or 2 look almost as big as finished ones. So every weapon starts with few, small and clear shots, and only grows with its levels. The small and clear looks are built and wait for a try, see [calm-view.md](calm-view.md). The numbers there are agents' choices.
   - The [clear view](calm-view.md) is strictest at the start and loosens over the round. Bosses can always be seen, also the last one.
   - A weapon's reach has to feel earned. Nothing shoots across the whole map at full strength.
 - **A calm screen.** The small map, the race's progress and all the other signs together are too much, even at 80% size. Built, and waits for a try in the game: signs only come when they matter. Which one when is agents' choice, all in [calm-screen.md](calm-screen.md).

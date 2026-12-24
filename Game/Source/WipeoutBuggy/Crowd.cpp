@@ -24,6 +24,7 @@
 #include "Misc/ScopeExit.h"
 #include "WeaponAlienAbduction.h"
 #include "WeaponMapShow.h"
+#include "WeaponShow.h"
 #include "WeaponStormGrid.h"
 
 namespace
@@ -572,7 +573,7 @@ void ACrowd::Advance(float Dt)
 	{
 		FSurfer& S = Surfers[i];
 		if (!S.bDead || Now < S.GoneAt) continue;
-		Round->FoamPuff(S.Pos, 1.f);
+		{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls); Round->FoamPuff(S.Pos, 1.f); }
 		IdIndex.Remove(S.Id);
 		Surfers.RemoveAtSwap(i, EAllowShrinking::No);
 		if (i < Surfers.Num()) IdIndex.Add(Surfers[i].Id, i);
@@ -588,6 +589,7 @@ void ACrowd::MoveFlying(FSurfer& S, float Dt)
 	const float Floor = Ground(S.Flat(), S.Pos.Z);
 	if (S.Pos.Z > Floor || S.Vel.Z > 0) return;
 	S.Pos.Z = Floor;
+	const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls);
 	if (S.bDead)
 	{
 		// Bounce once or twice, then skid.

@@ -1,71 +1,104 @@
-# Seeing the road with six weapons
+# Small at first, chaos at the end
 
-The owner played on 23 December 2026 and felt there was too much around the car, like the rubber ducks: things should be much smaller, and circle higher above the car instead of standing on the ground. Big shows belong to very late in a round. How that's done here, and the numbers, are agents' choices. **Nobody has tried it in the game yet.** Damage and reach are the same as before.
+What weapons do so that the first minutes of a round are calm, the end is wild, and the driver still sees the road and the bosses.
 
-![Six weapons at level 1, 3 and 5, before and now, from the driver's camera](calm-view/six-weapons.jpg)
+The owner, on 24 December 2026: at the start you should see every single shot and where it hits, as in Vampire Survivors, and by the end you destroy everything and can hardly tell who the enemies are. Six weapons at level 1 or 2 were too much, and too close to six finished ones, so the end couldn't shine. How that's done here, and the numbers, are agents' choices. **Nobody has tried it in the game yet.** Damage, reach and how often weapons shoot are the same as before.
 
-## What's different
+![Six weapons and the shark pack at level 1, 3 and 5, then six weapons at level 1 on 23 December and now, and as mini evolutions, all from the running game](calm-view/levels.jpg)
 
-1. **Small first.** At level 1 ducks and sharks are 42% as big as before, at level 5 60%. The flamingo, seagulls, crabs, coconuts, boomerangs and meteors shrink less, to 65% and 77%. Mini evolutions and merges keep their size.
-2. **Out of the way.**
-   - Ducks march in a circle in the air above the car. When one attacks, it dives to the ground.
-   - Sharks swim beside the car, not in front of it.
-   - The flamingo rises over the road when it passes in front of the car, and still hits whoever is below.
-   - Seagulls circle higher, around the car itself.
-   - The octopus keeps its waiting arms at the sides and behind the car. All its arms are slimmer.
-   - The disco dancer is small and dances above the driver's view. Only the lights are as wide as the party.
-   - The personal wave is lower.
-3. **The road shows through.** All weapons together may cover 10% of the road ahead in the first third of a round, 20% in the second and 30% after that. If it's more, everything in front of the road gets see-through until it fits, but never below 15%. That goes for mini evolutions, merges and every weapon added later too. Things right in front of the camera fade as well.
+*From the running game on a computer without a graphics card. The black road and sky are its fault.*
 
-"The road ahead" is a strip 6 m wide, from 6 to 40 m in front of the car, along the way it's turning into. Endless mode counts as late.
+## What happens
+
+1. **Every weapon starts small.** At level 1 the big ones look 55% as big as their `Size` in [weapon_levels.csv](../data/weapon_levels.csv), and at level 5 all of it. What comes and goes, like coconuts and boomerangs, shrinks less. Mini evolutions and merges keep their full size.
+2. **And plain.** At level 1 a hit makes 12% of its show, at level 5 115%, and mini evolutions and merges 150%. That goes for splashes, foam, trails, sparks, beams and shaking. Little jokes that lie around afterwards, like coconut halves, come with level 3. The foam when a surfer falls over grows too, with the round instead of a weapon.
+3. **The hit stays clear.** The ring that shows how far a hit goes keeps its width at every level. At first it's a fine line, later it's filled in.
+4. **All weapons share one budget.** They may take 5% of the picture together at the start of a round, 12% in the middle and 60% at the end. If it's more, the biggest one gets see-through first, so small shots always stay clear. In front of the road ahead it's 10%, 20% and 55%. The limits grow a little with every wave. Endless mode counts as the end.
+5. **Nothing hides a boss, or your car.** Whatever is between the camera and a boss nearly disappears, and in front of your car it gets see-through.
+6. **When the round is over, the weapons leave the picture,** so nobody jumps around on the boss you've just beaten.
+7. **They keep out of the way,** as before: ducks circle above the car and dive to attack, sharks swim beside it, the flamingo rises when it passes in front, seagulls circle higher, and the octopus keeps its waiting arms at the sides and behind.
+8. **Dustin stays low.** When he's full on the roof, his belly never gets between the camera and the road 12 m ahead, he only gets wider.
+
+"The road ahead" is a strip 6 m wide, from 6 to 40 m in front of the car, along the way it's turning into.
 
 ## Measured
 
-Two simulated drives of 24 seconds with turns and a crowd, with the real models from the driver's camera. In the worst 5% of moments the weapons cover at least this much:
+Twenty seconds in the game itself for each line, in a crowd of 90, without pictures: Unreal adds up how much of the picture every model, disc and wave takes, see-through things only by as much as they hide.
 
-| | Road before | Road now | Picture before | Picture now |
+Six weapons at once, the average of three different sets:
+
+| | Picture before | Picture now | Road ahead before | Road ahead now |
 |---|---:|---:|---:|---:|
-| Six close weapons, level 1 | 41% | 10% | 8% | 3% |
-| Six close weapons, level 3 | 44% | 20% | 15% | 8% |
-| Six close weapons, level 5 | 66% | 30% | 25% | 19% |
-| Six that fly and bounce, level 1 | 23% | 10% | 4% | 4% |
-| Six that fly and bounce, level 3 | 67% | 20% | 15% | 10% |
-| Six that fly and bounce, level 5 | 96% | 30% | 47% | 28% |
-| Four mini evolutions and merges, ducks and sharks | 91% | 30% | 41% | 32% |
+| Level 1 | 17% | 4.9% | 23% | 3.9% |
+| Level 2 | 28% | 7.1% | 28% | 4.6% |
+| Level 3 | 33% | 13% | 31% | 9.7% |
+| Level 5 | 63% | 46% | 59% | 32% |
+| Mini evolutions | 86% | 48% | 76% | 39% |
 
-Close: ducks, sharks, flamingo, octopus, disco ball, personal wave. Flying: beach ball, boomerang, bubbles, seagulls, lightning, UFO.
+So from level 1 to 5 the picture gets **9 times** as full. Before, it was 4 times.
 
-One weapon at level 5, worst 5% of moments:
+Each weapon alone, share of the picture:
 
-| | Road before | Road now |
-|---|---:|---:|
-| Rubber ducks | 54% | 0% |
-| Sharks | 16% | 0% |
-| Flamingo | 24% | 6% |
-| Octopus | 50% | 30% |
-| Beach ball | 96% | 30% |
-| Boomerang | 58% | 30% |
-| Bubbles | 62% | 30% |
-| Dinosaur boots | 72% | 30% |
-| Fire tornado | 99% | 30% |
-| Tsunami | 100% | 30% |
+| | Level 1 before | Level 1 now | Level 3 now | Level 5 now | Mini evolution now |
+|---|---:|---:|---:|---:|---:|
+| Sunscreen slick | 15% | 4.7% | 10% | 34% | 34% |
+| Frost exhaust | 12% | 3.8% | 12% | 25% | 39% |
+| Disco ball | 10% | 3.1% | 8.4% | 34% | 8.9% |
+| Loud speakers | 8.1% | 1.5% | 4.4% | 16% | 8.7% |
+| Fire trail | 6.4% | 2.0% | 5.9% | 18% | 6.9% |
+| Lightning link | 5.7% | 2.8% | 8.4% | 23% | 9.9% |
+| Bubble blower | 4.8% | 1.0% | 2.5% | 8.4% | 11% |
+| Shark pack | 4.0% | 1.4% | 6.3% | 27% | 9.2% |
+| Giant octopus | 3.7% | 1.3% | 4.0% | 22% | 12% |
+| Inflatable flamingo | 2.4% | 1.6% | 2.8% | 3.2% | 5.9% |
+| Tornado drift | 2.1% | 0.8% | 4.4% | 8.7% | 9.8% |
+| Seagull swarm | 1.9% | 1.1% | 4.7% | 12% | 12% |
+| Meteor landing | 1.6% | 0.9% | 1.6% | 2.9% | 5.5% |
+| Saw wheels | 1.4% | 1.0% | 2.2% | 3.0% | 5.1% |
+| Rubber duck army | 1.2% | 0.5% | 1.6% | 4.4% | 10% |
+| Laser headlights | 1.2% | 0.5% | 1.2% | 5.1% | 7.7% |
+| Black hole drain | 1.2% | 0.6% | 0.2% | 8.2% | 9.9% |
+| Popcorn cannon | 0.9% | 0.7% | 1.5% | 2.8% | 4.2% |
+| Beach ball | 0.8% | 0.4% | 1.4% | 7.0% | 3.5% |
+| Squirt gun | 0.8% | 0.7% | 1.1% | 3.0% | 4.1% |
+| Crab crew | 0.7% | 0.4% | 2.0% | 10% | 1.6% |
+| Flip-flop launcher | 0.7% | 0.6% | 1.7% | 4.3% | 5.2% |
+| Harpoon chain | 0.6% | 0.4% | 1.0% | 3.4% | 7.9% |
+| Roof tower | 0.4% | 0.4% | 0.7% | 3.2% | 2.0% |
+| Personal wave | 0.3% | 0.2% | 1.2% | 3.0% | 15% |
+| UFO | 0.3% | 0.1% | 1.2% | 3.4% | 5.3% |
+| Ghost cars | 0.3% | 0.2% | 0.7% | 1.9% | 2.7% |
+| Boomerang surfboard | 0.2% | 0.1% | 0.8% | 5.1% | 4.6% |
+| Coconut mortar | 0.2% | 0.5% | 0.3% | 1.9% | 11% |
+| Whale drop | 0.0% | 0.0% | 0.1% | 0.2% | 2.8% |
 
-- The measurement fades at once and exactly to the limit. The game fades within a few tenths of a second and works with boxes around the models, so it will be close to the limit, not exactly on it.
-- Of the mini evolutions and merges, 28 were measured, at typical places instead of the ones the game would pick. The other 13 weren't, but they go through the same fading: Frying Pan, Spare Sheets, Day Out, Loose Screws, It's Catching, Hall of Mirrors, Finders Keepers, Bubble Wrap, Ghost army, Pinball, Crab bombers, Slip and slide and Flamingo blender.
+- Some mini evolutions take less room than level 5, like the crabs, the beach ball and the roof tower. They keep the size they were made with. If one should be bigger, raise its `Size` at level 5. Only the evolved beach ball also hits further then.
+- **Damage is the same.** 30 drives each at level 3, old looks against new: 5066 against 5058 for the personal wave, 4676 against 4770 for the flamingo. Single drives differ by 20% and more by luck, so repeat them before you compare.
+- At level 5 a few weapons take less of the picture than on 23 December, because things right in front of the camera, the car, a boss or the road fade. The disco ball's giant dancer was one of them.
+
+## Where the look is smaller than the hit
+
+At low levels these hit further than they look, and no ring shows it: the personal wave's sides, sharks, boomerangs, the tornado, ghost cars, crabs, saw wheels and the flamingo's swing. Coconuts, meteors, ducks, flip-flops, popcorn, the UFO and the drain show their real reach with a ring or a disc. If a hit feels unfair or too good, start here.
 
 ## Try it
 
-F1, page **Driver's view.** The first line switches between this and how it was on 23 December. Below it are the three limits, how much stays of what fades, the five sizes, and how much of the road the weapons cover right now. The numbers are `ViewSizeLevel1` to `5`, `ViewMostEarly`, `ViewMostMiddle`, `ViewMostLate` and `ViewLeast` in [rules.csv](../data/rules.csv).
+F1, page **Driver's view.**
 
-The disco ball's lights are a piece of their own now, `Disco_Lights`. Until the weapons are baked and imported again, the disco ball looks as before.
+- **Weapons while driving** switches between this, how it was on 23 December, and the first calm version.
+- **All weapons on the car** puts everything on one level or on the mini evolutions, so you see the difference at once.
+- **The limits below, as if the round were** tries out the start, the middle or the end without playing there first.
+- Below that: how much weapons take right now, the show and the size at each level, and all the limits.
+
+The numbers start with `View` in [rules.csv](../data/rules.csv). Dustin's switch is on his own page.
 
 ## For new weapons
 
-Draw them with `Put()` like the others, and they fade by themselves. What `AFxField` draws doesn't. Aim for this much on their own, in the worst moments:
+Draw them with `Put()` and with `Fx()` like the others, and all of this happens by itself: `AArsenal` tells `FWeaponShow` whose turn it is. For your own effects, `FWeaponShow::Part(0.3f)` is 0.3 at level 1 and grows to 1, and `FWeaponShow::Extras()` is true from level 3 on.
 
-| Level | Picture | Road ahead |
-|---|---:|---:|
-| 1 and 2 | 1.5% | 3% |
-| 3 and 4 | 3% | 6% |
-| 5 | 5% | 10% |
-| Mini evolutions and merges | 8% | 15% |
+Measure it like this. It takes about 40 seconds, needs no pictures, and writes into `Game/Saved/WeaponTests/<tag>/numbers.txt`:
+
+```
+-WeaponTest=SharkPack1+SharkPack5+SharkPack6+SharkPack1~BeachBall1~UFO1 -Cover -ViewLate=0 -Each=20 -WeaponTag=mine -nullrhi -benchmark -UseFixedTimeStep -FPS=60
+```
+
+6 is the mini evolution, and `~` puts several weapons on the car at once. `-ViewMode=1` measures how it was on 23 December, `-ViewMode=3` the new looks without any fading. Aim for less than 2% of the picture at level 1.
