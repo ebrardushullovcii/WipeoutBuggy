@@ -386,7 +386,7 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	{
 		if (UAudioComponent* Pooled = AcquireVoice())
 		{
-			// It may still be on the lists of what it played last. There it would count as one of those, and be faded out as one of them.
+			// It may still be on the list of the sound it played last. There it would count as one of that sound's voices, and be faded out as one of them.
 			if (const FName* Was = VoicePlays.Find(Pooled)) if (FSound* Old = Find(*Was)) Old->Now.RemoveAll([Pooled](const TWeakObjectPtr<UAudioComponent>& V) { return V.Get() == Pooled; });
 			VoicePlays.Add(Pooled, Name);
 			Pooled->SetSound(Wave);
