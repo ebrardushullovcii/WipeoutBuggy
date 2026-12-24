@@ -38,6 +38,11 @@ public:
 	float LineFor(const ARaceDirector& Race, const FRacer& X, float Track) const;
 	/** Rivals close behind it steer for the door. */
 	float LaneFor(const FRacer& X, float Lane) const;
+	/**
+	 * How fast this rival has to go from now on to be at the door Spare seconds before it closes, in m/s.
+	 * Zero as long as it can afford to wait for the player: until that takes the share From of what its car can do. And zero again once the door is out of its reach.
+	 */
+	float HurryFor(const FRacer& X, float Spare, float From);
 	/** It crossed the line in time and belongs to the plane now. */
 	bool Carries(const FRacer& X) const;
 	/** Braking against the plane, on the way to the seat. */
@@ -84,6 +89,8 @@ private:
 	FTransform Frame;
 	FVector Speed = FVector::ZeroVector;
 	TArray<FSeat> Taken;
+	/** The rivals, by Id, who have stopped waiting for the player and go for the door. */
+	TSet<int32> Hurries;
 	/** Everyone's height above the ground while they still stood on their wheels, by Id, in cm. */
 	TArray<float> Rest;
 	TArray<bool> Carried;
