@@ -2,6 +2,7 @@
 
 #include "FxField.h"
 #include "TunePanel.h"
+#include "WeaponStage.h"
 #include "WeaponTrick.h"
 
 /**
@@ -127,6 +128,11 @@ public:
 			const FName Clip = ClipOf(N.Do);
 			const float Long = FMath::Max(ClipSeconds("Walkabout", Clip), 0.1f);
 			Put("Walkabout", N.Place(), Clip, N.Do == EDo::Roams ? FMath::Fmod(N.Steps, Long) : FMath::Min(N.T, Long - 0.01f), &N.Memo);
+			// A column of light shows from far away where he walks and how wide his pool is, and while he eats the water twists up into the air.
+			const float Strong = FWeaponStage::Light(), Out = N.Do == EDo::Rises ? Eased(N.T / Long) : N.Do == EDo::Leaves ? 1.f - Eased(N.T / Long) : 1.f;
+			if (Strong <= 0.f) continue;
+			Fx().LightBeam(N.At, N.At + Skyward(1000.f * Out), N.W.Radius * 1.5f, Sea, 0.9f * Strong, FMath::Min(0.2f * Strong * Out, 0.6f));
+			if (N.Do == EDo::Gulps) FWeaponStage::Spout(Fx(), N.At, N.W.Radius * 0.65f, 950.f * FMath::Sin(PI * FMath::Min(N.T / Long, 1.f)), Clock() * 4.f);
 		}
 	}
 

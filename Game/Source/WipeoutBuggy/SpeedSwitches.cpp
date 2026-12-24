@@ -37,8 +37,10 @@
 #include "Misc/Paths.h"
 #include "PuffField.h"
 #include "RenderTimer.h"
+#include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundPreload.h"
+#include "RoundScreens.h"
 #include "Sea.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
@@ -629,6 +631,11 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		TEXT("|r.SceneColorFormat=4|r.SSR.Quality=3|r.SSR.HalfResSceneColor=0|r.AmbientOcclusionLevels=-1")
 		TEXT("|r.TranslucencyLightingVolume.Dim=64|r.TranslucencyLightingVolume.Blur=1|r.VolumetricFog=1")
 		TEXT("|r.AnisotropicMaterials=1|r.Streaming.FramesForFullUpdate=5");
+	static const TCHAR* const OldVsmShadowVars =
+		TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional=-1.5|r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving=-1.5")
+		TEXT("|r.Shadow.Virtual.NonNanite.IncludeInCoarsePages=1|r.Shadow.Virtual.SMRT.RayCountDirectional=8")
+		TEXT("|r.Shadow.Virtual.SMRT.SamplesPerRayDirectional=4|r.Shadow.RadiusThreshold=0.01");
+	static const TCHAR* const OldOccBufVars = TEXT("r.NumBufferedOcclusionQueries=1");
 
 	const auto SetTowerGroupsNow = [](bool bOn)
 	{
@@ -676,10 +683,22 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		for (TObjectIterator<ATankActor> It; It; ++It)
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncMobility();
 	};
+	const auto SetBuggyCleanNow = [](bool bOn)
+	{
+		ABuggyPawn::bCleanBuggy = bOn;
+		for (TObjectIterator<ABuggyPawn> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncCleanBuggy();
+	};
+	const auto SetHudCacheNow = [](float Hz)
+	{
+		SRoundScreens::HudCacheHz = Hz;
+		for (TObjectIterator<ARoundController> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncHudCache();
+	};
 
 	AddOpt("AllOpts", TEXT("OPT ALL: every optimization on vs all off (before)"),
 		{ { TEXT("All optimizations ON"), 1.f }, { TEXT("All optimizations OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -704,12 +723,15 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
 			SetTankStaticNow(bOn);
+			SetBuggyCleanNow(bOn);
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
+			ApplyConsoleVars(OldVsmShadowVars, 1.f, bOn);
+			ApplyConsoleVars(OldOccBufVars, 1.f, bOn);
 		});
 
 	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
 		{ { TEXT("All C++ opts ON"), 1.f }, { TEXT("All C++ opts OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -734,6 +756,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
 			SetTankStaticNow(bOn);
+			SetBuggyCleanNow(bOn);
 		});
 
 	AddOpt("EngineFree", TEXT("OPT: Engine & picture defaults (perf-free)"),
@@ -776,6 +799,14 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Trimmed"), 1.f }, { TEXT("Infinite 3-LOD + gear shadows, as before"), 0.f } },
 		[SetCrowdExtraShadowsNow](float V) { SetCrowdExtraShadowsNow(V > 0.5f); });
 
+	AddOpt("VsmTune", TEXT("OPT: Normal VSM shadow density (bias 0), 4x2 SMRT & no coarse non-Nanite"),
+		{ { TEXT("Tuned VSM (bias 0, 4x2 SMRT)"), 1.f }, { TEXT("Old Ultra VSM (-1.5 bias, 8x4 SMRT, coarse)"), 0.f } },
+		[](float V) { ApplyConsoleVars(OldVsmShadowVars, 1.f, V > 0.5f); });
+
+	AddOpt("OccBuf2", TEXT("OPT: Buffer hardware occlusion queries 2 frames (cut RT wait)"),
+		{ { TEXT("2 frames buffered"), 1.f }, { TEXT("1 frame, as before"), 0.f } },
+		[](float V) { ApplyConsoleVars(OldOccBufVars, 1.f, V > 0.5f); });
+
 	AddOpt("CullCrowd", TEXT("OPT: Skip off-screen crowd drawing (keep shadows)"),
 		{ { TEXT("Cull off-screen"), 1.f }, { TEXT("Draw all, as before"), 0.f } },
 		[](float V) { FViewCull::bCrowdCull = V > 0.5f; });
@@ -807,6 +838,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("TankStatic", TEXT("OPT: Keep 44 still water-tank shell parts Static for shadow cache"),
 		{ { TEXT("Static shell"), 1.f }, { TEXT("All 73 movable, as before"), 0.f } },
 		[SetTankStaticNow](float V) { SetTankStaticNow(V > 0.5f); });
+
+	AddOpt("BuggyClean", TEXT("OPT: Buggy overlaps off & Driver skeletal URO (30 Hz)"),
+		{ { TEXT("Clean (no overlaps + 30 Hz Driver)"), 1.f }, { TEXT("As before"), 0.f } },
+		[SetBuggyCleanNow](float V) { SetBuggyCleanNow(V > 0.5f); });
 
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
 		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },
@@ -875,6 +910,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOff("Numbers", TEXT("Weapons & FX"), TEXT("Floating numbers, shouts & hit tags"), [](bool bOff) { FSpeedLab::bNoNumbers = bOff; });
 
 	// ================================================================ 4. EVERY SIGN ON THE SCREEN BY ITSELF
+	AddOwn("HudCache", TEXT("HUD"), TEXT("HUD: cache SRoundScreens in SInvalidationPanel while driving"),
+		{ { TEXT("Every frame (as before)"), 0.f }, { TEXT("30 Hz cached"), 30.f }, { TEXT("60 Hz cached"), 60.f } },
+		[SetHudCacheNow](float V) { SetHudCacheNow(V); }, false, true);
 	AddOff("AllHud", TEXT("HUD"), TEXT("HUD: all screens and signs"), [](bool bOff) { FSpeedLab::bNoHud = bOff; }, true, false);
 	AddOff("HudForceAll", TEXT("HUD"), TEXT("HUD: calm signs vs all signs shown"), [](bool bShowAll) { FSpeedLab::bForceAllSigns = bShowAll; }, true, false);
 	AddOff("HudWave", TEXT("HUD"), TEXT("HUD sign: wave counter"), [](bool bOff) { FSpeedLab::bHideHudWave = bOff; }, true, true);
@@ -1037,13 +1075,16 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("ShadowFar", TEXT("Offscreen"), TEXT("Offscreen: skip coarse far VSM shadows"), TEXT("r.Shadow.Virtual.NonNanite.IncludeInCoarsePages"), { { TEXT("Left out"), 0.f } }, true, false);
 	AddVar("OccQueries", TEXT("Offscreen"), TEXT("Offscreen: hardware occlusion queries off"), TEXT("r.AllowOcclusionQueries"), { { TEXT("Off"), 0.f } }, true, false);
 	AddVar("OccBuffer", TEXT("Offscreen"), TEXT("Offscreen: buffered occlusion queries"), TEXT("r.NumBufferedOcclusionQueries"),
-		{ { TEXT("2 frames"), 2.f }, { TEXT("3 frames"), 3.f } }, true, false);
+		{ { TEXT("1 frame (old)"), 1.f }, { TEXT("3 frames"), 3.f } }, true, false);
 	AddVar("OccNone", TEXT("Offscreen"), TEXT("Offscreen: no occ queries + GPU instance occ cull"),
 		TEXT("r.AllowOcclusionQueries=0|r.InstanceCulling.OcclusionCull=1"), { { TEXT("On"), 1.f } }, true, false);
 	AddVar("VisDirect", TEXT("Offscreen"), TEXT("Offscreen: visibility direct on render thread"),
 		TEXT("r.Visibility.TaskSchedule"), { { TEXT("Direct (0)"), 0.f } }, true, false);
 	AddVar("Hzb", TEXT("Offscreen"), TEXT("Offscreen: HZB occlusion"), TEXT("r.HZBOcclusion"),
 		{ { TEXT("Off (0)"), 0.f }, { TEXT("Approximate (1)"), 1.f }, { TEXT("Conservative (2)"), 2.f } }, true, false);
+	AddVar("AsyncEof", TEXT("Offscreen"), TEXT("Engine: EndOfFrameUpdates threading (0=GT, 1=Parallel, 2=Async)"),
+		TEXT("AllowAsyncRenderThreadUpdates|AllowAsyncRenderThreadUpdatesEditorGameWorld"),
+		{ { TEXT("Parallel (1)"), 1.f }, { TEXT("Async (2)"), 2.f } }, false, true);
 
 	// ================================================================ 9b. QUESTION-2 STAND-IN PROTOTYPES (all off by default; compare + picture pairs)
 	AddOwn("StandInCrowdBlobs", TEXT("StandIns"), TEXT("STAND-IN: surfer real shadows -> 1-DC soft oval blobs"),
@@ -1260,6 +1301,17 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FSpeedLab::bNoNumbers = bOff;
 			bDirtyScan = true;
 		}, false, true);
+	AddOwn("CeilWall1", TEXT("Ceiling"), TEXT("CEILING: Rendering OFF + 1-mesh towers + HudCache 30Hz + AsyncEof 2"),
+		{ { TEXT("Normal rendering"), 0.f }, { TEXT("NoRender + Wall1 fixes"), 1.f } },
+		[SetHudCacheNow](float V)
+		{
+			const bool bOff = V > 0.5f;
+			ApplyConsoleVars(TEXT("ShowFlag.Rendering=0|AllowAsyncRenderThreadUpdates=2|AllowAsyncRenderThreadUpdatesEditorGameWorld=2"), 0.f, !bOff);
+			FSpeedLab::bNoTowerParts = bOff;
+			FSpeedLab::bStandInTowerJoined = bOff;
+			SetHudCacheNow(bOff ? 30.f : 0.f);
+			bDirtyScan = true;
+		}, false, true);
 	AddOwn("CeilNoGame", TEXT("Ceiling"), TEXT("CEILING: Rendering OFF + all game ticks & pools OFF (bare UE5)"),
 		{ { TEXT("Normal rendering"), 0.f }, { TEXT("NoRender + Bare UE5"), 1.f } },
 		[](float V)
@@ -1434,7 +1486,7 @@ bool FSpeedSwitches::StartCompare(const FString& Scene)
 		int32 WantedChoice = 1;
 
 		if (bAll) { bMatch = true; }
-		else if (bSwitchesOnly) { bMatch = Sw.bOptimization; bSingleChoice = true; }
+		else if (bSwitchesOnly) { bMatch = Sw.bOptimization || Sw.Key == "Shadows"; bSingleChoice = true; }
 		else if (bCostMap) { bMatch = Sw.bInCostMap || Sw.bOptimization; bSingleChoice = true; WantedChoice = FMath::Clamp(Sw.CostMapChoice, 1, FMath::Max(Sw.Choices.Num() - 1, 1)); }
 		else if (bHudOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("HUD")) == 0; bSingleChoice = true; }
 		else if (bRenderOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("Picture")) == 0; }
