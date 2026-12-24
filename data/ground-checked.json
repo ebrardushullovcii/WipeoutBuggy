@@ -14,6 +14,12 @@
    "end of the gorge wall under the bridge"
   ]
  },
+ "Corn": {
+  "grid": "3e945b49be9ead84ecc64f0dfc0a9ab84deff293003ef16d913cf7b2e8910218",
+  "map": "art/map-corn/map-corn.blend",
+  "mapFile": "53bf5fd6f213db12778ea3f81276016d2f87ff3c9625c5c0e840403109262f0b",
+  "steepOnPurpose": []
+ },
  "Dam": {
   "grid": "506e816b1300aeebbc3a39de374e747e6311b5b7c7e67048220e778f127cf150",
   "map": "art/map-dam/map-dam.blend",
@@ -35,7 +41,7 @@
  "Ship": {
   "grid": "7c93689fa8d6b2771d7088c5ca0cf543b103fc61531c165abd27c6c03cb15c7b",
   "map": "art/map-ship/map-ship.blend",
-  "mapFile": "4ab6a6ab7c5afb90f540438df362e0b1a6cb0ffc23487cd786bbfc824d320c7d",
+  "mapFile": "1f3a86a93066d0f4933ba0a71a2ea817cb41fac442dffcfbb37d84f111abe01a",
   "steepOnPurpose": []
  },
  "Ski": {

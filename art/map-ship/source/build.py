@@ -88,6 +88,7 @@ from scipy.ndimage import uniform_filter
 x, y, size, rub = plan['ice']; path = lean.slide(uniform_filter(Z.astype(float), int(size) + 1), X0, Y0, [(x, y)], lean.LEAN['event_degrees'], limit=90., drag=rub, air=.05)[:, 0]; path = path[np.argsort(path[:, 1])]; path = path[np.r_[True, np.diff(path[:, 1]) > .5]]
 marker('IceCube', here(x, y), 0, size_m=float(size), rub=float(rub), wave=10); trace('IceTrough', [here(a, b, .1) for a, b in path])
 mesh('Ice Cube • study', *parts.ice(size), 10, (x, y, max(ht(x + a, y + b) for a in (-6, 0, 6) for b in (-6, 0, 6))))      # collection 10 isn't exported. In the game the cube moves
+light = db.lights.new('Sun', 'SUN'); light.energy = 5.95; light.angle = .06; light.color = (1, .844, .654); obj('Sun', light, 10, (-100, -100, 150)).rotation_euler = (.6567, 0, -1.0447)      # the coast's. The import needs one
 (ROOT / 'launch.json').write_text(json.dumps(dict(geyser_launch_mps=[round(float(v), 4) for v in launch], water_level_m=.02), indent=1) + '\n')
 print('Markers', len(original), 'from the coast,', len(seen - original), 'new:', sorted(seen - original)); bpy.context.preferences.filepaths.save_version = 0
 db.orphans_purge(do_recursive=True); bpy.ops.wm.save_as_mainfile(filepath=str((ROOT / 'map-ship.blend').resolve()), compress=True)
