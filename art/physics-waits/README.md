@@ -43,9 +43,25 @@ With 6 programs, before the loose things lay still, the longest wait was 10.7 ms
 
 Clearing the memory: 28 to 44 ms at the end of nearly every wave in a 7 minute round. That's with the editor, which holds more objects than a packaged game, so expect less on the PC.
 
-## Still being tested
+## Does the game still play the same?
 
-12 robot rounds of 10 minutes and a race ran without a crash. Rounds with each change by itself are still running, to see that the game plays the same. Don't take this in yet.
+**Loose things at rest:** 48 robot rounds of 10 minutes, 24 with and 24 without, on the same maps and seeds:
+
+| | Without | With |
+|---|---|---|
+| Wave reached | 14.7 | 14.9 |
+| Kills | 2,107 | 2,182 |
+| Water lost by the tank | 139 | 131 |
+| XP | 5,403 | 5,477 |
+| Speed of the car | 16.1 | 16.1 |
+
+None of these differences is bigger than chance. No round was lost, and nothing crashed.
+
+**Not waiting:** in real time, a round and a race at 144 fps give the car every one of its 120 steps per second, just like with the wait. That also holds with 6 other programs on all 4 cores, where the game ran at about 105 fps. Only while a level loads do both ways lose some.
+
+In tests with a fixed step, which run faster than real time, steps do get lost and the cars get slower (139 instead of 119 seconds for a race). So never judge the game with `-UseFixedTimeStep -PhysicsNoWait=1`.
+
+Only the dam was checked for things that hang in the air now. Redwater and the coast weren't.
 
 ## Please check on the PC
 
