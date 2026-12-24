@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1107 effects in 3660 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+1177 effects in 3896 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -214,6 +214,18 @@ One group and one file each: "Boss: lord thermidor", "Boss: big brenda", "Boss: 
 - **Klaus is a clock you can hear.** `klaus_tick` and `klaus_tock` get louder in the last 4 seconds. The game raises the second and third `klaus_cuckoo` by 15% each, and every further `gouda_ring` by 8%, so they have no random pitch of their own.
 - **The three suitcases hit the tank at the same moment,** so `baggage_attack_middle` starts 0.27 s later than the big one's, and `baggage_attack_small` 0.73 s later.
 - **Loops:** `thermidor_roll_loop`, `thermidor_belly_loop`, `brenda_stare_loop`, `baggage_wheels_loop`, `baggage_run_loop`, `baggage_down_loop`, `baggage_hang_loop`, `klaus_dizzy_loop`, `klaus_stopped_loop`, `gouda_feet_loop`, `gouda_inhale_loop` and `gouda_float_loop`. All of them are in 3D on the boss.
+
+## The five towers from the first model brief
+
+One group and one file each: "Auntie Ouch" (`ouch.py`), "Sublet" (`sublet.py`), "Tank Topps" (`topps.py`), "Norbert" (`norbert.py`) and "Clamantha" (`clamantha.py`). The game asks for them in `SoundBoard.cpp`.
+
+- **They speak without words,** each with one voice: `auntie`, `agent`, `host`, `guide` and `diva`. The line in the table is what they mean.
+- **Long moves are one sound from frame 1,** with the moments inside: `sublet_hotel`, `sublet_posts`, `topps_signs`, `topps_home_game`, `clam_pays`, and everything that knocks them out or brings them back. If a move gets other timings, its sound has to follow. The times are in the notes of the table.
+- **A hit is a sound of its own** and starts when it lands: `sublet_slam`, `sublet_sits`, `sublet_delivered`, `clam_snaps`, `clam_briefcase`, `topps_boss_shirt`.
+- **`ouch_bell` is one ring.** The bell swings three times, and each ring takes another version.
+- **`norbert_talks` starts 0.3 s late in the game,** because that's when he opens his mouth.
+- **Two ways to be knocked out:** `norbert_knocked` when he falls over, `norbert_nods_off` when he is too big for that.
+- **Loop:** `sublet_drive_loop`, in 3D on the camper van for as long as it drives. His other homes walk, with `sublet_step`.
 
 ## The two big events
 
@@ -1344,6 +1356,101 @@ The speeds and distances are proposals.
 | `coach_knocked` **!** | Good Coach, Bad Coach is knocked out. Head against head, and the kid throws in the towel. | 1 | no | 4.8 s | -16 | 1 | - | - | On frame 1 of KnockedOut, 5.0 s. Their heads meet at 1.60 s, the towel flies at 2.31 s |
 | `coach_revives` **!** | AGAIN! says she. AGAIN! says he. For the first time they agree. | 1 | no | 1.5 s | -17.5 | 1 | - | - | On frame 1 of Revive, the shout at 0.34 s. Together with tower_repair_done |
 | `coach_idle` | That was a six, says she. That was perfect, says he. | 5 | no | 1.9 s | -26 | 1 | 5000 ms | ±4% | Starts 2.0 s into Idle, now and then. She finishes her sentence, and he talks from 2.90 s of the clip |
+
+### Auntie Ouch
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `ouch_talks` | 'Mind your feet, dears.' Too late, as always. | 8 | no | 1.4 s | -24 | 1 | 3500 ms | ±4% | About every 14 s while somebody is near her. In 3D, 9 m up |
+| `ouch_kiss` | A kiss on the head, and off to bed. In the middle of the road. | 5 | no | 1.4 s | -23 | 2 | 600 ms | ±5% | On frame 1 of send. The kiss lands at 0.50 s, the child walks off at 0.90 s |
+| `ouch_oops` | 'Oh dear!' Somebody stepped on one. She's terribly sorry, and she counts again. | 4 | no | 0.7 s | -24 | 1 | 2500 ms | ±5% | On frame 1 of oops |
+| `ouch_step` | Plink, and AU! A surfer hops away on one foot. The child never even woke up. | 8 | no | 0.3 s | -22.5 | 4 | 90 ms | ±6% | In 3D on the urchin, at most every 0.12 s |
+| `ouch_bell` **!** | Recess! The school bell swings, once per ring. | 3 | no | 0.7 s | -20 | 3 | 100 ms | ±2% | Three times per bell: at 0.32, 0.80 and 1.22 s, a different one each time |
+| `ouch_lift` **!** | Three children climb onto your bumper and buckle up. Are we there yet? | 3 | no | 1.2 s | -19 | 1 | 800 ms | ±4% | When you drive past her, at most every 12 s |
+| `ouch_sister` **!** | Big Sister sits down where they walk. She's in a mood already. | 2 | no | 1.1 s | -18 | 1 | 500 ms | ±4% | In 3D on her |
+| `ouch_sister_step` **!** | Somebody stepped on Big Sister. She takes it personally. | 5 | no | 0.5 s | -19.5 | 2 | 200 ms | ±5% | For each of her steps. Every one hurts more than the last |
+| `ouch_school` **!** | School's out! The doors fly open, and forty children roll through the middle of the crowd. | 1 | no | 2.4 s | -14.5 | 1 | - | - | In 3D on the crowd. The bell rings at the same time, from ouch_bell |
+| `ouch_beanbag` **!** | 'Please sit down, dear.' Something soft and enormous comes up right under the strongest one. | 2 | no | 0.7 s | -18 | 1 | 500 ms | ±4% | In 3D on him. It pops after 0.45 s |
+| `ouch_beanbag_pops` **!** | It was not a beanbag. | 2 | no | 1.1 s | -13.5 | 1 | 300 ms | ±4% | 0.45 s after ouch_beanbag. In 3D on it |
+| `ouch_knocked` **!** | Auntie Ouch is knocked out. The chair tips over, the slippers stick up, and all her spines go limp. Everybody be good. | 1 | no | 1.6 s | -17 | 1 | - | - | On frame 1 of knocked_out. The spines go limp at 0.25 s |
+| `ouch_revives` **!** | One slipper twitches, the spines pop back, and nothing has happened. | 1 | no | 1.4 s | -18.5 | 1 | - | - | On frame 1 of revive. The spines are back at 0.42 s |
+
+### Sublet
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `sublet_talks` | 'Location, location, location.' He says it about every spot he stands on. | 8 | no | 1.3 s | -24 | 1 | 3500 ms | ±4% | About every 16 s while he's away from his square. In 3D, 9 m up |
+| `sublet_rises` **!** | He stands up with his whole house: three feet first, and then the other three. | 2 | no | 1.4 s | -20 | 1 | 400 ms | ±4% | On frame 1 of rise, 1.5 s |
+| `sublet_settles` | Home again. He sits down, and all the cups find their places. | 2 | no | 1.4 s | -21 | 1 | 400 ms | ±4% | On frame 1 of settle, 1.5 s |
+| `sublet_step` | Six feet and a house: tick, tack, and something in the kitchen clinks. | 7 | no | 0.2 s | -26 | 2 | 90 ms | ±5% | Every 0.12 to 0.6 s while he walks, not in the camper van |
+| `sublet_drive_loop` | The camper van: a tiny engine, a big house, and everything on board swings. | 1 | yes | 3.2 s | -25 | 2 | - | - | In 3D on him while he drives, up to 90 m. 3.2 s |
+| `sublet_slam` **!** | The big claw comes down flat. Sold! | 5 | no | 0.5 s | -18.5 | 2 | 250 ms | ±5% | On the hit of slam, at 0.42 s |
+| `sublet_sits` **!** | He sits down on them with a whole villa. Very central. | 3 | no | 0.8 s | -16.5 | 1 | 300 ms | ±4% | On the hit of sit, at 0.72 s |
+| `sublet_burnt` | Housewarming: the coals hiss. | 4 | no | 0.7 s | -25 | 2 | 200 ms | ±6% | With his hits as soon as they set people on fire |
+| `sublet_keys` **!** | You drove under him. Keys jingle: 'Follow me!' And then he follows you. | 3 | no | 1.1 s | -18.5 | 1 | 800 ms | ±3% | When he starts following the car |
+| `sublet_runs_over` | The camper van runs somebody over. He apologizes with a brochure. | 5 | no | 0.2 s | -21 | 3 | 150 ms | ±6% | At most every 0.2 s |
+| `sublet_pot` | The neighbors throw a flowerpot. It was a nice geranium. | 6 | no | 0.3 s | -21.5 | 3 | 120 ms | ±6% | When it lands |
+| `sublet_hotel` **!** | Check-in at the Grand Hotel. The bell, the revolving door, thirty guests, full cheeks, and check-out through the laundry chute. | 1 | no | 4.1 s | -16 | 1 | - | - | On frame 1 of check_in. In from 0.5 s, full at 2.0 s, out at 3.5 s. sublet_chute goes with each guest |
+| `sublet_chute` | A guest leaves through the laundry chute, without the towels. | 6 | no | 0.4 s | -22 | 4 | 80 ms | ±6% | In 3D on each one, at most every 0.12 s |
+| `sublet_pinch` | A flatmate pinches somebody: a teapot, a boot or a bucket. Tik! | 5 | no | 0.2 s | -22.5 | 3 | 120 ms | ±7% | At 0.23 s of Flatmate_Pinch |
+| `sublet_posts` **!** | Worldwide shipping. He tapes his own mouth shut and drills himself into the ground. | 1 | no | 1.5 s | -18 | 1 | - | ±3% | On frame 1 of ship. Tape at 0.30 s, the drill runs from 0.70 to 1.50 |
+| `sublet_digs` **!** | Something is coming up under them. It's insured. | 1 | no | 0.5 s | -20 | 1 | - | ±3% | In 3D where he comes out, 0.5 s before he does |
+| `sublet_delivered` **!** | BAM! A parcel for everybody within fourteen metres. No signature required. | 2 | no | 1.9 s | -15.5 | 1 | - | ±3% | On burst of ship. He lands 0.58 s later |
+| `sublet_knocked` **!** | Sublet is knocked out. He slips inside, the house drops, and the shutter comes down: NO VACANCY. | 1 | no | 1.9 s | -16.5 | 1 | - | - | On frame 1 of knocked_out. The house lands at 0.62 s, the shutter shuts at 0.90 s |
+| `sublet_revives` **!** | The shutter goes up. Under new management, and it's him again. | 1 | no | 1.7 s | -18 | 1 | - | - | On frame 1 of revive. The shutter is open at 0.40 s |
+
+### Tank Topps
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `topps_talks` | 'Free shirt! One size fits nobody.' The echo is his favourite part. | 8 | no | 1.8 s | -23.5 | 1 | 3500 ms | ±4% | When he has something to say. In 3D on him |
+| `topps_fires` | THOOMP! A rolled-up shirt leaves his snout. | 7 | no | 0.3 s | -23 | 4 | 50 ms | ±6% | When a shirt leaves the snout, 0.5 s after frame 1 of Fire. Many quickly after each other are fine |
+| `topps_shirt_on` | FWAP. It's over his head, it's over his knees, and now he plays for us. | 6 | no | 0.8 s | -22 | 3 | 120 ms | ±6% | In 3D on the one who gets it |
+| `topps_captain` **!** | The captain's armband. He grows ten centimetres, and the trumpets know it. | 2 | no | 1.4 s | -18 | 1 | 600 ms | ±3% | Instead of topps_shirt_on, for the first one in the team |
+| `topps_hits` | Our team tackles their team. All of it is legal, he wrote the rules. | 7 | no | 0.2 s | -24 | 3 | 90 ms | ±7% | At most every 0.1 s, for all shirts together |
+| `topps_goal` | GOAL! He has no idea which sport, but it counts. | 4 | no | 1.8 s | -20.5 | 1 | 1500 ms | ±4% | When the team beats somebody, at most every 4 s |
+| `topps_shrinks` | The shirt shrinks to the size of a sock. Substitution! | 5 | no | 0.4 s | -22 | 3 | 120 ms | ±6% | When his time in the shirt is over |
+| `topps_final_whistle` **!** | The final whistle: short, short, long. Everybody gives back their shirt. | 2 | no | 1.5 s | -19 | 1 | 1500 ms | ±2% | When the wave is over and the whole team shrinks at once |
+| `topps_home_game` **!** | Home Game! Boom, boom, clap, and then everybody does the wave, whether they want to or not. | 1 | no | 3.8 s | -14.5 | 1 | - | - | On frame 1 of Wave, 3 s. The music steps back for it |
+| `topps_signs` **!** | He signs a shirt as big as a sail with the golden pen. A line, a loop, a dot, and the fist goes up. | 1 | no | 2.1 s | -18 | 1 | - | ±3% | On frame 1 of Sign. He writes from 0.50 to 1.35 s, the dot is at 1.56, the fist at 1.85 |
+| `topps_boss_shirt` **!** | The boss is wearing it. It says STAFF. | 2 | no | 1.6 s | -16.5 | 1 | 500 ms | ±3% | When the signed shirt lands on the boss |
+| `topps_boss_swings` | The boss in the shirt swings at his own fans. | 4 | no | 0.3 s | -21.5 | 2 | 200 ms | ±5% | Every 0.5 s while he wears it, 6 s long |
+| `topps_knocked` **!** | Tank Topps is knocked out. He folds his shirt first, properly, and his hits counter drops to zero. | 1 | no | 2.8 s | -17 | 1 | - | - | On frame 1 of KnockedOut. He folds from 0.75 to 1.25 s, the counter falls at 1.95 s |
+| `topps_revives` **!** | He's back, he's up, and he acts as if that was the half-time show. | 1 | no | 2.0 s | -18 | 1 | - | - | On frame 1 of Revive. He is up at 0.82 s |
+
+### Norbert
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `norbert_talks` | 'Trust me. It's left.' He explains the way to the beach to people who are standing on it. | 8 | no | 1.8 s | -23.5 | 1 | 3500 ms | ±4% | On frame 1 of Explain, about every 14 s. He talks from 0.30 to 2.45 s |
+| `norbert_points` | The arrow creaks round to somewhere else, and off they go. In one line, with their luggage. | 5 | no | 0.9 s | -20.5 | 2 | 400 ms | ±5% | When he sends a group away. In 3D on them |
+| `norbert_shows_you` | You drive past fast, and he shows you the way. This one is even right. | 3 | no | 0.8 s | -21 | 1 | 800 ms | ±5% | When the car makes him point |
+| `norbert_sign_falls` | CLANG. An old sign lands on somebody. It said DANGER, FALLING SIGNS. | 6 | no | 0.4 s | -20.5 | 3 | 120 ms | ±6% | When a sign lands, at most every 0.15 s |
+| `norbert_junction` **!** | Spaghetti Junction: all roads knot themselves, and everybody on them walks in circles. | 1 | no | 2.4 s | -15 | 1 | - | - | When it starts. In 3D on him |
+| `norbert_bus` **!** | The number 9 leaves. It honks, because it's early for the first time. | 3 | no | 2.3 s | -17 | 1 | 500 ms | ±3% | On frame 1 of Hail. The bus leaves at 0.55 s |
+| `norbert_stop` **!** | Request stop. Ding! They queue up nicely in the middle of the road. | 3 | no | 0.7 s | -20 | 1 | 500 ms | ±3% | In 3D where they wait |
+| `norbert_bus_hits` | 'Mind the doors.' The number 9 doesn't stop for people without a ticket. | 6 | no | 0.3 s | -20.5 | 3 | 80 ms | ±6% | For each one it runs over, at most every 0.1 s |
+| `norbert_rush_hour` **!** | Rush hour: six buses from six directions, all of them the number 9, and one roundabout too few. | 1 | no | 3.3 s | -13.5 | 1 | - | - | In 3D in the middle of them. They leave one after the other, 0.18 s apart |
+| `norbert_knocked` **!** | Norbert is knocked out. He creaks over to the left, of course, and the last sign pops up: SORRY, WE'RE LOST. | 1 | no | 2.0 s | -17 | 1 | - | - | On frame 1 of KnockedOut. He hits the ground at 1.05 s, the sign pops up at 1.30 s |
+| `norbert_nods_off` **!** | With a merry-go-round on his back he can't fall over, so Norbert nods off standing up. | 1 | no | 2.0 s | -18 | 1 | - | - | On frame 1 of KnockedOut_Big. His head drops at 0.80 s, the sign pops up at 1.20 s |
+| `norbert_revives` **!** | He's upright again, and he knows exactly where he is. Left. | 1 | no | 1.9 s | -18.5 | 1 | - | - | On frame 1 of Revive and Revive_Big |
+
+### Clamantha
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `clam_talks` | 'Sorry, we're clammed.' She sings it, so nobody minds. | 8 | no | 1.5 s | -24 | 1 | 3500 ms | ±4% | When she has something to say. In 3D on her |
+| `clam_saves` | Stars drop into the shell, and white gloves count them. One, two, one for me. | 5 | no | 1.1 s | -23 | 2 | 400 ms | ±5% | On frame 1 of Collect, at most every 1.2 s. The stars drop in at 0.45 s |
+| `clam_snaps` | SNAP. The shell slams shut on whoever stands too close to the counter. | 6 | no | 0.5 s | -18 | 2 | 200 ms | ±5% | When the shell shuts, 0.22 s after frame 1 of Snap |
+| `clam_pays` **!** | She pays out. A deep sigh, a glove that won't let go, and a sack full of XP. | 3 | no | 1.9 s | -18 | 1 | 800 ms | ±3% | On frame 1 of PayOut. The sack leaves her hand at 0.95 s |
+| `clam_dividend` **!** | The dividend! The star wheel spins, and one tower gets an upgrade for free. | 1 | no | 2.6 s | -15.5 | 1 | - | - | Once per wave, when a tower gets its free upgrade |
+| `clam_rainy_day` **!** | Savings for a rainy day: she pays the repair of another tower. Drip, ka-ching, umbrella. | 2 | no | 1.5 s | -18 | 1 | - | ±3% | In 3D on the tower she repairs, once per wave |
+| `clam_shark` **!** | Mr. Please, the loan shark, straightens his tie. 'Please.' | 3 | no | 1.2 s | -19 | 1 | 500 ms | ±4% | When he appears next to her |
+| `clam_briefcase` **!** | The briefcase bites. CHOMP. It was in the small print. | 4 | no | 0.5 s | -20 | 2 | 200 ms | ±5% | When it bites, 0.7 s after he gets there |
+| `clam_repo` | The men with the hand truck take back boards, hats and dignity. | 2 | no | 1.2 s | -20 | 1 | 400 ms | ±4% | With clam_briefcase, once she sends the men |
+| `clam_takeover` **!** | Hostile takeover! A contract as big as a door lands on the strongest one, and it's already signed. | 1 | no | 1.8 s | -14.5 | 1 | - | - | When the contract lands. In 3D on him |
+| `clam_knocked` **!** | Clamantha is knocked out. The shell drops, the padlock clicks, and a sign swings: CLOSED FOR LUNCH. | 1 | no | 2.1 s | -16.5 | 1 | - | - | On frame 1 of KnockedOut. Shut at 0.75 s, the padlock at 0.95 s, the sign at 1.30 s |
+| `clam_revives` **!** | The padlock springs off, the shell opens, and the counter is open again. Next, please! | 1 | no | 1.9 s | -18 | 1 | - | - | On frame 1 of Revive. The padlock is gone at 0.45 s, the shell is open at 0.70 s |
 
 ### Storm tide
 

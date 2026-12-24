@@ -23,6 +23,12 @@ The owner played the dam on hard to the end. "You guys cooked", "this game is al
 - **Much harder.** Hard was far too easy. A good setup should win about half of its rounds on medium, or a bit less. The first five waves get easier, the later ones harder.
 - **Waves come by themselves.** Starting them yourself stays a setting.
 
+### Races · 24 December 2026, about 4:00
+
+- **The other racers should be more aggressive towards you.** "Not that they're trying to beat me, they're trying to take me out."
+- **Rivals ahead of you may not be faster than you,** so you can always catch up. Rivals behind you may be up to 150% of your speed, "something like that".
+- **If you crash or stop, they keep going,** maybe a little slower.
+
 ### What comes first · 23 December 2026, 18:15
 
 1. **First finish what exists:** a finished race track, Salt Rush, before everything else. Then all three maps, both race tracks, all 27 weapons, all weapon merges and all tower merges, **working in the game** and not only as models.
@@ -218,6 +224,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **The storm tide and Redwater's flood:** when they come and go to the second, that surfers wade up to 0.9 m and swim in deeper water, that new surfers wait until the water is up, that chests and XP float, and that both come back every fifth wave in endless. All of it is in [moving-water.md](moving-water.md) and can be tried in F1.
 - **The three steady weapons:** that they are a popcorn cannon, a squirt gun and a flip-flop launcher, all their numbers and jokes, and their mini evolutions Movie Night, Fire Drill and Sole Mates. Also their two merges, **Drive-in** (popcorn cannon and flip-flop launcher) and **Fire Brigade** (squirt gun and fire trail), with their round effects. The owner hasn't seen any of it. One part breaks a rule that held for everybody until now: the Fire Brigade's buckets refill the water tank, up to 60 health per wave. Each merge can be taken out by itself. All of it is in [the weapons' README](../art/steady-weapons/README.md) and can be tried in F1.
 - **At most 700 surfers at once** (23 December) instead of 450. The owner wants more enemies, but not how many. 700 is careful until the PC has measured 1,000, see [speed-test.md](speed-test.md).
+- **How rivals hunt you in races** (24 December): at most two at a time, each attack can be seen for about half a second, you get 4 seconds of peace after a hit, and nobody starts anything on the last 170 m. Rivals ahead drive at 95% of your usual speed and down to 78% once they're 40 m ahead, but they stop waiting at 160 m, so standing around still costs the race. On the last 30% the help fades out. A car slower than 75 km/h, so every new one, gets attacked less often. All of it is on the F1 page Race rivals.
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 
 ## Still open
@@ -240,7 +247,7 @@ Don't treat a suggestion in another doc as the answer to any of these.
 
 **Races**
 - Whether the rule for warnings also counts in races, where a sign says that a rival is about to ram you.
-- How much a better car should help you win. Today the rivals' speed follows the player's car completely, garage upgrades included, so races stay close but an upgrade hardly helps. That's how agents planned it. Their idea for later: rivals follow only part of the upgrades, the pack waits half as much, and all rivals are 5% faster.
+- How much a better car should help you win. Today the rivals' speed follows the player's car completely, garage upgrades included, so races stay close but an upgrade hardly helps. That's how agents planned it. Since 24 December they also go by how fast you really drive. Their idea for later: rivals follow only part of the upgrades.
 
 **Maps**
 - Whether the dam has the right number of jokes.

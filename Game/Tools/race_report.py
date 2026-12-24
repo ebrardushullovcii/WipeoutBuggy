@@ -22,6 +22,11 @@ for n, w in sorted(who.items(), key=lambda k: st.mean(k[1]['place'])):
 if 'You' in who:
     p = who['You']['place']; print(f"\nYou won {sum(x == 1 for x in p)} of {len(p)} ({100 * sum(x == 1 for x in p) / len(p):.0f}%), top three {100 * sum(x <= 3 for x in p) / len(p):.0f}%. Someone within 30 m {100 * st.mean(r['company'] for r in races):.0f}% of the time. Average score {st.mean(r['score'] for r in races):.0f}, garage points {st.mean(r['garage'] for r in races):.0f}")
 print(f"Lead changes per race {st.mean(r['lead_changes'] for r in races):.1f}")
+if any(r.get('attacks') for r in races):
+    sums = lambda k: sum((collections.Counter(r.get(k, {})) for r in races), collections.Counter()); on, hit = sums('attacks'), sums('attack_hits')
+    print(f"Rivals went after you {sum(on.values()) / len(races):.1f} times a race and hit you {sum(hit.values()) / len(races):.1f} times: " + ', '.join(f'{k} {on[k]} ({hit[k]} hits)' for k in on)
+          + f". Took you out {st.mean(r['taken_out'] for r in races):.1f} times a race")
+    print(f"Speed next to your usual one: ahead of you {100 * st.mean(r['speed_ahead'] for r in races):.0f}%, behind you {100 * st.mean(r['speed_behind'] for r in races):.0f}%")
 if troubles: print('Trouble spots: ' + ', '.join(f'{t} x{c}' for t, c in troubles.most_common(12)))
 import csv
 air = []

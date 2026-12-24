@@ -1,8 +1,9 @@
-// Full 8-racer standalone race simulator using the game's actual BuggySim.cpp, RaceTrack.cpp, and RaceBrain.cpp.
+// Full 8-racer standalone race simulator using the game's actual BuggySim.cpp, RaceTrack.cpp, RaceBrain.cpp, and RaceHunt.cpp.
 #include "sim_headers.h"
 #include "BuggySim.cpp"
 #include "RaceTrack.cpp"
 #include "RaceBrain.cpp"
+#include "RaceHunt.cpp"
 
 #include <fstream>
 #include <iostream>
@@ -65,6 +66,7 @@ void FRaceData::Load() {
         w.Number = std::stoi(r[3]); w.Grid = std::stoi(r[4]);
         w.Pace = std::stof(r[5]); w.Fight = std::stof(r[6]); w.Brave = std::stof(r[7]);
         w.Slips = std::stof(r[8]); w.ItemWait = std::stof(r[9]); w.Lane = std::stof(r[10]); w.Tricks = std::stof(r[11]);
+        if (r.size() >= 16) { w.Ram = std::stof(r[12]); w.Squeeze = std::stof(r[13]); w.Block = std::stof(r[14]); w.Brake = std::stof(r[15]); }
         Rivals.Add(w);
     }
     auto items = ReadCSV(GlobalRepoPath + "/data/race_items.csv");
@@ -162,7 +164,7 @@ struct SimVehicle {
     FVector RoofCenter = {-25, 0, 62};
     float RoofR = 48.f, RoofH = 78.f;
     std::vector<FVector> Balls;
-    float BaseTop = 21.f, BaseBoost = 26.4f, Pace = 1.f;
+    float BaseTop = 21.f, BaseBoost = 26.4f;
     bool bHold = false, bDown = false, bGhost = false, bPlayer = false;
     FBuggyInput Input;
     std::vector<Contact> K;
@@ -268,11 +270,7 @@ struct SimVehicle {
     }
 
     void AddBoost(float Amount) { Sim.AddBoost(Amount); }
-    void SetPace(float p) {
-        Pace = p;
-        T.TopSpeed = BaseTop * Pace;
-        T.BoostTopSpeed = BaseBoost * FMath::Lerp(1.f, Pace, 0.6f);
-    }
+    void SetSpeed(float Top, float BoostTop) { T.TopSpeed = Top; T.BoostTopSpeed = BoostTop; }
     void SetGhost(bool g) { bGhost = g; }
 
     void touchBox(const Tri& t) {
@@ -498,6 +496,7 @@ struct SimDirector : public ARaceDirector {
     std::vector<std::unique_ptr<SimRaceRival>> RivalActors;
     std::unique_ptr<SimBuggyPawn> PlayerActor;
     std::vector<SimVehicle*> Vehicles;
+    FRaceHunt Hunt;
     std::vector<FSimBox> Boxes;
     std::vector<FSimThing> Things;
     std::vector<FSimBridge> Bridges;
@@ -561,7 +560,7 @@ struct SimDirector : public ARaceDirector {
             const FTransform& At = Track->Grid[FMath::Clamp(X.Row.Grid - 1, 0, Track->Grid.Num() - 1)];
             SimVehicle* V = Vehicles[X.Id];
             V->bHold = false; V->bDown = false; V->SetGhost(false);
-            if (!X.bPlayer) V->SetPace(X.Row.Pace);
+            if (!X.bPlayer) { X.CarTop = V->BaseTop; X.CarBoost = V->BaseBoost; X.Want = 0.f; X.Keeps = 0.93f; V->SetSpeed(X.CarTop, X.CarBoost); }
             X.PutAt(At.GetLocation(), At.GetRotation().GetForwardVector(), 0.f);
             X.AddBoost(-1.f);
             X.AddBoost(X.bPlayer ? 0.35f : 0.3f);
@@ -577,6 +576,7 @@ struct SimDirector : public ARaceDirector {
             X.Brain.ItemWait = X.Row.ItemWait;
         }
         Clock = 0.f;
+        Hunt.Reset(DefaultBuggyTuning().TopSpeed);
     }
 
     // Methods called by RaceBrain.cpp
@@ -647,7 +647,7 @@ struct SimDirector : public ARaceDirector {
                 const FVector To = O.Pos - X.Pos;
                 const float D = (float)To.Size2D() * 0.01f;
                 if (O.Id == X.Id || O.bFinished || O.Fall > 0.f || O.Down > 0.f || D > Row.Reach || (To.GetSafeNormal2D() | Fwd) < 0.75f) continue;
-                const float Far = D * (O.Mercy > 0.f ? 3.f : 1.f);
+                const float Far = D * (O.Mercy > 0.f ? 3.f : 1.f) * (O.bPlayer ? 0.5f : 1.f);
                 if (Far < Best) { Best = Far; T.Target = O.Id; }
             }
             const float Dist = T.Target >= 0 ? (float)FVector::Dist2D(Racers[T.Target].Pos, X.Pos) * 0.01f : 38.f;
@@ -697,7 +697,8 @@ struct SimDirector : public ARaceDirector {
         if (Racers.IsValidIndex(By) && By != V.Id) {
             ++Racers[By].Hits;
             if (Reason[0]) Racers[By].AddBoost(R("HitBoost"));
-            if (!V.bPlayer && V.Brain.Dice.FRand() < V.Row.Fight) { V.Brain.Target = By; V.Brain.Anger = 1.4f + SpinSeconds; }
+            if (!V.bPlayer && By == PlayerId) V.Brain.Hunt.Grudge = 12.f;
+            else if (!V.bPlayer && V.Brain.Dice.FRand() < V.Row.Fight) { V.Brain.Target = By; V.Brain.Anger = 1.4f + SpinSeconds; }
         }
         if (V.Health <= 0.f) {
             ++V.Wipeouts;
@@ -748,11 +749,14 @@ struct SimDirector : public ARaceDirector {
                 const float Closing = PushA + PushB;
                 if (Closing < R("RamMinSpeed")) continue;
                 Bumped[Pair] = Clock;
-                FRacer& By = PushA >= PushB ? A : B;
-                FRacer& To = PushA >= PushB ? B : A;
-                const FVector Way = PushA >= PushB ? N : -N;
+                // A rival in the middle of an attack always did it, the same as in RaceDirector::Touch.
+                const auto Struck = [](const FRacer& X) { return X.Brain.Hunt.IsOn() && !X.Brain.Hunt.IsWarning() && (X.Brain.Hunt.Move == EHuntMove::Ram || X.Brain.Hunt.Move == EHuntMove::Tail); };
+                const bool bByA = A.bPlayer && Struck(B) ? false : B.bPlayer && Struck(A) ? true : PushA >= PushB;
+                FRacer& By = bByA ? A : B;
+                FRacer& To = bByA ? B : A;
+                const FVector Way = bByA ? N : -N;
                 const float Weight = 2.f * By.Mass() / (By.Mass() + To.Mass());
-                const float Power = Closing * R("RamPush") * Weight * By.Type.RamPower * (By.State().bBoosting ? R("BoostRam") : 1.f);
+                const float Power = Closing * R("RamPush") * Weight * By.Type.RamPower * (By.State().bBoosting ? R("BoostRam") : 1.f) * (To.bPlayer && By.Brain.Hunt.IsOn() ? R("HuntPower") : 1.f);
                 const FVector Side = To.Spot.Right * ((Way | To.Spot.Right) != 0.f ? FMath::Sign(Way | To.Spot.Right) : 1.f);
                 const float Along = FMath::Abs((float)(Way | To.Spot.Dir));
                 const FVector Shove = FMath::Lerp(Way, Side, Along * 0.75f).GetSafeNormal2D();
@@ -892,10 +896,8 @@ struct SimDirector : public ARaceDirector {
                 X.Place = i + 1;
             }
             // Drive
-            float Middle = 0.f;
-            if (PlayerId >= 0) Middle = Racers[PlayerId].Spot.S;
-            else { for (const FRacer& X : Racers) Middle += X.Spot.S; Middle /= FMath::Max(Racers.Num(), 1); }
-            const float Near = R("PackNear"), Far = R("PackFar"), Help = R("PackHelp") * CatchUp, Hold = R("PackHold") * CatchUp, Level = R("LevelPace") * RivalSpeed, Lag = R("PackLag") * CatchUp;
+            const float Me = PlayerId >= 0 ? Racers[PlayerId].Spot.S : 0.f, Close = R("CatchUpMetres") * 0.1f;
+            Hunt.Step(Racers, *Track, PlayerId, Clock, Dt, R("Aggression") * RivalFight, R("LevelPace"));
             for (FRacer& X : Racers) {
                 FBuggyInput In;
                 if (X.Fall <= 0.f && X.Down <= 0.f) {
@@ -906,10 +908,10 @@ struct SimDirector : public ARaceDirector {
                 }
                 Vehicles[X.Id]->Input = In;
                 if (!X.bPlayer) {
-                    const float Gap = X.Spot.S - Middle + (PlayerId >= 0 ? Lag : 0.f);
-                    const float K = FMath::SmoothStep(Near, Far, FMath::Abs(Gap));
-                    Vehicles[X.Id]->SetPace(X.bFinished ? 1.f : X.Row.Pace * Level * (1.f + (Gap > 0.f ? -Hold : Help) * K));
-                    if (!X.bFinished && !X.State().bBoosting) X.AddBoost(X.Type.BoostPerSecond * Dt * (Gap < -Near ? 1.6f : Gap > Near ? 0.6f : 1.f));
+                    if (X.bFinished) Vehicles[X.Id]->SetSpeed(X.CarTop, X.CarBoost);
+                    else Vehicles[X.Id]->SetSpeed(X.Top * RivalSpeed, X.BoostTop * RivalSpeed);
+                    const float Gap = PlayerId >= 0 ? X.Spot.S - Me : 0.f;
+                    if (!X.bFinished && !X.State().bBoosting) X.AddBoost(X.Type.BoostPerSecond * Dt * (Gap < -Close ? 1.6f : Gap > Close ? 0.6f : 1.f));
                 }
             }
             // Snapshot every 0.2s (every 12 ticks)
