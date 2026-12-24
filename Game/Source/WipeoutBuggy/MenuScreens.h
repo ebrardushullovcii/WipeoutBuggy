@@ -119,7 +119,7 @@ private:
 	/** The four stars of a map. New ones slam in one after the other, T seconds after the page opened. */
 	void StarRow(const Sign::FPainter& P, FVector2f At, float Size, int32 Has, int32 Had = -1, float T = 100.f) const;
 	/** What a row of data/unlocks.csv opens, as a line for a sign. */
-	FString OpensText(FName Unlock) const;
+	FString OpensText(FName Unlock, bool bInSentence = false) const;
 	float Dotted(const Sign::FPainter& P, FVector2f At, float Width, const FString& Left, const FString& Right, bool bBolt = false) const;
 	void Question(Sign::FPainter& P);
 	void Ask(FAsk Q) { Asked = MoveTemp(Q); bAsking = true; AskedAt = Now; Before = Spots.Current; Spots.Focus("No"); Sound(TEXT("ui_click"), 3); }

@@ -9,7 +9,7 @@ UBuggyTuning NumbersOf(const std::string& Name, int Stage);   // 0 new, 1 today'
 
 /** Everything about a level besides its triangles. drive.py writes it as text. All in centimetres. */
 struct Level {
-	Mesh M; double water = -1e9, deepest = 110; FVector low, high;
+	Mesh M; double water = -1e9, deepest = 110, air = 1, flipAfter = 0; FVector low, high;
 	struct Spot { std::string kind; FVector at, ahead; }; std::vector<Spot> spots;
 	struct Jet { FVector at; double radius; FVector speed; bool cannon; FVector target; double seconds; }; std::vector<Jet> jets;
 	std::map<std::string, double> over; // how high each car's wheels are above the water on its board
@@ -28,7 +28,7 @@ struct Body {
 
 	Body(const Level& l, const std::string& Name, int Stage) : L(l), W(l.M), C(ShapeOf(Name)), T(NumbersOf(Name, Stage)), name(Name) {
 		for (int i = 0; i < 4; ++i) { S.Mounts[i] = C.Wheels[i] - FVector(0, 0, C.HullHeight); S.Radii[i] = C.Radius[i]; }
-		S.World = &W; S.WaterLevel = L.water; S.State.Boost = T.StartBoost;
+		S.World = &W; S.WaterLevel = L.water; S.State.Boost = T.StartBoost; S.Place.AirGravity = L.air; S.Place.FlipMinAir = L.flipAfter;
 		// Hull and roof are one body in the game: their weight goes by volume, and CentreOfMass moves the result.
 		const FVector h = C.Hull; const double r = C.RoofSize.X, l1 = std::max(0., double(C.RoofSize.Y) - r), v0 = 8 * h.X * h.Y * h.Z, v1 = 3.14159 * r * r * (2 * l1 + 4 * r / 3), m0 = C.Mass * v0 / (v0 + v1), m1 = C.Mass - m0;
 		const FVector mid = C.Roof * (m1 / C.Mass), d = C.Roof - mid; B.m = C.Mass; B.com = mid + FVector(0, 0, C.CentreOfMass);
@@ -125,8 +125,8 @@ struct Body {
 		trouble = nullptr; rescued = false; const FBuggyState& s = S.State; const double v = B.v.Size(); const FVector u = up(); safeTimer -= dt;
 		if (safeTimer <= 0 && s.GroundedWheels == 4 && s.GroundNormal.Z > .88 && u.Z > .85 && v > 300 && s.WaterDepth < 5 && !s.bDrifting) { safeTimer = .45; safe.push_back({B.x, nose(), now}); if (safe.size() > 12) safe.erase(safe.begin()); }
 		const bool out = B.x.X < L.low.X || B.x.Y < L.low.Y || B.x.X > L.high.X || B.x.Y > L.high.Y || B.x.Z < L.low.Z; if (out || s.WaterDepth > L.deepest) { rescue(out ? "left the map" : "deep water"); return; }
-		lying = s.GroundedWheels < 2 && v < 350 ? lying + dt : 0; if (lying > .55) { lying = -.6; B.v.Z += 520; S.ClearAir(); trouble = "lying"; }
-		hard = (u.Z < .4 || s.GroundedWheels == 0) && v < 500 ? hard + dt : 0; still = std::abs(In.Throttle) > .5 && v < 90 && (!In.bDrift || std::abs(In.Steer) > .25) ? still + dt : 0; hopRest -= dt;
+		const bool hangs = L.air < .9 && s.AirTime > .3 && (u.Z >= .4 || v > 50); lying = s.GroundedWheels < 2 && v < 350 && !hangs ? lying + dt : 0; if (lying > .55) { lying = -.6; B.v.Z += 520; S.ClearAir(); trouble = "lying"; }
+		hard = (u.Z < .4 || s.GroundedWheels == 0) && v < 500 && !hangs ? hard + dt : 0; still = std::abs(In.Throttle) > .5 && v < 90 && (!In.bDrift || std::abs(In.Steer) > .25) ? still + dt : 0; hopRest -= dt;
 		if (still > .9 && hops < 2) {
 			still = 0; ++hops; hopRest = 4; const FVector go = nose().GetSafeNormal2D() * FMath::Sign(In.Throttle), side(-go.Y, go.X, 0); const double lean = std::abs(In.Steer) > .2 ? FMath::Sign(In.Steer) : hops % 2 ? .35 : -1;
 			B.v = FVector(0, 0, 430 + 90 * hops) + go * (hops == 1 ? 330 : 120) + side * (lean * (hops == 1 ? 120 : 330)); S.ClearAir(); trouble = "hop";

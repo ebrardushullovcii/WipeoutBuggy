@@ -12,10 +12,10 @@ Lucky,Lucky,Luck,Add,0.25,0.5,0.8,None,0,0,0,Better choices and more rare loot
 Magnet,Magnet,PickupRadius,Add,7,15,28,None,0,0,0,Pulls in XP from farther away (m)
 BigTank,Big tank,BoostSeconds,Add,1.5,3,5,BoostRefill,0.2,0.4,0.6,More boost and it fills faster
 Armor,Armor,DamageTaken,Add,-0.12,-0.24,-0.35,None,0,0,0,The car takes less damage
-ChainReaction,Chain reaction,ExplodeChance,Add,0.08,0.14,0.2,ExplodeHealthShare,0.35,0.45,0.55,Beaten surfers may explode for a share of their health within 4 m
-LastStand,Last stand,LowHealthDamage,Add,0.4,0.8,1.3,None,0,0,0,More damage the closer you are to being wrecked. Starts below 60% health
+ChainReaction,Chain reaction,ExplodeChance,Add,0.08,0.14,0.2,ExplodeHealthShare,0.35,0.45,0.55,Beaten surfers may explode and hurt everyone within 4 m
+LastStand,Last stand,LowHealthDamage,Add,0.4,0.8,1.3,None,0,0,0,Below 60% health you hit harder and harder
 WetSocks,Wet socks,HitSlow,Add,0.12,0.2,0.3,None,0,0,0,Everyone you hit walks this much slower for 3 seconds
-Grudge,Grudge,GrudgePerHit,Add,0.06,0.1,0.15,GrudgeMost,0.6,1,1.5,Every hit on the same enemy makes the next one stronger up to a limit
-ShowOff,Show-off,TrickReload,Add,1,3,6,TrickDamage,0.4,0.7,1,A landed flip or a long drift reloads weapons and makes them stronger for 5 seconds
-Snacks,Snacks,SnackChance,Add,0.05,0.08,0.12,SnackHeal,0.04,0.06,0.08,A chance that a beaten surfer drops a hot dog that repairs the car
-CactusHug,Cactus hug,Thorns,Add,0.12,0.22,0.35,None,0,0,0,Whoever hits the car loses this share of their own full health and stumbles
+Grudge,Grudge,GrudgePerHit,Add,0.06,0.1,0.15,GrudgeMost,0.6,1,1.5,Every hit on the same enemy makes the next one stronger
+ShowOff,Show-off,TrickReload,Add,1,3,6,TrickDamage,0.4,0.7,1,Flips and long drifts reload weapons and make them stronger for 5 seconds
+Snacks,Snacks,SnackChance,Add,0.05,0.08,0.12,SnackHeal,0.04,0.06,0.08,Beaten surfers sometimes drop a hot dog that repairs the car
+CactusHug,Cactus hug,Thorns,Add,0.12,0.22,0.35,None,0,0,0,Whoever hits the car stumbles and loses some of their health
