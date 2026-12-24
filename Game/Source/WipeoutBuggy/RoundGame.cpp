@@ -31,6 +31,7 @@
 #include "Profile.h"
 #include "RoundSave.h"
 #include "SoundBoard.h"
+#include "SpeedTest.h"
 #include "Surprises.h"
 #include "TankActor.h"
 #include "TowerActor.h"
@@ -409,11 +410,13 @@ void ARoundGame::CheckEnd()
 		FreeCar();
 		Noise2D("Win");
 		if (WaterTank) Effects->Confetti(WaterTank->GetActorLocation() + FVector(0, 0, 3200.f), 140);
+		if (bWaveBreakGC && !ASpeedTest::IsRunning() && GEngine) GEngine->ForceGarbageCollection(false);
 		return;
 	}
 	Phase = ERoundPhase::Ready;
 	Nonstop.Wait(false);
 	Noise2D("WaveClear");
+	if (bWaveBreakGC && !ASpeedTest::IsRunning() && GEngine) GEngine->ForceGarbageCollection(false);
 }
 
 FWaveStory ARoundGame::Tell(const TMap<FString, float>& Tank, const TMap<FName, float>& Done) const
