@@ -98,7 +98,7 @@ public:
 		if (Sits.On() && B.Flow < 0.f && Crowd().IsWalking(S) && !S.Info->bBoss && S.Info->PushTaken > .5f && Now() >= S.StopUntil - .1) { S.StopUntil = Now() + .12; S.StopClip = ESurferClip::Idle; }
 		if (S.Mood == ESurferMood::Walk && S.Road == B.Road)
 		{
-			S.Along = FMath::Clamp(S.Along + Far, 0.f, R.Length());
+			S.Along = FMath::Clamp(S.Along + Far, 0.f, R.Length()); Crowd().MarkRoadDirty(); // the lists of who is where on a road
 			if (Now() < S.StopUntil) Shove(S, R.At(S.Along, S.Off) - S.Flat()); // whoever doesn't walk isn't taken along by the road
 			return;
 		}

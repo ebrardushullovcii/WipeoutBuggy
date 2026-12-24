@@ -29,7 +29,7 @@ if ($Package) {
   # The numbers travel with the game, and it only reads that copy. Start it with -DataDir=<folder> to try others.
   New-Item -ItemType Directory -Force (Join-Path $Game 'Content\Data') | Out-Null
   Copy-Item (Join-Path $Game '..\data\*.csv') (Join-Path $Game 'Content\Data') -Force
-  Copy-Item (Join-Path $Game '..\data\ground-*.bin.gz') (Join-Path $Game 'Content\Data') -Force # where surfers can walk
+  Copy-Item (Join-Path $Game '..\data\*.bin.gz') (Join-Path $Game 'Content\Data') -Force # where surfers can walk, and the corn field
   if (Test-Path $new) { Save-Version $new; Remove-Item $new -Recurse -Force }
   $more = @(if ($CrashReporter) { '-CrashReporter' })
   & "$batch\RunUAT.bat" BuildCookRun "-project=$Project" -noP4 -platform=Win64 -clientconfig=Development -skipbuild -nocompileeditor -cook -stage -pak -iostore -archive "-archivedirectory=$new" -unattended -utf8output @more
