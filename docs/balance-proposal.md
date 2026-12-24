@@ -203,7 +203,8 @@ For a while the real Unreal looked much easier than the harness: its robot won 5
 | **Easy,** average player | over 90 of 100 | 4 | 4 | 7 | 3 | 7 | **25 of 40** |
 
 - **Hard fits its goal.**
-- **Easy is too hard for average players** on the ship, the corn field and the ski valley. Kitchen surfers empty the tank from wave 25 on, not the bosses. It's not changed yet, because bigger crowds near the car come first and move every map.
+- **Easy is too hard for average players** on the ship, the corn field and the ski valley. Kitchen surfers empty the tank from wave 25 on, not the bosses. It's not changed yet, because bigger crowds near the car come first and move every map. A softer easy (surfers' health 0.2, bosses' 0.3, damage 0.25, crowd 0.5) only won 29 of the same 40, so the late waves need the change.
+- **In the real Unreal** the game's own robot won 2 of 10 rounds on medium, two on each map, with a new car and the new bosses. It builds fewer towers than the good setup.
 
 ## Still open
 
