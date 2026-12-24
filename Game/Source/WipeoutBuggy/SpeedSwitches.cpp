@@ -1228,6 +1228,15 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("All in one picture, as before"), 0.f }, { TEXT("An eighth at a time"), 1.f } },
 		[](float V) { FFightBeat::bSpread = V > 0.5f; }, false, true, false);
 
+	// Only register the combined benchmark when explicitly requested. Normal F1 saves keep two independent switches.
+	FString CompareNames;
+	if (FParse::Value(FCommandLine::Get(), TEXT("SpeedCompare="), CompareNames) && CompareNames.Contains(TEXT("SpreadBoth")))
+	{
+		AddOwn("SpreadBoth", TEXT("Optimizations"), TEXT("Spread both distant tower poses and fight steps"),
+			{ { TEXT("Together"), 0.f }, { TEXT("Stagger both"), 1.f } },
+			[](float V) { FTowerArt::bSpreadPoses = V > 0.5f; FFightBeat::bSpread = V > 0.5f; }, false, true);
+	}
+
 	AddOpt("CrowdFast", TEXT("OPT: Parallel surfer separation, walk and draw"),
 		{ { TEXT("Parallel"), 1.f }, { TEXT("Single-threaded, as before"), 0.f } },
 		[](float V) { FCrowdFast::bEnabled = V > 0.5f; });
