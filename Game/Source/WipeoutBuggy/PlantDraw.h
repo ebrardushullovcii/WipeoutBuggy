@@ -20,6 +20,9 @@ struct FPlantDraw
 	/** F1: off takes their shadows away, to see what those cost. */
 	static inline bool bShadows = true;
 
+	/** F1: cuts every kind of plant into blocks this many metres wide, so whatever is out of sight can be left out at once. 0 keeps each kind in one group. */
+	static inline float Block = 0.f;
+
 	/** For a map that opens, before anything else looks for its plants. */
 	static void Start(AArtInstances& Home);
 	/** After one of the values above changed. */
