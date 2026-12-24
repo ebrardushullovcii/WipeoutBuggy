@@ -64,6 +64,7 @@ public:
 	virtual TArray<FName> Pieces() const override { return { "Drain" }; }
 	virtual FPartClips Part() const override { return { TEXT("Tub_Scrub"), TEXT("Tub_Drain"), 1.f }; }
 	virtual void Clear() override { Drains.Reset(); CanCut(); }
+	virtual void Prewarm() override { CanCut(); }
 
 	virtual bool Fire(const FShot& W) override
 	{

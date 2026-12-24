@@ -73,6 +73,10 @@ public:
 	virtual void Clear() override
 	{
 		Trail.Reset(); Ghosts.Reset(); Spares.Reset();
+		Prewarm();
+	}
+	virtual void Prewarm() override
+	{
 		if (Arms && Car() && Car()->Model().Name != Shape) EnsureDressed(Car()->Model());
 	}
 	/** The same boo. What is new happens to those who hear it, see Scare(). */

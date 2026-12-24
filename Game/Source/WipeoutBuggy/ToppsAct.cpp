@@ -195,6 +195,8 @@ public:
 
 	virtual void Always(float Dt) override
 	{
+		// While he sleeps nobody drills them, but they stay on his team. Let go, they would walk to the tank and nothing could hurt them.
+		if (C->Special.Sleeps(T)) for (const FMate& M : Team) if (FSurfer* S = Find(M.Id); S && S->Mood == ESurferMood::Held) { S->HoldUntil = Now() + 1.0; S->HoldClip = ESurferClip::Idle; }
 		for (int32 i = Popped.Num() - 1; i >= 0; --i)
 		{
 			FPopped& P = Popped[i];

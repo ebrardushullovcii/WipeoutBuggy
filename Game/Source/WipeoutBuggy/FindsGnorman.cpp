@@ -77,7 +77,13 @@ void AFinds::MoveGnorman(float Dt)
 	ATowerActor* T = Fisher.Get();
 	const float Time = Since(FishingSince);
 	bHush = T && Time > Hush && Time < Over;
-	if (!T) return;
+	if (!T)
+	{
+		// Sold with a boss on the hook: that one stands up again.
+		if (FSurfer* Boss = HookedId ? Hooked() : nullptr) Boss->Tilt = 0.f;
+		HookedId = 0;
+		return;
+	}
 	if (Time > Whole) { Fisher = nullptr; return; }
 	FSurfer* Boss = Hooked();
 	if (!Boss || Time > Over) return; // somebody else beat the boss on the hook, and he measures nothing with the same care
