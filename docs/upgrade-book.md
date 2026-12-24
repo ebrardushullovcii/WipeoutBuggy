@@ -15,7 +15,7 @@ It opens from the main menu, from the pause menu and from F1. In a round, the ga
 | Towers | Both upgrade paths with their pictures and prices |
 | Cars | Every car with its weapon, trick and strengths, and all levels of the four garage parts |
 
-- **In a round** it marks what you have: a teal plate, "3/5" on a weapon that still needs levels, and a check on what's done. Merges you've started come first.
+- **In a round** it marks what you have: a teal plate, "3/5" on a weapon that still needs levels, and a check on what's done. Merges you've started come first, and the page opens on the closest one.
 - **Nothing is hidden or shown as a question mark,** because not knowing was the problem. A lock marks towers and cars that aren't unlocked yet, and a sticker marks merges you've made once.
 - **Every name, number and text comes from the tables** in `data`, so the page follows the balance by itself. It only shows what has `Ready` on `True`.
 

@@ -698,6 +698,8 @@ void SMenuScreens::OpenBook(int32 Part)
 	UpgradeSigns->Tables.Reset("PersonalWave");
 	UpgradeSigns->Tables.Clear();
 	UpgradeSigns->CarShown = Pick.Car;
+	// In a round it opens on the merge that is closest, not on the last one looked at.
+	if (bStartedFirst && UpgradeSigns->Run()) UpgradeSigns->Picked[WeaponMerges] = UpgradeSigns->Picked[TowerMerges] = NAME_None;
 	UpgradeSigns->Show(FMath::Clamp(Part < 0 ? OpensOn : Part, 0, Parts - 1));
 }
 
@@ -770,7 +772,7 @@ void AMenuTest::FillBook()
 			L.Give("SharkPack", 5); L.Give("TornadoDrift", 3); L.Give("MoreAtOnce", 2); L.Give("DiscoBall", 5); L.Give("LoudSpeakers", 5); L.Give("BiggerArea", 1); Round->Arms()->Refresh();
 			Press(EKeys::Escape);
 		}, [this] { return Menu->Current() == EMenu::Pause && Menu->Spots.MiddleOf("Book").X > 0; } },
-		{ TEXT("round_merges"), 1.f, [this] { Point("Book"); Press(EKeys::Enter); }, [this, Here] { const TArray<FName> All = Menu->UpgradeSigns->Names(WeaponMerges); return Here(WeaponMerges)() && All[0] == "DanceFloor" && All[1] == "Sharknado"; } },
+		{ TEXT("round_merges"), 1.f, [this] { Point("Book"); Press(EKeys::Enter); }, [this, Here] { const TArray<FName> All = Menu->UpgradeSigns->Names(WeaponMerges); return Here(WeaponMerges)() && All[0] == "DanceFloor" && All[1] == "Sharknado" && Menu->UpgradeSigns->Picked[WeaponMerges] == All[0]; } },
 		{ TEXT("round_started"), .6f, Pick(WeaponMerges, TEXT("Sharknado")), Here(WeaponMerges) },
 		{ TEXT("round_weapon"), .6f, Pick(WeaponList, TEXT("SharkPack")), Here(WeaponList) },
 		{ TEXT("round_tower"), .6f, Pick(TowerList, TEXT("Freezer")), Here(TowerList) },
