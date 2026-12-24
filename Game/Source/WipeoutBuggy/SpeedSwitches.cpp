@@ -945,6 +945,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOff("PuffsGone", TEXT("Weapons & FX"), TEXT("Puff particles hidden only"), [](bool bOff) { bGone[VG_Puffs] = bOff; bDirtyScan = true; }, false);
 	AddOff("Numbers", TEXT("Weapons & FX"), TEXT("Floating numbers, shouts & hit tags"), [](bool bOff) { FSpeedLab::bNoNumbers = bOff; });
 	AddOff("TrickLights", TEXT("Weapons & FX"), TEXT("Mini-evolution light shows (spots, spouts, equalizer)"), [](bool bOff) { FWeaponStage::Lights.Mine = bOff ? 0.f : -1.f; });
+	AddOff("ViewHitBeams", TEXT("Weapons & FX"), TEXT("Weapon hit beams and tails (ViewHitBeams)"), [](bool bOff) { FWeaponStage::Beams.Mine = bOff ? 0.f : -1.f; });
+	AddOff("ViewBigEnd", TEXT("Weapons & FX"), TEXT("Weapon level-5 big end scale (ViewBigEnd)"), [](bool bOff) { FWeaponStage::Ends.Mine = bOff ? 0.f : -1.f; });
 
 	// ================================================================ 4. EVERY SIGN ON THE SCREEN BY ITSELF
 	AddOwn("HudCache", TEXT("HUD"), TEXT("HUD: cache SRoundScreens in SInvalidationPanel while driving"),

@@ -157,9 +157,9 @@ namespace
 		if (All.IsEmpty())
 		{
 			const auto Add = [](const TCHAR* Of, UStaticMesh* Ours) { All.Add({ Of, TStrongObjectPtr<UStaticMesh>(), TStrongObjectPtr<UStaticMesh>(Ours) }); };
-			// Non-hierarchical ISMs (UPuffField, FInstancePool) pick one LOD from the whole pool's combined bounds,
-			// which always stays at LOD 0 (~100 m bounds), so LOD 0 itself must be light (Ball(1) = 80 tris vs BasicSphere's 960 tris).
-			Add(TEXT("/Engine/BasicShapes/Sphere.Sphere"), Make(TEXT("LightBall"), { Ball(1), Ball(0) }, { 0.04f }));
+			// The card picks the level for every ball by itself, also in one group (r.InstancedStaticMeshes.GpuLod is on, see ComputeLODForMeshes),
+			// but every level is a draw order of its own. So there are two: one that's still round when a tornado's ball fills half the picture, and one for sparks.
+			Add(TEXT("/Engine/BasicShapes/Sphere.Sphere"), Make(TEXT("LightBall"), { Ball(2), Ball(0) }, { 0.06f }));
 			Add(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), Make(TEXT("LightTube"), { Tube(20) }, {}));
 		}
 		return All;

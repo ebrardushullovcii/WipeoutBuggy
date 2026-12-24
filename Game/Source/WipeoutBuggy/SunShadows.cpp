@@ -233,6 +233,7 @@ namespace SunShadowsLocal
 			if (EffectiveMethod == EKeptShadowMethod::InTurns)
 			{
 				SetShadowCVarInt(TEXT("r.Shadow.CSMCaching"), 0);
+				SetShadowCVarInt(TEXT("r.Shadow.CSMScissorOptim"), 0);
 				SetShadowCVarInt(TEXT("r.Shadow.CSMShadowDepthReuse"), 1);
 				SetShadowCVarInt(TEXT("r.Shadow.CSMShadowDepthReuse.SeparateDynamic"), 1);
 				SetShadowCVarInt(TEXT("r.Shadow.CSMShadowDepthReuse.DynamicInterval"), 1);
@@ -243,6 +244,7 @@ namespace SunShadowsLocal
 			else if (EffectiveMethod == EKeptShadowMethod::CombinedTurns)
 			{
 				SetShadowCVarInt(TEXT("r.Shadow.CSMCaching"), 0);
+				SetShadowCVarInt(TEXT("r.Shadow.CSMScissorOptim"), 0);
 				SetShadowCVarInt(TEXT("r.Shadow.CSMShadowDepthReuse"), 1);
 				SetShadowCVarInt(TEXT("r.Shadow.CSMShadowDepthReuse.SeparateDynamic"), 0);
 				SetShadowCVarInt(TEXT("r.Shadow.CSMShadowDepthReuse.DynamicInterval"), 1);
@@ -255,7 +257,12 @@ namespace SunShadowsLocal
 				SetShadowCVarInt(TEXT("r.Shadow.CSMShadowDepthReuse"), 0);
 				SetShadowCVarInt(TEXT("r.Shadow.CSMShadowDepthReuse.SeparateDynamic"), 0);
 				SetShadowCVarInt(TEXT("r.Shadow.CSMShadowDepthReuse.DynamicCascadeMask"), 0);
+				SetShadowCVarInt(TEXT("r.Shadow.CSMScissorOptim"), 0);
 				SetShadowCVarInt(TEXT("r.Shadow.CSMCaching"), 1);
+				// Raise scrolling static subject limit (default 5 thrashes near towers/plants) and relax overlap throttle for fast driving.
+				SetShadowCVarInt(TEXT("r.Shadow.MaxCSMScrollingStaticShadowSubjects"), 48);
+				SetShadowCVarFloat(TEXT("r.Shadow.CSMScrollingOverlapAreaThrottle"), 0.55f);
+				SetShadowCVarInt(TEXT("r.Shadow.WholeSceneShadowCacheMb"), 150);
 			}
 			else // PlainCascades
 			{
@@ -263,6 +270,7 @@ namespace SunShadowsLocal
 				SetShadowCVarInt(TEXT("r.Shadow.CSMShadowDepthReuse.SeparateDynamic"), 0);
 				SetShadowCVarInt(TEXT("r.Shadow.CSMShadowDepthReuse.DynamicCascadeMask"), 0);
 				SetShadowCVarInt(TEXT("r.Shadow.CSMCaching"), 0);
+				SetShadowCVarInt(TEXT("r.Shadow.CSMScissorOptim"), 1);
 			}
 
 			// Gently use lighter shadow LODs on distant cascades (invisible in shadow map, cheaper vertex/tri cost).
@@ -515,11 +523,10 @@ FString FSunShadows::ActiveSummary(const UWorld* World)
 {
 	if (!World) return bKeepStill ? TEXT("Kept sun shadows") : TEXT("Virtual shadow maps");
 	float ElevDeg = 45.f;
-	for (TActorIterator<ADirectionalLight> It(const_cast<UWorld*>(World)); It; ++It)
+	if (TActorIterator<ADirectionalLight> It(const_cast<UWorld*>(World)); It)
 	{
 		const FVector SunDir = It->GetActorForwardVector();
 		ElevDeg = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-SunDir.Z, -1.0, 1.0)));
-		break;
 	}
 	const FSunShadowMapProfile Prof = ProfileFor(World, ElevDeg);
 	if (!bKeepStill)
@@ -1033,27 +1040,26 @@ void USunShadowsSubsystem::Tick(float DeltaTime)
 
 	if (!FSunShadows::bKeepStill && !FSunShadows::bBigProxies) return;
 
-	// 1. Detect large camera teleports (e.g. Moon edge wrap-around > 25 m) so reused cascades refresh immediately.
+	// 1. Track large camera teleports (e.g. Moon edge wrap-around > 25 m).
+	// Note: Never call MarkRenderStateDirty() under CSMShadowDepthReuse — destroying CSMDepthReuseData causes a 1..5-frame
+	// shadow blink until each cascade's modulo stagger frame arrives. DepthReuse refreshes automatically within 0..2 frames,
+	// and CSMCaching automatically invalidates when OverlappedAreaRatio drops on teleport.
 	if (FSunShadows::bKeepStill)
 	{
 		if (const APlayerController* PC = WorldPtr->GetFirstPlayerController())
 		{
 			if (const APlayerCameraManager* CamMgr = PC->PlayerCameraManager)
 			{
-				const FVector CurCamPos = CamMgr->GetCameraLocation();
-				if (bHasLastCamera && FVector::DistSquared(CurCamPos, LastCameraPos) > FMath::Square(2500.0))
-				{
-					InvalidateSunCache();
-				}
-				LastCameraPos = CurCamPos;
+				LastCameraPos = CamMgr->GetCameraLocation();
 				bHasLastCamera = true;
 			}
 		}
 	}
 
-	// 2. Detect tower build / sell / merge changes so shadows & static proxies refresh immediately without pops.
+	// 2. Detect tower build / sell / merge changes so far-shadow tags & static proxies refresh immediately.
 	bool bTowersChanged = false;
-	for (TActorIterator<ARoundGame> RoundIt(WorldPtr); RoundIt; ++RoundIt)
+	bool bTowerAddedOrMerged = false;
+	if (TActorIterator<ARoundGame> RoundIt(WorldPtr); RoundIt)
 	{
 		const int32 CurTowers = RoundIt->AllTowers().Num();
 		int32 CurMerged = 0;
@@ -1064,10 +1070,10 @@ void USunShadowsSubsystem::Tick(float DeltaTime)
 		if (CurTowers != LastTowerCount || CurMerged != LastMergedCount)
 		{
 			bTowersChanged = (LastTowerCount != -1);
+			bTowerAddedOrMerged = bTowersChanged && (CurTowers > LastTowerCount || CurMerged > LastMergedCount);
 			LastTowerCount = CurTowers;
 			LastMergedCount = CurMerged;
 		}
-		break;
 	}
 
 	RescanTimer -= DeltaTime;
@@ -1075,7 +1081,11 @@ void USunShadowsSubsystem::Tick(float DeltaTime)
 	{
 		SyncComponentTags(true);
 		if (FSunShadows::bBigProxies) UpdateProxyPools(true);
-		if (FSunShadows::bKeepStill) InvalidateSunCache();
+		// Under CSMCaching, PreSceneUpdate auto-invalidates removed primitives but not newly added static towers.
+		if (FSunShadows::bKeepStill && bTowerAddedOrMerged && FSunShadows::Method == EKeptShadowMethod::CachedStatic)
+		{
+			InvalidateSunCache();
+		}
 	}
 	else
 	{
