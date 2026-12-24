@@ -1,0 +1,340 @@
+#include "TowerSkin.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
+#include "Engine/World.h"
+#include "GameFramework/Actor.h"
+#include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "RHITypes.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "UObject/Package.h"
+
+namespace
+{
+	/** The picture: three points per part side by side, two lines per tower, now and one frame before. */
+	constexpr int32 SkinWide = FTowerSkin::MaxParts * 3, SkinTall = 256;
+
+	const TMap<FName, TArray<FTowerSkin::FLook>>& SkinLooks()
+	{
+		static TMap<FName, TArray<FTowerSkin::FLook>> Out;
+		static bool bRead = false;
+		if (bRead) return Out;
+		bRead = true;
+		FString Text;
+		TSharedPtr<FJsonObject> Root;
+		if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/tower_skins.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root)
+		{
+			UE_LOG(LogTemp, Display, TEXT("Tower skins: no tower_skins.json, so towers are drawn part by part. Run Tools/build_tower_skins.py"));
+			return Out;
+		}
+		for (const auto& Tower : Root->Values)
+			for (const TSharedPtr<FJsonValue>& Item : Tower.Value->AsArray())
+			{
+				const TSharedPtr<FJsonObject>& Obj = Item->AsObject();
+				FTowerSkin::FLook& Look = Out.FindOrAdd(FName(*Tower.Key)).AddDefaulted_GetRef();
+				Look.MeshPath = Obj->GetStringField(TEXT("mesh"));
+				for (const TSharedPtr<FJsonValue>& Part : Obj->GetArrayField(TEXT("parts")))
+				{
+					const int32 Idx = FMath::RoundToInt(Part->AsNumber());
+					if (Idx < 0 || Idx >= FTowerSkin::MaxParts) continue;
+					Look.Has[Idx >> 6] |= 1ULL << (Idx & 63);
+					Look.Num = FMath::Max(Look.Num, Idx + 1);
+				}
+			}
+		return Out;
+	}
+}
+
+const FTowerSkin::FLook* FTowerSkin::Best(FName Tower, const uint64 (&Seen)[2])
+{
+	const TArray<FLook>* All = bEnabled ? SkinLooks().Find(Tower) : nullptr;
+	if (!All) return nullptr;
+	const FLook* Out = nullptr;
+	const int32 Shown = FMath::CountBits64(Seen[0]) + FMath::CountBits64(Seen[1]);
+	int32 Most = Shown * Least / 100;
+	for (const FLook& Look : *All)
+	{
+		const int32 Both = FMath::CountBits64(Look.Has[0] & Seen[0]) + FMath::CountBits64(Look.Has[1] & Seen[1]);
+		const int32 Extra = FMath::CountBits64(Look.Has[0] & ~Seen[0]) + FMath::CountBits64(Look.Has[1] & ~Seen[1]);
+		if (Both - Extra / 3 > Most) { Most = Both - Extra / 3; Out = &Look; }
+	}
+	return Out;
+}
+
+TArray<FString> FTowerSkin::MeshesOf(FName Tower)
+{
+	TArray<FString> Out;
+	for (const auto& Kind : SkinLooks()) if (Tower.IsNone() || Kind.Key == Tower) for (const FLook& Look : Kind.Value) Out.Add(Look.MeshPath);
+	return Out;
+}
+
+FTowerSkin::FPlace FTowerSkin::From(const FTransform& T)
+{
+	const FMatrix M = T.ToMatrixWithScale();
+	FPlace P;
+	P.X = FVector3f(float(M.M[0][0]), float(M.M[1][0]), float(M.M[2][0]));
+	P.Y = FVector3f(float(M.M[0][1]), float(M.M[1][1]), float(M.M[2][1]));
+	P.Z = FVector3f(float(M.M[0][2]), float(M.M[1][2]), float(M.M[2][2]));
+	P.At = T.GetTranslation();
+	return P;
+}
+
+void FTowerSkin::Clear()
+{
+	Rows.Reset();
+	for (FShown& S : Meshes) if (UInstancedStaticMeshComponent* Comp = S.Mesh.Get()) if (Comp->GetInstanceCount() > 0) Comp->ClearInstances();
+}
+
+UTexture2D* FTowerSkin::Picture()
+{
+	if (Poses.IsValid()) return Poses.Get();
+	UTexture2D* Tex = UTexture2D::CreateTransient(SkinWide, SkinTall, PF_A32B32G32R32F, TEXT("TowerPoses"));
+	if (!Tex) return nullptr;
+	Tex->SRGB = false;
+	Tex->Filter = TF_Nearest;
+	Tex->CompressionSettings = TC_HDR_F32;
+	Tex->NeverStream = true;
+	Tex->UpdateResource();
+	Poses.Reset(Tex);
+	return Tex;
+}
+
+UMaterialInterface* FTowerSkin::Wired(UMaterialInterface* Paint)
+{
+	if (!Paint) return nullptr;
+	if (const TStrongObjectPtr<UMaterialInstanceDynamic>* Found = Paints.Find(Paint)) return Found->Get();
+	UMaterialInstanceDynamic* Dyn = UMaterialInstanceDynamic::Create(Paint, GetTransientPackage());
+	Dyn->SetTextureParameterValue(TEXT("Poses"), Picture());
+	Paints.Add(Paint, TStrongObjectPtr<UMaterialInstanceDynamic>(Dyn));
+	return Dyn;
+}
+
+int32 FTowerSkin::FindShown(const FLook* Look, int32 Lod)
+{
+	for (int32 Idx = 0; Idx < Meshes.Num(); ++Idx) if (Meshes[Idx].Look == Look && Meshes[Idx].Lod == Lod && Meshes[Idx].Mesh.IsValid()) return Idx;
+	AActor* On = Owner.Get();
+	UStaticMesh* Model = Cast<UStaticMesh>(FSoftObjectPath(Look->MeshPath).TryLoad());
+	if (!On || !On->GetRootComponent() || !Model || !On->GetWorld() || On->GetWorld()->bIsTearingDown) return INDEX_NONE;
+	UInstancedStaticMeshComponent* Comp = NewObject<UInstancedStaticMeshComponent>(On);
+	Comp->SetMobility(EComponentMobility::Movable);
+	Comp->SetStaticMesh(Model);
+	for (int32 Idx = 0; Idx < Comp->GetNumMaterials(); ++Idx) Comp->SetMaterial(Idx, Wired(Model->GetMaterial(Idx)));
+	Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Comp->SetGenerateOverlapEvents(false);
+	Comp->SetCanEverAffectNavigation(false);
+	Comp->SetCastFarShadow(false);
+	Comp->bCastContactShadow = false;
+	Comp->bAffectDistanceFieldLighting = false;
+	Comp->bAffectDynamicIndirectLighting = false;
+	Comp->ShadowCacheInvalidationBehavior = ShadowStep >= 0 ? EShadowCacheInvalidationBehavior::Rigid : EShadowCacheInvalidationBehavior::Always;
+	Comp->NumCustomDataFloats = 1;
+	// Without the picture all parts would lie in one heap, so it may never switch itself off.
+	Comp->SetWorldPositionOffsetDisableDistance(0);
+	Comp->ForcedLodModel = FMath::Clamp(Lod, 0, Model->GetNumLODs() - 1) + 1;
+	Comp->SetUsingAbsoluteLocation(true);
+	Comp->SetUsingAbsoluteRotation(true);
+	Comp->SetUsingAbsoluteScale(true);
+	Comp->SetupAttachment(On->GetRootComponent());
+	Comp->SetWorldTransform(FTransform::Identity);
+	Comp->SetVisibility(false);
+	Comp->RegisterComponent();
+	Comp->PrecachePSOs();
+	return Meshes.Add({ Look, Lod, Comp });
+}
+
+bool FTowerSkin::Ready(const FLook* Look, int32 Lod)
+{
+	// All its versions wear the same materials, so when the graphics card is ready for one, it is for all.
+	const int32 Idx = Look ? FindShown(Look, Lod) : INDEX_NONE;
+	return Idx != INDEX_NONE && !Meshes[Idx].Mesh->IsPSOPrecaching();
+}
+
+void FTowerSkin::TakeOut(FRow& Row)
+{
+	UInstancedStaticMeshComponent* Comp = Meshes.IsValidIndex(Row.Comp) ? Meshes[Row.Comp].Mesh.Get() : nullptr;
+	if (Comp && Comp->IsValidId(Row.Id)) Comp->RemoveInstanceById(Row.Id);
+	if (Comp && Comp->GetInstanceCount() == 0) Comp->SetVisibility(false);
+	Row.Id = FPrimitiveInstanceId();
+}
+
+void FTowerSkin::Place(FRow& Row, int32 Index)
+{
+	const int32 Want = FindShown(Row.Look, Row.Lod);
+	if (Row.Comp != INDEX_NONE && Row.Comp != Want) TakeOut(Row);
+	Row.Comp = Want;
+	if (Want == INDEX_NONE) return;
+	UInstancedStaticMeshComponent* Comp = Meshes[Want].Mesh.Get();
+	if (Comp->IsValidId(Row.Id)) { Comp->UpdateInstanceTransformById(Row.Id, FTransform(Row.Anchor), false, true); return; }
+	if (!Comp->IsVisible()) Comp->SetVisibility(true);
+	Row.Id = Comp->AddInstanceById(FTransform(Row.Anchor), false);
+	Comp->SetCustomDataValueById(Row.Id, 0, float(Index));
+}
+
+int32 FTowerSkin::Open(const FLook* Look, int32 Lod, const FVector& Where)
+{
+	if (!Ready(Look, Lod)) return INDEX_NONE;
+	int32 Index = Rows.IndexOfByPredicate([](const FRow& R) { return !R.Look; });
+	if (Index == INDEX_NONE)
+	{
+		if (Rows.Num() * 2 >= SkinTall) return INDEX_NONE;
+		Index = Rows.AddDefaulted();
+	}
+	FRow& Row = Rows[Index];
+	Row = FRow();
+	Row.Look = Look;
+	Row.Lod = Lod;
+	Row.Anchor = Where;
+	Row.Now.SetNum(Look->Num);
+	Row.Before.SetNum(Look->Num);
+	Row.bSend = true;
+	Place(Row, Index);
+	if (Row.Comp == INDEX_NONE) { Row = FRow(); return INDEX_NONE; }
+	return Index;
+}
+
+void FTowerSkin::Close(int32& Index)
+{
+	if (Rows.IsValidIndex(Index) && Rows[Index].Look)
+	{
+		FRow& Row = Rows[Index];
+		TakeOut(Row);
+		Row = FRow();
+	}
+	Index = INDEX_NONE;
+}
+
+void FTowerSkin::SetLod(int32 Index, int32 Lod)
+{
+	if (!Rows.IsValidIndex(Index) || !Rows[Index].Look || Rows[Index].Lod == Lod) return;
+	Rows[Index].Lod = Lod;
+	Place(Rows[Index], Index);
+}
+
+void FTowerSkin::Touch(FRow& Row)
+{
+	if (Row.Touched == GFrameCounter) return;
+	Row.Touched = GFrameCounter;
+	Row.bSend = true;
+	Row.Before = Row.Now;
+}
+
+int32 FTowerSkin::Show(int32 Index, int32 Part, const FTransform& At)
+{
+	if (!Rows.IsValidIndex(Index) || !Rows[Index].Look || !Rows[Index].Look->Contains(Part)) return INDEX_NONE;
+	FRow& Row = Rows[Index];
+	Touch(Row);
+	Row.Before[Part] = Row.Now[Part] = From(At);
+	return SkinBase + Index * MaxParts + Part;
+}
+
+void FTowerSkin::Update(int32 Handle, const FTransform& At, bool bEmitVelocity)
+{
+	const int32 Index = (Handle - SkinBase) / MaxParts, Part = (Handle - SkinBase) % MaxParts;
+	if (!Rows.IsValidIndex(Index) || !Rows[Index].Now.IsValidIndex(Part)) return;
+	FRow& Row = Rows[Index];
+	Touch(Row);
+	Row.Now[Part] = From(At);
+	if (bEmitVelocity) Row.bSettle = true;
+	else Row.Before[Part] = Row.Now[Part];
+}
+
+void FTowerSkin::Hide(int32 Handle)
+{
+	const int32 Index = (Handle - SkinBase) / MaxParts, Part = (Handle - SkinBase) % MaxParts;
+	if (!Rows.IsValidIndex(Index) || !Rows[Index].Now.IsValidIndex(Part)) return;
+	FRow& Row = Rows[Index];
+	Touch(Row);
+	Row.Before[Part] = Row.Now[Part] = FPlace();
+}
+
+bool FTowerSkin::MovedSince(const FRow& Row)
+{
+	if (Row.Shade.Num() != Row.Now.Num()) return true;
+	// Turning moves what is 2 m from a part's middle by that much.
+	const float Turn = FMath::Square(ShadowStep / 200.f);
+	const double Step = FMath::Square(double(ShadowStep));
+	for (int32 Idx = 0; Idx < Row.Now.Num(); ++Idx)
+	{
+		const FPlace& A = Row.Now[Idx]; const FPlace& B = Row.Shade[Idx];
+		if (FVector::DistSquared(A.At, B.At) > Step || FVector3f::DistSquared(A.X, B.X) > Turn || FVector3f::DistSquared(A.Y, B.Y) > Turn || FVector3f::DistSquared(A.Z, B.Z) > Turn) return true;
+	}
+	return false;
+}
+
+void FTowerSkin::SetShadowStep(float Cm)
+{
+	ShadowStep = Cm;
+	for (FShown& S : Meshes)
+		if (UInstancedStaticMeshComponent* Comp = S.Mesh.Get())
+		{
+			Comp->ShadowCacheInvalidationBehavior = Cm >= 0 ? EShadowCacheInvalidationBehavior::Rigid : EShadowCacheInvalidationBehavior::Always;
+			Comp->MarkRenderStateDirty();
+		}
+}
+
+void FTowerSkin::EndFrame()
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_TowerSkin_EndFrame);
+	int32 Num = 0;
+	for (int32 Index = 0; Index < Rows.Num(); ++Index)
+	{
+		FRow& Row = Rows[Index];
+		if (!Row.Look) continue;
+		if (ShadowStep >= 0 && (Row.bSend || Row.bStale))
+		{
+			Row.bStale = MovedSince(Row);
+			if (Row.bStale && Row.Clock.Due(Index))
+			{
+				// The engine doesn't see what the material moves. Saying that the tower moved, even to where it already is, redraws its shadow.
+				Row.bStale = false;
+				Row.Shade = Row.Now;
+				if (Meshes.IsValidIndex(Row.Comp)) if (UInstancedStaticMeshComponent* Comp = Meshes[Row.Comp].Mesh.Get()) if (Comp->IsValidId(Row.Id)) Comp->UpdateInstanceTransformById(Row.Id, FTransform(Row.Anchor), false, true);
+			}
+		}
+		// It moved in the last frame and stands still in this one.
+		if (Row.bSettle && Row.Touched != GFrameCounter) { Row.Before = Row.Now; Row.bSettle = false; Row.bSend = true; }
+		Num += Row.bSend;
+	}
+	UTexture2D* Tex = Num > 0 ? Picture() : nullptr;
+	if (!Tex || !Tex->GetResource()) return;
+
+	int32 First = MAX_int32, Last = 0, Wide = 0;
+	for (int32 Index = 0; Index < Rows.Num(); ++Index)
+	{
+		FRow& Row = Rows[Index];
+		if (!Row.Look || !Row.bSend) continue;
+		Row.bSend = false;
+		// Sublet walks. The mesh follows in steps, and in between the picture does it.
+		for (const FPlace& P : Row.Now)
+			if (!P.X.IsZero() || !P.Y.IsZero())
+			{
+				if (FVector::DistSquared(P.At, Row.Anchor) > FMath::Square(4000.0)) { Row.Anchor = P.At; Place(Row, Index); }
+				break;
+			}
+		if (Lines.Num() < (Index + 1) * 2 * SkinWide) Lines.SetNumZeroed((Index + 1) * 2 * SkinWide);
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			FVector4f* To = &Lines[(Index * 2 + Side) * SkinWide];
+			for (const FPlace& P : Side ? Row.Before : Row.Now)
+			{
+				const FVector3f At = (P.X.IsZero() && P.Y.IsZero()) ? FVector3f::ZeroVector : FVector3f(P.At - Row.Anchor);
+				*To++ = FVector4f(P.X, At.X); *To++ = FVector4f(P.Y, At.Y); *To++ = FVector4f(P.Z, At.Z);
+			}
+		}
+		First = FMath::Min(First, Index);
+		Last = FMath::Max(Last, Index);
+		Wide = FMath::Max(Wide, Row.Look->Num * 3);
+	}
+	// Everything between the first and the last tower that moved goes over in one piece. That beats sending each tower by itself.
+	const int32 Tall = (Last - First + 1) * 2;
+	FVector4f* Data = static_cast<FVector4f*>(FMemory::Malloc(sizeof(FVector4f) * Wide * Tall));
+	for (int32 Line = 0; Line < Tall; ++Line) FMemory::Memcpy(Data + Line * Wide, &Lines[(First * 2 + Line) * SkinWide], sizeof(FVector4f) * Wide);
+	Tex->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, First * 2, 0, 0, Wide, Tall), Wide * sizeof(FVector4f), sizeof(FVector4f), reinterpret_cast<uint8*>(Data),
+		[](uint8* Bytes, const FUpdateTextureRegion2D* Area) { FMemory::Free(Bytes); delete Area; });
+}
