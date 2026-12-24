@@ -32,7 +32,7 @@ One unit is one metre, +Y north, up is +Z. The ground covers X -340…340 and Y 
 | **Ski jump** | 157, 246 | The biggest one. Drive up behind it, then down and off. The gate to the race stands on top |
 | **Hotel Igloo** | around 178, -30 | Ten round domes. Each is a kicker from every side |
 | **Rink** | -92, -22 | Flat ice, 70 × 50 m |
-| **Snow cannon** | -186, -14 | Drive under it from any side. It shoots you 417 m across the whole valley, 75 m high, to 222, -99 |
+| **Snow cannon** | -186, -14 | Drive under it from any side. It shoots you 266 m over the tank, 63 m high, onto the Red run at 75, 36. From there you roll out up the road. It used to land you at 222, -99, but in the game that threw every car out of the valley |
 | **Two chairlifts** | -119, 215 and 15, -238 | From the rim down to about 74 m from the tank. Jumps stand under both |
 | **17 kickers, two fields of moguls** | all over | For every direction |
 | **Snowman** | -60, 262 | 40 m high, outside the bank, so nobody runs into it |

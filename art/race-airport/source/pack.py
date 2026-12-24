@@ -8,7 +8,7 @@ from scipy.spatial import cKDTree
 import route as R
 w=roam.load('work/collision-game.npz');A=roam.args(w);Q=np.zeros((0,4));WHY=['time','sea','STOPPED','edge','arrived']
 S=np.arange(-30,R.L+60,1.);tree=cKDTree(np.c_[R.line(S)[0],R.line(S)[1]])
-SPEEDS=(15.3,17.2,21.,26.4,27.5,29.)                                    # 55, 62, 76, 95, 99 and 104 km/h
+SPEEDS=(10.,11.,15.3,17.2,21.,26.4,27.5,29.)                                    # 36, 40, 55, 62, 76, 95, 99 and 104 km/h
 def xy(a,u):x,y,t=R.line(a);return np.c_[x+np.sin(t)*u,y-np.cos(t)*u]
 def go(p,v,limit):
  t=np.full((int(limit*60),4),np.nan);r=roam.drive(*A,p[0,0],p[0,1],atan2(p[1,1]-p[0,1],p[1,0]-p[0,0]),v,limit,t,p[1:].copy(),13.,-1.,above=float(p0z(p[0])));return r
@@ -30,7 +30,7 @@ def tally(rs):
 def job(j):
  kind,v=j[:2];g=np.random.default_rng(int(v*10)+len(kind));kmh=round(v*3.6)
  if kind=='lap':
-  rs=[go(main(g,g.uniform(-7,7),g.uniform(-7,7),g.uniform(0,4),g.uniform(0,6),[(g.uniform(60,R.L-60),g.choice([-1,1])*g.uniform(5,11)) for _ in range(5)]),v,240.) for _ in range(100)]
+  rs=[go(main(g,g.uniform(-7,7),g.uniform(-7,7),g.uniform(0,4),g.uniform(0,6),[(g.uniform(60,R.L-60),g.choice([-1,1])*g.uniform(5,11)) for _ in range(5)]),v,max(240.,2700/v)) for _ in range(100)]
   d=sum(r[1] for r in rs);return dict(test='full laps with shoves',kmh=kmh,arrived=sum(r[0]==4 for r in rs),of=100,seconds=round(float(np.median([r[8]/60 for r in rs if r[0]==4] or [0])),1),air_percent=round(100*sum(r[2] for r in rs)/(d/v)),metres_between_jumps=round(d/max(1,sum(r[9] for r in rs))),stopped=tally(rs))
  if kind=='cut':
   i=j[2];rs=[go(cut(i,g.uniform(-4,4),g.uniform(0,3.5),g.uniform(0,6)),v,40.) for _ in range(60)];return dict(test=R.cut_names[i],kmh=kmh,arrived=sum(r[0]==4 for r in rs),of=60,seconds=round(float(np.median([r[8]/60 for r in rs])),1),stopped=tally(rs))
@@ -38,7 +38,7 @@ def job(j):
   i=j[2];p,*_,gap=R.jumps[i];o=[];bad=[]
   for u in np.linspace(-13,13,9):
    for q in (-14,-7,0,7,14):
-    x,y,t=R.line(p-34.);r=roam.drive(*A,float(x+sin(t)*u),float(y-cos(t)*u),float(t+radians(q)),v,4.2,Q,above=float(R.grade(p-34.)));s=S[tree.query((r[4],r[5]))[1]];o.append((r[0] not in(1,2) and s>p+gap,r[7]))
+    x,y,t=R.line(p-34.);r=roam.drive(*A,float(x+sin(t)*u),float(y-cos(t)*u),float(t+radians(q)),v,max(4.2,70/v),Q,above=float(R.grade(p-34.)));s=S[tree.query((r[4],r[5]))[1]];o.append((r[0] not in(1,2) and s>p+gap,r[7]))
     if not o[-1][0]:bad.append(r)
   return dict(test='jump %d, %d m gap'%(i+1,gap),kmh=kmh,arrived=sum(k[0] for k in o),of=45,flight_m=round(float(np.median([k[1] for k in o]))),stopped=tally(bad))
  if kind=='crest':

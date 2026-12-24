@@ -93,13 +93,13 @@ def fit(a, b, r0, most):
 for x, y in igloos: q = fit(x, y, IGLOO[0], .12); Z += np.where(pinned, 0, IGLOO[1] * np.clip(1 - (q / IGLOO[0]) ** 2, 0, 1) ** 1.25)
 for x, y in kickers: q = fit(x, y, KICKER[0], .16); Z += np.where(pinned, 0, np.interp(q, *prof) * (q < 12))
 # ---- Even ground under what stands upright, and where things land
-x, y, t = race_out; level(x, y, t, 10, 30, None, 12); x, y, t = race_in; level(x, y, t, 14, 20, None, 20); level(*cannon, 0, 14, 14); level(*catch, 0, 18, 18, None, 16)
+x, y, t = race_out; level(x, y, t, 10, 30, None, 12); x, y, t = race_in; level(x, y, t, 14, 20, None, 20); level(*cannon, 0, 14, 14); level(*lost_ski, 0, 18, 18, None, 16)
 stations = []
 for q in roads: t = degrees(atan2(q[1][1] - q[0][1], q[1][0] - q[0][0])); x, y = q[0][0] - 9 * cos(radians(t)), q[0][1] - 9 * sin(radians(t)); stations.append((x, y, t)); level(x, y, t, STATION[1] + 4, STATION[0] + 6, None, 12)
 for e, h in zip(regions, levels): Z[e <= 1.45] = h
 # ---- Everything a car can reach is drivable, the rule for all maps
 walls = np.zeros(Z.shape, bool); fixed = pinned.copy()
-for a_, b_ in (cannon, catch): fixed |= np.hypot(X - a_, Y - b_) < 7
+for a_, b_ in (cannon, lost_ski): fixed |= np.hypot(X - a_, Y - b_) < 7
 Z, moved = drivable.make(Z, X[0], Y[:, 0], fixed, walls, steep=.62, deep=-99.)
 
 # ---- Chairlifts: a mast every 85 m or less, never on a road, the ring or a slope
@@ -127,7 +127,7 @@ def flight(k, v, l):
 
 air = polar(57.5, slopes[2][2] - 24)
 loot = [on('Room 3', *igloos[2]), on('Room 7', *igloos[7]), on('Room 9', *igloos[8]), on('Penalty spot', rink[0], rink[1]), ('Long jump', *air, flight(2, 68, 24) + .82), on('West lip', *polar(162.5, 231)), on('East lip', *polar(16.4, 247)),
-        on('South lip', *polar(-107, 215)), on('Moguls', 12, -178), on('Under the snowman', -46, 226), on('Lost ski', *catch), on('Far corner', -244, 108)]
+        on('South lip', *polar(-107, 215)), on('Moguls', 12, -178), on('Under the snowman', -46, 226), on('Lost ski', *lost_ski), on('Far corner', -244, 108)]
 plan = dict(extent=(X0, X1, Y0, Y1), names=names, roads=[xyz(q).tolist() for q in paths], ring=xyz(ring[::4]).tolist(), groups=[dict(name=q.name, kind=q.kind, x=q.x, y=q.y, deg=q.deg, corners=q.corners(), h=levels[i]) for i, q in enumerate(groups)], sites=sites,
             slopes=[dict(name=n, deg=deg, lip=lip, x=polar(deg, lip)[0], y=polar(deg, lip)[1], top=float(height(*polar(deg, lip))), snow=(a0, a1), foot=lip - foot, wide=SLOPE_W, line=xyz([polar(deg, k) for k in np.arange(lip, foot - .1, -2.)]).tolist()) for (n, deg, lip, h, a0, a1, foot) in slopes],
             igloos=[(*q, float(height(*q))) for q in igloos], kickers=[(*q, float(height(*q))) for q in kickers], rink=rink, ropes=ropes, stations=[(*q, float(height(*q[:2]))) for q in stations], snowman=(*snowman, float(height(*snowman[:2]))),
