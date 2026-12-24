@@ -23,6 +23,8 @@ Ten of the 35 squares were more than 36 m from any road, about as far as a norma
 
 Checked: the ground is level under every square, road 2 got slightly steeper (13.4% instead of 12.1%), no other road did, a car still gets through everywhere, and surfers reach the tank from all 720 places round the edge. The new squares keep at least 10 m from the line where cars cut the bends.
 
+**How it plays,** medium, new car, good setup, on `after` 5704d066 with the balance thread's newest tables: 32 of 40 won in the simulator (80%, range 65 to 90), with the old squares 17 of 24 (71%, range 51 to 85). In the real Unreal the robot won 2 of 4 rounds, and the new level loads and runs without a crash.
+
 ## Put it in
 
 1. **First** `after`, then PR 165. It merges without conflicts.
