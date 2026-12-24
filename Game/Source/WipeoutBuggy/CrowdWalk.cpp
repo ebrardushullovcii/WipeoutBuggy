@@ -243,6 +243,22 @@ FVector2f ACrowd::AroundTowers(const FSurfer& S, const FVector2f& Way) const
 	return Way;
 }
 
+FVector2f ACrowd::Farther(const FSurfer& S, float Far) const
+{
+	FVector2f P = S.Flat();
+	int32 Gate = S.Gate;
+	while (Far > 1.f)
+	{
+		FVector2f Way = Grid.Way(Gate, P);
+		if (Way.IsNearlyZero() && Gate >= 0) { Gate = INDEX_NONE; Way = Grid.Way(INDEX_NONE, P); }
+		if (Way.IsNearlyZero()) Way = (Map->Tank - P).GetSafeNormal();
+		const float Go = FMath::Min(Far, 200.f);
+		P += Way * Go;
+		Far -= Go;
+	}
+	return P;
+}
+
 FVector2f ACrowd::Heading(FSurfer& S, float Dt)
 {
 	const FVector2f At = S.Flat();

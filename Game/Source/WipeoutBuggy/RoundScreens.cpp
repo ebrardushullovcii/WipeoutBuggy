@@ -14,6 +14,7 @@
 #include "Items.h"
 #include "LootField.h"
 #include "LootScreen.h"
+#include "MapActors.h"
 #include "MaxAct.h"
 #include "Misc/PackageName.h"
 #include "Misc/ScopeExit.h"
@@ -54,10 +55,10 @@ namespace
 	FIntPoint SquareOf(const FSurfer& S) { return FIntPoint(FMath::FloorToInt(S.Pos.X / 4000.), FMath::FloorToInt(S.Pos.Y / 4000.)); }
 	/** The small map of a level: its picture, which spot is in its middle in meters, north up, and how many pixels a meter gets. Game/Tools/make_minimaps.py draws the pictures and prints these numbers. */
 	struct FMiniMap { const TCHAR* Picture; float X, Y, Scale; };
-	FMiniMap MiniMapOf(FName Map)
+	FMiniMap MiniMapOf(FName Map, bool bLake = false)
 	{
 		if (Map == "Redwater") return { TEXT("minimap-redwater"), -2.5f, 32.5f, .6011f };
-		if (Map == "Dam") return { TEXT("minimap-dam"), -11.3f, 96.5f, .6218f };
+		if (Map == "Dam") return { bLake ? TEXT("minimap-dam-lake") : TEXT("minimap-dam"), -11.3f, 96.5f, .6218f };
 		return { TEXT("minimap-base"), 1.3f, 111.f, .651f };
 	}
 	FMiniMap MiniNow = { TEXT("minimap-base"), 1.3f, 111.f, .651f };
@@ -386,7 +387,7 @@ void SRoundScreens::Minimap(const FPainter& P) const
 {
 	const FFrameCost::FScope Cost(FFrameCost::Minimap);
 	const FVector2f At(W - 380.f, 28);
-	MiniNow = MiniMapOf(Round->MapName());
+	MiniNow = MiniMapOf(Round->MapName(), Round->MapName() == "Dam" && ADriveMap::WaterAt(Round->GetWorld()) > 300.);
 	P.Piece(MiniNow.Picture, At, { 350, 291 });
 	const FRoadMap& M = Round->Map();
 	const int32 Open = Round->RoadsOpen();

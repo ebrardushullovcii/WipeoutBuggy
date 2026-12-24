@@ -249,7 +249,7 @@ public:
 	void Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 ByTower = INDEX_NONE, bool bForce = false);
 	void Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower = INDEX_NONE, bool bForce = false);
 	/** Whether a normal stop would work on it right now. */
-	bool CanStop(const FSurfer& S) const { return Now >= (S.Info->bBoss ? S.StaggerRest : S.StopRest); }
+	bool CanStop(const FSurfer& S) const { return Now >= (S.Info->bBoss ? FMath::Max(S.StaggerRest, S.StopUntil) : S.StopRest); }
 	void Chill(FSurfer& S, float Share, float Seconds, int32 ByTower = INDEX_NONE);
 	void KnockDown(FSurfer& S, const FVector& Speed);
 	/** Somebody has them: a bubble, a tornado, a dog. The holder sets Pos and Yaw until then. False when they can't be held right now. */
@@ -279,6 +279,8 @@ public:
 	float LeftToTank(const FSurfer& S) const;
 	/** Walks over the open ground instead of along a road. Along doesn't change for these, so never put them somewhere by it. */
 	bool IsOffRoad(const FSurfer& S) const { return OnTheWay(S) == ESurferMood::Roam; }
+	/** Where somebody who walks freely will be after so many centimetres, around houses and cliffs. For whoever aims ahead. */
+	FVector2f Farther(const FSurfer& S, float Far) const;
 	/** On the own feet to the tank, on whichever way, and nothing else in mind. */
 	static bool IsWalking(const FSurfer& S) { return S.Mood == ESurferMood::Walk || S.Mood == ESurferMood::GoHome || S.Mood == ESurferMood::Roam; }
 	/** Lets them go on from wherever they are: over the open ground, or back to the closest bit of their road within so many metres. */

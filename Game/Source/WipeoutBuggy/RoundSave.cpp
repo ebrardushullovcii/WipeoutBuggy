@@ -51,7 +51,8 @@ namespace RoundFile
 		double V = 0.0;
 		return O && O->TryGetNumberField(Field, V) && FMath::IsFinite(V) ? FMath::Clamp(V, Least, Most) : Or;
 	}
-	static int32 Whole(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, int32 Most = 100000000, int32 Least = 0) { return FMath::RoundToInt32(Num(O, Field, Least, Most)); }
+	// RoundToInt64 avoids x64 SSE RoundToInt32's 2*x overflow for seeds with |x| >= 2^30.
+	static int32 Whole(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, int32 Most = 100000000, int32 Least = 0, int32 Or = 0) { return (int32)FMath::RoundToInt64(Num(O, Field, Least, Most, Or)); }
 	static bool Yes(const TSharedPtr<FJsonObject>& O, const TCHAR* Field) { bool b = false; return O && O->TryGetBoolField(Field, b) && b; }
 	static FString Text(const TSharedPtr<FJsonObject>& O, const TCHAR* Field) { FString S; return O && O->TryGetStringField(Field, S) && S.Len() < NAME_SIZE ? S : FString(); }
 	static FName Word(const TSharedPtr<FJsonObject>& O, const TCHAR* Field) { const FString S = Text(O, Field); return S.IsEmpty() ? NAME_None : FName(*S); }
@@ -386,8 +387,8 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	const FGameData& D = FGameData::Get(); // not earlier: a restart reads the tables again
 	const double Now = R.Surfers->Clock();
 
-	R.RoundSeed = Whole(O, TEXT("seed"), MAX_int32, MIN_int32);
-	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32));
+	R.RoundSeed = Whole(O, TEXT("seed"), MAX_int32, MIN_int32, R.RoundSeed);
+	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32, R.RoundSeed)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32, R.RoundSeed * 13 + 5));
 	if (TArray<FName> Kinds = Names(O, TEXT("kinds")); Kinds.Num()) { Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; }); if (Kinds.Num()) R.Kinds = Kinds; }
 
 	// ---- the driver, and Kevin's driver of the day
@@ -626,7 +627,9 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 	double Now = R.Surfers->Clock();
 	if (Yes(M, TEXT("fights")))
 	{
+		const int32 DiceWas = R.Dice.GetCurrentSeed(), LootDiceWas = R.Chests->Dice.GetCurrentSeed();
 		R.StartWave();
+		R.Dice.Initialize(DiceWas); R.Chests->Dice.Initialize(LootDiceWas);
 		const double Since = Num(M, TEXT("seconds"), 0.0, 10000.0);
 		R.WaveClock = R.News.WaveStarted = Now - Since;
 		if (Has(M, TEXT("queue")))
