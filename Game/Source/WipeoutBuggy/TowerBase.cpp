@@ -118,6 +118,7 @@ UStaticMeshComponent* FTowerBase::Make(ATowerActor& Tower, const FTransform& Foo
 	B->SetCollisionResponseToAllChannels(ECR_Ignore);
 	B->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
 	B->SetMobility(EComponentMobility::Movable);
+	if (Tower.Index != INDEX_NONE) B->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Static;
 	// It doesn't squash and stretch with the tower.
 	B->SetUsingAbsoluteLocation(true); B->SetUsingAbsoluteRotation(true); B->SetUsingAbsoluteScale(true);
 	B->SetupAttachment(Tower.GetRootComponent());
