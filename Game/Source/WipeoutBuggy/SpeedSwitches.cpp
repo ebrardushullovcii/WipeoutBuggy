@@ -11,6 +11,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "PuffField.h"
+#include "SignKit.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "TunePanel.h"
@@ -92,6 +93,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	};
 
 	Own("Rebuild", TEXT("Surfers, props and splashes on the graphics card"), { { TEXT("Moved in place"), 0.f }, { TEXT("Rebuilt every frame, as before"), 1.f } }, [](float V) { FInstancePool::bRebuild = V > 0.f; });
+	Own("HudBatch", TEXT("HUD signs and minimap batching"), { { TEXT("Batched"), 1.f }, { TEXT("One layer per piece, as before"), 0.f } }, [](float V) { Sign::bBatch = V > 0.f; });
 	Own("CrowdShadows", TEXT("Surfers cast shadows"), { { TEXT("Up to 60 m"), 3.f }, { TEXT("Up to 30 m"), 2.f }, { TEXT("Up to 12 m"), 1.f }, { TEXT("Never"), 0.f } }, [](float V) { CrowdShadows = FMath::RoundToInt(V); bLook = true; });
 	Own("CrowdNear", TEXT("Surfers get simpler from"), { { TEXT("12, 30 and 60 m"), 1.f }, { TEXT("9, 22 and 45 m"), 0.75f }, { TEXT("6, 15 and 30 m"), 0.5f } }, [](float V) { CrowdNear = V; });
 	Own("MergedNear", TEXT("Merged towers get simpler from"), { { TEXT("50 and 115 m"), 1.f }, { TEXT("25 and 58 m"), 0.5f } }, [](float V) { MergedNear = V; });

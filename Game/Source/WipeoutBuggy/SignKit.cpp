@@ -109,8 +109,18 @@ namespace Sign
 	void FPainter::Fill(FVector2f At, FVector2f Size, const FLinearColor& Color, float Round) const
 	{
 		if (Size.X <= 0.f || Size.Y <= 0.f) return;
+		++Layer;
+		FillSame(At, Size, Color, Round);
+	}
+
+	void FPainter::FillSame(FVector2f At, FVector2f Size, const FLinearColor& Color, float Round) const
+	{
+		if (Size.X <= 0.f || Size.Y <= 0.f) return;
 		FLinearColor C = Color; C.A *= Fade;
-		FSlateDrawElement::MakeBox(Out, ++Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), Rounded(FMath::Min(Round, FMath::Min(Size.X, Size.Y) * .5f), 0.f, Ink), ESlateDrawEffect::None, C);
+		const FSlateBrush* Brush = (bBatch && Round <= 0.f)
+			? FCoreStyle::Get().GetBrush("WhiteBrush")
+			: Rounded(FMath::Min(Round, FMath::Min(Size.X, Size.Y) * .5f), 0.f, Ink);
+		FSlateDrawElement::MakeBox(Out, Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), Brush, ESlateDrawEffect::None, C);
 	}
 
 	void FPainter::Outlined(FVector2f At, FVector2f Size, const FLinearColor& Color, float Round, float L, const FLinearColor& LineColor) const
@@ -188,6 +198,14 @@ namespace Sign
 	float FPainter::Text(const FString& S, FVector2f At, EFont Face, float Px, const FLinearColor& Color, EAlign Align, float Outline, float ShadowDown) const
 	{
 		if (S.IsEmpty() || Px < 1.f) return 0.f;
+		if (ShadowDown > 0.f) ++Layer;
+		++Layer;
+		return TextSame(S, At, Face, Px, Color, Align, Outline, ShadowDown);
+	}
+
+	float FPainter::TextSame(const FString& S, FVector2f At, EFont Face, float Px, const FLinearColor& Color, EAlign Align, float Outline, float ShadowDown) const
+	{
+		if (S.IsEmpty() || Px < 1.f) return 0.f;
 		FSlateFontInfo F = Font(Face, Px, Outline);
 		const FVector2f Size = Measure(S, F);
 		if (Align == EAlign::Center) At.X -= Size.X * .5f; else if (Align == EAlign::Right) At.X -= Size.X;
@@ -196,9 +214,9 @@ namespace Sign
 		if (ShadowDown > 0.f)
 		{
 			FLinearColor Dark = Ink; Dark.A = C.A;
-			FSlateDrawElement::MakeText(Out, ++Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At + FVector2f(0, ShadowDown))), S, F, ESlateDrawEffect::None, Dark);
+			FSlateDrawElement::MakeText(Out, Layer - 1, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At + FVector2f(0, ShadowDown))), S, F, ESlateDrawEffect::None, Dark);
 		}
-		FSlateDrawElement::MakeText(Out, ++Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), S, F, ESlateDrawEffect::None, C);
+		FSlateDrawElement::MakeText(Out, Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), S, F, ESlateDrawEffect::None, C);
 		return Size.X;
 	}
 
@@ -274,8 +292,15 @@ namespace Sign
 	void FPainter::Line(TConstArrayView<FVector2f> Points, const FLinearColor& Color, float Thick) const
 	{
 		if (Points.Num() < 2) return;
+		++Layer;
+		LineSame(Points, Color, Thick);
+	}
+
+	void FPainter::LineSame(TConstArrayView<FVector2f> Points, const FLinearColor& Color, float Thick) const
+	{
+		if (Points.Num() < 2) return;
 		FLinearColor C = Color; C.A *= Fade;
-		FSlateDrawElement::MakeLines(Out, ++Layer, Geo.ToPaintGeometry(), TArray<FVector2f>(Points), ESlateDrawEffect::None, C, true, Thick);
+		FSlateDrawElement::MakeLines(Out, Layer, Geo.ToPaintGeometry(), TArray<FVector2f>(Points), ESlateDrawEffect::None, C, true, Thick);
 	}
 
 	void FPainter::Shape(TConstArrayView<FVector2f> Corners, const FLinearColor& Color) const
@@ -336,6 +361,69 @@ namespace Sign
 	{
 		if (L > 0.f) Fill(Center - FVector2f(R + L, R + L), FVector2f(R + L, R + L) * 2.f, LineColor, R + L);
 		Fill(Center - FVector2f(R, R), FVector2f(R, R) * 2.f, Color, R);
+	}
+
+	void FPainter::Discs(TConstArrayView<FVector3f> Circles, const FLinearColor& Color, float L, const FLinearColor& LineColor, int32 Sides) const
+	{
+		if (Circles.IsEmpty()) return;
+		if (!bBatch)
+		{
+			for (const FVector3f& D : Circles) Circle({ D.X, D.Y }, D.Z, Color, L, LineColor);
+			return;
+		}
+		Sides = FMath::Clamp(Sides, 8, 32);
+		const FSlateResourceHandle White = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush("WhiteBrush"));
+		const FSlateRenderTransform& T = Geo.GetAccumulatedRenderTransform();
+		const int32 Passes = L > 0.f ? 2 : 1;
+		TArray<FSlateVertex> V; TArray<SlateIndex> I;
+		V.Reserve(Circles.Num() * Passes * (Sides + 1));
+		I.Reserve(Circles.Num() * Passes * Sides * 3);
+		TArray<FVector2f, TInlineAllocator<32>> Unit;
+		Unit.SetNumUninitialized(Sides);
+		const float Step = 2.f * PI / Sides;
+		for (int32 k = 0; k < Sides; ++k) Unit[k] = FVector2f(FMath::Cos(k * Step), FMath::Sin(k * Step));
+		const auto Emit = [&](float Extra, const FLinearColor& Col)
+		{
+			const FColor A = Col.CopyWithNewOpacity(Col.A * Fade).ToFColor(true);
+			for (const FVector3f& D : Circles)
+			{
+				const float R = D.Z + Extra;
+				if (R <= 0.f) continue;
+				const FVector2f C(D.X, D.Y);
+				const SlateIndex Base = (SlateIndex)V.Num();
+				V.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, C, FVector2f(.5f, .5f), A));
+				for (int32 k = 0; k < Sides; ++k) V.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, C + Unit[k] * R, FVector2f(.5f, .5f), A));
+				for (int32 k = 0; k < Sides; ++k) I.Append({ Base, (SlateIndex)(Base + 1 + k), (SlateIndex)(Base + 1 + (k + 1) % Sides) });
+			}
+		};
+		if (L > 0.f) Emit(L, LineColor);
+		Emit(0.f, Color);
+		if (I.Num()) FSlateDrawElement::MakeCustomVerts(Out, ++Layer, White, V, I, nullptr, 0, 0);
+	}
+
+	void FPainter::EdgeGlow(FVector2f Size, float Depth, const FLinearColor& Color) const
+	{
+		if (Size.X <= 0.f || Size.Y <= 0.f || Depth <= 0.f) return;
+		const FSlateResourceHandle White = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush("WhiteBrush"));
+		const FSlateRenderTransform& T = Geo.GetAccumulatedRenderTransform();
+		const float OuterA = FMath::Clamp(1.f - FMath::Pow(1.f - FMath::Clamp(Color.A * 0.5f, 0.f, 0.9f), 3.6f), 0.f, 0.92f) * Fade;
+		const FColor OutC = Color.CopyWithNewOpacity(OuterA).ToFColor(true);
+		const FColor InC = Color.CopyWithNewOpacity(0.f).ToFColor(true);
+		const float D = FMath::Min3(Depth, Size.X * .5f, Size.Y * .5f);
+		const FVector2f P[8] = {
+			{ 0.f, 0.f }, { Size.X, 0.f }, { Size.X, Size.Y }, { 0.f, Size.Y },
+			{ D, D }, { Size.X - D, D }, { Size.X - D, Size.Y - D }, { D, Size.Y - D }
+		};
+		TArray<FSlateVertex> V; V.Reserve(8);
+		for (int32 i = 0; i < 8; ++i) V.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, P[i], FVector2f(.5f, .5f), i < 4 ? OutC : InC));
+		static const SlateIndex Idx[] = {
+			0, 1, 5,  0, 5, 4,
+			1, 2, 6,  1, 6, 5,
+			2, 3, 7,  2, 7, 6,
+			3, 0, 4,  3, 4, 7
+		};
+		TArray<SlateIndex> I(Idx, UE_ARRAY_COUNT(Idx));
+		FSlateDrawElement::MakeCustomVerts(Out, ++Layer, White, V, I, nullptr, 0, 0);
 	}
 
 	// ---------------------------------------------------------------- the duck

@@ -44,6 +44,9 @@ namespace Sign
 
 	struct FKeyName { const TCHAR* Key; const TCHAR* Pad; };
 
+	/** Enables Slate draw-call batching for HUD elements (toggleable in F1 "What costs speed"). */
+	inline bool bBatch = true;
+
 	/** Paints in design pixels: 1920 × 1080, scaled for the window by whoever makes it. */
 	class FPainter
 	{
@@ -54,6 +57,7 @@ namespace Sign
 		FPainter Faded(float Alpha) const { FPainter P = *this; P.Fade *= Alpha; return P; }
 
 		void Fill(FVector2f At, FVector2f Size, const FLinearColor& Color, float Round = 0.f) const;
+		void FillSame(FVector2f At, FVector2f Size, const FLinearColor& Color, float Round = 0.f) const;
 		/** A solid shape with an ink outline around it. */
 		void Outlined(FVector2f At, FVector2f Size, const FLinearColor& Color, float Round, float Line = 4.f, const FLinearColor& LineColor = Ink) const;
 		void Plate(EPlate Kind, FVector2f At, FVector2f Size) const;
@@ -65,6 +69,7 @@ namespace Sign
 		/** Fits inside the box, standing on its bottom edge. */
 		void Standing(const FString& Name, FVector2f At, FVector2f Box, const FLinearColor& Tint = FLinearColor::White) const;
 		float Text(const FString& S, FVector2f At, EFont Face, float Px, const FLinearColor& Color = Cream, EAlign Align = EAlign::Left, float Outline = 0.f, float ShadowDown = 0.f) const;
+		float TextSame(const FString& S, FVector2f At, EFont Face, float Px, const FLinearColor& Color = Cream, EAlign Align = EAlign::Left, float Outline = 0.f, float ShadowDown = 0.f) const;
 		/** Breaks lines at spaces. Returns the height used. */
 		float Wrapped(const FString& S, FVector2f At, float Width, EFont Face, float Px, const FLinearColor& Color = Cream, float LineHeight = 1.18f, EAlign Align = EAlign::Left) const;
 		/** Key cap or gamepad button. Returns its width. */
@@ -74,6 +79,7 @@ namespace Sign
 		void Hazard(FVector2f At, FVector2f Size) const;
 		void Rope(float X, float Bottom) const;
 		void Line(TConstArrayView<FVector2f> Points, const FLinearColor& Color, float Thick) const;
+		void LineSame(TConstArrayView<FVector2f> Points, const FLinearColor& Color, float Thick) const;
 		/** Rays of light around a point: this many wedges, each half as wide as its share. Fades out towards the rim when Rim is 0. */
 		/** A five-pointed star with an outline. */
 		/** A filled shape without dents, by its corners. */
@@ -81,6 +87,10 @@ namespace Sign
 		void Star(FVector2f Center, float Radius, const FLinearColor& Color, float Degrees = 0.f) const;
 		void Fan(FVector2f Center, float Radius, int32 Wedges, float Degrees, const FLinearColor& Color, float Rim = 1.f) const;
 		void Circle(FVector2f Center, float Radius, const FLinearColor& Color, float Line = 0.f, const FLinearColor& LineColor = Cream) const;
+		/** Draws many filled circles (x, y, radius) with optional outline in a single Slate draw call. */
+		void Discs(TConstArrayView<FVector3f> Circles, const FLinearColor& Color, float Line = 0.f, const FLinearColor& LineColor = Cream, int32 Sides = 18) const;
+		/** Soft vignette frame around the screen edges in a single Slate draw call. */
+		void EdgeGlow(FVector2f Size, float Depth, const FLinearColor& Color) const;
 
 		FSlateWindowElementList& Out;
 		FGeometry Geo;
