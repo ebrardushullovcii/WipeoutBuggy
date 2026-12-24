@@ -51,7 +51,12 @@ namespace
 	const FCarView Views[] = {
 		{ "Buggy", TEXT("buggy-side"), nullptr, { { 640, 600 }, { 1396, 590 }, { 612, 742 }, { 1395, 790 } }, { { 546, 300 }, { 1408, 300 }, { 532, 700 }, { 1432, 700 } } },
 		{ "Motorcycle", TEXT("side-motorcycle"), TEXT("photo-motorcycle"), { { 520, 345 }, { 1175, 595 }, { 745, 527 }, { 1395, 790 } }, { { 486, 300 }, { 1390, 300 }, { 560, 700 }, { 1432, 700 } } },
-		{ "MonsterTruck", TEXT("side-monster-truck"), TEXT("photo-monster-truck"), { { 560, 392 }, { 1290, 240 }, { 640, 570 }, { 1378, 753 } }, { { 510, 300 }, { 1390, 300 }, { 520, 700 }, { 1432, 700 } } } };
+		{ "MonsterTruck", TEXT("side-monster-truck"), TEXT("photo-monster-truck"), { { 560, 392 }, { 1290, 240 }, { 640, 570 }, { 1378, 753 } }, { { 510, 300 }, { 1390, 300 }, { 520, 700 }, { 1432, 700 } } },
+		{ "Lawnmower", TEXT("side-lawnmower"), TEXT("photo-lawnmower"), { { 732, 372 }, { 1344, 569 }, { 720, 732 }, { 1392, 800 } }, { { 520, 300 }, { 1390, 300 }, { 540, 700 }, { 1432, 700 } } },
+		{ "BumperCar", TEXT("side-bumper-car"), TEXT("photo-bumper-car"), { { 576, 732 }, { 1200, 672 }, { 684, 919 }, { 1212, 919 } }, { { 500, 300 }, { 1390, 300 }, { 510, 700 }, { 1410, 740 } } },
+		{ "SwanBoat", TEXT("side-swan-boat"), TEXT("photo-swan-boat"), { { 580, 560 }, { 981, 628 }, { 395, 872 }, { 1165, 905 } }, { { 500, 300 }, { 1380, 300 }, { 490, 700 }, { 1420, 700 } } },
+		{ "Dragster", TEXT("side-dragster"), TEXT("photo-dragster"), { { 804, 456 }, { 890, 570 }, { 561, 825 }, { 1500, 885 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
+		{ "StretchLimo", TEXT("side-stretch-limo"), TEXT("photo-stretch-limo"), { { 705, 636 }, { 1410, 705 }, { 570, 840 }, { 1386, 830 } }, { { 520, 300 }, { 1400, 300 }, { 500, 700 }, { 1432, 700 } } } };
 	const FCarView& ViewOf(FName Car) { for (const FCarView& V : Views) if (V.Name == Car) return V; return Views[0]; }
 
 	struct FTowerFace { FName Name; const TCHAR* Title; const TCHAR* Picture; const TCHAR* Role; };
@@ -408,7 +413,7 @@ void SMenuScreens::Ride(FPainter& P)
 		if (i == 0) P.Image(K.Icon, C + FVector2f(6, 10), { 104, 89 }); else P.Image(K.Icon, C + FVector2f(11, 8), { 94, 94 }, bUse || bSale ? FLinearColor::White : Shadow);
 		if (bSale) { const FString Cost = Number(UProfile::PriceOf(K.Name)); const float CW = Measure(Cost, Font(EFont::Black, 22)).X + 44; P.Outlined(C + FVector2f(58 - CW * .5f, 84), { CW, 32 }, Me().Points() >= UProfile::PriceOf(K.Name) ? Mustard : Hex(0x46586A), 10, 3, Ink); Bolt(P, C + FVector2f(58 - CW * .5f + 8, 88), 24); P.Text(Cost, C + FVector2f(58 - CW * .5f + 35, 85), EFont::Black, 22, Me().Points() >= UProfile::PriceOf(K.Name) ? Ink : Cream); }
 		else if (!bUse) Lock(P, C + FVector2f(100, 94), 42);
-		Add(Id, C, Size, [this, i, bUse, bMine, bSale] { if (bSale) { BuyCar(i); return; } if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Car = Cars[i].Name; Sound(TEXT("pick_car"), 5, i % 5 + 1); }, true);
+		Add(Id, C, Size, [this, i, bUse, bMine, bSale] { if (bSale) { BuyCar(i); return; } if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Car = Cars[i].Name; Sound(TEXT("pick_car"), 10, i % 10 + 1); }, true);
 	}
 	Button(P, "Go", EPlate::Mustard, { B.X, H - 126 }, { 674, 96 }, TEXT("Next"), 42, [this] { Next(); }, &KeyNext);
 
@@ -522,7 +527,7 @@ void SMenuScreens::BuyCar(int32 Which)
 		if (!Me().BuyCar(Cars[Which].Name)) { Shake("Info"); return; }
 		Pick.Car = Cars[Which].Name; ShownCar = Which; bCarInfo = true;
 		Me().Choose(Pick);
-		Sound(TEXT("unlock_new")); Sound(TEXT("pick_car"), 5, Which % 5 + 1);
+		Sound(TEXT("unlock_new")); Sound(TEXT("pick_car"), 10, Which % 10 + 1);
 		for (const float X : { .25f, .5f, .75f }) Confetti({ W * X, H * .35f }, 40);
 	};
 	Ask(MoveTemp(Q));

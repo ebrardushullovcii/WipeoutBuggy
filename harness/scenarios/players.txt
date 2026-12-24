@@ -1,0 +1,17 @@
+# Can you win by only running everyone over? The same eight waves with very different players.
+name: Six kinds of players
+waves: 1-8
+rounds: 40
+
+[only rams]
+player: rammer
+[only drives and fights]
+player: driver
+[only builds]
+player: builder
+[a bit of everything]
+player: mixed
+[beginner]
+player: beginner
+[expert]
+player: expert

@@ -34,9 +34,9 @@
     ],
     "from_lip_m": [
       -1,
-      26.0
+      20.0
     ],
-    "below_world_z_m": 21.7
+    "below_world_z_m": 23.2
   },
   {
     "marker": "Jump 2 • catch volume 1",
@@ -47,9 +47,9 @@
     ],
     "from_lip_m": [
       -1,
-      26.0
+      20.0
     ],
-    "below_world_z_m": 21.7
+    "below_world_z_m": 23.2
   },
   {
     "marker": "Jump 3 • catch volume -1",
@@ -86,9 +86,9 @@
     ],
     "from_lip_m": [
       -1,
-      28.0
+      22.0
     ],
-    "below_world_z_m": 45.14
+    "below_world_z_m": 46.7
   },
   {
     "marker": "Jump 4 • catch volume 1",
@@ -99,9 +99,9 @@
     ],
     "from_lip_m": [
       -1,
-      28.0
+      22.0
     ],
-    "below_world_z_m": 45.14
+    "below_world_z_m": 46.7
   },
   {
     "marker": "Pool Roofs • catch 0.-1",

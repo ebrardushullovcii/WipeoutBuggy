@@ -237,7 +237,7 @@ private:
 	struct FStunt { UStaticMeshComponent* Mesh; FVector From, To; float Time, Flight; int32 Flips; };
 	struct FKick { int32 Id = INDEX_NONE; bool bGold = false; FVector To = FVector::ZeroVector; };
 
-	FSurfer* Find(int32 Id) const { return C->Surfers.FindByPredicate([Id](const FSurfer& S) { return S.Id == Id && !S.bDead; }); }
+	FSurfer* Find(int32 Id) const { return C->Find(Id); }
 
 	// ---- the jump
 
@@ -441,10 +441,9 @@ private:
 			const float Was = W.At;
 			W.At = W.From - W.Length * FMath::Min(W.Time / W.Flight, 1.f);
 			const FRoad& Road = R.Map().Roads[W.Road];
-			for (int32 i = 0; i < C->Surfers.Num(); ++i)
+			C->OnRoad(W.Road, W.At, Was + 1.f, [&](FSurfer& S)
 			{
-				FSurfer& S = C->Surfers[i];
-				if (S.bDead || S.Info->bFlies || S.Road != W.Road || S.Along > Was + 1.f || S.Along < W.At || FMath::Abs(S.Off - W.Off) > W.Width * 0.5f + 60.f || W.Done.Contains(S.Id) || FVector2f::Distance(S.Flat(), Road.At(S.Along)) > 900.f) continue;
+				if (S.Info->bFlies || FMath::Abs(S.Off - W.Off) > W.Width * 0.5f + 60.f || W.Done.Contains(S.Id) || FVector2f::Distance(S.Flat(), Road.At(S.Along)) > 900.f) return;
 				W.Done.Add(S.Id);
 				const FVector2f F = -Road.Forward(S.Along), Side = FVector2f(-F.Y, F.X) * (S.Off >= W.Off ? 1.f : -1.f) * (FVector2f::DotProduct(FVector2f(-F.Y, F.X), Road.At(S.Along, 100.f) - Road.At(S.Along)) > 0.f ? 1.f : -1.f);
 				const FVector Fall(F.X * 380.f + Side.X * 340.f, F.Y * 380.f + Side.Y * 340.f, 470.f);
@@ -452,7 +451,7 @@ private:
 				C->Stop(S, 0.6f, false, T.Index);
 				C->Hurt(S, W.Damage, Me());
 				if (!S.bDead) { S.Kick = FVector::ZeroVector; if (Light(S)) C->KnockDown(S, Fall); }
-			}
+			});
 			const FVector2f P = Road.At(FMath::Max(W.At, 0.f), W.Off);
 			const FVector At(P.X, P.Y, C->Ground(P, 1500.f) + 110.f);
 			for (int32 k = 0; k < (W.bGold ? 4 : 1); ++k) R.Fx()->Puff(At + FMath::VRand() * (W.bGold ? 130. : 50.), W.bGold ? 95.f : 48.f, W.bGold ? Sun : Milk, 0.5f, W.bGold ? 1.f : 0.7f, W.bGold ? 1.3f : 0.2f, FVector(0, 0, 120));

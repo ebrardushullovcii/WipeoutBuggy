@@ -1,5 +1,6 @@
 // The crowd's page of the F1 menu: who leaves the roads, and how they walk.
 #include "Crowd.h"
+#include "GameData.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TunePanel.h"
@@ -15,9 +16,11 @@ namespace CrowdPage
 	static FTunePageMaker Page(TEXT("Crowd"), 42, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
+		P.Number(TEXT("Most surfers at once"), TEXT(""), "CrowdMost", 50, 50, 1500, 0, [] { return ACrowd::MostAtOnce(); }, [](double V) { ACrowd::MostHere = FMath::RoundToInt(V); }).Starts(FGameData::Get().Rule("MostEnemiesAlive"));
 		// These count for everybody who lands from now on.
 		P.Number(TEXT("Who leaves the road"), TEXT("%"), "CrowdFree", 5, 0, 100, 0, [] { return ACrowd::FreeShare * 100.0; }, [](double V) { ACrowd::FreeShare = V / 100.0; });
 		P.Switch(TEXT("Calmer first waves"), "CrowdCalm", [] { return ACrowd::bCalmStart; }, [](bool b) { ACrowd::bCalmStart = b; });
+		P.Switch(TEXT("Bosses throw a soft ground shadow"), "BossShadows", [] { return ACrowd::bBossShadows; }, [](bool b) { ACrowd::bBossShadows = b; }).Starts(1);
 		P.Number(TEXT("How far around they go"), TEXT("°"), "CrowdAround", 10, 30, 180, 0, [] { return ACrowd::Around; }, [](double V) { ACrowd::Around = V; }).Starts(180);
 		P.Number(TEXT("Longest detour"), TEXT("x"), "CrowdDetour", 0.1, 1, 2.5, 1, [] { return ACrowd::Detour; }, [](double V) { ACrowd::Detour = V; }).Starts(1.7);
 		P.Number(TEXT("Group size"), TEXT(""), "CrowdGroup", 1, 1, 20, 0, [] { return ACrowd::GroupSize; }, [](double V) { ACrowd::GroupSize = FMath::RoundToInt(V); }).Starts(8);

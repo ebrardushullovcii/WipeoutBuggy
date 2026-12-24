@@ -16,6 +16,7 @@ class FNuclearDucksAct : public FMergeAct
 	TArray<FDuck> Ducks;
 	TArray<FBoom> Booms;
 	TArray<FFoam> Foams;
+	TSet<int32> Waded;
 	/** What every boss has already lost in a chain, as a share of its full health. */
 	struct FLost { int32 Chain = 0, Boss = 0; float Share = 0; };
 	TArray<FLost> Lost;
@@ -30,7 +31,7 @@ class FNuclearDucksAct : public FMergeAct
 public:
 	virtual TArray<FName> Pieces() const override { return { "BathDuck", "BathDuck_Bubble", "FoamDuck", "Warning_Ring" }; }
 	virtual FPartClips Part() const override { return { TEXT("BathTub_Idle"), TEXT("BathTub_Fire"), 1.f }; }
-	virtual void Clear() override { FMergeAct::Clear(); Ducks.Reset(); Booms.Reset(); Foams.Reset(); Lost.Reset(); NextWade = 0; }
+	virtual void Clear() override { FMergeAct::Clear(); Ducks.Reset(); Booms.Reset(); Foams.Reset(); Waded.Reset(); Lost.Reset(); NextWade = 0; }
 
 	virtual bool Fire(const FShot& W) override
 	{
@@ -156,19 +157,21 @@ private:
 		{
 			NextWade = T + 0.2;
 			const FVector* Closest = nullptr;
+			double ClosestDistSq = 0.0;
+			const FVector CarPos = CarAt();
 			const float Slow = Effect(TEXT("FoamSlow"));
-			for (FSurfer& S : Crowd().Surfers)
-			{
-				if (S.bDead || Crowd().InAir(S)) continue;
+			Waded.Reset();
+			if (Radius >= 0.f)
 				for (int32 i = 0; i < Foams.Num(); ++i)
-				{
-					if (FVector::Dist(Foams[i].At, S.Pos) > Radius) continue;
-					Crowd().Chill(S, Slow, 0.35f);
-					if (!Closest || FVector::Dist(Foams[i].At, CarAt()) < FVector::Dist(*Closest, CarAt())) Closest = &Foams[i].At;
-					if (Foams[i].Go < 0.0 && T >= Foams[i].Born + Settles && IsHeavy(S)) Light(i);
-					break;
-				}
-			}
+					Crowd().Near(FVector2f(Foams[i].At.X, Foams[i].At.Y), Radius + 1.f, [&](FSurfer& S)
+					{
+						if (Crowd().InAir(S) || Waded.Contains(S.Id) || FVector::Dist(Foams[i].At, S.Pos) > Radius) return;
+						Waded.Add(S.Id);
+						Crowd().Chill(S, Slow, 0.35f);
+						const double DistSq = FVector::DistSquared(Foams[i].At, CarPos);
+						if (!Closest || DistSq < ClosestDistSq) { Closest = &Foams[i].At; ClosestDistSq = DistSq; }
+						if (Foams[i].Go < 0.0 && T >= Foams[i].Born + Settles && IsHeavy(S)) Light(i);
+					});
 			bWading = Closest != nullptr;
 			if (Closest) Wading = *Closest;
 		}

@@ -118,8 +118,8 @@ if ($Only -in 'all', 'round') {
   foreach ($e in @('CarHunter:Hunter', 'car-hunter'), @('KiteSurfer:Kite', 'kite-surfer'), @('CrowdCarrier:Carrier', 'crowd-carrier'), @('SmallSurfer:SmallA', 'small-surfer')) { $looks += "$($e[0])=$more\$($e[1]).glb+$more\$($e[1])-lod1.glb+$more\$($e[1])-lod2.glb" }
   foreach ($c in 'b', 'c') { $looks += "SmallSurfer:Small$($c.ToUpper())=$more\small-surfer.glb+$more\small-surfer-lod1.glb+$more\small-surfer-lod2.glb@$more\source\maps\small-surfer-color-$c.png" }
   # A boss has one look per damage step.
-  foreach ($b in 'surf-van', 'board-giant', 'kite-captain', 'shark-rider', 'surfer-king\surfer-king') {
-    $blend = Join-Path $Art "bosses\$b.blend"; $g = Join-Path $Art "bosses\$b.glb"
+  foreach ($b in 'surf-van', 'board-giant', 'kite-captain', 'shark-rider', 'surfer-king\surfer-king', 'lord-thermidor\lord-thermidor', 'big-brenda\big-brenda', 'excess-baggage\excess-baggage', 'cuckoo-klaus\cuckoo-klaus', 'planet-gouda\planet-gouda') {
+    $blend = Join-Path $Art "bosses\$b.blend"; if (-not (Test-Path $blend)) { continue }; $g = Join-Path $Art "bosses\$b.glb"
     if (-not (Test-Path $g) -or (Get-Item $g).LastWriteTime -lt (Get-Item $blend).LastWriteTime) { Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', $blend, '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_boss.py')) "export-$(Split-Path $b -Leaf)") }
   }
   $looks += Get-BossLooks $Art

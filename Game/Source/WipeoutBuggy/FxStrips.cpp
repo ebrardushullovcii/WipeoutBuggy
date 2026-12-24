@@ -4,6 +4,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "FrameCost.h"
 #include "GameData.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
@@ -311,6 +312,7 @@ void AFxStrips::Show(const FLive& L, float Solid, const FStripEye& Eye)
 void AFxStrips::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AFxStrips_Tick);
+	const FFrameCost::FScope Scope(FFrameCost::Splashes);
 	Super::Tick(Dt);
 	if (!bArt) return;
 	const double Began = FPlatformTime::Seconds();

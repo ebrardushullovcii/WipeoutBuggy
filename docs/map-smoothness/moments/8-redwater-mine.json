@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "round": {
+  "map": "Redwater",
+  "difficulty": "Medium",
+  "car": "Buggy",
+  "driver": "NanaNitro",
+  "wave": 0,
+  "moment": {
+   "what": "spot 8, redwater mine",
+   "after": 1,
+   "fights": false,
+   "car": {
+    "x": -14532,
+    "y": -7061,
+    "z": 622,
+    "yaw": -165.5,
+    "speed": 21.7
+   }
+  }
+ }
+}

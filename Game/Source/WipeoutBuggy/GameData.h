@@ -156,5 +156,6 @@ private:
 	void PutBack(const FString& From);
 	void TakeOver(const FGameData& Fresh);
 	TMap<FName, FDataTableFile> Files;
+	TMap<FName, float> Rules;
 	TMap<FName, TArray<FWeaponLevelInfo>> WeaponLevels;
 };

@@ -1,0 +1,10 @@
+# How close a round gets to the end the owner wants: 30 towers, half of them full and the rest half, 4 evolved weapons or 1 or 2 merged ones.
+# Look at "Against the target", and with -w at how it grows. The second variant only shows what it takes, it isn't a proposal.
+name: Towards the target
+waves: all
+rounds: 16
+[today]
+[twice the XP, a quarter of the price]
+set: enemies.*.DropXp = *2
+set: enemies.*.KillXp = *2
+set: tower_upgrades.*.XpCost = *0.25

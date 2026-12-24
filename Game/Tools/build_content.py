@@ -4,10 +4,11 @@ Stages (environment variable WB_STAGES, comma separated): materials, paint, thin
 WB_MAP is the map to build, Coast if it isn't set. What differs from map_settings.json for a map is in Tools/maps/<name>.json.
 Imported assets are never edited by hand: change this script or the settings and run it again.
 """
-import hashlib, json, math, os, re, shutil, traceback
+import hashlib, json, math, os, re, shutil, sys, traceback
 import unreal as ue
 
 ROOT = ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())
+sys.path.insert(0, os.path.join(ROOT, 'Tools')); import extra_places  # Tools isn't on Unreal's list
 CACHE = os.path.join(ROOT, 'ArtCache')
 STAGES = os.environ.get('WB_STAGES', 'materials,plants,car,driver,meshes,map').split(',')
 SETTINGS = json.load(open(os.path.join(ROOT, 'Tools', 'map_settings.json'), encoding='utf8'))
@@ -463,7 +464,7 @@ def make_cars():
         os.makedirs(os.path.join(ROOT, 'Content', 'Data', 'cars'), exist_ok=True); shutil.copy(os.path.join(root, car, 'car.json'), os.path.join(ROOT, 'Content', 'Data', 'cars', car + '.json'))  # where weapons go
         places = os.path.join(ART, re.sub('(?<!^)(?=[A-Z])', '-', car).lower(), 'places.json')  # every place for each part, and what blocks it
         if car == 'ShoppingCart': places = os.path.join(ART, 'finds', 'cart-places.json')
-        if os.path.exists(places): shutil.copy(places, os.path.join(ROOT, 'Content', 'Data', 'cars', car + '_places.json'))
+        if os.path.exists(places): json.dump(extra_places.car(places, ART), open(os.path.join(ROOT, 'Content', 'Data', 'cars', car + '_places.json'), 'w', encoding='utf8'), separators=(',', ':'))
         dest = f'/Game/Art/Cars/{car}'; made = import_meshes(f'cars/{car}', dest); looks = {}
         for slot in made['Look'].static_materials: looks[str(slot.material_slot_name)] = slot.material_interface
         for name, mesh in made.items():
@@ -698,8 +699,16 @@ def make_map():
 
     batches, geyser, pools = {}, None, []
     trunks = []
+    tank = [r[3] for r in layout['markers']['Tank']['matrix'][:2]]
+    turned = layout['markers']['Tank']['matrix']; ahead = math.atan2(turned[1][0], turned[0][0])
+    def in_garage(x, y):
+        """On the garage's floor, or on one of the two ramps in front of it."""
+        x, y = x - tank[0], y - tank[1]; across, along = x * math.cos(ahead) + y * math.sin(ahead), y * math.cos(ahead) - x * math.sin(ahead)
+        return math.hypot(x, y) < 12.5 or abs(across) < 4.6 and abs(along) < 17.5
     for p in layout['places']:
         if lent and p['role'] in ('tank', 'tank_trim'): continue
+        # Nothing grows through the floor of the garage or its ramps.
+        if p['role'] in ('plant', 'foliage') and in_garage(p['matrix'][0][3], p['matrix'][1][3]): continue
         mesh = EAL.load_asset(f'{MESH}/{p["mesh"]}') if p['mesh'] and p['role'] != 'plant' else None; role = p['role']; t = transform(p['matrix'])
         if role == 'pool': pools.append(place(mesh, t, p['mesh'], 'NoCollision', shadow=False))
         elif role == 'falls': place_falls(next(f for f in layout['falls'] if f['mesh'] == p['mesh']), mesh, place)

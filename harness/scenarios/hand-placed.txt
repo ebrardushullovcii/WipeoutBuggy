@@ -1,0 +1,17 @@
+# A small fight put together by hand: who stands where, who comes later, and what changes halfway.
+name: Tower breakers from two sides
+difficulty: Hard
+waves: 6-6
+xp: 0
+health: 60
+tower: WaterCannon 3/2 at 47.6 135.4
+tower: LightningTower 0/4 on square 3
+weapon: SharkPack 3
+effect: MoreAtOnce 1
+place: 32 60 90
+enemies: 20 Surfer on road 1 at 60
+enemies: 4 TowerBreaker near 80 120
+in wave 6 after 15: enemies 6 TowerBreaker on road 2 at 40
+in wave 6 after 30: set enemies.TowerBreaker.Speed = *1.5
+in wave 6 after 30: photo faster
+rounds: 20

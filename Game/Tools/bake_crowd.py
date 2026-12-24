@@ -2,6 +2,7 @@
 
   python bake_crowd.py <output folder> [<Kind>:]<Look>=<file.glb>[+<lighter.glb>...][#start of its mesh names][@other picture.png] ...
   With #*2 one mesh is made of every part that belongs to damage step 2: the ones with a 2 in the S code of their name. Parts called _LOD1 and _LOD2 become its lighter versions.
+  Parts with a D code in front of it, such as EB_D1_S0_Big, are extras that a look only gets when it asks for them: #*0D1 is step 0 with its D1 parts.
   python bake_crowd.py <output folder> --add ...
   Adds these kinds to a crowd that's there already, or replaces them, and leaves all others alone. Run bake_reactions.py after it.
 
@@ -15,6 +16,8 @@ import numpy as np
 
 LOOPS = {'Run', 'Idle', 'Slide', 'Ride', 'Cheer', 'Fly', 'Fall', 'Shuffle', 'Tumble', 'Drive', 'Walk', 'Doors_Drop_Loop', 'Block_Loop', 'Stunned'}  # everything else plays once
 LOOPS |= {'Dash', 'Down_Loop', 'Swim', 'Puddle_Wave', 'Float'}
+LOOPS |= {'Roll', 'Slide_L', 'Slide_R', 'Belly_Loop', 'Bath_Loop', 'Stare_Loop', 'Tick', 'Stopped', 'Bounce_Walk', 'Inhale_Loop', 'Air', 'Tiny_Loop', 'Belt', 'Timber_Loop', 'Mid_Roll', 'Mid_Stunned',
+          'Small_Run', 'Small_Hang', 'Small_Stunned', 'Souvenir', 'Wash', 'Mid_Souvenir', 'Mid_Wash'}  # the bosses of the five new maps
 # How the game calls moves that have a name of their own in the art. The rest keep theirs.
 NAMES = dict(KiteCaptain=dict(Swoop='Attack', Down_Loop='Stunned'), SharkRider=dict(Swim='Run', Bite='Attack'), SurferKing=dict(Ride='Run'))
 FPS = 30
@@ -141,9 +144,11 @@ for arg in args[add:]:
         m = np.zeros((*frames.shape[:2], 3, 4)); m[..., :3] = P @ frames[..., :3, :3] @ P; m[..., 3] = frames[..., :3, 3] @ P
         exr(os.path.join(folder, f'bones_{kind}.exr'), m.reshape(len(m), -1, 4)); print(kind, 'bones', m.shape, 'largest move', round(float(np.abs(m[..., 3]).max()), 2), 'm |', ', '.join(f"{n} {c['count']}" for n, c in clips.items()))
     if only.startswith('*'):
-        parts = {}
+        parts = {}; step, _, extra = only[1:].partition('D')
         for n in g.j['nodes']:
-            if 'mesh' in n and only[1] in n['name'].split('_')[1]: parts.setdefault(int((re.search(r'_LOD(\d)$', n['name']) or [0, 0])[1]), []).append(n['mesh'])
+            if 'mesh' not in n: continue
+            d, code = re.match(r'[^_]+_(?:D(\d)_)?([^_]+)', n['name']).groups()
+            if step in code and d in (None, extra): parts.setdefault(int((re.search(r'_LOD(\d)$', n['name']) or [0, 0])[1]), []).append(n['mesh'])
         lods = [(g, only, parts[l]) for l in sorted(parts)]
     else: lods = [(g, n['name'], [n['mesh']]) for n in sorted((n for n in g.j['nodes'] if 'mesh' in n and n['name'].startswith(only)), key=lambda n: n['name'])]
     more = {}

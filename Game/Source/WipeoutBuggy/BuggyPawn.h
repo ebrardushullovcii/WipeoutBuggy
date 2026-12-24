@@ -59,6 +59,8 @@ public:
 	void SetPace(float To) { FScopeLock Lock(&Guard); Sim.Pace = To; }
 	/** Helps the player steer: this many degrees a second to the right, until it is set again. */
 	void SetGuide(float Degrees) { FScopeLock Lock(&Guard); Sim.Guide = FMath::DegreesToRadians(Degrees); }
+	/** What the bosses of the new maps do to the car, once a step while they do something. See BossForces.h. */
+	void SetBoss(const FBossForces& Is) { FScopeLock Lock(&Guard); Sim.Boss = Is; }
 	/** For driving under something: the camera stays below this height for one frame. Call it every frame. */
 	void KeepCameraBelow(float Z) { CamCeiling = Z; }
 	/** A push straight up, in cm/s on top of what the car has. */

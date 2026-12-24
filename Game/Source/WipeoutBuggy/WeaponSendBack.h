@@ -16,13 +16,13 @@ protected:
 	/** Not in the air, and not while he makes his entrance. */
 	bool CanSendBack(const FSurfer& S) const
 	{
-		return S.Info->bBoss && !S.bDead && !Crowd().InAir(S) && S.Boss.Act != EBossAct::Arrive && S.Mood != ESurferMood::Fly && S.Mood != ESurferMood::Held && Round().Map().Roads.IsValidIndex(S.Road);
+		return S.Info->bBoss && !S.bDead && !S.bUnder && !Crowd().InAir(S) && S.Boss.Act != EBossAct::Arrive && S.Mood != ESurferMood::Fly && S.Mood != ESurferMood::Held && Round().Map().Roads.IsValidIndex(S.Road);
 	}
 
 	/** Call it once before the first GoBack(): he forgets about the tank or the tower he was at. */
 	void TurnAround(FSurfer& S) const
 	{
-		if (S.Mood != ESurferMood::Walk) S.Along = Round().Map().Roads[S.Road].Closest(S.Flat());
+		if (S.Mood != ESurferMood::Walk) { S.Along = Round().Map().Roads[S.Road].Closest(S.Flat()); Crowd().MarkRoadDirty(); }
 		S.Mood = ESurferMood::Walk; S.MoodTime = 0.f; S.bSwinging = false; S.Tower = INDEX_NONE;
 	}
 
@@ -35,6 +35,7 @@ protected:
 		const float Step = FMath::Min(B.Speed * Dt, B.Left);
 		B.Left = S->Along > Step ? B.Left - Step : 0.f; // the road starts here, farther back there is only the sea
 		S->Along = FMath::Max(S->Along - Step, 0.f);
+		Crowd().MarkRoadDirty();
 		const FVector2f Dir = R.Forward(S->Along), To = R.At(S->Along, S->Off);
 		const float Pull = FMath::Min(Dt * 9.f, 1.f);
 		S->Pos.X += (To.X - S->Pos.X) * Pull; S->Pos.Y += (To.Y - S->Pos.Y) * Pull;

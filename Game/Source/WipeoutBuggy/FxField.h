@@ -57,6 +57,8 @@ public:
 	void Cloud(const FVector& At);
 	void Tornado(const FVector& At, float Radius, float Height, float Spin);
 	void Beam(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Glow);
+	/** A see-through column of light that softens at its rim and where it meets the ground. */
+	void LightBeam(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Glow, float Solid = 0.45f);
 	void Star(const FVector& At, float Yaw, float Size, bool bLarge);
 	void Snowman(const FVector& At, float Yaw, float Size);
 	void Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha);
@@ -69,6 +71,6 @@ private:
 	TArray<FRing> Rings;
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
-	FInstancePool Balls, WaveL, WaveR, Beams, StarsSmall, StarsLarge, Discs, Snowmen;
+	FInstancePool Balls, WaveL, WaveR, Beams, LightBeams, StarsSmall, StarsLarge, Discs, Snowmen;
 	float Clock = 0.f;
 };

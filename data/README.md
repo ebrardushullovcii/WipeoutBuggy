@@ -69,7 +69,11 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 
 **Enemy health** = `Health` × the wave's `HealthMultiplier` × the difficulty. Bosses use `BossHealth` instead of `EnemyHealth`. Damage works the same way.
 
-**Weapon size.** `Size` in `weapon_levels` is how big a weapon looks: 1 is the full size from the pictures. Every weapon starts small and grows with each level. It says nothing about how far it hits, that is `Radius` and `Reach`. Super weapons start at their `Size` and grow with every wave after the merge.
+**Weapon size.** `Size` in `weapon_levels` is how big a weapon looks: 1 is the full size from the pictures. Every weapon starts small and grows with each level. It says nothing about how far it hits, that is `Radius` and `Reach`. Whales, tornadoes, drains and a few more are drawn as big as they hit, times `Size`. With Bigger area these pictures only grow by the square root of what the hit grows, so they don't cover the road. Super weapons start at their `Size` and grow with every wave after the merge.
+
+**Seeing the road.** `ViewSizeLevel1` to `5` in `rules` make ducks, sharks and other weapons around the car look smaller than their `Size`. `ViewMostEarly`, `ViewMostMiddle` and `ViewMostLate` are how much of the road ahead all weapons together may cover before they fade, and `ViewLeast` is what always stays. More in [calm-view.md](../docs/calm-view.md).
+
+**The whale has two circles.** Whoever is within `WhaleBelly` of her `Radius` lies under her and takes all the `Damage`. Around it, out to `Radius`, the splash throws people and does `WhaleEdgeDamage` of it. Only the first whale of a shot is big. Every other one, from level 5 or More at once, is a calf with `WhaleCalfSize` and `WhaleCalfDamage`. Whoever still stands within one and a half times her `Radius` gets pushed up to `WhalePushMetres`. These five are in `rules.csv`. Why: [weapon-strength.md](../docs/weapon-strength.md)
 
 **Tougher surfers you can recognize.** Enemies with `HealthGrows` `False` ignore the wave's `HealthMultiplier`. Only the difficulty and endless mode make them tougher. That's how basic surfers come in three steps, and a wave gets harder by mixing in more of the tough ones:
 
@@ -207,7 +211,7 @@ Surfers who were made angry by a hit attack as usual once they stop following.
 | `IdleWave` | From this wave on, survive one whole wave without steering, gas, building or paying |
 | `WinWithRepairs` | Win with at most this many visits to the garage |
 
-The first time a player gets a super weapon or merges a pair of towers, they get its sticker and `NewSticker` points.
+The first time a player gets a super weapon or merges a pair of towers, they get its sticker and `NewSticker` points. The points are paid at once and only once for each kind, whatever the difficulty. The album that shows the stickers isn't built yet, but the save already remembers them.
 
 **Points for a race.** `RaceFinish`, plus `RaceStyleHit` for each hit up to `RaceMostStyleHits`, plus `RaceWin` when you win, plus `RaceFirstWin` the first time you win that race. The difficulty doesn't count. `RaceMostStyleHits` is a limit, not points.
 
@@ -326,7 +330,7 @@ The simulation can play with weapons that aren't ready: `READY=11` or `READY=15`
 
 **Merging.** Both weapons evolved, plus the effect at `EffectLevelNeeded`. It never happens by itself: `MergeWaitSeconds` after the second one evolved, the next chest asks, and whoever says no is asked again by the one after that. Nine merges have a second effect in `Effect2` that opens them just as well, and with both on the car the higher level counts. The others say `None` there. The super weapon takes one slot, has one level, and both old weapons are gone for the round.
 
-**`Pattern`** says how a weapon works, so 41 weapons need only 10 pieces of code:
+**`Pattern`** says how a weapon works, so 44 weapons need only 13 pieces of code:
 
 | Pattern | What happens every `Interval` seconds |
 |---|---|
@@ -339,6 +343,9 @@ The simulation can play with weapons that aren't ready: `READY=11` or `READY=15`
 | `Storm` | Starts `Count` storms of size `Radius` that chase crowds at 6 m/s |
 | `Blast` | Hits everyone within `Radius` of the car. `Count` above 1 also hits nearby crowds. Damage grows with air time: × seconds in the air ÷ 1.1 |
 | `Link` | Hits everyone within `Radius` of the lines between the car and its `Count` nearest towers within `Reach`. `Bounces` 1 also links each tower to its closest neighbor |
+| `Spray` | One shot at the closest surfer and `Count` - 1 at others inside `ArcDegrees` around him. Each hits everyone within `Radius` |
+| `Jet` | Hits everyone in a line of length `Reach` and half-width `Radius` through the closest surfer. A second jet goes for the closest one outside the first |
+| `Chain` | `Count` shots at the closest surfers. Each jumps `Bounces` times to the closest one it hasn't hit yet, at most `Radius` away |
 | `Ghost` | `Count` ghosts drive where the car was, each `Seconds` behind the last, and hit everyone within `Radius` |
 
 **`Trigger`** says when a weapon works:
@@ -374,6 +381,10 @@ The simulation works out hits right away, so it never waits for a ball or tornad
 | Disco ball | 1 | 8 | 1 |
 | Harpoon chain | 4 | 14 | 8 |
 | Giant octopus, arms | 4 | 7 | 8 |
+| Popcorn cannon, kernels | 8 | 45 | 30 |
+| Popcorn cannon, pops | 8 | 45 | 14 |
+| Squirt gun, jets | 2 | 5 | 5 |
+| Flip-flop launcher | 8 | 35 | 14 |
 | Pinball | 25 | 176 | 8 |
 | Tsunami, rings | 2 | 16 | 3 |
 | Sharknado | 6 | 36 | 8 |

@@ -141,9 +141,6 @@ public:
 	static inline bool bDriverBonus = true;
 	/** From the F1 menu: how many surfers come, and how much more they take. 1 is what the data says. */
 	static inline float MoreSurfers = 1.f, TougherSurfers = 1.f, TougherBosses = 1.f, TowerPower = 1.f;
-	/** How many may be on the map at once. 0 takes MostEnemiesAlive from data/rules.csv. */
-	static inline int32 MostAtOnce = 0;
-	static int32 MostAlive() { return MostAtOnce > 0 ? MostAtOnce : FMath::RoundToInt(FGameData::Get().Rule("MostEnemiesAlive")); }
 	/** 0 in a round, 1 paused, 2 in a menu that covers everything. For the music. */
 	uint8 Mood = 0;
 	FName DifficultyName() const { return Difficulty; }
@@ -241,6 +238,8 @@ public:
 	void Freeze(bool bOn);
 	bool IsPicking() const { return bLooting; }
 	void HealCar(float By) { Health = FMath::Min(Health + By, MaxHealth); }
+	/** The Fire brigade's buckets. Nothing else ever puts water back into the tank. */
+	void FillTank(float By);
 	/** From the towers: how much faster the weapons fire now, and how much harder they hit while the car flies. */
 	float CarCharge() const;
 	float FlyBonus() const;
@@ -291,7 +290,8 @@ public:
 	bool LostByCar() const { return bWrecked; }
 	bool HasAffordable() const;
 	const FDifficultyInfo& DifficultyInfo() const;
-	int32 GaragePoints() const;
+	/** A super weapon or a merged tower. The first of each kind pays garage points, once for all rounds. */
+	void GiveSticker(FName What, const FString& Called);
 	/** The wave that ended last. */
 	const FWaveStory& LastWave() const { return Story; }
 	FWaveStory WholeRound() const { return Tell({}, {}); }

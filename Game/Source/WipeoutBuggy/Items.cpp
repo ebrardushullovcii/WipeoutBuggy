@@ -134,7 +134,7 @@ void AItemThrower::Throw(int32 Slot, const FVector& To, bool bDrop)
 
 const FSurfer* AItemThrower::Anchored() const
 {
-	return Anchor == INDEX_NONE ? nullptr : Round->Crowd()->Surfers.FindByPredicate([this](const FSurfer& S) { return S.Id == Anchor && !S.bDead; });
+	return Round->Crowd()->Find(Anchor);
 }
 
 void AItemThrower::StickTo(int32 Surfer, const FVector2f& Offset) { Anchor = Surfer; Beside = Offset; bWasAhead = false; }

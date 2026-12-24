@@ -75,7 +75,7 @@ The head rolls at about 12 m/s, more slowly than your car. It never goes up the 
 ## Bosses, crowd and jokes
 
 - **Halfway, wave 8: the shark rider.** The shark swims under the snow, and you see a bulge and a fin. It's a cold shark.
-- **Last, wave 15: the surf van,** as a snowplough. It clears the road for everybody behind it and pushes walls of snow to both sides. Those walls are ramps.
+- **Last, wave 15: Cuckoo Klaus,** a walking cuckoo clock. You read on his face when he strikes, and an avalanche stops him. [What he does](../new-bosses/cuckoo-klaus.md).
 - **Newer enemies with a big part:** the tire roller, who takes the steepest way down, and the lullaby singer, who starts to yodel.
 
 | Who | Outfit |
@@ -111,7 +111,7 @@ The head rolls at about 12 m/s, more slowly than your car. It never goes up the 
 | **Snow cannon**, the launcher | 9 × 14 × 9 m | Drive in | 12,000 |
 | **Fence** round the tank, with a gap every 12 m | 12 × 1 × 3 m | Drive through the gaps, or through the fence | 1,000 |
 | **Rink** with referee, **ice bar** | up to 70 × 50 × 4 m | Slide over it | 8,000 |
-| **Snowplough and shark hat** for the bosses | 8 × 3 × 4 m | | 4,000 |
+| **Shark hat** for the boss halfway | 3 × 3 × 2 m | | 4,000 |
 | **Small things:** ski, sledge, flag, fir tree with snow, soup dog, snowball | under 9 m | Bump them away | 500 to 4,000 |
 
 ## F1 page: Ski

@@ -386,7 +386,7 @@ private:
 	void Send(const FVector& Where, double Seconds) { if (HoistTime >= 0.f) return; HeliGoal = Where + FVector(0, 0, 1500); HeliUntil = C->Clock() + Seconds; }
 	void Whistle() { if (T.Every("whistled", 1.8f)) R.Noise("WhistlerWhistle", Spot("LP_Head")); }
 	/** Somebody on the list, if he still lives. */
-	FSurfer* Find(int32 Id) const { FSurfer* S = C->Surfers.FindByPredicate([Id](const FSurfer& X) { return X.Id == Id; }); return S && !S->bDead ? S : nullptr; }
+	FSurfer* Find(int32 Id) const { return C->Find(Id); }
 	/** Counts as his work for a while. */
 	void Mine(FSurfer& S) { S.HeldBy = T.Index; S.HeldUntil = C->Clock() + 3.0; }
 	FVector World(const FVector& Local) const { return T.GetActorTransform().TransformPositionNoScale(Local); }
@@ -518,7 +518,7 @@ private:
 
 		// ---- a boss, for The Big Hunk
 		if (G.bHunk && Now >= G.Next && G.Duty != EDuty::Wrestle && !G.Has.Num())
-			if (FSurfer* Boss = Find(C->Boss() ? C->Boss()->Id : INDEX_NONE); Boss && !C->InAir(*Boss) && FVector::Dist2D(Boss->Pos, G.Pos) < 800. + Boss->Info->AttackRange * 100.f && T.Stat("HunkHolds") >= BossWeight)
+			if (FSurfer* Boss = Find(C->Boss() ? C->Boss()->Id : INDEX_NONE); Boss && !Boss->bUnder && !C->InAir(*Boss) && !C->Fresh.IsDown(*Boss) && FVector::Dist2D(Boss->Pos, G.Pos) < 800. + Boss->Info->AttackRange * 100.f && T.Stat("HunkHolds") >= BossWeight)
 				Grip(G, *Boss);
 		if (G.Duty == EDuty::Wrestle) { Wrestle(G, Dt, Fast); return; }
 

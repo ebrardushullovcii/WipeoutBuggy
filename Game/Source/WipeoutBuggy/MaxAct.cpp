@@ -220,7 +220,9 @@ public:
 			{
 				if (Talks(*O) || O->IsKnockedOut() || Listening(S, *O, Now)) continue;
 				const FVector P = O->GetActorLocation();
-				const int32 N = C->Gather(FVector2f(P.X, P.Y), O->Range() > 0.f ? O->Range() : NoRange * O->Reach).Num();
+				const float Range = O->Range();
+				int32 N = 0;
+				C->Near(FVector2f(P.X, P.Y), Range > 0.f ? Range : NoRange * O->Reach, [&N](FSurfer&) { ++N; });
 				if (N > Most) { Most = N; Busiest = O; }
 			}
 			if (Busiest)
