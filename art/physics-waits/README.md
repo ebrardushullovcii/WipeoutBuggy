@@ -6,6 +6,8 @@ A patch for `perf-all`. It takes away the long waits for the physics that `docs/
 git -c core.autocrlf=false apply --3way --ignore-whitespace art/physics-waits/physics-waits.patch
 ```
 
+The patch leaves out `docs/how-to-run.md`, because its long line about "What costs speed" changes all the time. Please add there, after "parallel crowd,": "loose things lying still, pictures not waiting for the physics,". And after "garbage collection interval / between-wave cleanup": "and how long it waits before cleaning up again".
+
 ## What was wrong
 
 1. **The whole game stood still for the physics.** The car is calculated 120 times a second on its own thread. Unreal doesn't go on with a picture before every step from the picture before is done. When other programs or the drawing keep all cores busy, the physics doesn't get its turn, and the game waits.
