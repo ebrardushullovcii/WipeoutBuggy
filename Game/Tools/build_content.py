@@ -699,8 +699,11 @@ def make_map():
 
     batches, geyser, pools = {}, None, []
     trunks = []
+    tank = [r[3] for r in layout['markers']['Tank']['matrix'][:2]]
     for p in layout['places']:
         if lent and p['role'] in ('tank', 'tank_trim'): continue
+        # Nothing grows through the floor of the garage.
+        if p['role'] in ('plant', 'foliage') and math.dist(tank, (p['matrix'][0][3], p['matrix'][1][3])) < 12.5: continue
         mesh = EAL.load_asset(f'{MESH}/{p["mesh"]}') if p['mesh'] and p['role'] != 'plant' else None; role = p['role']; t = transform(p['matrix'])
         if role == 'pool': pools.append(place(mesh, t, p['mesh'], 'NoCollision', shadow=False))
         elif role == 'falls': place_falls(next(f for f in layout['falls'] if f['mesh'] == p['mesh']), mesh, place)
