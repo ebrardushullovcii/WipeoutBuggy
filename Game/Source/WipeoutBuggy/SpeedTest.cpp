@@ -346,13 +346,20 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 		Session.Results.Reset();
 		Session.StartedAt = FPlatformTime::Seconds();
 	}
+	// ARaceGameMode::StartPlay calls Super::StartPlay (which starts/resumes ASpeedTest) and then calls Start/Resume again.
+	// Guard against spawning a second ASpeedTest in the same world, which otherwise records race 1 under race 2's name.
+	for (TActorIterator<ASpeedTest> It(World); It; ++It)
+		if (IsValid(*It) && !It->IsActorBeingDestroyed()) return;
 	World->SpawnActor<ASpeedTest>();
 }
 
 void ASpeedTest::Resume(UWorld* World)
 {
 	using namespace SpeedTestLocal;
-	if (World && Session.bActive) World->SpawnActor<ASpeedTest>();
+	if (!World || !Session.bActive) return;
+	for (TActorIterator<ASpeedTest> It(World); It; ++It)
+		if (IsValid(*It) && !It->IsActorBeingDestroyed()) return;
+	World->SpawnActor<ASpeedTest>();
 }
 
 void ASpeedTest::StartFromMenu(UWorld* World, const FString& Names)
