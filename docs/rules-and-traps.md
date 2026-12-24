@@ -39,6 +39,7 @@ These add to [AGENTS.md](../AGENTS.md#leave-the-computers-tidy).
 - **A constructor in C++ can't set mass or centre of mass.** The editor accepts it, packaging fails. Do it in `BeginPlay`.
 - **Never set the car's velocity directly.** Use `LaunchFrom`, `PlaceAt`, `AddBoost` and `Recover`.
 - **Never edit `Content` or `ArtCache` by hand.** The import rebuilds them.
+- **Slow rivals miss jumps.** Whoever drives at 80% to be fair lands in the gap. So `RaceHunt.cpp` gives everybody a full run-up from 45 m before a jump.
 - **If the driving changes in `BuggyTuning.h`,** change the 65% level in `data` too. `node sim/load.mjs` complains when they disagree.
 - **Sounds with a `VersionPer`** in `sounds.csv` have one version per thing, so don't pick them at random.
 - **Blender's own Python has no SciPy.**

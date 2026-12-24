@@ -61,7 +61,7 @@ put('RaceDirector.h', '''#pragma once
 #include "RaceBrain.h"
 class ARaceDirector : public AActor {
 public:
-    static inline float RivalSpeed = 1.f, RivalFight = 1.f, RivalMistakes = 1.f, CatchUp = 1.f, BoxWait = 1.f;
+    static inline float RivalSpeed = 1.f, RivalFight = 1.f, RivalMistakes = 1.f, BoxWait = 1.f;
     static inline bool bRivalBackOut = true;
     static inline float BackOutSeconds = 0.7f, StuckSeconds = 3.f;
     static inline int32 RivalCount = 7;
@@ -94,7 +94,7 @@ put('sim_headers.h', '''#pragma once
 ''')
 
 # Copy game files into sim_inc so local #include "..." resolves our shims (BuggyPawn.h, RaceRival.h, RaceDirector.h)
-for f in ('BuggySim.h', 'BuggySim.cpp', 'BuggyTuning.h', 'BossForces.h', 'RaceData.h', 'RaceTrack.h', 'RaceTrack.cpp', 'RaceBrain.h', 'RaceBrain.cpp'):
+for f in ('BuggySim.h', 'BuggySim.cpp', 'BuggyTuning.h', 'BossForces.h', 'RaceData.h', 'RaceTrack.h', 'RaceTrack.cpp', 'RaceBrain.h', 'RaceBrain.cpp', 'RaceHunt.h', 'RaceHunt.cpp'):
     put(f, open(os.path.join(GAME, f), encoding='utf-8-sig').read())
 
 # Copy unreal.h into sim_inc with IsZero() added to FVector

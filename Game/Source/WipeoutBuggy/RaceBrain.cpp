@@ -148,11 +148,11 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 				float Best = 1e9f;
 				for (const FRacer& O : Race.GetRacers())
 				{
-					if (O.Id == Me.Id || O.bFinished || O.Down > 0.f || O.Fall > 0.f || O.Mercy > 0.f || O.Spot.Cut >= 0) continue;
+					if (O.Id == Me.Id || O.bPlayer || O.bFinished || O.Down > 0.f || O.Fall > 0.f || O.Mercy > 0.f || O.Spot.Cut >= 0) continue;
 					const float Ds = O.Spot.S - P.S, Du = O.Spot.U - P.U;
 					if (Ds < -3.f || Ds > (bBoat ? 16.f : 9.f) || FMath::Abs(Du) > 7.f) continue;
-					// Small ones don't pick on the big ones, and nobody can resist the buggy.
-					const float Far = (FMath::Abs(Ds) + FMath::Abs(Du)) * (O.bPlayer ? 0.6f : 1.f) * (O.Mass() > Me.Mass() * 1.6f ? 3.f : 1.f);
+					// Small ones don't pick on the big ones. Who goes after the player, and when, is up to FRaceHunt.
+					const float Far = (FMath::Abs(Ds) + FMath::Abs(Du)) * (O.Mass() > Me.Mass() * 1.6f ? 3.f : 1.f);
 					if (Far < Best) { Best = Far; B.Target = O.Id; }
 				}
 				if (Best > 30.f) B.Target = -1;
@@ -160,7 +160,13 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 			}
 		}
 	}
-	if (B.Target >= 0 && B.Anger > 0.f)
+	const bool bHunt = !Me.bPlayer && B.Hunt.IsOn();
+	if (bHunt)
+	{
+		Want = B.Hunt.Lane;
+		bCharge = true;
+	}
+	else if (B.Target >= 0 && B.Anger > 0.f)
 	{
 		const FRacer& O = Race.GetRacers()[B.Target];
 		const float Ds = O.Spot.S - P.S;
@@ -283,7 +289,17 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	float Limit = 1e3f;
 	if (!bOnCut && !bToCut && ARaceDirector::bBrakes && B.BackTime <= 0.f)
 		for (float D = 0.f; D < 56.f; D += 2.f) Limit = FMath::Min(Limit, FMath::Sqrt(FMath::Square(T.SafeAt(P.S + D) * (0.94f + 0.12f * Who.Brave)) + 2.f * 11.f * FMath::Max(D - 3.f, 0.f)));
+	// Bends count too once it goes faster than the road was made for: only so much holds a car on its line.
+	if (!bOnCut && B.BackTime <= 0.f && Speed > 22.f)
+		for (float D = 4.f; D < 60.f; D += 4.f) if (const float Round = FMath::Abs(T.BendAt(P.S + D)); Round > 0.004f) Limit = FMath::Min(Limit, FMath::Sqrt(0.6f * Me.Type.SideGrip / Round + 2.f * 11.f * FMath::Max(D - 6.f, 0.f)));
 	if (B.BackTime <= 0.f && Speed > Limit && S.GroundedWheels && B.Slip == FRaceBrain::ESlip::None) In.Throttle = FMath::Min(In.Throttle, Speed > Limit + 1.f ? -0.7f : 0.f);
+
+	// ---- After the player: keeps the speed the attack asks for
+	if (bHunt && B.BackTime <= 0.f && S.GroundedWheels)
+	{
+		if (B.Hunt.bBrake) In.Throttle = -1.f;
+		else if (Speed > B.Hunt.Speed + 1.f) In.Throttle = FMath::Min(In.Throttle, Speed > B.Hunt.Speed + 3.5f ? -0.6f : 0.f);
+	}
 
 	// ---- Drifting through bends fills the boost, for them as for the player
 	B.DriftRest -= Dt;
@@ -311,6 +327,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	const bool bSafe = B.BackTime <= 0.f && !S.bSpinning && OffRoad < 1.f && !bOnCut && !bToCut && Speed < Limit - 2.f && FMath::Abs(NoseOff) < 10.f && (ToLip > 26.f || Who.Brave > 0.6f);
 	if (!B.bBoosting && bSafe && ((S.Boost > (bCharge ? 0.15f : 0.45f) && (bStraight || bCharge)) || S.Boost > 0.95f)) B.bBoosting = true;
 	if (S.Boost < 0.03f || !bSafe) B.bBoosting = false;
+	if (bHunt) B.bBoosting = B.Hunt.bBoost && bSafe && S.Boost > 0.03f;
 	In.bBoost = B.bBoosting && !In.bDrift;
 
 	// ---- In the air
