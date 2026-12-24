@@ -51,9 +51,13 @@ public:
 	static inline bool bOn = true, bRivalsKnow = true;
 	/** 1 is the speed from the table. */
 	static inline float Share = 1.f;
+	/** Belts that run against the race are slower while the player drives a slow car. */
+	static inline bool bEasy = true;
 
 private:
 	void Draw(float Dt);
+	/** How fast a belt really runs right now, in m/s along the road. The same for everybody, because the rivals copy the player's speed. */
+	float Runs(const FRaceBelt& B) const;
 
 	UPROPERTY() TObjectPtr<ARaceDirector> Race;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Look;
