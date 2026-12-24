@@ -2,7 +2,7 @@
 
 A finished tower shows 10 to 59 parts, and every kind of part and paint is a draw of its own: 19 to 73 per tower. Here all of them lie in one mesh with 1 to 3 materials. Every point knows its part, and the graphics card moves it with a small picture of where each part is right now. The game works out the same poses as before.
 
-**State: runs in the cloud, ready to be measured on the PC.** Up close, 14 of the 15 kinds look the same as before: old and new pictures of the same moment differ visibly in less than 0.1 % of the points, mostly surfers and signs in the background. The ramp tower is still missing in this check. The cloud's software graphics card can't read meshes with more than 21,845 points of this kind, so the close-up pictures were taken with a part of each tower joined. A real card reads all of it, but please have a look at a few whole towers on the PC.
+**State: runs in the cloud, ready to be measured on the PC.** Up close, 14 of the 15 kinds look the same as before: old and new pictures of the same moment differ visibly in less than 0.1 % of the points. Only Max Volume has 0.5 %, because the screen on it turned a page in between. The ramp tower is still missing in this check. The cloud's software graphics card can't read meshes with more than 21,845 points of this kind, so the close-up pictures were taken with a part of each tower joined. A real card reads all of it, but please have a look at a few whole towers on the PC.
 
 ## Put it in
 
@@ -34,7 +34,7 @@ In an uncooked editor build, let the scene settle first: in the first half minut
 - `TowerSkin.h/.cpp` draws the joined towers while playing. One group per look and distance, one line per tower in the picture, two lines when you count the frame before.
 - `TowerSkinTools.h/.cpp` joins the parts, in the editor only. `Game/Tools/build_tower_skins.py` tells it what to join and makes the materials.
 - Two looks per tower are joined, 6/2 and 2/6. A tower on its way there uses the one that covers most of its parts, and what isn't in it is drawn the old way. Below 60 % it stays with single parts.
-- Towers that had no lighter version for far away get them: 45 % of the triangles from 25 m, 16 % from 65 m, 5.5 % from 120 m. All towers get the last one.
+- Towers that had no lighter version for far away get them: 60 % of the triangles from 25 m, 30 % from 65 m, 12 % from 120 m. All towers get the last one.
 - A tower keeps its single parts until the graphics card has the new materials ready.
 - `hooks.patch` connects it to `TowerArt`, `TowerActor`, `SpeedSwitches`, `SpeedTestPage`, `RoundPreload`, `WipeoutBuggy.Build.cs` and `docs/how-to-run.md`.
 

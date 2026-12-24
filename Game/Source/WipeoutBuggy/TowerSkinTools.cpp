@@ -60,6 +60,8 @@ namespace
 
 	void Thin(FMeshDescription& Mesh, float Keep)
 	{
+		// Small flat things such as signs and tables fall apart first, and there is little to win from them.
+		Keep = FMath::Max(Keep, 160.f / FMath::Max(Mesh.Triangles().Num(), 1));
 		if (Keep >= .99f) return;
 		TArray<IMeshReductionModule*> Modules = IModularFeatures::Get().GetModularFeatureImplementations<IMeshReductionModule>(IMeshReductionModule::GetModularFeatureName());
 		IMeshReduction* Reducer = nullptr;
