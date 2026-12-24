@@ -2203,6 +2203,7 @@ rules_ArmorLeast_Value,rules,ArmorLeast,Value,1,0.2,Pots and pans are the reason
 rules_MainRoadShare_Value,rules,MainRoadShare,Value,0,0.65,One big crowd in every later wave instead of four thin ones
 rules_MainRoadNearCar_Value,rules,MainRoadNearCar,Value,0,0.8,"The big crowd of a wave comes along the road nearest to the car, so it reaches the player"
 rules_CarDrawShare_Value,rules,CarDrawShare,Value,0,0.5,Half of the basic surfers turn to the car when it comes near
+rules_SurfPerSecond_Value,rules,SurfPerSecond,Value,0,8,Small groups ride from the landings to intercept the car between the big crowds
 rules_GateNearCar_Value,rules,GateNearCar,Value,0,3,Whoever leaves the roads comes in more often on the car's side of the tank
 rules_LeaveRoadShare_Value,rules,LeaveRoadShare,Value,0,0.75,"Most surfers come from all sides, as decided on 23 December"
 loot_Common_BaseChance,loot,Common,BaseChance,0.8,0.5,About four finished weapons by the end of a map

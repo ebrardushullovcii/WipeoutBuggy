@@ -344,10 +344,16 @@ void ARoundGame::StartWave()
 	bShield = bSetup && bDriverBonus && FGameData::Get().Table("drivers").Get(Acting).Name("Stat") == "IgnoreFirstHit";
 	const double Now = Surfers->Clock();
 	const int32 Main = W.RoadsOpen > 1 ? MainRoad(WaveNow) : INDEX_NONE;
+	// Keep fresh groups arriving through a boss fight, without adding anyone or holding back the armor.
+	const int32 Riders = FMath::RoundToInt(FNonstop::Num("SurfPerSecond"));
+	const bool bEscort = Riders > 0 && WaveNow >= FNonstop::Num("SurfFromWave") && W.Groups.ContainsByPredicate([](const FWaveGroup& Group) { return FGameData::Get().Enemy(Group.Enemy).bBoss; });
+	const float Stretch = bEscort ? FMath::Max(1.f, FNonstop::Num("SurfEscort")) : 1.f;
 	for (const FWaveGroup& G : Surfers->Special.InWave(W.Groups))
 	{
 		const int32 Count = FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount * (FGameData::Get().Enemy(G.Enemy).bBoss ? 1.f : MoreSurfers)), 1);
-		const int32 Groups = FMath::Max(FMath::DivideAndRoundUp(Count, G.GroupSize), 1);
+		const bool bSpread = Stretch > 1.f && (G.Enemy == "Surfer" || G.Enemy == "SurferNoodles");
+		const int32 LandingSize = bSpread ? FMath::Min(G.GroupSize, Riders) : G.GroupSize;
+		const int32 Groups = FMath::Max(FMath::DivideAndRoundUp(Count, LandingSize), 1);
 		const int32 Shift = Dice.RandRange(0, FMath::Max(W.RoadsOpen - 1, 0));
 		const bool bToMain = Main != INDEX_NONE && !G.Road && !FGameData::Get().Enemy(G.Enemy).bBoss;
 		const float Hunt = G.Enemy == "Surfer" ? HunterShare(WaveNow) : 0.f;
@@ -356,7 +362,7 @@ void ARoundGame::StartWave()
 		int32 Left = Count, Others = Shift, Rest = 0;
 		for (int32 g = 0; g < Groups; ++g)
 		{
-			int32 K = FMath::Min(G.GroupSize, Left);
+			int32 K = FMath::Min(LandingSize, Left);
 			Left -= K;
 			int32 Road = G.Road ? G.Road - 1 : (g + Shift) % W.RoadsOpen;
 			if (bToMain) Road = Turn(g, MainRoadShare()) ? Main : (Main + 1 + Others++ % (W.RoadsOpen - 1)) % W.RoadsOpen;
@@ -366,7 +372,9 @@ void ARoundGame::StartWave()
 				const int32 Birds = FMath::Max(FMath::RoundToInt(K * Rule("HuntersPerSurfer")), 1);
 				WaveSize -= K - Birds; K = Birds; Who = "CarHunter";
 			}
-			Queue.Add({ Now + G.StartSecond + (Groups > 1 ? (float)g / (Groups - 1) * G.OverSeconds : 0.f), Who, K, Road });
+			const float Offset = Groups > 1 ? float(g) / (Groups - 1) * G.OverSeconds : 0.f;
+			const float Delay = bSpread && Who == G.Enemy ? Offset * (Stretch - 1.f) : 0.f;
+			Queue.Add({ Now + G.StartSecond + Offset + Delay, Who, K, Road, Delay });
 		}
 		WaveSize += Count;
 	}
@@ -811,6 +819,12 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 {
 	Surfers->Special.Beaten(S, From);
+	if (S.Info->bBoss && !Surfers->Boss() && Queue.ContainsByPredicate([](const FGroup& Group) { return Group.EscortDelay > 0.f; }))
+	{
+		// Restore the planned times if the boss falls early. Keep any delay from the Bouncer.
+		for (FGroup& Pending : Queue) { Pending.At -= Pending.EscortDelay; Pending.EscortDelay = 0.f; }
+		Queue.Sort([](const FGroup& A, const FGroup& B) { return A.At < B.At; });
+	}
 	++News.Kills; ++News.WaveKills;
 	const float KillXp = S.Info->KillXp * XpShare() * FNewCars::Worth(*this, From);
 	XpBank += KillXp;

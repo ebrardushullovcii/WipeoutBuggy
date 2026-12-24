@@ -137,7 +137,7 @@ private:
 	float Drove = 0.f, Flew = 0.f, Boosted = 0.f, Drifted = 0.f, Metres = 0.f;
 	int32 WavePeak = 0, ChestsWas = 0;
 	/** How much is going on around the car, for every wave: seconds, surfers within 40 m added up over them, seconds with fewer than 10 of them, everybody on the map, the biggest crowd anywhere in a square of 60 m, how far away that one is, and the most that were ever within 40 m of the car. */
-	struct FAround { float Seconds = 0.f, Near = 0.f, Empty = 0.f, All = 0.f, Most = 0.f, Away = 0.f; int32 Peak = 0; };
+	struct FAround { float Seconds = 0.f, Near = 0.f, Empty = 0.f, Quiet = 0.f, Longest = 0.f, All = 0.f, Most = 0.f, Away = 0.f; int32 Peak = 0; };
 	TMap<int32, FAround> Around;
 	float AroundRest = 0.f;
 	/** The crowd he is driving to. */

@@ -364,7 +364,7 @@ private:
 	friend class FDustin; // sucks in all stars at once
 	/** The list of waves this round uses, however the switch in F1 stands now. */
 	FName PlayedMode = Mode;
-	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; };
+	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; float EscortDelay = 0.f; };
 	void Fight(float Dt);
 	void DriveIntoSurfers(float Dt);
 	void MoveWaters(float Dt);

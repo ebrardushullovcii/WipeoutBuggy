@@ -852,7 +852,7 @@ FSurfer* ATowerActor::Locked() const
 {
 	if (LockId == INDEX_NONE) return nullptr;
 	FSurfer* S = Round->Crowd()->Find(LockId);
-	if (!S || Round->Crowd()->Special.Hides(*S)) return nullptr;
+	if (!S || S->bSurfsToCar || Round->Crowd()->Special.Hides(*S)) return nullptr;
 	const FVector2f Me(Stand().X, Stand().Y);
 	return FVector2f::Distance(S->Flat(), Me) <= Range() ? S : nullptr;
 }
@@ -936,12 +936,11 @@ void ATowerActor::Think(float Dt)
 	{
 		const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
 		Round->Crowd()->Gather(Me, Range(), Targets);
-		if (Special.HasJobs())
-		{
-			int32 Write = 0;
-			for (FSurfer* S : Targets) if (!Special.Hides(*S)) Targets[Write++] = S;
-			Targets.SetNum(Write, EAllowShrinking::No);
-		}
+		// Defend the tank first. A rider can still be hit by a stray shot or by blasts.
+		int32 Write = 0;
+		const bool bSpecial = Special.HasJobs();
+		for (FSurfer* S : Targets) if (!S->bSurfsToCar && (!bSpecial || !Special.Hides(*S))) Targets[Write++] = S;
+		Targets.SetNum(Write, EAllowShrinking::No);
 	}
 	else Targets.Reset();
 	const float Before = Cooldown;
@@ -970,7 +969,7 @@ void ATowerActor::PlugIn(float Dt, TArray<FSurfer*>& InRange)
 	const FSpecialEnemies& Special = Round->Crowd()->Special;
 	Round->Crowd()->Gather(FVector2f(P.X, P.Y), Range(), InRange);
 	int32 Write = 0;
-	for (FSurfer* S : InRange) if (!Special.Hides(*S)) InRange[Write++] = S;
+	for (FSurfer* S : InRange) if (!S->bSurfsToCar && !Special.Hides(*S)) InRange[Write++] = S;
 	InRange.SetNum(Write, EAllowShrinking::No);
 	if (InRange.IsEmpty()) { Lump = -1.f; return; }
 	// It goes in early enough to come out when the tower has reloaded. Beams send a new one every second.

@@ -1,6 +1,7 @@
 // The crowd's page of the F1 menu: who leaves the roads, and how they walk.
 #include "Crowd.h"
 #include "GameData.h"
+#include "Nonstop.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TunePanel.h"
@@ -26,6 +27,23 @@ namespace CrowdPage
 		P.Number(TEXT("Surfers who turn to the car when it comes near"), TEXT("%"), "CrowdToCar", 5, 0, 100, 0, [] { return ACrowd::TurningToCar() * 100.0; }, [](double V) { ACrowd::CarShare = V / 100.0; }).Starts(FGameData::Get().Rule("CarDrawShare") * 100.0);
 		P.Number(TEXT("They turn to it from this far"), TEXT("m"), "CrowdToCarFrom", 5, 10, 200, 0, [] { return ACrowd::CarReach(); }, [](double V) { ACrowd::CarWithin = V; }).Starts(FGameData::Get().Rule("CarDrawMeters"));
 		P.Number(TEXT("Whoever leaves the road comes in on the car's side: likelier by"), TEXT("x"), "CrowdCarSide", 0.5, 0, 10, 1, [] { return ACrowd::GateToCar(); }, [](double V) { ACrowd::CarSide = V; }).Starts(FGameData::Get().Rule("GateNearCar"));
+		const auto Surf = [&P](FName Key, const TCHAR* Label, const TCHAR* Unit, double Step, double Low, double High)
+		{
+			P.Number(Label, Unit, Key, Step, Low, High, Step < 0.1 ? 2 : Step < 1 ? 1 : 0, [Key] { return double(FNonstop::Num(Key)); },
+				[Key](double V) { FNonstop::SetNum(Key, float(V)); }).Starts(FGameData::Get().Rule(Key));
+		};
+		Surf("SurfFromWave", TEXT("Ride towards the car from wave"), TEXT(""), 1, 1, 31);
+		Surf("SurfPerSecond", TEXT("Most who set out each second"), TEXT(""), 1, 0, 30);
+		Surf("SurfLimit", TEXT("Most riding towards the car at once"), TEXT(""), 5, 0, 200);
+		Surf("SurfSpeed", TEXT("Top speed on the board"), TEXT("m/s"), 1, 5, 65);
+		Surf("SurfLead", TEXT("How far ahead of the car they aim"), TEXT("s"), 0.1, 0, 4);
+		Surf("SurfBrake", TEXT("Slow down near the car"), TEXT("m"), 1, 5, 40);
+		Surf("SurfLand", TEXT("Get off the board this close"), TEXT("m"), 1, 3, 25);
+		Surf("SurfSeconds", TEXT("Longest ride"), TEXT("s"), 1, 1, 45);
+		Surf("SurfGuard", TEXT("Damage to beat a rider on the board"), TEXT(""), 1000, 0, 80000);
+		Surf("SurfRamp", TEXT("Waves to reach the full rate"), TEXT("waves"), 1, 1, 10);
+		Surf("SurfEscort", TEXT("Stretch groups in boss waves"), TEXT("x"), 0.1, 1, 5);
+		Surf("SurfHitShare", TEXT("Attack damage after riding"), TEXT("x"), 0.05, 0, 1);
 		P.Switch(TEXT("Calmer first waves"), "CrowdCalm", [] { return ACrowd::bCalmStart; }, [](bool b) { ACrowd::bCalmStart = b; });
 		P.Switch(TEXT("Bosses throw a soft ground shadow"), "BossShadows", [] { return ACrowd::bBossShadows; }, [](bool b) { ACrowd::bBossShadows = b; }).Starts(1);
 		P.Number(TEXT("How wide that shadow is"), TEXT("x"), "BossShadowSize", 0.05, 0.5, 2.5, 2, [] { return ACrowd::BossShadowSize; }, [](double V) { ACrowd::BossShadowSize = V; }).Starts(1.25);

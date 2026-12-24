@@ -118,6 +118,18 @@ CarDrawSeconds,8,seconds,How long they stay with the car before they walk on to 
 CarDrawRestSeconds,12,seconds,After that they leave the car alone for this long
 CarDrawPace,1.4,x,They run this much faster than usual while they come for the car
 CarDrawFromWave,11,wave,Before this wave nobody turns to the car by themselves
+SurfFromWave,14,wave,Start sending small groups on their boards to cut across the car's path
+SurfPerSecond,8,surfers,Most plain or noodle surfers to send each second. Zero stops new rides
+SurfLimit,80,surfers,Most on their way to the car on boards at once
+SurfSpeed,48,m/s,Top speed on the way in
+SurfLead,1.5,s,How far ahead of the car to aim
+SurfBrake,28,m,Where the ride slows to a walk
+SurfLand,10,m,Where riders get off and give chase on foot
+SurfSeconds,23,s,Longest ride before giving chase on foot
+SurfGuard,48000,damage,Damage to beat a surfer on the crest. Normal damage again on foot
+SurfRamp,4,waves,Waves to reach the full number of riders per second
+SurfEscort,3,x,Spread plain and noodle groups this much longer while a boss fights
+SurfHitShare,0.25,x,Share of normal attack damage left after a ride
 GateNearCar,3,x,Whoever leaves the road picks a way in around the tank. The ones on the side where the car has been lately are this much likelier on top: 0 is no difference and 3 is four times as likely as the far side. From wave CarDrawFromWave on
 LeaveRoadShare,0.75,share,The part of the basic surfers who leave their road and come from all sides. Nobody on the main road does
 LeaveRoadFromWave,8,wave,The first wave in which somebody leaves the road. Before it a few towers beside the roads are enough
