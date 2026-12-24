@@ -8,6 +8,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
+#include "FreshBosses.h"
 #include "MapActors.h"
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
@@ -179,7 +180,7 @@ void ARoundTest::Tick(float Dt)
 	if (Now == TEXT("crowd")) { Crowd(Dt); return; }
 	if (Now == TEXT("crowdhit")) { InTheCrowd(Dt); return; }
 	if (Now == TEXT("f1")) { ClickMenu(Dt); return; }
-	if (Now == TEXT("tour") || Now == TEXT("enemies") || Now == TEXT("cars") || Now == TEXT("drivers")) { Tour(Dt); return; }
+	if (Now == TEXT("tour") || Now == TEXT("newbosses") || Now == TEXT("enemies") || Now == TEXT("cars") || Now == TEXT("drivers")) { Tour(Dt); return; }
 
 	if (GoalChest >= 0.) Headed.Add(GoalChest);
 	for (const FChest& B : Round->Loot()->Chests())
@@ -858,6 +859,51 @@ void ARoundTest::Tour(float Dt)
 		Stops.Add({ TEXT("chase"), 3.2f, [this, C] { const_cast<ARoundController*>(C)->Watch.Reset(); Round->Crowd()->Clear(); Round->DropSurfers(6, "CarHunter"); Round->DropSurfers(8, "KiteSurfer"); Round->DropSurfers(3, "TowerBreaker"); Round->DropSurfers(3, "CrowdCarrier"); Round->DropSurfers(40); } });
 		Stops.Add({ TEXT("chase_later"), 2.5f, [] {} });
 	}
+#if defined(WB_FRESH_BOSSES)
+	if (Now == TEXT("newbosses"))
+	{
+		// The five of the new maps, one after the other: arriving, every move of theirs, worn down, and beaten.
+		S->SetVisibility(EVisibility::Hidden);
+		if (TourStep == 0)
+		{
+			const FRoad& Way = Round->Map().Roads[0]; const float Half = Way.Length() * 0.36f;
+			const FVector2f G = Way.At(Half), D = Way.Forward(Half);
+			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->Ground(G, 3000.f) + 90.f), FVector(-D.X, -D.Y, 0));
+		}
+		Stops.Reset();
+		struct FFresh { const TCHAR* Short; EFreshBoss Who; float Back, Height; TArray<TPair<const TCHAR*, float>> Moves; };
+		static const TArray<FFresh> Five = {
+			{ TEXT("thermidor"), EFreshBoss::Lobster, 3000, 650, { { TEXT("Snip"), 1.1f }, { TEXT("Butter"), 1.6f }, { TEXT("Ring"), 1.6f }, { TEXT("Tip"), 1.6f } } }, { TEXT("brenda"), EFreshBoss::Hen, 3000, 700, { { TEXT("Lay"), 1.4f }, { TEXT("Peck"), 1.0f }, { TEXT("Flap"), 1.2f }, { TEXT("Stare_In"), 1.6f }, { TEXT("Lifted"), 2.0f } } },
+			{ TEXT("baggage"), EFreshBoss::Baggage, 2900, 600, { { TEXT("Check_In"), 1.6f }, { TEXT("Timber"), 1.8f } } }, { TEXT("klaus"), EFreshBoss::Clock, 3300, 800, { { TEXT("Door"), 1.8f }, { TEXT("Boot"), 1.1f }, { TEXT("Backfire"), 1.4f }, { TEXT("Midnight"), 2.2f } } }, { TEXT("gouda"), EFreshBoss::Mouse, 3700, 800, { { TEXT("Inhale"), 2.2f }, { TEXT("Flat"), 1.4f }, { TEXT("Belly_In"), 1.8f } } } };
+		static TArray<FString> Said; // the stops only keep a pointer
+		Said.Reset(); Said.Reserve(100);
+		const auto Say = [](const TCHAR* Short, const TCHAR* What) { Said.Add(FString(Short) + TEXT("_") + What); return *Said.Last(); };
+		for (const FFresh& B : Five)
+		{
+			const auto Look = [this, C, Back = B.Back, Height = B.Height]
+			{
+				for (const FSurfer& E : Round->Crowd()->Surfers) if (E.Info->bBoss && !E.bDead)
+				{
+					const FVector F = FRotator(0, E.Yaw + 28.f, 0).Vector(), Mid = E.Pos + FVector(0, 0, Height), Eye = Mid + F * Back + FVector(0, 0, Height * 0.4f);
+					const_cast<ARoundController*>(C)->Watch = FTransform((Mid - Eye).Rotation(), Eye);
+					return;
+				}
+			};
+			const auto Down = [this, Look, Who = B.Who](float Share) { if (FFreshBosses* F = FFreshBosses::Get()) F->WearDown(Who, Share); Look(); };
+			Stops.Add({ Say(B.Short, TEXT("arrives")), 1.2f, [this, Look, Who = B.Who] { Round->bEndlessHealth = true; Round->Crowd()->Clear(); Round->DropSurfers(1, FFreshBosses::NameOf(Who)); Look(); } });
+			Stops.Add({ Say(B.Short, TEXT("walks")), 2.6f, [Look] { Look(); } });
+			for (const TPair<const TCHAR*, float>& M : B.Moves)
+			{
+				Stops.Add({ Say(B.Short, M.Key), M.Value, [Look, Who = B.Who, Move = FName(M.Key)] { if (FFreshBosses* F = FFreshBosses::Get()) F->Ask(Who, Move); Look(); } });
+				Stops.Add({ Say(B.Short, *(FString(M.Key) + TEXT("_later"))), 1.6f, [Look] { Look(); } });
+			}
+			Stops.Add({ Say(B.Short, TEXT("worn")), 3.f, [Down] { Down(.45f); } });
+			Stops.Add({ Say(B.Short, TEXT("nearly_beaten")), 3.f, [Down] { Down(.15f); } });
+			Stops.Add({ Say(B.Short, TEXT("beaten")), 1.6f, [this, Look] { Look(); for (FSurfer& E : Round->Crowd()->Surfers) if (E.Info->bBoss) Round->Crowd()->Hurt(E, 1e7f, FDamageFrom()); } });
+			Stops.Add({ Say(B.Short, TEXT("after")), 2.4f, [] {} });
+		}
+	}
+#endif
 	if (Now == TEXT("cars") || Now == TEXT("drivers"))
 	{
 		Stops.Reset();

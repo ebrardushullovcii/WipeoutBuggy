@@ -700,10 +700,15 @@ def make_map():
     batches, geyser, pools = {}, None, []
     trunks = []
     tank = [r[3] for r in layout['markers']['Tank']['matrix'][:2]]
+    turned = layout['markers']['Tank']['matrix']; ahead = math.atan2(turned[1][0], turned[0][0])
+    def in_garage(x, y):
+        """On the garage's floor, or on one of the two ramps in front of it."""
+        x, y = x - tank[0], y - tank[1]; across, along = x * math.cos(ahead) + y * math.sin(ahead), y * math.cos(ahead) - x * math.sin(ahead)
+        return math.hypot(x, y) < 12.5 or abs(across) < 4.6 and abs(along) < 17.5
     for p in layout['places']:
         if lent and p['role'] in ('tank', 'tank_trim'): continue
-        # Nothing grows through the floor of the garage.
-        if p['role'] in ('plant', 'foliage') and math.dist(tank, (p['matrix'][0][3], p['matrix'][1][3])) < 12.5: continue
+        # Nothing grows through the floor of the garage or its ramps.
+        if p['role'] in ('plant', 'foliage') and in_garage(p['matrix'][0][3], p['matrix'][1][3]): continue
         mesh = EAL.load_asset(f'{MESH}/{p["mesh"]}') if p['mesh'] and p['role'] != 'plant' else None; role = p['role']; t = transform(p['matrix'])
         if role == 'pool': pools.append(place(mesh, t, p['mesh'], 'NoCollision', shadow=False))
         elif role == 'falls': place_falls(next(f for f in layout['falls'] if f['mesh'] == p['mesh']), mesh, place)
