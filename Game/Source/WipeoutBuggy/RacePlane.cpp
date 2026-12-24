@@ -6,6 +6,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInterface.h"
+#include "RaceData.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
 #include "RaceRival.h"
@@ -112,6 +113,15 @@ float ARacePlane::LaneFor(const FRacer& X, float Lane) const
 	return FMath::Clamp(Lane * .5f, -5.f, 5.f);
 }
 
+float ARacePlane::HurryFor(const FRacer& X, float Spare, float From)
+{
+	const float Need = bHere && !X.bFinished ? Now.SpeedFor(X.Spot.S, Spare, Numbers) : 0.f, Can = X.CarTop * X.Keeps;
+	// Out of reach is out of reach: then it drives on as in any race. A little more than the car can do is worth a try.
+	if (Need <= 0.f || Need > Can * 1.15f) Hurries.Remove(X.Id);
+	else if (Need >= Can * From) Hurries.Add(X.Id);
+	return Hurries.Contains(X.Id) ? FMath::Min(Need, Can * 1.05f) : 0.f;
+}
+
 FBuggyInput ARacePlane::Settle(const FRacer& X) const
 {
 	FBuggyInput In;
@@ -214,6 +224,7 @@ void ARacePlane::Rewind()
 	}
 	Now = RacePlane::FState();
 	Taken.Reset();
+	Hurries.Reset();
 	bWarned = false;
 	DoorDown = 0.f;
 	Door->SetVisibility(false);
@@ -356,5 +367,12 @@ static FTunePageMaker RacePlanePage(TEXT("Final Boarding Call"), 38, [](FTunePag
 	Line(TEXT("Its head start"), TEXT("m"), "PlaneHead", 10, 40, 250, 0, N.Head);
 	Line(TEXT("Door closes after"), TEXT("s"), "PlaneDoor", 1, 5, 90, 1, N.Door);
 	Line(TEXT("How hard it takes off"), TEXT("m/s²"), "PlaneLift", .5, 1, 12, 1, N.Lift);
+	const auto Rule = [&P](const TCHAR* Text, const TCHAR* Unit, FName Which, double Step, double Least, double Most, int32 Digits, double Times)
+	{
+		P.Number(Text, Unit, *(TEXT("Race") + Which.ToString()), Step, Least, Most, Digits, [Which, Times] { return FRaceData::Get().Rule(Which) * Times; }, [Which, Times](double New) { FRaceData::Get().TryRule(Which, float(New / Times)); })
+			.Starts(FRaceData::Get().PlainRule(Which) * Times).EveryCar();
+	};
+	Rule(TEXT("Rivals stop waiting for you and go for the door when that takes this much of their car"), TEXT("%"), "PlaneHurry", 5, 50, 110, 0, 100);
+	Rule(TEXT("They get there this long before it closes. Below 0 they never stop waiting"), TEXT("s"), "PlaneSpare", .5, -.5, 10, 1, 1);
 }, [](UWorld* W) { return ARacePlane::Of(W) != nullptr; });
 #endif

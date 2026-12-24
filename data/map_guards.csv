@@ -13,3 +13,7 @@ Redwater_Pier_01,Redwater,Pier,49.5,-110.9,56.5,-108.9,1.0,0.9,2.5
 Redwater_Pier_02,Redwater,Pier,56.5,-108.9,62.3,-107.2,1.0,0.2,2.4
 Redwater_Pier_03,Redwater,Pier,62.3,-107.2,66.9,-115.4,1.0,-0.6,2.5
 Redwater_Pier_04,Redwater,Pier,66.9,-115.4,60.0,-116.2,1.0,0.9,2.5
+AbandonShip_Wall_01,AbandonShip,Wall,106.9,22.8,101.4,24.4,0.8,32.2,36.7
+AbandonShip_Wall_02,AbandonShip,Wall,236.9,23.9,232.3,22.8,0.8,31.1,35.6
+AbandonShip_Wall_03,AbandonShip,Wall,336.2,-232.9,340.6,-233.8,0.8,28.7,33.2
+AbandonShip_Wall_04,AbandonShip,Wall,205.1,-234.5,210.9,-232.8,0.8,28.9,33.4

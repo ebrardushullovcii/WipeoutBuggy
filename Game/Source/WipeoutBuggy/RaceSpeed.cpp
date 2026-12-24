@@ -20,6 +20,7 @@
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Paths.h"
+#include "RaceArt.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
 #include "RaceRival.h"
@@ -274,6 +275,8 @@ namespace RaceSpeed
 		Line(P, TEXT("Item boxes cast no shadow"), "RaceBoxShadows");
 		Line(P, TEXT("A rival's wheels share their models"), "RaceTwinWheels");
 		Line(P, TEXT("Far spectators in their lighter versions"), "RaceLightPeople");
+		Line(P, TEXT("Load the seagull and the items before the start"), "RaceLoadFirst");
+		P.Action(TEXT("Files this race stopped and waited for (Enter writes their names to the log)"), [Me] { RaceArt::TellWaited(Me->World()); }, [Me] { return RaceArt::Waited(Me->World()); });
 		Line(P, TEXT("Price: hide spectators"), "RaceNoPeople");
 		Line(P, TEXT("Price: hide cones and tires"), "RaceNoLoose");
 		Line(P, TEXT("Price: hide rivals' wheels and propellers"), "RaceNoWheels");

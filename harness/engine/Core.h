@@ -45,6 +45,7 @@ typedef char ANSICHAR; typedef char16_t TCHAR; typedef char8_t UTF8CHAR; typedef
 #define UE_KINDA_SMALL_NUMBER (1.e-4f)
 #define UE_BIG_NUMBER (3.4e+38f)
 #define MAX_flt (3.402823466e+38F)
+#define MAX_dbl 1.7976931348623158e+308
 #define MAX_int32 ((int32)0x7fffffff)
 #define MIN_int32 ((int32)0x80000000)
 #define MAX_uint32 ((uint32)0xffffffff)

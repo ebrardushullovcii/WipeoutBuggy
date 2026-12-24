@@ -6,6 +6,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "RoundPreload.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "ViewCull.h"
@@ -52,7 +53,17 @@ bool FWildArt::Setup(AActor* InOwner)
 
 void FWildArt::Need(const TArray<FName>& Names)
 {
-	for (const FName N : Names) if (FPiece* P = Pieces.Find(N); P && !P->bMade) Make(N, *P);
+	TArray<FSoftObjectPath> Paths;
+	for (const FName N : Names)
+	{
+		FPiece* P = Pieces.Find(N);
+		if (!P || P->bMade || Coming.Contains(N)) continue;
+		if (RoundPreload::How != RoundPreload::EHow::Round) { Make(N, *P); continue; }
+		Coming.Add(N);
+	}
+	for (const FName N : Coming) for (int32 L = 0; L < Pieces[N].Levels; ++L)
+		if (FString Pkg, Rest; Path(N, L).Split(TEXT("."), &Pkg, &Rest) && FPackageName::DoesPackageExist(Pkg)) Paths.Emplace(Path(N, L));
+	if (Paths.Num()) Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
 }
 
 void FWildArt::Make(FName Name, FPiece& P)
@@ -75,6 +86,11 @@ void FWildArt::Make(FName Name, FPiece& P)
 
 void FWildArt::Begin()
 {
+	if (Coming.Num() && (!Loading || Loading->HasLoadCompleted()))
+	{
+		for (const FName N : Coming) if (FPiece& P = Pieces[N]; !P.bMade) Make(N, P);
+		Coming.Reset(); Loading.Reset();
+	}
 	for (FPiece* P : ActivePieces)
 		for (int32 L = 0; L < P->Levels; ++L) P->Pools[L].Begin();
 }

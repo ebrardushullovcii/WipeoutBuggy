@@ -19,6 +19,7 @@ class ARoundGame;
  * -Reach                              the same, and how many hits land where nothing of the weapon is seen, and how far away
  * -WeaponTest=SharkPack1~BeachBall1+SharkPack5~BeachBall5   with ~ several weapons are on the car at once
  * -Quick                              draws nothing but the pictures it keeps, and waits for a hit in every second one: all weapons in minutes on a computer without a graphics card
+ * -FilmFrom=4                         only the driver's view, every frame from this second on, to make a film of it. Needs -benchmark -UseFixedTimeStep -FPS=15
  * -Each=9  seconds per weapon (Seconds= belongs to the engine)   -Shots=1  seconds between pictures   -Crowd=90   -Effects=MoreAtOnce3+Bounce1   -WeaponTag=name   -WeaponVideo=file.mp4 -FFmpeg=...
  */
 UCLASS()
@@ -55,6 +56,8 @@ private:
 	bool bAbove = false, bReady = false, bCover = false, bReach = false;
 	/** Only draws the pictures it keeps, and waits a moment for a hit to be in every second one. LastDealt is the damage up to the last picture. */
 	bool bQuick = false;
+	/** From this second on every frame is kept. Below 0 it isn't a film. */
+	float FilmFrom = -1.f;
 	float LastDealt = 0.f;
 	/** Shares of the picture and of the road, a pair per frame, and how much was counted up to the last one. */
 	TArray<float> OfPicture, OfRoad;

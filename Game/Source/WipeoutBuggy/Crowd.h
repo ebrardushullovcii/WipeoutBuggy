@@ -255,8 +255,8 @@ public:
 	FSurfer& Spawn(FName Enemy, int32 Road, float Along, float Off, float HealthScale, float HitScale);
 	/** The clock runs in every picture, also when nobody moves in it. */
 	void PassTime(float Dt) { Now += Dt; }
-	/** Moves everyone. Called by the round, so pausing stops them. Dt may be more than one picture, see FightBeat.h. */
-	void Advance(float Dt);
+	/** Moves everyone whose turn it is, see FightBeat.h. Called by the round, so pausing stops them. */
+	void Advance();
 	/** Fills the instanced meshes. Runs while paused too, so the camera can fly around. */
 	void Draw(float Dt);
 
@@ -509,7 +509,9 @@ public:
 	/** Whoever roams freely goes around towers and what they stand on. Off: straight through, as before. */
 	inline static bool bAroundTowers = true;
 	/** The share of basic surfers that leaves the roads, how far around the tank they go in degrees, how long a detour may be, how many share a plan, and how much they weave. */
-	inline static float FreeShare = 0.f, Around = 180.f, Detour = 1.7f, Weave = 30.f;
+	inline static float FreeShare = -1.f, Around = 180.f, Detour = 1.7f, Weave = 30.f;
+	/** What counts: the number from the F1 menu, or below 0 the one from rules.csv. */
+	static float Leaving();
 	inline static int32 GroupSize = 8;
 	inline static bool bCalmStart = true;
 	/** Soft round ground shadow under each boss. Leaves the 700 small surfers alone so virtual shadow maps stay cheap. */
@@ -554,7 +556,7 @@ private:
 	// ---- away from the roads, in CrowdWalk.cpp
 	struct FPlan { int32 Left = 0, Gate = INDEX_NONE; double Until = 0; bool bFree = false; float LeaveAt = 0.f; };
 	TMap<FString, FPlan> Plans;
-	float ShareOf(const FEnemyInfo& Who) const;
+	float ShareOf(const FEnemyInfo& Who, int32 Road) const;
 	void PlanWalk(FSurfer& S);
 	int32 PickGate(int32 Road, float LeaveAt, FRandomStream& Luck) const;
 	TArray<FTrail> Guesses;

@@ -6,14 +6,16 @@
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/World.h"
-#include "GameFramework/GameModeBase.h"
+#include "EngineUtils.h"
 #include "MapActors.h"
 #include "MergedArt.h"
 #include "MergedTowers.h"
 #include "Misc/PackageName.h"
 #include "PropArt.h"
+#include "RaceGameMode.h"
 #include "RoundGame.h"
 #include "RoundPreload.h"
+#include "SignKit.h"
 #include "TowerActor.h"
 #include "UObject/SoftObjectPath.h"
 
@@ -32,10 +34,14 @@ namespace
 	struct FPoolLeft { FPropArt* Art; FName Piece; };
 	TArray<FPoolLeft> Pools;
 	TWeakObjectPtr<ARoundGame> For;
+	/** The level that this round is on. Another one means that the pictures of the old screens can go. */
+	TWeakObjectPtr<UWorld> In;
 	FTSTicker::FDelegateHandle Ticking;
 	double Began = 0.0;
 	/** Whether the merged towers have been asked for. Without endless mode there are none, and they are heavy. */
 	bool bMerges = false;
+	/** The same for the big cards at the end of a round. */
+	bool bCards = false;
 
 	struct FList
 	{
@@ -75,9 +81,28 @@ namespace
 		Unasked.RemoveAt(0, At);
 	}
 
+	/** The cards that turn over at the end of a round. */
+	bool IsCard(const FString& Name) { return Name.StartsWith(TEXT("card-")); }
+
+	/** Pictures of the menus, of other maps and of endless mode. A round doesn't show them, and together they are most of the memory of all screens. If somebody opens the menu, they come then. */
+	bool IsNotForRounds(const FString& Name, const FString& Map)
+	{
+		for (const TCHAR* Start : { TEXT("title"), TEXT("logo"), TEXT("photo-"), TEXT("side-"), TEXT("drive-"), TEXT("controls-"), TEXT("race-"), TEXT("map-"), TEXT("overview"), TEXT("gamepad") }) if (Name.StartsWith(Start)) return true;
+		if (Name.StartsWith(TEXT("minimap-")) && Name != TEXT("minimap-base")) return !Name.StartsWith(TEXT("minimap-") + Map.ToLower());
+		return Name == TEXT("garage") || Name.EndsWith(TEXT("-full")) || IsCard(Name);
+	}
+
+	void AskScreens(TFunctionRef<bool(const FString&)> Which)
+	{
+		FList List;
+		for (const FString& Name : RoundPreload::NamesIn(TEXT("Screens"))) if (Which(Name)) List.Add(TEXT("Art/Screens"), Name);
+		Ask(List, FStreamableManager::DefaultAsyncLoadPriority);
+	}
+
 	void AskMerges(const ARoundGame& Round)
 	{
 		bMerges = true;
+		if (Round.IsEndless()) AskScreens([](const FString& Name) { return Name.EndsWith(TEXT("-full")); });
 		FList List;
 		const TArray<FName>& Kinds = Round.TowerKinds();
 		TArray<FName> Merged;
@@ -98,11 +123,12 @@ namespace
 			// The level is gone, and its pools with it. What it held stays until the next round has its own. A race lets go of all of it.
 			Pools.Reset();
 			const UWorld* World = GWorld;
-			if (World && World->IsGameWorld() && World->HasBegunPlay() && !World->GetAuthGameMode<ARoundGame>()) { Mine.Reset(); Last.Reset(); Crowd.Reset(); ForgetSounds(); }
+			if ((Mine.Num() || Last.Num()) && World && World->IsGameWorld() && World->HasBegunPlay() && World->GetAuthGameMode<ARaceGameMode>()) { Mine.Reset(); Last.Reset(); Crowd.Reset(); ForgetSounds(); Sign::LetGo(); }
 			return true;
 		}
 		AskSounds(FPlatformTime::Seconds() + FRoundArt::PoolMs / 1000.0);
 		if (!bMerges && (For->IsEndless() || FMerged::bAnyRound)) AskMerges(*For);
+		if (!bCards && For->IsOver()) { bCards = true; AskScreens(&IsCard); }
 		if (!AreHere()) return true;
 		if (Last.Num()) Last.Reset();
 		const double Until = FPlatformTime::Seconds() + FRoundArt::PoolMs / 1000.0;
@@ -117,6 +143,17 @@ namespace
 			UE_LOG(LogTemp, Display, TEXT("Round art: %d things for this round are here after %.1f s"), FRoundArt::LastCount, FRoundArt::LastSeconds);
 		}
 		return true;
+	}
+
+	/** The pieces of one set of props that this round can show. */
+	void AddPieces(const ARoundGame& Round, FPropArt& Art, FList& List)
+	{
+		Art.Each([&](FName Piece, const FString& Mesh)
+		{
+			if (!FRoundArt::Comes(Round, Art, Piece)) return;
+			List.Add(Mesh);
+			Pools.Add({ &Art, Piece });
+		});
 	}
 
 	/** Pictures of the towers nobody picked: there are 14 or more of each. */
@@ -175,7 +212,29 @@ bool FRoundArt::Comes(const ARoundGame& Round, const FPropArt& Art, FName Piece)
 
 bool FRoundArt::Brings(const UWorld* World)
 {
-	return RoundPreload::How == RoundPreload::EHow::Round && World && World->GetAuthGameMode<ARoundGame>();
+	if (RoundPreload::How != RoundPreload::EHow::Round || !World) return false;
+	return bool(TActorIterator<ARoundGame>(World));
+}
+
+void FRoundArt::Join(FPropArt& Art, const UWorld* World)
+{
+	// Before Start there is nothing to do: it goes through everyone who is there by then.
+	if (!For.IsValid() || For->GetWorld() != World) return;
+	FList List;
+	AddPieces(*For, Art, List);
+	Ask(List, FStreamableManager::DefaultAsyncLoadPriority + 1);
+}
+
+
+bool FRoundArt::Soon(FPropArt& Art, FName Piece, const FString& Mesh, const UWorld* World)
+{
+	if (RoundPreload::How != RoundPreload::EHow::Round || !For.IsValid() || For->GetWorld() != World) return false;
+	FList List;
+	List.Add(Mesh);
+	if (List.Paths.IsEmpty()) return false;
+	Ask(List, FStreamableManager::AsyncLoadHighPriority);
+	Pools.Add({ &Art, Piece });
+	return true;
 }
 
 int32 FRoundArt::Left()
@@ -185,11 +244,14 @@ int32 FRoundArt::Left()
 	return N;
 }
 
-void FRoundArt::Sounds(TArray<FSoftObjectPath>&& Files)
+void FRoundArt::Sounds(TArray<FSoftObjectPath>&& Files, int32 First)
 {
 	if (HeardOf == Files.Num()) return; // the same as on the last map
 	ForgetSounds();
 	HeardOf = Files.Num(); Unasked = MoveTemp(Files);
+	if (First <= 0) return;
+	if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(TArray<FSoftObjectPath>(Unasked.GetData(), First), FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority)) Heard.Add(H);
+	Unasked.RemoveAt(0, First);
 }
 
 void FRoundArt::FetchCrowd(FName Map)
@@ -209,14 +271,28 @@ void FRoundArt::FetchCrowd(FName Map)
 	if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(List.Paths), FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority)) { H->WaitUntilComplete(); Crowd = H; }
 }
 
+void FRoundArt::Merging(const ARoundGame& Round, FName Merged)
+{
+	if (bMerges || For.Get() != &Round) return;
+	TArray<FString> Parts;
+	FMergedArt::ArtOf({ Merged }, Parts);
+	FList List;
+	for (const FString& P : Parts) List.Add(P);
+	List.Add(TEXT("Art/Towers/Bases"), TEXT("TowerBase_") + Round.MapName().ToString() + TEXT("Wide"));
+	const int32 Before = Mine.Num();
+	Ask(List, FStreamableManager::AsyncLoadHighPriority);
+	if (Mine.Num() > Before) Mine.Last()->WaitUntilComplete();
+}
+
 void FRoundArt::Start(ARoundGame& Round)
 {
 	if (RoundPreload::How != RoundPreload::EHow::Round) { Mine.Reset(); Last.Reset(); Crowd.Reset(); Pools.Reset(); ForgetSounds(); return; }
 	if (!Ticking.IsValid()) Ticking = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));
 	// Again on the same level: keep what is here until the new list is complete, because most of it is the same.
 	Last.Append(MoveTemp(Mine)); Mine.Reset(); Pools.Reset();
-	bMerges = false;
+	bMerges = bCards = false;
 	For = &Round; Began = FPlatformTime::Seconds(); LastCount = 0;
+	if (In.Get() != Round.GetWorld()) { Sign::LetGo(); In = Round.GetWorld(); } // those that this round shows too are still held by the last one's list
 	const FString Map = Round.MapName().ToString();
 
 	// First what can be on the screen within seconds: a tower to place, and what it stands on.
@@ -231,17 +307,18 @@ void FRoundArt::Start(ARoundGame& Round)
 
 	// Then what the car, the surfers and the chests bring.
 	const TArray<FPropArt*> Live = FPropArt::LiveIn(Round.GetWorld());
+	// What stands around on the map from the first picture on. It's quicker to wait for all of them together now than for one after the other then.
 	for (FPropArt* Art : Live)
 		Art->Each([&](FName Piece, const FString& Mesh)
 		{
-			if (!Comes(Round, *Art, Piece)) return;
-			List.Add(Mesh);
-			Pools.Add({ Art, Piece });
+			const FString Name = Piece.ToString();
+			for (const TCHAR* Start : { TEXT("Find_"), TEXT("Gull"), TEXT("Nest"), TEXT("LunchHorn"), TEXT("Springboard") }) if (Name.StartsWith(Start) && Comes(Round, *Art, Piece)) { List.Add(Mesh); break; }
 		});
+	if (List.Paths.Num()) { Ask(List, FStreamableManager::AsyncLoadHighPriority); if (Mine.Num()) Mine.Last()->WaitUntilComplete(); }
+	for (FPropArt* Art : Live) AddPieces(Round, *Art, List);
 	for (const TCHAR* Folder : { TEXT("Items"), TEXT("Tricks"), TEXT("Effects"), TEXT("Finds") }) for (const FString& Name : RoundPreload::NamesIn(Folder)) List.Add(FString(TEXT("Art/")) + Folder, Name);
 	Ask(List, FStreamableManager::DefaultAsyncLoadPriority + 1);
 
-	// Last the pictures of the screens. Some of them are only for the menus.
-	for (const FString& Name : RoundPreload::NamesIn(TEXT("Screens"))) if (!IsOtherTowersPicture(Name, Round.TowerKinds())) List.Add(TEXT("Art/Screens"), Name);
-	Ask(List, FStreamableManager::DefaultAsyncLoadPriority);
+	// Last the pictures of the screens.
+	AskScreens([&](const FString& Name) { return !IsNotForRounds(Name, Map) && !IsOtherTowersPicture(Name, Round.TowerKinds()); });
 }

@@ -13,6 +13,8 @@ class UWorld;
  * That makes limits possible: Game/Tools/speed_check.py compares the counts with Game/Tests/speed-limits.json and stops a change that goes over one without saying so.
  *
  * -SpeedCount next to -SpeedTest=...   writes Saved/SpeedTests/<tag>-counts.json, one line per scene
+ * Every line has the middle value of each count ("counts"), the highest ("most") and what only one sample in twenty goes over ("high").
+ * The races are limited by "high", because a race changes from corner to corner and its heavy places are what the player feels.
  *
  * It also brings the scenes with one thing each, so every tower and weapon has numbers of its own:
  * -SpeedTest=towers            every tower by itself, once per path: tower_Freezer_a, tower_Freezer_b, ...
@@ -22,11 +24,11 @@ class UWorld;
  */
 struct FSpeedCount
 {
-	enum EWhat : uint8 { Actors, TickingActors, Parts, TickingParts, DrawnParts, Groups, Instances, DrawOrders, ShadowOrders, Triangles, Lights, PictureMb, PartsKept, Num };
+	enum EWhat : uint8 { Actors, TickingActors, Parts, TickingParts, DrawnParts, Groups, Instances, DrawOrders, ShadowOrders, Triangles, Lights, PictureMb, PartsKept, MovableParts, Bodies, Num };
 	static const TCHAR* Name(int32 What)
 	{
 		static const TCHAR* Names[] = { TEXT("actors"), TEXT("ticking_actors"), TEXT("parts"), TEXT("ticking_parts"), TEXT("drawn_parts"), TEXT("groups"), TEXT("instances"),
-			TEXT("draw_orders"), TEXT("shadow_orders"), TEXT("triangles"), TEXT("lights"), TEXT("picture_mb"), TEXT("parts_kept") };
+			TEXT("draw_orders"), TEXT("shadow_orders"), TEXT("triangles"), TEXT("lights"), TEXT("picture_mb"), TEXT("parts_kept"), TEXT("movable_parts"), TEXT("bodies") };
 		static_assert(UE_ARRAY_COUNT(Names) == Num, "Every count needs a name.");
 		return Names[What];
 	}
@@ -55,6 +57,9 @@ struct FSpeedCount
 	static void Sample(UWorld* World, FName Scene);
 	/** The scene is over: adds its line to Saved/SpeedTests/<tag>-counts.json. */
 	static void End(UWorld* World, const FString& Tag, const ASpeedTest::FSceneInfo& Scene);
+	/** How many files the game has stopped and waited for since it started, and the first 512 of them in order. Each one holds up the picture, so a scene should have none. */
+	static inline int32 BlockingLoads = 0;
+	static inline TArray<FString> BlockingLoadNames;
 	/** The last finished scene, for the screen. */
 	static inline FString Last;
 

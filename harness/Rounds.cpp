@@ -186,7 +186,7 @@ namespace
 		{
 			if (!P) return; ARoundTest& T = *Player; T.Skill = float(Num(P, TEXT("skill"), T.Skill));
 			Careless = float(Num(P, TEXT("careless"), Careless)); T.Style.Towers = int32(Num(P, TEXT("towers"), T.Style.Towers)); T.Style.PerWave = float(Num(P, TEXT("per_wave"), T.Style.PerWave)); T.Style.Xp = float(Num(P, TEXT("stars"), T.Style.Xp));
-			T.Style.Fight = float(Num(P, TEXT("fight"), T.Style.Fight)); T.Style.KeepAway = float(Num(P, TEXT("keep_away"), T.Style.KeepAway)); T.Style.Chest = float(Num(P, TEXT("chests"), T.Style.Chest));
+			T.Style.Fight = float(Num(P, TEXT("fight"), T.Style.Fight)); T.Style.KeepAway = float(Num(P, TEXT("keep_away"), T.Style.KeepAway)); T.Style.Crowd = float(Num(P, TEXT("to_crowd"), T.Style.Crowd)); T.Style.Chest = float(Num(P, TEXT("chests"), T.Style.Chest));
 			const auto KindOf = [](FName N) { static const FName First[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; for (int32 i = 0; i < 4; ++i) if (First[i] == N) return i; return FMath::Clamp(FGameData::Get().TowerOrder.Find(N), 0, 14); };
 			PlanFull = int32(Num(P, TEXT("full"), PlanFull)); PlanWeapons = int32(Num(P, TEXT("weapons"), PlanWeapons)); PlanTowers = T.Style.Towers; PlanPerWave = T.Style.PerWave;
 			for (const auto& X : { std::make_pair(TEXT("place"), &Place), std::make_pair(TEXT("next"), &Next), std::make_pair(TEXT("order"), &Order), std::make_pair(TEXT("cards"), &Cards), std::make_pair(TEXT("hold_at"), &HoldAt), std::make_pair(TEXT("hold_near"), &HoldNear) }) if (P->HasField(X.first)) *X.second = Text(P, X.first);

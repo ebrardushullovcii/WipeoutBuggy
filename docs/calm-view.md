@@ -124,7 +124,7 @@ The picture can be covered more than once, so it can be more than 100%. A surfer
 
 A look at every weapon alone, with how much of the picture it takes, showed two weak spots. Crabs, ghost cars, UFOs, bubbles and others were so tiny at level 1 that nobody found them in a crowd, because the calm view shrank what was small already. And some mini evolutions showed less than level 5 did.
 
-- **Nothing small shrinks below 70%.** Crabs, ghost cars, UFOs, boomerangs, coconuts, beach balls and the personal wave are at least 70% as big at level 1 as at level 5, seagulls 56% and bubbles 91%. They grow a bit with every level. It's `ViewSmallest` in [rules.csv](../data/rules.csv), and which weapons it's for is in `WeaponStage.h`. The whale isn't one of them, because he's small on purpose.
+- **Nothing small shrinks below 70%.** Crabs, ghost cars, UFOs, boomerangs, coconuts, beach balls and the personal wave are at least 70% as big at level 1 as at level 5, seagulls 56%, and bubbles, popcorn and flip-flops 91%. They grow a bit with every level. It's `ViewSmallest` in [rules.csv](../data/rules.csv), and which weapons it's for is in `WeaponStage.h`. The whale isn't one of them, because he's small on purpose.
 - **The conga line has a light show.** Every third dancer dances in a spot, and the spot is as wide as the kicks reach. Four coloured lights swing from the bandleader's stage.
 - **The wall of sound has bars of light** in a circle as wide as the beat reaches. They jump up with every beat.
 - **The sticky ball gets fatter** with every surfer on it, up to half as big again, and shows with a ring how far it bursts.
@@ -152,7 +152,7 @@ The lights are `ViewTrickLights`, 0 is none. They use the shapes that all effect
 
 Another look at all 30 weapons at levels 3 and 5 found the ones that stayed small to the end, and those that work so far away or so far behind that you never see it.
 
-- **Ghost cars, the roof tower's shots and meteors grow more until level 5:** ghost cars by up to 60%, the shots by 50% and meteors by 40%. At level 1 they're as small as before. It's `ViewBigEnd` in [rules.csv](../data/rules.csv), and which weapons it's for is in `WeaponStage.h`.
+- **Ghost cars, the roof tower's shots and meteors grow more until level 5:** ghost cars by up to 60%, the shots by 50% and meteors by 40%. Flip-flops do it too, by 50%. At level 1 they're as small as before. It's `ViewBigEnd` in [rules.csv](../data/rules.csv), and which weapons it's for is in `WeaponStage.h`.
 - **Whoever a ghost car scares sends a small light to the car,** blue or violet, up to five for each boo. Ghosts drive behind you, so that's how you see that they work, and how well. The merged ghost army does it, too.
 - **UFOs stand on a green beam,** and so does the merged mothership while she sucks people up. A bubble that carries somebody has a thin one.
 - **Meteors and the roof tower's shots pull a tail,** also in the merged meteor shower.
@@ -174,7 +174,17 @@ Beams don't count in this measurement, and for the others the difference is no b
 
 **Still modest:** the boomerang and coconuts at level 3. Bubbles and UFOs at level 1 are easy to see up close, but still hard to find in a crowd.
 
-**Not switched on yet:** the mini evolutions of the fire trail, UFO, crabs, flamingo, popcorn, squirt gun and flip-flops, and the merged drive-in and fire brigade. They have their code and their models, but they're too weak or nobody has checked them in the game.
+## No more clouds from the merged tornadoes
+
+With six merged weapons, pale clouds covered up to half of the screen. They weren't smoke: only the first six Sharknadoes and the first four Fire tornadoes get their model. Every one after that was drawn as 26 balls, twice as high as it is wide, and with "More at once" and "Longer lasting" there are over a dozen of them.
+
+- **The extra ones are thin jets now,** water for the Sharknado and fire for the Fire tornado. They wind up and open at the top, about half as high as the cloud was, and a spot on the ground shows how far they hit. You see through between the jets, and those right in front of the camera disappear.
+- **They need less drawing:** 20 thin light beams and a spot instead of 26 balls with shadows.
+- **The dust around their feet** stays away from the camera, where it was a big ball of dots.
+
+![Before and now, seven seconds into the same drive with a Sharknado and three effects](calm-view/tornado-jets.jpg)
+
+It's `ViewTwisters` in [rules.csv](../data/rules.csv), and 0 brings the clouds back. Only what you see changes. Damage is the same within luck, in 12 drives before and 12 now.
 
 ## Try it
 
@@ -186,6 +196,7 @@ F1, page **Driver's view.**
 - **Line on the ground where something small hits further than it looks** makes that line clearer, or takes it away with 0.
 - **Small ones like crabs, bubbles and coconuts are at level 1 at least so big** and **Lights around the mini evolutions** are for the two things above.
 - **Ghost cars, meteors and the roof tower's shots grow so much more until level 5** and **Beams and tails that show whom small and far things hit** are for the big end and its lights.
+- **Merged tornadoes without a model** makes their jets stronger or weaker, and 0 is the cloud from before. To see them, put a Sharknado and "More at once" on the car.
 - **Wide rings of towers and bosses are only a line** switches their old filled discs back on.
 - **Surfers keep their own colours in a fight** switches all of the last part off and on. The lines below it set the white, the ice and the foam one by one, and **Octopus arms and water hands stay low until there's somebody to grab** is a switch of its own. So is **Faded weapons right in front of the camera disappear instead of leaving dots**.
 - Below that: how much weapons take right now, the show and the size at each level, and all the limits.

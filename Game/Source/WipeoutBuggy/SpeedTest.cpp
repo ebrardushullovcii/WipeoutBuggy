@@ -46,6 +46,7 @@
 #include "Sea.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "SpeedCam.h"
 #include "SpeedPieces.h"
 #include "SpeedSwitches.h"
 #include "SunShadows.h"
@@ -111,6 +112,9 @@ namespace SpeedTestLocal
 		int32 ShadowShotIdx = 0, ShadowShotPhase = 0, ShadowShotWait = 0, ShadowShotModeIdx = 0;
 		float ShadowShotClock = 0.f;
 		FString FastShotsDir;
+		FString SpeedVideoPath;
+		FString SpeedVideoFFmpeg;
+		bool bSpeedVideoLockedCam = false;
 		int32 ShotStage = 0, ShotPhase = 0, ShotWait = 0;
 		float ShotClock = 0.f, ShotNextFire = 0.f;
 		float SavedCalmPretend = -1.f;
@@ -289,6 +293,12 @@ ASpeedTest::ASpeedTest()
 	PrimaryActorTick.bTickEvenWhenPaused = true;
 }
 
+void ASpeedTest::EndPlay(const EEndPlayReason::Type Reason)
+{
+	VideoTape.Stop();
+	Super::EndPlay(Reason);
+}
+
 void ASpeedTest::Start(UWorld* World, const FString& Names)
 {
 	using namespace SpeedTestLocal;
@@ -337,6 +347,22 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 			Session.FastShotsDir = Session.FastShotsDir.TrimQuotes();
 			if (!Session.FastShotsDir.IsEmpty()) IFileManager::Get().MakeDirectory(*Session.FastShotsDir, true);
 		}
+		Session.SpeedVideoPath.Reset();
+		Session.SpeedVideoFFmpeg = TEXT("D:/UnrealSetup/ffmpeg/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe");
+		Session.bSpeedVideoLockedCam = FParse::Param(FCommandLine::Get(), TEXT("SpeedVideoLocked"));
+		if (FParse::Value(FCommandLine::Get(), TEXT("SpeedVideo="), Session.SpeedVideoPath))
+		{
+			Session.SpeedVideoPath = Session.SpeedVideoPath.TrimQuotes();
+			if (!Session.SpeedVideoPath.IsEmpty())
+			{
+				const FString VideoDir = FPaths::GetPath(Session.SpeedVideoPath);
+				if (!VideoDir.IsEmpty()) IFileManager::Get().MakeDirectory(*VideoDir, true);
+			}
+		}
+		if (FString CustomFFmpeg; FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), CustomFFmpeg))
+		{
+			Session.SpeedVideoFFmpeg = CustomFFmpeg.TrimQuotes();
+		}
 		Session.ShotStage = 0; Session.ShotPhase = 0; Session.ShotWait = 0;
 		Session.ShotClock = 0.f; Session.ShotNextFire = 0.f;
 		Session.MeasureSeconds = 20.f;
@@ -346,13 +372,20 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 		Session.Results.Reset();
 		Session.StartedAt = FPlatformTime::Seconds();
 	}
+	// ARaceGameMode::StartPlay calls Super::StartPlay (which starts/resumes ASpeedTest) and then calls Start/Resume again.
+	// Guard against spawning a second ASpeedTest in the same world, which otherwise records race 1 under race 2's name.
+	for (TActorIterator<ASpeedTest> It(World); It; ++It)
+		if (IsValid(*It) && !It->IsActorBeingDestroyed()) return;
 	World->SpawnActor<ASpeedTest>();
 }
 
 void ASpeedTest::Resume(UWorld* World)
 {
 	using namespace SpeedTestLocal;
-	if (World && Session.bActive) World->SpawnActor<ASpeedTest>();
+	if (!World || !Session.bActive) return;
+	for (TActorIterator<ASpeedTest> It(World); It; ++It)
+		if (IsValid(*It) && !It->IsActorBeingDestroyed()) return;
+	World->SpawnActor<ASpeedTest>();
 }
 
 void ASpeedTest::StartFromMenu(UWorld* World, const FString& Names)
@@ -938,6 +971,7 @@ void ASpeedTest::Tick(float Dt)
 	{
 		TopUpCrowd(*Scene);
 		DriveLoop(*Scene, Dt);
+		FSpeedCam::Frame(Player(), Round, Car, *Scene, Clock, Dt);
 		if (Scene->Like == "endgame" && bDustinReady)
 		{
 			if (ASurprises* Surp = ASurprises::Of(Round))
@@ -963,6 +997,19 @@ void ASpeedTest::Tick(float Dt)
 #endif
 		if (FSpeedPieces::Wanted()) FSpeedPieces::Sample(GetWorld());
 		if (FSpeedCount::Wanted()) FSpeedCount::Sample(GetWorld(), Scene->Name);
+		if (!Session.SpeedVideoPath.IsEmpty())
+		{
+			if (!VideoTape.IsOn())
+			{
+				const FString ClipFile = Session.Plan.Num() > 1
+					? FPaths::Combine(FPaths::GetPath(Session.SpeedVideoPath),
+						FString::Printf(TEXT("%s-%s.%s"), *FPaths::GetBaseFilename(Session.SpeedVideoPath), *Scene->Name.ToString(), *FPaths::GetExtension(Session.SpeedVideoPath)))
+					: Session.SpeedVideoPath;
+				VideoTape.Start(ClipFile, Session.SpeedVideoFFmpeg);
+				UE_LOG(LogTemp, Display, TEXT("SpeedVideo: recording %s (%.1fs)"), *ClipFile, Measure);
+			}
+			VideoTape.Frame(GetWorld());
+		}
 		if (Session.bDumpDraws && !bDrawsDumped && Clock >= Warmup + 1.5f)
 		{
 			bDrawsDumped = true;
@@ -1023,6 +1070,7 @@ void ASpeedTest::Tick(float Dt)
 
 	if (Clock < Warmup + Measure) return;
 
+	VideoTape.Stop();
 #if CSV_PROFILER
 	if (bCsvStarted)
 	{
@@ -1462,7 +1510,8 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 
 	if (ARoundController* PC = Player())
 	{
-		if (!Session.WeaponShadowShotsDir.IsEmpty()) PC->Watch.Reset();
+		const bool bFreeVideoCam = !Session.SpeedVideoPath.IsEmpty() && !Session.bSpeedVideoLockedCam && Scene.Like != "towers_35";
+		if (!Session.WeaponShadowShotsDir.IsEmpty() || bFreeVideoCam) PC->Watch.Reset();
 		else if (bLockCamera || !Session.bFromMenu) PC->Watch = FTransform((Focus - Eye).Rotation(), Eye);
 		else PC->Watch.Reset();
 	}

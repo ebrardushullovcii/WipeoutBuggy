@@ -234,7 +234,12 @@ namespace
 	{
 		if (BagFieldState.Round.Get() != &Round || BagFieldState.Serial != Round.Serial)
 		{
+			// The stand-in shapes live on the effect field, which outlives a round. A fresh pool would leave the last round's shapes standing there forever,
+			// and make two more groups for every round.
+			FPlainPool Kept = MoveTemp(BagFieldState.Fallback);
+			const bool bSameField = Kept.CubeMesh.IsValid() && Kept.SphereMesh.IsValid() && Kept.CubeMesh->GetOwner() == Round.Fx() && Kept.SphereMesh->GetOwner() == Round.Fx();
 			BagFieldState = FBagWorld();
+			if (bSameField) BagFieldState.Fallback = MoveTemp(Kept);
 			BagFieldState.Round = &Round;
 			BagFieldState.Serial = Round.Serial;
 		}

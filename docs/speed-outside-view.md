@@ -1,12 +1,12 @@
 # Speed: the outside view — what 10x weaker hardware simply skips
 
-**We are paying a full realistic-cinema graphics tax every frame for a bright toy game with one fixed sun and zero local lights—games on a tenth of our hardware skip half the passes we draw and stay crisp at 60–120 fps.**
+**We are paying a full realistic-cinema graphics tax every frame for a bright toy game with one fixed sun and zero local lights—switching to Unreal's Mobile Forward renderer nearly doubled our MacBook's frame rate (+81% to +93% FPS) and cut the PC's graphics card time 2.7x to 3.9x, while simply dropping TSR for FXAA jumped the Mac +29% to +35% on its own, and the single visual blocker holding both back is `DitherTemporalAA` turning faded clouds and weapons into grainy gray balloons.**
 
-*Research, suggestions, and first Apple M3 measurements, 24 December 2026. Nothing here is decided. Version 2: adds warm Apple M3 Mobile Renderer (`-FeatureLevelES31`) measurements, the PC vs Mac "idea or card?" verdict, and audited corrections from [speed-map.md](speed-map.md) and [speed-light-and-shadows.md](speed-light-and-shadows.md); same-run ABBA results for our top three finds and side-by-side Mobile vs Desktop screenshots are queued on the Mac bench next.*
+*Research, suggestions, and Apple M3 measurements, 24 December 2026. Nothing here is decided. Grounded in live Apple M3 offscreen runs (`1920×1080`, `r.ScreenPercentage 100`, same-run ABBA + pixel-checked screenshots) and cross-checked with Windows PC measurements in [speed-numbers.md](speed-numbers.md), [speed-findings.md](speed-findings.md), [speed-map.md](speed-map.md), and [speed-light-and-shadows.md](speed-light-and-shadows.md).*
 
 ## Why this view matters
 
-Other teams are already tuning our C++ loops, Unreal's settings, tower meshes and Shipping builds. Those fight inside Unreal 5.9's default desktop pipeline: **Deferred G-Buffer + Nanite Visibility Buffer + Virtual Shadow Maps (VSM) + Temporal Super Resolution (TSR) + Single Layer Water + Hardware Occlusion Queries**.
+Other teams are tuning our C++ loops, tower meshes, draw calls, and Shipping builds inside Unreal 5.9's default desktop pipeline: **Deferred G-Buffer + Nanite Visibility Buffer + Virtual Shadow Maps (VSM) + Temporal Super Resolution (TSR) + Single Layer Water + Hardware Occlusion Queries**.
 
 That pipeline was built for dark, realistic worlds with dozens of moving lights, dynamic global illumination, and noisy ray-traced reflections. Our game has **one fixed-angle sun, one sky light, no Lumen, no local lights, and a bright painted-toy style**. When teams on a Switch, an iPhone, or a low-spec PC hit 60–120 fps with a similar look—or when engines like id Tech 7 push 300–500 fps—the secret is not micro-tuning those passes. **They simply do not run them.**
 
@@ -14,237 +14,307 @@ That pipeline was built for dark, realistic worlds with dozens of moving lights,
 
 ## Ranking: 10 big cuts (each ≥ 10%)
 
-Every estimate below is anchored to our measured 1080p 100% baseline ([speed-numbers.md](speed-numbers.md) and [speed-map.md](speed-map.md): GPU 7–13.5 ms, Render Thread 6–12 ms on an RTX 4060, goal ≤ 6.9 ms 1% low for 144 fps and 2.0–3.3 ms for 300–500 fps).
+Ordered by measured and expected impact on Wipeout Buggy at `1920×1080`, `r.ScreenPercentage 100` (goal: ≤ 6.9 ms 1% low for 144 fps, then toward 300–500 fps).
 
-| # | Idea | What we stop doing every frame | Est. gain here | Basis | Visual trade-off |
+| # | Idea | What we stop doing every frame | What it brings here | Basis | Visual trade-off |
 |---:|---|---|---|---|---|
-| **1** | **Single-pass Forward / Mobile Renderer** (`-FeatureLevelES31` or Desktop Forward) | Writing & reading a 4-target G-Buffer, separate deferred lighting pass, Nanite VisBuffer, VSM, and TSR | **Mac M3: +81% to +93% FPS (−45% to −49% GPU)**; **PC RTX 4060: 2.7×–3.9× faster GPU** | **Measured (Mac M3 + PC RTX 4060)** | Lose Nanite & VSM; side-by-side screenshot audit queued next to check water, shadows & materials |
-| **2** | **Drop TSR & Velocity pass for MSAA / FXAA** | 2.5 ms temporal upscaler + 0.5 ms velocity buffer + per-frame previous-pose uploads for 700 surfers & 45 towers | **GPU −20% to −30%** (~2.3–2.9 ms) | *Estimated* (testing on Apple M3 next) | Slightly crisper motion, more shimmer on thin edges unless paired with MSAA; dithered fades must switch off `DitherTemporalAA` |
-| **3** | **Amortized static-dynamic CSM shadows** (`ShadowTurns` / `ShadowKeep` + static tower/map shadows, no VSM) | Redrawing VSM pages every frame for a fixed sun, towers, weapons, map, and surfer gear | **PC baseline: −9.2 ms GPU** (L2); est. **−15% to −25% GPU** & **−10%+ RT** on `perf-all` | **Measured (PC baseline)**; *Testing ABBA on M3 next* | Far shadows (> 40 m) update every 3rd frame; near car/tower shadows stay fresh every frame *(note: only 9–38 surfers cast shadows in `crowd_700`, so crowd blob discs alone bring little)* |
-| **4** | **Kill hardware occlusion query readbacks** (`r.AllowOcclusionQueries=0` + GPU instance culling) | Issuing 446–818 occlusion-box draw calls (`BeginOcclusionTests`) and stalling the Render Thread waiting on GPU answers | **PC `merged_crowd`: −11.72 ms Draw, −0.67 ms GPU**; **−37% draw calls** in `towers_35` | **Measured (PC `O1`)**; *Testing ABBA on M3 next* | Zero visual change; tiny overdraw behind big hills/buildings if distance culling is loose |
-| **5** | **Textures instead of shapes: sprite FX & octahedral impostors** | Drawing 3D spheres for sparks/splashes (half of all non-map triangles!) and 100k-tri 3D towers / 3D surfers far away | **GPU −12% to −20%**; **RT −15% to −25%** in tower/weapon peaks | *Estimated* | Near-identical at distance (> 50–60 m); small angle-snap if impostor switch is too close |
-| **6** | **Half-res translucency/VFX + baked AO instead of runtime SSAO** | Shading overlapping mist, splashes and weapon blasts at full 1080p, plus running full-screen SSAO on bright toys | **GPU −12% to −18%** (~1.0–1.8 ms) | *Estimated* (testing on Apple M3 next) | Slightly softer soft-particles (barely visible); creases rely on baked AO rather than screen-space halos |
-| **7** | **Opaque-by-default stylized materials + 1-bone far crowd shader** | Running `BLEND_MASKED` (`DitherTemporalAA`) on surfers, trees, houses & falls (disabling Early-Z / TBDR HSR), 3-tap triplanar noise, and up to 36 EXR bone fetches per far surfer vertex | **GPU −10% to −18%** (even bigger on Apple TBDR) | *Estimated* | Only the 1–2 objects actually blocking the camera swap to a fade material; far surfers (> 30 m) drop crossfade/sub-frame bone lerp |
-| **8** | **Update distant visuals less often** (15–30 Hz far animation, 30 Hz sea sim, amortized far shadows) | Animating far surfers, far towers, sea ripples, and distant shadow cascades 144–300 times a second | **CPU + RT + GPU −10% to −15%** (grows larger toward 300 fps) | *Estimated* | Distant surfers (> 40 m) and towers (> 60 m) step at 30 Hz / 15 Hz like Zelda & Mario Odyssey; car & close action stay native FPS |
-| **9** | **Single-pass stylized water using our existing `FloorMap`** | Running `SingleLayerWater` + `SingleLayerWaterDepthPrepass` + SSR + mobile tile-memory depth/color copies | **GPU −10% to −14%** (~0.6–0.9 ms, and unblocks Mobile Renderer) | *Estimated* | Stylized bright turquoise depth tint + fake sun sparkle + sky gradient instead of physical screen-space water refraction/SSR |
-| **10** | **Dynamic Resolution Scaling (DRS) + keep VRS CAS on** | Holding 100% shading rate during 1-second 6-merged-weapon explosions when 1% lows collapse | **Peak GPU −15% to −30%** (DRS); keeping CAS VRS saves **1.54 ms** on PC | **Measured (CAS VRS on PC)**; DRS *Estimated* | Brief 10–20% softness only during peak explosions, invisible in motion; CAS VRS stays on |
+| **1** | **Single-pass Forward / Mobile Renderer** (`-FeatureLevelES31` or Desktop Forward) | Writing & reading a 4-target G-Buffer, separate deferred lighting pass, Nanite VisBuffer, VSM, and TSR | **Mac M3: +81% to +93% FPS (−45% to −49% GPU)**; **PC RTX 4060: GPU 2.7×–3.9× faster vs `next` (4.3–5.5 ms), though Desktop Lean SM6 beats it in real PC FPS (97–109 vs 84–103) because Mobile loses Nanite and doubles RHI** | **Measured (Mac M3 + PC RTX 4060)** | World stays bright and crisp! Main blocker: without TSR, `DitherTemporalAA` turns faded weapon clouds/puffs into grainy gray balloons (needs #8); shorter far-shadow range on wide aerial shots; no water SSR |
+| **2** | **Drop TSR & Velocity pass for FXAA / TAA / MSAA** | Running a 13–15 ms TSR pass on M3 (1.5–2.6 ms on RTX 4060) + velocity buffer + previous-pose uploads | **Mac M3 SM6 ABBA: +28.7% to +35.0% frame (+13.0–15.1 ms, +28.8% to +35.5% GPU) with FXAA**; **+24.2% to +29.5% with TAA**; **+25.7% to +32.3% AA Off** | **Measured (Mac M3 ABBA + PC `cut_aa` −2.75 to −3.03 ms)** | Normal world is razor-sharp at 1080p 100%, **but** `DitherTemporalAA` clouds/faded weapons turn into grainy gray balloons under FXAA and salt-and-pepper static under TAA until #8 replaces dithered fading |
+| **3** | **Kill hardware occlusion query readbacks** (`r.AllowOcclusionQueries=0` + GPU culling or adaptive `SmartOcc`) | Issuing 453–823 occlusion-box draw calls (`BeginOcclusionTests`) and stalling the Render Thread waiting on GPU answers | **Mac M3 ABBA: Draw −16% to −74% (SM6) & −31% to −69% (ES3.1, +12.8–13.2 ms 1% low)**; **PC RTX 4060: `towers_35` 50→76 fps (−779 DC, −6.4 ms Frame)**, **but GPU-bound `merged_crowd` lost +2.4 to +3.2 ms Frame without `GTSyncType=1` (explained below)** | **Measured (Mac M3 ABBA + PC `O1`)** | **Zero visual change** (verified in shot pair); on GPU-bound maps without GPU culling, disabling queries sends hidden hills into rasterization |
+| **4** | **Amortized static-dynamic CSM shadows** (`ShadowTurns`, no VSM) | Redrawing VSM pages every frame for a fixed sun, towers, weapons, map, and surfer gear | **Mac M3 SM6 ABBA (`perf-all`): `ShadowTurns` Every 3rd/4th = +6.0% to +16.5% (+2.5–7.7 ms) on `crowd_700`/`coast_wave`** (+3.5% on `merged_crowd`); **PC baseline: −9.2 ms GPU**; inside ES3.1 shadows are still **28–33% of GPU** | **Measured (Mac M3 ABBA + PC L2)** | Virtually indistinguishable in our M3 shot pair; far shadows (> 40 m) update every 3rd–4th frame while near car/tower shadows stay fresh every frame |
+| **5** | **Single-pass stylized water using our existing `FloorMap`** | Running `SingleLayerWater` + `SingleLayerWaterDepthPrepass` + SSR + 11 texture samples/pixel on ocean maps | **Mac M3 SM6 ABBA (`WaterGone` ceiling): +13.7% (+5.87 ms, +30.5 ms 1% low) on `coast_wave` and +8.8% (+3.83 ms) on `merged_crowd`**; PC Insights: **0.53–0.65 ms GPU** | **Measured ceiling** (Mac M3 ABBA + PC Insights); replacement *Estimated* | Stylized bright turquoise depth tint (from `FloorMap`, already computed!) + sky Fresnel + sun sparkle instead of physical screen-space water refraction/SSR |
+| **6** | **Opaque-by-default materials + real-blend fading (kill `DitherTemporalAA`)** | Running `BLEND_MASKED` + `DitherTemporalAA` on `M_Puff` (clouds/tornadoes/smoke), `M_Prop` (every weapon), `M_Crowd`, `M_Plant_Tree`, and `M_Falls`—disabling Early-Z/TBDR HSR and creating grainy balloons without TSR | **Est. GPU −10% to −15%** (restores Early-Z/HSR) **AND unlocks #1 (Mobile Forward) & #2 (FXAA +29%–35%)** by eliminating grainy gray balloons *(open question below)* | Visual break **Measured**; GPU & fix *Estimated (open question)* | **Major visual upgrade without TSR:** soft translucent clouds (`M_Mist`) and real-alpha fading (`M_PropGlass`) ONLY on the 1–2 pieces blocking the camera; zero polka-dot stippling |
+| **7** | **Half-res translucency/VFX + drop runtime SSAO & heavy PostProcess** (baked AO instead) | Shading overlapping mist/splashes at full 1080p, running runtime SSAO on bright toys, and full HDR mobile post-process | **Mac M3 ES3.1 ABBA: `PostProcess Off` = +11.9% to +15.0% (+2.1–2.7 ms)**; **Mac M3 SM6 ABBA: `SeeThrough 50%` = +6.0% (+2.67 ms, +16.7 ms 1% low) in `merged_crowd`**; **PC: `SSAO` 0.51 ms + `cut_post` −2.7 to −3.3 ms** | **Measured** (Mac M3 ABBA + PC `cut_post`) | Visually near-identical in our M3 shot pairs; slightly softer fuzzy spray/foam and cleaner bright toy look without muddy SSAO halos |
+| **8** | **Textures instead of shapes: 2-tri sprite-card FX + octahedral impostors for far towers & crowds** | Drawing 3D spheres for sparks/splashes and 107k–188k-tri multi-part 3D towers far away | **Est. GPU −12% to −20%**; **RT −15% to −25%** in tower/weapon peaks *(80-tri `LightBall` & 1-piece `LightTwister` already landed on `perf-all`; `TowerSkins` PR 241 already cut tower DCs −52% to −72% and jumped `towers_35` 56.5→80.6 fps on PC!)* | *Estimated* (`TowerSkins` **Measured** on PC) | Analytical normal-shaded splash quads look smoother than faceted balls; far towers (> 65 m) keep full sun-lit silhouette at 2 triangles each |
+| **9** | **Update distant visuals less often** (30 Hz sea sim, distance-stepped far animation & amortized cascades) | Stepping sea ripples (`RippleMap` upload), far surfer animations, far tower parts, and far shadows 144–300 times/s | **Est. CPU + RT + GPU −10% to −15%** as FPS climbs toward 144–300+ *(amortized shadows already **Measured** in #4)* | *Estimated* (cascades **Measured** in #4) | Car, weapons, and near action stay native FPS; distant crowds (> 40 m) step at 30/15 Hz like Zelda & Mario Odyssey; sea ripples look identical at 30 Hz |
+| **10** | **Dynamic Resolution Scaling (DRS) + keep CAS VRS on** | Holding 100% shading rate during 1-second 6-merged-weapon explosions when 1% lows collapse | **Peak GPU −15% to −30%** (opt-in DRS); keeping Software/CAS VRS on already saves **0.17–1.54 ms** across 4 PC tests (`P1_no_soft_vrs` / `cut_vrs`) | **Measured (CAS VRS & 75% scale on PC)**; DRS *Estimated* | 100% crisp during normal play; brief 10–20% softness only on explosion spike frames to protect 144 fps 1% lows |
 
 ---
 
-## Detailed breakdown
+## Live measurements on this MacBook (Apple M3, 16 GB)
+
+All runs executed offscreen (`-RenderOffscreen -nosound -unattended`), `1920×1080`, `r.ScreenPercentage 100`, `sg.ResolutionQuality 100`, `t.MaxFPS 0`, UE 5.9 `Development`, serialized strictly one heavy job at a time with ≥ 8 GB RAM free.
+
+### Part A — Mobile Renderer (`-FeatureLevelES31` / `METAL_ES3_1`) vs Desktop Deferred (`METAL_SM6`)
+
+**1. Does it start cleanly on this Mac?**
+**Yes — zero code changes, zero crashes, zero shader compilation errors.** Passing `-FeatureLevelES31` to `UnrealEditor -game` switches cleanly to `rhifeaturelevel="ES3_1"` / `shaderplatform="METAL_ES3_1"`. First cold launch spent ~7 min compiling global + material `METAL_ES3_1` shaders into Zen DDC; once cached, warm launches start in ~12 s and run smoothly. *(Packaged Mac builds need `+TargetedRHIs=SF_METAL_ES3_1` under `[/Script/MacTargetPlatform.MacTargetSettings]` in `DefaultEngine.ini`.)*
+
+**2. Both threads and the card in the exact same scenes (`1920×1080`, 100% internal scale)**
+
+| Scene | Mac M3 Desktop SM6 (`perf-all`, clean baseline) | Mac M3 Mobile ES3.1 (`2d5c717`, warm) | Mac M3 Speedup | PC RTX 4060 Desktop SM6 Default vs Lean SM6 vs Mobile Forward ([speed-map.md](speed-map.md)) |
+|---|---|---|---|---|
+| **`coast_wave`** (360 surfers, 12 towers, sea) | **29.2 fps** (1% 13.8) · Frame 34.25 · Game **5.13** · Draw **34.17** · GPU **33.60** · RHI 1.81 ms | **53.4 fps** (1% 21.9) · Frame 18.72 · Game **8.19** · Draw **18.31** · GPU **17.39** ms | **+83% FPS / −48% GPU** (−46% Draw) | — |
+| **`towers_35`** (35 towers, 240 surfers) | **27.7 fps** (1% 15.1) · Frame 36.12 · Game **4.03** · Draw **36.10** · GPU **35.54** · RHI 1.99 ms | **53.5 fps** (1% 32.1) · Frame 18.69 · Game **3.57** · Draw **18.47** · GPU **18.24** ms | **+93% FPS / −49% GPU** (+113% 1% low) | — |
+| **`merged_crowd`** (6 merged weapons, 450 surfers) | **27.8 fps** (1% 22.9) · Frame 36.01 · Game **4.67** · Draw **35.99** · GPU **35.46** · RHI 1.95 ms | **50.4 fps** (1% **41.1**) · Frame 19.86 · Game **3.60** · Draw **19.67** · GPU **19.49** ms | **+81% FPS / −45% GPU** (+79% 1% low) | SM6 Def: 11.78 GPU (21.4 on `next`) → Lean SM6: **109.0 fps** (6.65 GPU, 8.10 D, 3.17 RHI) → Mobile ES31: **102.8–109.6 fps** (**5.06–5.47 GPU**, 8.11 D, 5.45 RHI, 7.29M tris) |
+| **`crowd_700`** (700 surfers, 45 towers) | ~25–29 fps *(~40–43 ms Usual during SM6 shot sweep; Redwater `redwater_wave` clean baseline 31.9 fps / 30.86 GPU)* | **50.8 fps** (1% 16.4) · Frame 19.69 · Game **8.56** · Draw **19.20** · GPU **18.23** ms | **~+80% FPS / −46% GPU** | SM6 Def: 70.0 fps (10.32 GPU, 13.82 D, 3.52 RHI) → Lean SM6: **97.3 fps** (5.22 GPU, 7.30 D, 2.75 RHI) → Mobile ES31: **84.3 fps** (**4.28 GPU**, 9.95 D, 7.70 RHI, 5.84M tris) |
+
+**3. Is it the idea or the card?**
+**Both—and the PC vs Mac split tells the whole story:**
+- **On the GPU itself, it is the idea, not just Apple's tile chip:** Mobile Forward slashes GPU time by **−45% to −49%** on Apple's M3 TBDR and by **−57% to −61%** vs `perf-all` SM6 (**2.7× to 3.9×** vs `next`) on NVIDIA's immediate-mode RTX 4060 (**4.3–5.5 ms GPU at 100% 1080p!**).
+- **On real FPS on the PC, however, Desktop Lean SM6 (`ren-ed-lean`) beats Mobile Forward** (`97.3 vs 84.3 fps` on `crowd_700`, `109.0 vs 102.8 fps` on `merged_crowd`) because Mobile Forward turns off Nanite, raising submitted triangles from **2.4–2.9M → 5.8–7.3M** and inflating the DX12 RHI thread **1.7×–3.8×** (`5.45–12.91 ms` vs `2.75–3.38 ms`)—while Desktop Lean SM6 already lands within 0.7–1.6 ms of Mobile GPU (`4.09–6.65 ms`).
+- **On Apple Silicon (M3 TBDR), Mobile Forward is a much bigger win** because skipping the 4-target Deferred G-Buffer + TSR avoids massive unified-memory bandwidth flushes, nearly doubling real FPS (`28 → 53 fps`).
+
+**4. What breaks in Mobile Renderer? (Side-by-side 1080p M3 screenshots)**
+
+![Desktop SM6 vs Mobile ES3.1 on Coast](speed-outside-view/m3-sm6-vs-es31-coast.jpg)
+
+![Desktop SM6 vs Mobile ES3.1 on crowd_700](speed-outside-view/m3-sm6-vs-es31-crowd700.jpg)
+
+![Desktop SM6 TSR vs FXAA grainy gray balloons on merged_crowd](speed-outside-view/m3-tsr-vs-fxaa-balloons.jpg)
+
+- **Zero shader or crash breaks:** All custom shaders (`M_Crowd` EXR bone skinning, `M_Sea` ocean, `desert_ground.hlsl`, `M_Plant` wind, `M_Falls`, `M_Atlas`, `M_AtlasGlass`, `M_Disc`) compiled and rendered without error. Towers, water tank, duck, 700 surfers, waterfalls, flowers, canyons, and close shadows all stay bright and clean.
+- **Visual break #1 (THE BLOCKER) — Grainy gray balloons / stippled `DitherTemporalAA`:** Clearly visible in the `crowd_700` Mobile shot (bottom-left and bottom-right clouds/twisters) and the `merged_crowd` FXAA shot (giant stippled balloons filling the top of the frame). We traced this in source code to **two exact places**, both using `BLEND_MASKED` + `DitherTemporalAA` (`near_fade`):
+  1. **`M_Puff`** (`build_content.py:359`, used by `UPuffField`, `AFxField::Balls`, `AFxField::Twisters`, `AFxField::Beams`): every translucent cloud, steam puff, smoke sphere, and tornado funnel (`Solid = 0.5–0.9`) uses `DitherTemporalAA`. Without TSR, every sphere turns into a grainy gray balloon!
+  2. **`M_Prop` / `M_PropWater`** (`build_weapons.py:41`, used by `FPropArt` for every weapon model like `StormCat`, `Sharknado`, `GrownUp`, `Tsunami`): whenever `FCalmView` fades a weapon blocking the camera/road (`Fade < 1.0`), `DitherTemporalAA` turns it into a polka-dot curtain!
+  - **Open question — fading without TSR:** Our project *already has* real hardware alpha-blending equivalents on disk using the exact same bone/custom-data layout: **`M_Mist`** (`BLEND_TRANSLUCENT`, `mist.hlsl` soft rim + depth fade + near-camera fade, same 5 `PerInstanceCustomData` floats as `M_Puff`) and **`M_PropGlass`** (`BLEND_TRANSLUCENT`, `TLM_SURFACE`, same `props.exr` bones & 4 floats as `M_Prop`, `OPACITY = Fade` when `Alpha=1, AlphaPainted=0`). Until this real-blend fading path is proven cleanly in motion without TSR (routing only translucent puffs/twisters to `M_Mist` and only the 1–3 actively fading weapon props to `M_PropGlass`), both Mobile Forward and FXAA stay visually blocked by grainy gray balloons.
+- **Visual break #2 — Shorter shadow distance on wide aerial views:** In `towers_35` (high camera), distant towers and beach huts lose dynamic shadows beyond Mobile CSM's shorter cascade range, while combat views (`coast_wave`, `crowd_700`) keep crisp CSM shadows.
+- **Visual trade-off #3 — Flatter ocean without SSR:** Waves, turquoise shore depth gradient, and rock shoreline foam render cleanly, just without SSR tower reflections.
+- **Visual trade-off #4 — Thinner edges slightly jaggy without MSAA:** Default `r.MobileMSAA` is off; `r.MobileMSAA=4` is nearly free on Apple TBDR tile memory and worth testing.
+
+---
+
+### Part B — Occlusion queries in `merged_crowd`: Mac vs PC, and why
+
+The PC saw `O1_never_ask` (`r.AllowOcclusionQueries=0 + r.InstanceCulling.OcclusionCull=1`) win big on tower-heavy scenes (`towers_35` **50 → 76 fps, −779 DC, −6.40 ms Frame**), **yet lose +2.39 to +3.2 ms in Frame time on `merged_crowd`** even while Draw dropped **−11.72 ms** and GPU dropped **−0.67 ms** ([speed-map.md](speed-map.md)).
+
+**What our Mac M3 measured across all 4 scenes (ABBA ON vs OFF):**
+
+| Scene & Renderer | Switch | Draw Thread Δ | GPU Δ | Frame Δ | 1% Low Δ |
+|---|---|---:|---:|---:|---:|
+| **`merged_crowd` (Mac SM6)** | `OccQueries=Off` | **−18.0% (−8.13 ms)** | **−1.3% (−0.59 ms)** | **−0.9% (−0.42 ms faster)** | **+11.50 ms better** |
+| **`merged_crowd` (Mac SM6)** | `OccNone` (`+InstanceCulling.OcclusionCull=1`) | **−16.2% (−7.16 ms)** | **−1.3% (−0.59 ms)** | **−1.2% (−0.54 ms faster)** | +0.12 ms |
+| **`merged_crowd` (Mac Mobile ES3.1)** | `OccQueries=Off` | **−68.9% (−12.67 ms)** | **−5.2% (−0.92 ms)** | **−8.6% (−1.59 ms faster!)** | **+13.18 ms better** |
+| **`towers_35` (Mac Mobile ES3.1)** | `OccQueries=Off` | **−61.7% (−11.18 ms)** | −0.8% (−0.14 ms) | **−4.5% (−0.83 ms faster)** | **+12.83 ms better** |
+| **`coast_wave` (Mac SM6)** | `OccQueries=Off` *(NO GPU cull!)* | −7.7% (−3.10 ms) | **+4.7% (+1.87 ms SLOWER!)** | **+4.8% (+1.93 ms SLOWER!)** | −0.99 ms |
+| **`coast_wave` (Mac SM6)** | `OccNone` *(WITH GPU cull!)* | **−19.4% (−8.09 ms)** | **−4.0% (−1.65 ms faster)** | **−3.8% (−1.58 ms faster)** | **+29.93 ms better** |
+| **`crowd_700` (Mac SM6)** | `OccNone` / `OccQueries=Off` | **−74.2% (−29.79 ms) / −69.6% (−27.82 ms)** | **+1.8% (+0.70 ms SLOWER) / −0.2%** | **+1.8% (+0.73 ms SLOWER) / +1.7% (+0.69 ms)** | −0.38 / +1.22 ms |
+
+**Why PC `merged_crowd` lost +2.4–3.2 ms Frame while Mac `merged_crowd` gained (and why Mac `coast_wave`/`crowd_700` show the exact flip side):**
+1. **Loss of the implicit GPU pacing fence (`r.GTSyncType=0`):** When GPU is heavily overloaded (PC `merged_crowd` at 20.5 ms GPU vs ~8 ms CPU), hardware occlusion query readbacks act as an implicit 1-frame GPU fence on the Render Thread. Turning `r.AllowOcclusionQueries=0` without `r.GTSyncType=1` drops Draw by −11.7 ms on PC (and −29.8 ms on Mac `crowd_700`), letting GameThread/RenderThread race ahead of the GPU until the DX12 command queue / swapchain stalls in bursts (+2.4–3.2 ms Frame latency!). That is why `SmartOcc` (`496d8b5e`) pairs `AllowOcclusionQueries=0` with `r.GTSyncType=1` and keeps near-skip queries when GPU-backlogged.
+2. **Extra un-culled world geometry when GPU-bound:** Look directly at our Mac SM6 `coast_wave` pair: `OccQueries=Off` *alone* made `coast_wave` **+1.93 ms (+4.8%) slower** (+1.87 ms GPU!) because Coast's coastal hills stopped occluding buildings/props behind them, whereas turning `OccNone` (`+ r.InstanceCulling.OcclusionCull=1`) **reversed it to −1.58 ms (−3.8%) faster**! Similarly on Redwater `crowd_700`, even with Draw slashed **−74.2% (−29.8 ms!)**, un-occluded canyon mesas added **+0.70 ms GPU** and made Frame time **+0.73 ms slower** while M3 remained GPU-bound at 40 ms.
+3. **Why Mac Mobile ES3.1 won cleanly in `merged_crowd` (−8.6% Frame, −5.2% GPU, −68.9% Draw):** On Apple's tile GPU (TBDR), opaque triangles submitted without CPU occlusion queries are rejected on-chip by hardware Hidden Surface Removal (HSR) *before* fragment shading—and without DX12's heavy GPU-backlog stall, eliminating occlusion-box draws saves both Draw (−12.7 ms) and GPU (−0.92 ms) cleanly.
+
+---
+
+### Part C — Same-Run ABBA Results (ON vs OFF in the exact same run, Apple M3, 1920×1080 100%)
+
+#### Desktop `METAL_SM6` (`outside_abba_sm6`, `2d5c717`, 20 switches × 3 scenes, 1.8 s/block + `-SpeedShots`)
+
+*Note: Capturing 114 full-res PNGs across 20 switches in one session raised the within-run `Usual` baseline to ~40–47 ms (vs 34–36 ms clean in Part A). Within-run ABBA `%` deltas compare ON vs immediately adjacent OFF blocks in the exact same scene.*
+
+| Switch (Outside-View Find) | `coast_wave` (Frame Δ / GPU Δ / Draw Δ) | `merged_crowd` (Frame Δ / GPU Δ / Draw Δ) | `crowd_700` (Frame Δ / GPU Δ / Draw Δ) | Visual check (1080p shot pairs) |
+|---|---|---|---|---|
+| **`Smoother = FXAA (1)`** *(Drop TSR)* | **+13.10 ms (+31.2%)** / +30.9% GPU / +31.0% Draw | **+13.02 ms (+28.7%)** / +28.8% GPU / +28.7% Draw | **+15.09 ms (+35.0%)** / +35.5% GPU / +35.0% Draw | World razor-sharp; `M_Puff`/`M_Prop` dithered clouds turn into grainy balloons! |
+| **`Smoother = Off (0)`** *(No AA ceiling)* | **+10.32 ms (+25.7%)** / +29.3% GPU | **+13.17 ms (+27.9%)** / +28.2% GPU | **+13.60 ms (+32.3%)** / +32.1% GPU | Raw jagged edges; confirms FXAA costs almost nothing vs TSR |
+| **`Smoother = TAA (2)`** *(Drop TSR → TAA)* | **+11.53 ms (+25.8%)** / +21.8% GPU | **+11.12 ms (+24.2%)** / +24.5% GPU | **+12.82 ms (+29.5%)** / +28.8% GPU | Still shows dither static in motion; 5–7% behind FXAA |
+| **`WaterGone = Off`** *(SingleLayerWater ceiling)* | **+5.87 ms (+13.7%)** / +13.3% GPU / +30.5 ms 1% low | **+3.83 ms (+8.8%)** / +8.4% GPU / +7.8 ms 1% low | −1.08 ms (−2.6%) *(Redwater has little ocean)* | Diagnostic ceiling; proves `M_Sea` costs ~9–14% on Coast |
+| **`ShadowTurns` (Every 4th / Every 3rd)** *(Amortized CSM vs VSM)* | **4th: +3.95 ms (+9.5%, +9.7% GPU)** · 3rd: +2.45 ms (+6.0%) · 2nd: +2.90 ms (+7.0%) | **4th: +1.61 ms (+3.5%, +4.2% GPU)** · On: +1.29 ms (+2.7%) *(2nd/3rd noisy CPU spikes)* | **3rd: +7.65 ms (+16.5%, +11.0% GPU, +48.6 ms 1%!)** · **4th: +4.39 ms (+10.5%, +9.3% GPU, +57.4 ms 1%!)** · 2nd: +3.21 ms (+7.8%) | Virtually indistinguishable vs VSM in shot pair! *(Note: plain `Csm3` & `ShadowKeep` were −2% to −13% slower on M3 SM6)* |
+| **`SeeThrough = 50%`** *(Half-res translucency)* | −0.44 ms (−1.1%) | **+2.67 ms (+6.0%)** / +6.1% GPU / **+16.69 ms 1% low** | −0.57 ms (−1.4%) | Indistinguishable on mist/foam/splashes; shines when 6 weapons fill the screen |
+| **`OccNone`** *(`AllowOcclusionQueries=0` + GPU cull)* | **+1.58 ms (+3.8%)** / +4.0% GPU / **−19.4% Draw** (+29.9 ms 1%) | +0.54 ms (+1.2%) / +1.3% GPU / **−16.2% Draw** | −0.73 ms (−1.8% GPU-bound) / **−74.2% Draw (−29.8 ms!)** | **100% identical**; cuts Draw up to 74% (see Part B for GPU-bound caveat) |
+| **`OccQueries = Off`** *(`AllowOcclusionQueries=0` alone)* | −1.93 ms (−4.8% GPU) / −7.7% Draw | +0.42 ms (+0.9%) / +1.3% GPU / **−18.0% Draw** (+11.5 ms 1%) | −0.69 ms (−1.7%) / **−69.6% Draw (−27.8 ms!)** | Confirms GPU instance culling is required on hilly Coast |
+| **`SurferAnim = Off`** *(Crowd CPU+WPO off — diagnostic)* | −0.62 ms (−1.4%) | −0.43 ms (−1.0%) | **+2.76 ms (+6.4%)** / +5.3% GPU / **+41.4% Game!** | Meaningful at 700 surfers (+5.3% GPU, +41% Game); tiny below 450 |
+| **`Mirrors = Off`** *(SSR + water refl off)* | −1.10 ms (−2.8%) | +2.63 ms (+5.4%, +2.6% GPU) | +1.65 ms (+3.8%) | Modest share of total `SingleLayerWater` cost |
+| **`CrowdShadows = Never`** | −0.79 ms (−1.8%) | +0.35 ms (+0.8%) | +0.37 ms (+0.9%) | Confirms cloud audit (only 9–38 surfers cast shadows in `crowd_700`) |
+
+#### Mobile `METAL_ES3_1` (`outside_es31_abba`, `07bf2ef`, internal ABBA inside Mobile Renderer)
+
+| Switch inside Mobile Renderer | `towers_35` | `merged_crowd` | `crowd_700` | `coast_wave`* |
+|---|---|---|---|---|
+| **`OccQueries = Off`** (`r.AllowOcclusionQueries=0`) | **−61.7% Draw (−11.2 ms)**, +4.5% Frame (+0.83 ms), **+12.8 ms 1% low** | **−68.9% Draw (−12.7 ms)**, **+8.6% Frame (+1.59 ms)**, +5.2% GPU, **+13.2 ms 1% low** | **−30.8% Draw (−5.4 ms)**, +4.0 ms 1% low | **−47.1% Draw (−8.0 ms)** |
+| **`Shadows = Left out`** (`r.ShadowQuality=0`, ceiling) | **+13.5% Frame** (+2.39 ms, +16.0% GPU) | **+28.9% Frame** (+4.72 ms, **+32.9% GPU**) | **+23.0% Frame** (+4.06 ms, **+31.2% GPU**) | **+27.2% Frame** (+4.55 ms, **+28.0% GPU**) |
+| **`PostProcess = Off`** (Bloom/AO/etc. off) | **+11.9% Frame** (+2.12 ms, +11.8% GPU) | +4.8% Frame (+0.85 ms, +5.4% GPU) | **+15.0% Frame** (+2.74 ms, +15.6% GPU) | **+13.9% Frame** (+2.43 ms, +14.8% GPU) |
+| **`WaterGone = Off`** (sea ceiling) | +4.9% Frame (+0.89 ms, +5.0% GPU) | +2.3% Frame (+0.38 ms) | +3.9% Frame (+0.71 ms) | *(opening-block startup anomaly; excluded)* |
+| **`CrowdShadows = Never`** | +0.4% Frame | +7.6% Frame (+1.33 ms, +7.7% GPU) | −0.7% GPU (noise) | *(opening-block startup anomaly; excluded)* |
+
+*\*In `outside_es31_abba`, `coast_wave`'s opening two blocks (`WaterGone`, `CrowdShadows`) hit a startup transition; `OccQueries`, `Shadows`, and `PostProcess` on `coast_wave`, plus all rows on `towers_35`, `merged_crowd`, and `crowd_700`, had clean steady 16.3–18.7 ms baselines.*
+
+**Open question — Fading without TSR (and what would put FXAA & Mobile Forward back on the table):**
+- Both our Mac M3 shots and the PC's live motion captures prove the **exact same single visual blocker** stops us from using FXAA (+29%–35% faster on Mac, −1.0 to −2.8 ms on PC) or Mobile Forward (+81%–93% on Mac, 3.4–5.5 ms GPU on PC): **`DitherTemporalAA` inside `M_Puff` (clouds/twisters/puffs) and `M_Prop` (faded weapons)**.
+- **Open test for whoever picks this up next:** Keep solid meshes opaque by default, and route *only* translucent/near-camera `M_Puff` instances (`UPuffField`, `AFxField::Twisters`/`Balls`) to the existing **`M_Mist`** material and *only* the 1–3 actively fading `FPropArt` weapon instances (`Fade < 0.99` or `< 420 cm` from camera) to a sibling pool using **`M_PropGlass`** MIDs (`Alpha = 1.0`, `AlphaPainted = 0.0`, exact `Base`/`ORM`/`Tint`/`Rough`/`Metal`/`Glow` copied, zero new `.uasset` imports!). Verify both look clean in motion under FXAA and Mobile Forward—if so, both cheaper smoothing and Mobile Forward are immediately back on the table.
+- **Note on Mobile Forward on PC:** Even if fading without TSR is solved, the PC's Desktop Lean SM6 (`ren-ed-lean`) currently beats Mobile Forward in real FPS (`97.3 / 109.0` vs `84.3 / 102.8`) because Mobile disables Nanite (raising submitted triangles 2.4–2.9M → 5.8–7.3M and doubling DX12 RHI time). Mobile Forward only becomes competitive on PC *after* `TowerSkins` + weapon/prop LODs bring non-Nanite triangles down—so nobody needs to chase Mobile Forward as Fast Mode's PC base right now.
+
+---
+
+## Detailed breakdown of the 10 ideas
 
 ### 1. Switch the whole renderer: Single-Pass Forward (Mobile Renderer or Desktop Forward)
 
 - **Who does it:**
   - **Fortnite** on Mobile, Nintendo Switch, and PC Performance Mode uses Unreal's Mobile Forward path (`-FeatureLevelES31`) to strip the deferred pipeline ([Fortnite Performance Mode](https://www.fortnite.com/news/fortnite-performance-mode-boosts-pc-fps), [Unreal Mobile Rendering & Shading Modes](https://dev.epicgames.com/documentation/en-us/unreal-engine/mobile-rendering-and-shading-modes-for-unreal-engine)).
   - **Doom Eternal (id Tech 7)** dropped the G-Buffer completely and went pure Forward+ to hit 200–500+ fps ([Doom Eternal Graphics Study](https://simoncoenen.com/blog/programming/graphics/DoomEternalStudy)).
-  - **Mario Kart 8**, **Rocket League Sideswipe** (UE Mobile), **Sky: Children of the Light** ([Behind the Design: Sky](https://developer.apple.com/news/?id=sky-children-of-the-light)), and **Genshin Impact** (Forward path for characters) all avoid writing a heavy multi-target G-Buffer for stylized worlds.
-  - **Apple Silicon (Metal TBDR):** Apple's GPU guides explain why single-pass forward / memoryless tile passes avoid flushing multi-target G-Buffers to unified memory ([Tailor Your Apps for Apple GPUs and TBDR](https://developer.apple.com/documentation/metal/tailor_your_apps_for_apple_gpus_and_tile_based_deferred_rendering), [Tailor Your Metal Apps for Apple M1](https://developer.apple.com/videos/play/tech-talks/10859/)).
-  - **Unreal Desktop Forward** (`r.ForwardShading=1`) offers a middle ground on PC/Mac without dropping to ES3.1 ([Forward Shading Renderer in Unreal Engine](https://dev.epicgames.com/documentation/en-us/unreal-engine/forward-shading-renderer-in-unreal-engine)).
-- **What they simply do NOT do (and what they do instead):** They do not write 4–5 full-screen G-Buffer render targets (`BaseColor`, `WorldNormal`, `ORM`, `Velocity`, `Depth`), then run a separate `RenderDeferredLighting` pass, `LightCompositionTasks_PreLighting`, `DiffuseIndirectAndAO`, and `Nanite::VisBuffer` just to light **one sun and one sky light**. Instead, they compute the single directional sun + sky hemisphere directly in the geometry pixel shader and write the finished shaded pixel once.
+  - **Mario Kart 8**, **Rocket League Sideswipe** (UE Mobile), **Sky: Children of the Light** ([Behind the Design: Sky](https://developer.apple.com/news/?id=sky-children-of-the-light)), and **Genshin Impact** (Forward path for characters) avoid writing heavy multi-target G-Buffers for stylized worlds.
+  - **Apple Silicon (Metal TBDR):** Single-pass forward / memoryless tile passes keep pixel data inside on-chip tile memory instead of flushing G-Buffers to unified RAM ([Tailor Your Apps for Apple GPUs and TBDR](https://developer.apple.com/documentation/metal/tailor_your_apps_for_apple_gpus_and_tile_based_deferred_rendering), [Tailor Your Metal Apps for Apple M1](https://developer.apple.com/videos/play/tech-talks/10859/)).
+  - **Unreal Desktop Forward** (`r.ForwardShading=1`) is the SM5/SM6 middle ground on PC/Mac ([Forward Shading Renderer in Unreal Engine](https://dev.epicgames.com/documentation/en-us/unreal-engine/forward-shading-renderer-in-unreal-engine)).
+- **What they simply do NOT do (and what they do instead):** They do not write 4–5 full-screen G-Buffer render targets (`BaseColor`, `WorldNormal`, `ORM`, `Velocity`, `Depth`), then run `RenderDeferredLighting`, `LightCompositionTasks_PreLighting`, `DiffuseIndirectAndAO`, and `Nanite::VisBuffer` just to light **one sun and one sky light**. Instead, they shade the single sun + sky hemisphere directly in one forward pass and write the final pixel once.
 - **What they gave up for it:**
-  - No Nanite (must use classic mesh LODs—our surfers, plants, and merged towers already have LODs; 5 standard towers and map props need LODs).
-  - No Virtual Shadow Maps (uses Cascaded Shadow Maps / baked shadows instead).
-  - Expensive if you later add dozens of overlapping dynamic point lights (we have zero).
-  - Screen-space effects that read the G-Buffer (SSR, SSAO, deferred decals) are gone or simplified.
-- **What it would bring here & why (*Measured on Mac M3 + Windows PC RTX 4060*):** Confirmed on **both** machines at 1920×1080 100% (full table below):
-  - **Apple M3 (Metal `METAL_ES3_1` vs `METAL_SM6`):** `coast_wave` **29.2 → 53.4 fps** (GPU **33.6 → 17.4 ms, −48%**), `towers_35` **27.7 → 53.5 fps** (GPU **35.5 → 18.2 ms, −49%**), `merged_crowd` **27.8 → 50.4 fps** (GPU **35.5 → 19.5 ms, −45%**, 1% low **22.9 → 41.1 fps**), `crowd_700` **50.8 fps** (GPU **18.2 ms**).
-  - **Windows PC RTX 4060 (`-es31 -d3d12` vs desktop DX12, [speed-map.md](speed-map.md)):** `merged_crowd` GPU **21.4 → 5.5 ms (3.9× faster!)**, **46 → 109.6 fps**; `crowd_700` GPU **11.6 → 4.3 ms (2.7× faster!)**.
-  - **Answer to "idea or card?":** **It is the idea, not just Apple's tile GPU.** Dropping G-Buffer + VSM + TSR + Nanite VisBuffer yields an even bigger percentage GPU win on a desktop NVIDIA card (2.7×–3.9×) than on M3 (1.8×–1.9×)!
-- **How it would look:** Cleaner, punchier toy lighting with crisp MSAA edges and zero temporal ghosting behind fast-moving surfers or flying buggies; reflections on water and metal switch from screen-space to cubemap/sky gradient, and shadows become traditional CSM + soft blobs.
-- **First step:** Launch `perf-all` headless on Mac and PC with `-FeatureLevelES31` (`SP_METAL_ES3_1` / `PCD3D_ES31`), log every shader/material that fails to compile (`M_Sea`, `M_Crowd`, `M_Disc`, custom HLSL), measure frame time against Deferred in the exact same scene, and capture side-by-side shots.
+  - No Nanite (needs classic mesh LODs—on PC, losing Nanite increased triangles from 2.4–2.9M to 5.8–7.3M and doubled DX12 RHI time until tower/prop LODs land).
+  - No Virtual Shadow Maps (uses Mobile/Desktop CSM or baked shadows).
+  - No TSR (uses MSAA/FXAA; requires replacing `DitherTemporalAA` stippling—Idea #6—otherwise weapon clouds turn into grainy gray balloons).
+  - No screen-space G-Buffer effects (SSR, SSAO, deferred decals).
+- **What it would bring here & why (*Measured on Mac M3 + PC RTX 4060*):**
+  - **Mac M3 (`METAL_ES3_1` vs `METAL_SM6`):** `coast_wave` **29.2 → 53.4 fps (−48% GPU)**, `towers_35` **27.7 → 53.5 fps (−49% GPU)**, `merged_crowd` **27.8 → 50.4 fps (−45% GPU, 1% low 22.9 → 41.1 fps)**, `crowd_700` **~28 → 50.8 fps (−46% GPU)**.
+  - **PC RTX 4060 (`-es31 -d3d12`, [speed-map.md](speed-map.md)):** GPU drops to **3.42–5.47 ms** (2.7×–3.9× faster GPU than `next`, −44% to −61% vs `perf-all` SM6), **but** Desktop Lean SM6 currently wins real PC FPS (**97.3 / 109.0 fps** vs Mobile's **84.3 / 102.8 fps**) because Desktop Lean keeps Nanite and cuts RHI 2×–3× (`2.75–3.38 ms` vs `5.45–12.91 ms`).
+- **How it would look:** Bright, crisp, vibrant toy look (see comparison pictures above) once `DitherTemporalAA` stippling is replaced by real alpha blending (#6), Mobile CSM range is tuned, and `r.MobileMSAA=4` is enabled.
+- **First step:** Prove `RealFade` (#6) eliminates the grainy gray balloons inside Mobile Forward, pair it with `TowerSkins` / prop LODs (to fix Mobile's RHI triangle spike on PC), and test `r.MobileMSAA=4` on Apple M3.
 
 ---
 
-### 2. Drop Temporal Super Resolution (TSR) & the Velocity Pass for Crisp MSAA / FXAA
+### 2. Drop Temporal Super Resolution (TSR) & the Velocity Pass for FXAA / TAA / MSAA
 
 - **Who does it:**
   - **Mario Kart 8 / Deluxe** ships with **no temporal AA at all**—just crisp 1080p pixels at a locked 60 fps ([Digital Foundry: Mario Kart 8 Deluxe](https://www.eurogamer.net/articles/digitalfoundry-2017-mario-kart-8-deluxe-switch-analysis)).
-  - **Rocket League Sideswipe**, **Sky**, and **Fortnite Mobile** use hardware **2×/4× MSAA** (nearly free on Apple TBDR because MSAA resolves inside on-chip tile memory, [Optimize High-End Games for Apple GPUs](https://developer.apple.com/videos/play/wwdc2021/10148/)).
-  - **Zelda: Tears of the Kingdom** uses cheap spatial scaling (FSR 1.0) rather than a heavy temporal history buffer ([Digital Foundry: Tears of the Kingdom](https://www.eurogamer.net/the-legend-of-zelda-tears-of-the-kingdom-the-digital-foundry-verdict)).
-- **What they simply do NOT do (and what they do instead):** They do not spend **2.5–2.6 ms** per frame on `TemporalSuperResolution` plus **0.4–0.6 ms** on `RenderVelocities` (nor do they upload previous-frame bone frames and previous transforms for 700 surfers and 45 towers every frame!). Instead, they use **FXAA** (~0.15 ms in Deferred), lightweight **TAA** (~0.5 ms), or **2×/4× hardware MSAA** (in Forward/Mobile).
+  - **Rocket League Sideswipe**, **Sky**, and **Fortnite Mobile** use hardware **2×/4× MSAA** (virtually free on Apple TBDR inside on-chip tile memory, [Optimize High-End Games for Apple GPUs](https://developer.apple.com/videos/play/wwdc2021/10148/)).
+  - **Zelda: Tears of the Kingdom** uses cheap spatial scaling rather than a heavy temporal history buffer ([Digital Foundry: Tears of the Kingdom](https://www.eurogamer.net/the-legend-of-zelda-tears-of-the-kingdom-the-digital-foundry-verdict)).
+- **What they simply do NOT do (and what they do instead):** They do not run a heavy multi-pass `TemporalSuperResolution` upscaler + `RenderVelocities` pass + per-frame previous-pose uploads for 700 surfers and 45 towers on a clean stylized game rendered at 100% native resolution. Instead, they use **FXAA** (`r.AntiAliasingMethod=1`), lightweight **TAA** (`=2`), or **4× hardware MSAA** in Forward/Mobile.
 - **What they gave up for it:**
-  - Sub-pixel foliage shimmer and thin powerline/fence aliasing are slightly more visible without temporal accumulation.
-  - `DitherTemporalAA` (used in our `near_fade` in `build_content.py` for trees, houses, and close surfers) looks like stippled dots without TAA/TSR and must be replaced with smooth alpha fade or instant hide/pop.
-  - Built-in temporal upscaling below 100% is gone (though our target is 100% internal resolution anyway!).
-- **What it would bring here & why (*Estimated*):** Measured in [speed-numbers.md](speed-numbers.md): `TemporalSuperResolution` = **2.49–2.64 ms** and `RenderVelocities` = **0.37–0.59 ms** at 100% 1080p (**~2.9–3.2 ms total**, or **20–30% of the entire GPU frame**!). Even after `perf-free` lowered TSR history from 200% to 100%, TSR + Velocity still costs ~1.5–1.9 ms. Switching to FXAA or MSAA + disabling velocity output (`r.BasePassOutputsVelocity=0`) saves **2.3–2.9 ms vs baseline (1.3–1.8 ms vs `perf-all`)**, AND removes `PreviousFrameSwitch` / `TmpPrev` work on CPU & GPU.
-- **How it would look:** Much sharper in fast motion (no ghosting trails behind flying surfers or spinning wheels), slightly jaggy on distant grass blades with FXAA, or razor-clean everywhere with 4× MSAA in Forward/Mobile.
-- **First step:** Add an F1 switch + ABBA test comparing `TSR (100% history)` vs `FXAA + Velocity off` vs `AA off` (and `4x MSAA` under Forward/Mobile), plus check `near_fade` trees/houses in picture pairs.
+  - Slightly more shimmer on thin distant edges and grass blades with FXAA (clean with 4× MSAA in Forward).
+  - **`DitherTemporalAA` clouds and faded weapons turn into grainy gray balloons under FXAA** (and salt-and-pepper static under TAA)—making Idea #6 (`RealFade`) a hard prerequisite!
+- **What it would bring here & why (*Measured on Mac M3 ABBA + PC `cut_aa`*):**
+  - **Mac M3 SM6 ABBA (`Smoother`, 1080p 100%, `perf-all`):** Replacing `TSR (100% history)` with **`FXAA (1)` saved `+13.02 to +15.09 ms` (`+28.7% to +35.0%` frame / `+28.8% to +35.5%` GPU / `+10.6 to +21.2 ms` 1% low!)** across all three scenes! Even **`TAA (2)` saved `+11.12 to +12.82 ms` (`+24.2% to +29.5%`)**.
+  - **PC RTX 4060 ([speed-map.md](speed-map.md)):** `cut_aa` saves **−2.75 to −3.03 ms GPU**; Low TSR 100% (`fast_tsr0_100`) already trims TSR from 2.4–2.6 ms down to 0.95 ms, and FXAA saves another **−1.01 ms GPU** on top of Fast Mode once `RealFade` fixes the clouds!
+- **How it would look:** Checked side-by-side in our 1080p M3 shot pairs: towers, water tank, canyons, and 700 surfers look **sharper** in FXAA with zero temporal ghosting behind flying surfers—only the `DitherTemporalAA` clouds break until #6 replaces them.
+- **First step:** Pair `Smoother = FXAA` with `RealFade` (#6), disable `r.BasePassOutputsVelocity` when FXAA/MSAA is selected, and compare 1080p 100% driving shots on both Mac and PC.
 
 ---
 
-### 3. Static-Dynamic Shadow Split + Painted Blob Shadows for Crowds & Far Towers
+### 3. Kill Hardware Occlusion Queries (`BeginOcclusionTests`) — Use GPU Instance Culling or Adaptive `SmartOcc`
 
 - **Who does it:**
-  - **Mario Kart 8** and **Mario Kart World** pre-bake static environment lighting/shadows into lightmaps, spend real-time shadow maps only on karts and key foreground objects, and fall back to projected blob shadows further out ([Digital Foundry: Mario Kart World](https://www.eurogamer.net/mario-kart-world-nintendo-brilliantly-evolves-a-nigh-on-perfect-racer-digital-foundry)).
-  - **Astro Bot** pairs crisp baked static shadows with lightweight dynamic CSM only for moving toys ([Digital Foundry: Astro Bot](https://www.eurogamer.net/digitalfoundry-2024-astro-bot-on-ps5-virtually-flawless)).
-  - **Pikmin 4** (UE4 on Switch) disables shadow casting on small clutter and caps dynamic shadow distance aggressively ([Digital Foundry: Pikmin 4](https://www.eurogamer.net/digitalfoundry-2023-pikmin-4-delivers-an-unreal-improvement-over-its-predecessors)).
-  - **Doom Eternal (id Tech 7)** caches static shadows in a persistent shadow atlas and only redraws moving casters ([Doom Eternal Graphics Study](https://simoncoenen.com/blog/programming/graphics/DoomEternalStudy)).
-- **What they simply do NOT do (and what they do instead):** They do not run Virtual Shadow Maps (`r.Shadow.Virtual.Enable=1`) that invalidate and re-rasterize dynamic shadow pages every single frame for **700 bone-animated WPO surfers**, **45 multi-part towers**, and **3,000 swaying plants**—especially when **the sun never moves during a round** (`build_content.py` fixes one sun angle per map!). Instead:
-  1. **Map & static tower bases:** cached static shadow map (or baked lightmap / `Stationary` sun + static shadow cache) drawn **zero times per frame**.
-  2. **Car, bosses, and near towers (< 40 m):** tight 1–2 cascade CSM (e.g., 1024–2048 px, distance 45–60 m).
-  3. **700 surfers, weapons & far towers:** one flat dark translucent ground-disc quad per entity (2 triangles, batched in 1 ISM draw call — **zero shadow-map rasterization**!).
-- **What they gave up for it:**
-  - Surfers and far towers cast soft round/oval contact shadows directly under their feet instead of sun-angled limb silhouettes.
-  - Dynamic time-of-day sun movement would not work with baked map shadows (we don't have time-of-day anyway!).
-- **What it would bring here & why (*Measured on PC baseline; Mac M3 ABBA queued*):** Replacing weapon shadow-map casting with soft painted ground shadows already cut `merged_crowd` shadows from **9.05 ms down to ~1 ms** ([speed-findings.md](speed-findings.md)). Two important updates from the PC & cloud audits ([speed-map.md](speed-map.md), [speed-light-and-shadows.md](speed-light-and-shadows.md)):
-  1. **Crowd shadow reality check:** Across 13 moments of `crowd_700`, **only 9 to 38 drawn surfers** are close enough to cast shadows (199–387 further ones already use shadowless LODs). So painted blob discs under *surfers* bring almost nothing; remaining shadow cost lives in **VSM itself, towers, weapons, the map, and surfer gear**.
-  2. **Amortized static-dynamic CSM (`ShadowTurns` / L2)** was the #1 shadow winner on PC baseline (**21.6 → 12.4 ms GPU, −9.2 ms**, beating cached CSM L3 at −7.3 ms and plain CSM L1 at −7.1 ms). Our queued M3 ABBA test measures `Csm3`, `ShadowTurns`, `ShadowKeep`, and `CrowdShadows` directly on `perf-all`.
-- **How it would look:** In third-person driving 8.4 m behind the buggy, the buggy, nearby towers, houses and bosses keep sharp sun shadows; crowds of 700 surfers stay cleanly grounded with soft dark blobs under their feet (very Mario / Fall Guys / Pikmin) instead of noisy shimmering shadow-map pixels.
-- **First step:** Turn off shadow casting on `Crowd` ISMCs (`CastShadow=false`), add a single shared ISM pool of soft ground-blob discs in `Crowd::Draw` (reusing `WeaponShadows`'s disc mesh/material!), pair with tight 2-cascade CSM (`r.Shadow.Virtual.Enable=0`, `r.Shadow.CSM.MaxCascades=2`, distance 50 m), expose as an F1 toggle, and compare picture pairs + frame times.
+  - **Frostbite** (*GPU-Driven Rendering Pipelines*, SIGGRAPH 2015) eliminated CPU-driven hardware occlusion query readbacks and moved visibility to GPU culling ([SIGGRAPH 2015 Slides](http://advances.realtimerendering.com/s2015/aaltonenhaar_siggraph2015_combined_final_footer_220dpi.pdf)).
+  - **Saber Interactive** (*Space Marine 2* / *World War Z*, REAC 2025) runs GPU visibility culling for 1,000+ swarms in ~0.5 ms with zero CPU query stalls ([REAC 2025 PDF](https://enginearchitecture.org/files/REAC2025_SaberInteractive_SpaceMarine2.pdf)).
+  - **Zelda: Breath of the Wild** (CEDEC 2017) uses geometric sightline design and lightweight spatial/distance culling instead of per-object occlusion boxes.
+  - **Apple Metal TBDR / Mobile GPUs** specifically avoid hardware occlusion query readbacks because waiting on visibility answers stalls the tile pipeline ([Tailor Your Apps for Apple GPUs](https://developer.apple.com/documentation/metal/tailor_your_apps_for_apple_gpus_and_tile_based_deferred_rendering)).
+- **What they simply do NOT do (and what they do instead):** They do not draw **453–823 invisible bounding boxes** every frame (`BeginOcclusionTests` = **38% of all 2,189 draw calls** in `towers_35`!) and stall the Render Thread waiting on GPU answers in an open-sky arena. Instead, either disable hardware queries with GPU instance culling + `r.GTSyncType=1` when CPU/Draw-bound (many towers), or use `r.NeverOcclusionTestDistance` + `r.DownsampledOcclusionQueries=1` (`SmartOcc`, already landed in `496d8b5e`) when GPU-backlogged!
+- **What they gave up for it:** Objects completely behind a large hill or house inside the camera frustum still run vertex shaders (then get Early-Z/TBDR-HSR rejected); requires pairing with `r.InstanceCulling.OcclusionCull=1` and `r.GTSyncType=1` so an overloaded GPU does not hitch frame pacing.
+- **What it would bring here & why (*Measured on Mac M3 ABBA + PC `O1`*):**
+  - **Mac M3 Desktop SM6 (`OccNone`):** Draw thread **−16.2% (`merged_crowd`)**, **−19.4% (`coast_wave`, +3.8% Frame, +29.9 ms 1% low)**, **−74.2% (`crowd_700`, −29.8 ms Draw!)**.
+  - **Mac M3 Mobile ES3.1 (`OccQueries=Off`):** Draw thread **−30.8% (`crowd_700`), −47.1% (`coast_wave`), −61.7% (`towers_35`, +12.8 ms 1% low), −68.9% (`merged_crowd`, +8.6% Frame, +13.2 ms 1% low)**.
+  - **PC RTX 4060 ([speed-map.md](speed-map.md)):** `O1_never_ask` lifted `towers_35` **50 → 76 fps (−779 DC, −6.40 ms Frame)** and slashed `merged_crowd` Draw **−11.72 ms** (requiring `r.GTSyncType=1` or `SmartOcc` so GPU-bound `merged_crowd` doesn't suffer +2.4–3.2 ms queue latency).
+- **How it would look:** **100% visually identical** (verified in M3 shot pairs—zero pixels changed, and eliminates 1-frame occlusion pop-in when whipping the camera!).
+- **First step:** Verify `SmartOcc` (`496d8b5e`) + `OccNoneSync` (`r.GTSyncType=1`) across `merged_crowd`, `towers_35`, and `crowd_700` on both Mac and PC.
 
 ---
 
-### 4. Kill Hardware Occlusion Queries (`BeginOcclusionTests`) — Use Frustum, Distance & GPU Instance Culling
+### 4. Amortized Static-Dynamic CSM Shadows (`ShadowTurns`, No VSM)
 
 - **Who does it:**
-  - **Frostbite** (*GPU-Driven Rendering Pipelines*, SIGGRAPH 2015) eliminated CPU-driven hardware occlusion queries and moved visibility to GPU compute/HZB culling ([SIGGRAPH 2015 Slides](http://advances.realtimerendering.com/s2015/aaltonenhaar_siggraph2015_combined_final_footer_220dpi.pdf)).
-  - **Saber Interactive** (*Space Marine 2* / *World War Z*, REAC 2025) runs GPU visibility culling for swarms of 1,000+ in ~0.5 ms with zero CPU query stalls ([REAC 2025 PDF](https://enginearchitecture.org/files/REAC2025_SaberInteractive_SpaceMarine2.pdf)).
-  - **Zelda: Breath of the Wild** (CEDEC 2017) shapes terrain with geometric sightline rules and uses lightweight spatial/distance culling instead of heavy per-object hardware occlusion boxes.
-  - **Apple Metal TBDR / Mobile games** avoid per-primitive hardware occlusion readbacks because waiting on visibility query results stalls the tile-based GPU pipeline ([Tailor Your Apps for Apple GPUs](https://developer.apple.com/documentation/metal/tailor_your_apps_for_apple_gpus_and_tile_based_deferred_rendering)).
-- **What they simply do NOT do (and what they do instead):** They do not draw **446 to 818 invisible bounding boxes** every frame (`BeginOcclusionTests` = **37% of all 2,190 draw calls** in `towers_35`!) and then stall the Render Thread for **1.5–2.0 ms (spikes to 27.5 ms!)** waiting on the GPU to say whether each tower piece is hidden behind a hill ([speed-map.md](speed-map.md)). Our camera sits **4.7 m above the car** looking across wide open arenas—almost everything in the frustum is visible anyway! Instead, turn off hardware occlusion queries (`r.AllowOcclusionQueries=0`) and rely on frustum culling + tight screen-size/distance culling + GPU instance culling (`r.InstanceCulling.OcclusionCull=1`).
-- **What they gave up for it:** Objects strictly hidden behind a large house or cliff inside the camera frustum still get vertex-shaded (though rejected by Early-Z/Depth Prepass). On dense indoor maps this can add GPU cost; on open outdoor playgrounds like Coast, Redwater, and Dam, hidden geometry is small.
-- **What it would bring here & why (*Measured on PC; Mac M3 ABBA queued*):** [speed-map.md](speed-map.md) measured `BeginOcclusionTests` at **818 draw calls/frame** in `towers_35` (`446` in `crowd_700`), plus **1.46–2.05 ms Render Thread (`EventWait/Visibility`, spiking to 27.5 ms)**. In the audited PC run (`O1_never_ask`, `r.AllowOcclusionQueries=0 + r.InstanceCulling.OcclusionCull=1`), Draw thread wait dropped by **−11.72 ms** and GPU saved **−0.67 ms** on `merged_crowd`! Our queued Mac M3 ABBA sweep measures both `OccQueries` and `OccNone` directly on `coast_wave`, `merged_crowd`, and `crowd_700`.
-- **How it would look:** **100% identical** — zero visual difference (in fact, eliminates 1-frame occlusion-query pop-in when whipping the camera around corners!).
-- **First step:** Run ABBA comparison of `r.AllowOcclusionQueries=0` (and `r.AllowOcclusionQueries=0 | r.InstanceCulling.OcclusionCull=1`) across `towers_35`, `crowd_700`, `merged_crowd`, and `dam_wave` (where big cliffs/walls exist) to confirm GPU overdraw stays smaller than the RT win.
+  - **Mario Kart 8**, **Mario Kart World**, and **Astro Bot** keep static world shadows cached/baked and spend dynamic shadow maps only on nearby moving objects ([Digital Foundry: Mario Kart World](https://www.eurogamer.net/mario-kart-world-nintendo-brilliantly-evolves-a-nigh-on-perfect-racer-digital-foundry), [Digital Foundry: Astro Bot](https://www.eurogamer.net/digitalfoundry-2024-astro-bot-on-ps5-virtually-flawless)).
+  - **Pikmin 4** (UE4 Switch) caps shadow distance tightly and disables shadow casting on small clutter ([Digital Foundry: Pikmin 4](https://www.eurogamer.net/digitalfoundry-2023-pikmin-4-delivers-an-unreal-improvement-over-its-predecessors)).
+  - **Doom Eternal (id Tech 7)** caches static shadow atlas tiles so untouched geometry never redraws ([Doom Eternal Graphics Study](https://simoncoenen.com/blog/programming/graphics/DoomEternalStudy)).
+- **What they simply do NOT do (and what they do instead):** They do not run Virtual Shadow Maps (`r.Shadow.Virtual.Enable=1`) that invalidate and re-rasterize pages every frame for a sun that never moves. Instead, they split static vs dynamic shadows using **amortized CSM depth reuse (`ShadowTurns`: static cascades every 3rd–4th frame, near dynamic cascades every frame)**. *(Important reality check from both the cloud count and our Mac ABBA: only **9–38 drawn surfers** cast shadows in `crowd_700`—our M3 `CrowdShadows=Never` saved only +0.8–0.9% on SM6—so the real remaining shadow cost lives in **VSM/CSM itself, towers, weapons, map, and surfer gear**.)*
+- **What they gave up for it:** Far shadows (> 40 m) refresh every 3–4 frames (~21–28 ms at 144 fps) and have traditional CSM texel softness vs VSM's virtualized pixels; dynamic time-of-day sun movement would not fit cached static shadows (we have one fixed sun per map).
+- **What it would bring here & why (*Measured on Mac M3 ABBA + PC L2*):**
+  - **Mac M3 SM6 (`perf-all`, AFTER `VsmTune` & `WeaponShadows`):** `ShadowTurns` saved **`+7.65 ms` (`+16.5%` Frame, `+11.0%` GPU, +48.6 ms 1% low)** at Every 3rd and **`+4.39 ms` (`+10.5%`, +57.4 ms 1% low)** at Every 4th on `crowd_700`, **`+3.95 ms` (`+9.5%`, `+9.7%` GPU)** on `coast_wave`, and **`+1.61 ms` (`+3.5%`, `+4.2%` GPU)** on `merged_crowd`. *(Plain `Csm3` and `ShadowKeep` were slower than VSM on M3 SM6—amortizing cascades via `ShadowTurns` was the key win!)*
+  - **PC RTX 4060 ([speed-map.md](speed-map.md)):** `L2_csm4_reuse` (`ShadowTurns`) won across all three scenes: `merged_crowd` **−9.20 to −9.74 ms GPU**, `crowd_700` **−2.62 ms GPU**, `towers_35` **60 → 82 fps (−1.66 ms GPU, −3.55 ms Draw, −138 DC)**.
+  - **Inside Mobile Renderer (`METAL_ES3_1`):** `Shadows = Left out` saved **+23% to +29% frame (+4.1–4.7 ms, +28–33% GPU)** — proving shadows are STILL the single biggest remaining GPU slice even in Mobile Forward!
+- **How it would look:** Checked side-by-side in our 1080p M3 `coast_wave` shot pair (`VSM` vs `ShadowTurns`): virtually indistinguishable on the water tank, towers, and ground!
+- **First step:** Keep `ShadowTurns` + `TowerStaticShadow` Static-mobility promotion (`9e3b67ea`) and apply static-shadow caching inside Mobile Renderer too to cut that remaining 28–33% ES3.1 shadow slice.
 
 ---
 
-### 5. Textures Instead of Shapes: Sprite-Card FX + Octahedral Impostors for Far Towers & Crowds
+### 5. Replace `SingleLayerWater` + Extra Depth Prepass with Single-Pass Stylized Water (Using Our Existing `FloorMap`)
+
+- **Who does it:**
+  - **Mario Kart 8**, **Splatoon 3**, **Zelda: BotW / TotK**, **Genshin Impact**, and **Sky** never run a physically-based volumetric water pass with a full-screen depth copy and screen-space reflections. They compute shallow/deep turquoise tint from terrain height/shore distance, add scrolling specular sparkle + a sky Fresnel term, and render water in **one single pass**.
+  - **Unreal Engine 5.9 (`MobileShadingRenderer.cpp:3028`)**: `SingleLayerWater` forces `bNeedsDepthCopy` + a full SceneColor copy out of tile memory even on Mobile TBDR ([Single Layer Water in Unreal Engine](https://dev.epicgames.com/documentation/en-us/unreal-engine/single-layer-water-shading-model-in-unreal-engine)).
+- **What they simply do NOT do (and what they do instead):** Inspecting `Game/Tools/shaders/sea_look.hlsl` and `Sea.cpp` shows **two huge wastes**:
+  1. `M_Sea` uses `MSM_SINGLE_LAYER_WATER`, which forces `SingleLayerWaterDepthPrepass` + `SingleLayerWater` + SSR—yet the **only** line in `sea_look.hlsl` that needs `SceneDepthWithoutWater` (`SceneZ`) is `Thick` (water depth), when **`ASea::FeelGround()` ALREADY passes exact seabed depth (`F.x`) and shore distance (`F.y`) in `FloorMap`!**
+  2. `sea_look.hlsl` executes **11 texture samples per water pixel** (1 `Floor`, 1 `Ripples`, and **9 separate `Waves.Sample` calls** for drift, swell, foam, caustics, and glints!).
+  - **Instead:** Build a single-pass `MSM_DefaultLit` (Opaque or simple shore-alpha) `M_SeaSimple` that computes depth directly from `-F.x * 100`, trims `Waves` fetches from 9 → 2–3, and uses our existing analytical `Sky` Fresnel + sun sparkle—zero extra depth prepass, zero scene copy, zero SSR!
+- **What they gave up for it:** Underwater objects lose physical screen-space refraction distortion (shallow shoreline transparency still works cleanly via `FloorMap` alpha), and the sea shows a bright stylized sky gradient instead of SSR tower reflections.
+- **What it would bring here & why (*Measured ceiling on Mac M3 ABBA + PC Insights*):**
+  - **Mac M3 Desktop SM6 (`WaterGone` ABBA ceiling):** **`+5.87 ms` (`+13.7%` Frame / `+13.3%` GPU / `+30.45 ms` 1% low!)** on `coast_wave` and **`+3.83 ms` (`+8.8%` Frame / `+8.4%` GPU)** on `merged_crowd`! (Negligible on Redwater `crowd_700`, which has almost no ocean.)
+  - **PC RTX 4060 ([speed-map.md](speed-map.md)):** `SingleLayerWater` + `SingleLayerWaterDepthPrepass` = **0.53–0.65 ms** GPU before SSR (~8–11% of a 6.9 ms GPU budget).
+  - **Mac M3 Mobile ES3.1:** `WaterGone` was +0.89 ms (+4.9%) in `towers_35` and +0.71 ms (+3.9%) in `crowd_700`—simpler `M_SeaSimple` removes the tile-memory depth copy completely!
+- **How it would look:** Brighter, punchier cartoon tropical sea (like Mario Kart 8's Cheep Cheep Beach & Wind Waker/BotW) with the exact same shoreline waves, foam rings, and sun glints—and zero SSR shimmer at screen edges.
+- **First step:** Measure `StandInSimpleWater` (opaque painted sheet) directly against `M_Sea` ON vs OFF on Coast (`coast_wave`, `merged_crowd`), then author `M_SeaSimple` (`MSM_DefaultLit`, 3 texture taps, `Thick = max(-F.x * 100, 0)`) in `build_content.py`.
+
+---
+
+### 6. Opaque-by-Default Materials + Real-Blend Fading (Kill `BLEND_MASKED` + `DitherTemporalAA`)
+
+- **Who does it:**
+  - **Apple Silicon / Mobile GPUs (WWDC / Metal TBDR):** Apple's Metal guides highlight `discard`/`clip` (`BLEND_MASKED`) as a prime GPU killer because **any masked shader disables hardware Hidden Surface Removal (HSR) and Early-Z**, forcing the GPU to shade occluded geometry behind it ([Tailor Your Apps for Apple GPUs](https://developer.apple.com/documentation/metal/tailor_your_apps_for_apple_gpus_and_tile_based_deferred_rendering), [Optimize High-End Games for Apple GPUs](https://developer.apple.com/videos/play/wwdc2021/10148/)).
+  - **Fortnite Chapter 4** found **opaque geometry beat masked materials** in UE5 ([Virtual Shadow Maps in Fortnite](https://www.unrealengine.com/en-US/tech-blog/virtual-shadow-maps-in-fortnite-battle-royale-chapter-4)).
+  - **Deep Rock Galactic: Survivor** (Unity Mobile/PC) shares one dead-simple opaque material across its entire 1,000-enemy baked-animation crowd ([Optimizing DRG: Survivor for Mobile](https://unity.com/en/blog/optimizing-deep-rock-galactic-survivor-for-mobile)).
+  - **Splatoon 2 & 3** uses tiny palette textures and minimalist opaque fragment shaders to keep memory bandwidth near zero.
+- **What they simply do NOT do (and what they do instead):** In `build_content.py`, `build_weapons.py`, and `build_round.py`, **`M_Puff` (all clouds/puffs/twisters), `M_Prop` (all 585 weapon pieces), `M_Crowd` (near surfers/gear/bosses), `M_Plant_Tree`, `M_Painted` (houses/props), and `M_Falls` are ALL `BLEND_MASKED` with `DitherTemporalAA`**, solely so an object can dissolve near the camera or under `FCalmView`! That disables Early-Z / TBDR HSR across the whole scene **AND** causes the exact "grainy gray balloons" break blocking Mobile Forward (#1) and FXAA (#2) on both PC and Mac!
+  - **Instead:** Keep 95%+ of geometry **pure `BLEND_OPAQUE` / solid**, and route ONLY the translucent puffs/clouds/twisters (`Alpha < 0.98` or near camera) to **`M_Mist`** (`BLEND_TRANSLUCENT`, already compiled on disk with identical 5 custom-data floats!) and ONLY the 1–3 weapon props actively fading (`Fade < 0.99` or near camera) to a sibling pool using **`M_PropGlass`** (`BLEND_TRANSLUCENT`, `TLM_SURFACE`, already compiled on disk with identical `props.exr` bones and `OPACITY = Fade` when `Alpha=1, AlphaPainted=0`)!
+- **What they gave up for it:** Fading translucent weapon instances can slightly self-sort on concave parts (hardly noticed when faded to 30–60% for 1–2 seconds while driving fast); surfers within 1.5 m of the lens pop cleanly or use a tiny translucent pool instead of making every surfer masked everywhere.
+- **What it would bring here & why (*Visual break Measured; GPU −10% to −15% Estimated; open question*):** Restoring full Early-Z / Apple TBDR HSR cuts overdraw and shadow alpha-testing by **est. −10% to −15% GPU**, and far more importantly, **unlocks both FXAA (#2: +29%–35% Mac / −1.0 to −2.8 ms PC GPU) and Mobile Forward (#1: +81%–93% Mac)** by removing the sole visual blocker! *(Diagnostic note: `SurferAnim = Off` alone saved **+6.4% Frame / +5.3% GPU / +41.4% Game** at 700 surfers on M3 SM6.)*
+- **How it would look:** **Dramatically better than even TSR on clouds**, turning stippled gray balloons into soft rim-faded translucent clouds (`M_Mist`) and turning polka-dot faded weapons into smooth ghosted alpha (`M_PropGlass`) with zero grain at any AA setting!
+- **First step:** Prototype a `RealFade` F1 switch in `PropArt` (`FadePool` using `M_PropGlass` MIDs with `Alpha=1, AlphaPainted=0`) + `PuffField`/`FxField` (translucent/near puffs & twisters using `M_Mist`) — zero new assets needed — verify in motion under FXAA, then switch `M_Prop`/`M_Crowd`/`M_Plant_Tree` base materials to `BLEND_OPAQUE` in the build scripts.
+
+---
+
+### 7. Half-Res Translucency/VFX + Drop Runtime SSAO & Heavy PostProcess (Baked AO Instead)
+
+- **Who does it:**
+  - **Doom Eternal**, **Frostbite**, **Decima**, **Genshin Impact**, **Astro Bot**, and **Ratchet & Clank** shade soft translucent particles, mist, and explosions at **half or quarter resolution** and composite depth-aware onto the full-res frame.
+  - **Mario Kart 8**, **Splatoon 3**, **Pikmin 4**, and **Astro Bot** bake ambient occlusion into vertex colors or texture channels instead of burning a full-screen SSAO pass every frame ([Digital Foundry: Mario Kart 8](https://www.eurogamer.net/articles/digitalfoundry-2014-vs-mario-kart-8), [Digital Foundry: Astro Bot](https://www.eurogamer.net/digitalfoundry-2024-astro-bot-on-ps5-virtually-flawless)).
+- **What they simply do NOT do (and what they do instead):** They do not shade stacked layers of fuzzy mist/splashes at full 1080p, nor spend 0.5–2.7 ms on runtime `SSAO` and multi-pass bloom on bright sunny toys. Instead:
+  - Set `r.AmbientOcclusionLevels=0` (bake soft crease darkening into model vertex colors/ORM red channel in Blender — **0.00 ms runtime!**).
+  - Set `r.SeparateTranslucencyScreenPercentage=50` (**4× fewer pixels** on fuzzy mist, spray, and weapon blasts — even MORE valuable once `RealFade` moves translucent puffs/clouds to real `BLEND_TRANSLUCENT`!).
+  - Under Mobile Renderer, strip heavy mobile HDR post-processing (`PostProcess` / `r.BloomQuality=0`).
+- **What they gave up for it:** Soft particles become slightly softer (keep crisp translucent glass on standard translucency, fuzzy puffs/mist on half-res separate translucency); dynamic objects lose dark SSAO contact halos where they touch walls (replaced cleanly by baked AO + shadows).
+- **What it would bring here & why (*Measured on Mac M3 ABBA + PC `cut_post`*):**
+  - **Mac M3 Mobile ES3.1:** `PostProcess = Off` saved **`+2.12 to +2.74 ms` (`+11.9% to +15.0%` Frame/GPU)** on `coast_wave`, `towers_35`, and `crowd_700`!
+  - **Mac M3 Desktop SM6:** `SeeThrough = 50%` saved **`+2.67 ms` (`+6.0%` Frame / `+6.1%` GPU / `+16.69 ms` 1% low!)** in `merged_crowd`! *(Runtime SSAO `Corners` was measured on PC at 0.50–0.51 ms.)*
+  - **PC RTX 4060 ([speed-map.md](speed-map.md)):** `SSAO` = **0.50–0.51 ms**, `cut_post` = **−2.71 to −3.26 ms GPU** (TSR + Bloom + SSAO + Tonemapper).
+- **How it would look:** Checked directly in our 1080p M3 shot pairs (`SeeThrough-50` on SM6 and `PostProcess-Off` on ES3.1): fuzzy splashes and waves are **indistinguishable**, and bright sunny maps look cleaner and punchier with `PostProcess` off!
+- **First step:** Pair `r.SeparateTranslucencyScreenPercentage=50` with `RealFade` (#6) so real translucent clouds render at quarter pixel cost, drop `r.AmbientOcclusionLevels=0` (with baked vertex/ORM AO), and trim mobile bloom/post.
+
+---
+
+### 8. Textures Instead of Shapes: 2-Tri Sprite-Card FX + Octahedral Impostors for Far Towers & Crowds
 
 - **Who does it:**
   - **Saber Interactive** (*Space Marine 2* / *World War Z*, REAC 2025): up to 8 mesh LODs plus a **final flat billboard/impostor card** for distant swarm creatures ([REAC 2025 Slides](https://enginearchitecture.org/files/REAC2025_SaberInteractive_SpaceMarine2.pdf)).
-  - **Genshin Impact** (HoYoverse): bakes distant trees, rocks, and buildings into **multi-angle impostor cards** with baked normals and depth so distant vistas cost 2 triangles per object ([GDC Vault: Genshin Impact](https://www.gdcvault.com/search.php?category=15&conference=113&term=%22Genshin+Impact%22)).
-  - **Fortnite & Unreal Engine** (Ryan Brucks, Epic Games): **Octahedral Impostors** (`ImpostorBaker`) bake an 8×8 angle atlas (Color + Normal + Depth) onto a single camera-aligned quad so complex 3D assets react smoothly to sun light from any angle at 2 triangles each ([Octahedral Impostors — ShaderBits](https://shaderbits.com/blog/octahedral-impostors)).
+  - **Genshin Impact** (HoYoverse): bakes distant trees, rocks, and buildings into **multi-angle impostor cards** with baked normals and depth at 2 triangles each ([GDC Vault: Genshin Impact](https://www.gdcvault.com/search.php?category=15&conference=113&term=%22Genshin+Impact%22)).
+  - **Fortnite & Unreal Engine** (Ryan Brucks, Epic Games): **Octahedral Impostors** (`ImpostorBaker`) bake an 8×8 angle atlas (Color + Normal + Depth) onto a single camera-aligned quad so complex 3D assets react smoothly to sunlight from any angle ([Octahedral Impostors — ShaderBits](https://shaderbits.com/blog/octahedral-impostors)).
 - **What they simply do NOT do (and what they do instead):**
-  - They do **not** render hundreds of **3D sphere meshes** for sparks, water drops, and splashes! In our `merged_crowd` scene, plain 3D balls for sparks and splashes are **half of all triangles outside the map** ([speed-findings.md](speed-findings.md)), and `ASea` uses `/Engine/BasicShapes/Sphere.Sphere` for `Drops` and `Mist` (`Sea.cpp:69`)! Replacing every splash/spark/mist sphere with a **2-triangle camera-facing quad** shaded analytically as a glossy ball (`float r = length(uv*2-1); clip(1-r); normal = float3(xy, sqrt(1-r*r))`) cuts FX geometry by **98%** with zero silhouette loss!
-  - They do **not** render 45 distant towers of **107,000–188,000 triangles and 10–51 separate moving parts each** ([speed-findings.md](speed-findings.md)) when the tower is 60–150 m away and 40 pixels tall. Baking each tower tier into an **Octahedral Impostor** collapses 10–51 components and 150,000 triangles into **2 triangles in 1 shared ISM draw call** beyond 65 m.
-  - Same for surfers past 45–60 m: a 2-triangle flipbook/octahedral card (4–8 angles × 4 run frames) replaces 350–1,000 triangles + bone-texture vertex skinning.
+  - They do **not** render hundreds of 3D spheres for sparks, drops, and splashes. *(Note: `perf-all` already started this by swapping 960-tri `BasicSphere` to 80-tri `LightBall` and 26-ball tornadoes to 1-piece `LightTwister`! Going to a 2-tri camera-facing quad cuts FX triangles another **40×** with a smoother circular outline.)*
+  - They do **not** draw 45 distant towers of **107k–188k triangles and 33–129 separate moving parts each** ([speed-map.md](speed-map.md)) when a tower is 65–150 m away and 40 pixels tall. Baking each tower tier into an **Octahedral Impostor** collapses 33–129 components and 150,000 triangles into **2 triangles in 1 shared ISM draw call** beyond 65 m.
+  - Same for surfers past 45–60 m: a 2-triangle flipbook/octahedral card (4–8 angles × 4 run frames) replaces 350–1,000 triangles + bone skinning.
 - **What they gave up for it:**
-  - Extra texture memory (one 1024×1024 BC7 impostor atlas ≈ 1.3 MB per tower type; ~20 MB total for all 15 towers).
-  - Far towers stop visibly swinging individual barrels beyond the impostor distance (still shoot projectiles!).
-  - Slight parallax pop if the switch distance is set too close (< 45 m).
-- **What it would bring here & why (*Estimated*):**
-  - **FX spheres → 2-tri analytical quads:** cuts non-map triangles by **~50%** in `merged_crowd` → **−5% to −10% GPU** immediately, tiny work!
-  - **Far tower octahedral impostors (> 65 m):** cuts `towers_35` & `crowd_700` BasePass/PrePass draw calls by **40–60%** and cuts far tower triangles by **> 95%** → **−10% to −18% GPU & −15% to −25% Render Thread** in tower-heavy scenes.
-- **How it would look:** Splash/spark quads shaded with analytical sphere normals look **smoother** than faceted 3D spheres! Far towers past 65 m keep exact lighting, colors, and silhouette from every camera angle, with a subtle crossfade into real 3D as you drive closer.
-- **First step:** (1) Replace `Sphere.Sphere` in `PuffField` / `Sea.cpp` / weapon splashes with a 2-triangle camera-facing quad mesh + analytical normal/alpha shader (1 day, instant F1 toggle). (2) Prototype an octahedral impostor card for the heaviest tower (`WaterCannon` 188k tris) at > 65 m in `towers_35`.
+  - Extra VRAM (~1.3 MB per 1024×1024 BC7 impostor atlas; ~20 MB total for all 15 tower types).
+  - Far towers stop visibly swinging individual barrels beyond the impostor distance (still fire projectiles).
+  - Subtle angle transition if the switch distance is set too close (< 45 m).
+- **What it would bring here & why (*Estimated; `TowerSkins` already Measured on PC*):** `TowerSkins` (PR 241, 1 joined mesh per tower) ALREADY cut tower draw calls **−52% to −72%** and jumped PC `towers_35` **56.5 → 80.6 fps (+43%, 90.8 w/ `TowerThrottle`)** and `crowd_700` CPU ceiling **97.6 → 121.9 fps (+25%)**! Adding an **Octahedral Impostor LOD** beyond 65 m cuts remaining distant tower triangles by **> 95%** and collapses all 15 tower types into 1 shared atlas draw call → **est. −12% to −20% GPU & −15% to −25% Render Thread** in tower/weapon peaks (especially critical for Mobile Forward where losing Nanite raised triangles to 5.8–7.3M!).
+- **How it would look:** Analytical 2-tri splash/spark quads look **rounder** than 80-tri icospheres; far towers past 65 m keep exact lighting, colors, and silhouette from every camera angle, smoothly swapping to full 3D as you drive closer.
+- **First step:** Prototype an octahedral impostor LOD for the heaviest tower (`WaterCannon`, 188k tris) beyond 65 m in `towers_35`, and test 2-tri analytical sphere quads against `LightBall` (80 tris) in `PuffField`.
 
 ---
 
-### 6. Lower-Quality Effects & Lighting: Half-Res Translucency/VFX + Baked AO Instead of Runtime SSAO
-
-- **Who does it:**
-  - **Doom Eternal**, **Frostbite**, **Decima**, **Genshin Impact**, **Astro Bot**, and **Ratchet & Clank** render soft translucent particles, mist, explosions, and volumetric effects at **half or quarter resolution** and composite them depth-aware onto the full-res frame.
-  - **Mario Kart 8**, **Splatoon 3**, **Pikmin 4**, and **Astro Bot** bake soft ambient occlusion directly into vertex colors or texture channels instead of burning a full-screen SSAO pass every frame ([Digital Foundry: Mario Kart 8](https://www.eurogamer.net/articles/digitalfoundry-2014-vs-mario-kart-8), [Digital Foundry: Astro Bot](https://www.eurogamer.net/digitalfoundry-2024-astro-bot-on-ps5-virtually-flawless)).
-- **What they simply do NOT do (and what they do instead):** They do not shade 8 stacked layers of fuzzy translucent mist, splashes, and merged-weapon blasts at full 1920×1080 pixel density, nor do they spend **0.60 ms on `ScreenSpace` pre-lighting AO + 0.26–0.31 ms on `DiffuseIndirectAndAO` + 0.22 ms on `ReflectionEnvironment`** ([speed-numbers.md](speed-numbers.md)) for bright, sunny outdoor toys. Instead:
-  - Set `r.SeparateTranslucencyScreenPercentage=50` (draws translucent FX at **25% of the pixel count** = 4× less overdraw cost!).
-  - Set `r.AmbientOcclusionLevels=0` and bake subtle crease darkening into the model's vertex colors or ORM red channel (already generated in Blender — **0.00 ms at runtime**!).
-- **What they gave up for it:**
-  - Soft particles and mist edges are slightly softer (hard-edged translucent glass or crisp UI discs shouldn't use separate half-res translucency—keep sharp glass in standard translucency and fuzzy puffs/mist/splashes in separate half-res).
-  - Dynamic objects (moving surfers/car) lose subtle screen-space dark halos where they touch walls (easily covered by contact/blob shadows).
-- **What it would bring here & why (*Estimated*):** In [speed-numbers.md](speed-numbers.md), `LightCompositionTasks_PreLighting (ScreenSpace)` + `DiffuseIndirectAndAO` + `ReflectionEnvironment` total **~1.1 ms GPU** at 100% 1080p, and translucent weapon/mist overdraw adds another **0.3–0.8 ms** in `merged_crowd`. Combined win: **−1.0 to −1.8 ms GPU (−12% to −18%)**. *(Already exposed via `SeeThrough` and `Ao` in `SpeedSwitches.cpp` — testing ON vs OFF on Apple M3 next!)*
-- **How it would look:** Almost indistinguishable while driving! Bright sunny scenes actually look *cleaner* without muddy dark SSAO halos around the buggy and surfers, and fuzzy mist/splash puffs look just as fluffy at half resolution.
-- **First step:** Measure `r.SeparateTranslucencyScreenPercentage=50 | r.AmbientOcclusionLevels=0` ON vs OFF in `merged_crowd` and `crowd_700` with side-by-side shots; if approved, bake subtle AO into tower/map vertex colors during export.
-
----
-
-### 7. Opaque-by-Default Stylized Materials + 1-Bone Far Crowd Shader (Restore Early-Z / TBDR HSR)
-
-- **Who does it:**
-  - **Apple Silicon / Mobile GPUs (WWDC / Metal TBDR):** Apple's GPU optimization talks specifically flag `discard`/`clip` (`BLEND_MASKED`) as a top performance killer because **any masked shader disables hardware Hidden Surface Removal (HSR) and Early-Z**, forcing the GPU to shade occluded layers behind it ([Tailor Your Apps for Apple GPUs](https://developer.apple.com/documentation/metal/tailor_your_apps_for_apple_gpus_and_tile_based_deferred_rendering), [Optimize High-End Games for Apple GPUs](https://developer.apple.com/videos/play/wwdc2021/10148/)).
-  - **Fortnite Chapter 4** found that **opaque geometry with more triangles beat masked materials** in Unreal 5 ([Bringing Nanite to Fortnite](https://www.unrealengine.com/en-US/tech-blog/virtual-shadow-maps-in-fortnite-battle-royale-chapter-4)).
-  - **Splatoon 2 & 3** uses tiny palette textures and minimalist stylized fragment math to keep memory bandwidth near zero.
-  - **Deep Rock Galactic: Survivor** (Unity Mobile/PC) shares one dead-simple opaque material across its entire 1,000-enemy baked-animation crowd ([Optimizing DRG: Survivor for Mobile](https://unity.com/en/blog/optimizing-deep-rock-galactic-survivor-for-mobile)).
-- **What they simply do NOT do (and what they do instead):** Right now in our `build_content.py` and `build_round.py`:
-  1. **`M_Crowd` (near surfers/gear/bosses), `M_Plant_Tree`, `M_Painted` (houses/props), and `M_Falls` are ALL `BLEND_MASKED` with `DitherTemporalAA`**, solely so an object can dissolve when it happens to sit right in front of the camera (`near_fade`)! That disables Early-Z / HSR on hundreds of objects that are 10–150 m away! *(Note: `M_CrowdFar` is already opaque for LOD2/3 — great start!)*
-  2. **`BONES` HLSL in `build_round.py`** does **up to 36 EXR `Texture2D.Load()` calls per vertex** (3 bones × 2 frames lerp × 2 clips blend × 3 matrix rows) — even on `M_CrowdFar`!
-  3. **`noise()` in `build_content.py`** performs **3-axis triplanar texture sampling (3 texture fetches per pixel)** on painted world materials.
-  - **Instead:** Make **every** normal surfer, tree, and building material **pure `BLEND_OPAQUE`** (and swap only the 1–2 trees/houses actually between camera and car to a fading material instance—or clip via camera fade only on a tiny fade pool!). Strip `M_CrowdFar` to **1 dominant bone, snapped nearest integer frame, no clip crossfade** (**36 texel loads → 3 texel loads per vertex = 12× cheaper!**), and replace 3-tap triplanar noise with cheap vertex-color variation or a single UV/world-XY sample!
-- **What they gave up for it:**
-  - Surfers right against the camera lens don't dither-dissolve (camera is 8.4 m back, so almost never happens; or keep a tiny 16-slot fade pool only for surfers within 2.5 m of the lens!).
-  - Far surfers (> 30 m) lose smooth 3-bone sub-frame skinning and blend snaps cleanly on clip change (unnoticeable at 30–50 px tall).
-- **What it would bring here & why (*Estimated*):** Eliminating `BLEND_MASKED` across LOD0/1 crowds, trees, and houses restores full Early-Z / TBDR HSR and halves BasePass/PrePass/Shadow alpha-test cost on crowded screens; cutting `M_CrowdFar` from 36→3 vertex texture loads slashes vertex shader latency on 700 surfers. Combined: **−10% to −18% GPU** (even bigger on Apple M3 TBDR where HSR works only on opaque draws!).
-- **How it would look:** Visually identical for 99.9% of pixels—and *cleaner* when TSR is turned off (no stippled dither dots on trees and surfers!).
-- **First step:** Make `M_Crowd` and `M_Plant_Tree` opaque (test on a branch or F1 material swap), add `BONES_FAR` (1 bone, 1 snapped frame = 3 loads) to `M_CrowdFar`, and benchmark `crowd_700` & `coast_wave` on Mac and PC.
-
----
-
-### 8. Update Less Often: Distance-Stepped Animation, 30 Hz Sea Ripple Sim & Amortized Far Shadows
+### 9. Update Distant Visuals Less Often (30 Hz Sea Sim, Distance-Stepped Far Animation & Amortized Far Shadows)
 
 - **Who does it:**
   - **Zelda: Breath of the Wild & Tears of the Kingdom** drop distant monster/NPC animation frame rates to 30 Hz, 15 Hz, and 10 Hz by distance.
-  - **Super Mario Odyssey** throttles pedestrian animation updates in dense hubs (New Donk City) by distance from the camera.
+  - **Super Mario Odyssey** throttles pedestrian animation updates in New Donk City by distance from the camera.
   - **Pikmin 4** and **Fall Guys** (Unreal Animation LOD / Update Rate Optimization) tick distant characters every 2nd or 4th frame.
-  - **Decima (*Horizon* Nubis)** amortizes expensive sky/cloud/distant lighting work across 4–16 frames so every frame does a tiny slice ([SIGGRAPH 2017 Nubis Slides](https://advances.realtimerendering.com/s2017/Nubis_Authoring_Realtime_Volumetric_Cloudscapes_with_the_Decima_Engine-Final.pdf)).
-- **What they simply do NOT do (and what they do instead):** They do not update distant animations, fluid ripples, and distant shadow maps **144 to 300 times per second**! Right now:
-  - `WB_ASea_Tick` runs our CPU ripple simulation + uploads a full `PF_FloatRGBA` `RippleMap` texture to the GPU **every frame** (0.34 ms CPU + GPU upload bandwidth in [speed-numbers.md](speed-numbers.md)). Running it at **30 Hz** (1 in 5 frames at 150 fps, 1 in 10 at 300 fps) looks identical for gentle water ripples!
-  - Distant surfers (> 30 m) and distant towers (> 50 m) still upload transform/custom-data updates and evaluate animation every frame. Stepping distant surfer visual frames at **30 Hz (> 30 m) and 15 Hz (> 60 m)**, skipping `BatchUpdate` on unchanged frames, and updating far CSM cascade 2/3 every 2–3 frames cuts both CPU/RT upload work and GPU shadow work.
-- **What they gave up for it:**
-  - Surfers 40–100 m away animate with a slightly choppier 30/15 fps cadence (classic Nintendo trick—barely noticeable while driving fast!).
-  - Distant shadows (> 40 m) lag by 1–2 frames (~7–14 ms at 144 fps—completely invisible on slow-walking surfers).
-- **What it would bring here & why (*Estimated*):** At 144–300 fps, running `ASea`, distant surfer visual pushes, distant tower visual transforms, and far shadow cascades at 15–30 Hz cuts their average per-frame cost by **5–10×** — roughly **−10% to −15% combined Game/RT/GPU time** as we push past 144 fps toward 300+ fps. (Gameplay simulation stays fixed-step & camera-independent so wave outcomes never change!)
-- **How it would look:** Car, weapons, and everything within 30 m stay buttery 144–300 fps; sea ripples look identical at 30 Hz; far crowd looks like Mario Odyssey / Zelda.
-- **First step:** Gate `ASea::Tick` ripple solver + `RippleMap` upload behind a 30 Hz accumulator (10 lines in `Sea.cpp`, F1 switch), and stagger far-LOD (> 40 m) surfer `Crowd::Draw` instance updates across 2–4 buckets.
+  - **Decima (*Horizon* Nubis)** amortizes expensive volumetric/sky work over 4–16 frames ([SIGGRAPH 2017 Nubis Slides](https://advances.realtimerendering.com/s2017/Nubis_Authoring_Realtime_Volumetric_Cloudscapes_with_the_Decima_Engine-Final.pdf)).
+- **What they simply do NOT do (and what they do instead):** They do not step gentle water ripples, distant crowd animations, far tower animations, and distant shadow cascades **144 to 300 times a second**. Right now:
+  - `ASea::Tick` runs our CPU fluid ripple solver + uploads a `PF_FloatRGBA` `RippleMap` texture to the GPU **every frame** (0.34 ms CPU + GPU upload bandwidth in [speed-numbers.md](speed-numbers.md)) — running it at **30 Hz** looks identical for water ripples and cuts its cost 5–10× at 144–300 fps!
+  - Distant surfers (> 40 m) and distant towers (> 60 m) can step visual frames at **30 Hz / 15 Hz** and skip `BatchUpdate` on unchanged frames (while keeping deterministic fixed-step gameplay simulation untouched!).
+  - Far CSM cascades (> 40 m) updating every 3rd–4th frame (`ShadowTurns`) is already proven in #4!
+- **What they gave up for it:** Surfers 40–100 m away animate at a 30/15 Hz cadence (classic Nintendo trick—barely noticed while driving fast); far shadows lag by 1–3 frames (~7–21 ms at 144 fps).
+- **What it would bring here & why (*Estimated combined; amortized shadows Measured in #4*):** At 144–300 fps, capping `ASea` ripple sim, far crowd/tower visual updates, and far shadow cascades to 15–30 Hz cuts their per-frame cost by **5–10×** → **est. −10% to −15% combined CPU/RT/GPU** as we push from 144 fps toward 300+ fps.
+- **How it would look:** Buggy, weapons, and everything within 30–40 m stay native 144–300 fps; sea ripples look identical at 30 Hz; far crowd looks like Zelda / Mario Odyssey.
+- **First step:** Gate `ASea::Tick` ripple solver + `RippleMap` GPU upload to 30 Hz (3 lines in `Sea.cpp`) and update far LOD3 (`> 60 m`) surfer pools every 3rd frame in `CrowdFast.cpp` behind an F1 toggle, then measure ON vs OFF on `coast_wave` and `crowd_700`.
 
 ---
 
-### 9. Replace `SingleLayerWater` + Extra Depth Prepass with Stylized Single-Pass Water (Using Our Existing `FloorMap`)
+### 10. Dynamic Resolution Scaling (DRS) + Keep CAS VRS On for 1%-Low Peak Protection
 
 - **Who does it:**
-  - **Mario Kart 8**, **Splatoon 3**, **Zelda: BotW / TotK**, **Genshin Impact**, and **Sky** never run a physically-based volumetric water pass with a full-screen depth copy and screen-space reflections. They compute shallow/deep turquoise tint directly from terrain height/distance-to-shore, add scrolling specular sparkle + a sky-color Fresnel term, and render the sea in **one single pass**.
-  - **Unreal Engine Mobile docs & source (`MobileShadingRenderer.cpp:3028`)**: `SingleLayerWater` explicitly triggers `bNeedsDepthCopy` + a SceneColor copy even on Mobile TBDR, breaking on-chip tile memory! ([Single Layer Water in Unreal Engine](https://dev.epicgames.com/documentation/en-us/unreal-engine/single-layer-water-shading-model-in-unreal-engine)).
-- **What they simply do NOT do (and what they do instead):** Right now `M_Sea` uses `MSM_SINGLE_LAYER_WATER`, which forces **`SingleLayerWaterDepthPrepass` (0.26 ms)** + **`SingleLayerWater` (0.37 ms)** + **water SSR reflections** = **0.63–0.9 ms GPU at 100% 1080p** ([speed-numbers.md](speed-numbers.md))—and breaks or stalls on Mobile Renderer! Yet look at `Sea.cpp:86`: **our game ALREADY computes and passes `FloorMap` (exact seabed height under the water!) to `M_Sea`!** We don't even *need* `SceneDepthWithoutWater` or `SingleLayerWaterDepthPrepass`! Replacing `MSM_SINGLE_LAYER_WATER` with a standard **Opaque** (or simple non-refraction Translucent) material that computes water depth directly from `WorldPos.Z - FloorMap`, mixes shallow turquoise → deep blue analytically, and uses cheap Fresnel sky tint + sharp sun sparkle drops **three passes down to one**.
-- **What they gave up for it:**
-  - Underwater surfers or rocks won't show true screen-space refraction distortion (they still show cleanly if simple alpha-blended near shore, or via `FloorMap` depth tint).
-  - No real-time screen-space reflection of towers in the ocean (replaced by bright stylized sky gradient + sun glints, matching Beach Buggy / Mario Kart).
-- **What it would bring here & why (*Estimated*):** Measured in [speed-numbers.md](speed-numbers.md): `SingleLayerWater` (0.37 ms) + `SingleLayerWaterDepthPrepass` (0.26 ms) = **0.63 ms** before reflections (~0.7–0.9 ms with reflections) — **~10–14% of a 6.9 ms GPU budget**, PLUS it removes a major blocker for Mobile Renderer (#1) on both Mac TBDR and PC!
-- **How it would look:** Brighter, punchier cartoon/tropical ocean (closer to Mario Kart 8's Cheep Cheep Beach & Zelda Wind Waker/BotW) with crisp foam edges and sparkling highlights—and zero SSR shimmer artifacts at screen edges!
-- **First step:** Create an alternate material `M_SeaSimple` (standard `MSM_DefaultLit`, opaque or simple alpha shore blend, reusing `sea_move.hlsl`, `FloorMap`, and `Ripples`) with an F1 toggle on `ASea`, and measure GPU delta + picture pair on Coast and Dam.
-
----
-
-### 10. Dynamic Resolution Scaling (DRS) + Hardware VRS Tier 2 for 1%-Low Peak Protection
-
-- **Who does it:**
-  - **Splatoon 2 & 3** (864p–1080p DRS) and **Pikmin 4** (810p–900p DRS) use smooth per-frame resolution scaling so chaotic weapon bursts never break the frame-rate lock ([Digital Foundry: Pikmin 4](https://www.eurogamer.net/digitalfoundry-2023-pikmin-4-delivers-an-unreal-improvement-over-its-predecessors)).
-  - **Astro Bot** and **Ratchet & Clank: Rift Apart** pair DRS with high-refresh modes to protect 1% lows during heavy fluid/particle explosions ([Digital Foundry: Ratchet & Clank](https://www.eurogamer.net/articles/digitalfoundry-2021-ratchet-and-clank-rift-apart-on-ps5-this-is-why-we-need-next-gen-exclusives)).
-  - **Doom Eternal** combines DRS with **Hardware Variable Rate Shading (VRS Tier 2)** to shade flat/fast-moving areas at 2×2 while keeping edges at 100% ([Unreal Dynamic Resolution](https://dev.epicgames.com/documentation/en-us/unreal-engine/dynamic-resolution-in-unreal-engine), [Unreal Variable Rate Shading](https://dev.epicgames.com/documentation/en-us/unreal-engine/variable-rate-shading-in-unreal-engine)).
-- **What they simply do NOT do (and what they do instead):** They do not let a 1.5-second burst of 6 merged weapons exploding together cut the frame rate in half just to maintain 100% pixel shading inside bright blurry explosions. Instead:
-  - Keep **100% internal resolution** during normal play (matching our benchmark rule!), and let **opt-in DRS** (`r.DynamicRes.OperationMode=2`, `MinScreenPercentage=75`, `MaxScreenPercentage=100`, target 6.5 ms) dip resolution **only** on GPU spike frames.
-  - **Keep UE's CAS VRS ON:** Audited PC ABBA testing (`P1_no_soft_vrs` in [speed-map.md](speed-map.md)) proved that turning off software/CAS VRS made `merged_crowd` **+1.54 ms slower** (and Coast +0.17 ms slower)—its shading-rate savings easily outweigh its preparation pass!
-- **What they gave up for it:**
-  - Slightly softer pixels for 1–2 seconds during extreme 6-merged-weapon screen-filling explosions (DRS); VRS keeps silhouette edges at 100% and slightly lowers shading rate in flat/low-contrast areas.
-  - DRS requires a scaler (TSR/FSR/DLSS or spatial upscaler).
-- **What it would bring here & why (*CAS VRS Measured on PC; DRS Estimated*):** In [speed-findings.md](speed-findings.md), dropping internal render scale from 100% to 75% boosted `merged_crowd` from **46 fps → 80 fps (+74%!)** and `crowd_700` from **82 → 101 fps (+23%)**. Keeping CAS VRS on saves **1.54 ms** in `merged_crowd`, and opt-in DRS protects 1% lows by another **15–30% peak GPU** on burst frames.
-- **How it would look:** 100% native crisp during normal driving and building; during full-screen chaotic explosions where motion and particles fill the view, players feel locked 144+ fps instead of a sudden stutter and never notice the brief scale dip.
-- **First step:** Keep `r.VRS.ContrastAdaptiveShading` on (verified win), and wire an opt-in "Keep 144 fps (Dynamic Scale 75–100%)" toggle in Settings > Picture & F1 (off during 100% benchmark runs).
-
----
-
-## Live measurements on this MacBook (Apple M3, 16 GB)
-
-All Mac runs execute offscreen (`-RenderOffscreen -nosound -unattended`), 1920×1080, `r.ScreenPercentage 100`, `sg.ResolutionQuality 100`, `t.MaxFPS 0`, UE 5.9 `Development` on `perf-all`, strictly one heavy job at a time with ≥ 3 GB RAM free.
-
-### 1. Mobile Renderer (`-FeatureLevelES31` / `METAL_ES3_1`) vs Desktop Deferred (`METAL_SM6`)
-
-**Does it start on this Mac?** **Yes — zero code changes, zero crashes, zero shader compilation errors.** Passing `-FeatureLevelES31` activates `rhifeaturelevel="ES3_1"` / `shaderplatform="METAL_ES3_1"` directly in `UnrealEditor -game`. First cold launch spent ~7 min compiling global + material `METAL_ES3_1` shaders into Zen DDC (causing 141–191 ms mid-scene PSO hitches on the cold run); once cached, warm launch starts in ~12 s and runs cleanly. *(For packaged Mac builds, `DefaultEngine.ini` needs `+TargetedRHIs=SF_METAL_ES3_1` under `[/Script/MacTargetPlatform.MacTargetSettings]`.)*
-
-**How much faster is it in the exact same scenes (warm run, 1920×1080 100%)?**
-
-| Scene | Mac M3 Desktop (`METAL_SM6`) | Mac M3 Mobile (`METAL_ES3_1`, warm) | Mac M3 Gain | PC RTX 4060 Mobile (`-es31`, [speed-map.md](speed-map.md)) |
-|---|---:|---:|---:|---:|
-| **`coast_wave`** (360 surfers, 12 towers, sea) | 29.2 fps (34.25 ms, GPU **33.60 ms**) | **53.4 fps** (18.72 ms, GPU **17.39 ms**) | **+83% FPS / −48% GPU** | — |
-| **`towers_35`** (35 towers, 240 surfers) | 27.7 fps (36.12 ms, GPU **35.54 ms**) | **53.5 fps** (18.69 ms, GPU **18.24 ms**) | **+93% FPS / −49% GPU** | — |
-| **`merged_crowd`** (6 merged weapons, 450 surfers) | 27.8 fps (36.01 ms, GPU **35.46 ms**, 1% low 22.9) | **50.4 fps** (19.86 ms, GPU **19.49 ms**, 1% low **41.1**) | **+81% FPS / −45% GPU** (+79% 1% low) | **109.6 fps, GPU 21.4 → 5.5 ms (3.9× GPU)** |
-| **`crowd_700`** (700 surfers, 45 towers) | *(SM6 match queued in ABBA run)* | **50.8 fps** (19.69 ms, GPU **18.23 ms**) | **~1.7×–1.9×** | **GPU 11.6 → 4.3 ms (2.7× GPU)** |
-
-**Is it the idea or the card?** **It is the idea, not just Apple's tile GPU.** Mobile Forward cuts GPU time nearly in half on Apple's tile-based M3 (1.8×–1.9×) and by **2.7×–3.9×** on an immediate-mode desktop NVIDIA RTX 4060.
-
-**What breaks?** Log check shows **zero shader/material compile failures** (`M_Crowd`, `M_Sea`, `M_Atlas`, `M_Plant`, `M_Disc`, custom HLSL all compiled for `METAL_ES3_1`), though two expected engine trade-offs apply (`Nanite` and `VSM` do not run under `ES3_1`, and `r.MobileHDR` / `SingleLayerWater` still keep M3 GPU around 18 ms). **Visual side-by-side PNG screenshot comparison (`METAL_SM6` vs `METAL_ES3_1`) is queued next** to inspect every pixel of water, shadows, lighting, foliage, and crowds.
-
-### 2. Three best finds — measured ON vs OFF in the same run (ABBA)
-
-*Queued on the Mac test bench right now (`outside_abba_sm6` and `outside_es31_abba` with `-SpeedShots` PNG pairs):*
-- **Desktop `METAL_SM6` ABBA (`coast_wave`, `merged_crowd`, `crowd_700`):** `Smoother` (TAA / FXAA / Off vs TSR), `Csm3` + `ShadowTurns` + `ShadowKeep` + `CrowdShadows`, `OccQueries` + `OccNone`, `SeeThrough` (75% / 50%) + `Ao`, `Mirrors` + `WaterGone`, and `SurferAnim`.
-- **Mobile `METAL_ES3_1` ABBA + screenshots (`coast_wave`, `towers_35`, `merged_crowd`, `crowd_700`):** `Shadows`, `CrowdShadows`, `OccQueries`, `WaterGone`, `PostProcess`.
+  - **Splatoon 2 & 3** (864p–1080p DRS) and **Pikmin 4** (810p–900p DRS) use smooth per-frame resolution scaling so chaotic weapon bursts never break the frame lock ([Digital Foundry: Pikmin 4](https://www.eurogamer.net/digitalfoundry-2023-pikmin-4-delivers-an-unreal-improvement-over-its-predecessors)).
+  - **Astro Bot** and **Ratchet & Clank: Rift Apart** pair DRS with 60/120 Hz targets to hold rock-solid 1% lows during heavy fluid/particle explosions ([Digital Foundry: Ratchet & Clank](https://www.eurogamer.net/articles/digitalfoundry-2021-ratchet-and-clank-rift-apart-on-ps5-this-is-why-we-need-next-gen-exclusives)).
+  - **Doom Eternal** combines DRS with Variable Rate Shading (VRS) to shade flat/fast-moving areas at 2×2 while keeping edges at 100% ([Unreal Dynamic Resolution](https://dev.epicgames.com/documentation/en-us/unreal-engine/dynamic-resolution-in-unreal-engine), [Unreal Variable Rate Shading](https://dev.epicgames.com/documentation/en-us/unreal-engine/variable-rate-shading-in-unreal-engine)).
+- **What they simply do NOT do (and what they do instead):** They do not let a 1.5-second burst of 6 merged weapons exploding together halve the frame rate just to hold 100% pixel shading inside blurry bright explosions. Instead:
+  - Keep **100% internal resolution** during normal play (matching our benchmark rule!), and let **opt-in DRS** (`r.DynamicRes.OperationMode=2`, `MinScreenPercentage=75`, `MaxScreenPercentage=100`, target 6.5 ms) dip internal scale **only** on GPU spike frames.
+  - **Keep UE's CAS VRS ON:** Four independent PC ABBA tests (`P1_no_soft_vrs` & `cut_vrs` in [speed-map.md](speed-map.md)) proved turning CAS/software VRS *off* made GPU **+0.17 to +1.54 ms slower** across every scene!
+- **What they gave up for it:** Brief 10–20% softness for 1–2 seconds during extreme screen-filling explosions (DRS); requires an active upscaler (TSR/FSR/DLSS or spatial scaler).
+- **What it would bring here & why (*CAS VRS & 75% scale Measured on PC; DRS Estimated*):** In [speed-findings.md](speed-findings.md) and [speed-map.md](speed-map.md), 75% internal scale saved **−5.54 ms GPU** (`merged1`) and **−2.13 ms GPU / −10.26 ms Frame** on top of Fast Mode (`fast_res_75`), lifting `merged_crowd` **46 → 80 fps (+74%)**; keeping CAS VRS on saves up to **1.54 ms**. As an opt-in 1%-low safety net, DRS saves **15–30% peak GPU** right on the slowest 1% of frames.
+- **How it would look:** 100% native crisp during normal driving and building; during full-screen chaotic explosions where motion and particles fill the view, players feel locked 144+ fps instead of a sudden hitch.
+- **First step:** Keep `r.VRS.ContrastAdaptiveShading` on (verified PC win), and wire an opt-in "Keep 144 fps (Dynamic Scale 75–100%)" toggle in Settings > Picture & F1 (off during 100% benchmark runs).

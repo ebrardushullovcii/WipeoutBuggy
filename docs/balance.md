@@ -110,6 +110,48 @@ Each row is only 5 careers, and single ones took 17 to 21 rounds. The simulation
 
 **Points:** a round that clears wave 1 now always pays 60 extra points times the difficulty. That guarantees the first level after the first round, even after a quick loss.
 
+### How hard the races are
+
+**With a new buggy, a good player wins about half of the races and a careful one about one in five.** That's the target, on medium, and no race should be much easier than the others unless it opens earlier. Each race has two numbers of its own for it in `data/race_tracks.csv`.
+
+| Race | Good before | Careful before | `RivalPace` | `RivalWait` | Good after | Careful after | Gap at the finish |
+|---|---|---|---:|---:|---|---|---:|
+| Salt Rush | 7 of 10 | 7 of 10 | 1.12 | 1 | 10 of 20 | 5 of 20 | 1.3 s |
+| Pipe Dream | 6 of 10 | 2 of 10 | 1 | 1 | 9 of 20 | 5 of 20 | 4.5 s |
+| Down the Drain | 0 of 10 | 0 of 10 | 1.55 | 0.5 | 9 of 20 | 5 of 20 | 4.7 s |
+| Abandon Ship | 6 of 10 | 4 of 10 | 1.03 | 0.5 | 10 of 20 | 4 of 20 | 2.2 s |
+| Short Cut | 8 of 10 | 6 of 10 | 1.19 | 0.5 | 9 of 20 | 4 of 20 | 1.7 s |
+| Final Boarding Call | 9 of 10 | 6 of 10 | 1.15 | 0.5 | 8 of 20 | 3 of 20 | 1.7 s |
+| Black Run | 9 of 10 | 8 of 10 | 1.35 | 0.5 | 11 of 20 | 4 of 20 | 1.7 s |
+
+"Before" is 10 races per driver with the numbers of 24 December, "after" is 20 new races with other starts. The drivers are the game's own robots, in a brand new buggy against seven rivals.
+
+- **`RivalPace` is how fast a race's rivals are on its last 30%.** There the catching up fades out and everybody drives what they can. It can't do more than that: with the full waiting, Black Run stayed too easy even at 1.75, where a good driver won 6 of 10 and a careful one 5 of 10.
+- **`RivalWait` is how much the rivals far ahead wait for you.** With 1 they slow down to 78% of your speed once they're 40 m ahead, with 0.5 only to 86%. That's what makes a race harder where little goes wrong for the player, so the five newer races get 0.5.
+- **Pipe Dream and Salt Rush keep the full waiting.** A lot goes wrong for the player in Pipe Dream, and with 0.5 a good driver won only 6 of 20 there. Salt Rush opens first, so it may stay a little easier.
+- **Nobody could win Down the Drain before.** The flood carried the rivals faster than they wanted to drive, so the ones ahead really were faster than the player, and the winner was 13 to 19 seconds ahead. Now they ease off for the flood, by up to `CarriedMost` in `race_rules.csv`.
+- **20 races can't tell 9 wins from 11.** A real one in two shows up as anything from 6 to 14 wins of 20. So the races are about equally hard now, and no finer than that.
+- **The gap at the finish** is the time between the player and the best rival, the middle one of all races. Pipe Dream and Down the Drain end less closely than the others, with or without this change.
+- **In Final Boarding Call the plane no longer leaves without anybody.** See the next part.
+
+To measure again: `.\Test-Race.ps1 -Track BlackRun -Races 10 -Player good -Garage Buggy:new -Seed 1100`, and the same with `-Player careful`.
+
+### The plane that left without anybody
+
+**In Final Boarding Call the plane left empty in one race of five, and now it does in about one of 80.** The player wins as often as before.
+
+| 80 races each, new buggy | Plane left empty | Good driver wins | Careful driver wins |
+|---|---|---|---|
+| Before | 16 (2 good, 14 careful) | 14 of 40 | 4 of 40 |
+| Now | 1 (careful) | 16 of 40 | 3 of 40 |
+
+- **Why it happened.** The first car on the runway calls the plane, and from then on it takes 9.4 m/s to reach the door before it closes after 37 seconds. But rivals ahead of the player wait for the player, at 86 to 95% of the player's speed and less while the player is in trouble. That's 8.4 to 9 m/s after a crash, too slow for the plane. So whenever the player was late or crashed near the runway, the rivals in front missed their own flight.
+- **It was one in five and not one in ten.** After the door closes, the rivals drive on to the last line, and the first count took those for passengers. The game's own record of who was on board says 16 of 80.
+- **What the rivals do now.** They wait as before, as long as they can afford to. Once reaching the door takes 90% of what a rival's car can do (`PlaneHurry`), it stops waiting and drives just fast enough to be there one second before the door closes (`PlaneSpare`). In the races such a rival got on 0.6 to 2.2 seconds before the door closed, and once 5.5.
+- **Why the player doesn't lose races to it.** Whoever is on board before the last two seconds is ahead of every rival that stopped waiting. And a rival only stops waiting when it needs nearly all its car has, so a player behind it would need even more. The player was first on board in the last three seconds in 1 of the 80 races before, and such a race can now go to a rival.
+- **The one empty plane that's left:** the player crashed right at the door with all seven rivals behind, and none of them got from a crawl to full speed in time.
+- **Not checked:** other cars than the new buggy, and human players.
+
 ## The five cars
 
 All fully upgraded:

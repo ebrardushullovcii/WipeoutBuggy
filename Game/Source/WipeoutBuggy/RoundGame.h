@@ -156,6 +156,15 @@ public:
 	void CheckEnd();
 	bool CanStartWave() const { return Phase == ERoundPhase::Ready && !bBuilding && WaveNow < Waves.Num(); }
 	void StartWave();
+	/** Later waves have one road where most of them come, so there's always a big crowd somewhere. It's another one every wave. INDEX_NONE while there is none. */
+	int32 MainRoad(int32 OfWave) const;
+	/** The one of the wave that's on, or of the next one while nobody is there. */
+	int32 MainRoad() const { return MainRoad(Phase == ERoundPhase::Ready ? WaveNow + 1 : WaveNow); }
+	static float MainRoadShare() { return OnMainRoad >= 0.f ? OnMainRoad : FGameData::Get().Rule("MainRoadShare"); }
+	/** The share of the normal surfers in a wave whose place car hunters take. */
+	static float HunterShare(int32 OfWave);
+	/** From the F1 menu. Below 0 it's the number from rules.csv. */
+	static inline float OnMainRoad = -1.f, Hunters = -1.f;
 	/** Counts down to the next wave when they start by themselves. */
 	FNonstop Nonstop;
 	/** When surfers and towers think, and how they glide in between. */

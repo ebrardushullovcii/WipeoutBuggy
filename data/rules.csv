@@ -97,6 +97,7 @@ ViewSmallest,0.7,share,Crabs and bubbles and coconuts and other small weapons ar
 ViewTrickLights,1,share,How strong the lights around mini evolutions are: spots on the conga line and bars around the speakers and the water spout. 0 is none
 ViewBigEnd,1,share,How much more ghost cars and meteors and the shots of the roof tower grow until level 5. 0 is the size from the weapon tables. Only looks
 ViewHitBeams,1,share,How strong the beams and tails are that show whom small and far things hit: UFOs and bubbles and ghosts and meteors and whales. 0 is none
+ViewTwisters,1,share,How strong the jets are that show a merged tornado when too many are out for each to have its model. 0 is the big cloud from before
 ViewReachMark,0.2,share,How clear the line on the ground is that shows how far a boomerang or tornado or flamingo really hits while it looks smaller. 0 is none
 ViewFlashAgain,0.5,share,How white a surfer turns who is hit again right after a hit. The first hit is 1
 ViewFlashRest,0.6,seconds,So long after a hit they keep their own colours whatever else hits them
@@ -105,3 +106,11 @@ ViewIce,0.5,share,How much of the ice blue a frozen surfer gets. 1 hides most of
 ViewCold,0.15,share,The same for somebody who is only slow from the cold
 ViewSplashes,12,splashes,So many splashes and puffs of foam in a second stay as big as they are. With more of them each one gets smaller
 BossTowerHeight,8,m,A boss's hit only reaches towers at most this much higher or lower than he is
+MainRoadShare,0.65,share,The part of a wave that comes along its main road. It is another road every wave. 0 spreads everybody evenly
+MainRoadFromWave,11,wave,The first wave with a main road
+HunterShare,0,share,The part of the normal surfers in a wave that car hunters replace
+HuntersFromWave,14,wave,The first wave with these extra car hunters. It takes five waves until all of them come
+HuntersPerSurfer,0.4,hunters,Car hunters that come for each replaced surfer
+LeaveRoadShare,0.75,share,The part of the basic surfers who leave their road and come from all sides. Nobody on the main road does
+LeaveRoadFromWave,8,wave,The first wave in which somebody leaves the road. Before it a few towers beside the roads are enough
+LeaveRoadOverWaves,8,waves,It takes this many waves until the whole LeaveRoadShare leaves. F1 can switch this slow start off

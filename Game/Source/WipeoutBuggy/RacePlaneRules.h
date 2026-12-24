@@ -65,6 +65,27 @@ namespace RacePlane
 			High = 300.f * Smooth(Away / 24.f);
 			Climb = Dt > 0.f ? (High - Below) / Dt : 0.f;
 		}
+
+		/**
+		 * How fast somebody at station S has to drive from now on to be at the door Spare seconds before it closes.
+		 * Zero while it waits, once it's shut and for whoever is there already. Very much if there's no time left.
+		 */
+		float SpeedFor(float S, float Spare, const FNumbers& N) const
+		{
+			if (!IsRolling() || IsShut() || S >= Tail) return 0.f;
+			// As in Step: it gets to its rolling speed, keeps it, and closes by the clock or at the end of the runway, whichever comes first.
+			const float Gets = N.Go > 0.f ? std::fabs(N.Roll - Speed) / N.Go : 0.f, Push = Gets > 0.f ? (N.Roll - Speed) / Gets : 0.f;
+			const auto Rolled = [&](float T) { return T < Gets ? (Speed + Push * T * .5f) * T : (Speed + N.Roll) * .5f * Gets + N.Roll * (T - Gets); };
+			const float Runway = LastTail - Tail;
+			float Left = N.Door - Rolling;
+			if (Rolled(Left) > Runway)
+			{
+				if (Rolled(Gets) < Runway) Left = Gets + (Runway - Rolled(Gets)) / N.Roll;
+				else Left = std::fabs(Push) > 1e-3f ? (std::sqrt(std::fmax(Speed * Speed + 2.f * Push * Runway, 0.f)) - Speed) / Push : Runway / std::fmax(Speed, .01f);
+			}
+			Left -= Spare;
+			return Left > .05f ? (Tail + Rolled(Left) - S) / Left : 1000.f;
+		}
 	};
 
 	/** Seats in the order of arrival: the first one goes all the way to the front. */

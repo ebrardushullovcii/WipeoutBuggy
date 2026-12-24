@@ -4,6 +4,8 @@
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Brushes/SlateImageBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/Texture2D.h"
 #include "Fonts/CompositeFont.h"
 #include "Fonts/FontMeasure.h"
@@ -13,6 +15,7 @@
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
+#include "RoundPreload.h"
 
 namespace Sign
 {
@@ -56,43 +59,89 @@ namespace Sign
 		return Info;
 	}
 
-	struct FLoaded { TStrongObjectPtr<UTexture2D> Texture; TSharedPtr<FSlateBrush> Brush; FVector2f Size = FVector2f(64, 64); };
-	static bool bPreloadedAll = false;
-	static FLoaded& Find(const FString& Name, bool bQuiet = false)
+	/** One picture. The brush stays the same for the whole game, whether its picture is here or not, so whoever holds it sees the picture as soon as it comes. */
+	struct FLoaded
 	{
-		static TMap<FString, FLoaded> All;
-		if (FLoaded* L = All.Find(Name)) return *L;
-		FLoaded& L = All.Add(Name);
-		if (!Name.IsEmpty())
-		{
-			const FString Pkg = TEXT("/Game/Art/Screens/") + Name;
-			if (FPackageName::DoesPackageExist(Pkg))
-			{
-				if (bPreloadedAll) UE_LOG(LogTemp, Display, TEXT("SignKit: late load %s"), *Name);
-				if (UTexture2D* T = Cast<UTexture2D>(FSoftObjectPath(Pkg + TEXT(".") + Name).TryLoad()))
-				{
-					L.Texture.Reset(T);
-					// The size of the file. The texture itself may still be getting ready and say something else.
-					const FIntPoint Real = T->GetImportedSize();
-					L.Size = Real.X > 0 ? FVector2f(Real.X, Real.Y) : FVector2f(T->GetSizeX(), T->GetSizeY());
-					L.Brush = MakeShared<FSlateImageBrush>(T, FVector2f(L.Size));
-					return L;
-				}
-			}
-		}
+		TStrongObjectPtr<UTexture2D> Texture;
+		TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
+		TSharedPtr<FStreamableHandle> Coming;
+		FSoftObjectPath Path;
+		FVector2f Size = FVector2f(64, 64);
+		bool bExists = false, bSized = false, bKeep = false;
+	};
+	static TMap<FString, FLoaded> Pictures;
+	static bool bPreloadedAll = false;
+
+	static FLoaded& Entry(const FString& Name, bool bQuiet)
+	{
+		if (FLoaded* L = Pictures.Find(Name)) return *L;
+		FLoaded& L = Pictures.Add(Name);
+		const FString Pkg = TEXT("/Game/Art/Screens/") + Name;
+		L.bExists = !Name.IsEmpty() && FPackageName::DoesPackageExist(Pkg);
+		if (L.bExists) { L.Path = FSoftObjectPath(Pkg + TEXT(".") + Name); L.Brush->DrawAs = ESlateBrushDrawType::NoDrawType; return L; }
 		if (!bQuiet) UE_LOG(LogTemp, Warning, TEXT("Screens: no picture %s"), *Name);
-		L.Brush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor(1, 0, 1, .25f), 6.f);
+		*L.Brush = FSlateRoundedBoxBrush(FLinearColor(1, 0, 1, .25f), 6.f);
 		return L;
 	}
+
+	/** bNow: load it on the spot if it isn't here. Otherwise it comes in the background, and until then nothing is drawn, for a few pictures at most. */
+	static FLoaded& Find(const FString& Name, bool bQuiet = false, bool bNow = false)
+	{
+		FLoaded& L = Entry(Name, bQuiet);
+		if (!L.bExists || L.Texture.IsValid()) return L;
+		UTexture2D* T = Cast<UTexture2D>(L.Path.ResolveObject());
+		if (!T || T->HasAnyFlags(RF_NeedLoad | RF_NeedPostLoad))
+		{
+			if (!bNow && RoundPreload::How == RoundPreload::EHow::Round)
+			{
+				if (!L.Coming) L.Coming = UAssetManager::GetStreamableManager().RequestAsyncLoad(L.Path, FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority);
+				return L;
+			}
+			if (bPreloadedAll) UE_LOG(LogTemp, Display, TEXT("SignKit: late load %s"), *Name);
+			T = Cast<UTexture2D>(L.Path.TryLoad());
+			if (!T) return L;
+		}
+		L.Texture.Reset(T); L.Coming.Reset();
+		// The size of the file. The texture itself may still be getting ready and say something else.
+		const FIntPoint Real = T->GetImportedSize();
+		L.Size = Real.X > 0 ? FVector2f(Real.X, Real.Y) : FVector2f(T->GetSizeX(), T->GetSizeY());
+		L.bSized = true;
+		*L.Brush = FSlateImageBrush(T, FVector2f(L.Size));
+		return L;
+	}
+
+	void LetGo()
+	{
+		for (TPair<FString, FLoaded>& P : Pictures)
+		{
+			FLoaded& L = P.Value;
+			if (L.bKeep || !L.Texture.IsValid()) continue;
+			L.Brush->SetResourceObject(nullptr); L.Brush->DrawAs = ESlateBrushDrawType::NoDrawType;
+			L.Texture.Reset();
+		}
+		bPreloadedAll = false;
+	}
+
+	void PreloadBasics()
+	{
+		static bool bDone = false;
+		if (bDone) return;
+		bDone = true;
+		PreloadFonts();
+		for (const TCHAR* Name : { TEXT("plate-navy"), TEXT("plate-navy-rivets"), TEXT("plate-red"), TEXT("plate-teal"), TEXT("plate-mustard"), TEXT("plate-cream"), TEXT("plate-off"), TEXT("plate-focus"), TEXT("hazard-stripes"), TEXT("boost-full") })
+			PictureToKeep(Name);
+	}
+
+	void PreloadFonts()
+	{
+		if (!FSlateApplication::IsInitialized() || !FSlateApplication::Get().GetRenderer()) return;
+		for (int32 i = 0; i < 4; ++i) FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(TEXT("A"), Font((EFont)i, 32.f));
+	}
+
 	void PreloadAll()
 	{
 		if (bPreloadedAll) return;
-		for (int32 i = 0; i < 4; ++i)
-		{
-			const FSlateFontInfo Info = Font((EFont)i, 32.f);
-			if (FSlateApplication::IsInitialized() && FSlateApplication::Get().GetRenderer())
-				FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(TEXT("A"), Info);
-		}
+		PreloadFonts();
 		// Preload every screen texture in /Game/Art/Screens so OnPaint never stalls on TryLoad.
 		IAssetRegistry* AssetReg = (FModuleManager::Get().IsModuleLoaded(TEXT("AssetRegistry")) || FModuleManager::Get().LoadModule(TEXT("AssetRegistry")) != nullptr)
 			? &FModuleManager::GetModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get()
@@ -115,9 +164,24 @@ namespace Sign
 		for (const FString& File : Files) Find(FPaths::GetBaseFilename(File), true);
 		bPreloadedAll = true;
 	}
-	bool HasPicture(const FString& Name) { return !Name.IsEmpty() && Find(Name, true).Texture.IsValid(); }
+	bool HasPicture(const FString& Name) { return !Name.IsEmpty() && Entry(Name, true).bExists; }
 	const FSlateBrush* Picture(const FString& Name) { return Find(Name).Brush.Get(); }
-	FVector2f PictureSize(const FString& Name) { return Find(Name).Size; }
+	const FSlateBrush& PictureToKeep(const FString& Name) { FLoaded& L = Find(Name, false, true); L.bKeep = true; return *L.Brush; }
+	FVector2f PictureSize(const FString& Name)
+	{
+		FLoaded& L = Find(Name);
+		if (L.bSized || !L.bExists) return L.Size;
+		// Not here yet, but the list of all files knows how big it is.
+		RoundPreload::NamesIn(TEXT("Screens"));
+		FString Text, X, Y;
+		if (const IAssetRegistry* Registry = IAssetRegistry::Get())
+			if (Registry->GetAssetByObjectPath(L.Path).GetTagValue(TEXT("Dimensions"), Text) && Text.Split(TEXT("x"), &X, &Y) && FCString::Atoi(*X) > 0 && FCString::Atoi(*Y) > 0)
+			{
+				L.Size = FVector2f(FCString::Atoi(*X), FCString::Atoi(*Y)); L.bSized = true;
+				return L.Size;
+			}
+		return Find(Name, false, true).Size;
+	}
 
 	namespace MeasureDetail
 	{
@@ -260,7 +324,7 @@ namespace Sign
 			const float U[4] = { 0.f, Cut, 1.f - Cut, 1.f };
 			for (int32 i = 0; i < 9; ++i)
 			{
-				P[i] = MakeShared<FSlateBrush>(*Picture(Names[(int32)Kind]));
+				P[i] = MakeShared<FSlateBrush>(PictureToKeep(Names[(int32)Kind]));
 				P[i]->DrawAs = ESlateBrushDrawType::Image;
 				FVector2f A(U[i % 3], U[i / 3]), B(U[i % 3 + 1], U[i / 3 + 1]);
 				if (bSlim && i % 3 == 1) { A.X = 0.495f; B.X = 0.505f; }
@@ -399,7 +463,7 @@ namespace Sign
 	void FPainter::Hazard(FVector2f At, FVector2f Size) const
 	{
 		static TSharedPtr<FSlateBrush> B;
-		if (!B) { B = MakeShared<FSlateBrush>(*Picture(TEXT("hazard-stripes"))); B->Tiling = ESlateBrushTileType::Horizontal; B->ImageSize = FVector2f(432, 21); }
+		if (!B) { B = MakeShared<FSlateBrush>(PictureToKeep(TEXT("hazard-stripes"))); B->Tiling = ESlateBrushTileType::Horizontal; B->ImageSize = FVector2f(432, 21); }
 		FSlateDrawElement::MakeBox(Out, ++Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), B.Get(), ESlateDrawEffect::None, FLinearColor(1, 1, 1, Fade));
 	}
 

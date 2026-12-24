@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "InstancePool.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "HAL/IConsoleManager.h"
@@ -69,6 +70,7 @@ ARoundGame::ARoundGame()
 	PrimaryActorTick.bTickEvenWhenPaused = true;
 	PrimaryActorTick.TickGroup = TG_PostPhysics;
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	RootComponent->SetMobility(EComponentMobility::Static);
 }
 
 ARoundGame::~ARoundGame() = default;
@@ -291,6 +293,27 @@ int32 ARoundGame::TankLook() const
 
 // ---------------------------------------------------------------- waves
 
+int32 ARoundGame::MainRoad(int32 OfWave) const
+{
+	const int32 From = FMath::RoundToInt(Rule("MainRoadFromWave"));
+	if (OfWave < From || !Waves.IsValidIndex(OfWave - 1) || MainRoadShare() <= 0.f) return INDEX_NONE;
+	FRandomStream Luck(RoundSeed + 77); // the same answer whenever somebody asks, so the lit road can show it before the wave comes
+	int32 Is = INDEX_NONE;
+	for (int32 W = From; W <= OfWave; ++W)
+	{
+		const int32 Open = FMath::Min(Waves[W - 1].RoadsOpen, Roads.Roads.Num());
+		if (Open < 2) { Is = INDEX_NONE; continue; }
+		Is = Is == INDEX_NONE ? Luck.RandRange(0, Open - 1) : (Is + Luck.RandRange(1, Open - 1)) % Open;
+	}
+	return Is;
+}
+
+float ARoundGame::HunterShare(int32 OfWave)
+{
+	const float From = FGameData::Get().Rule("HuntersFromWave");
+	return (Hunters >= 0.f ? Hunters : FGameData::Get().Rule("HunterShare")) * FMath::Clamp((OfWave - From + 1.f) / 5.f, 0.f, 1.f); // over five waves
+}
+
 void ARoundGame::StartWave()
 {
 	if (!CanStartWave()) return;
@@ -302,17 +325,30 @@ void ARoundGame::StartWave()
 	WaveSize = Surfers->Alive(); // whoever is left of the last one, when waves start by themselves
 	bShield = bSetup && bDriverBonus && FGameData::Get().Table("drivers").Get(Acting).Name("Stat") == "IgnoreFirstHit";
 	const double Now = Surfers->Clock();
+	const int32 Main = W.RoadsOpen > 1 ? MainRoad(WaveNow) : INDEX_NONE;
 	for (const FWaveGroup& G : Surfers->Special.InWave(W.Groups))
 	{
 		const int32 Count = FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount * (FGameData::Get().Enemy(G.Enemy).bBoss ? 1.f : MoreSurfers)), 1);
 		const int32 Groups = FMath::Max(FMath::DivideAndRoundUp(Count, G.GroupSize), 1);
 		const int32 Shift = Dice.RandRange(0, FMath::Max(W.RoadsOpen - 1, 0));
-		int32 Left = Count;
+		const bool bToMain = Main != INDEX_NONE && !G.Road && !FGameData::Get().Enemy(G.Enemy).bBoss;
+		const float Hunt = G.Enemy == "Surfer" ? HunterShare(WaveNow) : 0.f;
+		// Every so many groups, spread evenly over the wave.
+		const auto Turn = [](int32 g, float Share) { return FMath::FloorToInt((g + 1) * Share + 0.5f) > FMath::FloorToInt(g * Share + 0.5f); };
+		int32 Left = Count, Others = Shift, Rest = 0;
 		for (int32 g = 0; g < Groups; ++g)
 		{
-			const int32 K = FMath::Min(G.GroupSize, Left);
+			int32 K = FMath::Min(G.GroupSize, Left);
 			Left -= K;
-			Queue.Add({ Now + G.StartSecond + (Groups > 1 ? (float)g / (Groups - 1) * G.OverSeconds : 0.f), G.Enemy, K, G.Road ? G.Road - 1 : (g + Shift) % W.RoadsOpen });
+			int32 Road = G.Road ? G.Road - 1 : (g + Shift) % W.RoadsOpen;
+			if (bToMain) Road = Turn(g, MainRoadShare()) ? Main : (Main + 1 + Others++ % (W.RoadsOpen - 1)) % W.RoadsOpen;
+			FName Who = G.Enemy;
+			if (Turn(Rest++, Hunt))
+			{
+				const int32 Birds = FMath::Max(FMath::RoundToInt(K * Rule("HuntersPerSurfer")), 1);
+				WaveSize -= K - Birds; K = Birds; Who = "CarHunter";
+			}
+			Queue.Add({ Now + G.StartSecond + (Groups > 1 ? (float)g / (Groups - 1) * G.OverSeconds : 0.f), Who, K, Road });
 		}
 		WaveSize += Count;
 	}
@@ -467,16 +503,23 @@ void ARoundGame::Fight(float Dt)
 	}
 	News.RoundSeconds += bRunning ? Dt : 0.f;
 	Surfers->PassTime(Dt);
-	const float Think = Beat.Take(Dt); // 0 in most pictures when they come fast
-	if (Think > 0.f) { const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(Think); }
+	Beat.Take(Dt); // nobody in some pictures when they come fast, and otherwise a few of them
+	if (Beat.AnyDue()) { const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(); }
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
-	if (Think > 0.f)
+	if (Beat.AnyDue())
 	{
 		if (bRunning && !FSpeedLab::bNoTowerAim)
 		{
 			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Think);
 			const FFrameCost::FScope Its(FFrameCost::Towers);
-			for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Think);
+			for (int32 i = 0; i < Towers.Num(); ++i)
+			{
+				const int32 Turn = FFightBeat::TurnOfTower(i);
+				if (Beat.Due(Turn) <= 0.f) continue;
+				FInstancePool::Thinks.Who = uint8(Turn);
+				Towers[i]->Think(Beat.Due(Turn));
+			}
+			FInstancePool::Thinks.Who = 0;
 		}
 		Beat.End(*Surfers);
 	}

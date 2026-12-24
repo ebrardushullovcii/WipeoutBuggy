@@ -123,7 +123,9 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	// Ahead of the player nobody is faster than the player, and the ones far ahead take it easy. The farther behind, the more they hurry.
 	// But whoever stands around for long doesn't get such a big lead back for nothing.
 	const float Ease = FMath::Max(Num(TEXT("EaseMetres")), 1.f), Lost = FMath::Max(Num(TEXT("LostMetres")), Ease + 1.f);
-	float Share = Gap > 0.f ? FMath::Lerp(Ahead, FMath::Min(Num(TEXT("SpeedFarAhead")), Ahead), FMath::SmoothStep(0.f, Ease, Gap) - FMath::SmoothStep(FMath::Max(Lost * 0.5f, Ease), Lost, Gap))
+	// Each course says how much of that waiting it wants: where little goes wrong for the player, full waiting makes the race too easy.
+	const float Far = FMath::Lerp(Ahead, FMath::Min(Num(TEXT("SpeedFarAhead")), Ahead), FRaceData::Get().Track(Road.TrackName).RivalWait);
+	float Share = Gap > 0.f ? FMath::Lerp(Ahead, Far, FMath::SmoothStep(0.f, Ease, Gap) - FMath::SmoothStep(FMath::Max(Lost * 0.5f, Ease), Lost, Gap))
 		: FMath::Lerp(Ahead, Behind, FMath::Pow(FMath::Min(-Gap / FMath::Max(Num(TEXT("CatchUpMetres")), 1.f), 1.f), 1.5f)); // hardly anything for the first metres, so a small lead stays one
 	Share *= X.Row.Pace;
 	if (Gap > 0.f) Share = FMath::Min(Share, Ahead);
@@ -136,9 +138,13 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	X.Want = X.Want <= 0.f ? Want : FMath::FInterpConstantTo(X.Want, Want, Dt, Num(TEXT("SpeedChange")));
 
 	// Nobody reaches the top speed on average: hills, bends and bumps cost some. This much is left, measured as they go.
+	// It may go above 1 only where the flood of "Down the Drain" carries them. Without that they'd drive away from the player there.
 	const FBuggyState& S = X.State();
 	if (S.GroundedWheels >= 3 && !S.bSpinning && X.HitAge > 2.f && X.Fall <= 0.f && X.Down <= 0.f && X.MarkAge < 0.5f && FMath::Abs(X.Want - Want) < 1.f && X.Top > 1.f)
-		X.Keeps = FMath::Clamp(X.Keeps + (Along(X) / X.Top - X.Keeps) * Dt / 6.f, 0.85f, 1.f);
+	{
+		const bool bFlood = Road.TrackName == FName("DownTheDrain");
+		X.Keeps = FMath::Clamp(X.Keeps + (Along(X) / X.Top - X.Keeps) * Dt / 6.f, 0.85f, bFlood ? FMath::Max(Num(TEXT("CarriedMost")), 1.f) : 1.f);
+	}
 	float Top = X.Want / X.Keeps;
 	const float Most = Pace * Behind / X.Keeps;
 	const FRaceAttack& H = X.Brain.Hunt;
