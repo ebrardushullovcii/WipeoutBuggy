@@ -597,7 +597,7 @@ void ASpeedTest::Tick(float Dt)
 						const ATowerActor* PickTower = Round->AllTowers()[0];
 						const FVector TLoc = PickTower->GetActorLocation();
 						FVector SunFwd(0.5f, -0.3f, -0.8f);
-						for (TActorIterator<ADirectionalLight> SunIt(GetWorld()); SunIt; ++SunIt) { SunFwd = SunIt->GetActorForwardVector(); break; }
+						if (TActorIterator<ADirectionalLight> SunIt(GetWorld()); SunIt) { SunFwd = SunIt->GetActorForwardVector(); }
 						const FVector ShadowSide = FVector(SunFwd.X, SunFwd.Y, 0.0).GetSafeNormal();
 						const FVector SideDir(-ShadowSide.Y, ShadowSide.X, 0.0);
 						const FVector CamEye = TLoc + SideDir * 1350.0 + ShadowSide * 550.0 + FVector(0.0, 0.0, 920.0);
@@ -612,7 +612,7 @@ void ASpeedTest::Tick(float Dt)
 						{
 							const FVector BLoc = ActiveBoss->Pos;
 							FVector SunFwd(0.5f, -0.3f, -0.8f);
-							for (TActorIterator<ADirectionalLight> SunIt(GetWorld()); SunIt; ++SunIt) { SunFwd = SunIt->GetActorForwardVector(); break; }
+							if (TActorIterator<ADirectionalLight> SunIt(GetWorld()); SunIt) { SunFwd = SunIt->GetActorForwardVector(); }
 							const FVector ShadowSide = FVector(SunFwd.X, SunFwd.Y, 0.0).GetSafeNormal();
 							const FVector SideDir(-ShadowSide.Y, ShadowSide.X, 0.0);
 							const FVector CamEye = BLoc + SideDir * 1750.0 + ShadowSide * 450.0 + FVector(0.0, 0.0, 1050.0);
@@ -640,14 +640,13 @@ void ASpeedTest::Tick(float Dt)
 			}
 
 			// Log actual sun angle once per level for shadow tuning records.
-			for (TActorIterator<ADirectionalLight> SunIt(GetWorld()); SunIt; ++SunIt)
+			if (TActorIterator<ADirectionalLight> SunIt(GetWorld()); SunIt)
 			{
 				const FVector SunDir = SunIt->GetActorForwardVector();
 				const float ElevDeg = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-SunDir.Z, -1.0, 1.0)));
 				const float AzimDeg = FMath::RadiansToDegrees(FMath::Atan2(SunDir.Y, SunDir.X));
 				UE_LOG(LogTemp, Display, TEXT("ShadowShots [%s]: map=%s sun_elev=%.1f deg azim=%.1f deg"),
 					*CurSpec.Tag, *Scene->Map.ToString(), ElevDeg, AzimDeg);
-				break;
 			}
 
 			SetWpnShadowMode(CurSpec.Kind == 5 ? 1 : 0);

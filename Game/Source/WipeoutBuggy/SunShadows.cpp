@@ -515,11 +515,10 @@ FString FSunShadows::ActiveSummary(const UWorld* World)
 {
 	if (!World) return bKeepStill ? TEXT("Kept sun shadows") : TEXT("Virtual shadow maps");
 	float ElevDeg = 45.f;
-	for (TActorIterator<ADirectionalLight> It(const_cast<UWorld*>(World)); It; ++It)
+	if (TActorIterator<ADirectionalLight> It(const_cast<UWorld*>(World)); It)
 	{
 		const FVector SunDir = It->GetActorForwardVector();
 		ElevDeg = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-SunDir.Z, -1.0, 1.0)));
-		break;
 	}
 	const FSunShadowMapProfile Prof = ProfileFor(World, ElevDeg);
 	if (!bKeepStill)
@@ -1053,7 +1052,7 @@ void USunShadowsSubsystem::Tick(float DeltaTime)
 
 	// 2. Detect tower build / sell / merge changes so shadows & static proxies refresh immediately without pops.
 	bool bTowersChanged = false;
-	for (TActorIterator<ARoundGame> RoundIt(WorldPtr); RoundIt; ++RoundIt)
+	if (TActorIterator<ARoundGame> RoundIt(WorldPtr); RoundIt)
 	{
 		const int32 CurTowers = RoundIt->AllTowers().Num();
 		int32 CurMerged = 0;
@@ -1067,7 +1066,6 @@ void USunShadowsSubsystem::Tick(float DeltaTime)
 			LastTowerCount = CurTowers;
 			LastMergedCount = CurMerged;
 		}
-		break;
 	}
 
 	RescanTimer -= DeltaTime;
