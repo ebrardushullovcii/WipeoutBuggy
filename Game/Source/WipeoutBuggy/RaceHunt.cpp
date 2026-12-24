@@ -1,0 +1,266 @@
+#include "RaceHunt.h"
+#include "RaceBrain.h"
+#include "RaceData.h"
+#include "RaceTrack.h"
+
+namespace
+{
+	float Num(const TCHAR* Name) { return FRaceData::Get().Rule(Name); }
+	/** Along the road, in m/s. */
+	float Along(const FRacer& X) { return float(X.Vel | X.Spot.Dir) * 0.01f; }
+
+	/** On its wheels, on the road, and nothing coming up that needs all of its attention. */
+	bool IsFree(const FRacer& X, const ARaceTrack& Road, float ToJump)
+	{
+		return !X.bFinished && X.Down <= 0.f && X.Fall <= 0.f && X.Spot.Cut < 0 && Road.ToLip(X.Spot.S) > ToJump && Road.GapAt(X.Spot.S, 20.f) < 0 && X.Spot.S < Road.Length - 25.f;
+	}
+	/** To begin, everything has to be right. Once it's on, a bump that lifts a few wheels doesn't end it, only a jump that's really close. */
+	bool CanAttack(const FRacer& X, const ARaceTrack& Road, bool bGoing = false)
+	{
+		return IsFree(X, Road, bGoing ? 22.f : 40.f) && (bGoing || X.State().GroundedWheels >= 3) && !X.State().bSpinning && FMath::Abs(X.Spot.U) < X.Spot.Half + 0.5f && X.Brain.BackTime <= 0.f && !(X.Brain.bTakeCut && X.Brain.CutAsked >= 0 && X.Spot.S > Road.Cuts[X.Brain.CutAsked].Start - 45.f);
+	}
+}
+
+const TCHAR* FRaceHunt::NameOf(EHuntMove Move)
+{
+	static const TCHAR* Names[] = { TEXT("nothing"), TEXT("ram"), TEXT("ram from behind"), TEXT("squeeze"), TEXT("block"), TEXT("brake in front") };
+	return Names[(int32)Move];
+}
+
+void FRaceHunt::Reset(float InCarTop)
+{
+	*this = FRaceHunt();
+	CarTop = InCarTop;
+	Normal = Pace = CarTop * 0.9f;
+}
+
+void FRaceHunt::Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId, float Clock, float Dt, float Fight, float Level)
+{
+	const FRacer* Me = All.IsValidIndex(PlayerId) ? &All[PlayerId] : nullptr;
+	FollowPlayer(Me, Clock, Dt);
+	// A brand new car takes longer and breaks sooner, so they go easier on it. The faster it gets, the rougher they get.
+	const float Easy = FMath::Clamp(CarTop / FMath::Max(Num(TEXT("HuntCarTop")), 1.f), 0.3f, 1.f);
+	Fight *= FMath::Pow(Easy, 2.5f);
+	// Such a car also corners worse, which theirs don't.
+	Level *= FMath::Pow(Easy, 0.3f);
+	float Middle = 0.f;
+	if (Me) Middle = Me->Spot.S;
+	else { for (const FRacer& X : All) Middle += X.Spot.S; Middle /= FMath::Max(All.Num(), 1); }
+
+	// ---- A break after everything that hurt, so nobody gets kicked while lying on the ground
+	Break -= Dt;
+	Next -= Dt;
+	bool bHurt = false, bHunted = false;
+	for (const FRacer& X : All) bHunted |= X.Brain.Hunt.IsOn();
+	if (Me)
+	{
+		const bool bOut = Me->Falls > SeenFalls || Me->Wipeouts > SeenWipeouts;
+		if (Me->HitsTaken > SeenHits && All.IsValidIndex(Me->HitBy) && All[Me->HitBy].Brain.Hunt.IsOn()) { ++Landed[(int32)All[Me->HitBy].Brain.Hunt.Move]; End(All[Me->HitBy], Fight); }
+		if (bOut && (Me->HitAge < 3.f || bHunted)) ++TookOut;
+		bHurt = bOut || (Me->HitsTaken > SeenHits && Me->Mercy > 0.f);
+		SeenHits = Me->HitsTaken; SeenFalls = Me->Falls; SeenWipeouts = Me->Wipeouts;
+		if (bHurt || Me->Down > 0.f || Me->Fall > 0.f) Break = FMath::Max(Break, Num(TEXT("HuntBreak")) / Easy);
+	}
+	const bool bPrey = Me && Fight > 0.f && Break <= 0.f && Clock > Num(TEXT("HuntFrom")) && !Me->State().bSpinning && Along(*Me) > 5.f;
+	// Nobody starts anything right before the finish, where there's no time left to make up for it.
+	const bool bCanStart = bPrey && IsFree(*Me, Road, 28.f) && Me->Spot.S < Road.Length - 170.f, bCanGoOn = bPrey && IsFree(*Me, Road, 10.f);
+
+	int32 Busy = 0;
+	for (FRacer& X : All)
+	{
+		if (X.bPlayer) continue;
+		FRaceAttack& H = X.Brain.Hunt;
+		H.Rest -= Dt; H.Grudge -= Dt;
+		if (!H.IsOn()) continue;
+		if (!bCanGoOn || !CanAttack(X, Road, true)) { End(X, Fight); continue; }
+		Go(X, *Me, Dt);
+		if (H.Age > H.Most) End(X, Fight); else ++Busy;
+	}
+
+	// ---- The next one. Never more than a few at once, and never two in the same moment.
+	if (bCanStart && Next <= 0.f && Busy < FMath::RoundToInt(Num(TEXT("HuntAtOnce"))))
+	{
+		FRacer* Best = nullptr; EHuntMove How = EHuntMove::None; float Most = 0.f;
+		for (FRacer& X : All)
+		{
+			if (X.bPlayer || X.Brain.Hunt.IsOn() || X.Brain.Hunt.Rest > 0.f || X.Ghost > 0.f || !CanAttack(X, Road)) continue;
+			for (const EHuntMove Move : { EHuntMove::Ram, EHuntMove::Tail, EHuntMove::Squeeze, EHuntMove::Block, EHuntMove::Brake })
+			{
+				const float Chance = Fits(X, *Me, Move) * X.Row.Fight * Fight * (X.Brain.Hunt.Grudge > 0.f ? 2.f : 1.f) * 1.5f * Dt;
+				// Whoever beats its dice by the most goes.
+				if (const float Won = Chance > 0.f ? Chance / FMath::Max(X.Brain.Dice.FRand(), 1e-6f) : 0.f; Won > 1.f && Won > Most) { Most = Won; Best = &X; How = Move; }
+			}
+		}
+		if (Best) { Begin(*Best, *Me, How); Next = Num(TEXT("HuntGap")) / FMath::Clamp(Fight, 0.2f, 3.f); }
+	}
+
+	for (FRacer& X : All) if (!X.bPlayer) SetSpeed(X, Me, Road, Middle, Level, Dt);
+}
+
+// ---------------------------------------------------------------- how fast they may go
+
+void FRaceHunt::FollowPlayer(const FRacer* Me, float Clock, float Dt)
+{
+	if (!Me) { Normal = Pace = CarTop * 0.86f; return; }
+	const float Speed = Along(*Me);
+	// Everything clearly slower than usual is trouble and no new habit. So somebody who stands still doesn't hold up the race.
+	const bool bTrouble = Me->Down > 0.f || Me->Fall > 0.f || Me->State().bSpinning || Speed < Normal * 0.55f;
+	if (bTrouble) { if (Clock > 4.f) Trouble = FMath::Min(Trouble + Dt, 2.f); }
+	else
+	{
+		// Comes quickly and goes slowly: the others take it easy until the player is up to speed and has made up some ground.
+		Trouble = FMath::Max(Trouble - Dt * 0.25f, 0.f);
+		Normal += (Speed - Normal) * (1.f - FMath::Exp(-Dt / FMath::Max(Num(TEXT("PaceSeconds")), 0.1f)));
+	}
+	Normal = FMath::Max(Normal, CarTop * Num(TEXT("PaceLeast")));
+	Pace = Normal * FMath::Lerp(1.f, Num(TEXT("PaceTrouble")), Trouble * 0.5f);
+}
+
+void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, float Middle, float Level, float Dt) const
+{
+	const float Ahead = Num(TEXT("SpeedAhead")), Behind = FMath::Max(Num(TEXT("SpeedBehind")), Ahead);
+	const float Gap = X.Spot.S - Middle;
+	// Ahead of the player nobody is faster than the player, and the ones far ahead take it easy. The farther behind, the more they hurry.
+	// But whoever stands around for long doesn't get such a big lead back for nothing.
+	const float Ease = FMath::Max(Num(TEXT("EaseMetres")), 1.f), Lost = FMath::Max(Num(TEXT("LostMetres")), Ease + 1.f);
+	float Share = Gap > 0.f ? FMath::Lerp(Ahead, FMath::Min(Num(TEXT("SpeedFarAhead")), Ahead), FMath::SmoothStep(0.f, Ease, Gap) - FMath::SmoothStep(FMath::Max(Lost * 0.5f, Ease), Lost, Gap))
+		: FMath::Lerp(Ahead, Behind, FMath::Pow(FMath::Min(-Gap / FMath::Max(Num(TEXT("CatchUpMetres")), 1.f), 1.f), 1.5f)); // hardly anything for the first metres, so a small lead stays one
+	Share *= X.Row.Pace;
+	if (Gap > 0.f) Share = FMath::Min(Share, Ahead);
+	float Want = Pace * Share;
+	// What this rival can do without any of that. On the last stretch that's all it gets, so whoever drives better wins.
+	const float Own = X.CarTop * Level * X.Row.Pace;
+	if (!Me) Want = Own * FMath::GetMappedRangeValueClamped(FVector2f(-80.f, 80.f), FVector2f(1.08f, 0.92f), Gap);
+	else Want = FMath::Lerp(Want, FMath::Min(Want, Own), FMath::SmoothStep(1.f - FMath::Clamp(Num(TEXT("LastStretch")), 0.01f, 1.f), 1.f, Me->Spot.S / FMath::Max(Road.Length, 1.f)));
+	// Slowly up and down, so nobody sees it happen
+	X.Want = X.Want <= 0.f ? Want : FMath::FInterpConstantTo(X.Want, Want, Dt, Num(TEXT("SpeedChange")));
+
+	// Nobody reaches the top speed on average: hills, bends and bumps cost some. This much is left, measured as they go.
+	const FBuggyState& S = X.State();
+	if (S.GroundedWheels >= 3 && !S.bSpinning && X.HitAge > 2.f && X.Fall <= 0.f && X.Down <= 0.f && X.MarkAge < 0.5f && FMath::Abs(X.Want - Want) < 1.f && X.Top > 1.f)
+		X.Keeps = FMath::Clamp(X.Keeps + (Along(X) / X.Top - X.Keeps) * Dt / 6.f, 0.85f, 1.f);
+	float Top = X.Want / X.Keeps;
+	const float Most = Pace * Behind / X.Keeps;
+	const FRaceAttack& H = X.Brain.Hunt;
+	// An attack needs that speed now and not on average, so it asks for a little more until it has it.
+	if (H.IsOn()) Top = FMath::Clamp(H.Speed * 1.04f + FMath::Max(H.Speed - Along(X), 0.f), 6.f, Most);
+	// A jump takes the same run-up for everyone, however easy the others take it.
+	// And nobody hurries so much that it flies past the bend behind the jump.
+	const bool bRunUp = X.Spot.Cut < 0 && (Road.ToLip(X.Spot.S) < 45.f || Road.GapAt(X.Spot.S, 1.f) >= 0);
+	if (bRunUp) Top = FMath::Clamp(Top, X.CarTop * 0.95f, X.CarTop * 1.05f);
+	X.Top = Top;
+	// Boost is a short push. Behind the player it adds as much as the player's own, ahead of the player only a little.
+	const float More = FMath::Max(X.CarBoost - X.CarTop, 0.f) * FMath::GetMappedRangeValueClamped(FVector2f(-25.f, 0.f), FVector2f(1.f, 0.15f), Me ? Gap : -25.f);
+	X.BoostTop = bRunUp ? Top : FMath::Min(Top + (H.IsOn() ? 0.f : More), FMath::Max(Most, Top));
+}
+
+// ---------------------------------------------------------------- the hunt
+
+float FRaceHunt::Fits(const FRacer& X, const FRacer& Me, EHuntMove Move) const
+{
+	const float Ds = X.Spot.S - Me.Spot.S, Du = X.Spot.U - Me.Spot.U, Beside = FMath::Abs(Du), Side = Du >= 0.f ? 1.f : -1.f;
+	switch (Move)
+	{
+	case EHuntMove::Ram: return FMath::Abs(Ds) < 7.f && Beside > 2.f && Beside < 10.f ? X.Row.Ram : 0.f;
+	case EHuntMove::Tail: return Ds < -5.f && Ds > -24.f && Beside < 8.f ? X.Row.Ram * 0.8f : 0.f;
+	case EHuntMove::Squeeze:
+	{
+		// Only towards an edge that is close, from the side of the middle.
+		const float Room = Me.Spot.Half + Side * Me.Spot.U;
+		return FMath::Abs(Ds) < 6.f && Beside > 2.f && Beside < 8.f && Room < 9.f ? X.Row.Squeeze * (1.5f - Room / 9.f) : 0.f;
+	}
+	case EHuntMove::Block: return Ds > 6.f && Ds < 28.f && Beside < 9.f ? X.Row.Block : 0.f;
+	case EHuntMove::Brake: return Ds > 6.f && Ds < 15.f && Beside < 2.f ? X.Row.Brake : 0.f;
+	default: return 0.f;
+	}
+}
+
+void FRaceHunt::Begin(FRacer& X, const FRacer& Me, EHuntMove Move)
+{
+	FRaceAttack& H = X.Brain.Hunt;
+	const float Rest = H.Rest, Grudge = H.Grudge;
+	H = FRaceAttack();
+	H.Rest = Rest; H.Grudge = Grudge;
+	H.Move = Move;
+	H.Side = X.Spot.U >= Me.Spot.U ? 1.f : -1.f;
+	H.Lane = X.Spot.U;
+	H.Speed = Along(X);
+	H.Warn = Num(TEXT("HuntWarn"));
+	H.Most = H.Warn + (Move == EHuntMove::Ram ? 1.2f : Move == EHuntMove::Tail ? 2.6f : Move == EHuntMove::Squeeze ? 2.8f : Move == EHuntMove::Block ? 2.8f : 0.7f);
+	X.Brain.Target = -1; X.Brain.Anger = 0.f; X.Brain.DriftSide = 0.f;
+	++Begun[(int32)Move];
+}
+
+void FRaceHunt::End(FRacer& X, float Fight) const
+{
+	FRaceAttack& H = X.Brain.Hunt;
+	H.Move = EHuntMove::None;
+	H.bBoost = H.bBrake = false;
+	H.Rest = X.Brain.Dice.FRandRange(0.6f, 1.4f) * Num(TEXT("HuntRest")) / FMath::Clamp(Fight, 0.3f, 3.f);
+}
+
+void FRaceHunt::Go(FRacer& X, const FRacer& Me, float Dt)
+{
+	FRaceAttack& H = X.Brain.Hunt;
+	H.Age += Dt;
+	const float Ds = X.Spot.S - Me.Spot.S, Du = X.Spot.U - Me.Spot.U, Prey = Along(Me);
+	// The warning lasts until it is in place, but not forever.
+	const bool bReady = H.Move == EHuntMove::Ram || H.Move == EHuntMove::Squeeze ? FMath::Abs(Ds) < 2.2f : H.Move == EHuntMove::Tail ? Ds > -11.f : true;
+	if (!bReady && H.IsWarning() && H.Late < 1.2f) { H.Age -= Dt; H.Late += Dt; }
+	const bool bWarn = H.IsWarning();
+	const auto KeepAt = [&](float Metres) { return Prey + FMath::Clamp((Metres - Ds) * 1.4f, -5.f, 7.f); };
+	switch (H.Move)
+	{
+	case EHuntMove::Ram:
+		// Alongside: swing out so it can be seen, then lean in. From then on it doesn't follow a player who brakes.
+		if (bWarn) { H.Lane = Me.Spot.U + H.Side * 4.4f; H.Speed = KeepAt(0.8f); }
+		else H.Lane = Me.Spot.U - H.Side * 2.5f;
+		if (FMath::Abs(Ds) > 11.f || Du * H.Side < -1.5f) H.Age = H.Most + 1.f;
+		break;
+	case EHuntMove::Tail:
+		// From behind: sits there for a moment, then goes for the back corner.
+		H.Lane = Me.Spot.U + H.Side * (bWarn ? 1.4f : 0.8f);
+		H.Speed = bWarn ? KeepAt(-8.f) : Prey + 8.f;
+		H.bBoost = !bWarn;
+		if (Ds > 0.f || Ds < -34.f) H.Age = H.Most + 1.f;
+		break;
+	case EHuntMove::Squeeze:
+		H.Lane = Me.Spot.U + H.Side * (bWarn ? 3.6f : -0.6f);
+		H.Speed = KeepAt(0.6f);
+		// Lets go once the player is over the edge
+		if (FMath::Abs(Ds) > 9.f || Du * H.Side < -1.f || -H.Side * Me.Spot.U > Me.Spot.Half + 1.f) H.Age = H.Most + 1.f;
+		break;
+	case EHuntMove::Block:
+		H.Lane = Me.Spot.U;
+		H.Speed = Prey * (Ds > 14.f ? 0.82f : 0.93f);
+		if (Ds < 1.f || Ds > 34.f) H.Age = H.Most + 1.f;
+		// Close enough, right in the way: some of them can't resist.
+		else if (!bWarn && Ds < 13.f && Ds > 5.f && FMath::Abs(Du) < 1.8f && X.Brain.Dice.FRand() < X.Row.Brake * 1.2f * Dt) Begin(X, Me, EHuntMove::Brake);
+		break;
+	case EHuntMove::Brake:
+		if (bWarn) { H.Lane = Me.Spot.U; H.Speed = Prey; }
+		else { H.bBrake = Along(X) > Prey * 0.45f; H.Speed = Prey * 0.45f; }
+		if (Ds < 0.f || Ds > 24.f) H.Age = H.Most + 1.f;
+		break;
+	default: break;
+	}
+}
+
+bool FRaceHunt::Send(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId, EHuntMove Move)
+{
+	if (!All.IsValidIndex(PlayerId)) return false;
+	const FRacer& Me = All[PlayerId];
+	FRacer* Best = nullptr; float Nearest = 45.f;
+	for (FRacer& X : All)
+	{
+		if (X.bPlayer || X.Brain.Hunt.IsOn() || !CanAttack(X, Road)) continue;
+		const float Ds = X.Spot.S - Me.Spot.S;
+		const float Far = FMath::Abs(Ds - (Move == EHuntMove::Tail ? -10.f : Move == EHuntMove::Block || Move == EHuntMove::Brake ? 11.f : 0.f));
+		if ((Move == EHuntMove::Block || Move == EHuntMove::Brake) != (Ds > 3.f) && Far > 3.f) continue;
+		if (Far < Nearest) { Nearest = Far; Best = &X; }
+	}
+	if (!Best) return false;
+	Break = 0.f;
+	Begin(*Best, Me, Move);
+	return true;
+}

@@ -29,6 +29,7 @@ namespace DustinPage
 		const auto Tell = [G](FString (FDustin::*What)(const ARoundGame&) const) { return TFunction<FString()>([G, What] { const ARoundGame* R = G(); const ASurprises* S = ASurprises::Of(R); return S ? (S->Dustin.*What)(*R) : FString(); }); };
 
 		P.Switch(TEXT("In the game"), "DustinOn", [] { return FDustin::bOn; }, [](bool b) { FDustin::bOn = b; }).Starts(1);
+		P.Switch(TEXT("On the car he never hides the road ahead"), "DustinLow", [] { return FDustin::bLow; }, [](bool b) { FDustin::bLow = b; }).Starts(1);
 		P.Action(TEXT("Put him 25 m ahead"), Do([](FDustin& D, ARoundGame& R) { D.PutAhead(R); }), Tell(&FDustin::Told));
 		P.Action(TEXT("Let him come where he would by himself"), Do([](FDustin& D, ARoundGame& R) { D.PutSomewhere(R); }));
 		P.Action(TEXT("Suck in all XP, right now"), Do([](FDustin& D, ARoundGame& R) { D.FetchNow(R); }), Tell(&FDustin::ToldXp));
@@ -37,8 +38,8 @@ namespace DustinPage
 		P.Choice(TEXT("Show this in front of the car (Enter)"), NAME_None, [] { return FDustin::ClipNames(); }, [] { return Clip; }, [](int32 i) { Clip = i; })
 			.OnEnter(Do([](FDustin& D, ARoundGame& R) { D.ShowClip(R, Clip); }));
 		P.Switch(TEXT("An arrow points to him"), "DustinArrow", [] { return FDustin::bArrow; }, [](bool b) { FDustin::bArrow = b; }).Starts(1);
-		Line(P, TEXT("First wave he can come in"), TEXT(""), "DustinFirstWave", 1, 1, 15, 0);
-		Line(P, TEXT("Waves without him after a visit"), TEXT(""), "DustinRest", 1, 0, 15, 0);
+		Line(P, TEXT("First wave he can come in"), TEXT(""), "DustinFirstWave", 1, 1, 30, 0);
+		Line(P, TEXT("Waves without him after a visit"), TEXT(""), "DustinRest", 1, 0, 30, 0);
 		Line(P, TEXT("How likely he comes in each wave after that"), TEXT(""), "DustinChance", 0.05, 0, 1, 2);
 		Line(P, TEXT("Waits for you"), TEXT("s"), "DustinStaySeconds", 5, 5, 300, 0);
 		Line(P, TEXT("Sucks for"), TEXT("s"), "DustinSuckSeconds", 0.25, 0.5, 12, 2);

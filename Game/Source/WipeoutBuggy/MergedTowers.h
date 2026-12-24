@@ -54,7 +54,7 @@ struct FMerged
 	/** Good Coach, Bad Coach: her score from 6 to 10, or 0 to let the jump decide, and how many seconds the crowd has no idea where to run. */
 	static inline int32 Score = 0;
 	static inline float Hesitate = 0.5f;
-	/** Big enemies do what art/big-enemy-moves made for them. Off, they do what the table says, as before. */
+	/** Everybody does what art/merged-towers and art/big-enemy-moves made for them. Off, they do what the table says, as before. */
 	static inline bool bOwnMoves = true;
 	/** Whether a boss stops for its joke: 0 never, 1 once per tower, 2 every time it's hit. */
 	static inline int32 Bosses = 1;
@@ -171,6 +171,8 @@ protected:
 	virtual ESurferClip BossClip() const { return ESurferClip::Num; }
 	/** This one has a move of its own and may use it. */
 	bool Own(const FSurfer& S, ESurferClip Clip) const { return FMerged::bOwnMoves && C->Has(S, Clip); }
+	/** Somebody with a surfer's body, so with all the surfers' moves too. */
+	bool Usual(const FSurfer& S) const { return C->Has(S, ESurferClip::SlushStuck); }
 	/** On the own feet, or in the air by its own will. */
 	static bool Stands(const FSurfer& S) { return ACrowd::IsWalking(S) || S.Mood == ESurferMood::Chase || S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::HitTower || S.Mood == ESurferMood::Gather; }
 	/** Somebody who is stuck slides to exactly this place within a moment, and comes down if it flies. */
@@ -183,13 +185,18 @@ protected:
 	void PickRiders(TArray<FSurfer*>& Them, const TCHAR* Spots, int32 Most, TFunctionRef<void(int32, FRide&)> When);
 	virtual bool CanRide(const FSurfer& S) const { return Light(S) && !S.Info->bFlies; }
 	virtual ESurferClip RideClip(const FSurfer& S) const { return Merge.Clip; }
+	/** What they do in the air after a ride. */
+	virtual ESurferClip FlyClip(const FSurfer& S) const { return ESurferClip::Dropped; }
 	void MoveRides(float Is, float Dt);
 	void DropRiders();
 	virtual void RideEnds(FSurfer& S, const FVector& Speed);
 	TArray<FRide> Rides;
 
-	/** Makes them come closer while the attack winds up. With Own, some keep a distance of their own and do OwnClip there, see FAttraction. */
-	void Lure(const FVector& To, float Seconds, float Ring, TFunction<float(const FSurfer&)> Own = {}, ESurferClip OwnClip = ESurferClip::Cheer);
+	/** Makes them come closer while the attack winds up. With Own, some keep a distance of their own and do OwnClip there, see FAttraction. The others do There, and get there with Go, which is made for so many cm a second. */
+	void Lure(const FVector& To, float Seconds, float Ring, TFunction<float(const FSurfer&)> Own = {}, ESurferClip OwnClip = ESurferClip::Cheer, ESurferClip There = ESurferClip::Cheer, ESurferClip Go = ESurferClip::Run, float GoStride = 400.f);
+	/** Only these stop where they are and look at it. They do Clip until LureDoes() says something else. */
+	void Enchant(const TArray<FSurfer*>& Them, const FVector& By, float Seconds, ESurferClip Clip);
+	void LureDoes(ESurferClip OwnClip);
 
 	void Say(const TCHAR* What, const FVector& From, float Volume = 1.f, float Pitch = 1.f);
 	/** A sound that goes on as long as this is called every frame, for example from Show(). The same as what the weapons do. */

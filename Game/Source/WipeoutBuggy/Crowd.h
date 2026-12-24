@@ -53,7 +53,9 @@ enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, Wip
 	// The big moves of the kite captain, the shark rider and the surfer king
 	Dash, Crash, TakeOff, Dive, Pop, BigWave, Drop, Tantrum,
 	// Fighting over Nana's Handbag, from art/road-items
-	Tug, Num };
+	Tug,
+	// What the other merged towers do to everybody with a surfer's body. Speed Trap, Snow Globe, Car Wash and Free Samples use the moves from Caught to LickFree for them too
+	SlushCaught, SlushStuck, Hugged, Charged, Clinging, LightWalk, LightFly, LightZap, BallThrow, Dunked, FlumeRide, FlumeOut, LookUp, Copycat, Jackpot, Num };
 /** In Show a boss stands still and plays one move for the player. Smash is everybody's hit at the car, whatever the move looks like. */
 enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash, Show,
 	// The kite captain: to another road, and down to the ground and up again. FBossMoves::IsDown counts on this order.
@@ -127,6 +129,9 @@ struct FAttraction
 	/** Some stand at exactly this distance in cm and do something else there. Below 0 for everybody else. */
 	TFunction<float(const FSurfer&)> Own;
 	ESurferClip OwnClip = ESurferClip::Cheer;
+	/** How they get there, for whoever has that move, and the cm a second it's made for. */
+	ESurferClip GoClip = ESurferClip::Run;
+	float GoStride = 400.f;
 	TFunction<void(FSurfer&)> Falls, Arrives, Poke, Leaves;
 	/** When it is over, with everybody who is there. */
 	TFunction<void(const TArray<FSurfer*>&)> Ends;
@@ -259,7 +264,7 @@ public:
 	/** Somebody has them: a bubble, a tornado, a dog. The holder sets Pos and Yaw until then. False when they can't be held right now. */
 	bool Hold(FSurfer& S, float Seconds, ESurferClip Clip, bool bForce = false);
 	/** Lets go of them early, with this speed. */
-	void LetGo(FSurfer& S, const FVector& Speed);
+	void LetGo(FSurfer& S, const FVector& Speed, ESurferClip Clip = ESurferClip::Dropped);
 	/** Up onto a wave that moves with this speed. */
 	void StartRide(FSurfer& S, const FVector2f& Direction, float Seconds);
 	void Anger(FSurfer& S);
@@ -484,6 +489,8 @@ public:
 	inline static bool bCalmStart = true;
 	/** Soft round ground shadow under each boss. Leaves the 700 small surfers alone so virtual shadow maps stay cheap. */
 	inline static bool bBossShadows = true;
+	/** Its strong middle lies hidden under the boss, so it has to be wider than the boss itself. */
+	inline static float BossShadowSize = 1.25f, BossShadowDark = 1.f;
 	/** Scales how close big ones have to come to a tower before they turn on it. */
 	inline static float AggroScale = 1.f;
 	FWalkGrid Grid;

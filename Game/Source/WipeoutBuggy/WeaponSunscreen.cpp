@@ -105,8 +105,8 @@ public:
 			if (P.W.bEvolved) { Lane.DrawTile(P.W, P.At, P.Turn, P.Long, P.bArrows, P.End, Bye > 0.f ? "Lane_Dry" : "Lane_Land", Time); continue; }
 			const FName Clip = Bye > 0.f ? "Slick_Dry" : "Slick_Land";
 			// As wide as it is slippery: the tile is made for 2 m to each side, and 2 m long. A little longer, so that no gap opens in curves.
-			Put("Slick", FTransform(P.Turn, P.At + Skyward(4), FVector(P.W.Radius / 200.f, P.Long / 200.f * 1.08f, 1.f)), Clip, Time);
-			if (P.bSmile) Put("Slick_Sun", FTransform(P.Turn, P.At + Skyward(9), FVector(FMath::Lerp(0.6f, 1.4f, FMath::Min(P.W.Look, 1.f)))), Clip, Time);
+			Put("Slick", FTransform(P.Turn, P.At + Skyward(4), FVector(P.W.Radius / 200.f, P.Long / 200.f * 1.08f, 1.f)), Clip, Time, nullptr, FMath::Min(FWeaponShow::Part(0.35f), 1.f));
+			if (P.bSmile && FWeaponShow::Extras()) Put("Slick_Sun", FTransform(P.Turn, P.At + Skyward(9), FVector(FMath::Lerp(0.6f, 1.4f, FMath::Min(P.W.Look, 1.f)))), Clip, Time);
 		}
 	}
 

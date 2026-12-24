@@ -4,17 +4,18 @@ harness.py mixes --name v35 --minutes 30               plays as many as fit, and
 harness.py mixes --name v35 --data folder              with other tables than the ones in data/
 harness.py mixes --name v35 --part 2/4                 a quarter of them, for one of four computers. All parts end up in the same place
 harness.py mixes --name v35 --check 100                plays 100 of them again with the game's own code and says how well both agree
+harness.py mixes --name v35 --every 2                 every tower, alone and beside three others, twice on every map with the game's own code
 harness.py mixes --name v35 --report                   only counts, plays nothing
 
 The rounds are played by the rough stage, rough.mjs, which only moves numbers. Every round is one line in rounds.jsonl, with the mix that was played and what came of it. So later questions need no new rounds.
 """
-import concurrent.futures, csv, hashlib, itertools, json, os, random, shutil, subprocess, sys, threading, time
+import concurrent.futures, csv, hashlib, itertools, json, os, random, re, shutil, subprocess, sys, threading, time
 from pathlib import Path
 
 import scenario
 
 HERE = Path(__file__).resolve().parent
-TASK = ("group", "n", "map", "difficulty", "seed", "mix")
+TASK = ("group", "n", "map", "difficulty", "waves", "seed", "mix")
 MAPS, LEVELS = ("Coast", "Redwater", "Dam"), ("Easy", "Medium", "Hard")
 # The simple simulation doesn't know the six newest towers. Only the exact stage can try those.
 UNKNOWN = ("MaxVolume", "UrchinNursery", "HermitCrab", "ShirtCannon", "Signpost", "Bank")
@@ -28,7 +29,11 @@ SPLIT = {
     "only towers": {"fight": 0.02, "chests": 0, "stars": 1.3, "keep_away": 14},
 }
 # Out of 100 mixes. Most of them make sense, and only a few are nonsense.
-SHARES = [("sense", 50), ("planner", 10), ("average", 10), ("random", 7), ("pair", 13), ("alone", 6), ("nonsense", 4)]
+SHARES = [("sense", 46), ("planner", 10), ("average", 10), ("random", 7), ("pair", 13), ("alone", 6), ("nonsense", 4), ("good", 1), ("turned", 1), ("anywhere", 1), ("lean", 1)]
+# The owner's own plan for a normal map (24 December): slowing towers and lasting damage close to where they land, then area damage and towers for big ones.
+# good builds like that, turned stands the same towers the other way round, and anywhere puts them wherever they reach the most road. All three play and shop like the expert.
+# lean is good with only three towers until wave 5, and everything into finishing one of them. clam is good with Clamantha as the second tower. Only the exact stage knows her.
+PLAN, FRONT = ("good", "turned", "anywhere", "lean", "clam"), ("Freezer", "Whirlpool", "Lighthouse")
 # How well they drive and how fast they decide, from 0 to 1.
 SKILL = {"planner": 0.85, "random": 0.4, "nonsense": 0.3}
 
@@ -36,12 +41,13 @@ SKILL = {"planner": 0.85, "random": 0.4, "nonsense": 0.3}
 class Things:
     """What a mix can be made of, from the tables of this version."""
 
-    def __init__(self, t):
+    def __init__(self, t, unknown=()):
+        """unknown: towers that nobody may pick, although they are ready."""
         def col(table, name):
             return t.get(table)[0].index(name)
         rows = t.get("towers")[1:]
         self.towers = [r[0] for r in rows if r[0] not in UNKNOWN]
-        self.ready = [r[0] for r in rows if r[col("towers", "Ready")] == "True"]
+        self.ready = [r[0] for r in rows if r[col("towers", "Ready")] == "True" and r[0] not in unknown]
         self.paths = {r[0]: (r[col("towers", "PathA")], r[col("towers", "PathB")]) for r in rows}
         w = t.get("weapons")
         self.weapons = [r[0] for r in w[1:] if r[col("weapons", "Kind")] == "Weapon" and r[col("weapons", "Ready")] == "True"]
@@ -49,12 +55,23 @@ class Things:
         at = {h: i for i, h in enumerate(s[0])}
         self.merges = [(r[0], r[at["Weapon1"]], r[at["Weapon2"]], [e for e in (r[at["EffectNeeded"]], r[at["Effect2"]]) if e != "None"], r[at["Ready"]] == "True") for r in s[1:]]
         self.effects = t.names("effects")
+        # How many waves every map has. Some have their own ones.
+        self.waves = {m[0]: sum(r[col("wave_scaling", "Mode")] == m[col("maps", "WaveMode")] for r in t.get("wave_scaling")[1:]) for m in t.get("maps")[1:]}
         self.keys = {x: {e for m in self.merges if x in m[1:3] for e in m[3]} for x in self.weapons}
+
+
+def together(d, th):
+    """Four weapons that share their effects, two of them for a merge."""
+    first = d.choice([x for x in th.merges if x[4]] or th.merges)
+    want = [w for w in first[1:3] if w in th.weapons]
+    keys = set().union(*(th.keys[w] for w in want)) if want else set()
+    rest = sorted((w for w in th.weapons if w not in want), key=lambda w: (-len(th.keys[w] & keys), d.random()))
+    return want + rest[:4 - len(want)]
 
 
 def mix(group, n, th):
     """Mix number n of a group. The same number always is the same mix, as long as the game has the same towers and weapons."""
-    d = random.Random(f"{group} {n}")
+    d = random.Random(f"{'plan' if group in PLAN else group} {n}")
     kinds = lambda pool, k: d.sample(pool, min(k, len(pool)))
     pool = th.ready if d.random() < 0.5 else th.towers
     m = {"skill": SKILL.get(group, 0.6), "towers": 30, "full": 15, "per_wave": 2, "place": "robot", "next": "even", "order": "half", "cards": "plan", "split": "both", "wants": [], "hold_at": "", "hold_near": ""}
@@ -70,13 +87,11 @@ def mix(group, n, th):
         hold = [k for k in pool if k in HOLDS]
         m["kinds"] = kinds(hold, 1) + kinds([k for k in pool if k not in HOLDS], 3)
         m.update(place="smart", next=d.choice(["even", "fits"]), hold_near="close", split=d.choice(["more car", "both"]), per_wave=d.choice([2, 2.5]))
-        first = d.choice([x for x in th.merges if x[4]] or th.merges)
-        want = [w for w in first[1:3] if w in th.weapons]
-        keys = set().union(*(th.keys[w] for w in want)) if want else set()
-        rest = sorted((w for w in th.weapons if w not in want), key=lambda w: (-len(th.keys[w] & keys), d.random()))
-        m["wants"] = want + rest[:4 - len(want)]
+        m["wants"] = together(d, th)
     elif group == "average":
         m["kinds"] = kinds(th.ready, 4)
+        # Nobody who thinks a little builds five of those who only help the others.
+        m["at_most"] = {"Bank": 2, "MaxVolume": 2}
         m.update(towers=d.choice([20, 25, 30]), per_wave=d.choice([1.5, 2]), order=d.choice(["half", "good"]), cards="robot", split=d.choice(["more car", "both", "both", "more towers"]))
     elif group in ("random", "nonsense"):
         # random picks everything by chance, but builds beside roads. nonsense doesn't even do that.
@@ -84,38 +99,60 @@ def mix(group, n, th):
         m.update(towers=d.randint(10, 35), full=35, per_wave=d.choice([1, 1.5, 2, 3]), place="robot" if group == "random" else "random", next="random", order="random", cards="random", split=d.choice(["more car", "both", "more towers"]))
     elif group in ("pair", "alone"):
         m["kinds"] = list(n)
+    elif group in PLAN:
+        front = [d.choice(["Freezer", "Whirlpool"]), "Lighthouse"]
+        behind = ["WaterCannon", d.choice(["RampTower", "LightningTower", "GiantFan"])]
+        m["kinds"] = front + behind
+        m.update(skill=0.95, towers=35, per_wave=2.5, full=17, split=d.choice(["more car", "both"]), cards=d.choice(["robot", "plan"]))
+        if m["cards"] == "plan":
+            m["wants"] = together(d, th)
+        m["spots"] = {} if group == "anywhere" else {k: "start" if (k in front) == (group != "turned") else "behind" for k in m["kinds"]}
+        if group == "lean":
+            m["lean"] = 5
+        if group == "clam":
+            m["second"] = "Bank"
+            m["kinds"].append("Bank")
     m["paths"] = {k: d.choice("ab") for k in m["kinds"]}
+    if group in PLAN:
+        # Boiling water burns and aims at the strongest. The others are the paths that won more often.
+        m["paths"].update({k: v for k, v in (("WaterCannon", "b"), ("Freezer", "a"), ("Lighthouse", "b")) if k in m["paths"]})
     return m
 
 
 def orders(m, seed):
     """The mix as the harness understands it."""
     s = SPLIT[m["split"]]
-    p = {"weapons": 4, "careless": 0, **{k: m[k] for k in ("skill", "towers", "full", "per_wave", "place", "next", "order", "cards", "hold_at", "hold_near", "wants", "paths")}, **{k: s[k] for k in ("fight", "chests", "stars", "keep_away")}}
+    p = {"weapons": 4, "careless": 0, **{k: m[k] for k in ("skill", "towers", "full", "per_wave", "place", "next", "order", "cards", "hold_at", "hold_near", "wants", "paths")}, "spots": m.get("spots", {}), "at_most": m.get("at_most", {}), "lean": m.get("lean", 0), **({"second": m["second"]} if "second" in m else {}), **{k: s[k] for k in ("fight", "chests", "stars", "keep_away")}}
     p["towers"] = min(p["towers"], s.get("towers", 99))
     p["full"] = max(1, min(p["full"], (p["towers"] + 1) // 2 if m["order"] == "half" else p["towers"]))
     # Every round of a mix has its own small tastes, but no strong ones.
     d = random.Random(seed)
     p["likes"] = {k: round(0.8 + 0.4 * d.random(), 2) for k in m["kinds"]}
+    if "second" in m:
+        # One of them is enough.
+        p["likes"][m["second"]] = 0.05
     return {"style": "mixed", "player": p, "state": {"picked": m["kinds"], "kinds": m["kinds"]}}
 
 
-def line_up(th):
+def line_up(th, only=None, level=None):
     """All mixes in the order they are played. It never ends: whoever has more time plays more of them."""
+    shares = [(g, 100 / len(only)) for g in only] if only else SHARES
     alone = [(k,) for k in th.towers]
     pairs = list(itertools.combinations(th.towers, 2))
     random.Random(7).shuffle(pairs)
     of = {"alone": itertools.cycle(alone), "pair": itertools.cycle(pairs)}
-    count, dice = dict.fromkeys((g for g, _ in SHARES), 0), random.Random(11)
+    count, dice = dict.fromkeys((g for g, _ in shares), 0), random.Random(11)
     done = 0
     while True:
         # The groups take turns, so that every moment is a good one to stop.
         done += 1
-        g = max(SHARES, key=lambda x: x[1] * done / 100 - count[x[0]])[0]
+        g = max(shares, key=lambda x: x[1] * done / 100 - count[x[0]])[0]
         n = next(of[g]) if g in of else count[g]
         turn = count[g] // {"alone": len(alone), "pair": len(pairs)}[g] if g in of else 0
         count[g] += 1
-        if g in ("planner", "average", "random"):
+        if level:
+            where = [(m, level) for m in MAPS]
+        elif g in ("planner", "average", "random", *PLAN):
             # Easy is won nearly every time, and those long rounds cost the most, so one of them has to do.
             where = [(m, l) for m in MAPS for l in ("Medium", "Hard")] + [(MAPS[count[g] % 3], "Easy")]
         elif g == "nonsense":
@@ -123,10 +160,60 @@ def line_up(th):
         else:
             where = [(m, "Medium") for m in MAPS] + [(dice.choice(MAPS), "Hard")]
         for i, (m, l) in enumerate(where):
-            yield {"group": g, "n": "+".join(n) if g in of else n, "map": m, "difficulty": l, "seed": int(hashlib.md5(f"{g} {n} {turn} {m} {l}".encode()).hexdigest()[:7], 16) + 1, "mix": mix(g, n, th)}
+            yield {"group": g, "n": "+".join(n) if g in of else n, "map": m, "difficulty": l, "waves": th.waves[m], "seed": int(hashlib.md5(f"{g} {n} {turn} {m} {l}".encode()).hexdigest()[:7], 16) + 1, "mix": mix(g, n, th)}
 
 
-def short(r):
+# Whoever stands next to the tower that is tried. All of them are ordinary ones that hit crowds.
+BESIDE = ("WaterCannon", "RampTower", "LightningTower")
+
+
+def every(t, times):
+    """Every tower there is, for the exact stage: only that one, and that one together with three others."""
+    waves = Things(t).waves
+    for k in t.names("towers"):
+        for g, kinds in ("only", [k]), ("beside", [k, *[x for x in BESIDE if x != k]]):
+            for turn in range(times):
+                for m in MAPS:
+                    # The same dice for every tower, so that they all get the same chances.
+                    d = random.Random(f"{turn} {m}")
+                    x = {"skill": 0.6, "towers": 30, "full": 15, "per_wave": 2, "place": "robot", "next": "even", "order": "half", "cards": "plan", "split": "both", "wants": [], "hold_at": "", "hold_near": "", "kinds": kinds, "paths": {q: d.choice("ab") for q in kinds}}
+                    # The paths take turns, so both get their chance.
+                    x["paths"][k] = "ab"[(turn + MAPS.index(m)) % 2]
+                    yield {"group": g, "n": k, "map": m, "difficulty": "Medium", "waves": waves[m], "seed": int(hashlib.md5(f"{g} {k} {turn} {m}".encode()).hexdigest()[:7], 16) + 1, "mix": x}
+
+
+def by_wave(r, prices):
+    """What every kind of tower did in every wave: how many stood, what they are worth with all their upgrades, and their damage."""
+    now, out, events = {}, [], sorted((e for e in r.get("events", []) if e.get("what") in ("built", "upgraded")), key=lambda e: e["t"])
+    for w in r.get("waves", []):
+        while events and events[0]["wave"] <= w["wave"]:
+            e = events.pop(0)
+            kind, _, level = e["tower"].partition(" ")
+            now[e["tower_x"], e["tower_y"]] = kind, prices.get((kind, *(int(x) for x in level.split("/")))) if re.fullmatch(r"\d/\d", level) else None
+        kinds = {}
+        for kind, worth in now.values():
+            x = kinds.setdefault(kind, [0, 0, round(w["done_by"].get(kind, 0))])
+            x[0] += 1
+            x[1] += worth or 0
+        out.append(kinds)
+    return out
+
+
+def worth(t):
+    """What a tower costs with its upgrades, for every kind and level."""
+    up, out = {}, {}
+    for r in t.get("tower_upgrades")[1:]:
+        up[r[1], r[2], int(r[3])] = float(r[5])
+    head = t.get("towers")[0]
+    for r in t.get("towers")[1:]:
+        x = dict(zip(head, r))
+        for a in range(7):
+            for b in range(7):
+                out[x["Name"], a, b] = float(x["BuildXp"]) + sum(up.get((x["Name"], x["PathA"], i), 0) for i in range(1, a + 1)) + sum(up.get((x["Name"], x["PathB"], i), 0) for i in range(1, b + 1))
+    return out
+
+
+def short(r, prices):
     """What's kept of a round."""
     whole = (r["car_damage"] + r["tower_damage"] + r["item_damage"]) or 1
     held = [0, 0, 0, 0]
@@ -145,7 +232,7 @@ def short(r):
     for s in r.get("stands", []):
         earned.setdefault(s["kind"], []).append(s["earned"])
     keep = {k: r.get(k) for k in ("result", "wave", "seconds", "tank", "least_car", "kills", "xp_earned", "xp_left", "repairs", "chests", "speed", "damage_by", "tower_damage_by", "tank_lost_by", "car_lost_by", "towers", "carries", "supers", "car_beat", "notes", "took")}
-    return {**keep, "won": r.get("result") == "won", "stood": (r.get("stood") or [[0] * 7])[-1][1:], "by_wave": [x[:3] for x in r.get("stood", [])], "lost": [[round(w["tank_lost"], 1), round(w["car_lost"]), w["kills"], round(w["seconds"]), w["xp_earned"]] for w in r.get("waves", [])], "car_share": round(r["car_damage"] / whole, 3), "held": held, "earned": {k: [len(v), round(sum(v))] for k, v in earned.items()}}
+    return {**keep, "won": r.get("result") == "won", "stood": (r.get("stood") or [[0] * 7])[-1][1:], "by_wave": [x[:3] for x in r.get("stood", [])], "lost": [[round(w["tank_lost"], 1), round(w["car_lost"]), w["kills"], round(w["seconds"]), w["xp_earned"]] for w in r.get("waves", [])], "car_share": round(r["car_damage"] / whole, 3), "held": held, "work": by_wave(r, prices), "earned": {k: [len(v), round(sum(v))] for k, v in earned.items()}}
 
 
 def key(t):
@@ -242,9 +329,9 @@ def everything(t):
     return t
 
 
-def exact(tasks, folder, h, t, workers, minutes):
+def exact(tasks, folder, h, t, workers, minutes, garage=0):
     """Plays tasks with the game's own code. The results go into exact.jsonl."""
-    files = everything(t).files()
+    files, prices = everything(t).files(), worth(t)
     have, groups = {key(r) for r in rows(folder, "exact")}, {}
     for x in tasks:
         if key(x) not in have:
@@ -262,14 +349,14 @@ def exact(tasks, folder, h, t, workers, minutes):
             out = folder / f"work-{os.getpid()}-{number}"
             shutil.rmtree(out, ignore_errors=True)
             out.mkdir(parents=True)
-            job = {"name": "mixes", "map": b[0]["map"], "switches": f"-Waves=Normal -Difficulty={b[0]['difficulty']}", "last_wave": 0, "garage": 0, "fast": True, "steps": 2, "style": "mixed", "player": {"skill": 0.6}, "first": [], "then": [],
+            job = {"name": "mixes", "map": b[0]["map"], "switches": f"-Waves=Normal -Difficulty={b[0]['difficulty']}", "last_wave": 0, "garage": garage, "fast": True, "steps": 2, "style": "mixed", "player": {"skill": 0.6}, "first": [], "then": [],
                    "state": {"difficulty": b[0]["difficulty"], "driver": "NanaNitro", "acting": "NanaNitro", "car": "Buggy", "wave": 0, "mode": "Normal"}, "each": {str(x["seed"]): orders(x["mix"], x["seed"]) for x in b}, "seeds": [x["seed"] for x in b], "workers": 1, "files": files}
             (out / "job.json").write_text(json.dumps(job), encoding="utf-8")
             subprocess.run([str(h.BUILD / "play"), "job", str(h.REPO), str(h.maps()), str(out / "job.json"), str(out)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             for x in b:
                 f = out / f"{x['seed']}.json"
                 r = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"result": "missing"}
-                row = {**{k: x[k] for k in TASK}, **(short(r) if "car_damage" in r else {"result": r.get("result"), "won": False, "broken": True, "notes": r.get("notes")})}
+                row = {**{k: x[k] for k in TASK}, **(short(r, prices) if "car_damage" in r else {"result": r.get("result"), "won": False, "broken": True, "notes": r.get("notes")})}
                 with lock, (folder / "exact.jsonl").open("a", encoding="utf-8") as to:
                     to.write(json.dumps(row, separators=(",", ":")) + "\n")
             shutil.rmtree(out, ignore_errors=True)
@@ -287,14 +374,14 @@ def main(o, h):
     folder.mkdir(parents=True, exist_ok=True)
     t = scenario.Tables(folder=o.data)
     part = tuple(int(x) for x in o.part.split("/"))
-    if o.check or o.again:
+    if o.check or o.again or o.every:
         if not (h.BUILD / "play").exists():
             h.build(True)
         done = rows(folder)
-        if not done:
+        if not done and not o.every and not o.only:
             raise scenario.Wrong(f"there are no rounds called {o.name} yet")
-        tasks = mixes_report.sample(done, o.check) if o.check else mixes_report.extremes(done, o.again)
-        exact(tasks, folder, h, t, o.workers, o.minutes)
+        tasks = every(t, o.every) if o.every else list(itertools.islice(line_up(Things(t), o.only.split(","), o.level), o.check)) if o.check and o.only else mixes_report.sample(done, o.check) if o.check else mixes_report.extremes(done, o.again)
+        exact(tasks, folder, h, t, o.workers, o.minutes, o.garage)
     elif not o.report:
-        rough(line_up(Things(t)), folder, h, t, o.workers, o.minutes, o.rounds, part)
+        rough(line_up(Things(t, UNKNOWN), o.only and o.only.split(","), o.level), folder, h, t, o.workers, o.minutes, o.rounds, part)
     mixes_report.show(folder, rows(folder), rows(folder, "exact"))

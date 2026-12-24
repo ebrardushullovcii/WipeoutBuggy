@@ -6,6 +6,8 @@
 #include "Endless.h"
 #include "EngineUtils.h"
 #include "HAL/CriticalSection.h"
+#include "Handbag.h"
+#include "PhonyAct.h"
 #include "KickerAct.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
@@ -114,6 +116,7 @@ void ATowerTest::Tick(float Dt)
 	else if (Part == TEXT("film")) Film(Dt);
 	else if (Part == TEXT("tank")) AtTank(Dt);
 	else if (Part == TEXT("smash")) Smash(Dt);
+	else if (Part == TEXT("throws")) Throws(Dt);
 	else if (Part == TEXT("merged")) Merged(Dt);
 	else { if (Part == TEXT("sites")) Sites(); NextPart(); }
 }
@@ -158,7 +161,7 @@ void ATowerTest::NextPart()
 		StartMerged();
 		return;
 	}
-	Type = Part == TEXT("tank") ? FName("WaterCannon") : Part == TEXT("smash") ? FName("Freezer") : Wanted;
+	Type = Part == TEXT("tank") ? FName("WaterCannon") : Part == TEXT("smash") ? FName("Freezer") : Part == TEXT("throws") ? FName("Decoy") : Wanted;
 	// A square where it fits, with room on both sides
 	Site = INDEX_NONE;
 	float Best = -1.f;
@@ -184,6 +187,7 @@ void ATowerTest::NextPart()
 		StartCase();
 	}
 	if (Part == TEXT("tiers")) { Mixes.Reset(); for (int32 i = 0; i <= 6; ++i) Mixes.Add({ i, 0 }); for (int32 i = 1; i <= 6; ++i) Mixes.Add({ 0, i }); Mixes.Append({ { 6, 2 }, { 2, 6 } }); }
+	if (Part == TEXT("throws")) { Mixes.Reset(); for (const FString& M : Split(TEXT("Mixes="), TEXT("00+40+62"))) Mixes.Add({ FCString::Atoi(*M.Left(1)), FCString::Atoi(*M.Mid(1)) }); }
 	if (Part == TEXT("film")) { Mixes.Reset(); for (const FString& M : Split(TEXT("Mixes="), TEXT("00+32+62"))) Mixes.Add({ FCString::Atoi(*M.Left(1)), FCString::Atoi(*M.Mid(1)) }); }
 }
 
@@ -325,6 +329,55 @@ void ATowerTest::Tiers(float Dt)
 	static const float When[] = { 1.6f, 3.4f, 4.6f };
 	Look(Step == 0 ? 28.f : Step == 1 ? -38.f : 152.f, 2700.f * Tall, 1250.f, 950.f * Tall);
 	if (Step < 3 && Clock > When[Step]) { Shot(FString::Printf(TEXT("%s_%d%d_%c"), *Type.ToString(), Mixes[At].X, Mixes[At].Y, TCHAR('a' + Step))); ++Step; }
+}
+
+void ATowerTest::Throws(float Dt)
+{
+	if (Player() && Player()->Screens()) Player()->Screens()->SetVisibility(EVisibility::Hidden);
+	const auto Name = [this](const TCHAR* What) { return FString::Printf(TEXT("%s_%d%d_%02d"), What, Mixes[At].X, Mixes[At].Y, Shots++); };
+	float Age = 0.f; FVector Where = FVector::ZeroVector; int32 Id = 0;
+	const bool bLies = Tower && FHandbags::GroundBagOf(*Round, Tower, Age, Where, Id);
+	const auto Count = [this, bLies](const TCHAR* When)
+	{
+		int32 Lured = 0, There = 0, Close = 0, All = 0;
+		for (const FSurfer& S : Round->Crowd()->Surfers) { if (S.bDead) continue; ++All; Lured += S.Lure != 0; There += S.Lure && S.bLureThere; Close += FVector::Dist2D(S.Pos, Bag) < 600.; }
+		UE_LOG(LogTemp, Display, TEXT("THROWS %d%d %s: %d surfers, %d on their way or there, %d tugging, %d within 6 m"), Mixes[At].X, Mixes[At].Y, When, All, Lured, There, Close);
+		// Whoever still makes the move without a bag, and what they're busy with instead
+		if (!bLies) for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead && S.Clip == ESurferClip::Tug)
+			UE_LOG(LogTemp, Display, TEXT("THROWS still tugging: surfer %d, mood %d for %.1f s, lure %d, there %d, stopped for %.1f s, frozen for %.1f s, clip speed %.2f, %.1f m from the bag"),
+				S.Id, (int32)S.Mood, S.MoodTime, S.Lure, S.bLureThere ? 1 : 0, float(S.StopUntil - Round->Crowd()->Clock()), float(S.FrozenUntil - Round->Crowd()->Clock()), S.ClipRate, FVector::Dist2D(S.Pos, Bag) / 100.);
+	};
+	if (At < 0 || Step > 4)
+	{
+		if (++At >= Mixes.Num()) { if (Player()) Player()->Watch.Reset(); NextPart(); return; }
+		Put(Mixes[At].X, Mixes[At].Y); Clock = Next = 0.f; Step = Shots = 0;
+		if (Tower) Car->PlaceAt(Tower->GetActorLocation() - Tower->GetActorRightVector() * 6000. + FVector(0, 0, 200), Tower->GetActorRightVector());
+		return;
+	}
+	if (Step <= 1)
+	{
+		KeepCrowd(40); Look(62.f, 2000.f, 1300.f, 900.f);
+		if (Step == 0 && Clock > 2.5f) { const FString Why = FPhony::Ask(*Round, "Throw"); UE_LOG(LogTemp, Display, TEXT("THROWS %d%d ask: %s"), Mixes[At].X, Mixes[At].Y, *Why); Step = 1; Clock = Next = 0.f; }
+		if (Step == 1 && Clock >= Next) { Next = Clock + .1f; Shot(Name(TEXT("throw"))); }
+		if (Step == 1 && bLies) { Bag = Where; Count(TEXT("landed")); Step = 2; Clock = Next = 0.f; }
+		else if (Step == 1 && Clock > 9.f) { UE_LOG(LogTemp, Display, TEXT("THROWS %d%d: no bag landed"), Mixes[At].X, Mixes[At].Y); Step = 3; Clock = Next = 0.f; }
+		return;
+	}
+	if (Step == 2 || Step == 3)
+	{
+		// Close to the bag, from the side of the tower.
+		if (bLies) Bag = Where;
+		const FVector Out = (Tower->GetActorLocation() - Bag).GetSafeNormal2D(), Eye = Bag + (Out * .75 + FVector(-Out.Y, Out.X, 0) * .65) * 1500. + FVector(0, 0, 620);
+		if (Player()) Player()->Watch = FTransform((Bag + FVector(0, 0, 130) - Eye).Rotation(), Eye);
+		if (Clock >= Next) { Next = Clock + 1.f; Count(Step == 2 ? *FString::Printf(TEXT("after %.0f s"), Age) : TEXT("bag gone")); Shot(Name(Step == 2 ? TEXT("tug") : TEXT("gone"))); }
+		if (Step == 2 && !bLies) { Step = 3; Clock = Next = 0.f; }
+		if (Step == 3 && Clock > 4.f) { const FString Why = FPhony::Ask(*Round, "Topple"); UE_LOG(LogTemp, Display, TEXT("THROWS %d%d topple: %s"), Mixes[At].X, Mixes[At].Y, *Why); Step = 4; Clock = Next = 0.f; }
+		return;
+	}
+	// Seen along the road, so it shows which way he falls.
+	KeepCrowd(40); Look(82.f, 3000.f, 1200.f, 800.f);
+	if (Clock >= Next) { Next = Clock + .3f; Shot(Name(TEXT("topple"))); }
+	if (Clock > 3.6f) Step = 5;
 }
 
 void ATowerTest::Film(float Dt)
@@ -550,7 +603,7 @@ void ATowerTest::Merged(float Dt)
 		// Park behind the tower: out of front shots, close enough for Near() visual details.
 		const FVector CarPos = Tower->GetActorLocation() - Tower->GetActorRightVector() * 3200. + FVector(0, 0, 200);
 		Car->PlaceAt(CarPos, -Tower->GetActorRightVector());
-		Car->AutoInput = FBuggyInput(); Car->AutoInput.Brake = 1.f;
+		Car->AutoInput = FBuggyInput(); Car->AutoInput.bDrift = true; // the handbrake
 		Merge.Phase = 2; Merge.PhaseTime = 0.f; Merge.ShotIdx = 0; Merge.ShotTimer = 0.f;
 		return;
 	}
@@ -634,7 +687,7 @@ void ATowerTest::Merged(float Dt)
 
 	if (Merge.Phase == 4)
 	{
-		Round->Crowd()->Clear();
+		// The crowd is still there, so whoever rides or is stuck has to get free now.
 		FMergedAct* Act = Tower && Tower->Character() ? static_cast<FMergedAct*>(Tower->Character()) : nullptr;
 		ATowerActor* HalfA = Act ? Act->Part(0) : nullptr;
 		ATowerActor* HalfB = Act ? Act->Part(1) : nullptr;
@@ -652,6 +705,24 @@ void ATowerTest::Merged(float Dt)
 		}
 		else Merge.SplitNote = TEXT("nothing to split");
 		Tower = nullptr;
+		Merge.Phase = 7; Merge.PhaseTime = 0.f; Merge.PauseFrames = 0;
+		return;
+	}
+
+	if (Merge.Phase == 7)
+	{
+		// What's left after the split: a picture from the same place, and whether anybody is still held.
+		if (Merge.PhaseTime < 1.5f || FScreenshotRequest::IsScreenshotRequested()) return;
+		if (++Merge.PauseFrames == 1)
+		{
+			int32 Held = 0;
+			for (const FSurfer& Surf : Round->Crowd()->Surfers) if (!Surf.bDead && Surf.Mood == ESurferMood::Held) ++Held;
+			Merge.SplitNote += FString::Printf(TEXT(", %d still held after 1.5 s"), Held);
+			Shot(FString::Printf(TEXT("%s_after_split"), *Merge.Current.ToString()));
+			return;
+		}
+		if (Merge.PauseFrames < 4) return;
+		Round->Crowd()->Clear();
 		Merge.Phase = 5; Merge.PauseFrames = 0;
 		return;
 	}

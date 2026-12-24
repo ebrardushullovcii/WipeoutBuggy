@@ -585,7 +585,7 @@ void FMergedAct::ThrowBack(FSurfer& S, float Metres)
 	float Back;
 	const FVector Speed = BackSpeed(S, Metres, Back);
 	C->SetBack(S, Back);
-	if (S.Mood == ESurferMood::Held) C->LetGo(S, Speed); else C->KnockDown(S, Speed);
+	if (S.Mood == ESurferMood::Held) C->LetGo(S, Speed, FlyClip(S)); else C->KnockDown(S, Speed);
 	S.HeldBy = Either().Tower; S.HeldUntil = C->Clock() + 3.0;
 }
 
@@ -645,10 +645,10 @@ void FMergedAct::RideEnds(FSurfer& S, const FVector& Speed)
 	Harm(S);
 	if (S.bDead) return;
 	S.Kick = FVector::ZeroVector;
-	if (Merge.PushBack > 0.f) ThrowBack(S, Merge.PushBack); else C->LetGo(S, Speed);
+	if (Merge.PushBack > 0.f) ThrowBack(S, Merge.PushBack); else C->LetGo(S, Speed, FlyClip(S));
 }
 
-void FMergedAct::Lure(const FVector& To, float Seconds, float Ring, TFunction<float(const FSurfer&)> Own, ESurferClip OwnClip)
+void FMergedAct::Lure(const FVector& To, float Seconds, float Ring, TFunction<float(const FSurfer&)> Own, ESurferClip OwnClip, ESurferClip There, ESurferClip Go, float GoStride)
 {
 	if (Attraction) C->StopAttracting(Attraction);
 	FAttraction Pretty;
@@ -657,9 +657,34 @@ void FMergedAct::Lure(const FVector& To, float Seconds, float Ring, TFunction<fl
 	// In the short time before the hit they come about as much closer as the 12 m of the simulator.
 	Pretty.Speed = 1.8f; Pretty.Stay = Seconds; Pretty.Walk = Seconds; Pretty.Rest = 1.f; Pretty.Seconds = Seconds + 0.5f;
 	Pretty.Own = MoveTemp(Own); Pretty.OwnClip = OwnClip;
+	if (FMerged::bOwnMoves) { Pretty.Clip = There; Pretty.GoClip = Go; Pretty.GoStride = GoStride; }
 	if (const ATowerActor* Tower = Halves[1].Get()) Pretty.Tower = Tower->Index;
 	Attraction = C->Attract(MoveTemp(Pretty));
 }
+
+void FMergedAct::Enchant(const TArray<FSurfer*>& Them, const FVector& By, float Seconds, ESurferClip Clip)
+{
+	if (Attraction) C->StopAttracting(Attraction);
+	FAttraction Pretty;
+	Pretty.Kind = Merge.Name; Pretty.At = By; Pretty.bPulls = false; Pretty.Holds = Them.Num();
+	Pretty.Stay = Seconds; Pretty.Walk = Seconds; Pretty.Rest = 1.f; Pretty.Seconds = Seconds + 0.5f;
+	// Wherever they are is close enough.
+	const FVector2f Here(By.X, By.Y);
+	Pretty.Own = [Here](const FSurfer& S) { return FVector2f::Distance(S.Flat(), Here) + 0.5f; };
+	Pretty.OwnClip = Clip;
+	if (const ATowerActor* Tower = Halves[1].Get()) Pretty.Tower = Tower->Index;
+	Attraction = C->Attract(MoveTemp(Pretty));
+	for (FSurfer* S : Them)
+	{
+		// Whoever is busy with one of its own two towers turns around.
+		const FAttraction* Busy = C->Attraction(S->Lure);
+		const ATowerActor* With = Busy ? R.Tower(Busy->Tower) : nullptr;
+		if (With && HasPart(*With)) { S->Lure = 0; S->bLureThere = false; }
+		C->Lure(*S, Attraction);
+	}
+}
+
+void FMergedAct::LureDoes(ESurferClip OwnClip) { if (FAttraction* Pretty = C->Attraction(Attraction)) Pretty->OwnClip = OwnClip; }
 
 // ---------------------------------------------------------------- looks
 

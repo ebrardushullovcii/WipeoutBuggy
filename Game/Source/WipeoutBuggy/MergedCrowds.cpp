@@ -174,7 +174,7 @@ protected:
 	/** No globe is big enough for them, but a small one gets stuck on them. */
 	virtual ESurferClip BossClip() const override { return ESurferClip::Souvenir; }
 	/** Of the big ones only those who fit in there with nine others: the tower breaker and the small surfer. */
-	virtual bool CanRide(const FSurfer& S) const override { return Own(S, ESurferClip::Shaken) ? !S.Info->bFlies && C->AtTowers(S).Globe < 1.5f : FMergedAct::CanRide(S); }
+	virtual bool CanRide(const FSurfer& S) const override { return Own(S, ESurferClip::Shaken) && !Usual(S) ? !S.Info->bFlies && C->AtTowers(S).Globe < 1.5f : FMergedAct::CanRide(S); }
 	virtual ESurferClip RideClip(const FSurfer& S) const override { return Own(S, ESurferClip::Shaken) ? ESurferClip::Shaken : FMergedAct::RideClip(S); }
 
 	virtual void Blow(const TArray<FSurfer*>& Them) override
@@ -189,7 +189,7 @@ protected:
 	{
 		// The other half of the time: Hit() stops them and hurts them when the globe has been there for a while.
 		const bool bOwn = Own(S, ESurferClip::Trapped);
-		if (bArt && !S.Info->bBoss && Globes.Num() < 60) Globes.Add({ S.Id, S.Pos, C->Clock(), bOwn ? S.Size * C->AtTowers(S).Globe * FMerged::Globe / 100.f : S.Size, bOwn });
+		if (bArt && !S.Info->bBoss && Globes.Num() < 60) Globes.Add({ S.Id, S.Pos, C->Clock(), bOwn ? S.Size * C->AtTowers(S).Globe * FMerged::Globe / 100.f : S.Size, bOwn && !Usual(S) });
 		FMergedAct::Strike(S);
 		if (bOwn && S.Info->bFlies && S.StopClip == ESurferClip::Trapped) Place(S, S.Flat(), S.Yaw); // the globe stands on the ground
 	}
@@ -265,7 +265,7 @@ public:
 protected:
 	FVector Tank() const { return T.GetActorLocation() + T.GetActorForwardVector() * Merge.Place[1]; }
 
-	virtual void Started(const TArray<FSurfer*>& Them) override { Lure(Tank() + T.GetActorRightVector() * 300., Merge.HitSecond, 7.f); }
+	virtual void Started(const TArray<FSurfer*>& Them) override { Lure(Tank() + T.GetActorRightVector() * 300., Merge.HitSecond, 7.f, {}, ESurferClip::Cheer, ESurferClip::BallThrow); }
 
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
@@ -280,11 +280,47 @@ protected:
 	virtual void Strike(FSurfer& S) override
 	{
 		if (!S.Info->bFlies && Puddles.Num() < 20 && Near(S.Pos)) Puddles.Add({ FTransform(FQuat(FVector::UpVector, S.Id * 1.7f), S.Pos, FVector(0.5f, 0.5f, 1.f)), C->Clock() });
+		// Somebody who sits there already stays where he is.
+		if (S.StopClip == ESurferClip::Dunked && C->Clock() < S.StopUntil)
+		{
+			FMergedAct::Strike(S);
+			if (!S.bDead) S.StopClip = ESurferClip::Dunked;
+			return;
+		}
+		const bool bOwn = Own(S, ESurferClip::Dunked) && Stands(S) && HoldFor() > Lands + Rises;
 		FMergedAct::Strike(S);
 		if (S.bDead || !Light(S)) return;
 		// The wave lifts him and puts him down on his backside, a bit farther out.
 		const FVector Out = (S.Pos - Tank()).GetSafeNormal2D();
-		C->KnockDown(S, Out * 230. + FVector(0, 0, 420));
+		if (!bOwn || C->Stiff(S)) { C->KnockDown(S, Out * 230. + FVector(0, 0, 420)); return; }
+		S.StopClip = ESurferClip::Dunked; S.Yaw = YawOf(FVector2f(-Out.X, -Out.Y));
+		Dunked.Add({ S.Id, S.Flat(), FVector2f(Out.X, Out.Y) * Farther * S.Size, C->Clock() });
+	}
+
+	virtual void Always(float Dt) override
+	{
+		const double Now = C->Clock();
+		for (FDunk& One : Dunked)
+		{
+			FSurfer* S = Someone(One.Id);
+			if (!S || Now >= S->StopUntil || !Stands(*S) || S->StopClip != ESurferClip::Dunked) { One.Id = INDEX_NONE; continue; }
+			const float Age = Now - One.Began;
+			if (!One.bDown)
+			{
+				const FVector2f At = One.From + One.Way * FMath::SmoothStep(0.f, Lands, Age);
+				const float Floor = C->Ground(At, S->Pos.Z);
+				if (S->Pos.Z - Floor > 130.f) { One.Id = INDEX_NONE; C->KnockDown(*S, FVector(One.Way.X, One.Way.Y, 60.f)); continue; } // over an edge
+				S->Pos = FVector(At.X, At.Y, Floor + S->Lift);
+				if (Age >= Lands)
+				{
+					One.bDown = true;
+					if (Near(S->Pos)) R.Noise("Slide", S->Pos);
+					if (S->Mood == ESurferMood::Walk) C->WalkOn(*S, 40.f); // off its way now, so it walks back later instead of jumping there
+				}
+			}
+			if (Now >= S->StopUntil - Rises) S->StopClip = ESurferClip::GetUp;
+		}
+		Dunked.RemoveAll([](const FDunk& One) { return One.Id == INDEX_NONE; });
 	}
 
 	virtual void Show(float Dt) override
@@ -304,6 +340,10 @@ protected:
 	virtual void Stopped() override { WaveFor = 0.f; Puddles.Reset(); }
 
 private:
+	/** In Dunked: seconds until he sits, and how far back that is in cm, the same as BACK in Tools/bake_reactions.py. Then how long he takes to get up. */
+	static constexpr float Lands = 20.f / 30.f, Farther = 130.f, Rises = 0.55f;
+	struct FDunk { int32 Id; FVector2f From, Way; double Began; bool bDown = false; };
+	TArray<FDunk> Dunked;
 	struct FPuddle { FTransform Where; double Began; };
 	TArray<FPuddle> Puddles;
 	double WaveBegan = -100;
@@ -323,7 +363,11 @@ protected:
 	{
 		int32 N = 0;
 		for (const FSurfer* S : Them) if (N < 3 && Near(S->Pos)) { ++N; Say(TEXT("Caught"), S->Pos); }
+		// They stop, look up, and up, and then they dance like him, until his hand comes.
+		Enchant(Them.FilterByPredicate([this](const FSurfer* S) { return Own(*S, ESurferClip::Copycat) && Stands(*S) && !S->Info->bFlies; }), T.GetActorLocation(), Merge.HitSecond + Wipe, ESurferClip::LookUp);
 	}
+
+	virtual void Step(float Was, float Is, float Dt) override { if (Passed(Looks, Was, Is)) LureDoes(ESurferClip::Copycat); }
 
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
@@ -345,6 +389,8 @@ protected:
 private:
 	/** Seconds from the first to the last one he hits. */
 	static constexpr float Wipe = 0.2f;
+	/** How long LookUp takes. */
+	static constexpr float Looks = 20.f / 30.f;
 };
 
 // ---------------------------------------------------------------- Flume of Doom
@@ -358,6 +404,9 @@ public:
 protected:
 	/** In front of his mouth, where the tongue ends. */
 	FVector Tongue() const { return T.GetActorTransform().TransformPositionNoScale(FVector(Merge.Place[0], 900, 0)); }
+
+	virtual ESurferClip RideClip(const FSurfer& S) const override { return Own(S, ESurferClip::FlumeRide) ? ESurferClip::FlumeRide : FMergedAct::RideClip(S); }
+	virtual ESurferClip FlyClip(const FSurfer& S) const override { return Own(S, ESurferClip::FlumeOut) ? ESurferClip::FlumeOut : FMergedAct::FlyClip(S); }
 
 	virtual void Started(const TArray<FSurfer*>& Them) override { Lure(Tongue(), Merge.HitSecond, 5.f); }
 
@@ -378,7 +427,9 @@ protected:
 	virtual void RideEnds(FSurfer& S, const FVector& Speed) override
 	{
 		R.Fx()->Splash(S.Pos + FVector(0, 0, 80), 1.1f);
+		if (Own(S, ESurferClip::FlumeOut)) S.EndClip = ESurferClip::FlumeOut; // the same when this beats him
 		FMergedAct::RideEnds(S, Speed);
+		if (!S.bDead) S.EndClip = ESurferClip::Num;
 	}
 
 private:
@@ -413,7 +464,8 @@ protected:
 	{
 		if (Is < Merge.HitSecond || Is > Merge.HitSecond + 0.12f || FMerged::bCalm) return;
 		const FVector Eye = Where("glare_eye");
-		R.Fx()->Beam(Eye, OnGround(R.Map().Roads[Road].At(RoadAt), T.GetActorLocation().Z + 200.f), 700.f, Paper, 3.f);
+		// Light you can see through. As a solid beam, the flash was a white plank in front of both of them.
+		R.Fx()->LightBeam(Eye, OnGround(R.Map().Roads[Road].At(RoadAt), T.GetActorLocation().Z + 200.f), 700.f, Paper, 1.6f, 0.4f * (1.f - (Is - Merge.HitSecond) / 0.12f));
 	}
 
 	virtual void Strike(FSurfer& S) override
@@ -456,7 +508,8 @@ public:
 protected:
 	virtual void Started(const TArray<FSurfer*>& Them) override
 	{
-		Lure(T.GetActorLocation() + T.GetActorRightVector() * 400., Merge.HitSecond, 5.f);
+		// Arms out, chin up, and close to the lamp they believe they have wings.
+		Lure(T.GetActorLocation() + T.GetActorRightVector() * 400., Merge.HitSecond, 5.f, {}, ESurferClip::Cheer, ESurferClip::LightFly, ESurferClip::LightWalk, 175.f);
 		int32 N = 0;
 		for (const FSurfer* S : Them) if (N < 3 && Near(S->Pos)) { ++N; Say(TEXT("Caught"), S->Pos); }
 		Bolts = 0;
@@ -465,7 +518,9 @@ protected:
 	virtual void Strike(FSurfer& S) override
 	{
 		if (Bolts < (FMerged::bCalm ? 4 : FMerged::Show) && Near(S.Pos, 9000.f)) { ++Bolts; T.Zap(Where("heart"), S.Pos + FVector(0, 0, 70), 36.f, Violet, 0.3f); Say(TEXT("Zap"), S.Pos); }
+		if (Own(S, ESurferClip::LightZap)) S.EndClip = ESurferClip::LightZap; // whoever this beats
 		Hit(S);
+		if (!S.bDead) S.EndClip = ESurferClip::Num;
 	}
 
 	virtual void Step(float Was, float Is, float Dt) override
@@ -502,12 +557,12 @@ protected:
 
 	virtual void Started(const TArray<FSurfer*>& Them) override
 	{
-		// The big ones know exactly how far their tongue reaches.
+		// Everybody knows exactly how far the own tongue reaches.
 		ACrowd* Crowd = C;
 		Lure(Phony(), Merge.HitSecond, 5.4f, [Crowd](const FSurfer& S) { return FMerged::bOwnMoves && Crowd->Has(S, ESurferClip::Lick) && !Crowd->InAir(S) ? Crowd->AtTowers(S).Phony * 100.f * S.Size : -1.f; }, ESurferClip::Lick);
 	}
 
-	/** The ice cream that this one's tongue reaches with the fewest steps, and where he has to stand for it. False when there is none close enough. */
+	/** The ice cream that this one's tongue reaches with the fewest steps, and where he has to stand for it, next to the others. False when there is none close enough. */
 	bool Reaches(const FSurfer& S, FVector& Ice, FVector2f& Stand) const
 	{
 		float Least = 350.f;
@@ -518,7 +573,18 @@ protected:
 			if (Steps >= Least) return;
 			FVector Out = (S.Pos - That).GetSafeNormal2D();
 			if (Out.IsNearlyZero()) Out = -FRotator(0, S.Yaw, 0).Vector();
-			Least = Steps; bAny = true; Ice = That; Stand = FVector2f(That.X + Out.X * Far, That.Y + Out.Y * Far);
+			if (!Usual(S)) { Least = Steps; bAny = true; Ice = That; Stand = FVector2f(That.X + Out.X * Far, That.Y + Out.Y * Far); return; }
+			// The closest place around it that is still free.
+			const float First = FMath::Atan2(Out.Y, Out.X), Turn = Shoulders * S.Size / FMath::Max(Far, 1.f);
+			for (int32 i = 0; i < 9; ++i)
+			{
+				const float Angle = First + Turn * (i % 2 ? (i + 1) / 2 : -i / 2);
+				const FVector2f There(That.X + FMath::Cos(Angle) * Far, That.Y + FMath::Sin(Angle) * Far);
+				const float Walk = FVector2f::Distance(S.Flat(), There);
+				if (Walk >= Least || Taken.ContainsByPredicate([&](const FVector2f& X) { return FVector2f::DistSquared(X, There) < FMath::Square(Shoulders * 0.9f); })) continue;
+				Least = Walk; bAny = true; Ice = That; Stand = There;
+				break;
+			}
 		};
 		const ACrowd::FAtTowers& His = C->AtTowers(S);
 		Try(Phony(), His.Phony * 100.f * S.Size);
@@ -528,16 +594,23 @@ protected:
 
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
+		Taken.Reset();
 		// Whoever is too far away from the big one gets a small one, five to a cone.
 		// The big ones come first, each with one at the length of his own tongue. But they leave half of the cones for the others.
 		if (bArt) for (const FSurfer* S : Them)
 		{
 			FVector Ice; FVector2f Stand;
-			if (Cones.Num() >= (FMerged::Show + 1) / 2 || !Own(*S, ESurferClip::LickStuck) || !Stands(*S) || Reaches(*S, Ice, Stand)) continue;
+			if (Cones.Num() >= (FMerged::Show + 1) / 2 || !Own(*S, ESurferClip::LickStuck) || Usual(*S) || !Stands(*S) || Reaches(*S, Ice, Stand)) continue;
 			const FVector Middle = S->Pos + FRotator(0, S->Yaw, 0).Vector() * (C->AtTowers(*S).Cone * 100.f * S->Size);
 			Cones.Add({ OnGround(FVector2f(Middle.X, Middle.Y), S->Pos.Z + 100.f), S->Yaw + 180.f, C->Clock() });
 		}
-		TArray<FSurfer*> Far = Them.FilterByPredicate([this](const FSurfer* S) { return Light(*S) && !S->Info->bFlies && !Own(*S, ESurferClip::LickStuck) && FVector::Dist2D(S->Pos, Phony()) > 1200.; });
+		// Surfers with a tongue have to come closer to the big one than those who only stand there.
+		TArray<FSurfer*> Far = Them.FilterByPredicate([this](const FSurfer* S)
+		{
+			if (!Light(*S) || S->Info->bFlies) return false;
+			const bool bOwn = Own(*S, ESurferClip::LickStuck);
+			return (Usual(*S) || !bOwn) && FVector::Dist2D(S->Pos, Phony()) > (bOwn ? C->AtTowers(*S).Phony * 100.f * S->Size + 350.f : 1200.f);
+		});
 		while (bArt && Far.Num() && Cones.Num() < FMerged::Show)
 		{
 			const FSurfer* First = Far.Pop();
@@ -555,7 +628,7 @@ protected:
 		FVector Ice; FVector2f Stand;
 		if (bArt && HoldFor() > 0.f && Own(S, ESurferClip::LickStuck) && Stands(S) && Reaches(S, Ice, Stand))
 		{
-			Lickers.Add(S.Id);
+			Lickers.Add(S.Id); Taken.Add(Stand);
 			FMergedAct::Strike(S);
 			Place(S, Stand, FMath::RadiansToDegrees(FMath::Atan2(Ice.Y - Stand.Y, Ice.X - Stand.X)));
 			return;
@@ -610,15 +683,18 @@ protected:
 	}
 
 private:
-	/** How far a surfer stands from the middle of a small cone, in cm. */
+	/** How far a surfer stands from the middle of a small cone, in cm. The same as his cone in crowd.json. */
 	static constexpr float Tongue = 193.f;
 	/** How long LickFree takes. */
 	static constexpr float ComesOff = 25.f / 30.f;
 	static bool Licks(ESurferClip Clip) { return Clip >= ESurferClip::Lick && Clip <= ESurferClip::LickFree; }
-	/** As bake_merged.py calls them, for example LickStuck_CarHunter. */
-	static FName TongueClip(const FSurfer& S, ESurferClip Clip) { return FName(*FString::Printf(TEXT("%s_%s"), Clip == ESurferClip::Lick ? TEXT("Lick") : Clip == ESurferClip::LickStuck ? TEXT("LickStuck") : TEXT("LickFree"), *S.Info->Name.ToString())); }
+	/** As bake_merged.py calls them, for example LickStuck_CarHunter. Everybody with a surfer's body has a surfer's tongue. */
+	FName TongueClip(const FSurfer& S, ESurferClip Clip) const { return FName(*FString::Printf(TEXT("%s_%s"), Clip == ESurferClip::Lick ? TEXT("Lick") : Clip == ESurferClip::LickStuck ? TEXT("LickStuck") : TEXT("LickFree"), Usual(S) ? TEXT("Surfer") : *S.Info->Name.ToString())); }
 	/** Whoever hangs there by the tongue. */
 	TSet<int32> Lickers;
+	/** Where they stand, and how much room each of them needs in cm. */
+	TArray<FVector2f> Taken;
+	static constexpr float Shoulders = 85.f;
 	struct FCone { FVector Where; float Yaw; double Began; bool bFree = false; };
 	TArray<FCone> Cones;
 };

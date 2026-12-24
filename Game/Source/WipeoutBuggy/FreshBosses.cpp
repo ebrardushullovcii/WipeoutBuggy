@@ -148,6 +148,54 @@ void FFreshBosses::Do(FSurfer& S, FMind& M, FName Move)
 	if (M.Asked == Move) M.Asked = NAME_None;
 	S.Boss.Act = Busy;
 	S.bSwinging = false;
+	// What you hear on the first frame of a move. Most of these are warnings: the hit has its own sound, because a tower can stop him in between.
+	static const TMap<FName, FName> Begins = {
+		{ "Butter", "ThermidorPours" }, { "Tip_Up", "ThermidorUp" },
+		{ "Lay", "BrendaSits" }, { "Peck", "BrendaAims" }, { "Stare_In", "BrendaStare" }, { "Stare_Out", "BrendaWakes" },
+		{ "Timber", "BaggageLeans" }, { "Timber_Up", "BaggageUp" }, { "Laundry", "BaggageSpins" }, { "Bite", "BaggageGrowl" },
+		{ "Door_Shut", "KlausDoorShut" }, { "Backfire", "KlausBackfire" }, { "Boot", "KlausLiftsBoot" }, { "Midnight", "KlausBreath" },
+		{ "Inhale", "GoudaInhale" }, { "Burp", "GoudaFull" }, { "Belly_In", "GoudaSits" } };
+	if (const FName* Begin = Begins.Find(Move)) Round->Noise(*Begin, S.Pos);
+}
+
+void FFreshBosses::Sound(FSurfer& S, FMind& M)
+{
+	// The swing at the tank or at a tower. The sounds have the hit where the clip has it.
+	if (S.bSwinging && !M.bSwung)
+	{
+		const FName Swings[] = { "ThermidorAttack", "BrendaAttack", "BaggageAttack", "KlausAttack", "GoudaAttack" };
+		const int32 Who = M.Who == EFreshBoss::Lobster ? 0 : M.Who == EFreshBoss::Hen ? 1 : M.Who == EFreshBoss::Baggage ? 2 : M.Who == EFreshBoss::Clock ? 3 : 4;
+		Round->Noise(Who != 2 || M.Stage == 0 ? Swings[Who] : M.Stage == 1 ? FName("BaggageAttackMiddle") : FName("BaggageAttackSmall"), S.Pos);
+	}
+	M.bSwung = S.bSwinging;
+
+	// On his way: steps in time with the clip, and what rolls or runs.
+	if (M.Does.IsNone() && M.Clip.IsNone() && !S.bSwinging && S.Mood == ESurferMood::Walk && S.Clip == ESurferClip::Run && S.ClipRate > 0.f)
+	{
+		float Each = 0.f; // seconds of the clip from one step to the next
+		FName Step, Loop;
+		switch (M.Who)
+		{
+		case EFreshBoss::Lobster: Loop = "thermidor_roll_loop"; break;
+		case EFreshBoss::Hen: Step = "BrendaStep"; Each = 20.f / 30.f; break;
+		case EFreshBoss::Baggage: if (M.Stage == 0) { Step = "BaggageStep"; Each = 24.f / 30.f; } else Loop = M.Stage == 1 ? "baggage_wheels_loop" : "baggage_run_loop"; break;
+		case EFreshBoss::Mouse: Step = "GoudaStep"; Each = 40.f / 30.f; Loop = "gouda_feet_loop"; break;
+		default: break; // Klaus steps with his second hand, see Clock()
+		}
+		if (Each > 0.f) if (const int32 Taken = FMath::FloorToInt(S.ClipTime / Each); Taken != M.Stepped) { M.Stepped = Taken; Round->Noise(Step, S.Pos); }
+		if (!Loop.IsNone()) Crowd->Hum(Loop, S.Pos, 1.f);
+		return;
+	}
+	FName Loop;
+	if (M.Does == "Belly_Loop") Loop = M.Who == EFreshBoss::Lobster ? FName("thermidor_belly_loop") : FName();
+	else if (M.Does == "Stare_Loop") Loop = "brenda_stare_loop";
+	else if (M.Does == "Timber_Loop") Loop = "baggage_down_loop";
+	else if (M.Does == "Hang") Loop = "baggage_hang_loop";
+	else if (M.Does == "Dizzy") Loop = "klaus_dizzy_loop";
+	else if (M.Does == "Stopped") Loop = "klaus_stopped_loop";
+	else if (M.Does == "Float") Loop = "gouda_float_loop";
+	else if (M.Does == "Inhale" && M.Clip == "Inhale_Loop") Loop = "gouda_inhale_loop";
+	if (!Loop.IsNone()) Crowd->Hum(Loop, S.Pos, 1.f);
 }
 
 void FFreshBosses::Over(FSurfer& S, FMind& M)
@@ -346,15 +394,18 @@ bool FFreshBosses::Move(FSurfer& S, float Dt)
 	}
 	for (TPair<FName, float>& R : M.Rest) R.Value -= Dt;
 
+	bool bBusy = false;
 	switch (M.Who)
 	{
-	case EFreshBoss::Lobster: return Lobster(S, M, Dt);
-	case EFreshBoss::Hen: return Hen(S, M, Dt);
-	case EFreshBoss::Baggage: return Baggage(S, M, Dt);
-	case EFreshBoss::Clock: return Clock(S, M, Dt);
-	case EFreshBoss::Mouse: return Mouse(S, M, Dt);
+	case EFreshBoss::Lobster: bBusy = Lobster(S, M, Dt); break;
+	case EFreshBoss::Hen: bBusy = Hen(S, M, Dt); break;
+	case EFreshBoss::Baggage: bBusy = Baggage(S, M, Dt); break;
+	case EFreshBoss::Clock: bBusy = Clock(S, M, Dt); break;
+	case EFreshBoss::Mouse: bBusy = Mouse(S, M, Dt); break;
 	default: return false;
 	}
+	if (!S.bDead) Sound(S, M);
+	return bBusy;
 }
 
 // ---------------------------------------------------------------- once a step
@@ -377,7 +428,7 @@ void FFreshBosses::Advance(float Dt)
 		const ABuggyPawn* C = Car();
 		const bool bBumped = Q.bCase && T > Q.Since + 0.9 && C && CarSpeed() > 3.f && FVector::Dist2D(C->GetActorLocation(), W->GetActorLocation()) < W->Girth() + 330.f;
 		if (!bBumped && T < Q.Until) return false;
-		if (Q.bCase) { Round->Noise("BaggageUnpack", W->GetActorLocation()); Round->Fx()->Burst(W->GetActorLocation() + FVector(0, 0, 350), 14, 520.f, FLinearColor(.4f, .13f, .03f), FLinearColor(1.f, .1f, .3f)); }
+		if (Q.bCase) { Round->Noise("BaggageUnpack", W->GetActorLocation()); Round->Fx()->Burst(W->GetActorLocation() + FVector(0, 0, 350), 14, .9f, FLinearColor(.4f, .13f, .03f), FLinearColor(1.f, .1f, .3f)); }
 		return true;
 	});
 	Puddles.RemoveAll([T](const FPuddle& P) { return T >= P.Until; });
@@ -434,7 +485,7 @@ void FFreshBosses::After(float Dt)
 			for (int32 i = 0; i < 6; ++i)
 			{
 				const FVector2f At = S->Flat() + FVector2f(Dice.FRandRange(350.f, 900.f), 0).GetRotated(Dice.FRandRange(0.f, 360.f));
-				Litter.Add({ "Brenda_Feather", FVector(At.X, At.Y, Crowd->Ground(At, S->Pos.Z + 200.f)), Dice.FRandRange(0.f, 360.f), Now(), Now() + 10., 40.f, FLinearColor(.95f, .88f, .75f) });
+				Litter.Add({ "Brenda_Feather", FVector(At.X, At.Y, Crowd->Ground(At, S->Pos.Z + 200.f)), float(Dice.FRandRange(0.f, 360.f)), Now(), Now() + 10., 40.f, FLinearColor(.95f, .88f, .75f) });
 			}
 		}
 		if (M.Who != EFreshBoss::Mouse || F < 64.f) continue;

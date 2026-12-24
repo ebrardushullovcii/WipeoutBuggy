@@ -162,3 +162,24 @@ float ARaceTrack::ToLip(float S) const
 	for (float L : Lips) if (L > S) return L - S;
 	return 1e6f;
 }
+
+int32 ARaceTrack::Laps() const { return Lap > 0.f ? FMath::Max(FMath::CeilToInt((Length - LapFrom) / Lap), 1) : 1; }
+
+int32 ARaceTrack::LapAt(float S) const { return Lap > 0.f ? FMath::Clamp(FMath::FloorToInt((S - LapFrom) / Lap) + 1, 1, Laps()) : 1; }
+
+float ARaceTrack::SameSpot(float S, float Here) const
+{
+	if (Lap <= 0.f) return S;
+	const FVector Place = At(S);
+	float Best = S;
+	for (int32 k = -Laps(); k <= Laps(); ++k)
+	{
+		// The last lap leaves the loop somewhere, so ask the line itself whether it really comes by here again.
+		const float Other = S + k * Lap;
+		if (Other < 0.f || Other > Length || FMath::Abs(Other - Here) >= FMath::Abs(Best - Here)) continue;
+		if (FVector::DistSquared(At(Other), Place) < FMath::Square(150.0)) Best = Other;
+	}
+	return Best;
+}
+
+bool ARaceTrack::IsFirstCut(int32 Cut) const { return Cut <= 0 || LapAt(Cuts[Cut].Start) != LapAt(Cuts[Cut - 1].Start); }

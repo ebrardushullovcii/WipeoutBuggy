@@ -121,7 +121,12 @@ public:
 	virtual void Draw() override
 	{
 		for (const FSneeze& K : Sneezes)
-			if (K.bOut && K.bSeen) for (const FTransform& P : K.Slices) Put(K.W.bEvolved ? "FrostCloud_Plain" : "FrostCloud", P, "Frost_Blast", K.T - Choo);
+			if (K.bOut && K.bSeen) for (FTransform P : K.Slices)
+			{
+				// As wide and as long as it freezes. At first it's a thin mist close to the ground.
+				P.SetScale3D(P.GetScale3D() * FVector(1.f, 1.f, FMath::Min(FWeaponShow::Part(0.35f), 1.f)));
+				Put(K.W.bEvolved ? "FrostCloud_Plain" : "FrostCloud", P, "Frost_Blast", K.T - Choo, nullptr, FMath::Min(FWeaponShow::Part(0.35f), 1.f));
+			}
 		const float Grown = ClipSeconds("IceBlock", "Ice_Grow"), Whole = FMath::Max(ClipSeconds("IceBlock", "Ice_Shake"), 0.1f);
 		for (FBlock& B : Blocks)
 		{

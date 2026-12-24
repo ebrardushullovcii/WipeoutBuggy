@@ -5,6 +5,7 @@
 #include "Engine/Engine.h"
 #include "EngineUtils.h"
 #include "MapActors.h"
+#include "MapTour.h"
 #include "MenuTest.h"
 #include "Misc/ConfigCacheIni.h"
 #include "RaceTest.h"
@@ -57,6 +58,7 @@ void ADriveGameMode::StartPlay()
 	FString Tests;
 	if (FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Tests)) GetWorld()->SpawnActor<ADriveTest>()->Begin(Tests);
 	if (FParse::Param(FCommandLine::Get(), TEXT("RaceTrip"))) ARaceTest::Trip(GetWorld());
+	FMapTour::Start(GetWorld());
 	if (FParse::Value(FCommandLine::Get(), TEXT("MenuTest="), Tests)) GetWorld()->SpawnActor<AMenuTest>()->Begin(Tests);
 	if (FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Tests)) GetWorld()->SpawnActor<ARoundTest>()->Begin(Tests);
 	if (FParse::Value(FCommandLine::Get(), TEXT("SpeedTest="), Tests)) ASpeedTest::Start(GetWorld(), Tests);

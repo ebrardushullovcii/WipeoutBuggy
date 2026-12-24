@@ -29,6 +29,7 @@ void SMenuScreens::Construct(const FArguments&, ARoundController* InOwner)
 	Owner = InOwner;
 	Profile = UProfile::Get(InOwner);
 	Pick = Me().Loadout();
+	ShownRace = LastRace; LastRace = NAME_None;
 	ShownPoints = Me().Points();
 	Now = Sign::Clock(FSlateApplication::Get().GetCurrentTime());
 	SetCanTick(true);
@@ -129,12 +130,12 @@ void SMenuScreens::Open(EMenu To)
 	bAsking = bCredits = bListening = bDragging = bGoing = false;
 	ListOf = NAME_None; Draft.Reset();
 	Me().Notice = To == EMenu::Title ? Me().Notice : FString();
-	if (To == EMenu::Map) Spots.Focus(FName(*FString::Printf(TEXT("Map%d"), ShownMap)));
+	if (To == EMenu::Map) { Racing = NAME_None; RaceTimes.Reset(); bFollow = true; Spots.Focus(ShownRace.IsNone() ? FName(*FString::Printf(TEXT("Map%d"), ShownMap)) : RaceSpot(ShownRace)); }
 	else if (To == EMenu::Hard) Spots.Focus(Pick.Difficulty == "Easy" ? FName("Hard0") : Pick.Difficulty == "Hard" ? FName("Hard2") : FName("Hard1"));
 	else if (To == EMenu::Ride) { bCarInfo = false; Spots.Focus(FName(*FString::Printf(TEXT("Driver%d"), ShownDriver))); }
 	else if (To == EMenu::Towers) Spots.Focus("Go");
 	else if (To == EMenu::Garage) { const FGarageOffer O = Me().Cheapest(Pick.Car); Spots.Focus(O.Level ? O.Part : FName("Engine")); }
-	else if (To == EMenu::Title) { Pick = Me().Loadout(); ShowMap(Pick.Map); Spots.Focus(FRoundSave::Get().Has(Me()) ? FName("Continue") : FName("Play")); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
+	else if (To == EMenu::Title) { ShownRace = Racing = NAME_None; Pick = Me().Loadout(); ShowMap(Pick.Map); Spots.Focus(FRoundSave::Get().Has(Me()) ? FName("Continue") : FName("Play")); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
 	else if (To == EMenu::Pause) Spots.Focus("Resume");
 	else if (To == EMenu::Result) Spots.Focus("First");
 	if (Was == EMenu::Title && To != EMenu::Title) bSeen = true;
@@ -177,6 +178,10 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 		if (bBack || K == EKeys::Gamepad_Special_Right) { LeaveSettings(); return true; }
 		if (K == EKeys::R || K == EKeys::Gamepad_FaceButton_Left) { Spots.Focus("Reset"); Spots.Act(); return true; }
 		break;
+	case EMenu::Book:
+		if (bLeft || bRight) { TurnBook(bRight ? 1 : -1); return true; }
+		if (bBack || K == EKeys::Gamepad_Special_Right) { LeaveBook(); return true; }
+		break;
 	case EMenu::Pause:
 		if (bBack || K == EKeys::Gamepad_Special_Right) { Resume(); return true; }
 		if ((K == FGameSettings::Get().KeyOf(EAct::Build, false) || K == FGameSettings::Get().KeyOf(EAct::Build, true)) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
@@ -200,6 +205,7 @@ void SMenuScreens::Step(FVector2f D)
 {
 	if (bListening || bGoing) return;
 	if (Page == EMenu::Hard && !bAsking) { if (D.X != 0.f) StepHard(D.X > 0.f ? 1 : -1); return; }
+	if (Page == EMenu::Map && !bAsking && D.X != 0.f && StepColumn(D.X > 0.f ? 1 : -1)) return;
 	if (Page == EMenu::Settings && !bAsking && D.X != 0.f) if (const FSettingRow* R = RowHere()) { Change(*R, D.X > 0 ? 1 : -1); return; }
 	const FName Was = Spots.Current;
 	Spots.Step(D);
@@ -274,7 +280,12 @@ float SMenuScreens::Plank(FPainter& P, FName Id, float X, float Y, float Width, 
 	const FLinearColor C = bBig ? Ink : Cream;
 	const float Fits = FMath::Min(Px, Px * (Width - 56.f) / FMath::Max(Measure(Text, Font(EFont::Sign, Px)).X, 1.f));
 	B.Text(Text, { 28, Under.IsEmpty() ? High * .5f - Fits * .70f : 8.f }, EFont::Sign, Fits, C);
-	if (!Under.IsEmpty()) B.Text(Under, { 28, 84 }, EFont::ExtraBold, 26, C);
+	if (!Under.IsEmpty())
+	{
+		// "Lost Luggage International" is a long name for a plank.
+		const float Small = FMath::Min(26.f, 26.f * (Width - 60.f) / FMath::Max(Measure(Under, Font(EFont::ExtraBold, 26)).X, 1.f));
+		B.Text(Under, { 28, 84 + (26.f - Small) * .6f }, EFont::ExtraBold, Small, C);
+	}
 	if (Key) B.Key(*Key, { Width - 28.f - FPainter::KeyWidth(*Key, P.bPad), High * .5f - 21.f });
 	P.Layer = B.Layer;
 	Add(Id, { X, Y }, Size, MoveTemp(Act), false, bBig ? .5f : .64f); // beside the words of the sign above
@@ -412,6 +423,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Pause: My->Pause(P); break;
 	case EMenu::Result: My->Result(P); break;
 	case EMenu::Meet: My->Meet(P); break;
+	case EMenu::Book: My->Book(P); break;
 	default: break;
 	}
 	My->bUnder = false;
@@ -438,6 +450,13 @@ void SMenuScreens::Frames(const FPainter& P) const { P.Text(FString::FromInt(FMa
 // ---------------------------------------------------------------- title
 
 bool SMenuScreens::IsNew() const { return Me().Rounds() == 0 && Me().Points() == 0; }
+
+/** The map and the difficulty that Play leads to. It's never a race: Play always opens on the last map. */
+FString SMenuScreens::UpNext() const
+{
+	const FDifficultyInfo* D = FGameData::Get().Difficulties.Find(Pick.Difficulty);
+	return D ? MapTitle(Pick.Map) + TEXT(", ") + D->DisplayName : MapTitle(Pick.Map);
+}
 
 void SMenuScreens::Honk()
 {
@@ -508,10 +527,9 @@ void SMenuScreens::Title(FPainter& P)
 		FPainter Q = P.Faded(Rise);
 		const bool bFirst = IsNew();
 		float Y = (bFirst ? 462.f : 452.f) + (1.f - Rise) * 60.f;
-		const FDifficultyInfo* D = FGameData::Get().Difficulties.Find(Me().Loadout().Difficulty);
 		const bool bWaits = FRoundSave::Get().Has(Me());
 		if (bWaits) Y = ContinuePlanks(Q, Y);
-		else Y = Plank(Q, "Play", 58, Y, 386, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst || !D ? FString() : TEXT("Next: Sunbreak Cay, ") + D->DisplayName);
+		else Y = Plank(Q, "Play", 58, Y, 386, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst ? FString() : TEXT("Next: ") + UpNext());
 		if (!bFirst)
 		{
 			const float At = Y;
@@ -520,15 +538,16 @@ void SMenuScreens::Title(FPainter& P)
 			const float NW = Q.Text(N, { 418, At + 21 }, EFont::Black, 32, Cream, EAlign::Right);
 			Bolt(Q, { 418 - NW - 46, At + 22 }, 36);
 		}
-		Y = Plank(Q, "Settings", 58, Y, 386, TEXT("Settings"), [this] { OpenSettings(); });
+		Y = Plank(Q, "Book", 58, Y, 386, TEXT("All upgrades"), [this] { OpenBook(); });
 		// With one plank more, the last two share a row.
 		const float Low = Y;
-		Y = Plank(Q, "Credits", 58, Y, bWaits ? 214 : 386, TEXT("Credits"), [this] { bCredits = true; Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); });
+		Y = Plank(Q, "Settings", 58, Y, bWaits ? 214 : 386, TEXT("Settings"), [this] { OpenSettings(); });
 		Y = Plank(Q, "Quit", bWaits ? 292 : 58, bWaits ? Low : Y, bWaits ? 152 : 386, TEXT("Quit"), [this] { Press(EKeys::Escape); });
 		P.Layer = Q.Layer;
 	}
 	const float KW = P.Key(KeyHonk, { 58, H - 68 });
-	P.Text(TEXT("Honk"), { 72 + KW, H - 66 }, EFont::ExtraBold, 26, Cream, EAlign::Left, 4);
+	const float HonkW = P.Text(TEXT("Honk"), { 72 + KW, H - 66 }, EFont::ExtraBold, 26, Cream, EAlign::Left, 4);
+	if (Rise > 0.f && !bGoing) Button(P, "Credits", EPlate::Navy, { 72 + KW + HonkW + 30, H - 72 }, { 150, 50 }, TEXT("Credits"), 21, [this] { bCredits = true; Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
 	P.Text(TEXT("Version 0.1"), { W - 30, H - 58 }, EFont::ExtraBold, 26, Cream, EAlign::Right, 4);
 	if (!Me().Notice.IsEmpty())
 	{

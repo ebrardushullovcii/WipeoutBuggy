@@ -17,8 +17,11 @@ def put(path, text):
 
 wanted = set()
 for f in FILES:
-    for name in re.findall(r'^\s*#\s*include\s+"([^"]+)"', open(f, encoding='utf-8').read(), re.M):
-        if name not in OWN and not name.endswith('.generated.h'):
+    text = open(f, encoding='utf-8').read()
+    # What a file asks for with __has_include may be missing. An empty one would look like the real one.
+    maybe = set(re.findall(r'__has_include\s*\(\s*"([^"]+)"', text))
+    for name in re.findall(r'^\s*#\s*include\s+"([^"]+)"', text, re.M):
+        if name not in OWN | maybe and not name.endswith('.generated.h'):
             wanted.add(name)
 for name in wanted:
     put(f'{INC}/{name}', '#pragma once\n#include "Engine.h"\n')

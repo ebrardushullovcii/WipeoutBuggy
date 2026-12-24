@@ -1,4 +1,5 @@
 #include "EndlessScreen.h"
+#include "CalmScreen.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -226,7 +227,13 @@ int32 SEndlessScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 	const float Full = W, FullH = H, K = Owner->Menu() ? FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f)) : 1.f;
 	Me->W = Full / K; Me->H = FullH / K;
 	const FPainter Q = P.Group({ 0, 0 }, { W, H }, K, 0.f, { 0, 0 });
-	if (E->CanSwap() && Round->GetPhase() == ERoundPhase::Ready) Me->PaintButton(Q);
+	if (E->CanSwap() && Round->GetPhase() == ERoundPhase::Ready)
+	{
+		// As small as the sign it hangs beside
+		const FPainter Small = Q.Group({ 0, 0 }, { W, H }, FCalmScreen::IsOn() ? FCalmScreen::Size : 1.f, 0.f, { .5f, 0.f });
+		Me->PaintButton(Small);
+		Q.Layer = Small.Layer;
+	}
 	Me->PaintShout(Q);
 	Me->W = Full; Me->H = FullH;
 	return Q.Layer + 1;
@@ -251,9 +258,9 @@ void SEndlessScreen::PaintShout(const FPainter& P)
 	const float Lasts = AEndless::Num("NameSeconds"), T = float(Round->Crowd()->Clock() - S.At);
 	if (S.Kind == EReaction::Num || T < 0.f || T > Lasts || AEndless::NameSize < .05f) return;
 	const FReactionInfo& I = AEndless::InfoOf(S.Kind);
-	float Angle; const float Sc = Slam(T / .32f, Angle) * AEndless::NameSize;
+	float Angle; const float Sc = Slam(T / .32f, Angle) * AEndless::NameSize * (FCalmScreen::IsOn() ? FCalmScreen::Size : 1.f);
 	// Where the trick calls are, a line above them, so both can be read.
-	const FPainter C = P.Group({ 34, H - 360 - 110 - 214 }, { 1100, 200 }, Sc, Angle - 4.f, { 0, 1 }).Faded(FMath::Clamp((Lasts - T) * 5.f, 0.f, 1.f));
+	const FPainter C = P.Group({ 34, FCalmScreen::IsOn() ? H - 570 * FCalmScreen::Size - 200 : H - 360 - 110 - 214 }, { 1100, 200 }, Sc, Angle - 4.f, { 0, 1 }).Faded(FMath::Clamp((Lasts - T) * 5.f, 0.f, 1.f));
 	C.Image(FLootScreen::Icon(I.Name), { 0, 5 }, { 190, 190 });
 	C.Text(I.DisplayName.ToUpper() + TEXT("!"), { 206, 28 }, EFont::Sign, 80, Mustard, EAlign::Left, 8, 6);
 	if (S.Chain > 1)
