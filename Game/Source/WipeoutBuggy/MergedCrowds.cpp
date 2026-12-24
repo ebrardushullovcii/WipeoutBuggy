@@ -47,6 +47,8 @@ protected:
 
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
+		// Whoever still rides on the last one is done, or they would stand there until the hold runs out.
+		for (const FRider& Rider : Riders) if (FSurfer* S = Someone(Rider.Id); S && S->Mood == ESurferMood::Held) { Harm(*S); if (!S->bDead) C->LetGo(*S, S->Vel); }
 		// It starts beyond the first of them, so nobody gets away dry.
 		Brush = FBrush();
 		Brush.Road = Road; Brush.At = RoadAt;

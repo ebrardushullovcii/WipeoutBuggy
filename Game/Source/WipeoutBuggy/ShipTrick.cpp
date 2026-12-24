@@ -62,7 +62,9 @@ public:
 		if (Cycle >= FMath::Max(IsEventOn() ? Long : Every.Get(), Long)) { Cycle = 0.f; Low = -Low; }
 		float K = Cycle < To ? Cycle / To : Cycle < To + Rests ? 1.f : FMath::Max(1.f - (Cycle - To - Rests) / To, 0.f);
 		K = K * K * (3.f - 2.f * K);
-		Angle = (IsEventOn() ? CubeLean.Get() : Lean.Get()) * K * Low;
+		// The ice cube turns the ship round in the middle of a lean. That takes a moment, or the whole picture would jump.
+		const float Most = IsEventOn() ? CubeLean.Get() : Lean.Get();
+		Angle = FMath::FInterpConstantTo(Angle, Most * K * Low, Dt, FMath::Max(8.f, 2.f * FMath::Abs(Most) / To));
 		Pull = FVector2f(0.f, -981.f * FMath::Sin(FMath::DegreesToRadians(Angle)));
 		if (Home->Clock.Stage == EMapEvent::Soon) Closer = FMath::Min(Closer + Dt / 60.f, 1.f);
 		MoveThings(Dt);

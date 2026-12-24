@@ -8,6 +8,7 @@
 #include "FinaleScreen.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "MenuScreens.h"
@@ -17,6 +18,7 @@
 #include "Sea.h"
 #include "SoundBoard.h"
 #include "TankActor.h"
+#include "TunePanel.h"
 #include "WaterSkin.h"
 #include "Widgets/SWeakWidget.h"
 
@@ -116,7 +118,8 @@ void ADamFinale::Speed(float Share)
 	const bool bWant = Share < 1.f;
 	if (bWant == bSlow) return;
 	bSlow = bWant;
-	if (bSlow) UsualSpeed = UGameplayStatics::GetGlobalTimeDilation(this);
+	// Not what it is right now: aiming may have slowed it down for a moment.
+	if (bSlow) UsualSpeed = FGameSettings::Live.Speed * UTunePanel::TimeScale;
 	UGameplayStatics::SetGlobalTimeDilation(this, bSlow ? UsualSpeed * Share : UsualSpeed);
 }
 
