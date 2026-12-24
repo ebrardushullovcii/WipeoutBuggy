@@ -285,17 +285,10 @@ void ATowerActor::SyncBaseVisual()
 		if (Under->IsVisible()) Under->SetVisibility(false);
 		if (!Under->bHiddenInGame) Under->SetHiddenInGame(true);
 		if (Under->CastShadow) Under->SetCastShadow(false);
-		if (!bVisualHidden)
-		{
-			const FTransform BaseTf = Under->GetComponentTransform();
-			if (BaseArtHandle == FTowerArt::InvalidHandle) BaseArtHandle = Round->TowerVisuals().Add(BaseMesh, 0, BaseTf, false);
-			else Round->TowerVisuals().Update(BaseArtHandle, BaseTf, false);
-		}
-		else if (BaseArtHandle != FTowerArt::InvalidHandle)
-		{
-			if (ArtPtr) ArtPtr->Remove(BaseArtHandle);
-			else BaseArtHandle = FTowerArt::InvalidHandle;
-		}
+		// Also under a merged tower, which hides its two halves but stands on their blocks. Where it brings one wide base, HideBase took the block away.
+		const FTransform BaseTf = Under->GetComponentTransform();
+		if (BaseArtHandle == FTowerArt::InvalidHandle) BaseArtHandle = Round->TowerVisuals().Add(BaseMesh, 0, BaseTf, false);
+		else Round->TowerVisuals().Update(BaseArtHandle, BaseTf, false);
 	}
 	else
 	{
@@ -304,8 +297,8 @@ void ATowerActor::SyncBaseVisual()
 			if (ArtPtr) ArtPtr->Remove(BaseArtHandle);
 			else BaseArtHandle = FTowerArt::InvalidHandle;
 		}
-		if (Under->bHiddenInGame != bVisualHidden) Under->SetHiddenInGame(bVisualHidden);
-		if (Under->IsVisible() != !bVisualHidden) Under->SetVisibility(!bVisualHidden);
+		if (Under->bHiddenInGame) Under->SetHiddenInGame(false);
+		if (!Under->IsVisible()) Under->SetVisibility(true);
 		if (!Under->CastShadow) Under->SetCastShadow(true);
 	}
 }
