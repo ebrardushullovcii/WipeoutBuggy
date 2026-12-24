@@ -101,11 +101,11 @@ namespace MergedTowers
 
 	static bool Finished(const ARoundGame& Round, const ATowerActor& Tower)
 	{
-		return Tower.Site && (Tower.Site->Group || Tower.Site->bAdded) && (Tower.Tier[0] >= 6 || Tower.Tier[1] >= 6) && !Tower.IsKnockedOut() && !IsMerged(Tower) && !Whole(Round, Tower);
+		return Tower.Site && (Tower.Tier[0] >= 6 || Tower.Tier[1] >= 6) && !Tower.IsKnockedOut() && !IsMerged(Tower) && !Whole(Round, Tower);
 	}
 
 	/** Two squares have to belong together. In free places being close is enough, also next to a square. */
-	static bool Linked(const FTowerSite& A, const FTowerSite& B) { return (A.bAdded || B.bAdded || A.Group == B.Group) && FVector::Dist2D(A.Where, B.Where) <= Apart; }
+	static bool Linked(const FTowerSite& A, const FTowerSite& B) { return (A.bAdded || B.bAdded || (A.Group && A.Group == B.Group)) && FVector::Dist2D(A.Where, B.Where) <= Apart; }
 
 	ATowerActor* Partner(const ARoundGame& Round, const ATowerActor& Tower, FMergeInfo* Becomes)
 	{
