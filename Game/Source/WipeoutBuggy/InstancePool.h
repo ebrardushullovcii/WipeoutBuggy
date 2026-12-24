@@ -38,6 +38,8 @@ struct FInstancePool
 	static inline bool bRebuild = false;
 	/** O(1) tight bounds, editor Modify() skip, and unchanged small static pool upload skip (F1, "What costs speed"). */
 	static inline bool bFastBounds = true;
+	/** Skip uploads on stationary pools up to 512 instances (O(1) probe + non-gliding FightBeat) & sleep idle UPuffFields (F1, "What costs speed"). */
+	static inline bool bPoolSleep = true;
 
 	static UInstancedStaticMeshComponent* Make(AActor* Owner, UStaticMesh* StaticMesh, int32 CustomFloats, bool bShadow, bool bPrevTransforms = true, int32 InitialCapacity = 1, UMaterialInterface* OverrideMaterial = nullptr);
 
@@ -55,6 +57,7 @@ private:
 
 	TArray<FTransform> Now, Before, LastNow, LastBefore, Kept, KeptWas;
 	TArray<float> Data, LastData, KeptData;
+	FTransform ProbeTransform = FTransform::Identity;
 	FVector MinP = FVector(BIG_NUMBER), MaxP = FVector(-BIG_NUMBER);
 	double MaxScale = 0.0;
 	UInstancedStaticMeshComponent* CachedMesh = nullptr;
@@ -62,7 +65,9 @@ private:
 	uint32 KeptIn = 0;
 	int32 Shown = 0;
 	int32 IdleFrames = 240;
+	int32 ProbeIdx = 0;
 	bool bEnded = true;
 	bool bTrackPrev = true;
 	bool bHasLast = false;
+	bool bHasProbe = false;
 };

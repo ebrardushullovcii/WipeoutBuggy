@@ -64,15 +64,18 @@ void UPuffField::Add(const FPuff& Puff)
 		{
 			Next = (Next + 1) % Puffs.Num();
 			Puffs[Next] = Puff;
+			if (FInstancePool::bPoolSleep) { bMoved = true; if (!IsComponentTickEnabled()) SetComponentTickEnabled(true); }
 			return;
 		}
 	}
 	if (Puffs.Num() < Max) Puffs.Add(Puff);
 	else { Next = (Next + 1) % Max; Puffs[Next] = Puff; }
+	if (FInstancePool::bPoolSleep) { bMoved = true; if (!IsComponentTickEnabled()) SetComponentTickEnabled(true); }
 }
 
 void UPuffField::Advance(float Dt)
 {
+	if (FInstancePool::bPoolSleep && Puffs.IsEmpty() && Shown == 0) return;
 	for (int32 i = Puffs.Num() - 1; i >= 0; --i)
 	{
 		FPuff& P = Puffs[i];
@@ -99,9 +102,17 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 			if (FViewCull::bHideEmptyPools)
 			{
 				if (IdleFrames < 240) ++IdleFrames;
-				else if (IsVisible()) SetVisibility(false);
+				else
+				{
+					if (IsVisible()) SetVisibility(false);
+					if (FInstancePool::bPoolSleep) SetComponentTickEnabled(false);
+				}
 			}
-			else if (!IsVisible()) SetVisibility(true);
+			else
+			{
+				if (!IsVisible()) SetVisibility(true);
+				if (FInstancePool::bPoolSleep) SetComponentTickEnabled(false);
+			}
 		}
 		return;
 	}

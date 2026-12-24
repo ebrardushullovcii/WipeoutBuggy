@@ -727,6 +727,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bMinimapCache = bOn;
 			SetTankStaticNow(bOn);
 			SetBuggyCleanNow(bOn);
+			FInstancePool::bPoolSleep = bOn;
+			for (TObjectIterator<UPuffField> It; It; ++It)
+				if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetComponentTickEnabled(true);
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
 			ApplyConsoleVars(OldVsmShadowVars, 1.f, bOn);
 			ApplyConsoleVars(OldOccBufVars, 1.f, bOn);
@@ -761,6 +764,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bMinimapCache = bOn;
 			SetTankStaticNow(bOn);
 			SetBuggyCleanNow(bOn);
+			FInstancePool::bPoolSleep = bOn;
+			for (TObjectIterator<UPuffField> It; It; ++It)
+				if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetComponentTickEnabled(true);
 		});
 
 	AddOpt("EngineFree", TEXT("OPT: Engine & picture defaults (perf-free)"),
@@ -837,7 +843,12 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 
 	AddOpt("HideEmpty", TEXT("OPT: Hide idle instance pools & puff fields"),
 		{ { TEXT("Hide after 30 idle frames"), 1.f }, { TEXT("Always visible, as before"), 0.f } },
-		[](float V) { FViewCull::bHideEmptyPools = V > 0.5f; });
+		[](float V)
+		{
+			FViewCull::bHideEmptyPools = V > 0.5f;
+			for (TObjectIterator<UPuffField> It; It; ++It)
+				if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetComponentTickEnabled(true);
+		});
 
 	AddOpt("CullScenery", TEXT("OPT: Cull tiny far scenery & ground-cover shadows"),
 		{ { TEXT("Cull & drop small plant shadows"), 1.f }, { TEXT("Map defaults, as before"), 0.f } },
@@ -854,6 +865,15 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("BuggyClean", TEXT("OPT: Buggy overlaps off & Driver skeletal URO (30 Hz)"),
 		{ { TEXT("Clean (no overlaps + 30 Hz Driver)"), 1.f }, { TEXT("As before"), 0.f } },
 		[SetBuggyCleanNow](float V) { SetBuggyCleanNow(V > 0.5f); });
+
+	AddOpt("PoolSleep", TEXT("OPT: Stationary pool skip (<=512, O(1) probe) & idle PuffField tick sleep"),
+		{ { TEXT("Sleep idle pools & puffs"), 1.f }, { TEXT("As before"), 0.f } },
+		[](float V)
+		{
+			FInstancePool::bPoolSleep = V > 0.5f;
+			for (TObjectIterator<UPuffField> It; It; ++It)
+				if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetComponentTickEnabled(true);
+		});
 
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
 		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },
