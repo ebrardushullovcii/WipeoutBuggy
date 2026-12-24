@@ -108,9 +108,17 @@ ViewSplashes,12,splashes,So many splashes and puffs of foam in a second stay as 
 BossTowerHeight,8,m,A boss's hit only reaches towers at most this much higher or lower than he is
 MainRoadShare,0.65,share,The part of a wave that comes along its main road. It is another road every wave. 0 spreads everybody evenly
 MainRoadFromWave,11,wave,The first wave with a main road
+MainRoadNearCar,0.8,share,How often a wave's main road is the open road nearest to where the car has been lately. Otherwise it's any other road. Never the same road twice in a row
 HunterShare,0,share,The part of the normal surfers in a wave that car hunters replace
 HuntersFromWave,14,wave,The first wave with these extra car hunters. It takes five waves until all of them come
 HuntersPerSurfer,0.4,hunters,Car hunters that come for each replaced surfer
+CarDrawShare,0.5,share,The part of the basic surfers who turn to the car when it comes near and run at it. The rest walks on
+CarDrawMeters,60,m,The car has to come this close for them to turn to it. They give up when it is a quarter farther away
+CarDrawSeconds,8,seconds,How long they stay with the car before they walk on to the tank
+CarDrawRestSeconds,12,seconds,After that they leave the car alone for this long
+CarDrawPace,1.4,x,They run this much faster than usual while they come for the car
+CarDrawFromWave,11,wave,Before this wave nobody turns to the car by themselves
+GateNearCar,3,x,Whoever leaves the road picks a way in around the tank. The ones on the side where the car has been lately are this much likelier on top: 0 is no difference and 3 is four times as likely as the far side. From wave CarDrawFromWave on
 LeaveRoadShare,0.75,share,The part of the basic surfers who leave their road and come from all sides. Nobody on the main road does
 LeaveRoadFromWave,8,wave,The first wave in which somebody leaves the road. Before it a few towers beside the roads are enough
 LeaveRoadOverWaves,8,waves,It takes this many waves until the whole LeaveRoadShare leaves. F1 can switch this slow start off

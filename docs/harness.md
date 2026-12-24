@@ -87,7 +87,7 @@ It's the game's own test robot, and you can bend it.
 
 **They play towards the owner's target** for the end of a map: about 30 towers, half of them fully upgraded and the rest about half, and on the car about 4 evolved weapons or 1 or 2 merged ones. `mixed` builds up to 30 towers over the round, brings all of them to half first and then finishes 15. It saves up for expensive upgrades, puts its cards into 4 weapons and takes the effects that evolve them. `tower` and `expert` do the same with 35 towers. `towers 24, towers per wave 1.5, full towers 8, weapons 3` changes the plan, and `weapons 0` leaves the shopping to the game's own robot. `car` and `beginner` have no plan and stop at 12 and 18 towers. `like the game's robot: yes` plays exactly like the robot in Unreal, which stops at 9.
 
-Add numbers to any of them: `player: mixed, skill 0.4, fight 0.5, keep away 6, chests 0.3, careless 0.3`. Or tastes: `likes SharkPack`, `avoids WhaleDrop`, `builds only Freezer GiantFan`, `path WaterCannon b`.
+Add numbers to any of them: `player: mixed, skill 0.4, fight 0.5, keep away 6, chests 0.3, careless 0.3`. `to crowd 1` sends the car to the biggest crowd on the map, like `-ToCrowd=1` in the real game. Or tastes: `likes SharkPack`, `avoids WhaleDrop`, `builds only Freezer GiantFan`, `path WaterCannon b`.
 
 ### Races
 

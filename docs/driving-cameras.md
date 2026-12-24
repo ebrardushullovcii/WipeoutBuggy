@@ -13,7 +13,7 @@ In a round you can pick how the camera looks at the car while you drive. The own
 ## What never changes
 
 - **Steering doesn't know about the camera.** Left is always the car's left, and nothing in the driving was touched.
-- **"Behind the car" is exactly the old camera**, to the last digit, with each car's own distance, height, speed and width from the F1 menu. The other two start from the same values.
+- **"Behind the car" is exactly the old camera**, to the last digit, with each car's own distance, height, speed and width from the F1 menu. The other two start from the same values. The one exception is the middle of a thick crowd, see below.
 - **Races, the garage and the finale keep their own cameras**, and so does every menu.
 - **While you aim an item**, the mouse and the right stick move its ring, and free look waits. The ring starts where the camera looks, so with the crowd camera it lands on the crowd you're watching.
 - **The clear view, the arrows on the screen and the weapons** follow whichever camera is on.
@@ -27,6 +27,16 @@ In a round you can pick how the camera looks at the car while you drive. The own
 - Where a hill or a rock would push the camera into the car, it turns less.
 
 All these numbers are on the F1 page "Look around". While its key is held, the crowd camera turns almost twice as fast, for a quick look.
+
+## In a thick crowd
+
+Late in a round the car can sit in the middle of a hundred surfers. Then the camera was inside the crowd, and one surfer's pole filled the picture. So every camera now lifts and pulls back with the number of surfers right around the car:
+
+- Four times a second it counts the surfers within 14 m of the car.
+- Below 12 nothing changes. From there it lifts, and at 60 it's all the way: 30% farther away and 55% higher. For the usual buggy that's 11 m behind and 7 m up instead of 8.4 and 4.7.
+- It moves softly, over a bit more than a second, so one group running past doesn't make the picture bob.
+
+All six numbers are on the F1 page "Look around", with the count and how far it has lifted right now. It was built without a screen, like the cameras above, so the numbers are a first guess.
 
 ## What to watch out for
 
