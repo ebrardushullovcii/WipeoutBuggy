@@ -174,6 +174,18 @@ Beams don't count in this measurement, and for the others the difference is no b
 
 **Still modest:** the boomerang and coconuts at level 3. Bubbles and UFOs at level 1 are easy to see up close, but still hard to find in a crowd.
 
+## No more clouds from the merged tornadoes
+
+With six merged weapons, pale clouds covered up to half of the screen. They weren't smoke: only the first six Sharknadoes and the first four Fire tornadoes get their model. Every one after that was drawn as 26 balls, twice as high as it is wide, and with "More at once" and "Longer lasting" there are over a dozen of them.
+
+- **The extra ones are thin jets now,** water for the Sharknado and fire for the Fire tornado. They wind up and open at the top, about half as high as the cloud was, and a spot on the ground shows how far they hit. You see through between the jets, and those right in front of the camera disappear.
+- **They need less drawing:** 20 thin light beams and a spot instead of 26 balls with shadows.
+- **The dust around their feet** stays away from the camera, where it was a big ball of dots.
+
+![Before and now, seven seconds into the same drive with a Sharknado and three effects](calm-view/tornado-jets.jpg)
+
+It's `ViewTwisters` in [rules.csv](../data/rules.csv), and 0 brings the clouds back. Only what you see changes. Damage is the same within luck, in 12 drives before and 12 now.
+
 ## Try it
 
 F1, page **Driver's view.**
@@ -184,6 +196,7 @@ F1, page **Driver's view.**
 - **Line on the ground where something small hits further than it looks** makes that line clearer, or takes it away with 0.
 - **Small ones like crabs, bubbles and coconuts are at level 1 at least so big** and **Lights around the mini evolutions** are for the two things above.
 - **Ghost cars, meteors and the roof tower's shots grow so much more until level 5** and **Beams and tails that show whom small and far things hit** are for the big end and its lights.
+- **Merged tornadoes without a model** makes their jets stronger or weaker, and 0 is the cloud from before. To see them, put a Sharknado and "More at once" on the car.
 - **Wide rings of towers and bosses are only a line** switches their old filled discs back on.
 - **Surfers keep their own colours in a fight** switches all of the last part off and on. The lines below it set the white, the ice and the foam one by one, and **Octopus arms and water hands stay low until there's somebody to grab** is a switch of its own. So is **Faded weapons right in front of the camera disappear instead of leaving dots**.
 - Below that: how much weapons take right now, the show and the size at each level, and all the limits.
