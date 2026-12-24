@@ -25,7 +25,46 @@ Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ig
 
 Nothing here starts Blender. The import lines start Unreal.
 
-## The newest: surfers at the merged towers, and sounds for the two with Max Volume
+## The newest: sounds for the five new bosses
+
+Lord Thermidor, Big Brenda, Excess Baggage, Cuckoo Klaus and Planet Gouda get their own sounds, 112 of them in 318 files. Until now sounds of others stood in for them.
+
+**1. Fetch and patch.** From the top folder of the repo, on `next` at `b8b2726b` or newer, in PowerShell:
+
+```
+git fetch origin claude/project-thread-05kvdb
+git checkout FETCH_HEAD -- "art/sound/effects/thermidor_*.wav" "art/sound/effects/brenda_*.wav" "art/sound/effects/baggage_*.wav" "art/sound/effects/klaus_*.wav" "art/sound/effects/gouda_*.wav" art/sound/source/thermidor.py art/sound/source/brenda.py art/sound/source/baggage.py art/sound/source/klaus.py art/sound/source/gouda.py
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/boss-sounds.patch
+tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
+Remove-Item Game\Saved\export.tar
+git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\boss-sounds.patch
+```
+
+**2. Import.** From `Game\Tools`. It imports the pictures for the screens and all sounds, and needs no Blender:
+
+```
+.\Import-Art.ps1 -Only screens
+```
+
+**3. Build the game.**
+
+**What the patch changes:** `FreshBossCues.inl`, `FreshBosses.h`, `FreshBosses.cpp`, `FreshFights.cpp`, the sound list, and two docs. No damage, speed or time changes. The bosses now also make a sound where they were silent: steps, wheels and feet, the swing at the tank, a warning at the start of a move, socks that stick to the car, and hits on a weak spot.
+
+**To try them:** each boss has a page in the F1 menu, and every `Do it now` there plays the sounds of that move.
+
+**If somebody else's sounds came in between** and `art/sound/sounds.csv`, `README.md` or `index.html` don't merge, take the version from `next` and run `python page.py text` in `art/sound/source`. It writes all three again.
+
+**Checked**
+
+- `check.py` finds no problem in any of the 318 files: loudness, length, clean loops, hits on the right moment, and versions that differ enough.
+- Every sound in the list is used by the game's code, and every sound the code asks for is in the list.
+- The game's own code with the patch compiles on the stand-in for Unreal in `harness`, and rounds ran there with each of the five bosses, once on the road and once at the tank. The sounds came at the right moments of the moves. The stand-in needed a few missing functions first, which aren't part of this patch.
+- In those rounds these didn't happen: Gouda catching a surfer for her ring, and the avalanche that stops Klaus.
+- `node sim/check-data.mjs` no longer misses sounds for the five. It still does for Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha, as before.
+
+**Not checked:** Unreal itself, and how it sounds in the middle of a fight. Nobody has listened to the sounds yet.
+
+## Before that: surfers at the merged towers, and sounds for the two with Max Volume
 
 Twelve merged towers get reactions of their own for surfers. Eleven were in the art already, and `Surfer_Jackpot` for the Eel of Fortune is new. Go With the Flow and Good Coach, Bad Coach get their own sounds for attack, caught, knocked out, repaired and idle.
 
