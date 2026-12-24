@@ -187,9 +187,9 @@ public:
 		// Two sides are worn down, so a car can drive up. Fore and aft, because it slides from side to side.
 		for (int32 i = 0; i < 2; ++i)
 		{
-			const float Way = i ? -1.f : 1.f, Steep = 25.f, Long = Size * .55f / FMath::Sin(FMath::DegreesToRadians(Steep));
-			const FQuat Q(FRotator(-Steep * Way, 0, 0));
-			const FVector At = OnGround(CubeAt, Size * .27f) + FVector(Way * (Size * .5f + Long * .5f * FMath::Cos(FMath::DegreesToRadians(Steep)) - 40.f), 0, Landing * Landing * 9000.f);
+			const float Side = i ? -1.f : 1.f, Steep = 25.f, Long = Size * .55f / FMath::Sin(FMath::DegreesToRadians(Steep));
+			const FQuat Q(FRotator(-Steep * Side, 0, 0));
+			const FVector At = OnGround(CubeAt, Size * .27f) + FVector(Side * (Size * .5f + Long * .5f * FMath::Cos(FMath::DegreesToRadians(Steep)) - 40.f), 0, Landing * Landing * 9000.f);
 			Place(Ramps[i], FTransform(Q, At), bThere);
 			if (Ramps[i]) Ramps[i]->SetWorldScale3D(FVector(Long, Size, 60.f) / 100.f);
 			if (bCube) Put(EToyShape::Cube, At, FVector(Long, Size, 60.f), Ice, Q, .1f);

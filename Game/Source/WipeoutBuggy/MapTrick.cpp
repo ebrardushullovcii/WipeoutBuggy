@@ -42,8 +42,8 @@ float FMapTrick::Carry(FVector& At, const FWalkGrid& Grid, float Dt)
 
 FVector2f FMapTrick::Slope(const FVector2f& At) const
 {
-	constexpr float Step = 150.f;
-	return FVector2f(High(At + FVector2f(Step, 0)) - High(At - FVector2f(Step, 0)), High(At + FVector2f(0, Step)) - High(At - FVector2f(0, Step))) / (2.f * Step);
+	constexpr float Apart = 150.f;
+	return FVector2f(High(At + FVector2f(Apart, 0)) - High(At - FVector2f(Apart, 0)), High(At + FVector2f(0, Apart)) - High(At - FVector2f(0, Apart))) / (2.f * Apart);
 }
 
 bool FMapTrick::IsFree(const FVector2f& At, float FromTank) const
@@ -136,14 +136,14 @@ UStaticMeshComponent* FMapTrick::Wall(UStaticMesh* Mesh)
 	return C;
 }
 
-void FMapTrick::Place(UStaticMeshComponent* Wall, const FTransform& At, bool bThere)
+void FMapTrick::Place(UStaticMeshComponent* Solid, const FTransform& At, bool bThere)
 {
-	if (!Wall) return;
-	const bool bWas = Wall->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
+	if (!Solid) return;
+	const bool bWas = Solid->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
 	if (!bThere && !bWas) return;
 	// It moves like something solid while it is there, and only jumps to where it appears.
-	if (bThere) Wall->SetWorldLocationAndRotation(At.GetLocation(), At.GetRotation(), false, nullptr, bWas ? ETeleportType::None : ETeleportType::TeleportPhysics);
-	if (bThere != bWas) Wall->SetCollisionEnabled(bThere ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	if (bThere) Solid->SetWorldLocationAndRotation(At.GetLocation(), At.GetRotation(), false, nullptr, bWas ? ETeleportType::None : ETeleportType::TeleportPhysics);
+	if (bThere != bWas) Solid->SetCollisionEnabled(bThere ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 }
 
 // ---------------------------------------------------------------- the actor
@@ -271,18 +271,18 @@ FString AMapTricks::EventText() const
 void AMapTricks::EventLines(FTunePage& P, UTunePanel& Panel, const TCHAR* Map)
 {
 	UTunePanel* Me = &Panel;
-	const FMapEventPlan* Plan = FMapTables::Event(FName(Map));
-	if (!Plan) return;
-	P.Action(*(TEXT("Start the big event now: ") + Plan->Title), [Me] { if (AMapTricks* T = Get(Me->World())) T->StartEvent(); },
+	const FMapEventPlan* Event = FMapTables::Event(FName(Map));
+	if (!Event) return;
+	P.Action(*(TEXT("Start the big event now: ") + Event->Title), [Me] { if (AMapTricks* T = Get(Me->World())) T->StartEvent(); },
 		[Me] { const AMapTricks* T = Get(Me->World()); return T ? T->EventText() : FString(TEXT("-")); });
 }
 
 void AMapTricks::WaveLines(FTunePage& P, const TCHAR* Map)
 {
-	FMapEventPlan* Plan = FMapTables::Event(FName(Map));
-	if (!Plan) return;
+	FMapEventPlan* Event = FMapTables::Event(FName(Map));
+	if (!Event) return;
 	const FString Key(Map);
-	P.Number(*(Plan->Title + TEXT(" comes in wave (0 is never)")), TEXT(""), FName(*(Key + TEXT("EventWave"))), 1, 0, 30, 0, [Plan] { return (double)Plan->Wave; }, [Plan](double V) { Plan->Wave = FMath::RoundToInt(V); }).Starts(Plan->Wave).EveryCar();
-	P.Number(TEXT("How long it lasts at most"), TEXT("s"), FName(*(Key + TEXT("EventSeconds"))), 5, 5, 600, 0, [Plan] { return (double)Plan->Seconds; }, [Plan](double V) { Plan->Seconds = V; }).Starts(Plan->Seconds).EveryCar();
-	P.Number(TEXT("Chests from it"), TEXT(""), FName(*(Key + TEXT("EventChests"))), 1, 0, 12, 0, [Plan] { return (double)Plan->Chests; }, [Plan](double V) { Plan->Chests = FMath::RoundToInt(V); }).Starts(Plan->Chests).EveryCar();
+	P.Number(*(Event->Title + TEXT(" comes in wave (0 is never)")), TEXT(""), FName(*(Key + TEXT("EventWave"))), 1, 0, 30, 0, [Event] { return (double)Event->Wave; }, [Event](double V) { Event->Wave = FMath::RoundToInt(V); }).Starts(Event->Wave).EveryCar();
+	P.Number(TEXT("How long it lasts at most"), TEXT("s"), FName(*(Key + TEXT("EventSeconds"))), 5, 5, 600, 0, [Event] { return (double)Event->Seconds; }, [Event](double V) { Event->Seconds = V; }).Starts(Event->Seconds).EveryCar();
+	P.Number(TEXT("Chests from it"), TEXT(""), FName(*(Key + TEXT("EventChests"))), 1, 0, 12, 0, [Event] { return (double)Event->Chests; }, [Event](double V) { Event->Chests = FMath::RoundToInt(V); }).Starts(Event->Chests).EveryCar();
 }

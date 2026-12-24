@@ -297,14 +297,14 @@ private:
 		return P;
 	}
 	static float Length(const TArray<FVector2f>& P) { float L = 0.f; for (int32 i = 1; i < P.Num(); ++i) L += FVector2f::Distance(P[i - 1], P[i]); return L; }
-	static bool Along(const TArray<FVector2f>& P, float Far, FVector2f& At, FVector2f& Way)
+	static bool Along(const TArray<FVector2f>& P, float Far, FVector2f& At, FVector2f& Ahead)
 	{
 		for (int32 i = 1; i < P.Num(); ++i)
 		{
 			const float L = FVector2f::Distance(P[i - 1], P[i]);
 			if (Far > L) { Far -= L; continue; }
-			Way = (P[i] - P[i - 1]).GetSafeNormal();
-			At = P[i - 1] + Way * Far;
+			Ahead = (P[i] - P[i - 1]).GetSafeNormal();
+			At = P[i - 1] + Ahead * Far;
 			return true;
 		}
 		return false;

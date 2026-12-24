@@ -74,8 +74,8 @@ public:
 		Car.Grip = 1.f;
 		if (const FMapZone* Z = FMapTables::Zone(FName(Ski), "Ice"))
 		{
-			const FVector2f Way = Z->Way(), D = P - Z->At;
-			if (const float U = D | Way; U > 0.f && U < Z->Length() && FMath::Abs(D | FVector2f(-Way.Y, Way.X)) < Z->Width * .5f) Car.Grip = FMath::Clamp(1.f - Slippery / 100.f, .05f, 1.f);
+			const FVector2f Along = Z->Way(), D = P - Z->At;
+			if (const float U = D | Along; U > 0.f && U < Z->Length() && FMath::Abs(D | FVector2f(-Along.Y, Along.X)) < Z->Width * .5f) Car.Grip = FMath::Clamp(1.f - Slippery / 100.f, .05f, 1.f);
 		}
 		for (auto It = Under.CreateIterator(); It; ++It) if (Now() > It->Value) It.RemoveCurrent();
 	}
@@ -197,12 +197,12 @@ public:
 		const float T = (float)Now();
 		for (const FSlope& S : Slopes)
 		{
-			const FVector2f Way = (S.To - S.At).GetSafeNormal(), Side(-Way.Y, Way.X);
-			const float Half = S.Half * Wide / 100.f, Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
+			const FVector2f Downhill = (S.To - S.At).GetSafeNormal(), Side(-Downhill.Y, Downhill.X);
+			const float Half = S.Half * Wide / 100.f, Yaw = FMath::RadiansToDegrees(FMath::Atan2(Downhill.Y, Downhill.X));
 			if (IsReady(S))
 			{
 				// The blue crack at the top, with little flags.
-				for (float V = -Half; V <= Half; V += 380.f) Put(EToyShape::Cube, OnGround(S.At + Side * V + Way * 60.f * FMath::Sin(V * .01f), 6.f), FVector(70, 420, 14), Crack, FQuat(FRotator(0, Yaw + 14.f * FMath::Sin(V * .017f), 0)), .3f);
+				for (float V = -Half; V <= Half; V += 380.f) Put(EToyShape::Cube, OnGround(S.At + Side * V + Downhill * 60.f * FMath::Sin(V * .01f), 6.f), FVector(70, 420, 14), Crack, FQuat(FRotator(0, Yaw + 14.f * FMath::Sin(V * .017f), 0)), .3f);
 				for (const float V : { -1.f, -.33f, .33f, 1.f })
 				{
 					Put(EToyShape::Cylinder, OnGround(S.At + Side * V * Half, 150.f), FVector(12, 12, 300), Coal);
@@ -218,7 +218,7 @@ public:
 				const float V = FMath::Lerp(-Half, Half, (i + .5f) / N), Wild = FMath::Sin(T * 7.f + i * 2.3f + Row * 1.7f), U = S.Front - Row * 420.f + Wild * 70.f - FMath::Abs(V) * .12f;
 				if (U < 0.f) continue;
 				const float Big = (560.f - Row * 120.f + Wild * 80.f) * Low;
-				Put(EToyShape::Sphere, OnGround(S.At + Way * U + Side * V, Big * .25f), FVector(Big * 1.1f, Big * 1.2f, Big), Row == 1 ? Shade : Snow, FQuat(FRotator(T * -300.f + i * 40.f, Yaw, 0)));
+				Put(EToyShape::Sphere, OnGround(S.At + Downhill * U + Side * V, Big * .25f), FVector(Big * 1.1f, Big * 1.2f, Big), Row == 1 ? Shade : Snow, FQuat(FRotator(T * -300.f + i * 40.f, Yaw, 0)));
 			}
 		}
 		for (const FVector2f& G : Groove) Put(EToyShape::Cylinder, OnGround(G, 3.f), FVector(820, 820, 6), Shade);
@@ -256,9 +256,9 @@ private:
 	/** Somewhere on this slope, up to this share of the way down. */
 	bool IsOn(const FSlope& S, const FVector2f& P, float Share) const
 	{
-		const FVector2f Way = (S.To - S.At).GetSafeNormal(), D = P - S.At;
-		const float U = D | Way;
-		return U > -200.f && U < FVector2f::Distance(S.At, S.To) * Share && FMath::Abs(D | FVector2f(-Way.Y, Way.X)) < S.Half;
+		const FVector2f Downhill = (S.To - S.At).GetSafeNormal(), D = P - S.At;
+		const float U = D | Downhill;
+		return U > -200.f && U < FVector2f::Distance(S.At, S.To) * Share && FMath::Abs(D | FVector2f(-Downhill.Y, Downhill.X)) < S.Half;
 	}
 
 	void Landed(float Air)
@@ -278,18 +278,18 @@ private:
 	}
 
 	/** One step of an avalanche. It rolls from the crack to the foot, where the fence stands. */
-	void Slip(FSlope& S, float Dt, const FVector2f& CarAt, FVector2f& Carry)
+	void Slip(FSlope& S, float Dt, const FVector2f& CarAt, FVector2f& Takes)
 	{
 		using namespace SkiTrick;
-		const FVector2f Way = (S.To - S.At).GetSafeNormal(), Side(-Way.Y, Way.X);
+		const FVector2f Downhill = (S.To - S.At).GetSafeNormal(), Side(-Downhill.Y, Downhill.X);
 		const float Long = FVector2f::Distance(S.At, S.To), Half = S.Half * Wide / 100.f, Was = S.Front;
 		S.Front += SnowSpeed * 100.f * Dt;
 		const float To = FMath::Min(S.Front, Long);
 		// Everybody between where it was and where it is now.
-		for (FSurfer* X : Crowd().Gather(S.At + Way * (Was + To) * .5f, FMath::Sqrt(FMath::Square(Half) + FMath::Square((To - Was) * .5f + 500.f))))
+		for (FSurfer* X : Crowd().Gather(S.At + Downhill * (Was + To) * .5f, FMath::Sqrt(FMath::Square(Half) + FMath::Square((To - Was) * .5f + 500.f))))
 		{
 			const FVector2f D = X->Flat() - S.At;
-			const float U = D | Way;
+			const float U = D | Downhill;
 			if (U < Was - 500.f || U > To + 100.f || FMath::Abs(D | Side) > Half || S.Hit.Contains(X->Id)) continue;
 			S.Hit.Add(X->Id);
 			if (X->Info->bBoss) { Crowd().Push(*X, 3.f, FVector2f::ZeroVector, INDEX_NONE, true); continue; }
@@ -302,11 +302,11 @@ private:
 		}
 		// You can surf on it: it takes the car along.
 		const FVector2f D = CarAt - S.At;
-		if (const float U = D | Way; Surf.On() && U > S.Front - 1500.f && U < S.Front + 400.f && U < Long && FMath::Abs(D | Side) < Half) Carry = Way * (SnowSpeed * 80.f);
-		if (FMath::FRand() < Dt * 30.f) Round().Fx()->Puff(OnGround(S.At + Way * To + Side * Dice.FRandRange(-Half, Half), 300.f), 420.f, Snow, 1.1f, .5f, .05f, FVector(Way.X, Way.Y, .5) * 700.);
+		if (const float U = D | Downhill; Surf.On() && U > S.Front - 1500.f && U < S.Front + 400.f && U < Long && FMath::Abs(D | Side) < Half) Takes = Downhill * (SnowSpeed * 80.f);
+		if (FMath::FRand() < Dt * 30.f) Round().Fx()->Puff(OnGround(S.At + Downhill * To + Side * Dice.FRandRange(-Half, Half), 300.f), 420.f, Snow, 1.1f, .5f, .05f, FVector(Downhill.X, Downhill.Y, .5) * 700.);
 		if (S.Front < Long) return;
 		S.Front = -1.f; S.Hit.Reset();
-		for (int32 i = 0; i < 12; ++i) Round().Fx()->Puff(OnGround(S.To + Side * FMath::Lerp(-Half, Half, i / 11.f), 200.f), 520.f, Snow, 1.6f, .6f, .05f, FVector(Way.X, Way.Y, .8) * 350.);
+		for (int32 i = 0; i < 12; ++i) Round().Fx()->Puff(OnGround(S.To + Side * FMath::Lerp(-Half, Half, i / 11.f), 200.f), 520.f, Snow, 1.6f, .6f, .05f, FVector(Downhill.X, Downhill.Y, .8) * 350.);
 	}
 
 	FVector HeadMiddle() const { return OnGround(Head, Size * 50.f + Fall * 100.f); }

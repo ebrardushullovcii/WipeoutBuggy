@@ -48,11 +48,11 @@ public:
 	/** How many times their usual pace somebody walks. */
 	static float PaceFor(const FSurfer& S) { return Live ? Live->Pace(S) : 1.f; }
 	/** Which way somebody off the roads walks, given the way they had in mind. */
-	static FVector2f WayFor(FSurfer& S, const FVector2f& Way) { return Live ? Live->Way(S, Way) : Way; }
+	static FVector2f WayFor(FSurfer& S, const FVector2f& Wants) { return Live ? Live->Way(S, Wants) : Wants; }
 	/** After somebody's own step. */
 	static void AfterMove(FSurfer& S, float Dt) { if (Live) Live->Moved(S, Dt); }
 	/** Only looks: so many cm above where they are. */
-	static float LiftFor(const FSurfer& S, double Now) { return Live ? Live->Lift(S, Now) : 0.f; }
+	static float LiftFor(const FSurfer& S, double Clock) { return Live ? Live->Lift(S, Clock) : 0.f; }
 	/** Loose things that lie on the ground: XP and chests. Moves them along the ground and returns how much higher or lower they lie now, in cm. */
 	static float Carry(FVector& At, const FWalkGrid& Grid, float Dt);
 	/** Metres the camera goes farther back on a long flight. */
@@ -81,7 +81,7 @@ public:
 	virtual float Pace(const FSurfer& S) { return 1.f; }
 	virtual FVector2f Way(FSurfer& S, const FVector2f& Wants) { return Wants; }
 	virtual void Moved(FSurfer& S, float Dt) {}
-	virtual float Lift(const FSurfer& S, double Now) { return 0.f; }
+	virtual float Lift(const FSurfer& S, double Clock) { return 0.f; }
 	/** How far something loose that lies here slides in this step, in cm. */
 	virtual FVector2f Slide(const FVector2f& At, float Dt) { return FVector2f::ZeroVector; }
 	virtual float Roll(const FVector& Look) { return 0.f; }
@@ -120,7 +120,7 @@ protected:
 	/** The same in the shape of a mesh, in its own size. What stops cars are the mesh's own collision settings. */
 	UStaticMeshComponent* Wall(UStaticMesh* Mesh);
 	/** Puts a wall somewhere, or away. Moving walls shove the car. */
-	static void Place(UStaticMeshComponent* Wall, const FTransform& At, bool bThere);
+	static void Place(UStaticMeshComponent* Solid, const FTransform& At, bool bThere);
 	/** Seconds on the round's clock. */
 	double Now() const;
 	bool IsEventOn() const;
