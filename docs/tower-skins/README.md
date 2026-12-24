@@ -15,10 +15,9 @@ The cloud's software graphics card can't read meshes with more than 21,845 point
 
 ## Put it in
 
-1. `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/tower-skins/hooks.patch`
-2. Compile the editor, then make the meshes. They land in `Content/Art/TowerSkins`, 71 MB, in about 5 minutes, without Blender:
+1. Compile the editor, then make the meshes. They land in `Content/Art/TowerSkins`, 154 MB, in about 10 minutes, without Blender. **Run it again after an update that changes `build_tower_skins.py`**, or towers on their way up are still drawn part by part:
    `UnrealEditor-Cmd.exe Game/WipeoutBuggy.uproject -ExecutePythonScript=<repo>/Game/Tools/build_tower_skins.py -unattended -nosplash`
-3. Look for `WB: OK tower skins` in the log.
+2. Look for `WB: OK tower skins` in the log.
 
 ## Measure it
 
@@ -59,14 +58,13 @@ In an uncooked editor build, let the scene settle first: in the first half minut
 
 - `TowerSkin.h/.cpp` draws the joined towers while playing. One group per look and distance, one line per tower in the picture, two lines when you count the frame before.
 - `TowerSkinTools.h/.cpp` joins the parts, in the editor only. `Game/Tools/build_tower_skins.py` tells it what to join and makes the materials.
-- Two looks per tower are joined, 6/2 and 2/6. A tower on its way there uses the one that covers most of its parts, and what isn't in it is drawn the old way. Below 60 % it stays with single parts.
+- Three to six looks per tower are joined: the two finished ways, and the ones in between that those don't cover (`BETWEEN` in the script). A tower uses the one that covers most of its parts, and what isn't in it is drawn the old way. Of the 495 looks that the 15 kinds can have, endless included, 483 use a joined mesh, and 5 % of all visible parts are left as single ones. With only the two finished ways it was 298 looks and 41 %. The other 12 are the first levels of the water cannon and the freezer, which show 7 parts at most.
 - Towers that had no lighter version for far away get them: 60 % of the triangles from 25 m, 30 % from 65 m, 12 % from 120 m. All towers get the last one. Doors, signs and table tops stay whole, and flat labels come out by a few centimetres, so nothing sinks into what's behind it.
 - A tower keeps its single parts until the graphics card has the new materials ready.
 - `TowerShadows.h` holds how the shadows of towers are drawn.
-- `hooks.patch` is made for `perf-all` at 68e4df72. It connects all this to `MergedArt`, `TowerArt`, `TowerActor`, `SpeedSwitches`, `SpeedTestPage`, `RoundPreload`, `WipeoutBuggy.Build.cs` and `docs/how-to-run.md`.
 
 ## Known limits
 
-- Merged towers, and parts that aren't built yet, stay as they were.
+- Merged towers stay as they were: they were one model already.
 - Aiming and moving the parts is still worked out by the processor. Only drawing them got cheaper.
 - A tower with one part that never stops turning still has its whole shadow drawn again each time.

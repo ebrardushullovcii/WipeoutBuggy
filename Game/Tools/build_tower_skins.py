@@ -10,10 +10,15 @@ _tools = os.path.join(ue.Paths.convert_relative_path_to_full(ue.Paths.project_di
 exec(compile(open(os.path.join(_tools, 'build_content.py'), encoding='utf8').read(), 'build_content.py', 'exec'))
 
 SKINS = '/Game/Art/TowerSkins'
-LOOKS = ('62', '26')  # the two finished ways. Everything on the way there uses the one that fits best
+LOOKS = ('62', '26')  # the two finished ways
+# Ways in between that neither of them covers well. Everything else uses the mesh that fits best, and what's missing there stays a part of its own. Together these leave a fifth of the single parts.
+BETWEEN = {'Bank': '25 22 52', 'Decoy': '41 40', 'Freezer': '25 42', 'GiantFan': '52 13 12', 'HermitCrab': '25 50 52 22', 'LifeguardPost': '52', 'Lighthouse': '32 15 52 02', 'LightningTower': '23 12 42',
+           'MaxVolume': '40 21', 'RampTower': '21', 'ShirtCannon': '41 15', 'Signpost': '25 52', 'UrchinNursery': '51 24 60', 'WaterCannon': '24 51', 'Whirlpool': '15'}
 # These two say what they show by module instead of by 'when', see CannonModules and FreezerModules in TowerActor.cpp.
-MODULES = {'WaterCannon': {'62': '01 02 RT F2 F3 F5 F6 P2 PR', '26': '01 02 RT P2 P3 PH P6 F2 FR6'},
-           'Freezer': {'62': 'Core Bill B1 B2 B4 B5 B6 E1 E2', '26': 'Core Cap B1 Gust B2 E1 E2 E4 E5 E6'}}
+MODULES = {'WaterCannon': {'62': '01 02 RT F2 F3 F5 F6 P2 PR', '26': '01 02 RT P2 P3 PH P6 F2 FR6',
+                           '24': '01 02 RT F2 P2 P3 PF P35 PH P4 FR', '51': '01 02 RT F2 F3 F35 F4 F5 FW PR'},
+           'Freezer': {'62': 'Core Bill B1 B2 B4 B5 B6 E1 E2', '26': 'Core Cap B1 Gust B2 E1 E2 E4 E5 E6',
+                       '25': 'Core Cap Gust B1 B2 E1 E2 E3 E4 E5', '42': 'Core Cap Bill Gust B1 B2 B3 Load B4 E1 E2'}}
 CUTS = [1, .6, .3, .12]  # near, from 25, 65 and 120 m on: how many triangles stay where a tower has no lighter version of its own
 
 MOVE = '''
@@ -95,7 +100,7 @@ def join_tower(tower, parts, mat):
     spec = {n: dict(slot=slot(p), rough=p['rough'], metal=p['metal'], glow=p['glow'], tint=p['tint'], orm=not plain(p['orm']), flat=plain(p['base'])) for n, p in paints.items()}
 
     out = []
-    for look in LOOKS:
+    for look in (*LOOKS, *BETWEEN.get(tower, '').split()):
         mine = [(i, p) for i, p in enumerate(parts) if mesh_of[p['name']] and (look in p['when'] if 'when' in p else p['module'] in MODULES[tower][look].split())]
         if not mine or any(o['parts'] == [i for i, _ in mine] for o in out): continue
         # Where the parts are at rest, with room for arms that swing.
