@@ -153,7 +153,7 @@ For a while the real Unreal looked much easier than the harness: its robot won 5
 | | Before | Now | Why |
 |---|---|---|---|
 | **The second road** in waves 7 to 10 | Half of everyone at once | 15%, 30%, 50% and 70% of its share, the rest takes the first road | Most early losses came along it, before any towers stood there. Doing the same for the third and fourth road made the end far too hard (2 of 12) |
-| **Whirlpool** | One pool, two from Double flush | Two, three from Double flush or Plughole, four from tier 5. Surfers wade through while they can't be held again, and pools last 4 s | With it at the front a good setup won 8 of 21, with the freezer 17 of 21. Now it's 22 of 42 |
+| **Whirlpool** | One pool, two from Double flush | Two, three from Three of a kind (the old Double flush) or Plughole, four from tier 5. Surfers wade through while they can't be held again, and pools last 4 s | With it at the front a good setup won 8 of 21, with the freezer 17 of 21. Now it's 22 of 42 |
 | **Freezer** | Slows 35%, its road 35% and 60% | 30%, 25% and 45% | So both are about equal |
 | **Chests on the map** stay | 45 s | 75 s | A new car hardly reached them. Average play gets about a third more. Bringing them closer to the tank added nothing |
 | **Corn field** | The coast's waves | Its own: 30% fewer of the crowd, fewer noodles in waves 9 to 14, fewer rubber surfers late | Its tower squares are 26 m from the road, on the coast it's 17. A good setup with a new car won 1 of 8, now 7 of 16 |

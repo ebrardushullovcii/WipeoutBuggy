@@ -82,7 +82,7 @@ One page for each of the five newer towers. All five are decided, see the [game 
 |---|---|
 | 1 Wider bowl | A second, much wider porcelain rim with water spilling over |
 | 2 Stir it up | A plunger as long as a truck stirs the bowl |
-| **3 Double flush** | **Two toilets back to back** under one arch, with two lids, two crowns and two chains |
+| **3 Three of a kind** (was Double flush) | **Two toilets back to back** under one arch, with two lids, two crowns and two chains |
 | 4 Dizzy | His eyes become spinning spirals, and a ring of rubber fish circles his head |
 | 5 Heavy duty | Iron bands, rivets and a huge red valve wheel. The bowls are now steel |
 | **6 Maelstrom** | **The sea itself:** a tilted 18 m whirlpool stands above him like a hat, with a small ship going round in it |

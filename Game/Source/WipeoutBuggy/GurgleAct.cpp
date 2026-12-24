@@ -153,7 +153,7 @@ private:
 
 	FSurfer* Find(int32 Id) const { return C->Find(Id); }
 	FVector Head() const { return T.GetActorLocation() + FVector(0, 0, 900); }
-	/** From Double flush on there are two of them. */
+	/** From tier 3 of the spin cycle on there are two of them. */
 	FVector Mouth() const { return A >= 3 ? Spot(bRight ? "C3_Tongue_R" : "C3_Tongue_L") : B >= 3 ? Spot("P3_Grid") : Spot("GU_Tongue"); }
 
 	/** Starts a move of his whole body, unless he is busy with something grander. */
