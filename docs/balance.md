@@ -16,13 +16,13 @@ The numbers are in [data](../data/README.md) and the simulation is in `sim`. All
 
 | For each round | Without him | With him |
 |---|---:|---:|
-| XP from kills | 9,291 | 9,790 |
-| XP from stars the player picks up | 4,621 | 4,832 |
-| XP from Dustin | | **1,041** |
+| XP from kills | 9,343 | 9,053 |
+| XP from stars the player picks up | 4,646 | 4,588 |
+| XP from Dustin | | **989** |
 | He comes, and gets reached | | 2.1 and 1.6 times |
-| **Rounds won** | 59 of 100 | 66 of 100 |
+| **Rounds won** | 64 of 100 | 59 of 100 |
 
-**One visit brings about 660 XP, and he makes up about 7% of a round's XP.** Luck moves the wins by about 5 points each, so the 7 between them say little. In 40 rounds each it was 68 without him and 70 with him.
+**One visit brings about 610 XP, and he makes up about 7% of a round's XP.** Luck moves the wins by about 5 points each, so the 5 between them say little.
 
 He brought back half of the faded XP at first. With the many more surfers so much fades that this would be over 20% of a round's XP, and picking up stars yourself would hardly matter.
 
