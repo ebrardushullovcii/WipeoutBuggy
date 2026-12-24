@@ -17,7 +17,7 @@
 
 namespace
 {
-	struct FSkinPaint { int32 Slot = 0; float Rough = .5f, Metal = 0, Glow = 0, Alpha = 1; bool bOrm = false; FLinearColor Tint = FLinearColor::White; };
+	struct FSkinPaint { int32 Slot = 0; float Rough = .5f, Metal = 0, Glow = 0, Alpha = 1; bool bOrm = false, bFlat = false; FLinearColor Tint = FLinearColor::White; };
 
 	/** One version of one part, as it is drawn today, with one group of triangles per material. */
 	void ReadPart(const UStaticMesh* Mesh, int32 Lod, FMeshDescription& Out)
@@ -106,7 +106,7 @@ namespace
 					To.GetVertexInstanceColors()[New] = FVector4f(Paint->Tint.R, Paint->Tint.G, Paint->Tint.B, Paint->Alpha);
 					To.GetVertexInstanceUVs().Set(New, 0, From.GetVertexInstanceUVs().Get(Old, 0));
 					To.GetVertexInstanceUVs().Set(New, 1, FVector2f(float(Index), Paint->Glow));
-					To.GetVertexInstanceUVs().Set(New, 2, FVector2f(Paint->Rough, Paint->Metal * .5f + .25f + (Paint->bOrm ? 1.f : 0.f)));
+					To.GetVertexInstanceUVs().Set(New, 2, FVector2f(Paint->Rough, Paint->Metal * .5f + .25f + (Paint->bOrm ? 1.f : 0.f) + (Paint->bFlat ? 2.f : 0.f)));
 				}
 				Three[Side] = New;
 			}
@@ -130,7 +130,7 @@ TArray<int32> UTowerSkinTools::Join(UStaticMesh* Into, const FString& Json)
 		FSkinPaint& Paint = Paints.Add(FName(*Item.Key));
 		Paint.Slot = Obj->GetIntegerField(TEXT("slot"));
 		Paint.Rough = Obj->GetNumberField(TEXT("rough")); Paint.Metal = Obj->GetNumberField(TEXT("metal"));
-		Paint.Glow = Obj->GetNumberField(TEXT("glow")); Paint.Alpha = Obj->GetNumberField(TEXT("alpha")); Paint.bOrm = Obj->GetBoolField(TEXT("orm"));
+		Paint.Glow = Obj->GetNumberField(TEXT("glow")); Paint.Alpha = Obj->GetNumberField(TEXT("alpha")); Paint.bOrm = Obj->GetBoolField(TEXT("orm")); Paint.bFlat = Obj->GetBoolField(TEXT("flat"));
 		const TArray<TSharedPtr<FJsonValue>>& Tint = Obj->GetArrayField(TEXT("tint"));
 		Paint.Tint = FLinearColor(Tint[0]->AsNumber(), Tint[1]->AsNumber(), Tint[2]->AsNumber());
 	}
@@ -151,7 +151,7 @@ TArray<int32> UTowerSkinTools::Join(UStaticMesh* Into, const FString& Json)
 	Into->SetNumSourceModels(0);
 	Into->SetNumSourceModels(Cuts.Num());
 	Into->GetSectionInfoMap().Clear();
-	Into->bAutoComputeLODScreenSize = false;
+	Into->SetAutoComputeLODScreenSize(false);
 	for (int32 Lod = 0; Lod < Cuts.Num(); ++Lod)
 	{
 		FStaticMeshSourceModel& Model = Into->GetSourceModel(Lod);

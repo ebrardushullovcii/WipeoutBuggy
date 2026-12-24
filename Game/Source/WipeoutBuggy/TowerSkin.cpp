@@ -13,6 +13,7 @@
 #include "RHITypes.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "UObject/Package.h"
 
 namespace
 {
@@ -55,12 +56,12 @@ const FTowerSkin::FLook* FTowerSkin::Best(FName Tower, const uint64 (&Seen)[2])
 	const TArray<FLook>* All = bEnabled ? SkinLooks().Find(Tower) : nullptr;
 	if (!All) return nullptr;
 	const FLook* Out = nullptr;
-	const int32 Shown = FMath::CountBits(Seen[0]) + FMath::CountBits(Seen[1]);
+	const int32 Shown = FMath::CountBits64(Seen[0]) + FMath::CountBits64(Seen[1]);
 	int32 Most = Shown * 6 / 10;  // with fewer parts than that in the mesh, too much of it would be there for nothing
 	for (const FLook& Look : *All)
 	{
-		const int32 Both = FMath::CountBits(Look.Has[0] & Seen[0]) + FMath::CountBits(Look.Has[1] & Seen[1]);
-		const int32 Extra = FMath::CountBits(Look.Has[0] & ~Seen[0]) + FMath::CountBits(Look.Has[1] & ~Seen[1]);
+		const int32 Both = FMath::CountBits64(Look.Has[0] & Seen[0]) + FMath::CountBits64(Look.Has[1] & Seen[1]);
+		const int32 Extra = FMath::CountBits64(Look.Has[0] & ~Seen[0]) + FMath::CountBits64(Look.Has[1] & ~Seen[1]);
 		if (Both - Extra / 3 > Most) { Most = Both - Extra / 3; Out = &Look; }
 	}
 	return Out;

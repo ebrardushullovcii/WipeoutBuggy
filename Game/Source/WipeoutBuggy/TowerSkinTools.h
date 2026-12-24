@@ -16,7 +16,7 @@ public:
 	/**
 	 * What to join comes as JSON:
 	 *   parts   [{ mesh, index }]: the parts, and the number each has in the tower
-	 *   paints  { material name: { slot, rough, metal, glow, tint, alpha, orm } }: what was a material each becomes numbers in the points
+	 *   paints  { material name: { slot, rough, metal, glow, tint, alpha, orm, flat } }: what was a material each becomes numbers in the points
 	 *   slots   [{ name, material, shadow }]: the few materials that are left
 	 *   cuts    [near, 25 m, 65 m, 120 m]: how many of the triangles stay where a part has no lighter version of its own
 	 *   reach   a box around everything the tower does, as [x, y, z, x, y, z]

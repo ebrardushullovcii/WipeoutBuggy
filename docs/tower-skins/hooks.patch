@@ -55,6 +55,24 @@ index bde9cb1c..09ed6a52 100644
  	AddOpt("TowerThrottle", TEXT("OPT: Far & off-screen tower updates throttled"),
  		{ { TEXT("Slow down and sleep"), 1.f }, { TEXT("Every frame, as before"), 0.f } },
  		[](float V) { FTowerArt::bThrottleFar = V > 0.5f; });
+diff --git a/Game/Source/WipeoutBuggy/SpeedTestPage.cpp b/Game/Source/WipeoutBuggy/SpeedTestPage.cpp
+index 89a3247a..3b02a622 100644
+--- a/Game/Source/WipeoutBuggy/SpeedTestPage.cpp
++++ b/Game/Source/WipeoutBuggy/SpeedTestPage.cpp
+@@ -77,6 +77,13 @@ namespace SpeedTestPage
+ 				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "TowerGroups") { FSpeedSwitches::Set(Sw, b ? 0 : 1); return; }
+ 				FTowerArt::bEnabled = b;
+ 			}).Starts(1).EveryCar();
++		P.Switch(TEXT("Each finished tower is one mesh"), "TowerSkins",
++			[] { return FTowerSkin::bEnabled; },
++			[](bool b)
++			{
++				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "TowerSkins") { FSpeedSwitches::Set(Sw, b ? 0 : 1); return; }
++				FTowerSkin::bEnabled = b;
++			}).Starts(1).EveryCar();
+ 		P.Switch(TEXT("Slow down far tower parts"), FName(),
+ 			[] { return FTowerArt::bThrottleFar; },
+ 			[](bool b)
 diff --git a/Game/Source/WipeoutBuggy/TowerActor.cpp b/Game/Source/WipeoutBuggy/TowerActor.cpp
 index cc5f9f19..09cf1978 100644
 --- a/Game/Source/WipeoutBuggy/TowerActor.cpp
