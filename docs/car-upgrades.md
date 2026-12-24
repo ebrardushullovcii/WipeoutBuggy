@@ -4,7 +4,7 @@
 
 **So only the start changed.** A new car reaches two thirds of the speed it has with two thirds of its upgrades, corners with half the grip, answers the steering about half as quickly and bounces longer after a landing. With two thirds of the upgrades it drives as before, apart from a little less boost from tricks and drifts and less steering in the air. The full car is exactly the same as before. All the numbers are agents' choices.
 
-**Try it:** F1, page **Brand new cars**. "How much weaker new cars are" turns all of it up or down at once, and there's a slider for each part. 0% is a car that starts nearly as good as one with two thirds of its upgrades. "In a round, try every upgrade at level" shows how a level feels without buying it.
+**Try it:** F1, page **Brand new cars**. "How much weaker new cars are" turns all of it up or down at once, and there's a slider for each part. 0% is a car that starts nearly as good as one with two thirds of its upgrades. "Try every upgrade at level" shows how a level feels without buying it, in rounds and races.
 
 **Where the numbers are:** the new car in `data/cars.csv`, each level in `data/garage_stats.csv`, price and text in `data/garage_upgrades.csv`. `node sim/feel.mjs Motorcycle` prints what each level changes, for any car.
 
@@ -101,11 +101,13 @@ A new car would be too slow for the big jumps in both races. So a car that holds
 
 ## What was checked
 
-With robots, on the game's own code but not in Unreal, and nobody has driven it yet.
+Only with robots so far. Nobody has driven it yet. The first point ran in Unreal, everything else on the game's own code without it.
 
+- **In Unreal, Salt Rush with seven rivals:** two races each with a new buggy and a new lawnmower. The player came 1st, 3rd, 1st and 2nd and made every jump. The 32 cars together missed one.
 - **Coast on medium, all 15 waves:** 30 of 42 rounds won with a new car, before 39 of 42. Buggy, motorcycle and a motorcycle driver who hardly builds, 14 rounds each.
 - **Salt Rush:** an average player in a new buggy won 5 of 12 races, before 2 of 10. A good one won 10 of 12, before 6 of 10. So races stay about as winnable, because the rivals go by your car's speed. They take about 20 to 25% longer than with the old new car.
 - **Pipe Dream:** 10 of 12 won, before 5 of 12.
 - **Jumps:** without the push, everybody in a new buggy fell short at two of Salt Rush's three jumps. With it, the slowest new car, the lawnmower, made all of them in four races alone on the road. In full races there's still a miss now and then.
+- **Salt Rush again with the rivals that hunt you,** and the new car's real grip: an average player won 3 of 8 races in a new buggy and 6 of 8 in a new lawnmower, and missed 3 jumps in all 16 together.
 - **Coast, Redwater and the dam:** all ten new cars drove around for 20 hours and got stuck no more often than before.
 - **F1 page:** every kind of line on it was tried in a round, and the car's numbers followed.

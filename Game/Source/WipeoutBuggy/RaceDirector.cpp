@@ -23,6 +23,7 @@
 #include "Profile.h"
 #include "PuffField.h"
 #include "RaceController.h"
+#include "CarStart.h"
 #include "RaceRival.h"
 #include "RaceRunUp.h"
 #include "RaceSound.h"
@@ -217,7 +218,7 @@ void ARaceDirector::DressPlayer()
 	// A new or a finished car from the F1 menu wins over the garage.
 	const int32 Stage = Panel ? Panel->PickedCar() : 1;
 	const bool bGarage = Mine && Stage == 1;
-	FCarInfo Info = FGameData::Get().Car(Which, bGarage ? Mine->Levels(Which) : FCarModel::Levels(Stage));
+	FCarInfo Info = FGameData::Get().Car(Which, bGarage ? FCarStart::Levels(Mine->Levels(Which)) : FCarModel::Levels(Stage));
 	// Every driver is good at something. In a race that counts as far as it is about the car.
 	const FDataRow& Good = FGameData::Get().Table("drivers").Get(Driver);
 	if (float* V = Info.Stats.Find(Good.Name("Stat")); V && Good.Text("Op") == TEXT("Multiply")) *V *= Good.Num("Value");
