@@ -7,7 +7,7 @@ Tower_Whirlpool,Tower,Whirlpool,Stars,4,Coast,
 Tower_LifeguardPost,Tower,LifeguardPost,Stars,6,Coast,
 Tower_Lighthouse,Tower,Lighthouse,Stars,8,Coast,
 Driver_ProfessorPuddle,Driver,ProfessorPuddle,SeaDives,10,Coast,Drive into the sea 10 times. For science
-Driver_Kevin,Driver,Kevin,IdleWave,3,Coast,From wave 3 on do nothing for a whole wave and survive it
+Driver_Kevin,Driver,Kevin,IdleWave,6,Coast,From wave 6 on do nothing for a whole wave and survive it
 Driver_Pinchy,Driver,Pinchy,DriftSeconds,600,Coast,Drift for 10 minutes in total
 Driver_SirFloats,Driver,SirFloats,KnightsRammed,50,Redwater,Knock 50 knights off their geese with your car. Its weapons count too
 Driver_DJCoconut,Driver,DJCoconut,JumpsInARow,6,Redwater,6 jumps in a row with less than 4 seconds between them

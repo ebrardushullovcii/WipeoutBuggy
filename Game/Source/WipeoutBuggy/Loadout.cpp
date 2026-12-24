@@ -1,5 +1,6 @@
 #include "Loadout.h"
 #include "Finds.h"
+#include "Nonstop.h"
 
 void FLoadout::Reset(FName Starting)
 {
@@ -182,7 +183,14 @@ bool FLoadout::IsFull() const
 	return Weapons.Num() >= D.Rule("WeaponSlots") && Effects.Num() >= D.Rule("EffectSlots");
 }
 
-TArray<FOffer> FLoadout::Roll(FRandomStream& Dice, float ExtraLuck, bool bRareForSure) const
+int32 FLoadout::WeaponsBy(int32 Wave)
+{
+	const int32 All = FMath::RoundToInt(FGameData::Get().Rule("WeaponSlots")), Second = FMath::RoundToInt(FNonstop::Num("SecondWeaponWave")), Every = FMath::RoundToInt(FNonstop::Num("NextWeaponWaves"));
+	if (Wave < Second) return 1;
+	return Every < 1 ? All : FMath::Min(All, 2 + (Wave - Second) / Every);
+}
+
+TArray<FOffer> FLoadout::Roll(FRandomStream& Dice, float ExtraLuck, bool bRareForSure, int32 MostWeapons) const
 {
 	const FGameData& D = FGameData::Get();
 	struct FChance { FOffer Offer; float Weight = 1.f; };
@@ -211,7 +219,7 @@ TArray<FOffer> FLoadout::Roll(FRandomStream& Dice, float ExtraLuck, bool bRareFo
 		const FWeaponInfo& W = Kinds[N];
 		if (W.bSuper || Merged.Contains(N) || (!W.bReady && N != First)) continue;
 		const int32 L = WeaponLevel(N);
-		if (L ? L < MostWeapon : Weapons.Num() < D.Rule("WeaponSlots")) Offer(N, false, L);
+		if (L ? L < MostWeapon : Weapons.Num() < FMath::Min(float(MostWeapons), D.Rule("WeaponSlots"))) Offer(N, false, L);
 	}
 	for (const FName N : EffectOrder)
 	{

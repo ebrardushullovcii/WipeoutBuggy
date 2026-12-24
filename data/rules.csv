@@ -11,8 +11,8 @@ XpDropSeconds,25,seconds,How long XP lies on the ground
 ChestSeconds,45,seconds,How long a chest on the map stays
 ChestFirstSecond,8,seconds,First map chest of a wave appears after this
 NonstopFirstSeconds,20,seconds,Waves start by themselves: time to build before the first one and after a round was continued
-NonstopNextSeconds,6,seconds,Waves start by themselves: from the end of one wave to the start of the next
-NonstopShareLeft,0.1,share,Waves start by themselves: a wave counts as done when everybody has landed and at most this share of it is left. Not for the last wave and not while a boss is there
+NonstopNextSeconds,3,seconds,Waves start by themselves: from the end of one wave to the start of the next
+NonstopShareLeft,0.3,share,Waves start by themselves: a wave counts as done when everybody has landed and at most this share of it is left. Not for the last wave and not while a boss is there
 ChestEverySeconds,16,seconds,Time between map chests in one wave
 BossChests,2,chests,Chests dropped by a boss
 LootChoices,3,choices,You pick one
@@ -21,6 +21,8 @@ RecipeOfferWeight,3,times,The missing weapon or effect of a super weapon is offe
 OtherRecipeOfferWeight,6,times,Used instead of RecipeOfferWeight when the super weapon doesn't need the car's starting weapon. Otherwise everyone gets the same one
 PairOfferWeight,1.5,times,Once you own both weapons of a super weapon their next levels are offered this many times as often as other levels
 WeaponSlots,6,slots,
+SecondWeaponWave,3,wave,Chests can bring a second weapon from this wave on. Until then the one you start with has to do
+NextWeaponWaves,4,waves,After that the car gets room for one more weapon every so many waves until all slots are open. 0 opens them all at once. Endless waves always have all of them
 EffectSlots,6,slots,
 WeaponMaxLevel,5,levels,
 EffectMaxLevel,3,levels,

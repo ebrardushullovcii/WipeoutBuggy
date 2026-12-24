@@ -8,6 +8,8 @@ export const STYLES = {
   tower: {towers: 35, perWave: 2.3,  chest: 0.22, xp: 1.2,  fight: 0.25, keepAway: 10, types: {GiantFan: 0.7, LightningTower: 1, Freezer: 0.9, WaterCannon: 1.1}},
 };
 const USEFUL = {MoreAtOnce: 1.2, BiggerArea: 1.15, FasterFiring: 1.15, LongerLasting: 0.8, Bounce: 1, CriticalHits: 1, SpeedIsPower: 1, AirTime: 0.85, GiantMode: 0.9, Lucky: 0.8, Magnet: 0.7, BigTank: 0.6, Armor: 0.75, ChainReaction: 1, LastStand: 0.6, WetSocks: 0.9, Grudge: 1, ShowOff: 0.9, Snacks: 0.8, CactusHug: 0.75};
+/** So many different weapons the car can have in this wave, like FLoadout::WeaponsBy. */
+const weaponsBy = (R, wave) => { const w = Math.max(wave, 1); return w < R.SecondWeaponWave ? 1 : R.NextWeaponWaves < 1 ? R.WeaponSlots : Math.min(R.WeaponSlots, 2 + Math.floor((w - R.SecondWeaponWave)/R.NextWeaponWaves)); };
 const d2 = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2;
 export class Brain {
   constructor(g, style, o = {}) {
@@ -132,7 +134,7 @@ export class Brain {
   pickLoot(g) {
     this.merge(g);
     const c = g.car, R = g.R, pool = [], nW = Object.keys(c.weapons).length, nE = Object.keys(c.effects).length, only = this.o.weapons;
-    for (const w of g.d.weapons) { if (w.Kind === 'Super' || !w.Ready && !g.o.allWeapons && w.Name !== c.base.StartingWeapon || c.merged?.has(w.Name)) continue; if (only && !only.includes(w.Name)) continue; const l = c.weapons[w.Name]; if (l ? l < R.WeaponMaxLevel : nW < R.WeaponSlots) pool.push({w: w.Name, l: l ?? 0}); }
+    for (const w of g.d.weapons) { if (w.Kind === 'Super' || !w.Ready && !g.o.allWeapons && w.Name !== c.base.StartingWeapon || c.merged?.has(w.Name)) continue; if (only && !only.includes(w.Name)) continue; const l = c.weapons[w.Name]; if (l ? l < R.WeaponMaxLevel : nW < weaponsBy(R, g.wave)) pool.push({w: w.Name, l: l ?? 0}); }
     for (const e of g.d.effects) { if (this.o.noEffects || this.o.ban?.includes(e.Name)) continue; const l = c.effects[e.Name]; if (l ? l < R.EffectMaxLevel : nE < R.EffectSlots) pool.push({e: e.Name, l: l ?? 0}); }
     // The missing part of a super weapon you already have a weapon for is offered more often. Recipes that can't be finished yet don't count.
     const parts = new Set(); for (const s of g.d.super_weapons) if ((s.Ready || g.o.allWeapons) && !c.weapons[s.Name] && (c.weapons[s.Weapon1] || c.weapons[s.Weapon2])) for (const n of [s.Weapon1, s.Weapon2, s.EffectNeeded, ...(s.Effect2 && s.Effect2 !== 'None' ? [s.Effect2] : [])]) if (!c.weapons[n] && !c.effects[n]) parts.add(n);

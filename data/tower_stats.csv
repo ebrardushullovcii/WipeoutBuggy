@@ -429,7 +429,7 @@ LifeguardPost_Rescue_4_RideDamage,LifeguardPost,Rescue,4,RideDamage,Multiply,3.5
 LifeguardPost_Rescue_5_RingAnywhere,LifeguardPost,Rescue,5,RingAnywhere,Set,1
 LifeguardPost_Rescue_5_RingDamage,LifeguardPost,Rescue,5,RingDamage,Multiply,1.9
 LifeguardPost_Rescue_5_RingRadius,LifeguardPost,Rescue,5,RingRadius,Set,5.5
-LifeguardPost_Rescue_6_RescueWaves,LifeguardPost,Rescue,6,RescueWaves,Set,4
+LifeguardPost_Rescue_6_RescueWaves,LifeguardPost,Rescue,6,RescueWaves,Set,8
 LifeguardPost_Rescue_6_RescueDamage,LifeguardPost,Rescue,6,RescueDamage,Set,87
 LifeguardPost_Rescue_6_RingCount,LifeguardPost,Rescue,6,RingCount,Set,2
 LifeguardPost_Rescue_6_RingDamage,LifeguardPost,Rescue,6,RingDamage,Multiply,1.3

@@ -136,8 +136,10 @@ public:
 	/** Which of the two to show: the one that is offered, or the one with the higher level. */
 	FName KeyOf(const FRecipe& R, FName Offered = NAME_None) const { return R.IsKey(Offered) ? Offered : R.HasTwoKeys() && EffectLevel(R.Effect2) > EffectLevel(R.Effect) ? R.Effect2 : R.Effect; }
 
-	/** Three things to choose from, or fewer when nearly everything is full. */
-	TArray<FOffer> Roll(FRandomStream& Dice, float ExtraLuck = 0.f, bool bRareForSure = false) const;
+	/** So many different weapons the car can have in this wave. They open one after the other, so the first ones count and the round grows. */
+	static int32 WeaponsBy(int32 Wave);
+	/** Three things to choose from, or fewer when nearly everything is full. No new weapon when the car already has MostWeapons. */
+	TArray<FOffer> Roll(FRandomStream& Dice, float ExtraLuck = 0.f, bool bRareForSure = false, int32 MostWeapons = MAX_int32) const;
 	/** Takes an offer. A weapon that has everything for its trick now is in News. */
 	void Take(const FOffer& O);
 	/** For the F1 menu and tests. Level 0 takes it away, and one more than the last level of a weapon is its mini evolution, with or without the effect. */
