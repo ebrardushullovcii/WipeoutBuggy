@@ -21,6 +21,10 @@ namespace RaceBeltFacts
 	static constexpr float Reach = 2.6f;
 	/** Rivals start to change lanes this far before a belt. */
 	static constexpr float See = 26.f;
+	/** From this top speed on, in m/s, belts run against you at full speed. It's the buggy with two thirds of its upgrades. */
+	static constexpr float FullFrom = 21.f;
+	/** The slowest car still gets this share. */
+	static constexpr float Least = .5f;
 	static const FLinearColor Along(.95f, .75f, .1f), Against(.95f, .2f, .12f);
 
 	static ARaceDirector* DirectorOf(const UWorld* W)
@@ -86,11 +90,19 @@ void ARaceBelts::BeginPlay()
 	}
 }
 
+float ARaceBelts::Runs(const FRaceBelt& B) const
+{
+	const float Speed = B.Speed * Share;
+	if (!bEasy || Speed >= 0.f) return Speed;
+	const FRacer* You = Race ? Race->GetPlayer() : nullptr;
+	return You && You->Car ? Speed * FMath::Clamp(You->Car->Tuning().TopSpeed / RaceBeltFacts::FullFrom, RaceBeltFacts::Least, 1.f) : Speed;
+}
+
 FVector ARaceBelts::Under(const FRacer& X) const
 {
 	if (!bOn || X.Spot.Cut >= 0 || X.Spot.Above > RaceBeltFacts::Reach || X.Fall > 0.f || X.Down > 0.f) return FVector::ZeroVector;
 	for (const FRaceBelt& B : Belts)
-		if (X.Spot.S > B.From && X.Spot.S < B.Until && FMath::Abs(X.Spot.U - B.Side) < B.Half) return X.Spot.Dir * (B.Speed * Share * 100.f);
+		if (X.Spot.S > B.From && X.Spot.S < B.Until && FMath::Abs(X.Spot.U - B.Side) < B.Half) return X.Spot.Dir * (Runs(B) * 100.f);
 	return FVector::ZeroVector;
 }
 
@@ -152,8 +164,8 @@ void ARaceBelts::Draw(float Dt)
 	Arrows.Begin();
 	for (FRaceBelt& B : Belts)
 	{
-		const float Runs = bOn ? B.Speed * Share : 0.f, Way = B.Speed < 0.f ? -1.f : 1.f;
-		B.Phase = FMath::Fmod(B.Phase + Runs * Dt + ArrowEvery, ArrowEvery);
+		const float Moves = bOn ? Runs(B) : 0.f, Way = B.Speed < 0.f ? -1.f : 1.f;
+		B.Phase = FMath::Fmod(B.Phase + Moves * Dt + ArrowEvery, ArrowEvery);
 		const FLinearColor Color = Way < 0.f ? Against : Along;
 		const float Paint[5] = { Color.R, Color.G, Color.B, .25f, 1.f };
 		for (float S = B.From + B.Phase; S < B.Until; S += ArrowEvery)
@@ -175,6 +187,7 @@ static FTunePageMaker RaceBeltPage(TEXT("Race belts"), 38, [](FTunePage& P, UTun
 	const auto Belts = [Me]() -> TArray<FRaceBelt> { const ARaceBelts* B = ARaceBelts::Of(Me->World()); return B ? B->All() : TArray<FRaceBelt>(); };
 	P.Switch(TEXT("Belts carry cars along"), "RaceBelts", [] { return ARaceBelts::bOn; }, [](bool b) { ARaceBelts::bOn = b; }).Starts(1).EveryCar();
 	P.Number(TEXT("How fast they run"), TEXT("%"), "RaceBeltSpeed", 10, 0, 300, 0, [] { return ARaceBelts::Share * 100.0; }, [](double V) { ARaceBelts::Share = float(V / 100.0); }).Starts(100).EveryCar();
+	P.Switch(TEXT("Belts against you are slower for slow cars"), "RaceBeltEasy", [] { return ARaceBelts::bEasy; }, [](bool b) { ARaceBelts::bEasy = b; }).Starts(1).EveryCar();
 	P.Switch(TEXT("Rivals look for the better belt"), "RaceBeltRivals", [] { return ARaceBelts::bRivalsKnow; }, [](bool b) { ARaceBelts::bRivalsKnow = b; }).Starts(1).EveryCar();
 	P.Choice(TEXT("Race from just before (Enter)"), NAME_None, [Belts] { TArray<FString> L; for (const FRaceBelt& B : Belts()) L.Add(B.Title); return L; }, [] { return Before; }, [](int32 I) { Before = I; })
 		.OnEnter([Me, Belts] { const TArray<FRaceBelt> All = Belts(); if (ARaceDirector* R = RaceBeltFacts::DirectorOf(Me->World()); R && All.IsValidIndex(Before)) R->StartFrom(All[Before].From - 40.f); });
