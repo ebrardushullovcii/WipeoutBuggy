@@ -22,6 +22,8 @@ class FSlipAndSlideAct : public FSendBackAct
 	TArray<FBob> Bobs;
 	TArray<FSkater> Skaters;
 	TArray<FWayBack> Slipping;
+	TArray<FFound> Found;
+	TMap<int32, int32> FoundAt;
 	/** Until when somebody can't be caught by the run again, and by a normal hit of the ice. */
 	TMap<int32, double> Rested, Struck;
 	FVector LastAt = FVector::ZeroVector;
@@ -45,7 +47,7 @@ public:
 	virtual void Clear() override
 	{
 		FMergeAct::Clear();
-		Tiles.Reset(); Bobs.Reset(); Skaters.Reset(); Slipping.Reset(); Rested.Reset(); Struck.Reset();
+		Tiles.Reset(); Bobs.Reset(); Skaters.Reset(); Slipping.Reset(); Found.Reset(); FoundAt.Reset(); Rested.Reset(); Struck.Reset();
 		LastAt = FVector::ZeroVector; Laid = 0; Pumped = -100; NextLook = NextShow = 0; bGap = true; bSneeze = false;
 	}
 
@@ -196,18 +198,37 @@ private:
 		const double T = Now();
 		const bool bRun = EffectOn();
 		const float Catches = Far(TEXT("CatchMetres"));
-		TArray<FFound> Found;
-		for (const FSurfer& S : Crowd().Surfers)
+		Found.Reset();
+		FoundAt.Reset();
+		float MaxReach = 0.f;
+		for (const FTile& P : Tiles) if (P.Melts < 0.0) MaxReach = FMath::Max(MaxReach, FMath::Max(P.W.Radius, bRun ? Catches : 0.f));
+		if (MaxReach > 0.f)
 		{
-			if (S.bDead || S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride) continue;
-			const float High = Crowd().InAir(S) ? 900.f : 300.f;
-			FFound F; F.Id = S.Id; F.Away = 1e9f;
 			for (const FTile& P : Tiles)
 			{
-				if (P.Melts >= 0.0 || FMath::Abs(P.At.Z - S.Pos.Z) > High) continue;
-				if (const float D = FVector::Dist2D(P.At, S.Pos); D < F.Away) { F.Away = D; F.Tile = P.No; }
+				if (P.Melts >= 0.0) continue;
+				Crowd().Near(FVector2f(P.At.X, P.At.Y), MaxReach + 1.f, [&](FSurfer& S)
+				{
+					if (S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride) return;
+					const float High = Crowd().InAir(S) ? 900.f : 300.f;
+					if (FMath::Abs(P.At.Z - S.Pos.Z) > High) return;
+					const float D = FVector::Dist2D(P.At, S.Pos);
+					if (D > MaxReach) return;
+					if (const int32* Slot = FoundAt.Find(S.Id))
+					{
+						if (D < Found[*Slot].Away) { Found[*Slot].Away = D; Found[*Slot].Tile = P.No; }
+					}
+					else
+					{
+						FoundAt.Add(S.Id, Found.Num());
+						Found.Add({ S.Id, P.No, D });
+					}
+				});
 			}
-			if (const FTile* P = F.Tile ? Numbered(F.Tile) : nullptr; P && F.Away <= FMath::Max(P->W.Radius, bRun ? Catches : 0.f)) Found.Add(F);
+			int32 Write = 0;
+			for (const FFound& F : Found)
+				if (const FTile* P = F.Tile ? Numbered(F.Tile) : nullptr; P && F.Away <= FMath::Max(P->W.Radius, bRun ? Catches : 0.f)) Found[Write++] = F;
+			Found.SetNum(Write, EAllowShrinking::No);
 		}
 		// First whoever goes for a ride. The hits below make them immune to being caught for a while.
 		if (bRun) for (FFound& F : Found) if (F.Away <= Catches && StepsIn(F)) F.Id = 0;
