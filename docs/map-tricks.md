@@ -76,7 +76,8 @@ It ends early when its wave is over. In a round that is picked up later, what it
 
 - **The deck leans** every 45 seconds, to one side and then the other. The picture leans, the car slides slowly down the deck and jumps farther that way, crowds get faster or slower, and stunned surfers, XP, chests, loungers and beach balls slide.
 - **The rail bounces you back** where it's closed, and the net throws you on deck again.
-- **The Ice Cube,** wave 10: seen on the horizon one wave earlier. It slides from side to side, knocks surfers over and breaks after five bumps or when its time is up.
+- **The Ice Cube,** wave 10: seen on the horizon one wave earlier. It slides from side to side, knocks surfers over and breaks after five bumps or when its time is up. **It rarely hits anybody:** its trough across the bow is 32 m from the closest road, so it only meets surfers who left the roads. In one round watched closely it slid 527 m and hit nobody. To change that, the trough in the map has to cross a road.
+- **Jump far enough and you go overboard.** The net is 24 m wide, and a big jump clears it. In two hours of robot rounds that happened 14 times. The car was set back each time, and the tank lost nothing.
 
 ### Corn
 
