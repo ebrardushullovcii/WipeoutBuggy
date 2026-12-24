@@ -26,7 +26,7 @@ What's decided and what's a suggestion stands at the top of each one.
 |---|---|
 | [proposals.md](proposals.md) | Details behind the game plan: towers, cars, merged towers, shrines, unlocks |
 | [tower-designs.md](tower-designs.md) | What every upgrade of the five newer towers looks like |
-| [big-phony.md](big-phony.md) | The taunt tower who throws Nana's Handbag |
+| [big-phony.md](big-phony.md) | The taunt tower who throws Nana's Handbag, with [export](big-phony/export.md) |
 | [max-volume.md](max-volume.md) | The support tower |
 | [new-towers.md](new-towers.md) | Five more towers, with [models](new-towers/models.md) |
 | [enemies-off-road.md](enemies-off-road.md) | How surfers leave the roads, with new tower ranges |
@@ -43,6 +43,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [nonstop-waves.md](nonstop-waves.md) | How waves come by themselves, and what happened to the break |
 | [endless.md](endless.md) | Endless mode and its silly reactions |
 | [first-round.md](first-round.md) | The first round for a new player |
+| [car-upgrades.md](car-upgrades.md) | How weak a brand new car is, and what every garage level gives, for the buggy and the motorcycle |
 | [progression.md](progression.md) | What opens when in the first 10 hours |
 | [storm-tide.md](storm-tide.md) | The coast's big event |
 | [the-drop.md](the-drop.md) | Redwater's big event |
@@ -78,8 +79,12 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [data/README.md](../data/README.md) | What every table and column means. Read it before you change a CSV |
 | [map-smoothness.md](map-smoothness.md) | Where cars get stuck, bump or miss a jump on three maps and in both races, with a fix for each spot, by test drives on 23 December. Suggestions |
 | [balance.md](balance.md) | Why the numbers are what they are, and how to run the simulation in `sim` |
+| [balance-proposal.md](balance-proposal.md) | The balancing of 23 December: half a page in plain words, how it plays now, what changed and why, and what's still open |
+| [balance-goals.md](balance-goals.md) | Who should win how often and how a round should feel, as numbers the simulation checks. Suggested by agents, 23 December |
 | [harness.md](harness.md) | Playing hundreds of whole rounds of the real game's code without Unreal, from small scenario files. Built by agents on 23 December |
 | [weapon-strength.md](weapon-strength.md) | Why the whale was too big and too strong, what changed, and which other weapons are too much |
+| [driving-cameras.md](driving-cameras.md) | The three cameras for driving in a round: how they work, what they never change, and how to test them |
+| [calm-screen.md](calm-screen.md) | Few signs while driving: which one comes when, in a round and in a race, and how to get all of them back |
 | [calm-view.md](calm-view.md) | How six weapons leave the road in sight: sizes, places, fading and what was measured |
 
 ## Art and sound
@@ -119,6 +124,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [animals.md](animals.md) | What the animals on the maps do, and how it works |
 | [strips.md](strips.md) | Playing the picture strips for splashes, sand, fire and smoke |
 | [round-save.md](round-save.md) | Saving a round between waves, and "Continue" on the title |
+| [upgrade-book.md](upgrade-book.md) | The page "All upgrades" in the main menu and the pause menu: every merge, weapon, effect, tower and car |
 
 ## Tests and speed
 

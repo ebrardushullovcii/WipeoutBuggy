@@ -11,6 +11,23 @@ struct FMoveTrack
 	void Into(FTransform& Pose, float Frame, float Weight) const;
 };
 
+/** Where a held bag sits at release and which frame of its _Fly clip matches that pose. */
+struct FBagFlight
+{
+	FVector Root = FVector::ZeroVector;
+	int32 FlyFrame = 0;
+};
+
+/** Attachment track for Big Phony's handbag during his bag-throwing clips, from art/road-items/phony-bag-moves.json. */
+struct FBagMove
+{
+	FName On;
+	float Starts = 0.f, LetGo = -1.f;
+	TMap<FName, FMoveTrack> Tracks;
+	TMap<FName, FBagFlight> Flight;
+	bool IsSet() const { return !On.IsNone() && Tracks.Num() > 0; }
+};
+
 struct FTowerMove
 {
 	float Seconds = 1.f;
@@ -22,6 +39,8 @@ struct FTowerMove
 	TMap<FName, TArray<TPair<float, int8>>> Show;
 	/** Degrees it leans over, for towers that topple. */
 	TArray<float> Tilt;
+	/** Bag grip and release info, for Big Phony's bag clips. */
+	FBagMove Bag;
 };
 
 /** All moves of one tower, from Content/Data/tower_moves.json. The import writes that file from the art's own moves.json. */

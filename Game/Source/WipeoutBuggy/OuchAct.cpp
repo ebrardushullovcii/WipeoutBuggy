@@ -18,6 +18,8 @@ namespace
 	constexpr float SeatSize = 0.52f;
 	/** What the F1 menu can play. */
 	const FName MenuMoves[] = { "send", "oops", "bell", "wave", "asleep", "knocked_out", "revive" };
+	/** What each of them sounds like. The bell rings by itself. */
+	const FName MoveSounds[] = { "OuchSend", "OuchOops", NAME_None, "OuchVoice", NAME_None, "OuchOut", "OuchBack" };
 
 	/** Metres per second when one rolls to a surfer, and when school is out. How close a foot has to come, in cm. */
 	constexpr float RollSpeed = 6.f, SchoolSpeed = 17.f, Foot = 160.f;
@@ -67,7 +69,7 @@ public:
 		for (const FName M : MenuMoves) Halt(M);
 		// She gets up from where she lies, so nothing fades in.
 		if (bOut) Play(Own("knocked_out")); else Play(Own("revive"), 1.f, 0.f);
-		R.Noise(bOut ? "OuchOut" : "OuchVoice", T.GetActorLocation());
+		R.Noise(bOut ? "OuchOut" : "OuchBack", T.GetActorLocation());
 	}
 
 	virtual void Think(float Dt, TArray<FSurfer*>& InRange) override
@@ -76,7 +78,12 @@ public:
 		const int32 Most = FMath::RoundToInt(T.Stat("NapMost") * FOuch::Many / 100.f);
 		if (Wants("Clear")) { Children.Reset(); Big = FSister(); }
 		if (Wants("Fill")) { for (int32 i = Count(); i < Most; ++i) Send(true); }
-		if (Wants("Move")) { Halt("knocked_out"); Play(Own(MenuMoves[FMath::Clamp(FOuch::Move, 0, int32(UE_ARRAY_COUNT(MenuMoves)) - 1)])); }
+		if (Wants("Move"))
+		{
+			const int32 I = FMath::Clamp(FOuch::Move, 0, int32(UE_ARRAY_COUNT(MenuMoves)) - 1);
+			Halt("knocked_out"); Play(Own(MenuMoves[I]));
+			if (!MoveSounds[I].IsNone()) R.Noise(MoveSounds[I], T.GetActorLocation());
+		}
 
 		// ---- to bed
 		// Before a wave they take their time and leave room for more. When it starts, half of them already lie there.
@@ -358,7 +365,7 @@ private:
 		}
 		R.Fx()->Burst(K.At + FVector(0, 0, 50), 5, 0.5f, Ink, White);
 		if (T.Every("ouch", 0.12f)) R.Noise("OuchStep", K.At);
-		if (!T.IsKnockedOut() && T.Every("oops", 3.f)) Play(Own("oops"));
+		if (!T.IsKnockedOut() && T.Every("oops", 3.f)) { Play(Own("oops")); R.Noise("OuchOops", T.GetActorLocation() + FVector(0, 0, 900)); }
 	}
 
 	/** For the F1 menu so many steps are enough. */
@@ -394,7 +401,7 @@ private:
 		if (!bOuch) return;
 		Big.Hit = Now(); Big.Next = Big.Hit + SisterRest;
 		R.Fx()->Burst(Big.At + FVector(0, 0, 150), 7, 0.8f, Ink, White);
-		R.Noise("OuchStep", Big.At, 1.2f, 0.7f);
+		R.Noise("OuchSisterStep", Big.At);
 	}
 
 	/** Forty of them, right through the middle of the thickest crowd. Nobody is asked twice as long as there are others. */

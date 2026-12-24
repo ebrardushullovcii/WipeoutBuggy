@@ -11,16 +11,18 @@ XpDropSeconds,25,seconds,How long XP lies on the ground
 ChestSeconds,45,seconds,How long a chest on the map stays
 ChestFirstSecond,8,seconds,First map chest of a wave appears after this
 NonstopFirstSeconds,20,seconds,Waves start by themselves: time to build before the first one and after a round was continued
-NonstopNextSeconds,6,seconds,Waves start by themselves: from the end of one wave to the start of the next
-NonstopShareLeft,0.1,share,Waves start by themselves: a wave counts as done when everybody has landed and at most this share of it is left. Not for the last wave and not while a boss is there
+NonstopNextSeconds,3,seconds,Waves start by themselves: from the end of one wave to the start of the next
+NonstopShareLeft,0.3,share,Waves start by themselves: a wave counts as done when everybody has landed and at most this share of it is left. Not for the last wave and not while a boss is there
 ChestEverySeconds,16,seconds,Time between map chests in one wave
 BossChests,2,chests,Chests dropped by a boss
 LootChoices,3,choices,You pick one
-OwnedOfferWeight,4,times,Weapons and effects you already have are offered this many times as often as new ones
+OwnedOfferWeight,8,times,Weapons and effects you already have are offered this many times as often as new ones
 RecipeOfferWeight,3,times,The missing weapon or effect of a super weapon is offered this many times as often once you own one of its weapons. Only for super weapons that are Ready
 OtherRecipeOfferWeight,6,times,Used instead of RecipeOfferWeight when the super weapon doesn't need the car's starting weapon. Otherwise everyone gets the same one
 PairOfferWeight,1.5,times,Once you own both weapons of a super weapon their next levels are offered this many times as often as other levels
 WeaponSlots,6,slots,
+SecondWeaponWave,3,wave,Chests can bring a second weapon from this wave on. Until then the one you start with has to do
+NextWeaponWaves,4,waves,After that the car gets room for one more weapon every so many waves until all slots are open. 0 opens them all at once. Endless waves always have all of them
 EffectSlots,6,slots,
 WeaponMaxLevel,5,levels,
 EffectMaxLevel,3,levels,
@@ -29,22 +31,22 @@ EvolutionHoldSeconds,6,seconds,A mini evolution carries or leads a surfer at mos
 EvolutionRestSeconds,6,seconds,After that no evolution can catch the same surfer for this long
 MergeWaitSeconds,30,seconds,Chests offer a merge only this long after its second weapon got its mini evolution
 TowerAssistShare,0.35,share,Tower XP a tower gets from damage others do to enemies it slowed pushed or froze
-MostSlow,0.7,share,Slows never stack past this
-PushRestSeconds,2.5,seconds,After a push a surfer cannot be pushed again for this long
-StunRestSeconds,2.5,seconds,After a freeze or stun a surfer cannot be stopped again for this long
+MostSlow,0.55,share,Slows never stack past this
+PushRestSeconds,5,seconds,After a push a surfer cannot be pushed again for this long
+StunRestSeconds,5,seconds,After a freeze or stun a surfer cannot be stopped again for this long
 DecoyRestSeconds,12,seconds,After a decoy has fooled a surfer no decoy can fool that one again for this long
 OffPathTiers,2,tiers,Most tiers you can take on the second path
 RepairCostShare,0.25,share,Price to repair a knocked-out tower from the pause view as a share of its build price
 LifeguardsPerEntrance,1,towers,So many lifeguard posts can stand for every place where enemies come in
 DriveRepairSeconds,3,seconds,Or park next to a knocked-out tower this long and it is repaired for free
 BallMostRadius,3.5,m,Beach balls stop growing at this size before Bigger area
-MostEnemiesAlive,700,enemies,Later groups wait on the ship when this many are alive
+MostEnemiesAlive,600,enemies,Later groups wait on the ship when this many are alive
 EndlessHealthGrowth,1.16,multiplier,Enemy health per endless wave
 EndlessCountGrowth,1.05,multiplier,Enemy count per endless wave
 EndlessDamageGrowth,1.08,multiplier,Enemy damage per endless wave
 EndlessBossEvery,5,waves,Same as the number of steps in endless_waves
 EndlessBothBossesFrom,10,waves,From this endless wave on the boss waves bring the halfway boss as well
-MergeXp,1500,XP,Price to merge two finished neighbours in endless mode
+MergeXp,3500,XP,Price to merge two finished neighbours in endless mode
 SixteenSeconds,8,seconds,How long every tower is motivated after a jump over Good Coach Bad Coach
 StarsForRace,1,stars,Stars you need on a map before the race to the next one opens. The same for every map. With 1 any win is enough
 ThornBossShare,0.03,share,How much of the cactus hug a boss feels
@@ -64,6 +66,9 @@ ChainCloseSeconds,2.2,seconds,From the first step until the ring is closed. That
 ChainHoldSeconds,1.5,seconds,How long a closed ring holds the car
 ChainHoldHits,0.35,hits,Damage of a closed ring as a share of one hit from every surfer in it
 ChainRestSeconds,12,seconds,Then the chain can try again
+TowerHitMost,0.6,share,One hit from an enemy takes at most this share of a tower's full health
+ArmorLeast,0.2,share,This much of a hit gets through kitchen armor when the tower or the weapon has no upgrades. Every upgrade on the longer path adds the same part
+ArmorTier,5,upgrades,From this many upgrades on one path a tower gets fully through kitchen armor. Weapons at their last level
 WhaleBelly,0.6,share,Whoever is within this share of a whale's ring lies under her belly and takes all the damage
 WhaleEdgeDamage,0.3,share,The splash around her does this much of the damage
 WhaleCalfSize,0.6,share,Every whale after the first is a calf this big

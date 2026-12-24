@@ -29,6 +29,7 @@ public:
 	static FString Icon(FName Name);
 
 private:
+	friend struct FUpgradeBook;
 	enum class EStep : uint8 { Closed, Ask, Signs, Chosen, Merge };
 	void Choose(int32 Sign, ARoundGame& Round);
 	/** Yes to one of the merges, or none to keep both weapons. */

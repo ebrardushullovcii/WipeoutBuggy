@@ -11,6 +11,7 @@
 #include "MenuScreens.h"
 #include "Profile.h"
 #include "Misc/App.h"
+#include "RaceData.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
 #include "RaceScreens.h"
@@ -82,7 +83,7 @@ void ARaceController::GoOn()
 {
 	const FName To = GetRace() ? GetRace()->Course().OpensMap : NAME_None;
 	SetPause(false);
-	if (UProfile* Mine = UProfile::Get(this); Mine && ADriveMap::Exists(To))
+	if (UProfile* Mine = UProfile::Get(this); Mine && Mine->CanUse("Map", To))
 	{
 		// The map's sign is already on the right place the next time the menus open too.
 		FMenuPick Pick = Mine->Loadout(); Pick.Map = To; Mine->Choose(Pick);
@@ -91,8 +92,15 @@ void ARaceController::GoOn()
 	Leave();
 }
 
+void ARaceController::GoRace(FName Race)
+{
+	SetPause(false);
+	UGameplayStatics::OpenLevel(this, FName(*FRaceData::Get().Track(Race).Level()));
+}
+
 void ARaceController::Leave(bool bGarage)
 {
+	if (GetRace()) SMenuScreens::LastRace = GetRace()->Course().Name;
 	SMenuScreens::FirstPage = bGarage ? EMenu::Garage : EMenu::Map;
 	SetPause(false);
 	UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast"));

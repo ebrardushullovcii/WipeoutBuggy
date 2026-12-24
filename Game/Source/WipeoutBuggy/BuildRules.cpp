@@ -29,7 +29,7 @@ FBuildSpot FBuildRules::Check(const ARoundGame& Round, const FVector2f& At, FNam
 	if (bSnap) for (int32 i = 0; i < Round.AllTowers().Num(); ++i)
 	{
 		const ATowerActor* T = Round.AllTowers()[i];
-		if (!T || !T->Info || !CanMerge(T->Info->Name, Type)) continue;
+		if (!T || !T->Info || !CanMerge(T->Info->Name, Type) || MergedTowers::Whole(Round, *T)) continue;
 		const FVector2f There(T->GetActorLocation().X, T->GetActorLocation().Y), D = At - There;
 		if (FMath::Abs(D.Size() / 100.f - SnapTo) > 5.f || D.IsNearlyZero()) continue;
 		FBuildSpot S = Look(Round, There + D.GetSafeNormal() * SnapTo * 100.f, Type);
@@ -143,7 +143,7 @@ namespace BuildPage
 		P.Number(TEXT("Distance to where surfers land"), TEXT("m"), "BuildFromShip", 5, 0, 80, 0, [] { return FBuildRules::FromShips; }, [](double V) { FBuildRules::FromShips = V; }).Starts(25);
 		P.Number(TEXT("How uneven the ground may be"), TEXT("m"), "BuildUneven", 0.5, 0.5, 8, 1, [] { return FBuildRules::Uneven; }, [](double V) { FBuildRules::Uneven = V; }).Starts(5);
 		P.Switch(TEXT("Surfers go around towers"), "CrowdTowers", [] { return ACrowd::bAroundTowers; }, [](bool b) { ACrowd::bAroundTowers = b; });
-		P.Number(TEXT("Most towers in a round"), TEXT(""), "BuildMost", 5, 5, 100, 0, [] { return FBuildRules::MostTowers; }, [](double V) { FBuildRules::MostTowers = FMath::RoundToInt(V); }).Starts(35);
+		P.Number(TEXT("Most towers in a round"), TEXT(""), "BuildMost", 5, 5, 100, 0, [] { return FBuildRules::MostTowers; }, [](double V) { FBuildRules::MostTowers = FMath::RoundToInt(V); }).Starts(45);
 		P.Switch(TEXT("Towers that could merge snap to each other"), "BuildSnap", [] { return FBuildRules::bSnap; }, [](bool b) { FBuildRules::bSnap = b; });
 		P.Number(TEXT("They snap at"), TEXT("m"), "BuildSnapTo", 1, 10, 30, 0, [] { return FBuildRules::SnapTo; }, [](double V) { FBuildRules::SnapTo = V; }).Starts(18);
 		P.Choice(TEXT("Under towers on a slope"), "BuildBase", [Me]

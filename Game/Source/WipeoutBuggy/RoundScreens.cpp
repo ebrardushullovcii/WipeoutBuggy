@@ -42,7 +42,8 @@ namespace
 	const FTowerLook Looks[] = {
 #include "TowerLooks.inl"
 	};
-	const FTowerLook& LookOf(FName Type) { for (const FTowerLook& L : Looks) if (Type == L.Name) return L; return Looks[0]; }
+	const FTowerLook* FindLook(FName Type) { for (const FTowerLook& L : Looks) if (Type == L.Name) return &L; return nullptr; }
+	const FTowerLook& LookOf(FName Type) { const FTowerLook* Found = FindLook(Type); return Found ? *Found : Looks[0]; }
 	FString PathName(const FTowerInfo& I, int32 Path) 
 	{
 		// "StuntShow" reads as "Stunt show".
@@ -78,6 +79,7 @@ void SRoundScreens::Construct(const FArguments&, ARoundController* InOwner)
 	Owner = InOwner;
 	SetCanTick(true);
 	SetVisibility(EVisibility::HitTestInvisible);
+	if (FCalmScreen::IsOn()) SignSize = 0.f;
 }
 
 bool SRoundScreens::IsModal() const { return Round && (Round->IsBuilding() || Round->IsPaused() || Round->IsPicking() || (!Owner->Menu() && Round->IsOver() && Now - PhaseAt > 1.6)); }
@@ -119,7 +121,8 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 	StoodFor = Pace < 2.f ? StoodFor + Dt : 0.f;
 	if (Pace > 2.f && Round->Car()->HasDriven() && bHelp && !bHelpAsked) { HelpFade -= Dt / 6.f; if (HelpFade <= 0.f) bHelp = false; }
 	// Big while you stand and right after a wave. On the move the road matters more.
-	const bool bBig = !bSlimSign || StoodFor > (SignSize > .5f ? 0.f : 1.2f) || (Round->Wave() > 0 && Now - PhaseAt < 3.0);
+	Watch(Pace);
+	const bool bBig = FCalmScreen::IsOn() ? Signs.IsPeeking() || StoodFor > 2.5f : !bSlimSign || StoodFor > (SignSize > .5f ? 0.f : 1.2f) || (Round->Wave() > 0 && Now - PhaseAt < 3.0);
 	SignSize = FMath::FInterpConstantTo(SignSize, bBig ? 1.f : 0.f, Dt, 3.5f);
 	if ((int32)Round->GetPhase() != LastPhase) { LastPhase = (int32)Round->GetPhase(); PhaseAt = Now; if (Round->GetPhase() == ERoundPhase::Fighting) bHelp = false; /* the wave sign needs the room, and H brings it back */ if (Round->IsOver()) Spots.Focus("First"); }
 	if (!Round->IsPaused()) Asking = 0;
@@ -274,19 +277,24 @@ void SRoundScreens::Drive(FPainter& P)
 	if (Round->TankLook() >= 2)
 	{
 		// Red edge while the tank is leaking badly.
-		const float A = .35f + .3f * Beat(Now * 6.0);
+		const float A = (.35f + .3f * Beat(Now * 6.0)) * (FCalmScreen::IsOn() ? .6f : 1.f);
 		for (int32 i = 0; i < 7; ++i) { FLinearColor C = FGameSettings::Live.Danger; C.A = A * (1.f - i / 7.f) * .5f; const float T = 12.f + i * 13.f; P.Fill({ 0, 0 }, { W, T }, C); P.Fill({ 0, H - T }, { W, T }, C); P.Fill({ 0, 0 }, { T, H }, C); P.Fill({ W - T, 0 }, { T, H }, C); }
 	}
 	if (!Round->IsOver() && AItemThrower::bInGame) ItemAim(P);
-	WaveSign(P);
-	TankBar(P);
-	BossBar(P);
-	Minimap(P);
-	if (Round->IsEndless()) Record(P);
-	Story(P);
-	CarCorner(P);
-	WeaponCorner(P);
-	if (!Round->IsOver() && AItemThrower::bInGame) ItemSlots(P);
+	const bool bFew = FCalmScreen::IsOn();
+	if (bFew) DriveCalm(P);
+	else
+	{
+		WaveSign(P);
+		TankBar(P);
+		BossBar(P);
+		Minimap(P);
+		if (Round->IsEndless()) { Record(P); ToGo(P); }
+		Story(P);
+		CarCorner(P);
+		WeaponCorner(P);
+		if (!Round->IsOver() && AItemThrower::bInGame) ItemSlots(P);
+	}
 	if (!Round->IsOver()) { ChestTags(P); Edges(P); }
 	if (Round->CountDown() > 0.f)
 	{
@@ -295,6 +303,7 @@ void SRoundScreens::Drive(FPainter& P)
 		G.Text(FString::FromInt(FMath::CeilToInt(C)), { 200, 0 }, EFont::Sign, 190, Mustard, EAlign::Center, 14, 8);
 		P.Layer = G.Layer;
 	}
+	if (bFew) return;
 	Banner(P);
 	if (bHelp) Help(P.Faded(FMath::Clamp(HelpFade * 4.f, 0.f, 1.f)));
 }
@@ -312,6 +321,13 @@ void SRoundScreens::Record(const FPainter& P) const
 	P.Text(TEXT("EARNED SO FAR"), At + FVector2f(30, 112), EFont::ExtraBold, 25);
 	P.Piece(TEXT("garage-bolt"), At + FVector2f(30, 142), { 48, 48 });
 	P.Text(Number(UProfile::PointsForExtra(Extra, Round->DifficultyName())), At + FVector2f(90, 138), EFont::Black, 46, Mustard);
+}
+
+void SRoundScreens::ToGo(const FPainter& P) const
+{
+	const UProfile* Me = UProfile::Get(Round);
+	if (!Me) return;
+	const int32 Best = Me->BestExtra(Round->MapName()), Extra = Round->ExtraCleared(), Star = UProfile::EndlessForStar;
 	// A few seconds after every wave: what is still missing.
 	const float T = Round->Crowd()->Clock() - Round->News.WaveCleared;
 	const int32 Next = Extra < Star && !(Me->StarsOn(Round->MapName()) & 8) ? Star : Best > Extra ? Best : 0;
@@ -445,6 +461,16 @@ void SRoundScreens::Minimap(const FPainter& P) const
 
 void SRoundScreens::CarCorner(const FPainter& P) const
 {
+	LifeRing(P);
+	XpCount(P);
+	BoostBoard(P);
+	BuildHint(P);
+	TrickButton(P);
+	TrickCall(P);
+}
+
+void SRoundScreens::LifeRing(const FPainter& P) const
+{
 	const float Hp = Round->CarHealth() / FMath::Max(Round->CarMax(), 1.f) * 100.f;
 	const bool bLow = Hp <= 30.f;
 	const float Jolt = Round->Crowd()->Clock() - Round->News.CarHit < .3 ? Beat(Now * 90.0) * 6.f : bLow ? Beat(Now * 24.0) * 2.f : 0.f;
@@ -453,12 +479,19 @@ void SRoundScreens::CarCorner(const FPainter& P) const
 	if (bLow) P.Circle(Ring + FVector2f(104, 104), 58, DarkRed);
 	P.Image(FChallenges::Icon(Round->DriverName(), true, bLow), Ring + FVector2f(44, 40), { 121, 121 });
 	P.Text(FString::FromInt(FMath::CeilToInt(Hp - .01f)), Ring + FVector2f(104, 156), EFont::Black, 58, Cream, EAlign::Center, 5);
+}
 
-	const FVector2f Stack(248, H - 36 - 74);
+void SRoundScreens::XpCount(const FPainter& P, float Down) const
+{
+	const FVector2f Stack(248, H - 36 - 74 + Down);
 	const float Bump = Round->Crowd()->Clock() - Round->News.XpGained < .16 ? 1.2f : 1.f;
 	P.Piece(TEXT("xp-star"), Stack + FVector2f(40 - 40 * Bump, -92 + 40 - 40 * Bump), FVector2f(80, 80) * Bump);
 	P.Text(Number(FMath::RoundToInt(ShownXp)), Stack + FVector2f(90, -92), EFont::Black, 66, Cream, EAlign::Left, 5);
+}
 
+void SRoundScreens::BoostBoard(const FPainter& P) const
+{
+	const FVector2f Stack(248, H - 36 - 74);
 	const bool bFull = ShownBoost > .99f;
 	const float Grow = bFull ? 1.f + .03f * Beat(Now * 9.0) : 1.f;
 	const FPainter B = P.Group(Stack, { 356, 74 }, Grow);
@@ -471,12 +504,15 @@ void SRoundScreens::CarCorner(const FPainter& P) const
 		static TSharedPtr<FSlateBrush> Part;
 		if (!Part) Part = MakeShared<FSlateBrush>(*Picture(TEXT("boost-full")));
 		Part->SetUVRegion(FBox2f(FVector2f(0, 0), FVector2f(Cut, 1)));
-		FSlateDrawElement::MakeBox(B.Out, ++B.Layer, B.Geo.ToPaintGeometry(FVector2f(Whole.X * K * Cut, Whole.Y * K), FSlateLayoutTransform(FVector2f(-52 * K, -52 * K))), Part.Get(), ESlateDrawEffect::None, FLinearColor::White);
+		FSlateDrawElement::MakeBox(B.Out, ++B.Layer, B.Geo.ToPaintGeometry(FVector2f(Whole.X * K * Cut, Whole.Y * K), FSlateLayoutTransform(FVector2f(-52 * K, -52 * K))), Part.Get(), ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, B.Fade));
 		P.Layer = B.Layer;
 	}
 	B.Text(TEXT("BOOST"), { 50, 19 }, EFont::Black, 30, Cream, EAlign::Left, 4);
 	P.Layer = B.Layer;
+}
 
+void SRoundScreens::BuildHint(const FPainter& P) const
+{
 	if (Round->HasAffordable() && Round->GetPhase() != ERoundPhase::Won)
 	{
 		int32 Free = 0, Broken = 0;
@@ -488,7 +524,10 @@ void SRoundScreens::CarCorner(const FPainter& P) const
 		P.Key(HintFor(EAct::Build), A + FVector2f(20, 14));
 		P.Text(S, A + FVector2f(34 + KW, 19), EFont::ExtraBold, 28, Free || Broken ? Ink : Cream);
 	}
+}
 
+void SRoundScreens::TrickButton(const FPainter& P) const
+{
 	// The trick button: full when it's ready, and it empties while the car surfs.
 	const FCarTrick& Trick = Round->Trick;
 	if (Trick.Exists() && !Round->IsOver())
@@ -503,7 +542,10 @@ void SRoundScreens::CarCorner(const FPainter& P) const
 		P.Key(HintFor(EAct::Trick), A + FVector2f(20, 14));
 		P.Text(S, A + FVector2f(34 + KW, 19), EFont::ExtraBold, 28, Trick.IsOn() && Full > .5f ? Ink : Cream);
 	}
+}
 
+void SRoundScreens::TrickCall(const FPainter& P) const
+{
 	// Trick call, by the boost bar it fills
 	const float T = Round->Crowd()->Clock() - Round->News.Trick;
 	if (T < 1.6f)
@@ -609,6 +651,12 @@ void SRoundScreens::ItemAim(const FPainter& P) const
 void SRoundScreens::WeaponCorner(const FPainter& P) const
 {
 	FLootScreen::Slots(P, *Round, W, H, Now);
+	Evolved(P);
+	Fixing(P);
+}
+
+void SRoundScreens::Evolved(const FPainter& P) const
+{
 	// A weapon has learned its trick: its new name flies in above the slots, and the game goes on.
 	const FRoundNews& News = Round->News;
 	const float T = float(Round->Crowd()->Clock() - News.Evolved);
@@ -628,6 +676,10 @@ void SRoundScreens::WeaponCorner(const FPainter& P) const
 		G.Text(Whose, { 136, 74 }, EFont::Bold, 28);
 		P.Layer = G.Layer;
 	}
+}
+
+void SRoundScreens::Fixing(const FPainter& P) const
+{
 	if (Round->RepairProgress() > 0.f)
 	{
 		const FVector2f R(W * .5f - 320, H - 64 - 128);
@@ -646,7 +698,7 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 	{
 		FVector2f S;
 		if (C.bLeaving || !C.bLanded || ((C.At - Eye) | Look) < 0. || !Project(C.At + FVector(0, 0, 330), S) || S.X < 90 || S.X > W - 90 || S.Y < 180 || S.Y > H - 60) continue;
-		const float Left = Round->Loot()->SecondsLeft(C), Size = FMath::Clamp(60.f * 6000.f / FMath::Max(float(FVector::Dist(C.At, Eye)), 1.f), 44.f, 74.f);
+		const float Left = Round->Loot()->SecondsLeft(C), Size = FMath::Clamp(60.f * 6000.f / FMath::Max(float(FVector::Dist(C.At, Eye)), 1.f), 44.f, 74.f) * (FCalmScreen::IsOn() ? .8f : 1.f);
 		const bool bHurry = Left < 10.f;
 		const float Hop = bHurry ? FMath::Abs(FMath::Sin(Now * 7.0)) * 10.f : 3.f * FMath::Sin(Now * 3.0);
 		const FVector2f At(S.X, S.Y - Hop);
@@ -715,7 +767,15 @@ void SRoundScreens::Edges(const FPainter& P) const
 		};
 		Each([](const FSurfer& S, FSide& Side) { Side.Front = FMath::Min(Side.Front, S.Left); });
 		Each([](const FSurfer& S, FSide& Side) { if (S.Left < Side.Front + 40.f) { Side.Sum += S.Flat(); ++Side.N; } });
-		for (const FSide& Side : Sides) if (Side.N) Point(FVector(Side.Sum.X / Side.N, Side.Sum.Y / Side.N, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), Side.N, FString(), 3, false, WarnFrom);
+		if (FCalmScreen::IsOn())
+		{
+			// One arrow is enough, and only while nobody is around: to those who are closest to the tank.
+			const auto IsHere = [&](const FSurfer& S) { return !S.bDead && !S.Info->bBoss && FVector::Dist2D(S.Pos, Car) < FMath::Max(WarnFrom, 60.f) * 100.f; };
+			const FSide* First = nullptr;
+			for (const FSide& Side : Sides) if (Side.N && (!First || Side.Front < First->Front)) First = &Side;
+			if (First && List.IsEmpty() && !Round->Crowd()->Surfers.ContainsByPredicate(IsHere)) Point(FVector(First->Sum.X / First->N, First->Sum.Y / First->N, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), First->N, FString(), 3, false, WarnFrom);
+		}
+		else for (const FSide& Side : Sides) if (Side.N) Point(FVector(Side.Sum.X / Side.N, Side.Sum.Y / Side.N, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), Side.N, FString(), 3, false, WarnFrom);
 	}
 	List.StableSort([](const FEdge& A, const FEdge& B) { return A.Rank != B.Rank ? A.Rank < B.Rank : A.Count > B.Count; });
 	TArray<FEdge> Shown;
@@ -723,35 +783,44 @@ void SRoundScreens::Edges(const FPainter& P) const
 	{
 		FEdge* Close = Shown.FindByPredicate([&](const FEdge& O) { return FMath::Abs(FMath::FindDeltaAngleDegrees(O.Angle, E.Angle)) < 20.f; });
 		if (Close) { Close->Count = FMath::Max(Close->Count, E.Count); continue; }
-		if (Shown.Num() < 3) Shown.Add(E);
+		if (Shown.Num() < (FCalmScreen::IsOn() ? FCalmScreen::Arrows : 3)) Shown.Add(E);
 	}
+	// Few signs are smaller, and so is the room they need in the corners.
+	const float K = FCalmScreen::IsOn() ? FCalmScreen::Size : 1.f;
+	const bool bCall = HasCall(), bTold = HasStory();
+	const float Aside = FCalmScreen::IsOn() ? 490.f * K : 430.f;
 	for (const FEdge& E : Shown)
 	{
-		const float A = FMath::DegreesToRadians(E.Angle), Dx = FMath::Sin(A), Dy = -FMath::Cos(A), X0 = W * .5f, Y0 = H * .5f, L = 104, R = W - 104, Tp = 300, B = H - 104;
+		const float A = FMath::DegreesToRadians(E.Angle), Dx = FMath::Sin(A), Dy = -FMath::Cos(A), X0 = W * .5f, Y0 = H * .5f, L = 104 * K, R = W - 104 * K, Tp = 300 * K, B = H - 104 * K;
 		float T = 1e9f;
 		if (Dx > 0) T = FMath::Min(T, (R - X0) / Dx); if (Dx < 0) T = FMath::Min(T, (L - X0) / Dx); if (Dy > 0) T = FMath::Min(T, (B - Y0) / Dy); if (Dy < 0) T = FMath::Min(T, (Tp - Y0) / Dy);
 		float X = X0 + Dx * T, Y = Y0 + Dy * T;
-		if (Y > H - 330 && FMath::Abs(X - X0) < 330) X = X0 + (X <= X0 + 1 ? -250 : 330);
-		if (Y > H - 330 && X >= 590 && X < 710) X = 710; // clear of the boost bar
-		if (X < 590 && Y > H - 540) Y = H - 540; // clear of the signs for building and the trick
-		if (X > W - 600 && Y > H - 370) Y = H - 370;
-		if (Y <= Tp + 1 && FMath::Abs(X - X0) < 430) X = X0 + (X <= X0 ? -430 : 430);
-		if (X > W - 420 && Y < 430) Y = 430;
-		if (X < 430 && Y < 290) Y = 290;
+		if (Y > H - 330 && FMath::Abs(X - X0) < 330) X = X0 + (X <= X0 + 1 ? -250 : 330); // clear of the car, which doesn't shrink
+		if (Y > H - 330 * K && X >= 590 * K && X < 710 * K) X = 710 * K; // clear of the boost bar
+		if (X < 590 * K && Y > H - 540 * K) Y = H - 540 * K; // clear of the signs for building and the trick
+		if (X > W - 600 * K && Y > H - 370 * K) Y = H - 370 * K;
+		if (Y <= Tp + 1 && FMath::Abs(X - X0) < Aside) X = X0 + (X <= X0 ? -Aside : Aside); // clear of the wave's sign
+		if (X > W - 420 * K && Y < 430 * K) Y = 430 * K;
+		if (X < 430 * K && Y < 290 * K) Y = 290 * K;
+		// Words at the left edge, like "Dustin is here!", go first. The arrow waits above or below them.
+		if (bCall && X < 940 * K && Y > H - 670 * K) Y = H - 670 * K;
+		if (bTold && X < 700 * K && Y < 440 * K) Y = 440 * K;
 		const float Pulse = E.bHit ? 1.f + .07f * Beat(Now * 14.0) : 1.f;
-		const FVector2f C(X, Y);
-		P.Piece(E.Piece, C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, E.Angle);
-		P.Image(E.Icon, C - FVector2f(39, 41), { 78, 78 });
+		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K);
+		const FVector2f C(0, 0);
+		Q.Piece(E.Piece, C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, E.Angle);
+		Q.Image(E.Icon, C - FVector2f(39, 41), { 78, 78 });
 		const bool bUp = E.Angle > 120 && E.Angle < 240;
 		if (E.Count > 0)
 		{
 			const FString S = FString::FromInt(E.Count);
 			const float Wd = Measure(S, Font(EFont::Black, 34)).X + 22;
 			const FVector2f N = C + FVector2f(-Wd * .5f, bUp ? -77 : 23);
-			P.Outlined(N, { Wd, 42 }, Ink, 9, 3, Cream);
-			P.Text(S, N + FVector2f(Wd * .5f, 0), EFont::Black, 34, Cream, EAlign::Center);
+			Q.Outlined(N, { Wd, 42 }, Ink, 9, 3, Cream);
+			Q.Text(S, N + FVector2f(Wd * .5f, 0), EFont::Black, 34, Cream, EAlign::Center);
 		}
-		if (!E.Word.IsEmpty()) P.Text(E.Word, C + FVector2f(0, bUp ? -110 : 66), EFont::Black, 26, Cream, EAlign::Center, 4);
+		if (!E.Word.IsEmpty()) Q.Text(E.Word, C + FVector2f(0, bUp ? -110 : 66), EFont::Black, 26, Cream, EAlign::Center, 4);
+		P.Layer = Q.Layer;
 	}
 }
 
@@ -799,12 +868,21 @@ FString SRoundScreens::StoryIcon(const FWaveStory& S) const
 	return S.Best == "Ram" || S.Best == "Trick" ? FString(TEXT("buggy")) : FLootScreen::Icon(S.Best);
 }
 
-void SRoundScreens::Story(const FPainter& P) const
+namespace { float StoryStays() { return FCalmScreen::IsOn() ? FMath::Max(FCalmScreen::Stay + 1.f, 3.f) : 14.f; } }
+
+bool SRoundScreens::HasStory() const
 {
 	const FWaveStory& S = Round->LastWave();
 	const float T = Round->Crowd()->Clock() - Round->News.WaveCleared;
-	if (!bStoryShown || !S.Wave || S.Best.IsNone() || Round->GetPhase() != ERoundPhase::Ready || T < .6f || T > 14.f) return;
-	const float In = EaseOut((T - .6f) / .35f), Out = FMath::Clamp((FNonstop::Runs(*Round) ? FMath::Min(14.f - T, Round->Nonstop.Left()) : 14.f - T) / .4f, 0.f, 1.f); // away before the next wave's own sign comes down
+	return bStoryShown && S.Wave && !S.Best.IsNone() && Round->GetPhase() == ERoundPhase::Ready && T >= .6f && T <= StoryStays();
+}
+
+void SRoundScreens::Story(const FPainter& P) const
+{
+	if (!HasStory()) return;
+	const FWaveStory& S = Round->LastWave();
+	const float T = Round->Crowd()->Clock() - Round->News.WaveCleared, Last = StoryStays();
+	const float In = EaseOut((T - .6f) / .35f), Out = FMath::Clamp((FNonstop::Runs(*Round) ? FMath::Min(Last - T, Round->Nonstop.Left()) : Last - T) / .4f, 0.f, 1.f); // away before the next wave's own sign comes down
 	const FString Bad = S.Worst.IsNone() ? FString(TEXT("Nobody got to the tank!")) : FString::Printf(TEXT("%s did %d%% of the damage"), *Many(S.Worst), FMath::RoundToInt(S.WorstShare * 100));
 	const FString Good = FString::Printf(TEXT("%s helped most"), *Round->NameOf(S));
 	const float Wide = FMath::Clamp(FMath::Max(Measure(Bad, Font(EFont::Bold, 28)).X, Measure(Good, Font(EFont::Bold, 28)).X) + 116.f, 380.f, 640.f);
@@ -949,7 +1027,7 @@ void SRoundScreens::Banner(const FPainter& P) const
 	B.Text(bRush ? TEXT("LAST RUSH!") : FString::Printf(TEXT("WAVE %d"), Info->Number), { 490, 40 }, EFont::Sign, 112, Mustard, EAlign::Center);
 	if (bRush) B.Text(TEXT("More ships, all for the tank"), { 490, 168 }, EFont::Sign, 44, Cream, EAlign::Center); else RoadLine(B, { 490, 168 }, 44, 50);
 	if (bRush) { const FString Rest = FString::Printf(TEXT("×%d"), FMath::RoundToInt(Rush->Count * Round->DifficultyInfo().EnemyCount)); B.Image(EnemyIcon(Rush->Enemy), { 400, 214 }, { 70, 70 }); B.Text(Rest, { 480, 226 }, EFont::Black, 44); }
-	else Chips(B, { 490, 212 }, 70, 42, 34, true);
+	else Chips(B, { 490, 221 }, 60, 42, 34, true); // clear of the words above
 	P.Layer = B.Layer;
 }
 
@@ -957,15 +1035,22 @@ void SRoundScreens::Help(const FPainter& P) const
 {
 	const FGameSettings& Set = FGameSettings::Get();
 	const FString Gas = FString(Set.Hint(EAct::Go).Key) + TEXT(" ") + Set.Hint(EAct::Brake).Key, GasPad = FString(Set.Hint(EAct::Go).Pad) + TEXT(" ") + Set.Hint(EAct::Brake).Pad, Turn = FString(Set.Hint(EAct::Left).Key) + TEXT(" ") + Set.Hint(EAct::Right).Key;
-	const struct { FKeyName K; const TCHAR* What; } Rows[] = {
+	struct FRow { FKeyName K; const TCHAR* What; };
+	TArray<FRow, TInlineAllocator<8>> Rows = {
 		{ { *Gas, *GasPad }, TEXT("Gas, brake. Hold in the air to flip") }, { { *Turn, TEXT("L") }, TEXT("Steer") }, { Set.Hint(EAct::Boost), TEXT("Boost") },
 		{ Set.Hint(EAct::Drift), TEXT("Brake. With steering: drift") }, { Set.Hint(EAct::Trick), Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { Set.Hint(EAct::Item1), TEXT("Hold: aim. Let go: throw") }, { Set.Hint(EAct::Reset), TEXT("Back on track") } };
+	if (FCalmScreen::IsOn())
+	{
+		// At the start only what it takes to drive off. H brings all of it.
+		if (!bHelpAsked) Rows.SetNum(3);
+		if (const FKeyName Every = FCalmScreen::Key(); *(P.bPad ? Every.Pad : Every.Key)) Rows.Add({ Every, TEXT("Hold: show every sign") });
+	}
 	const FVector2f At(30, 196);
 	// The longest key and the longest line decide how wide it gets, also with a gamepad's labels.
 	float Keys = 0, Words = 0;
 	for (const auto& R : Rows) { Keys = FMath::Max(Keys, (float)FPainter::KeyWidth(R.K, P.bPad)); Words = FMath::Max(Words, (float)Measure(R.What, Font(EFont::Bold, 27)).X); }
-	P.Plate(EPlate::Navy, At, { 26 + Keys + 22 + Words + 30, 36.f + UE_ARRAY_COUNT(Rows) * 54.f });
-	for (int32 i = 0; i < UE_ARRAY_COUNT(Rows); ++i)
+	P.Plate(EPlate::Navy, At, { 26 + Keys + 22 + Words + 30, 36.f + Rows.Num() * 54.f });
+	for (int32 i = 0; i < Rows.Num(); ++i)
 	{
 		P.Key(Rows[i].K, At + FVector2f(26, 24 + i * 54));
 		P.Text(Rows[i].What, At + FVector2f(48 + Keys, 27 + i * 54), EFont::Bold, 27);
@@ -989,7 +1074,31 @@ void SRoundScreens::Shake(FName What) { ShakeWhat = What; ShakeAt = Now; if (Rou
 float SRoundScreens::ShakeOf(FName What) const { const float T = Now - ShakeAt; return (What == ShakeWhat || What == "Wallet") && T < .38f ? 12.f * FMath::Sin(T * 42.f) * (1.f - T / .38f) : 0.f; }
 
 FString SRoundScreens::TowerNumber(FName Type) const { return LookOf(Type).Number; }
-FString SRoundScreens::TowerPicture(FName Type, int32 Path, int32 Tier) const { const TCHAR* K = LookOf(Type).Picture; return Tier ? FString::Printf(TEXT("%s-%s%d"), K, Path ? TEXT("b") : TEXT("a"), Tier) : FString::Printf(TEXT("%s-0"), K); }
+FString SRoundScreens::MergedPicture(FName Type) const
+{
+	const FString Pic = TEXT("tower-") + FLootScreen::Icon(Type);
+	return HasPicture(Pic) ? Pic : FString();
+}
+FString SRoundScreens::TowerPicture(FName Type, int32 Path, int32 Tier) const
+{
+	if (MergedTowers::Info(Type).IsSet()) return MergedPicture(Type);
+	const FTowerLook* Found = FindLook(Type);
+	const TCHAR* K = Found ? Found->Picture : Type == "Decoy" ? TEXT("decoy") : nullptr;
+	if (K)
+	{
+		const FString Pic = Tier ? FString::Printf(TEXT("%s-%s%d"), K, Path ? TEXT("b") : TEXT("a"), Tier) : FString::Printf(TEXT("%s-0"), K);
+		if (HasPicture(Pic)) return Pic;
+	}
+	const FString Icon = TEXT("tower-") + FLootScreen::Icon(Type);
+	return HasPicture(Icon) ? Icon : FString();
+}
+FString SRoundScreens::TowerPicture(const ATowerActor& T) const
+{
+	if (MergedTowers::IsMerged(T)) return MergedPicture(T.Info->Name);
+	const FIntPoint Look = AEndless::LookOf(Round, T);
+	const int32 MainPath = Look.Y > Look.X ? 1 : 0;
+	return TowerPicture(T.Info->Name, MainPath, MainPath ? Look.Y : Look.X);
+}
 FLinearColor SRoundScreens::PathColor(FName Type, int32 Path) const { return Hex(LookOf(Type).Path[Path].Color); }
 
 void SRoundScreens::BuildMap(FPainter& P)
@@ -1070,7 +1179,16 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
 	const int32 Site = T.Site - Round->Map().Sites.GetData();
 	const FName Id = SpotId(TEXT("Tower"), Site);
 	const FVector2f Virtual((T.GetActorLocation().X - LookAt.X) * .11f + W * .5f, (T.GetActorLocation().Y - LookAt.Y) * .11f + H * .45f);
-	const auto Open = [this, &T] { Chosen = &T; const int32 Main = T.Tier[1] > T.Tier[0] ? 1 : 0; SubPath = NextTier(T, Main) ? Main : 1 - Main; SubTier = FMath::Max(NextTier(T, SubPath), 1); Pick = NAME_None; Pad = INDEX_NONE; FVector2f S; bLeftSide = !Project(T.GetActorLocation(), S) || S.X > W * .5f; Spots.Focus(SpotId(TEXT("Tier"), SubPath * 10 + SubTier)); };
+	const auto Open = [this, &T]
+	{
+		Chosen = &T;
+		ATowerActor* Mate = nullptr; FMergeInfo Becomes;
+		const bool bMerge = !T.IsKnockedOut() && MergedTowers::Offered(*Round, T, Mate, Becomes);
+		if (bMerge) { SubPath = T.Tier[0] >= 6 ? 0 : 1; SubTier = 6; }
+		else { const int32 Main = T.Tier[1] > T.Tier[0] ? 1 : 0; SubPath = NextTier(T, Main) ? Main : 1 - Main; SubTier = FMath::Max(NextTier(T, SubPath), 1); }
+		Pick = NAME_None; Pad = INDEX_NONE; FVector2f S; bLeftSide = !Project(T.GetActorLocation(), S) || S.X > W * .5f;
+		Spots.Focus(bMerge ? FName("Merge") : SpotId(TEXT("Tier"), SubPath * 10 + SubTier));
+	};
 	FVector2f At;
 	if (!Project(T.GetActorLocation() + FVector(0, 0, 1750), At)) { Spots.Add({ Id, { -900, -900 }, { 1, 1 }, Open, false, Virtual }); return; }
 	const FVector2f Size(276, 60);
@@ -1089,6 +1207,17 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
 			const FPainter F = P.Group(At + FVector2f(82, -50 - Hop), { 112, 42 }, 1.f, -4.f);
 			F.Outlined({ 0, 0 }, { 112, 42 }, Purple, 9); F.Text(TEXT("FREE!"), { 56, 3 }, EFont::Sign, 26, Cream, EAlign::Center);
 			P.Layer = F.Layer;
+		}
+		else
+		{
+			ATowerActor* Other = nullptr; FMergeInfo MergeOut;
+			if (MergedTowers::Offered(*Round, T, Other, MergeOut))
+			{
+				const float Hop = FMath::Abs(Beat(Now * 4.0)) * 12.f;
+				const FPainter Badge = P.Group(At + FVector2f(68, -50 - Hop), { 140, 42 }, 1.f, -4.f);
+				Badge.Outlined({ 0, 0 }, { 140, 42 }, Mustard, 9); Badge.Text(TEXT("MERGE!"), { 70, 3 }, EFont::Sign, 26, Ink, EAlign::Center);
+				P.Layer = Badge.Layer;
+			}
 		}
 	}
 	Spots.Add({ Id, At, Size, Open, false, Virtual });
@@ -1425,11 +1554,70 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
 	if (SubTier <= T.Tier[SubPath])
 	{
 		ATowerActor* Other = nullptr; FMergeInfo Becomes;
-		if (const ATowerActor* Whole = MergedTowers::Whole(*Round, T)) { Wide(EPlate::Teal, Whole->Info->DisplayName, Whole->Info->What + TEXT("."), -1, NAME_None, nullptr); return; }
+		if (const ATowerActor* Whole = MergedTowers::Whole(*Round, T))
+		{
+			const FString MergedPic = MergedPicture(Whole->Info->Name);
+			P.Plate(EPlate::Teal, At, { 1066, 166 });
+			float TextX = 26.f;
+			if (!MergedPic.IsEmpty())
+			{
+				P.Circle(At + FVector2f(102, 83), 66, Ink.CopyWithNewOpacity(.22f));
+				P.Standing(MergedPic, At + FVector2f(14, -10), { 176, 176 });
+				TextX = 208.f;
+			}
+			const FString BadgeText = TEXT("MERGED TOWER");
+			const float PillW = Measure(BadgeText, Font(EFont::Sign, 22)).X + 34.f;
+			P.Outlined(At + FVector2f(1040.f - PillW, 22.f), { PillW, 38.f }, Mustard, 10, 3);
+			P.Text(BadgeText, At + FVector2f(1040.f - PillW * .5f, 26.f), EFont::Sign, 22, Ink, EAlign::Center);
+			const float MaxTitleW = 1020.f - PillW - TextX;
+			const float TitlePx = FMath::Min(36.f, 36.f * MaxTitleW / FMath::Max(Measure(Whole->Info->DisplayName, Font(EFont::Sign, 36)).X, 1.f));
+			P.Text(Whole->Info->DisplayName, At + FVector2f(TextX, 18.f), EFont::Sign, TitlePx, Mustard);
+			P.Wrapped(Whole->Info->What + TEXT("."), At + FVector2f(TextX, 76.f), 1040.f - TextX, EFont::ExtraBold, 26, Cream, 1.15f);
+			return;
+		}
 		if (MergedTowers::Offered(*Round, T, Other, Becomes))
 		{
-			Wide(EPlate::Mustard, FString::Printf(TEXT("Merge into the %s"), *Becomes.DisplayName), FString::Printf(TEXT("With your %s next to it. %s."), *Other->Info->DisplayName, *Becomes.What), MergedTowers::Price(*Round), "Merge",
-				[this, &T] { if (MergedTowers::Buy(*Round, T)) Close(); else Shake("Merge"); });
+			if (Spots.Is("Merge")) P.FocusRing(At, { 1066, 166 }, 18, Cream);
+			const FVector2f OfferAt = At + FVector2f(ShakeOf("Merge"), 0);
+			P.Plate(EPlate::Mustard, OfferAt, { 1066, 166 });
+			const FString PicA = TowerPicture(T), PicB = Other ? TowerPicture(*Other) : FString(), MergedPic = MergedPicture(Becomes.Name);
+			const bool bHasHalves = !PicA.IsEmpty() || !PicB.IsEmpty();
+			float TextX = 26.f;
+			if (bHasHalves)
+			{
+				if (!PicA.IsEmpty()) P.Standing(PicA, OfferAt + FVector2f(16, 26), { 84, 114 });
+				if (!PicA.IsEmpty() && !PicB.IsEmpty()) P.Text(TEXT("+"), OfferAt + FVector2f(112, 60), EFont::Sign, 34, Ink, EAlign::Center);
+				if (!PicB.IsEmpty()) P.Standing(PicB, OfferAt + FVector2f(124, 26), { 84, 114 });
+				P.Fill(OfferAt + FVector2f(214, 79), { 14, 10 }, Ink, 2);
+				P.Shape(TArray<FVector2f>{ OfferAt + FVector2f(226, 70), OfferAt + FVector2f(242, 84), OfferAt + FVector2f(226, 98) }, Ink);
+				TextX = 254.f;
+			}
+			if (!MergedPic.IsEmpty())
+			{
+				const float IconX = bHasHalves ? 246.f : 16.f;
+				P.Fan(OfferAt + FVector2f(IconX + 91.f, 83.f), 90.f, 12, FGameSettings::Live.bCalm ? 0.f : (float)Now * 18.f, Cream.CopyWithNewOpacity(.35f), 0.f);
+				P.Standing(MergedPic, OfferAt + FVector2f(IconX, -12.f), { 182, 182 });
+				TextX = IconX + 198.f;
+			}
+			const int32 Cost = MergedTowers::Price(*Round);
+			Price(OfferAt + FVector2f(1040, 12), Cost, Ink);
+			const FString TitleText = FString::Printf(TEXT("Merge into %s"), *Becomes.DisplayName);
+			const float PriceWidth = Measure(Number(Cost), Font(EFont::Black, 52)).X + 68.f;
+			const float MaxTitleW = FMath::Max(1040.f - PriceWidth - TextX - 14.f, 180.f);
+			const float TitlePx = FMath::Min(34.f, 34.f * MaxTitleW / FMath::Max(Measure(TitleText, Font(EFont::Sign, 34)).X, 1.f));
+			P.Text(TitleText, OfferAt + FVector2f(TextX, 20.f), EFont::Sign, TitlePx, Ink);
+			P.Wrapped(FString::Printf(TEXT("With your %s. %s."), *Other->Info->DisplayName, *Becomes.What), OfferAt + FVector2f(TextX, 74.f), 1040.f - TextX, EFont::ExtraBold, 24, Ink, 1.12f);
+			const FMergeInfo Built = Becomes;
+			Spots.Add({ "Merge", At, { 1066, 166 }, [this, &T, Built]
+			{
+				if (!MergedTowers::Buy(*Round, T)) { Shake("Merge"); return; }
+				Close();
+				SixAt = Now;
+				SixTag = TEXT("MERGED!");
+				SixPicture = MergedPicture(Built.Name);
+				SixName = Built.DisplayName;
+				SixWhat = Built.What;
+			}, true });
 			return;
 		}
 	}
@@ -1492,7 +1680,14 @@ void SRoundScreens::Buy()
 	if (SubTier != NextTier(T, SubPath)) return;
 	const int32 Path = SubPath, Tier = SubTier;
 	if (!Round->PayUpgrade(T, Path)) { Shake("Buy"); return; }
-	if (Tier == 6) { SixAt = Now; SixPicture = TowerPicture(T.Info->Name, Path, 6) + TEXT("-full"); SixName = T.Info->Upgrades[Path][5].DisplayName; SixWhat = T.Info->Upgrades[Path][5].What; }
+	if (Tier == 6)
+	{
+		SixAt = Now; SixTag = TEXT("TIER 6");
+		const FString Base = TowerPicture(T.Info->Name, Path, 6);
+		const FString Full = Base.IsEmpty() ? FString() : Base + TEXT("-full");
+		SixPicture = HasPicture(Full) ? Full : Base;
+		SixName = T.Info->Upgrades[Path][5].DisplayName; SixWhat = T.Info->Upgrades[Path][5].What;
+	}
 	if (const int32 N = NextTier(T, Path)) SubTier = N;
 	Spots.Focus(SpotId(TEXT("Tier"), SubPath * 10 + SubTier));
 }
@@ -1504,7 +1699,14 @@ void SRoundScreens::TakeFree()
 	if (SubTier != NextTier(T, SubPath)) return;
 	const int32 Path = SubPath, Tier = SubTier;
 	if (!Round->FreeUpgrade(T, Path)) return;
-	if (Tier == 6) { SixAt = Now; SixPicture = TowerPicture(T.Info->Name, Path, 6) + TEXT("-full"); SixName = T.Info->Upgrades[Path][5].DisplayName; SixWhat = T.Info->Upgrades[Path][5].What; }
+	if (Tier == 6)
+	{
+		SixAt = Now; SixTag = TEXT("TIER 6");
+		const FString Base = TowerPicture(T.Info->Name, Path, 6);
+		const FString Full = Base.IsEmpty() ? FString() : Base + TEXT("-full");
+		SixPicture = HasPicture(Full) ? Full : Base;
+		SixName = T.Info->Upgrades[Path][5].DisplayName; SixWhat = T.Info->Upgrades[Path][5].What;
+	}
 	if (const int32 N = NextTier(T, Path)) SubTier = N;
 	Spots.Focus(SpotId(TEXT("Tier"), SubPath * 10 + SubTier));
 }
@@ -1520,6 +1722,7 @@ void SRoundScreens::Close()
 void SRoundScreens::TierSix(const FPainter& P)
 {
 	const float T = Now - SixAt;
+	const bool bIsMerge = SixTag == TEXT("MERGED!");
 	P.Fill({ 0, 0 }, { W, H }, Water);
 	const FVector2f C(W * .5f, H * .52f);
 	for (int32 i = 0; i < 20; ++i) { const float A = FMath::DegreesToRadians(i * 18.f + (float)Now * 9.f); P.Line(TArray<FVector2f>{ C, C + FVector2f(FMath::Cos(A), FMath::Sin(A)) * 1500.f }, WaterLight, 120.f); }
@@ -1529,11 +1732,35 @@ void SRoundScreens::TierSix(const FPainter& P)
 	for (float x = Roll - 140; x < W + 140; x += 140) P.Circle({ x + 70, H - 188 }, 74, Teal);
 	P.Fill({ 0, H - 200 }, { W, 200 }, Teal);
 	const float Up = T > .12f ? Pop((T - .12f) / .6f) : 0.f;
-	if (Up > 0.f) P.Standing(SixPicture, { W * .5f - 450 * Up, H - 200 - 790 * Up }, FVector2f(900, 790) * Up);
+	if (Up > 0.f && HasPicture(SixPicture))
+	{
+		const FVector2f PicBox = bIsMerge ? FVector2f(700, 700) : FVector2f(900, 790);
+		const float PicBottom = bIsMerge ? H - 220.f : H - 200.f;
+		P.Standing(SixPicture, { W * .5f - PicBox.X * .5f * Up, PicBottom - PicBox.Y * Up }, PicBox * Up);
+	}
 	float Y, An; Drop((T - .3f) / .7f, Y, An);
-	if (T > .3f) { P.Plate(EPlate::Red, { W * .5f - 100, 44 + Y }, { 200, 78 }); P.Text(TEXT("TIER 6"), { W * .5f, 57 + Y }, EFont::Sign, 38, Cream, EAlign::Center); }
-	if (T > .55f) { float A2; const float Sc = Slam((T - .55f) / .4f, A2); const FPainter G = P.Group({ W * .5f - 800, H - 300 }, { 1600, 150 }, Sc, A2); G.Text(SixName, { 800, 0 }, EFont::Sign, 128, Mustard, EAlign::Center, 12, 6); P.Layer = G.Layer; }
-	if (T > .95f) { const float SW = Measure(SixWhat, Font(EFont::ExtraBold, 38)).X + 80; P.Plate(EPlate::Navy, { W * .5f - SW * .5f, H - 132 }, { SW, 82 }); P.Text(SixWhat, { W * .5f, H - 116 }, EFont::ExtraBold, 38, Cream, EAlign::Center); }
+	if (T > .3f)
+	{
+		const FString TagText = SixTag.IsEmpty() ? FString(TEXT("TIER 6")) : SixTag;
+		const float TagW = FMath::Max(Measure(TagText, Font(EFont::Sign, 38)).X + 68.f, 200.f);
+		P.Plate(bIsMerge ? EPlate::Mustard : EPlate::Red, { W * .5f - TagW * .5f, 44 + Y }, { TagW, 78 });
+		P.Text(TagText, { W * .5f, 57 + Y }, EFont::Sign, 38, bIsMerge ? Ink : Cream, EAlign::Center);
+	}
+	if (T > .55f)
+	{
+		float A2; const float Sc = Slam((T - .55f) / .4f, A2);
+		const float NamePx = FMath::Min(128.f, 128.f * 1680.f / FMath::Max(Measure(SixName, Font(EFont::Sign, 128, 12)).X, 1.f));
+		const FPainter G = P.Group({ W * .5f - 850, H - 300 }, { 1700, 150 }, Sc, A2);
+		G.Text(SixName, { 850, 0 }, EFont::Sign, NamePx, Mustard, EAlign::Center, 12, 6);
+		P.Layer = G.Layer;
+	}
+	if (T > .95f)
+	{
+		const float WhatPx = FMath::Min(38.f, 38.f * (W - 200.f) / FMath::Max(Measure(SixWhat, Font(EFont::ExtraBold, 38)).X, 1.f));
+		const float WhatW = FMath::Min(Measure(SixWhat, Font(EFont::ExtraBold, WhatPx)).X + 80.f, W - 120.f);
+		P.Plate(EPlate::Navy, { W * .5f - WhatW * .5f, H - 132 }, { WhatW, 82 });
+		P.Text(SixWhat, { W * .5f, H - 132 + (82.f - WhatPx * 1.25f) * .5f }, EFont::ExtraBold, WhatPx, Cream, EAlign::Center);
+	}
 	if (T < .5f) P.Fill({ 0, 0 }, { W, H }, FLinearColor(1, 1, 1, 1.f - T * 2.f));
 }
 

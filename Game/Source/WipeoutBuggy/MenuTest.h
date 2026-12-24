@@ -18,11 +18,15 @@ class UProfile;
  * -MenuTest=save     plays, buys and changes settings   -MenuTest=load   a second start that has to find all of it   -MenuTest=damaged   the same after the file was broken
  * -MenuTest=drivers  every challenge, one after the other, and the entrances afterwards
  * -MenuTest=real     a whole round from the menu, played by the test driver, and what the end of it says. Takes minutes
+ * -MenuTest=cameras  the other cameras while driving: keys, mouse, stick, and whether the crowd is in the picture
  * -MenuTest=tricks   the trick button: crowd surfing and the belly flop, with a crowd in the way
  * -MenuTest=kept     F3 in a round, back to that moment, and every chest on the map
  * -MenuTest=slopes   towers on steep ground, their bases, and people who walk around them
  * -MenuTest=stars    a win, what its stars open, five waves of endless, and how that ends
+ * -MenuTest=races    the race cards: locked, open, and the way to the car. -RaceTrip goes on from there into a race and back
  * -MenuTest=continue a saved round: leaving, going on, starting another one, losing it, and towers that are hard to bring back
+ * -MenuTest=nonstop  waves that come by themselves, the sign that counts down, and Dustin
+ * -MenuTest=book     all upgrades: every page of it, from the title and in a round
  * -MenuTest=newcars  the garage and the driver page of every car, as if all were owned
  * -MenuTest=film -MenuVideo=file.mp4 -FFmpeg=...   films the way from the title to the first wave, and from a win back to the garage
  * -ProfileDir=folder is where it saves. Without it nothing is saved.   -MenuTag=name for the pictures
@@ -44,6 +48,8 @@ private:
 	void Point(FName Spot);
 	void Then(TFunction<void()> Do) { Typing.Add(MoveTemp(Do)); }
 	void Fill();
+	/** In MenuBook.cpp. */
+	void FillBook();
 	void Drive();
 	UProfile& Me() const;
 

@@ -2,7 +2,7 @@
 
 Every stage remembers what it imported last time (ArtCache/round.json) and only does what changed. WB_ANEW=1 imports everything again, that's -Anew in the PowerShell scripts.
 """
-import glob, shutil, struct
+import csv, glob, shutil, struct
 
 ART = os.environ.get('WB_ART') or os.path.normpath(os.path.join(ROOT, '..', 'art'))
 DATA = os.path.join(ROOT, 'Content', 'Data')
@@ -312,15 +312,42 @@ def make_moves():
         if not folder or not os.path.exists(os.path.join(ART, folder, 'moves.json')): continue  # Glare's moves are in GlareAct.cpp
         m = json.load(open(os.path.join(ART, folder, 'moves.json'), encoding='utf8')); moves = {}
         if 'clips' in m:
-            for n, c in m['clips'].items():
-                for way in ('show', 'hide') if tower == 'Bank' else ():  # Clamantha: from when to when. The game wants to know every change, and what lasts until the end stays
-                    c = dict(c, **{way: {p: [[0, 0], [a, 1], *([[b, 0]] if b < c['seconds'] else [])] for p, (a, b) in c.get(way, {}).items()}})
+            src_fps = m.get('fps', 30)
+            out_fps = 30 if tower == 'Decoy' else src_fps
+            def resamp_clip(clip_name, c, cfps):
                 if 'fps' in c:  # Tank Topps: every move has a rate of its own, and scale stands where the others have size
                     rows = lambda v, spin: even([[i / c['fps'], *x] for i, x in enumerate(v)], c['seconds'], 30, spin)
                     c = dict(c, parts={p: {('size' if q == 'scale' else q): rows(v, q == 'rot') for q, v in k.items()} for p, k in c['parts'].items()})
-                parts = {p: dict(loc=[place(v) for v in k['loc']], rot=[turn(*v) for v in k['rot']], **({'size': [[1, 1, round(v, 4)] for v in k['stretch_z']]} if 'stretch_z' in k else {'size': k['size']} if 'size' in k else {})) for p, k in c['parts'].items()}
-                moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=n == 'KnockedOut', parts=parts, show=c.get('show', {}), hide=c.get('hide', {}), tilt=c.get('tilt', []))
-            done[tower] = dict(fps=m.get('fps', 30), moves=moves, support=[[x * 100, -y * 100] for x, y in m.get('support', [])], ball=m.get('ball_radius', 0) * 100)
+                elif cfps != out_fps:
+                    rows = lambda v, spin: even([[i / cfps, *x] for i, x in enumerate(v)], c['seconds'], out_fps, spin)
+                    c = dict(c, parts={p: {('size' if q == 'scale' else q): (rows(v, q == 'rot') if q in ('loc', 'rot', 'scale', 'size') else [x[0] for x in even([[i / cfps, x] for i, x in enumerate(v)], c['seconds'], out_fps, False)]) for q, v in k.items()} for p, k in c['parts'].items()})
+                    if c.get('tilt'):
+                        c['tilt'] = [round(x[0], 4) for x in even([[i / cfps, x] for i, x in enumerate(c['tilt'])], c['seconds'], out_fps, False)]
+                parts = {p: dict(loc=[place(v) for v in k['loc']], rot=[turn(*v) for v in k['rot']], **({'size': [[1, 1, round(v, 4)] for v in k['stretch_z']]} if 'stretch_z' in k else {'size': [[round(x, 4) for x in v] for v in k['size']]} if 'size' in k else {})) for p, k in c['parts'].items()}
+                entry = dict(seconds=c['seconds'], loop=c['loop'], hold=clip_name == 'KnockedOut', parts=parts, show=c.get('show', {}), hide=c.get('hide', {}), tilt=c.get('tilt', []))
+                if 'bag' in c:
+                    b = c['bag']
+                    bag_out = dict(on=b['on'], starts=b.get('starts', 0.0), tracks={
+                        bn: dict(loc=[place(v) for v in tr['loc']], rot=[turn(*v) for v in tr['rot']], size=[[round(x, 4) for x in v] for v in tr.get('scale', tr.get('size', []))])
+                        for bn, tr in b.get('tracks', {}).items()
+                    })
+                    if b.get('let_go') is not None: bag_out['let_go'] = b['let_go']
+                    if b.get('flight'):
+                        bag_out['flight'] = {bn: dict(root=place(fl['root']), fly_frame=fl['fly_frame']) for bn, fl in b['flight'].items()}
+                    entry['bag'] = bag_out
+                return entry
+            for n, c in m['clips'].items():
+                for way in ('show', 'hide') if tower == 'Bank' else ():  # Clamantha: from when to when. The game wants to know every change, and what lasts until the end stays
+                    c = dict(c, **{way: {p: [[0, 0], [a, 1], *([[b, 0]] if b < c['seconds'] else [])] for p, (a, b) in c.get(way, {}).items()}})
+                moves[n] = resamp_clip(n, c, src_fps)
+            if tower == 'Decoy':
+                bag_path = os.path.join(ART, 'road-items', 'phony-bag-moves.json')
+                if os.path.exists(bag_path):
+                    bm = json.load(open(bag_path, encoding='utf8'))
+                    bfps = bm.get('fps', 30)
+                    for n, c in bm['clips'].items():
+                        moves[n] = resamp_clip(n, c, bfps)
+            done[tower] = dict(fps=out_fps, moves=moves, support=[[x * 100, -y * 100] for x, y in m.get('support', [])], ball=m.get('ball_radius', 0) * 100)
         else:
             fps = 40 if tower in ('HermitCrab', 'Signpost') else 30  # their hits don't fall on a thirtieth
             if tower == 'HermitCrab':  # Sublet's legs move differently under a hotel, in a van and in a parcel: one move for each, like walk_hotel, with what they share
@@ -387,6 +414,13 @@ def make_screens():
     for name, f in (('map-redwater', 'map-redwater/renders/look-harbour.png'), ('map-dam', 'map-dam/renders/look-01-town-and-dam.jpg')):
         os.makedirs(os.path.join(CACHE, 'photos'), exist_ok=True); to = os.path.join(CACHE, 'photos', name + os.path.splitext(f)[1])
         shutil.copy(f'{ART}/{f}', to); texture(to, dest, 'photo'); n += 1
+    # Every race in race_tracks.csv, for its card: the picture of its start
+    for row in csv.DictReader(open(os.path.join(ROOT, '..', 'data', 'race_tracks.csv'), encoding='utf-8-sig')):
+        shots = [f for f in (os.path.join(ART, os.path.dirname(row['Art']), 'renders', shot) for shot in ('1-start.jpg', 'start.png')) if os.path.exists(f)] if row.get('Art') else []
+        if row['Name'] == 'SaltRush': continue  # shows race-start from above
+        if not shots: say('no picture yet for the card of the race', row['Name']); continue
+        os.makedirs(os.path.join(CACHE, 'photos'), exist_ok=True); to = os.path.join(CACHE, 'photos', f"race-{row['Name'].lower()}" + os.path.splitext(shots[0])[1])
+        shutil.copy(shots[0], to); texture(to, dest, 'photo'); n += 1
     # Every driver on the beach. The files are all called hero.png, so they get names here.
     os.makedirs(os.path.join(CACHE, 'photos'), exist_ok=True)
     for f in sorted(glob.glob(ART + '/drivers/*/renders/hero.png')):

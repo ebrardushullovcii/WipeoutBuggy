@@ -34,6 +34,11 @@ void FCarTrick::Reset(FName InCar)
 
 const TCHAR* FCarTrick::Title() const { return Kind == Surf ? TEXT("Crowd surf") : Kind == Flop ? TEXT("Belly flop") : Kind == Wheelie ? TEXT("Wheelie") : Kind == Hammer ? TEXT("Hammer throw") : Kind == Scoop ? TEXT("Dropped scoop") : FNewCarTrick::TitleOf(Kind); }
 float FCarTrick::Charge() const { return bOn && New ? FMath::Clamp(Left / FMath::Max(New->Whole, .1f), 0.f, 1.f) : bOn && Seconds > 0.f ? Left / (Seconds * LengthScale) : 1.f - FMath::Clamp(Rest / FMath::Max(Every * RestScale, .1f), 0.f, 1.f); }
+float FCarTrick::BellyInTable()
+{
+	for (const FDataRow& R : FGameData::Get().Table("car_extras").Rows) if (R.Name("Trick") == Flop) return R.Num("TrickValue");
+	return 0.f;
+}
 float FCarTrick::Share(const FSurfer& S) const { return S.MaxHealth * (S.Info->bBoss ? BossShare : HealthShare) * PowerScale; }
 
 bool FCarTrick::Press(ARoundGame& Round)
@@ -132,7 +137,9 @@ void FCarTrick::Landed(ARoundGame& Round, const FBuggyLanding& L)
 	{
 		if (C->InAir(*S) || FVector2f::Distance(S->Flat(), FVector2f(At.X, At.Y)) > Reach + (S->Info->bBoss ? 250.f : 0.f)) continue;
 		const FVector2f Out = (S->Flat() - FVector2f(At.X, At.Y)).GetSafeNormal();
-		C->Hurt(*S, Share(*S), ByTrick);
+		// Everyone smaller than the truck is beaten right under its belly. The rest get the splash.
+		const bool bUnder = S->Info->bCrushed && !S->Info->bBoss && PowerScale > 0.f && FVector2f::Distance(S->Flat(), FVector2f(At.X, At.Y)) < Reach * (BellyShare < 0.f ? Value : BellyShare);
+		C->Hurt(*S, bUnder ? FMath::Max(S->MaxHealth, Share(*S)) : Share(*S), ByTrick);
 		if (!S->bDead && !S->Info->bBoss) C->KnockDown(*S, FVector(Out.X * 520.f, Out.Y * 520.f, 620.f));
 	}
 	Round.Fx()->Ring(At - FVector(0, 0, 60), Reach, FLinearColor(1.f, .72f, .35f), .5f);
@@ -157,6 +164,7 @@ namespace TrickPage
 		P.Number(TEXT("Rest between two tricks"), TEXT("%"), "TrickRest", 10, 0, 300, 0, [] { return FCarTrick::RestScale * 100.0; }, [](double V) { FCarTrick::RestScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("How long tricks last, all but the belly flop"), TEXT("%"), "TrickLength", 10, 20, 500, 0, [] { return FCarTrick::LengthScale * 100.0; }, [](double V) { FCarTrick::LengthScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("How hard tricks hit"), TEXT("%"), "TrickPower", 10, 0, 500, 0, [] { return FCarTrick::PowerScale * 100.0; }, [](double V) { FCarTrick::PowerScale = V / 100.0; }).Starts(100);
+		P.Number(TEXT("Belly flop: how much of its circle beats fresh surfers"), TEXT("%"), "FlopBelly", 5, 0, 100, 0, [] { return FCarTrick::BellyShare < 0.f ? FCarTrick::BellyInTable() * 100.0 : FCarTrick::BellyShare * 100.0; }, [](double V) { FCarTrick::BellyShare = FMath::IsNearlyEqual(V / 100.0, (double)FCarTrick::BellyInTable(), .001) ? -1.f : V / 100.0; }).Starts(FCarTrick::BellyInTable() * 100.0);
 		P.Action(TEXT("Ready again, and a crowd ahead"), [R] { if (ARoundGame* G = R()) { G->Trick.MakeReady(); G->DropSurfers(60); } }, [R] { const ARoundGame* G = R(); return G && G->Trick.Exists() ? FString::Printf(TEXT("%s, used %d times"), G->Trick.Title(), G->Trick.Used) : FString(TEXT("This car has none yet")); });
 	}, [](UWorld* W) { return RoundOf(W) != nullptr; });
 }

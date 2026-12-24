@@ -175,6 +175,8 @@ void FSpecialEnemies::HandOut(FSurfer& S)
 	}
 }
 
+float FSpecialEnemies::Armour(const FSurfer& S) const { return Dress->Outfits.FindRef(S.Id) * Num("GearHealth"); }
+
 void FSpecialEnemies::TakeOffWashed()
 {
 	if (Dress->Outfits.IsEmpty()) return;
@@ -456,7 +458,8 @@ bool FSpecialEnemies::Sleeps(const ATowerActor& T) const
 {
 	if (Crowd && Crowd->Fresh.Quiets(T)) return true; // packed into a suitcase, or its ears still ring
 	const double Now = Crowd ? Crowd->Clock() : 0;
-	return Naps.ContainsByPredicate([&](const FNap& N) { return N.Who.Get() == &T && Now < N.Until; });
+	const ATowerActor* Whole = Round ? MergedTowers::Whole(*Round, T) : nullptr;
+	return Naps.ContainsByPredicate([&](const FNap& N) { return (N.Who.Get() == &T || (Whole && N.Who.Get() == Whole)) && Now < N.Until; });
 }
 
 bool FSpecialEnemies::MoveSinger(FSurfer& S, FJob& J, float Dt, const FVector2f& Away)
