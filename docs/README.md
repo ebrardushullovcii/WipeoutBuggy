@@ -138,3 +138,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [speed-code.md](speed-code.md) | What the code costs per frame, most expensive first. Mostly estimates |
 | [loading.md](loading.md) | What a round loads and when, a short test of loading and memory, and keeping one of each picture |
 | [speed-models.md](speed-models.md) | What every model costs the graphics card, heaviest first |
+| [speed-light-and-shadows.md](speed-light-and-shadows.md) | Cheaper light, shadows and picture steps: tests for the PC, one line each. Suggestions from the cloud, 24 December |

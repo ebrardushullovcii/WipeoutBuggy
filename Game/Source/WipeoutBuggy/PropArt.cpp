@@ -231,10 +231,16 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 	if (!P->Pool.Mesh) return;
 	if (FViewCull::bPropCull && Owner)
 	{
+		// Around the middle of the model, not around its pivot. The big wheel's disc and the flags have theirs far from the middle, and went missing while still in the picture.
 		float BoundR = 250.f;
+		FVector Middle = At.GetLocation();
 		if (const UStaticMesh* ModelMesh = P->Pool.Mesh->GetStaticMesh())
-			BoundR = FMath::Max(float((ModelMesh->GetBoundingBox().GetExtent() * At.GetScale3D().GetAbs()).Size()), 180.f);
-		if (!FViewCull::Current(Owner->GetWorld()).InViewOrShadow(At.GetLocation(), BoundR, P->Pool.Mesh->CastShadow ? BoundR * 2.f : 0.f)) return;
+		{
+			const FBox Box = ModelMesh->GetBoundingBox();
+			BoundR = FMath::Max(float((Box.GetExtent() * At.GetScale3D().GetAbs()).Size()), 180.f);
+			Middle = At.TransformPosition(Box.GetCenter());
+		}
+		if (!FViewCull::Current(Owner->GetWorld()).InViewOrShadow(Middle, BoundR, P->Pool.Mesh->CastShadow ? BoundR * 2.f : 0.f)) return;
 	}
 	if (Veil) if (const UStaticMesh* Model = P->Pool.Mesh->GetStaticMesh()) Fade = Veil(Name, Model->GetBoundingBox(), At, Fade);
 	if (Fade <= 0.f) return;

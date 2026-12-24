@@ -1,0 +1,129 @@
+# Faster light, shadows and picture steps: tests ready to run
+
+**A suggestion from an agent in the cloud, 24 December 2026. Nothing here is decided.** The cloud has no graphics card, so every saving that isn't in the first table is a guess until the PC has run its line. All settings were checked against the source of Unreal 5.9: they exist and can be changed while the game runs.
+
+**Where the code stands (24 December, 16:50 UTC):** all ten switches and two `-SpeedTry` tests ran through `crowd_700` in the cloud without a crash or an unknown setting. `ShadowStandIns` was checked again after a fix: exactly as many simple shadow meshes as close surfers. Those runs had a pretend graphics card that draws nothing, so they say nothing about savings or looks. Pictures with light and shadows didn't finish in the cloud, two tries. Next: the PC measures them and takes the pictures with `-SpeedShots`.
+
+## What the PC has measured already
+
+At 100%, in the finished game without the speed work of `perf-all`, from the checked tables in [speed-map.md](speed-map.md). Graphics card with six merged weapons unless it says otherwise:
+
+| Test | Before and after | Saved | What it means |
+|---|---:|---:|---|
+| **L5**, normal shadow size | 20.8 to 13.2 ms | **7.6 ms** | Nearly the same picture. **Already on in `perf-all`** as the switch `VsmTune`, so `ShadowLean` shows about nothing there. With 700 surfers it's 1.2 of 11.8 ms |
+| **L2**, cascades in turns | 21.6 to 12.4 ms | **9.2 ms** | The most of all shadow tests. Still open: how much it adds in `perf-all`, and how it looks |
+| L3, cascades that are kept | 20.6 to 13.3 ms | 7.3 ms | Behind L2 |
+| L1, plain cascades | 21.8 to 14.8 ms | 7.1 ms | 367 more draw calls |
+| L4, half-size lookup | 20.6 to 20.1 ms | 0.4 ms | Small |
+| L7, no Nanite | 21.1 to 20.7 ms | 0.4 ms | Not worth it, and 129 more draw calls |
+| L6, smoothing beside other work | 20.0 to 19.7 ms | 0.2 ms | Not worth it |
+| C0, no shadows | 21.5 to 9.7 ms | 11.8 ms | The limit |
+| C1, hardly any pixels | 21.4 to 6.2 ms | 15.1 ms | About 160 fps is all the card could do then |
+| C2, everything cheap | 20.5 to 7.6 ms | 12.9 ms | About 130 fps on the card |
+
+On the coast, also at 100%, on against off within one run: no shadows at all saved 2.5 ms, the shadow size at 0 saved 0.8, fewer shadow rays 0.6 and no dark corners 0.6. **P1 was 0.2 ms slower, so the software variable rate shading stays on.**
+
+**Next on `perf-all`**, where `VsmTune` and painted weapon shadows are already on: `Shadows` first, because it shows whether shadows are worth more work at all. Then `ShadowTurns` and `ShadowStandIns`. Until then nobody builds new shadow ideas.
+
+## How to run them
+
+**With this branch built**, one run does everything. Each switch is compared off, on, on, off within the same run, so nothing else gets in the way:
+
+```
+.\WipeoutBuggy.exe -SpeedTest=crowd_700+towers_35+merged_crowd -SpeedTag=light -SpeedCompare=LightShadows "-ExecCmds=t.MaxFPS 0, r.VSync 0, r.ScreenPercentage 100"
+```
+
+Add `"-SpeedShots=<folder>"` and every switch also leaves a picture without and one with it.
+
+| Test | Switch |
+|---|---|
+| L2, with every 2nd, 3rd and 4th picture | `ShadowTurns` |
+| L3 | `ShadowKeep` |
+| L4 | `ShadowHalf` |
+| L5 | `ShadowLean` |
+| L6 | `SmoothBeside` |
+| L7 | `NoNanite` |
+| L8 | `ShadowStandIns` |
+| S3 | `CornersOne` |
+| C1 | `FewPixels` |
+| C2 | `AllCheap` |
+
+L1 is the switch `Csm4` and S1 and S2 are `Smoother`, which were there before.
+
+**Any other idea needs no new build either.** Name it and list its settings, and it runs the same way:
+
+```
+-SpeedCompare=Try "-SpeedTry=NoBloom:r.BloomQuality=0;Half:r.ScreenPercentage=50|r.BloomQuality=0"
+```
+
+**Without a build**, do two runs per test with the same scene and seed. "Before" is the same line without the last part:
+
+```
+.\WipeoutBuggy.exe -SpeedTest=<scenes> -SpeedTag=<name> -SpeedSeconds=20 -Seed=1 "-ExecCmds=t.MaxFPS 0, r.VSync 0, r.ScreenPercentage 100, <settings>"
+```
+
+- **Compare** the graphics card's time and the step named in the test, then the slowest 1%.
+- **A new kind of shadow makes its shaders on first use**, so run the test twice and keep the second.
+- **Take one picture while driving fast.** Everything in the second table of tests can be seen, so it's the owner's choice.
+
+## Tests that should look the same
+
+| # | Settings to add | Scenes | Look at | What it does |
+|---|---|---|---|---|
+| L1 | `r.Shadow.Virtual.Enable 0, r.Shadow.CSM.MaxCascades 4, r.Shadow.MaxCSMResolution 2048, r.Shadow.RadiusThreshold 0.02` | `crowd_700`, `merged_crowd`, `towers_35` | ShadowDepths, ShadowProjection, drawing thread | The older kind of sun shadow. This is only the starting point for L2 and L3 |
+| **L2** | L1 and `r.Shadow.CSMShadowDepthReuse 1, r.Shadow.CSMShadowDepthReuse.Interval 3, r.Shadow.CSMShadowDepthReuse.SeparateDynamic 1, r.Shadow.CSMShadowDepthReuse.DynamicInterval 1, r.Shadow.CSMShadowDepthReuse.DynamicCascadeMask 3` | same | same, and the slowest 1% | **New in the engine, off by default, and nobody here has tried it.** Shadows further than about 40 m are redrawn every third picture, in turns. Closer than that, everything that moves stays fresh in every picture |
+| L3 | L1 and `r.Shadow.CSMCaching 1` | same | same | Shadows of things that never move are kept and only shifted along. Run it apart from L2, because the two were not checked together |
+| L4 | `r.Shadow.Virtual.ProjectionResolutionScale 0.5` | same | ShadowProjection | Keeps today's shadows, but looks them up at half size and fills in along the edges |
+| L5 | `r.Shadow.Virtual.NonNanite.IncludeInCoarsePages 0, r.Shadow.Virtual.ResolutionLodBiasDirectional 0, r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving 0` | same | ShadowDepths | What Fortnite did: no surfers and towers in the coarse far shadows, and a normal shadow size. Ours is set to -1.5, which asks for about 8 times as many shadow pixels as 0 |
+| L6 | `r.TSR.AsyncCompute 3` | all | the whole graphics card time, not the TSR step | The smoothing runs beside other work instead of after it |
+| L8 | Only as a switch, `ShadowStandIns` | `crowd_700`, `merged_crowd` | ShadowDepths, shadow draw calls, drawing thread | One simple mesh per kind of surfer casts the shadows. Today it's up to 18 for normal surfers: six looks with three levels each. Expect little: only 9 to 38 surfers were close enough to cast a shadow in `crowd_700`, see below |
+| L7 | `r.Nanite 0` | `towers_35`, `crowd_700` | BasePass, PrePass, Nanite steps, draw calls | Do we gain from Nanite at all? Its plain replacements still have all their triangles, so if it's even close, plain models with proper far versions will win |
+
+**Surfers hardly cost shadows any more.** Counted in the cloud over 13 moments of `crowd_700`: 9 to 38 drawn surfers were close enough for a shadow, and 199 to 387 further ones cast none, because the lightest model has no shadow. So painted spots under the whole crowd would mostly add something. What's left of the shadow time comes mainly from towers, weapons, the map and what the crowd wears or carries.
+
+## Tests that change the look a little
+
+| # | Settings to add | Scenes | Look at | What it changes |
+|---|---|---|---|---|
+| S1 | `r.AntiAliasingMethod 2` | all | PostProcessing | The older smoothing (TAA) instead of TSR. Slightly softer when driving fast |
+| S2 | `r.AntiAliasingMethod 1` | all | PostProcessing, RenderVelocities | The cheapest smoothing (FXAA). Thin edges flicker more |
+| S3 | `r.AmbientOcclusionLevels 1` | all | SSAO | Dark corners in one step instead of two |
+
+## The drawing thread waits for the card
+
+Unreal asks the card which things were hidden and, by default, reads the answer in the very next picture. If the card is behind, the thread stands still. What the engine's source and others say:
+
+- **`r.HZBOcclusion 1` saves the many small orders, but not the wait.** It also reads its answer back from the card and stops until it's there. A developer on [Epic's forum](https://forums.unrealengine.com/t/occlusioncullpipe-stalls-render-thread/2670417) saw several ms of it.
+- **`r.NumBufferedOcclusionQueries 2` makes the wait shorter** by using answers that are one picture older. Things that come out from behind a corner can then appear a moment late. On [Epic's forum](https://forums.unrealengine.com/t/inconsistent-sync-wait-related-to-occlusion-culling/2604964) it helped somewhat, and the rest of the wait moved elsewhere.
+- **The way out is never asking.** [Battlefield 3 and Killzone 3](https://www.slideshare.net/slideshow/visibility-optimization-for-games/9082635) worked out on the processor what's hidden. Newer engines leave it all to the card, which skips hidden things itself and never reports back. Unreal has that for instanced models, and that's test O1.
+- **It may not be the card at all.** While the thread waits for helpers, it can pick up somebody else's long job. In that same forum thread, it was the navigation mesh. O1 tells: with nothing left to ask, any wait that stays comes from there.
+- **As long as the card is the slowest part, the wait only moves to another place.** So run O1 to O3 at `r.ScreenPercentage 50` as well. Only there can a shorter drawing thread turn into more fps.
+
+| # | Settings to add | Scenes | Look at | What it does |
+|---|---|---|---|---|
+| **O1** | `r.AllowOcclusionQueries 0, r.InstanceCulling.OcclusionCull 1` | `towers_35`, `crowd_700` | drawing thread, waiting, draw calls, triangles | Never asks. The card skips hidden instanced models by itself |
+| O2 | `r.NumBufferedOcclusionQueries 3` | same | waiting, and things that appear late | Uses answers that are two pictures older. Compare with the 2 you're running |
+| O3 | `r.Visibility.TaskSchedule 0` | same | waiting | The drawing thread sorts out what's visible itself, instead of waiting for helpers |
+
+## More picture steps
+
+| # | Settings to add | Scenes | Look at | What it changes |
+|---|---|---|---|---|
+| P1 | `r.VRS.EnableSoftware 0, r.VRS.ContrastAdaptiveShading 0, r.Nanite.SoftwareVRS 0` | all | ContrastAdaptiveShading, BasePass | Nothing to see. The speed map shows 2.31 ms for this step in one recording. If that's true, it costs more than it can save. **Measured on the coast: 0.17 ms slower, so leave it on** |
+| P2 | `r.SeparateTranslucencyScreenPercentage 50` | `merged_crowd` | Translucency | See-through effects at half size. Spray and smoke get softer |
+| P3 | `r.BloomQuality 2`, then `r.BloomQuality 0` | all | PostProcessing | Glow a little coarser, then none |
+| P4 | `r.Water.SingleLayer.Reflection 2` | `coast_wave`, `towers_35` | SingleLayerWater | Water mirrors only the sky, no houses or towers |
+| P5 | `r.Water.SingleLayer.Reflection.DownsampleFactor 2, r.Water.SingleLayer.RefractionDownsampleFactor 2` | same | SingleLayerWater | Mirror and see-through part of the water at half size |
+| P6 | `r.TranslucencyLightingVolume.Dim 24, r.TranslucencyLightingVolume.Blur 0` | `merged_crowd` | the whole graphics card time | Light on see-through effects a little coarser |
+| P7 | `r.ReflectionEnvironment 0` | all | ReflectionEnvironment | Shiny things lose the sky's gleam |
+| P8 | `r.Tonemapper.Quality 2` | all | PostProcessing | Skips film grain, keeps the dark edges |
+| P9 | `r.Streaming.FramesForFullUpdate 30` | all | game thread, slowest 1% | Nothing to see. Unreal checks which textures it needs over 30 pictures instead of 5. Meanwhile it's a switch in `perf-all` |
+
+## Three runs that show how far this road goes
+
+| # | Settings to add | Scenes | Why |
+|---|---|---|---|
+| **C0** | `r.ShadowQuality 0` | all, on `perf-all` | No shadows at all. No shadow test can ever save more than this, so run it first. With a build of `perf-all`, that is the switch `Shadows` |
+| C1 | `r.ScreenPercentage 25` (in place of 100) | all | Hardly any pixels are left, so this is the speed that no pixel saving can ever beat. If it isn't far above 300, the rest has to come from fewer objects, triangles and calculation |
+| C2 | L2, S1 and `r.HZBOcclusion 1, r.AmbientOcclusionLevels 0, r.BloomQuality 0, r.Shadow.CSM.MaxCascades 2` | all | Everything cheap at once. The distance between this and "before" is all that light, shadows and picture steps can give |
+
