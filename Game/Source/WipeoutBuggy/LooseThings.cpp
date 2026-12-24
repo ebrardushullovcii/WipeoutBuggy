@@ -11,7 +11,7 @@
 namespace
 {
 	/** In seconds and centimetres. */
-	constexpr float LookEvery = 0.25f, RollsFor = 6.f, HitBy = 150.f, StandsBelow = 15.f, TurnsBelow = 20.f;
+	constexpr float LookEvery = 0.25f, RollsFor = 6.f, HitBy = 150.f, StandsBelow = 15.f, TurnsBelow = 20.f, HangsFrom = 5.f;
 }
 
 void ULooseThings::FThing::Slow(UStaticMeshComponent& M, bool bSlow)
@@ -29,10 +29,24 @@ void ULooseThings::FThing::Sleep(UStaticMeshComponent& M)
 	Since = Speed = 0.f; Calm = 0;
 }
 
+bool ULooseThings::Stands(UStaticMeshComponent& M)
+{
+	// Its own shape, a little lower: what stands on the ground, in it or on something else touches at once.
+	TArray<FHitResult> Hits;
+	const FVector At = M.GetComponentLocation();
+	return M.GetWorld()->ComponentSweepMulti(Hits, &M, At, At - FVector(0., 0., HangsFrom), M.GetComponentQuat(), FComponentQueryParams(SCENE_QUERY_STAT(LooseStands), M.GetOwner()));
+}
+
+void ULooseThings::Settle(FThing& T, UStaticMeshComponent& M)
+{
+	// What hangs in the air falls first, and Tick lets it rest once it lies.
+	if (bFall && !Stands(M)) M.WakeAllRigidBodies(); else T.Sleep(M);
+}
+
 void ULooseThings::OnWorldBeginPlay(UWorld& World)
 {
 	Super::OnWorldBeginPlay(World);
-	static const bool bAsked = FParse::Bool(FCommandLine::Get(), TEXT("LooseRest="), bRest) | FParse::Bool(FCommandLine::Get(), TEXT("PhysicsNoWait="), bNoWait); // for tests that compare
+	static const bool bAsked = FParse::Bool(FCommandLine::Get(), TEXT("LooseRest="), bRest) | FParse::Bool(FCommandLine::Get(), TEXT("LooseFall="), bFall) | FParse::Bool(FCommandLine::Get(), TEXT("PhysicsNoWait="), bNoWait); // for tests that compare
 	Refresh();
 	Things.Reset();
 	for (TActorIterator<AStaticMeshActor> It(&World); It; ++It)
@@ -40,7 +54,7 @@ void ULooseThings::OnWorldBeginPlay(UWorld& World)
 		{
 			FThing& T = Things.AddDefaulted_GetRef();
 			T.Mesh = M; T.Linear = M->GetLinearDamping(); T.Angular = M->GetAngularDamping();
-			if (bRest) T.Sleep(*M);
+			if (bRest) Settle(T, *M);
 		}
 }
 
@@ -77,7 +91,7 @@ int32 ULooseThings::Awake() const
 void ULooseThings::Rest(UWorld* World)
 {
 	if (ULooseThings* Me = World && bRest ? World->GetSubsystem<ULooseThings>() : nullptr)
-		for (FThing& T : Me->Things) if (UStaticMeshComponent* M = T.Mesh.Get(); M && M->IsSimulatingPhysics()) T.Sleep(*M);
+		for (FThing& T : Me->Things) if (UStaticMeshComponent* M = T.Mesh.Get(); M && M->IsSimulatingPhysics()) Settle(T, *M);
 }
 
 void ULooseThings::Refresh()
