@@ -147,13 +147,14 @@ void FMergedArt::FPool::End()
 	const int32 Used = Now.Num();
 	if (Used == 0)
 	{
-		if (Shown > 0 || Comp->GetInstanceCount() > 0) Comp->ClearInstances();
+		if (Shown > 0 || Comp->IsVisible()) Comp->SetVisibility(false);
 		Shown = 0;
 		bHadMotion = false;
 		LastNow.Reset();
 		LastData.Reset();
 		return;
 	}
+	if (!Comp->IsVisible()) Comp->SetVisibility(true);
 
 	const int32 Have = Comp->GetInstanceCount();
 	const bool bCountChanged = (Used != Shown || Used != Have);
@@ -243,6 +244,8 @@ UInstancedStaticMeshComponent* FMergedArt::EnsurePool(FShown& InShown, FPool& In
 	Comp->SetupAttachment(Owner->GetRootComponent());
 	Comp->SetWorldTransform(FTransform::Identity);
 	Comp->RegisterComponent();
+	Comp->PrecachePSOs();
+	Comp->SetVisibility(false);
 	InPool.Mesh = Comp;
 
 	// Apply any active Glow() material overrides to this lazily-created LOD pool too.
@@ -273,6 +276,7 @@ void FMergedArt::Need(FName Model)
 		Pool.MeshPath = Part.Mesh;
 		Pool.bShadow = M->bShadow;
 	}
+	for (FPool& Pool : S.Pools) EnsurePool(S, Pool);
 }
 
 void FMergedArt::Begin(const FVector* InEye)

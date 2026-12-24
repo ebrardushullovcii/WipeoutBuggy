@@ -7,6 +7,7 @@
 #include "KickerAct.h"
 #include "Components/AudioComponent.h"
 #include "Crowd.h"
+#include "Engine/World.h"
 #include "Finds.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
@@ -209,6 +210,53 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		if (S.GroupGap > 0.f) Groups.Add(S.Group, -100.0);
 		if (S.Files.Num()) All.Add(FName(*Name), MoveTemp(S));
 	}
+	VoicePool.Reset();
+	if (bFast && Place && GEngine && GEngine->UseSound())
+	{
+		UWorld* SoundWorld = Place->GetWorld();
+		if (SoundWorld && SoundWorld->bAllowAudioPlayback && !SoundWorld->IsNetMode(NM_DedicatedServer))
+		{
+			VoicePool.Reserve(MostVoices);
+			for (int32 PoolIdx = 0; PoolIdx < MostVoices; ++PoolIdx)
+			{
+				UAudioComponent* Pooled = NewObject<UAudioComponent>(Place);
+				Pooled->bAutoActivate = false;
+				Pooled->bAutoDestroy = false;
+				Pooled->bStopWhenOwnerDestroyed = true;
+#if WITH_EDITORONLY_DATA
+				Pooled->bVisualizeComponent = false;
+#endif
+				Pooled->RegisterComponentWithWorld(SoundWorld);
+				VoicePool.Add(Pooled);
+			}
+		}
+	}
+}
+
+UAudioComponent* USoundBoard::AcquireVoice()
+{
+	if (!Place || !GEngine || !GEngine->UseSound()) return nullptr;
+	UWorld* SoundWorld = Place->GetWorld();
+	if (!SoundWorld || !SoundWorld->bAllowAudioPlayback || SoundWorld->IsNetMode(NM_DedicatedServer)) return nullptr;
+	for (TObjectPtr<UAudioComponent>& Entry : VoicePool)
+	{
+		if (UAudioComponent* Comp = Entry.Get(); Comp && Comp->GetWorld() == SoundWorld && !Comp->IsPlaying() && !Comp->IsActive())
+			return Comp;
+	}
+	if (VoicePool.Num() < MostVoices * 2)
+	{
+		UAudioComponent* Pooled = NewObject<UAudioComponent>(Place);
+		Pooled->bAutoActivate = false;
+		Pooled->bAutoDestroy = false;
+		Pooled->bStopWhenOwnerDestroyed = true;
+#if WITH_EDITORONLY_DATA
+		Pooled->bVisualizeComponent = false;
+#endif
+		Pooled->RegisterComponentWithWorld(SoundWorld);
+		VoicePool.Add(Pooled);
+		return Pooled;
+	}
+	return nullptr;
 }
 
 USoundBoard::FSound* USoundBoard::Find(FName Name) { return All.Find(Name); }
@@ -309,10 +357,31 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	if (Heard) Heard(S->Files[Pick]->GetName(), At, Volume, Tone);
 	if (!GEngine->UseSound()) return;
 	const bool bIsMusic = bFast ? S->bMusic : Name.ToString().StartsWith(TEXT("music"));
-	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Place, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume * FGameSettings::Live.Effects, Tone, From, Far)
-		: UGameplayStatics::SpawnSound2D(Place, S->Files[Pick], Volume * (bIsMusic ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), Tone, From, nullptr, false, true);
-	if (!C) return;
-	C->bIsUISound = !At; // these keep playing while the game is paused for building
+	const float TargetVol = Volume * (At ? EffectVolume * FGameSettings::Live.Effects : (bIsMusic ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects));
+	UAudioComponent* C = nullptr;
+	if (bFast)
+	{
+		if (UAudioComponent* Pooled = AcquireVoice())
+		{
+			Pooled->SetSound(S->Files[Pick]);
+			Pooled->bAllowSpatialization = At != nullptr;
+			Pooled->AttenuationSettings = At ? Far.Get() : nullptr;
+			Pooled->bIsUISound = !At;
+			if (At) Pooled->SetWorldLocationAndRotation(*At, FRotator::ZeroRotator);
+			Pooled->SetVolumeMultiplier(TargetVol);
+			Pooled->SetPitchMultiplier(Tone);
+			Pooled->SubtitlePriority = S->Files[Pick]->GetSubtitlePriority();
+			Pooled->Play(From);
+			C = Pooled;
+		}
+	}
+	if (!C)
+	{
+		C = At ? UGameplayStatics::SpawnSoundAtLocation(Place, S->Files[Pick], *At, FRotator::ZeroRotator, TargetVol, Tone, From, Far)
+			: UGameplayStatics::SpawnSound2D(Place, S->Files[Pick], TargetVol, Tone, From, nullptr, false, true);
+		if (!C) return;
+		C->bIsUISound = !At; // these keep playing while the game is paused for building
+	}
 	S->Now.Add(C);
 	Voices.Add({ C, S->Group });
 }

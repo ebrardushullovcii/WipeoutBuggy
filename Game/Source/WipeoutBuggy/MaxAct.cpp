@@ -56,12 +56,36 @@ namespace
 		return S ? *S : TEXT("YOU'RE DOING\nGREAT, MAX.");
 	}
 
+	UStaticMesh* CachedShape(const TCHAR* Shape)
+	{
+		static TMap<FName, TWeakObjectPtr<UStaticMesh>> Shapes;
+		const FName ShapeKey(Shape);
+		if (const TWeakObjectPtr<UStaticMesh>* Found = Shapes.Find(ShapeKey))
+		{
+			if (UStaticMesh* Existing = Found->Get()) return Existing;
+		}
+		UStaticMesh* Loaded = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Shape, Shape)).TryLoad());
+		if (Loaded) Shapes.Add(ShapeKey, Loaded);
+		return Loaded;
+	}
+
+	UMaterialInterface* CachedAtlas()
+	{
+		static TWeakObjectPtr<UMaterialInterface> Atlas;
+		if (!Atlas.IsValid()) Atlas = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Atlas.M_Atlas")).TryLoad());
+		return Atlas.Get();
+	}
+
 	/** A plain shape of the engine in one color. */
-	UStaticMeshComponent* Plain(AActor& Owner, USceneComponent* On, const TCHAR* Shape, const FLinearColor& Color, float Rough = 0.6f)
+	UStaticMeshComponent* Plain(AActor& Owner, USceneComponent* On, const TCHAR* Shape, const FLinearColor& Color, float Rough = 0.6f, UMaterialInterface* SharedMat = nullptr)
 	{
 		UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(&Owner);
-		S->SetStaticMesh(Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Shape, Shape)).TryLoad()));
-		if (UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Atlas.M_Atlas")).TryLoad()))
+		S->SetStaticMesh(CachedShape(Shape));
+		if (SharedMat)
+		{
+			S->SetMaterial(0, SharedMat);
+		}
+		else if (UMaterialInterface* Paint = CachedAtlas())
 		{
 			UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Paint, S);
 			M->SetVectorParameterValue("Tint", Color);
@@ -103,6 +127,7 @@ namespace
 		int32 Tapes = 0;
 		double LandsAt = 0;
 		TArray<TWeakObjectPtr<UStaticMeshComponent>> OnRoof;
+		TWeakObjectPtr<UMaterialInstanceDynamic> ClothMat, StripeMat;
 		/** Your own weapons after a stop. */
 		double CarUntil = 0;
 		float CarBy = 0.f;
@@ -438,10 +463,30 @@ static FMaxAct* ActOf(const ATowerActor* T) { return T && T->Info->Name == "MaxV
 namespace
 {
 	/** Ready to go on somebody's head, made the first time it's needed. */
-	void MakeBands(FListener& L, ATowerActor& T)
+	void MakeBands(FStage& Stage, FListener& L, ATowerActor& T, ARoundGame& R)
 	{
 		if (L.bMade) return;
 		L.bMade = true;
+		if (!Stage.ClothMat.IsValid() || !Stage.StripeMat.IsValid())
+		{
+			if (UMaterialInterface* Atlas = CachedAtlas())
+			{
+				if (!Stage.ClothMat.IsValid())
+				{
+					UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Atlas, &R);
+					Mid->SetVectorParameterValue("Tint", Towel);
+					Mid->SetScalarParameterValue("Rough", 0.95f);
+					Stage.ClothMat = Mid;
+				}
+				if (!Stage.StripeMat.IsValid())
+				{
+					UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Atlas, &R);
+					Mid->SetVectorParameterValue("Tint", Suit);
+					Mid->SetScalarParameterValue("Rough", 0.95f);
+					Stage.StripeMat = Mid;
+				}
+			}
+		}
 		for (const FPlace& P : Places)
 		{
 			if (P.Tower != T.Info->Name) continue;
@@ -449,7 +494,8 @@ namespace
 			if (HeadIdx == INDEX_NONE) continue;
 			FBand& B = L.Bands.AddDefaulted_GetRef();
 			B.Place = &P; B.HeadIdx = HeadIdx;
-			UStaticMeshComponent* Cloth = Plain(T, T.GetRootComponent(), TEXT("Cylinder"), Towel, 0.95f), *Stripe = Plain(T, T.GetRootComponent(), TEXT("Cylinder"), Suit, 0.95f);
+			UStaticMeshComponent* Cloth = Plain(T, T.GetRootComponent(), TEXT("Cylinder"), Towel, 0.95f, Stage.ClothMat.Get());
+			UStaticMeshComponent* Stripe = Plain(T, T.GetRootComponent(), TEXT("Cylinder"), Suit, 0.95f, Stage.StripeMat.Get());
 			for (UStaticMeshComponent* S : { Cloth, Stripe })
 			{
 				S->SetUsingAbsoluteLocation(true); S->SetUsingAbsoluteRotation(true); S->SetUsingAbsoluteScale(true);
@@ -464,6 +510,7 @@ namespace
 	{
 		const double Now = R.Crowd()->Clock();
 		S.Listeners.RemoveAll([](const FListener& L) { return !L.Who.IsValid(); });
+		int32 BandsBuilt = 0;
 		for (ATowerActor* T : R.AllTowers())
 		{
 			if (!T || Talks(*T)) continue;
@@ -473,7 +520,7 @@ namespace
 			const bool bWant = (FMax::Bands == 2 || (FMax::Bands == 1 && ((H.By > 0.f && !T->IsKnockedOut()) || bTries))) && !MergedTowers::Whole(R, *T);
 			if (!bWant && !S.Listeners.ContainsByPredicate([T](const FListener& X) { return X.Who.Get() == T; })) continue;
 			FListener& L = ListenerOf(S, *T);
-			if (bWant) MakeBands(L, *T);
+			if (bWant && !L.bMade && BandsBuilt < 2) { MakeBands(S, L, *T, R); ++BandsBuilt; }
 			const FVector Over = L.Bands.Num() && L.Bands[0].Cloth.IsValid() ? L.Bands[0].Cloth->GetComponentLocation() : T->GetActorLocation() + FVector(0, 0, 1100);
 			if (bWant && !L.bOn && !bTries)
 			{
