@@ -16,7 +16,8 @@ import scenario
 
 HERE = Path(__file__).resolve().parent
 TASK = ("group", "n", "map", "difficulty", "waves", "seed", "mix")
-MAPS, LEVELS = ("Coast", "Redwater", "Dam"), ("Easy", "Medium", "Hard")
+# MIX_MAPS="Corn Moon" plays other maps, and MIX_HAS=Whirlpool only the mixes with that tower.
+MAPS, LEVELS, HAS = tuple(os.environ.get("MIX_MAPS", "Coast Redwater Dam").split()), ("Easy", "Medium", "Hard"), os.environ.get("MIX_HAS")
 # The simple simulation doesn't know the six newest towers. Only the exact stage can try those.
 UNKNOWN = ("MaxVolume", "UrchinNursery", "HermitCrab", "ShirtCannon", "Signpost", "Bank")
 HOLDS = ("Freezer", "Whirlpool", "Decoy", "LifeguardPost", "Signpost")
@@ -231,7 +232,7 @@ def short(r, prices):
     earned = {}
     for s in r.get("stands", []):
         earned.setdefault(s["kind"], []).append(s["earned"])
-    keep = {k: r.get(k) for k in ("result", "wave", "seconds", "tank", "least_car", "kills", "xp_earned", "xp_left", "repairs", "chests", "speed", "damage_by", "tower_damage_by", "tank_lost_by", "car_lost_by", "towers", "carries", "supers", "car_beat", "notes", "took")}
+    keep = {k: r.get(k) for k in ("result", "wave", "seconds", "tank", "least_car", "kills", "xp_earned", "xp_left", "repairs", "chests", "speed", "damage_by", "tower_damage_by", "tank_lost_by", "car_lost_by", "towers", "carries", "supers", "car_beat", "notes", "took", "stands")}
     return {**keep, "won": r.get("result") == "won", "stood": (r.get("stood") or [[0] * 7])[-1][1:], "by_wave": [x[:3] for x in r.get("stood", [])], "lost": [[round(w["tank_lost"], 1), round(w["car_lost"]), w["kills"], round(w["seconds"]), w["xp_earned"]] for w in r.get("waves", [])], "car_share": round(r["car_damage"] / whole, 3), "held": held, "work": by_wave(r, prices), "earned": {k: [len(v), round(sum(v))] for k, v in earned.items()}}
 
 
@@ -381,6 +382,7 @@ def main(o, h):
         if not done and not o.every and not o.only:
             raise scenario.Wrong(f"there are no rounds called {o.name} yet")
         tasks = every(t, o.every) if o.every else list(itertools.islice(line_up(Things(t), o.only.split(","), o.level), o.check)) if o.check and o.only else mixes_report.sample(done, o.check) if o.check else mixes_report.extremes(done, o.again)
+        tasks = [x for x in tasks if not HAS or HAS in x["mix"]["kinds"]]
         exact(tasks, folder, h, t, o.workers, o.minutes, o.garage)
     elif not o.report:
         rough(line_up(Things(t, UNKNOWN), o.only and o.only.split(","), o.level), folder, h, t, o.workers, o.minutes, o.rounds, part)

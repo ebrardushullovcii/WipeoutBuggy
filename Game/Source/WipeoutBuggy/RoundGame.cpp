@@ -1064,7 +1064,9 @@ float ARoundGame::TakeXp(const FVector& At, float Reach, float Room)
 
 void ARoundGame::Jet(const FVector& From, const FVector& To, bool bHot) { Jets.Add({ From, To, 0.f, bHot }); Effects->Splash(To, 0.7f, bHot ? EFxLook::Heat : EFxLook::Water); }
 void ARoundGame::IceBurst(const FVector& At, float RadiusMetres) { Effects->Splash(At + FVector(0, 0, 80), 1.1f, EFxLook::Ice); Effects->Ring(At, RadiusMetres * 100.f, FLinearColor(0.5f, 0.88f, 1.f), 0.3f); Noise("IceBurst", At); }
-void ARoundGame::IceAge(const FVector& From) { Effects->Ring(From, 26000.f, FLinearColor(0.7f, 0.93f, 1.f), 1.4f); Noise2D("IceAge"); }
+float ARoundGame::IceAgeRest() const { return IceAgeApart >= 0.f ? IceAgeApart : Rule("IceAgeRestSeconds"); }
+bool ARoundGame::IceAgeCanCome() const { const double Now = Surfers->Clock(); return Now < LastIceAge || Now >= LastIceAge + IceAgeRest(); }
+void ARoundGame::IceAge(const FVector& From) { LastIceAge = Surfers->Clock(); Effects->Ring(From, 26000.f, FLinearColor(0.7f, 0.93f, 1.f), 1.4f); Noise2D("IceAge"); }
 void ARoundGame::BossSmashed(const FVector& At)
 {
 	for (int32 i = 0; i < 5; ++i) Effects->Splash(At + FVector(FMath::FRandRange(-260.f, 260.f), FMath::FRandRange(-260.f, 260.f), 120.f + 160.f * i), 2.6f, EFxLook::Ice);

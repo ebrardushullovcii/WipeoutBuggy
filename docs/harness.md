@@ -115,6 +115,7 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 | `--check 100` | Plays 100 of the rounds again exactly and says how well both stages agree |
 | `--again 10` | Plays the 10 best and 10 worst mixes again exactly, more often |
 | `--every 2` | Every tower, alone and beside three others, twice on every map, exactly. Also the six the rough stage doesn't know |
+| `MIX_MAPS="Corn Moon"` or `MIX_HAS=Whirlpool` in front | Only these maps, or only mixes with this tower |
 | `--only good,average --level Medium` | Only these players on this difficulty. With `--check 42` they're played exactly instead, 21 each |
 | `--garage 1` | Exact rounds with a car that has about 60% of the garage upgrades. Without it the car is new |
 | `--report` | Only counts what's there |
@@ -178,6 +179,8 @@ That's 40 rounds here against the 8 comparable rounds that exist from Unreal, on
 ## After the art of a tower has changed
 
 `python3 harness/towers.py` reads out of the Blender files how the towers are put together and when something happens in their moves, and writes both into `harness/art`. It needs Blender as a Python module (`pip install bpy`) and takes 15 seconds.
+
+**The weapons have the same kind of files.** `props.json` (how long each clip takes and where named places are) and `weapon_places.json` are small copies of the finished game's own from `Content/Data`. Without them every clip took one second, and the evolved octopus did no damage at all. After new weapon models, copy both again.
 
 **This matters for the results.** Many towers only shoot when their animation says so. Until 24 December the harness had no animations, so the ramp tower never fired a shot in it. Other towers that wait for theirs may have been affected too: lifeguards, nursery, hermit crab and speaker. So play rounds from before then again if they had one of these towers.
 
