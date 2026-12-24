@@ -19,7 +19,7 @@ class FFireBrigadeAct : public FSteadyAct
 	TArray<FBucket> Buckets;
 	FShot Set;
 	FPropMemo Fish, Water, Flame;
-	/** Surfers in the bucket that is being filled, and what the tank and the car already got in this wave. */
+	/** Surfers in the bucket that is being filled, and what the tank already got in this wave. */
 	float Filled = 0, Given = 0;
 	int32 OfWave = 0;
 
@@ -190,11 +190,11 @@ private:
 	{
 		if (Buckets.Num() >= 12 || Round().IsOver()) return false;
 		const bool bTank = Round().TankShare() < 0.999f;
-		if ((!bTank && Round().CarHealth() >= Round().CarMax()) || Given >= Effect(TEXT("MostPerWave"))) return false;
+		if (bTank ? Given >= Effect(TEXT("MostPerWave")) : Round().CarHealth() >= Round().CarMax()) return false;
 		FBucket B;
 		B.From = From + Skyward(60); B.bTank = bTank;
 		B.Flight = FMath::Clamp(float(FVector::Dist(B.From, Goal(B))) / 3500.f, 1.f, 4.f);
-		Given += Effect(TEXT("TankHealth"));
+		if (bTank) Given += Effect(TEXT("TankHealth"));
 		Say("brigade_bucket", B.From);
 		Buckets.Add(MoveTemp(B));
 		return true;
