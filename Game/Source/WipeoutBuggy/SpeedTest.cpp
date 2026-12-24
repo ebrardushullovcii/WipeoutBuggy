@@ -1236,16 +1236,45 @@ void ASpeedTest::WriteReport()
 
 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 	Root->SetStringField(TEXT("tag"), Session.Tag);
+#if UE_BUILD_SHIPPING
+	const TCHAR* BuildCfgName = TEXT("Shipping");
+#elif UE_BUILD_TEST
+	const TCHAR* BuildCfgName = TEXT("Test");
+#elif UE_BUILD_DEBUG
+	const TCHAR* BuildCfgName = TEXT("Debug");
+#else
+	const TCHAR* BuildCfgName = TEXT("Development");
+#endif
+	Root->SetStringField(TEXT("build_config"), BuildCfgName);
+	Root->SetBoolField(TEXT("is_editor"), GIsEditor);
 	Root->SetNumberField(TEXT("total_seconds"), R1(FPlatformTime::Seconds() - Session.StartedAt));
 	Root->SetBoolField(TEXT("offscreen"), FParse::Param(FCommandLine::Get(), TEXT("RenderOffscreen")));
 	Root->SetBoolField(TEXT("nosound"), FParse::Param(FCommandLine::Get(), TEXT("nosound")));
 	Root->SetBoolField(TEXT("fullscreen"), FParse::Param(FCommandLine::Get(), TEXT("fullscreen")));
+	int32 ViewW = 0, ViewH = 0;
 	if (const UGameViewportClient* VP = GetWorld() ? GetWorld()->GetGameViewport() : nullptr)
 	{
 		FVector2D VSize = FVector2D::ZeroVector;
 		VP->GetViewportSize(VSize);
-		Root->SetNumberField(TEXT("res_x"), FMath::RoundToInt(VSize.X));
-		Root->SetNumberField(TEXT("res_y"), FMath::RoundToInt(VSize.Y));
+		ViewW = FMath::RoundToInt(VSize.X);
+		ViewH = FMath::RoundToInt(VSize.Y);
+		Root->SetNumberField(TEXT("res_x"), ViewW);
+		Root->SetNumberField(TEXT("res_y"), ViewH);
+	}
+	const IConsoleVariable* ResQualVar = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.ResolutionQuality"));
+	const IConsoleVariable* ScreenPctVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
+	const IConsoleVariable* TsrHistVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.TSR.History.ScreenPercentage"));
+	const float LiveResQual = ResQualVar ? ResQualVar->GetFloat() : -1.f;
+	const float LiveScreenPct = ScreenPctVar ? ScreenPctVar->GetFloat() : -1.f;
+	const float LiveTsrHist = TsrHistVar ? TsrHistVar->GetFloat() : -1.f;
+	const float EffectivePct = LiveScreenPct > 0.f ? LiveScreenPct : (LiveResQual > 0.f ? LiveResQual : 0.f);
+	Root->SetNumberField(TEXT("resolution_quality"), R1(LiveResQual));
+	Root->SetNumberField(TEXT("screen_percentage"), R1(LiveScreenPct));
+	Root->SetNumberField(TEXT("tsr_history_pct"), R1(LiveTsrHist));
+	if (ViewW > 0 && ViewH > 0 && EffectivePct > 0.f)
+	{
+		Root->SetNumberField(TEXT("internal_res_x"), FMath::RoundToInt(ViewW * EffectivePct / 100.f));
+		Root->SetNumberField(TEXT("internal_res_y"), FMath::RoundToInt(ViewH * EffectivePct / 100.f));
 	}
 	Root->SetArrayField(TEXT("scenes"), List);
 	FString Json;
@@ -1263,7 +1292,9 @@ void ASpeedTest::WriteReport()
 	if (Session.bExitWhenDone && FParse::Value(FCommandLine::Get(), TEXT("abslog="), AbsLog) && !AbsLog.IsEmpty())
 	{
 		AbsLog = AbsLog.TrimQuotes();
-		FString Summary;
+		FString Summary = FString::Printf(
+			TEXT("SpeedTestMeta: build=%s viewport=%dx%d sg.ResolutionQuality=%.1f r.ScreenPercentage=%.1f r.TSR.History.ScreenPercentage=%.1f\n"),
+			BuildCfgName, ViewW, ViewH, LiveResQual, LiveScreenPct, LiveTsrHist);
 		for (const FSpeedResult& Res : Session.Results)
 		{
 			if (!Res.Skipped.IsEmpty()) Summary += FString::Printf(TEXT("SpeedTest %s: skipped (%s)\n"), *Res.Name.ToString(), *Res.Skipped);
@@ -1275,5 +1306,7 @@ void ASpeedTest::WriteReport()
 		FFileHelper::SaveStringToFile(Summary, *AbsLog, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
 	}
 #endif
+	UE_LOG(LogTemp, Display, TEXT("SpeedTestMeta: build=%s viewport=%dx%d sg.ResolutionQuality=%.1f r.ScreenPercentage=%.1f r.TSR.History.ScreenPercentage=%.1f"),
+		BuildCfgName, ViewW, ViewH, LiveResQual, LiveScreenPct, LiveTsrHist);
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest: done, %d scenes saved to Saved/SpeedTests/%s.json"), Session.Results.Num(), *Session.Tag);
 }

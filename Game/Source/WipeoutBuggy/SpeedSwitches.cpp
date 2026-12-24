@@ -480,6 +480,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FTowerArt::bThrottleFar = bOn;
 			SetTowerSmallCullNow(bOn);
 			Sign::bBatch = bOn;
+			Sign::bMeasureCache = bOn;
 			SetWeaponShadowsNow(bOn ? 1 : 0);
 			SetCrowdExtraShadowsNow(bOn);
 			AMapTricks::ShadowMode = bOn ? 1 : 0;
@@ -508,6 +509,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FTowerArt::bThrottleFar = bOn;
 			SetTowerSmallCullNow(bOn);
 			Sign::bBatch = bOn;
+			Sign::bMeasureCache = bOn;
 			SetWeaponShadowsNow(bOn ? 1 : 0);
 			SetCrowdExtraShadowsNow(bOn);
 			AMapTricks::ShadowMode = bOn ? 1 : 0;
@@ -543,6 +545,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("HudBatch", TEXT("OPT: HUD signs and minimap batching"),
 		{ { TEXT("Batched"), 1.f }, { TEXT("One layer per piece, as before"), 0.f } },
 		[](float V) { Sign::bBatch = V > 0.f; });
+
+	AddOpt("UiMeasure", TEXT("OPT: Cache HUD font info & text size measurements"),
+		{ { TEXT("Cached"), 1.f }, { TEXT("Measure every frame, as before"), 0.f } },
+		[](float V) { Sign::bMeasureCache = V > 0.5f; });
 
 	AddOpt("WeaponShadows", TEXT("OPT: Weapon & FX soft ground shadows"),
 		{ { TEXT("Soft ground shadow"), 1.f }, { TEXT("Real sun shadows, as before"), 0.f }, { TEXT("Off"), 2.f } },

@@ -25,6 +25,14 @@ namespace Sign
 
 	FSlateFontInfo Font(EFont Face, float Px, float OutlinePx)
 	{
+		static TMap<uint64, FSlateFontInfo> CachedFonts;
+		const uint64 FontKey = (uint64(uint8(Face)) << 48)
+			| (uint64(FMath::Clamp(FMath::RoundToInt(Px * 4.f), 0, 65535)) << 24)
+			| uint64(FMath::Clamp(FMath::RoundToInt(OutlinePx * 4.f), 0, 65535));
+		if (bMeasureCache)
+		{
+			if (const FSlateFontInfo* Cached = CachedFonts.Find(FontKey)) return *Cached;
+		}
 		static TSharedPtr<const FCompositeFont> Fonts[4];
 		TSharedPtr<const FCompositeFont>& F = Fonts[(int32)Face];
 		if (!F)
@@ -40,6 +48,11 @@ namespace Sign
 			Info.OutlineSettings.bMiteredCorners = false;
 		}
 		if (Face == EFont::Sign && OutlinePx > 9.f) Info.LetterSpacing = 35;
+		if (bMeasureCache)
+		{
+			if (CachedFonts.Num() >= 512) CachedFonts.Reset();
+			CachedFonts.Add(FontKey, Info);
+		}
 		return Info;
 	}
 
@@ -106,7 +119,64 @@ namespace Sign
 	const FSlateBrush* Picture(const FString& Name) { return Find(Name).Brush.Get(); }
 	FVector2f PictureSize(const FString& Name) { return Find(Name).Size; }
 
-	FVector2f Measure(const FString& Text, const FSlateFontInfo& F) { return FVector2f(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, F)); }
+	namespace MeasureDetail
+	{
+		struct FKey
+		{
+			FString Str;
+			const void* CompositePtr = nullptr;
+			const void* ObjectPtr = nullptr;
+			FName Typeface;
+			int32 Size4 = 0;
+			int32 OutlinePx = 0;
+			int32 Spacing = 0;
+
+			bool operator==(const FKey& Other) const
+			{
+				return CompositePtr == Other.CompositePtr
+					&& ObjectPtr == Other.ObjectPtr
+					&& Size4 == Other.Size4
+					&& OutlinePx == Other.OutlinePx
+					&& Spacing == Other.Spacing
+					&& Typeface == Other.Typeface
+					&& Str.Equals(Other.Str, ESearchCase::CaseSensitive);
+			}
+		};
+
+		inline uint32 GetTypeHash(const FKey& K)
+		{
+			uint32 H = ::GetTypeHash(K.Str);
+			H = HashCombineFast(H, PointerHash(K.CompositePtr));
+			H = HashCombineFast(H, PointerHash(K.ObjectPtr));
+			H = HashCombineFast(H, ::GetTypeHash(K.Typeface));
+			H = HashCombineFast(H, ::GetTypeHash(K.Size4));
+			H = HashCombineFast(H, ::GetTypeHash(K.OutlinePx));
+			H = HashCombineFast(H, ::GetTypeHash(K.Spacing));
+			return H;
+		}
+	}
+
+	FVector2f Measure(const FString& Text, const FSlateFontInfo& F)
+	{
+		if (!bMeasureCache)
+			return FVector2f(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, F));
+
+		static TMap<MeasureDetail::FKey, FVector2f> MeasureCache;
+		MeasureDetail::FKey Lookup;
+		Lookup.Str = Text;
+		Lookup.CompositePtr = F.CompositeFont.Get();
+		Lookup.ObjectPtr = F.FontObject.Get();
+		Lookup.Typeface = F.TypefaceFontName;
+		Lookup.Size4 = FMath::RoundToInt(F.Size * 4.f);
+		Lookup.OutlinePx = F.OutlineSettings.OutlineSize;
+		Lookup.Spacing = F.LetterSpacing;
+
+		if (const FVector2f* Hit = MeasureCache.Find(Lookup)) return *Hit;
+		const FVector2f Measured(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, F));
+		if (MeasureCache.Num() >= 2048) MeasureCache.Reset();
+		MeasureCache.Add(MoveTemp(Lookup), Measured);
+		return Measured;
+	}
 
 	FString Number(int32 N)
 	{
