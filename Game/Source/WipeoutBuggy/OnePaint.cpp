@@ -105,9 +105,10 @@ void FOnePaint::Set(EWhat What, bool bOn)
 {
 	if (bIsOn[What] == bOn) return;
 	bIsOn[What] = bOn;
-	if (!bOn) { TakeOff(What); return; }
+	if (!bOn) { TakeOff(What); UE_LOG(LogTemp, Display, TEXT("One paint %d: off"), int32(What)); return; }
 	for (const FWorldContext& Context : GEngine->GetWorldContexts())
 		if (Context.World() && Context.World()->IsGameWorld()) PutOn(What, Context.World());
+	UE_LOG(LogTemp, Display, TEXT("One paint %d: %d pieces changed"), int32(What), Wore[What].Num());
 }
 
 void FOnePaint::Refresh(UWorld* World)
