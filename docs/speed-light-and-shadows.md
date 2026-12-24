@@ -85,8 +85,8 @@ L1 is the switch `Csm4` and S1 and S2 are `Smoother`, which were there before.
 
 | # | Settings to add | Scenes | Look at | What it changes |
 |---|---|---|---|---|
-| S1 | `r.AntiAliasingMethod 2` | all | PostProcessing | The older smoothing (TAA) instead of TSR. Slightly softer when driving fast |
-| S2 | `r.AntiAliasingMethod 1` | all | PostProcessing, RenderVelocities | The cheapest smoothing (FXAA). Thin edges flicker more |
+| S1 | `r.AntiAliasingMethod 2` | all | PostProcessing | The older smoothing (TAA) instead of TSR. **Out: on the PC, it wrecks every see-through weapon cloud** |
+| S2 | `r.AntiAliasingMethod 1` | all | PostProcessing, RenderVelocities | The cheapest smoothing (FXAA). **Out for the same reason** |
 | S3 | `r.AmbientOcclusionLevels 1` | all | SSAO | Dark corners in one step instead of two |
 
 ## What light, shadows and visibility cost the processor

@@ -328,7 +328,7 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 		Session.ShotClock = 0.f; Session.ShotNextFire = 0.f;
 		Session.MeasureSeconds = 20.f;
 		FParse::Value(FCommandLine::Get(), TEXT("SpeedSeconds="), Session.MeasureSeconds);
-		Session.MeasureSeconds = FMath::Clamp(Session.MeasureSeconds, 3.f, 180.f);
+		Session.MeasureSeconds = FMath::Clamp(Session.MeasureSeconds, 3.f, 3600.f);
 		Session.Index = 0;
 		Session.Results.Reset();
 		Session.StartedAt = FPlatformTime::Seconds();
