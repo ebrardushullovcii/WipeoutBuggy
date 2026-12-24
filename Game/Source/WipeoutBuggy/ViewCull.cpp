@@ -49,14 +49,13 @@ const FViewCull& FViewCull::Current(const UWorld* World)
 	{
 		SunWorld = World;
 		CachedSunHoriz = FVector::ZeroVector;
-		for (TActorIterator<ADirectionalLight> It(World); It; ++It)
+		if (TActorIterator<ADirectionalLight> It(World); It)
 		{
 			const FVector SunDir = It->GetActorForwardVector().GetSafeNormal();
 			const double Down = FMath::Max(-SunDir.Z, 0.25);
 			FVector Horiz(SunDir.X / Down, SunDir.Y / Down, 0.0);
 			if (Horiz.SizeSquared() > 9.0) Horiz = Horiz.GetSafeNormal() * 3.0;
 			CachedSunHoriz = Horiz;
-			break;
 		}
 	}
 	CachedSnap.SunHoriz = CachedSunHoriz;

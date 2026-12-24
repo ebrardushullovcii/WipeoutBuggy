@@ -64,7 +64,7 @@ namespace
 			&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(JsonText), Root)
 			&& Root && Root->TryGetObjectField(TEXT("pieces"), PiecesObj) && PiecesObj)
 		{
-			for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : (*PiecesObj)->Values)
+			for (const auto& Entry : (*PiecesObj)->Values)
 			{
 				const TSharedPtr<FJsonObject> Obj = Entry.Value ? Entry.Value->AsObject() : nullptr;
 				FString MeshPath;
@@ -149,7 +149,7 @@ namespace
 			if (FFileHelper::LoadFileToString(JsonText, *(FPaths::ProjectContentDir() / TEXT("Data/tower_parts.json")))
 				&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(JsonText), Root) && Root)
 			{
-				for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : Root->Values)
+				for (const auto& Entry : Root->Values)
 				{
 					const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 					if (!Entry.Value || !Entry.Value->TryGetArray(List) || !List) continue;
@@ -174,7 +174,7 @@ namespace
 				&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(JsonText), Root)
 				&& Root && Root->TryGetObjectField(TEXT("models"), Models) && Models)
 			{
-				for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : (*Models)->Values)
+				for (const auto& Entry : (*Models)->Values)
 				{
 					const TSharedPtr<FJsonObject> Obj = Entry.Value ? Entry.Value->AsObject() : nullptr;
 					if (!Obj) continue;
@@ -246,7 +246,7 @@ namespace
 				&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(JsonText), Root)
 				&& Root && Root->TryGetObjectField(TEXT("pieces"), PiecesObj) && PiecesObj)
 			{
-				for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : (*PiecesObj)->Values)
+				for (const auto& Entry : (*PiecesObj)->Values)
 				{
 					const TSharedPtr<FJsonObject> Obj = Entry.Value ? Entry.Value->AsObject() : nullptr;
 					const int32 Levels = Obj ? FMath::Clamp((int32)Obj->GetNumberField(TEXT("levels")), 1, 4) : 0;
