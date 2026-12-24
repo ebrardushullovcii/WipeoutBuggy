@@ -1,16 +1,3 @@
-diff --git a/Game/Config/DefaultGame.ini b/Game/Config/DefaultGame.ini
-index ab800cd..badd1b2 100644
---- a/Game/Config/DefaultGame.ini
-+++ b/Game/Config/DefaultGame.ini
-@@ -14,6 +14,8 @@ bCompressed=True
- +MapsToCook=(FilePath="/Game/Maps/Dam")
- +MapsToCook=(FilePath="/Game/Maps/SaltRush")
- +MapsToCook=(FilePath="/Game/Maps/PipeDream")
-++MapsToCook=(FilePath="/Game/Maps/Moon")
-++MapsToCook=(FilePath="/Game/Maps/BlackRun")
- +DirectoriesToAlwaysCook=(Path="/Game/Art/Car")
- +DirectoriesToAlwaysCook=(Path="/Game/Art/Cars")
- +DirectoriesToAlwaysCook=(Path="/Game/Art/Driver")
 diff --git a/Game/Source/WipeoutBuggy/DriveTest.cpp b/Game/Source/WipeoutBuggy/DriveTest.cpp
 index 858e5fc..1720eeb 100644
 --- a/Game/Source/WipeoutBuggy/DriveTest.cpp

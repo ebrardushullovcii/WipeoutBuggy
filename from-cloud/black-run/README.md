@@ -2,13 +2,12 @@
 
 **Files to fetch, not to merge.** The race from PR 177, imported into Unreal, so nobody has to do it on the PC or the Mac.
 
-- **Built from:** `next` at `4dfb11a4`, then PR 175 with its `hooks.patch`, PR 177 at `6017f159` with its `fading-gravity.patch`, and PR 165
-- **Also fits:** `next` at `1c1f064f`. The patches apply there the same way, but it was only compiled and played on `4dfb11a4`
+- **Built from:** T3's branch `after` at `96faec33`, which already has PR 175, then PR 177 at `6017f159` with its `fading-gravity.patch`, and PR 165. The files were imported on `next` at `4dfb11a4`
 - **Engine:** 5.9.0, changelist 61469031. The branch name is `UE5`, because it's Epic's Linux container
 
 ## Put it in
 
-1. **Code first:** PR 175 with `hooks.patch`, then PR 177 with `fading-gravity.patch`. PR 177 has one conflict in `docs/how-to-run.md`: keep the newer lines and add the one about Black Run.
+1. **First** `after`, then PR 177 with `fading-gravity.patch`. PR 177 has one conflict in `docs/how-to-run.md`: keep the newer lines and add the one about Black Run.
 2. **The table rows** come with `from-cloud/moon-map/for-the-game.patch`, together with the moon's.
 3. **The imported files:** unpack `black-run.tar` in `Game/Content`. It only holds new files, see `black-run-new-files.txt`, so nothing gets overwritten.
 
