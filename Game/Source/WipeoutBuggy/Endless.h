@@ -74,7 +74,7 @@ public:
 	/** Somebody has just been hurt. Remembers what the hit left on them, and plans a reaction. */
 	static void Touched(const ARoundGame* Game, const FSurfer& S, const FDamageFrom& From);
 
-	// ---- replacing. Only between two waves of endless.
+	// ---- replacing. Only in endless, and without nonstop waves only between two of them.
 	bool CanSwap() const;
 	/** Everything that may go into a slot: finished, not carried and no super weapon. */
 	TArray<FName> Choices(bool bEffect) const;
@@ -187,6 +187,7 @@ private:
 	FRandomStream Dice;
 
 	TArray<FSwap> Swaps;
+	int32 SwapWave = INDEX_NONE;
 	TMap<TWeakObjectPtr<const ATowerActor>, int32> Worth;
 	TMap<TWeakObjectPtr<const ATowerActor>, FPathLook> Looks;
 

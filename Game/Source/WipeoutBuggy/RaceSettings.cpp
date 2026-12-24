@@ -19,10 +19,10 @@ namespace
 	/** Rows that change nothing in a race. When the race learns one of them, take it out here and it shows up. */
 	bool InRace(FName Key)
 	{
-		for (const FName Idle : { FName("calm"), FName("hud"), FName("danger"), FName("speed"), FName("vib"), FName("ctr") }) if (Key == Idle) return false;
+		for (const FName Idle : { FName("calm"), FName("danger"), FName("speed"), FName("vib"), FName("ctr"), FName("nonstop"), FName("cam"), FName("camback"), FName("camspeed"), FName("camflip") }) if (Key == Idle) return false;
 		return true;
 	}
-	bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Trick && A != EAct::Count; }
+	bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Trick && A != EAct::Camera && A != EAct::Watch && A != EAct::Count; }
 
 	/** Buttons the race has for itself. They can't be changed, and nothing else may take them. */
 	struct FOwnButton { const TCHAR* Name; FKeyName Shown; TArray<FKey> Keys; };
@@ -502,6 +502,15 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 		const float Light = Key == "bright" ? FMath::Clamp(V / 100.f, .3f, 1.f) : 1.f;
 		FSlateDrawElement::MakeBox(P.Out, ++P.Layer, P.Geo.ToPaintGeometry(Size, FSlateLayoutTransform(Box)), View.Get(), ESlateDrawEffect::None, FLinearColor(Light, Light, Light));
 		if (Key == "bright" && V > 100) P.Fill(Box, Size, FLinearColor(1, 1, 1, (V - 100) / 180.f));
+		if (Key == "hud" || Key == "signs")
+		{
+			const float K = Key == "hud" ? V / 100.f : 1.f;
+			const bool bAll = Key == "hud" || V != 0;
+			P.Plate(EPlate::Red, Box + FVector2f(16, 16), (bAll ? FVector2f(100, 66) : FVector2f(54, 32)) * K);
+			P.Text(TEXT("3rd"), Box + FVector2f(16, 16) + (bAll ? FVector2f(50, 16) : FVector2f(27, 6)) * K, EFont::Sign, (bAll ? 28 : 16) * K, Cream, EAlign::Center);
+			P.Piece(TEXT("life-ring-6"), Box + FVector2f(16, 386 - 16) - FVector2f(0, bAll ? 82 : 54) * K, FVector2f(bAll ? 82 : 54, bAll ? 82 : 54) * K);
+			if (bAll) { P.Plate(EPlate::Navy, Box + FVector2f(684 - 16 - 150 * K, 16), FVector2f(150, 100) * K); P.Plate(EPlate::Navy, Box + FVector2f(684 - 16 - 90 * K, 386 - 16 - 90 * K), FVector2f(90, 90) * K); }
+		}
 		if (Key == "count") P.Text(V ? TEXT("2") : TEXT("GO!"), Box + FVector2f(342, 90), EFont::Sign, V ? 130 : 90, Mustard, EAlign::Center, 8, 4);
 	}
 	else if (bButtons)

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "BuildRules.h"
+#include "CalmScreen.h"
 #include "RoadMap.h"
 #include "LootScreen.h"
 #include "SignKit.h"
@@ -67,11 +68,25 @@ public:
 	int32 PickedSite() const { return Pad; }
 	void TestPick(FName Type, FVector2f At) { Pick = Type; Pad = INDEX_NONE; bHeld = false; Chosen = nullptr; LookAt = FVector(At.X, At.Y, LookAt.Z); }
 	const FBuildSpot& TestAim() const { return Aim; }
+	void TestFocus(FName Spot) { Spots.Focus(Spot); }
 
 private:
 	void Drive(Sign::FPainter& P);
+	// ---- few signs, in RoundCalm.cpp
+	FCalmScreen Signs;
+	int32 SeenSerial = -1;
+	float BoostWas = 1.f;
+	/** Tells the signs what has changed. */
+	void Watch(float Pace);
+	void DriveCalm(const Sign::FPainter& P);
+	void WaveLine(const Sign::FPainter& P) const;
+	void WeaponRow(const Sign::FPainter& P) const;
+	/** A call is on the screen, like a trick or somebody's arrival. Arrows make room for it. */
+	bool HasCall() const;
+	bool HasStory() const;
 	void WaveSign(const Sign::FPainter& P) const;
 	void Record(const Sign::FPainter& P) const;
+	void ToGo(const Sign::FPainter& P) const;
 	/** After a wave: what got through to the tank, and what helped most. */
 	void Story(const Sign::FPainter& P) const;
 	/** In the building view: the piece of road a tower on this square would reach. */
@@ -84,11 +99,20 @@ private:
 	float ShownBoss = 1.f;
 	void Minimap(const Sign::FPainter& P) const;
 	void CarCorner(const Sign::FPainter& P) const;
+	void LifeRing(const Sign::FPainter& P) const;
+	/** Down: how many pixels lower than above the boost board. */
+	void XpCount(const Sign::FPainter& P, float Down = 0.f) const;
+	void BoostBoard(const Sign::FPainter& P) const;
+	void BuildHint(const Sign::FPainter& P) const;
+	void TrickButton(const Sign::FPainter& P) const;
+	void TrickCall(const Sign::FPainter& P) const;
 	/** The two items the car can throw, and while one is held, where it will land. */
 	void ItemSlots(const Sign::FPainter& P) const;
 	void ItemAim(const Sign::FPainter& P) const;
 	mutable int32 SeenNoItem = 0;
 	void WeaponCorner(const Sign::FPainter& P) const;
+	void Evolved(const Sign::FPainter& P) const;
+	void Fixing(const Sign::FPainter& P) const;
 	/** Seconds left over every chest you can see. */
 	void ChestTags(const Sign::FPainter& P) const;
 	void Edges(const Sign::FPainter& P) const;
@@ -126,6 +150,8 @@ private:
 	mutable TOptional<FLens> Lens;
 	FString TowerNumber(FName Type) const;
 	FString TowerPicture(FName Type, int32 Path, int32 Tier) const;
+	FString TowerPicture(const ATowerActor& T) const;
+	FString MergedPicture(FName Type) const;
 	FLinearColor PathColor(FName Type, int32 Path) const;
 
 	TWeakObjectPtr<ARoundController> Owner;
@@ -171,7 +197,7 @@ private:
 	TWeakObjectPtr<ATowerActor> Chosen;
 	int32 SubPath = 0, SubTier = 1;
 	double SixAt = -100;
-	FString SixPicture, SixName, SixWhat;
+	FString SixTag, SixPicture, SixName, SixWhat;
 	TWeakObjectPtr<ATowerActor> Ghost;
 	FName GhostType;
 	int32 GhostSite = INDEX_NONE;

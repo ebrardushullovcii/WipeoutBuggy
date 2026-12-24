@@ -2,7 +2,7 @@
 
 For Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha. **Not compiled.** Files: `ShoreKit.h`, `ShoreKit.cpp`, `ShoreTry.h`, `ShorePage.cpp`. Hooks: [five-towers-first.patch](five-towers-first.patch), after Max Volume's and before the five. [Back to the overview](README.md)
 
-The design is `docs/new-towers.md` on `main`, and the numbers are its rows without changes. All five have models now, and none has a sound of its own yet.
+The design is `docs/new-towers.md` on `main`, and the numbers are its rows without changes. All five have models and sounds of their own now.
 
 ## Hooks
 
@@ -21,7 +21,7 @@ The design is `docs/new-towers.md` on `main`, and the numbers are its rows witho
 - **Figures:** each tower builds itself out of Unreal's own shapes, and its upgrades add shapes. When its parts are in the import, that stays away by itself (`IsPlain()`).
 - **Loose pieces:** `FToy::Put` draws the real piece as soon as `props.json` has its name, and a few shapes until then. The names are the ones from the model brief. Where the brief has none, the guide of that tower says which name I chose.
 - **Moves** have the names from the brief. A move that doesn't exist is skipped quietly.
-- **Sounds** are existing ones from the game, chosen in `SoundBoard.cpp`. Only the file names there have to change later.
+- **Sounds** were existing ones from the game. Since 24 December each tower has its own, named in `SoundBoard.cpp`.
 - **Import:** add each tower to `Import-Art.ps1`, `TOWERS` in `build_round.py` and `export_round.py` when its model is there. That isn't in the patches, because an export of a missing file would stop.
 - **Pictures** for the cards are called `ouch-0`, `sublet-0`, `topps-0`, `norbert-0`, `clamantha-0` and so on.
 

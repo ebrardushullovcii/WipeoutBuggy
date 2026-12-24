@@ -1,6 +1,6 @@
 # The first round for a new player
 
-**A plan to build from. Not decided by the owner.** 23 December 2026. The owner has decided that you start each wave yourself, that pausing to build is instant, that a chest pauses the game when the car touches it, and that warnings are only for things you can't see. Those stay. Everything else here is our suggestion, every number can change after playing, and nobody has played it yet.
+**A plan to build from. Not decided by the owner.** 23 December 2026. The owner has decided that waves [come by themselves](nonstop-waves.md) (this plan was written before that), that pausing to build is instant, that a chest pauses the game when the car touches it, and that warnings are only for things you can't see. Those stay. Everything else here is our suggestion, every number can change after playing, and nobody has played it yet.
 
 **Why:** nothing in the game explains boost, building, loot or merging yet.
 
@@ -212,7 +212,7 @@ Three to five people who haven't seen the game, one at a time, without help. Don
 ## For the owner to decide
 
 1. **Skip the menus once,** or show map, difficulty and car from the first start? We'd skip them.
-2. **Wave 1 starts by itself.** That's the only exception to starting each wave yourself. We'd do it, because the first surfers are what make you drive.
+2. **Wave 1 starts by itself.** Decided since then: all waves come [by themselves](nonstop-waves.md).
 3. **No star for the first round.** We'd leave it out.
 4. **Tsunami on loan** for the last wave? We'd leave it off and compare with F1.
 

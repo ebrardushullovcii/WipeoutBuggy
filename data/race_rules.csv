@@ -18,12 +18,27 @@ BridgeWarn,0.2,seconds,The bridge creaks before it falls
 BridgeFall,0.55,seconds,How long it falls
 BridgeDamage,35,health,
 BridgeReach,4.4,m,Half the length of road it hits
-PackNear,8,m,Rivals this close to the player drive at their own pace
-PackFar,80,m,Rivals this far away get the full help or holdup
-PackHelp,0.08,share,Top speed rivals gain when far behind the player
-PackHold,0.22,share,Top speed rivals lose when far ahead of the player
-PackLag,34,m,The pack gathers this far behind the player
-LevelPace,0.86,times,Speed of all rivals. The main difficulty number
+SpeedAhead,0.95,share,Rivals ahead of the player drive at most this share of the player's own usual speed
+SpeedFarAhead,0.78,share,And this share once they're EaseMetres ahead
+SpeedBehind,1.5,share,Rivals behind the player get up to this share of the player's usual speed
+CatchUpMetres,90,m,Rivals this far behind get all of SpeedBehind. Closer ones get less
+EaseMetres,40,m,Rivals this far ahead are down to SpeedFarAhead
+LostMetres,160,m,Rivals this far ahead stop waiting: the player lost more than a crash costs
+SpeedChange,3.5,m/s²,How quickly a rival's top speed may change. Low hides the help
+PaceSeconds,5,seconds,The player's usual speed is measured over about this long. Crashes and stops don't count
+PaceTrouble,0.78,share,What the rivals go by while the player lies on the ground or stands still
+PaceLeast,0.6,share,The usual speed never counts as less than this share of the car's top speed
+LastStretch,0.3,share,Over this last part of the race the catching up fades away
+Aggression,1,times,How often rivals go after the player. 0 is never
+HuntAtOnce,2,rivals,At most this many go after the player at the same time
+HuntFrom,6,seconds,Nobody goes after the player this soon after the start
+HuntWarn,0.55,seconds,How long an attack can be seen coming
+HuntGap,0.9,seconds,Between the start of one attack and the next
+HuntRest,3,seconds,Until the same rival attacks again
+HuntBreak,4,seconds,Nobody attacks for this long after the player was hit or put back on the road
+HuntCarTop,21,m/s,Against a car with a lower top speed than this they attack less often and leave longer breaks
+HuntPower,1.1,times,A ram on purpose hits the player this much harder
+LevelPace,0.74,times,Top speed of the rivals next to your car wherever they drive at their own pace: on the last stretch and in races without a player
 GiveUpSeconds,40,seconds,The race ends this long after the first one finishes
 TubSeconds,3.7,seconds,Pipe Dream's bathtub launches this long before the first car reaches the jump over the leak
 TubMetresLeast,55,m,Pipe Dream's bathtub: but never later than this far before the jump

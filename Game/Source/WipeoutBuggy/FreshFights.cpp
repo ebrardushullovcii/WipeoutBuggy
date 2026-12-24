@@ -8,6 +8,7 @@
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "MergedTowers.h"
 #include "RoundGame.h"
 #include "ShoreKit.h"
 #include "TowerActor.h"
@@ -32,18 +33,19 @@ float FFreshBosses::Takes(FSurfer& S, float Damage, const FDamageFrom& From)
 	switch (M.Who)
 	{
 	case EFreshBoss::Lobster:
-		if (bLoud) Round->Noise(M.bDown ? "ThermidorHurt" : "ThermidorClack", S.Pos);
+		if (bLoud) Round->Noise(M.bDown ? "ThermidorHurt" : "ThermidorHit", S.Pos);
 		return Damage * M.Taken;
 	case EFreshBoss::Hen:
 	{
-		if (bLoud) Round->Noise("BrendaHurt", S.Pos);
 		const FVector2f To = (Round->SourceOf(From) - S.Flat()).GetSafeNormal();
-		return Damage * M.Taken * (FVector2f::DotProduct(To, Forward(S)) < -0.5f ? Num(M.Who, TEXT("BehindTaken"), 1.3f) : 1.f);
+		const bool bBehind = FVector2f::DotProduct(To, Forward(S)) < -0.5f;
+		if (bLoud) Round->Noise(bBehind ? "BrendaBehind" : "BrendaHurt", S.Pos);
+		return Damage * M.Taken * (bBehind ? Num(M.Who, TEXT("BehindTaken"), 1.3f) : 1.f);
 	}
 	case EFreshBoss::Baggage:
 	{
 		if (M.Does == "Burst_1" || M.Does == "Burst_2") return 0.f;
-		if (bLoud) Round->Noise(M.Stage == 2 ? "BaggageYap" : "BaggageHurt", S.Pos);
+		if (bLoud) Round->Noise(M.Stage == 2 ? "BaggageYap" : M.Stage == 1 ? "BaggageShell" : "BaggageHurt", S.Pos);
 		Damage *= M.Taken;
 		// Nobody gets shot straight through two suitcases. The next one has to come out first.
 		if (M.Stage < 2) Damage = FMath::Min(Damage, FMath::Max(S.Health - S.MaxHealth * Num(M.Who, M.Stage ? TEXT("MiddleUntil") : TEXT("BigUntil"), M.Stage ? .18f : .5f), 0.f));
@@ -54,8 +56,9 @@ float FFreshBosses::Takes(FSurfer& S, float Damage, const FDamageFrom& From)
 		return Damage * M.Taken;
 	case EFreshBoss::Mouse:
 	{
-		if (bLoud) Round->Noise("GoudaHurt", S.Pos);
-		if (M.bDown || M.Does == "Float" || Left(M) < FMath::RoundToInt(Num(M.Who, TEXT("RingHolds"), 4.f))) return Damage * M.Taken;
+		const bool bBelly = M.bDown || M.Does == "Float", bOpen = bBelly || Left(M) < FMath::RoundToInt(Num(M.Who, TEXT("RingHolds"), 4.f));
+		if (bLoud) Round->Noise(bBelly ? "GoudaBelly" : bOpen ? "GoudaHurt" : "GoudaBlock", S.Pos);
+		if (bOpen) return Damage * M.Taken;
 		// The ring takes the rest, and that costs it a piece now and then.
 		const float Piece = S.MaxHealth * FMath::Max(Num(M.Who, TEXT("PieceHealth"), .04f), .001f);
 		for (M.Broken += Damage; M.Broken >= Piece && Left(M) > 0; M.Broken -= Piece)
@@ -239,10 +242,9 @@ bool FFreshBosses::Lobster(FSurfer& S, FMind& M, float Dt)
 		{
 			M.Rolls = M.Gives = 0.f;
 			M.Rest.Add("Lean", 5.f); // already leans on something
-			Round->Noise("ThermidorTip", S.Pos);
 			const float* Rest = M.Rest.Find("Tip");
-			if (Speed > 2.5f && (!Rest || *Rest <= 0.f)) { Do(S, M, "Tip"); M.bDown = true; Round->FoamPuff(S.Pos + FVector(0, 0, 200), 2.f); }
-			else RollOn(S, M);
+			if (Speed > 2.5f && (!Rest || *Rest <= 0.f)) { Do(S, M, "Tip"); M.bDown = true; Round->Noise("ThermidorTip", S.Pos); Round->FoamPuff(S.Pos + FVector(0, 0, 200), 2.f); }
+			else { Round->Noise("ThermidorBump", S.Pos); RollOn(S, M); }
 			return true;
 		}
 		S.Pos.X += M.RollWay.X * Step * 100.f; S.Pos.Y += M.RollWay.Y * Step * 100.f;
@@ -396,7 +398,7 @@ bool FFreshBosses::Hen(FSurfer& S, FMind& M, float Dt)
 		Settle(S, Dt);
 		if (Frame(M, 64.f))
 		{
-			Round->Noise("BrendaHurt", S.Pos); Round->FoamPuff(S.Pos, 2.5f);
+			Round->Noise("BrendaDrops", S.Pos); Round->FoamPuff(S.Pos, 2.5f);
 			Crowd->Hurt(S, S.MaxHealth * N(TEXT("LiftDamage"), .06f), ByCar());
 			if (S.bDead) return true;
 		}
@@ -459,7 +461,7 @@ bool FFreshBosses::Hen(FSurfer& S, FMind& M, float Dt)
 				const FVector Start(P.X, P.Y, S.Pos.Z + Dice.FRandRange(120.f, 520.f));
 				const FVector Gust = (FVector(F.X, F.Y, 0) + FVector(-F.Y, F.X, 0) * Dice.FRandRange(-.22f, .22f)) * Dice.FRandRange(1600.f, 2400.f) + FVector(0, 0, Dice.FRandRange(60.f, 260.f));
 				if (bArt && Art.Has("Brenda_Feather"))
-					Feathers.Add({ Start, Gust, FRotator(Dice.FRandRange(-40.f, 40.f), Dice.FRandRange(0.f, 360.f), Dice.FRandRange(-40.f, 40.f)), FRotator(Dice.FRandRange(-320.f, 320.f), Dice.FRandRange(-420.f, 420.f), Dice.FRandRange(-320.f, 320.f)), Dice.FRandRange(.75f, 1.35f), 0.f, Dice.FRandRange(.85f, 1.35f) });
+					Feathers.Add({ Start, Gust, FRotator(Dice.FRandRange(-40.f, 40.f), Dice.FRandRange(0.f, 360.f), Dice.FRandRange(-40.f, 40.f)), FRotator(Dice.FRandRange(-320.f, 320.f), Dice.FRandRange(-420.f, 420.f), Dice.FRandRange(-320.f, 320.f)), float(Dice.FRandRange(.75f, 1.35f)), 0.f, float(Dice.FRandRange(.85f, 1.35f)) });
 				else
 					Round->Fx()->Puff(Start, Dice.FRandRange(18.f, 34.f), EggWhite, .55f, .35f, .05f, Gust);
 			}
@@ -472,7 +474,7 @@ bool FFreshBosses::Hen(FSurfer& S, FMind& M, float Dt)
 	if (S.bSwinging) return false;
 	const bool bWalks = ACrowd::IsWalking(S);
 	const float* StareRest = M.Rest.Find("Stare_In");
-	if ((!StareRest || *StareRest <= 0.f) && SeesLine(S, M)) { Do(S, M, "Stare_In"); M.bDown = true; Round->Noise("BrendaStare", S.Pos); return true; }
+	if ((!StareRest || *StareRest <= 0.f) && SeesLine(S, M)) { Do(S, M, "Stare_In"); M.bDown = true; return true; }
 	if (M.Asked == "Stare_In") { M.LineA = S.Flat() + F * 1100.f + FVector2f(-F.Y, F.X) * 700.f; M.LineB = S.Flat() + F * 1100.f - FVector2f(-F.Y, F.X) * 700.f; Do(S, M, "Stare_In"); M.bDown = true; return true; }
 	const bool bCircled = FMath::Abs(M.Around) > 340.f && Round->MapName() == "Corn" && M.LiftedIn != Round->Wave();
 	if (Wants(M, "Lifted", bCircled)) { M.Around = 0.f; M.LiftedIn = Round->Wave(); Do(S, M, "Lifted"); Round->Noise("BrendaLift", S.Pos); return true; }
@@ -504,22 +506,22 @@ void FFreshBosses::RunEggs(float Dt)
 		if (C && FVector::Dist2D(C->GetActorLocation(), E.At) < 210.f && FMath::Abs(C->GetActorLocation().Z - E.At.Z) < 260.f)
 		{
 			Round->Noise("EggOmelette", E.At);
-			Round->Fx()->Burst(E.At + FVector(0, 0, 60), 18, 520.f, FLinearColor::White, Gold);
+			Round->Fx()->Burst(E.At + FVector(0, 0, 60), 18, .9f, FLinearColor::White, Gold);
 			Round->DropXp(E.At, Num(EFreshBoss::Hen, TEXT("EggXp"), 12.f));
-			Litter.Add({ "Brenda_Omelette", E.At, Dice.FRandRange(0.f, 360.f), Now(), Now() + 12., 150.f, Gold });
+			Litter.Add({ "Brenda_Omelette", E.At, float(Dice.FRandRange(0.f, 360.f)), Now(), Now() + 12., 150.f, Gold });
 			Eggs.RemoveAtSwap(i);
 			continue;
 		}
 		if (Now() < E.Hatches) { if (E.Hatches - Now() < 3. && Dice.FRand() < Dt * 1.5f) Round->Noise("EggWobble", E.At, .7f); continue; }
 		Round->Noise("EggHatch", E.At);
-		Round->Fx()->Burst(E.At + FVector(0, 0, 90), 14, 420.f, FLinearColor::White, EggWhite);
+		Round->Fx()->Burst(E.At + FVector(0, 0, 90), 14, .7f, FLinearColor::White, EggWhite);
 		const int32 Count = FMath::RoundToInt(Num(EFreshBoss::Hen, TEXT("EggSurfers"), 6.f));
 		for (int32 k = 0; k < Count; ++k)
 		{
 			const float A = (k + Dice.FRand() * .5f) * 2.f * PI / FMath::Max(Count, 1);
 			Crowd->Births.Add({ "SmallSurfer", E.Road, E.Along, E.Health, E.Hits, E.At + FVector(FMath::Cos(A) * 60.f, FMath::Sin(A) * 60.f, 60.f), Now(), FVector(FMath::Cos(A) * 330.f, FMath::Sin(A) * 330.f, 420.f) });
 		}
-		Litter.Add({ "Brenda_Shell", E.At, Dice.FRandRange(0.f, 360.f), Now(), Now() + 15., 70.f, EggWhite });
+		Litter.Add({ "Brenda_Shell", E.At, float(Dice.FRandRange(0.f, 360.f)), Now(), Now() + 15., 70.f, EggWhite });
 		Eggs.RemoveAtSwap(i);
 	}
 }
@@ -566,8 +568,8 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 		if (Frame(M, 24.f))
 		{
 			const bool bBig = M.Stage == 0;
-			Round->Noise("BaggageBurst", S.Pos);
-			Round->Fx()->Burst(S.Pos + FVector(0, 0, 400), 30, 900.f, bBig ? Leather : FLinearColor(.1f, .5f, .8f), Pink);
+			Round->Noise(bBig ? "BaggageBurst" : "BaggageBurstSmall", S.Pos);
+			Round->Fx()->Burst(S.Pos + FVector(0, 0, 400), 30, 1.5f, bBig ? Leather : FLinearColor(.1f, .5f, .8f), Pink);
 			// The empty one stays as a ramp for a while.
 			const FVector2f Behind = S.Flat() - F * (bBig ? 900.f : 600.f);
 			PlaceRamp(bBig, FVector(Behind.X, Behind.Y, Crowd->Ground(Behind, S.Pos.Z + 300.f)), S.Yaw, Now() + N(TEXT("ShellSeconds"), 60.f));
@@ -634,8 +636,8 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 		TurnTo(S, To, 300.f, Dt);
 		if (Frame(M, 19.f))
 		{
-			if (Car() && CarDown() && Round->GapToCar(S.Pos) < 330.f) { Round->HurtCar(N(TEXT("BiteDamage"), 5.f) * S.Hits, S.Info->Name.ToString(), &S); Round->Noise("BaggageYap", S.Pos); Do(S, M, "Hang"); M.Clip = "Small_Hang"; return true; }
-			Round->Noise("BaggageYap", S.Pos);
+			if (Car() && CarDown() && Round->GapToCar(S.Pos) < 330.f) { Round->HurtCar(N(TEXT("BiteDamage"), 5.f) * S.Hits, S.Info->Name.ToString(), &S); Round->Noise("BaggageBite", S.Pos); Do(S, M, "Hang"); M.Clip = "Small_Hang"; return true; }
+			Round->Noise("BaggageBite", S.Pos);
 		}
 		if (M.Time >= 29.f * Art30) { Over(S, M); FromHere(S); }
 		return true;
@@ -685,7 +687,7 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 			const float Room = Crowd->Room(S.Road, S.Along);
 			S.Off = FMath::Clamp(FMath::Sin((float)Now() * N(TEXT("ZigzagPace"), 3.2f)) * N(TEXT("ZigzagWide"), 3.5f) * 100.f, -Room, Room);
 		}
-		if (Wants(M, "Bite", CarDown() && Round->GapToCar(S.Pos) < 260.f && Now() > S.RammedUntil && !S.bSwinging)) { Do(S, M, "Bite"); M.Clip = "Small_Bite"; M.Rest.Add("Bite", N(TEXT("BiteEvery"), 7.f)); Round->Noise("BaggageYap", S.Pos); return true; }
+		if (Wants(M, "Bite", CarDown() && Round->GapToCar(S.Pos) < 260.f && Now() > S.RammedUntil && !S.bSwinging)) { Do(S, M, "Bite"); M.Clip = "Small_Bite"; M.Rest.Add("Bite", N(TEXT("BiteEvery"), 7.f)); return true; }
 		return false;
 	}
 	if (S.bSwinging) return false;
@@ -718,6 +720,7 @@ void FFreshBosses::RunSocks(float Dt)
 		{
 			K.bStuck = true; K.StuckUntil = Now() + Num(EFreshBoss::Baggage, TEXT("SockSeconds"), 5.f);
 			Round->HurtCar(Num(EFreshBoss::Baggage, TEXT("SockDamage"), 3.f), TEXT("ExcessBaggage"));
+			Round->Noise("BaggageSockSticks", K.At);
 			++Stuck;
 		}
 		else if (K.At.Z < Crowd->Ground(FVector2f(K.At.X, K.At.Y), K.At.Z + 100.f)) Socks.RemoveAtSwap(i);
@@ -734,8 +737,8 @@ void FFreshBosses::HitPendulum(FSurfer& S, FMind& M)
 	const float Last = Num(M.Who, TEXT("BackfireLast"), 4.f) / FMath::Max(Num(M.Who, TEXT("HandSeconds"), 12.f), 1.f);
 	M.Rest.Add("Pendulum", Num(M.Who, TEXT("PendulumRest"), 6.f));
 	Round->Noise("KlausPendulum", S.Pos);
-	Round->Fx()->Burst(S.Pos + FVector(0, 0, 250), 12, 420.f, Pink, Gold);
-	if (M.Hand >= 1.f - Last) { M.Hand = 0.f; ++M.Strikes; Do(S, M, "Backfire"); Round->Noise("KlausBackfire", S.Pos); }
+	Round->Fx()->Burst(S.Pos + FVector(0, 0, 250), 12, .7f, Pink, Gold);
+	if (M.Hand >= 1.f - Last) { M.Hand = 0.f; ++M.Strikes; Do(S, M, "Backfire"); }
 	else M.Hand = FMath::Max(M.Hand - Last, 0.f);
 }
 
@@ -752,7 +755,7 @@ bool FFreshBosses::Clock(FSurfer& S, FMind& M, float Dt)
 		Settle(S, Dt);
 		if (Frame(M, 34.f))
 		{
-			Round->FoamPuff(S.Pos + FVector(0, 0, 1300), 2.f); Round->Noise("KlausPunch", S.Pos);
+			Round->FoamPuff(S.Pos + FVector(0, 0, 1300), 2.f); Round->Noise("KlausBonk", S.Pos);
 			Crowd->Hurt(S, S.MaxHealth * N(TEXT("BackfireDamage"), .05f), ByCar());
 			if (S.bDead) return true;
 		}
@@ -800,7 +803,7 @@ bool FFreshBosses::Clock(FSurfer& S, FMind& M, float Dt)
 			const float Around = N(TEXT("MidnightReach"), 24.f);
 			Round->Noise("KlausMidnight", S.Pos);
 			for (int32 i = 1; i < 4; ++i) Round->Fx()->Ring(S.Pos + FVector(0, 0, 120), Around * 100.f * i / 3.f, Gold, .3f + i * .2f);
-			for (ATowerActor* T : Round->AllTowers()) if (T && !T->IsKnockedOut() && TowerHeight(*T, S.Pos.Z) && FVector::Dist2D(T->GetActorLocation(), S.Pos) < Around * 100.f) Quiet(*T, N(TEXT("MidnightSeconds"), 3.f), false, FVector::ZeroVector);
+			for (ATowerActor* T : Round->AllTowers()) if (T && !T->IsKnockedOut() && !MergedTowers::Whole(*Round, *T) && TowerHeight(*T, S.Pos.Z) && FVector::Dist2D(T->GetActorLocation(), S.Pos) < Around * 100.f) Quiet(*T, N(TEXT("MidnightSeconds"), 3.f), false, FVector::ZeroVector);
 		}
 		if (Frame(M, 75.f)) Drop(S, "Surfer", FMath::RoundToInt(N(TEXT("MidnightSurfers"), 10.f)), S.Pos + FVector(F.X, F.Y, 0) * 450.f, 420.f);
 		if (M.Time >= 149.f * Art30) { ++M.Strikes; Over(S, M); }
@@ -836,6 +839,7 @@ bool FFreshBosses::Clock(FSurfer& S, FMind& M, float Dt)
 	// He moves in the first 11 frames of every second and stands still for the rest, with the same speed all in all.
 	// A step starts and ends softly, exactly like in the clip Tick, or his boots would slide.
 	const float Step = FMath::Fmod(M.Step, 1.f) / (11.f * Art30);
+	if (Step >= 1.f && FMath::Fmod(Before, 1.f) < 11.f * Art30) Round->Noise("KlausStep", S.Pos);
 	if (Step < 1.f) { S.Boss.Haste = FMath::Max(6.f * Step * (1.f - Step) / (11.f * Art30), .01f); return false; }
 	Crowd->Play(S, ESurferClip::Run); Settle(S, Dt);
 	return true;
@@ -873,7 +877,7 @@ void FFreshBosses::BreakPiece(FSurfer& S, FMind& M, int32 Piece)
 	const FVector At = RingAt(S, M, Piece);
 	M.Ring[Piece] = false;
 	Round->Noise("GoudaRing", At, 1.f, 1.f + (M.Ring.Num() - Left(M)) * .08f);
-	Round->Fx()->Burst(At, 14, 600.f, Cheese, FLinearColor::White);
+	Round->Fx()->Burst(At, 14, 1.f, Cheese, FLinearColor::White);
 }
 
 bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)
@@ -920,7 +924,8 @@ bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)
 		if (M.Does == "Belly_In") { if (M.Time >= 19.f * Art30) { Do(S, M, "Belly_Loop"); M.bDown = true; } }
 		else
 		{
-			if (FMath::FloorToInt(M.Time / 2.f) > FMath::FloorToInt(M.Was / 2.f)) Round->Noise("GoudaHiccup", S.Pos);
+			// She hiccups on frames 15 and 44 of every round.
+			for (const float Hic : { 14.f * Art30, 43.f * Art30 }) if (FMath::FloorToInt((M.Time - Hic) / 2.f) > FMath::FloorToInt((M.Was - Hic) / 2.f)) Round->Noise("GoudaHiccup", S.Pos);
 			if (M.Time >= N(TEXT("BellySeconds"), 8.f)) Do(S, M, "Belly_Out");
 		}
 		return true;
@@ -935,7 +940,7 @@ bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)
 		if (M.Time <= Dt * 1.5f) M.Clip = "Inhale_In";
 		Settle(S, Dt);
 		if (M.Time < Warn) { TurnTo(S, To, 60.f, Dt); return true; }
-		if (M.Was < Warn) { M.Clip = "Inhale_Loop"; M.ClipTime = 0.f; Round->Noise("GoudaInhale", S.Pos); }
+		if (M.Was < Warn) { M.Clip = "Inhale_Loop"; M.ClipTime = 0.f; }
 		if (C && Far < Reach && Far > 100.f)
 		{
 			const FVector2f In = -To / Far;
@@ -967,6 +972,7 @@ bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)
 				const int32 Hole = M.Ring.Find(false);
 				if (Hole == INDEX_NONE || O->Info->PushTaken < .5f || Caught >= FMath::RoundToInt(N(TEXT("InhaleCatches"), 3.f))) continue;
 				M.Ring[Hole] = true;
+				Round->Noise("GoudaCatches", S.Pos);
 				M.Count += 4;
 				++Caught;
 				Crowd->Leave(*O, .15f);
@@ -979,7 +985,7 @@ bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)
 		}
 		if (M.Time >= Warn + Long)
 		{
-			if (M.bRefills) { FillRing(M); M.bRefills = false; }
+			if (M.bRefills) { FillRing(M); M.bRefills = false; Round->Noise("GoudaRingBack", S.Pos); }
 			Do(S, M, "Burp");
 		}
 		return true;
@@ -1036,7 +1042,7 @@ bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)
 	if (M.Does == "Land") { Settle(S, Dt); if (M.Time >= 35.f * Art30) Over(S, M); return true; }
 
 	if (S.bSwinging) return false;
-	if (M.Asked == "Belly_In" || (!M.bRefills && M.Asked != "Inhale" && Left(M) < FMath::RoundToInt(N(TEXT("RingHolds"), 4.f)))) { Do(S, M, "Belly_In"); M.bDown = true; Round->Noise("GoudaHiccup", S.Pos); return true; }
+	if (M.Asked == "Belly_In" || (!M.bRefills && M.Asked != "Inhale" && Left(M) < FMath::RoundToInt(N(TEXT("RingHolds"), 4.f)))) { Do(S, M, "Belly_In"); M.bDown = true; return true; }
 	const bool bWalks = S.Mood == ESurferMood::Walk && S.Along > 14.f;
 	if (M.bRefills || Wants(M, "Inhale", bWalks || S.Mood == ESurferMood::HitTank)) { Do(S, M, "Inhale"); M.Rest.Add("Inhale", N(TEXT("InhaleEvery"), 17.f) * (M.Stage == 2 ? .5f : 1.f) + 4.2f); return true; }
 	if (Wants(M, "Flat", M.Stage > 0 && bWalks && S.Along < Round->Map().Roads[S.Road].Length() - 45.f) && S.Mood == ESurferMood::Walk) { Do(S, M, "Flat"); Round->Noise("GoudaFlat", S.Pos); M.Rest.Add("Flat", N(TEXT("HopEvery"), 16.f)); return true; }

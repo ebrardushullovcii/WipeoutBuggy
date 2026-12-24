@@ -3,6 +3,7 @@
 #include "GlareAct.h"
 #include "WhistlerAct.h"
 #include "ShoreKit.h"
+#include "Handbag.h"
 #include "BuggyPawn.h"
 #include "CarEffects.h"
 #include "WeaponAlienAbduction.h"
@@ -457,6 +458,17 @@ FVector AArsenal::Lead(const FSurfer& S, float Seconds) const
 	return FVector(P.X, P.Y, Floor(P, S.Pos.Z));
 }
 
+float AArsenal::ShowOf(FName Weapon) const
+{
+	// What a late evolution does counts for its weapon. It's registered under the same name with a plus.
+	static TMap<FName, FName> Plain;
+	FName* Has = Plain.Find(Weapon);
+	if (!Has) { FString Text = Weapon.ToString(); Text.RemoveFromEnd(TEXT("+")); Has = &Plain.Add(Weapon, FName(*Text)); }
+	const FWeaponInfo* Info = Load.Weapon(*Has);
+	const int32 At = Load.WeaponLevel(*Has);
+	return Info && At ? FCalmView::Show(At, Info->bSuper || FTricks::bTry || Load.IsEvolved(*Has)) : 1.f;
+}
+
 float AArsenal::LookOf(FName Weapon) const
 {
 	float Look = FGameData::Get().Weapon(Weapon, FMath::Max(Load.WeaponLevel(Weapon), 1)).Size;
@@ -655,14 +667,17 @@ void AArsenal::SurferBeaten(const FSurfer& S, const FDamageFrom& From)
 
 void AArsenal::Show(FName Piece, FName Clip, const FTransform& At, float Life, float Fade, float Rate)
 {
+	// Words, scraps and little ghosts come with level 3. Before that there's only the shot and where it hit.
+	static const TSet<FName> Scraps = { "Boo_Word", "Ghost_Puff", "HalfBoards", "Coconut_Halves" };
+	if (!FWeaponShow::Extras() && Scraps.Contains(Piece)) return;
 	FDecor D;
-	D.Piece = Piece; D.Clip = Clip; D.At = At; D.Life = Life; D.Fade = Fade; D.Rate = Rate;
+	D.Piece = Piece; D.Of = FWeaponShow::Of; D.Clip = Clip; D.At = At; D.Life = Life; D.Fade = Fade; D.Rate = Rate;
 	if (Decor.Num() < 120) Decor.Add(MoveTemp(D));
 }
 
 void AArsenal::Shake(const FVector& From, float Power)
 {
-	if (ABuggyPawn* C = Round->Car()) C->Shake(Power * ShakeScale * FMath::Clamp(1.f - float(FVector::Dist(From, C->GetActorLocation()) - 600.) / 3500.f, 0.f, 1.f));
+	if (ABuggyPawn* C = Round->Car()) C->Shake(Power * ShakeScale * FWeaponShow::Part(0.1f) * FMath::Clamp(1.f - float(FVector::Dist(From, C->GetActorLocation()) - 600.) / 3500.f, 0.f, 1.f));
 }
 
 void AArsenal::Say(FName Sound, const FVector& At, float Volume, float Pitch) { Round->Noise(Sound, At, Volume, Pitch); }
@@ -713,6 +728,7 @@ void AArsenal::FireElsewhere()
 		FShot W = MakeShot(C.Name);
 		W.Damage *= FSecondPlace::DamageShare;
 		Elsewhere = FSecondPlace::Now;
+		const FWeaponShow::FScope Mine2(C.Name, ShowOf(C.Name));
 		const bool bFired = Fire(C.Name, W);
 		Elsewhere.Reset();
 		if (Round->IsOver()) return;
@@ -753,6 +769,7 @@ void AArsenal::Advance(float Dt)
 			if (Info->Trigger == "Drift" && DriftTime < 2.f && !bDrop) continue;
 			const FShot W = MakeShot(C.Name);
 			G->Every = FMath::Max(W.L->Interval / FMath::Max(RateNow(), 0.1f), 0.08f);
+			const FWeaponShow::FScope Mine2(C.Name, ShowOf(C.Name));
 			const bool bFired = Fire(C.Name, W);
 			G = Guns.Find(C.Name);
 			if (!G) break;
@@ -763,10 +780,13 @@ void AArsenal::Advance(float Dt)
 		FireElsewhere();
 	}
 	MoveBowls();
-	MoveRipples(Dt); MoveSharks(Dt); MoveBalls(Dt); MoveBombs(Dt); MoveDucks(Dt); MoveBoards(Dt); MoveStorms(Dt); MoveBubbles(Dt); MoveFire(Dt); MoveTides(Dt); MoveBeats(Dt); MoveParty(Dt); MoveDogs(Dt); MoveArms(Dt); MoveBirds(Dt);
+	const auto Moves = [this, Dt](FName Weapon, void (AArsenal::*Go)(float)) { const FWeaponShow::FScope Mine2(Weapon, ShowOf(Weapon)); (this->*Go)(Dt); };
+	Moves("PersonalWave", &AArsenal::MoveRipples); Moves("SharkPack", &AArsenal::MoveSharks); Moves("BeachBall", &AArsenal::MoveBalls); Moves("CoconutMortar", &AArsenal::MoveBombs); Moves("RubberDuckArmy", &AArsenal::MoveDucks);
+	Moves("BoomerangSurfboard", &AArsenal::MoveBoards); Moves("TornadoDrift", &AArsenal::MoveStorms); Moves("BubbleBlower", &AArsenal::MoveBubbles); Moves("FireTrail", &AArsenal::MoveFire); Moves("Tsunami", &AArsenal::MoveTides);
+	Moves("LoudSpeakers", &AArsenal::MoveBeats); Moves("DiscoBall", &AArsenal::MoveParty); Moves("HarpoonChain", &AArsenal::MoveDogs); Moves("GiantOctopus", &AArsenal::MoveArms); Moves("InflatableFlamingo", &AArsenal::MoveBirds);
 	// A copy, because a hit can end the round.
 	TArray<TSharedPtr<FWeaponAct>> Live; Acts.GenerateValueArray(Live);
-	for (const TSharedPtr<FWeaponAct>& X : Live) X->Move(Dt);
+	for (const TSharedPtr<FWeaponAct>& X : Live) { const FWeaponShow::FScope Mine2(X->Weapon, ShowOf(X->Weapon)); X->Move(Dt); }
 
 	for (int32 i = Chain.Num() - 1; i >= 0; --i)
 	{
@@ -788,7 +808,7 @@ void AArsenal::Advance(float Dt)
 			S->Kick = FVector::ZeroVector; S->EndClip = ESurferClip::Num;
 		}
 	}
-	for (int32 i = Waiting.Num() - 1; i >= 0; --i) if (T >= Waiting[i].At) { const TFunction<void()> Do = MoveTemp(Waiting[i].Do); Waiting.RemoveAt(i); Do(); }
+	for (int32 i = Waiting.Num() - 1; i >= 0; --i) if (T >= Waiting[i].At) { const FWeaponShow::FScope Mine2(Waiting[i].Of, Waiting[i].Show); const TFunction<void()> Do = MoveTemp(Waiting[i].Do); Waiting.RemoveAt(i); Do(); }
 	for (FDecor& D : Decor)
 	{
 		D.T += Dt;
@@ -810,8 +830,12 @@ void AArsenal::Draw(float Dt)
 	if (!GetWorld()->IsPaused()) ArtClock += Dt;
 	Props.Begin();
 	DrawParts(Dt);
-	const int32 Usual = FMath::Max(Round->WaveCount(), 1);
-	Calm.Begin(*Round->Car(), FMath::Max(Round->Wave() - 1, 0) * 3 / Usual, Dt, [this](const FVector& P) { return Floor(FVector2f(P.X, P.Y), P.Z); });
+	const float Late2 = FCalmView::Pretend >= 0.f ? FCalmView::Pretend : float(FMath::Max(Round->Wave() - 1, 0)) / FMath::Max(Round->WaveCount() - 1, 1);
+	TArray<FBossInView> Bosses;
+	for (const FSurfer& S : Crowd->Surfers) if (S.Info->bBoss && !S.bDead) Bosses.Add({ S.Pos, 330. * FMath::Max(S.Size, 1.f) });
+	Calm.MeterDt = Dt;
+	FWeaponShow::Falls = FCalmView::bOn && FCalmView::bGrows ? FMath::Clamp(0.2f + Late2 * 1.6f, 0.2f, 1.f) : 1.f;
+	Calm.Begin(*Round->Car(), Late2, Round->IsOver(), Bosses, Dt, [this](const FVector& P) { return Floor(FVector2f(P.X, P.Y), P.Z); });
 	Props.Veil = [this](FName Piece, const FBox& Box, const FTransform& At, float Fade) { return Calm.Let(Piece, Box, At, Fade); };
 	DrawWeapons();
 	Props.Veil = nullptr;
@@ -819,6 +843,7 @@ void AArsenal::Draw(float Dt)
 	Round->DrawLoot(Props, Dt);
 	FWhistler::Draw(*Round, Props);
 	FShore::Draw(*Round, Props);
+	FHandbags::Draw(*Round, Props, Dt);
 	Round->Crowd()->DrawMoves(Props);
 	Props.End();
 }

@@ -1,0 +1,57 @@
+// F1: the cameras for driving in a round. See DriveCamera.h.
+#include "BuggyPawn.h"
+#include "DriveCamera.h"
+#include "GameSettings.h"
+#include "RoundController.h"
+#include "TunePanel.h"
+
+namespace
+{
+	/** The settings have these too, and keep them. So the lines have no key of their own, or the two files would argue. */
+	int32 Setting(const TCHAR* Key) { return FGameSettings::Get().Num(Key); }
+	void Setting(const TCHAR* Key, int32 To, const UTunePanel& Panel) { FGameSettings::Get().Set(Key, To, Panel.World()); }
+
+	/** A number of the crowd camera that is a share. */
+	void Share(FTunePage& P, const TCHAR* Text, FName Key, float& Is, double Step, double Most, double Usual)
+	{
+		P.Number(Text, TEXT("%"), Key, Step, 0, Most, 0, [&Is] { return Is * 100.0; }, [&Is](double V) { Is = float(V / 100.0); }).Starts(Usual);
+	}
+	void Plain(FTunePage& P, const TCHAR* Text, const TCHAR* Unit, FName Key, float& Is, double Step, double Least, double Most, int32 Digits, double Usual)
+	{
+		P.Number(Text, Unit, Key, Step, Least, Most, Digits, [&Is] { return double(Is); }, [&Is](double V) { Is = float(V); }).Starts(Usual);
+	}
+}
+
+static FTunePageMaker DriveCameras(TEXT("Look around"), 21, [](FTunePage& P, UTunePanel& Panel)
+{
+	using C = FDriveCamera;
+	UTunePanel* Me = &Panel;
+	const auto View = [Me]() -> const C* { const ABuggyPawn* Car = Me->Buggy(); return Car ? &Car->View : nullptr; };
+	P.Choice(TEXT("Camera (C switches while driving)"), NAME_None, [] { TArray<FString> L; for (int32 i = 0; i < (int32)EDriveCamera::Count; ++i) L.Add(C::NameOf((EDriveCamera)i)); return L; },
+		[] { return Setting(TEXT("cam")); }, [Me](int32 I) { Setting(TEXT("cam"), I, *Me); }).Starts(0);
+
+	P.Choice(TEXT("Free look: swings back"), NAME_None, [] { TArray<FString> L; if (const FSettingRow* R = FGameSettings::Get().Row("camback")) for (const auto& O : R->Options) L.Add(O.Value); return L; },
+		[] { const FSettingRow* R = FGameSettings::Get().Row("camback"); return R ? R->Options.IndexOfByPredicate([](const auto& O) { return O.Key == Setting(TEXT("camback")); }) : 0; },
+		[Me](int32 I) { const FSettingRow* R = FGameSettings::Get().Row("camback"); if (R && R->Options.IsValidIndex(I)) Setting(TEXT("camback"), R->Options[I].Key, *Me); }).Starts(2);
+	P.Number(TEXT("Free look: speed of mouse and stick"), TEXT("%"), NAME_None, 20, 20, 300, 0, [] { return double(Setting(TEXT("camspeed"))); }, [Me](double V) { Setting(TEXT("camspeed"), FMath::RoundToInt32(V), *Me); }).Starts(100);
+	P.Switch(TEXT("Free look: up looks down"), NAME_None, [] { return Setting(TEXT("camflip")) != 0; }, [Me](bool b) { Setting(TEXT("camflip"), b ? 1 : 0, *Me); }).Starts(0);
+	Plain(P, TEXT("Free look: the stick alone"), TEXT("°/s"), "LookStick", C::StickTurns, 10, 30, 400, 0, 170);
+	P.Switch(TEXT("Free look: holds still while the car turns"), "LookStill", [] { return C::bHoldStill; }, [](bool b) { C::bHoldStill = b; }).Starts(1);
+	Plain(P, TEXT("Free look: how softly it swings back"), TEXT("s"), "LookBackSoft", C::BackSoft, 0.05, 0.05, 2, 2, 0.45);
+
+	P.Number(TEXT("Crowd (hold V): surfers it watches right now"), TEXT(""), NAME_None, 1, 0, 100, 0, [View] { const C* V = View(); return V ? double(V->Watched()) : 0.0; }, [](double) {}).OnlyShown();
+	P.Number(TEXT("Crowd: turned by"), TEXT("°"), NAME_None, 1, -180, 180, 0, [View] { const C* V = View(); return V ? double(V->Turned()) : 0.0; }, [](double) {}).OnlyShown();
+	Plain(P, TEXT("Crowd: looks for groups within"), TEXT("m"), "CrowdCamRange", C::Range, 5, 15, 150, 0, 65);
+	Plain(P, TEXT("Crowd: smallest group"), TEXT("surfers"), "CrowdCamFewest", C::Fewest, 1, 1, 50, 0, 5);
+	Plain(P, TEXT("Crowd: turns at most"), TEXT("°"), "CrowdCamMost", C::MostTurn, 5, 0, 180, 0, 180);
+	Plain(P, TEXT("Crowd: how fast it may turn"), TEXT("°/s"), "CrowdCamSpeed", C::TurnSpeed, 10, 10, 400, 0, 100);
+	Plain(P, TEXT("Crowd: faster while the key is held"), TEXT("×"), "CrowdCamGlance", C::Glance, 0.1, 0.5, 4, 1, 1.8);
+	Plain(P, TEXT("Crowd: how softly it turns"), TEXT("s"), "CrowdCamSoft", C::Soft, 0.05, 0.05, 2, 2, 0.5);
+	Share(P, TEXT("Crowd: the group sits this far out, 100 is the edge"), "CrowdCamEdge", C::Edge, 5, 90, 50);
+	Share(P, TEXT("Crowd: farther away when turned"), "CrowdCamFar", C::Farther, 5, 150, 30);
+	Share(P, TEXT("Crowd: higher when turned"), "CrowdCamHigh", C::Higher, 5, 300, 60);
+	Plain(P, TEXT("Crowd: wider when turned"), TEXT("°"), "CrowdCamWide", C::Wider, 1, 0, 30, 0, 6);
+	Plain(P, TEXT("Crowd: road ahead that stays in the picture"), TEXT("s"), "CrowdCamRoad", C::RoadSeconds, 0.05, 0, 1.5, 2, 0.45);
+	Plain(P, TEXT("Crowd: stays with a group for at least"), TEXT("s"), "CrowdCamStays", C::Stays, 0.5, 0, 15, 1, 3);
+	Share(P, TEXT("Crowd: leaves it for one that's bigger by"), "CrowdCamBigger", C::Bigger, 10, 400, 60);
+}, [](UWorld* W) { return W && Cast<ARoundController>(W->GetFirstPlayerController()) != nullptr; });

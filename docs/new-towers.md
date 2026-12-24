@@ -226,8 +226,8 @@ The looks, sizes, moves and colors for whoever models them are in [new-towers/mo
 > "SORRY, WE'RE CLAMMED."
 
 1. **XP on the ground vanishes after 25 seconds. She takes it just before,** when 6 seconds are left, within 40 m. So you never race her for it.
-2. **Her vault holds 120 XP.** More than that is lost as usual.
-3. **You get it back with 10% interest** when you drive past within 14 m, or by itself at the end of the wave.
+2. **Her vault holds 150 XP.** More than that is lost as usual.
+3. **You get it back with 20% interest** when you drive past within 14 m, or by itself at the end of the wave.
 4. **A beachcomber can't take from her.** But he can be faster than she is.
 5. **Knocked out,** half of the vault spills onto the ground around her and the rest is safe.
 6. **Whoever comes within 14 m gets snapped at,** every 3 seconds, everyone within 5 m of him.
@@ -240,10 +240,10 @@ The looks, sizes, moves and colors for whoever models them are in [new-towers/mo
 | Tier | Savings | Numbers |
 |---|---|---|
 | 1 | Long gloves: she collects from farther away | Reaches 15 m farther |
-| 2 | Bigger vault: room for more savings | 300 XP |
-| **3** | **Gold card:** much more interest | 30% interest, damage × 3 |
+| 2 | Bigger vault: room for more savings | 400 XP |
+| **3** | **Gold card:** much more interest | 40% interest, damage × 3 |
 | 4 | Coupons: upgrades for towers near her cost less | 10% off, within 50 m, damage × 2 |
-| 5 | Rainy day fund: repairs one knocked-out tower near her for free in each wave | 1 per wave, within 50 m, 500 XP, damage × 2.5 |
+| 5 | Rainy day fund: repairs one knocked-out tower near her for free in each wave | 1 per wave, within 50 m, 700 XP, damage × 2.5 |
 | **6** | **Dividend Day:** after each wave the least upgraded tower gets its next upgrade for free | Up to 400 XP, damage × 2.5 |
 
 | Tier | Loan shark | Numbers |

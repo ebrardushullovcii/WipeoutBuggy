@@ -12,6 +12,7 @@
 #include "TowerActor.h"
 #include "UnrealClient.h"
 #include "WeaponAct.h"
+#include "WeaponCalm.h"
 
 AWeaponTest::AWeaponTest()
 {
@@ -20,9 +21,13 @@ AWeaponTest::AWeaponTest()
 	PrimaryActorTick.bTickEvenWhenPaused = true;
 }
 
-AWeaponTest::FItem AWeaponTest::Parse(const FString& S)
+AWeaponTest::FItem AWeaponTest::Parse(const FString& All)
 {
 	FItem I;
+	TArray<FString> Several;
+	All.ParseIntoArray(Several, TEXT("~"));
+	const FString S = Several.Num() ? Several[0] : All;
+	for (int32 k = 1; k < Several.Num(); ++k) I.With.Add(Parse(Several[k]));
 	int32 Cut = S.Len();
 	while (Cut > 0 && FChar::IsDigit(S[Cut - 1])) --Cut;
 	I.Weapon = FName(*S.Left(Cut));
@@ -36,6 +41,10 @@ void AWeaponTest::Begin(const FString& What)
 {
 	const TCHAR* L = FCommandLine::Get();
 	FParse::Value(L, TEXT("WeaponTag="), Tag); FParse::Value(L, TEXT("Surfers="), Surfers); FParse::Value(L, TEXT("Crowd="), Crowd); FParse::Value(L, TEXT("Each="), Seconds); FParse::Value(L, TEXT("Shots="), Every);
+	bCover = FParse::Param(L, TEXT("Cover"));
+	if (bCover) { Every = 0.f; FWeaponShow::bMeter = true; }
+	if (int32 View = 0; FParse::Value(L, TEXT("ViewMode="), View)) { FCalmView::bOn = View != 1; FCalmView::bGrows = View != 2; FDriversView::bFade = View != 3; }
+	FParse::Value(L, TEXT("ViewLate="), FCalmView::Pretend);
 	FString Text, FFmpeg;
 	TArray<FString> List;
 	if (FParse::Value(L, TEXT("Effects="), Text)) { Text.ParseIntoArray(List, TEXT("+")); for (const FString& S : List) Effects.Add(Parse(S)); }
@@ -80,6 +89,12 @@ void AWeaponTest::Next()
 	{
 		float Sum = 0.f; for (const TPair<FName, float>& D : Round->Arms()->Dealt) Sum += D.Value;
 		Lines.Add(FString::Printf(TEXT("%s %d: %.0f damage, %d wiped out in %.0f s"), *Items[At].Weapon.ToString(), Items[At].Level, Sum, Round->News.Kills, Clock));
+		if (bCover && OfPicture.Num())
+		{
+			const auto Told = [](TArray<float>& Of) { Of.Sort(); double All = 0.; for (const float V : Of) All += V; return FString::Printf(TEXT("%.2f%% on average, %.2f%% at its worst"), All / Of.Num() * 100., Of[FMath::Min(int32(Of.Num() * 0.95f), Of.Num() - 1)] * 100.f); };
+			Lines.Last() += FString::Printf(TEXT(" | picture %s"), *Told(OfPicture));
+			Lines.Last() += FString::Printf(TEXT(" | road %s | drove %.0f m"), *Told(OfRoad), Drove);
+		}
 		UE_LOG(LogTemp, Display, TEXT("WeaponTest: %s"), *Lines.Last());
 	}
 	if (++At >= Items.Num()) { Finish(); return; }
@@ -90,6 +105,7 @@ void AWeaponTest::Next()
 	FLoadout& Load = Round->Arms()->Load;
 	Load.Weapons.Reset();
 	Load.Give(Items[At].Weapon, Items[At].Level);
+	for (const FItem& O : Items[At].With) Load.Give(O.Weapon, O.Level);
 	for (const FItem& E : Effects) Load.Give(E.Weapon, E.Level);
 	Round->Arms()->Refresh();
 	const FRoad& R = Round->Map().Roads[Road];
@@ -107,6 +123,7 @@ void AWeaponTest::Next()
 		for (int32 i = 0; i < FMath::Min(Order.Num(), 4); ++i) Round->Build(Order[i], Kinds[i]);
 	}
 	Car->bAutoDrive = true;
+	OfPicture.Reset(); OfRoad.Reset(); Drove = 0.f;
 	Clock = 0.f; NextShot = 1.f; NextToss = 1.2f; bAbove = false; Taken = 0;
 	KeepCrowd(Crowd, 38.f);
 }
@@ -201,7 +218,15 @@ void AWeaponTest::Tick(float Dt)
 	KeepCrowd(Crowd, 38.f);
 	Drive(Dt);
 	// The last third from above, about as high as a tower
-	bAbove = Clock > Seconds * 0.66f;
+	bAbove = !bCover && Clock > Seconds * 0.66f;
+	if (bCover && Dt > 0.f)
+	{
+		double Now = 0.; for (const TPair<FName, double>& M : FWeaponShow::Metered) Now += M.Value;
+		// The first two seconds are the car coming down and the first shots.
+		if (Clock > 2.f) { OfPicture.Add(float((Now - Counted) / Dt)); OfRoad.Add(FCalmView::Does); }
+		Drove += float(Car->GetState().Velocity.Size()) / 100.f * Dt;
+		Counted = Now;
+	}
 	if (bAbove && Player()) Player()->Watch = FTransform(FRotator(-51, 45, 0), Car->GetActorLocation() + FVector(-1300, -1300, 2300));
 	if (Every > 0.f && Clock >= NextShot) { NextShot += Every; Shot(FString::Printf(TEXT("%s%d_%s_%02d"), *Items[At].Weapon.ToString(), Items[At].Level, bAbove ? TEXT("above") : TEXT("seat"), Taken++)); }
 	if (Clock >= Seconds) Next();

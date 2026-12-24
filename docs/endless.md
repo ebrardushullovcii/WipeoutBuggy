@@ -6,6 +6,8 @@ The waves, points and stars stay as they are in the [proposals](proposals.md#g--
 
 The code is written but not hooked in yet, see [endless-code.md](endless-code.md).
 
+**Since [nonstop waves](nonstop-waves.md):** swapping, selling and moving work at any time, because the world stands still while you do it. With "start each wave yourself" it's between waves, as written here.
+
 **In one sentence:** after a win you can swap anything between waves, towers can finish both paths, and mixed weapons and towers set off silly reactions.
 
 ## The rules
