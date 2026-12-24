@@ -62,6 +62,7 @@ protected:
 	/** One of its files. They come in the background after the level opens, and one that isn't here yet is loaded on the spot. */
 	USoundWave* LoadedFile(const FSound& S, int32 Index);
 	TSharedPtr<struct FStreamableHandle> Coming;
+	UAudioComponent* AcquireVoice();
 	void Start(FName Name, const FVector* At, float Volume, float Pitch = 1.f, float Delay = 0.f, float From = 0.f);
 	void Loop(FName Name, float Want, float Dt, float Rate = 3.f);
 	void Music(float Dt);
@@ -73,6 +74,7 @@ protected:
 	UPROPERTY() TArray<TObjectPtr<USoundWave>> Keep;
 	UPROPERTY() TObjectPtr<USoundAttenuation> Far;
 	UPROPERTY() TMap<FName, TObjectPtr<UAudioComponent>> Loops;
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> VoicePool;
 	TMap<FName, FSound> All;
 	/** Everything that Start has started and that may still be playing, so nobody has to go through all sounds for it. */
 	struct FVoice { TWeakObjectPtr<UAudioComponent> Sound; FName Group; };

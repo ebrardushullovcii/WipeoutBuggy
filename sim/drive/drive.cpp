@@ -18,6 +18,7 @@ static bool read(Level& L, const char* text, const char* tris) {
 		else if (k == "road" || k == "cut") { Level::Mark m; v3(m.at); if (fscanf(f, "%lf", &m.half) != 1) return false; (k == "cut" ? L.cuts.back().marks : L.road).push_back(m); }
 		else if (k == "shortcut") { Level::Lane c; if (fscanf(f, "%lf %lf", &c.start, &c.end) != 2) return false; L.cuts.push_back(c); }
 		else if (k == "jump") { double a, b; if (fscanf(f, "%lf %lf", &a, &b) != 2) return false; L.jumps.push_back({a, b}); }
+		else if (k == "air") { if (fscanf(f, "%lf %lf", &L.air, &L.flipAfter) != 2) return false; }
 		else if (k == "over") { double h; if (fscanf(f, "%127s %lf", name, &h) != 2) return false; L.over[name] = h; }
 	}
 	fclose(f); std::erase_if(L.spots, [&](const Level::Spot& s) { return s.kind == "Recovery" && s.at.Z < L.water + 50; }); // the game leaves those out as well while the water is that high

@@ -232,6 +232,8 @@ bool AEndless::Move(ATowerActor& T, int32 Site)
 	New->Earned = T.Earned; New->EarnedAtWaveStart = T.EarnedAtWaveStart; New->EarnedLastWave = T.EarnedLastWave;
 	if (T.IsKnockedOut()) { New->Health = 0.f; New->HurtTower(1.f); Round->News.KnockedOut = Out; } // it already counted
 	else New->Health = FMath::Min(T.Health, New->MaxHealth);
+	// When he can rescue again. Clamantha's vault is another matter, it's paid out when she goes.
+	if (Kind == "LifeguardPost" && T.Character() && New->Character()) New->Character()->PutBack(T.Character()->Savings());
 	T.Destroy();
 	Round->LinkTowers();
 	Round->Fx()->Confetti(S.Where + FVector(0, 0, 500.f), 30);

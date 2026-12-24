@@ -42,6 +42,7 @@
 #include "ViewCull.h"
 #include "SignKit.h"
 #include "SoundBoard.h"
+#include "TankActor.h"
 #include "TowerActor.h"
 #include "TowerArt.h"
 #include "TunePanel.h"
@@ -433,7 +434,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		TEXT("r.TSR.History.ScreenPercentage=200|r.TSR.History.UpdateQuality=3|r.TSR.RejectionAntiAliasingQuality=2")
 		TEXT("|r.SceneColorFormat=4|r.SSR.Quality=3|r.SSR.HalfResSceneColor=0|r.AmbientOcclusionLevels=-1")
 		TEXT("|r.TranslucencyLightingVolume.Dim=64|r.TranslucencyLightingVolume.Blur=1|r.VolumetricFog=1")
-		TEXT("|r.AnisotropicMaterials=1|r.VRS.EnableSoftware=0|r.VRS.ContrastAdaptiveShading=0");
+		TEXT("|r.AnisotropicMaterials=1|r.Streaming.FramesForFullUpdate=5");
 
 	const auto SetTowerGroupsNow = [](bool bOn)
 	{
@@ -475,10 +476,16 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		for (TObjectIterator<AArtInstances> It; It; ++It)
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->ApplyCull();
 	};
+	const auto SetTankStaticNow = [](bool bOn)
+	{
+		ATankActor::bStaticSplit = bOn;
+		for (TObjectIterator<ATankActor> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncMobility();
+	};
 
 	AddOpt("AllOpts", TEXT("OPT ALL: every optimization on vs all off (before)"),
 		{ { TEXT("All optimizations ON"), 1.f }, { TEXT("All optimizations OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -502,12 +509,13 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bHideEmptyPools = bOn;
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
+			SetTankStaticNow(bOn);
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
 		});
 
 	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
 		{ { TEXT("All C++ opts ON"), 1.f }, { TEXT("All C++ opts OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -531,6 +539,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bHideEmptyPools = bOn;
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
+			SetTankStaticNow(bOn);
 		});
 
 	AddOpt("EngineFree", TEXT("OPT: Engine & picture defaults (perf-free)"),
@@ -600,6 +609,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("MiniCache", TEXT("OPT: Cache minimap roads & 20 Hz crowd/edge arrows"),
 		{ { TEXT("Cached (20 Hz)"), 1.f }, { TEXT("Rebuild every frame, as before"), 0.f } },
 		[](float V) { FViewCull::bMinimapCache = V > 0.5f; });
+
+	AddOpt("TankStatic", TEXT("OPT: Keep 44 still water-tank shell parts Static for shadow cache"),
+		{ { TEXT("Static shell"), 1.f }, { TEXT("All 73 movable, as before"), 0.f } },
+		[SetTankStaticNow](float V) { SetTankStaticNow(V > 0.5f); });
 
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
 		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },

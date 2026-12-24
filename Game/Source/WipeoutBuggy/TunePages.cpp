@@ -136,7 +136,10 @@ namespace TunePages
 	/** Places come from the map's own markers, so a new map brings its own. */
 	static void FindPlaces(UWorld* W)
 	{
-		if (Play.Names.Num() || !W) return;
+		if (!W) return;
+		static TWeakObjectPtr<UWorld> Of;
+		if (Of != W) { Of = W; Play.Names.Reset(); Play.Places.Reset(); Play.Place = 0; }
+		if (Play.Names.Num()) return;
 		TMap<FString, FTransform> Found;
 		for (TActorIterator<ATargetPoint> It(W); It; ++It)
 		{

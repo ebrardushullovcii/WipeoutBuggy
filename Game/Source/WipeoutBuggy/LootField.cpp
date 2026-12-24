@@ -73,7 +73,7 @@ float ALootField::DropAround(const FVector& At) const
 void ALootField::Clear()
 {
 	if (Round) Dice.Initialize(Round->Seed() * 13 + 5);
-	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Merges.Reset(); Picks.Reset();
+	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Merges.Reset(); PendingPreloads.Reset(); Picks.Reset();
 	bPicking = false;
 	Opened = Missed = Seen = 0;
 }
@@ -240,7 +240,7 @@ void ALootField::Open(bool bGold)
 		return;
 	}
 	if (Merges.IsEmpty() && !Deal()) return;
-	for (const FName N : Merges) Round->Arms()->Preload(N);
+	for (const FName N : Merges) if (!N.IsNone()) PendingPreloads.AddUnique(N);
 	bPicking = true;
 	Round->Freeze(true);
 	Round->Noise2D("LootOpen");
@@ -257,7 +257,7 @@ bool ALootField::Deal()
 		Round->Noise2D("RepairDone");
 		return false;
 	}
-	if (!Decide) for (const FOffer& O : Signs) for (const FName N : { O.Name, O.LeadsTo }) Round->Arms()->Preload(N);
+	if (!Decide) for (const FOffer& O : Signs) for (const FName N : { O.Name, O.LeadsTo }) if (!N.IsNone()) PendingPreloads.AddUnique(N);
 	return true;
 }
 
@@ -288,13 +288,19 @@ void ALootField::Close()
 {
 	if (!bPicking) return;
 	bPicking = false;
-	Signs.Reset(); Merges.Reset();
+	Signs.Reset(); Merges.Reset(); PendingPreloads.Reset();
 	Round->Freeze(false);
 	ASurprises::PickDone(Round); // the chest that ran away gives more than one
 }
 
 void ALootField::Draw(FPropArt& Art, float Dt)
 {
+	if (PendingPreloads.Num() > 0 && Round && Round->Arms())
+	{
+		const FName NextPreload = PendingPreloads[0];
+		PendingPreloads.RemoveAt(0);
+		Round->Arms()->Preload(NextPreload);
+	}
 	if (AEndless* E = AEndless::Of(Round)) E->Draw(Art, Dt);
 	const double T = Now();
 	AFxField* Fx = Round->Fx();

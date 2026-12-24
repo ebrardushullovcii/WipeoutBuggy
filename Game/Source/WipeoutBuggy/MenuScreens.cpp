@@ -151,7 +151,7 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 {
 	if (!LeaveTo.IsNone() || bArriving) return true;
 	if (!IsOpen()) return false;
-	if (bListening) { if (!bRepeat) Heard(K); return true; }
+	if (bListening) { if (K == EKeys::LeftMouseButton) Click(); else if (!bRepeat) Heard(K); return true; }
 	const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 		: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
 	if (!Way.IsZero()) { Step(Way); return true; }
