@@ -1,0 +1,173 @@
+diff --git a/Game/Source/WipeoutBuggy/BoardingLook.cpp b/Game/Source/WipeoutBuggy/BoardingLook.cpp
+new file mode 100644
+index 00000000..3b43e00e
+--- /dev/null
++++ b/Game/Source/WipeoutBuggy/BoardingLook.cpp
+@@ -0,0 +1,71 @@
++// Final Boarding Call's look on a page of its own in the F1 menu: every layer that lies on the plain race, on and off, to see and to measure what it costs, and which shadows there are.
++#include "Components/StaticMeshComponent.h"
++#include "Engine/StaticMesh.h"
++#include "Engine/StaticMeshActor.h"
++#include "EngineUtils.h"
++#include "MapActors.h"
++#include "RaceTrack.h"
++#include "TunePanel.h"
++
++namespace BoardingLook
++{
++	/** What art/race-airport/look puts beside the road, by the start of the mesh names. Nothing here stops a car. */
++	struct FLayer { const TCHAR* Name; FName Key; TArray<FString> Starts; bool bShown = true; };
++	static FLayer Layers[] = {
++		{ TEXT("Trees and firs"), "BoardingTrees", { TEXT("Blossom"), TEXT("Poplar"), TEXT("Snowfir"), TEXT("Youngfir") } },
++		{ TEXT("Flowers, bushes and grass"), "BoardingFlowers", { TEXT("Azalea"), TEXT("Tulip"), TEXT("Meadow") } },
++		{ TEXT("Signs, bags and other small things"), "BoardingSmall", { TEXT("Way_sign"), TEXT("Poster"), TEXT("Windsock"), TEXT("Baggage_train"), TEXT("Seat_row"), TEXT("Lamp"), TEXT("Trolley"), TEXT("Bags_"), TEXT("Cone"), TEXT("Giant_"), TEXT("Shop_shelf"), TEXT("Shop_plinth"), TEXT("Confiscated") } },
++		{ TEXT("Snowmen, snow heaps and the chairlift"), "BoardingWinter", { TEXT("Snowman"), TEXT("Ploughed_snow"), TEXT("Lift_"), TEXT("Snow_gun"), TEXT("Ski_rack"), TEXT("Runway_plough"), TEXT("Snowballs"), TEXT("Skis_in"), TEXT("Surfer_in"), TEXT("Sledge"), TEXT("Soup_dog"), TEXT("Bobble_hat"), TEXT("Frozen_bar") } },
++		{ TEXT("Mountains, village and clouds"), "BoardingFar", { TEXT("Far_land"), TEXT("Chalet"), TEXT("Church"), TEXT("Hotel"), TEXT("Cumulus"), TEXT("Whole_plane"), TEXT("Radar") } },
++	};
++	static bool bPieceShadows = true, bPlaneShadow = false;
++	static TWeakObjectPtr<UWorld> Done;
++	/** What cast a shadow when the level opened. */
++	static TSet<TWeakObjectPtr<UStaticMeshComponent>> Casters;
++
++	static bool IsHere(UWorld* W)
++	{
++		if (!W) return false;
++		TActorIterator<ARaceTrack> It(W);
++		return It && It->TrackName == "FinalBoardingCall";
++	}
++
++	static void Apply(UWorld* W)
++	{
++		if (!W) return;
++		for (TActorIterator<AArtInstances> It(W); It; ++It)
++		{
++			TInlineComponentArray<UStaticMeshComponent*> All(*It);
++			for (UStaticMeshComponent* C : All)
++			{
++				if (!C->GetStaticMesh()) continue;
++				const FString Name = C->GetStaticMesh()->GetName();
++				for (const FLayer& L : Layers) if (L.Starts.ContainsByPredicate([&Name](const FString& S) { return Name.StartsWith(S); })) C->SetVisibility(L.bShown);
++				if (Casters.Contains(C)) C->SetCastShadow(bPieceShadows);
++			}
++		}
++		for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
++			if (UStaticMeshComponent* C = It->GetStaticMeshComponent(); C && C->GetStaticMesh() && C->GetStaticMesh()->GetName().StartsWith(TEXT("Flight_10"))) C->SetCastShadow(bPlaneShadow);
++	}
++
++	static void Opened(UWorld* W)
++	{
++		Casters.Reset();
++		for (TActorIterator<AArtInstances> It(W); It; ++It)
++		{
++			TInlineComponentArray<UStaticMeshComponent*> All(*It);
++			for (UStaticMeshComponent* C : All) if (C->CastShadow) Casters.Add(C);
++		}
++		Apply(W);
++	}
++
++	static FTunePageMaker Page(TEXT("Final Boarding Call, the look"), 39, [](FTunePage& P, UTunePanel& Panel)
++	{
++		UTunePanel* Me = &Panel;
++		for (FLayer& L : Layers) P.Switch(L.Name, L.Key, [&L] { return L.bShown; }, [&L, Me](bool b) { L.bShown = b; if (IsHere(Me->World())) Apply(Me->World()); }).Starts(1);
++		P.Switch(TEXT("The plane casts a shadow"), "BoardingPlaneShadow", [] { return bPlaneShadow; }, [Me](bool b) { bPlaneShadow = b; if (IsHere(Me->World())) Apply(Me->World()); }).Starts(0);
++		P.Switch(TEXT("Buildings and planes beside the road cast shadows"), "BoardingShadows", [] { return bPieceShadows; }, [Me](bool b) { bPieceShadows = b; if (IsHere(Me->World())) Apply(Me->World()); }).Starts(1);
++		// A level that has just opened gets the saved choices, too.
++		Panel.EveryFrame([Me](float) { if (UWorld* W = Me->World(); W && W->HasBegunPlay() && Done != W) { Done = W; if (IsHere(W)) Opened(W); } });
++	}, IsHere);
++}
+diff --git a/Game/Tools/build_race.py b/Game/Tools/build_race.py
+index 671c23df..083a5adf 100644
+--- a/Game/Tools/build_race.py
++++ b/Game/Tools/build_race.py
+@@ -295,10 +295,10 @@ def make_race_map():
+             else: place_falls(f, mesh, place, falls_back(f))
+         elif role == 'pool': place(mesh, t, p['name'], 'NoCollision', shadow=False)
+         elif role == 'solid' and p['mesh'].endswith('_Solid'):  # the simple shape of something you see: it only stops cars
+-            a = place(mesh, t, p['name'], 'BlockAll', shadow=False); a.static_mesh_component.set_visibility(False); a.set_actor_hidden_in_game(True); a.set_editor_property('tags', ['RockStop'])
++            a = place(mesh, t, p['name'], 'BlockAll', shadow=False); a.static_mesh_component.set_visibility(False); a.set_actor_hidden_in_game(True); a.set_editor_property('tags', [OWN.get('solid_tag', 'RockStop')])  # RockStop: the F1 menu's page "Beside the road" can let you drive through these
+         elif role == 'plant': plants.setdefault(p['mesh'], []).append(t)
+         elif role == 'drop':
+-            spans.append((p['name'], place(mesh, t, p['name'], 'NoCollision', move=True)))
++            spans.append((p['name'], place(mesh, t, p['name'], 'NoCollision', move=True, shadow=not re.search(OWN.get('no_shadow') or '$^', p['name']))))
+         elif role == 'knock':
+             a = place(mesh, t, p['name'], 'PhysicsActor', move=True); c = a.static_mesh_component
+             c.set_simulate_physics(True); c.set_mass_override_in_kg('None', 5 if 'Cone' in p['mesh'] else 14, True); a.set_editor_property('tags', ['Drum'])
+diff --git a/Game/Tools/export_race.py b/Game/Tools/export_race.py
+index 37f3995a..0f3b0417 100644
+--- a/Game/Tools/export_race.py
++++ b/Game/Tools/export_race.py
+@@ -41,7 +41,7 @@ def race_role(coll, name, ob=None):
+ def paint_surfaces(me):
+     """Splits the terrain into grass and loose sand. Both are slower than the packed road, so the road is the fast way."""
+     n = len(me.vertices)
+-    attr = me.color_attributes['Dye']
++    attr = me.color_attributes.get('Kind') or me.color_attributes['Dye']  # finished ground keeps the plain colours in Kind, so it drives as before
+     col = np.empty(len(attr.data) * 4, np.float32); attr.data.foreach_get('color', col); col = col.reshape(-1, 4)[:, :3]
+     f = len(me.polygons)
+     start = np.empty(f, np.int32); me.polygons.foreach_get('loop_start', start)
+diff --git a/Game/Tools/races/FinalBoardingCall.json b/Game/Tools/races/FinalBoardingCall.json
+index f8018a80..18d4753e 100644
+--- a/Game/Tools/races/FinalBoardingCall.json
++++ b/Game/Tools/races/FinalBoardingCall.json
+@@ -1,14 +1,47 @@
+ {
+-  "note": "Final Boarding Call, the race from the airport to the ski valley, in gray shapes. The same kind of file as PipeDream.json. export_race.py and build_race.py read it.",
++  "note": "Final Boarding Call, the race from the airport to the ski valley, on a pink morning that ends in the snow. The same kind of file as PipeDream.json. export_race.py, export_plants.py and build_race.py read it.",
+ 
++  "pieces": ["look/place.py"],
++  "pieces_note": "Without this line the race comes in plain gray shapes. It drives the same.",
+   "solid": "trestle|derby",
++  "solid_tag": "Solid",
+   "distance": true,
+   "far_ground": "^Hinterland",
+ 
+-  "no_shadow": "^Line|Runway light",
++  "plants_from": ["map-airport/plants", "race-airport/plants"],
++  "plants": {
++    "Blossom": { "seen_m": 0, "shadow": false },
++    "Poplar": { "seen_m": 0, "shadow": false },
++    "Snowfir": { "seen_m": 0, "shadow": false },
++    "Youngfir": { "seen_m": 0, "shadow": false },
++    "Azalea": { "seen_m": 220, "shadow": false },
++    "Tulip": { "seen_m": 130, "shadow": false },
++    "Meadow": { "seen_m": 120, "shadow": false }
++  },
++
++  "no_shadow": "^Line|^Snowed runway light|^Road bollard|^Snow pole|^Jump flag|^Ski flag|^Lift|^Ploughed snow|^Course sign|^Duty Free edge|^Shop plinth|^Flight 10",
++  "shadow_note": "Flight 10 moves, and moving shadows are what costs most in a race. The F1 menu can switch its shadow on.",
+   "small_m": 2.7,
+   "small_seen_m": 350,
+ 
++  "look": {
++    "sun": 6.2,
++    "sun_color": [1.0, 0.85, 0.70],
++    "sky_light": 1.7,
++    "sky_light_color": [1.0, 0.90, 0.94],
++    "ground_bounce": [0.30, 0.29, 0.30],
++    "sky_horizon": [1.0, 0.62, 0.50],
++    "sky_middle": [0.78, 0.50, 0.76],
++    "sky_middle_at": 0.42,
++    "sky_top": [0.10, 0.27, 0.80],
++    "sky_power": 0.55,
++    "haze": 0.0016,
++    "haze_color": [0.90, 0.70, 0.80],
++    "haze_spares_sky": true,
++    "exposure": 0.2,
++    "warmth": 6700, "tint": 0.02, "saturation": 1.0
++  },
++
+   "sea": false,
+   "gulls": 0,
+   "water_level_m": -50
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index b51d522a..738adf65 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -206,6 +206,7 @@ Blue lines differ from the default.
+ | Corn | Only on the corn field: the Harvest right now, how high the corn is, how wide lanes are and how long they last, whether surfers follow them, how many and how long a detour they take, arrows that show their ways, flatten or stand up all of it, how far away you see whole plants, and the combine's speed and strength |
+ | Airport | Only at the airport: Flight 9 right now, taking it away again, turning all belts around, how fast they run, how long backward and how long a button rests, whether surfers sit down, how much belts move the car, and what the plane does |
+ | Airport look | Only at the airport: trees, flowers, paint on the ground, small things and everything beyond the fence, each on and off, and how pink the sky is |
++| Final Boarding Call, the look | Only in that race: trees, flowers, small things, winter things, and mountains with the village, each on and off, whether the plane casts a shadow, and whether buildings beside the road do |
+ | Moon | Only on the moon: WHY right now, the burp hole, gravity in the air, on the ground and for surfers, from how long a jump on you flip, how far the camera goes back, coming back in on the other side, and how high everybody floats |
+ | Ski | Only in the ski valley: the snowman's head right now, one avalanche or all six, filling the slopes again, how wide and how strong avalanches are, how often a slope can slide, the jump it takes, how fast surfers sled, how slippery the rink is, the head's size, speed and grip, and how fast the chairlifts run |
+ | Dam finale | Only on the giant dam, and only once it is [hooked in](finale-code.md): let the lake fall, start the last wave, put the king on his road, flood the lake, bring back an old boss, both endings from any moment, the bursting dam, the Plughole, a postcard of right now, and the numbers behind them |

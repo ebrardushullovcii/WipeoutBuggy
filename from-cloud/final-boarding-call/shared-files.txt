@@ -1,0 +1,10 @@
+Not in the tar. The level uses these, and the game has them already:
+Content/Art/Materials/M_Painted.uasset
+Content/Art/Materials/M_Plant.uasset
+Content/Art/Materials/M_Sky.uasset
+Content/Art/Materials/PM_Dirt.uasset
+Content/Art/Materials/PM_Grass.uasset
+Content/Art/Materials/PM_Sand.uasset
+Content/Art/Materials/PM_Wood.uasset
+Content/Art/Plants/Scatter_01_LOD0.uasset
+Content/Art/Plants/Scatter_04_LOD0.uasset

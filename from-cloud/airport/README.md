@@ -29,7 +29,7 @@
 
 - **Same map:** the ground is the same to the last triangle, no solid shape moved by more than 3 mm, and grip and all 141 markers are the same as in the plain map
 - **All 100 test drives** with the game's car: 82 arrive and 18 run out of time, as many as in the plain map, 98 of them with the same end. No car touches anything new, and the camera never ends up inside something. Random drives can still leave the map in the north and are put back, because nothing stops you at the edge
-- **Imported from nothing** with the final models, without errors: 97 meshes, 18 plants, 3,655 things in 106 groups
+- **Imported from nothing** with the final models, without errors: 97 meshes, 18 plants, 3,654 things in 106 groups
 
 **Not checked:** colours, light and frame rate in Unreal, the new F1 page by hand, and Visual Studio. The pictures in the [README of the map](../../art/map-airport/README.md) are from Blender.
 
