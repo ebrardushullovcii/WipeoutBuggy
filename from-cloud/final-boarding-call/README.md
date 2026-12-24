@@ -11,22 +11,34 @@
 2. **The belts and the rolling plane,** from the top folder: `git -c core.autocrlf=false apply --3way --ignore-whitespace from-cloud/final-boarding-call/race-code.patch`. **It replaces `belts.patch` and `plane.patch`** from `art/race-airport/game`. `plane.patch` no longer fits, because the race code has changed since. The lines in `RaceRival.h` are the same as in Black Run's `fading-gravity.patch`, so they're needed only once.
 3. **The table rows** come with `from-cloud/ski-valley/rows-and-test-drives.patch`.
 4. **The imported files:** unpack `final-boarding-call.tar` in `Game`. Its paths start with `Content/`. It only holds new files, see `final-boarding-call-new-files.txt`, so nothing gets overwritten.
+5. **The changed race files:** copy what's in `changed-files` over the top folder.
 
 It uses shared materials the game already has, listed in `final-boarding-call-shared-files.txt`. They aren't in here.
+
+## What changed since the first version of these files
+
+`changed-files` holds the race's new .blend, `recovery.json`, `drive-results.json`, two scripts and the README, newer than in PR 181. In the archive, the four `Landing_edge_…` and four `Packed_sand_…` files have new numbers in their names. **If you already unpacked the first version, delete the old eight:** 0503, 0871, 1653 and 1940. The table rows and `race-code.patch` are the same as before.
 
 ## Checked in the cloud, without pictures
 
 - **It compiles** without errors. No name in the race's code hides another one in a way that stops Visual Studio
 - **A fresh start:** all 136 models have as many triangles as in Blender, and nothing lacks its paint
-- **15 races, all played to the end.** 14 with a simulated player, who won 10, and one in which the player just stood there. With normal cars the winners took 2:05 to 2:24
+- **15 races before the jumps changed, all played to the end.** 14 with a simulated player, who won 10, and one in which the player just stood there. With normal cars the winners took 2:05 to 2:24
 - **The rolling plane works.** In six races we watched it until the door closed: all eight got aboard every time. 41 of 48 drove up the ramp to their seats, five were still rolling when the door closed and hopped into theirs, and two passed beside the door and were flown in
 - **Missing it works.** With the player standing still, the door closed, the plane left and the race ended. Rivals who are late miss it too
 
-## Please look at this: two jumps are far for a slow car
+## The jumps are shorter now
 
-Three races ran with weaker cars (`-RaceCar=0.79`, like a new car without upgrades). About ten times per race somebody fell short, 14 times at the last jump (station 1915) and 12 times at jump 2, oversize baggage (847). With normal cars it's four times in ten races. Salt Rush has the same trouble with weak cars, but half as much: 16 times in three races, against 29 here.
+The gaps of all four jumps went from 16 to 26 m down to 8.5 to 9 m, because slow cars fell in, and brand new cars get slower still. The slopes are the same, so a fast car flies just as far as before and lands farther down the same slope.
 
-PR 181's own simulated car always got across at that speed, so the real one flies less far. A shorter gap or a slightly higher lip at both should help. Not tried yet.
+| Everyone in a car like the slowest new one (`-RaceCar=0.52`, about 11 m/s) | Races | Missed jumps |
+| --- | ---: | ---: |
+| Final Boarding Call | 4 | 0 |
+| Salt Rush | 2 | 29 |
+
+With normal cars nobody missed a jump in four races either, and all eight got aboard the plane each time. The numbers of the new cars aren't final yet.
+
+**Still hard for the slowest car:** the carousel and the belt that runs against you (1188 to 1288). Somebody got stuck there six times in the four races, and twice elsewhere. The game put them back. The belt runs at 5 m/s, which is a lot against a car that does 11.
 
 ## Look at this on the PC
 
