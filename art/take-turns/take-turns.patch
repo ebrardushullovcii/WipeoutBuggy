@@ -1,8 +1,8 @@
 diff --git a/Game/Source/WipeoutBuggy/Crowd.cpp b/Game/Source/WipeoutBuggy/Crowd.cpp
-index dc63226..6ed3aca 100644
+index 88e9953..1ea5be3 100644
 --- a/Game/Source/WipeoutBuggy/Crowd.cpp
 +++ b/Game/Source/WipeoutBuggy/Crowd.cpp
-@@ -567,13 +567,15 @@ void ACrowd::Along(const FVector2f& From, const FVector2f& Dir, float Length, fl
+@@ -600,13 +600,15 @@ void ACrowd::Along(const FVector2f& From, const FVector2f& Dir, float Length, fl
  
  // ---------------------------------------------------------------- moving
  
@@ -20,7 +20,7 @@ index dc63226..6ed3aca 100644
  	for (int32 i = Births.Num() - 1; i >= 0; --i)
  	{
  		if (Now < Births[i].When) continue;
-@@ -589,18 +591,18 @@ void ACrowd::Advance(float Dt)
+@@ -622,18 +624,18 @@ void ACrowd::Advance(float Dt)
  		KnockDown(S, bJumps ? B.Speed : FVector(FMath::Cos(A) * V, FMath::Sin(A) * V, Dice.FRandRange(450.f, 800.f)));
  	}
  	const bool bThink = !FSpeedLab::bNoSurferThink;
@@ -45,7 +45,7 @@ index dc63226..6ed3aca 100644
  	}
  	Swinging = 0; Widest = 1.f; Bosses.Reset();
  	for (int32 i = 0; i < Surfers.Num(); ++i)
-@@ -616,13 +618,16 @@ void ACrowd::Advance(float Dt)
+@@ -649,13 +651,16 @@ void ACrowd::Advance(float Dt)
  		if (bTowersDirty || BuiltForTowers != Round->AllTowers().Num()) RebuildTowers();
  		const ABuggyPawn* CarNow = Round->Car();
  		const FVector CarLoc = CarNow ? CarNow->GetActorLocation() : FVector::ZeroVector;
@@ -64,7 +64,7 @@ index dc63226..6ed3aca 100644
  			S.MoodTime += Dt;
  			S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
  			if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
-@@ -635,8 +640,12 @@ void ACrowd::Advance(float Dt)
+@@ -668,8 +673,12 @@ void ACrowd::Advance(float Dt)
  		for (int32 i = 0; i < Count; ++i)
  		{
  			FSurfer& S = Surfers[i];
@@ -78,7 +78,7 @@ index dc63226..6ed3aca 100644
  			S.MoodTime += Dt;
  			S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
  			if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
-@@ -644,11 +653,12 @@ void ACrowd::Advance(float Dt)
+@@ -677,11 +686,12 @@ void ACrowd::Advance(float Dt)
  			if (!S.bDead) { FMapTrick::AfterMove(S, Dt); MeasureLeft(S); }
  		}
  	}
@@ -96,7 +96,7 @@ index dc63226..6ed3aca 100644
  	for (int32 i = Surfers.Num() - 1; i >= 0; --i)
  	{
 diff --git a/Game/Source/WipeoutBuggy/Crowd.h b/Game/Source/WipeoutBuggy/Crowd.h
-index e2e773c..3f72aee 100644
+index 7ce56f1..d414139 100644
 --- a/Game/Source/WipeoutBuggy/Crowd.h
 +++ b/Game/Source/WipeoutBuggy/Crowd.h
 @@ -255,8 +255,8 @@ public:
@@ -111,7 +111,7 @@ index e2e773c..3f72aee 100644
  	void Draw(float Dt);
  
 diff --git a/Game/Source/WipeoutBuggy/CrowdFast.cpp b/Game/Source/WipeoutBuggy/CrowdFast.cpp
-index 2e32922..b7adefd 100644
+index 9755e4d..4554bd2 100644
 --- a/Game/Source/WipeoutBuggy/CrowdFast.cpp
 +++ b/Game/Source/WipeoutBuggy/CrowdFast.cpp
 @@ -14,7 +14,7 @@
@@ -359,10 +359,10 @@ index 1742d66..b52e8b6 100644
  	float Yaw = 0.f, SeenYaw = 0.f;
  };
 diff --git a/Game/Source/WipeoutBuggy/InstancePool.cpp b/Game/Source/WipeoutBuggy/InstancePool.cpp
-index 7ff2d3e..46300fe 100644
+index f6258ef..9bfef1e 100644
 --- a/Game/Source/WipeoutBuggy/InstancePool.cpp
 +++ b/Game/Source/WipeoutBuggy/InstancePool.cpp
-@@ -51,7 +51,7 @@ void FInstancePool::Begin()
+@@ -54,7 +54,7 @@ void FInstancePool::Begin()
  	MinP = FVector(BIG_NUMBER);
  	MaxP = FVector(-BIG_NUMBER);
  	MaxScale = 0.0;
@@ -371,7 +371,7 @@ index 7ff2d3e..46300fe 100644
  }
  
  void FInstancePool::SyncMesh()
-@@ -69,15 +69,20 @@ bool FInstancePool::IsDormant() const
+@@ -72,15 +72,20 @@ bool FInstancePool::IsDormant() const
  	return FViewCull::bHideEmptyPools ? !Mesh->IsVisible() : Mesh->IsVisible();
  }
  
@@ -395,7 +395,7 @@ index 7ff2d3e..46300fe 100644
  		const int32 KeptFloats = Mesh->NumCustomDataFloats;
  		if (KeptFloats > 0)
  		{
-@@ -128,20 +133,32 @@ void FInstancePool::End()
+@@ -131,20 +136,32 @@ void FInstancePool::End()
  	if (!Mesh) return;
  	if (CachedMesh != Mesh) SyncMesh();
  	bEnded = true;
@@ -437,10 +437,10 @@ index 7ff2d3e..46300fe 100644
  	if (Used > 0)
  	{
 diff --git a/Game/Source/WipeoutBuggy/InstancePool.h b/Game/Source/WipeoutBuggy/InstancePool.h
-index 4dec969..a79049d 100644
+index 9714292..9449a80 100644
 --- a/Game/Source/WipeoutBuggy/InstancePool.h
 +++ b/Game/Source/WipeoutBuggy/InstancePool.h
-@@ -8,10 +8,21 @@ class UPooledMeshComponent;
+@@ -9,10 +9,21 @@ class UPooledMeshComponent;
  /** Surfers and towers don't think in every picture, see FightBeat.h. What they add to a pool while they think stays until they think again, and glides on the way it went. */
  struct FPoolThinks
  {
@@ -465,7 +465,7 @@ index 4dec969..a79049d 100644
  };
  
  /** Fills an instanced mesh from scratch every frame. Slots are kept and hidden rather than removed, which is far cheaper. */
-@@ -24,7 +35,7 @@ struct FInstancePool
+@@ -25,7 +36,7 @@ struct FInstancePool
  	void Add(const FTransform& At, const FTransform& Was, TConstArrayView<float> Custom = {});
  	void Add(const FTransform& At, TConstArrayView<float> Custom = {});
  	void End();
@@ -474,8 +474,8 @@ index 4dec969..a79049d 100644
  	/** True when empty and already settled into its desired visibility state so sparse lists can skip polling it. */
  	bool IsDormant() const;
  
-@@ -41,6 +52,15 @@ struct FInstancePool
- 	static UInstancedStaticMeshComponent* Make(AActor* Owner, UStaticMesh* StaticMesh, int32 CustomFloats, bool bShadow, bool bPrevTransforms = true, int32 InitialCapacity = 1);
+@@ -42,6 +53,15 @@ struct FInstancePool
+ 	static UInstancedStaticMeshComponent* Make(AActor* Owner, UStaticMesh* StaticMesh, int32 CustomFloats, bool bShadow, bool bPrevTransforms = true, int32 InitialCapacity = 1, UMaterialInterface* OverrideMaterial = nullptr);
  
  private:
 +	/** What somebody added while thinking, until that turn thinks again. */
@@ -490,7 +490,7 @@ index 4dec969..a79049d 100644
  	void SyncMesh();
  	FORCEINLINE void TrackBounds(const FTransform& At)
  	{
-@@ -52,13 +72,15 @@ private:
+@@ -53,13 +73,15 @@ private:
  		if (BigScale > MaxScale) MaxScale = BigScale;
  	}
  
@@ -509,7 +509,7 @@ index 4dec969..a79049d 100644
  	int32 IdleFrames = 240;
  	bool bEnded = true;
 diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
-index 6bd22ef..7d56e0f 100644
+index fc25f99..4ae657e 100644
 --- a/Game/Source/WipeoutBuggy/RoundGame.cpp
 +++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
 @@ -1,4 +1,5 @@
@@ -518,7 +518,7 @@ index 6bd22ef..7d56e0f 100644
  #include "Engine/Engine.h"
  #include "Engine/GameViewportClient.h"
  #include "HAL/IConsoleManager.h"
-@@ -464,16 +465,22 @@ void ARoundGame::Fight(float Dt)
+@@ -467,16 +468,22 @@ void ARoundGame::Fight(float Dt)
  	}
  	News.RoundSeconds += bRunning ? Dt : 0.f;
  	Surfers->PassTime(Dt);
@@ -546,10 +546,10 @@ index 6bd22ef..7d56e0f 100644
  		Beat.End(*Surfers);
  	}
 diff --git a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
-index bde9cb1..a69be95 100644
+index ba9efd0..be97ff2 100644
 --- a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
 +++ b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
-@@ -484,6 +484,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
+@@ -706,6 +706,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
  			FInstancePool::bRebuild = !bOn;
  			FInstancePool::bFastBounds = bOn;
  			FFightBeat::PerSecond = bOn ? 60.f : 0.f;
@@ -557,7 +557,7 @@ index bde9cb1..a69be95 100644
  			FCrowdFast::bEnabled = bOn;
  			FCalmView::bFast = bOn;
  			USoundBoard::bFast = bOn;
-@@ -513,6 +514,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
+@@ -740,6 +741,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
  			FInstancePool::bRebuild = !bOn;
  			FInstancePool::bFastBounds = bOn;
  			FFightBeat::PerSecond = bOn ? 60.f : 0.f;
@@ -565,7 +565,7 @@ index bde9cb1..a69be95 100644
  			FCrowdFast::bEnabled = bOn;
  			FCalmView::bFast = bOn;
  			USoundBoard::bFast = bOn;
-@@ -609,6 +611,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
+@@ -863,6 +865,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
  		{ { TEXT("60 Hz, gliding"), 60.f }, { TEXT("Every picture, as before"), 0.f }, { TEXT("120 Hz, gliding"), 120.f }, { TEXT("30 Hz, gliding"), 30.f } },
  		[](float V) { FFightBeat::PerSecond = V; });
  
@@ -595,10 +595,10 @@ index 89a3247..6c07efe 100644
  		for (const ASpeedTest::FSceneInfo& S : ASpeedTest::Scenes())
  		{
 diff --git a/Game/Source/WipeoutBuggy/TowerActor.cpp b/Game/Source/WipeoutBuggy/TowerActor.cpp
-index cc5f9f1..4c857dc 100644
+index 4be8afa..4804e0a 100644
 --- a/Game/Source/WipeoutBuggy/TowerActor.cpp
 +++ b/Game/Source/WipeoutBuggy/TowerActor.cpp
-@@ -835,7 +835,7 @@ void ATowerActor::Think(float Dt)
+@@ -851,7 +851,7 @@ void ATowerActor::Think(float Dt)
  			else if (FTowerArt::bThrottleFar)
  			{
  				// Visual turret aim between shots: sleep off-screen, refresh every 4th think step (~15 Hz at 60 Hz FightBeat, smooth in Animate).
@@ -608,15 +608,15 @@ index cc5f9f1..4c857dc 100644
  		}
  	}
 diff --git a/docs/how-to-run.md b/docs/how-to-run.md
-index 4e46c05..91498cf 100644
+index 1d24802..8805fa2 100644
 --- a/docs/how-to-run.md
 +++ b/docs/how-to-run.md
 @@ -214,7 +214,7 @@ Blue lines differ from the default.
  | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
  | Merge numbers | Every number of these effects, such as how many sharks swim around the tank, or how far the dancer throws your car |
- | What costs speed | Live FPS and frame/game/draw/GPU ms delta against baseline, optimization switches (ISM fast-path, O(1) pooled bounds, 60 Hz fight beat with gliding, parallel crowd, fast calm-view/audio, weapon soft ground shadows, map trick shape shadows, tower grouping/throttling/small-piece culling, HUD batching, UI font & text-size caching, off-screen culling for crowd/effects/props/nature, idle pool hiding, far tiny scenery & ground-cover shadows, minimap/edge-arrow caching, shadows, VRS, TSR/TAA, reflections, LOD distances, presets), plus cost-map isolation switches for surfers, towers, weapons, splashes, sparks, numbers, every HUD sign by itself, sounds, world, render passes, physics, offscreen/far/hidden work, and big groups — all live while playing |
+ | What costs speed | Live FPS and frame/game/draw/GPU ms delta against baseline, optimization switches (ISM fast-path, O(1) pooled bounds, 60 Hz fight beat with gliding, parallel crowd, fast calm-view/audio, weapon soft ground shadows, map trick shape shadows, crowd extra-shadow trimming, tuned VSM shadow density/4x2 SMRT/no coarse non-Nanite, 2-frame buffered occlusion queries, tower grouping/throttling/small-piece culling, HUD batching, UI font & text-size caching, static water-tank shell split, off-screen culling for crowd/effects/props/nature, idle pool hiding, far tiny scenery & ground-cover shadows, minimap/edge-arrow caching, shadows, VRS, TSR/TAA, reflections, LOD distances, presets), plus cost-map isolation switches for surfers, towers, weapons, splashes, sparks, numbers, every HUD sign by itself, sounds, world, render passes, physics, offscreen/far/hidden work, and big groups — all live while playing |
 -| Speed test | Run the five classic scenes, the 4 crowds (400–1,500 surfers), `merged_14` (45 towers + all 14 merged towers), the true endgame (650 surfers, 45 towers with merges, 6 super weapons, boss, Dustin), all 8 maps, or all 7 races; read average, worst 1%, longest frame and game/draw/GPU times on screen; stop early, change scene length, unlock the fixed camera. "Show where the time goes" lists the most expensive parts of a frame while you play, "Surfers and towers think" sets how often a second they do that (60, 120, 30 or in every picture, as before) while gliding in between, plus live toggles for tower grouping and far throttling |
 +| Speed test | Run the five classic scenes, the 4 crowds (400–1,500 surfers), `merged_14` (45 towers + all 14 merged towers), the true endgame (650 surfers, 45 towers with merges, 6 super weapons, boss, Dustin), all 8 maps, or all 7 races; read average, worst 1%, longest frame and game/draw/GPU times on screen; stop early, change scene length, unlock the fixed camera. "Show where the time goes" lists the most expensive parts of a frame while you play, "Surfers and towers think" sets how often a second they do that (60, 120, 30 or in every picture, as before) while gliding in between, "Surfers and towers take turns" (off at first) spreads that over the pictures so none has to carry it all, plus live toggles for tower grouping and far throttling |
- | Engine & picture | Live side-by-side switches for render resolution scale, TSR history resolution (100% vs 200%), TSR update and anti-aliasing quality, 32-bit vs 64-bit scene color, water reflection mode/quality/color size, ambient occlusion detail and quality, translucency light grid and blur, volumetric fog, anisotropic materials, software variable-rate shading, HZB & GPU instance occlusion culling, off-screen culling for crowd, splashes/puffs, weapon props, birds/wildlife, idle pool hiding, far tiny scenery & ground-cover shadows, minimap/edge-arrow caching, UI font & text-size caching, global puff cap & max effect spawn distance, texture streaming pool size, and garbage collection interval / between-wave cleanup |
+ | Engine & picture | Live side-by-side switches for render resolution scale, TSR history resolution (100% vs 200%), TSR update and anti-aliasing quality, 32-bit vs 64-bit scene color, water reflection mode/quality/color size, ambient occlusion detail and quality, translucency light grid and blur, volumetric fog, anisotropic materials, software variable-rate shading, HZB & GPU instance occlusion culling, buffered occlusion queries (1/2/3 frames), VSM sun shadow density & SMRT rays, off-screen culling for crowd, splashes/puffs, weapon props, birds/wildlife, idle pool hiding, far tiny scenery & ground-cover shadows, minimap/edge-arrow caching, UI font & text-size caching, static water-tank shell parts, global puff cap & max effect spawn distance, texture streaming pool size & scan cadence, and garbage collection interval / between-wave cleanup |
+ | Loading & memory | How this level loaded: how long it took, the longest picture since, what is still on its way for this round, and how much memory the game uses. Switches between loading only what the round can show, everything there is, or each thing when it first shows. Counts what lies in memory and writes the biggest to the log. See [loading.md](loading.md) |
  | Sound | How loud the engine, music and everything else is, and the pause between two lines of a driver |
- 

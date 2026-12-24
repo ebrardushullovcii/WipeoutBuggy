@@ -12,7 +12,7 @@ git -c core.autocrlf=false apply --3way --ignore-whitespace art/take-turns/take-
 
 ## What works
 
-- It compiles on Linux, on `perf-all` 9cf8e79, and the speed test with 700 surfers runs through.
+- It compiles on Linux, on `perf-all` 77ebd63, and the speed test with 700 surfers runs through.
 - Measured in the cloud without a graphics card, 700 surfers, at 144 pictures a second (`-benchmark -UseFixedTimeStep -FPS=144`): surfers walking and towers aiming take 0.62 ms in each picture. Without turns it's 0.42 ms on average, but that comes in lumps of about 1.0 ms in every second or third picture. So the slowest pictures should get about 0.4 ms faster, and the average 0.2 ms slower.
 - At 110 pictures a second it's 0.72 ms in each picture, against lumps of about 1.2 ms.
 
