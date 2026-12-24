@@ -573,6 +573,7 @@ void AArsenal::Wound(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow
 	if (bCrit) { Round->Fx()->Burst(At + FVector(0, 0, 130), 5, 0.7f, FLinearColor(1.f, 0.75f, 0.08f), FLinearColor(1.f, 0.95f, 0.6f), 3.f, 300.f); }
 	S.Kick = Blow.Kick; S.EndClip = Blow.End;
 	if (Blow.bFlat && D >= S.Health) Flatten(S, 1.f, true);
+	FWeaponShow::Hit(W.Name(), At);
 	Crowd->Hurt(S, D, { INDEX_NONE, W.Name() });
 	S.Kick = FVector::ZeroVector; S.EndClip = ESurferClip::Num;
 	if (bBowling && S.bDead && Blow.Kick.Size2D() > 350. && Bowls.Num() < 40) Bowls.Add({ At, Blow.Kick.GetSafeNormal2D(), D * 0.35f, Now() + 0.2 });
@@ -673,6 +674,12 @@ void AArsenal::Show(FName Piece, FName Clip, const FTransform& At, float Life, f
 	FDecor D;
 	D.Piece = Piece; D.Of = FWeaponShow::Of; D.Clip = Clip; D.At = At; D.Life = Life; D.Fade = Fade; D.Rate = Rate;
 	if (Decor.Num() < 120) Decor.Add(MoveTemp(D));
+}
+
+void AArsenal::MarkReach(const FVector2f& At, float FromZ, float Radius, const FLinearColor& Color)
+{
+	if (!FCalmView::bOn || !FCalmView::bGrows || FCalmView::Marks.Now() <= 0.f || Round->IsOver()) return;
+	Round->Fx()->Disc(FVector(At.X, At.Y, Floor(At, FromZ)), Radius, Color, FCalmView::Marks.Now());
 }
 
 void AArsenal::Shake(const FVector& From, float Power)
