@@ -247,8 +247,9 @@ static TWeaponAct<TEvolvingAct<FUfoAct, FJoyrideAct>> UfoWeapon(TEXT("UFO"), TEX
 
 static FTunePageMaker JoyrideLines(TEXT("Mini evolutions"), 46, [](FTunePage& P, UTunePanel&)
 {
-	FTricks::Line(P, TEXT("UFO, Joyride: aliens at once"), TEXT(""), TEXT("UFO"), FJoyrideAct::Most, 1, 1, 6, 0);
-	FTricks::Line(P, TEXT("UFO, Joyride: how fast they fly"), TEXT("m/s"), TEXT("UFO"), FJoyrideAct::Pace, 1, 5, 25, 0);
+	FTricks::Line(P, TEXT("UFO, Joyride: aliens at once"), TEXT(""), TEXT("UFO"), FJoyrideAct::Most, 1, 1, 9, 0);
+	FTricks::Line(P, TEXT("UFO, Joyride: how fast they fly"), TEXT("m/s"), TEXT("UFO"), FJoyrideAct::Pace, 1, 5, 35, 0);
 	FTricks::Line(P, TEXT("UFO, Joyride: tips the net out after"), TEXT("s"), TEXT("UFO"), FJoyrideAct::TipAfter, 0.2, 1.6, 4.4, 1);
 	FTricks::Line(P, TEXT("UFO, Joyride: surfers in a net"), TEXT(""), TEXT("UFO"), FJoyrideAct::Room, 1, 1, 6, 0);
+	FTricks::Line(P, TEXT("UFO, Joyride: how wide it hits where somebody lands"), TEXT("times"), TEXT("UFO"), FJoyrideAct::Splash, 0.1, 0.5, 3, 1);
 }, FTricks::Shown);

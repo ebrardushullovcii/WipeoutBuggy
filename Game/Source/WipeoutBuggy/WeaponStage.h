@@ -41,7 +41,7 @@ struct FWeaponStage
 	/** How much bigger those look that stayed small. 1 at level 1, and all of it from level 5 on. */
 	static float Big(FName Weapon, int32 Level)
 	{
-		static const TMap<FName, float> Most = { { "GhostCars", 1.6f }, { "RoofTower", 1.5f }, { "MeteorLanding", 1.4f } };
+		static const TMap<FName, float> Most = { { "GhostCars", 1.6f }, { "RoofTower", 1.5f }, { "MeteorLanding", 1.4f }, { "FlipFlopLauncher", 1.5f } };
 		const float* How = Most.Find(Weapon);
 		if (!How || !FCalmView::bOn || !FCalmView::bGrows) return 1.f;
 		return FMath::Lerp(1.f, *How, (FMath::Clamp(Level, 1, 5) - 1) / 4.f * Ends.Now());
