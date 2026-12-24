@@ -190,6 +190,7 @@ Blue lines differ from the default.
 | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
 | Merge numbers | Every number of these effects, such as how many sharks swim around the tank, or how far the dancer throws your car |
 | Speed test | Run any of the five fixed speed scenes (fullest wave on each map, 35 finished towers in one picture, 6 merged weapons in the thickest crowd) or all five in about two minutes, read average, worst 1%, longest frame and game/draw/GPU times on screen, stop early, change scene length, unlock the fixed camera. Four more scenes with 400, 700, 1,000 and 1,500 surfers and 45 towers. "Show where the time goes" lists the most expensive parts of a frame while you play |
+| What costs speed | Graphics and speed switches to try live while playing (shadows, VRS, TSR/TAA, water reflections, LOD distances, quality presets, and leaving out groups to measure their cost). `-SpeedTest=towers_35 -SpeedCompare=all` measures every one of them by itself and writes `Saved/SpeedTests/<tag>-<scene>-compare.json`. |
 | Sound | How loud the engine, music and everything else is, and the pause between two lines of a driver |
 
 New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.
