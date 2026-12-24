@@ -6,6 +6,8 @@
 #include "Endless.h"
 #include "EngineUtils.h"
 #include "HAL/CriticalSection.h"
+#include "Handbag.h"
+#include "PhonyAct.h"
 #include "KickerAct.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
@@ -110,6 +112,7 @@ void ATowerTest::Tick(float Dt)
 	else if (Part == TEXT("film")) Film(Dt);
 	else if (Part == TEXT("tank")) AtTank(Dt);
 	else if (Part == TEXT("smash")) Smash(Dt);
+	else if (Part == TEXT("throws")) Throws(Dt);
 	else if (Part == TEXT("merged")) Merged(Dt);
 	else { if (Part == TEXT("sites")) Sites(); NextPart(); }
 }
@@ -154,7 +157,7 @@ void ATowerTest::NextPart()
 		StartMerged();
 		return;
 	}
-	Type = Part == TEXT("tank") ? FName("WaterCannon") : Part == TEXT("smash") ? FName("Freezer") : Wanted;
+	Type = Part == TEXT("tank") ? FName("WaterCannon") : Part == TEXT("smash") ? FName("Freezer") : Part == TEXT("throws") ? FName("Decoy") : Wanted;
 	// A square where it fits, with room on both sides
 	Site = INDEX_NONE;
 	float Best = -1.f;
@@ -180,6 +183,7 @@ void ATowerTest::NextPart()
 		StartCase();
 	}
 	if (Part == TEXT("tiers")) { Mixes.Reset(); for (int32 i = 0; i <= 6; ++i) Mixes.Add({ i, 0 }); for (int32 i = 1; i <= 6; ++i) Mixes.Add({ 0, i }); Mixes.Append({ { 6, 2 }, { 2, 6 } }); }
+	if (Part == TEXT("throws")) { Mixes.Reset(); for (const FString& M : Split(TEXT("Mixes="), TEXT("00+40+62"))) Mixes.Add({ FCString::Atoi(*M.Left(1)), FCString::Atoi(*M.Mid(1)) }); }
 	if (Part == TEXT("film")) { Mixes.Reset(); for (const FString& M : Split(TEXT("Mixes="), TEXT("00+32+62"))) Mixes.Add({ FCString::Atoi(*M.Left(1)), FCString::Atoi(*M.Mid(1)) }); }
 }
 
@@ -321,6 +325,51 @@ void ATowerTest::Tiers(float Dt)
 	static const float When[] = { 1.6f, 3.4f, 4.6f };
 	Look(Step == 0 ? 28.f : Step == 1 ? -38.f : 152.f, 2700.f * Tall, 1250.f, 950.f * Tall);
 	if (Step < 3 && Clock > When[Step]) { Shot(FString::Printf(TEXT("%s_%d%d_%c"), *Type.ToString(), Mixes[At].X, Mixes[At].Y, TCHAR('a' + Step))); ++Step; }
+}
+
+void ATowerTest::Throws(float Dt)
+{
+	if (Player() && Player()->Screens()) Player()->Screens()->SetVisibility(EVisibility::Hidden);
+	const auto Name = [this](const TCHAR* What) { return FString::Printf(TEXT("%s_%d%d_%02d"), What, Mixes[At].X, Mixes[At].Y, Shots++); };
+	float Age = 0.f; FVector Where; int32 Id = 0;
+	const bool bLies = Tower && FHandbags::GroundBagOf(*Round, Tower, Age, Where, Id);
+	const auto Count = [this](const TCHAR* When)
+	{
+		int32 Lured = 0, There = 0, Close = 0, All = 0;
+		for (const FSurfer& S : Round->Crowd()->Surfers) { if (S.bDead) continue; ++All; Lured += S.Lure != 0; There += S.Lure && S.bLureThere; Close += FVector::Dist2D(S.Pos, Bag) < 600.; }
+		UE_LOG(LogTemp, Display, TEXT("THROWS %d%d %s: %d surfers, %d on their way or there, %d tugging, %d within 6 m"), Mixes[At].X, Mixes[At].Y, When, All, Lured, There, Close);
+	};
+	if (At < 0 || Step > 4)
+	{
+		if (++At >= Mixes.Num()) { if (Player()) Player()->Watch.Reset(); NextPart(); return; }
+		Put(Mixes[At].X, Mixes[At].Y); Clock = Next = 0.f; Step = Shots = 0;
+		if (Tower) Car->PlaceAt(Tower->GetActorLocation() - Tower->GetActorRightVector() * 6000. + FVector(0, 0, 200), Tower->GetActorRightVector());
+		return;
+	}
+	if (Step <= 1)
+	{
+		KeepCrowd(40); Look(62.f, 2000.f, 1300.f, 900.f);
+		if (Step == 0 && Clock > 2.5f) { const FString Why = FPhony::Ask(*Round, "Throw"); UE_LOG(LogTemp, Display, TEXT("THROWS %d%d ask: %s"), Mixes[At].X, Mixes[At].Y, *Why); Step = 1; Clock = Next = 0.f; }
+		if (Step == 1 && Clock >= Next) { Next = Clock + .1f; Shot(Name(TEXT("throw"))); }
+		if (Step == 1 && bLies) { Bag = Where; Count(TEXT("landed")); Step = 2; Clock = Next = 0.f; }
+		else if (Step == 1 && Clock > 9.f) { UE_LOG(LogTemp, Display, TEXT("THROWS %d%d: no bag landed"), Mixes[At].X, Mixes[At].Y); Step = 3; Clock = Next = 0.f; }
+		return;
+	}
+	if (Step == 2 || Step == 3)
+	{
+		// Close to the bag, from the side of the tower.
+		if (bLies) Bag = Where;
+		const FVector Out = (Tower->GetActorLocation() - Bag).GetSafeNormal2D(), Eye = Bag + (Out * .75 + FVector(-Out.Y, Out.X, 0) * .65) * 1500. + FVector(0, 0, 620);
+		if (Player()) Player()->Watch = FTransform((Bag + FVector(0, 0, 130) - Eye).Rotation(), Eye);
+		if (Clock >= Next) { Next = Clock + 1.f; Count(Step == 2 ? *FString::Printf(TEXT("after %.0f s"), Age) : TEXT("bag gone")); Shot(Name(Step == 2 ? TEXT("tug") : TEXT("gone"))); }
+		if (Step == 2 && !bLies) { Step = 3; Clock = Next = 0.f; }
+		if (Step == 3 && Clock > 4.f) { const FString Why = FPhony::Ask(*Round, "Topple"); UE_LOG(LogTemp, Display, TEXT("THROWS %d%d topple: %s"), Mixes[At].X, Mixes[At].Y, *Why); Step = 4; Clock = Next = 0.f; }
+		return;
+	}
+	// Seen along the road, so it shows which way he falls.
+	KeepCrowd(40); Look(82.f, 3000.f, 1200.f, 800.f);
+	if (Clock >= Next) { Next = Clock + .3f; Shot(Name(TEXT("topple"))); }
+	if (Clock > 3.6f) Step = 5;
 }
 
 void ATowerTest::Film(float Dt)
