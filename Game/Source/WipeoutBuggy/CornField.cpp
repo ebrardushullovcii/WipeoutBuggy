@@ -119,8 +119,8 @@ void FCornField::Show(const FVector& Eye)
 				if (bPlain) Colors.Append({ C.R, C.G, C.B, 0.f, 1.f });
 			}
 			if (!B.Mesh->GetInstanceCount()) B.Mesh->AddInstances(All, false, true, false);
-			else B.Mesh->BatchUpdateInstancesTransforms(0, All, true, true, true);
-			if (bPlain) B.Mesh->SetCustomData(0, B.Cells.Num() - 1, Colors, true);
+			else B.Mesh->BatchUpdateInstancesTransforms(0, All, true, FInstancePool::bRebuild, true);
+			if (bPlain) B.Mesh->SetCustomData(0, B.Cells.Num() - 1, Colors, FInstancePool::bRebuild);
 		}
 	}
 	for (FBlock& B : Blocks)

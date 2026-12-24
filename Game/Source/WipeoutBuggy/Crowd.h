@@ -392,7 +392,7 @@ public:
 		{
 			if (Surfers.IsValidIndex(Idx) && !Surfers[Idx].bDead && Surfers[Idx].Info->bBoss) return &Surfers[Idx];
 		}
-		return Surfers.FindByPredicate([](const FSurfer& S) { return S.Info->bBoss && !S.bDead; });
+		return nullptr;
 	}
 	const TArray<int32>& BossIndices() const { return Bosses; }
 
