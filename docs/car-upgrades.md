@@ -101,4 +101,11 @@ A new car would be too slow for the big jumps in both races. So a car that holds
 
 ## What was checked
 
-RESULTS
+With robots, on the game's own code but not in Unreal, and nobody has driven it yet.
+
+- **Coast on medium, all 15 waves:** 30 of 42 rounds won with a new car, before 39 of 42. Buggy, motorcycle and a motorcycle driver who hardly builds, 14 rounds each.
+- **Salt Rush:** an average player in a new buggy won 5 of 12 races, before 2 of 10. A good one won 10 of 12, before 6 of 10. So races stay about as winnable, because the rivals go by your car's speed. They take about 20 to 25% longer than with the old new car.
+- **Pipe Dream:** 10 of 12 won, before 5 of 12.
+- **Jumps:** without the push, everybody in a new buggy fell short at two of Salt Rush's three jumps. With it, the slowest new car, the lawnmower, made all of them in four races alone on the road. In full races there's still a miss now and then, mostly after a hit.
+- **Coast, Redwater and the dam:** all ten new cars drove around for 20 hours and got stuck no more often than before.
+- **F1 page:** every kind of line on it was tried in a round, and the car's numbers followed.
