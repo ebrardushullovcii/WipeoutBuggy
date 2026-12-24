@@ -16,6 +16,9 @@
 | The car's trick, crowd surfing for the buggy. A second press ends a wheelie | F | Press the right stick (R3) |
 | Flip, in the air | Hold W for forward, S for backward | Hold RT or LT |
 | Steer a little, in the air | A, D | Left stick |
+| Change the camera, in a round | C | D-pad down |
+| Watch the crowd for as long as you hold it, in a round | V | Press the left stick (L3) |
+| Turn the view, with the free look camera | Mouse | Right stick |
 | Back on track | R | D-pad up |
 | Start the next wave early | Enter | View |
 | Build and upgrade towers | B | Y |
@@ -136,6 +139,7 @@ Blue lines differ from the default.
 | Every strip | A button for each picture strip that plays it in front of the car, in any color |
 | Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs. Two lines are about flips that end on the nose: whether a flip only starts if it can be finished, and what boost does while a flip points down |
 | Camera | Two ready-made views, far and high or closer and lower, then distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |
+| Look around | In a round: which camera, behind the car, free look or watch the crowd. For free look when and how softly it swings back, how fast the mouse and the stick turn it, up and down flipped, whether the view holds still while the car turns. For the crowd how many it watches right now, how far away and how big a group has to be, how far, how fast and how softly the view turns, how much faster while the key is held, where the group sits in the picture, how much farther, higher and wider it gets, how much road stays in view, and when it changes to another group. See [driving-cameras.md](driving-cameras.md) |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
 | Go racing | Drive any race whose level is built, from any map |
 | Beside the road | Only on Pipe Dream: whether big rocks stop you, and rocks, grass and the layers on the cliffs on or off, to see what they cost |
