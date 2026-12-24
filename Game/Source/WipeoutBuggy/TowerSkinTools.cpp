@@ -17,6 +17,10 @@
 
 namespace
 {
+	/** What counts as simple: at most this many triangles, and at least this many cm across. And what counts as a label, such as the number on a sign. */
+	constexpr int32 SimpleTris = 60, LabelTris = 200;
+	constexpr float SimpleSize = 80.f, LabelSize = 30.f;
+
 	struct FSkinPaint { int32 Slot = 0; float Rough = .5f, Metal = 0, Glow = 0, Alpha = 1; bool bOrm = false, bFlat = false; FLinearColor Tint = FLinearColor::White; };
 
 	/** One version of one part, as it is drawn today, with one group of triangles per material. */
@@ -58,11 +62,90 @@ namespace
 		}
 	}
 
+	/** A mesh with only these triangles of another. */
+	FMeshDescription Only(FMeshDescription& From, const TArray<FTriangleID>& Which)
+	{
+		FMeshDescription Out;
+		FStaticMeshAttributes To(Out), Old(From);
+		To.Register();
+		TMap<FPolygonGroupID, FPolygonGroupID> Groups;
+		TMap<FVertexID, FVertexID> Points;
+		TMap<FVertexInstanceID, FVertexInstanceID> Corners;
+		for (const FTriangleID Tri : Which)
+		{
+			const FPolygonGroupID OldGroup = From.GetTrianglePolygonGroup(Tri);
+			FPolygonGroupID& Group = Groups.FindOrAdd(OldGroup, INDEX_NONE);
+			if (Group == INDEX_NONE) { Group = Out.CreatePolygonGroup(); To.GetPolygonGroupMaterialSlotNames()[Group] = Old.GetPolygonGroupMaterialSlotNames()[OldGroup]; }
+			FVertexInstanceID Three[3];
+			for (int32 Side = 0; Side < 3; ++Side)
+			{
+				const FVertexInstanceID Was = From.GetTriangleVertexInstance(Tri, Side);
+				FVertexInstanceID& New = Corners.FindOrAdd(Was, INDEX_NONE);
+				if (New == INDEX_NONE)
+				{
+					const FVertexID OldPoint = From.GetVertexInstanceVertex(Was);
+					FVertexID& Point = Points.FindOrAdd(OldPoint, INDEX_NONE);
+					if (Point == INDEX_NONE) { Point = Out.CreateVertex(); To.GetVertexPositions()[Point] = Old.GetVertexPositions()[OldPoint]; }
+					New = Out.CreateVertexInstance(Point);
+					To.GetVertexInstanceNormals()[New] = Old.GetVertexInstanceNormals()[Was];
+					To.GetVertexInstanceTangents()[New] = Old.GetVertexInstanceTangents()[Was];
+					To.GetVertexInstanceBinormalSigns()[New] = Old.GetVertexInstanceBinormalSigns()[Was];
+					To.GetVertexInstanceColors()[New] = Old.GetVertexInstanceColors()[Was];
+					To.GetVertexInstanceUVs().Set(New, 0, Old.GetVertexInstanceUVs().Get(Was, 0));
+				}
+				Three[Side] = New;
+			}
+			Out.CreateTriangle(Group, Three);
+		}
+		return Out;
+	}
+
+	/** Takes the big simple pieces out, such as a door, a sign or a table top, and answers with them. Thinning would bend them, and then what lies on top sinks in. Labels come out by Lift cm, because what's behind them does get bent. */
+	FMeshDescription TakeSimple(FMeshDescription& Mesh, float Lift)
+	{
+		TMap<FVertexID, FVertexID> Up;
+		const auto Root = [&Up](FVertexID V) { while (Up[V] != V) V = Up[V] = Up[Up[V]]; return V; };
+		for (const FVertexID V : Mesh.Vertices().GetElementIDs()) Up.Add(V, V);
+		for (const FTriangleID Tri : Mesh.Triangles().GetElementIDs())
+		{
+			const TArrayView<const FVertexID> Three = Mesh.GetTriangleVertices(Tri);
+			const FVertexID A = Root(Three[0]); Up[Root(Three[1])] = A; Up[Root(Three[2])] = A;
+		}
+		struct FPiece { int32 Num = 0; FBox3f Box = FBox3f(ForceInit); FVector3f Facing = FVector3f::ZeroVector; float Area = 0; };
+		TMap<FVertexID, FPiece> Pieces;
+		const TVertexAttributesConstRef<FVector3f> Where = FStaticMeshConstAttributes(Mesh).GetVertexPositions();
+		for (const FTriangleID Tri : Mesh.Triangles().GetElementIDs())
+		{
+			const TArrayView<const FVertexID> Three = Mesh.GetTriangleVertices(Tri);
+			FPiece& Piece = Pieces.FindOrAdd(Root(Three[0]));
+			++Piece.Num;
+			for (const FVertexID V : Three) Piece.Box += Where[V];
+			const FVector3f Facing = FVector3f::CrossProduct(Where[Three[2]] - Where[Three[0]], Where[Three[1]] - Where[Three[0]]);
+			Piece.Facing += Facing;
+			Piece.Area += Facing.Size();
+		}
+		TArray<FTriangleID> Bent, Plain;
+		TMap<FVertexID, FVector3f> Labels;
+		for (const FTriangleID Tri : Mesh.Triangles().GetElementIDs())
+		{
+			const FPiece& Piece = Pieces[Root(Mesh.GetTriangleVertices(Tri)[0])];
+			const float Size = Piece.Box.GetSize().Size();
+			// A sheet that faces one way. In a closed shape, the sides cancel each other out.
+			const bool bLabel = Piece.Num <= LabelTris && Size > LabelSize && Piece.Facing.Size() > Piece.Area * .85f;
+			if (bLabel) for (const FVertexID V : Mesh.GetTriangleVertices(Tri)) Labels.Add(V, Piece.Facing.GetSafeNormal());
+			(bLabel || (Piece.Num <= SimpleTris && Size > SimpleSize) ? Plain : Bent).Add(Tri);
+		}
+		for (const auto& Label : Labels) FStaticMeshAttributes(Mesh).GetVertexPositions()[Label.Key] += Label.Value * Lift;
+		FMeshDescription Simple = Only(Mesh, Plain);
+		Mesh = Only(Mesh, Bent);
+		return Simple;
+	}
+
 	void Thin(FMeshDescription& Mesh, float Keep)
 	{
 		// Small flat things such as signs and tables fall apart first, and there is little to win from them.
 		Keep = FMath::Max(Keep, 160.f / FMath::Max(Mesh.Triangles().Num(), 1));
-		if (Keep >= .99f) return;
+		if (Keep >= .99f || Mesh.Triangles().Num() == 0) return;
 		TArray<IMeshReductionModule*> Modules = IModularFeatures::Get().GetModularFeatureImplementations<IMeshReductionModule>(IMeshReductionModule::GetModularFeatureName());
 		IMeshReduction* Reducer = nullptr;
 		for (IMeshReductionModule* Module : Modules) if (!Reducer) Reducer = Module->GetStaticMeshReductionInterface();
@@ -183,7 +266,13 @@ TArray<int32> UTowerSkinTools::Join(UStaticMesh* Into, const FString& Json)
 			const int32 Own = FMath::Min(Lod, Mesh->GetNumLODs() - 1);
 			FMeshDescription Part;
 			ReadPart(Mesh, Own, Part);
-			Thin(Part, float(Cuts[Lod] / Cuts[Own]));
+			const float Keep = float(Cuts[Lod] / Cuts[Own]);
+			if (Keep < .99f)
+			{
+				FMeshDescription Simple = TakeSimple(Part, Lod * 4.f);
+				AddPart(*Whole, Slots, Simple, Obj->GetIntegerField(TEXT("index")), Paints);
+				Thin(Part, Keep);
+			}
 			AddPart(*Whole, Slots, Part, Obj->GetIntegerField(TEXT("index")), Paints);
 		}
 		int32 Section = 0;
