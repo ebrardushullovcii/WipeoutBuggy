@@ -23,6 +23,7 @@ class UProfile;
  * -MenuTest=slopes   towers on steep ground, their bases, and people who walk around them
  * -MenuTest=stars    a win, what its stars open, five waves of endless, and how that ends
  * -MenuTest=continue a saved round: leaving, going on, starting another one, losing it, and towers that are hard to bring back
+ * -MenuTest=nonstop  waves that come by themselves, the sign that counts down, and Dustin
  * -MenuTest=newcars  the garage and the driver page of every car, as if all were owned
  * -MenuTest=film -MenuVideo=file.mp4 -FFmpeg=...   films the way from the title to the first wave, and from a win back to the garage
  * -ProfileDir=folder is where it saves. Without it nothing is saved.   -MenuTag=name for the pictures

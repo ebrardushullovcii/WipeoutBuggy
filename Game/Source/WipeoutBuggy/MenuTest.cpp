@@ -32,6 +32,7 @@
 #include "RoundScreens.h"
 #include "RoundTest.h"
 #include "SignKit.h"
+#include "Surprises.h"
 #include "TowerActor.h"
 #include "UnrealClient.h"
 
@@ -232,6 +233,37 @@ void AMenuTest::Fill()
 			Stops.Add({ Car.ToString() + TEXT("_garage"), 1.4f, [this, Car] { for (const FDataRow& C : FGameData::Get().Table("cars").Rows) UProfile::Pretend.Add(FName(*C.Cells[0])); Me().SetPoints(5000); Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); }, Is(EMenu::Garage) });
 			Stops.Add({ Car.ToString() + TEXT("_ride"), 1.4f, [this, Car, At = &R - FGameData::Get().Table("cars").Rows.GetData()] { Menu->Pick.Car = Car; Menu->Open(EMenu::Ride); Then([this, At] { Point(*FString::Printf(TEXT("Car%d"), int32(At))); }); }, Is(EMenu::Ride) });
 		}
+		return;
+	}
+	if (Name == TEXT("nonstop"))
+	{
+		// Waves that come by themselves, the sign that counts down, and Dustin from landing to flying off.
+		const auto Dustin = [this]() -> FDustin* { ASurprises* S = ASurprises::Of(Round); return S ? &S->Dustin : nullptr; };
+		const auto Straight = [this](float Throttle) { Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput(); Round->Car()->AutoInput.Throttle = Throttle; };
+		const auto Counts = [this] { return FNonstop::Runs(*Round) && Round->CanStartWave() && Round->Nonstop.Left() > 0.f; };
+		const auto Fights = [this] { return Round->GetPhase() == ERoundPhase::Fighting; };
+		Stops = {
+			{ TEXT("towers"), 1.6f, [this] { FNonstop::bByHand = false; Menu->Open(EMenu::Towers); }, Is(EMenu::Towers) },
+			{ TEXT("start"), 3.f, [this] { Menu->StartRound(); }, Counts },
+			{ TEXT("build"), 2.f, [this] { Round->bEndlessHealth = true; Press(EKeys::B); Then([this] { ChestTime = Round->Nonstop.Left(); }); }, [this] { return Round->IsBuilding(); } } };
+		for (int32 i = 1; i <= 7; ++i) Stops.Add({ FString::Printf(TEXT("pick_%d"), i), .8f, Keys({ EKeys::Right, EKeys::Right }), [this] { return Round->IsBuilding(); } });
+		Stops.Append({
+			// Building stops the countdown.
+			{ TEXT("clock_stood"), .3f, [this] { Then([this] { Round->SetBuilding(false); }); }, [this] { return !Round->IsBuilding() && FMath::Abs(Round->Nonstop.Left() - ChestTime) < 1.f; }, false },
+			{ TEXT("last_seconds"), 25.f, nullptr, [this] { return Round->Nonstop.Left() < 2.8f; }, true, true },
+			{ TEXT("wave_1"), 5.f, nullptr, Fights, true, true },
+			{ TEXT("wave_1_later"), 2.5f, nullptr, Fights },
+			{ TEXT("dustin_falls"), .35f, [this, Dustin] { FDustin::Scatter(*Round, 100); if (FDustin* D = Dustin()) D->PutAhead(*Round); }, [Dustin] { return Dustin() && Dustin()->IsWaiting(); } },
+			{ TEXT("dustin_lands"), .7f, nullptr, [Dustin] { return Dustin() && Dustin()->IsWaiting(); } },
+			{ TEXT("dustin_waits"), 2.f, nullptr, [Dustin] { return Dustin() && Dustin()->IsWaiting(); } },
+			{ TEXT("dustin_touched"), 8.f, [Straight] { Straight(.6f); }, [Dustin] { return Dustin() && Dustin()->IsSucking(); }, true, true },
+			{ TEXT("dustin_sucks"), 1.f, [Straight] { Straight(.25f); }, [Dustin] { return Dustin() && Dustin()->IsSucking(); } },
+			{ TEXT("dustin_sucks_later"), 1.2f, nullptr, [Dustin] { return Dustin() && Dustin()->IsSucking(); } } });
+		for (int32 i = 1; i <= 5; ++i) Stops.Add({ FString::Printf(TEXT("dustin_leaves_%d"), i), .6f, nullptr, nullptr });
+		Stops.Append({
+			{ TEXT("wave_done"), 6.f, [this, Straight] { Straight(0.f); Round->SkipQueue(); Then([this] { Round->Crowd()->Clear(); }); }, Counts, true, true },
+			{ TEXT("sign_next"), 2.2f, nullptr, Counts },
+			{ TEXT("wave_2"), 8.f, nullptr, [this, Fights] { return Fights() && Round->Wave() == 2; }, true, true } });
 		return;
 	}
 	if (Name == TEXT("finale"))

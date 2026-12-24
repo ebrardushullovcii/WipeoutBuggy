@@ -622,8 +622,9 @@ void ACrowd::DrawMoves(FPropArt& Art)
 			float Lift = 0.f;
 			for (int32 i = 0; i < 16; ++i)
 			{
-				const float Angle = i * PI / 4.f, Out = i < 8 ? 0.4f : 0.75f;
-				const FVector2f By = FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Out * FMath::Min(Side, Long);
+				const float Angle = i * PI / 4.f, Out = i < 8 ? 0.45f : 0.85f;
+				const FVector Turned = FPropArt::Facing(S.Yaw).RotateVector(FVector(FMath::Cos(Angle) * Side, FMath::Sin(Angle) * Long, 0.f) * Out);
+				const FVector2f By(Turned.X, Turned.Y);
 				Lift = FMath::Max(Lift, Ground(S.Flat() + By, FloorZ + 200.f) - (FloorZ + (By.X * Zx + By.Y * Zy) / (2.f * Sample)));
 			}
 			Lift = FMath::Min(Lift, 60.f) + 10.f;
