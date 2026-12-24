@@ -19,5 +19,6 @@ struct FOnePaint
 	static void Refresh(UWorld* World);
 
 private:
-	static inline bool bIsOn[Count] = {};
+	// The buggy and the tank are on. The plants wait until the flowers far away stay (seen on the coast), the ground until somebody has seen it in motion.
+	static inline bool bIsOn[Count] = { true, false, true, false };
 };

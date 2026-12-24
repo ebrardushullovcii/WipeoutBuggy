@@ -1,4 +1,5 @@
 #include "MapActors.h"
+#include "OnePaint.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
@@ -245,6 +246,7 @@ void AArtInstances::ApplySceneryCull(UWorld* World)
 {
 	if (!World) return;
 	for (TActorIterator<AArtInstances> It(World); It; ++It) It->ApplyCull();
+	FOnePaint::Refresh(World); // the Nanite plants see farther
 }
 
 void AArtInstances::AddBatch(UStaticMesh* Mesh, const TArray<FTransform>& Where, FName Collision, float CullDistance, bool bShadow)

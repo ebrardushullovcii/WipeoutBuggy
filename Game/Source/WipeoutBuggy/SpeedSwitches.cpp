@@ -32,6 +32,7 @@
 #include "LooseThings.h"
 #include "MapActors.h"
 #include "MapTrick.h"
+#include "OnePaint.h"
 #include "Materials/Material.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -1546,6 +1547,19 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 				if (Field->GetStaticMesh() != TargetMesh) Field->SetStaticMesh(TargetMesh);
 			}
 		}, false, true);
+
+	// ================================================================ 9c. ONE PAINT INSTEAD OF MANY
+	const auto AddPaint = [&AddOwn, &AddOpt](FName Key, const TCHAR* Title, FOnePaint::EWhat What)
+	{
+		const auto Put = [What](float Val) { FOnePaint::Set(What, Val > 0.5f); };
+		// The first choice is how the game comes.
+		if (FOnePaint::IsOn(What)) AddOpt(Key, Title, { { TEXT("One paint"), 1.f }, { TEXT("As before"), 0.f } }, Put);
+		else AddOwn(Key, TEXT("One paint"), Title, { { TEXT("As before"), 0.f }, { TEXT("One paint"), 1.f } }, Put, true);
+	};
+	AddPaint("OneCar", TEXT("OPT: Buggy with one paint instead of 29, lighter far away"), FOnePaint::Car);
+	AddPaint("OnePlants", TEXT("Plants on every map: Nanite, no drawing orders"), FOnePaint::Plants);
+	AddPaint("OneTank", TEXT("OPT: Water tank with Nanite, no drawing orders"), FOnePaint::Tank);
+	AddPaint("OneGround", TEXT("Coast ground, rocks, houses: lighter paint"), FOnePaint::Ground);
 
 	// ================================================================ 10. BIG GROUPS TOGETHER
 	AddOff("GroupSurfers", TEXT("Groups"), TEXT("GROUP: all surfers (think+walk+draw+anim+shadow)"), [](bool bOff)
