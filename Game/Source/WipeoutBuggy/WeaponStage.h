@@ -26,8 +26,8 @@ struct FWeaponStage
 	/** The size below which a weapon doesn't go at this level. 0 for those that are big enough by nature. */
 	static float Clear(FName Weapon, int32 Level)
 	{
-		// Bubbles are small even at level 5, so they shrink less.
-		static const TMap<FName, float> Small = { { "CrabCrew", 1.f }, { "GhostCars", 1.f }, { "UFO", 1.f }, { "BoomerangSurfboard", 1.f }, { "CoconutMortar", 1.f }, { "BeachBall", 1.f }, { "PersonalWave", 1.f }, { "SeagullSwarm", 0.8f }, { "BubbleBlower", 1.3f } };
+		// Bubbles, flip-flops and popcorn are small even at level 5, so they shrink less.
+		static const TMap<FName, float> Small = { { "CrabCrew", 1.f }, { "GhostCars", 1.f }, { "UFO", 1.f }, { "BoomerangSurfboard", 1.f }, { "CoconutMortar", 1.f }, { "BeachBall", 1.f }, { "PersonalWave", 1.f }, { "SeagullSwarm", 0.8f }, { "BubbleBlower", 1.3f }, { "FlipFlopLauncher", 1.3f }, { "PopcornCannon", 1.3f } };
 		const float* How = Small.Find(Weapon);
 		if (!How || !FCalmView::bOn || !FCalmView::bGrows || Smallest.Now() <= 0.f) return 0.f;
 		return FMath::Lerp(FMath::Min(Smallest.Now() * *How, 1.f), 1.f, (FMath::Clamp(Level, 1, 5) - 1) / 4.f);
