@@ -122,7 +122,7 @@ const FSurfer* AItemThrower::PickPrey(const FThrown& B) const
 	for (const FSurfer& S : Round->Crowd()->Surfers)
 	{
 		// Car hunters and flyers are somebody else's business.
-		if (S.bDead || S.Info->bHuntsCar || S.Info->bFlies || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held || S.Id == B.Shunned) continue;
+		if (S.bDead || S.bUnder || S.Info->bHuntsCar || S.Info->bFlies || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held || S.Id == B.Shunned) continue;
 		if (const double* When = B.Butted.Find(S.Id); When && Now - *When < 3.0) continue;
 		// Protects the tank, but doesn't run across the whole map for one step.
 		if (const float Far = S.Left + .5f * FVector2f::Distance(S.Flat(), Flat(B.At)) / 100.f; Far < Least) { Least = Far; Best = &S; }
@@ -134,7 +134,7 @@ void AItemThrower::GoatRuns(FThrown& B, float Dt)
 {
 	B.Clock += Dt; B.Life += Dt;
 	const bool bOver = Round->GetPhase() != ERoundPhase::Fighting || B.Uses >= FMath::RoundToInt(GoatButts) || B.Life > GoatSeconds;
-	const auto Find = [this, &B]() -> FSurfer* { FSurfer* S = Round->Crowd()->Find(B.Prey); return S && S->Mood != ESurferMood::Fly && S->Mood != ESurferMood::Held ? S : nullptr; };
+	const auto Find = [this, &B]() -> FSurfer* { FSurfer* S = Round->Crowd()->Find(B.Prey); return S && !S->bUnder && S->Mood != ESurferMood::Fly && S->Mood != ESurferMood::Held ? S : nullptr; };
 	const auto RunAt = [&](const FVector2f& To, float Stop)
 	{
 		B.Yaw = FMath::FixedTurn(B.Yaw, YawOf(To), 900.f * Dt);
