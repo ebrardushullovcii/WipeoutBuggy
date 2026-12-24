@@ -1,0 +1,209 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "InstancePool.h"
+#include "MapForces.h"
+#include "MapTables.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "MapTrick.generated.h"
+
+class ABuggyPawn;
+class ACrowd;
+class FWalkGrid;
+class AMapTricks;
+class ARoundGame;
+class FTunePage;
+class UStaticMesh;
+class UStaticMeshComponent;
+class UTunePanel;
+struct FSurfer;
+
+/** Plain shapes of the engine, in cm around their middle. They stand in until a map's own pieces are there. */
+enum class EToyShape : uint8 { Cube, Cylinder, Cone, Sphere, Num };
+
+/** A line on the minimap, in the game's own axes and in cm. */
+struct FMapLine
+{
+	TArray<FVector2f> Points;
+	FLinearColor Color;
+	float Width = 3.f;
+};
+
+/**
+ * What only one map has: the ship leans, the corn lies flat, belts run, the moon pulls less, snow comes down.
+ * The guide is docs/map-tricks.md. Every map has at most one trick, and only while a round is on. The rest of the game asks the functions at the top.
+ * On a map without a trick they all give back what they got, so nothing changes there.
+ */
+class FMapTrick
+{
+public:
+	virtual ~FMapTrick() = default;
+
+	// ---- what the rest of the game asks. Always safe to call.
+	/** The trick of the map that is open, or null. */
+	static FMapTrick* Get() { return Live; }
+	/** Share of the usual gravity for surfers who fly. */
+	static float Falls() { return Live ? Live->SurferGravity : 1.f; }
+	/** How many times their usual pace somebody walks. */
+	static float PaceFor(const FSurfer& S) { return Live ? Live->Pace(S) : 1.f; }
+	/** Which way somebody off the roads walks, given the way they had in mind. */
+	static FVector2f WayFor(FSurfer& S, const FVector2f& Wants) { return Live ? Live->Way(S, Wants) : Wants; }
+	/** After somebody's own step. */
+	static void AfterMove(FSurfer& S, float Dt) { if (Live) Live->Moved(S, Dt); }
+	/** Only looks: so many cm above where they are. */
+	static float LiftFor(const FSurfer& S, double Clock) { return Live ? Live->Lift(S, Clock) : 0.f; }
+	/** Loose things that lie on the ground: XP and chests. Moves them along the ground and returns how much higher or lower they lie now, in cm. */
+	static float Carry(FVector& At, const FWalkGrid& Grid, float Dt);
+	/** Metres the camera goes farther back on a long flight. */
+	static float BackFor() { return Live ? Live->Back() : 0.f; }
+	/** Degrees the picture leans for a camera that looks this way. */
+	static float RollFor(const FVector& Look) { return Live ? Live->Roll(Look) : 0.f; }
+
+	// ---- what a map fills in
+	/** Once, when the level opens. The round and its crowd are there. */
+	virtual void Begin() {}
+	/** At the start of every round. */
+	virtual void NewRound() {}
+	/** A wave begins, or the round was picked up in it. */
+	virtual void NewWave(int32 Wave) {}
+	/** Once a frame while the round runs, with the seconds on its clock. */
+	virtual void Step(float Dt) {}
+	/** Once a frame, also in a pause. */
+	virtual void Draw() {}
+	/** The big event of the map. Soon: everybody can see it coming. Past: it was here before this round was picked up. */
+	virtual void EventSoon() {}
+	virtual void EventBegins() {}
+	virtual void EventStep(float Dt) {}
+	virtual void EventEnds() {}
+	virtual void EventPast() {}
+
+	virtual float Pace(const FSurfer& S) { return 1.f; }
+	virtual FVector2f Way(FSurfer& S, const FVector2f& Wants) { return Wants; }
+	virtual void Moved(FSurfer& S, float Dt) {}
+	virtual float Lift(const FSurfer& S, double Clock) { return 0.f; }
+	/** How far something loose that lies here slides in this step, in cm. */
+	virtual FVector2f Slide(const FVector2f& At, float Dt) { return FVector2f::ZeroVector; }
+	virtual float Roll(const FVector& Look) { return 0.f; }
+	virtual float Back() const { return 0.f; }
+	/** What the minimap shows below everybody else. */
+	virtual void Lines(TArray<FMapLine>& Out) {}
+
+	/** What the car feels. Handed over once a frame. */
+	FMapForces Car;
+	float SurferGravity = 1.f;
+
+protected:
+	friend class AMapTricks;
+	ARoundGame& Round() const;
+	ACrowd& Crowd() const;
+	/** The player's car, or null. */
+	ABuggyPawn* Buggy() const;
+	/** The ground's height at a place on the walking grid, in cm. */
+	float High(const FVector2f& At) const;
+	FVector OnGround(const FVector2f& At, float Up = 0.f) const { return FVector(At.X, At.Y, High(At) + Up); }
+	/** How steep the ground is there: how much it rises per cm along X and Y. */
+	FVector2f Slope(const FVector2f& At) const;
+	/** Free ground, not under a tower or at the tank. */
+	bool IsFree(const FVector2f& At, float FromTank = 3000.f) const;
+	/** Something loose slides on: pulled sideways (cm/s2) and downhill, held back by rubbing (a share of its weight) and by the air (a share per second). It bounces off whatever nobody can walk on. */
+	void SlideOn(FVector2f& At, FVector2f& Vel, const FVector2f& Pull, float Rub, float Air, float Dt) const;
+	/** Moves somebody along the ground, unless there's something in the way. */
+	bool Shove(FSurfer& S, const FVector2f& By) const;
+	/** Somebody on foot who can be pushed around: no boss, not in the air, not held. */
+	bool IsLight(const FSurfer& S) const;
+	/** Chests from a big event, on the ground around a place. */
+	void Chests(const FVector2f& At, int32 Count, float Ring, bool bGold = false);
+	void Put(EToyShape Shape, const FVector& Middle, const FVector& Size, const FLinearColor& Color, const FQuat& Turn = FQuat::Identity, float Glow = 0.f);
+	/** Something invisible that stops only cars, and that they can drive on. Size in cm. It moves with SetWorldLocationAndRotation. */
+	UStaticMeshComponent* Wall(EToyShape Shape, const FVector& Size);
+	/** The same in the shape of a mesh, in its own size. What stops cars are the mesh's own collision settings. */
+	UStaticMeshComponent* Wall(UStaticMesh* Mesh);
+	/** Puts a wall somewhere, or away. Moving walls shove the car. */
+	static void Place(UStaticMeshComponent* Solid, const FTransform& At, bool bThere);
+	/** Seconds on the round's clock. */
+	double Now() const;
+	bool IsEventOn() const;
+	/** 0 when the big event begins, 1 when its time is up. */
+	float EventShare() const;
+	float EventSeconds() const;
+
+	AMapTricks* Home = nullptr;
+	FRandomStream Dice;
+
+private:
+	static inline FMapTrick* Live = nullptr;
+};
+
+/** Registers a map's trick: static FMapTrickMaker Maker(TEXT("Moon"), [] { return MakeUnique<FMoonTrick>(); }); */
+struct FMapTrickMaker
+{
+	FMapTrickMaker(const TCHAR* InMap, TFunction<TUniquePtr<FMapTrick>()> InMake) : Map(InMap), Make(MoveTemp(InMake)) { All().Add(this); }
+	static TArray<FMapTrickMaker*>& All() { static TArray<FMapTrickMaker*> List; return List; }
+	const TCHAR* Map;
+	TFunction<TUniquePtr<FMapTrick>()> Make;
+};
+
+/** Runs the trick of the map that is open, and its big event. Only there on maps that have one. */
+UCLASS()
+class AMapTricks : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AMapTricks();
+	virtual void Tick(float Dt) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	/** Null on maps without a trick. */
+	static AMapTricks* Get(const UWorld* World);
+	static bool IsOn(const UWorld* World, const TCHAR* Map);
+
+	/** From the F1 menu. */
+	void StartEvent() { Clock.StartNow(); }
+	FString EventText() const;
+	/** The first and the last lines of every map's page: start the event now, and in which wave it comes by itself. */
+	static void EventLines(FTunePage& P, UTunePanel& Panel, const TCHAR* Map);
+	static void WaveLines(FTunePage& P, const TCHAR* Map);
+	/** Runs What with the map's trick, if that is the one that is open. For lines that do something. */
+	template <class T> static TFunction<void()> Do(UTunePanel* Panel, TFunction<void(T&)> What);
+	static FMapTrick* On(UTunePanel* Panel);
+
+	/** Keeps a component alive that a trick made itself. */
+	void Keep(UInstancedStaticMeshComponent* Mesh) { Meshes.Add(Mesh); }
+
+	UPROPERTY() TObjectPtr<ARoundGame> Round;
+	FMapEventClock Clock;
+	const FMapEventPlan* Plan = nullptr;
+
+private:
+	friend class FMapTrick;
+	friend class UMapTrickStarter;
+	void Open(FName Map);
+	void Run(float Dt);
+	void HandOver();
+
+	TUniquePtr<FMapTrick> Trick;
+	FName MapName;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Walls;
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
+	FInstancePool Shapes[(int32)EToyShape::Num];
+	int32 Serial = -1, SeenWave = -1;
+	double Seen = -1.;
+	bool bBegun = false, bFought = false, bByHand = false;
+};
+
+template <class T> TFunction<void()> AMapTricks::Do(UTunePanel* Panel, TFunction<void(T&)> What)
+{
+	return [Panel, What] { if (FMapTrick* Is = On(Panel)) What(static_cast<T&>(*Is)); };
+}
+
+/** Puts AMapTricks into every level whose map has a trick. */
+UCLASS()
+class UMapTrickStarter : public UWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual void OnWorldBeginPlay(UWorld& World) override;
+	virtual bool DoesSupportWorldType(const EWorldType::Type Type) const override { return Type == EWorldType::Game || Type == EWorldType::PIE; }
+};

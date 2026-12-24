@@ -1,6 +1,6 @@
 Name,Value,Unit,What
-RunawayFirstWave,6,wave,Runaway chest: the first wave in which a chest can be one
-RunawayWaves,4,waves,Runaway chest: it comes in one of so many waves from then on. Waves with a boss or moving water are skipped
+RunawayFirstWave,11,wave,Runaway chest: the first wave in which a chest can be one
+RunawayWaves,8,waves,Runaway chest: it comes in one of so many waves from then on. Waves with a boss or moving water are skipped
 RunawayNoticeMetres,18,metres,Runaway chest: how close the car comes before it notices
 RunawayLeadSeconds,1.6,seconds,Runaway chest: a fast car is noticed this long before it would get there
 RunawaySpeed,12,m/s,Runaway chest: how fast it runs
@@ -14,8 +14,8 @@ RunawayXp,30,XP,Runaway chest: what it leaves behind when it got away
 HatSlipSeconds,0.7,seconds,Tank hats: from the pipe down over the eye
 HatFallSeconds,1,seconds,Tank hats: from the tank to the ground when it bursts
 HatBounceRest,0.5,seconds,Tank hats: a hit bounces the hat again only after this long
-SmallFirstWave,5,wave,Small surprises: the first of the map's two comes in this wave. With a boss or rising water it waits for the next one
-SmallSecondWave,13,wave,Small surprises: and the other one in this wave
+SmallFirstWave,9,wave,Small surprises: the first of the map's two comes in this wave. With a boss or rising water it waits for the next one
+SmallSecondWave,25,wave,Small surprises: and the other one in this wave
 SmallStartSeconds,15,seconds,Small surprises: so long into the wave
 LunchSeconds,8,seconds,Lunch Break: how long everybody sits and eats
 GullXp,60,XP,Gull Heist: how much XP they carry off at most. A third of it has to lie around before they come
@@ -43,9 +43,9 @@ BurpFlySeconds,3.2,seconds,Plughole burps: how long each thing flies
 BurpWarnSeconds,2,seconds,Plughole burps: how long before it lands its shadow shows
 BurpMetres,4,metres,Plughole burps: whoever is this close to where it lands gets hit
 BurpDamage,0.5,share,Plughole burps: damage as a share of what a basic surfer has
-DustinFirstWave,3,wave,Dustin the vacuum: he never comes before this wave
-DustinRest,3,waves,Dustin: after a visit so many waves are always without him
-DustinChance,0.4,share,Dustin: how likely he comes in every wave after that. About 2 or 3 visits in 15 waves
+DustinFirstWave,5,wave,Dustin the vacuum: he never comes before this wave
+DustinRest,6,waves,Dustin: after a visit so many waves are always without him
+DustinChance,0.25,share,Dustin: how likely he comes in every wave after that. About 2 or 3 visits in 30 waves
 DustinStaySeconds,60,seconds,Dustin: how long he waits for the car. The time between two waves does not count
 DustinSuckSeconds,3,seconds,Dustin: how long the stars keep coming in
 DustinFadedShare,0.1,share,Dustin: so much of the XP that faded since his last visit comes back. Everything that still lies there counts in full

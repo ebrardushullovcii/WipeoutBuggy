@@ -12,6 +12,7 @@
 #include "Finds.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "MapTrick.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -24,6 +25,7 @@
 #include "Misc/ScopeExit.h"
 #include "WeaponAlienAbduction.h"
 #include "WeaponMapShow.h"
+#include "WeaponShow.h"
 #include "WeaponStormGrid.h"
 
 namespace
@@ -563,7 +565,7 @@ void ACrowd::Advance(float Dt)
 		S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
 		if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
 		Move(S, Dt);
-		if (!S.bDead) MeasureLeft(S);
+		if (!S.bDead) { FMapTrick::AfterMove(S, Dt); MeasureLeft(S); }
 	}
 	MoveWaves(Dt);
 	Special.After(Dt);
@@ -572,7 +574,7 @@ void ACrowd::Advance(float Dt)
 	{
 		FSurfer& S = Surfers[i];
 		if (!S.bDead || Now < S.GoneAt) continue;
-		Round->FoamPuff(S.Pos, 1.f);
+		{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls); Round->FoamPuff(S.Pos, 1.f); }
 		IdIndex.Remove(S.Id);
 		Surfers.RemoveAtSwap(i, EAllowShrinking::No);
 		if (i < Surfers.Num()) IdIndex.Add(Surfers[i].Id, i);
@@ -582,12 +584,13 @@ void ACrowd::Advance(float Dt)
 
 void ACrowd::MoveFlying(FSurfer& S, float Dt)
 {
-	S.Vel.Z -= 1500.f * Dt; // a bit heavier than real life, so nobody hangs in the way
+	S.Vel.Z -= 1500.f * FMapTrick::Falls() * Dt; // a bit heavier than real life, so nobody hangs in the way
 	S.Pos += S.Vel * Dt;
 	S.Spin += S.SpinSpeed * Dt;
 	const float Floor = Ground(S.Flat(), S.Pos.Z);
 	if (S.Pos.Z > Floor || S.Vel.Z > 0) return;
 	S.Pos.Z = Floor;
+	const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls);
 	if (S.bDead)
 	{
 		// Bounce once or twice, then skid.
@@ -619,7 +622,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 	{
 		// Whoever was in the air comes down first. Kites may hang around and cheer up there.
 		const float Floor = InAir(S) ? S.Pos.Z : Ground(S.Flat(), S.Pos.Z);
-		S.Vel.Z = S.Pos.Z > Floor + 1.f ? S.Vel.Z - 1500.f * Dt : 0.f;
+		S.Vel.Z = S.Pos.Z > Floor + 1.f ? S.Vel.Z - 1500.f * FMapTrick::Falls() * Dt : 0.f;
 		S.Pos.Z = FMath::Max(S.Pos.Z + S.Vel.Z * Dt, Floor);
 		S.Spin *= FMath::Exp(-9.f * Dt);
 		Play(S, ESurferClip::Cheer);
@@ -684,7 +687,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 
 	const bool bLow = S.Info->bFlies && !InAir(S);
 	if (S.Info->bFlies) S.Lift = FMath::FInterpTo(S.Lift, bLow ? 0.f : Special.FliesAt(S, FlyHeight(S)) + 35.f * FMath::Sin(Now * 1.3 + S.Look * 20.f), Dt, bLow ? 7.f : 1.8f);
-	const float Usual = S.Info->Speed * 100.f * SpeedScale * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f) * (bLow ? 0.6f : 1.f) * (S.Info->bBoss ? S.Boss.Haste : Special.Pace(S));
+	const float Usual = S.Info->Speed * 100.f * SpeedScale * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f) * (bLow ? 0.6f : 1.f) * (S.Info->bBoss ? S.Boss.Haste : Special.Pace(S)) * FMapTrick::PaceFor(S);
 	const float Pace = S.Info->bHuntsCar && Car ? FMath::Min(Usual, FMath::Max(Car->CouldDrive() * GoosePace, 300.f)) : Usual;
 	const auto Face = [&](const FVector2f& D, float Rate)
 	{
@@ -971,7 +974,7 @@ void ACrowd::Swing(FSurfer& S, float Dt, bool bAtCar)
 	{
 		if (S.bSwingAtCar) Round->SwingAtCar(S);
 		else if (S.Mood == ESurferMood::HitTank) Round->HurtTank(S.Info->TankDamage * Force(S), S.Pos, S.Info->Name.ToString());
-		else if (S.Mood == ESurferMood::HitTower) Round->HurtTower(S.Tower, S.Info->TowerDamage * Force(S));
+		else if (S.Mood == ESurferMood::HitTower) Round->SwingAtTower(S.Tower, S.Info->TowerDamage * Force(S));
 		else if (S.Mood == ESurferMood::Gather) if (const FAttraction* A = Attraction(S.Lure); A && A->Poke) { const TFunction<void(FSurfer&)> Hit = A->Poke; Hit(S); if (S.bDead) return; }
 	}
 	const float Length = C.bReal ? FMath::Clamp((C.Count - 1) / C.Fps, 0.5f, S.Info->AttackSeconds) : 0.7f;
@@ -1005,6 +1008,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	if (S.Props & SmallCrowd::HardHat) Damage *= FSmallSurprises::HatShare;
 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
 	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
+	if (!From.IsCar() && From.Item.IsNone()) Damage *= ARoundGame::TowerPower;
 	Damage *= FStripped::Times(S.Id, Now) * (From.IsCar() ? 1.f : FPluggedIn::ShareOf(From.Tower)); // Alien abduction and Storm grid
 	Damage = Special.Takes(S, Newer.Takes(S, Damage, From), From);
 	Damage = Fresh.Takes(S, Damage, From);
@@ -1378,7 +1382,7 @@ void ACrowd::Draw(float Dt)
 		FVector At = S.Pos;
 		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, ADamFinale::FloodZ); // on their boards while the lake is back
 		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, (double)(S.Info->bHuntsCar ? AMovingWater::GooseZ : AMovingWater::SwimZ)); // geese swim on top
-		At.Z += FCrowdHop::Lift(S, Now); // on the moon, and when the bass drops
+		At.Z += FCrowdHop::Lift(S, Now) + FMapTrick::LiftFor(S, Now); // on the moon, and when the bass drops
 		if (S.Tilt != 0.f) Turn = Turn * FQuat(S.Clip == ESurferClip::Baled ? FVector::ForwardVector : FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
 		// These clips turn around the middle of the body, the others stand on the ground.
 		if (((S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted) || S.Clip == ESurferClip::Shaken || S.Clip == ESurferClip::Flying) && C.bReal) At.Z += 85.f * S.Size;

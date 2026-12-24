@@ -103,7 +103,7 @@ void ARoundTest::StartRound()
 {
 	Now = Plan[Index];
 	FNonstop::bRobots = false;
-	Style = Now == TEXT("car") ? FStyle{ 5, 0.35f, 0.35f, 1.f, 7.f, 1.f } : Now == TEXT("tower") ? FStyle{ 15, 1.f, 1.2f, 0.25f, 10.f, 0.22f } : FStyle{ 9, 0.6f, 0.8f, 0.7f, 7.f };
+	Style = Now == TEXT("car") ? FStyle{ 12, 0.8f, 0.35f, 1.f, 7.f, 1.f } : Now == TEXT("tower") ? FStyle{ 35, 2.5f, 1.2f, 0.25f, 10.f, 0.22f } : FStyle{ 30, 2.f, 0.8f, 0.7f, 7.f };
 	for (int32 i = 0; i < 4; ++i) { MainPath[i] = Dice.RandRange(0, 1); Like[i] = 0.5f + Dice.FRand(); }
 	FRandomStream More(Dice.GetCurrentSeed() ^ 77); // so rounds with only the first four go on as they always did
 	for (int32 i = 4; i < 15; ++i) { MainPath[i] = More.RandRange(0, 1); Like[i] = 0.5f + More.FRand(); }
@@ -226,7 +226,7 @@ void ARoundTest::Tick(float Dt)
 	}
 	if (bPlaysOn) WatchMoments();
 	if (Round->IsOver() && PhotosDone()) { EndRound(Round->GetPhase() == ERoundPhase::Won ? TEXT("won") : Round->LostByCar() ? TEXT("car wrecked") : TEXT("tank burst")); return; }
-	if (Clock > 3000.f) { EndRound(TEXT("took too long")); return; }
+	if (Clock > 200.f * FMath::Max(Round->WaveCount(), 15)) { EndRound(TEXT("took too long")); return; }
 
 	const bool bPlays = Now != TEXT("idle"), bShops = bPlays && Now != TEXT("film") && PhotosDone();
 	if (Round->GetPhase() == ERoundPhase::Ready)
@@ -392,7 +392,8 @@ bool ARoundTest::Wants(int32& Site, FName& Type, ATowerActor*& Tower, int32& Pat
 {
 	Site = INDEX_NONE; Tower = nullptr;
 	const TArray<TObjectPtr<ATowerActor>>& All = Round->AllTowers();
-	const float Goal2 = FMath::Min((float)Style.Towers, 1.f + (Round->Wave() + 1) * Style.PerWave);
+	const float Pace = FMath::Min(1.f, 15.f / FMath::Max(Round->WaveCount(), 1)); // the plans are made for 15 waves, so with more of them each one counts less
+	const float Goal2 = FMath::Min((float)Style.Towers, 1.f + (Round->Wave() + 1) * Style.PerWave * Pace);
 	bool bBare = false;
 	for (int32 r = 0; r < FMath::Min(Round->RoadsOpen(), Round->Map().Roads.Num()); ++r) bBare |= !All.ContainsByPredicate([r](const ATowerActor* T) { return T->Site->Near[r].X < 25.f; });
 	if (All.Num() < Style.Towers && (All.Num() < Goal2 || bBare))
@@ -981,6 +982,7 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	if (!Brought.IsEmpty()) R->SetStringField(TEXT("from"), FPaths::GetCleanFilename(Brought));
 	R->SetStringField(TEXT("map"), Round->MapName().ToString());
 	R->SetStringField(TEXT("difficulty"), Round->DifficultyInfo().DisplayName);
+	R->SetNumberField(TEXT("car_stage"), Round->Stage()); R->SetNumberField(TEXT("car_max"), Round->CarMax());
 	R->SetStringField(TEXT("result"), Why);
 	R->SetNumberField(TEXT("wave"), Round->Wave());
 	R->SetNumberField(TEXT("seconds"), R1(N.RoundSeconds));

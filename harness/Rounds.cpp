@@ -72,7 +72,7 @@ namespace
 		/** What a player who plans wants by the end: this many towers finished and the others half, and this many weapons with their mini evolution. 0 weapons: no plan at all, the robot decides. */
 		int32 PlanFull = 0, PlanWeapons = 0, PlanSite = INDEX_NONE, PlanTowers = 0; float PlanPerWave = 0, NextBuy = 0; FName PlanType; std::map<int32, std::array<int32, 6>> Stood;
 		/** How that player goes about it. The words are in docs/harness.md, "Who plays". */
-		FString Place = TEXT("robot"), Next = TEXT("even"), Order = TEXT("half"), Cards = TEXT("plan"), HoldAt, HoldNear; TArray<FName> Wants; /** Kinds that don't fit anywhere right now. */ TSet<FName> NoRoom; /** Where they walked, in squares of 6 m, for whoever plans with it. */ TMap<FIntPoint, float> SeenAt; int32 SeenSum = 0;
+		FString Place = TEXT("robot"), Next = TEXT("even"), Order = TEXT("half"), Cards = TEXT("plan"), HoldAt, HoldNear; /** Where each kind goes: start, middle, end, or behind the ones that have another place. */ TMap<FName, FString> Spots; /** At most so many of a kind. */ TMap<FName, int32> AtMost; /** Before this wave: only three towers, and all XP into finishing one of them. */ int32 Lean = 0; /** The second tower of the round, for example the one that invests. */ FName Second; TArray<FName> Wants; /** Kinds that don't fit anywhere right now. */ TSet<FName> NoRoom; /** Where they walked, in squares of 6 m, for whoever plans with it. */ TMap<FIntPoint, float> SeenAt; int32 SeenSum = 0;
 		/** Who beat how many, by wave and road. Towers by their number from 0, -1 for the car's weapons, -2 for ramming, -3 for things thrown. */
 		std::map<std::pair<int32, int32>, std::map<int32, int32>> Beat; TMap<FName, int32> CarBeat;
 
@@ -190,6 +190,9 @@ namespace
 			const auto KindOf = [](FName N) { static const FName First[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; for (int32 i = 0; i < 4; ++i) if (First[i] == N) return i; return FMath::Clamp(FGameData::Get().TowerOrder.Find(N), 0, 14); };
 			PlanFull = int32(Num(P, TEXT("full"), PlanFull)); PlanWeapons = int32(Num(P, TEXT("weapons"), PlanWeapons)); PlanTowers = T.Style.Towers; PlanPerWave = T.Style.PerWave;
 			for (const auto& X : { std::make_pair(TEXT("place"), &Place), std::make_pair(TEXT("next"), &Next), std::make_pair(TEXT("order"), &Order), std::make_pair(TEXT("cards"), &Cards), std::make_pair(TEXT("hold_at"), &HoldAt), std::make_pair(TEXT("hold_near"), &HoldNear) }) if (P->HasField(X.first)) *X.second = Text(P, X.first);
+			Lean = int32(Num(P, TEXT("lean"), Lean)); if (P->HasField(TEXT("second"))) Second = FName(*Text(P, TEXT("second")));
+			if (const FJson L = Part(P, TEXT("at_most"))) { AtMost.Reset(); for (const auto& X : L->Values) AtMost.Add(FName(*FString(X.Key)), int32(X.Value->AsNumber())); }
+			if (const FJson L = Part(P, TEXT("spots"))) { Spots.Reset(); for (const auto& X : L->Values) Spots.Add(FName(*FString(X.Key)), X.Value->AsString()); }
 			if (P->HasField(TEXT("wants"))) { Wants.Reset(); for (const auto& X : Parts(P, TEXT("wants"))) Wants.Add(FName(*X->AsString())); }
 			if (const FJson L = Part(P, TEXT("likes"))) for (const auto& X : L->Values) { const FName N(*FString(X.Key)); if (FGameData::Get().Tower(N)) T.Like[KindOf(N)] = float(X.Value->AsNumber()); else T.Taste.Add(N, float(X.Value->AsNumber())); }
 			if (const FJson L = Part(P, TEXT("paths"))) for (const auto& X : L->Values) T.MainPath[KindOf(FName(*FString(X.Key)))] = X.Value->AsString() == TEXT("b");
@@ -208,10 +211,20 @@ namespace
 		}
 		/** Towers that stop or slow a crowd instead of beating it. */
 		static bool Holds(FName Kind) { static const TSet<FName> Is = { "Freezer", "Whirlpool", "Decoy", "LifeguardPost", "Signpost" }; return Is.Contains(Kind); }
+		/** Whoever gets here on a road has just come past a tower with a place of its own, for example one that slows. As long as there is none, everything counts. */
+		bool Behind(const FTowerSite& S, int32 Open)
+		{
+			bool bAny = false; for (const ATowerActor* X : Game->AllTowers())
+			{
+				const FString* Spot = Spots.Find(X->Info->Name); if (Spot && *Spot == TEXT("behind")) continue; bAny = true;
+				for (int32 r = 0; r < Open; ++r) { const FVector2f A = X->Site->Near[r], B = S.Near[r]; if (A.X < 25.f && B.X < 25.f && B.Y - A.Y >= 5.f && B.Y - A.Y <= 50.f) return true; }
+			}
+			return !bAny;
+		}
 		/** The square this player takes for such a tower. random: any. robot: where it covers the most road, a bit better close to the tank. smart: where most of the coming enemies pass and the least stands so far. */
 		int32 Square(FName Kind)
 		{
-			ARoundTest& T = *Player; const FRoadMap& M = Game->Map(); const bool bSmart = Place == TEXT("smart"), bHolds = Holds(Kind); const FString At = bHolds ? HoldAt : FString(), Near = bHolds ? HoldNear : FString();
+			ARoundTest& T = *Player; const FRoadMap& M = Game->Map(); const bool bSmart = Place == TEXT("smart"), bHolds = Holds(Kind); const FString* Spot = Spots.Find(Kind); const FString At = Spot ? *Spot : bHolds ? HoldAt : FString(), Near = bHolds ? HoldNear : FString();
 			TArray<int32> Free; for (int32 i = 0; i < Game->Roads.OwnSites; ++i) if (!Game->TowerAt(i) && Game->Fits(i, Kind)) Free.Add(i); if (Free.IsEmpty()) return INDEX_NONE;
 			if (Place == TEXT("random")) return Free[T.Dice.RandRange(0, Free.Num() - 1)];
 			if (!bSmart && At.IsEmpty() && Near.IsEmpty()) return T.PickSite(Kind);
@@ -240,6 +253,7 @@ namespace
 				}
 				if (!Cells.empty()) { V = 0.f; for (const auto& C : Cells) if (FVector2D::Distance(FVector2D(C.first.X, C.first.Y), FVector2D(S.Where.X, S.Where.Y)) < Range * 100) V += C.second; } const float P = Whole > 0 ? Along / Whole : 0.5f; V += 1e-4f;
 				if (At == TEXT("start")) V *= P < 0.4f ? 1.f : 0.05f * (1.2f - P); else if (At == TEXT("end")) V *= P > 0.65f ? 1.f : 0.05f * (0.2f + P); else if (At == TEXT("middle")) V *= P >= 0.4f && P <= 0.65f ? 1.f : 0.05f;
+				if (At == TEXT("behind") && !Behind(S, Open)) V *= 0.05f;
 				int32 Mates = 0, Same = 0; for (const ATowerActor* X : Game->AllTowers()) if (FVector2D::Distance(FVector2D(X->Site->Where.X, X->Site->Where.Y), FVector2D(S.Where.X, S.Where.Y)) < 2500.) (Holds(X->Info->Name) == bHolds ? Same : Mates)++;
 				if (Near == TEXT("close")) V *= Mates ? 1.f : 0.1f; else if (Near == TEXT("apart")) V *= Mates ? 0.1f : 1.f; else if (bSmart) V *= Mates ? 1.25f : 1.f;
 				V *= bSmart ? 0.95f + 0.1f * T.Dice.FRand() : 0.85f + 0.3f * T.Dice.FRand(); if (V > Top) { Top = V; Best = i; }
@@ -253,10 +267,12 @@ namespace
 			const auto No = [](FName N) { static const FName First[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; for (int32 i = 0; i < 4; ++i) if (First[i] == N) return i; return FMath::Clamp(FGameData::Get().TowerOrder.Find(N), 0, 14); };
 			int32 Many[15] = {}; float Earned[15] = {}, Whole = 0; for (const ATowerActor* X : Game->AllTowers()) { ++Many[No(X->Info->Name)]; Earned[No(X->Info->Name)] += X->Earned; Whole += X->Earned; }
 			float Fly = 0, All = 0; if (Next == TEXT("fits")) for (int32 w = Game->Wave(); w < FMath::Min(Game->Wave() + 3, Game->Waves.Num()); ++w) for (const FWaveGroup& G : Game->Waves[w].Groups) { const FEnemyInfo& E = FGameData::Get().Enemy(G.Enemy); All += G.Count * E.Health; Fly += E.bFlies ? G.Count * E.Health : 0; }
+			if (!Second.IsNone() && Game->AllTowers().Num() && !NoRoom.Contains(Second) && !Game->AllTowers().ContainsByPredicate([&](const ATowerActor* X) { return X->Info->Name == Second; })) return Second;
 			FName Best; float Top = -1; const int32 N = FMath::Max(Game->AllTowers().Num(), 1);
 			for (const FName K : Kinds)
 			{
-				const int32 i = No(K); float V = T.Like[i] / (1 + Many[i]); if (Game->AllTowers().IsEmpty() && (K == "GiantFan" || Holds(K) || K == "MaxVolume" || K == "Bank")) V *= 0.2f;
+				const int32 i = No(K); if (const int32* Most = AtMost.Find(K); Most && Many[i] >= *Most) continue;
+				float V = T.Like[i] / (1 + Many[i]); if (Game->AllTowers().IsEmpty() && (K == "GiantFan" || Holds(K) || K == "MaxVolume" || K == "Bank")) V *= 0.2f;
 				if (Next == TEXT("fits")) { if (Many[i] && Whole > 0) V *= FMath::Clamp(Earned[i] / Many[i] / (Whole / N), 0.4f, 2.5f); if (All > 0 && Fly / All > 0.08f && !Many[i] && (K == "GiantFan" || K == "LightningTower")) V *= 3.f; }
 				if (V > Top) { Top = V; Best = K; }
 			}
@@ -272,7 +288,9 @@ namespace
 				NextBuy = T.Clock + 14.f - 6.f * T.Skill; if (Game->Phase == ERoundPhase::Ready) NoRoom.Reset();
 				for (int32 k = 0; k < 60; ++k)
 				{
-					const TArray<TObjectPtr<ATowerActor>>& All = Game->AllTowers(); const int32 Goal = FMath::Min(PlanTowers, int32(1 + (Game->Wave() + 1) * PlanPerWave)); int32 Path = 0, Cost = 0; ATowerActor* Up = nullptr;
+					const TArray<TObjectPtr<ATowerActor>>& All = Game->AllTowers();
+					// Every plan is made for 15 waves. With more of them, each one counts less.
+					const float Waves = (Game->Wave() + 1) * FMath::Min(1.f, 15.f / FMath::Max(Game->WaveCount(), 1)); const bool bLean = Waves < Lean; const int32 Goal = FMath::Min(PlanTowers, bLean ? 3 : int32(1 + Waves * PlanPerWave)); int32 Path = 0, Cost = 0; ATowerActor* Up = nullptr;
 					const bool bRandom = Order == TEXT("random"); if (All.Num() < Goal && (!bRandom || All.IsEmpty() || T.Dice.FRand() < 0.5f))
 					{
 						if (PlanSite == INDEX_NONE || Game->TowerAt(PlanSite)) { PlanType = Kind(); PlanSite = PlanType.IsNone() ? INDEX_NONE : Square(PlanType); if (PlanSite == INDEX_NONE && !PlanType.IsNone()) { NoRoom.Add(PlanType); continue; } }
@@ -285,7 +303,7 @@ namespace
 						int32 P = T.NextPath(*X, false); if (bRandom) { const int32 Any = T.Dice.RandRange(0, 1); P = X->CanUpgrade(Any) ? Any : X->CanUpgrade(1 - Any) ? 1 - Any : INDEX_NONE; } if (P == INDEX_NONE) continue;
 						const float Price = X->Price(P), Good = (0.8f + X->Earned / 800.f) * (1.f + 0.5f * X->Tier[P]) / FMath::Sqrt(Price);
 						// half: everybody halfway first, then the best ones on. one: one tower to the end, then the next. good: what the robot of the game thinks is worth the most.
-						const float V = bRandom ? T.Dice.FRand() + (FClam::Purse(*Game) >= Price) : Order == TEXT("one") ? 100.f * Levels(*X) + X->Earned / 100.f + 1.f : Order == TEXT("good") ? Good : Good * (Levels(*X) < 4 ? 2.f : 1.f);
+						const float V = bRandom ? T.Dice.FRand() + (FClam::Purse(*Game) >= Price) : bLean || Order == TEXT("one") ? 100.f * Levels(*X) + X->Earned / 100.f + 1.f : Order == TEXT("good") ? Good : Good * (Levels(*X) < 4 ? 2.f : 1.f);
 						if (V > Top) { Top = V; Up = X; Path = P; Cost = X->Price(P); }
 					}
 					if (!Up || FClam::Purse(*Game) < Cost || !Game->PayUpgrade(*Up, Path)) break;

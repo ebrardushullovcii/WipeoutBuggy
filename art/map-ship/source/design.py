@@ -94,5 +94,13 @@ lips = [(-92, -96, 90), (-160, 3, 0), (-242, 24, 15), (163, 0, 0)]      # the fo
 resets = [(12, -38, 90), (0, 40, 270), (-40, 0, 0), (40, 0, 180), (-198, 128, -90), (187, -128, 90), (-190, -130, 90), (185, 128, -90), (-160, 100, 0), (-60, 90, -60),
           (60, 74, -120), (130, 100, 180), (150, -96, 180), (70, -88, 150), (-170, -56, 60), (-120, -16, 0), (-280, 0, 0), (-280, 40, -40), (-280, -40, 40), (-214, 60, -20),
           (-214, -60, 20), (206, 0, 180), (270, 0, 180), (208, 66, -130), (208, -66, 130), (-20, 140, -90), (100, 142, -90), (-20, -142, 90), (100, -144, 90), (-110, 140, -90)]
+# ---- The rail round the deck: a low bumper, 1.1 m high. Its inner side throws a car back, its outer side is a ramp, so whoever is in the net can drive back over it.
+# It's open where something throws you overboard on purpose: at the gangways, lifeboats, sun decks and the way in and out of the races
+RAIL = 1.1; RAIL_AT = (-2.6, -2.35, -1.75, 1.3); RAIL_END = 4.      # height; metres from the edge: foot, top inside, top outside, end of the ramp; how long its ends slope
+def gaps(line=None):
+    """Where the rail is open: x, y on the edge of the deck and half the width of the gap."""
+    L = outline() if line is None else line
+    def edge(x, y): q = L[np.argmin(np.hypot(L[:, 0] - x, L[:, 1] - y))]; return round(float(q[0]), 1), round(float(q[1]), 1)
+    return [(*edge(x, s * half_width(x)), GANG_W / 2 + 2) for x, s in gangways] + [(*edge(*q[:2]), 7.) for q in boats] + [(*edge(*q[:2]), 9.) for q in sundecks] + [(*edge(STERN, 0), 11.), (*edge(BOW, 0), 11.)]
 # ---- The Ice Cube of wave 10, 12 m wide. It lies in a trough of the bow deck, which leads it from side to side
 ICE = (208, 0, 12, .14)                                                # x, y, width, how much it rubs: enough to stay on board at 12 degrees

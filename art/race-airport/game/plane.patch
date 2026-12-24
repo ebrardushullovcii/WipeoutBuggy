@@ -1,0 +1,195 @@
+diff --git a/Game/Source/WipeoutBuggy/RaceBrain.cpp b/Game/Source/WipeoutBuggy/RaceBrain.cpp
+index 26da0dc9..a6a20b61 100644
+--- a/Game/Source/WipeoutBuggy/RaceBrain.cpp
++++ b/Game/Source/WipeoutBuggy/RaceBrain.cpp
+@@ -3,6 +3,7 @@
+ #include "Components/PrimitiveComponent.h"
+ #include "RaceBelts.h"
+ #include "RaceDirector.h"
++#include "RacePlane.h"
+ #include "RaceRival.h"
+ 
+ AActor* FRacer::Actor() const { return bPlayer ? static_cast<AActor*>(Car) : static_cast<AActor*>(Rival); }
+@@ -58,8 +59,10 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
+ 	In.Throttle = 1.f;
+ 
+ 	// ---- After the finish: roll out and stop before the tank
+-	if (Me.bFinished)
++	const ARacePlane* Plane = ARacePlane::Of(Race.GetWorld());
++	if (Me.bFinished || (Me.bPlayer && Race.IsMissed()))
+ 	{
++		if (Plane && Plane->Carries(Me)) return Plane->Settle(Me); // or on the way to their seat
+ 		const float Off = FMath::FindDeltaAngleDegrees(Me.Actor()->GetActorRotation().Yaw, (T.At(P.S + 12.f, Me.Id * 1.6f - 6.f) - Me.Pos).Rotation().Yaw);
+ 		In.Steer = FMath::Clamp(Off / 20.f, -0.6f, 0.6f);
+ 		const float Left = T.Length + 20.f - P.S;
+@@ -195,6 +198,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
+ 	if (ToLip < 34.f) Want = FMath::Clamp(Want, -Edge * 0.6f, Edge * 0.6f);
+ 	if (bToCut || bOnCut) Want = FMath::Clamp(Want, -3.6f, 3.6f);
+ 	Want = FMath::Clamp(Want, -Edge - (B.Slip == FRaceBrain::ESlip::Wide ? 3.f : 0.f), Edge + (B.Slip == FRaceBrain::ESlip::Wide ? 3.f : 0.f));
++	if (Plane) Want = Plane->LaneFor(Me, Want);
+ 	B.Lane = FMath::FInterpConstantTo(B.Lane, Want, Dt, bCharge ? 9.f : 5.5f);
+ 
+ 	// ---- Steering
+diff --git a/Game/Source/WipeoutBuggy/RaceDirector.cpp b/Game/Source/WipeoutBuggy/RaceDirector.cpp
+index 6b4ebb7c..bddc4c77 100644
+--- a/Game/Source/WipeoutBuggy/RaceDirector.cpp
++++ b/Game/Source/WipeoutBuggy/RaceDirector.cpp
+@@ -22,6 +22,7 @@
+ #include "Profile.h"
+ #include "PuffField.h"
+ #include "RaceController.h"
++#include "RacePlane.h"
+ #include "RaceRival.h"
+ #include "RaceSound.h"
+ #include "SafeFile.h"
+@@ -220,7 +221,7 @@ void ARaceDirector::Restart()
+ 	Clock = -R("CountSeconds") - 0.7f;
+ 	Score = StyleHits = GaragePoints = 0;
+ 	ScoreAge = CallAge = PlaceAge = HurtAge = UsedAge = 99.f;
+-	bNewBest = bTried = false;
++	bNewBest = bTried = bMissed = false;
+ 	Final.Reset();
+ 	if (Sound) Sound->Rewind();
+ 	Wipe = WrongWay = DoneAge = 0.f;
+@@ -389,7 +390,7 @@ void ARaceDirector::Drive(float Dt)
+ 
+ 	for (FRacer& X : Racers)
+ 	{
+-		if (X.bPlayer && !bBot && !X.bFinished) continue;
++		if (X.bPlayer && !bBot && !X.bFinished && !bMissed) continue;
+ 		FBuggyInput In;
+ 		if (Phase != ERacePhase::Count && X.Fall <= 0.f && X.Down <= 0.f)
+ 		{
+@@ -461,7 +462,7 @@ void ARaceDirector::Watch(float Dt)
+ 			const bool bBack = X.Vel.Size2D() > 400.f && (X.Vel.GetSafeNormal2D() | P.Dir) < -0.4f;
+ 			WrongWay = bBack ? WrongWay + Dt : 0.f;
+ 		}
+-		if (P.S >= Track->Length && (Phase == ERacePhase::Race || !X.bPlayer)) Finish(X);
++		if (P.S >= LineFor(X) && (Phase == ERacePhase::Race || !X.bPlayer)) Finish(X);
+ 	}
+ 	const bool bAway = PlayerId >= 0 && Racers[PlayerId].Fall > 0.f;
+ 	Wipe = FMath::FInterpConstantTo(Wipe, bAway ? 1.f : 0.f, Dt, bAway ? 1.f / FMath::Max(Water2 * 0.7f, 0.1f) : 3.5f);
+@@ -521,11 +522,17 @@ void ARaceDirector::PutBack(FRacer& X, float Speed)
+ 	Splash(At + FVector(0, 0, 40), 0.7f, HasSea() ? Foam : Dust, 16);
+ }
+ 
++float ARaceDirector::LineFor(const FRacer& X) const
++{
++	const ARacePlane* Plane = ARacePlane::Of(GetWorld());
++	return Plane ? Plane->LineFor(*this, X, Track->Length) : Track->Length;
++}
++
+ void ARaceDirector::Finish(FRacer& X)
+ {
+ 	X.bFinished = true;
+ 	// Two in the same frame: whoever is further past the line was there first.
+-	X.Time = Clock - FMath::Clamp((X.Spot.S - Track->Length) / FMath::Max((float)X.Vel.Size() * 0.01f, 1.f), 0.f, 0.05f);
++	X.Time = Clock - FMath::Clamp((X.Spot.S - LineFor(X)) / FMath::Max((float)X.Vel.Size() * 0.01f, 1.f), 0.f, 0.05f);
+ 	if (FirstFinish < 0.f) FirstFinish = Clock;
+ 	if (X.Rival) X.Rival->SetGhost(true); // finished racers never block the line
+ 	if (X.bPlayer) EndRace();
+@@ -547,19 +554,24 @@ void ARaceDirector::EndRace()
+ 	const auto Line = [&](const FString& Text, int32 Points) { ResultLines.Add({ Text, Points }); Total += Points; };
+ 	const auto Clock2 = [](float T) { return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); };
+ 	if (bTried) { ResultLines.Add({ TEXT("Started midway, so it doesn't count"), 0, TEXT("-") }); return; }
+-	if (!Me.bFinished) return;
+-	bNewBest = BestTime <= 0.f || Me.Time < BestTime;
+-	ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
+-	if (bNewBest) { BestTime = Me.Time; if (!IsTest()) Remember(); }
++	if (!Me.bFinished && !bMissed) return;
++	if (bMissed) ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") });
++	else
++	{
++		bNewBest = BestTime <= 0.f || Me.Time < BestTime;
++		ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
++		if (bNewBest) { BestTime = Me.Time; if (!IsTest()) Remember(); }
++	}
++	const bool bWon = Place == 1 && !bMissed;
+ 	// Paid into the garage, and the first win opens the next map.
+ 	UProfile* Mine = IsTest() ? nullptr : UProfile::Get(this);
+-	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, Course().OpensMap, Place == 1, StyleHits) : FPay();
++	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, Course().OpensMap, bWon, StyleHits) : FPay();
+ 	if (Paid.bFirstWin)
+ 	{
+ 		ResultLines.Add({ FGameData::Get().Table("maps").Get(Course().OpensMap).Text("DisplayName"), 0, TEXT("Unlocked!") });
+ 		Line(TEXT("First win here"), Pay("RaceFirstWin"));
+ 	}
+-	if (Place == 1) Line(TEXT("Winning and finishing"), Pay("RaceWin") + Pay("RaceFinish")); else Line(TEXT("Finishing at all"), Pay("RaceFinish"));
++	if (bWon) Line(TEXT("Winning and finishing"), Pay("RaceWin") + Pay("RaceFinish")); else Line(TEXT("Finishing at all"), Pay("RaceFinish"));
+ 	Line(FString::Printf(TEXT("Style hits: %d of %d"), FMath::Min(StyleHits, FMath::RoundToInt(Pay("RaceMostStyleHits"))), FMath::RoundToInt(Pay("RaceMostStyleHits"))), Score);
+ 	GaragePoints = Total;
+ }
+diff --git a/Game/Source/WipeoutBuggy/RaceDirector.h b/Game/Source/WipeoutBuggy/RaceDirector.h
+index fa20aa4e..0ecd4822 100644
+--- a/Game/Source/WipeoutBuggy/RaceDirector.h
++++ b/Game/Source/WipeoutBuggy/RaceDirector.h
+@@ -5,6 +5,9 @@
+ #include "RaceBrain.h"
+ #include "RaceDirector.generated.h"
+ 
++/** The finish can move, and a race can end without you: art/race-airport/game/plane.patch. */
++#define WB_RACE_PLANE 1
++
+ class UInstancedStaticMeshComponent;
+ class UPuffField;
+ class URaceSound;
+@@ -67,6 +70,15 @@ public:
+ 	void StartFrom(float S);
+ 	void GiveItem(ERaceItem Item);
+ 	void WipeOutPlayer();
++	/** Goes up with every start, so others notice a new one. */
++	int32 GetRuns() const { return Runs; }
++	/** Big words on the left of the screen, with a smaller line below. */
++	void Shout(const FString& Words, const FString& Sub) { Call = Words; CallSub = Sub; CallAge = 0.f; }
++	/** The finish left without the player: they get their place and the pay for taking part, but no time. */
++	void EndMissed() { if (Phase == ERacePhase::Race) { bMissed = true; EndRace(); } }
++	bool IsMissed() const { return bMissed; }
++	/** The station where this racer has finished. The end of the course, unless Flight 10 rolls. */
++	float LineFor(const FRacer& X) const;
+ 	/** From the F1 menu, all as shares of normal. */
+ 	static inline float RivalSpeed = 1.f, RivalFight = 1.f, RivalMistakes = 1.f, CatchUp = 1.f, BoxWait = 1.f;
+ 	static inline int32 RivalCount = 7;
+@@ -201,7 +213,7 @@ private:
+ 	FName Driver = "NanaNitro";
+ 	int32 PlayerId = -1, Score = 0, StyleHits = 0, GaragePoints = 0, Runs = 0;
+ 	float PlaceAge = 99.f, HurtAge = 99.f, UsedAge = 99.f, BestTime = 0.f;
+-	bool bNewBest = false, bTried = false;
++	bool bNewBest = false, bTried = false, bMissed = false;
+ 	TArray<int32> Final;
+ 	FString Call, CallSub;
+ 	bool bBot = false, bBenched = false, bFlying = false;
+diff --git a/Game/Source/WipeoutBuggy/RaceScreens.cpp b/Game/Source/WipeoutBuggy/RaceScreens.cpp
+index 562101e5..754a06f3 100644
+--- a/Game/Source/WipeoutBuggy/RaceScreens.cpp
++++ b/Game/Source/WipeoutBuggy/RaceScreens.cpp
+@@ -149,7 +149,7 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
+ 		P.Group(C - FVector2f(8, 8), { 16, 16 }, 1.f, 45.f).Fill({ 0, 0 }, { 16, 16 }, Red);
+ 		P.Layer += 1;
+ 	}
+-	const FVector2f F = OnMap(T.Length);
++	const FVector2f F = OnMap(FMath::Min(Race->LineFor(*Me), T.Length));
+ 	P.Fill(F + FVector2f(-3, -44), { 7, 48 }, Ink);
+ 	P.Outlined(F + FVector2f(0, -44), { 33, 24 }, Cream, 0, 3);
+ 	for (int32 y = 0; y < 3; ++y) for (int32 x = 0; x < 3; ++x) if ((x + y) % 2 == 0) P.Fill(F + FVector2f(x * 11, -44 + y * 8), { 11, 8 }, Ink);
+@@ -159,7 +159,7 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
+ 	P.Group(C - FVector2f(9, 49), { 18, 18 }, 1.f, 45.f).Outlined({ 0, 0 }, { 18, 18 }, Mustard, 2, 4);
+ 	P.Layer += 2;
+ 	Head(P, *Me, C, 24, Ink, 4);
+-	const float Left = FMath::Max(T.Length - Me->Spot.S, 0.f);
++	const float Left = FMath::Max(FMath::Min(Race->LineFor(*Me), T.Length) - Me->Spot.S, 0.f);
+ 	P.Text(Left < 140.f ? FString::Printf(TEXT("%d m!"), FMath::CeilToInt(Left)) : FString::Printf(TEXT("%.1f km to go"), Left / 1000.f), { 26, 186 }, EFont::Black, 32, Left < 140.f ? Mustard : Cream);
+ 	P0.Layer = P.Layer;
+ }
+@@ -352,10 +352,10 @@ void SRaceScreens::Result(const FPainter& P) const
+ 	const FPainter S = P.Group(Base + FVector2f(0, Y), { 860, 850 }, 1, An, { .5f, -.25f });
+ 	S.Rope(130, 0); S.Rope(712, 0);
+ 	// As tall as what's on it: a first win has more to say than an eighth place.
+-	const FString Words = bWon ? Race->Course().Won : Race->Course().Lost;
++	const FString Words = Race->IsMissed() ? FString(TEXT("The plane left without you. Catch it next time.")) : bWon ? Race->Course().Won : Race->Course().Lost;
+ 	const float Tall = 150 + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 66 * Race->GetResultLines().Num() + 104 + 92 + 40;
+ 	S.Plate(EPlate::Navy, { 0, 0 }, { 860, Tall });
+-	S.Text(Me->bFinished ? Places[Place] : TEXT("OUT OF TIME"), { 52, 26 }, EFont::Sign, 92, Mustard);
++	S.Text(Me->bFinished ? Places[Place] : Race->IsMissed() ? TEXT("TOO LATE") : TEXT("OUT OF TIME"), { 52, 26 }, EFont::Sign, 92, Mustard);
+ 	float L = 150;
+ 	L += S.Wrapped(Words, { 52, L }, 756, EFont::Sign, 38, Cream, 1.15f) + 34;
+ 

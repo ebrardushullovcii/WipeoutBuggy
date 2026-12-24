@@ -1,6 +1,7 @@
 // Surfers away from the roads. They land at the four places, leave the road somewhere, and walk downhill on the walking grid: first to a gate somewhere around the tank, and from there to it.
 #include "Crowd.h"
 #include "GameData.h"
+#include "MapTrick.h"
 #include "MergedTowers.h"
 #include "RoundGame.h"
 #include "ShoreKit.h"
@@ -279,6 +280,7 @@ FVector2f ACrowd::Heading(FSurfer& S, float Dt)
 	if (Way.IsNearlyZero() && S.Gate >= 0) { S.Gate = INDEX_NONE; Way = Grid.Way(INDEX_NONE, At); }
 	// Off the grid, for example after a landing on a roof: towards the tank, and falling off does the rest.
 	if (Way.IsNearlyZero()) return (Map->Tank - At).GetSafeNormal();
+	if (Now >= S.EscapeUntil) Way = FMapTrick::WayFor(S, Way);
 	if (Now >= S.EscapeUntil && S.Left > 25.f)
 	{
 		const FVector2f Sway = Way.GetRotated(Weave * FMath::Sin(Now * 0.45 + S.Look * 40.f));

@@ -44,6 +44,8 @@ public:
 	void Drop(const FVector& At, bool bJump);
 	/** For the F1 menu: right in front of the car, or one on every spot. */
 	void DropAhead(bool bGold = false);
+	/** A golden one, wherever that is. For the big events of the maps. */
+	void DropGold(const FVector& At) { Drop(At, false); Boxes.Last().bGold = true; }
 	void DropEverywhere();
 	/** Three on exactly the same spot in front of the car, which have to end up side by side. */
 	void DropTogether();

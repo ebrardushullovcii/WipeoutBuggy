@@ -111,8 +111,11 @@ def arrow(name, s, m_, text):
     done(name, O, None)
 arrow('GB_Arrow_Left', -1, 'lime', 'LEFT!'); arrow('GB_Arrow_Right', 1, 'blue', 'RIGHT!')
 burst = lambda R, r, n, wob=.14: [((R if i % 2 == 0 else r) * (1 + wob * sin(i * 2.7)) * 1.35 * sin(pi * i / n), (R if i % 2 == 0 else r) * (1 + wob * sin(i * 2.7)) * cos(pi * i / n)) for i in range(2 * n)][::-1]; c = V((0, 0, 4.4))
-slab(c + Y * .22, X, Z, F, burst(3.3, 2.15, 11), .20, 'coral', .03); slab(c, X, Z, F, burst(2.85, 1.85, 11), .24, 'yellow', .03); i0 = len(G.vs); words('BONK!', 1.75, .34, 'coral'); w = words('BONK!', 1.75, .20, 'white'); n_ = (len(G.vs) - i0) // 2
-for i in range(i0, len(G.vs)): p = G.vs[i]; G.vs[i] = c + Matrix.Rotation(radians(-6), 3, 'Y') @ V((p.x + (.10 if i < i0 + n_ else 0), p.y - (.18 if i < i0 + n_ else .36), p.z - (.10 if i < i0 + n_ else 0)))
+slab(c + Y * .22, X, Z, F, burst(3.3, 2.15, 11), .20, 'coral', .03)
+for back in (False, True):                                   # the road goes past on both sides, so everybody can read it
+    slab(c + Y * (.44 if back else 0), X, Z, F, burst(2.85, 1.85, 11), .24, 'yellow', .03); i0 = len(G.vs); words('BONK!', 1.75, .34, 'coral'); words('BONK!', 1.75, .20, 'white'); n_ = (len(G.vs) - i0) // 2
+    for i in range(i0, len(G.vs)): p = G.vs[i]; G.vs[i] = c + Matrix.Rotation(radians(-6), 3, 'Y') @ V((p.x + (.10 if i < i0 + n_ else 0), p.y - (.18 if i < i0 + n_ else .36), p.z - (.10 if i < i0 + n_ else 0)))
+    if back: moved(Matrix.Translation(c + Y * .22) @ Matrix.Rotation(pi, 4, 'Z') @ Matrix.Translation(-c - Y * .22), i0)
 for s in (1, -1):
     for y, h in ((0, 5.9), (0, 3.2)): q = V((s * 5.2, .1, h)); slab(q, X, Z, F, starpoly(.62, .28), .22, 'lime' if s > 0 else 'blue', .04)
 done('GB_Bonk', V((0, 0, 4.4)), None)

@@ -205,6 +205,28 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 
 **He wins:** `tank_burst` at 0, `king_sip` at 2.5, `king_fanfare` at 4, `ultimate_wave_swallows` at 4.7, `music_lose` at 7.5, `camera_click` at 9. If the tank bursts before wave 15, play `far_cheer` when his wave jumps.
 
+## The five bosses of the new maps
+
+One group and one file each: "Boss: lord thermidor", "Boss: big brenda", "Boss: excess baggage", "Boss: cuckoo klaus" and "Boss: planet gouda". The game asks for them in `FreshBosses.cpp`, `FreshFights.cpp` and `FreshBossCues.inl`.
+
+- **A warning and its hit are two sounds,** because a tower can stop a boss in between. The warning starts on the first frame of a move, the hit when it lands. Only the swing at the tank is one sound with the hit inside.
+- **Hits on them say whether you're doing it right.** Thermidor's shell knocks and his belly booms, Brenda's feathers swallow a shot until you hit her from behind, and Gouda's ring rings until it's broken.
+- **Klaus is a clock you can hear.** `klaus_tick` and `klaus_tock` get louder in the last 4 seconds. The game raises the second and third `klaus_cuckoo` by 15% each, and every further `gouda_ring` by 8%, so they have no random pitch of their own.
+- **The three suitcases hit the tank at the same moment,** so `baggage_attack_middle` starts 0.27 s later than the big one's, and `baggage_attack_small` 0.73 s later.
+- **Loops:** `thermidor_roll_loop`, `thermidor_belly_loop`, `brenda_stare_loop`, `baggage_wheels_loop`, `baggage_run_loop`, `baggage_down_loop`, `baggage_hang_loop`, `klaus_dizzy_loop`, `klaus_stopped_loop`, `gouda_feet_loop`, `gouda_inhale_loop` and `gouda_float_loop`. All of them are in 3D on the boss.
+
+## The five towers from the first model brief
+
+One group and one file each: "Auntie Ouch" (`ouch.py`), "Sublet" (`sublet.py`), "Tank Topps" (`topps.py`), "Norbert" (`norbert.py`) and "Clamantha" (`clamantha.py`). The game asks for them in `SoundBoard.cpp`.
+
+- **They speak without words,** each with one voice: `auntie`, `agent`, `host`, `guide` and `diva`. The line in the table is what they mean.
+- **Long moves are one sound from frame 1,** with the moments inside: `sublet_hotel`, `sublet_posts`, `topps_signs`, `topps_home_game`, `clam_pays`, and everything that knocks them out or brings them back. If a move gets other timings, its sound has to follow. The times are in the notes of the table.
+- **A hit is a sound of its own** and starts when it lands: `sublet_slam`, `sublet_sits`, `sublet_delivered`, `clam_snaps`, `clam_briefcase`, `topps_boss_shirt`.
+- **`ouch_bell` is one ring.** The bell swings three times, and each ring takes another version.
+- **`norbert_talks` starts 0.3 s late in the game,** because that's when he opens his mouth.
+- **Two ways to be knocked out:** `norbert_knocked` when he falls over, `norbert_nods_off` when he is too big for that.
+- **Loop:** `sublet_drive_loop`, in 3D on the camper van for as long as it drives. His other homes walk, with `sublet_step`.
+
 ## The two big events
 
 Every second is in the notes of the table. **All of it is 2D unless the note says otherwise.**
