@@ -28,8 +28,8 @@
  },
  "Moon": {
   "grid": "551842f14a1f1c53fcb9aac8df35e0b503a27c97c0de3fcdd6fdc09da6aabdc6",
-  "map": "art/map-moon/map-moon.blend",
-  "mapFile": "81eb66c9f2adb3dbd3cea09c2ec6d58a8aa351ea03ae226dd4bd8ea576c6f4ad",
+  "map": "art/map-moon/moon-look.blend",
+  "mapFile": "4509a2b8617bc90b12661c03d0feb69affbbf0ee1658012480cc74cc19c95b01",
   "steepOnPurpose": []
  },
  "Redwater": {
