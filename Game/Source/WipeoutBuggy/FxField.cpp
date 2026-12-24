@@ -4,6 +4,7 @@
 #include "PuffField.h"
 #include "StripFx.h"
 #include "ViewCull.h"
+#include "WeaponClear.h"
 #include "WeaponShow.h"
 
 namespace
@@ -88,6 +89,7 @@ void AFxField::Throw(FFxShot Shot)
 void AFxField::Splash(const FVector& At, float Power, EFxLook Look, const FVector& Drift)
 {
 	Power *= FWeaponShow::Part(0.4f);
+	if (Look != EFxLook::Heat) { Recent += 1.f; Power *= FClearFight::Splash(Recent); }
 	if (FWeaponShow::bMeter) FWeaponShow::Meter(At, FMath::Square(260. * FMath::Clamp(0.28f + 0.42f * Power, 0.3f, 1.7f)), 0.6);
 	if (!FViewCull::Current(GetWorld()).CanSpawnFx(At, 350.f)) return;
 	{
@@ -114,7 +116,8 @@ void AFxField::Splash(const FVector& At, float Power, EFxLook Look, const FVecto
 
 void AFxField::Foam(const FVector& At, float Power)
 {
-	Power *= FWeaponShow::Part(0.35f);
+	Recent += 1.f;
+	Power *= FWeaponShow::Part(0.35f) * FClearFight::Splash(Recent);
 	const int32 N = FMath::Clamp(FMath::RoundToInt(9 * Power), 2, 16);
 	MeterBits(At, N, 29.f * (0.6f + 0.5f * Power), 0.5f);
 	if (!FViewCull::Current(GetWorld()).CanSpawnFx(At, 300.f)) return;
@@ -182,7 +185,7 @@ void AFxField::Ring(const FVector& At, float Radius, const FLinearColor& Color, 
 	// It shows how far a hit goes, so it stays that wide. With little show the line around it stays clear, and only what's inside gets faint.
 	// The material fills a disc a quarter as much as its edge, and never more than fully, so a faint one is only a line.
 	const bool bLine = bThinRings && Radius > WideRing && FWeaponShow::Of.IsNone();
-	const float Faint = bLine ? 0.12f : FMath::Min(FWeaponShow::Part(0.22f), 1.f);
+	const float Faint = bLine ? 0.12f : FMath::Min(FWeaponShow::Part(0.22f), 1.f) * FClearFight::Ring(Rings.Num());
 	if (FWeaponShow::bMeter) FWeaponShow::Meter(At, 1.6 * Radius * Radius * 0.35 * 0.5 * Faint, Seconds); // lies flat, and fades
 	FWeaponShow::Seen(At, FVector2f(Radius), 0.f, true);
 	Rings.Add({ At, Radius, 0.f, Seconds, FLinearColor(Color.R, Color.G, Color.B, Faint) });
@@ -191,6 +194,7 @@ void AFxField::Ring(const FVector& At, float Radius, const FLinearColor& Color, 
 void AFxField::Advance(float Dt)
 {
 	Clock += Dt; Step = Dt;
+	Recent *= FMath::Exp(-Dt);
 	for (FRing& R : Rings) R.Time += Dt;
 	Rings.RemoveAllSwap([](const FRing& R) { return R.Time >= R.Seconds; }, EAllowShrinking::No);
 	// Landing may throw more, so finished shots are pulled out first.

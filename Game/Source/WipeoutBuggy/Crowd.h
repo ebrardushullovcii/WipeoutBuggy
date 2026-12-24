@@ -225,6 +225,8 @@ struct FSurfer
 	double StaggerUntil = 0, StaggerRest = 0;
 	float ClipTime = 0.f, LastClipTime = 0.f, ClipBlend = 1.f, ClipRate = 1.f, WasFrame = 0.f;
 	float Flash = 0.f, Look = 0.f, Size = 1.f;
+	/** Until then no other hit turns them white, see FClearFight. */
+	double FlashRest = 0;
 	/** Which sort of enemy it is, and which of that kind's looks it has. */
 	int32 Kind = 0, Model = 0;
 	/** How high a flyer hangs right now, in cm. Anything that knocks it down keeps it low until DownUntil. */
@@ -386,6 +388,8 @@ public:
 	bool Show(FSurfer& S, ESurferClip Clip, int32 ByTower = INDEX_NONE);
 	/** Frozen all over. Whoever only hangs on the ice by the tongue still moves. */
 	bool Stiff(const FSurfer& S) const { return Now < S.FrozenUntil && !(S.StopClip >= ESurferClip::Lick && S.StopClip <= ESurferClip::LickFree && Has(S, S.StopClip)); }
+	/** How icy they look, 0 to 1. */
+	float Icy(const FSurfer& S) const;
 	const FSurfer* Boss() const
 	{
 		for (const int32 Idx : Bosses)
@@ -672,4 +676,6 @@ private:
 	double Now = 0;
 	int32 NextId = 1, AliveCount = 0, Swinging = 0;
 	FRandomStream Dice;
+	/** How icy somebody frozen and somebody cold looks in this frame, from FClearFight. */
+	float FrozenLook = 1.f, ColdLook = 0.35f;
 };

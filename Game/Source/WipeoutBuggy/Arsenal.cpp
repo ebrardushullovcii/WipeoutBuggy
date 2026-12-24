@@ -9,6 +9,7 @@
 #include "CarEffects.h"
 #include "WeaponAlienAbduction.h"
 #include "WeaponKraken.h"
+#include "WeaponClear.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
 #include "WeaponStormGrid.h"
@@ -932,7 +933,7 @@ void AArsenal::Draw(float Dt)
 	const FVector CarPos = CarAt();
 	Props.Veil = [this, bSoftShadows, CarPos, &Shadows](FName Piece, const FBox& Box, const FTransform& At, float Fade)
 	{
-		const float Out = Calm.Let(Piece, Box, At, Fade);
+		const float Out = FWeaponShow::bSolid ? Fade * Calm.Stays() : FClearFight::Close(Box, At, Calm.Let(Piece, Box, At, Fade));
 		if (bSoftShadows && Out > 0.05f && Shadows.Num() < 64 && Props.CastsShadow(Piece))
 		{
 			const FVector Half = Box.GetExtent() * At.GetScale3D().GetAbs();

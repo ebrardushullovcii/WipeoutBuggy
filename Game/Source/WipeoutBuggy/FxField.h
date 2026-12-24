@@ -84,6 +84,8 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
 	FInstancePool Balls, WaveL, WaveR, Beams, LightBeams, StarsSmall, StarsLarge, Discs, Snowmen;
 	float Clock = 0.f;
+	/** How many splashes there were in about the last second, for FClearFight. */
+	float Recent = 0.f;
 	/** Seconds of this frame. */
 	float Step = 0.f;
 };

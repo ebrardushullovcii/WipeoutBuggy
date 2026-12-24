@@ -7,6 +7,8 @@ namespace CrowdArrowRules
 	constexpr float Reach = 4000.f, Square = 2500.f;
 	/** Seconds between two looks, and how long the car has to be alone before the arrow comes. */
 	constexpr float Pause = .2f, AloneFor = 1.f;
+	/** This many near the car are always enough, however big the crowds are. */
+	constexpr int32 Plenty = 8;
 	/** Another crowd has to be this much bigger before the arrow turns to it. */
 	constexpr float Bigger = 1.3f;
 	/** Of crowds that are nearly as big, the closest one counts: this far away, in cm, one is worth a quarter less. */
@@ -56,6 +58,16 @@ void FCrowdArrow::Look(const ACrowd& Crowd, const FVector2f& Car)
 	if (Rival && (!Mine || Worth(Rival, Best, Car) > Worth(Mine, Where, Car) * Bigger)) { Where = Best; Heads = Rival; }
 }
 
+bool FCrowdArrow::HasCompany(const ACrowd& Crowd, const FVector2f& Car)
+{
+	using namespace CrowdArrowRules;
+	int32 Close = 0;
+	if (Crowd.AnyNear(Car, Near * 100.f, [&Close](const FSurfer& S) { return S.Info->bBoss || ++Close >= Plenty; })) return true;
+	Look(Crowd, Car);
+	// A straggler or two don't hide the way to eighty others.
+	return Close >= FMath::Clamp(FMath::CeilToInt32(Heads * Share), 1, Plenty);
+}
+
 void FCrowdArrow::Step(const ACrowd& Crowd, const FVector& Car, float Dt)
 {
 	using namespace CrowdArrowRules;
@@ -64,10 +76,8 @@ void FCrowdArrow::Step(const ACrowd& Crowd, const FVector& Car, float Dt)
 	if ((Wait -= Dt) <= 0.f)
 	{
 		Wait = Pause;
-		const FVector2f Here(Car.X, Car.Y);
-		bCompany = Crowd.AnyNear(Here, Near * 100.f, [](const FSurfer&) { return true; });
+		bCompany = HasCompany(Crowd, FVector2f(Car.X, Car.Y));
 		if (bCompany) Alone = 0.f;
-		else Look(Crowd, Here);
 	}
 	const bool bShow = !bCompany && Alone >= AloneFor && Heads > 0;
 	Alpha = FMath::FInterpConstantTo(Alpha, bShow ? 1.f : 0.f, Dt, 5.f);

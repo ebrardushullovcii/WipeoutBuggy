@@ -11,6 +11,7 @@
 #include "SmallSurprises.h"
 #include "SpeedSwitches.h"
 #include "ViewCull.h"
+#include "WeaponClear.h"
 #include "WeaponMapShow.h"
 
 void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRing, bool bHasCar, const FVector& CarAt, bool bHasChains, bool bHasNorbert, TArray<FSepItem>& Scratch, TArray<FVector2f>& OutAway, TArray<uint8>& OutSerial)
@@ -438,6 +439,8 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const double GooseZ = (double)AMovingWater::GooseZ;
 	const double SwimZ = (double)AMovingWater::SwimZ;
 	const double CrowdNow = Crowd.Now;
+	// How icy the frozen and the cold ones look. Asked once, not for everybody.
+	const float IceFrozen = FClearFight::Frozen(), IceCold = FClearFight::Chilled();
 	static const FQuat ArtQ(FRotator(0, -90, 0));
 	static const FQuat ArtInv = ArtQ.Inverse();
 
@@ -556,7 +559,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		const float FrameB = bNoAnim ? 0.f : FastFrame(C, S.ClipTime);
 		const float BlendVal = bNoAnim ? 1.f : S.ClipBlend;
 		const float Fade = S.bDead ? FMath::Clamp((float)(S.GoneAt - CrowdNow) * 5.f, 0.f, 1.f) : 1.f;
-		const float Ice = bStiff ? 1.f : CrowdNow < S.FrozenUntil || CrowdNow < S.SlowUntil ? 0.35f : 0.f;
+		const float Ice = bStiff ? IceFrozen : CrowdNow < S.FrozenUntil || CrowdNow < S.SlowUntil ? IceCold : 0.f;
 		P.Data[0] = FrameA;
 		P.Data[1] = FrameB;
 		P.Data[2] = BlendVal;
