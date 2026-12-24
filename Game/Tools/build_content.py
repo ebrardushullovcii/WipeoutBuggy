@@ -718,7 +718,7 @@ def make_map():
         elif role == 'geyser':
             geyser = (t, p['trigger_radius_m'])
         elif role == 'knock':
-            a = place(mesh, t, p['mesh'], 'PhysicsActor', move=True); c = a.static_mesh_component
+            a = place(mesh, t, p['mesh'], 'PhysicsActor', move=True, shadow=SETTINGS.get('knock_shadow', True)); c = a.static_mesh_component
             c.set_simulate_physics(True); c.set_mass_override_in_kg('None', 35, True)
         elif role == 'solid' and p['mesh'].endswith('_Solid'):
             # The simple shape that stops the car inside a detailed piece, like 'Boat House Solid'. Never drawn, like the palm trunks below.

@@ -41,6 +41,8 @@ public:
 	/** What the F1 menu changes: how high it is, and up to how many metres away the plants are whole and simple. */
 	float Height = 1.5f, Whole = 35.f, Simple = 110.f;
 	bool bShow = true;
+	/** Flat patches show combed straw. Without it, or without that mesh, they show their own plants pressed flat. */
+	bool bStraw = true;
 
 	FCornLanes Lanes;
 	/** 1 where corn grows. Columns, rows, and the corner in metres on the map. */
@@ -51,11 +53,11 @@ public:
 	bool bLook = true;
 
 private:
-	struct FBlock { UInstancedStaticMeshComponent* Mesh = nullptr; TArray<int32> Cells; TArray<uint8> Flat; FVector2f Middle = FVector2f::ZeroVector; int32 Detail = 0; };
-	FTransform Patch(int32 Cell, bool bFlat) const;
+	struct FBlock { UInstancedStaticMeshComponent* Mesh = nullptr; UInstancedStaticMeshComponent* Straw = nullptr; TArray<int32> Cells; TArray<uint8> Flat; FVector2f Middle = FVector2f::ZeroVector; int32 Detail = 0; };
+	FTransform Patch(int32 Cell, bool bFlat, bool bAsStraw) const;
 
 	TArray<FBlock> Blocks;
 	TFunction<float(const FVector2f&)> Ground;
 	float Tall = 1.f, Foot = 0.f, ShownHeight = -1.f;
-	bool bPlain = false;
+	bool bPlain = false, bShownStraw = true;
 };
