@@ -5,6 +5,7 @@
 #include "GameSettings.h"
 #include "Profile.h"
 #include "RaceGameMode.h"
+#include "RoundClock.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
@@ -40,7 +41,7 @@ namespace RoundPage
 			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Chosen()); });
 		P.Choice(TEXT("Drop them in ahead of you (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("1"), TEXT("3"), TEXT("10"), TEXT("50"), TEXT("300") }; }, [] { return Many; }, [](int32 I) { Many = I; })
 			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Chosen()); });
-		P.Action(TEXT("Send all surfers home"), [G] { if (ARoundGame* R = G()) R->Crowd()->Clear(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the island"), R && R->Crowd() ? R->Crowd()->Alive() : 0); });
+		P.Action(TEXT("Send all surfers home"), [G] { if (ARoundGame* R = G()) RoundClock::SendHome(*R->Crowd()); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the island"), R && R->Crowd() ? R->Crowd()->Alive() : 0); });
 		P.Choice(TEXT("Waves, from the next round on"), "WaveList", [] { return TArray<FString>{ TEXT("5, the short test"), TEXT("30, all enemies") }; }, [] { return ARoundGame::Mode == "Normal" ? 1 : 0; }, [](int32 I) { ARoundGame::Mode = I ? "Normal" : "Playtest"; });
 		// How many kinds of towers come along. The picking screen follows at once, a running round keeps what it has.
 		P.Number(TEXT("Most kinds of towers you can bring"), TEXT(""), "TowerSpotsMost", 1, 1, 12, 0, [] { return UProfile::MostTowerSpots(); }, [](double V) { UProfile::SpotsAsked = FMath::RoundToInt(V); }).Starts(FGameData::Get().Rule("TowerKinds"));

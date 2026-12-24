@@ -39,6 +39,7 @@
 #include "RoundController.h"
 #include "RoundPreload.h"
 #include "RoundArt.h"
+#include "RoundClock.h"
 #include "LoadBook.h"
 #include "RoundSave.h"
 #include "SoundBoard.h"
@@ -694,7 +695,7 @@ void ARoundGame::NumbersChanged()
 void ARoundGame::SkipTo(int32 WaveNumber)
 {
 	if (IsOver()) Restart();
-	Surfers->Clear(); Queue.Reset(); Waters.Reset();
+	RoundClock::SendHome(*Surfers); Queue.Reset(); Waters.Reset(); // the weapons keep their times, so the clock does too
 	WaveNow = FMath::Clamp(WaveNumber - 1, 0, UsualWaves - 1);
 	WaveSize = 0; RushAt = 0;
 	Phase = ERoundPhase::Ready;
