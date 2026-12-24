@@ -25,9 +25,41 @@ Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ig
 
 Nothing here starts Blender. The import lines start Unreal.
 
-## The newest: sounds for Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha
+## The newest: the BONK! star, readable from both sides
+
+At Good Coach, Bad Coach the star had its word only on the side facing the tower. Now the yellow star and the word are on both. Size, place and move stay the same.
+
+**1. Take the art.** It's one commit on `next` at `fcee48d5`, four files:
+
+```
+git fetch origin claude/project-thread-05kvdb
+git cherry-pick 1c301221
+```
+
+**2. Fetch and import the model,** without Blender. Only these three files are new, everything else in `Game\ArtCache\merged` stays:
+
+```
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/merged-towers/ArtCache/merged/baked/pieces/CoachArrows.glb game-export/merged-towers/ArtCache/merged/baked/pieces/CoachArrows_1.glb game-export/merged-towers/ArtCache/merged/baked/pieces/CoachArrows_2.glb
+tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
+Remove-Item Game\Saved\export.tar
+Copy-Item Game\Saved\merged-towers\ArtCache\merged\baked\pieces\CoachArrows*.glb Game\ArtCache\merged\baked\pieces -Force
+```
+
+From `Game\Tools`:
+
+```
+.\Import-Merged.ps1 -Step import
+```
+
+**Not `-Step bake` or `all`.** That throws the finished files away and needs files that only Blender writes.
+
+**Checked:** pictures from the front, the back and the side, `verify.py` on the .blend and all its exports, and the baked move of the star is the same as before. The arrows and the star have 8,357 triangles now instead of 5,153. **Not checked:** Unreal.
+
+## Before that: sounds for Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha
 
 70 sounds in 236 files. Until now sounds of others stood in for them. The five bosses' sounds below are in `next` already.
+
+**In `next` since `221b6e6f`.** Nothing to do here any more.
 
 **1. Fetch and patch.** From the top folder of the repo, on `next` at `4cf1eab7` or newer, in PowerShell:
 
