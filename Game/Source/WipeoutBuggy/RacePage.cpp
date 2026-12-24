@@ -97,12 +97,15 @@ namespace RacePage
 		// ---- Catching up
 		Rule(P, TEXT("Rivals ahead: their speed next to yours, at most"), TEXT("%"), "SpeedAhead", 1, 50, 150, 0, 100);
 		Rule(P, TEXT("Rivals far ahead: their speed next to yours"), TEXT("%"), "SpeedFarAhead", 1, 50, 150, 0, 100);
+		P.Action(TEXT("How much of that waiting this race wants"), [] {}, [G] { const ARaceDirector* R = G(); return R && R->GetTrack() ? FString::Printf(TEXT("%.0f%%"), FRaceData::Get().Track(R->GetTrack()->TrackName).RivalWait * 100.f) : FString(); }).OnlyShown();
 		Rule(P, TEXT("Rivals behind: their speed next to yours, at most"), TEXT("%"), "SpeedBehind", 5, 100, 250, 0, 100);
 		Rule(P, TEXT("How far behind they need to be for that"), TEXT(" m"), "CatchUpMetres", 10, 10, 400, 0, 1);
 		Rule(P, TEXT("How far ahead they take it easy"), TEXT(" m"), "EaseMetres", 10, 10, 400, 0, 1);
 		Rule(P, TEXT("How far ahead they stop waiting for you"), TEXT(" m"), "LostMetres", 10, 20, 1000, 0, 1);
+		Rule(P, TEXT("They ease off when the flood carries them, up to"), TEXT("%"), "CarriedMost", 10, 100, 400, 0, 100);
 		Rule(P, TEXT("Last part of the race without catching up"), TEXT("%"), "LastStretch", 5, 0, 100, 0, 100);
 		Rule(P, TEXT("How fast they are there, next to your car"), TEXT("%"), "LevelPace", 1, 50, 130, 0, 100);
+		P.Action(TEXT("This race's own number on top of that"), [] {}, [G] { const ARaceDirector* R = G(); return R && R->GetTrack() ? FString::Printf(TEXT("times %.2f"), FRaceData::Get().Track(R->GetTrack()->TrackName).RivalPace) : FString(); }).OnlyShown();
 		P.Action(TEXT("Your usual speed, which they go by"), [] {}, [G] { const ARaceDirector* R = G(); return R ? FString::Printf(TEXT("%.0f km/h"), R->GetHunt().GetPace() * 3.6f) : FString(); }).OnlyShown();
 
 		// ---- All the time

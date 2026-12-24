@@ -44,6 +44,8 @@ public:
 	static inline FTrickNumber Shares = FTrickNumber(TEXT("Shares"), 4.f);
 	static inline FTrickNumber Worth = FTrickNumber(TEXT("Worth"), 1.15f);
 	static inline FTrickNumber Room = FTrickNumber(TEXT("Room"), Seats);
+	/** How wide it hits where somebody comes down, next to the light of level 5. */
+	static inline FTrickNumber Splash = FTrickNumber(TEXT("Splash"), 1.5f);
 
 	virtual TArray<FName> Pieces() const override { return { "Joyride" }; }
 	virtual void Clear() override { Riders.Reset(); Fallers.Reset(); }
@@ -296,6 +298,7 @@ private:
 		if (!S) return;
 		FFaller F;
 		F.W = U.W; F.Id = G.Id; F.From = S->Pos;
+		F.W.Radius *= Tuned(Splash);
 		const FVector2f Below(U.At.X, U.At.Y);
 		TArray<FSurfer*> List = Near(Below, U.W.Radius * 2.f, U.W);
 		List.RemoveAll([this](const FSurfer* O) { return O->Mood == ESurferMood::Held || Fallers.ContainsByPredicate([O](const FFaller& Other) { return FVector::DistSquared2D(Other.To, O->Pos) < 100. * 100.; }); });
