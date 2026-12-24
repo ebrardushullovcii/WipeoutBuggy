@@ -392,7 +392,8 @@ bool ARoundTest::Wants(int32& Site, FName& Type, ATowerActor*& Tower, int32& Pat
 {
 	Site = INDEX_NONE; Tower = nullptr;
 	const TArray<TObjectPtr<ATowerActor>>& All = Round->AllTowers();
-	const float Goal2 = FMath::Min((float)Style.Towers, 1.f + (Round->Wave() + 1) * Style.PerWave);
+	const float Pace = FMath::Min(1.f, 15.f / FMath::Max(Round->WaveCount(), 1)); // the plans are made for 15 waves, so with more of them each one counts less
+	const float Goal2 = FMath::Min((float)Style.Towers, 1.f + (Round->Wave() + 1) * Style.PerWave * Pace);
 	bool bBare = false;
 	for (int32 r = 0; r < FMath::Min(Round->RoadsOpen(), Round->Map().Roads.Num()); ++r) bBare |= !All.ContainsByPredicate([r](const ATowerActor* T) { return T->Site->Near[r].X < 25.f; });
 	if (All.Num() < Style.Towers && (All.Num() < Goal2 || bBare))

@@ -30,7 +30,7 @@ That makes one lap of the river the best thing you can do: you pass every road, 
 
 ## When
 
-**Wave 9 of 15,** once per round, on every difficulty. The five-wave version doesn't have it.
+**Wave 17 of 30,** once per round, on every difficulty. The five-wave version doesn't have it.
 
 - **It's already the Goose Stampede.** Geese swim, surfers wade, and nobody else is in that wave. No tower breakers or crowd carriers have to learn anything new.
 - It's the reward for the halfway boss in wave 8, and something new before the second half gets hard.

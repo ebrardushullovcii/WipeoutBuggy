@@ -1,23 +1,23 @@
 Name,Table,Row,Column,Before,Now,Why
-difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.18,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.25,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.25,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_EnemyCount,difficulties,Easy,EnemyCount,0.9,0.5,"Easy stays easy, also for somebody who picks badly"
-difficulties_Hard_EnemyHealth,difficulties,Hard,EnemyHealth,1.4,1.15,On hard only a really good plan wins about half of the rounds
-difficulties_Hard_BossHealth,difficulties,Hard,BossHealth,1.4,1.2,On hard only a really good plan wins about half of the rounds
-difficulties_Hard_EnemyDamage,difficulties,Hard,EnemyDamage,1.15,1.3,On hard only a really good plan wins about half of the rounds
+difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.3,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.4,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.4,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_EnemyCount,difficulties,Easy,EnemyCount,0.9,0.6,"Easy stays easy, also for somebody who picks badly"
+difficulties_Hard_BossHealth,difficulties,Hard,BossHealth,1.4,1.5,Hard is really hard: a good plan wins about one round in five
+difficulties_Hard_EnemyDamage,difficulties,Hard,EnemyDamage,1.15,1.6,Hard is really hard: a good plan wins about one round in five
+difficulties_Hard_EnemyCount,difficulties,Hard,EnemyCount,1.1,1.2,Hard is really hard: a good plan wins about one round in five
 enemies_Surfer_Health,enemies,Surfer,Health,9,6,A new buggy's ram still wipes out a plain surfer
 enemies_Surfer_Speed,enemies,Surfer,Speed,4,6,A side without enough towers now costs water
-enemies_Surfer_TowerXp,enemies,Surfer,TowerXp,4,2.3,"More surfers fill the towers' own bars as fast as before, all together"
-enemies_Surfer_ChestChance,enemies,Surfer,ChestChance,0.0015,0.00088,"More surfers drop as many chests as before, all together"
+enemies_Surfer_TowerXp,enemies,Surfer,TowerXp,4,2.2,"More surfers fill the towers' own bars as fast as before, all together"
+enemies_Surfer_ChestChance,enemies,Surfer,ChestChance,0.0015,0.00082,"More surfers drop as many chests as before, all together"
 enemies_SurferNoodles_Speed,enemies,SurferNoodles,Speed,4,6,A side without enough towers now costs water
-enemies_SurferNoodles_TowerXp,enemies,SurferNoodles,TowerXp,4,2.3,"More surfers fill the towers' own bars as fast as before, all together"
-enemies_SurferNoodles_ChestChance,enemies,SurferNoodles,ChestChance,0.0015,0.00088,"More surfers drop as many chests as before, all together"
-enemies_SurferKitchen_Health,enemies,SurferKitchen,Health,900,1800,"The crowd keeps its health in every wave, so this makes waves 9 to 15 harder and leaves the first ones alone"
+enemies_SurferNoodles_TowerXp,enemies,SurferNoodles,TowerXp,4,2.2,"More surfers fill the towers' own bars as fast as before, all together"
+enemies_SurferNoodles_ChestChance,enemies,SurferNoodles,ChestChance,0.0015,0.00082,"More surfers drop as many chests as before, all together"
+enemies_SurferKitchen_Health,enemies,SurferKitchen,Health,900,1980,"The crowd keeps its health in every wave, so this makes waves 9 to 15 harder and leaves the first ones alone"
 enemies_SurferKitchen_Speed,enemies,SurferKitchen,Speed,4,6,A side without enough towers now costs water
 enemies_SurferKitchen_TankDamage,enemies,SurferKitchen,TankDamage,4,7,"Late crowds should cost water sooner, instead of only taking longer"
-enemies_SurferKitchen_TowerXp,enemies,SurferKitchen,TowerXp,6,3.5,"More surfers fill the towers' own bars as fast as before, all together"
-enemies_SurferKitchen_ChestChance,enemies,SurferKitchen,ChestChance,0.0015,0.00088,"More surfers drop as many chests as before, all together"
+enemies_SurferKitchen_TowerXp,enemies,SurferKitchen,TowerXp,6,3.3,"More surfers fill the towers' own bars as fast as before, all together"
+enemies_SurferKitchen_ChestChance,enemies,SurferKitchen,ChestChance,0.0015,0.00082,"More surfers drop as many chests as before, all together"
 enemies_SmallSurfer_Speed,enemies,SmallSurfer,Speed,4.8,7.2,A side without enough towers now costs water
 enemies_TowerBreaker_Speed,enemies,TowerBreaker,Speed,3.4,5.1,A side without enough towers now costs water
 enemies_CarHunter_Speed,enemies,CarHunter,Speed,10,11,A side without enough towers now costs water
@@ -91,48 +91,48 @@ wave_scaling_N05_MapChests,wave_scaling,N05,MapChests,1,0,"30 waves that roll in
 wave_scaling_N06_RoadsOpen,wave_scaling,N06,RoadsOpen,2,1,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N06_HealthMultiplier,wave_scaling,N06,HealthMultiplier,3.06,0.8316,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N06_DamageMultiplier,wave_scaling,N06,DamageMultiplier,1.43,0.39,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N06_XpMultiplier,wave_scaling,N06,XpMultiplier,0.928,1.85,Pays 1060 XP instead of 1028
+wave_scaling_N06_XpMultiplier,wave_scaling,N06,XpMultiplier,0.928,1.85,Pays 1060 XP instead of 1027
 wave_scaling_N07_RoadsOpen,wave_scaling,N07,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N07_HealthMultiplier,wave_scaling,N07,HealthMultiplier,3.58,0.9286,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N07_DamageMultiplier,wave_scaling,N07,DamageMultiplier,1.49,0.5035,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N07_XpMultiplier,wave_scaling,N07,XpMultiplier,0.996,1.85,Pays 1230 XP instead of 917
+wave_scaling_N07_XpMultiplier,wave_scaling,N07,XpMultiplier,0.996,1.85,Pays 1230 XP instead of 908
 wave_scaling_N07_MapChests,wave_scaling,N07,MapChests,2,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N08_RoadsOpen,wave_scaling,N08,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N08_HealthMultiplier,wave_scaling,N08,HealthMultiplier,4.16,1.037,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N08_DamageMultiplier,wave_scaling,N08,DamageMultiplier,1.56,0.65,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N08_XpMultiplier,wave_scaling,N08,XpMultiplier,1.042,1.85,Pays 1600 XP instead of 1517
+wave_scaling_N08_XpMultiplier,wave_scaling,N08,XpMultiplier,1.042,1.85,Pays 1600 XP instead of 1504
 wave_scaling_N09_RoadsOpen,wave_scaling,N09,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N09_HealthMultiplier,wave_scaling,N09,HealthMultiplier,5.255,1.374,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N09_DamageMultiplier,wave_scaling,N09,DamageMultiplier,1.467,0.8683,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N09_XpMultiplier,wave_scaling,N09,XpMultiplier,0.861,1.70,Pays 1570 XP instead of 1478
+wave_scaling_N09_XpMultiplier,wave_scaling,N09,XpMultiplier,0.861,1.70,Pays 1570 XP instead of 1490
 wave_scaling_N09_MapChests,wave_scaling,N09,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N10_RoadsOpen,wave_scaling,N10,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N10_HealthMultiplier,wave_scaling,N10,HealthMultiplier,5.616,1.82,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N10_DamageMultiplier,wave_scaling,N10,DamageMultiplier,1.436,1.16,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N10_XpMultiplier,wave_scaling,N10,XpMultiplier,0.881,1.70,Pays 1740 XP instead of 1393
+wave_scaling_N10_XpMultiplier,wave_scaling,N10,XpMultiplier,0.881,1.70,Pays 1740 XP instead of 1410
 wave_scaling_N10_MapChests,wave_scaling,N10,MapChests,0,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N11_RoadsOpen,wave_scaling,N11,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N11_HealthMultiplier,wave_scaling,N11,HealthMultiplier,7.962,2.388,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N11_DamageMultiplier,wave_scaling,N11,DamageMultiplier,1.584,1.288,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N11_XpMultiplier,wave_scaling,N11,XpMultiplier,1.103,0.89,Pays 1910 XP instead of 2247
+wave_scaling_N11_XpMultiplier,wave_scaling,N11,XpMultiplier,1.103,0.89,Pays 1910 XP instead of 2329
 wave_scaling_N11_MapChests,wave_scaling,N11,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N12_RoadsOpen,wave_scaling,N12,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N12_HealthMultiplier,wave_scaling,N12,HealthMultiplier,12.6,3.133,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N12_DamageMultiplier,wave_scaling,N12,DamageMultiplier,1.966,1.43,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N12_XpMultiplier,wave_scaling,N12,XpMultiplier,1.288,0.89,Pays 2080 XP instead of 3968
+wave_scaling_N12_XpMultiplier,wave_scaling,N12,XpMultiplier,1.288,0.89,Pays 2080 XP instead of 4224
 wave_scaling_N13_RoadsOpen,wave_scaling,N13,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N13_HealthMultiplier,wave_scaling,N13,HealthMultiplier,9.18,3.349,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N13_DamageMultiplier,wave_scaling,N13,DamageMultiplier,1.606,1.46,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N13_XpMultiplier,wave_scaling,N13,XpMultiplier,1.109,1.18,Pays 2250 XP instead of 4900
+wave_scaling_N13_XpMultiplier,wave_scaling,N13,XpMultiplier,1.109,1.19,Pays 2250 XP instead of 5301
 wave_scaling_N13_MapChests,wave_scaling,N13,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N14_RoadsOpen,wave_scaling,N14,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N14_HealthMultiplier,wave_scaling,N14,HealthMultiplier,27.3,3.58,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N14_DamageMultiplier,wave_scaling,N14,DamageMultiplier,2.223,1.49,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N14_XpMultiplier,wave_scaling,N14,XpMultiplier,0.887,1.18,Pays 2420 XP instead of 5922
+wave_scaling_N14_XpMultiplier,wave_scaling,N14,XpMultiplier,0.887,1.19,Pays 2420 XP instead of 6390
 wave_scaling_N15_RoadsOpen,wave_scaling,N15,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N15_HealthMultiplier,wave_scaling,N15,HealthMultiplier,36.741,3.859,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N15_DamageMultiplier,wave_scaling,N15,DamageMultiplier,2.08,1.525,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N15_XpMultiplier,wave_scaling,N15,XpMultiplier,0.84,0.96,Pays 2590 XP instead of 5797
+wave_scaling_N15_XpMultiplier,wave_scaling,N15,XpMultiplier,0.84,0.97,Pays 2590 XP instead of 6241
 wave_scaling_N15_MapChests,wave_scaling,N15,MapChests,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N16_Mode,wave_scaling,N16,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N17_Mode,wave_scaling,N17,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -176,11 +176,11 @@ wave_scaling_R05_MapChests,wave_scaling,R05,MapChests,1,0,"30 waves that roll in
 wave_scaling_R06_RoadsOpen,wave_scaling,R06,RoadsOpen,2,1,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R06_HealthMultiplier,wave_scaling,R06,HealthMultiplier,3.6,1.115,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R06_DamageMultiplier,wave_scaling,R06,DamageMultiplier,1.46,0.39,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R06_XpMultiplier,wave_scaling,R06,XpMultiplier,0.936,2.41,Pays 1060 XP instead of 1106
+wave_scaling_R06_XpMultiplier,wave_scaling,R06,XpMultiplier,0.936,2.41,Pays 1060 XP instead of 1110
 wave_scaling_R07_RoadsOpen,wave_scaling,R07,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R07_HealthMultiplier,wave_scaling,R07,HealthMultiplier,4.24,1.243,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R07_DamageMultiplier,wave_scaling,R07,DamageMultiplier,1.52,0.5131,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R07_XpMultiplier,wave_scaling,R07,XpMultiplier,1.013,2.40,Pays 1230 XP instead of 982
+wave_scaling_R07_XpMultiplier,wave_scaling,R07,XpMultiplier,1.013,2.40,Pays 1230 XP instead of 981
 wave_scaling_R07_MapChests,wave_scaling,R07,MapChests,2,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R08_RoadsOpen,wave_scaling,R08,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R08_HealthMultiplier,wave_scaling,R08,HealthMultiplier,4.88,1.386,"The first waves are nearly free, so a good start can pay off later"
@@ -189,35 +189,35 @@ wave_scaling_R08_XpMultiplier,wave_scaling,R08,XpMultiplier,1.081,2.40,Pays 1600
 wave_scaling_R09_RoadsOpen,wave_scaling,R09,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R09_HealthMultiplier,wave_scaling,R09,HealthMultiplier,5.661,1.726,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R09_DamageMultiplier,wave_scaling,R09,DamageMultiplier,1.503,0.8962,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R09_XpMultiplier,wave_scaling,R09,XpMultiplier,0.662,1.79,Pays 1570 XP instead of 1631
+wave_scaling_R09_XpMultiplier,wave_scaling,R09,XpMultiplier,0.662,1.79,Pays 1570 XP instead of 1641
 wave_scaling_R09_MapChests,wave_scaling,R09,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R10_RoadsOpen,wave_scaling,R10,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R10_HealthMultiplier,wave_scaling,R10,HealthMultiplier,6.616,2.149,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R10_DamageMultiplier,wave_scaling,R10,DamageMultiplier,1.47,1.19,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R10_XpMultiplier,wave_scaling,R10,XpMultiplier,0.902,1.79,Pays 1740 XP instead of 1554
+wave_scaling_R10_XpMultiplier,wave_scaling,R10,XpMultiplier,0.902,1.79,Pays 1740 XP instead of 1575
 wave_scaling_R10_MapChests,wave_scaling,R10,MapChests,0,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R11_RoadsOpen,wave_scaling,R11,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R11_HealthMultiplier,wave_scaling,R11,HealthMultiplier,11.351,2.814,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R11_DamageMultiplier,wave_scaling,R11,DamageMultiplier,1.944,1.318,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R11_XpMultiplier,wave_scaling,R11,XpMultiplier,0.796,0.99,Pays 1910 XP instead of 2591
+wave_scaling_R11_XpMultiplier,wave_scaling,R11,XpMultiplier,0.796,0.98,Pays 1910 XP instead of 2677
 wave_scaling_R11_MapChests,wave_scaling,R11,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R12_RoadsOpen,wave_scaling,R12,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R12_HealthMultiplier,wave_scaling,R12,HealthMultiplier,13.668,3.686,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R12_DamageMultiplier,wave_scaling,R12,DamageMultiplier,1.674,1.46,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R12_XpMultiplier,wave_scaling,R12,XpMultiplier,1.777,0.99,Pays 2080 XP instead of 4186
+wave_scaling_R12_XpMultiplier,wave_scaling,R12,XpMultiplier,1.777,0.98,Pays 2080 XP instead of 4465
 wave_scaling_R13_RoadsOpen,wave_scaling,R13,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R13_HealthMultiplier,wave_scaling,R13,HealthMultiplier,10.812,3.953,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R13_DamageMultiplier,wave_scaling,R13,DamageMultiplier,1.64,1.49,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R13_XpMultiplier,wave_scaling,R13,XpMultiplier,0.928,1.34,Pays 2250 XP instead of 5206
+wave_scaling_R13_XpMultiplier,wave_scaling,R13,XpMultiplier,0.928,1.34,Pays 2250 XP instead of 5630
 wave_scaling_R13_MapChests,wave_scaling,R13,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R14_RoadsOpen,wave_scaling,R14,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R14_HealthMultiplier,wave_scaling,R14,HealthMultiplier,30.422,4.24,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R14_DamageMultiplier,wave_scaling,R14,DamageMultiplier,2.28,1.52,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R14_XpMultiplier,wave_scaling,R14,XpMultiplier,0.854,1.34,Pays 2420 XP instead of 6184
+wave_scaling_R14_XpMultiplier,wave_scaling,R14,XpMultiplier,0.854,1.34,Pays 2420 XP instead of 6652
 wave_scaling_R15_RoadsOpen,wave_scaling,R15,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R15_HealthMultiplier,wave_scaling,R15,HealthMultiplier,38.63,4.549,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R15_DamageMultiplier,wave_scaling,R15,DamageMultiplier,2.08,1.559,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R15_XpMultiplier,wave_scaling,R15,XpMultiplier,0.765,1.18,Pays 2590 XP instead of 5986
+wave_scaling_R15_XpMultiplier,wave_scaling,R15,XpMultiplier,0.765,1.18,Pays 2590 XP instead of 6422
 wave_scaling_R15_MapChests,wave_scaling,R15,MapChests,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R16_Mode,wave_scaling,R16,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R17_Mode,wave_scaling,R17,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -256,50 +256,50 @@ wave_scaling_D05_MapChests,wave_scaling,D05,MapChests,1,0,"30 waves that roll in
 wave_scaling_D06_RoadsOpen,wave_scaling,D06,RoadsOpen,2,1,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D06_HealthMultiplier,wave_scaling,D06,HealthMultiplier,2.15,0.785,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D06_DamageMultiplier,wave_scaling,D06,DamageMultiplier,1.355,0.414,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D06_XpMultiplier,wave_scaling,D06,XpMultiplier,0.993,1.63,Pays 1060 XP instead of 1111
+wave_scaling_D06_XpMultiplier,wave_scaling,D06,XpMultiplier,0.993,1.63,Pays 1060 XP instead of 1117
 wave_scaling_D07_RoadsOpen,wave_scaling,D07,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D07_HealthMultiplier,wave_scaling,D07,HealthMultiplier,2.499,0.8728,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D07_DamageMultiplier,wave_scaling,D07,DamageMultiplier,1.408,0.5422,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D07_XpMultiplier,wave_scaling,D07,XpMultiplier,1.163,1.47,Pays 1230 XP instead of 990
+wave_scaling_D07_XpMultiplier,wave_scaling,D07,XpMultiplier,1.163,1.47,Pays 1230 XP instead of 989
 wave_scaling_D07_MapChests,wave_scaling,D07,MapChests,2,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D08_RoadsOpen,wave_scaling,D08,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D08_HealthMultiplier,wave_scaling,D08,HealthMultiplier,2.941,0.9704,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D08_DamageMultiplier,wave_scaling,D08,DamageMultiplier,1.478,0.71,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D08_XpMultiplier,wave_scaling,D08,XpMultiplier,1.074,1.47,Pays 1600 XP instead of 1674
+wave_scaling_D08_XpMultiplier,wave_scaling,D08,XpMultiplier,1.074,1.47,Pays 1600 XP instead of 1672
 wave_scaling_D08_MapChests,wave_scaling,D08,MapChests,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D09_RoadsOpen,wave_scaling,D09,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D09_HealthMultiplier,wave_scaling,D09,HealthMultiplier,3.998,1.111,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D09_DamageMultiplier,wave_scaling,D09,DamageMultiplier,1.663,0.8877,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D09_XpMultiplier,wave_scaling,D09,XpMultiplier,0.63,1.40,Pays 1570 XP instead of 1769
+wave_scaling_D09_XpMultiplier,wave_scaling,D09,XpMultiplier,0.63,1.40,Pays 1570 XP instead of 1784
 wave_scaling_D09_MapChests,wave_scaling,D09,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D10_RoadsOpen,wave_scaling,D10,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D10_HealthMultiplier,wave_scaling,D10,HealthMultiplier,3.917,1.273,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D10_DamageMultiplier,wave_scaling,D10,DamageMultiplier,1.361,1.11,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D10_XpMultiplier,wave_scaling,D10,XpMultiplier,1.048,1.40,Pays 1740 XP instead of 1940
+wave_scaling_D10_XpMultiplier,wave_scaling,D10,XpMultiplier,1.048,1.40,Pays 1740 XP instead of 1775
 wave_scaling_D10_MapChests,wave_scaling,D10,MapChests,0,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D11_RoadsOpen,wave_scaling,D11,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D11_HealthMultiplier,wave_scaling,D11,HealthMultiplier,6.177,1.674,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D11_DamageMultiplier,wave_scaling,D11,DamageMultiplier,1.489,1.224,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D11_XpMultiplier,wave_scaling,D11,XpMultiplier,1.546,0.75,Pays 1910 XP instead of 2947
+wave_scaling_D11_XpMultiplier,wave_scaling,D11,XpMultiplier,1.546,0.75,Pays 1910 XP instead of 3061
 wave_scaling_D11_MapChests,wave_scaling,D11,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D12_RoadsOpen,wave_scaling,D12,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D12_HealthMultiplier,wave_scaling,D12,HealthMultiplier,8.8,2.202,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D12_DamageMultiplier,wave_scaling,D12,DamageMultiplier,1.647,1.35,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D12_XpMultiplier,wave_scaling,D12,XpMultiplier,1.322,0.75,Pays 2080 XP instead of 5111
+wave_scaling_D12_XpMultiplier,wave_scaling,D12,XpMultiplier,1.322,0.75,Pays 2080 XP instead of 5441
 wave_scaling_D13_RoadsOpen,wave_scaling,D13,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D13_HealthMultiplier,wave_scaling,D13,HealthMultiplier,6.365,2.346,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D13_DamageMultiplier,wave_scaling,D13,DamageMultiplier,1.511,1.38,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D13_XpMultiplier,wave_scaling,D13,XpMultiplier,1.029,1.08,Pays 2250 XP instead of 6744
+wave_scaling_D13_XpMultiplier,wave_scaling,D13,XpMultiplier,1.029,1.08,Pays 2250 XP instead of 7298
 wave_scaling_D13_MapChests,wave_scaling,D13,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D14_RoadsOpen,wave_scaling,D14,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D14_HealthMultiplier,wave_scaling,D14,HealthMultiplier,18.659,2.499,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D14_DamageMultiplier,wave_scaling,D14,DamageMultiplier,2.107,1.41,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D14_XpMultiplier,wave_scaling,D14,XpMultiplier,0.98,1.08,Pays 2420 XP instead of 7735
+wave_scaling_D14_XpMultiplier,wave_scaling,D14,XpMultiplier,0.98,1.08,Pays 2420 XP instead of 8356
 wave_scaling_D14_MapChests,wave_scaling,D14,MapChests,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D15_RoadsOpen,wave_scaling,D15,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D15_HealthMultiplier,wave_scaling,D15,HealthMultiplier,22.658,2.711,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D15_DamageMultiplier,wave_scaling,D15,DamageMultiplier,1.892,1.445,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D15_XpMultiplier,wave_scaling,D15,XpMultiplier,0.853,0.82,Pays 2590 XP instead of 7251
+wave_scaling_D15_XpMultiplier,wave_scaling,D15,XpMultiplier,0.853,0.82,Pays 2590 XP instead of 7790
 wave_scaling_D15_MapChests,wave_scaling,D15,MapChests,3,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D16_Mode,wave_scaling,D16,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D17_Mode,wave_scaling,D17,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -433,7 +433,7 @@ waves_N06_Surfer_GroupSize,waves,N06_Surfer,GroupSize,4,10,About a dozen groups 
 waves_N06_Surfer_OverSeconds,waves,N06_Surfer,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N05_Noodles_Count,waves,N05_Noodles,Count,34,21,Many more surfers for three times as many towers
 waves_N05_Noodles_OverSeconds,waves,N05_Noodles,OverSeconds,30,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N06_Noodles_Count,waves,N06_Noodles,Count,44,23,Many more surfers for three times as many towers
+waves_N06_Noodles_Count,waves,N06_Noodles,Count,44,23,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N06_Noodles_OverSeconds,waves,N06_Noodles,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N05_Breaker_Mode,waves,N05_Breaker,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N06_Breaker_Count,waves,N06_Breaker,Count,4,2,"Special ones grow far less than the crowd, or they alone wreck the car"
@@ -445,10 +445,10 @@ waves_N07_Surfer_OverSeconds,waves,N07_Surfer,OverSeconds,33,28,"30 waves that r
 waves_N08_Surfer_Count,waves,N08_Surfer,Count,35,79,Many more surfers for three times as many towers
 waves_N08_Surfer_GroupSize,waves,N08_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_N08_Surfer_OverSeconds,waves,N08_Surfer,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N07_Noodles_Count,waves,N07_Noodles,Count,48,36,Many more surfers for three times as many towers
+waves_N07_Noodles_Count,waves,N07_Noodles,Count,48,36,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N07_Noodles_GroupSize,waves,N07_Noodles,GroupSize,4,6,About a dozen groups so they keep coming
 waves_N07_Noodles_OverSeconds,waves,N07_Noodles,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N08_Noodles_Count,waves,N08_Noodles,Count,40,39,Many more surfers for three times as many towers
+waves_N08_Noodles_Count,waves,N08_Noodles,Count,40,39,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N08_Noodles_GroupSize,waves,N08_Noodles,GroupSize,4,6,About a dozen groups so they keep coming
 waves_N08_Noodles_OverSeconds,waves,N08_Noodles,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N08_Leader_Mode,waves,N08_Leader,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -468,22 +468,22 @@ waves_N09_Kite_GroupSize,waves,N09_Kite,GroupSize,5,1,"30 waves that roll in one
 waves_N09_Kite_StartSecond,waves,N09_Kite,StartSecond,6,10,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N09_Kite_OverSeconds,waves,N09_Kite,OverSeconds,27,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N10_Kite_Mode,waves,N10_Kite,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N11_Surfer_Count,waves,N11_Surfer,Count,38,132,Many more surfers for three times as many towers
+waves_N11_Surfer_Count,waves,N11_Surfer,Count,38,133,Many more surfers for three times as many towers
 waves_N11_Surfer_GroupSize,waves,N11_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_N11_Surfer_OverSeconds,waves,N11_Surfer,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N12_Surfer_Count,waves,N12_Surfer,Count,40,144,Many more surfers for three times as many towers
+waves_N12_Surfer_Count,waves,N12_Surfer,Count,40,145,Many more surfers for three times as many towers
 waves_N12_Surfer_GroupSize,waves,N12_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_N12_Surfer_OverSeconds,waves,N12_Surfer,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N11_Noodles_Count,waves,N11_Noodles,Count,42,166,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N11_Noodles_Count,waves,N11_Noodles,Count,42,169,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N11_Noodles_GroupSize,waves,N11_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_N11_Noodles_OverSeconds,waves,N11_Noodles,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N12_Noodles_Count,waves,N12_Noodles,Count,37,179,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N12_Noodles_Count,waves,N12_Noodles,Count,37,184,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N12_Noodles_GroupSize,waves,N12_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_N12_Noodles_OverSeconds,waves,N12_Noodles,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N11_Kitchen_Count,waves,N11_Kitchen,Count,15,4,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N11_Kitchen_Count,waves,N11_Kitchen,Count,15,1,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N11_Kitchen_GroupSize,waves,N11_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
 waves_N11_Kitchen_OverSeconds,waves,N11_Kitchen,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N12_Kitchen_Count,waves,N12_Kitchen,Count,23,5,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N12_Kitchen_Count,waves,N12_Kitchen,Count,23,2,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N12_Kitchen_GroupSize,waves,N12_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
 waves_N12_Kitchen_OverSeconds,waves,N12_Kitchen,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N11_Hunter_Count,waves,N11_Hunter,Count,77,4,"Special ones grow far less than the crowd, or they alone wreck the car"
@@ -499,16 +499,16 @@ waves_N13_Surfer_OverSeconds,waves,N13_Surfer,OverSeconds,44,33,"30 waves that r
 waves_N14_Surfer_Count,waves,N14_Surfer,Count,79,124,Many more surfers for three times as many towers
 waves_N14_Surfer_GroupSize,waves,N14_Surfer,GroupSize,5,12,About a dozen groups so they keep coming
 waves_N14_Surfer_OverSeconds,waves,N14_Surfer,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N13_Noodles_Count,waves,N13_Noodles,Count,56,137,Many more surfers for three times as many towers
+waves_N13_Noodles_Count,waves,N13_Noodles,Count,56,141,Many more surfers for three times as many towers
 waves_N13_Noodles_GroupSize,waves,N13_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_N13_Noodles_OverSeconds,waves,N13_Noodles,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N14_Noodles_Count,waves,N14_Noodles,Count,54,148,Many more surfers for three times as many towers
+waves_N14_Noodles_Count,waves,N14_Noodles,Count,54,152,Many more surfers for three times as many towers
 waves_N14_Noodles_GroupSize,waves,N14_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_N14_Noodles_OverSeconds,waves,N14_Noodles,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N13_Kitchen_Count,waves,N13_Kitchen,Count,49,5,Many more surfers for three times as many towers
+waves_N13_Kitchen_Count,waves,N13_Kitchen,Count,49,1,Many more surfers for three times as many towers
 waves_N13_Kitchen_GroupSize,waves,N13_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
 waves_N13_Kitchen_OverSeconds,waves,N13_Kitchen,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N14_Kitchen_Count,waves,N14_Kitchen,Count,92,6,Many more surfers for three times as many towers
+waves_N14_Kitchen_Count,waves,N14_Kitchen,Count,92,2,Many more surfers for three times as many towers
 waves_N14_Kitchen_GroupSize,waves,N14_Kitchen,GroupSize,6,1,About a dozen groups so they keep coming
 waves_N14_Kitchen_OverSeconds,waves,N14_Kitchen,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N13_Carrier_Mode,waves,N13_Carrier,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -534,11 +534,11 @@ waves_N15_Surfer_Count,waves,N15_Surfer,Count,105,150,Many more surfers for thre
 waves_N15_Surfer_GroupSize,waves,N15_Surfer,GroupSize,6,12,About a dozen groups so they keep coming
 waves_N15_Surfer_OverSeconds,waves,N15_Surfer,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N16_Surfer_Mode,waves,N16_Surfer,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N15_Noodles_Count,waves,N15_Noodles,Count,43,173,Many more surfers for three times as many towers
+waves_N15_Noodles_Count,waves,N15_Noodles,Count,43,178,Many more surfers for three times as many towers
 waves_N15_Noodles_GroupSize,waves,N15_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_N15_Noodles_OverSeconds,waves,N15_Noodles,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N16_Noodles_Mode,waves,N16_Noodles,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N15_Kitchen_Count,waves,N15_Kitchen,Count,152,8,Many more surfers for three times as many towers
+waves_N15_Kitchen_Count,waves,N15_Kitchen,Count,152,3,Many more surfers for three times as many towers
 waves_N15_Kitchen_GroupSize,waves,N15_Kitchen,GroupSize,9,1,About a dozen groups so they keep coming
 waves_N15_Kitchen_OverSeconds,waves,N15_Kitchen,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N16_Kitchen_Mode,waves,N16_Kitchen,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -669,7 +669,7 @@ waves_R06_Surfer_OverSeconds,waves,R06_Surfer,OverSeconds,32,26,"30 waves that r
 waves_R05_Noodles_Count,waves,R05_Noodles,Count,34,13,Many more surfers for three times as many towers
 waves_R05_Noodles_GroupSize,waves,R05_Noodles,GroupSize,4,2,About a dozen groups so they keep coming
 waves_R05_Noodles_OverSeconds,waves,R05_Noodles,OverSeconds,30,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R06_Noodles_Count,waves,R06_Noodles,Count,43,14,Many more surfers for three times as many towers
+waves_R06_Noodles_Count,waves,R06_Noodles,Count,43,14,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R06_Noodles_GroupSize,waves,R06_Noodles,GroupSize,4,2,About a dozen groups so they keep coming
 waves_R06_Noodles_OverSeconds,waves,R06_Noodles,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R05_Kite_Count,waves,R05_Kite,Count,4,2,"Special ones grow far less than the crowd, or they alone wreck the car"
@@ -683,10 +683,10 @@ waves_R07_Surfer_OverSeconds,waves,R07_Surfer,OverSeconds,33,28,"30 waves that r
 waves_R08_Surfer_Count,waves,R08_Surfer,Count,35,64,Many more surfers for three times as many towers
 waves_R08_Surfer_GroupSize,waves,R08_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_R08_Surfer_OverSeconds,waves,R08_Surfer,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R07_Noodles_Count,waves,R07_Noodles,Count,47,18,Many more surfers for three times as many towers
+waves_R07_Noodles_Count,waves,R07_Noodles,Count,47,18,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R07_Noodles_GroupSize,waves,R07_Noodles,GroupSize,4,3,About a dozen groups so they keep coming
 waves_R07_Noodles_OverSeconds,waves,R07_Noodles,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R08_Noodles_Count,waves,R08_Noodles,Count,39,19,Many more surfers for three times as many towers
+waves_R08_Noodles_Count,waves,R08_Noodles,Count,39,19,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R08_Noodles_GroupSize,waves,R08_Noodles,GroupSize,4,3,About a dozen groups so they keep coming
 waves_R08_Noodles_OverSeconds,waves,R08_Noodles,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R07_Breaker_Mode,waves,R07_Breaker,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -708,21 +708,18 @@ waves_R10_Kitchen_GroupSize,waves,R10_Kitchen,GroupSize,4,1,About a dozen groups
 waves_R10_Kitchen_OverSeconds,waves,R10_Kitchen,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R09_Kite_Mode,waves,R09_Kite,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R10_Kite_Mode,waves,R10_Kite,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R11_Surfer_Count,waves,R11_Surfer,Count,40,117,Many more surfers for three times as many towers
+waves_R11_Surfer_Count,waves,R11_Surfer,Count,40,118,Many more surfers for three times as many towers
 waves_R11_Surfer_GroupSize,waves,R11_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_R11_Surfer_OverSeconds,waves,R11_Surfer,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R12_Surfer_Count,waves,R12_Surfer,Count,36,127,Many more surfers for three times as many towers
 waves_R12_Surfer_GroupSize,waves,R12_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_R12_Surfer_OverSeconds,waves,R12_Surfer,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R11_Noodles_Count,waves,R11_Noodles,Count,40,146,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R11_Noodles_Count,waves,R11_Noodles,Count,40,147,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R11_Noodles_GroupSize,waves,R11_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_R11_Noodles_OverSeconds,waves,R11_Noodles,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R12_Noodles_Count,waves,R12_Noodles,Count,28,158,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R12_Noodles_Count,waves,R12_Noodles,Count,28,160,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R12_Noodles_GroupSize,waves,R12_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_R12_Noodles_OverSeconds,waves,R12_Noodles,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R11_Kitchen_Count,waves,R11_Kitchen,Count,20,1,"Kitchen armor comes in gradually, or wave 9 is a wall"
-waves_R11_Kitchen_GroupSize,waves,R11_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
-waves_R11_Kitchen_OverSeconds,waves,R11_Kitchen,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R12_Kitchen_Count,waves,R12_Kitchen,Count,26,1,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R12_Kitchen_GroupSize,waves,R12_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
 waves_R12_Kitchen_OverSeconds,waves,R12_Kitchen,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -739,12 +736,9 @@ waves_R14_Surfer_OverSeconds,waves,R14_Surfer,OverSeconds,46,33,"30 waves that r
 waves_R13_Noodles_Count,waves,R13_Noodles,Count,45,120,Many more surfers for three times as many towers
 waves_R13_Noodles_GroupSize,waves,R13_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_R13_Noodles_OverSeconds,waves,R13_Noodles,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Noodles_Count,waves,R14_Noodles,Count,42,129,Many more surfers for three times as many towers
+waves_R14_Noodles_Count,waves,R14_Noodles,Count,42,130,Many more surfers for three times as many towers
 waves_R14_Noodles_GroupSize,waves,R14_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_R14_Noodles_OverSeconds,waves,R14_Noodles,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Kitchen_Count,waves,R14_Kitchen,Count,104,1,Many more surfers for three times as many towers
-waves_R14_Kitchen_GroupSize,waves,R14_Kitchen,GroupSize,7,1,About a dozen groups so they keep coming
-waves_R14_Kitchen_OverSeconds,waves,R14_Kitchen,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R13_Carrier_Mode,waves,R13_Carrier,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R14_Carrier_Count,waves,R14_Carrier,Count,16,2,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R14_Carrier_GroupSize,waves,R14_Carrier,GroupSize,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -772,7 +766,6 @@ waves_R15_Noodles_Count,waves,R15_Noodles,Count,35,117,Many more surfers for thr
 waves_R15_Noodles_GroupSize,waves,R15_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
 waves_R15_Noodles_OverSeconds,waves,R15_Noodles,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R16_Noodles_Mode,waves,R16_Noodles,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R16_Kitchen_Mode,waves,R16_Kitchen,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R15_Chain_Count,waves,R15_Chain,Count,10,6,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R15_Chain_GroupSize,waves,R15_Chain,GroupSize,10,9,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R15_Chain_StartSecond,waves,R15_Chain,StartSecond,30,22,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -916,10 +909,10 @@ waves_D07_Surfer_OverSeconds,waves,D07_Surfer,OverSeconds,33,28,"30 waves that r
 waves_D08_Surfer_Count,waves,D08_Surfer,Count,35,109,Many more surfers for three times as many towers
 waves_D08_Surfer_GroupSize,waves,D08_Surfer,GroupSize,4,14,About a dozen groups so they keep coming
 waves_D08_Surfer_OverSeconds,waves,D08_Surfer,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D07_Noodles_Count,waves,D07_Noodles,Count,52,27,Many more surfers for three times as many towers
+waves_D07_Noodles_Count,waves,D07_Noodles,Count,52,27,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D07_Noodles_GroupSize,waves,D07_Noodles,GroupSize,5,4,About a dozen groups so they keep coming
 waves_D07_Noodles_OverSeconds,waves,D07_Noodles,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D08_Noodles_Count,waves,D08_Noodles,Count,42,30,Many more surfers for three times as many towers
+waves_D08_Noodles_Count,waves,D08_Noodles,Count,42,30,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D08_Noodles_OverSeconds,waves,D08_Noodles,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D07_Breaker_Mode,waves,D07_Breaker,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D08_Breaker_Mode,waves,D08_Breaker,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -940,16 +933,16 @@ waves_D10_Noodles_GroupSize,waves,D10_Noodles,GroupSize,5,7,About a dozen groups
 waves_D10_Noodles_OverSeconds,waves,D10_Noodles,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D09_Kite_Mode,waves,D09_Kite,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D10_Kite_Mode,waves,D10_Kite,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D11_Surfer_Count,waves,D11_Surfer,Count,44,184,Many more surfers for three times as many towers
+waves_D11_Surfer_Count,waves,D11_Surfer,Count,44,185,Many more surfers for three times as many towers
 waves_D11_Surfer_GroupSize,waves,D11_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
 waves_D11_Surfer_OverSeconds,waves,D11_Surfer,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D12_Surfer_Count,waves,D12_Surfer,Count,40,200,Many more surfers for three times as many towers
+waves_D12_Surfer_Count,waves,D12_Surfer,Count,40,201,Many more surfers for three times as many towers
 waves_D12_Surfer_GroupSize,waves,D12_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
 waves_D12_Surfer_OverSeconds,waves,D12_Surfer,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D11_Noodles_Count,waves,D11_Noodles,Count,55,179,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D11_Noodles_Count,waves,D11_Noodles,Count,55,180,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D11_Noodles_GroupSize,waves,D11_Noodles,GroupSize,4,13,About a dozen groups so they keep coming
 waves_D11_Noodles_OverSeconds,waves,D11_Noodles,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D12_Noodles_Count,waves,D12_Noodles,Count,45,194,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D12_Noodles_Count,waves,D12_Noodles,Count,45,196,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D12_Noodles_GroupSize,waves,D12_Noodles,GroupSize,4,13,About a dozen groups so they keep coming
 waves_D12_Noodles_OverSeconds,waves,D12_Noodles,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D11_Hunter_Mode,waves,D11_Hunter,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -965,16 +958,13 @@ waves_D13_Surfer_OverSeconds,waves,D13_Surfer,OverSeconds,44,33,"30 waves that r
 waves_D14_Surfer_Count,waves,D14_Surfer,Count,81,140,Many more surfers for three times as many towers
 waves_D14_Surfer_GroupSize,waves,D14_Surfer,GroupSize,5,12,About a dozen groups so they keep coming
 waves_D14_Surfer_OverSeconds,waves,D14_Surfer,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D13_Kitchen_Count,waves,D13_Kitchen,Count,32,1,Many more surfers for three times as many towers
-waves_D13_Kitchen_GroupSize,waves,D13_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
-waves_D13_Kitchen_OverSeconds,waves,D13_Kitchen,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D14_Kitchen_Count,waves,D14_Kitchen,Count,62,1,Many more surfers for three times as many towers
 waves_D14_Kitchen_GroupSize,waves,D14_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
 waves_D14_Kitchen_OverSeconds,waves,D14_Kitchen,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D13_Noodles_Count,waves,D13_Noodles,Count,74,155,Many more surfers for three times as many towers
 waves_D13_Noodles_GroupSize,waves,D13_Noodles,GroupSize,5,14,About a dozen groups so they keep coming
 waves_D13_Noodles_OverSeconds,waves,D13_Noodles,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_Noodles_Count,waves,D14_Noodles,Count,88,167,Many more surfers for three times as many towers
+waves_D14_Noodles_Count,waves,D14_Noodles,Count,88,168,Many more surfers for three times as many towers
 waves_D14_Noodles_GroupSize,waves,D14_Noodles,GroupSize,6,14,About a dozen groups so they keep coming
 waves_D14_Noodles_OverSeconds,waves,D14_Noodles,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D13_Carrier_Mode,waves,D13_Carrier,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -998,11 +988,10 @@ waves_D15_Surfer_Count,waves,D15_Surfer,Count,108,179,Many more surfers for thre
 waves_D15_Surfer_GroupSize,waves,D15_Surfer,GroupSize,6,12,About a dozen groups so they keep coming
 waves_D15_Surfer_OverSeconds,waves,D15_Surfer,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D16_Surfer_Mode,waves,D16_Surfer,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D15_Noodles_Count,waves,D15_Noodles,Count,109,206,Many more surfers for three times as many towers
+waves_D15_Noodles_Count,waves,D15_Noodles,Count,109,207,Many more surfers for three times as many towers
 waves_D15_Noodles_GroupSize,waves,D15_Noodles,GroupSize,6,14,About a dozen groups so they keep coming
 waves_D15_Noodles_OverSeconds,waves,D15_Noodles,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D16_Noodles_Mode,waves,D16_Noodles,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D16_Kitchen_Mode,waves,D16_Kitchen,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D15_Chain_Count,waves,D15_Chain,Count,10,6,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_D15_Chain_GroupSize,waves,D15_Chain,GroupSize,10,9,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D15_Chain_StartSecond,waves,D15_Chain,StartSecond,30,22,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -1201,11 +1190,13 @@ waves_R09_Leader_Mode,waves,R09_Leader,Mode,Redwater,Off,"30 waves that roll in 
 waves_R10_Leader_Mode,waves,R10_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R10_Carrier_Mode,waves,R10_Carrier,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R10_Rubber_Mode,waves,R10_Rubber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R11_Kitchen_Mode,waves,R11_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R11_Rubber_Mode,waves,R11_Rubber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R11_Leader_Mode,waves,R11_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R12_Kite_Mode,waves,R12_Kite,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R13_Kitchen_Mode,waves,R13_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R13_Leader_Mode,waves,R13_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R14_Kitchen_Mode,waves,R14_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R14_Breaker_Mode,waves,R14_Breaker,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R14_Hunter_Mode,waves,R14_Hunter,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R14_Rubber_Mode,waves,R14_Rubber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -1242,6 +1233,7 @@ waves_D11_Leader_Mode,waves,D11_Leader,Mode,Dam,Off,"30 waves that roll in one a
 waves_D11_Chain_Mode,waves,D11_Chain,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D12_Kitchen_Mode,waves,D12_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D12_Carrier_Mode,waves,D12_Carrier,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D13_Kitchen_Mode,waves,D13_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D13_Leader_Mode,waves,D13_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D14_Breaker_Mode,waves,D14_Breaker,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D14_Hunter_Mode,waves,D14_Hunter,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -1269,40 +1261,40 @@ weapon_levels_PersonalWave_5_Reach,weapon_levels,PersonalWave_5,Reach,18,23,"The
 weapon_levels_SharkPack_1_Damage,weapon_levels,SharkPack_1,Damage,11,19.8,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SharkPack_1_Interval,weapon_levels,SharkPack_1,Interval,0.9,3.2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SharkPack_1_Count,weapon_levels,SharkPack_1,Count,2,1,"The car starts with few shots that count, and the storm comes with the later levels"
-weapon_levels_SharkPack_2_Damage,weapon_levels,SharkPack_2,Damage,13,30,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_SharkPack_2_Damage,weapon_levels,SharkPack_2,Damage,13,32,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SharkPack_2_Interval,weapon_levels,SharkPack_2,Interval,0.9,1.09,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SharkPack_2_Count,weapon_levels,SharkPack_2,Count,3,2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SharkPack_2_Radius,weapon_levels,SharkPack_2,Radius,1.5,1.61,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_SharkPack_2_Reach,weapon_levels,SharkPack_2,Reach,11,11.8,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_SharkPack_3_Damage,weapon_levels,SharkPack_3,Damage,13,39,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_SharkPack_3_Damage,weapon_levels,SharkPack_3,Damage,13,43,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SharkPack_3_Interval,weapon_levels,SharkPack_3,Interval,0.9,0.85,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SharkPack_3_Count,weapon_levels,SharkPack_3,Count,4,3,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SharkPack_3_Radius,weapon_levels,SharkPack_3,Radius,1.7,1.95,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_SharkPack_3_Reach,weapon_levels,SharkPack_3,Reach,13,14.9,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_SharkPack_4_Damage,weapon_levels,SharkPack_4,Damage,13,50,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_SharkPack_4_Damage,weapon_levels,SharkPack_4,Damage,13,60,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SharkPack_4_Interval,weapon_levels,SharkPack_4,Interval,0.9,0.66,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SharkPack_4_Count,weapon_levels,SharkPack_4,Count,5,4,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SharkPack_4_Radius,weapon_levels,SharkPack_4,Radius,1.7,2.1,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_SharkPack_4_Reach,weapon_levels,SharkPack_4,Reach,14,17.2,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_SharkPack_5_Damage,weapon_levels,SharkPack_5,Damage,13,53,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_SharkPack_5_Damage,weapon_levels,SharkPack_5,Damage,13,67,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SharkPack_5_Interval,weapon_levels,SharkPack_5,Interval,0.85,0.48,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SharkPack_5_Radius,weapon_levels,SharkPack_5,Radius,1.9,2.5,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_SharkPack_5_Reach,weapon_levels,SharkPack_5,Reach,16,21,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_BeachBall_1_Damage,weapon_levels,BeachBall_1,Damage,11,9.9,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BeachBall_1_Interval,weapon_levels,BeachBall_1,Interval,3,3.2,"The car starts with few shots that count, and the storm comes with the later levels"
-weapon_levels_BeachBall_2_Damage,weapon_levels,BeachBall_2,Damage,14,16.7,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_BeachBall_2_Damage,weapon_levels,BeachBall_2,Damage,14,13.7,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BeachBall_2_Interval,weapon_levels,BeachBall_2,Interval,2.8,3.2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BeachBall_2_Radius,weapon_levels,BeachBall_2,Radius,1.2,1.29,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_BeachBall_2_Reach,weapon_levels,BeachBall_2,Reach,25,27,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_BeachBall_3_Damage,weapon_levels,BeachBall_3,Damage,14,23,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_BeachBall_3_Damage,weapon_levels,BeachBall_3,Damage,14,18.2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BeachBall_3_Interval,weapon_levels,BeachBall_3,Interval,2.7,3.2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BeachBall_3_Radius,weapon_levels,BeachBall_3,Radius,1.3,1.49,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_BeachBall_3_Reach,weapon_levels,BeachBall_3,Reach,28,32,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_BeachBall_4_Damage,weapon_levels,BeachBall_4,Damage,14,23,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_BeachBall_4_Damage,weapon_levels,BeachBall_4,Damage,14,18.2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BeachBall_4_Interval,weapon_levels,BeachBall_4,Interval,2.5,2.2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BeachBall_4_Radius,weapon_levels,BeachBall_4,Radius,1.4,1.72,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_BeachBall_4_Reach,weapon_levels,BeachBall_4,Reach,28,34,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_BeachBall_5_Damage,weapon_levels,BeachBall_5,Damage,14,23,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_BeachBall_5_Damage,weapon_levels,BeachBall_5,Damage,14,18.2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BeachBall_5_Interval,weapon_levels,BeachBall_5,Interval,2.4,1.36,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BeachBall_5_Radius,weapon_levels,BeachBall_5,Radius,1.6,2.1,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_BeachBall_5_Reach,weapon_levels,BeachBall_5,Reach,30,39,"The car should do almost half of the work, and finished weapons should feel it"
@@ -1359,70 +1351,70 @@ weapon_levels_BoomerangSurfboard_5_Interval,weapon_levels,BoomerangSurfboard_5,I
 weapon_levels_BoomerangSurfboard_5_Radius,weapon_levels,BoomerangSurfboard_5,Radius,2.3,3,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_BoomerangSurfboard_5_Reach,weapon_levels,BoomerangSurfboard_5,Reach,30,39,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_FireTrail_1_Damage,weapon_levels,FireTrail_1,Damage,150,135,"The car starts with few shots that count, and the storm comes with the later levels"
-weapon_levels_FireTrail_2_Damage,weapon_levels,FireTrail_2,Damage,230,250,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_FireTrail_2_Damage,weapon_levels,FireTrail_2,Damage,230,315,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_FireTrail_2_Interval,weapon_levels,FireTrail_2,Interval,0.5,0.46,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_FireTrail_2_Radius,weapon_levels,FireTrail_2,Radius,2.6,2.8,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_FireTrail_3_Damage,weapon_levels,FireTrail_3,Damage,310,430,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_FireTrail_3_Damage,weapon_levels,FireTrail_3,Damage,310,685,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_FireTrail_3_Interval,weapon_levels,FireTrail_3,Interval,0.5,0.41,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_FireTrail_3_Radius,weapon_levels,FireTrail_3,Radius,3.2,3.7,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_FireTrail_4_Damage,weapon_levels,FireTrail_4,Damage,390,690,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_FireTrail_4_Damage,weapon_levels,FireTrail_4,Damage,390,1370,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_FireTrail_4_Interval,weapon_levels,FireTrail_4,Interval,0.5,0.37,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_FireTrail_4_Radius,weapon_levels,FireTrail_4,Radius,3.5,4.3,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_FireTrail_5_Damage,weapon_levels,FireTrail_5,Damage,430,945,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_FireTrail_5_Damage,weapon_levels,FireTrail_5,Damage,430,2365,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_FireTrail_5_Interval,weapon_levels,FireTrail_5,Interval,0.5,0.32,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_FireTrail_5_Radius,weapon_levels,FireTrail_5,Radius,4,5.2,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_MeteorLanding_1_Damage,weapon_levels,MeteorLanding_1,Damage,160,144,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_MeteorLanding_1_Radius,weapon_levels,MeteorLanding_1,Radius,6,5,Six blasts of 30 m with both effects beat up to 28 people in one landing
-weapon_levels_MeteorLanding_2_Damage,weapon_levels,MeteorLanding_2,Damage,230,210,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_MeteorLanding_2_Damage,weapon_levels,MeteorLanding_2,Damage,230,250,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_MeteorLanding_2_Radius,weapon_levels,MeteorLanding_2,Radius,6.5,5.8,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_MeteorLanding_3_Damage,weapon_levels,MeteorLanding_3,Damage,260,255,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_MeteorLanding_3_Damage,weapon_levels,MeteorLanding_3,Damage,260,365,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_MeteorLanding_3_Radius,weapon_levels,MeteorLanding_3,Radius,7,6.7,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_MeteorLanding_4_Damage,weapon_levels,MeteorLanding_4,Damage,260,285,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_MeteorLanding_4_Damage,weapon_levels,MeteorLanding_4,Damage,260,460,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_MeteorLanding_4_Radius,weapon_levels,MeteorLanding_4,Radius,8,7.8,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_MeteorLanding_5_Damage,weapon_levels,MeteorLanding_5,Damage,260,315,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_MeteorLanding_5_Damage,weapon_levels,MeteorLanding_5,Damage,260,570,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_MeteorLanding_5_Radius,weapon_levels,MeteorLanding_5,Radius,9,9.1,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_GhostCars_1_Damage,weapon_levels,GhostCars_1,Damage,28,26,"The car starts with few shots that count, and the storm comes with the later levels"
-weapon_levels_GhostCars_2_Damage,weapon_levels,GhostCars_2,Damage,48,54,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_GhostCars_2_Damage,weapon_levels,GhostCars_2,Damage,48,62,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_GhostCars_2_Interval,weapon_levels,GhostCars_2,Interval,0.8,0.73,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_GhostCars_2_Radius,weapon_levels,GhostCars_2,Radius,4.5,4.8,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_GhostCars_3_Damage,weapon_levels,GhostCars_3,Damage,54,79,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_GhostCars_3_Damage,weapon_levels,GhostCars_3,Damage,54,107,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_GhostCars_3_Interval,weapon_levels,GhostCars_3,Interval,0.8,0.66,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_GhostCars_3_Radius,weapon_levels,GhostCars_3,Radius,4.5,5.2,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_GhostCars_4_Damage,weapon_levels,GhostCars_4,Damage,54,102,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_GhostCars_4_Damage,weapon_levels,GhostCars_4,Damage,54,160,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_GhostCars_4_Interval,weapon_levels,GhostCars_4,Interval,0.75,0.55,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_GhostCars_4_Radius,weapon_levels,GhostCars_4,Radius,5,6.1,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_GhostCars_5_Damage,weapon_levels,GhostCars_5,Damage,54,131,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_GhostCars_5_Damage,weapon_levels,GhostCars_5,Damage,54,235,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_GhostCars_5_Interval,weapon_levels,GhostCars_5,Interval,0.7,0.45,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_GhostCars_5_Radius,weapon_levels,GhostCars_5,Radius,5.5,7.2,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_RoofTower_1_Damage,weapon_levels,RoofTower_1,Damage,14,12.6,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_RoofTower_1_Interval,weapon_levels,RoofTower_1,Interval,1.6,3.2,"The car starts with few shots that count, and the storm comes with the later levels"
-weapon_levels_RoofTower_2_Damage,weapon_levels,RoofTower_2,Damage,24,42,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_RoofTower_2_Damage,weapon_levels,RoofTower_2,Damage,24,37,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_RoofTower_2_Interval,weapon_levels,RoofTower_2,Interval,1.5,2.7,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_RoofTower_2_Radius,weapon_levels,RoofTower_2,Radius,2.7,2.9,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_RoofTower_2_Reach,weapon_levels,RoofTower_2,Reach,30,32,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_RoofTower_3_Damage,weapon_levels,RoofTower_3,Damage,59,78,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_RoofTower_3_Damage,weapon_levels,RoofTower_3,Damage,59,64,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_RoofTower_3_Interval,weapon_levels,RoofTower_3,Interval,1.3,1.65,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_RoofTower_3_Radius,weapon_levels,RoofTower_3,Radius,3,3.4,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_RoofTower_3_Reach,weapon_levels,RoofTower_3,Reach,32,37,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_RoofTower_4_Damage,weapon_levels,RoofTower_4,Damage,59,78,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_RoofTower_4_Damage,weapon_levels,RoofTower_4,Damage,59,64,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_RoofTower_4_Interval,weapon_levels,RoofTower_4,Interval,1.2,1.04,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_RoofTower_4_Radius,weapon_levels,RoofTower_4,Radius,3.4,4.2,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_RoofTower_4_Reach,weapon_levels,RoofTower_4,Reach,34,42,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_RoofTower_5_Damage,weapon_levels,RoofTower_5,Damage,59,78,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_RoofTower_5_Damage,weapon_levels,RoofTower_5,Damage,59,64,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_RoofTower_5_Interval,weapon_levels,RoofTower_5,Interval,1.2,0.68,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_RoofTower_5_Radius,weapon_levels,RoofTower_5,Radius,3.6,4.7,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_RoofTower_5_Reach,weapon_levels,RoofTower_5,Reach,38,45,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_LoudSpeakers_1_Damage,weapon_levels,LoudSpeakers_1,Damage,22,19.5,"The car starts with few shots that count, and the storm comes with the later levels"
-weapon_levels_LoudSpeakers_2_Damage,weapon_levels,LoudSpeakers_2,Damage,34,36,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_LoudSpeakers_2_Damage,weapon_levels,LoudSpeakers_2,Damage,34,40,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_LoudSpeakers_2_Interval,weapon_levels,LoudSpeakers_2,Interval,4,3.6,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_LoudSpeakers_2_Reach,weapon_levels,LoudSpeakers_2,Reach,13,14,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_LoudSpeakers_3_Damage,weapon_levels,LoudSpeakers_3,Damage,74,98,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_LoudSpeakers_3_Damage,weapon_levels,LoudSpeakers_3,Damage,74,122,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_LoudSpeakers_3_Interval,weapon_levels,LoudSpeakers_3,Interval,3.7,3.2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_LoudSpeakers_3_Reach,weapon_levels,LoudSpeakers_3,Reach,15,17.2,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_LoudSpeakers_4_Damage,weapon_levels,LoudSpeakers_4,Damage,86,158,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_LoudSpeakers_4_Damage,weapon_levels,LoudSpeakers_4,Damage,86,220,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_LoudSpeakers_4_Interval,weapon_levels,LoudSpeakers_4,Interval,3.5,3.1,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_LoudSpeakers_4_Reach,weapon_levels,LoudSpeakers_4,Reach,16.5,20,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_LoudSpeakers_5_Damage,weapon_levels,LoudSpeakers_5,Damage,96,158,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_LoudSpeakers_5_Damage,weapon_levels,LoudSpeakers_5,Damage,96,240,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_LoudSpeakers_5_Interval,weapon_levels,LoudSpeakers_5,Interval,3.3,1.83,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_LoudSpeakers_5_Reach,weapon_levels,LoudSpeakers_5,Reach,18,23,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_TornadoDrift_1_Damage,weapon_levels,TornadoDrift_1,Damage,22,19.5,"The car starts with few shots that count, and the storm comes with the later levels"
@@ -1488,31 +1480,32 @@ weapon_levels_SawWheels_5_Interval,weapon_levels,SawWheels_5,Interval,0.3,0.2,"T
 weapon_levels_SawWheels_5_Reach,weapon_levels,SawWheels_5,Reach,5.2,6.8,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_FrostExhaust_1_Damage,weapon_levels,FrostExhaust_1,Damage,4,3.6,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_FrostExhaust_1_Interval,weapon_levels,FrostExhaust_1,Interval,1.2,3.2,"The car starts with few shots that count, and the storm comes with the later levels"
-weapon_levels_FrostExhaust_2_Damage,weapon_levels,FrostExhaust_2,Damage,6.5,12,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_FrostExhaust_2_Damage,weapon_levels,FrostExhaust_2,Damage,6.5,14.2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_FrostExhaust_2_Interval,weapon_levels,FrostExhaust_2,Interval,1.2,2.2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_FrostExhaust_2_Reach,weapon_levels,FrostExhaust_2,Reach,11,11.8,"The car should do almost half of the work, and finished weapons should feel it"
+weapon_levels_FrostExhaust_3_Damage,weapon_levels,FrostExhaust_3,Damage,12,16.8,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_FrostExhaust_3_Interval,weapon_levels,FrostExhaust_3,Interval,1.1,0.91,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_FrostExhaust_3_Reach,weapon_levels,FrostExhaust_3,Reach,12,13.8,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_FrostExhaust_4_Damage,weapon_levels,FrostExhaust_4,Damage,12,13.2,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_FrostExhaust_4_Damage,weapon_levels,FrostExhaust_4,Damage,12,21,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_FrostExhaust_4_Interval,weapon_levels,FrostExhaust_4,Interval,1,0.74,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_FrostExhaust_4_Reach,weapon_levels,FrostExhaust_4,Reach,13.5,16.5,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_FrostExhaust_5_Damage,weapon_levels,FrostExhaust_5,Damage,12,14.5,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_FrostExhaust_5_Damage,weapon_levels,FrostExhaust_5,Damage,12,26,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_FrostExhaust_5_Interval,weapon_levels,FrostExhaust_5,Interval,0.9,0.59,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_FrostExhaust_5_Reach,weapon_levels,FrostExhaust_5,Reach,16,21,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_LaserHeadlights_1_Damage,weapon_levels,LaserHeadlights_1,Damage,3,2.7,"The car starts with few shots that count, and the storm comes with the later levels"
-weapon_levels_LaserHeadlights_2_Damage,weapon_levels,LaserHeadlights_2,Damage,5.5,5.4,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_LaserHeadlights_2_Damage,weapon_levels,LaserHeadlights_2,Damage,5.5,5.8,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_LaserHeadlights_2_Interval,weapon_levels,LaserHeadlights_2,Interval,0.5,0.46,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_LaserHeadlights_2_Radius,weapon_levels,LaserHeadlights_2,Radius,1.1,1.18,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_LaserHeadlights_2_Reach,weapon_levels,LaserHeadlights_2,Reach,26,28,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_LaserHeadlights_3_Damage,weapon_levels,LaserHeadlights_3,Damage,15,16.6,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_LaserHeadlights_3_Damage,weapon_levels,LaserHeadlights_3,Damage,15,19.8,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_LaserHeadlights_3_Interval,weapon_levels,LaserHeadlights_3,Interval,0.45,0.37,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_LaserHeadlights_3_Radius,weapon_levels,LaserHeadlights_3,Radius,1.3,1.49,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_LaserHeadlights_3_Reach,weapon_levels,LaserHeadlights_3,Reach,28,32,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_LaserHeadlights_4_Damage,weapon_levels,LaserHeadlights_4,Damage,17,21,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_LaserHeadlights_4_Damage,weapon_levels,LaserHeadlights_4,Damage,17,28,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_LaserHeadlights_4_Interval,weapon_levels,LaserHeadlights_4,Interval,0.4,0.3,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_LaserHeadlights_4_Radius,weapon_levels,LaserHeadlights_4,Radius,1.6,1.96,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_LaserHeadlights_4_Reach,weapon_levels,LaserHeadlights_4,Reach,31,38,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_LaserHeadlights_5_Damage,weapon_levels,LaserHeadlights_5,Damage,17,23,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_LaserHeadlights_5_Damage,weapon_levels,LaserHeadlights_5,Damage,17,34,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_LaserHeadlights_5_Interval,weapon_levels,LaserHeadlights_5,Interval,0.4,0.26,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_LaserHeadlights_5_Radius,weapon_levels,LaserHeadlights_5,Radius,1.8,2.3,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_LaserHeadlights_5_Reach,weapon_levels,LaserHeadlights_5,Reach,35,45,"The car should do almost half of the work, and finished weapons should feel it"
@@ -1554,19 +1547,19 @@ weapon_levels_GiantOctopus_5_Interval,weapon_levels,GiantOctopus_5,Interval,1.2,
 weapon_levels_GiantOctopus_5_Radius,weapon_levels,GiantOctopus_5,Radius,3.1,4,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_GiantOctopus_5_Reach,weapon_levels,GiantOctopus_5,Reach,14,18.2,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_BlackHoleDrain_1_Damage,weapon_levels,BlackHoleDrain_1,Damage,12,10.8,"The car starts with few shots that count, and the storm comes with the later levels"
-weapon_levels_BlackHoleDrain_2_Damage,weapon_levels,BlackHoleDrain_2,Damage,12,11.5,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_BlackHoleDrain_2_Damage,weapon_levels,BlackHoleDrain_2,Damage,12,12.2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BlackHoleDrain_2_Interval,weapon_levels,BlackHoleDrain_2,Interval,8.5,7.8,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BlackHoleDrain_2_Radius,weapon_levels,BlackHoleDrain_2,Radius,4.5,4.8,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_BlackHoleDrain_2_Reach,weapon_levels,BlackHoleDrain_2,Reach,32,34,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_BlackHoleDrain_3_Damage,weapon_levels,BlackHoleDrain_3,Damage,18,17.8,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_BlackHoleDrain_3_Damage,weapon_levels,BlackHoleDrain_3,Damage,18,22,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BlackHoleDrain_3_Interval,weapon_levels,BlackHoleDrain_3,Interval,8,6.6,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BlackHoleDrain_3_Radius,weapon_levels,BlackHoleDrain_3,Radius,5.2,6,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_BlackHoleDrain_3_Reach,weapon_levels,BlackHoleDrain_3,Reach,34,39,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_BlackHoleDrain_4_Damage,weapon_levels,BlackHoleDrain_4,Damage,18,19.8,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_BlackHoleDrain_4_Damage,weapon_levels,BlackHoleDrain_4,Damage,18,26,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BlackHoleDrain_4_Interval,weapon_levels,BlackHoleDrain_4,Interval,7.5,5.5,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BlackHoleDrain_4_Radius,weapon_levels,BlackHoleDrain_4,Radius,5.8,7.1,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_BlackHoleDrain_4_Reach,weapon_levels,BlackHoleDrain_4,Reach,37,45,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_BlackHoleDrain_5_Damage,weapon_levels,BlackHoleDrain_5,Damage,18,19.8,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_BlackHoleDrain_5_Damage,weapon_levels,BlackHoleDrain_5,Damage,18,26,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BlackHoleDrain_5_Interval,weapon_levels,BlackHoleDrain_5,Interval,7,3.9,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BlackHoleDrain_5_Radius,weapon_levels,BlackHoleDrain_5,Radius,6.5,8.4,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_BlackHoleDrain_5_Reach,weapon_levels,BlackHoleDrain_5,Reach,40,45,"The car should do almost half of the work, and finished weapons should feel it"
@@ -1577,104 +1570,104 @@ weapon_levels_UFO_2_Interval,weapon_levels,UFO_2,Interval,2.9,2.6,"The car start
 weapon_levels_UFO_2_Count,weapon_levels,UFO_2,Count,2,1,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_UFO_2_Radius,weapon_levels,UFO_2,Radius,2.5,2.7,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_UFO_2_Reach,weapon_levels,UFO_2,Reach,23,25,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_UFO_3_Damage,weapon_levels,UFO_3,Damage,110,114,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_UFO_3_Damage,weapon_levels,UFO_3,Damage,110,135,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_UFO_3_Interval,weapon_levels,UFO_3,Interval,2.8,2.6,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_UFO_3_Radius,weapon_levels,UFO_3,Radius,2.8,3.2,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_UFO_3_Reach,weapon_levels,UFO_3,Reach,25,29,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_UFO_4_Damage,weapon_levels,UFO_4,Damage,110,132,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_UFO_4_Damage,weapon_levels,UFO_4,Damage,110,156,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_UFO_4_Interval,weapon_levels,UFO_4,Interval,2.7,2.5,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_UFO_4_Radius,weapon_levels,UFO_4,Radius,3,3.7,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_UFO_4_Reach,weapon_levels,UFO_4,Reach,27,33,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_UFO_5_Damage,weapon_levels,UFO_5,Damage,110,132,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_UFO_5_Damage,weapon_levels,UFO_5,Damage,110,156,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_UFO_5_Interval,weapon_levels,UFO_5,Interval,2.5,1.58,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_UFO_5_Radius,weapon_levels,UFO_5,Radius,3.6,4.2,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_UFO_5_Reach,weapon_levels,UFO_5,Reach,30,39,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_CrabCrew_1_Damage,weapon_levels,CrabCrew_1,Damage,17,45,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_CrabCrew_1_Interval,weapon_levels,CrabCrew_1,Interval,1.4,3.2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_CrabCrew_1_Count,weapon_levels,CrabCrew_1,Count,3,1,"The car starts with few shots that count, and the storm comes with the later levels"
-weapon_levels_CrabCrew_2_Damage,weapon_levels,CrabCrew_2,Damage,26,61,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_CrabCrew_2_Damage,weapon_levels,CrabCrew_2,Damage,26,72,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_CrabCrew_2_Interval,weapon_levels,CrabCrew_2,Interval,1.4,1.28,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_CrabCrew_2_Count,weapon_levels,CrabCrew_2,Count,4,2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_CrabCrew_2_Reach,weapon_levels,CrabCrew_2,Reach,13,14,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_CrabCrew_3_Damage,weapon_levels,CrabCrew_3,Damage,65,152,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_CrabCrew_3_Damage,weapon_levels,CrabCrew_3,Damage,65,215,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_CrabCrew_3_Interval,weapon_levels,CrabCrew_3,Interval,1.3,1.28,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_CrabCrew_3_Count,weapon_levels,CrabCrew_3,Count,5,4,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_CrabCrew_3_Reach,weapon_levels,CrabCrew_3,Reach,14,16.1,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_CrabCrew_4_Damage,weapon_levels,CrabCrew_4,Damage,65,160,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_CrabCrew_4_Damage,weapon_levels,CrabCrew_4,Damage,65,270,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_CrabCrew_4_Interval,weapon_levels,CrabCrew_4,Interval,1.2,1.04,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_CrabCrew_4_Reach,weapon_levels,CrabCrew_4,Reach,16,19.6,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_CrabCrew_5_Damage,weapon_levels,CrabCrew_5,Damage,75,180,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_CrabCrew_5_Damage,weapon_levels,CrabCrew_5,Damage,75,360,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_CrabCrew_5_Interval,weapon_levels,CrabCrew_5,Interval,1.1,0.63,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_CrabCrew_5_Reach,weapon_levels,CrabCrew_5,Reach,19,25,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_DiscoBall_1_Damage,weapon_levels,DiscoBall_1,Damage,18,16.5,"The car starts with few shots that count, and the storm comes with the later levels"
-weapon_levels_DiscoBall_2_Damage,weapon_levels,DiscoBall_2,Damage,32,30,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_DiscoBall_2_Damage,weapon_levels,DiscoBall_2,Damage,32,37,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_DiscoBall_2_Interval,weapon_levels,DiscoBall_2,Interval,6.7,6.1,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_DiscoBall_2_Reach,weapon_levels,DiscoBall_2,Reach,11,11.8,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_DiscoBall_3_Damage,weapon_levels,DiscoBall_3,Damage,75,74,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_DiscoBall_3_Damage,weapon_levels,DiscoBall_3,Damage,75,117,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_DiscoBall_3_Interval,weapon_levels,DiscoBall_3,Interval,6.4,5.3,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_DiscoBall_3_Reach,weapon_levels,DiscoBall_3,Reach,12.5,14.4,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_DiscoBall_4_Damage,weapon_levels,DiscoBall_4,Damage,75,82,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_DiscoBall_4_Damage,weapon_levels,DiscoBall_4,Damage,75,157,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_DiscoBall_4_Interval,weapon_levels,DiscoBall_4,Interval,6,4.4,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_DiscoBall_4_Reach,weapon_levels,DiscoBall_4,Reach,14,17.2,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_DiscoBall_5_Damage,weapon_levels,DiscoBall_5,Damage,75,82,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_DiscoBall_5_Damage,weapon_levels,DiscoBall_5,Damage,75,180,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_DiscoBall_5_Interval,weapon_levels,DiscoBall_5,Interval,5.5,3.1,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_DiscoBall_5_Reach,weapon_levels,DiscoBall_5,Reach,17,22,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_SunscreenSlick_1_Damage,weapon_levels,SunscreenSlick_1,Damage,0.5,0.45,"The car starts with few shots that count, and the storm comes with the later levels"
-weapon_levels_SunscreenSlick_2_Damage,weapon_levels,SunscreenSlick_2,Damage,1.5,1.68,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_SunscreenSlick_2_Damage,weapon_levels,SunscreenSlick_2,Damage,1.5,1.92,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SunscreenSlick_2_Interval,weapon_levels,SunscreenSlick_2,Interval,1,0.91,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_SunscreenSlick_2_Radius,weapon_levels,SunscreenSlick_2,Radius,2.7,2.9,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_SunscreenSlick_3_Damage,weapon_levels,SunscreenSlick_3,Damage,4,5.8,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_SunscreenSlick_3_Damage,weapon_levels,SunscreenSlick_3,Damage,4,7.9,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SunscreenSlick_3_Interval,weapon_levels,SunscreenSlick_3,Interval,0.95,0.78,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_SunscreenSlick_3_Radius,weapon_levels,SunscreenSlick_3,Radius,3.1,3.6,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_SunscreenSlick_4_Damage,weapon_levels,SunscreenSlick_4,Damage,5,9.5,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_SunscreenSlick_4_Damage,weapon_levels,SunscreenSlick_4,Damage,5,14.8,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SunscreenSlick_4_Interval,weapon_levels,SunscreenSlick_4,Interval,0.9,0.66,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_SunscreenSlick_4_Radius,weapon_levels,SunscreenSlick_4,Radius,3.5,4.3,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_SunscreenSlick_5_Damage,weapon_levels,SunscreenSlick_5,Damage,6,14.5,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_SunscreenSlick_5_Damage,weapon_levels,SunscreenSlick_5,Damage,6,26,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_SunscreenSlick_5_Interval,weapon_levels,SunscreenSlick_5,Interval,0.8,0.52,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_SunscreenSlick_5_Radius,weapon_levels,SunscreenSlick_5,Radius,4.1,5.3,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_BubbleBlower_1_Damage,weapon_levels,BubbleBlower_1,Damage,40,72,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BubbleBlower_1_Interval,weapon_levels,BubbleBlower_1,Interval,2.2,3.2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BubbleBlower_1_Count,weapon_levels,BubbleBlower_1,Count,2,1,"The car starts with few shots that count, and the storm comes with the later levels"
-weapon_levels_BubbleBlower_2_Damage,weapon_levels,BubbleBlower_2,Damage,56,102,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_BubbleBlower_2_Damage,weapon_levels,BubbleBlower_2,Damage,56,123,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BubbleBlower_2_Interval,weapon_levels,BubbleBlower_2,Interval,2.2,2.7,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BubbleBlower_2_Count,weapon_levels,BubbleBlower_2,Count,3,2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BubbleBlower_2_Reach,weapon_levels,BubbleBlower_2,Reach,16,17.2,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_BubbleBlower_3_Damage,weapon_levels,BubbleBlower_3,Damage,105,159,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_BubbleBlower_3_Damage,weapon_levels,BubbleBlower_3,Damage,105,225,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BubbleBlower_3_Interval,weapon_levels,BubbleBlower_3,Interval,2.1,2,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BubbleBlower_3_Count,weapon_levels,BubbleBlower_3,Count,4,3,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BubbleBlower_3_Reach,weapon_levels,BubbleBlower_3,Reach,18,21,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_BubbleBlower_4_Damage,weapon_levels,BubbleBlower_4,Damage,110,159,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_BubbleBlower_4_Damage,weapon_levels,BubbleBlower_4,Damage,110,230,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BubbleBlower_4_Interval,weapon_levels,BubbleBlower_4,Interval,2,1.74,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BubbleBlower_4_Reach,weapon_levels,BubbleBlower_4,Reach,20,24,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_BubbleBlower_5_Damage,weapon_levels,BubbleBlower_5,Damage,115,159,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_BubbleBlower_5_Damage,weapon_levels,BubbleBlower_5,Damage,115,230,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BubbleBlower_5_Interval,weapon_levels,BubbleBlower_5,Interval,1.9,1.07,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_BubbleBlower_5_Reach,weapon_levels,BubbleBlower_5,Reach,23,30,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_WhaleDrop_1_Damage,weapon_levels,WhaleDrop_1,Damage,24,22,"The car starts with few shots that count, and the storm comes with the later levels"
-weapon_levels_WhaleDrop_2_Damage,weapon_levels,WhaleDrop_2,Damage,43,30,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_WhaleDrop_2_Damage,weapon_levels,WhaleDrop_2,Damage,43,38,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_WhaleDrop_2_Interval,weapon_levels,WhaleDrop_2,Interval,9.5,8.7,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_WhaleDrop_2_Radius,weapon_levels,WhaleDrop_2,Radius,5.5,5.9,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_WhaleDrop_2_Reach,weapon_levels,WhaleDrop_2,Reach,42,45,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_WhaleDrop_3_Damage,weapon_levels,WhaleDrop_3,Damage,125,73,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_WhaleDrop_3_Damage,weapon_levels,WhaleDrop_3,Damage,125,111,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_WhaleDrop_3_Interval,weapon_levels,WhaleDrop_3,Interval,9,7.4,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_WhaleDrop_3_Radius,weapon_levels,WhaleDrop_3,Radius,6,6.9,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_WhaleDrop_4_Damage,weapon_levels,WhaleDrop_4,Damage,160,81,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_WhaleDrop_4_Damage,weapon_levels,WhaleDrop_4,Damage,160,142,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_WhaleDrop_4_Interval,weapon_levels,WhaleDrop_4,Interval,8.5,6.3,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_WhaleDrop_4_Radius,weapon_levels,WhaleDrop_4,Radius,6.8,8.3,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_WhaleDrop_5_Damage,weapon_levels,WhaleDrop_5,Damage,210,81,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_WhaleDrop_5_Damage,weapon_levels,WhaleDrop_5,Damage,210,161,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_WhaleDrop_5_Interval,weapon_levels,WhaleDrop_5,Interval,8,4.5,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_WhaleDrop_5_Radius,weapon_levels,WhaleDrop_5,Radius,7.5,9.8,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_InflatableFlamingo_1_Damage,weapon_levels,InflatableFlamingo_1,Damage,36,32,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_InflatableFlamingo_1_Interval,weapon_levels,InflatableFlamingo_1,Interval,0.6,3.2,"The car starts with few shots that count, and the storm comes with the later levels"
-weapon_levels_InflatableFlamingo_2_Damage,weapon_levels,InflatableFlamingo_2,Damage,70,157,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_InflatableFlamingo_2_Damage,weapon_levels,InflatableFlamingo_2,Damage,70,192,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_InflatableFlamingo_2_Interval,weapon_levels,InflatableFlamingo_2,Interval,0.55,1,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_InflatableFlamingo_2_Reach,weapon_levels,InflatableFlamingo_2,Reach,8,8.6,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_InflatableFlamingo_3_Damage,weapon_levels,InflatableFlamingo_3,Damage,100,225,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_InflatableFlamingo_3_Damage,weapon_levels,InflatableFlamingo_3,Damage,100,340,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_InflatableFlamingo_3_Interval,weapon_levels,InflatableFlamingo_3,Interval,0.55,0.69,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_InflatableFlamingo_3_Reach,weapon_levels,InflatableFlamingo_3,Reach,9,10.3,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_InflatableFlamingo_4_Damage,weapon_levels,InflatableFlamingo_4,Damage,100,225,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_InflatableFlamingo_4_Damage,weapon_levels,InflatableFlamingo_4,Damage,100,410,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_InflatableFlamingo_4_Interval,weapon_levels,InflatableFlamingo_4,Interval,0.5,0.44,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_InflatableFlamingo_4_Reach,weapon_levels,InflatableFlamingo_4,Reach,10,12.2,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_InflatableFlamingo_5_Damage,weapon_levels,InflatableFlamingo_5,Damage,110,230,"The car starts with few shots that count, and the storm comes with the later levels"
+weapon_levels_InflatableFlamingo_5_Damage,weapon_levels,InflatableFlamingo_5,Damage,110,525,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_InflatableFlamingo_5_Interval,weapon_levels,InflatableFlamingo_5,Interval,0.45,0.25,"The car starts with few shots that count, and the storm comes with the later levels"
 weapon_levels_InflatableFlamingo_5_Reach,weapon_levels,InflatableFlamingo_5,Reach,12,15.6,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_PopcornCannon_1_Damage,weapon_levels,PopcornCannon_1,Damage,6,5.4,"The car starts with few shots that count, and the storm comes with the later levels"
@@ -1733,16 +1726,16 @@ weapon_levels_Pinball_1_Damage,weapon_levels,Pinball_1,Damage,27,14.2,"The car s
 weapon_levels_Pinball_1_Interval,weapon_levels,Pinball_1,Interval,1.6,1.04,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_Pinball_1_Radius,weapon_levels,Pinball_1,Radius,2,2.6,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_Pinball_1_Reach,weapon_levels,Pinball_1,Reach,40,45,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_FireTornado_1_Damage,weapon_levels,FireTornado_1,Damage,55,38,"The car should do almost half of the work, and finished weapons should feel it"
+weapon_levels_FireTornado_1_Damage,weapon_levels,FireTornado_1,Damage,55,66,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_FireTornado_1_Interval,weapon_levels,FireTornado_1,Interval,5,3.2,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_FireTornado_1_Radius,weapon_levels,FireTornado_1,Radius,6,7.8,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_Sharknado_1_Damage,weapon_levels,Sharknado_1,Damage,60,166,"The car should do almost half of the work, and finished weapons should feel it"
+weapon_levels_Sharknado_1_Damage,weapon_levels,Sharknado_1,Damage,60,275,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_Sharknado_1_Interval,weapon_levels,Sharknado_1,Interval,5,3.2,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_Sharknado_1_Radius,weapon_levels,Sharknado_1,Radius,5,6.5,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_MeteorShower_1_Damage,weapon_levels,MeteorShower_1,Damage,160,68,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_MeteorShower_1_Interval,weapon_levels,MeteorShower_1,Interval,2.2,1.43,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_MeteorShower_1_Radius,weapon_levels,MeteorShower_1,Radius,7,9.1,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_GhostArmy_1_Damage,weapon_levels,GhostArmy_1,Damage,110,66,"The car should do almost half of the work, and finished weapons should feel it"
+weapon_levels_GhostArmy_1_Damage,weapon_levels,GhostArmy_1,Damage,110,81,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_GhostArmy_1_Interval,weapon_levels,GhostArmy_1,Interval,0.6,0.39,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_GhostArmy_1_Radius,weapon_levels,GhostArmy_1,Radius,16,21,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_Tsunami_1_Damage,weapon_levels,Tsunami_1,Damage,300,215,"The car should do almost half of the work, and finished weapons should feel it"
@@ -1752,24 +1745,24 @@ weapon_levels_Kraken_1_Damage,weapon_levels,Kraken_1,Damage,85,36,"The car shoul
 weapon_levels_Kraken_1_Interval,weapon_levels,Kraken_1,Interval,1,0.65,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_Kraken_1_Radius,weapon_levels,Kraken_1,Radius,4,5.2,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_Kraken_1_Reach,weapon_levels,Kraken_1,Reach,23,30,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_DanceFloor_1_Damage,weapon_levels,DanceFloor_1,Damage,300,360,"The car should do almost half of the work, and finished weapons should feel it"
+weapon_levels_DanceFloor_1_Damage,weapon_levels,DanceFloor_1,Damage,300,635,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_DanceFloor_1_Interval,weapon_levels,DanceFloor_1,Interval,3,1.95,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_DanceFloor_1_Reach,weapon_levels,DanceFloor_1,Reach,22,29,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_StormGrid_1_Damage,weapon_levels,StormGrid_1,Damage,600,138,"The car should do almost half of the work, and finished weapons should feel it"
+weapon_levels_StormGrid_1_Damage,weapon_levels,StormGrid_1,Damage,600,83,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_StormGrid_1_Interval,weapon_levels,StormGrid_1,Interval,0.4,0.26,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_StormGrid_1_Radius,weapon_levels,StormGrid_1,Radius,10,13,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_StormGrid_1_Reach,weapon_levels,StormGrid_1,Reach,100,70,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_AlienAbduction_1_Damage,weapon_levels,AlienAbduction_1,Damage,70,55,"The car should do almost half of the work, and finished weapons should feel it"
+weapon_levels_AlienAbduction_1_Damage,weapon_levels,AlienAbduction_1,Damage,70,84,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_AlienAbduction_1_Interval,weapon_levels,AlienAbduction_1,Interval,5,3.2,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_AlienAbduction_1_Radius,weapon_levels,AlienAbduction_1,Radius,8,10.4,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_NuclearDucks_1_Damage,weapon_levels,NuclearDucks_1,Damage,300,171,"The car should do almost half of the work, and finished weapons should feel it"
+weapon_levels_NuclearDucks_1_Damage,weapon_levels,NuclearDucks_1,Damage,300,138,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_NuclearDucks_1_Interval,weapon_levels,NuclearDucks_1,Interval,2,1.3,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_NuclearDucks_1_Radius,weapon_levels,NuclearDucks_1,Radius,8,10.4,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_NuclearDucks_1_Reach,weapon_levels,NuclearDucks_1,Reach,28,36,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_CrabBombers_1_Damage,weapon_levels,CrabBombers_1,Damage,150,41,"The car should do almost half of the work, and finished weapons should feel it"
+weapon_levels_CrabBombers_1_Damage,weapon_levels,CrabBombers_1,Damage,150,22,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_CrabBombers_1_Interval,weapon_levels,CrabBombers_1,Interval,1.5,0.98,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_CrabBombers_1_Radius,weapon_levels,CrabBombers_1,Radius,3.5,4.5,"The car should do almost half of the work, and finished weapons should feel it"
-weapon_levels_SlipAndSlide_1_Damage,weapon_levels,SlipAndSlide_1,Damage,75,205,"The car should do almost half of the work, and finished weapons should feel it"
+weapon_levels_SlipAndSlide_1_Damage,weapon_levels,SlipAndSlide_1,Damage,75,415,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_SlipAndSlide_1_Interval,weapon_levels,SlipAndSlide_1,Interval,0.8,0.52,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_SlipAndSlide_1_Radius,weapon_levels,SlipAndSlide_1,Radius,5,6.5,"The car should do almost half of the work, and finished weapons should feel it"
 weapon_levels_FlamingoBlender_1_Damage,weapon_levels,FlamingoBlender_1,Damage,190,260,"The car should do almost half of the work, and finished weapons should feel it"
@@ -1813,11 +1806,11 @@ merged_towers_FlumeOfDoom_Damage,merged_towers,FlumeOfDoom,Damage,7500,495,"Thre
 merged_towers_SpeedTrap_Damage,merged_towers,SpeedTrap,Damage,6000,395,"Three times as many towers stand now, so each one does less"
 merged_towers_GoWithTheFlow_Damage,merged_towers,GoWithTheFlow,Damage,6500,430,"Three times as many towers stand now, so each one does less"
 merged_towers_GoodCoachBadCoach_Damage,merged_towers,GoodCoachBadCoach,Damage,8000,530,"Three times as many towers stand now, so each one does less"
-tower_stats_WaterCannon_Base_0_Damage_Value,tower_stats,WaterCannon_Base_0_Damage,Value,31,1.64,"Three times as many towers stand now, so each one does less"
-tower_stats_WaterCannon_Flood_1_Damage_Value,tower_stats,WaterCannon_Flood_1_Damage,Value,10,0.24,"Three times as many towers stand now, so each one does less"
-tower_stats_WaterCannon_Flood_2_Damage_Value,tower_stats,WaterCannon_Flood_2_Damage,Value,12,0.29,"Three times as many towers stand now, so each one does less"
-tower_stats_WaterCannon_Flood_6_RoadFloodDamage_Value,tower_stats,WaterCannon_Flood_6_RoadFloodDamage,Value,1835,21,"Three times as many towers stand now, so each one does less"
-tower_stats_WaterCannon_Pressure_1_Damage_Value,tower_stats,WaterCannon_Pressure_1_Damage,Value,7,0.17,"Three times as many towers stand now, so each one does less"
+tower_stats_WaterCannon_Base_0_Damage_Value,tower_stats,WaterCannon_Base_0_Damage,Value,31,2.3,"Three times as many towers stand now, so each one does less"
+tower_stats_WaterCannon_Flood_1_Damage_Value,tower_stats,WaterCannon_Flood_1_Damage,Value,10,0.33,"Three times as many towers stand now, so each one does less"
+tower_stats_WaterCannon_Flood_2_Damage_Value,tower_stats,WaterCannon_Flood_2_Damage,Value,12,0.39,"Three times as many towers stand now, so each one does less"
+tower_stats_WaterCannon_Flood_6_RoadFloodDamage_Value,tower_stats,WaterCannon_Flood_6_RoadFloodDamage,Value,1835,29,"Three times as many towers stand now, so each one does less"
+tower_stats_WaterCannon_Pressure_1_Damage_Value,tower_stats,WaterCannon_Pressure_1_Damage,Value,7,0.23,"Three times as many towers stand now, so each one does less"
 tower_stats_Freezer_Base_0_Damage_Value,tower_stats,Freezer_Base_0_Damage,Value,19,1.25,"Three times as many towers stand now, so each one does less"
 tower_stats_Freezer_Blizzard_1_Damage_Value,tower_stats,Freezer_Blizzard_1_Damage,Value,15,0.45,"Three times as many towers stand now, so each one does less"
 tower_stats_Freezer_Blizzard_2_Damage_Value,tower_stats,Freezer_Blizzard_2_Damage,Value,22,0.65,"Three times as many towers stand now, so each one does less"
@@ -1830,17 +1823,17 @@ tower_stats_Freezer_IceBeam_3_Damage_Value,tower_stats,Freezer_IceBeam_3_Damage,
 tower_stats_Freezer_IceBeam_6_BossSmashDamage_Value,tower_stats,Freezer_IceBeam_6_BossSmashDamage,Value,9570,139,"Three times as many towers stand now, so each one does less"
 tower_stats_GiantFan_Base_0_Damage_Value,tower_stats,GiantFan_Base_0_Damage,Value,23,0.91,"Three times as many towers stand now, so each one does less"
 tower_stats_GiantFan_Hurricane_2_Damage_Value,tower_stats,GiantFan_Hurricane_2_Damage,Value,15,0.27,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Hurricane_3_FallDamage_Value,tower_stats,GiantFan_Hurricane_3_FallDamage,Value,150,2.7,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Hurricane_3_Damage_Value,tower_stats,GiantFan_Hurricane_3_Damage,Value,18.5,0.33,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Hurricane_4_TornadoDps_Value,tower_stats,GiantFan_Hurricane_4_TornadoDps,Value,380,3.3,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Hurricane_6_HurricaneDamage_Value,tower_stats,GiantFan_Hurricane_6_HurricaneDamage,Value,3215,28,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Hurricane_3_FallDamage_Value,tower_stats,GiantFan_Hurricane_3_FallDamage,Value,150,4.9,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Hurricane_3_Damage_Value,tower_stats,GiantFan_Hurricane_3_Damage,Value,18.5,0.6,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Hurricane_4_TornadoDps_Value,tower_stats,GiantFan_Hurricane_4_TornadoDps,Value,380,6.1,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Hurricane_6_HurricaneDamage_Value,tower_stats,GiantFan_Hurricane_6_HurricaneDamage,Value,3215,51,"Three times as many towers stand now, so each one does less"
 tower_stats_GiantFan_Tailwind_1_Damage_Value,tower_stats,GiantFan_Tailwind_1_Damage,Value,18,0.46,"Three times as many towers stand now, so each one does less"
 tower_stats_GiantFan_Tailwind_2_Damage_Value,tower_stats,GiantFan_Tailwind_2_Damage,Value,32,0.89,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Tailwind_3_Damage_Value,tower_stats,GiantFan_Tailwind_3_Damage,Value,260,6.8,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Tailwind_4_LaunchBlastDamage_Value,tower_stats,GiantFan_Tailwind_4_LaunchBlastDamage,Value,1085,9.5,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Tailwind_4_Damage_Value,tower_stats,GiantFan_Tailwind_4_Damage,Value,240,3.1,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Tailwind_5_Damage_Value,tower_stats,GiantFan_Tailwind_5_Damage,Value,420,3.7,"Three times as many towers stand now, so each one does less"
-tower_stats_GiantFan_Tailwind_6_Damage_Value,tower_stats,GiantFan_Tailwind_6_Damage,Value,735,6.4,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Tailwind_3_Damage_Value,tower_stats,GiantFan_Tailwind_3_Damage,Value,260,12.4,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Tailwind_4_LaunchBlastDamage_Value,tower_stats,GiantFan_Tailwind_4_LaunchBlastDamage,Value,1085,17.3,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Tailwind_4_Damage_Value,tower_stats,GiantFan_Tailwind_4_Damage,Value,240,5.7,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Tailwind_5_Damage_Value,tower_stats,GiantFan_Tailwind_5_Damage,Value,420,6.7,"Three times as many towers stand now, so each one does less"
+tower_stats_GiantFan_Tailwind_6_Damage_Value,tower_stats,GiantFan_Tailwind_6_Damage,Value,735,11.7,"Three times as many towers stand now, so each one does less"
 tower_stats_LightningTower_Base_0_Damage_Value,tower_stats,LightningTower_Base_0_Damage,Value,66,2.6,"Three times as many towers stand now, so each one does less"
 tower_stats_LightningTower_Storm_3_ShockShare_Value,tower_stats,LightningTower_Storm_3_ShockShare,Value,0.4,0.3,Won 18 points more often than the average path
 tower_stats_LightningTower_Storm_3_Damage_Value,tower_stats,LightningTower_Storm_3_Damage,Value,2.4,2,Won 18 points more often than the average path
@@ -1862,14 +1855,14 @@ tower_stats_Decoy_Stuntman_1_Damage_Value,tower_stats,Decoy_Stuntman_1_Damage,Va
 tower_stats_Decoy_Stuntman_2_Damage_Value,tower_stats,Decoy_Stuntman_2_Damage,Value,10,0.3,"Three times as many towers stand now, so each one does less"
 tower_stats_Decoy_Stuntman_3_SwingDamage_Value,tower_stats,Decoy_Stuntman_3_SwingDamage,Value,450,9.8,"Three times as many towers stand now, so each one does less"
 tower_stats_Decoy_Stuntman_6_RocketDamage_Value,tower_stats,Decoy_Stuntman_6_RocketDamage,Value,5200,76,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_Base_0_PoolDps_Value,tower_stats,Whirlpool_Base_0_PoolDps,Value,21,1.39,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_SpinCycle_1_PoolDps_Value,tower_stats,Whirlpool_SpinCycle_1_PoolDps,Value,10,0.3,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_SpinCycle_2_PoolDps_Value,tower_stats,Whirlpool_SpinCycle_2_PoolDps,Value,18,0.53,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_SpinCycle_4_DizzyDamage_Value,tower_stats,Whirlpool_SpinCycle_4_DizzyDamage,Value,120,1.74,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_SpinCycle_6_MaelstromDps_Value,tower_stats,Whirlpool_SpinCycle_6_MaelstromDps,Value,560,8.1,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_Plughole_4_GulpDamage_Value,tower_stats,Whirlpool_Plughole_4_GulpDamage,Value,2200,32,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_Plughole_5_GeyserDamage_Value,tower_stats,Whirlpool_Plughole_5_GeyserDamage,Value,330,4.8,"Three times as many towers stand now, so each one does less"
-tower_stats_Whirlpool_Plughole_6_RoyalDamage_Value,tower_stats,Whirlpool_Plughole_6_RoyalDamage,Value,11000,160,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_Base_0_PoolDps_Value,tower_stats,Whirlpool_Base_0_PoolDps,Value,21,1.11,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_SpinCycle_1_PoolDps_Value,tower_stats,Whirlpool_SpinCycle_1_PoolDps,Value,10,0.24,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_SpinCycle_2_PoolDps_Value,tower_stats,Whirlpool_SpinCycle_2_PoolDps,Value,18,0.43,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_SpinCycle_4_DizzyDamage_Value,tower_stats,Whirlpool_SpinCycle_4_DizzyDamage,Value,120,1.39,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_SpinCycle_6_MaelstromDps_Value,tower_stats,Whirlpool_SpinCycle_6_MaelstromDps,Value,560,6.5,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_Plughole_4_GulpDamage_Value,tower_stats,Whirlpool_Plughole_4_GulpDamage,Value,2200,26,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_Plughole_5_GeyserDamage_Value,tower_stats,Whirlpool_Plughole_5_GeyserDamage,Value,330,3.8,"Three times as many towers stand now, so each one does less"
+tower_stats_Whirlpool_Plughole_6_RoyalDamage_Value,tower_stats,Whirlpool_Plughole_6_RoyalDamage,Value,11000,128,"Three times as many towers stand now, so each one does less"
 tower_stats_RampTower_Base_0_Damage_Value,tower_stats,RampTower_Base_0_Damage,Value,42,4,"Three times as many towers stand now, so each one does less"
 tower_stats_RampTower_StuntShow_1_Damage_Value,tower_stats,RampTower_StuntShow_1_Damage,Value,16,0.48,"Three times as many towers stand now, so each one does less"
 tower_stats_RampTower_StuntShow_2_Damage_Value,tower_stats,RampTower_StuntShow_2_Damage,Value,22,0.65,"Three times as many towers stand now, so each one does less"
@@ -1906,32 +1899,37 @@ tower_stats_MaxVolume_BigTalk_5_PepDamage_Value,tower_stats,MaxVolume_BigTalk_5_
 tower_stats_MaxVolume_BigTalk_6_KeynoteDamage_Value,tower_stats,MaxVolume_BigTalk_6_KeynoteDamage,Value,0.6,0.45,Far too strong by calculation. Not in the game yet
 tower_stats_MaxVolume_Audiobook_6_LiveSeconds_Value,tower_stats,MaxVolume_Audiobook_6_LiveSeconds,Value,12,8,Far too strong by calculation. Not in the game yet
 tower_stats_MaxVolume_Audiobook_6_TapeDamage_Value,tower_stats,MaxVolume_Audiobook_6_TapeDamage,Value,1,0.65,Far too strong by calculation. Not in the game yet
-tower_stats_UrchinNursery_Base_0_Damage_Value,tower_stats,UrchinNursery_Base_0_Damage,Value,92,6.1,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_Playtime_2_Damage_Value,tower_stats,UrchinNursery_Playtime_2_Damage,Value,22,0.65,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_Playtime_6_SchoolDamage_Value,tower_stats,UrchinNursery_Playtime_6_SchoolDamage,Value,1500,22,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_SharpLessons_1_Damage_Value,tower_stats,UrchinNursery_SharpLessons_1_Damage,Value,26,0.77,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_SharpLessons_2_Damage_Value,tower_stats,UrchinNursery_SharpLessons_2_Damage,Value,36,1.07,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_SharpLessons_3_SisterDamage_Value,tower_stats,UrchinNursery_SharpLessons_3_SisterDamage,Value,260,7.7,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_SharpLessons_6_SitDamage_Value,tower_stats,UrchinNursery_SharpLessons_6_SitDamage,Value,9000,80,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_Base_0_Damage_Value,tower_stats,HermitCrab_Base_0_Damage,Value,58,3.8,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_PropertyLadder_1_Damage_Value,tower_stats,HermitCrab_PropertyLadder_1_Damage,Value,35,1.04,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_PropertyLadder_2_Damage_Value,tower_stats,HermitCrab_PropertyLadder_2_Damage,Value,25,0.74,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_PropertyLadder_4_PotDamage_Value,tower_stats,HermitCrab_PropertyLadder_4_PotDamage,Value,260,3.8,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_PropertyLadder_6_HotelDamage_Value,tower_stats,HermitCrab_PropertyLadder_6_HotelDamage,Value,5000,73,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_Base_0_Damage_Value,tower_stats,UrchinNursery_Base_0_Damage,Value,92,4.9,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_Playtime_2_Damage_Value,tower_stats,UrchinNursery_Playtime_2_Damage,Value,22,0.52,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_Playtime_6_SchoolDamage_Value,tower_stats,UrchinNursery_Playtime_6_SchoolDamage,Value,1500,17.4,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_SharpLessons_1_Damage_Value,tower_stats,UrchinNursery_SharpLessons_1_Damage,Value,26,0.62,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_SharpLessons_2_Damage_Value,tower_stats,UrchinNursery_SharpLessons_2_Damage,Value,36,0.86,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_SharpLessons_3_SisterDamage_Value,tower_stats,UrchinNursery_SharpLessons_3_SisterDamage,Value,260,6.2,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_SharpLessons_6_SitDamage_Value,tower_stats,UrchinNursery_SharpLessons_6_SitDamage,Value,9000,64,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_Base_0_Damage_Value,tower_stats,HermitCrab_Base_0_Damage,Value,58,7.7,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_PropertyLadder_1_Damage_Value,tower_stats,HermitCrab_PropertyLadder_1_Damage,Value,35,2.1,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_PropertyLadder_2_Damage_Value,tower_stats,HermitCrab_PropertyLadder_2_Damage,Value,25,1.48,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_PropertyLadder_4_PotDamage_Value,tower_stats,HermitCrab_PropertyLadder_4_PotDamage,Value,260,7.6,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_PropertyLadder_6_HotelDamage_Value,tower_stats,HermitCrab_PropertyLadder_6_HotelDamage,Value,5000,145,"Three times as many towers stand now, so each one does less"
 tower_stats_HermitCrab_PropertyLadder_6_Damage_Value,tower_stats,HermitCrab_PropertyLadder_6_Damage,Value,2,1.5,Too strong by calculation. Not in the game yet
-tower_stats_HermitCrab_AlwaysMoving_1_Damage_Value,tower_stats,HermitCrab_AlwaysMoving_1_Damage,Value,15,0.45,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_AlwaysMoving_2_Damage_Value,tower_stats,HermitCrab_AlwaysMoving_2_Damage,Value,30,0.89,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_AlwaysMoving_3_RollDamage_Value,tower_stats,HermitCrab_AlwaysMoving_3_RollDamage,Value,170,5,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_AlwaysMoving_5_MateDamage_Value,tower_stats,HermitCrab_AlwaysMoving_5_MateDamage,Value,420,6.1,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_AlwaysMoving_6_ShipDamage_Value,tower_stats,HermitCrab_AlwaysMoving_6_ShipDamage,Value,4500,65,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_Base_0_Damage_Value,tower_stats,Signpost_Base_0_Damage,Value,34,2.2,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_ScenicRoute_1_Damage_Value,tower_stats,Signpost_ScenicRoute_1_Damage,Value,12,0.36,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_ScenicRoute_2_Damage_Value,tower_stats,Signpost_ScenicRoute_2_Damage,Value,16,0.48,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_RushHour_1_Damage_Value,tower_stats,Signpost_RushHour_1_Damage,Value,26,0.77,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_RushHour_2_Damage_Value,tower_stats,Signpost_RushHour_2_Damage,Value,34,1.01,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_RushHour_3_BusDamage_Value,tower_stats,Signpost_RushHour_3_BusDamage,Value,520,15.4,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_RushHour_6_RushDamage_Value,tower_stats,Signpost_RushHour_6_RushDamage,Value,3800,38,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_AlwaysMoving_1_Damage_Value,tower_stats,HermitCrab_AlwaysMoving_1_Damage,Value,15,0.89,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_AlwaysMoving_2_Damage_Value,tower_stats,HermitCrab_AlwaysMoving_2_Damage,Value,30,1.78,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_AlwaysMoving_3_RollDamage_Value,tower_stats,HermitCrab_AlwaysMoving_3_RollDamage,Value,170,10.1,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_AlwaysMoving_5_MateDamage_Value,tower_stats,HermitCrab_AlwaysMoving_5_MateDamage,Value,420,12.2,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_AlwaysMoving_6_ShipDamage_Value,tower_stats,HermitCrab_AlwaysMoving_6_ShipDamage,Value,4500,131,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_Base_0_Damage_Value,tower_stats,Signpost_Base_0_Damage,Value,34,3.1,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_ScenicRoute_1_Damage_Value,tower_stats,Signpost_ScenicRoute_1_Damage,Value,12,0.5,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_ScenicRoute_2_Damage_Value,tower_stats,Signpost_ScenicRoute_2_Damage,Value,16,0.67,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_RushHour_1_Damage_Value,tower_stats,Signpost_RushHour_1_Damage,Value,26,1.08,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_RushHour_2_Damage_Value,tower_stats,Signpost_RushHour_2_Damage,Value,34,1.41,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_RushHour_3_BusDamage_Value,tower_stats,Signpost_RushHour_3_BusDamage,Value,520,22,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_RushHour_6_RushDamage_Value,tower_stats,Signpost_RushHour_6_RushDamage,Value,3800,53,"Three times as many towers stand now, so each one does less"
+tower_stats_Bank_Base_0_VaultMost_Value,tower_stats,Bank_Base_0_VaultMost,Value,120,150,Somebody who invests early should get it back by the middle of the round
+tower_stats_Bank_Base_0_Interest_Value,tower_stats,Bank_Base_0_Interest,Value,0.1,0.2,Somebody who invests early should get it back by the middle of the round
 tower_stats_Bank_Base_0_Damage_Value,tower_stats,Bank_Base_0_Damage,Value,60,4,"Three times as many towers stand now, so each one does less"
+tower_stats_Bank_Savings_2_VaultMost_Value,tower_stats,Bank_Savings_2_VaultMost,Value,300,400,Somebody who invests early should get it back by the middle of the round
+tower_stats_Bank_Savings_3_Interest_Value,tower_stats,Bank_Savings_3_Interest,Value,0.3,0.4,Somebody who invests early should get it back by the middle of the round
+tower_stats_Bank_Savings_5_VaultMost_Value,tower_stats,Bank_Savings_5_VaultMost,Value,500,700,Somebody who invests early should get it back by the middle of the round
 tower_stats_Bank_LoanShark_1_Damage_Value,tower_stats,Bank_LoanShark_1_Damage,Value,50,1.48,"Three times as many towers stand now, so each one does less"
 tower_stats_Bank_LoanShark_2_Damage_Value,tower_stats,Bank_LoanShark_2_Damage,Value,60,1.78,"Three times as many towers stand now, so each one does less"
 tower_stats_Bank_LoanShark_3_SharkDamage_Value,tower_stats,Bank_LoanShark_3_SharkDamage,Value,1500,12.5,"Three times as many towers stand now, so each one does less"
@@ -2134,6 +2132,9 @@ loot_Epic_BaseChance,loot,Epic,BaseChance,0.03,0.13,About four finished weapons 
 effects_AirTime_Level1,effects,AirTime,Level1,1,0.8,With More at once the strongest effect in whole rounds
 effects_AirTime_Level2,effects,AirTime,Level2,2,1.6,With More at once the strongest effect in whole rounds
 effects_AirTime_Level3,effects,AirTime,Level3,3,2.3,With More at once the strongest effect in whole rounds
+effects_ChainReaction_Stat2Level1,effects,ChainReaction,Stat2Level1,0.6,0.35,In a crowd this big the explosions did a fifth of all damage
+effects_ChainReaction_Stat2Level2,effects,ChainReaction,Stat2Level2,0.8,0.45,In a crowd this big the explosions did a fifth of all damage
+effects_ChainReaction_Stat2Level3,effects,ChainReaction,Stat2Level3,1,0.55,In a crowd this big the explosions did a fifth of all damage
 effects_CactusHug_Level1,effects,CactusHug,Level1,0.3,0.12,A single touch took all of anybody's health however tough they are
 effects_CactusHug_Level2,effects,CactusHug,Level2,0.6,0.22,A single touch took all of anybody's health however tough they are
 effects_CactusHug_Level3,effects,CactusHug,Level3,1,0.35,A single touch took all of anybody's health however tough they are

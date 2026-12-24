@@ -69,7 +69,7 @@ export class Brain {
   }
   want(g, cap) {
     if (this.saved && (this.saved.site || !this.saved.tw.ko && (this.o.anyLoot || this.next(g, this.saved.tw)?.p === this.saved.p) && this.cost(g, this.saved) === this.saved.cost && !this.waits(g, this.saved.tw))) return this.saved;
-    const w = g.wave + 1, open = g.scale(w).roads, goal = Math.min(cap, 1 + w*this.st.perWave), bare = !g.roam && [...Array(open).keys()].some(r => !g.towers.some(t => t.site.near[r].d < 25));
+    const w = g.wave + 1, open = g.scale(w).roads, goal = Math.min(cap, 1 + w*this.st.perWave*Math.min(1, 15/g.scaling.length)), bare = !g.roam && [...Array(open).keys()].some(r => !g.towers.some(t => t.site.near[r].d < 25));
     if (g.towers.length < cap && (g.towers.length < goal || bare)) {
       let type = !g.towers.length && this.first ? this.first : null;
       if (!type) { const n = t => g.towers.filter(x => x.type === t).length; let top = -1; for (const t of this.kinds) { if (!this.likeT[t.Name]) continue; const v = this.likeT[t.Name] * this.answer(g, t.Name) / (1 + n(t.Name)) * (!g.towers.length && t.Name === 'GiantFan' && !this.o.types ? 0.2 : 1); if (v > top) { top = v; type = t.Name; } } }
