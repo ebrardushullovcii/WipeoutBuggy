@@ -67,8 +67,11 @@ public:
 	void StartFrom(float S);
 	void GiveItem(ERaceItem Item);
 	void WipeOutPlayer();
+	/** One rival goes for the player right now. Returns false if nobody is close enough. */
+	bool SendRival(EHuntMove Move) { return Phase == ERacePhase::Race && Hunt.Send(Racers, *Track, PlayerId, Move); }
+	const FRaceHunt& GetHunt() const { return Hunt; }
 	/** From the F1 menu, all as shares of normal. */
-	static inline float RivalSpeed = 1.f, RivalFight = 1.f, RivalMistakes = 1.f, CatchUp = 1.f, BoxWait = 1.f;
+	static inline float RivalSpeed = 1.f, RivalFight = 1.f, RivalMistakes = 1.f, BoxWait = 1.f;
 	/** Backing out of trouble and when the rescue steps in, also in the F1 menu. */
 	static inline bool bRivalBackOut = true;
 	static inline float BackOutSeconds = 0.7f, StuckSeconds = 3.f;
@@ -130,6 +133,11 @@ public:
 
 	/** The player's car is driven by a brain: 0 nobody, or how human it is. Set by the test. */
 	void SetBot(const FRaceRivalRow* Who, float Human);
+	/** For tests: the simulated player brakes and stands still for as long as this is on. */
+	bool bBotStands = false;
+	/** For tests: the simulated player gets this car from the garage, 0 brand new or 2 fully upgraded. None for the usual one. */
+	FName TestCar;
+	int32 TestStage = 0;
 	/** Leaves the player out, for races between rivals only. */
 	void BenchPlayer();
 	int32 Seed = 0;
@@ -137,6 +145,8 @@ public:
 
 private:
 	void Begin(FRacer& R);
+	const UBuggyTuning& PlayerTuning() const;
+	void TellTop(FRacer& X) const;
 	void DressPlayer();
 	void Look();
 	void Rank(float Dt);
@@ -192,6 +202,7 @@ private:
 	TArray<FRaceResultLine> ResultLines;
 	TMap<uint32, float> Bumped;
 	FRandomStream Dice;
+	FRaceHunt Hunt;
 
 	ERacePhase Phase = ERacePhase::Count;
 	float Clock = 0.f, ScoreAge = 99.f, CallAge = 99.f, Wipe = 0.f, WrongWay = 0.f, DoneAge = 0.f, FirstFinish = -1.f, GasAge = -1.f, BounceClock = 0.f;

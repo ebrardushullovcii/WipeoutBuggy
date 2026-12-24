@@ -32,8 +32,11 @@ public:
 	void Knock(const FVector& Push, float SpinSeconds = 0.f, float Side = 1.f);
 	void AddBoost(float Amount);
 	void SetOthers(const TArray<const AActor*>& Racers);
-	/** Everything about how fast it may go right now, from the race director. 1 is normal. */
-	void SetPace(float Pace);
+	/** How fast it may go right now without and with boost, in m/s, from the race director. */
+	void SetSpeed(float InTop, float InBoostTop);
+	/** Its own top speeds next to the player's car, in m/s. */
+	float OwnTop() const { return BaseTop; }
+	float OwnBoost() const { return BaseBoost; }
 	/** The rider flies off and tumbles, the empty ride spins out. */
 	void Wipeout(const FVector& Push);
 	void ClimbBackOn();
@@ -68,7 +71,7 @@ private:
 	FBuggySim Sim;
 	FBuggyInput Shared;
 	bool bReady = false;
-	float Pace = 1.f, BaseTop = 21.f, BaseBoost = 30.f;
+	float BaseTop = 21.f, BaseBoost = 30.f, NowTop = 21.f, NowBoost = 30.f;
 
 	FBuggyState State;
 	TArray<const AActor*> Racers;
