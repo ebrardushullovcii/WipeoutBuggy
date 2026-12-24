@@ -1,4 +1,5 @@
 #include "RoundScreens.h"
+#include "ViewCull.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Arsenal.h"
 #include "Endless.h"
@@ -429,23 +430,49 @@ void SRoundScreens::Minimap(const FPainter& P) const
 	const FVector2f At(W - 380.f, 28);
 	MiniNow = MiniMapOf(Round->MapName(), Round->MapName() == "Dam" && ADriveMap::WaterAt(Round->GetWorld()) > 300.);
 	const FRoadMap& M = Round->Map();
+	const int32 Open = Round->RoadsOpen();
+	const bool bUseMiniCache = FViewCull::bMinimapCache;
+	const bool bMiniRoadsDirty = !bUseMiniCache || MiniCacheMap != Round->MapName() || MiniCacheOpen != Open
+		|| MiniCachePlain != MiniNow.bPlain || MiniCacheAt != At
+		|| MiniCacheScale != MiniNow.Scale || MiniCacheX != MiniNow.X || MiniCacheY != MiniNow.Y;
+	if (bMiniRoadsDirty)
+	{
+		MiniCacheMap = Round->MapName();
+		MiniCacheOpen = Open;
+		MiniCachePlain = MiniNow.bPlain;
+		MiniCacheAt = At;
+		MiniCacheScale = MiniNow.Scale;
+		MiniCacheX = MiniNow.X;
+		MiniCacheY = MiniNow.Y;
+		MiniCacheAllRoads.Reset();
+		if (MiniNow.bPlain)
+		{
+			MiniCacheAllRoads.Reserve(M.Roads.Num());
+			for (const FRoad& Road : M.Roads)
+			{
+				TArray<FVector2f>& LinePts = MiniCacheAllRoads.AddDefaulted_GetRef();
+				for (int32 k = 0; k < Road.Points.Num(); k += 6) LinePts.Add(At + MapDot(Road.Points[k]));
+			}
+		}
+		MiniCacheOpenRoads.Reset();
+		const int32 OpenCount = FMath::Min(Open, M.Roads.Num());
+		MiniCacheOpenRoads.Reserve(OpenCount);
+		for (int32 i = 0; i < OpenCount; ++i)
+		{
+			TArray<FVector2f>& LinePts = MiniCacheOpenRoads.AddDefaulted_GetRef();
+			for (int32 k = 0; k < M.Roads[i].Points.Num(); k += 6) LinePts.Add(At + MapDot(M.Roads[i].Points[k]));
+		}
+		MiniCacheDotsTime = -100.0; // refresh dots whenever map layout/bounds change
+	}
 	if (MiniNow.bPlain)
 	{
 		P.Outlined(At, { 350, 291 }, Cream, 22.f); P.Fill(At + FVector2f(10, 10), { 330, 271 }, Hex(0xA9B09A), 12.f);
-		for (const FRoad& Road : M.Roads)
-		{
-			TArray<FVector2f> L;
-			for (int32 k = 0; k < Road.Points.Num(); k += 6) L.Add(At + MapDot(Road.Points[k]));
-			P.Line(L, Hex(0x7E7A66), 6.5f);
-		}
+		for (const TArray<FVector2f>& LinePts : MiniCacheAllRoads) P.Line(LinePts, Hex(0x7E7A66), 6.5f);
 	}
 	else P.Piece(MiniNow.Picture, At, { 350, 291 });
-	const int32 Open = Round->RoadsOpen();
-	for (int32 i = 0; i < FMath::Min(Open, M.Roads.Num()); ++i)
+	for (int32 i = 0; i < MiniCacheOpenRoads.Num(); ++i)
 	{
-		TArray<FVector2f> L;
-		for (int32 k = 0; k < M.Roads[i].Points.Num(); k += 6) L.Add(At + MapDot(M.Roads[i].Points[k]));
-		P.Line(L, Ink, 12.f); P.Line(L, RoadTints[i % 4], 6.5f);
+		P.Line(MiniCacheOpenRoads[i], Ink, 12.f); P.Line(MiniCacheOpenRoads[i], RoadTints[i % 4], 6.5f);
 	}
 	if (FMapTrick* Trick = FMapTrick::Get())
 	{
@@ -458,11 +485,22 @@ void SRoundScreens::Minimap(const FPainter& P) const
 			if (L.Num() > 1) P.Line(L, Is.Color, Is.Width);
 		}
 	}
-	// Crowds: everyone within the same square of the map
-	TMap<FIntPoint, TPair<FVector2f, int32>> Groups;
-	for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) { auto& G = Groups.FindOrAdd(SquareOf(S)); G.Key += S.Flat(); ++G.Value; }
+	// Crowds: everyone within the same square of the map (cached at 20 Hz when enabled)
 	const float Pulse = 1.f + .08f * Beat(Now * 6.0);
-	for (const auto& G : Groups) P.Circle(At + MapDot(G.Value.Key / G.Value.Value), (4.f + FMath::Sqrt((float)G.Value.Value) * 1.5f) * Pulse, FGameSettings::Live.Danger, 3.f);
+	if (!bUseMiniCache || Now < MiniCacheDotsTime || Now - MiniCacheDotsTime >= 0.05)
+	{
+		MiniCacheDotsTime = Now;
+		MiniScratchGroups.Reset();
+		for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) { auto& G = MiniScratchGroups.FindOrAdd(SquareOf(S)); G.Key += S.Flat(); ++G.Value; }
+		MiniCacheDots.Reset();
+		MiniCacheDots.Reserve(MiniScratchGroups.Num());
+		for (const auto& G : MiniScratchGroups)
+		{
+			const FVector2f DotPos = At + MapDot(G.Value.Key / G.Value.Value);
+			MiniCacheDots.Emplace(DotPos.X, DotPos.Y, 4.f + FMath::Sqrt((float)G.Value.Value) * 1.5f);
+		}
+	}
+	for (const FVector3f& Dot : MiniCacheDots) P.Circle(FVector2f(Dot.X, Dot.Y), Dot.Z * Pulse, FGameSettings::Live.Danger, 3.f);
 	for (const ATowerActor* T : Round->AllTowers())
 	{
 		if (MergedTowers::IsMerged(*T)) continue; // its two halves have their pins
@@ -794,27 +832,48 @@ void SRoundScreens::Edges(const FPainter& P) const
 		Point(S->Dustin.Where(), TEXT("edge-loot"), DustinIcon(), 0, FString::Printf(TEXT("%d s"), FMath::CeilToInt(S->Dustin.SecondsLeft())), 2, false);
 	{
 		// The circle around the tank in eight: on each side, the group that is closest to it. Whoever is near the car is in plain sight, and spotting those who are after the car is up to you.
-		struct FSide { float Front = MAX_flt; FVector2f Sum = FVector2f::ZeroVector; int32 N = 0; } Sides[8];
-		const auto Each = [&](auto&& Do)
+		const bool bRefreshEdge = !FViewCull::bMinimapCache || Now < EdgeCacheTime || Now - EdgeCacheTime >= 0.05;
+		if (bRefreshEdge)
 		{
-			for (const FSurfer& S : Round->Crowd()->Surfers)
+			EdgeCacheTime = Now;
+			for (FEdgeSideCache& Side : EdgeCacheSides) Side = FEdgeSideCache();
+			bEdgeCacheAnyNear = false;
+			const double WarnDistSq = FMath::Square(double(WarnFrom) * 100.0);
+			const double CalmNearSq = FMath::Square(double(FMath::Max(WarnFrom, 60.f)) * 100.0);
+			const FVector2f TankPos = Round->Map().Tank;
+			const auto SectorOf = [](const FVector2f& Delta) -> int32
 			{
-				if (S.bDead || S.Info->bBoss || S.Info->bHuntsCar || FVector::Dist2D(S.Pos, Car) < WarnFrom * 100.f) continue;
-				const FVector2f D = S.Flat() - Round->Map().Tank;
-				Do(S, Sides[FMath::FloorToInt(FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) + 22.5f) / 45.f) % 8]);
+				const float AbsX = FMath::Abs(Delta.X), AbsY = FMath::Abs(Delta.Y);
+				if (AbsY < 0.41421356f * AbsX) return Delta.X >= 0.f ? 0 : 4;
+				if (AbsX < 0.41421356f * AbsY) return Delta.Y >= 0.f ? 2 : 6;
+				return Delta.X >= 0.f ? (Delta.Y >= 0.f ? 1 : 7) : (Delta.Y >= 0.f ? 3 : 5);
+			};
+			const TArray<FSurfer>& AllSurfers = Round->Crowd()->Surfers;
+			for (const FSurfer& S : AllSurfers)
+			{
+				if (S.bDead || S.Info->bBoss) continue;
+				const double DistSq = FVector::DistSquared2D(S.Pos, Car);
+				if (DistSq < CalmNearSq) bEdgeCacheAnyNear = true;
+				if (S.Info->bHuntsCar || DistSq < WarnDistSq) continue;
+				FEdgeSideCache& Side = EdgeCacheSides[SectorOf(S.Flat() - TankPos)];
+				Side.Front = FMath::Min(Side.Front, S.Left);
 			}
-		};
-		Each([](const FSurfer& S, FSide& Side) { Side.Front = FMath::Min(Side.Front, S.Left); });
-		Each([](const FSurfer& S, FSide& Side) { if (S.Left < Side.Front + 40.f) { Side.Sum += S.Flat(); ++Side.N; } });
+			for (const FSurfer& S : AllSurfers)
+			{
+				if (S.bDead || S.Info->bBoss || S.Info->bHuntsCar) continue;
+				if (FVector::DistSquared2D(S.Pos, Car) < WarnDistSq) continue;
+				FEdgeSideCache& Side = EdgeCacheSides[SectorOf(S.Flat() - TankPos)];
+				if (S.Left < Side.Front + 40.f) { Side.Sum += S.Flat(); ++Side.N; }
+			}
+		}
 		if (FCalmScreen::IsOn())
 		{
 			// One arrow is enough, and only while nobody is around: to those who are closest to the tank.
-			const auto IsHere = [&](const FSurfer& S) { return !S.bDead && !S.Info->bBoss && FVector::Dist2D(S.Pos, Car) < FMath::Max(WarnFrom, 60.f) * 100.f; };
-			const FSide* First = nullptr;
-			for (const FSide& Side : Sides) if (Side.N && (!First || Side.Front < First->Front)) First = &Side;
-			if (First && List.IsEmpty() && !Round->Crowd()->Surfers.ContainsByPredicate(IsHere)) Point(FVector(First->Sum.X / First->N, First->Sum.Y / First->N, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), First->N, FString(), 3, false, WarnFrom);
+			const FEdgeSideCache* First = nullptr;
+			for (const FEdgeSideCache& Side : EdgeCacheSides) if (Side.N && (!First || Side.Front < First->Front)) First = &Side;
+			if (First && List.IsEmpty() && !bEdgeCacheAnyNear) Point(FVector(First->Sum.X / First->N, First->Sum.Y / First->N, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), First->N, FString(), 3, false, WarnFrom);
 		}
-		else for (const FSide& Side : Sides) if (Side.N) Point(FVector(Side.Sum.X / Side.N, Side.Sum.Y / Side.N, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), Side.N, FString(), 3, false, WarnFrom);
+		else for (const FEdgeSideCache& Side : EdgeCacheSides) if (Side.N) Point(FVector(Side.Sum.X / Side.N, Side.Sum.Y / Side.N, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), Side.N, FString(), 3, false, WarnFrom);
 	}
 	List.StableSort([](const FEdge& A, const FEdge& B) { return A.Rank != B.Rank ? A.Rank < B.Rank : A.Count > B.Count; });
 	TArray<FEdge> Shown;
