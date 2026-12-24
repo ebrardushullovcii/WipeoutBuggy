@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Leaves.generated.h"
 
+class APawn;
 class UPuffField;
 
 /** Leaves and petals that fly up when a car drives through plants, and rain down when it bumps into a tree. */
@@ -26,4 +27,6 @@ private:
 	static constexpr float Cell = 500.f;
 	TMap<FIntPoint, TArray<FSpot>> Spots;
 	TMap<TWeakObjectPtr<const AActor>, FVector> LastSpeed;
+	TArray<TWeakObjectPtr<APawn>> CachedPawns;
+	float PawnRefreshAt = -10.f;
 };

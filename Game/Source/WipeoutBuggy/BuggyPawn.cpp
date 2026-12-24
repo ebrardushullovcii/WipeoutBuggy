@@ -731,6 +731,32 @@ void ABuggyPawn::WearShape()
 	for (UStaticMeshComponent* W : Worn) if (W) W->SetVisibility(C.Name == "Buggy");
 	BikeLean = WeightUp = WeightSpeed = JawOpen = JawSpeed = FlapOpen = 0.f;
 	FNewCarLooks::Wear(NewLooks, *this);
+	SyncCleanBuggy();
+}
+
+void ABuggyPawn::SyncCleanBuggy()
+{
+	const bool bOverlap = !bCleanBuggy;
+	if (Hull) Hull->SetGenerateOverlapEvents(bOverlap);
+	if (Roof) Roof->SetGenerateOverlapEvents(bOverlap);
+	if (Body) Body->SetGenerateOverlapEvents(bOverlap);
+	if (Board) Board->SetGenerateOverlapEvents(bOverlap);
+	for (int32 i = 0; i < 4; ++i)
+	{
+		if (Wheels[i]) Wheels[i]->SetGenerateOverlapEvents(bOverlap);
+		if (Calipers[i]) Calipers[i]->SetGenerateOverlapEvents(bOverlap);
+	}
+	for (UStaticMeshComponent* P : PartMeshes) if (P) P->SetGenerateOverlapEvents(bOverlap);
+	for (UStaticMeshComponent* W : Worn) if (W) W->SetGenerateOverlapEvents(bOverlap);
+	if (Driver)
+	{
+		Driver->SetGenerateOverlapEvents(bOverlap);
+		Driver->bEnableUpdateRateOptimizations = bCleanBuggy;
+		Driver->VisibilityBasedAnimTickOption = bCleanBuggy
+			? EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered
+			: EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+		Driver->SetComponentTickInterval(bCleanBuggy ? (1.f / 30.f) : 0.f);
+	}
 }
 
 void ABuggyPawn::ShowRacks(const TArray<FString>& Names) { if (NewLooks) NewLooks->ShowRacks(Names); }

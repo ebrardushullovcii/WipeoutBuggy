@@ -9,6 +9,6 @@ public class WipeoutBuggy : ModuleRules
 		PrivateIncludePaths.Add(ModuleDirectory);
 		bUseUnity = false; // small pieces: less memory each, and only what changed is compiled again
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "PhysicsCore", "Chaos" });
-		PrivateDependencyModuleNames.AddRange(new[] { "ApplicationCore", "AssetRegistry", "Slate", "SlateCore", "AudioMixer", "Json", "RenderCore", "RHI" });
+		PrivateDependencyModuleNames.AddRange(new[] { "ApplicationCore", "AssetRegistry", "Slate", "SlateCore", "AudioMixer", "Json", "RenderCore", "RHI", "MeshDescription", "StaticMeshDescription" });
 	}
 }

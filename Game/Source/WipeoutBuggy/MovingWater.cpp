@@ -22,6 +22,7 @@
 #include "Sea.h"
 #include "Serialization/Csv/CsvParser.h"
 #include "TunePanel.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -123,15 +124,34 @@ AMovingWater::AMovingWater()
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
 }
 
+namespace MovingWaterLookup
+{
+	static TWeakObjectPtr<const UWorld> CachedWorld;
+	static TWeakObjectPtr<AMovingWater> CachedActor;
+	static bool bHasCached = false;
+}
+
 AMovingWater* AMovingWater::Get(const UWorld* World)
 {
-	if (World) if (TActorIterator<AMovingWater> It(World); It) return *It;
-	return nullptr;
+	if (!World) return nullptr;
+	if (FViewCull::bWorldFast && MovingWaterLookup::bHasCached && MovingWaterLookup::CachedWorld.Get() == World)
+	{
+		return MovingWaterLookup::CachedActor.Get();
+	}
+	AMovingWater* Found = nullptr;
+	if (TActorIterator<AMovingWater> It(World); It) Found = *It;
+	MovingWaterLookup::CachedWorld = World;
+	MovingWaterLookup::CachedActor = Found;
+	MovingWaterLookup::bHasCached = true;
+	return Found;
 }
 
 void AMovingWater::BeginPlay()
 {
 	Super::BeginPlay();
+	MovingWaterLookup::CachedWorld = GetWorld();
+	MovingWaterLookup::CachedActor = this;
+	MovingWaterLookup::bHasCached = true;
 	DryZ = SwimZ = GooseZ = Nowhere;
 	if (TActorIterator<ADriveMap> It(GetWorld()); It) { Map = *It; }
 	Sea = ASea::Get(GetWorld());
@@ -148,6 +168,7 @@ void AMovingWater::BeginPlay()
 void AMovingWater::EndPlay(const EEndPlayReason::Type Reason)
 {
 	DryZ = SwimZ = GooseZ = Nowhere;
+	if (MovingWaterLookup::CachedActor.Get() == this) { MovingWaterLookup::CachedActor.Reset(); MovingWaterLookup::bHasCached = false; }
 	Super::EndPlay(Reason);
 }
 

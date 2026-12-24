@@ -152,7 +152,13 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRoundScreens_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Screens);
-	if (FSpeedLab::bNoHud) return;
+	if (FSpeedLab::bNoHud)
+	{
+		if (!bWasNoHud) { bWasNoHud = true; Invalidate(EInvalidateWidgetReason::Paint); }
+		return;
+	}
+	const bool bHudRestored = bWasNoHud;
+	bWasNoHud = false;
 	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = Geo.Scale;
@@ -244,7 +250,21 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 		LookAt.X = FMath::Clamp(LookAt.X, -24000., 24000.); LookAt.Y = FMath::Clamp(LookAt.Y, -30000., 10000.);
 	}
 	else if (Ghost.IsValid()) { Ghost->Destroy(); Ghost = nullptr; GhostType = NAME_None; }
-	Invalidate(EInvalidateWidgetReason::Paint);
+	const bool bFullRate = HudCacheHz <= 0.f || bHudRestored || IsModal() || !Round || Round->CountDown() > 0.f || (Round->Items() && Round->Items()->IsAiming());
+	if (bFullRate)
+	{
+		PaintAccum = 0.f;
+		Invalidate(EInvalidateWidgetReason::Paint);
+	}
+	else
+	{
+		PaintAccum += InDt;
+		if (PaintAccum >= 1.f / HudCacheHz)
+		{
+			PaintAccum = 0.f;
+			Invalidate(EInvalidateWidgetReason::Paint);
+		}
+	}
 }
 
 void SRoundScreens::BuildView(FVector& Focus, float& Distance, float& Yaw, FVector2f& Shift) const

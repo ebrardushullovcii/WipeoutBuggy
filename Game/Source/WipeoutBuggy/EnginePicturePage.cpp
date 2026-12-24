@@ -1,5 +1,6 @@
 // The "Engine & picture" page of the F1 menu: live switches for every picture-affecting scalability default,
 // shader/VRS option, and garbage collection setting, so changes can be A/B compared while playing.
+#include "Arsenal.h"
 #include "Engine/Engine.h"
 #include "HAL/IConsoleManager.h"
 #include "MapActors.h"
@@ -137,6 +138,25 @@ namespace EnginePicture
 			[] { return FMath::Clamp(GetIntVar(TEXT("r.HZBOcclusion"), 0), 0, 2); },
 			[](int32 ChoiceIdx) { SetIntVar(TEXT("r.HZBOcclusion"), FMath::Clamp(ChoiceIdx, 0, 2)); }).EveryCar();
 
+		P.Choice(TEXT("Buffered occlusion queries"), "EngOccBuf",
+			[] { return TArray<FString>{ TEXT("1 frame (sync)"), TEXT("2 frames (default)"), TEXT("3 frames") }; },
+			[] { return FMath::Clamp(GetIntVar(TEXT("r.NumBufferedOcclusionQueries"), 2) - 1, 0, 2); },
+			[](int32 ChoiceIdx) { SetIntVar(TEXT("r.NumBufferedOcclusionQueries"), FMath::Clamp(ChoiceIdx + 1, 1, 3)); }).EveryCar();
+
+		P.Choice(TEXT("VSM sun shadow density"), "EngVsmBias",
+			[] { return TArray<FString>{ TEXT("Normal (bias 0, 4x2 SMRT)"), TEXT("Old Ultra (-1.5 bias, 8x4 SMRT)") }; },
+			[] { return GetFloatVar(TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional"), 0.f) < -0.5f ? 1 : 0; },
+			[](int32 ChoiceIdx)
+			{
+				const bool bOld = ChoiceIdx == 1;
+				SetFloatVar(TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional"), bOld ? -1.5f : 0.f);
+				SetFloatVar(TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving"), bOld ? -1.5f : 0.f);
+				SetIntVar(TEXT("r.Shadow.Virtual.NonNanite.IncludeInCoarsePages"), bOld ? 1 : 0);
+				SetIntVar(TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"), bOld ? 8 : 4);
+				SetIntVar(TEXT("r.Shadow.Virtual.SMRT.SamplesPerRayDirectional"), bOld ? 4 : 2);
+				SetFloatVar(TEXT("r.Shadow.RadiusThreshold"), bOld ? 0.01f : 0.03f);
+			}).EveryCar();
+
 		P.Switch(TEXT("GPU instance occlusion culling"), "EngInstOcc",
 			[] { return GetIntVar(TEXT("r.InstanceCulling.OcclusionCull"), 0) != 0; },
 			[](bool bOn) { SetIntVar(TEXT("r.InstanceCulling.OcclusionCull"), bOn ? 1 : 0); }).EveryCar();
@@ -186,6 +206,18 @@ namespace EnginePicture
 					if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld())
 						It->SyncMobility();
 			}).EveryCar();
+
+		P.Switch(TEXT("Fast weapon & boss draw path"), "EngWeaponsDrawFast",
+			[] { return AArsenal::bDrawFast && FPropArt::bFastPath; },
+			[](bool bOn)
+			{
+				AArsenal::bDrawFast = bOn;
+				FPropArt::bFastPath = bOn;
+			}).EveryCar();
+
+		P.Switch(TEXT("Cached world lookups & batched birds"), "EngNatureWorldFast",
+			[] { return FViewCull::bWorldFast; },
+			[](bool bOn) { FViewCull::bWorldFast = bOn; }).EveryCar();
 
 		P.Number(TEXT("Global puff limit"), TEXT(""), "EngMaxPuffs", 60, 120, 1200, 0,
 			[] { return double(FViewCull::MaxGlobalPuffs); },

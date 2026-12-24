@@ -119,6 +119,13 @@ void FPropArt::Need(FName Name)
 	P->Pool.Mesh = FInstancePool::Make(Owner, M, 4, P->bShadow && (bAllowShadows || Name == "LootBox"));
 	P->Pool.Mesh->SetWorldPositionOffsetDisableDistance(0);
 	P->Pool.Mesh->BoundsScale = 3.f;
+	P->CachedMesh = P->Pool.Mesh->GetStaticMesh();
+	if (P->CachedMesh)
+	{
+		P->CachedBox = P->CachedMesh->GetBoundingBox();
+		P->CachedCenter = P->CachedBox.GetCenter();
+		P->CachedExtent = P->CachedBox.GetExtent();
+	}
 }
 
 void FPropArt::SetShadows(bool bAllow)
@@ -158,10 +165,12 @@ bool FPropArt::IsLive(const FPropArt* Art) { return LivePropArts().Contains(Art)
 
 void FPropArt::Begin()
 {
+	FrameView = (bFastPath && Owner) ? &FViewCull::Current(Owner->GetWorld()) : nullptr;
 	for (FPiece* P : ActivePieces) P->Pool.Begin();
 }
 void FPropArt::End()
 {
+	FrameView = nullptr;
 	const bool bHideNow = FViewCull::bHideEmptyPools;
 	if (bHideNow != bLastHideEmpty)
 	{
@@ -229,14 +238,30 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 	if (!P || Fade <= 0.f) return;
 	if (!P->bAsked) Need(Name);
 	if (!P->Pool.Mesh) return;
+	const UStaticMesh* ModelMesh = P->Pool.Mesh->GetStaticMesh();
+	if (bFastPath && ModelMesh && P->CachedMesh != ModelMesh)
+	{
+		P->CachedMesh = ModelMesh;
+		P->CachedBox = ModelMesh->GetBoundingBox();
+		P->CachedCenter = P->CachedBox.GetCenter();
+		P->CachedExtent = P->CachedBox.GetExtent();
+	}
 	if (FViewCull::bPropCull && Owner)
 	{
+		// Around the middle of the model, not around its pivot. The big wheel's disc and the flags have theirs far from the middle, and went missing while still in the picture.
 		float BoundR = 250.f;
-		if (const UStaticMesh* ModelMesh = P->Pool.Mesh->GetStaticMesh())
-			BoundR = FMath::Max(float((ModelMesh->GetBoundingBox().GetExtent() * At.GetScale3D().GetAbs()).Size()), 180.f);
-		if (!FViewCull::Current(Owner->GetWorld()).InViewOrShadow(At.GetLocation(), BoundR, P->Pool.Mesh->CastShadow ? BoundR * 2.f : 0.f)) return;
+		FVector Middle = At.GetLocation();
+		if (ModelMesh)
+		{
+			const FVector Ext = bFastPath ? P->CachedExtent : ModelMesh->GetBoundingBox().GetExtent();
+			const FVector Cen = bFastPath ? P->CachedCenter : ModelMesh->GetBoundingBox().GetCenter();
+			BoundR = FMath::Max(float((Ext * At.GetScale3D().GetAbs()).Size()), 180.f);
+			Middle = At.TransformPosition(Cen);
+		}
+		const FViewCull& View = (bFastPath && FrameView) ? *FrameView : FViewCull::Current(Owner->GetWorld());
+		if (!View.InViewOrShadow(Middle, BoundR, P->Pool.Mesh->CastShadow ? BoundR * 2.f : 0.f)) return;
 	}
-	if (Veil) if (const UStaticMesh* Model = P->Pool.Mesh->GetStaticMesh()) Fade = Veil(Name, Model->GetBoundingBox(), At, Fade);
+	if (Veil && ModelMesh) Fade = Veil(Name, bFastPath ? P->CachedBox : ModelMesh->GetBoundingBox(), At, Fade);
 	if (Fade <= 0.f) return;
 	if (!P->bActive) { P->bActive = true; ActivePieces.Add(P); }
 	const float F = Frame(*P, Clip, Time);

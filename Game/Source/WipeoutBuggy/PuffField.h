@@ -29,13 +29,19 @@ class UPuffField : public UInstancedStaticMeshComponent
 	GENERATED_BODY()
 
 public:
+	/** F1 "What costs speed": 0 = draw all puffs, 1 = skip invisible near_fade (<250 cm) & alpha <0.08, 2 = skip alpha <0.16 & close veil. */
+	static inline int32 FadeCutMode = 0;
 	UPuffField();
+	virtual bool SetStaticMesh(UStaticMesh* Mesh) override;
 	void Prewarm();
 	void Add(const FPuff& Puff);
 	/** Moves them. Can run several times a frame, the picture is sent once at the end of it. */
 	void Advance(float Dt);
 	virtual void TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFunction* Me) override;
 	virtual FBoxSphereBounds CalcBounds(const FTransform& InBoundTransform) const override;
+#if WITH_EDITOR
+	virtual bool Modify(bool bAlwaysMarkDirty = true) override;
+#endif
 
 private:
 	TArray<FPuff> Puffs;

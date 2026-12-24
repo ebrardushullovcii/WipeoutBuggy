@@ -2,6 +2,7 @@
 #include "RoundGame.h"
 #include "TowerActor.h"
 #include "WeaponMerge.h"
+#include "WeaponStage.h"
 
 /**
  * Ghost army: ghost cars and roof tower. The ghosts of your buggy are baby buggies: six haunted prams follow the car, each with a giant baby of one of your towers. BOO! And then HOO.
@@ -18,6 +19,7 @@ class FGhostArmyAct : public FMergeAct
 	FPram Prams[Six];
 	TArray<FBoo> Boos;
 	TArray<FDummy> Dummies;
+	FSouls Souls;
 	/** Where the car drove, newest last, one point per half a metre. */
 	TArray<FVector> Track;
 	float Rolled = 0, Size = 0.55f;
@@ -44,7 +46,7 @@ public:
 	virtual void Clear() override
 	{
 		FMergeAct::Clear();
-		Boos.Reset(); Dummies.Reset(); Track.Reset();
+		Boos.Reset(); Dummies.Reset(); Souls.List.Reset(); Track.Reset();
 		Came = -1; Left = -100; NextWord = NextNap = NextLook = 0;
 		Big = FSitter(); NextRise = -1;
 		FSecondPlace::Now.Reset();
@@ -84,6 +86,7 @@ public:
 		if (bHave && T >= NextNap) { if (NextNap > 0.0) Say("army_nightshift", CarAt()); NextNap = T + Dice().FRandRange(18.f, 30.f); }
 
 		for (FDummy& D : Dummies) D.T += Dt;
+		Souls.Move(Dt);
 		Dummies.RemoveAll([](const FDummy& D) { return D.T >= Flies; });
 		for (int32 k = 0; k < Boos.Num(); ++k)
 		{
@@ -122,6 +125,7 @@ public:
 			Put("Pacifier", FTransform(FRotator(U * 720.f, YawAlong(D.To - D.From), 0), FMath::Lerp(D.From, D.To, double(U)) + Skyward(120.f * U * (1.f - U)), FVector(Size * 1.4f)), NAME_None, 0.f, &D.Memo);
 		}
 		DrawSitter();
+		Souls.Draw(Fx(), CarAt(), 1.7f, FLinearColor(0.2f, 0.85f, 1.f), FLinearColor(0.6f, 0.4f, 1.f));
 	}
 
 private:
@@ -198,6 +202,8 @@ private:
 			Word(At, B.W.Radius / 1600.f);
 			Fx().Ring(At, B.W.Radius, Sea, 0.3f);
 		}
+		// The prams roll behind the camera. What flies to the car shows the driver how many of them cry.
+		for (int32 k = 0; k < FMath::Min(Heard.Num(), 3); ++k) Souls.Add(Heard[k]->Pos + Skyward(110));
 		const int32 Serial = Round().Serial;
 		for (FSurfer* S : Heard)
 		{

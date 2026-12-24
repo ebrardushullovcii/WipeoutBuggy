@@ -16,15 +16,32 @@
 #include "UObject/Package.h"
 #include "ViewCull.h"
 
+namespace DriveMapLookup
+{
+	static TWeakObjectPtr<const UWorld> CachedWorld;
+	static TWeakObjectPtr<const ADriveMap> CachedActor;
+	static bool bHasCached = false;
+}
+
 ADriveMap::ADriveMap()
 {
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	DriveMapLookup::bHasCached = false;
 }
 
 static const ADriveMap* MapOf(const UWorld* World)
 {
-	if (World) if (TActorIterator<ADriveMap> It(World); It) return *It;
-	return nullptr;
+	if (!World) return nullptr;
+	if (FViewCull::bWorldFast && DriveMapLookup::bHasCached && DriveMapLookup::CachedWorld.Get() == World)
+	{
+		return DriveMapLookup::CachedActor.Get();
+	}
+	const ADriveMap* Found = nullptr;
+	if (TActorIterator<ADriveMap> It(World); It) Found = *It;
+	DriveMapLookup::CachedWorld = World;
+	DriveMapLookup::CachedActor = Found;
+	DriveMapLookup::bHasCached = true;
+	return Found;
 }
 
 FName ADriveMap::NameOf(const UWorld* World) { const ADriveMap* M = MapOf(World); return M ? M->MapName : FName("Coast"); }
@@ -161,7 +178,20 @@ void AArtInstances::PostInitializeComponents()
 		C->bReceivesDecals = false;
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
-		OrigCulls.Add({ C, C->InstanceStartCullDistance, C->InstanceEndCullDistance, C->CastShadow != 0 });
+		if (C->GetStaticMesh() && C->GetStaticMesh()->GetNumLODs() > 1)
+		{
+			C->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Rigid;
+			if (C->WorldPositionOffsetDisableDistance == 0) C->SetWorldPositionOffsetDisableDistance(11000);
+		}
+		float MaxScale = 1.f;
+		const int32 InstCount = C->GetInstanceCount();
+		for (int32 InstIdx = 0; InstIdx < InstCount; ++InstIdx)
+		{
+			FTransform InstTf;
+			if (C->GetInstanceTransform(InstIdx, InstTf, false))
+				MaxScale = FMath::Max(MaxScale, float(InstTf.GetScale3D().GetAbsMax()));
+		}
+		OrigCulls.Add({ C, C->InstanceStartCullDistance, C->InstanceEndCullDistance, C->CastShadow != 0, MaxScale });
 	}
 	ApplyCull();
 }
@@ -170,7 +200,8 @@ static bool IsSmallGroundCover(const FString& MeshName)
 {
 	static const TCHAR* Prefixes[] = {
 		TEXT("Tuft"), TEXT("Reed"), TEXT("Fern"), TEXT("Moss"),
-		TEXT("Goldgrass"), TEXT("Marigold"), TEXT("Dune"), TEXT("Oats"), TEXT("Poppy")
+		TEXT("Goldgrass"), TEXT("Marigold"), TEXT("Dune"), TEXT("Oats"), TEXT("Poppy"),
+		TEXT("Lake_weed"), TEXT("Mussel"), TEXT("Shingle")
 	};
 	for (const TCHAR* Prefix : Prefixes)
 		if (MeshName.StartsWith(Prefix)) return true;
@@ -200,7 +231,7 @@ void AArtInstances::ApplyCull()
 		if (bGroundCover) { NewStart = 9500; NewEnd = 12500; }
 		else
 		{
-			const float Rad = float(C->GetStaticMesh()->GetBounds().SphereRadius);
+			const float Rad = float(C->GetStaticMesh()->GetBounds().SphereRadius) * Entry.MaxScale;
 			if (Rad < 90.f) { NewStart = 12000; NewEnd = 15000; }
 			else if (Rad < 180.f) { NewStart = 18000; NewEnd = 23000; }
 			else if (Rad < 350.f) { NewStart = 28000; NewEnd = 35000; }

@@ -184,6 +184,27 @@ Run a subset of scenes (separated by `+`), or override the measured length per s
 .\WipeoutBuggy.exe -SpeedTest=coast_wave+towers_35+merged_crowd -SpeedTag=quick -SpeedSeconds=10
 ```
 
+### Which models cost the most (also without a graphics card)
+
+Add `-SpeedPieces` to see, model by model, how many are really shown, how many triangles they bring, how many shadow triangles, and how much of the picture they'd cover if nothing stood in front of them:
+
+```powershell
+.\WipeoutBuggy.exe -SpeedTest=merged_crowd -SpeedTag=pieces -SpeedPieces
+```
+
+It writes `Saved/SpeedTests/pieces-merged_crowd-pieces.csv`, the most triangles first. The map itself isn't in it, because Unreal picks its triangles by itself (Nanite). Don't compare frame rates from such a run, because the counting takes time.
+
+For two pictures of the same moment, before and after a switch, add `-SpeedPieces -SpeedPicture=<file.png> -SpeedPair=LightShapes+LightTornado`. The world stops there, so nothing but the switch is different. It saves `<file>-LightShapes-0.png` and `-1.png` (the switch's first and second choice), and so on, and then closes the game.
+
+What it found on 24 December, with `LightShapes` off and on:
+
+| `merged_crowd` | Unreal's own balls | Lighter balls |
+|---|---:|---:|
+| Triangles in the picture, without the map | 1,580,000 | 810,000 |
+| Of that balls | 743,000 (about 770 balls) | 112,000 |
+
+With `LightTornado` on as well, the towers' tornadoes are one piece each instead of 26 balls. What they'd cover together goes from about 6 whole pictures to about 2, and another 100,000 triangles go.
+
 ### In `Build.ps1` / `Version.ps1` (automatic version comparison)
 
 `Game/Tools/Version.ps1` now uses `-SpeedTest=all` in place of `-RoundTest=crowd`:

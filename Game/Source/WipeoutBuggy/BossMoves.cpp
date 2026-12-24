@@ -587,9 +587,8 @@ void ACrowd::DrawMoves(FPropArt& Art)
 		const float Time = W.Out >= 0.f ? W.Out : W.Time < Rise ? W.Time : Loop(W.Piece, "Roll", W.Time - Rise);
 		Art.Put(W.Piece, FTransform(FPropArt::Facing(W.Yaw), W.Pos, FVector(W.Width / FMath::Max(W.PieceWidth, 0.1f))), Clip, Time, &W.Memo, FMath::Clamp((0.9f - W.Out) * 5.f, 0.f, 1.f));
 	}
-	for (const FSurfer& S : Surfers)
+	const auto DrawOneBoss = [this, &Art, &Loop](const FSurfer& S)
 	{
-		if (!S.Info->bBoss) continue;
 		const FBossState& B = S.Boss;
 		if (bBossShadows && !(S.bUnder && B.Act == EBossAct::Under))
 		{
@@ -639,19 +638,19 @@ void ACrowd::DrawMoves(FPropArt& Art)
 					Round->Fx()->Disc(FVector(S.Pos.X, S.Pos.Y, FloorZ + Lift), (Side + Long) * 0.45f * S.Size * Air, FLinearColor(0.02f, 0.02f, 0.05f), 0.32f * Shade);
 			}
 		}
-		if (S.bDead) continue;
+		if (S.bDead) return;
 		if (S.Info->Name == "KiteCaptain")
 		{
 			// Before he strikes, his shadow gets darker and smaller where he is going to land.
 			const float Lands = Kind(S).Lands, Time = B.Act == EBossAct::Smash ? B.Time : S.bSwinging ? S.SwingTime : -1.f;
-			if (Time < 0.f || Time > Lands) continue;
+			if (Time < 0.f || Time > Lands) return;
 			const FVector2f F = BossArt::Front(S);
 			const float K = Time / Lands, Ahead = FBossMoves::Of(S, TEXT("StrikeReach"), 9.f) * 55.f;
 			const FVector2f P = S.Flat() + F * Ahead;
 			Round->Fx()->Disc(FVector(P.X, P.Y, Ground(P, S.Pos.Z) + 12.f), FMath::Lerp(700.f, 380.f, K), FLinearColor(0.02f, 0.02f, 0.05f), 0.2f + 0.45f * K);
-			continue;
+			return;
 		}
-		if (S.Info->Name != "SharkRider") continue;
+		if (S.Info->Name != "SharkRider") return;
 		FMovePieces& P = Pieces.FindOrAdd(S.Id);
 		const FTransform Here(FPropArt::Facing(S.Yaw), S.Pos);
 		const bool bSwims = BossArt::Swims(S.Pos);
@@ -664,5 +663,19 @@ void ACrowd::DrawMoves(FPropArt& Art)
 			if (!bSwims) Art.Put("SandBulge", Here, "Bulge_Burst", B.Time, &P.Sand);
 		}
 		if (!bSwims && (B.Act == EBossAct::Under || (B.Act == EBossAct::None && S.Clip == ESurferClip::Run && S.ClipRate > 0.f))) Art.Put("SandWake", Here, "Wake", Loop("SandWake", "Wake", B.Act == EBossAct::Under ? B.Time : S.ClipTime), &P.Wake);
+	};
+	if (FPropArt::bFastPath && !bHasDyingBoss)
+	{
+		for (const int32 BossIdx : Bosses)
+		{
+			if (Surfers.IsValidIndex(BossIdx) && Surfers[BossIdx].Info->bBoss) DrawOneBoss(Surfers[BossIdx]);
+		}
+	}
+	else
+	{
+		for (const FSurfer& S : Surfers)
+		{
+			if (S.Info->bBoss) DrawOneBoss(S);
+		}
 	}
 }

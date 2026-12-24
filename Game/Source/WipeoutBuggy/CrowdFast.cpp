@@ -420,6 +420,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 
 	for (ACrowd::FKind& K : Crowd.Kinds) for (ACrowd::FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
 	for (ACrowd::FKind& K : Crowd.Kinds) for (FInstancePool& P : K.Kit) P.Begin();
+	for (ACrowd::FKind& K : Crowd.Kinds) K.Shade.Begin();
 	Crowd.Suit.Begin();
 	for (FInstancePool& P : Crowd.WornBits) P.Begin();
 	for (auto& Three : Crowd.PropBits) for (FInstancePool& P : Three) P.Begin();
@@ -685,6 +686,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		if (!bNoGear && S.Kind == 0 && FEnemyDress::bGear) Crowd.Newer.Dress.Add(S, P.Lod, P.Tf, P.Was, Nums);
 		if (!bNoGear && P.bSpecialJob) Crowd.Special.Carry(S, P.Lod, P.Tf, P.Was, Nums);
 		K.Looks[P.Model].Pools[P.Lod].Add(P.Tf, P.Was, Nums);
+		if (ACrowd::bShadowStandIns && P.Lod < 3 && K.Shade.Mesh) K.Shade.Add(P.Tf, P.Tf, Nums);
 
 		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0)
 		{
@@ -726,6 +728,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	if (!bNoBoss) Crowd.Fresh.Draw();
 	for (ACrowd::FKind& K : Crowd.Kinds) for (ACrowd::FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
 	for (ACrowd::FKind& K : Crowd.Kinds) for (FInstancePool& P : K.Kit) P.End();
+	for (ACrowd::FKind& K : Crowd.Kinds) K.Shade.End();
 	Crowd.Suit.End();
 	for (FInstancePool& P : Crowd.WornBits) P.End();
 	for (auto& Three : Crowd.PropBits) for (FInstancePool& P : Three) P.End();

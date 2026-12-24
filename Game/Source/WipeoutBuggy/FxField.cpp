@@ -1,4 +1,5 @@
 #include "FxField.h"
+#include "LightShapes.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "PuffField.h"
@@ -60,6 +61,7 @@ void AFxField::BeginPlay()
 		Meshes.Add(Pool.Mesh);
 	};
 	Make(Balls, Sphere, Puff, 5, bCastShadows, 128);
+	Make(Twisters, FLightShapes::Twister(), Puff, 5, bCastShadows, 64);
 	Make(Beams, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), Puff, 5, false, 128);
 	Make(LightBeams, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Mist.M_Mist")), 5, false, 32);
 	Make(Discs, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Plane.Plane")), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Disc.M_Disc")), 5, false, 64);
@@ -72,7 +74,7 @@ void AFxField::BeginPlay()
 
 void AFxField::SyncShadows()
 {
-	for (FInstancePool* P : { &Balls, &WaveL, &WaveR, &Snowmen })
+	for (FInstancePool* P : { &Balls, &Twisters, &WaveL, &WaveR, &Snowmen })
 		if (P->Mesh) P->Mesh->SetCastShadow(bCastShadows);
 }
 
@@ -291,6 +293,13 @@ void AFxField::Cloud(const FVector& At)
 void AFxField::Tornado(const FVector& At, float Radius, float Height, float Spin)
 {
 	if (FViewCull::bFxCull && !FViewCull::Current(GetWorld()).InViewOrShadow(At + FVector(0, 0, Height * 0.5f), FMath::Max(Radius * 1.5f, Height * 0.6f), Height)) return;
+	if (bLightTornado)
+	{
+		// One closed shape, so there's never more than one layer of it to draw. Its ridges seem to climb as it turns.
+		const FQuat Lean(FVector(FMath::Cos(Spin * 0.8f), FMath::Sin(Spin * 0.8f), 0), 0.07f);
+		Twisters.Add(FTransform(Lean * FQuat(FVector::UpVector, Spin * 2.8f), At, FVector(Radius / 50.f, Radius / 50.f, Height / 100.f)), { 0.56f, 0.7f, 0.78f, 0.12f, 0.75f });
+		return;
+	}
 	// A funnel of tumbling puffs, wide at the top, plus rings that make it read from far away.
 	constexpr int32 N = 26;
 	for (int32 i = 0; i < N; ++i)
@@ -344,5 +353,5 @@ void AFxField::Draw()
 			Balls.Add(FTransform(FRotator(Clock * 300.f, k * 50.f, 0), P, FVector(Size)), { K.R, K.G, K.B, 0.25f, 1.f });
 		}
 	}
-	for (FInstancePool* P : { &Balls, &WaveL, &WaveR, &Beams, &LightBeams, &StarsSmall, &StarsLarge, &Discs, &Snowmen }) { P->End(); P->Begin(); }
+	for (FInstancePool* P : { &Balls, &Twisters, &WaveL, &WaveR, &Beams, &LightBeams, &StarsSmall, &StarsLarge, &Discs, &Snowmen }) { P->End(); P->Begin(); }
 }

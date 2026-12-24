@@ -26,7 +26,7 @@
 
 namespace
 {
-	FLoadBook::FVisit Current;
+	FLoadBook::FVisit ActiveVisit;
 	TWeakObjectPtr<UWorld> Here;
 	double AskedAt = 0.0, ShownAt = 0.0, LastPicture = 0.0;
 	FDelegateHandle Before, After;
@@ -35,13 +35,13 @@ namespace
 	// ---- the test
 	TArray<FString> Trip;
 	TArray<FLoadBook::FVisit> Done;
-	FString Tag;
+	FString LoadTag;
 	float StayFor = 12.f;
 	bool bTripRead = false, bCounted = false;
 
 	void Leave(const FString&)
 	{
-		Current = FLoadBook::FVisit();
+		ActiveVisit = FLoadBook::FVisit();
 		AskedAt = FPlatformTime::Seconds(); ShownAt = LastPicture = 0.0; bCounted = false;
 		Here.Reset();
 	}
@@ -50,7 +50,7 @@ namespace
 	{
 		if (!World) return;
 		Here = World;
-		Current.Map = FPackageName::GetShortName(UWorld::RemovePIEPrefix(World->GetOutermost()->GetName()));
+		ActiveVisit.Map = FPackageName::GetShortName(UWorld::RemovePIEPrefix(World->GetOutermost()->GetName()));
 	}
 
 	void ReadTrip()
@@ -59,7 +59,7 @@ namespace
 		FString List;
 		if (!FParse::Value(FCommandLine::Get(), TEXT("LoadTest="), List)) return;
 		List.ParseIntoArray(Trip, TEXT("+"));
-		if (!FParse::Value(FCommandLine::Get(), TEXT("LoadTag="), Tag)) Tag = TEXT("loading");
+		if (!FParse::Value(FCommandLine::Get(), TEXT("LoadTag="), LoadTag)) LoadTag = TEXT("loading");
 		FParse::Value(FCommandLine::Get(), TEXT("LoadStay="), StayFor);
 	}
 
@@ -73,7 +73,7 @@ namespace
 		}
 		if (Trip.IsEmpty())
 		{
-			FLoadBook::Write(Done, Tag);
+			FLoadBook::Write(Done, LoadTag);
 			FPlatformMisc::RequestExit(false);
 			return;
 		}
@@ -91,25 +91,25 @@ namespace
 		{
 			ReadTrip();
 			// The level the game started with counts as well, if it's the first one asked for.
-			if (Trip.Num() && Trip[0] == Current.Map) Trip.RemoveAt(0);
+			if (Trip.Num() && Trip[0] == ActiveVisit.Map) Trip.RemoveAt(0);
 			else if (Trip.Num()) { GoOn(World); return true; }
 		}
 		const double Now = FPlatformTime::Seconds();
 		if (ShownAt == 0.0)
 		{
 			ShownAt = LastPicture = Now;
-			Current.Open = AskedAt > 0.0 ? (Now - AskedAt) * 1000.0 : 0.0;
-			UE_LOG(LogTemp, Display, TEXT("Loading: %s took %.0f ms"), *Current.Map, Current.Open);
+			ActiveVisit.Open = AskedAt > 0.0 ? (Now - AskedAt) * 1000.0 : 0.0;
+			UE_LOG(LogTemp, Display, TEXT("Loading: %s took %.0f ms"), *ActiveVisit.Map, ActiveVisit.Open);
 			return true;
 		}
 		const double Took = (Now - LastPicture) * 1000.0;
 		LastPicture = Now;
-		if (!bCounted) { Current.Longest = FMath::Max(Current.Longest, Took); Current.Slow += Took > 33.0; }
-		if (Tag.IsEmpty() || bCounted || Now - ShownAt < StayFor || RoundPreload::Left() > 0) return true;
+		if (!bCounted) { ActiveVisit.Longest = FMath::Max(ActiveVisit.Longest, Took); ActiveVisit.Slow += Took > 33.0; }
+		if (LoadTag.IsEmpty() || bCounted || Now - ShownAt < StayFor || RoundPreload::Left() > 0) return true;
 		bCounted = true;
 		CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
-		FLoadBook::Count(Current);
-		Done.Add(Current);
+		FLoadBook::Count(ActiveVisit);
+		Done.Add(ActiveVisit);
 		GoOn(World);
 		return true;
 	}
@@ -120,7 +120,9 @@ namespace
 		const UTexture2D* Flat = Cast<UTexture2D>(Thing);
 		if (const uint32 Real = Thing->CalcTextureMemorySizeEnum(TMC_AllMips); Real > 0 || !Flat) return Real;
 		FIntPoint Size = Flat->GetImportedSize();
+#if WITH_EDITORONLY_DATA
 		if (Flat->MaxTextureSize > 0) while (Size.GetMax() > Flat->MaxTextureSize) Size /= 2;
+#endif
 		const double PerPixel = Thing->CompressionSettings == TC_HDR_F32 ? 16. : Thing->CompressionSettings == TC_HDR ? 8. : Thing->CompressionSettings == TC_EditorIcon || Thing->CompressionSettings == TC_VectorDisplacementmap ? 4. : 1.;
 		return PerPixel * Size.X * Size.Y * (PerPixel < 8. ? 4. / 3. : 1.);
 	}
@@ -156,11 +158,11 @@ void FLoadBook::End()
 
 void FLoadBook::Add(const TCHAR* Step, double Ms)
 {
-	for (TPair<FString, double>& S : Current.Steps) if (S.Key == Step) { S.Value += Ms; return; }
-	Current.Steps.Emplace(Step, Ms);
+	for (TPair<FString, double>& S : ActiveVisit.Steps) if (S.Key == Step) { S.Value += Ms; return; }
+	ActiveVisit.Steps.Emplace(Step, Ms);
 }
 
-const FLoadBook::FVisit& FLoadBook::Now() { return Current; }
+const FLoadBook::FVisit& FLoadBook::Now() { return ActiveVisit; }
 
 void FLoadBook::Count(FVisit& To)
 {

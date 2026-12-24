@@ -121,7 +121,7 @@ public:
 		});
 #if UE_BUILD_SHIPPING
 		ShippingSupport::ApplyCmdLine();
-		PostEngineInit = FCoreDelegates::OnPostEngineInit.AddStatic(&ShippingSupport::ApplyCmdLine);
+		PostEngineInit = FCoreDelegates::GetOnPostEngineInit().AddStatic(&ShippingSupport::ApplyCmdLine);
 		SystemError = FCoreDelegates::OnHandleSystemError.AddStatic(&ShippingSupport::WriteCrash);
 #else
 		(void)&ShippingSupport::ApplyCmdLine;
@@ -132,7 +132,7 @@ public:
 	virtual void ShutdownModule() override
 	{
 		FCoreDelegates::OnBeginFrame.Remove(BeginFrame);
-		if (PostEngineInit.IsValid()) FCoreDelegates::OnPostEngineInit.Remove(PostEngineInit);
+		if (PostEngineInit.IsValid()) FCoreDelegates::GetOnPostEngineInit().Remove(PostEngineInit);
 		if (SystemError.IsValid()) FCoreDelegates::OnHandleSystemError.Remove(SystemError);
 		FLoadBook::End();
 		FFrameBlackBox::UnregisterDelegates();

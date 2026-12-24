@@ -9,6 +9,7 @@
 #include "GameFramework/Pawn.h"
 #include "MapActors.h"
 #include "PuffField.h"
+#include "ViewCull.h"
 
 ALeaves::ALeaves()
 {
@@ -78,13 +79,14 @@ void ALeaves::Tick(float Dt)
 	Super::Tick(Dt);
 	if (FSpeedLab::bNoAnimals) return;
 	const float Now = GetWorld()->GetTimeSeconds();
-	for (TActorIterator<APawn> It(GetWorld()); It; ++It)
+	const auto CheckPawn = [this, Now](APawn* PawnRef)
 	{
-		const FVector At = It->GetActorLocation(), Speed = It->GetVelocity();
-		FVector& Was = LastSpeed.FindOrAdd(*It, Speed);
+		if (!PawnRef) return;
+		const FVector At = PawnRef->GetActorLocation(), Speed = PawnRef->GetVelocity();
+		FVector& Was = LastSpeed.FindOrAdd(PawnRef, Speed);
 		const float Lost = Was.Size2D() - Speed.Size2D();
 		Was = Speed;
-		if (Speed.Size() < 350.f && Lost < 250.f) continue;
+		if (Speed.Size() < 350.f && Lost < 250.f) return;
 		const FIntPoint C(FMath::FloorToInt(At.X / Cell), FMath::FloorToInt(At.Y / Cell));
 		for (int32 y = -1; y <= 1; ++y) for (int32 x = -1; x <= 1; ++x)
 		{
@@ -102,6 +104,23 @@ void ALeaves::Tick(float Dt)
 				S.Rest = Now + 1.2f;
 			}
 		}
+	};
+	if (FViewCull::bWorldFast)
+	{
+		if (!Spots.IsEmpty())
+		{
+			if (Now >= PawnRefreshAt)
+			{
+				PawnRefreshAt = Now + 0.5f;
+				CachedPawns.Reset();
+				for (TActorIterator<APawn> It(GetWorld()); It; ++It) CachedPawns.Add(*It);
+			}
+			for (const TWeakObjectPtr<APawn>& PawnPtr : CachedPawns) CheckPawn(PawnPtr.Get());
+		}
+	}
+	else
+	{
+		for (TActorIterator<APawn> It(GetWorld()); It; ++It) CheckPawn(*It);
 	}
 	Green->Advance(Dt);
 	Petals->Advance(Dt);
