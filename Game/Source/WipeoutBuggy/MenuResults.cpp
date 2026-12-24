@@ -223,11 +223,14 @@ void SMenuScreens::ResultWon(FPainter& P)
 	const FGarageOffer Offer = Me().Cheapest(Pick.Car);
 	const int32 Can = Me().CanAfford(Pick.Car);
 	struct FCard { EPlate Kind; const TCHAR* Shot; FString Title, What, Go; FKeyName K; TFunction<void()> Act; };
-	const FName Onward = Round->MapName() == "Coast" ? FName("Redwater") : FName("Dam");
-	const bool bRace = FMenuHooks::Races(Onward) && Me().IsRaceOpen(Onward) && !Me().Owns("Map", Onward);
+	// The next map that a race from here opens, and that isn't open yet
+	FName Onward;
+	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows)
+		if (const FName To = R.Name("Unlocks"); Onward.IsNone() && R.Name("Kind") == "Race" && R.Name("OpensWith") == Round->MapName() && FMenuHooks::Races(To) && Me().IsRaceOpen(To) && !Me().Owns("Map", To)) Onward = To;
+	const bool bRace = !Onward.IsNone();
 	const FCard Cards[2] = {
 		bRace
-			? FCard{ EPlate::Red, TEXT("race-start"), FString(TEXT("Race to ")) + (Onward == "Dam" ? TEXT("the giant dam") : TEXT("Redwater")), TEXT("Beat the surfer gang there to open the next map."), TEXT("Move on"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
+			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to ") + MapInWords(Onward), TEXT("Beat the surfer gang there to open the next map."), TEXT("Move on"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
 			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : TEXT("Now try ") + (Harder ? Harder->DisplayName : FString()), bHardest ? TEXT("Can you save more water, or be faster?") : TEXT("Bigger crowds that hit harder, for the next star."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") },
 				[this, To = Order[FMath::Min(I + 1, 2)]] { Pick.Difficulty = To; StartRound(); } },
 		FCard{ EPlate::Teal, TEXT("attack"), TEXT("Endless tide"), Me().StarsOn(Round->MapName()) & 8 ? FString::Printf(TEXT("Keep going with this car and these towers. Your record: %s extra waves."), *Number(Me().BestExtra(Round->MapName()))) : FString(TEXT("Keep going with this car and these towers. Your win is safe, and five more waves bring a star.")), TEXT("Stay for more points"), { TEXT("2"), TEXT("X") }, [this] { Stay(); } } };
@@ -285,7 +288,7 @@ FString SMenuScreens::OpensText(FName Unlock) const
 {
 	const FDataRow& R = FGameData::Get().Table("unlocks").Get(Unlock);
 	if (R.Name("Kind") == "Tower") return TEXT("New tower: ") + FGameData::Get().Table("towers").Get(R.Name("Unlocks")).Text("DisplayName") + (UProfile::InGame("Tower", R.Name("Unlocks")) ? TEXT("") : TEXT(", coming soon"));
-	return FString(TEXT("The race to ")) + (R.Name("Unlocks") == "Dam" ? TEXT("the giant dam") : TEXT("Redwater")) + (FMenuHooks::Races(R.Name("Unlocks")) ? TEXT(" is open") : TEXT(", coming soon"));
+	return TEXT("The race to ") + MapInWords(R.Name("Unlocks")) + (FMenuHooks::Races(R.Name("Unlocks")) ? TEXT(" is open") : TEXT(", coming soon"));
 }
 
 void SMenuScreens::StarRow(const FPainter& P, FVector2f At, float Size, int32 Has, int32 Had, float T) const

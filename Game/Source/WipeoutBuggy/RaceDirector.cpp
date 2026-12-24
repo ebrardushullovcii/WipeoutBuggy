@@ -144,7 +144,7 @@ void ARaceDirector::BeginPlay()
 		if (X.bPlayer) X.Car->SetOthers(Rest); else X.Rival->SetOthers(Rest);
 	}
 	if (PlayerId >= 0) Racers[PlayerId].Car->SoundScale = 0.4f; // 8 dB down, as the sound guide asks
-	if (FString Text; FFileHelper::LoadFileToString(Text, *RecordFile(Track->TrackName))) BestTime = FCString::Atof(*Text);
+	BestTime = BestOn(Track->TrackName);
 	Sound = NewObject<URaceSound>(this);
 	Sound->Begin(this);
 	Restart();
@@ -233,7 +233,7 @@ void ARaceDirector::Restart()
 	Clock = -R("CountSeconds") - 0.7f;
 	Score = StyleHits = GaragePoints = 0;
 	ScoreAge = CallAge = PlaceAge = HurtAge = UsedAge = 99.f;
-	bNewBest = bTried = false;
+	bNewBest = bTried = bOpenedMap = false;
 	Final.Reset();
 	if (Sound) Sound->Rewind();
 	Wipe = WrongWay = DoneAge = 0.f;
@@ -568,10 +568,12 @@ void ARaceDirector::EndRace()
 	if (bNewBest) { BestTime = Me.Time; if (!IsTest()) Remember(); }
 	// Paid into the garage, and the first win opens the next map.
 	UProfile* Mine = IsTest() ? nullptr : UProfile::Get(this);
+	const bool bHadMap = Mine && Mine->Owns("Map", Course().OpensMap);
 	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, Course().OpensMap, Place == 1, StyleHits) : FPay();
 	if (Paid.bFirstWin)
 	{
-		ResultLines.Add({ FGameData::Get().Table("maps").Get(Course().OpensMap).Text("DisplayName"), 0, TEXT("Unlocked!") });
+		bOpenedMap = !bHadMap && !Course().OpensMap.IsNone();
+		if (bOpenedMap) ResultLines.Add({ FGameData::Get().Table("maps").Get(Course().OpensMap).Text("DisplayName"), 0, TEXT("Unlocked!") });
 		Line(TEXT("First win here"), Pay("RaceFirstWin"));
 	}
 	if (Place == 1) Line(TEXT("Winning and finishing"), Pay("RaceWin") + Pay("RaceFinish")); else Line(TEXT("Finishing at all"), Pay("RaceFinish"));
@@ -580,6 +582,8 @@ void ARaceDirector::EndRace()
 }
 
 const FRaceTrackRow& ARaceDirector::Course() const { return FRaceData::Get().Track(Track ? Track->TrackName : NAME_None); }
+
+float ARaceDirector::BestOn(FName Course) { FString Text; return FFileHelper::LoadFileToString(Text, *RecordFile(Course)) ? FCString::Atof(*Text) : 0.f; }
 
 void ARaceDirector::Remember() { FFileHelper::SaveStringToFile(FString::SanitizeFloat(BestTime), *RecordFile(Track->TrackName)); }
 

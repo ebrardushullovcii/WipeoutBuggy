@@ -45,7 +45,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `strips`, `strip_paints` | One picture strip of `art/effects`: its grid, speed, size and where it stands; and one set of colors for them. See [docs/strips.md](../docs/strips.md) |
 | `garage_upgrades`, `garage_stats` | One garage level with price and text, and one number it changes |
 | `garage_points` | One way to earn points |
-| `race_tracks`, `race_places` | One race course with its track file, texts and rivals' pace, and one spot on it to start from. A new race needs a row here, its level in `MapsToCook` and `Import-Race.ps1 -Track <Name>` |
+| `race_tracks`, `race_places` | One race course with its track file, texts and rivals' pace, and one spot on it to start from. A new race needs a row here, its level in `MapsToCook` and `Import-Race.ps1 -Track <Name>`. Its card in the menu then comes by itself: a `Race` row in `unlocks` says which map it starts from and opens with, and without that row it's always open. `Import-Art.ps1 -Only screens` makes the card's picture from `1-start.jpg` in the `renders` folder next to its `Art` file |
 | `race_types`, `race_rivals` | One kind of rival vehicle, and one of the seven rivals with their character |
 | `race_items`, `race_points`, `race_rules` | One race item, one way to earn style points, and every other race number |
 | `finds` | One number of the hidden things on the maps, see [finds.md](../docs/finds.md) |
