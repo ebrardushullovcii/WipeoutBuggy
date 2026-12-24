@@ -15,6 +15,8 @@ Four risky shrines and two secrets. The rules are in [docs/proposals.md](../../d
 
 GLBs are not in Git: `blender -b -P source/export.py` writes them all, and `blender -b -P source/collision.py` the collision. The stickers are in `icons`, 512 px, made by `source/icon.py`: one for each find, plus one for the cart's lost wheel. One unit is one metre, Z up, front is −Y, 30 pictures a second. Everything below uses Blender axes.
 
+Two more live in folders of their own: the [runaway chest](runaway-chest/README.md) and [Dustin, the vacuum cleaner](dustin/README.md) who brings in all the XP.
+
 **The same for all of them**
 
 - **Three versions of everything:** `duck.glb`, `duck-lod1.glb` and `duck-lod2.glb` have the same names, bones and clips.

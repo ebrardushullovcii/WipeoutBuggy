@@ -1,0 +1,158 @@
+// Driving with few signs: what brings each of them, and where they go. The rules are in CalmScreen.h, and how it's meant is in docs/calm-screen.md.
+#include "RoundScreens.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "Crowd.h"
+#include "Items.h"
+#include "LootField.h"
+#include "LootScreen.h"
+#include "MenuScreens.h"
+#include "MergedTowers.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "Surprises.h"
+#include "TowerActor.h"
+
+using namespace Sign;
+
+bool SRoundScreens::HasCall() const { return Round->Crowd()->Clock() - Round->News.Trick < 1.6; }
+
+void SRoundScreens::Watch(float Pace)
+{
+	using ESign = FCalmScreen;
+	if (SeenSerial != Round->Serial) { SeenSerial = Round->Serial; Signs.Reset(); BoostWas = Round->Car()->GetState().Boost; }
+	const FRoundNews& News = Round->News;
+	const double Clock = Round->Crowd()->Clock();
+	const int32 InWave = Round->Wave();
+	// Within the last seconds. A moment from a loaded round can still lie ahead of the crowd's clock, and that isn't news.
+	const auto IsNews = [Clock](double At, double Seconds) { return Clock >= At && Clock - At < Seconds; };
+	const bool bFights = Round->GetPhase() == ERoundPhase::Fighting, bWaits = Round->GetPhase() == ERoundPhase::Ready, bStands = Pace < 2.f && StoodFor > 2.5f;
+
+	Signs.Want(ESign::Health, IsNews(News.CarHit, .3) || Round->CarHealth() < Round->CarMax() * .5f);
+	Signs.Want(ESign::Tank, IsNews(News.TankHit, .3) || Round->TankLook() >= 2);
+	// When it starts, and the last few
+	Signs.Want(ESign::Wave, bFights && (IsNews(News.WaveStarted, 1.) || Round->SurfersLeft() <= FMath::Max(5, Round->SurfersInWave() / 10)));
+
+	const float Boost = Round->Car()->GetState().Boost;
+	Signs.Want(ESign::Boost, Boost < BoostWas - .0001f || (Boost > .99f && BoostWas <= .99f));
+	BoostWas = Boost;
+
+	// The build key and the XP belong together: when something new can be had, and in the rest between two waves.
+	uint32 CanBuild = Round->HasAffordable();
+	for (const ATowerActor* T : Round->AllTowers()) if (T && !MergedTowers::IsMerged(*T)) CanBuild += (T->bFree ? 0x100 : 0) + (T->IsKnockedOut() ? 0x10000 : 0);
+	Signs.Watch(ESign::Build, CanBuild);
+	Signs.Want(ESign::Build, bWaits);
+	Signs.Watch(ESign::Xp, CanBuild);
+	Signs.Want(ESign::Xp, bWaits || bStands);
+
+	uint32 Arms = 0;
+	for (const TArray<FCarried>* List : { &Round->Arms()->Load.Weapons, &Round->Arms()->Load.Effects })
+		for (const FCarried& C : *List) Arms = HashCombine(Arms, HashCombine(GetTypeHash(C.Name), C.Level * 2 + C.bEvolved));
+	Signs.Watch(ESign::Weapons, Arms);
+
+	// The two throws and the trick only come from the second wave on, unless somebody uses them before.
+	const bool bButtons = InWave >= FCalmScreen::ButtonsFrom;
+	if (const AItemThrower* T = Round->Items())
+	{
+		uint32 Ready = 0;
+		for (int32 i = 0; i < AItemThrower::Slots; ++i) Ready = Ready * 100 + T->Left(i) + 1;
+		Signs.Watch(ESign::Throws, HashCombine(bButtons ? Ready : 0u, uint32(T->Refused)));
+		Signs.Want(ESign::Throws, T->IsHeld());
+	}
+	const FCarTrick& Trick = Round->Trick;
+	Signs.Watch(ESign::Trick, HashCombine(bButtons && Trick.Charge() >= 1.f ? 1u : 0u, uint32(Trick.Refused)));
+	Signs.Want(ESign::Trick, Trick.IsOn());
+
+	// The map: a wave from several sides, a new road, a chest, and Dustin
+	if (InWave >= FCalmScreen::MapFrom)
+	{
+		bool bChest = false;
+		for (const FChest& C : Round->Loot()->Chests()) bChest |= !C.bLeaving && IsNews(C.Born, 1.);
+		Signs.Want(ESign::Map, bChest || (bFights && IsNews(News.WaveStarted, 1.)));
+		const ASurprises* Guests = ASurprises::Of(Round);
+		Signs.Watch(ESign::Map, Round->RoadsOpen() * 2 + (Guests && Guests->Dustin.IsWaiting()));
+	}
+	Signs.Step(Owner.Get(), Dt, !IsModal() && !(Owner->Menu() && Owner->Menu()->IsOpen()));
+}
+
+void SRoundScreens::DriveCalm(const FPainter& P)
+{
+	using ESign = FCalmScreen;
+	const float K = FCalmScreen::Size;
+	const bool bAll = Signs.IsPeeking(), bLeaks = Round->TankLook() >= 2, bWaits = Round->GetPhase() == ERoundPhase::Ready;
+	// Every sign is painted where it always was, but the whole sheet shrinks into the corner the sign belongs to. Down moves it, in pixels of the small sign.
+	const auto On = [&](FVector2f Corner, float Down, float Alpha, TFunctionRef<void(const FPainter&)> Paint, float By)
+	{
+		if (Alpha < .01f) return;
+		FPainter Q = P.Group({ 0.f, Down * By }, { W, H }, By, 0.f, Corner).Faded(Alpha);
+		Q.Thin = P.Thin * By;
+		Paint(Q);
+		P.Layer = Q.Layer;
+	};
+	const FVector2f TopLeft(0.f, 0.f), Top(.5f, 0.f), TopRight(1.f, 0.f), LowLeft(0.f, 1.f), LowRight(1.f, 1.f);
+
+	// Top left: the wave, and what the last one was like. Whatever is missing makes room.
+	const float WaveIn = Signs.Room(ESign::Wave);
+	On(TopLeft, 0.f, Signs.Shown(ESign::Wave), [this](const FPainter& Q) { WaveLine(Q); }, K);
+	On(TopLeft, 76.f * WaveIn - 154.f, 1.f, [this](const FPainter& Q) { Story(Q); }, K);
+	if (bHelp) On(TopLeft, 76.f * WaveIn - 168.f, FMath::Clamp(HelpFade * 4.f, 0.f, 1.f), [this](const FPainter& Q) { Help(Q); }, FMath::Min(K * 1.2f, 1.f));
+
+	// Top middle, one under the other: the tank, the boss, and the next wave
+	const float TankIn = Signs.Room(ESign::Tank);
+	float Below = (bLeaks ? 222.f : 140.f) * TankIn;
+	On(Top, 0.f, Signs.Shown(ESign::Tank), [this](const FPainter& Q) { TankBar(Q); }, K);
+	On(Top, Below + 34.f - (bLeaks ? 250.f : 178.f), 1.f, [this](const FPainter& Q) { BossBar(Q); }, K);
+	if (Round->Crowd()->Boss()) Below += 122.f;
+	if (bWaits) On(Top, Below + 20.f - (SignSize >= .5f ? 172.f : bLeaks ? 232.f : 160.f), 1.f, [this](const FPainter& Q) { Banner(Q); }, K);
+	else { const float Small = K * .8f; On(Top, (Below + 20.f) * K / Small - 186.f, 1.f, [this](const FPainter& Q) { Banner(Q); }, Small); }
+
+	// Top right: the map
+	const float MapIn = Signs.Room(ESign::Map);
+	On(TopRight, 0.f, Signs.Shown(ESign::Map), [this](const FPainter& Q) { Minimap(Q); }, K);
+	if (Round->IsEndless())
+	{
+		if (bWaits || bAll) On(TopRight, 308.f * (MapIn - 1.f), 1.f, [this](const FPainter& Q) { Record(Q); }, K);
+		On({ 0.f, .5f }, 0.f, 1.f, [this](const FPainter& Q) { ToGo(Q); }, K);
+	}
+
+	// Bottom left: the car
+	const float BoostIn = Signs.Room(ESign::Boost), BuildIn = Signs.Room(ESign::Build);
+	On(LowLeft, 0.f, Signs.Shown(ESign::Health), [this](const FPainter& Q) { LifeRing(Q); }, K);
+	On(LowLeft, 0.f, Signs.Shown(ESign::Boost), [this](const FPainter& Q) { BoostBoard(Q); }, K);
+	On(LowLeft, 0.f, Signs.Shown(ESign::Xp), [this, BoostIn](const FPainter& Q) { XpCount(Q, 84.f * (1.f - BoostIn)); }, K);
+	On(LowLeft, 0.f, Signs.Shown(ESign::Build), [this](const FPainter& Q) { BuildHint(Q); }, K);
+	On(LowLeft, 86.f * (1.f - BuildIn), Signs.Shown(ESign::Trick), [this](const FPainter& Q) { TrickButton(Q); }, K);
+	On(LowLeft, 0.f, 1.f, [this](const FPainter& Q) { TrickCall(Q); }, K);
+
+	// Bottom right: the weapons in one row, and the throws above them
+	const float ArmsIn = Signs.Room(ESign::Weapons), ThrowsIn = Signs.Room(ESign::Throws), Up = bAll ? 0.f : 178.f - 90.f * ArmsIn;
+	On(LowRight, 0.f, Signs.Shown(ESign::Weapons), [this, bAll](const FPainter& Q) { if (bAll) FLootScreen::Slots(Q, *Round, W, H, Now); else WeaponRow(Q); }, K);
+	if (!Round->IsOver() && AItemThrower::bInGame) On(LowRight, Up, Signs.Shown(ESign::Throws), [this](const FPainter& Q) { ItemSlots(Q); }, K);
+	On(LowRight, Up + 132.f * (1.f - ThrowsIn), 1.f, [this](const FPainter& Q) { Evolved(Q); }, K);
+	On({ .5f, 1.f }, 0.f, 1.f, [this](const FPainter& Q) { Fixing(Q); }, K);
+}
+
+/** "6/15", how many are left, and a thin bar. */
+void SRoundScreens::WaveLine(const FPainter& P) const
+{
+	const bool bExtra = Round->IsEndless();
+	const int32 Left = Round->SurfersLeft();
+	const FString N = FString::FromInt(FMath::Clamp(Round->Wave(), 1, bExtra ? 9999 : Round->WaveCount())), Of = bExtra ? FString() : FString::Printf(TEXT("/%d"), Round->WaveCount());
+	const float Nw = Measure(N, Font(EFont::Sign, 34)).X, Ow = Of.IsEmpty() ? 0.f : Measure(Of, Font(EFont::ExtraBold, 26)).X;
+	const float Wide = 22.f + Nw + Ow + 20.f + 46.f + 8.f + Measure(Number(FMath::Max(Left, 100)), Font(EFont::Black, 36)).X + 24.f; // the width of three digits, so it doesn't jump
+	const FVector2f At(30.f, 28.f);
+	P.Plate(bExtra ? EPlate::Teal : EPlate::Navy, At, { Wide, 66.f });
+	P.Text(N, At + FVector2f(22.f, 8.f), EFont::Sign, 34, Mustard);
+	if (!Of.IsEmpty()) P.Text(Of, At + FVector2f(23.f + Nw, 17.f), EFont::ExtraBold, 26);
+	const float X = 22.f + Nw + Ow + 20.f;
+	P.Image(TEXT("enemy-surfer"), At + FVector2f(X, 7.f), { 46.f, 46.f });
+	P.Text(Number(Left), At + FVector2f(X + 54.f, 7.f), EFont::Black, 36);
+	P.Fill(At + FVector2f(14.f, 55.f), { (Wide - 28.f) * FMath::Clamp((float)Left / FMath::Max(Round->SurfersInWave(), 1), 0.f, 1.f), 4.f }, Mustard, 2.f);
+}
+
+/** Only what the car really carries. Levels and effects are on every chest, in the pause menu, and one key away. */
+void SRoundScreens::WeaponRow(const FPainter& P) const
+{
+	const TArray<FCarried>& In = Round->Arms()->Load.Weapons;
+	for (int32 i = 0; i < In.Num(); ++i) P.Image(FLootScreen::Icon(In[i].Name), { W - 28.f - 74.f * (In.Num() - i), H - 28.f - 72.f }, { 66.f, 66.f });
+}

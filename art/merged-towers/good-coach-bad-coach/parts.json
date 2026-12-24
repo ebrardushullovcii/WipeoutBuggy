@@ -5,15 +5,15 @@
  "triangles": {
   "full": {
    "tower": 92534,
-   "road": 5153
+   "road": 8357
   },
   "LOD1": {
    "tower": 38841,
-   "road": 2161
+   "road": 3507
   },
   "LOD2": {
    "tower": 14991,
-   "road": 878
+   "road": 1294
   }
  },
  "good_from_metres": {
@@ -1425,7 +1425,7 @@
     0.0,
     4.4
    ],
-   "triangles": 3680,
+   "triangles": 6884,
    "own_root": true
   }
  },

@@ -1,0 +1,34 @@
+diff --git a/Game/Source/WipeoutBuggy/RaceRival.h b/Game/Source/WipeoutBuggy/RaceRival.h
+index b8e5e56..404caec 100644
+--- a/Game/Source/WipeoutBuggy/RaceRival.h
++++ b/Game/Source/WipeoutBuggy/RaceRival.h
+@@ -6,6 +6,9 @@
+ #include "RaceData.h"
+ #include "RaceRival.generated.h"
+ 
++/** Rivals feel what a place does to a car, like the player: art/race-black-run/game/fading-gravity.patch. */
++#define WB_RIVAL_PLACE 1
++
+ class UAnimSequence;
+ class UBoxComponent;
+ class UCapsuleComponent;
+@@ -34,6 +37,8 @@ public:
+ 	void SetOthers(const TArray<const AActor*>& Racers);
+ 	/** Everything about how fast it may go right now, from the race director. 1 is normal. */
+ 	void SetPace(float Pace);
++	/** What the place does to it, once a frame, as for the player's car. See MapForces.h. */
++	void SetPlace(const FMapForces& Is) { FScopeLock Lock(&Guard); Sim.Place = Is; }
+ 	/** The rider flies off and tumbles, the empty ride spins out. */
+ 	void Wipeout(const FVector& Push);
+ 	void ClimbBackOn();
+diff --git a/data/race_rules.csv b/data/race_rules.csv
+index a690af6..2a65552 100644
+--- a/data/race_rules.csv
++++ b/data/race_rules.csv
+@@ -32,3 +32,6 @@ FirsSneakMetres,132,m,Pipe Dream's firs start to tiptoe when the first car on th
+ FirsFreezeMetres,64,m,Pipe Dream's firs freeze from here on
+ FirsPanicMetres,37,m,Pipe Dream's firs run away from here on
+ TollWakeSeconds,2.1,seconds,The guard at Pipe Dream's toll booth wakes up this long before the first car reaches his paper barrier
++FadeFrom,1465,m,Black Run: from here along the road gravity in the air gets weaker
++FadeTo,2046,m,Black Run: from here on it stays at its weakest
++FadeShare,0.4,share,Black Run: what's left of gravity up there. 1 switches it off

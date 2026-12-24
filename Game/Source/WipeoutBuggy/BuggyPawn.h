@@ -5,6 +5,7 @@
 #include "BuggySim.h"
 #include "MapForces.h"
 #include "CarModels.h"
+#include "DriveCamera.h"
 #include "StripFx.h"
 #include "BuggyPawn.generated.h"
 
@@ -49,6 +50,8 @@ public:
 	FVector CameraSpot() const;
 	FTransform CameraPlace() const;
 	float CameraFov() const;
+	/** Free look and the crowd camera. The controller tells it what the mouse and the stick do. */
+	FDriveCamera View;
 	/** Broken cars don't drive. Smokes until it is whole again. */
 	void SetWrecked(bool bOn);
 	void BackToStart();
@@ -113,6 +116,8 @@ public:
 	float GetSize() const { return Size; }
 	/** The big tank: more seconds of boost, and every reward fills more of it. */
 	void SetBoostTank(float ExtraSeconds, float ExtraRefill) { FScopeLock Lock(&Guard); Sim.ExtraBoostSeconds = ExtraSeconds; Sim.BoostGain = 1.f + ExtraRefill; }
+	/** Something thick to drive through, like corn: the share of speed and push it leaves. 1 is nothing in the way. */
+	void SetThrough(float Share) { FScopeLock Lock(&Guard); Sim.Through = Share; }
 	UEngineSound* GetSound() const { return Sound; }
 	/** The round has music and a crowd, so the engine steps back there. */
 	float SoundScale = 1.f;
@@ -191,7 +196,7 @@ private:
 	void MoveCamera(float Dt);
 	/** True for a house: it turns see-through, so it may stand between the camera and the car. */
 	bool MayFade(const UPrimitiveComponent* C) const;
-	void FadeWalls(float Dt, const FVector& Aim, const FVector& Eye);
+	void FadeWalls(float Dt, const FVector& Aim, const FVector& Eye, const FVector& Way);
 	void MakeNoise(float Dt);
 	void Burst(const FVector& At, EBuggyGround Ground, int32 Count, float Power);
 	static FLinearColor GroundColor(EBuggyGround Ground);

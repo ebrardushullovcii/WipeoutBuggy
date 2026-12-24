@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Dustin.h"
 #include "GameFramework/Actor.h"
 #include "RunawayChest.h"
 #include "SmallSurprises.h"
@@ -12,7 +13,7 @@ class FJsonObject;
 struct FChest;
 
 /**
- * Surprises in a round: the treasure chest that runs away, six small ones in waves 5 and 13, and the hats the water tank wears. docs/more-surprises.md is the plan, docs/surprises-code.md says where the game calls all this.
+ * Surprises in a round: the treasure chest that runs away, six small ones in waves 5 and 13, Dustin who sucks in all XP, and the hats the water tank wears. docs/more-surprises.md is the plan, docs/surprises-code.md says where the game calls all this.
  * Every number is in data/surprises.csv. A model that isn't imported yet keeps its surprise away, and nothing else changes.
  */
 UCLASS()
@@ -39,6 +40,8 @@ public:
 	/** Where an arrow should point, and what it says. False without one. */
 	static bool Arrow(const ARoundGame* Game, FVector& At);
 	static const TCHAR* ArrowText(const ARoundGame* Game);
+	/** For ARoundGame::MoveDrops, when a star lay there too long. */
+	static void StarFaded(const ARoundGame* Game, const FVector& At, float Xp);
 	/** No boss and no rising water in this wave, so there is room for a joke. */
 	static bool IsQuietWave(const ARoundGame& Game);
 	/** For the saved round. */
@@ -52,6 +55,7 @@ public:
 	FRunawayChest Chest;
 	FSmallSurprises Small;
 	FTankHats Hats;
+	FDustin Dustin;
 
 private:
 	void NewRound();

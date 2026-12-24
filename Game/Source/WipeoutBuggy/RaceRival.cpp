@@ -149,8 +149,8 @@ void ARaceRival::Tick(float Dt)
 		State = Sim.State;
 		for (FBuggyLanding L; Sim.TakeLanding(L);) Landed.Add(L);
 		Shared = bHold || bDown ? FBuggyInput() : Input;
-		Tuning->TopSpeed = BaseTop * Pace;
-		Tuning->BoostTopSpeed = BaseBoost * FMath::Lerp(1.f, Pace, 0.6f);
+		Tuning->TopSpeed = NowTop;
+		Tuning->BoostTopSpeed = NowBoost;
 	}
 	for (const FBuggyLanding& L : Landed) OnLand.ExecuteIfBound(this, L);
 	// On its roof or side: hop, and the car rights itself in the air, the same as the player's buggy.
@@ -166,7 +166,7 @@ void ARaceRival::Tick(float Dt)
 	MoveParts(Dt);
 }
 
-void ARaceRival::SetPace(float InPace) { Pace = InPace; }
+void ARaceRival::SetSpeed(float InTop, float InBoostTop) { NowTop = InTop; NowBoost = InBoostTop; }
 
 void ARaceRival::AddBoost(float Amount)
 {

@@ -4,6 +4,7 @@
 #include "TowerActor.h"
 
 TSharedPtr<FTowerAct> MakeKicker(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakePhony(ATowerActor& Tower);
 TSharedPtr<FTowerAct> MakeGurgle(ATowerActor& Tower);
 TSharedPtr<FTowerAct> MakeGlare(ATowerActor& Tower);
 TSharedPtr<FTowerAct> MakeWhistler(ATowerActor& Tower);
@@ -18,6 +19,7 @@ TSharedPtr<FTowerAct> MakeMerged(ATowerActor& Tower);
 TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
 {
 	if (Tower.Info->Name == "RampTower") return MakeKicker(Tower);
+	if (Tower.Info->Name == "Decoy") return MakePhony(Tower);
 	if (Tower.Info->Name == "Whirlpool") return MakeGurgle(Tower);
 	if (Tower.Info->Name == "Lighthouse") return MakeGlare(Tower);
 	if (Tower.Info->Name == "LifeguardPost") return MakeWhistler(Tower);

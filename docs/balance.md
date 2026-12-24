@@ -4,6 +4,28 @@
 
 The numbers are in [data](../data/README.md) and the simulation is in `sim`. All results come from simulated players, not real ones.
 
+## Newest: the balancing of 23 December
+
+**[balance-proposal.md](balance-proposal.md) has all of it:** about 30 towers by the end of a map, half of the work for the car, up to 700 surfers at once and rounds you can lose. The goals are in [balance-goals.md](balance-goals.md), every changed number with its old value and reason in [balance_before.csv](../data/balance_before.csv), and F1 switches between both on its page Balance.
+
+**The tables further down are from before this.** They come from the older simulation in `sim`, which is still good for quick comparisons. For whether a round can be won, the harness (`harness` folder, pull request 189) counts, because it runs the game's own code. With numbers in between it won 33 of 100 rounds on medium where `sim` said 73.
+
+## Dustin, the XP vacuum
+
+[Dustin](surprises-code.md#dustin) collects all the XP on the map and a tenth of what had already faded. Average player on medium on the coast, new car, waves that [come by themselves](nonstop-waves.md), 100 simulated rounds each:
+
+| For each round | Without him | With him |
+|---|---:|---:|
+| XP from kills | 3,219 | 3,271 |
+| XP from stars the player picks up | 1,807 | 1,792 |
+| XP from Dustin | | **286** |
+| He comes, and gets reached | | 2.5 and 2.3 times |
+| **Rounds won** | 33 of 100 | 32 of 100 |
+
+**One visit brings about 120 XP, and he makes up about 5% of a round's XP.** He doesn't change how many rounds are won. The balance with many more surfers (pull request 182) pays about three times as much XP. There he brought about 7%, so his numbers fit both.
+
+He brought back half of the faded XP at first. With the many more surfers that would be over 20% of a round's XP, and picking up stars yourself would hardly matter.
+
 ## The buggy: new, today and full
 
 | | New | Today (26 of 40 levels) | Full |
@@ -256,7 +278,7 @@ Today's buggy has 120 rounds behind each number, the others 75, so differences u
 - **The king ends more rounds than any other wave,** as he should. Only a new buggy on hard mostly loses earlier, often in waves 6 and 11.
 - **Close tower squares matter most.** On the first layout, players won 27% on medium. With the same waves and closer squares it was 53%. Shorter roads and the flooded squares made no measurable difference.
 - **The round is won when the king falls,** even with surfers left. He reaches his road at second 15 and then needs about 142 seconds to the tank. The whole finale is in [its own plan](../art/map-dam/finale.md).
-- **The lake drains** in stages, and each stage opens a road: waves 1, 4, 7 and 11. It falls right after the wave before, so you can already build there in the break. 28 of the 35 squares are dry from the start. `FromWave` in `map_sites` says when the others are.
+- **The lake drains** in stages, and each stage opens a road: waves 1, 4, 7 and 11. It falls right after the wave before, so you can already build there while the next wave counts down. 28 of the 35 squares are dry from the start. `FromWave` in `map_sites` says when the others are.
 - **King Kelvin** was agreed with whoever is modelling him. He warns with three plunges, then a wave rolls 35 m down his road, and you can jump over it. Hits from behind him, on the pink plug, do double damage. Below a third of his health he gets angry: a wave every 10 seconds instead of 16, and 8 surfers per drop instead of 5.
 - **His normal hits are weak on purpose.** He reaches 13 m, so he hits often. With his first numbers, those hits alone decided most lost finales.
 

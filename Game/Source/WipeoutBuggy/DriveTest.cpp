@@ -416,6 +416,9 @@ void ADriveTest::Tick(float Dt)
 	if (!Car) Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (!Car || (Runs.IsEmpty() && !bButtons)) { if (Runs.IsEmpty() && GetGameTimeSinceCreation() > 2) Finish(); return; }
 	if (bButtons) { PressButtons(Dt); return; }
+	// -DriveAir=0.4 gives this share of gravity in the air, and -DriveFlip=4 starts flips only on jumps this long, like the trick of the moon, which only runs in a round.
+	FMapForces Place;
+	if (FParse::Value(FCommandLine::Get(), TEXT("DriveAir="), Place.AirGravity) | FParse::Value(FCommandLine::Get(), TEXT("DriveFlip="), Place.FlipMinAir)) Car->SetPlace(Place);
 	if (!bRunning)
 	{
 		Wait -= Dt;

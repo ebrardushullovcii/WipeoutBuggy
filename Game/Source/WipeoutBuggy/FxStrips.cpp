@@ -11,6 +11,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "WeaponShow.h"
 
 int32 AFxStrips::Shown = 1;
 float AFxStrips::SizeOfAll = 1.f;
@@ -159,6 +160,7 @@ void AFxStrips::Play(const UObject* Where, const FStrip& Strip)
 	if (!Strip.bAnySize && (Me->Covered > MostCover || FVector::DistSquared(Strip.At, Me->Seen.At) > FMath::Square(TooFar))) return;
 	FLive L;
 	if (!Me->Make(Strip, L)) return;
+	L.Size *= FWeaponShow::Part(0.5f);
 	const FStripSheet& S = Me->All[L.Sheet];
 	const float Once = S.Frames / (S.Fps * L.Speed);
 	L.Life = S.bLoop && Strip.Seconds > 0.f ? Strip.Seconds : Once;

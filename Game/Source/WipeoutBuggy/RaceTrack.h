@@ -54,6 +54,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") float First = 0.f;
 	/** From the start line's station 0 to the finish, in metres. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") float Length = 0.f;
+	/** Metres of one lap, or 0 for a race from A to B, and the station where the first lap starts. All laps are one long line, so stations just go on. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") float Lap = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") float LapFrom = 0.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<FVector> Points;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<float> Half;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<float> Bank;
@@ -85,6 +88,13 @@ public:
 	int32 GapAt(float S, float Slack = 0.f) const;
 	/** Metres to the next takeoff, or a big number. */
 	float ToLip(float S) const;
+	/** How many laps there are and which one this station is in, from 1. */
+	int32 Laps() const;
+	int32 LapAt(float S) const;
+	/** The same place has a station in every lap that comes by. This is the one closest to Here. */
+	float SameSpot(float S, float Here) const;
+	/** Is it the first shortcut of its lap? */
+	bool IsFirstCut(int32 Cut) const;
 
 private:
 	float Around(const FVector& Where, float From, float To, float& OutU) const;

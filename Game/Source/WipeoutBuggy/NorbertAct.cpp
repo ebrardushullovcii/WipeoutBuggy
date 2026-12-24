@@ -26,6 +26,8 @@ namespace
 	const FVector Faces[] = { FVector(0, 1, 0), FVector(1, 0, 0), FVector(0, -1, 0), FVector(-1, 0, 0) };
 	constexpr float Hands[] = { 24.f, -70.f, 130.f, 9.f };
 	const TCHAR* const MoveNames[] = { TEXT("Point"), TEXT("Explain"), TEXT("Hail"), TEXT("KnockedOut"), TEXT("Revive") };
+	/** What each of them sounds like. */
+	const FName MoveSounds[] = { "NorbertArrow", "NorbertVoice", "NorbertBus", "NorbertOut", "NorbertBack" };
 
 	/** Nobody asks for directions this close to the tank, and this far around the middle of a crowd they read the same sign. In cm. */
 	constexpr float NoTalk = 2800.f, Listens = 1200.f;
@@ -93,7 +95,7 @@ public:
 		if (bOut) Play(bFalls ? "KnockedOut" : "KnockedOut_Big");
 		else { StopMove("KnockedOut"); StopMove("KnockedOut_Big"); Play(bFalls ? "Revive" : "Revive_Big", 1.f, 0.f); }
 		Bump(!bOut);
-		R.Noise(bOut ? "NorbertOut" : "NorbertVoice", T.GetActorLocation());
+		R.Noise(!bOut ? "NorbertBack" : bFalls ? "NorbertOut" : "NorbertNods", T.GetActorLocation());
 		if (!bOut) return;
 		Forget();
 		if (Stop) C->StopAttracting(Stop);
@@ -318,6 +320,7 @@ private:
 		FString Name = MoveNames[I];
 		if (I >= 3 && !Falls()) Name += TEXT("_Big");
 		Play(FName(*Name), 1.f, I == 4 ? 0.f : 0.12f);
+		R.Noise(I == 3 && !Falls() ? FName("NorbertNods") : MoveSounds[I], T.GetActorLocation());
 	}
 
 	static float DistTank(const ARoundGame& Round, const FVector2f& At) { return FVector2f::Distance(At, Round.Map().Tank); }

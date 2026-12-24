@@ -1,0 +1,15 @@
+{
+  "note": "Final Boarding Call, the race from the airport to the ski valley, in gray shapes. The same kind of file as PipeDream.json. export_race.py and build_race.py read it.",
+
+  "solid": "trestle|derby",
+  "distance": true,
+  "far_ground": "^Hinterland",
+
+  "no_shadow": "^Line|Runway light",
+  "small_m": 2.7,
+  "small_seen_m": 350,
+
+  "sea": false,
+  "gulls": 0,
+  "water_level_m": -50
+}

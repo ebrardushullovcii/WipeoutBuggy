@@ -92,6 +92,8 @@ def mesh(g, start, folder, look, atlas=(), board=None):
         b.save(os.path.join(folder, f'{look}_{l}.glb'), dict(Crowd=s))
 
 
+# How far from the ice cream they stand and so on: they're as big as a surfer
+TOWERS = {k: surfer[k] for k in ('towers',) if k in surfer}
 # The surfers' own rows and what the weapons do to them. Whatever this script added before is written again.
 sheet = os.path.join(crowd, 'Surfer', 'bones_Surfer.exr'); clips = {k: c for k, c in surfer['clips'].items() if c.get('added') != MARK}; base = read_exr(sheet)[:max(c['start'] + c['count'] for c in clips.values())]
 for kind, (file, names, looks) in OWN.items():
@@ -113,7 +115,7 @@ for kind, (file, names, looks) in OWN.items():
         whole.save(os.path.join(folder, f'T_{look}_Base.png'))
         for x in {id(p): p for v in g.nodes if v.get('name', '').startswith(start + '_LOD') and 'mesh' in v for p in g.j['meshes'][v['mesh']]['primitives']}.values(): x['material'] = places[mats.index(x['material'])]
         mesh(g, start, folder, look, tuple(range(len(pictures)))); about_looks.append(dict(name=look, picture=look, lods=4))
-    kinds[kind] = dict(looks=about_looks, clips=mine, bones=order); print(kind, len(rows), 'frames,', [l['name'] for l in about_looks], ', '.join(sorted(k for k, c in mine.items() if c.get('added') == MARK)))
+    kinds[kind] = dict(looks=about_looks, clips=mine, bones=order, **TOWERS); print(kind, len(rows), 'frames,', [l['name'] for l in about_looks], ', '.join(sorted(k for k, c in mine.items() if c.get('added') == MARK)))
 
 rows = [base]; append(rows, clips, movements(b.Glb(os.path.join(src, 'chain.glb')))); rows = np.concatenate(rows); b.exr(sheet, rows); surfer['clips'] = clips
 print('Surfer', len(rows), 'frames,', ', '.join(k for k, c in clips.items() if c.get('added') == MARK))
@@ -152,5 +154,5 @@ for kind, job in JOBS.items():
         for thing, start in job.get('carries', {}).items(): name = f'{kind}_{thing}' + (f'_{on}' if on else ''); mesh(g, start, folder, name); worn.append(dict(name=name, picture=kind + on))
         if 'loose' in job: name = f'{kind}_Goods' + (f'_{on}' if on else ''); mesh(g, job['body'][0], folder, name, board=True); worn.append(dict(name=name, picture=kind + on))
         picture(g, 0).save(os.path.join(folder, f'T_{kind}{on}_Base.png'))
-    kinds[kind] = dict(looks=about_looks, clips=mine, bones=order, worn=worn); print(kind, len(rows), 'frames,', [l['name'] for l in about_looks], len(worn), 'things,', ', '.join(sorted(k for k, c in mine.items() if c.get('added') == MARK)))
+    kinds[kind] = dict(looks=about_looks, clips=mine, bones=order, worn=worn, **TOWERS); print(kind, len(rows), 'frames,', [l['name'] for l in about_looks], len(worn), 'things,', ', '.join(sorted(k for k, c in mine.items() if c.get('added') == MARK)))
 json.dump(about, open(new, 'w'), indent=1)

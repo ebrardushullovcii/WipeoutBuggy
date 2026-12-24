@@ -1,0 +1,174 @@
+# The balancing of 24 December
+
+What changed in the numbers, how it was checked and what's still open. The numbers came with pull request 182, together with the weaker brand new cars from pull request 204. Every single one with its old value and the reason is in [balance_before.csv](../data/balance_before.csv), and F1, Balance, switches between old and new while you play. The goals behind it are in [balance-goals.md](balance-goals.md).
+
+## In plain words
+
+**It was too easy, and too much happened too early.** After the first whole round the owner asked for a slow start where every shot counts, a chaotic end, way more waves and about ten times the surfers.
+
+**Now a map has 30 waves,** and the next one rolls in while the last surfers of the old one are still there. About 31,500 surfers come on the coast instead of 2,478, never more than about 650 at once.
+
+**The car starts with one shot every few seconds.** Chests bring a second weapon from wave 3, a third from wave 7 and then one more every four waves. New weapons are slow and hit hard. Finished ones shoot up to 14 times as often.
+
+**There are three times as many towers.** By the end about 30 stand, some fully upgraded and the rest about halfway. They cost less and each one does much less. The first waves are nearly free, and saving for a better late game works.
+
+**You can lose now.** On medium, a good setup played by the simulation wins about half of its rounds, average play rarely, and random choices almost never. Real players find better plans than the simulation, so they should win more.
+
+**Brand new cars are weaker,** so you feel every upgrade ([car-upgrades.md](car-upgrades.md), pull request 204). The crowds here are fitted to those cars.
+
+## How it plays now
+
+The game's own code played these rounds without pictures ([harness.md](harness.md)). A new car, no garage upgrades, all three maps. "Good" is the layout the owner described: slowers and lasting damage near the start, area damage and towers for big targets behind them. "Average" builds as many towers in decent places without such a plan.
+
+| | Player | Won |
+|---|---|---:|
+| **Easy** | Average | 18 of 21 |
+| **Medium** | Good setup | 25 of 42 |
+| Medium | Good setup, car about 60% upgraded | 15 of 21 |
+| Medium | Average | 8 of 42 |
+| Medium | Picks everything by chance | 1 of 21 |
+| **Hard** | Good setup | 5 of 21 |
+
+Read these as roughly, because 40 rounds can be off by 15 of 100 either way. The medium rounds were played with exactly these numbers. Easy and hard were played one step earlier, when waves 15 to 24 were slightly tougher.
+
+**The coast, Redwater and the dam are about equally hard for a good setup.** Average play has it hardest on the dam, with 1 of 14 won. Losses are spread over waves 16 to 30. A good setup wins in about 25 minutes, average play takes up to 48, because it beats the last crowds slowly.
+
+**From quiet to chaos.** A very good player on the coast, medium, minute by minute. "Before" is the version the owner played:
+
+| Minutes | Wave now | Shots a second, before | now | Beaten a minute, before | now | Most at once, now |
+|---|---:|---:|---:|---:|---:|---:|
+| Start | 1 to 3 | 1.6 to 1.9 | 0.3 | 69 to 86 | 64 | 61 |
+| 5 | 10 | | 3.4 | | 350 | 187 |
+| 10 | 17 | | 9 | | 580 | 319 |
+| 15 | 23 | | 16 | | 1,210 | 633 |
+| 20 | 26 | | 33 | | 1,490 | 639 |
+| The end | 30 | about 13 | 30 to 40 | 270 to 460 | 900 to 1,400 | 659 |
+
+Shots are counted from the weapons the car carried, without those that burn or saw all the time.
+
+## What changed
+
+| | Before | Now | Why |
+|---|---|---|---|
+| **Waves** | 15 | 30. Bosses in 16 and 30, the storm tide in 21, the drop in 17 | The owner wants way more waves |
+| **The next wave comes** when so much of the last one is left | 10%, after 6 s | 30%, after 3 s | Waves roll in instead of stopping and starting |
+| **Surfers in a round:** coast, Redwater, dam | 2,478, 2,555, 2,557 | 31,533, 24,440, 37,517 | About ten times as many |
+| **Most at once** | 450 | About 650. The ship waits at 600 | The owner's PC runs best below 700 |
+| **Wave 1 and wave 30** on the coast | 54 and 397 in wave 15 | 41 and 3,976 | A calm start, and a flood at the end |
+| **Kitchen surfers** | 900 health, 4 damage to the tank | 1,620 and 5 | Their health never grows with the waves, so finished towers beat them too easily. This is the one surfer who got tougher |
+| **Speed** of everybody except bosses and car hunters | | 1.5 times. Car hunters 1.1 times | Crowds hardly ever reached the tank |
+| **Roads** all open | From wave 11 of 15 | From wave 19 of 30, three from wave 13 | Several sides at once |
+| **Weapons at level 1** | 1 to 3 shots at a time | One, 2.5 times as rarely, and each one hits harder | Every shot counts and can be seen |
+| **Weapons at level 5** | | 15% more shots than their old plan, reach up to 1.3 times as far | The end should feel huge |
+| **Room for weapons** | Six from the start | The second from wave 3, the third from 7, then one more every 4 waves | The first ones matter |
+| **Coconut mortar and storm grid** | 120 and 100 m | 90 and 70 m, and much less damage | They shot across the map and did seven times the damage of others |
+| **Weapons against each other** | Merged ones 5 times as strong as finished ones, the best 100 times the weakest | Strong ones down to a tenth, weak ones up to six times | Different choices should win about equally |
+| **Chain Reaction** | 60 to 100% of a surfer's health | 35 to 55% | In such crowds it did a fifth of all damage |
+| **Damage of towers** | | New ones do 5 to 10% of before, the upgrades add 1 to 5% | Three times as many stand, and one alone shouldn't hold a side |
+| **Clamantha** | Holds 120, 300 and 500 XP, pays 10 and 30% | 150, 400 and 700, pays 20 and 40% | Buying her early cost more wins than it brought |
+| **Bosses** | | 40% of the health | Crowds should decide a round, not only the last boss |
+| **Slowing, pushing, stunning** | Up to 70% slower, 2.5 s rest | Up to 55% slower, 5 s rest | 30 towers froze everybody forever |
+| **Easy:** health, bosses, damage, number | 0.75, 0.7, 0.7, 0.9 | 0.16, 0.25, 0.2, 0.5 | Everybody starts here with a weak new car, so also somebody who plays badly gets far |
+| **Hard:** health, bosses, damage, number | 1.4, 1.4, 1.15, 1.1 | 1.4, 1.5, 1.6, 1.2 | Hard was far too easy |
+
+## How strong the towers are
+
+Damage for its price, 1 is average, from 198 exact rounds shortly before the last changes. Slowers and helpers aren't there for damage, so a low number alone says nothing about them.
+
+| | First third | Second | Last |
+|---|---:|---:|---:|
+| Whirlpool (since then 20% less) | 1.5 | 1.5 | 1.5 |
+| Lifeguard post | 1.3 | 1.4 | 1.6 |
+| Auntie Ouch | 1.4 | 1.4 | |
+| Freezer | 1.3 | 1.3 | 1.1 |
+| Lighthouse | 1.1 | 1.3 | 1.3 |
+| Tank Topps | 0.9 | 1.1 | 2.0 |
+| Big Phony | 0.9 | 1.2 | 1.5 |
+| Lightning tower | 1.2 | 1.0 | 0.7 |
+| Ramp tower | 1.0 | 1.0 | 0.9 |
+| Water cannon (since then 40% more) | 0.6 | 0.8 | 0.7 |
+| Giant fan (since then 80% more from tier 3) | 0.8 | 0.6 | 0.3 |
+| Norbert (since then twice as much) | 0.3 | 0.6 | 0.6 |
+| Sublet (since then almost three times as much) | 0.3 | 0.4 | 0.3 |
+
+So the lightning tower and the fan are early towers, Tank Topps and Big Phony late ones.
+
+## What two teams found first
+
+Two teams looked at the old numbers without seeing each other's results. **Both found the same:** too easy, harmless late waves, a far too strong storm lightning tower, whale, Cactus hug and Rescue. The owner's wishes from the evening then went further than both.
+
+| Point | One team | The other | Taken |
+|---|---|---|---|
+| **How to make it harder** | More surfers, more armor | More health | More surfers, no extra health |
+| **Whale drop** | Too strong | 26 to 115 damage | Smaller, full damage only under her belly (pull request 184) |
+| **Meteor landing, UFO, seagulls** | Not looked at | Meteor landing by far the strongest | A bit weaker |
+| **Shark pack** | Not looked at | Falls behind after wave 7 | Stronger |
+| **Cactus hug** | Fine | 8, 16 and 25% of an enemy's health | 12, 22 and 35% instead of 30, 60 and 100% |
+| **Storm lightning tower** | 18 points above the average | Half of all tower damage | Much weaker, its other path stronger |
+| **Ramp tower** | 19 points below | Balanced | Stronger |
+| **Lifeguard post, Rescue** | 24 points above | Second strongest path | Two rings instead of three, and smaller |
+| **Max Volume, Clamantha, Auntie Ouch, Sublet, Norbert** | Not looked at | A few last upgrades far too strong | Lower caps |
+| **Melon dad** | Four of them could empty the tank | Throws farther than any tower reaches | 52 m instead of 80, 9 damage instead of 14 |
+| **One hit on a tower** | | A boss knocks out a full one | At most 60% of its health |
+
+## XP, prices and unlocks
+
+Two teams again. The thread for XP and prices decided, and its numbers for 30 towers are the ones in the game.
+
+**For 30 towers and 30 waves:** building costs 45 to 55 XP, the six upgrades 30, 50, 90, 200, 350 and 600. A finished tower comes to 1,400 instead of 2,510. A whole map pays about as much as it did with 15 waves, so each surfer pays far less.
+
+The points below were settled before that. Where one says first version, the numbers above replaced it. Side A is that thread, side B the second team, and the rounds are from the older simulation.
+
+| Point | Side A | Side B | Taken | Why |
+|---|---|---|---|---|
+| **XP per wave, first version** | 81 in wave 1, up to about 1,020 in wave 15, 5,900 in all | 57 in wave 1, up to 874 in wave 15, 5,460 in all | Side A, already in | Both found the same curve on their own. Side A pays more in wave 1, so there's always something to buy |
+| **Free upgrades, first version** | Unchanged | They're half of all tower value. Bars from 75 to 2,200 | Bars of 35, 60, 110, 200, 330 and 500 | Side B is right about the half. Its own bars made free upgrades nearly worthless, and never paying for upgrades won 17 of 100 rounds. In between, they're about 40% instead of 50%, and an average round is as hard as before: 65 of 100 won instead of 63 (108 rounds each) |
+| **Upgrade prices, first version** | 50, 90, 180, then 400, 650 and 1,000 | 75, 140, 280, 520, 850 and 1,350 | Side A, already in | Dearer last upgrades only made players save longer |
+| **Starting XP** | 140, two towers | 90, one tower | 140 | With 90 the average player won 75 instead of 82 of 100, which can be luck, and wave 1 has less to decide |
+| **Building, first version** | 60 to 70 for every tower | 75 to 120 by role | 60 to 70 | A smaller spread of 60 to 95 won 72 instead of 82 of 100. Worth another look once all 15 towers are in the simulation |
+| **Kills or stars** | 35% for beating surfers, 65% in stars | 56% and 44%, and a wider pickup | 35 and 65 | Both saw that about 60% of the star XP is lost. Dustin, the vacuum cleaner from pull request 193, brings part of it back, and the stars keep driving worth it |
+| **Dustin** | Surfers pay a third less in return | Didn't know him | Nothing in return | He brings about 370 XP a visit and gets picked up about twice a round. That's 63 to 67 wins of 100, so no real difference |
+| **Bosses** | 200 to 300 XP | 240 to 500 XP | 2.3 times as much in the table, already in | About 180 XP for the halfway boss on the coast, so beating him feels like something |
+| **Hard** | Pays 10% more, because 10% more surfers come | Less XP per surfer | Nothing | Hard is at 30 to 45 of 100 now, so it doesn't need less XP |
+| **Repairs** | 16 XP, fine as it is | 15% of what's in the tower, at least 40 | Open | Without breaks repairs matter more. Decide after real rounds |
+| **Selling in a normal round** | No | 65% back | No | Nobody asked for it, and decisions.md has selling only in endless |
+| **Leaving after wave 1** | 0 points for playing, 12 a wave | 25 and 16 | 0 and 16 | With 25, leaving early on hard would still pay best per minute. With 0 and 16, a full win does, and a long lost round pays more |
+| **Garage prices** | 14,820 for a full car | 10,440 | 10,440 | A good car (26 levels) after about 4 hours instead of 8 and a half. Side B's 28 evenings come from an older version of the game |
+| **Car prices** | 2,000 to 7,000 | 1,200 to 4,000 | 1,200 to 4,000 | The first new car after about 2 hours instead of 4 |
+| **New cars** | Arrive half upgraded | Arrive with 65% of the best car's levels | Half, as progression.md already plans | Needs code. Not in the tables |
+| **Stars for towers** | 1 to 11 | 1 to 9 | 1 to 9 | All towers after about 7 hours instead of 10. Somebody who only plays easy gets them after 9 instead of not at all on three maps |
+| **Endless: selling** | Everything you paid comes back | 85% | Everything | That's decided. Free upgrades don't come back any more (pull request 179) |
+| **Endless: XP** | Fine for the first ten waves | Grows without end, so each wave should pay 10% less | Later | Both are right: long rounds get too rich. Dividing by the growth in surfers (1.05 per wave) would keep it level, but it needs code |
+| **Endless: new things to buy** | None | Extra ranks for finished towers, chests and tank repairs for XP | Later | A good idea, but new features come after the balance |
+
+## The robot in the real game drove a better car
+
+For a while the real Unreal looked much easier than the harness: its robot won 5 of 7 rounds on medium, and average play here only 8 of 42. **The reason was the car.** The game starts every robot round with a car that has about 60% of the garage upgrades (130 health), and the rounds here use a brand new one (91). With the same new car the robot won 1 of 6 there, and it's just as slow in both.
+
+- **Say which car it was** next to every number. `-CarStage=0` is new, 1 the middle one, 2 a full garage. In the harness it's `--garage`.
+- **The garage matters a lot.** On medium a good setup wins 60 of 100 with a new car and about 71 with the middle one.
+
+## Since then (24 December)
+
+| | Before | Now | Why |
+|---|---|---|---|
+| **The second road** in waves 7 to 10 | Half of everyone at once | 15%, 30%, 50% and 70% of its share, the rest takes the first road | Most early losses came along it, before any towers stood there. Doing the same for the third and fourth road made the end far too hard (2 of 12) |
+| **Whirlpool** | One pool, two from Double flush | Two, three from Double flush or Plughole, four from tier 5. Surfers wade through while they can't be held again, and pools last 4 s | With it at the front a good setup won 8 of 21, with the freezer 17 of 21. Now it's 22 of 42 |
+| **Freezer** | Slows 35%, its road 35% and 60% | 30%, 25% and 45% | So both are about equal |
+| **Chests on the map** stay | 45 s | 75 s | A new car hardly reached them. Average play gets about a third more. Bringing them closer to the tank added nothing |
+| **Corn field** | The coast's waves | Its own: 30% fewer of the crowd, fewer noodles in waves 9 to 14, fewer rubber surfers late | Its tower squares are 26 m from the road, on the coast it's 17. A good setup with a new car won 1 of 8, now 7 of 16 |
+| **Moon** | The dam's waves | Its own, about a fifth fewer of the crowd | 8 of 12 won instead of 7 of 40. Squares at 31 m, and shorter roads |
+| **Ski valley, airport** | The coast's waves | Their own, about a quarter fewer of the crowd | 4 of 10 and 6 of 12 won, before that 1 of 8 and 4 of 6. Squares at 37 and 30 m |
+| **Ship** | The coast's crowd | Up to 42% fewer from wave 12, a quarter less health from 13, and every gangway opens slowly | 3 of 12 won instead of 1 of 8. Its chests lie at the bow, at the stern and in the nets, and the robot hardly ever gets there (6 chests a round, 16 on the coast). People probably will, so it's likely easier than that |
+
+**If somebody changes these maps:** six to ten squares closer to the roads would help more than any number here.
+
+## Still open
+
+- **A good setup wins 60 of 100,** slightly above the owner's 50. A version with harder last waves brought that to 48, but average play then won only 1 of 21, so it stayed out.
+- **The boss at the end decides a lot.** In two rounds on the coast in the real Unreal, hardly anybody else reached the tank. One was won with 98%, in the other he emptied a tank that was 92% full.
+- **Rounds by the owner.** Real players decide whether medium is right. F1, Balance changes the number of surfers and how much they take while playing.
+- **The dam for average players,** see above.
+- **Average rounds are long,** up to 48 minutes instead of the 25 of a good setup.
+- **Hard with a brand new car** is lost nearly every time: 0 of 6 in the real Unreal, in waves 9 to 23. A good setup there wins about one of three or four rounds in the harness.
+- **Towers with few rounds behind them:** the ramp tower, the lightning tower and Auntie Ouch never helped an average player win, but that's 6 to 9 rounds each.
