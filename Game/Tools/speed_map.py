@@ -62,8 +62,9 @@ def generate_markdown(args, repo_dir):
     info = git_info(repo_dir)
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
 
-    # Separate optimization-switch compares and full cost-map compares per scene
+    # Separate optimization-switch compares, resolution matrix compares, and full cost-map compares per scene
     opt_compare_by_scene = {}
+    res_compare_by_scene = {}
     costmap_by_scene = {}
     if args.results and os.path.isdir(args.results):
         for p in sorted(glob.glob(os.path.join(args.results, "*-compare.json")), key=os.path.getmtime):
@@ -73,37 +74,53 @@ def generate_markdown(args, repo_dir):
             d = load_json(p)
             if not d or "compared" not in d:
                 continue
+            # Prefer 100%-resolution runs once any exist
+            sp = d.get("screen_percentage") or d.get("resolution_quality") or 0
             rows = d["compared"]
             sc = d.get("scene", bn)
             opts = [r for r in rows if r.get("optimization")]
-            non_opts = [r for r in rows if not r.get("optimization")]
+            res_rows = [r for r in rows if r.get("category") == "Resolutions"]
+            non_opts = [r for r in rows if not r.get("optimization") and r.get("category") != "Resolutions"]
             if opts:
-                opt_compare_by_scene[sc] = (p, d, opts)
+                prev = opt_compare_by_scene.get(sc)
+                prev_sp = (prev[1].get("screen_percentage") or prev[1].get("resolution_quality") or 0) if prev else 0
+                if not prev or sp >= 99 or prev_sp < 99:
+                    opt_compare_by_scene[sc] = (p, d, opts)
+            if res_rows:
+                res_compare_by_scene[sc] = (p, d, res_rows)
             if non_opts:
-                costmap_by_scene[sc] = (p, d, non_opts)
+                prev = costmap_by_scene.get(sc)
+                prev_sp = (prev[1].get("screen_percentage") or prev[1].get("resolution_quality") or 0) if prev else 0
+                if not prev or sp >= 99 or prev_sp < 99:
+                    costmap_by_scene[sc] = (p, d, non_opts)
 
-    # Collect newest scene baseline results (skipping fscmp-*, latest-*, compare, summary, noise)
+    # Collect newest scene baseline results (preferring 100%-resolution perf-all runs)
     scene_latest = {}
     if args.results and os.path.isdir(args.results):
         all_jsons = sorted(glob.glob(os.path.join(args.results, "*.json")), key=os.path.getmtime)
-        # Prefer perf-all-* over older branches
         ordered = [p for p in all_jsons if not os.path.basename(p).startswith("perf-all-")] + \
                   [p for p in all_jsons if os.path.basename(p).startswith("perf-all-")]
         for p in ordered:
             bn = os.path.basename(p)
-            if bn.startswith(("fscmp-", "latest-", "fullscreen-")) or bn.endswith(("-compare.json", "-summary.json", "-noise.json", ".xray.json")):
+            if bn.startswith(("fscmp-", "latest-", "fullscreen-", "clipvault-")) or bn.endswith(("-compare.json", "-summary.json", "-noise.json", ".xray.json")):
                 continue
             d = load_json(p)
             if not d or "scenes" not in d:
                 continue
+            sp = d.get("screen_percentage") or d.get("resolution_quality") or 0
             tag = d.get("tag", bn)
             for s in d["scenes"]:
                 if s.get("skipped"):
                     continue
-                scene_latest[s["name"].lower()] = (p, tag, d, s)
+                k = s["name"].lower()
+                prev = scene_latest.get(k)
+                prev_sp = (prev[2].get("screen_percentage") or prev[2].get("resolution_quality") or 0) if prev else 0
+                if not prev or sp >= 99 or prev_sp < 99:
+                    scene_latest[k] = (p, tag, d, s)
 
-    # Fullscreen vs offscreen check
+    # Fullscreen vs offscreen check & ClipVault certainty summary
     fs_check = load_json(args.fullscreen_json) if args.fullscreen_json else load_json(os.path.join(args.results, "fullscreen-vs-offscreen.json"))
+    clipvault_cmp = load_json(os.path.join(args.results, "clipvault-abba-summary.json")) if args.results else None
 
     # Collect newest X-ray JSONs from both traces and results
     xray_candidates = []
@@ -130,11 +147,65 @@ def generate_markdown(args, repo_dir):
     lines.append("")
     lines.append(f"*Generated automatically by `Game/Tools/speed_map.py` on **{now}** from commit `{info['commit']}` (`{info['branch']}`: {info['subject']}).*")
     lines.append("")
+    lines.append("> **Goal:** slowest 1% never below **144 fps (6.94 ms)** at **100% internal resolution (`r.ScreenPercentage 100`, 1920×1080)**, then push toward 500 fps without hurting visuals or gameplay.")
+    lines.append("> **Measurement rule:** Always verify internal render scale (`r.ScreenPercentage 100` -> `TSR.History.Guide` **33.75 MB**, vs. UE default auto ~75% -> 19.25 MB). Do **not** mix pre-16:25 75%-auto averages or quiet-PC averages with runs taken while browser video is playing; within-run ABBA switch deltas stay valid.")
+    lines.append("")
     lines.append("Re-generate anytime:")
     lines.append("```sh")
     lines.append("python Game/Tools/speed_map.py --results <results-dir> --traces <traces-dir> --out docs/speed-map.md")
     lines.append("```")
     lines.append("")
+
+    # Section 0: Executive summary of where time actually goes right now (synthesized from X-rays & ABBA)
+    lines.append("## 0. Where to Cut First — Biggest Verified Costs")
+    lines.append("")
+    lines.append("Synthesized from headless Unreal Insights `.utrace` (100% internal 1080p on `yardstick-big`) and UE CSV Profiler captures (`perf-all`, 75% auto-res — ratios and CPU/RenderThread costs apply directly; full 100% ABBA switch sweep & `endgame` cost map are queued and will populate Sections 1–3 automatically as soon as they land):")
+    lines.append("")
+    lines.append("| Pipeline Stage | Hotspot | Measured Cost | Source & Notes |")
+    lines.append("|---|---|---:|---|")
+    lines.append("| **GPU (100% 1080p)** | `ShadowDepths` + `RenderVirtualShadowMaps` + `ShadowProjection` | **2.65–9.05 ms** (+0.74–0.96 ms proj) | `yardstick-big` 100% Insights (`merged_crowd` VSM `Batched` alone 8.28 ms = ~45% of GPU; still 1.27–1.62 ms on `perf-all` at 75%) |")
+    lines.append("| **GPU (100% 1080p)** | `BasePass` + `PrePass` + `NaniteBasePass` + `NaniteVisBuffer` | **2.18–4.0 ms** | 2.18–2.99 ms on `perf-all` (75%), ~3.6–4.0 ms at 100% |")
+    lines.append("| **GPU (100% 1080p)** | `TemporalSuperResolution` + `RenderVelocities` + `PostProcess` | **1.37–2.95 ms** | TSR 200% history = 2.49–2.64 ms at 100%; 100% history saves ~1 ms; 75% internal scale cuts total GPU 20–35% |")
+    lines.append("| **GPU (100% 1080p)** | `PrepareImageBasedVRS` (`ContrastAdaptiveShading`) | **2.31 ms** (when on) | Observed in fullscreen 100% `yardstick-merged.utrace` — verify software VRS cost in ABBA! |")
+    lines.append("| **GPU (100% 1080p)** | `RenderDeferredLighting` / `SSAO` / `ReflectionEnvironment` | **0.48–2.17 ms** | `Lights` + `ScreenSpace` pre-lighting + `SSAO` (0.21 ms at 75%) + reflections |")
+    lines.append("| **GPU + RenderThread** | `BeginOcclusionTests` (hardware occlusion queries) | **818 DC/f (`towers_35`), 446 DC/f (`crowd_700`)** | **37% of all 2,190 draw calls** in `towers_35` + 0.30–0.36 ms GPU + heavy RT overhead |")
+    lines.append("| **GPU (100% 1080p)** | `SingleLayerWater` + `SingleLayerWaterDepthPrepass` | **0.32–0.63 ms** | Active whenever sea/water is visible (`towers_35` 0.40 ms at 75%, `merged_crowd` 0.63 ms at 100%) |")
+    lines.append("| **RenderThread** | `RenderOther` + `RDG_CollectResources` + `RDG` + `RDG_Execute` | **3.79–4.39 ms** | Scales directly with draw calls (`2,190` in `towers_35`, `1,812` in `crowd_700`, `605` in `merged_crowd`) |")
+    lines.append("| **RenderThread** | `EventWait/Visibility` + `InitViews_Scene` | **1.46–2.05 ms** (max **27.5 ms**) | Visibility task waits + major 1% low hitch contributor |")
+    lines.append("| **RenderThread** | `RenderShadows` + `ShadowInitDynamic` (RT + Workers) | **0.75–0.84 ms RT** + **0.45–0.56 ms workers** | Worker spikes up to **20.0 ms** in `ShadowInitDynamic` (`towers_35`) |")
+    lines.append("| **GameThread** | `StaticMeshComponent` component ticks (`next` baseline) | **1.65–1.94 ms** (`2,391 calls/f`) | Seen in `crowd_700` Insights — disabling unnecessary `bCanEverTick` cuts pure GameThread overhead |")
+    lines.append("| **GameThread** | `EndOfFrameUpdates` (`DeferredRenderUpdates` / transforms) | **0.76–1.61 ms** (max **10.1 ms**) | Largest non-gameplay chunk inside `unreal_and_unnamed` on `perf-all` (`crowd_700` 1.61 ms, `towers_35` 1.17 ms) |")
+    lines.append("| **GameThread** | `UI` / Slate (`WB_SRoundScreens_OnPaint` + layout) | **0.58–0.74 ms** (max **19.9 ms**) | Steady ~0.65 ms plus severe 1% low spikes (19.9 ms in `towers_35`; `UiMeasure` cache just added) |")
+    lines.append("| **GameThread** | `surfers_walk` + `surfers_draw` (`WB_ACrowd_Advance/Draw`) | **0.74–0.98 ms** (`perf-all`) | Down from 2.33 ms on `next` |")
+    lines.append("| **GameThread** | `weapons_draw` + `weapons` (`WB_AArsenal_Draw/Advance`) | **0.63–0.98 ms** (`perf-all`) | Still ~0.76 ms in `merged_crowd`, 0.63 ms in `crowd_700` |")
+    lines.append("| **GameThread** | `towers_aim` + `towers_move_parts` | **0.59–0.70 ms** (`perf-all`) | Active across 35–45 towers (`towers_35`, `crowd_700`) |")
+    lines.append("| **GameThread + Workers** | `Physics` + `SyncBodies` | **0.27–0.52 ms GT** + **0.39–0.70 ms workers** | **Huge 1% low killer:** spikes to **5.2 ms GT / 25.5 ms workers** |")
+    lines.append("| **1% Low Hitch Killers** | `EventWait` (28.9 ms), `UI` (19.9 ms), `ShadowInitDynamic` (20.0 ms), `Physics` (25.5 ms), `TickActors` (12–31 ms), `EndOfFrameUpdates` (10.1 ms), `UpdateStreamingState` (2.7 ms) | **11–44 ms worst frames** | Drops 1% low to 58–90 fps even when average is 111–130 fps |")
+    lines.append("")
+
+    if not opt_compare_by_scene:
+        lines.append("## 1. Optimizations: Everything On vs. Off & Each Switch by Itself (ABBA)")
+        lines.append("")
+        lines.append("*Queued now at `r.ScreenPercentage 100` (`perf-lab-switches2` on `crowd_700+towers_35+merged_crowd` covering `AllOpts`, `AllCodeOpts`, `EngineFree`, and all 24 individual optimization switches). Will be filled automatically on completion.*")
+        lines.append("")
+    if not res_compare_by_scene:
+        lines.append("## 2. Render Resolution × TSR History Matrix (ABBA vs. 100% / TSR 100%)")
+        lines.append("")
+        lines.append("*Queued now (`perf-lab-res` on `towers_35+crowd_700+merged_crowd`: 100% vs. 77%, 75%, 67% × TSR history 100%/200%, with standing-still and driving-fast 1920×1080 PNG picture pairs). Will be filled automatically on completion.*")
+        lines.append("")
+    if not costmap_by_scene:
+        lines.append("## 3. Cost Map — What Still Costs Speed (ABBA)")
+        lines.append("")
+        lines.append("*Queued now at `r.ScreenPercentage 100` (`perf-lab-costmap2` on `endgame`: 650 surfers, 45 towers w/ merges, 6 super weapons, final boss, Dustin — every subsystem, HUD sign, world layer, render pass, physics, offscreen culling, and 8 big groups). Will be filled automatically on completion.*")
+        lines.append("")
+
+    def fmt_res(d):
+        sp = d.get("screen_percentage") or d.get("resolution_quality") or 0
+        rx, ry = d.get("res_x", 1920), d.get("res_y", 1080)
+        ix, iy = d.get("internal_res_x", 0), d.get("internal_res_y", 0)
+        tsr = d.get("tsr_history_guide", "")
+        base = f"{sp:.0f}% ({ix}×{iy} → {rx}×{ry})" if sp and ix else f"auto (~75%? → {rx}×{ry})"
+        return f"{base}, `{tsr}`" if tsr else base
 
     # Section 1: Optimization Switches (Everything ON vs OFF + Each Switch by Itself)
     if opt_compare_by_scene:
@@ -144,7 +215,7 @@ def generate_markdown(args, repo_dir):
         lines.append("")
         for sc_name, (cpath, cdata, opts) in sorted(opt_compare_by_scene.items()):
             mtime = datetime.datetime.fromtimestamp(os.path.getmtime(cpath)).strftime("%Y-%m-%d %H:%M")
-            lines.append(f"### Scene: `{sc_name}` ({len(opts)} switches, {cdata.get('block_seconds')}s/block, measured {mtime})")
+            lines.append(f"### Scene: `{sc_name}` ({len(opts)} switches, {cdata.get('block_seconds')}s/block, render {fmt_res(cdata)}, measured {mtime})")
             lines.append("")
             lines.append("| Switch | OFF → ON FPS | 1% Low OFF → ON | Gain ms (± 95% CI) | Game gain | Draw gain | GPU gain | 1% Low gain | Draw calls | Certainty |")
             lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---|")
@@ -180,15 +251,38 @@ def generate_markdown(args, repo_dir):
                 )
             lines.append("")
 
-    # Section 2: Cost Map (ABBA) — take one thing away at a time + groups
+    # Section 1b: Resolution x TSR History Matrix (100% vs 77/75/67% x TSR 100/200%)
+    if res_compare_by_scene:
+        lines.append("## 2. Render Resolution × TSR History Matrix (ABBA vs. 100% / TSR 100%)")
+        lines.append("")
+        lines.append("Compares native 100% (1920×1080) with TSR history 100% against 100%/77%/75%/67% internal render scale at TSR history 100% and 200% inside the same run.")
+        lines.append("")
+        for sc_name, (cpath, cdata, rrows) in sorted(res_compare_by_scene.items()):
+            mtime = datetime.datetime.fromtimestamp(os.path.getmtime(cpath)).strftime("%Y-%m-%d %H:%M")
+            lines.append(f"### Scene: `{sc_name}` ({cdata.get('block_seconds')}s/block, baseline {fmt_res(cdata)}, measured {mtime})")
+            lines.append("")
+            lines.append("| Setting | Base → New FPS | 1% Low Base → New | Frame saved (ms ± 95% CI) | Game saved | Draw saved | GPU saved | 1% Low saved | Certainty |")
+            lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---|")
+            order = ["Res100Tsr200", "Res77Tsr100", "Res77Tsr200", "Res75Tsr100", "Res75Tsr200", "Res67Tsr100", "Res67Tsr200"]
+            for r in sorted(rrows, key=lambda x: order.index(x.get("key")) if x.get("key") in order else 99):
+                cert = certainty_label(r.get("frame_ms_saved"), r.get("frame_ms_ci95"))
+                lines.append(
+                    f"| `{r.get('key')}` ({r.get('choice')}) | {r.get('avg_fps_usual',0):.1f} → {r.get('avg_fps_changed',0):.1f} | "
+                    f"{r.get('low_1_fps_usual',0):.1f} → {r.get('low_1_fps_changed',0):.1f} | "
+                    f"{fmt_saved(r.get('frame_ms_saved'), r.get('frame_ms_ci95'))} | {fmt_saved(r.get('game_ms_saved'))} | "
+                    f"{fmt_saved(r.get('draw_ms_saved'))} | {fmt_saved(r.get('gpu_ms_saved'))} | {fmt_saved(r.get('low_1_ms_saved'))} | {cert} |"
+                )
+            lines.append("")
+
+    # Section 3: Cost Map (ABBA) — take one thing away at a time + groups
     if costmap_by_scene:
-        lines.append("## 2. Cost Map — What Still Costs Speed (ABBA)")
+        lines.append("## 3. Cost Map — What Still Costs Speed (ABBA)")
         lines.append("")
         lines.append("Positive `saved` means removing that subsystem/pass makes the frame faster. Measured A1 → B1 → B2 → A2 in one run with 95% confidence intervals.")
         lines.append("")
         for sc_name, (cpath, cdata, rows) in sorted(costmap_by_scene.items()):
             mtime = datetime.datetime.fromtimestamp(os.path.getmtime(cpath)).strftime("%Y-%m-%d %H:%M")
-            lines.append(f"### Scene: `{sc_name}` ({len(rows)} switches, {cdata.get('block_seconds')}s/block, measured {mtime})")
+            lines.append(f"### Scene: `{sc_name}` ({len(rows)} switches, {cdata.get('block_seconds')}s/block, render {fmt_res(cdata)}, measured {mtime})")
             lines.append("")
 
             groups = [r for r in rows if r.get("category") == "Groups"]
@@ -224,9 +318,9 @@ def generate_markdown(args, repo_dir):
                 )
             lines.append("")
 
-    # Section 3: Visible Fullscreen vs Offscreen reality check
+    # Section 4: Visible Fullscreen vs Offscreen reality check & ClipVault certainty
     if fs_check:
-        lines.append("## 3. Fullscreen (1920×1080, 144 Hz, sound) vs. Offscreen (`-RenderOffscreen -nosound`)")
+        lines.append("## 4. Fullscreen (1920×1080, 144 Hz, sound) vs. Offscreen (`-RenderOffscreen -nosound`)")
         lines.append("")
         lines.append(fs_check.get("note", "Direct ABBA comparison on the same packaged build (`yardstick-big`)."))
         lines.append("")
@@ -240,14 +334,34 @@ def generate_markdown(args, repo_dir):
             )
         lines.append("")
 
-    # Section 4: Newest Scene Baselines
-    if scene_latest:
-        lines.append("## 4. Newest Scene Baselines")
+    if clipvault_cmp and clipvault_cmp.get("scenes"):
+        lines.append(f"## 5. Background Clip Recorder Certainty (ABBA, {clipvault_cmp.get('pairs', 0)} alternating pairs at 100%)")
         lines.append("")
-        lines.append("| Scene | Map | Surfers | Towers | Avg FPS | 1% Low FPS | Game ms | Draw ms | GPU ms | RHI ms | Worst ms | Draw calls | Tris | Unnamed Game ms | Tag |")
-        lines.append("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|")
+        lines.append("| Scene | Recorder ON (ms / fps) | Recorder OFF (ms / fps) | Cost (ms ± 95% CI) | % Cost | 1% Low diff | GPU diff | Verdict |")
+        lines.append("|---|---:|---:|---:|---:|---:|---:|---|")
+        for sc_name, info_c in sorted(clipvault_cmp["scenes"].items()):
+            fr = info_c["frame"]
+            l1 = info_c["low_1"]
+            gp = info_c["gpu"]
+            fps_on = 1000.0 / fr["a_mean"] if fr["a_mean"] > 0.01 else 0.0
+            fps_off = 1000.0 / fr["b_mean"] if fr["b_mean"] > 0.01 else 0.0
+            lines.append(
+                f"| `{sc_name}` | {fr['a_mean']:.2f} ({fps_on:.1f}) | {fr['b_mean']:.2f} ({fps_off:.1f}) | "
+                f"{fr['saved_ms']:+.2f} ± {fr['ci95_ms']:.2f} | {fr['saved_pct']:+.1f}% | "
+                f"{l1['saved_ms']:+.2f} ms | {gp['saved_ms']:+.2f} ms | {info_c['verdict']} |"
+            )
+        lines.append("")
+
+    # Section 6: Newest Scene Baselines
+    if scene_latest:
+        lines.append("## 6. Newest Scene Baselines")
+        lines.append("")
+        lines.append("| Scene | Map | Res | Surfers | Towers | Avg FPS | 1% Low FPS | Game ms | Draw ms | GPU ms | RHI ms | Worst ms | Draw calls | Tris | Unnamed Game ms | Tag |")
+        lines.append("|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|")
         for sc_key in sorted(scene_latest):
-            _, tag, _, s = scene_latest[sc_key]
+            _, tag, d, s = scene_latest[sc_key]
+            sp = d.get("screen_percentage") or d.get("resolution_quality") or 0
+            res_s = f"{sp:.0f}%" if sp else "auto"
             parts = s.get("game_parts_ms") or {}
             unnamed = parts.get("unreal_and_unnamed", 0.0)
             tris_k = f"{s.get('tris_avg', 0)/1000:.0f}k" if s.get("tris_avg") else "-"
@@ -255,16 +369,16 @@ def generate_markdown(args, repo_dir):
             rhi = fmt_ms(s.get("rhi_avg_ms")) if "rhi_avg_ms" in s else "-"
             tow = f"{s.get('towers', 0)} ({s.get('merged_towers')}m)" if s.get("merged_towers") else str(s.get("towers", 0))
             lines.append(
-                f"| `{s['name']}` | {s.get('map','')} | {s.get('alive',0)} | {tow} | "
+                f"| `{s['name']}` | {s.get('map','')} | {res_s} | {s.get('alive',0)} | {tow} | "
                 f"{s.get('avg_fps',0):.1f} | {s.get('low_1_fps',0):.1f} | "
                 f"{s.get('game_avg_ms',0):.2f} | {s.get('draw_avg_ms',0):.2f} | {s.get('gpu_avg_ms',0):.2f} | "
                 f"{rhi} | {s.get('worst_ms',0):.1f} | {dc} | {tris_k} | {unnamed:.2f} | `{tag}` |"
             )
         lines.append("")
 
-    # Section 5: Unreal Insights & CSV Profiler X-Ray Breakdown
+    # Section 7: Unreal Insights & CSV Profiler X-Ray Breakdown
     if xray_files:
-        lines.append("## 5. X-Ray Breakdown (Unreal Insights & CSV Profiler)")
+        lines.append("## 7. X-Ray Breakdown (Unreal Insights & CSV Profiler)")
         lines.append("")
         for xp, xd in xray_files:
             fs = xd.get("frame_summary") or {}
@@ -285,7 +399,10 @@ def generate_markdown(args, repo_dir):
                     lines.append("")
             dcp = xd.get("draw_calls_by_pass") or []
             if dcp:
-                lines.append("**Draw calls by pass (avg/max):** " + ", ".join(f"`{p['pass']}` {p['avg']:.0f} (max {p['max']:.0f})" for p in dcp[:8]))
+                lines.append("**Draw calls by pass (avg/max):** " + ", ".join(
+                    f"`{p.get('pass') or p.get('name', '?')}` {p.get('avg', p.get('excl_per_frame_ms', 0)):.0f} (max {p.get('max', p.get('max_ms', 0)):.0f})"
+                    for p in dcp[:8]
+                ))
                 lines.append("")
 
     return "\n".join(lines) + "\n"

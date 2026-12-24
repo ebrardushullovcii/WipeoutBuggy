@@ -55,7 +55,18 @@ namespace ShippingSupport
 				if (VarName.IsEmpty() || VarVal.IsEmpty()) continue;
 
 				if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(*VarName))
+				{
 					Var->Set(*VarVal, ECVF_SetByConsole);
+					if (VarName.Equals(TEXT("sg.ResolutionQuality"), ESearchCase::IgnoreCase))
+					{
+						const float QualityPct = FCString::Atof(*VarVal);
+						if (QualityPct > 0.f)
+						{
+							if (IConsoleVariable* SpVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage")))
+								SpVar->Set(FMath::Clamp(QualityPct, 10.f, 200.f), ECVF_SetByScalability);
+						}
+					}
+				}
 			}
 		}
 	}

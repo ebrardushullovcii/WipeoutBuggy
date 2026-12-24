@@ -179,4 +179,8 @@ private:
 	static inline int32 ActiveStep = INDEX_NONE;
 	static inline float BlockSeconds = 2.0f;
 	static inline FString SceneName;
+	static inline FString ShotsDir;
+	static inline int32 LastBaseShotStep = INDEX_NONE;
+	static inline int32 LastChangedShotStep = INDEX_NONE;
+	static inline int32 ShotSkipFrames = 0;
 };

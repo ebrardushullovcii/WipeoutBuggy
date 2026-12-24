@@ -4,6 +4,7 @@
 #include "HAL/IConsoleManager.h"
 #include "MapActors.h"
 #include "RoundGame.h"
+#include "SignKit.h"
 #include "TunePanel.h"
 #include "ViewCull.h"
 
@@ -169,6 +170,10 @@ namespace EnginePicture
 		P.Switch(TEXT("Cache minimap roads & crowd dots"), "EngMiniCache",
 			[] { return FViewCull::bMinimapCache; },
 			[](bool bOn) { FViewCull::bMinimapCache = bOn; }).EveryCar();
+
+		P.Switch(TEXT("Cache UI font & text sizes"), "EngUiMeasure",
+			[] { return Sign::bMeasureCache; },
+			[](bool bOn) { Sign::bMeasureCache = bOn; }).EveryCar();
 
 		P.Number(TEXT("Global puff limit"), TEXT(""), "EngMaxPuffs", 60, 120, 1200, 0,
 			[] { return double(FViewCull::MaxGlobalPuffs); },

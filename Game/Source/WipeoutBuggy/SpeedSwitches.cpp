@@ -6,10 +6,13 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Crowd.h"
 #include "CrowdFast.h"
 #include "Dom/JsonObject.h"
 #include "DynamicRHI.h"
+#include "Engine/Engine.h"
 #include "Engine/ExponentialHeightFog.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/SkyLight.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -43,6 +46,7 @@
 #include "TowerArt.h"
 #include "TunePanel.h"
 #include "UObject/UObjectIterator.h"
+#include "UnrealClient.h"
 #include "WeaponCalm.h"
 #include "Wildlife.h"
 
@@ -310,6 +314,7 @@ namespace SpeedParts
 		TArray<FString> Entries;
 		FString(VarsStr).ParseIntoArray(Entries, TEXT("|"));
 		static TMap<FString, FString> SavedOriginals;
+		static TMap<FString, EConsoleVariableFlags> SavedSetBy;
 		for (const FString& Entry : Entries)
 		{
 			FString VarName = Entry, FixedVal;
@@ -320,23 +325,30 @@ namespace SpeedParts
 				UE_LOG(LogTemp, Warning, TEXT("SpeedSwitches: CVar not found: %s"), *VarName);
 				continue;
 			}
+			const EConsoleVariableFlags CurSetBy = EConsoleVariableFlags(CVar->GetFlags() & ECVF_SetByMask);
 			if (!bRestore && !SavedOriginals.Contains(VarName))
 			{
 				SavedOriginals.Add(VarName, CVar->GetString());
+				SavedSetBy.Add(VarName, CurSetBy);
 			}
 			if (bRestore)
 			{
+				CVar->Unset(ECVF_SetByConsole, "WipeoutSpeed");
 				CVar->Unset(ECVF_SetByCode, "WipeoutSpeed");
 				FString OrigVal;
+				EConsoleVariableFlags OrigSetBy = ECVF_SetByCode;
+				SavedSetBy.RemoveAndCopyValue(VarName, OrigSetBy);
 				if (SavedOriginals.RemoveAndCopyValue(VarName, OrigVal) && CVar->GetString() != OrigVal)
 				{
-					CVar->Set(*OrigVal, ECVF_SetByCode, "WipeoutSpeed");
+					const EConsoleVariableFlags RestoreFlag = OrigSetBy > ECVF_SetByCode ? OrigSetBy : ECVF_SetByCode;
+					CVar->Set(*OrigVal, RestoreFlag, "WipeoutSpeed");
 				}
 			}
 			else
 			{
 				const FString ValStr = bHasFixed ? FixedVal : FString::SanitizeFloat(ChoiceVal, 0);
-				CVar->Set(*ValStr, ECVF_SetByCode, "WipeoutSpeed");
+				const EConsoleVariableFlags UseFlag = CurSetBy > ECVF_SetByCode ? CurSetBy : ECVF_SetByCode;
+				CVar->Set(*ValStr, UseFlag, "WipeoutSpeed");
 			}
 		}
 	}
@@ -451,6 +463,12 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		for (TObjectIterator<AFxField> It; It; ++It)
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncShadows();
 	};
+	const auto SetCrowdExtraShadowsNow = [](bool bTrim)
+	{
+		ACrowd::bTrimExtraShadows = bTrim;
+		for (TObjectIterator<ACrowd> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncExtraShadows();
+	};
 	const auto SetSceneryCullNow = [](bool bOn)
 	{
 		FViewCull::bSceneryCull = bOn;
@@ -460,7 +478,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 
 	AddOpt("AllOpts", TEXT("OPT ALL: every optimization on vs all off (before)"),
 		{ { TEXT("All optimizations ON"), 1.f }, { TEXT("All optimizations OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetSceneryCullNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -473,7 +491,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FTowerArt::bThrottleFar = bOn;
 			SetTowerSmallCullNow(bOn);
 			Sign::bBatch = bOn;
+			Sign::bMeasureCache = bOn;
 			SetWeaponShadowsNow(bOn ? 1 : 0);
+			SetCrowdExtraShadowsNow(bOn);
 			AMapTricks::ShadowMode = bOn ? 1 : 0;
 			FViewCull::bCrowdCull = bOn;
 			FViewCull::bFxCull = bOn;
@@ -487,7 +507,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 
 	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
 		{ { TEXT("All C++ opts ON"), 1.f }, { TEXT("All C++ opts OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetSceneryCullNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -500,7 +520,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FTowerArt::bThrottleFar = bOn;
 			SetTowerSmallCullNow(bOn);
 			Sign::bBatch = bOn;
+			Sign::bMeasureCache = bOn;
 			SetWeaponShadowsNow(bOn ? 1 : 0);
+			SetCrowdExtraShadowsNow(bOn);
 			AMapTricks::ShadowMode = bOn ? 1 : 0;
 			FViewCull::bCrowdCull = bOn;
 			FViewCull::bFxCull = bOn;
@@ -535,6 +557,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Batched"), 1.f }, { TEXT("One layer per piece, as before"), 0.f } },
 		[](float V) { Sign::bBatch = V > 0.f; });
 
+	AddOpt("UiMeasure", TEXT("OPT: Cache HUD font info & text size measurements"),
+		{ { TEXT("Cached"), 1.f }, { TEXT("Measure every frame, as before"), 0.f } },
+		[](float V) { Sign::bMeasureCache = V > 0.5f; });
+
 	AddOpt("WeaponShadows", TEXT("OPT: Weapon & FX soft ground shadows"),
 		{ { TEXT("Soft ground shadow"), 1.f }, { TEXT("Real sun shadows, as before"), 0.f }, { TEXT("Off"), 2.f } },
 		[SetWeaponShadowsNow](float V) { SetWeaponShadowsNow(FMath::RoundToInt(V)); });
@@ -542,6 +568,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("MapTrickShadows", TEXT("OPT: Map trick shapes cast shadows"),
 		{ { TEXT("Big shapes only"), 1.f }, { TEXT("All shapes, as before"), 0.f }, { TEXT("None"), 2.f } },
 		[](float V) { AMapTricks::ShadowMode = FMath::RoundToInt(V); });
+
+	AddOpt("CrowdExtraShadows", TEXT("OPT: Cap 3-LOD enemy shadows at 60 m & skip gear shadows"),
+		{ { TEXT("Trimmed"), 1.f }, { TEXT("Infinite 3-LOD + gear shadows, as before"), 0.f } },
+		[SetCrowdExtraShadowsNow](float V) { SetCrowdExtraShadowsNow(V > 0.5f); });
 
 	AddOpt("CullCrowd", TEXT("OPT: Skip off-screen crowd drawing (keep shadows)"),
 		{ { TEXT("Cull off-screen"), 1.f }, { TEXT("Draw all, as before"), 0.f } },
@@ -685,6 +715,14 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("Csm4Hi", TEXT("Picture"), TEXT("Picture: shadows CSM 4x4096"),
 		TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=4|r.Shadow.MaxCSMResolution=4096|r.Shadow.DistanceScale=1.0|r.Shadow.RadiusThreshold=0.02"),
 		{ { TEXT("On"), 1.f } });
+	AddVar("ShadowTurns", TEXT("Picture"), TEXT("Picture: CSM 4x2048 depth reuse (static /3, near dyn /1)"),
+		TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=4|r.Shadow.MaxCSMResolution=2048|r.Shadow.RadiusThreshold=0.02|r.Shadow.CSMShadowDepthReuse=1|r.Shadow.CSMShadowDepthReuse.Interval=3|r.Shadow.CSMShadowDepthReuse.SeparateDynamic=1|r.Shadow.CSMShadowDepthReuse.DynamicInterval=1|r.Shadow.CSMShadowDepthReuse.DynamicCascadeMask=3"),
+		{ { TEXT("On"), 1.f } }, true, false);
+	AddVar("ShadowKeep", TEXT("Picture"), TEXT("Picture: CSM 4x2048 cached static shadows"),
+		TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=4|r.Shadow.MaxCSMResolution=2048|r.Shadow.RadiusThreshold=0.02|r.Shadow.CSMCaching=1"),
+		{ { TEXT("On"), 1.f } }, true, false);
+	AddVar("ShadowHalf", TEXT("Picture"), TEXT("Picture: VSM half-res projection"),
+		TEXT("r.Shadow.Virtual.ProjectionResolutionScale"), { { TEXT("Half (0.5)"), 0.5f } }, true, false);
 	AddVar("ShadowSharp", TEXT("Picture"), TEXT("How sharp shadows are"), TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional|r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving"),
 		{ { TEXT("A bit softer (-1)"), -1.f }, { TEXT("Softer (-0.5)"), -0.5f }, { TEXT("As in High (0)"), 0.f }, { TEXT("Medium (0.5)"), 0.5f } });
 	AddVar("ShadowEdge", TEXT("Picture"), TEXT("Soft edges of shadows"), TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"), { { TEXT("Half (4)"), 4.f }, { TEXT("Hard (0)"), 0.f } });
@@ -692,6 +730,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("ShadowSmall", TEXT("Picture"), TEXT("Shadows of small things"), TEXT("r.Shadow.RadiusThreshold"), { { TEXT("Fewer (0.02)"), 0.02f }, { TEXT("As in High (0.04)"), 0.04f } });
 	AddVar("VsmWpoBias", TEXT("Picture"), TEXT("VSM WPO shadow bias"), TEXT("r.Shadow.Virtual.Clipmap.WPODisableDistance.LodBias"), { { TEXT("Tighter (1)"), 1.f }, { TEXT("Exact (0)"), 0.f } });
 	AddVar("VsmStatic", TEXT("Picture"), TEXT("VSM static cache delay"), TEXT("r.Shadow.Virtual.Cache.FramesStaticThreshold"), { { TEXT("30 frames"), 30.f } });
+	AddVar("VsmRecvMask", TEXT("Picture"), TEXT("VSM sun receiver mask"), TEXT("r.Shadow.Virtual.UseReceiverMaskDirectional"), { { TEXT("Off (0)"), 0.f } }, true, false);
 	AddVar("VsmFirst", TEXT("Picture"), TEXT("VSM closest clipmap"), TEXT("r.Shadow.Virtual.Clipmap.FirstLevel"), { { TEXT("Level 7"), 7.f } });
 	AddVar("Contact", TEXT("Picture"), TEXT("Picture: contact shadows"), TEXT("r.ContactShadows"), { { TEXT("Off"), 0.f } }, true, false);
 	AddVar("Smoother", TEXT("Picture"), TEXT("Picture: smoothing (AA / TSR)"), TEXT("r.AntiAliasingMethod"),
@@ -699,6 +738,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("Smooth", TEXT("Picture"), TEXT("Picture: TSR 100% history"), TEXT("r.TSR.History.ScreenPercentage"), { { TEXT("100%"), 100.f } }, true, false);
 	AddVar("TsrQual", TEXT("Picture"), TEXT("TSR update quality"), TEXT("r.TSR.History.UpdateQuality"), { { TEXT("High (2)"), 2.f }, { TEXT("Medium (1)"), 1.f }, { TEXT("Low (0)"), 0.f } });
 	AddVar("TsrExtra", TEXT("Picture"), TEXT("TSR reprojection & resurrection"), TEXT("r.TSR.ReprojectionField|r.TSR.Resurrection"), { { TEXT("Off"), 0.f } });
+	AddVar("SmoothBeside", TEXT("Picture"), TEXT("TSR async compute"), TEXT("r.TSR.AsyncCompute"), { { TEXT("All passes (3)"), 3.f } }, true, false);
+	AddVar("NoNanite", TEXT("Picture"), TEXT("Nanite off (fallback meshes)"), TEXT("r.Nanite"), { { TEXT("Off (0)"), 0.f } }, true, false);
 	AddVar("Corners", TEXT("Picture"), TEXT("Picture: ambient occlusion (SSAO)"), TEXT("r.AmbientOcclusionLevels"), { { TEXT("Off"), 0.f } }, true, false);
 	AddVar("AoMip", TEXT("Picture"), TEXT("SSAO sharpness"), TEXT("r.AmbientOcclusionMipLevelFactor"), { { TEXT("High (0.6)"), 0.6f }, { TEXT("Medium (1.0)"), 1.0f } });
 	AddVar("Water", TEXT("Picture"), TEXT("Mirror in the water"), TEXT("r.Water.SingleLayer.Reflection"), { { TEXT("Only the sky"), 2.f }, { TEXT("Off"), 0.f } });
@@ -708,7 +749,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("WaterRefrDown", TEXT("Picture"), TEXT("Water refraction downsample"), TEXT("r.Water.SingleLayer.RefractionDownsampleFactor"), { { TEXT("Half (2)"), 2.f } });
 	AddVar("Mirrors", TEXT("Picture"), TEXT("Picture: mirrors & reflections (SSR + water)"),
 		TEXT("r.SSR.Quality=0|r.Water.SingleLayer.Reflection=0"), { { TEXT("Off"), 0.f } }, true, false);
-	AddVar("Bloom", TEXT("Picture"), TEXT("Picture: bloom"), TEXT("r.BloomQuality"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("Bloom", TEXT("Picture"), TEXT("Picture: bloom"), TEXT("r.BloomQuality"),
+		{ { TEXT("Quality 3"), 3.f }, { TEXT("Off (0)"), 0.f } }, true, false, 2);
 	AddVar("Fog", TEXT("Picture"), TEXT("Picture: fog & volumetric fog"),
 		TEXT("r.Fog=0|r.VolumetricFog=0|r.VolumetricCloud=0"), { { TEXT("Off"), 0.f } }, true, false);
 	AddVar("TransVol", TEXT("Picture"), TEXT("Picture: translucency light volume"), TEXT("r.TranslucencyLightingVolume.Dim"), { { TEXT("Medium (32)"), 32.f }, { TEXT("Low (24)"), 24.f }, { TEXT("Off (0)"), 0.f } }, true, false, 3);
@@ -718,6 +760,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		TEXT("r.BloomQuality=0|r.AmbientOcclusionLevels=0|r.DepthOfFieldQuality=0|r.MotionBlurQuality=0|r.LensFlareQuality=0|r.SceneColorFringeQuality=0|r.Tonemapper.GrainQuantization=0"),
 		{ { TEXT("Off"), 0.f } }, true, true);
 	AddVar("Vrs", TEXT("Picture"), TEXT("Picture: software VRS off"), TEXT("r.VRS.EnableSoftware|r.VRS.ContrastAdaptiveShading|r.Nanite.SoftwareVRS"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("VrsCas", TEXT("Picture"), TEXT("Picture: VRS CAS + software VRS off"), TEXT("r.VRS.ContrastAdaptiveShading=0|r.VRS.EnableSoftware=0"), { { TEXT("Off (CAS+SoftVRS=0)"), 0.f } }, false, true);
 	AddVar("ColorFmt", TEXT("Picture"), TEXT("Picture: 32-bit scene color"), TEXT("r.SceneColorFormat"), { { TEXT("32-bit (3)"), 3.f } }, true, false);
 	AddVar("NaniteEdge", TEXT("Picture"), TEXT("Nanite triangle size"), TEXT("r.Nanite.MaxPixelsPerEdge"), { { TEXT("2 px"), 2.f }, { TEXT("4 px"), 4.f } });
 	AddVar("GpuPart", TEXT("Picture"), TEXT("GPU particle simulation"), TEXT("r.GPUParticle.Simulate"), { { TEXT("Off"), 0.f } });
@@ -728,6 +771,22 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("High (2)"), 2.f }, { TEXT("Medium (1)"), 1.f }, { TEXT("Low (0)"), 0.f } });
 	AddVar("Size", TEXT("Picture"), TEXT("Picture: render resolution (fill check)"), TEXT("r.ScreenPercentage"),
 		{ { TEXT("83%"), 83.f }, { TEXT("67%"), 67.f }, { TEXT("50%"), 50.f } }, true, true, 3);
+
+	// ================================================================ 7b. RESOLUTION x TSR HISTORY MATRIX (-SpeedCompare=resolutions)
+	AddVar("Res100Tsr200", TEXT("Resolutions"), TEXT("Res: 100% + TSR history 200%"),
+		TEXT("r.ScreenPercentage=100|r.TSR.History.ScreenPercentage=200"), { { TEXT("100% / TSR 200%"), 1.f } }, false, true);
+	AddVar("Res77Tsr100", TEXT("Resolutions"), TEXT("Res: 77% (1478x832) + TSR history 100%"),
+		TEXT("r.ScreenPercentage=77|r.TSR.History.ScreenPercentage=100"), { { TEXT("77% / TSR 100%"), 1.f } }, false, true);
+	AddVar("Res77Tsr200", TEXT("Resolutions"), TEXT("Res: 77% (1478x832) + TSR history 200%"),
+		TEXT("r.ScreenPercentage=77|r.TSR.History.ScreenPercentage=200"), { { TEXT("77% / TSR 200%"), 1.f } }, false, true);
+	AddVar("Res75Tsr100", TEXT("Resolutions"), TEXT("Res: 75% (1440x810) + TSR history 100%"),
+		TEXT("r.ScreenPercentage=75|r.TSR.History.ScreenPercentage=100"), { { TEXT("75% / TSR 100%"), 1.f } }, false, true);
+	AddVar("Res75Tsr200", TEXT("Resolutions"), TEXT("Res: 75% (1440x810) + TSR history 200%"),
+		TEXT("r.ScreenPercentage=75|r.TSR.History.ScreenPercentage=200"), { { TEXT("75% / TSR 200%"), 1.f } }, false, true);
+	AddVar("Res67Tsr100", TEXT("Resolutions"), TEXT("Res: 67% (1286x724) + TSR history 100%"),
+		TEXT("r.ScreenPercentage=67|r.TSR.History.ScreenPercentage=100"), { { TEXT("67% / TSR 100%"), 1.f } }, false, true);
+	AddVar("Res67Tsr200", TEXT("Resolutions"), TEXT("Res: 67% (1286x724) + TSR history 200%"),
+		TEXT("r.ScreenPercentage=67|r.TSR.History.ScreenPercentage=200"), { { TEXT("67% / TSR 200%"), 1.f } }, false, true);
 
 	// ================================================================ 8. PHYSICS
 	AddOff("CarPhysics", TEXT("Physics"), TEXT("Physics: buggy simulation & tick"), [](bool bOff) { FSpeedLab::bNoCarPhysics = bOff; });
@@ -762,6 +821,12 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("Occlusion", TEXT("Offscreen"), TEXT("Offscreen: instance occlusion cull"), TEXT("r.InstanceCulling.OcclusionCull"), { { TEXT("On"), 1.f } });
 	AddVar("ShadowFar", TEXT("Offscreen"), TEXT("Offscreen: skip coarse far VSM shadows"), TEXT("r.Shadow.Virtual.NonNanite.IncludeInCoarsePages"), { { TEXT("Left out"), 0.f } }, true, false);
 	AddVar("OccQueries", TEXT("Offscreen"), TEXT("Offscreen: hardware occlusion queries off"), TEXT("r.AllowOcclusionQueries"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("OccBuffer", TEXT("Offscreen"), TEXT("Offscreen: buffered occlusion queries"), TEXT("r.NumBufferedOcclusionQueries"),
+		{ { TEXT("2 frames"), 2.f }, { TEXT("3 frames"), 3.f } }, true, false);
+	AddVar("OccNone", TEXT("Offscreen"), TEXT("Offscreen: no occ queries + GPU instance occ cull"),
+		TEXT("r.AllowOcclusionQueries=0|r.InstanceCulling.OcclusionCull=1"), { { TEXT("On"), 1.f } }, true, false);
+	AddVar("VisDirect", TEXT("Offscreen"), TEXT("Offscreen: visibility direct on render thread"),
+		TEXT("r.Visibility.TaskSchedule"), { { TEXT("Direct (0)"), 0.f } }, true, false);
 	AddVar("Hzb", TEXT("Offscreen"), TEXT("Offscreen: HZB occlusion"), TEXT("r.HZBOcclusion"),
 		{ { TEXT("Off (0)"), 0.f }, { TEXT("Approximate (1)"), 1.f }, { TEXT("Conservative (2)"), 2.f } }, true, false);
 
@@ -956,11 +1021,20 @@ bool FSpeedSwitches::StartCompare(const FString& Scene)
 	Steps.Reset();
 	ActiveBlock = INDEX_NONE;
 	ActiveStep = INDEX_NONE;
+	ShotsDir.Reset();
+	LastBaseShotStep = INDEX_NONE;
+	LastChangedShotStep = INDEX_NONE;
+	ShotSkipFrames = 0;
 	FString Names;
 	if (!FParse::Value(FCommandLine::Get(), TEXT("SpeedCompare="), Names)) return false;
 	BlockSeconds = 2.0f;
 	FParse::Value(FCommandLine::Get(), TEXT("SpeedCompareSeconds="), BlockSeconds);
 	BlockSeconds = FMath::Clamp(BlockSeconds, 1.2f, 30.f);
+	if (FParse::Value(FCommandLine::Get(), TEXT("SpeedShots="), ShotsDir))
+	{
+		ShotsDir = ShotsDir.TrimQuotes();
+		if (!ShotsDir.IsEmpty()) IFileManager::Get().MakeDirectory(*ShotsDir, true);
+	}
 
 	TArray<FString> Wanted;
 	Names.ParseIntoArray(Wanted, TEXT("+"));
@@ -969,6 +1043,7 @@ bool FSpeedSwitches::StartCompare(const FString& Scene)
 	const bool bSwitchesOnly = Names.Equals(TEXT("switches"), ESearchCase::IgnoreCase) || Names.Equals(TEXT("ops"), ESearchCase::IgnoreCase);
 	const bool bHudOnly = Names.Equals(TEXT("hud"), ESearchCase::IgnoreCase);
 	const bool bRenderOnly = Names.Equals(TEXT("render"), ESearchCase::IgnoreCase);
+	const bool bResolutionsOnly = Names.Equals(TEXT("resolutions"), ESearchCase::IgnoreCase) || Names.Equals(TEXT("res"), ESearchCase::IgnoreCase);
 	const bool bGroupsOnly = Names.Equals(TEXT("groups"), ESearchCase::IgnoreCase);
 	const bool bOffscreenOnly = Names.Equals(TEXT("offscreen"), ESearchCase::IgnoreCase);
 
@@ -985,6 +1060,7 @@ bool FSpeedSwitches::StartCompare(const FString& Scene)
 		else if (bCostMap) { bMatch = Sw.bInCostMap || Sw.bOptimization; bSingleChoice = true; WantedChoice = FMath::Clamp(Sw.CostMapChoice, 1, FMath::Max(Sw.Choices.Num() - 1, 1)); }
 		else if (bHudOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("HUD")) == 0; bSingleChoice = true; }
 		else if (bRenderOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("Picture")) == 0; }
+		else if (bResolutionsOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("Resolutions")) == 0; bSingleChoice = true; }
 		else if (bGroupsOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("Groups")) == 0; bSingleChoice = true; }
 		else if (bOffscreenOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("Offscreen")) == 0; bSingleChoice = true; }
 		else
@@ -1049,8 +1125,40 @@ void FSpeedSwitches::CompareFrame(float Clock, float FrameMs, float GameMs, floa
 	}
 
 	// Skip initial settle time after a switch transition so stale pipelined frames do not pollute the block.
+	const float BlockClock = Clock - GlobalBlock * BlockSeconds;
+	if (!ShotsDir.IsEmpty() && BlockClock >= BlockSeconds - 0.12f)
+	{
+		const FSpeedSwitch& ShotSw = All()[Steps[StepIdx].Switch];
+		const int32 ShotChoiceIdx = Steps[StepIdx].Choice;
+		const FString StepTag = ShotSw.Choices.Num() > 2
+			? FString::Printf(TEXT("%s-%s"), *ShotSw.Key.ToString(), *FString::SanitizeFloat(ShotSw.Choices[ShotChoiceIdx].Value, 0))
+			: ShotSw.Key.ToString();
+		if (SubIdx == 0 && LastBaseShotStep != StepIdx)
+		{
+			LastBaseShotStep = StepIdx;
+			const FString ShotPath = ShotsDir / FString::Printf(TEXT("%s-%s-base.png"), *SceneName, *StepTag);
+			FScreenshotRequest::RequestScreenshot(ShotPath, false, false);
+			ShotSkipFrames = 3;
+			UE_LOG(LogTemp, Display, TEXT("SpeedCompare shot: %s"), *ShotPath);
+			return;
+		}
+		if (SubIdx == 2 && LastChangedShotStep != StepIdx)
+		{
+			LastChangedShotStep = StepIdx;
+			const FString ShotPath = ShotsDir / FString::Printf(TEXT("%s-%s-changed.png"), *SceneName, *StepTag);
+			FScreenshotRequest::RequestScreenshot(ShotPath, false, false);
+			ShotSkipFrames = 3;
+			UE_LOG(LogTemp, Display, TEXT("SpeedCompare shot: %s"), *ShotPath);
+			return;
+		}
+	}
+	if (ShotSkipFrames > 0)
+	{
+		--ShotSkipFrames;
+		return;
+	}
 	const float SettleSec = FMath::Min(BlockSeconds * 0.35f, 0.7f);
-	if (Clock - GlobalBlock * BlockSeconds < SettleSec) return;
+	if (BlockClock < SettleSec) return;
 
 	FHalfBlock& Blk = Steps[StepIdx].Blocks[SubIdx];
 	const double Vals[MNum] = { FrameMs, GameMs, DrawMs, GpuMs, RhiMs, UnnamedMs, double(DrawCalls), double(Primitives) };
@@ -1185,6 +1293,35 @@ void FSpeedSwitches::EndCompare(const FString& Tag)
 	Root->SetStringField(TEXT("scene"), SceneName);
 	Root->SetNumberField(TEXT("block_seconds"), BlockSeconds);
 	Root->SetNumberField(TEXT("count"), Rows.Num());
+	{
+		int32 OutResX = 1920, OutResY = 1080;
+		FParse::Value(FCommandLine::Get(), TEXT("ResX="), OutResX);
+		FParse::Value(FCommandLine::Get(), TEXT("ResY="), OutResY);
+		if (GEngine && GEngine->GameViewport)
+		{
+			FVector2D VSize = FVector2D::ZeroVector;
+			GEngine->GameViewport->GetViewportSize(VSize);
+			if (VSize.X > 1.0 && VSize.Y > 1.0)
+			{
+				OutResX = FMath::RoundToInt(VSize.X);
+				OutResY = FMath::RoundToInt(VSize.Y);
+			}
+		}
+		const IConsoleVariable* CVarSp = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
+		const IConsoleVariable* CVarRq = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.ResolutionQuality"));
+		const IConsoleVariable* CVarTsr = IConsoleManager::Get().FindConsoleVariable(TEXT("r.TSR.History.ScreenPercentage"));
+		const float ScreenPct = CVarSp ? CVarSp->GetFloat() : 0.f;
+		const float ResQual = CVarRq ? CVarRq->GetFloat() : 0.f;
+		const float TsrHistPct = CVarTsr ? CVarTsr->GetFloat() : 0.f;
+		const float EffectivePct = ScreenPct > 0.f ? ScreenPct : ResQual;
+		Root->SetNumberField(TEXT("res_x"), OutResX);
+		Root->SetNumberField(TEXT("res_y"), OutResY);
+		Root->SetNumberField(TEXT("screen_percentage"), Round2(ScreenPct));
+		Root->SetNumberField(TEXT("resolution_quality"), Round2(ResQual));
+		Root->SetNumberField(TEXT("tsr_history_pct"), Round2(TsrHistPct));
+		Root->SetNumberField(TEXT("internal_res_x"), EffectivePct > 0.f ? FMath::RoundToInt(OutResX * EffectivePct / 100.f) : 0);
+		Root->SetNumberField(TEXT("internal_res_y"), EffectivePct > 0.f ? FMath::RoundToInt(OutResY * EffectivePct / 100.f) : 0);
+	}
 	Root->SetArrayField(TEXT("compared"), JsonList);
 
 	FString Text;

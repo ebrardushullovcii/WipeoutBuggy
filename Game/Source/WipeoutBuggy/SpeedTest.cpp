@@ -40,7 +40,10 @@
 #include "TunePanel.h"
 #include "UObject/Package.h"
 #include "UObject/UObjectIterator.h"
+#include "UnrealClient.h"
 #include "WeaponCalm.h"
+
+extern float GMaxWeaponAboveCm;
 
 namespace SpeedTestLocal
 {
@@ -84,6 +87,11 @@ namespace SpeedTestLocal
 		TMap<FName, FSpeedResult> ByScene;
 		FString Banner;
 		TArray<TSharedFuture<FString>> CsvPending;
+		FString WeaponShadowShotsDir;
+		int32 ShotStage = 0, ShotPhase = 0, ShotWait = 0;
+		float ShotClock = 0.f, ShotNextFire = 0.f;
+		float SavedCalmPretend = -1.f;
+		bool bSavedCalmPretend = false;
 	};
 	static FSpeedSession Session;
 
@@ -280,6 +288,14 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 		}
 		Session.Tag = TEXT("last");
 		FParse::Value(FCommandLine::Get(), TEXT("SpeedTag="), Session.Tag);
+		Session.WeaponShadowShotsDir.Reset();
+		if (FParse::Value(FCommandLine::Get(), TEXT("WeaponShadowShots="), Session.WeaponShadowShotsDir))
+		{
+			Session.WeaponShadowShotsDir = Session.WeaponShadowShotsDir.TrimQuotes();
+			if (!Session.WeaponShadowShotsDir.IsEmpty()) IFileManager::Get().MakeDirectory(*Session.WeaponShadowShotsDir, true);
+		}
+		Session.ShotStage = 0; Session.ShotPhase = 0; Session.ShotWait = 0;
+		Session.ShotClock = 0.f; Session.ShotNextFire = 0.f;
 		Session.MeasureSeconds = 20.f;
 		FParse::Value(FCommandLine::Get(), TEXT("SpeedSeconds="), Session.MeasureSeconds);
 		Session.MeasureSeconds = FMath::Clamp(Session.MeasureSeconds, 3.f, 180.f);
@@ -374,6 +390,13 @@ void ASpeedTest::Say(const FString& What, float Seconds) const
 
 void ASpeedTest::RestorePlayer()
 {
+	ARoundGame::bFreezeVisuals = false;
+	if (UWorld* W = GetWorld()) UGameplayStatics::SetGamePaused(W, false);
+	if (SpeedTestLocal::Session.bSavedCalmPretend)
+	{
+		FCalmView::Pretend = SpeedTestLocal::Session.SavedCalmPretend;
+		SpeedTestLocal::Session.bSavedCalmPretend = false;
+	}
 	if (ARoundController* PC = Player()) PC->Watch.Reset();
 	if (Car) { Car->bAutoDrive = false; Car->AutoInput = FBuggyInput(); }
 	if (bSavedState)
@@ -443,6 +466,96 @@ void ASpeedTest::Tick(float Dt)
 
 	const float RealDt = FApp::GetDeltaTime();
 	Clock += RealDt;
+
+	if (!Session.WeaponShadowShotsDir.IsEmpty() && !Scene->bRace)
+	{
+		static const TCHAR* const StageNames[3] = { TEXT("standing"), TEXT("driving"), TEXT("air") };
+		const auto SetWeaponShadowsChoice = [](int32 Choice)
+		{
+			for (FSpeedSwitch& Sw : FSpeedSwitches::All())
+				if (Sw.Key == "WeaponShadows") { FSpeedSwitches::Set(Sw, Choice); break; }
+		};
+		if (Session.ShotPhase == 0)
+		{
+			TopUpCrowd(*Scene);
+			if (Session.ShotStage == 0) Car->AutoInput = FBuggyInput();
+			else DriveLoop(*Scene, Dt);
+			Session.ShotClock += Dt;
+			if (Session.ShotClock >= Session.ShotNextFire)
+			{
+				Round->Arms()->FireNow();
+				Session.ShotNextFire = Session.ShotClock + 1.1f;
+			}
+			const float SpeedMps = Car->GetState().Velocity.Size2D() / 100.f;
+			bool bReady = false;
+			if (Session.ShotStage == 0) bReady = Session.ShotClock >= 3.2f;
+			else if (Session.ShotStage == 1) bReady = (Session.ShotClock >= 3.5f && SpeedMps >= 6.5f) || Session.ShotClock >= 5.5f;
+			else bReady = (Session.ShotClock >= 0.6f && GMaxWeaponAboveCm >= 350.f) || (Session.ShotClock >= 4.5f && GMaxWeaponAboveCm >= 200.f) || Session.ShotClock >= 9.0f;
+			if (bReady)
+			{
+				UE_LOG(LogTemp, Display, TEXT("WeaponShadowShots stage %s: freezing at t=%.2fs speed=%.1fm/s air=%.0fcm"),
+					StageNames[Session.ShotStage], Session.ShotClock, SpeedMps, GMaxWeaponAboveCm);
+				SetWeaponShadowsChoice(0);
+				ARoundGame::bFreezeVisuals = true;
+				UGameplayStatics::SetGamePaused(GetWorld(), true);
+				Session.ShotPhase = 1;
+				Session.ShotWait = 8;
+			}
+		}
+		else if (Session.ShotPhase == 1)
+		{
+			if (--Session.ShotWait <= 0)
+			{
+				const FString Path = Session.WeaponShadowShotsDir / FString::Printf(TEXT("weapon_shadows_%s_on.png"), StageNames[Session.ShotStage]);
+				FScreenshotRequest::RequestScreenshot(Path, false, false);
+				UE_LOG(LogTemp, Display, TEXT("WeaponShadowShots: requested %s"), *Path);
+				Session.ShotPhase = 2;
+				Session.ShotWait = 4;
+			}
+		}
+		else if (Session.ShotPhase == 2)
+		{
+			if (--Session.ShotWait <= 0)
+			{
+				SetWeaponShadowsChoice(1);
+				Session.ShotPhase = 3;
+				Session.ShotWait = 10;
+			}
+		}
+		else if (Session.ShotPhase == 3)
+		{
+			if (--Session.ShotWait <= 0)
+			{
+				const FString Path = Session.WeaponShadowShotsDir / FString::Printf(TEXT("weapon_shadows_%s_off.png"), StageNames[Session.ShotStage]);
+				FScreenshotRequest::RequestScreenshot(Path, false, false);
+				UE_LOG(LogTemp, Display, TEXT("WeaponShadowShots: requested %s"), *Path);
+				Session.ShotPhase = 4;
+				Session.ShotWait = 4;
+			}
+		}
+		else if (Session.ShotPhase == 4)
+		{
+			if (--Session.ShotWait <= 0)
+			{
+				SetWeaponShadowsChoice(0);
+				ARoundGame::bFreezeVisuals = false;
+				UGameplayStatics::SetGamePaused(GetWorld(), false);
+				++Session.ShotStage;
+				Session.ShotPhase = 0;
+				Session.ShotClock = 0.f;
+				Session.ShotNextFire = 0.5f;
+				if (Session.ShotStage >= 3)
+				{
+					RecordScene(*Scene);
+					++Session.Index;
+					bSceneReady = false;
+					Rest = 0.6f;
+					AdvanceOrFinish();
+				}
+			}
+		}
+		return;
+	}
 
 	if (Scene->bRace)
 	{
@@ -899,7 +1012,7 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 		const float Along = Road0.Length() * 0.42f;
 		const FVector2f Pos2 = Road0.At(Along), Fwd2 = Road0.Forward(Along);
 		const float GroundZ = Round->Arms()->Floor(Pos2, 3000.f);
-		Car->PlaceAt(FVector(Pos2.X, Pos2.Y, GroundZ + 60.f), FVector(Fwd2.X, Fwd2.Y, 0), 8.f);
+		Car->PlaceAt(FVector(Pos2.X, Pos2.Y, GroundZ + 60.f), FVector(Fwd2.X, Fwd2.Y, 0), Session.WeaponShadowShotsDir.IsEmpty() ? 8.f : 0.f);
 		Focus = FVector(Pos2.X, Pos2.Y, GroundZ + 250.f);
 		Eye = FVector(Pos2.X - 2200.f, Pos2.Y - 3200.f, GroundZ + 2400.f);
 	}
@@ -934,8 +1047,22 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 
 	if (ARoundController* PC = Player())
 	{
-		if (bLockCamera || !Session.bFromMenu) PC->Watch = FTransform((Focus - Eye).Rotation(), Eye);
+		if (!Session.WeaponShadowShotsDir.IsEmpty()) PC->Watch.Reset();
+		else if (bLockCamera || !Session.bFromMenu) PC->Watch = FTransform((Focus - Eye).Rotation(), Eye);
 		else PC->Watch.Reset();
+	}
+	if (!Session.WeaponShadowShotsDir.IsEmpty())
+	{
+		if (!Session.bSavedCalmPretend)
+		{
+			Session.SavedCalmPretend = FCalmView::Pretend;
+			Session.bSavedCalmPretend = true;
+		}
+		FCalmView::Pretend = 1.f;
+		Session.ShotStage = 0; Session.ShotPhase = 0; Session.ShotWait = 0;
+		Session.ShotClock = 0.f; Session.ShotNextFire = 0.6f;
+		for (FSpeedSwitch& Sw : FSpeedSwitches::All())
+			if (Sw.Key == "WeaponShadows") { FSpeedSwitches::Set(Sw, 0); break; }
 	}
 
 	bDustinReady = false;
@@ -1236,16 +1363,45 @@ void ASpeedTest::WriteReport()
 
 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 	Root->SetStringField(TEXT("tag"), Session.Tag);
+#if UE_BUILD_SHIPPING
+	const TCHAR* BuildCfgName = TEXT("Shipping");
+#elif UE_BUILD_TEST
+	const TCHAR* BuildCfgName = TEXT("Test");
+#elif UE_BUILD_DEBUG
+	const TCHAR* BuildCfgName = TEXT("Debug");
+#else
+	const TCHAR* BuildCfgName = TEXT("Development");
+#endif
+	Root->SetStringField(TEXT("build_config"), BuildCfgName);
+	Root->SetBoolField(TEXT("is_editor"), GIsEditor);
 	Root->SetNumberField(TEXT("total_seconds"), R1(FPlatformTime::Seconds() - Session.StartedAt));
 	Root->SetBoolField(TEXT("offscreen"), FParse::Param(FCommandLine::Get(), TEXT("RenderOffscreen")));
 	Root->SetBoolField(TEXT("nosound"), FParse::Param(FCommandLine::Get(), TEXT("nosound")));
 	Root->SetBoolField(TEXT("fullscreen"), FParse::Param(FCommandLine::Get(), TEXT("fullscreen")));
+	int32 ViewW = 0, ViewH = 0;
 	if (const UGameViewportClient* VP = GetWorld() ? GetWorld()->GetGameViewport() : nullptr)
 	{
 		FVector2D VSize = FVector2D::ZeroVector;
 		VP->GetViewportSize(VSize);
-		Root->SetNumberField(TEXT("res_x"), FMath::RoundToInt(VSize.X));
-		Root->SetNumberField(TEXT("res_y"), FMath::RoundToInt(VSize.Y));
+		ViewW = FMath::RoundToInt(VSize.X);
+		ViewH = FMath::RoundToInt(VSize.Y);
+		Root->SetNumberField(TEXT("res_x"), ViewW);
+		Root->SetNumberField(TEXT("res_y"), ViewH);
+	}
+	const IConsoleVariable* ResQualVar = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.ResolutionQuality"));
+	const IConsoleVariable* ScreenPctVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
+	const IConsoleVariable* TsrHistVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.TSR.History.ScreenPercentage"));
+	const float LiveResQual = ResQualVar ? ResQualVar->GetFloat() : -1.f;
+	const float LiveScreenPct = ScreenPctVar ? ScreenPctVar->GetFloat() : -1.f;
+	const float LiveTsrHist = TsrHistVar ? TsrHistVar->GetFloat() : -1.f;
+	const float EffectivePct = LiveScreenPct > 0.f ? LiveScreenPct : (LiveResQual > 0.f ? LiveResQual : 0.f);
+	Root->SetNumberField(TEXT("resolution_quality"), R1(LiveResQual));
+	Root->SetNumberField(TEXT("screen_percentage"), R1(LiveScreenPct));
+	Root->SetNumberField(TEXT("tsr_history_pct"), R1(LiveTsrHist));
+	if (ViewW > 0 && ViewH > 0 && EffectivePct > 0.f)
+	{
+		Root->SetNumberField(TEXT("internal_res_x"), FMath::RoundToInt(ViewW * EffectivePct / 100.f));
+		Root->SetNumberField(TEXT("internal_res_y"), FMath::RoundToInt(ViewH * EffectivePct / 100.f));
 	}
 	Root->SetArrayField(TEXT("scenes"), List);
 	FString Json;
@@ -1263,7 +1419,9 @@ void ASpeedTest::WriteReport()
 	if (Session.bExitWhenDone && FParse::Value(FCommandLine::Get(), TEXT("abslog="), AbsLog) && !AbsLog.IsEmpty())
 	{
 		AbsLog = AbsLog.TrimQuotes();
-		FString Summary;
+		FString Summary = FString::Printf(
+			TEXT("SpeedTestMeta: build=%s viewport=%dx%d sg.ResolutionQuality=%.1f r.ScreenPercentage=%.1f r.TSR.History.ScreenPercentage=%.1f\n"),
+			BuildCfgName, ViewW, ViewH, LiveResQual, LiveScreenPct, LiveTsrHist);
 		for (const FSpeedResult& Res : Session.Results)
 		{
 			if (!Res.Skipped.IsEmpty()) Summary += FString::Printf(TEXT("SpeedTest %s: skipped (%s)\n"), *Res.Name.ToString(), *Res.Skipped);
@@ -1275,5 +1433,7 @@ void ASpeedTest::WriteReport()
 		FFileHelper::SaveStringToFile(Summary, *AbsLog, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
 	}
 #endif
+	UE_LOG(LogTemp, Display, TEXT("SpeedTestMeta: build=%s viewport=%dx%d sg.ResolutionQuality=%.1f r.ScreenPercentage=%.1f r.TSR.History.ScreenPercentage=%.1f"),
+		BuildCfgName, ViewW, ViewH, LiveResQual, LiveScreenPct, LiveTsrHist);
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest: done, %d scenes saved to Saved/SpeedTests/%s.json"), Session.Results.Num(), *Session.Tag);
 }

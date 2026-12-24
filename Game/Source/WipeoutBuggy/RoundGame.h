@@ -234,6 +234,12 @@ public:
 	void Jet(const FVector& From, const FVector& To, bool bHot);
 	void IceBurst(const FVector& At, float RadiusMetres);
 	void IceAge(const FVector& From);
+	/** The whole map can only freeze again a while after the last time, whichever freezer does it. */
+	bool IceAgeCanCome() const;
+	float IceAgeRest() const;
+	double LastIceAge = -1000.;
+	/** From the F1 menu, in seconds. Below 0 it's the number from rules.csv. */
+	static inline float IceAgeApart = -1.f;
 	void BossSmashed(const FVector& At);
 	void PlaceSnowmen(int32 Road, float Along, float Seconds);
 	void FoamPuff(const FVector& At, float Power);

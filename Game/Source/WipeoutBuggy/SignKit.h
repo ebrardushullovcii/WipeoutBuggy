@@ -47,6 +47,8 @@ namespace Sign
 
 	/** Enables Slate draw-call batching for HUD elements (toggleable in F1 "What costs speed"). */
 	inline bool bBatch = true;
+	/** Caches FSlateFontInfo lookups and Slate text-width measurements across frames (toggleable in F1). */
+	inline bool bMeasureCache = true;
 
 	/** Paints in design pixels: 1920 × 1080, scaled for the window by whoever makes it. */
 	class FPainter

@@ -163,8 +163,11 @@ def main():
 
     all_done = True
     results = {}
-    print(f"=== COMPARE: {args.label_a} (A) vs {args.label_b} (B) — {min(len(args.a), len(args.b))} pairs ===")
-    print(f"{'scene':<16} {'A ms':>7} {'B ms':>7} {'saved':>8} {'+-ci95':>7} {'%':>7} {'1%low':>8} {'G/D/GPU saved':>19}  verdict")
+    first_meta = json.load(open(args.a[0], encoding="utf-8-sig")) if args.a and os.path.isfile(args.a[0]) else {}
+    sp_meta = first_meta.get("screen_percentage") or first_meta.get("resolution_quality") or 0
+    res_note = f" | render {sp_meta:.0f}% ({first_meta.get('internal_res_x',0)}x{first_meta.get('internal_res_y',0)})" if sp_meta else ""
+    print(f"=== COMPARE: {args.label_a} (A) vs {args.label_b} (B) — {min(len(args.a), len(args.b))} pairs{res_note} ===")
+    print(f"{'scene':<16} {'A->B fps':>13} {'A ms':>6} {'B ms':>6} {'saved':>7} {'+-ci95':>6} {'%':>6} {'1%low':>7} {'G/D/GPU saved':>19}  verdict")
     for sc in common:
         la, lb = scenes_a[sc], scenes_b[sc]
         st_frame = paired_stats([x["avg_ms"] for x in la], [x["avg_ms"] for x in lb])
@@ -184,11 +187,13 @@ def main():
             "draw": st_draw,
             "gpu": st_gpu,
         }
+        fps_a = 1000.0 / st_frame["a_mean"] if st_frame["a_mean"] > 0.01 else 0.0
+        fps_b = 1000.0 / st_frame["b_mean"] if st_frame["b_mean"] > 0.01 else 0.0
         gdg = f"{st_game['saved_ms']:+.2f}/{st_draw['saved_ms']:+.2f}/{st_gpu['saved_ms']:+.2f}"
         print(
-            f"{sc:<16} {st_frame['a_mean']:7.2f} {st_frame['b_mean']:7.2f} "
-            f"{st_frame['saved_ms']:+8.2f} {st_frame['ci95_ms']:7.2f} {st_frame['saved_pct']:+6.1f}% "
-            f"{st_low1['saved_ms']:+8.2f} {gdg:>19}  {verdict}: {detail}"
+            f"{sc:<16} {fps_a:5.1f}->{fps_b:<5.1f} {st_frame['a_mean']:6.2f} {st_frame['b_mean']:6.2f} "
+            f"{st_frame['saved_ms']:+7.2f} {st_frame['ci95_ms']:6.2f} {st_frame['saved_pct']:+5.1f}% "
+            f"{st_low1['saved_ms']:+7.2f} {gdg:>19}  {verdict}: {detail}"
         )
 
     gpu_warn = []

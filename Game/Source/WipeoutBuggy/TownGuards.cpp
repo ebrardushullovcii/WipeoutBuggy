@@ -19,6 +19,15 @@ namespace TownGuards
 	constexpr double GapHalf = 4.5, GapEnd = -5.5;
 	/** The bridge's boards end here and are this thick. Above the knee, the wall in the gap leans back to them, so a car that drops off the bridge slides down. */
 	constexpr double BoardsEnd = 5., Boards = -0.4, Knee = -6.;
+	/** What washed up in the gap, so everybody sees that it's closed. They are copies of things that lie around on the dam anyway, just behind the wall, and nothing touches them. */
+	struct FThing { const TCHAR* Mesh; FVector At; double Yaw, Size; };
+	static const FThing Things[] = {
+		{ TEXT("Drum_sign_slow_down"), { 0., -4.9, -6.7 }, 0., 0.82 },
+		{ TEXT("Drum_lost_armchair"), { 3., -5.5, -8.3 }, 165., 1.45 },
+		{ TEXT("Drum_lost_chest"), { 1., -5.6, -8.35 }, 192., 1.35 },
+		{ TEXT("Drum_lost_piano"), { -1.3, -5.6, -8.35 }, 172., 1.5 },
+		{ TEXT("Drum_lost_fridge"), { -3.1, -5.3, -8.35 }, 190., 1.35 },
+	};
 
 	const UStaticMeshComponent* Piece(const AStaticMeshActor* A, const TCHAR* Begins)
 	{
@@ -47,6 +56,27 @@ void ATownGuards::AddWall(const FVector& Middle, const FVector& Half, const FRot
 	Walls.Add(Wall);
 }
 
+void ATownGuards::AddThings(const FVector& Bridge)
+{
+	for (const TownGuards::FThing& T : TownGuards::Things)
+		for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
+		{
+			const UStaticMeshComponent* Like = It->GetStaticMeshComponent();
+			if (!Like || !Like->GetStaticMesh() || Like->GetStaticMesh()->GetName() != T.Mesh) continue;
+			UStaticMeshComponent* Thing = NewObject<UStaticMeshComponent>(this);
+			Thing->SetStaticMesh(Like->GetStaticMesh());
+			for (int32 i = 0; i < Like->GetNumMaterials(); ++i) Thing->SetMaterial(i, Like->GetMaterial(i));
+			Thing->SetupAttachment(RootComponent);
+			Thing->SetWorldTransform(FTransform(FRotator(0, T.Yaw, 0), (Bridge + T.At) * 100., FVector(T.Size)));
+			Thing->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Thing->SetCanEverAffectNavigation(false);
+			Thing->SetGenerateOverlapEvents(false);
+			Thing->RegisterComponent();
+			Lost.Add(Thing);
+			break;
+		}
+}
+
 void ATownGuards::BeginPlay()
 {
 	Super::BeginPlay();
@@ -64,6 +94,7 @@ void ATownGuards::BeginPlay()
 			const FVector2D Face(RoofEdge - BoardsEnd, Boards - Knee); // from the knee: how far back, and how far up
 			const FVector2D Way = Face.GetSafeNormal(), Middle = FVector2D(RoofEdge, Knee) + FVector2D(-Face.X, Face.Y) * 0.5 - FVector2D(Way.Y, Way.X) * 0.5;
 			AddWall(At + FVector(0, -Middle.X, Middle.Y), FVector(GapHalf, 0.5, Face.Size() * 0.5), FRotationMatrix::MakeFromXZ(FVector::ForwardVector, FVector(0, Way.X, Way.Y)).Rotator());
+			AddThings(At);
 		}
 	}
 	Apply();
@@ -77,6 +108,7 @@ void ATownGuards::Apply()
 		Wall->SetCollisionEnabled(bOn ? ECollisionEnabled::PhysicsOnly : ECollisionEnabled::NoCollision);
 		Wall->SetHiddenInGame(!bShown);
 	}
+	for (UStaticMeshComponent* Thing : Lost) Thing->SetHiddenInGame(!bOn || !bThings);
 }
 
 void ATownGuards::Refresh(UWorld* World)
@@ -99,6 +131,7 @@ namespace TownGuardLines
 	{
 		UTunePanel* Me = &Panel;
 		P.Switch(TEXT("Smooth walls between the dam's houses, so no car gets caught"), "TownGuards", [] { return ATownGuards::bOn; }, [Me](bool b) { ATownGuards::bOn = b; ATownGuards::Refresh(Me->World()); }).Starts(1).EveryCar();
+		P.Switch(TEXT("Piano, armchair and sign in the closed gap between the dam's houses"), "TownGuardThings", [] { return ATownGuards::bThings; }, [Me](bool b) { ATownGuards::bThings = b; ATownGuards::Refresh(Me->World()); }).Starts(1).EveryCar();
 		P.Switch(TEXT("Show the walls between the houses as lines"), "TownGuardsShown", [] { return ATownGuards::bShown; }, [Me](bool b) { ATownGuards::bShown = b; ATownGuards::Refresh(Me->World()); }).Starts(0).EveryCar();
 	});
 }

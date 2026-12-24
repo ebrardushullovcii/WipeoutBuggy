@@ -437,7 +437,7 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
 | `Slow`, `SlowSeconds`, `FreezeSeconds`, `IceRoadSlow` | Shares of speed taken away, and times |
 | `SnowmanEvery`, `SnowmanHolds`, `SnowmanSeconds` | How often snowmen appear, how many surfers they stop, and for how long |
 | `StormDps`, `BeamDps`, `TornadoDps` | Damage per second |
-| `IceAgeEvery`, `IceAgeSeconds` | The whole-map freeze. Bosses resist it |
+| `IceAgeEvery`, `IceAgeSeconds` | The whole-map freeze. Bosses resist it. However many freezers can do it, they take turns: the next one comes at the earliest `IceAgeRestSeconds` from `rules` after the last one started |
 | `FrozenDamageTaken`, `ShatterShare`, `ShatterRadius` | Frozen enemies take this many times the damage, and burst for this share of their health |
 | `BossFreezeSeconds`, `BossFreezeEvery`, `BossSmashDamage` | The boss freeze, and the damage of driving into a frozen boss once |
 | `ConeDegrees`, `GroundSeconds` | Width of the fan's wind, and how long a flyer stays down |
