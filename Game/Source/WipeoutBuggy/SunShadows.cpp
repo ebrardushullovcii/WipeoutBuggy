@@ -19,6 +19,7 @@
 #include "SpeedSwitches.h"
 #include "TankActor.h"
 #include "TowerActor.h"
+#include "UObject/Package.h"
 #include "UObject/UObjectIterator.h"
 
 namespace SunShadowsLocal
@@ -878,12 +879,36 @@ void USunShadowsSubsystem::UpdateProxyPools(bool bForceStaticRebuild)
 	// 1. Static shadow proxies: Water Tank + standing/merged towers (rebuilt ONLY on tower count/merge change).
 	if (IsValid(StaticCylinderProxy) && bForceStaticRebuild)
 	{
+		const auto MeasureVisualBox = [](const AActor* ActorPtr) -> FBox
+		{
+			FBox VisualBox(ForceInit);
+			if (!ActorPtr) return VisualBox;
+			TInlineComponentArray<UStaticMeshComponent*> MeshComps(ActorPtr);
+			for (const UStaticMeshComponent* Mc : MeshComps)
+			{
+				if (!Mc || !Mc->IsRegistered() || !Mc->GetStaticMesh() || Mc->bHiddenInGame) continue;
+				VisualBox += Mc->Bounds.GetBox();
+			}
+			return VisualBox;
+		};
+
 		TArray<FTransform> StaticTfs;
 		for (TActorIterator<ATankActor> It(WorldPtr); It; ++It)
 		{
-			const FVector TankLoc = It->GetActorLocation();
-			// Water Tank main drum (~10.5 m diameter, ~15 m tall)
-			StaticTfs.Emplace(It->GetActorQuat(), TankLoc + FVector(0.0, 0.0, 750.0), FVector(10.5, 10.5, 15.0));
+			const FBox TankBox = MeasureVisualBox(*It);
+			if (TankBox.IsValid)
+			{
+				const FVector Size = TankBox.GetSize();
+				const double DiaM = FMath::Clamp(FMath::Max(Size.X, Size.Y) / 100.0 * 0.85, 5.0, 16.0);
+				const double TallM = FMath::Clamp(Size.Z / 100.0 * 0.92, 6.0, 22.0);
+				const FVector Center = TankBox.GetCenter();
+				StaticTfs.Emplace(It->GetActorQuat(), FVector(Center.X, Center.Y, TankBox.Min.Z + TallM * 50.0), FVector(DiaM, DiaM, TallM));
+			}
+			else
+			{
+				const FVector TankLoc = It->GetActorLocation();
+				StaticTfs.Emplace(It->GetActorQuat(), TankLoc + FVector(0.0, 0.0, 750.0), FVector(10.5, 10.5, 15.0));
+			}
 		}
 		for (TActorIterator<ARoundGame> RoundIt(WorldPtr); RoundIt; ++RoundIt)
 		{
@@ -892,9 +917,22 @@ void USunShadowsSubsystem::UpdateProxyPools(bool bForceStaticRebuild)
 				const ATowerActor* Tower = TowerPtr.Get();
 				if (!IsValid(Tower)) continue;
 				const bool bMerged = Tower->IsMergedTower();
-				const double CylDia = bMerged ? 6.4 : 3.6;
-				const double CylTall = bMerged ? 9.8 : 7.0;
-				StaticTfs.Emplace(Tower->GetActorQuat(), Tower->GetActorLocation() + FVector(0.0, 0.0, CylTall * 50.0), FVector(CylDia, CylDia, CylTall));
+				const FBox TBox = MeasureVisualBox(Tower);
+				if (TBox.IsValid)
+				{
+					const FVector Size = TBox.GetSize();
+					const double DiaX = FMath::Clamp(Size.X / 100.0 * 0.78, 1.8, 14.0);
+					const double DiaY = FMath::Clamp(Size.Y / 100.0 * 0.78, 1.8, 14.0);
+					const double TallM = FMath::Clamp(Size.Z / 100.0 * 0.90, 2.5, 16.0);
+					const FVector Center = TBox.GetCenter();
+					StaticTfs.Emplace(FQuat::Identity, FVector(Center.X, Center.Y, TBox.Min.Z + TallM * 50.0), FVector(DiaX, DiaY, TallM));
+				}
+				else
+				{
+					const double CylDia = bMerged ? 6.4 : 3.6;
+					const double CylTall = bMerged ? 9.8 : 7.0;
+					StaticTfs.Emplace(Tower->GetActorQuat(), Tower->GetActorLocation() + FVector(0.0, 0.0, CylTall * 50.0), FVector(CylDia, CylDia, CylTall));
+				}
 			}
 		}
 		StaticCylinderProxy->ClearInstances();
@@ -905,7 +943,7 @@ void USunShadowsSubsystem::UpdateProxyPools(bool bForceStaticRebuild)
 		StaticCylinderProxy->MarkRenderStateDirty();
 	}
 
-	// 2. Movable shadow proxies: Hero Buggy (1 box instead of 63 shadow DCs) + Bosses (1 shape each instead of 60-94k tris).
+	// 2. Movable shadow proxies: Hero Buggy (2 boxes in 1 ISM instead of 63 shadow DCs) + Bosses (1 shape each instead of 60-94k tris).
 	TArray<FTransform> BoxTfs;
 	TArray<FTransform> CylTfs;
 
@@ -916,8 +954,9 @@ void USunShadowsSubsystem::UpdateProxyPools(bool bForceStaticRebuild)
 		const float CarScale = FMath::Max(CarPtr->GetSize(), 0.25f);
 		const FQuat CarQ = CarPtr->GetActorQuat();
 		const FVector CarPos = CarPtr->GetActorLocation();
-		// Low chassis + cabin silhouette
-		BoxTfs.Emplace(CarQ, CarPos + CarQ.RotateVector(FVector(0.0, 0.0, 72.0 * CarScale)), FVector(3.8 * CarScale, 2.3 * CarScale, 1.35 * CarScale));
+		// Two-part dune-buggy silhouette (lower hull + upper rollcage/cabin) in a single ISM draw call.
+		BoxTfs.Emplace(CarQ, CarPos + CarQ.RotateVector(FVector(0.0, 0.0, 48.0 * CarScale)), FVector(3.8 * CarScale, 2.35 * CarScale, 0.78 * CarScale));
+		BoxTfs.Emplace(CarQ, CarPos + CarQ.RotateVector(FVector(-25.0 * CarScale, 0.0, 118.0 * CarScale)), FVector(2.05 * CarScale, 1.55 * CarScale, 0.76 * CarScale));
 	}
 
 	for (TActorIterator<ACrowd> CrowdIt(WorldPtr); CrowdIt; ++CrowdIt)

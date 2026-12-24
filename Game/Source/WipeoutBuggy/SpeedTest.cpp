@@ -517,6 +517,7 @@ void ASpeedTest::Tick(float Dt)
 		};
 		const auto FinishShadowScene = [&]()
 		{
+			FSunShadows::SetBigProxies(false);
 			FSunShadows::SetMethod(EKeptShadowMethod::Auto);
 			FSunShadows::SetKeepStill(false);
 			SetWpnShadowMode(0);
@@ -535,8 +536,20 @@ void ASpeedTest::Tick(float Dt)
 			return;
 		}
 		const FShadowShotSpec& CurSpec = ShotSpecs[Session.ShadowShotIdx];
-		const int32 TotalModes = (Session.bShadowShotsModes && (CurSpec.Kind == 3 || CurSpec.Kind == 0)) ? 4 : 2;
-		static const TCHAR* const ModeSuffixes[4] = { TEXT("vsm"), TEXT("kept"), TEXT("cached"), TEXT("combined") };
+		// Mode slots: 0=vsm, 1=kept, 2=cached, 3=combined, 4=proxies (kept + ShadowBigProxies)
+		TArray<int32> ModeList;
+		ModeList.Add(0);
+		ModeList.Add(1);
+		if (Session.bShadowShotsModes && (CurSpec.Kind == 3 || CurSpec.Kind == 0))
+		{
+			ModeList.Add(2);
+			ModeList.Add(3);
+		}
+		if (Session.bShadowShotsModes && (CurSpec.Kind == 1 || CurSpec.Kind == 2 || CurSpec.Kind == 4 || Scene->Like == "towers_35"))
+		{
+			ModeList.Add(4);
+		}
+		static const TCHAR* const ModeSuffixes[5] = { TEXT("vsm"), TEXT("kept"), TEXT("cached"), TEXT("combined"), TEXT("proxies") };
 
 		if (Session.ShadowShotPhase == 0)
 		{
@@ -556,7 +569,10 @@ void ASpeedTest::Tick(float Dt)
 				const FVector CarPosNow = Car->GetActorLocation();
 				const FVector2f CarFlat(CarPosNow.X, CarPosNow.Y);
 				const float AlongNow = MainRd.Closest(CarFlat);
-				const FVector2f Target2 = MainRd.At(FMath::Clamp(AlongNow + 22.f, 4.f, MainRd.Length() - 4.f));
+				const float TargetAlong = AlongNow > MainRd.Length() * 0.55f
+					? FMath::Max(AlongNow - 32.f, 4.f)
+					: FMath::Min(AlongNow + 32.f, MainRd.Length() - 4.f);
+				const FVector2f Target2 = MainRd.At(TargetAlong);
 				const FVector2f Delta2 = Target2 - CarFlat;
 				const float TurnDeg = FMath::FindDeltaAngleDegrees(Car->GetActorRotation().Yaw, FMath::RadiansToDegrees(FMath::Atan2(Delta2.Y, Delta2.X)));
 				FBuggyInput FastIn;
@@ -573,7 +589,6 @@ void ASpeedTest::Tick(float Dt)
 				TopUpCrowd(*Scene);
 				DriveLoop(*Scene, Dt);
 				Session.ShadowShotClock += Dt;
-				if (Session.ShadowShotIdx == 0 && Session.ShadowShotClock < 3.2f) return;
 				if (ARoundController* ShotPC = Player())
 				{
 					if (CurSpec.Kind == 1 && Round && Round->AllTowers().Num() > 0)
@@ -619,6 +634,9 @@ void ASpeedTest::Tick(float Dt)
 						ShotPC->Watch = FTransform((CamFocus - CamEye).Rotation(), CamEye);
 					}
 				}
+				// Let RoundController::MoveView apply the new Watch camera and settle TSR before freezing.
+				const float MinWarmup = (Session.ShadowShotIdx == 0) ? 3.2f : 0.35f;
+				if (Session.ShadowShotClock < MinWarmup) return;
 			}
 
 			// Log actual sun angle once per level for shadow tuning records.
@@ -636,6 +654,7 @@ void ASpeedTest::Tick(float Dt)
 			ARoundGame::bFreezeVisuals = true;
 			UGameplayStatics::SetGamePaused(GetWorld(), true);
 			Session.ShadowShotModeIdx = 0;
+			FSunShadows::SetBigProxies(false);
 			FSunShadows::SetMethod(EKeptShadowMethod::Auto);
 			FSunShadows::SetKeepStill(false);
 			Session.ShadowShotPhase = 1;
@@ -645,7 +664,8 @@ void ASpeedTest::Tick(float Dt)
 		{
 			if (--Session.ShadowShotWait <= 0)
 			{
-				const FString OutPng = Session.ShadowShotsDir / FString::Printf(TEXT("%s_%s.png"), *CurSpec.Tag, ModeSuffixes[Session.ShadowShotModeIdx]);
+				const int32 ModeId = ModeList[Session.ShadowShotModeIdx];
+				const FString OutPng = Session.ShadowShotsDir / FString::Printf(TEXT("%s_%s.png"), *CurSpec.Tag, ModeSuffixes[ModeId]);
 				FScreenshotRequest::RequestScreenshot(OutPng, false, false);
 				UE_LOG(LogTemp, Display, TEXT("ShadowShots: saved %s (%s)"), *OutPng, *FSunShadows::ActiveSummary(GetWorld()));
 				Session.ShadowShotPhase = 2;
@@ -657,14 +677,16 @@ void ASpeedTest::Tick(float Dt)
 			if (--Session.ShadowShotWait <= 0)
 			{
 				++Session.ShadowShotModeIdx;
-				if (Session.ShadowShotModeIdx < TotalModes)
+				if (Session.ShadowShotModeIdx < ModeList.Num())
 				{
-					if (Session.ShadowShotModeIdx == 1)
+					const int32 NextModeId = ModeList[Session.ShadowShotModeIdx];
+					FSunShadows::SetBigProxies(NextModeId == 4);
+					if (NextModeId == 1 || NextModeId == 4)
 					{
 						FSunShadows::SetMethod(EKeptShadowMethod::Auto);
 						FSunShadows::SetKeepStill(true);
 					}
-					else if (Session.ShadowShotModeIdx == 2)
+					else if (NextModeId == 2)
 					{
 						FSunShadows::SetMethod(EKeptShadowMethod::CachedStatic);
 						FSunShadows::SetKeepStill(true);
@@ -679,6 +701,7 @@ void ASpeedTest::Tick(float Dt)
 				}
 				else
 				{
+					FSunShadows::SetBigProxies(false);
 					FSunShadows::SetMethod(EKeptShadowMethod::Auto);
 					FSunShadows::SetKeepStill(false);
 					SetWpnShadowMode(0);
