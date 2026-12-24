@@ -329,6 +329,7 @@ def make_race_map():
     dm = spawn(ue.DriveMap, 'Drive map')
     props(dm, play_min=ue.Vector((min(xs) - 150) * 100, (min(ys) - 150) * 100, -1500), play_max=ue.Vector((max(xs) + 150) * 100, (max(ys) + 150) * 100, 20000),
           water_level=SETTINGS['water_level_m'] * 100, start=heading(marks['Grid 08']['matrix']), recovery=resets)
+    # A race whose look names the colours of a sky gets one of its own. The others share the coast's.
     make_light(layout['suns'][0]['matrix'], spawn, place, LOOKS if 'sky_top' in OWN.get('look', {}) else None)
     ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_editor_world().get_world_settings().set_editor_property('default_game_mode', ue.RaceGameMode)
     levels.save_current_level()

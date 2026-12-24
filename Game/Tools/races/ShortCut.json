@@ -2,13 +2,43 @@
   "note": "Short Cut, the race from the corn field to the airport. What it needs beyond the coast's race. With this file its paints stay apart from Salt Rush's, which have the same names but other values.",
 
   "solid": "breakaway",
+  "distance": true,
+  "plants_from": ["map-corn/look/plants"],
 
-  "shadow_note": "Nothing special yet, because it's all plain shapes. small_m: how big something may be to count as small. seen_m: from how far away you still see it.",
-  "no_shadow": "(?!)",
-  "small_m": 0,
-  "small_seen_m": 0,
+  "shadow_note": "Paint, small things and everything that sways cast no shadow. small_m: how big something may be to count as small. seen_m: from how far away you still see it.",
+  "no_shadow": "^(Line|Word|Arrow|UFO|Kick|Sunken barn|Way into|Road post|Pennant|Hay ditch|Airport . (Runway lamp|Cone|Airfield fence|Bags|Trolley))",
+  "small_m": 2.7,
+  "small_seen_m": 350,
 
   "sea": false,
   "gulls": 0,
-  "water_level_m": -50
+  "water_level_m": -50,
+
+  "look_note": "The corn field's evening. The sun stands further south, so that it blinds nobody on the way to the airport.",
+  "look": {
+    "sun": 6.2,
+    "sun_color": [1.0, 0.70, 0.42],
+    "sky_light": 1.9,
+    "sky_light_color": [0.90, 0.84, 1.0],
+    "ground_bounce": [0.40, 0.30, 0.14],
+    "sky_horizon": [1.0, 0.50, 0.30],
+    "sky_middle": [0.62, 0.28, 0.52],
+    "sky_middle_at": 0.4,
+    "sky_top": [0.06, 0.05, 0.30],
+    "sky_power": 0.5,
+    "haze": 0.0022,
+    "haze_color": [0.85, 0.50, 0.56],
+    "haze_spares_sky": true,
+    "exposure": 0.2,
+    "warmth": 6500, "tint": 0.0, "saturation": 1.0
+  },
+  "plants": {
+    "Sunflower": { "seen_m": 180, "shadow": false },
+    "Pumpkin": { "seen_m": 130, "shadow": false },
+    "Tuft": { "seen_m": 120, "shadow": false },
+    "Hedge": { "seen_m": 300, "shadow": false },
+    "Apple": { "seen_m": 0, "shadow": false },
+    "Poplar": { "seen_m": 0, "shadow": false },
+    "Oak": { "seen_m": 0, "shadow": false }
+  }
 }
