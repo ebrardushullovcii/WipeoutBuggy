@@ -136,9 +136,10 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	X.Want = X.Want <= 0.f ? Want : FMath::FInterpConstantTo(X.Want, Want, Dt, Num(TEXT("SpeedChange")));
 
 	// Nobody reaches the top speed on average: hills, bends and bumps cost some. This much is left, measured as they go.
+	// It's above 1 where the flood of "Down the Drain" carries them. Without that they'd drive away from the player there.
 	const FBuggyState& S = X.State();
 	if (S.GroundedWheels >= 3 && !S.bSpinning && X.HitAge > 2.f && X.Fall <= 0.f && X.Down <= 0.f && X.MarkAge < 0.5f && FMath::Abs(X.Want - Want) < 1.f && X.Top > 1.f)
-		X.Keeps = FMath::Clamp(X.Keeps + (Along(X) / X.Top - X.Keeps) * Dt / 6.f, 0.85f, 1.f);
+		X.Keeps = FMath::Clamp(X.Keeps + (Along(X) / X.Top - X.Keeps) * Dt / 6.f, 0.85f, FMath::Max(Num(TEXT("CarriedMost")), 1.f));
 	float Top = X.Want / X.Keeps;
 	const float Most = Pace * Behind / X.Keeps;
 	const FRaceAttack& H = X.Brain.Hunt;
