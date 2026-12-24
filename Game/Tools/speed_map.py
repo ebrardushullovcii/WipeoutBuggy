@@ -428,7 +428,7 @@ def generate_markdown(args, repo_dir):
                     continue
                 # Strip any accidental local Windows paths before publishing to public repo
                 clean_lines = []
-                for ln in raw.splitlines()[:100]:
+                for ln in raw.splitlines()[:180]:
                     if any(tok in ln for tok in ("C:/Users", "C:\\Users", "D:/Projects", "D:\\Projects", "D:/UnrealSetup", "D:\\UnrealSetup")):
                         continue
                     clean_lines.append(ln)
