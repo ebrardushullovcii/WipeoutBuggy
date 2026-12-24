@@ -11,6 +11,9 @@ struct FPropMemo
 	uint64 Seen = 0;
 };
 
+class UStaticMesh;
+struct FViewCull;
+
 /**
  * The animated pieces of the weapons: sharks, ducks, whales, the parts on the car. Like the surfers they are instances that a small picture of bone
  * movements bends on the graphics card, so a hundred ducks cost one draw call. Names and clips come from Content/Data/props.json, see Tools/bake_props.py.
@@ -18,6 +21,8 @@ struct FPropMemo
 class FPropArt
 {
 public:
+	/** F1 "What costs speed": cache prop mesh bounds, frame view culler, and skip redundant weapon-draw work. */
+	static inline bool bFastPath = true;
 	FPropArt() = default;
 	FPropArt(const FPropArt&) = delete;
 	FPropArt& operator=(const FPropArt&) = delete;
@@ -71,6 +76,10 @@ private:
 		TMap<FName, TMap<FName, TArray<FTransform>>> Spots;
 		FInstancePool Pool;
 		FString Mesh;
+		const UStaticMesh* CachedMesh = nullptr;
+		FBox CachedBox = FBox(ForceInit);
+		FVector CachedCenter = FVector::ZeroVector;
+		FVector CachedExtent = FVector::ZeroVector;
 		bool bShadow = true, bAsked = false, bActive = false;
 	};
 	FPiece* FindPiece(FName Piece);
@@ -80,6 +89,7 @@ private:
 	TArray<FPiece*> ActivePieces;
 	FName LastPieceName;
 	FPiece* LastPiecePtr = nullptr;
+	const FViewCull* FrameView = nullptr;
 	AActor* Owner = nullptr;
 	TSharedPtr<struct FStreamableHandle> Loading;
 	bool bRegistered = false;

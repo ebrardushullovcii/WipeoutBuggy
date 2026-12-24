@@ -1,4 +1,5 @@
 #include "MergedArt.h"
+#include "InstancePool.h"
 #include "MergedTowers.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "SpeedSwitches.h"
@@ -13,6 +14,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
+#include "PooledMesh.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "SpeedSwitches.h"
@@ -160,12 +162,14 @@ void FMergedArt::FPool::End()
 	if (Used == 0)
 	{
 		if (Shown > 0 || Comp->IsVisible()) Comp->SetVisibility(false);
+		if (FInstancePool::bUnregEmpty && Comp->IsRegistered()) Comp->UnregisterComponent();
 		Shown = 0;
 		bHadMotion = false;
 		LastNow.Reset();
 		LastData.Reset();
 		return;
 	}
+	if (!Comp->IsRegistered() && Comp->GetOwner() && !Comp->GetOwner()->IsActorBeingDestroyed()) Comp->RegisterComponent();
 	if (!Comp->IsVisible()) Comp->SetVisibility(true);
 
 	const int32 Have = Comp->GetInstanceCount();
@@ -214,12 +218,14 @@ void FMergedArt::FPool::End()
 		// Identity-rooted component: local == world, and bMarkRenderStateDirty=false updates GPU Scene incrementally without proxy teardown.
 		if (bHasPrev) Comp->BatchUpdateInstancesTransforms(0, Now, Before, false, false, true);
 		else Comp->BatchUpdateInstancesTransforms(0, MakeArrayView(Now), false, false, true);
+		++FSpeedLab::CurPoolsChanged;
 		LastNow = Now;
 	}
 	else if (bHasPrev && bHadMotion)
 	{
 		// Settle previous transforms once after moving instances come to rest.
 		Comp->BatchUpdateInstancesTransforms(0, Now, Now, false, false, true);
+		++FSpeedLab::CurPoolsChanged;
 	}
 	bHadMotion = bMoving;
 	Shown = Used;
@@ -234,7 +240,9 @@ UInstancedStaticMeshComponent* FMergedArt::EnsurePool(FShown& InShown, FPool& In
 	UStaticMesh* StaticMesh = LoadMergedMesh(InPool.MeshPath);
 	if (!StaticMesh) { UE_LOG(LogTemp, Warning, TEXT("Merged towers: no mesh %s"), *InPool.MeshPath); return nullptr; }
 
-	UInstancedStaticMeshComponent* Comp = NewObject<UInstancedStaticMeshComponent>(Owner);
+	UInstancedStaticMeshComponent* Comp = NewObject<UPooledMeshComponent>(Owner, NAME_None, RF_Transient);
+	Comp->bDisableCollision = true;
+	Comp->bReceivesDecals = false;
 	Comp->SetMobility(EComponentMobility::Movable);
 	Comp->SetStaticMesh(StaticMesh);
 	Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);

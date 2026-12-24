@@ -16,15 +16,32 @@
 #include "UObject/Package.h"
 #include "ViewCull.h"
 
+namespace DriveMapLookup
+{
+	static TWeakObjectPtr<const UWorld> CachedWorld;
+	static TWeakObjectPtr<const ADriveMap> CachedActor;
+	static bool bHasCached = false;
+}
+
 ADriveMap::ADriveMap()
 {
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	DriveMapLookup::bHasCached = false;
 }
 
 static const ADriveMap* MapOf(const UWorld* World)
 {
-	if (World) if (TActorIterator<ADriveMap> It(World); It) return *It;
-	return nullptr;
+	if (!World) return nullptr;
+	if (FViewCull::bWorldFast && DriveMapLookup::bHasCached && DriveMapLookup::CachedWorld.Get() == World)
+	{
+		return DriveMapLookup::CachedActor.Get();
+	}
+	const ADriveMap* Found = nullptr;
+	if (TActorIterator<ADriveMap> It(World); It) Found = *It;
+	DriveMapLookup::CachedWorld = World;
+	DriveMapLookup::CachedActor = Found;
+	DriveMapLookup::bHasCached = true;
+	return Found;
 }
 
 FName ADriveMap::NameOf(const UWorld* World) { const ADriveMap* M = MapOf(World); return M ? M->MapName : FName("Coast"); }

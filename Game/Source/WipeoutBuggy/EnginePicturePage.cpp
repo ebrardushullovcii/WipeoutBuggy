@@ -1,5 +1,6 @@
 // The "Engine & picture" page of the F1 menu: live switches for every picture-affecting scalability default,
 // shader/VRS option, and garbage collection setting, so changes can be A/B compared while playing.
+#include "Arsenal.h"
 #include "Engine/Engine.h"
 #include "HAL/IConsoleManager.h"
 #include "MapActors.h"
@@ -214,6 +215,18 @@ namespace EnginePicture
 					if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld())
 						It->SyncMobility();
 			}).EveryCar();
+
+		P.Switch(TEXT("Fast weapon & boss draw path"), "EngWeaponsDrawFast",
+			[] { return AArsenal::bDrawFast && FPropArt::bFastPath; },
+			[](bool bOn)
+			{
+				AArsenal::bDrawFast = bOn;
+				FPropArt::bFastPath = bOn;
+			}).EveryCar();
+
+		P.Switch(TEXT("Cached world lookups & batched birds"), "EngNatureWorldFast",
+			[] { return FViewCull::bWorldFast; },
+			[](bool bOn) { FViewCull::bWorldFast = bOn; }).EveryCar();
 
 		P.Number(TEXT("Global puff limit"), TEXT(""), "EngMaxPuffs", 60, 120, 1200, 0,
 			[] { return double(FViewCull::MaxGlobalPuffs); },

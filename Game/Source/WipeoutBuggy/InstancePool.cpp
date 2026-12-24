@@ -44,6 +44,11 @@ UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* S
 	C->SetupAttachment(Owner->GetRootComponent());
 	C->RegisterComponent();
 	C->PrecachePSOs();
+	if (bUnregEmpty)
+	{
+		C->SetVisibility(false);
+		C->UnregisterComponent();
+	}
 	return C;
 }
 
@@ -71,7 +76,8 @@ bool FInstancePool::IsDormant() const
 {
 	if (Shown > 0 || Num() > 0) return false;
 	if (!Mesh) return true;
-	return FViewCull::bHideEmptyPools ? !Mesh->IsVisible() : Mesh->IsVisible();
+	if (FViewCull::bHideEmptyPools) return bUnregEmpty ? (!Mesh->IsRegistered() && !Mesh->IsVisible()) : !Mesh->IsVisible();
+	return Mesh->IsRegistered() && Mesh->IsVisible();
 }
 
 void FInstancePool::Add(const FTransform& At, const FTransform& Was, TConstArrayView<float> Custom)
@@ -153,16 +159,22 @@ void FInstancePool::End()
 	if (Used > 0)
 	{
 		IdleFrames = 0;
+		if (!Mesh->IsRegistered() && Mesh->GetOwner() && !Mesh->GetOwner()->IsActorBeingDestroyed()) Mesh->RegisterComponent();
 		if (!Mesh->IsVisible()) Mesh->SetVisibility(true);
 	}
 	else if (FViewCull::bHideEmptyPools)
 	{
 		if (IdleFrames < 240) ++IdleFrames;
-		else if (Mesh->IsVisible()) Mesh->SetVisibility(false);
+		else
+		{
+			if (Mesh->IsVisible()) Mesh->SetVisibility(false);
+			if (bUnregEmpty && Mesh->IsRegistered()) Mesh->UnregisterComponent();
+		}
 	}
-	else if (!Mesh->IsVisible())
+	else
 	{
-		Mesh->SetVisibility(true);
+		if (!Mesh->IsRegistered() && Mesh->GetOwner() && !Mesh->GetOwner()->IsActorBeingDestroyed()) Mesh->RegisterComponent();
+		if (!Mesh->IsVisible()) Mesh->SetVisibility(true);
 	}
 
 	const int32 Have = Mesh->GetInstanceCount();
@@ -240,6 +252,7 @@ void FInstancePool::End()
 		Mesh->BatchUpdateInstancesTransforms(0, Now, !bFastBounds, bMarkDirty, true);
 	}
 	FSpeedLab::CurInstancesUploaded += Touch;
+	++FSpeedLab::CurPoolsChanged;
 	if (bMarkDirty) ++FSpeedLab::CurProxiesRebuilt;
 
 	if (bAllowStatic && (!bPoolSleep || bMightBeStatic))

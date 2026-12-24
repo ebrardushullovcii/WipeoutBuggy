@@ -667,6 +667,7 @@ private:
 	/** The widest one alive, without bosses. Those have their own short list, so one of them doesn't make everybody search far around. */
 	float Widest = 1.f;
 	TArray<int32> Bosses;
+	bool bHasDyingBoss = false;
 
 	ARoundGame* Round = nullptr;
 	const FRoadMap* Map = nullptr;

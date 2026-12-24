@@ -20,6 +20,7 @@
 #include "SoundBoard.h"
 #include "TankActor.h"
 #include "TunePanel.h"
+#include "ViewCull.h"
 #include "WaterSkin.h"
 #include "Widgets/SWeakWidget.h"
 
@@ -61,15 +62,34 @@ ADamFinale::ADamFinale()
 	Seat->SetMobility(EComponentMobility::Movable);
 }
 
+namespace DamFinaleLookup
+{
+	static TWeakObjectPtr<const UWorld> CachedWorld;
+	static TWeakObjectPtr<ADamFinale> CachedActor;
+	static bool bHasCached = false;
+}
+
 ADamFinale* ADamFinale::Get(const UWorld* World)
 {
-	if (World) if (TActorIterator<ADamFinale> It(World); It) return *It;
-	return nullptr;
+	if (!World) return nullptr;
+	if (FViewCull::bWorldFast && DamFinaleLookup::bHasCached && DamFinaleLookup::CachedWorld.Get() == World)
+	{
+		return DamFinaleLookup::CachedActor.Get();
+	}
+	ADamFinale* Found = nullptr;
+	if (TActorIterator<ADamFinale> It(World); It) Found = *It;
+	DamFinaleLookup::CachedWorld = World;
+	DamFinaleLookup::CachedActor = Found;
+	DamFinaleLookup::bHasCached = true;
+	return Found;
 }
 
 void ADamFinale::BeginPlay()
 {
 	Super::BeginPlay();
+	DamFinaleLookup::CachedWorld = GetWorld();
+	DamFinaleLookup::CachedActor = this;
+	DamFinaleLookup::bHasCached = true;
 	FFinalePlan::Get().Load();
 	if (TActorIterator<ADriveMap> It(GetWorld()); It) { Map = *It; }
 	Sea = ASea::Get(GetWorld());
@@ -89,6 +109,7 @@ void ADamFinale::EndPlay(const EEndPlayReason::Type Reason)
 	FloodZ = -1e9;
 	USoundBoard::Hush = 1.f; USoundBoard::bBossEarly = USoundBoard::bOwnEnd = false; USoundBoard::Extra.Reset();
 	bKingShown = false;
+	if (DamFinaleLookup::CachedActor.Get() == this) { DamFinaleLookup::CachedActor.Reset(); DamFinaleLookup::bHasCached = false; }
 	Super::EndPlay(Reason);
 }
 

@@ -72,18 +72,22 @@ struct FSpeedLab
 
 	// ---- Per-frame telemetry counters (snapshotted on BeginFrame)
 	static inline int32 CurInstancesUploaded = 0;
+	static inline int32 CurPoolsChanged = 0;
 	static inline int32 CurProxiesRebuilt = 0;
 	static inline int32 CurSurfersSeen = 0;
 	static inline int32 LastInstancesUploaded = 0;
+	static inline int32 LastPoolsChanged = 0;
 	static inline int32 LastProxiesRebuilt = 0;
 	static inline int32 LastSurfersSeen = 0;
 
 	static void NextFrame()
 	{
 		LastInstancesUploaded = CurInstancesUploaded;
+		LastPoolsChanged = CurPoolsChanged;
 		LastProxiesRebuilt = CurProxiesRebuilt;
 		LastSurfersSeen = CurSurfersSeen;
 		CurInstancesUploaded = 0;
+		CurPoolsChanged = 0;
 		CurProxiesRebuilt = 0;
 		CurSurfersSeen = 0;
 	}

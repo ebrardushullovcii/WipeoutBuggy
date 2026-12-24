@@ -13,6 +13,7 @@
 #include "RoundGame.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -171,10 +172,26 @@ AMapTricks::AMapTricks()
 	RootComponent->SetMobility(EComponentMobility::Movable);
 }
 
+namespace MapTricksLookup
+{
+	static TWeakObjectPtr<const UWorld> CachedWorld;
+	static TWeakObjectPtr<AMapTricks> CachedActor;
+	static bool bHasCached = false;
+}
+
 AMapTricks* AMapTricks::Get(const UWorld* World)
 {
-	if (World) if (TActorIterator<AMapTricks> It(World); It) return *It;
-	return nullptr;
+	if (!World) return nullptr;
+	if (FViewCull::bWorldFast && MapTricksLookup::bHasCached && MapTricksLookup::CachedWorld.Get() == World)
+	{
+		return MapTricksLookup::CachedActor.Get();
+	}
+	AMapTricks* Found = nullptr;
+	if (TActorIterator<AMapTricks> It(World); It) Found = *It;
+	MapTricksLookup::CachedWorld = World;
+	MapTricksLookup::CachedActor = Found;
+	MapTricksLookup::bHasCached = true;
+	return Found;
 }
 
 bool AMapTricks::IsOn(const UWorld* World, const TCHAR* Map) { return World && ADriveMap::NameOf(World) == FName(Map) && Get(World); }
@@ -187,6 +204,9 @@ FMapTrick* AMapTricks::On(UTunePanel* Panel)
 
 void AMapTricks::Open(FName Map)
 {
+	MapTricksLookup::CachedWorld = GetWorld();
+	MapTricksLookup::CachedActor = this;
+	MapTricksLookup::bHasCached = true;
 	MapName = Map;
 	Plan = FMapTables::Event(Map);
 	for (const FMapTrickMaker* M : FMapTrickMaker::All()) if (Map == M->Map) { Trick = M->Make(); break; }
