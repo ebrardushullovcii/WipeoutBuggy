@@ -1,4 +1,4 @@
-"""The finished colours of the ground: teal evening grass, dark soil under the corn, orange tracks, pale straw in the crop circles, cracked mud in the ditch.
+"""The finished colours of the ground: teal evening grass, warm brown soil under the corn, orange tracks, pale straw in the crop circles, cracked mud in the ditch.
 
 Only colours. Heights, and what the car's tires feel, stay the layout's: build.py keeps the layout's own colours in a second layer called Kind,
 and the game's export sorts grass and dirt by that one."""
@@ -28,8 +28,8 @@ def ground(plan, land):
     # ---- Grass: warm on the crests, teal in the hollows, clover in drifts
     dye('6fa84a'); dye('a9bf4f', .8 * ease(0, 1.2, crest + .4 * A + .25 * fine)); dye('d8c65c', .45 * ease(.8, 1.7, crest + .5 * B + .2 * fine)); dye('3c8a5c', .85 * ease(.15, .8, .7 * shade + .5 * hollow + .18 * A + .1 * C)); dye('246b5c', .55 * ease(.6, 1.2, shade + .6 * hollow + .15 * fine))
     dye('a875b8', .55 * ease(1.25, 2., .8 * C + .7 * B + .3 * A) * ease(.6, .2, slope))
-    # ---- Soil between the plants. A bit of green, so the gaps don't look like holes
-    dye('6d5230', corn); dye('57682f', .55 * corn * ease(-.6, 1., B + .6 * C)); dye('8a6a35', .4 * corn * ease(.3, 1.4, A + .5 * fine))
+    # ---- Soil between the plants: warm brown, light enough that a flattened lane still reads as earth in the shade and not as a hole
+    dye('a0683c', corn); dye('86552f', .45 * corn * ease(-.6, 1., B + .6 * C)); dye('c08a4e', .4 * corn * ease(.3, 1.4, A + .5 * fine))
     # ---- Tracks and the yard round the tank
     ruts = np.minimum(abs(road - 1.4), abs(road + 1.4)); open_ = 1 - .75 * corn
     dye('a9683f', ease(9.2, 7., road + .6 * C) * open_); dye('cf8f58', ease(7.2, 5.2, road + .5 * C) * open_); dye('a86c44', .6 * ease(.8, .1, ruts + .15 * C) * open_); dye('8fae4e', .5 * ease(.8, .1, abs(road) + .3 * abs(C)) * open_ * ease(20, 34, R))
