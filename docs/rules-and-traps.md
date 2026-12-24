@@ -44,7 +44,7 @@ These add to [AGENTS.md](../AGENTS.md#leave-the-computers-tidy).
 - **Sounds with a `VersionPer`** in `sounds.csv` have one version per thing, so don't pick them at random.
 - **Blender's own Python has no SciPy.**
 - **Don't draw things that stand still as `HierarchicalInstancedStaticMeshComponent`,** it makes the processor go through them in every picture. The plain `InstancedStaticMeshComponent` lets the graphics card pick what's in sight and how much detail each one gets, like in `PlantDraw.cpp`.
-- **Don't put a whole map's worth of small things into a few components either.** The corn as three groups of 20,929 patches each, one per level of detail, was 18% slower on the Mac than 451 blocks, and its slowest 1% nearly twice as slow: nothing out of view could be left out, every patch was checked three times, and adding or removing one patch touched the whole group.
+- **Don't put a whole map's worth of small things into a few components either.** The corn as three groups of 20,929 patches each, one per level of detail, was 18% slower on the Mac than blocks of 24 m, and its slowest 1% nearly twice as slow: nothing out of view could be left out, every patch was checked three times, and adding or removing one patch touched the whole group.
 - **`SetForcedLodModel` builds a component's drawing data anew.** Never call it while somebody is driving. `InstanceMinDrawDistance` and `SetCullDistances` give each level of detail its own distance instead.
 - **Patches from the cloud** need `git -c core.autocrlf=false apply --3way --ignore-whitespace` on the PC.
 

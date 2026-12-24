@@ -7,7 +7,6 @@
 #include "Crowd.h"
 #include "FxField.h"
 #include "GameData.h"
-#include "Kismet/GameplayStatics.h"
 #include "MapTrick.h"
 #include "RoundGame.h"
 #include "Tasks/Task.h"
@@ -18,7 +17,7 @@ namespace CornTrick
 {
 	const TCHAR* Corn = TEXT("Corn");
 	const FMapValue Height(Corn, TEXT("Height")), LaneWidth(Corn, TEXT("LaneWidth")), LaneWaves(Corn, TEXT("LaneWaves")), Follow(Corn, TEXT("Follow")), Share(Corn, TEXT("FollowShare")), Detour(Corn, TEXT("Detour")),
-		ShowWays(Corn, TEXT("ShowWays")), ShowCorn(Corn, TEXT("ShowCorn")), Combed(Corn, TEXT("Combed")), Whole(Corn, TEXT("Whole")), Simple(Corn, TEXT("Simple")),
+		ShowWays(Corn, TEXT("ShowWays")), ShowCorn(Corn, TEXT("ShowCorn")), Combed(Corn, TEXT("Combed")), Whole(Corn, TEXT("Whole")), Simple(Corn, TEXT("Simple")), Block(Corn, TEXT("Block")),
 		CombineSpeed(Corn, TEXT("CombineSpeed")), CombineHurts(Corn, TEXT("CombineHurts")), BaleSeconds(Corn, TEXT("BaleSeconds")), CarBale(Corn, TEXT("CarBale")), CarHurts(Corn, TEXT("CarHurts"));
 	const FLinearColor Straw(.86f, .66f, .2f), Paint(.75f, .12f, .08f), Gold(1.f, .72f, .1f), Dark(.08f, .09f, .1f);
 	/** The combine: half its width, and the seconds between its two trips. */
@@ -40,7 +39,8 @@ public:
 		const int32 Across = Field.Cols * FCornLanes::Cell;
 		const auto At = [this, Across](int I) { return ToGame(Field.X0 + I % Across + .5f, Field.Y0 + I / Across + .5f); };
 		Lanes.Start(Across, Field.Rows * FCornLanes::Cell, Field.X0, Field.Y0, [&](int I) { return G.HeightAt(At(I)) / 100.f; }, [&](int I) { return G.Left(At(I)); });
-		for (UInstancedStaticMeshComponent* M : Field.Plant(*Home, [this](const FVector2f& P) { return High(P); })) Home->Keep(M);
+		Field.Block = FMath::RoundToInt(CornTrick::Block.Get());
+		Field.Plant(*Home, [this](const FVector2f& P) { return High(P); }, [this](UInstancedStaticMeshComponent* M) { Home->Keep(M); });
 	}
 
 	virtual void NewRound() override
@@ -200,9 +200,8 @@ public:
 	virtual void Draw() override
 	{
 		using namespace CornTrick;
-		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(Home, 0);
-		Field.Height = Height; Field.Whole = Whole; Field.Simple = Simple; Field.bShow = ShowCorn.On(); Field.bStraw = Combed.On();
-		Field.Show(Cam ? Cam->GetCameraLocation() : FVector::ZeroVector);
+		Field.Height = Height; Field.Whole = Whole; Field.Simple = Simple; Field.bShow = ShowCorn.On(); Field.bStraw = Combed.On(); Field.Block = FMath::RoundToInt(Block.Get());
+		Field.Show();
 		if (ShowWays.On() && Lanes.Way.size()) DrawWays();
 		for (const FBale& B : Flying) if (B.Time > 1.1f) if (const FSurfer* S = Find(B.Id); S && !Crowd().Has(*S, ESurferClip::Baled)) Put(EToyShape::Cylinder, S->Pos + FVector(0, 0, 80), FVector(170, 170, 150), Straw, FQuat(FRotator(90, S->Yaw, 0)));
 		if (bCarBale) if (const ABuggyPawn* C = Buggy()) Put(EToyShape::Cylinder, C->GetActorLocation() + FVector(0, 0, 40), FVector(420, 420, 560), Straw, FQuat(FRotator(90, C->GetActorRotation().Yaw, 0)));
@@ -376,6 +375,6 @@ static FTunePageMaker CornPage(TEXT("Corn"), 6, [](FTunePage& P, UTunePanel& Pan
 	FMapTables::Lines(P, "Corn", { TEXT("Height"), TEXT("LaneWidth"), TEXT("LaneWaves"), TEXT("Follow"), TEXT("FollowShare"), TEXT("Detour"), TEXT("ShowWays") });
 	P.Action(TEXT("Flatten all corn"), AMapTricks::Do<FCornTrick>(Me, [](FCornTrick& T) { T.LieDown(); }));
 	P.Action(TEXT("Stand all corn up"), AMapTricks::Do<FCornTrick>(Me, [](FCornTrick& T) { T.StandUp(); }));
-	FMapTables::Lines(P, "Corn", { TEXT("ShowCorn"), TEXT("Combed"), TEXT("Whole"), TEXT("Simple"), TEXT("CombineSpeed"), TEXT("CombineHurts"), TEXT("BaleSeconds"), TEXT("CarBale"), TEXT("CarHurts") });
+	FMapTables::Lines(P, "Corn", { TEXT("ShowCorn"), TEXT("Combed"), TEXT("Whole"), TEXT("Simple"), TEXT("Block"), TEXT("CombineSpeed"), TEXT("CombineHurts"), TEXT("BaleSeconds"), TEXT("CarBale"), TEXT("CarHurts") });
 	AMapTricks::WaveLines(P, TEXT("Corn"));
 }, [](UWorld* W) { return AMapTricks::IsOn(W, TEXT("Corn")); });

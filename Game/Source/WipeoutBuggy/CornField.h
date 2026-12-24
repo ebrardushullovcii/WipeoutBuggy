@@ -5,6 +5,8 @@
 
 class AActor;
 class UInstancedStaticMeshComponent;
+class UMaterialInterface;
+class UStaticMesh;
 
 /**
  * Corn that stands or lies flat, in patches of 3 x 3 m: which patches there are, the plants you see, and what lies flat. The corn field and the race Short Cut both use it.
@@ -17,10 +19,10 @@ public:
 	bool Load(const FString& File);
 	bool IsThere() const { return Cols > 0; }
 
-	/** Puts up the plants, as parts of this actor, which has to keep them (a UPROPERTY). Ground gives the height at a place, in cm. */
-	TArray<UInstancedStaticMeshComponent*> Plant(AActor& Home, TFunction<float(const FVector2f&)> InGround);
-	/** Once a frame: lays down and stands up what changed, and picks how much detail each block gets from here. */
-	void Show(const FVector& Eye);
+	/** Puts up the plants, as parts of this actor. Ground gives the height at a place, in cm. Keep gets every mesh, now or later, and has to hold on to it (a UPROPERTY). */
+	void Plant(AActor& Home, TFunction<float(const FVector2f&)> InGround, TFunction<void(UInstancedStaticMeshComponent*)> InKeep);
+	/** Once a frame: lays down and stands up what changed. The graphics card picks how much detail each patch gets. */
+	void Show();
 
 	/** Flattens the way from one place to another, Half cm to each side, for Lanes.Waves waves. */
 	void Drive(const FVector2f& From, const FVector2f& To, float Half);
@@ -43,21 +45,43 @@ public:
 	bool bShow = true;
 	/** Flat patches show combed straw. Without it, or without that mesh, they show their own plants pressed flat. */
 	bool bStraw = true;
+	/** How many patches a block is wide and long. Small ones let the processor leave out more that nobody sees, big ones are fewer to go through. */
+	int32 Block = 16;
 
 	FCornLanes Lanes;
 	/** 1 where corn grows. Columns, rows, and the corner in metres on the map. */
 	TArray<uint8> Stands;
 	int32 Cols = 0, Rows = 0;
 	float X0 = 0.f, Y0 = 0.f;
-	/** Look for changes in the next Show. */
+	/** Look for changes in the whole field in the next Show. Drive and Mow only look where they went. */
 	bool bLook = true;
 
 private:
-	struct FBlock { UInstancedStaticMeshComponent* Mesh = nullptr; UInstancedStaticMeshComponent* Straw = nullptr; TArray<int32> Cells; TArray<uint8> Flat; FVector2f Middle = FVector2f::ZeroVector; int32 Detail = 0; };
+	/** Every patch of a block is always in Plants, at the same place in the list. Lying straw has the same places, or none at all while nothing lies there. Whatever doesn't show is too small to see, so nothing gets added or removed while someone drives. */
+	struct FBlock { UInstancedStaticMeshComponent* Plants = nullptr; UInstancedStaticMeshComponent* Straw = nullptr; TArray<int32> Cells; int32 Lying = 0; };
+	void Build();
+	UInstancedStaticMeshComponent* Make(UStaticMesh* Mesh) const;
+	/** From how far away each level of detail is drawn. */
+	void Reach();
+	void Look(const FVector2f& From, const FVector2f& To, float Half);
+	void Set(int32 Cell);
+	bool AsStraw(int32 Cell) const { return Combed && bStraw && Flat[Cell]; }
 	FTransform Patch(int32 Cell, bool bFlat, bool bAsStraw) const;
+	FTransform Gone(int32 Cell) const;
 
 	TArray<FBlock> Blocks;
+	/** For every cell of the map: its block, its place in there, and whether it's drawn flat. */
+	TArray<int32> Within, Place;
+	TArray<uint8> Flat;
+	/** The cells someone drove over since the last Show. */
+	FIntRect Fresh;
 	TFunction<float(const FVector2f&)> Ground;
-	float Tall = 1.f, Foot = 0.f, ShownHeight = -1.f;
+	TFunction<void(UInstancedStaticMeshComponent*)> Keep;
+	TWeakObjectPtr<AActor> Home;
+	UStaticMesh* Mesh = nullptr;
+	UStaticMesh* Combed = nullptr;
+	UMaterialInterface* Paint = nullptr;
+	float Tall = 1.f, Foot = 0.f, ShownHeight = -1.f, ShownWhole = -1.f, ShownSimple = -1.f;
+	int32 ShownBlock = 0;
 	bool bPlain = false, bShownStraw = true;
 };

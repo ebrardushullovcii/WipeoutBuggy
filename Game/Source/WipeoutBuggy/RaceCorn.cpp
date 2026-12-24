@@ -2,12 +2,10 @@
 #include "RaceCorn.h"
 #include "MapActors.h"
 #include "BuggyPawn.h"
-#include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameData.h"
-#include "Kismet/GameplayStatics.h"
 #include "Misc/Paths.h"
 #include "RaceDirector.h"
 #include "RaceRival.h"
@@ -34,19 +32,18 @@ void ARaceDirector::LoadCorn()
 		const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, FVector(P.X, P.Y, High + 5000.), FVector(P.X, P.Y, High - 5000.), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(RaceCorn), true));
 		return Known->Add(Key, bHit ? (float)Hit.ImpactPoint.Z : (float)High);
 	};
-	for (UInstancedStaticMeshComponent* M : Field.Plant(*this, Ground)) CornPlants.Add(M);
+	Field.Plant(*this, Ground, [this](UInstancedStaticMeshComponent* M) { CornPlants.Add(M); });
 }
 
 void ARaceDirector::StandCornUp() { if (Field.IsThere()) Field.StandUp(); Mowers.Reset(); }
-void ARaceDirector::OpenShortcuts() { if (Field.IsThere()) Lanes.OpenAll(Field.Lanes, RaceCorn.LaneWidth * .5f); }
+void ARaceDirector::OpenShortcuts() { if (Field.IsThere()) { Lanes.OpenAll(Field.Lanes, RaceCorn.LaneWidth * .5f); Field.bLook = true; } }
 
 void ARaceDirector::MowCorn(float Dt)
 {
 	if (!Field.IsThere()) return;
-	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	Field.Height = RaceCorn.Height; Field.bShow = RaceCorn.bShow; Field.bStraw = RaceCorn.bStraw;
 	for (TActorIterator<AArtInstances> It(GetWorld()); It; ++It) if (It->IsHidden() == RaceCorn.bScenery) It->SetActorHiddenInGame(!RaceCorn.bScenery);
-	Field.Show(Cam ? Cam->GetCameraLocation() : FVector::ZeroVector);
+	Field.Show();
 	if (Phase == ERacePhase::Count) return;
 	Mowers.SetNum(Racers.Num());
 	for (const FRacer& X : Racers)
