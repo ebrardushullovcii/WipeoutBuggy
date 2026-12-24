@@ -1434,7 +1434,7 @@ bool FSpeedSwitches::StartCompare(const FString& Scene)
 		int32 WantedChoice = 1;
 
 		if (bAll) { bMatch = true; }
-		else if (bSwitchesOnly) { bMatch = Sw.bOptimization; bSingleChoice = true; }
+		else if (bSwitchesOnly) { bMatch = Sw.bOptimization || Sw.Key == "Shadows"; bSingleChoice = true; }
 		else if (bCostMap) { bMatch = Sw.bInCostMap || Sw.bOptimization; bSingleChoice = true; WantedChoice = FMath::Clamp(Sw.CostMapChoice, 1, FMath::Max(Sw.Choices.Num() - 1, 1)); }
 		else if (bHudOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("HUD")) == 0; bSingleChoice = true; }
 		else if (bRenderOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("Picture")) == 0; }

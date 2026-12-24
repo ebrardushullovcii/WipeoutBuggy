@@ -405,16 +405,17 @@ def generate_markdown(args, repo_dir):
                 ))
                 lines.append("")
 
-    # Section 8: Researcher Script Results (Opus & Big-Cuts)
+    # Section 8: Researcher Script Results (Lab-Audited + Verified Scripts)
     if args.research and os.path.isdir(args.research):
         res_blocks = []
         patterns = [
+            ("Lab-Audited Research CSVs", os.path.join(args.results, "research-audited.md") if args.results else ""),
             ("Big Cuts (whole-block removals)", os.path.join(args.research, "big-cuts.md")),
-            ("Renderer / Shadow / Visibility A/B", os.path.join(args.research, "results", "ren-ab-*.txt")),
-            ("Crowds Shadow & Visibility Tests", os.path.join(args.research, "crowds", "results", "cr-shadow-*.txt")),
-            ("Painted / Quality A/B Tests", os.path.join(args.research, "painted", "results", "*.txt")),
+            ("Painted / Quality A/B Tests (verified)", os.path.join(args.research, "painted", "results", "*.txt")),
         ]
         for label, pat in patterns:
+            if not pat:
+                continue
             files = sorted(glob.glob(pat), key=os.path.getmtime)
             if not files:
                 continue
@@ -427,7 +428,7 @@ def generate_markdown(args, repo_dir):
                     continue
                 # Strip any accidental local Windows paths before publishing to public repo
                 clean_lines = []
-                for ln in raw.splitlines()[:60]:
+                for ln in raw.splitlines()[:100]:
                     if any(tok in ln for tok in ("C:/Users", "C:\\Users", "D:/Projects", "D:\\Projects", "D:/UnrealSetup", "D:\\UnrealSetup")):
                         continue
                     clean_lines.append(ln)
