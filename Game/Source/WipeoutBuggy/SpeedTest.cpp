@@ -11,6 +11,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
+#include "FastMode.h"
 #include "FxField.h"
 #include "FxStrips.h"
 #include "GameFramework/GameUserSettings.h"
@@ -96,6 +97,7 @@ namespace SpeedTestLocal
 		bool bShadowShotsModes = false;
 		int32 ShadowShotIdx = 0, ShadowShotPhase = 0, ShadowShotWait = 0, ShadowShotModeIdx = 0;
 		float ShadowShotClock = 0.f;
+		FString FastShotsDir;
 		int32 ShotStage = 0, ShotPhase = 0, ShotWait = 0;
 		float ShotClock = 0.f, ShotNextFire = 0.f;
 		float SavedCalmPretend = -1.f;
@@ -313,6 +315,12 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 			if (!Session.ShadowShotsDir.IsEmpty()) IFileManager::Get().MakeDirectory(*Session.ShadowShotsDir, true);
 		}
 		Session.ShadowShotIdx = 0; Session.ShadowShotPhase = 0; Session.ShadowShotWait = 0; Session.ShadowShotModeIdx = 0; Session.ShadowShotClock = 0.f;
+		Session.FastShotsDir.Reset();
+		if (FParse::Value(FCommandLine::Get(), TEXT("FastShots="), Session.FastShotsDir))
+		{
+			Session.FastShotsDir = Session.FastShotsDir.TrimQuotes();
+			if (!Session.FastShotsDir.IsEmpty()) IFileManager::Get().MakeDirectory(*Session.FastShotsDir, true);
+		}
 		Session.ShotStage = 0; Session.ShotPhase = 0; Session.ShotWait = 0;
 		Session.ShotClock = 0.f; Session.ShotNextFire = 0.f;
 		Session.MeasureSeconds = 20.f;
@@ -714,6 +722,103 @@ void ASpeedTest::Tick(float Dt)
 					{
 						FinishShadowScene();
 					}
+				}
+			}
+		}
+		return;
+	}
+
+	if (!Session.FastShotsDir.IsEmpty())
+	{
+		const int32 MaxStages = Scene->bRace ? 1 : 2; // 0 = fight overview (or race driving), 1 = behind-car driving
+		const TCHAR* StageTag = Scene->bRace ? TEXT("drive") : (Session.ShotStage == 0 ? TEXT("fight") : TEXT("drive"));
+		if (Session.ShotPhase == 0)
+		{
+			if (!Scene->bRace)
+			{
+				TopUpCrowd(*Scene);
+				DriveLoop(*Scene, Dt);
+				if (Session.ShotClock >= Session.ShotNextFire)
+				{
+					Round->Arms()->FireNow();
+					Session.ShotNextFire = Session.ShotClock + 1.1f;
+				}
+			}
+			else if (Race && Race->GetPhase() == ERacePhase::Done)
+			{
+				Race->StartFrom(180.f);
+			}
+			Session.ShotClock += Dt;
+			const float SpeedMps = (!Scene->bRace && Car) ? Car->GetState().Velocity.Size2D() / 100.f : 15.f;
+			const bool bShotReady = Scene->bRace
+				? (Session.ShotClock >= 4.5f)
+				: (Session.ShotStage == 0 ? (Session.ShotClock >= 4.0f) : ((Session.ShotClock >= 2.8f && SpeedMps >= 6.5f) || Session.ShotClock >= 4.5f));
+			if (bShotReady)
+			{
+				UE_LOG(LogTemp, Display, TEXT("FastShots %s (%s): freezing at t=%.2fs speed=%.1fm/s"),
+					*Scene->Name.ToString(), StageTag, Session.ShotClock, SpeedMps);
+				FFastMode::SetEnabled(false);
+				ARoundGame::bFreezeVisuals = true;
+				UGameplayStatics::SetGamePaused(GetWorld(), true);
+				Session.ShotPhase = 1;
+				Session.ShotWait = 12;
+			}
+		}
+		else if (Session.ShotPhase == 1)
+		{
+			if (--Session.ShotWait <= 0)
+			{
+				const FString ShotPath = Session.FastShotsDir / FString::Printf(TEXT("%s_%s_highest.png"), *Scene->Name.ToString(), StageTag);
+				FScreenshotRequest::RequestScreenshot(ShotPath, false, false);
+				UE_LOG(LogTemp, Display, TEXT("FastShots: requested %s"), *ShotPath);
+				Session.ShotPhase = 2;
+				Session.ShotWait = 5;
+			}
+		}
+		else if (Session.ShotPhase == 2)
+		{
+			if (--Session.ShotWait <= 0)
+			{
+				FFastMode::SetEnabled(true);
+				Session.ShotPhase = 3;
+				Session.ShotWait = 18;
+			}
+		}
+		else if (Session.ShotPhase == 3)
+		{
+			if (--Session.ShotWait <= 0)
+			{
+				const FString ShotPath = Session.FastShotsDir / FString::Printf(TEXT("%s_%s_fast.png"), *Scene->Name.ToString(), StageTag);
+				FScreenshotRequest::RequestScreenshot(ShotPath, false, false);
+				UE_LOG(LogTemp, Display, TEXT("FastShots: requested %s"), *ShotPath);
+				Session.ShotPhase = 4;
+				Session.ShotWait = 5;
+			}
+		}
+		else if (Session.ShotPhase == 4)
+		{
+			if (--Session.ShotWait <= 0)
+			{
+				FFastMode::SetEnabled(false);
+				ARoundGame::bFreezeVisuals = false;
+				UGameplayStatics::SetGamePaused(GetWorld(), false);
+				++Session.ShotStage;
+				Session.ShotPhase = 0;
+				Session.ShotClock = 0.f;
+				Session.ShotNextFire = 0.5f;
+				if (Session.ShotStage < MaxStages)
+				{
+					// Stage 1: switch to player third-person driving camera behind the buggy!
+					if (ARoundController* FastPC = Player()) FastPC->Watch.Reset();
+				}
+				else
+				{
+					Session.ShotStage = 0;
+					RecordScene(*Scene);
+					++Session.Index;
+					bSceneReady = false;
+					Rest = 0.6f;
+					AdvanceOrFinish();
 				}
 			}
 		}
@@ -1166,6 +1271,12 @@ void ASpeedTest::SetupRaceScene(const FSceneInfo& Scene)
 	FrameMs.Reserve(3000); GameMs.Reserve(3000); RenderMs.Reserve(3000); GpuMs.Reserve(3000); RhiMs.Reserve(3000);
 	bSceneReady = true;
 	Session.ShadowShotIdx = 0; Session.ShadowShotPhase = 0; Session.ShadowShotWait = 0; Session.ShadowShotModeIdx = 0; Session.ShadowShotClock = 0.f;
+	if (!Session.FastShotsDir.IsEmpty())
+	{
+		Session.ShotStage = 0; Session.ShotPhase = 0; Session.ShotWait = 0;
+		Session.ShotClock = 0.f; Session.ShotNextFire = 0.6f;
+		FFastMode::SetEnabled(false);
+	}
 	FSpeedPieces::Begin();
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest: starting race scene %s on %s (seed %d)"),
 		*Scene.Name.ToString(), *Scene.Map.ToString(), Scene.Seed);
@@ -1317,6 +1428,12 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 		if (!Session.WeaponShadowShotsDir.IsEmpty()) PC->Watch.Reset();
 		else if (bLockCamera || !Session.bFromMenu) PC->Watch = FTransform((Focus - Eye).Rotation(), Eye);
 		else PC->Watch.Reset();
+	}
+	if (!Session.FastShotsDir.IsEmpty())
+	{
+		Session.ShotStage = 0; Session.ShotPhase = 0; Session.ShotWait = 0;
+		Session.ShotClock = 0.f; Session.ShotNextFire = 0.6f;
+		FFastMode::SetEnabled(false);
 	}
 	if (!Session.WeaponShadowShotsDir.IsEmpty())
 	{
