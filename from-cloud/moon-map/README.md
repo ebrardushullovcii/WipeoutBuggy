@@ -25,8 +25,19 @@ It uses three things the game already has: `Art/Map/Water_tank` and `Water_tank_
 ## Checked in the cloud, without pictures
 
 - **It compiles** without errors, and `MoonTrick.cpp` has no name that hides another one
-- **Five rounds played by the robot,** one with 5 waves and four with 15, all on Medium. No crash and no reset. It won two, one of them the long round with the car style. In the short round it stood still for a moment at the tank twice. WHY came in wave 9 and its fall hurt surfers. These rounds ran without the surfers' models, so don't use them for balance
+- **Nine rounds with the game's real content,** all 15 waves on Medium, played by the robot, and the same nine on the giant dam, which has the same waves. No crash, and nobody got stuck. The numbers are below
+- **Five earlier rounds without the content** ran through too. WHY came in wave 9 and its fall hurt surfers
 - **84 test drives** with the moon's gravity: 171 clean landings, 2 crashes, never stuck. The burp hole throws 312 m far and 42 m high, in 9.3 seconds, into the right eye
+
+## The moon is much harder than the dam
+
+| Robot's style | Moon: won | Tank left | Dam: won | Tank left |
+| --- | --- | --- | --- | --- |
+| Mixed | 1 of 3 | 7% | 3 of 3 | 99% |
+| Car | 2 of 3 | 22% | 3 of 3 | 94% |
+| Towers | 2 of 3 | 48% | 3 of 3 | 99% |
+
+Up to wave 13 the moon's tank loses little. Nearly all of it goes in waves 14 and 15. One possible reason is the shorter way to the tank, at most 463 m instead of 534 m or more on the dam, but nobody has tested that. The robot may also drive worse in low gravity than a person. These are the numbers from before PR 182, which changes the balance.
 
 ## Look at this on the PC
 

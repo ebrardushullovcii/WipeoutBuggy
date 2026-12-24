@@ -17,6 +17,7 @@ It uses the shared materials in `Art/Materials`, which the game already has. The
 
 - **It compiles** without errors, and `FadingAir.cpp` has no name that hides another one
 - **Four races with the seven rivals and a simulated average player, two with only the rivals, and two alone.** Nobody ever got stuck. The winners took 2:05 to 2:16, and alone the car took 2:00 and 2:03
+- **Two more races on `after` with the game's real content** ran through as well, both won in 2:13
 - **The gravity fades as planned.** In three races with it and three without, flights on the climb lasted 1.9 s instead of 1.2 s on average, the longest 5.8 s instead of 2.9 s
 
 ## Look at this on the PC
