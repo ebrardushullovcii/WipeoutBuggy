@@ -1,12 +1,12 @@
 # Speed check: stopping a change that makes the game slower
 
-**Built by an agent in the cloud on 24 December 2026, because the owner asked for it. How it works is the agent's choice, and nothing here is decided.** The races came the same evening, from the agent that works on race speed. It ran in the cloud only. The end of this page says what was tried and what wasn't.
+**Built by an agent in the cloud on 24 December 2026, because the owner asked for it. How it works is the agent's choice, and nothing here is decided.** The races came the same evening, from the agent that works on race speed, and the late rounds that night, from the agent that guards the new maps. It ran in the cloud only. The end of this page says what was tried and what wasn't.
 
 The speed that's being won on `perf-all` is easy to lose again: one more part per tower, one more paint per model, one more thing that ticks. This check notices that before the change is merged. It has three parts.
 
 | Part | Where it runs | How long | What it says |
 |---|---|---|---|
-| `speed_check.py count` | Anywhere Unreal is, also without a graphics card | About 2 minutes for the 91 scenes of the tower game, half a minute more for the races, 20 seconds for one tower | Counts what every scene asks of the processor and compares that with limits |
+| `speed_check.py count` | Anywhere Unreal is, also without a graphics card | About 2 minutes for the 91 scenes of the tower game, half a minute more for the races, 7 minutes more for the eight late rounds, 20 seconds for one tower | Counts what every scene asks of the processor and compares that with limits |
 | `speed_check.py time` | On the PC | About 6 minutes | Real frame times in the three fixed scenes, compared with the last saved run on that computer |
 | `speed_check.py lint` | On GitHub for every pull request, at no cost, without Unreal | About 15 seconds | A limit that was raised says why, and what the change adds to the code |
 
@@ -47,6 +47,7 @@ They are scenes of the [fixed speed test](speed-test.md), with the same seed, pl
 - **One per tower and path:** `tower_Freezer_a`, `tower_Freezer_b` and so on, 30 scenes. One finished tower beside Coast's first road, with 140 surfers walking past.
 - **One per merged tower:** `merged_CarWash` and so on, 14 scenes.
 - **One per weapon:** `weapon_SharkPack` and so on, 41 scenes. The weapon at its last level with its mini evolution, or the merged weapon, in a crowd of 200. It's made to fire at two fixed moments, so slow weapons show up too.
+- **One late round per map:** `late_coast`, `late_redwater`, `late_dam`, `late_ship`, `late_corn`, `late_airport`, `late_ski` and `late_moon`. The hardest moment of a round, with the car driving through it. [The late rounds](#the-late-rounds) says what's in it.
 - **One per race:** `race_saltrush`, `race_pipedream`, `race_downthedrain`, `race_abandonship`, `race_shortcut`, `race_finalboardingcall` and `race_blackrun`. Eight racers, 150 seconds of driving. [The races](#the-races) says how they are counted.
 
 For a tower or weapon the numbers are **what that thing adds**. The same scene runs once without it (`tower_none`, `weapon_none`), and the check takes the difference, kind of actor by kind of actor. The crowd is left out of the difference, because it's the same crowd that only stands somewhere else.
@@ -128,23 +129,74 @@ What the first count found, on `perf-all` as it was on 24 December at 20:00, on 
 - **Nine merged-tower scenes wait for 36 files,** all in `Art/Merged`, more than three seconds after the merge. No other scene waits for any. They have no limit for it until the limits are next set.
 - The other five races have no limits yet, because their levels aren't in the cloud's content. `count --only races --tighten` on the PC gives them one.
 
+## The late rounds
+
+A map scene looks at one early wave. The moment that decides whether a round stays above 144 pictures a second comes at its end, so every map has a scene for that, and every new map gets one by itself, because the list comes from `data/maps.csv`.
+
+What's in `late_<map>`:
+
+- **The map's last wave on Hard** with its own kinds of surfers, at the health and damage of that wave. On the dam and at Redwater it's wave 28 of 30, where the speed test starts all its rounds on these two maps.
+- **600 surfers alive, about 200 of them within 30 m of the car.** Whoever dies is replaced: near the car while fewer than 200 are there, on the map's roads otherwise. When the car's crowd needs room, the oldest surfers far away leave. Over a count 140 to 210 stood around the car on average.
+- **35 finished towers** of every kind the game has, on the map's own squares nearest the fight first and on free ground around it after that.
+- **Six merged weapons** at once, with five upgrades at level 3: Tsunami, Pinball, Storm Grid, Ghost Army, Meteor Shower and Sharknado.
+- **The map's last boss,** who comes back when he dies.
+- **The map's big event,** started again whenever it ends: the Ice Cube on the ship with its 12 degrees of lean, the Harvest in the corn, Flight 9 at the airport, the Snowman's head in the ski valley, WHY on the moon, the storm tide on the coast and the drop at Redwater. The dam has none.
+- **The car drives a loop** around three quarters of the way down the first road, 18 m back and forth, and **the picture is the driving camera,** not a fixed one. So the towers come into view and leave it again, as they do when you play.
+
+Like a race it's **counted for longer, 30 seconds (`--late`), and limited by its heavy places:** the value that only one sample in twenty goes over. The eight late rounds play in a game start of their own and take 7 minutes together.
+
+**A late round doesn't go the same way twice,** less so than a race, because 600 surfers, 35 towers and six weapons fight for half a minute. Five counts of the same code differed like this:
+
+| What | Differed by | Room in the limit | So the check notices |
+|---|---|---|---|
+| Parts drawn, parts in use, groups, actors | 0 to 2% | 3%, none for actors | One more part per tower, or per kind of surfer |
+| Bodies, lights, actors that tick, files waited for | Nothing | None | Any new one, at once |
+| Parts that tick | One came and went on three maps | 2 parts | Three more |
+| Parts that may move | 1 to 7% | 5% | A tenth more |
+| Draw orders, also for shadows | 3 to 18% | 8% | About a fifth more, in the heaviest places |
+| Instances, pictures in view | 3 to 22% | 20% and 8% | A third more |
+| Instances sent per picture | 8 to 49% | 30% | Half as many again |
+| Triangles | 13 to 140% | 40% | Only what doubles them |
+
+The limits are the highest of five counts plus that room, which is wider than a tower scene's where a late round differs more (`LATE_ROOM` in the tool). Each of the five counts stays within limits made from the other four. **So a late round guards parts, groups, ticking things, bodies, lights and waits well, draw orders roughly, and triangles hardly.** A change of a few draw orders shows in the tower and weapon scenes, which hold still.
+
+What the first count found, on `next` (c1f4ba8f) with the maps' finished looks, on Linux without pictures. The highest of five counts, in the heavy places:
+
+| Late round | Draw orders | For shadows | Parts drawn | That may move | Bodies | Groups | Instances | Things that tick | Triangles | Pictures in view |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `late_coast` | 1,415 | 1,250 | 1,664 | 1,107 | 4 | 1,485 | 9,359 | 24 | 3,419,000 | 1,101 MB |
+| `late_redwater` | 1,192 | 1,152 | 1,688 | 1,173 | 46 | 1,503 | 6,186 | 19 | 7,475,000 | 1,099 MB |
+| `late_dam` | 1,382 | 1,294 | 1,947 | 1,333 | 143 | 1,635 | 14,483 | 20 | 9,829,000 | 1,058 MB |
+| `late_ship` | 1,368 | 1,251 | 1,638 | 1,308 | 45 | 1,429 | 6,900 | 22 | 7,816,000 | 1,077 MB |
+| `late_corn` | 1,348 | 1,083 | 2,082 | 1,556 | 40 | 1,927 | 32,218 | 19 | 7,684,000 | 1,054 MB |
+| `late_airport` | 1,280 | 1,158 | 1,594 | 1,064 | 0 | 1,460 | 8,041 | 19 | 4,945,000 | 1,037 MB |
+| `late_ski` | 1,207 | 1,106 | 1,588 | 1,156 | 0 | 1,469 | 7,379 | 19 | 6,144,000 | 1,025 MB |
+| `late_moon` | 1,084 | 1,014 | 1,534 | 984 | 0 | 1,423 | 5,374 | 17 | 4,965,000 | 958 MB |
+
+No late round stopped and waited for a file. [map-speed.md](map-speed.md) says which map is heaviest and why.
+
+**The same night gave first limits to everything else that had none,** from five counts on `next` (three for the weapons): the plain scenes of the five new maps, the five races whose levels weren't in the cloud's content before, and five weapons that came with `after` (Popcorn Cannon, Squirt Gun, Flip-Flop Launcher, Drive-In and Fire Brigade). 116 scenes have limits now.
+
+**The check found something on `next` on its first run there:** `merged_crowd` sends 916 to 930 instances per picture in four counts, and its limit is 838. It was 748 when the limits were made on `perf-all`. Nothing in this work touches that scene, so it came with the branches that were joined. The limit wasn't raised: whoever knows why decides whether it's worth it.
+
 ## Running it
 
 In the cloud, with Unreal [set up](cloud-guide.md):
 
 ```
-python3 Game/Tools/speed_check.py count                                  everything, about 2 minutes
-python3 Game/Tools/speed_check.py count --only towers,merged_towers      only these parts: scenes, maps, towers, merged_towers, weapons, races
+python3 Game/Tools/speed_check.py count                                  everything, about 10 minutes, of which the late rounds take 7
+python3 Game/Tools/speed_check.py count --only towers,merged_towers      only these parts: scenes, maps, towers, merged_towers, weapons, late, races
 python3 Game/Tools/speed_check.py count --only races                     the seven races, 150 seconds of driving each (--lap)
+python3 Game/Tools/speed_check.py count --only late                      the late round of every map, 30 seconds each (--late), about 7 minutes
 python3 Game/Tools/speed_check.py count --scenes tower_Freezer_a         only these scenes, about 20 seconds
 python3 Game/Tools/speed_check.py count --table                          also prints a table for the pull request
 ```
 
-On the PC it's the same command with `python`. It finds Unreal in the usual folders, or takes `--engine` or `UE_ROOT`. It starts the editor's game without a window and without pictures, so it doesn't need the graphics card. It still needs the processor for two minutes, so run it while the owner isn't playing.
+On the PC it's the same command with `python`. It finds Unreal in the usual folders, or takes `--engine` or `UE_ROOT`. It starts the editor's game without a window and without pictures, so it doesn't need the graphics card. It still needs the processor for ten minutes, or two with `--only scenes,maps,towers,merged_towers,weapons`, so run it while the owner isn't playing.
 
 Exit code 0 means fine, 1 means over a limit, 2 means it couldn't run.
 
-The game's part is `-SpeedCount` next to `-SpeedTest=...`. It writes `Saved/SpeedTests/<tag>-counts.json`. `-SpeedTest=towers`, `merged_towers` and `weapons` are the new groups of scenes.
+The game's part is `-SpeedCount` next to `-SpeedTest=...`. It writes `Saved/SpeedTests/<tag>-counts.json`. `-SpeedTest=towers`, `merged_towers`, `weapons` and `late` are the new groups of scenes.
 
 ## Real frame times on the PC
 
@@ -177,6 +229,7 @@ On the page **Speed test**:
 - **Show draw orders, parts and ticks of this moment:** counts the world twice a second while you play and shows the line on screen.
 - **Speed tests also count:** every speed test started from the menu also writes its counts.
 - **Run every tower by itself, both paths**, **Run every merged tower by itself**, **Run every weapon by itself, evolved:** the new groups of scenes.
+- **Run the late round of this map** and **Run the late round of every map, one after the other:** [the late rounds](#the-late-rounds), with pictures, so you can see and feel the moment the check counts.
 - **Show last count on screen.**
 
 ## How it's hooked in
@@ -225,9 +278,10 @@ Tried, all in the cloud on Linux without a graphics card:
 Not tried:
 
 - **Nothing ran on Windows.** The new code avoids names that hide other names, which is what stops Visual Studio, but only the PC's compiler can say.
-- **The five races whose levels aren't in the cloud's content,** and the races' limits with the PC's content.
+- **The races' limits with the PC's content.**
 - **`time` with a real graphics card,** and whether 5% and 10% are the right lines for the PC.
 - **`count` on the PC.** It uses the same rules without pictures, so the same content should count the same, but nobody compared. The PC's content is newer than the cloud's, so some scenes will be over or well under at the first run. `count --accept "counted with the PC's content" --tighten` sets every limit to what the PC counts, once.
-- **The five new maps,** which weren't in the cloud's content. They have no limits yet.
+- **The late rounds with pictures.** They were counted and timed without a graphics card. On the PC they run like any speed scene: `-SpeedTest=late_ship`, or from the F1 page.
+- **The new limits with the PC's content.** The cloud's has the old car and water tank, without PR 242's pieces with one paint, so a late round's limit is about 80 draw orders looser than the PC needs. `count --tighten` on the PC lowers them once.
 - **The F1 lines on a screen.** They build, and they call the same counting the runs used.
 - **Counting with pictures on.** The rules don't ask the graphics card, but it never ran that way.

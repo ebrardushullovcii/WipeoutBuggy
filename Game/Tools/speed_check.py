@@ -5,8 +5,9 @@
   python Game/Tools/speed_check.py time       measures real frame times in the three fixed scenes. Only means something on the PC
   python Game/Tools/speed_check.py lint       what can be checked without Unreal: a limit that was raised says why, and what a change adds to the code
 
-count   --only scenes,maps,towers,merged_towers,weapons,races   only these parts      --scenes tower_Freezer_a+race_saltrush   only these scenes
+count   --only scenes,maps,late,towers,merged_towers,weapons,races   only these parts      --scenes tower_Freezer_a+race_saltrush   only these scenes
         --lap 150                 how many seconds of every race are counted. The races run in a game start of their own
+        --late 30                 how many seconds of every late round are counted. They run in a game start of their own, too
         --from a-counts.json b-counts.json   compares finished runs instead of starting one. Of several it takes the highest of every count
         --once                    doesn't count a second time when something is over a limit
         --against a-counts.json   compares with a run of the code before the change instead of with the limits. For a computer whose content is older or newer
@@ -59,7 +60,14 @@ ON_COAST = {'merged_crowd', 'map_coast'}
 # Every race and its level. A race is counted over --lap seconds of driving, and its limits are for its heavy places: what only one moment in twenty needs more than.
 RACES = {'race_saltrush': 'SaltRush', 'race_pipedream': 'PipeDream', 'race_downthedrain': 'DownTheDrain', 'race_abandonship': 'AbandonShip', 'race_shortcut': 'ShortCut',
          'race_finalboardingcall': 'FinalBoardingCall', 'race_blackrun': 'BlackRun'}
-PARTS = ['scenes', 'maps', 'towers', 'merged_towers', 'weapons', 'races']
+# The hard moment late in a round, once per map (SpeedLate.h): the last wave with 600 surfers, 200 of them around the car, 35 towers, six merged weapons, the last boss and the map's big event.
+# The car drives through it and the picture is the driving camera, so like a race it's counted for longer and limited by its heavy places.
+LATE = {'late_coast': 'Coast', 'late_redwater': 'Redwater', 'late_dam': 'Dam', 'late_ship': 'Ship', 'late_corn': 'Corn', 'late_airport': 'Airport', 'late_ski': 'Ski', 'late_moon': 'Moon'}
+HEAVY = {**RACES, **LATE}
+# A late round is 600 surfers, 35 towers and six weapons fighting for half a minute, and no two go the same way. Five counts of the same code differed by up to 18% in draw orders,
+# 22% in instances, 49% in instances sent and 140% in triangles, and by 2% at most in parts and groups. So these get more room there, and a late round guards the others.
+LATE_ROOM = {'draw_orders': [8, 8], 'shadow_orders': [8, 4], 'movable_parts': [5, 4], 'instances': [20, 150], 'triangles': [40, 40000], 'instances_sent': [30, 60], 'ticking_parts': [0, 2], 'picture_mb': [8, 12]}
+PARTS = ['scenes', 'maps', 'late', 'towers', 'merged_towers', 'weapons', 'races']
 GOAL_MS = 6.94  # 144 pictures a second
 
 
@@ -114,7 +122,7 @@ def plan_for(only, scenes):
     for p in parts:
         if p not in PARTS: fail(f'--only knows {", ".join(PARTS)}, not {p}')
     coast = (['merged_crowd'] if 'scenes' in parts else []) + (['map_coast'] if 'maps' in parts else []) + [p for p in ('towers', 'merged_towers', 'weapons') if p in parts]
-    return coast + (['crowd_700', 'redwater_wave'] if 'scenes' in parts else []) + (MAPS[1:] if 'maps' in parts else []) + (list(RACES) if 'races' in parts else [])
+    return coast + (['crowd_700', 'redwater_wave'] if 'scenes' in parts else []) + (MAPS[1:] if 'maps' in parts else []) + (list(LATE) if 'late' in parts else []) + (list(RACES) if 'races' in parts else [])
 
 
 def own(scene, base):
@@ -149,8 +157,8 @@ def measured(run):
         else:
             who = {o: {w: round(v) for w, v in row.items() if v >= 0.5} for o, row in s['by_owner'].items()}
             who = dict(sorted(((o, r) for o, r in who.items() if r), key=lambda kv: -(kv[1].get('draw_orders', 0) * 4 + kv[1].get('drawn_parts', 0) + kv[1].get('parts', 0) / 8))[:12])
-            # A race changes from corner to corner, and its slowest moments are what counts. So its numbers are those of its heavy places.
-            row = {**s['counts'], **s.get('high', {})} if name in RACES else s['counts']
+            # A race changes from corner to corner and a late round from moment to moment, and the slowest moments are what counts. So their numbers are those of their heavy places.
+            row = {**s['counts'], **s.get('high', {})} if name in HEAVY else s['counts']
             out[name] = {'counts': {w: round(row[w], 1 if w == 'groups_rebuilt' else None) for w in WHAT + WHOLE if w in row}, 'by_owner': who, 'note': '', 'waited_for': s.get('waited_for', [])}
     return out
 
@@ -173,8 +181,8 @@ def lowest(first, second):
     return first
 
 
-def roomy(value, what, room):
-    percent, least = room.get(what, ROOM[what])
+def roomy(value, what, room, scene=''):
+    percent, least = LATE_ROOM[what] if scene in LATE and what in LATE_ROOM else room.get(what, ROOM[what])
     return math.ceil(max(value * (1 + percent / 100), value + least) - 1e-9)
 
 
@@ -231,18 +239,20 @@ def commit():
 
 
 def start(plan, tag, args):
-    """Plays the scenes without pictures and gives back what the game counted. The races play in a start of their own, because they are counted for much longer."""
-    races, rest = [s for s in plan if s in RACES], [s for s in plan if s not in RACES]
-    there = [s for s in races if (GAME / 'Content' / 'Maps' / f'{RACES[s]}.umap').is_file()]
-    run, took = {'scenes': {}, 'skipped': {s: 'map not built yet' for s in races if s not in there}}, 0.0
-    for scenes, level, seconds, name in ((rest, 'Coast', args.seconds, tag), (there, RACES[there[0]] if there else '', args.lap, tag + '-races')):
+    """Plays the scenes without pictures and gives back what the game counted. The races and the late rounds each play in a start of their own, because they are counted for much longer."""
+    built = lambda s: (GAME / 'Content' / 'Maps' / f'{HEAVY[s]}.umap').is_file()
+    late, races, rest = [s for s in plan if s in LATE], [s for s in plan if s in RACES], [s for s in plan if s not in HEAVY]
+    late_there, there = [s for s in late if built(s)], [s for s in races if built(s)]
+    run, took = {'scenes': {}, 'skipped': {s: 'map not built yet' for s in late + races if not built(s)}}, 0.0
+    for scenes, level, seconds, name in ((rest, 'Coast', args.seconds, tag), (late_there, LATE[late_there[0]] if late_there else '', args.late, tag + '-late'),
+                                         (there, RACES[there[0]] if there else '', args.lap, tag + '-races')):
         if not scenes: continue
         one, more = start_one(scenes, level, seconds, name, args)
         run = {**one, 'scenes': {**run['scenes'], **one['scenes']}, 'skipped': {**run['skipped'], **one['skipped']}}
         took += more
-    if not run['scenes'] and not rest: fail(f'None of these races is in this computer\'s content: {", ".join(races)}')
+    if not run['scenes'] and not rest: fail(f'None of these is in this computer\'s content: {", ".join(late + races)}')
     # One file per tag with everything in it, for --from and --against
-    if there:
+    if there or late_there:
         with open(REPORTS / f'{tag}-counts.json', 'w', encoding='utf-8', newline='\n') as f: json.dump(run, f, separators=(',', ':'))
     return run, took
 
@@ -269,13 +279,13 @@ def count(args):
     if args.against:
         if args.accept or args.tighten: fail('--against only compares two runs. It can\'t change the limits.')
         was = highest([measured(read(f)) for f in args.against])
-        limits = {'room': ROOM, 'raised': [], 'scenes': {name: {w: roomy(v, w, ROOM) for w, v in m['counts'].items()} for name, m in was.items() if 'counts' in m and not m['note']}}
+        limits = {'room': ROOM, 'raised': [], 'scenes': {name: {w: roomy(v, w, ROOM, name) for w, v in m['counts'].items()} for name, m in was.items() if 'counts' in m and not m['note']}}
         print(f'Comparing with {", ".join(args.against)} instead of the limits.')
     if args.source:
         runs = [read(f) for f in args.source]
         return compare(runs[0], highest([measured(r) for r in runs]), None, limits, args)
     plan = plan_for(args.only, args.scenes)
-    print(f'Counting {"+".join(plan)} without pictures. A tower or weapon scene takes about a second, a new map up to a minute, a race about half a minute.', flush=True)
+    print(f'Counting {"+".join(plan)} without pictures. A tower or weapon scene takes about a second, a new map up to a minute, a race about half a minute, a late round about a minute.', flush=True)
     run, took = start(plan, args.tag, args)
     now = measured(run)
     over = over_limit(now, limits)
@@ -300,7 +310,7 @@ def compare(run, now, took, limits, args):
             new.append(name)
             continue
         if name not in bad_ones: fine += 1
-        slack = [w for w in WHAT[:4] if w in limit and w in m['counts'] and roomy(roomy(roomy(m['counts'][w], w, room), w, room), w, room) < limit[w]]
+        slack = [w for w in WHAT[:4] if w in limit and w in m['counts'] and roomy(roomy(roomy(m['counts'][w], w, room, name), w, room, name), w, room, name) < limit[w]]
         # Far fewer draw orders than last time is rarely a win. More often this computer's content is older and the thing's models aren't there.
         if limit.get('draw_orders', 0) >= 20 and m['counts'].get('draw_orders', 0) * 3 < limit['draw_orders']: thin.append(name)
         if slack and name not in bad_ones: loose.append(name + ' (' + ', '.join(f'{SAY[w]} {number(m["counts"][w])} of {number(limit[w])}' for w in slack[:2]) + ')')
@@ -308,7 +318,7 @@ def compare(run, now, took, limits, args):
 
     where = f'{run.get("platform", "?")}, {"with" if run.get("pictures") else "without"} pictures{"" if run.get("fixed_step") else ", NOT at a fixed step, so the numbers may not repeat"}'
     print(f'\nSpeed check: {len(now)} scene{"" if len(now) == 1 else "s"} counted{f" in {took:.0f} s" if took else ""} ({where}).')
-    for name in FIXED + list(RACES):
+    for name in FIXED + list(LATE) + list(RACES):
         if name in now and 'counts' in now[name]:
             c = now[name]['counts']
             print(f'  {name}: {number(c["draw_orders"])} draw orders, {number(c["drawn_parts"])} parts drawn, {number(c["groups"])} groups with {number(c["instances"])} instances, '
@@ -332,7 +342,7 @@ def compare(run, now, took, limits, args):
         if len(args.accept.strip()) < 12: fail('--accept needs a real sentence: what was added, and why it is worth it.', 1)
         for name, bad in over:
             for w, v, l in bad:
-                limits['scenes'][name][w] = roomy(v, w, room)
+                limits['scenes'][name][w] = roomy(v, w, room, name)
                 limits['raised'].append({'day': datetime.date.today().isoformat(), 'scene': name, 'what': w, 'from': l, 'to': limits['scenes'][name][w], 'why': args.accept.strip()})
         print(f'Raised {sum(len(b) for _, b in over)} limit(s) in {len(over)} scene(s), with the reason. Commit {LIMITS.name} and {COUNTS.name} with the change.')
         changed, over = True, []
@@ -341,7 +351,7 @@ def compare(run, now, took, limits, args):
         for name, m in now.items():
             if 'counts' not in m or m['note']: continue
             old = limits['scenes'].get(name, {})
-            fresh = {w: min(roomy(m['counts'][w], w, room), old.get(w, math.inf)) for w in WHAT + WHOLE if w in m['counts']}
+            fresh = {w: min(roomy(m['counts'][w], w, room, name), old.get(w, math.inf)) for w in WHAT + WHOLE if w in m['counts']}
             lower += fresh != old
             limits['scenes'][name] = fresh
         print(f'{lower} scenes have new or lower limits.')
@@ -514,7 +524,7 @@ def main():
     c = sub.add_parser('count')
     c.add_argument('--only', default=''); c.add_argument('--scenes', default=''); c.add_argument('--from', dest='source', nargs='+'); c.add_argument('--once', action='store_true'); c.add_argument('--against', nargs='+'); c.add_argument('--accept', default='')
     c.add_argument('--tighten', action='store_true'); c.add_argument('--table', action='store_true'); c.add_argument('--engine'); c.add_argument('--tag', default='count')
-    c.add_argument('--seconds', type=int, default=5); c.add_argument('--lap', type=int, default=150); c.add_argument('--most', type=int, default=3000)
+    c.add_argument('--seconds', type=int, default=5); c.add_argument('--lap', type=int, default=150); c.add_argument('--late', type=int, default=30); c.add_argument('--most', type=int, default=3000)
     t = sub.add_parser('time')
     t.add_argument('--turns', type=int, default=3); t.add_argument('--seconds', type=int, default=20); t.add_argument('--scenes', default=''); t.add_argument('--offscreen', action='store_true')
     t.add_argument('--exe'); t.add_argument('--engine'); t.add_argument('--save', action='store_true'); t.add_argument('--most', type=int, default=900)
