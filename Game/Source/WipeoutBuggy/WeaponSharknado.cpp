@@ -18,7 +18,7 @@ class FSharknadoAct : public FStormAct
 
 	virtual const FLook& Style() const override
 	{
-		static const FLook L = { "Sharknado", "Sharknado_Appear", "Sharknado_Loop", "Sharknado_Vanish", "sharknado_start", "sharknado_loop", "sharknado_end", 500.f, FLinearColor(0.75f, 0.92f, 1.f), 6 };
+		static const FLook L = { "Sharknado", "Sharknado_Appear", "Sharknado_Loop", "Sharknado_Vanish", "sharknado_start", "sharknado_loop", "sharknado_end", 500.f, FLinearColor(0.75f, 0.92f, 1.f), 6, FLinearColor(0.06f, 0.5f, 0.95f) };
 		return L;
 	}
 
