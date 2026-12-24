@@ -30,6 +30,8 @@ By hand: `wb.TowerSkins 0` and `1`, or F1 > Speed test > "Each finished tower is
 
 The shadows have a switch of their own: `-SpeedTest=merged_14+towers_35 -SpeedCompare=SkinShadows`, or F1 > What costs speed.
 
+Two more ways to save on shadows are off, because they could be visible: `wb.TowerShadowRate 30` (or 60) draws the shadows of moving towers that many times a second instead of in every picture, merged towers included. `wb.MergedLightShadows 1` lets a merged tower up close throw the shadow of its lighter version. To measure them: `-SpeedTest=merged_14 -SpeedCompare=TowerShadowRate+MergedLightShadows`
+
 Measured in the cloud, where the graphics card only pretends, switched live within one run:
 
 | Scene | Game thread, old to new | Drawing thread, old to new |
@@ -48,7 +50,8 @@ In an uncooked editor build, let the scene settle first: in the first half minut
 - Two looks per tower are joined, 6/2 and 2/6. A tower on its way there uses the one that covers most of its parts, and what isn't in it is drawn the old way. Below 60 % it stays with single parts.
 - Towers that had no lighter version for far away get them: 60 % of the triangles from 25 m, 30 % from 65 m, 12 % from 120 m. All towers get the last one. Doors, signs and table tops stay whole, and flat labels come out by a few centimetres, so nothing sinks into what's behind it.
 - A tower keeps its single parts until the graphics card has the new materials ready.
-- `hooks.patch` connects it to `TowerArt`, `TowerActor`, `SpeedSwitches`, `SpeedTestPage`, `RoundPreload`, `WipeoutBuggy.Build.cs` and `docs/how-to-run.md`.
+- `TowerShadows.h` holds how the shadows of towers are drawn.
+- `hooks.patch` is made for `perf-all` at 68e4df72. It connects all this to `MergedArt`, `TowerArt`, `TowerActor`, `SpeedSwitches`, `SpeedTestPage`, `RoundPreload`, `WipeoutBuggy.Build.cs` and `docs/how-to-run.md`.
 
 ## Known limits
 

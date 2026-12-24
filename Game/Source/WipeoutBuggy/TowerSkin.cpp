@@ -280,9 +280,21 @@ void FTowerSkin::EndFrame()
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_TowerSkin_EndFrame);
 	int32 Num = 0;
-	for (FRow& Row : Rows)
+	for (int32 Index = 0; Index < Rows.Num(); ++Index)
 	{
+		FRow& Row = Rows[Index];
 		if (!Row.Look) continue;
+		if (ShadowStep >= 0 && (Row.bSend || Row.bStale))
+		{
+			Row.bStale = MovedSince(Row);
+			if (Row.bStale && Row.Clock.Due(Index))
+			{
+				// The engine doesn't see what the material moves. Saying that the tower moved, even to where it already is, redraws its shadow.
+				Row.bStale = false;
+				Row.Shade = Row.Now;
+				if (Meshes.IsValidIndex(Row.Comp)) if (UInstancedStaticMeshComponent* Comp = Meshes[Row.Comp].Mesh.Get()) if (Comp->IsValidId(Row.Id)) Comp->UpdateInstanceTransformById(Row.Id, FTransform(Row.Anchor), false, true);
+			}
+		}
 		// It moved in the last frame and stands still in this one.
 		if (Row.bSettle && Row.Touched != GFrameCounter) { Row.Before = Row.Now; Row.bSettle = false; Row.bSend = true; }
 		Num += Row.bSend;
@@ -305,12 +317,6 @@ void FTowerSkin::EndFrame()
 				if (FVector::DistSquared(P.At, Row.Anchor) > FMath::Square(4000.0)) { Row.Anchor = P.At; Place(Row, Index); }
 				break;
 			}
-		if (ShadowStep >= 0 && MovedSince(Row))
-		{
-			// The engine doesn't see what the material moves. Saying that the tower moved, even to where it already is, redraws its shadow.
-			Row.Shade = Row.Now;
-			if (Meshes.IsValidIndex(Row.Comp)) if (UInstancedStaticMeshComponent* Comp = Meshes[Row.Comp].Mesh.Get()) if (Comp->IsValidId(Row.Id)) Comp->UpdateInstanceTransformById(Row.Id, FTransform(Row.Anchor), false, true);
-		}
 		for (int32 Side = 0; Side < 2; ++Side)
 		{
 			const TArray<FPlace>& Places = Side ? Row.Before : Row.Now;

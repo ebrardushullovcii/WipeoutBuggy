@@ -1,3 +1,133 @@
+diff --git a/Game/Source/WipeoutBuggy/MergedArt.cpp b/Game/Source/WipeoutBuggy/MergedArt.cpp
+index cf51d593..09673309 100644
+--- a/Game/Source/WipeoutBuggy/MergedArt.cpp
++++ b/Game/Source/WipeoutBuggy/MergedArt.cpp
+@@ -154,7 +154,7 @@ bool FMergedArt::Spot(FName Model, FName Name, FName Clip, float Time, FTransfor
+ 	return true;
+ }
+ 
+-void FMergedArt::FPool::End()
++void FMergedArt::FPool::End(int32 Index)
+ {
+ 	UInstancedStaticMeshComponent* Comp = Mesh.Get();
+ 	if (!Comp) return;
+@@ -171,6 +171,14 @@ void FMergedArt::FPool::End()
+ 	}
+ 	if (!Comp->IsRegistered() && Comp->GetOwner() && !Comp->GetOwner()->IsActorBeingDestroyed()) Comp->RegisterComponent();
+ 	if (!Comp->IsVisible()) Comp->SetVisibility(true);
++	const bool bCast = bShadow && !(bFinest && FTowerShadows::bLightMerged);
++	if (bool(Comp->CastShadow) != bCast) Comp->SetCastShadow(bCast);
++	if (const bool bWant = FTowerShadows::Rate > 0.f; bTimed != bWant)
++	{
++		bTimed = bWant;
++		Comp->ShadowCacheInvalidationBehavior = bTimed ? EShadowCacheInvalidationBehavior::Rigid : EShadowCacheInvalidationBehavior::Auto;
++		Comp->MarkRenderStateDirty();
++	}
+ 
+ 	const int32 Have = Comp->GetInstanceCount();
+ 	const bool bCountChanged = (Used != Shown || Used != Have);
+@@ -189,6 +197,12 @@ void FMergedArt::FPool::End()
+ 			if (FMath::Abs(Data[Idx] - LastData[Idx]) > 0.0005f) { bDataChanged = true; break; }
+ 		}
+ 	}
++	if (bTimed && bCast)
++	{
++		// The material moves the points, which the engine doesn't see. Saying that the tower moved, even to where it already is, redraws its shadow.
++		bStale |= bTransformChanged || bDataChanged;
++		if (bStale && Clock.Due(Index)) { bStale = false; bTransformChanged = true; }
++	}
+ 	if (!bTransformChanged && !bDataChanged && !bHadMotion) return;
+ 
+ 	if (bMoving && !bHasPrev)
+@@ -250,6 +264,7 @@ UInstancedStaticMeshComponent* FMergedArt::EnsurePool(FShown& InShown, FPool& In
+ 	Comp->SetCanEverAffectNavigation(false);
+ 	Comp->SetCastShadow(InPool.bShadow);
+ 	Comp->SetCastFarShadow(false);
++	if (InPool.bShadeOnly) { Comp->SetRenderInMainPass(false); Comp->SetRenderInDepthPass(false); }
+ 	Comp->bCastContactShadow = false;
+ 	Comp->bAffectDistanceFieldLighting = false;
+ 	Comp->bAffectDynamicIndirectLighting = false;
+@@ -295,6 +310,10 @@ void FMergedArt::Need(FName Model)
+ 		FPool& Pool = S.Pools.AddDefaulted_GetRef();
+ 		Pool.MeshPath = Part.Mesh;
+ 		Pool.bShadow = M->bShadow;
++		Pool.bFinest = Part.Lod == 0 && M->Lods > 1;
++		FPool& Shade = S.Shades.AddDefaulted_GetRef();
++		Shade.MeshPath = Part.Mesh;
++		Shade.bShadeOnly = true;
+ 	}
+ 	for (FPool& Pool : S.Pools) EnsurePool(S, Pool);
+ }
+@@ -303,13 +322,14 @@ void FMergedArt::Begin(const FVector* InEye)
+ {
+ 	if (InEye) Eye = *InEye;
+ 	else if (const APlayerCameraManager* Cam = Owner ? UGameplayStatics::GetPlayerCameraManager(Owner, 0) : nullptr) Eye = Cam->GetCameraLocation();
+-	for (TPair<FName, FShown>& S : Shown) for (FPool& P : S.Value.Pools) P.Begin();
++	for (TPair<FName, FShown>& S : Shown) { for (FPool& P : S.Value.Pools) P.Begin(); for (FPool& P : S.Value.Shades) P.Begin(); }
+ }
+ 
+ void FMergedArt::End()
+ {
+ 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_MergedArt_End);
+-	for (TPair<FName, FShown>& S : Shown) for (FPool& P : S.Value.Pools) P.End();
++	int32 Index = 0;
++	for (TPair<FName, FShown>& S : Shown) { ++Index; for (FPool& P : S.Value.Pools) P.End(Index); for (FPool& P : S.Value.Shades) P.End(Index); }
+ }
+ 
+ void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play, FMergedMemo* Memo, float Aim, float Flash, float Fade)
+@@ -334,11 +354,12 @@ void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play,
+ 	for (int32 i = 0; i < M->Parts.Num(); ++i)
+ 	{
+ 		const FModel::FPart& Part = M->Parts[i];
+-		if (Part.Lod != Lod) continue;
+-		FPool& Pool = S.Pools[i];
++		const bool bShade = FTowerShadows::bLightMerged && M->bShadow && Lod == 0 && Part.Lod == 1;
++		if (Part.Lod != Lod && !bShade) continue;
++		FPool& Pool = bShade ? S.Shades[i] : S.Pools[i];
+ 		if (!EnsurePool(S, Pool)) continue;
+ 		Pool.Now.Add(Part.bAim ? (Turned * At) : At);
+-		Pool.Before.Add(Part.bAim ? (Turned * Was) : Was);
++		Pool.Before.Add(bShade ? Pool.Now.Last() : Part.bAim ? (Turned * Was) : Was);
+ 		Pool.Data.Append(CustomData, 6);
+ 	}
+ 	if (Memo) { Memo->At = At; Memo->Frame = F; Memo->Seen = GFrameCounter; }
+diff --git a/Game/Source/WipeoutBuggy/MergedArt.h b/Game/Source/WipeoutBuggy/MergedArt.h
+index 295d60ce..61ba42a8 100644
+--- a/Game/Source/WipeoutBuggy/MergedArt.h
++++ b/Game/Source/WipeoutBuggy/MergedArt.h
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include "CoreMinimal.h"
++#include "TowerShadows.h"
+ 
+ class AActor;
+ class UInstancedStaticMeshComponent;
+@@ -80,16 +81,22 @@ private:
+ 		FString MeshPath;
+ 		TWeakObjectPtr<UInstancedStaticMeshComponent> Mesh;
+ 		bool bShadow = true, bTried = false, bHasPrev = false, bHadMotion = false;
++		/** Only throws a shadow, in place of a finer version that shows. */
++		bool bShadeOnly = false;
++		/** The finest of several versions, whose shadow a lighter one can throw. */
++		bool bFinest = false;
++		bool bTimed = false, bStale = false;
++		FTowerShadows::FClock Clock;
+ 		TArray<FTransform> Now, Before, LastNow;
+ 		TArray<float> Data, LastData;
+ 		int32 Shown = 0;
+ 
+ 		void Begin() { Now.Reset(); Before.Reset(); Data.Reset(); }
+-		void End();
++		void End(int32 Index);
+ 	};
+ 	struct FShown
+ 	{
+-		TArray<FPool> Pools;
++		TArray<FPool> Pools, Shades;
+ 		TMap<FString, TArray<UMaterialInstanceDynamic*>> Lamps;
+ 		TMap<FString, float> GlowValues;
+ 	};
 diff --git a/Game/Source/WipeoutBuggy/RoundPreload.cpp b/Game/Source/WipeoutBuggy/RoundPreload.cpp
 index b081f46a..49136389 100644
 --- a/Game/Source/WipeoutBuggy/RoundPreload.cpp
@@ -19,10 +149,10 @@ index b081f46a..49136389 100644
  		{
  			FString JsonText;
 diff --git a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
-index db829db8..5180a3cb 100644
+index fae116a2..7212a67a 100644
 --- a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
 +++ b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
-@@ -748,6 +748,23 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
+@@ -957,6 +957,23 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
  		{ { TEXT("Grouped (100 m cells)"), 1.f }, { TEXT("One component per part, as before"), 0.f } },
  		[SetTowerGroupsNow](float V) { SetTowerGroupsNow(V > 0.5f); });
  
@@ -46,6 +176,15 @@ index db829db8..5180a3cb 100644
  	AddOpt("TowerThrottle", TEXT("OPT: Far & off-screen tower updates throttled"),
  		{ { TEXT("Slow down and sleep"), 1.f }, { TEXT("Every frame, as before"), 0.f } },
  		[](float V) { FTowerArt::bThrottleFar = V > 0.5f; });
+@@ -1127,6 +1144,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
+ 	AddOff("TowerShadow", TEXT("Towers"), TEXT("Towers: shadows"), [](bool bOff) { bTowerShadowsOff = bOff; bDirtyScan = true; });
+ 	AddOff("TowerFx", TEXT("Towers"), TEXT("Towers: beams, bolts, waves, tornadoes"), [](bool bOff) { FSpeedLab::bNoTowerFx = bOff; });
+ 	AddOff("TowersGone", TEXT("Towers"), TEXT("Towers: meshes hidden"), [](bool bOff) { bGone[VG_Towers] = bOff; bGone[VG_MergedTowers] = bOff; bDirtyScan = true; });
++	AddVar("TowerShadowRate", TEXT("Towers"), TEXT("Shadows of moving towers, times a second"), TEXT("wb.TowerShadowRate"), { { TEXT("60"), 60.f }, { TEXT("30"), 30.f } });
++	AddVar("MergedLightShadows", TEXT("Towers"), TEXT("Merged towers: shadow of the lighter version"), TEXT("wb.MergedLightShadows"), { { TEXT("On"), 1.f } });
+ 	AddVar("MergedNear", TEXT("Towers"), TEXT("Merged towers: LOD switch distance"), TEXT("wb.MergedLodScale"),
+ 		{ { TEXT("25 and 58 m"), 0.5f }, { TEXT("18 and 40 m"), 0.35f } });
+ 	AddVar("ModelNear", TEXT("Towers"), TEXT("Towers and scenery get simpler"), TEXT("r.StaticMeshLODDistanceScale"),
 diff --git a/Game/Source/WipeoutBuggy/SpeedTestPage.cpp b/Game/Source/WipeoutBuggy/SpeedTestPage.cpp
 index 89a3247a..3b02a622 100644
 --- a/Game/Source/WipeoutBuggy/SpeedTestPage.cpp
@@ -65,10 +204,10 @@ index 89a3247a..3b02a622 100644
  			[] { return FTowerArt::bThrottleFar; },
  			[](bool b)
 diff --git a/Game/Source/WipeoutBuggy/TowerActor.cpp b/Game/Source/WipeoutBuggy/TowerActor.cpp
-index 4be8afa9..93fa8d13 100644
+index c1155688..0168ce03 100644
 --- a/Game/Source/WipeoutBuggy/TowerActor.cpp
 +++ b/Game/Source/WipeoutBuggy/TowerActor.cpp
-@@ -258,6 +258,30 @@ void ATowerActor::ReleaseArtHandles()
+@@ -263,6 +263,30 @@ void ATowerActor::ReleaseArtHandles()
  			else P.ArtHandle = FTowerArt::InvalidHandle;
  		}
  	}
@@ -98,8 +237,8 @@ index 4be8afa9..93fa8d13 100644
 +	return Art.Add(Pieces[PieceIdx].Mesh, CurrentLod, At, false);
  }
  
- void ATowerActor::SetBase()
-@@ -305,6 +329,7 @@ void ATowerActor::SetSolid(FName Name, bool bOn, float Up)
+ void ATowerActor::SyncBaseVisual()
+@@ -364,6 +388,7 @@ void ATowerActor::SetSolid(FName Name, bool bOn, float Up)
  void ATowerActor::ArtOf(FName Tower, TArray<FString>& Out)
  {
  	if (const FTowerSchema* Schema = SchemaOf(Tower)) for (const FTowerSchemaEntry& Entry : Schema->Entries) if (!Entry.bNoMesh) Out.Add(Entry.MeshPath.ToString());
@@ -107,7 +246,7 @@ index 4be8afa9..93fa8d13 100644
  }
  
  void ATowerActor::LoadPieces()
-@@ -470,6 +495,13 @@ void ATowerActor::UpdateLodFromDistance(double DistCm, double LodDistScale)
+@@ -531,6 +556,13 @@ void ATowerActor::UpdateLodFromDistance(double DistCm, double LodDistScale)
  {
  	if (!bInstanced || bVisualHidden || !Round) return;
  	const int32 NewLod = FTowerArt::PickLod(DistCm, CurrentLod, LodDistScale);
@@ -121,7 +260,7 @@ index 4be8afa9..93fa8d13 100644
  	if (NewLod == CurrentLod) return;
  	CurrentLod = NewLod;
  	FTowerArt& Art = Round->TowerVisuals();
-@@ -568,6 +600,7 @@ void ATowerActor::SyncTierVisuals()
+@@ -631,6 +663,7 @@ void ATowerActor::SyncTierVisuals()
  	if (bVisualHidden || !Round) { ReleaseArtHandles(); return; }
  
  	FTowerArt& Art = Round->TowerVisuals();
@@ -129,7 +268,7 @@ index 4be8afa9..93fa8d13 100644
  	const FTransform RootTf = VisualRootTransform();
  	LastRootTf = RootTf;
  	for (int32 Idx = 0; Idx < Pieces.Num(); ++Idx)
-@@ -582,7 +615,7 @@ void ATowerActor::SyncTierVisuals()
+@@ -645,7 +678,7 @@ void ATowerActor::SyncTierVisuals()
  		P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
  		if (P.bSeen && P.Mesh)
  		{
@@ -138,7 +277,7 @@ index 4be8afa9..93fa8d13 100644
  			else Art.Update(P.ArtHandle, P.WorldPose, false);
  		}
  		else if (P.ArtHandle != FTowerArt::InvalidHandle) Art.Remove(P.ArtHandle);
-@@ -633,7 +666,7 @@ void ATowerActor::ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<
+@@ -696,7 +729,7 @@ void ATowerActor::ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<
  		if (!Art) continue;
  		if (bShowNow && P.Mesh)
  		{
@@ -148,11 +287,11 @@ index 4be8afa9..93fa8d13 100644
  		}
  		else if (P.ArtHandle != FTowerArt::InvalidHandle) Art->Remove(P.ArtHandle);
 diff --git a/Game/Source/WipeoutBuggy/TowerActor.h b/Game/Source/WipeoutBuggy/TowerActor.h
-index c91e787d..b19398b6 100644
+index ec12225a..f7c92d02 100644
 --- a/Game/Source/WipeoutBuggy/TowerActor.h
 +++ b/Game/Source/WipeoutBuggy/TowerActor.h
-@@ -152,8 +152,10 @@ public:
- 	void SetGrouped(bool bGroup);
+@@ -154,8 +154,10 @@ public:
+ 	void SyncBaseVisual();
  	/** The models of every upgrade of one kind of tower. */
  	static void ArtOf(FName Tower, TArray<FString>& Out);
 +	/** Looks again for a joined mesh, after they were switched on or off live. */
@@ -162,7 +301,7 @@ index c91e787d..b19398b6 100644
  	void LoadPieces();
  	void CacheStats();
  	bool TimerDue(FName Key) const;
-@@ -207,4 +210,11 @@ private:
+@@ -210,4 +213,11 @@ private:
  	mutable double CachedTopZ = -1e12;
  	mutable bool bTopZValid = false;
  	void ReleaseArtHandles();
@@ -175,10 +314,10 @@ index c91e787d..b19398b6 100644
 +	int32 AddArt(class FTowerArt& Art, int32 PieceIdx, const FTransform& At);
  };
 diff --git a/Game/Source/WipeoutBuggy/TowerArt.cpp b/Game/Source/WipeoutBuggy/TowerArt.cpp
-index 843e6a0f..3dca093b 100644
+index 33609b58..b5a4e4d6 100644
 --- a/Game/Source/WipeoutBuggy/TowerArt.cpp
 +++ b/Game/Source/WipeoutBuggy/TowerArt.cpp
-@@ -15,6 +15,12 @@ namespace
+@@ -18,6 +18,24 @@ namespace
  		TEXT("Draw standing tower pieces in shared instanced groups (1 = on, 0 = individual components)."),
  		ECVF_Default);
  
@@ -188,10 +327,22 @@ index 843e6a0f..3dca093b 100644
 +		TEXT("Draw a finished tower as one mesh whose parts the graphics card moves (1 = on, 0 = part by part)."),
 +		ECVF_Default);
 +
++	FAutoConsoleVariableRef CVarTowerShadowRate(
++		TEXT("wb.TowerShadowRate"),
++		FTowerShadows::Rate,
++		TEXT("How often a second the shadow of a moving tower is drawn again (0 = in every picture)."),
++		ECVF_Default);
++
++	FAutoConsoleVariableRef CVarMergedLightShadows(
++		TEXT("wb.MergedLightShadows"),
++		FTowerShadows::bLightMerged,
++		TEXT("Merged towers up close throw the shadow of their lighter version (1 = on, 0 = their own)."),
++		ECVF_Default);
++
  	FAutoConsoleVariableRef CVarTowerThrottle(
  		TEXT("wb.TowerThrottle"),
  		FTowerArt::bThrottleFar,
-@@ -87,10 +93,12 @@ void FTowerArt::Setup(AActor* InOwner)
+@@ -114,10 +132,12 @@ void FTowerArt::Setup(AActor* InOwner)
  	PoolMap.Reset();
  	Pools.Reset();
  	Owner = InOwner;
@@ -204,7 +355,7 @@ index 843e6a0f..3dca093b 100644
  	DirtyPools.Reset();
  	Settling.Reset();
  	Slots.Reset();
-@@ -271,6 +279,7 @@ int32 FTowerArt::Add(UStaticMesh* InMesh, int32 InLod, const FTransform& InWorld
+@@ -420,6 +440,7 @@ int32 FTowerArt::Add(UStaticMesh* InMesh, int32 InLod, const FTransform& InWorld
  
  void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool bEmitVelocity)
  {
@@ -212,7 +363,7 @@ index 843e6a0f..3dca093b 100644
  	if (!Slots.IsValidIndex(InHandle)) return;
  	FSlot& Slot = Slots[InHandle];
  	if (!Slot.bAlive || !Pools.IsValidIndex(Slot.Pool)) return;
-@@ -350,6 +359,7 @@ void FTowerArt::Remove(int32& InHandle)
+@@ -507,6 +528,7 @@ void FTowerArt::Remove(int32& InHandle)
  {
  	const int32 SlotIdx = InHandle;
  	InHandle = InvalidHandle;
@@ -220,7 +371,7 @@ index 843e6a0f..3dca093b 100644
  	if (!Slots.IsValidIndex(SlotIdx)) return;
  	FSlot& Slot = Slots[SlotIdx];
  	if (!Slot.bAlive) return;
-@@ -392,6 +402,7 @@ void FTowerArt::SetLod(int32& InHandle, int32 InNewLod)
+@@ -552,6 +574,7 @@ void FTowerArt::SetLod(int32& InHandle, int32 InNewLod)
  void FTowerArt::EndFrame()
  {
  	TRACE_CPUPROFILER_EVENT_SCOPE(WB_TowerArt_EndFrame);
@@ -229,7 +380,7 @@ index 843e6a0f..3dca093b 100644
  	{
  		if (!Pools.IsValidIndex(PoolIdx)) continue;
 diff --git a/Game/Source/WipeoutBuggy/TowerArt.h b/Game/Source/WipeoutBuggy/TowerArt.h
-index fb31a52f..5826bbde 100644
+index d9512a6d..63877176 100644
 --- a/Game/Source/WipeoutBuggy/TowerArt.h
 +++ b/Game/Source/WipeoutBuggy/TowerArt.h
 @@ -2,6 +2,7 @@
@@ -240,9 +391,9 @@ index fb31a52f..5826bbde 100644
  
  class AActor;
  class UInstancedStaticMeshComponent;
-@@ -75,6 +76,9 @@ public:
- 	/** Re-applies small-piece per-instance cull distances to all existing pools after bCullSmall toggles live. */
- 	void RefreshCullDistances();
+@@ -89,6 +90,9 @@ public:
+ 	/** Syncs VSM static shadow caching across all existing pools after bStaticShadow toggles live. */
+ 	void RefreshStaticShadows();
  
 +	/** Whole towers as one mesh. Its handles go through the same calls as those of single parts. */
 +	FTowerSkin Skin;
@@ -251,26 +402,26 @@ index fb31a52f..5826bbde 100644
  	static int32 PickLod(double InDistCm, int32 InCurrentLod, double InLodDistScale = 1.0);
  
 diff --git a/Game/Source/WipeoutBuggy/WipeoutBuggy.Build.cs b/Game/Source/WipeoutBuggy/WipeoutBuggy.Build.cs
-index 638f427f..9c11a03b 100644
+index 89f13c72..0e462df9 100644
 --- a/Game/Source/WipeoutBuggy/WipeoutBuggy.Build.cs
 +++ b/Game/Source/WipeoutBuggy/WipeoutBuggy.Build.cs
-@@ -10,5 +10,6 @@ public class WipeoutBuggy : ModuleRules
+@@ -7,6 +7,7 @@ public class WipeoutBuggy : ModuleRules
+ 		PCHUsage = PCHUsageMode.NoSharedPCHs; // the shared one brings the whole editor along
+ 		PrivatePCHHeaderFile = "WipeoutBuggyPCH.h";
+ 		PrivateIncludePaths.Add(ModuleDirectory);
++		if (Target.bBuildEditor) PrivateDependencyModuleNames.Add("MeshReductionInterface"); // TowerSkinTools
  		bUseUnity = false; // small pieces: less memory each, and only what changed is compiled again
  		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "PhysicsCore", "Chaos" });
- 		PrivateDependencyModuleNames.AddRange(new[] { "ApplicationCore", "AssetRegistry", "Slate", "SlateCore", "AudioMixer", "Json", "RenderCore", "RHI" });
-+		if (Target.bBuildEditor) PrivateDependencyModuleNames.AddRange(new[] { "MeshDescription", "StaticMeshDescription", "MeshReductionInterface" }); // TowerSkinTools
- 	}
- }
+ 		PrivateDependencyModuleNames.AddRange(new[] { "ApplicationCore", "AssetRegistry", "Slate", "SlateCore", "AudioMixer", "Json", "RenderCore", "RHI", "MeshDescription", "StaticMeshDescription" });
 diff --git a/docs/how-to-run.md b/docs/how-to-run.md
-index 65d47146..4d264e7b 100644
+index 3f9ba85e..e876fdd1 100644
 --- a/docs/how-to-run.md
 +++ b/docs/how-to-run.md
-@@ -214,7 +214,7 @@ Blue lines differ from the default.
- | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
- | Merge numbers | Every number of these effects, such as how many sharks swim around the tank, or how far the dancer throws your car |
- | What costs speed | Live FPS and frame/game/draw/GPU ms delta against baseline, optimization switches (ISM fast-path, O(1) pooled bounds, 60 Hz fight beat with gliding, parallel crowd, fast calm-view/audio, weapon soft ground shadows, map trick shape shadows, tower grouping/throttling/small-piece culling, HUD batching, UI font & text-size caching, static water-tank shell split, off-screen culling for crowd/effects/props/nature, idle pool hiding, far tiny scenery & ground-cover shadows, minimap/edge-arrow caching, shadows, VRS, TSR/TAA, reflections, LOD distances, presets), plus cost-map isolation switches for surfers, towers, weapons, splashes, sparks, numbers, every HUD sign by itself, sounds, world, render passes, physics, offscreen/far/hidden work, and big groups — all live while playing |
--| Speed test | Run the five classic scenes, the 4 crowds (400–1,500 surfers), `merged_14` (45 towers + all 14 merged towers), the true endgame (650 surfers, 45 towers with merges, 6 super weapons, boss, Dustin), all 8 maps, or all 7 races; read average, worst 1%, longest frame and game/draw/GPU times on screen; stop early, change scene length, unlock the fixed camera. "Show where the time goes" lists the most expensive parts of a frame while you play, "Surfers and towers think" sets how often a second they do that (60, 120, 30 or in every picture, as before) while gliding in between, plus live toggles for tower grouping and far throttling |
-+| Speed test | Run the five classic scenes, the 4 crowds (400–1,500 surfers), `merged_14` (45 towers + all 14 merged towers), the true endgame (650 surfers, 45 towers with merges, 6 super weapons, boss, Dustin), all 8 maps, or all 7 races; read average, worst 1%, longest frame and game/draw/GPU times on screen; stop early, change scene length, unlock the fixed camera. "Show where the time goes" lists the most expensive parts of a frame while you play, "Surfers and towers think" sets how often a second they do that (60, 120, 30 or in every picture, as before) while gliding in between, plus live toggles for tower grouping and far throttling. "Each finished tower is one mesh" switches the joined towers on and off |
- | Engine & picture | Live side-by-side switches for render resolution scale, TSR history resolution (100% vs 200%), TSR update and anti-aliasing quality, 32-bit vs 64-bit scene color, water reflection mode/quality/color size, ambient occlusion detail and quality, translucency light grid and blur, volumetric fog, anisotropic materials, software variable-rate shading, HZB & GPU instance occlusion culling, off-screen culling for crowd, splashes/puffs, weapon props, birds/wildlife, idle pool hiding, far tiny scenery & ground-cover shadows, minimap/edge-arrow caching, UI font & text-size caching, static water-tank shell parts, global puff cap & max effect spawn distance, texture streaming pool size & scan cadence, and garbage collection interval / between-wave cleanup |
+@@ -221,6 +221,7 @@ Blue lines differ from the default.
+ | Engine & picture | Live side-by-side switches for render resolution scale, TSR history resolution (100% vs 200%), TSR update and anti-aliasing quality, 32-bit vs 64-bit scene color, water reflection mode/quality/color size, ambient occlusion detail and quality, translucency light grid and blur, volumetric fog, anisotropic materials, software variable-rate shading, HZB & GPU instance occlusion culling, buffered occlusion queries (1/2/3 frames), VSM sun shadow density & SMRT rays, off-screen culling for crowd, splashes/puffs, weapon props, birds/wildlife, idle pool hiding, far tiny scenery & ground-cover shadows, minimap/edge-arrow caching, UI font & text-size caching, static water-tank shell parts, fast weapon & boss draw path, cached world lookups & batched birds/leaves, global puff cap & max effect spawn distance, texture streaming pool size & scan cadence, and garbage collection interval / between-wave cleanup |
  | Loading & memory | How this level loaded: how long it took, the longest picture since, what is still on its way for this round, and how much memory the game uses. Switches between loading only what the round can show, everything there is, or each thing when it first shows. Counts what lies in memory and writes the biggest to the log. See [loading.md](loading.md) |
  | Sound | How loud the engine, music and everything else is, and the pause between two lines of a driver |
++| Towers as one mesh | On "Speed test", "Each finished tower is one mesh" switches the joined towers on and off. On "What costs speed" you choose when their shadows are drawn again: only once a part moved, 60 or 30 times a second, or in every picture. There merged towers can also throw the shadow of their lighter version. See [tower-skins](tower-skins/README.md) |
+ | Light & shadows | The kind of sun shadows: the newest, cascades, cascades whose far shadows are redrawn in turns, or cascades that keep the shadows of still things. How often far ones are redrawn, up to where moving ones stay fresh, how far shadows reach, from what size on things cast one, one simple mesh for the shadows of each kind of surfer. For the newest kind its size, softness and far crowds. Which edge smoothing, whether it runs beside other work, and Nanite on or off |
+ 
+ New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.
