@@ -102,25 +102,145 @@ S05,Ship,5,1,0.6576,0.2902,1.85,0,0,First tower breakers
 S06,Ship,6,1,0.8316,0.39,1.85,1,0,The captain asks for tickets. Nobody has one
 S07,Ship,7,2,0.9286,0.5035,1.85,0,0,A second gangway. Nobody checks tickets there either
 S08,Ship,8,2,1.037,0.65,1.85,1,0,"Two gangways, twice the noise"
-S09,Ship,9,2,1.374,0.8683,1.70,0,0,Nine kids in one captain's coat
-S10,Ship,10,2,1.82,1.16,1.70,1,0,And ten more under the coat
+S09,Ship,9,2,1.374,0.8683,1.7,0,0,Nine kids in one captain's coat
+S10,Ship,10,2,1.82,1.16,1.7,1,0,And ten more under the coat
 S11,Ship,11,2,2.383,1.288,0.89,0,0,First kite surfers
-S12,Ship,12,2,3.12,1.43,0.89,1,0,The wind is on their side
-S13,Ship,13,3,3.342,1.46,1.19,0,0,A third gangway and the first car hunters
-S14,Ship,14,3,3.58,1.49,1.19,1,0,They found your car
-S15,Ship,15,3,3.859,1.525,0.97,1,0,Passengers make room on the gangway
-S16,Ship,16,3,4.16,1.56,0.97,0,0,Halfway boss. He takes a gangway for a diving board
-S17,Ship,17,3,4.751,1.514,0.70,1,0,Something white on the horizon. It gets bigger
-S18,Ship,18,3,5.426,1.47,0.70,1,0,It is really close now
-S19,Ship,19,3,5.662,1.455,0.62,1,0,The Ice Cube. We are unsinkable
-S20,Ship,20,3,5.908,1.44,0.62,1,0,"The ice cube, from close up"
-S21,Ship,21,4,7.498,1.508,0.45,1,0,A calmer moment and the fourth gangway
-S22,Ship,22,4,9.515,1.58,0.45,1,0,No more calm moment
-S23,Ship,23,4,13.5,1.764,0.27,1,0,The buffet is open
-S24,Ship,24,4,19.15,1.97,0.27,1,0,They went back for seconds
-S25,Ship,25,4,17.03,1.781,0.14,1,0,Napkins in the sky
-S26,Ship,26,4,15.15,1.61,0.14,1,0,The napkins come down again
-S27,Ship,27,4,27.38,1.891,0.12,1,0,Everybody on deck
-S28,Ship,28,4,49.48,2.22,0.12,1,0,The deck is full. They keep coming
-S29,Ship,29,4,56.36,2.149,0.12,2,0,The band plays on
-S30,Ship,30,4,64.2,2.08,0.12,2,0,The kite captain finally has a ship
+S12,Ship,12,2,3.12,1.43,1.097,1,0,The wind is on their side
+S13,Ship,13,3,2.506,1.46,1.449,0,0,A third gangway and the first car hunters
+S14,Ship,14,3,2.685,1.49,1.446,1,0,They found your car
+S15,Ship,15,3,2.894,1.525,1.218,1,0,Passengers make room on the gangway
+S16,Ship,16,3,3.12,1.56,1.668,0,0,Halfway boss. He takes a gangway for a diving board
+S17,Ship,17,3,3.563,1.514,1.157,1,0,Something white on the horizon. It gets bigger
+S18,Ship,18,3,4.069,1.47,1.153,1,0,It is really close now
+S19,Ship,19,3,4.247,1.455,0.9964,1,0,The Ice Cube. We are unsinkable
+S20,Ship,20,3,4.431,1.44,0.9979,1,0,"The ice cube, from close up"
+S21,Ship,21,4,5.623,1.508,0.7651,1,0,A calmer moment and the fourth gangway
+S22,Ship,22,4,7.136,1.58,0.7641,1,0,No more calm moment
+S23,Ship,23,4,10.12,1.764,0.4409,1,0,The buffet is open
+S24,Ship,24,4,14.36,1.97,0.4406,1,0,They went back for seconds
+S25,Ship,25,4,12.77,1.781,0.2385,1,0,Napkins in the sky
+S26,Ship,26,4,11.36,1.61,0.2386,1,0,The napkins come down again
+S27,Ship,27,4,20.54,1.891,0.2001,1,0,Everybody on deck
+S28,Ship,28,4,37.11,2.22,0.2,1,0,The deck is full. They keep coming
+S29,Ship,29,4,42.27,2.149,0.2021,2,0,The band plays on
+S30,Ship,30,4,48.15,2.08,0.2023,2,0,The kite captain finally has a ship
+M01,Moon,1,1,0.363,0.225,1.5,1,0,The lake is still full. One road along the shore
+M02,Moon,2,1,0.363,0.225,1.484,0,0,They brought friends
+M03,Moon,3,1,0.3983,0.225,1.573,0,0,More of the same and the first breaker
+M04,Moon,4,1,0.437,0.225,1.638,1,0,Word gets around
+M05,Moon,5,1,0.5857,0.3052,2.321,0,0,Kites over the lake
+M06,Moon,6,1,0.785,0.414,2.311,1,0,More of everybody
+M07,Moon,7,2,0.8728,0.5422,2.04,0,0,The water drops. A second road opens
+M08,Moon,8,2,0.9704,0.71,1.472,1,0,Busy roads
+M09,Moon,9,2,1.111,0.8877,1.393,0,0,First kite surfers
+M10,Moon,10,2,1.273,1.11,1.394,1,0,"Same wind, more people"
+M11,Moon,11,2,1.67,1.224,0.7429,0,0,First car hunters
+M12,Moon,12,2,2.192,1.35,0.745,1,0,The hunters know your car now
+M13,Moon,13,3,2.34,1.38,1.077,0,0,Crowd carriers and the first chain
+M14,Moon,14,3,2.499,1.41,1.07,1,0,Nobody wants to miss this
+M15,Moon,15,3,2.711,1.445,0.8144,1,0,The calm before the boss
+M16,Moon,16,3,2.941,1.48,0.8144,0,0,Halfway boss
+M17,Moon,17,3,3.484,1.567,0.5479,1,0,Everything bounces off
+M18,Moon,18,3,4.128,1.66,0.5483,1,0,It doesn't stop
+M19,Moon,19,4,4.124,1.503,0.497,1,0,A big easy crowd
+M20,Moon,20,4,4.121,1.36,0.5017,1,0,An even bigger easy crowd
+M21,Moon,21,4,5.516,1.424,0.348,1,0,Air raid
+M22,Moon,22,4,7.382,1.49,0.3496,1,0,No break for you
+M23,Moon,23,4,9.938,1.568,0.2221,1,0,Demolition crew
+M24,Moon,24,4,13.38,1.65,0.2217,1,0,And they brought cousins
+M25,Moon,25,4,11.85,1.578,0.1194,1,0,Another easy crowd
+M26,Moon,26,4,10.5,1.51,0.1194,1,0,You can't see the end of the line
+M27,Moon,27,4,18.84,1.785,0.1106,1,0,Everything at once
+M28,Moon,28,4,33.82,2.11,0.1109,1,0,"Everything at once, again"
+M29,Moon,29,4,36.59,1.997,0.1204,2,0,Nobody stayed at home
+M30,Moon,30,4,39.47,1.89,0.1203,2,0,Final boss
+C01,Corn,1,1,0.433,0.216,1.53,1,0,Warm-up on one road
+C02,Corn,2,1,0.433,0.216,1.53,0,0,They brought friends
+C03,Corn,3,1,0.4745,0.216,1.74,0,0,More of the same
+C04,Corn,4,1,0.52,0.216,1.74,1,0,Word gets around
+C05,Corn,5,1,0.6576,0.2902,1.85,0,0,First tower breakers
+C06,Corn,6,1,0.8316,0.39,2.111,1,0,More of everybody
+C07,Corn,7,2,0.9286,0.5035,2.379,0,0,A second road opens
+C08,Corn,8,2,1.037,0.65,2.595,1,0,Busy roads
+C09,Corn,9,2,1.374,0.8683,3.092,0,0,First kite surfers
+C10,Corn,10,2,1.82,1.16,3.053,1,0,"Same wind, more people"
+C11,Corn,11,2,2.383,1.288,1.552,0,0,First car hunters
+C12,Corn,12,2,3.12,1.43,1.544,1,0,The hunters know your car now
+C13,Corn,13,3,3.342,1.46,2.077,0,0,Crowd carriers and the first chain
+C14,Corn,14,3,3.58,1.49,2.068,1,0,Nobody wants to miss this
+C15,Corn,15,3,3.859,1.525,1.37,1,0,The calm before the boss
+C16,Corn,16,3,4.16,1.56,1.374,0,0,Halfway boss
+C17,Corn,17,3,4.751,1.514,0.9404,1,0,Air raid
+C18,Corn,18,3,5.426,1.47,0.9467,1,0,It doesn't stop
+C19,Corn,19,4,5.662,1.455,0.8761,1,0,A big easy crowd
+C20,Corn,20,4,5.908,1.44,0.8702,1,0,An even bigger easy crowd
+C21,Corn,21,4,7.498,1.508,0.6227,1,0,Goose stampede
+C22,Corn,22,4,9.515,1.58,0.6209,1,0,No break for you
+C23,Corn,23,4,13.5,1.764,0.3831,1,0,Everything bounces off
+C24,Corn,24,4,19.15,1.97,0.4044,1,0,And they brought cousins
+C25,Corn,25,4,17.03,1.781,0.2196,1,0,Another easy crowd
+C26,Corn,26,4,15.15,1.61,0.2194,1,0,You can't see the end of the line
+C27,Corn,27,4,27.38,1.891,0.184,1,0,Everything at once
+C28,Corn,28,4,49.48,2.22,0.1813,1,0,"Everything at once, again"
+C29,Corn,29,4,56.36,2.149,0.1856,2,0,Nobody stayed at home
+C30,Corn,30,4,64.2,2.08,0.1855,2,0,Final boss
+A01,Airport,1,1,0.433,0.216,1.53,1,0,Warm-up on one road
+A02,Airport,2,1,0.433,0.216,1.53,0,0,They brought friends
+A03,Airport,3,1,0.4745,0.216,1.74,0,0,More of the same
+A04,Airport,4,1,0.52,0.216,1.74,1,0,Word gets around
+A05,Airport,5,1,0.6576,0.2902,1.85,0,0,First tower breakers
+A06,Airport,6,1,0.8316,0.39,1.995,1,0,More of everybody
+A07,Airport,7,2,0.9286,0.5035,2.102,0,0,A second road opens
+A08,Airport,8,2,1.037,0.65,2.16,1,0,Busy roads
+A09,Airport,9,2,1.374,0.8683,2.001,0,0,First kite surfers
+A10,Airport,10,2,1.82,1.16,1.995,1,0,"Same wind, more people"
+A11,Airport,11,2,2.383,1.288,1.029,0,0,First car hunters
+A12,Airport,12,2,3.12,1.43,1.03,1,0,The hunters know your car now
+A13,Airport,13,3,3.342,1.46,1.376,0,0,Crowd carriers and the first chain
+A14,Airport,14,3,3.58,1.49,1.542,1,0,Nobody wants to miss this
+A15,Airport,15,3,3.859,1.525,1.277,1,0,The calm before the boss
+A16,Airport,16,3,4.16,1.56,1.282,0,0,Halfway boss
+A17,Airport,17,3,4.751,1.514,0.8886,1,0,Air raid
+A18,Airport,18,3,5.426,1.47,0.8879,1,0,It doesn't stop
+A19,Airport,19,4,5.662,1.455,0.811,1,0,A big easy crowd
+A20,Airport,20,4,5.908,1.44,0.808,1,0,An even bigger easy crowd
+A21,Airport,21,4,7.498,1.508,0.5734,1,0,Goose stampede
+A22,Airport,22,4,9.515,1.58,0.5728,1,0,No break for you
+A23,Airport,23,4,13.5,1.764,0.3447,1,0,Everything bounces off
+A24,Airport,24,4,19.15,1.97,0.3444,1,0,And they brought cousins
+A25,Airport,25,4,17.03,1.781,0.1862,1,0,Another easy crowd
+A26,Airport,26,4,15.15,1.61,0.1861,1,0,You can't see the end of the line
+A27,Airport,27,4,27.38,1.891,0.1547,1,0,Everything at once
+A28,Airport,28,4,49.48,2.22,0.1545,1,0,"Everything at once, again"
+A29,Airport,29,4,56.36,2.149,0.1564,2,0,Nobody stayed at home
+A30,Airport,30,4,64.2,2.08,0.1564,2,0,Final boss
+K01,Ski,1,1,0.433,0.216,1.53,1,0,Warm-up on one road
+K02,Ski,2,1,0.433,0.216,1.53,0,0,They brought friends
+K03,Ski,3,1,0.4745,0.216,1.74,0,0,More of the same
+K04,Ski,4,1,0.52,0.216,1.74,1,0,Word gets around
+K05,Ski,5,1,0.6576,0.2902,1.85,0,0,First tower breakers
+K06,Ski,6,1,0.8316,0.39,2.088,1,0,More of everybody
+K07,Ski,7,2,0.9286,0.5035,2.297,0,0,A second road opens
+K08,Ski,8,2,1.037,0.65,2.432,1,0,Busy roads
+K09,Ski,9,2,1.374,0.8683,2.255,0,0,First kite surfers
+K10,Ski,10,2,1.82,1.16,2.255,1,0,"Same wind, more people"
+K11,Ski,11,2,2.383,1.288,1.149,0,0,First car hunters
+K12,Ski,12,2,3.12,1.43,1.145,1,0,The hunters know your car now
+K13,Ski,13,3,3.342,1.46,1.54,0,0,Crowd carriers and the first chain
+K14,Ski,14,3,3.58,1.49,1.535,1,0,Nobody wants to miss this
+K15,Ski,15,3,3.859,1.525,1.285,1,0,The calm before the boss
+K16,Ski,16,3,4.16,1.56,1.281,0,0,Halfway boss
+K17,Ski,17,3,4.751,1.514,0.8886,1,0,Air raid
+K18,Ski,18,3,5.426,1.47,0.8861,1,0,It doesn't stop
+K19,Ski,19,4,5.662,1.455,0.8072,1,0,A big easy crowd
+K20,Ski,20,4,5.908,1.44,0.8055,1,0,An even bigger easy crowd
+K21,Ski,21,4,7.498,1.508,0.5716,1,0,Goose stampede
+K22,Ski,22,4,9.515,1.58,0.5706,1,0,No break for you
+K23,Ski,23,4,13.5,1.764,0.3437,1,0,Everything bounces off
+K24,Ski,24,4,19.15,1.97,0.3437,1,0,And they brought cousins
+K25,Ski,25,4,17.03,1.781,0.1857,1,0,Another easy crowd
+K26,Ski,26,4,15.15,1.61,0.1857,1,0,You can't see the end of the line
+K27,Ski,27,4,27.38,1.891,0.1542,1,0,Everything at once
+K28,Ski,28,4,49.48,2.22,0.1542,1,0,"Everything at once, again"
+K29,Ski,29,4,56.36,2.149,0.1561,2,0,Nobody stayed at home
+K30,Ski,30,4,64.2,2.08,0.1561,2,0,Final boss

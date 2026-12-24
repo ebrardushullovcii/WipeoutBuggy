@@ -205,6 +205,8 @@ private:
 	FTransform PartPlace(FName Weapon) const;
 	FVector PartPoint(FName Weapon, FName Spot, const FVector& Or) const;
 	void Show(FName Piece, FName Clip, const FTransform& At, float Life, float Fade = 0.4f, float Rate = 1.f);
+	/** A faint line on the ground, for this frame, as wide as something hits. For what looks smaller than that. */
+	void MarkReach(const FVector2f& At, float FromZ, float Radius, const FLinearColor& Color);
 	void Shake(const FVector& From, float Power);
 	void Say(FName Sound, const FVector& At, float Volume = 1.f, float Pitch = 1.f);
 	void Hum(FName Loop, const FVector& At, float Volume = 1.f);

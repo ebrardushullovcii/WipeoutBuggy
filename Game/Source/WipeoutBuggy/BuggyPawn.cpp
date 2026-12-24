@@ -34,6 +34,7 @@
 #include "NewCarLooks.h"
 #include "PuffField.h"
 #include "Sea.h"
+#include "TankGuards.h"
 #include "TunePanel.h"
 #include "WaterSkin.h"
 
@@ -1144,13 +1145,27 @@ void ABuggyPawn::MoveCamera(float Dt)
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCamera), true, this);
 	Q.AddIgnoredActors(RacersNearby);
 	FHitResult Hit;
+	// The first thing between the car and the camera, except for a sign at the tank. Hit.Time counts along the whole way.
+	const auto FirstWall = [&](const FVector& From, const FVector& To, float Ball, const FCollisionQueryParams& Past)
+	{
+		float Done = 0.f;
+		for (int32 i = 0; i < 3 && GetWorld()->SweepSingleByChannel(Hit, FMath::Lerp(From, To, Done), To, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(Ball), Past); ++i)
+		{
+			Hit.Time = Done + (1.f - Done) * Hit.Time;
+			const float Beyond = ATankGuards::PastSign(Hit, From, To);
+			if (Beyond < 0.f) return true;
+			if (Beyond >= 1.f) return false;
+			Done = FMath::Max(Done, Beyond);
+		}
+		return false;
+	};
 	FDriveCamera::FUsual Usual;
 	Usual.Way = CamDir; Usual.Distance = Dist; Usual.Height = High; Usual.Fov = Camera->FieldOfView;
 	View.Move(*this, Usual, bCutCamera, Dt, [&](float Turn)
 	{
 		FCollisionQueryParams Past = Q;
 		const FVector To = EyeFor(Turn);
-		for (int32 i = 0; i < 6 && GetWorld()->SweepSingleByChannel(Hit, Aim, To, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(35.f), Past); ++i)
+		for (int32 i = 0; i < 6 && FirstWall(Aim, To, 35.f, Past); ++i)
 		{
 			if (!MayFade(Hit.GetComponent())) return Hit.Time;
 			Past.AddIgnoredComponent(Hit.GetComponent());
@@ -1163,7 +1178,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 	const auto Room = [&](const FVector& Shift, float Ball, float Least, float& House)
 	{
 		FCollisionQueryParams Past = Q;
-		for (int32 i = 0; i < 6 && GetWorld()->SweepSingleByChannel(Hit, Aim + Shift, Eye + Shift, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(Ball), Past); ++i)
+		for (int32 i = 0; i < 6 && FirstWall(Aim + Shift, Eye + Shift, Ball, Past); ++i)
 		{
 			if (Shift.IsZero()) CamBlock = NameOf(Hit);
 			if (!MayFade(Hit.GetComponent())) return FMath::Max(Hit.Time, Least);

@@ -48,5 +48,26 @@ struct FWeaponShow
 		const double Far = FMath::Max(To.SizeSquared(), 10000.);
 		return (To | Forward) < 0.45 * FMath::Sqrt(Far) ? 0.f : float(FMath::Min(Area / (Far * Frame), 1.));
 	}
-	static void Meter(const FVector& At, double Area, double Seconds) { if (bMeter && !Of.IsNone()) Metered.FindOrAdd(Of) += Covers(At, Area) * Seconds; }
+	static void Meter(const FVector& At, double Area, double Seconds) { if (bMeter && !Of.IsNone()) Metered.FindOrAdd(Of) += Covers(At, Area) * Seconds; if (bReach) Seen(At, FVector2f(0.5f * FMath::Sqrt(float(Area))), 0.f); }
+
+	// ---- whether what gets hit is also seen to be hit, for the tests
+	static inline bool bReach = false;
+	/** Something a weapon showed, from above: a box, or a disc. Yaw in degrees, sizes in cm. */
+	struct FSeen { FVector2f At, Half; float Yaw = 0.f; bool bRound = false; FName Of; double When = 0.; };
+	struct FStruck { FVector2f At; FName Of; double When = 0.; };
+	static inline TArray<FSeen> Sights;
+	static inline TArray<FStruck> Struck;
+	/** Seconds of the test. */
+	static inline double Clock = 0.;
+	static void Seen(const FVector& At, const FVector2f& Half, float Yaw, bool bRound = false) { if (bReach && !Of.IsNone()) Sights.Add({ FVector2f(At.X, At.Y), Half, Yaw, bRound, Of, Clock }); }
+	static void Hit(FName Weapon, const FVector& At) { if (bReach) Struck.Add({ FVector2f(At.X, At.Y), Weapon, Clock }); }
+	/** How far a place is from the edge of something, in cm. 0 inside it. */
+	static float Beyond(const FSeen& S, const FVector2f& At)
+	{
+		if (S.bRound) return FMath::Max(FVector2f::Distance(S.At, At) - S.Half.X, 0.f);
+		// Models are rather round than square.
+		const FVector2f D = (At - S.At).GetRotated(-S.Yaw), H(FMath::Max(S.Half.X, 1.f), FMath::Max(S.Half.Y, 1.f));
+		const float K = (D / H).Size();
+		return K <= 1.f ? 0.f : D.Size() * (1.f - 1.f / K);
+	}
 };

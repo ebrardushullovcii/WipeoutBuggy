@@ -42,11 +42,11 @@ One unit is one metre, +Y north, up is +Z. The ground covers X -340…340 and Y 
 | Road | Spawn X, Y | Length | At 4 m/s | Steepest over 4 m |
 | --- | --- | ---: | ---: | ---: |
 | 1 · Left Cheek | -248, 84 | 275.1 m | 69 s | 16.2% |
-| 2 · Right Cheek | 246, 78 | 276.6 m | 69 s | 12.1% |
+| 2 · Right Cheek | 246, 78 | 276.6 m | 69 s | 13.4% |
 | 3 · Chin | -92, -222 | 255.4 m | 64 s | 15.0% |
 | 4 · Forehead | 28, 232 | 262.1 m | 66 s | 15.6% |
 
-Surfers also arrive from everywhere else on the edge. There are 35 tower squares in the same 10 groups and with the same numbers as on the other maps, and 12 places for loot. 36% of the playground has room for an 8 m tower square with at most 1.5 m from its lowest to its highest point. On the coast it's 42%, at the dam 24% and on Redwater 14%.
+Surfers also arrive from everywhere else on the edge. There are 35 tower squares in the same 10 groups and with the same numbers as on the other maps, and 12 places for loot. On 24 December ten of them moved closer to the roads, because towers there reached none: the nose four, the chin bend pair, the brow pair and the hairline pair. The middle square is now 27 m from a road instead of 31, and 12 are within 25 m instead of 4. 36% of the playground has room for an 8 m tower square with at most 1.5 m from its lowest to its highest point. On the coast it's 42%, at the dam 24% and on Redwater 14%.
 
 ## How steep may a crater be?
 
@@ -98,7 +98,7 @@ The coast's test car, with moon gravity in the air, starts from 4,000 random ope
 | Question | Result |
 | --- | --- |
 | Too steep anywhere? | No. Only 2 m² in all are steeper than 35 degrees, the limit is 40. No sharp feet |
-| Does a car get stuck? | No. 2,400 starts from rest: the ground held the car 0 times. It also gets out of all 108 hollows |
+| Does a car get stuck? | No. 2,400 starts from rest: the ground held the car 0 times. It also gets out of all 101 hollows |
 | Craters, grin, eyebrows, ski jump, garage, race arrival | A car gets through or over all of them at 60 to 95 km/h. Along the whole grin with the game's own code |
 | Loot | A new car reaches 12 of 12, the one in the air after the ski jump too |
 | Do all cars fit? | A box of 3.9 × 6 × 4.1 m, bigger than any car, fits through every gate, the garage, the race arrival and along all roads |
