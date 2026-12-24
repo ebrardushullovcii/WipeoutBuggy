@@ -1,6 +1,6 @@
 # Wipeout Buggy — Live Speed Map
 
-*Generated automatically by `Game/Tools/speed_map.py` on **2026-12-24 19:06** from commit `243a8d78` (`perf-lab`: The big wheel and the flags no longer vanish at the edge of the picture).*
+*Generated automatically by `Game/Tools/speed_map.py` on **2026-12-24 19:22** from commit `504f06f8` (`perf-lab`: Fix 2 Shipping-only compile errors (FStaticMaterial 3-arg & MaxTextureSize) and OnPostEngineInit deprecation).*
 
 > **Goal:** slowest 1% never below **144 fps (6.94 ms)** at **100% internal resolution (`r.ScreenPercentage 100`, 1920×1080)**, then push toward 500 fps without hurting visuals or gameplay.
 > **Measurement rule:** Always verify internal render scale (`r.ScreenPercentage 100` -> `TSR.History.Guide` **33.75 MB**, vs. UE default auto ~75% -> 19.25 MB). Do **not** mix pre-16:25 75%-auto averages or quiet-PC averages with runs taken while browser video is playing; within-run ABBA switch deltas stay valid.
@@ -247,6 +247,7 @@ Empty → full game (proves exactly where the 19.17 ms GPU comes from):
   - `O1_never_ask` (`AllowOcclusionQueries 0 + InstanceCulling.OcclusionCull 1`): in `towers_35` at 100%, **50 → 76 fps (+6.40 ± 1.36 ms Frame, +5.76 ms Draw, -779 DC!)**; at 50%, **1% low jumps 24 → 65 fps (-775 DC!)**; in `crowd_700`, **-404 DC**.
   - `O3_no_helpers` (`r.Visibility.TaskSchedule 0`) at 50% `towers_35`: **104 → 117 fps, 1% low jumps 29 → 79 fps (+1.46 ± 0.52 ms Frame, +1.50 ms Draw!)**.
 - **`cut-ab-crowd700` put-back ladder (100%):** `01_bare` 1.29 ms → `07_plus_trans` 4.37 ms → **`08_plus_shad` 7.78 ms (+3.41 ms)** → **`09_plus_post` 11.22 ms (+3.44 ms)** → `10_full_base` 11.89 ms. Single-block cuts: `cut_static` **-5.26 ms GPU (-1,012 DC, 74 → 124 fps)**, `res_50` **-4.71 ms GPU**, `cut_shadows` **-3.48 ms GPU (-430 DC)**, `cut_post` **-3.15 ms GPU**, `cut_aa` **-2.93 ms GPU**.
+- **`cut-ab-redwater` put-back ladder (100%, 4,392 frames):** `01_bare` 1.06 ms → `07_plus_trans` **3.75 ms GPU** (`140 fps`) → **`08_plus_shad` 6.52 ms (+2.77 ms)** → **`09_plus_post` 10.27 ms (+3.75 ms)** → `10_full_base` 10.33 ms (`88.1 fps`). Single-block cuts: `00_norender` **88 → 230 fps**, `cut_static` **88 → 166 fps (+88%, -5.31 ± 1.83 ms frame, -5.59 ms Draw, -3.78 ms GPU, -838 DC!)**, `res_50` **-4.17 ms GPU**, `cut_post` **-3.26 ms GPU**, `cut_shadows` **-2.80 ms GPU (-409 DC)**, `cut_aa` **-2.75 ms GPU**, `cut_vrs` **+0.32 ms GPU SLOWER** (4th independent confirmation to keep Software VRS ON!).
 - **`merged1.txt` (tight A/B at 100% `merged_crowd`, 4,118 frames):** `no_shadows` **-10.79 ± 0.16 ms GPU**, `inside67` **-6.83 ± 0.40 ms GPU**, `inside75` **-5.54 ± 0.52 ms GPU**, `shadow_soft` (VSM bias 0) **-5.30 ± 0.68 ms GPU**, `shadow_csm` **-4.92 ± 1.00 ms GPU (+313 DC)**, `tsr100` **-1.04 ms GPU**, `no_volfog` **-0.73 ± 0.20 ms GPU**.
 - **Joined Tower Skins (`TowerSkins`, PR 241 on isolated test branch `perf-tower-skins`, 100% & 20% res, audited by `perf-towers`):**
   - **Draw calls cut -52% to -72%:** `towers_35` `2,185 → 606` (**-1,579 DC**), `crowd_700` `1,801 → 766` (**-1,035 DC**), `merged_14` `2,609 → 1,188` (**-1,421 DC**).
