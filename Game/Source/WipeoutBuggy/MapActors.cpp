@@ -147,9 +147,20 @@ void AArtInstances::PostInitializeComponents()
 		C->bReceivesDecals = false;
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
-		OrigCulls.Add({ C, C->InstanceStartCullDistance, C->InstanceEndCullDistance });
+		OrigCulls.Add({ C, C->InstanceStartCullDistance, C->InstanceEndCullDistance, C->CastShadow != 0 });
 	}
 	ApplyCull();
+}
+
+static bool IsSmallGroundCover(const FString& MeshName)
+{
+	static const TCHAR* Prefixes[] = {
+		TEXT("Tuft"), TEXT("Reed"), TEXT("Fern"), TEXT("Moss"),
+		TEXT("Goldgrass"), TEXT("Marigold"), TEXT("Dune"), TEXT("Oats"), TEXT("Poppy")
+	};
+	for (const TCHAR* Prefix : Prefixes)
+		if (MeshName.StartsWith(Prefix)) return true;
+	return false;
 }
 
 void AArtInstances::ApplyCull()
@@ -162,16 +173,24 @@ void AArtInstances::ApplyCull()
 		{
 			if (C->InstanceStartCullDistance != Entry.Start || C->InstanceEndCullDistance != Entry.End)
 				C->SetCullDistances(Entry.Start, Entry.End);
+			if ((C->CastShadow != 0) != Entry.bCastShadow)
+				C->SetCastShadow(Entry.bCastShadow);
 			continue;
 		}
-		if (Entry.End > 0) continue; // keep the map's own baked cull distance
 		const FString MeshName = C->GetStaticMesh()->GetName();
+		const bool bGroundCover = IsSmallGroundCover(MeshName);
+		if (bGroundCover && C->CastShadow) C->SetCastShadow(false);
+		if (Entry.End > 0) continue; // keep the map's own baked cull distance
 		if (MeshName == TEXT("Chair_float")) continue; // moving ski lift chairs
-		const float Rad = float(C->GetStaticMesh()->GetBounds().SphereRadius);
 		int32 NewStart = 0, NewEnd = 0;
-		if (Rad < 90.f) { NewStart = 12000; NewEnd = 15000; }
-		else if (Rad < 180.f) { NewStart = 18000; NewEnd = 23000; }
-		else if (Rad < 350.f) { NewStart = 28000; NewEnd = 35000; }
+		if (bGroundCover) { NewStart = 9500; NewEnd = 12500; }
+		else
+		{
+			const float Rad = float(C->GetStaticMesh()->GetBounds().SphereRadius);
+			if (Rad < 90.f) { NewStart = 12000; NewEnd = 15000; }
+			else if (Rad < 180.f) { NewStart = 18000; NewEnd = 23000; }
+			else if (Rad < 350.f) { NewStart = 28000; NewEnd = 35000; }
+		}
 		if (NewEnd > 0 && (C->InstanceStartCullDistance != NewStart || C->InstanceEndCullDistance != NewEnd))
 			C->SetCullDistances(NewStart, NewEnd);
 	}

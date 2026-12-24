@@ -105,6 +105,7 @@ private:
 		TWeakObjectPtr<class UInstancedStaticMeshComponent> Comp;
 		int32 Start = 0;
 		int32 End = 0;
+		bool bCastShadow = false;
 	};
 	TArray<FOrigCull> OrigCulls;
 };
