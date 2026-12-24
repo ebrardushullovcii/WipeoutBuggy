@@ -15,6 +15,43 @@ namespace
 
 float ACrowd::Leaving() { return FreeShare >= 0.f ? FreeShare : FGameData::Get().Rule("LeaveRoadShare"); }
 
+float ACrowd::TurningToCar() { return CarShare >= 0.f ? CarShare : FGameData::Get().Rule("CarDrawShare"); }
+float ACrowd::GateToCar() { return CarSide >= 0.f ? CarSide : FGameData::Get().Rule("GateNearCar"); }
+float ACrowd::CarReach() { return CarWithin >= 0.f ? CarWithin : FGameData::Get().Rule("CarDrawMeters"); }
+
+void ACrowd::TurnToCar(FSurfer& S, const FVector& CarAt)
+{
+	if (S.Mood != ESurferMood::Walk && S.Mood != ESurferMood::Roam && S.Mood != ESurferMood::GoHome) return;
+	const FVector2f To(CarAt.X - S.Pos.X, CarAt.Y - S.Pos.Y);
+	if (FMath::Abs(To.X) > CarDrawCm || FMath::Abs(To.Y) > CarDrawCm || To.SizeSquared() > CarDrawCm * CarDrawCm || FMath::Abs(CarAt.Z - S.Pos.Z) > 600.f) return;
+	// Only the ones who walk and hit cars anyway, and always the same ones. So a crowd splits into those who come and those who walk on to the tank.
+	const bool bCurious = S.Info->bRoams && !S.Info->bBoss && !S.Info->bFlies && !S.Info->bHuntsCar && S.Info->CarDamage > 0.f && (uint32(S.Id) * 2654435761u >> 16) % 1000 < uint32(CarDrawShare * 1000.f);
+	if (!bCurious || S.Lure || InAir(S)) { S.CarAgain = Now + (bCurious ? 1.0 : 6.0); return; }
+	// Not if something is in the way. They'd run into it and stand there.
+	if (Grid.IsLoaded())
+	{
+		const float Far = To.Size();
+		const FVector2f Step = To / FMath::Max(Far, 1.f) * 300.f;
+		FVector2f At = S.Flat();
+		for (float Gone = 300.f; Gone < Far; Gone += 300.f) { At += Step; if (!Grid.CanWalk(At)) { S.CarAgain = Now + 1.0; return; } }
+	}
+	S.AngryUntil = FMath::Max(S.AngryUntil, Now + double(CarDrawSeconds));
+	S.CarLeash = CarDrawCm * 0.0125f;
+	S.CarAgain = Now + double(CarDrawSeconds + CarDrawRest);
+}
+
+void ACrowd::LeaveCar(FSurfer& S)
+{
+	S.CarLeash = 0.f;
+	S.CarAgain = FMath::Max(S.CarAgain, Now + double(CarDrawRest));
+	// From wherever the car led them they walk on over the open ground. Back to the road could be through a house.
+	if (Grid.IsLoaded() && !S.bFree && Grid.Left(S.Flat()) >= 0.f && FVector2f::Distance(S.Flat(), Map->Roads[S.Road].At(Nearest(S, 60.f))) > 1200.f)
+	{
+		S.bFree = true; S.LeaveAt = 0.f; S.Gate = INDEX_NONE;
+	}
+	S.StuckAt = S.Flat(); S.StuckTime = 0.f;
+}
+
 float ACrowd::ShareOf(const FEnemyInfo& Who, int32 Road) const
 {
 	if (Road == Round->MainRoad()) return 0.f; // the big crowd of a wave stays together, the others come from all sides
@@ -51,6 +88,8 @@ int32 ACrowd::PickGate(int32 Road, float LeaveAt, FRandomStream& Luck) const
 	if (Direct < 0.f || !Grid.HasGates()) return INDEX_NONE;
 	const auto Side = [this](const FVector2f& P) { const FVector2f D = P - Map->Tank; return FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); };
 	const float Mine = Side(From);
+	// The car's side of the tank is likelier, so whoever comes over the open ground passes where the player is. Every side still gets somebody.
+	const float ToCar = Round->Wave() >= FGameData::Get().Rule("CarDrawFromWave") ? GateToCar() : 0.f, Cars = Side(Round->CarHaunt());
 	float Chance[FWalkGrid::Gates], Sum = 0.f;
 	for (int32 g = 0; g < FWalkGrid::Gates; ++g)
 	{
@@ -58,6 +97,7 @@ int32 ACrowd::PickGate(int32 Road, float LeaveAt, FRandomStream& Luck) const
 		const float There = Grid.LeftTo(g, From), Rest = Grid.Left(At), Turn = FMath::Abs(FMath::FindDeltaAngleDegrees(Mine, Side(At)));
 		// Nearer sides are likelier, and nobody walks a ridiculous way round.
 		Chance[g] = There < 0.f || Rest < 0.f || Turn > Around || There + Rest > Direct * Detour + 40.f ? 0.f : 1.f - 0.6f * Turn / 180.f;
+		if (ToCar > 0.f) Chance[g] *= 1.f + ToCar * FMath::Square(1.f - FMath::Abs(FMath::FindDeltaAngleDegrees(Cars, Side(At))) / 180.f);
 		Sum += Chance[g];
 	}
 	if (Sum <= 0.f) return INDEX_NONE;
