@@ -98,6 +98,12 @@ void ARaceDirector::BeginPlay()
 		Plates.Add(P);
 	}
 
+	// Signs that only one lap needs
+	for (int32 L = 1; L <= Track->Laps(); ++L)
+		for (TActorIterator<AActor> It(GetWorld()); It; ++It) if (It->ActorHasTag(*FString::Printf(TEXT("Lap%d"), L))) LapSigns.Add({ *It, L });
+
+	LoadCorn();
+
 	// ---- Everyone
 	const FRaceData& Data = FRaceData::Get();
 	for (const FRaceRivalRow& Row : Data.Rivals)
@@ -225,6 +231,8 @@ void ARaceDirector::Restart()
 	Final.Reset();
 	if (Sound) Sound->Rewind();
 	Wipe = WrongWay = DoneAge = 0.f;
+	ShownLap = 0;
+	StandCornUp();
 	FirstFinish = GasAge = -1.f;
 	bFlying = false;
 	Feed.Reset(); ResultLines.Reset(); Warnings.Reset(); Bumped.Reset();
@@ -294,6 +302,8 @@ void ARaceDirector::Tick(float Dt)
 	}
 
 	Look();
+	NewLap();
+	MowCorn(Dt);
 	Rank(Dt);
 	PlayerKeys(Dt);
 	Drive(Dt);
@@ -330,6 +340,19 @@ void ARaceDirector::Look()
 			StartFall(X, X.OffCutS + 3.f, 0.f, X.OffCut, TEXT("fell off the shortcut"));
 		else if (Old.Cut >= 0 && X.Spot.Cut < 0 && Old.CutS > Track->Cuts[Old.Cut].Length - 14.f && X.bPlayer) Award("Shortcut", FString(), TEXT("Clean"));
 	}
+}
+
+void ARaceDirector::NewLap()
+{
+	const int32 Lap = PlayerId >= 0 ? Track->LapAt(Racers[PlayerId].Spot.S) : 1;
+	if (Lap == ShownLap) return;
+	for (const TPair<TWeakObjectPtr<AActor>, int32>& Sign : LapSigns) if (Sign.Key.IsValid()) Sign.Key->SetActorHiddenInGame(Sign.Value != Lap);
+	if (Lap > ShownLap && Lap > 1 && Phase == ERacePhase::Race)
+	{
+		Call = Lap == Track->Laps() ? TEXT("LAST LAP!") : FString::Printf(TEXT("LAP %d!"), Lap);
+		CallSub = FString(); CallAge = 0.f;
+	}
+	ShownLap = Lap;
 }
 
 void ARaceDirector::Rank(float Dt)
@@ -753,9 +776,11 @@ int32 ARaceDirector::BoxAhead(float From, float To, float Lane, float& OutS) con
 	for (int32 i = 0; i < Boxes.Num(); ++i)
 	{
 		const FItemBox& B = Boxes[i];
-		if (B.Away > 0.f || B.S < From || B.S > To) continue;
-		const float Far = FMath::Abs(B.U - Lane) + (B.S - From) * 0.5f;
-		if (Far < Near) { Near = Far; Best = i; OutS = B.S; }
+		if (B.Away > 0.f) continue;
+		const float At = Track->SameSpot(B.S, From);
+		if (At < From || At > To) continue;
+		const float Far = FMath::Abs(B.U - Lane) + (At - From) * 0.5f;
+		if (Far < Near) { Near = Far; Best = i; OutS = At; }
 	}
 	return Best;
 }
@@ -763,7 +788,7 @@ int32 ARaceDirector::BoxAhead(float From, float To, float Lane, float& OutS) con
 int32 ARaceDirector::PlateAhead(float S, float Reach) const
 {
 	for (int32 i = 0; i < Bridges.Num(); ++i)
-		if (const float To = Track->Bridges[i] - 6.f - S; Bridges[i].Stage == FRaceBridge::EStage::Ready && To > 0.f && To < Reach) return i;
+		if (const float To = Track->SameSpot(Track->Bridges[i], S) - 6.f - S; Bridges[i].Stage == FRaceBridge::EStage::Ready && To > 0.f && To < Reach) return i;
 	return -1;
 }
 
@@ -1079,7 +1104,7 @@ void ARaceDirector::MoveBridges(float Dt)
 			if (Phase != ERacePhase::Race || !bOn) continue;
 			for (const FRacer& X : Racers)
 			{
-				if (FMath::Abs(X.Spot.S - (At - 6.f)) > 2.f || FMath::Abs(X.Spot.U - PlateLane(i)) > 2.7f || X.Spot.Above > 1.8f || X.Down > 0.f || X.Fall > 0.f) continue;
+				if (FMath::Abs(X.Spot.S - (Track->SameSpot(At, X.Spot.S) - 6.f)) > 2.f || FMath::Abs(X.Spot.U - PlateLane(i)) > 2.7f || X.Spot.Above > 1.8f || X.Down > 0.f || X.Fall > 0.f) continue;
 				B.Stage = FRaceBridge::EStage::Creak;
 				B.Time = 0.f;
 				B.By = X.Id;
@@ -1129,11 +1154,11 @@ void ARaceDirector::MoveBridges(float Dt)
 			const float Side = Span->GetStaticMeshComponent()->GetStaticMesh()->GetBoundingBox().GetExtent().X * 0.01f + 0.8f;
 			for (FRacer& X : Racers)
 			{
-				if (X.Id == B.By || B.Hit.Contains(X.Id) || FMath::Abs(X.Spot.S - At) > Reach || FMath::Abs(X.Spot.U) > Side || X.Spot.Above > 4.f) continue;
+				if (X.Id == B.By || B.Hit.Contains(X.Id) || FMath::Abs(X.Spot.S - Track->SameSpot(At, X.Spot.S)) > Reach || FMath::Abs(X.Spot.U) > Side || X.Spot.Above > 4.f) continue;
 				B.Hit.Add(X.Id);
 				if (Hit(X, B.By, X.bPlayer ? R("BridgeDamage") : 200.f, X.Spot.Right * FMath::FRandRange(-250.f, 250.f) - X.Vel * 0.6f, 1.3f, "Bridge", B.Victims)) { Bits(X.Pos, 1.f, Plank, 12, 400.f); Noise("bridge_flat", X.Pos); }
 			}
-			if (!B.bEscaped && PlayerId >= 0 && B.By != PlayerId && Racers[PlayerId].Spot.S > At + Reach && Racers[PlayerId].Spot.S < At + 16.f) { B.bEscaped = true; Award("Escape", FString(), TEXT("Phew")); }
+			if (const float Past = PlayerId >= 0 ? Racers[PlayerId].Spot.S - Track->SameSpot(At, Racers[PlayerId].Spot.S) : 0.f; !B.bEscaped && B.By != PlayerId && Past > Reach && Past < 16.f) { B.bEscaped = true; Award("Escape", FString(), TEXT("Phew")); }
 		}
 	}
 }

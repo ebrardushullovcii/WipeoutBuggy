@@ -42,7 +42,7 @@ def race_materials(layout):
             o = mi.get_editor_property('base_property_overrides'); o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True); mi.set_editor_property('base_property_overrides', o)
         MEL.update_material_instance(mi)
     # The invisible driving surface only needs to know what it is made of.
-    for surf in ('Dirt', 'Wood'):
+    for surf in ('Dirt', 'Wood', 'Grass'):
         mi = fresh('MI_Solid_' + surf, LOOKS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(mi, EAL.load_asset(f'{MATS}/M_Painted'))
         mi.set_editor_property('phys_material', EAL.load_asset(f'{MATS}/PM_{surf}'))
@@ -302,6 +302,8 @@ def make_race_map():
         elif role == 'knock':
             a = place(mesh, t, p['name'], 'PhysicsActor', move=True); c = a.static_mesh_component
             c.set_simulate_physics(True); c.set_mass_override_in_kg('None', 5 if 'Cone' in p['mesh'] else 14, True); a.set_editor_property('tags', ['Drum'])
+        elif lap := re.match(r'Lap (\d+) ', p['name']):  # only there while the player is in this lap
+            place(mesh, t, p['name'], 'NoCollision', move=True).set_editor_property('tags', ['Lap' + lap[1]])
         else: batches.setdefault((p['mesh'], role), []).append(t)
     held = spawn(ue.ArtInstances, 'Rocks and props')
     for (name, role), ts in sorted(batches.items()):
@@ -318,7 +320,7 @@ def make_race_map():
     vec = lambda p: ue.Vector(p[0] * 100, -p[1] * 100, p[2] * 100)
     track = spawn(ue.RaceTrack, 'Race track')
     cuts = [props(ue.RaceCut(), start=c['start'], end=c['end'], length=c['length'], points=[vec(p) for p in c['points']], half=c['half']) for c in r['cuts']]
-    props(track, track_name=TRACK, step=r['step'], first=r['first'], length=r['length'], points=[vec(p) for p in r['points']], half=r['half'], bank=r['bank'], shoulder=r['shoulder'], cuts=cuts,
+    props(track, track_name=TRACK, step=r['step'], first=r['first'], length=r['length'], lap=r.get('lap', 0), lap_from=r.get('lap_from', 0), points=[vec(p) for p in r['points']], half=r['half'], bank=r['bank'], shoulder=r['shoulder'], cuts=cuts,
           lips=[j['lip'] for j in r['jumps']], gaps=[j['gap'] for j in r['jumps']], bridges=r['bridges'], spans=[a for _, a in sorted(spans, key=lambda s: s[0])],
           grid=[heading(m['matrix']) for n, m in sorted(marks.items()) if n.startswith('Grid')],
           boxes=[vec([m['matrix'][i][3] for i in range(3)]) for n, m in sorted(marks.items()) if n.startswith('Item')], plate=mesh_of['Release_plate'])

@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "RaceBrain.h"
+#include "CornField.h"
+#include "RaceCorn.h"
 #include "RaceDirector.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -99,6 +101,8 @@ public:
 	/** The lane to dodge into if a banana lies ahead, or 0. */
 	float BananaAhead(const FRacer& Me, float Near, float Far) const;
 	bool WorthUsing(const FRacer& Me) const;
+	/** Rivals don't open a way through standing corn, unless the F1 menu lets them. Always true where a shortcut has no corn. */
+	bool IsOpen(int32 Cut) const { return RaceCorn.bOpen || Lanes.Open(Field.Lanes, Cut) >= RaceCorn.Share; }
 
 	// ---- For the screen
 	ERacePhase GetPhase() const { return Phase; }
@@ -120,6 +124,12 @@ public:
 	/** Screen wipe while the player is being put back, 0 to 1. */
 	float GetWipe() const { return Wipe; }
 	bool IsWrongWay() const { return WrongWay > 1.1f; }
+	/** Most races have none. */
+	bool HasCorn() const { return Field.IsThere(); }
+	bool CornStands(const FVector& At) const { return Field.IsStanding(FVector2f(At.X, At.Y)); }
+	/** From the F1 menu: every shortcut is flat, or all corn stands again. */
+	void OpenShortcuts();
+	void StandCornUp();
 	bool BridgeUp(int32 i) const { return Bridges[i].Stage == FRaceBridge::EStage::Ready; }
 	/** Everyone in finishing order. Those still driving are ranked by where they are. */
 	TArray<int32> GetOrder() const;
@@ -139,7 +149,12 @@ private:
 	void Begin(FRacer& R);
 	void DressPlayer();
 	void Look();
+	/** The player starts another lap: other signs, and a call. */
+	void NewLap();
 	void Rank(float Dt);
+	void LoadCorn();
+	/** Standing corn slows everyone down, and whoever is on the ground lays it flat, until the race starts again. */
+	void MowCorn(float Dt);
 	void Drive(float Dt);
 	void Watch(float Dt);
 	void MoveItems(float Dt);
@@ -180,6 +195,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Plates;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Props;
 	UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> Gulls;
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> CornPlants;
 	UPROPERTY() TMap<FName, TObjectPtr<UStaticMesh>> Meshes;
 
 	struct FItemBox { FVector Pos; float S = 0.f, U = 0.f, Away = 0.f; };
@@ -196,6 +212,13 @@ private:
 	ERacePhase Phase = ERacePhase::Count;
 	float Clock = 0.f, ScoreAge = 99.f, CallAge = 99.f, Wipe = 0.f, WrongWay = 0.f, DoneAge = 0.f, FirstFinish = -1.f, GasAge = -1.f, BounceClock = 0.f;
 	int32 SeenTuning = 0;
+	TArray<TPair<TWeakObjectPtr<AActor>, int32>> LapSigns;
+	int32 ShownLap = 0;
+	FCornField Field;
+	FRaceLanes Lanes;
+	/** Where each car was a frame ago, whether it was on the ground, and how much of its speed the corn leaves it. */
+	struct FMower { FVector2f From = FVector2f::ZeroVector; bool bOn = false; float Through = 1.f; };
+	TArray<FMower> Mowers;
 	/** Height of the sea. A race through dry land has it far below everything. */
 	float SeaZ = 0.f;
 	bool HasSea() const { return SeaZ > -1000.f; }

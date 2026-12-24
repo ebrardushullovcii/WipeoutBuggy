@@ -21,6 +21,7 @@ namespace
 	const TCHAR* ItemPicture(ERaceItem I) { static const TCHAR* N[] = { TEXT(""), TEXT("water-balloon"), TEXT("banana-board"), TEXT("mini-wave"), TEXT("seagull-thief") }; return N[(int32)I]; }
 	FString Face(const ARaceDirector& Race, const FRacer& X) { return X.bPlayer ? FChallenges::Icon(Race.GetDriver(), true) : TEXT("rival-") + X.Row.Name.ToString().ToLower(); }
 	const FLinearColor RoadSand = Hex(0xD9BF8B);
+	const FLinearColor CornGreen = Hex(0x7FB04A);
 	/** Seconds after the finish. By then the sign hangs still, and nobody is still holding boost from the race. */
 	constexpr float ResultTakesKeys = 2.3f;
 }
@@ -157,14 +158,21 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
 	P.Plate(EPlate::Navy, { 0, 0 }, M.Size);
 	if (RoadSize != MapSize) { RoadSize = MapSize; Road.Reset(); }
 	if (Road.IsEmpty()) for (int32 i = 0; i <= 120; ++i) Road.Add(OnMap(T.Length * i / 120.f));
-	for (const FRaceCut& C : T.Cuts)
+	for (int32 c = 0; c < T.Cuts.Num(); ++c)
 	{
-		const FVector2f A = OnMap(C.Start), B = OnMap(C.End);
-		for (int32 i = 1; i < 6; ++i) P.Circle(FMath::Lerp(A, B, i / 6.f), 3.2f * K, Mustard);
+		const FVector2f A = OnMap(T.Cuts[c].Start), B = OnMap(T.Cuts[c].End);
+		for (int32 i = 1; i < 6; ++i)
+		{
+			// Small and green where corn still stands, so a flat lane shows.
+			const bool bStands = Race->CornStands(T.At(T.Cuts[c].Length * i / 6.f, 0.f, c));
+			P.Circle(FMath::Lerp(A, B, i / 6.f), (bStands ? 2.4f : Race->HasCorn() ? 4.6f : 3.2f) * K, bStands ? CornGreen : Mustard);
+		}
 	}
-	const int32 Done = FMath::Clamp(FMath::CeilToInt(Me->Spot.S / T.Length * 120), 1, 120);
+	// Every lap starts with an empty road.
+	const int32 Lap = T.LapAt(Me->Spot.S), Begun = Lap > 1 ? FMath::Clamp(FMath::FloorToInt((T.LapFrom + (Lap - 1) * T.Lap) / T.Length * 120), 0, 119) : 0;
+	const int32 Done = FMath::Clamp(FMath::CeilToInt(Me->Spot.S / T.Length * 120), Begun + 1, 120);
 	P.Line(Road, Ink, 20 * Thick); P.Line(Road, RoadSand, 12 * Thick);
-	P.Line(TConstArrayView<FVector2f>(Road.GetData(), Done + 1), Mustard, 12 * Thick);
+	P.Line(TConstArrayView<FVector2f>(Road.GetData() + Begun, Done - Begun + 1), Mustard, 12 * Thick);
 	for (int32 i = 0; i < T.Bridges.Num(); ++i)
 	{
 		if (!Race->BridgeUp(i)) continue;
@@ -186,6 +194,7 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
 	Head(P, *Me, C, M.Face, Ink, 4 * K);
 	const float Left = FMath::Max(T.Length - Me->Spot.S, 0.f);
 	P.Text(Left < 140.f ? FString::Printf(TEXT("%d m!"), FMath::CeilToInt(Left)) : FString::Printf(TEXT("%.1f km to go"), Left / 1000.f), { 26 * K, M.TextAt }, EFont::Black, M.Px, Left < 140.f ? Mustard : Cream);
+	if (T.Laps() > 1) P.Text(FString::Printf(TEXT("Lap %d of %d"), Lap, T.Laps()), { M.Size.X - 26 * K, M.TextAt }, EFont::Black, M.Px, Cream, EAlign::Right);
 	P0.Layer = P.Layer;
 }
 
