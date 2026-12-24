@@ -101,7 +101,7 @@ namespace RacePage
 		Rule(P, TEXT("How far behind they need to be for that"), TEXT(" m"), "CatchUpMetres", 10, 10, 400, 0, 1);
 		Rule(P, TEXT("How far ahead they take it easy"), TEXT(" m"), "EaseMetres", 10, 10, 400, 0, 1);
 		Rule(P, TEXT("How far ahead they stop waiting for you"), TEXT(" m"), "LostMetres", 10, 20, 1000, 0, 1);
-		Rule(P, TEXT("They ease off when water carries them, up to"), TEXT("%"), "CarriedMost", 10, 100, 200, 0, 100);
+		Rule(P, TEXT("They ease off when the flood carries them, up to"), TEXT("%"), "CarriedMost", 10, 100, 400, 0, 100);
 		Rule(P, TEXT("Last part of the race without catching up"), TEXT("%"), "LastStretch", 5, 0, 100, 0, 100);
 		Rule(P, TEXT("How fast they are there, next to your car"), TEXT("%"), "LevelPace", 1, 50, 130, 0, 100);
 		P.Action(TEXT("Your usual speed, which they go by"), [] {}, [G] { const ARaceDirector* R = G(); return R ? FString::Printf(TEXT("%.0f km/h"), R->GetHunt().GetPace() * 3.6f) : FString(); }).OnlyShown();

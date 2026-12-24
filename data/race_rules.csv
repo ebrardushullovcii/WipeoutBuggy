@@ -24,7 +24,7 @@ SpeedBehind,1.5,share,Rivals behind the player get up to this share of the playe
 CatchUpMetres,90,m,Rivals this far behind get all of SpeedBehind. Closer ones get less
 EaseMetres,40,m,Rivals this far ahead are down to SpeedFarAhead
 LostMetres,160,m,Rivals this far ahead stop waiting: the player lost more than a crash costs
-CarriedMost,1.5,times,Water or a slope may carry a rival up to this many times as fast as it wants to drive before it stops easing off for that. 1 means it never eases off
+CarriedMost,2.5,times,Down the Drain: a rival in the flood eases off until it's as fast as it wants to be. This is how much faster than its own engine the water may carry it before that ends. 1 switches it off
 SpeedChange,3.5,m/s²,How quickly a rival's top speed may change. Low hides the help
 PaceSeconds,5,seconds,The player's usual speed is measured over about this long. Crashes and stops don't count
 PaceTrouble,0.78,share,What the rivals go by while the player lies on the ground or stands still
