@@ -8,7 +8,7 @@ sys.path[:0]=[os.path.join(RACE,'source'),os.path.join(RACE,'../race-canyon/piec
 from race_kit import *
 import route as R
 HERE=os.path.join(RACE,'look')
-KINDS.update(jet=('Drain • jets',0,.15,.12),water=('Flood • moving water',0,.12,.06))
+KINDS.update(jet=('Drain • jets',0,.15,.12),cloud=('Drain • clouds',0,1.,.22),water=('Flood • moving water',0,.12,.06))
 FOAM,TIDE,DEEP,SUNNY='f2fbfa','2fa3b4','17708f','7fd0cf'                 # the flood: foam, its colour, where it is deep, where the sun shines through
 STREAM=(-35.,7.,4.4,2.7)                                               # beside the start, as in source/land.py: middle, half width, depth of its bed and of its water
 PLANK=['d9a26a','c98048','e2b27c','b8743f']

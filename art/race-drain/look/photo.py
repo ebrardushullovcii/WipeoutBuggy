@@ -13,7 +13,7 @@ if not plain:
 s.render.resolution_x,s.render.resolution_y=1600,900;s.render.resolution_percentage=int(os.getenv('PCT','60'));s.cycles.samples=int(os.getenv('SPP','16'));s.cycles.device='CPU';s.cycles.use_denoising=True;s.cycles.max_bounces=3;s.cycles.diffuse_bounces=2
 s.view_settings.view_transform='AgX';s.view_settings.look='AgX - Punchy';s.view_settings.exposure=.5;s.render.image_settings.file_format='JPEG';s.render.image_settings.quality=88
 w=s.world.node_tree;w.nodes.clear();t=w.nodes.new('ShaderNodeTexCoord');x=w.nodes.new('ShaderNodeSeparateXYZ');r=w.nodes.new('ShaderNodeValToRGB');b=w.nodes.new('ShaderNodeBackground');o=w.nodes.new('ShaderNodeOutputWorld');w.links.new(t.outputs['Generated'],x.inputs[0]);w.links.new(x.outputs[2],r.inputs[0]);w.links.new(r.outputs[0],b.inputs[0]);w.links.new(b.outputs[0],o.inputs[0]);b.inputs[1].default_value=1.
-e=r.color_ramp.elements;e[0].position=0;e[0].color=(.62,.80,.92,1);e[1].position=.75;e[1].color=(.06,.27,.74,1);q=e.new(.18);q.color=(.32,.60,.90,1)
+import json;K=json.load(open(os.path.join(RACE,'../../Game/Tools/races/DownTheDrain.json'),encoding='utf8'))['look'];e=r.color_ramp.elements;e[0].position=0;e[0].color=(*K['sky_horizon'],1);e[1].position=1;e[1].color=(*K['sky_top'],1);q=e.new(K['sky_middle_at']**(1/K['sky_power']));q.color=(*K['sky_middle'],1)      # the game's own sky
 for l in bpy.data.lights:l.energy=4.6;l.color=(1,.88,.70)
 out=os.path.abspath(os.getenv('OUT',os.path.join(HERE,'work/shots')));os.makedirs(out,exist_ok=True)
 P=lambda a,u=0,h=0:V([float(k) for k in cross(a,u)])+V((0,0,h));Q=lambda i,l,u=0,h=0:V([float(k) for k in short(i,l,u)])+V((0,0,h));yaw=lambda a:float(line(a)[2])

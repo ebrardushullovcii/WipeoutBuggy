@@ -39,8 +39,8 @@ def pile(boxes,seed):
   return {'enamel':b,'paint':tx}
  return f
 def quay(a,side,clear,turn=0.):return spot(a,side,clear,turn)
-piece('Harbour • pile 1',frames=[quay(1565,1,12,82),quay(1700,-1,11,97)])(pile([(0,0,0,0),(.4,2.8,0,1),(-.3,1.4,1,4),(0,-2.9,0,-2),(1.2,-2.6,1,-9),(.6,.2,2,11)],1))
-piece('Harbour • pile 2',frames=[quay(1645,-1,12,90),quay(1805,-1,10,70)])(pile([(0,0,0,0),(-.6,2.9,0,-3),(0,1.3,1,-5)],3))
+piece('Harbour • pile 1',frames=[quay(1565,1,12,82),quay(1592,-1,11,97)])(pile([(0,0,0,0),(.4,2.8,0,1),(-.3,1.4,1,4),(0,-2.9,0,-2),(1.2,-2.6,1,-9),(.6,.2,2,11)],1))
+piece('Harbour • pile 2',frames=[quay(1645,-1,12,90),quay(1794,1,10,90)])(pile([(0,0,0,0),(-.6,2.9,0,-3),(0,1.3,1,-5)],3))
 @piece('Harbour • crane',frames=[quay(1730,-1,24,72)])
 def crane():
  """A harbour crane, 38 m high. It has lifted something it shouldn't have."""
