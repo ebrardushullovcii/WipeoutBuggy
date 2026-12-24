@@ -1,16 +1,16 @@
 Name,DisplayName,BuildXp,Health,Squares,PathA,PathB,What,Ready
-WaterCannon,Water cannon,65,110,1,Flood,Pressure,Pushes crowds back and makes them wet,True
-Freezer,Freezer,60,100,1,Blizzard,IceBeam,Slows crowds and freezes the one in front,True
-GiantFan,Giant fan,60,100,1,Hurricane,Tailwind,Blows flyers down and gives your car extra air,True
-LightningTower,Lightning tower,70,90,1,Storm,Overcharge,Zaps groups and hits wet surfers harder,True
-Decoy,Decoy,60,420,1,Superstar,Stuntman,Pretends to be the water tank so surfers waste their time on it,False
-Whirlpool,Whirlpool,65,100,1,SpinCycle,Plughole,Opens a whirlpool in the road that pulls surfers together and holds them,False
-RampTower,Ramp tower,65,110,1,StuntShow,Kickboxer,Shoots at surfers and your car can launch off it,True
-Lighthouse,Lighthouse,70,90,1,Searchlight,Lookout,Its beam sets surfers on fire and it helps other towers see farther,False
-LifeguardPost,Lifeguard post,65,120,1,BeachPatrol,Rescue,Sends lifeguards to block the road and repairs towers,False
-MaxVolume,Max Volume,65,110,1,BigTalk,Audiobook,Talks other towers into hitting harder and never shoots,False
-UrchinNursery,Auntie Ouch,60,90,1,Playtime,SharpLessons,Lays sleeping urchins in the sand before anyone arrives. Whoever steps on one hops away,False
-HermitCrab,Sublet,70,160,1,PropertyLadder,AlwaysMoving,Leaves his square and walks to the enemies,False
-ShirtCannon,Tank Topps,65,100,1,TeamSpirit,StarSigning,Shoots free shirts. Whoever wears one fights for you,False
-Signpost,Norbert,60,100,1,ScenicRoute,RushHour,"Sends surfers the long way, past your other towers",False
-Bank,Clamantha,65,120,1,Savings,LoanShark,Collects XP you would lose and pays it back with interest,False
+WaterCannon,Water cannon,10,110,1,Flood,Pressure,Pushes crowds back and makes them wet,True
+Freezer,Freezer,10,100,1,Blizzard,IceBeam,Slows crowds and freezes the one in front,True
+GiantFan,Giant fan,10,100,1,Hurricane,Tailwind,Blows flyers down and gives your car extra air,True
+LightningTower,Lightning tower,10,90,1,Storm,Overcharge,Zaps groups and hits wet surfers harder,True
+Decoy,Decoy,10,420,1,Superstar,Stuntman,Pretends to be the water tank so surfers waste their time on it,False
+Whirlpool,Whirlpool,10,100,1,SpinCycle,Plughole,Opens a whirlpool in the road that pulls surfers together and holds them,False
+RampTower,Ramp tower,10,110,1,StuntShow,Kickboxer,Shoots at surfers and your car can launch off it,True
+Lighthouse,Lighthouse,10,90,1,Searchlight,Lookout,Its beam sets surfers on fire and it helps other towers see farther,False
+LifeguardPost,Lifeguard post,10,120,1,BeachPatrol,Rescue,Sends lifeguards to block the road and repairs towers,False
+MaxVolume,Max Volume,10,110,1,BigTalk,Audiobook,Talks other towers into hitting harder and never shoots,False
+UrchinNursery,Auntie Ouch,10,90,1,Playtime,SharpLessons,Lays sleeping urchins in the sand before anyone arrives. Whoever steps on one hops away,False
+HermitCrab,Sublet,10,160,1,PropertyLadder,AlwaysMoving,Leaves his square and walks to the enemies,False
+ShirtCannon,Tank Topps,10,100,1,TeamSpirit,StarSigning,Shoots free shirts. Whoever wears one fights for you,False
+Signpost,Norbert,10,100,1,ScenicRoute,RushHour,"Sends surfers the long way, past your other towers",False
+Bank,Clamantha,10,120,1,Savings,LoanShark,Collects XP you would lose and pays it back with interest,False

@@ -147,6 +147,7 @@ export class Round {
     if (!isCar && src?.type && this.inAir(e)) dmg *= this.d.tower[src.type].FlyerDamage ?? 1; // not every tower is good at hitting kites
     if (e.b.WaterTaken !== undefined && (src?.type === 'WaterCannon' || src?.type === 'Whirlpool') && !e.washed) dmg *= e.b.WaterTaken; // he floats in his swim rings
     if (e.b.ShrugsOff && !isCar && !burning && !e.washed) dmg = Math.max(dmg*e.b.LeastDamage, dmg - e.b.ShrugsOff*e.max); // small hits bounce off rubber
+    if (e.type === 'SurferKitchen' && this.R.ArmorLeast !== undefined && src) { const level = isCar ? this.car.weapons[src] : 0, done = isCar ? (level && level < this.R.WeaponMaxLevel && !this.d.super_weapons?.[src] ? (level - 1)/(this.R.WeaponMaxLevel - 1) : 1) : Math.min(1, Math.max(src.a, src.b)/this.R.ArmorTier); dmg *= this.R.ArmorLeast + (1 - this.R.ArmorLeast)*done; } // pots and pans: only upgrades get through
     if (e.type === 'KiteCaptain' && this.t >= e.downUntil) dmg *= this.d.bossMove.KiteCaptain.AirDamageTaken;
     const real = Math.min(e.hp, dmg); e.hp -= real;
     const who = isCar ? src : src?.type ?? 'Other', st = this.stats; st.by[who] = (st.by[who] ?? 0) + real; if (isCar) st.car += real; else st.tower += real;

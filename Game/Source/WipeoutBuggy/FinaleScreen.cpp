@@ -1,4 +1,5 @@
 #include "FinaleScreen.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "DamFinale.h"
 #include "FinalePlan.h"
 #include "MenuScreens.h"
@@ -42,6 +43,7 @@ int32 SFinaleScreen::ButtonAt(FVector2f Mouse, FVector2f Window)
 
 int32 SFinaleScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SFinaleScreen_OnPaint);
 	const ADamFinale* F = Of.Get();
 	const ARoundController* PC = F && F->GetRound() ? F->Player() : nullptr;
 	if (!PC || (PC->Menu() && PC->Menu()->IsOpen())) return Layer;
@@ -172,9 +174,9 @@ void SFinaleScreen::Results(const FPainter& P, float T) const
 	for (int32 i = 0; i < 3; ++i)
 	{
 		const FVector2f At = ButtonPlace(i), Size(ButtonW, ButtonH);
+		if (F->Choice() == i) K.FocusRing(At - FVector2f(7, 7), Size + FVector2f(14, 14)); // first, because it is filled
 		K.Plate(i ? EPlate::Cream : EPlate::Mustard, At, Size);
 		K.Text(Labels[i], At + FVector2f(ButtonW * .5f, 22), EFont::Sign, 28, i ? Navy : Ink, EAlign::Center);
-		if (F->Choice() == i) K.FocusRing(At - FVector2f(7, 7), Size + FVector2f(14, 14));
 	}
 	P.Layer = K.Layer;
 }

@@ -86,6 +86,7 @@ def make_finale():
         MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(*s['color'][:3], 1)); MEL.update_material_instance(mi); mats[clean(name)] = mi
     files = sorted(glob.glob(os.path.join(src, 'pieces', '*.glb')))
     plain_meshes([f for f in files if 'GreatWave' in f], dest, dict(Great_Wave=kinds['M_GreatWave']), True); plain_meshes([f for f in files if 'GreatWave' not in f], dest, mats, True)
+    if EAL.load_asset(dest + '/Fin_GreatWave').get_num_triangles(0) < 1000: raise RuntimeError('the great wave lost its triangles, because it is flat. Bake it again with bake_finale.py')
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'finale.json'), DATA)
     say('finale', len(files), 'meshes,', len(mats), 'materials')
 

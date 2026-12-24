@@ -1,5 +1,6 @@
 // The F3 key, and the F1 pages "Problems" and "Your rounds". See Problems.h and docs/play-log.md.
 #include "Problems.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Dom/JsonObject.h"
 #include "Engine/GameInstance.h"
@@ -225,6 +226,7 @@ bool FProblems::GoTo(UWorld* W, const FString& File, FString& Why)
 
 void FProblems::Tick(UWorld* W, float Real)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_FProblems_Tick);
 	using namespace ProblemKey;
 	if (!W) return;
 	if (ShowIn > 0.f && (ShowIn -= Real) <= 0.f) Show(W);

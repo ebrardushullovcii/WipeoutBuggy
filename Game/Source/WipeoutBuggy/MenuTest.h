@@ -19,6 +19,7 @@ class UProfile;
  * -MenuTest=drivers  every challenge, one after the other, and the entrances afterwards
  * -MenuTest=real     a whole round from the menu, played by the test driver, and what the end of it says. Takes minutes
  * -MenuTest=tricks   the trick button: crowd surfing and the belly flop, with a crowd in the way
+ * -MenuTest=kept     F3 in a round, back to that moment, and every chest on the map
  * -MenuTest=slopes   towers on steep ground, their bases, and people who walk around them
  * -MenuTest=stars    a win, what its stars open, five waves of endless, and how that ends
  * -MenuTest=continue a saved round: leaving, going on, starting another one, losing it, and towers that are hard to bring back

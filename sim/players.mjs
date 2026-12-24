@@ -3,9 +3,9 @@ import * as dustin from './dustin.mjs';
 import { Round, DT } from './game.mjs'; import * as roam from './roam.mjs';
 export const STYLES = {
   // towers: how many they end up with. chest / xp: how keen they are to drive to each. fight: how early they meet a crowd.
-  car:   {towers: 5,  perWave: 0.35, chest: 1.0,  xp: 0.35, fight: 1.0, types: {GiantFan: 1, LightningTower: 1, Freezer: 1, WaterCannon: 1}},
-  mixed: {towers: 9,  perWave: 0.6,  chest: 0.65, xp: 0.8,  fight: 0.7, types: {GiantFan: 0.8, LightningTower: 1, Freezer: 1, WaterCannon: 1}},
-  tower: {towers: 15, perWave: 1.0,  chest: 0.22, xp: 1.2,  fight: 0.25, keepAway: 10, types: {GiantFan: 0.7, LightningTower: 1, Freezer: 0.9, WaterCannon: 1.1}},
+  car:   {towers: 18, perWave: 1.2, chest: 1.0,  xp: 0.35, fight: 1.0, types: {GiantFan: 1, LightningTower: 1, Freezer: 1, WaterCannon: 1}},
+  mixed: {towers: 30, perWave: 2,    chest: 0.65, xp: 0.8,  fight: 0.7, types: {GiantFan: 0.8, LightningTower: 1, Freezer: 1, WaterCannon: 1}},
+  tower: {towers: 35, perWave: 2.3,  chest: 0.22, xp: 1.2,  fight: 0.25, keepAway: 10, types: {GiantFan: 0.7, LightningTower: 1, Freezer: 0.9, WaterCannon: 1.1}},
 };
 const USEFUL = {MoreAtOnce: 1.2, BiggerArea: 1.15, FasterFiring: 1.15, LongerLasting: 0.8, Bounce: 1, CriticalHits: 1, SpeedIsPower: 1, AirTime: 0.85, GiantMode: 0.9, Lucky: 0.8, Magnet: 0.7, BigTank: 0.6, Armor: 0.75, ChainReaction: 1, LastStand: 0.6, WetSocks: 0.9, Grudge: 1, ShowOff: 0.9, Snacks: 0.8, CactusHug: 0.75};
 const d2 = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2;
