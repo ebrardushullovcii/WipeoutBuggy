@@ -1,0 +1,240 @@
+diff --git a/Game/Source/WipeoutBuggy/RoundPreload.cpp b/Game/Source/WipeoutBuggy/RoundPreload.cpp
+index 8d283a87..cd19668b 100644
+--- a/Game/Source/WipeoutBuggy/RoundPreload.cpp
++++ b/Game/Source/WipeoutBuggy/RoundPreload.cpp
+@@ -1,4 +1,5 @@
+ #include "RoundPreload.h"
++#include "TowerSkin.h"
+ #include "AssetRegistry/AssetData.h"
+ #include "AssetRegistry/AssetRegistryModule.h"
+ #include "AssetRegistry/IAssetRegistry.h"
+@@ -142,6 +143,9 @@ namespace
+ 			}
+ 		}
+ 
++		// The joined tower meshes.
++		for (const FString& Path : FTowerSkin::AllMeshes()) PinObject(Path, true);
++
+ 		// All tower part meshes from tower_parts.json so building/upgrading never stalls on disk.
+ 		{
+ 			FString JsonText;
+diff --git a/Game/Source/WipeoutBuggy/SignKit.cpp b/Game/Source/WipeoutBuggy/SignKit.cpp
+index f3ab2fa2..e297f76d 100644
+--- a/Game/Source/WipeoutBuggy/SignKit.cpp
++++ b/Game/Source/WipeoutBuggy/SignKit.cpp
+@@ -145,10 +145,10 @@ namespace Sign
+ 
+ 		inline uint32 GetTypeHash(const FKey& K)
+ 		{
+-			uint32 H = ::GetTypeHash(K.Str);
++			uint32 H = GetTypeHash(K.Str);
+ 			H = HashCombineFast(H, PointerHash(K.CompositePtr));
+ 			H = HashCombineFast(H, PointerHash(K.ObjectPtr));
+-			H = HashCombineFast(H, ::GetTypeHash(K.Typeface));
++			H = HashCombineFast(H, GetTypeHash(K.Typeface));
+ 			H = HashCombineFast(H, ::GetTypeHash(K.Size4));
+ 			H = HashCombineFast(H, ::GetTypeHash(K.OutlinePx));
+ 			H = HashCombineFast(H, ::GetTypeHash(K.Spacing));
+diff --git a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
+index bde9cb1c..09ed6a52 100644
+--- a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
++++ b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
+@@ -545,6 +545,15 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
+ 		{ { TEXT("Grouped (100 m cells)"), 1.f }, { TEXT("One component per part, as before"), 0.f } },
+ 		[SetTowerGroupsNow](float V) { SetTowerGroupsNow(V > 0.5f); });
+ 
++	AddOpt("TowerSkins", TEXT("OPT: A finished tower is one mesh"),
++		{ { TEXT("One mesh per tower"), 1.f }, { TEXT("Part by part, as before"), 0.f } },
++		[](float V)
++		{
++			FTowerSkin::bEnabled = V > 0.5f;
++			for (TObjectIterator<ATowerActor> It; It; ++It)
++				if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->RefreshSkin();
++		});
++
+ 	AddOpt("TowerThrottle", TEXT("OPT: Far & off-screen tower updates throttled"),
+ 		{ { TEXT("Slow down and sleep"), 1.f }, { TEXT("Every frame, as before"), 0.f } },
+ 		[](float V) { FTowerArt::bThrottleFar = V > 0.5f; });
+diff --git a/Game/Source/WipeoutBuggy/TowerActor.cpp b/Game/Source/WipeoutBuggy/TowerActor.cpp
+index cc5f9f19..09cf1978 100644
+--- a/Game/Source/WipeoutBuggy/TowerActor.cpp
++++ b/Game/Source/WipeoutBuggy/TowerActor.cpp
+@@ -249,6 +249,29 @@ void ATowerActor::ReleaseArtHandles()
+ 			else P.ArtHandle = FTowerArt::InvalidHandle;
+ 		}
+ 	}
++	if (Art) Art->Skin.Close(SkinRow);
++	SkinRow = INDEX_NONE;
++}
++
++void ATowerActor::PickSkin(FTowerArt& Art)
++{
++	uint64 Seen[2] = { 0, 0 };
++	for (int32 Idx = 0; Idx < FMath::Min(Pieces.Num(), FTowerSkin::MaxParts); ++Idx)
++		if (Pieces[Idx].bTierSeen && Pieces[Idx].Mesh) Seen[Idx >> 6] |= 1ULL << (Idx & 63);
++	const FTowerSkin::FLook* Want = Info ? FTowerSkin::Best(Info->Name, Seen) : nullptr;
++	if (Want == Art.Skin.LookOf(SkinRow)) return;
++	ReleaseArtHandles();
++	SkinRow = Art.Skin.Open(Want, SkinLod, GetActorLocation());
++}
++
++int32 ATowerActor::AddArt(FTowerArt& Art, int32 PieceIdx, const FTransform& At)
++{
++	if (SkinRow != INDEX_NONE)
++	{
++		const int32 Handle = Art.Skin.Show(SkinRow, PieceIdx, At);
++		if (Handle != INDEX_NONE) return Handle;
++	}
++	return Art.Add(Pieces[PieceIdx].Mesh, CurrentLod, At, false);
+ }
+ 
+ void ATowerActor::SetBase()
+@@ -454,6 +477,12 @@ void ATowerActor::UpdateLodFromDistance(double DistCm, double LodDistScale)
+ {
+ 	if (!bInstanced || bVisualHidden || !Round) return;
+ 	const int32 NewLod = FTowerArt::PickLod(DistCm, CurrentLod, LodDistScale);
++	if (SkinRow != INDEX_NONE)
++	{
++		// One more version than the single parts have, for towers more than 120 m away.
++		SkinLod = NewLod < 2 ? NewLod : DistCm > 12000.0 * LodDistScale * (SkinLod == 3 ? 0.96 : 1.04) ? 3 : 2;
++		Round->TowerVisuals().Skin.SetLod(SkinRow, SkinLod);
++	}
+ 	if (NewLod == CurrentLod) return;
+ 	CurrentLod = NewLod;
+ 	FTowerArt& Art = Round->TowerVisuals();
+@@ -552,6 +581,7 @@ void ATowerActor::SyncTierVisuals()
+ 	if (bVisualHidden || !Round) { ReleaseArtHandles(); return; }
+ 
+ 	FTowerArt& Art = Round->TowerVisuals();
++	PickSkin(Art);
+ 	const FTransform RootTf = VisualRootTransform();
+ 	LastRootTf = RootTf;
+ 	for (int32 Idx = 0; Idx < Pieces.Num(); ++Idx)
+@@ -566,7 +596,7 @@ void ATowerActor::SyncTierVisuals()
+ 		P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
+ 		if (P.bSeen && P.Mesh)
+ 		{
+-			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = Art.Add(P.Mesh, CurrentLod, P.WorldPose, false);
++			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = AddArt(Art, Idx, P.WorldPose);
+ 			else Art.Update(P.ArtHandle, P.WorldPose, false);
+ 		}
+ 		else if (P.ArtHandle != FTowerArt::InvalidHandle) Art.Remove(P.ArtHandle);
+@@ -617,7 +647,7 @@ void ATowerActor::ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<
+ 		if (!Art) continue;
+ 		if (bShowNow && P.Mesh)
+ 		{
+-			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = Art->Add(P.Mesh, CurrentLod, P.WorldPose, false);
++			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = AddArt(*Art, Idx, P.WorldPose);
+ 			else if (bMovedNow) Art->Update(P.ArtHandle, P.WorldPose, bAllowPrev);
+ 		}
+ 		else if (P.ArtHandle != FTowerArt::InvalidHandle) Art->Remove(P.ArtHandle);
+diff --git a/Game/Source/WipeoutBuggy/TowerActor.h b/Game/Source/WipeoutBuggy/TowerActor.h
+index 17ccf928..f441b008 100644
+--- a/Game/Source/WipeoutBuggy/TowerActor.h
++++ b/Game/Source/WipeoutBuggy/TowerActor.h
+@@ -150,6 +150,8 @@ public:
+ 	void UpdateLodFromDistance(double DistCm, double LodDistScale = 1.0);
+ 	/** Switches between shared instanced groups and per-piece components live (F1 > Speed test). */
+ 	void SetGrouped(bool bGroup);
++	/** Looks again for a joined mesh, after they were switched on or off live. */
++	void RefreshSkin() { if (bInstanced && !Pieces.IsEmpty()) { ReleaseArtHandles(); SyncTierVisuals(); } }
+ 
+ private:
+ 	void LoadPieces();
+@@ -205,4 +207,9 @@ private:
+ 	mutable double CachedTopZ = -1e12;
+ 	mutable bool bTopZValid = false;
+ 	void ReleaseArtHandles();
++	/** Its row in the joined tower meshes (FTowerSkin), or none while it's drawn part by part. */
++	int32 SkinRow = INDEX_NONE, SkinLod = 0;
++	/** Takes the joined mesh that fits what shows now, or none. */
++	void PickSkin(class FTowerArt& Art);
++	int32 AddArt(class FTowerArt& Art, int32 PieceIdx, const FTransform& At);
+ };
+diff --git a/Game/Source/WipeoutBuggy/TowerArt.cpp b/Game/Source/WipeoutBuggy/TowerArt.cpp
+index 843e6a0f..3dca093b 100644
+--- a/Game/Source/WipeoutBuggy/TowerArt.cpp
++++ b/Game/Source/WipeoutBuggy/TowerArt.cpp
+@@ -15,6 +15,12 @@ namespace
+ 		TEXT("Draw standing tower pieces in shared instanced groups (1 = on, 0 = individual components)."),
+ 		ECVF_Default);
+ 
++	FAutoConsoleVariableRef CVarTowerSkins(
++		TEXT("wb.TowerSkins"),
++		FTowerSkin::bEnabled,
++		TEXT("Draw a finished tower as one mesh whose parts the graphics card moves (1 = on, 0 = part by part)."),
++		ECVF_Default);
++
+ 	FAutoConsoleVariableRef CVarTowerThrottle(
+ 		TEXT("wb.TowerThrottle"),
+ 		FTowerArt::bThrottleFar,
+@@ -87,10 +93,12 @@ void FTowerArt::Setup(AActor* InOwner)
+ 	PoolMap.Reset();
+ 	Pools.Reset();
+ 	Owner = InOwner;
++	Skin.Setup(InOwner);
+ }
+ 
+ void FTowerArt::Clear()
+ {
++	Skin.Clear();
+ 	DirtyPools.Reset();
+ 	Settling.Reset();
+ 	Slots.Reset();
+@@ -271,6 +279,7 @@ int32 FTowerArt::Add(UStaticMesh* InMesh, int32 InLod, const FTransform& InWorld
+ 
+ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool bEmitVelocity)
+ {
++	if (FTowerSkin::IsSkin(InHandle)) { Skin.Update(InHandle, InWorldTransform, bEmitVelocity); return; }
+ 	if (!Slots.IsValidIndex(InHandle)) return;
+ 	FSlot& Slot = Slots[InHandle];
+ 	if (!Slot.bAlive || !Pools.IsValidIndex(Slot.Pool)) return;
+@@ -350,6 +359,7 @@ void FTowerArt::Remove(int32& InHandle)
+ {
+ 	const int32 SlotIdx = InHandle;
+ 	InHandle = InvalidHandle;
++	if (FTowerSkin::IsSkin(SlotIdx)) { Skin.Hide(SlotIdx); return; }
+ 	if (!Slots.IsValidIndex(SlotIdx)) return;
+ 	FSlot& Slot = Slots[SlotIdx];
+ 	if (!Slot.bAlive) return;
+@@ -392,6 +402,7 @@ void FTowerArt::SetLod(int32& InHandle, int32 InNewLod)
+ void FTowerArt::EndFrame()
+ {
+ 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_TowerArt_EndFrame);
++	Skin.EndFrame();
+ 	for (const int32 PoolIdx : DirtyPools)
+ 	{
+ 		if (!Pools.IsValidIndex(PoolIdx)) continue;
+diff --git a/Game/Source/WipeoutBuggy/TowerArt.h b/Game/Source/WipeoutBuggy/TowerArt.h
+index fb31a52f..5826bbde 100644
+--- a/Game/Source/WipeoutBuggy/TowerArt.h
++++ b/Game/Source/WipeoutBuggy/TowerArt.h
+@@ -2,6 +2,7 @@
+ 
+ #include "CoreMinimal.h"
+ #include "InstanceDataTypes.h"
++#include "TowerSkin.h"
+ 
+ class AActor;
+ class UInstancedStaticMeshComponent;
+@@ -75,6 +76,9 @@ public:
+ 	/** Re-applies small-piece per-instance cull distances to all existing pools after bCullSmall toggles live. */
+ 	void RefreshCullDistances();
+ 
++	/** Whole towers as one mesh. Its handles go through the same calls as those of single parts. */
++	FTowerSkin Skin;
++
+ 	/** Distance thresholds matching build_round.py's 25 m / 65 m per-part screen-size LODs, scaled by view FOV/aspect/CVar with hysteresis. */
+ 	static int32 PickLod(double InDistCm, int32 InCurrentLod, double InLodDistScale = 1.0);
+ 
+diff --git a/Game/Source/WipeoutBuggy/WipeoutBuggy.Build.cs b/Game/Source/WipeoutBuggy/WipeoutBuggy.Build.cs
+index 638f427f..9c11a03b 100644
+--- a/Game/Source/WipeoutBuggy/WipeoutBuggy.Build.cs
++++ b/Game/Source/WipeoutBuggy/WipeoutBuggy.Build.cs
+@@ -10,5 +10,6 @@ public class WipeoutBuggy : ModuleRules
+ 		bUseUnity = false; // small pieces: less memory each, and only what changed is compiled again
+ 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "PhysicsCore", "Chaos" });
+ 		PrivateDependencyModuleNames.AddRange(new[] { "ApplicationCore", "AssetRegistry", "Slate", "SlateCore", "AudioMixer", "Json", "RenderCore", "RHI" });
++		if (Target.bBuildEditor) PrivateDependencyModuleNames.AddRange(new[] { "MeshDescription", "StaticMeshDescription", "MeshReductionInterface" }); // TowerSkinTools
+ 	}
+ }

@@ -1,0 +1,84 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "InstanceDataTypes.h"
+#include "UObject/StrongObjectPtr.h"
+
+class AActor;
+class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
+class UStaticMesh;
+class UTexture2D;
+
+/**
+ * Whole towers as one mesh each. All parts of a finished tower lie in one mesh, every point knows its part, and the graphics card moves it: a small picture holds where each part
+ * of each tower is right now. The game works out the same poses as before, but a tower costs one or two draws instead of one per part and paint.
+ *
+ * The meshes come from Tools/build_tower_skins.py, listed in Content/Data/tower_skins.json. A tower without one, or a part that isn't in its mesh, is drawn part by part as before.
+ * FTowerArt owns this and passes on every handle from SkinBase on, so the towers' own code doesn't know the difference.
+ */
+class FTowerSkin
+{
+public:
+	/** Works live (wb.TowerSkins, F1 > What costs speed). */
+	static inline bool bEnabled = true;
+	/** From here on a handle means a part in a joined mesh: its tower's row times MaxParts, plus the part. */
+	static constexpr int32 SkinBase = 1 << 24;
+	static constexpr int32 MaxParts = 128;
+	static bool IsSkin(int32 Handle) { return Handle >= SkinBase; }
+
+	/** One joined mesh and the parts in it. */
+	struct FLook
+	{
+		FString MeshPath;
+		uint64 Has[2] = { 0, 0 };
+		int32 Num = 0;
+		bool Contains(int32 Part) const { return Part >= 0 && Part < MaxParts && (Has[Part >> 6] >> (Part & 63)) & 1; }
+	};
+	/** The mesh that covers most of what this tower shows, or none when it's better drawn part by part. */
+	static const FLook* Best(FName Tower, const uint64 (&Seen)[2]);
+	/** All meshes, to load them before the round. */
+	static TArray<FString> AllMeshes();
+
+	void Setup(AActor* InOwner) { Owner = InOwner; }
+	void Clear();
+	/** Room for one tower. Its parts stay hidden until Show. */
+	int32 Open(const FLook* Look, int32 Lod, const FVector& Where);
+	void Close(int32& Row);
+	const FLook* LookOf(int32 Row) const { return Rows.IsValidIndex(Row) ? Rows[Row].Look : nullptr; }
+	void SetLod(int32 Row, int32 Lod);
+	int32 Show(int32 Row, int32 Part, const FTransform& At);
+	void Update(int32 Handle, const FTransform& At, bool bEmitVelocity);
+	void Hide(int32 Handle);
+	/** Once per frame, after all towers have moved: sends the rows that changed to the graphics card. */
+	void EndFrame();
+
+private:
+	/** A part's place in the world, ready for the shader. */
+	struct FPlace { FVector3f X = FVector3f::ZeroVector, Y = FVector3f::ZeroVector, Z = FVector3f::ZeroVector; FVector At = FVector::ZeroVector; };
+	struct FRow
+	{
+		const FLook* Look = nullptr;
+		int32 Lod = 0, Comp = INDEX_NONE;
+		FPrimitiveInstanceId Id;
+		FVector Anchor = FVector::ZeroVector;
+		uint64 Touched = 0;
+		bool bSend = false, bSettle = false;
+		TArray<FPlace> Now, Before;
+	};
+	struct FShown { const FLook* Look = nullptr; int32 Lod = 0; TWeakObjectPtr<UInstancedStaticMeshComponent> Mesh; };
+
+	int32 FindShown(const FLook* Look, int32 Lod);
+	void Place(FRow& Row, int32 Index);
+	void Touch(FRow& Row);
+	UMaterialInterface* Wired(UMaterialInterface* Paint);
+	UTexture2D* Picture();
+	static FPlace From(const FTransform& T);
+
+	TWeakObjectPtr<AActor> Owner;
+	TArray<FRow> Rows;
+	TArray<FShown> Meshes;
+	TMap<TWeakObjectPtr<UMaterialInterface>, TStrongObjectPtr<UMaterialInstanceDynamic>> Paints;
+	TStrongObjectPtr<UTexture2D> Poses;
+};
