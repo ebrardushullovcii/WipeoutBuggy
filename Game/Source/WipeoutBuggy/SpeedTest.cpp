@@ -6,6 +6,7 @@
 #include "Crowd.h"
 #include "Dom/JsonObject.h"
 #include "DynamicRHI.h"
+#include "Engine/DirectionalLight.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
@@ -36,6 +37,7 @@
 #include "Serialization/JsonWriter.h"
 #include "SpeedPieces.h"
 #include "SpeedSwitches.h"
+#include "SunShadows.h"
 #include "Surprises.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
@@ -89,6 +91,11 @@ namespace SpeedTestLocal
 		FString Banner;
 		TArray<TSharedFuture<FString>> CsvPending;
 		FString WeaponShadowShotsDir;
+		FString ShadowShotsDir;
+		bool bShadowShotsSuite = false;
+		bool bShadowShotsModes = false;
+		int32 ShadowShotIdx = 0, ShadowShotPhase = 0, ShadowShotWait = 0, ShadowShotModeIdx = 0;
+		float ShadowShotClock = 0.f;
 		int32 ShotStage = 0, ShotPhase = 0, ShotWait = 0;
 		float ShotClock = 0.f, ShotNextFire = 0.f;
 		float SavedCalmPretend = -1.f;
@@ -297,6 +304,15 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 			Session.WeaponShadowShotsDir = Session.WeaponShadowShotsDir.TrimQuotes();
 			if (!Session.WeaponShadowShotsDir.IsEmpty()) IFileManager::Get().MakeDirectory(*Session.WeaponShadowShotsDir, true);
 		}
+		Session.ShadowShotsDir.Reset();
+		Session.bShadowShotsSuite = FParse::Param(FCommandLine::Get(), TEXT("ShadowShotsSuite"));
+		Session.bShadowShotsModes = FParse::Param(FCommandLine::Get(), TEXT("ShadowShotsModes"));
+		if (FParse::Value(FCommandLine::Get(), TEXT("ShadowShots="), Session.ShadowShotsDir))
+		{
+			Session.ShadowShotsDir = Session.ShadowShotsDir.TrimQuotes();
+			if (!Session.ShadowShotsDir.IsEmpty()) IFileManager::Get().MakeDirectory(*Session.ShadowShotsDir, true);
+		}
+		Session.ShadowShotIdx = 0; Session.ShadowShotPhase = 0; Session.ShadowShotWait = 0; Session.ShadowShotModeIdx = 0; Session.ShadowShotClock = 0.f;
 		Session.ShotStage = 0; Session.ShotPhase = 0; Session.ShotWait = 0;
 		Session.ShotClock = 0.f; Session.ShotNextFire = 0.f;
 		Session.MeasureSeconds = 20.f;
@@ -469,6 +485,217 @@ void ASpeedTest::Tick(float Dt)
 
 	const float RealDt = FApp::GetDeltaTime();
 	Clock += RealDt;
+
+	if (!Session.ShadowShotsDir.IsEmpty())
+	{
+		// Deterministic pixel-locked VSM vs KeptShadows picture pairs for the owner (exact same frozen frame & camera).
+		// On Coast with -ShadowShotsSuite, also captures tower close-up, boss close-up, shoreline water, and full-speed driving.
+		// On merged_crowd, captures both default soft weapon shadows and real weapon shadows (WeaponShadows=Real).
+		struct FShadowShotSpec
+		{
+			FString Tag;
+			int32 Kind = 0; // 0=scene default, 1=tower closeup, 2=boss closeup, 3=coast water, 4=car fast, 5=merged real weapon shadows
+		};
+		TArray<FShadowShotSpec> ShotSpecs;
+		ShotSpecs.Add({ Scene->Name.ToString(), 0 });
+		if (!Scene->bRace && Scene->Like == "merged_crowd")
+		{
+			ShotSpecs.Add({ TEXT("merged_crowd_real_weapons"), 5 });
+		}
+		if (!Scene->bRace && Session.bShadowShotsSuite && Scene->Map == "Coast" && (Scene->Name == "map_coast" || Scene->Name == "coast_wave"))
+		{
+			ShotSpecs.Add({ TEXT("tower_closeup"), 1 });
+			ShotSpecs.Add({ TEXT("boss_closeup"), 2 });
+			ShotSpecs.Add({ TEXT("water_coast"), 3 });
+			ShotSpecs.Add({ TEXT("car_fast"), 4 });
+		}
+
+		const auto SetWpnShadowMode = [](int32 ChoiceVal)
+		{
+			for (FSpeedSwitch& SwItem : FSpeedSwitches::All())
+				if (SwItem.Key == "WeaponShadows") { FSpeedSwitches::Set(SwItem, ChoiceVal); break; }
+		};
+		const auto FinishShadowScene = [&]()
+		{
+			FSunShadows::SetMethod(EKeptShadowMethod::Auto);
+			FSunShadows::SetKeepStill(false);
+			SetWpnShadowMode(0);
+			ARoundGame::bFreezeVisuals = false;
+			UGameplayStatics::SetGamePaused(GetWorld(), false);
+			RecordScene(*Scene);
+			++Session.Index;
+			bSceneReady = false;
+			Rest = 0.6f;
+			AdvanceOrFinish();
+		};
+
+		if (!ShotSpecs.IsValidIndex(Session.ShadowShotIdx))
+		{
+			FinishShadowScene();
+			return;
+		}
+		const FShadowShotSpec& CurSpec = ShotSpecs[Session.ShadowShotIdx];
+		const int32 TotalModes = (Session.bShadowShotsModes && (CurSpec.Kind == 3 || CurSpec.Kind == 0)) ? 4 : 2;
+		static const TCHAR* const ModeSuffixes[4] = { TEXT("vsm"), TEXT("kept"), TEXT("cached"), TEXT("combined") };
+
+		if (Session.ShadowShotPhase == 0)
+		{
+			// Unpaused warmup / positioning before freezing for the exact pair.
+			if (Scene->bRace)
+			{
+				if (Race && Race->GetPhase() == ERacePhase::Done) Race->StartFrom(180.f);
+				Session.ShadowShotClock += Dt;
+				if (Session.ShadowShotClock < 3.6f) return;
+			}
+			else if (CurSpec.Kind == 4)
+			{
+				// Full-speed driving shot with the real player driving camera.
+				if (ARoundController* ShotPC = Player()) ShotPC->Watch.Reset();
+				TopUpCrowd(*Scene);
+				const FRoad& MainRd = Round->Map().Roads[0];
+				const FVector CarPosNow = Car->GetActorLocation();
+				const FVector2f CarFlat(CarPosNow.X, CarPosNow.Y);
+				const float AlongNow = MainRd.Closest(CarFlat);
+				const FVector2f Target2 = MainRd.At(FMath::Clamp(AlongNow + 22.f, 4.f, MainRd.Length() - 4.f));
+				const FVector2f Delta2 = Target2 - CarFlat;
+				const float TurnDeg = FMath::FindDeltaAngleDegrees(Car->GetActorRotation().Yaw, FMath::RadiansToDegrees(FMath::Atan2(Delta2.Y, Delta2.X)));
+				FBuggyInput FastIn;
+				FastIn.Steer = FMath::Clamp(TurnDeg / 22.f, -1.f, 1.f);
+				FastIn.Throttle = 1.f;
+				FastIn.bBoost = true;
+				Car->AutoInput = FastIn;
+				Session.ShadowShotClock += Dt;
+				const float CarMps = Car->GetState().Velocity.Size2D() / 100.f;
+				if (Session.ShadowShotClock < 1.2f || (CarMps < 18.f && Session.ShadowShotClock < 3.8f)) return;
+			}
+			else
+			{
+				TopUpCrowd(*Scene);
+				DriveLoop(*Scene, Dt);
+				Session.ShadowShotClock += Dt;
+				if (Session.ShadowShotIdx == 0 && Session.ShadowShotClock < 3.2f) return;
+				if (ARoundController* ShotPC = Player())
+				{
+					if (CurSpec.Kind == 1 && Round && Round->AllTowers().Num() > 0)
+					{
+						// Close-up of a standing Tier-6 tower + its ground shadow.
+						const ATowerActor* PickTower = Round->AllTowers()[0];
+						const FVector TLoc = PickTower->GetActorLocation();
+						FVector SunFwd(0.5f, -0.3f, -0.8f);
+						for (TActorIterator<ADirectionalLight> SunIt(GetWorld()); SunIt; ++SunIt) { SunFwd = SunIt->GetActorForwardVector(); break; }
+						const FVector ShadowSide = FVector(SunFwd.X, SunFwd.Y, 0.0).GetSafeNormal();
+						const FVector SideDir(-ShadowSide.Y, ShadowSide.X, 0.0);
+						const FVector CamEye = TLoc + SideDir * 1350.0 + ShadowSide * 550.0 + FVector(0.0, 0.0, 920.0);
+						const FVector CamFocus = TLoc + ShadowSide * 380.0 + FVector(0.0, 0.0, 320.0);
+						ShotPC->Watch = FTransform((CamFocus - CamEye).Rotation(), CamEye);
+					}
+					else if (CurSpec.Kind == 2 && Round && Round->Crowd())
+					{
+						// Close-up of the active Boss + its cast shadow.
+						const FSurfer* ActiveBoss = Round->Crowd()->Boss();
+						if (ActiveBoss)
+						{
+							const FVector BLoc = ActiveBoss->Pos;
+							FVector SunFwd(0.5f, -0.3f, -0.8f);
+							for (TActorIterator<ADirectionalLight> SunIt(GetWorld()); SunIt; ++SunIt) { SunFwd = SunIt->GetActorForwardVector(); break; }
+							const FVector ShadowSide = FVector(SunFwd.X, SunFwd.Y, 0.0).GetSafeNormal();
+							const FVector SideDir(-ShadowSide.Y, ShadowSide.X, 0.0);
+							const FVector CamEye = BLoc + SideDir * 1750.0 + ShadowSide * 450.0 + FVector(0.0, 0.0, 1050.0);
+							const FVector CamFocus = BLoc + ShadowSide * 350.0 + FVector(0.0, 0.0, 320.0);
+							ShotPC->Watch = FTransform((CamFocus - CamEye).Rotation(), CamEye);
+						}
+					}
+					else if (CurSpec.Kind == 3 && Round && Round->Map().Roads.Num() > 0)
+					{
+						// Coast beach / shoreline ramp / palms / cliffs / sea stacks / SingleLayerWater view.
+						const FRoad& ShoreRd = Round->Map().Roads[0];
+						const FVector2f ShorePt = ShoreRd.At(2.f);
+						const FVector2f InlandPt = ShoreRd.At(FMath::Min(48.f, ShoreRd.Length() * 0.35f));
+						const FVector2f ToSea = (ShorePt - InlandPt).GetSafeNormal();
+						const FVector2f SideShore(-ToSea.Y, ToSea.X);
+						const float ShoreZ = Round->Crowd()->Ground(InlandPt, 3000.f);
+						const FVector CamEye(InlandPt.X + SideShore.X * 1800.f, InlandPt.Y + SideShore.Y * 1800.f, ShoreZ + 2200.f);
+						const FVector CamFocus(ShorePt.X + ToSea.X * 2600.f, ShorePt.Y + ToSea.Y * 2600.f, 150.f);
+						ShotPC->Watch = FTransform((CamFocus - CamEye).Rotation(), CamEye);
+					}
+				}
+			}
+
+			// Log actual sun angle once per level for shadow tuning records.
+			for (TActorIterator<ADirectionalLight> SunIt(GetWorld()); SunIt; ++SunIt)
+			{
+				const FVector SunDir = SunIt->GetActorForwardVector();
+				const float ElevDeg = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-SunDir.Z, -1.0, 1.0)));
+				const float AzimDeg = FMath::RadiansToDegrees(FMath::Atan2(SunDir.Y, SunDir.X));
+				UE_LOG(LogTemp, Display, TEXT("ShadowShots [%s]: map=%s sun_elev=%.1f deg azim=%.1f deg"),
+					*CurSpec.Tag, *Scene->Map.ToString(), ElevDeg, AzimDeg);
+				break;
+			}
+
+			SetWpnShadowMode(CurSpec.Kind == 5 ? 1 : 0);
+			ARoundGame::bFreezeVisuals = true;
+			UGameplayStatics::SetGamePaused(GetWorld(), true);
+			Session.ShadowShotModeIdx = 0;
+			FSunShadows::SetMethod(EKeptShadowMethod::Auto);
+			FSunShadows::SetKeepStill(false);
+			Session.ShadowShotPhase = 1;
+			Session.ShadowShotWait = 12;
+		}
+		else if (Session.ShadowShotPhase == 1)
+		{
+			if (--Session.ShadowShotWait <= 0)
+			{
+				const FString OutPng = Session.ShadowShotsDir / FString::Printf(TEXT("%s_%s.png"), *CurSpec.Tag, ModeSuffixes[Session.ShadowShotModeIdx]);
+				FScreenshotRequest::RequestScreenshot(OutPng, false, false);
+				UE_LOG(LogTemp, Display, TEXT("ShadowShots: saved %s (%s)"), *OutPng, *FSunShadows::ActiveSummary(GetWorld()));
+				Session.ShadowShotPhase = 2;
+				Session.ShadowShotWait = 4;
+			}
+		}
+		else if (Session.ShadowShotPhase == 2)
+		{
+			if (--Session.ShadowShotWait <= 0)
+			{
+				++Session.ShadowShotModeIdx;
+				if (Session.ShadowShotModeIdx < TotalModes)
+				{
+					if (Session.ShadowShotModeIdx == 1)
+					{
+						FSunShadows::SetMethod(EKeptShadowMethod::Auto);
+						FSunShadows::SetKeepStill(true);
+					}
+					else if (Session.ShadowShotModeIdx == 2)
+					{
+						FSunShadows::SetMethod(EKeptShadowMethod::CachedStatic);
+						FSunShadows::SetKeepStill(true);
+					}
+					else
+					{
+						FSunShadows::SetMethod(EKeptShadowMethod::CombinedTurns);
+						FSunShadows::SetKeepStill(true);
+					}
+					Session.ShadowShotPhase = 1;
+					Session.ShadowShotWait = 18; // let staggered cascades + FarInterval=6 + TSR settle completely
+				}
+				else
+				{
+					FSunShadows::SetMethod(EKeptShadowMethod::Auto);
+					FSunShadows::SetKeepStill(false);
+					SetWpnShadowMode(0);
+					ARoundGame::bFreezeVisuals = false;
+					UGameplayStatics::SetGamePaused(GetWorld(), false);
+					++Session.ShadowShotIdx;
+					Session.ShadowShotPhase = 0;
+					Session.ShadowShotClock = 0.f;
+					if (Session.ShadowShotIdx >= ShotSpecs.Num())
+					{
+						FinishShadowScene();
+					}
+				}
+			}
+		}
+		return;
+	}
 
 	if (!Session.WeaponShadowShotsDir.IsEmpty() && !Scene->bRace)
 	{
@@ -915,6 +1142,7 @@ void ASpeedTest::SetupRaceScene(const FSceneInfo& Scene)
 	FrameMs.Reset(); GameMs.Reset(); RenderMs.Reset(); GpuMs.Reset(); RhiMs.Reset();
 	FrameMs.Reserve(3000); GameMs.Reserve(3000); RenderMs.Reserve(3000); GpuMs.Reserve(3000); RhiMs.Reserve(3000);
 	bSceneReady = true;
+	Session.ShadowShotIdx = 0; Session.ShadowShotPhase = 0; Session.ShadowShotWait = 0; Session.ShadowShotModeIdx = 0; Session.ShadowShotClock = 0.f;
 	FSpeedPieces::Begin();
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest: starting race scene %s on %s (seed %d)"),
 		*Scene.Name.ToString(), *Scene.Map.ToString(), Scene.Seed);
@@ -1112,6 +1340,7 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 
 	TopUpCrowd(Scene);
 	bSceneReady = true;
+	Session.ShadowShotIdx = 0; Session.ShadowShotPhase = 0; Session.ShadowShotWait = 0; Session.ShadowShotModeIdx = 0; Session.ShadowShotClock = 0.f;
 	FSpeedPieces::Begin();
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest: starting %s on %s (seed %d, %d towers, %d weapons)"),
 		*Scene.Name.ToString(), *Scene.Map.ToString(), Scene.Seed, Round->AllTowers().Num(), Round->Arms()->Load.Weapons.Num());

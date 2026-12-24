@@ -48,6 +48,7 @@
 #include "ViewCull.h"
 #include "SignKit.h"
 #include "SoundBoard.h"
+#include "SunShadows.h"
 #include "TankActor.h"
 #include "TowerActor.h"
 #include "TowerArt.h"
@@ -986,6 +987,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOff("Terrain", TEXT("World"), TEXT("World: ground and terrain mesh"), [](bool bOff) { bGone[VG_Terrain] = bOff; bDirtyScan = true; }, false);
 
 	// ================================================================ 7. EACH STEP OF THE PICTURE (RENDER PIPELINE — all perf-graphics keys preserved)
+	FSunShadows::AddSwitches(List);
 	AddVar("Shadows", TEXT("Picture"), TEXT("Picture: all shadows off"), TEXT("r.ShadowQuality"), { { TEXT("Left out"), 0.f } }, true, true);
 	AddVar("ShadowMode", TEXT("Picture"), TEXT("Shadow map kind"), TEXT("r.Shadow.Virtual.Enable"), { { TEXT("Cascaded (CSM)"), 0.f } });
 	AddVar("ShadowProj", TEXT("Picture"), TEXT("VSM shadow projection"), TEXT("r.Shadow.Virtual.ProjectionMethodDirectional"), { { TEXT("PCSS (1)"), 1.f } });
