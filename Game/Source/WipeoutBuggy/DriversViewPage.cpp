@@ -85,6 +85,9 @@ static FTunePageMaker DriversViewLines(TEXT("Driver's view"), 45, [](FTunePage& 
 	Share(P, TEXT("Ghost cars, meteors and the roof tower's shots grow so much more until level 5"), "ViewBigEnd", FWeaponStage::Ends, 10, 200);
 	Share(P, TEXT("Beams and tails that show whom small and far things hit"), "ViewHitBeams", FWeaponStage::Beams, 10, 300);
 	Share(P, TEXT("Merged tornadoes without a model: thin jets, 0 is the big cloud from before"), "ViewTwisters", FWeaponStage::Twisters, 10, 300);
+	Share(P, TEXT("Tornadoes from towers as clear jets, 0 is the single spinning piece"), "ViewTowerTwisters", FWeaponStage::Funnels, 10, 300);
+	Share(P, TEXT("Weapons in the way get smaller and stay solid, and rings fade without dots. 0 is the dots from before"), "ViewSolid", FClearFight::Solid, 100, 100);
+	Share(P, TEXT("Beaten surfers, animals and the finale shrink away, 0 turns them into dots as before"), "ViewShrinkAway", FClearFight::Leaving, 100, 100);
 	Share(P, TEXT("Line on the ground where something small hits further than it looks"), "ViewMark", FCalmView::Marks, 5, 100);
 	P.Switch(TEXT("Wide rings of towers and bosses are only a line"), "ViewThinRings", [] { return AFxField::bThinRings; }, [](bool b) { AFxField::bThinRings = b; }).Starts(1);
 	P.Switch(TEXT("What goes beyond a limit fades"), "ViewFade", [] { return FDriversView::bFade; }, [](bool b) { FDriversView::bFade = b; }).Starts(1);

@@ -86,6 +86,8 @@ private:
 	void MoveSwan(ABuggyPawn& Car, float Dt);
 	void MoveDragster(ABuggyPawn& Car, float Dt);
 	void MoveLimo(ABuggyPawn& Car, float Dt);
+	/** The five that are at home somewhere. In HomeCarLooks.cpp. */
+	void MoveHome(ABuggyPawn& Car, float Dt);
 
 	FName Car;
 	TArray<FPart> Parts;

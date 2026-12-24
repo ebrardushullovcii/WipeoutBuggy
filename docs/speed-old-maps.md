@@ -1,6 +1,6 @@
 # What Redwater and the dam draw
 
-Counted on 24 December from the maps' exports with `Game/Tools/count_map.py`. These are counts, not frame times. The game's own numbers are in speed-numbers.md on `perf-all`.
+Counted on 24 December from the maps' exports with `Game/Tools/count_map.py`. These are counts, not frame times. The game's own numbers are in [speed-numbers.md](speed-numbers.md).
 
 | | Redwater | Dam |
 |---|---:|---:|

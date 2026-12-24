@@ -21,8 +21,8 @@ struct FMax
 	static inline float BandHigh = 100.f, BandWide = 100.f;
 	/** Boosts add up instead of only the best one counting. Lines to everybody he reaches. */
 	static inline bool bAdd = false, bLines = false;
-	/** Once, as soon as the fight goes on: throw me a tape, turn all the way up, everybody listens to a tape. */
-	static inline bool bThrow = false, bLoud = false, bEverybody = false;
+	/** Once, as soon as the fight goes on: throw me a tape, turn all the way up, everybody listens to a tape, the next sheet on his flip chart. */
+	static inline bool bThrow = false, bLoud = false, bEverybody = false, bTurn = false;
 
 	/** The best boost of this damage, as a factor. For ACrowd::Hurt and nowhere else, except where somebody counts what is left of a budget. */
 	static float Boost(const ARoundGame& Round, const FDamageFrom& From);

@@ -13,11 +13,11 @@ For every agent that works on this game in a cloud machine, and for those on the
 - **Cloud work never uses the owner's PC or Mac.**
 - **What exists gets finished first:** the races, the three maps, weapons and merges. New maps come after that. Details are in [decisions.md](decisions.md).
 - **Agents on the PC and Mac can't see the cloud's files.** Everything they need goes into this repo or into a pull request.
-- **Look on `main` and in the open pull requests first.** Somebody may already have made it.
+- **Look on `next` and in the open pull requests first.** Somebody may already have made it.
 
 ## Handing work over
 
-- **One pull request per topic,** on a branch of its own, against `main`. An agent on the PC merges it.
+- **One pull request per topic,** on a branch of its own, against `next`. It's the one branch for everything since 24 December; `after`, `perf-all` and `together` are part of it and frozen. An agent on the PC merges it.
 - **New code comes as new files.** Changes to files that are being worked on elsewhere come as a patch in the pull request, so nothing clashes. Say in the text which patch it is and what it hooks up.
 - **Applying a patch on the PC** needs this, because of Windows line endings:
 

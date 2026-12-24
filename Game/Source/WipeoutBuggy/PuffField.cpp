@@ -2,6 +2,7 @@
 #include "BuggyTuning.h"
 #include "Engine/StaticMesh.h"
 #include "FrameCost.h"
+#include "WeaponClear.h"
 #include "InstancePool.h"
 #include "LightShapes.h"
 #include "SpeedSwitches.h"
@@ -153,7 +154,8 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 				if (FadeCutMode >= 2 && Alpha < 0.30f && Dist - Rad < 450.0) continue;
 			}
 		}
-		Where.Emplace(P.Rot, P.Pos, FVector(S));
+		const bool bWhole = FClearFight::Whole() && P.Solid < 1.f;
+		Where.Emplace(P.Rot, P.Pos, FVector(bWhole ? FMath::Max(S * FMath::Sqrt(Alpha), 0.0001f) : S));
 		MinP = MinP.ComponentMin(P.Pos);
 		MaxP = MaxP.ComponentMax(P.Pos);
 		if ((double)S > MaxScale) MaxScale = (double)S;
@@ -161,7 +163,7 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 		Looks.Add(P.Color.G);
 		Looks.Add(P.Color.B);
 		Looks.Add(P.Glow);
-		Looks.Add(Alpha);
+		Looks.Add(bWhole ? 1.f : Alpha);
 	}
 	const int32 Used = Where.Num();
 	if (Used > 0)

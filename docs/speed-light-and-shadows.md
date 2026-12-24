@@ -23,7 +23,7 @@ At 100%, in the finished game without the speed work of `perf-all`, from the che
 
 On the coast, also at 100%, on against off within one run: no shadows at all saved 2.5 ms, the shadow size at 0 saved 0.8, fewer shadow rays 0.6 and no dark corners 0.6. **P1 was 0.2 ms slower, so the software variable rate shading stays on.**
 
-**Next on `perf-all`**, where `VsmTune` and painted weapon shadows are already on: `Shadows` first, because it shows whether shadows are worth more work at all. Then `ShadowTurns` and `ShadowStandIns`. Until then nobody builds new shadow ideas.
+**Next on `next`**, where `VsmTune` and painted weapon shadows are already on: `Shadows` first, because it shows whether shadows are worth more work at all. Then `ShadowTurns` and `ShadowStandIns`. Until then nobody builds new shadow ideas.
 
 ## How to run them
 
@@ -209,7 +209,7 @@ Unreal asks the card which things were hidden and, by default, reads the answer 
 
 | # | Settings to add | Scenes | Why |
 |---|---|---|---|
-| **C0** | `r.ShadowQuality 0` | all, on `perf-all` | No shadows at all. No shadow test can ever save more than this, so run it first. With a build of `perf-all`, that is the switch `Shadows` |
+| **C0** | `r.ShadowQuality 0` | all, on `next` | No shadows at all. No shadow test can ever save more than this, so run it first. With a build of `next`, that is the switch `Shadows` |
 | C1 | `r.ScreenPercentage 25` (in place of 100) | all | Hardly any pixels are left, so this is the speed that no pixel saving can ever beat. If it isn't far above 300, the rest has to come from fewer objects, triangles and calculation |
 | C2 | L2, S1 and `r.HZBOcclusion 1, r.AmbientOcclusionLevels 0, r.BloomQuality 0, r.Shadow.CSM.MaxCascades 2` | all | Everything cheap at once. The distance between this and "before" is all that light, shadows and picture steps can give |
 

@@ -338,6 +338,7 @@ Each driver has one bonus: `Stat`, `Op` and `Value` work like the effects. How y
 - **Sir Floats** ignores the first hit of every wave.
 - **Kevin** gets the bonus of a random other driver every round.
 - **Hidden places** for Lucky Lou are the spots in `map_loot_spots`. Getting within 9 m counts.
+- **Five drivers open on their own map:** `RammedOnMap` counts surfers you beat by ramming, `DriftSecondsOnMap` and `AirSecondsOnMap` add up seconds, `MetersOnMap` adds up what you drive, and `JumpSecondsOnMap` is the longest single jump. The map stands in the same row.
 - **A jump** for DJ Coconut lasts at least 0.45 seconds.
 
 ### Car extras
@@ -346,6 +347,7 @@ Decided. `Ready` means the car is in the game and can be bought. The tricks and 
 
 - **Favorite ground:** on `FavoriteGround`, tricks and drifts fill `FavoriteBoost` times as much boost. `FavoriteFor` says what counts: `Tricks` (jumps and flips that land there), `Drifts` or `Both`. It never changes speed or grip.
 - **Tower bonus:** works for towers within `TowerBonusRadius`, or for `TowerBonusSeconds` after driving past. `BarSpeed` fills their own bars faster, `Delivery` makes them fire faster, `Bodyguard` takes that share off their damage, `MoveTower` lets you tow one to a free square, and `Queue` adds tower damage against surfers who stand around the truck. `Compost` repairs that share of a tower's health when a hay bale rolls into it, `BouncyCastle` makes a tower you touch throw surfers back, `LongNeck` adds that share to towers' reach, `BurntRubber` slows surfers on your tire marks, and `VIP` adds that share of XP for everyone the closest tower beats.
+- **Tower bonuses of the five cars that are at home on one map:** `Purr` gives towers that share of their health back every second. `FreeSamples` stops a surfer for `TowerBonusValue` seconds at a tower. `Encore` makes a tower fire once more every `TowerBonusSeconds`. `LostAndFound` fills that share of a tower's bar when you race past. `TractorBeam` lifts a surfer away from a tower. Their tricks are `Hairball`, `HotPopcorn`, `HighNote`, `DirtyLaundry` and `TeaTime`, see [docs/home-cars.md](../docs/home-cars.md).
 - **Trick:** can be used every `TrickEvery` seconds. It takes `TrickHealthShare` of a surfer's full health, or `TrickBossShare` of a boss's, so it stays useful in every wave. `TrickValue` is the extra fire rate of a wheelie, how much faster and harder each bump of Ding Ding makes the bumper car, how much faster the limo is on its carpet, and how much of a belly flop's circle lies under the truck. Everyone small enough for giant mode is beaten there, even fresh ones, and `TrickHealthShare` counts for the rest of the circle.
 
 ## Weapons

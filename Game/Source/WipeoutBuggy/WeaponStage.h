@@ -55,9 +55,8 @@ struct FWeaponStage
 	static float Twist() { return FCalmView::bOn ? Twisters.Now() : 0.f; }
 
 	/** A tornado as a few thin jets that wind up and open at the top, with a spot as wide as it hits. You see through between them, and none is right in front of the camera. */
-	static void Twister(AFxField& Fx, const FVector& Ground, float Radius, float High, float Spin, const FLinearColor& Deep, const FLinearColor& Light)
+	static void Twister(AFxField& Fx, const FVector& Ground, float Radius, float High, float Spin, const FLinearColor& Deep, const FLinearColor& Light, float Strong = Twist(), float Thick = 1.f)
 	{
-		const float Strong = Twist();
 		constexpr int32 Jets = 5, Parts = 4;
 		for (int32 i = 0; i < Jets; ++i)
 		{
@@ -70,10 +69,20 @@ struct FWeaponStage
 			{
 				const FVector From = Along(float(k) / Parts), To = Along(float(k + 1) / Parts);
 				const float Seen = FMath::SmoothStep(400.f, 900.f, float(FMath::PointDistToSegment(FWeaponShow::Eye, From, To)));
-				if (Seen > 0.f) Fx.LightBeam(From, To, FMath::Min(Radius * 0.035f, 32.f) * (1.f + 0.25f * k), i % 2 ? Light * 0.7f : Deep, 0.35f * Strong, FMath::Min((0.55f - 0.09f * k) * Strong * Seen, 0.95f));
+				if (Seen > 0.f) Fx.LightBeam(From, To, FMath::Min(Radius * 0.035f, 32.f) * Thick * (1.f + 0.25f * k), i % 2 ? Light * 0.7f : Deep, 0.35f * Strong, FMath::Min((0.55f - 0.09f * k) * Strong * Seen, 0.95f));
 			}
 		}
 		Fx.Disc(Ground, Radius, Deep, FMath::Min(0.1f * Strong, 1.f));
+	}
+
+	/** How strong the jets of a tower's tornado are. 0 is the single spinning piece, which the owner chose. Not part of the calmer view, because towers aren't either. */
+	static inline FCalmNumber Funnels = FCalmNumber(TEXT("ViewTowerTwisters"));
+	/** A tornado that a tower sends out, and Tornado Drift's as long as its model isn't there. All its jets turn as one piece. */
+	static void Funnel(AFxField& Fx, const FVector& Ground, float Radius, float High, float Spin)
+	{
+		const float Strong = Funnels.Now();
+		if (Strong > 0.f) Twister(Fx, Ground, Radius, High, Spin, FLinearColor(0.35f, 0.75f, 0.95f), FLinearColor(1.f, 1.f, 1.f), Strong * 1.3f, 2.f); // it's small next to a merged one
+		else Fx.Tornado(Ground, Radius, High, Spin);
 	}
 
 	/** Light from something in the air down to the ground, as wide as Wide. It shows where a small thing works, from far away. */

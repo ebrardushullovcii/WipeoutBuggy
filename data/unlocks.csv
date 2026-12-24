@@ -30,3 +30,8 @@ TowerSpot_5,TowerSpot,5,Stars,3,Coast,A fifth kind of tower in every round
 TowerSpot_6,TowerSpot,6,Stars,6,Coast,A sixth kind of tower in every round
 TowerSpot_7,TowerSpot,7,Stars,10,Coast,A seventh kind of tower in every round
 TowerSpot_8,TowerSpot,8,Stars,14,Coast,An eighth kind of tower in every round
+Driver_ScaredyCrow,Driver,ScaredyCrow,RammedOnMap,200,Corn,Beat 200 surfers in the corn field by ramming them
+Driver_BellaForte,Driver,BellaForte,DriftSecondsOnMap,120,Ship,Drift for 2 minutes in total on the cruise ship
+Driver_CaptainJetlag,Driver,CaptainJetlag,AirSecondsOnMap,60,Airport,Spend 60 seconds in the air in total at the airport
+Driver_Brrnard,Driver,Brrnard,MetersOnMap,5000,Ski,Drive 5 km in the ski valley
+Driver_AuntieGravity,Driver,AuntieGravity,JumpSecondsOnMap,4,Moon,Stay in the air for 4 seconds in one jump on the moon

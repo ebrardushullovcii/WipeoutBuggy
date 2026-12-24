@@ -56,6 +56,11 @@ namespace
 		return S ? *S : TEXT("YOU'RE DOING\nGREAT, MAX.");
 	}
 
+	/** The sheets his model brings along. All of them hang in the same place, so only one may show. The first is for nobody, and for towers that have none of their own. */
+	const TPair<FName, FName> Drawn[] = { { NAME_None, "MV_Sheet_Nobody" }, { "WaterCannon", "MV_Sheet_Riptide" }, { "Freezer", "MV_Sheet_BrainFreeze" }, { "GiantFan", "MV_Sheet_Gusto" }, { "LightningTower", "MV_Sheet_Livewire" },
+		{ "Decoy", "MV_Sheet_BigPhony" }, { "Whirlpool", "MV_Sheet_Gurgle" }, { "RampTower", "MV_Sheet_Kicker" }, { "Lighthouse", "MV_Sheet_Glare" }, { "LifeguardPost", "MV_Sheet_Whistler" } };
+	int32 DrawnFor(FName Tower) { for (int32 i = 1; i < UE_ARRAY_COUNT(Drawn); ++i) if (Drawn[i].Key == Tower) return i; return 0; }
+
 	UStaticMesh* CachedShape(const TCHAR* Shape)
 	{
 		static TMap<FName, TWeakObjectPtr<UStaticMesh>> Shapes;
@@ -205,6 +210,13 @@ public:
 		Girth = 520.f;
 		Loop("Idle");
 		if (bStands) { Say("MaxTalks", 2.f); SayTime = 0.f; }
+		// Right from the start, also on the see-through preview and before his first move. They all still belong to these tiers, so his one-piece mesh stays the same.
+		for (int32 i = 0; i < UE_ARRAY_COUNT(Drawn); ++i)
+			if (const int32 P = Piece(Drawn[i].Value); P != INDEX_NONE)
+			{
+				T.Pieces[P].bSeen = T.Pieces[P].bTierSeen && i == Open;
+				if (!T.IsInstanced() && T.Pieces[P].Part) T.Pieces[P].Part->SetVisibility(T.Pieces[P].bSeen, false);
+			}
 	}
 
 	virtual void KnockedOut(bool bOut) override
@@ -258,6 +270,7 @@ public:
 			}
 		}
 		if (FMax::bEverybody) { FMax::bEverybody = false; OnAir(FMath::Max(T.Stat("LiveSeconds"), 12.f)); }
+		if (FMax::bTurn) { FMax::bTurn = false; Seen = nullptr; Sheet = Drawn[(DrawnFor(Sheet) + 1) % UE_ARRAY_COUNT(Drawn)].Key; }
 
 		// ---- whom he looks at
 		if (PointTime < 0.f && LoudTime < 0.f && Meets.Num())
@@ -307,6 +320,9 @@ public:
 protected:
 	virtual bool KeepShapeWhenOffscreen() const override { return ThrowTime >= 0.f; }
 
+	/** The old sheet is gone the moment his hand is there. */
+	virtual void OnEvent(FName Move, FName Event) override { if (Move == "Flip" && Event == "new_sheet_visible") Open = DrawnFor(Sheet); }
+
 	virtual void Shape(float Dt) override
 	{
 		const auto Run = [Dt](float& Time, float Long) { if (Time >= 0.f && (Time += Dt) >= Long) Time = -1.f; };
@@ -336,7 +352,7 @@ protected:
 		// How far the cone is out. He talks in words, not in one long tone.
 		const float Word = FMath::Abs(FMath::Sin(Beat * 17.f)) * (0.55f + 0.45f * FMath::Sin(Beat * 5.3f));
 		const float Talk = bOut ? FMath::Max(0.f, 1.f - Sunk) * FMath::Abs(FMath::Sin(Beat * 5.f)) : LoudTime >= NeedleHits ? 0.7f + 0.5f * FMath::Sin(Beat * 60.f) : SayTime >= 0.f || PointTime >= 0.f ? Word : 0.f;
-		if (!Waist) return;
+		if (!Waist) { Leaf(); return; }
 
 		const float Point = PointTime < 0.f ? 0.f : FMath::Clamp(FMath::Min(PointTime / 0.15f, (1.3f - PointTime) / 0.3f), 0.f, 1.f);
 		const float Throw = ThrowTime < 0.f ? 0.f : ThrowTime < Leaves ? -ThrowTime / Leaves : FMath::Max(0.f, 1.f - (ThrowTime - Leaves) / 0.5f);
@@ -355,6 +371,17 @@ protected:
 	}
 
 private:
+	/** Only the open sheet of his flip chart shows. For another one he reaches over and turns it. */
+	void Leaf()
+	{
+		if (DrawnFor(Sheet) != Open && Playing("Flip") < 0.f)
+		{
+			Play("Flip");
+			if (Playing("Flip") < 0.f) Open = DrawnFor(Sheet); // there is no such move
+			Say("MaxFlips", 3.f);
+		}
+		for (int32 i = 0; i < UE_ARRAY_COUNT(Drawn); ++i) if (i != Open) Show(Drawn[i].Value, false);
+	}
 	/** Quieter or louder than the rest, as the F1 menu says. */
 	void Say(FName Sound, float Every) { if (FMax::Voice > 0.f && T.Index != INDEX_NONE && (Every <= 0.f || T.Every(Sound, Every))) R.Noise(Sound, T.GetActorLocation() + FVector(0, 0, 1100), FMax::Voice / 100.f); }
 	void LookAt(ATowerActor& O) { Seen = &O; Sheet = O.Info->Name; }
@@ -447,6 +474,7 @@ private:
 	TArray<TWeakObjectPtr<ATowerActor>> Meets;
 	TWeakObjectPtr<ATowerActor> Seen;
 	FName Sheet = NAME_None, Written = NAME_None;
+	int32 Open = 0;
 	float SayTime = -1.f, PointTime = -1.f, ThrowTime = -1.f, LoudTime = -1.f, Loudest = 7.f, Beat = 0.f, Sunk = 0.f, Facing = 0.f, Big = 1.f;
 	// Kept alive by the tower.
 	USceneComponent* Waist = nullptr, *Neck = nullptr, *ArmL = nullptr, *ArmR = nullptr;
@@ -645,7 +673,7 @@ void FMax::Advance(ARoundGame& Round, float Dt)
 		return;
 	}
 	// Nobody can answer these without him.
-	if (S.Talkers.IsEmpty()) bThrow = bLoud = bEverybody = false;
+	if (S.Talkers.IsEmpty()) bThrow = bLoud = bEverybody = bTurn = false;
 
 	bool bLink = S.bRelink;
 	S.bRelink = false;

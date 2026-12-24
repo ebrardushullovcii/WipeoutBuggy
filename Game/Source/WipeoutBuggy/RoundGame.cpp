@@ -53,6 +53,7 @@
 #include "WeaponKraken.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
+#include "WeaponStage.h"
 #include "WeaponStormGrid.h"
 #include "Wildlife.h"
 
@@ -461,6 +462,8 @@ void ARoundGame::Tick(float Dt)
 				const FIntPoint ViewportSz = GEngine->GameViewport->Viewport->GetSizeXY();
 				if (ViewportSz.X > 0 && ViewportSz.Y > 0) ViewAspect = FMath::Max(double(ViewportSz.X) / double(ViewportSz.Y), 1.0);
 			}
+			// The field of view is the width of a 16:9 picture. A wider screen shows more at the sides, and the towers there are in view too.
+			View.TanHalfH *= FMath::Max(ViewAspect / (16.0 / 9.0), 1.0);
 			static IConsoleVariable* LodScaleVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.StaticMeshLODDistanceScale"));
 			const double UserLodScale = LodScaleVar ? FMath::Max(double(LodScaleVar->GetFloat()), 0.1) : 1.0;
 			const double ProjMult = ViewAspect / TanHalfFovH;
@@ -804,6 +807,7 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	const int32 Boxes = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Surfers->Newer.Chests(S, Dice.FRand(), XpShare());
 	for (int32 i = 0; i < Boxes; ++i) { const FVector2f P = S.Flat() + FVector2f(i * 350.f, 0); Chests->Drop(FVector(P.X, P.Y, Weapons->Floor(P, S.Pos.Z, true)), false); }
 	Weapons->SurferBeaten(S, From);
+	if (From.IsCar() && From.Weapon == "Ram") ++News.Rammed;
 	if (From.IsCar() && S.Info->Name == "CarHunter") ++News.KnightsBeaten; // rammed or shot, off the goose is off the goose
 	Effects->Splash(S.Pos + FVector(0, 0, 60), 0.45f, EFxLook::Water, S.Vel);
 	static const TMap<FName, FName> Ends = { { "SmallSurfer", "SmallDown" }, { "TowerBreaker", "BreakerDown" }, { "CarHunter", "GooseDown" }, { "KiteSurfer", "KiteDown" }, { "CrowdCarrier", "CarrierBurst" }, { "SurfVan", "VanDown" }, { "BoardGiant", "TinyDown" }, { "KiteCaptain", "CaptainDown" }, { "SharkRider", "SharkDown" }, { "SurferKing", "KingDown" },
@@ -1126,7 +1130,7 @@ void ARoundGame::MoveTornadoes(float Dt)
 			Surfers->Hurt(*S, T.Dps * Dt, { T.Tower, NAME_None });
 		}
 		const float Fade = FMath::Clamp(float(T.Until - Now) * 2.f, 0.f, 1.f);
-		Effects->Tornado(FVector(T.At.X, T.At.Y, Surfers->Ground(T.At, 1500.f)), T.Radius * (0.35f + 0.65f * Fade), 1500.f * Fade, T.Spin);
+		FWeaponStage::Funnel(*Effects, FVector(T.At.X, T.At.Y, Surfers->Ground(T.At, 1500.f)), T.Radius * (0.35f + 0.65f * Fade), 1500.f * Fade, T.Spin);
 	}
 	Tornadoes.RemoveAll([Now](const FTornado& T) { return Now >= T.Until; });
 }

@@ -10,6 +10,7 @@
  * 3. The more splashes and rings there already are, the smaller and fainter the next one gets. A single one looks as it always did.
  * 4. What only waits for its turn stays out of the picture: the octopus lowers its arms until somebody comes, and the water hands only rise to grab.
  * 5. Whatever has faded and is right in front of the camera disappears. It used to leave a curtain of dots there.
+ * 6. Whatever is in the way gets smaller instead of turning into dots, see Smaller().
  *
  * Only what you see changes. The numbers are in data/rules.csv, and in the F1 menu on the page "Driver's view".
  */
@@ -56,6 +57,24 @@ struct FClearFight
 	static float Splash(float Recent) { return Now() ? FMath::Clamp(FMath::Sqrt(FMath::Max(Splashes.Now(), 1.f) / FMath::Max(Recent, 1.f)), 0.3f, 1.f) : 1.f; }
 	/** The same for what's inside a ring. The line around it stays. */
 	static float Ring(int32 Others) { return Now() ? FMath::Clamp(5.f / (Others + 1.f), 0.15f, 1.f) : 1.f; }
+
+	/** 1: what's in the way gets smaller and stays solid. 0: it keeps its size and turns into dots, which only look smooth with an expensive anti-aliasing. */
+	static inline FCalmNumber Solid = FCalmNumber(TEXT("ViewSolid"));
+	static bool Whole() { return FCalmView::bOn && Solid.Now() > 0.5f; }
+	/** The size of something that should only be seen this much. It covers as much of the picture as the dots would, and below 0.3 it shrinks away. */
+	static float Smaller(float Left) { return Left >= 1.f ? 1.f : FMath::Sqrt(FMath::Max(Left, 0.3f)) * FMath::Clamp((Left - 0.1f) / 0.2f, 0.f, 1.f); }
+
+	/** 1: surfers who are beaten, animals, bosses' things and the finale shrink when they go, and grow when they come. 0: they turn into dots. Its own switch, because it's needed however weapons fade. */
+	static inline FCalmNumber Leaving = FCalmNumber(TEXT("ViewShrinkAway"));
+	static bool Shrinks() { return Leaving.Now() > 0.5f; }
+	/** For whatever comes and goes. Turns the see-through part into size, for its place now and for the one before. */
+	static void Shrink(float& Left, FTransform& At, FTransform* Was = nullptr)
+	{
+		const float Size = FMath::Max(Left, 0.001f);
+		At.SetScale3D(At.GetScale3D() * Size);
+		if (Was) Was->SetScale3D(Was->GetScale3D() * Size);
+		Left = 1.f;
+	}
 
 	/** How much is left of a piece that has faded to Left. What's still clear stays, however close it is. */
 	static float Close(const FBox& Box, const FTransform& At, float Left)

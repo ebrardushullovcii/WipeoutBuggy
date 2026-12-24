@@ -399,3 +399,203 @@ StretchLimo_Armor_7,StretchLimo,Armor,7,360,Repairs take 6.6 to 5.1 seconds
 StretchLimo_Armor_8,StretchLimo,Armor,8,440,Ramming hurts your own car 19% less
 StretchLimo_Armor_9,StretchLimo,Armor,9,530,Ramming hurts 28% more
 StretchLimo_Armor_10,StretchLimo,Armor,10,650,Car health 150 to 185
+SnowCat_Engine_1,SnowCat,Engine,1,40,Top speed 44 to 51 km/h and pulls away 31% harder
+SnowCat_Engine_2,SnowCat,Engine,2,75,Boost speed 55 to 69 km/h and it kicks 51% harder
+SnowCat_Engine_3,SnowCat,Engine,3,115,Boost lasts 1.3 to 2.2 seconds
+SnowCat_Engine_4,SnowCat,Engine,4,165,Top speed 51 to 58 km/h and pulls away 29% harder
+SnowCat_Engine_5,SnowCat,Engine,5,220,Boost speed 69 to 82 km/h and it kicks 32% harder
+SnowCat_Engine_6,SnowCat,Engine,6,285,Boost lasts 2.2 to 3.3 seconds
+SnowCat_Engine_7,SnowCat,Engine,7,360,Top speed 58 to 64 km/h and pulls away 19% harder
+SnowCat_Engine_8,SnowCat,Engine,8,440,Picks up speed 13% faster
+SnowCat_Engine_9,SnowCat,Engine,9,530,Boost lasts 3.3 to 3.8 seconds
+SnowCat_Engine_10,SnowCat,Engine,10,650,More of everything. Top speed 64 to 67 km/h
+SnowCat_Suspension_1,SnowCat,Suspension,1,30,Bounces much less and grips sooner after a landing
+SnowCat_Suspension_2,SnowCat,Suspension,2,55,Tricks and jumps fill 36% more boost
+SnowCat_Suspension_3,SnowCat,Suspension,3,90,Steers 67% more in the air
+SnowCat_Suspension_4,SnowCat,Suspension,4,130,Tricks and jumps fill 24% more boost
+SnowCat_Suspension_5,SnowCat,Suspension,5,175,Bounces much less and grips sooner after a landing
+SnowCat_Suspension_6,SnowCat,Suspension,6,230,Steers 50% more in the air
+SnowCat_Suspension_7,SnowCat,Suspension,7,290,Tricks and jumps fill 19% more boost
+SnowCat_Suspension_8,SnowCat,Suspension,8,360,Steers 33% more in the air and lands softer
+SnowCat_Suspension_9,SnowCat,Suspension,9,440,Tricks and jumps fill 15% more boost
+SnowCat_Suspension_10,SnowCat,Suspension,10,540,Jumps go 12% higher and farther
+SnowCat_Tires_1,SnowCat,Tires,1,30,Corners with 44% more grip and steers 36% quicker
+SnowCat_Tires_2,SnowCat,Tires,2,55,7% faster on sand with 14% more grip. Mud and water too
+SnowCat_Tires_3,SnowCat,Tires,3,90,Drifting fills 52% more boost
+SnowCat_Tires_4,SnowCat,Tires,4,130,Corners with 39% more grip and steers 33% quicker and brakes 44% harder
+SnowCat_Tires_5,SnowCat,Tires,5,175,6% faster on sand with 12% more grip. Mud and water too
+SnowCat_Tires_6,SnowCat,Tires,6,230,Drifting fills 31% more boost
+SnowCat_Tires_7,SnowCat,Tires,7,290,6% faster on sand with 11% more grip. Mud and water too
+SnowCat_Tires_8,SnowCat,Tires,8,360,Drifting fills 26% more boost
+SnowCat_Tires_9,SnowCat,Tires,9,440,Drifting fills 14% more boost
+SnowCat_Tires_10,SnowCat,Tires,10,540,Corners with 10% more grip and brakes 18% harder
+SnowCat_Armor_1,SnowCat,Armor,1,40,Car health 108 to 132
+SnowCat_Armor_2,SnowCat,Armor,2,75,Ramming hurts 58% more
+SnowCat_Armor_3,SnowCat,Armor,3,115,Every surfer you ram slows you down 29% less
+SnowCat_Armor_4,SnowCat,Armor,4,165,Car health 132 to 158
+SnowCat_Armor_5,SnowCat,Armor,5,220,Ramming hurts 47% more
+SnowCat_Armor_6,SnowCat,Armor,6,285,Repairs take 7.6 to 5.8 seconds
+SnowCat_Armor_7,SnowCat,Armor,7,360,Repairs take 5.8 to 4.5 seconds
+SnowCat_Armor_8,SnowCat,Armor,8,440,Ramming hurts your own car 20% less
+SnowCat_Armor_9,SnowCat,Armor,9,530,Ramming hurts 43% more
+SnowCat_Armor_10,SnowCat,Armor,10,650,Car health 158 to 203
+PopcornHarvester_Engine_1,PopcornHarvester,Engine,1,40,Top speed 45 to 52 km/h and pulls away 32% harder
+PopcornHarvester_Engine_2,PopcornHarvester,Engine,2,75,Boost speed 56 to 71 km/h and it kicks 51% harder
+PopcornHarvester_Engine_3,PopcornHarvester,Engine,3,115,Boost lasts 1.3 to 2.2 seconds
+PopcornHarvester_Engine_4,PopcornHarvester,Engine,4,165,Top speed 52 to 60 km/h and pulls away 28% harder
+PopcornHarvester_Engine_5,PopcornHarvester,Engine,5,220,Boost speed 71 to 85 km/h and it kicks 32% harder
+PopcornHarvester_Engine_6,PopcornHarvester,Engine,6,285,Boost lasts 2.2 to 3.3 seconds
+PopcornHarvester_Engine_7,PopcornHarvester,Engine,7,360,Top speed 60 to 66 km/h and pulls away 19% harder
+PopcornHarvester_Engine_8,PopcornHarvester,Engine,8,440,Picks up speed 13% faster
+PopcornHarvester_Engine_9,PopcornHarvester,Engine,9,530,Boost lasts 3.3 to 3.8 seconds
+PopcornHarvester_Engine_10,PopcornHarvester,Engine,10,650,More of everything. Top speed 66 to 69 km/h
+PopcornHarvester_Suspension_1,PopcornHarvester,Suspension,1,30,Bounces much less and grips sooner after a landing
+PopcornHarvester_Suspension_2,PopcornHarvester,Suspension,2,55,Tricks and jumps fill 36% more boost
+PopcornHarvester_Suspension_3,PopcornHarvester,Suspension,3,90,Steers 67% more in the air
+PopcornHarvester_Suspension_4,PopcornHarvester,Suspension,4,130,Tricks and jumps fill 24% more boost
+PopcornHarvester_Suspension_5,PopcornHarvester,Suspension,5,175,Bounces much less and grips sooner after a landing
+PopcornHarvester_Suspension_6,PopcornHarvester,Suspension,6,230,Steers 50% more in the air
+PopcornHarvester_Suspension_7,PopcornHarvester,Suspension,7,290,Tricks and jumps fill 19% more boost
+PopcornHarvester_Suspension_8,PopcornHarvester,Suspension,8,360,Steers 33% more in the air and lands softer
+PopcornHarvester_Suspension_9,PopcornHarvester,Suspension,9,440,Tricks and jumps fill 15% more boost
+PopcornHarvester_Suspension_10,PopcornHarvester,Suspension,10,540,Jumps go 13% higher and farther
+PopcornHarvester_Tires_1,PopcornHarvester,Tires,1,30,Corners with 44% more grip and steers 36% quicker
+PopcornHarvester_Tires_2,PopcornHarvester,Tires,2,55,7% faster on sand with 15% more grip. Mud and water too
+PopcornHarvester_Tires_3,PopcornHarvester,Tires,3,90,Drifting fills 52% more boost
+PopcornHarvester_Tires_4,PopcornHarvester,Tires,4,130,Corners with 39% more grip and steers 33% quicker and brakes 44% harder
+PopcornHarvester_Tires_5,PopcornHarvester,Tires,5,175,7% faster on sand with 11% more grip. Mud and water too
+PopcornHarvester_Tires_6,PopcornHarvester,Tires,6,230,Drifting fills 31% more boost
+PopcornHarvester_Tires_7,PopcornHarvester,Tires,7,290,7% faster on sand with 12% more grip. Mud and water too
+PopcornHarvester_Tires_8,PopcornHarvester,Tires,8,360,Drifting fills 26% more boost
+PopcornHarvester_Tires_9,PopcornHarvester,Tires,9,440,Drifting fills 14% more boost
+PopcornHarvester_Tires_10,PopcornHarvester,Tires,10,540,Corners with 10% more grip and brakes 18% harder
+PopcornHarvester_Armor_1,PopcornHarvester,Armor,1,40,Car health 100 to 123
+PopcornHarvester_Armor_2,PopcornHarvester,Armor,2,75,Ramming hurts 58% more
+PopcornHarvester_Armor_3,PopcornHarvester,Armor,3,115,Every surfer you ram slows you down 28% less
+PopcornHarvester_Armor_4,PopcornHarvester,Armor,4,165,Car health 123 to 146
+PopcornHarvester_Armor_5,PopcornHarvester,Armor,5,220,Ramming hurts 47% more
+PopcornHarvester_Armor_6,PopcornHarvester,Armor,6,285,Repairs take 7.8 to 6 seconds
+PopcornHarvester_Armor_7,PopcornHarvester,Armor,7,360,Repairs take 6 to 4.6 seconds
+PopcornHarvester_Armor_8,PopcornHarvester,Armor,8,440,Ramming hurts your own car 20% less
+PopcornHarvester_Armor_9,PopcornHarvester,Armor,9,530,Ramming hurts 43% more
+PopcornHarvester_Armor_10,PopcornHarvester,Armor,10,650,Car health 146 to 188
+RunawayPiano_Engine_1,RunawayPiano,Engine,1,40,Top speed 49 to 57 km/h and pulls away 33% harder
+RunawayPiano_Engine_2,RunawayPiano,Engine,2,75,Boost speed 61 to 77 km/h and it kicks 51% harder
+RunawayPiano_Engine_3,RunawayPiano,Engine,3,115,Boost lasts 1.5 to 2.5 seconds
+RunawayPiano_Engine_4,RunawayPiano,Engine,4,165,Top speed 57 to 66 km/h and pulls away 26% harder
+RunawayPiano_Engine_5,RunawayPiano,Engine,5,220,Boost speed 77 to 94 km/h and it kicks 33% harder
+RunawayPiano_Engine_6,RunawayPiano,Engine,6,285,Boost lasts 2.5 to 3.8 seconds
+RunawayPiano_Engine_7,RunawayPiano,Engine,7,360,Top speed 66 to 73 km/h and pulls away 20% harder
+RunawayPiano_Engine_8,RunawayPiano,Engine,8,440,Picks up speed 16% faster
+RunawayPiano_Engine_9,RunawayPiano,Engine,9,530,Boost lasts 3.8 to 4.6 seconds
+RunawayPiano_Engine_10,RunawayPiano,Engine,10,650,More of everything. Top speed 73 to 77 km/h
+RunawayPiano_Suspension_1,RunawayPiano,Suspension,1,30,Bounces much less and grips sooner after a landing
+RunawayPiano_Suspension_2,RunawayPiano,Suspension,2,55,Tricks and jumps fill 36% more boost
+RunawayPiano_Suspension_3,RunawayPiano,Suspension,3,90,Steers 67% more in the air
+RunawayPiano_Suspension_4,RunawayPiano,Suspension,4,130,Tricks and jumps fill 25% more boost
+RunawayPiano_Suspension_5,RunawayPiano,Suspension,5,175,Bounces much less and grips sooner after a landing
+RunawayPiano_Suspension_6,RunawayPiano,Suspension,6,230,Steers 50% more in the air
+RunawayPiano_Suspension_7,RunawayPiano,Suspension,7,290,Tricks and jumps fill 17% more boost
+RunawayPiano_Suspension_8,RunawayPiano,Suspension,8,360,Steers 33% more in the air and lands softer
+RunawayPiano_Suspension_9,RunawayPiano,Suspension,9,440,Tricks and jumps fill 15% more boost
+RunawayPiano_Suspension_10,RunawayPiano,Suspension,10,540,Jumps go 16% higher and farther
+RunawayPiano_Tires_1,RunawayPiano,Tires,1,30,Corners with 45% more grip and steers 36% quicker
+RunawayPiano_Tires_2,RunawayPiano,Tires,2,55,15% faster on sand with 17% more grip. Mud and water too
+RunawayPiano_Tires_3,RunawayPiano,Tires,3,90,Drifting fills 50% more boost
+RunawayPiano_Tires_4,RunawayPiano,Tires,4,130,Corners with 39% more grip and steers 33% quicker and brakes 45% harder
+RunawayPiano_Tires_5,RunawayPiano,Tires,5,175,13% faster on sand with 14% more grip. Mud and water too
+RunawayPiano_Tires_6,RunawayPiano,Tires,6,230,Drifting fills 33% more boost
+RunawayPiano_Tires_7,RunawayPiano,Tires,7,290,12% faster on sand with 13% more grip. Mud and water too
+RunawayPiano_Tires_8,RunawayPiano,Tires,8,360,Drifting fills 25% more boost
+RunawayPiano_Tires_9,RunawayPiano,Tires,9,440,Drifting fills 15% more boost
+RunawayPiano_Tires_10,RunawayPiano,Tires,10,540,Corners with 10% more grip and brakes 15% harder
+RunawayPiano_Armor_1,RunawayPiano,Armor,1,40,Car health 88 to 106
+RunawayPiano_Armor_2,RunawayPiano,Armor,2,75,Ramming hurts 38% more
+RunawayPiano_Armor_3,RunawayPiano,Armor,3,115,Every surfer you ram slows you down 29% less
+RunawayPiano_Armor_4,RunawayPiano,Armor,4,165,Car health 106 to 126
+RunawayPiano_Armor_5,RunawayPiano,Armor,5,220,Ramming hurts 27% more
+RunawayPiano_Armor_6,RunawayPiano,Armor,6,285,Repairs take 7.2 to 5.5 seconds
+RunawayPiano_Armor_7,RunawayPiano,Armor,7,360,Repairs take 5.5 to 4.2 seconds
+RunawayPiano_Armor_8,RunawayPiano,Armor,8,440,Ramming hurts your own car 19% less
+RunawayPiano_Armor_9,RunawayPiano,Armor,9,530,Ramming hurts 29% more
+RunawayPiano_Armor_10,RunawayPiano,Armor,10,650,Car health 126 to 155
+LostLuggage_Engine_1,LostLuggage,Engine,1,40,Top speed 57 to 66 km/h and pulls away 32% harder
+LostLuggage_Engine_2,LostLuggage,Engine,2,75,Boost speed 71 to 89 km/h and it kicks 50% harder
+LostLuggage_Engine_3,LostLuggage,Engine,3,115,Boost lasts 1.2 to 2 seconds
+LostLuggage_Engine_4,LostLuggage,Engine,4,165,Top speed 66 to 77 km/h and pulls away 28% harder
+LostLuggage_Engine_5,LostLuggage,Engine,5,220,Boost speed 89 to 108 km/h and it kicks 33% harder
+LostLuggage_Engine_6,LostLuggage,Engine,6,285,Boost lasts 2 to 3.1 seconds
+LostLuggage_Engine_7,LostLuggage,Engine,7,360,Top speed 77 to 85 km/h and pulls away 19% harder
+LostLuggage_Engine_8,LostLuggage,Engine,8,440,Picks up speed 15% faster
+LostLuggage_Engine_9,LostLuggage,Engine,9,530,Boost lasts 3.1 to 3.6 seconds
+LostLuggage_Engine_10,LostLuggage,Engine,10,650,More of everything. Top speed 85 to 89 km/h
+LostLuggage_Suspension_1,LostLuggage,Suspension,1,30,Bounces much less and grips sooner after a landing
+LostLuggage_Suspension_2,LostLuggage,Suspension,2,55,Tricks and jumps fill 36% more boost
+LostLuggage_Suspension_3,LostLuggage,Suspension,3,90,Steers 67% more in the air
+LostLuggage_Suspension_4,LostLuggage,Suspension,4,130,Tricks and jumps fill 25% more boost
+LostLuggage_Suspension_5,LostLuggage,Suspension,5,175,Bounces much less and grips sooner after a landing
+LostLuggage_Suspension_6,LostLuggage,Suspension,6,230,Steers 50% more in the air
+LostLuggage_Suspension_7,LostLuggage,Suspension,7,290,Tricks and jumps fill 18% more boost
+LostLuggage_Suspension_8,LostLuggage,Suspension,8,360,Steers 33% more in the air and lands softer
+LostLuggage_Suspension_9,LostLuggage,Suspension,9,440,Tricks and jumps fill 15% more boost
+LostLuggage_Suspension_10,LostLuggage,Suspension,10,540,Jumps go 15% higher and farther
+LostLuggage_Tires_1,LostLuggage,Tires,1,30,Corners with 44% more grip and steers 36% quicker
+LostLuggage_Tires_2,LostLuggage,Tires,2,55,19% faster on sand with 16% more grip. Mud and water too
+LostLuggage_Tires_3,LostLuggage,Tires,3,90,Drifting fills 53% more boost
+LostLuggage_Tires_4,LostLuggage,Tires,4,130,Corners with 38% more grip and steers 33% quicker and brakes 44% harder
+LostLuggage_Tires_5,LostLuggage,Tires,5,175,16% faster on sand with 14% more grip. Mud and water too
+LostLuggage_Tires_6,LostLuggage,Tires,6,230,Drifting fills 31% more boost
+LostLuggage_Tires_7,LostLuggage,Tires,7,290,14% faster on sand with 12% more grip. Mud and water too
+LostLuggage_Tires_8,LostLuggage,Tires,8,360,Drifting fills 26% more boost
+LostLuggage_Tires_9,LostLuggage,Tires,9,440,Drifting fills 15% more boost
+LostLuggage_Tires_10,LostLuggage,Tires,10,540,Corners with 10% more grip and brakes 14% harder
+LostLuggage_Armor_1,LostLuggage,Armor,1,40,Car health 74 to 89
+LostLuggage_Armor_2,LostLuggage,Armor,2,75,Ramming hurts 38% more
+LostLuggage_Armor_3,LostLuggage,Armor,3,115,Every surfer you ram slows you down 29% less
+LostLuggage_Armor_4,LostLuggage,Armor,4,165,Car health 89 to 105
+LostLuggage_Armor_5,LostLuggage,Armor,5,220,Ramming hurts 27% more
+LostLuggage_Armor_6,LostLuggage,Armor,6,285,Repairs take 5.8 to 4.4 seconds
+LostLuggage_Armor_7,LostLuggage,Armor,7,360,Repairs take 4.4 to 3.4 seconds
+LostLuggage_Armor_8,LostLuggage,Armor,8,440,Ramming hurts your own car 20% less
+LostLuggage_Armor_9,LostLuggage,Armor,9,530,Ramming hurts 29% more
+LostLuggage_Armor_10,LostLuggage,Armor,10,650,Car health 105 to 130
+FlyingSaucer_Engine_1,FlyingSaucer,Engine,1,40,Top speed 49 to 57 km/h and pulls away 32% harder
+FlyingSaucer_Engine_2,FlyingSaucer,Engine,2,75,Boost speed 60 to 76 km/h and it kicks 50% harder
+FlyingSaucer_Engine_3,FlyingSaucer,Engine,3,115,Boost lasts 1.6 to 2.6 seconds
+FlyingSaucer_Engine_4,FlyingSaucer,Engine,4,165,Top speed 57 to 66 km/h and pulls away 28% harder
+FlyingSaucer_Engine_5,FlyingSaucer,Engine,5,220,Boost speed 76 to 93 km/h and it kicks 33% harder
+FlyingSaucer_Engine_6,FlyingSaucer,Engine,6,285,Boost lasts 2.6 to 4 seconds
+FlyingSaucer_Engine_7,FlyingSaucer,Engine,7,360,Top speed 66 to 73 km/h and pulls away 19% harder
+FlyingSaucer_Engine_8,FlyingSaucer,Engine,8,440,Picks up speed 12% faster
+FlyingSaucer_Engine_9,FlyingSaucer,Engine,9,530,Boost lasts 4 to 4.7 seconds
+FlyingSaucer_Engine_10,FlyingSaucer,Engine,10,650,More of everything. Top speed 73 to 77 km/h
+FlyingSaucer_Suspension_1,FlyingSaucer,Suspension,1,30,Bounces much less and grips sooner after a landing
+FlyingSaucer_Suspension_2,FlyingSaucer,Suspension,2,55,Tricks and jumps fill 35% more boost
+FlyingSaucer_Suspension_3,FlyingSaucer,Suspension,3,90,Steers 67% more in the air
+FlyingSaucer_Suspension_4,FlyingSaucer,Suspension,4,130,Tricks and jumps fill 26% more boost
+FlyingSaucer_Suspension_5,FlyingSaucer,Suspension,5,175,Bounces much less and grips sooner after a landing
+FlyingSaucer_Suspension_6,FlyingSaucer,Suspension,6,230,Steers 50% more in the air
+FlyingSaucer_Suspension_7,FlyingSaucer,Suspension,7,290,Tricks and jumps fill 17% more boost
+FlyingSaucer_Suspension_8,FlyingSaucer,Suspension,8,360,Steers 33% more in the air and lands softer
+FlyingSaucer_Suspension_9,FlyingSaucer,Suspension,9,440,Tricks and jumps fill 15% more boost
+FlyingSaucer_Suspension_10,FlyingSaucer,Suspension,10,540,Jumps go 19% higher and farther
+FlyingSaucer_Tires_1,FlyingSaucer,Tires,1,30,Corners with 43% more grip and steers 36% quicker
+FlyingSaucer_Tires_2,FlyingSaucer,Tires,2,55,7% faster on sand with 14% more grip. Mud and water too
+FlyingSaucer_Tires_3,FlyingSaucer,Tires,3,90,Drifting fills 50% more boost
+FlyingSaucer_Tires_4,FlyingSaucer,Tires,4,130,Corners with 39% more grip and steers 33% quicker and brakes 44% harder
+FlyingSaucer_Tires_5,FlyingSaucer,Tires,5,175,6% faster on sand with 12% more grip. Mud and water too
+FlyingSaucer_Tires_6,FlyingSaucer,Tires,6,230,Drifting fills 32% more boost
+FlyingSaucer_Tires_7,FlyingSaucer,Tires,7,290,6% faster on sand with 11% more grip. Mud and water too
+FlyingSaucer_Tires_8,FlyingSaucer,Tires,8,360,Drifting fills 27% more boost
+FlyingSaucer_Tires_9,FlyingSaucer,Tires,9,440,Drifting fills 14% more boost
+FlyingSaucer_Tires_10,FlyingSaucer,Tires,10,540,Corners with 10% more grip and brakes 18% harder
+FlyingSaucer_Armor_1,FlyingSaucer,Armor,1,40,Car health 70 to 84
+FlyingSaucer_Armor_2,FlyingSaucer,Armor,2,75,Ramming hurts 25% more
+FlyingSaucer_Armor_3,FlyingSaucer,Armor,3,115,Every surfer you ram slows you down 29% less
+FlyingSaucer_Armor_4,FlyingSaucer,Armor,4,165,Car health 84 to 100
+FlyingSaucer_Armor_5,FlyingSaucer,Armor,5,220,Ramming hurts 20% more
+FlyingSaucer_Armor_6,FlyingSaucer,Armor,6,285,Repairs take 5.4 to 4.1 seconds
+FlyingSaucer_Armor_7,FlyingSaucer,Armor,7,360,Repairs take 4.1 to 3.2 seconds
+FlyingSaucer_Armor_8,FlyingSaucer,Armor,8,440,Ramming hurts your own car 20% less
+FlyingSaucer_Armor_9,FlyingSaucer,Armor,9,530,Ramming hurts 17% more
+FlyingSaucer_Armor_10,FlyingSaucer,Armor,10,650,Car health 100 to 117
