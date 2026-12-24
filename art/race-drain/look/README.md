@@ -4,7 +4,7 @@
 
 A sunny holiday lake whose plug somebody has pulled. Turquoise water races out between grass and golden trees, takes the bathing beach along with it, and ends in a harbour with a cruise ship. Everything here dresses the plain race in **../race-drain.blend**. The finished pieces are in **drain-look.blend**. Open it in Blender 5.3.1.
 
-[Start](../renders/look-start.jpg) · [The weir](../renders/look-weir.jpg) · [The quay](../renders/look-quay.jpg), also [in the running game](../renders/look-quay-in-the-game.jpg) · [In the running game](../renders/look-in-the-game.jpg), where the car is only black and the colours are too strong because a cloud machine took the pictures
+[Start](../renders/look-start.jpg) · [The weir](../renders/look-weir.jpg) · [The quay](../renders/look-quay.jpg), also [in the running game](../renders/look-quay-in-the-game.jpg) · [The railing](../renders/look-railing.jpg), also [in the running game](../renders/look-railing-in-the-game.jpg) · [In the running game](../renders/look-in-the-game.jpg), where the car is only black and the colours are too strong because a cloud machine took the pictures
 
 ## What's there
 
@@ -15,6 +15,7 @@ A sunny holiday lake whose plug somebody has pulled. Turquoise water races out b
 - **Drowned houses,** a gift shop, a fish ladder that's out of order, and beavers with score cards as the jury.
 - **The sky** is a windy autumn day: gold at the horizon, blue above, and 22 clouds that the wind has torn to pieces. They hang more than 500 m outside the road, low enough for the camera, and stand still.
 - **The quay** has rock faces on its steep edges.
+- **The aqueduct** has a railing: a thick red and white tube, a thin blue one under it, and swim rings. Two boards on the landing before it tell you the rules of the pool.
 - **The ship** has 0 DAYS SINCE WE SANK on its funnel, people in deck chairs who don't mind, and the ships before it beside it: UNSINKABLE 5 and 6.
 
 The Gift Shop, the Boat House, the Fish Ladder, the gauges, the plug, the spouts and the toys come from the dam's map, and the plants from **../../plants-dam**.
@@ -45,11 +46,20 @@ The three objects called `WHIRL …` hang in the collection of moving things, af
 
 - **`sky.py`** heaps up four clouds from balls and pulls shreds out of their backs. The colours of the sky are in `Game/Tools/races/DownTheDrain.json`. `haze_spares_sky` has to stay there: without it the haze paints the whole sky in one pale gray.
 - **`quay.py`** lays rock over every slope at the harbour that's too steep for paint. The ground only has one point every 2 m, so a colour on a wall 17 m high gets drawn out into a block. The rock follows the ground, stands out 40 cm at most and stops no car. It stays off the edge of the road.
-- The F1 page "Down the Drain: the sky" switches both off and on, and changes the gold and the haze.
+- The F1 page "Down the Drain: the look" switches both off and on, and changes the gold and the haze.
+
+## The railing on the aqueduct
+
+The invisible walls in `data/map_guards.csv` keep cars from flying over the rims and from driving off beside the landing. `railing.py` shows where they are, from 858 to 1001 m.
+
+- **It stands inside the walls.** They begin at their line and are 80 cm deep, and so is the railing. `check.py` compares the two, so change both together.
+- **It stops no car itself.** Without the four rows called `DownTheDrain_Aqueduct` cars drive through it.
+- It's 1.3 m high, so you look over it at the drain. The walls go up higher, for cars that fly.
+- It's three pieces with 11,794 triangles in all, one paint and no shadow. The boards are pieces of their own, because a lighter version of the long railing would lose their letters first. The F1 page "Down the Drain: the look" switches it off and on. The walls stay either way.
 
 ## Is it light enough?
 
-4,343 placed pieces, 3,419 of them plants, from 356 pieces and 23 kinds of plants. The game draws them in 77 batches.
+4,371 placed pieces, 3,419 of them plants, from 367 pieces and 23 kinds of plants. The game draws them in 87 batches.
 
 - **Nothing is see-through.** The flood is opaque too.
 - **Seven things move:** three loads that fall, the floating finish and three toys. The finish and the toys cast no shadow.

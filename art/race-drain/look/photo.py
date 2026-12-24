@@ -24,6 +24,7 @@ VIEW=dict(
  carpool=(Q(0,30,-20,16),Q(0,104,3,2),24,[(Q(0,96,2),yaw(cuts[0][0]),0),(Q(0,66,-2),yaw(cuts[0][0]),.1)]),
  waterfall=(P(J[1]+62,-44,15),P(J[1]+12,4,4),25,[HOP(1,20,3,.6,-.12),HOP(1,7,-4,1.4,.08)]),
  floating=(P(MOOR-66,-13,10),P(MOOR+30,2,4),26,[(P(MOOR-30,-2),yaw(MOOR-30),0),(P(MOOR-46,4),yaw(MOOR-46),0)]),
+ railing=(P(over-ARCH-6,-4,6.5),P(over-10,3,0),22,[(P(over-ARCH+12,3),yaw(over-ARCH+12),0),(P(over-ARCH+30,-3),yaw(over-ARCH+30),0)]),
  drain=(P(over-6,-52,44),V((DRAIN[0],DRAIN[1],24)),24,[(P(at(11)+60,1),yaw(at(11)+60),0),(P(at(11)+150,-3),yaw(at(11)+150),0),(P(at(12)-10,2),yaw(at(12)-10),0)]),
  under=(P(under-46,-8,6),P(under+20,3,5),24,[(P(under-24,1),yaw(under-24),0),(P(over+2,3),yaw(over),0)]),
  express=(Q(1,26,17,15),Q(1,100,-2,1),24,[(Q(1,82,2,.6),yaw(cuts[1][0]),0),(Q(1,58,-2),yaw(cuts[1][0]),.1)]),

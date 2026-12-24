@@ -8,7 +8,7 @@ import os,sys,importlib,time
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from drain_kit import *
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-PARTS=['ground','water','gates','roads','river','harbour','quay','ship','plants','sky']
+PARTS=['ground','water','gates','roads','river','railing','harbour','quay','ship','plants','sky']
 __doc__+=', '.join(PARTS)
 def write_part(name):
  fresh();PIECES.clear();t=time.time();m=importlib.import_module(name)
