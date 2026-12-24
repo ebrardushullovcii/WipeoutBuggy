@@ -61,7 +61,7 @@ for z in (12, 26): disc('Tank band', (0, 0, g + z), 12, 1.2, light, 12)
 x, y, a, b, h, z = plan['pool']; water = db.materials.new('Pool ripples'); water.use_nodes = True; water.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.25, .4, .45, 1)
 mesh('Pool water', [(a * .985 * cos(tau * i / 40), b * .985 * sin(tau * i / 40), 0) for i in range(40)], [tuple(range(40))], light, 2, (x, y, z), mt=water)
 # ---- The coast's markers, moved to the ship
-marker('Tank', (0, 0, 26))
+marker('Tank', (0, 0, g))
 for kind, y in zip(('Entry', 'Repair', 'Exit'), (-16, 0, 16)): marker('Garage_' + kind, here(0, y, .09))
 trace('GarageLine', [here(0, v, .09) for v in range(-46, 47)]); marker('PlayerStart', here(0, -36, .09))
 x, y = plan['gate']; marker('RaceGate', here(x, y, .08), 0, barrier=lock.name, level='race-dam', arrival=1); marker('RaceTransfer', here(x + 14, y, .08), 0, arrival=1); x, y = plan['race_exit']; marker('RaceExit', here(x, y, .08), 0, level='race-ship')
