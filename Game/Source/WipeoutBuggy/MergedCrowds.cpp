@@ -83,7 +83,7 @@ protected:
 				// Full program: he stays in front of the brush until he is far enough back.
 				S.WetUntil = C->Clock() + 8.;
 				const float Far = S.Info->bFlies ? FMath::Min(KiteRide, Merge.PushBack) : Merge.PushBack * S.Info->PushTaken;
-				Riders.Add({ S.Id, FMath::Max(S.Along - Far, 0.f), FMath::Clamp(S.Off, -480.f, 480.f), bOwn ? T.Dice.FRandRange(5.f, 6.5f) : T.Dice.FRandRange(3.2f, Front) });
+				Riders.Add({ S.Id, FMath::Max(S.Along - Far, 0.f), FMath::Clamp(S.Off, -480.f, 480.f), float(bOwn ? T.Dice.FRandRange(5.f, 6.5f) : T.Dice.FRandRange(3.2f, Front)) });
 				if (Near(S.Pos)) Say(TEXT("Caught"), S.Pos);
 			}
 			else Hit(S);
