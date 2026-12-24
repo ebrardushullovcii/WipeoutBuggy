@@ -21,7 +21,9 @@ At 100%, in the finished game without the speed work of `perf-all`, from the che
 | C1, hardly any pixels | 21.4 to 6.2 ms | 15.1 ms | About 160 fps is all the card could do then |
 | C2, everything cheap | 20.5 to 7.6 ms | 12.9 ms | About 130 fps on the card |
 
-**So the next run is `Shadows`, `ShadowTurns` and `ShadowStandIns` on `perf-all`**, where `VsmTune` and painted weapon shadows are already on.
+On the coast, also at 100%, on against off within one run: no shadows at all saved 2.5 ms, the shadow size at 0 saved 0.8, fewer shadow rays 0.6 and no dark corners 0.6. **P1 was 0.2 ms slower, so the software variable rate shading stays on.**
+
+**Next on `perf-all`**, where `VsmTune` and painted weapon shadows are already on: `Shadows` first, because it shows whether shadows are worth more work at all. Then `ShadowTurns` and `ShadowStandIns`. Until then nobody builds new shadow ideas.
 
 ## How to run them
 
@@ -107,7 +109,7 @@ Unreal asks the card which things were hidden and, by default, reads the answer 
 
 | # | Settings to add | Scenes | Look at | What it changes |
 |---|---|---|---|---|
-| P1 | `r.VRS.EnableSoftware 0, r.VRS.ContrastAdaptiveShading 0, r.Nanite.SoftwareVRS 0` | all | ContrastAdaptiveShading, BasePass | Nothing to see. The speed map shows 2.31 ms for this step in one recording. If that's true, it costs more than it can save |
+| P1 | `r.VRS.EnableSoftware 0, r.VRS.ContrastAdaptiveShading 0, r.Nanite.SoftwareVRS 0` | all | ContrastAdaptiveShading, BasePass | Nothing to see. The speed map shows 2.31 ms for this step in one recording. If that's true, it costs more than it can save. **Measured on the coast: 0.17 ms slower, so leave it on** |
 | P2 | `r.SeparateTranslucencyScreenPercentage 50` | `merged_crowd` | Translucency | See-through effects at half size. Spray and smoke get softer |
 | P3 | `r.BloomQuality 2`, then `r.BloomQuality 0` | all | PostProcessing | Glow a little coarser, then none |
 | P4 | `r.Water.SingleLayer.Reflection 2` | `coast_wave`, `towers_35` | SingleLayerWater | Water mirrors only the sky, no houses or towers |
