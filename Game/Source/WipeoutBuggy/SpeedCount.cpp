@@ -25,6 +25,7 @@
 #include "Rendering/SkeletalMeshRenderData.h"
 #include "RoadMap.h"
 #include "RoundGame.h"
+#include "SpeedLate.h"
 #include "SpeedSwitches.h"
 #include "StaticMeshResources.h"
 #include "TowerActor.h"
@@ -191,6 +192,8 @@ namespace SpeedCountLocal
 
 	/** The scenes that leave the thing out. */
 	static const FName Nothing("Nothing");
+	/** The scenes that aren't about one thing: the late rounds. Their numbers are the whole scene's. */
+	static const FName Whole("Whole");
 	/** Which tower or weapon a scene is about, by the scene's name. */
 	static TMap<FName, FName> Things;
 
@@ -393,8 +396,9 @@ void FSpeedCount::End(UWorld* World, const FString& Tag, const ASpeedTest::FScen
 	}
 	FString WaitList;
 	for (const FString& File : Waits) WaitList += FString::Printf(TEXT("%s\"%s\""), WaitList.IsEmpty() ? TEXT("") : TEXT(","), *File.ReplaceCharWithEscapedChar());
-	const FString Line = FString::Printf(TEXT("\"%s\":{\"map\":\"%s\",\"item\":\"%s\",\"samples\":%d,\"surfers\":%d,\"towers\":%d,\"counts\":{%s,\"loaded_mb\":%.0f,\"instances_sent\":%.0f,\"groups_rebuilt\":%.1f,\"blocking_loads\":%d},\"waited_for\":[%s],\"most\":{%s},\"high\":{%s},\"by_owner\":{%s}}"),
-		*Scene.Name.ToString(), *Scene.Map.ToString(), *Thing(Scene.Name).ToString(), Rows.Num(), Surfers, Towers,
+	const bool bLate = Scene.Group == FSpeedLate::Group;
+	const FString Line = FString::Printf(TEXT("\"%s\":{\"map\":\"%s\",\"item\":\"%s\",%s\"samples\":%d,\"surfers\":%d,\"towers\":%d,\"counts\":{%s,\"loaded_mb\":%.0f,\"instances_sent\":%.0f,\"groups_rebuilt\":%.1f,\"blocking_loads\":%d},\"waited_for\":[%s],\"most\":{%s},\"high\":{%s},\"by_owner\":{%s}}"),
+		*Scene.Name.ToString(), *Scene.Map.ToString(), bLate ? TEXT("None") : *Thing(Scene.Name).ToString(), bLate ? *(FSpeedLate::Notes() + TEXT(",")) : TEXT(""), Rows.Num(), Surfers, Towers,
 		*Json(Usual), LoadedMb(), Sent / FMath::Max(Frames, 1), Rebuilt / FMath::Max(Frames, 1), WaitCount, *WaitList, *Json(Most), *Json(High), *By);
 	Lines.RemoveAll([&](const FString& Old) { return Old.StartsWith(FString::Printf(TEXT("\"%s\":"), *Scene.Name.ToString())); });
 	Lines.Add(Line);
@@ -411,7 +415,7 @@ const TArray<ASpeedTest::FSceneInfo>& FSpeedCount::Items()
 	static TArray<FString> Texts;
 	if (!List.IsEmpty()) return List;
 	const FGameData& Data = FGameData::Get();
-	struct FWant { FString Name, Text; FName Like, Group, Item; int32 Surfers; };
+	struct FWant { FString Name, Text; FName Like, Group, Item; int32 Surfers; FName Map = "Coast", Boss = NAME_None; int32 Seed = 900, Towers = -1; };
 	TArray<FWant> Wants;
 	// The same scene without the thing, so the tool can say what the thing itself adds.
 	Wants.Add({ TEXT("tower_none"), TEXT("No tower (to compare the towers with)"), "towers_35", "towers", SpeedCountLocal::Nothing, 140 });
@@ -434,6 +438,10 @@ const TArray<ASpeedTest::FSceneInfo>& FSpeedCount::Items()
 		const bool bSuper = Row.Name("Kind") == "Super";
 		Wants.Add({ TEXT("weapon_") + Row.Text("Name"), FString::Printf(TEXT("Only %s%s"), *Row.Text("DisplayName"), bSuper ? TEXT(" (merged weapon)") : TEXT(", last level and evolved")), "merged_crowd", "weapons", Row.Name("Name"), 200 });
 	}
+	// The hard moment late in a round, once per map. They aren't about one thing, so they count whole, like the fixed scenes.
+	int32 LateSeed = 951;
+	for (const FSpeedLate::FScene& Late : FSpeedLate::Scenes())
+		Wants.Add({ Late.Name, Late.Text, "late_round", FSpeedLate::Group, SpeedCountLocal::Whole, FSpeedLate::Surfers, Late.Map, Late.Boss, LateSeed++, FSpeedLate::Towers });
 	Texts.Reserve(Wants.Num());
 	List.Reserve(Wants.Num());
 	for (int32 i = 0; i < Wants.Num(); ++i)
@@ -443,13 +451,13 @@ const TArray<ASpeedTest::FSceneInfo>& FSpeedCount::Items()
 		ASpeedTest::FSceneInfo Scene;
 		Scene.Name = FName(*W.Name);
 		Scene.DisplayName = *Texts.Last();
-		Scene.Map = "Coast";
-		Scene.Seed = 900; // one crowd for all of them
+		Scene.Map = W.Map;
+		Scene.Seed = W.Seed; // one crowd for all the scenes with one thing each
 		Scene.Like = W.Like;
 		Scene.Surfers = W.Surfers;
 		Scene.Group = W.Group;
-		Scene.Towers = W.Group == "weapons" ? 0 : 1;
-		Scene.Boss = NAME_None;
+		Scene.Towers = W.Towers >= 0 ? W.Towers : W.Group == "weapons" ? 0 : 1;
+		Scene.Boss = W.Boss;
 		SpeedCountLocal::Things.Add(Scene.Name, W.Item);
 		List.Add(Scene);
 	}
@@ -481,6 +489,7 @@ bool FSpeedCount::AddToPlan(const FString& Group, TArray<FName>& Plan)
 void FSpeedCount::Build(const ASpeedTest::FSceneInfo& Scene, ARoundGame& Round)
 {
 	using namespace SpeedCountLocal;
+	if (Scene.Group == FSpeedLate::Group) { FSpeedLate::Build(Scene, Round); return; }
 	const FName Which = Thing(Scene.Name);
 	if (Which == Nothing) return;
 	if (Scene.Group == "weapons")
@@ -503,6 +512,7 @@ void FSpeedCount::Build(const ASpeedTest::FSceneInfo& Scene, ARoundGame& Round)
 void FSpeedCount::Place(const ASpeedTest::FSceneInfo& Scene, ARoundGame& Round, ABuggyPawn& Car, FVector& Eye, FVector& Focus)
 {
 	using namespace SpeedCountLocal;
+	if (Scene.Group == FSpeedLate::Group) { FSpeedLate::Place(Scene, Round, Car, Eye, Focus); return; }
 	const FRoad& Road = Round.Map().Roads[0];
 	const float Along = Road.Length() * 0.42f;
 	const FVector2f At = Road.At(Along), Ahead = Road.Forward(Along);
@@ -515,6 +525,7 @@ void FSpeedCount::Place(const ASpeedTest::FSceneInfo& Scene, ARoundGame& Round, 
 
 void FSpeedCount::TopUp(const ASpeedTest::FSceneInfo& Scene, ARoundGame& Round, FRandomStream& Dice, int32& Spawned, float Clock)
 {
+	if (Scene.Group == FSpeedLate::Group) { FSpeedLate::TopUp(Scene, Round, Dice, Spawned, Clock); return; }
 	const TArray<FRoad>& Roads = Round.Map().Roads;
 	if (Roads.IsEmpty()) return;
 	const bool bWeapon = Scene.Group == "weapons";
