@@ -461,7 +461,7 @@ void ARoundGame::Tick(float Dt)
 			{
 				if (bSpreadTowerPoses)
 				{
-					const int64 PosePhase = (int64(T->Site->Id) * 23) & (FarSlots - 1);
+					const int64 PosePhase = T->Site ? (int64(T->Site->Id) * 23) & (FarSlots - 1) : 0;
 					View.bMidTick = (PreviousSlot + PosePhase) / MidSlots != (CurrentSlot + PosePhase) / MidSlots;
 					View.bFarTick = (PreviousSlot + PosePhase) / FarSlots != (CurrentSlot + PosePhase) / FarSlots;
 				}
