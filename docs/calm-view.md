@@ -73,7 +73,7 @@ Each weapon alone, share of the picture:
 | Whale drop | 0.0% | 0.0% | 0.1% | 0.2% | 2.8% |
 
 - Some mini evolutions take less room than level 5, like the crabs, the beach ball and the roof tower. They keep the size they were made with. If one should be bigger, raise its `Size` at level 5. Only the evolved beach ball also hits further then.
-- **Damage is the same.** 30 drives each at level 3, old looks against new: 5066 against 5058 for the personal wave, 4676 against 4770 for the flamingo. Single drives differ by 20% and more by luck, so repeat them before you compare.
+- **Damage is the same,** within luck. Old looks against new: 5066 and 5058 for the personal wave, 4676 and 4770 for the flamingo, at level 3 in 30 drives each. With the balance of 24 December, three sets of six weapons at level 1 in 14 drives each: 3384 and 3171, 3125 and 2909, 1570 and 1636. Single drives differ by 20% and more, so repeat them before you compare.
 - At level 5 a few weapons take less of the picture than on 23 December, because things right in front of the camera, the car, a boss or the road fade. The disco ball's giant dancer was one of them.
 
 ## Where the look is smaller than the hit
