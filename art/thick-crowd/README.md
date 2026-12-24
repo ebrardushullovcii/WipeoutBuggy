@@ -7,6 +7,8 @@ git -c core.autocrlf=false apply --3way --ignore-whitespace art/physics-waits/ph
 git -c core.autocrlf=false apply --3way --ignore-whitespace art/thick-crowd/thick-crowd.patch
 ```
 
+The patch leaves out the long line in `docs/how-to-run.md`. Please add there, after "parallel crowd,": "hits that hop on only looking for as many as they need, how many of their little balls fly at once, tornadoes hitting one after the other,". And in the row about the speed test: "a late wave with 0 to 400 surfers around the car".
+
 ## What was wrong
 
 In `perf-all`, the crowd itself is no longer the problem. Walking and making room cost 0.07 ms with nobody at the car and 0.09 ms with 400. The hits are:
