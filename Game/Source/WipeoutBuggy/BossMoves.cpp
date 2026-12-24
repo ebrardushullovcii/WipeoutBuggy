@@ -618,15 +618,24 @@ void ACrowd::DrawMoves(FPropArt& Art)
 			const float Zx = Ground(S.Flat() + FVector2f(Sample, 0.f), FloorZ + 200.f) - Ground(S.Flat() - FVector2f(Sample, 0.f), FloorZ + 200.f);
 			const float Zy = Ground(S.Flat() + FVector2f(0.f, Sample), FloorZ + 200.f) - Ground(S.Flat() - FVector2f(0.f, Sample), FloorZ + 200.f);
 			const FQuat Tilt = FQuat::FindBetweenNormals(FVector::UpVector, FVector(-Zx, -Zy, 2.f * Sample).GetSafeNormal());
+			// Roads are domed, so a flat shadow would lie half under them. It goes up to the highest ground below it, but never climbs a wall.
+			float Lift = 0.f;
+			for (int32 i = 0; i < 16; ++i)
+			{
+				const float Angle = i * PI / 4.f, Out = i < 8 ? 0.4f : 0.75f;
+				const FVector2f By = FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Out * FMath::Min(Side, Long);
+				Lift = FMath::Max(Lift, Ground(S.Flat() + By, FloorZ + 200.f) - (FloorZ + (By.X * Zx + By.Y * Zy) / (2.f * Sample)));
+			}
+			Lift = FMath::Min(Lift, 60.f) + 10.f;
 			const float Above = FMath::Max(float(S.Pos.Z) - FloorZ, 0.f);
 			const float Air = FMath::Clamp(1.f - Above / 2600.f, 0.35f, 1.f);
 			const float Shade = (S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f) * 0.85f * Air;
 			if (Shade > 0.01f)
 			{
 				if (Art.Has("Burp_Shadow"))
-					Art.Put("Burp_Shadow", FTransform(Tilt * FPropArt::Facing(S.Yaw), FVector(S.Pos.X, S.Pos.Y, FloorZ + 10.f), FVector(Side / 400.f * S.Size * Air, Long / 400.f * S.Size * Air, 1.f)), NAME_None, 0.f, &Pieces.FindOrAdd(S.Id).Shadow, Shade);
+					Art.Put("Burp_Shadow", FTransform(Tilt * FPropArt::Facing(S.Yaw), FVector(S.Pos.X, S.Pos.Y, FloorZ + Lift), FVector(Side / 400.f * S.Size * Air, Long / 400.f * S.Size * Air, 1.f)), NAME_None, 0.f, &Pieces.FindOrAdd(S.Id).Shadow, Shade);
 				else
-					Round->Fx()->Disc(FVector(S.Pos.X, S.Pos.Y, FloorZ + 8.f), (Side + Long) * 0.45f * S.Size * Air, FLinearColor(0.02f, 0.02f, 0.05f), 0.32f * Shade);
+					Round->Fx()->Disc(FVector(S.Pos.X, S.Pos.Y, FloorZ + Lift), (Side + Long) * 0.45f * S.Size * Air, FLinearColor(0.02f, 0.02f, 0.05f), 0.32f * Shade);
 			}
 		}
 		if (S.bDead) continue;
