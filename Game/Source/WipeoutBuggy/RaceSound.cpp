@@ -64,6 +64,7 @@ void URaceSound::Rewind()
 	Final = DoneFor = -1.f; FinalPitch = 1.f;
 	LastPlace = 8;
 	bCounted = bMusic = false;
+	for (float& P : Passed) P = -10.f; // the race clock starts again, so an old pass must not keep a rival silent
 }
 
 void URaceSound::Loop2(FName Name, float Want, float Pitch, float Dt, float Rate)
