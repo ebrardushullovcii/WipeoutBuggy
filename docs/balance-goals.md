@@ -2,12 +2,12 @@
 
 The owner found the game a bit too easy: in the first waves you could just run everyone over. He wants to be able to lose, enemies that hurt the car up close, big crowds, and crazy combos that run wild in endless mode. **Newest: a round gets harder through many more enemies, not through stronger ones,** and waves come nonstop by default. This page turns that into goals that a simulation can check.
 
+The harness (`harness` folder, pull request 189) plays whole rounds with the game's own code, and it decides. `sim` is an older simulation, good for quick comparisons.
+
 ```
-node sim/balance.mjs 60 Medium                  who wins how often, and whether that's what we want
-WAVES=1 node sim/balance.mjs 60 Medium average  the same for every single wave
-TRY=data/balance_before.csv node sim/balance.mjs 60 Medium      the numbers from before
-NONSTOP=6/10 node sim/balance.mjs 60 Medium     waves come by themselves, 6 seconds after 10% are left
-node sim/tower-ranking.mjs 60                   every tower and path
+python3 harness/harness.py run my-scenario.txt -n 20     who wins how often, in the game's own code
+node sim/balance.mjs 60 Medium                           the same in the old simulation, within a minute
+node sim/tower-ranking.mjs 60                            every tower and path in the old simulation
 ```
 
 Everybody in it is a simulated player. Real ones will play better and worse than that, so the owner's own rounds always win over this page.
@@ -51,11 +51,13 @@ Only what the makers or the shops publish, looked up on 23 December 2026. Only t
 |---|---|
 | Waves 1 and 2 | The tank stays full. Ramming works on plain surfers and does 10 to 30% of the damage |
 | From wave 4 | Somebody touches the tank in at least every third round. Normal crowds do it too, not only kites and melon dads |
-| Tank after the last wave | 35 to 75% full in rounds that were won. **Not reached yet:** half the winners still have over 90% |
+| Tank after the last wave | 35 to 75% full in rounds that were won. **Not reached yet:** most winners still have over 90% |
 | One special enemy | Never takes more than 5% of the tank alone |
 | Car | Loses 10 to 60% of its health in a normal wave, and it can be wrecked from wave 5 on |
-| Share of the car's weapons | 60 to 90% of the damage in waves 1 to 3, 35 to 60% later. Towers do the rest |
-| Crowds | About 180 on the island at once in wave 5 and 400 from wave 10. `MostEnemiesAlive` stops at 400, because the most that was really measured is 403 |
+| Share of the car's weapons | 60 to 90% of the damage in waves 1 to 3, 40 to 55% later. Towers do the rest, and neither is enough alone |
+| Crowds | 400 to 700 on the island at once from wave 6 or so. `MostEnemiesAlive` stops at 700 until the PC has measured more |
+| Building | About 30 towers after the last wave, half of them fully upgraded, the rest about half. On the car three to four evolved weapons, or one or two merged ones |
+| Who holds a side | From wave 8, one tower alone or the car alone holds at most every fifth side |
 | Tough ones | Surfers never get more health to make a wave harder, their number grows. Big enemies and bosses stay rare |
 | XP lying around unused | Less than the price of one good upgrade |
 | A wave | 50 to 130 seconds |

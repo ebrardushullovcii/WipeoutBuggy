@@ -26,7 +26,15 @@ What's decided about the game, and what's still open. Read this before you chang
 
 3. **Only after that, more maps:** 7 to 10 in total, about 8, with a race between each of them, so 6 to 9 races. Until then the next five are only designed.
 
-**New: balancing has started** (23 December, evening). So far the game felt a bit too easy, and in the first waves you could just run everyone over. Two teams work out numbers independently of each other: strength, waves, XP and prices. The driving stays as it is. **New: a round gets harder through many more enemies, not through stronger ones,** because the game is a roguelike survival game first. Big enemies and bosses stay rare. The proposal is in [balance-proposal.md](balance-proposal.md). What good balance means, in numbers: [balance-goals.md](balance-goals.md), suggested by agents. The numbers from before stay in the game, and F1 switches between the two on its page Balance.
+**New: how a round should be balanced** (23 December, evening). What the owner wants, newest first:
+
+- **On medium an average player wins about half of the rounds,** and somebody who picks anything clearly fewer. **On hard you really need a good plan:** the right towers in the right places, the right upgrades and weapons. Even then it's only about half. Easy stays easy.
+- **A round gets harder through many more enemies, not through stronger ones,** because the game is a roguelike survival game first. Big enemies and bosses stay rare.
+- **About 30 towers by the end of a map,** half of them fully upgraded, the rest about half. On the car about four fully evolved weapons, or one or two merged ones.
+- **Towers and car both do the work.** One or two towers shouldn't hold a whole side most of the time, and neither should the car by driving into the crowd. On easy that's fine now and then.
+- **Driving stays as it is.**
+
+What came out of it and how it was checked: [balance-proposal.md](balance-proposal.md). The goals as numbers: [balance-goals.md](balance-goals.md). The numbers from before stay in the game, and F1 switches between the two on its page Balance.
 
 **New: the whale drop is far too strong.** It's insanely big and beats everything in one hit, so its size and damage come down.
 
@@ -194,7 +202,6 @@ Don't treat a suggestion in another doc as the answer to any of these.
 - Which two items come first, and what they cost. Suggested, and the [plan](road-items.md) is written that way: Grandpa's Nap and an angry goat, each free once per wave. Both can change after playing.
 
 **Difficulty and progress**
-- Whether hard should be as hard as the new enemies make it. In simulation, players win about 4 in 10 rounds at the dam.
 - Which version of the first minute feels best: a personal wave every 3.5 seconds, or every 5 seconds but harder.
 - What a brand-new player's first round looks like. Our suggestion, with what to build, is in [first-round.md](first-round.md).
 
