@@ -1,6 +1,6 @@
 # Crop Circle County, in plain shapes
 
-**A first version to drive on, not a finished map.** Only the ground, the ways, the jumps and the corn are here, all in plain grays. Nothing is modeled or painted yet. The idea comes from [the plan for the next maps](../../docs/next-maps/corn.md), which the owner hasn't decided on.
+**This is the layout, in plain grays: the ground, the ways, the jumps and the corn. [How the finished map looks](look) is on top of it, in corn-look.blend.** The idea comes from [the plan for the next maps](../../docs/next-maps/corn.md), which the owner hasn't decided on.
 
 **Corn stands nearly everywhere, and wherever you drive you flatten a lane. Surfers take your lanes, so you draw their roads.**
 

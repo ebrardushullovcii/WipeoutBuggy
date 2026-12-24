@@ -84,7 +84,7 @@ Every tower is a character about 15 meters tall, with two upgrade paths of six t
 | [`race-ship`](race-ship) | Abandon Ship, a race through a leaning cruise ship and off its front. Still a layout in plain shapes |
 | [`map-redwater`](map-redwater) | The second map: a red canyon in a sea of dunes. Still a layout in plain shapes |
 | [`map-ship`](map-ship) | UNSINKABLE 7, a cruise ship that leans. Like the next eight, still in plain shapes |
-| [`map-corn`](map-corn) | Crop Circle County, a corn field in which lanes stay where you drove |
+| [`map-corn`](map-corn) | Crop Circle County, a corn field in which lanes stay where you drove. `corn-look.blend` is the finished map, built by [`look`](map-corn/look) |
 | [`map-airport`](map-airport) | Lost Luggage International, with belts that carry you and a plane that lands |
 | [`map-ski`](map-ski) | Off-Piste, a ski valley with avalanches and a snowman who loses his head |
 | [`map-moon`](map-moon) | Moon Beach, where you fly far and fall slowly |
