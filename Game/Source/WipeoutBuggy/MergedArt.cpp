@@ -1,4 +1,5 @@
 #include "MergedArt.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -16,8 +17,14 @@
 namespace
 {
 	constexpr float Fps = 30.f;
-	/** Where the lighter versions take over, in cm. The towers are 30 m tall, so this is further away than for the car. */
-	constexpr double Nearer[2] = { 5000., 11500. };
+	/** Where the lighter versions take over, in cm (with hysteresis). The towers are 30 m tall, so this is further away than for the car. */
+	int32 PickMergedLod(double Far, int32 CurrentLod, int32 MaxLod)
+	{
+		if (MaxLod <= 0) return 0;
+		if (CurrentLod <= 0) return FMath::Min(Far > 11800.0 ? 2 : Far > 5200.0 ? 1 : 0, MaxLod);
+		if (CurrentLod == 1) return FMath::Min(Far > 11800.0 ? 2 : Far < 4800.0 ? 0 : 1, MaxLod);
+		return FMath::Min(Far < 4800.0 ? 0 : Far < 11200.0 ? 1 : 2, MaxLod);
+	}
 
 	UStaticMesh* LoadMergedMesh(const FString& Path)
 	{
@@ -140,30 +147,38 @@ void FMergedArt::FPool::End()
 	{
 		if (Shown > 0 || Comp->GetInstanceCount() > 0) Comp->ClearInstances();
 		Shown = 0;
+		bHadMotion = false;
 		LastNow.Reset();
 		LastData.Reset();
 		return;
 	}
 
-	// Skip GPU/RT upload completely when transforms, velocities and shader data are unchanged.
-	if (Used == Shown && LastNow.Num() == Used && LastData.Num() == Data.Num())
+	const int32 Have = Comp->GetInstanceCount();
+	const bool bCountChanged = (Used != Shown || Used != Have);
+	bool bTransformChanged = bCountChanged || LastNow.Num() != Used;
+	bool bMoving = false;
+	for (int32 Idx = 0; Idx < Used; ++Idx)
 	{
-		bool bSame = true;
-		for (int32 Idx = 0; Idx < Used; ++Idx)
+		if (!Now[Idx].Equals(Before[Idx], 0.01)) { bMoving = true; bTransformChanged = true; }
+		if (!bTransformChanged && !Now[Idx].Equals(LastNow[Idx], 0.01)) bTransformChanged = true;
+	}
+	bool bDataChanged = bCountChanged || LastData.Num() != Data.Num();
+	if (!bDataChanged)
+	{
+		for (int32 Idx = 0; Idx < Data.Num(); ++Idx)
 		{
-			if (!Now[Idx].Equals(LastNow[Idx], 0.01) || !Before[Idx].Equals(LastNow[Idx], 0.01)) { bSame = false; break; }
+			if (FMath::Abs(Data[Idx] - LastData[Idx]) > 0.0005f) { bDataChanged = true; break; }
 		}
-		if (bSame)
-		{
-			for (int32 Idx = 0; Idx < Data.Num(); ++Idx)
-			{
-				if (FMath::Abs(Data[Idx] - LastData[Idx]) > 0.0005f) { bSame = false; break; }
-			}
-		}
-		if (bSame) return;
+	}
+	if (!bTransformChanged && !bDataChanged && !bHadMotion) return;
+
+	if (bMoving && !bHasPrev)
+	{
+		bHasPrev = true;
+		Comp->SetHasPerInstancePrevTransforms(true);
+		Comp->MarkRenderStateDirty();
 	}
 
-	const int32 Have = Comp->GetInstanceCount();
 	if (Used > Have)
 	{
 		TArray<FTransform> Grow;
@@ -178,12 +193,22 @@ void FMergedArt::FPool::End()
 		Comp->RemoveInstances(Trim, true);
 	}
 
-	if (Comp->NumCustomDataFloats > 0) Comp->SetCustomData(0, Used - 1, Data, false);
-	// Identity-rooted component: local == world, and bMarkRenderStateDirty=false updates GPU Scene incrementally without proxy teardown.
-	Comp->BatchUpdateInstancesTransforms(0, Now, Before, false, false, true);
+	if (bDataChanged && Comp->NumCustomDataFloats > 0) Comp->SetCustomData(0, Used - 1, Data, false);
+	if (bTransformChanged)
+	{
+		// Identity-rooted component: local == world, and bMarkRenderStateDirty=false updates GPU Scene incrementally without proxy teardown.
+		if (bHasPrev) Comp->BatchUpdateInstancesTransforms(0, Now, Before, false, false, true);
+		else Comp->BatchUpdateInstancesTransforms(0, MakeArrayView(Now), false, false, true);
+		LastNow = Now;
+	}
+	else if (bHasPrev && bHadMotion)
+	{
+		// Settle previous transforms once after moving instances come to rest.
+		Comp->BatchUpdateInstancesTransforms(0, Now, Now, false, false, true);
+	}
+	bHadMotion = bMoving;
 	Shown = Used;
-	LastNow = Now;
-	LastData = Data;
+	if (bDataChanged) LastData = Data;
 }
 
 UInstancedStaticMeshComponent* FMergedArt::EnsurePool(FShown& InShown, FPool& InPool)
@@ -201,7 +226,11 @@ UInstancedStaticMeshComponent* FMergedArt::EnsurePool(FShown& InShown, FPool& In
 	Comp->SetGenerateOverlapEvents(false);
 	Comp->SetCanEverAffectNavigation(false);
 	Comp->SetCastShadow(InPool.bShadow);
-	Comp->SetHasPerInstancePrevTransforms(true);
+	Comp->SetCastFarShadow(false);
+	Comp->bCastContactShadow = false;
+	Comp->bAffectDistanceFieldLighting = false;
+	Comp->bAffectDynamicIndirectLighting = false;
+	if (InPool.bHasPrev) Comp->SetHasPerInstancePrevTransforms(true);
 	Comp->NumCustomDataFloats = 6;
 	// The graphics card moves the points far away from where the mesh thinks they are.
 	Comp->SetWorldPositionOffsetDisableDistance(0);
@@ -267,7 +296,8 @@ void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play,
 	const FTransform Was = bKnown ? Memo->At : At;
 	const float CustomData[6] = { F, bKnown ? Memo->Frame : F, From, Play.Blend, Flash, Fade };
 	const double Far = FVector::Dist(Eye, At.GetLocation());
-	const int32 Lod = FMath::Min(Far > Nearer[1] ? 2 : Far > Nearer[0] ? 1 : 0, M->Lods - 1);
+	const int32 Lod = PickMergedLod(Far, Memo ? Memo->LastLod : -1, M->Lods - 1);
+	if (Memo) Memo->LastLod = Lod;
 	FTransform Turned = FTransform::Identity;
 	if (FTransform Middle; Aim != 0.f && !M->Aim.IsNone() && Spot(Model, M->Aim, Play.Clip, Play.Time, Middle))
 	{
@@ -325,11 +355,15 @@ UStaticMeshComponent* FMergedArt::MakeSolid(FName Model, const FTransform& At) c
 	S->SetCollisionObjectType(ECC_WorldDynamic);
 	S->SetCollisionResponseToAllChannels(ECR_Ignore);
 	S->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+	S->SetGenerateOverlapEvents(false);
+	S->SetCanEverAffectNavigation(false);
+	S->SetCastShadow(false);
 	S->SetPhysMaterialOverride(CachedWood.Get());
 	S->SetUsingAbsoluteLocation(true); S->SetUsingAbsoluteRotation(true); S->SetUsingAbsoluteScale(true);
 	S->SetupAttachment(Owner->GetRootComponent());
 	S->SetWorldTransform(FTransform(At.GetRotation(), At.GetLocation()));
 	S->SetVisibility(false);
+	S->SetHiddenInGame(true);
 	S->RegisterComponent();
 	return S;
 }

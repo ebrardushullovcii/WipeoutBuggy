@@ -85,6 +85,8 @@ public:
 		bool bCrowds = false;
 		/** For those: more than there are squares, so the rest stands wherever there is room. */
 		int32 Towers = 12;
+		/** Extra stress scenes only run when named explicitly (not part of "all" or "crowds"). */
+		bool bOptIn = false;
 	};
 	static const TArray<FSceneInfo>& Scenes();
 
@@ -96,6 +98,7 @@ private:
 	void BeginScene();
 	void SetupScene(const FSceneInfo& Scene);
 	void BuildFinishedTowers(int32 Count, const FVector2f& NearPoint, bool bAllSites);
+	void BuildMerged14AndTowers(int32 NormalCount, const FVector2f& NearPoint);
 	void TopUpCrowd(const FSceneInfo& Scene);
 	void DriveLoop(const FSceneInfo& Scene, float Dt);
 	void RecordScene(const FSceneInfo& Scene);

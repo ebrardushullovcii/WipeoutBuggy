@@ -95,7 +95,7 @@ namespace MergedTowers
 		}
 	}
 
-	bool IsMerged(const ATowerActor& Tower) { return Tower.Character() && Tower.Info && FGameData::Get().Table("merged_towers").Find(Tower.Info->Name); }
+	bool IsMerged(const ATowerActor& Tower) { return Tower.Character() && Tower.IsMergedTower(); }
 
 	ATowerActor* Whole(const ARoundGame& Round, const ATowerActor& Part)
 	{
@@ -709,7 +709,7 @@ void FMergedAct::Hum(FName Sound, const FVector& From, float Volume)
 	Level = FMath::Max(Level, Volume * FMath::Clamp(1.3f - float(FVector::Dist(From, R.Car()->GetActorLocation())) / 7000.f, 0.f, 1.f));
 }
 
-void FMergedAct::Shape(float Dt)
+void FMergedAct::SyncMergedStatus()
 {
 	// Think stops while it's knocked out, so a repaired half is noticed here.
 	if (T.IsKnockedOut()) for (const TWeakObjectPtr<ATowerActor>& Half : Halves) if (Half.IsValid() && !Half->IsKnockedOut()) { T.Repair(); R.LinkTowers(); break; }
@@ -730,10 +730,29 @@ void FMergedAct::Shape(float Dt)
 		}
 		bHushed = bQuietNow;
 	}
+}
+
+void FMergedAct::OffscreenShape(float Dt)
+{
+	SyncMergedStatus();
 	if (!bArt) return;
 	const bool bOut = T.IsKnockedOut();
 	const float Length = FMergedArt::Seconds(Merge.Name, Play.Clip);
 	Play.Advance(Dt);
+	PlayAdvanced += Dt;
+	if (Play.Rate < 0.f ? Play.Time <= 0.f : Play.Time >= Length && Play.Clip != "Idle" && !bOut && !bGoesRound) PlayClip("Idle");
+	if (bAimFree) Aim = FMath::FInterpTo(Aim, bOut ? 0.f : WantAim, Dt, 6.f);
+}
+
+void FMergedAct::Shape(float Dt)
+{
+	SyncMergedStatus();
+	if (!bArt) return;
+	const float PlayDt = FMath::Max(Dt - PlayAdvanced, 0.f);
+	PlayAdvanced = 0.f;
+	const bool bOut = T.IsKnockedOut();
+	const float Length = FMergedArt::Seconds(Merge.Name, Play.Clip);
+	Play.Advance(PlayDt);
 	if (Play.Rate < 0.f ? Play.Time <= 0.f : Play.Time >= Length && Play.Clip != "Idle" && !bOut && !bGoesRound) PlayClip("Idle");
 	if (Play.Clip == "Idle" && Length > 0.f)
 	{
@@ -742,7 +761,7 @@ void FMergedAct::Shape(float Dt)
 		if (Passed(2.f, IdleWas, Into) && Near(T.GetActorLocation(), 7000.f) && FMath::FRand() < 0.4f) Say(TEXT("Idle"), T.GetActorLocation() + FVector(0, 0, 1000));
 		IdleWas = Into;
 	}
-	if (bAimFree) Aim = FMath::FInterpTo(Aim, bOut ? 0.f : WantAim, Dt, 6.f);
+	if (bAimFree) Aim = FMath::FInterpTo(Aim, bOut ? 0.f : WantAim, PlayDt, 6.f);
 	Art.Begin(bHasViewEye ? &ViewEye : nullptr);
 	Art.Put(Merge.Name, T.GetActorTransform(), Play, &Memo, Aim);
 	Show(Dt);

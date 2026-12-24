@@ -13,6 +13,7 @@ struct FMergedMemo
 	FTransform At;
 	float Frame = 0.f;
 	uint64 Seen = 0;
+	int32 LastLod = -1;
 };
 
 /** What a model is doing right now. When a new clip starts, the old one fades out below it. */
@@ -75,7 +76,7 @@ private:
 	{
 		FString MeshPath;
 		TWeakObjectPtr<UInstancedStaticMeshComponent> Mesh;
-		bool bShadow = true, bTried = false;
+		bool bShadow = true, bTried = false, bHasPrev = false, bHadMotion = false;
 		TArray<FTransform> Now, Before, LastNow;
 		TArray<float> Data, LastData;
 		int32 Shown = 0;

@@ -10,6 +10,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
 #include "MapActors.h"
+#include "MergedTowers.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -71,7 +72,7 @@ namespace
 		const bool bCrowds = Names.Equals(TEXT("crowds"), ESearchCase::IgnoreCase);
 		if (bCrowds || Names.IsEmpty() || Names.Equals(TEXT("all"), ESearchCase::IgnoreCase))
 		{
-			for (const ASpeedTest::FSceneInfo& S : ASpeedTest::Scenes()) if (S.bCrowds == bCrowds) Out.Add(S.Name);
+			for (const ASpeedTest::FSceneInfo& S : ASpeedTest::Scenes()) if (!S.bOptIn && S.bCrowds == bCrowds) Out.Add(S.Name);
 			return Out;
 		}
 		TArray<FString> Parts;
@@ -173,6 +174,8 @@ const TArray<ASpeedTest::FSceneInfo>& ASpeedTest::Scenes()
 		{ "crowd_700",     TEXT("700 surfers and 45 towers"),                     "Redwater", 202, "redwater_wave", 700,  true, 45 },
 		{ "crowd_1000",    TEXT("1,000 surfers and 45 towers"),                   "Redwater", 202, "redwater_wave", 1000, true, 45 },
 		{ "crowd_1500",    TEXT("1,500 surfers and 45 towers"),                   "Redwater", 202, "redwater_wave", 1500, true, 45 },
+		// Opt-in worst-case tower stress scene: all 14 merged towers plus 45 finished normal towers and 700 surfers.
+		{ "merged_14",     TEXT("45 towers and all 14 merged towers (700 surfers)"), "Redwater", 606, "redwater_wave", 700, false, 45, true },
 	};
 	return List;
 }
@@ -444,6 +447,107 @@ void ASpeedTest::BuildFinishedTowers(int32 Count, const FVector2f& NearPoint, bo
 	Round->LinkTowers();
 }
 
+void ASpeedTest::BuildMerged14AndTowers(int32 NormalCount, const FVector2f& NearPoint)
+{
+	Round->Xp = 50000000;
+	const TGuardValue<int32> Most(FBuildRules::MostTowers, 160);
+	const TGuardValue<bool> Anywhere(FBuildRules::bAnywhere, true);
+	const TGuardValue<bool> NoSnap(FBuildRules::bSnap, false);
+	const TGuardValue<bool> AnyRound(FMerged::bAnyRound, true);
+
+	auto MaxOut = [](ATowerActor* T, int32 Variant)
+	{
+		if (!T) return;
+		const int32 Main = Variant % 2, Off = 1 - Main;
+		while (T->Tier[Off] < 2 && T->CanUpgrade(Off)) T->Upgrade(Off);
+		while (T->Tier[Main] < 6 && T->CanUpgrade(Main)) T->Upgrade(Main);
+	};
+
+	// First place and merge all 14 merged towers so LifeguardPost and flat RampTower spots are guaranteed.
+	int32 MergedBuilt = 0;
+	int32 MergeIdx = 0;
+	for (const FName MergeName : MergedTowers::Names())
+	{
+		const TOptional<FMergeInfo> Info = MergedTowers::Info(MergeName);
+		if (!Info) continue;
+		const double MinDist = FBuildRules::Between(Info->From[0], Info->From[1]) * 100.0 + 20.0;
+		ATowerActor* Merged = nullptr;
+		for (int32 Ring = 28; Ring <= 155 && !Merged; Ring += 5)
+		{
+			const int32 Steps = FMath::Max(Ring, 24);
+			for (int32 StepIdx = 0; StepIdx < Steps && !Merged; ++StepIdx)
+			{
+				const float Angle = 2.f * PI * (StepIdx + (MergeIdx * 0.37f)) / Steps;
+				const FVector2f PosA = NearPoint + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Ring * 100.f;
+				const FBuildSpot SpotA = FBuildRules::Check(*Round, PosA, Info->From[0]);
+				if (!SpotA.bOk) continue;
+
+				// Find a verified partner spot before building HalfA so we never leave orphan towers behind.
+				FBuildSpot ChosenB;
+				for (int32 DirIdx = 0; DirIdx < 8; ++DirIdx)
+				{
+					const float SideAngle = Angle + HALF_PI + DirIdx * (PI * 0.25f);
+					const FVector2f PosB = FVector2f(SpotA.Where.X, SpotA.Where.Y) + FVector2f(FMath::Cos(SideAngle), FMath::Sin(SideAngle)) * 1800.f;
+					const FBuildSpot SpotB = FBuildRules::Check(*Round, PosB, Info->From[1]);
+					if (!SpotB.bOk) continue;
+					const double DistAB = FVector::Dist2D(SpotA.Where, SpotB.Where);
+					if (DistAB < MinDist || DistAB > 2150.0) continue;
+					ChosenB = SpotB;
+					break;
+				}
+				if (!ChosenB.bOk) continue;
+
+				ATowerActor* HalfA = Round->BuildAt(SpotA, Info->From[0]);
+				if (!HalfA) continue;
+				const FBuildSpot SpotBNow = FBuildRules::Check(*Round, FVector2f(ChosenB.Where.X, ChosenB.Where.Y), Info->From[1]);
+				ATowerActor* HalfB = SpotBNow.bOk ? Round->BuildAt(SpotBNow, Info->From[1]) : nullptr;
+				if (!HalfB) break;
+				MaxOut(HalfA, MergeIdx);
+				MaxOut(HalfB, MergeIdx + 1);
+				Merged = MergedTowers::Merge(*Round, *HalfA, *HalfB);
+			}
+		}
+		if (Merged) ++MergedBuilt;
+		++MergeIdx;
+	}
+
+	// Next place 45 finished normal towers across all archetypes around the map.
+	static const FName Variety[] = {
+		"WaterCannon", "Freezer", "GiantFan", "LightningTower", "RampTower",
+		"Decoy", "Whirlpool", "Lighthouse", "UrchinNursery", "HermitCrab", "ShirtCannon", "Signpost", "Bank"
+	};
+	static const FName Core[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+	int32 NormalBuilt = 0;
+	for (int32 Site = 0; Site < Round->Map().OwnSites && NormalBuilt < NormalCount; ++Site)
+	{
+		FName Type = Variety[NormalBuilt % UE_ARRAY_COUNT(Variety)];
+		if (!Round->CanBuild(Site, Type)) Type = Core[NormalBuilt % 4];
+		ATowerActor* T = Round->Build(Site, Type);
+		if (!T) continue;
+		MaxOut(T, NormalBuilt);
+		++NormalBuilt;
+	}
+	for (int32 Ring = 28, TryIdx = 0; Ring <= 165 && NormalBuilt < NormalCount; Ring += 4)
+	{
+		for (int32 StepIdx = 0; StepIdx < Ring && NormalBuilt < NormalCount; ++StepIdx)
+		{
+			const float Angle = 2.f * PI * StepIdx / Ring;
+			const FVector2f Pos = NearPoint + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Ring * 100.f;
+			FName Type = Variety[TryIdx % UE_ARRAY_COUNT(Variety)];
+			FBuildSpot Spot = FBuildRules::Check(*Round, Pos, Type);
+			if (!Spot.bOk) { Type = Core[TryIdx % 4]; Spot = FBuildRules::Check(*Round, Pos, Type); }
+			ATowerActor* T = Spot.bOk ? Round->BuildAt(Spot, Type) : nullptr;
+			++TryIdx;
+			if (!T) continue;
+			MaxOut(T, NormalBuilt);
+			++NormalBuilt;
+		}
+	}
+	Round->LinkTowers();
+	UE_LOG(LogTemp, Display, TEXT("SpeedTest merged_14: built %d/14 merged towers and %d/%d normal towers (%d actors total)"),
+		MergedBuilt, NormalBuilt, NormalCount, Round->AllTowers().Num());
+}
+
 void ASpeedTest::SetupScene(const FSceneInfo& Scene)
 {
 	if (!bSavedState)
@@ -495,7 +599,8 @@ void ASpeedTest::SetupScene(const FSceneInfo& Scene)
 	}
 	else
 	{
-		BuildFinishedTowers(Scene.Towers, Tank, false);
+		if (Scene.Name == "merged_14") BuildMerged14AndTowers(Scene.Towers, Tank);
+		else BuildFinishedTowers(Scene.Towers, Tank, false);
 		Load.Give("PersonalWave", 5);
 		Load.Give("SharkPack", 5);
 		Load.Give("BeachBall", 5);
