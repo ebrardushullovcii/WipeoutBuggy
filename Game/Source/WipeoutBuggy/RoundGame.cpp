@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "ProfilingDebugging/CsvProfiler.h"
 #include "InstancePool.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -450,6 +451,9 @@ void ARoundGame::Tick(float Dt)
 			View.bHasCam = true;
 		}
 		CachedTowerView = View;
+		// Keep the original shared clocks in captures even when poses take turns.
+		CSV_CUSTOM_STAT_GLOBAL(WBTowerMidTick, int32(View.bMidTick), ECsvCustomStatOp::Set);
+		CSV_CUSTOM_STAT_GLOBAL(WBTowerFarTick, int32(View.bFarTick), ECsvCustomStatOp::Set);
 		{
 			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Animate);
 			// 64 slots per 100 ms. Stride 23 spreads adjacent sites over both
@@ -504,6 +508,8 @@ void ARoundGame::Fight(float Dt)
 	News.RoundSeconds += bRunning ? Dt : 0.f;
 	Surfers->PassTime(Dt);
 	Beat.Take(Dt); // nobody in some pictures when they come fast, and otherwise a few of them
+	// Turn zero keeps the original fight clock when the other turns spread out.
+	CSV_CUSTOM_STAT_GLOBAL(WBFightFirstTurn, int32(Beat.Due() > 0.f), ECsvCustomStatOp::Accumulate);
 	if (Beat.AnyDue()) { const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(); }
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
 	if (Beat.AnyDue())
