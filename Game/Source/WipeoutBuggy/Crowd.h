@@ -249,7 +249,7 @@ public:
 	void Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 ByTower = INDEX_NONE, bool bForce = false);
 	void Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower = INDEX_NONE, bool bForce = false);
 	/** Whether a normal stop would work on it right now. */
-	bool CanStop(const FSurfer& S) const { return Now >= (S.Info->bBoss ? S.StaggerRest : S.StopRest); }
+	bool CanStop(const FSurfer& S) const { return Now >= (S.Info->bBoss ? FMath::Max(S.StaggerRest, S.StopUntil) : S.StopRest); }
 	void Chill(FSurfer& S, float Share, float Seconds, int32 ByTower = INDEX_NONE);
 	void KnockDown(FSurfer& S, const FVector& Speed);
 	/** Somebody has them: a bubble, a tornado, a dog. The holder sets Pos and Yaw until then. False when they can't be held right now. */
