@@ -44,6 +44,7 @@ namespace Sign
 	}
 
 	struct FLoaded { TStrongObjectPtr<UTexture2D> Texture; TSharedPtr<FSlateBrush> Brush; FVector2f Size = FVector2f(64, 64); };
+	static bool bPreloadedAll = false;
 	static FLoaded& Find(const FString& Name, bool bQuiet = false)
 	{
 		static TMap<FString, FLoaded> All;
@@ -54,6 +55,7 @@ namespace Sign
 			const FString Pkg = TEXT("/Game/Art/Screens/") + Name;
 			if (FPackageName::DoesPackageExist(Pkg))
 			{
+				if (bPreloadedAll) UE_LOG(LogTemp, Display, TEXT("SignKit: late load %s"), *Name);
 				if (UTexture2D* T = Cast<UTexture2D>(FSoftObjectPath(Pkg + TEXT(".") + Name).TryLoad()))
 				{
 					L.Texture.Reset(T);
@@ -71,25 +73,34 @@ namespace Sign
 	}
 	void PreloadAll()
 	{
-		static bool bDone = false;
-		if (bDone) return;
-		bDone = true;
-		for (int32 i = 0; i < 4; ++i) Font((EFont)i, 32.f);
+		if (bPreloadedAll) return;
+		for (int32 i = 0; i < 4; ++i)
+		{
+			const FSlateFontInfo Info = Font((EFont)i, 32.f);
+			if (FSlateApplication::IsInitialized() && FSlateApplication::Get().GetRenderer())
+				FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(TEXT("A"), Info);
+		}
 		// Preload every screen texture in /Game/Art/Screens so OnPaint never stalls on TryLoad.
 		IAssetRegistry* AssetReg = (FModuleManager::Get().IsModuleLoaded(TEXT("AssetRegistry")) || FModuleManager::Get().LoadModule(TEXT("AssetRegistry")) != nullptr)
 			? &FModuleManager::GetModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get()
 			: nullptr;
+		if (AssetReg && AssetReg->IsLoadingAssets())
+		{
+			AssetReg->ScanPathsSynchronous({ TEXT("/Game/Art/Screens") }, false);
+		}
 		TArray<FAssetData> ScreenAssets;
 		if (AssetReg) AssetReg->GetAssetsByPath(FName(TEXT("/Game/Art/Screens")), ScreenAssets, false);
 		if (ScreenAssets.Num() > 0)
 		{
 			for (const FAssetData& Asset : ScreenAssets) Find(Asset.AssetName.ToString(), true);
+			bPreloadedAll = true;
 			return;
 		}
 		const FString Dir = FPaths::ProjectContentDir() / TEXT("Art/Screens");
 		TArray<FString> Files;
 		IFileManager::Get().FindFiles(Files, *(Dir / TEXT("*.uasset")), true, false);
 		for (const FString& File : Files) Find(FPaths::GetBaseFilename(File), true);
+		bPreloadedAll = true;
 	}
 	bool HasPicture(const FString& Name) { return !Name.IsEmpty() && Find(Name, true).Texture.IsValid(); }
 	const FSlateBrush* Picture(const FString& Name) { return Find(Name).Brush.Get(); }

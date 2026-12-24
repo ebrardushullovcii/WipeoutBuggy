@@ -201,7 +201,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		if (L == 0 && !M) break;
 		if (L == 0) K.Looks.AddDefaulted();
 		if (!M) continue;
-		const int32 SeedCap = K.Name == "Surfer" ? (L == 0 ? 64 : L == 1 ? 128 : 256) : (L < 2 ? 16 : 32);
+		const int32 SeedCap = K.Name == "Surfer" ? (L == 0 ? 16 : L == 1 ? 24 : 48) : (L < 2 ? 4 : 8);
 		UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, L < 3, L < 2, SeedCap);
 		C->SetWorldPositionOffsetDisableDistance(0);
 		C->BoundsScale = 2.5f;
