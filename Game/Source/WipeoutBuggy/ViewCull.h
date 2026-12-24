@@ -18,6 +18,7 @@ struct FViewCull
 	static inline bool bHideEmptyPools = true;
 	static inline bool bSceneryCull = true;
 	static inline bool bMinimapCache = true;
+	static inline bool bWorldFast = true;
 	static inline int32 MaxGlobalPuffs = 480;
 	static inline float FxMaxDistM = 120.f;
 

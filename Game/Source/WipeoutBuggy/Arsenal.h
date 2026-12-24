@@ -134,6 +134,8 @@ public:
 	static inline int32 WeaponShadowMode = 1;
 	/** F1 "What costs speed": fill proven empty-air floor levels below a traced height and reuse the 1 m quad slope for soft weapon shadows. */
 	static inline bool bFloorCache = true;
+	/** F1 "What costs speed": skip empty weapon draw setups, off-screen shadow floor probes, and extra trig in weapon draw. */
+	static inline bool bDrawFast = true;
 	void SyncWeaponShadows() { Props.SetShadows(WeaponShadowMode == 0); }
 
 private:

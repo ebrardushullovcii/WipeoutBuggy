@@ -27,6 +27,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "SignKit.h"
+#include "ViewCull.h"
 #include "WeaponTrick.h"
 
 namespace
@@ -1020,7 +1021,8 @@ void AArsenal::Draw(float Dt)
 	TArray<FWeaponShadow, TInlineAllocator<64>> Shadows;
 	const bool bSoftShadows = WeaponShadowMode == 1 && Props.Has("Burp_Shadow");
 	const FVector CarPos = CarAt();
-	Props.Veil = [this, bSoftShadows, CarPos, &Shadows](FName Piece, const FBox& Box, const FTransform& At, float Fade)
+	const bool bFast = bDrawFast;
+	Props.Veil = [this, bSoftShadows, bFast, CarPos, &Shadows](FName Piece, const FBox& Box, const FTransform& At, float Fade)
 	{
 		const float Out = FWeaponShow::bSolid ? Fade * Calm.Stays() : FClearFight::Close(Box, At, Calm.Let(Piece, Box, At, Fade));
 		if (FCalmView::SkipBelow > 0.f && Out <= FCalmView::SkipBelow) return 0.f;
@@ -1032,7 +1034,7 @@ void AArsenal::Draw(float Dt)
 			{
 				const FVector Mid = At.TransformPosition(Box.GetCenter());
 				if (FVector::DistSquared2D(Mid, CarPos) <= FMath::Square(8500.))
-					Shadows.Add({ Mid, Half, float(At.Rotator().Yaw), Out });
+					Shadows.Add({ Mid, Half, bFast ? 0.f : float(At.Rotator().Yaw), Out });
 			}
 		}
 		return Out;
@@ -1044,12 +1046,15 @@ void AArsenal::Draw(float Dt)
 	const FTransform CamTf = Round->Car()->CameraPlace();
 	const FVector CamPos = CamTf.GetLocation();
 	const FVector CamFwd = CamTf.GetRotation().GetForwardVector();
+	const FViewCull& ShadowView = FViewCull::Current(GetWorld());
 	for (const FWeaponShadow& S : Shadows)
 	{
+		if (bFast && !ShadowView.InFrustum(S.Mid, FMath::Max(float(S.Half.X + S.Half.Y), 700.f))) continue;
 		FQuat ShadowSlope = FQuat::Identity;
+		const FVector2f MidFlat(float(S.Mid.X), float(S.Mid.Y));
 		const float GroundZ = bFloorCache
-			? FloorAndSlope(FVector2f(float(S.Mid.X), float(S.Mid.Y)), float(S.Mid.Z) + 200.f, ShadowSlope)
-			: Floor(FVector2f(float(S.Mid.X), float(S.Mid.Y)), float(S.Mid.Z) + 200.f);
+			? FloorAndSlope(MidFlat, float(S.Mid.Z) + 200.f, ShadowSlope)
+			: Floor(MidFlat, float(S.Mid.Z) + 200.f);
 		if (S.Mid.Z + S.Half.Z < GroundZ - 20.) continue;
 		const float Above = FMath::Max(float(S.Mid.Z - S.Half.Z) - GroundZ, 0.f);
 		if (Above >= 200.f && Above <= 1600.f)
@@ -1069,7 +1074,9 @@ void AArsenal::Draw(float Dt)
 		const float Shade = FMath::Clamp(S.Fade * 0.65f * Air, 0.f, 0.85f);
 		if (Shade <= 0.02f) continue;
 		const float Radius = FMath::Clamp(FMath::Sqrt(float(S.Half.X * S.Half.Y)) * 0.9f, 85.f, 650.f) * Air;
-		const FQuat Tilt = bFloorCache ? (ShadowSlope * FPropArt::Facing(S.Yaw)) : OnSlope(FVector(S.Mid.X, S.Mid.Y, GroundZ), S.Yaw);
+		const FQuat Tilt = bFloorCache
+			? (bFast ? ShadowSlope : (ShadowSlope * FPropArt::Facing(S.Yaw)))
+			: OnSlope(FVector(S.Mid.X, S.Mid.Y, GroundZ), S.Yaw);
 		Props.Put("Burp_Shadow", FTransform(Tilt, FVector(S.Mid.X, S.Mid.Y, GroundZ + 14.f), FVector(Radius / 400.f, Radius / 400.f, 1.f)), NAME_None, 0.f, nullptr, Shade);
 	}
 	Round->DrawLoot(Props, Dt);

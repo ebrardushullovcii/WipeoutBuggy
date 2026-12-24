@@ -61,6 +61,7 @@ void ABirds::SetCount(int32 Many)
 {
 	Count = FMath::Clamp(Many, 0, 400);
 	Many = Count;
+	bFlyAllCulled = bSitAllCulled = false;
 	if (Flocks.IsEmpty()) return;
 	while (Birds.Num() > Many)
 	{
@@ -237,15 +238,40 @@ void ABirds::Tick(float Dt)
 	Dt = FMath::Min(Dt, .05f);
 	Time += Dt;
 
+	const bool bFastWorld = FViewCull::bWorldFast;
 	// ---- Cars scare them: the faster, the sooner. Rivals and the player alike.
-	for (TActorIterator<APawn> It(GetWorld()); It; ++It) if (Shy > 0.f) Scare(It->GetActorLocation(), Shy * (500.f + It->GetVelocity().Size() * .52f));
+	if (bFastWorld)
+	{
+		if (Time >= PawnRefreshAt)
+		{
+			PawnRefreshAt = Time + 0.5f;
+			CachedPawns.Reset();
+			for (TActorIterator<APawn> It(GetWorld()); It; ++It) CachedPawns.Add(*It);
+		}
+		if (Shy > 0.f)
+		{
+			for (const TWeakObjectPtr<APawn>& PawnPtr : CachedPawns)
+				if (const APawn* PawnRef = PawnPtr.Get()) Scare(PawnRef->GetActorLocation(), Shy * (500.f + PawnRef->GetVelocity().Size() * .52f));
+		}
+	}
+	else
+	{
+		for (TActorIterator<APawn> It(GetWorld()); It; ++It) if (Shy > 0.f) Scare(It->GetActorLocation(), Shy * (500.f + It->GetVelocity().Size() * .52f));
+	}
 
 	for (FFlock& F : Flocks) F.Clock += Dt;
 	const FViewCull& View = FViewCull::Current(GetWorld());
-	TArray<FTransform> Up, Down;
-	Up.SetNumUninitialized(Birds.Num()); Down.SetNumUninitialized(Birds.Num());
+	const int32 NumBirds = Birds.Num();
+	UpBuf.SetNumUninitialized(NumBirds, EAllowShrinking::No);
+	DownBuf.SetNumUninitialized(NumBirds, EAllowShrinking::No);
+	if (bFastWorld)
+	{
+		FlyDataBuf.SetNumZeroed(NumBirds * 3, EAllowShrinking::No);
+		SitDataBuf.SetNumZeroed(NumBirds * 3, EAllowShrinking::No);
+	}
+	int32 VisibleFly = 0, VisibleSit = 0;
 	const FTransform Gone(FQuat::Identity, FVector(0, 0, -100000), FVector(.001f));
-	for (int32 i = 0; i < Birds.Num(); ++i)
+	for (int32 i = 0; i < NumBirds; ++i)
 	{
 		FBird& B = Birds[i];
 		const FFlock& F = Flocks[B.Flock];
@@ -267,7 +293,15 @@ void ABirds::Tick(float Dt)
 			{
 				const int32 P = F.Perches[Dice.RandHelper(F.Perches.Num())];
 				bool bQuiet = Perches[P].By < 0 && Dry(Perches[P]);
-				for (TActorIterator<APawn> It(GetWorld()); It && bQuiet; ++It) bQuiet = FVector::DistSquared(It->GetActorLocation(), Perches[P].At) > FMath::Square(3200.f);
+				if (bFastWorld)
+				{
+					for (const TWeakObjectPtr<APawn>& PawnPtr : CachedPawns)
+						if (const APawn* PawnRef = PawnPtr.Get(); PawnRef && bQuiet) bQuiet = FVector::DistSquared(PawnRef->GetActorLocation(), Perches[P].At) > FMath::Square(3200.f);
+				}
+				else
+				{
+					for (TActorIterator<APawn> It(GetWorld()); It && bQuiet; ++It) bQuiet = FVector::DistSquared(It->GetActorLocation(), Perches[P].At) > FMath::Square(3200.f);
+				}
 				B.Clock = 0.f; B.Wait = 1.5f;
 				if (bQuiet) { B.Mood = EMood::Land; B.Perch = P; Perches[P].By = i; }
 			}
@@ -322,16 +356,79 @@ void ABirds::Tick(float Dt)
 		const bool bSit = B.Mood == EMood::Sit;
 		if (FViewCull::bNatureCull && !View.InViewOrShadow(B.Pos, 160.f * B.Size, 180.f * B.Size))
 		{
-			Up[i] = Gone;
-			Down[i] = Gone;
+			UpBuf[i] = Gone;
+			DownBuf[i] = Gone;
 			continue;
 		}
 		const FVector Bob(0, 0, bSit && Perches[B.Perch].bWater ? 5.f * FMath::Sin(Time * 1.4f + i) : 0.f);
 		const FTransform T(FRotator(B.Pitch, B.Yaw, B.Bank), B.Pos + Bob, FVector(B.Size));
-		Up[i] = bSit ? Gone : T;
-		Down[i] = bSit ? T : Gone;
-		if (bSit) Sitting->SetCustomData(i, { B.LookAt, FMath::Sin(B.Nod * PI), (float)i }); else Flying->SetCustomData(i, { B.Phase, B.Beat, (float)i });
+		UpBuf[i] = bSit ? Gone : T;
+		DownBuf[i] = bSit ? T : Gone;
+		if (bFastWorld)
+		{
+			if (bSit)
+			{
+				++VisibleSit;
+				SitDataBuf[i * 3 + 0] = B.LookAt;
+				SitDataBuf[i * 3 + 1] = FMath::Sin(B.Nod * PI);
+				SitDataBuf[i * 3 + 2] = (float)i;
+			}
+			else
+			{
+				++VisibleFly;
+				FlyDataBuf[i * 3 + 0] = B.Phase;
+				FlyDataBuf[i * 3 + 1] = B.Beat;
+				FlyDataBuf[i * 3 + 2] = (float)i;
+			}
+		}
+		else
+		{
+			if (bSit) Sitting->SetCustomData(i, { B.LookAt, FMath::Sin(B.Nod * PI), (float)i }); else Flying->SetCustomData(i, { B.Phase, B.Beat, (float)i });
+		}
 	}
-	Flying->BatchUpdateInstancesTransforms(0, Up, true, FInstancePool::bRebuild, true);
-	Sitting->BatchUpdateInstancesTransforms(0, Down, true, FInstancePool::bRebuild, true);
+	if (bFastWorld)
+	{
+		if (VisibleFly > 0)
+		{
+			if (!Flying->IsVisible()) Flying->SetVisibility(true);
+			Flying->SetCustomData(0, NumBirds - 1, FlyDataBuf, false);
+			Flying->BatchUpdateInstancesTransforms(0, UpBuf, true, FInstancePool::bRebuild, true);
+			bFlyAllCulled = false;
+		}
+		else if (!bFlyAllCulled)
+		{
+			Flying->BatchUpdateInstancesTransforms(0, UpBuf, true, FInstancePool::bRebuild, true);
+			if (FViewCull::bHideEmptyPools && Flying->IsVisible()) Flying->SetVisibility(false);
+			bFlyAllCulled = true;
+		}
+		else if (!FViewCull::bHideEmptyPools && !Flying->IsVisible())
+		{
+			Flying->SetVisibility(true);
+		}
+		if (VisibleSit > 0)
+		{
+			if (!Sitting->IsVisible()) Sitting->SetVisibility(true);
+			Sitting->SetCustomData(0, NumBirds - 1, SitDataBuf, false);
+			Sitting->BatchUpdateInstancesTransforms(0, DownBuf, true, FInstancePool::bRebuild, true);
+			bSitAllCulled = false;
+		}
+		else if (!bSitAllCulled)
+		{
+			Sitting->BatchUpdateInstancesTransforms(0, DownBuf, true, FInstancePool::bRebuild, true);
+			if (FViewCull::bHideEmptyPools && Sitting->IsVisible()) Sitting->SetVisibility(false);
+			bSitAllCulled = true;
+		}
+		else if (!FViewCull::bHideEmptyPools && !Sitting->IsVisible())
+		{
+			Sitting->SetVisibility(true);
+		}
+	}
+	else
+	{
+		if (!Flying->IsVisible()) Flying->SetVisibility(true);
+		if (!Sitting->IsVisible()) Sitting->SetVisibility(true);
+		bFlyAllCulled = bSitAllCulled = false;
+		Flying->BatchUpdateInstancesTransforms(0, UpBuf, true, FInstancePool::bRebuild, true);
+		Sitting->BatchUpdateInstancesTransforms(0, DownBuf, true, FInstancePool::bRebuild, true);
+	}
 }

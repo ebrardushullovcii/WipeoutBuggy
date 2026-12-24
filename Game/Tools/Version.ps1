@@ -234,7 +234,7 @@ function Compare-Speed($Old, $New) {
 function Invoke-SpeedRun([string]$Folder, [string]$Log, [string]$SaveAs) {
   $file = Join-Path $Folder 'Windows\WipeoutBuggy\Saved\SpeedTests\speed.json'
   if (Test-Path $file) { Remove-Item $file }
-  $played = Invoke-Game $Folder @('-SpeedTest=all', '-SpeedTag=speed', '-Seed=1', '-ExecCmds=t.MaxFPS 0, r.VSync 0') $Log 360
+  $played = Invoke-Game $Folder @('-SpeedTest=all', '-SpeedTag=speed', '-Seed=1', '-ExecCmds=t.MaxFPS 0, r.VSync 0, sg.ResolutionQuality 100, r.ScreenPercentage 100') $Log 360
   $data = Read-Json $file
   if ($data -and (Test-Path $file)) { Copy-Item $file $SaveAs -Force }
   [pscustomobject]@{ Played = $played; Data = $data }
