@@ -157,8 +157,11 @@ void AFxField::Puff(const FVector& At, float Size, const FLinearColor& Color, fl
 void AFxField::Ring(const FVector& At, float Radius, const FLinearColor& Color, float Seconds)
 {
 	// It shows how far a hit goes, so it stays that wide. With little show the line around it stays clear, and only what's inside gets faint.
-	const float Faint = FMath::Min(FWeaponShow::Part(0.22f), 1.f);
+	// The material fills a disc a quarter as much as its edge, and never more than fully, so a faint one is only a line.
+	const bool bLine = bThinRings && Radius > WideRing && FWeaponShow::Of.IsNone();
+	const float Faint = bLine ? 0.12f : FMath::Min(FWeaponShow::Part(0.22f), 1.f);
 	if (FWeaponShow::bMeter) FWeaponShow::Meter(At, 1.6 * Radius * Radius * 0.35 * 0.5 * Faint, Seconds); // lies flat, and fades
+	FWeaponShow::Seen(At, FVector2f(Radius), 0.f, true);
 	Rings.Add({ At, Radius, 0.f, Seconds, FLinearColor(Color.R, Color.G, Color.B, Faint) });
 }
 
@@ -189,6 +192,13 @@ void AFxField::Wave(const FFxWave& W, bool bLeftAndRight)
 		const FVector Half = WaveL.Mesh->GetStaticMesh()->GetBoundingBox().GetExtent() * T.GetScale3D();
 		FWeaponShow::Meter(W.At, FMath::Max(Half.X, Half.Y) * Half.Z * 2., Step); // a wave is about half as full as its box
 	}
+	if (FWeaponShow::bReach && WaveL.Mesh && WaveL.Mesh->GetStaticMesh())
+	{
+		const FBox Box = WaveL.Mesh->GetStaticMesh()->GetBoundingBox();
+		const FVector Half = Box.GetExtent() * T.GetScale3D(), Mid = T.TransformPosition(Box.GetCenter());
+		FWeaponShow::Seen(Mid, FVector2f(Half.X, Half.Y), T.Rotator().Yaw);
+		if (bLeftAndRight) FWeaponShow::Seen(W.At * 2. - Mid, FVector2f(Half.X, Half.Y), T.Rotator().Yaw);
+	}
 	if (bLeftAndRight) WaveR.Add(T, { Clock });
 }
 
@@ -198,6 +208,7 @@ void AFxField::Beam(const FVector& From, const FVector& To, float Width, const F
 	const float L = D.Size();
 	if (L < 1.f) return;
 	Width *= FWeaponShow::Part(0.55f);
+	FWeaponShow::Seen(From + D * 0.5, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
 	Beams.Add(FTransform(FRotationMatrix::MakeFromZ(D).ToQuat(), From + D * 0.5f, FVector(Width / 100.f, Width / 100.f, L / 100.f)), { Color.R, Color.G, Color.B, Glow, 1.f });
 }
 
@@ -207,6 +218,7 @@ void AFxField::LightBeam(const FVector& From, const FVector& To, float Width, co
 	const float L = D.Size();
 	if (L < 1.f) return;
 	Width *= FWeaponShow::Part(0.55f);
+	FWeaponShow::Seen(From + D * 0.5, FVector2f(float(D.Size2D()) * 0.5f, Width * 0.5f), D.Rotation().Yaw);
 	LightBeams.Add(FTransform(FRotationMatrix::MakeFromZ(D).ToQuat(), From + D * 0.5f, FVector(Width / 100.f, Width / 100.f, L / 100.f)), { Color.R, Color.G, Color.B, Glow, Solid });
 }
 
@@ -253,7 +265,7 @@ void AFxField::Tornado(const FVector& At, float Radius, float Height, float Spin
 
 void AFxField::Star(const FVector& At, float Yaw, float Size, bool bLarge) { (bLarge ? StarsLarge : StarsSmall).Add(FTransform(FQuat(FRotator(0, Yaw, 0)), At, FVector(Size))); }
 void AFxField::Snowman(const FVector& At, float Yaw, float Size) { Snowmen.Add(FTransform(FQuat(FRotator(0, Yaw - 90.f, 0)), At, FVector(Size))); }
-void AFxField::Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha) { Discs.Add(FTransform(FQuat::Identity, At + FVector(0, 0, 14), FVector(Radius / 50.f, Radius / 50.f, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) }); }
+void AFxField::Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha) { FWeaponShow::Seen(At, FVector2f(Radius), 0.f, true); Discs.Add(FTransform(FQuat::Identity, At + FVector(0, 0, 14), FVector(Radius / 50.f, Radius / 50.f, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) }); }
 
 void AFxField::Draw()
 {

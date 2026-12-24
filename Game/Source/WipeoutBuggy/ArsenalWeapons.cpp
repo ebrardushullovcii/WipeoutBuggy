@@ -129,6 +129,7 @@ void AArsenal::BiteNow(FShark& K)
 		Strike(*S, K.W.Damage, K.W, B);
 	}
 	Round->Fx()->Splash(K.Aim + Skyward(30), 0.55f * K.Size);
+	if (K.W.Look < 0.95f && FCalmView::bOn && FCalmView::bGrows && FCalmView::Marks.Now() > 0.f) Round->Fx()->Ring(K.Aim, FMath::Max(K.W.Radius, 60.f), Froth, 0.22f); // a small one bites further than it looks
 	Say("SharkBite", K.Aim, 1.f, K.Size > 1.5f ? 0.7f : 1.f);
 }
 
@@ -1173,13 +1174,15 @@ void AArsenal::DrawWeapons()
 		const float Reach = R.W.Reach, A = R.Front / Reach;
 		// Low enough to look over: the crowd behind it is what the player wants to see.
 		const float Size = FMath::Clamp(R.Front / 700.f, 0.3f, 1.5f) * ARoundGame::WaveSizeShown * Round->Car()->Model().WaveSize * R.W.Look, Rise = FMath::Clamp(FMath::Min(A * 5.f, (1.f + 500.f / Reach - A) * 2.6f), 0.f, 1.f);
-		const auto Put = [&](float Yaw)
+		const auto Put = [&](float Yaw, float Part = 1.f)
 		{
-			FVector P = R.At + Toward(Yaw) * (R.Front - 200.f * Size);
+			FVector P = R.At + Toward(Yaw) * (R.Front - 200.f * Size * Part);
 			P.Z = Floor(FVector2f(P.X, P.Y), R.At.Z);
-			Fx->Wave({ P, Yaw, Size, FCalmView::bOn ? Rise * 0.6f : Rise });
+			Fx->Wave({ P, Yaw, Size * Part, FCalmView::bOn ? Rise * 0.6f : Rise });
 		};
 		Put(R.Yaw);
+		// A small wave is narrower than what it hits, so a lower one runs along on either side.
+		if (bGrows && R.Arc <= 180.f) for (const float Side : { -0.36f, 0.36f }) Put(R.Yaw + Side * R.Arc, 0.75f);
 		if (R.Arc > 180.f) Put(R.Yaw + 180.f);
 		if (R.Arc >= 359.f) { Put(R.Yaw + 90.f); Put(R.Yaw - 90.f); }
 	}
@@ -1229,7 +1232,11 @@ void AArsenal::DrawWeapons()
 		Props.Put("Duck", FTransform(FPropArt::Facing(D.Yaw), D.At, FVector(D.Size * Waits * (D.Mood == 1 ? 0.4f + 0.6f * FMath::Min(D.T, 1.f) : 1.f))), "Duck_March", Blink * (D.Mood == 3 ? 3.f : 1.9f) + i * 0.21f, &D.Memo, 1.f, D.Mood == 3 && FMath::Frac(Blink * 7.f) > 0.5f ? 0.5f : 0.f);
 	}
 	Whose("BoomerangSurfboard");
-	for (FBoard& B : Boards) if (B.bSeen && B.T >= 0.f) Props.Put("Boomerang", FTransform(FQuat(FRotator(0, 0, 12.f)), B.At, FVector(B.W.Radius / 105.f * B.W.Look)), "Boomerang_Spin", B.T * 1.5f, &B.Memo);
+	for (FBoard& B : Boards) if (B.bSeen && B.T >= 0.f)
+	{
+		Props.Put("Boomerang", FTransform(FQuat(FRotator(0, 0, 12.f)), B.At, FVector(B.W.Radius / 105.f * B.W.Look)), "Boomerang_Spin", B.T * 1.5f, &B.Memo);
+		if (B.W.Look < 0.95f) MarkReach(FVector2f(B.At.X, B.At.Y), B.At.Z, B.W.Radius + 50.f, Froth);
+	}
 	Whose("TornadoDrift");
 	for (FStorm& S : Storms)
 	{
@@ -1237,6 +1244,7 @@ void AArsenal::DrawWeapons()
 		const float Age = float(T - S.Born), Bye = float(T - S.Until), In = Props.Seconds("Tornado", "Tornado_Appear");
 		const FVector At(S.At.X, S.At.Y, Floor(S.At, CarAt().Z));
 		const FTransform W(FPropArt::Facing(YawAlong(CarAt() - At)), At, FVector(S.W.Radius / 300.f * S.W.Look));
+		if (S.W.Look < 0.95f && Bye <= 0.f) MarkReach(S.At, At.Z, S.W.Radius, Pinky);
 		if (!Props.Has("Tornado")) { Fx->Tornado(At, S.W.Radius, 800.f, S.Spin * 7.f); continue; }
 		if (Bye > 0.f) Props.Put("Tornado", W, "Tornado_Vanish", Bye, &S.Memo, FMath::Clamp((1.6f - Bye) * 4.f, 0.f, 1.f));
 		else if (Age * 1.6f < In) Props.Put("Tornado", W, "Tornado_Appear", Age * 1.6f, &S.Memo);
@@ -1370,6 +1378,8 @@ void AArsenal::DrawWeapons()
 		const float Size = 2.6f * LookOf("InflatableFlamingo") * (1.f + 0.5f * Load.Power.Area) * (0.3f + 0.7f * B.Out);
 		// He leans outwards, like anybody on a rope.
 		const FQuat Lean(Toward(B.Yaw), FMath::DegreesToRadians(-14.f - 10.f * B.Hop));
+		// He hits people on the ground even while he flies above them.
+		MarkReach(FVector2f(B.At.X, B.At.Y), CarAt().Z + 200.f, 175.f * (1.f + Load.Power.Area), Pinky);
 		Props.Put("Flamingo", FTransform(Lean * FPropArt::Facing(B.Yaw), B.At, FVector(Size)), "Flamingo_Idle", Blink * 1.6f + B.Yaw * 0.001f, &B.Memo);
 		const FVector Roof = CarAt() + Skyward(120.f * Round->Car()->GetSize()), Rope = B.At + Skyward(75.f * Size) - Roof;
 		const float Long = Rope.Size();

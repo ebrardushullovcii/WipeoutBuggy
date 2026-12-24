@@ -51,6 +51,9 @@ public:
 	/** One soft puff, for trails behind fast things. */
 	void Puff(const FVector& At, float Size, const FLinearColor& Color, float Life = 0.4f, float Solid = 0.6f, float Glow = 0.1f, const FVector& Vel = FVector::ZeroVector);
 	void Ring(const FVector& At, float Radius, const FLinearColor& Color, float Seconds);
+	/** F1: rings of towers and bosses wider than WideRing are only a line on the ground, so the road stays visible inside them. */
+	static inline bool bThinRings = true;
+	static constexpr float WideRing = 1200.f;
 
 	// Drawn for one frame, so call them every frame while they last.
 	void Wave(const FFxWave& W, bool bLeftAndRight = true);

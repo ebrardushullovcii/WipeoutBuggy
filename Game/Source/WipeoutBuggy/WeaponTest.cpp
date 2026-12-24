@@ -43,6 +43,8 @@ void AWeaponTest::Begin(const FString& What)
 	FParse::Value(L, TEXT("WeaponTag="), Tag); FParse::Value(L, TEXT("Surfers="), Surfers); FParse::Value(L, TEXT("Crowd="), Crowd); FParse::Value(L, TEXT("Each="), Seconds); FParse::Value(L, TEXT("Shots="), Every);
 	bCover = FParse::Param(L, TEXT("Cover"));
 	if (bCover) { Every = 0.f; FWeaponShow::bMeter = true; }
+	bReach = FParse::Param(L, TEXT("Reach"));
+	if (bReach) { bCover = true; Every = 0.f; FWeaponShow::bMeter = FWeaponShow::bReach = true; }
 	if (int32 View = 0; FParse::Value(L, TEXT("ViewMode="), View)) { FCalmView::bOn = View != 1; FCalmView::bGrows = View != 2; FDriversView::bFade = View != 3; }
 	FParse::Value(L, TEXT("ViewLate="), FCalmView::Pretend);
 	FString Text, FFmpeg;
@@ -95,8 +97,16 @@ void AWeaponTest::Next()
 			Lines.Last() += FString::Printf(TEXT(" | picture %s"), *Told(OfPicture));
 			Lines.Last() += FString::Printf(TEXT(" | road %s | drove %.0f m"), *Told(OfRoad), Drove);
 		}
+		if (bReach && Gaps.Num())
+		{
+			Gaps.Sort();
+			double All = 0.; int32 Out = 0;
+			for (const float G : Gaps) { All += G; Out += G > 40.f; }
+			Lines.Last() += FString::Printf(TEXT(" | %d hits, %.0f%% of them unseen, %.2f m beyond what's seen on average, %.2f m for one in ten"), Gaps.Num(), 100. * Out / Gaps.Num(), All / Gaps.Num() / 100., Gaps[FMath::Min(Gaps.Num() * 9 / 10, Gaps.Num() - 1)] / 100.f);
+		}
 		UE_LOG(LogTemp, Display, TEXT("WeaponTest: %s"), *Lines.Last());
 	}
+	Gaps.Reset(); FWeaponShow::Sights.Reset(); FWeaponShow::Struck.Reset();
 	if (++At >= Items.Num()) { Finish(); return; }
 	Round->Restart();
 	Round->bEndlessHealth = true;
@@ -164,6 +174,26 @@ void AWeaponTest::Drive(float Dt)
 	Car->AutoInput = In;
 }
 
+void AWeaponTest::MeasureReach(float Dt)
+{
+	// A ring may still open up after the hit, and it stays for a moment. Everything else has to be there when it hits.
+	constexpr double Ring = 0.4, Touch = 0.12;
+	constexpr float Body = 30.f;
+	const double Now = FWeaponShow::Clock;
+	const FName Mine = Items[At].Weapon;
+	FWeaponShow::Struck.RemoveAll([&](const FWeaponShow::FStruck& H)
+	{
+		if (H.When > Now - Ring) return false;
+		if (H.Of != Mine || Clock < 2.f) return true;
+		float Gap = 3000.f;
+		for (const FWeaponShow::FSeen& S : FWeaponShow::Sights) if (S.Of == Mine && FMath::Abs(S.When - H.When) <= (S.bRound ? Ring : Touch)) Gap = FMath::Min(Gap, FWeaponShow::Beyond(S, H.At) - Body);
+		Gaps.Add(FMath::Max(Gap, 0.f));
+		return true;
+	});
+	FWeaponShow::Sights.RemoveAll([&](const FWeaponShow::FSeen& S) { return S.When < Now - 2. * Ring - 0.1; });
+	FWeaponShow::Clock += Dt;
+}
+
 void AWeaponTest::Tick(float Dt)
 {
 	Super::Tick(Dt);
@@ -217,6 +247,7 @@ void AWeaponTest::Tick(float Dt)
 	if (!Items.IsValidIndex(At)) return;
 	KeepCrowd(Crowd, 38.f);
 	Drive(Dt);
+	if (bReach) MeasureReach(Dt);
 	// The last third from above, about as high as a tower
 	bAbove = !bCover && Clock > Seconds * 0.66f;
 	if (bCover && Dt > 0.f)
