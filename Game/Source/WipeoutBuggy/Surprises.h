@@ -28,6 +28,8 @@ public:
 	/** Called by the round, so pausing stops it. */
 	void Advance(float Dt);
 	/** Shows everything, also while paused. */
+	/** Before the first picture: asks for what the small surprises of this map need. */
+	void Prepare(FPropArt& Art);
 	void Draw(FPropArt& Art);
 
 	// ---- small questions from the rest of the game, all in one place. None of them minds a round without surprises

@@ -4,16 +4,18 @@ A suggestion by an agent, 24 December. What a round loads, what it no longer loa
 
 ## How a round loads
 
-`Game/Source/WipeoutBuggy/RoundArt.cpp` asks for what the round can show, as soon as the round knows its map, car and towers. It comes in the background while the round runs, in this order:
+`Game/Source/WipeoutBuggy/RoundArt.cpp` asks for what the round can show, as soon as the round knows its map, car and towers, in this order:
 
 1. The picked towers with all their upgrades, and this map's tower base.
 2. The things of the weapons, surfers, bosses and road items that this map and this car can show.
 3. The pictures of the screens, without those of the menus, other maps and towers nobody picked. The big cards at the end come when the round is over.
 4. Merged towers, only once endless mode starts or merging is allowed in every round, and only those the picked towers can become. A merge in a saved game or a test brings its own files, all at once.
 
-The surfers come before the first picture, all at once, without the looks that belong to other maps. What stands around on the map from the start, such as the finds and the gulls, comes with them, and so do the fonts and the few pictures that every sign is made of. The sounds come in the background, with music, loops and important ones first.
+The surfers come before the first picture, all at once, without the looks that belong to other maps. What stands around on the map from the start, such as the finds and the gulls, comes with them, and so do the fonts and the few pictures that every sign is made of. The sounds are asked for at the same time, with music, loops and important ones first.
 
-**A few at a time.** Unreal can't take back a file it has been asked for, and a level that opens finishes all of them first. So the long lists stay with `RoundArt.cpp`, which has 64 files on their way at a time, and a round that ends leaves the rest unasked. What is needed within seconds still goes at once. With a warm disk in the cloud the coast's last sounds are there after 2.6 seconds instead of 1.9. `-SpeedOff=LoadFewAtOnce` asks for everything at once, as before, and the switch is on the F1 page **What costs speed**.
+**All of it is here before the round's first picture.** A file that arrives in the background still takes its last step on the game's own thread, so files that arrive while somebody drives make long pictures. The Mac saw 76 to 351 ms on Redwater, 3.5 to 5.7 seconds after it opened. So 1 to 3 and the sounds are waited for while the level still opens, and so are the animals and the small surprises of the map. Only the first map after the game starts takes noticeably longer for it, because the next ones find most of it in memory. The log says how long: `Round art: waited 1207 ms for 3668 files before the round`. The switch `LoadBeforeStart` is in F1, on **Loading & memory** and on **What costs speed**: all of them, while you already drive (as before), or all but the screens' pictures. `-LoadFirst=0`, `2` and `1` do the same on the command line. The merged towers and the cards at the end still come in the background.
+
+**A few at a time.** Unreal can't take back a file it has been asked for, and a level that opens finishes all of them first. So what still comes in the background, and everything with the switch on `While you already drive`, stays with `RoundArt.cpp`, which has 64 files on their way at a time, and a round that ends leaves the rest unasked. What is needed within seconds still goes at once. With a warm disk in the cloud the coast's last sounds are there after 2.6 seconds instead of 1.9. `-SpeedOff=LoadFewAtOnce` asks for everything at once, as before, and the switch is on the F1 page **What costs speed**.
 
 **A race has no round, so it brings its own.** [race-speed.md](race-speed.md) says what a race loads before its start and what it leaves out.
 
