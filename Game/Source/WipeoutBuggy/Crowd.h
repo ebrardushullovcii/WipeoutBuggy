@@ -627,6 +627,10 @@ private:
 	FInstancePool WornBits[5];
 	/** A sandwich, a bitten one and a hard hat, each in three levels of detail. */
 	FInstancePool PropBits[3][3];
+	/** Optional Question-2 stand-in pools (lazy-created only when enabled in F1 / SpeedCompare). */
+	FInstancePool StandInBlobs;
+	FInstancePool StandInCards;
+	void EnsureStandInPools();
 	/** Every look is its own set of up to four meshes, from close up to far away. */
 	struct FLook { FInstancePool Pools[4]; };
 	/** One sort of enemy. All its looks share one skeleton and all clips. */
