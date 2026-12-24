@@ -39,9 +39,9 @@
   "steepOnPurpose": []
  },
  "Ship": {
-  "grid": "7c93689fa8d6b2771d7088c5ca0cf543b103fc61531c165abd27c6c03cb15c7b",
+  "grid": "76dca3425b8361e74d688afb2d97723600b9be0599c88c6d71fead18176831c4",
   "map": "art/map-ship/map-ship.blend",
-  "mapFile": "aac0616c17dc6321b237eb155e188bfe2c9e293e4b2c0976150e758cb00785b3",
+  "mapFile": "86f6f12e913baf7ba0513d010ca1653b9f2e9c00b18b0664952d4dd96d3ae331",
   "steepOnPurpose": []
  },
  "Ski": {

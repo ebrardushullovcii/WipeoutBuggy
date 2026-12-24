@@ -9,6 +9,7 @@
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
 #include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
@@ -553,7 +554,9 @@ void UTunePanel::Save()
 	Root->SetObjectField(TEXT("other"), Others);
 	FString Json;
 	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Json));
-	if (!FFileHelper::SaveStringToFile(Json, *File(), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) UE_LOG(LogTemp, Error, TEXT("Cannot save %s"), *File());
+	// Written beside it first, so a crash in the middle never leaves half a file, which would lose every value.
+	const FString New = File() + TEXT(".new");
+	if (!FFileHelper::SaveStringToFile(Json, *New, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) || !IFileManager::Get().Move(*File(), *New)) UE_LOG(LogTemp, Error, TEXT("Cannot save %s"), *File());
 }
 
 // ---------------------------------------------------------------- looks

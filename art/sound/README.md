@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1177 effects in 3896 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+1181 effects in 3900 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -126,7 +126,7 @@ These numbers are proposals, tested in the demo mix but not in the game.
 ## Redwater, the second map
 
 - `music_redwater_1_groove` to `_5_boss` replace `music_battle_…` with exactly the same length, tempo, bars and rules. Only the name changes with the map.
-- `redwater_loop` replaces `beach_loop`.
+- `redwater_loop` replaces `beach_loop`. The later maps have `dam_loop`, `place_corn_loop`, `place_airport_loop`, `place_ski_loop` and `place_moon_loop`.
 - `music_build` and the ice cream truck's jingle work on both maps. They share the beat and most notes.
 - The shark rider and the kite captain are made from their moves in `data/boss_moves.csv`. Their models were not finished, so check the timing once they are in.
 
@@ -1860,6 +1860,10 @@ The speeds and distances are proposals.
 | `beach_loop` | The quiet beach under everything, also behind menus. | 1 | yes | 60.0 s | -38 | 1 | - | - | 2D. For a wide beach play it twice, left and right, the second one started 23 s in |
 | `redwater_loop` | Redwater: hot wind in the canyon, sand on the move, an old mine that creaks. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the second map, with the same rules |
 | `dam_loop` | The giant dam: a cold lake in autumn, wind in the birches, leaves on concrete, a crow. Far below something drips. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the third map, with the same rules. When the lake is empty, use it at half volume |
+| `place_corn_loop` | The corn field: a warm wind in dry leaves, crickets, a weather vane, a cow with nothing to do. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the corn field and in Short Cut, with the same rules |
+| `place_airport_loop` | The airport: air conditioning, small wheels on tiles, planes that leave without you, and a voice nobody understands. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the airport and in Final Boarding Call, with the same rules |
+| `place_ski_loop` | The ski valley: thin cold wind, a chairlift that ticks over its pylons, cowbells far below. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the ski valley and in Black Run, with the same rules |
+| `place_moon_loop` | Moon Beach: the big quiet, somebody breathing in a goldfish bowl, a radio that beeps, and cheese that settles. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the moon, with the same rules |
 
 ## Music
 

@@ -49,7 +49,8 @@ void AItemThrower::Reset()
 {
 	Cancel();
 	for (FThrown& B : Flying) B.bUsed = false;
-	Board = EBoard::Folded; Bend = 0.f; Loops.Reset();
+	Board = EBoard::Folded; Bend = 0.f;
+	for (TPair<FName, float>& L : Loops) L.Value = 0.f; // silent instead of gone, or nobody would tell the sound to stop
 	Hits.Reset();
 	Thrown = 0; Beaten[0] = Beaten[1] = 0;
 	for (int32 i = 0; i < Slots; ++i) { Count[i] = PerWave; Wait[i] = 0.f; FilledFor[i] = 100.f; }

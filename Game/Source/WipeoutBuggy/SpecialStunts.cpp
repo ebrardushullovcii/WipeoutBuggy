@@ -539,6 +539,8 @@ void FSpecialEnemies::RunTwins()
 	for (FSurfer& S : Crowd->Surfers)
 	{
 		FJob* J = Find(S);
+		// Somebody took the one who leads, without beating them. Then the other one goes on alone.
+		if (J && J->Is == ESpecialJob::Twin && !J->bLeads && J->Partner != INDEX_NONE && !ById(J->Partner)) { J->bLeads = true; J->bHangs = false; J->Partner = INDEX_NONE; }
 		if (!J || !J->bLeads || J->Partner == INDEX_NONE) continue;
 		FSurfer* O = ById(J->Partner);
 		FJob* JO = O ? Find(*O) : nullptr;

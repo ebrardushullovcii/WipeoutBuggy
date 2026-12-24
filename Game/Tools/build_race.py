@@ -28,14 +28,18 @@ def props(o, **kw):
     return o
 
 
+if 'moving_water' in OWN: exec(compile(open(os.path.join(ROOT, 'Tools', 'flood_water.py'), encoding='utf8').read(), 'flood_water.py', 'exec'), globals())
+
+
 def race_materials(layout):
+    if 'moving_water' in OWN: make_moving_water()
     for name, s in layout['shaders'].items():
         low = name.lower()
         parent = 'M_Leaf' if 'canopy' in low else 'M_Painted'
         surf = name.split('_')[1].split('.')[0] if name.startswith('Ground_') else 'Wood' if 'cedar' in low else 'Dirt'
         mi = fresh('MI_' + clean(name), LOOKS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
-        MEL.set_material_instance_parent(mi, EAL.load_asset(f'{MATS}/{parent}'))
-        for k, v in dict(Freq=s['freq'] or 1, Mottle=1 if s['freq'] else 0, Rough=s['rough'], Glow=s['glow'] * SETTINGS['look']['glow_scale'], Bump=min(s['bump'] * 14, .8)).items():
+        MEL.set_material_instance_parent(mi, EAL.load_asset(f'{LOOKS}/M_Flood' if 'moving water' in low else f'{MATS}/{parent}'))
+        for k, v in dict(DyeGamma=SETTINGS['look']['dye_gamma'], Freq=s['freq'] or 1, Mottle=1 if s['freq'] else 0, Rough=s['rough'], Glow=s['glow'] * SETTINGS['look']['glow_scale'], Bump=min(s['bump'] * 14, .8)).items():
             MEL.set_material_instance_scalar_parameter_value(mi, k, v)
         mi.set_editor_property('phys_material', EAL.load_asset(f'{MATS}/PM_{surf}'))
         if 'enamel' in low:  # the arrows on one of the bend signs are built inside out
@@ -114,6 +118,7 @@ def make_track():
                 if not mi: raise RuntimeError(f'no material for {name}: {label}')
                 mesh.set_material(i, mi)
             if not more: nanite(mesh, role not in ('falls', 'pool', 'track_solid', 'plate') and not name.endswith('_Solid'), role in SOLID)
+            if 'moving water' in info[name]['material']: moving_water(mesh)
             body = mesh.get_editor_property('body_setup')
             if role in SOLID: body.set_editor_property('collision_trace_flag', ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
             else:

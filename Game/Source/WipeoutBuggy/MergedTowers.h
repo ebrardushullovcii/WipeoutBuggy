@@ -165,7 +165,7 @@ protected:
 	FVector BackSpeed(const FSurfer& S, float Metres, float& Back) const;
 	void ThrowBack(FSurfer& S, float Metres);
 	/** Later: this one is hit in so many seconds. */
-	void HitLater(const FSurfer& S, float In) { Due.Add(S.Id, C->Clock() + In); }
+	void HitLater(const FSurfer& S, float In) { double& At = Due.FindOrAdd(S.Id, C->Clock() + In); At = FMath::Min(At, C->Clock() + In); }
 	virtual ESurferClip ClipFor(const FSurfer& S) const { return Light(S) ? Merge.Clip : Merge.BigClip; }
 	/** What a boss stops for when it's hit. Num is nothing. */
 	virtual ESurferClip BossClip() const { return ESurferClip::Num; }

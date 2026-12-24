@@ -108,7 +108,7 @@ void URaceSound::FollowRace(float Dt)
 	Loop2("music_race", bRace ? 1.f : 0.f, FinalPitch, Dt, bRace ? 100.f : 6.f);
 	Loop2("race_final_loop", bRace && Final > 2.667f ? 1.f : 0.f, FinalPitch, Dt, 100.f);
 	Loop2("music_title", DoneFor > 4.f ? 0.8f : 0.f, 1.f, Dt, 1.f);
-	Loop2("beach_loop", 0.7f, 1.f, Dt, 1.f);
+	Surroundings(0.7f, Dt);
 	if (!Me) return;
 
 	// ---- The crowds at the start and the finish
