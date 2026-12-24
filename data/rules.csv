@@ -93,6 +93,8 @@ ViewMostEarly,0.1,share,So much of the road ahead all weapons together may cover
 ViewMostMiddle,0.2,share,The same in the middle. In between it changes bit by bit
 ViewMostLate,0.55,share,The same at the end
 ViewLeast,0.15,share,Nothing in front of the road gets more see-through than this
+ViewSmallest,0.7,share,Crabs and bubbles and coconuts and other small weapons are at least this big at level 1 next to level 5. Every level adds a bit. Only looks
+ViewTrickLights,1,share,How strong the lights around mini evolutions are: spots on the conga line and bars around the speakers and the water spout. 0 is none
 ViewReachMark,0.2,share,How clear the line on the ground is that shows how far a boomerang or tornado or flamingo really hits while it looks smaller. 0 is none
 ViewFlashAgain,0.5,share,How white a surfer turns who is hit again right after a hit. The first hit is 1
 ViewFlashRest,0.6,seconds,So long after a hit they keep their own colours whatever else hits them
