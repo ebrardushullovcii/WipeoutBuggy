@@ -612,6 +612,7 @@ void ACrowd::DrawMoves(FPropArt& Art)
 				else if (Stage == 1) { Side = 360.f; Long = 260.f; }
 				else { Side = 165.f; Long = 135.f; }
 			}
+			Side *= BossShadowSize; Long *= BossShadowSize;
 			const float FloorZ = Ground(S.Flat(), float(S.Pos.Z) + 200.f);
 			const float Sample = FMath::Clamp(FMath::Min(Side, Long) * 0.5f, 100.f, 260.f);
 			const float Zx = Ground(S.Flat() + FVector2f(Sample, 0.f), FloorZ + 200.f) - Ground(S.Flat() - FVector2f(Sample, 0.f), FloorZ + 200.f);

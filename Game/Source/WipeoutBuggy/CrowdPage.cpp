@@ -21,6 +21,7 @@ namespace CrowdPage
 		P.Number(TEXT("Who leaves the road"), TEXT("%"), "CrowdFree", 5, 0, 100, 0, [] { return ACrowd::FreeShare * 100.0; }, [](double V) { ACrowd::FreeShare = V / 100.0; });
 		P.Switch(TEXT("Calmer first waves"), "CrowdCalm", [] { return ACrowd::bCalmStart; }, [](bool b) { ACrowd::bCalmStart = b; });
 		P.Switch(TEXT("Bosses throw a soft ground shadow"), "BossShadows", [] { return ACrowd::bBossShadows; }, [](bool b) { ACrowd::bBossShadows = b; }).Starts(1);
+		P.Number(TEXT("How wide that shadow is"), TEXT("x"), "BossShadowSize", 0.05, 0.5, 2.5, 2, [] { return ACrowd::BossShadowSize; }, [](double V) { ACrowd::BossShadowSize = V; }).Starts(1.25);
 		P.Number(TEXT("How far around they go"), TEXT("°"), "CrowdAround", 10, 30, 180, 0, [] { return ACrowd::Around; }, [](double V) { ACrowd::Around = V; }).Starts(180);
 		P.Number(TEXT("Longest detour"), TEXT("x"), "CrowdDetour", 0.1, 1, 2.5, 1, [] { return ACrowd::Detour; }, [](double V) { ACrowd::Detour = V; }).Starts(1.7);
 		P.Number(TEXT("Group size"), TEXT(""), "CrowdGroup", 1, 1, 20, 0, [] { return ACrowd::GroupSize; }, [](double V) { ACrowd::GroupSize = FMath::RoundToInt(V); }).Starts(8);

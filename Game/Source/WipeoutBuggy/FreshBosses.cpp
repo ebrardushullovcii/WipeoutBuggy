@@ -375,7 +375,7 @@ void FFreshBosses::Advance(float Dt)
 		const ABuggyPawn* C = Car();
 		const bool bBumped = Q.bCase && T > Q.Since + 0.9 && C && CarSpeed() > 3.f && FVector::Dist2D(C->GetActorLocation(), W->GetActorLocation()) < W->Girth() + 330.f;
 		if (!bBumped && T < Q.Until) return false;
-		if (Q.bCase) { Round->Noise("BaggageUnpack", W->GetActorLocation()); Round->Fx()->Burst(W->GetActorLocation() + FVector(0, 0, 350), 14, 520.f, FLinearColor(.4f, .13f, .03f), FLinearColor(1.f, .1f, .3f)); }
+		if (Q.bCase) { Round->Noise("BaggageUnpack", W->GetActorLocation()); Round->Fx()->Burst(W->GetActorLocation() + FVector(0, 0, 350), 14, .9f, FLinearColor(.4f, .13f, .03f), FLinearColor(1.f, .1f, .3f)); }
 		return true;
 	});
 	Puddles.RemoveAll([T](const FPuddle& P) { return T >= P.Until; });
