@@ -123,6 +123,10 @@ def main():
     m.add_argument("--part", default="1/1", help="2/4 plays the second quarter, for one of four computers")
     m.add_argument("--check", type=int, default=0, metavar="N", help="plays N of the rounds again with the game's own code")
     m.add_argument("--again", type=int, default=0, metavar="N", help="plays the N best and N worst mixes again with the game's own code")
+    m.add_argument("--every", type=int, default=0, metavar="N", help="every tower alone and beside three others, N times on every map, with the game's own code")
+    m.add_argument("--only", metavar="PLAYERS", help="only some kinds of players, like good,turned,anywhere,average,random")
+    m.add_argument("--level", choices=("Easy", "Medium", "Hard"), help="only this difficulty")
+    m.add_argument("--garage", type=int, default=0, help="how far the garage is in exact rounds: 0 for a new car, 1 for about 60%% of the upgrades")
     m.add_argument("--report", action="store_true", help="only counts what's there")
     o = a.parse_args()
     try:
