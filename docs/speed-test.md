@@ -205,6 +205,16 @@ What it found on 24 December, with `LightShapes` off and on:
 
 With `LightTornado` on as well, the towers' tornadoes are one piece each instead of 26 balls. What they'd cover together goes from about 6 whole pictures to about 2, and another 100,000 triangles go.
 
+### What casts a shadow (also without a graphics card)
+
+Add `-ShadowReport` for a list of everything that casts a shadow while the test runs. It writes `Saved/SpeedTests/<tag>-<scene>-shadows.csv`, the most draw orders first, with these columns next to the usual ones:
+
+- **ShadowCache and MaterialsThatMove**: if a model's material moves its points, its shadow is drawn anew in every picture.
+- **MovedComponents**: how many really changed their place since the picture before. **MarkedAsMoving**: how many groups Unreal treats that way anyway.
+- **OrdersTooSmall**: already left out by Unreal (`r.Shadow.RadiusThreshold`). **OrdersTooSmallAlone**: only there because small parts lie in one group, and Unreal looks at the box around the whole group.
+
+The log gets every light with it. `"-ShadowReportThen=r.MeshDrawCommands.LogDynamicInstancingStats 1"` also logs how many draw orders each step really gets, shadows included, after equal ones were joined. That's the exact number, `RHI/DrawCalls` isn't.
+
 ### In `Build.ps1` / `Version.ps1` (automatic version comparison)
 
 `Game/Tools/Version.ps1` now uses `-SpeedTest=all` in place of `-RoundTest=crowd`:
