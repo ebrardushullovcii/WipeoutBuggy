@@ -1,17 +1,37 @@
 {
-  "note": "Black Run, the race from the ski valley to the moon, still in plain grays. What it needs beyond the coast's race. export_race.py and build_race.py read this.",
+  "note": "Black Run, the race from the ski valley to the moon, the last run of the day. What it needs beyond the coast's race. export_race.py and build_race.py read this.",
 
   "solid": "trestle|derby",
   "solid_note": "Every piece in collection 07 says itself whether it stops a car (the property 'solid'). These names are only a fallback.",
+  "pieces": ["look/place.py"],
+  "pieces_note": "Puts the finished look over the plain race while it's exported. Take this line out to import the plain grays.",
   "rivers": false,
   "distance": true,
   "far_ground": "^Hinterland",
 
-  "no_shadow": "^Line|^Kick|^Packed|^Ring",
+  "no_shadow": "^Line|^Kick|^Packed|^Ring|^Icicles|^Lift chair|^Cloud",
   "small_m": 2.7,
   "small_seen_m": 350,
 
   "sea": false,
   "gulls": 0,
-  "water_level_m": -50
+  "water_level_m": -50,
+
+  "look": {
+    "sun": 6.6,
+    "sun_color": [1.0, 0.79, 0.58],
+    "sky_light": 1.9,
+    "sky_light_color": [0.90, 0.88, 1.0],
+    "ground_bounce": [0.36, 0.32, 0.42],
+    "sky_horizon": [1.0, 0.50, 0.36],
+    "sky_middle": [0.42, 0.20, 0.56],
+    "sky_middle_at": 0.42,
+    "sky_top": [0.030, 0.034, 0.20],
+    "sky_power": 0.5,
+    "haze": 0.0016,
+    "haze_color": [0.62, 0.40, 0.66],
+    "haze_spares_sky": true,
+    "exposure": 0.2,
+    "warmth": 6500, "tint": 0.0, "saturation": 1.0
+  }
 }

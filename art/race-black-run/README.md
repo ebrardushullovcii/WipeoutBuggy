@@ -1,16 +1,16 @@
-# Black Run · the race from the ski valley to the moon, in plain shapes
+# Black Run · the race from the ski valley to the moon
 
-**A first version to drive on, not a finished race.** Everything is a plain gray shape. The idea comes from [the plan for the next maps](../../docs/next-maps.md).
+**The last run of the day, with its finished look.** It starts in the evening sun of the ski valley, climbs through pink clouds and ends on a moon made of cheese. The idea comes from [the plan for the next maps](../../docs/next-maps.md).
 
 **Downhill over roofs, ice and a ski jump. Then the last 600 m go up through the sky, and you fly further the closer you get to the moon.**
 
-Open **race-black-run.blend** in Blender 5.3.1.
+**race-black-run.blend** holds the layout in plain grays, and stays that way. [The look](#the-look) goes over it when the race is exported or photographed.
 
 ![The route from above, with its jumps, shortcuts and heights](renders/plan.jpg)
 
-One unit is one metre, Z is up. The race starts at the origin. The road is 2,156 m long and 20 to 30 m wide between its kerbs, wider where cars land. Collections and marker names are the same as in [race-coast](../race-coast/README.md). Orange throws you up, blue-gray is a shortcut.
+One unit is one metre, Z is up. The race starts at the origin. The road is 2,156 m long and 20 to 30 m wide between its kerbs, wider where cars land. Collections and marker names are the same as in [race-coast](../race-coast/README.md). Orange throws you up.
 
-**Nothing here has been tried in Unreal.** What was tested, and how, is [below](#tests).
+What was tested, and how, is [below](#tests).
 
 ## The question for the test drive
 
@@ -32,11 +32,32 @@ So it gives much more air and costs no time. Whether it feels good, only a drive
 
 | | |
 | --- | --- |
-| ![Start](renders/1-start.jpg) **Start,** at the ski valley's gate | ![Chalet Roofs](renders/2-chalet-roofs.jpg) **Chalet Roofs, shortcut 1.** Straight over six houses, with two hops. Saves 43 m |
-| ![Frozen waterfall](renders/3-frozen-waterfall.jpg) **Jump 2, the frozen waterfall.** Over the edge, and the road goes on lower | ![Loop](renders/4-ice-loop.jpg) **The ice bridge.** Over it, three quarters of a circle, then under it |
+| ![Start](renders/1-start.jpg) **Start,** at the ski valley's gate | ![Chalet Roofs](renders/2-chalet-roofs.jpg) **Chalet Roofs, shortcut 1.** Straight over six houses where people were asleep, with two hops. Saves 43 m |
+| ![Frozen waterfall](renders/3-frozen-waterfall.jpg) **Jump 2, the frozen waterfall.** Over the edge, and the road goes on lower | ![Loop](renders/4-ice-loop.jpg) **The ice bridge.** Over it, three quarters of a circle round a fondue pot, then under it |
 | ![Bob Run](renders/5-bob-run.jpg) **Bob Run, shortcut 2.** Round sides, no walls. Saves 55 m | ![Ski jump](renders/6-ski-jump.jpg) **Jump 3, the ski jump.** The biggest one, down into the valley |
 | ![Last 600 m](renders/7-last-600-m.jpg) **The last 600 m.** All up | ![In the sky](renders/8-in-the-sky.jpg) **In the sky.** A road of clouds with soft edges, and rings to fly through |
 | ![Finish](renders/9-finish.jpg) **Finish,** on the moon | |
+
+## The look
+
+`look/place.py` puts it over the plain race, in memory. The game's export calls it (`"pieces"` in `Game/Tools/races/BlackRun.json`), and so does `look/photo.py`. Take that line out, and the race is gray again.
+
+- **It finds every place by itself,** through `route.py` and the plain shapes. After a change of the layout nothing in it has to be moved.
+- **Nothing you drive on changes.** `look/check.py` compares ground, road, solid shapes, drops and markers with the plain race, 415 things in all. A solid shape with a prettier skin keeps its old form, invisible, as `…_Solid`.
+- **The ground's plain colours stay,** in a layer called `Kind`. The game reads from them what the car drives on.
+- **Everything new stands beside the road and never stops a car:** snowmen, penguins, a surfer and a fish who didn't get out of the waterfall in time, people from a lost bobsled, a jury that has been waiting since 1974, and the last lift up. Nothing of it moves.
+
+| File | What it has |
+| --- | --- |
+| `look/place.py` | Colours of ground and road, the clouds, the cheese from below, and where everything stands |
+| `look/things.py` | The things themselves, made with the moon's tools (`../map-moon/look/pieces.py`) |
+| `look/neighbours.py` | Reads colours and landmarks from both finished maps into `data/neighbours-look.npz` |
+| `look/check.py` | Proves that the layout is the same and that nothing stands in the way |
+| `look/photo.py` | The pictures |
+
+**What it weighs:** 1.53 million triangles in 80 shapes and about 1,100 places, against 0.98 million for the plain race. Nothing is see-through. No clouds, chairs, arrows or far things cast a shadow, and only the three DROPs can move.
+
+Sun, sky and haze are in the `look` part of `Game/Tools/races/BlackRun.json`. In the F1 menu the page "Black Run: what you see" switches nine groups of things on and off.
 
 ## Where everything is
 
@@ -66,7 +87,7 @@ Neither map has to be turned. Add this to their coordinates to get race coordina
 | Ski valley | −190.2 | −298.6 | 81.7 |
 | Moon | 864.5 | −815.9 | 75.8 |
 
-Their ground comes from the gray versions of both maps and sits in `data/neighbours.npz`. When one of them changes, start at `neighbours.py` under [Rebuild and test](#rebuild-and-test).
+The ground comes from the layout of both maps and sits in `data/neighbours.npz`, its colours come from the finished ones and sit in `data/neighbours-look.npz`. When one of them changes, start at `neighbours.py` under [Rebuild and test](#rebuild-and-test).
 
 ## What's weak
 
@@ -100,7 +121,9 @@ Every drive finished, with normal and with fading gravity, and through both shor
 
 **The fading gravity's code** was read by a normal compiler with the game's real headers and stand-ins for Unreal's, with and without the patch, and it found nothing wrong. The drives above gave the same numbers through the moon's hook.
 
-**Not tested:** Unreal itself, the F1 page, the rivals' driving, how the rivals and the DROPs play together, speed in frames, and how all of it feels.
+**In Unreal, in the cloud:** the finished race goes in without errors, and the game's track comes out byte for byte the same as from the plain race. Four races with a simulated player and seven rivals: nobody got stuck, and 4 falls in 32 drives. The plain race had 1 to 5 falls per race.
+
+**Not tested:** the look on a real graphics card, speed in frames, and how all of it feels.
 
 ## What the game needs
 
@@ -131,5 +154,8 @@ blender -b race-black-run.blend --python-exit-code 1 -P ../../Game/Tools/export_
 python source/check.py work/cache/race_BlackRun
 python source/pack.py           # the simple car
 python source/laps.py           # the game's driving code
-python source/render.py         # the pictures
+python source/render.py         # pictures of the plain layout
+python look/neighbours.py <finished ski valley .blend> ../map-moon/moon-look.blend      # only when their colours changed
+python look/check.py            # the look changed nothing you drive on
+python look/photo.py            # the pictures here
 ```
