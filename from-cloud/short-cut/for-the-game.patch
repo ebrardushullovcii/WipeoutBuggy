@@ -1,0 +1,704 @@
+diff --git a/Game/Source/WipeoutBuggy/BuggyPawn.h b/Game/Source/WipeoutBuggy/BuggyPawn.h
+index f8ba1a6..460c34f 100644
+--- a/Game/Source/WipeoutBuggy/BuggyPawn.h
++++ b/Game/Source/WipeoutBuggy/BuggyPawn.h
+@@ -113,6 +113,8 @@ public:
+ 	float GetSize() const { return Size; }
+ 	/** The big tank: more seconds of boost, and every reward fills more of it. */
+ 	void SetBoostTank(float ExtraSeconds, float ExtraRefill) { FScopeLock Lock(&Guard); Sim.ExtraBoostSeconds = ExtraSeconds; Sim.BoostGain = 1.f + ExtraRefill; }
++	/** Something thick to drive through, like corn: the share of speed and push it leaves. 1 is nothing in the way. */
++	void SetThrough(float Share) { FScopeLock Lock(&Guard); Sim.Through = Share; }
+ 	UEngineSound* GetSound() const { return Sound; }
+ 	/** The round has music and a crowd, so the engine steps back there. */
+ 	float SoundScale = 1.f;
+diff --git a/Game/Source/WipeoutBuggy/BuggySim.cpp b/Game/Source/WipeoutBuggy/BuggySim.cpp
+index 8ed3806..ecb4005 100644
+--- a/Game/Source/WipeoutBuggy/BuggySim.cpp
++++ b/Game/Source/WipeoutBuggy/BuggySim.cpp
+@@ -236,7 +236,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
+ 		DriftExit = State.bDrifting ? 0.f : FMath::Max(DriftExit - Dt, 0.f);
+ 
+ 		// ---- Engine and brakes
+-		const float Cap = (State.bBoosting ? T.BoostTopSpeed * FMath::Lerp(Mix.TopSpeed, 1.f, 0.5f) * FMath::Lerp(1.f, Pace, 0.5f) : T.TopSpeed * Mix.TopSpeed * Pace) * Metre;
++		const float Cap = (State.bBoosting ? T.BoostTopSpeed * FMath::Lerp(Mix.TopSpeed, 1.f, 0.5f) * FMath::Lerp(1.f, Pace, 0.5f) : T.TopSpeed * Mix.TopSpeed * Pace) * Through * Metre;
+ 		// Too slow to slide yet, but steering with the gas down: the player wants to get going, so the brake lets go.
+ 		const bool bHandbrake = In.bDrift && !State.bDrifting && !(In.Throttle > 0.3f && FMath::Abs(In.Steer) > 0.25f && FMath::Abs(Vf) < 6.5f * Metre);
+ 		float Push = 0.f;
+@@ -249,15 +249,15 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
+ 		else if (In.Throttle > 0.02f)
+ 		{
+ 			const float Left = 1.f - Vf / Cap;
+-			Push = Vf < -1.f * Metre ? T.BrakeAccel * Metre : T.EngineAccel * Metre * Mix.Accel * Pace * FMath::Clamp(Left * 2.4f, 0.f, 1.f) * In.Throttle;
++			Push = Vf < -1.f * Metre ? T.BrakeAccel * Metre : T.EngineAccel * Metre * Mix.Accel * Pace * Through * FMath::Clamp(Left * 2.4f, 0.f, 1.f) * In.Throttle;
+ 		}
+ 		else if (In.Throttle < -0.02f)
+ 		{
+ 			if (Vf > 1.f * Metre) Push = T.BrakeAccel * Metre * Mix.Grip * In.Throttle;
+ 			else Push = T.EngineAccel * Metre * Mix.Accel * In.Throttle * FMath::Clamp((1.f + Vf / (T.ReverseSpeed * Metre)) * 2.f, 0.f, 1.f);
+ 		}
+-		// Ease back to the limit after a boost or a downhill run rather than hitting a wall.
+-		if (Vf > Cap && !State.bBoosting && !State.bDrifting) Push -= FMath::Min((Vf - Cap) * 0.9f, 7.f * Metre);
++		// Ease back to the limit after a boost or a downhill run rather than hitting a wall. Corn slows a boosting car, too.
++		if (Vf > Cap && (!State.bBoosting || Through < 0.99f) && !State.bDrifting) Push -= FMath::Min((Vf - Cap) * 0.9f, 7.f * Metre);
+ 		// Rolling drag. Holds the car still on gentle slopes when nothing is pressed.
+ 		if (FMath::Abs(In.Throttle) < 0.05f && !State.bBoosting && !State.bDrifting) Push -= FMath::Clamp(Vf / Dt, -Mix.Drag * Metre, Mix.Drag * Metre);
+ 		// Big wheels wade deeper before the water holds the car back. For the buggy this is 25 cm.
+@@ -323,7 +323,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
+ 			Body.SetW(Spin);
+ 			// Space is the brake here too: the slide scrubs speed off, quickly at first, down to a pace the gas can hold for as
+ 			// long as you like. Without gas it keeps slowing, and boost pushes through it. Swinging across costs little extra.
+-			const float Hold = (State.bBoosting ? T.TopSpeed : In.Throttle > 0.02f ? T.DriftHoldSpeed * FMath::Lerp(1.f, Mix.TopSpeed, 0.5f) : 3.f) * Metre;
++			const float Hold = (State.bBoosting ? T.TopSpeed : In.Throttle > 0.02f ? T.DriftHoldSpeed * FMath::Lerp(1.f, Mix.TopSpeed, 0.5f) : 3.f) * Through * Metre;
+ 			const float Slow = In.Throttle < -0.02f ? T.BrakeAccel * Metre : FMath::Min((Flat - Hold) * T.DriftBrake, T.HandbrakeAccel * Metre) * (Flat > Hold ? T.SpaceBrake : 1.f) * (bSwinging ? 0.4f : 1.f);
+ 			Force += Dir * (FMath::Clamp(-Slow, -T.BrakeAccel * T.SpaceBrake * Metre, (State.bBoosting ? T.BoostAccel : T.EngineAccel * 0.75f) * Metre) * Mass * Contact);
+ 			// Swinging across counts too, so weaving left and right keeps the boost coming.
+diff --git a/Game/Source/WipeoutBuggy/BuggySim.h b/Game/Source/WipeoutBuggy/BuggySim.h
+index 46e7106..f74eb05 100644
+--- a/Game/Source/WipeoutBuggy/BuggySim.h
++++ b/Game/Source/WipeoutBuggy/BuggySim.h
+@@ -107,6 +107,8 @@ public:
+ 	float Guide = 0.f;
+ 	/** From a boss: butter under the wheels, wind, a mouse that breathes in. Does nothing as long as no boss does. */
+ 	FBossForces Boss;
++	/** Driving through something thick, like standing corn: the share of its top speed and push that is left, also with boost. 1 is nothing in the way. */
++	float Through = 1.f;
+ 	/** From the big tank: seconds on top of the tuning, and how much more every reward gives. */
+ 	float ExtraBoostSeconds = 0.f, BoostGain = 1.f;
+ 	/** From a trick: this many times its top speed and push. Boost gets half of it. 1 for as long as no trick asks. */
+diff --git a/Game/Source/WipeoutBuggy/RaceBrain.cpp b/Game/Source/WipeoutBuggy/RaceBrain.cpp
+index 789d682..aa073ff 100644
+--- a/Game/Source/WipeoutBuggy/RaceBrain.cpp
++++ b/Game/Source/WipeoutBuggy/RaceBrain.cpp
+@@ -75,8 +75,8 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
+ 		if (To > 0.f && To < 55.f && B.CutAsked != c)
+ 		{
+ 			B.CutAsked = c;
+-			// The second one is narrower. Heavy boats mostly know better.
+-			B.bTakeCut = B.Dice.FRand() < Who.Brave * (c ? 0.75f : 0.95f) && B.Slip == FRaceBrain::ESlip::None;
++			// The second one is narrower. Heavy boats mostly know better. Standing corn isn't worth it for them, so the player decides which lanes get opened.
++			B.bTakeCut = Race.IsOpen(c) && B.Dice.FRand() < Who.Brave * (T.IsFirstCut(c) ? 0.95f : 0.75f) && B.Slip == FRaceBrain::ESlip::None;
+ 		}
+ 	}
+ 	const bool bToCut = B.bTakeCut && B.CutAsked >= 0 && P.S > T.Cuts[B.CutAsked].Start - 40.f && P.S < T.Cuts[B.CutAsked].End;
+@@ -113,7 +113,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
+ 		float RowS = 0.f;
+ 		if (const int32 Box = Race.BoxAhead(P.S + 6.f, P.S + 48.f, B.Lane, RowS); Box >= 0)
+ 		{
+-			const int32 RowId = Box / 4;
++			const int32 RowId = Box / 4 + T.LapAt(RowS) * 1000; // a new choice in every lap
+ 			if (B.RowAsked != RowId) { B.RowAsked = RowId; B.bWantBox = B.Dice.FRand() < 0.85f; }
+ 			if (B.bWantBox) Want = Race.BoxLane(Box);
+ 		}
+@@ -121,9 +121,9 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
+ 	// The plate that drops a bridge: worth it when someone is close behind
+ 	if (const int32 Br = Race.PlateAhead(P.S, 34.f); Br >= 0)
+ 	{
+-		if (B.BridgeAsked != Br)
++		if (const int32 Ask = Br + T.LapAt(P.S) * 1000; B.BridgeAsked != Ask)
+ 		{
+-			B.BridgeAsked = Br;
++			B.BridgeAsked = Ask;
+ 			bool bPlayerThere = false;
+ 			const int32 Behind = Race.CountBehind(Me, 6.f, 24.f, bPlayerThere);
+ 			B.bWantBridge = Behind > 0 && B.Dice.FRand() < (Me.bPlayer ? 0.7f : Who.Fight * (bPlayerThere ? 0.75f : 0.3f));
+diff --git a/Game/Source/WipeoutBuggy/RaceCorn.cpp b/Game/Source/WipeoutBuggy/RaceCorn.cpp
+new file mode 100644
+index 0000000..1aff62f
+--- /dev/null
++++ b/Game/Source/WipeoutBuggy/RaceCorn.cpp
+@@ -0,0 +1,65 @@
++// The corn in a race: it slows down whoever drives into it, everyone lays it flat for the rest of the race, and rivals only take shortcuts that somebody opened.
++#include "RaceCorn.h"
++#include "BuggyPawn.h"
++#include "Camera/PlayerCameraManager.h"
++#include "Components/InstancedStaticMeshComponent.h"
++#include "Engine/World.h"
++#include "GameData.h"
++#include "Kismet/GameplayStatics.h"
++#include "Misc/Paths.h"
++#include "RaceDirector.h"
++#include "RaceRival.h"
++#include "RaceTrack.h"
++
++void ARaceDirector::LoadCorn()
++{
++	const FString File = FGameData::Folder() / FString::Printf(TEXT("corn-%s.bin.gz"), *Track->TrackName.ToString().ToLower());
++	if (!FPaths::FileExists(File) || !Field.Load(File)) return; // most races have none
++	for (const FRaceCut& C : Track->Cuts)
++	{
++		std::vector<float> Way;
++		for (const FVector& P : C.Points) { Way.push_back((float)P.X * .01f); Way.push_back((float)P.Y * -.01f); }
++		Lanes.Add(Field.Lanes, Field.Stands.GetData(), MoveTemp(Way));
++	}
++	// A patch asks for the height at five places, and again whenever it goes flat. The ground never moves, so each place is measured once.
++	const double High = Track->At(0.f).Z;
++	const TSharedRef<TMap<FIntPoint, float>> Known = MakeShared<TMap<FIntPoint, float>>();
++	const auto Ground = [this, High, Known](const FVector2f& P)
++	{
++		const FIntPoint Key(FMath::RoundToInt(P.X * .1f), FMath::RoundToInt(P.Y * .1f));
++		if (const float* Z = Known->Find(Key)) return *Z;
++		FHitResult Hit;
++		const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, FVector(P.X, P.Y, High + 5000.), FVector(P.X, P.Y, High - 5000.), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(RaceCorn), true));
++		return Known->Add(Key, bHit ? (float)Hit.ImpactPoint.Z : (float)High);
++	};
++	for (UInstancedStaticMeshComponent* M : Field.Plant(*this, Ground)) CornPlants.Add(M);
++}
++
++void ARaceDirector::StandCornUp() { if (Field.IsThere()) Field.StandUp(); Mowers.Reset(); }
++void ARaceDirector::OpenShortcuts() { if (Field.IsThere()) Lanes.OpenAll(Field.Lanes, RaceCorn.LaneWidth * .5f); }
++
++void ARaceDirector::MowCorn(float Dt)
++{
++	if (!Field.IsThere()) return;
++	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
++	Field.Height = RaceCorn.Height; Field.bShow = RaceCorn.bShow;
++	Field.Show(Cam ? Cam->GetCameraLocation() : FVector::ZeroVector);
++	if (Phase == ERacePhase::Count) return;
++	Mowers.SetNum(Racers.Num());
++	for (const FRacer& X : Racers)
++	{
++		FMower& M = Mowers[X.Id];
++		const bool bOn = X.State().GroundedWheels > 0 && X.Fall <= 0.f;
++		const FVector2f Here(X.Pos.X, X.Pos.Y);
++		// The patches under the car are flat already, so look a little ahead, once for each side. Nothing holds a car in the air.
++		const FVector Way = X.Actor()->GetActorForwardVector().GetSafeNormal2D() * (X.State().ForwardSpeed < -50.f ? -1.0 : 1.0), Ahead = X.Pos + Way * 520.0, Side = (FVector::UpVector ^ Way) * 100.0;
++		const float Thick = bOn ? .5f * CornStands(Ahead - Side) + .5f * CornStands(Ahead + Side) : 0.f;
++		// One patch comes after the other, so the change is spread over a few metres.
++		M.Through = FMath::FInterpTo(M.Through, FMath::Lerp(1.f, RaceCorn.Leaves, Thick), Dt, 12.f);
++		if (X.bPlayer) X.Car->SetThrough(M.Through); else X.Rival->SetThrough(M.Through);
++		// Whoever got put somewhere else didn't drive there.
++		if (bOn) Field.Mow(M.bOn && FVector2f::Distance(M.From, Here) < 1000.f ? M.From : Here, Here, RaceCorn.LaneWidth * 50.f);
++		M.From = Here;
++		M.bOn = bOn;
++	}
++}
+diff --git a/Game/Source/WipeoutBuggy/RaceCorn.h b/Game/Source/WipeoutBuggy/RaceCorn.h
+new file mode 100644
+index 0000000..1b8336c
+--- /dev/null
++++ b/Game/Source/WipeoutBuggy/RaceCorn.h
+@@ -0,0 +1,54 @@
++#pragma once
++// How open a race's shortcuts are: which patches of corn lie on the way through each, and how many of them are flat. Plain C++ without Unreal, so art/race-corn/source/test-corn.cpp can run it.
++// Metres, in the art's directions: X east, Y north.
++#include "CornLanes.h"
++
++/** What the F1 page "Race corn" changes. */
++struct FRaceCornRules
++{
++	bool bOpen = false;       // rivals go into standing corn, too
++	float Share = 0.5f;       // otherwise they want this much of a shortcut's corn flat
++	float LaneWidth = 6.f;    // m
++	float Leaves = 0.55f;     // of top speed and push, in standing corn
++	float Height = 1.5f;      // m
++	bool bShow = true;
++};
++inline FRaceCornRules RaceCorn;
++
++class FRaceLanes
++{
++public:
++	/** Adds a shortcut: the way through it as X, Y, X, Y and so on. What grows within Side metres of it counts as its corn. Grows has a byte per patch. */
++	void Add(const FCornLanes& Corn, const uint8_t* Grows, std::vector<float> Way, float Side = 1.5f)
++	{
++		FLane& L = All.emplace_back();
++		for (size_t k = 0; k + 3 < Way.size(); k += 2)
++		{
++			const float Ax = Way[k], Ay = Way[k + 1], Dx = Way[k + 2] - Ax, Dy = Way[k + 3] - Ay, Far = std::hypot(Dx, Dy);
++			if (Far < 1e-3f) continue;
++			for (const float U : { -Side, 0.f, Side })
++				if (const int i = Corn.Of(Ax + Dy / Far * U, Ay - Dx / Far * U); i >= 0 && Grows[i] && std::find(L.Cells.begin(), L.Cells.end(), i) == L.Cells.end()) L.Cells.push_back(i);
++		}
++		L.Way = std::move(Way);
++	}
++	int Num() const { return (int)All.size(); }
++
++	/** How much of a shortcut's corn is flat, from 0 to 1. One without corn is open. */
++	float Open(const FCornLanes& Corn, int Lane) const
++	{
++		if (Lane < 0 || Lane >= Num() || All[Lane].Cells.empty()) return 1.f;
++		int N = 0;
++		for (const int i : All[Lane].Cells) N += Corn.IsFlat(i);
++		return (float)N / (float)All[Lane].Cells.size();
++	}
++
++	/** Lays every shortcut flat, as if a car had gone through each. */
++	void OpenAll(FCornLanes& Corn, float Half) const
++	{
++		for (const FLane& L : All) for (size_t k = 0; k + 3 < L.Way.size(); k += 2) Corn.Mow(L.Way[k], L.Way[k + 1], L.Way[k + 2], L.Way[k + 3], Half);
++	}
++
++private:
++	struct FLane { std::vector<float> Way; std::vector<int> Cells; };
++	std::vector<FLane> All;
++};
+diff --git a/Game/Source/WipeoutBuggy/RaceCornPage.cpp b/Game/Source/WipeoutBuggy/RaceCornPage.cpp
+new file mode 100644
+index 0000000..111acf5
+--- /dev/null
++++ b/Game/Source/WipeoutBuggy/RaceCornPage.cpp
+@@ -0,0 +1,27 @@
++// The page "Race corn" of the F1 menu. It shows up only in a race with corn.
++#include "RaceCorn.h"
++#include "RaceDirector.h"
++#include "RaceGameMode.h"
++#include "TunePanel.h"
++
++namespace RaceCornPage
++{
++	static ARaceDirector* Race(const UWorld* W)
++	{
++		const ARaceGameMode* M = W ? W->GetAuthGameMode<ARaceGameMode>() : nullptr;
++		return M ? M->GetDirector() : nullptr;
++	}
++
++	static FTunePageMaker Page(TEXT("Race corn"), 39, [](FTunePage& P, UTunePanel& Panel)
++	{
++		UTunePanel* Me = &Panel;
++		P.Switch(TEXT("Rivals open lanes, too"), "RaceCornOpen", [] { return RaceCorn.bOpen; }, [](bool b) { RaceCorn.bOpen = b; });
++		P.Number(TEXT("Rivals take a lane that is flat by"), TEXT("%"), "RaceCornShare", 5, 0, 100, 0, [] { return RaceCorn.Share * 100.0; }, [](double V) { RaceCorn.Share = V / 100.0; }).Starts(50).EveryCar();
++		P.Number(TEXT("Lane width"), TEXT("m"), "RaceCornLane", 1, 2, 14, 0, [] { return (double)RaceCorn.LaneWidth; }, [](double V) { RaceCorn.LaneWidth = V; }).Starts(6).EveryCar();
++		P.Number(TEXT("Speed that standing corn leaves"), TEXT("%"), "RaceCornLeaves", 5, 20, 100, 0, [] { return RaceCorn.Leaves * 100.0; }, [](double V) { RaceCorn.Leaves = V / 100.0; }).Starts(55).EveryCar();
++		P.Number(TEXT("Corn height"), TEXT("m"), "RaceCornHeight", 0.1, 0.3, 3, 1, [] { return (double)RaceCorn.Height; }, [](double V) { RaceCorn.Height = V; }).Starts(1.5).EveryCar();
++		P.Switch(TEXT("Show corn"), "RaceCornShow", [] { return RaceCorn.bShow; }, [](bool b) { RaceCorn.bShow = b; });
++		P.Action(TEXT("Flatten all shortcuts"), [Me] { if (ARaceDirector* R = Race(Me->World())) R->OpenShortcuts(); });
++		P.Action(TEXT("Stand all corn up"), [Me] { if (ARaceDirector* R = Race(Me->World())) R->StandCornUp(); });
++	}, [](UWorld* W) { const ARaceDirector* R = Race(W); return R && R->HasCorn(); });
++}
+diff --git a/Game/Source/WipeoutBuggy/RaceDirector.cpp b/Game/Source/WipeoutBuggy/RaceDirector.cpp
+index eca5a74..2025720 100644
+--- a/Game/Source/WipeoutBuggy/RaceDirector.cpp
++++ b/Game/Source/WipeoutBuggy/RaceDirector.cpp
+@@ -98,6 +98,12 @@ void ARaceDirector::BeginPlay()
+ 		Plates.Add(P);
+ 	}
+ 
++	// Signs that only one lap needs
++	for (int32 L = 1; L <= Track->Laps(); ++L)
++		for (TActorIterator<AActor> It(GetWorld()); It; ++It) if (It->ActorHasTag(*FString::Printf(TEXT("Lap%d"), L))) LapSigns.Add({ *It, L });
++
++	LoadCorn();
++
+ 	// ---- Everyone
+ 	const FRaceData& Data = FRaceData::Get();
+ 	for (const FRaceRivalRow& Row : Data.Rivals)
+@@ -225,6 +231,8 @@ void ARaceDirector::Restart()
+ 	Final.Reset();
+ 	if (Sound) Sound->Rewind();
+ 	Wipe = WrongWay = DoneAge = 0.f;
++	ShownLap = 0;
++	StandCornUp();
+ 	FirstFinish = GasAge = -1.f;
+ 	bFlying = false;
+ 	Feed.Reset(); ResultLines.Reset(); Warnings.Reset(); Bumped.Reset();
+@@ -294,6 +302,8 @@ void ARaceDirector::Tick(float Dt)
+ 	}
+ 
+ 	Look();
++	NewLap();
++	MowCorn(Dt);
+ 	Rank(Dt);
+ 	PlayerKeys(Dt);
+ 	Drive(Dt);
+@@ -332,6 +342,19 @@ void ARaceDirector::Look()
+ 	}
+ }
+ 
++void ARaceDirector::NewLap()
++{
++	const int32 Lap = PlayerId >= 0 ? Track->LapAt(Racers[PlayerId].Spot.S) : 1;
++	if (Lap == ShownLap) return;
++	for (const TPair<TWeakObjectPtr<AActor>, int32>& Sign : LapSigns) if (Sign.Key.IsValid()) Sign.Key->SetActorHiddenInGame(Sign.Value != Lap);
++	if (Lap > ShownLap && Lap > 1 && Phase == ERacePhase::Race)
++	{
++		Call = Lap == Track->Laps() ? TEXT("LAST LAP!") : FString::Printf(TEXT("LAP %d!"), Lap);
++		CallSub = FString(); CallAge = 0.f;
++	}
++	ShownLap = Lap;
++}
++
+ void ARaceDirector::Rank(float Dt)
+ {
+ 	if (Phase == ERacePhase::Count) return;
+@@ -753,9 +776,11 @@ int32 ARaceDirector::BoxAhead(float From, float To, float Lane, float& OutS) con
+ 	for (int32 i = 0; i < Boxes.Num(); ++i)
+ 	{
+ 		const FItemBox& B = Boxes[i];
+-		if (B.Away > 0.f || B.S < From || B.S > To) continue;
+-		const float Far = FMath::Abs(B.U - Lane) + (B.S - From) * 0.5f;
+-		if (Far < Near) { Near = Far; Best = i; OutS = B.S; }
++		if (B.Away > 0.f) continue;
++		const float At = Track->SameSpot(B.S, From);
++		if (At < From || At > To) continue;
++		const float Far = FMath::Abs(B.U - Lane) + (At - From) * 0.5f;
++		if (Far < Near) { Near = Far; Best = i; OutS = At; }
+ 	}
+ 	return Best;
+ }
+@@ -763,7 +788,7 @@ int32 ARaceDirector::BoxAhead(float From, float To, float Lane, float& OutS) con
+ int32 ARaceDirector::PlateAhead(float S, float Reach) const
+ {
+ 	for (int32 i = 0; i < Bridges.Num(); ++i)
+-		if (const float To = Track->Bridges[i] - 6.f - S; Bridges[i].Stage == FRaceBridge::EStage::Ready && To > 0.f && To < Reach) return i;
++		if (const float To = Track->SameSpot(Track->Bridges[i], S) - 6.f - S; Bridges[i].Stage == FRaceBridge::EStage::Ready && To > 0.f && To < Reach) return i;
+ 	return -1;
+ }
+ 
+@@ -1079,7 +1104,7 @@ void ARaceDirector::MoveBridges(float Dt)
+ 			if (Phase != ERacePhase::Race || !bOn) continue;
+ 			for (const FRacer& X : Racers)
+ 			{
+-				if (FMath::Abs(X.Spot.S - (At - 6.f)) > 2.f || FMath::Abs(X.Spot.U - PlateLane(i)) > 2.7f || X.Spot.Above > 1.8f || X.Down > 0.f || X.Fall > 0.f) continue;
++				if (FMath::Abs(X.Spot.S - (Track->SameSpot(At, X.Spot.S) - 6.f)) > 2.f || FMath::Abs(X.Spot.U - PlateLane(i)) > 2.7f || X.Spot.Above > 1.8f || X.Down > 0.f || X.Fall > 0.f) continue;
+ 				B.Stage = FRaceBridge::EStage::Creak;
+ 				B.Time = 0.f;
+ 				B.By = X.Id;
+@@ -1129,11 +1154,11 @@ void ARaceDirector::MoveBridges(float Dt)
+ 			const float Side = Span->GetStaticMeshComponent()->GetStaticMesh()->GetBoundingBox().GetExtent().X * 0.01f + 0.8f;
+ 			for (FRacer& X : Racers)
+ 			{
+-				if (X.Id == B.By || B.Hit.Contains(X.Id) || FMath::Abs(X.Spot.S - At) > Reach || FMath::Abs(X.Spot.U) > Side || X.Spot.Above > 4.f) continue;
++				if (X.Id == B.By || B.Hit.Contains(X.Id) || FMath::Abs(X.Spot.S - Track->SameSpot(At, X.Spot.S)) > Reach || FMath::Abs(X.Spot.U) > Side || X.Spot.Above > 4.f) continue;
+ 				B.Hit.Add(X.Id);
+ 				if (Hit(X, B.By, X.bPlayer ? R("BridgeDamage") : 200.f, X.Spot.Right * FMath::FRandRange(-250.f, 250.f) - X.Vel * 0.6f, 1.3f, "Bridge", B.Victims)) { Bits(X.Pos, 1.f, Plank, 12, 400.f); Noise("bridge_flat", X.Pos); }
+ 			}
+-			if (!B.bEscaped && PlayerId >= 0 && B.By != PlayerId && Racers[PlayerId].Spot.S > At + Reach && Racers[PlayerId].Spot.S < At + 16.f) { B.bEscaped = true; Award("Escape", FString(), TEXT("Phew")); }
++			if (const float Past = PlayerId >= 0 ? Racers[PlayerId].Spot.S - Track->SameSpot(At, Racers[PlayerId].Spot.S) : 0.f; !B.bEscaped && B.By != PlayerId && Past > Reach && Past < 16.f) { B.bEscaped = true; Award("Escape", FString(), TEXT("Phew")); }
+ 		}
+ 	}
+ }
+diff --git a/Game/Source/WipeoutBuggy/RaceDirector.h b/Game/Source/WipeoutBuggy/RaceDirector.h
+index 1f418fc..23cc27b 100644
+--- a/Game/Source/WipeoutBuggy/RaceDirector.h
++++ b/Game/Source/WipeoutBuggy/RaceDirector.h
+@@ -3,6 +3,8 @@
+ #include "CoreMinimal.h"
+ #include "GameFramework/Actor.h"
+ #include "RaceBrain.h"
++#include "CornField.h"
++#include "RaceCorn.h"
+ #include "RaceDirector.generated.h"
+ 
+ class UInstancedStaticMeshComponent;
+@@ -99,6 +101,8 @@ public:
+ 	/** The lane to dodge into if a banana lies ahead, or 0. */
+ 	float BananaAhead(const FRacer& Me, float Near, float Far) const;
+ 	bool WorthUsing(const FRacer& Me) const;
++	/** Rivals don't open a way through standing corn, unless the F1 menu lets them. Always true where a shortcut has no corn. */
++	bool IsOpen(int32 Cut) const { return RaceCorn.bOpen || Lanes.Open(Field.Lanes, Cut) >= RaceCorn.Share; }
+ 
+ 	// ---- For the screen
+ 	ERacePhase GetPhase() const { return Phase; }
+@@ -120,6 +124,12 @@ public:
+ 	/** Screen wipe while the player is being put back, 0 to 1. */
+ 	float GetWipe() const { return Wipe; }
+ 	bool IsWrongWay() const { return WrongWay > 1.1f; }
++	/** Most races have none. */
++	bool HasCorn() const { return Field.IsThere(); }
++	bool CornStands(const FVector& At) const { return Field.IsStanding(FVector2f(At.X, At.Y)); }
++	/** From the F1 menu: every shortcut is flat, or all corn stands again. */
++	void OpenShortcuts();
++	void StandCornUp();
+ 	bool BridgeUp(int32 i) const { return Bridges[i].Stage == FRaceBridge::EStage::Ready; }
+ 	/** Everyone in finishing order. Those still driving are ranked by where they are. */
+ 	TArray<int32> GetOrder() const;
+@@ -139,7 +149,12 @@ private:
+ 	void Begin(FRacer& R);
+ 	void DressPlayer();
+ 	void Look();
++	/** The player starts another lap: other signs, and a call. */
++	void NewLap();
+ 	void Rank(float Dt);
++	void LoadCorn();
++	/** Standing corn slows everyone down, and whoever is on the ground lays it flat, until the race starts again. */
++	void MowCorn(float Dt);
+ 	void Drive(float Dt);
+ 	void Watch(float Dt);
+ 	void MoveItems(float Dt);
+@@ -180,6 +195,7 @@ private:
+ 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Plates;
+ 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Props;
+ 	UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> Gulls;
++	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> CornPlants;
+ 	UPROPERTY() TMap<FName, TObjectPtr<UStaticMesh>> Meshes;
+ 
+ 	struct FItemBox { FVector Pos; float S = 0.f, U = 0.f, Away = 0.f; };
+@@ -196,6 +212,13 @@ private:
+ 	ERacePhase Phase = ERacePhase::Count;
+ 	float Clock = 0.f, ScoreAge = 99.f, CallAge = 99.f, Wipe = 0.f, WrongWay = 0.f, DoneAge = 0.f, FirstFinish = -1.f, GasAge = -1.f, BounceClock = 0.f;
+ 	int32 SeenTuning = 0;
++	TArray<TPair<TWeakObjectPtr<AActor>, int32>> LapSigns;
++	int32 ShownLap = 0;
++	FCornField Field;
++	FRaceLanes Lanes;
++	/** Where each car was a frame ago, whether it was on the ground, and how much of its speed the corn leaves it. */
++	struct FMower { FVector2f From = FVector2f::ZeroVector; bool bOn = false; float Through = 1.f; };
++	TArray<FMower> Mowers;
+ 	/** Height of the sea. A race through dry land has it far below everything. */
+ 	float SeaZ = 0.f;
+ 	bool HasSea() const { return SeaZ > -1000.f; }
+diff --git a/Game/Source/WipeoutBuggy/RaceRival.h b/Game/Source/WipeoutBuggy/RaceRival.h
+index 3513836..3ea4e1e 100644
+--- a/Game/Source/WipeoutBuggy/RaceRival.h
++++ b/Game/Source/WipeoutBuggy/RaceRival.h
+@@ -34,6 +34,8 @@ public:
+ 	void SetOthers(const TArray<const AActor*>& Racers);
+ 	/** Everything about how fast it may go right now, from the race director. 1 is normal. */
+ 	void SetPace(float Pace);
++	/** Something thick to drive through, like corn: the share of speed and push it leaves. */
++	void SetThrough(float Share) { FScopeLock Lock(&Guard); Sim.Through = Share; }
+ 	/** The rider flies off and tumbles, the empty ride spins out. */
+ 	void Wipeout(const FVector& Push);
+ 	void ClimbBackOn();
+diff --git a/Game/Source/WipeoutBuggy/RaceScreens.cpp b/Game/Source/WipeoutBuggy/RaceScreens.cpp
+index f7e9d94..72d9a37 100644
+--- a/Game/Source/WipeoutBuggy/RaceScreens.cpp
++++ b/Game/Source/WipeoutBuggy/RaceScreens.cpp
+@@ -20,6 +20,7 @@ namespace
+ 	const TCHAR* ItemPicture(ERaceItem I) { static const TCHAR* N[] = { TEXT(""), TEXT("water-balloon"), TEXT("banana-board"), TEXT("mini-wave"), TEXT("seagull-thief") }; return N[(int32)I]; }
+ 	FString Face(const ARaceDirector& Race, const FRacer& X) { return X.bPlayer ? FChallenges::Icon(Race.GetDriver(), true) : TEXT("rival-") + X.Row.Name.ToString().ToLower(); }
+ 	const FLinearColor RoadSand = Hex(0xD9BF8B);
++	const FLinearColor CornGreen = Hex(0x7FB04A);
+ 	/** Seconds after the finish. By then the sign hangs still, and nobody is still holding boost from the race. */
+ 	constexpr float ResultTakesKeys = 2.3f;
+ }
+@@ -156,14 +157,21 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
+ 	P.Plate(EPlate::Navy, { 0, 0 }, M.Size);
+ 	if (RoadSize != MapSize) { RoadSize = MapSize; Road.Reset(); }
+ 	if (Road.IsEmpty()) for (int32 i = 0; i <= 120; ++i) Road.Add(OnMap(T.Length * i / 120.f));
+-	for (const FRaceCut& C : T.Cuts)
++	for (int32 c = 0; c < T.Cuts.Num(); ++c)
+ 	{
+-		const FVector2f A = OnMap(C.Start), B = OnMap(C.End);
+-		for (int32 i = 1; i < 6; ++i) P.Circle(FMath::Lerp(A, B, i / 6.f), 3.2f * K, Mustard);
++		const FVector2f A = OnMap(T.Cuts[c].Start), B = OnMap(T.Cuts[c].End);
++		for (int32 i = 1; i < 6; ++i)
++		{
++			// Small and green where corn still stands, so a flat lane shows.
++			const bool bStands = Race->CornStands(T.At(T.Cuts[c].Length * i / 6.f, 0.f, c));
++			P.Circle(FMath::Lerp(A, B, i / 6.f), (bStands ? 2.4f : Race->HasCorn() ? 4.6f : 3.2f) * K, bStands ? CornGreen : Mustard);
++		}
+ 	}
+-	const int32 Done = FMath::Clamp(FMath::CeilToInt(Me->Spot.S / T.Length * 120), 1, 120);
++	// Every lap starts with an empty road.
++	const int32 Lap = T.LapAt(Me->Spot.S), Begun = Lap > 1 ? FMath::Clamp(FMath::FloorToInt((T.LapFrom + (Lap - 1) * T.Lap) / T.Length * 120), 0, 119) : 0;
++	const int32 Done = FMath::Clamp(FMath::CeilToInt(Me->Spot.S / T.Length * 120), Begun + 1, 120);
+ 	P.Line(Road, Ink, 20 * Thick); P.Line(Road, RoadSand, 12 * Thick);
+-	P.Line(TConstArrayView<FVector2f>(Road.GetData(), Done + 1), Mustard, 12 * Thick);
++	P.Line(TConstArrayView<FVector2f>(Road.GetData() + Begun, Done - Begun + 1), Mustard, 12 * Thick);
+ 	for (int32 i = 0; i < T.Bridges.Num(); ++i)
+ 	{
+ 		if (!Race->BridgeUp(i)) continue;
+@@ -185,6 +193,7 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
+ 	Head(P, *Me, C, M.Face, Ink, 4 * K);
+ 	const float Left = FMath::Max(T.Length - Me->Spot.S, 0.f);
+ 	P.Text(Left < 140.f ? FString::Printf(TEXT("%d m!"), FMath::CeilToInt(Left)) : FString::Printf(TEXT("%.1f km to go"), Left / 1000.f), { 26 * K, M.TextAt }, EFont::Black, M.Px, Left < 140.f ? Mustard : Cream);
++	if (T.Laps() > 1) P.Text(FString::Printf(TEXT("Lap %d of %d"), Lap, T.Laps()), { M.Size.X - 26 * K, M.TextAt }, EFont::Black, M.Px, Cream, EAlign::Right);
+ 	P0.Layer = P.Layer;
+ }
+ 
+diff --git a/Game/Source/WipeoutBuggy/RaceTrack.cpp b/Game/Source/WipeoutBuggy/RaceTrack.cpp
+index 1bf5aa7..3862f9a 100644
+--- a/Game/Source/WipeoutBuggy/RaceTrack.cpp
++++ b/Game/Source/WipeoutBuggy/RaceTrack.cpp
+@@ -162,3 +162,24 @@ float ARaceTrack::ToLip(float S) const
+ 	for (float L : Lips) if (L > S) return L - S;
+ 	return 1e6f;
+ }
++
++int32 ARaceTrack::Laps() const { return Lap > 0.f ? FMath::Max(FMath::CeilToInt((Length - LapFrom) / Lap), 1) : 1; }
++
++int32 ARaceTrack::LapAt(float S) const { return Lap > 0.f ? FMath::Clamp(FMath::FloorToInt((S - LapFrom) / Lap) + 1, 1, Laps()) : 1; }
++
++float ARaceTrack::SameSpot(float S, float Here) const
++{
++	if (Lap <= 0.f) return S;
++	const FVector Place = At(S);
++	float Best = S;
++	for (int32 k = -Laps(); k <= Laps(); ++k)
++	{
++		// The last lap leaves the loop somewhere, so ask the line itself whether it really comes by here again.
++		const float Other = S + k * Lap;
++		if (Other < 0.f || Other > Length || FMath::Abs(Other - Here) >= FMath::Abs(Best - Here)) continue;
++		if (FVector::DistSquared(At(Other), Place) < FMath::Square(150.0)) Best = Other;
++	}
++	return Best;
++}
++
++bool ARaceTrack::IsFirstCut(int32 Cut) const { return Cut <= 0 || LapAt(Cuts[Cut].Start) != LapAt(Cuts[Cut - 1].Start); }
+diff --git a/Game/Source/WipeoutBuggy/RaceTrack.h b/Game/Source/WipeoutBuggy/RaceTrack.h
+index 9715ac9..0042caf 100644
+--- a/Game/Source/WipeoutBuggy/RaceTrack.h
++++ b/Game/Source/WipeoutBuggy/RaceTrack.h
+@@ -54,6 +54,9 @@ public:
+ 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") float First = 0.f;
+ 	/** From the start line's station 0 to the finish, in metres. */
+ 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") float Length = 0.f;
++	/** Metres of one lap, or 0 for a race from A to B, and the station where the first lap starts. All laps are one long line, so stations just go on. */
++	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") float Lap = 0.f;
++	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") float LapFrom = 0.f;
+ 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<FVector> Points;
+ 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<float> Half;
+ 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<float> Bank;
+@@ -85,6 +88,13 @@ public:
+ 	int32 GapAt(float S, float Slack = 0.f) const;
+ 	/** Metres to the next takeoff, or a big number. */
+ 	float ToLip(float S) const;
++	/** How many laps there are and which one this station is in, from 1. */
++	int32 Laps() const;
++	int32 LapAt(float S) const;
++	/** The same place has a station in every lap that comes by. This is the one closest to Here. */
++	float SameSpot(float S, float Here) const;
++	/** Is it the first shortcut of its lap? */
++	bool IsFirstCut(int32 Cut) const;
+ 
+ private:
+ 	float Around(const FVector& Where, float From, float To, float& OutU) const;
+diff --git a/Game/Tools/build_race.py b/Game/Tools/build_race.py
+index eee9489..671c23d 100644
+--- a/Game/Tools/build_race.py
++++ b/Game/Tools/build_race.py
+@@ -42,7 +42,7 @@ def race_materials(layout):
+             o = mi.get_editor_property('base_property_overrides'); o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True); mi.set_editor_property('base_property_overrides', o)
+         MEL.update_material_instance(mi)
+     # The invisible driving surface only needs to know what it is made of.
+-    for surf in ('Dirt', 'Wood'):
++    for surf in ('Dirt', 'Wood', 'Grass'):
+         mi = fresh('MI_Solid_' + surf, LOOKS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+         MEL.set_material_instance_parent(mi, EAL.load_asset(f'{MATS}/M_Painted'))
+         mi.set_editor_property('phys_material', EAL.load_asset(f'{MATS}/PM_{surf}'))
+@@ -302,6 +302,8 @@ def make_race_map():
+         elif role == 'knock':
+             a = place(mesh, t, p['name'], 'PhysicsActor', move=True); c = a.static_mesh_component
+             c.set_simulate_physics(True); c.set_mass_override_in_kg('None', 5 if 'Cone' in p['mesh'] else 14, True); a.set_editor_property('tags', ['Drum'])
++        elif lap := re.match(r'Lap (\d+) ', p['name']):  # only there while the player is in this lap
++            place(mesh, t, p['name'], 'NoCollision', move=True).set_editor_property('tags', ['Lap' + lap[1]])
+         else: batches.setdefault((p['mesh'], role), []).append(t)
+     held = spawn(ue.ArtInstances, 'Rocks and props')
+     for (name, role), ts in sorted(batches.items()):
+@@ -318,7 +320,7 @@ def make_race_map():
+     vec = lambda p: ue.Vector(p[0] * 100, -p[1] * 100, p[2] * 100)
+     track = spawn(ue.RaceTrack, 'Race track')
+     cuts = [props(ue.RaceCut(), start=c['start'], end=c['end'], length=c['length'], points=[vec(p) for p in c['points']], half=c['half']) for c in r['cuts']]
+-    props(track, track_name=TRACK, step=r['step'], first=r['first'], length=r['length'], points=[vec(p) for p in r['points']], half=r['half'], bank=r['bank'], shoulder=r['shoulder'], cuts=cuts,
++    props(track, track_name=TRACK, step=r['step'], first=r['first'], length=r['length'], lap=r.get('lap', 0), lap_from=r.get('lap_from', 0), points=[vec(p) for p in r['points']], half=r['half'], bank=r['bank'], shoulder=r['shoulder'], cuts=cuts,
+           lips=[j['lip'] for j in r['jumps']], gaps=[j['gap'] for j in r['jumps']], bridges=r['bridges'], spans=[a for _, a in sorted(spans, key=lambda s: s[0])],
+           grid=[heading(m['matrix']) for n, m in sorted(marks.items()) if n.startswith('Grid')],
+           boxes=[vec([m['matrix'][i][3] for i in range(3)]) for n, m in sorted(marks.items()) if n.startswith('Item')], plate=mesh_of['Release_plate'])
+diff --git a/Game/Tools/export_race.py b/Game/Tools/export_race.py
+index 3c7ed65..37f3995 100644
+--- a/Game/Tools/export_race.py
++++ b/Game/Tools/export_race.py
+@@ -204,17 +204,18 @@ def do_track():
+     for j, (p, *_) in enumerate(R.jumps):
+         for us, slot in ((np.linspace(-15, 15, 13), 1), (np.linspace(-27, -15, 6), 0), (np.linspace(15, 27, 6), 0)):
+             ribbon('deck', [across(a, us, j) for a in np.linspace(p - 20, p, 41)], slot, verts, faces, slots)
++    CUT = getattr(R, 'CUT_GROUND', 'Wood')  # shortcuts are piers, unless the course says what else they are made of
+     cuts = []
+     for i in range(len(R.cuts)):
+         d = R.cutlen(i); half = lambda l: float(R.shortcut_width(i, l))
+         rows = [[(p[0], p[1], p[2]) for p in (R.short(i, l, u) for u in np.linspace(-half(l), half(l), 7))] for l in np.linspace(0, ends[i], 187)]
+         lip = lambda l, at: [(p[0], p[1], p[2] - .3) for p in (R.short(i, l, u) for u in np.linspace(-half(at), half(at), 7))]
+-        ribbon('pier', [lip(-1.5, 0)] + rows + ([lip(d + 1.5, d)] if ends[i] == d else []), 1, verts, faces, slots)
++        ribbon('pier', [lip(-1.5, 0)] + rows + ([lip(d + 1.5, d)] if ends[i] == d else []), 1 if CUT == 'Wood' else 2, verts, faces, slots)
+         ls = np.arange(0, d + .01, STEP)
+         cuts.append(dict(start=float(R.cuts[i][0]), end=float(R.cuts[i][1]), length=float(d),
+                          points=[[float(v) for v in R.short(i, l)] for l in ls], half=[half(l) for l in ls]))
+     me = bpy.data.meshes.new('Track_solid'); me.from_pydata([tuple(float(c) for c in v) for v in verts], [], faces); me.update()
+-    for nm in ('Solid_Dirt', 'Solid_Wood'): me.materials.append(bpy.data.materials.new(nm))
++    for nm in ('Solid_Dirt', 'Solid_Wood') + (('Solid_' + CUT,) if CUT != 'Wood' else ()): me.materials.append(bpy.data.materials.new(nm))
+     me.polygons.foreach_set('material_index', np.array(slots, np.int32)); me.update()
+     meshes[me.name] = dict(file='Track_solid', role='track_solid', material='Solid_Dirt')
+     places.append(dict(mesh='Track_solid', role='track_solid', name='Track_solid', matrix=np.eye(4).tolist()))
+@@ -293,7 +294,7 @@ def do_track():
+     suns = [dict(matrix=[list(r) for r in o.matrix_world], energy=o.data.energy, color=list(o.data.color)) for o in source.objects if o.type == 'LIGHT' and o.data.type == 'SUN']
+     st = np.arange(-46, R.L + 60, STEP)
+     x, y, t = R.line(st)
+-    route = dict(step=STEP, first=float(st[0]), length=float(R.L), points=np.stack([x, y, R.grade(st)], 1).tolist(), heading=t.tolist(),
++    route = dict(step=STEP, first=float(st[0]), length=float(R.L), lap=float(getattr(R, 'LAP', 0)), lap_from=float(getattr(R, 'LAP0', 0)), points=np.stack([x, y, R.grade(st)], 1).tolist(), heading=t.tolist(),
+                  half=R.racing(st).tolist(), shoulder=R.shoulder(st).tolist(), bank=np.asarray(R.bank(st)).tolist(), cuts=cuts,
+                  jumps=[dict(lip=float(p), gap=float(g)) for p, _, _, _, g in R.jumps], bridges=[float(m['props']['station_m']) for n, m in sorted(marks.items()) if n.startswith('Pivot')],
+                  crests=[float(c[0]) for c in getattr(R, 'crests', [])])
+diff --git a/Game/Tools/races/ShortCut.json b/Game/Tools/races/ShortCut.json
+new file mode 100644
+index 0000000..6f0fb3b
+--- /dev/null
++++ b/Game/Tools/races/ShortCut.json
+@@ -0,0 +1,14 @@
++{
++  "note": "Short Cut, the race from the corn field to the airport. What it needs beyond the coast's race. With this file its paints stay apart from Salt Rush's, which have the same names but other values.",
++
++  "solid": "breakaway",
++
++  "shadow_note": "Nothing special yet, because it's all plain shapes. small_m: how big something may be to count as small. seen_m: from how far away you still see it.",
++  "no_shadow": "(?!)",
++  "small_m": 0,
++  "small_seen_m": 0,
++
++  "sea": false,
++  "gulls": 0,
++  "water_level_m": -50
++}
+diff --git a/data/corn-shortcut.bin.gz b/data/corn-shortcut.bin.gz
+new file mode 100644
+index 0000000000000000000000000000000000000000..fb9203fa26c813f10acecbc289b66f2d62fc8e23
+GIT binary patch
+literal 692
+zcmV;l0!#fLiwFP!00002|LxsDQo}F|1yJceEI9$}*}^SZvf@M>B6NmDhe90LsU-XB
+z|Cug;Op_O<j_i2K>(ld#ipbaH^?rFhTz+`_*tW;dZ4-uJ7=~dOhG7_nVNOJUQbT!7
+z6(_1z_frN6hSkHAfudMdt60^XI?~mxs#UBl4i@#u0%Sdgpjb@`2&>TmN4?92%S(T6
+zx;piKXJv8e>dks^J4LeY9sB>kUYWXc?7N>z463PKK%=&5-gT`uss>RtD7ImnYsWML
+zRb$GC8Kl=gyH@>kQC+RU(mtxLM-?;G(>g_?+6s&nsD|A|Of<zxMH8Df6e=SvzXr8q
+zXK3?>TE;s1kw%juSx@v}aMDJ*qCqhx)y|e1aLz_45q2D-2R~Aw_%&<4G-Vi+-Z8>a
+zrx@KvQ<c<!Ik(_)O-aS0Dye=}QvDwnk_t#wQb{G1R8mPLl~hu1c9Ohwf>csTotY}6
+z;!&j{HRb_p9#zUv<5vifDtOW)sz?=TiZq3~zaxL@`K39dQjL=)P#gOIriM!6scBMD
+zL#V;haB7}(8ma(O!=;l@1(2Fh`c6d^QrDwO8LAvFjsl_HycaO__RSKzU_;4v*W2h6
+zRF5@=t(l#iYRQdiwgOQ9S|#m%<G$>pVa*uXxUO)qSphEKW-shS9Ue-?+*?7YYPo}h
+zQ1|NKe5!{vauH81RimlK9=Pi}EJjXFI@NBSoNBnP8;5@W<1sB&z^Nx5@~$wK)&lh$
+z$STu@A?FcVx}!y<Hal}Ps;%b}lpHQu66|Ohs@9~kQA2L?z2$!Q|CX9oI$Q(Wwuhja
+z9`XqWRTHGP-HyWTTMzUD>rnrj^>)2{b<#)~s+6Hh8LCvFVivj3(w;9bhsL50)$oU>
+aRh$gNFbu;m48t%?rF;W3FOCGkpa1~X{7B6J
+
+literal 0
+HcmV?d00001
+
+diff --git a/data/race_places.csv b/data/race_places.csv
+index ae9635a..adc4b2f 100644
+--- a/data/race_places.csv
++++ b/data/race_places.csv
+@@ -21,3 +21,14 @@ PipeDream,"Open Pipe, second shortcut",1400
+ PipeDream,The leak,1690
+ PipeDream,Third pipe drop,1855
+ PipeDream,The last jump,2025
++ShortCut,The start,0
++ShortCut,"Straight Through, first shortcut",205
++ShortCut,Second hay drop,505
++ShortCut,"Over the Barn, second shortcut",590
++ShortCut,The tractor jump,885
++ShortCut,The hay ditch,1095
++ShortCut,Start of lap 2,1300
++ShortCut,"Straight Through, lap 2",1398
++ShortCut,"Over the Barn, lap 2",1784
++ShortCut,The way out,2195
++ShortCut,The last jump,2290
+diff --git a/data/race_tracks.csv b/data/race_tracks.csv
+index fb6de9a..aeb30b8 100644
+--- a/data/race_tracks.csv
++++ b/data/race_tracks.csv
+@@ -1,3 +1,4 @@
+ Name,DisplayName,OpensMap,Art,RivalPace,WonText,LostText
+ SaltRush,Salt Rush,Redwater,race-coast/race-coast.blend,1,You reached Redwater first. The canyon is yours.,The Tank Chasers got to Redwater first. Beat them next time.
+ PipeDream,Pipe Dream,Dam,race-canyon/race-canyon.blend,1,You reached the giant dam first. So that's where all the water went.,The Tank Chasers got to the dam first and jumped in. Beat them next time.
++ShortCut,Short Cut,Airport,race-corn/race-corn.blend,1,You reached the airport first. The hole in the fence is yours to keep.,The Tank Chasers got to the airport first. They thank you for the road. Beat them next time.
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index e9b11fb..47fab0f 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -145,6 +145,7 @@ Blue lines differ from the default.
+ | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave, how far away something has to be for an arrow, bosses in the preview, the lit road and the lines where surfers will walk while building |
+ | Crowd | The most surfers at once, who leaves the road, how far around they go, how big the groups are, how much they weave, calmer first waves, how close big ones have to come to turn on a tower, 100 surfers at once |
+ | Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, what stands under towers on a slope (this map's own, another map's, or a plain block), how far that stands above the ground, one wide base under merged towers, whether surfers go around towers, a freezer on the steepest place around the car, 5,000 XP |
++| Race corn | Only in a race with corn. Whether rivals open lanes through standing corn themselves, how flat a lane has to be for them, how wide a car's lane is, how much speed standing corn leaves, how high it is, corn on or off, all shortcuts flat, all corn standing |
+ | Race extras | The camera flight over the start grid and the one around the winner: on or off, how long, how fast, how far and how high, and each one right now. Also opens the race's own settings page |
+ | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
+ | Gurgle | The whirlpool at any tier, everything he can do right now, 25 surfers for him, how hard his whirlpools pull, how fast surfers go round, how often he burps |

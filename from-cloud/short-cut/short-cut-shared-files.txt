@@ -1,0 +1,10 @@
+Art/Materials/MPC_Water.uasset
+Art/Materials/M_Painted.uasset
+Art/Materials/M_Plant.uasset
+Art/Materials/M_Sky.uasset
+Art/Materials/PM_Dirt.uasset
+Art/Materials/PM_Grass.uasset
+Art/Materials/PM_Wood.uasset
+Art/Materials/T_Noise.uasset
+Art/Plants/Scatter_01_LOD0.uasset
+Art/Plants/Scatter_04_LOD0.uasset
