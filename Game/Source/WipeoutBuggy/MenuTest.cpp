@@ -636,8 +636,8 @@ void AMenuTest::Fill()
 		Stops = {
 			{ TEXT("map_none"), 1.2f, [this] { Me().Unlock("Driver", "Kevin"); /* nobody drives in here, which is just what he waits for */ Me().SetStars(0); Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 0 && !Me().IsRaceOpen("Redwater") && !Me().Owns("Tower", "Decoy") && Me().Owns("Tower", "Freezer"); } },
 			{ TEXT("start"), 1.f, [this] { Menu->Pick.Difficulty = "Medium"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-			// A win on medium is worth the easy star too. One star opens a tower and a race, two open another tower.
-			{ TEXT("won"), 6.f, [this, Finish] { Finish(true)(); }, [this] { return Menu->Current() == EMenu::Result && Menu->Pay.Stars == 3 && Menu->Pay.StarsBefore == 0 && Menu->Pay.Opened.Num() == 3 && Me().IsRaceOpen("Redwater") && !Me().IsRaceOpen("Dam") && Me().Owns("Tower", "Decoy") && !Me().Owns("Tower", "RampTower"); } },
+			// A win on medium is worth the easy star too. It opens a race and every tower that needs one or two stars.
+			{ TEXT("won"), 6.f, [this, Finish] { Finish(true)(); }, [this] { return Menu->Current() == EMenu::Result && Menu->Pay.Stars == 3 && Menu->Pay.StarsBefore == 0 && Menu->Pay.Opened.Num() == 1 + FGameData::Get().Table("unlocks").Rows.FilterByPredicate([](const FDataRow& R) { return R.Name("Kind") == "Tower" && R.Name("Needs") == "Stars" && R.Int("Amount") <= 2; }).Num() && Me().IsRaceOpen("Redwater") && !Me().IsRaceOpen("Dam") && Me().Owns("Tower", "Decoy") && !Me().Owns("Tower", "Lighthouse"); } },
 			{ TEXT("stay"), 1.6f, [this] { KillsWas = Me().Points(); Press(EKeys::Two); }, [this] { return !Menu->IsOpen() && Round->IsEndless() && Round->GetPhase() == ERoundPhase::Ready && Me().Points() == KillsWas; } },
 			{ TEXT("extra_1"), 2.f, [this] { Round->StartWave(); }, [this] { const FWaveInfo* W = Round->WaveInfo(); return W && W->Number == Round->WaveCount() + 1 && W->HealthMultiplier > Round->AllWaves()[Round->WaveCount() - 1].HealthMultiplier * 1.15f; } },
 			{ TEXT("extra_1_done"), 1.5f, [this] { Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return Round->ExtraCleared() == 1 && Round->CanStartWave(); } },
@@ -918,7 +918,7 @@ void AMenuTest::Fill()
 		{ TEXT("car_poor"), .7f, [this] { UProfile::Pretend = { "MonsterTruck", "Motorcycle" }; Me().SetPoints(1250); Point("Car2"); Press(EKeys::Enter); }, [this] { return !Menu->bAsking && !Me().Owns("Car", "MonsterTruck") && Me().Points() == 1250; } },
 		{ TEXT("car_ask"), .7f, [this] { Me().SetPoints(3640); Press(EKeys::Enter); }, [this] { return Menu->bAsking; } },
 		{ TEXT("car_no"), .3f, Keys({ Esc }), [this] { return !Menu->bAsking && Me().Points() == 3640; }, false },
-		{ TEXT("car_bought"), .5f, [this] { Point("Car2"); Press(EKeys::Enter); Then([this] { Menu->Answer(true); }); }, [this] { return Me().Points() == 640 && Me().CanUse("Car", "MonsterTruck") && Menu->Pick.Car == "MonsterTruck"; } },
+		{ TEXT("car_bought"), .5f, [this] { Point("Car2"); Press(EKeys::Enter); Then([this] { Menu->Answer(true); }); }, [this] { return Me().Points() == 3640 - FGameData::Get().Table("cars").Get("MonsterTruck").Int("UnlockCost") && Me().CanUse("Car", "MonsterTruck") && Menu->Pick.Car == "MonsterTruck"; } },
 		{ TEXT("car_garage"), 1.f, [this] { Menu->Open(EMenu::Garage); }, [this] { return Me().Level("MonsterTruck", "Engine") == 0; } },
 		{ TEXT("car_garage_2"), 1.f, [this] { Menu->Pick.Car = "Motorcycle"; }, Is(EMenu::Garage) },
 		{ TEXT("car_back"), .5f, [this] { UProfile::Pretend.Reset(); Me().ReturnCars(); Me().SetPoints(0); Menu->Pick.Car = "Buggy"; Menu->Open(EMenu::Ride); }, [this] { return !Me().Owns("Car", "MonsterTruck"); }, false },
@@ -926,7 +926,7 @@ void AMenuTest::Fill()
 		{ TEXT("towers_three"), .6f, [this] { Point("Tower2"); Press(EKeys::Enter); }, [this] { return Menu->Pick.Towers.Num() == 3; } },
 		{ TEXT("garage_poor"), 1.f, [this] { Press(EKeys::Enter); Press(EKeys::E); }, [this] { return Menu->Current() == EMenu::Garage && Menu->Pick.Towers.Num() == 4; } },
 		{ TEXT("garage"), 1.2f, [this] { Me().SetPoints(640); }, [this] { return Me().CanAfford("Buggy") == 4; } },
-		{ TEXT("garage_bought"), .3f, [this] { Point("Engine"); Press(EKeys::Enter); }, [this] { return Me().Level("Buggy", "Engine") == 1 && Me().Points() == 580; } },
+		{ TEXT("garage_bought"), .3f, [this] { Point("Engine"); Press(EKeys::Enter); }, [this] { return Me().Level("Buggy", "Engine") == 1 && Me().Points() == 640 - FGameData::Get().Table("garage_upgrades").Get("Buggy_Engine_1").Int("Cost"); } },
 		{ TEXT("garage_full"), 1.6f, [this] { Me().SetPoints(100000); for (int32 i = 0; i < 12; ++i) Menu->BuyPart("Tires", FVector2f(1500, 700)); Me().SetPoints(2550); }, [this] { return Me().Level("Buggy", "Tires") == 10; } },
 		{ TEXT("settings_comfort"), .8f, [this] { Menu->Open(EMenu::Title); Menu->OpenSettings(); }, Is(EMenu::Settings) },
 		{ TEXT("settings_slider"), .6f, Keys({ Left, Left, Left }), [] { return FGameSettings::Get().Num("shake") == 70; } },
