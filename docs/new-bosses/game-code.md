@@ -24,7 +24,7 @@ The patch fits before or after the map tricks (pull request 175), the older boss
 | `FreshBosses.h`, `FreshBosses.cpp` | What all five share: entrance, damage steps, warnings on the ground, hits, packed towers, drawing |
 | `FreshFights.cpp` | The five fights, one after the other |
 | `FreshBossPages.cpp` | Five pages of the F1 menu. Every row of `data/boss_moves.csv` becomes a line by itself |
-| `FreshBossCues.inl` | Their sounds. Until they have their own, sounds of others stand in at another pitch |
+| `FreshBossCues.inl` | Which sound belongs to which event. The loops, steps and swings are in `FFreshBosses::Sound()` |
 | `BossForces.h` | What a boss does to the car: grip, speed, a push |
 
 **What the patch does:** the crowd owns one `FFreshBosses` and asks it in twelve places. For these five it skips `MoveBoss`, so the older bosses don't change at all. The car gets one more set of forces, which does nothing while no boss uses it.
