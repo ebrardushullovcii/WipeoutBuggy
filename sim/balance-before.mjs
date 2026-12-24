@@ -2,7 +2,7 @@
 // Use: node sim/balance-before.mjs [commit from before the balancing]    Run it after you change a number. The reasons that are already there stay.
 // A row that is new since then gets "Off" as its old Mode, so nobody from it shows up with the old numbers. A new rule needs its line written here by hand once.
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
-const root = path.join(import.meta.dirname, '..'), file = path.join(root, 'data/balance_before.csv'), BEFORE = 'c7bb65f29479'; // next, right before the balancing
+const root = path.join(import.meta.dirname, '..'), file = path.join(root, 'data/balance_before.csv'), BEFORE = '3f25bbf54ced'; // next, right before the balancing
 const rows = t => t.trim().split(/\r?\n/).map(l => [...l.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map(m => m[1]?.replaceAll('""', '"') ?? m[2])), cell = v => /[",]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
 const rowsKept = fs.existsSync(file) ? rows(fs.readFileSync(file, 'utf8')).slice(1) : [], why = new Map(rowsKept.map(r => [r[0], r[6]])), kept = new Map(rowsKept.map(r => [r[0], r[4]])), from = process.argv[2] ?? BEFORE, out = [];
 export const TABLES = ['difficulties', 'enemies', 'maps', 'wave_scaling', 'waves', 'weapon_levels', 'towers', 'merged_towers', 'tower_stats', 'tower_upgrades', 'rules', 'loot', 'effects', 'enemy_moves', 'super_weapons', 'cars', 'garage_points', 'garage_stats', 'tower_bars', 'endless', 'garage_upgrades', 'unlocks'];
