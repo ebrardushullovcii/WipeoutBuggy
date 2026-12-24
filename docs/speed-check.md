@@ -2,7 +2,7 @@
 
 **Built by an agent in the cloud on 24 December 2026, because the owner asked for it. How it works is the agent's choice, and nothing here is decided.** The races came the same evening, from the agent that works on race speed. It ran in the cloud only. The end of this page says what was tried and what wasn't.
 
-The speed that's being won on `perf-all` is easy to lose again: one more part per tower, one more paint per model, one more thing that ticks. This check notices that before the change is merged. It has three parts.
+The speed that's been won on `next` is easy to lose again: one more part per tower, one more paint per model, one more thing that ticks. This check notices that before the change is merged. It has three parts.
 
 | Part | Where it runs | How long | What it says |
 |---|---|---|---|
@@ -154,7 +154,7 @@ python Game\Tools\speed_check.py time
 
 It plays `crowd_700`, `merged_crowd` and `redwater_wave` three times, fullscreen at 1920 x 1080 with the frame rate open, 20 seconds each, and takes the best average and the middle one of the slowest 1%. Then it compares with the numbers saved on that computer and says `SLOWER`, `faster` or `no difference` per scene. Slower means more than 5% on average or 10% in the slowest 1%, and more than one and a half times what the three turns differ among themselves. It also says how far the slowest 1% is from 144 fps.
 
-The first run saves its numbers. After that, `--save` makes the current run the one to compare with, so do that on `perf-all` before trying a change. `--exe Packaged\Windows\WipeoutBuggy.exe` measures the packaged game instead of the editor's, which is what the owner plays. The numbers are kept per computer and per way of running, and they are not in Git.
+The first run saves its numbers. After that, `--save` makes the current run the one to compare with, so do that on `next` before trying a change. `--exe Packaged\Windows\WipeoutBuggy.exe` measures the packaged game instead of the editor's, which is what the owner plays. The numbers are kept per computer and per way of running, and they are not in Git.
 
 Close other programs first, and don't run it while the owner is playing.
 

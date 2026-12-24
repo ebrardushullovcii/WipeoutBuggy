@@ -24,7 +24,7 @@ The code files are in `Game/Source/WipeoutBuggy`. Nothing has to be placed in a 
 
 ## What it changes in other files
 
-It's in the game on `after`, so nothing has to be applied. `docs/new-maps-code/hooks.patch` is only for looking up these lines.
+It's in the game on `next`, so nothing has to be applied. `docs/new-maps-code/hooks.patch` is only for looking up these lines.
 
 | File | What it does there |
 |---|---|
