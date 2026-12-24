@@ -797,7 +797,13 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	Xp += Whole; XpBank -= Whole;
 	// Whoever always drops a star can't drop more than one, so in waves with extra XP that star is worth more.
 	const float Chance = S.Info->DropChance * XpShare();
-	if (Dice.FRand() < Chance) { const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? Weapons->Floor(S.Flat(), S.Pos.Z) : S.Pos.Z); Drops.Add({ Down, S.Info->DropXp * FMath::Max(Chance, 1.f), 0.f, -1.f, Down }); }
+	if (Dice.FRand() < Chance)
+	{
+		// A boss can be beaten in the middle of a hop: Planet Gouda is up to 15 m up then, where no car reaches a star. Never higher than the boss, so nothing lands on a bridge above it.
+		const float StarFloor = S.Info->bFlies || S.Info->bBoss ? Weapons->Floor(S.Flat(), S.Pos.Z) : (float)S.Pos.Z;
+		const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? StarFloor : FMath::Min((float)S.Pos.Z, StarFloor));
+		Drops.Add({ Down, S.Info->DropXp * FMath::Max(Chance, 1.f), 0.f, -1.f, Down });
+	}
 	// Now and then somebody carried a chest. Bosses always do.
 	const int32 Boxes = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Surfers->Newer.Chests(S, Dice.FRand(), XpShare());
 	for (int32 i = 0; i < Boxes; ++i) { const FVector2f P = S.Flat() + FVector2f(i * 350.f, 0); Chests->Drop(FVector(P.X, P.Y, Weapons->Floor(P, S.Pos.Z, true)), false); }
