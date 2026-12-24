@@ -10,6 +10,7 @@
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "MergedTowers.h"
 #include "Misc/Paths.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
@@ -253,7 +254,7 @@ ATowerActor* FFreshBosses::ClosestTower(const FVector& At, float Radius, bool bA
 	float Far = Radius * 100.f;
 	for (ATowerActor* T : Round->AllTowers())
 	{
-		if (!T || T->IsKnockedOut() || !TowerHeight(*T, At.Z) || (bAwake && Quiets(*T))) continue;
+		if (!T || T->IsKnockedOut() || MergedTowers::Whole(*Round, *T) || !TowerHeight(*T, At.Z) || (bAwake && Quiets(*T))) continue;
 		if (const float D = FVector::Dist2D(T->GetActorLocation(), At); D < Far) { Far = D; Best = T; }
 	}
 	return Best;
@@ -264,8 +265,9 @@ void FFreshBosses::Quiet(ATowerActor& T, float Long, bool bCase, const FVector& 
 bool FFreshBosses::Quiets(const ATowerActor& T) const
 {
 	const double At = Crowd ? Crowd->Clock() : 0;
+	const ATowerActor* Whole = Round ? MergedTowers::Whole(*Round, T) : nullptr;
 	// A suitcase needs 0.9 seconds to get there.
-	return Hushed.ContainsByPredicate([&](const FQuiet& Q) { return Q.Who.Get() == &T && At < Q.Until && At >= Q.Since + (Q.bCase ? 0.9 : 0.0); });
+	return Hushed.ContainsByPredicate([&](const FQuiet& Q) { return (Q.Who.Get() == &T || (Whole && Q.Who.Get() == Whole)) && At < Q.Until && At >= Q.Since + (Q.bCase ? 0.9 : 0.0); });
 }
 
 bool FFreshBosses::IsDown(const FSurfer& S) const { const FMind* M = Minds.Find(S.Id); return M && M->bDown; }

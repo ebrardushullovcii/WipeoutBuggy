@@ -256,3 +256,7 @@ Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `B
 ## Test the race
 
 `.\Test-Race.ps1 -Races 6` runs races with a simulated average player and prints places, times, overtakes, falls and trouble spots. `-Player none` lets the rivals race alone, and `-Player careful` or `good` changes who plays. `-Races 1 -Video D:\race.mp4 -Film 0-60` films the first minute, with sound. `-ShotsAt 795+905` takes pictures at these metres along the road, and `-Size 1280x720` shows how it looks on a small screen. The numbers are in `data\race_*.csv` and are read again at every start.
+
+## Test the merged towers
+
+Pass `-game -unattended -nosplash -nosound -RenderOffscreen -windowed -ResX=1920 -ResY=1080 -TowerTest=merged -Merged=all -TowerTag=merged` to Unreal Editor with `Game/WipeoutBuggy.uproject` (or `-Merged=CarWash` for one, or `+`-separated names for a few). For each merged tower it enters endless mode, builds and upgrades both towers on two dry linked squares, merges them the way a player does, takes three standing pictures and two mid-attack pictures in `Game\Saved\TowerTests\<Tag>`, measures attacks, surfers hit, effects, damage, frame times and log errors, sells a half to split it, and restarts the round to check nothing is left standing. The report goes to `Game\Saved\TowerTests\<Tag>_merged.txt` and `<Tag>_merged.csv`, and all 14 finish in a few minutes without a window.
