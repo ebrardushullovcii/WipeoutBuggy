@@ -7,6 +7,7 @@
 #include "EngineUtils.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
+#include "TankActor.h"
 
 namespace
 {
@@ -64,6 +65,14 @@ namespace
 					C->NanitePixelProgrammableDistance = 700.f;
 					SwapMesh(What, C, TEXT("/Game/Art/Plants/"), TEXT("/Game/Art/One/Plants/"));
 				}
+			}
+		}
+		else if (What == FOnePaint::Tank)
+		{
+			for (TActorIterator<ATankActor> It(World); It; ++It)
+			{
+				TInlineComponentArray<UStaticMeshComponent*> All(*It);
+				for (UStaticMeshComponent* C : All) SwapMesh(What, C, TEXT("/Game/Art/Tank/"), TEXT("/Game/Art/One/Tank/"));
 			}
 		}
 		else

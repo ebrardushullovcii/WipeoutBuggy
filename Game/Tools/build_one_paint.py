@@ -92,6 +92,37 @@ def build_plants():
     EAL.save_directory(dest, only_if_is_dirty=True, recursive=True)
 
 
+def build_tank():
+    """The round's water tank as Nanite pieces, each of which costs no drawing order. Pieces with glass or water in them stay, because Nanite can't draw those."""
+    dest = f'{ONE}/Tank'; seen = {}
+    def for_nanite(look):
+        """The same paint, allowed on Nanite models. The original isn't touched."""
+        base = look.get_base_material()
+        if base.get_editor_property('blend_mode') not in (ue.BlendMode.BLEND_OPAQUE, ue.BlendMode.BLEND_MASKED): return None
+        if base.get_editor_property('used_with_nanite'): return look
+        if look.get_path_name() not in seen:
+            for of in (base, look):
+                if of.get_path_name() in seen: continue
+                to = f'{dest}/{of.get_name()}'
+                if EAL.does_asset_exist(to): EAL.delete_asset(to)
+                new = seen[of.get_path_name()] = EAL.duplicate_asset(of.get_path_name(), to)
+                if of is base: new.set_editor_property('used_with_nanite', True); MEL.recompile_material(new)
+                else: MEL.set_material_instance_parent(new, seen[base.get_path_name()]); MEL.update_material_instance(new)
+        return seen[look.get_path_name()]
+    made = stay = 0
+    for path in EAL.list_assets('/Game/Art/Tank'):
+        old = EAL.load_asset(path)
+        if not isinstance(old, ue.StaticMesh): continue
+        looks = [for_nanite(s.material_interface) if s.material_interface else None for s in old.static_materials]
+        n = old.get_name(); to = f'{dest}/{n}'
+        if EAL.does_asset_exist(to): EAL.delete_asset(to)
+        if None in looks or not looks: stay += 1; say('tank stays', n, len(looks)); continue
+        mesh = EAL.duplicate_asset(path, to)
+        for i, l in enumerate(looks): mesh.set_material(i, l)
+        nanite(mesh, True, True); made += 1; say('tank', n, mesh.get_num_triangles(0), 'triangles', len(looks), 'orders less')
+    EAL.save_directory(dest, only_if_is_dirty=True, recursive=True); say('tank pieces', made, 'stay as they are', stay)
+
+
 def build_ground():
     """M_Painted with 2 looks at the noise picture instead of 6, and only 1 far away. Every MI_ of the map gets a twin with the same numbers and the same surface for the wheels."""
     dest = f'{ONE}/Paint'; m = fresh('M_Painted', dest, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
@@ -117,5 +148,5 @@ def build_ground():
 
 
 for _name in filter(None, os.environ.get('WB_ONE', '').split(',')):
-    try: dict(plants=build_plants, ground=build_ground).get(_name, lambda: build(_name))(); say('OK one paint', _name)
+    try: dict(plants=build_plants, ground=build_ground, tank=build_tank).get(_name, lambda: build(_name))(); say('OK one paint', _name)
     except Exception: ue.log_error('WB: FAILED one paint ' + _name + '\n' + traceback.format_exc())

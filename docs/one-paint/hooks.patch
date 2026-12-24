@@ -30,19 +30,6 @@ index 9b33c16..5a4801f 100644
  }
  
  void ABuggyPawn::ShowRacks(const TArray<FString>& Names) { if (NewLooks) NewLooks->ShowRacks(Names); }
-diff --git a/Game/Source/WipeoutBuggy/OnePaint.cpp b/Game/Source/WipeoutBuggy/OnePaint.cpp
-index 288bf8d..303e062 100644
---- a/Game/Source/WipeoutBuggy/OnePaint.cpp
-+++ b/Game/Source/WipeoutBuggy/OnePaint.cpp
-@@ -28,7 +28,7 @@ namespace
- 		const FString There = To + Path.RightChop(FCString::Strlen(From));
- 		if (Missing.Contains(There)) return nullptr;
- 		T* Found = LoadObject<T>(nullptr, *There, nullptr, LOAD_NoWarn | LOAD_Quiet);
--		if (!Found) { Missing.Add(There); UE_LOG(LogTemp, Display, TEXT("One paint: there is no %s"), *There); }
-+		if (!Found) Missing.Add(There);
- 		return Found;
- 	}
- 
 diff --git a/Game/Source/WipeoutBuggy/SignKit.cpp b/Game/Source/WipeoutBuggy/SignKit.cpp
 index f3ab2fa..e297f76 100644
 --- a/Game/Source/WipeoutBuggy/SignKit.cpp
@@ -61,7 +48,7 @@ index f3ab2fa..e297f76 100644
  			H = HashCombineFast(H, ::GetTypeHash(K.OutlinePx));
  			H = HashCombineFast(H, ::GetTypeHash(K.Spacing));
 diff --git a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
-index bde9cb1..dac06d3 100644
+index bde9cb1..3d53db8 100644
 --- a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
 +++ b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
 @@ -26,6 +26,7 @@
@@ -72,7 +59,7 @@ index bde9cb1..dac06d3 100644
  #include "Materials/Material.h"
  #include "Misc/App.h"
  #include "Misc/CommandLine.h"
-@@ -811,6 +812,15 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
+@@ -811,6 +812,16 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
  	AddVar("Hzb", TEXT("Offscreen"), TEXT("Offscreen: HZB occlusion"), TEXT("r.HZBOcclusion"),
  		{ { TEXT("Off (0)"), 0.f }, { TEXT("Approximate (1)"), 1.f }, { TEXT("Conservative (2)"), 2.f } }, true, false);
  
@@ -83,6 +70,7 @@ index bde9cb1..dac06d3 100644
 +	};
 +	AddPaint("OneCar", TEXT("Buggy: one paint instead of 29"), FOnePaint::Car);
 +	AddPaint("OnePlants", TEXT("Coast plants: Nanite, no drawing orders"), FOnePaint::Plants);
++	AddPaint("OneTank", TEXT("Water tank: Nanite, no drawing orders"), FOnePaint::Tank);
 +	AddPaint("OneGround", TEXT("Coast ground, rocks, houses: lighter paint"), FOnePaint::Ground);
 +
  	// ================================================================ 10. BIG GROUPS TOGETHER
