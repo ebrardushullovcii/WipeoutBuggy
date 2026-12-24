@@ -83,7 +83,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 ### Corn
 
 - **Corn lies flat where you drive** and stands up again after two waves.
-- **Surfers follow your lanes** if a lane is worth it. For every place on the map it knows the cheapest way to the tank, where a metre in standing corn counts as 3.5. So there are no dead ends and nobody gets trapped. It's worked out next to the game, at most once a second. Only 35% of them follow lanes (F1: "How many follow them"). When all did, 79% came to the tank from just two of eight sides after the Harvest, with 75% leaving the roads. With 35% it's 52%.
+- **Surfers follow your lanes** if a lane is worth it. For every place on the map it knows the cheapest way to the tank, where a metre in standing corn counts as 3.5. So there are no dead ends and nobody gets trapped. It's worked out next to the game, at most once a second. Only 35% of them follow lanes (F1: "How many follow them"). When all did, 77% came to the tank from just two of eight sides after the Harvest, with 75% leaving the roads. With 35% it's 52%.
 - **The Harvest,** wave 17: a combine drives across the map and back. What it mows stays flat, and whoever gets in comes out as a hay bale. Its back is a ramp. It leaves two golden chests.
 - **Looks:** 21,000 patches in blocks of 24 m, with three levels of detail. Until the plants from PR 150 are imported, they're plain boxes.
 
