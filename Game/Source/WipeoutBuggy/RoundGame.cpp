@@ -595,7 +595,8 @@ void ARoundGame::CheckEnd()
 	Phase = ERoundPhase::Ready;
 	Nonstop.Wait(false);
 	Noise2D("WaveClear");
-	if (bWaveBreakGC && !ASpeedTest::IsRunning() && GEngine) GEngine->ForceGarbageCollection(false);
+	static double Cleaned = 0.;
+	if (const double Seconds = FPlatformTime::Seconds(); bWaveBreakGC && Seconds - Cleaned >= WaveBreakGCEvery && !ASpeedTest::IsRunning() && GEngine) { Cleaned = Seconds; GEngine->ForceGarbageCollection(false); }
 }
 
 FWaveStory ARoundGame::Tell(const TMap<FString, float>& Tank, const TMap<FName, float>& Done) const

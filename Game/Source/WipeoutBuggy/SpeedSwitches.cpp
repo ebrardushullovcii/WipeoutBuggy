@@ -29,6 +29,7 @@
 #include "InstancePool.h"
 #include "Leaves.h"
 #include "LightShapes.h"
+#include "LooseThings.h"
 #include "MapActors.h"
 #include "MapTrick.h"
 #include "Materials/Material.h"
@@ -1125,6 +1126,18 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetComponentTickEnabled(true);
 		});
 
+	AddOpt("QuickHops", TEXT("OPT: A hit that hops on only looks for as many as it needs"),
+		{ { TEXT("As many as it needs"), 1.f }, { TEXT("Everybody close, as before"), 0.f } },
+		[](float V) { AArsenal::bQuickHops = V > 0.5f; });
+
+	AddOpt("HopBalls", TEXT("OPT: Balls that fly from one hit surfer to the next, at most at once"),
+		{ { TEXT("250"), 250.f }, { TEXT("As many as there are hits, as before"), 1000000.f }, { TEXT("100"), 100.f } },
+		[](float V) { AArsenal::MostHopBalls = FMath::RoundToInt(V); });
+
+	AddOpt("StormTurns", TEXT("OPT: Tornadoes hit one after the other"),
+		{ { TEXT("Take turns"), 1.f }, { TEXT("All in the same picture, as before"), 0.f } },
+		[](float V) { AArsenal::bStormTurns = V > 0.5f; });
+
 	AddOpt("CullScenery", TEXT("OPT: Cull tiny far scenery & ground-cover shadows"),
 		{ { TEXT("Cull & drop small plant shadows"), 1.f }, { TEXT("Map defaults, as before"), 0.f } },
 		[SetSceneryCullNow](float V) { SetSceneryCullNow(V > 0.5f); });
@@ -1144,6 +1157,14 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("NatureWorldFast", TEXT("OPT: Cached world actor lookups & batched bird/leaf updates"),
 		{ { TEXT("Cached & batched"), 1.f }, { TEXT("Per-frame scans, as before"), 0.f } },
 		[](float V) { FViewCull::bWorldFast = V > 0.5f; });
+
+	AddOpt("LooseRest", TEXT("OPT: Loose things lie still until something hits them"),
+		{ { TEXT("Lie still"), 1.f }, { TEXT("Jump up at the start, as before"), 0.f } },
+		[](float V) { ULooseThings::bRest = V > 0.5f; });
+
+	AddOpt("PhysicsNoWait", TEXT("OPT: Pictures don't wait for the physics"),
+		{ { TEXT("Don't wait"), 1.f }, { TEXT("Wait, as before"), 0.f } },
+		[](float V) { ULooseThings::bNoWait = V > 0.5f; ULooseThings::Refresh(); });
 
 	AddOpt("BuggyClean", TEXT("OPT: Buggy overlaps off & Driver skeletal URO (30 Hz)"),
 		{ { TEXT("Clean (no overlaps + 30 Hz Driver)"), 1.f }, { TEXT("As before"), 0.f } },

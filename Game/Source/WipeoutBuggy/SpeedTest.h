@@ -113,6 +113,10 @@ private:
 	void BuildFinishedTowers(int32 Count, const FVector2f& NearPoint, bool bAllSites, int32 WantMerged = 0);
 	void BuildMerged14AndTowers(int32 NormalCount, const FVector2f& NearPoint);
 	void TopUpCrowd(const FSceneInfo& Scene);
+	/** Keeps as many surfers within 15 m of the car as the scene's name says. */
+	void PackAroundCar(const FSceneInfo& Scene);
+	double PackedSum = 0.0;
+	int32 PackedCount = 0;
 	void DriveLoop(const FSceneInfo& Scene, float Dt);
 	void RecordScene(const FSceneInfo& Scene);
 	void DumpSceneDraws(const FSceneInfo& InScene);

@@ -437,6 +437,12 @@ public:
 		for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
 			if (!Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
 	}
+	/** The first few that Gather() would find, without looking at the rest. In a thick crowd that's three instead of a hundred. */
+	void GatherFirst(const FVector2f& At, float Radius, int32 Most, int32 Except, TArray<FSurfer*, TInlineAllocator<8>>& Out)
+	{
+		Out.Reset();
+		if (Most > 0) AnyNear(At, Radius, [&](const FSurfer& S) { if (S.Id != Except) Out.Add(const_cast<FSurfer*>(&S)); return Out.Num() >= Most; });
+	}
 	/** Same as Near(), but stops as soon as Match(S) returns true. */
 	template <class F> bool AnyNear(const FVector2f& At, float Radius, F&& Match) const
 	{

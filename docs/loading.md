@@ -13,6 +13,10 @@ A suggestion by an agent, 24 December. What a round loads, what it no longer loa
 
 The surfers come before the first picture, all at once, without the looks that belong to other maps. What stands around on the map from the start, such as the finds and the gulls, comes with them, and so do the fonts and the few pictures that every sign is made of. The sounds come in the background, with music, loops and important ones first.
 
+**A few at a time.** Unreal can't take back a file it has been asked for, and a level that opens finishes all of them first. So the long lists stay with `RoundArt.cpp`, which has 64 files on their way at a time, and a round that ends leaves the rest unasked. What is needed within seconds still goes at once. With a warm disk in the cloud the coast's last sounds are there after 2.6 seconds instead of 1.9. `-SpeedOff=LoadFewAtOnce` asks for everything at once, as before, and the switch is on the F1 page **What costs speed**.
+
+**A race has no round, so it brings its own.** [race-speed.md](race-speed.md) says what a race loads before its start and what it leaves out.
+
 **Nothing can be missing.** A model that isn't here when it's needed is loaded on the spot, as before. A sound or a picture on a screen comes in the background instead, so the game doesn't stop for it. A sound then starts a moment later, or not at all if its moment is over after 0.4 seconds. The four layers of the battle music start together, once all four are here. When the next round has everything of its own, the last round's is let go.
 
 In F1, **Loading & memory** shows how long the level took, what's still on its way, how many files the game stopped and waited for, and what lies in memory. It also switches between the three ways to load: only this round's, everything there is, or each thing when it first shows. `-LoadHow=2`, `1` and `0` do the same on the command line.

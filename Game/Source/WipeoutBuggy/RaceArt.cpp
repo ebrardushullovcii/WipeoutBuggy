@@ -4,9 +4,17 @@
 // in the middle of the driving. This file asks for those things in the background as soon as the race's level is open, and waits for
 // whatever is still missing at the start signal, where a wait isn't felt.
 //
-// It adds one switch to FSpeedSwitches, so it's on the F1 pages "Race speed" and "What costs speed":
+// It also keeps out what a race never shows. Every level with water sets up the finale's set of props for the board under the car,
+// and without a round that set asked for all 60 of its models: the surfer king, his riders, the dam's flood. See Brings below.
+//
+// And at the start signal it waits for everything that is still arriving, its own things or not. A file that arrives in the
+// background still takes its last step on the game's own thread, and a big picture's last step is a long one.
+//
+// It adds two switches to FSpeedSwitches, so they're on the F1 pages "Race speed" and "What costs speed":
 //   RaceLoadFirst   Before the start (the default) / When first used (as before)
+//   RaceOwnArt      Left out (the default) / Loaded (as before). Counts from the next time a race's level opens.
 //   -SpeedTest=race_saltrush -SpeedCount -SpeedOff=RaceLoadFirst   counts the files the race waits for the old way
+//   -LoadTest=SaltRush -SpeedOff=RaceOwnArt                        measures a race's level with the finale's art, as before
 //
 // To add something: put its folder under /Game/Art into Folders below. Nothing else has to change, because Unreal finds a file
 // that is already in memory without loading it again.
@@ -17,10 +25,13 @@
 #include "Engine/StreamableManager.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "RaceDirector.h"
+#include "RaceGameMode.h"
 #include "RoundPreload.h"
 #include "SpeedCount.h"
 #include "SpeedSwitches.h"
@@ -51,6 +62,11 @@ namespace RaceArt
 
 	/** The switch: load when first used, as before. */
 	static bool bLate = false;
+	/** The other switch: every set of props brings all of its pieces to a race, as before. */
+	static bool bAllArt = false;
+	/** What the wait at the last start signal was for, for the screen. */
+	static int32 LastWaitFiles = 0;
+	static double LastWaitMs = 0.0;
 	static TSharedPtr<FStreamableHandle> Coming;
 	static TWeakObjectPtr<UWorld> Seen;
 	static TWeakObjectPtr<ARaceDirector> Race;
@@ -91,9 +107,36 @@ namespace RaceArt
 		{
 			// The start signal. What isn't there yet has to come now: a longer "GO" isn't felt, a stop in the first bend is.
 			if (Coming && Coming->IsLoadingInProgress() && !bLate) Coming->WaitUntilComplete();
+			LastWaitFiles = 0; LastWaitMs = 0.0;
+			if (!bLate && IsAsyncLoading())
+			{
+				// And whatever else is on its way: the level's own things, sounds, a set of props. They would arrive in the first bends.
+				const double From = FPlatformTime::Seconds();
+				LastWaitFiles = GetNumAsyncPackages();
+				FlushAsyncLoading();
+				LastWaitMs = (FPlatformTime::Seconds() - From) * 1000.0;
+				UE_LOG(LogTemp, Display, TEXT("RaceArt: waited %.0f ms at the start signal for %d files that were still arriving"), LastWaitMs, LastWaitFiles);
+			}
 			LoadsAtStart = FSpeedCount::BlockingLoads;
 		}
 		bDriving = bNow;
+	}
+
+	bool Brings(const UWorld* World, const TCHAR* File, FName Piece)
+	{
+		if (bAllArt || !World || !World->GetAuthGameMode<ARaceGameMode>() || FCString::Stricmp(File, TEXT("finale.json")) != 0) return true;
+		// What only the tower game's finale shows: the surfer king and his board, the riders, the foam of the big wave, what the flood lifts, the dam and the plughole.
+		// Anything new in the set comes along until somebody adds it here, because a piece that is missing makes the game stop and wait when it's first shown.
+		const FString Name = Piece.ToString();
+		for (const TCHAR* Start : { TEXT("King"), TEXT("Rider"), TEXT("Foam"), TEXT("SoapSurfer"), TEXT("RideRing"), TEXT("Lift"), TEXT("Dam"), TEXT("Plughole") }) if (Name.StartsWith(Start)) return false;
+		return true;
+	}
+
+	FString WaitedAtStart(UWorld* World)
+	{
+		if (!World || Seen != World || !Race.IsValid()) return TEXT("Not in a race");
+		if (!bDriving) return TEXT("Counts at the start signal");
+		return LastWaitFiles ? FString::Printf(TEXT("%.0f ms for %d files"), LastWaitMs, LastWaitFiles) : FString(TEXT("Everything was there"));
 	}
 
 	FString Waited(UWorld* World)
@@ -122,6 +165,21 @@ namespace RaceArt
 		Sw.bOptimization = true;
 		Sw.Apply = [](float Val) { bLate = Val > 0.5f; };
 		FWorldDelegates::OnWorldTickStart.AddStatic(&Tick);
+
+		FSpeedSwitch& Own = FSpeedSwitches::All().AddDefaulted_GetRef();
+		Own.Key = "RaceOwnArt";
+		Own.Category = TEXT("RaceSpeed");
+		Own.Title = TEXT("Race: leave out the tower finale's models and pictures (from the next race)");
+		Own.Choices = { { TEXT("Left out"), 0.f }, { TEXT("Loaded"), 1.f } };
+		Own.bOptimization = true;
+		Own.Apply = [](float Val) { bAllArt = Val > 0.5f; };
+		// The command line's switches are applied once a level has begun to play, and by then its sets of props are set up. So the first level reads this one here.
+		if (FString Off; FParse::Value(FCommandLine::Get(), TEXT("SpeedOff="), Off))
+		{
+			TArray<FString> Keys;
+			Off.ParseIntoArray(Keys, TEXT("+"));
+			for (const FString& Key : Keys) bAllArt |= Key.Equals(TEXT("RaceOwnArt"), ESearchCase::IgnoreCase) || Key.Equals(TEXT("all"), ESearchCase::IgnoreCase);
+		}
 	}
 
 	// After the engine is up and before the first map starts, so that -SpeedOff= and -SpeedCompare= find it.

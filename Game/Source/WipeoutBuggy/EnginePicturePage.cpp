@@ -253,6 +253,10 @@ namespace EnginePicture
 			[] { return ARoundGame::bWaveBreakGC; },
 			[](bool bOn) { ARoundGame::bWaveBreakGC = bOn; }).EveryCar();
 
+		P.Number(TEXT("But only if the last time is this long ago"), TEXT("s"), "EngWaveGcEvery", 30, 0, 300, 0,
+			[] { return double(ARoundGame::WaveBreakGCEvery); },
+			[](double Val) { ARoundGame::WaveBreakGCEvery = float(Val); }).EveryCar();
+
 		P.Action(TEXT("Run memory cleanup now"),
 			[PanelPtr]
 			{

@@ -16,12 +16,14 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
+#include "LongPictures.h"
 #include "MapActors.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Paths.h"
 #include "RaceArt.h"
 #include "RaceDirector.h"
+#include "RaceMemory.h"
 #include "RaceGameMode.h"
 #include "RaceRival.h"
 #include "SpeedSwitches.h"
@@ -278,6 +280,11 @@ namespace RaceSpeed
 		Line(P, TEXT("Far spectators in their lighter versions"), "RaceLightPeople");
 		Line(P, TEXT("Load the seagull and the items before the start"), "RaceLoadFirst");
 		P.Action(TEXT("Files this race stopped and waited for (Enter writes their names to the log)"), [Me] { RaceArt::TellWaited(Me->World()); }, [Me] { return RaceArt::Waited(Me->World()); });
+		P.Action(TEXT("The start signal waited for what was still arriving"), [] {}, [Me] { return RaceArt::WaitedAtStart(Me->World()); });
+		Line(P, TEXT("Leave out the tower finale's models and pictures (from the next race)"), "RaceOwnArt");
+		Line(P, TEXT("Clear memory at the start and after the finish, not while driving"), "RaceClearMemory");
+		P.Action(TEXT("Memory was last cleared"), [] {}, [Me] { return RaceMemory::Told(Me->World()); });
+		P.Action(TEXT("Long pictures on this level, each in the log with its reason (Enter turns the watch on or off)"), [] { LongPictures::Turn(); }, [] { return LongPictures::Told(); });
 		Line(P, TEXT("Price: hide spectators"), "RaceNoPeople");
 		Line(P, TEXT("Price: hide cones and tires"), "RaceNoLoose");
 		Line(P, TEXT("Price: hide rivals' wheels and propellers"), "RaceNoWheels");

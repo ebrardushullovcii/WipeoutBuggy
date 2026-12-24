@@ -732,12 +732,14 @@ void AArsenal::Wound(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow
 		// The hit hops on to whoever stands close.
 		int32 Left = P.ExtraHits;
 		FBlow Hop; Hop.bAlone = true;
-		for (FSurfer* O : Crowd->Gather(FVector2f(At.X, At.Y), 700.f))
+		TArray<FSurfer*, TInlineAllocator<8>> Close;
+		if (bQuickHops) Crowd->GatherFirst(FVector2f(At.X, At.Y), 700.f, Left, Id, Close); else Close.Append(Crowd->Gather(FVector2f(At.X, At.Y), 700.f));
+		for (FSurfer* O : Close)
 		{
 			if (Left <= 0) break;
 			if (O->Id == Id || O->bDead) continue;
 			--Left;
-			if (Dice.FRand() < 0.5f) { FFxShot F; F.From = At + FVector(0, 0, 110); F.To = O->Pos + FVector(0, 0, 90); F.Flight = 0.16f; F.Arch = 170.f; F.Size = 26.f; F.Look = EFxLook::Heat; F.Trail = 3; Round->Fx()->Throw(F); }
+			if (Dice.FRand() < 0.5f && Round->Fx()->ActiveShots() < MostHopBalls) { FFxShot F; F.From = At + FVector(0, 0, 110); F.To = O->Pos + FVector(0, 0, 90); F.Flight = 0.16f; F.Arch = 170.f; F.Size = 26.f; F.Look = EFxLook::Heat; F.Trail = 3; Round->Fx()->Throw(F); }
 			Wound(*O, Damage * P.ExtraHitShare, W, Hop);
 		}
 	}
