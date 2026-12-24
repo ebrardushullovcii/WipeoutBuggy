@@ -2,7 +2,7 @@
 
 **A suggestion from an agent in the cloud, 24 December 2026. Nothing here is decided, and nothing here is measured on the PC yet.** The cloud has no graphics card, so every saving below is a guess until the PC has run its line. All settings were checked against the source of Unreal 5.9: they exist and can be changed while the game runs.
 
-**Where the code stands (24 December, 16:45 UTC):** all ten switches and two `-SpeedTry` tests ran through `crowd_700` in the cloud without a crash or an unknown setting. That run had a pretend graphics card that draws nothing, so it says nothing about savings or looks. Pictures with light and shadows didn't finish in the cloud, two tries. Next: the PC measures them and takes the pictures with `-SpeedShots`.
+**Where the code stands (24 December, 16:50 UTC):** all ten switches and two `-SpeedTry` tests ran through `crowd_700` in the cloud without a crash or an unknown setting. `ShadowStandIns` was checked again after a fix: exactly as many simple shadow meshes as close surfers. Those runs had a pretend graphics card that draws nothing, so they say nothing about savings or looks. Pictures with light and shadows didn't finish in the cloud, two tries. Next: the PC measures them and takes the pictures with `-SpeedShots`.
 
 **The most that shadows can bring (measured on the PC at 100%, [speed-map.md](speed-map.md)).** This is the finished game without the speed work in `perf-all`:
 
@@ -65,8 +65,10 @@ L1 is the switch `Csm4` and S1 and S2 are `Smoother`, which were there before.
 | L4 | `r.Shadow.Virtual.ProjectionResolutionScale 0.5` | same | ShadowProjection | Keeps today's shadows, but looks them up at half size and fills in along the edges |
 | L5 | `r.Shadow.Virtual.NonNanite.IncludeInCoarsePages 0, r.Shadow.Virtual.ResolutionLodBiasDirectional 0, r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving 0` | same | ShadowDepths | What Fortnite did: no surfers and towers in the coarse far shadows, and a normal shadow size. Ours is set to -1.5, which asks for about 8 times as many shadow pixels as 0 |
 | L6 | `r.TSR.AsyncCompute 3` | all | the whole graphics card time, not the TSR step | The smoothing runs beside other work instead of after it |
-| L8 | Only as a switch, `ShadowStandIns` | `crowd_700`, `merged_crowd` | ShadowDepths, shadow draw calls, drawing thread | One simple mesh per kind of surfer casts the shadows. Today it's up to 18 for normal surfers: six looks with three levels each |
+| L8 | Only as a switch, `ShadowStandIns` | `crowd_700`, `merged_crowd` | ShadowDepths, shadow draw calls, drawing thread | One simple mesh per kind of surfer casts the shadows. Today it's up to 18 for normal surfers: six looks with three levels each. Expect little: only 9 to 38 surfers were close enough to cast a shadow in `crowd_700`, see below |
 | L7 | `r.Nanite 0` | `towers_35`, `crowd_700` | BasePass, PrePass, Nanite steps, draw calls | Do we gain from Nanite at all? Its plain replacements still have all their triangles, so if it's even close, plain models with proper far versions will win |
+
+**Surfers hardly cost shadows any more.** Counted in the cloud over 13 moments of `crowd_700`: 9 to 38 drawn surfers were close enough for a shadow, and 199 to 387 further ones cast none, because the lightest model has no shadow. So painted spots under the whole crowd would mostly add something. What's left of the shadow time comes mainly from towers, weapons, the map and what the crowd wears or carries.
 
 ## Tests that change the look a little
 
