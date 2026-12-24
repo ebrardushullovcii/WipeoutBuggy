@@ -74,3 +74,4 @@ Ski_HeadHolds,Ski,HeadHolds,40,None,5,0,200,0,How many surfers stick to it
 Ski_HeadLaps,Ski,HeadLaps,1.5,None,0.25,0.25,5,2,Laps until it bursts
 Ski_HeadRams,Ski,HeadRams,8,None,1,1,30,0,Or bumps until it bursts
 Ski_HeadHurts,Ski,HeadHurts,40,%,5,0,100,0,Health that costs whoever stuck to it
+Ski_LiftSpeed,Ski,LiftSpeed,3,m/s,0.5,0,15,1,How fast the chairlifts run

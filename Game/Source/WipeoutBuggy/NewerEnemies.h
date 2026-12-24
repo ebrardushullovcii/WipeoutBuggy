@@ -49,8 +49,13 @@ public:
 	static FNewerEnemies* Get() { return Current; }
 	// ---- from the F1 menu
 	static inline bool bRubber = true;
+	/** Below 0 the number from rules.csv counts. */
+	static inline float ArmorShare = -1.f;
+	/** This much of a hit gets through pots and pans when the tower or the weapon has no upgrades. */
+	static float ArmorLeast();
 
 private:
+	float ThroughArmor(const FDamageFrom& From) const;
 	/** Columns of enemies.csv that only matter here. */
 	struct FExtra
 	{

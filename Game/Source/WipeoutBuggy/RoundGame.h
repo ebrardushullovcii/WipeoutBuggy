@@ -6,6 +6,7 @@
 #include "Crowd.h"
 #include "GameData.h"
 #include "GameFramework/Actor.h"
+#include "Nonstop.h"
 #include "RoadMap.h"
 #include "RoundGame.generated.h"
 
@@ -139,6 +140,8 @@ public:
 	/** For the F1 menu: somebody else takes the wheel, right now. */
 	void SwapDriver(FName Name);
 	static inline bool bDriverBonus = true;
+	/** From the F1 menu: how many surfers come, and how much more they take. 1 is what the data says. */
+	static inline float MoreSurfers = 1.f, TougherSurfers = 1.f, TougherBosses = 1.f, TowerPower = 1.f;
 	/** 0 in a round, 1 paused, 2 in a menu that covers everything. For the music. */
 	uint8 Mood = 0;
 	FName DifficultyName() const { return Difficulty; }
@@ -146,12 +149,16 @@ public:
 	void CheckEnd();
 	bool CanStartWave() const { return Phase == ERoundPhase::Ready && !bBuilding && WaveNow < Waves.Num(); }
 	void StartWave();
+	/** Counts down to the next wave when they start by themselves. */
+	FNonstop Nonstop;
 	void SetBuilding(bool bOn);
 	/** The pause menu. */
 	void SetPaused(bool bOn);
 	bool IsPaused() const { return bMenu; }
 	/** After a pause in the middle of a fight the world waits a moment: what is left of 3, 2, 1. Zero when it runs. */
 	float CountDown() const { return Waiting; }
+	/** Something of its own that stood over the world has closed: it goes on, in a fight after 3, 2, 1. */
+	void GoOn() { Hold(true); }
 	/** From the F1 menu. */
 	static inline bool bCountDown = true;
 	static inline float WaveSizeShown = 0.75f;
@@ -171,6 +178,8 @@ public:
 	int32 RepairPrice(const ATowerActor& T) const;
 	void SetDifficulty(FName Name) { Difficulty = Name; }
 	// ---- for the F1 menu and tests
+	/** The numbers in data have changed under a running round. Whoever is on the island keeps their health, and waves, towers and weapons go on with the new numbers. */
+	void NumbersChanged();
 	/** Clears the island and gets this wave ready. */
 	void SkipTo(int32 WaveNumber);
 	/** Puts a crowd on the closest road, just ahead of the car. */
@@ -178,6 +187,8 @@ public:
 	/** Health and ramming follow when the car is switched in the middle of a round. */
 	void TakeCar();
 	void Splash(const FVector& At, float Size);
+	/** XP that came in from so many stars. Less than a whole XP waits in the bank. */
+	void TakeStars(float Worth, int32 Count);
 	void DropXp(const FVector& At, float Worth) { Drops.Add({ At, Worth, 0.f, -1.f, At }); }
 	/** This many surfers land at one of the open places, like in a wave. */
 	void LandSurfers(int32 Count);
@@ -204,6 +215,8 @@ public:
 	void SurferBeaten(FSurfer& S, const FDamageFrom& From);
 	void HurtTank(float Damage, const FVector& From, const FString& By = TEXT("Other"));
 	void HurtTower(int32 Index, float Damage);
+	/** One hit from an enemy. However hard it is, it never takes more than TowerHitMost of the tower's full health, so there's time to come and help. */
+	void SwingAtTower(int32 Index, float Damage);
 	void SwingAtCar(FSurfer& S);
 	/** Who is only for those who hit the car themselves, so the cactus hug can prick them. */
 	void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr);
@@ -306,6 +319,7 @@ public:
 private:
 	friend class AEndless; // sells and moves towers
 	friend class FRoundSave;
+	friend class FDustin; // sucks in all stars at once
 	/** The list of waves this round uses, however the switch in F1 stands now. */
 	FName PlayedMode = Mode;
 	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; };

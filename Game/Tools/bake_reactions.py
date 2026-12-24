@@ -28,6 +28,17 @@ MORE['Surfer'] += ['surfer-baled']
 # Lunch break, and headfirst into a lake that isn't there
 MORE['Surfer'] += ['surfer-lunch', 'surfer-dive']
 ONCE |= {'Lunch_Sit', 'Lunch_GetUp', 'Mirage_Dive', 'Mirage_Out'}
+# Big Phony: surfers tugging at Nana's Handbag (loops, without board)
+MORE['Surfer'].append('surfer-tug')
+# The other twelve merged towers. Eight of these moves are what the big enemies and bosses do there too, further down, so they share their names and the game treats everybody alike.
+MORE['Surfer'] += ['surfer-guilty', 'surfer-shaken', 'surfer-scrubbed', 'surfer-lick', 'surfer-slush', 'surfer-hugged', 'surfer-charged', 'surfer-light', 'surfer-dunk', 'surfer-flume', 'surfer-wacky', 'surfer-jackpot']
+RENAME.update({(f'surfer-{f}.glb', 'Surfer_' + c): c for f, all_ in dict(guilty=('Caught', 'Guilty'), shaken=('Shaken', 'Trapped'), scrubbed=('Scrubbed',), lick=('Lick', 'LickStuck', 'LickFree')).items() for c in all_})
+ONCE |= {'Surfer_SlushCaught', 'Surfer_Charged', 'Surfer_LightZap', 'Surfer_Dunked', 'Surfer_Look', 'Surfer_Jackpot'}
+KEEPS_BOARD |= {'Surfer_' + c for c in ('SlushCaught', 'SlushStuck', 'Hugged', 'Charged', 'Cling', 'LightWalk', 'LightFly', 'LightZap', 'BallThrow', 'Dunked', 'Look', 'Copycat', 'Jackpot')}
+# These turn around the middle of the body, but the game puts everybody down by the feet. So they go up by so many metres, and by the lamp he flies a bit higher still. For Shaken the game does it by itself, in ACrowd::Draw()
+LIFT = {('surfer-flume.glb', 'Surfer_FlumeRide'): .85, ('surfer-flume.glb', 'Surfer_FlumeOut'): .85, ('surfer-light.glb', 'Surfer_LightFly'): 1.35}
+# In the art the wave carries him 1.3 m back within 20 frames. In the game FDunkTankAct does that, because he has to stay there when he gets up
+BACK = {('surfer-dunk.glb', 'Surfer_Dunked'): (1.3, 20)}
 # The other enemies drive karts of their own. All five drivers stand side by side in one file, each on his own skeleton. Where they have a board, it's part of the kart.
 DRIVERS = dict(TowerBreaker='tower-breaker', CarHunter='car-hunter', KiteSurfer='kite-surfer', SmallSurfer='small-surfer', CrowdCarrier='crowd-carrier')
 for kind in DRIVERS: MORE.setdefault(kind, []).append('enemy-karts')
@@ -78,12 +89,14 @@ for kind, data in kinds.items():
         gone = set(order) - set(names)  # some clips were made without the board
         if gone - {'board'} or set(names) - set(order): raise SystemExit(f'{f}: different skeleton {sorted(set(names) ^ set(order))}')
         for a in h.j['animations']:
-            name = a['name'].split('|')[-1].strip(); name = RENAME.get((os.path.basename(f), name), name); c = b.Clip(h, a, rig); c.span({n for n, _ in ((ch['target']['node'], 0) for ch in a['channels'])})
+            name = a['name'].split('|')[-1].strip(); name = RENAME.get((os.path.basename(f), name), name); which = (os.path.basename(f), name); c = b.Clip(h, a, rig); c.span({n for n, _ in ((ch['target']['node'], 0) for ch in a['channels'])})
             m = np.stack([c.place(skin['joints'][names.index(n)]) @ inv[names.index(n)] if n in names else np.tile(np.eye(4), (c.n, 1, 1)) for n in order], 1)
             out = np.zeros((c.n, len(order), 3, 4)); out[..., :3] = b.P3 @ m[..., :3, :3] @ b.P3; out[..., 3] = m[..., :3, 3] @ b.P3
             if 'board' in order and (gone or name not in KEEPS_BOARD):
                 # Without their board: it shrinks to a point inside the body.
                 k = skin['joints'][names.index('pelvis')]; i = order.index('board'); out[:, i, :, :3] = 0; out[:, i, :, 3] = c.place(k)[:, :3, 3] @ b.P3
+            if which in LIFT: out[:, :, :, 3] += [0, LIFT[which], 0] @ b.P3
+            if which in BACK: far, frames = BACK[which]; t = np.clip(np.arange(c.n) / frames, 0, 1); out[:, :, :, 3] += (far * t * t * (3 - 2 * t))[:, None, None] * ([0, 0, 1] @ b.P3)
             clips[name] = dict(start=count, count=c.n, fps=b.FPS, loop=name not in ONCE, added=True); rows.append(out.reshape(c.n, -1, 4)); count += c.n
         suit = next((n for n in h.by if n == 'Extra_BeachBall'), None)
         if suit:
@@ -120,6 +133,8 @@ for kind, f in FRESH.items():
     if 'free-samples' in moves: AT_TOWERS[kind] = kind; moves['car-wash']['foam'][kind] = place(f['foam']); moves['snow-globe']['souvenir_globe'][kind] = place(f['globe']); moves['wrestling']['away'][kind] = f['wrestle']
     # The middle suitcase washes and buys souvenirs too, in clips of its own.
     if 'free-samples' in moves and 'mid_foam' in f: moves['car-wash']['mid_foam'] = {kind: place(f['mid_foam'])}; moves['snow-globe']['mid_globe'] = {kind: place(f['mid_globe'])}
+if 'free-samples' in moves:  # ordinary surfers, for whom these towers were made
+    AT_TOWERS['Surfer'] = 'surfer'; moves['car-wash']['foam']['surfer'] = dict(bone='head', at=(0, -.09, 1.313), turn=(0, 0, 0), scale=1); moves['free-samples']['stands_from']['surfer'] = dict(sample_cone=1.93, big_phony=5.85)
 for kind, who in AT_TOWERS.items():
     if kind not in kinds or 'bones' not in kinds[kind] or 'free-samples' not in moves: continue
     data = kinds[kind]; far = moves['free-samples']['stands_from'].get(who, {})

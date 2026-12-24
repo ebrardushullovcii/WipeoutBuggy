@@ -322,7 +322,7 @@ private:
 		Shout(Game, TEXT("NEST RAIDED!"), FString::Printf(TEXT("+%d XP"), FMath::RoundToInt(Back)));
 		Give(EState::Bursts);
 		Game.Noise("NestBursts", Nest);
-		Game.Fx()->Burst(Nest + FVector(0, 0, 150), 40, 900.f, CoastFacts::Straw, CoastFacts::Sand);
+		Game.Fx()->Burst(Nest + FVector(0, 0, 150), 40, 1.5f, CoastFacts::Straw, CoastFacts::Sand);
 	}
 
 	/** In stars of about five. They are counted in whole numbers when the car picks them up. */

@@ -64,16 +64,16 @@ sea = (246, -176, 30)                                      # where the column of
 
 # ---- Where towers fit best. Same groups, numbers and kinds as on the other maps
 groups = [
-    Group('Nose pair', 'pair', 44, -32, 45, (0, 0)),
+    Group('Chin bend pair', 'pair', -44, -98, 115, (0, 0)),
     Group('Cheek pair', 'pair', -164, 40, 10, (1, 1)),
     Group('Dimple three', 'trio', -112, -26, 90, (1, 1, 1)),
-    Group('Lip four', 'quad', 16, -76, 45, (2, 1, 1, 2)),
+    Group('Nose four', 'quad', 46, -16, 45, (2, 1, 1, 2)),
     Group('Lever pair', 'pair', 152, 42, 0, (2, 2)),
     Group('Chin pair', 'pair', -134, -198, 90, (3, 3)),
     Group('Mouth pair', 'pair', -92, -94, 120, (3, 3)),
     Group('Bridge three', 'trio', 30, 78, 30, (4, 3, 3)),
-    Group('Brow pair', 'pair', -24, 140, 90, (4, 4)),
-    Group('Hairline pair', 'pair', 86, 206, 0, (4, 4))]
+    Group('Brow pair', 'pair', -4, 142, 110, (4, 4)),
+    Group('Hairline pair', 'pair', 48, 180, 35, (4, 4))]
 pads = [[(-38, 40), (40, 40), (-46, -26)], [(-232, 42)], [(204, 84), (102, -32), (222, 14)], [(-24, -86), (-104, -160)], [(-32, 108), (10, 200)]]
 
 

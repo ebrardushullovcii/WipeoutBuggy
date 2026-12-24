@@ -1,4 +1,9 @@
 #include "TowerMoves.h"
+#include "Dom/JsonObject.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 
 void FMoveTrack::Into(FTransform& Pose, float Frame, float Weight) const
 {
@@ -19,7 +24,7 @@ const FTowerMoves* FTowerMoves::Of(FName Tower)
 		FString Text;
 		TSharedPtr<FJsonObject> Root;
 		if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/tower_moves.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root) return nullptr;
-		const auto Rows = [](const TSharedPtr<FJsonObject>& O, const TCHAR* K, auto&& Each) { const TArray<TSharedPtr<FJsonValue>>* L; if (O->TryGetArrayField(K, L)) for (const TSharedPtr<FJsonValue>& V : *L) Each(V->AsArray()); };
+		const auto Rows = [](const TSharedPtr<FJsonObject>& Obj, const TCHAR* Key, auto&& Each) { const TArray<TSharedPtr<FJsonValue>>* List; if (Obj->TryGetArrayField(Key, List)) for (const TSharedPtr<FJsonValue>& Item : *List) Each(Item->AsArray()); };
 		for (const auto& T : Root->Values)
 		{
 			const TSharedPtr<FJsonObject> O = T.Value->AsObject();
@@ -47,6 +52,36 @@ const FTowerMoves* FTowerMoves::Of(FName Tower)
 					Rows(P, TEXT("loc"), [&](const TArray<TSharedPtr<FJsonValue>>& V) { Track.Loc.Add(FVector(V[0]->AsNumber(), V[1]->AsNumber(), V[2]->AsNumber())); });
 					Rows(P, TEXT("rot"), [&](const TArray<TSharedPtr<FJsonValue>>& V) { Track.Rot.Add(FQuat(V[0]->AsNumber(), V[1]->AsNumber(), V[2]->AsNumber(), V[3]->AsNumber()).GetNormalized()); });
 					Rows(P, TEXT("size"), [&](const TArray<TSharedPtr<FJsonValue>>& V) { Track.Size.Add(FVector(V[0]->AsNumber(), V[1]->AsNumber(), V[2]->AsNumber())); });
+				}
+				const TSharedPtr<FJsonObject>* BagObj = nullptr;
+				if (K->TryGetObjectField(TEXT("bag"), BagObj) && BagObj && BagObj->IsValid())
+				{
+					FString OnPart;
+					if ((*BagObj)->TryGetStringField(TEXT("on"), OnPart)) Move.Bag.On = FName(*OnPart);
+					double NumVal = 0;
+					if ((*BagObj)->TryGetNumberField(TEXT("starts"), NumVal)) Move.Bag.Starts = (float)NumVal;
+					if ((*BagObj)->TryGetNumberField(TEXT("let_go"), NumVal)) Move.Bag.LetGo = (float)NumVal;
+					const TSharedPtr<FJsonObject>* TracksObj = nullptr;
+					if ((*BagObj)->TryGetObjectField(TEXT("tracks"), TracksObj) && TracksObj && TracksObj->IsValid())
+						for (const auto& TrackPair : (*TracksObj)->Values)
+						{
+							const TSharedPtr<FJsonObject> BagPart = TrackPair.Value->AsObject();
+							FMoveTrack& BagTrack = Move.Bag.Tracks.Add(FName(*TrackPair.Key));
+							Rows(BagPart, TEXT("loc"), [&](const TArray<TSharedPtr<FJsonValue>>& V) { BagTrack.Loc.Add(FVector(V[0]->AsNumber(), V[1]->AsNumber(), V[2]->AsNumber())); });
+							Rows(BagPart, TEXT("rot"), [&](const TArray<TSharedPtr<FJsonValue>>& V) { BagTrack.Rot.Add(FQuat(V[0]->AsNumber(), V[1]->AsNumber(), V[2]->AsNumber(), V[3]->AsNumber()).GetNormalized()); });
+							Rows(BagPart, TEXT("size"), [&](const TArray<TSharedPtr<FJsonValue>>& V) { BagTrack.Size.Add(FVector(V[0]->AsNumber(), V[1]->AsNumber(), V[2]->AsNumber())); });
+						}
+					const TSharedPtr<FJsonObject>* FlightObj = nullptr;
+					if ((*BagObj)->TryGetObjectField(TEXT("flight"), FlightObj) && FlightObj && FlightObj->IsValid())
+						for (const auto& FlightPair : (*FlightObj)->Values)
+						{
+							const TSharedPtr<FJsonObject> FlObj = FlightPair.Value->AsObject();
+							FBagFlight& Fl = Move.Bag.Flight.Add(FName(*FlightPair.Key));
+							const TArray<TSharedPtr<FJsonValue>>* RootArr = nullptr;
+							if (FlObj->TryGetArrayField(TEXT("root"), RootArr) && RootArr && RootArr->Num() >= 3)
+								Fl.Root = FVector((*RootArr)[0]->AsNumber(), (*RootArr)[1]->AsNumber(), (*RootArr)[2]->AsNumber());
+							if (FlObj->TryGetNumberField(TEXT("fly_frame"), NumVal)) Fl.FlyFrame = FMath::RoundToInt(NumVal);
+						}
 				}
 			}
 		}

@@ -16,6 +16,7 @@
 #include "Engine/World.h"
 #include "Finds.h"
 #include "HAL/PlatformTime.h"
+#include "Handbag.h"
 #include "LootField.h"
 #include "MergedTowers.h"
 #include "Profile.h"
@@ -279,6 +280,11 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		Merges.Add(MakeShared<FJsonValueObject>(Pair));
 	}
 	O->SetArrayField(TEXT("merges"), Merges);
+	{
+		TMap<const ATowerActor*, int32> AllTowerIds;
+		for (int32 i = 0; i < R.Towers.Num(); ++i) if (R.Towers[i]) AllTowerIds.Add(R.Towers[i], i);
+		FHandbags::Save(R, *O, AllTowerIds, {});
+	}
 
 	// ---- what was found and won. Each of them only once per round
 	if (Finds)
@@ -466,6 +472,11 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		if (One != Two && Here.IsValidIndex(One) && Here.IsValidIndex(Two) && Here[One] && Here[Two]) MergedTowers::Merge(R, *Here[One], *Here[Two]);
 	}
 	R.LinkTowers();
+	{
+		TArray<ATowerActor*> RestoredTowers;
+		for (ATowerActor* TowerPtr : R.Towers) RestoredTowers.Add(TowerPtr);
+		FHandbags::Load(R, *O, RestoredTowers, {});
+	}
 
 	// ---- what was found and won. The wheel's blessing also counts for the car's health further down
 	if (const TSharedPtr<FJsonObject> One = Part(O, TEXT("finds"))) if (AFinds* Finds = AFinds::Of(&R))
@@ -558,6 +569,7 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 		M->SetObjectField(TEXT("car"), Car);
 	}
 	FList Who, Next;
+	TMap<int32, int32> SavedSurferIds;
 	for (const FSurfer& S : R.Surfers->Surfers)
 	{
 		if (S.bDead || S.bOurs || !S.Info) continue;
@@ -566,10 +578,18 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 		PutPlace(One, S.Pos);
 		Put(One, TEXT("health"), S.Health); Put(One, TEXT("most"), S.MaxHealth); Put(One, TEXT("hits"), S.Hits);
 		if (S.bFree) { One->SetBoolField(TEXT("free"), true); Put(One, TEXT("leaveAt"), S.LeaveAt); One->SetNumberField(TEXT("gate"), S.Gate); }
+		if (S.FooledRest > Now) Put(One, TEXT("fooledRest"), S.FooledRest - Now);
+		if (S.Turns > 0) One->SetNumberField(TEXT("turns"), S.Turns);
 		if (FFreshBosses::Knows(S)) { const TSharedRef<FJsonObject> Fresh = MakeShared<FJsonObject>(); R.Surfers->Fresh.SaveBoss(S, *Fresh); if (!Fresh->Values.IsEmpty()) One->SetObjectField(TEXT("fresh"), Fresh); }
+		SavedSurferIds.Add(S.Id, Who.Num());
 		Who.Add(MakeShared<FJsonValueObject>(One));
 	}
 	M->SetArrayField(TEXT("surfers"), Who);
+	{
+		TMap<const ATowerActor*, int32> SnapTowerIds;
+		for (int32 i = 0; i < R.Towers.Num(); ++i) if (R.Towers[i]) SnapTowerIds.Add(R.Towers[i], i);
+		FHandbags::Save(R, *M, SnapTowerIds, SavedSurferIds);
+	}
 	{
 		const TSharedRef<FJsonObject> Fresh = MakeShared<FJsonObject>();
 		R.Surfers->Fresh.SaveField(*Fresh);
@@ -651,10 +671,11 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		R.Chests->Plan.RemoveAll([Now](const ALootField::FPlan& C) { return C.At < Now; });
 	}
 	int32 Room = 700;
+	TArray<int32> LoadedSurferIds;
 	for (const TSharedPtr<FJsonObject>& One : Parts(M, TEXT("surfers")))
 	{
 		const FName Kind = RoundFile::Word(One, TEXT("kind"));
-		if (Room-- <= 0 || !D.Table("enemies").Find(Kind)) continue;
+		if (Room-- <= 0 || !D.Table("enemies").Find(Kind)) { LoadedSurferIds.Add(0); continue; }
 		const int32 Road = Whole(One, TEXT("road"), R.Roads.Roads.Num() - 1);
 		const FVector At = Place(One);
 		const bool bPlace = Has(One, TEXT("x")) && Has(One, TEXT("y"));
@@ -663,8 +684,19 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		S.MaxHealth = (float)Num(One, TEXT("most"), 0.01, 1e9, S.MaxHealth); S.Health = (float)Num(One, TEXT("health"), 0.01, S.MaxHealth, S.MaxHealth); S.Hits = (float)Num(One, TEXT("hits"), 0.0, 1000.0, 1.0);
 		if (Has(One, TEXT("free")) || bPlace) { S.bFree = Yes(One, TEXT("free")); S.LeaveAt = (float)Num(One, TEXT("leaveAt"), 0.0, Long); S.Gate = FMath::RoundToInt32(Num(One, TEXT("gate"), -1.0, FWalkGrid::Gates - 1.0, -1.0)); }
 		if (bPlace) { S.Pos = S.Was = Has(One, TEXT("z")) ? At : FVector(At.X, At.Y, R.Surfers->Ground(FVector2f(At.X, At.Y), 1500.f) + S.Lift); }
+		if (const double RestLeft = Num(One, TEXT("fooledRest"), 0.0, 1000.0); RestLeft > 0.0) S.FooledRest = Now + RestLeft;
+		S.Turns = Whole(One, TEXT("turns"), 10);
 		if (S.Info->bBoss) { S.Boss.Act = EBossAct::None; S.Boss.Wait[0] = 5.f; S.Boss.Wait[1] = 6.f; S.Boss.Wait[2] = 7.f; if (const float Share = S.Health / S.MaxHealth; S.Kind) S.Model = Share > FBossMoves::Of(S, TEXT("Step1"), .66f) ? 0 : Share > FBossMoves::Of(S, TEXT("Step2"), .33f) ? 1 : 2; if (FFreshBosses::Knows(S)) R.Surfers->Fresh.LoadBoss(S, Part(One, TEXT("fresh")).Get()); } // it's been here for a while, and looks like it
 		else if (bPlace) R.Surfers->WalkOn(S);
+		LoadedSurferIds.Add(S.Id);
+	}
+	if (M->HasField(TEXT("handbags")))
+	{
+		// Replace any bags loaded from Picture() with the mid-wave moment's bags (which include fighting surfers).
+		FHandbags::Clear(R);
+		TArray<ATowerActor*> SnapTowers;
+		for (ATowerActor* TowerPtr : R.Towers) SnapTowers.Add(TowerPtr);
+		FHandbags::Load(R, *M, SnapTowers, LoadedSurferIds);
 	}
 	if (const TSharedPtr<FJsonObject> Fresh = Part(M, TEXT("fresh"))) R.Surfers->Fresh.LoadField(*Fresh);
 }

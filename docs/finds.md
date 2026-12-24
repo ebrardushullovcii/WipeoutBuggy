@@ -102,7 +102,7 @@ The plan left these open. They're the simplest choice each time, and all numbers
 - **Blessings:** double jump, magnet, lucky, armor, repair, boost. **Curses:** square wheels, banana, hiccups, ten tons, mirrored steering, thieving gulls. The art shows these twelve, what each does is ours.
 - **The duck's reward** is a normal chest with so much luck that everything in it is epic.
 - **No weapon left to raise, or no tower to upgrade?** Then the shrine opens a chest instead.
-- **Between waves** the sandcastle's clock waits, because nobody is there to push.
+- **Between waves** the sandcastle's clock waits, because nobody is there to push. With [nonstop waves](nonstop-waves.md) that's only a few seconds.
 - **Gnorman takes a third of the health the boss still has,** once per round, and never the last bit. He's an extra card and doesn't use up one of your four towers.
 - **The cart drives like a light buggy** and starts with the buggy's weapon.
 - **Places on the coast, on Redwater and on the race track** come from the maps' height data. Nobody has driven there yet.

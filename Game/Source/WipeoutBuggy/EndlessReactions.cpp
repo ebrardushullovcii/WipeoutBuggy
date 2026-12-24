@@ -5,6 +5,7 @@
 #include "Endless.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "MergedTowers.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 
@@ -712,7 +713,7 @@ bool AEndless::Step(FShow& A, float Dt)
 void AEndless::Draw(FPropArt& Art, float Dt)
 {
 	if (!Round) return;
-	for (const ATowerActor* T : Round->AllTowers()) if (T && T->Tier[0] > 2 && T->Tier[1] > 2) DrawCrown(*T);
+	for (const ATowerActor* T : Round->AllTowers()) if (T && T->Tier[0] > 2 && T->Tier[1] > 2 && !MergedTowers::Whole(*Round, *T)) DrawCrown(*T);
 	if (Shows.IsEmpty()) return;
 	Places.Reset();
 	const TArray<FSurfer>& L = Round->Crowd()->Surfers;

@@ -20,6 +20,8 @@ namespace
 	constexpr float Wrapped = 1.6f;
 	/** For the F1 menu. The first three loop, so they stay for a few seconds. */
 	const TCHAR* const MoveNames[] = { TEXT("Sleep"), TEXT("Closed"), TEXT("Laugh"), TEXT("Collect"), TEXT("Snap"), TEXT("PayOut"), TEXT("Shut"), TEXT("Open"), TEXT("KnockedOut"), TEXT("Revive"), TEXT("Shark_Bite") };
+	/** What each of them sounds like. She only snaps loudly when there is somebody in between. */
+	const FName MoveSounds[] = { NAME_None, NAME_None, "ClamVoice", "ClamCollect", NAME_None, "ClamPay", NAME_None, "ClamVoice", "ClamOut", "ClamBack", NAME_None };
 	/** His men take the gear of everybody this close to the one he bites. */
 	constexpr float RepoReach = 800.f;
 
@@ -62,7 +64,7 @@ public:
 		FShoreAct::KnockedOut(bOut);
 		// She stays shut with her padlock on until somebody repairs her.
 		if (bOut) Play("KnockedOut"); else { StopMove("KnockedOut"); Play("Revive", 1.f, 0.f); }
-		R.Noise(bOut ? "ClamOut" : "ClamVoice", T.GetActorLocation());
+		R.Noise(bOut ? "ClamOut" : "ClamBack", T.GetActorLocation());
 		if (!bOut) return;
 		Snap = Sack = -1.f; Its.bOut = false; bShut = false;
 		// Half of it rolls down the steps.
@@ -108,6 +110,8 @@ public:
 		if (Playing("PayOut") < 0.f && Playing("Revive") < 0.f && bShut == bFights) { bShut = !bFights; Play(bShut ? "Shut" : "Open"); }
 		if (Now() >= TriesUntil) Loop(bShut ? "Closed" : "Idle");
 		if (!bFights) { Its.bOut = false; return; }
+
+		if (InRange.Num() && Playing("PayOut") < 0.f && T.Every("talk", 16.f)) R.Noise("ClamVoice", T.GetActorLocation() + FVector(0, 0, 900));
 
 		// ---- not so close to the counter
 		if (Snap >= 0.f)
@@ -217,9 +221,11 @@ private:
 	/** The F1 menu plays one of her moves. */
 	void Try()
 	{
-		const FName Name = MoveNames[FMath::Clamp(FClam::Move, 0, (int32)UE_ARRAY_COUNT(MoveNames) - 1)];
+		const int32 I = FMath::Clamp(FClam::Move, 0, (int32)UE_ARRAY_COUNT(MoveNames) - 1);
+		const FName Name = MoveNames[I];
 		StopMove("KnockedOut");
-		if (FClam::Move < 3) { Loop(Name); TriesUntil = Now() + 5.0; }
+		if (!MoveSounds[I].IsNone()) R.Noise(MoveSounds[I], T.GetActorLocation());
+		if (I < 3) { Loop(Name); TriesUntil = Now() + 5.0; }
 		else Play(Name, 1.f, Name == FName("Revive") ? 0.f : 0.12f);
 	}
 

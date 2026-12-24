@@ -24,7 +24,9 @@
 #include "PuffField.h"
 #include "RaceController.h"
 #include "RacePlane.h"
+#include "CarStart.h"
 #include "RaceRival.h"
+#include "RaceRunUp.h"
 #include "RaceSound.h"
 #include "SafeFile.h"
 #include "TunePanel.h"
@@ -151,7 +153,7 @@ void ARaceDirector::BeginPlay()
 		if (X.bPlayer) X.Car->SetOthers(Rest); else X.Rival->SetOthers(Rest);
 	}
 	if (PlayerId >= 0) Racers[PlayerId].Car->SoundScale = 0.4f; // 8 dB down, as the sound guide asks
-	if (FString Text; FFileHelper::LoadFileToString(Text, *RecordFile(Track->TrackName))) BestTime = FCString::Atof(*Text);
+	BestTime = BestOn(Track->TrackName);
 	Sound = NewObject<URaceSound>(this);
 	Sound->Begin(this);
 	Restart();
@@ -163,10 +165,13 @@ void ARaceDirector::BenchPlayer() { bBenched = true; }
 FRacer* ARaceDirector::ByActor(const AActor* A) { return Racers.FindByPredicate([A](const FRacer& X) { return X.Actor() == A; }); }
 FString ARaceDirector::NameOf(int32 Id) const { return Racers.IsValidIndex(Id) ? Racers[Id].Row.Title : FString(); }
 
+const UBuggyTuning& ARaceDirector::PlayerTuning() const { return PlayerId >= 0 ? Racers[PlayerId].Car->Tuning() : UBuggyTuning::Get(); }
+void ARaceDirector::TellTop(FRacer& X) const { X.CarTop = X.Rival->OwnTop(); X.CarBoost = X.Rival->OwnBoost(); }
+
 void ARaceDirector::Begin(FRacer& X)
 {
 	const FTransform& At = Track->Grid[FMath::Clamp(X.Row.Grid - 1, 0, Track->Grid.Num() - 1)];
-	if (X.Rival) { X.Rival->ClimbBackOn(); X.Rival->TuneTo(X.Type, PlayerId >= 0 ? Racers[PlayerId].Car->Tuning() : UBuggyTuning::Get()); X.Rival->SetGhost(false); X.Rival->SetPace(X.Row.Pace); X.Rival->Input = FBuggyInput(); X.Rival->bHold = true; }
+	if (X.Rival) { X.Rival->ClimbBackOn(); X.Rival->TuneTo(X.Type, PlayerTuning()); X.Rival->SetGhost(false); TellTop(X); X.Want = 0.f; X.Keeps = 0.93f; X.Rival->SetSpeed(X.CarTop, X.CarBoost); X.Rival->Input = FBuggyInput(); X.Rival->bHold = true; }
 	else { X.Car->ForgetKeys(); X.Car->bHold = true; X.Car->bAutoDrive = bBot; X.Car->AutoInput = FBuggyInput(); X.Row = BotRow; X.Row.Title = TEXT("You"); X.Row.Grid = 8; }
 	X.PutAt(At.GetLocation(), At.GetRotation().GetForwardVector(), 0.f);
 	X.AddBoost(-1.f);
@@ -177,7 +182,7 @@ void ARaceDirector::Begin(FRacer& X)
 	X.Mercy = X.Down = X.Fall = X.Ghost = X.Stuck = X.Away = X.Time = X.MarkAge = 0.f;
 	X.HitBy = X.WasCut = X.OffCut = -1; X.HitAge = 100.f;
 	X.bFinished = false;
-	X.Overtakes = X.Falls = X.StuckCount = X.Wipeouts = X.Hits = X.HitsTaken = X.Cuts = 0;
+	X.Overtakes = X.Falls = X.StuckCount = X.Wipeouts = X.Hits = X.HitsTaken = X.Rammed = X.Cuts = 0;
 	X.Troubles.Reset();
 	X.Pos = At.GetLocation();
 	X.Vel = FVector::ZeroVector;
@@ -195,8 +200,17 @@ void ARaceDirector::Begin(FRacer& X)
 void ARaceDirector::DressPlayer()
 {
 	// The car from the garage, with everything the player bought for it. Tests and the F1 menu's own cars stay as they are.
-	if (PlayerId < 0 || IsTest()) return;
+	if (PlayerId < 0) return;
 	FRacer& Me = Racers[PlayerId];
+	if (IsTest())
+	{
+		if (TestCar.IsNone()) return;
+		const FCarInfo Car = FGameData::Get().Car(TestCar, FCarModel::Levels(TestStage));
+		Me.Car->DriveThis(TestCar);
+		Me.Car->SetTuning([&Car](UBuggyTuning& T) { Car.Drive(T); });
+		Me.Type.Toughness = Car.Health;
+		return;
+	}
 	const UProfile* Mine = UProfile::Get(this);
 	const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
 	SeenTuning = Panel ? Panel->Version : 0;
@@ -211,7 +225,7 @@ void ARaceDirector::DressPlayer()
 	// A new or a finished car from the F1 menu wins over the garage.
 	const int32 Stage = Panel ? Panel->PickedCar() : 1;
 	const bool bGarage = Mine && Stage == 1;
-	FCarInfo Info = FGameData::Get().Car(Which, bGarage ? Mine->Levels(Which) : FCarModel::Levels(Stage));
+	FCarInfo Info = FGameData::Get().Car(Which, bGarage ? FCarStart::Levels(Mine->Levels(Which)) : FCarModel::Levels(Stage));
 	// Every driver is good at something. In a race that counts as far as it is about the car.
 	const FDataRow& Good = FGameData::Get().Table("drivers").Get(Driver);
 	if (float* V = Info.Stats.Find(Good.Name("Stat")); V && Good.Text("Op") == TEXT("Multiply")) *V *= Good.Num("Value");
@@ -228,7 +242,7 @@ void ARaceDirector::Restart()
 	Clock = -R("CountSeconds") - 0.7f;
 	Score = StyleHits = GaragePoints = 0;
 	ScoreAge = CallAge = PlaceAge = HurtAge = UsedAge = 99.f;
-	bNewBest = bTried = bMissed = false;
+	bNewBest = bTried = bMissed = bOpenedMap = false;
 	Final.Reset();
 	if (Sound) Sound->Rewind();
 	Wipe = WrongWay = DoneAge = 0.f;
@@ -250,6 +264,7 @@ void ARaceDirector::Restart()
 		Plates[i]->SetVisibility(true);
 	}
 	DressPlayer();
+	Hunt.Reset(PlayerTuning().TopSpeed);
 	// Cones and tires that got knocked over stand up again.
 	if (Loose.IsEmpty()) for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It) if (It->ActorHasTag("Drum")) Loose.Add({ *It, It->GetActorTransform() });
 	for (const TPair<TWeakObjectPtr<AStaticMeshActor>, FTransform>& L : Loose)
@@ -299,7 +314,8 @@ void ARaceDirector::Tick(float Dt)
 	if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning && PlayerId >= 0 && !IsTest())
 	{
 		DressPlayer();
-		for (FRacer& X : Racers) if (X.Rival) X.Rival->TuneTo(X.Type, Racers[PlayerId].Car->Tuning());
+		Hunt.SetCarTop(PlayerTuning().TopSpeed);
+		for (FRacer& X : Racers) if (X.Rival) { X.Rival->TuneTo(X.Type, PlayerTuning()); TellTop(X); }
 	}
 
 	Look();
@@ -308,6 +324,7 @@ void ARaceDirector::Tick(float Dt)
 	Rank(Dt);
 	PlayerKeys(Dt);
 	Drive(Dt);
+	FRaceRunUp::Push(*this, Dt);
 	Watch(Dt);
 	MoveItems(Dt);
 	MoveBridges(Dt);
@@ -407,11 +424,9 @@ void ARaceDirector::PlayerKeys(float Dt)
 
 void ARaceDirector::Drive(float Dt)
 {
-	// Rivals near the player race on their own merit. Those far ahead ease off a little, those far behind hurry.
-	float Middle = 0.f;
-	if (PlayerId >= 0) Middle = Racers[PlayerId].Spot.S;
-	else { for (const FRacer& X : Racers) Middle += X.Spot.S; Middle /= FMath::Max(Racers.Num(), 1); }
-	const float Near = R("PackNear"), Far = R("PackFar"), Help = R("PackHelp") * CatchUp, Hold = R("PackHold") * CatchUp, Level = R("LevelPace") * RivalSpeed * Course().RivalPace, Lag = R("PackLag") * CatchUp;
+	// How fast each of them may go next to the player, and who goes after the player
+	const float Me = PlayerId >= 0 ? Racers[PlayerId].Spot.S : 0.f, Close = R("CatchUpMetres") * 0.1f;
+	if (Phase != ERacePhase::Count) Hunt.Step(Racers, *Track, PlayerId, Clock, Dt, R("Aggression") * RivalFight, R("LevelPace") * Course().RivalPace);
 
 	for (FRacer& X : Racers)
 	{
@@ -422,13 +437,13 @@ void ARaceDirector::Drive(float Dt)
 			In = RaceThink(*this, X, Dt);
 			if (X.Brain.bUseItem) UseItem(X);
 		}
+		if (X.bPlayer && bBotStands) { In = FBuggyInput(); In.Throttle = (X.Vel | X.Spot.Dir) > 100.f ? -1.f : 0.f; }
 		if (X.bPlayer) { X.Car->bAutoDrive = true; X.Car->AutoInput = In; continue; }
 		X.Rival->Input = In;
-		// The pack gathers a little behind the player, so a spin costs places but not the race.
-		const float Gap = X.Spot.S - Middle + (PlayerId >= 0 ? Lag : 0.f);
-		const float K = FMath::SmoothStep(Near, Far, FMath::Abs(Gap));
-		X.Rival->SetPace(X.bFinished ? 1.f : X.Row.Pace * Level * (1.f + (Gap > 0.f ? -Hold : Help) * K));
-		if (Phase == ERacePhase::Race && !X.bFinished && !X.State().bBoosting) X.AddBoost(X.Type.BoostPerSecond * Dt * (Gap < -Near ? 1.6f : Gap > Near ? 0.6f : 1.f));
+		if (X.bFinished) X.Rival->SetSpeed(X.CarTop, X.CarBoost);
+		else if (Phase != ERacePhase::Count) X.Rival->SetSpeed(X.Top * RivalSpeed, X.BoostTop * RivalSpeed);
+		const float Gap = PlayerId >= 0 ? X.Spot.S - Me : 0.f;
+		if (Phase == ERacePhase::Race && !X.bFinished && !X.State().bBoosting) X.AddBoost(X.Type.BoostPerSecond * Dt * (Gap < -Close ? 1.6f : Gap > Close ? 0.6f : 1.f));
 	}
 }
 
@@ -591,10 +606,12 @@ void ARaceDirector::EndRace()
 	const bool bWon = Place == 1 && !bMissed;
 	// Paid into the garage, and the first win opens the next map.
 	UProfile* Mine = IsTest() ? nullptr : UProfile::Get(this);
+	const bool bHadMap = Mine && Mine->Owns("Map", Course().OpensMap);
 	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, Course().OpensMap, bWon, StyleHits) : FPay();
 	if (Paid.bFirstWin)
 	{
-		ResultLines.Add({ FGameData::Get().Table("maps").Get(Course().OpensMap).Text("DisplayName"), 0, TEXT("Unlocked!") });
+		bOpenedMap = !bHadMap && !Course().OpensMap.IsNone();
+		if (bOpenedMap) ResultLines.Add({ FGameData::Get().Table("maps").Get(Course().OpensMap).Text("DisplayName"), 0, TEXT("Unlocked!") });
 		Line(TEXT("First win here"), Pay("RaceFirstWin"));
 	}
 	if (bWon) Line(TEXT("Winning and finishing"), Pay("RaceWin") + Pay("RaceFinish")); else Line(TEXT("Finishing at all"), Pay("RaceFinish"));
@@ -603,6 +620,8 @@ void ARaceDirector::EndRace()
 }
 
 const FRaceTrackRow& ARaceDirector::Course() const { return FRaceData::Get().Track(Track ? Track->TrackName : NAME_None); }
+
+float ARaceDirector::BestOn(FName Course) { FString Text; return FFileHelper::LoadFileToString(Text, *RecordFile(Course)) ? FCString::Atof(*Text) : 0.f; }
 
 void ARaceDirector::Remember() { FFileHelper::SaveStringToFile(FString::SanitizeFloat(BestTime), *RecordFile(Track->TrackName)); }
 
@@ -677,11 +696,14 @@ void ARaceDirector::Touch(ARaceRival* Rival, AActor* Other, const FVector& Point
 	if (Closing < R("RamMinSpeed")) return;
 	Bumped.Add(Pair, Clock);
 
-	FRacer& By = PushA >= PushB ? *A : *B;
-	FRacer& To = PushA >= PushB ? *B : *A;
-	const FVector Way = PushA >= PushB ? N : -N;
+	// Whoever drives into the other one did it. A rival in the middle of an attack always did, also when it swings in from a little ahead.
+	const auto Struck = [](const FRacer& X) { return X.Brain.Hunt.IsOn() && !X.Brain.Hunt.IsWarning() && (X.Brain.Hunt.Move == EHuntMove::Ram || X.Brain.Hunt.Move == EHuntMove::Tail); };
+	const bool bByA = A->bPlayer && Struck(*B) ? false : B->bPlayer && Struck(*A) ? true : PushA >= PushB;
+	FRacer& By = bByA ? *A : *B;
+	FRacer& To = bByA ? *B : *A;
+	const FVector Way = bByA ? N : -N;
 	const float Weight = 2.f * By.Mass() / (By.Mass() + To.Mass());
-	const float Power = Closing * R("RamPush") * Weight * By.Type.RamPower * (By.State().bBoosting ? R("BoostRam") : 1.f);
+	const float Power = Closing * R("RamPush") * Weight * By.Type.RamPower * (By.State().bBoosting ? R("BoostRam") : 1.f) * (To.bPlayer && By.Brain.Hunt.IsOn() ? R("HuntPower") : 1.f);
 	const FVector Side = To.Spot.Right * ((Way | To.Spot.Right) != 0.f ? FMath::Sign(Way | To.Spot.Right) : 1.f);
 	// A hit from behind would only help the victim along, so most of it goes sideways.
 	const float Along = FMath::Abs(Way | To.Spot.Dir);
@@ -690,7 +712,10 @@ void ARaceDirector::Touch(ARaceRival* Rival, AActor* Other, const FVector& Point
 	int32 Count = 0;
 	Bang(By.bPlayer ? To : By, Closing > 12.f ? TEXT("off") : Closing > 5.f ? TEXT("hit") : TEXT("light"));
 	if (Power > 1.2f && Hit(To, By.Id, By.Type.RamDamage * FMath::Clamp(Power / 5.f, 0.35f, 1.8f), Shove * FMath::Min(Power, 11.f) * 100.f + FVector(0, 0, FMath::Min(Power, 8.f) * 28.f), SpinS, Power > 3.f ? FName("Ram") : NAME_None, Count))
+	{
+		++To.Rammed;
 		Bits(Point, 0.5f + Power * 0.08f, FMath::RandBool() ? Mustard : Dust, 8 + FMath::Min(Power, 10.f), 240.f);
+	}
 }
 
 bool ARaceDirector::Hit(FRacer& V, int32 By, float Damage, const FVector& Push, float SpinSeconds, FName Points, int32& Victims)
@@ -709,7 +734,8 @@ bool ARaceDirector::Hit(FRacer& V, int32 By, float Damage, const FVector& Push, 
 		++Racers[By].Hits;
 		if (Points != NAME_None) Racers[By].AddBoost(R("HitBoost"));
 		// Whoever was hit remembers it.
-		if (!V.bPlayer && V.Brain.Dice.FRand() < V.Row.Fight) { V.Brain.Target = By; V.Brain.Anger = 1.4f + SpinSeconds; }
+		if (!V.bPlayer && By == PlayerId) V.Brain.Hunt.Grudge = 12.f;
+		else if (!V.bPlayer && V.Brain.Dice.FRand() < V.Row.Fight) { V.Brain.Target = By; V.Brain.Anger = 1.4f + SpinSeconds; }
 	}
 	++Victims;
 	const bool bOut = V.Health <= 0.f;
@@ -885,7 +911,8 @@ void ARaceDirector::UseItem(FRacer& X)
 			const FVector To = O.Pos - X.Pos;
 			const float D = To.Size2D() * 0.01f;
 			if (O.Id == X.Id || O.bFinished || O.Fall > 0.f || O.Down > 0.f || D > Row.Reach || (To.GetSafeNormal2D() | Fwd) < 0.75f) continue;
-			const float Far = D * (O.Mercy > 0.f ? 3.f : 1.f);
+			// Rivals would rather hit the player than each other.
+			const float Far = D * (O.Mercy > 0.f ? 3.f : 1.f) * (O.bPlayer ? 0.5f : 1.f);
 			if (Far < Best) { Best = Far; T.Target = O.Id; }
 		}
 		const float Dist = T.Target >= 0 ? FVector::Dist2D(Racers[T.Target].Pos, X.Pos) * 0.01f : 38.f;
@@ -1194,9 +1221,10 @@ void ARaceDirector::MakeWarnings()
 	}
 	for (const FRacer& X : Racers)
 	{
-		if (X.bPlayer || X.Brain.Target != PlayerId || X.Brain.Anger <= 0.f || X.Down > 0.f) continue;
+		const FRaceAttack& H = X.Brain.Hunt;
+		if (X.bPlayer || !H.IsOn() || X.Down > 0.f) continue;
 		const float Angle = AngleTo(X.Pos);
-		if (FMath::Abs(Angle) > 60.f) Warnings.Add({ Angle, ERaceItem::None, X.Id, X.Type.Name == "Boat", X.Type.Name == "Boat" ? TEXT("About to ram you") : TEXT("") });
+		if (FMath::Abs(Angle) > 60.f) Warnings.Add({ Angle, ERaceItem::None, X.Id, true, H.Move == EHuntMove::Squeeze ? TEXT("Pushing you off") : TEXT("About to ram you") });
 	}
 	if (Warnings.Num() > 3) Warnings.SetNum(3);
 }
@@ -1256,6 +1284,17 @@ void ARaceDirector::MakeEffects(float Dt)
 			P.Vel = S.Velocity * 0.2f + FMath::VRand() * 90.f + FVector(0, 0, 90);
 			P.Size = FMath::FRandRange(14.f, 30.f); P.Grow = 3.4f; P.Solid = 0.5f; P.Life = FMath::FRandRange(0.35f, 0.8f); P.Gravity = -50.f; P.Drag = 2.4f;
 			P.Color = S.Ground == EBuggyGround::Grass ? FLinearColor(0.3f, 0.45f, 0.1f) : Dust;
+			Puffs->Add(P);
+		}
+		// About to go for the player: sparks fly in front, or the brakes glow at the back.
+		if (X.Brain.Hunt.IsWarning() && FMath::FRand() < Dt * 70.f)
+		{
+			FPuff P;
+			const bool bBack = X.Brain.Hunt.Move == EHuntMove::Block || X.Brain.Hunt.Move == EHuntMove::Brake;
+			P.Pos = T.TransformPosition(bBack ? FVector(-165, FMath::RandBool() ? 55 : -55, 5) : FVector(140, FMath::RandBool() ? 65 : -65, -25));
+			P.Vel = S.Velocity * 0.95f + FMath::VRand() * 160.f + FVector(0, 0, bBack ? 20 : 180);
+			P.Size = FMath::FRandRange(9.f, 19.f); P.Grow = 0.4f; P.Life = FMath::FRandRange(0.12f, 0.3f); P.Gravity = bBack ? 0.f : 700.f;
+			P.Color = bBack ? FLinearColor(1.f, 0.02f, 0.01f) : FLinearColor(1.f, 0.55f, 0.08f); P.Glow = 7.f;
 			Puffs->Add(P);
 		}
 		const bool bBoard = X.Type.Name == "Board";

@@ -29,6 +29,7 @@ namespace Sign
 
 	FSlateFontInfo Font(EFont Face, float Px, float OutlinePx = 0.f);
 	/** Imported pictures from /Game/Art/Screens, by file name. */
+	bool HasPicture(const FString& Name);
 	const FSlateBrush* Picture(const FString& Name);
 	FVector2f PictureSize(const FString& Name);
 	FVector2f Measure(const FString& Text, const FSlateFontInfo& Font);
@@ -86,6 +87,8 @@ namespace Sign
 		mutable int32 Layer;
 		bool bPad;
 		float Fade = 1.f;
+		/** Lines don't shrink with a group, so signs that are painted smaller say here how thin theirs get. */
+		float Thin = 1.f;
 	};
 
 	/** Something the duck can sit on. */

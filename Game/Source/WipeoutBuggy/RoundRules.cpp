@@ -42,7 +42,8 @@ TArray<FString> FRoundRules::Check(const ARoundGame& Round, const ABuggyPawn& Ca
 		if (S.bDead || S.bOurs || !S.Info) continue;
 		const FString Who = S.Info->Name.ToString();
 		if (S.Pos.ContainsNaN()) { Broken("SurferNowhere", FString::Printf(TEXT("The place of a %s isn't a number any more"), *Who)); continue; }
-		if (!FMath::IsFinite(S.Health) || S.Health > S.MaxHealth * 1.001f + 0.01f) Broken("SurferHealth", FString::Printf(TEXT("A %s has %.1f of %.1f health"), *Who, S.Health, S.MaxHealth));
+		const float WithArmour = S.MaxHealth * (1.f + Crowd->Special.Armour(S));
+		if (!FMath::IsFinite(S.Health) || S.Health > WithArmour * 1.001f + 0.01f) Broken("SurferHealth", FString::Printf(TEXT("A %s has %.1f of %.1f health"), *Who, S.Health, WithArmour));
 		// Walking, and nothing slows, stops, holds or distracts this one. Then it has to get somewhere.
 		const bool bFreeToGo = ACrowd::IsWalking(S) && !S.Info->bBoss && !S.Lure && Clock >= S.SlowUntil && Clock >= S.StopUntil && Clock >= S.FrozenUntil && Clock >= S.HoldUntil && Clock >= S.HeldUntil && Clock >= S.WrongUntil && Clock >= S.DizzyUntil && S.BackLeft <= 0.f && ACrowd::SpeedScale > 0.2f;
 		if (!bFreeToGo) continue;
