@@ -35,6 +35,25 @@ namespace FastModeLocal
 	static bool bOrigBigProxies = false;
 	static EShadowNearMode OrigNearMode = EShadowNearMode::Full;
 	static int32 OrigSunRes = 2048;
+	static bool bSavedSmartOcc = false;
+	static int32 OrigSmartOccChoice = 0;
+
+	static void SetSmartOccSwitch(int32 ChoiceIdx)
+	{
+		for (FSpeedSwitch& SwItem : FSpeedSwitches::All())
+		{
+			if (SwItem.Key == "SmartOcc")
+			{
+				if (!bSavedSmartOcc)
+				{
+					OrigSmartOccChoice = SwItem.Now;
+					bSavedSmartOcc = true;
+				}
+				FSpeedSwitches::Set(SwItem, ChoiceIdx);
+				return;
+			}
+		}
+	}
 
 	static void SetVar(const TCHAR* VarName, const TCHAR* ValStr)
 	{
@@ -89,7 +108,19 @@ namespace FastModeLocal
 		}
 		SavedVars.Reset();
 
-		// 2. Restore perf-shadows's SunShadows state cleanly.
+		// 2. Restore SmartOcc & perf-shadows's SunShadows state cleanly.
+		if (bSavedSmartOcc)
+		{
+			for (FSpeedSwitch& SwItem : FSpeedSwitches::All())
+			{
+				if (SwItem.Key == "SmartOcc")
+				{
+					FSpeedSwitches::Set(SwItem, OrigSmartOccChoice);
+					break;
+				}
+			}
+			bSavedSmartOcc = false;
+		}
 		if (bSavedSunShadows)
 		{
 			FSunShadows::bKeepStill = bOrigKeepStill;
@@ -194,11 +225,10 @@ namespace FastModeLocal
 		SetVarInt(TEXT("r.TSR.History.R11G11B10"), 1);
 		SetVarFloat(TEXT("r.TSR.History.ScreenPercentage"), 100.f);
 		SetVarInt(TEXT("r.TSR.History.UpdateQuality"), SmoothPresetIdx == 1 ? 1 : 0);
-		SetVarInt(TEXT("r.TSR.RejectionAntiAliasingQuality"), SmoothPresetIdx == 1 ? 1 : 0);
+		SetVarInt(TEXT("r.TSR.RejectionAntiAliasingQuality"), 0);
 		SetVarInt(TEXT("r.TSR.ShadingRejection.Flickering"), 0);
 		SetVarInt(TEXT("r.TSR.ReprojectionField"), 0);
 		SetVarInt(TEXT("r.TSR.Resurrection"), 0);
-		SetVarInt(TEXT("r.TSR.ShadingRejection.TileOverscan"), 1);
 		SetVarInt(TEXT("r.TSR.LensDistortion"), 0);
 	}
 
@@ -301,29 +331,32 @@ namespace FastModeLocal
 
 	static void ApplyOcclusion(int32 OccPresetIdx)
 	{
-		if (OccPresetIdx == 3) return;
+		if (OccPresetIdx == 3)
+		{
+			SetSmartOccSwitch(0);
+			return;
+		}
 		if (OccPresetIdx == 1)
 		{
+			SetSmartOccSwitch(0);
 			SetVarInt(TEXT("r.AllowOcclusionQueries"), 0);
 			SetVarInt(TEXT("r.InstanceCulling.OcclusionCull"), 1);
 			SetVarInt(TEXT("r.GTSyncType"), 1);
 		}
 		else if (OccPresetIdx == 2)
 		{
+			SetSmartOccSwitch(0);
 			SetVarInt(TEXT("r.AllowOcclusionQueries"), 1);
 			SetVarInt(TEXT("r.HZBOcclusion"), 1);
 			SetVarInt(TEXT("r.NumBufferedOcclusionQueries"), 2);
 		}
 		else
 		{
-			// Smart occlusion: explicitly enable queries (in case GPU-only becomes the global default),
-			// skip near/mid tower occlusion boxes while keeping far queries as a 2-frame fence.
-			SetVarInt(TEXT("r.AllowOcclusionQueries"), 1);
+			// Smart adaptive occlusion (perf-graphics's SmartOcc Choice 2): GPU-only + GTSyncType=1 on tower-heavy
+			// scenes without GPU backlog, falling back to 150m near-skip + half-depth queries on heavy weapons.
 			SetVarInt(TEXT("r.HZBOcclusion"), 0);
 			SetVarInt(TEXT("r.NumBufferedOcclusionQueries"), 2);
-			SetVarInt(TEXT("r.DownsampledOcclusionQueries"), 1);
-			SetVarFloat(TEXT("r.NeverOcclusionTestDistance"), 20000.f);
-			SetVarInt(TEXT("r.InstanceCulling.OcclusionCull"), 1);
+			SetSmartOccSwitch(2);
 		}
 	}
 
@@ -485,7 +518,7 @@ namespace FastModeLocal
 			[](int32 ChoiceIdx) { FFastMode::LodPreset = FMath::Clamp(ChoiceIdx, 0, 2); FFastMode::Refresh(); }).Starts(0).EveryCar();
 
 		FastPage.Choice(TEXT("Hidden-object checks in Fast"), "FastOccPreset",
-			[] { return TArray<FString>{ TEXT("Smart (skip <200m + half)"), TEXT("GPU only (no queries)"), TEXT("HZB (1)"), TEXT("Default (2f buffer)") }; },
+			[] { return TArray<FString>{ TEXT("Smart adaptive (towers vs weapons)"), TEXT("GPU only (no queries)"), TEXT("HZB (1)"), TEXT("Default (2f buffer)") }; },
 			[] { return FFastMode::OccPreset; },
 			[](int32 ChoiceIdx) { FFastMode::OccPreset = FMath::Clamp(ChoiceIdx, 0, 3); FFastMode::Refresh(); }).Starts(0).EveryCar();
 
