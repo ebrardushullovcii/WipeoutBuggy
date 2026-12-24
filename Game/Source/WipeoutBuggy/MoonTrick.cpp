@@ -33,6 +33,7 @@ public:
 
 	virtual void NewRound() override
 	{
+		if (GroupId) Crowd().StopAttracting(GroupId);
 		Floating.Reset(); Falling.Reset(); GroupId = 0; BossId = INDEX_NONE; BossPart = 0; Far = 0.f; EdgeRest = 0.f;
 	}
 
