@@ -1,0 +1,23 @@
+{
+  "note": "Moon Beach, still in plain shapes. Only what differs from map_settings.json. Import with Import-Art.ps1 -Map Moon. No plants yet, so there is no plants_from. The geyser's speed is for 0.4 of gravity, from art/map-moon/launch.json.",
+  "art": "map-moon/map-moon.blend",
+  "tank_from": "Coast",
+  "sea": false,
+  "gulls": 0,
+  "water_level_m": -50,
+  "geyser_launch_mps": [28.8, 18.3, 18.3492],
+  "look": {
+    "sun": 6.0,
+    "sun_color": [1.0, 0.95, 0.88],
+    "sky_light": 1.75,
+    "sky_light_color": [0.80, 0.88, 1.0],
+    "ground_bounce": [0.28, 0.27, 0.26],
+    "sky_horizon": [0.10, 0.16, 0.34],
+    "sky_top": [0.005, 0.01, 0.05],
+    "sky_power": 0.5,
+    "haze": 0.0008,
+    "haze_color": [0.12, 0.17, 0.32],
+    "haze_spares_sky": true,
+    "saturation": 0.97
+  }
+}

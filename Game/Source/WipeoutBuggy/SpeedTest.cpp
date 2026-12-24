@@ -11,6 +11,7 @@
 #include "EngineUtils.h"
 #include "FxField.h"
 #include "FxStrips.h"
+#include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
@@ -873,6 +874,30 @@ void ASpeedTest::WriteReport()
 	Root->SetArrayField(TEXT("scenes"), List);
 	FString Json;
 	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Json));
-	FFileHelper::SaveStringToFile(Json, *(FPaths::ProjectSavedDir() / TEXT("SpeedTests") / Session.Tag + TEXT(".json")));
+	const FString PrimaryPath = FPaths::ProjectSavedDir() / TEXT("SpeedTests") / Session.Tag + TEXT(".json");
+	FFileHelper::SaveStringToFile(Json, *PrimaryPath);
+	if (Session.bExitWhenDone && FPaths::ShouldSaveToUserDir())
+	{
+		const FString LocalPath = FPaths::ProjectDir() / TEXT("Saved/SpeedTests") / Session.Tag + TEXT(".json");
+		if (FPaths::ConvertRelativePathToFull(LocalPath) != FPaths::ConvertRelativePathToFull(PrimaryPath))
+			FFileHelper::SaveStringToFile(Json, *LocalPath);
+	}
+#if UE_BUILD_SHIPPING
+	FString AbsLog;
+	if (Session.bExitWhenDone && FParse::Value(FCommandLine::Get(), TEXT("abslog="), AbsLog) && !AbsLog.IsEmpty())
+	{
+		AbsLog = AbsLog.TrimQuotes();
+		FString Summary;
+		for (const FSpeedResult& R : Session.Results)
+		{
+			if (!R.Skipped.IsEmpty()) Summary += FString::Printf(TEXT("SpeedTest %s: skipped (%s)\n"), *R.Name.ToString(), *R.Skipped);
+			else Summary += FString::Printf(TEXT("SpeedTest %s: %d frames in %.1f s | avg %.1f fps (%.1f ms) | 1%% %.1f fps (%.1f ms) | worst %.1f ms | game %.1f/%.1f/%.1f | draw %.1f/%.1f/%.1f | gpu %.1f/%.1f/%.1f ms\n"),
+				*R.Name.ToString(), R.Frames, R.Seconds, R.AvgFps(), R.Frame.AvgMs, R.Low1Fps(), R.Frame.Low1Ms, R.Frame.WorstMs,
+				R.Game.AvgMs, R.Game.Low1Ms, R.Game.WorstMs, R.Draw.AvgMs, R.Draw.Low1Ms, R.Draw.WorstMs, R.Gpu.AvgMs, R.Gpu.Low1Ms, R.Gpu.WorstMs);
+		}
+		IFileManager::Get().MakeDirectory(*FPaths::GetPath(AbsLog), true);
+		FFileHelper::SaveStringToFile(Summary, *AbsLog, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+	}
+#endif
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest: done, %d scenes saved to Saved/SpeedTests/%s.json"), Session.Results.Num(), *Session.Tag);
 }

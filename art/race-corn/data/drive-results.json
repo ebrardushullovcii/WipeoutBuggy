@@ -1,0 +1,449 @@
+[
+ {
+  "test": "both laps with shoves",
+  "kmh": 55,
+  "arrived": 100,
+  "of": 100,
+  "seconds": 159.4,
+  "air_percent": 4,
+  "metres_between_jumps": 475,
+  "stopped": {}
+ },
+ {
+  "test": "both laps with shoves",
+  "kmh": 62,
+  "arrived": 99,
+  "of": 100,
+  "seconds": 141.4,
+  "air_percent": 5,
+  "metres_between_jumps": 406,
+  "stopped": {
+   "time  near 2460": 1
+  }
+ },
+ {
+  "test": "both laps with shoves",
+  "kmh": 76,
+  "arrived": 100,
+  "of": 100,
+  "seconds": 116.1,
+  "air_percent": 9,
+  "metres_between_jumps": 249,
+  "stopped": {}
+ },
+ {
+  "test": "both laps with shoves",
+  "kmh": 95,
+  "arrived": 55,
+  "of": 100,
+  "seconds": 94.7,
+  "air_percent": 7,
+  "metres_between_jumps": 272,
+  "stopped": {
+   "time  near 1020": 5,
+   "time  near 1220": 5,
+   "STOPPED Breakaway_trestle near 2430": 5,
+   "time  near 2220": 4,
+   "time  near 970": 3,
+   "time  near 850": 2,
+   "time  near 450": 2,
+   "time  near 1230": 2,
+   "time  near 870": 2,
+   "time  near 1210": 2,
+   "time  near 470": 2,
+   "time  near 830": 1,
+   "time  near 520": 1,
+   "time  near 780": 1,
+   "time  near 1200": 1,
+   "time  near 960": 1,
+   "time  near 490": 1,
+   "time  near 2420": 1,
+   "time  near 440": 1,
+   "time  near 760": 1,
+   "time  near 840": 1,
+   "time  near 430": 1
+  }
+ },
+ {
+  "test": "both laps with shoves",
+  "kmh": 99,
+  "arrived": 42,
+  "of": 100,
+  "seconds": 91.4,
+  "air_percent": 6,
+  "metres_between_jumps": 319,
+  "stopped": {
+   "time  near 1230": 7,
+   "STOPPED Breakaway_trestle near 2430": 5,
+   "time  near 2220": 4,
+   "time  near 450": 2,
+   "time  near 860": 2,
+   "STOPPED Breakaway_trestle near 550": 2,
+   "time  near 1010": 2,
+   "time  near 1030": 2,
+   "time  near 430": 2,
+   "time  near 1250": 2,
+   "time  near 820": 2,
+   "time  near 1020": 2,
+   "time  near 1220": 2,
+   "time  near 460": 2,
+   "time  near 70": 1,
+   "time  near 490": 1,
+   "time  near 2370": 1,
+   "time  near 1180": 1,
+   "time  near 830": 1,
+   "time  near 1040": 1,
+   "time  near 2270": 1,
+   "time  near 470": 1,
+   "time  near 500": 1,
+   "time  near 1000": 1,
+   "time  near 800": 1,
+   "time  near 760": 1,
+   "time  near 1310": 1,
+   "time  near 790": 1,
+   "time  near 630": 1,
+   "time  near 990": 1,
+   "time  near 480": 1,
+   "time  near 810": 1,
+   "time  near 1240": 1,
+   "time  near 100": 1
+  }
+ },
+ {
+  "test": "both laps with shoves",
+  "kmh": 104,
+  "arrived": 11,
+  "of": 100,
+  "seconds": 103.7,
+  "air_percent": 4,
+  "metres_between_jumps": 438,
+  "stopped": {
+   "time  near 130": 13,
+   "time  near 1230": 11,
+   "time  near 490": 8,
+   "time  near 480": 7,
+   "time  near 1240": 5,
+   "time  near 140": 3,
+   "time  near 1310": 3,
+   "time  near 110": 3,
+   "time  near 470": 2,
+   "time  near 460": 2,
+   "time  near 860": 2,
+   "time  near 830": 2,
+   "time  near 1010": 2,
+   "time  near 100": 2,
+   "time  near 500": 2,
+   "time  near 440": 1,
+   "time  near 450": 1,
+   "time  near 1290": 1,
+   "time  near 80": 1,
+   "time  near 1270": 1,
+   "time  near 120": 1,
+   "time  near 50": 1,
+   "STOPPED Breakaway_trestle near 540": 1,
+   "time  near 2430": 1,
+   "time  near 530": 1,
+   "time  near 1260": 1,
+   "time  near 970": 1,
+   "time  near 520": 1,
+   "time  near 2270": 1,
+   "time  near 430": 1,
+   "time  near 1000": 1,
+   "time  near 1300": 1,
+   "time  near 1190": 1,
+   "time  near 2460": 1,
+   "time  near 540": 1,
+   "STOPPED Breakaway_trestle near 170": 1,
+   "time  near 510": 1
+  }
+ },
+ {
+  "test": "Straight Through",
+  "kmh": 55,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 18.3,
+  "stopped": {}
+ },
+ {
+  "test": "Straight Through",
+  "kmh": 62,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 16.3,
+  "stopped": {}
+ },
+ {
+  "test": "Straight Through",
+  "kmh": 76,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 13.4,
+  "stopped": {}
+ },
+ {
+  "test": "Straight Through",
+  "kmh": 95,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 10.8,
+  "stopped": {}
+ },
+ {
+  "test": "Straight Through",
+  "kmh": 99,
+  "arrived": 50,
+  "of": 60,
+  "seconds": 10.5,
+  "stopped": {
+   "time  near 540": 4,
+   "STOPPED Breakaway_trestle near 550": 2,
+   "STOPPED Breakaway_trestle near 540": 2,
+   "time  near 500": 1,
+   "time  near 550": 1
+  }
+ },
+ {
+  "test": "Straight Through",
+  "kmh": 104,
+  "arrived": 10,
+  "of": 60,
+  "seconds": 40.0,
+  "stopped": {
+   "time  near 510": 26,
+   "time  near 520": 24
+  }
+ },
+ {
+  "test": "Over the Barn",
+  "kmh": 55,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 18.4,
+  "stopped": {}
+ },
+ {
+  "test": "Over the Barn",
+  "kmh": 62,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 16.4,
+  "stopped": {}
+ },
+ {
+  "test": "Over the Barn",
+  "kmh": 76,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 13.5,
+  "stopped": {}
+ },
+ {
+  "test": "Over the Barn",
+  "kmh": 95,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 10.8,
+  "stopped": {}
+ },
+ {
+  "test": "Over the Barn",
+  "kmh": 99,
+  "arrived": 58,
+  "of": 60,
+  "seconds": 10.4,
+  "stopped": {
+   "time  near 920": 1,
+   "time  near 910": 1
+  }
+ },
+ {
+  "test": "Over the Barn",
+  "kmh": 104,
+  "arrived": 59,
+  "of": 60,
+  "seconds": 9.9,
+  "stopped": {
+   "time  near 900": 1
+  }
+ },
+ {
+  "test": "The tractor, 18 m gap",
+  "kmh": 55,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 19,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "The tractor, 18 m gap",
+  "kmh": 62,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 23,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "The tractor, 18 m gap",
+  "kmh": 76,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 33,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "The tractor, 18 m gap",
+  "kmh": 95,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 48,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "The tractor, 18 m gap",
+  "kmh": 99,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 51,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "The tractor, 18 m gap",
+  "kmh": 104,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 55,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "The hay ditch, 16 m gap",
+  "kmh": 55,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 19,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "The hay ditch, 16 m gap",
+  "kmh": 62,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 22,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "The hay ditch, 16 m gap",
+  "kmh": 76,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 32,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "The hay ditch, 16 m gap",
+  "kmh": 95,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 46,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "The hay ditch, 16 m gap",
+  "kmh": 99,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 49,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "The hay ditch, 16 m gap",
+  "kmh": 104,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 53,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "Over the fence, 22 m gap",
+  "kmh": 55,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 22,
+  "clears_the_gap": false,
+  "stopped": {}
+ },
+ {
+  "test": "Over the fence, 22 m gap",
+  "kmh": 62,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 25,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "Over the fence, 22 m gap",
+  "kmh": 76,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 36,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "Over the fence, 22 m gap",
+  "kmh": 95,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 53,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "Over the fence, 22 m gap",
+  "kmh": 99,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 57,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "Over the fence, 22 m gap",
+  "kmh": 104,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 62,
+  "clears_the_gap": true,
+  "stopped": {}
+ },
+ {
+  "test": "crests",
+  "kmh": 95,
+  "arrived": 9,
+  "of": 9,
+  "stopped": []
+ },
+ {
+  "test": "crests",
+  "kmh": 104,
+  "arrived": 7,
+  "of": 9,
+  "stopped": [
+   "station 434: 1 of 21",
+   "station 1237: 2 of 21"
+  ]
+ }
+]

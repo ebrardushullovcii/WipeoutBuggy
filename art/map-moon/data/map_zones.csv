@@ -1,0 +1,6 @@
+Map,Kind,Name,X,Y,ToX,ToY,Width,Road,FromM,ToM
+Moon,Edge,Edge of the moon,-294,-249,294,249,,,,
+Moon,Lever,Lever,156,-24,,,,,,
+Moon,LooseChest,Left cheek crater,-172,-150,,,,,,
+Moon,LooseChest,Right cheek crater,162,-140,,,,,,
+Moon,LooseChest,Forehead crater,-60,212,,,,,,

@@ -429,7 +429,9 @@ def make_screens():
         texture(os.path.normpath(f'{img}/img/bg/{f}.jpg'), dest, 'photo'); n += 1
     texture(os.path.normpath(img + '/img/props/title-car.png'), dest, 'ui'); n += 1
     # The other maps, for their cards
-    for name, f in (('map-redwater', 'map-redwater/renders/look-harbour.png'), ('map-dam', 'map-dam/renders/look-01-town-and-dam.jpg')):
+    for name, f in (('map-redwater', 'map-redwater/renders/look-harbour.png'), ('map-dam', 'map-dam/renders/look-01-town-and-dam.jpg'),
+                    *((f'map-{m}', f'map-{m}/renders/overview.jpg') for m in ('ship', 'corn', 'airport', 'ski', 'moon'))):
+        if not os.path.exists(f'{ART}/{f}'): say('no picture yet for the card of', name); continue
         os.makedirs(os.path.join(CACHE, 'photos'), exist_ok=True); to = os.path.join(CACHE, 'photos', name + os.path.splitext(f)[1])
         shutil.copy(f'{ART}/{f}', to); texture(to, dest, 'photo'); n += 1
     # Every race in race_tracks.csv, for its card: the picture of its start

@@ -161,6 +161,7 @@ public:
 	void GoOn() { Hold(true); }
 	/** From the F1 menu. */
 	static inline bool bCountDown = true;
+	static inline bool bWaveBreakGC = true;
 	static inline float WaveSizeShown = 0.75f;
 	bool CanBuild(int32 Site, FName Type) const;
 	/** Is the ground right for this kind of tower? */

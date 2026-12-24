@@ -16,6 +16,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Misc/FileHelper.h"
+#include "RaceTrack.h"
 #include "RoundGame.h"
 #include "Sea.h"
 #include "Serialization/Csv/CsvParser.h"
@@ -59,6 +60,8 @@ namespace
 		const auto Num = [](const FString& S) { return FCString::Atof(*S); };
 		Read(TEXT("map_events"), [&](TFunctionRef<FString(const TCHAR*)> C)
 		{
+			// Whatever else happens on a map is in the same table. AMapTricks reads that.
+			if (const FString Kind = C(TEXT("Kind")); !Kind.IsEmpty() && Kind != TEXT("Water")) return;
 			FWaterRise& R = P.Rises.AddDefaulted_GetRef();
 			R.Name = FName(*C(TEXT("Name"))); R.Map = FName(*C(TEXT("Map"))); R.Wave = FCString::Atoi(*C(TEXT("Wave")));
 			R.High = Num(C(TEXT("WaterM"))); R.Low = Num(C(TEXT("LowM")));
@@ -96,6 +99,8 @@ void UWaterStarter::OnWorldBeginPlay(UWorld& World)
 	World.SpawnActor<AMovingWater>();
 	const FWaterRise* Rise = AMovingWater::RiseOf(ADriveMap::NameOf(&World));
 	if (!Rise || ASea::Get(&World)) return;
+	// A race level doesn't say which map it is, so it counts as the coast. Whether it has a sea is "sea" in Game/Tools/races/<Name>.json, and then the import has put it there.
+	if (TActorIterator<ARaceTrack> Race(&World); Race) return;
 	// The desert has no sea of its own. It gets one that waits below the river bed, and it feels for the ground when it begins to play, right after this.
 	UStaticMesh* Mesh = Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Art/Water/Sea.Sea")).TryLoad());
 	if (!Mesh) UE_LOG(LogTemp, Warning, TEXT("Water: /Game/Art/Water/Sea is missing, so nobody will see the flood"));

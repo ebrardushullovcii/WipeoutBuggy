@@ -61,7 +61,7 @@ FVector AGeyser::LaunchFor(const ABuggyPawn* Car) const
 	FVector Way = Target - Car->GetActorLocation();
 	Way.Z += 80.;
 	Way /= Seconds;
-	Way.Z += 0.5 * Car->Tuning().Gravity * 100. * Seconds;
+	Way.Z += 0.5 * Car->Tuning().Gravity * Car->MapGravity() * 100. * Seconds;
 	return Way;
 }
 

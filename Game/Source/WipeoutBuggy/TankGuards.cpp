@@ -1,5 +1,6 @@
 #include "TankGuards.h"
 #include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -16,17 +17,26 @@ namespace TankGuards
 	struct FFace { FVector2D A, B; double Depth, Top; bool bBothEnds; };
 
 	// One quarter of the tank. The others are its mirror images. In the garage the walls end under the ceiling, outside where the tank's belly hangs over them.
+	// They stand in front of the feet of the columns, because a front wheel that finds one of those climbs it.
 	static const FFace Faces[] = {
 		// The mouth of the side room, with its door posts. It reaches across the middle, so there is one per side.
-		{ { 4.05, -6.5 }, { 4.05, 6.5 }, 2.5, 5.5, false },
-		// The entrance is narrower than the garage behind it. This leads a car out past that edge.
-		{ { 4.05, 6.5 }, { 3.7, 9.8 }, 0.6, 5.5, true },
-		// Outside from column to column: from the entrance to the next one, on to the third, and across to the other half.
-		{ { 4.94, 13.59 }, { 7.97, 11.16 }, 1.6, 9., true },
-		{ { 7.97, 11.16 }, { 13.05, 4.45 }, 1.4, 9., true },
-		{ { 13.05, 4.45 }, { 13.05, -4.45 }, 1.4, 9., false },
+		{ { 4.05, -6. }, { 4.05, 6. }, 2.5, 5.5, false },
+		// The entrance is narrower than the garage behind it. This leads a car out to the column there.
+		{ { 4.05, 6. }, { 3.25, 12.8 }, 0.6, 5.5, true },
+		// Outside: from that column to the foot of the next one, along the foot, on to the third column, and across to the other half.
+		{ { 5.18, 13.91 }, { 7.3, 12.1 }, 1.6, 9., true },
+		{ { 7.3, 12.1 }, { 9., 10.95 }, 2., 9., true },
+		{ { 9., 10.95 }, { 13.5, 4.9 }, 1.6, 9., true },
+		{ { 13.5, 4.9 }, { 13.5, -4.9 }, 1.6, 9., false },
 	};
+	// The column at the entrance gets a round one, a little wider than its foot.
+	constexpr double ColumnX = 4.4, ColumnY = 13., ColumnRadius = 1.2, ColumnTop = 9.;
+	// The post of the sign beside one entrance, as Unreal counts, and a circle around the whole sign. The other one stands on the opposite side.
+	constexpr double SignX = 9.6, SignY = -19.2, SignRadius = 2.3;
 	constexpr double Bottom = -1.0; // the ground isn't level everywhere
+	// Up to the knee the walls lean over the car, so that one driving straight at them is held down instead of climbing up. The line from A to B is at the height of
+	// a bumper. Above the knee they lean back just as much, so that a car falling off the tank slides down and never lands on their upper edge.
+	constexpr double Lean = 8., Bumper = 0.5, Knee = 2.5;
 }
 
 ATankGuards::ATankGuards()
@@ -38,37 +48,69 @@ void ATankGuards::BeginPlay()
 {
 	Super::BeginPlay();
 	using namespace TankGuards;
-	for (const FFace& F : Faces)
-		for (const double X : { 1.0, -1.0 })
-			for (const double Y : { 1.0, -1.0 })
+	const auto Add = [this](UShapeComponent* Wall, const FVector& At, const FQuat& Turn)
+	{
+		Wall->SetupAttachment(RootComponent);
+		Wall->SetRelativeLocationAndRotation(At * 100., Turn);
+		Wall->SetCollisionObjectType(ECC_WorldStatic);
+		Wall->SetCollisionResponseToAllChannels(ECR_Ignore);
+		Wall->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+		Wall->SetCanEverAffectNavigation(false);
+		Wall->SetGenerateOverlapEvents(false);
+		Wall->RegisterComponent();
+		Walls.Add(Wall);
+	};
+	const double S = FMath::Sin(FMath::DegreesToRadians(Lean)), C = FMath::Cos(FMath::DegreesToRadians(Lean));
+	for (const double X : { 1.0, -1.0 })
+		for (const double Y : { 1.0, -1.0 })
+		{
+			for (const FFace& F : Faces)
 			{
 				if (Y < 0 && !F.bBothEnds) continue;
-				const FVector2D Along = (F.B - F.A).GetSafeNormal(), Behind(Along.Y, -Along.X);
-				const FVector2D Middle = (F.A + F.B) * 0.5 + Behind * F.Depth * 0.5;
-				UBoxComponent* Box = NewObject<UBoxComponent>(this);
-				Box->SetupAttachment(RootComponent);
-				Box->SetRelativeLocation(FVector(Middle.X * X, Middle.Y * Y, (Bottom + F.Top) * 0.5) * 100.);
-				Box->SetRelativeRotation(FVector(Along.X * X, Along.Y * Y, 0).Rotation());
-				Box->SetBoxExtent(FVector((F.B - F.A).Size(), F.Depth, F.Top - Bottom) * 50.);
-				Box->SetCollisionObjectType(ECC_WorldStatic);
-				Box->SetCollisionResponseToAllChannels(ECR_Ignore);
-				Box->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
-				Box->SetCanEverAffectNavigation(false);
-				Box->SetGenerateOverlapEvents(false);
-				Box->RegisterComponent();
-				Walls.Add(Box);
+				const FVector2D Way = (F.B - F.A).GetSafeNormal(), Middle = (F.A + F.B) * 0.5;
+				const FVector Along(Way.X * X, Way.Y * Y, 0), Behind(Way.Y * X, -Way.X * Y, 0);
+				const FVector Edge = FVector(Middle.X * X, Middle.Y * Y, Bumper) - Behind * (Knee - Bumper) * S / C + FVector::UpVector * (Knee - Bumper);
+				for (const double Side : { -1.0, 1.0 }) // below the knee and above it
+				{
+					const FVector Up = FVector::UpVector * C + Behind * S * Side, In = Behind * C - FVector::UpVector * S * Side;
+					const double Tall = (Side < 0 ? Knee - Bottom : F.Top - Knee) / C;
+					UBoxComponent* Box = NewObject<UBoxComponent>(this);
+					Box->SetBoxExtent(FVector((F.B - F.A).Size(), F.Depth, Tall) * 50.);
+					Add(Box, Edge + (In * F.Depth + Up * Tall * Side) * 0.5, FRotationMatrix::MakeFromXZ(Along, Up).ToQuat());
+				}
 			}
+			UCapsuleComponent* Column = NewObject<UCapsuleComponent>(this);
+			Column->SetCapsuleSize(ColumnRadius * 100., (ColumnTop - Bottom) * 50. + ColumnRadius * 100.);
+			Add(Column, FVector(ColumnX * X, ColumnY * Y, (Bottom + ColumnTop) * 0.5), FQuat::Identity);
+		}
 	Apply();
 }
 
 void ATankGuards::Apply()
 {
-	for (UBoxComponent* Box : Walls)
+	for (UShapeComponent* Wall : Walls)
 	{
 		// Physics only: things that look for the ground or for a car with a trace go straight through.
-		Box->SetCollisionEnabled(bOn ? ECollisionEnabled::PhysicsOnly : ECollisionEnabled::NoCollision);
-		Box->SetHiddenInGame(!bShown);
+		Wall->SetCollisionEnabled(bOn ? ECollisionEnabled::PhysicsOnly : ECollisionEnabled::NoCollision);
+		Wall->SetHiddenInGame(!bShown);
 	}
+}
+
+float ATankGuards::PastSign(const FHitResult& Hit, const FVector& From, const FVector& To)
+{
+	const UStaticMeshComponent* Tank = bPastSigns ? Cast<UStaticMeshComponent>(Hit.GetComponent()) : nullptr;
+	if (!Tank || !Tank->GetStaticMesh() || Tank->GetStaticMesh()->GetName() != TEXT("Water_tank")) return -1.f;
+	for (const double Side : { 1.0, -1.0 })
+	{
+		const FVector2D Post = FVector2D(Tank->Bounds.Origin) + FVector2D(TankGuards::SignX, TankGuards::SignY) * Side * 100.;
+		const double R = TankGuards::SignRadius * 100.;
+		if (FVector2D::Distance(FVector2D(Hit.ImpactPoint), Post) > R) continue;
+		// Where the line leaves the circle around the post.
+		const FVector2D A = FVector2D(From) - Post, D = FVector2D(To - From);
+		const double Long = FMath::Max(D | D, 1.), Half = (A | D) / Long, Rest = Half * Half - ((A | A) - R * R) / Long;
+		return Rest > 0. ? float(FMath::Clamp(-Half + FMath::Sqrt(Rest), 0., 1.)) : 0.f;
+	}
+	return -1.f;
 }
 
 void ATankGuards::Refresh(UWorld* World)
@@ -99,5 +141,6 @@ namespace TankGuardLines
 		UTunePanel* Me = &Panel;
 		P.Switch(TEXT("Smooth walls at the tank, so no car gets caught"), "TankGuards", [] { return ATankGuards::bOn; }, [Me](bool b) { ATankGuards::bOn = b; ATankGuards::Refresh(Me->World()); }).Starts(1).EveryCar();
 		P.Switch(TEXT("Show these walls as lines"), "TankGuardsShown", [] { return ATankGuards::bShown; }, [Me](bool b) { ATankGuards::bShown = b; ATankGuards::Refresh(Me->World()); }).Starts(0).EveryCar();
+		P.Switch(TEXT("The camera looks past the two signs at the tank"), "TankSigns", [] { return ATankGuards::bPastSigns; }, [](bool b) { ATankGuards::bPastSigns = b; }).Starts(1).EveryCar();
 	});
 }

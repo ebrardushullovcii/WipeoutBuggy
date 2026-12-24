@@ -1,0 +1,17 @@
+{
+  "note": "Black Run, the race from the ski valley to the moon, still in plain grays. What it needs beyond the coast's race. export_race.py and build_race.py read this.",
+
+  "solid": "trestle|derby",
+  "solid_note": "Every piece in collection 07 says itself whether it stops a car (the property 'solid'). These names are only a fallback.",
+  "rivers": false,
+  "distance": true,
+  "far_ground": "^Hinterland",
+
+  "no_shadow": "^Line|^Kick|^Packed|^Ring",
+  "small_m": 2.7,
+  "small_seen_m": 350,
+
+  "sea": false,
+  "gulls": 0,
+  "water_level_m": -50
+}
