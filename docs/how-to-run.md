@@ -259,6 +259,26 @@ Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `B
 
 `.\Test-Race.ps1 -Races 6` runs races with a simulated average player and prints places, times, overtakes, falls and trouble spots. `-Player none` lets the rivals race alone, and `-Player careful` or `good` changes who plays. `-Races 1 -Video D:\race.mp4 -Film 0-60` films the first minute, with sound. `-ShotsAt 795+905` takes pictures at these metres along the road, and `-Size 1280x720` shows how it looks on a small screen. The numbers are in `data\race_*.csv` and are read again at every start.
 
+## Look at things without playing
+
+Every line below goes to Unreal Editor after `Game/WipeoutBuggy.uproject` and the map, together with `-game -unattended -nosplash -nosound`. For pictures add `-RenderOffscreen -windowed -ResX=1280 -ResY=720`, without pictures `-nullrhi`. `-benchmark -UseFixedTimeStep -FPS=30` makes it run as fast as the computer can, so a round of 15 waves takes under a minute. Leave that out for `-MenuTest`, which goes by the real clock.
+
+| What you want to see | Add |
+|---|---|
+| The countdown to the next wave, the tower menu with all towers, and Dustin from landing to flying off | `/Game/Maps/Coast -MenuTest=nonstop -MenuTag=name` |
+| Every car's garage and driver page | `-MenuTest=newcars` |
+| Every older enemy and boss, or the five newer bosses, with each of their moves | `-RoundTest=enemies` or `-RoundTest=newbosses`, with `-RoundTag=name` |
+| Big Phony's bags from the hand to the last tug, and how he topples | `-TowerTest=throws -Mixes=00+40+62 -TowerTag=name`. He only topples with the second number at 3 or more, like `03` |
+| A whole round with certain towers | `-RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=91 -Build=LightningTower+HermitCrab`. The first one is the robot's favourite |
+| The same moment with another number from the F1 menu | `-TuneFile=file.json` with `{"setup":1,"other":{"BossShadows":{"value":0}}}` |
+
+**Good to know**
+
+- **Does a small change show at all?** Take the same picture with and without it and subtract the two. That's how the bosses' shadows turned out to be there, only far too weak.
+- **`bake_props.py` empties its output folder first** and then needs `art/last-weapons` beside `Game`. Without it, it stops halfway and the old files are gone. Copy `ArtCache/weapons/baked` before.
+- **`Burst` in `FxField` takes a strength of about 1,** not a speed in cm/s. With 420, the puffs are 90 m wide.
+- **One game with pictures at a time** on a computer with 16 GB. Two without pictures are fine.
+
 ## Test the merged towers
 
 Pass `-game -unattended -nosplash -nosound -RenderOffscreen -windowed -ResX=1920 -ResY=1080 -TowerTest=merged -Merged=all -TowerTag=merged` to Unreal Editor with `Game/WipeoutBuggy.uproject` (or `-Merged=CarWash` for one, or `+`-separated names for a few). For each merged tower it enters endless mode, builds and upgrades both towers on two dry linked squares, merges them the way a player does, takes three standing pictures and two mid-attack pictures in `Game\Saved\TowerTests\<Tag>`, measures attacks, surfers hit, effects, damage, frame times and log errors, sells a half to split it, and restarts the round to check nothing is left standing. The report goes to `Game\Saved\TowerTests\<Tag>_merged.txt` and `<Tag>_merged.csv`, and all 14 finish in a few minutes without a window.

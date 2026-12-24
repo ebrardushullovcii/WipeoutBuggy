@@ -17,6 +17,7 @@ class FOutputDevice;
  * sites   which squares it fits on, and how
  * ramps   drives every car over Kicker's ramp: 3 speeds, beside the middle, crooked, from both sides.  -Cars=Buggy+MonsterTruck  -Stunt=0+1+6 tiers of her first path
  * tiers   a picture of every tier, with a crowd in front
+ * throws  Big Phony's handbags from the hand to the last tug, a picture every tenth of a second, and how he topples.  -Mixes=00+40+62
  * tank    do floods from the water cannon reach surfers who are already at the tank?
  * smash   freezes a boss with Absolute Zero and rams it
  * merged  builds and merges one (-Merged=CarWash) or all (-Merged=all) merged towers, takes standing and attack pictures, measures hits/damage/frames, sells or splits and restarts
@@ -50,6 +51,10 @@ private:
 	void Film(float Dt);
 	void AtTank(float Dt);
 	void Smash(float Dt);
+	void Throws(float Dt);
+	float Next = 0.f;
+	int32 Shots = 0;
+	FVector Bag = FVector::ZeroVector;
 	void Merged(float Dt);
 	void StartMerged();
 	void KeepMergedCrowd(int32 Count);

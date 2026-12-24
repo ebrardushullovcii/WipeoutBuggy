@@ -63,7 +63,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 - **New: the name stays Wipeout Buggy.** This is settled, so don't bring it up again.
 - Surfers attack a giant water tank. You drive a car with weapons and build towers. Silly wipeouts, no blood.
-- PC first and solo first. Phones and co-op are maybes for later.
+- PC first and solo first. Phones and co-op are maybes for later. So are separate versions with only the towers or only the car, see [ideas](ideas.md#for-later-two-games-out-of-one).
 - About 15 waves and 20 minutes per map, on easy, medium or hard.
 - **New: waves come by themselves,** one after the other. You don't decide when, because this should be more active than a normal tower defense. Starting each wave yourself stays as a setting. How it works: [nonstop-waves.md](nonstop-waves.md).
 - **New: once in a while, something lies on the map that collects all the XP,** at a random place and not too often.
@@ -127,6 +127,8 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 - **New: boost pushes where the car's nose points,** also in the air. Nose up makes you fly up, nose down makes you dive. It doesn't just throw you straight ahead.
 - **New, for now: his own camera is the standard.** It's farther back (8.4 m), higher (4.7 m) and wider (90 degrees), follows a little slower (80%) and widens less at speed (60%). The old one stays as a choice in F1.
+- **On the motorcycle the camera is farther away** (24 December, as he left it in F1): 10 m back, 5.4 m up and 100 degrees wide. The other cars keep the one above.
+- **The sea has higher waves and clearer water** (24 December, as he left it in F1): 250% and 200% of how it was built.
 - **The driving is approved** as it was in the third test version. That's a buggy with 60 to 70% of its upgrades, so a new one is clearly weaker.
 - Ramming slows you down. **New:** driving fast into small surfers flattens them and costs you only a little. Getting stuck in a crowd hurts a lot.
 - Five cars. Each has one trick, and all tricks share one button.
