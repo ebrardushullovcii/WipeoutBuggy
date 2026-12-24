@@ -1069,6 +1069,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Slow down and sleep"), 1.f }, { TEXT("Every frame, as before"), 0.f } },
 		[](float V) { FTowerArt::bThrottleFar = V > 0.5f; });
 
+	AddOwn("TowerSpread", TEXT("Optimizations"), TEXT("Spread distant tower poses across frames"),
+		{ { TEXT("All together"), 0.f }, { TEXT("Stagger by tower site"), 1.f } },
+		[](float V) { FTowerArt::bSpreadPoses = V > 0.5f; });
+
 	AddOpt("TowerSmallCull", TEXT("OPT: Tiny tower details culled far away"),
 		{ { TEXT("Cull beyond 130-220 m"), 1.f }, { TEXT("Never cull, as before"), 0.f } },
 		[SetTowerSmallCullNow](float V) { SetTowerSmallCullNow(V > 0.5f); });
