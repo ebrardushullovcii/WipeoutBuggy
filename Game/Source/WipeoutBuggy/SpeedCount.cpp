@@ -16,6 +16,8 @@
 #include "MergedTowers.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
+#include "Misc/CoreDelegates.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -37,6 +39,20 @@ namespace SpeedCountLocal
 	static TArray<FSpeedCount::FRow> Rows;
 	static TMap<FName, FSpeedCount::FRow> Owners;
 	static double Sent = 0.0, Rebuilt = 0.0;
+	/** What the game stopped and waited for while the scene was counted, each name once. */
+	static TArray<FString> Waits;
+	static int32 WaitCount = 0;
+	/** Unreal says so for every file that is loaded while the game waits. Background loads never come here. */
+	static void OnWait(const FString& File)
+	{
+		++FSpeedCount::BlockingLoads;
+		if (FSpeedCount::BlockingLoadNames.Num() < 512) FSpeedCount::BlockingLoadNames.Add(File);
+		if (Counting.IsNone()) return;
+		++WaitCount;
+		if (Waits.Num() < 40) Waits.AddUnique(File);
+		UE_LOG(LogTemp, Display, TEXT("SpeedCount: the game waited for %s in %s"), *File, *Counting.ToString());
+	}
+	static FDelayedAutoRegisterHelper WatchLoads(EDelayedRegisterRunPhase::ObjectSystemReady, [] { FCoreDelegates::OnSyncLoadPackage.AddStatic(&OnWait); });
 	/** The file so far, one finished scene per line, so a run that breaks off keeps what it has. */
 	static FString FileTag;
 	static TArray<FString> Lines;
@@ -338,6 +354,7 @@ void FSpeedCount::Sample(UWorld* World, FName Scene)
 	{
 		Counting = Scene;
 		Frames = 0; Sent = Rebuilt = 0.0;
+		Waits.Reset(); WaitCount = 0;
 		Rows.Reset(); Owners.Reset();
 	}
 	Sent += FSpeedLab::LastInstancesUploaded;
@@ -374,9 +391,11 @@ void FSpeedCount::End(UWorld* World, const FString& Tag, const ASpeedTest::FScen
 		for (double& Value : Owner.Value.N) Value *= Each;
 		By += FString::Printf(TEXT("%s\"%s\":{%s}"), By.IsEmpty() ? TEXT("") : TEXT(","), *Owner.Key.ToString(), *Json(Owner.Value));
 	}
-	const FString Line = FString::Printf(TEXT("\"%s\":{\"map\":\"%s\",\"item\":\"%s\",\"samples\":%d,\"surfers\":%d,\"towers\":%d,\"counts\":{%s,\"loaded_mb\":%.0f,\"instances_sent\":%.0f,\"groups_rebuilt\":%.1f},\"most\":{%s},\"high\":{%s},\"by_owner\":{%s}}"),
+	FString WaitList;
+	for (const FString& File : Waits) WaitList += FString::Printf(TEXT("%s\"%s\""), WaitList.IsEmpty() ? TEXT("") : TEXT(","), *File.ReplaceCharWithEscapedChar());
+	const FString Line = FString::Printf(TEXT("\"%s\":{\"map\":\"%s\",\"item\":\"%s\",\"samples\":%d,\"surfers\":%d,\"towers\":%d,\"counts\":{%s,\"loaded_mb\":%.0f,\"instances_sent\":%.0f,\"groups_rebuilt\":%.1f,\"blocking_loads\":%d},\"waited_for\":[%s],\"most\":{%s},\"high\":{%s},\"by_owner\":{%s}}"),
 		*Scene.Name.ToString(), *Scene.Map.ToString(), *Thing(Scene.Name).ToString(), Rows.Num(), Surfers, Towers,
-		*Json(Usual), LoadedMb(), Sent / FMath::Max(Frames, 1), Rebuilt / FMath::Max(Frames, 1), *Json(Most), *Json(High), *By);
+		*Json(Usual), LoadedMb(), Sent / FMath::Max(Frames, 1), Rebuilt / FMath::Max(Frames, 1), WaitCount, *WaitList, *Json(Most), *Json(High), *By);
 	Lines.RemoveAll([&](const FString& Old) { return Old.StartsWith(FString::Printf(TEXT("\"%s\":"), *Scene.Name.ToString())); });
 	Lines.Add(Line);
 	Write();

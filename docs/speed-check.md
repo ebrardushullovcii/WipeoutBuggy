@@ -34,6 +34,7 @@ What can be counted is what makes the frame rate: how many draw orders go to the
 | `triangles` | Triangles of the parts in view, by the lighter version the part is told to draw, or else the one Unreal's own rule would pick at that distance |
 | `picture_mb` | The pictures that the paints of the parts in view use, each one once, at full size: one byte per dot and a third more for the smaller copies. Only the game's own pictures |
 | `instances_sent`, `groups_rebuilt` | Per picture: instances whose place was sent to the graphics card again, and groups that had to be built again. From the counters the game already had |
+| `blocking_loads` | Files the game stopped and waited for while the scene was measured. Each one holds up the picture, often for a tenth of a second, so there's no room: the limit is what was counted, and for the races that's none. The check names the files. Loads in the background don't count |
 
 Everything is also split by the kind of actor it belongs to (`RoundGame`, `Crowd`, `Arsenal`, `BuggyPawn` and so on). When a count goes up, the check says whose it is.
 
@@ -72,6 +73,7 @@ A limit is what was counted plus some room, because the same code doesn't count 
 | Triangles | 40,000, 2% | 12%, 40,000 |
 | Pictures in view | 11 MB, 5% | 5%, 12 MB |
 | Instances sent | 7% | 12%, 60 |
+| Files waited for | 0 | none |
 
 The biggest differences in draw orders, parts and triangles come from one weapon, Meteor Landing, whose meteors land inside the counted seconds in one run and just outside in the next. Every other tower and weapon differs by 3 draw orders at most.
 
@@ -122,6 +124,8 @@ What the first count found, on `perf-all` as it was on 24 December at 20:00, on 
 - **The check sees the spectators.** With them hidden (`-SpeedOff=RaceNoPeople`), Salt Rush goes from 252 to 189 draw orders and from 798,000 to 616,000 triangles, and the check says it's well under its limit. When they get one paint, `count --tighten` keeps that win.
 - **Salt Rush has 215 parts that may move, Pipe Dream 75.** The difference is the 141 cones and tires, each a part and a body of its own.
 - **It doesn't see twin wheels.** Unreal draws two parts with the same model and the same paint with one order. The count takes every part by itself, so [`RaceTwinWheels`](race-speed.md) changes nothing here. Real draw calls on the PC show it.
+- **A race waited for two files,** the seagull's model and its flying, the first time a racer threw one. [`RaceLoadFirst`](race-speed.md) loads them before the start, and the limit is none now.
+- **Nine merged-tower scenes wait for 36 files,** all in `Art/Merged`, more than three seconds after the merge. No other scene waits for any. They have no limit for it until the limits are next set.
 - The other five races have no limits yet, because their levels aren't in the cloud's content. `count --only races --tighten` on the PC gives them one.
 
 ## Running it

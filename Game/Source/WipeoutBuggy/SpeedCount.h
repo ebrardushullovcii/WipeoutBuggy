@@ -57,6 +57,9 @@ struct FSpeedCount
 	static void Sample(UWorld* World, FName Scene);
 	/** The scene is over: adds its line to Saved/SpeedTests/<tag>-counts.json. */
 	static void End(UWorld* World, const FString& Tag, const ASpeedTest::FSceneInfo& Scene);
+	/** How many files the game has stopped and waited for since it started, and the first 512 of them in order. Each one holds up the picture, so a scene should have none. */
+	static inline int32 BlockingLoads = 0;
+	static inline TArray<FString> BlockingLoadNames;
 	/** The last finished scene, for the screen. */
 	static inline FString Last;
 

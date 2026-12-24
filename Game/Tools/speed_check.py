@@ -41,17 +41,17 @@ REPORTS = GAME / 'Saved' / 'SpeedTests'
 # What the game counts, most important first. The processor is the wall, so draw orders and parts come before triangles.
 WHAT = ['draw_orders', 'shadow_orders', 'drawn_parts', 'movable_parts', 'groups', 'instances', 'parts', 'ticking_parts', 'actors', 'ticking_actors', 'bodies', 'lights', 'triangles', 'picture_mb']
 # Only the whole scene has these, not every owner.
-WHOLE = ['instances_sent', 'groups_rebuilt']
+WHOLE = ['instances_sent', 'groups_rebuilt', 'blocking_loads']
 SAY = {'draw_orders': 'draw orders', 'shadow_orders': 'draw orders for shadows', 'drawn_parts': 'parts drawn', 'groups': 'groups', 'instances': 'instances', 'parts': 'parts in use',
        'ticking_parts': 'parts that tick', 'movable_parts': 'parts that may move', 'bodies': 'bodies that fall and roll', 'actors': 'actors', 'ticking_actors': 'actors that tick', 'lights': 'lights', 'triangles': 'triangles',
-       'picture_mb': 'MB of pictures in view', 'instances_sent': 'instances sent per frame', 'groups_rebuilt': 'groups rebuilt per frame'}
+       'picture_mb': 'MB of pictures in view', 'instances_sent': 'instances sent per frame', 'groups_rebuilt': 'groups rebuilt per frame', 'blocking_loads': 'files the game stopped and waited for'}
 # How far a count may go over what was measured before it's called a change: [this many percent, but at least this much].
 # The same code doesn't count exactly the same twice, because the game's threads don't always finish in the same order. Runs of the same code set these: every one
 # is at least the biggest difference seen (docs/speed-check.md has the numbers), and it comes on top of the highest of several runs.
 # Zero means every single one counts: one more actor that ticks or one more light is never chance.
 # Parts that tick get one, because some of them sleep while there's nothing to do, and a scene can catch one awake or asleep.
 ROOM = {'draw_orders': [4, 8], 'shadow_orders': [5, 4], 'drawn_parts': [3, 6], 'movable_parts': [3, 4], 'bodies': [0, 2], 'groups': [3, 6], 'instances': [8, 150], 'parts': [3, 6], 'ticking_parts': [0, 1], 'actors': [0, 2],
-        'ticking_actors': [0, 0], 'lights': [0, 0], 'triangles': [12, 40000], 'picture_mb': [5, 12], 'instances_sent': [12, 60], 'groups_rebuilt': [0, 1]}
+        'ticking_actors': [0, 0], 'lights': [0, 0], 'triangles': [12, 40000], 'picture_mb': [5, 12], 'instances_sent': [12, 60], 'groups_rebuilt': [0, 1], 'blocking_loads': [0, 0]}
 # The fixed scenes, in an order that loads every map once.
 FIXED = ['merged_crowd', 'crowd_700', 'redwater_wave']
 MAPS = ['map_coast', 'map_redwater', 'map_dam', 'map_ship', 'map_corn', 'map_airport', 'map_ski', 'map_moon']
@@ -151,7 +151,7 @@ def measured(run):
             who = dict(sorted(((o, r) for o, r in who.items() if r), key=lambda kv: -(kv[1].get('draw_orders', 0) * 4 + kv[1].get('drawn_parts', 0) + kv[1].get('parts', 0) / 8))[:12])
             # A race changes from corner to corner, and its slowest moments are what counts. So its numbers are those of its heavy places.
             row = {**s['counts'], **s.get('high', {})} if name in RACES else s['counts']
-            out[name] = {'counts': {w: round(row[w], 1 if w == 'groups_rebuilt' else None) for w in WHAT + WHOLE if w in row}, 'by_owner': who, 'note': ''}
+            out[name] = {'counts': {w: round(row[w], 1 if w == 'groups_rebuilt' else None) for w in WHAT + WHOLE if w in row}, 'by_owner': who, 'note': '', 'waited_for': s.get('waited_for', [])}
     return out
 
 
@@ -318,6 +318,7 @@ def compare(run, now, took, limits, args):
         for name, bad in over:
             why = grew(now[name]['by_owner'], before.get(name, {}).get('by_owner'))
             print(f'  {name}: ' + ', '.join(f'{number(v)} {SAY[w]} (limit {number(l)})' for w, v, l in bad) + (f'. More than last time: {why}' if why else ''))
+            if any(w == 'blocking_loads' for w, _, _ in bad): print('    It waited for: ' + ', '.join(now[name].get('waited_for', [])[:12]) + '. Load these before the scene starts, or in the background.')
     if odd: print(f'\nLOOK AT THESE ({len(odd)}):\n  ' + '\n  '.join(odd))
     if new: print(f'\nNo limit yet ({len(new)}): {", ".join(new[:12])}{" ..." if len(new) > 12 else ""}. --tighten gives them one.')
     if loose: print(f'\nWell under the limit ({len(loose)}): {"; ".join(loose[:6])}{" ..." if len(loose) > 6 else ""}. If that was meant, --tighten keeps it.')
