@@ -218,12 +218,15 @@ namespace SpeedParts
 					StandInWaterComp = MakeProxyIsmc(Sea, TEXT("/Engine/BasicShapes/Plane.Plane"), false);
 				if (UInstancedStaticMeshComponent* C = StandInWaterComp.Get())
 				{
-					const FVector Mid = 0.5 * (Sea->AreaMin + Sea->AreaMax);
-					const FVector Size = Sea->AreaMax - Sea->AreaMin;
-					const FTransform Tf(FQuat::Identity, FVector(Mid.X, Mid.Y, Sea->GetActorLocation().Z), FVector(FMath::Max(Size.X / 100.0, 200.0), FMath::Max(Size.Y / 100.0, 200.0), 1.0));
-					C->ClearInstances();
-					C->AddInstance(Tf, true);
-					C->SetCustomData(0, { 0.08f, 0.44f, 0.62f }, true);
+					if (C->GetInstanceCount() != 1)
+					{
+						const FVector Mid = 0.5 * (Sea->AreaMin + Sea->AreaMax);
+						const FVector Size = Sea->AreaMax - Sea->AreaMin;
+						const FTransform Tf(FQuat::Identity, FVector(Mid.X, Mid.Y, Sea->GetActorLocation().Z), FVector(FMath::Max(Size.X / 100.0, 200.0), FMath::Max(Size.Y / 100.0, 200.0), 1.0));
+						C->ClearInstances();
+						C->AddInstance(Tf, true);
+						C->SetCustomData(0, { 0.08f, 0.44f, 0.62f }, true);
+					}
 					if (!C->IsVisible()) C->SetVisibility(true, false);
 				}
 			}
@@ -234,7 +237,7 @@ namespace SpeedParts
 			if (C->IsVisible()) C->SetVisibility(false, false);
 		}
 
-		// 2. Joined 1-piece-per-tower stand-in (1 draw call for all standing towers)
+		// 2. Joined 1-piece-per-tower stand-in (1 draw call for all standing towers, zero per-frame rebuilds)
 		if (FSpeedLab::bStandInTowerJoined)
 		{
 			ARoundGame* Round = nullptr;
@@ -245,22 +248,27 @@ namespace SpeedParts
 					StandInTowerComp = MakeProxyIsmc(Round, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), true);
 				if (UInstancedStaticMeshComponent* C = StandInTowerComp.Get())
 				{
-					C->ClearInstances();
-					TArray<float> Colors;
-					for (ATowerActor* T : Round->AllTowers())
+					int32 ValidTowers = 0;
+					for (ATowerActor* T : Round->AllTowers()) if (IsValid(T)) ++ValidTowers;
+					if (C->GetInstanceCount() != ValidTowers)
 					{
-						if (!IsValid(T)) continue;
-						const bool bMerged = T->IsMergedTower();
-						const float Rad = bMerged ? 5.2f : 3.2f;
-						const float Tall = bMerged ? 9.5f : 6.5f;
-						const FTransform Tf(T->GetActorQuat(), T->GetActorLocation() + FVector(0.0, 0.0, Tall * 50.0), FVector(Rad, Rad, Tall));
-						C->AddInstance(Tf, true);
-						const uint32 H = GetTypeHash(T->Info ? T->Info->Name : FName("Tower"));
-						Colors.Add(0.25f + 0.65f * ((H & 0xFF) / 255.f));
-						Colors.Add(0.25f + 0.65f * (((H >> 8) & 0xFF) / 255.f));
-						Colors.Add(0.25f + 0.65f * (((H >> 16) & 0xFF) / 255.f));
+						C->ClearInstances();
+						TArray<float> Colors;
+						for (ATowerActor* T : Round->AllTowers())
+						{
+							if (!IsValid(T)) continue;
+							const bool bMerged = T->IsMergedTower();
+							const float Rad = bMerged ? 5.2f : 3.2f;
+							const float Tall = bMerged ? 9.5f : 6.5f;
+							const FTransform Tf(T->GetActorQuat(), T->GetActorLocation() + FVector(0.0, 0.0, Tall * 50.0), FVector(Rad, Rad, Tall));
+							C->AddInstance(Tf, true);
+							const uint32 H = GetTypeHash(T->Info ? T->Info->Name : FName("Tower"));
+							Colors.Add(0.25f + 0.65f * ((H & 0xFF) / 255.f));
+							Colors.Add(0.25f + 0.65f * (((H >> 8) & 0xFF) / 255.f));
+							Colors.Add(0.25f + 0.65f * (((H >> 16) & 0xFF) / 255.f));
+						}
+						if (C->GetInstanceCount() > 0) C->SetCustomData(0, C->GetInstanceCount() - 1, Colors, true);
 					}
-					if (C->GetInstanceCount() > 0) C->SetCustomData(0, C->GetInstanceCount() - 1, Colors, true);
 					if (!C->IsVisible()) C->SetVisibility(true, false);
 				}
 			}
@@ -283,21 +291,28 @@ namespace SpeedParts
 					StandInHeroComp = MakeProxyIsmc(Host, TEXT("/Engine/BasicShapes/Cube.Cube"), true);
 				if (UInstancedStaticMeshComponent* C = StandInHeroComp.Get())
 				{
-					C->ClearInstances();
+					TArray<FTransform> HeroTfs;
 					TArray<float> Colors;
 					for (TActorIterator<ABuggyPawn> It(World); It; ++It)
 					{
-						const FTransform Tf(It->GetActorQuat(), It->GetActorLocation() + FVector(0.0, 0.0, 20.0), FVector(3.8f, 2.2f, 1.35f));
-						C->AddInstance(Tf, true);
+						HeroTfs.Emplace(It->GetActorQuat(), It->GetActorLocation() + FVector(0.0, 0.0, 20.0), FVector(3.8f, 2.2f, 1.35f));
 						Colors.Append({ 0.92f, 0.42f, 0.08f });
 					}
 					for (TActorIterator<ATankActor> It(World); It; ++It)
 					{
-						const FTransform Tf(It->GetActorQuat(), It->GetActorLocation() + FVector(0.0, 0.0, 950.0), FVector(12.f, 12.f, 18.f));
-						C->AddInstance(Tf, true);
+						HeroTfs.Emplace(It->GetActorQuat(), It->GetActorLocation() + FVector(0.0, 0.0, 950.0), FVector(12.f, 12.f, 18.f));
 						Colors.Append({ 0.18f, 0.68f, 0.88f });
 					}
-					if (C->GetInstanceCount() > 0) C->SetCustomData(0, C->GetInstanceCount() - 1, Colors, true);
+					if (C->GetInstanceCount() != HeroTfs.Num())
+					{
+						C->ClearInstances();
+						for (const FTransform& Tf : HeroTfs) C->AddInstance(Tf, true);
+						if (HeroTfs.Num() > 0) C->SetCustomData(0, HeroTfs.Num() - 1, Colors, true);
+					}
+					else if (HeroTfs.Num() > 0)
+					{
+						C->BatchUpdateInstancesTransforms(0, HeroTfs, true, false, true);
+					}
 					if (!C->IsVisible()) C->SetVisibility(true, false);
 				}
 			}
@@ -1172,6 +1187,112 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		FSpeedLab::bNoCarPhysics = bOff;
 		FSpeedLab::bNoWorldPhysics = bOff;
 	});
+
+	// ================================================================ 10b. CEILING PROBES (ShowFlag.Rendering 0 on/off in the same ABBA run)
+	AddOwn("CeilNoRender", TEXT("Ceiling"), TEXT("CEILING: ShowFlag.Rendering 0 (0-GPU ceiling, full game)"),
+		{ { TEXT("Normal rendering"), 0.f }, { TEXT("Rendering OFF"), 1.f } },
+		[](float V) { ApplyConsoleVars(TEXT("ShowFlag.Rendering=0"), 0.f, V <= 0.5f); }, false, true);
+	AddOwn("CeilNoHud", TEXT("Ceiling"), TEXT("CEILING: Rendering OFF + HUD & numbers OFF"),
+		{ { TEXT("Normal rendering"), 0.f }, { TEXT("NoRender + NoHUD"), 1.f } },
+		[](float V)
+		{
+			const bool bOff = V > 0.5f;
+			ApplyConsoleVars(TEXT("ShowFlag.Rendering=0"), 0.f, !bOff);
+			FSpeedLab::bNoHud = bOff;
+			FSpeedLab::bNoNumbers = bOff;
+		}, false, true);
+	AddOwn("CeilNoTowersMesh", TEXT("Ceiling"), TEXT("CEILING: Rendering OFF + tower meshes hidden"),
+		{ { TEXT("Normal rendering"), 0.f }, { TEXT("NoRender + TowersGone"), 1.f } },
+		[](float V)
+		{
+			const bool bOff = V > 0.5f;
+			ApplyConsoleVars(TEXT("ShowFlag.Rendering=0"), 0.f, !bOff);
+			bGone[VG_Towers] = bOff;
+			bGone[VG_MergedTowers] = bOff;
+			bDirtyScan = true;
+		}, false, true);
+	AddOwn("CeilNoTowerParts", TEXT("Ceiling"), TEXT("CEILING: Rendering OFF + tower moving parts & meshes OFF"),
+		{ { TEXT("Normal rendering"), 0.f }, { TEXT("NoRender + NoTowerParts"), 1.f } },
+		[](float V)
+		{
+			const bool bOff = V > 0.5f;
+			ApplyConsoleVars(TEXT("ShowFlag.Rendering=0"), 0.f, !bOff);
+			FSpeedLab::bNoTowerParts = bOff;
+			bGone[VG_Towers] = bOff;
+			bGone[VG_MergedTowers] = bOff;
+			bDirtyScan = true;
+		}, false, true);
+	AddOwn("CeilOneMeshTowers", TEXT("Ceiling"), TEXT("CEILING: Rendering OFF + 1 static mesh per tower"),
+		{ { TEXT("Normal rendering"), 0.f }, { TEXT("NoRender + 1-mesh towers"), 1.f } },
+		[](float V)
+		{
+			const bool bOff = V > 0.5f;
+			ApplyConsoleVars(TEXT("ShowFlag.Rendering=0"), 0.f, !bOff);
+			FSpeedLab::bNoTowerParts = bOff;
+			FSpeedLab::bStandInTowerJoined = bOff;
+			bDirtyScan = true;
+		}, false, true);
+	AddOwn("CeilOneMeshNoHud", TEXT("Ceiling"), TEXT("CEILING: Rendering OFF + 1-mesh towers + HUD OFF"),
+		{ { TEXT("Normal rendering"), 0.f }, { TEXT("NoRender + 1-mesh + NoHUD"), 1.f } },
+		[](float V)
+		{
+			const bool bOff = V > 0.5f;
+			ApplyConsoleVars(TEXT("ShowFlag.Rendering=0"), 0.f, !bOff);
+			FSpeedLab::bNoTowerParts = bOff;
+			FSpeedLab::bStandInTowerJoined = bOff;
+			FSpeedLab::bNoHud = bOff;
+			FSpeedLab::bNoNumbers = bOff;
+			bDirtyScan = true;
+		}, false, true);
+	AddOwn("CeilNoTowerHud", TEXT("Ceiling"), TEXT("CEILING: Rendering OFF + all towers & HUD OFF"),
+		{ { TEXT("Normal rendering"), 0.f }, { TEXT("NoRender + NoTowers + NoHUD"), 1.f } },
+		[](float V)
+		{
+			const bool bOff = V > 0.5f;
+			ApplyConsoleVars(TEXT("ShowFlag.Rendering=0"), 0.f, !bOff);
+			FSpeedLab::bNoTowerAim = bOff;
+			FSpeedLab::bNoTowerParts = bOff;
+			FSpeedLab::bNoTowerFx = bOff;
+			bTowerShadowsOff = bOff;
+			bGone[VG_Towers] = bOff;
+			bGone[VG_MergedTowers] = bOff;
+			FSpeedLab::bNoHud = bOff;
+			FSpeedLab::bNoNumbers = bOff;
+			bDirtyScan = true;
+		}, false, true);
+	AddOwn("CeilNoGame", TEXT("Ceiling"), TEXT("CEILING: Rendering OFF + all game ticks & pools OFF (bare UE5)"),
+		{ { TEXT("Normal rendering"), 0.f }, { TEXT("NoRender + Bare UE5"), 1.f } },
+		[](float V)
+		{
+			const bool bOff = V > 0.5f;
+			ApplyConsoleVars(TEXT("ShowFlag.Rendering=0"), 0.f, !bOff);
+			FSpeedLab::bNoSurferThink = bOff;
+			FSpeedLab::bNoSurferWalk = bOff;
+			FSpeedLab::bNoSurferDraw = bOff;
+			FSpeedLab::bNoTowerAim = bOff;
+			FSpeedLab::bNoTowerParts = bOff;
+			FSpeedLab::bNoTowerFx = bOff;
+			FSpeedLab::bNoWeaponsThink = bOff;
+			FSpeedLab::bNoWeaponsDraw = bOff;
+			FSpeedLab::bNoShots = bOff;
+			FSpeedLab::bNoSplashes = bOff;
+			FSpeedLab::bNoSparks = bOff;
+			FSpeedLab::bNoNumbers = bOff;
+			FSpeedLab::bNoHud = bOff;
+			FSpeedLab::bNoSounds = bOff;
+			FSpeedLab::bNoWater = bOff;
+			FSpeedLab::bNoAnimals = bOff;
+			FSpeedLab::bNoCarPhysics = bOff;
+			FSpeedLab::bNoWorldPhysics = bOff;
+			bGone[VG_Towers] = bOff;
+			bGone[VG_MergedTowers] = bOff;
+			bGone[VG_Crowd] = bOff;
+			bGone[VG_Weapons] = bOff;
+			bGone[VG_FxField] = bOff;
+			bGone[VG_Strips] = bOff;
+			bGone[VG_Puffs] = bOff;
+			bDirtyScan = true;
+		}, false, true);
 
 	return List;
 }
