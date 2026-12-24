@@ -152,7 +152,7 @@ The lights are `ViewTrickLights`, 0 is none. They use the shapes that all effect
 
 Another look at all 30 weapons at levels 3 and 5 found the ones that stayed small to the end, and those that work so far away or so far behind that you never see it.
 
-- **Ghost cars, the roof tower's shots and meteors grow more until level 5:** ghost cars by up to 60%, the shots by 50% and meteors by 40%. At level 1 they're as small as before. It's `ViewBigEnd` in [rules.csv](../data/rules.csv), and which weapons it's for is in `WeaponStage.h`.
+- **Ghost cars, the roof tower's shots and meteors grow more until level 5:** ghost cars by up to 60%, the shots by 50% and meteors by 40%. Flip-flops do it too, by 50%. At level 1 they're as small as before. It's `ViewBigEnd` in [rules.csv](../data/rules.csv), and which weapons it's for is in `WeaponStage.h`.
 - **Whoever a ghost car scares sends a small light to the car,** blue or violet, up to five for each boo. Ghosts drive behind you, so that's how you see that they work, and how well. The merged ghost army does it, too.
 - **UFOs stand on a green beam,** and so does the merged mothership while she sucks people up. A bubble that carries somebody has a thin one.
 - **Meteors and the roof tower's shots pull a tail,** also in the merged meteor shower.
@@ -174,7 +174,7 @@ Beams don't count in this measurement, and for the others the difference is no b
 
 **Still modest:** the boomerang and coconuts at level 3. Bubbles and UFOs at level 1 are easy to see up close, but still hard to find in a crowd.
 
-**Not switched on yet:** the mini evolutions of the fire trail, UFO, crabs, flamingo, popcorn, squirt gun and flip-flops, and the merged drive-in and fire brigade. They have their code and their models, but they're too weak or nobody has checked them in the game.
+**Not switched on yet:** the popcorn cannon, the squirt gun and the flip-flop launcher with their mini evolutions, and their two merges, the drive-in and the fire brigade. They look good now, see [weapon-evolutions.md](weapon-evolutions.md#the-last-ones), but the owner hasn't seen them yet.
 
 ## Try it
 

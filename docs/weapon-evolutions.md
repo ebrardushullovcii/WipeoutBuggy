@@ -211,6 +211,30 @@ This keeps the merge special. Whoever builds an evolution shouldn't use any of t
 
 Don't weaken the ones above three. A merge takes a lot to get, so it should feel huge.
 
+## The last ones
+
+*24 December, agents' choices.* The UFO, the crabs and the flamingo were switched off, because they were weaker than level 5. More damage alone didn't help, because they reached too few surfers at a time. The fire trail had never been checked. All four are on now, and all of it can be changed in F1 or in `weapon_evolution_stats`.
+
+- **Joyride:** up to six saucers instead of three. They fly faster, and where somebody lands it hits more than twice as wide.
+- **Wobbly Tower:** up to six towers, almost twice as tall. They stand up ahead of the car and out of its way, so you see them fall. Before, they mostly stood between the camera and the car, and faded.
+- **Gulp:** his bite also pecks everybody next to it, two heads keep eating while the third one burps, and the burp reaches three times as far.
+- **Frying Pan:** a pan stays for 10 seconds instead of 6.
+
+![Wobbly Tower, Gulp, Joyride and Frying Pan](weapon-evolutions/last-four.jpg)
+
+| Damage in 20 seconds | Level 5 | Evolved | |
+|---|---:|---:|---:|
+| UFO | 25,890 | 30,622 | ×1.18 |
+| Crab crew | 23,224 | 25,509 | ×1.10 |
+| Flamingo | 28,872 | 30,333 | ×1.05 |
+| Fire trail | 30,299 | 36,121 | ×1.19 |
+
+That's against surfers with 30 times their health, 8 drives each. The fire trail swings by 15% from drive to drive, because it depends on whether the car closes a circle. **Against very tough ones,** with 100 times their health, the UFO and the flamingo do about twice as much as level 5 and the crabs one and a half times. Against weak ones they run out of surfers.
+
+**The steady weapons look bigger, but stay off:** flip-flops, the drive-in's popcorn flip-flops and both jets of the fire brigade have a trail of light, so you see whom they hit. The giant pair of Sole Mates is twice as big and claps every 3 seconds. `Ready` is still `False` for these three weapons and their two merges.
+
+![Sole Mates, the fire brigade, the drive-in and the popcorn cannon](weapon-evolutions/steady-weapons.jpg)
+
 ## In endless mode
 
 This goes on top of the rules in [endless.md](endless.md) *(detail)*:
