@@ -25,7 +25,7 @@ It uses three things the game already has: `Art/Map/Water_tank` and `Water_tank_
 ## Checked in the cloud, without pictures
 
 - **It compiles** without errors, and `MoonTrick.cpp` has no name that hides another one
-- **Nine rounds with the game's real content,** all 15 waves on Medium, played by the robot, and the same nine on the giant dam, which has the same waves. No crash, and nobody got stuck. The numbers are below
+- **Nine rounds with the game's real content,** all 15 waves on Medium, played by the robot, and the same nine on the giant dam, which has the same waves. No crash. On the moon the robot's car stood still once and was put back on the road twice. The numbers are below
 - **Five earlier rounds without the content** ran through too. WHY came in wave 9 and its fall hurt surfers
 - **84 test drives** with the moon's gravity: 171 clean landings, 2 crashes, never stuck. The burp hole throws 312 m far and 42 m high, in 9.3 seconds, into the right eye
 
