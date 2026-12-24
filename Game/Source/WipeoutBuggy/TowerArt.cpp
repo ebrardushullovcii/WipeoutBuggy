@@ -106,22 +106,27 @@ void FTowerArt::Clear()
 	}
 }
 
-int32 FTowerArt::PickLod(double InDistCm, int32 InCurrentLod)
+int32 FTowerArt::PickLod(double InDistCm, int32 InCurrentLod, double InLodDistScale)
 {
+	const double LodScale = FMath::Max(InLodDistScale, 0.1);
+	const double Lod1Up = 2500.0 * LodScale * 1.04;
+	const double Lod1Down = 2500.0 * LodScale * 0.96;
+	const double Lod2Up = 6500.0 * LodScale * 1.04;
+	const double Lod2Down = 6500.0 * LodScale * 0.96;
 	if (InCurrentLod <= 0)
 	{
-		if (InDistCm > 15400.0) return 2;
-		if (InDistCm > 6200.0) return 1;
+		if (InDistCm > Lod2Up) return 2;
+		if (InDistCm > Lod1Up) return 1;
 		return 0;
 	}
 	if (InCurrentLod == 1)
 	{
-		if (InDistCm > 15400.0) return 2;
-		if (InDistCm < 5800.0) return 0;
+		if (InDistCm > Lod2Up) return 2;
+		if (InDistCm < Lod1Down) return 0;
 		return 1;
 	}
-	if (InDistCm < 5800.0) return 0;
-	if (InDistCm < 14600.0) return 1;
+	if (InDistCm < Lod1Down) return 0;
+	if (InDistCm < Lod2Down) return 1;
 	return 2;
 }
 

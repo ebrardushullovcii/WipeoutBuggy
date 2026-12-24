@@ -140,7 +140,7 @@ void FTowerAct::Animate(float Dt, const FTowerView* View)
 			OffscreenShape(Dt);
 			return;
 		}
-		if (T.IsInstanced()) T.UpdateLodFromDistance(DistCm);
+		if (T.IsInstanced()) T.UpdateLodFromDistance(DistCm, View->LodDistScale);
 	}
 	else if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(&T, 0))
 	{

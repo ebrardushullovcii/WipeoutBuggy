@@ -72,6 +72,7 @@ float ALootField::DropAround(const FVector& At) const
 
 void ALootField::Clear()
 {
+	if (Round) Dice.Initialize(Round->Seed() * 13 + 5);
 	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Merges.Reset(); Picks.Reset();
 	bPicking = false;
 	Opened = Missed = Seen = 0;

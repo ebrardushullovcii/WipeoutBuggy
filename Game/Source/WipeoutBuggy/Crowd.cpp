@@ -311,7 +311,11 @@ void ACrowd::MeasureRoads()
 void ACrowd::Clear()
 {
 	Surfers.Reset(); Bosses.Reset(); IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
-	AliveCount = Swinging = 0;
+	Attractions.Reset(); NextAttraction = 1;
+	Guesses.Reset(); GuessedFor = 0;
+	Widest = 1.f;
+	Now = 0.0; NextId = 1; AliveCount = 0; Swinging = 0;
+	if (Round) Dice.Initialize(Round->Seed());
 	Waves.Reset(); Pieces.Reset();
 	for (TPair<FName, float>& H : Hums) H.Value = 0.f;
 	Newer.Clear();

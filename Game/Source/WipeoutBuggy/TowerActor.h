@@ -147,7 +147,7 @@ public:
 	double VisibleTopZ() const;
 	void SyncTierVisuals();
 	void ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<bool>& InShown, TArray<bool>& InOutNeeded, bool bEmitVelocity = true);
-	void UpdateLodFromDistance(double DistCm);
+	void UpdateLodFromDistance(double DistCm, double LodDistScale = 1.0);
 	/** Switches between shared instanced groups and per-piece components live (F1 > Speed test). */
 	void SetGrouped(bool bGroup);
 

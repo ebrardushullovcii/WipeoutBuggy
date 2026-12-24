@@ -83,7 +83,7 @@ protected:
 				// Full program: he stays in front of the brush until he is far enough back.
 				S.WetUntil = C->Clock() + 8.;
 				const float Far = S.Info->bFlies ? FMath::Min(KiteRide, Merge.PushBack) : Merge.PushBack * S.Info->PushTaken;
-				Riders.Add({ S.Id, FMath::Max(S.Along - Far, 0.f), FMath::Clamp(S.Off, -480.f, 480.f), bOwn ? FMath::FRandRange(5.f, 6.5f) : FMath::FRandRange(3.2f, Front) });
+				Riders.Add({ S.Id, FMath::Max(S.Along - Far, 0.f), FMath::Clamp(S.Off, -480.f, 480.f), bOwn ? T.Dice.FRandRange(5.f, 6.5f) : T.Dice.FRandRange(3.2f, Front) });
 				if (Near(S.Pos)) Say(TEXT("Caught"), S.Pos);
 			}
 			else Hit(S);
@@ -467,7 +467,7 @@ protected:
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
 		Guilty.Reset();
-		for (const FSurfer* S : Them) HitLater(*S, FMath::FRand() * 5.f / 30.f);
+		for (const FSurfer* S : Them) HitLater(*S, T.Dice.FRand() * 5.f / 30.f);
 	}
 
 	virtual void Step(float Was, float Is, float Dt) override

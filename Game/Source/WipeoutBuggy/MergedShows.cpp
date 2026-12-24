@@ -279,7 +279,7 @@ protected:
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
 		Bolts = 0;
-		for (const FSurfer* S : Them) HitLater(*S, FMath::FRand() * ShockFor * 0.8f);
+		for (const FSurfer* S : Them) HitLater(*S, T.Dice.FRand() * ShockFor * 0.8f);
 	}
 
 	virtual void Strike(FSurfer& S) override

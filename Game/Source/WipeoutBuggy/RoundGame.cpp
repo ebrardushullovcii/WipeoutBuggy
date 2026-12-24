@@ -1,5 +1,8 @@
 #include "RoundGame.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "HAL/IConsoleManager.h"
+#include "UnrealClient.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Endless.h"
@@ -406,8 +409,19 @@ void ARoundGame::Tick(float Dt)
 			View.CamRight = RotMat.GetScaledAxis(EAxis::Y);
 			View.CamUp = RotMat.GetScaledAxis(EAxis::Z);
 			const double HalfH = FMath::DegreesToRadians(FMath::Clamp(CamFov, 40.0, 140.0) * 0.5);
-			View.TanHalfH = FMath::Tan(HalfH) * 1.35;
+			const double TanHalfFovH = FMath::Max(FMath::Tan(HalfH), 0.1);
+			View.TanHalfH = TanHalfFovH * 1.35;
 			View.TanHalfV = View.TanHalfH * 0.80;
+			double ViewAspect = 16.0 / 9.0;
+			if (GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport)
+			{
+				const FIntPoint ViewportSz = GEngine->GameViewport->Viewport->GetSizeXY();
+				if (ViewportSz.X > 0 && ViewportSz.Y > 0) ViewAspect = FMath::Max(double(ViewportSz.X) / double(ViewportSz.Y), 1.0);
+			}
+			static IConsoleVariable* LodScaleVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.StaticMeshLODDistanceScale"));
+			const double UserLodScale = LodScaleVar ? FMath::Max(double(LodScaleVar->GetFloat()), 0.1) : 1.0;
+			const double ProjMult = ViewAspect / TanHalfFovH;
+			View.LodDistScale = (ProjMult / 2.19) / UserLodScale;
 			View.bHasCam = true;
 		}
 		CachedTowerView = View;
