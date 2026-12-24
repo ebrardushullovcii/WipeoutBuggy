@@ -226,7 +226,7 @@ void ARoundTest::Tick(float Dt)
 	}
 	if (bPlaysOn) WatchMoments();
 	if (Round->IsOver() && PhotosDone()) { EndRound(Round->GetPhase() == ERoundPhase::Won ? TEXT("won") : Round->LostByCar() ? TEXT("car wrecked") : TEXT("tank burst")); return; }
-	if (Clock > 3000.f) { EndRound(TEXT("took too long")); return; }
+	if (Clock > 200.f * FMath::Max(Round->WaveCount(), 15)) { EndRound(TEXT("took too long")); return; }
 
 	const bool bPlays = Now != TEXT("idle"), bShops = bPlays && Now != TEXT("film") && PhotosDone();
 	if (Round->GetPhase() == ERoundPhase::Ready)

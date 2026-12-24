@@ -1,7 +1,7 @@
 Name,Table,Row,Column,Before,Now,Why
-difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.3,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.4,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.4,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.22,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.3,"Easy stays easy, also for somebody who picks badly"
+difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.3,"Easy stays easy, also for somebody who picks badly"
 difficulties_Easy_EnemyCount,difficulties,Easy,EnemyCount,0.9,0.6,"Easy stays easy, also for somebody who picks badly"
 difficulties_Hard_BossHealth,difficulties,Hard,BossHealth,1.4,1.5,Hard is really hard: a good plan wins about one round in five
 difficulties_Hard_EnemyDamage,difficulties,Hard,EnemyDamage,1.15,1.6,Hard is really hard: a good plan wins about one round in five
@@ -1895,35 +1895,38 @@ tower_stats_LifeguardPost_Rescue_5_RingRadius_Value,tower_stats,LifeguardPost_Re
 tower_stats_LifeguardPost_Rescue_6_RescueWaves_Value,tower_stats,LifeguardPost_Rescue_6_RescueWaves,Value,4,8,30 waves that roll in one after the other instead of 15
 tower_stats_LifeguardPost_Rescue_6_RescueDamage_Value,tower_stats,LifeguardPost_Rescue_6_RescueDamage,Value,6000,87,"Three times as many towers stand now, so each one does less"
 tower_stats_LifeguardPost_Rescue_6_RingCount_Value,tower_stats,LifeguardPost_Rescue_6_RingCount,Value,3,2,Won 24 points more often than the average path. Not in the game yet
-tower_stats_MaxVolume_BigTalk_5_PepDamage_Value,tower_stats,MaxVolume_BigTalk_5_PepDamage,Value,0.6,0.45,Far too strong by calculation. Not in the game yet
+tower_stats_MaxVolume_Base_0_PepDamage_Value,tower_stats,MaxVolume_Base_0_PepDamage,Value,0.2,0.35,Average rounds with him were won far less often
+tower_stats_MaxVolume_BigTalk_1_PepDamage_Value,tower_stats,MaxVolume_BigTalk_1_PepDamage,Value,0.3,0.4,Average rounds with him were won far less often
+tower_stats_MaxVolume_BigTalk_3_PepDamage_Value,tower_stats,MaxVolume_BigTalk_3_PepDamage,Value,0.4,0.5,Average rounds with him were won far less often
+tower_stats_MaxVolume_BigTalk_4_PepDamage_Value,tower_stats,MaxVolume_BigTalk_4_PepDamage,Value,0.5,0.55,Average rounds with him were won far less often
 tower_stats_MaxVolume_BigTalk_6_KeynoteDamage_Value,tower_stats,MaxVolume_BigTalk_6_KeynoteDamage,Value,0.6,0.45,Far too strong by calculation. Not in the game yet
 tower_stats_MaxVolume_Audiobook_6_LiveSeconds_Value,tower_stats,MaxVolume_Audiobook_6_LiveSeconds,Value,12,8,Far too strong by calculation. Not in the game yet
 tower_stats_MaxVolume_Audiobook_6_TapeDamage_Value,tower_stats,MaxVolume_Audiobook_6_TapeDamage,Value,1,0.65,Far too strong by calculation. Not in the game yet
-tower_stats_UrchinNursery_Base_0_Damage_Value,tower_stats,UrchinNursery_Base_0_Damage,Value,92,4.9,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_Playtime_2_Damage_Value,tower_stats,UrchinNursery_Playtime_2_Damage,Value,22,0.52,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_Playtime_6_SchoolDamage_Value,tower_stats,UrchinNursery_Playtime_6_SchoolDamage,Value,1500,17.4,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_SharpLessons_1_Damage_Value,tower_stats,UrchinNursery_SharpLessons_1_Damage,Value,26,0.62,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_SharpLessons_2_Damage_Value,tower_stats,UrchinNursery_SharpLessons_2_Damage,Value,36,0.86,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_SharpLessons_3_SisterDamage_Value,tower_stats,UrchinNursery_SharpLessons_3_SisterDamage,Value,260,6.2,"Three times as many towers stand now, so each one does less"
-tower_stats_UrchinNursery_SharpLessons_6_SitDamage_Value,tower_stats,UrchinNursery_SharpLessons_6_SitDamage,Value,9000,64,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_Base_0_Damage_Value,tower_stats,HermitCrab_Base_0_Damage,Value,58,7.7,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_PropertyLadder_1_Damage_Value,tower_stats,HermitCrab_PropertyLadder_1_Damage,Value,35,2.1,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_PropertyLadder_2_Damage_Value,tower_stats,HermitCrab_PropertyLadder_2_Damage,Value,25,1.48,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_PropertyLadder_4_PotDamage_Value,tower_stats,HermitCrab_PropertyLadder_4_PotDamage,Value,260,7.6,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_PropertyLadder_6_HotelDamage_Value,tower_stats,HermitCrab_PropertyLadder_6_HotelDamage,Value,5000,145,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_Base_0_Damage_Value,tower_stats,UrchinNursery_Base_0_Damage,Value,92,6.1,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_Playtime_2_Damage_Value,tower_stats,UrchinNursery_Playtime_2_Damage,Value,22,0.65,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_Playtime_6_SchoolDamage_Value,tower_stats,UrchinNursery_Playtime_6_SchoolDamage,Value,1500,22,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_SharpLessons_1_Damage_Value,tower_stats,UrchinNursery_SharpLessons_1_Damage,Value,26,0.77,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_SharpLessons_2_Damage_Value,tower_stats,UrchinNursery_SharpLessons_2_Damage,Value,36,1.07,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_SharpLessons_3_SisterDamage_Value,tower_stats,UrchinNursery_SharpLessons_3_SisterDamage,Value,260,7.7,"Three times as many towers stand now, so each one does less"
+tower_stats_UrchinNursery_SharpLessons_6_SitDamage_Value,tower_stats,UrchinNursery_SharpLessons_6_SitDamage,Value,9000,80,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_Base_0_Damage_Value,tower_stats,HermitCrab_Base_0_Damage,Value,58,10.7,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_PropertyLadder_1_Damage_Value,tower_stats,HermitCrab_PropertyLadder_1_Damage,Value,35,2.9,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_PropertyLadder_2_Damage_Value,tower_stats,HermitCrab_PropertyLadder_2_Damage,Value,25,2.1,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_PropertyLadder_4_PotDamage_Value,tower_stats,HermitCrab_PropertyLadder_4_PotDamage,Value,260,10.6,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_PropertyLadder_6_HotelDamage_Value,tower_stats,HermitCrab_PropertyLadder_6_HotelDamage,Value,5000,205,"Three times as many towers stand now, so each one does less"
 tower_stats_HermitCrab_PropertyLadder_6_Damage_Value,tower_stats,HermitCrab_PropertyLadder_6_Damage,Value,2,1.5,Too strong by calculation. Not in the game yet
-tower_stats_HermitCrab_AlwaysMoving_1_Damage_Value,tower_stats,HermitCrab_AlwaysMoving_1_Damage,Value,15,0.89,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_AlwaysMoving_2_Damage_Value,tower_stats,HermitCrab_AlwaysMoving_2_Damage,Value,30,1.78,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_AlwaysMoving_3_RollDamage_Value,tower_stats,HermitCrab_AlwaysMoving_3_RollDamage,Value,170,10.1,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_AlwaysMoving_5_MateDamage_Value,tower_stats,HermitCrab_AlwaysMoving_5_MateDamage,Value,420,12.2,"Three times as many towers stand now, so each one does less"
-tower_stats_HermitCrab_AlwaysMoving_6_ShipDamage_Value,tower_stats,HermitCrab_AlwaysMoving_6_ShipDamage,Value,4500,131,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_Base_0_Damage_Value,tower_stats,Signpost_Base_0_Damage,Value,34,3.1,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_ScenicRoute_1_Damage_Value,tower_stats,Signpost_ScenicRoute_1_Damage,Value,12,0.5,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_ScenicRoute_2_Damage_Value,tower_stats,Signpost_ScenicRoute_2_Damage,Value,16,0.67,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_RushHour_1_Damage_Value,tower_stats,Signpost_RushHour_1_Damage,Value,26,1.08,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_RushHour_2_Damage_Value,tower_stats,Signpost_RushHour_2_Damage,Value,34,1.41,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_RushHour_3_BusDamage_Value,tower_stats,Signpost_RushHour_3_BusDamage,Value,520,22,"Three times as many towers stand now, so each one does less"
-tower_stats_Signpost_RushHour_6_RushDamage_Value,tower_stats,Signpost_RushHour_6_RushDamage,Value,3800,53,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_AlwaysMoving_1_Damage_Value,tower_stats,HermitCrab_AlwaysMoving_1_Damage,Value,15,1.25,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_AlwaysMoving_2_Damage_Value,tower_stats,HermitCrab_AlwaysMoving_2_Damage,Value,30,2.5,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_AlwaysMoving_3_RollDamage_Value,tower_stats,HermitCrab_AlwaysMoving_3_RollDamage,Value,170,14.1,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_AlwaysMoving_5_MateDamage_Value,tower_stats,HermitCrab_AlwaysMoving_5_MateDamage,Value,420,17.1,"Three times as many towers stand now, so each one does less"
+tower_stats_HermitCrab_AlwaysMoving_6_ShipDamage_Value,tower_stats,HermitCrab_AlwaysMoving_6_ShipDamage,Value,4500,183,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_Base_0_Damage_Value,tower_stats,Signpost_Base_0_Damage,Value,34,4.5,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_ScenicRoute_1_Damage_Value,tower_stats,Signpost_ScenicRoute_1_Damage,Value,12,0.71,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_ScenicRoute_2_Damage_Value,tower_stats,Signpost_ScenicRoute_2_Damage,Value,16,0.95,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_RushHour_1_Damage_Value,tower_stats,Signpost_RushHour_1_Damage,Value,26,1.54,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_RushHour_2_Damage_Value,tower_stats,Signpost_RushHour_2_Damage,Value,34,2,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_RushHour_3_BusDamage_Value,tower_stats,Signpost_RushHour_3_BusDamage,Value,520,31,"Three times as many towers stand now, so each one does less"
+tower_stats_Signpost_RushHour_6_RushDamage_Value,tower_stats,Signpost_RushHour_6_RushDamage,Value,3800,76,"Three times as many towers stand now, so each one does less"
 tower_stats_Bank_Base_0_VaultMost_Value,tower_stats,Bank_Base_0_VaultMost,Value,120,150,Somebody who invests early should get it back by the middle of the round
 tower_stats_Bank_Base_0_Interest_Value,tower_stats,Bank_Base_0_Interest,Value,0.1,0.2,Somebody who invests early should get it back by the middle of the round
 tower_stats_Bank_Base_0_Damage_Value,tower_stats,Bank_Base_0_Damage,Value,60,4,"Three times as many towers stand now, so each one does less"
