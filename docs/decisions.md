@@ -6,9 +6,22 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 23 December 2026, 19:20, after the owner played the version from 18:17. Lines marked **new** come from that day's talks and beat everything older.*
+*Last updated: 24 December 2026, 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
+
+### After the first full round · 24 December 2026, 03:40
+
+The owner played the dam on hard to the end. "You guys cooked", "this game is already fun". What he wants now:
+
+- **Start small, so the end can be huge.** Like Vampire Survivors: at first one knife, and every throw counts. At the end knives everywhere, so many that you can't even tell who the enemies are. That late chaos is good, and it's worth playing 25 minutes for.
+  - Today six weapons at level 1 or 2 look almost as big as finished ones. So every weapon starts with few, small and clear shots, and only grows with its levels.
+  - The [clear view](calm-view.md) is strictest at the start and loosens over the round. Bosses can always be seen, also the last one.
+  - A weapon's reach has to feel earned. Nothing shoots across the whole map at full strength.
+- **A calm screen.** The small map, the race's progress and all the other signs together are too much, even at 80% size.
+- **Far more waves than 15, about ten times the surfers,** and they come spread out instead of all at once.
+- **Much harder.** Hard was far too easy. A good setup should win about half of its rounds on medium, or a bit less. The first five waves get easier, the later ones harder.
+- **Waves come by themselves.** Starting them yourself stays a setting.
 
 ### What comes first · 23 December 2026, 18:15
 
