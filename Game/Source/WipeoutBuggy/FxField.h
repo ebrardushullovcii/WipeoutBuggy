@@ -54,6 +54,9 @@ public:
 	/** F1: rings of towers and bosses wider than WideRing are only a line on the ground, so the road stays visible inside them. */
 	static inline bool bThinRings = true;
 	static constexpr float WideRing = 1200.f;
+	/** F1 "What costs speed": real sun shadows on FX balls, personal waves and snowmen. Off by default. */
+	static inline bool bCastShadows = false;
+	void SyncShadows();
 
 	// Drawn for one frame, so call them every frame while they last.
 	void Wave(const FFxWave& W, bool bLeftAndRight = true);

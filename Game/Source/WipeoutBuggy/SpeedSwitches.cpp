@@ -1,4 +1,5 @@
 #include "SpeedSwitches.h"
+#include "Arsenal.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
@@ -7,6 +8,7 @@
 #include "FxStrips.h"
 #include "HAL/IConsoleManager.h"
 #include "InstancePool.h"
+#include "MapTrick.h"
 #include "Materials/Material.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -27,10 +29,12 @@ namespace SpeedParts
 {
 	enum EGroup : int32 { Crowd, Towers, Weapons, Puffs, Strips, FxField, Water, Plants, Num };
 	static bool bGone[Num] = {};
-	/** Surfers cast shadows up to this detail level, counted from the nearest. */
+	/** Surfers cast shadows up to this detail level, counted from the nearest. Driven by scalability or F1. */
 	static int32 CrowdShadows = 3;
-	/** 0 as set, 1 weapon props off, 2 weapon props and FxField off. */
-	static int32 WeaponShadows = 0;
+	static int32 CrowdShadowsSeen = 3;
+	static FAutoConsoleVariableRef CVarCrowdShadowLod(TEXT("wb.CrowdShadowLod"), CrowdShadows, TEXT("Surfer LOD cutoff for shadow casting (0=none, 1=12m, 2=30m, 3=60m)."), ECVF_Scalability);
+	static FAutoConsoleVariableRef CVarCrowdLodScale(TEXT("wb.CrowdLodScale"), FSpeedSwitches::CrowdNear, TEXT("Surfer LOD distance scale."), ECVF_Scalability);
+	static FAutoConsoleVariableRef CVarMergedLodScale(TEXT("wb.MergedLodScale"), FSpeedSwitches::MergedNear, TEXT("Merged tower LOD distance scale."), ECVF_Scalability);
 	/** Something was changed since the models were last looked through. */
 	static bool bLook = false;
 	static float Wait = 0.f;
@@ -64,9 +68,7 @@ namespace SpeedParts
 			const int32 Group = GroupOf(*C, Path);
 			if (Group == INDEX_NONE) continue;
 			// The number at the end of a surfer's model is its detail level.
-			const bool bDark = (Group == Crowd && Path.Len() > 2 && Path[Path.Len() - 2] == TEXT('_') && Path[Path.Len() - 1] - TEXT('0') >= CrowdShadows)
-				|| (Group == Weapons && WeaponShadows >= 1)
-				|| (Group == FxField && WeaponShadows >= 2);
+			const bool bDark = Group == Crowd && Path.Len() > 2 && Path[Path.Len() - 2] == TEXT('_') && Path[Path.Len() - 1] - TEXT('0') >= CrowdShadows;
 			FTouched* T = Touched.Find(C);
 			if (!T && !bGone[Group] && !bDark) continue;
 			if (!T) T = &Touched.Add(C);
@@ -136,10 +138,20 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	Own("CalmOff", TEXT("Calm view (size, show and fade)"), { { TEXT("On"), 1.f }, { TEXT("Off (23 Dec)"), 0.f } }, [](float V) { FCalmView::bOn = V > 0.f; });
 	Own("ShowCap", TEXT("Maxed/merged weapon show multiplier"), { { TEXT("As in rules.csv (1.5)"), -1.f }, { TEXT("Capped at 1.0"), 1.f } }, [](float V) { FCalmView::Shows[5].Mine = V; });
 	Own("SkipLowFade", TEXT("Skip heavily faded weapon pieces"), { { TEXT("Draw dotted"), 0.f }, { TEXT("Skip <= 0.16"), 0.16f }, { TEXT("Skip <= 0.30"), 0.30f } }, [](float V) { FCalmView::SkipBelow = V; });
-	Own("WeaponShadows", TEXT("Weapons and FX cast shadows"), { { TEXT("As set"), 0.f }, { TEXT("Props off"), 1.f }, { TEXT("Props + FxField off"), 2.f } }, [](float V) { WeaponShadows = FMath::RoundToInt(V); bLook = true; });
-	Own("CrowdShadows", TEXT("Surfers cast shadows"), { { TEXT("Up to 60 m"), 3.f }, { TEXT("Up to 30 m"), 2.f }, { TEXT("Up to 12 m"), 1.f }, { TEXT("Never"), 0.f } }, [](float V) { CrowdShadows = FMath::RoundToInt(V); bLook = true; });
-	Own("CrowdNear", TEXT("Surfers get simpler from"), { { TEXT("12, 30 and 60 m"), 1.f }, { TEXT("9, 22 and 45 m"), 0.75f }, { TEXT("6, 15 and 30 m"), 0.5f } }, [](float V) { CrowdNear = V; });
-	Own("MergedNear", TEXT("Merged towers get simpler from"), { { TEXT("50 and 115 m"), 1.f }, { TEXT("25 and 58 m"), 0.5f } }, [](float V) { MergedNear = V; });
+	Own("WeaponShadows", TEXT("Weapon and FX shadows"), { { TEXT("Soft ground shadow"), 1.f }, { TEXT("Real sun shadows, as before"), 0.f }, { TEXT("Off"), 2.f } }, [](float V)
+	{
+		const int32 Mode = FMath::RoundToInt(V);
+		AArsenal::WeaponShadowMode = Mode;
+		AFxField::bCastShadows = (Mode == 0);
+		for (TObjectIterator<AArsenal> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncWeaponShadows();
+		for (TObjectIterator<AFxField> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncShadows();
+	});
+	Own("MapTrickShadows", TEXT("Map trick shapes cast shadows"), { { TEXT("Big shapes only"), 1.f }, { TEXT("All shapes, as before"), 0.f }, { TEXT("None"), 2.f } }, [](float V) { AMapTricks::ShadowMode = FMath::RoundToInt(V); });
+	Var("CrowdShadows", TEXT("Surfers cast shadows"), TEXT("wb.CrowdShadowLod"), { { TEXT("Up to 30 m"), 2.f }, { TEXT("Up to 12 m"), 1.f }, { TEXT("Never"), 0.f } });
+	Var("CrowdNear", TEXT("Surfers get simpler from"), TEXT("wb.CrowdLodScale"), { { TEXT("9, 22 and 45 m"), 0.75f }, { TEXT("6, 15 and 30 m"), 0.5f } });
+	Var("MergedNear", TEXT("Merged towers get simpler from"), TEXT("wb.MergedLodScale"), { { TEXT("25 and 58 m"), 0.5f } });
 	Var("ModelNear", TEXT("Towers and scenery get simpler"), TEXT("r.StaticMeshLODDistanceScale"), { { TEXT("1.5 times sooner"), 1.5f }, { TEXT("2.5 times sooner"), 2.5f } });
 	Var("Occlusion", TEXT("Skip surfers and props behind something"), TEXT("r.InstanceCulling.OcclusionCull"), { { TEXT("On"), 1.f } });
 	Var("Vrs", TEXT("Software variable-rate shading"), TEXT("r.VRS.EnableSoftware|r.VRS.ContrastAdaptiveShading|r.Nanite.SoftwareVRS"), { { TEXT("Off"), 0.f } });
@@ -228,7 +240,8 @@ void FSpeedSwitches::Tick(UWorld* World, float Dt)
 {
 	using namespace SpeedParts;
 	if (!World) return;
-	bool bAny = bLook || Touched.Num() > 0 || CrowdShadows < 3 || WeaponShadows > 0;
+	if (CrowdShadows != CrowdShadowsSeen) { CrowdShadowsSeen = CrowdShadows; bLook = true; }
+	bool bAny = bLook || Touched.Num() > 0 || CrowdShadows < 3;
 	for (const bool b : bGone) bAny |= b;
 	if (!bAny) return;
 	Wait -= Dt;
