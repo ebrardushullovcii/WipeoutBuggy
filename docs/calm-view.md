@@ -76,9 +76,23 @@ Each weapon alone, share of the picture:
 - **Damage is the same,** within luck. Old looks against new: 5066 and 5058 for the personal wave, 4676 and 4770 for the flamingo, at level 3 in 30 drives each. With the balance of 24 December, three sets of six weapons at level 1 in 14 drives each: 3384 and 3171, 3125 and 2909, 1570 and 1636. Single drives differ by 20% and more, so repeat them before you compare.
 - At level 5 a few weapons take less of the picture than on 23 December, because things right in front of the camera, the car, a boss or the road fade. The disco ball's giant dancer was one of them.
 
-## Where the look is smaller than the hit
+## What gets hit is what you see hit
 
-At low levels these hit further than they look, and no ring shows it: the personal wave's sides, sharks, boomerangs, the tornado, ghost cars, crabs, saw wheels and the flamingo's swing. Coconuts, meteors, ducks, flip-flops, popcorn, the UFO and the drain show their real reach with a ring or a disc. If a hit feels unfair or too good, start here.
+Weapons start small, but their reach stays as the balance needs it. So whatever looks smaller than it hits shows its real reach in a quiet way:
+
+| Weapon | Hits that nothing of it touched, at level 1 | Now | How it shows |
+|---|---:|---:|---|
+| Personal wave | 21%, up to 1.3 m away | 4% | Two lower waves run along on either side, so the wave is as wide as its hits |
+| Boomerang | 17%, up to 0.8 m away | 0% | A faint line on the ground runs along below it |
+| Tornado | 13%, up to 0.9 m away | 0% | The same line around it |
+| Flamingo | He flies 5 m up in front of the car and still hits people on the ground | | The same line on the ground below him, at every level |
+| Shark | None, the splash is as wide as the bite | | A short ring where a small one bites |
+
+"Up to" is where nine out of ten hits are closer. All other weapons were fine: at least 94% of their hits at level 1 touch something of them, and at level 3 at least 98%. The disco ball is left out, because its guests dance on where they are while the car drives away.
+
+The line is `ViewReachMark` in [rules.csv](../data/rules.csv), from 0 to 1. With 0.2 its edge covers 40% of what's below it and its inside 8%.
+
+Rings of towers and bosses wider than 12 m, like those of Bad Hair Day and Wacky Walter, are only a line too, so they don't hide the road.
 
 ## Try it
 
@@ -87,6 +101,8 @@ F1, page **Driver's view.**
 - **Weapons while driving** switches between this, how it was on 23 December, and the first calm version.
 - **All weapons on the car** puts everything on one level or on the mini evolutions, so you see the difference at once.
 - **The limits below, as if the round were** tries out the start, the middle or the end without playing there first.
+- **Line on the ground where something small hits further than it looks** makes that line clearer, or takes it away with 0.
+- **Wide rings of towers and bosses are only a line** switches their old filled discs back on.
 - Below that: how much weapons take right now, the show and the size at each level, and all the limits.
 
 The numbers start with `View` in [rules.csv](../data/rules.csv). Dustin's switch is on his own page.
@@ -100,5 +116,7 @@ Measure it like this. It takes about 40 seconds, needs no pictures, and writes i
 ```
 -WeaponTest=SharkPack1+SharkPack5+SharkPack6+SharkPack1~BeachBall1~UFO1 -Cover -ViewLate=0 -Each=20 -WeaponTag=mine -nullrhi -benchmark -UseFixedTimeStep -FPS=60
 ```
+
+With `-Reach` in place of `-Cover` it also counts how many hits land where nothing of the weapon is seen, and how far away. If that's more than a few percent, call `MarkReach()` where you draw it.
 
 6 is the mini evolution, and `~` puts several weapons on the car at once. `-ViewMode=1` measures how it was on 23 December, `-ViewMode=3` the new looks without any fading. Aim for less than 2% of the picture at level 1.

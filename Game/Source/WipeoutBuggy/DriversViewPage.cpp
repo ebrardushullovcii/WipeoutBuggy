@@ -72,6 +72,8 @@ static FTunePageMaker DriversViewLines(TEXT("Driver's view"), 45, [](FTunePage& 
 	Share(P, TEXT("Size at level 3"), "ViewSize3", FCalmView::Sizes[2], 5, 200);
 	Share(P, TEXT("Size at level 4"), "ViewSize4", FCalmView::Sizes[3], 5, 200);
 	Share(P, TEXT("Size at level 5"), "ViewSize5", FCalmView::Sizes[4], 5, 200);
+	Share(P, TEXT("Line on the ground where something small hits further than it looks"), "ViewMark", FCalmView::Marks, 5, 100);
+	P.Switch(TEXT("Wide rings of towers and bosses are only a line"), "ViewThinRings", [] { return AFxField::bThinRings; }, [](bool b) { AFxField::bThinRings = b; }).Starts(1);
 	P.Switch(TEXT("What goes beyond a limit fades"), "ViewFade", [] { return FDriversView::bFade; }, [](bool b) { FDriversView::bFade = b; }).Starts(1);
 	Share(P, TEXT("All weapons may take so much of the picture: at the start"), "ViewPicture0", FCalmView::Picture[0], 1, 100);
 	Share(P, TEXT("Of the picture in the middle of the round"), "ViewPicture1", FCalmView::Picture[1], 1, 100);

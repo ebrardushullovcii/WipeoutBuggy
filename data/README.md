@@ -473,7 +473,7 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
 | `PoolCount`, `…Radius`, `…Seconds`, `…Dps` | Whirlpools. They pull surfers and kites to the middle and hold them. Heavy ones are only slowed |
 | `HoldsBig`, `DizzySeconds` | Carriers and breakers are held too. Afterward surfers walk the wrong way |
 | `StirDamage`, `StirRadius`, `StirReach` | Extra damage and size while you drift, and how close you have to be |
-| `BigSlow` | How much slower the big ones get who are too heavy to be held |
+| `BigSlow` | How much slower the big ones get who are too heavy to be held, and everyone else who was held a moment ago and can't be held again yet |
 | `FlushBelow` | Surfers in a whirlpool below this share of their health are gone at once. Not bosses |
 | `GeyserDamage`, `GeyserRadius` | The blast where someone was flushed |
 | `GulpEvery`, `GulpDamage` | Hits the strongest surfer in reach |

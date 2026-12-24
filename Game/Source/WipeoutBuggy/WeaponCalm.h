@@ -51,6 +51,8 @@ public:
 	static inline FCalmNumber Most[3] = { FCalmNumber(TEXT("ViewMostEarly")), FCalmNumber(TEXT("ViewMostMiddle")), FCalmNumber(TEXT("ViewMostLate")) };
 	/** Nothing gets more see-through than this. */
 	static inline FCalmNumber Least = FCalmNumber(TEXT("ViewLeast"));
+	/** How clear the line on the ground is that shows how far something small really hits. 0 is none. */
+	static inline FCalmNumber Marks = FCalmNumber(TEXT("ViewReachMark"));
 	/** For the F1 menu: how much of the road ahead they'd cover right now without fading, and how much they do. */
 	static inline float Would = 0.f, Does = 0.f;
 
@@ -157,6 +159,7 @@ public:
 			Takes += Big * Out;
 			if (FWeaponShow::bMeter && !FWeaponShow::Of.IsNone()) FWeaponShow::Metered.FindOrAdd(FWeaponShow::Of) += Big * Out * MeterDt;
 		}
+		if (FWeaponShow::bReach && Out > 0.1f) FWeaponShow::Seen(Mid, FVector2f(Half.X, Half.Y), At.Rotator().Yaw);
 		return Out;
 	}
 

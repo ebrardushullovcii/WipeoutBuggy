@@ -161,7 +161,7 @@ private:
 		const FVector2f Mid = (Z->At + Z->To) * .5f, Half = (Z->To - Z->At).GetAbs() * .5f, D = FVector2f(P.X, P.Y) - Mid;
 		const float Over = FMath::Sqrt(FMath::Square(D.X / Half.X) + FMath::Square(D.Y / Half.Y));
 		const FVector V = C.GetState().Velocity;
-		const FVector2f Out = FVector2f(D.X / (Half.X * Half.X), D.Y / (Half.Y * Half.Y)).GetSafeNormal(), Fast(V.X, V.Y);
+		const FVector2f Out = FVector2f(D.X * Half.Y / Half.X, D.Y * Half.X / Half.Y).GetSafeNormal(), Fast(V.X, V.Y); // divided by the square of Half, it would be so short that GetSafeNormal gives zero
 		if (Over < 1.f || (Fast | Out) <= 0.f) return;
 		EdgeRest = .4f;
 #if defined(WB_MAP_TRICKS)
