@@ -10,7 +10,7 @@ Open **map-airport.blend** in Blender 5.3.1. **airport-kit.blend** has all 57 pi
 
 [From above](renders/look/overview.jpg) · [Terminal](renders/look/terminal-from-above.jpg) · [Baggage hall](renders/look/12-hall-b.jpg) · [Riding a belt](renders/look/2-riding-a-belt.jpg) · [Runway](renders/look/6-runway.jpg) · [Parked plane](renders/look/7-parked-plane.jpg) · [Suitcases](renders/look/suitcases-from-above.jpg) · [Engine test](renders/look/10-engine-test.jpg) · [Flight 9](renders/look/11-flight-9.jpg) · [Security gate](renders/look/13-gate-out.jpg)
 
-The same places in plain shapes: [plan](renders/plan.jpg) · [from the side](renders/overview.jpg)
+The [plan](renders/plan.jpg) still shows it in plain shapes. `renders/overview.jpg` is the picture for the map's card in the menu.
 
 One unit is one metre, +Y north, up is +Z. The ground covers X -340…340 and Y -290…290, the playground is an oval of 610 × 510 m. Teal stands with a number are for towers that can merge, white ones for single towers.
 
