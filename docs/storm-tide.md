@@ -28,7 +28,7 @@ Nothing else changes. Same enemies, same towers, same goal.
 
 ## When
 
-**Wave 11 of 15,** once per round, on every difficulty. The five-wave version doesn't have it.
+**Wave 21 of 30,** once per round, on every difficulty. The five-wave version doesn't have it.
 
 - That's the wave that opens road 4, and road 4 has been called **High Tide** all along.
 - Its enemies fit without any new rules: surfers surf, geese swim and kite surfers fly. No tower breakers or crowd carriers are in it.

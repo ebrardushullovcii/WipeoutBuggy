@@ -13,6 +13,7 @@
 #include "BuggyPawn.h"
 #include "CarEffects.h"
 #include "CarModels.h"
+#include "CarStart.h"
 #include "DamFinale.h"
 #include "BuggyTuning.h"
 #include "Engine/GameInstance.h"
@@ -64,7 +65,7 @@ void ARoundGame::BeginPlay()
 	if (FParse::Value(FCommandLine::Get(), TEXT("Difficulty="), Given)) Difficulty = FName(*Given);
 	RoundSeed = FMath::Rand();
 	FParse::Value(FCommandLine::Get(), TEXT("Towers="), KindsInPlay);
-	// Players get all 15 waves. Test runs keep the short list, unless they ask for the long one.
+	// Players get all the waves. Test runs keep the short list, unless they ask for the long one.
 	FString Test;
 	if (FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Test) || FParse::Value(FCommandLine::Get(), TEXT("MenuTest="), Test) || FParse::Value(FCommandLine::Get(), TEXT("WeaponTest="), Test)) Mode = "Playtest";
 	FParse::Value(FCommandLine::Get(), TEXT("Waves="), Mode);
@@ -122,7 +123,7 @@ void ARoundGame::TakeCar()
 	// New, today's at about two thirds of its upgrades, or everything. With the menus, the middle one is what the garage has.
 	const int32 Stage = Panel && bSetup ? Panel->PickedCar() : CarStage;
 	const bool bGarage = bSetup && Stage == 1;
-	CarInfo = D.Car(Car, bGarage ? Setup.Levels : FCarModel::Levels(Stage));
+	CarInfo = D.Car(Car, bGarage ? FCarStart::Levels(Setup.Levels) : FCarModel::Levels(Stage));
 	if (bSetup)
 	{
 		const FDataRow& Bonus = D.Table("drivers").Get(Acting);
@@ -266,7 +267,7 @@ void ARoundGame::StartWave()
 	const double Now = Surfers->Clock();
 	for (const FWaveGroup& G : Surfers->Special.InWave(W.Groups))
 	{
-		const int32 Count = FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount), 1);
+		const int32 Count = FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount * (FGameData::Get().Enemy(G.Enemy).bBoss ? 1.f : MoreSurfers)), 1);
 		const int32 Groups = FMath::Max(FMath::DivideAndRoundUp(Count, G.GroupSize), 1);
 		const int32 Shift = Dice.RandRange(0, FMath::Max(W.RoadsOpen - 1, 0));
 		int32 Left = Count;
@@ -350,7 +351,7 @@ void ARoundGame::Fight(float Dt)
 			const FVector2f Ship = Roads.Roads[G.Road].At(4.f);
 			Noise("Arrive", FVector(Ship.X, Ship.Y, 300.));
 			for (int32 i = 0; i < G.Count; ++i)
-				Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * 6.f, Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth : DifficultyInfo().EnemyHealth)), W.DamageMultiplier * DifficultyInfo().EnemyDamage);
+				Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * 6.f, Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth * TougherBosses : DifficultyInfo().EnemyHealth * TougherSurfers)), W.DamageMultiplier * DifficultyInfo().EnemyDamage);
 		}
 	}
 	News.RoundSeconds += bRunning ? Dt : 0.f;
@@ -494,6 +495,17 @@ void ARoundGame::KeepGoing()
 	News.Ended = -100;
 	Nonstop.Wait(true);
 	Noise2D("WaveClear");
+}
+
+void ARoundGame::NumbersChanged()
+{
+	const FGameData& D = FGameData::Get();
+	const TArray<FWaveInfo> Usual = D.Waves(WaveList(MapName()), MapName());
+	if (Usual.Num() != UsualWaves) return;
+	for (int32 i = 0; i < Waves.Num(); ++i) Waves[i] = i < UsualWaves ? Usual[i] : D.EndlessWave(Usual, i + 1 - UsualWaves, MapName());
+	for (ATowerActor* T : Towers) if (T) T->TakeNumbers();
+	FSpecialEnemies::TakeNumbers();
+	if (Weapons) { Weapons->Load.TakeNumbers(); Weapons->Refresh(); }
 }
 
 void ARoundGame::SkipTo(int32 WaveNumber)
@@ -641,6 +653,11 @@ void ARoundGame::HurtTank(float Damage, const FVector& From, const FString& By)
 		Noise2D(TankLook() >= 2 ? "TankCritical" : "TankCrack");
 	}
 	if (TankHealth <= 0.f) Lose(false);
+}
+
+void ARoundGame::SwingAtTower(int32 Index, float Damage)
+{
+	if (const ATowerActor* T = Tower(Index)) HurtTower(Index, FMath::Min(Damage, T->MaxHealth * Rule("TowerHitMost")));
 }
 
 void ARoundGame::HurtTower(int32 Index, float Damage)

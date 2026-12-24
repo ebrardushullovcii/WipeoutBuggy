@@ -1,3 +1,3 @@
 Name,Map,Wave,WaterM,LowM,RiseStart,RiseSeconds,Ready,FallStart,FallSeconds,EndlessEvery,RiseSound,RiseSoundAt,FallSound,FallSoundAt
-Coast_StormTide,Coast,11,6,0.02,2,12,14,3,10,5,tide_rises,0,tide_falls,3
-Redwater_Drop,Redwater,9,4.7,-7,3,14,18,1,10,5,flood_rises,3,flood_slurps,0
+Coast_StormTide,Coast,21,6,0.02,2,12,14,3,10,5,tide_rises,0,tide_falls,3
+Redwater_Drop,Redwater,17,4.7,-7,3,14,18,1,10,5,flood_rises,3,flood_slurps,0

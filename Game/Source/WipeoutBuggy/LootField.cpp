@@ -243,7 +243,7 @@ void ALootField::Open(bool bGold)
 /** Three signs for what the car carries right now. */
 bool ALootField::Deal()
 {
-	Signs = Round->Arms()->Load.Roll(Dice, bOpenGold ? GoldLuck : 0.f, bOpenGold);
+	Signs = Round->Arms()->Load.Roll(Dice, bOpenGold ? GoldLuck : 0.f, bOpenGold, Round->IsEndless() ? MAX_int32 : FLoadout::WeaponsBy(FMath::Max(Round->Wave(), 1)));
 	if (Signs.IsEmpty())
 	{
 		// Nothing left to improve: the chest fixes the car instead.

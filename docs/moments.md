@@ -50,6 +50,8 @@ Everything inside `moment` is optional:
 
 **Easiest for a simulation:** give `wave`, towers and weapons, set `fights` to true, leave out `seconds`, `surfers` and `queue`, and say in `after` how many seconds into the wave the picture should be. Then the game plays that wave from its start and fills it by itself.
 
+**`sim/moments.mjs` writes such files** from simulated rounds, each with a drawing from above beside it: the biggest crowds, the first time a normal crowd reaches the tank, the bosses, and the end of a lost round. `node sim/moments.mjs <folder> 3 average`.
+
 ## What doesn't come back
 
 Moves a boss was in the middle of, chains between surfers, shirts, shots in the air, a car in the middle of a jump, and the dice. So the same file looks nearly the same every time, but it's not an exact replay.

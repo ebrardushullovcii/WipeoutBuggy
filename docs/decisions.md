@@ -45,9 +45,23 @@ The owner played the dam on hard to the end. "You guys cooked", "this game is al
 
 3. **Only after that, more maps:** 7 to 10 in total, about 8, with a race between each of them, so 6 to 9 races. Until then the next five are only designed.
 
-**New: balancing has started** (23 December, evening). So far the game felt a bit too easy, and in the first waves you could just run everyone over. Two teams work out numbers independently of each other: strength, waves, XP and prices. The owner gets one proposal made from the best of both. The driving stays as it is.
+**New: how a round should be balanced** (23 and 24 December). What the owner wants, newest first:
+
+- **New, 24 December: on medium a good setup wins about half of the simulated rounds, rather a bit less.** Real players will squeeze everything out of it and get close to 100 of 100. This replaces the goal that an average player wins half.
+- **A good setup on a normal map:** slowers, freezers and lasting damage near the start, area damage and towers for big targets behind them. Some maps need something else.
+- **The first few waves are nearly free** with a few basic towers, like in Bloons, and a tightly planned start pays off later. Agents chose which: 1 to 3 are safe, 4 and 5 gentle, from 6 on choices count.
+- **Towers can be good at different times.** Some are early ones that carry you until you can afford the expensive ones.
+- **Hard should really be hard,** with the right towers in the right places and the right upgrades and weapons. Easy stays easy.
+- **A round gets harder through many more enemies, not through stronger ones,** because the game is a roguelike survival game first. Big enemies and bosses stay rare.
+- **About 30 towers by the end of a map,** half of them fully upgraded, the rest about half. On the car about four fully evolved weapons, or one or two merged ones.
+- **Towers and car both do the work.** One or two towers shouldn't hold a whole side most of the time, and neither should the car by driving into the crowd. On easy that's fine now and then.
+- **Driving stays as it is.**
+
+What came out of it and how it was checked: [balance-proposal.md](balance-proposal.md). The goals as numbers: [balance-goals.md](balance-goals.md). The numbers from before stay in the game, and F1 switches between the two on its page Balance.
 
 **New: the whale drop is far too strong.** It's insanely big and beats everything in one hit, so its size and damage come down. She should jump from one whirlpool to the other, hit where she lands and be gone at once, and never get in the way of the car. That's built and waits for a try in the game. Her numbers are agents' choices, all in [weapon-strength.md](weapon-strength.md).
+
+**New: brand new cars are much weaker** (24 December). They drove too well, so there was too much control and nothing left to buy. A car without upgrades should be clearly worse, not just a bit, and from 50 to 60% of its upgrades on it already feels nice and stays as it is. Most garage points go into the cars, so every upgrade has to be felt. The numbers are agents' choices, all in [car-upgrades.md](car-upgrades.md), and can be changed in F1.
 
 **New: less clutter around the car.** While driving, weapons like the ducks were too much to look at. They should be much smaller, and circle higher above the car instead of standing on the ground. Big shows belong to very late in a round. That's built and waits for a try in the game. The numbers are agents' choices, all in [calm-view.md](calm-view.md).
 
@@ -58,7 +72,7 @@ The owner played the dam on hard to the end. "You guys cooked", "this game is al
 - **New: the name stays Wipeout Buggy.** This is settled, so don't bring it up again.
 - Surfers attack a giant water tank. You drive a car with weapons and build towers. Silly wipeouts, no blood.
 - PC first and solo first. Phones and co-op are maybes for later. So are separate versions with only the towers or only the car, see [ideas](ideas.md#for-later-two-games-out-of-one).
-- About 15 waves and 20 minutes per map, on easy, medium or hard.
+- 30 waves and about 25 minutes per map, on easy, medium or hard.
 - **New: waves come by themselves,** one after the other. You don't decide when, because this should be more active than a normal tower defense. Starting each wave yourself stays as a setting. How it works: [nonstop-waves.md](nonstop-waves.md).
 - **New: once in a while, something lies on the map that collects all the XP,** at a random place and not too often.
 - You lose when the tank or your car is destroyed. The only exception is the lifeguard tower's rescue, see [towers](#towers-and-items--23-december-2026).
@@ -229,7 +243,6 @@ Don't treat a suggestion in another doc as the answer to any of these.
 - Which two items come first, and what they cost. Suggested, and the [plan](road-items.md) is written that way: Grandpa's Nap and an angry goat, each free once per wave. Both can change after playing.
 
 **Difficulty and progress**
-- Whether hard should be as hard as the new enemies make it. In simulation, players win about 4 in 10 rounds at the dam.
 - Which version of the first minute feels best: a personal wave every 3.5 seconds, or every 5 seconds but harder.
 - What a brand-new player's first round looks like. Our suggestion, with what to build, is in [first-round.md](first-round.md).
 

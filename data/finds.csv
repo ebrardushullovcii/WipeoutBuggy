@@ -9,7 +9,7 @@ WheelStop,3.5,metres,Wheel of Misfortune: how close to the middle of the turntab
 WheelStopSpeed,5,m/s,Wheel of Misfortune: it only starts when the car is slower than this
 WheelSpinSeconds,4.5,seconds,Wheel of Misfortune: how long each of the two spins takes
 WheelTurns,3,turns,Wheel of Misfortune: full turns in each spin
-WheelCurseWaves,2,waves,Wheel of Misfortune: the curse is over after this many waves
+WheelCurseWaves,4,waves,Wheel of Misfortune: the curse is over after this many waves
 CastleSeconds,30,seconds,King of the Sandcastle: how long you have to stay on top
 CastleTop,5.6,metres,King of the Sandcastle: radius of the flat top
 CastleTopOnDam,14,metres,King of the Sandcastle: the same for the dam's own bigger hill
