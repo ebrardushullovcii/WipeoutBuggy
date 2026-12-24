@@ -297,7 +297,7 @@ Every line below goes to Unreal Editor after `Game/WipeoutBuggy.uproject` and th
 | From a race card into the race, to the finish and back to the card | `/Game/Maps/Coast -RaceTrip -RaceTest=1 -ProfileDir=<empty folder>`, for Pipe Dream with `-RaceTripTo=Dam` |
 | Every older enemy and boss, or the five newer bosses, with each of their moves | `-RoundTest=enemies` or `-RoundTest=newbosses`, with `-RoundTag=name` |
 | Big Phony's bags from the hand to the last tug, and how he topples | `-TowerTest=throws -Mixes=00+40+62 -TowerTag=name`. He only topples with the second number at 3 or more, like `03` |
-| A whole round with certain towers | `-RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=91 -Build=LightningTower+HermitCrab`. The first one is the robot's favourite |
+| A whole round with certain towers | `-RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=91 -Build=LightningTower+HermitCrab`. The first one is the robot's favourite. `-CarStage=0` gives it a brand new car, `2` one with every upgrade. Without it, the car has about two thirds of them |
 | The same moment with another number from the F1 menu | `-TuneFile=file.json` with `{"setup":1,"other":{"BossShadows":{"value":0}}}` |
 
 **Good to know**
