@@ -1,8 +1,8 @@
 {
  "Ship": {
-  "grid": "7c93689fa8d6b2771d7088c5ca0cf543b103fc61531c165abd27c6c03cb15c7b",
+  "grid": "1cddfdad2c894c4d506b03124117d5e61cbe8f256c9d4d5f6f934ee5b7f3b00b",
   "map": "art/map-ship/map-ship.blend",
-  "mapFile": "aac0616c17dc6321b237eb155e188bfe2c9e293e4b2c0976150e758cb00785b3",
+  "mapFile": "6687f801abad9a77e0a0e5c08cec5cf3a22024238054bd711b0b736550eb50fa",
   "steepOnPurpose": []
  }
 }

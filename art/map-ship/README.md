@@ -61,7 +61,7 @@ The cloud has no graphics card, so nobody knows the frame rate yet.
 | **Wedding Cake** | Three round steps up to 26 m, from any side |
 | **Dry pool and high dive** | A half-pipe 4.6 m deep, with a 16 m wide ramp that throws you over it |
 | **Cabin Crescent** | Eight flat roofs in a bow, 0.6 m lower each time. Hop along them, or drive up from the stern and jump off |
-| **Funnel and water slide** | 60 m tall. The slide is 11 m wide, climbs 20 m round it and throws you towards the tank |
+| **Funnel and water slide** | 60 m tall. The slide is 11 m wide, climbs 20 m round it and throws you towards the tank. [A ledge](renders/ledge.jpg) closes the slot between the two, where cars got stuck |
 | **Bottle launcher** | Drive in and fly 349 m across the ship, 60 m high |
 | **Lifeboats and kickers** | Eight upside-down lifeboats and eight round ramps. Every side works |
 | **Helipad, sun decks, pool** | Low hills with flat tops, and water 0.8 m deep |
