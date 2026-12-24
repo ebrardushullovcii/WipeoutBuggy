@@ -138,3 +138,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [speed-test.md](speed-test.md) | The fixed speed test: five heavy moments, always the same |
 | [speed-code.md](speed-code.md) | What the code costs per frame, most expensive first. Mostly estimates |
 | [speed-models.md](speed-models.md) | What every model costs the graphics card, heaviest first |
+| [speed-old-maps.md](speed-old-maps.md) | What Redwater and the dam draw, counted |
