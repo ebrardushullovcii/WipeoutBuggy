@@ -353,7 +353,7 @@ void SRaceScreens::Pause(const FPainter& P) const
 		P.Plate(EPlate::Navy, At, { 760, 190 });
 		P.Text(bLeave ? TEXT("Leave the race?") : TEXT("Race again from the start?"), At + FVector2f(380, 32), EFont::Sign, 44, Cream, EAlign::Center);
 		P.Text(TEXT("This race won't count."), At + FVector2f(380, 108), EFont::Bold, 31, Cream, EAlign::Center);
-		Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [Self] { Self->Asking = EAsk::Nothing; } }, bLeave ? FButton{ "Leave", TEXT("Back to the maps"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
+		Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [Self] { Self->Asking = EAsk::Nothing; } }, bLeave ? FButton{ "Leave", TEXT("Back to the menu"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
 	}
 	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Settings", TEXT("Settings"), EPlate::Navy, [Self, C] { Self->Settings.Open(C); } }, { "Again", TEXT("Race again"), EPlate::Teal, [Self] { Self->Asking = EAsk::Again; Self->Spots.Focus("Resume"); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->Asking = EAsk::Leave; Self->Spots.Focus("Resume"); } } };
 	float Y = bAsk ? 500.f : 270.f;
@@ -417,17 +417,26 @@ void SRaceScreens::Result(const FPainter& P) const
 	S.Piece(TEXT("garage-bolt"), { 52 + 756 - 58, L + 14 }, { 58, 53 });
 	L += 104;
 	ARaceController* C = Owner.Get();
-	const struct { FName Id; FString Text; EPlate Kind; TFunction<void()> Act; } Buttons[2] = {
-		// The winner goes straight to the map they just opened, as soon as it is in the game.
-		{ "First", !bWon ? FString(TEXT("Race again")) : ADriveMap::Exists(Race->Course().OpensMap) ? TEXT("Defend ") + (Race->Course().OpensMap == "Dam" ? FString(TEXT("the dam")) : SMenuScreens::MapTitle(Race->Course().OpensMap)) : FString(TEXT("On to the maps")), EPlate::Mustard, [C, bWon] { if (bWon) C->GoOn(); else C->Again(); } },
-		{ "Second", TEXT("Visit the garage"), EPlate::Cream, [C] { C->Leave(true); } } };
-	for (int32 i = 0; i < 2; ++i)
+	// Onward first, then once more, then the menus. The winner goes to the map they just opened. Later wins lead to the next race, if it's open.
+	const FName To = Race->Course().OpensMap;
+	const UProfile* Mine = UProfile::Get(C);
+	const bool bMap = bWon && Mine && Mine->CanUse("Map", To);
+	const FName Next = bWon && Mine && !Race->HasOpenedMap() ? SMenuScreens::NextRace(*Mine, To) : NAME_None;
+	struct FButton { FName Id; FString Text; TFunction<void()> Act; };
+	TArray<FButton> Buttons;
+	if (!Next.IsNone()) Buttons.Add({ "Onward", TEXT("Next: ") + FRaceData::Get().Track(Next).Title, [C, Next] { C->GoRace(Next); } });
+	else if (bMap) Buttons.Add({ "Onward", TEXT("Defend ") + (To == "Dam" ? FString(TEXT("the dam")) : SMenuScreens::MapTitle(To)), [C] { C->GoOn(); } });
+	Buttons.Add({ "Again", TEXT("Race again"), [C] { C->Again(); } });
+	if (Buttons.Num() < 2) Buttons.Add({ "Garage", TEXT("Garage"), [C] { C->Leave(true); } });
+	Buttons.Add({ "Menu", TEXT("Menu"), [C] { C->Leave(); } });
+	const float Wides[3] = { 316, 230, 178 };
+	for (int32 i = 0; i < Buttons.Num(); ++i)
 	{
-		const FVector2f A(52 + i * 391, L), Size(365, 92);
+		const FVector2f A(52 + (i > 0 ? Wides[0] + 16 : 0) + (i > 1 ? Wides[1] + 16 : 0), L), Size(Wides[i], 92);
 		if (Spots.Is(Buttons[i].Id)) S.FocusRing(A, Size);
-		S.Plate(Buttons[i].Kind, A, Size);
-		const float Px = i ? 27.f : 31.f, Shrunk = Px * FMath::Min(1.f, 337.f / FMath::Max(Measure(Buttons[i].Text, Font(EFont::Sign, Px)).X, 1.f)); // some maps have long names
-		S.Text(Buttons[i].Text, A + FVector2f(182, 25 + (Px - Shrunk) * .7f), EFont::Sign, Shrunk, Ink, EAlign::Center);
+		S.Plate(i ? EPlate::Cream : EPlate::Mustard, A, Size);
+		const float Px = i ? 27.f : 31.f, Shrunk = Px * FMath::Min(1.f, (Size.X - 28.f) / FMath::Max(Measure(Buttons[i].Text, Font(EFont::Sign, Px)).X, 1.f)); // some maps have long names
+		S.Text(Buttons[i].Text, A + FVector2f(Size.X * .5f, 25 + (Px - Shrunk) * .7f), EFont::Sign, Shrunk, Ink, EAlign::Center);
 		Spots.Add({ Buttons[i].Id, Base + A, Size, Buttons[i].Act });
 	}
 	P.Layer = S.Layer;
@@ -453,5 +462,7 @@ bool SRaceScreens::Press(const FKey& K)
 		if (Asking != EAsk::Nothing) Asking = EAsk::Nothing; else Owner->Stop(false);
 		return true;
 	}
+	// The result: back to the menus, like after a round
+	if (Owner.IsValid() && !Owner->IsStopped() && IsModal() && (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right)) { Owner->Leave(); return true; }
 	return false;
 }

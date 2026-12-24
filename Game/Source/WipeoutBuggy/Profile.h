@@ -99,6 +99,11 @@ public:
 	bool IsRaceOpen(FName Map) const;
 	static int32 StarsForRace();
 	static inline int32 RaceStars = 0;
+	/** Whether the race to this map can be driven right now. Once it can, it always can: before and after the map is open, as often as you like. A race without a Race row in data/unlocks.csv is always open. */
+	bool CanRace(FName Map) const;
+	/** From the F1 menu: every race is open from the start. */
+	static inline bool bAllRaces = false;
+	bool HasWonRace(FName Race) const { return RacesWon.Contains(Race); }
 	/** How many are still missing. */
 	int32 StarsToRace(FName Map) const;
 	/** The map where that race starts. */

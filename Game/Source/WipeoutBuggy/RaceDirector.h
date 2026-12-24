@@ -110,6 +110,10 @@ public:
 	float GetItemAge() const { return UsedAge; }
 	const TArray<int32>& GetFinal() const { return Final; }
 	float GetBest() const { return BestTime; }
+	/** The best time on any course, 0 when there is none. For the menus. */
+	static float BestOn(FName Course);
+	/** This win opened the next map just now. */
+	bool HasOpenedMap() const { return bOpenedMap; }
 	bool IsNewBest() const { return bNewBest; }
 	float GetScoreAge() const { return ScoreAge; }
 	const TArray<FRaceFeed>& GetFeed() const { return Feed; }
@@ -204,7 +208,7 @@ private:
 	FName Driver = "NanaNitro";
 	int32 PlayerId = -1, Score = 0, StyleHits = 0, GaragePoints = 0, Runs = 0;
 	float PlaceAge = 99.f, HurtAge = 99.f, UsedAge = 99.f, BestTime = 0.f;
-	bool bNewBest = false, bTried = false;
+	bool bNewBest = false, bTried = false, bOpenedMap = false;
 	TArray<int32> Final;
 	FString Call, CallSub;
 	bool bBot = false, bBenched = false, bFlying = false;

@@ -94,7 +94,9 @@ In the building view, the mouse, the arrow keys or the left stick pick things. E
 
 ## A race
 
-Win Sunbreak Cay, then pick Redwater on the map and choose **Go race for it**. The first win opens Redwater. To race without that, press F1, turn to the page **Go racing** and press Enter. **Salt Rush** is about 1.9 km long, with seven rivals, and you drive your own car with its garage upgrades.
+Every race has its own card in the menu, in the row **Races** below the maps. Click one, pick driver and car, and press **Race!**. A race opens when you win the map above it, and then you can drive it as often as you like. The first win opens the next map. A locked card says what opens it. At the finish you choose between going on, racing again and the menu.
+
+To try a race that's still locked, press F1. **Every race is open from the start** on the page **Progress** opens all cards, and the page **Go racing** starts a race right away. **Salt Rush** is about 1.9 km long, with seven rivals, and you drive your own car with its garage upgrades.
 
 - **Flying start:** press the gas just before GO.
 - **Hurt the others:** ram them, land on them, or throw what you find in the item boxes. The first 10 hits pay 4 garage points each.
@@ -184,7 +186,7 @@ Blue lines differ from the default.
 | Surfing | Whether cars surf on water, never, only when the lake floods back or everywhere, from which speed on, and the boards under the wheels |
 | Moving water | Let the storm tide or Redwater's flood come and go, any height by hand, how high and how fast it comes, from which depth on surfers swim, whether ships and buckets float, a hole in the water. Only once it is [hooked in](moving-water.md) |
 | Dam finale | Only on the giant dam, and only once it is [hooked in](finale-code.md): let the lake fall, start the last wave, put the king on his road, flood the lake, bring back an old boss, both endings from any moment, the bursting dam, the Plughole, a postcard of right now, and the numbers behind them |
-| Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, forgetting your first super weapons and merged towers so they pay again, ending a round, starting fresh |
+| Progress | Garage points, any number of stars, every race open from the start, staying for endless, unlocking everything, winning the map, single garage levels, forgetting your first super weapons and merged towers so they pay again, ending a round, starting fresh |
 | Saved round | What's saved and how long that took, saving now, something worth saving, the towers that are hardest to bring back (merged on a slope, a ramp, long paths in endless), saving and loading and what differs, leaving, going on, throwing it away, and whether rounds are saved at all |
 | Endless | Start endless right now, the swap screen, all 15 reactions on the surfers near the car, how strong they are, how long wet or cold lasts, the big names, both paths of a tower to tier 6, what comes back when you sell one |
 | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
@@ -266,6 +268,8 @@ Every line below goes to Unreal Editor after `Game/WipeoutBuggy.uproject` and th
 |---|---|
 | The countdown to the next wave, the tower menu with all towers, and Dustin from landing to flying off | `/Game/Maps/Coast -MenuTest=nonstop -MenuTag=name` |
 | Every car's garage and driver page | `-MenuTest=newcars` |
+| The race cards: locked, open, and the way to the car | `/Game/Maps/Coast -MenuTest=races -MenuTag=name` |
+| From a race card into the race, to the finish and back to the card | `/Game/Maps/Coast -RaceTrip -RaceTest=1 -ProfileDir=<empty folder>`, for Pipe Dream with `-RaceTripTo=Dam` |
 | Every older enemy and boss, or the five newer bosses, with each of their moves | `-RoundTest=enemies` or `-RoundTest=newbosses`, with `-RoundTag=name` |
 | Big Phony's bags from the hand to the last tug, and how he topples | `-TowerTest=throws -Mixes=00+40+62 -TowerTag=name`. He only topples with the second number at 3 or more, like `03` |
 | A whole round with certain towers | `-RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=91 -Build=LightningTower+HermitCrab`. The first one is the robot's favourite |

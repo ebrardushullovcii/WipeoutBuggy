@@ -1,0 +1,168 @@
+// The races on the map page: a row of their own below the maps, and the way from a card to the start line. See MenuScreens.h.
+#include "MenuScreens.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/PackageName.h"
+#include "RaceData.h"
+#include "RaceDirector.h"
+#include "RoundGame.h"
+
+using namespace Sign;
+
+namespace
+{
+	const FKeyName KeyOn{ TEXT("Enter"), TEXT("Menu") };
+	const TArray<FRaceTrackRow>& Courses() { return FRaceData::Get().Tracks; }
+	const FRaceTrackRow* CourseOf(FName Race) { return Courses().FindByPredicate([Race](const FRaceTrackRow& T) { return T.Name == Race; }); }
+	/** race-saltrush and so on, from Game/Tools/build_round.py. Salt Rush can also show the picture from the end of a round. Nothing means the card stays plain. */
+	FString PictureOf(FName Race)
+	{
+		const FString Own = TEXT("race-") + Race.ToString().ToLower();
+		return HasPicture(Own) ? Own : Race == "SaltRush" ? FString(TEXT("race-start")) : FString();
+	}
+	FString TimeText(float T) { return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); }
+	/** Shrinks until it fits. */
+	void Tight(const FPainter& P, const FString& S, FVector2f At, float Room, float Px, const FLinearColor& C, EAlign Align)
+	{
+		const float K = FMath::Min(1.f, Room / FMath::Max(Measure(S, Font(EFont::Sign, Px)).X, 1.f));
+		P.Text(S, At + FVector2f(0, Px * (1.f - K) * .7f), EFont::Sign, Px * K, C, Align);
+	}
+}
+
+FName SMenuScreens::RaceSpot(FName Race) { return FName(TEXT("Race_") + Race.ToString()); }
+
+bool SMenuScreens::IsRaceThere(FName Race)
+{
+	static TMap<FName, bool> Known;
+	if (const bool* Had = Known.Find(Race)) return *Had;
+	const FRaceTrackRow* T = CourseOf(Race);
+	return Known.Add(Race, T && FPackageName::DoesPackageExist(T->Level()));
+}
+
+FName SMenuScreens::RaceTo(FName Map)
+{
+	const FRaceTrackRow* T = Courses().FindByPredicate([Map](const FRaceTrackRow& X) { return X.OpensMap == Map; });
+	return T ? T->Name : NAME_None;
+}
+
+FName SMenuScreens::NextRace(const UProfile& Who, FName Map)
+{
+	for (const FRaceTrackRow& T : Courses()) if (!Map.IsNone() && UProfile::RaceFrom(T.OpensMap) == Map && IsRaceThere(T.Name) && Who.CanRace(T.OpensMap)) return T.Name;
+	return NAME_None;
+}
+
+/** Every race stands below the map it starts from. One without such a map gets a place of its own at the end. */
+TArray<FName> SMenuScreens::RacesUnder(const TArray<FName>& Maps)
+{
+	TArray<FName> Out;
+	Out.SetNum(Maps.Num());
+	for (const FRaceTrackRow& T : Courses())
+	{
+		// Before its level is there, a race only shows when the map behind it does, so nobody wonders how to get there.
+		if (!IsRaceThere(T.Name) && !Maps.Contains(T.OpensMap)) continue;
+		const int32 Column = Maps.Find(UProfile::RaceFrom(T.OpensMap));
+		if (Column != INDEX_NONE && Out[Column].IsNone()) Out[Column] = T.Name; else Out.Add(T.Name);
+	}
+	return Out;
+}
+
+// ---------------------------------------------------------------- on the map page
+
+void SMenuScreens::RaceBackdrop(FPainter& P) const
+{
+	const FString Shot = PictureOf(ShownRace);
+	Backdrop(P, Shot.IsEmpty() ? TEXT("race-map") : *Shot, Shot.IsEmpty(), Shot.IsEmpty() ? .3f : 0.f);
+}
+
+void SMenuScreens::RaceCard(FPainter& P, FName Race, FVector2f At, float Turn)
+{
+	const FRaceTrackRow* T = CourseOf(Race);
+	if (!T) return;
+	const bool bHere = ShownRace == Race, bLocked = !IsRaceThere(Race) || !Me().CanRace(T->OpensMap);
+	const FVector2f Size(240, 206);
+	const FName Id = RaceSpot(Race);
+	const FPainter Q = P.Group(At, Size, 1, bHere ? 0.f : Turn);
+	if (On(Id)) Q.FocusRing({ 0, 0 }, Size);
+	Q.Plate(EPlate::Red, { 0, 0 }, Size);
+	Q.Outlined({ 12, 12 }, { 216, 134 }, Teal, 9, 3);
+	if (const FString Shot = PictureOf(Race); !Shot.IsEmpty()) Q.Image(Shot, { 12, 12 }, { 216, 134 }, bLocked ? FLinearColor(.35f, .37f, .42f) : FLinearColor::White);
+	// The start line, so nobody takes it for a map.
+	for (int32 i = 0; i < 36; ++i) Q.Fill({ 12.f + i % 18 * 12.f, 124.f + i / 18 * 12.f }, { 12, 12 }, (i % 18 + i / 18) % 2 ? Ink : Cream);
+	if (bLocked) Lock(Q, { 120, 68 }, 62);
+	Tight(Q, T->Title, { 120, 158 }, 212, 24, Cream, EAlign::Center);
+	P.Layer = Q.Layer;
+	Add(Id, At, Size, [this, Race] { PickRace(Race); }, false, .78f);
+}
+
+void SMenuScreens::RaceInfo(FPainter& P)
+{
+	const FRaceTrackRow* T = CourseOf(ShownRace);
+	if (!T) return;
+	const FName To = T->OpensMap, Start = UProfile::RaceFrom(To);
+	const bool bThere = IsRaceThere(ShownRace), bOpen = bThere && Me().CanRace(To);
+	FString Words = Start.IsNone() ? FString(TEXT("A race")) : TEXT("The race from ") + MapInWords(Start);
+	if (!To.IsNone()) Words += TEXT(" to ") + MapInWords(To);
+	Words += TEXT(".");
+	if (bOpen && !To.IsNone() && !Me().Owns("Map", To)) Words += TEXT(" Win it to open that map.");
+	FString Closed;
+	if (!bThere) Closed = TEXT("This race is coming soon.");
+	else if (!bOpen && !Me().Owns("Map", Start)) Closed = FString::Printf(TEXT("Open %s first, then win there."), *MapInWords(Start));
+	else if (!bOpen) Closed = UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win on %s to open this race."), *MapInWords(Start)) : FString::Printf(TEXT("Get %d stars on %s to open this race."), UProfile::StarsForRace(), *MapInWords(Start));
+
+	const float WordsHigh = P.Faded(0.f).Wrapped(Words, { 0, 0 }, 492, EFont::Bold, 29, Cream, 1.2f), ClosedHigh = bOpen ? 0.f : P.Faded(0.f).Wrapped(Closed, { 0, 0 }, 424, EFont::ExtraBold, 29, Mustard, 1.2f);
+	const FVector2f At(W - 590 + ShakeOf("Info"), 128), In = At + FVector2f(34, 26);
+	P.Plate(EPlate::Rivets, At, { 560, 26 + 76 + WordsHigh + 22 + (bOpen ? 3 * 68.f : FMath::Max(ClosedHigh, 60.f)) + 34 });
+	Tight(P, T->Title, In, 492, 58, Mustard, EAlign::Left);
+	P.Wrapped(Words, { In.X, In.Y + 76 }, 492, EFont::Bold, 29, Cream, 1.2f);
+	FVector2f L(In.X, In.Y + 76 + WordsHigh + 22);
+	if (bOpen)
+	{
+		float* Best = RaceTimes.Find(ShownRace);
+		if (!Best) Best = &RaceTimes.Add(ShownRace, ARaceDirector::BestOn(ShownRace));
+		L.Y += Dotted(P, L, 492, TEXT("Rivals"), FString::FromInt(ARaceDirector::RivalCount));
+		L.Y += Dotted(P, L, 492, TEXT("Your best time"), *Best > 0.f ? TimeText(*Best) : FString(TEXT("None yet")));
+		Dotted(P, L, 492, TEXT("Finished first"), Me().HasWonRace(ShownRace) ? TEXT("Yes") : TEXT("Not yet"));
+		Button(P, "Go", EPlate::Mustard, { W - 410, H - 134 }, { 380, 104 }, TEXT("Next"), 42, [this] { Next(); }, &KeyOn);
+		return;
+	}
+	Lock(P, L + FVector2f(27, 24), 54);
+	P.Wrapped(Closed, L + FVector2f(68, 4), 424, EFont::ExtraBold, 29, Mustard, 1.2f);
+	// Straight to what opens it.
+	if (bThere && Me().CanUse("Map", Start)) Button(P, "Go", EPlate::Mustard, { W - 510, H - 134 }, { 480, 104 }, TEXT("Play ") + MapTitle(Start), 36, [this, Start] { ShownRace = NAME_None; ShowMap(Start); Next(); }, &KeyOn);
+}
+
+/** Left and right stay in their row, also where a card is still beyond the edge. False at the end of a row. */
+bool SMenuScreens::StepColumn(int32 Way)
+{
+	for (int32 n = 0; n < MapRow.Num(); ++n)
+	{
+		const bool bRace = Spots.Is(MapRow[n].Race);
+		if (Spots.Current.IsNone() || (!bRace && !Spots.Is(MapRow[n].Map))) continue;
+		for (int32 k = n + Way; MapRow.IsValidIndex(k); k += Way)
+			if (const FName To = bRace ? MapRow[k].Race : MapRow[k].Map; !To.IsNone()) { Spots.Focus(To); bFollow = true; Hop(); return true; }
+		return false;
+	}
+	return false;
+}
+
+// ---------------------------------------------------------------- and off it goes
+
+void SMenuScreens::PickRace(FName Race)
+{
+	const FRaceTrackRow* T = CourseOf(Race);
+	ShownRace = Race;
+	if (!T || !IsRaceThere(Race) || !Me().CanRace(T->OpensMap)) { Shake("Info"); return; }
+	Racing = Race;
+	Sound(TEXT("ui_click"), 3);
+	Keep();
+	Open(EMenu::Ride);
+}
+
+void SMenuScreens::GoRace()
+{
+	const FRaceTrackRow* T = CourseOf(Racing);
+	if (!T || !Round || bGoing) return;
+	Keep();
+	Sound(TEXT("ui_click"), 3);
+	bGoing = true; // the page stays until the race is there, and takes no more keys
+	UGameplayStatics::OpenLevel(Round->GetWorld(), FName(*T->Level()));
+}
