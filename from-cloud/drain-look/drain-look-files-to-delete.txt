@@ -1,0 +1,3 @@
+Art/Race/Materials/DownTheDrain/MI_Flood_driving_surface.uasset
+Art/Race/Materials/DownTheDrain/MI_Salted_cedar.uasset
+Art/Race/Tracks/DownTheDrain/Breakaway_cargo_span.uasset
