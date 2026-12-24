@@ -47,8 +47,10 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	const FTrackSpot& P = Me.Spot;
 	const FRaceRivalRow& Who = Me.Row;
 	const float Speed = S.Velocity.Size2D() * 0.01f;
+	const float FwdSpeed = S.ForwardSpeed * 0.01f;
 	const float ToLip = T.ToLip(P.S);
 	const bool bOnCut = P.Cut >= 0;
+	const float OffRoad = bOnCut ? 0.f : FMath::Max(FMath::Abs(P.U) - P.Half, 0.f);
 	const bool bBoat = Me.Type.Name == "Boat", bBoard = Me.Type.Name == "Board";
 	B.Clock += Dt;
 	B.bUseItem = false;
@@ -78,7 +80,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 		}
 	}
 	const bool bToCut = B.bTakeCut && B.CutAsked >= 0 && P.S > T.Cuts[B.CutAsked].Start - 40.f && P.S < T.Cuts[B.CutAsked].End;
-	if (B.bTakeCut && !bOnCut && P.S > T.Cuts[B.CutAsked].Start + 45.f) B.bTakeCut = false; // missed it, stay on the road
+	if (B.bTakeCut && !bOnCut && (P.S > T.Cuts[B.CutAsked].Start + 45.f || S.bSpinning || B.BackTime > 0.f || (P.S > T.Cuts[B.CutAsked].Start && OffRoad > 1.5f))) B.bTakeCut = false; // missed it or knocked off line, stay on the road
 
 	for (int32 j = 0; j < T.Lips.Num(); ++j)
 	{
@@ -88,9 +90,9 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	}
 
 	// ---- Mistakes
-	const bool bCalm = !bToCut && !bOnCut && ToLip > 45.f && T.GapAt(P.S, 25.f) < 0 && S.GroundedWheels >= 3;
+	const bool bCalm = !bToCut && !bOnCut && OffRoad < 1.5f && ToLip > 45.f && T.GapAt(P.S, 25.f) < 0 && S.GroundedWheels >= 3 && B.BackTime <= 0.f && !S.bSpinning;
 	B.SlipTime -= Dt;
-	if (B.SlipTime <= 0.f) B.Slip = FRaceBrain::ESlip::None;
+	if (B.SlipTime <= 0.f || S.bSpinning || OffRoad > 1.5f || B.BackTime > 0.f) B.Slip = FRaceBrain::ESlip::None;
 	if (B.Slip == FRaceBrain::ESlip::None && bCalm && Race.GetClock() > 6.f && B.Dice.FRand() < Who.Slips * (Me.bPlayer ? 1.f : ARaceDirector::RivalMistakes) * Dt / 60.f)
 	{
 		const float R = B.Dice.FRand();
@@ -106,7 +108,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	Want += FMath::PerlinNoise1D(B.Clock * 0.23f + Me.Id * 17.3f) * 2.2f;
 
 	// Item boxes
-	if (Me.Item == ERaceItem::None && !bToCut && !bOnCut)
+	if (Me.Item == ERaceItem::None && !bToCut && !bOnCut && OffRoad < 1.5f)
 	{
 		float RowS = 0.f;
 		if (const int32 Box = Race.BoxAhead(P.S + 6.f, P.S + 48.f, B.Lane, RowS); Box >= 0)
@@ -190,32 +192,102 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	if (const float Dodge = Race.BananaAhead(Me, 5.f, 34.f); Dodge != 0.f && !bOnCut) Want = Dodge;
 
 	if (B.Slip == FRaceBrain::ESlip::Wide) Want = B.SlipSide * (P.Half + 1.5f);
-	if (ToLip < 34.f) Want = FMath::Clamp(Want, -Edge * 0.6f, Edge * 0.6f);
+	if (ToLip < 34.f || OffRoad > 1.5f) Want = FMath::Clamp(Want, -Edge * 0.6f, Edge * 0.6f);
 	if (bToCut || bOnCut) Want = FMath::Clamp(Want, -3.6f, 3.6f);
 	Want = FMath::Clamp(Want, -Edge - (B.Slip == FRaceBrain::ESlip::Wide ? 3.f : 0.f), Edge + (B.Slip == FRaceBrain::ESlip::Wide ? 3.f : 0.f));
-	B.Lane = FMath::FInterpConstantTo(B.Lane, Want, Dt, bCharge ? 9.f : 5.5f);
+	B.Lane = FMath::FInterpConstantTo(B.Lane, Want, Dt, OffRoad > 1.5f ? 10.f : bCharge ? 9.f : 5.5f);
 
 	// ---- Steering
-	const float Ahead = 4.5f + Speed * 0.42f;
+	// Far beside the road at speed: look further ahead so the car rejoins at a clean angle instead of shooting across into the far bank.
+	const float Ahead = 4.5f + Speed * 0.42f + (OffRoad > 0.f && Speed > 5.f ? FMath::Min(OffRoad * 0.9f, 16.f) : 0.f);
 	const FVector Aim = PointAhead(T, Me, Ahead, B.Lane);
-	const FVector Dir = S.GroundedWheels && Speed > 3.f && !S.bDrifting ? Me.Actor()->GetActorForwardVector() : S.Velocity.GetSafeNormal2D();
+	const FVector Fwd = Me.Actor()->GetActorForwardVector();
+	const float NoseOff = FMath::FindDeltaAngleDegrees(Fwd.Rotation().Yaw, (Aim - Me.Pos).Rotation().Yaw);
+	// On the wheels (or slow), always steer by where the nose points — never by a near-zero or reversing velocity vector.
+	const FVector Dir = (S.GroundedWheels && !S.bDrifting) || Speed <= 3.f ? Fwd : S.Velocity.GetSafeNormal2D();
 	const float Off = FMath::FindDeltaAngleDegrees(Dir.Rotation().Yaw, (Aim - Me.Pos).Rotation().Yaw);
 	In.Steer = FMath::Clamp(Off / 14.f, -1.f, 1.f);
-	if (FMath::Abs(Off) > 55.f && Speed > 9.f) In.Throttle = 0.1f;
-	if (FMath::Abs(Off) > 100.f && Speed < 6.f) { In.Throttle = -1.f; In.Steer = -In.Steer; }
-	if (bToCut && !bOnCut && P.S > T.Cuts[B.CutAsked].Start - 15.f && FMath::Abs(Off) > 9.f && Speed > 17.f) In.Throttle = -0.3f;
-	if (B.Slip == FRaceBrain::ESlip::Lift) In.Throttle = 0.f;
-	if (B.Slip == FRaceBrain::ESlip::Wobble) In.Steer = FMath::Clamp(In.Steer + FMath::Sin(B.Clock * 13.f) * 0.9f, -1.f, 1.f);
+
+	// ---- Getting out of trouble: back out when blocked or pointing outward off the road, and J-turn smoothly if rolling backwards
+	B.BackRest = FMath::Max(B.BackRest - Dt, 0.f);
+	if (B.BlockFrom.IsZero() || Speed > 5.f || (Me.Pos - B.BlockFrom).Size2D() > 220.f)
+	{
+		B.BlockFrom = Me.Pos;
+		B.BlockTime = 0.f;
+		if (Speed > 6.5f) B.BackTries = 0;
+	}
+	else if (B.BackTime <= 0.f && B.BackRest <= 0.f && S.GroundedWheels >= 2 && !S.bSpinning && Race.GetClock() > 1.5f && Speed < 2.6f && FwdSpeed > -1.2f)
+	{
+		B.BlockTime += Dt;
+	}
+
+	const bool bPointingOut = !bOnCut && FMath::Abs(P.U) > P.Half * 0.85f && (Fwd | P.Right) * FMath::Sign(P.U) > 0.25f;
+	if (ARaceDirector::bRivalBackOut && B.BackTime <= 0.f && B.BackRest <= 0.f && S.GroundedWheels >= 2 && !S.bSpinning && Race.GetClock() > 1.5f)
+	{
+		const bool bBlocked = B.BlockTime > 0.45f;
+		const bool bOffWrongWay = bPointingOut && FMath::Abs(NoseOff) > 100.f && Speed < 4.5f && FwdSpeed > -0.8f;
+		if (bBlocked || bOffWrongWay)
+		{
+			// In reverse, positive steer swings the nose left and negative swings it right.
+			float Side = FMath::Abs(NoseOff) > 30.f ? -FMath::Sign(NoseOff)
+				: FMath::Abs(P.U) > 1.5f ? FMath::Sign(P.U)
+				: (B.Dice.FRand() < 0.5f ? 1.f : -1.f);
+			// Only alternate sides on a second attempt when the obstacle was straight ahead; otherwise always turn toward the road.
+			if (FMath::Abs(NoseOff) <= 45.f && B.BackTries % 2 == 1) Side = -Side;
+			B.BackSteer = Side;
+			B.BackTime = ARaceDirector::BackOutSeconds * (bBlocked && B.BackTries > 0 ? 1.25f : 1.f);
+			B.BackStall = 0.f;
+			++B.BackTries;
+			B.BlockTime = 0.f;
+			B.BlockFrom = Me.Pos;
+		}
+	}
+
+	if (B.BackTime > 0.f)
+	{
+		B.BackTime -= Dt;
+		In.Throttle = -1.f;
+		In.Steer = B.BackSteer;
+		B.DriftSide = 0.f;
+		B.bBoosting = false;
+		const float Backed = (Me.Pos - B.BlockFrom).Size2D();
+		const bool bBackedClear = (Backed > 240.f && FMath::Abs(NoseOff) < 58.f) || Backed > 420.f;
+		B.BackStall = (S.GroundedWheels >= 2 && FwdSpeed > -0.7f && Speed < 1.5f) ? B.BackStall + Dt : 0.f;
+		if (B.BackTime <= 0.f || B.BackStall > 0.35f || bBackedClear)
+		{
+			B.BackTime = 0.f;
+			B.BackRest = 0.9f;
+			B.BlockTime = 0.f;
+			B.BlockFrom = Me.Pos;
+		}
+	}
+	else if (ARaceDirector::bRivalBackOut && S.GroundedWheels >= 2 && !S.bSpinning && FwdSpeed < -1.5f && FMath::Abs(NoseOff) > 95.f)
+	{
+		// Already rolling backwards after a spin: whip the nose round with a J-turn, then brake and launch forward.
+		In.Throttle = FwdSpeed > -5.5f ? -0.85f : 0.f;
+		In.Steer = -FMath::Sign(NoseOff);
+	}
+	else
+	{
+		if (FMath::Abs(NoseOff) > 85.f && FwdSpeed > 5.f) In.Throttle = -0.75f;
+		else if (FMath::Abs(NoseOff) > 55.f && FwdSpeed > 9.f) In.Throttle = FwdSpeed > 13.f ? -0.5f : 0.f;
+		else if (FMath::Abs(NoseOff) > 100.f) In.Throttle = 0.85f;
+		// While still rolling backwards (e.g. braking out of reverse), counter-steer so the nose keeps turning toward the road.
+		if (FwdSpeed < -0.5f && S.GroundedWheels >= 2 && !S.bDrifting) In.Steer = -In.Steer;
+		if (bToCut && !bOnCut && P.S > T.Cuts[B.CutAsked].Start - 15.f && FMath::Abs(Off) > 9.f && Speed > 17.f) In.Throttle = -0.3f;
+		if (B.Slip == FRaceBrain::ESlip::Lift) In.Throttle = 0.f;
+		if (B.Slip == FRaceBrain::ESlip::Wobble) In.Steer = FMath::Clamp(In.Steer + FMath::Sin(B.Clock * 13.f) * 0.9f, -1.f, 1.f);
+	}
 
 	// ---- Off the gas, or on the brake, before a crest that would throw it off the road
 	float Limit = 1e3f;
-	if (!bOnCut && !bToCut && ARaceDirector::bBrakes)
+	if (!bOnCut && !bToCut && ARaceDirector::bBrakes && B.BackTime <= 0.f)
 		for (float D = 0.f; D < 56.f; D += 2.f) Limit = FMath::Min(Limit, FMath::Sqrt(FMath::Square(T.SafeAt(P.S + D) * (0.94f + 0.12f * Who.Brave)) + 2.f * 11.f * FMath::Max(D - 3.f, 0.f)));
-	if (Speed > Limit && S.GroundedWheels && B.Slip == FRaceBrain::ESlip::None) In.Throttle = FMath::Min(In.Throttle, Speed > Limit + 1.f ? -0.7f : 0.f);
+	if (B.BackTime <= 0.f && Speed > Limit && S.GroundedWheels && B.Slip == FRaceBrain::ESlip::None) In.Throttle = FMath::Min(In.Throttle, Speed > Limit + 1.f ? -0.7f : 0.f);
 
 	// ---- Drifting through bends fills the boost, for them as for the player
 	B.DriftRest -= Dt;
-	if (S.GroundedWheels >= 3 && !bToCut && !bOnCut && ToLip > 30.f && Speed > 13.f && B.Slip == FRaceBrain::ESlip::None && !bCharge)
+	if (B.BackTime <= 0.f && !S.bSpinning && OffRoad < 1.f && FMath::Abs(NoseOff) < 45.f && S.GroundedWheels >= 3 && !bToCut && !bOnCut && ToLip > 30.f && Speed > 13.f && B.Slip == FRaceBrain::ESlip::None && !bCharge)
 	{
 		const FVector Far = T.At(P.S + 21.f, B.Lane);
 		const float Turn = FMath::FindDeltaAngleDegrees(S.Velocity.Rotation().Yaw, (Far - Me.Pos).Rotation().Yaw);
@@ -236,7 +308,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 
 	// ---- Boost on straights, to catch up, or to hit someone
 	const bool bStraight = FMath::Abs(T.BendAt(P.S + 10.f)) < 0.006f && FMath::Abs(T.BendAt(P.S + 28.f)) < 0.012f;
-	const bool bSafe = !bOnCut && !bToCut && Speed < Limit - 2.f && FMath::Abs(Off) < 10.f && (ToLip > 26.f || Who.Brave > 0.6f);
+	const bool bSafe = B.BackTime <= 0.f && !S.bSpinning && OffRoad < 1.f && !bOnCut && !bToCut && Speed < Limit - 2.f && FMath::Abs(NoseOff) < 10.f && (ToLip > 26.f || Who.Brave > 0.6f);
 	if (!B.bBoosting && bSafe && ((S.Boost > (bCharge ? 0.15f : 0.45f) && (bStraight || bCharge)) || S.Boost > 0.95f)) B.bBoosting = true;
 	if (S.Boost < 0.03f || !bSafe) B.bBoosting = false;
 	In.bBoost = B.bBoosting && !In.bDrift;
