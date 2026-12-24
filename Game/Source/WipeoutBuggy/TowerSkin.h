@@ -43,7 +43,9 @@ public:
 
 	void Setup(AActor* InOwner) { Owner = InOwner; }
 	void Clear();
-	/** Room for one tower. Its parts stay hidden until Show. */
+	/** Whether the graphics card has everything for this mesh. Until then Unreal draws it in a plain grey that can't move its parts, so the tower has to wait with single parts. */
+	bool Ready(const FLook* Look);
+	/** Room for one tower, or none while its mesh isn't ready. Its parts stay hidden until Show. */
 	int32 Open(const FLook* Look, int32 Lod, const FVector& Where);
 	void Close(int32& Row);
 	const FLook* LookOf(int32 Row) const { return Rows.IsValidIndex(Row) ? Rows[Row].Look : nullptr; }

@@ -74,10 +74,10 @@ index 89a3247a..3b02a622 100644
  			[] { return FTowerArt::bThrottleFar; },
  			[](bool b)
 diff --git a/Game/Source/WipeoutBuggy/TowerActor.cpp b/Game/Source/WipeoutBuggy/TowerActor.cpp
-index cc5f9f19..09cf1978 100644
+index cc5f9f19..042d5fca 100644
 --- a/Game/Source/WipeoutBuggy/TowerActor.cpp
 +++ b/Game/Source/WipeoutBuggy/TowerActor.cpp
-@@ -249,6 +249,29 @@ void ATowerActor::ReleaseArtHandles()
+@@ -249,6 +249,30 @@ void ATowerActor::ReleaseArtHandles()
  			else P.ArtHandle = FTowerArt::InvalidHandle;
  		}
  	}
@@ -94,6 +94,7 @@ index cc5f9f19..09cf1978 100644
 +	if (Want == Art.Skin.LookOf(SkinRow)) return;
 +	ReleaseArtHandles();
 +	SkinRow = Art.Skin.Open(Want, SkinLod, GetActorLocation());
++	SkinWaits = SkinRow == INDEX_NONE ? Want : nullptr;
 +}
 +
 +int32 ATowerActor::AddArt(FTowerArt& Art, int32 PieceIdx, const FTransform& At)
@@ -107,10 +108,11 @@ index cc5f9f19..09cf1978 100644
  }
  
  void ATowerActor::SetBase()
-@@ -454,6 +477,12 @@ void ATowerActor::UpdateLodFromDistance(double DistCm, double LodDistScale)
+@@ -454,6 +478,13 @@ void ATowerActor::UpdateLodFromDistance(double DistCm, double LodDistScale)
  {
  	if (!bInstanced || bVisualHidden || !Round) return;
  	const int32 NewLod = FTowerArt::PickLod(DistCm, CurrentLod, LodDistScale);
++	if (SkinWaits && Round->TowerVisuals().Skin.Ready(static_cast<const FTowerSkin::FLook*>(SkinWaits))) { SkinWaits = nullptr; RefreshSkin(); }
 +	if (SkinRow != INDEX_NONE)
 +	{
 +		// One more version than the single parts have, for towers more than 120 m away.
@@ -120,7 +122,7 @@ index cc5f9f19..09cf1978 100644
  	if (NewLod == CurrentLod) return;
  	CurrentLod = NewLod;
  	FTowerArt& Art = Round->TowerVisuals();
-@@ -552,6 +581,7 @@ void ATowerActor::SyncTierVisuals()
+@@ -552,6 +583,7 @@ void ATowerActor::SyncTierVisuals()
  	if (bVisualHidden || !Round) { ReleaseArtHandles(); return; }
  
  	FTowerArt& Art = Round->TowerVisuals();
@@ -128,7 +130,7 @@ index cc5f9f19..09cf1978 100644
  	const FTransform RootTf = VisualRootTransform();
  	LastRootTf = RootTf;
  	for (int32 Idx = 0; Idx < Pieces.Num(); ++Idx)
-@@ -566,7 +596,7 @@ void ATowerActor::SyncTierVisuals()
+@@ -566,7 +598,7 @@ void ATowerActor::SyncTierVisuals()
  		P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
  		if (P.bSeen && P.Mesh)
  		{
@@ -137,7 +139,7 @@ index cc5f9f19..09cf1978 100644
  			else Art.Update(P.ArtHandle, P.WorldPose, false);
  		}
  		else if (P.ArtHandle != FTowerArt::InvalidHandle) Art.Remove(P.ArtHandle);
-@@ -617,7 +647,7 @@ void ATowerActor::ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<
+@@ -617,7 +649,7 @@ void ATowerActor::ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<
  		if (!Art) continue;
  		if (bShowNow && P.Mesh)
  		{
@@ -147,10 +149,10 @@ index cc5f9f19..09cf1978 100644
  		}
  		else if (P.ArtHandle != FTowerArt::InvalidHandle) Art->Remove(P.ArtHandle);
 diff --git a/Game/Source/WipeoutBuggy/TowerActor.h b/Game/Source/WipeoutBuggy/TowerActor.h
-index 17ccf928..f441b008 100644
+index 17ccf928..41d7beba 100644
 --- a/Game/Source/WipeoutBuggy/TowerActor.h
 +++ b/Game/Source/WipeoutBuggy/TowerActor.h
-@@ -150,6 +150,8 @@ public:
+@@ -150,8 +150,10 @@ public:
  	void UpdateLodFromDistance(double DistCm, double LodDistScale = 1.0);
  	/** Switches between shared instanced groups and per-piece components live (F1 > Speed test). */
  	void SetGrouped(bool bGroup);
@@ -159,12 +161,16 @@ index 17ccf928..f441b008 100644
  
  private:
  	void LoadPieces();
-@@ -205,4 +207,9 @@ private:
+ 	void CacheStats();
+ 	bool TimerDue(FName Key) const;
+@@ -205,4 +208,11 @@ private:
  	mutable double CachedTopZ = -1e12;
  	mutable bool bTopZValid = false;
  	void ReleaseArtHandles();
 +	/** Its row in the joined tower meshes (FTowerSkin), or none while it's drawn part by part. */
 +	int32 SkinRow = INDEX_NONE, SkinLod = 0;
++	/** There is a joined mesh for it, but the graphics card isn't ready for it yet. */
++	const void* SkinWaits = nullptr;
 +	/** Takes the joined mesh that fits what shows now, or none. */
 +	void PickSkin(class FTowerArt& Art);
 +	int32 AddArt(class FTowerArt& Art, int32 PieceIdx, const FTransform& At);

@@ -142,7 +142,19 @@ int32 FTowerSkin::FindShown(const FLook* Look, int32 Lod)
 	Comp->SetupAttachment(On->GetRootComponent());
 	Comp->SetWorldTransform(FTransform::Identity);
 	Comp->RegisterComponent();
+	Comp->PrecachePSOs();
 	return Meshes.Add({ Look, Lod, Comp });
+}
+
+bool FTowerSkin::Ready(const FLook* Look)
+{
+	bool bReady = Look != nullptr;
+	for (int32 Lod = 0; Look && Lod < 4; ++Lod)
+	{
+		const int32 Idx = FindShown(Look, Lod);
+		if (Idx == INDEX_NONE || Meshes[Idx].Mesh->IsPSOPrecaching()) bReady = false;
+	}
+	return bReady;
 }
 
 void FTowerSkin::Place(FRow& Row, int32 Index)
@@ -163,7 +175,7 @@ void FTowerSkin::Place(FRow& Row, int32 Index)
 
 int32 FTowerSkin::Open(const FLook* Look, int32 Lod, const FVector& Where)
 {
-	if (!Look) return INDEX_NONE;
+	if (!Ready(Look)) return INDEX_NONE;
 	int32 Index = Rows.IndexOfByPredicate([](const FRow& R) { return !R.Look; });
 	if (Index == INDEX_NONE)
 	{

@@ -11,6 +11,9 @@ exec(compile(open(os.path.join(_tools, 'build_content.py'), encoding='utf8').rea
 
 SKINS = '/Game/Art/TowerSkins'
 LOOKS = ('62', '26')  # the two finished ways. Everything on the way there uses the one that fits best
+# These two say what they show by module instead of by 'when', see CannonModules and FreezerModules in TowerActor.cpp.
+MODULES = {'WaterCannon': {'62': '01 02 RT F2 F3 F5 F6 P2 PR', '26': '01 02 RT P2 P3 PH P6 F2 FR6'},
+           'Freezer': {'62': 'Core Bill B1 B2 B4 B5 B6 E1 E2', '26': 'Core Cap B1 Gust B2 E1 E2 E4 E5 E6'}}
 CUTS = [1, .45, .16, .055]  # near, from 25, 65 and 120 m on: how many triangles stay where a tower has no lighter version of its own
 
 MOVE = '''
@@ -95,7 +98,7 @@ def join_tower(tower, parts, mats):
 
     out = []
     for look in LOOKS:
-        mine = [(i, p) for i, p in enumerate(parts) if mesh_of[p['name']] and ('when' not in p or look in p['when'])]
+        mine = [(i, p) for i, p in enumerate(parts) if mesh_of[p['name']] and (look in p['when'] if 'when' in p else p['module'] in MODULES[tower][look].split())]
         if not mine or any(o['parts'] == [i for i, _ in mine] for o in out): continue
         # Where the parts are at rest, with room for arms that swing.
         lo, hi = [1e9] * 3, [-1e9] * 3
