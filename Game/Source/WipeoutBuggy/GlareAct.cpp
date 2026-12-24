@@ -46,7 +46,25 @@ class FGlareAct : public FTowerAct
 public:
 	using FTowerAct::FTowerAct;
 
-	virtual void Begin() override { Sweep = T.GetActorRotation().Yaw + 90.f; }
+	virtual void Begin() override
+	{
+		Sweep = T.GetActorRotation().Yaw + 90.f;
+		if (!Beam) { Beam = Copy("GL_FX_Beam"); if (Beam) Beam->SetVisibility(false); }
+		for (int32 SpotIdx = 0; SpotIdx < 3; ++SpotIdx)
+		{
+			if (!Discs[SpotIdx]) { Discs[SpotIdx] = Copy("GL_FX_Spot"); if (Discs[SpotIdx]) Discs[SpotIdx]->SetVisibility(false); }
+		}
+		if (!Shorts.Mesh)
+		{
+			const int32 BurnIdx = Piece("GL_FX_Burn");
+			if (UStaticMesh* BurnMesh = BurnIdx != INDEX_NONE ? T.Pieces[BurnIdx].Mesh.Get() : nullptr)
+			{
+				Shorts.Mesh = FInstancePool::Make(&T, BurnMesh, 0, false, true, 16);
+				T.Keep(Shorts.Mesh);
+				Shorts.End();
+			}
+		}
+	}
 	virtual void End() override { FGlare::AreaUntil = 0; } // the next round counts its seconds from the start again
 
 	virtual void TiersChanged() override { T.SetBlock(400.f); }

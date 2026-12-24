@@ -53,6 +53,7 @@ class AGeyser : public AActor
 
 public:
 	AGeyser();
+	virtual void BeginPlay() override;
 	virtual void Tick(float Dt) override;
 
 	/** Outgoing speed in cm/s. */

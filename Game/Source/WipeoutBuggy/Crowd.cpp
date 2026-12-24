@@ -19,7 +19,9 @@
 #include "Misc/Paths.h"
 #include "MovingWater.h"
 #include "NorbertAct.h"
+#include "RoundArt.h"
 #include "RoundGame.h"
+#include "RoundPreload.h"
 #include "SpeedSwitches.h"
 #include "SmallSurprises.h"
 #include "SpeedSwitches.h"
@@ -203,8 +205,12 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		if (!FPackageName::DoesPackageExist(Pkg)) return nullptr;
 		return Cast<UStaticMesh>(FSoftObjectPath(Pkg + TEXT(".") + AssetName).TryLoad());
 	};
+	FRoundArt::FetchCrowd(Map->Name);
+	const bool bOnlyHere = RoundPreload::How == RoundPreload::EHow::Round;
 	for (FKind& K : Kinds) for (const FString& Name : K.LookNames)
 	{
+		// Some have a look for each kind of map. Those for the others keep their place in the list, but nobody loads them.
+		if (bOnlyHere && FRoundArt::IsNeverHere(Name, Map->Name, [&K](const FString& N) { return K.LookNames.Contains(N); })) { K.Looks.AddDefaulted(); continue; }
 		bool bAnyLook = false;
 		for (int32 L = 0; L < 4; ++L)
 		{
@@ -273,7 +279,9 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		static const TSet<FName> Own = { "Surfer", "SmallSurfer", "TowerBreaker", "CarHunter", "KiteSurfer", "CrowdCarrier" };
 		const FString Whose = Own.Contains(K.Name) ? K.Name.ToString() : FString(TEXT("Surfer"));
 		const FString Things[] = { TEXT("Team_Shirt_") + Whose + TEXT("_0"), TEXT("Team_Shirt_") + Whose + TEXT("_1"), TEXT("Team_Shirt_") + Whose + TEXT("_2"), TEXT("Captain_Set_") + Whose + TEXT("_0"), TEXT("Shirt_Shrunk_") + Whose + TEXT("_0") };
-		UMaterialInterface* Skin = K.Looks[0].Pools[0].Mesh->GetMaterial(0);
+		const FLook* Seen = K.Looks.FindByPredicate([](const FLook& O) { return O.Pools[0].Mesh != nullptr; });
+		if (!Seen) continue;
+		UMaterialInterface* Skin = Seen->Pools[0].Mesh->GetMaterial(0);
 		for (int32 i = 0; i < UE_ARRAY_COUNT(Things); ++i)
 		{
 			if (K.Name == "KiteSurfer" && i == 3) continue; // no captain can see nothing
@@ -1454,6 +1462,32 @@ void ACrowd::Celebrate()
 
 float ACrowd::Icy(const FSurfer& S) const { return Stiff(S) ? FrozenLook : Now < S.FrozenUntil || Now < S.SlowUntil ? ColdLook : 0.f; }
 
+void ACrowd::EnsureStandInPools()
+{
+	if (FSpeedLab::bStandInCrowdBlobs && !StandInBlobs.Mesh)
+	{
+		if (UStaticMesh* BlobMesh = Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Art/Props/Burp_Shadow.Burp_Shadow")).TryLoad()))
+		{
+			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, BlobMesh, 4, false, false, 64);
+			C->SetWorldPositionOffsetDisableDistance(0);
+			C->bReceivesDecals = false;
+			Meshes.Add(C);
+			StandInBlobs.Mesh = C;
+		}
+	}
+	if (FSpeedLab::bStandInCrowdCards && !StandInCards.Mesh)
+	{
+		if (UStaticMesh* CardMesh = Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Engine/BasicShapes/Plane.Plane")).TryLoad()))
+		{
+			UMaterialInterface* DropMat = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Drop.M_Drop")).TryLoad());
+			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, CardMesh, 3, false, false, 64, DropMat);
+			C->bReceivesDecals = false;
+			Meshes.Add(C);
+			StandInCards.Mesh = C;
+		}
+	}
+}
+
 void ACrowd::Draw(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ACrowd_Draw);
@@ -1492,11 +1526,19 @@ void ACrowd::Draw(float Dt)
 	for (auto& Three : PropBits) for (FInstancePool& P : Three) P.Begin();
 	Newer.Dress.Begin();
 	Special.BeginDraw();
+	EnsureStandInPools();
+	if (StandInBlobs.Mesh) StandInBlobs.Begin();
+	if (StandInCards.Mesh) StandInCards.Begin();
+	const bool bNoBoss = FSpeedLab::bNoBosses;
+	const bool bNoGear = FSpeedLab::bNoCrowdGear;
+	const bool bBlobShadows = FSpeedLab::bStandInCrowdBlobs && StandInBlobs.Mesh != nullptr;
+	const bool bFarCards = FSpeedLab::bStandInCrowdCards && StandInCards.Mesh != nullptr;
 	static const FQuat Art(FRotator(0, -90, 0)); // the model faces +Y once it is in Unreal
 	FrozenLook = FClearFight::Frozen(); ColdLook = FClearFight::Chilled();
 	for (FSurfer& S : Surfers)
 	{
 		if (Now < S.FlatUntil || (S.bUnder && S.Boss.Act == EBossAct::Under)) continue;
+		if (bNoBoss && S.Info->bBoss) continue;
 		if (!bStill)
 		{
 			S.ClipTime += Dt * (Stiff(S) ? 0.f : S.ClipRate);
@@ -1563,18 +1605,41 @@ void ACrowd::Draw(float Dt)
 		}
 		const float Fade = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
 		const float Ice = Icy(S);
-		Newer.Dress.Add(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
-		Special.Carry(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
+		if (bBlobShadows && !S.Info->bBoss && RawDist < 9000.f)
+		{
+			const float BlobScale = K.Wide * S.Size * 0.36f;
+			const FTransform BlobTf(FQuat::Identity, FVector(At.X, At.Y, At.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
+			StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, Fade * 0.55f, 0.f });
+		}
+		if (bFarCards && !S.Info->bBoss && RawDist > 2800.f)
+		{
+			const FVector ToEye = (Eye - At).GetSafeNormal2D();
+			const float YawToEye = FMath::RadiansToDegrees(FMath::Atan2(ToEye.Y, ToEye.X));
+			const FQuat CardRot = FQuat(FRotator(0.f, YawToEye, 0.f)) * FQuat(FRotator(90.f, 0.f, 0.f));
+			const float W = K.Wide * S.Size * 1.05f, H = S.Size * 1.75f;
+			const FTransform CardTf(CardRot, FVector(At.X, At.Y, At.Z + 90.f * S.Size), FVector(H, W, 1.f));
+			const float Cr = 0.25f + 0.65f * FMath::Frac(S.Look * 3.17f);
+			const float Cg = 0.30f + 0.55f * FMath::Frac(S.Look * 7.31f);
+			const float Cb = 0.35f + 0.55f * FMath::Frac(S.Look * 11.73f);
+			StandInCards.Add(CardTf, CardTf, { Cr, Cg, Cb });
+			S.WasFrame = B;
+			continue;
+		}
+		if (!bNoGear)
+		{
+			Newer.Dress.Add(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
+			Special.Carry(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
+		}
 		Pools[L].Add(Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
-		if (S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
-		if (S.Wears && S.Kind == 0) for (int32 i = 0; i < UE_ARRAY_COUNT(WornBits); ++i) if (S.Wears & 1 << i) WornBits[i].Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, 0.f, 0.f, 0.f, S.Look, Fade });
-		if (S.Props && S.Kind == 0) for (int32 i = 0; i < 3; ++i) if (S.Props & SmallCrowd::Sandwich << i)
+		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
+		if (!bNoGear && S.Wears && S.Kind == 0) for (int32 i = 0; i < UE_ARRAY_COUNT(WornBits); ++i) if (S.Wears & 1 << i) WornBits[i].Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, 0.f, 0.f, 0.f, S.Look, Fade });
+		if (!bNoGear && S.Props && S.Kind == 0) for (int32 i = 0; i < 3; ++i) if (S.Props & SmallCrowd::Sandwich << i)
 		{
 			int32 V = FMath::Min(L, 2);
 			while (V > 0 && !PropBits[i][V].Mesh) --V;
 			PropBits[i][V].Add(Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, 0.f, S.Look, Fade });
 		}
-		if (S.Kit || Now < S.ShrunkUntil)
+		if (!bNoGear && (S.Kit || Now < S.ShrunkUntil))
 		{
 			const float Same[] = { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade };
 			int32 V = FMath::Min(L, 2);
@@ -1585,7 +1650,7 @@ void ACrowd::Draw(float Dt)
 		}
 		S.WasFrame = B;
 	}
-	Fresh.Draw();
+	if (!bNoBoss) Fresh.Draw();
 	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
 	for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.End();
 	Suit.End();
@@ -1593,4 +1658,6 @@ void ACrowd::Draw(float Dt)
 	for (auto& Three : PropBits) for (FInstancePool& P : Three) P.End();
 	Newer.Dress.End();
 	Special.EndDraw();
+	if (StandInBlobs.Mesh) StandInBlobs.End();
+	if (StandInCards.Mesh) StandInCards.End();
 }

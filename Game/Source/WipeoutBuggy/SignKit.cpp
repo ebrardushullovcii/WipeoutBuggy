@@ -141,19 +141,19 @@ namespace Sign
 					&& Typeface == Other.Typeface
 					&& Str.Equals(Other.Str, ESearchCase::CaseSensitive);
 			}
-		};
 
-		inline uint32 GetTypeHash(const FKey& K)
-		{
-			uint32 H = ::GetTypeHash(K.Str);
-			H = HashCombineFast(H, PointerHash(K.CompositePtr));
-			H = HashCombineFast(H, PointerHash(K.ObjectPtr));
-			H = HashCombineFast(H, ::GetTypeHash(K.Typeface));
-			H = HashCombineFast(H, ::GetTypeHash(K.Size4));
-			H = HashCombineFast(H, ::GetTypeHash(K.OutlinePx));
-			H = HashCombineFast(H, ::GetTypeHash(K.Spacing));
-			return H;
-		}
+			friend uint32 GetTypeHash(const FKey& K)
+			{
+				uint32 H = GetTypeHash(K.Str);
+				H = HashCombineFast(H, PointerHash(K.CompositePtr));
+				H = HashCombineFast(H, PointerHash(K.ObjectPtr));
+				H = HashCombineFast(H, GetTypeHash(K.Typeface));
+				H = HashCombineFast(H, GetTypeHash(K.Size4));
+				H = HashCombineFast(H, GetTypeHash(K.OutlinePx));
+				H = HashCombineFast(H, GetTypeHash(K.Spacing));
+				return H;
+			}
+		};
 	}
 
 	FVector2f Measure(const FString& Text, const FSlateFontInfo& F)

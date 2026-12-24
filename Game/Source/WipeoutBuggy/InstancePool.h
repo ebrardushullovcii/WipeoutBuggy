@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Components/InstancedStaticMeshComponent.h"
 
+class UMaterialInterface;
 class UPooledMeshComponent;
 
 /** Surfers and towers don't think in every picture, see FightBeat.h. What they add to a pool while they think stays until they think again, and glides on the way it went. */
@@ -38,7 +39,7 @@ struct FInstancePool
 	/** O(1) tight bounds, editor Modify() skip, and unchanged small static pool upload skip (F1, "What costs speed"). */
 	static inline bool bFastBounds = true;
 
-	static UInstancedStaticMeshComponent* Make(AActor* Owner, UStaticMesh* StaticMesh, int32 CustomFloats, bool bShadow, bool bPrevTransforms = true, int32 InitialCapacity = 1);
+	static UInstancedStaticMeshComponent* Make(AActor* Owner, UStaticMesh* StaticMesh, int32 CustomFloats, bool bShadow, bool bPrevTransforms = true, int32 InitialCapacity = 1, UMaterialInterface* OverrideMaterial = nullptr);
 
 private:
 	void SyncMesh();

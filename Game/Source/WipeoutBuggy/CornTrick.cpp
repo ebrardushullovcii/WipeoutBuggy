@@ -48,6 +48,7 @@ public:
 		Flying.Reset(); OnLane.Reset(); Trail.Reset(); bCarBale = false;
 		Field.StandUp();
 		bLast = true; bWaits = false;
+		bRig = false; Rest = Raised = 0.f; Path.Reset(); // starting over in the middle of a harvest never ends the event
 	}
 	virtual void NewWave(int32 Wave) override { Field.NewWave(Wave); WaveNow = Wave; Trail.RemoveAll([&](const FTrail& T) { return !T.bForever && T.Wave + Lanes.Waves <= Wave; }); }
 
@@ -167,7 +168,7 @@ public:
 
 	virtual void EventEnds() override
 	{
-		bRig = false;
+		bRig = false; Path.Reset();
 		FreeCar();
 		for (FBale& B : Flying) if (FSurfer* S = Find(B.Id)) Untie(*S);
 		Flying.Reset();
