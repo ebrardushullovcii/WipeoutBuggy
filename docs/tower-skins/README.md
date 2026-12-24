@@ -1,13 +1,35 @@
 # Whole towers as one mesh each
 
-A finished tower shows 24 to 63 parts, and today every kind of part and paint is a draw of its own. Here all of them lie in one mesh. Every point knows its part, and the graphics card moves it with a small picture of where each part is right now. The game works out the same poses as before.
+A finished tower shows 10 to 59 parts, and every kind of part and paint is a draw of its own: 19 to 73 per tower. Here all of them lie in one mesh with 1 to 3 materials. Every point knows its part, and the graphics card moves it with a small picture of where each part is right now. The game works out the same poses as before.
 
-**State: it compiles, and the tool joins the towers. How it looks and what it saves is not checked yet.** Next: compare pictures, measure 45 towers.
+**State: runs in the cloud, ready to be measured on the PC.** From 65 m on the pictures match the old towers. Up close it can't be checked in the cloud yet, because the software graphics card there can't read meshes with more than 21,845 points of this kind. A real one can.
 
-- `Game/Source/WipeoutBuggy/TowerSkin.h/.cpp` draws the joined towers while playing.
-- `Game/Source/WipeoutBuggy/TowerSkinTools.h/.cpp` joins the parts, in the editor only.
-- `Game/Tools/build_tower_skins.py` makes the meshes and materials, about 10 minutes for all towers.
-- `hooks.patch` connects both to the existing files: `TowerArt`, `TowerActor`, `SpeedSwitches`, `SpeedTestPage`, `RoundPreload` and `WipeoutBuggy.Build.cs`. It also holds a fix for `SignKit.cpp` that the Linux compiler needs.
-- Still to come: the test for the PC.
+## Put it in
 
-`wb.TowerSkins 0` brings back the old way at any time.
+1. `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/tower-skins/hooks.patch`
+2. Compile the editor, then make the meshes. They land in `Content/Art/TowerSkins`, 71 MB, in about 5 minutes, without Blender:
+   `UnrealEditor-Cmd.exe Game/WipeoutBuggy.uproject -ExecutePythonScript=<repo>/Game/Tools/build_tower_skins.py -unattended -nosplash`
+3. Look for `WB: OK tower skins` in the log.
+
+## Measure it
+
+One run switches between new and old by itself:
+
+`-SpeedTest=towers_35+crowd_700 -SpeedCompare=TowerSkins`
+
+By hand: `wb.TowerSkins 0` and `1`, or F1 > Speed test > "Each finished tower is one mesh".
+
+## How it works
+
+- `TowerSkin.h/.cpp` draws the joined towers while playing. One group per look and distance, one line per tower in the picture, two lines when you count the frame before.
+- `TowerSkinTools.h/.cpp` joins the parts, in the editor only. `Game/Tools/build_tower_skins.py` tells it what to join and makes the materials.
+- Two looks per tower are joined, 6/2 and 2/6. A tower on its way there uses the one that covers most of its parts, and what isn't in it is drawn the old way. Below 60 % it stays with single parts.
+- Towers that had no lighter version for far away get them: 45 % of the triangles from 25 m, 16 % from 65 m, 5.5 % from 120 m. All towers get the last one.
+- A tower keeps its single parts until the graphics card has the new materials ready.
+- `hooks.patch` connects it to `TowerArt`, `TowerActor`, `SpeedSwitches`, `SpeedTestPage`, `RoundPreload`, `WipeoutBuggy.Build.cs` and `docs/how-to-run.md`. It also holds a fix for `SignKit.cpp` that the Linux compiler needs.
+
+## Known limits
+
+- Merged towers, and parts that aren't built yet, stay as they were.
+- Aiming and moving the parts is still worked out by the processor. Only drawing them got cheaper.
+- The shadow is drawn anew in every picture, as before for a tower that moves.

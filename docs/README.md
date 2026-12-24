@@ -115,6 +115,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [new-tower-code/README.md](new-tower-code/README.md) | Code for nine more towers, with a guide and a patch for each: Gurgle, Glare, Whistler, Max Volume, Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha. Start here, it links the rest |
 | [merged-towers.md](merged-towers.md) | The code for all fourteen merged towers, and how to switch it on |
 | [tower-bases.md](tower-bases.md) | Bases for towers on slopes, one kind per map |
+| [tower-skins/README.md](tower-skins/README.md) | Each finished tower as one mesh whose parts the graphics card moves, with a patch and a test for the PC |
 | [newer-enemies.md](newer-enemies.md) | Rubber surfer, leader, chain and the tough ones |
 | [newest-enemies.md](newest-enemies.md) | The ten enemies from new-enemies.md. Goes on top of newer-enemies.md |
 | [car-tricks.md](car-tricks.md) | Wheelie, hammer throw and dropped scoop: tricks of the motorcycle, the tow truck and the ice cream truck |
