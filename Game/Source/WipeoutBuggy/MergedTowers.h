@@ -14,6 +14,8 @@ struct FMergeInfo
 	FString DisplayName, What;
 	/** Seconds between attacks, reach in cm, damage, seconds they stand still, metres they fly back, and how much boost the car gets. */
 	float Every = 8.f, Radius = 0.f, Damage = 0.f, HoldSeconds = 0.f, PushBack = 0.f, BoostFill = 0.f;
+	/** Big Phony merged handbag twists from data/merged_towers.csv (metres, metres, seconds, damage). */
+	float BagReach = 0.f, BagPush = 0.f, BagSlowSeconds = 0.f, BagShock = 0.f;
 	bool bWholeRoad = false, bOnlyWet = false, bWet = false, bLures = false, bReady = false;
 
 	/** Its sounds in SoundBoard.cpp start with this: SlushieAttack, SlushieKnocked, SlushieCaught and so on. */
@@ -105,6 +107,12 @@ public:
 	/** Starts the attack now, even when nobody is there. */
 	void Attack();
 	bool IsAttacking() const { return AttackAt >= 0.f; }
+	/** World transform of the merged tower's "bag" spot, for Big Phony's merged handbag throws. */
+	bool MergedBagSpot(FTransform& Out) const;
+	FName CurrentClip() const { return Play.Clip; }
+	void StartClip(FName Clip, float Rate = 1.f, float From = 0.f) { Play.Start(Clip, Rate, From); }
+	ATowerActor& OwnerTower() const { return T; }
+	ARoundGame& OwnerRound() const { return R; }
 	/** Where the car starts to drive through the middle, for the F1 menu. False when there is no way through. */
 	bool Way(FVector& Start, FVector& Heading) const;
 	/** For the F1 menu: any of its movements, and what it does on the road, right here. Only the two with Max Volume do something there. */

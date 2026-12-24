@@ -4,6 +4,7 @@
 #include "WhistlerAct.h"
 #include "MaxAct.h"
 #include "ShoreKit.h"
+#include "Handbag.h"
 #include "ClamAct.h"
 #include "MapActors.h"
 #include "NewCars.h"
@@ -167,6 +168,7 @@ void ARoundGame::Restart()
 	Roads.ForgetAdded();
 	Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
 	Surfers->Clear(); Effects->Clear(); Chests->Clear();
+	FHandbags::Clear(*this);
 	Weapons->Start(CarInfo.StartingWeapon);
 	SeatDriver();
 	ResetTrick();
@@ -359,6 +361,7 @@ void ARoundGame::Fight(float Dt)
 		FShore::Advance(*this, Dt);
 	}
 	{ const FFrameCost::FScope Its(FFrameCost::Weapons); Weapons->Advance(Dt); }
+	if (bRunning) FHandbags::Advance(*this, Dt);
 	Trick.Advance(*this, Dt);
 	if (bRunning && !IsOver()) FNewCars::Advance(*this, Dt);
 	Thrower->Advance(Dt);
