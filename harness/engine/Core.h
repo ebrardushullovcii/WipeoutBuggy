@@ -43,6 +43,7 @@ typedef char ANSICHAR; typedef char16_t TCHAR; typedef char8_t UTF8CHAR; typedef
 #define UE_SQRT_2 (1.4142135623730950488016887242097f)
 #define UE_SMALL_NUMBER (1.e-8f)
 #define UE_KINDA_SMALL_NUMBER (1.e-4f)
+#define KINDA_SMALL_NUMBER UE_KINDA_SMALL_NUMBER
 #define UE_BIG_NUMBER (3.4e+38f)
 #define MAX_flt (3.402823466e+38F)
 #define MAX_dbl 1.7976931348623158e+308
@@ -305,6 +306,13 @@ template <class K, class V> struct TMap
 	template <class Q> void KeySort(const Q& p) { M.Order([&](const FPair_& A, const FPair_& B) { return bool(p(DerefItem_(A.Key), DerefItem_(B.Key))); }); } template <class Q> void ValueSort(const Q& p) { M.Order([&](const FPair_& A, const FPair_& B) { return bool(p(DerefItem_(A.Value), DerefItem_(B.Value))); }); } template <class Q> void KeyStableSort(const Q& p) { KeySort(p); } template <class Q> void ValueStableSort(const Q& p) { ValueSort(p); }
 	void Append(const TMap& O) { for (const auto& P : O) Add(P.Key, P.Value); }
 	auto begin() { return typename FBase::template TIter<FBase, FPair_>{&M, M.Next(0)}; } auto end() { return typename FBase::template TIter<FBase, FPair_>{&M, M.Size}; } auto begin() const { return typename FBase::template TIter<const FBase, const FPair_>{&M, M.Next(0)}; } auto end() const { return typename FBase::template TIter<const FBase, const FPair_>{&M, M.Size}; }
+};
+/** Several values under one key. */
+template <class K, class V> struct TMultiMap
+{
+	TMap<K, TArray<V>> Lists;
+	void Add(const K& k, const V& v) { Lists.FindOrAdd(k).Add(v); } void Reset() { Lists.Reset(); } void Empty() { Lists.Reset(); } bool Contains(const K& k) const { return Lists.Contains(k); }
+	template <class A> void MultiFind(const K& k, TArray<V, A>& Out) const { if (const TArray<V>* L = Lists.Find(k)) Out.Append(*L); }
 };
 template <class T> struct TSet
 {
