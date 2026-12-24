@@ -26,6 +26,9 @@ public:
 	void Setup(AActor* InOwner, const TCHAR* File = TEXT("props.json"));
 	bool Has(FName Piece) const { return FindPiece(Piece) != nullptr; }
 	bool Has(FName Piece, FName Clip) const { const FPiece* P = FindPiece(Piece); return P && P->Clips.Contains(Clip); }
+	bool CastsShadow(FName Piece) const { const FPiece* P = FindPiece(Piece); return P && P->bShadow; }
+	/** Enables or disables real sun shadows on this prop set (keeping LootBox shadowed). */
+	void SetShadows(bool bAllow);
 	/** Loads a piece ahead of its first show, for example while the loot screen is open. */
 	void Need(FName Piece);
 	/** Loads and builds pools for every piece up front so combat never stalls on first appearance. */
@@ -74,4 +77,5 @@ private:
 	AActor* Owner = nullptr;
 	TSharedPtr<struct FStreamableHandle> Loading;
 	bool bRegistered = false;
+	bool bAllowShadows = true;
 };

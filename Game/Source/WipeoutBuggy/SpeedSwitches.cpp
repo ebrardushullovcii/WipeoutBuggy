@@ -1,4 +1,5 @@
 #include "SpeedSwitches.h"
+#include "Arsenal.h"
 #include "Birds.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -19,6 +20,7 @@
 #include "InstancePool.h"
 #include "Leaves.h"
 #include "MapActors.h"
+#include "MapTrick.h"
 #include "Materials/Material.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -60,10 +62,12 @@ namespace SpeedParts
 	};
 
 	static bool bGone[VG_Num] = {};
-	/** Surfers cast shadows up to this LOD (0 = never, 1 = LOD0 <=12m, 2 = <=30m, 3 = all). */
+	/** Surfers cast shadows up to this LOD (0 = never, 1 = LOD0 <=12m, 2 = <=30m, 3 = all). Driven by scalability or F1. */
 	static int32 CrowdShadowLod = 3;
-	/** 0 = as set, 1 = weapon props off, 2 = weapon props + FxField off. */
-	static int32 WeaponShadowMode = 0;
+	static int32 CrowdShadowLodSeen = 3;
+	static FAutoConsoleVariableRef CVarCrowdShadowLod(TEXT("wb.CrowdShadowLod"), CrowdShadowLod, TEXT("Surfer LOD cutoff for shadow casting (0=none, 1=12m, 2=30m, 3=60m)."), ECVF_Scalability);
+	static FAutoConsoleVariableRef CVarCrowdLodScale(TEXT("wb.CrowdLodScale"), FSpeedSwitches::CrowdNear, TEXT("Surfer LOD distance scale."), ECVF_Scalability);
+	static FAutoConsoleVariableRef CVarMergedLodScale(TEXT("wb.MergedLodScale"), FSpeedSwitches::MergedNear, TEXT("Merged tower LOD distance scale."), ECVF_Scalability);
 	static bool bTowerShadowsOff = false;
 	static bool bSurferWpoOff = false;
 	static bool bDisableWorldPhysics = false;
@@ -178,8 +182,6 @@ namespace SpeedParts
 				else if (PathLen > 2 && MeshPath[PathLen - 2] == TEXT('_') && (MeshPath[PathLen - 1] - TEXT('0')) >= CrowdShadowLod) bWantShadowOff = true;
 			}
 			else if (Grp == VG_Towers && bTowerShadowsOff) bWantShadowOff = true;
-			else if (Grp == VG_Weapons && WeaponShadowMode >= 1) bWantShadowOff = true;
-			else if (Grp == VG_FxField && WeaponShadowMode >= 2) bWantShadowOff = true;
 
 			if (bDisableHiddenShadows && (Comp->bHiddenInGame || !Comp->IsVisible()) && Comp->CastShadow)
 			{
@@ -435,10 +437,19 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			}
 		}
 	};
+	const auto SetWeaponShadowsNow = [](int32 Mode)
+	{
+		AArsenal::WeaponShadowMode = Mode;
+		AFxField::bCastShadows = (Mode == 0);
+		for (TObjectIterator<AArsenal> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncWeaponShadows();
+		for (TObjectIterator<AFxField> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncShadows();
+	};
 
 	AddOpt("AllOpts", TEXT("OPT ALL: every optimization on vs all off (before)"),
 		{ { TEXT("All optimizations ON"), 1.f }, { TEXT("All optimizations OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -446,12 +457,14 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FTowerArt::bThrottleFar = bOn;
 			SetTowerSmallCullNow(bOn);
 			Sign::bBatch = bOn;
+			SetWeaponShadowsNow(bOn ? 1 : 0);
+			AMapTricks::ShadowMode = bOn ? 1 : 0;
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
 		});
 
-	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Towers+HUD)"),
+	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Towers+HUD+Shadows)"),
 		{ { TEXT("All C++ opts ON"), 1.f }, { TEXT("All C++ opts OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -459,6 +472,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FTowerArt::bThrottleFar = bOn;
 			SetTowerSmallCullNow(bOn);
 			Sign::bBatch = bOn;
+			SetWeaponShadowsNow(bOn ? 1 : 0);
+			AMapTricks::ShadowMode = bOn ? 1 : 0;
 		});
 
 	AddOpt("EngineFree", TEXT("OPT: Engine & picture defaults (perf-free)"),
@@ -485,6 +500,14 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Batched"), 1.f }, { TEXT("One layer per piece, as before"), 0.f } },
 		[](float V) { Sign::bBatch = V > 0.f; });
 
+	AddOpt("WeaponShadows", TEXT("OPT: Weapon & FX soft ground shadows"),
+		{ { TEXT("Soft ground shadow"), 1.f }, { TEXT("Real sun shadows, as before"), 0.f }, { TEXT("Off"), 2.f } },
+		[SetWeaponShadowsNow](float V) { SetWeaponShadowsNow(FMath::RoundToInt(V)); });
+
+	AddOpt("MapTrickShadows", TEXT("OPT: Map trick shapes cast shadows"),
+		{ { TEXT("Big shapes only"), 1.f }, { TEXT("All shapes, as before"), 0.f }, { TEXT("None"), 2.f } },
+		[](float V) { AMapTricks::ShadowMode = FMath::RoundToInt(V); });
+
 	// ---- PR 210 / calm view diagnostics (from perf-graphics)
 	AddOwn("CalmGrow", TEXT("Calm"), TEXT("Weapons grow and picture budget (PR 210)"), { { TEXT("On"), 1.f }, { TEXT("Off (before PR 210)"), 0.f } }, [](float V) { FCalmView::bGrows = V > 0.f; });
 	AddOwn("CalmFade", TEXT("Calm"), TEXT("Weapons fade when in front of view"), { { TEXT("On"), 1.f }, { TEXT("Off"), 0.f } }, [](float V) { FDriversView::bFade = V > 0.f; });
@@ -498,13 +521,11 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOff("CrowdGone", TEXT("Surfers"), TEXT("Surfers: meshes hidden (drawn)"), [](bool bOff) { bGone[VG_Crowd] = bOff; bDirtyScan = true; });
 	AddOff("SurferDraw", TEXT("Surfers"), TEXT("Surfers: being drawn (CPU upload + mesh)"), [](bool bOff) { FSpeedLab::bNoSurferDraw = bOff; bGone[VG_Crowd] = bOff; bDirtyScan = true; });
 	AddOff("SurferUpload", TEXT("Surfers"), TEXT("Surfers: CPU draw upload only"), [](bool bOff) { FSpeedLab::bNoSurferDraw = bOff; });
-	AddOwn("CrowdShadows", TEXT("Surfers"), TEXT("Surfers: shadows"),
-		{ { TEXT("Up to 60 m"), 3.f }, { TEXT("Up to 30 m"), 2.f }, { TEXT("Up to 12 m"), 1.f }, { TEXT("Never"), 0.f } },
-		[](float Val) { CrowdShadowLod = FMath::RoundToInt(Val); bDirtyScan = true; }, true, false, false, 3);
+	AddVar("CrowdShadows", TEXT("Surfers"), TEXT("Surfers: shadows"), TEXT("wb.CrowdShadowLod"),
+		{ { TEXT("Up to 30 m"), 2.f }, { TEXT("Up to 12 m"), 1.f }, { TEXT("Never"), 0.f } }, true, false, 3);
 	AddOff("SurferAnim", TEXT("Surfers"), TEXT("Surfers: animation (CPU + vertex WPO)"), [](bool bOff) { FSpeedLab::bNoSurferAnim = bOff; bSurferWpoOff = bOff; bDirtyScan = true; });
-	AddOwn("CrowdNear", TEXT("Surfers"), TEXT("Surfers: LOD switch distance"),
-		{ { TEXT("12, 30 and 60 m"), 1.f }, { TEXT("9, 22 and 45 m"), 0.75f }, { TEXT("6, 15 and 30 m"), 0.5f } },
-		[](float Val) { CrowdNear = Val; });
+	AddVar("CrowdNear", TEXT("Surfers"), TEXT("Surfers: LOD switch distance"), TEXT("wb.CrowdLodScale"),
+		{ { TEXT("9, 22 and 45 m"), 0.75f }, { TEXT("6, 15 and 30 m"), 0.5f } });
 
 	// ================================================================ 2. TOWERS
 	AddOff("TowerParts", TEXT("Towers"), TEXT("Towers: moving parts animation"), [](bool bOff) { FSpeedLab::bNoTowerParts = bOff; });
@@ -512,9 +533,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOff("TowerShadow", TEXT("Towers"), TEXT("Towers: shadows"), [](bool bOff) { bTowerShadowsOff = bOff; bDirtyScan = true; });
 	AddOff("TowerFx", TEXT("Towers"), TEXT("Towers: beams, bolts, waves, tornadoes"), [](bool bOff) { FSpeedLab::bNoTowerFx = bOff; });
 	AddOff("TowersGone", TEXT("Towers"), TEXT("Towers: meshes hidden"), [](bool bOff) { bGone[VG_Towers] = bOff; bDirtyScan = true; });
-	AddOwn("MergedNear", TEXT("Towers"), TEXT("Merged towers: LOD switch distance"),
-		{ { TEXT("50 and 115 m"), 1.f }, { TEXT("25 and 58 m"), 0.5f } },
-		[](float Val) { MergedNear = Val; });
+	AddVar("MergedNear", TEXT("Towers"), TEXT("Merged towers: LOD switch distance"), TEXT("wb.MergedLodScale"),
+		{ { TEXT("25 and 58 m"), 0.5f } });
 	AddVar("ModelNear", TEXT("Towers"), TEXT("Towers and scenery get simpler"), TEXT("r.StaticMeshLODDistanceScale"),
 		{ { TEXT("1.5 times sooner"), 1.5f }, { TEXT("2.5 times sooner"), 2.5f } });
 
@@ -522,9 +542,6 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOff("WeaponsThink", TEXT("Weapons & FX"), TEXT("Weapons: logic and firing"), [](bool bOff) { FSpeedLab::bNoWeaponsThink = bOff; });
 	AddOff("WeaponsDraw", TEXT("Weapons & FX"), TEXT("Weapons: CPU draw + models"), [](bool bOff) { FSpeedLab::bNoWeaponsDraw = bOff; bGone[VG_Weapons] = bOff; bDirtyScan = true; });
 	AddOff("WeaponsGone", TEXT("Weapons & FX"), TEXT("Weapons: models hidden only"), [](bool bOff) { bGone[VG_Weapons] = bOff; bDirtyScan = true; }, false);
-	AddOwn("WeaponShadows", TEXT("Weapons & FX"), TEXT("Weapons & FX: shadows"),
-		{ { TEXT("As set"), 0.f }, { TEXT("Props off"), 1.f }, { TEXT("Props + FxField off"), 2.f } },
-		[](float Val) { WeaponShadowMode = FMath::RoundToInt(Val); bDirtyScan = true; }, true, false, false, 2);
 	AddOff("Shots", TEXT("Weapons & FX"), TEXT("Shots & FxField (tick + draw + mesh)"), [](bool bOff) { FSpeedLab::bNoShots = bOff; bGone[VG_FxField] = bOff; bDirtyScan = true; });
 	AddOff("FxFieldGone", TEXT("Weapons & FX"), TEXT("FxField meshes hidden only"), [](bool bOff) { bGone[VG_FxField] = bOff; bDirtyScan = true; }, false);
 	AddOff("Splashes", TEXT("Weapons & FX"), TEXT("Splashes & fire strips (tick + mesh)"), [](bool bOff) { FSpeedLab::bNoSplashes = bOff; bGone[VG_Strips] = bOff; bDirtyScan = true; });
@@ -682,7 +699,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		bGone[VG_Towers] = bOff;
 		bDirtyScan = true;
 	});
-	AddOff("GroupWeaponsFx", TEXT("Groups"), TEXT("GROUP: all weapons, shots, splashes, sparks, numbers"), [](bool bOff)
+	AddOff("GroupWeaponsFx", TEXT("Groups"), TEXT("GROUP: all weapons, shots, splashes, sparks, numbers"), [SetWeaponShadowsNow](bool bOff)
 	{
 		FSpeedLab::bNoWeaponsThink = bOff;
 		FSpeedLab::bNoWeaponsDraw = bOff;
@@ -690,7 +707,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		FSpeedLab::bNoSplashes = bOff;
 		FSpeedLab::bNoSparks = bOff;
 		FSpeedLab::bNoNumbers = bOff;
-		WeaponShadowMode = bOff ? 2 : 0;
+		SetWeaponShadowsNow(bOff ? 2 : 1);
 		bGone[VG_Weapons] = bOff;
 		bGone[VG_FxField] = bOff;
 		bGone[VG_Strips] = bOff;
@@ -779,8 +796,9 @@ void FSpeedSwitches::Tick(UWorld* World, float Dt)
 {
 	using namespace SpeedParts;
 	if (!World) return;
+	if (CrowdShadowLod != CrowdShadowLodSeen) { CrowdShadowLodSeen = CrowdShadowLod; bDirtyScan = true; }
 	bool bNeedScan = bDirtyScan || TouchedComps.Num() > 0 || TouchedSkyLights.Num() > 0
-		|| CrowdShadowLod < 3 || WeaponShadowMode > 0 || bTowerShadowsOff || bSurferWpoOff
+		|| CrowdShadowLod < 3 || bTowerShadowsOff || bSurferWpoOff
 		|| bDisableWorldPhysics || bCullBehindShadows || bCullFarMeshes || bDisableHiddenShadows;
 	for (const bool bFlag : bGone) bNeedScan |= bFlag;
 	if (!bNeedScan) return;

@@ -32,7 +32,7 @@ def wildlife_material(bones, opaque=False):
     col = dye(g); g.out(col, 'BASE_COLOR')
     g.out(g.lerp(g.num(.62), g.num(.12), (g.node('VertexColor'), 'A')), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR')
     g.out(g.mul(col, g.num(.10)), 'EMISSIVE_COLOR')  # as much as the seagulls have
-    if not opaque: g.out(near_fade(g, 90, 160, per(4)), 'OPACITY_MASK', 'Result')
+    if not opaque: g.out(near_fade(g, 90, 160, per(4)), 'OPACITY_MASK')
     MEL.recompile_material(m)
     return m
 

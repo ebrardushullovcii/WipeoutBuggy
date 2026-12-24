@@ -103,10 +103,12 @@ void FMapTrick::Chests(const FVector2f& At, int32 Count, float Ring, bool bGold)
 	}
 }
 
-void FMapTrick::Put(EToyShape Shape, const FVector& Middle, const FVector& Size, const FLinearColor& Color, const FQuat& Turn, float Glow)
+void FMapTrick::Put(EToyShape Shape, const FVector& Middle, const FVector& Size, const FLinearColor& Color, const FQuat& Turn, float Glow, TOptional<bool> bShadow)
 {
 	const float Look[5] = { Color.R, Color.G, Color.B, Glow, 1.f };
-	Home->Shapes[(int32)Shape].Add(FTransform(Turn, Middle, Size / 100.), Look);
+	const bool bCast = AMapTricks::ShadowMode == 0
+		|| (AMapTricks::ShadowMode == 1 && (bShadow.IsSet() ? bShadow.GetValue() : (Size.GetAbsMin() >= 45. && Size.GetAbsMax() >= 250. && Glow < 1.5f)));
+	(bCast ? Home->Shapes : Home->PlainShapes)[(int32)Shape].Add(FTransform(Turn, Middle, Size / 100.), Look);
 }
 
 UStaticMeshComponent* FMapTrick::Wall(EToyShape Shape, const FVector& Size)
@@ -195,8 +197,10 @@ void AMapTricks::Open(FName Map)
 		UStaticMesh* Mesh = MeshOf((EToyShape)i);
 		if (!Mesh) continue;
 		Shapes[i].Mesh = FInstancePool::Make(this, Mesh, 5, true);
-		if (Paint) Shapes[i].Mesh->SetMaterial(0, Paint);
+		PlainShapes[i].Mesh = FInstancePool::Make(this, Mesh, 5, false);
+		if (Paint) { Shapes[i].Mesh->SetMaterial(0, Paint); PlainShapes[i].Mesh->SetMaterial(0, Paint); }
 		Meshes.Add(Shapes[i].Mesh);
+		Meshes.Add(PlainShapes[i].Mesh);
 	}
 }
 
@@ -237,8 +241,10 @@ void AMapTricks::Tick(float Dt)
 	HandOver();
 
 	for (FInstancePool& P : Shapes) P.Begin();
+	for (FInstancePool& P : PlainShapes) P.Begin();
 	Trick->Draw();
 	for (FInstancePool& P : Shapes) P.End();
+	for (FInstancePool& P : PlainShapes) P.End();
 }
 
 void AMapTricks::Run(float Dt)
