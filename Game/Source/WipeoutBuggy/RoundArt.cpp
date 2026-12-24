@@ -10,12 +10,15 @@
 #include "MapActors.h"
 #include "MergedArt.h"
 #include "MergedTowers.h"
+#include "Misc/CoreDelegates.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "Misc/PackageName.h"
 #include "PropArt.h"
 #include "RaceGameMode.h"
 #include "RoundGame.h"
 #include "RoundPreload.h"
 #include "SignKit.h"
+#include "SpeedSwitches.h"
 #include "TowerActor.h"
 #include "UObject/SoftObjectPath.h"
 
@@ -38,6 +41,15 @@ namespace
 	TWeakObjectPtr<UWorld> In;
 	FTSTicker::FDelegateHandle Ticking;
 	double Began = 0.0;
+	/**
+	 * What is listed and not asked for yet, the more urgent list first. Unreal can't take back a file that it has been asked for,
+	 * and a level that opens has to finish all of them before it starts. A race that opened a second after the coast finished
+	 * 2,494 files of the round it was leaving. So only AtOnce files are on their way at a time, and a round that ends leaves the rest unasked.
+	 * The switch LoadFewAtOnce sets AtOnce to no limit, which is how it was.
+	 */
+	TArray<FSoftObjectPath> Sooner, Later;
+	constexpr int32 Few = 64, InOneGo = 16;
+	int32 AtOnce = Few;
 	/** Whether the merged towers have been asked for. Without endless mode there are none, and they are heavy. */
 	bool bMerges = false;
 	/** The same for the big cards at the end of a round. */
@@ -61,21 +73,49 @@ namespace
 	{
 		if (List.Paths.IsEmpty()) return;
 		FRoundArt::LastCount += List.Paths.Num();
-		if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(List.Paths), FStreamableDelegate(), Priority)) Mine.Add(H);
+		// What is needed within seconds goes at once. The long lists wait their turn in Feed.
+		if (Priority >= FStreamableManager::AsyncLoadHighPriority) { if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(List.Paths), FStreamableDelegate(), Priority)) Mine.Add(H); }
+		else (Priority > FStreamableManager::DefaultAsyncLoadPriority ? Sooner : Later).Append(List.Paths);
 		List.Paths.Reset();
 	}
 
-	bool AreHere() { return !Mine.ContainsByPredicate([](const FHandle& H) { return !H->HasLoadCompleted(); }); }
+	/** How many files of these are still on their way. */
+	int32 Flying(const TArray<FHandle>& List)
+	{
+		int32 N = 0;
+		for (const FHandle& H : List) if (!H->HasLoadCompleted()) { int32 Here = 0, All = 0; H->GetLoadedCount(Here, All); N += All - Here; }
+		return N;
+	}
+
+	/** Asks for the next of the long lists, as far as there is room. */
+	void Feed()
+	{
+		if (Sooner.IsEmpty() && Later.IsEmpty()) return;
+		int32 Now = Flying(Mine);
+		while (Now < AtOnce && (Sooner.Num() || Later.Num()))
+		{
+			TArray<FSoftObjectPath>& From = Sooner.Num() ? Sooner : Later;
+			const int32 N = FMath::Min(InOneGo, From.Num());
+			const TAsyncLoadPriority Priority = FStreamableManager::DefaultAsyncLoadPriority + (&From == &Sooner ? 1 : 0);
+			const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(TArray<FSoftObjectPath>(From.GetData(), N), FStreamableDelegate(), Priority);
+			From.RemoveAt(0, N, EAllowShrinking::No);
+			// Those that were in memory already count for nothing, so a round that starts again on its level asks for its whole list in one picture.
+			if (H) { Mine.Add(H); if (!H->HasLoadCompleted()) { int32 Here = 0, All = 0; H->GetLoadedCount(Here, All); Now += All - Here; } }
+		}
+	}
+
+	bool AreHere() { return Sooner.IsEmpty() && Later.IsEmpty() && !Mine.ContainsByPredicate([](const FHandle& H) { return !H->HasLoadCompleted(); }); }
 
 	void ForgetSounds() { Heard.Reset(); Unasked.Reset(); HeardOf = 0; }
 
 	void AskSounds(double Until)
 	{
-		int32 At = 0;
-		while (At < Unasked.Num() && FPlatformTime::Seconds() < Until)
+		if (Unasked.IsEmpty()) return;
+		int32 At = 0, Now = Flying(Heard);
+		while (At < Unasked.Num() && Now < AtOnce && FPlatformTime::Seconds() < Until)
 		{
 			const int32 N = FMath::Min(8, Unasked.Num() - At);
-			if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(TArray<FSoftObjectPath>(Unasked.GetData() + At, N))) Heard.Add(H);
+			if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(TArray<FSoftObjectPath>(Unasked.GetData() + At, N))) { Heard.Add(H); if (!H->HasLoadCompleted()) Now += N; }
 			At += N;
 		}
 		Unasked.RemoveAt(0, At);
@@ -121,12 +161,13 @@ namespace
 		if (!For.IsValid())
 		{
 			// The level is gone, and its pools with it. What it held stays until the next round has its own. A race lets go of all of it.
-			Pools.Reset();
+			Pools.Reset(); Sooner.Reset(); Later.Reset();
 			const UWorld* World = GWorld;
 			if ((Mine.Num() || Last.Num()) && World && World->IsGameWorld() && World->HasBegunPlay() && World->GetAuthGameMode<ARaceGameMode>()) { Mine.Reset(); Last.Reset(); Crowd.Reset(); ForgetSounds(); Sign::LetGo(); }
 			return true;
 		}
 		AskSounds(FPlatformTime::Seconds() + FRoundArt::PoolMs / 1000.0);
+		Feed();
 		if (!bMerges && (For->IsEndless() || FMerged::bAnyRound)) AskMerges(*For);
 		if (!bCards && For->IsOver()) { bCards = true; AskScreens(&IsCard); }
 		if (!AreHere()) return true;
@@ -239,7 +280,7 @@ bool FRoundArt::Soon(FPropArt& Art, FName Piece, const FString& Mesh, const UWor
 
 int32 FRoundArt::Left()
 {
-	int32 N = Pools.Num() + Unasked.Num();
+	int32 N = Pools.Num() + Unasked.Num() + Sooner.Num() + Later.Num();
 	for (const TArray<FHandle>* List : { &Mine, &Heard }) for (const FHandle& H : *List) { int32 Here = 0, All = 0; H->GetLoadedCount(Here, All); N += All - Here; }
 	return N;
 }
@@ -286,10 +327,10 @@ void FRoundArt::Merging(const ARoundGame& Round, FName Merged)
 
 void FRoundArt::Start(ARoundGame& Round)
 {
-	if (RoundPreload::How != RoundPreload::EHow::Round) { Mine.Reset(); Last.Reset(); Crowd.Reset(); Pools.Reset(); ForgetSounds(); return; }
+	if (RoundPreload::How != RoundPreload::EHow::Round) { Mine.Reset(); Last.Reset(); Crowd.Reset(); Pools.Reset(); Sooner.Reset(); Later.Reset(); ForgetSounds(); return; }
 	if (!Ticking.IsValid()) Ticking = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));
 	// Again on the same level: keep what is here until the new list is complete, because most of it is the same.
-	Last.Append(MoveTemp(Mine)); Mine.Reset(); Pools.Reset();
+	Last.Append(MoveTemp(Mine)); Mine.Reset(); Pools.Reset(); Sooner.Reset(); Later.Reset();
 	bMerges = bCards = false;
 	For = &Round; Began = FPlatformTime::Seconds(); LastCount = 0;
 	if (In.Get() != Round.GetWorld()) { Sign::LetGo(); In = Round.GetWorld(); } // those that this round shows too are still held by the last one's list
@@ -321,4 +362,21 @@ void FRoundArt::Start(ARoundGame& Round)
 
 	// Last the pictures of the screens.
 	AskScreens([&](const FString& Name) { return !IsNotForRounds(Name, Map) && !IsOtherTowersPicture(Name, Round.TowerKinds()); });
+}
+
+namespace
+{
+	void AddSwitch()
+	{
+		FSpeedSwitch& Sw = FSpeedSwitches::All().AddDefaulted_GetRef();
+		Sw.Key = "LoadFewAtOnce";
+		Sw.Category = TEXT("Optimizations");
+		Sw.Title = TEXT("OPT: A round asks for its long loading lists 64 files at a time");
+		Sw.Choices = { { TEXT("64 at a time"), 0.f }, { TEXT("All at once"), 1.f } };
+		Sw.bOptimization = true;
+		Sw.Apply = [](float Val) { AtOnce = Val > 0.5f ? MAX_int32 : Few; };
+	}
+
+	// After the engine is up and before the first map starts, so that -SpeedOff= and -SpeedCompare= find it.
+	FDelayedAutoRegisterHelper Register(EDelayedRegisterRunPhase::ObjectSystemReady, [] { FCoreDelegates::GetOnPostEngineInit().AddStatic(&AddSwitch); });
 }

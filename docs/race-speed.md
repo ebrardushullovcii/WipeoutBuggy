@@ -98,7 +98,9 @@ All of them are on the F1 page "Race speed", which shows up in a race, and on "W
 
 | Switch | What it does |
 |---|---|
-| `RaceLoadFirst` | The seagull and the items are loaded before the start, not when somebody first uses one. See below |
+| `RaceLoadFirst` | The seagull, the items and the pictures of the race's screens are loaded before the start, not when somebody first uses one. At the start signal the race waits for whatever is still arriving. See below |
+| `RaceOwnArt` | A race's level leaves out the models and pictures that only the tower game's finale shows. Counts from the next race. See below |
+| `RaceClearMemory` | Unreal clears memory at the start signal and after the finish, not while the cars drive. See below |
 
 ## Measuring on the PC
 
@@ -132,6 +134,55 @@ The cloud sees only these two, because it plays no sound and draws nothing. Soun
 Not solved: the first seagull also makes its part of the director on the spot, in `RaceDirector.cpp`. That's a few tenths of a millisecond, not a load.
 
 The F1 page **Race speed** shows how many files the race has waited for since its start signal, and Enter writes their names into the log.
+
+The Mac then found 13 of its 14 remaining waits in `Art/Screens` and added the race's screen pictures to the list. A race now loads 101 files before its start and none while driving.
+
+## Long pictures
+
+With the loading out of the way, single pictures of 121 to 237 ms were left on the Mac, with nothing in the log to explain them.
+
+**The game now names them.** `LongPictures.cpp` writes a line for every picture over 60 ms:
+
+```
+Long picture: 26 ms, 180.0 s after SaltRush opened. no file arrived, 0 waited for, memory cleared for 9 ms
+Long picture: 11 ms, 0.1 s after SaltRush opened. 128 files arrived in the background (music_race, music_title, ...), 0 waited for, memory cleared for 0 ms
+```
+
+It knows the three things that stop the game's own thread: files arriving that were asked for in the background, files the game stopped and waited for, and Unreal clearing memory. Where there is a graphics card, the line ends with the time of the game's thread, of the drawing and of the graphics card. A long picture with none of the three reasons and a short game thread is the graphics side. It's on in every speed test, with `-LongPictures` on the command line, and from the F1 page **Race speed**. `-LongPictures=8` sets another limit.
+
+Three minutes of Salt Rush in the cloud, where a picture takes 1 ms and there is no graphics card, with a limit of 8 ms:
+
+| When | Pictures over 8 ms | Why |
+|---|---|---|
+| The first 0.2 seconds after the level opens | 7 to 9, up to 50 ms | The level's own things arrive |
+| The whole drive | none | |
+| 180.0 seconds after the level opened | one of 26 ms | Unreal clears memory |
+
+So the game's own side holds one stop while the cars drive. Two more things load around a race's start, and the cloud can't time them, because it builds no pictures and plays no sound.
+
+**Memory clearing.** Unreal clears every 180 seconds, wherever the race is by then. The test's driver needs 113 seconds for Salt Rush, so the first race on a level is over before that. A slower driver, a longer track or a second race on the same level gets the stop while driving. The rounds clear between two waves for this reason, which a race doesn't have. `RaceMemory.cpp` clears at a start signal instead, unless the level has just opened and cleared anyway, and holds the clearing back until two seconds after the finish. A race throws away about 550 things of the 54,000 it holds, and after 15 minutes one clearing goes through anyway.
+
+| Two races in a row on Salt Rush | Clearing |
+|---|---|
+| As before, `-SpeedOff=RaceClearMemory` | 26 ms, 67 seconds into the second race |
+| With `RaceClearMemory` | 25 ms, at the second race's start signal |
+
+**The tower finale's art.** Every level with water sets up the finale's set of props, for the board under a car on the water. Without a round, that set asked for all 60 of its models in the background as soon as the level opened: the surfer king, his riders, the foam of the big wave, the dam's flood. Four pictures of 4096 x 4096 are among them, and a race shows none of it. `RaceArt::Brings` now leaves out what only the finale shows. The boards, the wakes and Pipe Dream's shows still come.
+
+| In memory on a race's level, in the cloud | As before | With `RaceOwnArt` |
+|---|---:|---:|
+| Salt Rush, art | 617 MB | 480 MB |
+| Pipe Dream, art | 621 MB | 483 MB |
+| Models of that set | 60 | 28 |
+| The finale's pictures | 10, 109 MB | 2, 27 MB |
+
+The cloud works these sizes out from each file's kind and size, because it has no graphics card. A new piece in `finale.json` comes along to races until somebody adds its name to `RaceArt::Brings`, because a piece that's missing makes the game stop and wait when it's first shown, and the speed check would count that.
+
+**The start signal waits for everything.** A file that arrives in the background still takes its last step on the game's thread. So at the start signal the race now waits for whatever is still on its way, not only for its own list. The log then says how long it waited and for how many files (`RaceArt: waited ... at the start signal`), and F1 shows the same. In the cloud everything was there every time, so it has never waited here.
+
+**Coming from the coast.** Unreal can't take back a file it has been asked for, and a level that opens finishes all of them first. A race that opened a second after the coast finished 2,494 files of the round it was leaving, which took 35 seconds on a cold start in the cloud. The Mac counted 3,712. `RoundArt.cpp` now keeps its long lists to itself and has 64 files on their way at a time, so a race waits for 64. The price is on the coast: with a warm disk the round's last sounds are there after 2.6 seconds instead of 1.9, and what the round shows first is there after 2.1 to 2.5 seconds either way. `-SpeedOff=LoadFewAtOnce` asks for everything at once, as before.
+
+**Still open:** whether the Mac's long pictures are gone. If not, its log now says what each one was.
 
 ## Spectators
 
