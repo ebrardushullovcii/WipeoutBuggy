@@ -30,27 +30,33 @@ def bend(g, frames=24):
     g.j['animations'].append(new)
 
 
-def main(src, out):
+def bake_all(src, out, list_of_pieces, name_of_sheet, prefix, before=lambda file, g: None):
+    """Bakes every piece into one sheet of its own. Returns the pieces for the json."""
     if os.path.isdir(out): shutil.rmtree(out)
     os.makedirs(os.path.join(out, 'pictures')); os.makedirs(os.path.join(out, 'pieces'))
     pieces, frames, pictures, notes, start = {}, [], {}, {}, 0
-    for file, list_ in PIECES.items():
+    for file, list_ in list_of_pieces.items():
         g = B.Glb(os.path.join(src, file + '.glb')); used = set()
-        if 'springboard' in file: bend(g)
+        before(file, g)
         for name, spec in list_.items():
             prims, m, clips, places, size = B.bake(g, name, spec)
-            B.save(os.path.join(out, 'pieces', 'Item_' + name + '.glb'), prims); used |= set(prims)
+            B.save(os.path.join(out, 'pieces', prefix + name + '.glb'), prims); used |= set(prims)
             for c in clips.values(): c[0] += start
-            pieces[name] = dict(mesh=f'/Game/Art/Props/Item_{name}.Item_{name}', shadow=bool(spec.get('shadow', 1)), first=next((c for c in clips if B.LOOPS.search(c)), next(iter(clips))), clips=clips, spots=places)
+            pieces[name] = dict(mesh=f'/Game/Art/Props/{prefix}{name}.{prefix}{name}', shadow=bool(spec.get('shadow', 1)), first=next((c for c in clips if B.LOOPS.search(c)), next(iter(clips))), clips=clips, spots=places)
             frames.append(m); start += len(m)
             print(f'{name:20} {sum(sum(len(t) for t in p["tris"]) for p in prims.values()):6} triangles {m.shape[1]:3} bones {size:5.1f} m  {" ".join(f"{k}:{v[1]}{"~" if v[3] else ""}" for k, v in clips.items())}  {"/".join(prims)}')
         B.materials(g, used, os.path.join(out, 'pictures'), pictures, notes)
     wide = max(m.shape[1] for m in frames); sheet = np.zeros((start, wide * 3, 4)); y = 0
     for m in frames: sheet[y:y + len(m), :m.shape[1] * 3] = m.reshape(len(m), -1, 4); y += len(m)
-    B.exr(os.path.join(out, 'items.exr'), sheet)
+    B.exr(os.path.join(out, name_of_sheet + '.exr'), sheet); json.dump(notes, open(os.path.join(out, 'materials.json'), 'w'), indent=1)
+    print(name_of_sheet + '.exr', sheet.shape[1], 'x', sheet.shape[0], 'largest move', round(float(np.abs(sheet[..., 3]).max()), 1), 'm,', len(pictures), 'pictures')
+    return pieces
+
+
+def main(src, out):
+    pieces = bake_all(src, out, PIECES, 'items', 'Item_', lambda file, g: bend(g) if 'springboard' in file else None)
     cars = json.load(open(os.path.join(src, 'springboard', 'places.json'), encoding='utf8'))['cars']
-    json.dump(dict(pieces=pieces, cars=cars), open(os.path.join(out, 'items.json'), 'w'), separators=(',', ':')); json.dump(notes, open(os.path.join(out, 'materials.json'), 'w'), indent=1)
-    print('items.exr', sheet.shape[1], 'x', sheet.shape[0], 'largest move', round(float(np.abs(sheet[..., 3]).max()), 1), 'm,', len(pictures), 'pictures')
+    json.dump(dict(pieces=pieces, cars=cars), open(os.path.join(out, 'items.json'), 'w'), separators=(',', ':'))
 
 
 if __name__ == '__main__': main(*sys.argv[1:3])

@@ -20,7 +20,7 @@ namespace SmallTools
 	FVector Raise(const FVector2f& At, double Z) { return FVector(At.X, At.Y, Z); }
 	bool IsNormal(const FSurfer& S) { return !S.bDead && !S.bOurs && !S.Info->bBoss && !S.Info->bFlies && !S.Info->bHuntsCar; }
 	bool IsFree(const FSurfer& S) { return ACrowd::IsWalking(S) || S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::HitTower || S.Mood == ESurferMood::Chase; }
-	FSurfer* Find(const ARoundGame& Game, int32 Id) { return Game.Crowd()->Surfers.FindByPredicate([Id](const FSurfer& S) { return S.Id == Id; }); }
+	FSurfer* Find(const ARoundGame& Game, int32 Id) { return Game.Crowd()->Find(Id, true); }
 
 	FVector Put(const ARoundGame& Game, const FVector2f& At, float FromZ)
 	{

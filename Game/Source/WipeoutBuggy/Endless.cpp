@@ -97,7 +97,8 @@ void AEndless::Advance(float Dt)
 	{
 		// Whatever went into a super weapon may be picked and found again.
 		if (FLoadout& Load = Round->Arms()->Load; Load.Merged.Num()) Load.Merged.Reset();
-		if (Round->GetPhase() != ERoundPhase::Ready) Swaps.Reset();
+		// Taking one back works until the next wave starts.
+		if (SwapWave != Round->Wave()) { SwapWave = Round->Wave(); Swaps.Reset(); }
 	}
 	Play(Dt);
 }
@@ -229,7 +230,7 @@ bool AEndless::Move(ATowerActor& T, int32 Site)
 	Worth.Remove(&T); Looks.Remove(&T);
 	New->Bar = T.Bar; New->bFree = T.bFree;
 	New->Earned = T.Earned; New->EarnedAtWaveStart = T.EarnedAtWaveStart; New->EarnedLastWave = T.EarnedLastWave;
-	if (T.IsKnockedOut()) { New->HurtTower(New->MaxHealth * 2.f); Round->News.KnockedOut = Out; } // it already counted
+	if (T.IsKnockedOut()) { New->Health = 0.f; New->HurtTower(1.f); Round->News.KnockedOut = Out; } // it already counted
 	else New->Health = FMath::Min(T.Health, New->MaxHealth);
 	T.Destroy();
 	Round->LinkTowers();
@@ -250,7 +251,8 @@ void AEndless::FullChest(ARoundGame* Game)
 
 // ---------------------------------------------------------------- replacing
 
-bool AEndless::CanSwap() const { return Round && Round->IsEndless() && Round->GetPhase() == ERoundPhase::Ready && !Round->IsPicking() && Round->Car(); }
+/** Between two waves. When they come by themselves there is hardly a break, so it works at any time: the world stands still for it anyway. */
+bool AEndless::CanSwap() const { return Round && Round->IsEndless() && !Round->IsOver() && (Round->GetPhase() == ERoundPhase::Ready || FNonstop::Runs(*Round)) && !Round->IsPicking() && Round->Car(); }
 
 TArray<FName> AEndless::Choices(bool bEffect) const
 {
@@ -290,7 +292,7 @@ bool AEndless::Replace(FName Old, FName New)
 bool AEndless::CanUndo() const
 {
 	if (!CanSwap() || Swaps.IsEmpty()) return false;
-	// A chest between two waves can have merged it, or brought the old one back.
+	// A chest since then can have merged it, or brought the old one back.
 	const FSwap& S = Swaps.Last();
 	const FLoadout& Load = Round->Arms()->Load;
 	return S.bEffect ? Load.EffectLevel(S.New) > 0 && !Load.EffectLevel(S.Old) : Load.WeaponLevel(S.New) > 0 && !Load.WeaponLevel(S.Old);

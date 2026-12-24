@@ -1,4 +1,5 @@
 #include "PipeDreamShows.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Components/BoxComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -104,6 +105,7 @@ void APipeDreamShows::Reset()
 
 void APipeDreamShows::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_APipeDreamShows_Tick);
 	Super::Tick(Dt);
 	if (!Race) if (const ARaceGameMode* M = GetWorld()->GetAuthGameMode<ARaceGameMode>()) Race = M->GetDirector();
 	if (!Race || !Track) return;

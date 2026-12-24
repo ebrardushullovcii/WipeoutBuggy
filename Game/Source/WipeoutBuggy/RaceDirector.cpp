@@ -1,4 +1,5 @@
 #include "RaceDirector.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Animation/AnimSequence.h"
 #include "BuggyPawn.h"
 #include "CarModels.h"
@@ -264,6 +265,7 @@ void ARaceDirector::Restart()
 
 void ARaceDirector::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARaceDirector_Tick);
 	Super::Tick(Dt);
 	Dt = FMath::Min(Dt, 0.1f);
 	Clock += Dt;
@@ -448,9 +450,9 @@ void ARaceDirector::Watch(float Dt)
 
 		// ---- Going nowhere
 		if (P.S > X.Mark + 3.f) { X.Mark = P.S; X.MarkAge = 0.f; }
-		else X.MarkAge += Dt;
+		else if (!X.State().bSpinning) X.MarkAge += Dt;
 		if (P.S < X.Mark - 20.f) X.Mark = P.S;
-		if ((!X.bPlayer || bBot) && X.MarkAge > 3.f)
+		if ((!X.bPlayer || bBot) && X.MarkAge > StuckSeconds && ((X.Vel | P.Dir) < 600.f || X.MarkAge > StuckSeconds + 3.f))
 		{
 			++X.StuckCount;
 			StartFall(X, P.Cut >= 0 ? P.CutS : P.S, 0.f, P.Cut, TEXT("stuck"));
@@ -516,6 +518,7 @@ void ARaceDirector::PutBack(FRacer& X, float Speed)
 	X.Mercy = FMath::Max(X.Mercy, 1.2f);
 	X.MarkAge = 0.f; X.Mark = X.Spot.S;
 	X.Brain.Lane = U; X.Brain.DriftSide = 0.f; X.Brain.Slip = FRaceBrain::ESlip::None; X.Brain.bTakeCut = X.BackCut >= 0;
+	X.Brain.BlockTime = X.Brain.BackTime = X.Brain.BackRest = X.Brain.BackStall = 0.f; X.Brain.BackTries = 0; X.Brain.BlockFrom = FVector::ZeroVector;
 	if (X.BackCut >= 0) X.Brain.CutAsked = X.BackCut;
 	if (X.Rival) { X.Rival->SetGhost(true); X.Ghost = 1.1f; }
 	Splash(At + FVector(0, 0, 40), 0.7f, HasSea() ? Foam : Dust, 16);

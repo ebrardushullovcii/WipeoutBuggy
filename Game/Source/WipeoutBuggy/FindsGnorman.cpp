@@ -31,7 +31,7 @@ FTransform AFinds::GnormanPlace(const ATowerActor& T) const
 
 FSurfer* AFinds::Hooked()
 {
-	return Round->Crowd()->Surfers.FindByPredicate([this](const FSurfer& S) { return S.Id == HookedId && !S.bDead; });
+	return Round->Crowd()->Find(HookedId);
 }
 
 void AFinds::StartFishing(ATowerActor& T, FSurfer& Boss)
@@ -69,7 +69,7 @@ void AFinds::MoveGnorman(float Dt)
 		if (bFished || Fisher.IsValid() || T->IsKnockedOut()) continue;
 		FSurfer* Boss = Round->Crowd()->Surfers.FindByPredicate([&](const FSurfer& S)
 		{
-			return S.Info->bBoss && !S.bDead && S.Boss.Act != EBossAct::Arrive && FVector::Dist2D(S.Pos, T->GetActorLocation()) < Num("GnormanReach") * 100.f;
+			return S.Info->bBoss && !S.bDead && !S.bUnder && S.Boss.Act != EBossAct::Arrive && FVector::Dist2D(S.Pos, T->GetActorLocation()) < Num("GnormanReach") * 100.f;
 		});
 		if (Boss) StartFishing(*T, *Boss);
 	}
@@ -88,6 +88,8 @@ void AFinds::MoveGnorman(float Dt)
 	Boss->StaggerUntil = T0 + 0.1;
 	Boss->Vel = FVector::ZeroVector;
 	Boss->bSwinging = false;
+	Boss->bUnder = false;
+	if (Boss->Boss.Act == EBossAct::Dive || Boss->Boss.Act == EBossAct::Under || Boss->Boss.Act == EBossAct::Pop) Boss->Boss.Act = EBossAct::None;
 	if (Time < Pull) { BossFrom = Boss->Pos; return; }
 
 	FPropArt& Art = Round->Arms()->Art();
@@ -124,6 +126,7 @@ void AFinds::MoveGnorman(float Dt)
 		Boss->Health -= Lost;
 		Round->News.DoneBy.FindOrAdd(Gnorman) += Lost;
 		Boss->Along = 0.f; Boss->Pos = Boss->Was = Sea; Boss->Tilt = 0.f;
+		Round->Crowd()->MarkRoadDirty();
 		Boss->Tower = INDEX_NONE; Boss->AngryUntil = 0;
 		Boss->Mood = ESurferMood::Walk; Boss->MoodTime = 0.f;
 		Boss->Boss.Act = EBossAct::None; Boss->Boss.Time = 0.f;

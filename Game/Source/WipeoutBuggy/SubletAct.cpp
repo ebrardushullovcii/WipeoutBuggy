@@ -176,7 +176,7 @@ public:
 		{
 			TArray<FVector> Taken;
 			for (const FShoreAct* O : FShore::All(R)) if (O != this && O->Tower().Info->Name == "HermitCrab") Taken.Add(O->Tower().GetActorLocation());
-			FVector To;
+			FVector To = FVector::ZeroVector;
 			float Z;
 			if (bToMe) To = Car->GetActorLocation() + Car->GetActorForwardVector() * 2500.;
 			if ((bToMe || Cluster(FVector2f(R.Map().Tank.X, R.Map().Tank.Y), 60000.f, Cm("ShipRadius"), 14, To, Taken)) && FShore::CanStand(R, FVector2f(To.X, To.Y), To.Z + 60.f, Z))
@@ -400,6 +400,7 @@ private:
 			if (bHomeward || Left > 200.f) TurnTo(Want, Dt, 120.f);
 			if (bHomeward && FMath::Abs(FMath::FindDeltaAngleDegrees(Yaw, Want)) < 3.f) { Arrive(); return; }
 			T.SetActorLocationAndRotation(At, FRotator(0, Yaw, 0));
+			C->MarkTowersDirty();
 			Waits();
 			return;
 		}
@@ -409,6 +410,7 @@ private:
 		At.Z = FMath::FInterpTo(At.Z, double(Floor(FVector2f(At.X, At.Y), At.Z)), double(Dt), 9.);
 		TurnTo(YawOf(FVector2f(float(D.X), float(D.Y))) - 90.f, Dt, 200.f); // the art looks along +Y
 		T.SetActorLocationAndRotation(At, FRotator(0, Yaw, 0));
+		C->MarkTowersDirty();
 		bWalks = true; FSublet::Walked += By / 100.f;
 		// The loop runs as fast as the ground goes by, so his feet don't slide.
 		const bool bFollows = Now() < FollowUntil, bRuns = !bFollows && Speed > RunsFrom * 100.f;
@@ -429,6 +431,7 @@ private:
 		const TArray<FRoad>& Roads = R.Map().Roads;
 		Near.SetNum(Roads.Num());
 		for (int32 r = 0; r < Roads.Num(); ++r) { const float Along = Roads[r].Closest(Here()); Near[r] = FVector2f(FVector2f::Distance(Roads[r].At(Along), Here()) / 100.f, Along); }
+		C->MarkTowersDirty();
 	}
 
 	void Smash(float Harder)
@@ -586,7 +589,7 @@ private:
 		// The move does the digging. He is moved while nobody can see him.
 		if (Was < Drills && Ship >= Drills) { Mounds.Reset(); Mounds.Add({ At, Now() }); Mounds.Add({ ShipTo, Now() + Under - Drills }); }
 		if (Ship >= Drills && Ship < Under && T.Every("drill", 0.15f)) R.Fx()->Burst(At, 5, 0.8f, Sand, Card, 0.f);
-		if (Was < Under && Ship >= Under) { At = ShipTo; T.SetActorLocationAndRotation(At, FRotator(0, Yaw, 0)); R.Noise("SubletDrill", ShipTo); }
+		if (Was < Under && Ship >= Under) { At = ShipTo; T.SetActorLocationAndRotation(At, FRotator(0, Yaw, 0)); C->MarkTowersDirty(); R.Noise("SubletDrill", ShipTo); }
 		if (Ship < Bursts) return;
 		if (Was < Bursts)
 		{

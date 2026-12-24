@@ -2,6 +2,7 @@
 #include "BuildRules.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
+#include "Finds.h"
 #include "GameData.h"
 #include "MergedTowers.h"
 #include "RoundController.h"
@@ -91,6 +92,7 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, 
 		if (FVector::Dist2D(T->GetActorLocation(), Out.Where) < Room || (T->Site && FVector::Dist2D(T->Site->Where, Out.Where) < Room)) return No(TEXT("Too close to another tower"));
 	}
 	if (Round.Crowd()->Special.IsCastle(At, 900.f)) return No(TEXT("A sandcastle is in the way"));
+	if (const AFinds* Finds = AFinds::Of(&Round); Finds && Finds->IsTaken(At, bVan ? 950.f : 600.f)) return No(TEXT("Something is in the way"));
 	for (const FRoad& R : Map.Roads)
 	{
 		if (FVector2f::Distance(R.Points[0], At) < FromShips * 100.f) return No(TEXT("Too close to where surfers land"));

@@ -232,7 +232,7 @@ From 12 simulated save games of an average player. An evening is one round of ab
 After a win you can stay. Your win is safe.
 
 - **Five waves in turns:** air raid, everything at once, heavy wave, everything at once, and the final boss again. From the tenth extra wave on, the halfway boss comes along with him.
-- **Every wave is harder than the one before:** 16% more health, 5% more surfers and 8% more damage. At most 450 surfers are on the map.
+- **Every wave is harder than the one before:** 16% more health, 5% more surfers and 8% more damage. At most 700 surfers are on the map.
 - **How long people last:** usually 11 to 14 extra waves, about 20 to 25 minutes. One in ten gets past 17. Nearly everyone gets wrecked in the end, the tank rarely bursts.
 - **The fourth star** takes five extra waves, including the boss.
 - **Points:** 16 for each extra wave and 80 for every fifth, times the difficulty. That's about as much per minute as a new round, so you stay because it's fun, not because you have to.

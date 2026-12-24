@@ -42,6 +42,7 @@ namespace ProgressPage
 				F->Buy(Car, Name);
 				Me->Say(FString::Printf(TEXT("%s %d. It counts from the next round on"), *Name.ToString(), O.Level));
 			});
+		P.Action(TEXT("Forget your first super weapons and merged towers, so they pay again"), [Real] { if (UProfile* F = Real()) F->ForgetStickers(); }, [G] { const UProfile* F = G(); return FString::Printf(TEXT("you've had %d"), F ? F->Stickers() : 0); });
 		P.Action(TEXT("Give all cars but the buggy back"), [Real] { if (UProfile* F = Real()) F->ReturnCars(); });
 		P.Action(TEXT("Start fresh, press twice"), [G, Me]
 		{

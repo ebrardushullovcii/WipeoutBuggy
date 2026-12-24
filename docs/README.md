@@ -30,20 +30,24 @@ What's decided and what's a suggestion stands at the top of each one.
 | [max-volume.md](max-volume.md) | The support tower |
 | [new-towers.md](new-towers.md) | Five more towers, with [models](new-towers/models.md) |
 | [enemies-off-road.md](enemies-off-road.md) | How surfers leave the roads, with new tower ranges |
+| [boss-moves.md](boss-moves.md) | What the five bosses do, and how to give a new boss the same moves |
 | [new-enemies.md](new-enemies.md) | Ten more enemies, with [models](new-enemies/models.md) |
+| [weapon-evolutions.md](weapon-evolutions.md) | The mini evolution of all 27 weapons, and of the three steady ones |
+| [new-bosses.md](new-bosses.md) | Five more bosses for the next five maps, with a modelling brief each and [the game code](new-bosses/game-code.md) |
 | [weapon-evolutions.md](weapon-evolutions.md) | The mini evolution of all 27 weapons |
 | [merge-effects.md](merge-effects.md) | One big effect for every merged weapon |
 | [more-effects.md](more-effects.md) | Five more effects, with [models](more-effects/models.md) |
 | [road-items.md](road-items.md) | Items you throw from the car |
 | [new-cars.md](new-cars.md) | Five more cars: looks, tricks, sizes and numbers |
 | [new-car-code.md](new-car-code.md) | How to put those five cars into the game, and how to test them |
+| [nonstop-waves.md](nonstop-waves.md) | How waves come by themselves, and what happened to the break |
 | [endless.md](endless.md) | Endless mode and its silly reactions |
 | [first-round.md](first-round.md) | The first round for a new player |
 | [progression.md](progression.md) | What opens when in the first 10 hours |
 | [storm-tide.md](storm-tide.md) | The coast's big event |
 | [the-drop.md](the-drop.md) | Redwater's big event |
 | [more-surprises.md](more-surprises.md) | Small jokes and places for the maps we have, with [models](more-surprises/models.md) |
-| [surprises-code.md](surprises-code.md) | How the runaway chest and the tank's hats work |
+| [surprises-code.md](surprises-code.md) | How the runaway chest, the tank's hats and Dustin the XP vacuum work |
 | [small-surprises-code.md](small-surprises-code.md) | How to put the six small surprises of waves 5 and 13 into the game. Never compiled yet |
 | [pipe-dream-surprises.md](pipe-dream-surprises.md) | The bathtub, the sneaking forest and the toll booth in the second race. Never compiled yet |
 | [next-maps.md](next-maps.md) | The next five maps: [ship](next-maps/ship.md), [corn field](next-maps/corn.md), [airport](next-maps/airport.md), [ski valley](next-maps/ski.md), [moon](next-maps/moon.md). Not before the first three are finished |
@@ -63,7 +67,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [what-makes-maps-fun.md](research/what-makes-maps-fun.md) | What good maps do, ideas for our three, and four spare maps |
 | [merged-tower-ideas.md](research/merged-tower-ideas.md) | A move for the car at every merged tower, and 24 more pairs, with [numbers](research/merged-tower-ideas.csv) |
 | [sound-and-music.md](research/sound-and-music.md) | Mixing hundreds of sounds, music that grows, jingles, and which sound sources we may use |
-| [big-crowds.md](research/big-crowds.md) | Keeping big crowds fast in Unreal 5.9, how to measure it, and limits for models |
+| [big-crowds.md](research/big-crowds.md) | Keeping big crowds fast in Unreal 5.9: what to change first, how to measure it, and limits for models. Goes with the [speed documents](#tests-and-speed) below |
 | [balance-findings.md](research/balance-findings.md) | What a balance test found. For later, there's no balancing for now |
 | [steam.md](research/steam.md) | Launching on Steam: similar games, rules, costs, demo and wishlists |
 
@@ -72,8 +76,11 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | Document | What it's for |
 |---|---|
 | [data/README.md](../data/README.md) | What every table and column means. Read it before you change a CSV |
+| [map-smoothness.md](map-smoothness.md) | Where cars get stuck, bump or miss a jump on three maps and in both races, with a fix for each spot, by test drives on 23 December. Suggestions |
 | [balance.md](balance.md) | Why the numbers are what they are, and how to run the simulation in `sim` |
 | [harness.md](harness.md) | Playing hundreds of whole rounds of the real game's code without Unreal, from small scenario files. Built by agents on 23 December |
+| [weapon-strength.md](weapon-strength.md) | Why the whale was too big and too strong, what changed, and which other weapons are too much |
+| [calm-view.md](calm-view.md) | How six weapons leave the road in sight: sizes, places, fading and what was measured |
 
 ## Art and sound
 
@@ -93,19 +100,33 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [tech.md](tech.md) | Why Unreal on the PC |
 | [original-notes.md](original-notes.md) | The first concept. The game plan replaces it |
 
-## Not here yet
+## Code guides
 
-Some documents come with pull requests that were still open on 23 December 2026. Whoever merges one adds its line above.
+How to put finished code into the game, and what was checked. Most of it was written without Unreal, so read the top of each one for its state.
 
-| Pull request | Brings |
+| Document | What it's for |
 |---|---|
-| [83](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/83) | `finds.md`, the shrines and secrets |
-| [95](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/95) | `animals.md` |
-| [107](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/107) | `car-tricks.md` and `round-save.md` |
-| [108](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/108) | `newer-enemies.md` and `newest-enemies.md` |
-| [114](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/114) | `endless-code.md` |
-| [117](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/117) | `finale-code.md`, the dam's last wave and surfing |
-| [118](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/118) | `strips.md`, playing the picture strips |
-| [122](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/122) | `new-tower-code/`, code for Gurgle, Glare, Whistler and Max Volume |
-| [123](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/123) | `merged-towers.md`, code for all twelve |
-| [124](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/124) | `testing-the-game.md` and `version-check.md` |
+| [new-tower-code/README.md](new-tower-code/README.md) | Code for nine more towers, with a guide and a patch for each: Gurgle, Glare, Whistler, Max Volume, Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha. Start here, it links the rest |
+| [merged-towers.md](merged-towers.md) | The code for all fourteen merged towers, and how to switch it on |
+| [tower-bases.md](tower-bases.md) | Bases for towers on slopes, one kind per map |
+| [newer-enemies.md](newer-enemies.md) | Rubber surfer, leader, chain and the tough ones |
+| [newest-enemies.md](newest-enemies.md) | The ten enemies from new-enemies.md. Goes on top of newer-enemies.md |
+| [car-tricks.md](car-tricks.md) | Wheelie, hammer throw and dropped scoop: tricks of the motorcycle, the tow truck and the ice cream truck |
+| [finds.md](finds.md) | The four shrines, the shopping cart and Gnorman |
+| [endless-code.md](endless-code.md) | The rest of endless mode: replacing, selling, moving, tier 6 and the 15 reactions |
+| [finale-code.md](finale-code.md) | The dam's last wave, King Kelvin and the ride on his board |
+| [moving-water.md](moving-water.md) | The storm tide and Redwater's flood: water that rises and falls. Needs finale-code.md first |
+| [animals.md](animals.md) | What the animals on the maps do, and how it works |
+| [strips.md](strips.md) | Playing the picture strips for splashes, sand, fire and smoke |
+| [round-save.md](round-save.md) | Saving a round between waves, and "Continue" on the title |
+
+## Tests and speed
+
+| Document | What it's for |
+|---|---|
+| [testing-the-game.md](testing-the-game.md) | Which automatic tests the game has, and which are missing. Research, only partly built |
+| [version-check.md](version-check.md) | A patch for `Build.ps1`, so that a bad test stops a new version |
+| [random-mixes.md](random-mixes.md) | Ranking every weapon and effect at once in the simulation. It only measures |
+| [speed-test.md](speed-test.md) | The fixed speed test: five heavy moments, always the same |
+| [speed-code.md](speed-code.md) | What the code costs per frame, most expensive first. Mostly estimates |
+| [speed-models.md](speed-models.md) | What every model costs the graphics card, heaviest first |

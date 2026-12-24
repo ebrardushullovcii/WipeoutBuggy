@@ -149,5 +149,6 @@ public:
 private:
 	bool Load(const FString& From);
 	TMap<FName, FDataTableFile> Files;
+	TMap<FName, float> Rules;
 	TMap<FName, TArray<FWeaponLevelInfo>> WeaponLevels;
 };

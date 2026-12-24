@@ -10,7 +10,7 @@ only = sys.argv[sys.argv.index('--') + 3:]
 FILES = {
     'weapons': 'weapons-and-items/weapons', 'items': 'weapons-and-items/items',
     **{n: 'more-weapons/' + n for n in ('tornado-drift', 'bubble-blower', 'meteor-landing', 'fire-trail', 'loud-speakers', 'disco-ball', 'harpoon-chain', 'giant-octopus', 'inflatable-flamingo', 'surfer-actions', 'breaker-actions', 'ufo', 'crab-crew', 'frost-exhaust', 'laser-headlights', 'seagull-swarm', 'black-hole-drain')},
-    **{n: 'whale-drop/' + n for n in ('whale', 'squashed-surfer', 'marks', 'splash', 'whale-signal')},
+    **{n: 'whale-drop/' + n for n in ('whale', 'whale-pool', 'squashed-surfer', 'marks', 'splash', 'whale-signal')},
     **{n: 'super-weapons/' + n for n in ('pinball', 'tsunami', 'surfer-super')},
     **{n: f'evolutions/{n}/{n}' for n in ('joyride', 'wobbly-tower', 'strike', 'grabby-water', 'synchronised-sharks', 'sticky-ball', 'angry-palm', 'nest-egg', 'dizzy-board', 'frying-pan', 'dinosaur-boots', 'wall-of-sound', 'walkies')},
     **{n: 'last-weapons/' + n for n in ('ghost-cars', 'lightning-link', 'roof-tower', 'sunscreen-slick')}, 'tower-babies': 'tower-babies/tower-babies', 'saw-wheels': 'more-weapons/saw-wheels',
@@ -34,8 +34,8 @@ FILES.update({n: 'super-weapons/' + n for n in ('sharknado', 'fire-tornado', 'kr
 FILES.update({n: f'super-weapons-cloud/{n}/{n}' for n in ('alien-abduction', 'crab-bombers', 'flamingo-blender', 'slip-and-slide')})
 FILES.update({'grown-up': 'super-weapons-cloud/ghost-army-grown-up/grown-up', 'tough-coast': 'new-enemies/tough-coast'})
 FILES.update({n: f'super-weapons-cloud/{d}/{n}' for d, n in (('slip-and-slide', 'surfer-bob'), ('flamingo-blender', 'surfer-ballet'), ('crab-bombers', 'surfer-crab'))})
-# The surprises: a chest that runs away, and what the water tank wears
-FILES.update({'runaway-chest': 'finds/runaway-chest/runaway-chest', 'tank-hats': 'tank-hats/tank-hats'})
+# The surprises: a chest that runs away, the vacuum cleaner that brings in all XP, and what the water tank wears
+FILES.update({'runaway-chest': 'finds/runaway-chest/runaway-chest', 'dustin': 'finds/dustin/dustin', 'tank-hats': 'tank-hats/tank-hats'})
 # The new cars' ghosts, and what a surfer does inside a hay bale
 FILES.update({'lawnmower-ghost': 'lawnmower/lawnmower-ghost', 'bumper-car-ghost': 'bumper-car/bumper-car-ghost', 'surfer-baled': 'lawnmower/surfer-baled'})
 FILES.update({'swan-boat-ghost': 'swan-boat/swan-boat-ghost', 'stretch-limo-ghost': 'stretch-limo/limo-ghost', 'red-carpet': 'stretch-limo/red-carpet', 'dragster-ghost': 'dragster/dragster-ghost'})
@@ -57,8 +57,13 @@ ONLY.update({'lunch-break': ('LunchHorn',), 'gull-heist': ('Nest',), 'mirage': (
              'plughole-burps': ('Piano', 'Fridge', 'TelephoneBox', 'LeftBoot', 'Bathtub', 'FishingRod', 'Sofa', 'WeedyChest', 'Shadow'), **LIGHT})
 if os.path.exists(os.path.join(art, 'super-weapons-cloud/crab-bombers/enemy-karts.blend')): FILES['enemy-karts'] = 'super-weapons-cloud/crab-bombers/enemy-karts'  # comes with pull request 131
 if os.path.exists(os.path.join(art, 'super-weapons-cloud/flamingo-blender/smoothie.blend')): FILES['smoothie'] = 'super-weapons-cloud/flamingo-blender/smoothie'  # this one too
+# What the shark rider's and the surfer king's moves show besides themselves: her fin, the sand she breaks through, the wake around her, and the wave he sends
+FILES.update({**{n: 'bosses/' + n for n in ('shark-fin', 'sand-bulge', 'sand-wake')}, 'kings-wave': 'bosses/surfer-king/kings-wave'})
 # What the two merged towers with Max Volume do to surfers. They come with pull request 137.
 FILES.update({n: f'merged-towers/{d}/{n}' for d, n in (('go-with-the-flow', 'surfer-flow'), ('good-coach-bad-coach', 'surfer-coach')) if os.path.exists(os.path.join(art, 'merged-towers', d, n + '.blend'))})
+
+# The three steady weapons, each with its mini evolution, and the two merges made of them
+FILES.update({n: 'steady-weapons/' + n for n in ('popcorn-cannon', 'squirt-gun', 'flip-flop-launcher', 'drive-in', 'fire-brigade')})
 
 
 def drive():

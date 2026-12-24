@@ -6,6 +6,7 @@
 #include "Crowd.h"
 #include "GameData.h"
 #include "GameFramework/Actor.h"
+#include "Nonstop.h"
 #include "RoadMap.h"
 #include "RoundGame.generated.h"
 
@@ -146,12 +147,16 @@ public:
 	void CheckEnd();
 	bool CanStartWave() const { return Phase == ERoundPhase::Ready && !bBuilding && WaveNow < Waves.Num(); }
 	void StartWave();
+	/** Counts down to the next wave when they start by themselves. */
+	FNonstop Nonstop;
 	void SetBuilding(bool bOn);
 	/** The pause menu. */
 	void SetPaused(bool bOn);
 	bool IsPaused() const { return bMenu; }
 	/** After a pause in the middle of a fight the world waits a moment: what is left of 3, 2, 1. Zero when it runs. */
 	float CountDown() const { return Waiting; }
+	/** Something of its own that stood over the world has closed: it goes on, in a fight after 3, 2, 1. */
+	void GoOn() { Hold(true); }
 	/** From the F1 menu. */
 	static inline bool bCountDown = true;
 	static inline float WaveSizeShown = 0.75f;
@@ -178,6 +183,8 @@ public:
 	/** Health and ramming follow when the car is switched in the middle of a round. */
 	void TakeCar();
 	void Splash(const FVector& At, float Size);
+	/** XP that came in from so many stars. Less than a whole XP waits in the bank. */
+	void TakeStars(float Worth, int32 Count);
 	void DropXp(const FVector& At, float Worth) { Drops.Add({ At, Worth, 0.f, -1.f, At }); }
 	/** This many surfers land at one of the open places, like in a wave. */
 	void LandSurfers(int32 Count);
@@ -232,6 +239,8 @@ public:
 	void Freeze(bool bOn);
 	bool IsPicking() const { return bLooting; }
 	void HealCar(float By) { Health = FMath::Min(Health + By, MaxHealth); }
+	/** The Fire brigade's buckets. Nothing else ever puts water back into the tank. */
+	void FillTank(float By);
 	/** From the towers: how much faster the weapons fire now, and how much harder they hit while the car flies. */
 	float CarCharge() const;
 	float FlyBonus() const;
@@ -282,7 +291,8 @@ public:
 	bool LostByCar() const { return bWrecked; }
 	bool HasAffordable() const;
 	const FDifficultyInfo& DifficultyInfo() const;
-	int32 GaragePoints() const;
+	/** A super weapon or a merged tower. The first of each kind pays garage points, once for all rounds. */
+	void GiveSticker(FName What, const FString& Called);
 	/** The wave that ended last. */
 	const FWaveStory& LastWave() const { return Story; }
 	FWaveStory WholeRound() const { return Tell({}, {}); }
@@ -303,6 +313,7 @@ public:
 private:
 	friend class AEndless; // sells and moves towers
 	friend class FRoundSave;
+	friend class FDustin; // sucks in all stars at once
 	/** The list of waves this round uses, however the switch in F1 stands now. */
 	FName PlayedMode = Mode;
 	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; };

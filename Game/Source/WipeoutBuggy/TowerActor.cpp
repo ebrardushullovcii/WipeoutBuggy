@@ -2,6 +2,7 @@
 #include "ClamAct.h"
 #include "Endless.h"
 #include "MergedTowers.h"
+#include "NewCars.h"
 #include "WhistlerAct.h"
 #include "TowerAct.h"
 #include "TowerBase.h"
@@ -230,7 +231,9 @@ void ATowerActor::ShowTiers(int32 A, int32 B)
 {
 	if (Act) { Act->SetTiers(A, B); return; }
 	const TSet<FName> On = Info->Name == WaterCannon ? CannonModules(A, B) : Info->Name == Freezer ? FreezerModules(A, B) : TSet<FName>();
-	for (FPiece& P : Pieces) P.Part->SetVisibility(P.When.Num() ? P.When.Contains(A * 10 + B) : On.Contains(P.Module), false);
+	for (FPiece& P : Pieces) { P.bSeen = P.When.Num() ? P.When.Contains(A * 10 + B) : On.Contains(P.Module); P.Part->SetVisibility(P.bSeen, false); }
+	// Something hidden still has to turn while a part that hangs on it can be seen. Parents come before their children.
+	for (int32 i = Pieces.Num() - 1; i >= 0; --i) if (Pieces[i].bSeen && Pieces[i].Parent != INDEX_NONE) Pieces[Pieces[i].Parent].bSeen = true;
 	// The wind tunnel is there to drive through.
 	Block->SetCollisionEnabled(Index != INDEX_NONE && !(Info->Name == GiantFan && B >= 4) ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 	// From Tailwind 2 on, the fan's neck is a spring and lifts his head.
@@ -275,17 +278,25 @@ void ATowerActor::Upgrade(int32 Path)
 
 void ATowerActor::Feed(float Xp)
 {
-	if (bFree || bOut) return;
-	const float Size = BarSize();
-	if (Size <= 0.f) return;
+	if (bOut || BarSize() <= 0.f) return;
+	Xp *= FNewCars::BarSpeed(*Round, *this);
 	Bar += Xp; Earned += Xp;
-	if (Bar >= Size) { Bar = 0.f; bFree = true; Round->TowerReady(*this); }
+	FillBar();
+}
+
+void ATowerActor::FillBar()
+{
+	const float Size = BarSize();
+	if (Size <= 0.f) { Bar = 0.f; return; }
+	if (bFree || Bar < Size) return;
+	Bar -= Size; bFree = true;
+	Round->TowerReady(*this);
 }
 
 void ATowerActor::HurtTower(float Damage)
 {
 	if (bOut) return;
-	Health -= Damage * Stat("DamageTaken", 1.f) * FWhistler::Jackets(*this);
+	Health -= Damage * Stat("DamageTaken", 1.f) * FWhistler::Jackets(*this) * FNewCars::Guarded(*Round, *this);
 	Kick = FMath::Max(Kick, 0.5f);
 	if (Health <= 0.f) { Health = 0.f; bOut = true; OutTime = 0.f; ParkTime = 0.f; if (Act) Act->KnockedOut(true); Round->TowerOut(*this); }
 }
@@ -321,26 +332,33 @@ FSurfer* ATowerActor::Strongest(const TArray<FSurfer*>& From) const
 FSurfer* ATowerActor::Locked() const
 {
 	if (LockId == INDEX_NONE) return nullptr;
+	FSurfer* S = Round->Crowd()->Find(LockId);
+	if (!S || Round->Crowd()->Special.Hides(*S)) return nullptr;
 	const FVector2f Me(Stand().X, Stand().Y);
-	for (FSurfer& S : Round->Crowd()->Surfers) if (S.Id == LockId) return !S.bDead && !Round->Crowd()->Special.Hides(S) && FVector2f::Distance(S.Flat(), Me) <= Range() ? &S : nullptr;
-	return nullptr;
+	return FVector2f::Distance(S->Flat(), Me) <= Range() ? S : nullptr;
 }
 
-TArray<FSurfer*> ATowerActor::Line(const FSurfer& To, float Length, float Width) const
+void ATowerActor::Line(const FSurfer& To, float Length, float Width, TArray<FSurfer*>& Out) const
 {
+	Out.Reset();
 	const FVector2f Me(Stand().X, Stand().Y);
 	const FVector2f D = To.Flat() - Me;
-	const float L = FMath::Max((float)D.Size(), 1.f), Far = FMath::Max(L + 300.f, Length);
+	const float RawL = float(D.Size());
+	if (RawL < 1e-4f) return;
+	const float L = FMath::Max(RawL, 1.f), Far = FMath::Max(L + 300.f, Length), HalfW = Width * 0.5f + 60.f;
+	if (RawL >= 1.f)
+	{
+		Round->Crowd()->Along(Me, D / L, Far, HalfW, Out);
+		return;
+	}
 	const FVector2f U = D / L;
-	TArray<FSurfer*> Out;
 	for (FSurfer& S : Round->Crowd()->Surfers)
 	{
-		if (S.bDead) continue;
+		if (S.bDead || S.bUnder) continue;
 		const FVector2f V = S.Flat() - Me;
 		const float A = FVector2f::DotProduct(V, U);
-		if (A > 0.f && A < Far && FMath::Abs(V.X * U.Y - V.Y * U.X) < Width * 0.5f + 60.f) Out.Add(&S);
+		if (A > 0.f && A < Far && FMath::Abs(V.X * U.Y - V.Y * U.X) < HalfW) Out.Add(&S);
 	}
-	return Out;
 }
 
 int32 ATowerActor::BusiestRoad(float Within) const
@@ -377,15 +395,18 @@ void ATowerActor::Think(float Dt)
 	if (Special.Sleeps(*this)) return; // somebody sang to it
 	Cooldown -= Dt * Rate;
 	const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
-	TArray<FSurfer*> InRange = Round->Crowd()->Gather(Me, Range());
-	InRange.RemoveAll([&Special](const FSurfer* S) { return Special.Hides(*S); });
+	Round->Crowd()->Gather(Me, Range(), Targets);
+	int32 Write = 0;
+	for (FSurfer* S : Targets) if (!Special.Hides(*S)) Targets[Write++] = S;
+	Targets.SetNum(Write, EAllowShrinking::No);
 	const float Before = Cooldown;
-	if (!Act) { if (InRange.IsEmpty()) PlugIn(Dt, InRange); else Lump = -1.f; } // the Storm grid only knows the four towers from the start
-	if (Act) Act->Think(Dt, InRange);
-	else if (Info->Name == WaterCannon) ThinkCannon(Dt, InRange);
-	else if (Info->Name == Freezer) ThinkFreezer(Dt, InRange);
-	else if (Info->Name == GiantFan) ThinkFan(Dt, InRange);
-	else ThinkLightning(Dt, InRange);
+	if (!Act) { if (Targets.IsEmpty()) PlugIn(Dt, Targets); else Lump = -1.f; } // the Storm grid only knows the four towers from the start
+	if (Act) Act->Think(Dt, Targets);
+	else if (Info->Name == WaterCannon) ThinkCannon(Dt, Targets);
+	else if (Info->Name == Freezer) ThinkFreezer(Dt, Targets);
+	else if (Info->Name == GiantFan) ThinkFan(Dt, Targets);
+	else ThinkLightning(Dt, Targets);
+	Targets.Reset();
 	if (Cooldown > Before) Lump = -1.f; // that shot is out, and the next one goes in as a new lump
 	Exit = nullptr;
 }
@@ -396,20 +417,22 @@ void ATowerActor::PlugIn(float Dt, TArray<FSurfer*>& InRange)
 	const ATowerActor* There = Round->Tower(FPluggedIn::ExitOf(Index));
 	if (!There || There == this || There->bOut) { Lump = -1.f; return; }
 	const FVector P = There->GetActorLocation();
-	TArray<FSurfer*> Crowded = Round->Crowd()->Gather(FVector2f(P.X, P.Y), Range());
-	Crowded.RemoveAll([this](const FSurfer* S) { return Round->Crowd()->Special.Hides(*S); });
-	if (Crowded.IsEmpty()) { Lump = -1.f; return; }
+	const FSpecialEnemies& Special = Round->Crowd()->Special;
+	Round->Crowd()->Gather(FVector2f(P.X, P.Y), Range(), InRange);
+	int32 Write = 0;
+	for (FSurfer* S : InRange) if (!Special.Hides(*S)) InRange[Write++] = S;
+	InRange.SetNum(Write, EAllowShrinking::No);
+	if (InRange.IsEmpty()) { Lump = -1.f; return; }
 	// It goes in early enough to come out when the tower has reloaded. Beams send a new one every second.
 	if ((Lump < 0.f && Cooldown <= FPluggedIn::Travel * Rate) || Lump > FPluggedIn::Travel + 1.f)
 	{
 		Lump = Lump < 0.f ? 0.f : FPluggedIn::Travel;
 		FPluggedIn::Sent.Add({ Index, There->Index });
 	}
-	if (Lump < 0.f) return;
+	if (Lump < 0.f) { InRange.Reset(); return; }
 	Lump += Dt;
-	if (Lump < FPluggedIn::Travel) return;
+	if (Lump < FPluggedIn::Travel) { InRange.Reset(); return; }
 	Exit = There;
-	InRange = MoveTemp(Crowded);
 }
 
 void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
@@ -440,7 +463,9 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		Round->Fx()->Beam(Muzzle(), End, 55.f + 30.f * Ramp, FLinearColor(1.f, 0.42f, 0.08f), 2.f + Ramp);
 		Round->Fx()->Beam(Muzzle(), End, 26.f + 12.f * Ramp, FLinearColor(1.f, 0.95f, 0.7f), 5.f);
 		if (FMath::FRand() < Dt * 24.f) Round->Fx()->Splash(End, 0.35f, EFxLook::Heat);
-		for (FSurfer* S : Line(*T, Stat("LineLength") * 100.f, Stat("LineWidth") * 100.f)) if (S != T) { S->WetUntil = Now + Wet; C->Hurt(*S, D * 0.5f, Me); }
+		Line(*T, Stat("LineLength") * 100.f, Stat("LineWidth") * 100.f, BeamHits);
+		for (FSurfer* S : BeamHits) if (S != T) { S->WetUntil = Now + Wet; C->Hurt(*S, D * 0.5f, Me); }
+		BeamHits.Reset();
 		T->WetUntil = Now + Wet;
 		C->Hurt(*T, D * Stat("StrongestDamage", 1.f), Me);
 		return;
@@ -479,16 +504,17 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		if (Stat("LineLength") > 0.f)
 		{
 			// The cutting jet is instant and goes through everyone in line.
-			const TArray<FSurfer*> Hit = Line(*T, Stat("LineLength") * 100.f, Stat("LineWidth") * 100.f);
+			Line(*T, Stat("LineLength") * 100.f, Stat("LineWidth") * 100.f, BeamHits);
 			const FVector2f Dir = (T->Flat() - FVector2f(From.X, From.Y)).GetSafeNormal();
 			const FVector End = T->Pos + FVector(Dir.X, Dir.Y, 0) * FMath::Max(Stat("LineLength") * 100.f - FVector::Dist2D(From, T->Pos), 300.f);
 			Round->Jet(From, FVector(End.X, End.Y, C->Ground(FVector2f(End.X, End.Y), T->Pos.Z) + 60.f), Burn > 0.f);
-			for (FSurfer* S : Hit) Strike(*S, S == T, Dir);
+			for (FSurfer* S : BeamHits) Strike(*S, S == T, Dir);
+			BeamHits.Reset();
 			continue;
 		}
 		FFxShot Shot;
 		Shot.From = From; Shot.To = T->Pos; Shot.Flight = Flight; Shot.Arch = 160.f; Shot.Size = 95.f; Shot.Trail = 9;
-		Shot.Follow = [this, Id, Last = T->Pos]() mutable { if (const FSurfer* S = Round->Crowd()->Surfers.FindByPredicate([Id](const FSurfer& X) { return X.Id == Id && !X.bDead; })) Last = S->Pos + FVector(0, 0, 60); return Last; };
+		Shot.Follow = [this, Id, Last = T->Pos]() mutable { if (const FSurfer* S = Round->Crowd()->Find(Id)) Last = S->Pos + FVector(0, 0, 60); return Last; };
 		const float Radius = Stat("SplashRadius", 4.f) * 100.f, WaveLength = Stat("WaveLength");
 		const int32 Road = T->Road;
 		const float Along = T->Along;
@@ -500,7 +526,7 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 			const FVector2f Spot(At.X, At.Y);
 			// Whoever stands where it lands is hit right away, also at the tank, at a tower or in the air. The wave takes the rest.
 			TSet<int32> Hit;
-			const FSurfer* Main = K->Surfers.FindByPredicate([Id](const FSurfer& X) { return X.Id == Id && !X.bDead; });
+			const FSurfer* Main = K->Find(Id);
 			const bool bWave = WaveLength > 0.f && !(Main && K->InAir(*Main));
 			for (FSurfer* S : K->Gather(Spot, Radius)) { Hit.Add(S->Id); Strike(*S, S->Id == Id, FVector2f::ZeroVector); }
 			if (bWave)
@@ -593,7 +619,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	Shot.To = T->Pos; Shot.Look = EFxLook::Snow;
 	Shot.Flight = bGiant ? 0.55f : FMath::Clamp(FVector::Dist(Shot.From, T->Pos) / 5500.f, 0.12f, 0.5f);
 	Shot.Arch = bGiant ? 700.f : 120.f; Shot.Size = bGiant ? 330.f : 70.f; Shot.Trail = bGiant ? 2 : 5;
-	Shot.Follow = [this, Id, Last = T->Pos]() mutable { if (const FSurfer* S = Round->Crowd()->Surfers.FindByPredicate([Id](const FSurfer& X) { return X.Id == Id && !X.bDead; })) Last = S->Pos + FVector(0, 0, 50); return Last; };
+	Shot.Follow = [this, Id, Last = T->Pos]() mutable { if (const FSurfer* S = Round->Crowd()->Find(Id)) Last = S->Pos + FVector(0, 0, 50); return Last; };
 	const float Radius = Stat("SplashRadius", 4.5f) * 100.f, Damage = Stat("Damage"), Slow = Stat("Slow"), SlowFor = Stat("SlowSeconds"), PushBy = Stat("Push"), FreezeFor = Stat("FreezeSeconds");
 	Shot.Land = [=, this](const FVector& At)
 	{
@@ -649,5 +675,5 @@ void ATowerActor::Animate(float Dt, bool bPaused)
 		if (PitchPiece != INDEX_NONE) Pieces[PitchPiece].Part->SetRelativeRotation(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(-(Pitch - Kick * 6.f))));
 		if (HeavePiece != INDEX_NONE) Pieces[HeavePiece].Part->SetRelativeRotation(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(FMath::Lerp(20.f, -28.f, FMath::Clamp(Kick, 0.f, 1.f)))));
 	}
-	if (!bOut) for (FPiece& P : Pieces) if (P.SpinSpeed != 0.f) P.Part->SetRelativeRotation(P.Rest * FQuat(P.SpinAxis, FMath::DegreesToRadians(FMath::Fmod(Clock * P.SpinSpeed, 360.f))));
+	if (!bOut) for (FPiece& P : Pieces) if (P.bSeen && P.SpinSpeed != 0.f) P.Part->SetRelativeRotation(P.Rest * FQuat(P.SpinAxis, FMath::DegreesToRadians(FMath::Fmod(Clock * P.SpinSpeed, 360.f))));
 }

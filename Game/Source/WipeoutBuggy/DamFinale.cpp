@@ -1,5 +1,6 @@
 // The lake that falls, the wave that grows, and the king's last wave. The endings are in FinaleEnd.cpp.
 #include "DamFinale.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Crowd.h"
@@ -84,6 +85,7 @@ void ADamFinale::EndPlay(const EEndPlayReason::Type Reason)
 	Holder.Reset(); Screen.Reset();
 	FloodZ = -1e9;
 	USoundBoard::Hush = 1.f; USoundBoard::bBossEarly = USoundBoard::bOwnEnd = false; USoundBoard::Extra.Reset();
+	bKingShown = false;
 	Super::EndPlay(Reason);
 }
 
@@ -156,13 +158,14 @@ void ADamFinale::NewRound()
 	if (Now != EFinaleAct::None || bLoneCard) Finish(false);
 	SeenCleared = Round->News.WaveCleared; ClearedWave = SeenWave = -1;
 	Clock = Was = -1.f; Ahead = LostFor = DeepFor = 0.f;
-	bKingCame = bOver = false; KingShare = 1.f; FloodT = -1.f; FloodsDone = 0; BossesDone.Reset();
+	bKingCame = bKingShown = bOver = false; KingShare = 1.f; FloodT = -1.f; FloodsDone = 0; BossesDone.Reset();
 	BurstT = WhirlT = -1.f;
 	HushNow = 1.f; USoundBoard::bBossEarly = USoundBoard::bOwnEnd = false;
 }
 
 void ADamFinale::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ADamFinale_Tick);
 	Super::Tick(Dt);
 	if (!FindAll()) return;
 	if (Serial != Round->Serial) NewRound();
@@ -358,7 +361,7 @@ void ADamFinale::LastWave(float Dt)
 	{
 		SeenWave = Round->Wave();
 		Clock = Was = -1.f;
-		bKingCame = false; KingShare = 1.f; FloodT = -1.f; FloodsDone = 0; BossesDone.Reset(); NextCrumble = NextGroan = 0.f;
+		bKingCame = bKingShown = false; KingShare = 1.f; FloodT = -1.f; FloodsDone = 0; BossesDone.Reset(); NextCrumble = NextGroan = 0.f;
 		if (const UProfile* Me = UProfile::Get(this)) { bWonBefore = Me->HasWon("Dam"); BankBefore = Me->Points(); }
 		else { bWonBefore = false; BankBefore = 0; }
 	}
@@ -426,6 +429,7 @@ void ADamFinale::DrawKing(float W)
 		KingAt = FMath::Lerp(Middle, Start, FMath::Clamp(Far / FMath::Max(All, 1.f), 0.f, 1.f));
 		const FVector2f Here(KingAt.X, KingAt.Y);
 		KingAt.Z = Round->Crowd()->Ground(Here, 2500.f);
+		bKingShown = true;
 		if (Far >= All) { const FVector2f F = Road.Forward(0.f); KingYaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X)); }
 		Art.Put("King0", FTransform(FPropArt::Facing(KingYaw), KingAt), "Ride", W);
 		Hum("king_ride_loop", .8f);

@@ -1,14 +1,20 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CrowdLookups.h"
+#include "FreshBosses.h"
 #include "GameData.h"
 #include "GameFramework/Actor.h"
 #include "InstancePool.h"
 #include "NewerEnemies.h"
+#include "PropArt.h"
 #include "RoadMap.h"
 #include "SpecialEnemies.h"
 #include "WalkGrid.h"
 #include "Crowd.generated.h"
+
+/** The bosses of the five new maps are hooked in: docs/new-bosses/game-code.md. */
+#define WB_FRESH_BOSSES 1
 
 /** The lines that call the ten newest enemies are in, so their own files can compile. */
 #define WITH_SPECIAL_ENEMIES 1
@@ -43,9 +49,17 @@ enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, Wip
 	// What Whistler's lifeguards do to a crowd carrier, and The Big Hunk to a boss. Each follows a move of theirs frame by frame, see Pose()
 	Grabbed, Carried, Tossed, Flying, Wrestled,
 	// Lunch Break and Mirage, from art/small-surprises
-	LunchSit, LunchChew, LunchChewFast, LunchGetUp, MirageDive, MirageStuck, MirageOut, Num };
-/** In Show a boss stands still and plays one move for the player. */
-enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash, Show };
+	LunchSit, LunchChew, LunchChewFast, LunchGetUp, MirageDive, MirageStuck, MirageOut,
+	// The big moves of the kite captain, the shark rider and the surfer king
+	Dash, Crash, TakeOff, Dive, Pop, BigWave, Drop, Tantrum, Num };
+/** In Show a boss stands still and plays one move for the player. Smash is everybody's hit at the car, whatever the move looks like. */
+enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash, Show,
+	// The kite captain: to another road, and down to the ground and up again. FBossMoves::IsDown counts on this order.
+	Switch, Fall, Crash, Down, TakeOff,
+	// The shark rider
+	Dive, Under, Pop,
+	// The surfer king
+	BigWave, Drop, Tantrum };
 
 /** Who caused some damage: the car's weapon, or a tower by its index in the round. */
 struct FDamageFrom
@@ -65,9 +79,22 @@ struct FBossState
 	int32 Count = 0;
 	FVector2f Aim = FVector2f::ZeroVector;
 	ESurferClip Shows = ESurferClip::Num;
+
+	// ---- on the way somewhere else: from where, to where, how long, and where that is on which road
+	FVector From = FVector::ZeroVector;
+	FVector2f To = FVector2f::ZeroVector;
+	float Long = 0.f, Along = 0.f;
+	int32 Road = INDEX_NONE, Tower = INDEX_NONE;
+	/** How high it has to fly on the way, from start to end. */
+	TArray<float> Path;
+	/** Something has just brought a flyer down. It gets up again at Until, and until Rest nothing can do that to it again. */
+	bool bFalls = false;
+	double Until = 0, Rest = 0;
 };
 
 struct FSurfer;
+struct FBossStrike;
+struct FBossWave;
 
 /**
  * Something surfers leave the road for: a decoy, a shrine, the music of the ice cream truck. They run there, stand around it, and walk back to their road.
@@ -109,19 +136,23 @@ struct FAttraction
 
 struct FSurfer
 {
+	// These come first and side by side, because everybody who looks for somebody reads them of the whole crowd.
 	int32 Id = 0;
+	bool bDead = false;
+	/** Wears a shirt from Tank Topps and is on your team. He holds it, nobody finds it with Near or Gather, and nobody can hurt it. */
+	bool bOurs = false;
 	const FEnemyInfo* Info = nullptr;
+	FVector Pos = FVector::ZeroVector;
 	int32 Road = 0;
 	float Along = 0.f; // metres
 	float Off = 0.f;   // cm to the side
 	float WantOff = 0.f;
-	FVector Pos = FVector::ZeroVector, Was = FVector::ZeroVector, Vel = FVector::ZeroVector;
+	FVector Was = FVector::ZeroVector, Vel = FVector::ZeroVector;
 	float Yaw = 0.f, WasYaw = 0.f, Tilt = 0.f, Spin = 0.f, SpinSpeed = 0.f;
 	float Health = 1.f, MaxHealth = 1.f, Hits = 1.f;
 
 	ESurferMood Mood = ESurferMood::Walk;
 	float MoodTime = 0.f;
-	bool bDead = false;
 	int32 TankSlot = INDEX_NONE;
 	/** Metres to walk to the tank, whichever way they go. Kept up to date for everybody. */
 	float Left = 0.f;
@@ -150,8 +181,8 @@ struct FSurfer
 	bool bWhole = false;
 	/** Its armor is gone. */
 	bool bWashed = false;
-	/** Wears a shirt from Tank Topps and is on your team. He holds it, nobody finds it with Near or Gather, and nobody can hurt it. */
-	bool bOurs = false;
+	/** A boss under the ground. Nobody sees, finds, hurts or stops it, and only its own move brings it back up. */
+	bool bUnder = false;
 	/** What of his things this one wears, by bit: 1 the shirt, 2 the captain's gear. After the shirt has shrunk it sits on the head until ShrunkUntil. */
 	uint8 Kit = 0;
 	double ShrunkUntil = 0;
@@ -218,7 +249,7 @@ public:
 	void Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 ByTower = INDEX_NONE, bool bForce = false);
 	void Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower = INDEX_NONE, bool bForce = false);
 	/** Whether a normal stop would work on it right now. */
-	bool CanStop(const FSurfer& S) const { return Now >= (S.Info->bBoss ? S.StaggerRest : S.StopRest); }
+	bool CanStop(const FSurfer& S) const { return Now >= (S.Info->bBoss ? FMath::Max(S.StaggerRest, S.StopUntil) : S.StopRest); }
 	void Chill(FSurfer& S, float Share, float Seconds, int32 ByTower = INDEX_NONE);
 	void KnockDown(FSurfer& S, const FVector& Speed);
 	/** Somebody has them: a bubble, a tornado, a dog. The holder sets Pos and Yaw until then. False when they can't be held right now. */
@@ -248,12 +279,14 @@ public:
 	float LeftToTank(const FSurfer& S) const;
 	/** Walks over the open ground instead of along a road. Along doesn't change for these, so never put them somewhere by it. */
 	bool IsOffRoad(const FSurfer& S) const { return OnTheWay(S) == ESurferMood::Roam; }
+	/** Where somebody who walks freely will be after so many centimetres, around houses and cliffs. For whoever aims ahead. */
+	FVector2f Farther(const FSurfer& S, float Far) const;
 	/** On the own feet to the tank, on whichever way, and nothing else in mind. */
 	static bool IsWalking(const FSurfer& S) { return S.Mood == ESurferMood::Walk || S.Mood == ESurferMood::GoHome || S.Mood == ESurferMood::Roam; }
 	/** Lets them go on from wherever they are: over the open ground, or back to the closest bit of their road within so many metres. */
-	void WalkOn(FSurfer& S, float Window = 60.f) { if (!IsOffRoad(S)) S.Along = Nearest(S, Window); SetMood(S, OnTheWay(S)); }
+	void WalkOn(FSurfer& S, float Window = 60.f) { if (!IsOffRoad(S)) { S.Along = Nearest(S, Window); MarkRoadDirty(); } SetMood(S, OnTheWay(S)); }
 	/** Wherever they land now, they have so many metres more to go. For everybody who is thrown or carried to BackFrom(). */
-	void SetBack(FSurfer& S, float Metres) const { S.Tower = INDEX_NONE; if (!IsOffRoad(S)) S.Along = FMath::Max(S.Along - Metres, 0.f); }
+	void SetBack(FSurfer& S, float Metres) const { S.Tower = INDEX_NONE; if (!IsOffRoad(S)) { S.Along = FMath::Max(S.Along - Metres, 0.f); MarkRoadDirty(); } }
 	/** Runs back towards the beach for a while. False if this one can't or won't. */
 	bool TurnBack(FSurfer& S, int32 ByTower = INDEX_NONE);
 	/** Runs the wrong way for a moment. */
@@ -289,11 +322,38 @@ public:
 	void ForgetTower(int32 Index)
 	{
 		const auto Fix = [Index](int32& T) { if (T == Index) T = INDEX_NONE; else if (T > Index) --T; };
-		for (FSurfer& S : Surfers) { Fix(S.Tower); Fix(S.CheckedTower); Fix(S.HeldBy); Fix(S.BurnBy); Fix(S.FrozenBy); Fix(S.DizzyBy); }
+		for (FSurfer& S : Surfers) { Fix(S.Tower); Fix(S.CheckedTower); Fix(S.HeldBy); Fix(S.BurnBy); Fix(S.FrozenBy); Fix(S.DizzyBy); Fix(S.Boss.Tower); }
 		for (FAttraction& A : Attractions) Fix(A.Tower);
+		MarkTowersDirty();
 	}
+	/** Call whenever a tower is built, sold, merged, split, knocked out, repaired, or moves. */
+	void MarkTowersDirty() { bTowersDirty = true; }
+	/** Call whenever a surfer's Road or Along changes outside ACrowd::Advance(). */
+	void MarkRoadDirty() const { bRoadDirty = true; }
+	/** First non-knocked-out tower within 20 m of Road and within 3 m of Along. */
+	int32 TowerBeside(int32 Road, float Along) const;
 	/** Bosses are bigger than the usual bump: this one checks their whole body against the car. */
 	void BossMeetsCar(FSurfer& S);
+
+	// ---- moves for any boss, in BossMoves.cpp. How to use them is in docs/boss-moves.md
+	/** Hits the car, if it is on the ground, and standing towers on a strip in front of this boss. True when the car was hit. */
+	bool StrikeAhead(FSurfer& S, const FBossStrike& Hit);
+	/** A wave rolls off. It moves, hits, sounds and draws itself from here on, also when whoever sent it is gone. */
+	void SendWave(const FBossWave& Wave);
+	/** So many jump off a boss. Seats are in m from the middle of its feet: to the side, forward, up. When there are more people than seats, the rest follows 0.3 s later. */
+	void DropCrew(FSurfer& S, TConstArrayView<FVector> Seats, int32 Many, FName Enemy = "Surfer");
+	/** Glides on along the road while it does something else, at this share of its usual speed. Does nothing off the road and close to the tank. */
+	void Coast(FSurfer& S, float Dt, float Share = 1.f);
+	/** One hit of a boss at a tower. However hard it is, it only takes the share TowerHitMost in rules.csv, if that is there. */
+	void HitTower(int32 Index, float Damage);
+	/** Does this move right now, whatever it was busy with. False when it can't here, for example with no other road to fly to. */
+	bool StartMove(FSurfer& S, EBossAct Move);
+	/** The closest living boss of this kind to a place, or none. */
+	FSurfer* BossNamed(FName Name, const FVector& To);
+	/** What belongs to the moves: waves, the fin, bursting sand, the captain's shadow. Between Begin and End of the props. */
+	void DrawMoves(FPropArt& Art);
+	/** Sound loops of the bosses and how loud they should be right now. */
+	TMap<FName, float> Hums;
 	/** Where a hat sits on this one right now, in the space of its model. The scale is how big the hat has to be. False if it has no place for one. */
 	bool Hat(const FSurfer& S, FTransform& Out) const;
 	/** Whether this one's model knows a move, without anything standing in for it. */
@@ -313,27 +373,101 @@ public:
 
 	template <class F> void Near(const FVector2f& At, float Radius, F&& Do)
 	{
-		const int32 X0 = CellOf(At.X - Radius), X1 = CellOf(At.X + Radius), Y0 = CellOf(At.Y - Radius), Y1 = CellOf(At.Y + Radius);
-		const float R2 = Radius * Radius;
-		if ((int64)(X1 - X0 + 1) * (Y1 - Y0 + 1) > Surfers.Num())
+		if (Radius < 0.f) return;
+		const float R2 = Radius * Radius, R2Pad = (Radius + 1.f) * (Radius + 1.f);
+		const auto Visit = [&](int32 i)
 		{
-			// So wide that asking everyone is quicker than looking into every cell.
-			for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
-				if (!Surfers[i].bDead && !Surfers[i].bOurs && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
-			return;
-		}
-		for (int32 x = X0; x <= X1; ++x) for (int32 y = Y0; y <= Y1; ++y)
-			if (const TArray<int32>* Cell = Cells.Find(FIntPoint(x, y)))
-				for (const int32 i : *Cell)
-					if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+			if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+		};
+		const auto Search = [&](const auto& Buckets)
+		{
+			const int32 X0 = Buckets.Of(At.X - Radius), X1 = Buckets.Of(At.X + Radius), Y0 = Buckets.Of(At.Y - Radius), Y1 = Buckets.Of(At.Y + Radius);
+			if ((int64)(X1 - X0 + 1) * (Y1 - Y0 + 1) > Surfers.Num()) return false;
+			for (int32 x = X0; x <= X1; ++x)
+			{
+				const float DX = FMath::Max(x * Buckets.Step - At.X, FMath::Max(At.X - (x + 1) * Buckets.Step, 0.f));
+				const float Rem = R2Pad - DX * DX;
+				if (Rem < 0.f) continue;
+				for (int32 y = Y0; y <= Y1; ++y)
+				{
+					const float DY = FMath::Max(y * Buckets.Step - At.Y, FMath::Max(At.Y - (y + 1) * Buckets.Step, 0.f));
+					if (DY * DY <= Rem) Buckets.In(x, y, Visit);
+				}
+			}
+			return true;
+		};
+		if (Radius <= 900.f ? Search(Cells) : Search(WideCells)) return;
+		// So wide (or so few alive) that asking everyone is quicker than looking into every cell.
+		for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
+			if (!Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+	}
+	/** Same as Near(), but stops as soon as Match(S) returns true. */
+	template <class F> bool AnyNear(const FVector2f& At, float Radius, F&& Match) const
+	{
+		if (Radius < 0.f) return false;
+		const float R2 = Radius * Radius, R2Pad = (Radius + 1.f) * (Radius + 1.f);
+		const auto Test = [&](int32 i)
+		{
+			return Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2 && Match(Surfers[i]);
+		};
+		const auto Search = [&](const auto& Buckets, bool& bFound)
+		{
+			const int32 X0 = Buckets.Of(At.X - Radius), X1 = Buckets.Of(At.X + Radius), Y0 = Buckets.Of(At.Y - Radius), Y1 = Buckets.Of(At.Y + Radius);
+			if ((int64)(X1 - X0 + 1) * (Y1 - Y0 + 1) > Surfers.Num()) return false;
+			for (int32 x = X0; x <= X1; ++x)
+			{
+				const float DX = FMath::Max(x * Buckets.Step - At.X, FMath::Max(At.X - (x + 1) * Buckets.Step, 0.f));
+				const float Rem = R2Pad - DX * DX;
+				if (Rem < 0.f) continue;
+				for (int32 y = Y0; y <= Y1; ++y)
+				{
+					const float DY = FMath::Max(y * Buckets.Step - At.Y, FMath::Max(At.Y - (y + 1) * Buckets.Step, 0.f));
+					if (DY * DY <= Rem && Buckets.InUntil(x, y, Test)) { bFound = true; return true; }
+				}
+			}
+			bFound = false;
+			return true;
+		};
+		bool bFound = false;
+		if (Radius <= 900.f ? Search(Cells, bFound) : Search(WideCells, bFound)) return bFound;
+		for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
+			if (!Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2 && Match(Surfers[i])) return true;
+		return false;
 	}
 	/** Same, but gathered first, for actions that move or beat surfers while looping. */
 	TArray<FSurfer*> Gather(const FVector2f& At, float Radius);
+	/** Same, reusing the caller's list to avoid a heap allocation every step. */
+	void Gather(const FVector2f& At, float Radius, TArray<FSurfer*>& Out);
+	/** Surfers inside a beam from From along unit Dir of Length and HalfWidth, walking only the 3 m cells the beam touches. */
+	void Along(const FVector2f& From, const FVector2f& Dir, float Length, float HalfWidth, TArray<FSurfer*>& Out);
+	/** Alive, above-ground surfers on Road with Along in [MinAlong, MaxAlong], via lazy 10 m road buckets. */
+	template <class F> void OnRoad(int32 Road, float MinAlong, float MaxAlong, F&& Do)
+	{
+		if (MinAlong > MaxAlong) return;
+		if (bRoadDirty) RebuildRoadSurfers();
+		RoadSurfers.In(Road, MinAlong, MaxAlong, [&](int32 i)
+		{
+			if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bUnder && Surfers[i].Road == Road && Surfers[i].Along >= MinAlong && Surfers[i].Along <= MaxAlong) Do(Surfers[i]);
+		});
+	}
+	/** O(1) lookup by Id. Skips dead surfers unless bIncludeDead is true. */
+	FSurfer* Find(int32 Id, bool bIncludeDead = false)
+	{
+		if (Id <= 0) return nullptr;
+		const int32* At = IdIndex.Find(Id);
+		if (!At || !Surfers.IsValidIndex(*At) || Surfers[*At].Id != Id) return nullptr;
+		FSurfer& S = Surfers[*At];
+		return bIncludeDead || !S.bDead ? &S : nullptr;
+	}
+	const FSurfer* Find(int32 Id, bool bIncludeDead = false) const { return const_cast<ACrowd*>(this)->Find(Id, bIncludeDead); }
 
 	/** The rubber surfer, the leader, the chain and the tough ones. */
 	FNewerEnemies Newer;
 	/** The ten with a job of their own, from the beachcomber to the tire roller. */
 	FSpecialEnemies Special;
+	/** The bosses of the five new maps. */
+	FFreshBosses Fresh;
+	friend class FFreshBosses;
 	TArray<FSurfer> Surfers;
 	/** From the F1 menu. */
 	/** Whoever roams freely goes around towers and what they stand on. Off: straight through, as before. */
@@ -342,6 +476,8 @@ public:
 	inline static float FreeShare = 0.f, Around = 180.f, Detour = 1.7f, Weave = 30.f;
 	inline static int32 GroupSize = 8;
 	inline static bool bCalmStart = true;
+	/** Soft round ground shadow under each boss. Leaves the 700 small surfers alone so virtual shadow maps stay cheap. */
+	inline static bool bBossShadows = true;
 	/** Scales how close big ones have to come to a tower before they turn on it. */
 	inline static float AggroScale = 1.f;
 	FWalkGrid Grid;
@@ -365,12 +501,15 @@ public:
 	inline static float CrusherHits = 0.5f;
 	/** What moving and drawing everyone cost in the last frame, for the speed test. */
 	double MoveMs = 0, DrawMs = 0;
-	int32 Alive() const { return AliveCount + Births.Num(); }
+	int32 Alive() const { return AliveCount + Births.Num() + Fresh.Pending(); }
+	/** Later groups wait on the ship while this many are alive. From the F1 menu, and 0 there means the number in rules.csv. */
+	static int32 MostAtOnce();
+	inline static int32 MostHere = 0;
 	double Clock() const { return Now; }
 	float Ground(const FVector2f& At, float FromZ);
 
 private:
-	static int32 CellOf(float V) { return FMath::FloorToInt(V / 300.f); }
+	static int32 CellOf(float V) { return FCrowdCells<300>::Of(V); }
 	void FillCells();
 	void Move(FSurfer& S, float Dt);
 	// ---- away from the roads, in CrowdWalk.cpp
@@ -386,6 +525,8 @@ private:
 	/** The same way, but around towers and what they stand on. */
 	FVector2f AroundTowers(const FSurfer& S, const FVector2f& Way) const;
 	int32 TowerNear(const FSurfer& S) const;
+	void RebuildTowers() const;
+	void RebuildRoadSurfers() const;
 	/** Back to whatever they were doing before something got in the way. */
 	ESurferMood OnTheWay(const FSurfer& S) const { return S.bFree && S.Along >= S.LeaveAt ? ESurferMood::Roam : ESurferMood::GoHome; }
 	void MoveFlying(FSurfer& S, float Dt);
@@ -416,6 +557,29 @@ private:
 	/** The end of a move, whether it ran through or was cut short. Either way the next one has to be waited for. */
 	void EndAct(FSurfer& S);
 	float BossTakes(FSurfer& S, float Damage, const FDamageFrom& From);
+	// ---- in BossMoves.cpp
+	/** Where the car is, seen from this boss, in cm. */
+	struct FCarSeen { FVector2f To = FVector2f(1e6f, 0.f); float Far = 1e6f; bool bDown = false; };
+	FCarSeen SeeCar(const FSurfer& S) const;
+	void TurnBoss(FSurfer& S, const FVector2f& To, float DegreesPerSecond, float Dt);
+	float SlowedBy(const FSurfer& S) const { return Now < S.SlowUntil ? 1.f - S.Slow : 1.f; }
+	/** The hit at the car, the same for everybody who has one: when it is time for it, and one step of it. */
+	bool WantsSmash(const FSurfer& S, const FCarSeen& Car) const;
+	void MoveSmash(FSurfer& S, float Dt, float Was, const FCarSeen& Car);
+	bool MoveCaptain(FSurfer& S, float Dt, float Was, const FCarSeen& Car);
+	bool MoveShark(FSurfer& S, float Dt, float Was, const FCarSeen& Car);
+	bool MoveKing(FSurfer& S, float Dt, float Was, const FCarSeen& Car);
+	/** Lets a flyer drop. True once it is on the ground. */
+	bool Sink(FSurfer& S, float Dt);
+	bool FindRoad(FSurfer& S, bool bAnyRoad);
+	bool FindWayUp(FSurfer& S);
+	void MoveWaves(float Dt);
+	void Hum(FName Loop, const FVector& At, float Volume);
+	TArray<TSharedPtr<FBossWave>> Waves;
+	/** Doors, dives and other wide things need this much ground on both sides of the road, in cm. Bridges have less. */
+	static constexpr float LaneRoom = 400.f;
+	struct FMovePieces { FPropMemo Fin, Sand, Wake, Shadow; };
+	TMap<int32, FMovePieces> Pieces;
 	float ClipSeconds(const FSurfer& S, ESurferClip Clip) const;
 
 	struct FClip { float Start = 0, Count = 1, Fps = 24; bool bLoop = true, bReal = false; };
@@ -446,6 +610,7 @@ private:
 		float Lasts = 1.15f;  // seconds before the foam takes it
 		float Stride = 0.f;   // m/s at which its feet or wheels keep hold of the ground, if that isn't its usual speed
 		float Breaks = 0.f;   // seconds into a boss's end when he changes to his last damage step
+		float Stand = 0.f;    // cm it stops farther away from a tower, for a long reach
 	};
 	TArray<FKind> Kinds;
 	int32 KindOf(FName Enemy) const;
@@ -460,8 +625,17 @@ private:
 
 	ARoundGame* Round = nullptr;
 	const FRoadMap* Map = nullptr;
-	TMap<FIntPoint, TArray<int32>> Cells;
-	TMap<FIntPoint, float> Heights;
+	FCrowdCells<300> Cells;
+	FCrowdCells<1200> WideCells;
+	mutable FRoadBuckets RoadSurfers;
+	mutable bool bRoadDirty = true;
+	TMap<int32, int32> IdIndex;
+	mutable TArray<FTowerSnap> TowerSnaps;
+	mutable FCrowdCells<2400, 128> TowerCells;
+	mutable TArray<TArray<TArray<FRoadTower>>> RoadTowers;
+	mutable int32 BuiltForTowers = -1;
+	mutable bool bTowersDirty = true;
+	FGroundHeights Heights;
 	TSet<int32> TakenSlots;
 	double Now = 0;
 	int32 NextId = 1, AliveCount = 0, Swinging = 0;

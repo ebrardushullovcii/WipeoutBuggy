@@ -233,7 +233,7 @@ private:
 		const float Reach = Far(TEXT("PourMetres"));
 		const FSurfer* Boss = nullptr;
 		for (const FSurfer& S : Crowd().Surfers)
-			if (!S.bDead && S.Info->bBoss && S.Boss.Act != EBossAct::Arrive && FVector::Dist2D(S.Pos, CarAt()) <= Reach && FMath::Abs(S.Pos.Z - CarAt().Z) < 900.)
+			if (!S.bDead && !S.bUnder && S.Info->bBoss && S.Boss.Act != EBossAct::Arrive && FVector::Dist2D(S.Pos, CarAt()) <= Reach && FMath::Abs(S.Pos.Z - CarAt().Z) < 900.)
 				if (!Boss || S.MaxHealth > Boss->MaxHealth) Boss = &S;
 		if (!Boss) return;
 		Pour = FPour();

@@ -1,0 +1,166 @@
+diff --git a/Game/Source/WipeoutBuggy/BuggyPawn.cpp b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
+index aed808b1..3b04b389 100644
+--- a/Game/Source/WipeoutBuggy/BuggyPawn.cpp
++++ b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
+@@ -982,7 +982,9 @@ void ABuggyPawn::MakeNoise(float Dt)
+ 	const FBuggyInput& In = bAutoDrive ? AutoInput : Wanted;
+ 	const float Speed = State.Velocity.Size() * 0.01f;
+ 	// Three fake gears, so the note climbs and drops as you speed up.
+-	const float Gear = FMath::Fmod(FMath::Min(Speed, T.TopSpeed * 0.999f) / T.TopSpeed * 3.f, 1.f);
++	// Electricity, pedals and a very polite automatic have no gears you could hear.
++	const float Gears = FCarVoice::Gears(Shape->Name), Fast = FMath::Min(Speed, T.TopSpeed * 0.999f) / T.TopSpeed;
++	const float Gear = Gears < 1.f ? Fast : FMath::Fmod(Fast * Gears, 1.f);
+ 	const bool bAir = State.GroundedWheels == 0;
+ 	const float Revs = bAir ? 0.55f + 0.45f * FMath::Abs(In.Throttle) : 0.18f + 0.5f * Gear + 0.32f * Speed / T.TopSpeed;
+ 	Sound->Rpm = FMath::FInterpTo(Sound->Rpm.load(), FMath::Clamp(Revs, 0.f, 1.35f), Dt, 7.f);
+diff --git a/Game/Source/WipeoutBuggy/CarVoice.cpp b/Game/Source/WipeoutBuggy/CarVoice.cpp
+index 0d0555d1..ce51f0d4 100644
+--- a/Game/Source/WipeoutBuggy/CarVoice.cpp
++++ b/Game/Source/WipeoutBuggy/CarVoice.cpp
+@@ -33,6 +33,24 @@ namespace
+ 	}
+ }
+ 
++float& FCarVoice::Gears(FName Car)
++{
++	static TMap<FName, float> All;
++	static float Usual = 3.f;
++	if (All.IsEmpty())
++	{
++		All.Add(NAME_None, Usual);
++		if (FString Text; FFileHelper::LoadFileToString(Text, *(Folder() / TEXT("engines.csv"))))
++		{
++			const FCsvParser Csv(MoveTemp(Text));
++			const FCsvParser::FRows& Rows = Csv.GetRows();
++			for (int32 r = 1; r < Rows.Num(); ++r) if (Rows[r].Num() > 14) All.Add(FName(Rows[r][0]), FCString::Atof(Rows[r][14]));
++		}
++	}
++	float* Has = All.Find(Car);
++	return Has ? *Has : Usual;
++}
++
+ TSharedPtr<const FCarVoice, ESPMode::ThreadSafe> FCarVoice::Of(FName Car)
+ {
+ 	static TMap<FName, TSharedPtr<const FCarVoice, ESPMode::ThreadSafe>> Known;
+diff --git a/Game/Source/WipeoutBuggy/CarVoice.h b/Game/Source/WipeoutBuggy/CarVoice.h
+index 947d5d22..d9f7a85c 100644
+--- a/Game/Source/WipeoutBuggy/CarVoice.h
++++ b/Game/Source/WipeoutBuggy/CarVoice.h
+@@ -2,6 +2,9 @@
+ 
+ #include "CoreMinimal.h"
+ 
++/** Tells the F1 pages of the newest cars that a car can say how many gears it has. */
++#define WB_CAR_GEARS 1
++
+ /** One sound file, as plain samples. */
+ struct FSoundClip
+ {
+@@ -27,4 +30,6 @@ struct FCarVoice
+ 	float Fires(float Rpm) const { return FiresBase + FiresPerRpm * Rpm; }
+ 	/** By the car's name in data/cars.csv. Null when it has no recordings, like the buggy, whose engine EngineSound.cpp makes itself. */
+ 	static TSharedPtr<const FCarVoice, ESPMode::ThreadSafe> Of(FName Car);
++	/** How many gears you hear, from the last column of engines.csv. 0 is none: the engine just follows the speed. The F1 menu changes it. Only for the game's own thread. */
++	static float& Gears(FName Car);
+ };
+diff --git a/Game/Source/WipeoutBuggy/MenuPrep.cpp b/Game/Source/WipeoutBuggy/MenuPrep.cpp
+index ed7132be..1b163df1 100644
+--- a/Game/Source/WipeoutBuggy/MenuPrep.cpp
++++ b/Game/Source/WipeoutBuggy/MenuPrep.cpp
+@@ -51,7 +51,12 @@ namespace
+ 	const FCarView Views[] = {
+ 		{ "Buggy", TEXT("buggy-side"), nullptr, { { 640, 600 }, { 1396, 590 }, { 612, 742 }, { 1395, 790 } }, { { 546, 300 }, { 1408, 300 }, { 532, 700 }, { 1432, 700 } } },
+ 		{ "Motorcycle", TEXT("side-motorcycle"), TEXT("photo-motorcycle"), { { 520, 345 }, { 1175, 595 }, { 745, 527 }, { 1395, 790 } }, { { 486, 300 }, { 1390, 300 }, { 560, 700 }, { 1432, 700 } } },
+-		{ "MonsterTruck", TEXT("side-monster-truck"), TEXT("photo-monster-truck"), { { 560, 392 }, { 1290, 240 }, { 640, 570 }, { 1378, 753 } }, { { 510, 300 }, { 1390, 300 }, { 520, 700 }, { 1432, 700 } } } };
++		{ "MonsterTruck", TEXT("side-monster-truck"), TEXT("photo-monster-truck"), { { 560, 392 }, { 1290, 240 }, { 640, 570 }, { 1378, 753 } }, { { 510, 300 }, { 1390, 300 }, { 520, 700 }, { 1432, 700 } } },
++		{ "Lawnmower", TEXT("side-lawnmower"), TEXT("photo-lawnmower"), { { 732, 372 }, { 1344, 569 }, { 720, 732 }, { 1392, 800 } }, { { 520, 300 }, { 1390, 300 }, { 540, 700 }, { 1432, 700 } } },
++		{ "BumperCar", TEXT("side-bumper-car"), TEXT("photo-bumper-car"), { { 576, 732 }, { 1200, 672 }, { 684, 919 }, { 1212, 919 } }, { { 500, 300 }, { 1390, 300 }, { 510, 700 }, { 1410, 740 } } },
++		{ "SwanBoat", TEXT("side-swan-boat"), TEXT("photo-swan-boat"), { { 580, 560 }, { 981, 628 }, { 395, 872 }, { 1165, 905 } }, { { 500, 300 }, { 1380, 300 }, { 490, 700 }, { 1420, 700 } } },
++		{ "Dragster", TEXT("side-dragster"), TEXT("photo-dragster"), { { 804, 456 }, { 890, 570 }, { 561, 825 }, { 1500, 885 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
++		{ "StretchLimo", TEXT("side-stretch-limo"), TEXT("photo-stretch-limo"), { { 705, 636 }, { 1410, 705 }, { 570, 840 }, { 1386, 830 } }, { { 520, 300 }, { 1400, 300 }, { 500, 700 }, { 1432, 700 } } } };
+ 	const FCarView& ViewOf(FName Car) { for (const FCarView& V : Views) if (V.Name == Car) return V; return Views[0]; }
+ 
+ 	struct FTowerFace { FName Name; const TCHAR* Title; const TCHAR* Picture; const TCHAR* Role; };
+@@ -408,7 +413,7 @@ void SMenuScreens::Ride(FPainter& P)
+ 		if (i == 0) P.Image(K.Icon, C + FVector2f(6, 10), { 104, 89 }); else P.Image(K.Icon, C + FVector2f(11, 8), { 94, 94 }, bUse || bSale ? FLinearColor::White : Shadow);
+ 		if (bSale) { const FString Cost = Number(UProfile::PriceOf(K.Name)); const float CW = Measure(Cost, Font(EFont::Black, 22)).X + 44; P.Outlined(C + FVector2f(58 - CW * .5f, 84), { CW, 32 }, Me().Points() >= UProfile::PriceOf(K.Name) ? Mustard : Hex(0x46586A), 10, 3, Ink); Bolt(P, C + FVector2f(58 - CW * .5f + 8, 88), 24); P.Text(Cost, C + FVector2f(58 - CW * .5f + 35, 85), EFont::Black, 22, Me().Points() >= UProfile::PriceOf(K.Name) ? Ink : Cream); }
+ 		else if (!bUse) Lock(P, C + FVector2f(100, 94), 42);
+-		Add(Id, C, Size, [this, i, bUse, bMine, bSale] { if (bSale) { BuyCar(i); return; } if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Car = Cars[i].Name; Sound(TEXT("pick_car"), 5, i % 5 + 1); }, true);
++		Add(Id, C, Size, [this, i, bUse, bMine, bSale] { if (bSale) { BuyCar(i); return; } if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Car = Cars[i].Name; Sound(TEXT("pick_car"), 10, i % 10 + 1); }, true);
+ 	}
+ 	Button(P, "Go", EPlate::Mustard, { B.X, H - 126 }, { 674, 96 }, TEXT("Next"), 42, [this] { Next(); }, &KeyNext);
+ 
+@@ -522,7 +527,7 @@ void SMenuScreens::BuyCar(int32 Which)
+ 		if (!Me().BuyCar(Cars[Which].Name)) { Shake("Info"); return; }
+ 		Pick.Car = Cars[Which].Name; ShownCar = Which; bCarInfo = true;
+ 		Me().Choose(Pick);
+-		Sound(TEXT("unlock_new")); Sound(TEXT("pick_car"), 5, Which % 5 + 1);
++		Sound(TEXT("unlock_new")); Sound(TEXT("pick_car"), 10, Which % 10 + 1);
+ 		for (const float X : { .25f, .5f, .75f }) Confetti({ W * X, H * .35f }, 40);
+ 	};
+ 	Ask(MoveTemp(Q));
+diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+index 0ade93dc..d13ae994 100644
+--- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
++++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+@@ -110,14 +110,14 @@ namespace
+ 			{ "HarpoonFire", { { TEXT("harpoon_fire") } } }, { "HarpoonBite", { { TEXT("harpoon_bite") } } }, { "HarpoonHome", { { TEXT("harpoon_home") } } }, { "OctopusSwat", { { TEXT("octopus_swat") } } }, { "OctopusBored", { { TEXT("octopus_bored") } } },
+ 			{ "ChainBoom", { { TEXT("duck_boom") } } }, { "Squash", { { TEXT("ball_bounce") } } }, { "TrickNo", { { TEXT("ui_denied"), .8f } } },
+ 			{ "WheelieUp", { { TEXT("wheelie_up") } } }, { "WheelieDown", { { TEXT("wheelie_down") } } }, { "WheelieFalls", { { TEXT("wheelie_falls") } } }, { "HammerSpins", { { TEXT("hammer_spins") } } }, { "HammerThrow", { { TEXT("hammer_throw") } } },
+-			// The five newest cars. No sounds of their own yet, so these are borrowed.
+-			{ "MowerCut", { { TEXT("carwash_wash"), 1.f, 1.4f, 0.f, .7f } } }, { "MowerSuck", { { TEXT("whirlpool_gulp"), 1.f, 1.5f, 0.f, .5f } } }, { "MowerShoot", { { TEXT("ramp_shoot"), 1.f, 1.2f, 0.f, .7f } } }, { "MowerBowl", { { TEXT("surfer_bonk"), 1.f, .9f, 0.f, .8f } } },
+-			{ "MowerBreak", { { TEXT("kite_crash"), 1.f, .8f, 0.f, .4f } } }, { "MowerScrape", { { TEXT("carwash_scrubbed"), 1.f, 1.3f, 0.f, .7f } } }, { "MowerCompost", { { TEXT("tower_repair_done"), 1.f, 1.2f, 0.f, .6f } } }, { "MowerBurp", { { TEXT("whirlpool_burp"), 1.f, 1.3f, 0.f, .8f } } },
+-			{ "BumperBoing", { { TEXT("ball_bounce"), 1.f, .85f, 0.f, .8f } } }, { "BumperBell", { { TEXT("max_points"), 1.f, 1.f, 0.f, .9f } } }, { "BumperDing", { { TEXT("pinball_bumper"), 1.f, 1.f, 0.f, .8f } } }, { "BumperEnds", { { TEXT("pinball_bonk"), 1.f, .7f, 0.f, .6f } } },
++			// The five newest cars. Whatever nothing else in the game sounds like has its own sound, the rest is borrowed.
++			{ "MowerCut", { { TEXT("mower_blades") } } }, { "MowerSuck", { { TEXT("whirlpool_gulp"), 1.f, 1.5f, 0.f, .5f } } }, { "MowerShoot", { { TEXT("ramp_shoot"), 1.f, 1.2f, 0.f, .7f } } }, { "MowerBowl", { { TEXT("surfer_bonk"), 1.f, .9f, 0.f, .8f } } },
++			{ "MowerBreak", { { TEXT("kite_crash"), 1.f, .8f, 0.f, .4f } } }, { "MowerScrape", { { TEXT("carwash_scrubbed"), 1.f, 1.3f, 0.f, .7f } } }, { "MowerCompost", { { TEXT("tower_repair_done"), 1.f, 1.2f, 0.f, .6f } } }, { "MowerBurp", { { TEXT("mower_burp") } } },
++			{ "BumperBoing", { { TEXT("bumper_boing") } } }, { "BumperBell", { { TEXT("bumper_bell") } } }, { "BumperDing", { { TEXT("pinball_bumper"), 1.f, 1.f, 0.f, .8f } } }, { "BumperEnds", { { TEXT("pinball_bonk"), 1.f, .7f, 0.f, .6f } } },
+ 			{ "CastleUp", { { TEXT("bubble_blow"), 1.f, .7f, 0.f, .7f } } }, { "CastleBoing", { { TEXT("pinball_bounce"), 1.f, .8f, 0.f, .6f } } },
+-			{ "SwanTakeoff", { { TEXT("goose_honk"), 1.f, .7f, 0.f, 1.f } } }, { "SwanFlap", { { TEXT("fan_gust"), 1.f, 1.6f, 0.f, .4f } } }, { "SwanLands", { { TEXT("surfer_slide"), 1.f, .8f, 0.f, .9f }, { TEXT("goose_honk"), 1.f, .6f, .3f, .5f } } },
+-			{ "ParasolOpens", { { TEXT("boomerang_throw"), 1.f, .7f, 0.f, .8f } } }, { "ParasolBlast", { { TEXT("ramp_fire_land") } } },
+-			{ "CarpetOut", { { TEXT("max_on_air"), 1.f, 1.f, 0.f, .6f }, { TEXT("surfer_voice_cheer"), 1.f, 1.f, 0.f, .5f } } }, { "CarpetRolls", { { TEXT("surfer_slide"), 1.f, .6f, 0.f, .8f } } }, { "CarpetGrabs", { { TEXT("small_slap"), 1.f, .8f, 0.f, .4f } } }, { "CarpetDumps", { { TEXT("strike_pin"), 1.f, .8f, 0.f, .8f } } },
++			{ "SwanTakeoff", { { TEXT("swan_honk") } } }, { "SwanFlap", { { TEXT("swan_flap") } } }, { "SwanLands", { { TEXT("surfer_slide"), 1.f, .8f, 0.f, .9f }, { TEXT("swan_honk"), 1.f, .9f, .3f, .4f } } },
++			{ "ParasolOpens", { { TEXT("dragster_parasol") } } }, { "ParasolBlast", { { TEXT("ramp_fire_land") } } },
++			{ "CarpetOut", { { TEXT("limo_carpet_out") } } }, { "CarpetRolls", { { TEXT("limo_carpet_rolls") } } }, { "CarpetGrabs", { { TEXT("small_slap"), 1.f, .8f, 0.f, .4f } } }, { "CarpetDumps", { { TEXT("strike_pin"), 1.f, .8f, 0.f, .8f } } },
+ 			{ "LimoSweep", { { TEXT("strike_pin"), 1.f, 1.f, 0.f, .6f } } }, { "VipRope", { { TEXT("loot_choose"), 1.f, 1.3f, 0.f, .4f } } },
+ 			{ "ScoopFalls", { { TEXT("scoop_falls") } } }, { "ScoopLands", { { TEXT("scoop_lands") } } }, { "ScoopShrinks", { { TEXT("scoop_shrinks") } } }, { "ScoopBursts", { { TEXT("scoop_bursts") } } },
+ 			// ---- loot
+diff --git a/Game/Tools/build_round.py b/Game/Tools/build_round.py
+index b013f906..0b2137ae 100644
+--- a/Game/Tools/build_round.py
++++ b/Game/Tools/build_round.py
+@@ -320,7 +320,7 @@ def make_screens():
+         if who == 'nana-nitro': continue
+         shutil.copy(f, os.path.join(CACHE, 'photos', f'photo-{who}.png')); texture(os.path.join(CACHE, 'photos', f'photo-{who}.png'), dest, 'photo'); n += 1
+     # The other cars, from the side for the garage and in full for the driver page.
+-    for car in ('motorcycle', 'monster-truck', 'tow-truck', 'ice-cream-truck'):
++    for car in ('motorcycle', 'monster-truck', 'tow-truck', 'ice-cream-truck', 'lawnmower', 'bumper-car', 'swan-boat', 'dragster', 'stretch-limo'):
+         for shot, name in (('side', 'side-'), ('hero', 'photo-')):
+             f = f'{ART}/{car}/renders/{shot}.png'
+             if not os.path.exists(f): continue
+diff --git a/Game/Tools/count_models.py b/Game/Tools/count_models.py
+index 34956c68..a0bca652 100644
+--- a/Game/Tools/count_models.py
++++ b/Game/Tools/count_models.py
+@@ -275,7 +275,7 @@ def count_ui_screens(art_dir):
+     for p in sorted(glob.glob(os.path.join(art_dir, 'drivers', '*', 'renders', 'hero.png'))):
+         if 'nana-nitro' not in p:
+             photos.append(p)
+-    for car in ('motorcycle', 'monster-truck', 'tow-truck', 'ice-cream-truck'):
++    for car in ('motorcycle', 'monster-truck', 'tow-truck', 'ice-cream-truck', 'lawnmower', 'bumper-car', 'swan-boat', 'dragster', 'stretch-limo'):
+         for shot in ('side', 'hero'):
+             p = os.path.join(art_dir, car, 'renders', shot + '.png')
+             if os.path.exists(p):
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 35d2a1b4..9ab65cec 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -165,7 +165,7 @@ Blue lines differ from the default.
+ | Trick | Any car's trick on any car, how long and how hard, how much rest in between |
+ | More tricks | The wheelie, the hammer throw and the dropped scoop: do one right now, skip to its next part, how high, how wild, how many surfers and how far they fly |
+ | Items | Grandpa and the goat: hits for their line at the end of the round, how far you can throw them, how big the ring is, how hard they hit and how far people fly, when he shouts, how long the goat stays. How many you get, how soon the next one is ready, how the ring finds crowds and moves, slow motion while aiming, RB for drifting again. The springboard and how deep it bends, the rope of floats or drawn lines, the column of light, and every movement of the models in front of the car |
+-| Lawnmower, Bumper car, Swan boat, Dragster, Stretch limo | One page for each of the five newest cars: drive it now, its trick on any car, a crowd ahead, every number of its trick, tower bonus and favorite ground, and each moving part held where you want to look at it. The swan has a face to choose and can ride its lily pad. The dragster has an umbrella that the wind turns inside out, and an engine with a mouth and a hat. Until a model is imported, plain shapes stand in for the car. How it drives is on the page Driving while you sit in it |
++| Lawnmower, Bumper car, Swan boat, Dragster, Stretch limo | One page for each of the five newest cars: drive it now, its trick on any car, a crowd ahead, every number of its trick, tower bonus and favorite ground, and each moving part held where you want to look at it. The swan has a face to choose and can ride its lily pad. The dragster has an umbrella that the wind turns inside out, and an engine with a mouth and a hat. Three of each car's own sounds play at a press: landing, boost and letting go of the gas, and you choose how many gears you hear. Until a model is imported, plain shapes stand in for the car. How it drives is on the page Driving while you sit in it |
+ | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
+ | Surfing | Whether cars surf on water, never, only when the lake floods back or everywhere, from which speed on, and the boards under the wheels |
+ | Moving water | Let the storm tide or Redwater's flood come and go, any height by hand, how high and how fast it comes, from which depth on surfers swim, whether ships and buckets float, a hole in the water. Only once it is [hooked in](moving-water.md) |

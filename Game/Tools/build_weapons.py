@@ -1,9 +1,9 @@
 """The art for the car's weapons and loot, baked by bake_props.py and bake_reactions.py. Part of build_content.py, run by build_round.py with its helpers."""
 
 
-def prop_materials(bones, name='M_Prop'):
+def prop_materials(bones, name='M_Prop', near=(170, 230)):
     """Three looks for everything the weapons throw: solid, see-through and flowing water. All bend with the bones in one shared picture.
-    Every picture of movements needs looks of its own, so the items bring another name. Four numbers per piece: the frame, the frame before, how solid it is, and how much it flashes."""
+    Every picture of movements needs looks of its own, so the items bring another name. Near: from how far in front of the camera they start to show, and over how many cm. Four numbers per piece: the frame, the frame before, how solid it is, and how much it flashes."""
     white, out = EAL.load_asset('/Engine/EngineResources/WhiteSquareTexture'), {}
     for kind in ('M_Prop', 'M_PropGlass', 'M_PropWater'):
         m = fresh(kind.replace('M_Prop', name), MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
@@ -35,7 +35,7 @@ def prop_materials(bones, name='M_Prop'):
             g.out(g.mul(g.mul(g.lerp(g.num(1), (base, 'A'), g.scalar('AlphaPainted', 0)), g.scalar('Alpha', .3)), fade), 'OPACITY')
         else:
             m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-            g.out(near_fade(g, 170, 230, fade), 'OPACITY_MASK', 'Result')
+            g.out(near_fade(g, *near, fade), 'OPACITY_MASK', 'Result')
         MEL.recompile_material(m); out[kind] = m
     return out
 
@@ -99,15 +99,8 @@ def make_weapons():
     if os.path.exists(charms): shutil.copy(charms, os.path.join(DATA, 'aerial_places.json'))
     big = os.path.join(CACHE, 'weapons', 'chest-big.png'); shutil.copy(os.path.join(ART, 'screens', 'img', 'props', 'chest.png'), big); texture(big, '/Game/Art/Screens', 'ui')
     shutil.copy(os.path.join(src, 'props.json'), DATA)
-    # Two lists of places on the car. Only the newer one says which parts of the older one are in the way, and the game asks both ways round.
-    places, last = (json.load(open(os.path.join(ART, d, 'places.json'), encoding='utf8')) for d in ('more-weapons', 'last-weapons'))
-    places['parts'].update(last['parts'])
-    for part, p in places['parts'].items():
-        for i, place in enumerate(p['places'], 1):
-            for other in place['blocked_by']:
-                name, k = other.rsplit(' ', 1); back = places['parts'].get(name, {}).get('places', [])[int(k) - 1:int(k)]
-                for b in back:
-                    if f'{part} {i}' not in b['blocked_by']: b['blocked_by'].append(f'{part} {i}')
+    # Two lists of places on the car, and the weapons that came later, see extra_places.py.
+    places = extra_places.buggy(ART)
     json.dump(places, open(os.path.join(DATA, 'weapon_places.json'), 'w', encoding='utf8'), separators=(',', ':'))
     say('weapons', len(files), 'pieces,', new, 'new,', len(mats), 'materials')
 

@@ -66,6 +66,61 @@
    "scale": 1,
    "bars": "Springboard_Bars",
    "bars_scale_x": 1.14
+  },
+  "lawnmower": {
+   "at": [
+    -1.1,
+    1.3,
+    0.55
+   ],
+   "turn_z": 0,
+   "scale": 0.62,
+   "bars": "Springboard_Bars",
+   "bars_scale_x": 1.05
+  },
+  "bumper-car": {
+   "at": [
+    -1.02,
+    1.25,
+    0.56
+   ],
+   "turn_z": 0,
+   "scale": 0.62,
+   "bars": "Springboard_Bars",
+   "bars_scale_x": 0.76
+  },
+  "swan-boat": {
+   "at": [
+    -1.42,
+    1.65,
+    0.65
+   ],
+   "turn_z": 0,
+   "scale": 0.62,
+   "bars": "Springboard_Bars",
+   "bars_scale_x": 1.16
+  },
+  "dragster": {
+   "at": [
+    -1.25,
+    2.75,
+    0.7
+   ],
+   "turn_z": 0,
+   "scale": 0.62,
+   "bars": "Springboard_Bars",
+   "bars_scale_x": 1.0
+  },
+  "stretch-limo": {
+   "at": [
+    -1.5,
+    2.5,
+    0.5
+   ],
+   "turn_z": 0,
+   "scale": 1,
+   "bars": "Springboard_Bars",
+   "bars_scale_x": 0.55
   }
  }
 }

@@ -46,7 +46,8 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "hud", TEXT("HUD size"), TEXT("Signs and gauges while driving. The game keeps them from touching each other."), 80, 120, 5, 100, TEXT("%") },
 			{ "danger", TEXT("Danger color"), TEXT("For crowds on the map and the screen edge. Pick what you see best on green."), 0, 2, 1, 0, TEXT(""), { { 0, TEXT("Red") }, { 1, TEXT("Pink") }, { 2, TEXT("White") } } },
 			{ "speed", TEXT("Game speed"), TEXT("Slows everything down in tower defense. You still earn all your points."), 70, 100, 10, 100, TEXT(""), { { 70, TEXT("70%") }, { 80, TEXT("80%") }, { 90, TEXT("90%") }, { 100, TEXT("100%") } } },
-			{ "count", TEXT("Countdown after a pause"), TEXT("A short 3, 2, 1 before the surfers move again."), 0, 1, 1, 1, TEXT(""), OnOff } } },
+			{ "count", TEXT("Countdown after a pause"), TEXT("A short 3, 2, 1 before the surfers move again."), 0, 1, 1, 1, TEXT(""), OnOff },
+			{ "nonstop", TEXT("Next wave"), TEXT("By itself: a few seconds after most of the last one is beaten. Or it waits until you send it."), 0, 1, 1, 1, TEXT(""), { { 0, TEXT("When I say so") }, { 1, TEXT("By itself") } } } } },
 		{ TEXT("Driving"), {
 			{ "dead", TEXT("Stick dead zone"), TEXT("If the car steers by itself, turn this up until the dot stays inside the red circle."), 0, 40, 2, 16, TEXT("%") },
 			{ "vib", TEXT("Vibration"), TEXT("How hard the gamepad shakes."), 0, 100, 10, 70, TEXT("%") },
@@ -207,6 +208,7 @@ void FGameSettings::Apply(UWorld* World)
 	Live.Danger = Num("danger") == 1 ? Hex(0xFF4FA8) : Num("danger") == 2 ? FLinearColor::White : Sign::Red;
 	Live.Speed = Num("speed") / 100.f;
 	Live.bCountdown = Num("count") != 0;
+	Live.bNonstop = Num("nonstop") != 0;
 	Live.Dead = Num("dead") / 100.f;
 	Live.Vibration = Num("vib") / 100.f;
 	Live.bBoostToggle = Num("boost") != 0;

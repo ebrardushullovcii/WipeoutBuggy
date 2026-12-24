@@ -58,6 +58,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 {
 	++State.Steps;
 	SpinTime = FMath::Max(SpinTime - Dt, 0.f);
+	State.bSpinning = SpinTime > 0.f;
 	const FBuggyInput In = SpinTime > 0.f ? FBuggyInput() : Given;
 	const FQuat Rot = Body.R();
 	const FVector Pos = Body.X();
@@ -172,6 +173,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		State.Ground = (EBuggyGround)Best;
 		State.GroundPace = Mix.TopSpeed;
 		State.GroundNormal = Normal;
+		Mix.Grip *= Boss.Grip; Mix.TopSpeed *= Boss.Pace; Mix.Accel *= Boss.Pace;
 	}
 	else State.Ground = EBuggyGround::Air;
 
@@ -186,6 +188,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		}
 		SpeedScale = 1.f;
 	}
+	if (!Boss.Push.IsZero()) Body.AddForce(Boss.Push * Mass);
 	const float FlatSpeed = Vel | Fwd;
 	State.ForwardSpeed = FlatSpeed;
 

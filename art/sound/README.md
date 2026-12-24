@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-921 effects in 3102 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+985 effects in 3310 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -132,19 +132,33 @@ These numbers are proposals, tested in the demo mix but not in the game.
 
 ## Engines
 
-The buggy's engine is made by the game's code. The other five cars use loops, on the same values: `Rpm` (0.18 standing, 1.0 flat out), `Load` and `Boost`. `engines.csv` has all the numbers, `mix()` in `source/demo_cars.py` is this recipe as working code.
+The buggy's engine is made by the game's code. All other cars use loops, on the same values: `Rpm` (0.18 standing, 1.0 flat out), `Load` and `Boost`. `engines.csv` has all the numbers, `mix()` in `source/demo_cars.py` is this recipe as working code.
 
 1. **Speed.** All three loops of a car always run at the same number of explosions per second: `FiresBase + FiresPerRpm × Rpm`. So the pitch of each loop is that number divided by the same formula with its own Rpm (`IdleRpm`, `DriveRpm`, `FullRpm`).
 2. **Volume.** `_drive_loop` takes over from `_idle_loop` between `DriveFrom` and `DriveTo`, `_full_loop` from there between `FullFrom` and `FullTo`. Use the square root of the share, so it stays equally loud.
 3. **Gas.** Without gas multiply the volume by `VolumeNoGas` and put a low-pass at `LowPassNoGas` Hz. With full gas 1.0 and `LowPassGas`.
 4. **Boost.** `_boost_start` once, and `_boost_loop` on top of the engine while it lasts. The pitch of the boost loop stays 1.0.
-5. **From the game's code** keep wind, tires, splash and the trick chime. Switch off the engine tone, boost and thump for these cars.
+5. **Gears.** `Gears` in the table says how many you hear. With 0 the car has none: `Rpm` just follows the speed, `0.18 + 0.82 × speed / top speed`. That's for the bumper car's electric motor, the swan's pedals and the limousine's very polite automatic.
+6. **Letting go of the gas** plays one `_pop` or `_lid`, if the car has any.
+7. **From the game's code** keep wind, tires, splash and the trick chime. Switch off the engine tone, boost and thump for these cars.
 
 The loops are as loud as the buggy after its 8 dB, so play them at volume 1.0.
 
 **The jingle** of the ice cream truck always plays. It is as long as the battle music and shares its beat and notes, so start it together with the music and leave it running. It is quiet on purpose and changes every 6 s.
 
 **The shopping cart** has no engine worth the name. Its three loops are the rattling basket and the one wheel that always squeaks, on the same rules.
+
+**The five newest cars** follow their jokes:
+
+| Car | Engine | When you let go of the gas |
+|---|---|---|
+| Lawnmower | One small, rattling cylinder on a tin roof, with the knives humming under it. Standing still, the gnome bobs on his spring | It coughs |
+| Bumper car | A humming transformer and a singing electric motor, with crackles from the pole | The pole loses the current: bzzt |
+| Swan boat | No engine: squeaking pedals, a ticking chain and the water she carries around. Standing still she only rocks | A short, annoyed honk |
+| Dragster | Eight open pipes that don't agree with each other. Shakes even standing still | Fire bangs out of the pipes |
+| Stretch limo | Twelve cylinders behind velvet, almost silent. Behind the closed window there's a party | The glasses on the bar slide and clink |
+
+Their tricks bring nine sounds of their own: `mower_blades`, `mower_burp`, `bumper_bell`, `bumper_boing`, `swan_honk`, `swan_flap`, `dragster_parasol`, `limo_carpet_out` and `limo_carpet_rolls`. Everything else in these tricks uses sounds that already exist. `SoundBoard.cpp` has the list.
 
 ## The finds and King Kelvin
 
@@ -438,6 +452,75 @@ The speeds and distances are proposals.
 | `shopping_cart_land` **!** | The shopping cart lands: everything in it jumps. | 5 | no | 0.7 s | -19.5 | 1 | 150 ms | ±6% | Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing |
 | `shopping_cart_squeak` | The wheel that always squeaks, in a tight bend. | 6 | no | 0.3 s | -26 | 1 | 250 ms | ±6% | While turning right, because it pulls to the left |
 
+### Car: lawnmower
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `lawnmower_idle_loop` **!** | The lawnmower stands and waits. | 1 | yes | 4.0 s | -30 | 1 | - | - | How to mix the three: see Engines |
+| `lawnmower_drive_loop` **!** | The lawnmower drives. | 1 | yes | 4.0 s | -26.5 | 1 | - | - | How to mix the three: see Engines |
+| `lawnmower_full_loop` **!** | The lawnmower goes flat out. | 1 | yes | 4.0 s | -24.5 | 1 | - | - | How to mix the three: see Engines |
+| `lawnmower_boost_start` **!** | Boost: somebody pulls the cord, twice, and all three knives wake up. | 3 | no | 1.0 s | -20.5 | 1 | 200 ms | ±4% |  |
+| `lawnmower_boost_loop` **!** | Boost: the knives turn into a leaf blower. | 1 | yes | 3.0 s | -24 | 1 | - | - | On top of the engine while boosting. In 0.06 s, out 0.3 s |
+| `lawnmower_land` **!** | The mower lands: a tin roof, three knives and a gnome on a spring. | 5 | no | 0.6 s | -20 | 1 | 130 ms | ±6% | Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing |
+| `lawnmower_pop` | The engine coughs, and thinks about giving up. | 6 | no | 0.4 s | -26.5 | 1 | 200 ms | ±8% | Whenever you let go of the gas |
+| `mower_blades` **!** | Fresh cut: the mower goes down on its knees and the knives speed up. | 2 | no | 1.6 s | -20 | 1 | 500 ms | ±3% | The moment the trick starts |
+| `mower_burp` **!** | The grass bag has eaten too many surfers. | 3 | no | 0.8 s | -20 | 1 | 400 ms | ±5% | When the bag is full and empties itself |
+
+### Car: bumper car
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `bumper_car_idle_loop` **!** | The bumper car stands and waits. | 1 | yes | 4.0 s | -32 | 1 | - | - | How to mix the three: see Engines |
+| `bumper_car_drive_loop` **!** | The bumper car drives. | 1 | yes | 4.0 s | -27.5 | 1 | - | - | How to mix the three: see Engines |
+| `bumper_car_full_loop` **!** | The bumper car goes flat out. | 1 | yes | 4.0 s | -25.5 | 1 | - | - | How to mix the three: see Engines |
+| `bumper_car_boost_start` **!** | Boost: too much electricity. | 3 | no | 0.8 s | -20.5 | 1 | 200 ms | ±4% |  |
+| `bumper_car_boost_loop` **!** | Boost: a blue arc stands on the pole. | 1 | yes | 3.0 s | -24.5 | 1 | - | - | On top of the hum while boosting. In 0.04 s, out 0.2 s |
+| `bumper_car_land` **!** | The bumper car lands on its ring and hops once more. | 5 | no | 0.7 s | -20 | 1 | 130 ms | ±6% | Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing |
+| `bumper_car_pop` | The pole loses the current for a moment: bzzt. | 6 | no | 0.2 s | -28 | 1 | 160 ms | ±8% | Whenever you let go of the gas |
+| `bumper_boing` **!** | The rubber ring hits something and both fly apart: BOING. | 5 | no | 0.5 s | -19.5 | 2 | 90 ms | ±6% | Every bump, with or without the trick |
+| `bumper_bell` **!** | Ding ding: the fairground bell starts the trick. | 2 | no | 0.9 s | -19 | 1 | 400 ms | ±2% | The moment the trick starts. One stroke of it, higher each time, would do for every bump |
+
+### Car: swan boat
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `swan_boat_idle_loop` **!** | The swan stands and waits. | 1 | yes | 4.0 s | -34 | 1 | - | - | How to mix the three: see Engines |
+| `swan_boat_drive_loop` **!** | The swan drives. | 1 | yes | 4.0 s | -28 | 1 | - | - | How to mix the three: see Engines |
+| `swan_boat_full_loop` **!** | The swan goes flat out. | 1 | yes | 4.0 s | -26 | 1 | - | - | How to mix the three: see Engines |
+| `swan_boat_boost_start` **!** | Boost: she honks, stands up in the water and pedals for her life. | 3 | no | 0.9 s | -20 | 1 | 200 ms | ±4% |  |
+| `swan_boat_boost_loop` **!** | Boost: both wings beat the water, and nobody knew she could do that. | 1 | yes | 3.0 s | -24.5 | 1 | - | - | On top of the pedals while boosting. In 0.08 s, out 0.3 s |
+| `swan_boat_land` **!** | The swan lands like a bathtub: thud, splash, and an insulted squeak. | 5 | no | 0.8 s | -19.5 | 1 | 150 ms | ±5% | Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing |
+| `swan_boat_pop` | She says what she thinks of slowing down. Short. | 6 | no | 0.3 s | -27 | 1 | 350 ms | ±7% | Whenever you let go of the gas |
+| `swan_honk` **!** | Ugly takeoff: one honk, much too deep for her neck. | 3 | no | 1.2 s | -18 | 1 | 500 ms | ±3% | At takeoff. Once more, softer, when she is down again |
+| `swan_flap` | One beat of two very large wings. | 5 | no | 0.3 s | -25 | 2 | 90 ms | ±7% | With every beat of the wings in the trick |
+
+### Car: dragster
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `dragster_idle_loop` **!** | The dragster stands and waits. | 1 | yes | 4.0 s | -26.5 | 1 | - | - | How to mix the three: see Engines |
+| `dragster_drive_loop` **!** | The dragster drives. | 1 | yes | 4.0 s | -24 | 1 | - | - | How to mix the three: see Engines |
+| `dragster_full_loop` **!** | The dragster goes flat out. | 1 | yes | 4.0 s | -22.5 | 1 | - | - | How to mix the three: see Engines |
+| `dragster_boost_start` **!** | Boost: eight pipes, eight flames, and the front wheels leave the ground. | 3 | no | 1.0 s | -18.5 | 1 | 200 ms | ±4% |  |
+| `dragster_boost_loop` **!** | Boost: nitro. The blower screams and the pipes crackle. | 1 | yes | 3.0 s | -22.5 | 1 | - | - | On top of the engine while boosting. In 0.05 s, out 0.3 s |
+| `dragster_land` **!** | The dragster lands: two fat tires, then two bicycle wheels. | 5 | no | 0.9 s | -19 | 1 | 150 ms | ±5% | Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing |
+| `dragster_pop` | Fire shoots out of the pipes: BANG, bababang. | 6 | no | 0.7 s | -23 | 2 | 150 ms | ±8% | Whenever you let go of the gas |
+| `dragster_parasol` **!** | Parasol brake: the beach umbrella pops open behind the car, and the tires complain. | 2 | no | 1.0 s | -18.5 | 1 | 500 ms | ±3% | The moment the trick starts |
+
+### Car: stretch limo
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `stretch_limo_idle_loop` **!** | The limousine stands and waits. | 1 | yes | 4.0 s | -33.5 | 1 | - | - | How to mix the three: see Engines |
+| `stretch_limo_drive_loop` **!** | The limousine drives. | 1 | yes | 4.0 s | -30 | 1 | - | - | How to mix the three: see Engines |
+| `stretch_limo_full_loop` **!** | The limousine goes flat out. | 1 | yes | 4.0 s | -28.5 | 1 | - | - | How to mix the three: see Engines |
+| `stretch_limo_boost_start` **!** | Boost: somebody in the back opens the champagne. | 3 | no | 0.8 s | -21 | 1 | 200 ms | ±4% |  |
+| `stretch_limo_boost_loop` **!** | Boost: the bottle is used as a rocket. Very discreetly. | 1 | yes | 3.0 s | -26 | 1 | - | - | On top of the engine while boosting. In 0.1 s, out 0.4 s |
+| `stretch_limo_land` **!** | The limousine lands on cushions. The glasses and the hot tub don't. | 5 | no | 0.7 s | -21 | 1 | 150 ms | ±5% | Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing |
+| `stretch_limo_pop` | Everything on the bar slides forward: clink. | 6 | no | 0.4 s | -29 | 1 | 250 ms | ±6% | Whenever you let go of the gas |
+| `limo_carpet_out` **!** | Red carpet: it rolls out, the photographers wake up, and somebody important waves. | 2 | no | 1.7 s | -18.5 | 1 | 800 ms | ±2% | The moment the trick starts |
+| `limo_carpet_rolls` **!** | The carpet rolls itself up, with everybody still on it. | 2 | no | 1.4 s | -20 | 1 | 500 ms | ±3% | When the end of the carpet starts to move |
+
 ### Weapons
 
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
@@ -512,6 +595,12 @@ The speeds and distances are proposals.
 | `ghost_boo` | Ghost cars: 'boo!' And everybody around jumps. | 7 | no | 0.4 s | -27.5 | 2 | 200 ms | ±7% | On frame 6 of Ghost_Boo, or at Boo_Pop |
 | `baby_fire` | Roof tower: the pacifier pops out, somebody gets it, and the baby giggles. | 8 | no | 0.9 s | -27 | 2 | 250 ms | ±7% | On frame 1 of Baby_Fire, the shot is on frame 6. The hit uses the big tower's own sound at half volume and pitch 1.4 |
 | `baby_babble` | Roof tower: the baby talks to the surfers. About every 8 s. | 6 | no | 0.5 s | -29 | 1 | 5000 ms | ±7% |  |
+| `popcorn_fire` | Popcorn cannon: the cob spits a handful of kernels. | 9 | no | 0.2 s | -31 | 2 | 90 ms | ±7% | Once per shot, however many kernels fly. Every 0.4 to 0.55 s for the whole round, so it stays soft |
+| `popcorn_pop` | Popcorn cannon: a kernel pops open on a surfer. | 12 | no | 0.1 s | -32 | 5 | 28 ms | ±9% | On frame 1 of Pop_Burst. Eight kernels a shot make a crackle, never a machine gun |
+| `squirt_loop` | Squirt gun: the stream while it's on, and a goldfish who has opinions. | 1 | yes | 4.0 s | -33 | 1 | - | - | One loop however many jets there are. Fade in 0.08 s, out 0.15 s. It's on for most of the round, so it hides under everything |
+| `squirt_refill` | Squirt gun: the bowl fills up again, glug by glug. | 4 | no | 0.9 s | -31 | 1 | 1500 ms | ±5% | Every few seconds. The fish is relieved |
+| `flop_throw` | Flip-flop launcher: the centipede kicks one off. | 9 | no | 0.2 s | -31 | 3 | 80 ms | ±8% | When it leaves the foot, frame 5 of Pede_Throw |
+| `flop_slap` | Flip-flop launcher: slap. And the next one. And the next one. | 10 | no | 0.2 s | -29.5 | 4 | 35 ms | ±5% | The game raises the pitch with every surfer it jumps to |
 
 ### Mini evolutions
 
@@ -620,6 +709,13 @@ The speeds and distances are proposals.
 | `synchro_loop` **!** | Synchronised Sharks: music for a water ballet. They have been taking classes. | 1 | yes | 6.0 s | -25 | 1 | - | - | In 3D on the pool while they circle. 6 s, four bars of the battle music |
 | `synchro_leap` **!** | Synchronised Sharks: a whistle, a leap, one SNAP, and six splashes at once. A flower! | 4 | no | 1.9 s | -19.5 | 1 | 800 ms | ±3% | On frame 1 of Synchro_Leap, the jaws snap on frame 16, they're back in the water on frame 27 |
 | `synchro_close` | Synchronised Sharks: somebody pulls the plug. The show is over. | 3 | no | 0.9 s | -27 | 1 | 800 ms | ±5% | On frame 1 of Pool_Close |
+| `movie_tub_fall` | Movie Night: a tub of popcorn as big as a van is on its way down. | 2 | no | 0.8 s | -28 | 1 | 1500 ms | ±4% | When the tub appears in the sky |
+| `movie_tub_land` | Movie Night: the tub lands. The film can start. | 3 | no | 0.7 s | -23.5 | 1 | 1500 ms | ±4% | On frame 1 of Tub_Land |
+| `movie_tub_burst` **!** | Movie Night: the end. The whole tub pops at once. | 3 | no | 1.1 s | -21.5 | 1 | 1200 ms | ±4% | On the moment the popcorn leaves, a third into Tub_Burst |
+| `drill_bell` | Fire Drill: the fish chief rings the bell. Everybody out of the way, please. | 3 | no | 0.5 s | -27 | 1 | 1500 ms | ±3% | Together with drill_whip |
+| `drill_whip` **!** | Fire Drill: the hose swings once around the car. | 3 | no | 1.4 s | -23.5 | 1 | 1500 ms | ±4% | 1.1 s for one turn, with the jet |
+| `mates_whoosh` | Sole Mates: two flip-flops as big as surfboards open up. | 3 | no | 0.6 s | -27.5 | 1 | 1000 ms | ±4% | On frame 1 of Mates_Clap, the clap comes 0.54 s later |
+| `mates_clap` **!** | Sole Mates: they meet. There was somebody in between. | 4 | no | 0.5 s | -22 | 1 | 800 ms | ±4% | On frame 14 of Mates_Clap |
 
 ### Car effects
 
@@ -731,6 +827,13 @@ The speeds and distances are proposals.
 | `ole_throw` **!** | Fire tornado: she spins your car round and throws it across the map. OLE! | 2 | no | 2.4 s | -15 | 1 | 1000 ms | ±2% | When she catches your car. She lets go at 0.72 s |
 | `ole_lands` **!** | Fire tornado: your car lands in the middle of the crowd. Thank you, thank you. | 2 | no | 1.9 s | -15 | 1 | 1000 ms | ±3% | On the landing, instead of the car's own landing sound |
 | `jackpot` **!** | Pinball: JACKPOT! The reels go wild, every bell rings, and a chest pops out in front of you. | 1 | no | 4.2 s | -14 | 1 | - | - | At 2,500 hits. The chest pops out at 2.4 s, that's chest_appear and included here. Turn the music down by 6 dB for 3 s |
+| `drive_film_start` **!** | Drive-in: a cinema screen gets up behind the crowd. Three proud notes, and everybody sits down. | 2 | no | 1.3 s | -24 | 1 | 3000 ms | ±5% | When the screen appears, on frame 1 of Screen_Up. It has to be heard from 40 m away |
+| `drive_film_loop` | Drive-in: the projector ticks, and the film has music. | 1 | yes | 4.0 s | -33 | 1 | - | - | As long as the film runs, at the screen. Fade in 0.1 s, out 0.1 s |
+| `drive_the_end` **!** | Drive-in: THE END. All the popcorn of a cinema at once, and everybody is thrown out. | 3 | no | 1.1 s | -21.5 | 1 | 1500 ms | ±5% | On frame 1 of Screen_Down |
+| `brigade_loop` | Fire brigade: a stream of water and a stream of fire that can't stand each other. | 1 | yes | 4.0 s | -32 | 1 | - | - | One loop for all jets. Fade in 0.08 s, out 0.15 s. It's on for most of the round, so it stays quiet |
+| `brigade_steam` | Fire brigade: fire meets water. Pshhh. | 6 | no | 0.7 s | -30 | 2 | 250 ms | ±6% | On frame 1 of Steam_Puff, about twice a second |
+| `brigade_bucket` | Fire brigade: a full bucket takes off, a bit too proud. | 4 | no | 0.8 s | -27.5 | 2 | 400 ms | ±5% | When the bucket appears |
+| `brigade_fill` **!** | Fire brigade: a bucket goes into the tank. Glug, and a little ding. | 4 | no | 0.7 s | -26 | 2 | 400 ms | ±5% | When the bucket arrives |
 
 ### Loot
 
@@ -1458,7 +1561,7 @@ The speeds and distances are proposals.
 |---|---|---:|---|---:|---:|---:|---:|---:|---|
 | `title_logo` **!** | The logo drops in on its ropes and lands with a splash. | 1 | no | 2.6 s | -15.5 | 1 | - | - | When the animation starts, it lands after 0.48 s. Then title_honk 1 after 1.3 s. Start music_title with the splash or 2 s later |
 | `title_honk` | The car honks on the title screen. | 3, by word | no | 0.6 s | -18 | 1 | 150 ms | - | 1 HONK!, 2 QUACK!, 3 HONK HONK! |
-| `pick_car` | Each car says hello when you pick it. | 5, by car | no | 1.3 s | -19 | 1 | 150 ms | - | 1 buggy, 2 motorcycle, 3 monster truck, 4 tow truck, 5 ice cream truck. A new one cuts the last one |
+| `pick_car` | Each car says hello when you pick it. | 10, by car | no | 1.3 s | -19 | 1 | 150 ms | - | 1 buggy, 2 motorcycle, 3 monster truck, 4 tow truck, 5 ice cream truck, 6 lawnmower, 7 bumper car, 8 swan boat, 9 dragster, 10 stretch limo. A new one cuts the last one |
 | `pick_driver` | Each driver has a little entrance. | 10, by driver | no | 1.1 s | -19.5 | 1 | 150 ms | - | 1 Nana Nitro, 2 Captain Crumbs, 3 Big Tuna, 4 DJ Coconut, 5 Pinchy, 6 Professor Puddle, 7 Tina Torque, 8 Lucky Lou, 9 Sir Floats, 10 Kevin. A new one cuts the last one |
 | `pick_difficulty` | Easy, medium or hard. | 3, by difficulty | no | 1.3 s | -19.5 | 1 | 100 ms | - | 1 easy, 2 medium, 3 hard |
 | `garage_buy` | You pay garage points and a part gets better. | 4, by part | no | 1.6 s | -18.5 | 1 | 150 ms | - | 1 engine, 2 suspension, 3 tires, 4 armor. The bar fills after 0.45 s |
@@ -1553,7 +1656,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py`, `careffects.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py`, `careffects.py`, `newcars.py`, `steady.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `dam.py`, `second.py`, `ride.py`, `music_table.py` | All music and its facts |

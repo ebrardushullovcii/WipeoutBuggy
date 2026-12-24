@@ -22,13 +22,15 @@ What's decided about the game, and what's still open. Read this before you chang
    | Cars | 5 | 10 |
    | Towers | 10, with Max Volume | More. No number from the owner, agents aim for 15 |
    | Drivers | 10 | 10 |
-   | Bosses | 5 | 10. New, because of the many maps |
+   | Bosses | 5 | 10. New, because of the many maps. [Which five](new-bosses.md) is the agents' suggestion |
 
 3. **Only after that, more maps:** 7 to 10 in total, about 8, with a race between each of them, so 6 to 9 races. Until then the next five are only designed.
 
 **New: balancing has started** (23 December, evening). So far the game felt a bit too easy, and in the first waves you could just run everyone over. Two teams work out numbers independently of each other: strength, waves, XP and prices. The owner gets one proposal made from the best of both. The driving stays as it is.
 
-**New: the whale drop is far too strong.** It's insanely big and beats everything in one hit, so its size and damage come down.
+**New: the whale drop is far too strong.** It's insanely big and beats everything in one hit, so its size and damage come down. She should jump from one whirlpool to the other, hit where she lands and be gone at once, and never get in the way of the car. That's built and waits for a try in the game. Her numbers are agents' choices, all in [weapon-strength.md](weapon-strength.md).
+
+**New: less clutter around the car.** While driving, weapons like the ducks were too much to look at. They should be much smaller, and circle higher above the car instead of standing on the ground. Big shows belong to very late in a round. That's built and waits for a try in the game. The numbers are agents' choices, all in [calm-view.md](calm-view.md).
 
 **Mini evolutions** can go in as soon as agents like them. The owner gives feedback once they're in the game. The same goes for small upgrades: build them, don't wait.
 
@@ -37,7 +39,9 @@ What's decided about the game, and what's still open. Read this before you chang
 - **New: the name stays Wipeout Buggy.** This is settled, so don't bring it up again.
 - Surfers attack a giant water tank. You drive a car with weapons and build towers. Silly wipeouts, no blood.
 - PC first and solo first. Phones and co-op are maybes for later.
-- About 15 waves and 20 minutes per map, on easy, medium or hard. You start each wave yourself.
+- About 15 waves and 20 minutes per map, on easy, medium or hard.
+- **New: waves come by themselves,** one after the other. You don't decide when, because this should be more active than a normal tower defense. Starting each wave yourself stays as a setting. How it works: [nonstop-waves.md](nonstop-waves.md).
+- **New: once in a while, something lies on the map that collects all the XP,** at a random place and not too often.
 - You lose when the tank or your car is destroyed. The only exception is the lifeguard tower's rescue, see [towers](#towers-and-items--23-december-2026).
 - **New: you can lose, and that's fine.** Preparing well is part of the skill.
 - The car matters, but playing mostly with the car, mostly with towers or with both should all work.
@@ -59,7 +63,8 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ### Car weapons · 23 December 2026
 
-- 27 weapons and 15 effects. You carry 6 of each. They fire by themselves and only come from loot, where you pick 1 of 3.
+- 27 weapons and 15 effects, and three steady ones on the way, see the next line. You carry 6 of each. They fire by themselves and only come from loot, where you pick 1 of 3.
+- **New: three consistent weapons that shoot the closest target** (23 December, 21:19). One with bullets that spread over an area, one that goes through, and one that bounces from target to target. Which ones exactly was left to us, see [below](#decided-by-agents-not-confirmed-by-the-owner).
 - **New: every weapon gets a mini evolution.** It happens at the last level, and only with the right effect, the same one the weapon needs for merging. It adds something new to see and a new ability, not just more of the same.
 - **New: the mini evolutions are a go, as crazy as these two:** the beach ball becomes a giant sticky ball that rolls up surfers and then bursts, and the disco ball makes surfers follow the car in a conga line, so you can lead them past your towers. All 27 get made in that style. The owner hasn't seen the other 25 one by one and can still veto any of them. The full list is coming as `docs/weapon-evolutions.md`.
 - **New: merging two weapons is something crazy.** It's a huge jump, clearly above a mini evolution, and it changes the whole round, because it takes a lot to get there. It has special effects of its own. Every weapon keeps a way to merge.
@@ -153,7 +158,7 @@ What's decided about the game, and what's still open. Read this before you chang
 **Choices agents made themselves.** They're in the plan or the data, but the owner didn't pick them. They're fine to build on and easy to change.
 
 - **Damage:** the car should do about half of it late in a round. Towers earn XP for damage, not for last hits.
-- **All 14 weapon merges stay.** The owner has heard this suggestion and hasn't objected. Dropping one would mean finding its weapons a new partner, because every weapon keeps a way to merge.
+- **All 14 weapon merges stay,** the ones from before the steady weapons. The owner has heard this suggestion and hasn't objected. Dropping one would mean finding its weapons a new partner, because every weapon keeps a way to merge.
 - **Kicker:** flips make her shoot faster from the start, not only after her second upgrade.
 - **Turned-around surfers** run back about 80 m, twice at most. Bosses never turn around.
 - **The lifeguard tower's rescue** comes with the last upgrade of his Rescue path and works once every four waves. The number is today's and can be tuned.
@@ -168,6 +173,8 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Stars and prices:** how many stars each tower needs, and cars for 2,000 to 5,000 garage points.
 - **Losing:** after a lost race you just try again. A lost map still gives some garage points.
 - **Bosses:** which one comes on which map.
+- **The bosses' moves** (23 December 2026): the captain flies to one of the two closest roads at 12 m/s, a fall always takes the same 7 s and can't happen again for 8 s, the shark only dives where the ground is wide enough, the king sends no wave once he's at the tank, and all their numbers. They're in [boss-moves.md](boss-moves.md) and can be tried in F1. Nobody has played with them yet.
+- **Bosses:** which one comes on which map, and the five new ones that make it ten: Lord Thermidor (ship), Big Brenda (corn field), Excess Baggage (airport), Cuckoo Klaus (ski valley) and Planet Gouda (moon). Each is the last boss of its map, and each of the five old ones comes back once, halfway, in new clothes. Their names, looks, moves and every number are in [new-bosses.md](new-bosses.md). Nobody has played with them yet.
 - **The ten new enemies** that make it 20: which ones, their numbers, their waves and the order to build them, all in [new-enemies.md](new-enemies.md). Nobody has played with them yet.
 - **Five new towers** that make it 15: Auntie Ouch (traps that wait), Sublet (walks to the enemies), Tank Topps (makes surfers fight for you), Norbert (sends them the long way) and Clamantha (saves your XP). Which five, their numbers, looks, upgrades and merges are in [new-towers.md](new-towers.md). Nobody has played with them yet. With 15 towers not every team of four can merge any more, so eight more merged towers are suggested there.
 - **The five new effects** that make it 20: which ones, their numbers, and a second effect that opens nine of the merges, all in [more-effects.md](more-effects.md). Nobody has played with them yet.
@@ -176,7 +183,11 @@ What's decided about the game, and what's still open. Read this before you chang
 - **What opens when:** a plan for the first 10 hours and a ranked list of ideas, such as new cars that arrive half upgraded and weapons that come in three groups, are only suggestions so far, in [progression.md](progression.md).
 - **Animals on the maps:** only a few at a time, always near the car. They startle and get away but never get hurt, slow anybody down or give XP. All in [animals.md](animals.md).
 - **The dam's finale:** every number and second of it, five garage points for each ring and passenger, that the rounds with fewer waves drain the lake at the same share of the round, that cars surf from 9 m/s on, and that the ending always wins on the king's last hit. All of it is in [finale-code.md](finale-code.md) and can be tried in F1.
+- **Nonstop waves:** 20 seconds before the first wave, 6 between two, that the next one comes when a tenth is left and never while a boss is alive, and what happened to everything that used to need the break. All of it is in [nonstop-waves.md](nonstop-waves.md) and can be changed in F1.
+- **Dustin, the vacuum cleaner that brings in all the XP:** who he is, that he comes from wave 3 on and two or three times a round, waits 60 seconds beside a road, and also brings back a tenth of the XP that had already faded. All of it is in [surprises-code.md](surprises-code.md#dustin) and can be changed in F1.
 - **The storm tide and Redwater's flood:** when they come and go to the second, that surfers wade up to 0.9 m and swim in deeper water, that new surfers wait until the water is up, that chests and XP float, and that both come back every fifth wave in endless. All of it is in [moving-water.md](moving-water.md) and can be tried in F1.
+- **The three steady weapons:** that they are a popcorn cannon, a squirt gun and a flip-flop launcher, all their numbers and jokes, and their mini evolutions Movie Night, Fire Drill and Sole Mates. Also their two merges, **Drive-in** (popcorn cannon and flip-flop launcher) and **Fire Brigade** (squirt gun and fire trail), with their round effects. The owner hasn't seen any of it. One part breaks a rule that held for everybody until now: the Fire Brigade's buckets refill the water tank, up to 60 health per wave. Each merge can be taken out by itself. All of it is in [the weapons' README](../art/steady-weapons/README.md) and can be tried in F1.
+- **At most 700 surfers at once** (23 December) instead of 450. The owner wants more enemies, but not how many. 700 is careful until the PC has measured 1,000, see [speed-test.md](speed-test.md).
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 
 ## Still open

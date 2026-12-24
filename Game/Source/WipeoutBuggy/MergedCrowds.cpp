@@ -92,6 +92,7 @@ protected:
 			FSurfer* S = Someone(Rider.Id);
 			if (!S || S->Mood != ESurferMood::Held) { Rider.Id = INDEX_NONE; continue; }
 			S->Along = FMath::Max(Brush.At - Rider.Ahead, 0.f);
+			C->MarkRoadDirty();
 			const FVector2f Spot2 = Way.At(S->Along, Rider.Side), Back = -Way.Forward(S->Along);
 			const FVector To = OnGround(Spot2, S->Pos.Z + 100.f) + FVector(0, 0, S->HoldClip == ESurferClip::Scrubbed ? 0 : 25);
 			S->Pos = FMath::VInterpTo(S->Pos, To, Dt, 14.f);

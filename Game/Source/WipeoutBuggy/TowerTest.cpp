@@ -310,6 +310,14 @@ void ATowerTest::Smash(float Dt)
 		if (Parts.Contains(TEXT("tiers"))) Shot(TEXT("Smash_before"));
 	}
 	Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Step == 2 ? 1.f : 0.f;
+	if (Step == 2 && FMath::FloorToInt(Clock * 5.f) != FMath::FloorToInt((Clock - Dt) * 5.f))
+	{
+		// Five times a second: if it misses, this says why.
+		const FVector D = Car->GetActorLocation() - Boss->Pos;
+		const FBuggyState& B = Car->GetState();
+		UE_LOG(LogTemp, Display, TEXT("TowerTest smash: after %.1f s the car is %.1f m away and %.1f m higher, %.1f m/s, %d wheels down, %d rescues, boss frozen for %.1f s, rammed again in %.1f s"),
+			Clock, D.Size2D() / 100., D.Z / 100., B.Velocity.Size2D() / 100., B.GroundedWheels, Car->Recoveries, Boss->FrozenUntil - C->Clock(), Boss->RammedUntil - C->Clock());
+	}
 	if (Step == 2 && Boss->Smash <= 0.f)
 	{
 		UE_LOG(LogTemp, Display, TEXT("TowerTest smash: rammed after %.1f s, the boss went from %.0f to %.0f health"), Clock, Lost, Boss->Health);

@@ -38,7 +38,7 @@ Builder_BuildFrom,Builder,BuildFrom,170,Builds once he has less than this left t
 Builder_BuildSeconds,Builder,BuildSeconds,8,How long he builds (s)
 Builder_GuestEvery,Builder,GuestEvery,5,A small surfer comes out this often (s)
 Builder_Guests,Builder,Guests,12,Small surfers from one castle
-Builder_GuestsBelow,Builder,GuestsBelow,450,Nobody comes out with this many surfers on the map
+Builder_GuestsBelow,Builder,GuestsBelow,700,Nobody comes out with this many surfers on the map
 Builder_CastleBreaksAt,Builder,CastleBreaksAt,7,Driving through it this fast breaks it (m/s)
 BalloonSeller_Balloons,BalloonSeller,Balloons,8,One hit pops one
 BalloonSeller_PopEvery,BalloonSeller,PopEvery,0.15,Not more than one in this time (s)

@@ -177,7 +177,7 @@ void FSpecialEnemies::Spawned(FSurfer& S)
 FSpecialEnemies::FJob* FSpecialEnemies::Find(const FSurfer& S) { return Jobs.IsEmpty() ? nullptr : Jobs.Find(S.Id); }
 const FSpecialEnemies::FJob* FSpecialEnemies::Find(const FSurfer& S) const { return Jobs.IsEmpty() ? nullptr : Jobs.Find(S.Id); }
 
-FSurfer* FSpecialEnemies::ById(int32 Id) const { return Crowd->Surfers.FindByPredicate([Id](const FSurfer& S) { return S.Id == Id; }); }
+FSurfer* FSpecialEnemies::ById(int32 Id) const { return Crowd->Find(Id, true); }
 
 FSurfer* FSpecialEnemies::Closest(TFunctionRef<bool(const FSurfer&, const FJob&)> Which) const
 {
@@ -434,6 +434,7 @@ float FSpecialEnemies::Takes(FSurfer& S, float Damage, const FDamageFrom& From)
 
 bool FSpecialEnemies::Hides(const FSurfer& S) const
 {
+	if (S.bUnder) return true;
 	const FJob* J = Find(S);
 	return J && ((J->Is == ESpecialJob::Sneak && !J->bFound && !bTowersSeeSneaks) || (J->Is == ESpecialJob::Hitcher && J->Phase) || J->bHangs);
 }

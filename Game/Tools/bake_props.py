@@ -28,11 +28,11 @@ PIECES = {
     'meteor-landing': dict(Meteor={}, Footprint=dict(shadow=0), Rex={}),
     'fire-trail': dict(Flame_Orange=dict(root='Flame', only=['Flame_Orange'], shadow=0), Flame_Blue=dict(root='Flame', only=['Flame_Blue'], shadow=0), Trail_Orange=dict(shadow=0), Trail_Blue=dict(shadow=0), HotSauce={}),
     'loud-speakers': dict(BeatRing=dict(shadow=0), Speakers=dict(but=['Speakers_RoofArms']), Speakers_RoofArms=dict(root='Speakers', only=['Speakers_RoofArms'], clips=0)),
-    'disco-ball': dict(DiscoBall=dict(shadow=0), Podium=dict(but=['Podium_RoofArms', 'Podium_BumperArms']), Podium_RoofArms=dict(root='Podium', only=['Podium_RoofArms'], clips=0), Podium_BumperArms=dict(root='Podium', only=['Podium_BumperArms'], clips=0)),
+    'disco-ball': dict(DiscoBall=dict(but=['Disco_Beams'], shadow=0), Disco_Lights=dict(root='DiscoBall', only=['Disco_Beams'], shadow=0), Podium=dict(but=['Podium_RoofArms', 'Podium_BumperArms']), Podium_RoofArms=dict(root='Podium', only=['Podium_RoofArms'], clips=0), Podium_BumperArms=dict(root='Podium', only=['Podium_BumperArms'], clips=0)),
     'harpoon-chain': dict(HarpoonDog={}, Chain_Meter=dict(shadow=0), Kennel=dict(but=['Kennel_BumperArms'], spots=['Kennel_DogSpot', 'Kennel_Turn']), Kennel_BumperArms=dict(root='Kennel', only=['Kennel_BumperArms'], clips=0)),
     'giant-octopus': dict(OctoArm={}, Octopus=dict(spots=['Arm_Spot'])),
     'inflatable-flamingo': dict(Flamingo=dict(but=['Flamingo_Head_2', 'Flamingo_Head_3'])),
-    'whale': dict(Whale={}), 'squashed-surfer': dict(Squashed=dict(shadow=0)), 'splash': dict(Splash=dict(shadow=0)), 'whale-signal': dict(WhaleSignal={}),
+    'whale': dict(Whale={}), 'whale-pool': dict(Whale_Pool=dict(shadow=0)), 'squashed-surfer': dict(Squashed=dict(shadow=0)), 'splash': dict(Splash=dict(shadow=0)), 'whale-signal': dict(WhaleSignal={}),
     'marks': dict(Warning_Ring=dict(shadow=0), Whale_Shadow=dict(shadow=0), Whale_Puddle=dict(shadow=0)),
     'ufo': dict(UFO=dict(spots=['UFO_Grip']), Arcade=dict(but=['Arcade_HitchArms']), Arcade_HitchArms=dict(root='Arcade', only=['Arcade_HitchArms'], clips=0)),
     'crab-crew': dict(Crab={}, CrabKing={}, Toolbox=dict(but=['Toolbox_HitchArms', 'Toolbox_BumperArms']), Toolbox_HitchArms=dict(root='Toolbox', only=['Toolbox_HitchArms'], clips=0), Toolbox_BumperArms=dict(root='Toolbox', only=['Toolbox_BumperArms'], clips=0)),
@@ -144,6 +144,7 @@ PIECES.update({
 })
 # The surprises. The chest, what falls out of it and the sand stand on the same spot. The hats all bounce the same way.
 PIECES['runaway-chest'] = dict(RunawayChest={}, Spill=dict(shadow=0), Sand=dict(shadow=0))
+PIECES['dustin'] = dict(Dustin={})
 PIECES['tank-hats'] = {'Hat_' + n: dict(root=f'Hat_{n}_Rig') for n in ('SunHat', 'IceCreamCone', 'MoonCheese', 'CowboyHat', 'Cactus', 'SharkFin', 'HardHat', 'ShowerCap', 'Crown')}
 # The new cars' ghosts, in the same three patterns as the others
 for n, file in dict(Lawnmower='lawnmower', BumperCar='bumper-car', SwanBoat='swan-boat', StretchLimo='stretch-limo', Dragster='dragster').items():
@@ -346,6 +347,19 @@ PIECES.update({
 })
 LOOPS = re.compile(LOOPS.pattern + r'|Pirouette|Curtsy|_Blend$|Bob_Ride|Bomb_Fall|Bomb_Hang|Judges_Score|Surfer_Kart|Surfer_PitStop|^Kart')
 
+# The three steady weapons. Each draws its part on the car itself, because the top turns to the closest surfer, so nothing here has a name from steady-weapons/places.json.
+PIECES.update({
+    'popcorn-cannon': dict(Popcorn_Cart=dict(clips=0), Popcorn_Cob={}, Movie_Cart=dict(clips=0), Movie_Cob={}, Kernel=dict(shadow=0), Pop_Burst=dict(lod=1, shadow=0), Movie_Tub={}),
+    'squirt-gun': dict(Squirt_Stand=dict(clips=0), Squirt_Gun={}, Squirt_Fish={}, Squirt_Water=dict(shadow=0), Drill_Stand=dict(clips=0), Drill_Gun={}, Drill_Fish={}, Water_Jet=dict(shadow=0), Jet_Splash=dict(lod=1, shadow=0)),
+    'flip-flop-launcher': dict(Shoe_Box=dict(clips=0), Centipede={}, Mates_Box=dict(clips=0), Mates_Centipede={}, **{f'FlipFlop_{i}': dict(clips=0) for i in (1, 2, 3, 4)}, Slap_Star=dict(shadow=0), Sole_Mates={}),
+    # The two merges made of them. They use the popcorn, the water and the fish chief from above as well.
+    'drive-in': dict(Drive_Cart=dict(clips=0), Drive_Crew={}, Corn_Flop_1=dict(clips=0), Corn_Flop_2=dict(clips=0), Drive_Screen={}),
+    'fire-brigade': dict(Brigade_Engine=dict(clips=0), Brigade_Gun={}, Brigade_Flame={}, Fire_Jet=dict(shadow=0), Steam_Burst=dict(lod=1, shadow=0), Brigade_Bucket={}),
+})
+LOOPS = re.compile(LOOPS.pattern + r'|^(Movie)?Cob_Fire$|^(Gun|Drill|Fish|Chief)_Fire$|^(Fish|Chief)_Panic$|^(Jet|Fire)_Run$|^(Brigade|Spark)_Fire$|^Bucket_Fly$')
+
+# What two bosses' moves show besides themselves. BossMoves.cpp repeats Fin_Run, Wake and Roll by itself.
+PIECES.update({'shark-fin': dict(SharkFin={}), 'sand-bulge': dict(SandBulge=dict(shadow=0)), 'sand-wake': dict(SandWake=dict(shadow=0)), 'kings-wave': dict(KingsWave=dict(root='KW_Rig'))})
 
 def exr(path, rgba):
     """A plain uncompressed half-float EXR."""

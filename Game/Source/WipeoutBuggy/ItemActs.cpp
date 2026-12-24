@@ -134,7 +134,7 @@ void AItemThrower::GoatRuns(FThrown& B, float Dt)
 {
 	B.Clock += Dt; B.Life += Dt;
 	const bool bOver = Round->GetPhase() != ERoundPhase::Fighting || B.Uses >= FMath::RoundToInt(GoatButts) || B.Life > GoatSeconds;
-	const auto Find = [this, &B] { return Round->Crowd()->Surfers.FindByPredicate([&B](const FSurfer& S) { return S.Id == B.Prey && !S.bDead && S.Mood != ESurferMood::Fly && S.Mood != ESurferMood::Held; }); };
+	const auto Find = [this, &B]() -> FSurfer* { FSurfer* S = Round->Crowd()->Find(B.Prey); return S && S->Mood != ESurferMood::Fly && S->Mood != ESurferMood::Held ? S : nullptr; };
 	const auto RunAt = [&](const FVector2f& To, float Stop)
 	{
 		B.Yaw = FMath::FixedTurn(B.Yaw, YawOf(To), 900.f * Dt);

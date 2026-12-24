@@ -19,6 +19,7 @@ class FJsonValue;
  * -RoundTest=crowd            the biggest crowd at once, to measure the frame rate   -Surfers=290
  * -RoundTest=tour             opens every screen once and takes a picture of each
  * -RoundVideo=file.mp4 -FFmpeg=...  films it   -FromWave=4 -Xp=900  starts there with that much XP   -RoundSeconds=60  stops after that long
+ * -RoundTest=newbosses        the five bosses of the new maps with every move of theirs, as pictures
  * -RoundTest=cars             every car from outside and from the driver's seat, as pictures
  * -Build=RampTower+Freezer    only these towers   -Path=a or b  always this path first, for the first of them
  * -RoundTest=idle             nobody plays: how fast the tank falls
