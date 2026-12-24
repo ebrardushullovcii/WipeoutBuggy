@@ -33,7 +33,7 @@ Stations are metres along the road. `source/route.py` holds the whole route, wit
 | `DROP 2` | 701 | |
 | Jump 2, the waterfall | 769 | 24 m gap, 21 m down |
 | The first finish | 881 | Only a banner on two floats, without collision |
-| Aqueduct, on top | 947 | Raised rims on both sides, 18 m above the other road |
+| Aqueduct, on top | 947 | Raised rims on both sides, 18 m above the other road. Invisible walls stand on both rims and along both sides of the landing before it, because the rims threw cars over the side. A railing you can see is still missing |
 | The drain | 1007 to 1290 | The bend leans in, like the side of a basin |
 | Aqueduct, below | 1350 | |
 | Jump 3, end of the river | 1491 | 16 m gap, 10 m down |

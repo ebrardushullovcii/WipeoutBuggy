@@ -19,7 +19,7 @@ struct FRaceBrain
 	float Clock = 0.f;
 	/** Decided once before each shortcut, jump, bend and bridge. */
 	int32 CutAsked = -1, LipAsked = -1, BridgeAsked = -1, RowAsked = -1;
-	bool bTakeCut = false, bWantBridge = false, bWantBox = true;
+	bool bTakeCut = false, bWantCut = false, bWantBridge = false, bWantBox = true;
 	/** Flips to do off the next takeoff: 1 forward, -1 backward, 0 none. */
 	float Flip = 0.f;
 	float DriftSide = 0.f, DriftRoll = 0.f, DriftRest = 0.f;
