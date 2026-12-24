@@ -12,12 +12,21 @@ Everything is in the game's repo and content already joined, so there's one merg
 
 ## Put it in
 
-1. **Merge the commit a30abc79da, not this branch.** `git fetch origin claude/project-thread-51aa8c`, then `git merge a30abc79da`. It stands on `after` at 96faec33 plus PR 175 at f0f52bc6 and holds the code, tables and settings, but no Unreal files. Nothing else has to be merged or patched for the ten.
+1. **Merge the commit aec1de5091, not this branch.** `git fetch origin claude/project-thread-51aa8c`, then `git merge aec1de5091`. It stands on `after` at 96faec33 plus PR 175 at f0f52bc6 and holds the code, tables and settings, but no Unreal files. Nothing else has to be merged or patched for the ten.
 2. **Unpack the Unreal files,** from this branch: `git checkout origin/claude/project-thread-51aa8c -- from-cloud/new-maps`, then `python from-cloud/new-maps/unpack.py <the game's repo folder>`. It checks every tar against `SHA256SUMS` and only says what it would do. With `write` at the end it does it. All 1,327 files are new, and if one is there already and differs, it stops.
 3. **Compile** with `Build.ps1`, which also copies the tables, then run `Game\Tools\Test-Tour.ps1`. It goes from the coast through every race into every map and says what's missing.
 4. Take `from-cloud` out again before you commit (`git rm -r --cached from-cloud`), then close this pull request and delete the branch.
 
-**If you merge `next` too:** at 3f25bbf5 only `docs/how-to-run.md` clashes. Keep both sides.
+**If you merge `next` too:** three files clash with it at afd90ce2. We haven't compiled the two together.
+
+- `docs/how-to-run.md` and the `#include` lines in `RoundGame.cpp`: keep both sides.
+- `BuggyPawn.cpp`, because the camera is new in `next`: take the lines of `next`, and add the map's tricks to them. The distance gets `+ FMapTrick::BackFor()` behind `(State.bBoosting ? 0.5f : 0.f)`. At the end, instead of setting the camera with `(Look - Eye).Rotation()`:
+
+```cpp
+	FRotator Turned = (Look - Eye).Rotation();
+	Turned.Roll += FMapTrick::RollFor(ViewDir);
+	Camera->SetWorldLocationAndRotation(Eye, Turned);
+```
 
 ## What we changed to join them
 
@@ -25,6 +34,7 @@ Everything is in the game's repo and content already joined, so there's one merg
 - **`ShipLean.h` and `.cpp` of PR 153 stay out,** because `ShipTrick.cpp` on `after` does the same. With both, the ship would lean twice.
 - **The ship has a sun now.** Its `build.py` made none, and an import stops without one. The `.blend` has it too.
 - **The airport's engine test lands earlier,** on level ground. PR 168 still has the old landing.
+- **The ski valley's snow cannon drops you beside the tank now,** and the four jumps of Final Boarding Call are shorter, so slow cars get across. PRs 166 and 181 still have the old ones.
 - `belts.patch`, `plane.patch`, `fading-gravity.patch` and `hooks.patch` are all in. Don't apply them again. The flood of Down the Drain is in too.
 - New: `-MapTour` and `Test-Tour.ps1`.
 
@@ -43,10 +53,10 @@ They hold only what belongs to the ten: the levels, their models and paints, and
 | Ship, before everything was joined | won | 100% | never |
 | Corn field | tank burst in wave 15 | 0% | never |
 | Airport | won | 13% | stood still once |
-| Ski valley | won | 89% | stood still three times, put back once |
+| Ski valley, with the new cannon | won | 100% | never |
 | Moon | tank burst in wave 12 | 0% | never |
 
-**Robot races with everything together,** two per race with seven rivals and an average player: nobody got stuck for good and nothing crashed. The winners took 2:35 to 2:37 on Short Cut, 2:02 to 2:03 on Down the Drain, 2:15 to 2:24 on Final Boarding Call and 2:02 to 2:16 on Black Run. Abandon Ship had 8 races before everything was joined, and its winners took about 2:20.
+**Robot races with everything together,** two per race with seven rivals and an average player: nobody got stuck for good and nothing crashed. The winners took 2:35 to 2:37 on Short Cut, 2:02 to 2:03 on Down the Drain, 2:16 to 2:20 on Final Boarding Call with its new jumps and 2:02 to 2:16 on Black Run. Abandon Ship had 8 races before everything was joined, and its winners took about 2:20.
 
 **Every file is there:** Unreal finds everything the ten levels use, either in the tars or in the game's content. More test drives and races are in the pull requests of the single pieces: 197, 199, 200 and 201.
 
@@ -54,8 +64,7 @@ They hold only what belongs to the ten: the levels, their models and paints, and
 
 - **The corn field, the airport, the ski valley and the moon have no fence at the outer edge.** Who drives over it gets put back.
 - **The airport:** in one of three tries at the engine the car bounced on after landing and left the map, when nobody brakes. The robot sometimes gets wedged between the legs of the tank.
-- **The ski valley:** the snow cannon lands the car so fast that it rolls over the rim. The game puts it back.
-- **Final Boarding Call:** a new car without upgrades often falls short at two jumps, 847 m and 1915 m after the start.
+- **Final Boarding Call:** the slowest new cars can get stuck at the carousel and on the belt that runs against you, 1188 to 1288 m after the start. The game puts them back.
 - **Short Cut:** rivals got stuck twice in 13 races.
 - **The corn field, the airport, the ski valley and the moon use the common list of waves** (`Normal`). Only Redwater, the dam and the ship have their own.
 
