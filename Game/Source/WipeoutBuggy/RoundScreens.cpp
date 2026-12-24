@@ -380,7 +380,7 @@ void SRoundScreens::BossBar(const FPainter& P)
 	P.Fill(At + FVector2f(100, 46), { 502, 34 }, Ink, 9);
 	P.Fill(At + FVector2f(104, 50), { 494.f * ShownBoss, 26 }, Red, 7);
 	if (ShownBoss > .02f) P.Fill(At + FVector2f(101 + 494.f * ShownBoss, 50), { 5, 26 }, Cream);
-	P.Image(B->Info->Name == "SurfVan" ? TEXT("enemy-boss-van") : TEXT("enemy-boss"), At + FVector2f(-14, -22), { 122, 122 });
+	P.Image(EnemyIcon(B->Info->Name), At + FVector2f(-14, -22), { 122, 122 });
 }
 
 void SRoundScreens::Minimap(const FPainter& P) const
@@ -601,8 +601,9 @@ void SRoundScreens::WeaponCorner(const FPainter& P) const
 	{
 		const FString Name = Trick->DisplayName + (Trick->DisplayName.EndsWith(TEXT("!")) ? TEXT("") : TEXT("!")), Whose = Info->DisplayName + TEXT(" has learned a new trick");
 		const float Wide = FMath::Max(Measure(Name, Font(EFont::Sign, 46)).X, Measure(Whose, Font(EFont::Bold, 28)).X) + 166.f;
+		const float Above = !Round->IsOver() && AItemThrower::bInGame && Round->Items() ? 132.f : 0.f;
 		float Angle; const float Sc = Slam(T / .32f, Angle);
-		const FPainter G = P.Group({ W - 28.f - Wide, H - 28.f - 178.f - 18.f - 126.f }, { Wide, 126 }, Sc, Angle, { 1.f, 1.f }).Faded(FMath::Clamp((4.f - T) * 4.f, 0.f, 1.f));
+		const FPainter G = P.Group({ W - 28.f - Wide, H - 28.f - 178.f - 18.f - 126.f - Above }, { Wide, 126 }, Sc, Angle, { 1.f, 1.f }).Faded(FMath::Clamp((4.f - T) * 4.f, 0.f, 1.f));
 		G.Plate(EPlate::Navy, { 0, 0 }, { Wide, 126 });
 		const FVector2f Mid(74, 63);
 		FLootScreen::TrickRing(G, Mid, 42.f + 3.f * FMath::Sin(Now * 9.0));
@@ -739,6 +740,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 const TCHAR* SRoundScreens::EnemyIcon(FName Enemy)
 {
 	static const TMap<FName, const TCHAR*> Icons = { { "SmallSurfer", TEXT("enemy-small") }, { "TowerBreaker", TEXT("enemy-breaker") }, { "CarHunter", TEXT("enemy-hunter") }, { "KiteSurfer", TEXT("enemy-flyer") }, { "CrowdCarrier", TEXT("enemy-carrier") }, { "SurfVan", TEXT("enemy-boss-van") }, { "BoardGiant", TEXT("enemy-boss") }, { "KiteCaptain", TEXT("enemy-boss-kite-captain") }, { "SharkRider", TEXT("enemy-boss-shark-rider") }, { "SurferKing", TEXT("enemy-boss-surfer-king") },
+		{ "PlanetGouda", TEXT("enemy-boss-planet-gouda") }, { "LordThermidor", TEXT("enemy-boss-lord-thermidor") }, { "CuckooKlaus", TEXT("enemy-boss-cuckoo-klaus") }, { "BigBrenda", TEXT("enemy-boss-big-brenda") }, { "ExcessBaggage", TEXT("enemy-boss-excess-baggage") },
 		{ "RubberSurfer", TEXT("enemy-rubber") }, { "SurferLeader", TEXT("enemy-leader") }, { "ChainSurfer", TEXT("enemy-chain") }, { "SurferNoodles", TEXT("enemy-tough") }, { "SurferKitchen", TEXT("enemy-tough") }, { "WorriedMum", TEXT("enemy-mum") }, { "MelonDad", TEXT("enemy-melon-dad") }, { "Twins", TEXT("enemy-twins") }, { "Builder", TEXT("enemy-builder") }, { "Lullaby", TEXT("enemy-lullaby") }, { "Beachcomber", TEXT("enemy-beachcomber") }, { "Sneak", TEXT("enemy-sneak") }, { "Hitchhiker", TEXT("enemy-hitchhiker") }, { "TireRoller", TEXT("enemy-tire-roller") }, { "BalloonSeller", TEXT("enemy-balloon-seller") } };
 	const TCHAR* const* I = Icons.Find(Enemy);
 	if (!I) return TEXT("enemy-surfer");

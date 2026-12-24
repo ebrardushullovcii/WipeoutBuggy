@@ -168,8 +168,7 @@ private:
 	{
 		const float Wide = Far(TEXT("SteamRadius")), Hurts = W.Damage * Effect(TEXT("SteamShare"));
 		if (Hurts <= 0.f) return;
-		// Less than it hurts, and even less on the road ahead, so you still see where you're going. The ring shows how far it goes.
-		Fx().Ring(OnFloor(FVector2f(At.X, At.Y), At.Z), Wide, Froth, 0.3f);
+		// Less than it hurts, and even less on the road ahead, so you still see where you're going.
 		Show("Steam_Burst", "Steam_Puff", FTransform(FRotator(0, Dice().FRandRange(0.f, 360.f), 0), At - Skyward(60), FVector(Wide / 100.f * (OnTheRoad(At) ? 0.27f : 0.5f))), ClipSeconds("Steam_Burst", "Steam_Puff"), 0.1f);
 		Say("brigade_steam", At, 1.f, Dice().FRandRange(0.92f, 1.1f));
 		TArray<int32> Hit;

@@ -476,6 +476,8 @@ public:
 	inline static float FreeShare = 0.f, Around = 180.f, Detour = 1.7f, Weave = 30.f;
 	inline static int32 GroupSize = 8;
 	inline static bool bCalmStart = true;
+	/** Soft round ground shadow under each boss. Leaves the 700 small surfers alone so virtual shadow maps stay cheap. */
+	inline static bool bBossShadows = true;
 	/** Scales how close big ones have to come to a tower before they turn on it. */
 	inline static float AggroScale = 1.f;
 	FWalkGrid Grid;
@@ -576,7 +578,7 @@ private:
 	TArray<TSharedPtr<FBossWave>> Waves;
 	/** Doors, dives and other wide things need this much ground on both sides of the road, in cm. Bridges have less. */
 	static constexpr float LaneRoom = 400.f;
-	struct FMovePieces { FPropMemo Fin, Sand, Wake; };
+	struct FMovePieces { FPropMemo Fin, Sand, Wake, Shadow; };
 	TMap<int32, FMovePieces> Pieces;
 	float ClipSeconds(const FSurfer& S, ESurferClip Clip) const;
 
