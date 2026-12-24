@@ -12,6 +12,7 @@
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
 #include "SpeedSwitches.h"
+#include "SunShadows.h"
 #include "TunePanel.h"
 #include "UObject/UObjectIterator.h"
 
@@ -24,6 +25,10 @@ namespace LightShadows
 
 	static void AddSwitch(const TCHAR* Category, FName Key, const TCHAR* Title, const TCHAR* Vars, TArray<FSpeedSwitch::FChoice> Choices)
 	{
+		for (const FSpeedSwitch& Existing : FSpeedSwitches::All())
+		{
+			if (Existing.Key == Key && FCString::Stricmp(Existing.Category, Category) == 0) return;
+		}
 		FSpeedSwitch& Sw = FSpeedSwitches::All().AddDefaulted_GetRef();
 		Sw.Key = Key; Sw.Category = Category; Sw.Title = Title; Sw.Vars = Vars;
 		Sw.Choices.Add({ TEXT("As set"), 0.f });
@@ -94,30 +99,9 @@ namespace LightShadows
 		if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Name)) Var->Set(*FString::SanitizeFloat(Val, 0), ECVF_SetByCode);
 	}
 
-	enum { Newest, Cascades, InTurns, Kept };
-
-	static int32 Kind()
-	{
-		if (Get(TEXT("r.Shadow.Virtual.Enable"), 1)) return Newest;
-		if (Get(TEXT("r.Shadow.CSMShadowDepthReuse"), 0)) return InTurns;
-		return Get(TEXT("r.Shadow.CSMCaching"), 0) ? Kept : Cascades;
-	}
-
-	static void SetKind(int32 New)
-	{
-		Set(TEXT("r.Shadow.CSMShadowDepthReuse"), New == InTurns);
-		Set(TEXT("r.Shadow.CSMShadowDepthReuse.SeparateDynamic"), New == InTurns);
-		Set(TEXT("r.Shadow.CSMCaching"), New == Kept);
-		if (New == InTurns)
-		{
-			if (Get(TEXT("r.Shadow.CSMShadowDepthReuse.Interval"), 1) < 2) Set(TEXT("r.Shadow.CSMShadowDepthReuse.Interval"), 3);
-			if (!Get(TEXT("r.Shadow.CSMShadowDepthReuse.DynamicCascadeMask"), 0)) Set(TEXT("r.Shadow.CSMShadowDepthReuse.DynamicCascadeMask"), 3);
-		}
-		Set(TEXT("r.Shadow.Virtual.Enable"), New == Newest);
-	}
-
 	static constexpr int32 Smoothers[] = { 4, 2, 1, 0 };
-	static constexpr int32 FreshMasks[] = { 1, 3, 7, -1 };
+	static constexpr int32 FreshMasks[] = { -2, 1, 3, 7, -1 };
+	static constexpr int32 CascadeSizes[] = { 1024, 2048, 3072, 4096 };
 
 	template <int32 Num> static int32 Place(const int32 (&List)[Num], int32 Val, int32 Fallback)
 	{
@@ -127,19 +111,71 @@ namespace LightShadows
 
 	static FTunePageMaker Page(TEXT("Light & shadows"), 51, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Choice(TEXT("Sun shadows"), "LightShadowKind",
-			[] { return TArray<FString>{ TEXT("Newest kind"), TEXT("Cascades"), TEXT("Cascades, far ones in turns"), TEXT("Cascades, still things kept") }; },
-			[] { return Kind(); }, [](int32 Index) { SetKind(Index); }).EveryCar();
-		P.Number(TEXT("In turns: far shadows every"), TEXT("pictures"), "LightShadowEvery", 1, 1, 8, 0,
-			[] { return double(Get(TEXT("r.Shadow.CSMShadowDepthReuse.Interval"), 1)); }, [](double V) { Set(TEXT("r.Shadow.CSMShadowDepthReuse.Interval"), float(V)); }).EveryCar();
-		P.Choice(TEXT("In turns: moving shadows stay fresh up to"), "LightShadowFresh",
-			[] { return TArray<FString>{ TEXT("about 10 m"), TEXT("about 40 m"), TEXT("about 130 m"), TEXT("everywhere") }; },
-			[] { return Place(FreshMasks, Get(TEXT("r.Shadow.CSMShadowDepthReuse.DynamicCascadeMask"), 3), 1); },
-			[](int32 Index) { Set(TEXT("r.Shadow.CSMShadowDepthReuse.DynamicCascadeMask"), FreshMasks[FMath::Clamp(Index, 0, 3)]); }).EveryCar();
-		P.Number(TEXT("How far shadows reach"), TEXT("%"), "LightShadowFar", 5, 10, 100, 0,
-			[] { return double(GetFloat(TEXT("r.Shadow.DistanceScale"), 1.f)) * 100.0; }, [](double V) { Set(TEXT("r.Shadow.DistanceScale"), float(V / 100.0)); }).EveryCar();
+		UTunePanel* PanelPtr = &Panel;
+
+		P.Action(TEXT("Active shadow setup"), [] {}, [PanelPtr] { return FSunShadows::ActiveSummary(PanelPtr->World()); }).OnlyShown();
+
+		// Primary owner switch: OFF by default (Virtual shadow maps vs Sun shadows that keep what stands still).
+		P.Choice(TEXT("Sun shadows that keep what stands still"), "LightShadowKeepStill",
+			[] { return TArray<FString>{ TEXT("Off (virtual shadow maps)"), TEXT("On (keep what stands still)") }; },
+			[] { return FSunShadows::bKeepStill ? 1 : 0; },
+			[](int32 ChoiceIdx) { FSunShadows::SetKeepStill(ChoiceIdx == 1); }).Starts(0).EveryCar();
+
+		P.Choice(TEXT("Kept shadows: method"), "LightShadowMethod",
+			[] { return TArray<FString>{ TEXT("Auto (in turns)"), TEXT("In turns (split dynamic)"), TEXT("In turns (combined, water-safe)"), TEXT("Keep static (CSMCaching)"), TEXT("Plain cascades") }; },
+			[] { return static_cast<int32>(FSunShadows::Method); },
+			[](int32 ChoiceIdx) { FSunShadows::SetMethod(static_cast<EKeptShadowMethod>(FMath::Clamp(ChoiceIdx, 0, 4))); }).Starts(0).EveryCar();
+
+		P.Number(TEXT("Kept shadows: far redraw interval (0=auto)"), TEXT("pics"), "LightShadowEvery", 1, 0, 8, 0,
+			[] { return double(FSunShadows::ReuseIntervalOverride); },
+			[](double Val) { FSunShadows::ReuseIntervalOverride = FMath::RoundToInt(Val); FSunShadows::RefreshAllWorlds(true); }).Starts(0).EveryCar();
+
+		P.Choice(TEXT("Kept shadows: moving shadows fresh up to"), "LightShadowFresh",
+			[] { return TArray<FString>{ TEXT("Auto per map"), TEXT("Cascade 0 (~18 m)"), TEXT("Cascades 0-1 (~55 m)"), TEXT("Cascades 0-2 (~135 m)"), TEXT("Everywhere") }; },
+			[] { return Place(FreshMasks, FSunShadows::FreshMaskOverride, 0); },
+			[](int32 ChoiceIdx) { FSunShadows::FreshMaskOverride = FreshMasks[FMath::Clamp(ChoiceIdx, 0, 4)]; FSunShadows::RefreshAllWorlds(true); }).Starts(0).EveryCar();
+
+		P.Choice(TEXT("Kept shadows: cascade size"), "LightShadowRes",
+			[] { return TArray<FString>{ TEXT("1024"), TEXT("2048"), TEXT("3072"), TEXT("4096") }; },
+			[] { return Place(CascadeSizes, FSunShadows::Resolution, 1); },
+			[](int32 ChoiceIdx) { FSunShadows::Resolution = CascadeSizes[FMath::Clamp(ChoiceIdx, 0, 3)]; FSunShadows::RefreshAllWorlds(true); }).Starts(1).EveryCar();
+
+		P.Switch(TEXT("Kept shadows: far map shadow cascade"), "LightShadowFarCasc",
+			[] { return FSunShadows::bUseFarCascade; },
+			[](bool bOn) { FSunShadows::bUseFarCascade = bOn; FSunShadows::RefreshAllWorlds(true); }).Starts(1).EveryCar();
+
+		P.Number(TEXT("Kept shadows: reach scale"), TEXT("%"), "LightShadowFar", 5, 50, 150, 0,
+			[] { return double(FSunShadows::DistancePct); },
+			[](double Val) { FSunShadows::DistancePct = float(Val); FSunShadows::RefreshAllWorlds(false); }).Starts(100).EveryCar();
+
+		P.Number(TEXT("Kept shadows: bias scale"), TEXT("%"), "LightShadowBias", 10, 50, 200, 0,
+			[] { return double(FSunShadows::BiasPct); },
+			[](double Val) { FSunShadows::BiasPct = float(Val); FSunShadows::RefreshAllWorlds(false); }).Starts(100).EveryCar();
+
+		P.Number(TEXT("Kept shadows: border blend (0=auto)"), TEXT("%"), "LightShadowBlend", 2, 0, 30, 0,
+			[] { return double(FSunShadows::TransitionPct); },
+			[](double Val) { FSunShadows::TransitionPct = float(Val); FSunShadows::RefreshAllWorlds(false); }).Starts(0).EveryCar();
+
+		P.Number(TEXT("Kept shadows: contact shadow under wheels"), TEXT("cm"), "LightShadowContact", 5, 0, 35, 0,
+			[] { return double(FSunShadows::ContactShadowCm); },
+			[](double Val) { FSunShadows::ContactShadowCm = float(Val); FSunShadows::RefreshAllWorlds(false); }).Starts(0).EveryCar();
+
+		// Step 5 independent next-step shadow cuts (all OFF by default)
+		P.Choice(TEXT("Shadows only for what's near"), "LightShadowNearOnly",
+			[] { return TArray<FString>{ TEXT("Off (full map)"), TEXT("Near 180 m (3 cascades)"), TEXT("Close 110 m (2 cascades)") }; },
+			[] { return static_cast<int32>(FSunShadows::NearOnlyMode); },
+			[](int32 ChoiceIdx) { FSunShadows::SetNearOnly(static_cast<EShadowNearMode>(FMath::Clamp(ChoiceIdx, 0, 2))); }).Starts(0).EveryCar();
+
+		P.Switch(TEXT("Simple invisible shadow shapes for big things"), "LightShadowBigProxies",
+			[] { return FSunShadows::bBigProxies; },
+			[](bool bOn) { FSunShadows::SetBigProxies(bOn); }).Starts(0).EveryCar();
+
+		P.Switch(TEXT("Keep static map shadows frozen longer"), "LightShadowKeepMap",
+			[] { return FSunShadows::bKeepMapFrozen; },
+			[](bool bOn) { FSunShadows::SetKeepMapFrozen(bOn); }).Starts(0).EveryCar();
+
 		P.Number(TEXT("Shadows of small things left out below"), TEXT("% of the screen"), "LightShadowSmall", 0.5, 0, 10, 1,
-			[] { return double(GetFloat(TEXT("r.Shadow.RadiusThreshold"), 0.01f)) * 100.0; }, [](double V) { Set(TEXT("r.Shadow.RadiusThreshold"), float(V / 100.0)); }).EveryCar();
+			[] { return double(GetFloat(TEXT("r.Shadow.RadiusThreshold"), 0.03f)) * 100.0; }, [](double V) { Set(TEXT("r.Shadow.RadiusThreshold"), float(V / 100.0)); }).EveryCar();
 		P.Switch(TEXT("One simple mesh casts each kind of surfer's shadows"), "LightStandIns", [] { return ACrowd::bShadowStandIns; }, [](bool bOn) { SetStandIns(bOn); }).EveryCar();
 		P.Number(TEXT("Newest kind: size of the shadow picture"), TEXT("%"), "LightShadowLookup", 5, 25, 100, 0,
 			[] { return double(GetFloat(TEXT("r.Shadow.Virtual.ProjectionResolutionScale"), 1.f)) * 100.0; }, [](double V) { Set(TEXT("r.Shadow.Virtual.ProjectionResolutionScale"), float(V / 100.0)); }).EveryCar();

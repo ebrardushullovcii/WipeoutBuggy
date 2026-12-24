@@ -538,7 +538,7 @@ float AArsenal::LookOf(FName Weapon) const
 	if (Info && Info->bSuper) if (const FGun* G = Guns.Find(Weapon)) Look = FMath::Min(Look + 0.15f * FMath::Max(Round->Wave() - G->BornWave, 0), FMath::Max(Look, 1.f));
 	const float* Own = SizeOf.Find(Weapon);
 	Look *= FCalmView::Small(Weapon, Load.WeaponLevel(Weapon), Load.IsEvolved(Weapon));
-	return FMath::Max(Look, FWeaponStage::Clear(Weapon, Load.WeaponLevel(Weapon))) * SizeAll * (Own ? *Own : 1.f);
+	return FMath::Max(Look, FWeaponStage::Clear(Weapon, Load.WeaponLevel(Weapon))) * FWeaponStage::Big(Weapon, Load.WeaponLevel(Weapon)) * SizeAll * (Own ? *Own : 1.f);
 }
 
 FShot AArsenal::MakeShot(FName Weapon) const
@@ -861,7 +861,7 @@ void AArsenal::Advance(float Dt)
 	if (!Bombs.IsEmpty()) Moves("CoconutMortar", &AArsenal::MoveBombs);
 	if (!Ducks.IsEmpty() || Load.WeaponLevel("RubberDuckArmy") > 0) Moves("RubberDuckArmy", &AArsenal::MoveDucks);
 	if (!Boards.IsEmpty()) Moves("BoomerangSurfboard", &AArsenal::MoveBoards);
-	if (!Storms.IsEmpty()) Moves("TornadoDrift", &AArsenal::MoveStorms);
+	if (!Storms.IsEmpty() || Load.WeaponLevel("TornadoDrift") > 0) Moves("TornadoDrift", &AArsenal::MoveStorms); // the washer hums and the pink whirl grows before there is a storm
 	if (!Bubbles.IsEmpty()) Moves("BubbleBlower", &AArsenal::MoveBubbles);
 	if (!Fires.IsEmpty() || Blaze > 0.f || Load.WeaponLevel("FireTrail") > 0) Moves("FireTrail", &AArsenal::MoveFire);
 	if (!Tides.IsEmpty()) Moves("Tsunami", &AArsenal::MoveTides);

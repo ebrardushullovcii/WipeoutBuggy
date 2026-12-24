@@ -3,6 +3,7 @@
 #include "FxField.h"
 #include "RoundGame.h"
 #include "WeaponMerge.h"
+#include "WeaponStage.h"
 
 /**
  * Alien abduction: UFO and black hole drain. The mothership really is his mother, and her ship is a vacuum cleaner. She drops out of the sky and sucks up the crowd.
@@ -127,6 +128,9 @@ public:
 			else if (M.Does == EStep::Suck && (!M.bSeen || Size * MadeFor < M.W.Radius * 0.95f)) Fx().Disc(M.At, M.W.Radius, Slime, 0.18f + 0.06f * FMath::Sin(Clock() * 6.f));
 			if (!M.bSeen || M.T < 0.f) continue;
 			const FName Clip = ClipOf(M);
+			// Beside the road she doesn't have to fade, and her light shows from far away where she cleans.
+			const TGuardValue<bool> Clearly(FWeaponShow::bSolid, FWeaponStage::Aside(Car(), Crowd(), M.At, MadeFor * Size));
+			if (M.Does == EStep::Suck) FWeaponStage::Ray(Fx(), M.At, M.At + Skyward(Mouth * Size), M.W.Radius * 1.1f, Slime, 0.2f);
 			Put("Mothership", Place(M), Clip, M.T, &M.Memo);
 			Put("Mothership_Beam", Place(M), Clip, M.T, &M.Beam);
 		}

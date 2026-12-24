@@ -63,6 +63,8 @@ void FInstancePool::SyncMesh()
 	CachedPooled = Cast<UPooledMeshComponent>(Mesh);
 	bTrackPrev = !CachedPooled || CachedPooled->TracksPrevTransforms();
 	bHasLast = false;
+	bHasProbe = false;
+	ProbeIdx = 0;
 }
 
 bool FInstancePool::IsDormant() const
@@ -132,6 +134,7 @@ void FInstancePool::End()
 	if (CachedMesh != Mesh) SyncMesh();
 	bEnded = true;
 	const bool bReplayedKept = Thinks.bShown && KeptIn == Thinks.Count && Kept.Num() > 0;
+	bool bAnyGlided = false;
 	if (bReplayedKept)
 	{
 		const TGuardValue<bool> Really(Thinks.bNow, false);
@@ -140,6 +143,7 @@ void FInstancePool::End()
 		{
 			FVector Way = Kept[KeptIdx].GetLocation() - KeptWas[KeptIdx].GetLocation();
 			Way = Thinks.Long > 0.f && Way.SizeSquared() < FMath::Square(400.) ? Way / Thinks.Long : FVector::ZeroVector;
+			if (!Way.IsNearlyZero(1e-4)) bAnyGlided = true;
 			FTransform At = Kept[KeptIdx], Was = Kept[KeptIdx];
 			At.AddToTranslation(Way * Thinks.Since); Was.AddToTranslation(Way * Thinks.Before);
 			Add(At, Was, NCustom > 0 ? MakeArrayView(KeptData.GetData() + KeptIdx * NCustom, NCustom) : TConstArrayView<float>());
@@ -172,30 +176,52 @@ void FInstancePool::End()
 	const int32 Touch = FMath::Max(Used, Shown);
 	if (Touch == 0) return;
 
-	// Skip redundant CPU + render-thread uploads for small static pools whose transforms, prev transforms and custom data are identical to last frame.
-	// Never skip when FightBeat replayed gliding Kept instances, and rely on exact transform/data equality so gliding figures always upload.
-	constexpr int32 StaticCheckLimit = 8;
-	if (bFastBounds && !bReplayedKept && Used == Shown && Used > 0 && Used <= StaticCheckLimit && bHasLast)
+	// Skip redundant CPU + render-thread uploads for stationary pools whose transforms, prev transforms and custom data are identical to last frame.
+	// With bPoolSleep, probe one rotating index in O(1) so moving pools pay ~5 ns and zero copies, while stationary pools up to 512 instances
+	// (including non-gliding FightBeat replays) skip EndOfFrameUpdates / SceneCulling / GPUScene uploads completely.
+	auto SameOneTransform = [](const FTransform& A, const FTransform& B)
 	{
-		auto SameTransforms = [](const TArray<FTransform>& A, const TArray<FTransform>& B, int32 Count)
+		return A.GetTranslation() == B.GetTranslation()
+			&& A.GetRotation() == B.GetRotation()
+			&& A.GetScale3D() == B.GetScale3D();
+	};
+	const int32 StaticCheckLimit = bPoolSleep ? 512 : 8;
+	const bool bAllowStatic = bFastBounds && Used > 0 && Used <= StaticCheckLimit && (!bReplayedKept || (bPoolSleep && !bAnyGlided));
+	bool bMightBeStatic = bAllowStatic && Used == Shown;
+	if (bMightBeStatic && bPoolSleep)
+	{
+		if (!bHasProbe)
+		{
+			bMightBeStatic = false;
+			bHasLast = false;
+		}
+		else
+		{
+			const int32 CheckIdx = FMath::Clamp(ProbeIdx, 0, Used - 1);
+			if (!SameOneTransform(Now[CheckIdx], ProbeTransform))
+			{
+				bMightBeStatic = false;
+				bHasLast = false;
+			}
+		}
+	}
+	if (bMightBeStatic && bHasLast && LastNow.Num() >= Used && (!bTrackPrev || LastBefore.Num() >= Used))
+	{
+		auto FirstDiffTransform = [&SameOneTransform](const TArray<FTransform>& A, const TArray<FTransform>& B, int32 Count) -> int32
 		{
 			for (int32 Idx = 0; Idx < Count; ++Idx)
-			{
-				if (A[Idx].GetTranslation() != B[Idx].GetTranslation()
-					|| A[Idx].GetRotation() != B[Idx].GetRotation()
-					|| A[Idx].GetScale3D() != B[Idx].GetScale3D())
-				{
-					return false;
-				}
-			}
-			return true;
+				if (!SameOneTransform(A[Idx], B[Idx])) return Idx;
+			return INDEX_NONE;
 		};
 		const bool bSameData = Data.Num() == LastData.Num()
 			&& (Data.IsEmpty() || FMemory::Memcmp(Data.GetData(), LastData.GetData(), Data.Num() * sizeof(float)) == 0);
-		if (bSameData && SameTransforms(Now, LastNow, Used) && (!bTrackPrev || SameTransforms(Before, LastBefore, Used)))
+		const int32 DiffNow = bSameData ? FirstDiffTransform(Now, LastNow, Used) : 0;
+		const int32 DiffPrev = (DiffNow == INDEX_NONE && bTrackPrev) ? FirstDiffTransform(Before, LastBefore, Used) : INDEX_NONE;
+		if (bSameData && DiffNow == INDEX_NONE && DiffPrev == INDEX_NONE)
 		{
 			return;
 		}
+		if (bPoolSleep && DiffNow != INDEX_NONE) ProbeIdx = DiffNow;
 	}
 
 	if (CachedPooled) CachedPooled->SetPooledBounds(MinP, MaxP, MaxScale, Used);
@@ -216,7 +242,7 @@ void FInstancePool::End()
 	FSpeedLab::CurInstancesUploaded += Touch;
 	if (bMarkDirty) ++FSpeedLab::CurProxiesRebuilt;
 
-	if (bFastBounds && !bReplayedKept && Used > 0 && Used <= StaticCheckLimit)
+	if (bAllowStatic && (!bPoolSleep || bMightBeStatic))
 	{
 		LastNow.SetNumUninitialized(Used, EAllowShrinking::No);
 		for (int32 Idx = 0; Idx < Used; ++Idx) LastNow[Idx] = Now[Idx];
@@ -232,6 +258,16 @@ void FInstancePool::End()
 	else
 	{
 		bHasLast = false;
+	}
+	if (bAllowStatic && bPoolSleep)
+	{
+		ProbeIdx = FMath::Clamp(ProbeIdx, 0, Used - 1);
+		ProbeTransform = Now[ProbeIdx];
+		bHasProbe = true;
+	}
+	else
+	{
+		bHasProbe = false;
 	}
 	Shown = Used;
 }

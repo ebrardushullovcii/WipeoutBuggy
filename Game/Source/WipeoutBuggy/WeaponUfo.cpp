@@ -1,5 +1,6 @@
 #include "FxField.h"
 #include "WeaponJoyride.h"
+#include "WeaponStage.h"
 
 /**
  * UFO: an alien on holiday who found the best claw machine in the galaxy. Saucers leave the arcade machine on the car, stop at random places and stay there.
@@ -158,6 +159,7 @@ public:
 			if (U.Step == EStep::Come || U.Step == EStep::Leave || U.bDown) continue;
 			const FVector Below = U.bOpen ? U.Lands : FVector(U.At.X, U.At.Y, Floor(FVector2f(U.At.X, U.At.Y), U.Home.Z));
 			Fx().Disc(Below, U.W.Radius, Alien, 0.3f + 0.08f * FMath::Sin(Clock() * 9.f));
+			FWeaponStage::Ray(Fx(), Below, U.At, U.W.Radius * 1.1f, Alien);
 		}
 	}
 

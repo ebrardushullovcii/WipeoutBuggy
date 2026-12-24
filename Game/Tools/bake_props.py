@@ -8,7 +8,7 @@ props.json says where each clip starts, and where named places such as the seats
 """
 import hashlib, json, os, re, shutil, struct, sys, unicodedata
 import numpy as np
-import finds_pieces
+import finds_pieces, join_paints
 
 FPS = 30
 MAPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'last-weapons', 'source', 'maps')
@@ -472,4 +472,5 @@ if __name__ == '__main__':
         save(os.path.join(out, 'pieces', name + '.glb'), prims)
     exr(os.path.join(out, 'props.exr'), sheet); json.dump(columns, open(kept, 'w'), indent=0)
     json.dump(dict(pieces=pieces), open(os.path.join(out, 'props.json'), 'w'), separators=(',', ':')); json.dump(notes, open(os.path.join(out, 'materials.json'), 'w'), indent=1)
+    join_paints.folder(out)
     print('props.exr', sheet.shape[1], 'x', sheet.shape[0], 'largest move', round(float(np.abs(sheet[..., 3]).max()), 1), 'm,', len(pictures), 'pictures')

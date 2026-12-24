@@ -23,7 +23,7 @@ def git_info(repo_dir):
     return {
         "commit": run(["git", "rev-parse", "--short", "HEAD"]),
         "branch": run(["git", "rev-parse", "--abbrev-ref", "HEAD"]),
-        "subject": run(["git", "log", "-1", "--format=%s"]),
+        "subject": run(["git", "log", "-1", "--no-merges", "--format=%s"]),
     }
 
 
@@ -62,10 +62,11 @@ def generate_markdown(args, repo_dir):
     info = git_info(repo_dir)
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
 
-    # Separate optimization-switch compares, resolution matrix compares, and full cost-map compares per scene
-    opt_compare_by_scene = {}
+    # Separate optimization-switch compares, resolution matrix compares, cost-map compares, and isolated test branches
+    opt_compare_by_scene = {}   # sc -> (latest_path, latest_data, dict[(key, choice)->row])
     res_compare_by_scene = {}
     costmap_by_scene = {}
+    test_branch_compare = {}    # (branch, sc) -> (latest_path, latest_data, list[row])
     if args.results and os.path.isdir(args.results):
         for p in sorted(glob.glob(os.path.join(args.results, "*-compare.json")), key=os.path.getmtime):
             bn = os.path.basename(p)
@@ -74,25 +75,32 @@ def generate_markdown(args, repo_dir):
             d = load_json(p)
             if not d or "compared" not in d:
                 continue
-            # Prefer 100%-resolution runs once any exist
             sp = d.get("screen_percentage") or d.get("resolution_quality") or 0
             rows = d["compared"]
             sc = d.get("scene", bn)
+            branch = d.get("branch") or ("perf-one-paint" if bn.startswith("one-paint-") else ("perf-tower-skins" if "tower-skin" in bn else "perf-all"))
+            if branch != "perf-all":
+                test_branch_compare[(branch, sc)] = (p, d, rows)
+                continue
             opts = [r for r in rows if r.get("optimization")]
             res_rows = [r for r in rows if r.get("category") == "Resolutions"]
             non_opts = [r for r in rows if not r.get("optimization") and r.get("category") != "Resolutions"]
-            if opts:
-                prev = opt_compare_by_scene.get(sc)
+            def merge_bucket(bucket, new_rows):
+                if not new_rows:
+                    return
+                prev = bucket.get(sc)
                 prev_sp = (prev[1].get("screen_percentage") or prev[1].get("resolution_quality") or 0) if prev else 0
-                if not prev or sp >= 99 or prev_sp < 99:
-                    opt_compare_by_scene[sc] = (p, d, opts)
-            if res_rows:
-                res_compare_by_scene[sc] = (p, d, res_rows)
-            if non_opts:
-                prev = costmap_by_scene.get(sc)
-                prev_sp = (prev[1].get("screen_percentage") or prev[1].get("resolution_quality") or 0) if prev else 0
-                if not prev or sp >= 99 or prev_sp < 99:
-                    costmap_by_scene[sc] = (p, d, non_opts)
+                if not prev or (sp >= 99 and prev_sp < 99):
+                    merged = {(r.get("key"), r.get("choice", "")): r for r in new_rows}
+                    bucket[sc] = (p, d, merged)
+                elif sp >= 99 or prev_sp < 99:
+                    merged = dict(prev[2])
+                    for r in new_rows:
+                        merged[(r.get("key"), r.get("choice", ""))] = r
+                    bucket[sc] = (p, d, merged)
+            merge_bucket(opt_compare_by_scene, opts)
+            merge_bucket(res_compare_by_scene, res_rows)
+            merge_bucket(costmap_by_scene, non_opts)
 
     # Collect newest scene baseline results (preferring 100%-resolution perf-all runs)
     scene_latest = {}
@@ -156,31 +164,29 @@ def generate_markdown(args, repo_dir):
     lines.append("```")
     lines.append("")
 
-    # Section 0: Executive summary of where time actually goes right now (synthesized from X-rays & ABBA)
-    lines.append("## 0. Where to Cut First — Biggest Verified Costs")
+    # Section 0: Executive summary of where time actually goes right now (synthesized from 100%-res X-rays & ABBA)
+    lines.append("## 0. Where to Cut First — Biggest Verified Costs (100% 1080p)")
     lines.append("")
-    lines.append("Synthesized from headless Unreal Insights `.utrace` (100% internal 1080p on `yardstick-big`) and UE CSV Profiler captures (`perf-all`, 75% auto-res — ratios and CPU/RenderThread costs apply directly; full 100% ABBA switch sweep & `endgame` cost map are queued and will populate Sections 1–3 automatically as soon as they land):")
+    lines.append("Synthesized from 100%-resolution `perf-all` CSV X-rays (`perf-all-162814-1`, before `VsmTune`/`OccBuf2`/`LightShapes`/`PoolSleep`/`BuggyClean`), headless Unreal Insights `.utrace`, and lab-audited 100%-resolution A/B sweeps:")
     lines.append("")
-    lines.append("| Pipeline Stage | Hotspot | Measured Cost | Source & Notes |")
+    lines.append("| Pipeline Stage | Hotspot | Measured Cost (100% 1080p) | Source & Verified Laws |")
     lines.append("|---|---|---:|---|")
-    lines.append("| **GPU (100% 1080p)** | `ShadowDepths` + `RenderVirtualShadowMaps` + `ShadowProjection` | **2.65–9.05 ms** (+0.74–0.96 ms proj) | `yardstick-big` 100% Insights (`merged_crowd` VSM `Batched` alone 8.28 ms = ~45% of GPU; still 1.27–1.62 ms on `perf-all` at 75%) |")
-    lines.append("| **GPU (100% 1080p)** | `BasePass` + `PrePass` + `NaniteBasePass` + `NaniteVisBuffer` | **2.18–4.0 ms** | 2.18–2.99 ms on `perf-all` (75%), ~3.6–4.0 ms at 100% |")
-    lines.append("| **GPU (100% 1080p)** | `TemporalSuperResolution` + `RenderVelocities` + `PostProcess` | **1.37–2.95 ms** | TSR 200% history = 2.49–2.64 ms at 100%; 100% history saves ~1 ms; 75% internal scale cuts total GPU 20–35% |")
-    lines.append("| **GPU (100% 1080p)** | `PrepareImageBasedVRS` (`ContrastAdaptiveShading`) | **2.31 ms** (when on) | Observed in fullscreen 100% `yardstick-merged.utrace` — verify software VRS cost in ABBA! |")
-    lines.append("| **GPU (100% 1080p)** | `RenderDeferredLighting` / `SSAO` / `ReflectionEnvironment` | **0.48–2.17 ms** | `Lights` + `ScreenSpace` pre-lighting + `SSAO` (0.21 ms at 75%) + reflections |")
-    lines.append("| **GPU + RenderThread** | `BeginOcclusionTests` (hardware occlusion queries) | **818 DC/f (`towers_35`), 446 DC/f (`crowd_700`)** | **37% of all 2,190 draw calls** in `towers_35` + 0.30–0.36 ms GPU + heavy RT overhead |")
-    lines.append("| **GPU (100% 1080p)** | `SingleLayerWater` + `SingleLayerWaterDepthPrepass` | **0.32–0.63 ms** | Active whenever sea/water is visible (`towers_35` 0.40 ms at 75%, `merged_crowd` 0.63 ms at 100%) |")
-    lines.append("| **RenderThread** | `RenderOther` + `RDG_CollectResources` + `RDG` + `RDG_Execute` | **3.79–4.39 ms** | Scales directly with draw calls (`2,190` in `towers_35`, `1,812` in `crowd_700`, `605` in `merged_crowd`) |")
-    lines.append("| **RenderThread** | `EventWait/Visibility` + `InitViews_Scene` | **1.46–2.05 ms** (max **27.5 ms**) | Visibility task waits + major 1% low hitch contributor |")
-    lines.append("| **RenderThread** | `RenderShadows` + `ShadowInitDynamic` (RT + Workers) | **0.75–0.84 ms RT** + **0.45–0.56 ms workers** | Worker spikes up to **20.0 ms** in `ShadowInitDynamic` (`towers_35`) |")
-    lines.append("| **GameThread** | `StaticMeshComponent` component ticks (`next` baseline) | **1.65–1.94 ms** (`2,391 calls/f`) | Seen in `crowd_700` Insights — disabling unnecessary `bCanEverTick` cuts pure GameThread overhead |")
-    lines.append("| **GameThread** | `EndOfFrameUpdates` (`DeferredRenderUpdates` / transforms) | **0.76–1.61 ms** (max **10.1 ms**) | Largest non-gameplay chunk inside `unreal_and_unnamed` on `perf-all` (`crowd_700` 1.61 ms, `towers_35` 1.17 ms) |")
-    lines.append("| **GameThread** | `UI` / Slate (`WB_SRoundScreens_OnPaint` + layout) | **0.58–0.74 ms** (max **19.9 ms**) | Steady ~0.65 ms plus severe 1% low spikes (19.9 ms in `towers_35`; `UiMeasure` cache just added) |")
-    lines.append("| **GameThread** | `surfers_walk` + `surfers_draw` (`WB_ACrowd_Advance/Draw`) | **0.74–0.98 ms** (`perf-all`) | Down from 2.33 ms on `next` |")
-    lines.append("| **GameThread** | `weapons_draw` + `weapons` (`WB_AArsenal_Draw/Advance`) | **0.63–0.98 ms** (`perf-all`) | Still ~0.76 ms in `merged_crowd`, 0.63 ms in `crowd_700` |")
-    lines.append("| **GameThread** | `towers_aim` + `towers_move_parts` | **0.59–0.70 ms** (`perf-all`) | Active across 35–45 towers (`towers_35`, `crowd_700`) |")
-    lines.append("| **GameThread + Workers** | `Physics` + `SyncBodies` | **0.27–0.52 ms GT** + **0.39–0.70 ms workers** | **Huge 1% low killer:** spikes to **5.2 ms GT / 25.5 ms workers** |")
-    lines.append("| **1% Low Hitch Killers** | `EventWait` (28.9 ms), `UI` (19.9 ms), `ShadowInitDynamic` (20.0 ms), `Physics` (25.5 ms), `TickActors` (12–31 ms), `EndOfFrameUpdates` (10.1 ms), `UpdateStreamingState` (2.7 ms) | **11–44 ms worst frames** | Drops 1% low to 58–90 fps even when average is 111–130 fps |")
+    lines.append("| **GPU** | `BasePass` + `PrePass` + `NaniteBasePass` + `NaniteVisBuffer` | **2.52–3.56 ms** (`perf-all`) | `towers_35` 3.56 ms, `merged_crowd` 3.28 ms, `crowd_700` 2.52 ms (before `LightShapes` 12× puff tri cut!) |")
+    lines.append("| **GPU** | `ShadowDepths` + `ShadowProjection` | **1.75–2.48 ms** (`perf-all`) | Already down from **12.45 ms** (`next` `merged_crowd`) via soft weapon shadows; `VsmTune` + `ShadowTurns` (`L2`) attack the rest; only **9–38 of 700** surfers cast shadows |")
+    lines.append("| **GPU** | `TemporalSuperResolution` + `RenderVelocities` + `PostProcess` | **1.95–2.23 ms** (`perf-all`) | TSR 100% history = 1.53–1.63 ms (`perf-all`), TSR 200% adds +0.88–1.04 ms; **keep Software VRS + CAS ON** (turning off *hurts* GPU by +0.17 to +1.54 ms across 3 tests!) |")
+    lines.append("| **GPU** | `SSAO` + `ReflectionEnvironment` + `Lights` | **0.99–1.12 ms** (`perf-all`) | `SSAO` 0.50–0.51 ms, `ReflectionEnvironment` 0.17–0.19 ms, `Lights` 0.14–0.16 ms |")
+    lines.append("| **GPU** | `SingleLayerWater` + `SingleLayerWaterDepthPrepass` | **0.53–0.65 ms** (Coast) | Active whenever ocean is visible (`merged_crowd` 0.53 ms, `towers_35` 0.65 ms) |")
+    lines.append("| **GPU + RenderThread** | `BeginOcclusionTests` (hardware occlusion queries) | **823 DC (`towers_35`), 453 DC (`crowd_700`)** + **0.52–0.61 ms GPU** | **38% of all 2,189 draw calls** in `towers_35`; `O1_never_ask` cuts **-779 DC / -6.40 ms Frame** (`towers_35` 50 → 76 fps); `OccBuf2` cuts **-3.25 ms Draw** (`crowd_700`) |")
+    lines.append("| **RenderThread** | `EventWait/Visibility` + `InitViews_Scene` | **3.50–3.96 ms** (max **39.5 ms**) | **#1 RenderThread bottleneck** on 100% `perf-all` (`merged_crowd` 3.76 ms, `towers_35` 3.36 ms, `crowd_700` 3.25 ms) |")
+    lines.append("| **RenderThread** | `RenderOther` + `RDG_CollectResources` + `RDG` + `RDG_Execute` | **4.83–5.62 ms** (`perf-all`) | Scales directly with draw calls (`2,189` `towers_35`, `1,831` `crowd_700`, `519` `merged_crowd`) — `TowerSkins` + `OneCar`/`OneTank` attack this |")
+    lines.append("| **RenderThread** | `RenderShadows` + `ShadowInitDynamic` (RT + Workers) | **0.84–1.01 ms RT** + **0.45–0.55 ms workers** | Cuts cleanly with `ShadowTurns` / `TowerSkins` |")
+    lines.append("| **GameThread** | `EndOfFrameUpdates` (`DeferredRenderUpdates` / transforms) | **0.90–1.54 ms** (max **18.9 ms**) | Largest non-gameplay chunk inside `unreal_and_unnamed` (`crowd_700` 1.54 ms, `towers_35` 1.23 ms); `PoolSleep` + `AsyncEof` attack this |")
+    lines.append("| **GameThread** | `UI` / Slate (`WB_SRoundScreens_OnPaint` + layout) | **0.69–0.72 ms** (max **15.5 ms**) | Steady ~0.70 ms plus 1% low spikes; `HudCache` (`SInvalidationPanel`) attacks this |")
+    lines.append("| **GameThread** | `surfers_walk` + `surfers_draw` (`WB_ACrowd_Advance/Draw`) | **0.74–1.23 ms** (`perf-all`) | Surfers are CPU-bound: +1,100 surfers (400→1,500) add only **+0.31 ms GPU** |")
+    lines.append("| **GameThread** | `weapons_draw` + `weapons` (`WB_AArsenal_Draw/Advance`) | **0.95–1.43 ms** (`perf-all`) | `merged_crowd` 1.43 ms, `crowd_700` 0.95 ms |")
+    lines.append("| **GameThread** | `towers_aim` + `towers_move_parts` | **0.59–0.64 ms** (`perf-all`) | 35–45 towers (`towers_35` 0.59 ms, `crowd_700` 0.64 ms) |")
+    lines.append("| **GameThread + Workers** | `Physics` + `SyncBodies` + `EventWait/EndPhysics` | **0.51–0.70 ms GT** + **0.68–1.21 ms workers** | **Severe 1% low killer:** `EventWait/EndPhysics` spikes to **43.6 ms (`crowd_700`) / 91.6 ms (`merged_crowd`)**; `BuggyClean` disables buggy overlaps |")
+    lines.append("| **Renderer Choice** | **Desktop Lean SM6 (`ren-ed-lean`) vs. Mobile Forward (`ren-mobfwd`)** | **97 / 109 fps** vs. **84 / 103 fps** | **Desktop Lean SM6 beats Mobile Forward in real FPS** (`4.1–6.7 ms` GPU, `2.8–3.4 ms` RHI, `2.4–2.9M` tris vs Mobile's `5.5–12.9 ms` RHI & `5.8–7.3M` tris without Nanite); **keep Nanite ON** (`r.Nanite 0` saves only 0.39 ms GPU & adds +129 DC) |")
     lines.append("")
 
     if not opt_compare_by_scene:
@@ -213,7 +219,8 @@ def generate_markdown(args, repo_dir):
         lines.append("")
         lines.append("Each optimization is ON by default and toggled OFF in an A1 → B1 → B2 → A2 block within the same run. Positive `Gain ms` means the optimization makes the game **faster**.")
         lines.append("")
-        for sc_name, (cpath, cdata, opts) in sorted(opt_compare_by_scene.items()):
+        for sc_name, (cpath, cdata, opts_map) in sorted(opt_compare_by_scene.items()):
+            opts = list(opts_map.values())
             mtime = datetime.datetime.fromtimestamp(os.path.getmtime(cpath)).strftime("%Y-%m-%d %H:%M")
             lines.append(f"### Scene: `{sc_name}` ({len(opts)} switches, {cdata.get('block_seconds')}s/block, render {fmt_res(cdata)}, measured {mtime})")
             lines.append("")
@@ -251,13 +258,37 @@ def generate_markdown(args, repo_dir):
                 )
             lines.append("")
 
-    # Section 1b: Resolution x TSR History Matrix (100% vs 77/75/67% x TSR 100/200%)
+    # Section 1b: Isolated Test Branch Evaluations (NOT merged into perf-all)
+    if test_branch_compare:
+        lines.append("## 1b. Test Branch Evaluations (Not Merged Into `perf-all`)")
+        lines.append("")
+        lines.append("Measured on isolated test branches before merge decisions. Positive `Saved ms` means enabling the switch makes the frame faster.")
+        lines.append("")
+        for (branch_name, sc_name), (cpath, cdata, rows) in sorted(test_branch_compare.items()):
+            mtime = datetime.datetime.fromtimestamp(os.path.getmtime(cpath)).strftime("%Y-%m-%d %H:%M")
+            lines.append(f"### Branch `{branch_name}` — Scene `{sc_name}` ({cdata.get('block_seconds')}s/block, render {fmt_res(cdata)}, measured {mtime})")
+            lines.append("")
+            lines.append("| Switch | Base → New FPS | 1% Low Base → New | Frame saved (ms ± 95% CI) | Game saved | Draw saved | GPU saved | Draw calls | Certainty |")
+            lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---|")
+            for r in rows:
+                cert = certainty_label(r.get("frame_ms_saved"), r.get("frame_ms_ci95"))
+                ch = f" ({r.get('choice')})" if r.get("choice") else ""
+                lines.append(
+                    f"| `{r.get('key')}`{ch} — {r.get('what','')} | {r.get('avg_fps_usual',0):.1f} → {r.get('avg_fps_changed',0):.1f} | "
+                    f"{r.get('low_1_fps_usual',0):.1f} → {r.get('low_1_fps_changed',0):.1f} | "
+                    f"{fmt_saved(r.get('frame_ms_saved'), r.get('frame_ms_ci95'))} | {fmt_saved(r.get('game_ms_saved'))} | "
+                    f"{fmt_saved(r.get('draw_ms_saved'))} | {fmt_saved(r.get('gpu_ms_saved'))} | {r.get('draw_calls_saved', 0):+.0f} | {cert} |"
+                )
+            lines.append("")
+
+    # Section 2: Resolution x TSR History Matrix (100% vs 77/75/67% x TSR 100/200%)
     if res_compare_by_scene:
         lines.append("## 2. Render Resolution × TSR History Matrix (ABBA vs. 100% / TSR 100%)")
         lines.append("")
         lines.append("Compares native 100% (1920×1080) with TSR history 100% against 100%/77%/75%/67% internal render scale at TSR history 100% and 200% inside the same run.")
         lines.append("")
-        for sc_name, (cpath, cdata, rrows) in sorted(res_compare_by_scene.items()):
+        for sc_name, (cpath, cdata, rrows_map) in sorted(res_compare_by_scene.items()):
+            rrows = list(rrows_map.values())
             mtime = datetime.datetime.fromtimestamp(os.path.getmtime(cpath)).strftime("%Y-%m-%d %H:%M")
             lines.append(f"### Scene: `{sc_name}` ({cdata.get('block_seconds')}s/block, baseline {fmt_res(cdata)}, measured {mtime})")
             lines.append("")
@@ -280,7 +311,11 @@ def generate_markdown(args, repo_dir):
         lines.append("")
         lines.append("Positive `saved` means removing that subsystem/pass makes the frame faster. Measured A1 → B1 → B2 → A2 in one run with 95% confidence intervals.")
         lines.append("")
-        for sc_name, (cpath, cdata, rows) in sorted(costmap_by_scene.items()):
+        for sc_name, (cpath, cdata, rows_map) in sorted(costmap_by_scene.items()):
+            rows = sorted(
+                rows_map.values(),
+                key=lambda x: -max(abs(x.get("frame_ms_saved", 0)), abs(x.get("game_ms_saved", 0)), abs(x.get("draw_ms_saved", 0)), abs(x.get("gpu_ms_saved", 0))),
+            )
             mtime = datetime.datetime.fromtimestamp(os.path.getmtime(cpath)).strftime("%Y-%m-%d %H:%M")
             lines.append(f"### Scene: `{sc_name}` ({len(rows)} switches, {cdata.get('block_seconds')}s/block, render {fmt_res(cdata)}, measured {mtime})")
             lines.append("")
@@ -309,8 +344,9 @@ def generate_markdown(args, repo_dir):
             lines.append("|---|---|---:|---:|---:|---:|---:|---:|---|")
             for r in singles:
                 cert = certainty_label(r.get("frame_ms_saved"), r.get("frame_ms_ci95"))
+                ch = f" [{r.get('choice')}]" if r.get("choice") and r.get("choice") not in ("Off", "On", "Left out") else ""
                 lines.append(
-                    f"| {r.get('category','')} | {r.get('what')} (`{r.get('key')}`) | "
+                    f"| {r.get('category','')} | {r.get('what')} (`{r.get('key')}`{ch}) | "
                     f"{fmt_saved(r.get('frame_ms_saved'), r.get('frame_ms_ci95'))} | "
                     f"{fmt_saved(r.get('game_ms_saved'))} | {fmt_saved(r.get('draw_ms_saved'))} | "
                     f"{fmt_saved(r.get('gpu_ms_saved'))} | {fmt_saved(r.get('unnamed_ms_saved'))} | "

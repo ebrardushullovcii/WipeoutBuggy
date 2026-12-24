@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
+#include "UObject/ObjectKey.h"
 #include "UObject/SoftObjectPath.h"
 #include "SoundBoard.generated.h"
 
@@ -75,6 +76,8 @@ protected:
 	UPROPERTY() TObjectPtr<USoundAttenuation> Far;
 	UPROPERTY() TMap<FName, TObjectPtr<UAudioComponent>> Loops;
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> VoicePool;
+	/** Which sound each voice of the pool played last. */
+	TMap<TObjectKey<UAudioComponent>, FName> VoicePlays;
 	TMap<FName, FSound> All;
 	/** Everything that Start has started and that may still be playing, so nobody has to go through all sounds for it. */
 	struct FVoice { TWeakObjectPtr<UAudioComponent> Sound; FName Group; };
