@@ -37,7 +37,7 @@ One unit is one metre, +Y north, up is +Z. The ground covers X -340…340 and Y 
 | **Snow cannon** | -186, -14 | Drive under it from any side. It shoots you 266 m over the tank, 63 m high, onto the Red run at 75, 36. From there you roll out up the road. It used to land you at 222, -99, but in the game that threw every car out of the valley |
 | **Two chairlifts** | -119, 215 and 15, -238 | From the rim down to about 74 m from the tank. Jumps stand under both |
 | **17 kickers, two fields of moguls** | all over | For every direction |
-| **Snowman** | -60, 262 | 40 m high, outside the bank, so nobody runs into it |
+| **Snowman** | -60, 262 | 40 m high, outside the bank, so nobody runs into it. Around his upper half the ground is level for 5 m, so cars don't get wedged between him and the slope |
 
 ## Entrances and roads
 

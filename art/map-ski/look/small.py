@@ -47,7 +47,8 @@ def foundation(m, corners, name):
 
 
 def doormat(m):
-    b = Kit(56); b.box((0, 0, .05), (6.4, 11, .12), 'a5703f', None, .04); b.box((0, 0, .1), (5.6, 10.2, .05), 'c08a52', None, .02); T = at(0, 0, .14) @ rot('Z', 90); b.letters('WELCOME', 1.75, DARKWOOD, T @ at(0, .75), fit=9.4); b.letters('NOT YOU', 1.0, 'd9412f', T @ at(0, -1.25), fit=6)
+    """+X is the way into the valley. Whoever arrives can read it."""
+    b = Kit(56); b.box((0, 0, .05), (6.4, 11, .12), 'a5703f', None, .04); b.box((0, 0, .1), (5.6, 10.2, .05), 'c08a52', None, .02); T = at(0, 0, .14) @ rot('Z', -90); b.letters('WELCOME', 1.75, DARKWOOD, T @ at(0, .75), fit=9.4); b.letters('NOT YOU', 1.0, 'd9412f', T @ at(0, -1.25), fit=6)
     return b.save('Door mat', m['cloth'])
 
 
