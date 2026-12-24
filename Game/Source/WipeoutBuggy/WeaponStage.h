@@ -41,8 +41,8 @@ struct FWeaponStage
 	{
 		const float Strong = Light();
 		if (Strong <= 0.f) return;
-		Fx.LightBeam(Ground, Ground + FVector(0, 0, High), Radius * 1.1f, Color, 1.2f * Strong, FMath::Min(0.22f * Strong, 0.6f));
-		Fx.Disc(Ground, Radius, Color, FMath::Min(0.5f * Strong, 1.f));
+		Fx.LightBeam(Ground, Ground + FVector(0, 0, High), Radius * 1.1f, Color, 1.2f * Strong, FMath::Min(0.1f * Strong, 0.6f));
+		Fx.Disc(Ground, Radius, Color, FMath::Min(0.28f * Strong, 1.f));
 	}
 
 	/** Bars of light in a circle, as high as the music is loud. Beat goes up by one with every beat. Loud is 0 to 1. */
@@ -59,7 +59,7 @@ struct FWeaponStage
 			FVector P = Middle + FVector(FMath::Cos(A), FMath::Sin(A), 0) * Radius;
 			P.Z = Floor(FVector2f(float(P.X), float(P.Y)), float(Middle.Z));
 			const float Own = 0.45f + 0.55f * FMath::Abs(FMath::Sin(i * 2.4f + Now * 1.7f));
-			Fx.LightBeam(P, P + FVector(0, 0, (70.f + 380.f * Own * Falls) * Loud), 75.f, Disco(i + Now), 1.8f * Strong, FMath::Min(0.55f * Strong, 0.9f));
+			Fx.LightBeam(P, P + FVector(0, 0, (70.f + 380.f * Own * Falls) * Loud), 45.f, Disco(i + Now), 1.8f * Strong, FMath::Min(0.4f * Strong, 0.9f));
 		}
 	}
 };
