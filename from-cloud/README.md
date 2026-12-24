@@ -8,4 +8,6 @@ Finished Unreal files for the PC and the Mac, one folder per piece: the cruise s
 
 Unpack in the game's folder: `tar -xf <piece>.tar -C Game`. No file of the game is overwritten.
 
+**Tested that way:** both tars were unpacked into the game's real content (`content-next`) with the code of `after` at 96faec33. Test drives, robot rounds and races ran on it without a crash.
+
 Imported with Unreal 5.9.0, changelist 61469031, and the game's own import scripts.
