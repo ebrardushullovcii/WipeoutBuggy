@@ -280,9 +280,9 @@ void FMergedAct::Settle()
 			if (!bRamp) { Tower->SetSolid(FName(*Name), false); continue; }
 			const FTransform To(Tower->GetActorRotation(), Tower->GetActorLocation(), FVector(Merge.Ramp));
 			if (!M->GetComponentTransform().Equals(To, 0.01)) M->SetWorldTransform(To, false, nullptr, ETeleportType::TeleportPhysics);
-			// The model has the plain ramp, whatever she had before.
+			// The model has the plain ramp, whatever she had before. Coaches' heads never stop the car.
 			if (Name == TEXT("KK_Col_Ramp")) Tower->SetSolid("KK_Col_Ramp", true);
-			else if (Name == TEXT("S1_Col_Ramp")) Tower->SetSolid("S1_Col_Ramp", false);
+			else if (Name == TEXT("S1_Col_Ramp") || (Merge.Ramp > 1.f && Name == TEXT("KK_Col_Body"))) Tower->SetSolid(FName(*Name), false);
 		}
 	}
 }
