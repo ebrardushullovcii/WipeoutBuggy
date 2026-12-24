@@ -182,18 +182,18 @@ For a while the real Unreal looked much easier than the harness: its robot won 5
 
 **They need no other numbers.** The rounds above were played while the five new maps still had the old bosses. So the same rounds were played again in the harness with the new ones from [new-bosses/game-code.md](new-bosses/game-code.md) and nothing else changed: medium, good setup, new car, the same seeds.
 
-| Map | Old bosses | New bosses | End boss's share of the tank, per round |
+| Map, 12 rounds each | Won, old bosses | Won, new bosses | End boss takes this much of the tank in wave 30 |
 |---|---:|---:|---|
-| Ship (8 rounds) | 2 | 3 | Lord Thermidor 8% |
-| Corn field (12) | 6 | 6 | Big Brenda 7% |
-| Airport (12) | 7 | 7 | Excess Baggage 10% |
-| Ski valley (12) | 8 | 7 | Cuckoo Klaus 18% |
-| Moon (12) | 6 | 8 | Planet Gouda 10% |
-| **All** | **29 of 56** | **31 of 56** | |
+| Ship | 5 | 4 | Lord Thermidor 11% |
+| Corn field | 6 | 6 | Big Brenda 11% |
+| Airport | 7 | 7 | Excess Baggage 14% |
+| Ski valley | 8 | 7 | Cuckoo Klaus 24% |
+| Moon | 6 | 8 | Planet Gouda 13% |
+| **All 60** | **32** | **32** | |
 
-- **These few rounds only show big differences.** 12 rounds on a map can be off by 25 of 100 either way.
+- **12 rounds on a map only show big differences.** They can be off by 25 of 100 either way.
 - **Cuckoo Klaus hits the tank hardest.** If the ski valley turns out too hard, try his health in `enemies.csv` first.
-- **The ship ends too often at the same place:** its 5 losses with the new bosses came in waves 24 and 25, and so did the first round in the real Unreal. It has 15 and 17 crowd carriers in waves 23 and 24, twice as many as the corn field, the airport and the ski valley. Fewer of them is the first thing to try, once the main roads are in.
+- **The ship ends too often at the same place:** 6 of its 8 losses with the new bosses came in waves 24 and 25, and so did its first round in the real Unreal. It has 15 and 17 crowd carriers in waves 23 and 24, twice as many as the corn field, the airport and the ski valley. Fewer of them is the first thing to try, once the main roads are in.
 
 ## Still open
 
