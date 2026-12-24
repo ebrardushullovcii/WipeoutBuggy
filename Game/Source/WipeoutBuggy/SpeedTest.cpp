@@ -1664,7 +1664,8 @@ void ASpeedTest::PackAroundCar(const FSceneInfo& Scene)
 		S.AngryUntil = C.Clock() + 1000.;
 		++Here;
 	};
-	for (int32 i = C.Alive(); i < Scene.Surfers; ++i)
+	// With Chain reaction they do die, by the hundred. There the beaten ones count too until they're gone, because a real wave doesn't replace them.
+	for (int32 i = Scene.Name == "packed_200_chain" ? C.Surfers.Num() : C.Alive(); i < Scene.Surfers; ++i)
 	{
 		const int32 Idx = SpawnCounter++, Road = Idx % Ways.Num();
 		const bool bPack = Here < Wanted;

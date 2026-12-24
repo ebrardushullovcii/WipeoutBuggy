@@ -14,6 +14,7 @@ Where the time goes: [speed-numbers.md](speed-numbers.md). Ideas and who has the
 7. **On the drawing thread the number of changed groups counts, not the number of instances,** about 1.5 µs each. If one instance moves, its whole group is sent again.
 8. **Cheapest ways to move something:** by time in the material (nothing is sent), written by a compute shader (`UpdatePrimitiveInstancesFromCompute`), instances in few groups. Never single components.
 9. **The drawing thread has about 6 ms of real work left in `perf-all`,** so fewer draw orders are the next wall after the card. It also waits about 2 ms for the card's answer about what's hidden (`r.AllowOcclusionQueries`).
+10. **Chain reaction isn't worth making cheaper.** Six robot rounds in waves 24 and 25 (618 surfers, Chain reaction at level 3, 60 pictures a second): at most 8 explosions in one picture, together under 0.4 ms in the cloud. Spreading them over a few pictures gave no gain, 427 and 441 fps, so it was left out. Beaten surfers are gone after about 1.2 seconds, and at most 128 were there at once. An earlier test showed over 2,000 only because it sent new ones at once.
 
 ## Who does what
 | Topic | Who |

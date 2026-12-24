@@ -148,7 +148,7 @@ If a map level (`Redwater` or `Dam`) is not cooked/built yet in a given build, t
 
 ### A crowd right around the car: what grows faster than its number
 
-`packed_0`, `packed_100`, `packed_200` and `packed_400` are one late wave on the coast with 614 surfers, 30 towers and six super weapons. Only the number of surfers within 15 m of the car changes. Whoever dies or falls behind is put next to the car again, and they take so many hits that few die. So this is worse than a real wave, and good for finding what gets out of hand. `packed_200_chain` adds the Chain reaction, where beaten surfers explode. Then thousands lie around, so don't compare it with the others.
+`packed_0`, `packed_100`, `packed_200` and `packed_400` are one late wave on the coast with 614 surfers, 30 towers and six super weapons. Only the number of surfers within 15 m of the car changes. Whoever dies or falls behind is put next to the car again, and they take so many hits that few die. So this is worse than a real wave, and good for finding what gets out of hand. `packed_200_chain` adds the Chain reaction, where beaten surfers explode. There, new surfers only come once the beaten ones are gone, as in a wave that really has 614. So fewer are alive than in the others.
 
 ```powershell
 .\WipeoutBuggy.exe -SpeedTest=packed -SpeedTag=packed -SpeedSeconds=20 "-ExecCmds=t.MaxFPS 0, r.VSync 0"
