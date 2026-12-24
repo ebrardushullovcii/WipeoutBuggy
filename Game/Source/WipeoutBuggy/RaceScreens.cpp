@@ -392,7 +392,7 @@ void SRaceScreens::Result(const FPainter& P) const
 	ARaceController* C = Owner.Get();
 	const struct { FName Id; FString Text; EPlate Kind; TFunction<void()> Act; } Buttons[2] = {
 		// The winner goes straight to the map they just opened, as soon as it is in the game.
-		{ "First", !bWon ? FString(TEXT("Race again")) : ADriveMap::Exists(Race->Course().OpensMap) ? TEXT("Defend ") + FGameData::Get().Table("maps").Get(Race->Course().OpensMap).Name("Name").ToString() : FString(TEXT("On to the maps")), EPlate::Mustard, [C, bWon] { if (bWon) C->GoOn(); else C->Again(); } },
+		{ "First", !bWon ? FString(TEXT("Race again")) : ADriveMap::Exists(Race->Course().OpensMap) ? TEXT("Defend ") + (Race->Course().OpensMap == "Dam" ? FString(TEXT("the dam")) : Race->Course().OpensMap.ToString()) : FString(TEXT("On to the maps")), EPlate::Mustard, [C, bWon] { if (bWon) C->GoOn(); else C->Again(); } },
 		{ "Second", TEXT("Visit the garage"), EPlate::Cream, [C] { C->Leave(true); } } };
 	for (int32 i = 0; i < 2; ++i)
 	{
