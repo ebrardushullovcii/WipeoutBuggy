@@ -1,0 +1,76 @@
+Name,Map,Number,Value,Unit,Step,Least,Most,Digits,Line
+Ship_Lean,Ship,Lean,6,deg,1,0,15,0,How far the deck leans
+Ship_Every,Ship,Every,45,s,5,20,180,0,How often it leans
+Ship_LeanOver,Ship,LeanOver,12,s,1,2,30,0,How long it takes to lean over
+Ship_LeanStay,Ship,LeanStay,8,s,1,0,40,0,How long it stays there
+Ship_Picture,Ship,Picture,100,%,10,0,150,0,How much the picture leans along
+Ship_CarShare,Ship,CarShare,100,%,10,0,300,0,How strongly it pulls the car in jumps and drifts
+Ship_CarSlides,Ship,CarSlides,0.5,m/s,0.1,0,5,1,How fast the car slides down the deck
+Ship_CrowdPace,Ship,CrowdPace,25,%,5,0,75,0,How much crowds speed up and slow down
+Ship_Drift,Ship,Drift,0.35,m/s,0.05,0,3,2,How fast crowds drift sideways
+Ship_Stunned,Ship,Stunned,0.65,m/s,0.05,0,5,2,How fast stunned surfers slide
+Ship_Loose,Ship,Loose,1,m/s,0.1,0,6,1,How fast XP and chests slide
+Ship_Things,Ship,Things,75,None,15,0,240,0,Loungers and beach balls
+Ship_RailBounce,Ship,RailBounce,70,%,10,0,150,0,How hard the rail bounces you back
+Ship_NetThrow,Ship,NetThrow,40,m,5,0,80,0,How far the net throws you
+Ship_CubeSize,Ship,CubeSize,12,m,1,4,24,0,Size of the ice cube
+Ship_CubeLean,Ship,CubeLean,12,deg,1,0,20,0,How far it leans in the big event
+Ship_CubeBumps,Ship,CubeBumps,5,None,1,1,20,0,Bumps until the cube breaks
+Ship_CubeHurts,Ship,CubeHurts,40,%,5,0,100,0,Health the cube takes from a surfer
+Corn_Height,Corn,Height,1.5,m,0.1,0.3,3,1,Corn height
+Corn_LaneWidth,Corn,LaneWidth,6,m,1,2,14,0,Lane width
+Corn_LaneWaves,Corn,LaneWaves,2,waves,1,1,10,0,Lanes stay flat for
+Corn_Follow,Corn,Follow,1,switch,1,0,1,0,Enemies follow lanes
+Corn_FollowShare,Corn,FollowShare,100,%,5,0,100,0,How many follow them
+Corn_Detour,Corn,Detour,3.5,x,0.1,1,6,1,Longest detour for a lane
+Corn_ShowWays,Corn,ShowWays,0,switch,1,0,1,0,Show their ways
+Corn_ShowCorn,Corn,ShowCorn,1,switch,1,0,1,0,Show corn
+Corn_Whole,Corn,Whole,35,m,5,0,150,0,Whole plants up to
+Corn_Simple,Corn,Simple,110,m,10,0,400,0,Simple plants up to
+Corn_CombineSpeed,Corn,CombineSpeed,11,m/s,1,2,30,0,How fast the combine drives
+Corn_CombineHurts,Corn,CombineHurts,45,%,5,0,100,0,Health the combine takes from a surfer
+Corn_BaleSeconds,Corn,BaleSeconds,5,s,1,1,20,0,How long surfers stay hay bales
+Corn_CarBale,Corn,CarBale,1.5,s,0.5,0.5,5,1,How long you are a hay bale
+Corn_CarHurts,Corn,CarHurts,8,None,1,0,50,0,Health that costs you
+Airport_BeltSpeed,Airport,BeltSpeed,5,m/s,1,0,15,0,How fast the belts run
+Airport_BackSeconds,Airport,BackSeconds,10,s,1,1,60,0,How long they run backward
+Airport_RestSeconds,Airport,RestSeconds,40,s,5,0,120,0,How long a button rests
+Airport_Sit,Airport,Sit,1,switch,1,0,1,0,Surfers sit down when it runs backward
+Airport_CarRides,Airport,CarRides,1,switch,1,0,1,0,"Belts move the car, too"
+Airport_CarShare,Airport,CarShare,100,%,10,0,200,0,How strongly they move it
+Airport_QueueSeconds,Airport,QueueSeconds,20,s,5,0,60,0,How long the surfers queue
+Airport_QueueFrom,Airport,QueueFrom,60,m,5,10,200,0,From how far they come to queue
+Airport_Mood,Airport,Mood,30,%,5,0,100,0,How much faster they are when it's full
+Airport_Suitcases,Airport,Suitcases,30,None,5,0,100,0,Suitcases that fall out
+Airport_PlaneHurts,Airport,PlaneHurts,60,%,5,0,100,0,Health the plane takes from a surfer
+Airport_PlaneHurtsCar,Airport,PlaneHurtsCar,10,None,1,0,50,0,Health it takes from you
+Moon_AirGravity,Moon,AirGravity,0.4,x,0.05,0.1,1,2,Gravity in the air
+Moon_GroundGravity,Moon,GroundGravity,1,x,0.05,0.3,1.5,2,Gravity on the ground
+Moon_FlipAfter,Moon,FlipAfter,4,s,0.5,0,10,1,Flips start on jumps longer than
+Moon_CameraBack,Moon,CameraBack,4,m,0.5,0,15,1,Camera goes back on long flights
+Moon_SurferGravity,Moon,SurferGravity,0.4,x,0.05,0.1,1,2,Gravity for surfers in the air
+Moon_HopHeight,Moon,HopHeight,0.9,m,0.1,0,4,1,How high surfers hop
+Moon_EdgeOver,Moon,EdgeOver,1,switch,1,0,1,0,"Over the edge, in on the other side"
+Moon_EdgeIn,Moon,EdgeIn,18,m/s,1,2,40,0,Without that: how hard it throws you in
+Moon_EdgeUp,Moon,EdgeUp,7,m/s,1,0,30,0,and how hard up
+Moon_FloatHeight,Moon,FloatHeight,7.8,m,0.2,2,20,1,How high the car floats at WHY
+Moon_FloatLow,Moon,FloatLow,6,m,0.5,1,20,1,Surfers float at least this high
+Moon_FloatHigh,Moon,FloatHigh,10,m,0.5,1,30,1,and at most this high
+Moon_FallHurts,Moon,FallHurts,40,%,5,0,200,0,How much their fall hurts
+Moon_WhyAtBoss,Moon,WhyAtBoss,1,switch,1,0,1,0,WHY again when the last boss is down to 66 and 33%
+Ski_SnowWidth,Ski,SnowWidth,100,%,10,50,400,0,How wide avalanches are
+Ski_SnowHurts,Ski,SnowHurts,50,%,5,0,100,0,How much health an avalanche takes
+Ski_BuriedSeconds,Ski,BuriedSeconds,5,s,0.5,0,20,1,How long they stay buried
+Ski_RefillWaves,Ski,RefillWaves,2,waves,1,0,10,0,Slopes are full again after
+Ski_AirTime,Ski,AirTime,1.3,s,0.1,0.2,4,1,Time in the air you need for one
+Ski_SnowSpeed,Ski,SnowSpeed,18,m/s,1,5,40,0,How fast the snow comes down
+Ski_SurfTheSnow,Ski,SurfTheSnow,1,switch,1,0,1,0,You can surf on it
+Ski_SledSpeed,Ski,SledSpeed,6,m/s,0.5,4,12,1,How fast surfers sled
+Ski_SledOnSlopes,Ski,SledOnSlopes,0,switch,1,0,1,0,They only sled on the six slopes
+Ski_RinkSlippery,Ski,RinkSlippery,70,%,5,0,95,0,How slippery the rink is
+Ski_HeadSize,Ski,HeadSize,18,m,1,12,30,0,How big the head gets
+Ski_HeadSpeed,Ski,HeadSpeed,12,m/s,1,3,25,0,How fast it rolls
+Ski_HeadHolds,Ski,HeadHolds,40,None,5,0,200,0,How many surfers stick to it
+Ski_HeadLaps,Ski,HeadLaps,1.5,None,0.25,0.25,5,2,Laps until it bursts
+Ski_HeadRams,Ski,HeadRams,8,None,1,1,30,0,Or bumps until it bursts
+Ski_HeadHurts,Ski,HeadHurts,40,%,5,0,100,0,Health that costs whoever stuck to it

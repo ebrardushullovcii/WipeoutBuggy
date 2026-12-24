@@ -1,0 +1,10 @@
+Map,Kind,Name,X,Y,ToX,ToY,Width,Road,FromM,ToM
+Ski,Slope,West slope,-213.6,67.4,-99.2,31.3,46,,,
+Ski,Slope,North slope,0.0,208.0,0.0,104.0,46,,,
+Ski,Slope,Ski jump slope,115.0,180.5,55.9,87.7,46,,,
+Ski,Slope,East slope,230.2,67.8,107.4,31.6,46,,,
+Ski,Slope,South-east slope,94.2,-196.6,44.9,-93.8,46,,,
+Ski,Slope,South-west slope,-60.8,-198.9,-30.4,-99.5,46,,,
+Ski,Ice,Rink,-127,-22,-57,-22,50,,,
+Ski,SnowHead,Snowman,-60,262,,,,,,
+Ski,SnowRing,Way of the head,-22,10,,,136,,,

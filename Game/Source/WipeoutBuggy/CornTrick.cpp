@@ -1,0 +1,380 @@
+// The corn field: standing corn on 78% of the map, lanes wherever you drive, surfers who take your lanes, and in wave 9 the combine. The numbers come from art/map-corn.
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "CornField.h"
+#include "Crowd.h"
+#include "FxField.h"
+#include "GameData.h"
+#include "Kismet/GameplayStatics.h"
+#include "MapTrick.h"
+#include "RoundGame.h"
+#include "Tasks/Task.h"
+#include "TowerActor.h"
+#include "TunePanel.h"
+
+namespace CornTrick
+{
+	const TCHAR* Corn = TEXT("Corn");
+	const FMapValue Height(Corn, TEXT("Height")), LaneWidth(Corn, TEXT("LaneWidth")), LaneWaves(Corn, TEXT("LaneWaves")), Follow(Corn, TEXT("Follow")), Share(Corn, TEXT("FollowShare")), Detour(Corn, TEXT("Detour")),
+		ShowWays(Corn, TEXT("ShowWays")), ShowCorn(Corn, TEXT("ShowCorn")), Whole(Corn, TEXT("Whole")), Simple(Corn, TEXT("Simple")),
+		CombineSpeed(Corn, TEXT("CombineSpeed")), CombineHurts(Corn, TEXT("CombineHurts")), BaleSeconds(Corn, TEXT("BaleSeconds")), CarBale(Corn, TEXT("CarBale")), CarHurts(Corn, TEXT("CarHurts"));
+	const FLinearColor Straw(.86f, .66f, .2f), Paint(.75f, .12f, .08f), Gold(1.f, .72f, .1f), Dark(.08f, .09f, .1f);
+	/** The combine: half its width, and the seconds between its two trips. */
+	constexpr float HalfWide = 1200.f, Turns = 6.f;
+}
+
+class FCornTrick : public FMapTrick
+{
+public:
+	void LieDown() { Field.LieDown(); }
+	void StandUp() { Field.StandUp(); Trail.Reset(); }
+
+	virtual ~FCornTrick() override { if (Work.IsValid()) Work.Wait(); }
+
+	virtual void Begin() override
+	{
+		if (!Field.Load(FGameData::Folder() / TEXT("corn-cells.bin.gz"))) return;
+		const FWalkGrid& G = Crowd().Grid;
+		const int32 Across = Field.Cols * FCornLanes::Cell;
+		const auto At = [this, Across](int I) { return ToGame(Field.X0 + I % Across + .5f, Field.Y0 + I / Across + .5f); };
+		Lanes.Start(Across, Field.Rows * FCornLanes::Cell, Field.X0, Field.Y0, [&](int I) { return G.HeightAt(At(I)) / 100.f; }, [&](int I) { return G.Left(At(I)); });
+		for (UInstancedStaticMeshComponent* M : Field.Plant(*Home, [this](const FVector2f& P) { return High(P); })) Home->Keep(M);
+	}
+
+	virtual void NewRound() override
+	{
+		Flying.Reset(); OnLane.Reset(); Trail.Reset(); bCarBale = false;
+		Field.StandUp();
+		bLast = true; bWaits = false;
+	}
+	virtual void NewWave(int32 Wave) override { Field.NewWave(Wave); WaveNow = Wave; Trail.RemoveAll([&](const FTrail& T) { return !T.bForever && T.Wave + Lanes.Waves <= Wave; }); }
+
+	virtual void Step(float Dt) override
+	{
+		using namespace CornTrick;
+		if (!Field.IsThere()) return;
+		// The F1 menu may have changed any of them.
+		if (const int Waves = FMath::RoundToInt(LaneWaves.Get()); Lanes.Waves != Waves) { Lanes.Waves = Waves; Lanes.bDirty = Field.bLook = true; }
+		if (Lanes.Detour != Detour) { Lanes.Detour = Detour; Lanes.bDirty = true; }
+
+		if (const ABuggyPawn* C = Buggy())
+		{
+			const FVector2f P(C->GetActorLocation().X, C->GetActorLocation().Y);
+			const bool bDown = C->GetState().GroundedWheels > 0;
+			if (bDown && !bLast && FVector2f::Distance(P, LastAt) > 40.f && FVector2f::Distance(P, LastAt) < 1500.f)
+			{
+				Field.Drive(LastAt, P, LaneWidth * 50.f);
+				Remember(LastAt, P, false);
+				LastAt = P;
+			}
+			else if (!bDown || bLast || FVector2f::Distance(P, LastAt) >= 1500.f) LastAt = P;
+			bLast = !bDown;
+		}
+		Think(Dt);
+	}
+
+	// ---- everybody who follows
+
+	virtual void Moved(FSurfer& S, float Dt) override
+	{
+		// Somebody on a road who comes near a lane that's worth it leaves the road for good. A few of them look in every step.
+		if (S.Mood != ESurferMood::Walk || (++Turn + S.Id) % 8 != 0 || S.Along < 14.f || !Follows(S)) return;
+		if (!Lanes.Wants(S.Pos.X / 100.f, -S.Pos.Y / 100.f, false)) return;
+		S.bFree = true; S.LeaveAt = S.Along; S.Gate = INDEX_NONE;
+	}
+
+	virtual FVector2f Way(FSurfer& S, const FVector2f& Wants) override
+	{
+		if (!Follows(S)) return Wants;
+		const float X = S.Pos.X / 100.f, Y = -S.Pos.Y / 100.f;
+		const bool bWas = OnLane.Contains(S.Id);
+		float Dx = 0.f, Dy = 0.f;
+		if (!Lanes.Wants(X, Y, bWas) || !Lanes.Down(X, Y, Dx, Dy)) { if (bWas) OnLane.Remove(S.Id); return Wants; }
+		// Whoever takes a lane forgets the gate they had in mind.
+		if (!bWas) { OnLane.Add(S.Id); S.Gate = INDEX_NONE; }
+		return FVector2f(Dx, -Dy);
+	}
+
+	// ---- the harvest
+
+	virtual void EventBegins() override
+	{
+		Trip = 0; Gone = 0.f; Rest = 0.f; Raised = 0.f; Golden = 0; bWaits = false;
+		Path = PathOf(0);
+		if (Path.Num() < 2) return;
+		Rig = Path[0]; bRig = true;
+		Round().Noise2D("GlareHorn");
+	}
+
+	virtual void EventStep(float Dt) override
+	{
+		using namespace CornTrick;
+		MoveBales(Dt);
+		if (!bRig) return;
+		if (Rest > 0.f)
+		{
+			Rest -= Dt;
+			if (Rest > 0.f) return;
+			Path = PathOf(1); Gone = 0.f; Trip = 1;
+			if (Path.Num() < 2) { bRig = false; return; }
+			Rig = Path[0];
+		}
+		const FVector2f Was = Rig;
+		Gone += CombineSpeed * 100.f * Dt;
+		if (!Along(Path, Gone, Rig, Nose))
+		{
+			if (Trip) { bRig = false; Home->Clock.StopNow(); } else Rest = Turns;
+			return;
+		}
+		Field.Mow(Was, Rig, HalfWide);
+		Remember(Was, Rig, true);
+
+		// It lifts its front like a skirt and steps over towers.
+		bool bTower = FVector2f::Distance(Rig, Round().Map().Tank) < 4000.f;
+		for (const ATowerActor* T : Round().AllTowers()) bTower |= T && FVector::DistSquared2D(T->GetActorLocation(), FVector(Rig.X, Rig.Y, 0)) < FMath::Square(2200.);
+		Raised = FMath::FInterpTo(Raised, bTower ? 1200.f : 0.f, Dt, 2.5f);
+
+		// Two golden bales on the way, one on each trip.
+		if (Home->Plan && Golden < Home->Plan->Chests && Gone > Length(Path) * .5f && Golden <= Trip) { Chests(Rig - Nose * 1800.f, Trip ? Home->Plan->Chests - Golden : 1, 0.f, true); Golden = Trip ? Home->Plan->Chests : 1; }
+		if (Raised > 500.f) return;
+		const FVector2f Side(-Nose.Y, Nose.X), Mouth = Rig + Nose * 700.f;
+		for (FSurfer* S : Crowd().Gather(Mouth, HalfWide * 1.1f))
+		{
+			const FVector2f D = S->Flat() - Mouth;
+			if (!IsLight(*S) || FMath::Abs(D | Nose) > 350.f || FMath::Abs(D | Side) > HalfWide) continue;
+			Crowd().Hurt(*S, S->MaxHealth * CombineHurts / 100.f, { INDEX_NONE, "Combine" });
+			if (S->bDead || !Crowd().Hold(*S, 1.1f + BaleSeconds, ESurferClip::Bubble, true)) continue;
+			S->HoldClip = Crowd().Has(*S, ESurferClip::Baled) ? ESurferClip::Baled : ESurferClip::Bubble;
+			Flying.Add({ S->Id, 0.f, D | Side, S->Flat(), FVector2f::ZeroVector, false });
+		}
+		if (ABuggyPawn* C = Buggy(); C && C->IsFree() && !bCarBale && Round().GetPhase() != ERoundPhase::Lost)
+		{
+			const FVector P = C->GetActorLocation();
+			const FVector2f D = FVector2f(P.X, P.Y) - Mouth;
+			if (FMath::Abs(D | Nose) < 420.f && FMath::Abs(D | Side) < HalfWide && P.Z - High(Mouth) < 420.f)
+			{
+				bCarBale = true; BaleLeft = CarBale;
+				const FVector Out = OnGround(Rig - Nose * 3400.f);
+				C->PlaceAt(Out, FVector(-Nose.X, -Nose.Y, 0), 0.f, false);
+				C->HoldAt(Out);
+				Round().HurtCar(CarHurts, TEXT("The combine"));
+				Round().Noise("CarHit", Out);
+			}
+		}
+	}
+
+	virtual void EventEnds() override
+	{
+		bRig = false;
+		FreeCar();
+		for (FBale& B : Flying) if (FSurfer* S = Find(B.Id)) Untie(*S);
+		Flying.Reset();
+	}
+	virtual void EventPast() override
+	{
+		for (int32 k = 0; k < 2; ++k)
+		{
+			const TArray<FVector2f> P = PathOf(k);
+			for (int32 i = 1; i < P.Num(); ++i)
+			{
+				Field.Mow(P[i - 1], P[i], CornTrick::HalfWide);
+				Remember(P[i - 1], P[i], true);
+			}
+		}
+	}
+
+	virtual void Lines(TArray<FMapLine>& Out) override
+	{
+		for (const FTrail& T : Trail)
+		{
+			FMapLine L;
+			L.Color = CornTrick::Straw; L.Width = T.bForever ? 7.f : 3.f;
+			L.Points = T.Points;
+			Out.Add(MoveTemp(L));
+		}
+	}
+
+	virtual void Draw() override
+	{
+		using namespace CornTrick;
+		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(Home, 0);
+		Field.Height = Height; Field.Whole = Whole; Field.Simple = Simple; Field.bShow = ShowCorn.On();
+		Field.Show(Cam ? Cam->GetCameraLocation() : FVector::ZeroVector);
+		if (ShowWays.On() && Lanes.Way.size()) DrawWays();
+		for (const FBale& B : Flying) if (B.Time > 1.1f) if (const FSurfer* S = Find(B.Id); S && !Crowd().Has(*S, ESurferClip::Baled)) Put(EToyShape::Cylinder, S->Pos + FVector(0, 0, 80), FVector(170, 170, 150), Straw, FQuat(FRotator(90, S->Yaw, 0)));
+		if (bCarBale) if (const ABuggyPawn* C = Buggy()) Put(EToyShape::Cylinder, C->GetActorLocation() + FVector(0, 0, 40), FVector(420, 420, 560), Straw, FQuat(FRotator(90, C->GetActorRotation().Yaw, 0)));
+
+		const bool bSoon = Home->Clock.Stage == EMapEvent::Soon && !bRig;
+		if (bSoon && Path.IsEmpty()) Path = PathOf(0);
+		const bool bThere = bRig && Rest <= 0.f;
+		FVector2f At = Rig, Face = Nose;
+		if (bSoon && Path.Num() > 1) { Face = (Path[1] - Path[0]).GetSafeNormal(); At = Path[0] - Face * 1500.f; }
+		const FQuat Q(FRotator(0, FMath::RadiansToDegrees(FMath::Atan2(Face.Y, Face.X)), 0));
+		const FVector P = OnGround(At, Raised);
+		const auto Bit = [&](EToyShape Shape, const FVector& Where, const FVector& Size, const FLinearColor& Color, const FRotator& Turned = FRotator::ZeroRotator, float Glow = 0.f) { Put(Shape, P + Q.RotateVector(Where), Size, Color, Q * FQuat(Turned), Glow); };
+		// Its back is a ramp that drives.
+		const FVector BodyAt(-150, 0, 420), BodySize(1100, 1500, 760);
+		const FRotator Tail(28, 0, 0);
+		const FVector TailAt(-1400, 0, 385), TailSize(1660, 1500, 60);
+		if (!Body && bThere) { Body = Wall(EToyShape::Cube, BodySize); Ramp = Wall(EToyShape::Cube, TailSize); }
+		Place(Body, FTransform(Q, P + Q.RotateVector(BodyAt)), bThere);
+		Place(Ramp, FTransform(Q * FQuat(Tail), P + Q.RotateVector(TailAt)), bThere);
+		if (!bThere && !bSoon) return;
+		const float Spin = bThere ? (float)Now() * -260.f : 0.f;
+		Bit(EToyShape::Cube, BodyAt, BodySize, Paint);
+		Bit(EToyShape::Cube, TailAt, TailSize, Dark, Tail);
+		Bit(EToyShape::Cube, FVector(150, 0, 1000), FVector(420, 520, 420), FLinearColor(.5f, .8f, .9f));
+		Bit(EToyShape::Sphere, FVector(150, 0, 1060), FVector(240, 240, 300), FLinearColor(.95f, .95f, .92f)); // she has a license
+		Bit(EToyShape::Cylinder, FVector(700, 0, 180), FVector(300, 300, HalfWide * 2.f), Straw, FRotator(0, 0, 90));
+		for (int32 i = 0; i < 6; ++i) Bit(EToyShape::Cube, FVector(700, 0, 180), FVector(330, HalfWide * 2.f, 14), Dark, FRotator(Spin + i * 30.f, 0, 0));
+		for (const float Y : { -650.f, 650.f }) for (const float X : { -500.f, 250.f }) Bit(EToyShape::Cylinder, FVector(X, Y, 150), FVector(320, 320, 160), Dark, FRotator(0, 0, 90));
+		Bit(EToyShape::Sphere, FVector(150, 0, 1290), FVector(120), Gold, FRotator::ZeroRotator, 2.f + 2.f * FMath::Sin(GFrameCounter * .15f));
+	}
+
+private:
+	struct FTrail { TArray<FVector2f> Points; int32 Wave; bool bForever; };
+	struct FBale { int32 Id; float Time, Side; FVector2f At, Vel; bool bOut; };
+
+	/** Which way everybody takes from the flat patches. */
+	void DrawWays()
+	{
+		int32 Left = 700;
+		for (int32 i = 0; i < Field.Stands.Num() && Left > 0; ++i)
+		{
+			if (!Field.Stands[i] || !Lanes.IsFlat(i) || (i % Field.Cols + i / Field.Cols) % 2) continue;
+			const FVector2f P = Field.MiddleOf(i);
+			float Dx = 0.f, Dy = 0.f;
+			if (!Lanes.Down(P.X / 100.f, -P.Y / 100.f, Dx, Dy)) continue;
+			--Left;
+			const FVector D(Dx, -Dy, 0);
+			Put(EToyShape::Cone, OnGround(P, 90.f), FVector(70, 70, 190), CornTrick::Gold, FQuat::FindBetweenNormals(FVector::UpVector, D), .8f);
+		}
+	}
+
+	bool Follows(const FSurfer& S) const
+	{
+		return CornTrick::Follow.On() && !S.Info->bBoss && !S.Info->bFlies && !S.Info->bHuntsCar && S.Info->BurstInto.IsNone() && (S.Id * 61) % 100 < CornTrick::Share;
+	}
+
+	/** Works out the ways again when something got flat, at most once a second and on another thread. */
+	void Think(float Dt)
+	{
+		Wait -= Dt;
+		if (bWaits)
+		{
+			if (!Work.IsCompleted()) return;
+			bWaits = false;
+			Lanes.Way = MoveTemp(Work.GetResult());
+		}
+		if (Wait > 0.f || !Lanes.bDirty) return;
+		Wait = 1.f; bWaits = true;
+		Lanes.bDirty = false;
+		Work = UE::Tasks::Launch(TEXT("Lanes in the corn"), [Copy = Lanes]() mutable { Copy.bDirty = true; Copy.Update(); return MoveTemp(Copy.Way); });
+	}
+
+	void Remember(const FVector2f& A, const FVector2f& B, bool bForever)
+	{
+		if (Trail.Num())
+		{
+			FTrail& T = Trail.Last();
+			if (T.bForever == bForever && T.Wave == WaveNow && T.Points.Num() < 200 && FVector2f::Distance(T.Points.Last(), A) < 900.f)
+			{
+				if (FVector2f::Distance(T.Points.Last(), B) > 800.f) T.Points.Add(B);
+				return;
+			}
+		}
+		if (Trail.Num() >= 250) Trail.RemoveAt(0);
+		Trail.Add({ { A, B }, WaveNow, bForever });
+	}
+
+	TArray<FVector2f> PathOf(int32 Which) const
+	{
+		TArray<FVector2f> P;
+		const FName Name = Which ? FName("Back") : FName("There");
+		for (const FMapZone* Z : FMapTables::Zones(FName(CornTrick::Corn), "HarvestPath")) if (Z->Name == Name) { if (P.IsEmpty()) P.Add(Z->At); P.Add(Z->To); }
+		return P;
+	}
+	static float Length(const TArray<FVector2f>& P) { float L = 0.f; for (int32 i = 1; i < P.Num(); ++i) L += FVector2f::Distance(P[i - 1], P[i]); return L; }
+	static bool Along(const TArray<FVector2f>& P, float Far, FVector2f& At, FVector2f& Ahead)
+	{
+		for (int32 i = 1; i < P.Num(); ++i)
+		{
+			const float L = FVector2f::Distance(P[i - 1], P[i]);
+			if (Far > L) { Far -= L; continue; }
+			Ahead = (P[i] - P[i - 1]).GetSafeNormal();
+			At = P[i - 1] + Ahead * Far;
+			return true;
+		}
+		return false;
+	}
+
+	FSurfer* Find(int32 Id) const { return Crowd().Surfers.FindByPredicate([Id](const FSurfer& S) { return S.Id == Id && !S.bDead; }); }
+	void Untie(FSurfer& S) const { S.Tilt = 0.f; if (S.Mood == ESurferMood::Held) Crowd().LetGo(S, FVector(0, 0, 420)); }
+
+	/** In at the front, out at the back a second later, and then they roll downhill for a while. */
+	void MoveBales(float Dt)
+	{
+		for (int32 i = Flying.Num() - 1; i >= 0; --i)
+		{
+			FBale& B = Flying[i];
+			FSurfer* S = Find(B.Id);
+			B.Time += Dt;
+			if (!S || S->Mood != ESurferMood::Held) { if (S) S->Tilt = 0.f; Flying.RemoveAtSwap(i); continue; }
+			const FVector2f Side(-Nose.Y, Nose.X);
+			if (B.Time < 1.1f) { const FVector2f In = Rig + Side * B.Side * .3f; S->Pos = OnGround(In, 300.f); continue; }
+			if (!B.bOut) { B.bOut = true; B.At = Rig + Side * B.Side * .5f - Nose * 2500.f; B.Vel = -Nose * 350.f; Round().Fx()->Foam(OnGround(B.At, 100.f), .8f); }
+			SlideOn(B.At, B.Vel, FVector2f::ZeroVector, .1f, .2f, Dt);
+			S->Pos = OnGround(B.At);
+			S->Tilt = FMath::Fmod(S->Tilt + B.Vel.Size() * Dt * .7f, 360.f);
+			if (B.Time > 1.1f + CornTrick::BaleSeconds - .1f) { Untie(*S); Flying.RemoveAtSwap(i); }
+		}
+		if (!bCarBale) return;
+		BaleLeft -= Dt;
+		if (BaleLeft <= 0.f) FreeCar();
+	}
+
+	/** Out of the bale, with full boost. */
+	void FreeCar()
+	{
+		if (!bCarBale) return;
+		bCarBale = false;
+		ABuggyPawn* C = Buggy();
+		if (!C) return;
+		C->LetGo();
+		C->AddBoost(1.f);
+		const FVector F = C->GetActorForwardVector().GetSafeNormal2D();
+		C->Toss(F * 1300. + FVector(0, 0, 650));
+		Round().Fx()->Burst(C->GetActorLocation(), 60, 1.8f, CornTrick::Straw, CornTrick::Gold, .2f);
+		Round().Noise("BigBang", C->GetActorLocation(), .6f);
+	}
+
+	FCornField Field;
+	FCornLanes& Lanes = Field.Lanes;
+	TArray<FTrail> Trail;
+	TArray<FBale> Flying;
+	TSet<int32> OnLane;
+	UE::Tasks::TTask<std::vector<float>> Work;
+	TArray<FVector2f> Path;
+	int32 WaveNow = 1, Trip = 0, Golden = 0;
+	uint32 Turn = 0;
+	float Wait = 0.f, Gone = 0.f, Rest = 0.f, Raised = 0.f, BaleLeft = 0.f;
+	FVector2f LastAt = FVector2f::ZeroVector, Rig = FVector2f::ZeroVector, Nose = FVector2f(1.f, 0.f);
+	bool bLast = true, bWaits = false, bRig = false, bCarBale = false;
+	UStaticMeshComponent* Body = nullptr;
+	UStaticMeshComponent* Ramp = nullptr;
+};
+
+static FMapTrickMaker CornMaker(TEXT("Corn"), [] { return TUniquePtr<FMapTrick>(new FCornTrick); });
+
+static FTunePageMaker CornPage(TEXT("Corn"), 6, [](FTunePage& P, UTunePanel& Panel)
+{
+	UTunePanel* Me = &Panel;
+	AMapTricks::EventLines(P, Panel, TEXT("Corn"));
+	FMapTables::Lines(P, "Corn", { TEXT("Height"), TEXT("LaneWidth"), TEXT("LaneWaves"), TEXT("Follow"), TEXT("FollowShare"), TEXT("Detour"), TEXT("ShowWays") });
+	P.Action(TEXT("Flatten all corn"), AMapTricks::Do<FCornTrick>(Me, [](FCornTrick& T) { T.LieDown(); }));
+	P.Action(TEXT("Stand all corn up"), AMapTricks::Do<FCornTrick>(Me, [](FCornTrick& T) { T.StandUp(); }));
+	FMapTables::Lines(P, "Corn", { TEXT("ShowCorn"), TEXT("Whole"), TEXT("Simple"), TEXT("CombineSpeed"), TEXT("CombineHurts"), TEXT("BaleSeconds"), TEXT("CarBale"), TEXT("CarHurts") });
+	AMapTricks::WaveLines(P, TEXT("Corn"));
+}, [](UWorld* W) { return AMapTricks::IsOn(W, TEXT("Corn")); });

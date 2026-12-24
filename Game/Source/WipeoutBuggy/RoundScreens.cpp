@@ -21,6 +21,7 @@
 #include "ShoreKit.h"
 #include "ClamAct.h"
 #include "FrameCost.h"
+#include "MapTrick.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SceneView.h"
@@ -53,13 +54,30 @@ namespace
 	FName SpotId(const TCHAR* Kind, int32 N) { return FName(*FString::Printf(TEXT("%s%d"), Kind, N)); }
 	/** Which square of 40 m somebody is in. Both maps count crowds by them. */
 	FIntPoint SquareOf(const FSurfer& S) { return FIntPoint(FMath::FloorToInt(S.Pos.X / 4000.), FMath::FloorToInt(S.Pos.Y / 4000.)); }
-	/** The small map of a level: its picture, which spot is in its middle in meters, north up, and how many pixels a meter gets. Game/Tools/make_minimaps.py draws the pictures and prints these numbers. */
-	struct FMiniMap { const TCHAR* Picture; float X, Y, Scale; };
+	/** The small map of a level: its picture, which spot is in its middle in meters, north up, and how many pixels a meter gets. Game/Tools/make_minimaps.py draws the pictures. */
+	struct FMiniMap { FString Picture; float X, Y, Scale; bool bPlain = false; };
+	/** For every map without numbers of its own: all its roads and places for towers, with 22 m around them. The same sum as in make_minimaps.py, so the picture fits. Without a picture it's plain ground. */
+	FMiniMap MeasuredMap(FName Map)
+	{
+		FBox2f Used(ForceInit);
+		for (const FName Table : { FName("map_road_points"), FName("map_sites") }) for (const FDataRow& R : FGameData::Get().Table(Table).Rows) if (R.Name("Map") == Map) Used += FVector2f(R.Num("X"), R.Num("Y"));
+		FMiniMap Out{ TEXT("minimap-") + Map.ToString().ToLower(), 0.f, 0.f, .6f };
+		if (Used.bIsValid)
+		{
+			const FVector2f Middle = Used.GetCenter(), Size = Used.GetSize() + FVector2f(44.f, 44.f);
+			Out.X = Middle.X; Out.Y = Middle.Y; Out.Scale = FMath::Min(330.f / Size.X, 270.f / Size.Y);
+		}
+		Out.bPlain = !FPackageName::DoesPackageExist(TEXT("/Game/Art/Screens/") + Out.Picture);
+		return Out;
+	}
 	FMiniMap MiniMapOf(FName Map, bool bLake = false)
 	{
 		if (Map == "Redwater") return { TEXT("minimap-redwater"), -2.5f, 32.5f, .6011f };
 		if (Map == "Dam") return { bLake ? TEXT("minimap-dam-lake") : TEXT("minimap-dam"), -11.3f, 96.5f, .6218f };
-		return { TEXT("minimap-base"), 1.3f, 111.f, .651f };
+		if (Map == "Coast") return { TEXT("minimap-base"), 1.3f, 111.f, .651f };
+		static TMap<FName, FMiniMap> Measured;
+		if (const FMiniMap* Had = Measured.Find(Map)) return *Had;
+		return Measured.Add(Map, MeasuredMap(Map));
 	}
 	FMiniMap MiniNow = { TEXT("minimap-base"), 1.3f, 111.f, .651f };
 	/** Whoever is beyond the edge of the small map stays at its edge. */
@@ -388,14 +406,35 @@ void SRoundScreens::Minimap(const FPainter& P) const
 	const FFrameCost::FScope Cost(FFrameCost::Minimap);
 	const FVector2f At(W - 380.f, 28);
 	MiniNow = MiniMapOf(Round->MapName(), Round->MapName() == "Dam" && ADriveMap::WaterAt(Round->GetWorld()) > 300.);
-	P.Piece(MiniNow.Picture, At, { 350, 291 });
 	const FRoadMap& M = Round->Map();
+	if (MiniNow.bPlain)
+	{
+		P.Outlined(At, { 350, 291 }, Cream, 22.f); P.Fill(At + FVector2f(10, 10), { 330, 271 }, Hex(0xA9B09A), 12.f);
+		for (const FRoad& Road : M.Roads)
+		{
+			TArray<FVector2f> L;
+			for (int32 k = 0; k < Road.Points.Num(); k += 6) L.Add(At + MapDot(Road.Points[k]));
+			P.Line(L, Hex(0x7E7A66), 6.5f);
+		}
+	}
+	else P.Piece(MiniNow.Picture, At, { 350, 291 });
 	const int32 Open = Round->RoadsOpen();
 	for (int32 i = 0; i < FMath::Min(Open, M.Roads.Num()); ++i)
 	{
 		TArray<FVector2f> L;
 		for (int32 k = 0; k < M.Roads[i].Points.Num(); k += 6) L.Add(At + MapDot(M.Roads[i].Points[k]));
 		P.Line(L, Ink, 12.f); P.Line(L, RoadTints[i % 4], 6.5f);
+	}
+	if (FMapTrick* Trick = FMapTrick::Get())
+	{
+		TArray<FMapLine> Own;
+		Trick->Lines(Own);
+		for (const FMapLine& Is : Own)
+		{
+			TArray<FVector2f> L;
+			for (const FVector2f& Dot : Is.Points) L.Add(At + MapDot(Dot));
+			if (L.Num() > 1) P.Line(L, Is.Color, Is.Width);
+		}
 	}
 	// Crowds: everyone within the same square of the map
 	TMap<FIntPoint, TPair<FVector2f, int32>> Groups;

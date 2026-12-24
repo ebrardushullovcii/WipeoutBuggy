@@ -12,6 +12,7 @@
 #include "Finds.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "MapTrick.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -560,7 +561,7 @@ void ACrowd::Advance(float Dt)
 		S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
 		if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
 		Move(S, Dt);
-		if (!S.bDead) MeasureLeft(S);
+		if (!S.bDead) { FMapTrick::AfterMove(S, Dt); MeasureLeft(S); }
 	}
 	MoveWaves(Dt);
 	Special.After(Dt);
@@ -579,7 +580,7 @@ void ACrowd::Advance(float Dt)
 
 void ACrowd::MoveFlying(FSurfer& S, float Dt)
 {
-	S.Vel.Z -= 1500.f * Dt; // a bit heavier than real life, so nobody hangs in the way
+	S.Vel.Z -= 1500.f * FMapTrick::Falls() * Dt; // a bit heavier than real life, so nobody hangs in the way
 	S.Pos += S.Vel * Dt;
 	S.Spin += S.SpinSpeed * Dt;
 	const float Floor = Ground(S.Flat(), S.Pos.Z);
@@ -616,7 +617,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 	{
 		// Whoever was in the air comes down first. Kites may hang around and cheer up there.
 		const float Floor = InAir(S) ? S.Pos.Z : Ground(S.Flat(), S.Pos.Z);
-		S.Vel.Z = S.Pos.Z > Floor + 1.f ? S.Vel.Z - 1500.f * Dt : 0.f;
+		S.Vel.Z = S.Pos.Z > Floor + 1.f ? S.Vel.Z - 1500.f * FMapTrick::Falls() * Dt : 0.f;
 		S.Pos.Z = FMath::Max(S.Pos.Z + S.Vel.Z * Dt, Floor);
 		S.Spin *= FMath::Exp(-9.f * Dt);
 		Play(S, ESurferClip::Cheer);
@@ -679,7 +680,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 
 	const bool bLow = S.Info->bFlies && !InAir(S);
 	if (S.Info->bFlies) S.Lift = FMath::FInterpTo(S.Lift, bLow ? 0.f : Special.FliesAt(S, FlyHeight(S)) + 35.f * FMath::Sin(Now * 1.3 + S.Look * 20.f), Dt, bLow ? 7.f : 1.8f);
-	const float Usual = S.Info->Speed * 100.f * SpeedScale * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f) * (bLow ? 0.6f : 1.f) * (S.Info->bBoss ? S.Boss.Haste : Special.Pace(S));
+	const float Usual = S.Info->Speed * 100.f * SpeedScale * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f) * (bLow ? 0.6f : 1.f) * (S.Info->bBoss ? S.Boss.Haste : Special.Pace(S)) * FMapTrick::PaceFor(S);
 	const float Pace = S.Info->bHuntsCar && Car ? FMath::Min(Usual, FMath::Max(Car->CouldDrive() * GoosePace, 300.f)) : Usual;
 	const auto Face = [&](const FVector2f& D, float Rate)
 	{
@@ -1310,7 +1311,7 @@ void ACrowd::Draw(float Dt)
 		FVector At = S.Pos;
 		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, ADamFinale::FloodZ); // on their boards while the lake is back
 		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, (double)(S.Info->bHuntsCar ? AMovingWater::GooseZ : AMovingWater::SwimZ)); // geese swim on top
-		At.Z += FCrowdHop::Lift(S, Now); // on the moon, and when the bass drops
+		At.Z += FCrowdHop::Lift(S, Now) + FMapTrick::LiftFor(S, Now); // on the moon, and when the bass drops
 		if (S.Tilt != 0.f) Turn = Turn * FQuat(S.Clip == ESurferClip::Baled ? FVector::ForwardVector : FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
 		// These clips turn around the middle of the body, the others stand on the ground.
 		if (((S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted) || S.Clip == ESurferClip::Shaken || S.Clip == ESurferClip::Flying) && C.bReal) At.Z += 85.f * S.Size;

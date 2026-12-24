@@ -91,6 +91,8 @@ public:
 	/** Four stars for each map: easy, medium, hard, and five waves of endless. A harder win counts for the easier ones too. Bit by bit. */
 	int32 StarsOn(FName Map) const;
 	int32 Stars() const;
+	/** All the stars there are, on every map together. */
+	static int32 MostStars();
 	static constexpr int32 EndlessForStar = 5;
 	int32 BestExtra(FName Map) const { return Extras.FindRef(Map); }
 	/** The race to this map opens with enough stars on the map before it. One rule for all of them, from data/rules.csv or the F1 menu. */

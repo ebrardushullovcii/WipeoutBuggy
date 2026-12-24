@@ -23,6 +23,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Items.h"
 #include "LootField.h"
+#include "MapTrick.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Profile.h"
@@ -988,6 +989,7 @@ void ARoundGame::MoveDrops(float Dt)
 	{
 		FXpDrop& D = Drops[i];
 		D.Age += Dt;
+		if (D.Fly < 0.f && D.Age > .5f) D.At.Z += FMapTrick::Carry(D.At, Surfers->Grid, Dt);
 		if (D.Fly < 0.f && Water > D.At.Z) D.bAfloat = true;
 		if (D.Fly < 0.f && D.bAfloat) D.At.Z = FMath::Max(Water, (double)Surfers->Ground(FVector2f(D.At.X, D.At.Y), D.At.Z));
 		if (D.Fly < 0.f && Buggy && !IsOver() && FVector::Dist2D(D.At, C) < Reach && FMath::Abs(D.At.Z - C.Z) < 900.f) { D.Fly = 0.f; D.FlyFrom = D.At; }

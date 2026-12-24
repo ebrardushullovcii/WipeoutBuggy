@@ -45,6 +45,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `garage_upgrades`, `garage_stats` | One garage level with price and text, and one number it changes |
 | `garage_points` | One way to earn points |
 | `race_tracks`, `race_places` | One race course with its track file, texts and rivals' pace, and one spot on it to start from. A new race needs a row here, its level in `MapsToCook` and `Import-Race.ps1 -Track <Name>` |
+| `race_belts` | One belt on a race road: where along it in metres, how far to the right of its middle, how wide, and its speed in metres per second. Below zero it runs against you |
 | `race_types`, `race_rivals` | One kind of rival vehicle, and one of the seven rivals with their character |
 | `race_items`, `race_points`, `race_rules` | One race item, one way to earn style points, and every other race number |
 | `finds` | One number of the hidden things on the maps, see [finds.md](../docs/finds.md) |
@@ -57,12 +58,15 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast and Redwater, copied from the map project |
 | `wildlife` | One animal that lives on a map: how many, how shy and how fast. See [the animals](../docs/animals.md) |
 | `finale` | One number of the giant dam's finale, see [finale-code.md](../docs/finale-code.md) |
-| `map_events` | One flood: its map, wave, height, seconds and sounds. See [moving-water.md](../docs/moving-water.md) |
+| `map_events` | One big event of a map. `Kind` is `Water` for a flood with its height, seconds and sounds, see [moving-water.md](../docs/moving-water.md), or `Show` for the newer maps, see [map-tricks.md](../docs/map-tricks.md) |
+| `map_tricks` | One number of a map's trick, with its line in the F1 menu: unit, step, least and most. `Digits` is how many decimals it shows, and the unit `switch` makes it an on and off. See [map-tricks.md](../docs/map-tricks.md) |
+| `map_zones` | One place that a map's trick needs, in metres of the map project: a belt, a gap in the rail, a slope full of snow. See [map-tricks.md](../docs/map-tricks.md#places) |
 | `floating_things` | One kind of piece that floats when the water rises, and how deep it lies in it |
 | `finale_stages`, `finale_bosses` | How high the lake and the king's wave stand from that wave on, and one old boss who comes back |
 | `finale_tracks`, `finale_ride`, `finale_king_path` | One moment of the wave's and the lake's way in the endings, of the last ride, and of the king's way down |
 | `finale_things`, `finale_seats`, `finale_cars` | One ring or passenger of the last ride, one seat on the golden board, and how high one car stands on it |
 | `ground-*.bin.gz` | Where surfers can walk on each map, and how far it is to the tank. Made by `art/map-coast/source/grid.py`, see [Walking grids](#walking-grids) |
+| `corn-cells.bin.gz` | Where corn grows, in squares of 3 m. Made by `art/map-corn`, see [map-tricks.md](../docs/map-tricks.md#corn) |
 
 ## How the numbers combine
 

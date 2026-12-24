@@ -5,6 +5,7 @@
 #include "Challenges.h"
 #include "GameData.h"
 #include "MapActors.h"
+#include "MenuScreens.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
 #include "RaceFlight.h"
@@ -20,6 +21,7 @@ namespace
 	const TCHAR* ItemPicture(ERaceItem I) { static const TCHAR* N[] = { TEXT(""), TEXT("water-balloon"), TEXT("banana-board"), TEXT("mini-wave"), TEXT("seagull-thief") }; return N[(int32)I]; }
 	FString Face(const ARaceDirector& Race, const FRacer& X) { return X.bPlayer ? FChallenges::Icon(Race.GetDriver(), true) : TEXT("rival-") + X.Row.Name.ToString().ToLower(); }
 	const FLinearColor RoadSand = Hex(0xD9BF8B);
+	const FLinearColor CornGreen = Hex(0x7FB04A);
 	/** Seconds after the finish. By then the sign hangs still, and nobody is still holding boost from the race. */
 	constexpr float ResultTakesKeys = 2.3f;
 }
@@ -156,14 +158,21 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
 	P.Plate(EPlate::Navy, { 0, 0 }, M.Size);
 	if (RoadSize != MapSize) { RoadSize = MapSize; Road.Reset(); }
 	if (Road.IsEmpty()) for (int32 i = 0; i <= 120; ++i) Road.Add(OnMap(T.Length * i / 120.f));
-	for (const FRaceCut& C : T.Cuts)
+	for (int32 c = 0; c < T.Cuts.Num(); ++c)
 	{
-		const FVector2f A = OnMap(C.Start), B = OnMap(C.End);
-		for (int32 i = 1; i < 6; ++i) P.Circle(FMath::Lerp(A, B, i / 6.f), 3.2f * K, Mustard);
+		const FVector2f A = OnMap(T.Cuts[c].Start), B = OnMap(T.Cuts[c].End);
+		for (int32 i = 1; i < 6; ++i)
+		{
+			// Small and green where corn still stands, so a flat lane shows.
+			const bool bStands = Race->CornStands(T.At(T.Cuts[c].Length * i / 6.f, 0.f, c));
+			P.Circle(FMath::Lerp(A, B, i / 6.f), (bStands ? 2.4f : Race->HasCorn() ? 4.6f : 3.2f) * K, bStands ? CornGreen : Mustard);
+		}
 	}
-	const int32 Done = FMath::Clamp(FMath::CeilToInt(Me->Spot.S / T.Length * 120), 1, 120);
+	// Every lap starts with an empty road.
+	const int32 Lap = T.LapAt(Me->Spot.S), Begun = Lap > 1 ? FMath::Clamp(FMath::FloorToInt((T.LapFrom + (Lap - 1) * T.Lap) / T.Length * 120), 0, 119) : 0;
+	const int32 Done = FMath::Clamp(FMath::CeilToInt(Me->Spot.S / T.Length * 120), Begun + 1, 120);
 	P.Line(Road, Ink, 20 * Thick); P.Line(Road, RoadSand, 12 * Thick);
-	P.Line(TConstArrayView<FVector2f>(Road.GetData(), Done + 1), Mustard, 12 * Thick);
+	P.Line(TConstArrayView<FVector2f>(Road.GetData() + Begun, Done - Begun + 1), Mustard, 12 * Thick);
 	for (int32 i = 0; i < T.Bridges.Num(); ++i)
 	{
 		if (!Race->BridgeUp(i)) continue;
@@ -173,7 +182,7 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
 		P.Group(C - FVector2f(8, 8), { 16, 16 }, K, 45.f).Fill({ 0, 0 }, { 16, 16 }, Red);
 		P.Layer += 1;
 	}
-	const FVector2f F = OnMap(T.Length);
+	const FVector2f F = OnMap(FMath::Min(Race->LineFor(*Me), T.Length));
 	P.Fill(F + FVector2f(-3, -44) * K, FVector2f(7, 48) * K, Ink);
 	P.Outlined(F + FVector2f(0, -44) * K, FVector2f(33, 24) * K, Cream, 0, 3);
 	for (int32 y = 0; y < 3; ++y) for (int32 x = 0; x < 3; ++x) if ((x + y) % 2 == 0) P.Fill(F + FVector2f(x * 11, -44 + y * 8) * K, FVector2f(11, 8) * K, Ink);
@@ -183,8 +192,9 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
 	P.Group(C - FVector2f(9, M.Face + 9 + 16 * K), { 18, 18 }, K, 45.f).Outlined({ 0, 0 }, { 18, 18 }, Mustard, 2, 4);
 	P.Layer += 2;
 	Head(P, *Me, C, M.Face, Ink, 4 * K);
-	const float Left = FMath::Max(T.Length - Me->Spot.S, 0.f);
+	const float Left = FMath::Max(FMath::Min(Race->LineFor(*Me), T.Length) - Me->Spot.S, 0.f);
 	P.Text(Left < 140.f ? FString::Printf(TEXT("%d m!"), FMath::CeilToInt(Left)) : FString::Printf(TEXT("%.1f km to go"), Left / 1000.f), { 26 * K, M.TextAt }, EFont::Black, M.Px, Left < 140.f ? Mustard : Cream);
+	if (T.Laps() > 1) P.Text(FString::Printf(TEXT("Lap %d of %d"), Lap, T.Laps()), { M.Size.X - 26 * K, M.TextAt }, EFont::Black, M.Px, Cream, EAlign::Right);
 	P0.Layer = P.Layer;
 }
 
@@ -381,10 +391,10 @@ void SRaceScreens::Result(const FPainter& P) const
 	const FPainter S = P.Group(Base + FVector2f(0, Y), { 860, 850 }, 1, An, { .5f, -.25f });
 	S.Rope(130, 0); S.Rope(712, 0);
 	// As tall as what's on it: a first win has more to say than an eighth place.
-	const FString Words = bWon ? Race->Course().Won : Race->Course().Lost;
+	const FString Words = Race->IsMissed() ? FString(TEXT("The plane left without you. Catch it next time.")) : bWon ? Race->Course().Won : Race->Course().Lost;
 	const float Tall = 150 + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 66 * Race->GetResultLines().Num() + 104 + 92 + 40;
 	S.Plate(EPlate::Navy, { 0, 0 }, { 860, Tall });
-	S.Text(Me->bFinished ? Places[Place] : TEXT("OUT OF TIME"), { 52, 26 }, EFont::Sign, 92, Mustard);
+	S.Text(Me->bFinished ? Places[Place] : Race->IsMissed() ? TEXT("TOO LATE") : TEXT("OUT OF TIME"), { 52, 26 }, EFont::Sign, 92, Mustard);
 	float L = 150;
 	L += S.Wrapped(Words, { 52, L }, 756, EFont::Sign, 38, Cream, 1.15f) + 34;
 
@@ -418,14 +428,15 @@ void SRaceScreens::Result(const FPainter& P) const
 	ARaceController* C = Owner.Get();
 	const struct { FName Id; FString Text; EPlate Kind; TFunction<void()> Act; } Buttons[2] = {
 		// The winner goes straight to the map they just opened, as soon as it is in the game.
-		{ "First", !bWon ? FString(TEXT("Race again")) : ADriveMap::Exists(Race->Course().OpensMap) ? TEXT("Defend ") + (Race->Course().OpensMap == "Dam" ? FString(TEXT("the dam")) : Race->Course().OpensMap.ToString()) : FString(TEXT("On to the maps")), EPlate::Mustard, [C, bWon] { if (bWon) C->GoOn(); else C->Again(); } },
+		{ "First", !bWon ? FString(TEXT("Race again")) : ADriveMap::Exists(Race->Course().OpensMap) ? TEXT("Defend ") + (Race->Course().OpensMap == "Dam" ? FString(TEXT("the dam")) : SMenuScreens::MapTitle(Race->Course().OpensMap)) : FString(TEXT("On to the maps")), EPlate::Mustard, [C, bWon] { if (bWon) C->GoOn(); else C->Again(); } },
 		{ "Second", TEXT("Visit the garage"), EPlate::Cream, [C] { C->Leave(true); } } };
 	for (int32 i = 0; i < 2; ++i)
 	{
 		const FVector2f A(52 + i * 391, L), Size(365, 92);
 		if (Spots.Is(Buttons[i].Id)) S.FocusRing(A, Size);
 		S.Plate(Buttons[i].Kind, A, Size);
-		S.Text(Buttons[i].Text, A + FVector2f(182, 25), EFont::Sign, i ? 27 : 31, Ink, EAlign::Center);
+		const float Px = i ? 27.f : 31.f, Shrunk = Px * FMath::Min(1.f, 337.f / FMath::Max(Measure(Buttons[i].Text, Font(EFont::Sign, Px)).X, 1.f)); // some maps have long names
+		S.Text(Buttons[i].Text, A + FVector2f(182, 25 + (Px - Shrunk) * .7f), EFont::Sign, Shrunk, Ink, EAlign::Center);
 		Spots.Add({ Buttons[i].Id, Base + A, Size, Buttons[i].Act });
 	}
 	P.Layer = S.Layer;

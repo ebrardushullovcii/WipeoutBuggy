@@ -8,13 +8,14 @@
 
 One unit is one metre. The bow points to +X, port is +Y. The ground covers X -400…400 and Y -240…240, sea floor included. The deck is 618 × 300 m, and with the net round it you can drive on about 219,000 m².
 
-[Up a gangway](renders/gangway.jpg) · [The tank](renders/tank.jpg) · [Waves in the deck](renders/waves.jpg) · [Wedding Cake](renders/cake.jpg) · [Over the cabins](renders/cabins.jpg) · [Water slide](renders/slide.jpg) · [Dry pool](renders/pool.jpg) · [In the net while it leans](renders/net.jpg) · [The Ice Cube](renders/cube.jpg) · [From the bow](renders/bow.jpg)
+[Up a gangway](renders/gangway.jpg) · [The tank](renders/tank.jpg) · [Waves in the deck](renders/waves.jpg) · [Wedding Cake](renders/cake.jpg) · [Over the cabins](renders/cabins.jpg) · [Water slide](renders/slide.jpg) · [Dry pool](renders/pool.jpg) · [Along the rail](renders/rail.jpg) · [In the net while it leans](renders/net.jpg) · [The Ice Cube](renders/cube.jpg) · [From the bow](renders/bow.jpg)
 
 ## What there is to drive on
 
 | Place | What you do there |
 | --- | --- |
 | **Deck** | Long waves, 4.8 m high and 46 m apart. Their crests run from side to side, so loose things slide along the troughs when the ship leans |
+| **Rail** | A bumper round the deck, 1.1 m high. It throws you back instead of stopping you |
 | **Safety net** | A soft gutter, 24 m wide, all the way round. A lap is 1.7 km. Fall in and drive on, or let it throw you back |
 | **Wedding Cake** | Three round steps up to 26 m, from any side |
 | **Dry pool and high dive** | A half-pipe 4.6 m deep, with a 16 m wide ramp that throws you over it |
@@ -36,6 +37,21 @@ One unit is one metre. The bow points to +X, port is +Y. The ground covers X -40
 All four start on gangways that are 24 m wide and go on under water, so a surfing car can come back up. The steepest part is 28%. Nothing solid stands closer than 17 m to the middle of a road, so every boss fits.
 
 There are 43 tower squares, like on the other maps: 35 near the roads, of which 24 can merge, and 8 more near the tank. For building anywhere, half of the deck is even enough for an 8 m square.
+
+## The rail
+
+**Going overboard now takes a jump, a gap or a real mistake.** At 60 km/h, a car that never steers for 25 seconds goes over the edge 27% of the time. Without the rail it was 85%.
+
+| Never steering for 25 s | Without the rail | With it |
+| --- | ---: | ---: |
+| 60 km/h | 85% | 27% |
+| 75 km/h | 89% | 37% |
+| 95 km/h | 92% | 56% |
+
+- **It's open in 18 places,** a fifth of the way round: the four gangways, behind every lifeboat and sun deck, and where races come in and go out. Its ends slope down, so there's no post to hit.
+- **From the net you can drive back over it anywhere.** Its outer side is a ramp.
+- **Fast cars can still jump over it.** At 95 km/h that's about four in ten of those who go over.
+- **It gives back 70% of the speed** you hit it with. That's a line on the ship's F1 page, and 0 makes it an ordinary low wall.
 
 ## Its own waves
 
@@ -83,16 +99,16 @@ With the coast's test car and its walking grid, not in Unreal:
 - **Ground:** nothing too steep, no sharp edges, no holes, and the rim is closed all the way round.
 - **A new, slow car** drives all four roads both ways, a lap of the net, the garage, the slide, the cabins and the way in and out of the races, and reaches all 12 chests. It also does the roads while the ship leans 6° and 12°.
 - **Sizes:** the monster truck, tow truck and ice cream truck get everywhere on the open deck. Nothing a car can get under is lower than 4.1 m.
-- **Stuck:** of 2,000 starts from rest, 2 didn't get away in two tries. From the bottom of the net you always get back onto the deck.
-- **Driving straight on without steering,** 4,000 times: 8.7% end at something solid, about the same as on the dam. There's a jump every 73 to 87 m.
+- **Stuck:** of 2,000 starts from rest, 3 didn't get away in two tries. From the bottom of the net you always get back onto the deck.
+- **Driving straight on without steering,** 4,000 times: one solid thing in the way every 2.4 km on deck, as before the rail. The rail itself never stops anybody. There's a jump every 66 to 93 m.
 - **Enemies** reach the tank from all four entrances and from every open spot on the deck and in the net, 271 to 281 m from the gangways.
 - **Whole rounds** run in the simulation, 144 of them, with the ship's own waves.
-- **The game's own export** has all 121 markers, 13 new ones, and every solid piece exactly where it was tested.
+- **The game's own export** has all 121 markers, 31 new ones, and every solid piece exactly where it was tested.
 
 ## What's weak
 
-- **Few natural walls.** Someone who never steers ends in the net 83% of the time at 60 km/h. So the net decides whether this map is fun or annoying.
-- **Fewer jumps than on the finished maps** at 60 km/h: every 87 m, against 58 to 84 m.
+- **The rail's bounce is a guess.** The test car simply turns round when it bounces. In the game the car flies backwards, still facing the rail, and nobody knows yet how that feels.
+- **Fewer jumps than on the finished maps** at 60 km/h: every 93 m, against 58 to 84 m.
 - **The waves aren't balanced.** Driving wins less often than building, and in wave 14 the average peak was 424 surfers at once, close to the game's limit of 450.
 - **The kite captain is a light last boss.** He has a quarter of the surfer king's health, so the crowd around him is the real danger. [The plan for all new maps](../../docs/next-maps.md) says he needs more, once balancing starts.
 - **The sea can't lean the full 6°** in the picture. At the rail that's 18 m, so it would flood the deck. Tilting the camera instead looks right and needs no other change. That's what the pictures show.
@@ -103,7 +119,8 @@ With the coast's test car and its walking grid, not in Unreal:
 1. Is the lean fun? Try 4°, 6° and 8°, and how often.
 2. Does the net feel better as a road, as a trampoline, or as both?
 3. Do the deck's waves throw the car nicely at 60 and 95 km/h, or do they get tiring?
-4. Does the big, open deck feel empty before there are finished pieces?
+4. Does the rail feel like a bumper or like a wall? Try a bounce of 40, 70 and 100%.
+5. Does the big, open deck feel empty before there are finished pieces?
 
 ## Putting it into the game
 
@@ -111,7 +128,7 @@ Nothing outside this folder has changed. Whoever puts it in needs these steps:
 
 1. **Tables and walking grid:** `python art/map-ship/source/hook_in.py` shows what it would change, and `write` does it: the map's rows in `data/`, the ship's grid, and its two entries in `grid.py`. The checker then asks for one more row, the race that unlocks the ship. That race doesn't exist yet, so the F1 page **Maps** is the way in until then.
 2. **Level:** export `map-ship.blend` with `export_art.py -- map <folder> Ship` and build a level named Ship from it, like the other maps. `launch.json` has the launcher and the water level.
-3. **The lean, the net and an F1 page "Ship":** [game/ShipLean.h](game/ShipLean.h) and [game/ShipLean.cpp](game/ShipLean.cpp) go into `Game/Source/WipeoutBuggy`. **They were only tried against small stand-ins for Unreal, never compiled in the game.** Three places have to ask them:
+3. **The lean, the rail, the net and an F1 page "Ship":** [game/ShipLean.h](game/ShipLean.h) and [game/ShipLean.cpp](game/ShipLean.cpp) go into `Game/Source/WipeoutBuggy`. **They were only tried against small stand-ins for Unreal, never compiled in the game.** Three places have to ask them:
 
 | Where | What |
 | --- | --- |
@@ -119,7 +136,7 @@ Nothing outside this folder has changed. Whoever puts it in needs these steps:
 | `Crowd.cpp`, where a surfer's `Usual` pace is worked out | times `FShipLean::Walk(direction it walks in)` |
 | `ABuggyPawn`, where the camera gets its rotation | add `FShipLean::Roll(direction it looks in)` to the roll |
 
-New markers in the map: `NetEdge`, `ShipLean`, `IceCube`, `IceTrough`, `RaceExit`. The cube itself, sliding loungers and pools that spill over aren't built yet.
+New markers in the map: `RailGap_01` to `18`, `NetEdge`, `ShipLean`, `IceCube`, `IceTrough`, `RaceExit`. The cube itself, sliding loungers and pools that spill over aren't built yet.
 
 ## Building it again
 

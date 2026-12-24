@@ -1,4 +1,10 @@
 {
+ "Airport": {
+  "grid": "65299fc3a3ac570d6480fa0f9f69aa9b6c99afcbe7b4b253db0d508f420e73e3",
+  "map": "art/map-airport/map-airport.blend",
+  "mapFile": "701baba26560de6f56efc4d00854520cfbffc3ef68a7d2238619cfc5be68a518",
+  "steepOnPurpose": []
+ },
  "Coast": {
   "grid": "bf0eea4730df0feba0ed67423f93b102041a8721ab4895aa75ab1d587f85b1fc",
   "map": "art/map-coast/map-coast.blend",
@@ -8,16 +14,40 @@
    "end of the gorge wall under the bridge"
   ]
  },
+ "Corn": {
+  "grid": "3e945b49be9ead84ecc64f0dfc0a9ab84deff293003ef16d913cf7b2e8910218",
+  "map": "art/map-corn/map-corn.blend",
+  "mapFile": "53bf5fd6f213db12778ea3f81276016d2f87ff3c9625c5c0e840403109262f0b",
+  "steepOnPurpose": []
+ },
  "Dam": {
   "grid": "506e816b1300aeebbc3a39de374e747e6311b5b7c7e67048220e778f127cf150",
   "map": "art/map-dam/map-dam.blend",
   "mapFile": "5aaa3a66e390ca59ff4da7d16cd151610147354898e0ee0213d652b325cda680",
   "steepOnPurpose": []
  },
+ "Moon": {
+  "grid": "3fc26cf5958e25f59c3e126bca29af5377038e94e04d0a73be9225cddd201b17",
+  "map": "art/map-moon/map-moon.blend",
+  "mapFile": "180b514f545f6cda1e036f196d46e0be8c94851d6e525f96563e81eb0ab3d2a1",
+  "steepOnPurpose": []
+ },
  "Redwater": {
   "grid": "fa446f16b7b3db9d405baa014ff94840712b28512222e3c2694abd56e130090e",
   "map": "art/map-redwater/redwater-look.blend",
   "mapFile": "3028ebba848a9d13f93ec2f218dd8a0d95a7e5d31acb9debb2898ccf79b6a443",
+  "steepOnPurpose": []
+ },
+ "Ship": {
+  "grid": "7c93689fa8d6b2771d7088c5ca0cf543b103fc61531c165abd27c6c03cb15c7b",
+  "map": "art/map-ship/map-ship.blend",
+  "mapFile": "1f3a86a93066d0f4933ba0a71a2ea817cb41fac442dffcfbb37d84f111abe01a",
+  "steepOnPurpose": []
+ },
+ "Ski": {
+  "grid": "ab240045becded413b791571ee0f1aa9469d6261a64815ee6829e720ab2496b9",
+  "map": "art/map-ski/map-ski.blend",
+  "mapFile": "41d0e299418a6a537e648a7735167ce866d5f2546fb36dc05374e9bf64aae567",
   "steepOnPurpose": []
  }
 }

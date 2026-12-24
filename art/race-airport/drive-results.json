@@ -1,0 +1,484 @@
+[
+ {
+  "test": "full laps with shoves",
+  "kmh": 55,
+  "arrived": 99,
+  "of": 100,
+  "seconds": 160.7,
+  "air_percent": 7,
+  "metres_between_jumps": 233,
+  "stopped": {
+   "STOPPED Track_solid near 140": 1
+  }
+ },
+ {
+  "test": "full laps with shoves",
+  "kmh": 62,
+  "arrived": 99,
+  "of": 100,
+  "seconds": 142.6,
+  "air_percent": 8,
+  "metres_between_jumps": 247,
+  "stopped": {
+   "STOPPED ground near 860": 1
+  }
+ },
+ {
+  "test": "full laps with shoves",
+  "kmh": 76,
+  "arrived": 97,
+  "of": 100,
+  "seconds": 117.5,
+  "air_percent": 14,
+  "metres_between_jumps": 139,
+  "stopped": {
+   "time  near 1990": 1,
+   "time  near 2160": 1,
+   "STOPPED ground near 1640": 1
+  }
+ },
+ {
+  "test": "full laps with shoves",
+  "kmh": 95,
+  "arrived": 65,
+  "of": 100,
+  "seconds": 100.9,
+  "air_percent": 16,
+  "metres_between_jumps": 123,
+  "stopped": {
+   "time  near 1710": 6,
+   "time  near 510": 4,
+   "STOPPED Baggage_sorter_gantry_3 near 780": 3,
+   "STOPPED Parked_plane near 350": 2,
+   "STOPPED ground near 850": 2,
+   "time  near 1700": 2,
+   "time  near 1660": 2,
+   "time  near 2100": 2,
+   "time  near 2090": 1,
+   "time  near 2140": 1,
+   "time  near 2130": 1,
+   "time  near 1400": 1,
+   "time  near 1690": 1,
+   "STOPPED Duty_Free_posts near 230": 1,
+   "STOPPED Baggage_sorter_gantry_1 near 690": 1,
+   "STOPPED Breakaway_trestle near 1140": 1,
+   "STOPPED Baggage_sorter_gantry_2 near 740": 1,
+   "time  near 1870": 1,
+   "time  near 2110": 1,
+   "STOPPED Jet_Bridge_walls near 1540": 1
+  }
+ },
+ {
+  "test": "full laps with shoves",
+  "kmh": 99,
+  "arrived": 49,
+  "of": 100,
+  "seconds": 99.3,
+  "air_percent": 16,
+  "metres_between_jumps": 129,
+  "stopped": {
+   "STOPPED Parked_plane near 350": 3,
+   "STOPPED Parked_plane near 360": 3,
+   "time  near 520": 3,
+   "STOPPED Duty_Free_posts near 180": 3,
+   "time  near 530": 2,
+   "time  near 1660": 2,
+   "STOPPED Parked_plane near 180": 2,
+   "STOPPED Jet_Bridge_walls near 1540": 2,
+   "time  near 1710": 2,
+   "STOPPED Baggage_sorter_gantry_3 near 780": 2,
+   "STOPPED Breakaway_trestle near 1800": 1,
+   "time  near 1690": 1,
+   "STOPPED Track_solid near 140": 1,
+   "STOPPED Breakaway_trestle near 1140": 1,
+   "STOPPED Parked_plane near 190": 1,
+   "STOPPED Breakaway_trestle near 620": 1,
+   "time  near 540": 1,
+   "STOPPED Duty_Free_posts near 310": 1,
+   "STOPPED Parked_plane near 730": 1,
+   "STOPPED Duty_Free_posts near 300": 1,
+   "time  near 2150": 1,
+   "STOPPED Baggage_sorter_gantry_1 near 690": 1,
+   "STOPPED Parked_plane near 740": 1,
+   "time  near 830": 1,
+   "time  near 2310": 1,
+   "STOPPED Duty_Free_posts near 290": 1,
+   "time  near 2140": 1,
+   "time  near 450": 1,
+   "time  near 820": 1,
+   "time  near 2130": 1,
+   "time  near 1180": 1,
+   "time  near 1650": 1,
+   "time  near 2090": 1,
+   "time  near 2220": 1,
+   "time  near 1700": 1,
+   "time  near 1860": 1,
+   "STOPPED Parked_plane near 790": 1
+  }
+ },
+ {
+  "test": "full laps with shoves",
+  "kmh": 104,
+  "arrived": 19,
+  "of": 100,
+  "seconds": 117.7,
+  "air_percent": 19,
+  "metres_between_jumps": 118,
+  "stopped": {
+   "STOPPED ground near 490": 5,
+   "STOPPED Parked_plane near 360": 5,
+   "STOPPED Duty_Free_posts near 290": 5,
+   "STOPPED Duty_Free_posts near 160": 5,
+   "STOPPED Duty_Free_posts near 150": 5,
+   "STOPPED Breakaway_trestle near 1140": 4,
+   "STOPPED Duty_Free_posts near 310": 3,
+   "time  near 550": 3,
+   "STOPPED ground near 850": 3,
+   "STOPPED Jet_Bridge_walls near 1550": 3,
+   "STOPPED Jet_Bridge_walls near 1530": 2,
+   "STOPPED ground near 860": 2,
+   "time  near 1670": 2,
+   "STOPPED Parked_plane near 350": 2,
+   "STOPPED Jet_Bridge_walls near 1540": 2,
+   "STOPPED Baggage_sorter_gantry_2 near 740": 2,
+   "time  near 580": 2,
+   "STOPPED Duty_Free_posts near 300": 2,
+   "STOPPED Baggage_sorter_gantry_1 near 690": 2,
+   "STOPPED Baggage_sorter_gantry_3 near 780": 2,
+   "STOPPED Parked_plane near 180": 2,
+   "STOPPED Breakaway_trestle near 1150": 2,
+   "time  near 1620": 1,
+   "time  near 2100": 1,
+   "time  near 1660": 1,
+   "time  near 950": 1,
+   "time  near 1160": 1,
+   "time  near 1260": 1,
+   "STOPPED Duty_Free_posts near 270": 1,
+   "STOPPED Parked_plane near 290": 1,
+   "STOPPED Duty_Free_posts near 230": 1,
+   "STOPPED ground near 1640": 1,
+   "STOPPED Parked_plane near 780": 1,
+   "STOPPED Jet_Bridge_walls near 1360": 1,
+   "STOPPED ground near 1910": 1,
+   "time  near 2150": 1,
+   "STOPPED Parked_plane near 190": 1,
+   "time  near 1200": 1
+  }
+ },
+ {
+  "test": "Duty Free",
+  "kmh": 55,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 24.4,
+  "stopped": {}
+ },
+ {
+  "test": "Duty Free",
+  "kmh": 62,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 21.7,
+  "stopped": {}
+ },
+ {
+  "test": "Duty Free",
+  "kmh": 76,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 17.8,
+  "stopped": {}
+ },
+ {
+  "test": "Duty Free",
+  "kmh": 95,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 14.2,
+  "stopped": {}
+ },
+ {
+  "test": "Duty Free",
+  "kmh": 99,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 13.7,
+  "stopped": {}
+ },
+ {
+  "test": "Duty Free",
+  "kmh": 104,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 13.0,
+  "stopped": {}
+ },
+ {
+  "test": "Jet Bridge",
+  "kmh": 55,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 21.8,
+  "stopped": {}
+ },
+ {
+  "test": "Jet Bridge",
+  "kmh": 62,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 19.4,
+  "stopped": {}
+ },
+ {
+  "test": "Jet Bridge",
+  "kmh": 76,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 15.9,
+  "stopped": {}
+ },
+ {
+  "test": "Jet Bridge",
+  "kmh": 95,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 12.7,
+  "stopped": {}
+ },
+ {
+  "test": "Jet Bridge",
+  "kmh": 99,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 12.2,
+  "stopped": {}
+ },
+ {
+  "test": "Jet Bridge",
+  "kmh": 104,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 11.7,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, 18 m gap",
+  "kmh": 55,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 22,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, 18 m gap",
+  "kmh": 62,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 27,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, 18 m gap",
+  "kmh": 76,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 38,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, 18 m gap",
+  "kmh": 95,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 55,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, 18 m gap",
+  "kmh": 99,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 59,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, 18 m gap",
+  "kmh": 104,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 65,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, 24 m gap",
+  "kmh": 55,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 24,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, 24 m gap",
+  "kmh": 62,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 29,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, 24 m gap",
+  "kmh": 76,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 42,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, 24 m gap",
+  "kmh": 95,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 65,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, 24 m gap",
+  "kmh": 99,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 70,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, 24 m gap",
+  "kmh": 104,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 76,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, 16 m gap",
+  "kmh": 55,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 21,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, 16 m gap",
+  "kmh": 62,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 26,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, 16 m gap",
+  "kmh": 76,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 36,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, 16 m gap",
+  "kmh": 95,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 53,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, 16 m gap",
+  "kmh": 99,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 56,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, 16 m gap",
+  "kmh": 104,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 61,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, 26 m gap",
+  "kmh": 55,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 25,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, 26 m gap",
+  "kmh": 62,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 29,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, 26 m gap",
+  "kmh": 76,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 42,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, 26 m gap",
+  "kmh": 95,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 64,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, 26 m gap",
+  "kmh": 99,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 69,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, 26 m gap",
+  "kmh": 104,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 76,
+  "stopped": {}
+ },
+ {
+  "test": "crests",
+  "kmh": 95,
+  "arrived": 23,
+  "of": 23,
+  "stopped": []
+ },
+ {
+  "test": "crests",
+  "kmh": 104,
+  "arrived": 23,
+  "of": 23,
+  "stopped": []
+ },
+ {
+  "test": "over the last line and into the parked plane",
+  "kmh": 62,
+  "arrived": 19,
+  "of": 19,
+  "stopped": {}
+ },
+ {
+  "test": "over the last line and into the parked plane",
+  "kmh": 95,
+  "arrived": 19,
+  "of": 19,
+  "stopped": {}
+ }
+]

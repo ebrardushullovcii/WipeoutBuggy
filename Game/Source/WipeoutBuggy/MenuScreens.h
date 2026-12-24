@@ -72,6 +72,8 @@ public:
 	void Arrive();
 	/** A map by the name on its card. */
 	static FString MapTitle(FName Map);
+	/** The same inside a sentence: "the giant dam". */
+	static FString MapInWords(FName Map);
 	/** The saved round, see MenuContinue.cpp. */
 	void Continue();
 	void SaveAndLeave();

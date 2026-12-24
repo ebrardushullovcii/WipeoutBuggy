@@ -29,7 +29,7 @@ if ($Package) {
   # The numbers travel with the game, and it only reads that copy. Start it with -DataDir=<folder> to try others.
   New-Item -ItemType Directory -Force (Join-Path $Game 'Content\Data') | Out-Null
   Copy-Item (Join-Path $Game '..\data\*.csv') (Join-Path $Game 'Content\Data') -Force
-  Copy-Item (Join-Path $Game '..\data\ground-*.bin.gz') (Join-Path $Game 'Content\Data') -Force # where surfers can walk
+  Copy-Item (Join-Path $Game '..\data\*.bin.gz') (Join-Path $Game 'Content\Data') -Force # where surfers can walk, and the corn field
   if (Test-Path $new) { Save-Version $new; Remove-Item $new -Recurse -Force }
   $more = @(if ($CrashReporter) { '-CrashReporter' })
   & "$batch\RunUAT.bat" BuildCookRun "-project=$Project" -noP4 -platform=Win64 -clientconfig=Development -skipbuild -nocompileeditor -cook -stage -pak -iostore -archive "-archivedirectory=$new" -unattended -utf8output @more
@@ -38,6 +38,14 @@ if ($Package) {
   $listed = Get-Content (Join-Path $new 'Windows\Manifest_UFSFiles_Win64.txt') -Raw
   foreach ($folder in Get-ChildItem (Join-Path $Game 'Content\Art') -Directory | Where-Object Name -notin 'Parts', 'Map', 'Plants', 'Water', 'Birds') {
     if ((Get-ChildItem $folder.FullName -Recurse -Filter *.uasset | Select-Object -First 1) -and $listed -notmatch "Art/$($folder.Name)/") { throw "Content\Art\$($folder.Name) did not get into the package. Add it to DefaultGame.ini." }
+  }
+  # The same for every level and folder in DefaultGame.ini. What isn't imported on this computer can't be packed, so that is only said.
+  foreach ($line in Select-String -Path (Join-Path $Game 'Config\DefaultGame.ini') -Pattern '^\+(MapsToCook|DirectoriesToAlwaysCook)=\((?:FilePath|Path)="/Game/([^"]+)"') {
+    $level = $line.Matches[0].Groups[1].Value -eq 'MapsToCook'; $what = $line.Matches[0].Groups[2].Value
+    $here = Join-Path $Game "Content\$($what -replace '/', '\')$(if ($level) { '.umap' })"
+    if (-not (Test-Path $here)) { Write-Warning "$what isn't imported here, so this version doesn't have it."; continue }
+    if (-not $level -and -not (Get-ChildItem $here -Recurse -Filter *.uasset | Select-Object -First 1)) { continue }
+    if ($listed -notmatch "/Content/$([regex]::Escape($what))$(if ($level) { '\.umap' } else { '/' })") { throw "$what did not get into the package, although it's in DefaultGame.ini." }
   }
   # A crash file can only be read together with the debug file of exactly this build.
   $bin = Join-Path $new 'Windows\WipeoutBuggy\Binaries\Win64'
