@@ -21,6 +21,7 @@ if OWN.get('plants_from'): PLANT_CACHE, PLANTS = os.path.join(CACHE, 'plants-' +
 NANITE = OWN.get('nanite', True)
 # A race with a file of its own keeps its paints to itself: two races call theirs the same, but with other values.
 LOOKS = RACE + '/Materials' + ('/' + TRACK if OWN else '')
+if 'sky_horizon' in OWN.get('look', {}): MAP, PAINT = TRACK, LOOKS  # a race with a sky of its own. The others share the coast's
 
 
 def props(o, **kw):

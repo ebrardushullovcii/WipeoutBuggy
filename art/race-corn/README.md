@@ -1,8 +1,13 @@
-# Short Cut, in plain shapes
+# Short Cut
 
-**A first version to drive on, not a finished race.** It goes from the [corn field](../map-corn) to the airport and has two laps. **Whatever gets flattened in the first lap is a road in the second, for everyone.** Everything is plain gray, nothing is modeled or painted yet. The idea comes from [the plan for the next maps](../../docs/next-maps/corn.md), which the owner hasn't decided on.
+![The start of the finished race](renders/look-1-start.jpg)
 
-Open **race-corn.blend** in Blender 5.3.1. **Nobody has driven it in Unreal yet.**
+It goes from the [corn field](../map-corn) to the airport and has two laps. **Whatever gets flattened in the first lap is a road in the second, for everyone.** The idea comes from [the plan for the next maps](../../docs/next-maps/corn.md), which the owner hasn't decided on.
+
+- **race-corn-look.blend** is the finished race, which the game uses. [look](look) builds it on top of the plain one, with [all pictures](look/README.md).
+- **race-corn.blend** is the same race in plain gray shapes. It decides everything about the course. The rest of this page is about it.
+
+Open both in Blender 5.3.1.
 
 ![The race from above with jumps, shortcuts and hay drops, and its heights below](renders/plan.jpg)
 
@@ -81,13 +86,13 @@ The coast's test car drives on exactly the shapes that the game's own race expor
 - **Nothing sticks into the road or the shortcuts,** and where two roads meet, their surfaces are at most 19 cm apart.
 - **The game's own export** reads the file. All 176 parts come back the same size, and the marker names match race-coast.
 
-**Not tried:** Unreal itself, so the import, the real springs, how the corn looks and performs in a race, the camera, and rivals with their real steering.
+**In Unreal,** eight cars finished ten test races and nobody fell off. **Not tried:** how it feels to a person, and the frame rate.
 
 **Seeing the lane is the weak spot.** From the road, a flat lane is a pale stripe between the flags. That's why the minimap shows it.
 
 ## What the game needs
 
-**The gray race is everything in this folder. The code for it is written, too:** laps, the corn, and rivals who only take flat lanes. It passes a check against stand-ins for Unreal's headers. **It was never compiled or run in Unreal.**
+**The code for it is written:** laps, the corn, and rivals who only take flat lanes. It's in the game, and eight cars finish test races with it.
 
 **Data**
 
@@ -102,7 +107,7 @@ The coast's test car drives on exactly the shapes that the game's own race expor
 
 **Written: standing corn.** It stands in the race and lies flat where a car has been. It leaves 55% of top speed and push, also with boost, for you and the rivals. The game looks for it 5.2 m ahead of the car, 1 m to the left and right, because the patches under the car are already flat. Nothing slows down in the air. On the minimap a shortcut has small green dots where corn stands and big yellow ones where it's flat. The plants are the corn field's, so that map has to be imported first. Without them green blocks stand there.
 
-**Not there:** sounds and flying straw. Those belong to the finished race.
+**Not there:** sounds and flying straw.
 
 **In the F1 menu,** on the page "Race corn":
 
@@ -114,6 +119,8 @@ The coast's test car drives on exactly the shapes that the game's own race expor
 | Speed that standing corn leaves | 55% |
 | Corn height | 1.5 m |
 | Show corn | on |
+| Flat corn shows combed straw | on |
+| Show gates, signs, plants and the land around | on |
 | Flatten all shortcuts, stand all corn up | |
 
 To start in lap 2, pick a place on the page "Race".
