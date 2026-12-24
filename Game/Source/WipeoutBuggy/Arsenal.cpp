@@ -11,6 +11,7 @@
 #include "WeaponClear.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
+#include "WeaponStage.h"
 #include "WeaponStormGrid.h"
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
@@ -476,7 +477,8 @@ float AArsenal::LookOf(FName Weapon) const
 	const FWeaponInfo* Info = Load.Weapon(Weapon);
 	if (Info && Info->bSuper) if (const FGun* G = Guns.Find(Weapon)) Look = FMath::Min(Look + 0.15f * FMath::Max(Round->Wave() - G->BornWave, 0), FMath::Max(Look, 1.f));
 	const float* Own = SizeOf.Find(Weapon);
-	return Look * SizeAll * (Own ? *Own : 1.f) * FCalmView::Small(Weapon, Load.WeaponLevel(Weapon), Load.IsEvolved(Weapon));
+	Look *= FCalmView::Small(Weapon, Load.WeaponLevel(Weapon), Load.IsEvolved(Weapon));
+	return FMath::Max(Look, FWeaponStage::Clear(Weapon, Load.WeaponLevel(Weapon))) * SizeAll * (Own ? *Own : 1.f);
 }
 
 FShot AArsenal::MakeShot(FName Weapon) const
