@@ -236,7 +236,7 @@ Blue lines differ from the default.
 
 New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.
 
-"What costs speed" also has two switches for effects: balls and beams with only as many triangles as their size on the screen needs (on), and tornadoes from towers in one spinning piece instead of 26 balls (on), which you only see with their jets on "Driver's view" at 0.
+"What costs speed" also has two switches for effects: balls and beams with only as many triangles as their size on the screen needs (on), and tornadoes from towers in one spinning piece instead of 26 balls (on).
 
 Everything is saved by itself in `%LOCALAPPDATA%\WipeoutBuggy\Saved\DrivingTune.json`. That's outside the game's folder, so a new version never touches it. Test drives ignore the file.
 

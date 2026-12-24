@@ -98,7 +98,7 @@ ViewTrickLights,1,share,How strong the lights around mini evolutions are: spots 
 ViewBigEnd,1,share,How much more ghost cars and meteors and the shots of the roof tower grow until level 5. 0 is the size from the weapon tables. Only looks
 ViewHitBeams,1,share,How strong the beams and tails are that show whom small and far things hit: UFOs and bubbles and ghosts and meteors and whales. 0 is none
 ViewTwisters,1,share,How strong the jets are that show a merged tornado when too many are out for each to have its model. 0 is the big cloud from before
-ViewTowerTwisters,1,share,How strong the jets are that show a tornado from a tower. 0 is the see-through cone from before
+ViewTowerTwisters,0,share,How strong the jets are that show a tornado from a tower. 0 is the single spinning piece
 ViewSolid,1,share,1: weapons in the way get smaller and stay solid and rings on the ground fade without dots. 0: they keep their size and turn into dots
 ViewShrinkAway,1,share,1: beaten surfers and animals and the finale's pieces shrink away and stay solid. 0: they turn into dots
 ViewReachMark,0.2,share,How clear the line on the ground is that shows how far a boomerang or tornado or flamingo really hits while it looks smaller. 0 is none

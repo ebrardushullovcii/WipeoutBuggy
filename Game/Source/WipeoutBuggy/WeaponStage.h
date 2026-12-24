@@ -75,7 +75,7 @@ struct FWeaponStage
 		Fx.Disc(Ground, Radius, Deep, FMath::Min(0.1f * Strong, 1.f));
 	}
 
-	/** How strong the jets of a tower's tornado are. 0 is its cone from before. Not part of the calmer view, because towers aren't either. */
+	/** How strong the jets of a tower's tornado are. 0 is the single spinning piece, which the owner chose. Not part of the calmer view, because towers aren't either. */
 	static inline FCalmNumber Funnels = FCalmNumber(TEXT("ViewTowerTwisters"));
 	/** A tornado that a tower sends out, and Tornado Drift's as long as its model isn't there. All its jets turn as one piece. */
 	static void Funnel(AFxField& Fx, const FVector& Ground, float Radius, float High, float Spin)
