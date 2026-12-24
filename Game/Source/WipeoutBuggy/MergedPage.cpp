@@ -132,7 +132,7 @@ namespace MergedPage
 		P.Action(TEXT("Send 40 surfers to try it on"), [G] { if (ARoundGame* R = G()) R->DropSurfers(40); });
 		P.Choice(TEXT("Send a big enemy or boss and attack (Enter)"), NAME_None, [] { TArray<FString> Out; for (const FName N : BigOnes()) Out.Add(FGameData::Get().Enemy(N).DisplayName); if (Out.IsEmpty()) Out.Add(TEXT("None")); return Out; },
 			[] { return Big; }, [](int32 I) { Big = I; }).OnEnter([G, Me] { if (const FString Why = SendBig(G()); !Why.IsEmpty()) Me->Say(Why); });
-		P.Switch(TEXT("Big enemies have moves of their own"), "MergedOwnMoves", [] { return FMerged::bOwnMoves; }, [](bool b) { FMerged::bOwnMoves = b; });
+		P.Switch(TEXT("Everybody has moves of their own"), "MergedOwnMoves", [] { return FMerged::bOwnMoves; }, [](bool b) { FMerged::bOwnMoves = b; });
 		P.Choice(TEXT("Bosses stop for their joke"), "MergedBosses", [] { return TArray<FString>{ TEXT("Never"), TEXT("Once per tower"), TEXT("Every time") }; }, [] { return FMerged::Bosses; }, [](int32 I) { FMerged::Bosses = I; });
 		P.Number(TEXT("Snow globes of the big ones"), TEXT("%"), "MergedGlobe", 5, 50, 200, 0, [] { return FMerged::Globe; }, [](double V) { FMerged::Globe = V; }).Starts(100);
 		P.Number(TEXT("Foam hats"), TEXT("%"), "MergedFoam", 5, 0, 200, 0, [] { return FMerged::Foam; }, [](double V) { FMerged::Foam = V; }).Starts(100);

@@ -118,12 +118,38 @@ Four towers use the moves from [art/big-enemy-moves](../art/big-enemy-moves/READ
 - **The numbers come from `moves.json`** next to the art: how big each globe is, how far each tongue reaches, and where the hat sits. `bake_reactions.py` puts them into `crowd.json`.
 - **Import:** first `Import-Weapons.ps1`, then `Import-Merged.ps1`. Both write the files they need from the art.
 
+## What surfers do
+
+Every merged tower has moves of its own for surfers, and for everybody else with a surfer's body: the leader, the builder, the worried mum and so on. Only the twins don't, because their two halves need clips of their own. `Clip` in the table counts for whoever doesn't have the move.
+
+| Tower | What they do |
+|---|---|
+| Slushie Machine | The slush stops their legs, then they pull, have a taste and get a brain freeze |
+| Car Wash | They ride their board in front of the brush, with a foam hat |
+| Eel of Fortune | Three jolts with the board dancing over their head, then they're dizzy, and then they cheer, because they've won |
+| Dunk Tank | They throw at the target while they wait. The wave carries them 1.3 m back, and they sit there and sulk |
+| Snow Globe | Head over heels in the big globe, knocking on the glass in the small ones |
+| Frankenfridge | They wait for the snowman, and he lifts them up while he hugs them |
+| Free Samples | They lick, hang there by the tongue and come off again. Everybody gets a free place around the ice cream |
+| Bad Hair Day | Charged up, then stiff as a starfish. All five of a clump are zapped at the same moment |
+| Wacky Walter | They stop, look up, and dance like him until his hand comes |
+| Bug Zapper | Arms out, chin up, towards the light. Close to the lamp they fly. Whoever it beats goes stiff and tips over |
+| Flume of Doom | They sit in the ring with their hands up, and somersault out of the megaphone |
+| Speed Trap | A fright, then the guilty look |
+
+Decided by the agent who wrote it:
+
+- **Everybody stops for Wacky Walter for 1.6 seconds,** until his hand hits them. Before, they walked on. In 12 rounds with and 12 without it, his damage was the same.
+- **Whoever is stuck in slush, in a globe or in front of the camera gets up again** after a push from another tower, and is still stuck. Before, they lay there until it was over.
+- **Without own moves everything is as before.** That's a switch in the F1 menu, `Everybody has moves of their own`.
+
+A new move needs its file in `export_weapons.py` and `bake_reactions.py`, a name in `ESurferClip` and one in `ClipNames` in `Crowd.cpp`.
+
 ## Still missing
 
-- **Surfer moves made for the merges aren't in the crowd yet, for the first twelve.** Similar moves stand in. For a new one, add it to `ESurferClip` and to `ClipNames` in `MergedTowers.cpp`, then change `Clip` in the table. The two with Max already have their own.
 - **Bags for Big Phony's four merges.** The models have the moves and the sounds exist, but throwing waits for Big Phony himself.
 - **Flume of Doom, Speed Trap and Big Phony's four** need towers that aren't in the game. Their new power can be tried in the F1 menu.
-- **Sounds for the two with Max.** Sounds of Gurgle, Kicker and Max stand in for now. One file per movement is enough: `FlowAttack`, `FlowKnocked`, `FlowCaught`, `FlowFaster`, `FlowShush`, `FlowGone`, `CoachAttack`, `CoachKnocked`, `CoachCaught`, `CoachBonk`, `CoachScore`, `CoachBlame`, and `Revive` and `Idle` for both. When each moment happens is in `art/speaker-tower/sounds.md` from pull request 137.
+- **A few sounds for the two with Max.** `FlowFaster`, `FlowShush`, `FlowGone`, `CoachBonk`, `CoachScore` and `CoachBlame` still borrow from Gurgle, Kicker and Max. When each moment happens is in `art/speaker-tower/sounds.md` from pull request 117.
 - **Go With the Flow** has only Gurgle's `whirlpool_loop` as its water.
 - **Flume of Doom keeps Kicker's own ramp** as its shape for the car.
 

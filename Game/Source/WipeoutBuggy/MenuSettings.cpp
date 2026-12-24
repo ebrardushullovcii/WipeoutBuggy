@@ -193,7 +193,7 @@ void SMenuScreens::Buttons(FPainter& P)
 	const FVector2f L(96, 132);
 	P.Text(TEXT("KEYBOARD"), L + FVector2f(638, 28), EFont::ExtraBold, 26, Cream, EAlign::Center);
 	P.Text(TEXT("GAMEPAD"), L + FVector2f(882, 28), EFont::ExtraBold, 26, Cream, EAlign::Center);
-	const float Row = 690.f / (int32)EAct::Count;
+	const float Row = 750.f / (int32)EAct::Count;
 	for (int32 a = 0; a < (int32)EAct::Count; ++a)
 	{
 		const FVector2f R = L + FVector2f(28, 68 + a * Row);
@@ -335,7 +335,7 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 		else
 		{
 			const float V = Key == "vib" && !FGameSettings::Live.bCalm ? S.Num("vib") * .07f : 0.f;
-			PadPicture(P, Box + FVector2f(92 + V * FMath::Sin(Now * 70.0), 20 + V * .5f * FMath::Cos(Now * 63.0)), 500, Key == "gas" ? TEXT("rt") : Key == "boost" ? TEXT("a") : nullptr);
+			PadPicture(P, Box + FVector2f(92 + V * FMath::Sin(Now * 70.0), 20 + V * .5f * FMath::Cos(Now * 63.0)), 500, Key == "gas" ? TEXT("rt") : Key == "cam" ? TEXT("d") : Key.ToString().StartsWith(TEXT("cam")) ? TEXT("rs") : Key == "boost" ? TEXT("a") : nullptr);
 		}
 	}
 	else

@@ -66,6 +66,11 @@ FILES.update({n: f'merged-towers/{d}/{n}' for d, n in (('go-with-the-flow', 'sur
 FILES.update({n: 'steady-weapons/' + n for n in ('popcorn-cannon', 'squirt-gun', 'flip-flop-launcher', 'drive-in', 'fire-brigade')})
 # Big Phony's handbags, Nana's false teeth, and surfers tugging at the bag
 FILES.update({'nanas-handbag': 'road-items/nanas-handbag', 'surfer-tug': 'road-items/surfer-tug'})
+# What the other twelve merged towers do to ordinary surfers. Only the moves are wanted, so the foam, the tongue and the hair on end stay in the art
+AT_TOWERS = {'surfer-charged': 'bad-hair-day', 'surfer-light': 'bug-zapper', 'surfer-scrubbed': 'car-wash', 'surfer-dunk': 'dunk-tank', 'surfer-jackpot': 'eel-of-fortune', 'surfer-flume': 'flume-of-doom', 'surfer-hugged': 'frankenfridge', 'surfer-lick': 'free-samples',
+             'surfer-slush': 'slushie-machine', 'surfer-shaken': 'snow-globe', 'surfer-guilty': 'speed-trap', 'surfer-wacky': 'wacky-walter'}
+FILES.update({n: f'merged-towers/{d}/{n}' for n, d in AT_TOWERS.items()})
+ONLY.update({n: ('Kip', 'surfer') for n in AT_TOWERS})
 
 
 def drive():
@@ -112,6 +117,8 @@ for name, path in FILES.items():
     if name == 'norbert-loose': drive()
     if name == 'surfer-dive': bones_only()
     if name == 'plughole-burps': soft_shadow()
+    if name in AT_TOWERS:
+        for o in bpy.context.view_layer.objects: o.select_set(False)  # the tongue was saved while it was selected
     chosen = []
     for o in bpy.data.objects:
         if o.name not in bpy.context.view_layer.objects or name in ONLY and (not o.name.startswith(ONLY[name]) or re.search('_LOD[1-9]', o.name) and name not in LIGHT): continue
@@ -123,6 +130,6 @@ for name, path in FILES.items():
         for t in o.animation_data.nla_tracks if o.animation_data else (): t.mute = False
     bpy.context.scene.frame_set(1); bpy.context.view_layer.update()
     bpy.ops.export_scene.gltf(filepath=dst + '.tmp.glb', export_format='GLB', use_selection=True, export_yup=True, export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_apply=False, export_morph=False,
-                              export_optimize_animation_size=False, export_optimize_animation_keep_anim_object=True, export_optimize_animation_keep_anim_armature=True, export_image_format='AUTO')
+                              export_optimize_animation_size=False, export_optimize_animation_keep_anim_object=True, export_optimize_animation_keep_anim_armature=True, export_image_format='NONE' if name in AT_TOWERS else 'AUTO')
     os.replace(dst + '.tmp.glb', dst)
     print('WEAPONS', name, len(chosen), 'objects', os.path.getsize(dst) // 1024, 'KB', flush=True)
