@@ -395,6 +395,39 @@ public:
 		for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
 			if (!Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
 	}
+	/** Same as Near(), but stops as soon as Match(S) returns true. */
+	template <class F> bool AnyNear(const FVector2f& At, float Radius, F&& Match) const
+	{
+		if (Radius < 0.f) return false;
+		const float R2 = Radius * Radius, R2Pad = (Radius + 1.f) * (Radius + 1.f);
+		const auto Test = [&](int32 i)
+		{
+			return Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2 && Match(Surfers[i]);
+		};
+		const auto Search = [&](const auto& Buckets, bool& bFound)
+		{
+			const int32 X0 = Buckets.Of(At.X - Radius), X1 = Buckets.Of(At.X + Radius), Y0 = Buckets.Of(At.Y - Radius), Y1 = Buckets.Of(At.Y + Radius);
+			if ((int64)(X1 - X0 + 1) * (Y1 - Y0 + 1) > Surfers.Num()) return false;
+			for (int32 x = X0; x <= X1; ++x)
+			{
+				const float DX = FMath::Max(x * Buckets.Step - At.X, FMath::Max(At.X - (x + 1) * Buckets.Step, 0.f));
+				const float Rem = R2Pad - DX * DX;
+				if (Rem < 0.f) continue;
+				for (int32 y = Y0; y <= Y1; ++y)
+				{
+					const float DY = FMath::Max(y * Buckets.Step - At.Y, FMath::Max(At.Y - (y + 1) * Buckets.Step, 0.f));
+					if (DY * DY <= Rem && Buckets.InUntil(x, y, Test)) { bFound = true; return true; }
+				}
+			}
+			bFound = false;
+			return true;
+		};
+		bool bFound = false;
+		if (Radius <= 900.f ? Search(Cells, bFound) : Search(WideCells, bFound)) return bFound;
+		for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
+			if (!Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2 && Match(Surfers[i])) return true;
+		return false;
+	}
 	/** Same, but gathered first, for actions that move or beat surfers while looping. */
 	TArray<FSurfer*> Gather(const FVector2f& At, float Radius);
 	/** Same, reusing the caller's list to avoid a heap allocation every step. */

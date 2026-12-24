@@ -40,6 +40,14 @@ struct FCrowdCells
 		for (int32 k = First[S], End = First[S + 1]; k < End; ++k) if (Where[k].X == X && Where[k].Y == Y) Do(Who[k]);
 	}
 
+	template <class F> bool InUntil(int32 X, int32 Y, F&& Do) const
+	{
+		if (Who.IsEmpty()) return false;
+		const int32 S = Shelf(X, Y);
+		for (int32 k = First[S], End = First[S + 1]; k < End; ++k) if (Where[k].X == X && Where[k].Y == Y && Do(Who[k])) return true;
+		return false;
+	}
+
 private:
 	struct FPut { FIntPoint Cell; int32 Index; };
 	/** Squares in a column lie side by side. Different ones can share a shelf, that's why everybody keeps their square. */
