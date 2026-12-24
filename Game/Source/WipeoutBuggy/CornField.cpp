@@ -108,7 +108,8 @@ FTransform FCornField::Patch(int32 Cell, bool bFlat, bool bAsStraw) const
 	// Every patch looks a little different, always in the same way.
 	const float Luck = FMath::Frac(FMath::Sin(Cell * 12.9898f) * 43758.547f), High = Height * 100.f * (bFlat ? .09f : .85f + .3f * Luck);
 	const FQuat Lies = FQuat::FindBetweenNormals(FVector::UpVector, Up);
-	if (bAsStraw) return FTransform(Lies * FQuat(FVector::UpVector, FMath::FloorToInt(Luck * 4.f) * PI * .5f), FVector(P.X, P.Y, Ground(P)));
+	// Straw is only turned by half turns, so a lane looks combed in one direction and not like a chess board.
+	if (bAsStraw) return FTransform(Lies * FQuat(FVector::UpVector, FMath::FloorToInt(Luck * 2.f) * PI), FVector(P.X, P.Y, Ground(P)));
 	const FVector Size(bPlain ? 2.7f : 1.f, bPlain ? 2.7f : 1.f, High / Tall);
 	return FTransform(Lies * FQuat(FVector::UpVector, FMath::FloorToInt(Luck * 4.f) * PI * .5f), FVector(P.X, P.Y, Ground(P)) - Lies.RotateVector(FVector(0, 0, Foot * Size.Z)), Size);
 }
