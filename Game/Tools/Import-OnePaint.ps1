@@ -2,13 +2,13 @@
 .SYNOPSIS
   Makes the versions with one paint, which the F1 menu can switch to. Import-Art.ps1 has to have run once before. Needs no Blender and changes nothing that's already there.
 .PARAMETER Only
-  What to make, comma separated: car, plants, tank, ground. The plants of all maps and races that are imported.
+  What to make, comma separated: car, plants, tank, people, rivals, ground. The plants are those of all maps and races that are imported, people are the spectators of Salt Rush, and rivals needs Import-Race.ps1 to have run.
 .PARAMETER Python
   A Python with numpy and Pillow.
 .EXAMPLE
   .\Import-OnePaint.ps1 -Only car
 #>
-param([string]$Only = 'car,plants,tank,ground', [string]$Python = 'python', [string]$Engine = $env:UE_ROOT)
+param([string]$Only = 'car,plants,tank,people,rivals,ground', [string]$Python = 'python', [string]$Engine = $env:UE_ROOT)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $names = @($Only.Split(',').Trim())

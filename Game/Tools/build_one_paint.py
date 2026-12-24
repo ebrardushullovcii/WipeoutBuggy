@@ -149,6 +149,35 @@ def nanite_copies(what, src, dest):
     EAL.save_directory(dest, only_if_is_dirty=True, recursive=True); say(what, 'pieces', made, 'stay as they are', stay)
 
 
+def people_paint(dest, looks, color):
+    """What the spectators wore, M_Atlas with a colour or a picture, for all parts at once: the numbers come out of the look's row."""
+    m = fresh('M_People', dest, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+    m.set_editor_property('two_sided', False); m.set_editor_property('used_with_nanite', True); m.set_editor_property('used_with_instanced_static_meshes', True)
+    which = g.node('TextureCoordinate', coordinate_index=1); where = g.node('AppendVector'); g.link(g.node('TextureCoordinate', coordinate_index=0), where, 'A'); g.link(g.mask(which, 'g'), where, 'B')
+    c = g.node('TextureSampleParameter2DArray', parameter_name='Base', texture=color, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_COLOR); g.link(where, c, 'UVs' if 'UVs' in [str(n) for n in MEL.get_material_expression_input_names(c)] else 'Coordinates')
+    row = lambda *v: 'float4(' + ', '.join(f'{x:.6g}' for x in v) + ')'
+    code = (f'static const float4 Paint[{len(looks)}] = {{ ' + ', '.join(row(*l['color'], l['rough']) for l in looks) + ' };\n'
+            f'static const float Metals[{len(looks)}] = {{ ' + ', '.join(f"{l['metal']:.6g}" for l in looks) + ' };\n'
+            f'int i = clamp((int)round(Which.x), 0, {len(looks) - 1});\nRough = Paint[i].w; Metal = Metals[i];\nreturn Paint[i].xyz * Color3;')
+    n = g.node('Custom', code=code, description='one paint people', output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3)
+    def pin(x): i = ue.CustomInput(); i.set_editor_property('input_name', x); return i
+    def way(x, k): o = ue.CustomOutput(); o.set_editor_property('output_name', x); o.set_editor_property('output_type', getattr(ue.CustomMaterialOutputType, KIND[k])); return o
+    n.set_editor_property('inputs', [pin('Which'), pin('Color3')]); n.set_editor_property('additional_outputs', [way('Metal', 1), way('Rough', 1)])
+    g.link(which, n, 'Which'); g.link((c, 'RGB'), n, 'Color3'); col = (n, 'return')
+    g.out(col, 'BASE_COLOR'); g.out((n, 'Rough'), 'ROUGHNESS'); g.out((n, 'Metal'), 'METALLIC'); g.out(g.num(.4), 'SPECULAR'); g.out(g.mul(col, g.num(.06)), 'EMISSIVE_COLOR')
+    MEL.recompile_material(m); return m
+
+
+def build_people():
+    """The spectators of Salt Rush out of art/race-people. bake_far.py made the files."""
+    src = os.path.join(os.environ['WB_ART'], 'race-people'); info = json.load(open(os.path.join(src, 'looks.json'))); dest = f'{ONE}/People'
+    look = people_paint(dest, info['looks'], pictures(src, dest, 'color', info['layers'], True, ue.TextureCompressionSettings.TC_DEFAULT))
+    cache = os.path.join(CACHE, 'people-one'); os.makedirs(cache, exist_ok=True)
+    for f in os.listdir(src):
+        if f.endswith('.glb'): shutil.copy(os.path.join(src, f), cache)
+    with_far('people-one', dest, look, (12, 30, 80), 'Fan_')  # another name, so that nothing that looks for the old ones by theirs changes them
+
+
 def build_ground():
     """M_Painted with 2 looks at the noise picture instead of 6, and only 1 far away. Every MI_ of the map gets a twin with the same numbers and the same surface for the wheels."""
     dest = f'{ONE}/Paint'; m = fresh('M_Painted', dest, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
@@ -174,5 +203,5 @@ def build_ground():
 
 
 for _name in filter(None, os.environ.get('WB_ONE', '').split(',')):
-    try: dict(plants=build_plants, ground=build_ground, tank=lambda: nanite_copies('tank', '/Game/Art/Tank', ONE + '/Tank')).get(_name, lambda: build(_name))(); say('OK one paint', _name)
+    try: dict(plants=build_plants, ground=build_ground, tank=lambda: nanite_copies('tank', '/Game/Art/Tank', ONE + '/Tank'), rivals=lambda: nanite_copies('rivals', '/Game/Art/Race/Rivals', ONE + '/Rivals'), people=build_people).get(_name, lambda: build(_name))(); say('OK one paint', _name)
     except Exception: ue.log_error('WB: FAILED one paint ' + _name + '\n' + traceback.format_exc())

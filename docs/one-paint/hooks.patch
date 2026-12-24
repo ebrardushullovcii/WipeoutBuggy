@@ -1,88 +1,13 @@
-diff --git a/Game/Config/DefaultGame.ini b/Game/Config/DefaultGame.ini
-index 617cd67..aa092c9 100644
---- a/Game/Config/DefaultGame.ini
-+++ b/Game/Config/DefaultGame.ini
-@@ -24,6 +24,7 @@ bCompressed=True
- +MapsToCook=(FilePath="/Game/Maps/ShortCut")
- +MapsToCook=(FilePath="/Game/Maps/FinalBoardingCall")
- +MapsToCook=(FilePath="/Game/Maps/BlackRun")
-++DirectoriesToAlwaysCook=(Path="/Game/Art/One")
- +DirectoriesToAlwaysCook=(Path="/Game/Art/Car")
- +DirectoriesToAlwaysCook=(Path="/Game/Art/Cars")
- +DirectoriesToAlwaysCook=(Path="/Game/Art/Driver")
-diff --git a/Game/Source/WipeoutBuggy/BuggyPawn.cpp b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
-index 56c6b93..b42a63e 100644
---- a/Game/Source/WipeoutBuggy/BuggyPawn.cpp
-+++ b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
-@@ -25,6 +25,7 @@
- #include "InputMappingContext.h"
- #include "InputModifiers.h"
- #include "MapActors.h"
-+#include "OnePaint.h"
- #include "MapTrick.h"
- #include "Materials/MaterialInstanceDynamic.h"
- #include "Materials/MaterialInterface.h"
-@@ -732,6 +733,7 @@ void ABuggyPawn::WearShape()
- 	BikeLean = WeightUp = WeightSpeed = JawOpen = JawSpeed = FlapOpen = 0.f;
- 	FNewCarLooks::Wear(NewLooks, *this);
- 	SyncCleanBuggy();
-+	FOnePaint::Refresh(GetWorld());
- }
- 
- void ABuggyPawn::SyncCleanBuggy()
-diff --git a/Game/Source/WipeoutBuggy/MapActors.cpp b/Game/Source/WipeoutBuggy/MapActors.cpp
-index d1c7814..2d47217 100644
---- a/Game/Source/WipeoutBuggy/MapActors.cpp
-+++ b/Game/Source/WipeoutBuggy/MapActors.cpp
-@@ -1,4 +1,5 @@
- #include "MapActors.h"
-+#include "OnePaint.h"
- #include "SpeedSwitches.h"
- #include "ProfilingDebugging/CpuProfilerTrace.h"
- #include "BuggyPawn.h"
-@@ -228,6 +229,7 @@ void AArtInstances::ApplySceneryCull(UWorld* World)
- {
- 	if (!World) return;
- 	for (TActorIterator<AArtInstances> It(World); It; ++It) It->ApplyCull();
-+	FOnePaint::Refresh(World); // the Nanite plants see farther
- }
- 
- void AArtInstances::AddBatch(UStaticMesh* Mesh, const TArray<FTransform>& Where, FName Collision, float CullDistance, bool bShadow)
 diff --git a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
-index 3f87c56..8cb55c9 100644
+index 1b4a731..34a700f 100644
 --- a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
 +++ b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
-@@ -30,6 +30,7 @@
- #include "LightShapes.h"
- #include "MapActors.h"
- #include "MapTrick.h"
-+#include "OnePaint.h"
- #include "Materials/Material.h"
- #include "Misc/App.h"
- #include "Misc/CommandLine.h"
-@@ -1193,6 +1194,16 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
- 			}
- 		}, false, true);
+@@ -1560,6 +1560,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
+ 	AddPaint("OnePlants", TEXT("Plants on every map: Nanite, no drawing orders"), FOnePaint::Plants);
+ 	AddPaint("OneTank", TEXT("OPT: Water tank with Nanite, no drawing orders"), FOnePaint::Tank);
+ 	AddPaint("OneGround", TEXT("Coast ground, rocks, houses: lighter paint"), FOnePaint::Ground);
++	AddPaint("OnePeople", TEXT("Race spectators: one paint, lighter far away"), FOnePaint::People);
++	AddPaint("OneRivals", TEXT("Rivals' cars: Nanite, no drawing orders"), FOnePaint::Rivals);
  
-+	// ================================================================ 9c. ONE PAINT INSTEAD OF MANY
-+	const auto AddPaint = [&AddOwn](FName Key, const TCHAR* Title, FOnePaint::EWhat What)
-+	{
-+		AddOwn(Key, TEXT("One paint"), Title, { { TEXT("As before"), 0.f }, { TEXT("One paint"), 1.f } }, [What](float Val) { FOnePaint::Set(What, Val > 0.5f); }, true);
-+	};
-+	AddPaint("OneCar", TEXT("Buggy: one paint instead of 29, lighter far away"), FOnePaint::Car);
-+	AddPaint("OnePlants", TEXT("Plants on every map: Nanite, no drawing orders"), FOnePaint::Plants);
-+	AddPaint("OneTank", TEXT("Water tank: Nanite, no drawing orders"), FOnePaint::Tank);
-+	AddPaint("OneGround", TEXT("Coast ground, rocks, houses: lighter paint"), FOnePaint::Ground);
-+
  	// ================================================================ 10. BIG GROUPS TOGETHER
  	AddOff("GroupSurfers", TEXT("Groups"), TEXT("GROUP: all surfers (think+walk+draw+anim+shadow)"), [](bool bOff)
- 	{
-diff --git a/docs/README.md b/docs/README.md
-index 9cf014a..3e5937e 100644
---- a/docs/README.md
-+++ b/docs/README.md
-@@ -139,3 +139,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
- | [loading.md](loading.md) | What a round loads and when, a short test of loading and memory, and keeping one of each picture |
- | [speed-models.md](speed-models.md) | What every model costs the graphics card, heaviest first |
- | [speed-light-and-shadows.md](speed-light-and-shadows.md) | Cheaper light, shadows and picture steps: tests for the PC, one line each. Suggestions from the cloud, 24 December |
-+| [one-paint/](one-paint/README.md) | What a texture can replace: many paints made into one. Ranked list, tools and hooks for the F1 switches |
