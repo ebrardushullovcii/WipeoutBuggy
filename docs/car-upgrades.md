@@ -101,8 +101,9 @@ A new car would be too slow for the big jumps in both races. So a car that holds
 
 ## What was checked
 
-With robots, on the game's own code but not in Unreal, and nobody has driven it yet.
+Only with robots so far. Nobody has driven it yet. The first point ran in Unreal, everything else on the game's own code without it.
 
+- **In Unreal, Salt Rush with seven rivals:** two races each with a new buggy and a new lawnmower. The player came 1st, 3rd, 1st and 2nd and made every jump. The 32 cars together missed one.
 - **Coast on medium, all 15 waves:** 30 of 42 rounds won with a new car, before 39 of 42. Buggy, motorcycle and a motorcycle driver who hardly builds, 14 rounds each.
 - **Salt Rush:** an average player in a new buggy won 5 of 12 races, before 2 of 10. A good one won 10 of 12, before 6 of 10. So races stay about as winnable, because the rivals go by your car's speed. They take about 20 to 25% longer than with the old new car.
 - **Pipe Dream:** 10 of 12 won, before 5 of 12.
