@@ -439,30 +439,46 @@ waves_N05_Breaker_Mode,waves,N05_Breaker,Mode,Off,Normal,"30 waves that roll in 
 waves_N06_Breaker_Count,waves,N06_Breaker,Count,4,2,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_N06_Breaker_StartSecond,waves,N06_Breaker,StartSecond,14,12,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N06_Breaker_OverSeconds,waves,N06_Breaker,OverSeconds,12,9,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N07_Surfer_Count,waves,N07_Surfer,Count,34,72,Many more surfers for three times as many towers
+waves_N07_Surfer_Count,waves,N07_Surfer,Count,34,67,Many more surfers for three times as many towers
 waves_N07_Surfer_GroupSize,waves,N07_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
+waves_N07_Surfer_Road,waves,N07_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N07_Surfer_OverSeconds,waves,N07_Surfer,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N08_Surfer_Count,waves,N08_Surfer,Count,35,79,Many more surfers for three times as many towers
+waves_N07_Surfer_2_Mode,waves,N07_Surfer_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
+waves_N08_Surfer_Count,waves,N08_Surfer,Count,35,67,Many more surfers for three times as many towers
 waves_N08_Surfer_GroupSize,waves,N08_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
+waves_N08_Surfer_Road,waves,N08_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N08_Surfer_OverSeconds,waves,N08_Surfer,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N07_Noodles_Count,waves,N07_Noodles,Count,48,36,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N08_Surfer_2_Mode,waves,N08_Surfer_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
+waves_N07_Noodles_Count,waves,N07_Noodles,Count,48,33,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N07_Noodles_GroupSize,waves,N07_Noodles,GroupSize,4,6,About a dozen groups so they keep coming
+waves_N07_Noodles_Road,waves,N07_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N07_Noodles_OverSeconds,waves,N07_Noodles,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N08_Noodles_Count,waves,N08_Noodles,Count,40,39,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N07_Noodles_2_Mode,waves,N07_Noodles_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
+waves_N08_Noodles_Count,waves,N08_Noodles,Count,40,33,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N08_Noodles_GroupSize,waves,N08_Noodles,GroupSize,4,6,About a dozen groups so they keep coming
+waves_N08_Noodles_Road,waves,N08_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N08_Noodles_OverSeconds,waves,N08_Noodles,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N08_Noodles_2_Mode,waves,N08_Noodles_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
 waves_N08_Leader_Mode,waves,N08_Leader,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N09_Surfer_Count,waves,N09_Surfer,Count,36,72,Many more surfers for three times as many towers
+waves_N09_Surfer_Count,waves,N09_Surfer,Count,36,54,Many more surfers for three times as many towers
 waves_N09_Surfer_GroupSize,waves,N09_Surfer,GroupSize,4,10,About a dozen groups so they keep coming
+waves_N09_Surfer_Road,waves,N09_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N09_Surfer_OverSeconds,waves,N09_Surfer,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N10_Surfer_Count,waves,N10_Surfer,Count,124,79,Many more surfers for three times as many towers
+waves_N09_Surfer_2_Mode,waves,N09_Surfer_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
+waves_N10_Surfer_Count,waves,N10_Surfer,Count,124,51,Many more surfers for three times as many towers
+waves_N10_Surfer_Road,waves,N10_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N10_Surfer_OverSeconds,waves,N10_Surfer,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N09_Noodles_Count,waves,N09_Noodles,Count,48,72,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N10_Surfer_2_Mode,waves,N10_Surfer_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
+waves_N09_Noodles_Count,waves,N09_Noodles,Count,48,54,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N09_Noodles_GroupSize,waves,N09_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
+waves_N09_Noodles_Road,waves,N09_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N09_Noodles_OverSeconds,waves,N09_Noodles,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N10_Noodles_Count,waves,N10_Noodles,Count,56,79,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N09_Noodles_2_Mode,waves,N09_Noodles_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
+waves_N10_Noodles_Count,waves,N10_Noodles,Count,56,51,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N10_Noodles_GroupSize,waves,N10_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
+waves_N10_Noodles_Road,waves,N10_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N10_Noodles_OverSeconds,waves,N10_Noodles,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_N10_Noodles_2_Mode,waves,N10_Noodles_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
 waves_N09_Kite_Count,waves,N09_Kite,Count,48,1,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_N09_Kite_GroupSize,waves,N09_Kite,GroupSize,5,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N09_Kite_StartSecond,waves,N09_Kite,StartSecond,6,10,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -677,32 +693,48 @@ waves_R05_Kite_GroupSize,waves,R05_Kite,GroupSize,2,1,"30 waves that roll in one
 waves_R05_Kite_StartSecond,waves,R05_Kite,StartSecond,10,12,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R05_Kite_OverSeconds,waves,R05_Kite,OverSeconds,14,10,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R06_Kite_Mode,waves,R06_Kite,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R07_Surfer_Count,waves,R07_Surfer,Count,34,60,Many more surfers for three times as many towers
+waves_R07_Surfer_Count,waves,R07_Surfer,Count,34,56,Many more surfers for three times as many towers
 waves_R07_Surfer_GroupSize,waves,R07_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
+waves_R07_Surfer_Road,waves,R07_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R07_Surfer_OverSeconds,waves,R07_Surfer,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R08_Surfer_Count,waves,R08_Surfer,Count,35,64,Many more surfers for three times as many towers
+waves_R07_Surfer_2_Mode,waves,R07_Surfer_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
+waves_R08_Surfer_Count,waves,R08_Surfer,Count,35,54,Many more surfers for three times as many towers
 waves_R08_Surfer_GroupSize,waves,R08_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
+waves_R08_Surfer_Road,waves,R08_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R08_Surfer_OverSeconds,waves,R08_Surfer,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R07_Noodles_Count,waves,R07_Noodles,Count,47,18,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R08_Surfer_2_Mode,waves,R08_Surfer_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
+waves_R07_Noodles_Count,waves,R07_Noodles,Count,47,17,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R07_Noodles_GroupSize,waves,R07_Noodles,GroupSize,4,3,About a dozen groups so they keep coming
+waves_R07_Noodles_Road,waves,R07_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R07_Noodles_OverSeconds,waves,R07_Noodles,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R08_Noodles_Count,waves,R08_Noodles,Count,39,19,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R07_Noodles_2_Mode,waves,R07_Noodles_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
+waves_R08_Noodles_Count,waves,R08_Noodles,Count,39,16,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R08_Noodles_GroupSize,waves,R08_Noodles,GroupSize,4,3,About a dozen groups so they keep coming
+waves_R08_Noodles_Road,waves,R08_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R08_Noodles_OverSeconds,waves,R08_Noodles,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R08_Noodles_2_Mode,waves,R08_Noodles_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
 waves_R07_Breaker_Mode,waves,R07_Breaker,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R08_Breaker_Mode,waves,R08_Breaker,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R08_Leader_Mode,waves,R08_Leader,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R09_Surfer_Count,waves,R09_Surfer,Count,38,64,Many more surfers for three times as many towers
+waves_R09_Surfer_Count,waves,R09_Surfer,Count,38,48,Many more surfers for three times as many towers
 waves_R09_Surfer_GroupSize,waves,R09_Surfer,GroupSize,4,10,About a dozen groups so they keep coming
+waves_R09_Surfer_Road,waves,R09_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R09_Surfer_OverSeconds,waves,R09_Surfer,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R10_Surfer_Count,waves,R10_Surfer,Count,124,69,Many more surfers for three times as many towers
+waves_R09_Surfer_2_Mode,waves,R09_Surfer_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
+waves_R10_Surfer_Count,waves,R10_Surfer,Count,124,45,Many more surfers for three times as many towers
+waves_R10_Surfer_Road,waves,R10_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R10_Surfer_OverSeconds,waves,R10_Surfer,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R09_Noodles_Count,waves,R09_Noodles,Count,48,72,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R10_Surfer_2_Mode,waves,R10_Surfer_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
+waves_R09_Noodles_Count,waves,R09_Noodles,Count,48,54,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R09_Noodles_GroupSize,waves,R09_Noodles,GroupSize,4,11,About a dozen groups so they keep coming
+waves_R09_Noodles_Road,waves,R09_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R09_Noodles_OverSeconds,waves,R09_Noodles,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R10_Noodles_Count,waves,R10_Noodles,Count,53,78,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R09_Noodles_2_Mode,waves,R09_Noodles_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
+waves_R10_Noodles_Count,waves,R10_Noodles,Count,53,51,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R10_Noodles_GroupSize,waves,R10_Noodles,GroupSize,4,11,About a dozen groups so they keep coming
+waves_R10_Noodles_Road,waves,R10_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R10_Noodles_OverSeconds,waves,R10_Noodles,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R10_Noodles_2_Mode,waves,R10_Noodles_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
 waves_R10_Kitchen_Count,waves,R10_Kitchen,Count,13,1,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R10_Kitchen_GroupSize,waves,R10_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
 waves_R10_Kitchen_OverSeconds,waves,R10_Kitchen,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -903,34 +935,50 @@ waves_D05_Kite_GroupSize,waves,D05_Kite,GroupSize,2,1,"30 waves that roll in one
 waves_D05_Kite_StartSecond,waves,D05_Kite,StartSecond,10,12,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D05_Kite_OverSeconds,waves,D05_Kite,OverSeconds,14,8,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D06_Kite_Mode,waves,D06_Kite,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D07_Surfer_Count,waves,D07_Surfer,Count,34,100,Many more surfers for three times as many towers
+waves_D07_Surfer_Count,waves,D07_Surfer,Count,34,92,Many more surfers for three times as many towers
 waves_D07_Surfer_GroupSize,waves,D07_Surfer,GroupSize,4,14,About a dozen groups so they keep coming
+waves_D07_Surfer_Road,waves,D07_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D07_Surfer_OverSeconds,waves,D07_Surfer,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D08_Surfer_Count,waves,D08_Surfer,Count,35,109,Many more surfers for three times as many towers
+waves_D07_Surfer_2_Mode,waves,D07_Surfer_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
+waves_D08_Surfer_Count,waves,D08_Surfer,Count,35,93,Many more surfers for three times as many towers
 waves_D08_Surfer_GroupSize,waves,D08_Surfer,GroupSize,4,14,About a dozen groups so they keep coming
+waves_D08_Surfer_Road,waves,D08_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D08_Surfer_OverSeconds,waves,D08_Surfer,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D07_Noodles_Count,waves,D07_Noodles,Count,52,27,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D08_Surfer_2_Mode,waves,D08_Surfer_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
+waves_D07_Noodles_Count,waves,D07_Noodles,Count,52,25,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D07_Noodles_GroupSize,waves,D07_Noodles,GroupSize,5,4,About a dozen groups so they keep coming
+waves_D07_Noodles_Road,waves,D07_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D07_Noodles_OverSeconds,waves,D07_Noodles,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D08_Noodles_Count,waves,D08_Noodles,Count,42,30,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D07_Noodles_2_Mode,waves,D07_Noodles_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
+waves_D08_Noodles_Count,waves,D08_Noodles,Count,42,26,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D08_Noodles_Road,waves,D08_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D08_Noodles_OverSeconds,waves,D08_Noodles,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D08_Noodles_2_Mode,waves,D08_Noodles_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
 waves_D07_Breaker_Mode,waves,D07_Breaker,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D08_Breaker_Mode,waves,D08_Breaker,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D07_Hunter_Mode,waves,D07_Hunter,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D08_Hunter_Mode,waves,D08_Hunter,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D08_Leader_Mode,waves,D08_Leader,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D09_Surfer_Count,waves,D09_Surfer,Count,40,124,Many more surfers for three times as many towers
+waves_D09_Surfer_Count,waves,D09_Surfer,Count,40,93,Many more surfers for three times as many towers
 waves_D09_Surfer_GroupSize,waves,D09_Surfer,GroupSize,4,15,About a dozen groups so they keep coming
+waves_D09_Surfer_Road,waves,D09_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D09_Surfer_OverSeconds,waves,D09_Surfer,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D10_Surfer_Count,waves,D10_Surfer,Count,124,135,Many more surfers for three times as many towers
+waves_D09_Surfer_2_Mode,waves,D09_Surfer_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
+waves_D10_Surfer_Count,waves,D10_Surfer,Count,124,88,Many more surfers for three times as many towers
 waves_D10_Surfer_GroupSize,waves,D10_Surfer,GroupSize,10,15,About a dozen groups so they keep coming
+waves_D10_Surfer_Road,waves,D10_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D10_Surfer_OverSeconds,waves,D10_Surfer,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D09_Noodles_Count,waves,D09_Noodles,Count,57,56,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D10_Surfer_2_Mode,waves,D10_Surfer_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
+waves_D09_Noodles_Count,waves,D09_Noodles,Count,57,42,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D09_Noodles_GroupSize,waves,D09_Noodles,GroupSize,5,7,About a dozen groups so they keep coming
+waves_D09_Noodles_Road,waves,D09_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D09_Noodles_OverSeconds,waves,D09_Noodles,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D10_Noodles_Count,waves,D10_Noodles,Count,61,60,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D09_Noodles_2_Mode,waves,D09_Noodles_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
+waves_D10_Noodles_Count,waves,D10_Noodles,Count,61,39,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D10_Noodles_GroupSize,waves,D10_Noodles,GroupSize,5,7,About a dozen groups so they keep coming
+waves_D10_Noodles_Road,waves,D10_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D10_Noodles_OverSeconds,waves,D10_Noodles,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D10_Noodles_2_Mode,waves,D10_Noodles_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
 waves_D09_Kite_Mode,waves,D09_Kite,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D10_Kite_Mode,waves,D10_Kite,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D11_Surfer_Count,waves,D11_Surfer,Count,44,185,Many more surfers for three times as many towers
