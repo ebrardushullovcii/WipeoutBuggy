@@ -7,7 +7,6 @@
 #include "Crowd.h"
 #include "FxField.h"
 #include "GameData.h"
-#include "Kismet/GameplayStatics.h"
 #include "MapTrick.h"
 #include "RoundGame.h"
 #include "Tasks/Task.h"
@@ -199,9 +198,8 @@ public:
 	virtual void Draw() override
 	{
 		using namespace CornTrick;
-		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(Home, 0);
 		Field.Height = Height; Field.Whole = Whole; Field.Simple = Simple; Field.bShow = ShowCorn.On(); Field.bStraw = Combed.On();
-		Field.Show(Cam ? Cam->GetCameraLocation() : FVector::ZeroVector);
+		Field.Show();
 		if (ShowWays.On() && Lanes.Way.size()) DrawWays();
 		for (const FBale& B : Flying) if (B.Time > 1.1f) if (const FSurfer* S = Find(B.Id); S && !Crowd().Has(*S, ESurferClip::Baled)) Put(EToyShape::Cylinder, S->Pos + FVector(0, 0, 80), FVector(170, 170, 150), Straw, FQuat(FRotator(90, S->Yaw, 0)));
 		if (bCarBale) if (const ABuggyPawn* C = Buggy()) Put(EToyShape::Cylinder, C->GetActorLocation() + FVector(0, 0, 40), FVector(420, 420, 560), Straw, FQuat(FRotator(90, C->GetActorRotation().Yaw, 0)));

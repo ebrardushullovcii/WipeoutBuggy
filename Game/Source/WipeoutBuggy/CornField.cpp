@@ -2,16 +2,18 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Actor.h"
-#include "InstancePool.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/Compression.h"
 #include "Misc/FileHelper.h"
+#include "UnrealEngine.h"
 
 namespace CornField
 {
 	const FLinearColor Green(.34f, .42f, .08f), Straw(.86f, .66f, .2f);
-	/** So many patches to each side of a block. One block is one component, so what's out of sight costs nothing. */
-	constexpr int32 Block = 8;
+	/** Unreal measures to the middle of a patch, and nobody should see the next level before the distance in the F1 menu. */
+	constexpr float Spare = 5.f;
+	/** Further than any map is wide, in cm. Without an end Unreal ignores the beginning too. */
+	constexpr float Endless = 5000000.f;
 }
 
 bool FCornField::Load(const FString& File)
@@ -65,30 +67,36 @@ TArray<UInstancedStaticMeshComponent*> FCornField::Plant(AActor& Home, TFunction
 	UStaticMesh* Combed = bPlain ? nullptr : Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Art/Maps/Corn/Plants/CornFlat_LOD0.CornFlat_LOD0")).TryLoad());
 	const FBox Box = Mesh->GetBoundingBox();
 	Tall = FMath::Max((float)Box.GetSize().Z, 1.f); Foot = (float)Box.Min.Z;
-	TMap<int32, int32> Which;
-	for (int32 i = 0; i < Stands.Num(); ++i)
+	for (int32 i = 0; i < Stands.Num(); ++i) if (Stands[i]) Cells.Add(i);
+	Flat.Init(2, Cells.Num()); // neither, so all get their place the first time
+	const auto Add = [&](UStaticMesh* Shape, int32 Detail, bool bLying)
 	{
-		if (!Stands[i]) continue;
-		const int32 Key = i / Cols / CornField::Block * 1000 + i % Cols / CornField::Block;
-		const int32* Is = Which.Find(Key);
-		const int32 To = Is ? *Is : Which.Add(Key, Blocks.AddDefaulted());
-		Blocks[To].Cells.Add(i);
-	}
-	for (FBlock& B : Blocks)
-	{
-		B.Mesh = FInstancePool::Make(&Home, Mesh, bPlain ? 5 : 0, false);
-		B.Mesh->SetHasPerInstancePrevTransforms(false);
-		if (Look) B.Mesh->SetMaterial(0, Look);
-		All.Add(B.Mesh);
-		if (Combed) // empty until a car comes by, and an empty one is never drawn
-		{
-			B.Straw = FInstancePool::Make(&Home, Combed, 0, false);
-			B.Straw->SetHasPerInstancePrevTransforms(false);
-			All.Add(B.Straw);
-		}
-		for (const int32 c : B.Cells) B.Middle += MiddleOf(c) / (float)B.Cells.Num();
-		B.Flat.Init(2, B.Cells.Num()); // neither, so all get their place the first time
-	}
+		UInstancedStaticMeshComponent* M = NewObject<UInstancedStaticMeshComponent>(&Home);
+		M->SetMobility(EComponentMobility::Movable);
+		M->SetStaticMesh(Shape);
+		if (Look) M->SetMaterial(0, Look);
+		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		M->SetGenerateOverlapEvents(false);
+		M->SetCanEverAffectNavigation(false);
+		M->SetCastShadow(false);
+		M->SetHasPerInstancePrevTransforms(false);
+		M->SetUseConservativeBounds(true); // or it goes over the whole field again for every patch that falls
+		M->NumCustomDataFloats = bPlain ? 5 : 0;
+		if (!bPlain) M->SetForcedLodModel(Detail + 1);
+		if (Detail == 2) M->SetEvaluateWorldPositionOffset(false); // that far away the wind moves less than a dot on the screen, like for the other plants
+		M->SetUsingAbsoluteLocation(true);
+		M->SetUsingAbsoluteRotation(true);
+		M->SetUsingAbsoluteScale(true);
+		M->SetupAttachment(Home.GetRootComponent());
+		M->RegisterComponent();
+		FLevel& L = Levels.AddDefaulted_GetRef();
+		L.Mesh = M; L.Detail = Detail; L.bStraw = bLying;
+		L.Ids.SetNum(Cells.Num());
+		All.Add(M);
+	};
+	for (int32 i = 0; i < (bPlain ? 1 : 3); ++i) Add(Mesh, i, false);
+	bHasStraw = Combed != nullptr;
+	for (int32 i = 0; Combed && i < 2; ++i) Add(Combed, i, true); // empty until a car comes by, and an empty one is never drawn
 	bLook = true;
 	return All;
 }
@@ -105,48 +113,61 @@ FTransform FCornField::Patch(int32 Cell, bool bFlat, bool bAsStraw) const
 	return FTransform(Lies * FQuat(FVector::UpVector, FMath::FloorToInt(Luck * 4.f) * PI * .5f), FVector(P.X, P.Y, Ground(P)) - Lies.RotateVector(FVector(0, 0, Foot * Size.Z)), Size);
 }
 
-void FCornField::Show(const FVector& Eye)
+void FCornField::Reach()
 {
-	const bool bTall = ShownHeight != Height || bShownStraw != bStraw;
-	ShownHeight = Height; bShownStraw = bStraw;
-	if (bLook || bTall)
+	// Unreal multiplies these distances by the quality setting for the view, and the corn should look the same on every setting.
+	const float Quality = FMath::Max(GetCachedScalabilityCVars().ViewDistanceScale, .01f);
+	if (ShownWhole == Whole && ShownSimple == Simple && ShownQuality == Quality) return;
+	ShownWhole = Whole; ShownSimple = Simple; ShownQuality = Quality;
+	const float First = (Whole + CornField::Spare) * 100.f / Quality, Second = FMath::Max((Simple + CornField::Spare) * 100.f / Quality, First), Last = CornField::Endless / Quality;
+	for (FLevel& L : Levels)
 	{
-		bLook = false;
-		TArray<FTransform> All, Flat;
-		TArray<float> Colors;
-		for (FBlock& B : Blocks)
-		{
-			bool bAny = bTall;
-			for (int32 i = 0; i < B.Cells.Num(); ++i) if (const uint8 Is = Lanes.IsFlat(B.Cells[i]); Is != B.Flat[i]) { B.Flat[i] = Is; bAny = true; }
-			if (!bAny) continue;
-			All.Reset(); Flat.Reset(); Colors.Reset();
-			const bool bAsStraw = B.Straw && bStraw;
-			for (int32 i = 0; i < B.Cells.Num(); ++i)
-			{
-				if (bAsStraw && B.Flat[i] == 1) { Flat.Add(Patch(B.Cells[i], true, true)); continue; }
-				All.Add(Patch(B.Cells[i], B.Flat[i] == 1, false));
-				const FLinearColor C = (B.Flat[i] == 1 ? CornField::Straw : CornField::Green) * (.85f + .3f * FMath::Frac(B.Cells[i] * .618f));
-				if (bPlain) Colors.Append({ C.R, C.G, C.B, 0.f, 1.f });
-			}
-			// Straw takes over the patches it lies on, so there are not always equally many plants.
-			const auto Fill = [](UInstancedStaticMeshComponent& M, const TArray<FTransform>& At)
-			{
-				if (M.GetInstanceCount() == At.Num()) { if (At.Num()) M.BatchUpdateInstancesTransforms(0, At, true, true, true); return; }
-				M.ClearInstances();
-				if (At.Num()) M.AddInstances(At, false, true, false);
-			};
-			Fill(*B.Mesh, All);
-			if (B.Straw) Fill(*B.Straw, Flat);
-			if (bPlain) B.Mesh->SetCustomData(0, B.Cells.Num() - 1, Colors, true);
-		}
+		if (bPlain) continue;
+		L.Mesh->InstanceMinDrawDistance = L.Detail == 0 ? 0 : L.Detail == 1 ? First : Second;
+		L.Mesh->SetCullDistances(0, L.Detail == 0 ? First : L.Detail == 1 && !L.bStraw ? Second : Last);
+		L.Mesh->MarkRenderStateDirty();
 	}
-	for (FBlock& B : Blocks)
+}
+
+void FCornField::Show()
+{
+	Reach();
+	for (FLevel& L : Levels) if (L.Mesh->IsVisible() != bShow) L.Mesh->SetVisibility(bShow);
+	const bool bAll = ShownHeight != Height || bShownStraw != bStraw;
+	if (!bLook && !bAll) return;
+	bLook = false; ShownHeight = Height; bShownStraw = bStraw;
+	Changed.Reset();
+	for (int32 i = 0; i < Cells.Num(); ++i) if (const uint8 Is = Lanes.IsFlat(Cells[i]); Is != Flat[i] || bAll) { Flat[i] = Is; Changed.Add(i); }
+	if (Changed.IsEmpty()) return;
+	const bool bAsStraw = bHasStraw && bStraw;
+	TArray<FTransform> Plants, Lying;
+	for (const int32 i : Changed)
 	{
-		// From the nearest edge of the block. The mesh has three levels: whole plants, a few fat spikes, one lump.
-		const float Far = FMath::Max(FVector2f::Distance(B.Middle, FVector2f(Eye.X, Eye.Y)) / 100.f - 14.f, 0.f);
-		const int32 Detail = Far < Whole ? 1 : Far < Simple ? 2 : 3;
-		if (Detail != B.Detail) { B.Detail = Detail; if (!bPlain) B.Mesh->SetForcedLodModel(Detail); if (B.Straw) B.Straw->SetForcedLodModel(FMath::Min(Detail, 2)); }
-		if (B.Mesh->IsVisible() != bShow) B.Mesh->SetVisibility(bShow);
-		if (B.Straw && B.Straw->IsVisible() != bShow) B.Straw->SetVisibility(bShow);
+		const bool bLies = Flat[i] == 1;
+		if (bAsStraw && bLies) Lying.Add(Patch(Cells[i], true, true));
+		else Plants.Add(Patch(Cells[i], bLies, false));
+	}
+	for (FLevel& L : Levels)
+	{
+		// Straw takes over the patches it lies on, so a patch is in one of the two and never in both.
+		const TArray<FTransform>& At = L.bStraw ? Lying : Plants;
+		TArray<FTransform> New;
+		TArray<int32> Who;
+		int32 k = 0;
+		for (const int32 i : Changed)
+		{
+			FPrimitiveInstanceId& Id = L.Ids[i];
+			if ((bAsStraw && Flat[i] == 1) != L.bStraw) { if (Id.IsValid()) { L.Mesh->RemoveInstancesById(MakeArrayView(&Id, 1)); Id = FPrimitiveInstanceId(); } continue; }
+			if (Id.IsValid()) L.Mesh->UpdateInstanceTransformById(Id, At[k++], true, true);
+			else { New.Add(At[k++]); Who.Add(i); }
+		}
+		const TArray<FPrimitiveInstanceId> Ids = New.Num() ? L.Mesh->AddInstancesById(New, true, false) : TArray<FPrimitiveInstanceId>();
+		for (int32 n = 0; n < Ids.Num(); ++n) L.Ids[Who[n]] = Ids[n];
+		if (bPlain) for (const int32 i : Changed)
+		{
+			const FLinearColor C = (Flat[i] == 1 ? CornField::Straw : CornField::Green) * (.85f + .3f * FMath::Frac(Cells[i] * .618f));
+			const float Colors[] = { C.R, C.G, C.B, 0.f, 1.f };
+			L.Mesh->SetCustomDataById(MakeArrayView(&L.Ids[i], 1), Colors);
+		}
 	}
 }
