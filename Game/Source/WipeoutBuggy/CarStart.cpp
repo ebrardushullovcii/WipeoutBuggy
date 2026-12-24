@@ -64,7 +64,7 @@ namespace CarStartPage
 	{
 		UTunePanel* Me = &Panel;
 		P.Choice(TEXT("Drive it"), NAME_None, [] { return TArray<FString>{ TEXT("New, no upgrades"), TEXT("As usual"), TEXT("Fully upgraded") }; }, [Me] { return Me->PickedCar(); }, [Me](int32 I) { Me->PickCar(I); });
-		P.Choice(TEXT("In a round, try every upgrade at level"), NAME_None, []
+		P.Choice(TEXT("Try every upgrade at level"), NAME_None, []
 			{
 				TArray<FString> L = { TEXT("your garage") };
 				for (int32 i = 0; i <= 10; ++i) L.Add(FString::FromInt(i));

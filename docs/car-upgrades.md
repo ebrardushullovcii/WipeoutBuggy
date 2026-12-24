@@ -4,7 +4,7 @@
 
 **So only the start changed.** A new car reaches two thirds of the speed it has with two thirds of its upgrades, corners with half the grip, answers the steering about half as quickly and bounces longer after a landing. With two thirds of the upgrades it drives as before, apart from a little less boost from tricks and drifts and less steering in the air. The full car is exactly the same as before. All the numbers are agents' choices.
 
-**Try it:** F1, page **Brand new cars**. "How much weaker new cars are" turns all of it up or down at once, and there's a slider for each part. 0% is a car that starts nearly as good as one with two thirds of its upgrades. "In a round, try every upgrade at level" shows how a level feels without buying it.
+**Try it:** F1, page **Brand new cars**. "How much weaker new cars are" turns all of it up or down at once, and there's a slider for each part. 0% is a car that starts nearly as good as one with two thirds of its upgrades. "Try every upgrade at level" shows how a level feels without buying it, in rounds and races.
 
 **Where the numbers are:** the new car in `data/cars.csv`, each level in `data/garage_stats.csv`, price and text in `data/garage_upgrades.csv`. `node sim/feel.mjs Motorcycle` prints what each level changes, for any car.
 

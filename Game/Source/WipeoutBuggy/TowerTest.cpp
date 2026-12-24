@@ -96,7 +96,11 @@ void ATowerTest::Begin(const FString& What)
 }
 
 ARoundController* ATowerTest::Player() const { return Cast<ARoundController>(GetWorld()->GetFirstPlayerController()); }
-void ATowerTest::Shot(const FString& Name) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("TowerTests/%s/%s.png"), *Tag, *Name), true, false); }
+void ATowerTest::Shot(const FString& Name)
+{
+	if (!FApp::CanEverRender()) return; // no picture would ever come, and the test waits until none is asked for
+	FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("TowerTests/%s/%s.png"), *Tag, *Name), true, false);
+}
 
 void ATowerTest::Tick(float Dt)
 {
