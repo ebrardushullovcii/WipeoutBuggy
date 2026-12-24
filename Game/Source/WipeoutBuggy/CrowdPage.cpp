@@ -18,7 +18,10 @@ namespace CrowdPage
 		UTunePanel* Me = &Panel;
 		P.Number(TEXT("Most surfers at once"), TEXT(""), "CrowdMost", 50, 50, 1500, 0, [] { return ACrowd::MostAtOnce(); }, [](double V) { ACrowd::MostHere = FMath::RoundToInt(V); }).Starts(FGameData::Get().Rule("MostEnemiesAlive"));
 		// These count for everybody who lands from now on.
-		P.Number(TEXT("Who leaves the road"), TEXT("%"), "CrowdFree", 5, 0, 100, 0, [] { return ACrowd::FreeShare * 100.0; }, [](double V) { ACrowd::FreeShare = V / 100.0; });
+		P.Number(TEXT("Who leaves the road"), TEXT("%"), "CrowdFree", 5, 0, 100, 0, [] { return ACrowd::Leaving() * 100.0; }, [](double V) { ACrowd::FreeShare = V / 100.0; }).Starts(FGameData::Get().Rule("LeaveRoadShare") * 100.0);
+		// These two count from the next wave on.
+		P.Number(TEXT("Main road of a wave: how many come along it, another road every wave"), TEXT("%"), "CrowdMainRoad", 5, 0, 100, 0, [] { return ARoundGame::MainRoadShare() * 100.0; }, [](double V) { ARoundGame::OnMainRoad = V / 100.0; }).Starts(FGameData::Get().Rule("MainRoadShare") * 100.0);
+		P.Number(TEXT("Surfers who send a car hunter instead, late in a round"), TEXT("%"), "CrowdHunters", 5, 0, 60, 0, [] { return ARoundGame::HunterShare(1000) * 100.0; }, [](double V) { ARoundGame::Hunters = V / 100.0; }).Starts(FGameData::Get().Rule("HunterShare") * 100.0);
 		P.Switch(TEXT("Calmer first waves"), "CrowdCalm", [] { return ACrowd::bCalmStart; }, [](bool b) { ACrowd::bCalmStart = b; });
 		P.Switch(TEXT("Bosses throw a soft ground shadow"), "BossShadows", [] { return ACrowd::bBossShadows; }, [](bool b) { ACrowd::bBossShadows = b; }).Starts(1);
 		P.Number(TEXT("How wide that shadow is"), TEXT("x"), "BossShadowSize", 0.05, 0.5, 2.5, 2, [] { return ACrowd::BossShadowSize; }, [](double V) { ACrowd::BossShadowSize = V; }).Starts(1.25);

@@ -7,6 +7,7 @@
 #include "Crowd.h"
 #include "EngineUtils.h"
 #include "FxField.h"
+#include "LooseThings.h"
 #include "MapActors.h"
 #include "MapTrick.h"
 #include "RoundGame.h"
@@ -40,6 +41,8 @@ public:
 		if (Best) Start(*Best);
 	}
 	void StartAll() { for (FSlope& S : Slopes) Start(S); }
+	void StandAll() { LooseThings.Reset(); }
+	FString LooseText() const { return FString::Printf(TEXT("%d of %d lie around"), LooseThings.Away(), LooseThings.Num()); }
 	void RefillAll() { for (FSlope& S : Slopes) S.ReadyIn = 0; }
 	FString Text() const
 	{
@@ -57,12 +60,14 @@ public:
 		}
 		FindChairs();
 		FindHead();
+		LooseThings.Begin(Home->GetWorld(), { { TEXT("Avalanche_fence") }, { TEXT("Slope_flag"), true }, { TEXT("Piste_disc"), true }, { TEXT("Sign_") }, { TEXT("Metre_board") }, { TEXT("Hockey_goal") },
+			{ TEXT("Skis_in_the_snow") }, { TEXT("Sledge") }, { TEXT("Snowballs") }, { TEXT("Surfer_in_the_snow") } });
 	}
 
 	virtual void NewRound() override
 	{
 		for (FSlope& S : Slopes) { S.ReadyIn = 0; S.Front = -1.f; S.Hit.Reset(); }
-		Under.Reset(); Ride = FVector2f::ZeroVector; bHead = false; Stuck.Reset(); Groove.Reset();
+		Under.Reset(); Ride = FVector2f::ZeroVector; bHead = false; Stuck.Reset(); Groove.Reset(); LooseThings.Reset();
 	}
 	virtual void NewWave(int32 Wave) override { WaveNow = Wave; }
 
@@ -71,6 +76,14 @@ public:
 		using namespace SkiTrick;
 		if (LiftSpeed > 0.f) MoveChairs(LiftSpeed / ChairGap * Dt);
 		ABuggyPawn* C = Buggy();
+		LooseThings.Step(Dt, C, [this, C](const FVector& At, const FVector& Fast, const FString& Mesh)
+		{
+			const bool bSnow = Mesh.StartsWith(TEXT("Snowballs")) || Mesh.StartsWith(TEXT("Surfer")) || Mesh.StartsWith(TEXT("Skis"));
+			const float Hard = FMath::Clamp(float(Fast.Size2D()) / 2500.f, .3f, 1.f);
+			Round().Noise(bSnow ? "SnowballHit" : "Ram", At, .5f * Hard, bSnow ? 1.1f : 1.5f);
+			Round().Fx()->Burst(At, 12, .8f * Hard, Snow, bSnow ? Shade : FLinearColor(.45f, .25f, .12f), .1f);
+			C->Shake(.12f * Hard);
+		});
 		// A landing says how long the jump was.
 		if (C && !C->OnLanded.IsBoundToObject(Home)) C->OnLanded.AddWeakLambda(Home, [this](const FBuggyLanding& L, float) { Landed(L.AirTime); });
 		const FVector2f P = C ? FVector2f(C->GetActorLocation().X, C->GetActorLocation().Y) : FVector2f(1e9f, 1e9f);
@@ -451,6 +464,9 @@ private:
 	UInstancedStaticMeshComponent* OwnHead = nullptr;
 	FTransform HeadRest, HeadIs;
 
+	/** Fences, flags and signs that fly away when the car hits them. */
+	FLooseThings LooseThings;
+
 	/** The lifts' chairs, part of the level. Where each one hangs in it, which place comes after that, and how far they are on the way there. */
 	UInstancedStaticMeshComponent* Chairs = nullptr;
 	TArray<FTransform> ChairSpots;
@@ -470,5 +486,8 @@ static FTunePageMaker SkiPage(TEXT("Ski"), 6, [](FTunePage& P, UTunePanel& Panel
 		[Me] { const FMapTrick* T = AMapTricks::On(Me); return T ? static_cast<const FSkiTrick*>(T)->Text() : FString(TEXT("-")); });
 	FMapTables::Lines(P, "Ski", { TEXT("SnowWidth"), TEXT("SnowHurts"), TEXT("BuriedSeconds"), TEXT("RefillWaves"), TEXT("AirTime"), TEXT("SnowSpeed"), TEXT("SurfTheSnow"), TEXT("SledSpeed"), TEXT("SledOnSlopes"), TEXT("RinkSlippery"),
 		TEXT("HeadSize"), TEXT("HeadSpeed"), TEXT("HeadHolds"), TEXT("HeadLaps"), TEXT("HeadRams"), TEXT("HeadHurts"), TEXT("LiftSpeed") });
+	FLooseThings::Lines(P);
+	P.Action(TEXT("Stand them all up again"), AMapTricks::Do<FSkiTrick>(Me, [](FSkiTrick& T) { T.StandAll(); }),
+		[Me] { const FMapTrick* T = AMapTricks::On(Me); return T ? static_cast<const FSkiTrick*>(T)->LooseText() : FString(TEXT("-")); });
 	AMapTricks::WaveLines(P, TEXT("Ski"));
 }, [](UWorld* W) { return AMapTricks::IsOn(W, TEXT("Ski")); });

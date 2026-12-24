@@ -36,3 +36,7 @@ for n, c, w in extra:
     d = np.hypot(*(road[None] - w[:, None, :2]).reshape(-1, 2).T).min() if len(w) < 4000 else np.hypot(road[:, 0] - x, road[:, 1] - y).min()
     if d < 6: sys.exit(f'{n} at {x:.0f}, {y:.0f} is {d:.1f} m from a road')
 print('CLEAR', len(extra), 'things to look at, none of them on a road or in the way')
+# The game's material draws the sharp edges from its own numbers. They have to be this layout's
+m = json.loads(Path('../../Game/Tools/maps/Moon.json').read_text(encoding='utf8'))['moon']
+assert np.allclose(m['eyes'], [q[:3] for q in plan['bowls'][:2]]) and np.allclose(m['ramp'], plan['ramp'][:2]) and np.allclose([t[:2] for t in m['teeth']], [t[:2] for t in plan['teeth']], atol=1e-3), 'look/build.py prints new numbers for Moon.json'
+assert [q.name for q in bpy.data.objects['Moon • ground'].data.uv_layers] == ['Lines', 'Spots']; print('SHARP', 'the edges in the game belong to this layout')

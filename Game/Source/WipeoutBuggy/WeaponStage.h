@@ -1,13 +1,18 @@
 #pragma once
 
+#include "Crowd.h"
 #include "FxField.h"
 #include "WeaponCalm.h"
+#include "WeaponClear.h"
+#include "WeaponDriversView.h"
 
 /**
- * Two things that keep a weapon worth looking at.
+ * What keeps a weapon worth looking at.
  *
  * 1. Small, but clear: what a weapon sends out at level 1 is never so tiny that nobody finds it. From there it grows a bit with every level, up to its full size at level 5.
  * 2. The lights of the mini evolutions: columns of light, rings and spouts around what they do. They are drawn with the pools of AFxField, a few instances each and without shadows.
+ * 3. A big end: what still looked small at level 5 grows more on its way there, see Big().
+ * 4. Beams that show who gets hit by something small or far away: Ray(), Tail() and FSouls. The same pools, one or two instances each.
  *
  * Only what you see changes. The numbers are in data/rules.csv, and in the F1 menu on the page "Driver's view".
  */
@@ -21,11 +26,48 @@ struct FWeaponStage
 	/** The size below which a weapon doesn't go at this level. 0 for those that are big enough by nature. */
 	static float Clear(FName Weapon, int32 Level)
 	{
-		// Bubbles are small even at level 5, so they shrink less.
-		static const TMap<FName, float> Small = { { "CrabCrew", 1.f }, { "GhostCars", 1.f }, { "UFO", 1.f }, { "BoomerangSurfboard", 1.f }, { "CoconutMortar", 1.f }, { "BeachBall", 1.f }, { "PersonalWave", 1.f }, { "SeagullSwarm", 0.8f }, { "BubbleBlower", 1.3f } };
+		// Bubbles, flip-flops and popcorn are small even at level 5, so they shrink less.
+		static const TMap<FName, float> Small = { { "CrabCrew", 1.f }, { "GhostCars", 1.f }, { "UFO", 1.f }, { "BoomerangSurfboard", 1.f }, { "CoconutMortar", 1.f }, { "BeachBall", 1.f }, { "PersonalWave", 1.f }, { "SeagullSwarm", 0.8f }, { "BubbleBlower", 1.3f }, { "FlipFlopLauncher", 1.3f }, { "PopcornCannon", 1.3f } };
 		const float* How = Small.Find(Weapon);
 		if (!How || !FCalmView::bOn || !FCalmView::bGrows || Smallest.Now() <= 0.f) return 0.f;
 		return FMath::Lerp(FMath::Min(Smallest.Now() * *How, 1.f), 1.f, (FMath::Clamp(Level, 1, 5) - 1) / 4.f);
+	}
+
+	/** How much of the big end there is. 0 is level 5 as it was before. */
+	static inline FCalmNumber Ends = FCalmNumber(TEXT("ViewBigEnd"));
+	/** How strong the beams are that show what small and far things hit. 0 is none. */
+	static inline FCalmNumber Beams = FCalmNumber(TEXT("ViewHitBeams"));
+
+	/** How much bigger those look that stayed small. 1 at level 1, and all of it from level 5 on. */
+	static float Big(FName Weapon, int32 Level)
+	{
+		static const TMap<FName, float> Most = { { "GhostCars", 1.6f }, { "RoofTower", 1.5f }, { "MeteorLanding", 1.4f }, { "FlipFlopLauncher", 1.5f } };
+		const float* How = Most.Find(Weapon);
+		if (!How || !FCalmView::bOn || !FCalmView::bGrows) return 1.f;
+		return FMath::Lerp(1.f, *How, (FMath::Clamp(Level, 1, 5) - 1) / 4.f * Ends.Now());
+	}
+
+	static float Beam() { return FCalmView::bOn ? Beams.Now() : 0.f; }
+
+	/** Light from something in the air down to the ground, as wide as Wide. It shows where a small thing works, from far away. */
+	static void Ray(AFxField& Fx, const FVector& Ground, const FVector& Top, float Wide, const FLinearColor& Color, float Alpha = 0.2f)
+	{
+		if (const float Strong = Beam(); Strong > 0.f && FVector::DistSquared(Ground, Top) > 100.) Fx.LightBeam(Ground, Top, Wide, Color, 0.7f * Strong, FMath::Min(Alpha * Strong, 0.8f));
+	}
+
+	/** What burns behind something fast: a wide one, and a hot short one inside. Way is where it flies. */
+	static void Tail(AFxField& Fx, const FVector& At, const FVector& Way, float Long, float Wide, const FLinearColor& Outside, const FLinearColor& Inside)
+	{
+		const float Strong = Beam();
+		if (Strong <= 0.f || Way.IsNearlyZero()) return;
+		Fx.LightBeam(At, At - Way * Long, Wide, Outside, 0.8f * Strong, FMath::Min(0.28f * Strong, 0.9f));
+		Fx.LightBeam(At, At - Way * Long * 0.45f, Wide * 0.55f, Inside, 1.f * Strong, FMath::Min(0.45f * Strong, 0.95f));
+	}
+
+	/** Whether something this big stands beside the road and hides no boss. Then it's drawn clearly, however much of the picture is taken. */
+	static bool Aside(const ABuggyPawn* Car, const ACrowd& Crowd, const FVector& Middle, float Round)
+	{
+		return FClearFight::Now() && Car && !Crowd.Boss() && FDriversView(*Car).Room(Middle, Round) > 0.;
 	}
 
 	static float Light() { return FCalmView::bOn ? Lights.Now() : 0.f; }
@@ -74,6 +116,28 @@ struct FWeaponStage
 			P.Z = Floor(FVector2f(float(P.X), float(P.Y)), float(Middle.Z));
 			const float Own = 0.45f + 0.55f * FMath::Abs(FMath::Sin(i * 2.4f + Now * 1.7f));
 			Fx.LightBeam(P, P + FVector(0, 0, (70.f + 380.f * Own * Falls) * Loud), 45.f, Disco(i + Now), 1.8f * Strong, FMath::Min(0.4f * Strong, 0.9f));
+		}
+	}
+};
+
+/** Small lights that fly to the car from everybody who was hit behind the camera. So the driver sees that something back there works, and how well. */
+struct FSouls
+{
+	static constexpr int32 Most = 12;
+	static constexpr float Flight = 0.55f;
+	struct FSoul { FVector From; float T; int32 Kind; };
+	TArray<FSoul> List;
+
+	void Add(const FVector& From) { if (List.Num() < Most && FWeaponStage::Beam() > 0.f) List.Add({ From, -0.04f * (List.Num() % 6), List.Num() }); }
+	void Move(float Dt) { for (FSoul& S : List) S.T += Dt / Flight; List.RemoveAll([](const FSoul& S) { return S.T >= 1.3f; }); }
+	void Draw(AFxField& Fx, const FVector& Car, float Size, const FLinearColor& A, const FLinearColor& B) const
+	{
+		for (const FSoul& S : List)
+		{
+			// They rise first, and then dive into the car from above.
+			const auto Along = [&](float U) { U = FMath::Clamp(U, 0.f, 1.f); return FMath::Lerp(S.From, Car + FVector(0, 0, 120), double(U * U)) + FVector(0, 0, 420.f * FMath::Sin(U * PI) * (0.7f + 0.15f * (S.Kind % 5))); };
+			const FVector Head = Along(S.T), Back = Along(S.T - 0.2f);
+			if (S.T > 0.f && !(Head - Back).IsNearlyZero(20.)) Fx.LightBeam(Head, Back, 15.f * Size, S.Kind % 2 ? A : B, 0.9f * FWeaponStage::Beam(), FMath::Min(0.6f * FWeaponStage::Beam(), 0.9f));
 		}
 	}
 };

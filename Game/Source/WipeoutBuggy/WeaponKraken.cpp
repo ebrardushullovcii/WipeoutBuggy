@@ -3,6 +3,7 @@
 #include "RoundGame.h"
 #include "TowerActor.h"
 #include "WeaponMerge.h"
+#include "WeaponStage.h"
 
 /**
  * Kraken: giant octopus and harpoon chain. "Walk the dog" is a yo-yo trick, so giant arms play yo-yo with giant dachshunds.
@@ -96,6 +97,8 @@ public:
 			if (Y.T < 0.f || !Y.bSeen) continue;
 			// The ring shows the area that counts, because a young Kraken is much smaller than that.
 			if (!Y.bHit) Put("Warning_Ring", FTransform(OnSlope(Y.To, 0.f), Y.To + Skyward(20), FVector(Y.W.Radius / 800.f)), NAME_None, 0.f, nullptr, FMath::Clamp(Y.T * 8.f, 0.f, 1.f));
+			// Beside the road it doesn't have to fade, however long it is.
+			const TGuardValue<bool> Clearly(FWeaponShow::bSolid, FWeaponStage::Aside(Car(), Crowd(), (Pool(Y) + Y.To) * 0.5, Throw * Size(Y) * 0.55f));
 			Put("KrakenArm", Place(Y), "Kraken_WalkTheDog", Y.T, &Y.Memo);
 		}
 		DrawGuard();

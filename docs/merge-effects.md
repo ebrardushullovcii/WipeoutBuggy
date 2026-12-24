@@ -330,7 +330,7 @@ More damage doesn't make a merge crazier, because a wave only has so much health
 |---|---|
 | **Trigger** | 10 surfers beaten by the Fire Brigade fill one bucket |
 | **What comes** | 5 health for the tank, or 3 for the car if the tank is full. If both are full, the bucket waits |
-| **How many** | At most 60 health per wave. The tank has 1,000 |
+| **How many** | At most 20 health per wave, 60 until 24 December. The tank has 1,000, and a good player on medium loses 35 to 50 of them per wave near the end. With `TankHealth` at 0, all buckets go to the car |
 | **Damage** | None of its own |
 | **Bosses** | Count as one surfer |
 
@@ -463,7 +463,7 @@ FireBrigade_SteamShare,FireBrigade,SteamShare,6
 FireBrigade_PerBucket,FireBrigade,PerBucket,10
 FireBrigade_TankHealth,FireBrigade,TankHealth,5
 FireBrigade_CarHealth,FireBrigade,CarHealth,3
-FireBrigade_MostPerWave,FireBrigade,MostPerWave,60
+FireBrigade_MostPerWave,FireBrigade,MostPerWave,20
 ```
 
 The `Pop…` and `Steam…` rows belong to the attacks of the Drive-in and the Fire Brigade, so they count even with the effect off.

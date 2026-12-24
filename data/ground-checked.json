@@ -2,7 +2,7 @@
  "Airport": {
   "grid": "65299fc3a3ac570d6480fa0f9f69aa9b6c99afcbe7b4b253db0d508f420e73e3",
   "map": "art/map-airport/map-airport.blend",
-  "mapFile": "3b065e3fc0d7a0fb36376dbf29414d973d9761085c9d25727e3afb124402c025",
+  "mapFile": "3dc34b746b9e98f6345e186d91d3c8630214832d413aac8539a98998e59e0ed6",
   "steepOnPurpose": []
  },
  "Coast": {
@@ -45,9 +45,9 @@
   "steepOnPurpose": []
  },
  "Ski": {
-  "grid": "8a667f52d3926b7e3595e463c145c1c0ba9652f5461b1e14ba31ef19297c56e7",
+  "grid": "0e0da50f9b04b0ec19fb5314289de03c6991bc213b285f2f0d726f4e9caf1cb9",
   "map": "art/map-ski/map-ski.blend",
-  "mapFile": "200e0cea3422e94ac1e7800e5b6bdccb81cecef31895724ef0883589b0841711",
+  "mapFile": "19187e533716ade4718d546e563e4d43c26024af17ae450c77dba84e2aa90e52",
   "steepOnPurpose": []
  }
 }

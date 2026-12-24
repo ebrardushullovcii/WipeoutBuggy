@@ -9,8 +9,8 @@ from mathutils import Matrix, Vector as V
 HERE = Path(__file__).resolve().parent; MAP = HERE.parent; plan = json.loads((MAP / 'work/map.json').read_text()); polar = lambda deg, r: (r * cos(radians(deg)), r * sin(radians(deg)))
 # name: car x, y, heading in degrees, how far the camera looks up
 CAR = {'start': (-7, -52, 118, 3.4), 'west-slope': (*polar(162.5, 258), -17.5, 0.), 'ski-jump': (*polar(57.5, 276), 237.5, -5.), 'foot-of-the-jump': (74, 118, 58, 7.), 'igloos': (133, -52, 14, 1.5), 'rink': (-150, -46, 24, 1.), 'up-the-valley': (-16, 44, 97, 5.), 'red-run': (150, 43, 24, 5.), 'under-the-lift': (-34, 88, 124, 5.), 'snowman': (-44, 176, 100, 9.),
-       'cannon': (-156, -34, 150, 5.), 'black-run': (-118, -150, 190, 4.), 'nameless-run': (128, -164, -4, 4.), 'gate': (134, 212, 57.5, 5.), 'village': (150, -40, -62, 3.)}
-AIR = {'overview': ((-90, -520, 270), (0, 0, 10), 30), 'plan': ((0, 0, 700), None, 0), 'valley': ((-250, -190, 92), (60, 60, 12), 24)}
+       'cannon': (-156, -34, 150, 5.), 'black-run': (-118, -150, 190, 4.), 'nameless-run': (128, -164, -4, 4.), 'gate': (134, 212, 57.5, 5.), 'village': (150, -40, -62, 3.), 'doormat': (-226, 161, -48.4, -4.)}
+AIR = {'overview': ((-90, -520, 270), (0, 0, 10), 30), 'plan': ((0, 0, 700), None, 0), 'valley': ((-250, -190, 92), (60, 60, 12), 24), 'behind-the-snowman': ((-104, 286, 72), (-54, 270, 50), 22)}
 if __name__ == '__main__':
     want = [a for a in sys.argv[1:] if not a.startswith('-')] or [*CAR, *AIR]; bpy.ops.wm.open_mainfile(filepath=os.getenv('FILE', str(MAP / 'ski-look.blend'))); s = bpy.context.scene; bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     ground = next(o for o in s.objects if o.name.endswith('ground')); ht = lambda x, y: ground.ray_cast(V((x, y, 200)), V((0, 0, -1)))[1].z

@@ -4,11 +4,11 @@
 
 A clear, late afternoon in the Alps: white snow with long blue shadows, red and yellow cabins, orange flags, a ring of mountains. Everything here dresses the plain layout in **../map-ski.blend**. The finished map is **../ski-look.blend**. Open it in Blender 5.3.1.
 
-[Up the valley](../renders/look-up-the-valley.jpg) · [Snowman](../renders/look-snowman.jpg) · [Hotel Igloo](../renders/look-hotel.jpg) · [Igloos](../renders/look-igloos.jpg) · [Rink](../renders/look-rink.jpg) · [Snow cannon](../renders/look-cannon.jpg) · [Start of the race](../renders/look-gate.jpg) · [Village](../renders/look-village.jpg) · [From above](../renders/look-overview.jpg) · [In the running game](../renders/look-in-the-game.jpg), where the car is only black because a cloud machine took the picture
+[Up the valley](../renders/look-up-the-valley.jpg) · [Fences fly away, in the running game](../renders/look-loose-things.jpg) · [Snowman](../renders/look-snowman.jpg) · [Hotel Igloo](../renders/look-hotel.jpg) · [Igloos](../renders/look-igloos.jpg) · [Rink](../renders/look-rink.jpg) · [Snow cannon](../renders/look-cannon.jpg) · [Start of the race](../renders/look-gate.jpg) · [Village](../renders/look-village.jpg) · [From above](../renders/look-overview.jpg) · [In the running game](../renders/look-in-the-game.jpg), where the car is only black because a cloud machine took the picture
 
 ## What's there
 
-- **Four gondola stations**, one per run, with its colour, its number and a doormat: WELCOME, NOT YOU. The fourth run still has no name.
+- **Four gondola stations**, one per run, with its colour, its number and a doormat: WELCOME, NOT YOU. Whoever arrives can read it. The fourth run still has no name.
 - **Two chairlifts.** The game moves the chairs, so their mesh has to be called `Chair float`.
 - **The snowman** is 40 m tall, wears a bikini and holds sun cream, factor 5000. His head is a piece of its own, because it comes off in wave 10.
 - **The snow cannon** is a snow gun as big as a house: MAKES SNOW, ALSO DOES CARS.
@@ -21,7 +21,7 @@ A clear, late afternoon in the Alps: white snow with long blue shadows, red and 
 **Exactly the same as before.** Every solid shape of the layout is still there. It's only renamed to `… Solid`, which the game never draws, and the new models stand on top without collision. `check.py` compares two exports, triangle by triangle: ground, grip, solid shapes, 133 markers, 44 chairs and 35 tower squares are where they were.
 
 - The posts you see are as thick as the ones you hit.
-- Nothing new in the valley stops a car: flags, fences, signs and young trees give way.
+- Nothing new in the valley stops a car: flags, fences, signs and young trees give way. In the game flags, fences, signs and the small jokes fly away, see `LooseThings.cpp`. The young trees stay where they are.
 - The race's barrier is the only piece that's both, because it moves. It kept its box to the millimetre.
 - The big firs have trunks that stop a car. They only stand behind the rim.
 

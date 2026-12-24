@@ -2,10 +2,12 @@
 #include "RaceCorn.h"
 #include "MapActors.h"
 #include "BuggyPawn.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameData.h"
+#include "Kismet/GameplayStatics.h"
 #include "Misc/Paths.h"
 #include "RaceDirector.h"
 #include "RaceRival.h"
@@ -41,9 +43,10 @@ void ARaceDirector::OpenShortcuts() { if (Field.IsThere()) { Lanes.OpenAll(Field
 void ARaceDirector::MowCorn(float Dt)
 {
 	if (!Field.IsThere()) return;
+	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	Field.Height = RaceCorn.Height; Field.bShow = RaceCorn.bShow; Field.bStraw = RaceCorn.bStraw;
 	for (TActorIterator<AArtInstances> It(GetWorld()); It; ++It) if (It->IsHidden() == RaceCorn.bScenery) It->SetActorHiddenInGame(!RaceCorn.bScenery);
-	Field.Show();
+	Field.Show(Cam ? Cam->GetCameraLocation() : FVector::ZeroVector);
 	if (Phase == ERacePhase::Count) return;
 	Mowers.SetNum(Racers.Num());
 	for (const FRacer& X : Racers)
