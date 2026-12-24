@@ -283,7 +283,13 @@ FSpeedCount::FRow FSpeedCount::Now(UWorld* World, TMap<FName, FRow>* ByOwner)
 		if (!Paints.IsEmpty())
 		{
 			TSet<const UTexture*>& Theirs = OwnerPictures.FindOrAdd(Kind);
+#if WITH_EDITOR
 			for (const UMaterialInterface* Paint : Paints) Paint->GetReferencedTexturesAndOverrides(Theirs);
+#else
+			for (const UMaterialInterface* Paint : Paints)
+				for (const TObjectPtr<UObject>& RefObj : Paint->GetReferencedTextures())
+					if (const UTexture* Tex = Cast<UTexture>(RefObj.Get())) Theirs.Add(Tex);
+#endif
 		}
 		All.Add(Mine);
 		if (ByOwner) ByOwner->FindOrAdd(Kind).Add(Mine);
