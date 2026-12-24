@@ -12,8 +12,8 @@
 
 namespace DeckPage
 {
-	// All in percent of what the import set.
-	static double Planks = 100, Tiles = 100, Ropes = 100, Depth = 100, Writing = 100, Far = 100, Sun = 100, Haze = 100;
+	// All in percent of what the import set, only the cake is on or off.
+	static double Planks = 100, Slopes = 100, Tiles = 100, Ropes = 100, Cake = 1, Depth = 100, Writing = 100, Far = 100, Sun = 100, Haze = 100;
 	static TWeakObjectPtr<UWorld> Done;
 	static float SunWas = 0.f, HazeWas = 0.f;
 
@@ -39,8 +39,11 @@ namespace DeckPage
 					if (!M && (bDeck || Depth != 100)) M = C->CreateAndSetMaterialInstanceDynamic(i);
 					if (!M) continue;
 					M->SetScalarParameterValue("Planks", Planks / 100.0);
+					M->SetScalarParameterValue("Slopes", Slopes / 100.0);
 					M->SetScalarParameterValue("Tiles", Tiles / 100.0);
 					M->SetScalarParameterValue("Ropes", Ropes / 100.0);
+					// Never on the words and lines: some lie on the cake, and it would cover them
+					if (bDeck && !bPaint) M->SetScalarParameterValue("Sharp", Cake);
 					// The import's own number, which the dynamic copy no longer knows once it has been changed
 					if (float Was; M->Parent && M->Parent->GetScalarParameterValue(FName("DyeGamma"), Was)) M->SetScalarParameterValue("DyeGamma", Was * Depth / 100.0);
 				}
@@ -58,6 +61,8 @@ namespace DeckPage
 			P.Number(Name, TEXT("%"), Key, Step, 0, Most, 0, [V] { return *V; }, [V, Me](double New) { *V = New; if (IsHere(Me->World())) Apply(Me->World()); }).Starts(100).EveryCar();
 		};
 		Line(TEXT("Planks in the deck"), "DeckPlanks", 10, 300, Planks);
+		Line(TEXT("Light and dark sides of the hills"), "DeckSlopes", 10, 200, Slopes);
+		P.Switch(TEXT("Sharp icing and sprinkles on the cake"), "DeckCake", [] { return Cake > 0; }, [Me](bool b) { Cake = b; if (IsHere(Me->World())) Apply(Me->World()); }).Starts(1).EveryCar();
 		Line(TEXT("Pattern in the pool tiles"), "DeckTiles", 10, 300, Tiles);
 		Line(TEXT("Thickness of the net's ropes"), "DeckRopes", 10, 300, Ropes);
 		Line(TEXT("How deep the colours are"), "DeckDepth", 5, 200, Depth);

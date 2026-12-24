@@ -39,16 +39,9 @@ for i, (x, y, w, l, h) in enumerate(d.sundecks):
     c0, c1 = ((coral, white), (teal, white), ('3f7fd0', gold), (pink, white))[i % 4]; long_ = max(w, l); tu = 0 if w >= l else pi / 2; W, Lg = max(w, l), min(w, l); c, s1 = cos(tu), sin(tu); m_ = 13
     for j in range(m_): u = (-W / 2 + W * (j + .5) / m_) * .96; p.box(x + u * c, y + u * s1, W / m_ * .96 + .02, Lg * .92, tu, c0 if j % 2 == 0 else c1)
     t = tu if tu == 0 else -pi / 2; p.box(x, y, 21, 5.4, tu, navy, 1); p.words('RESERVED', x - .0 + 1.05 * sin(t) * -1, y + 1.05 * cos(t), t, 2.3, white, 2, most=18); p.words('SINCE 5 AM', x + 1.35 * sin(t), y - 1.35 * cos(t), t, 1.5, gold, 2, most=16)
-# ---- the Wedding Cake: icing runs down every step, sprinkles on top
-for x, y, w, l, top in d.cake:
-    r = 4.; h_ = w / 2 - r; pts = []
-    for cx, cy, a0 in ((h_, h_, 0), (-h_, h_, 90), (-h_, -h_, 180), (h_, -h_, 270)): pts += [(x + cx + r * cos(radians(a0 + t)), y + cy + r * sin(radians(a0 + t))) for t in range(0, 91, 10)]
-    pts.append(pts[0]); P = np.array(pts); s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; n_ = int(s_[-1] / .7); t_ = np.linspace(0, s_[-1], n_ + 1); Q = np.c_[np.interp(t_, s_, P[:, 0]), np.interp(t_, s_, P[:, 1])]; T_ = np.roll(Q[:-1], -1, 0) - np.roll(Q[:-1], 1, 0); T_ /= np.linalg.norm(T_, axis=1)[:, None]; N_ = np.c_[T_[:, 1], -T_[:, 0]]; N_ = np.r_[N_, N_[:1]]; ph = np.cumsum([rng.uniform(.75, 1.25) for _ in range(n_ + 1)]) * .72; drop = 2.3 + 1.9 * np.abs(np.sin(ph)) ** .7 * np.array([.8 + .5 * abs(sin(i * .37)) for i in range(n_ + 1)]); drop[-1] = drop[0]
-    for i in range(n_): p.poly([Q[i] - N_[i] * .9, Q[i] + N_[i] * drop[i], Q[i + 1] + N_[i + 1] * drop[i + 1], Q[i + 1] - N_[i + 1] * .9], 'fffaf0')
-cx, cy, big = d.cake[0][:3]
-for i in range(230):
-    a, b = rng.uniform(-big / 2, big / 2), rng.uniform(-big / 2, big / 2)
-    if max(abs(a), abs(b)) < 7.5 or min(abs(max(abs(a), abs(b)) - w_[2] / 2) for w_ in d.cake) < 3.4: p.box(cx + a, cy + b, 1.3, .36, rng.uniform(0, pi), rng.choice([coral, teal, gold, '3f7fd0', 'a06fd0']), 1)
+# ---- the Wedding Cake: its icing and sprinkles are drawn by the game, see deck_ground.hlsl. They used to be made here and took 2817 dice.
+# Throwing those away keeps the towels and loungers that come next where they are.
+rng.getrandbits(32 * 2817); cx, cy, big = d.cake[0][:3]
 p.words('HAPPY NOT SINKING', cx - big / 2 - 7.2, cy, -pi / 2, 3.2, coral, 1, most=56)
 # ---- signs in the open
 for text, x, y, size, most, c in (('PLEASE DO NOT IRON', 64, -84, 5., 40, navy), ('YOU ARE HERE', 230, 30, 3.6, 26, navy), ('LOST? SO ARE WE', -160, 96, 3.6, 30, navy), ('DECK 7 OF 1', 150, 62, 3.6, 26, navy), ('RAMPS ARE LIFEBOATS', -10, 112, 3., 26, navy), ('SHORTCUT TO THE SEA', 280, -40, 2.8, 24, navy), ('NO CARS', -210, -60, 4.2, 22, coral)):

@@ -1,4 +1,4 @@
-"""The ground of the cruise ship: planks, tiles and a rope net. build_content.py runs this for maps with "ground": "deck_ground" in Tools/maps, with its own names in scope."""
+"""The ground of the cruise ship: planks, tiles, a rope net and the wedding cake. build_content.py runs this for maps with "ground": "deck_ground" in Tools/maps, with its own names in scope."""
 
 
 def make_ground_material():
@@ -12,11 +12,12 @@ def make_deck(name, on_top):
     m.set_editor_property('used_with_nanite', True)
     m.set_editor_property('used_with_instanced_static_meshes', on_top)
     m.set_editor_property('tangent_space_normal', False)
-    look = SETTINGS['deck']; paint = g.node('VertexColor')
+    look = SETTINGS['deck']; paint = g.node('VertexColor'); cake = look['cake']; four = lambda name, v: rgba(g, name, [float(c) for c in v] + [0.] * (4 - len(v)))
     n = code(g, ('deck_ground.hlsl',), dict(
         Pos=g.op('TruncateLWC', g.node('WorldPosition')), N=g.node('VertexNormalWS'), Paint=dye(g), Kind=(paint, 'A'), PixelZ=g.node('PixelDepth'),
         Noise=g.node('TextureObjectParameter', parameter_name='Noise', texture=EAL.load_asset(MATS + '/T_Noise'), sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR),
-        Planks=g.scalar('Planks', look['planks']), Tiles=g.scalar('Tiles', look['tiles']), Ropes=g.scalar('Ropes', look['ropes'])), 3, (('Normal', 3), ('Rough', 1)))
+        Planks=g.scalar('Planks', look['planks']), Tiles=g.scalar('Tiles', look['tiles']), Ropes=g.scalar('Ropes', look['ropes']), Slopes=g.scalar('Slopes', look['slopes']),
+        Cake=four('Cake', cake['middle'] + cake['foot']), Half=four('Half', cake['half'] + [cake['deck']]), Top=four('Top', cake['top']), Sharp=g.scalar('Sharp', 0 if on_top else 1), Deep=g.scalar('DyeGamma', SETTINGS['look']['dye_gamma'])), 3, (('Normal', 3), ('Rough', 1)))
     g.out((n, 'return'), 'BASE_COLOR'); g.out((n, 'Normal'), 'NORMAL'); g.out((n, 'Rough'), 'ROUGHNESS'); g.out(g.num(.3), 'SPECULAR')
     if on_top:
         place = g.node('WorldPosition', world_position_shader_offset=ue.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)

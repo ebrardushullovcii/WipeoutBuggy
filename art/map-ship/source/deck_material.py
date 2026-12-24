@@ -1,5 +1,5 @@
 """The deck's own material for pictures in Blender: planks, tiles and ropes worked out from the place. The game has the same recipe in
-Game/Tools/shaders/deck_ground.hlsl. The paint's alpha says which: 0 rope net, 1/3 enamel, 2/3 planks, 1 tiles."""
+Game/Tools/shaders/deck_ground.hlsl, and draws the cake with sharp edges too. The paint's alpha says which: 0 rope net, 1/3 enamel, 2/3 planks, 1 tiles."""
 PLANK, LONG, TILE, MESH = .55, 8.4, 1.1, 1.5                              # metres: width and length of a plank, side of a tile, gap between two ropes
 def make(m):
     nt = m.node_tree; N = nt.nodes; L = nt.links; bs = N['Principled BSDF']; v = next(n for n in N if n.type == 'VERTEX_COLOR'); pos = N.new('ShaderNodeSeparateXYZ'); geo = N.new('ShaderNodeNewGeometry'); L.new(geo.outputs['Position'], pos.inputs[0]); cam = N.new('ShaderNodeCameraData')
@@ -25,4 +25,10 @@ def make(m):
     p, q = (f('ABSOLUTE', f('SUBTRACT', f('FRACT', f('DIVIDE', f(op, x, y), MESH * 1.4142)), .5)) for op in ('ADD', 'SUBTRACT')); rope = f('MAXIMUM', step(.43, .45, p), step(.43, .45, q)); keep = f('SUBTRACT', 1., step(45, 170, far)); rope = f('ADD', f('MULTIPLY', rope, keep), f('MULTIPLY', f('SUBTRACT', 1., keep), .2))
     net = mix((.0, .23, .40), v.outputs[0], rope)
     is_net = f('SUBTRACT', 1., step(.10, .22, T)); is_tile = step(.80, .90, T); is_plank = f('SUBTRACT', step(.44, .56, T), is_tile)
-    out = mix(mix(mix(v.outputs[0], planks, is_plank), tiles, is_tile), net, is_net); L.new(out, bs.inputs['Base Color']); L.new(f('SUBTRACT', .6, f('MULTIPLY', is_tile, .32)), bs.inputs['Roughness'])
+    # Hills: the side away from the sun is darker, the other one lighter
+    nor = N.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], nor.inputs[0]); nx, ny = nor.outputs[0], nor.outputs[1]; side = f('MULTIPLY', f('ADD', f('MULTIPLY', nx, -.64), f('MULTIPLY', ny, -.77)), 3.2)
+    hill = f('MULTIPLY', f('ADD', is_plank, f('MULTIPLY', f('SUBTRACT', f('SUBTRACT', f('SUBTRACT', 1., is_plank), is_tile), is_net), .4)), 1.)
+    dark = f('ADD', f('MINIMUM', f('MAXIMUM', f('MULTIPLY', side, -1.), 0.), 1.), f('MULTIPLY', step(.12, .34, f('SQRT', f('ADD', f('MULTIPLY', nx, nx), f('MULTIPLY', ny, ny)))), .35)); light = f('MINIMUM', f('MAXIMUM', side, 0.), 1.)
+    tint = N.new('ShaderNodeCombineXYZ')
+    for i, (a_, b_) in enumerate(((.16, .42), (.22, .52), (.26, .58))): L.new(f('MAXIMUM', f('ADD', 1., f('MULTIPLY', hill, f('SUBTRACT', f('MULTIPLY', light, a_), f('MULTIPLY', dark, b_)))), .1), tint.inputs[i])
+    out = mix(mix(mix(v.outputs[0], planks, is_plank), tiles, is_tile), net, is_net); shaded = N.new('ShaderNodeVectorMath'); shaded.operation = 'MULTIPLY'; L.new(out, shaded.inputs[0]); L.new(tint.outputs[0], shaded.inputs[1]); L.new(shaded.outputs[0], bs.inputs['Base Color']); L.new(f('SUBTRACT', .6, f('MULTIPLY', is_tile, .32)), bs.inputs['Roughness'])
