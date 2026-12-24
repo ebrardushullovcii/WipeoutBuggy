@@ -107,5 +107,6 @@ With robots, on the game's own code but not in Unreal, and nobody has driven it 
 - **Salt Rush:** an average player in a new buggy won 5 of 12 races, before 2 of 10. A good one won 10 of 12, before 6 of 10. So races stay about as winnable, because the rivals go by your car's speed. They take about 20 to 25% longer than with the old new car.
 - **Pipe Dream:** 10 of 12 won, before 5 of 12.
 - **Jumps:** without the push, everybody in a new buggy fell short at two of Salt Rush's three jumps. With it, the slowest new car, the lawnmower, made all of them in four races alone on the road. In full races there's still a miss now and then.
+- **Salt Rush again with the rivals that hunt you,** and the new car's real grip: an average player won 3 of 8 races in a new buggy and 6 of 8 in a new lawnmower, and missed 3 jumps in all 16 together.
 - **Coast, Redwater and the dam:** all ten new cars drove around for 20 hours and got stuck no more often than before.
 - **F1 page:** every kind of line on it was tried in a round, and the car's numbers followed.
