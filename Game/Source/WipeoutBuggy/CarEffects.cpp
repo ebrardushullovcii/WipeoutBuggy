@@ -341,8 +341,8 @@ void FCarEffects::FindPlace()
 	const TSharedPtr<FJsonObject>* Cars = nullptr;
 	const TSharedPtr<FJsonObject>* Mine = nullptr;
 	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/aerial_places.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root || !Root->TryGetObjectField(TEXT("cars"), Cars)) return;
-	// The list writes monster-truck, the game MonsterTruck.
-	if (!(*Cars)->TryGetObjectField(FLootScreen::Icon(Model.Name), Mine) && !(*Cars)->TryGetObjectField(Model.Name.ToString(), Mine)) { UE_LOG(LogTemp, Warning, TEXT("Effects: no place for the aerial on %s"), *Model.Name.ToString()); return; }
+	// The list writes monster-truck, the game MonsterTruck. The buggy is hero-buggy there, as in SpecialStunts.cpp.
+	if (!(*Cars)->TryGetObjectField(FLootScreen::Icon(Model.Name), Mine) && !(*Cars)->TryGetObjectField(Model.Name.ToString(), Mine) && !(Model.Name == "Buggy" && (*Cars)->TryGetObjectField(TEXT("hero-buggy"), Mine))) { UE_LOG(LogTemp, Warning, TEXT("Effects: no place for the aerial on %s"), *Model.Name.ToString()); return; }
 	// Blender's axes: Y is mirrored, and metres become centimetres.
 	const auto Read = [Mine](const TCHAR* Field, FVector& Into)
 	{
