@@ -2,15 +2,15 @@
 
 **Two parts that belong together: one commit to take, and the imported files to unpack.** Nothing has to be imported on the PC. Don't merge the whole branch, the files in this folder have no place in `next`.
 
-- **Built on:** the airport's commit `f694a23669`, which has to be in first. Two of the race's plants folders are the airport's
+- **Built on:** the airport's commit `f694a23669`, which has to be in first, because the race uses its plants. It goes onto `after` at `47eac1e3` without a clash
 - **Engine:** 5.9.0, changelist 61469031. The branch name is `UE5`, because it's Epic's Linux container
 
 ## Put it in
 
-1. **Take the commit** "Final Boarding Call's finished look": `git cherry-pick cf47771c7a`. It has the look, how it's built, pictures, the new F1 page and the small changes to shared files.
+1. **Take the commit** "Final Boarding Call's finished look": `git cherry-pick 54445e9414`. It has the look, how it's built, pictures, the new F1 page and the small changes to shared files.
 2. **If shared files clash,** take everything else from the commit and use `git -c core.autocrlf=false apply --3way --ignore-whitespace from-cloud/final-boarding-call/finished-look.patch` for these. It only holds code, tools and docs.
 3. **Delete these folders in `Game/Content`,** if they are there from the plain race: `Art/Race/Tracks/FinalBoardingCall`, `Art/Race/Materials/FinalBoardingCall`, `Art/Race/Plants/FinalBoardingCall`, `Art/Parts/race_FinalBoardingCall` and `Art/Parts/plants-FinalBoardingCall`. The pieces have new names.
-4. **Unpack `final-boarding-call.tar` in `Game`.** It has 298 files: these first three folders and `Content/Maps/FinalBoardingCall.umap`. `new-files.txt` lists every file with its checksum.
+4. **Unpack `final-boarding-call.tar` in `Game`.** It has 299 files: these first three folders and `Content/Maps/FinalBoardingCall.umap`. `new-files.txt` lists every file with its checksum.
 5. **For the card in the menu,** import its picture with the stage `screens`. It's `art/race-airport/renders/1-start.jpg`.
 6. **Compile.** `BoardingLook.cpp` is new.
 
@@ -22,6 +22,7 @@
 | --- | --- |
 | `export_race.py` | One line, the same as in `export_art.py`: the kind of ground comes from the layer `Kind`, if there is one |
 | `build_race.py` | Two lines. A race can name the tag of its invisible solid shapes (`solid_tag`), and moving parts can be without shadow (`no_shadow`). Other races come out as before |
+| `build_race.py`, `build_content.py` | The same change as in Black Run's finished look (`make_light`): a race with its own sky colours gets its own sky. Without it the sky stays the coast's |
 | `races/FinalBoardingCall.json` | The look, plants, sun, sky and haze |
 | `BoardingLook.cpp`, new | F1 page "Final Boarding Call, the look" |
 | `how-to-run.md` | One line for the F1 page |
@@ -29,7 +30,8 @@
 ## Checked in the cloud
 
 - **Same race:** the driving surface, all 20 solid things, 1.28 million triangles of ground with their grip, 449 markers, the route, and the places of the plane and the containers are the same as in the plain race. `art/race-airport/look/check.py` compares two exports
-- **18 races against 7 rivals** in Unreal, on exactly these files:
+- **Seen in Unreal** with a software graphics card: sky, trees, signs and paint are where they belong. Its colours aren't reliable, and it draws the road from Unreal's rough stand-in of about 256 triangles per piece, so the edges of tiles and belts are jagged there. A real graphics card draws the full road
+- **18 races against 7 rivals** in Unreal on these files. Only the sky was put in after that:
 
 | Player | Races | Your time | Your places |
 | --- | ---: | --- | --- |
