@@ -12,7 +12,8 @@
  * 1. Small, but clear: what a weapon sends out at level 1 is never so tiny that nobody finds it. From there it grows a bit with every level, up to its full size at level 5.
  * 2. The lights of the mini evolutions: columns of light, rings and spouts around what they do. They are drawn with the pools of AFxField, a few instances each and without shadows.
  * 3. A big end: what still looked small at level 5 grows more on its way there, see Big().
- * 4. Beams that show who gets hit by something small or far away: Ray(), Tail() and FSouls. The same pools, one or two instances each.
+ * 4. A tornado beyond those that have a model is a few jets and no cloud, see Twister().
+ * 5. Beams that show who gets hit by something small or far away: Ray(), Tail() and FSouls. The same pools, one or two instances each.
  *
  * Only what you see changes. The numbers are in data/rules.csv, and in the F1 menu on the page "Driver's view".
  */
@@ -48,6 +49,32 @@ struct FWeaponStage
 	}
 
 	static float Beam() { return FCalmView::bOn ? Beams.Now() : 0.f; }
+
+	/** How strong the jets are that show a tornado without its model. 0 is the cloud of balls it was before. */
+	static inline FCalmNumber Twisters = FCalmNumber(TEXT("ViewTwisters"));
+	static float Twist() { return FCalmView::bOn ? Twisters.Now() : 0.f; }
+
+	/** A tornado as a few thin jets that wind up and open at the top, with a spot as wide as it hits. You see through between them, and none is right in front of the camera. */
+	static void Twister(AFxField& Fx, const FVector& Ground, float Radius, float High, float Spin, const FLinearColor& Deep, const FLinearColor& Light)
+	{
+		const float Strong = Twist();
+		constexpr int32 Jets = 5, Parts = 4;
+		for (int32 i = 0; i < Jets; ++i)
+		{
+			const auto Along = [&](float H)
+			{
+				const float A = Spin + 2.f * PI * i / Jets - 3.2f * H, R = Radius * (0.1f + 0.6f * H * H);
+				return Ground + FVector(FMath::Cos(A) * R, FMath::Sin(A) * R, H * High);
+			};
+			for (int32 k = 0; k < Parts; ++k)
+			{
+				const FVector From = Along(float(k) / Parts), To = Along(float(k + 1) / Parts);
+				const float Seen = FMath::SmoothStep(400.f, 900.f, float(FMath::PointDistToSegment(FWeaponShow::Eye, From, To)));
+				if (Seen > 0.f) Fx.LightBeam(From, To, FMath::Min(Radius * 0.035f, 32.f) * (1.f + 0.25f * k), i % 2 ? Light * 0.7f : Deep, 0.35f * Strong, FMath::Min((0.55f - 0.09f * k) * Strong * Seen, 0.95f));
+			}
+		}
+		Fx.Disc(Ground, Radius, Deep, FMath::Min(0.1f * Strong, 1.f));
+	}
 
 	/** Light from something in the air down to the ground, as wide as Wide. It shows where a small thing works, from far away. */
 	static void Ray(AFxField& Fx, const FVector& Ground, const FVector& Top, float Wide, const FLinearColor& Color, float Alpha = 0.2f)
