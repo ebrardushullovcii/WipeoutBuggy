@@ -195,6 +195,16 @@ For a while the real Unreal looked much easier than the harness: its robot won 5
 - **Cuckoo Klaus hits the tank hardest.** If the ski valley turns out too hard, try his health in `enemies.csv` first.
 - **The ship ends too often at the same place:** 6 of its 8 losses with the new bosses came in waves 24 and 25, and so did its first round in the real Unreal. It has 15 and 17 crowd carriers in waves 23 and 24, twice as many as the corn field, the airport and the ski valley. Fewer of them is the first thing to try, once the main roads are in.
 
+**Hard and easy with the new bosses,** 8 rounds on each map, new car:
+
+| | Goal | Ship | Corn field | Airport | Ski valley | Moon | All |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **Hard,** good setup | 15 to 30 of 100 | 1 | 0 | 2 | 3 | 1 | **7 of 40** |
+| **Easy,** average player | over 90 of 100 | 4 | 4 | 7 | 3 | 7 | **25 of 40** |
+
+- **Hard fits its goal.**
+- **Easy is too hard for average players** on the ship, the corn field and the ski valley. Kitchen surfers empty the tank from wave 25 on, not the bosses. It's not changed yet, because bigger crowds near the car come first and move every map.
+
 ## Still open
 
 - **The whirlpool is still a little behind the freezer,** 51 against 58 of 100. That can be luck.
