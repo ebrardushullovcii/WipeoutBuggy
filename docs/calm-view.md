@@ -120,6 +120,36 @@ The pictures are without light and shadow, so the colours are flatter than in th
 
 The picture can be covered more than once, so it can be more than 100%. A surfer counts as pale when less than two thirds of their own colour is left. Damage and reach are the same.
 
+## Small, but not too small, and lights for the mini evolutions
+
+A look at every weapon alone, with how much of the picture it takes, showed two weak spots. Crabs, ghost cars, UFOs, bubbles and others were so tiny at level 1 that nobody found them in a crowd, because the calm view shrank what was small already. And some mini evolutions showed less than level 5 did.
+
+- **Nothing small shrinks below 70%.** Crabs, ghost cars, UFOs, boomerangs, coconuts, beach balls and the personal wave are at least 70% as big at level 1 as at level 5, seagulls 56% and bubbles 91%. They grow a bit with every level. It's `ViewSmallest` in [rules.csv](../data/rules.csv), and which weapons it's for is in `WeaponStage.h`. The whale isn't one of them, because he's small on purpose.
+- **The conga line has a light show.** Every third dancer dances in a spot, and the spot is as wide as the kicks reach. Four coloured lights swing from the bandleader's stage.
+- **The wall of sound has bars of light** in a circle as wide as the beat reaches. They jump up with every beat.
+- **The sticky ball gets fatter** with every surfer on it, up to half as big again, and shows with a ring how far it bursts.
+- **The roaming hole stands in a column of light,** and six jets of water twist up while it eats.
+
+The lights are `ViewTrickLights`, 0 is none. They use the shapes that all effects share, and cast no shadow.
+
+![A crab at level 1, the conga line from the seat and from above, and the wall of sound, above before and below now](calm-view/clear-and-lit.jpg)
+
+![The roaming hole with its column of light, and with its water jets while it eats](calm-view/roaming-hole.jpg)
+
+| Level 1, share of the picture | before | now |
+|---|---:|---:|
+| Crab crew | 0.09% | 0.19% |
+| Ghost cars | 0.13% | 0.24% |
+| UFO | 0.11% | 0.32% |
+| Bubble blower | 0.22% | 0.38% |
+| Beach ball | 0.31% | 0.41% |
+| Seagull swarm | 0.36% | 0.94% |
+| Personal wave, boomerang, coconuts | 0.10%, 0.20%, 0.42% | 0.13%, 0.20%, 0.36% |
+
+**Damage is the same,** within luck. All nine together at level 1 made 6489 before and 6626 now, on average of 27 and 25 drives for each weapon. The four mini evolutions made 120,209 and 121,073, in 8 drives each.
+
+**Still small, even at level 5:** ghost cars, the roof tower, the whale and the meteor. At level 1, UFOs, bubbles and ghost cars take more of the picture now, but they're still hard to find in stills from the driver's seat. The mini evolutions of the fire trail, UFO, crabs, flamingo, popcorn, squirt gun and flip-flops, and the merged drive-in and fire brigade, have no show of their own yet.
+
 ## Try it
 
 F1, page **Driver's view.**
@@ -128,6 +158,7 @@ F1, page **Driver's view.**
 - **All weapons on the car** puts everything on one level or on the mini evolutions, so you see the difference at once.
 - **The limits below, as if the round were** tries out the start, the middle or the end without playing there first.
 - **Line on the ground where something small hits further than it looks** makes that line clearer, or takes it away with 0.
+- **Small ones like crabs, bubbles and coconuts are at level 1 at least so big** and **Lights around the mini evolutions** are for the two things above.
 - **Wide rings of towers and bosses are only a line** switches their old filled discs back on.
 - **Surfers keep their own colours in a fight** switches all of the last part off and on. The lines below it set the white, the ice and the foam one by one, and **Octopus arms and water hands stay low until there's somebody to grab** is a switch of its own. So is **Faded weapons right in front of the camera disappear instead of leaving dots**.
 - Below that: how much weapons take right now, the show and the size at each level, and all the limits.

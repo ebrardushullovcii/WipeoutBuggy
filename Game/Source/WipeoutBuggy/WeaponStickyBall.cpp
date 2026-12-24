@@ -1,3 +1,4 @@
+#include "WeaponStage.h"
 #include "WeaponTrick.h"
 
 /**
@@ -138,7 +139,9 @@ private:
 	FTransform Place(const FGum& B) const
 	{
 		const float Grow = B.Step == EStep::Thrown ? 0.15f + 0.85f * Eased(B.T / B.Flight) : 1.f;
-		return FTransform(FPropArt::Facing(B.Yaw), B.At, FVector(B.Radius / ArtRadius * Grow));
+		// Everybody who sticks to him makes him look fatter.
+		const float Fat = 1.f + FMath::Min(0.03f * FWeaponStage::Light() * B.Stuck.Num(), 0.5f);
+		return FTransform(FPropArt::Facing(B.Yaw), B.At + Skyward(B.Radius * (Fat - 1.f)), FVector(B.Radius / ArtRadius * Grow * Fat));
 	}
 	void Moves(const FGum& B, FName& Clip, float& Time) const
 	{
@@ -231,6 +234,11 @@ private:
 		Say("sticky_burst", B.At);
 		Fx().Burst(B.At, 14, 1.2f, Bubblegum, FLinearColor::White, 0.4f);
 		Shake(B.At, 0.35f);
+		if (FWeaponStage::Light() > 0.f)
+		{
+			Fx().Ring(Low + Skyward(10), Tuned(Burst) * 100.f * Size, Bubblegum, 0.5f); // so far the burst reaches
+			Fx().Burst(B.At, 10, 2.2f, Bubblegum, FLinearColor(1.f, 0.75f, 0.85f), 0.5f, 700.f);
+		}
 		TArray<int32> Hit;
 		for (const FGuest& G : B.Stuck) Hit.Add(G.Id);
 		for (const FSurfer* S : Near(Low, Tuned(Burst) * 100.f * Size, B.W)) if (!S->bDead && S->Mood != ESurferMood::Held) Hit.Add(S->Id);
