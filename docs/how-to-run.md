@@ -163,6 +163,7 @@ Blue lines differ from the default.
 | Abandon Ship: what you see | Only on Abandon Ship: the arrows and words on the road, the posts and flags, the paint on the walls, the furniture, the roof's beams, its ceilings and lamps, the hull with the funnel, the duck, the beach, the corn and everything far away, each one on or off, to see what they cost |
 | Black Run | Only on Black Run: gravity that fades on the last 600 m, on or off, how much is left at the top, where it starts and ends, and a race from just before the climb |
 | Black Run: what you see | Only on Black Run: the orange arrows, the posts and flags, the fir trees, the snowmen and other fun, the chairlift, the clouds, everything far away, the stars and what stands on the moon, each one on or off, to see what they cost |
+| Abandon Ship | Only in that race: whether the sinking ship leans, how far and how often, how fast cars slide along, how much the picture leans, from where to where, and a race from just before the slide |
 | Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, what stands under towers on a slope (this map's own, another map's, or a plain block), how far that stands above the ground, one wide base under merged towers, whether surfers go around towers, a freezer on the steepest place around the car, 5,000 XP |
 | Race corn | Only in a race with corn. Whether rivals open lanes through standing corn themselves, how flat a lane has to be for them, how wide a car's lane is, how much speed standing corn leaves, how high it is, corn on or off, flat corn as combed straw or as plants, everything beside the road on or off to see what it costs, all shortcuts flat, all corn standing |
 | Race extras | The camera flight over the start grid and the one around the winner: on or off, how long, how fast, how far and how high, and each one right now. Also opens the race's own settings page |
@@ -221,7 +222,7 @@ Blue lines differ from the default.
 | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
 | Merge numbers | Every number of these effects, such as how many sharks swim around the tank, or how far the dancer throws your car |
 | Speed test | Run any of the five fixed speed scenes (fullest wave on each map, 35 finished towers in one picture, 6 merged weapons in the thickest crowd) or all five in about two minutes, read average, worst 1%, longest frame and game/draw/GPU times on screen, stop early, change scene length, unlock the fixed camera. Four more scenes with 400, 700, 1,000 and 1,500 surfers and 45 towers. "Show where the time goes" lists the most expensive parts of a frame while you play |
-| Sound | How loud the engine, music and everything else is, and the pause between two lines of a driver |
+| Sound | How loud the engine, music and everything else is, the pause between two lines of a driver, the battle music of any map, whether every second wave brings another piece, and the background of any place with its loudness |
 
 New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.
 

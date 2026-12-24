@@ -59,6 +59,10 @@ protected:
 	void Start(FName Name, const FVector* At, float Volume, float Pitch = 1.f, float Delay = 0.f, float From = 0.f);
 	void Loop(FName Name, float Want, float Dt, float Rate = 3.f);
 	void Music(float Dt);
+	/** What the place itself sounds like. */
+	void Surroundings(float Level, float Dt);
+	/** Loads a loop that Open left out because it belongs to another map. False when it isn't imported. */
+	bool Bring(FName Name);
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	/** Whose world the sounds play in. */
@@ -68,6 +72,10 @@ protected:
 	UPROPERTY() TMap<FName, TObjectPtr<UAudioComponent>> Loops;
 	TMap<FName, float> LoopLevel;
 	TMap<FName, FSound> All;
+	TSet<FName> Missing;
+	/** The piece of battle music that is playing, the one the map asked for last, and the wave it was chosen for. */
+	int32 Piece = -1, PieceAsked = -1;
+	double PieceSince = -1.0;
 	/** Everything that Start has started and that may still be playing, so nobody has to go through all sounds for it. */
 	struct FVoice { TWeakObjectPtr<UAudioComponent> Sound; FName Group; };
 	TArray<FVoice> Voices;

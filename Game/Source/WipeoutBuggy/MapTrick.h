@@ -58,7 +58,9 @@ public:
 	/** Metres the camera goes farther back on a long flight. */
 	static float BackFor() { return Live ? Live->Back() : 0.f; }
 	/** Degrees the picture leans for a camera that looks this way. */
-	static float RollFor(const FVector& Look) { return Live ? Live->Roll(Look) : 0.f; }
+	static float RollFor(const FVector& Look) { return Live ? Live->Roll(Look) : RaceLeans * float(Look.GetSafeNormal2D().X); }
+	/** Degrees the picture leans in a race through a leaning ship, see RaceLean.h. A race has no map trick. */
+	static inline float RaceLeans = 0.f;
 
 	// ---- what a map fills in
 	/** Once, when the level opens. The round and its crowd are there. */
