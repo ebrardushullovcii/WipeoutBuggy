@@ -44,17 +44,26 @@ namespace BlackBoxWinPdh
 	};
 	static FState State;
 
+	template <typename Fn>
+	static Fn LoadPdhProc(HMODULE InDll, const char* InName)
+	{
+		Fn Out = nullptr;
+		const FARPROC Raw = ::GetProcAddress(InDll, InName);
+		if (Raw) FMemory::Memcpy(&Out, &Raw, sizeof(Out));
+		return Out;
+	}
+
 	static bool EnsureInit()
 	{
 		if (State.bInitDone) return State.Query != nullptr && State.Counter != nullptr;
 		State.bInitDone = true;
 		State.Dll = ::LoadLibraryW(L"pdh.dll");
 		if (!State.Dll) return false;
-		State.OpenQuery = reinterpret_cast<FPdhOpenQueryW>(::GetProcAddress(State.Dll, "PdhOpenQueryW"));
-		State.AddCounter = reinterpret_cast<FPdhAddEnglishCounterW>(::GetProcAddress(State.Dll, "PdhAddEnglishCounterW"));
-		State.Collect = reinterpret_cast<FPdhCollectQueryData>(::GetProcAddress(State.Dll, "PdhCollectQueryData"));
-		State.GetArray = reinterpret_cast<FPdhGetFormattedCounterArrayW>(::GetProcAddress(State.Dll, "PdhGetFormattedCounterArrayW"));
-		State.CloseQuery = reinterpret_cast<FPdhCloseQuery>(::GetProcAddress(State.Dll, "PdhCloseQuery"));
+		State.OpenQuery = LoadPdhProc<FPdhOpenQueryW>(State.Dll, "PdhOpenQueryW");
+		State.AddCounter = LoadPdhProc<FPdhAddEnglishCounterW>(State.Dll, "PdhAddEnglishCounterW");
+		State.Collect = LoadPdhProc<FPdhCollectQueryData>(State.Dll, "PdhCollectQueryData");
+		State.GetArray = LoadPdhProc<FPdhGetFormattedCounterArrayW>(State.Dll, "PdhGetFormattedCounterArrayW");
+		State.CloseQuery = LoadPdhProc<FPdhCloseQuery>(State.Dll, "PdhCloseQuery");
 		if (!State.OpenQuery || !State.AddCounter || !State.Collect || !State.GetArray || !State.CloseQuery) return false;
 		if (State.OpenQuery(nullptr, 0, &State.Query) != ERROR_SUCCESS) { State.Query = nullptr; return false; }
 		if (State.AddCounter(State.Query, L"\\GPU Engine(*)\\Utilization Percentage", 0, &State.Counter) != ERROR_SUCCESS)
