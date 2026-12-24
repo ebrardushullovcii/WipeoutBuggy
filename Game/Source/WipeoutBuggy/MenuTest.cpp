@@ -229,7 +229,7 @@ void AMenuTest::Fill()
 		{
 			const FName Car(*R.Cells[0]);
 			Stops.Add({ Car.ToString() + TEXT("_garage"), 1.4f, [this, Car] { for (const FDataRow& C : FGameData::Get().Table("cars").Rows) UProfile::Pretend.Add(FName(*C.Cells[0])); Me().SetPoints(5000); Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); }, Is(EMenu::Garage) });
-			Stops.Add({ Car.ToString() + TEXT("_ride"), 1.4f, [this, Car] { Menu->Pick.Car = Car; Menu->Open(EMenu::Ride); }, Is(EMenu::Ride) });
+			Stops.Add({ Car.ToString() + TEXT("_ride"), 1.4f, [this, Car, At = &R - FGameData::Get().Table("cars").Rows.GetData()] { Menu->Pick.Car = Car; Menu->Open(EMenu::Ride); Then([this, At] { Point(*FString::Printf(TEXT("Car%d"), int32(At))); }); }, Is(EMenu::Ride) });
 		}
 		return;
 	}
