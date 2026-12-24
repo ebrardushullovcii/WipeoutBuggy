@@ -63,8 +63,11 @@ namespace
 	const FTowerFace TowerFaces[] = {
 		{ "WaterCannon", TEXT("Water cannon"), TEXT("cannon-0"), TEXT("Pushes crowds back") }, { "Freezer", TEXT("Freezer"), TEXT("freezer-0"), TEXT("Slows and freezes surfers") },
 		{ "GiantFan", TEXT("Giant fan"), TEXT("gusto-0"), TEXT("Blows flyers down, lifts your car") }, { "LightningTower", TEXT("Lightning tower"), TEXT("livewire-0"), TEXT("Zaps groups, loves wet surfers") },
-		{ "Decoy", TEXT("Decoy"), TEXT("decoy-0"), TEXT("") }, { "Whirlpool", TEXT("Whirlpool"), TEXT("whirlpool-0"), TEXT("") }, { "RampTower", TEXT("Ramp tower"), TEXT("ramp-0"), TEXT("Her ramp makes you fly") },
-		{ "Lighthouse", TEXT("Lighthouse"), TEXT("lighthouse-0"), TEXT("") }, { "LifeguardPost", TEXT("Lifeguard post"), TEXT("lifeguard-0"), TEXT("") } };
+		{ "Decoy", TEXT("Decoy"), TEXT("decoy-0"), TEXT("Pretends to be the tank") }, { "Whirlpool", TEXT("Whirlpool"), TEXT("whirlpool-0"), TEXT("Pulls surfers together") }, { "RampTower", TEXT("Ramp tower"), TEXT("ramp-0"), TEXT("Her ramp makes you fly") },
+		{ "Lighthouse", TEXT("Lighthouse"), TEXT("lighthouse-0"), TEXT("Sets surfers on fire") }, { "LifeguardPost", TEXT("Lifeguard post"), TEXT("lifeguard-0"), TEXT("Blocks roads, repairs towers") },
+		{ "MaxVolume", TEXT("Max Volume"), TEXT("max-0"), TEXT("Makes other towers hit harder") }, { "UrchinNursery", TEXT("Auntie Ouch"), TEXT("ouch-0"), TEXT("Puts sleeping urchins in the sand") },
+		{ "HermitCrab", TEXT("Sublet"), TEXT("sublet-0"), TEXT("Walks over to the enemies") }, { "ShirtCannon", TEXT("Tank Topps"), TEXT("topps-0"), TEXT("His shirts turn surfers into friends") },
+		{ "Signpost", TEXT("Norbert"), TEXT("norbert-0"), TEXT("Sends surfers the long way") }, { "Bank", TEXT("Clamantha"), TEXT("clamantha-0"), TEXT("Saves lost XP and pays it back") } };
 	const FTowerFace* FaceOf(FName Name) { for (const FTowerFace& T : TowerFaces) if (T.Name == Name) return &T; return nullptr; }
 
 	struct FPartCard { FName Name; const TCHAR* Icon; const TCHAR* Finished; FVector2f At; };
@@ -461,18 +464,18 @@ void SMenuScreens::Towers(FPainter& P)
 		const FVector2f At(X0 + i * (1150.f / 3.f), 128);
 		if (T)
 		{
-			const FVector2f S = PictureSize(T->Picture) * (480.f / FMath::Max(PictureSize(T->Picture).Y, 1.f));
+			const FVector2f S = PictureSize(T->Picture) * (400.f / FMath::Max(PictureSize(T->Picture).Y, 1.f));
 			P.Image(T->Picture, At + FVector2f(175 - S.X * .5f, 28), S);
 		}
 		else
 		{
-			for (int32 k = 0; k < 9; ++k) { P.Fill(At + FVector2f(70 + k * 24, 160), { 14, 7 }, Cream); P.Fill(At + FVector2f(70 + k * 24, 453), { 14, 7 }, Cream); }
-			for (int32 k = 0; k < 13; ++k) { P.Fill(At + FVector2f(70, 160 + k * 24), { 7, 14 }, Cream); P.Fill(At + FVector2f(273, 160 + k * 24), { 7, 14 }, Cream); }
-			P.Text(TEXT("?"), At + FVector2f(175, 240), EFont::Sign, 90, Cream, EAlign::Center);
+			for (int32 k = 0; k < 9; ++k) { P.Fill(At + FVector2f(70 + k * 24, 90), { 14, 7 }, Cream); P.Fill(At + FVector2f(70 + k * 24, 383), { 14, 7 }, Cream); }
+			for (int32 k = 0; k < 13; ++k) { P.Fill(At + FVector2f(70, 90 + k * 24), { 7, 14 }, Cream); P.Fill(At + FVector2f(273, 90 + k * 24), { 7, 14 }, Cream); }
+			P.Text(TEXT("?"), At + FVector2f(175, 170), EFont::Sign, 90, Cream, EAlign::Center);
 		}
-		P.Plate(EPlate::Navy, At + FVector2f(0, 496), { 350, 124 });
-		Fitted(P, T ? T->Title : TEXT("Empty spot"), At + FVector2f(175, 510), 320, EFont::Sign, 31, Cream, EAlign::Center);
-		Fitted(P, T ? T->Role : TEXT("Pick a tower below"), At + FVector2f(175, 560), 320, EFont::Bold, 25, Cream, EAlign::Center);
+		P.Plate(EPlate::Navy, At + FVector2f(0, 416), { 350, 124 });
+		Fitted(P, T ? T->Title : TEXT("Empty spot"), At + FVector2f(175, 430), 320, EFont::Sign, 31, Cream, EAlign::Center);
+		Fitted(P, T ? T->Role : TEXT("Pick a tower below"), At + FVector2f(175, 480), 320, EFont::Bold, 25, Cream, EAlign::Center);
 	}
 	const int32 Missing = 4 - Pick.Towers.Num();
 	Button(P, "Go", Missing ? EPlate::Off : EPlate::Red, { W - 390, H - 134 }, { 360, 104 }, Missing ? FString::Printf(TEXT("Pick %d more"), Missing) : FString(TEXT("Start!")), Missing ? 34 : 42, [this] { Next(); }, Missing ? nullptr : &KeyNext);
@@ -481,15 +484,16 @@ void SMenuScreens::Towers(FPainter& P)
 		const FTowerFace& T = TowerFaces[i];
 		const FName Id = SpotId(TEXT("Tower"), i);
 		const bool bUse = Me().CanUse("Tower", T.Name), bIn = Pick.Towers.Contains(T.Name);
-		const FVector2f At(30 + i * 160 + ShakeOf(Id), H - 234), Size(144, 204);
+		// Two rows, so there is room for all of them beside the button.
+		const FVector2f At(30 + i % 8 * 160 + ShakeOf(Id), H - 396 + i / 8 * 188), Size(144, 180);
 		if (On(Id)) P.FocusRing(At, Size);
 		P.Plate(bIn ? EPlate::Teal : EPlate::Navy, At, Size);
 		const FVector2f S = PictureSize(T.Picture);
-		const float K = FMath::Min(118.f / S.X, 122.f / S.Y);
-		P.Image(T.Picture, At + FVector2f(72 - S.X * K * .5f, 75 - S.Y * K * .5f), S * K, bUse ? FLinearColor::White : Shadow);
-		if (!bUse) Lock(P, At + FVector2f(72, 76), 56);
-		if (bUse) P.Wrapped(T.Title, At + FVector2f(10, 144), 124, EFont::ExtraBold, 24, Cream, 1.02f, EAlign::Center);
-		else { Fitted(P, T.Title, At + FVector2f(72, 142), 124, EFont::ExtraBold, 24, Cream, EAlign::Center); P.Text(*(UProfile::InGame("Tower", T.Name) ? FString::Printf(TEXT("%d stars"), UProfile::StarsForTower(T.Name)) : FString(TEXT("Soon"))), At + FVector2f(72, 167), EFont::ExtraBold, 24, Mustard, EAlign::Center); }
+		const float K = FMath::Min(118.f / S.X, 106.f / S.Y);
+		P.Image(T.Picture, At + FVector2f(72 - S.X * K * .5f, 65 - S.Y * K * .5f), S * K, bUse ? FLinearColor::White : Shadow);
+		if (!bUse) Lock(P, At + FVector2f(72, 66), 56);
+		if (bUse) P.Wrapped(T.Title, At + FVector2f(10, 121), 124, EFont::ExtraBold, 24, Cream, 1.02f, EAlign::Center);
+		else { Fitted(P, T.Title, At + FVector2f(72, 119), 124, EFont::ExtraBold, 24, Cream, EAlign::Center); P.Text(*(UProfile::InGame("Tower", T.Name) ? FString::Printf(TEXT("%d stars"), UProfile::StarsForTower(T.Name)) : FString(TEXT("Soon"))), At + FVector2f(72, 144), EFont::ExtraBold, 24, Mustard, EAlign::Center); }
 		if (bIn) P.Piece(TEXT("check"), At + FVector2f(106, -10), { 46, 46 });
 		Add(Id, { At.X - ShakeOf(Id), At.Y }, Size, [this, Id, bUse, Name = T.Name]
 		{

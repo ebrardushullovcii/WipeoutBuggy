@@ -484,6 +484,8 @@ public:
 	inline static bool bCalmStart = true;
 	/** Soft round ground shadow under each boss. Leaves the 700 small surfers alone so virtual shadow maps stay cheap. */
 	inline static bool bBossShadows = true;
+	/** Its strong middle lies hidden under the boss, so it has to be wider than the boss itself. */
+	inline static float BossShadowSize = 1.25f, BossShadowDark = 1.f;
 	/** Scales how close big ones have to come to a tower before they turn on it. */
 	inline static float AggroScale = 1.f;
 	FWalkGrid Grid;
