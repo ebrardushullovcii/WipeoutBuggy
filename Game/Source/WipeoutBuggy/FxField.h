@@ -56,8 +56,8 @@ public:
 	static constexpr float WideRing = 1200.f;
 	/** F1 "What costs speed": real sun shadows on FX balls, personal waves and snowmen. Off by default. */
 	static inline bool bCastShadows = false;
-	/** F1 "What costs speed": tornadoes in one spinning piece instead of 26 balls. Off until the owner has chosen a look. */
-	static inline bool bLightTornado = false;
+	/** F1 "What costs speed": tornadoes in one spinning piece instead of 26 balls. The owner chose this look from pictures. */
+	static inline bool bLightTornado = true;
 	void SyncShadows();
 
 	// Drawn for one frame, so call them every frame while they last.
