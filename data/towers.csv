@@ -3,7 +3,7 @@ WaterCannon,Water cannon,65,110,1,Flood,Pressure,Pushes crowds back and makes th
 Freezer,Freezer,60,100,1,Blizzard,IceBeam,Slows crowds and freezes the one in front,True
 GiantFan,Giant fan,60,100,1,Hurricane,Tailwind,Blows flyers down and gives your car extra air,True
 LightningTower,Lightning tower,70,90,1,Storm,Overcharge,Zaps groups and hits wet surfers harder,True
-Decoy,Decoy,60,420,1,Superstar,Stuntman,Pretends to be the water tank so surfers waste their time on it,False
+Decoy,Decoy,60,420,1,Superstar,Stuntman,Throws Nana's handbag into the crowd and surfers stop to fight over it,False
 Whirlpool,Whirlpool,65,100,1,SpinCycle,Plughole,Opens a whirlpool in the road that pulls surfers together and holds them,True
 RampTower,Ramp tower,65,110,1,StuntShow,Kickboxer,Shoots at surfers and your car can launch off it,True
 Lighthouse,Lighthouse,70,90,1,Searchlight,Lookout,Its beam sets surfers on fire and it helps other towers see farther,True
