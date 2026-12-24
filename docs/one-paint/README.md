@@ -12,9 +12,9 @@ Textures help when they let **many paints become one**: the game then gives the 
 
 | # | Idea | Who does it | What it could save here | What changes in the look | Work |
 |---|---|---|---|---|---|
-| 1 | **The buggy with one paint.** Its 29 paints become one, with the numbers in a small table | [Epic's advice on draw calls](https://dev.epicgames.com/documentation/en-us/fortnite/reducing-draw-calls-in-fortnite), [one-texture environment](https://www.unrealengine.com/showcase/amazing-one-texture-enviroment) | Counted from the model: 69 drawing orders each time it's drawn, down to 10. On the PC the merged weapons scene has about 170 orders in the main pass and 159 in the motion pass, so the buggy may be over a third of them. The time saved is a guess: 0.2 to 0.5 ms | Meant to be none | Model made, code compiles, not yet seen in the game |
-| 2 | **Plants drawn with Nanite** | [Fortnite's trees](https://www.unrealengine.com/tech-blog/bringing-nanite-to-fortnite-battle-royale-in-chapter-4), [Epic's Nanite guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/working-with-naniteenabled-content) | Counted from 60 car views on the coast: only about 32,000 plant triangles, but about 62 drawing orders each time (83 at most). Nearly all of those could go. The time is a guess | Nearly none, far leaves may differ slightly | Written, not yet run |
-| 3 | **Lighter paint for ground, rock and houses** | [One look instead of three](https://arxiv.org/html/2407.06107v1), [Valorant](https://www.unrealengine.com/tech-blog/valorant-s-foundation-is-unreal-engine?lang=en-US) | 6 looks into a texture per pixel become 2, and 1 far away. The time is a guess | The fine grain may shimmer slightly. Needs pictures | Written, not yet run |
+| 1 | **The buggy with one paint.** Its 29 paints become one, with the numbers in a small table | [Epic's advice on draw calls](https://dev.epicgames.com/documentation/en-us/fortnite/reducing-draw-calls-in-fortnite), [one-texture environment](https://www.unrealengine.com/showcase/amazing-one-texture-enviroment) | Counted from the model: 69 drawing orders each time it's drawn, down to 10. On the PC the merged weapons scene has about 170 orders in the main pass and 159 in the motion pass, so the buggy may be over a third of them. The time saved is a guess: 0.2 to 0.5 ms | Meant to be none | Built, swaps live, colours compared |
+| 2 | **Plants drawn with Nanite** | [Fortnite's trees](https://www.unrealengine.com/tech-blog/bringing-nanite-to-fortnite-battle-royale-in-chapter-4), [Epic's Nanite guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/working-with-naniteenabled-content) | Counted from 60 car views on the coast: only about 32,000 plant triangles, but about 62 drawing orders each time (83 at most). Nearly all of those could go. The time is a guess | Nearly none, far leaves may differ slightly | Built, swaps live, not compared |
+| 3 | **Lighter paint for ground, rock and houses** | [One look instead of three](https://arxiv.org/html/2407.06107v1), [Valorant](https://www.unrealengine.com/tech-blog/valorant-s-foundation-is-unreal-engine?lang=en-US) | 6 looks into a texture per pixel become 2, and 1 far away. The time is a guess | The fine grain may shimmer slightly. Needs pictures | Built, swaps live, not compared |
 | 4 | **The water tank with one paint.** The towers are done separately | Same as 1 | The tank has 51 parts and 69 drawing orders | Meant to be none | The converter from 1 can be used again |
 | 5 | **Fire trail as flat moving pictures** | [Let Them Come: Onslaught](https://www.unrealengine.com/en-US/tech-blog/optimizing-blood-and-vfx-systems-in-ue5-for-let-them-come-onslaught) paints splats into one ground picture | Up to 541,000 triangles at full length: 110 tiles and about 59 flames | Visible, so it's the owner's choice | Not started |
 
@@ -37,8 +37,8 @@ With the patch, everything compiles on Linux.
 ## Try it on the PC
 
 1. `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/one-paint/hooks.patch`, then compile.
-2. `Game\Tools\Import-OnePaint.ps1 -Only car,ground`
-3. `-SpeedTest=merged_crowd -SpeedCompare=OneCar+OneGround` on the coast. Each switch is compared with the game as it was.
+2. `Game\Tools\Import-OnePaint.ps1`
+3. `-SpeedTest=merged_crowd+coast_wave -SpeedCompare=OneCar+OnePlants+OneGround` on the coast. Each switch is compared with the game as it was. The line to look at is the drawing thread and the number of drawing orders.
 
 The same switches are in the F1 menu.
 
@@ -47,6 +47,7 @@ The same switches are in the F1 menu.
 ![The buggy before and after](buggy.jpg)
 
 - **The buggy works.** 10 pieces, 1 material, and all of them switch over live in the game. The pictures show only the plain colours, without light. They match, and the shape is the same model. Metal, gloss and glow still need a look on a real graphics card. The stripe on the bonnet looks sharper after, probably because the old picture hadn't fully loaded in the cloud.
-- **The ground:** 27 ground, rock and house paints are made in Unreal, not compared yet.
-- **No time in milliseconds is measured yet.** That needs the PC.
-- **Next:** the plants, then the tank, then pictures of the ground.
+- **The plants work.** 53 plants are made as Nanite models, and all 49 groups on the coast swap live. The cloud's graphics card can't draw Nanite, so how far leaves look has to be checked on the PC.
+- **The ground swaps live** on 110 pieces of the coast. Its look isn't compared yet.
+- **Not measured: milliseconds, and the count of orders in the running game.** The cloud can do neither. The orders above are counted from the models.
+- **Next:** the water tank, then pictures of the ground.

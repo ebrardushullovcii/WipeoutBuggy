@@ -28,7 +28,7 @@ namespace
 		const FString There = To + Path.RightChop(FCString::Strlen(From));
 		if (Missing.Contains(There)) return nullptr;
 		T* Found = LoadObject<T>(nullptr, *There, nullptr, LOAD_NoWarn | LOAD_Quiet);
-		if (!Found) { Missing.Add(There); UE_LOG(LogTemp, Display, TEXT("One paint: there is no %s"), *There); }
+		if (!Found) Missing.Add(There);
 		return Found;
 	}
 
