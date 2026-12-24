@@ -395,6 +395,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	R.RoundSeed = Whole(O, TEXT("seed"), MAX_int32, MIN_int32, R.RoundSeed);
 	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32, R.RoundSeed)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32, R.RoundSeed * 13 + 5));
 	if (TArray<FName> Kinds = Names(O, TEXT("kinds")); Kinds.Num()) { Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; }); if (Kinds.Num()) R.Kinds = Kinds; }
+	else if (bEndless) AEndless::AddKinds(&R, R.Kinds); // a save from before the kinds were kept. Endless brings every kind, like when this round went on after its win
 
 	// ---- the driver, and Kevin's driver of the day
 	if (const FName Who = Word(TEXT("acting")); S.Driver == "Kevin" && D.Table("drivers").Find(Who)) R.Acting = Who;
