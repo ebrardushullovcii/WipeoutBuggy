@@ -103,7 +103,7 @@ public:
 		if (Ghosts.Num() < Want) Ghosts.SetNum(Want);
 
 		FVector Closest = FVector::ZeroVector; bool bClosest = false;
-		const float Room = C.Box.X * (1.f + W.Look) * Car()->GetSize();
+		const float Room = C.Box.X * (1.f + W.L->Size) * Car()->GetSize();
 		for (int32 i = 0; i < Ghosts.Num(); ++i)
 		{
 			FGhost& G = Ghosts[i];
