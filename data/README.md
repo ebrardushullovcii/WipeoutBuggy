@@ -360,7 +360,7 @@ The simulation can play with weapons that aren't ready: `READY=11` or `READY=15`
 
 **Mini evolutions.** A weapon at `WeaponMaxLevel` learns a new trick as soon as an effect that opens one of its merges has `EvolutionEffectLevel`. That effect isn't in `weapon_evolutions`, so the tables can't disagree: it's always `EffectNeeded` or `Effect2` of a merge with that weapon. `DamageShare` multiplies the damage of the last level. With `Ready` at `False` the weapon doesn't change, but it still counts as evolved for merging.
 
-**Merging.** Both weapons evolved, plus the effect at `EffectLevelNeeded`. It never happens by itself: `MergeWaitSeconds` after the second one evolved, the next chest asks, and whoever says no is asked again by the one after that. Nine merges have a second effect in `Effect2` that opens them just as well, and with both on the car the higher level counts. The others say `None` there. The super weapon takes one slot, has one level, and both old weapons are gone for the round.
+**Merging.** Both weapons evolved, plus the effect at `EffectLevelNeeded`. It never happens by itself: `MergeWaitSeconds` after the second one evolved, the next chest asks, and whoever says no is asked again by the first chest after `MergeAskAgainSeconds`. With 0 that's the very next one, as it was until 24 December. Nine merges have a second effect in `Effect2` that opens them just as well, and with both on the car the higher level counts. The others say `None` there. The super weapon takes one slot, has one level, and both old weapons are gone for the round.
 
 **`Pattern`** says how a weapon works, so 44 weapons need only 13 pieces of code:
 

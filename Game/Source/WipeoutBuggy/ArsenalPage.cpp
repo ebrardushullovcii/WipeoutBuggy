@@ -122,6 +122,8 @@ namespace ArsenalPage
 			[G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d possible"), R ? R->Arms()->Load.CanMerge(true).Num() : 0); });
 		const float Waits = FGameData::Get().Rule("MergeWaitSeconds");
 		P.Number(TEXT("Wait before a chest offers a merge"), TEXT("s"), "MergeWait", 5, 0, 300, 0, [] { return FLoadout::WaitForMerge(); }, [Waits](double V) { FLoadout::MergeWait = FMath::IsNearlyEqual(float(V), Waits) ? -1.f : float(V); }).Starts(Waits);
+		const float Rests = FGameData::Get().Rule("MergeAskAgainSeconds");
+		P.Number(TEXT("After \"keep both\", a chest asks again after"), TEXT("s"), "MergeRest", 10, 0, 600, 0, [] { return FLoadout::AskAgainAfter(); }, [Rests](double V) { FLoadout::MergeRest = FMath::IsNearlyEqual(float(V), Rests) ? -1.f : float(V); }).Starts(Rests);
 		P.Number(TEXT("Chests per wave"), TEXT("%"), "ChestCount", 50, 0, 600, 0, [] { return ALootField::ChestScale * 100.0; }, [](double V) { ALootField::ChestScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("Chests stay for, 0 is the usual time"), TEXT("s"), "ChestStay", 15, 0, 300, 0, [] { return ALootField::StaySeconds; }, [](double V) { ALootField::StaySeconds = V; }).Starts(0);
 		P.Number(TEXT("Extra luck in golden chests"), TEXT("%"), "GoldLuck", 20, 0, 400, 0, [] { return ALootField::GoldLuck * 100.0; }, [](double V) { ALootField::GoldLuck = V / 100.0; }).Starts(120);

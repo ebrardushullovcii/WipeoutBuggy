@@ -109,6 +109,8 @@ private:
 	TArray<FChest> Boxes;
 	TArray<FOffer> Signs;
 	TArray<FName> Merges;
+	/** Merges that were answered with "keep both", and when on the loadout's clock. */
+	TMap<FName, double> Rested;
 	TArray<FName> PendingPreloads;
 	bool bPicking = false;
 	FRandomStream Dice;
