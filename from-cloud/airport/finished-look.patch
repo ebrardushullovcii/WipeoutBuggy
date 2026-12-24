@@ -1,0 +1,153 @@
+diff --git a/Game/Source/WipeoutBuggy/AirportLook.cpp b/Game/Source/WipeoutBuggy/AirportLook.cpp
+new file mode 100644
+index 00000000..57768cc6
+--- /dev/null
++++ b/Game/Source/WipeoutBuggy/AirportLook.cpp
+@@ -0,0 +1,67 @@
++// The airport's look on a page of its own in the F1 menu: every layer that lies on the plain map, on and off, to see and to measure what it costs, and how pink the sky is.
++#include "Components/StaticMeshComponent.h"
++#include "Engine/StaticMesh.h"
++#include "EngineUtils.h"
++#include "MapActors.h"
++#include "Materials/MaterialInstanceDynamic.h"
++#include "TunePanel.h"
++
++namespace AirportLook
++{
++	/** What art/map-airport/look puts on the map, by the start of the mesh names. Nothing here stops the car. */
++	struct FLayer { const TCHAR* Name; FName Key; TArray<FString> Starts; bool bShown = true; };
++	static FLayer Layers[] = {
++		{ TEXT("Trees on the hills"), "AirportTrees", { TEXT("Blossom"), TEXT("Poplar") } },
++		{ TEXT("Flowers, bushes and grass"), "AirportFlowers", { TEXT("Azalea"), TEXT("Tulip"), TEXT("Meadow") } },
++		{ TEXT("Paint on the ground, planes and suitcases"), "AirportPaint", { TEXT("Runway_paint"), TEXT("Taxiway_paint"), TEXT("Button_rings"), TEXT("Aircraft_stands"), TEXT("Boarding_stairs"), TEXT("Odd_spots"), TEXT("Belt_"), TEXT("Terminal_"), TEXT("Giant_suitcase"), TEXT("Parked_plane") } },
++		{ TEXT("Signs, bags and other small things"), "AirportSmall", { TEXT("Way_sign"), TEXT("Poster"), TEXT("Windsock"), TEXT("Baggage_train"), TEXT("Seat_row"), TEXT("Water_kiosk"), TEXT("Lamp"), TEXT("Runway_lamp"), TEXT("Trolley"), TEXT("Bags_"), TEXT("Cone") } },
++		{ TEXT("Everything beyond the fence"), "AirportFar", { TEXT("Main_hall"), TEXT("Hangar"), TEXT("Radar"), TEXT("Fuel_tanks"), TEXT("Whole_plane"), TEXT("Fence_round"), TEXT("Cumulus") } },
++	};
++	static double Pink = 100;
++	static TWeakObjectPtr<UWorld> Done;
++
++	/** The sky of a clear day, for 0%. */
++	const TPair<FName, FLinearColor> Clear[] = { { "Horizon", FLinearColor(.48f, .70f, .95f) }, { "Middle", FLinearColor(.22f, .47f, .90f) }, { "Top", FLinearColor(.04f, .19f, .68f) } };
++
++	static bool IsHere(UWorld* W) { return W && ADriveMap::NameOf(W) == FName(TEXT("Airport")); }
++
++	static void Apply(UWorld* W)
++	{
++		if (!W) return;
++		for (TActorIterator<AArtInstances> It(W); It; ++It)
++		{
++			TInlineComponentArray<UStaticMeshComponent*> All(*It);
++			for (UStaticMeshComponent* C : All)
++			{
++				if (!C->GetStaticMesh()) continue;
++				const FString Name = C->GetStaticMesh()->GetName();
++				for (const FLayer& L : Layers) if (L.Starts.ContainsByPredicate([&Name](const FString& S) { return Name.StartsWith(S); })) C->SetVisibility(L.bShown);
++			}
++		}
++		for (TActorIterator<AActor> It(W); It; ++It)
++		{
++			UStaticMeshComponent* C = It->FindComponentByClass<UStaticMeshComponent>();
++			if (!C || !C->GetStaticMesh() || C->GetStaticMesh()->GetName() != TEXT("SM_SkySphere")) continue;
++			UMaterialInterface* Now = C->GetMaterial(0);
++			UMaterialInstanceDynamic* Mine = Cast<UMaterialInstanceDynamic>(Now);
++			if (!Mine && Pink == 100) return; // the map's own sky
++			if (!Mine) Mine = C->CreateDynamicMaterialInstance(0, Now);
++			if (!Mine || !Mine->Parent) return;
++			for (const TPair<FName, FLinearColor>& K : Clear)
++			{
++				FLinearColor Own;
++				if (Mine->Parent->GetVectorParameterValue(FMaterialParameterInfo(K.Key), Own)) Mine->SetVectorParameterValue(K.Key, (K.Value + (Own - K.Value) * float(Pink / 100)).GetClamped());
++			}
++			return;
++		}
++	}
++
++	static FTunePageMaker Page(TEXT("Airport look"), 7, [](FTunePage& P, UTunePanel& Panel)
++	{
++		UTunePanel* Me = &Panel;
++		for (FLayer& L : Layers) P.Switch(L.Name, L.Key, [&L] { return L.bShown; }, [&L, Me](bool b) { L.bShown = b; Apply(Me->World()); }).Starts(1);
++		P.Number(TEXT("Pink in the sky"), TEXT("%"), "AirportPink", 10, 0, 150, 0, [] { return Pink; }, [Me](double V) { Pink = V; Apply(Me->World()); }).Starts(100);
++		// A level that has just opened gets the saved choices, too.
++		Panel.EveryFrame([Me](float) { if (UWorld* W = Me->World(); W && W->HasBegunPlay() && Done != W) { Done = W; if (IsHere(W)) Apply(W); } });
++	}, IsHere);
++}
+diff --git a/Game/Tools/export_art.py b/Game/Tools/export_art.py
+index f4e3c352..494f5ad8 100644
+--- a/Game/Tools/export_art.py
++++ b/Game/Tools/export_art.py
+@@ -61,7 +61,7 @@ def classify(me):
+     """Splits a terrain mesh into Grass, Dirt, Sand and Mud slots by painted colour, height and slope."""
+     n = len(me.vertices)
+     co = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+-    attr = me.color_attributes['Dye']
++    attr = me.color_attributes.get('Kind') or me.color_attributes['Dye']
+     col = np.empty(len(attr.data) * 4, np.float32); attr.data.foreach_get('color', col); col = col.reshape(-1, 4)[:, :3]
+     ed = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', ed); ed = ed.reshape(-1, 2)
+     for _ in range(3):
+diff --git a/Game/Tools/maps/Airport.json b/Game/Tools/maps/Airport.json
+index 74114c13..1ac10b71 100644
+--- a/Game/Tools/maps/Airport.json
++++ b/Game/Tools/maps/Airport.json
+@@ -1,5 +1,5 @@
+ {
+-  "note": "The airport, Lost Luggage International, still in plain shapes. Only what differs from map_settings.json. Import with Import-Art.ps1 -Map Airport. It has no plants yet, so the folder behind plants_from doesn't exist.",
++  "note": "The airport, Lost Luggage International, on a pink morning. Only what differs from map_settings.json. Import with Import-Art.ps1 -Map Airport.",
+   "art": "map-airport/map-airport.blend",
+   "plants_from": "map-airport/plants",
+   "tank_from": "Coast",
+@@ -7,5 +7,29 @@
+   "gulls": 0,
+   "water_level_m": -50,
+   "geyser_launch_mps": [55.5714, 18.4286, 34.4779],
+-  "camera_sees_through": "Control_tower"
++  "camera_sees_through": "Control_tower",
++  "plants": {
++    "Blossom": { "seen_m": 0, "shadow": false },
++    "Poplar": { "seen_m": 0, "shadow": false },
++    "Azalea": { "seen_m": 220, "shadow": false },
++    "Tulip": { "seen_m": 130, "shadow": false },
++    "Meadow": { "seen_m": 120, "shadow": false }
++  },
++  "look": {
++    "sun": 6.2,
++    "sun_color": [1.0, 0.85, 0.70],
++    "sky_light": 1.7,
++    "sky_light_color": [1.0, 0.90, 0.94],
++    "ground_bounce": [0.26, 0.30, 0.18],
++    "sky_horizon": [1.0, 0.62, 0.50],
++    "sky_middle": [0.78, 0.50, 0.76],
++    "sky_middle_at": 0.42,
++    "sky_top": [0.10, 0.27, 0.80],
++    "sky_power": 0.55,
++    "haze": 0.0022,
++    "haze_color": [0.90, 0.66, 0.74],
++    "haze_spares_sky": true,
++    "exposure": 0.2,
++    "warmth": 6700, "tint": 0.02, "saturation": 1.0
++  }
+ }
+diff --git a/data/ground-checked.json b/data/ground-checked.json
+index 8b0aa326..6bac9427 100644
+--- a/data/ground-checked.json
++++ b/data/ground-checked.json
+@@ -2,7 +2,7 @@
+  "Airport": {
+   "grid": "65299fc3a3ac570d6480fa0f9f69aa9b6c99afcbe7b4b253db0d508f420e73e3",
+   "map": "art/map-airport/map-airport.blend",
+-  "mapFile": "701baba26560de6f56efc4d00854520cfbffc3ef68a7d2238619cfc5be68a518",
++  "mapFile": "3b065e3fc0d7a0fb36376dbf29414d973d9761085c9d25727e3afb124402c025",
+   "steepOnPurpose": []
+  },
+  "Coast": {
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 22dc8b86..b51d522a 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -205,6 +205,7 @@ Blue lines differ from the default.
+ | Ship | Only on the cruise ship, like the next four only on their map and see [map-tricks.md](map-tricks.md): the Ice Cube right now, lean to either side, how far, how often and how long the deck leans, how much the picture, the car and the crowds feel it, how fast things slide, how hard the rail and the net throw you back, and the cube's size and strength |
+ | Corn | Only on the corn field: the Harvest right now, how high the corn is, how wide lanes are and how long they last, whether surfers follow them, how many and how long a detour they take, arrows that show their ways, flatten or stand up all of it, how far away you see whole plants, and the combine's speed and strength |
+ | Airport | Only at the airport: Flight 9 right now, taking it away again, turning all belts around, how fast they run, how long backward and how long a button rests, whether surfers sit down, how much belts move the car, and what the plane does |
++| Airport look | Only at the airport: trees, flowers, paint on the ground, small things and everything beyond the fence, each on and off, and how pink the sky is |
+ | Moon | Only on the moon: WHY right now, the burp hole, gravity in the air, on the ground and for surfers, from how long a jump on you flip, how far the camera goes back, coming back in on the other side, and how high everybody floats |
+ | Ski | Only in the ski valley: the snowman's head right now, one avalanche or all six, filling the slopes again, how wide and how strong avalanches are, how often a slope can slide, the jump it takes, how fast surfers sled, how slippery the rink is, the head's size, speed and grip, and how fast the chairlifts run |
+ | Dam finale | Only on the giant dam, and only once it is [hooked in](finale-code.md): let the lake fall, start the last wave, put the king on his road, flood the lake, bring back an old boss, both endings from any moment, the bursting dam, the Plughole, a postcard of right now, and the numbers behind them |

@@ -2,6 +2,7 @@ Not in the tar. The level uses these, and the game has them already:
 Content/Art/Map/Water_tank.uasset
 Content/Art/Map/Water_tank_trim.uasset
 Content/Art/Materials/M_Painted.uasset
+Content/Art/Materials/M_Plant.uasset
 Content/Art/Materials/M_Sky.uasset
 Content/Art/Materials/PM_Dirt.uasset
 Content/Art/Materials/PM_Grass.uasset

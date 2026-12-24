@@ -1,45 +1,45 @@
-# The airport, imported in the cloud
+# The airport's finished look, imported in the cloud
 
-The plain gray airport from [#168](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/168) as finished Unreal files, so the PC and the Mac don't have to import it.
+**Two parts that belong together: one commit to take, and the imported files to unpack.** Nothing has to be imported on the PC. Don't merge the whole branch, the files in this folder have no place in `next`.
 
-- **Built from:** #168 at `988517e5` with a new landing for the engine test, which is in the folder `map-airport`. Imported and tested on `after` at `96faec33`, which has [#175](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/175), with the full game content
-- **Engine:** 5.9.0, changelist 61469031, Epic's build for Linux
+- **Built on:** `next` at `706feefe`, which has the plain airport
+- **Engine:** 5.9.0, changelist 61469031. The branch name is `UE5`, because it's Epic's Linux container
 
 ## Put it in
 
-1. Merge #168. #175 has to be in too, because it holds the airport's belts and Flight 9.
-2. Apply `airport.patch`: `git -c core.autocrlf=false apply --3way --ignore-whitespace from-cloud/airport/airport.patch`. It holds the import's settings (`Game/Tools/maps/Airport.json`, which #168 doesn't have), the map's rows in five tables, its line in `grid.py`, the note that its ground was checked, and 100 test drives.
-3. Copy the folder `from-cloud/airport/map-airport` over `art/map-airport`. It has the nine files of #168 that the new landing changed. Then copy `ground-airport.bin.gz` and `ground-airport-flight9.bin.gz` from `art/map-airport/data` to `data`.
-4. Check `airport.tar` against `airport.tar.sha256` and unpack it in `Game`. All 51 files are new, see `new-files.txt`. What the level uses besides them is in `shared-files.txt`: the game has it already, so none of it is in here.
+1. **Take the commit** "The airport's finished look": `git cherry-pick f694a23669`. It has the map, its source, plants, pictures, light and sky, the new F1 page and the small changes to shared files.
+2. **If shared files clash** with another finished map, take everything else from the commit and use `git -c core.autocrlf=false apply --3way --ignore-whitespace from-cloud/airport/finished-look.patch` for these. It only holds code, tools, docs and the ground's check.
+3. **Delete `Art/Maps/Airport`, `Art/Parts/map-Airport` and `Art/Parts/plants-Airport` in `Game/Content`,** because the pieces have new names. Then unpack `airport.tar` in `Game`. It writes to `Content/Art/Maps/Airport` and `Content/Maps/Airport.umap`. `new-files.txt` lists every file with its checksum, and `airport.tar.sha256` is the one of the archive.
+4. **For the card in the menu,** import its picture with the stage `screens`. It's `art/map-airport/renders/overview.jpg`. The small round map stays as it is.
+5. **Compile.** `AirportLook.cpp` is new.
 
-**#175 takes care of the rest:** the list of maps to package, the card in the menu and the small map.
+**No other import stage has to run.** `paint`, `plants`, `meshes` and `map` ran here. What the level borrows from the rest of the game is in `shared-files.txt`, and all of it was there before.
 
-## What the tests in the cloud showed
+## What changes outside the airport's own folder
 
-**The engine test no longer throws cars off the map.** Before, the ground behind the landing worked like a ramp, and 5 of 5 cars flew over the edge. Now the engine drops you 22 m earlier, at (139, -3), and behind that lie 154 m of level ground, 34 m wide. I tried 29 flights from all sides at three speeds: nobody left the map. 24 of them I followed until the end, and those were below 80 km/h by x = 259. The edge is at 340. If you never brake, you can still roll that far.
+| File | Why |
+| --- | --- |
+| `export_art.py` | One line, the same as in the other finished maps: the kind of ground comes from the layer `Kind`, if there is one |
+| `AirportLook.cpp`, new | F1 page "Airport look": trees, flowers, paint, small things and everything beyond the fence on and off, and how pink the sky is |
+| `maps/Airport.json` | Plants, sun, sky and haze |
+| `data/ground-checked.json` | It knows the new file. The walking grid itself is the same, byte for byte |
+| `how-to-run.md` | One line for the F1 page |
 
-**100 test drives with the game's car:** 82 arrived and 18 ran out of time, 8 of those because random drives always run for their full 60 seconds. All four roads work in both directions, the garage and the runway too, and no car got stuck for good. One random drive left the map in the north and was put back: nothing stops you at the edge.
+## Checked in the cloud
 
-**Robot rounds, 15 waves, Medium.**
+- **Same map:** the ground is the same to the last triangle, no solid shape moved by more than 3 mm, and grip and all 141 markers are the same as in the plain map
+- **All 100 test drives** with the game's car: 82 arrive and 18 run out of time, as many as in the plain map, 98 of them with the same end. No car touches anything new, and the camera never ends up inside something. Random drives can still leave the map in the north and are put back, because nothing stops you at the edge
+- **Imported from nothing** with the final models, without errors: 97 meshes, 18 plants, 3,655 things in 106 groups
 
-| Seed | New ground | Old ground | Old ground, without the full game content |
-| ---: | --- | --- | --- |
-| 100 | won, tank 100%, 31 min | won, tank 90%, 20 min | won, tank 100%, 21 min |
-| 117 | tank burst, tank 0%, 23 min | won, tank 86%, 18 min | won, tank 100%, 18 min |
-| 134 | won, tank 100%, 21 min | tank burst, tank 0%, 22 min | won, tank 23%, 22 min |
-| 151 | won, tank 69%, 21 min | not run | won, tank 99%, 19 min |
-| 168 | won, tank 100%, 22 min | not run | won, tank 100%, 21 min |
-| 185 | not run | won, tank 100%, 24 min | won, tank 25%, 24 min |
+**Not checked:** colours, light and frame rate in Unreal, the new F1 page by hand, and Visual Studio. The pictures in the [README of the map](../../art/map-airport/README.md) are from Blender.
 
-One round on Hard, seed 100, without the full content: lost in wave 15.
+## Please measure on the PC
 
-**The robot sometimes gets wedged between the legs of the tank,** around (±5, -4) and (3, 6). It happened in 2 of 5 rounds on the new ground, and in the round on Hard on the old one. In seed 100 on the new ground that made the last wave 9 minutes long, probably because the robot never got away to the last boss. It isn't the new landing: the ground within 110 m of the tank is the same as before, and it also happened there. The airport borrows the tank from the coast, so the place to look is the tank, not this map.
+1. **Frame rate** at the start, on the runway at X 200, Y -132 looking west, and in front of the board at -2, 66 looking north, next to the dam in the same session.
+2. **The same with each switch** of "Airport look" off. The 1,176 trees beyond the fence are the first suspect, the paint on the ground the second. No plant casts a shadow.
+3. **The arrows on the six belts.** `MapTrick.cpp` line 196 draws the moving shapes of all maps' tricks with shadows. `false` instead of `true` there turns them off.
 
-## What to check
+And please look at:
 
-- The level opens, and the tank looks like the coast's.
-- Colours and frame rate. Neither can be judged in the cloud.
-- `Test-Drive.ps1 -Map Airport` gives about the numbers above.
-- Park in front of the engine at (-250, -132) and see how the landing feels.
-- The pictures in `art/map-airport/renders` still show the old landing.
-- Flight 9's landing in wave 11. It ran without errors here, but nobody watched it.
+- **Does the paint on the ground flicker** from far away? It lies 5 to 12 cm above it.
+- **Are sky and light as pink** as in the pictures? All numbers are in `maps/Airport.json`, and `Import-Art.ps1 -Map Airport -Only look` is enough after a change.
