@@ -40,7 +40,10 @@
 #include "TunePanel.h"
 #include "UObject/Package.h"
 #include "UObject/UObjectIterator.h"
+#include "UnrealClient.h"
 #include "WeaponCalm.h"
+
+extern float GMaxWeaponAboveCm;
 
 namespace SpeedTestLocal
 {
@@ -84,6 +87,11 @@ namespace SpeedTestLocal
 		TMap<FName, FSpeedResult> ByScene;
 		FString Banner;
 		TArray<TSharedFuture<FString>> CsvPending;
+		FString WeaponShadowShotsDir;
+		int32 ShotStage = 0, ShotPhase = 0, ShotWait = 0;
+		float ShotClock = 0.f, ShotNextFire = 0.f;
+		float SavedCalmPretend = -1.f;
+		bool bSavedCalmPretend = false;
 	};
 	static FSpeedSession Session;
 
@@ -280,6 +288,14 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 		}
 		Session.Tag = TEXT("last");
 		FParse::Value(FCommandLine::Get(), TEXT("SpeedTag="), Session.Tag);
+		Session.WeaponShadowShotsDir.Reset();
+		if (FParse::Value(FCommandLine::Get(), TEXT("WeaponShadowShots="), Session.WeaponShadowShotsDir))
+		{
+			Session.WeaponShadowShotsDir = Session.WeaponShadowShotsDir.TrimQuotes();
+			if (!Session.WeaponShadowShotsDir.IsEmpty()) IFileManager::Get().MakeDirectory(*Session.WeaponShadowShotsDir, true);
+		}
+		Session.ShotStage = 0; Session.ShotPhase = 0; Session.ShotWait = 0;
+		Session.ShotClock = 0.f; Session.ShotNextFire = 0.f;
 		Session.MeasureSeconds = 20.f;
 		FParse::Value(FCommandLine::Get(), TEXT("SpeedSeconds="), Session.MeasureSeconds);
 		Session.MeasureSeconds = FMath::Clamp(Session.MeasureSeconds, 3.f, 180.f);
@@ -374,6 +390,13 @@ void ASpeedTest::Say(const FString& What, float Seconds) const
 
 void ASpeedTest::RestorePlayer()
 {
+	ARoundGame::bFreezeVisuals = false;
+	if (UWorld* W = GetWorld()) UGameplayStatics::SetGamePaused(W, false);
+	if (SpeedTestLocal::Session.bSavedCalmPretend)
+	{
+		FCalmView::Pretend = SpeedTestLocal::Session.SavedCalmPretend;
+		SpeedTestLocal::Session.bSavedCalmPretend = false;
+	}
 	if (ARoundController* PC = Player()) PC->Watch.Reset();
 	if (Car) { Car->bAutoDrive = false; Car->AutoInput = FBuggyInput(); }
 	if (bSavedState)
@@ -443,6 +466,96 @@ void ASpeedTest::Tick(float Dt)
 
 	const float RealDt = FApp::GetDeltaTime();
 	Clock += RealDt;
+
+	if (!Session.WeaponShadowShotsDir.IsEmpty() && !Scene->bRace)
+	{
+		static const TCHAR* const StageNames[3] = { TEXT("standing"), TEXT("driving"), TEXT("air") };
+		const auto SetWeaponShadowsChoice = [](int32 Choice)
+		{
+			for (FSpeedSwitch& Sw : FSpeedSwitches::All())
+				if (Sw.Key == "WeaponShadows") { FSpeedSwitches::Set(Sw, Choice); break; }
+		};
+		if (Session.ShotPhase == 0)
+		{
+			TopUpCrowd(*Scene);
+			if (Session.ShotStage == 0) Car->AutoInput = FBuggyInput();
+			else DriveLoop(*Scene, Dt);
+			Session.ShotClock += Dt;
+			if (Session.ShotClock >= Session.ShotNextFire)
+			{
+				Round->Arms()->FireNow();
+				Session.ShotNextFire = Session.ShotClock + 1.1f;
+			}
+			const float SpeedMps = Car->GetState().Velocity.Size2D() / 100.f;
+			bool bReady = false;
+			if (Session.ShotStage == 0) bReady = Session.ShotClock >= 3.2f;
+			else if (Session.ShotStage == 1) bReady = (Session.ShotClock >= 3.5f && SpeedMps >= 6.5f) || Session.ShotClock >= 5.5f;
+			else bReady = (Session.ShotClock >= 0.6f && GMaxWeaponAboveCm >= 350.f) || (Session.ShotClock >= 4.5f && GMaxWeaponAboveCm >= 200.f) || Session.ShotClock >= 9.0f;
+			if (bReady)
+			{
+				UE_LOG(LogTemp, Display, TEXT("WeaponShadowShots stage %s: freezing at t=%.2fs speed=%.1fm/s air=%.0fcm"),
+					StageNames[Session.ShotStage], Session.ShotClock, SpeedMps, GMaxWeaponAboveCm);
+				SetWeaponShadowsChoice(0);
+				ARoundGame::bFreezeVisuals = true;
+				UGameplayStatics::SetGamePaused(GetWorld(), true);
+				Session.ShotPhase = 1;
+				Session.ShotWait = 8;
+			}
+		}
+		else if (Session.ShotPhase == 1)
+		{
+			if (--Session.ShotWait <= 0)
+			{
+				const FString Path = Session.WeaponShadowShotsDir / FString::Printf(TEXT("weapon_shadows_%s_on.png"), StageNames[Session.ShotStage]);
+				FScreenshotRequest::RequestScreenshot(Path, false, false);
+				UE_LOG(LogTemp, Display, TEXT("WeaponShadowShots: requested %s"), *Path);
+				Session.ShotPhase = 2;
+				Session.ShotWait = 4;
+			}
+		}
+		else if (Session.ShotPhase == 2)
+		{
+			if (--Session.ShotWait <= 0)
+			{
+				SetWeaponShadowsChoice(1);
+				Session.ShotPhase = 3;
+				Session.ShotWait = 10;
+			}
+		}
+		else if (Session.ShotPhase == 3)
+		{
+			if (--Session.ShotWait <= 0)
+			{
+				const FString Path = Session.WeaponShadowShotsDir / FString::Printf(TEXT("weapon_shadows_%s_off.png"), StageNames[Session.ShotStage]);
+				FScreenshotRequest::RequestScreenshot(Path, false, false);
+				UE_LOG(LogTemp, Display, TEXT("WeaponShadowShots: requested %s"), *Path);
+				Session.ShotPhase = 4;
+				Session.ShotWait = 4;
+			}
+		}
+		else if (Session.ShotPhase == 4)
+		{
+			if (--Session.ShotWait <= 0)
+			{
+				SetWeaponShadowsChoice(0);
+				ARoundGame::bFreezeVisuals = false;
+				UGameplayStatics::SetGamePaused(GetWorld(), false);
+				++Session.ShotStage;
+				Session.ShotPhase = 0;
+				Session.ShotClock = 0.f;
+				Session.ShotNextFire = 0.5f;
+				if (Session.ShotStage >= 3)
+				{
+					RecordScene(*Scene);
+					++Session.Index;
+					bSceneReady = false;
+					Rest = 0.6f;
+					AdvanceOrFinish();
+				}
+			}
+		}
+		return;
+	}
 
 	if (Scene->bRace)
 	{
@@ -899,7 +1012,7 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 		const float Along = Road0.Length() * 0.42f;
 		const FVector2f Pos2 = Road0.At(Along), Fwd2 = Road0.Forward(Along);
 		const float GroundZ = Round->Arms()->Floor(Pos2, 3000.f);
-		Car->PlaceAt(FVector(Pos2.X, Pos2.Y, GroundZ + 60.f), FVector(Fwd2.X, Fwd2.Y, 0), 8.f);
+		Car->PlaceAt(FVector(Pos2.X, Pos2.Y, GroundZ + 60.f), FVector(Fwd2.X, Fwd2.Y, 0), Session.WeaponShadowShotsDir.IsEmpty() ? 8.f : 0.f);
 		Focus = FVector(Pos2.X, Pos2.Y, GroundZ + 250.f);
 		Eye = FVector(Pos2.X - 2200.f, Pos2.Y - 3200.f, GroundZ + 2400.f);
 	}
@@ -934,8 +1047,22 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 
 	if (ARoundController* PC = Player())
 	{
-		if (bLockCamera || !Session.bFromMenu) PC->Watch = FTransform((Focus - Eye).Rotation(), Eye);
+		if (!Session.WeaponShadowShotsDir.IsEmpty()) PC->Watch.Reset();
+		else if (bLockCamera || !Session.bFromMenu) PC->Watch = FTransform((Focus - Eye).Rotation(), Eye);
 		else PC->Watch.Reset();
+	}
+	if (!Session.WeaponShadowShotsDir.IsEmpty())
+	{
+		if (!Session.bSavedCalmPretend)
+		{
+			Session.SavedCalmPretend = FCalmView::Pretend;
+			Session.bSavedCalmPretend = true;
+		}
+		FCalmView::Pretend = 1.f;
+		Session.ShotStage = 0; Session.ShotPhase = 0; Session.ShotWait = 0;
+		Session.ShotClock = 0.f; Session.ShotNextFire = 0.6f;
+		for (FSpeedSwitch& Sw : FSpeedSwitches::All())
+			if (Sw.Key == "WeaponShadows") { FSpeedSwitches::Set(Sw, 0); break; }
 	}
 
 	bDustinReady = false;

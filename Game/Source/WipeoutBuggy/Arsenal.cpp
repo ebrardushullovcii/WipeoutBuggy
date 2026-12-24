@@ -909,6 +909,8 @@ void AArsenal::Advance(float Dt)
 	bBoostWas = State.bBoosting;
 }
 
+float GMaxWeaponAboveCm = 0.f;
+
 void AArsenal::Draw(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AArsenal_Draw);
@@ -934,6 +936,7 @@ void AArsenal::Draw(float Dt)
 	Props.Veil = [this, bSoftShadows, CarPos, &Shadows](FName Piece, const FBox& Box, const FTransform& At, float Fade)
 	{
 		const float Out = FWeaponShow::bSolid ? Fade * Calm.Stays() : FClearFight::Close(Box, At, Calm.Let(Piece, Box, At, Fade));
+		if (FCalmView::SkipBelow > 0.f && Out <= FCalmView::SkipBelow) return 0.f;
 		if (bSoftShadows && Out > 0.05f && Shadows.Num() < 64 && Props.CastsShadow(Piece))
 		{
 			const FVector Half = Box.GetExtent() * At.GetScale3D().GetAbs();
@@ -950,11 +953,27 @@ void AArsenal::Draw(float Dt)
 	DrawWeapons();
 	Props.Veil = nullptr;
 	Calm.End();
+	GMaxWeaponAboveCm = 0.f;
+	const FTransform CamTf = Round->Car()->CameraPlace();
+	const FVector CamPos = CamTf.GetLocation();
+	const FVector CamFwd = CamTf.GetRotation().GetForwardVector();
 	for (const FWeaponShadow& S : Shadows)
 	{
 		const float GroundZ = Floor(FVector2f(float(S.Mid.X), float(S.Mid.Y)), float(S.Mid.Z) + 200.f);
 		if (S.Mid.Z + S.Half.Z < GroundZ - 20.) continue;
 		const float Above = FMath::Max(float(S.Mid.Z - S.Half.Z) - GroundZ, 0.f);
+		if (Above >= 200.f && Above <= 1600.f)
+		{
+			const FVector ToW = S.Mid - CamPos;
+			const double Dist = ToW.Size();
+			if (Dist >= 500.0 && Dist <= 4200.0 && FVector::DotProduct(ToW, CamFwd) >= 0.72 * Dist)
+			{
+				const FVector ToG = FVector(S.Mid.X, S.Mid.Y, GroundZ) - CamPos;
+				const double DistG = ToG.Size();
+				if (DistG > 100.0 && FVector::DotProduct(ToG, CamFwd) >= 0.65 * DistG)
+					GMaxWeaponAboveCm = FMath::Max(GMaxWeaponAboveCm, Above);
+			}
+		}
 		if (Above > 2800.f) continue;
 		const float Air = FMath::Clamp(1.f - Above / 2400.f, 0.25f, 1.f);
 		const float Shade = FMath::Clamp(S.Fade * 0.65f * Air, 0.f, 0.85f);
