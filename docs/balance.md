@@ -448,17 +448,19 @@ The leading tower is built three times as often as three others. 60 rounds each,
 
 ### Merged towers
 
-Two tier 6 towers side by side against a very tough crowd. How much more damage a second the team does when they merge:
+Merging costs as much XP (`MergeXp`) as more than two finished towers. So each merged tower was compared with the same two towers plus two more finished ones, in the real game code, against surfers with four times their health. **Every merge now adds clearly more damage than the two extra towers would.** Some examples, 24 December:
 
-| Merged tower | More damage | Merged tower | More damage |
-|---|---:|---|---:|
-| Car Wash | 33% | Frankenfridge | 8% |
-| Eel of Fortune | 25% | Dunk Tank | 5% |
-| Bug Zapper | 21% | Snow Globe | 4% |
-| Bad Hair Day | 21% | Wacky Walter | 4% |
-| Slushie Machine | 17% | Free Samples | 3% |
+| Merged tower | Merging adds | Two more towers add |
+|---|---:|---:|
+| Frankenfridge | 470% | 130% |
+| Snow Globe | 347% | 8% |
+| Wacky Walter | 173% | 84% |
+| Speed Trap | 136% | 120% |
+| Eel of Fortune | 128% | 116% |
+| Flume of Doom | 128% | 85% |
+| Go With the Flow | 81% | 8% |
 
-The ones on the right mostly stop surfers or throw them back, which this test doesn't count. None of them was tested in whole endless rounds.
+Six were too weak for their price before and got stronger: Eel of Fortune, Flume of Doom, Go With the Flow, Speed Trap, Wacky Walter and Snow Globe. Frankenfridge got weaker. None of them was tested in whole endless rounds.
 
 ### Car tricks, tower bonuses and favorite ground
 
@@ -474,7 +476,7 @@ Differences this small can be luck, so all we know is that they don't make a car
 
 - Prices, tiers and tower XP work exactly like on the first four towers.
 - After being fooled, a surfer can't fall for any decoy for 12 seconds.
-- Merging two towers costs 1,500 XP (`MergeXp`).
+- Merging two towers costs 3,500 XP (`MergeXp`).
 - The helicopter brings a wrecked car back once every four waves.
 
 ## On screen at once
