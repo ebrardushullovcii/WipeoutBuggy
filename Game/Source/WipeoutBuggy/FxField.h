@@ -70,6 +70,8 @@ public:
 	void Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha);
 
 	static FLinearColor Tint(EFxLook Look);
+	int32 ActiveShots() const { return Shots.Num(); }
+	int32 ActiveRings() const { return Rings.Num(); }
 
 private:
 	struct FRing { FVector At; float Radius, Time, Seconds; FLinearColor Color; };

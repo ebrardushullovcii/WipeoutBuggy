@@ -135,7 +135,7 @@ Blue lines differ from the default.
 | Page | What's on it |
 |---|---|
 | Problems | Write something down (F3), whether it asks for words, go back to any kept moment, open the folder. See [play-log.md](play-log.md) |
-| Your rounds | Whether your rounds are written down on this PC, from how many milliseconds on a picture counts as slow, open the folder |
+| Your rounds | Whether your rounds are written down on this PC, the 10-second slow-moment black box (on/off, adaptive spike ratio, live status), from how many milliseconds on a picture counts as slow, open the folder |
 | Maps | Go to any map right away. A map whose level isn't built yet says so |
 | Desert | Only on Redwater: ripples in the sand, cracks in the hard ground, the layers in the rock, sunlight and haze |
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
@@ -213,7 +213,8 @@ Blue lines differ from the default.
 | Endless | Start endless right now, the swap screen, all 15 reactions on the surfers near the car, how strong they are, how long wet or cold lasts, the big names, both paths of a tower to tier 6, what comes back when you sell one |
 | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
 | Merge numbers | Every number of these effects, such as how many sharks swim around the tank, or how far the dancer throws your car |
-| Speed test | Run any of the five fixed speed scenes (fullest wave on each map, 35 finished towers in one picture, 6 merged weapons in the thickest crowd) or all five in about two minutes, read average, worst 1%, longest frame and game/draw/GPU times on screen, stop early, change scene length, unlock the fixed camera. Four more scenes with 400, 700, 1,000 and 1,500 surfers and 45 towers. "Show where the time goes" lists the most expensive parts of a frame while you play |
+| What costs speed | Live FPS and frame/game/draw/GPU ms delta against baseline, plus switches to turn off surfers (thinking, walking, drawing, shadows, animation), towers (parts, aiming, shadows, effects), weapons, splashes, sparks, numbers, every HUD sign by itself, sounds, world (plants, water, sky, animals, loose props, houses), render passes (shadows, AA/TSR, AO, reflections, bloom, fog), physics, offscreen/far/hidden work, proxy rebuilds, and big groups — all live while playing |
+| Speed test | Run the five classic scenes, the 4 crowds (400–1,500 surfers), the true endgame (650 surfers, 45 towers with merges, 6 super weapons, boss, Dustin), all 8 maps, or all 7 races; read average, worst 1%, longest frame and game/draw/GPU times on screen; stop early, change scene length, unlock the fixed camera. "Show where the time goes" lists the most expensive parts of a frame while you play |
 | Sound | How loud the engine, music and everything else is, and the pause between two lines of a driver |
 
 New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.

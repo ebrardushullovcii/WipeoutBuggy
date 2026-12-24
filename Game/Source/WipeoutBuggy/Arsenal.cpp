@@ -1,4 +1,5 @@
 #include "Arsenal.h"
+#include "FrameBlackBox.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GlareAct.h"
 #include "WhistlerAct.h"
@@ -107,6 +108,7 @@ void AArsenal::ShowTricks()
 		if (FWeaponAct* X = Act(N)) X->Evolve(); else if (FLateAct* L = Late(N)) L->Evolve();
 		Round->Fx()->Confetti(PartPlace(N).GetLocation(), 30);
 		Round->News.Evolved = Now(); Round->News.EvolvedWhat = N;
+		FFrameBlackBox::NoteEvent(EBlackBoxEvent::Evolution);
 	}
 	Round->Fx()->Ring(CarAt(), 800.f, Violet, 0.7f);
 	Round->Fx()->Burst(CarAt() + FVector(0, 0, 120), 18, 1.f, Violet, FLinearColor(1.f, 0.72f, 0.1f), 1.5f);
