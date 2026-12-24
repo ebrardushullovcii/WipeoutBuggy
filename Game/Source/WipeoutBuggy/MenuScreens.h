@@ -30,13 +30,15 @@ struct FMenuHooks
 /**
  * Everything around a round: title, map, driver and car, towers, garage, settings, the pause menu and the end of a round.
  * Rebuilt from title, prep, settings, pause and result in the art/screens folder. One widget over the running level, so nothing has to load.
- * MenuPrep.cpp, MenuSettings.cpp, MenuResults.cpp and MenuDrivers.cpp hold their own pages.
+ * MenuPrep.cpp, MenuRaces.cpp, MenuSettings.cpp, MenuResults.cpp and MenuDrivers.cpp hold their own pages.
  */
 class SMenuScreens : public SLeafWidget
 {
 public:
 	/** What a freshly loaded map opens with. A race sets it before it leads back here, and then it's the title again. */
 	static inline EMenu FirstPage = EMenu::Title;
+	/** The race somebody just came from, so its card is up when the map page opens. */
+	static inline FName LastRace;
 
 	SLATE_BEGIN_ARGS(SMenuScreens) {}
 	SLATE_END_ARGS()
@@ -72,6 +74,12 @@ public:
 	void Arrive();
 	/** A map by the name on its card. */
 	static FString MapTitle(FName Map);
+	/** The same inside a sentence: "the giant dam". */
+	static FString MapInWords(FName Map);
+	/** Whether this race's level is in the game yet. */
+	static bool IsRaceThere(FName Race);
+	/** The race that starts on this map, if this player may drive it already. */
+	static FName NextRace(const UProfile& Who, FName Map);
 	/** The saved round, see MenuContinue.cpp. */
 	void Continue();
 	void SaveAndLeave();
@@ -79,6 +87,7 @@ public:
 
 private:
 	friend class AMenuTest;
+	friend class ARaceTest;
 	struct FAsk
 	{
 		FString Title, Text, Lose, Keep, Yes, No;
@@ -227,6 +236,27 @@ private:
 	double LeftAt = 0, ArrivedAt = -1;
 	bool bArriving = false;
 	void ShowMap(FName Map);
+
+	// races, in MenuRaces.cpp. They come from data/race_tracks.csv, and the Race rows of data/unlocks.csv say where each one starts
+	/** The race whose card is up instead of a map, and the one somebody is picking a car for. */
+	FName ShownRace, Racing;
+	TMap<FName, float> RaceTimes;
+	/** The columns of the map page, by the names of their cards. Five fit next to each other. */
+	struct FColumn { FName Map, Race; };
+	TArray<FColumn> MapRow;
+	static constexpr int32 MostColumns = 5;
+	int32 FirstColumn = 0;
+	/** Brings the card that's up back into view. */
+	bool bFollow = true;
+	static FName RaceSpot(FName Race);
+	static FName RaceTo(FName Map);
+	static TArray<FName> RacesUnder(const TArray<FName>& Maps);
+	void RaceBackdrop(Sign::FPainter& P) const;
+	void RaceCard(Sign::FPainter& P, FName Race, FVector2f At, float Turn);
+	void RaceInfo(Sign::FPainter& P);
+	bool StepColumn(int32 Way);
+	void PickRace(FName Race);
+	void GoRace();
 	/** How much of the screen is under water, from 0 to 1. */
 	float Washed() const;
 	void Wash(const Sign::FPainter& P, float T, FName To = NAME_None) const;

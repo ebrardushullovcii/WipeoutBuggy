@@ -18,10 +18,16 @@ The owner played the dam on hard to the end. "You guys cooked", "this game is al
   - Today six weapons at level 1 or 2 look almost as big as finished ones. So every weapon starts with few, small and clear shots, and only grows with its levels.
   - The [clear view](calm-view.md) is strictest at the start and loosens over the round. Bosses can always be seen, also the last one.
   - A weapon's reach has to feel earned. Nothing shoots across the whole map at full strength.
-- **A calm screen.** The small map, the race's progress and all the other signs together are too much, even at 80% size.
+- **A calm screen.** The small map, the race's progress and all the other signs together are too much, even at 80% size. Built, and waits for a try in the game: signs only come when they matter. Which one when is agents' choice, all in [calm-screen.md](calm-screen.md).
 - **Far more waves than 15, about ten times the surfers,** and they come spread out instead of all at once.
 - **Much harder.** Hard was far too easy. A good setup should win about half of its rounds on medium, or a bit less. The first five waves get easier, the later ones harder.
 - **Waves come by themselves.** Starting them yourself stays a setting.
+
+### Races · 24 December 2026, about 4:00
+
+- **The other racers should be more aggressive towards you.** "Not that they're trying to beat me, they're trying to take me out."
+- **Rivals ahead of you may not be faster than you,** so you can always catch up. Rivals behind you may be up to 150% of your speed, "something like that".
+- **If you crash or stop, they keep going,** maybe a little slower.
 
 ### What comes first · 23 December 2026, 18:15
 
@@ -174,6 +180,7 @@ The owner played the dam on hard to the end. "You guys cooked", "this game is al
 
 - **Damage:** the car should do about half of it late in a round. Towers earn XP for damage, not for last hits.
 - **All 14 weapon merges stay,** the ones from before the steady weapons. The owner has heard this suggestion and hasn't objected. Dropping one would mean finding its weapons a new partner, because every weapon keeps a way to merge.
+- **Two more cameras to try** (24 December): free look, and one that keeps the biggest group nearby in the picture. The owner asked to explore other cameras, but how they work was left to us. Today's camera stays the standard until one of them feels better. See [driving-cameras.md](driving-cameras.md).
 - **Kicker:** flips make her shoot faster from the start, not only after her second upgrade.
 - **Turned-around surfers** run back about 80 m, twice at most. Bosses never turn around.
 - **The lifeguard tower's rescue** comes with the last upgrade of his Rescue path and works once every four waves. The number is today's and can be tuned.
@@ -186,6 +193,7 @@ The owner played the dam on hard to the end. "You guys cooked", "this game is al
 - **The dam:** you win the moment the king falls, even with surfers left. Only 15 solid trees stand inside the map. The timing of the finale is in [finale.md](../art/map-dam/finale.md).
 - **The six finds:** shrines start only during a wave and pay once per round, but you can retry the sandcastle and the leap. Which blessings and curses the wheel has besides double jump and square wheels, where everything stands, that Gnorman is an extra tower card, and that the shopping cart drives like a light buggy. All in [finds.md](finds.md).
 - **Stars and prices:** how many stars each tower needs, and cars for 2,000 to 5,000 garage points.
+- **Races in the menu** (24 December): the owner wants to click a race and just drive it, like a map of its own. How that works is ours: races have their own row below the maps, a race opens with the first win on the map above it and stays open for good, and it asks only for driver and car. F1 can open them all from the start.
 - **Losing:** after a lost race you just try again. A lost map still gives some garage points.
 - **Bosses:** which one comes on which map.
 - **The bosses' moves** (23 December 2026): the captain flies to one of the two closest roads at 12 m/s, a fall always takes the same 7 s and can't happen again for 8 s, the shark only dives where the ground is wide enough, the king sends no wave once he's at the tank, and all their numbers. They're in [boss-moves.md](boss-moves.md) and can be tried in F1. Nobody has played with them yet.
@@ -203,6 +211,7 @@ The owner played the dam on hard to the end. "You guys cooked", "this game is al
 - **The storm tide and Redwater's flood:** when they come and go to the second, that surfers wade up to 0.9 m and swim in deeper water, that new surfers wait until the water is up, that chests and XP float, and that both come back every fifth wave in endless. All of it is in [moving-water.md](moving-water.md) and can be tried in F1.
 - **The three steady weapons:** that they are a popcorn cannon, a squirt gun and a flip-flop launcher, all their numbers and jokes, and their mini evolutions Movie Night, Fire Drill and Sole Mates. Also their two merges, **Drive-in** (popcorn cannon and flip-flop launcher) and **Fire Brigade** (squirt gun and fire trail), with their round effects. The owner hasn't seen any of it. One part breaks a rule that held for everybody until now: the Fire Brigade's buckets refill the water tank, up to 60 health per wave. Each merge can be taken out by itself. All of it is in [the weapons' README](../art/steady-weapons/README.md) and can be tried in F1.
 - **At most 700 surfers at once** (23 December) instead of 450. The owner wants more enemies, but not how many. 700 is careful until the PC has measured 1,000, see [speed-test.md](speed-test.md).
+- **How rivals hunt you in races** (24 December): at most two at a time, each attack can be seen for about half a second, you get 4 seconds of peace after a hit, and nobody starts anything on the last 170 m. Rivals ahead drive at 95% of your usual speed and down to 78% once they're 40 m ahead, but they stop waiting at 160 m, so standing around still costs the race. On the last 30% the help fades out. A car slower than 75 km/h, so every new one, gets attacked less often. All of it is on the F1 page Race rivals.
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 
 ## Still open
@@ -226,7 +235,7 @@ Don't treat a suggestion in another doc as the answer to any of these.
 
 **Races**
 - Whether the rule for warnings also counts in races, where a sign says that a rival is about to ram you.
-- How much a better car should help you win. Today the rivals' speed follows the player's car completely, garage upgrades included, so races stay close but an upgrade hardly helps. That's how agents planned it. Their idea for later: rivals follow only part of the upgrades, the pack waits half as much, and all rivals are 5% faster.
+- How much a better car should help you win. Today the rivals' speed follows the player's car completely, garage upgrades included, so races stay close but an upgrade hardly helps. That's how agents planned it. Since 24 December they also go by how fast you really drive. Their idea for later: rivals follow only part of the upgrades.
 
 **Maps**
 - Whether the dam has the right number of jokes.

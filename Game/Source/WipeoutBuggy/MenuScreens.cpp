@@ -29,6 +29,7 @@ void SMenuScreens::Construct(const FArguments&, ARoundController* InOwner)
 	Owner = InOwner;
 	Profile = UProfile::Get(InOwner);
 	Pick = Me().Loadout();
+	ShownRace = LastRace; LastRace = NAME_None;
 	ShownPoints = Me().Points();
 	Now = Sign::Clock(FSlateApplication::Get().GetCurrentTime());
 	SetCanTick(true);
@@ -129,12 +130,12 @@ void SMenuScreens::Open(EMenu To)
 	bAsking = bCredits = bListening = bDragging = bGoing = false;
 	ListOf = NAME_None; Draft.Reset();
 	Me().Notice = To == EMenu::Title ? Me().Notice : FString();
-	if (To == EMenu::Map) Spots.Focus(FName(*FString::Printf(TEXT("Map%d"), ShownMap)));
+	if (To == EMenu::Map) { Racing = NAME_None; RaceTimes.Reset(); bFollow = true; Spots.Focus(ShownRace.IsNone() ? FName(*FString::Printf(TEXT("Map%d"), ShownMap)) : RaceSpot(ShownRace)); }
 	else if (To == EMenu::Hard) Spots.Focus(Pick.Difficulty == "Easy" ? FName("Hard0") : Pick.Difficulty == "Hard" ? FName("Hard2") : FName("Hard1"));
 	else if (To == EMenu::Ride) { bCarInfo = false; Spots.Focus(FName(*FString::Printf(TEXT("Driver%d"), ShownDriver))); }
 	else if (To == EMenu::Towers) Spots.Focus("Go");
 	else if (To == EMenu::Garage) { const FGarageOffer O = Me().Cheapest(Pick.Car); Spots.Focus(O.Level ? O.Part : FName("Engine")); }
-	else if (To == EMenu::Title) { Pick = Me().Loadout(); ShowMap(Pick.Map); Spots.Focus(FRoundSave::Get().Has(Me()) ? FName("Continue") : FName("Play")); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
+	else if (To == EMenu::Title) { ShownRace = Racing = NAME_None; Pick = Me().Loadout(); ShowMap(Pick.Map); Spots.Focus(FRoundSave::Get().Has(Me()) ? FName("Continue") : FName("Play")); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
 	else if (To == EMenu::Pause) Spots.Focus("Resume");
 	else if (To == EMenu::Result) Spots.Focus("First");
 	if (Was == EMenu::Title && To != EMenu::Title) bSeen = true;
@@ -200,6 +201,7 @@ void SMenuScreens::Step(FVector2f D)
 {
 	if (bListening || bGoing) return;
 	if (Page == EMenu::Hard && !bAsking) { if (D.X != 0.f) StepHard(D.X > 0.f ? 1 : -1); return; }
+	if (Page == EMenu::Map && !bAsking && D.X != 0.f && StepColumn(D.X > 0.f ? 1 : -1)) return;
 	if (Page == EMenu::Settings && !bAsking && D.X != 0.f) if (const FSettingRow* R = RowHere()) { Change(*R, D.X > 0 ? 1 : -1); return; }
 	const FName Was = Spots.Current;
 	Spots.Step(D);

@@ -45,7 +45,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `strips`, `strip_paints` | One picture strip of `art/effects`: its grid, speed, size and where it stands; and one set of colors for them. See [docs/strips.md](../docs/strips.md) |
 | `garage_upgrades`, `garage_stats` | One garage level with price and text, and one number it changes |
 | `garage_points` | One way to earn points |
-| `race_tracks`, `race_places` | One race course with its track file, texts and rivals' pace, and one spot on it to start from. A new race needs a row here, its level in `MapsToCook` and `Import-Race.ps1 -Track <Name>` |
+| `race_tracks`, `race_places` | One race course with its track file, texts and rivals' pace, and one spot on it to start from. A new race needs a row here, its level in `MapsToCook` and `Import-Race.ps1 -Track <Name>`. Its card in the menu then comes by itself: a `Race` row in `unlocks` says which map it starts from and opens with, and without that row it's always open. `Import-Art.ps1 -Only screens` makes the card's picture from `1-start.jpg` in the `renders` folder next to its `Art` file |
 | `race_types`, `race_rivals` | One kind of rival vehicle, and one of the seven rivals with their character |
 | `race_items`, `race_points`, `race_rules` | One race item, one way to earn style points, and every other race number |
 | `finds` | One number of the hidden things on the maps, see [finds.md](../docs/finds.md) |
@@ -121,7 +121,9 @@ After that the chain leaves the car alone for `ChainRestSeconds`. With fewer tha
 
 **Loot.** Roll a rarity for each of the 3 choices: `BaseChance` + `ChancePerLuck` × luck. `LevelsGiven` is how many levels it adds, up to the maximum. Things you already own are offered `OwnedOfferWeight` times as often as new ones. Once you own one weapon of a super weapon, the parts you don't have yet are offered more often: `RecipeOfferWeight` times if it needs the car's starting weapon, and `OtherRecipeOfferWeight` times if not. If a part belongs to both kinds, `OtherRecipeOfferWeight` counts. Once you own both weapons, their next levels count `OwnedOfferWeight` × `PairOfferWeight`. Only offer weapons with `Kind` `Weapon` and `Ready` `True`, and only count super weapons that are `Ready`.
 
-**Race rivals.** `TopSpeed`, `Accel` and `BoostSpeed` in `race_types` are shares of the player's car, and `Pace` in `race_rivals` multiplies them. So rivals get faster when the player upgrades. `Fight`, `Brave` and `Tricks` are chances from 0 to 1. `LevelPace` in `race_rules` makes all rivals faster or slower at once.
+**Race rivals.** `TopSpeed`, `Accel` and `BoostSpeed` in `race_types` are shares of the player's car, and `Pace` in `race_rivals` multiplies them. So rivals get faster when the player upgrades. `Fight`, `Brave` and `Tricks` are chances from 0 to 1. `LevelPace` in `race_rules` is how fast they are on their own, on the last stretch and without a player.
+
+How fast they may be next to the player's usual speed is in `race_rules`: `SpeedAhead` and `SpeedFarAhead` for the ones ahead, `SpeedBehind` for the ones behind. `Aggression` and everything that starts with `Hunt` decide how often and how hard they go after the player. `Ram`, `Squeeze`, `Block` and `Brake` in `race_rivals` say what each of them likes to do, from 0 for never to 1.
 
 **Knocked-out towers.** Park next to one for `DriveRepairSeconds` to fix it for free, or pay `RepairCostShare` of its build price from the pause view.
 

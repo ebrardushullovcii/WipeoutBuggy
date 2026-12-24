@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "BuggySim.h"
 #include "RaceData.h"
+#include "RaceHunt.h"
 #include "RaceTrack.h"
 
 class ABuggyPawn;
@@ -24,6 +25,8 @@ struct FRaceBrain
 	float DriftSide = 0.f, DriftRoll = 0.f, DriftRest = 0.f;
 	int32 Target = -1;
 	float Anger = 0.f, FightRest = 3.f;
+	/** What it is doing to the player right now, decided by FRaceHunt. */
+	FRaceAttack Hunt;
 	enum class ESlip : uint8 { None, Wide, Lift, Wobble } Slip = ESlip::None;
 	float SlipTime = 0.f, SlipSide = 1.f;
 	float ItemWait = 1.f;
@@ -69,10 +72,12 @@ struct FRacer
 	float Time = 0.f;
 	/** Furthest point reached and when, to notice someone going nowhere. */
 	float Mark = 0.f, MarkAge = 0.f;
+	/** Its vehicle's own top speeds next to this player's car, and what it may do right now, all in m/s. Keeps is how much of a top speed is left on average on this road. */
+	float CarTop = 21.f, CarBoost = 26.f, Want = 0.f, Top = 21.f, BoostTop = 26.f, Keeps = 0.93f;
 	int32 WasCut = -1;
 
 	// For the reports
-	int32 Overtakes = 0, Falls = 0, StuckCount = 0, Wipeouts = 0, Hits = 0, HitsTaken = 0, Cuts = 0;
+	int32 Overtakes = 0, Falls = 0, StuckCount = 0, Wipeouts = 0, Hits = 0, HitsTaken = 0, Rammed = 0, Cuts = 0;
 	TArray<FString> Troubles;
 
 	AActor* Actor() const;

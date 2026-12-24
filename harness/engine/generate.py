@@ -17,7 +17,9 @@ def put(path, text):
 
 wanted = set()
 for f in FILES:
-    for name in re.findall(r'^\s*#\s*include\s+"([^"]+)"', open(f, encoding='utf-8').read(), re.M):
+    text = open(f, encoding='utf-8').read()
+    maybe = set(re.findall(r'__has_include\("([^"]+)"\)', text))  # parts of the game that may not be there yet stay away
+    for name in (n for n in re.findall(r'^\s*#\s*include\s+"([^"]+)"', text, re.M) if n not in maybe):
         if name not in OWN and not name.endswith('.generated.h'):
             wanted.add(name)
 for name in wanted:

@@ -45,7 +45,7 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 | `Profile` | Points, garage, unlocks, records and the last picks. `UProfile::Get(anything)` gets it |
 | `SafeFile` | Writes both files so that a crash or a broken file never costs everything |
 | `GameSettings` | All settings and buttons. Read them from `FGameSettings::Live`, and key hints from `Hint(EAct::...)` |
-| `MenuScreens` | The menu widget: title, questions, sound and keys. `MenuPrep`, `MenuSettings` and `MenuResults` hold the other pages |
+| `MenuScreens` | The menu widget: title, questions, sound and keys. `MenuPrep`, `MenuRaces`, `MenuSettings` and `MenuResults` hold the other pages |
 | `MenuTest` + `Tools/Test-Menus.ps1` | Plays through the menus and takes pictures |
 | `ProgressPage` | The F1 page for all of it |
 | `Challenges` | Watches a round for the drivers' challenges and unlocks them. The words and numbers are in `data/drivers.csv` |

@@ -31,7 +31,9 @@ public:
 	void Again();
 	/** After a win: straight into the map it opened, or to the menus if that map isn't in the game yet. */
 	void GoOn();
-	/** Back to the menus: the maps or the garage. */
+	/** Straight to another race. */
+	void GoRace(FName Race);
+	/** Back to the menus: the maps and races, or the garage. */
 	void Leave(bool bGarage = false);
 
 private:

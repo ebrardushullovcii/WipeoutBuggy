@@ -131,6 +131,9 @@ private:
 		FName Clip, Shown;
 		float Rate = 1.f, ClipTime = 0.f, Frame = 0.f, FromFrame = 0.f;
 		double Changed = -100;
+		/** For the sounds: the last step he took, and whether he was swinging in the step before. */
+		int32 Stepped = 0;
+		bool bSwung = false;
 	};
 	struct FPuddle { FVector At; double Since = 0, Until = 0; float Radius = 500.f; };
 	struct FEgg { FVector At, Vel; double Hatches = 0; int32 Road = 0; float Along = 0.f, Health = 1.f, Hits = 1.f, Turned = 0.f; };
@@ -158,6 +161,8 @@ private:
 	static void TurnTo(FSurfer& S, const FVector2f& Way, float DegreesPerSecond, float Dt);
 	/** Starts a move, with the movement of the same name. */
 	void Do(FSurfer& S, FMind& M, FName Move);
+	/** What you hear all the time or in step with a movement: feet, wheels, loops and the swing at the tank. */
+	void Sound(FSurfer& S, FMind& M);
 	/** Done, and he walks on. */
 	void Over(FSurfer& S, FMind& M);
 	/** Goes on along the road from wherever he is now. */
