@@ -61,6 +61,15 @@
 #include "Wildlife.h"
 
 extern float GMaxWeaponAboveCm;
+extern int32 GCornProbe;
+extern bool GCornReset;
+namespace CornProbe
+{
+	static FString Order;
+	static int32 Pass = -1;
+	static bool bShot = false;
+	constexpr float Seconds = 3.5f;
+}
 
 namespace SpeedTestLocal
 {
@@ -268,6 +277,7 @@ const TArray<ASpeedTest::FSceneInfo>& ASpeedTest::Scenes()
 		{ "merged_14",           TEXT("45 towers and all 14 merged towers (700 surfers)"),             "Redwater",          606, "redwater_wave", 700,  "optin",   45, "SharkRider", false },
 		// ---- Opt-in 4 mini-evolution light shows (Conga Line, Wall of Sound, Sticky Ball, Roaming Hole) in a full fight
 		{ "light_shows",         TEXT("4 mini-evolution light shows in a full fight (450 surfers)"),   "Coast",             506, "light_shows",   450,  "optin",    8, "BoardGiant", false },
+		{ "corn_probe",          TEXT("Standing corn and a drive through it"), "Corn", 705, "quiet", 0, "optin", 0, NAME_None, false },
 		{ "quiet",               TEXT("Quiet moment: Coast with car parked, no surfers or towers"),    "Coast",             101, "quiet",         0,    "optin",    0, NAME_None,    false },
 
 		// ---- True endgame: 650 surfers, 45 towers with merges, 6 maxed+merged weapons, last boss, Dustin
@@ -984,7 +994,31 @@ void ASpeedTest::Tick(float Dt)
 	else
 	{
 		TopUpCrowd(*Scene);
-		DriveLoop(*Scene, Dt);
+		if (Scene->Name == "corn_probe")
+		{
+			using namespace CornProbe;
+			const int32 Next = FMath::Clamp(FMath::FloorToInt((Clock - Warmup) / Seconds), 0, Order.Len() * 2 - 1);
+			const bool bDrive = Next >= Order.Len();
+			if (Pass != Next)
+			{
+				Pass = Next;
+				GCornProbe = Order[Next % Order.Len()] - '0';
+				GCornReset = true;
+				bShot = false;
+				const FVector2f Start(bDrive ? -22000.f : -100.f, -9550.f);
+				Car->PlaceAt(FVector(Start.X, Start.Y, Round->Crowd()->Ground(Start, 3000.f) + 70.f), FVector::ForwardVector, bDrive ? 15.f : 0.f);
+			}
+			FBuggyInput Input;
+			if (bDrive)
+			{
+				const FVector Aim = FVector(2400., -9550. - Car->GetActorLocation().Y, 0.).GetSafeNormal();
+				Input.Throttle = 1.f;
+				Input.Steer = FMath::Clamp(float((Car->GetActorForwardVector() ^ Aim).Z) * 2.2f, -1.f, 1.f);
+			}
+			Car->AutoInput = Input;
+			if (ARoundController* PC = Player()) PC->Watch.Reset();
+		}
+		else DriveLoop(*Scene, Dt);
 		FSpeedCam::Frame(Player(), Round, Car, *Scene, Clock, Dt);
 		if (Scene->Like == "endgame" && bDustinReady)
 		{
@@ -1046,6 +1080,18 @@ void ASpeedTest::Tick(float Dt)
 		const int32 CurDrawCalls = GNumDrawCallsRHI[0];
 		const int32 CurTris = GNumPrimitivesDrawnRHI[0];
 
+		if (Scene->Name == "corn_probe")
+		{
+			using namespace CornProbe;
+			const float Within = Clock - Warmup - Pass * Seconds;
+			if (Within >= 1.15f && Within < Seconds)
+				UE_LOG(LogTemp, Display, TEXT("CornSample %d %d %.4f %.3f %.3f %.3f %.3f %.3f %.1f %.1f"), Pass, GCornProbe, Within, CurFrameMs, CurGameMs, CurDrawMs, CurGpuMs, CurRhiMs, Car->GetActorLocation().X, Car->GetActorLocation().Y);
+			if (!bShot && Within >= 2.65f && FParse::Param(FCommandLine::Get(), TEXT("CornPictures")))
+			{
+				bShot = true;
+				FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%s-%02d-%d.png"), *Session.Tag, Pass, GCornProbe), false, false);
+			}
+		}
 		FrameMs.Add(CurFrameMs);
 		GameMs.Add(CurGameMs);
 		RenderMs.Add(CurDrawMs);
@@ -1579,6 +1625,12 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 	LastSay = -10.f;
 	Warmup = Session.WarmupSeconds;
 	Measure = Session.MeasureSeconds;
+	if (Scene.Name == "corn_probe")
+	{
+		CornProbe::Pass = -1;
+		if (!FParse::Value(FCommandLine::Get(), TEXT("CornOrder="), CornProbe::Order) || CornProbe::Order.IsEmpty()) CornProbe::Order = TEXT("0110");
+		Measure = 2.f * CornProbe::Order.Len() * CornProbe::Seconds;
+	}
 	if (Session.bExitWhenDone && FSpeedSwitches::StartCompare(Scene.Name.ToString())) Measure = FSpeedSwitches::CompareSeconds();
 	CrowdMoveSum = CrowdDrawSum = 0.0;
 	PackedSum = 0.0; PackedCount = 0;

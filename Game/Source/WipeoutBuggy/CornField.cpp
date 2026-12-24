@@ -8,6 +8,9 @@
 #include "Misc/FileHelper.h"
 #include "PooledMesh.h"
 
+int32 GCornProbe = 0;
+bool GCornReset = false;
+
 namespace CornField
 {
 	const FLinearColor Green(.34f, .42f, .08f), Straw(.86f, .66f, .2f);
@@ -71,6 +74,7 @@ TArray<UInstancedStaticMeshComponent*> FCornField::Plant(AActor& Home, TFunction
 	if (!Mesh) return All;
 	bPlain = Look != nullptr;
 	UStaticMesh* Combed = bPlain ? nullptr : Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Art/Maps/Corn/Plants/CornFlat_LOD0.CornFlat_LOD0")).TryLoad());
+	for (int32 L = 0; L < Mesh->GetNumLODs(); ++L) UE_LOG(LogTemp, Display, TEXT("CornDetail %d %d triangles"), L, Mesh->GetNumTriangles(L));
 	const FBox Box = Mesh->GetBoundingBox();
 	Tall = FMath::Max((float)Box.GetSize().Z, 1.f); Foot = (float)Box.Min.Z;
 	TMap<int32, int32> Which;
@@ -118,6 +122,7 @@ FTransform FCornField::Patch(int32 Cell, bool bFlat, bool bAsStraw) const
 
 void FCornField::Show(const FVector& Eye)
 {
+	if (GCornReset) { StandUp(); GCornReset = false; }
 	const bool bTall = ShownHeight != Height || bShownStraw != bStraw;
 	ShownHeight = Height; bShownStraw = bStraw;
 	if (bLook || bTall)
@@ -155,9 +160,10 @@ void FCornField::Show(const FVector& Eye)
 	{
 		// From the nearest edge of the block. The mesh has three levels: whole plants, a few fat spikes, one lump.
 		const float Far = FMath::Max(FVector2f::Distance(B.Middle, FVector2f(Eye.X, Eye.Y)) / 100.f - 14.f, 0.f);
-		const int32 Detail = Far < Whole ? 1 : Far < Simple ? 2 : 3;
+		const int32 Detail = GCornProbe == 2 ? 3 : Far < Whole ? 1 : GCornProbe == 1 ? 3 : Far < Simple ? 2 : 3;
+		const bool bStanding = bShow && GCornProbe != 4 && !(GCornProbe == 3 && Far >= Whole) && !(GCornProbe == 5 && Far >= Simple);
 		if (Detail != B.Detail) { B.Detail = Detail; if (!bPlain) B.Mesh->SetForcedLodModel(Detail); if (B.Straw) B.Straw->SetForcedLodModel(FMath::Min(Detail, 2)); }
-		if (B.Mesh->IsVisible() != bShow) B.Mesh->SetVisibility(bShow);
+		if (B.Mesh->IsVisible() != bStanding) B.Mesh->SetVisibility(bStanding);
 		if (B.Straw && B.Straw->IsVisible() != bShow) B.Straw->SetVisibility(bShow);
 	}
 }
