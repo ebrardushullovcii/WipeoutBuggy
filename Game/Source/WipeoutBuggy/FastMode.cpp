@@ -291,12 +291,16 @@ namespace FastModeLocal
 		}
 		else if (OccPresetIdx == 2)
 		{
+			SetVarInt(TEXT("r.AllowOcclusionQueries"), 1);
 			SetVarInt(TEXT("r.HZBOcclusion"), 1);
 			SetVarInt(TEXT("r.NumBufferedOcclusionQueries"), 2);
 		}
 		else
 		{
-			// Smart occlusion: skip near/mid tower occlusion boxes while keeping far queries as a 2-frame fence.
+			// Smart occlusion: explicitly enable queries (in case GPU-only becomes the global default),
+			// skip near/mid tower occlusion boxes while keeping far queries as a 2-frame fence.
+			SetVarInt(TEXT("r.AllowOcclusionQueries"), 1);
+			SetVarInt(TEXT("r.HZBOcclusion"), 0);
 			SetVarInt(TEXT("r.NumBufferedOcclusionQueries"), 2);
 			SetVarInt(TEXT("r.DownsampledOcclusionQueries"), 1);
 			SetVarFloat(TEXT("r.NeverOcclusionTestDistance"), 20000.f);
