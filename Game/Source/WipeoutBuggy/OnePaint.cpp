@@ -33,15 +33,26 @@ namespace
 		return Found;
 	}
 
+	/** Unreal refuses a new mesh on something that stands still, so it may move for a moment. */
+	bool GiveMesh(UStaticMeshComponent* C, UStaticMesh* New)
+	{
+		const EComponentMobility::Type Was = C->Mobility;
+		if (Was == EComponentMobility::Static) C->SetMobility(EComponentMobility::Movable);
+		const bool bGiven = C->SetStaticMesh(New);
+		if (Was != C->Mobility) C->SetMobility(Was);
+		return bGiven;
+	}
+
 	void SwapMesh(FOnePaint::EWhat What, UStaticMeshComponent* C, const TCHAR* From, const TCHAR* To)
 	{
 		UStaticMesh* New = Twin<UStaticMesh>(C->GetStaticMesh(), From, To);
 		if (!New) return;
-		FWore& W = Wore[What].Add(C);
+		FWore W;
 		W.Mesh = C->GetStaticMesh();
 		for (UMaterialInterface* M : C->OverrideMaterials) W.Paints.Add(M);
+		if (!GiveMesh(C, New)) { UE_LOG(LogTemp, Warning, TEXT("One paint: %s keeps %s"), *C->GetName(), *GetNameSafe(C->GetStaticMesh())); return; }
 		C->EmptyOverrideMaterials();
-		C->SetStaticMesh(New);
+		Wore[What].Add(C, MoveTemp(W));
 	}
 
 	void PutOn(FOnePaint::EWhat What, UWorld* World)
@@ -102,7 +113,7 @@ namespace
 			if (!C) continue;
 			// A car that was swapped for another one since then keeps what it has now.
 			if (W.Mesh.IsValid() && !(C->GetStaticMesh() && C->GetStaticMesh()->GetPathName().StartsWith(TEXT("/Game/Art/One/")))) continue;
-			if (W.Mesh.IsValid()) C->SetStaticMesh(W.Mesh.Get());
+			if (W.Mesh.IsValid()) GiveMesh(C, W.Mesh.Get());
 			C->EmptyOverrideMaterials();
 			for (int32 i = 0; i < W.Paints.Num(); ++i) if (W.Paints[i].IsValid()) C->SetMaterial(i, W.Paints[i].Get());
 		}
