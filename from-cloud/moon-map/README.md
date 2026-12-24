@@ -5,6 +5,8 @@
 - **Built from:** T3's branch `after` at `96faec33`, which already has PR 175, then PR 177 at `6017f159` with its `fading-gravity.patch`, and PR 165 at `17e5d800`. The files were imported on `next` at `4dfb11a4`
 - **Engine:** 5.9.0, changelist 61469031. The branch name is `UE5`, because it's Epic's Linux container
 
+**On `after` from 5704d066 on, skip steps 1 to 3 below.** The code, tables and ground are in it already. Only `edge-fix.patch` is new.
+
 ## Put it in
 
 1. **First** `after`, then PR 165. It merges without conflicts.
@@ -25,23 +27,26 @@ It uses three things the game already has: `Art/Map/Water_tank` and `Water_tank_
 ## Checked in the cloud, without pictures
 
 - **It compiles** without errors, and `MoonTrick.cpp` has no name that hides another one
-- **Nine rounds with the game's real content,** all 15 waves on Medium, played by the robot, and the same nine on the giant dam, which has the same waves. No crash. On the moon the robot's car stood still once and was put back on the road twice. The numbers are below
+- **Nine rounds with the game's real content,** all 15 waves on Medium, played by the robot, and the same nine on the giant dam, which has the same waves. No crash. On the moon the robot's car stood still once and was put back on the road twice. That was before the 30 waves
 - **Five earlier rounds without the content** ran through too. WHY came in wave 9 and its fall hurt surfers
 - **84 test drives** with the moon's gravity: 171 clean landings, 2 crashes, never stuck. The burp hole throws 312 m far and 42 m high, in 9.3 seconds, into the right eye
 
-## The moon is much harder than the dam
+## Fix the edge first
 
-| Robot's style | Moon: won | Tank left | Dam: won | Tank left |
-| --- | --- | --- | --- | --- |
-| Mixed | 1 of 3 | 7% | 3 of 3 | 99% |
-| Car | 2 of 3 | 22% | 3 of 3 | 94% |
-| Towers | 2 of 3 | 48% | 3 of 3 | 99% |
+**Driving over the moon's edge never did anything.** `MoonTrick.cpp` works out which way is outwards from numbers so small that `GetSafeNormal` turns them into zero, so the edge never reacts. 35 m further on, the game puts the car back like anywhere else.
 
-Up to wave 13 the moon's tank loses little. Nearly all of it goes in waves 14 and 15. One possible reason is the shorter way to the tank, at most 463 m instead of 534 m or more on the dam, but nobody has tested that. The robot may also drive worse in low gravity than a person. These are the numbers from before PR 182, which changes the balance.
+From the top folder, on `after` (fits 5704d066): `git -c core.autocrlf=false apply --ignore-whitespace from-cloud/moon-map/edge-fix.patch`. It changes one line.
+
+- **Before:** in 8 rounds in Unreal, cars left the map 8 times
+- **After:** 0 times in 3 rounds. In 40 rounds in the simulator, cars came in on the other side 66 times, at the same speed. One still got out, probably while gliding with the giant fan, which the edge leaves out
+
+## The moon has waves of its own now
+
+With the dam's 30 waves it was too hard: a good setup won 7 of 40 on Medium. Its roads are a fifth shorter, so everybody arrives sooner and the Surfer King faces the towers for less time.
+
+**70% of the surfers, the same XP per wave, and 75% of the health in wave 30.** With that and the working edge, a good setup wins 42 of 80 (52%, range 42 to 63), and the goal is about 50. The robot in Unreal won 5 of 11. The rows come with the balance thread's next pull request, they aren't in here.
 
 ## Look at this on the PC
 
 1. How it feels: 0.4 of gravity, the camera on long flights, the edge, WHY. None of that can be judged here.
-2. **The small map shows the coast.** `MiniMapOf` in `RoundScreens.cpp` has no line for the moon, and `make_minimaps.py` no colours.
-3. **The menu has no card for the moon** (`Maps` in `MenuPrep.cpp`). The F1 menu's list of maps can open it.
-4. The Visual Studio build, frame rate and packaging.
+2. The Visual Studio build, frame rate and packaging.
