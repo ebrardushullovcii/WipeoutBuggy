@@ -45,6 +45,7 @@ public:
 	static inline FTrickNumber BurpLong = FTrickNumber(TEXT("BurpLong"), 7.f); // m, at the Reach of level 5. Bigger area comes on top
 	static inline FTrickNumber BurpWide = FTrickNumber(TEXT("BurpWide"), 5.f); // m
 	static inline FTrickNumber UsualReach = FTrickNumber(TEXT("UsualReach"), 12.f); // m, that Reach
+	static inline FTrickNumber SnapWide = FTrickNumber(TEXT("SnapWide"), 3.f); // m, whoever stands this close to somebody he bites gets a peck. 0 is nobody
 	/** From the F1 menu. */
 	static inline bool bBurpNow = false;
 
@@ -55,11 +56,13 @@ public:
 	/** Every shot is one more surfer, as long as a head is free and there is room. */
 	virtual bool Fire(const FShot& W) override
 	{
-		if (BurpT >= 0.f || !Car() || SinceEvolved() < ClipSeconds("Gulp", "Gulp_Appear")) return false;
+		// While he burps with the middle head, the other two are already hungry again.
+		const bool bBurps = BurpT >= 0.f;
+		if ((bBurps && !bLetGo) || !Car() || SinceEvolved() < ClipSeconds("Gulp", "Gulp_Appear")) return false;
 		bool bAny = false;
 		for (int32 n = FMath::Max(W.Count - Heads + 1, 1); n > 0 && !Full(); --n)
 		{
-			int32 h = 0;
+			int32 h = bBurps ? 1 : 0;
 			while (h < Heads && bOut[h]) ++h;
 			if (h == Heads) break;
 			TArray<FSurfer*> List = Near(CarAt(), W.Reach, W);
@@ -178,6 +181,9 @@ private:
 			if (N.T < Bites) return;
 			N.bBit = true;
 			if (!S || S->bDead || S->Mood == ESurferMood::Held || N.Way.Size() > N.W.Reach * 1.4f) return; // snap, and nothing
+			const FVector Bitten = S->Pos;
+			const int32 Lunch = S->Id;
+			const FShot Pecks = N.W;
 			if (Grab(*S, LongestHold, HasClip(*S) ? InBeak : ESurferClip::Dropped))
 			{
 				N.Guest.Id = S->Id; N.Guest.Size = S->Size;
@@ -192,6 +198,17 @@ private:
 				FBlow Blow; Blow.End = ESurferClip::Swatted; Blow.Kick = N.Way.GetSafeNormal2D() * 600. + Skyward(500);
 				Strike(*S, W.Damage * Tuned(GuestDamage), W, Blow);
 			}
+			// Such a beak doesn't fit between two surfers without bumping into the others.
+			TArray<int32> Bumped;
+			if (const float Wide = Tuned(SnapWide) * 100.f; Wide > 0.f) for (const FSurfer* O : Near(Bitten, Wide, Pecks)) if (!O->bDead && O->Id != Lunch && O->Mood != ESurferMood::Held) Bumped.Add(O->Id);
+			for (const int32 Id : Bumped)
+			{
+				FSurfer* O = Who(Id);
+				if (!O) continue;
+				FBlow Blow; Blow.End = ESurferClip::Swatted; Blow.bAlone = true; Blow.Kick = (O->Pos - Bitten).GetSafeNormal2D() * 450. + Skyward(Dice().FRandRange(400.f, 600.f));
+				Strike(*O, Pecks.Damage, Pecks, Blow);
+			}
+			if (Bumped.Num()) Fx().Ring(Bitten, Tuned(SnapWide) * 100.f, FLinearColor(1.f, 0.35f, 0.65f), 0.3f);
 			return;
 		}
 		if (N.Guest.Id && N.T >= Hides && !Hide(N.Guest)) N.Guest.Id = 0;
@@ -337,9 +354,10 @@ static FTunePageMaker GulpLines(TEXT("Mini evolutions"), 46, [](FTunePage& P, UT
 {
 	FTricks::Line(P, TEXT("Flamingo, Gulp: surfers until he's full"), TEXT(""), TEXT("InflatableFlamingo"), FGulpAct::Room, 1, 1, 12, 0);
 	FTricks::Line(P, TEXT("Flamingo, Gulp: burps after the first bite at the latest"), TEXT("s"), TEXT("InflatableFlamingo"), FGulpAct::Patience, 0.1, 0.5, 2.9, 1);
-	FTricks::Line(P, TEXT("Flamingo, Gulp: damage to whoever was inside"), TEXT("of a peck"), TEXT("InflatableFlamingo"), FGulpAct::GuestDamage, 0.1, 0, 6, 1);
-	FTricks::Line(P, TEXT("Flamingo, Gulp: damage of the burp"), TEXT("of a peck"), TEXT("InflatableFlamingo"), FGulpAct::BurpDamage, 0.1, 0, 6, 1);
-	FTricks::Line(P, TEXT("Flamingo, Gulp: length of the burp"), TEXT("m"), TEXT("InflatableFlamingo"), FGulpAct::BurpLong, 0.5, 3, 20, 1);
-	FTricks::Line(P, TEXT("Flamingo, Gulp: width of the burp"), TEXT("m"), TEXT("InflatableFlamingo"), FGulpAct::BurpWide, 0.5, 2, 15, 1);
+	FTricks::Line(P, TEXT("Flamingo, Gulp: damage to whoever was inside"), TEXT("of a peck"), TEXT("InflatableFlamingo"), FGulpAct::GuestDamage, 0.1, 0, 10, 1);
+	FTricks::Line(P, TEXT("Flamingo, Gulp: damage of the burp"), TEXT("of a peck"), TEXT("InflatableFlamingo"), FGulpAct::BurpDamage, 0.1, 0, 10, 1);
+	FTricks::Line(P, TEXT("Flamingo, Gulp: length of the burp"), TEXT("m"), TEXT("InflatableFlamingo"), FGulpAct::BurpLong, 1, 3, 30, 0);
+	FTricks::Line(P, TEXT("Flamingo, Gulp: width of the burp"), TEXT("m"), TEXT("InflatableFlamingo"), FGulpAct::BurpWide, 1, 2, 24, 0);
+	FTricks::Line(P, TEXT("Flamingo, Gulp: his bite also pecks everybody within"), TEXT("m"), TEXT("InflatableFlamingo"), FGulpAct::SnapWide, 0.5, 0, 8, 1);
 	P.Action(TEXT("Flamingo, Gulp: burp now"), [] { FGulpAct::bBurpNow = true; });
 }, FTricks::Shown);
