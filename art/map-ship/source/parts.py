@@ -47,7 +47,16 @@ def slide(plan):
     rows = [leg(m) for m in ms]
     for p, q in zip(rows, rows[1:]):
         for j in range(4): k = (j + 1) % 4; block.face([p[j], p[k], q[k], q[j]][::-1], dark)
-    block.face(rows[0][::-1], dark); block.face(rows[-1], dark); return s.data(), block.data()
+    block.face(rows[0], dark); block.face(rows[-1][::-1], dark)               # these look outwards: the game's walls only stop cars from the side they look to
+    def ledge(m, low=None):
+        """Between the slide's inner rim and the funnel. It comes out of the ramp's foot and then runs level with the rim."""
+        p, o, z, k = station(m); up = z - k * (w + .8) + np.interp(m, (8, 20), (-.5, .58)); inner = d.funnel[2] - .3 - d.SLIDE_R
+        return [(*(p + o * u), h) for u, h in ((inner, low if low is not None else up - 1.6), (-w - .75, low if low is not None else up - 1.6), (-w - .75, up), (inner, up + .4))]
+    for rows in ([ledge(m, base - 2) for m in np.linspace(8, first + 10.5, 11)], [ledge(m) for m in np.linspace(first + 10.5, last, 18)]):      # the slot there was 1.7 m wide, and cars got stuck in it
+        for p, q in zip(rows, rows[1:]):
+            for j in range(4): k = (j + 1) % 4; block.face([p[j], p[k], q[k], q[j]][::-1], dark)
+        block.face(rows[0], dark); block.face(rows[-1][::-1], dark)
+    return s.data(), block.data()
 def hull(step=3.):
     """The ship's side: a rail 3.2 m wide all round the net and the gangways, and a wall from there into the sea."""
     import contourpy
