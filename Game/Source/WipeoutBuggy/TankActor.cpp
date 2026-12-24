@@ -1,4 +1,5 @@
 #include "TankActor.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
@@ -70,7 +71,7 @@ void ATankActor::BeginPlay()
 
 int32 ATankActor::Piece(const TCHAR* Ending) const { return Pieces.IndexOfByPredicate([Ending](const FPiece& P) { return P.Name.EndsWith(Ending); }); }
 
-void ATankActor::Reset() { Look = 0; Level = 1.f; bWorking = false; Wobble = 0.f; bVisualsInit = false; bWasBusy = false; bWasBlinking = false; LastColScaleZ = -1.f; LastDial = 1e9f; LastDoor = -1.f; Show(); }
+void ATankActor::Reset() { Look = 0; Level = 1.f; bWorking = false; Wobble = 0.f; bVisualsInit = false; bWasBusy = false; bWasBlinking = false; bTankCulled = false; LastColScaleZ = -1.f; LastDial = 1e9f; LastDoor = -1.f; Show(); }
 void ATankActor::SetLook(int32 State) { if (State == Look) return; Look = State; Wobble = 1.f; Show(); }
 
 void ATankActor::Show()
@@ -112,22 +113,12 @@ void ATankActor::Animate(float Dt, ARoundGame& Round, const FTowerView* View)
 	Door = FMath::FInterpConstantTo(Door, bWorking ? 0.f : 1.f, Dt, bWorking ? 3.5f : 4.5f);
 	Busy = FMath::FInterpTo(Busy, bWorking ? 1.f : 0.f, Dt, 5.f);
 
-	TankSkipped += Dt;
-	bool bRunVisuals = !bVisualsInit;
-	if (!bRunVisuals)
+	if (View && View->bHasCam)
 	{
-		bRunVisuals = true;
-		if (View && View->bHasCam && FTowerArt::bThrottleFar)
-		{
-			const FVector Delta = Here - View->CamLoc;
-			const double DistCm = Delta.Size();
-			const bool bBehind = FVector::DotProduct(Delta, View->CamForward) < -2400.0;
-			const float Wait = (bBehind || DistCm > 16000.0) ? 0.10f : DistCm > 8000.0 ? 0.045f : 0.f;
-			if (Wait > 0.f && TankSkipped < Wait) bRunVisuals = false;
-		}
+		double DistCm = 0.0;
+		const ETowerStep StepMode = View->Evaluate(Here + FVector(0.0, 0.0, 1500.0), 2600.0, FTowerArt::bThrottleFar, !bVisualsInit, bTankCulled, DistCm);
+		if (StepMode == ETowerStep::Skip) return;
 	}
-	if (!bRunVisuals) return;
-	TankSkipped = 0.f;
 	bVisualsInit = true;
 
 	const float Surface = FMath::Lerp(12.6f, 19.7f, FMath::Clamp(Level, 0.f, 1.f)), Slosh = FMath::Sin(Clock * 7.f) * Wobble * 25.f;

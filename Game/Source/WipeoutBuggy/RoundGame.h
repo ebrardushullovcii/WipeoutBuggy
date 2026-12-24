@@ -14,10 +14,12 @@
 #define WB_ROUND_SAVE 1
 
 class AArsenal;
+class ABirds;
 class ABuggyPawn;
 class AItemThrower;
 class AFxField;
 class ALootField;
+class AWildlife;
 class FPropArt;
 class ATankActor;
 class ATowerActor;
@@ -367,6 +369,9 @@ private:
 	UPROPERTY() TObjectPtr<ATankActor> WaterTank;
 	UPROPERTY() TArray<TObjectPtr<ATowerActor>> Towers;
 	TSharedPtr<FTowerArt> TowerArt;
+	TArray<TWeakObjectPtr<ABirds>> CachedBirds;
+	TArray<TWeakObjectPtr<AWildlife>> CachedWildlife;
+	bool bAmbientCached = false;
 	UPROPERTY() TObjectPtr<USoundBoard> Sounds;
 	UPROPERTY() TObjectPtr<AArsenal> Weapons;
 	UPROPERTY() TObjectPtr<AItemThrower> Thrower;

@@ -7,27 +7,46 @@ class AActor;
 class UInstancedStaticMeshComponent;
 class UStaticMesh;
 
-/** Camera snapshot taken once per frame in ARoundGame::Tick for tower LOD and distance throttling. */
+/** Update cadence decision for one tower on the current frame. */
+enum class ETowerStep : uint8
+{
+	/** Stay asleep this frame (behind camera, off-screen, or between synced far ticks). */
+	Skip,
+	/** Full-rate near update (emit TSR per-instance motion vectors). */
+	StepNear,
+	/** Synced mid/far/wake update (skip velocity smear and Frame N+1 settling pass). */
+	StepSync,
+};
+
+/** Camera snapshot taken once per frame in ARoundGame::Tick for tower LOD, frustum sleeping and synced cadence. */
 struct FTowerView
 {
 	FVector CamLoc = FVector::ZeroVector;
 	FVector CamForward = FVector::ForwardVector;
+	FVector CamRight = FVector::RightVector;
+	FVector CamUp = FVector::UpVector;
+	double TanHalfH = 1.35;
+	double TanHalfV = 0.95;
 	uint64 Frame = 0;
 	bool bHasCam = false;
+
+	/** Evaluates distance, frustum visibility and synchronized update cadence for a tower. */
+	ETowerStep Evaluate(const FVector& InCenter, double InRadiusCm, bool bAllowThrottle, bool bForceUpdate, bool& InOutWasCulled, double& OutDistCm) const;
 };
 
 /**
  * Shared instanced renderer for all standing towers' visual pieces.
- * Identical piece meshes across every tower share one UInstancedStaticMeshComponent per (Mesh, Lod),
- * updated in coalesced batches per pool without recreating render proxies and untouched when parts do not move.
+ * Identical piece meshes within each 100 m x 100 m map cell share one UInstancedStaticMeshComponent per (Mesh, Lod, Cell),
+ * keeping bounds tight for frustum/shadow culling, setting per-instance cull distances on small trim pieces,
+ * updating in coalesced batches without recreating render proxies, and staying untouched when parts do not move.
  */
 class FTowerArt
 {
 public:
 	static constexpr int32 InvalidHandle = INDEX_NONE;
-	/** Off gives every part a component of its own again (F1 > Speed test), works live. */
+	/** Off gives every part a component of its own again (F1 > Speed test / wb.TowerGroups), works live. */
 	static inline bool bEnabled = true;
-	/** Slows down animation updates for towers far away or behind the camera (F1 > Speed test), works live. */
+	/** Slows down or sleeps visual updates for towers far away or behind the camera (F1 > Speed test / wb.TowerThrottle), works live. */
 	static inline bool bThrottleFar = true;
 
 	FTowerArt() = default;
@@ -38,7 +57,7 @@ public:
 	/** Adds one visible piece instance and returns its handle. */
 	int32 Add(UStaticMesh* InMesh, int32 InLod, const FTransform& InWorldTransform, bool bInDynamic = false);
 	/** Queues a piece transform update only if its transform changed meaningfully. Flushed in EndFrame(). */
-	void Update(int32 InHandle, const FTransform& InWorldTransform, bool bAllowPrev = true);
+	void Update(int32 InHandle, const FTransform& InWorldTransform, bool bEmitVelocity = true);
 	/** Removes a piece instance cleanly (swap-removed from its ISMC) and resets InHandle to InvalidHandle. */
 	void Remove(int32& InHandle);
 	/** Switches an existing piece instance to another LOD pool (no-op if the mesh has 1 LOD or LOD matches). */
@@ -51,13 +70,28 @@ public:
 	static int32 PickLod(double InDistCm, int32 InCurrentLod);
 
 private:
+	static constexpr double CellSizeCm = 10000.0;
+	static constexpr double CellHysteresisCm = 1000.0;
+
+	static int32 CellCoord(double InCoordCm) { return FMath::FloorToInt(InCoordCm / CellSizeCm); }
+
 	struct FPoolKey
 	{
 		TWeakObjectPtr<UStaticMesh> Mesh;
 		int32 Lod = 0;
+		int32 CellX = 0;
+		int32 CellY = 0;
 
-		bool operator==(const FPoolKey& Other) const { return Mesh == Other.Mesh && Lod == Other.Lod; }
-		friend uint32 GetTypeHash(const FPoolKey& Key) { return HashCombineFast(GetTypeHash(Key.Mesh), GetTypeHash(Key.Lod)); }
+		bool operator==(const FPoolKey& Other) const
+		{
+			return Mesh == Other.Mesh && Lod == Other.Lod && CellX == Other.CellX && CellY == Other.CellY;
+		}
+		friend uint32 GetTypeHash(const FPoolKey& Key)
+		{
+			const uint32 H0 = HashCombineFast(GetTypeHash(Key.Mesh), GetTypeHash(Key.Lod));
+			const uint32 H1 = HashCombineFast(GetTypeHash(Key.CellX), GetTypeHash(Key.CellY));
+			return HashCombineFast(H0, H1);
+		}
 	};
 
 	struct FPool
@@ -66,6 +100,8 @@ private:
 		TWeakObjectPtr<UInstancedStaticMeshComponent> Comp;
 		int32 Lod = 0;
 		int32 NumLods = 1;
+		int32 CellX = 0;
+		int32 CellY = 0;
 		bool bHasPrev = false;
 		bool bInDirtyList = false;
 		TArray<int32> DirtySlots;
@@ -84,7 +120,7 @@ private:
 		bool bEverDynamic = false;
 	};
 
-	int32 FindOrCreatePool(UStaticMesh* InMesh, int32 InLod);
+	int32 FindOrCreatePool(UStaticMesh* InMesh, int32 InLod, int32 InCellX, int32 InCellY);
 	void EnsureComponent(FPool& InPool);
 	void EnablePrevTransforms(FPool& InPool);
 

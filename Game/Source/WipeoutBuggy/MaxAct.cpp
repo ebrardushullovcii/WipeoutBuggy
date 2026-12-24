@@ -277,7 +277,11 @@ public:
 
 	FTalker* Mine() const { return StageOf(R).Talkers.FindByPredicate([this](const FTalker& K) { return K.Who.Get() == &T; }); }
 
+	virtual bool NeedsRange() const override { return false; }
+
 protected:
+	virtual bool KeepShapeWhenOffscreen() const override { return ThrowTime >= 0.f; }
+
 	virtual void Shape(float Dt) override
 	{
 		const auto Run = [Dt](float& Time, float Long) { if (Time >= 0.f && (Time += Dt) >= Long) Time = -1.f; };

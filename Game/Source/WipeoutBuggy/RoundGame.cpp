@@ -164,6 +164,9 @@ void ARoundGame::Restart()
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
 	Towers.Reset();
 	if (TowerArt) TowerArt->Clear();
+	CachedBirds.Reset();
+	CachedWildlife.Reset();
+	bAmbientCached = false;
 	FGameData::Reload(); // so an edited CSV counts from the next round on
 	bBuilding = bMenu = bLooting = false; Waiting = 0.f;
 	UGameplayStatics::SetGamePaused(this, false);
@@ -345,8 +348,14 @@ void ARoundGame::Tick(float Dt)
 		View.Frame = GFrameCounter;
 		if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
 		{
+			const FRotationMatrix RotMat(Cam->GetCameraRotation());
 			View.CamLoc = Cam->GetCameraLocation();
-			View.CamForward = Cam->GetCameraRotation().Vector();
+			View.CamForward = RotMat.GetScaledAxis(EAxis::X);
+			View.CamRight = RotMat.GetScaledAxis(EAxis::Y);
+			View.CamUp = RotMat.GetScaledAxis(EAxis::Z);
+			const double HalfH = FMath::DegreesToRadians(FMath::Clamp(double(Cam->GetFOVAngle()), 40.0, 140.0) * 0.5);
+			View.TanHalfH = FMath::Tan(HalfH) * 1.35;
+			View.TanHalfV = View.TanHalfH * 0.80;
 			View.bHasCam = true;
 		}
 		const float AnimDt = bPaused ? FApp::GetDeltaTime() : Dt;
@@ -1122,8 +1131,20 @@ void ARoundGame::Noise(FName Sound, const FVector& At, float Volume, float Pitch
 		{ "PersonalWave", 16.f }, { "PersonalWaveBig", 24.f }, { "CannonShot", 14.f }, { "CannonWave", 24.f }, { "FanGust", 26.f }, { "FanTornado", 40.f }, { "Lightning", 22.f }, { "TowerOut", 45.f }, { "CarrierBurst", 25.f }, { "VanRam", 35.f }, { "VanDown", 60.f }, { "TinyStep", 18.f }, { "TinySmash", 45.f }, { "TinyDown", 60.f },
 		{ "CaptainFalls", 40.f }, { "CaptainDown", 60.f }, { "SharkRises", 45.f }, { "SharkRiderBite", 30.f }, { "SharkDown", 60.f }, { "KingWave", 60.f }, { "KingWaveBreaks", 40.f }, { "KingAttack", 45.f }, { "KingTantrum", 60.f }, { "KingDown", 80.f },
 		{ "ThermidorBeaten", 60.f }, { "BrendaBeaten", 60.f }, { "BaggageBeaten", 60.f }, { "KlausBeaten", 60.f }, { "GoudaBeaten", 60.f } };
-	if (const float* Reach = Loud.Find(Sound)) for (TActorIterator<ABirds> B(GetWorld()); B; ++B) B->Scare(At, *Reach * 100.f);
-	if (const float* Reach = Loud.Find(Sound)) for (TActorIterator<AWildlife> A(GetWorld()); A; ++A) A->Scare(At, *Reach * 100.f);
+	if (const float* Reach = Loud.Find(Sound))
+	{
+		if (!bAmbientCached)
+		{
+			bAmbientCached = true;
+			CachedBirds.Reset();
+			CachedWildlife.Reset();
+			for (TActorIterator<ABirds> B(GetWorld()); B; ++B) CachedBirds.Add(*B);
+			for (TActorIterator<AWildlife> A(GetWorld()); A; ++A) CachedWildlife.Add(*A);
+		}
+		const float ReachCm = *Reach * 100.f;
+		for (const TWeakObjectPtr<ABirds>& BirdPtr : CachedBirds) if (ABirds* Bird = BirdPtr.Get()) Bird->Scare(At, ReachCm);
+		for (const TWeakObjectPtr<AWildlife>& WildPtr : CachedWildlife) if (AWildlife* Wild = WildPtr.Get()) Wild->Scare(At, ReachCm);
+	}
 }
 void ARoundGame::Noise2D(FName Sound, float Volume) { const FFrameCost::FScope Cost(FFrameCost::Sounds); if (Sounds) Sounds->Play(Sound, nullptr, Volume); }
 

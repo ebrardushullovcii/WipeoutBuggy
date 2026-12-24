@@ -193,6 +193,8 @@ ATowerActor::ATowerActor()
 	Block->SetCollisionObjectType(ECC_WorldDynamic);
 	Block->SetCollisionResponseToAllChannels(ECR_Ignore);
 	Block->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+	Block->SetGenerateOverlapEvents(false);
+	Block->SetCanEverAffectNavigation(false);
 }
 
 void ATowerActor::Build(ARoundGame* InRound, FName Type, const FTowerSite* InSite, int32 InIndex)
@@ -201,7 +203,9 @@ void ATowerActor::Build(ARoundGame* InRound, FName Type, const FTowerSite* InSit
 	Site = InSite;
 	Index = InIndex;
 	bInstanced = (InIndex != INDEX_NONE) && FTowerArt::bEnabled;
-	CoreSkipped = InIndex != INDEX_NONE ? float(InIndex % 7) * 0.014f : 0.f;
+	bIsMerged = MergedTowers::Info(Type).IsSet();
+	CoreSkipped = 0.f;
+	bWasCulled = false;
 	Info = FGameData::Get().Tower(Type);
 	Health = MaxHealth = Info->Health;
 	Dice.Initialize(InRound->Seed() + InIndex * 31 + 7);
@@ -276,9 +280,11 @@ void ATowerActor::SetSolid(FName Name, bool bOn, float Up)
 {
 	// A preview stops nobody.
 	const TObjectPtr<UStaticMeshComponent>* S = Solids.Find(Name);
-	if (!S) return;
-	(*S)->SetWorldLocation(GetActorLocation() + FVector(0, 0, Up));
-	(*S)->SetCollisionEnabled(bOn && Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	if (!S || !(*S)) return;
+	const FVector TargetLoc = GetActorLocation() + FVector(0, 0, Up);
+	if (!(*S)->GetComponentLocation().Equals(TargetLoc, 0.1)) (*S)->SetWorldLocation(TargetLoc);
+	const ECollisionEnabled::Type WantCol = bOn && Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision;
+	if ((*S)->GetCollisionEnabled() != WantCol) (*S)->SetCollisionEnabled(WantCol);
 }
 
 void ATowerActor::LoadPieces()
@@ -306,11 +312,15 @@ void ATowerActor::LoadPieces()
 			SolidComp->SetCollisionObjectType(ECC_WorldDynamic);
 			SolidComp->SetCollisionResponseToAllChannels(ECR_Ignore);
 			SolidComp->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+			SolidComp->SetGenerateOverlapEvents(false);
+			SolidComp->SetCanEverAffectNavigation(false);
+			SolidComp->SetCastShadow(false);
 			SolidComp->SetPhysMaterialOverride(CachedWood.Get());
 			SolidComp->SetUsingAbsoluteLocation(true); SolidComp->SetUsingAbsoluteRotation(true); SolidComp->SetUsingAbsoluteScale(true);
 			SolidComp->SetupAttachment(RootComponent);
 			SolidComp->SetWorldTransform(FTransform(GetActorRotation(), GetActorLocation()));
 			SolidComp->SetVisibility(false);
+			SolidComp->SetHiddenInGame(true);
 			SolidComp->RegisterComponent();
 			Solids.Add(Entry.Name, SolidComp);
 			continue;
@@ -537,15 +547,15 @@ void ATowerActor::SyncTierVisuals()
 		P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
 		if (P.bSeen && P.Mesh)
 		{
-			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = Art.Add(P.Mesh, CurrentLod, P.WorldPose, IsAim[Idx] != 0 || IsSpin[Idx] != 0);
-			else Art.Update(P.ArtHandle, P.WorldPose, bAllowPrev);
+			if (P.ArtHandle == FTowerArt::InvalidHandle) P.ArtHandle = Art.Add(P.Mesh, CurrentLod, P.WorldPose, false);
+			else Art.Update(P.ArtHandle, P.WorldPose, false);
 		}
 		else if (P.ArtHandle != FTowerArt::InvalidHandle) Art.Remove(P.ArtHandle);
 	}
 	bVisualDirty = false;
 }
 
-void ATowerActor::ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<bool>& InShown, TArray<bool>& InOutNeeded)
+void ATowerActor::ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<bool>& InShown, TArray<bool>& InOutNeeded, bool bEmitVelocity)
 {
 	const int32 Count = FMath::Min(Pieces.Num(), FMath::Min(InPoses.Num(), InShown.Num()));
 	InOutNeeded.SetNumUninitialized(Count, EAllowShrinking::No);
@@ -557,7 +567,7 @@ void ATowerActor::ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<
 	const bool bRootChanged = bVisualDirty || !RootTf.Equals(LastRootTf, 0.001);
 	LastRootTf = RootTf;
 	FTowerArt* Art = (!bVisualHidden && Round) ? &Round->TowerVisuals() : nullptr;
-	const bool bAllowPrev = Squash >= 1.f;
+	const bool bAllowPrev = bEmitVelocity && Squash >= 1.f;
 
 	TArray<uint8, TInlineAllocator<128>> PieceMoved;
 	PieceMoved.SetNumZeroed(Count);
@@ -774,11 +784,15 @@ void ATowerActor::Think(float Dt)
 	const FSpecialEnemies& Special = Round->Crowd()->Special;
 	if (Special.Sleeps(*this)) return; // somebody sang to it
 	Cooldown -= Dt * Rate;
-	const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
-	Round->Crowd()->Gather(Me, Range(), Targets);
-	int32 Write = 0;
-	for (FSurfer* S : Targets) if (!Special.Hides(*S)) Targets[Write++] = S;
-	Targets.SetNum(Write, EAllowShrinking::No);
+	if (!Act || Act->NeedsRange())
+	{
+		const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
+		Round->Crowd()->Gather(Me, Range(), Targets);
+		int32 Write = 0;
+		for (FSurfer* S : Targets) if (!Special.Hides(*S)) Targets[Write++] = S;
+		Targets.SetNum(Write, EAllowShrinking::No);
+	}
+	else Targets.Reset();
 	const float Before = Cooldown;
 	if (!Act) { if (Targets.IsEmpty()) PlugIn(Dt, Targets); else Lump = -1.f; } // the Storm grid only knows the four towers from the start
 	if (Act) Act->Think(Dt, Targets);
@@ -870,10 +884,20 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 	};
 	TArray<FVector2f> Used;
 	const int32 Shots = FMath::Max(FMath::RoundToInt(Stat("Shots", 1.f)), 1);
+	const bool bStrongest = Stat("TargetStrongest") > 0.f;
 	for (int32 i = 0; i < Shots; ++i)
 	{
-		TArray<FSurfer*> Pool = InRange.FilterByPredicate([&](FSurfer* S) { return !S->bDead && !Used.ContainsByPredicate([&](const FVector2f& U) { return FVector2f::Distance(U, S->Flat()) < 800.f; }); });
-		FSurfer* T = Stat("TargetStrongest") > 0.f ? Strongest(Pool) : First(Pool);
+		FSurfer* T = nullptr;
+		float BestLeft = TNumericLimits<float>::Max();
+		for (FSurfer* S : InRange)
+		{
+			if (S->bDead) continue;
+			bool bTooClose = false;
+			for (const FVector2f& U : Used) if (FVector2f::Distance(U, S->Flat()) < 800.f) { bTooClose = true; break; }
+			if (bTooClose) continue;
+			if (bStrongest) { if (!T || S->Health > T->Health) T = S; }
+			else if (S->Left < BestLeft) { BestLeft = S->Left; T = S; }
+		}
 		if (!T) break;
 		Used.Add(T->Flat());
 		AimAt(T->Pos);
@@ -986,8 +1010,17 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	}
 	if (Cooldown > 0.f) return;
 	const double Now = C->Clock();
-	TArray<FSurfer*> Rested = InRange.FilterByPredicate([&](FSurfer* S) { return !S->bDead && C->CanStop(*S); });
-	FSurfer* T = First(Rested.Num() ? Rested : InRange);
+	FSurfer* BestRested = nullptr;
+	FSurfer* BestAny = nullptr;
+	float RestedLeft = TNumericLimits<float>::Max();
+	float AnyLeft = TNumericLimits<float>::Max();
+	for (FSurfer* S : InRange)
+	{
+		if (S->bDead) continue;
+		if (S->Left < AnyLeft) { AnyLeft = S->Left; BestAny = S; }
+		if (C->CanStop(*S) && S->Left < RestedLeft) { RestedLeft = S->Left; BestRested = S; }
+	}
+	FSurfer* T = BestRested ? BestRested : BestAny;
 	if (!T) return;
 	Cooldown = Stat("Interval", 1.4f);
 	Kick = 1.f;
@@ -1059,17 +1092,12 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 
 	CoreSkipped += Dt;
 	double DistCm = 0.0;
+	ETowerStep StepMode = ETowerStep::StepNear;
 	if (View && View->bHasCam)
 	{
-		const FVector Delta = GetActorLocation() - View->CamLoc;
-		DistCm = Delta.Size();
+		StepMode = View->Evaluate(GetActorLocation() + FVector(0.0, 0.0, 900.0), 2200.0, FTowerArt::bThrottleFar, bPopChanged || bVisualDirty, bWasCulled, DistCm);
+		if (StepMode == ETowerStep::Skip) return;
 		if (bInstanced) UpdateLodFromDistance(DistCm);
-		if (FTowerArt::bThrottleFar)
-		{
-			const bool bBehind = FVector::DotProduct(Delta, View->CamForward) < -1800.0;
-			const float Wait = (bBehind || DistCm > 16000.0) ? 0.10f : DistCm > 8000.0 ? 0.045f : 0.f;
-			if (!bPopChanged && !bVisualDirty && Wait > 0.f && CoreSkipped < Wait) return;
-		}
 	}
 	const float StepDt = CoreSkipped;
 	CoreSkipped = 0.f;
@@ -1129,7 +1157,7 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 	}
 	if (!Round) return;
 	FTowerArt& Art = Round->TowerVisuals();
-	const bool bAllowPrev = !bPopChanged && Squash >= 1.f;
+	const bool bAllowPrev = (StepMode == ETowerStep::StepNear) && !bPopChanged && Squash >= 1.f;
 	if (bRootDirty)
 	{
 		LastRootTf = RootTf;
@@ -1148,13 +1176,13 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 		{
 			FPiece& P = Pieces[PieceIdx];
 			P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
-			if (P.bSeen && P.ArtHandle != FTowerArt::InvalidHandle) Art.Update(P.ArtHandle, P.WorldPose, true);
+			if (P.bSeen && P.ArtHandle != FTowerArt::InvalidHandle) Art.Update(P.ArtHandle, P.WorldPose, bAllowPrev);
 		}
 		if (!bOut) for (const int32 PieceIdx : SpinOnlyBranch)
 		{
 			FPiece& P = Pieces[PieceIdx];
 			P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
-			if (P.bSeen && P.ArtHandle != FTowerArt::InvalidHandle) Art.Update(P.ArtHandle, P.WorldPose, true);
+			if (P.bSeen && P.ArtHandle != FTowerArt::InvalidHandle) Art.Update(P.ArtHandle, P.WorldPose, bAllowPrev);
 		}
 	}
 	else if (!bOut && SpinBranch.Num())
@@ -1163,7 +1191,7 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 		{
 			FPiece& P = Pieces[PieceIdx];
 			P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
-			if (P.bSeen && P.ArtHandle != FTowerArt::InvalidHandle) Art.Update(P.ArtHandle, P.WorldPose, true);
+			if (P.bSeen && P.ArtHandle != FTowerArt::InvalidHandle) Art.Update(P.ArtHandle, P.WorldPose, bAllowPrev);
 		}
 	}
 }

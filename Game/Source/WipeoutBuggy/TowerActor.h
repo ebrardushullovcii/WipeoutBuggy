@@ -139,12 +139,13 @@ public:
 	void SetVisualHidden(bool bHide);
 	bool IsVisualHidden() const { return bVisualHidden; }
 	bool IsInstanced() const { return bInstanced; }
+	bool IsMergedTower() const { return bIsMerged; }
 	bool IsSquashing() const { return Squash < 1.f; }
 	bool IsVisualDirty() const { return bVisualDirty; }
 	FTransform VisualRootTransform() const;
 	double VisibleTopZ() const;
 	void SyncTierVisuals();
-	void ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<bool>& InShown, TArray<bool>& InOutNeeded);
+	void ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<bool>& InShown, TArray<bool>& InOutNeeded, bool bEmitVelocity = true);
 	void UpdateLodFromDistance(double DistCm);
 	/** Switches between shared instanced groups and per-piece components live (F1 > Speed test). */
 	void SetGrouped(bool bGroup);
@@ -196,7 +197,7 @@ private:
 	float Yaw = 0.f, Pitch = 0.f, Clock = 0.f;
 	float LastAimYaw = 1e9f, LastAimPitch = 1e9f, LastKick = -1.f, CoreSkipped = 0.f;
 	int32 CurrentLod = 0;
-	bool bGhostLook = false, bInstanced = false, bVisualHidden = false, bVisualDirty = true, bWasOut = false;
+	bool bGhostLook = false, bInstanced = false, bIsMerged = false, bVisualHidden = false, bVisualDirty = true, bWasOut = false, bWasCulled = false;
 	mutable double CachedTopZ = -1e12;
 	mutable bool bTopZValid = false;
 	void ReleaseArtHandles();

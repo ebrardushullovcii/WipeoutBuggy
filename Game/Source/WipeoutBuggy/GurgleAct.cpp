@@ -93,6 +93,14 @@ public:
 	}
 
 protected:
+	virtual bool KeepShapeWhenOffscreen() const override
+	{
+		if (Next.Num() > 0) return true;
+		for (const FWhirl& W : Whirls) if (W.bOn) return true;
+		for (const FGeyser& G : Geysers) if (G.bOn) return true;
+		return false;
+	}
+
 	virtual void Shape(float Dt) override
 	{
 		const double Now = C->Clock();

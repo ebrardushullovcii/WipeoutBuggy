@@ -33,8 +33,8 @@ private:
 	int32 Wave = INDEX_NONE, Column = INDEX_NONE, Goggles = INDEX_NONE, NeedleL = INDEX_NONE, NeedleR = INDEX_NONE, Blink = INDEX_NONE;
 	int32 Doors[4] = { INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE }, Brushes[2] = { INDEX_NONE, INDEX_NONE };
 	TArray<int32> Eyes, Arms;
-	bool bWorking = false, bVisualsInit = false, bWasBusy = false, bWasBlinking = false;
+	bool bWorking = false, bVisualsInit = false, bWasBusy = false, bWasBlinking = false, bTankCulled = false;
 	float Level = 1.f, Door = 1.f, Face = 0.f, Clock = 0.f, Wobble = 0.f, Busy = 0.f, NextBlink = 3.f;
-	float TankSkipped = 0.f, LastColScaleZ = -1.f, LastDial = 1e9f, LastDoor = -1.f;
+	float LastColScaleZ = -1.f, LastDial = 1e9f, LastDoor = -1.f;
 	double SeenHit = -100;
 };

@@ -44,6 +44,8 @@ public:
 	virtual void Begin() {}
 	virtual void End() {}
 	virtual void Think(float Dt, TArray<FSurfer*>& InRange) {}
+	/** False for towers (merged towers, Max Volume) that don't use TowerActor's per-step range gather. */
+	virtual bool NeedsRange() const { return true; }
 	virtual void TiersChanged() {}
 	/** While it isn't knocked out, every step. */
 	virtual void MeetCar(float Dt, ABuggyPawn& Car) {}
@@ -77,6 +79,12 @@ protected:
 	virtual void OnEvent(FName Move, FName Event) {}
 	/** Last changes to the pose by code: looking around, aiming, stretching. */
 	virtual void Shape(float Dt) {}
+	/** True while this tower drives visible loose effects out on the road so off-screen sleeping won't pause them. */
+	virtual bool KeepShapeWhenOffscreen() const { return false; }
+	/** Lightweight housekeeping (KO repair check, sleep check) run when Shape() is skipped off-screen. */
+	virtual void OffscreenShape(float Dt) {}
+	/** Bounding radius used for frustum sleeping, in cm. */
+	virtual double CullRadiusCm() const { return 2200.0; }
 
 	int32 Piece(FName Name) const { const int32* I = Names.Find(Name); return I ? *I : INDEX_NONE; }
 	/** Turns a part on top of its pose. Quiet when there is no such part. */
@@ -124,6 +132,7 @@ private:
 	/** The loop before this one fades out below it. */
 	const FTowerMove* LoopMove = nullptr, *LoopWas = nullptr;
 	float LoopTime = 0.f, LoopWasTime = 0.f, LoopFade = 1.f, Skipped = 0.f;
+	bool bWasCulled = false;
 };
 
 /** Where on a square a tower can stand. Most fit everywhere. Kicker's ramp needs level ground, and room to drive up to it. */

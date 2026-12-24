@@ -160,6 +160,8 @@ public:
 	}
 
 protected:
+	virtual bool KeepShapeWhenOffscreen() const override { return bBeam || Shorts.Num() > 0; }
+
 	virtual void Shape(float Dt) override
 	{
 		const double Now = C->Clock();

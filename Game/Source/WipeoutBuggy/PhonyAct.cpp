@@ -440,6 +440,12 @@ public:
 	ATowerActor& Tower() const { return T; }
 
 protected:
+	virtual void OffscreenShape(float Dt) override
+	{
+		if (T.IsKnockedOut() || BagPhase == EBagPhase::Waiting || bBagReleased || RocketState != ERocketState::None || bToppling)
+			FHandbags::ClearHeld(R, &T);
+	}
+
 	virtual void Shape(float Dt) override
 	{
 		const bool bOut = T.IsKnockedOut();

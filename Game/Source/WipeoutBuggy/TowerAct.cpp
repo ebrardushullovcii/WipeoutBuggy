@@ -38,7 +38,6 @@ FTowerAct::FTowerAct(ATowerActor& InTower) : T(InTower), R(*InTower.Game()), C(I
 	for (const ATowerActor::FPiece& P : T.Pieces) { Names.Add(P.Name, Base.Num()); Base.Add(FTransform(P.Rest, P.Pivot, P.Size)); }
 	Pose = Last = Base;
 	Shown.Init(false, Base.Num()); Seen.Init(true, Base.Num()); TierSeen.Init(false, Base.Num()); Needed.Init(false, Base.Num());
-	if (T.Index != INDEX_NONE) Skipped = float(T.Index % 7) * 0.014f;
 }
 
 FDamageFrom FTowerAct::Me() const { return { T.Index, NAME_None }; }
@@ -128,19 +127,20 @@ void FTowerAct::Animate(float Dt, const FTowerView* View)
 
 	// From far away or behind the camera nobody sees every frame.
 	Skipped += Dt;
+	ETowerStep StepMode = ETowerStep::StepNear;
 	if (View && View->bHasCam)
 	{
 		ViewEye = View->CamLoc;
 		bHasViewEye = true;
-		const FVector Delta = T.GetActorLocation() - View->CamLoc;
-		const double Far = Delta.Size();
-		if (T.IsInstanced()) T.UpdateLodFromDistance(Far);
-		if (FTowerArt::bThrottleFar)
+		double DistCm = 0.0;
+		const bool bForce = T.IsSquashing() || T.IsVisualDirty() || KeepShapeWhenOffscreen();
+		StepMode = View->Evaluate(T.GetActorLocation() + FVector(0.0, 0.0, 900.0), CullRadiusCm(), FTowerArt::bThrottleFar, bForce, bWasCulled, DistCm);
+		if (StepMode == ETowerStep::Skip)
 		{
-			const bool bBehind = FVector::DotProduct(Delta, View->CamForward) < -1800.0;
-			const float Wait = (bBehind || Far > 16000.0) ? 0.1f : Far > 8000.0 ? 0.045f : 0.f;
-			if (!T.IsSquashing() && !T.IsVisualDirty() && Wait > 0.f && Skipped < Wait) return;
+			OffscreenShape(Dt);
+			return;
 		}
+		if (T.IsInstanced()) T.UpdateLodFromDistance(DistCm);
 	}
 	else if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(&T, 0))
 	{
@@ -148,7 +148,11 @@ void FTowerAct::Animate(float Dt, const FTowerView* View)
 		bHasViewEye = true;
 		const double Far = FVector::Dist(ViewEye, T.GetActorLocation());
 		if (T.IsInstanced()) T.UpdateLodFromDistance(Far);
-		if (FTowerArt::bThrottleFar && !T.IsSquashing() && !T.IsVisualDirty() && Skipped < (Far > 16000. ? 0.1f : Far > 8000. ? 0.045f : 0.f)) return;
+		if (FTowerArt::bThrottleFar && !T.IsSquashing() && !T.IsVisualDirty() && !KeepShapeWhenOffscreen() && Skipped < (Far > 16000. ? 0.1f : Far > 8000. ? 0.045f : 0.f))
+		{
+			OffscreenShape(Dt);
+			return;
+		}
 	}
 	const float Step = Skipped; Skipped = 0.f;
 	Pose = Base;
@@ -164,7 +168,7 @@ void FTowerAct::Animate(float Dt, const FTowerView* View)
 	if (Pose.IsEmpty()) return;
 	if (T.IsInstanced())
 	{
-		T.ApplyActPoses(Pose, Shown, Needed);
+		T.ApplyActPoses(Pose, Shown, Needed, StepMode == ETowerStep::StepNear && !T.IsSquashing());
 		return;
 	}
 	// Only parts that show, or carry one that does, have to move.

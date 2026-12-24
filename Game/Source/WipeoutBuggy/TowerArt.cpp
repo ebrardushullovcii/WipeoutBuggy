@@ -3,6 +3,82 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInterface.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
+
+namespace
+{
+	FAutoConsoleVariableRef CVarTowerGroups(
+		TEXT("wb.TowerGroups"),
+		FTowerArt::bEnabled,
+		TEXT("Draw standing tower pieces in shared instanced groups (1 = on, 0 = individual components)."),
+		ECVF_Default);
+
+	FAutoConsoleVariableRef CVarTowerThrottle(
+		TEXT("wb.TowerThrottle"),
+		FTowerArt::bThrottleFar,
+		TEXT("Throttle and sleep visual updates for towers far away or off-screen (1 = on, 0 = full rate)."),
+		ECVF_Default);
+}
+
+ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool bAllowThrottle, bool bForceUpdate, bool& InOutWasCulled, double& OutDistCm) const
+{
+	if (!bHasCam)
+	{
+		OutDistCm = 0.0;
+		InOutWasCulled = false;
+		return ETowerStep::StepNear;
+	}
+	const FVector Delta = InCenter - CamLoc;
+	OutDistCm = Delta.Size();
+	if (!bAllowThrottle)
+	{
+		InOutWasCulled = false;
+		return ETowerStep::StepNear;
+	}
+
+	const double Fwd = FVector::DotProduct(Delta, CamForward);
+	const double Right = FMath::Abs(FVector::DotProduct(Delta, CamRight));
+	const double Up = FMath::Abs(FVector::DotProduct(Delta, CamUp));
+	const bool bBehind = Fwd < -InRadiusCm;
+	const bool bOutside = bBehind || (Right > Fwd * TanHalfH + InRadiusCm) || (Up > Fwd * TanHalfV + InRadiusCm);
+
+	if (bForceUpdate)
+	{
+		InOutWasCulled = false;
+		return (!bOutside && OutDistCm <= 7500.0) ? ETowerStep::StepNear : ETowerStep::StepSync;
+	}
+
+	if (bOutside)
+	{
+		// Far behind or outside the generous frustum: pause visual updates completely until re-entry.
+		if (Fwd < -3000.0 || OutDistCm > 5000.0)
+		{
+			InOutWasCulled = true;
+			return ETowerStep::Skip;
+		}
+		// Close off-screen towers can still cast shadows into view, so step them on the shared low-rate frame.
+		if ((Frame % 6) != 0)
+		{
+			InOutWasCulled = true;
+			return ETowerStep::Skip;
+		}
+		InOutWasCulled = false;
+		return ETowerStep::StepSync;
+	}
+
+	// Re-entered the generous frustum (still off the monitor edge): snap immediately with zero fake velocity.
+	if (InOutWasCulled)
+	{
+		InOutWasCulled = false;
+		return ETowerStep::StepSync;
+	}
+
+	if (OutDistCm <= 7500.0) return ETowerStep::StepNear;
+	if (OutDistCm <= 15000.0) return (Frame % 3) == 0 ? ETowerStep::StepSync : ETowerStep::Skip;
+	return (Frame % 6) == 0 ? ETowerStep::StepSync : ETowerStep::Skip;
+}
 
 void FTowerArt::Setup(AActor* InOwner)
 {
@@ -49,12 +125,12 @@ int32 FTowerArt::PickLod(double InDistCm, int32 InCurrentLod)
 	return 2;
 }
 
-int32 FTowerArt::FindOrCreatePool(UStaticMesh* InMesh, int32 InLod)
+int32 FTowerArt::FindOrCreatePool(UStaticMesh* InMesh, int32 InLod, int32 InCellX, int32 InCellY)
 {
 	if (!InMesh) return INDEX_NONE;
 	const int32 NumLods = FMath::Max(InMesh->GetNumLODs(), 1);
 	const int32 ClampedLod = NumLods > 1 ? FMath::Clamp(InLod, 0, NumLods - 1) : 0;
-	const FPoolKey Key{ InMesh, ClampedLod };
+	const FPoolKey Key{ InMesh, ClampedLod, InCellX, InCellY };
 	if (const int32* FoundIdx = PoolMap.Find(Key))
 	{
 		EnsureComponent(Pools[*FoundIdx]);
@@ -65,6 +141,8 @@ int32 FTowerArt::FindOrCreatePool(UStaticMesh* InMesh, int32 InLod)
 	NewPool.Mesh = InMesh;
 	NewPool.Lod = ClampedLod;
 	NewPool.NumLods = NumLods;
+	NewPool.CellX = InCellX;
+	NewPool.CellY = InCellY;
 	PoolMap.Add(Key, PoolIdx);
 	EnsureComponent(NewPool);
 	return PoolIdx;
@@ -79,13 +157,46 @@ void FTowerArt::EnsureComponent(FPool& InPool)
 	const UWorld* WorldPtr = OwnerPtr->GetWorld();
 	if (!WorldPtr || WorldPtr->bIsTearingDown) return;
 
+	bool bCastShadow = true;
+	const TArray<FStaticMaterial>& StaticMats = MeshPtr->GetStaticMaterials();
+	if (StaticMats.Num() > 0)
+	{
+		bool bAllTranslucent = true;
+		for (const FStaticMaterial& MatSlot : StaticMats)
+		{
+			const UMaterialInterface* Mat = MatSlot.MaterialInterface;
+			if (!Mat || (Mat->GetBlendMode() != BLEND_Translucent && Mat->GetBlendMode() != BLEND_Additive && Mat->GetBlendMode() != BLEND_Modulate))
+			{
+				bAllTranslucent = false;
+				break;
+			}
+		}
+		if (bAllTranslucent) bCastShadow = false;
+	}
+
 	UInstancedStaticMeshComponent* Comp = NewObject<UInstancedStaticMeshComponent>(OwnerPtr);
 	Comp->SetMobility(EComponentMobility::Movable);
 	Comp->SetStaticMesh(MeshPtr);
 	Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Comp->SetGenerateOverlapEvents(false);
 	Comp->SetCanEverAffectNavigation(false);
-	Comp->SetCastShadow(true);
+	Comp->SetCastShadow(bCastShadow);
+	Comp->SetCastFarShadow(false);
+	Comp->bCastContactShadow = false;
+	Comp->bAffectDistanceFieldLighting = false;
+	Comp->bAffectDynamicIndirectLighting = false;
+
+	// Restore Unreal's small-piece distance culling per instance when grouped in an ISMC (never affects close/mid views < 130 m).
+	const double RadiusCm = MeshPtr->GetBounds().SphereRadius;
+	const FString MeshName = MeshPtr->GetName();
+	const bool bScaledFx = MeshName.Contains(TEXT("Beam")) || MeshName.Contains(TEXT("Focus")) || MeshName.Contains(TEXT("Spot")) || MeshName.Contains(TEXT("Flame")) || MeshName.Contains(TEXT("Flash"));
+	if (RadiusCm > 0.0 && RadiusCm < 85.0 && !bScaledFx)
+	{
+		const int32 EndCull = FMath::Clamp(FMath::RoundToInt(RadiusCm * 250.0), 13000, 22000);
+		const int32 StartCull = (EndCull * 85) / 100;
+		Comp->SetCullDistances(StartCull, EndCull);
+	}
+
 	if (InPool.bHasPrev) Comp->SetHasPerInstancePrevTransforms(true);
 	if (InPool.NumLods > 1) Comp->ForcedLodModel = InPool.Lod + 1;
 	Comp->SetUsingAbsoluteLocation(true);
@@ -110,7 +221,8 @@ void FTowerArt::EnablePrevTransforms(FPool& InPool)
 
 int32 FTowerArt::Add(UStaticMesh* InMesh, int32 InLod, const FTransform& InWorldTransform, bool bInDynamic)
 {
-	const int32 PoolIdx = FindOrCreatePool(InMesh, InLod);
+	const FVector Pos = InWorldTransform.GetTranslation();
+	const int32 PoolIdx = FindOrCreatePool(InMesh, InLod, CellCoord(Pos.X), CellCoord(Pos.Y));
 	if (PoolIdx == INDEX_NONE) return InvalidHandle;
 	FPool& Pool = Pools[PoolIdx];
 	if (bInDynamic && !Pool.bHasPrev) EnablePrevTransforms(Pool);
@@ -134,7 +246,7 @@ int32 FTowerArt::Add(UStaticMesh* InMesh, int32 InLod, const FTransform& InWorld
 	return SlotIdx;
 }
 
-void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool bAllowPrev)
+void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool bEmitVelocity)
 {
 	if (!Slots.IsValidIndex(InHandle)) return;
 	FSlot& Slot = Slots[InHandle];
@@ -147,15 +259,49 @@ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool 
 		return;
 	}
 
+	const FVector NewPos = InWorldTransform.GetTranslation();
+	const int32 OldPoolIdx = Slot.Pool;
+	const double MinX = double(Pools[OldPoolIdx].CellX) * CellSizeCm - CellHysteresisCm;
+	const double MaxX = double(Pools[OldPoolIdx].CellX + 1) * CellSizeCm + CellHysteresisCm;
+	const double MinY = double(Pools[OldPoolIdx].CellY) * CellSizeCm - CellHysteresisCm;
+	const double MaxY = double(Pools[OldPoolIdx].CellY + 1) * CellSizeCm + CellHysteresisCm;
+	if (NewPos.X < MinX || NewPos.X > MaxX || NewPos.Y < MinY || NewPos.Y > MaxY)
+	{
+		// Moving tower (e.g. HermitCrab walking onto a road) crossed a 100 m cell boundary: migrate slot in-place.
+		UStaticMesh* MeshPtr = Pools[OldPoolIdx].Mesh.Get();
+		const int32 LodCopy = Pools[OldPoolIdx].Lod;
+		const int32 NewPoolIdx = FindOrCreatePool(MeshPtr, LodCopy, CellCoord(NewPos.X), CellCoord(NewPos.Y));
+		if (NewPoolIdx != INDEX_NONE && NewPoolIdx != OldPoolIdx)
+		{
+			FPool& DestPool = Pools[NewPoolIdx];
+			if (bEmitVelocity && !DestPool.bHasPrev) EnablePrevTransforms(DestPool);
+			if (UInstancedStaticMeshComponent* NewComp = DestPool.Comp.Get())
+			{
+				if (UInstancedStaticMeshComponent* OldComp = Pools[OldPoolIdx].Comp.Get())
+				{
+					if (OldComp->IsValidId(Slot.InstanceId)) OldComp->RemoveInstancesById(MakeArrayView(&Slot.InstanceId, 1), false);
+				}
+				Slot.Pool = NewPoolIdx;
+				Slot.InstanceId = NewComp->AddInstanceById(InWorldTransform, false);
+				Slot.LastTf = InWorldTransform;
+				Slot.PrevTf = InWorldTransform;
+				Slot.MovedFrame = GFrameCounter;
+				Slot.bDirty = false;
+				Slot.bSettling = false;
+				return;
+			}
+		}
+	}
+
 	FPool& Pool = Pools[Slot.Pool];
-	if (bAllowPrev)
+	if (bEmitVelocity)
 	{
 		Slot.bEverDynamic = true;
 		if (!Pool.bHasPrev) EnablePrevTransforms(Pool);
 	}
 	if (!Slot.bDirty)
 	{
-		Slot.PrevTf = Slot.LastTf;
+		Slot.PrevTf = bEmitVelocity ? Slot.LastTf : InWorldTransform;
 		Slot.bDirty = true;
 		Pool.DirtySlots.Add(InHandle);
 		if (!Pool.bInDirtyList)
@@ -164,9 +310,13 @@ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool 
 			DirtyPools.Add(Slot.Pool);
 		}
 	}
+	else if (!bEmitVelocity)
+	{
+		Slot.PrevTf = InWorldTransform;
+	}
 	Slot.LastTf = InWorldTransform;
 	Slot.MovedFrame = GFrameCounter;
-	if (Pool.bHasPrev && !Slot.bSettling)
+	if (Pool.bHasPrev && bEmitVelocity && !Slot.bSettling)
 	{
 		Slot.bSettling = true;
 		Settling.Add(InHandle);
@@ -212,9 +362,8 @@ void FTowerArt::SetLod(int32& InHandle, int32 InNewLod)
 
 	UStaticMesh* MeshPtr = OldPool.Mesh.Get();
 	const FTransform SavedTf = Slot.LastTf;
-	const bool bDyn = Slot.bEverDynamic;
 	Remove(InHandle);
-	if (MeshPtr) InHandle = Add(MeshPtr, TargetLod, SavedTf, bDyn);
+	if (MeshPtr) InHandle = Add(MeshPtr, TargetLod, SavedTf, false);
 }
 
 void FTowerArt::EndFrame()
@@ -285,7 +434,7 @@ void FTowerArt::EndFrame()
 			continue;
 		}
 		FSlot& Slot = Slots[SlotIdx];
-		if (!Pools.IsValidIndex(Slot.Pool) || !Pools[Slot.Pool].bHasPrev)
+		if (!Slot.bSettling || !Pools.IsValidIndex(Slot.Pool) || !Pools[Slot.Pool].bHasPrev)
 		{
 			Slot.bSettling = false;
 			Settling.RemoveAtSwap(Idx, EAllowShrinking::No);
