@@ -385,7 +385,10 @@
 		},
 		{
 			"Name": "AnimationData",
-			"Enabled": false
+			"Enabled": true,
+			"TargetDenyList": [
+				"Game"
+			]
 		},
 		{
 			"Name": "AnimationModifierLibrary",
