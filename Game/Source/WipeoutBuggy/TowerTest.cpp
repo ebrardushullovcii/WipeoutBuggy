@@ -679,7 +679,7 @@ void ATowerTest::Merged(float Dt)
 
 	if (Merge.Phase == 4)
 	{
-		Round->Crowd()->Clear();
+		// The crowd is still there, so whoever rides or is stuck has to get free now.
 		FMergedAct* Act = Tower && Tower->Character() ? static_cast<FMergedAct*>(Tower->Character()) : nullptr;
 		ATowerActor* HalfA = Act ? Act->Part(0) : nullptr;
 		ATowerActor* HalfB = Act ? Act->Part(1) : nullptr;
@@ -697,6 +697,24 @@ void ATowerTest::Merged(float Dt)
 		}
 		else Merge.SplitNote = TEXT("nothing to split");
 		Tower = nullptr;
+		Merge.Phase = 7; Merge.PhaseTime = 0.f; Merge.PauseFrames = 0;
+		return;
+	}
+
+	if (Merge.Phase == 7)
+	{
+		// What's left after the split: a picture from the same place, and whether anybody is still held.
+		if (Merge.PhaseTime < 1.5f || FScreenshotRequest::IsScreenshotRequested()) return;
+		if (++Merge.PauseFrames == 1)
+		{
+			int32 Held = 0;
+			for (const FSurfer& Surf : Round->Crowd()->Surfers) if (!Surf.bDead && Surf.Mood == ESurferMood::Held) ++Held;
+			Merge.SplitNote += FString::Printf(TEXT(", %d still held after 1.5 s"), Held);
+			Shot(FString::Printf(TEXT("%s_after_split"), *Merge.Current.ToString()));
+			return;
+		}
+		if (Merge.PauseFrames < 4) return;
+		Round->Crowd()->Clear();
 		Merge.Phase = 5; Merge.PauseFrames = 0;
 		return;
 	}
