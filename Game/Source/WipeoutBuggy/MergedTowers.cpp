@@ -10,6 +10,7 @@
 #include "RoundGame.h"
 #include "TowerActor.h"
 #include "TowerBase.h"
+#include "TowerParts.h"
 
 namespace
 {

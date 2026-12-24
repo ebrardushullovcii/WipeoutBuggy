@@ -11,6 +11,7 @@
 #include "RoundGame.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
+#include "TowerParts.h"
 
 namespace
 {

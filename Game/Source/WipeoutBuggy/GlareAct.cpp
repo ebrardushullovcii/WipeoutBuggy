@@ -7,6 +7,7 @@
 #include "RoundGame.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
+#include "TowerParts.h"
 
 namespace
 {
@@ -354,7 +355,7 @@ private:
 			{
 				// All of them are one draw call, like the surfers.
 				const int32 I = Piece("GL_FX_Burn");
-				const UStaticMeshComponent* From = I == INDEX_NONE ? nullptr : Cast<UStaticMeshComponent>(T.Pieces[I].Part);
+				const FTowerPart* From = I == INDEX_NONE ? nullptr : T.Pieces[I].Part.Get();
 				if (!From || !From->GetStaticMesh()) break;
 				Shorts.Mesh = FInstancePool::Make(&T, From->GetStaticMesh(), 0, false);
 				T.Keep(Shorts.Mesh);

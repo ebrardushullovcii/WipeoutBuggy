@@ -2,6 +2,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
+#include "TowerParts.h"
 
 TSharedPtr<FTowerAct> MakeKicker(ATowerActor& Tower);
 TSharedPtr<FTowerAct> MakePhony(ATowerActor& Tower);
@@ -44,7 +45,7 @@ FDamageFrom FTowerAct::Me() const { return { T.Index, NAME_None }; }
 void FTowerAct::SetTiers(int32 InA, int32 InB)
 {
 	A = InA; B = InB;
-	for (int32 i = 0; i < T.Pieces.Num(); ++i) { Seen[i] = T.Pieces[i].When.Contains(A * 10 + B); T.Pieces[i].Part->SetVisibility(Seen[i], false); }
+	for (int32 i = 0; i < T.Pieces.Num(); ++i) { Seen[i] = T.Pieces[i].When.Contains(A * 10 + B); T.Pieces[i].Part->SetVisibility(Seen[i]); }
 	TiersChanged();
 }
 
@@ -125,7 +126,7 @@ void FTowerAct::Animate(float Dt)
 	for (int32 i = Needed.Num() - 1; i >= 0; --i) if (Needed[i] && T.Pieces[i].Parent != INDEX_NONE) Needed[T.Pieces[i].Parent] = true;
 	for (int32 i = 0; i < Pose.Num(); ++i)
 	{
-		if (Shown[i] != Seen[i]) { Seen[i] = Shown[i]; T.Pieces[i].Part->SetVisibility(Seen[i], false); }
+		if (Shown[i] != Seen[i]) { Seen[i] = Shown[i]; T.Pieces[i].Part->SetVisibility(Seen[i]); }
 		if (!Needed[i] || Pose[i].Equals(Last[i], 0.0005)) continue;
 		Last[i] = Pose[i];
 		T.Pieces[i].Part->SetRelativeTransform(Pose[i]);
@@ -141,9 +142,8 @@ void FTowerAct::Look(FName Name, const FVector& At, float& Yaw, float& Pitch) co
 	Yaw = Pitch = 0.f;
 	const int32 I = Piece(Name);
 	if (I == INDEX_NONE) return;
-	const USceneComponent* P = T.Pieces[I].Part;
-	const FTransform Up = P->GetAttachParent() ? P->GetAttachParent()->GetComponentTransform() : T.GetActorTransform();
-	const FVector D = Up.InverseTransformPosition(At) - P->GetRelativeLocation();
+	const FTowerPart& P = *T.Pieces[I].Part;
+	const FVector D = P.GetParentTransform().InverseTransformPosition(At) - P.GetRelativeLocation();
 	// The models face +Y in Unreal.
 	Yaw = FMath::RadiansToDegrees(FMath::Atan2(-D.X, D.Y));
 	Pitch = FMath::RadiansToDegrees(FMath::Atan2(D.Z, D.Size2D()));
@@ -152,8 +152,8 @@ void FTowerAct::Look(FName Name, const FVector& At, float& Yaw, float& Pitch) co
 UStaticMeshComponent* FTowerAct::Copy(FName Part)
 {
 	const int32 I = Piece(Part);
-	const UStaticMeshComponent* From = I == INDEX_NONE ? nullptr : Cast<UStaticMeshComponent>(T.Pieces[I].Part);
-	if (!From) return nullptr;
+	const FTowerPart* From = I == INDEX_NONE ? nullptr : T.Pieces[I].Part.Get();
+	if (!From || !From->GetStaticMesh()) return nullptr;
 	UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(&T);
 	S->SetStaticMesh(From->GetStaticMesh());
 	S->SetCollisionEnabled(ECollisionEnabled::NoCollision);

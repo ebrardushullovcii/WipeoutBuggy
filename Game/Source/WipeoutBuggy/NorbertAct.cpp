@@ -4,6 +4,7 @@
 #include "FxField.h"
 #include "RoundGame.h"
 #include "ShoreKit.h"
+#include "TowerParts.h"
 
 class FNorbertAct;
 

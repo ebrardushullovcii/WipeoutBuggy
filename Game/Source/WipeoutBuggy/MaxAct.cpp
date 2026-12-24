@@ -11,6 +11,7 @@
 #include "RoundGame.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
+#include "TowerParts.h"
 
 namespace
 {
@@ -81,7 +82,7 @@ namespace
 	/** What one tape does, as it was when he threw it. */
 	struct FTape { float Damage = 0.f, Rate = 0.f, Seconds = 0.f, Close = 0.f; TWeakObjectPtr<ATowerActor> From; };
 	struct FTalker { TWeakObjectPtr<ATowerActor> Who; double LoudFrom = 0, LoudUntil = 0; float LoudBy = 0.f; };
-	struct FBand { const FPlace* Place = nullptr; TWeakObjectPtr<USceneComponent> Head; TWeakObjectPtr<UStaticMeshComponent> Cloth, Stripe; };
+	struct FBand { const FPlace* Place = nullptr; TWeakPtr<FTowerPart> Head; TWeakObjectPtr<UStaticMeshComponent> Cloth, Stripe; };
 	/** A tower and everything Max has to do with it. */
 	struct FListener
 	{
@@ -444,8 +445,8 @@ namespace
 			const ATowerActor::FPiece* Head = T.Pieces.FindByPredicate([&P](const ATowerActor::FPiece& X) { return X.Name == P.Part; });
 			if (!Head) continue;
 			FBand& B = L.Bands.AddDefaulted_GetRef();
-			B.Place = &P; B.Head = Head->Part.Get();
-			UStaticMeshComponent* Cloth = Plain(T, Head->Part, TEXT("Cylinder"), Towel, 0.95f), *Stripe = Plain(T, Head->Part, TEXT("Cylinder"), Suit, 0.95f);
+			B.Place = &P; B.Head = Head->Part;
+			UStaticMeshComponent* Cloth = Plain(T, Head->Part->Hook(), TEXT("Cylinder"), Towel, 0.95f), *Stripe = Plain(T, Head->Part->Hook(), TEXT("Cylinder"), Suit, 0.95f);
 			for (UStaticMeshComponent* S : { Cloth, Stripe }) { S->SetVisibility(false); T.Keep(S); }
 			B.Cloth = Cloth; B.Stripe = Stripe;
 		}
@@ -482,7 +483,7 @@ namespace
 			for (const FBand& B : L.Bands)
 			{
 				if (!B.Cloth.IsValid() || !B.Stripe.IsValid() || !B.Head.IsValid()) continue;
-				const bool bSeen = L.Grow > 0.05f && B.Head->GetVisibleFlag();
+				const bool bSeen = L.Grow > 0.05f && B.Head.Pin()->GetVisibleFlag();
 				if (bSeen != B.Cloth->GetVisibleFlag()) { B.Cloth->SetVisibility(bSeen); B.Stripe->SetVisibility(bSeen); }
 				if (!bSeen) continue;
 				const FPlace& P = *B.Place;
