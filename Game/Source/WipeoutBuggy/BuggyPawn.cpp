@@ -1036,11 +1036,11 @@ TArray<UPrimitiveComponent*> ABuggyPawn::SeenThrough() const
 	return L;
 }
 
-void ABuggyPawn::FadeWalls(float Dt, const FVector& Aim, const FVector& Eye)
+void ABuggyPawn::FadeWalls(float Dt, const FVector& Aim, const FVector& Eye, const FVector& Way)
 {
 	// Everything that hides the middle or a side of the car, and whatever the camera itself is touching.
 	TSet<UStaticMeshComponent*> InTheWay;
-	const FVector Side = (CamDir ^ FVector::UpVector) * 90.f * Size;
+	const FVector Side = (Way ^ FVector::UpVector) * 90.f * Size;
 	for (const float S : { 0.f, -1.f, 1.f })
 	{
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCameraWalls), true, this);
@@ -1120,16 +1120,45 @@ void ABuggyPawn::MoveCamera(float Dt)
 
 	const float Fast = FMath::Clamp(Speed / T.TopSpeed, 0.f, 1.f);
 	const float Dist = (T.CamDistance + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f);
-	const float Tilt = FMath::DegreesToRadians(CamSlope);
+	const float High = T.CamHeight * 100.f * FMath::Lerp(1.f, Size, 0.7f);
 	const FVector Aim = CamFocus + FVector(0, 0, 70.f);
-	const FVector BackDir = -(CamDir * FMath::Cos(Tilt) + FVector::UpVector * FMath::Sin(Tilt));
-	FVector Eye = CamFocus + BackDir * Dist + FVector(0, 0, T.CamHeight * 100.f * FMath::Lerp(1.f, Size, 0.7f));
+	// Where the camera looks when it's turned around the car by so many degrees, and where it sits then. 0 is right behind the car.
+	const auto WayFor = [&](float Turn) { return Turn == 0.f ? CamDir : CamDir.RotateAngleAxis(Turn, FVector::UpVector); };
+	const auto EyeFor = [&](float Turn)
+	{
+		const float Tilt = FMath::DegreesToRadians(Turn == 0.f ? CamSlope : CamSlope * FMath::Cos(FMath::DegreesToRadians(Turn)));
+		const FVector BackDir = -(WayFor(Turn) * FMath::Cos(Tilt) + FVector::UpVector * FMath::Sin(Tilt));
+		FVector To = CamFocus + BackDir * (Dist * View.Away()) + FVector(0, 0, High * View.High());
+		if (const float Lifted = View.Lifted(); Lifted != 0.f)
+		{
+			// Over the car or down to the ground, always as far away as before.
+			const FVector Off = To - Aim;
+			const double Far = Off.Size(), Steep = FMath::Clamp(FMath::Asin(FMath::Clamp(Off.Z / FMath::Max(Far, 1.), -1., 1.)) + FMath::DegreesToRadians(double(Lifted)), 0.05, 1.3);
+			To = Aim + Off.GetSafeNormal2D() * (Far * FMath::Cos(Steep)) + FVector(0, 0, Far * FMath::Sin(Steep));
+		}
+		return To + View.Ahead();
+	};
 
 	// Never let a hill or a rock come between the camera and the car. A house only pushes the camera part of the way in, and slowly:
 	// it turns see-through for as long as it's in the way.
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCamera), true, this);
 	Q.AddIgnoredActors(RacersNearby);
 	FHitResult Hit;
+	FDriveCamera::FUsual Usual;
+	Usual.Way = CamDir; Usual.Distance = Dist; Usual.Height = High; Usual.Fov = Camera->FieldOfView;
+	View.Move(*this, Usual, bCutCamera, Dt, [&](float Turn)
+	{
+		FCollisionQueryParams Past = Q;
+		const FVector To = EyeFor(Turn);
+		for (int32 i = 0; i < 6 && GetWorld()->SweepSingleByChannel(Hit, Aim, To, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(35.f), Past); ++i)
+		{
+			if (!MayFade(Hit.GetComponent())) return Hit.Time;
+			Past.AddIgnoredComponent(Hit.GetComponent());
+		}
+		return 1.f;
+	});
+	const FVector ViewDir = WayFor(View.Turned());
+	FVector Eye = EyeFor(View.Turned());
 	const float Nearest = FMath::Clamp(T.CamNearest, 0.2f, 1.f);
 	const auto Room = [&](const FVector& Shift, float Ball, float Least, float& House)
 	{
@@ -1153,7 +1182,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 	Soon = FMath::Min(Soon, House);
 	CamPull = Pull < CamPull ? FMath::FInterpTo(CamPull, Pull, Dt, 18.f) : Soon < CamPull ? FMath::FInterpTo(CamPull, Soon, Dt, 6.f) : FMath::FInterpTo(CamPull, FMath::Min(Pull, Soon), Dt, 2.5f);
 	Eye = FMath::Lerp(Aim, Eye, CamPull);
-	FadeWalls(Dt, Aim, Eye);
+	FadeWalls(Dt, Aim, Eye, ViewDir);
 	// Keep a little height above the ground. Look for it from just above the camera only: anything higher is a roof, a beam
 	// or a bridge, and the camera belongs under that. The lift is eased, so even a step in the ground can't make it jump.
 	float Lift = 0.f;
@@ -1170,14 +1199,14 @@ void ABuggyPawn::MoveCamera(float Dt)
 	Eye.Z -= CamDuck;
 
 	const float Shake = T.CamShake * FGameSettings::Live.Shake * (CamKick * CamKick * 22.f + (State.bBoosting ? 1.6f : 0.f));
-	Eye += FVector(0, 0, FMath::PerlinNoise1D(CamClock * 17.f)) * Shake + (CamDir ^ FVector::UpVector) * FMath::PerlinNoise1D(CamClock * 14.f + 31.f) * Shake * 0.7f;
-	const FVector Look = Aim + CamDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
+	Eye += FVector(0, 0, FMath::PerlinNoise1D(CamClock * 17.f)) * Shake + (ViewDir ^ FVector::UpVector) * FMath::PerlinNoise1D(CamClock * 14.f + 31.f) * Shake * 0.7f;
+	const FVector Look = Aim + View.Ahead() * CamPull + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
 	FRotator Turned = (Look - Eye).Rotation();
-	Turned.Roll += FMapTrick::RollFor(CamDir);
+	Turned.Roll += FMapTrick::RollFor(ViewDir);
 	Camera->SetWorldLocationAndRotation(Eye, Turned);
 
 	const float Fov = State.bBoosting ? FMath::Clamp(T.CamFov + (T.CamFovBoost - T.CamFov) * T.CamWiden, 40.f, 150.f) : FMath::Lerp(T.CamFov, FMath::Clamp(T.CamFov + (T.CamFovFast - T.CamFov) * T.CamWiden, 40.f, 150.f), FMath::Pow(FMath::Clamp(Speed / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
-	const float Wide = Fov + FGameSettings::Live.Fov;
+	const float Wide = Fov + FGameSettings::Live.Fov + View.Wide();
 	Camera->SetFieldOfView(bCutCamera ? Wide : FMath::FInterpTo(Camera->FieldOfView, Wide, Dt, State.bBoosting ? 5.f : 2.6f));
 	bCutCamera = false;
 }

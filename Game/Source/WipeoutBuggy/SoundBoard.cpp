@@ -35,6 +35,15 @@ namespace
 			{ "Snowmen", { { TEXT("freezer_snowball_throw") } } }, { "SnowballHit", { { TEXT("freezer_snowball_hit") } } }, { "IceAge", { { TEXT("freezer_ice_age") } } },
 			{ "FanGust", { { TEXT("fan_gust") } } }, { "FanLift", { { TEXT("fan_lift"), .4f } } }, { "FanTornado", { { TEXT("fan_tornado_start") } } }, { "FanCategory6", { { TEXT("fan_category6") } } }, { "FanBoost", { { TEXT("fan_boost") } } }, { "FanLaunch", { { TEXT("fan_launch") } } }, { "FanCircus", { { TEXT("fan_circus_start") } } },
 			{ "Lightning", { { TEXT("bolt_zap") } } }, { "LightningBig", { { TEXT("bolt_big") } } }, { "LightningCloud", { { TEXT("bolt_cloud") } } }, { "BigBang", { { TEXT("bolt_big_bang") } } }, { "Battery", { { TEXT("bolt_battery_fire") } } }, { "BoltCharge", { { TEXT("bolt_charge_car") } } },
+			// ---- Big Phony, the decoy, and Nana's Handbag
+			{ "DecoyWave", { { TEXT("decoy_wave") } } }, { "DecoyThrow", { { TEXT("decoy_throw") } } }, { "DecoyTomato", { { TEXT("decoy_tomato") } } }, { "DecoySweat", { { TEXT("decoy_sweat") } } },
+			{ "DecoyPunch", { { TEXT("decoy_punch") } } }, { "DecoyTopple", { { TEXT("decoy_topple") } } }, { "DecoyFlash", { { TEXT("decoy_flash") } } }, { "DecoyPremiere", { { TEXT("decoy_premiere") } } },
+			{ "DecoyRocket", { { TEXT("decoy_rocket") } } }, { "DecoyRocketFall", { { TEXT("mortar_fall"), 1.f, 0.7f } } }, { "DecoyRocketLand", { { TEXT("decoy_rocket_land") } } }, { "DecoyFireworks", { { TEXT("decoy_fireworks") } } },
+			{ "DecoyDeath", { { TEXT("decoy_death") } } }, { "DecoyBagTake", { { TEXT("decoy_bag_take") } } }, { "DecoyBagThrow", { { TEXT("decoy_bag_throw") } } }, { "DecoyPurseThrow", { { TEXT("decoy_purse_throw") } } },
+			{ "DecoyBagPunch", { { TEXT("decoy_bag_punch") } } }, { "DecoyBagShop", { { TEXT("decoy_bag_shop") } } },
+			{ "BagFlies", { { TEXT("bag_flies") } } }, { "BagLands", { { TEXT("bag_lands") } } }, { "BagBursts", { { TEXT("bag_bursts") } } }, { "BagPopsOut", { { TEXT("bag_pops_out") } } },
+			{ "BagTeethOut", { { TEXT("bag_teeth_out") } } }, { "BagTeethGone", { { TEXT("bag_teeth_gone") } } },
+			{ "BagLoops", { { TEXT("bag_fight_loop") }, { TEXT("bag_strains_loop") }, { TEXT("bag_teeth_loop") } } },
 			// ---- Kicker, the ramp tower
 			{ "KickerCoach", { { TEXT("ramp_coach") } } }, { "KickerNut", { { TEXT("ramp_shoot") } } }, { "KickerNutLand", { { TEXT("ramp_coconut") } } }, { "KickerLaunch", { { TEXT("ramp_launch") } } }, { "KickerHoop", { { TEXT("ramp_hoop") } } },
 			{ "KickerOoh", { { TEXT("ramp_ooh") } } }, { "KickerTeam", { { TEXT("ramp_team") } } }, { "KickerLand", { { TEXT("ramp_fire_land") } } }, { "KickerScore", { { TEXT("ramp_score") } } }, { "KickerTen", { { TEXT("ramp_perfect") } } }, { "KickerOuch", { { TEXT("ramp_cover_eyes") } } },
@@ -57,19 +66,19 @@ namespace
 			{ "SlushieAttack", { { TEXT("slushie_attack") } } }, { "SlushieKnocked", { { TEXT("slushie_knocked") } } }, { "SlushieCaught", { { TEXT("slushie_stuck") } } }, { "SlushieIdle", { { TEXT("slushie_drinks") } } },
 			{ "CarWashAttack", { { TEXT("carwash_attack") } } }, { "CarWashKnocked", { { TEXT("carwash_knocked") } } }, { "CarWashCaught", { { TEXT("carwash_scrubbed") } } }, { "CarWashWash", { { TEXT("carwash_wash") } } },
 			{ "EelAttack", { { TEXT("eel_spin") } } }, { "EelKnocked", { { TEXT("eel_knocked") } } }, { "EelCaught", { { TEXT("link_zap") } } }, { "EelIdle", { { TEXT("eel_host") } } },
-			{ "DunkAttack", { { TEXT("dunk_attack") } } }, { "DunkKnocked", { { TEXT("dunk_knocked") } } }, { "DunkCaught", { { TEXT("dunk_wet") } } },
+			{ "DunkAttack", { { TEXT("dunk_attack") } } }, { "DunkKnocked", { { TEXT("dunk_knocked") } } }, { "DunkCaught", { { TEXT("dunk_wet") } } }, { "DunkBag", { { TEXT("dunk_bag") } } },
 			{ "GlobeAttack", { { TEXT("globe_attack") } } }, { "GlobeKnocked", { { TEXT("globe_knocked") } } }, { "GlobeCaught", { { TEXT("globe_trapped") } } }, { "GlobePops", { { TEXT("globe_pops") } } }, { "GlobeIdle", { { TEXT("globe_jiggle") } } },
 			{ "FridgeAttack", { { TEXT("frankenfridge_attack") } } }, { "FridgeKnocked", { { TEXT("frankenfridge_knocked") } } }, { "FridgeHug", { { TEXT("frankenfridge_hug") } } }, { "FridgeMelt", { { TEXT("frankenfridge_melt") } } }, { "FridgeIdle", { { TEXT("frankenfridge_bump") } } },
-			{ "SamplesAttack", { { TEXT("samples_attack") } } }, { "SamplesKnocked", { { TEXT("samples_knocked") } } }, { "SamplesCaught", { { TEXT("samples_stuck") } } }, { "SamplesFree", { { TEXT("samples_free") } } },
+			{ "SamplesAttack", { { TEXT("samples_attack") } } }, { "SamplesKnocked", { { TEXT("samples_knocked") } } }, { "SamplesCaught", { { TEXT("samples_stuck") } } }, { "SamplesFree", { { TEXT("samples_free") } } }, { "SamplesBag", { { TEXT("samples_bag") } } },
 			{ "HairDayAttack", { { TEXT("hairday_attack") } } }, { "HairDayKnocked", { { TEXT("hairday_knocked") } } }, { "HairDayCaught", { { TEXT("hairday_cling") } } },
-			{ "WalterAttack", { { TEXT("walter_slaps") } } }, { "WalterKnocked", { { TEXT("walter_knocked") } } }, { "WalterCaught", { { TEXT("walter_look") } } },
-			{ "ZapperAttack", { { TEXT("zapper_attack") } } }, { "ZapperKnocked", { { TEXT("zapper_knocked") } } }, { "ZapperCaught", { { TEXT("zapper_lured") } } }, { "ZapperZap", { { TEXT("link_zap") } } },
+			{ "WalterAttack", { { TEXT("walter_slaps") } } }, { "WalterKnocked", { { TEXT("walter_knocked") } } }, { "WalterCaught", { { TEXT("walter_look") } } }, { "WalterBag", { { TEXT("walter_bag") } } },
+			{ "ZapperAttack", { { TEXT("zapper_attack") } } }, { "ZapperKnocked", { { TEXT("zapper_knocked") } } }, { "ZapperCaught", { { TEXT("zapper_lured") } } }, { "ZapperZap", { { TEXT("link_zap") } } }, { "ZapperBag", { { TEXT("zapper_bag") } } },
 			{ "FlumeAttack", { { TEXT("flume_ride") } } }, { "FlumeKnocked", { { TEXT("flume_knocked") } } },
-			// ---- Go With the Flow and Good Coach, Bad Coach. No sounds of their own yet. art/speaker-tower/sounds.md has every moment, and one sound per movement is enough
-			{ "FlowAttack", { { TEXT("whirlpool_flush"), 1.f, .8f, 0.f, .5f } } }, { "FlowKnocked", { { TEXT("whirlpool_knocked"), 1.f, .8f, 0.f, .7f } } }, { "FlowCaught", { { TEXT("surfer_voice_cheer"), 1.f, .8f, 0.f, .5f } } }, { "FlowFaster", { { TEXT("whirlpool_laugh"), 1.f, 1.f, 0.f, .5f } } },
+			// ---- Go With the Flow and Good Coach, Bad Coach. Shush, Faster, Gone, Bonk, Score and Blame still borrow. art/speaker-tower/sounds.md has every moment, and one sound per movement is enough
+			{ "FlowAttack", { { TEXT("flow_attack") } } }, { "FlowKnocked", { { TEXT("flow_knocked") } } }, { "FlowCaught", { { TEXT("flow_caught") } } }, { "FlowRevive", { { TEXT("flow_revives") } } }, { "FlowIdle", { { TEXT("flow_idle") } } }, { "FlowFaster", { { TEXT("whirlpool_laugh"), 1.f, 1.f, 0.f, .5f } } },
 			{ "FlowGone", { { TEXT("whirlpool_gulp"), 1.f, 1.f, .4f, .6f }, { TEXT("whirlpool_dab"), 1.f, 1.f, .95f, .5f } } }, { "FlowShush", { { TEXT("whirlpool_offended"), 1.f, 1.f, 0.f, .5f } } },
-			{ "CoachAttack", { { TEXT("ramp_coach"), 1.f, 1.f, .4f }, { TEXT("max_points"), 1.f, 1.f, .5f } } }, { "CoachCaught", { { TEXT("surfer_voice_hurt"), .5f } } }, { "CoachBonk", { { TEXT("surfer_bonk"), 1.f, .7f } } }, { "CoachScore", { { TEXT("ramp_score") }, { TEXT("max_talks"), 1.f, 1.f, 1.f, .7f } } },
-			{ "CoachBlame", { { TEXT("ramp_coach"), 1.f, 1.2f, .4f, .7f } } }, { "CoachKnocked", { { TEXT("ramp_knocked") }, { TEXT("max_knocked"), 1.f, 1.f, 0.f, .7f } } }, { "CoachRevive", { { TEXT("max_revives") } } },
+			{ "CoachAttack", { { TEXT("coach_attack") } } }, { "CoachCaught", { { TEXT("coach_caught") } } }, { "CoachBonk", { { TEXT("surfer_bonk"), 1.f, .7f } } }, { "CoachScore", { { TEXT("ramp_score") }, { TEXT("max_talks"), 1.f, 1.f, 1.f, .7f } } },
+			{ "CoachBlame", { { TEXT("ramp_coach"), 1.f, 1.2f, .4f, .7f } } }, { "CoachKnocked", { { TEXT("coach_knocked") } } }, { "CoachRevive", { { TEXT("coach_revives") } } }, { "CoachIdle", { { TEXT("coach_idle") } } },
 			{ "SpeedTrapAttack", { { TEXT("speedtrap_attack") } } }, { "SpeedTrapKnocked", { { TEXT("speedtrap_knocked") } } }, { "SpeedTrapCaught", { { TEXT("speedtrap_caught") } } },
 			// Never played as an event. The import only brings in sounds that are named here, and these go on while the tower does.
 			{ "MergedLoops", { { TEXT("slushie_road_loop") }, { TEXT("frankenfridge_march_loop") }, { TEXT("carwash_brush_loop") }, { TEXT("walter_loop") }, { TEXT("zapper_loop") } } },
@@ -219,7 +228,7 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
 	if (Event == "PinballFire") BumperStep = 0;
 	if (AFinds::IsBig(Event)) DuckTime = 3.f;
-	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f }, { "TowersMerge", 3.f }, { "ToppsMatch", 3.f } }; // the music steps back this long
+	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f }, { "TowersMerge", 3.f }, { "ToppsMatch", 3.f }, { "DecoyPremiere", 5.f }, { "DecoyDeath", 5.f } }; // the music steps back this long
 	if (const float* For = Quiet.Find(Event)) DuckTime = FMath::Max(DuckTime, *For);
 }
 
@@ -370,8 +379,9 @@ void USoundBoard::Music(float Dt)
 		Loop(Layers[i], Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
 	}
 	Loop("music_battle_5_boss", (Round->Crowd()->Boss() || bBossEarly) && !Round->IsOver() ? (Round->IsBuilding() ? 0.001f : Duck) : 0.f, Dt, 1.5f);
-	// The calm tune plays while building and between waves, once the all clear has rung out.
-	const bool bCalm = Round->Mood == 1 || (Round->Mood == 0 && (Round->IsBuilding() || (Round->GetPhase() == ERoundPhase::Ready && Now - Round->News.WaveCleared > 3.0)));
+	// The calm tune plays while building and between waves, once the all clear has rung out. When the next wave comes by itself, only before the first one: two seconds of it would be silly.
+	const bool bRest = Round->GetPhase() == ERoundPhase::Ready && !(FNonstop::Runs(*Round) && Round->Nonstop.Left() < 8.f);
+	const bool bCalm = Round->Mood == 1 || (Round->Mood == 0 && (Round->IsBuilding() || (bRest && Now - Round->News.WaveCleared > 3.0)));
 	// The start of a round is three seconds of that same tune, so it begins right after.
 	const bool bOpening = Round->GetWorld()->GetRealTimeSeconds() - Round->News.Began < 3.0;
 	Loop("music_build", bCalm && !bOpening ? Duck : 0.f, Dt, 1.7f);

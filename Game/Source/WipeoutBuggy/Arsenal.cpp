@@ -3,6 +3,7 @@
 #include "GlareAct.h"
 #include "WhistlerAct.h"
 #include "ShoreKit.h"
+#include "Handbag.h"
 #include "BuggyPawn.h"
 #include "CarEffects.h"
 #include "WeaponAlienAbduction.h"
@@ -819,6 +820,7 @@ void AArsenal::Draw(float Dt)
 	Round->DrawLoot(Props, Dt);
 	FWhistler::Draw(*Round, Props);
 	FShore::Draw(*Round, Props);
+	FHandbags::Draw(*Round, Props, Dt);
 	Round->Crowd()->DrawMoves(Props);
 	Props.End();
 }

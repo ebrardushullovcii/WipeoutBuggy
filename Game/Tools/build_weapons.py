@@ -53,8 +53,10 @@ def make_weapons():
         # A picture with holes brings its own transparency. Plain glass is thin everywhere.
         painted = s.get('see') and s.get('base') and 'glass' not in low
         values = dict(Rough=s['rough'], Metal=s['metal'] if s.get('orm') else min(s['metal'], .2), Glow=min(s['glow'], 5) if s['glow'] else .22 if water else .25 if painted else 0, Alpha=s['color'][3] if name == 'M_Mirage' else .92 if painted else min(s['color'][3], .32), AlphaPainted=1 if painted else 0)
+        dark = name == 'M_BurpShadow_Picture'  # a shadow has to darken the ground: no glow of its own, and black
+        if dark: values.update(Glow=0, Rough=1, Alpha=1.3)  # as dark as what the sun casts
         for k, v in values.items(): MEL.set_material_instance_scalar_parameter_value(mi, k, float(v))
-        MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(*s['color'][:3], 1)); MEL.update_material_instance(mi); mats[clean(name)] = mi
+        MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(0, 0, 0, 1) if dark else ue.LinearColor(*s['color'][:3], 1)); MEL.update_material_instance(mi); mats[clean(name)] = mi
     files = sorted(glob.glob(os.path.join(src, 'pieces', '*.glb')))
     new = plain_meshes(files, dest, mats, True)
     # The surfers' reactions and the ball they get stuffed into

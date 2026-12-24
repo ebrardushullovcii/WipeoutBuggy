@@ -46,12 +46,17 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "hud", TEXT("HUD size"), TEXT("Signs and gauges while driving. The game keeps them from touching each other."), 80, 120, 5, 100, TEXT("%") },
 			{ "danger", TEXT("Danger color"), TEXT("For crowds on the map and the screen edge. Pick what you see best on green."), 0, 2, 1, 0, TEXT(""), { { 0, TEXT("Red") }, { 1, TEXT("Pink") }, { 2, TEXT("White") } } },
 			{ "speed", TEXT("Game speed"), TEXT("Slows everything down in tower defense. You still earn all your points."), 70, 100, 10, 100, TEXT(""), { { 70, TEXT("70%") }, { 80, TEXT("80%") }, { 90, TEXT("90%") }, { 100, TEXT("100%") } } },
-			{ "count", TEXT("Countdown after a pause"), TEXT("A short 3, 2, 1 before the surfers move again."), 0, 1, 1, 1, TEXT(""), OnOff } } },
+			{ "count", TEXT("Countdown after a pause"), TEXT("A short 3, 2, 1 before the surfers move again."), 0, 1, 1, 1, TEXT(""), OnOff },
+			{ "nonstop", TEXT("Next wave"), TEXT("By itself: a few seconds after most of the last one is beaten. Or it waits until you send it."), 0, 1, 1, 1, TEXT(""), { { 0, TEXT("When I say so") }, { 1, TEXT("By itself") } } } } },
 		{ TEXT("Driving"), {
 			{ "dead", TEXT("Stick dead zone"), TEXT("If the car steers by itself, turn this up until the dot stays inside the red circle."), 0, 40, 2, 16, TEXT("%") },
 			{ "vib", TEXT("Vibration"), TEXT("How hard the gamepad shakes."), 0, 100, 10, 70, TEXT("%") },
 			{ "boost", TEXT("Boost"), TEXT("Press once boosts until you press again or the board is empty."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Hold") }, { 1, TEXT("Press once") } } },
 			{ "gas", TEXT("Automatic gas"), TEXT("The car drives by itself. You steer, brake and boost."), 0, 1, 1, 0, TEXT(""), OnOff },
+			{ "cam", TEXT("Camera"), TEXT("Free look: mouse or right stick turn the view. Watch the crowd: it turns to the biggest group. Steering never changes."), 0, 2, 1, 0, TEXT(""), { { 0, TEXT("Behind the car") }, { 1, TEXT("Free look") }, { 2, TEXT("Watch the crowd") } } },
+			{ "camback", TEXT("Free look swings back"), TEXT("How long after you let go the view returns behind the car."), 0, 0, 1, 15, TEXT(""), { { 5, TEXT("After 0.5 s") }, { 10, TEXT("After 1 s") }, { 15, TEXT("After 1.5 s") }, { 30, TEXT("After 3 s") }, { 60, TEXT("After 6 s") }, { 0, TEXT("Never") } } },
+			{ "camspeed", TEXT("Free look speed"), TEXT("How fast the mouse and the right stick turn the view."), 20, 300, 20, 100, TEXT("%") },
+			{ "camflip", TEXT("Free look up and down"), TEXT("Flipped: moving the mouse or stick up looks down."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Normal") }, { 1, TEXT("Flipped") } } },
 			{ "sym", TEXT("Gamepad buttons show"), TEXT("Positions show where the button sits, so they are right on every gamepad."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Letters") }, { 1, TEXT("Positions") } } } } },
 		{ TEXT("Picture"), {
 			{ "mode", TEXT("Screen"), TEXT("Borderless makes it easy to switch to other programs."), 0, 2, 1, Mode, TEXT(""), { { 0, TEXT("Full screen") }, { 1, TEXT("Borderless") }, { 2, TEXT("Window") } } },
@@ -207,6 +212,7 @@ void FGameSettings::Apply(UWorld* World)
 	Live.Danger = Num("danger") == 1 ? Hex(0xFF4FA8) : Num("danger") == 2 ? FLinearColor::White : Sign::Red;
 	Live.Speed = Num("speed") / 100.f;
 	Live.bCountdown = Num("count") != 0;
+	Live.bNonstop = Num("nonstop") != 0;
 	Live.Dead = Num("dead") / 100.f;
 	Live.Vibration = Num("vib") / 100.f;
 	Live.bBoostToggle = Num("boost") != 0;
@@ -214,6 +220,10 @@ void FGameSettings::Apply(UWorld* World)
 	Live.bSymbols = Num("sym") != 0;
 	Live.Fov = Num("view") - 90.f;
 	Live.bFrames = Num("ctr") != 0;
+	Live.Camera = Num("cam");
+	Live.LookBack = Num("camback") / 10.f;
+	Live.LookSpeed = Num("camspeed") / 100.f;
+	Live.bLookFlipped = Num("camflip") != 0;
 	Live.Music = Num("music") / 100.f;
 	Live.Effects = Num("sfx") / 100.f;
 	if (FSafeFile::IsTest()) return;
@@ -227,11 +237,11 @@ void FGameSettings::Apply(UWorld* World)
 /** The names in the settings file. They stay as they are, whatever the screen calls them. */
 const TCHAR* FGameSettings::IdOf(EAct A)
 {
-	static const TCHAR* Names[] = { TEXT("Go"), TEXT("Brake and reverse"), TEXT("Steer left"), TEXT("Steer right"), TEXT("Boost"), TEXT("Drift"), TEXT("Trick"), TEXT("Item 1"), TEXT("Item 2"), TEXT("Build towers"), TEXT("Start the next wave"), TEXT("Back on track"), TEXT("Pause menu") };
+	static const TCHAR* Names[] = { TEXT("Go"), TEXT("Brake and reverse"), TEXT("Steer left"), TEXT("Steer right"), TEXT("Boost"), TEXT("Drift"), TEXT("Trick"), TEXT("Item 1"), TEXT("Item 2"), TEXT("Build towers"), TEXT("Start the next wave"), TEXT("Change the camera"), TEXT("Watch the crowd"), TEXT("Back on track"), TEXT("Pause menu") };
 	return A < EAct::Count ? Names[(int32)A] : TEXT("");
 }
 
-const TCHAR* FGameSettings::NameOf(EAct A) { return A == EAct::Drift ? TEXT("Brake and drift") : A == EAct::Item1 ? TEXT("Throw item 1") : A == EAct::Item2 ? TEXT("Throw item 2") : IdOf(A); }
+const TCHAR* FGameSettings::NameOf(EAct A) { return A == EAct::Drift ? TEXT("Brake and drift") : A == EAct::Item1 ? TEXT("Throw item 1") : A == EAct::Item2 ? TEXT("Throw item 2") : A == EAct::Watch ? TEXT("Hold: watch the crowd") : IdOf(A); }
 
 const TArray<FGameSettings::FRaceButton>& FGameSettings::RaceButtons()
 {
@@ -252,7 +262,7 @@ void FGameSettings::DefaultKeys()
 	const FKey Usual[(int32)EAct::Count][2] = {
 		{ EKeys::W, EKeys::Gamepad_RightTrigger }, { EKeys::S, EKeys::Gamepad_LeftTrigger }, { EKeys::A, EKeys::Gamepad_LeftX }, { EKeys::D, EKeys::Gamepad_LeftX },
 		{ EKeys::LeftShift, EKeys::Gamepad_FaceButton_Bottom }, { EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Right }, { EKeys::F, EKeys::Gamepad_RightThumbstick }, { EKeys::Q, EKeys::Gamepad_LeftShoulder }, { EKeys::E, EKeys::Gamepad_RightShoulder }, { EKeys::B, EKeys::Gamepad_FaceButton_Top },
-		{ EKeys::Enter, EKeys::Gamepad_Special_Left }, { EKeys::R, EKeys::Gamepad_DPad_Up }, { EKeys::Escape, EKeys::Gamepad_Special_Right } };
+		{ EKeys::Enter, EKeys::Gamepad_Special_Left }, { EKeys::C, EKeys::Gamepad_DPad_Down }, { EKeys::V, EKeys::Gamepad_LeftThumbstick }, { EKeys::R, EKeys::Gamepad_DPad_Up }, { EKeys::Escape, EKeys::Gamepad_Special_Right } };
 	for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) Keys[a][p] = Usual[a][p];
 }
 

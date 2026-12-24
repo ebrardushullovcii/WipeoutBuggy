@@ -6,9 +6,22 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 23 December 2026, 19:20, after the owner played the version from 18:17. Lines marked **new** come from that day's talks and beat everything older.*
+*Last updated: 24 December 2026, 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
+
+### After the first full round · 24 December 2026, 03:40
+
+The owner played the dam on hard to the end. "You guys cooked", "this game is already fun". What he wants now:
+
+- **Start small, so the end can be huge.** Like Vampire Survivors: at first one knife, and every throw counts. At the end knives everywhere, so many that you can't even tell who the enemies are. That late chaos is good, and it's worth playing 25 minutes for.
+  - Today six weapons at level 1 or 2 look almost as big as finished ones. So every weapon starts with few, small and clear shots, and only grows with its levels.
+  - The [clear view](calm-view.md) is strictest at the start and loosens over the round. Bosses can always be seen, also the last one.
+  - A weapon's reach has to feel earned. Nothing shoots across the whole map at full strength.
+- **A calm screen.** The small map, the race's progress and all the other signs together are too much, even at 80% size.
+- **Far more waves than 15, about ten times the surfers,** and they come spread out instead of all at once.
+- **Much harder.** Hard was far too easy. A good setup should win about half of its rounds on medium, or a bit less. The first five waves get easier, the later ones harder.
+- **Waves come by themselves.** Starting them yourself stays a setting.
 
 ### What comes first · 23 December 2026, 18:15
 
@@ -38,8 +51,10 @@ What's decided about the game, and what's still open. Read this before you chang
 
 - **New: the name stays Wipeout Buggy.** This is settled, so don't bring it up again.
 - Surfers attack a giant water tank. You drive a car with weapons and build towers. Silly wipeouts, no blood.
-- PC first and solo first. Phones and co-op are maybes for later.
-- About 15 waves and 20 minutes per map, on easy, medium or hard. You start each wave yourself.
+- PC first and solo first. Phones and co-op are maybes for later. So are separate versions with only the towers or only the car, see [ideas](ideas.md#for-later-two-games-out-of-one).
+- About 15 waves and 20 minutes per map, on easy, medium or hard.
+- **New: waves come by themselves,** one after the other. You don't decide when, because this should be more active than a normal tower defense. Starting each wave yourself stays as a setting. How it works: [nonstop-waves.md](nonstop-waves.md).
+- **New: once in a while, something lies on the map that collects all the XP,** at a random place and not too often.
 - You lose when the tank or your car is destroyed. The only exception is the lifeguard tower's rescue, see [towers](#towers-and-items--23-december-2026).
 - **New: you can lose, and that's fine.** Preparing well is part of the skill.
 - The car matters, but playing mostly with the car, mostly with towers or with both should all work.
@@ -100,6 +115,8 @@ What's decided about the game, and what's still open. Read this before you chang
 
 - **New: boost pushes where the car's nose points,** also in the air. Nose up makes you fly up, nose down makes you dive. It doesn't just throw you straight ahead.
 - **New, for now: his own camera is the standard.** It's farther back (8.4 m), higher (4.7 m) and wider (90 degrees), follows a little slower (80%) and widens less at speed (60%). The old one stays as a choice in F1.
+- **On the motorcycle the camera is farther away** (24 December, as he left it in F1): 10 m back, 5.4 m up and 100 degrees wide. The other cars keep the one above.
+- **The sea has higher waves and clearer water** (24 December, as he left it in F1): 250% and 200% of how it was built.
 - **The driving is approved** as it was in the third test version. That's a buggy with 60 to 70% of its upgrades, so a new one is clearly weaker.
 - Ramming slows you down. **New:** driving fast into small surfers flattens them and costs you only a little. Getting stuck in a crowd hurts a lot.
 - Five cars. Each has one trick, and all tricks share one button.
@@ -157,6 +174,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 - **Damage:** the car should do about half of it late in a round. Towers earn XP for damage, not for last hits.
 - **All 14 weapon merges stay,** the ones from before the steady weapons. The owner has heard this suggestion and hasn't objected. Dropping one would mean finding its weapons a new partner, because every weapon keeps a way to merge.
+- **Two more cameras to try** (24 December): free look, and one that keeps the biggest group nearby in the picture. The owner asked to explore other cameras, but how they work was left to us. Today's camera stays the standard until one of them feels better. See [driving-cameras.md](driving-cameras.md).
 - **Kicker:** flips make her shoot faster from the start, not only after her second upgrade.
 - **Turned-around surfers** run back about 80 m, twice at most. Bosses never turn around.
 - **The lifeguard tower's rescue** comes with the last upgrade of his Rescue path and works once every four waves. The number is today's and can be tuned.
@@ -182,6 +200,8 @@ What's decided about the game, and what's still open. Read this before you chang
 - **What opens when:** a plan for the first 10 hours and a ranked list of ideas, such as new cars that arrive half upgraded and weapons that come in three groups, are only suggestions so far, in [progression.md](progression.md).
 - **Animals on the maps:** only a few at a time, always near the car. They startle and get away but never get hurt, slow anybody down or give XP. All in [animals.md](animals.md).
 - **The dam's finale:** every number and second of it, five garage points for each ring and passenger, that the rounds with fewer waves drain the lake at the same share of the round, that cars surf from 9 m/s on, and that the ending always wins on the king's last hit. All of it is in [finale-code.md](finale-code.md) and can be tried in F1.
+- **Nonstop waves:** 20 seconds before the first wave, 6 between two, that the next one comes when a tenth is left and never while a boss is alive, and what happened to everything that used to need the break. All of it is in [nonstop-waves.md](nonstop-waves.md) and can be changed in F1.
+- **Dustin, the vacuum cleaner that brings in all the XP:** who he is, that he comes from wave 3 on and two or three times a round, waits 60 seconds beside a road, and also brings back a tenth of the XP that had already faded. All of it is in [surprises-code.md](surprises-code.md#dustin) and can be changed in F1.
 - **The storm tide and Redwater's flood:** when they come and go to the second, that surfers wade up to 0.9 m and swim in deeper water, that new surfers wait until the water is up, that chests and XP float, and that both come back every fifth wave in endless. All of it is in [moving-water.md](moving-water.md) and can be tried in F1.
 - **The three steady weapons:** that they are a popcorn cannon, a squirt gun and a flip-flop launcher, all their numbers and jokes, and their mini evolutions Movie Night, Fire Drill and Sole Mates. Also their two merges, **Drive-in** (popcorn cannon and flip-flop launcher) and **Fire Brigade** (squirt gun and fire trail), with their round effects. The owner hasn't seen any of it. One part breaks a rule that held for everybody until now: the Fire Brigade's buckets refill the water tank, up to 60 health per wave. Each merge can be taken out by itself. All of it is in [the weapons' README](../art/steady-weapons/README.md) and can be tried in F1.
 - **At most 700 surfers at once** (23 December) instead of 450. The owner wants more enemies, but not how many. 700 is careful until the PC has measured 1,000, see [speed-test.md](speed-test.md).

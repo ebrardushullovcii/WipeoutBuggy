@@ -33,7 +33,8 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `items` | One item the car can throw, see [docs/road-items.md](../docs/road-items.md) |
 | `towers`, `tower_upgrades` | One tower, and one of its 12 upgrades with price and text |
 | `tower_stats` | One number of a tower or upgrade |
-| `merged_towers` | What two tier 6 towers become, and the one extra power they get |
+| `handbags` | One size of Nana's Handbag that Big Phony throws (`FromTier`, `Holds`, `Health`, `HealthPerWave`, `Shares`), see [docs/big-phony.md](../docs/big-phony.md) |
+| `merged_towers` | What two tier 6 towers become, the one extra power they get, and the handbag twists (`BagReach`, `BagPush`, `BagSlowSeconds`, `BagShock`) |
 | `merged_looks` | How each merged tower plays in the game: its model, sounds, where the two towers stand in it, how fast it moves, what caught surfers do, and how big Kicker's ramp is next to her own |
 | `tower_bars` | How long a tower's own XP bar is after that many upgrades |
 | `merge_effect_stats` | One number of a merged weapon's round effect. The `On` row turns the effect off, and the weapon still works. The rules are in [docs/merge-effects.md](../docs/merge-effects.md) |
@@ -52,7 +53,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `wheel_fields` | One of the twelve fields of the Wheel of Misfortune. Even fields bless, odd ones curse |
 | `duck_places` | Where the Golden Duck's pole stands on one car, in metres from its middle, and how long it is |
 | `secret_towers`, `secret_cars` | What you have to find first: Gnorman, and the shopping cart, which copies the numbers of the car in `Like` |
-| `surprises` | One number of the chest that runs away or of the tank's hats, see [surprises-code.md](../docs/surprises-code.md) |
+| `surprises` | One number of the chest that runs away, of the tank's hats or of Dustin the vacuum cleaner, see [surprises-code.md](../docs/surprises-code.md) |
 | `tank_hats` | One hat for the water tank: its map, what you have to do for it and how often, its icon. `Ready` is False while something it needs isn't in the game |
 | `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast and Redwater, copied from the map project |
 | `wildlife` | One animal that lives on a map: how many, how shy and how fast. See [the animals](../docs/animals.md) |

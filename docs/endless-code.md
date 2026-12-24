@@ -56,7 +56,7 @@ The swap screen hears its keys by itself, before the game does, so `InputKey` st
 
 ## How it works
 
-**Swapping.** Between two waves of endless, press T (D-pad right on a gamepad), or X, C or V if the player uses T for something else. The world stands still. On the first page you pick something on the car, then what goes in instead. You see what it leaves on surfers and which reactions it opens with everything else you have. "Undo" goes back one swap at a time until the next wave starts. The second page is a map with your towers: sell one, or move it to an empty square.
+**Swapping.** In endless, at any time (between two waves if you start them yourself), press T (D-pad right on a gamepad), or X, C or V if the player uses T for something else. The world stands still. On the first page you pick something on the car, then what goes in instead. You see what it leaves on surfers and which reactions it opens with everything else you have. "Undo" goes back one swap at a time until the next wave starts. The second page is a map with your towers: sell one, or move it to an empty square.
 
 **Reactions.** Every hit leaves its state on the surfer for 4 seconds. When a different one arrives, `Touched` plans the reaction, and `Advance` plays it once everybody has moved and fired. A reaction's own damage leaves no state, so one can't start the next forever. Each kind works once per surfer. Bosses take the smaller damage and everybody around them still gets the splash, but the boss just walks on.
 

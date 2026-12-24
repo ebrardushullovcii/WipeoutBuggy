@@ -67,6 +67,7 @@ public:
 	int32 PickedSite() const { return Pad; }
 	void TestPick(FName Type, FVector2f At) { Pick = Type; Pad = INDEX_NONE; bHeld = false; Chosen = nullptr; LookAt = FVector(At.X, At.Y, LookAt.Z); }
 	const FBuildSpot& TestAim() const { return Aim; }
+	void TestFocus(FName Spot) { Spots.Focus(Spot); }
 
 private:
 	void Drive(Sign::FPainter& P);
@@ -126,6 +127,8 @@ private:
 	mutable TOptional<FLens> Lens;
 	FString TowerNumber(FName Type) const;
 	FString TowerPicture(FName Type, int32 Path, int32 Tier) const;
+	FString TowerPicture(const ATowerActor& T) const;
+	FString MergedPicture(FName Type) const;
 	FLinearColor PathColor(FName Type, int32 Path) const;
 
 	TWeakObjectPtr<ARoundController> Owner;
@@ -171,7 +174,7 @@ private:
 	TWeakObjectPtr<ATowerActor> Chosen;
 	int32 SubPath = 0, SubTier = 1;
 	double SixAt = -100;
-	FString SixPicture, SixName, SixWhat;
+	FString SixTag, SixPicture, SixName, SixWhat;
 	TWeakObjectPtr<ATowerActor> Ghost;
 	FName GhostType;
 	int32 GhostSite = INDEX_NONE;

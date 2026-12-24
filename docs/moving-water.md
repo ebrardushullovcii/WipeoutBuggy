@@ -62,7 +62,7 @@ That also builds the map's level again. Until then the game runs, but the water 
 | Falls after its wave is beaten | 3 s later, for 10 s | 1 s later, for 10 s |
 
 - **Rounds with 5 waves** have neither.
-- **A pause stops the water**, because it follows the round's clock. If you start the wave early, the water doesn't hurry, and the surfers wait for it.
+- **A pause stops the water**, because it follows the round's clock. If the wave starts before the water is up, the water doesn't hurry, and the surfers wait for it. With [nonstop waves](nonstop-waves.md) that's what always happens.
 - **Losing or starting over** puts everything back at once.
 - **Resets:** while the water is high, only reset points above it count. They're all back afterwards.
 

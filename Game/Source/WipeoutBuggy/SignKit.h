@@ -29,6 +29,7 @@ namespace Sign
 
 	FSlateFontInfo Font(EFont Face, float Px, float OutlinePx = 0.f);
 	/** Imported pictures from /Game/Art/Screens, by file name. */
+	bool HasPicture(const FString& Name);
 	const FSlateBrush* Picture(const FString& Name);
 	FVector2f PictureSize(const FString& Name);
 	FVector2f Measure(const FString& Text, const FSlateFontInfo& Font);

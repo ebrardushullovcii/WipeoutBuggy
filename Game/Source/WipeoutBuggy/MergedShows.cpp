@@ -25,6 +25,14 @@ public:
 	using FMergedAct::FMergedAct;
 
 protected:
+	virtual ESurferClip ClipFor(const FSurfer& S) const override { return Own(S, ESurferClip::SlushCaught) ? ESurferClip::SlushCaught : FMergedAct::ClipFor(S); }
+
+	virtual void Always(float Dt) override
+	{
+		// First the slush stops his legs, then he pulls, has a taste, and gets a brain freeze.
+		if (C->Clock() < Began + 30.) for (FSurfer& S : C->Surfers) if (!S.bDead && S.StopClip == ESurferClip::SlushCaught && S.Clip == ESurferClip::SlushCaught && S.ClipTime >= Stops) S.StopClip = ESurferClip::SlushStuck;
+	}
+
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
 		FMergedAct::Blow(Them);
@@ -99,6 +107,8 @@ protected:
 private:
 	/** Metres of one stretch, and the second when the last drop leaves the gun. */
 	static constexpr float Tile = 8.f, BlastEnds = 3.3f;
+	/** How long SlushCaught takes. */
+	static constexpr float Stops = 20.f / 30.f;
 	struct FTile { FTransform Where; float Delay; bool bEnd; };
 	struct FPuddle { FVector Where; double Began; };
 	TArray<FTile> Tiles;
@@ -116,6 +126,9 @@ public:
 	using FMergedAct::FMergedAct;
 
 protected:
+	/** Before and after the hug. */
+	virtual ESurferClip ClipFor(const FSurfer& S) const override { return Own(S, ESurferClip::Hugged) ? ESurferClip::Idle : FMergedAct::ClipFor(S); }
+
 	virtual void Step(float Was, float Is, float Dt) override
 	{
 		if (Passed(0.55f, Was, Is))
@@ -185,7 +198,13 @@ protected:
 				// The clip holds him for 0.9 seconds. He'd rather stay longer.
 				const float More = FMath::Max(HoldFor() - 0.9f, 0.f);
 				Man.Clip.Time = Age < Tight ? Age : FMath::Max(Tight, Age - More);
-				if (!Man.bDone && Man.Clip.Time >= LetsGo) { Man.bDone = true; if (S) Harm(*S); }
+				if (S && !Man.bDone && Man.Clip.Time >= Lifts && Own(*S, ESurferClip::Hugged)) S->StopClip = ESurferClip::Hugged; // the clip lifts him
+				if (!Man.bDone && Man.Clip.Time >= LetsGo)
+				{
+					Man.bDone = true;
+					if (S && S->StopClip == ESurferClip::Hugged) S->StopClip = ClipFor(*S);
+					if (S) Harm(*S);
+				}
 				if (Man.Clip.Time > 1.5f) Melt(Man);
 			}
 		}
@@ -210,7 +229,11 @@ protected:
 		}
 	}
 
-	virtual void Stopped() override { Men.Reset(); }
+	virtual void Stopped() override
+	{
+		for (const FMan& Man : Men) if (FSurfer* S = Someone(Man.Target)) if (S->StopClip == ESurferClip::Hugged) S->StopClip = ClipFor(*S);
+		Men.Reset();
+	}
 
 private:
 	enum class EDoes : uint8 { Comes, Hugs, Melts };
@@ -230,8 +253,8 @@ private:
 		Man.Does = EDoes::Melts; Man.Since = C->Clock(); Man.Clip.Start("Melt");
 		if (Near(Man.Where)) Say(TEXT("Melt"), Man.Where, 0.8f);
 	}
-	/** Seconds into the hug: the tightest moment, where he stays, and when he lets go. Then how long he takes to melt away. */
-	static constexpr float Tight = 0.87f, LetsGo = 1.3f, MeltFor = 2.6f;
+	/** Seconds into the hug: when he picks him up, the tightest moment, where he stays, and when he lets go. Then how long he takes to melt away. */
+	static constexpr float Lifts = 12.f / 30.f, Tight = 0.87f, LetsGo = 1.3f, MeltFor = 2.6f;
 	struct FLanding { float Second; FVector Where; };
 	/** When and where the three come down in the tower's own clip. */
 	const FLanding Lands[3] = { { 2.30f, FVector(-350, 960, 0) }, { 2.57f, FVector(120, 1000, 0) }, { 2.84f, FVector(-90, 1180, 0) } };
@@ -247,6 +270,8 @@ public:
 	using FMergedAct::FMergedAct;
 
 protected:
+	virtual ESurferClip ClipFor(const FSurfer& S) const override { return Own(S, ESurferClip::Jackpot) ? ESurferClip::Jackpot : FMergedAct::ClipFor(S); }
+
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
 		Bolts = 0;
@@ -331,8 +356,10 @@ protected:
 				FStuck& One = Ball.Who[i];
 				FSurfer* S = Someone(One.Id);
 				if (!S) continue;
-				if (!Ball.bOn) { One.From = S->Pos; if (!C->Hold(*S, Joining + Stay + 0.3f, Merge.Clip, true)) { One.Id = INDEX_NONE; Hit(*S); continue; } }
+				if (!Ball.bOn) { One.From = S->Pos; if (!C->Hold(*S, Joining + Stay + 0.3f, Own(*S, ESurferClip::Charged) ? ESurferClip::Charged : Merge.Clip, true)) { One.Id = INDEX_NONE; Hit(*S); continue; } }
 				if (S->Mood != ESurferMood::Held) { One.Id = INDEX_NONE; continue; }
+				// All five at the same moment of it, so they get zapped together.
+				if (Age >= Charging && (S->HoldClip == ESurferClip::Charged || S->HoldClip == ESurferClip::Clinging)) C->Pose(*S, ESurferClip::Clinging, Age - Charging);
 				// Back to back, everybody looks out.
 				const FVector& Slot = Slots[i];
 				const float In = FMath::SmoothStep(0.f, Joining, Age);
@@ -354,7 +381,11 @@ protected:
 		Clumps.RemoveAll([](const FClump& Ball) { return Ball.bOver; });
 	}
 
-	virtual void Stopped() override { Clumps.Reset(); }
+	virtual void Stopped() override
+	{
+		for (const FClump& Ball : Clumps) if (Ball.bOn) for (const FStuck& One : Ball.Who) if (FSurfer* S = Someone(One.Id)) C->LetGo(*S, FVector(0, 0, 200));
+		Clumps.Reset();
+	}
 
 private:
 	struct FStuck { int32 Id; FVector From; };
@@ -362,6 +393,8 @@ private:
 	TArray<FClump> Clumps;
 	/** Seconds until they stick together, and from how far away they are pulled in, in cm. */
 	static constexpr float Joining = 0.35f, Reaches = 1100.f;
+	/** How long Charged takes. */
+	static constexpr float Charging = 14.f / 30.f;
 	/** The five places of art/merged-towers/bad-hair-day/clump.json, in cm. */
 	const FVector Slots[5] = { FVector(0, 40, 10), FVector(40.4, 11.6, 42), FVector(24.1, -31.9, 18), FVector(-24, -35.6, 55), FVector(-39.2, 12, 28) };
 };

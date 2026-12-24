@@ -57,6 +57,8 @@ public:
 	bool Saves(FSurfer& S);
 	/** Towers can't aim at this one. Whatever they fire at others can still hit him. */
 	bool Hides(const FSurfer& S) const;
+	/** What the gear that somebody handed out adds on top of a surfer's health, as a share of it. */
+	float Armour(const FSurfer& S) const;
 
 	// ---- asked by the crowd while it draws
 	void BeginDraw();

@@ -35,7 +35,8 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 ## Playing a map
 
 - Pick a car, a driver, 4 types of tower and 2 kinds of items to bring.
-- You start each wave yourself.
+- Waves come by themselves, one after the other, with a few seconds in between. A setting lets you start each one yourself. See [nonstop-waves.md](nonstop-waves.md).
+- Now and then Dustin the vacuum cleaner stands somewhere beside a road. Touch him and he sucks in all the XP on the map.
 - Surfers start from 1 place at first, growing to 4 as the waves go on. From there, they spread out and come from all sides.
 - There's a boss halfway through and a bigger one on the last wave.
 - **Win:** clear all the waves.

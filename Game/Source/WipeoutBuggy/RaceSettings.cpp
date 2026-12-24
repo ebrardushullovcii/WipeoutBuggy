@@ -19,10 +19,10 @@ namespace
 	/** Rows that change nothing in a race. When the race learns one of them, take it out here and it shows up. */
 	bool InRace(FName Key)
 	{
-		for (const FName Idle : { FName("calm"), FName("hud"), FName("danger"), FName("speed"), FName("vib"), FName("ctr") }) if (Key == Idle) return false;
+		for (const FName Idle : { FName("calm"), FName("hud"), FName("danger"), FName("speed"), FName("vib"), FName("ctr"), FName("nonstop"), FName("cam"), FName("camback"), FName("camspeed"), FName("camflip") }) if (Key == Idle) return false;
 		return true;
 	}
-	bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Trick && A != EAct::Count; }
+	bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Trick && A != EAct::Camera && A != EAct::Watch && A != EAct::Count; }
 
 	/** Buttons the race has for itself. They can't be changed, and nothing else may take them. */
 	struct FOwnButton { const TCHAR* Name; FKeyName Shown; TArray<FKey> Keys; };
