@@ -29,6 +29,15 @@ bpy.ops.wm.open_mainfile(filepath=os.path.join(RACE,'race-drain.blend'));a=felt(
 for k,name in (('01','ground, and where it is grass'),('04','solid things'),('07','trestles that stop cars'),('10','markers'),('05','trees stand where they stood'),('09','loads and the floating finish hang where they hung')):
  x={n:v for n,v in a.items() if n[:2]==k};y={n:v for n,v in b.items() if n[:2]==k};d=[n for n in set(x)|set(y) if x.get(n)!=y.get(n)];ok(name,not d,f'{len(x)} '+', '.join(sorted(d)[:6]))
 D=[q for q in bpy.data.objects if q.type=='MESH'];ok('names without copies',not [m.name for m in bpy.data.meshes if re.search(r'\.\d{3}$',m.name) and 'Course sign' not in m.name],[m.name for m in bpy.data.meshes if re.search(r'\.\d{3}$',m.name) and 'Course sign' not in m.name][:5])
+# ---- The railing on the aqueduct stands in the invisible walls of data/map_guards.csv, and nowhere else
+import csv,railing
+rows=[r for r in csv.DictReader(open(os.path.join(RACE,'../../data/map_guards.csv'),encoding='utf8')) if r['Name'].startswith('DownTheDrain_Aqueduct')]
+if rows:
+ p=np.array([v.co for q in bpy.data.objects if q.type=='MESH' and q.data.name.startswith('Aqueduct • railing') for v in q.data.vertices]);out=np.full(len(p),9.);ends=[]
+ for r in rows:
+  a,b=(np.array([float(r[k]) for k in ks]) for ks in (('X','Y'),('ToX','ToY')));d=b-a;l=np.hypot(*d);d/=l;t=(p[:,:2]-a)@d;n=(p[:,:2]-a)@np.array([d[1],-d[0]]);out=np.minimum(out,np.maximum.reduce([-n,n-float(r['Depth']),-t,t-l]));ends+=[a,b]
+ far=max(min(float(np.hypot(*(np.array(k)-e))) for e in ends) for L in railing.LINES.values() for k in L);ok('the railing stands in the invisible walls',len(rows)==4 and out.max()<.03 and far<.1,f'{len(rows)} walls, at most {max(0,out.max()):.2f} m outside')
+else:print('--    no invisible walls on the aqueduct in data/map_guards.csv, so the railing was not compared')
 # ---- Nothing new in the way: from the road's surface up to 6 m, inside the kerbs
 S=np.arange(-40,R.L+40,.5);S=S[[not any(j[0]<k<j[0]+j[4] for j in R.jumps) for k in S]];x,y,_=R.line(S);from scipy.spatial import cKDTree
 lanes=[(cKDTree(np.c_[x,y]),R.racing(S)+0*S,S,None)]

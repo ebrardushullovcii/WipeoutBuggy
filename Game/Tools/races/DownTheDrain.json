@@ -11,7 +11,7 @@
   "moving_water": { "speed": 13, "white": [0.70, 0.80, 0.84], "shine": 0.5 },
 
   "shadow_note": "Small things, water and what lies flat cast no shadow. small_m: how big something may be to count as small. seen_m: from how far away you still see it.",
-  "no_shadow": "^Line|^Pool|^Stream|^Whirl|^Flood|^Packed|^Runout|^Ship • (planks|pool|rail|side)|^Weir • spouts|^Containers • ribs|^Aqueduct • bricks|^Floating (roof|finish)|^Sunken|• trim$|^Slope rocks|^Quay rocks|^Cloud",
+  "no_shadow": "^Line|^Pool|^Stream|^Whirl|^Flood|^Packed|^Runout|^Ship • (planks|pool|rail|side)|^Weir • spouts|^Containers • ribs|^Aqueduct • (bricks|railing)|^Floating (roof|finish)|^Sunken|• trim$|^Slope rocks|^Quay rocks|^Cloud",
   "small_m": 2.7,
   "small_seen_m": 350,
 
