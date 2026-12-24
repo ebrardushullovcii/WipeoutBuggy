@@ -27,9 +27,9 @@
   "steepOnPurpose": []
  },
  "Moon": {
-  "grid": "3fc26cf5958e25f59c3e126bca29af5377038e94e04d0a73be9225cddd201b17",
+  "grid": "551842f14a1f1c53fcb9aac8df35e0b503a27c97c0de3fcdd6fdc09da6aabdc6",
   "map": "art/map-moon/map-moon.blend",
-  "mapFile": "180b514f545f6cda1e036f196d46e0be8c94851d6e525f96563e81eb0ab3d2a1",
+  "mapFile": "81eb66c9f2adb3dbd3cea09c2ec6d58a8aa351ea03ae226dd4bd8ea576c6f4ad",
   "steepOnPurpose": []
  },
  "Redwater": {
@@ -41,7 +41,7 @@
  "Ship": {
   "grid": "7c93689fa8d6b2771d7088c5ca0cf543b103fc61531c165abd27c6c03cb15c7b",
   "map": "art/map-ship/map-ship.blend",
-  "mapFile": "1f3a86a93066d0f4933ba0a71a2ea817cb41fac442dffcfbb37d84f111abe01a",
+  "mapFile": "89e5b85931d5f0be14d5634c0eb140af83cd0cabb77b44c0977beb1c3d100fcd",
   "steepOnPurpose": []
  },
  "Ski": {

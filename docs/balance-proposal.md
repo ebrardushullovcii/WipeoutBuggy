@@ -153,15 +153,17 @@ For a while the real Unreal looked much easier than the harness: its robot won 5
 | | Before | Now | Why |
 |---|---|---|---|
 | **The second road** in waves 7 to 10 | Half of everyone at once | 15%, 30%, 50% and 70% of its share, the rest takes the first road | Most early losses came along it, before any towers stood there. Doing the same for the third and fourth road made the end far too hard (2 of 12) |
-| **Whirlpool** | One pool, two from Double flush | Two, three from Double flush or Plughole, four from tier 5. Surfers wade through while they can't be held again, and pools last 4 s | With it at the front a good setup won 8 of 21, with the freezer 17 of 21. Now it's 22 of 42 |
+| **Whirlpool** | One pool, two from Double flush | Two, three from Three of a kind (the old Double flush) or Plughole, four from tier 5. Surfers wade through while they can't be held again, and pools last 4 s | With it at the front a good setup won 8 of 21, with the freezer 17 of 21. Now it's 22 of 42 |
 | **Freezer** | Slows 35%, its road 35% and 60% | 30%, 25% and 45% | So both are about equal |
 | **Chests on the map** stay | 45 s | 75 s | A new car hardly reached them. Average play gets about a third more. Bringing them closer to the tank added nothing |
 | **Corn field** | The coast's waves | Its own: 30% fewer of the crowd, fewer noodles in waves 9 to 14, fewer rubber surfers late | Its tower squares are 26 m from the road, on the coast it's 17. A good setup with a new car won 1 of 8, now 7 of 16 |
-| **Moon** | The dam's waves | Its own, about a fifth fewer of the crowd | 8 of 12 won instead of 7 of 40. Squares at 31 m, and shorter roads |
+| **Moon** | The dam's waves | Its own mode with the dam's full crowd from wave 8 on, and ten tower squares closer to the roads | 29 of 40 won instead of 7 of 40, mostly thanks to the whirlpool |
 | **Ski valley, airport** | The coast's waves | Their own, about a quarter fewer of the crowd | 4 of 10 and 6 of 12 won, before that 1 of 8 and 4 of 6. Squares at 37 and 30 m |
 | **Ship** | The coast's crowd | Up to 42% fewer from wave 12, a quarter less health from 13, and every gangway opens slowly | 3 of 12 won instead of 1 of 8. Its chests lie at the bow, at the stern and in the nets, and the robot hardly ever gets there (6 chests a round, 16 on the coast). People probably will, so it's likely easier than that |
 
 **If somebody changes these maps:** six to ten squares closer to the roads would help more than any number here.
+
+**The last bosses stay as they are for now.** The Surfer King empties a full tank with 8 hits in 28 seconds once he gets there. How often he decides a round depends on the player. With good towers it's rare: on the moon with the closer squares, 1 of 33 rounds that got to him. For the robot with mixed towers and the middle car it was 3 of 8 (1 of 5 in the simulation, 2 of 3 in the real game, both of those with the same seed). Half his damage saved neither of the 2 rounds lost to him with good towers, but it did save the simulated one with mixed towers. So it's the first thing to try if losing a nearly perfect round to him feels unfair.
 
 ## Still open
 
