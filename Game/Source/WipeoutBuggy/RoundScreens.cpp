@@ -1,4 +1,5 @@
 #include "RoundScreens.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Arsenal.h"
 #include "Endless.h"
@@ -124,6 +125,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRoundScreens_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Screens);
+	if (FSpeedLab::bNoHud) return;
 	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = Geo.Scale;
@@ -261,6 +263,7 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRoundScreens_OnPaint);
 	const FFrameCost::FScope Cost(FFrameCost::Screens);
+	if (FSpeedLab::bNoHud) return Layer;
 	SRoundScreens* Me = const_cast<SRoundScreens*>(this);
 	if (!Round || !Round->Car() || Round->bQuiet || (Owner->Menu() && Owner->Menu()->IsOpen())) return Layer;
 	Lens = MakeLens();
@@ -292,30 +295,34 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 
 void SRoundScreens::Drive(FPainter& P)
 {
-	if (Round->TankLook() >= 2)
+	if (Round->TankLook() >= 2 && !FSpeedLab::bHideHudTank)
 	{
 		// Red edge while the tank is leaking badly.
 		const float A = (.35f + .3f * Beat(Now * 6.0)) * (FCalmScreen::IsOn() ? .6f : 1.f);
 		if (Sign::bBatch) P.EdgeGlow({ W, H }, 90.f, FGameSettings::Live.Danger.CopyWithNewOpacity(A));
 		else for (int32 i = 0; i < 7; ++i) { FLinearColor C = FGameSettings::Live.Danger; C.A = A * (1.f - i / 7.f) * .5f; const float T = 12.f + i * 13.f; P.Fill({ 0, 0 }, { W, T }, C); P.Fill({ 0, H - T }, { W, T }, C); P.Fill({ 0, 0 }, { T, H }, C); P.Fill({ W - T, 0 }, { T, H }, C); }
 	}
-	if (!Round->IsOver() && AItemThrower::bInGame) ItemAim(P);
+	if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) ItemAim(P);
 	const bool bFew = FCalmScreen::IsOn();
 	if (bFew) DriveCalm(P);
 	else
 	{
-		WaveSign(P);
-		TankBar(P);
-		BossBar(P);
-		Minimap(P);
-		if (Round->IsEndless()) { Record(P); ToGo(P); }
-		Story(P);
+		if (!FSpeedLab::bHideHudWave) WaveSign(P);
+		if (!FSpeedLab::bHideHudTank) TankBar(P);
+		if (!FSpeedLab::bHideHudBoss) BossBar(P);
+		if (!FSpeedLab::bHideHudMinimap) Minimap(P);
+		if (Round->IsEndless() && !FSpeedLab::bHideHudEndless) { Record(P); ToGo(P); }
+		if (!FSpeedLab::bHideHudChests) Story(P);
 		CarCorner(P);
-		WeaponCorner(P);
-		if (!Round->IsOver() && AItemThrower::bInGame) ItemSlots(P);
+		if (!FSpeedLab::bHideHudWeapons) WeaponCorner(P);
+		if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) ItemSlots(P);
 	}
-	if (!Round->IsOver()) { ChestTags(P); Edges(P); }
-	if (Round->CountDown() > 0.f)
+	if (!Round->IsOver())
+	{
+		if (!FSpeedLab::bHideHudChests && !FSpeedLab::bNoNumbers) ChestTags(P);
+		if (!FSpeedLab::bHideHudEdges) Edges(P);
+	}
+	if (Round->CountDown() > 0.f && !FSpeedLab::bNoNumbers)
 	{
 		const float C = Round->CountDown() / .6f, Part = FMath::Frac(C);
 		const FPainter G = P.Group({ W * .5f - 200, H * .5f - 170 }, { 400, 260 }, .8f + .5f * Part * Part);
@@ -323,8 +330,8 @@ void SRoundScreens::Drive(FPainter& P)
 		P.Layer = G.Layer;
 	}
 	if (bFew) return;
-	Banner(P);
-	if (bHelp) Help(P.Faded(FMath::Clamp(HelpFade * 4.f, 0.f, 1.f)));
+	if (!FSpeedLab::bHideHudChests) Banner(P);
+	if (bHelp && !FSpeedLab::bHideHudChests) Help(P.Faded(FMath::Clamp(HelpFade * 4.f, 0.f, 1.f)));
 }
 
 /** In endless mode, under the map: how far you got before, and what this is worth so far. */
@@ -555,12 +562,10 @@ void SRoundScreens::Minimap(const FPainter& P) const
 
 void SRoundScreens::CarCorner(const FPainter& P) const
 {
-	LifeRing(P);
-	XpCount(P);
-	BoostBoard(P);
-	BuildHint(P);
-	TrickButton(P);
-	TrickCall(P);
+	if (!FSpeedLab::bHideHudCar) LifeRing(P);
+	if (!FSpeedLab::bHideHudBoost) { XpCount(P); BoostBoard(P); }
+	if (!FSpeedLab::bHideHudBuild) { BuildHint(P); TrickButton(P); }
+	if (!FSpeedLab::bHideHudBuild && !FSpeedLab::bNoNumbers) TrickCall(P);
 }
 
 void SRoundScreens::LifeRing(const FPainter& P) const
@@ -697,7 +702,7 @@ void SRoundScreens::ItemAim(const FPainter& P) const
 {
 	const AItemThrower* T = Round->Items();
 	if (!T) return;
-	for (const AItemThrower::FHit& Hit : T->Hits)
+	if (!FSpeedLab::bNoNumbers) for (const AItemThrower::FHit& Hit : T->Hits)
 	{
 		FVector2f O;
 		if (!AItemThrower::bShowHits || !Project(Hit.At + FVector(0, 0, 260), O)) continue;

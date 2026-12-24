@@ -1,83 +1,380 @@
 #include "SpeedSwitches.h"
 #include "Arsenal.h"
+#include "Birds.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
+#include "DynamicRHI.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Engine/SkyLight.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "FxField.h"
 #include "FxStrips.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "InstancePool.h"
+#include "Leaves.h"
+#include "MapActors.h"
 #include "MapTrick.h"
 #include "Materials/Material.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "PuffField.h"
+#include "RenderTimer.h"
 #include "RoundGame.h"
-#include "SignKit.h"
+#include "Sea.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "SignKit.h"
 #include "TowerActor.h"
 #include "TowerArt.h"
 #include "TunePanel.h"
 #include "UObject/UObjectIterator.h"
 #include "WeaponCalm.h"
+#include "Wildlife.h"
 
 namespace SpeedParts
 {
-	enum EGroup : int32 { Crowd, Towers, Weapons, Puffs, Strips, FxField, Water, Plants, Num };
-	static bool bGone[Num] = {};
-	/** Surfers cast shadows up to this detail level, counted from the nearest. Driven by scalability or F1. */
-	static int32 CrowdShadows = 3;
-	static int32 CrowdShadowsSeen = 3;
-	static FAutoConsoleVariableRef CVarCrowdShadowLod(TEXT("wb.CrowdShadowLod"), CrowdShadows, TEXT("Surfer LOD cutoff for shadow casting (0=none, 1=12m, 2=30m, 3=60m)."), ECVF_Scalability);
+	enum EVisualGroup : int32
+	{
+		VG_Crowd = 0,
+		VG_Towers,
+		VG_Weapons,
+		VG_Puffs,
+		VG_Strips,
+		VG_FxField,
+		VG_Water,
+		VG_Plants,
+		VG_Sky,
+		VG_Animals,
+		VG_LooseProps,
+		VG_Houses,
+		VG_Terrain,
+		VG_Num
+	};
+
+	static bool bGone[VG_Num] = {};
+	/** Surfers cast shadows up to this LOD (0 = never, 1 = LOD0 <=12m, 2 = <=30m, 3 = all). Driven by scalability or F1. */
+	static int32 CrowdShadowLod = 3;
+	static int32 CrowdShadowLodSeen = 3;
+	static FAutoConsoleVariableRef CVarCrowdShadowLod(TEXT("wb.CrowdShadowLod"), CrowdShadowLod, TEXT("Surfer LOD cutoff for shadow casting (0=none, 1=12m, 2=30m, 3=60m)."), ECVF_Scalability);
 	static FAutoConsoleVariableRef CVarCrowdLodScale(TEXT("wb.CrowdLodScale"), FSpeedSwitches::CrowdNear, TEXT("Surfer LOD distance scale."), ECVF_Scalability);
 	static FAutoConsoleVariableRef CVarMergedLodScale(TEXT("wb.MergedLodScale"), FSpeedSwitches::MergedNear, TEXT("Merged tower LOD distance scale."), ECVF_Scalability);
-	/** Something was changed since the models were last looked through. */
-	static bool bLook = false;
-	static float Wait = 0.f;
-	/** What we changed on it, to put it back the way it was. */
-	struct FTouched { bool bShadow = false, bHidden = false, bHadShadow = false; };
-	static TMap<TWeakObjectPtr<UStaticMeshComponent>, FTouched> Touched;
+	static bool bTowerShadowsOff = false;
+	static bool bSurferWpoOff = false;
+	static bool bDisableWorldPhysics = false;
+	static bool bCullBehindShadows = false;
+	static bool bCullFarMeshes = false;
+	static bool bDisableHiddenShadows = false;
 
-	static int32 GroupOf(const UStaticMeshComponent& C, const FString& Path)
+	static bool bDirtyScan = false;
+	static float ScanCooldown = 0.f;
+
+	/** Remembers original state on every component we touch so ResetAll restores exact baseline. */
+	struct FTouchedComp
 	{
-		if (C.IsA<UPuffField>()) return Puffs;
-		if (C.GetOwner() && C.GetOwner()->IsA<AFxStrips>()) return Strips;
-		if (C.GetOwner() && C.GetOwner()->IsA<AFxField>()) return FxField;
-		if (Path.StartsWith(TEXT("/Game/Art/Effects/"))) return Strips;
-		if (Path.StartsWith(TEXT("/Game/Art/Crowd/"))) return Crowd;
-		if (Path.StartsWith(TEXT("/Game/Art/Towers/")) || Path.StartsWith(TEXT("/Game/Art/Merged/"))) return Towers;
-		if (Path.StartsWith(TEXT("/Game/Art/Props/")) || Path.StartsWith(TEXT("/Game/Art/Items/"))) return Weapons;
-		const UMaterialInterface* Skin = C.GetMaterial(0);
-		const UMaterial* Base = Skin ? Skin->GetMaterial() : nullptr;
-		if (!Base) return INDEX_NONE;
-		if (Base->GetShadingModels().HasShadingModel(MSM_SingleLayerWater)) return Water;
-		return Base->GetName().StartsWith(TEXT("M_Plant")) ? Plants : INDEX_NONE;
+		bool bChangedShadow = false, bOrigShadow = false;
+		bool bChangedHidden = false;
+		bool bChangedWpo = false, bOrigWpo = true;
+		bool bChangedPhysics = false, bOrigPhysics = false;
+		bool bChangedDrawDist = false;
+		float OrigDrawDist = 0.f;
+	};
+	static TMap<TWeakObjectPtr<UStaticMeshComponent>, FTouchedComp> TouchedComps;
+
+	struct FTouchedSkyLight
+	{
+		bool bOrigVisible = true;
+	};
+	static TMap<TWeakObjectPtr<USkyLightComponent>, FTouchedSkyLight> TouchedSkyLights;
+
+	static bool IsHouseMesh(const UStaticMeshComponent& Comp, const FString& MeshName)
+	{
+		if (Comp.ComponentHasTag(TEXT("Fades"))) return true;
+		return MeshName.Contains(TEXT("House")) || MeshName.Contains(TEXT("Shack")) || MeshName.Contains(TEXT("Cabin"))
+			|| MeshName.Contains(TEXT("Building")) || MeshName.Contains(TEXT("Roof")) || MeshName.Contains(TEXT("Barn"))
+			|| MeshName.Contains(TEXT("Hangar")) || MeshName.Contains(TEXT("Terminal")) || MeshName.Contains(TEXT("Garage"))
+			|| MeshName.Contains(TEXT("Dock")) || MeshName.Contains(TEXT("Pier")) || MeshName.Contains(TEXT("Tower_"))
+			|| MeshName.Contains(TEXT("Lighthouse_Map")) || MeshName.Contains(TEXT("Shop")) || MeshName.Contains(TEXT("Cafe"));
 	}
 
-	static void LookThrough(UWorld* World)
+	static bool IsTerrainMesh(const FString& MeshName)
 	{
+		return MeshName.Contains(TEXT("Ground")) || MeshName.Contains(TEXT("Terrain")) || MeshName.Contains(TEXT("Island"))
+			|| MeshName.Contains(TEXT("Canyon")) || MeshName.Contains(TEXT("Basin")) || MeshName.Contains(TEXT("Floor"))
+			|| MeshName.Contains(TEXT("Cliff")) || MeshName.Contains(TEXT("Road")) || MeshName.Contains(TEXT("Sand"))
+			|| MeshName.Contains(TEXT("Dam_Wall")) || MeshName.Contains(TEXT("DamWall"));
+	}
+
+	static int32 ClassifyComponent(const UStaticMeshComponent& Comp, const FString& MeshPath, const FString& MeshName)
+	{
+		const AActor* OwnerActor = Comp.GetOwner();
+		if (Comp.IsA<UPuffField>()) return VG_Puffs;
+		if (OwnerActor)
+		{
+			if (OwnerActor->IsA<AFxStrips>()) return VG_Strips;
+			if (OwnerActor->IsA<AFxField>()) return VG_FxField;
+			if (OwnerActor->IsA<ATowerActor>()) return VG_Towers;
+			if (OwnerActor->IsA<ASea>()) return VG_Water;
+			if (OwnerActor->IsA<ABirds>() || OwnerActor->IsA<AWildlife>()) return VG_Animals;
+			if (OwnerActor->IsA<ALeaves>()) return VG_Plants;
+		}
+		if (MeshPath.StartsWith(TEXT("/Game/Art/Effects/"))) return VG_Strips;
+		if (MeshPath.StartsWith(TEXT("/Game/Art/Crowd/"))) return VG_Crowd;
+		if (MeshPath.StartsWith(TEXT("/Game/Art/Towers/")) || MeshPath.StartsWith(TEXT("/Game/Art/Merged/"))) return VG_Towers;
+		if (MeshPath.StartsWith(TEXT("/Game/Art/Props/")) || MeshPath.StartsWith(TEXT("/Game/Art/Items/"))) return VG_Weapons;
+		if (MeshName.Contains(TEXT("SkySphere")) || MeshPath.Contains(TEXT("SM_SkySphere"))) return VG_Sky;
+
+		const UMaterialInterface* MatIface = Comp.GetMaterial(0);
+		const UMaterial* BaseMat = MatIface ? MatIface->GetMaterial() : nullptr;
+		if (BaseMat)
+		{
+			const FString MatName = BaseMat->GetName();
+			if (MatName.Contains(TEXT("M_Sky"))) return VG_Sky;
+			if (BaseMat->GetShadingModels().HasShadingModel(MSM_SingleLayerWater) || MatName.Contains(TEXT("M_Sea")) || MatName.Contains(TEXT("Falls")) || MatName.Contains(TEXT("Pool"))) return VG_Water;
+			if (MatName.StartsWith(TEXT("M_Plant"))) return VG_Plants;
+		}
+
+		if (Comp.IsSimulatingPhysics()) return VG_LooseProps;
+		if (OwnerActor && OwnerActor->IsA<AArtInstances>()) return VG_LooseProps;
+		if (IsHouseMesh(Comp, MeshName)) return VG_Houses;
+		if (IsTerrainMesh(MeshName)) return VG_Terrain;
+		if (MeshPath.StartsWith(TEXT("/Game/Art/Map")) || MeshPath.StartsWith(TEXT("/Game/Art/Maps/"))) return VG_LooseProps;
+		return INDEX_NONE;
+	}
+
+	static void ApplyWorldScan(UWorld* World)
+	{
+		FVector CamEye = FVector::ZeroVector;
+		FVector CamFwd = FVector::ForwardVector;
+		bool bHasCam = false;
+		if (const APlayerController* PC = World->GetFirstPlayerController())
+		{
+			if (const APlayerCameraManager* CamMgr = PC->PlayerCameraManager)
+			{
+				CamEye = CamMgr->GetCameraLocation();
+				CamFwd = CamMgr->GetCameraRotation().Vector();
+				bHasCam = true;
+			}
+		}
+
 		for (TObjectIterator<UStaticMeshComponent> It; It; ++It)
 		{
-			UStaticMeshComponent* C = *It;
-			if (C->GetWorld() != World || !C->IsRegistered() || !C->GetStaticMesh()) continue;
-			const FString Path = C->GetStaticMesh()->GetPathName();
-			const int32 Group = GroupOf(*C, Path);
-			if (Group == INDEX_NONE) continue;
-			// The number at the end of a surfer's model is its detail level.
-			const bool bDark = Group == Crowd && Path.Len() > 2 && Path[Path.Len() - 2] == TEXT('_') && Path[Path.Len() - 1] - TEXT('0') >= CrowdShadows;
-			FTouched* T = Touched.Find(C);
-			if (!T && !bGone[Group] && !bDark) continue;
-			if (!T) T = &Touched.Add(C);
-			if (bDark && !T->bShadow) { T->bShadow = true; T->bHadShadow = C->CastShadow; C->SetCastShadow(false); }
-			else if (!bDark && T->bShadow) { T->bShadow = false; C->SetCastShadow(T->bHadShadow); }
-			if (bGone[Group] && !T->bHidden && !C->bHiddenInGame) { T->bHidden = true; C->SetHiddenInGame(true); }
-			else if (!bGone[Group] && T->bHidden) { T->bHidden = false; C->SetHiddenInGame(false); }
+			UStaticMeshComponent* Comp = *It;
+			if (Comp->GetWorld() != World || !Comp->IsRegistered() || !Comp->GetStaticMesh()) continue;
+			const FString MeshPath = Comp->GetStaticMesh()->GetPathName();
+			const FString MeshName = Comp->GetStaticMesh()->GetName();
+			const int32 Grp = ClassifyComponent(*Comp, MeshPath, MeshName);
+
+			bool bWantShadowOff = false;
+			if (Grp == VG_Crowd && CrowdShadowLod < 3)
+			{
+				const int32 PathLen = MeshPath.Len();
+				if (CrowdShadowLod == 0) bWantShadowOff = true;
+				else if (PathLen > 2 && MeshPath[PathLen - 2] == TEXT('_') && (MeshPath[PathLen - 1] - TEXT('0')) >= CrowdShadowLod) bWantShadowOff = true;
+			}
+			else if (Grp == VG_Towers && bTowerShadowsOff) bWantShadowOff = true;
+
+			if (bDisableHiddenShadows && (Comp->bHiddenInGame || !Comp->IsVisible()) && Comp->CastShadow)
+			{
+				bWantShadowOff = true;
+			}
+			if (bCullBehindShadows && bHasCam && Grp != VG_Terrain && Grp != VG_Sky && Grp != VG_Water && !Comp->IsA<UInstancedStaticMeshComponent>())
+			{
+				const FBoxSphereBounds Bnd = Comp->Bounds;
+				if (!FSpeedLab::IsInFrontOfCamera(CamEye, CamFwd, Bnd.Origin, float(Bnd.SphereRadius) + 400.f, 0.20f))
+				{
+					bWantShadowOff = true;
+				}
+			}
+
+			const bool bWantHide = (Grp != INDEX_NONE && bGone[Grp]);
+			const bool bWantWpoOff = (Grp == VG_Crowd && bSurferWpoOff);
+			const bool bWantPhysOff = (bDisableWorldPhysics && Grp == VG_LooseProps && !Comp->IsA<UInstancedStaticMeshComponent>());
+			const bool bWantFarCull = (bCullFarMeshes && (Grp == VG_LooseProps || Grp == VG_Plants || Grp == VG_Houses || Grp == VG_Towers) && !Comp->IsA<UInstancedStaticMeshComponent>());
+
+			FTouchedComp* Saved = TouchedComps.Find(Comp);
+			if (!Saved && !bWantShadowOff && !bWantHide && !bWantWpoOff && !bWantPhysOff && !bWantFarCull) continue;
+			if (!Saved) Saved = &TouchedComps.Add(Comp);
+
+			if (bWantShadowOff && !Saved->bChangedShadow)
+			{
+				Saved->bChangedShadow = true;
+				Saved->bOrigShadow = Comp->CastShadow != 0;
+				Comp->SetCastShadow(false);
+			}
+			else if (!bWantShadowOff && Saved->bChangedShadow)
+			{
+				Saved->bChangedShadow = false;
+				Comp->SetCastShadow(Saved->bOrigShadow);
+			}
+
+			if (bWantHide && !Saved->bChangedHidden && !Comp->bHiddenInGame)
+			{
+				Saved->bChangedHidden = true;
+				Comp->SetHiddenInGame(true);
+			}
+			else if (!bWantHide && Saved->bChangedHidden)
+			{
+				Saved->bChangedHidden = false;
+				Comp->SetHiddenInGame(false);
+			}
+
+			if (bWantWpoOff && !Saved->bChangedWpo)
+			{
+				Saved->bChangedWpo = true;
+				Saved->bOrigWpo = Comp->bEvaluateWorldPositionOffset != 0;
+				Comp->SetEvaluateWorldPositionOffset(false);
+			}
+			else if (!bWantWpoOff && Saved->bChangedWpo)
+			{
+				Saved->bChangedWpo = false;
+				Comp->SetEvaluateWorldPositionOffset(Saved->bOrigWpo);
+			}
+
+			if (bWantPhysOff && !Saved->bChangedPhysics && Comp->IsSimulatingPhysics())
+			{
+				Saved->bChangedPhysics = true;
+				Saved->bOrigPhysics = true;
+				Comp->SetSimulatePhysics(false);
+			}
+			else if (!bWantPhysOff && Saved->bChangedPhysics)
+			{
+				Saved->bChangedPhysics = false;
+				Comp->SetSimulatePhysics(Saved->bOrigPhysics);
+			}
+
+			if (bWantFarCull && !Saved->bChangedDrawDist)
+			{
+				Saved->bChangedDrawDist = true;
+				Saved->OrigDrawDist = Comp->CachedMaxDrawDistance;
+				Comp->SetCachedMaxDrawDistance(FSpeedLab::FarCutoffCm);
+			}
+			else if (!bWantFarCull && Saved->bChangedDrawDist)
+			{
+				Saved->bChangedDrawDist = false;
+				Comp->SetCachedMaxDrawDistance(Saved->OrigDrawDist);
+			}
 		}
-		for (auto It = Touched.CreateIterator(); It; ++It) if (!It.Key().IsValid() || (!It.Value().bShadow && !It.Value().bHidden)) It.RemoveCurrent();
+
+		// SkyLight toggle when Sky is turned off
+		for (TObjectIterator<USkyLightComponent> It; It; ++It)
+		{
+			USkyLightComponent* Light = *It;
+			if (Light->GetWorld() != World || !Light->IsRegistered()) continue;
+			FTouchedSkyLight* SavedLight = TouchedSkyLights.Find(Light);
+			if (bGone[VG_Sky] && !SavedLight)
+			{
+				FTouchedSkyLight Entry;
+				Entry.bOrigVisible = Light->IsVisible();
+				TouchedSkyLights.Add(Light, Entry);
+				Light->SetVisibility(false);
+			}
+			else if (!bGone[VG_Sky] && SavedLight)
+			{
+				Light->SetVisibility(SavedLight->bOrigVisible);
+				TouchedSkyLights.Remove(Light);
+			}
+		}
+
+		for (auto It = TouchedComps.CreateIterator(); It; ++It)
+		{
+			const FTouchedComp& Entry = It.Value();
+			if (!It.Key().IsValid() || (!Entry.bChangedShadow && !Entry.bChangedHidden && !Entry.bChangedWpo && !Entry.bChangedPhysics && !Entry.bChangedDrawDist))
+			{
+				It.RemoveCurrent();
+			}
+		}
+		for (auto It = TouchedSkyLights.CreateIterator(); It; ++It)
+		{
+			if (!It.Key().IsValid()) It.RemoveCurrent();
+		}
+	}
+
+	static void ApplyConsoleVars(const TCHAR* VarsStr, float ChoiceVal, bool bRestore)
+	{
+		if (!VarsStr || !*VarsStr) return;
+		TArray<FString> Entries;
+		FString(VarsStr).ParseIntoArray(Entries, TEXT("|"));
+		static TMap<FString, FString> SavedOriginals;
+		for (const FString& Entry : Entries)
+		{
+			FString VarName = Entry, FixedVal;
+			const bool bHasFixed = Entry.Split(TEXT("="), &VarName, &FixedVal);
+			IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(*VarName);
+			if (!CVar)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("SpeedSwitches: CVar not found: %s"), *VarName);
+				continue;
+			}
+			if (!bRestore && !SavedOriginals.Contains(VarName))
+			{
+				SavedOriginals.Add(VarName, CVar->GetString());
+			}
+			if (bRestore)
+			{
+				CVar->Unset(ECVF_SetByCode, "WipeoutSpeed");
+				FString OrigVal;
+				if (SavedOriginals.RemoveAndCopyValue(VarName, OrigVal) && CVar->GetString() != OrigVal)
+				{
+					CVar->Set(*OrigVal, ECVF_SetByCode, "WipeoutSpeed");
+				}
+			}
+			else
+			{
+				const FString ValStr = bHasFixed ? FixedVal : FString::SanitizeFloat(ChoiceVal, 0);
+				CVar->Set(*ValStr, ECVF_SetByCode, "WipeoutSpeed");
+			}
+		}
+	}
+
+	// ---- Live F1 performance meter
+	static bool bLiveMeter = false;
+	static float LiveAccumTime = 0.f;
+	static int32 LiveAccumFrames = 0;
+	static double LiveFrameSum = 0.0, LiveGameSum = 0.0, LiveDrawSum = 0.0, LiveGpuSum = 0.0;
+	static double BaseFrameMs = 0.0, BaseGameMs = 0.0, BaseDrawMs = 0.0, BaseGpuMs = 0.0;
+	static bool bHasLiveBase = false;
+	static FString LiveReadout = TEXT("measuring...");
+
+	static void UpdateLiveMeter(UTunePanel& Panel, float Dt)
+	{
+		const float RealMs = float(FApp::GetDeltaTime() * 1000.0);
+		LiveAccumTime += Dt;
+		++LiveAccumFrames;
+		LiveFrameSum += RealMs;
+		LiveGameSum += FPlatformTime::ToMilliseconds(GGameThreadTime);
+		LiveDrawSum += FPlatformTime::ToMilliseconds(GRenderThreadTime);
+		LiveGpuSum += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
+		if (LiveAccumTime < 0.5f || LiveAccumFrames <= 0) return;
+
+		const double AvgF = LiveFrameSum / LiveAccumFrames;
+		const double AvgG = LiveGameSum / LiveAccumFrames;
+		const double AvgD = LiveDrawSum / LiveAccumFrames;
+		const double AvgGpu = LiveGpuSum / LiveAccumFrames;
+		const double Fps = AvgF > 0.01 ? 1000.0 / AvgF : 0.0;
+
+		if (!bHasLiveBase)
+		{
+			BaseFrameMs = AvgF; BaseGameMs = AvgG; BaseDrawMs = AvgD; BaseGpuMs = AvgGpu;
+			bHasLiveBase = true;
+		}
+		const double SavedF = BaseFrameMs - AvgF;
+		LiveReadout = FString::Printf(TEXT("%.0f fps (%.1f ms | G %.1f D %.1f GPU %.1f | %+.2f ms vs base)"),
+			Fps, AvgF, AvgG, AvgD, AvgGpu, -SavedF);
+		if (bLiveMeter) Panel.Say(LiveReadout, 1.5f);
+
+		LiveAccumTime = 0.f;
+		LiveAccumFrames = 0;
+		LiveFrameSum = LiveGameSum = LiveDrawSum = LiveGpuSum = 0.0;
 	}
 }
 
@@ -87,43 +384,51 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	static TArray<FSpeedSwitch> List;
 	if (List.Num()) return List;
 
-	const auto Var = [](FName Key, const TCHAR* Title, const TCHAR* Vars, TArray<FSpeedSwitch::FChoice> Choices)
+	const auto AddVar = [](FName Key, const TCHAR* Cat, const TCHAR* Title, const TCHAR* Vars, TArray<FSpeedSwitch::FChoice> Choices, bool bCostMap = false, bool bPriceFlag = false, int32 CostChoice = 1)
 	{
-		FSpeedSwitch& S = List.AddDefaulted_GetRef();
-		S.Key = Key; S.Title = Title; S.Vars = Vars;
-		S.Choices.Add({ TEXT("As set") });
-		S.Choices.Append(MoveTemp(Choices));
+		FSpeedSwitch& Sw = List.AddDefaulted_GetRef();
+		Sw.Key = Key; Sw.Category = Cat; Sw.Title = Title; Sw.Vars = Vars;
+		Sw.bInCostMap = bCostMap; Sw.bPrice = bPriceFlag; Sw.CostMapChoice = CostChoice;
+		Sw.Choices.Add({ TEXT("As set"), 0.f });
+		Sw.Choices.Append(MoveTemp(Choices));
 	};
-	const auto Own = [](FName Key, const TCHAR* Title, TArray<FSpeedSwitch::FChoice> Choices, TFunction<void(float)> Apply)
+	const auto AddOwn = [](FName Key, const TCHAR* Cat, const TCHAR* Title, TArray<FSpeedSwitch::FChoice> Choices, TFunction<void(float)> Fn, bool bCostMap = false, bool bPriceFlag = false, bool bOptFlag = false, int32 CostChoice = 1, bool bAllSigns = false)
 	{
-		FSpeedSwitch& S = List.AddDefaulted_GetRef();
-		S.Key = Key; S.Title = Title; S.Vars = TEXT("");
-		S.Choices = MoveTemp(Choices);
-		S.Apply = MoveTemp(Apply);
+		FSpeedSwitch& Sw = List.AddDefaulted_GetRef();
+		Sw.Key = Key; Sw.Category = Cat; Sw.Title = Title; Sw.Vars = TEXT("");
+		Sw.Choices = MoveTemp(Choices);
+		Sw.Apply = MoveTemp(Fn);
+		Sw.bInCostMap = bCostMap; Sw.bPrice = bPriceFlag; Sw.bOptimization = bOptFlag;
+		Sw.CostMapChoice = CostChoice; Sw.bNeedsAllSigns = bAllSigns;
 	};
-	const auto Price = [&Own](FName Key, const TCHAR* Title, EGroup Group)
+	const auto AddOpt = [&AddOwn](FName Key, const TCHAR* Title, TArray<FSpeedSwitch::FChoice> Choices, TFunction<void(float)> Fn)
 	{
-		Own(Key, Title, { { TEXT("Shown"), 0.f }, { TEXT("Left out"), 1.f } }, [Group](float V) { bGone[Group] = V > 0.f; bLook = true; });
-		List.Last().bPrice = true;
+		AddOwn(Key, TEXT("Optimizations"), Title, MoveTemp(Choices), MoveTemp(Fn), true, false, true, 1, false);
+	};
+	const auto AddOff = [&AddOwn](FName Key, const TCHAR* Cat, const TCHAR* Title, TFunction<void(bool)> Fn, bool bCostMap = true, bool bAllSigns = false)
+	{
+		AddOwn(Key, Cat, Title, { { TEXT("On"), 0.f }, { TEXT("Off"), 1.f } },
+			[Fn](float Val) { Fn(Val > 0.5f); }, bCostMap, true, false, 1, bAllSigns);
 	};
 
-	Own("Rebuild", TEXT("Surfers, props and splashes on the graphics card"), { { TEXT("Moved in place"), 0.f }, { TEXT("Rebuilt every frame, as before"), 1.f } }, [](float V) { FInstancePool::bRebuild = V > 0.f; });
-	Own("TowerGroups", TEXT("Tower parts in shared groups"), { { TEXT("Grouped (100 m cells)"), 1.f }, { TEXT("One component per part, as before"), 0.f } }, [](float V)
+	// ================================================================ 0. AGENT OPTIMIZATION SWITCHES (ON by default; choice 1 = OFF / before)
+	static const TCHAR* const OldEpicEngineVars =
+		TEXT("r.TSR.History.ScreenPercentage=200|r.TSR.History.UpdateQuality=3|r.TSR.RejectionAntiAliasingQuality=2")
+		TEXT("|r.SceneColorFormat=4|r.SSR.Quality=3|r.SSR.HalfResSceneColor=0|r.AmbientOcclusionLevels=-1")
+		TEXT("|r.TranslucencyLightingVolume.Dim=64|r.TranslucencyLightingVolume.Blur=1|r.VolumetricFog=1")
+		TEXT("|r.AnisotropicMaterials=1|r.VRS.EnableSoftware=0|r.VRS.ContrastAdaptiveShading=0");
+
+	const auto SetTowerGroupsNow = [](bool bOn)
 	{
-		const bool bOn = V > 0.5f;
 		FTowerArt::bEnabled = bOn;
 		for (TObjectIterator<ATowerActor> It; It; ++It)
 		{
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetGrouped(bOn);
 		}
-	});
-	Own("TowerThrottle", TEXT("Far and off-screen tower updates"), { { TEXT("Slow down and sleep"), 1.f }, { TEXT("Every frame, as before"), 0.f } }, [](float V)
+	};
+	const auto SetTowerSmallCullNow = [](bool bOn)
 	{
-		FTowerArt::bThrottleFar = V > 0.5f;
-	});
-	Own("TowerSmallCull", TEXT("Tiny tower details far away"), { { TEXT("Cull beyond 130-220 m"), 1.f }, { TEXT("Never cull, as before"), 0.f } }, [](float V)
-	{
-		FTowerArt::bCullSmall = V > 0.5f;
+		FTowerArt::bCullSmall = bOn;
 		for (TObjectIterator<ARoundGame> It; It; ++It)
 		{
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld())
@@ -131,223 +436,667 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 				if (FTowerArt* Art = It->TowerVisualsOrNull()) Art->RefreshCullDistances();
 			}
 		}
-	});
-	Own("HudBatch", TEXT("HUD signs and minimap batching"), { { TEXT("Batched"), 1.f }, { TEXT("One layer per piece, as before"), 0.f } }, [](float V) { Sign::bBatch = V > 0.f; });
-	Own("CalmGrow", TEXT("Weapons grow and picture budget (PR 210)"), { { TEXT("On"), 1.f }, { TEXT("Off (before PR 210)"), 0.f } }, [](float V) { FCalmView::bGrows = V > 0.f; });
-	Own("CalmFade", TEXT("Weapons fade when in front of view"), { { TEXT("On"), 1.f }, { TEXT("Off"), 0.f } }, [](float V) { FDriversView::bFade = V > 0.f; });
-	Own("CalmOff", TEXT("Calm view (size, show and fade)"), { { TEXT("On"), 1.f }, { TEXT("Off (23 Dec)"), 0.f } }, [](float V) { FCalmView::bOn = V > 0.f; });
-	Own("ShowCap", TEXT("Maxed/merged weapon show multiplier"), { { TEXT("As in rules.csv (1.5)"), -1.f }, { TEXT("Capped at 1.0"), 1.f } }, [](float V) { FCalmView::Shows[5].Mine = V; });
-	Own("SkipLowFade", TEXT("Skip heavily faded weapon pieces"), { { TEXT("Draw dotted"), 0.f }, { TEXT("Skip <= 0.16"), 0.16f }, { TEXT("Skip <= 0.30"), 0.30f } }, [](float V) { FCalmView::SkipBelow = V; });
-	Own("WeaponShadows", TEXT("Weapon and FX shadows"), { { TEXT("Soft ground shadow"), 1.f }, { TEXT("Real sun shadows, as before"), 0.f }, { TEXT("Off"), 2.f } }, [](float V)
+	};
+	const auto SetWeaponShadowsNow = [](int32 Mode)
 	{
-		const int32 Mode = FMath::RoundToInt(V);
 		AArsenal::WeaponShadowMode = Mode;
 		AFxField::bCastShadows = (Mode == 0);
 		for (TObjectIterator<AArsenal> It; It; ++It)
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncWeaponShadows();
 		for (TObjectIterator<AFxField> It; It; ++It)
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncShadows();
+	};
+
+	AddOpt("AllOpts", TEXT("OPT ALL: every optimization on vs all off (before)"),
+		{ { TEXT("All optimizations ON"), 1.f }, { TEXT("All optimizations OFF (as before)"), 0.f } },
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow](float V)
+		{
+			const bool bOn = V > 0.5f;
+			FInstancePool::bRebuild = !bOn;
+			SetTowerGroupsNow(bOn);
+			FTowerArt::bThrottleFar = bOn;
+			SetTowerSmallCullNow(bOn);
+			Sign::bBatch = bOn;
+			SetWeaponShadowsNow(bOn ? 1 : 0);
+			AMapTricks::ShadowMode = bOn ? 1 : 0;
+			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
+		});
+
+	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Towers+HUD+Shadows)"),
+		{ { TEXT("All C++ opts ON"), 1.f }, { TEXT("All C++ opts OFF (as before)"), 0.f } },
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow](float V)
+		{
+			const bool bOn = V > 0.5f;
+			FInstancePool::bRebuild = !bOn;
+			SetTowerGroupsNow(bOn);
+			FTowerArt::bThrottleFar = bOn;
+			SetTowerSmallCullNow(bOn);
+			Sign::bBatch = bOn;
+			SetWeaponShadowsNow(bOn ? 1 : 0);
+			AMapTricks::ShadowMode = bOn ? 1 : 0;
+		});
+
+	AddOpt("EngineFree", TEXT("OPT: Engine & picture defaults (perf-free)"),
+		{ { TEXT("perf-free defaults ON"), 1.f }, { TEXT("Old Epic defaults (before)"), 0.f } },
+		[](float V) { ApplyConsoleVars(OldEpicEngineVars, 1.f, V > 0.5f); });
+
+	AddOpt("Rebuild", TEXT("OPT: Surfers, props & splashes moved in place"),
+		{ { TEXT("Moved in place"), 0.f }, { TEXT("Rebuilt every frame, as before"), 1.f } },
+		[](float V) { FInstancePool::bRebuild = V > 0.f; });
+
+	AddOpt("TowerGroups", TEXT("OPT: Tower parts in shared groups (100 m cells)"),
+		{ { TEXT("Grouped (100 m cells)"), 1.f }, { TEXT("One component per part, as before"), 0.f } },
+		[SetTowerGroupsNow](float V) { SetTowerGroupsNow(V > 0.5f); });
+
+	AddOpt("TowerThrottle", TEXT("OPT: Far & off-screen tower updates throttled"),
+		{ { TEXT("Slow down and sleep"), 1.f }, { TEXT("Every frame, as before"), 0.f } },
+		[](float V) { FTowerArt::bThrottleFar = V > 0.5f; });
+
+	AddOpt("TowerSmallCull", TEXT("OPT: Tiny tower details culled far away"),
+		{ { TEXT("Cull beyond 130-220 m"), 1.f }, { TEXT("Never cull, as before"), 0.f } },
+		[SetTowerSmallCullNow](float V) { SetTowerSmallCullNow(V > 0.5f); });
+
+	AddOpt("HudBatch", TEXT("OPT: HUD signs and minimap batching"),
+		{ { TEXT("Batched"), 1.f }, { TEXT("One layer per piece, as before"), 0.f } },
+		[](float V) { Sign::bBatch = V > 0.f; });
+
+	AddOpt("WeaponShadows", TEXT("OPT: Weapon & FX soft ground shadows"),
+		{ { TEXT("Soft ground shadow"), 1.f }, { TEXT("Real sun shadows, as before"), 0.f }, { TEXT("Off"), 2.f } },
+		[SetWeaponShadowsNow](float V) { SetWeaponShadowsNow(FMath::RoundToInt(V)); });
+
+	AddOpt("MapTrickShadows", TEXT("OPT: Map trick shapes cast shadows"),
+		{ { TEXT("Big shapes only"), 1.f }, { TEXT("All shapes, as before"), 0.f }, { TEXT("None"), 2.f } },
+		[](float V) { AMapTricks::ShadowMode = FMath::RoundToInt(V); });
+
+	// ---- PR 210 / calm view diagnostics (from perf-graphics)
+	AddOwn("CalmGrow", TEXT("Calm"), TEXT("Weapons grow and picture budget (PR 210)"), { { TEXT("On"), 1.f }, { TEXT("Off (before PR 210)"), 0.f } }, [](float V) { FCalmView::bGrows = V > 0.f; });
+	AddOwn("CalmFade", TEXT("Calm"), TEXT("Weapons fade when in front of view"), { { TEXT("On"), 1.f }, { TEXT("Off"), 0.f } }, [](float V) { FDriversView::bFade = V > 0.f; });
+	AddOwn("CalmOff", TEXT("Calm"), TEXT("Calm view (size, show and fade)"), { { TEXT("On"), 1.f }, { TEXT("Off (23 Dec)"), 0.f } }, [](float V) { FCalmView::bOn = V > 0.f; });
+	AddOwn("ShowCap", TEXT("Calm"), TEXT("Maxed/merged weapon show multiplier"), { { TEXT("As in rules.csv (1.5)"), -1.f }, { TEXT("Capped at 1.0"), 1.f } }, [](float V) { FCalmView::Shows[5].Mine = V; });
+	AddOwn("SkipLowFade", TEXT("Calm"), TEXT("Skip heavily faded weapon pieces"), { { TEXT("Draw dotted"), 0.f }, { TEXT("Skip <= 0.16"), 0.16f }, { TEXT("Skip <= 0.30"), 0.30f } }, [](float V) { FCalmView::SkipBelow = V; });
+
+	// ================================================================ 1. SURFERS
+	AddOff("SurferThink", TEXT("Surfers"), TEXT("Surfers: thinking and AI"), [](bool bOff) { FSpeedLab::bNoSurferThink = bOff; });
+	AddOff("SurferWalk", TEXT("Surfers"), TEXT("Surfers: walking and crowd move"), [](bool bOff) { FSpeedLab::bNoSurferWalk = bOff; });
+	AddOff("CrowdGone", TEXT("Surfers"), TEXT("Surfers: meshes hidden (drawn)"), [](bool bOff) { bGone[VG_Crowd] = bOff; bDirtyScan = true; });
+	AddOff("SurferDraw", TEXT("Surfers"), TEXT("Surfers: being drawn (CPU upload + mesh)"), [](bool bOff) { FSpeedLab::bNoSurferDraw = bOff; bGone[VG_Crowd] = bOff; bDirtyScan = true; });
+	AddOff("SurferUpload", TEXT("Surfers"), TEXT("Surfers: CPU draw upload only"), [](bool bOff) { FSpeedLab::bNoSurferDraw = bOff; });
+	AddVar("CrowdShadows", TEXT("Surfers"), TEXT("Surfers: shadows"), TEXT("wb.CrowdShadowLod"),
+		{ { TEXT("Up to 30 m"), 2.f }, { TEXT("Up to 12 m"), 1.f }, { TEXT("Never"), 0.f } }, true, false, 3);
+	AddOff("SurferAnim", TEXT("Surfers"), TEXT("Surfers: animation (CPU + vertex WPO)"), [](bool bOff) { FSpeedLab::bNoSurferAnim = bOff; bSurferWpoOff = bOff; bDirtyScan = true; });
+	AddVar("CrowdNear", TEXT("Surfers"), TEXT("Surfers: LOD switch distance"), TEXT("wb.CrowdLodScale"),
+		{ { TEXT("9, 22 and 45 m"), 0.75f }, { TEXT("6, 15 and 30 m"), 0.5f } });
+
+	// ================================================================ 2. TOWERS
+	AddOff("TowerParts", TEXT("Towers"), TEXT("Towers: moving parts animation"), [](bool bOff) { FSpeedLab::bNoTowerParts = bOff; });
+	AddOff("TowerAim", TEXT("Towers"), TEXT("Towers: aiming and targeting"), [](bool bOff) { FSpeedLab::bNoTowerAim = bOff; });
+	AddOff("TowerShadow", TEXT("Towers"), TEXT("Towers: shadows"), [](bool bOff) { bTowerShadowsOff = bOff; bDirtyScan = true; });
+	AddOff("TowerFx", TEXT("Towers"), TEXT("Towers: beams, bolts, waves, tornadoes"), [](bool bOff) { FSpeedLab::bNoTowerFx = bOff; });
+	AddOff("TowersGone", TEXT("Towers"), TEXT("Towers: meshes hidden"), [](bool bOff) { bGone[VG_Towers] = bOff; bDirtyScan = true; });
+	AddVar("MergedNear", TEXT("Towers"), TEXT("Merged towers: LOD switch distance"), TEXT("wb.MergedLodScale"),
+		{ { TEXT("25 and 58 m"), 0.5f } });
+	AddVar("ModelNear", TEXT("Towers"), TEXT("Towers and scenery get simpler"), TEXT("r.StaticMeshLODDistanceScale"),
+		{ { TEXT("1.5 times sooner"), 1.5f }, { TEXT("2.5 times sooner"), 2.5f } });
+
+	// ================================================================ 3. WEAPONS, SPLASHES, SPARKS, NUMBERS
+	AddOff("WeaponsThink", TEXT("Weapons & FX"), TEXT("Weapons: logic and firing"), [](bool bOff) { FSpeedLab::bNoWeaponsThink = bOff; });
+	AddOff("WeaponsDraw", TEXT("Weapons & FX"), TEXT("Weapons: CPU draw + models"), [](bool bOff) { FSpeedLab::bNoWeaponsDraw = bOff; bGone[VG_Weapons] = bOff; bDirtyScan = true; });
+	AddOff("WeaponsGone", TEXT("Weapons & FX"), TEXT("Weapons: models hidden only"), [](bool bOff) { bGone[VG_Weapons] = bOff; bDirtyScan = true; }, false);
+	AddOff("Shots", TEXT("Weapons & FX"), TEXT("Shots & FxField (tick + draw + mesh)"), [](bool bOff) { FSpeedLab::bNoShots = bOff; bGone[VG_FxField] = bOff; bDirtyScan = true; });
+	AddOff("FxFieldGone", TEXT("Weapons & FX"), TEXT("FxField meshes hidden only"), [](bool bOff) { bGone[VG_FxField] = bOff; bDirtyScan = true; }, false);
+	AddOff("Splashes", TEXT("Weapons & FX"), TEXT("Splashes & fire strips (tick + mesh)"), [](bool bOff) { FSpeedLab::bNoSplashes = bOff; bGone[VG_Strips] = bOff; bDirtyScan = true; });
+	AddOff("StripsGone", TEXT("Weapons & FX"), TEXT("Splash strips hidden only"), [](bool bOff) { bGone[VG_Strips] = bOff; bDirtyScan = true; }, false);
+	AddOff("Sparks", TEXT("Weapons & FX"), TEXT("Sparks, foam & dust (tick + mesh)"), [](bool bOff) { FSpeedLab::bNoSparks = bOff; bGone[VG_Puffs] = bOff; bDirtyScan = true; });
+	AddOff("PuffsGone", TEXT("Weapons & FX"), TEXT("Puff particles hidden only"), [](bool bOff) { bGone[VG_Puffs] = bOff; bDirtyScan = true; }, false);
+	AddOff("Numbers", TEXT("Weapons & FX"), TEXT("Floating numbers, shouts & hit tags"), [](bool bOff) { FSpeedLab::bNoNumbers = bOff; });
+
+	// ================================================================ 4. EVERY SIGN ON THE SCREEN BY ITSELF
+	AddOff("AllHud", TEXT("HUD"), TEXT("HUD: all screens and signs"), [](bool bOff) { FSpeedLab::bNoHud = bOff; }, true, false);
+	AddOff("HudForceAll", TEXT("HUD"), TEXT("HUD: calm signs vs all signs shown"), [](bool bShowAll) { FSpeedLab::bForceAllSigns = bShowAll; }, true, false);
+	AddOff("HudWave", TEXT("HUD"), TEXT("HUD sign: wave counter"), [](bool bOff) { FSpeedLab::bHideHudWave = bOff; }, true, true);
+	AddOff("HudTank", TEXT("HUD"), TEXT("HUD sign: water tank bar"), [](bool bOff) { FSpeedLab::bHideHudTank = bOff; }, true, true);
+	AddOff("HudBoss", TEXT("HUD"), TEXT("HUD sign: boss health bar"), [](bool bOff) { FSpeedLab::bHideHudBoss = bOff; }, true, true);
+	AddOff("HudMinimap", TEXT("HUD"), TEXT("HUD sign: minimap"), [](bool bOff) { FSpeedLab::bHideHudMinimap = bOff; }, true, true);
+	AddOff("HudCar", TEXT("HUD"), TEXT("HUD sign: car life ring"), [](bool bOff) { FSpeedLab::bHideHudCar = bOff; }, true, true);
+	AddOff("HudBoost", TEXT("HUD"), TEXT("HUD sign: boost bar and XP"), [](bool bOff) { FSpeedLab::bHideHudBoost = bOff; }, true, true);
+	AddOff("HudBuild", TEXT("HUD"), TEXT("HUD sign: build hint and trick"), [](bool bOff) { FSpeedLab::bHideHudBuild = bOff; }, true, true);
+	AddOff("HudWeapons", TEXT("HUD"), TEXT("HUD sign: weapon & effect slots"), [](bool bOff) { FSpeedLab::bHideHudWeapons = bOff; }, true, true);
+	AddOff("HudItems", TEXT("HUD"), TEXT("HUD sign: thrown items & aim"), [](bool bOff) { FSpeedLab::bHideHudItems = bOff; }, true, true);
+	AddOff("HudEdges", TEXT("HUD"), TEXT("HUD sign: offscreen edge arrows"), [](bool bOff) { FSpeedLab::bHideHudEdges = bOff; }, true, true);
+	AddOff("HudChests", TEXT("HUD"), TEXT("HUD sign: chest tags & banners"), [](bool bOff) { FSpeedLab::bHideHudChests = bOff; }, true, true);
+	AddOff("HudEndless", TEXT("HUD"), TEXT("HUD sign: endless screen & shouts"), [](bool bOff) { FSpeedLab::bHideHudEndless = bOff; }, true, true);
+
+	// ================================================================ 5. SOUNDS
+	AddOff("Sounds", TEXT("Audio"), TEXT("Sounds (SoundBoard + AudioMixer)"), [](bool bOff)
+	{
+		FSpeedLab::bNoSounds = bOff;
+		ApplyConsoleVars(TEXT("au.DisableSound=1"), 1.f, !bOff);
 	});
-	Own("MapTrickShadows", TEXT("Map trick shapes cast shadows"), { { TEXT("Big shapes only"), 1.f }, { TEXT("All shapes, as before"), 0.f }, { TEXT("None"), 2.f } }, [](float V) { AMapTricks::ShadowMode = FMath::RoundToInt(V); });
-	Var("CrowdShadows", TEXT("Surfers cast shadows"), TEXT("wb.CrowdShadowLod"), { { TEXT("Up to 30 m"), 2.f }, { TEXT("Up to 12 m"), 1.f }, { TEXT("Never"), 0.f } });
-	Var("CrowdNear", TEXT("Surfers get simpler from"), TEXT("wb.CrowdLodScale"), { { TEXT("9, 22 and 45 m"), 0.75f }, { TEXT("6, 15 and 30 m"), 0.5f } });
-	Var("MergedNear", TEXT("Merged towers get simpler from"), TEXT("wb.MergedLodScale"), { { TEXT("25 and 58 m"), 0.5f } });
-	Var("ModelNear", TEXT("Towers and scenery get simpler"), TEXT("r.StaticMeshLODDistanceScale"), { { TEXT("1.5 times sooner"), 1.5f }, { TEXT("2.5 times sooner"), 2.5f } });
-	Var("Occlusion", TEXT("Skip surfers and props behind something"), TEXT("r.InstanceCulling.OcclusionCull"), { { TEXT("On"), 1.f } });
-	Var("Vrs", TEXT("Software variable-rate shading"), TEXT("r.VRS.EnableSoftware|r.VRS.ContrastAdaptiveShading|r.Nanite.SoftwareVRS"), { { TEXT("Off"), 0.f } });
-	Var("ColorFmt", TEXT("Scene color precision"), TEXT("r.SceneColorFormat"), { { TEXT("32-bit (High)"), 3.f } });
-	Var("ShadowMode", TEXT("Shadow map kind"), TEXT("r.Shadow.Virtual.Enable"), { { TEXT("Cascaded (CSM)"), 0.f } });
-	Var("ShadowProj", TEXT("VSM shadow projection"), TEXT("r.Shadow.Virtual.ProjectionMethodDirectional"), { { TEXT("PCSS (1)"), 1.f } });
-	Var("VsmPcss", TEXT("VSM tuned (PCSS + bias 0)"), TEXT("r.Shadow.Virtual.ProjectionMethodDirectional=1|r.Shadow.Virtual.PCSS.SampleCountDirectional=8|r.Shadow.Virtual.ResolutionLodBiasDirectional=0|r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving=0|r.Shadow.RadiusThreshold=0.03"), { { TEXT("On"), 1.f } });
-	Var("Csm3", TEXT("Cascaded shadows (3x2048)"), TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=3|r.Shadow.MaxCSMResolution=2048|r.Shadow.DistanceScale=0.85|r.Shadow.RadiusThreshold=0.03"), { { TEXT("On"), 1.f } });
-	Var("Csm4", TEXT("Cascaded shadows (4x2048)"), TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=4|r.Shadow.MaxCSMResolution=2048|r.Shadow.DistanceScale=0.95|r.Shadow.RadiusThreshold=0.025"), { { TEXT("On"), 1.f } });
-	Var("Csm4Hi", TEXT("Cascaded shadows (4x4096)"), TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=4|r.Shadow.MaxCSMResolution=4096|r.Shadow.DistanceScale=1.0|r.Shadow.RadiusThreshold=0.02"), { { TEXT("On"), 1.f } });
-	Var("ShadowSharp", TEXT("How sharp shadows are"), TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional|r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving"), { { TEXT("A bit softer (-1)"), -1.f }, { TEXT("Softer (-0.5)"), -0.5f }, { TEXT("As in High (0)"), 0.f }, { TEXT("Medium (0.5)"), 0.5f } });
-	Var("ShadowEdge", TEXT("Soft edges of shadows"), TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"), { { TEXT("Half the work (4)"), 4.f }, { TEXT("Hard edges (0)"), 0.f } });
-	Var("ShadowRay", TEXT("Shadow ray steps"), TEXT("r.Shadow.Virtual.SMRT.SamplesPerRayDirectional"), { { TEXT("Half (2)"), 2.f } });
-	Var("ShadowSmall", TEXT("Shadows of small things"), TEXT("r.Shadow.RadiusThreshold"), { { TEXT("Fewer (0.02)"), 0.02f }, { TEXT("As in High (0.04)"), 0.04f } });
-	Var("ShadowFar", TEXT("Moving things in the rough far shadows"), TEXT("r.Shadow.Virtual.NonNanite.IncludeInCoarsePages"), { { TEXT("Left out"), 0.f } });
-	Var("VsmWpoBias", TEXT("VSM WPO shadow bias"), TEXT("r.Shadow.Virtual.Clipmap.WPODisableDistance.LodBias"), { { TEXT("Tighter (1)"), 1.f }, { TEXT("Exact (0)"), 0.f } });
-	Var("VsmStatic", TEXT("VSM static cache delay"), TEXT("r.Shadow.Virtual.Cache.FramesStaticThreshold"), { { TEXT("30 frames"), 30.f } });
-	Var("VsmFirst", TEXT("VSM closest clipmap"), TEXT("r.Shadow.Virtual.Clipmap.FirstLevel"), { { TEXT("Level 7"), 7.f } });
-	Var("Contact", TEXT("Fine shadows where things touch"), TEXT("r.ContactShadows"), { { TEXT("Off"), 0.f } });
-	Var("Corners", TEXT("Darker corners (SSAO)"), TEXT("r.AmbientOcclusionLevels"), { { TEXT("Off"), 0.f } });
-	Var("AoMip", TEXT("Darker corners sharpness"), TEXT("r.AmbientOcclusionMipLevelFactor"), { { TEXT("High (0.6)"), 0.6f }, { TEXT("Medium (1.0)"), 1.0f } });
-	Var("Water", TEXT("Mirror in the water"), TEXT("r.Water.SingleLayer.Reflection"), { { TEXT("Only the sky"), 2.f }, { TEXT("Off"), 0.f } });
-	Var("SsrHalf", TEXT("Water reflection color size"), TEXT("r.SSR.HalfResSceneColor"), { { TEXT("Half size"), 1.f } });
-	Var("SsrQual", TEXT("Water reflection quality"), TEXT("r.SSR.Quality"), { { TEXT("High (2)"), 2.f }, { TEXT("Medium (1)"), 1.f }, { TEXT("Off (0)"), 0.f } });
-	Var("WaterReflDown", TEXT("Water reflection downsample"), TEXT("r.Water.SingleLayer.Reflection.DownsampleFactor"), { { TEXT("Half (2)"), 2.f } });
-	Var("WaterRefrDown", TEXT("Water refraction downsample"), TEXT("r.Water.SingleLayer.RefractionDownsampleFactor"), { { TEXT("Half (2)"), 2.f } });
-	Var("Smooth", TEXT("Smoothing works at"), TEXT("r.TSR.History.ScreenPercentage"), { { TEXT("The size of the screen (100%)"), 100.f } });
-	Var("TsrQual", TEXT("TSR update quality"), TEXT("r.TSR.History.UpdateQuality"), { { TEXT("High (2)"), 2.f }, { TEXT("Medium (1)"), 1.f }, { TEXT("Low (0)"), 0.f } });
-	Var("TsrExtra", TEXT("TSR reprojection and resurrection"), TEXT("r.TSR.ReprojectionField|r.TSR.Resurrection"), { { TEXT("Off"), 0.f } });
-	Var("Smoother", TEXT("Kind of smoothing"), TEXT("r.AntiAliasingMethod"), { { TEXT("TAA (2)"), 2.f }, { TEXT("FXAA (1)"), 1.f } });
-	Var("Hzb", TEXT("HZB occlusion"), TEXT("r.HZBOcclusion"), { { TEXT("Off (0)"), 0.f }, { TEXT("Approximate (1)"), 1.f }, { TEXT("Conservative (2)"), 2.f } });
-	Var("NaniteEdge", TEXT("Nanite triangle size"), TEXT("r.Nanite.MaxPixelsPerEdge"), { { TEXT("2 px"), 2.f }, { TEXT("4 px"), 4.f } });
-	Var("GpuPart", TEXT("GPU particle simulation"), TEXT("r.GPUParticle.Simulate"), { { TEXT("Off"), 0.f } });
-	Var("SkinCache", TEXT("GPU skin cache"), TEXT("r.SkinCache.Mode"), { { TEXT("Off"), 0.f } });
-	Var("Aniso", TEXT("Anisotropic material pass"), TEXT("r.AnisotropicMaterials"), { { TEXT("Off"), 0.f } });
-	Var("TransVol", TEXT("Translucency light volume"), TEXT("r.TranslucencyLightingVolume.Dim"), { { TEXT("Medium (32)"), 32.f }, { TEXT("Low (24)"), 24.f } });
-	Var("TransBlur", TEXT("Translucency light blur"), TEXT("r.TranslucencyLightingVolume.Blur"), { { TEXT("Off"), 0.f } });
-	Var("SeeThrough", TEXT("Splashes, smoke and glass drawn at"), TEXT("r.SeparateTranslucencyScreenPercentage"), { { TEXT("75% size"), 75.f }, { TEXT("50% size"), 50.f } });
-	Var("UnusedFx", TEXT("Unused fog, clouds and distance shadows"), TEXT("r.VolumetricFog|r.VolumetricCloud|r.HeterogeneousVolumes.Allowed|r.DistanceFieldShadowing|r.CapsuleShadows"), { { TEXT("Off"), 0.f } });
-	Var("Preset", TEXT("Overall quality preset"), TEXT("sg.AntiAliasingQuality|sg.ShadowQuality|sg.ReflectionQuality|sg.PostProcessQuality|sg.EffectsQuality|sg.ViewDistanceQuality|sg.FoliageQuality|sg.TextureQuality|sg.ShadingQuality"), { { TEXT("High (2)"), 2.f }, { TEXT("Medium (1)"), 1.f }, { TEXT("Low (0)"), 0.f } });
-	Var("Size", TEXT("Size the world is drawn at"), TEXT("r.ScreenPercentage"), { { TEXT("83%"), 83.f }, { TEXT("67%"), 67.f }, { TEXT("50%"), 50.f } });
-	Var("Shadows", TEXT("All shadows"), TEXT("r.ShadowQuality"), { { TEXT("Left out"), 0.f } });
-	List.Last().bPrice = true;
-	Price("CrowdGone", TEXT("Surfers"), Crowd);
-	Price("TowersGone", TEXT("Towers"), Towers);
-	Price("WeaponsGone", TEXT("Models of weapons and items"), Weapons);
-	Price("PuffsGone", TEXT("Puff particles"), Puffs);
-	Price("StripsGone", TEXT("Splash and fire strips"), Strips);
-	Price("FxFieldGone", TEXT("Fx balls, waves, beams and rings"), FxField);
-	Price("WaterGone", TEXT("Water"), Water);
-	Price("PlantsGone", TEXT("Plants"), Plants);
+
+	// ================================================================ 6. WORLD & ENVIRONMENT
+	AddOff("PlantsGone", TEXT("World"), TEXT("World: plants and foliage"), [](bool bOff) { bGone[VG_Plants] = bOff; bDirtyScan = true; });
+	AddOff("WaterGone", TEXT("World"), TEXT("World: sea, pools, waterfalls & water tick"), [](bool bOff) { FSpeedLab::bNoWater = bOff; bGone[VG_Water] = bOff; bDirtyScan = true; });
+	AddOff("Sky", TEXT("World"), TEXT("World: sky dome and sky light"), [](bool bOff) { bGone[VG_Sky] = bOff; bDirtyScan = true; });
+	AddOff("Animals", TEXT("World"), TEXT("World: birds, wildlife, leaves & geysers"), [](bool bOff) { FSpeedLab::bNoAnimals = bOff; bGone[VG_Animals] = bOff; bDirtyScan = true; });
+	AddOff("LooseProps", TEXT("World"), TEXT("World: loose props, rocks & map clutter"), [](bool bOff) { bGone[VG_LooseProps] = bOff; bDirtyScan = true; });
+	AddOff("Houses", TEXT("World"), TEXT("World: houses and buildings"), [](bool bOff) { bGone[VG_Houses] = bOff; bDirtyScan = true; });
+	AddOff("Terrain", TEXT("World"), TEXT("World: ground and terrain mesh"), [](bool bOff) { bGone[VG_Terrain] = bOff; bDirtyScan = true; }, false);
+
+	// ================================================================ 7. EACH STEP OF THE PICTURE (RENDER PIPELINE — all perf-graphics keys preserved)
+	AddVar("Shadows", TEXT("Picture"), TEXT("Picture: all shadows off"), TEXT("r.ShadowQuality"), { { TEXT("Left out"), 0.f } }, true, true);
+	AddVar("ShadowMode", TEXT("Picture"), TEXT("Shadow map kind"), TEXT("r.Shadow.Virtual.Enable"), { { TEXT("Cascaded (CSM)"), 0.f } });
+	AddVar("ShadowProj", TEXT("Picture"), TEXT("VSM shadow projection"), TEXT("r.Shadow.Virtual.ProjectionMethodDirectional"), { { TEXT("PCSS (1)"), 1.f } });
+	AddVar("VsmPcss", TEXT("Picture"), TEXT("Picture: VSM tuned (PCSS + bias 0)"),
+		TEXT("r.Shadow.Virtual.ProjectionMethodDirectional=1|r.Shadow.Virtual.PCSS.SampleCountDirectional=8|r.Shadow.Virtual.ResolutionLodBiasDirectional=0|r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving=0|r.Shadow.RadiusThreshold=0.03"),
+		{ { TEXT("On"), 1.f } }, true, false);
+	AddVar("Csm3", TEXT("Picture"), TEXT("Picture: shadows CSM 3x2048"),
+		TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=3|r.Shadow.MaxCSMResolution=2048|r.Shadow.DistanceScale=0.85|r.Shadow.RadiusThreshold=0.03"),
+		{ { TEXT("On"), 1.f } }, true, false);
+	AddVar("Csm4", TEXT("Picture"), TEXT("Picture: shadows CSM 4x2048"),
+		TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=4|r.Shadow.MaxCSMResolution=2048|r.Shadow.DistanceScale=0.95|r.Shadow.RadiusThreshold=0.025"),
+		{ { TEXT("On"), 1.f } });
+	AddVar("Csm4Hi", TEXT("Picture"), TEXT("Picture: shadows CSM 4x4096"),
+		TEXT("r.Shadow.Virtual.Enable=0|r.Shadow.CSM.MaxCascades=4|r.Shadow.MaxCSMResolution=4096|r.Shadow.DistanceScale=1.0|r.Shadow.RadiusThreshold=0.02"),
+		{ { TEXT("On"), 1.f } });
+	AddVar("ShadowSharp", TEXT("Picture"), TEXT("How sharp shadows are"), TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional|r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving"),
+		{ { TEXT("A bit softer (-1)"), -1.f }, { TEXT("Softer (-0.5)"), -0.5f }, { TEXT("As in High (0)"), 0.f }, { TEXT("Medium (0.5)"), 0.5f } });
+	AddVar("ShadowEdge", TEXT("Picture"), TEXT("Soft edges of shadows"), TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"), { { TEXT("Half (4)"), 4.f }, { TEXT("Hard (0)"), 0.f } });
+	AddVar("ShadowRay", TEXT("Picture"), TEXT("Shadow ray steps"), TEXT("r.Shadow.Virtual.SMRT.SamplesPerRayDirectional"), { { TEXT("Half (2)"), 2.f } });
+	AddVar("ShadowSmall", TEXT("Picture"), TEXT("Shadows of small things"), TEXT("r.Shadow.RadiusThreshold"), { { TEXT("Fewer (0.02)"), 0.02f }, { TEXT("As in High (0.04)"), 0.04f } });
+	AddVar("VsmWpoBias", TEXT("Picture"), TEXT("VSM WPO shadow bias"), TEXT("r.Shadow.Virtual.Clipmap.WPODisableDistance.LodBias"), { { TEXT("Tighter (1)"), 1.f }, { TEXT("Exact (0)"), 0.f } });
+	AddVar("VsmStatic", TEXT("Picture"), TEXT("VSM static cache delay"), TEXT("r.Shadow.Virtual.Cache.FramesStaticThreshold"), { { TEXT("30 frames"), 30.f } });
+	AddVar("VsmFirst", TEXT("Picture"), TEXT("VSM closest clipmap"), TEXT("r.Shadow.Virtual.Clipmap.FirstLevel"), { { TEXT("Level 7"), 7.f } });
+	AddVar("Contact", TEXT("Picture"), TEXT("Picture: contact shadows"), TEXT("r.ContactShadows"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("Smoother", TEXT("Picture"), TEXT("Picture: smoothing (AA / TSR)"), TEXT("r.AntiAliasingMethod"),
+		{ { TEXT("TAA (2)"), 2.f }, { TEXT("FXAA (1)"), 1.f }, { TEXT("Off (0)"), 0.f } }, true, false, 3);
+	AddVar("Smooth", TEXT("Picture"), TEXT("Picture: TSR 100% history"), TEXT("r.TSR.History.ScreenPercentage"), { { TEXT("100%"), 100.f } }, true, false);
+	AddVar("TsrQual", TEXT("Picture"), TEXT("TSR update quality"), TEXT("r.TSR.History.UpdateQuality"), { { TEXT("High (2)"), 2.f }, { TEXT("Medium (1)"), 1.f }, { TEXT("Low (0)"), 0.f } });
+	AddVar("TsrExtra", TEXT("Picture"), TEXT("TSR reprojection & resurrection"), TEXT("r.TSR.ReprojectionField|r.TSR.Resurrection"), { { TEXT("Off"), 0.f } });
+	AddVar("Corners", TEXT("Picture"), TEXT("Picture: ambient occlusion (SSAO)"), TEXT("r.AmbientOcclusionLevels"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("AoMip", TEXT("Picture"), TEXT("SSAO sharpness"), TEXT("r.AmbientOcclusionMipLevelFactor"), { { TEXT("High (0.6)"), 0.6f }, { TEXT("Medium (1.0)"), 1.0f } });
+	AddVar("Water", TEXT("Picture"), TEXT("Mirror in the water"), TEXT("r.Water.SingleLayer.Reflection"), { { TEXT("Only the sky"), 2.f }, { TEXT("Off"), 0.f } });
+	AddVar("SsrHalf", TEXT("Picture"), TEXT("Water reflection color size"), TEXT("r.SSR.HalfResSceneColor"), { { TEXT("Half size"), 1.f } });
+	AddVar("SsrQual", TEXT("Picture"), TEXT("Water reflection quality"), TEXT("r.SSR.Quality"), { { TEXT("High (2)"), 2.f }, { TEXT("Medium (1)"), 1.f }, { TEXT("Off (0)"), 0.f } });
+	AddVar("WaterReflDown", TEXT("Picture"), TEXT("Water reflection downsample"), TEXT("r.Water.SingleLayer.Reflection.DownsampleFactor"), { { TEXT("Half (2)"), 2.f } });
+	AddVar("WaterRefrDown", TEXT("Picture"), TEXT("Water refraction downsample"), TEXT("r.Water.SingleLayer.RefractionDownsampleFactor"), { { TEXT("Half (2)"), 2.f } });
+	AddVar("Mirrors", TEXT("Picture"), TEXT("Picture: mirrors & reflections (SSR + water)"),
+		TEXT("r.SSR.Quality=0|r.Water.SingleLayer.Reflection=0"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("Bloom", TEXT("Picture"), TEXT("Picture: bloom"), TEXT("r.BloomQuality"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("Fog", TEXT("Picture"), TEXT("Picture: fog & volumetric fog"),
+		TEXT("r.Fog=0|r.VolumetricFog=0|r.VolumetricCloud=0"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("TransVol", TEXT("Picture"), TEXT("Picture: translucency light volume"), TEXT("r.TranslucencyLightingVolume.Dim"), { { TEXT("Medium (32)"), 32.f }, { TEXT("Low (24)"), 24.f }, { TEXT("Off (0)"), 0.f } }, true, false, 3);
+	AddVar("TransBlur", TEXT("Picture"), TEXT("Translucency light blur"), TEXT("r.TranslucencyLightingVolume.Blur"), { { TEXT("Off"), 0.f } });
+	AddVar("SeeThrough", TEXT("Picture"), TEXT("Separate translucency size"), TEXT("r.SeparateTranslucencyScreenPercentage"), { { TEXT("75%"), 75.f }, { TEXT("50%"), 50.f } });
+	AddVar("PostProcess", TEXT("Picture"), TEXT("Picture: post-processing off"),
+		TEXT("r.BloomQuality=0|r.AmbientOcclusionLevels=0|r.DepthOfFieldQuality=0|r.MotionBlurQuality=0|r.LensFlareQuality=0|r.SceneColorFringeQuality=0|r.Tonemapper.GrainQuantization=0"),
+		{ { TEXT("Off"), 0.f } }, true, true);
+	AddVar("Vrs", TEXT("Picture"), TEXT("Picture: software VRS off"), TEXT("r.VRS.EnableSoftware|r.VRS.ContrastAdaptiveShading|r.Nanite.SoftwareVRS"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("ColorFmt", TEXT("Picture"), TEXT("Picture: 32-bit scene color"), TEXT("r.SceneColorFormat"), { { TEXT("32-bit (3)"), 3.f } }, true, false);
+	AddVar("NaniteEdge", TEXT("Picture"), TEXT("Nanite triangle size"), TEXT("r.Nanite.MaxPixelsPerEdge"), { { TEXT("2 px"), 2.f }, { TEXT("4 px"), 4.f } });
+	AddVar("GpuPart", TEXT("Picture"), TEXT("GPU particle simulation"), TEXT("r.GPUParticle.Simulate"), { { TEXT("Off"), 0.f } });
+	AddVar("SkinCache", TEXT("Picture"), TEXT("GPU skin cache"), TEXT("r.SkinCache.Mode"), { { TEXT("Off"), 0.f } });
+	AddVar("Aniso", TEXT("Picture"), TEXT("Anisotropic material pass"), TEXT("r.AnisotropicMaterials"), { { TEXT("Off"), 0.f } });
+	AddVar("UnusedFx", TEXT("Picture"), TEXT("Unused fog, clouds & DF shadows"), TEXT("r.VolumetricFog|r.VolumetricCloud|r.HeterogeneousVolumes.Allowed|r.DistanceFieldShadowing|r.CapsuleShadows"), { { TEXT("Off"), 0.f } });
+	AddVar("Preset", TEXT("Picture"), TEXT("Overall quality preset"), TEXT("sg.AntiAliasingQuality|sg.ShadowQuality|sg.ReflectionQuality|sg.PostProcessQuality|sg.EffectsQuality|sg.ViewDistanceQuality|sg.FoliageQuality|sg.TextureQuality|sg.ShadingQuality"),
+		{ { TEXT("High (2)"), 2.f }, { TEXT("Medium (1)"), 1.f }, { TEXT("Low (0)"), 0.f } });
+	AddVar("Size", TEXT("Picture"), TEXT("Picture: render resolution (fill check)"), TEXT("r.ScreenPercentage"),
+		{ { TEXT("83%"), 83.f }, { TEXT("67%"), 67.f }, { TEXT("50%"), 50.f } }, true, true, 3);
+
+	// ================================================================ 8. PHYSICS
+	AddOff("CarPhysics", TEXT("Physics"), TEXT("Physics: buggy simulation & tick"), [](bool bOff) { FSpeedLab::bNoCarPhysics = bOff; });
+	AddOff("WorldPhysics", TEXT("Physics"), TEXT("Physics: loose bodies & car-crowd collisions"), [](bool bOff)
+	{
+		FSpeedLab::bNoWorldPhysics = bOff;
+		bDisableWorldPhysics = bOff;
+		bDirtyScan = true;
+	});
+
+	// ================================================================ 9. BEHIND CAMERA, FAR AWAY, HIDDEN, OCCLUSION
+	AddOff("BehindCam", TEXT("Offscreen"), TEXT("Offscreen: skip behind-camera surfers, towers & shadows"), [](bool bOff)
+	{
+		FSpeedLab::bCullBehindCam = bOff;
+		bCullBehindShadows = bOff;
+		bDirtyScan = true;
+	});
+	AddOff("FarAway", TEXT("Offscreen"), TEXT("Offscreen: skip far away (>80 m) & ViewDistance 0.4"), [](bool bOff)
+	{
+		FSpeedLab::bCullFarAway = bOff;
+		bCullFarMeshes = bOff;
+		bDirtyScan = true;
+		ApplyConsoleVars(TEXT("r.ViewDistanceScale=0.4"), 0.4f, !bOff);
+	});
+	AddOff("HiddenWork", TEXT("Offscreen"), TEXT("Offscreen: skip hidden work + instance occlusion cull"), [](bool bOff)
+	{
+		FSpeedLab::bSkipHiddenWork = bOff;
+		bDisableHiddenShadows = bOff;
+		bDirtyScan = true;
+		ApplyConsoleVars(TEXT("r.InstanceCulling.OcclusionCull=1"), 1.f, !bOff);
+	});
+	AddVar("Occlusion", TEXT("Offscreen"), TEXT("Offscreen: instance occlusion cull"), TEXT("r.InstanceCulling.OcclusionCull"), { { TEXT("On"), 1.f } });
+	AddVar("ShadowFar", TEXT("Offscreen"), TEXT("Offscreen: skip coarse far VSM shadows"), TEXT("r.Shadow.Virtual.NonNanite.IncludeInCoarsePages"), { { TEXT("Left out"), 0.f } }, true, false);
+	AddVar("OccQueries", TEXT("Offscreen"), TEXT("Offscreen: hardware occlusion queries off"), TEXT("r.AllowOcclusionQueries"), { { TEXT("Off"), 0.f } }, true, false);
+	AddVar("Hzb", TEXT("Offscreen"), TEXT("Offscreen: HZB occlusion"), TEXT("r.HZBOcclusion"),
+		{ { TEXT("Off (0)"), 0.f }, { TEXT("Approximate (1)"), 1.f }, { TEXT("Conservative (2)"), 2.f } }, true, false);
+
+	// ================================================================ 10. BIG GROUPS TOGETHER
+	AddOff("GroupSurfers", TEXT("Groups"), TEXT("GROUP: all surfers (think+walk+draw+anim+shadow)"), [](bool bOff)
+	{
+		FSpeedLab::bNoSurferThink = bOff;
+		FSpeedLab::bNoSurferWalk = bOff;
+		FSpeedLab::bNoSurferDraw = bOff;
+		FSpeedLab::bNoSurferAnim = bOff;
+		bSurferWpoOff = bOff;
+		CrowdShadowLod = bOff ? 0 : 3;
+		bGone[VG_Crowd] = bOff;
+		bDirtyScan = true;
+	});
+	AddOff("GroupTowers", TEXT("Groups"), TEXT("GROUP: all towers (aim+parts+fx+mesh+shadow)"), [](bool bOff)
+	{
+		FSpeedLab::bNoTowerAim = bOff;
+		FSpeedLab::bNoTowerParts = bOff;
+		FSpeedLab::bNoTowerFx = bOff;
+		bTowerShadowsOff = bOff;
+		bGone[VG_Towers] = bOff;
+		bDirtyScan = true;
+	});
+	AddOff("GroupWeaponsFx", TEXT("Groups"), TEXT("GROUP: all weapons, shots, splashes, sparks, numbers"), [SetWeaponShadowsNow](bool bOff)
+	{
+		FSpeedLab::bNoWeaponsThink = bOff;
+		FSpeedLab::bNoWeaponsDraw = bOff;
+		FSpeedLab::bNoShots = bOff;
+		FSpeedLab::bNoSplashes = bOff;
+		FSpeedLab::bNoSparks = bOff;
+		FSpeedLab::bNoNumbers = bOff;
+		SetWeaponShadowsNow(bOff ? 2 : 1);
+		bGone[VG_Weapons] = bOff;
+		bGone[VG_FxField] = bOff;
+		bGone[VG_Strips] = bOff;
+		bGone[VG_Puffs] = bOff;
+		bDirtyScan = true;
+	});
+	AddOff("GroupHud", TEXT("Groups"), TEXT("GROUP: all HUD & screens"), [](bool bOff)
+	{
+		FSpeedLab::bNoHud = bOff;
+		FSpeedLab::bNoNumbers = bOff;
+	});
+	AddOff("GroupWorld", TEXT("Groups"), TEXT("GROUP: all world (plants+water+sky+animals+props+houses)"), [](bool bOff)
+	{
+		FSpeedLab::bNoWater = bOff;
+		FSpeedLab::bNoAnimals = bOff;
+		bGone[VG_Plants] = bOff;
+		bGone[VG_Water] = bOff;
+		bGone[VG_Sky] = bOff;
+		bGone[VG_Animals] = bOff;
+		bGone[VG_LooseProps] = bOff;
+		bGone[VG_Houses] = bOff;
+		bDirtyScan = true;
+	});
+	AddVar("GroupRenderFx", TEXT("Groups"), TEXT("GROUP: all render effects (shadows+AA+AO+mirrors+bloom+fog)"),
+		TEXT("r.ShadowQuality=0|r.ContactShadows=0|r.AntiAliasingMethod=0|r.AmbientOcclusionLevels=0|r.SSR.Quality=0|r.Water.SingleLayer.Reflection=0|r.BloomQuality=0|r.Fog=0|r.VolumetricFog=0|r.VolumetricCloud=0"),
+		{ { TEXT("All off"), 1.f } }, true, true);
+	AddOff("GroupOffscreen", TEXT("Groups"), TEXT("GROUP: behind cam + far away + hidden + occ queries off"), [](bool bOff)
+	{
+		FSpeedLab::bCullBehindCam = bOff;
+		FSpeedLab::bCullFarAway = bOff;
+		FSpeedLab::bSkipHiddenWork = bOff;
+		bCullBehindShadows = bOff;
+		bCullFarMeshes = bOff;
+		bDisableHiddenShadows = bOff;
+		bDirtyScan = true;
+		ApplyConsoleVars(TEXT("r.ViewDistanceScale=0.4|r.InstanceCulling.OcclusionCull=1|r.Shadow.Virtual.NonNanite.IncludeInCoarsePages=0|r.Shadow.RadiusThreshold=0.04|r.AllowOcclusionQueries=0"), 1.f, !bOff);
+	});
+	AddOff("GroupAllGame", TEXT("Groups"), TEXT("GROUP: all game C++ ticks & uploads off (bare engine)"), [](bool bOff)
+	{
+		FSpeedLab::bNoSurferThink = bOff;
+		FSpeedLab::bNoSurferWalk = bOff;
+		FSpeedLab::bNoSurferDraw = bOff;
+		FSpeedLab::bNoTowerAim = bOff;
+		FSpeedLab::bNoTowerParts = bOff;
+		FSpeedLab::bNoTowerFx = bOff;
+		FSpeedLab::bNoWeaponsThink = bOff;
+		FSpeedLab::bNoWeaponsDraw = bOff;
+		FSpeedLab::bNoShots = bOff;
+		FSpeedLab::bNoSplashes = bOff;
+		FSpeedLab::bNoSparks = bOff;
+		FSpeedLab::bNoNumbers = bOff;
+		FSpeedLab::bNoHud = bOff;
+		FSpeedLab::bNoSounds = bOff;
+		FSpeedLab::bNoWater = bOff;
+		FSpeedLab::bNoAnimals = bOff;
+		FSpeedLab::bNoCarPhysics = bOff;
+		FSpeedLab::bNoWorldPhysics = bOff;
+	});
+
 	return List;
 }
 
 void FSpeedSwitches::Set(FSpeedSwitch& Switch, int32 Choice)
 {
+	using namespace SpeedParts;
 	Choice = FMath::Clamp(Choice, 0, Switch.Choices.Num() - 1);
 	if (Switch.Now == Choice) return;
 	Switch.Now = Choice;
-	if (Switch.Apply) { Switch.Apply(Switch.Choices[Choice].Value); return; }
-	TArray<FString> Entries;
-	FString(Switch.Vars).ParseIntoArray(Entries, TEXT("|"));
-	for (const FString& Entry : Entries)
+	if (Switch.Apply)
 	{
-		FString Name = Entry, Fixed;
-		const bool bFixed = Entry.Split(TEXT("="), &Name, &Fixed);
-		IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(*Name);
-		if (!V) { UE_LOG(LogTemp, Warning, TEXT("Speed: this Unreal has no %s"), *Name); continue; }
-		// The picture settings write the same ones, so ours lies on top and comes off again.
-		static TMap<FString, FString> Usual;
-		if (Choice > 0 && !Usual.Contains(Name)) Usual.Add(Name, V->GetString());
-		if (Choice == 0)
-		{
-			V->Unset(ECVF_SetByCode, "WipeoutSpeed");
-			// Finished versions don't remember what was below.
-			FString Old;
-			if (Usual.RemoveAndCopyValue(Name, Old) && V->GetString() != Old) V->Set(*Old, ECVF_SetByCode, "WipeoutSpeed");
-		}
-		else V->Set(bFixed ? *Fixed : *FString::SanitizeFloat(Switch.Choices[Choice].Value, 0), ECVF_SetByCode, "WipeoutSpeed");
+		Switch.Apply(Switch.Choices[Choice].Value);
+		return;
 	}
+	ApplyConsoleVars(Switch.Vars, Switch.Choices[Choice].Value, Choice == 0);
 }
 
-void FSpeedSwitches::ResetAll() { for (FSpeedSwitch& S : All()) Set(S, 0); }
+void FSpeedSwitches::ResetAll()
+{
+	using namespace SpeedParts;
+	for (FSpeedSwitch& Sw : All()) Set(Sw, 0);
+	FSpeedLab::bForceAllSigns = false;
+	bDirtyScan = true;
+}
 
 void FSpeedSwitches::Tick(UWorld* World, float Dt)
 {
 	using namespace SpeedParts;
 	if (!World) return;
-	if (CrowdShadows != CrowdShadowsSeen) { CrowdShadowsSeen = CrowdShadows; bLook = true; }
-	bool bAny = bLook || Touched.Num() > 0 || CrowdShadows < 3;
-	for (const bool b : bGone) bAny |= b;
-	if (!bAny) return;
-	Wait -= Dt;
-	if (!bLook && Wait > 0.f) return;
-	bLook = false; Wait = 1.f;
-	LookThrough(World);
+	if (CrowdShadowLod != CrowdShadowLodSeen) { CrowdShadowLodSeen = CrowdShadowLod; bDirtyScan = true; }
+	bool bNeedScan = bDirtyScan || TouchedComps.Num() > 0 || TouchedSkyLights.Num() > 0
+		|| CrowdShadowLod < 3 || bTowerShadowsOff || bSurferWpoOff
+		|| bDisableWorldPhysics || bCullBehindShadows || bCullFarMeshes || bDisableHiddenShadows;
+	for (const bool bFlag : bGone) bNeedScan |= bFlag;
+	if (!bNeedScan) return;
+	ScanCooldown -= Dt;
+	if (!bDirtyScan && ScanCooldown > 0.f) return;
+	bDirtyScan = false;
+	ScanCooldown = bCullBehindShadows ? 0.25f : 0.75f;
+	ApplyWorldScan(World);
 }
 
-// ---------------------------------------------------------------- measuring all of them
+// ---------------------------------------------------------------- ABBA comparison runner
 
 bool FSpeedSwitches::StartCompare(const FString& Scene)
 {
 	Steps.Reset();
-	Block = INDEX_NONE;
+	ActiveBlock = INDEX_NONE;
+	ActiveStep = INDEX_NONE;
 	FString Names;
 	if (!FParse::Value(FCommandLine::Get(), TEXT("SpeedCompare="), Names)) return false;
-	BlockSeconds = 3.f;
+	BlockSeconds = 2.0f;
 	FParse::Value(FCommandLine::Get(), TEXT("SpeedCompareSeconds="), BlockSeconds);
-	BlockSeconds = FMath::Clamp(BlockSeconds, 1.5f, 30.f);
+	BlockSeconds = FMath::Clamp(BlockSeconds, 1.2f, 30.f);
+
 	TArray<FString> Wanted;
 	Names.ParseIntoArray(Wanted, TEXT("+"));
 	const bool bAll = Names.Equals(TEXT("all"), ESearchCase::IgnoreCase);
-	for (int32 i = 0; i < All().Num(); ++i)
+	const bool bCostMap = Names.Equals(TEXT("costmap"), ESearchCase::IgnoreCase);
+	const bool bSwitchesOnly = Names.Equals(TEXT("switches"), ESearchCase::IgnoreCase) || Names.Equals(TEXT("ops"), ESearchCase::IgnoreCase);
+	const bool bHudOnly = Names.Equals(TEXT("hud"), ESearchCase::IgnoreCase);
+	const bool bRenderOnly = Names.Equals(TEXT("render"), ESearchCase::IgnoreCase);
+	const bool bGroupsOnly = Names.Equals(TEXT("groups"), ESearchCase::IgnoreCase);
+	const bool bOffscreenOnly = Names.Equals(TEXT("offscreen"), ESearchCase::IgnoreCase);
+
+	const TArray<FSpeedSwitch>& Switches = All();
+	for (int32 SwIdx = 0; SwIdx < Switches.Num(); ++SwIdx)
 	{
-		if (!bAll && !Wanted.Contains(All()[i].Key.ToString())) continue;
-		for (int32 k = 1; k < All()[i].Choices.Num(); ++k) { FStep& S = Steps.AddDefaulted_GetRef(); S.Switch = i; S.Choice = k; }
+		const FSpeedSwitch& Sw = Switches[SwIdx];
+		bool bMatch = false;
+		bool bSingleChoice = false;
+		int32 WantedChoice = 1;
+
+		if (bAll) { bMatch = true; }
+		else if (bSwitchesOnly) { bMatch = Sw.bOptimization; bSingleChoice = true; }
+		else if (bCostMap) { bMatch = Sw.bInCostMap || Sw.bOptimization; bSingleChoice = true; WantedChoice = FMath::Clamp(Sw.CostMapChoice, 1, FMath::Max(Sw.Choices.Num() - 1, 1)); }
+		else if (bHudOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("HUD")) == 0; bSingleChoice = true; }
+		else if (bRenderOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("Picture")) == 0; }
+		else if (bGroupsOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("Groups")) == 0; bSingleChoice = true; }
+		else if (bOffscreenOnly) { bMatch = FCString::Stricmp(Sw.Category, TEXT("Offscreen")) == 0; bSingleChoice = true; }
+		else
+		{
+			for (const FString& W : Wanted)
+			{
+				if (W.Equals(Sw.Key.ToString(), ESearchCase::IgnoreCase) || W.Equals(Sw.Category, ESearchCase::IgnoreCase))
+				{
+					bMatch = true;
+					break;
+				}
+			}
+		}
+		if (!bMatch || Sw.Choices.Num() < 2) continue;
+
+		if (bSingleChoice)
+		{
+			FStep& Step = Steps.AddDefaulted_GetRef();
+			Step.Switch = SwIdx;
+			Step.Choice = FMath::Clamp(WantedChoice, 1, Sw.Choices.Num() - 1);
+		}
+		else
+		{
+			for (int32 ChIdx = 1; ChIdx < Sw.Choices.Num(); ++ChIdx)
+			{
+				FStep& Step = Steps.AddDefaulted_GetRef();
+				Step.Switch = SwIdx;
+				Step.Choice = ChIdx;
+			}
+		}
 	}
 	ResetAll();
 	SceneName = Scene;
+	UE_LOG(LogTemp, Display, TEXT("SpeedCompare %s: queued %d ABBA tests (%.1f s/block, %.0f s total)"),
+		*SceneName, Steps.Num(), BlockSeconds, CompareSeconds());
 	return Steps.Num() > 0;
 }
 
-float FSpeedSwitches::CompareSeconds() { return Steps.Num() * 4 * BlockSeconds; }
+float FSpeedSwitches::CompareSeconds() { return Steps.Num() * 4.f * BlockSeconds; }
 
-void FSpeedSwitches::CompareFrame(float Clock, float FrameMs, float GameMs, float DrawMs, float GpuMs)
+void FSpeedSwitches::CompareFrame(float Clock, float FrameMs, float GameMs, float DrawMs, float GpuMs, float RhiMs, float UnnamedMs, int32 DrawCalls, int32 Primitives)
 {
-	const int32 Here = FMath::Min(FMath::FloorToInt(Clock / BlockSeconds), Steps.Num() * 4 - 1);
-	if (Here < 0) return;
-	FStep& S = Steps[Here / 4];
-	const bool bChanged = Here % 4 == 1 || Here % 4 == 2;
-	if (Here != Block)
+	if (Steps.IsEmpty()) return;
+	const int32 GlobalBlock = FMath::Min(FMath::FloorToInt(Clock / BlockSeconds), Steps.Num() * 4 - 1);
+	if (GlobalBlock < 0) return;
+	const int32 StepIdx = GlobalBlock / 4;
+	const int32 SubIdx = GlobalBlock % 4; // 0=A1, 1=B1, 2=B2, 3=A2
+	const bool bChanged = (SubIdx == 1 || SubIdx == 2);
+
+	if (GlobalBlock != ActiveBlock)
 	{
-		Block = Here;
-		Set(All()[S.Switch], bChanged ? S.Choice : 0);
+		if (ActiveStep != INDEX_NONE && ActiveStep != StepIdx)
+		{
+			Set(All()[Steps[ActiveStep].Switch], 0);
+			FSpeedLab::bForceAllSigns = false;
+		}
+		ActiveBlock = GlobalBlock;
+		ActiveStep = StepIdx;
+		FSpeedSwitch& Sw = All()[Steps[StepIdx].Switch];
+		if (Sw.bNeedsAllSigns) FSpeedLab::bForceAllSigns = true;
+		Set(Sw, bChanged ? Steps[StepIdx].Choice : 0);
 	}
-	// The first moments still show the frames from before, and the change itself.
-	if (Clock - Here * BlockSeconds < FMath::Min(BlockSeconds * 0.4f, 1.f)) return;
-	const double Ms[] = { FrameMs, GameMs, DrawMs, GpuMs };
-	for (int32 i = 0; i < 4; ++i) S.Sum[(bChanged ? 4 : 0) + i] += Ms[i];
-	++S.Frames[bChanged];
+
+	// Skip initial settle time after a switch transition so stale pipelined frames do not pollute the block.
+	const float SettleSec = FMath::Min(BlockSeconds * 0.35f, 0.7f);
+	if (Clock - GlobalBlock * BlockSeconds < SettleSec) return;
+
+	FHalfBlock& Blk = Steps[StepIdx].Blocks[SubIdx];
+	const double Vals[MNum] = { FrameMs, GameMs, DrawMs, GpuMs, RhiMs, UnnamedMs, double(DrawCalls), double(Primitives) };
+	for (int32 k = 0; k < MNum; ++k) Blk.Sum[k] += Vals[k];
+	for (int32 k = 0; k < 4; ++k) Blk.SumSq[k] += Vals[k] * Vals[k];
+	Blk.FrameSamples.Add(FrameMs);
+	++Blk.Count;
 }
 
 void FSpeedSwitches::EndCompare(const FString& Tag)
 {
 	if (!IsComparing()) return;
 	ResetAll();
-	static const TCHAR* const Names[] = { TEXT("frame"), TEXT("game"), TEXT("draw"), TEXT("gpu") };
-	TArray<TSharedPtr<FJsonValue>> List;
-	for (const FStep& S : Steps)
+
+	static const TCHAR* const MetricNames[MNum] = { TEXT("frame"), TEXT("game"), TEXT("draw"), TEXT("gpu"), TEXT("rhi"), TEXT("unnamed"), TEXT("draw_calls"), TEXT("tris") };
+	const auto Round2 = [](double Val) { return FMath::RoundToDouble(Val * 100.0) / 100.0; };
+	const auto Low1Of = [](const FHalfBlock& BlkA, const FHalfBlock& BlkB) -> double
 	{
-		const FSpeedSwitch& W = All()[S.Switch];
-		const TSharedPtr<FJsonObject> O = MakeShared<FJsonObject>();
-		O->SetStringField(TEXT("key"), W.Key.ToString());
-		O->SetStringField(TEXT("what"), W.Title);
-		O->SetStringField(TEXT("choice"), W.Choices[S.Choice].Text);
-		O->SetStringField(TEXT("console"), W.Vars);
-		O->SetNumberField(TEXT("value"), W.Choices[S.Choice].Value);
-		O->SetNumberField(TEXT("frames"), S.Frames[0] + S.Frames[1]);
-		FString Line;
-		for (int32 i = 0; i < 4; ++i)
+		TArray<float> AllFrames;
+		AllFrames.Reserve(BlkA.FrameSamples.Num() + BlkB.FrameSamples.Num());
+		AllFrames.Append(BlkA.FrameSamples);
+		AllFrames.Append(BlkB.FrameSamples);
+		if (AllFrames.IsEmpty()) return 0.0;
+		AllFrames.Sort();
+		return AllFrames[FMath::Clamp(FMath::FloorToInt(AllFrames.Num() * 0.99f), 0, AllFrames.Num() - 1)];
+	};
+
+	struct FSummaryRow
+	{
+		int32 StepIdx = 0;
+		double MaxSaved = 0.0;
+		double FrameSaved = 0.0, GameSaved = 0.0, DrawSaved = 0.0, GpuSaved = 0.0;
+		TSharedPtr<FJsonObject> JsonObj;
+	};
+	TArray<FSummaryRow> Rows;
+	Rows.Reserve(Steps.Num());
+
+	for (int32 s = 0; s < Steps.Num(); ++s)
+	{
+		const FStep& Step = Steps[s];
+		const FSpeedSwitch& Sw = All()[Step.Switch];
+		const TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
+		Obj->SetStringField(TEXT("key"), Sw.Key.ToString());
+		Obj->SetStringField(TEXT("category"), Sw.Category);
+		Obj->SetBoolField(TEXT("optimization"), Sw.bOptimization);
+		Obj->SetStringField(TEXT("what"), Sw.Title);
+		Obj->SetStringField(TEXT("choice"), Sw.Choices[Step.Choice].Text);
+		Obj->SetStringField(TEXT("console"), Sw.Vars);
+		Obj->SetNumberField(TEXT("value"), Sw.Choices[Step.Choice].Value);
+		const int32 FramesA = Step.Blocks[0].Count + Step.Blocks[3].Count;
+		const int32 FramesB = Step.Blocks[1].Count + Step.Blocks[2].Count;
+		Obj->SetNumberField(TEXT("frames"), FramesA + FramesB);
+		Obj->SetNumberField(TEXT("frames_usual"), FramesA);
+		Obj->SetNumberField(TEXT("frames_changed"), FramesB);
+
+		double SavedVals[MNum] = {};
+		double SeVals[4] = {};
+		double DriftVals[4] = {};
+		for (int32 m = 0; m < MNum; ++m)
 		{
-			const double Usual = S.Sum[i] / FMath::Max(S.Frames[0], 1), Changed = S.Sum[4 + i] / FMath::Max(S.Frames[1], 1);
-			O->SetNumberField(FString(Names[i]) + TEXT("_ms_usual"), FMath::RoundToDouble(Usual * 100.0) / 100.0);
-			O->SetNumberField(FString(Names[i]) + TEXT("_ms_saved"), FMath::RoundToDouble((Usual - Changed) * 100.0) / 100.0);
-			Line += FString::Printf(TEXT(" | %s %.2f, saves %.2f"), Names[i], Usual, Usual - Changed);
+			const double MeanA1 = Step.Blocks[0].Count > 0 ? Step.Blocks[0].Sum[m] / Step.Blocks[0].Count : 0.0;
+			const double MeanB1 = Step.Blocks[1].Count > 0 ? Step.Blocks[1].Sum[m] / Step.Blocks[1].Count : 0.0;
+			const double MeanB2 = Step.Blocks[2].Count > 0 ? Step.Blocks[2].Sum[m] / Step.Blocks[2].Count : 0.0;
+			const double MeanA2 = Step.Blocks[3].Count > 0 ? Step.Blocks[3].Sum[m] / Step.Blocks[3].Count : 0.0;
+			const double Usual = 0.5 * (MeanA1 + MeanA2);
+			const double Changed = 0.5 * (MeanB1 + MeanB2);
+			const double Saved = Usual - Changed;
+			SavedVals[m] = Saved;
+
+			const bool bIsCount = (m == MDrawCalls || m == MTris);
+			const FString Prefix(MetricNames[m]);
+			Obj->SetNumberField(Prefix + (bIsCount ? TEXT("_usual") : TEXT("_ms_usual")), bIsCount ? FMath::RoundToDouble(Usual) : Round2(Usual));
+			Obj->SetNumberField(Prefix + (bIsCount ? TEXT("_saved") : TEXT("_ms_saved")), bIsCount ? FMath::RoundToDouble(Saved) : Round2(Saved));
+
+			if (m < 4)
+			{
+				const double Diff1 = MeanA1 - MeanB1;
+				const double Diff2 = MeanA2 - MeanB2;
+				const double PairSe = 0.5 * FMath::Abs(Diff1 - Diff2);
+				double WithinVar = 0.0;
+				for (int32 b = 0; b < 4; ++b)
+				{
+					const FHalfBlock& Blk = Step.Blocks[b];
+					if (Blk.Count > 1)
+					{
+						const double BlkMean = Blk.Sum[m] / Blk.Count;
+						const double Var = FMath::Max((Blk.SumSq[m] / Blk.Count) - BlkMean * BlkMean, 0.0);
+						WithinVar += 0.25 * (Var / Blk.Count);
+					}
+				}
+				SeVals[m] = FMath::Sqrt(PairSe * PairSe + WithinVar);
+				DriftVals[m] = MeanA2 - MeanA1;
+				Obj->SetNumberField(Prefix + TEXT("_ms_se"), Round2(SeVals[m]));
+				Obj->SetNumberField(Prefix + TEXT("_ms_ci95"), Round2(1.96 * SeVals[m]));
+				Obj->SetNumberField(Prefix + TEXT("_ms_drift"), Round2(DriftVals[m]));
+			}
 		}
-		UE_LOG(LogTemp, Display, TEXT("SpeedCompare %s: %s: %s%s"), *SceneName, W.Title, *W.Choices[S.Choice].Text, *Line);
-		List.Add(MakeShared<FJsonValueObject>(O));
+
+		const double Low1Usual = Low1Of(Step.Blocks[0], Step.Blocks[3]);
+		const double Low1Changed = Low1Of(Step.Blocks[1], Step.Blocks[2]);
+		const double FrameUsual = Step.Blocks[0].Count + Step.Blocks[3].Count > 0 ? 0.5 * ((Step.Blocks[0].Count > 0 ? Step.Blocks[0].Sum[MFrame] / Step.Blocks[0].Count : 0.0) + (Step.Blocks[3].Count > 0 ? Step.Blocks[3].Sum[MFrame] / Step.Blocks[3].Count : 0.0)) : 0.0;
+		const double FrameChanged = FrameUsual - SavedVals[MFrame];
+		Obj->SetNumberField(TEXT("avg_fps_usual"), FrameUsual > 0.01 ? Round2(1000.0 / FrameUsual) : 0.0);
+		Obj->SetNumberField(TEXT("avg_fps_changed"), FrameChanged > 0.01 ? Round2(1000.0 / FrameChanged) : 0.0);
+		Obj->SetNumberField(TEXT("low_1_ms_usual"), Round2(Low1Usual));
+		Obj->SetNumberField(TEXT("low_1_ms_changed"), Round2(Low1Changed));
+		Obj->SetNumberField(TEXT("low_1_fps_usual"), Low1Usual > 0.01 ? Round2(1000.0 / Low1Usual) : 0.0);
+		Obj->SetNumberField(TEXT("low_1_fps_changed"), Low1Changed > 0.01 ? Round2(1000.0 / Low1Changed) : 0.0);
+		Obj->SetNumberField(TEXT("low_1_ms_saved"), Round2(Low1Usual - Low1Changed));
+
+		FSummaryRow& Row = Rows.AddDefaulted_GetRef();
+		Row.StepIdx = s;
+		Row.FrameSaved = SavedVals[MFrame];
+		Row.GameSaved = SavedVals[MGame];
+		Row.DrawSaved = SavedVals[MDraw];
+		Row.GpuSaved = SavedVals[MGpu];
+		Row.MaxSaved = FMath::Max(FMath::Max(FMath::Abs(Row.FrameSaved), FMath::Abs(Row.GameSaved)), FMath::Max(FMath::Abs(Row.DrawSaved), FMath::Abs(Row.GpuSaved)));
+		Row.JsonObj = Obj;
+
+		UE_LOG(LogTemp, Display, TEXT("SpeedCompare %s [%s] %s (%s): frame %+.2f (+-%.2f) | game %+.2f | draw %+.2f | gpu %+.2f | unnamed %+.2f | dc %+.0f"),
+			*SceneName, Sw.Category, Sw.Title, *Sw.Choices[Step.Choice].Text,
+			Row.FrameSaved, 1.96 * SeVals[MFrame], Row.GameSaved, Row.DrawSaved, Row.GpuSaved, SavedVals[MUnnamed], SavedVals[MDrawCalls]);
 	}
+
+	// Sort JSON output by biggest impact on any pipeline stage (descending).
+	Rows.Sort([](const FSummaryRow& A, const FSummaryRow& B) { return A.MaxSaved > B.MaxSaved; });
+	TArray<TSharedPtr<FJsonValue>> JsonList;
+	JsonList.Reserve(Rows.Num());
+	for (const FSummaryRow& Row : Rows) JsonList.Add(MakeShared<FJsonValueObject>(Row.JsonObj));
+
 	const TSharedPtr<FJsonObject> Root = MakeShared<FJsonObject>();
 	Root->SetStringField(TEXT("scene"), SceneName);
 	Root->SetNumberField(TEXT("block_seconds"), BlockSeconds);
-	Root->SetArrayField(TEXT("compared"), List);
+	Root->SetNumberField(TEXT("count"), Rows.Num());
+	Root->SetArrayField(TEXT("compared"), JsonList);
+
 	FString Text;
 	FJsonSerializer::Serialize(Root.ToSharedRef(), TJsonWriterFactory<>::Create(&Text));
-	const FString File = FPaths::ProjectSavedDir() / TEXT("SpeedTests") / FString::Printf(TEXT("%s-%s-compare.json"), *Tag, *SceneName);
-	FFileHelper::SaveStringToFile(Text, *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	const FString FileName = FString::Printf(TEXT("%s-%s-compare.json"), *Tag, *SceneName);
+	const FString PrimaryFile = FPaths::ProjectSavedDir() / TEXT("SpeedTests") / FileName;
+	FFileHelper::SaveStringToFile(Text, *PrimaryFile, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	if (FPaths::ShouldSaveToUserDir())
+	{
+		const FString LocalFile = FPaths::ProjectDir() / TEXT("Saved/SpeedTests") / FileName;
+		if (FPaths::ConvertRelativePathToFull(LocalFile) != FPaths::ConvertRelativePathToFull(PrimaryFile))
+			FFileHelper::SaveStringToFile(Text, *LocalFile, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	}
+	UE_LOG(LogTemp, Display, TEXT("SpeedCompare %s: wrote %d sorted results to %s"), *SceneName, Rows.Num(), *PrimaryFile);
 	Steps.Reset();
+	ActiveBlock = INDEX_NONE;
+	ActiveStep = INDEX_NONE;
 }
 
-// ---------------------------------------------------------------- the page of the F1 menu
+// ---------------------------------------------------------------- F1 page: "What costs speed"
 
 namespace SpeedPage
 {
-	static FTunePageMaker Page(TEXT("What costs speed"), 49, [](FTunePage& P, UTunePanel& Panel)
+	static FTunePageMaker Page(TEXT("What costs speed"), 48, [](FTunePage& P, UTunePanel& Panel)
 	{
+		using namespace SpeedParts;
 		UTunePanel* Me = &Panel;
-		for (int32 i = 0; i < FSpeedSwitches::All().Num(); ++i)
+
+		P.Action(TEXT("Live speed right now"), [] {}, [] { return LiveReadout; }).OnlyShown();
+		P.Action(TEXT("Set current speed as baseline"), [] { bHasLiveBase = false; }, [] { return FString(TEXT("Enter")); });
+		P.Switch(TEXT("Show live speed on screen"), "SpeedLiveMeter", [] { return bLiveMeter; }, [](bool bVal) { bLiveMeter = bVal; }).EveryCar();
+		P.Action(TEXT("Reset every switch (as game comes)"), [] { FSpeedSwitches::ResetAll(); bHasLiveBase = false; });
+
+		const TArray<FSpeedSwitch>& Switches = FSpeedSwitches::All();
+		for (int32 SwIdx = 0; SwIdx < Switches.Num(); ++SwIdx)
 		{
-			const FSpeedSwitch& S = FSpeedSwitches::All()[i];
-			P.Choice(S.Title, S.bPrice ? FName() : FName(*(TEXT("Speed") + S.Key.ToString())),
-				[i] { TArray<FString> Out; for (const FSpeedSwitch::FChoice& C : FSpeedSwitches::All()[i].Choices) Out.Add(C.Text); return Out; },
-				[i] { return FSpeedSwitches::All()[i].Now; },
-				[i](int32 New) { FSpeedSwitches::Set(FSpeedSwitches::All()[i], New); }).Starts(0).EveryCar();
+			const FSpeedSwitch& Sw = Switches[SwIdx];
+			P.Choice(Sw.Title, Sw.bPrice ? FName() : FName(*(TEXT("Speed") + Sw.Key.ToString())),
+				[SwIdx]
+				{
+					TArray<FString> Out;
+					for (const FSpeedSwitch::FChoice& Ch : FSpeedSwitches::All()[SwIdx].Choices) Out.Add(Ch.Text);
+					return Out;
+				},
+				[SwIdx] { return FSpeedSwitches::All()[SwIdx].Now; },
+				[SwIdx](int32 NewChoice) { FSpeedSwitches::Set(FSpeedSwitches::All()[SwIdx], NewChoice); }).Starts(0).EveryCar();
 		}
-		P.Action(TEXT("Everything as the game comes"), [] { FSpeedSwitches::ResetAll(); });
-		Panel.EveryFrame([Me](float Dt) { FSpeedSwitches::Tick(Me->World(), Dt); });
+
+		Panel.EveryFrame([Me](float Dt)
+		{
+			FSpeedSwitches::Tick(Me->World(), Dt);
+			UpdateLiveMeter(*Me, Dt);
+		});
 	});
 }

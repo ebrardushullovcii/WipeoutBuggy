@@ -1,5 +1,6 @@
 // Merged towers: who can merge, what stays of the two, and what all of them share. Their own shows are in MergedShows.cpp, MergedCrowds.cpp and MergedMax.cpp.
 #include "MergedTowers.h"
+#include "FrameBlackBox.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "ClamAct.h"
@@ -186,6 +187,7 @@ namespace MergedTowers
 		Round.Fx()->Confetti(Stand + FVector(0, 0, 1800), 90);
 		Round.Fx()->Ring(Stand + FVector(0, 0, 30), 2200.f, Shine, 0.8f);
 		Round.Noise2D("TowersMerge");
+		FFrameBlackBox::NoteEvent(EBlackBoxEvent::Merge);
 		return Tower;
 	}
 

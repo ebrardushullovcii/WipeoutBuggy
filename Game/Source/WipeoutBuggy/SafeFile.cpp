@@ -24,7 +24,7 @@ bool FSafeFile::IsTest()
 	const TCHAR* Line = FCommandLine::Get();
 	// A test that names its own folder may save there. That's how saving itself is tested.
 	if (FParse::Value(Line, TEXT("ProfileDir="), Test)) return false;
-	return IsRunningCommandlet() || FParse::Value(Line, TEXT("DriveTest="), Test) || FParse::Value(Line, TEXT("RoundTest="), Test) || FParse::Value(Line, TEXT("WeaponTest="), Test) || FParse::Value(Line, TEXT("MenuTest="), Test) || FParse::Value(Line, TEXT("RaceTest="), Test);
+	return IsRunningCommandlet() || FParse::Value(Line, TEXT("DriveTest="), Test) || FParse::Value(Line, TEXT("RoundTest="), Test) || FParse::Value(Line, TEXT("SpeedTest="), Test) || FParse::Value(Line, TEXT("WeaponTest="), Test) || FParse::Value(Line, TEXT("MenuTest="), Test) || FParse::Value(Line, TEXT("RaceTest="), Test);
 }
 
 TSharedPtr<FJsonObject> FSafeFile::Read(const FString& File)

@@ -1,4 +1,5 @@
 #include "TunePanel.h"
+#include "FrameCost.h"
 #include "BuggyPawn.h"
 #include "BuggyTuning.h"
 #include "CarModels.h"
@@ -283,6 +284,7 @@ void UTunePanel::Deinitialize()
 
 bool UTunePanel::Tick(float)
 {
+	const FFrameCost::FScope Cost(FFrameCost::Telemetry);
 	const double Now = FPlatformTime::Seconds();
 	const float Dt = FMath::Min(float(Now - Last), 0.1f);
 	Last = Now;

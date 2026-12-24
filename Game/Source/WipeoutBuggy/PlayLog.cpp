@@ -6,6 +6,8 @@
 #include "Dom/JsonObject.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "FxField.h"
+#include "FxStrips.h"
 #include "HAL/FileManager.h"
 #include "LootField.h"
 #include "MapActors.h"
@@ -21,6 +23,7 @@
 #include "SafeFile.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "SpeedSwitches.h"
 #include "SpeedTest.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
@@ -99,6 +102,7 @@ void UPlayLog::Deinitialize()
 bool UPlayLog::Tick(float)
 {
 	using namespace PlayLines;
+	const FFrameCost::FScope Cost(FFrameCost::Telemetry);
 	const double T = FPlatformTime::Seconds();
 	const float Real = FMath::Min(float(T - Last), 1.f);
 	Last = T;
@@ -151,6 +155,7 @@ bool UPlayLog::Tick(float)
 		O->SetObjectField(TEXT("damage_by"), More<FName>(R->Arms()->Dealt, {})); O->SetObjectField(TEXT("tower_damage_by"), More<FString>(Now.News.TowerBy, {}));
 		O->SetObjectField(TEXT("tank_lost_by"), More<FString>(Now.News.TankBy, {})); O->SetObjectField(TEXT("car_lost_by"), More<FString>(Now.News.CarBy, {}));
 		Standing(*R, *O);
+		BlackBox.WriteRoundSummary(*O);
 		Line(O);
 		Flush();
 	}
@@ -182,6 +187,8 @@ void UPlayLog::Begin(const ARoundGame& R, const ABuggyPawn& Car)
 	NextPath = 0.f; Between = Stood = HurtAt = LeakAt = 0.f;
 	Drove = Boosted = Drifted = Flew = Metres = Paused = 0.f; Peak = Frames = SlowFrames = 0; FMemory::Memzero(Taken);
 	Rules.Reset();
+	BlackBox.Reset();
+	bHadBoss = false; SeenWaveEvent = R.Wave(); SeenOpenedEvent = R.Loot()->Opened; SeenSupers = 0;
 	NextRules = 0; WaveOver = Last; Settled = Last + 3.0;
 	Look(R, Car);
 	From = Now;
@@ -219,7 +226,56 @@ void UPlayLog::Look(const ARoundGame& R, const ABuggyPawn& Car)
 void UPlayLog::EveryFrame(const ARoundGame& R, const ABuggyPawn& Car, float Real)
 {
 	using namespace PlayLines;
-	if (R.GetWorld()->IsPaused()) { (bInWave ? Paused : Between) += Real; Settled = Last + 1.0; return; }
+	const bool bWorldPaused = R.GetWorld()->IsPaused();
+	const bool bFocused = FApp::HasFocus() || bRobot;
+	const bool bSettledNow = Last >= Settled && bFocused && !bWorldPaused && bInWave;
+
+	// Build O(1) black-box input every frame (even while paused/menus so the 10s ring sees menu transitions too)
+	FBlackBoxInput BoxIn;
+	BoxIn.TimeSec = R.News.RoundSeconds;
+	BoxIn.Wave = R.Wave();
+	BoxIn.Pos = Car.GetActorLocation();
+	BoxIn.Alive = R.Crowd() ? R.Crowd()->Alive() : 0;
+	BoxIn.Seen = FSpeedLab::LastSurfersSeen;
+	BoxIn.Towers = R.AllTowers().Num();
+	if (const AFxField* FxPtr = R.Fx())
+	{
+		BoxIn.Shots = FxPtr->ActiveShots();
+		BoxIn.Effects += FxPtr->ActiveRings();
+	}
+	if (const AFxStrips* StripsPtr = AFxStrips::Get(&R)) BoxIn.Effects += StripsPtr->ActiveCount();
+	BoxIn.Instances = FSpeedLab::LastInstancesUploaded;
+	BoxIn.Proxies = FSpeedLab::LastProxiesRebuilt;
+	BoxIn.bPaused = bWorldPaused || R.IsBuilding() || R.IsPicking();
+	BoxIn.bSettled = bSettledNow;
+
+	uint16 EvFlags = 0;
+	if (BoxIn.Wave != SeenWaveEvent) { SeenWaveEvent = BoxIn.Wave; EvFlags |= uint16(EBlackBoxEvent::Wave); }
+	const bool bBossNow = R.Crowd() && R.Crowd()->Boss() != nullptr;
+	if (bBossNow && !bHadBoss) EvFlags |= uint16(EBlackBoxEvent::Boss);
+	bHadBoss = bBossNow;
+	if (R.Loot() && R.Loot()->Opened != SeenOpenedEvent) { SeenOpenedEvent = R.Loot()->Opened; EvFlags |= uint16(EBlackBoxEvent::Chest); }
+	if (R.Arms())
+	{
+		int32 CurSupers = 0;
+		for (const FCarried& Carry : R.Arms()->Load.Weapons)
+		{
+			if (const FWeaponInfo* WInfo = R.Arms()->Load.Weapon(Carry.Name); WInfo && WInfo->bSuper) ++CurSupers;
+		}
+		if (CurSupers > SeenSupers) EvFlags |= uint16(EBlackBoxEvent::Merge);
+		SeenSupers = CurSupers;
+	}
+	BoxIn.Events = EvFlags;
+
+	FBlackBoxMoment Spike;
+	if (BlackBox.RecordFrame(BoxIn, SlowMs, Spike))
+	{
+		const FJson SpikeObj = FFrameBlackBox::MomentToJson(Spike);
+		SpikeObj->SetStringField(TEXT("line"), TEXT("spike"));
+		Line(SpikeObj);
+	}
+
+	if (bWorldPaused) { (bInWave ? Paused : Between) += Real; Settled = Last + 1.0; return; }
 	if (!bInWave) { Between += Real; return; }
 	const FBuggyState& State = Car.GetState();
 	Drove += Real; Metres += State.Velocity.Size() / 100.f * Real;
@@ -228,7 +284,7 @@ void UPlayLog::EveryFrame(const ARoundGame& R, const ABuggyPawn& Car, float Real
 	if (!State.GroundedWheels) Flew += Real;
 
 	// The first moments after a pause and a window in the background say nothing about the game's speed.
-	if (Last < Settled || !(FApp::HasFocus() || bRobot)) return;
+	if (Last < Settled || !bFocused) return;
 	const float Ms = float(FApp::GetDeltaTime() * 1000.0);
 	++Frames; ++Taken[FMath::Clamp(FMath::FloorToInt32(Ms), 0, 100)];
 	if (Ms < SlowMs) return;
@@ -300,6 +356,7 @@ void UPlayLog::End(const TCHAR* Why)
 	{
 		const FJson O = MakeShared<FJsonObject>();
 		O->SetStringField(TEXT("line"), TEXT("end")); O->SetStringField(TEXT("result"), Why); O->SetNumberField(TEXT("wave"), Now.Wave); O->SetNumberField(TEXT("seconds"), R1(Now.News.RoundSeconds));
+		BlackBox.WriteRoundSummary(*O);
 		Line(O);
 		Result = Why;
 	}

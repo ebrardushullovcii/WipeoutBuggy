@@ -1,5 +1,6 @@
 // Driving with few signs: what brings each of them, and where they go. The rules are in CalmScreen.h, and how it's meant is in docs/calm-screen.md.
 #include "RoundScreens.h"
+#include "SpeedSwitches.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -93,23 +94,26 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 
 	// Top left: the wave, and what the last one was like. Whatever is missing makes room.
 	const float WaveIn = Signs.Room(ESign::Wave);
-	On(TopLeft, 0.f, Signs.Shown(ESign::Wave), [this](const FPainter& Q) { WaveLine(Q); }, K);
-	On(TopLeft, 76.f * WaveIn - 154.f, 1.f, [this](const FPainter& Q) { Story(Q); }, K);
-	if (bHelp) On(TopLeft, 76.f * WaveIn - 168.f, FMath::Clamp(HelpFade * 4.f, 0.f, 1.f), [this](const FPainter& Q) { Help(Q); }, FMath::Min(K * 1.2f, 1.f));
+	if (!FSpeedLab::bHideHudWave) On(TopLeft, 0.f, Signs.Shown(ESign::Wave), [this](const FPainter& Q) { WaveLine(Q); }, K);
+	if (!FSpeedLab::bHideHudChests) On(TopLeft, 76.f * WaveIn - 154.f, 1.f, [this](const FPainter& Q) { Story(Q); }, K);
+	if (bHelp && !FSpeedLab::bHideHudChests) On(TopLeft, 76.f * WaveIn - 168.f, FMath::Clamp(HelpFade * 4.f, 0.f, 1.f), [this](const FPainter& Q) { Help(Q); }, FMath::Min(K * 1.2f, 1.f));
 
 	// Top middle, one under the other: the tank, the boss, and the next wave
 	const float TankIn = Signs.Room(ESign::Tank);
 	float Below = (bLeaks ? 222.f : 140.f) * TankIn;
-	On(Top, 0.f, Signs.Shown(ESign::Tank), [this](const FPainter& Q) { TankBar(Q); }, K);
-	On(Top, Below + 34.f - (bLeaks ? 250.f : 178.f), 1.f, [this](const FPainter& Q) { BossBar(Q); }, K);
+	if (!FSpeedLab::bHideHudTank) On(Top, 0.f, Signs.Shown(ESign::Tank), [this](const FPainter& Q) { TankBar(Q); }, K);
+	if (!FSpeedLab::bHideHudBoss) On(Top, Below + 34.f - (bLeaks ? 250.f : 178.f), 1.f, [this](const FPainter& Q) { BossBar(Q); }, K);
 	if (Round->Crowd()->Boss()) Below += 122.f;
-	if (bWaits) On(Top, Below + 20.f - (SignSize >= .5f ? 172.f : bLeaks ? 232.f : 160.f), 1.f, [this](const FPainter& Q) { Banner(Q); }, K);
-	else { const float Small = K * .8f; On(Top, (Below + 20.f) * K / Small - 186.f, 1.f, [this](const FPainter& Q) { Banner(Q); }, Small); }
+	if (!FSpeedLab::bHideHudChests)
+	{
+		if (bWaits) On(Top, Below + 20.f - (SignSize >= .5f ? 172.f : bLeaks ? 232.f : 160.f), 1.f, [this](const FPainter& Q) { Banner(Q); }, K);
+		else { const float Small = K * .8f; On(Top, (Below + 20.f) * K / Small - 186.f, 1.f, [this](const FPainter& Q) { Banner(Q); }, Small); }
+	}
 
 	// Top right: the map
 	const float MapIn = Signs.Room(ESign::Map);
-	On(TopRight, 0.f, Signs.Shown(ESign::Map), [this](const FPainter& Q) { Minimap(Q); }, K);
-	if (Round->IsEndless())
+	if (!FSpeedLab::bHideHudMinimap) On(TopRight, 0.f, Signs.Shown(ESign::Map), [this](const FPainter& Q) { Minimap(Q); }, K);
+	if (Round->IsEndless() && !FSpeedLab::bHideHudEndless)
 	{
 		if (bWaits || bAll) On(TopRight, 308.f * (MapIn - 1.f), 1.f, [this](const FPainter& Q) { Record(Q); }, K);
 		On({ 0.f, .5f }, 0.f, 1.f, [this](const FPainter& Q) { ToGo(Q); }, K);
@@ -117,19 +121,25 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 
 	// Bottom left: the car
 	const float BoostIn = Signs.Room(ESign::Boost), BuildIn = Signs.Room(ESign::Build);
-	On(LowLeft, 0.f, Signs.Shown(ESign::Health), [this](const FPainter& Q) { LifeRing(Q); }, K);
-	On(LowLeft, 0.f, Signs.Shown(ESign::Boost), [this](const FPainter& Q) { BoostBoard(Q); }, K);
-	On(LowLeft, 0.f, Signs.Shown(ESign::Xp), [this, BoostIn](const FPainter& Q) { XpCount(Q, 84.f * (1.f - BoostIn)); }, K);
-	On(LowLeft, 0.f, Signs.Shown(ESign::Build), [this](const FPainter& Q) { BuildHint(Q); }, K);
-	On(LowLeft, 86.f * (1.f - BuildIn), Signs.Shown(ESign::Trick), [this](const FPainter& Q) { TrickButton(Q); }, K);
-	On(LowLeft, 0.f, 1.f, [this](const FPainter& Q) { TrickCall(Q); }, K);
+	if (!FSpeedLab::bHideHudCar) On(LowLeft, 0.f, Signs.Shown(ESign::Health), [this](const FPainter& Q) { LifeRing(Q); }, K);
+	if (!FSpeedLab::bHideHudBoost)
+	{
+		On(LowLeft, 0.f, Signs.Shown(ESign::Boost), [this](const FPainter& Q) { BoostBoard(Q); }, K);
+		On(LowLeft, 0.f, Signs.Shown(ESign::Xp), [this, BoostIn](const FPainter& Q) { XpCount(Q, 84.f * (1.f - BoostIn)); }, K);
+	}
+	if (!FSpeedLab::bHideHudBuild)
+	{
+		On(LowLeft, 0.f, Signs.Shown(ESign::Build), [this](const FPainter& Q) { BuildHint(Q); }, K);
+		On(LowLeft, 86.f * (1.f - BuildIn), Signs.Shown(ESign::Trick), [this](const FPainter& Q) { TrickButton(Q); }, K);
+		if (!FSpeedLab::bNoNumbers) On(LowLeft, 0.f, 1.f, [this](const FPainter& Q) { TrickCall(Q); }, K);
+	}
 
 	// Bottom right: the weapons in one row, and the throws above them
 	const float ArmsIn = Signs.Room(ESign::Weapons), ThrowsIn = Signs.Room(ESign::Throws), Up = bAll ? 0.f : 178.f - 90.f * ArmsIn;
-	On(LowRight, 0.f, Signs.Shown(ESign::Weapons), [this, bAll](const FPainter& Q) { if (bAll) FLootScreen::Slots(Q, *Round, W, H, Now); else WeaponRow(Q); }, K);
-	if (!Round->IsOver() && AItemThrower::bInGame) On(LowRight, Up, Signs.Shown(ESign::Throws), [this](const FPainter& Q) { ItemSlots(Q); }, K);
-	On(LowRight, Up + 132.f * (1.f - ThrowsIn), 1.f, [this](const FPainter& Q) { Evolved(Q); }, K);
-	On({ .5f, 1.f }, 0.f, 1.f, [this](const FPainter& Q) { Fixing(Q); }, K);
+	if (!FSpeedLab::bHideHudWeapons) On(LowRight, 0.f, Signs.Shown(ESign::Weapons), [this, bAll](const FPainter& Q) { if (bAll) FLootScreen::Slots(Q, *Round, W, H, Now); else WeaponRow(Q); }, K);
+	if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) On(LowRight, Up, Signs.Shown(ESign::Throws), [this](const FPainter& Q) { ItemSlots(Q); }, K);
+	if (!FSpeedLab::bHideHudChests && !FSpeedLab::bNoNumbers) On(LowRight, Up + 132.f * (1.f - ThrowsIn), 1.f, [this](const FPainter& Q) { Evolved(Q); }, K);
+	if (!FSpeedLab::bHideHudChests) On({ .5f, 1.f }, 0.f, 1.f, [this](const FPainter& Q) { Fixing(Q); }, K);
 }
 
 /** "6/15", how many are left, and a thin bar. */

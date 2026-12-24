@@ -1,5 +1,6 @@
 #include "MergedArt.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "SpeedSwitches.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -296,7 +297,7 @@ void FMergedArt::Put(FName Model, const FTransform& At, const FMergedPlay& Play,
 	const bool bKnown = Memo && Memo->Seen + 1 >= GFrameCounter;
 	const FTransform Was = bKnown ? Memo->At : At;
 	const float CustomData[6] = { F, bKnown ? Memo->Frame : F, From, Play.Blend, Flash, Fade };
-	const double Far = FVector::Dist(Eye, At.GetLocation()) / FSpeedSwitches::MergedNear;
+	const double Far = FVector::Dist(Eye, At.GetLocation()) / FMath::Max(double(FSpeedSwitches::MergedNear), 0.1);
 	const int32 Lod = PickMergedLod(Far, Memo ? Memo->LastLod : -1, M->Lods - 1);
 	if (Memo) Memo->LastLod = Lod;
 	FTransform Turned = FTransform::Identity;
