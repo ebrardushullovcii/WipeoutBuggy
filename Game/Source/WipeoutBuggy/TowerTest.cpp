@@ -331,13 +331,17 @@ void ATowerTest::Throws(float Dt)
 {
 	if (Player() && Player()->Screens()) Player()->Screens()->SetVisibility(EVisibility::Hidden);
 	const auto Name = [this](const TCHAR* What) { return FString::Printf(TEXT("%s_%d%d_%02d"), What, Mixes[At].X, Mixes[At].Y, Shots++); };
-	float Age = 0.f; FVector Where; int32 Id = 0;
+	float Age = 0.f; FVector Where = FVector::ZeroVector; int32 Id = 0;
 	const bool bLies = Tower && FHandbags::GroundBagOf(*Round, Tower, Age, Where, Id);
-	const auto Count = [this](const TCHAR* When)
+	const auto Count = [this, bLies](const TCHAR* When)
 	{
 		int32 Lured = 0, There = 0, Close = 0, All = 0;
 		for (const FSurfer& S : Round->Crowd()->Surfers) { if (S.bDead) continue; ++All; Lured += S.Lure != 0; There += S.Lure && S.bLureThere; Close += FVector::Dist2D(S.Pos, Bag) < 600.; }
 		UE_LOG(LogTemp, Display, TEXT("THROWS %d%d %s: %d surfers, %d on their way or there, %d tugging, %d within 6 m"), Mixes[At].X, Mixes[At].Y, When, All, Lured, There, Close);
+		// Whoever still makes the move without a bag, and what they're busy with instead
+		if (!bLies) for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead && S.Clip == ESurferClip::Tug)
+			UE_LOG(LogTemp, Display, TEXT("THROWS still tugging: surfer %d, mood %d for %.1f s, lure %d, there %d, stopped for %.1f s, frozen for %.1f s, clip speed %.2f, %.1f m from the bag"),
+				S.Id, (int32)S.Mood, S.MoodTime, S.Lure, S.bLureThere ? 1 : 0, float(S.StopUntil - Round->Crowd()->Clock()), float(S.FrozenUntil - Round->Crowd()->Clock()), S.ClipRate, FVector::Dist2D(S.Pos, Bag) / 100.);
 	};
 	if (At < 0 || Step > 4)
 	{
@@ -679,7 +683,7 @@ void ATowerTest::Merged(float Dt)
 
 	if (Merge.Phase == 4)
 	{
-		Round->Crowd()->Clear();
+		// The crowd is still there, so whoever rides or is stuck has to get free now.
 		FMergedAct* Act = Tower && Tower->Character() ? static_cast<FMergedAct*>(Tower->Character()) : nullptr;
 		ATowerActor* HalfA = Act ? Act->Part(0) : nullptr;
 		ATowerActor* HalfB = Act ? Act->Part(1) : nullptr;
@@ -697,6 +701,24 @@ void ATowerTest::Merged(float Dt)
 		}
 		else Merge.SplitNote = TEXT("nothing to split");
 		Tower = nullptr;
+		Merge.Phase = 7; Merge.PhaseTime = 0.f; Merge.PauseFrames = 0;
+		return;
+	}
+
+	if (Merge.Phase == 7)
+	{
+		// What's left after the split: a picture from the same place, and whether anybody is still held.
+		if (Merge.PhaseTime < 1.5f || FScreenshotRequest::IsScreenshotRequested()) return;
+		if (++Merge.PauseFrames == 1)
+		{
+			int32 Held = 0;
+			for (const FSurfer& Surf : Round->Crowd()->Surfers) if (!Surf.bDead && Surf.Mood == ESurferMood::Held) ++Held;
+			Merge.SplitNote += FString::Printf(TEXT(", %d still held after 1.5 s"), Held);
+			Shot(FString::Printf(TEXT("%s_after_split"), *Merge.Current.ToString()));
+			return;
+		}
+		if (Merge.PauseFrames < 4) return;
+		Round->Crowd()->Clear();
 		Merge.Phase = 5; Merge.PauseFrames = 0;
 		return;
 	}
