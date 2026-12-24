@@ -33,7 +33,7 @@ def main(content, *rest):
     folders = {n[:i] for n in names for i in range(len(n)) if n[i] == '/'}
     known, lost, missing = names | brothers(names) | folders, old | brothers(old), {}
     for p in after:
-        if p not in new and not p.startswith(('Maps/', 'Art/Maps/')): continue
+        if p not in new and not p.startswith(('Maps/', 'Art/Maps/', 'Art/Race/')): continue
         data = new.get(p) or open(os.path.join(content, p), 'rb').read()
         for r in {r.decode().rstrip('/') for r in re.findall(rb'/Game/([A-Za-z0-9_\-/]+)', data)}:
             # A piece also remembers its own name from before the import moved it

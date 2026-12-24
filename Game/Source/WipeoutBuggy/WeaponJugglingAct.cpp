@@ -1,6 +1,7 @@
 #include "FxField.h"
 #include "RoundGame.h"
 #include "WeaponCarPart.h"
+#include "WeaponClear.h"
 
 /**
  * Juggling Act, the mini evolution of the giant octopus. For the first time he puts his newspaper down, and he folds a hat out of it.
@@ -21,6 +22,10 @@ class FJugglingAct : public FCarPartAct
 	TArray<FFlight> Flights;
 	double PaperAt = -100, NextLook = 0;
 	float JuggleT = 0.f;
+	/** 1 while his two juggling arms hang down beside the car, because nobody is there to catch. */
+	float Low = 0.f;
+	double NextSee = 0;
+	bool bAlone = false;
 	FPropMemo Body, Left, Right;
 
 	/** From the art, at 24 a second: the hand closes on frame 13 and gives him to the others on 27. When it throws, it lets go on 13. */
@@ -47,7 +52,7 @@ public:
 
 	virtual TArray<FName> Pieces() const override { return { "Juggler", "GrabArm", "JuggledSurfers", "OctoArm" }; }
 	virtual bool OwnPart() const override { return true; }
-	virtual void Clear() override { for (FHand& H : Hands) H = FHand(); Up.Reset(); Flights.Reset(); NextLook = 0; PaperAt = -100; JuggleT = 0.f; bPaperNow = bThrowNow = false; }
+	virtual void Clear() override { for (FHand& H : Hands) H = FHand(); Up.Reset(); Flights.Reset(); NextLook = 0; PaperAt = -100; JuggleT = Low = 0.f; NextSee = 0; bAlone = false; bPaperNow = bThrowNow = false; }
 
 	/** Every shot is one throw. He juggles until all three are up, so that you see it, but nobody has to wait long. */
 	virtual bool Fire(const FShot& W) override
@@ -65,6 +70,14 @@ public:
 		if (!IsOn() || !Car()) { DropAll(); return; }
 		JuggleT += Dt * (Up.Num() ? Tuned(Tempo) : 0.3f); // without anybody he only sways a little
 		if (Up.Num()) Hum("juggle_loop", CarAt());
+		if (Now() >= NextSee)
+		{
+			NextSee = Now() + 0.2;
+			const FShot W = Shot();
+			bAlone = Near(CarFlat(), W.Reach + 400.f, W).IsEmpty();
+		}
+		const bool bRest = FClearFight::Rests() && bAlone && Up.IsEmpty() && !Coming();
+		Low = FMath::FInterpConstantTo(Low, bRest ? 1.f : 0.f, Dt, bRest ? 1.5f : 4.f);
 
 		if (!Reading() && Now() >= NextLook) { NextLook = Now() + 0.12; PickNext(); }
 		Juggle(Dt);
@@ -97,8 +110,12 @@ public:
 		FTransform Arm = Shoulder(); Arm.SetScale3D(FVector(Out));
 		const bool bBusy = Up.Num() > 0;
 		const float Sway = FMath::Fmod(Clock(), FMath::Max(ClipSeconds("GrabArm", "Juggle_Ready_L"), 0.1f));
-		Put("GrabArm", Arm, bBusy ? FName("Juggle_L") : FName("Juggle_Ready_L"), bBusy ? Beat() : Sway, &Left);
-		Put("GrabArm", Arm, bBusy ? FName("Juggle_R") : FName("Juggle_Ready_R"), bBusy ? Beat() : Sway, &Right);
+		// They go up beside the road, not over it, so they don't have to fade.
+		{
+			const TGuardValue<bool> Clearly(FWeaponShow::bSolid, FClearFight::Now());
+			Put("GrabArm", Lowered(1.f) * Arm, bBusy ? FName("Juggle_L") : FName("Juggle_Ready_L"), bBusy ? Beat() : Sway, &Left);
+			Put("GrabArm", Lowered(-1.f) * Arm, bBusy ? FName("Juggle_R") : FName("Juggle_Ready_R"), bBusy ? Beat() : Sway, &Right);
+		}
 		for (FHand& H : Hands)
 		{
 			if (H.Job == Grabbing) Put("GrabArm", GrabArm(H), "Arm_Grab", H.T, &H.Memo);
@@ -119,6 +136,14 @@ private:
 
 	/** Where the arms leave him. They look the way the car does, and they stay as long as they are when the car or the part is small. */
 	FTransform Shoulder() const { return FTransform(BodyNow().GetRotation(), OnPart().TransformPosition(Spot("Juggler", "Arm_Spot").GetLocation() * Small)); }
+	/** Turns a waiting arm down until its hand hangs beside the car, and makes it shorter. Side: 1 is left, -1 right. */
+	FTransform Lowered(float Side) const
+	{
+		if (Low <= 0.f) return FTransform::Identity;
+		// Where the hand is while he waits, from the art, and where it should be.
+		const FVector Raised(335.f * Side, 215, 282), Down(230.f * Side, -120, -70);
+		return FTransform(FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenVectors(Raised, Down), Eased(Low)), FVector::ZeroVector, FVector(FMath::Lerp(1.f, 0.5f, Eased(Low))));
+	}
 	/** The new clips turn around the middle of the body. So do the old ones, but the game already lifts those. */
 	void Carry(FSurfer& S, const FVector& Middle, float Turn) const
 	{

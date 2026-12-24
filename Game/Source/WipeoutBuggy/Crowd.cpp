@@ -30,6 +30,7 @@
 #include "Misc/ScopeExit.h"
 #include "WeaponAlienAbduction.h"
 #include "WeaponMapShow.h"
+#include "WeaponClear.h"
 #include "WeaponShow.h"
 #include "WeaponStormGrid.h"
 
@@ -1121,7 +1122,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	Damage = Fresh.Takes(S, Damage, From);
 	const float Real = FMath::Min(S.Health, Damage);
 	S.Health -= Real;
-	if (Real > S.MaxHealth * 0.02f) S.Flash = 1.f;
+	if (Real > S.MaxHealth * 0.02f) FClearFight::Hit(S.Flash, Now, S.FlashRest);
 	Round->SurferHurt(S, Real, From);
 	AEndless::Touched(Round, S, From);
 	if (From.IsCar() && Dice.FRand() < S.Info->TurnsOnCarChance) Anger(S);
@@ -1451,6 +1452,8 @@ void ACrowd::Celebrate()
 
 // ---------------------------------------------------------------- drawing
 
+float ACrowd::Icy(const FSurfer& S) const { return Stiff(S) ? FrozenLook : Now < S.FrozenUntil || Now < S.SlowUntil ? ColdLook : 0.f; }
+
 void ACrowd::Draw(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ACrowd_Draw);
@@ -1490,6 +1493,7 @@ void ACrowd::Draw(float Dt)
 	Newer.Dress.Begin();
 	Special.BeginDraw();
 	static const FQuat Art(FRotator(0, -90, 0)); // the model faces +Y once it is in Unreal
+	FrozenLook = FClearFight::Frozen(); ColdLook = FClearFight::Chilled();
 	for (FSurfer& S : Surfers)
 	{
 		if (Now < S.FlatUntil || (S.bUnder && S.Boss.Act == EBossAct::Under)) continue;
@@ -1558,7 +1562,7 @@ void ACrowd::Draw(float Dt)
 			Fresh.Pose(S, A, B, Blend);
 		}
 		const float Fade = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
-		const float Ice = Stiff(S) ? 1.f : Now < S.FrozenUntil || Now < S.SlowUntil ? 0.35f : 0.f;
+		const float Ice = Icy(S);
 		Newer.Dress.Add(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		Special.Carry(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		Pools[L].Add(Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });

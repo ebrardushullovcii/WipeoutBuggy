@@ -5,7 +5,7 @@
 class ACrowd;
 
 /**
- * Where the most surfers are, for the arrow that shows while nobody is near the car. With few signs only.
+ * Where the most surfers are, for the arrow that shows while hardly anybody is near the car. With few signs only.
  * It counts who stands where right now and knows nothing about roads, so it stays right however the crowds walk.
  * Nobody has to be asked every frame: a look at everybody takes a few microseconds, five times a second.
  */
@@ -14,8 +14,10 @@ class FCrowdArrow
 public:
 	// ---- F1
 	static inline bool bOn = true;
-	/** Metres. Surfers closer than this are company, and the arrow goes. */
+	/** Metres. Surfers closer than this are company. */
 	static inline float Near = 60.f;
+	/** The arrow goes once this share of the biggest crowd is company, but always at 8 surfers or a boss. With 0 a single surfer is enough. */
+	static inline float Share = .25f;
 
 	/** Once per frame, in real seconds. */
 	void Step(const ACrowd& Crowd, const FVector& Car, float Dt);
@@ -28,6 +30,8 @@ public:
 
 private:
 	void Look(const ACrowd& Crowd, const FVector2f& Car);
+	/** Whether enough are near the car. Looks for the biggest crowd too, unless there are plenty anyway. */
+	bool HasCompany(const ACrowd& Crowd, const FVector2f& Car);
 	/** How many are around a spot. The spot moves to their middle. */
 	static int32 Around(const ACrowd& Crowd, FVector2f& Spot);
 

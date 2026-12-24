@@ -224,6 +224,9 @@ public:
 		return Out;
 	}
 
+	/** 1 while a round is on, 0 a moment after it's over. For what never fades otherwise. */
+	float Stays() const { return Here; }
+
 	/** Seconds of this frame, for the meter. */
 	float MeterDt = 0.f;
 

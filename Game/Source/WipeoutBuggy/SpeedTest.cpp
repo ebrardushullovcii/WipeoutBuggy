@@ -424,7 +424,7 @@ void ASpeedTest::Tick(float Dt)
 		{
 			if (Scene->bRace)
 			{
-				if (!Race) for (TActorIterator<ARaceDirector> It(GetWorld()); It; ++It) { Race = *It; break; }
+				if (!Race) { if (TActorIterator<ARaceDirector> It(GetWorld()); It) Race = *It; }
 				if (!Race) return;
 			}
 			else
