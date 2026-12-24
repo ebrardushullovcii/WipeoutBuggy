@@ -139,10 +139,10 @@ void SRoundScreens::Opened()
 		Spots.Focus(SpotId(Round->TowerAt(Best) ? TEXT("Tower") : TEXT("Pad"), Best));
 		// Start between the car and the tank, high enough to see where the crowds are.
 		LookAt = FMath::Lerp(C, FVector(Round->Map().Tank.X, Round->Map().Tank.Y, C.Z), .45f);
-		// The chosen square stays clear of the tower cards below and the signs above.
+		// The chosen square stays clear of the words and the tower cards below, and of the signs above.
 		const FVector& Square = Round->Map().Sites[Best].Where;
 		LookAt.X = FMath::Clamp(LookAt.X, Square.X - .36f * Zoom, Square.X + .36f * Zoom);
-		LookAt.Y = FMath::Clamp(LookAt.Y, Square.Y - .09f * Zoom, Square.Y + .16f * Zoom);
+		LookAt.Y = FMath::Clamp(LookAt.Y, Square.Y - .025f * Zoom, Square.Y + .16f * Zoom);
 	}
 }
 
