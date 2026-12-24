@@ -137,7 +137,11 @@ namespace
 	UStaticMesh* Make(const TCHAR* Name, TConstArrayView<FShape> Shapes, TConstArrayView<float> Far)
 	{
 		UStaticMesh* Mesh = NewObject<UStaticMesh>(GetTransientPackage(), FName(Name), RF_Transient);
+#if WITH_EDITORONLY_DATA
 		Mesh->GetStaticMaterials().Add(FStaticMaterial(nullptr, "Shape", "Shape"));
+#else
+		Mesh->GetStaticMaterials().Add(FStaticMaterial(nullptr, "Shape"));
+#endif
 		TArray<FMeshDescription> Levels;
 		for (const FShape& S : Shapes) Levels.Add(S.Build());
 		TArray<const FMeshDescription*> List;

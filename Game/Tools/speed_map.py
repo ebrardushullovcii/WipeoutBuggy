@@ -23,7 +23,7 @@ def git_info(repo_dir):
     return {
         "commit": run(["git", "rev-parse", "--short", "HEAD"]),
         "branch": run(["git", "rev-parse", "--abbrev-ref", "HEAD"]),
-        "subject": run(["git", "log", "-1", "--format=%s"]),
+        "subject": run(["git", "log", "-1", "--no-merges", "--format=%s"]),
     }
 
 

@@ -120,7 +120,9 @@ namespace
 		const UTexture2D* Flat = Cast<UTexture2D>(Thing);
 		if (const uint32 Real = Thing->CalcTextureMemorySizeEnum(TMC_AllMips); Real > 0 || !Flat) return Real;
 		FIntPoint Size = Flat->GetImportedSize();
+#if WITH_EDITORONLY_DATA
 		if (Flat->MaxTextureSize > 0) while (Size.GetMax() > Flat->MaxTextureSize) Size /= 2;
+#endif
 		const double PerPixel = Thing->CompressionSettings == TC_HDR_F32 ? 16. : Thing->CompressionSettings == TC_HDR ? 8. : Thing->CompressionSettings == TC_EditorIcon || Thing->CompressionSettings == TC_VectorDisplacementmap ? 4. : 1.;
 		return PerPixel * Size.X * Size.Y * (PerPixel < 8. ? 4. / 3. : 1.);
 	}
