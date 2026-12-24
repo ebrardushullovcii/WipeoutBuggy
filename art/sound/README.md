@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-985 effects in 3310 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+1107 effects in 3660 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -205,6 +205,16 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 
 **He wins:** `tank_burst` at 0, `king_sip` at 2.5, `king_fanfare` at 4, `ultimate_wave_swallows` at 4.7, `music_lose` at 7.5, `camera_click` at 9. If the tank bursts before wave 15, play `far_cheer` when his wave jumps.
 
+## The five bosses of the new maps
+
+One group and one file each: "Boss: lord thermidor", "Boss: big brenda", "Boss: excess baggage", "Boss: cuckoo klaus" and "Boss: planet gouda". The game asks for them in `FreshBosses.cpp`, `FreshFights.cpp` and `FreshBossCues.inl`.
+
+- **A warning and its hit are two sounds,** because a tower can stop a boss in between. The warning starts on the first frame of a move, the hit when it lands. Only the swing at the tank is one sound with the hit inside.
+- **Hits on them say whether you're doing it right.** Thermidor's shell knocks and his belly booms, Brenda's feathers swallow a shot until you hit her from behind, and Gouda's ring rings until it's broken.
+- **Klaus is a clock you can hear.** `klaus_tick` and `klaus_tock` get louder in the last 4 seconds. The game raises the second and third `klaus_cuckoo` by 15% each, and every further `gouda_ring` by 8%, so they have no random pitch of their own.
+- **The three suitcases hit the tank at the same moment,** so `baggage_attack_middle` starts 0.27 s later than the big one's, and `baggage_attack_small` 0.73 s later.
+- **Loops:** `thermidor_roll_loop`, `thermidor_belly_loop`, `brenda_stare_loop`, `baggage_wheels_loop`, `baggage_run_loop`, `baggage_down_loop`, `baggage_hang_loop`, `klaus_dizzy_loop`, `klaus_stopped_loop`, `gouda_feet_loop`, `gouda_inhale_loop` and `gouda_float_loop`. All of them are in 3D on the boss.
+
 ## The two big events
 
 Every second is in the notes of the table. **All of it is 2D unless the note says otherwise.**
@@ -256,13 +266,14 @@ One for each super weapon, on top of the sounds it already has. The Use text sta
 
 ## Merged towers
 
-`towers_merge` when two become one. For everything the two towers could do before, keep their own sounds. All twelve work the same way:
+`towers_merge` when two become one. For everything the two towers could do before, keep their own sounds. All fourteen work the same way:
 
 1. **The attack is one single file.** It starts on frame 1 of the attack clip and includes everything that happens in it, so there's nothing to line up: `speedtrap_attack`, `flume_ride`, `slushie_attack`, `frankenfridge_attack` and so on. For Dunk Tank, Wacky Walter, Bug Zapper and Free Samples: `dunk_attack`, `walter_slaps`, `zapper_attack`, `samples_attack`.
 2. **The four with Big Phony** also throw the handbag. `dunk_bag`, `walter_bag`, `zapper_bag` and `samples_bag` start with the throw clip, then `bag_flies`.
 3. **`_knocked`** starts with the KnockedOut clip.
 4. **The surfers' own sounds** (`dunk_wet`, `walter_look`, `zapper_lured`, `samples_lick`, `samples_stuck`, `samples_free`) are for a few of them, not for all. The table has the limits.
 5. **`walter_loop` and `zapper_loop`** run while the tower stands there, and stop during an attack.
+6. **The two with Max Volume** have `flow_` and `coach_` for the attack, the surfers (`_caught`), `_knocked`, `_revives` and `_idle`, which starts 2.0 s into the idle clip. Their other moves borrow: `whirlpool_laugh`, `whirlpool_gulp`, `whirlpool_offended`, `ramp_score`, `ramp_coach`.
 
 ## Big Phony's bag, and things you throw
 
@@ -1047,6 +1058,143 @@ The speeds and distances are proposals.
 | `king_puddle_loop` | He sits in his puddle and waves shyly. The crab in his wig waves, too. | 1 | yes | 7.2 s | -30 | 1 | - | - | With Puddle_Wave, 7.2 s, three rounds of the clip. In 3D, up to 40 m |
 | `king_float_loop` **!** | He drifts past in his seahorse swim ring and pretends that was the plan. | 1 | yes | 8.0 s | -27 | 1 | - | - | With Float, 8 s, four rounds of the clip. In 3D on him |
 
+### Boss: lord thermidor
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `thermidor_entrance` **!** | An orchestra tunes, the silver lid rises, and there he is. He puts in his monocle and rings for you. | 1 | no | 4.8 s | -14 | 1 | - | - | On frame 1 of Entrance, the lid lifts on frame 24 and lands on 54, the monocle sits on 58, he rings on 93, 97 and 101. The boss layer of the music opens on the next bar |
+| `thermidor_roll_loop` **!** | He rolls along: a trolley full of silver and one wheel that squeaks. | 1 | yes | 4.8 s | -26 | 1 | - | - | In 3D on him while he drives, up to 90 m. 4.8 s, three turns of the wheels |
+| `thermidor_slide` **!** | The trolley goes sideways, and so does the silver. He doesn't look at it. | 3 | no | 1.5 s | -18 | 1 | 400 ms | ±4% | When he starts to roll: a bump, a leaning deck, water or wind |
+| `thermidor_clack` **!** | A warning: the big claw goes up and clacks. Twice, then it snaps. | 4 | no | 0.2 s | -21 | 2 | 120 ms | ±3% | On frames 14 and 26 of Snip. The snap comes on 40 |
+| `thermidor_snip` **!** | SNAP. Ten metres in front of him nothing is in one piece. | 3 | no | 0.8 s | -15 | 1 | 200 ms | ±4% | On frame 40 of Snip |
+| `thermidor_pour` **!** | A warning: he tips the gravy boat. Gluck, gluck, gluck. | 2 | no | 1.2 s | -20 | 1 | - | ±3% | On frame 1 of Butter. It lands on frame 36 |
+| `thermidor_butter` **!** | Ten metres of melted butter. Now everything slides, and so does he. | 2 | no | 1.4 s | -17 | 1 | 300 ms | ±4% | On frame 36 of Butter |
+| `thermidor_bell` **!** | He rings for service. Six waiters are already running. | 3 | no | 0.9 s | -20 | 2 | 80 ms | ±2% | On frames 12, 24 and 36 of Ring. Again, quieter and higher, when a waiter arrives |
+| `thermidor_bump` | The trolley runs into something and stays on its wheels. | 3 | no | 0.5 s | -19 | 1 | 300 ms | ±5% |  |
+| `thermidor_tip` **!** | The trolley tips over, and a tray of cutlery falls down the stairs. Now hit him. | 2 | no | 2.6 s | -14 | 1 | 500 ms | ±3% | On frame 1 of Tip, he is on his back on frame 18 |
+| `thermidor_belly_loop` **!** | On his back. Ten small legs row through the air, and he explains that this is quite normal. | 1 | yes | 4.8 s | -23.5 | 1 | - | - | With Belly_Loop, 4.8 s. In 3D on him. His belly is open now |
+| `thermidor_up` | He swings himself up again and straightens his bow tie. Nobody saw anything. | 2 | no | 1.4 s | -18 | 1 | - | ±3% | On frame 1 of Tip_Up |
+| `thermidor_attack` **!** | He knocks on the tank with one claw. Politely at first. | 3 | no | 2.1 s | -16 | 1 | 600 ms | ±4% | On frame 1 of Attack, the hit is on frame 34. For the tank and for towers |
+| `thermidor_hit` | A shot hits his shell or the trolley. He takes only half of it. | 7 | no | 0.2 s | -25 | 3 | 90 ms | ±7% |  |
+| `thermidor_belly` **!** | A shot hits his pink belly: twice the damage. It should feel wonderful. | 5 | no | 0.4 s | -21.5 | 2 | 110 ms | ±6% |  |
+| `thermidor_hurt` | 'I shall write to the captain!' Without words, but you can hear the letter. | 6 | no | 0.5 s | -21 | 1 | 900 ms | ±5% | Now and then while he lies on his back |
+| `thermidor_beaten` **!** | The trolley leaves without him. He sails into his own platter, the lid falls: ding. It lifts again, and he has a tank of his own. | 1 | no | 7.0 s | -13 | 1 | - | - | On frame 1 of Wipeout. He lands on frame 58, the lid falls on 70 and lifts on 140 |
+
+### Boss: big brenda
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `brenda_entrance` **!** | The longest and deepest cluck in the county. Then she stands up, and Keith tells everybody who she is. | 1 | no | 5.0 s | -14 | 1 | - | - | On frame 1 of Entrance, the head is up on frame 12, the rest of her on 76, Keith crows on 80. The boss layer of the music opens on the next bar |
+| `brenda_step` **!** | A rubber boot, and her head snaps forward to catch up: bok. | 6 | no | 0.5 s | -21 | 2 | 250 ms | ±4% | Twice per round of Walk, every 0.67 s at normal speed |
+| `brenda_sits` **!** | A warning: she sits down and wiggles. Something is on its way. | 2 | no | 1.4 s | -20 | 1 | - | ±3% | On frame 1 of Lay. The egg comes out on frame 46 |
+| `brenda_lay` **!** | Pop! An egg as big as a door rolls into the corn, and nobody is more surprised than she is. | 3 | no | 1.1 s | -17.5 | 1 | 200 ms | ±4% | On frame 46 of Lay |
+| `brenda_aims` **!** | A warning: her head goes up and one eye squints at you. Boooook? | 3 | no | 0.9 s | -20 | 1 | - | ±4% | On frame 1 of Peck. The three hits are on 32, 44 and 56 |
+| `brenda_peck` **!** | The beak lands. Three times, and every time a bit farther. | 6 | no | 0.5 s | -17 | 2 | 100 ms | ±5% | On frames 32, 44 and 56 of Peck |
+| `brenda_crow` **!** | A warning: Keith crows. Hold on to something. | 3 | no | 1.1 s | -20 | 1 | 500 ms | ±4% | On frame 1 of Flap. The wind starts on frame 37 |
+| `brenda_flap` **!** | Two wings like barn doors. Everything small in front of her is on its way. | 2 | no | 2.3 s | -16 | 1 | - | ±3% | On frame 37 of Flap, the wind lasts until 96 |
+| `brenda_stare` **!** | Bok? A straight line. She has never seen anything so beautiful. | 2 | no | 1.4 s | -18 | 1 | - | ±3% | On frame 1 of Stare_In. Then brenda_stare_loop. She takes 75% more damage now |
+| `brenda_stare_loop` **!** | Everything is quiet, one long note. A drop falls from her beak, and Keith shouts at her for nothing. | 1 | yes | 6.0 s | -25 | 1 | - | - | With Stare_Loop, 6 s. In 3D on her |
+| `brenda_wakes` | She shakes her head and looks around whether anybody saw that. | 2 | no | 0.9 s | -20 | 1 | - | ±4% | On frame 1 of Stare_Out |
+| `brenda_lifted` **!** | The UFO comes, takes her by the feathers and lifts with all it has. | 1 | no | 2.1 s | -17 | 1 | - | ±2% | On frame 1 of Lifted. Her feet are off the ground from 20 to 60, it lets go on 64 |
+| `brenda_drops` **!** | It gives up and drops her. The score card says 10. | 1 | no | 1.6 s | -14.5 | 1 | - | ±3% | On frame 64 of Lifted |
+| `brenda_attack` **!** | She pecks at the tank as if there were a worm in it. | 3 | no | 1.9 s | -16 | 1 | 600 ms | ±4% | On frame 1 of Attack, the hit is on frame 32. For the tank and for towers |
+| `brenda_hit` | A shot disappears in her feathers. | 7 | no | 0.3 s | -25 | 3 | 90 ms | ±7% |  |
+| `brenda_behind` **!** | A shot hits her where the feathers are missing. It should feel wonderful. | 5 | no | 0.3 s | -22 | 2 | 110 ms | ±6% | From behind: 30% more damage |
+| `brenda_hurt` | 'Bok bok BOGAWK!' She will remember that face. | 6 | no | 0.7 s | -20.5 | 1 | 900 ms | ±5% | About 1 hit in 6 |
+| `brenda_beaten` **!** | The judge takes her rosette. A whole audience gasps, she faints in a cloud of feathers, and the last egg opens: it's Keith. | 1 | no | 7.0 s | -13 | 1 | - | - | On frame 1 of Wipeout. The rosette comes off on frame 33, she lands on 96, the egg rolls from 108 to 134 and opens on 150, Keith crows on 163 |
+| `brenda_egg_wobble` | An egg in the corn wobbles. Find it before it opens. | 4 | no | 0.4 s | -25 | 2 | 250 ms | ±6% | In the last 3 s before it hatches, now and then |
+| `brenda_egg_hatch` **!** | Crack! Six small surfers, and they already know where the tank is. | 3 | no | 0.8 s | -19 | 2 | 100 ms | ±4% |  |
+| `brenda_egg_omelette` **!** | Splat. Breakfast is ready. | 4 | no | 1.2 s | -18.5 | 2 | 100 ms | ±5% | When the car drives over an egg |
+
+### Boss: excess baggage
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `baggage_entrance` **!** | Bing, bong. An announcement nobody understands, and fifteen metres of luggage drop out of the ceiling. | 1 | no | 5.0 s | -14 | 1 | - | - | On frame 1 of Entrance, it lands on frame 12 and again on 20, opens an eye on 38, stands on 78, one corner on 99, the other on 107. The boss layer of the music opens on the next bar |
+| `baggage_step` **!** | It walks like a wardrobe that two people are moving: one corner, then the other. | 6 | no | 0.5 s | -20.5 | 2 | 300 ms | ±4% | Twice per round of Walk, every 0.8 s at normal speed |
+| `baggage_lid` **!** | A warning: two locks spring open and the lid goes up. A small suitcase climbs out. | 3 | no | 1.1 s | -19 | 1 | 300 ms | ±4% | On frame 1 of Check_In, the case flies on frame 42, or on 34 from the middle one. Also before it bursts |
+| `baggage_pack` **!** | A suitcase flies to a tower, zips itself around it and clicks. That tower is luggage now. | 2 | no | 2.0 s | -16 | 2 | 300 ms | ±3% | When the case leaves. It arrives after 0.90 s, the lock clicks after 1.40 s. In 3D on the tower |
+| `baggage_unpack` **!** | The case jumps open and the tower is free again. | 2 | no | 0.8 s | -18 | 2 | 200 ms | ±4% | After 15 s, or when the car bumps into it |
+| `baggage_leans` **!** | A warning: it leans back, and farther back. Get out from in front of it. | 2 | no | 1.4 s | -18.5 | 1 | - | ±3% | On frame 1 of Timber. It lands on frame 44 |
+| `baggage_timber` **!** | WHAM, flat on its face. Thirteen metres of road are now under it. | 2 | no | 1.8 s | -13.5 | 1 | - | ±3% | On frame 44 of Timber. The hatch in its back pops open on 48 |
+| `baggage_down_loop` **!** | It lies there with its back open and its socks in the road. Ohhh. | 1 | yes | 4.5 s | -24 | 1 | - | - | With Timber_Loop, 4.5 s. In 3D on it. It takes half as much damage again |
+| `baggage_up` | It gets up again, corner by corner, and shuts its back. | 2 | no | 1.4 s | -18 | 1 | - | ±3% | On frame 1 of Timber_Up |
+| `baggage_attack` **!** | The big one hits the tank with both buckles. | 3 | no | 2.1 s | -15.5 | 1 | 600 ms | ±4% | On frame 1 of Attack, the hit is on frame 36. For the tank and for towers |
+| `baggage_hit` | A shot hits leather. | 6 | no | 0.2 s | -25 | 3 | 90 ms | ±7% | For the big one |
+| `baggage_hurt` | The big one groans. It has been through worse airports. | 5 | no | 0.7 s | -20.5 | 1 | 1000 ms | ±5% | About 1 hit in 6 |
+| `baggage_burst` **!** | The big one bursts open like a curtain, and an angrier one jumps out over your head. | 1 | no | 2.5 s | -13.5 | 1 | - | ±3% | On frame 24 of Burst_1. The middle one lands on frame 49 |
+| `baggage_burst_small` **!** | The middle one cracks, and the angriest of all jumps out. It is tiny. | 1 | no | 2.1 s | -14 | 1 | - | ±3% | On frame 24 of Burst_2. The small one lands on frame 49 |
+| `baggage_wheels_loop` **!** | The middle one rolls. Four wheels, and each of them wants to go somewhere else. | 1 | yes | 3.2 s | -25 | 1 | - | - | In 3D on it while it drives, up to 90 m. 3.2 s, four rounds of Mid_Roll |
+| `baggage_spins` **!** | A warning: the middle one spins around once. Laundry day. | 2 | no | 0.9 s | -19.5 | 1 | - | ±4% | On frame 1 of Mid_Laundry. The socks leave on frame 28 |
+| `baggage_socks` **!** | Ten balls of socks in a fan. None of them match. | 2 | no | 0.7 s | -18 | 1 | 200 ms | ±4% | On frame 28 of Mid_Laundry |
+| `baggage_sock_sticks` | A sock sticks to the car. It is not a clean one. | 5 | no | 0.2 s | -22 | 3 | 40 ms | ±6% | For each one that hits. Every sock makes the car a little slower for 5 s |
+| `baggage_attack_middle` **!** | The middle one whips the tank with its handle. | 2 | no | 1.6 s | -17 | 1 | 500 ms | ±4% | On frame 1 of Mid_Attack, the hit is on frame 28 |
+| `baggage_shell_hit` | A shot hits the hard shell, and the dent pops in and out. | 6 | no | 0.2 s | -25 | 3 | 90 ms | ±7% | For the middle one |
+| `baggage_shell_hurt` | The middle one complains through its zipper. | 5 | no | 0.4 s | -21 | 1 | 900 ms | ±5% | About 1 hit in 6 |
+| `baggage_run_loop` **!** | The small one runs: four tiny legs, a flapping lid and no patience. | 1 | yes | 2.8 s | -23.5 | 1 | - | - | In 3D on it, up to 90 m. 2.8 s, six rounds of Small_Run |
+| `baggage_growl` **!** | A warning: it stops, shakes and growls. Grrrrr. | 2 | no | 0.6 s | -19.5 | 1 | - | ±4% | On frame 1 of Small_Bite. It bites on frame 19 |
+| `baggage_bite` **!** | Snap! The tag says BITES. | 3 | no | 0.5 s | -18.5 | 1 | 200 ms | ±5% | On frame 19 of Small_Bite |
+| `baggage_hang_loop` **!** | It hangs on your bumper by its teeth and has no plans to let go. Drift or jump. | 1 | yes | 2.0 s | -21 | 1 | - | - | With Small_Hang. 2.0 s, three rounds of the clip |
+| `baggage_attack_small` **!** | The small one attacks the tank. The tank hasn't noticed. | 3 | no | 0.9 s | -20 | 1 | 400 ms | ±5% | On frame 1 of Small_Attack, the hit is on frame 14 |
+| `baggage_yap` **!** | Yap! Yap yap! You have hit the smallest one, and now it's personal. | 7 | no | 0.2 s | -21.5 | 2 | 120 ms | ±6% | When it is hit, and when it lets go of the bumper |
+| `baggage_beaten` **!** | It gives up and opens its lid one last time. An old lady looks at the tag. There you are! Awww. | 1 | no | 6.7 s | -14 | 1 | - | - | On frame 1 of Wipeout. The lid opens on frame 30, the old lady comes on 80 and waves on 105, the leash clicks on 122, and they leave from 126 |
+
+### Boss: cuckoo klaus
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `klaus_entrance` **!** | Somewhere an alarm clock rings. Three hops, a yawn, two stamps of the boots and a yodel. He would have liked to sleep on. | 1 | no | 5.0 s | -14 | 1 | - | - | On frame 1 of Entrance, the alarm rings from frame 8 to 32, he stamps on 101 and 109. The boss layer of the music opens on the next bar |
+| `klaus_tick` **!** | Tick. Louder and faster means: soon. | 4 | no | 0.1 s | -23.6 | 1 | 200 ms | ±2% | On every even second. The game makes the last ones louder. Always together with his step |
+| `klaus_tock` **!** | Tock, a third lower. | 4 | no | 0.1 s | -23.4 | 1 | 200 ms | ±2% | On every odd second |
+| `klaus_step` **!** | A boot lands. One step a second, never two. | 6 | no | 0.3 s | -21 | 2 | 300 ms | ±4% | 0.37 s after the tick, while he walks |
+| `klaus_door` **!** | A warning: chains rattle, a spring winds up and the doors fly open. | 2 | no | 0.8 s | -18 | 1 | - | ±3% | On frame 1 of Door. The first punch comes after about 0.9 s |
+| `klaus_cuckoo` **!** | Cuckoo! With a boxing glove. | 3 | no | 0.5 s | -15.5 | 2 | 200 ms | - | With every punch. The game raises the second and the third by 15% each, so don't change the pitch here |
+| `klaus_punch` **!** | The glove hits something. Pow. | 4 | no | 0.4 s | -18.6 | 2 | 60 ms | ±4% | On the car and on towers |
+| `klaus_door_shut` | The bird goes home, and the doors close. | 3 | no | 0.5 s | -22 | 1 | - | ±5% | On frame 1 of Door_Shut |
+| `klaus_pendulum` **!** | You hit the pendulum. Dong... and somebody grabs it. The hand jumps back. | 3 | no | 0.7 s | -16 | 1 | 200 ms | - | When the car or a shot hits the pendulum |
+| `klaus_backfire` **!** | Too late! The cuckoo leaves at the back, flies round the clock and comes in at the front. | 1 | no | 1.0 s | -17 | 1 | - | - | On frame 1 of Backfire. It hits his own head on frame 34 |
+| `klaus_bonk` **!** | Bonk. His own bird, his own head. | 2 | no | 1.0 s | -14.5 | 1 | - | ±3% | On frame 34 of Backfire. After that he's dizzy for 4 s and takes more damage |
+| `klaus_dizzy_loop` **!** | He's dizzy, and so are his hands. Now is the time. | 1 | yes | 4.0 s | -24 | 1 | - | - | With Stunned, 4 s. In 3D on him |
+| `klaus_lifts_boot` **!** | A warning: you're too close, and one boot goes up. | 2 | no | 1.1 s | -19 | 1 | - | ±3% | On frame 1 of Boot. It comes down on frame 34 |
+| `klaus_boot` **!** | STAMP. The snow slides off his roof. | 3 | no | 1.1 s | -14.5 | 1 | - | ±4% | On frame 34 of Boot |
+| `klaus_breath` **!** | A warning: he takes a very deep breath, and all his wheels start to turn. It's almost midnight. | 1 | no | 2.0 s | -18.5 | 1 | - | - | On frame 1 of Midnight. The big strike is on frame 62 |
+| `klaus_midnight` **!** | DONG! It's midnight, all towers around him have to be quiet, and ten surfers dance out of the doors. | 1 | no | 3.4 s | -13 | 1 | - | - | On frame 62 of Midnight. The doors open 0.43 s later |
+| `klaus_stopped` **!** | Somebody has stopped the clock. Tick, to... | 1 | no | 1.5 s | -19 | 1 | - | - | When a tower stops him |
+| `klaus_stopped_loop` **!** | Nothing ticks. He whistles a little song, and hopes that nobody winds him up again. | 1 | yes | 6.0 s | -24 | 1 | - | - | With Stopped. 6.0 s, in 3D on him |
+| `klaus_attack` **!** | He hits the tank with his roof. It's the only part of him that is awake. | 3 | no | 1.9 s | -15.5 | 1 | 600 ms | ±4% | On frame 1 of Attack, the hit is on frame 32. For the tank and for towers |
+| `klaus_hit` | A shot hits old wood. | 7 | no | 0.2 s | -25 | 3 | 90 ms | ±6% |  |
+| `klaus_hurt` | Klaus groans. Can't this wait until morning? | 5 | no | 0.6 s | -21 | 1 | 1000 ms | ±5% | About 1 hit in 6 |
+| `klaus_beaten` **!** | He strikes thirteen, his roof comes off, and he falls apart into a neat pile of boards. A white flag. Cuckoo? | 1 | no | 6.5 s | -13 | 1 | - | - | On frame 1 of Wipeout. The roof opens on frame 45, he's a pile on 96, the flag comes on 140 and the cuckoo on 172 |
+
+### Boss: planet gouda
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `gouda_entrance` **!** | A new planet rises behind the road. It has ears. It burps. | 1 | no | 5.0 s | -14 | 1 | - | - | On frame 1 of Entrance, the eyes open on frame 67, the ears pop out on 73, the burp comes on 99. The boss layer of the music opens on the next bar |
+| `gouda_feet_loop` **!** | Tiny feet, very fast, under very much mouse. | 1 | yes | 2.7 s | -25.5 | 1 | - | - | In 3D on her while she walks, up to 90 m. 2.667 s, two rounds of Walk |
+| `gouda_step` **!** | She comes down softly. The rest of her follows a little later. | 5 | no | 0.8 s | -21.5 | 2 | 400 ms | ±5% | Every 1.33 s at normal speed, while she walks |
+| `gouda_inhale` **!** | A warning: she takes a small breath before the big one. | 2 | no | 1.2 s | -19 | 1 | - | ±3% | On frame 1 of Inhale_In. She starts to pull after 1.2 s |
+| `gouda_inhale_loop` **!** | Everything that isn't bolted down goes towards her mouth. So do you. | 1 | yes | 3.0 s | -21 | 1 | - | - | With Inhale_Loop. 3.0 s, in 3D on her |
+| `gouda_swing` **!** | A bit of speed to the side, and she swings you around her like a comet. Wheee. | 2 | no | 1.0 s | -16 | 1 | 300 ms | ±4% | In 3D on the car. It's 40% faster for 2 s |
+| `gouda_swallow` **!** | Gulp. She tasted you, she didn't like it, and out you go. | 2 | no | 1.1 s | -15.5 | 1 | 300 ms | ±4% | In 3D on her, when the car gets into her mouth |
+| `gouda_catches` **!** | One of her own surfers got too close. He's part of the ring now. | 3 | no | 0.7 s | -20 | 2 | 150 ms | ±4% | In 3D on her. The hole in the ring is closed again |
+| `gouda_full` **!** | A warning: full. One finger goes up. Wait for it... | 2 | no | 1.1 s | -19 | 1 | - | ±3% | On frame 1 of Burp. The burp comes on frame 35 |
+| `gouda_burp` **!** | BUUURP. Everybody who was close isn't any more. | 2 | no | 1.9 s | -12.5 | 1 | - | ±3% | On frame 35 of Burp. The wave reaches 30 m |
+| `gouda_ring` **!** | One piece of the ring breaks: a clear note. The next one is higher. | 4 | no | 0.5 s | -17 | 3 | 50 ms | - | In 3D on the piece. The game raises every further piece by 8%, so all versions have the same pitch. Don't change it here |
+| `gouda_ring_back` **!** | Her ring is back: a whole row of glasses, from low to high. | 1 | no | 1.7 s | -18 | 1 | - | - | At the end of the big breath, when the ring is full again |
+| `gouda_flat` **!** | A warning: she makes herself flat, flatter than you'd think. | 2 | no | 1.2 s | -18.5 | 1 | - | ±3% | On frame 1 of Flat. She leaves the ground on frame 40 |
+| `gouda_bounce` **!** | Boing! Eleven tons of mouse are in the air for three and a half seconds. | 2 | no | 1.8 s | -14.5 | 1 | - | ±3% | On frame 40 of Flat |
+| `gouda_land` **!** | She's back. The road is a little lower here now. | 2 | no | 1.6 s | -12.5 | 1 | - | ±3% | On frame 1 of Land. Get out of her shadow |
+| `gouda_sits` **!** | She sits down, holds her belly and has regrets. Hit it! | 2 | no | 1.2 s | -18 | 1 | - | ±3% | On frame 1 of Belly_In, when most of the ring is gone |
+| `gouda_hiccup` **!** | Hic! | 5 | no | 0.6 s | -20 | 1 | 250 ms | ±5% | On frames 15 and 44 of every round of Belly_Loop |
+| `gouda_float_loop` **!** | No gravity. She floats, and it is the best day of her life. | 1 | yes | 4.0 s | -23 | 1 | - | - | While she floats, 4 s. In 3D on her. Her belly takes more damage then |
+| `gouda_attack` **!** | She licks the tank first. Then she bites. | 3 | no | 2.0 s | -15.5 | 1 | 600 ms | ±4% | On frame 1 of Attack, she bites on frame 38. For the tank and for towers |
+| `gouda_block` | The ring takes the hit for her. Break it first. | 5 | no | 0.3 s | -24 | 3 | 90 ms | ±5% | Instead of gouda_hit while the ring holds |
+| `gouda_hit` | A shot hits the space suit. | 7 | no | 0.3 s | -25 | 3 | 90 ms | ±7% |  |
+| `gouda_belly` | A hit on the belly while she holds it: the whole planet wobbles. | 5 | no | 0.8 s | -22 | 3 | 90 ms | ±5% | Her weak spot, 50% more damage |
+| `gouda_hurt` | She squeaks. For somebody this size it's a surprisingly small squeak. | 5 | no | 0.3 s | -21 | 1 | 1000 ms | ±6% | About 1 hit in 6 |
+| `gouda_beaten` **!** | One hiccup too many. She lets go of all of it, flies loops around the sky, and what lands is a very small mouse with a piece of cheese. | 1 | no | 13.1 s | -13.5 | 1 | - | - | On frame 1 of Wipeout. The hiccup is on frame 20, she leaves the ground on 64 and has flown out by 270, the empty suit lands after 9.4 s, then she nibbles until about 13 s |
+
 ### Max Volume
 
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
@@ -1176,6 +1324,26 @@ The speeds and distances are proposals.
 | `samples_free` | Thwip! The tongue is back. It has a new length. | 6 | no | 0.4 s | -25 | 4 | 60 ms | ±8% | On frame 1 of Surfer_LickFree |
 | `samples_bag` | The freezer door swings open, and the drawer kicks a frozen handbag out. | 3 | no | 1.6 s | -21.5 | 1 | 1500 ms | ±4% | On frame 1 of FreeSamples_BagThrow, it's off on frame 16. For FreeSamples_BagReady nothing. Then bag_flies |
 | `samples_knocked` **!** | Free Samples is knocked out. The wig melts, he faints with a hand on his forehead. Sold out. | 1 | no | 3.3 s | -16 | 1 | - | - | On frame 1 of FreeSamples_KnockedOut, the sign falls on frame 28 |
+
+### Go With the Flow
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `flow_attack` **!** | Shhh. Gurgle sighs, and a calm whirlpool opens. Nobody has ever been attacked so gently. | 2 | no | 4.5 s | -20 | 1 | - | ±3% | On frame 1 of Flow, the whole 4.4 s in one file. The whirlpool opens at 0.65 s, the bamboo knocks at 1.06, 1.51 and 1.96 s, thumbs up at 3.40 s. whirlpool_loop goes on with the water |
+| `flow_caught` | A surfer sits down in his ring, closes his eyes and gives up all his plans. Aaah. | 6 | no | 1.1 s | -26 | 3 | 200 ms | ±6% | With Surfer_Drift, once when the whirlpool opens and now and then for one who only stands there and relaxes |
+| `flow_knocked` **!** | Go With the Flow is knocked out. So relaxed that nothing works any more. | 1 | no | 5.0 s | -17 | 1 | - | - | On frame 1 of KnockedOut, 5.0 s |
+| `flow_revives` **!** | Wide awake again! And very sorry about the noise. | 1 | no | 1.6 s | -18.5 | 1 | - | - | On frame 1 of Revive, awake at 0.30 s. Together with tower_repair_done |
+| `flow_idle` | Max whispers something true into the microphone. The bamboo agrees. | 5 | no | 2.2 s | -29 | 1 | 5000 ms | ±3% | Starts 2.0 s into Idle, now and then. The bamboo knocks at 2.26 and 3.06 s of the clip |
+
+### Good Coach, Bad Coach
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `coach_attack` **!** | LEFT! RIGHT! Both at the same time. The band stretches, the band lets go, and two heads learn something. | 3 | no | 3.4 s | -17 | 1 | - | ±3% | On frame 1 of Orders, the whole 3.2 s in one file. They shout at 0.55 s, their heads meet at 2.00 s, and the pile flies back at 2.15 s. For the crash of the crowd play surfer_bonk on the road |
+| `coach_caught` | Left? Right? Which way? A surfer turns around three times and has no idea. | 7 | no | 0.7 s | -25.5 | 3 | 180 ms | ±7% | With Surfer_WhichWay or when he is hit, for a few of them |
+| `coach_knocked` **!** | Good Coach, Bad Coach is knocked out. Head against head, and the kid throws in the towel. | 1 | no | 4.8 s | -16 | 1 | - | - | On frame 1 of KnockedOut, 5.0 s. Their heads meet at 1.60 s, the towel flies at 2.31 s |
+| `coach_revives` **!** | AGAIN! says she. AGAIN! says he. For the first time they agree. | 1 | no | 1.5 s | -17.5 | 1 | - | - | On frame 1 of Revive, the shout at 0.34 s. Together with tower_repair_done |
+| `coach_idle` | That was a six, says she. That was perfect, says he. | 5 | no | 1.9 s | -26 | 1 | 5000 ms | ±4% | Starts 2.0 s into Idle, now and then. She finishes her sentence, and he talks from 2.90 s of the clip |
 
 ### Storm tide
 
@@ -1656,7 +1824,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py`, `careffects.py`, `newcars.py`, `steady.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `merged4.py`, `crowd10.py`, `events.py`, `careffects.py`, `newcars.py`, `steady.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `dam.py`, `second.py`, `ride.py`, `music_table.py` | All music and its facts |

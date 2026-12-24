@@ -82,6 +82,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [balance-goals.md](balance-goals.md) | Who should win how often and how a round should feel, as numbers the simulation checks. Suggested by agents, 23 December |
 | [harness.md](harness.md) | Playing hundreds of whole rounds of the real game's code without Unreal, from small scenario files. Built by agents on 23 December |
 | [weapon-strength.md](weapon-strength.md) | Why the whale was too big and too strong, what changed, and which other weapons are too much |
+| [driving-cameras.md](driving-cameras.md) | The three cameras for driving in a round: how they work, what they never change, and how to test them |
 | [calm-view.md](calm-view.md) | How six weapons leave the road in sight: sizes, places, fading and what was measured |
 
 ## Art and sound

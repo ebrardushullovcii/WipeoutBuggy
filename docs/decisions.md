@@ -186,6 +186,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 - **Damage:** the car should do about half of it late in a round. Towers earn XP for damage, not for last hits.
 - **All 14 weapon merges stay,** the ones from before the steady weapons. The owner has heard this suggestion and hasn't objected. Dropping one would mean finding its weapons a new partner, because every weapon keeps a way to merge.
+- **Two more cameras to try** (24 December): free look, and one that keeps the biggest group nearby in the picture. The owner asked to explore other cameras, but how they work was left to us. Today's camera stays the standard until one of them feels better. See [driving-cameras.md](driving-cameras.md).
 - **Kicker:** flips make her shoot faster from the start, not only after her second upgrade.
 - **Turned-around surfers** run back about 80 m, twice at most. Bosses never turn around.
 - **The lifeguard tower's rescue** comes with the last upgrade of his Rescue path and works once every four waves. The number is today's and can be tuned.

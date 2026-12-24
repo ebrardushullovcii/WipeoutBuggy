@@ -67,6 +67,7 @@ public:
 	int32 PickedSite() const { return Pad; }
 	void TestPick(FName Type, FVector2f At) { Pick = Type; Pad = INDEX_NONE; bHeld = false; Chosen = nullptr; LookAt = FVector(At.X, At.Y, LookAt.Z); }
 	const FBuildSpot& TestAim() const { return Aim; }
+	void TestFocus(FName Spot) { Spots.Focus(Spot); }
 
 private:
 	void Drive(Sign::FPainter& P);
