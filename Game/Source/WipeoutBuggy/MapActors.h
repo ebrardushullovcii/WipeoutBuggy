@@ -107,6 +107,7 @@ private:
 		int32 Start = 0;
 		int32 End = 0;
 		bool bCastShadow = false;
+		float MaxScale = 1.f;
 	};
 	TArray<FOrigCull> OrigCulls;
 };
