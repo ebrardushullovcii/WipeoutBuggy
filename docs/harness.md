@@ -81,6 +81,7 @@ It's the game's own test robot, and you can bend it.
 |---|---|
 | `mixed`, `car`, `tower`, `idle` | The game's own four: a bit of everything, mostly weapons, mostly towers, nothing |
 | `rammer`, `driver`, `builder` | Only rams, only drives and fights, only builds |
+| `random`, `average`, `planner` | Everything by chance, the plan below, and somebody who looks at what comes next, builds where most enemies walk and takes cards that belong together |
 | `beginner`, `expert` | Less and more skill. The beginner also builds and chooses carelessly |
 
 **They play towards the owner's target** for the end of a map: about 30 towers, half of them fully upgraded and the rest about half, and on the car about 4 evolved weapons or 1 or 2 merged ones. `mixed` builds up to 30 towers over the round, brings all of them to half first and then finishes 15. It saves up for expensive upgrades, puts its cards into 4 weapons and takes the effects that evolve them. `tower` and `expert` do the same with 35 towers. `towers 24, towers per wave 1.5, full towers 8, weapons 3` changes the plan, and `weapons 0` leaves the shopping to the game's own robot. `car` and `beginner` have no plan and stop at 12 and 18 towers. `like the game's robot: yes` plays exactly like the robot in Unreal, which stops at 9.
@@ -96,6 +97,33 @@ rounds: 40
 ```
 
 `SaltRush` or `PipeDream`, against all seven rivals. The driver is the game's own stand-in for a player: `average`, `careful`, `good`, `steady` (just drives) or `none`. `speed: 0.79` is a slower car, like a new one without upgrades, and `rivals: 3` leaves some at home. `set`, `data`, variants and sweeps work as for rounds, for example with `race_rules` and `race_rivals`. You get wins, places, times, falls, shortcuts and the spots where cars get into trouble. Nothing else from the lists above works in a race, and there are no pictures of it yet.
+
+## Thousands of mixes
+
+```
+python3 harness/harness.py mixes --name v42 --minutes 30
+```
+
+Plays as many full maps as fit into half an hour: every tower alone, every pair, random players, average ones, ones who plan well, and hundreds of mixes thrown together by chance. They differ in towers, how many, where, in which order they're upgraded, weapons, effects and how much the car does. Then it prints who wins how often on which difficulty, and what each choice is worth.
+
+**There are two stages.** This one is rough: only numbers move, in steps of a quarter second, on the simple simulation in `sim/`. That makes hundreds of full maps a minute possible on four cores, where the game's own code manages about eight. The exact stage is the game's own code, like everywhere else on this page.
+
+| Add this | What it does |
+|---|---|
+| nothing, the same line again | Goes on where it stopped and adds more rounds |
+| `--data folder` | Other tables than the ones in `data/` |
+| `--check 100` | Plays 100 of the rounds again exactly and says how well both stages agree |
+| `--again 10` | Plays the 10 best and 10 worst mixes again exactly, more often |
+| `--report` | Only counts what's there |
+| `--part 2/4` | A quarter of them, for one of four computers |
+
+- **Give each version of the numbers its own name.** The rounds stay in `mixes/<name>/rounds.jsonl` in the runs folder, one line each with the mix and what came of it, so a new question often needs no new rounds. `numbers.json` next to it has all the tables.
+- **Points** say how much more often rounds with that choice were won than the same kind of rounds usually are. 5 points with ± 2 is something, 5 with ± 6 is nothing.
+- **Six towers are missing in the rough stage,** because `sim/` doesn't know them: MaxVolume, UrchinNursery, HermitCrab, ShirtCannon, Signpost and Bank.
+- **Surfers all stay on the road there,** like in the game at the moment. If they're allowed to leave it again (`ACrowd::FreeShare`), change `ROADS` in `harness/rough.mjs`.
+- **After a big change to the game,** run `--check` first. If the two stages no longer agree, adjust `harness/rough_strength.json`: how strong each tower and weapon is there, measured against the exact stage. 0.8 means the simple simulation thinks it's a quarter too strong.
+
+**The words for the players** also work in a scenario: `player: random`, `player: average` and `player: planner`.
 
 ## Reading the results
 

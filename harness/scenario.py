@@ -120,6 +120,10 @@ PLAYERS = {
     "builder": ("tower", {"fight": 0.02, "keep_away": 14, "chests": 0.1, "stars": 1.3}),
     "beginner": ("mixed", {"skill": 0.15, "careless": 0.5, "chests": 0.4, "towers": 18, "per_wave": 1.2, "weapons": 0}),
     "expert": ("mixed", {"skill": 0.95, "chests": 0.9, "towers": 35, "per_wave": 2.5, "full": 17}),
+    # The three that mixes.py plays most. random takes everything by chance, average is the plan above, and planner looks at what comes, builds where most of them walk and takes cards that belong together.
+    "random": ("mixed", {"skill": 0.4, "careless": 0, "full": 35, "next": "random", "order": "random", "cards": "random"}),
+    "average": ("mixed", {"skill": 0.6, "careless": 0, "fight": 0.7, "chests": 0.65, "stars": 0.8, "keep_away": 7}),
+    "planner": ("mixed", {"skill": 0.85, "careless": 0, "fight": 0.7, "chests": 0.65, "stars": 0.8, "keep_away": 7, "place": "smart", "next": "fits", "cards": "plan", "hold_near": "close"}),
 }
 KNOBS = {"skill": "skill", "towers": "towers", "towers per wave": "per_wave", "stars": "stars", "fight": "fight", "keep away": "keep_away", "chests": "chests", "careless": "careless", "full towers": "full", "weapons": "weapons"}
 
