@@ -385,3 +385,11 @@ def corn(near=True):
         a = a0 + 1.; c = V((x + .12 * cos(a), y + .12 * sin(a), h * .5)); b.add([c, c + V((.09 * cos(a + 1.5), .09 * sin(a + 1.5), .22)), c + V((.1 * cos(a), .1 * sin(a), .22)), c + V((0, 0, .5))], [(0, 1, 2), (1, 3, 2)], 'e8893a')
         for j in range(3): a = a0 + 2.1 * j; t = V((x, y, h * .88)); b.add([t, t + V((.05 * cos(a + 1.6), .05 * sin(a + 1.6), .1)), t + V((.24 * cos(a), .24 * sin(a), .42))], [(0, 1, 2)], 'f7e3a0')
     return b.mesh()
+def stubble():
+    """The same piece of corn after somebody has mown it: stumps up to the ankle, and the stalks lying flat between them."""
+    r = ran.Random(8); b = Piece('Corn stubble')
+    for i in range(9):
+        x, y = (i % 3 - 1) * 1.05 + r.uniform(-.3, .3), (i // 3 - 1) * 1.05 + r.uniform(-.3, .3); tone = k.mix('f2d98a', 'd9b45e', r.uniform(0, 1)); b.pole((x, y, -.3), (x, y, r.uniform(.12, .26)), .06, 'c9ad62', .05, 3)
+        for j in range(2):
+            a = r.uniform(0, tau); d, e = V((cos(a), sin(a), 0)) * r.uniform(.7, 1.1), V((-sin(a), cos(a), 0)) * .08; q = V((x, y, .07 + .03 * j)); b.add([q - d - e, q - d + e, q + d + e * .4, q + d - e * .4], [(0, 3, 2, 1)], tone)
+    return b.mesh()

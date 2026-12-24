@@ -25,22 +25,24 @@ The race and the [cruise ship](../map-ship/README.md) are the same ship: the sam
 | Where | What you see |
 | --- | --- |
 | Sun deck | The funnel counts what has passed since the ship sank. DAYS is crossed out for MINUTES, and it says 04 |
-| Kitchen | Checkered tiles, towers of plates, King Kelvin doing the dishes, and a buffet the shortcut drives over |
-| Ballroom | Red walls, round windows, pianos on their way downhill, champagne, and a quartet that plays whatever happens |
+| Kitchen | Blue tiles, a butter-coloured road, towers of plates, King Kelvin doing the dishes, and a buffet the shortcut drives over |
+| Ballroom | A red carpet on quiet parquet, red walls, round windows, pianos on their way downhill, champagne, and a quartet that plays whatever happens |
 | Cabins | Doors 701 to 706, luggage trolleys, and beds and bathtubs where the shortcut goes through people's cabins |
 | Stairwell and slide | The first six ships, each on its best day, a staircase that ends in the air, then the slide round the stern |
 | Hole in the ship | The iceberg was a giant rubber duck. It still looks in |
 | Car deck | Parked cars, and windows that have given up, with a bucket under each |
-| Beach and field | The queue for the buffet, which has moved ashore in good order, a castle, wrecks one to six, and corn |
+| Beach and field | The queue for the buffet, which has moved ashore in good order, a castle, wrecks one to six, and corn. Beside the last 150 m and behind the line it's mown, so nothing hides the finish |
 
 `look/place.py` puts it over the plain race, in memory. The game's export calls it (`"pieces"` in `Game/Tools/races/AbandonShip.json`), and so does `look/photo.py`. Take that line out, and the race is gray again.
 
-- **It finds every place by itself,** through `route.py`, `rooms.py` and the plain shapes. After a change of the layout nothing in it has to be moved.
+- **One clear colour for the road of each room,** with kerbs, and a quiet floor beside it. The game's material draws both, pixel by pixel (`Game/Tools/ship_floor.py`). Painted squares smeared into each other from far away, and the floor came through the road. The colours are in `"floor"` in `Game/Tools/races/AbandonShip.json`, and the pictures here use the same ones.
+- **It finds every place by itself,** through `route.py`, `rooms.py` and the plain shapes. After a change of the layout nothing in it has to be moved. Only the places in `"floor"` have to be copied: `look/check.py` says which.
 - **Nothing you drive on changes.** `look/check.py` compares ground, road, solid shapes, drops and markers with the plain race, 451 things in all. Only the drawn shoulder of the road is lower where it runs beside a shortcut. It used to stick out through the planks, up to a metre above what the car really drives on.
 - **Everything new stands beside the road and never stops a car.** Nothing of it moves.
 - **`look/ship_kit.py` and `look/king-window.npz` are copies** of the cruise ship's kit. Changes belong there first.
+- **The outer wall has no holes.** The plain walls leave eight between the road's wall and a shortcut's, up to 3.7 m wide. The look fills them, but only for the eye.
 - **2.5 million triangles** with the look. Paint lies as thin strips 7 cm above the road, with no picture and nothing see-through.
-- **Switches:** the F1 page "Abandon Ship: what you see" turns every group of things off.
+- **Switches:** the F1 page "Abandon Ship: what you see" turns every group of things off, and says how strong planks and tiles are.
 
 ## Where everything is
 

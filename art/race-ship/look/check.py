@@ -21,6 +21,10 @@ def state():
     return out
 bpy.ops.wm.open_mainfile(filepath=str(Path('race-ship.blend').resolve())); before = state(); high = heights(); old = {o.name for o in bpy.context.scene.objects}; import place; place.place(); after = state(); bad = [k for k in before if after.get(k) != before[k]] + [k for k in after if k not in before] + ['height of ' + n for n, z in heights().items() if (z > high[n]).any() or (z < high[n] - 1.5).any()]
 print('ground, solid shapes, road, drops and markers:', len(before), 'the same' if not bad else 'DIFFERENT: ' + ', '.join(bad[:12]))
+# The game draws road and floor from numbers in its own file
+F = OWN['floor']; want = [('rooms', [r['to'] for r in F['rooms'][:-1]], [q[2] for q in place.ROOMS[:-1]]), ('kicks', F['kicks'], J), ('shortcuts', sum(F['cuts'], []), [float(v) for c, _ in cuts for x, y, t in [line(c)] for v in (x, y, cos(t), sin(t), cutlen([q[0] for q in cuts].index(c)))])]; off = [n for n, q, r in want if len(q) != len(r) or max(abs(u - v) for u, v in zip(q, r)) > .02]
+drawn = [o.name for o in bpy.context.scene.objects if o.type == 'MESH' and o.data.materials and o.data.materials[0].name.startswith('Ship floor')]; bad += [n for n in drawn if [u.name for u in bpy.data.objects[n].data.uv_layers] != ['Way', 'Edge']] + off
+print('road and floor drawn by the material:', len(drawn), 'pieces, places in AbandonShip.json', 'right' if not off else 'WRONG, they should be: ' + '; '.join(f'{n} {[round(v, 4) for v in r]}' for n, _, r in want if n in off))
 # Nothing between the kerbs, or up to 5 m above the road and the shortcuts. What the plain race hangs there already (drops, rings, gates' beams) keeps its place
 from scipy.spatial import cKDTree
 a = np.arange(-40, L + 50, 1.); lx, ly, lt = line(a); tree = cKDTree(np.c_[lx, ly]); r = np.asarray(racing(a)) + .3; low = {}

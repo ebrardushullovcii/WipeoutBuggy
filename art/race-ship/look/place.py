@@ -3,7 +3,7 @@
 The game's export calls place() (Game/Tools/races/AbandonShip.json, "pieces"), look/photo.py calls it for pictures. It only works in memory, race-ship.blend stays plain.
 Everything finds its place through source/route.py and source/rooms.py, so after a change of the layout nothing here has to be moved by hand.
 Track, jumps and collision aren't touched: the floors and walls that stop a car only get new colours, and everything else is only to look at. look/check.py proves it."""
-import sys
+import json, sys
 from math import *
 from pathlib import Path
 import bpy, numpy as np
@@ -51,9 +51,9 @@ MID = float(line(J[3])[1]); STERN, BOW = -56., float(line(J[3])[0]) + 3.5    # t
 
 
 class Stage:
-    def __init__(s):
-        s.cols = {int(c.name[:2]): c for c in bpy.context.scene.collection.children}; k.materials(); me = db.meshes['Headlands • ground']; q = np.empty(len(me.loops), 'i'); me.loops.foreach_get('vertex_index', q)
-        s.ground = BVHTree.FromPolygons(points(me).tolist(), q.reshape(-1, 3).tolist(), all_triangles=True); s.made = {}; s.taken = []; s.walls = [Wall(r, part) for part in rooms.layers for r in part.walls()]
+    def __init__(s, picture=False):
+        s.picture = picture; s.cols = {int(c.name[:2]): c for c in bpy.context.scene.collection.children}; k.materials(); me = db.meshes['Headlands • ground']; q = np.empty(len(me.loops), 'i'); me.loops.foreach_get('vertex_index', q)
+        s.ground = BVHTree.FromPolygons(points(me).tolist(), q.reshape(-1, 3).tolist(), all_triangles=True); s.made = {}; s.taken = []; s.walls = [Wall(r, part) for part in rooms.layers for r in part.walls()]; s.joins = [Wall(r, part) for part in rooms.layers for r in joins(part)]
     def ht(s, x, y): hit = s.ground.ray_cast(V((x, y, 900.)), V((0, 0, -1)))[0]; return hit.z if hit else 0.
     def put(s, me, c, at, turn=0., size=1., name=None):
         """Something to look at. It never stops a car."""
@@ -72,6 +72,13 @@ class Stage:
         return s.made[q]
 
 
+def joins(part, most=5.):
+    """Where the road's wall ends and a shortcut's begins, the plain walls leave a hole of 2 to 4 m. These are the pieces that fill them: from one end to the nearest one of another wall."""
+    ends = [(i, tuple(r[e])) for i, r in enumerate(part.walls()) for e in (0, -1)]; out = []
+    for n, (i, p) in enumerate(ends):
+        for j, q in ends[n + 1:]:
+            if i != j and .05 < hypot(p[0] - q[0], p[1] - q[1]) < most: out.append([p, q])
+    return out
 class Wall:
     """One stretch of wall: metres along it, and for each of them the foot, the top, the station of the road, and which way the room is."""
     def __init__(w, row, part):
@@ -99,6 +106,10 @@ def walls(s):
     for w in s.walls:
         for name in skins:
             for s0, s1 in w.parts(name): globals()['wall_' + name](w, skins[name], s0, s1)
+    for w in s.joins:                                                      # the holes between two walls get the same skin, with a plain wall behind it that you see from outside
+        name = ROOMS[int(room(w.a[0]))][0]; b = skins[name]; q = [w.at(v, 0) for v in (0, w.long)]; t = [w.at(v, -1e-6) for v in (0, w.long)]; down = V((0, 0, -1)); f4 = [q[0] + down, q[1] + down, t[1], t[0]]
+        for e in (1, -1): b.add(f4[::e], [(0, 1, 2, 3)], 'f4efe2')
+        globals()['wall_' + name](w, b, 0., w.long)
     for name, b in skins.items():
         if b.f: s.put(b.mesh(), 7, (0, 0, 0))
 def steps(s0, s1, want): n = max(1, round((s1 - s0) / want)); return np.linspace(s0, s1, n + 1)
@@ -202,17 +213,29 @@ def roofs(s):
 
 
 # ---------------------------------------------------------------- the floors
+FLOOR = json.loads((HERE.parents[2] / 'Game/Tools/races/AbandonShip.json').read_text(encoding='utf8'))['floor']      # colours and sizes, the same ones the game's material draws with
+def cedar(me, old, name):
+    """Road and floor get paints of their own, so the game knows which pieces its material draws: Game/Tools/ship_floor.py."""
+    if name not in db.materials: m = db.materials[old].copy(); m.name = name
+    me.materials.clear(); me.materials.append(db.materials[name])
+def ways(me, u, a, f):
+    """What the game's material draws from: metres to the right of the road's middle and along it, and metres outside the kerb."""
+    v = np.empty(len(me.loops), 'i'); me.loops.foreach_get('vertex_index', v)
+    for name, p, q in (('Way', u, a), ('Edge', f, np.zeros(len(f)))): me.uv_layers.new(name=name).data.foreach_set('uv', np.c_[p, q][v].astype('f').ravel())
+def lane(part, x, y): a, u, *_ = part.lanes(x, y); return u, a, np.abs(u) - racing(a)
+def tones(what): return np.array([hexa(r[what]) for r in FLOOR['rooms']])
+def dress(s, me, u, a, f, x, y):
+    """Colours for faces. The game draws its own, much finer and only from the three numbers above. These are for pictures from Blender."""
+    if not s.picture: return
+    c_ = FLOOR['colours']; r = room(a); side = tones('floor')[r].copy(); plank = np.array([q.get('plank', 0) > 0 for q in FLOOR['rooms']])[r]; side *= (1 + plank * .05 * np.sin(np.floor(y) * 12.9 + np.floor(x / 5 + np.floor(y) * .37) * 7.1))[:, None]
+    c = tones('road')[r].copy(); land = (r >= NUMBER['beach'])[:, None]; two = np.floor(a / 2.6) % 2 == 0; put = lambda on, tone: np.where(on[:, None], tone, c)
+    c = put(f > -1.28, hexa(c_['white'])); c = put((f > -.9) & two, np.where(land, hexa(c_['kerb_ashore']), hexa(c_['kerb']))); c = put(f > .1, np.where(land, hexa(c_['white']), hexa(c_['rim']))); c = put(f > .36, side)
+    m, face = faces(me); paint(me, c[face])
 def floors(s):
-    """The floor beside the road, square by square. It says which room you're in before any sign does."""
+    """The floor beside the road says which room you're in before any sign does. Under the road it has the road's own colours, so nothing shows where it comes through."""
     for i, part in enumerate(rooms.layers):
         for me in [m for m in db.meshes if m.name.startswith(('Upper decks', 'Car deck')[i] + ' • floor')]:
-            m, face = faces(me); x, y = m[:, 0], m[:, 1]; _, e, a = part.height(x, y); r = room(a); X, Y_ = np.floor(x), np.floor(y); even = lambda n: ((np.floor(X / n) + np.floor(Y_ / n)) % 2).astype(bool); st = np.floor(a); g = waves(x, y, 9, 3); c = np.zeros((len(m), 3))
-            plank = blend('e0a765', 'c98f50', .5 + .5 * np.sin(np.floor(Y_) * 12.9 + np.floor(X / 5 + Y_ * .37) * 7.1)); looks = dict(
-                deck=over(plank, white, (e > 1.) & (e < 2.)), kitchen=np.where(even(2)[:, None], hexa('fbf5e6'), hexa('4a86a0')), ballroom=np.where(even(3)[:, None], blend('e2a35c', 'd4924c', (Y_ % 2)), blend('bd7c42', 'c98a4e', (X % 2))),
-                cabins=np.where(((np.floor(e) % 4) < 1)[:, None], hexa('ffd9b0'), np.where(even(2)[:, None], hexa('d9566a'), hexa('e26a78'))), stairs=np.where((st % 3 < 1)[:, None], hexa('8a5230'), np.where((st % 3 < 2)[:, None], hexa('c98f50'), hexa('dca765'))),
-                slide=np.where((((X % 4) < 1) | ((Y_ % 4) < 1))[:, None], hexa('e9fbfb'), blend('38b2da', '2a93c8', ease(0, 9, e))), cars=np.where(((st % 5 < 1) & (e > 2.2))[:, None], hexa('f4d25a'), blend('7f97a8', '6c8597', .5 + .5 * g)))
-            for name, tone in looks.items(): c = np.where((r == NUMBER[name])[:, None], tone, c)
-            c = np.where((r >= NUMBER['beach'])[:, None], looks['cars'], c); c = c * (1 - .10 * ease(5, 10, e))[:, None]; paint(me, c[face])
+            q = points(me); ways(me, *lane(part, q[:, 0], q[:, 1])); cedar(me, 'Salted cedar • deck', 'Ship floor • cedar'); m, _ = faces(me); dress(s, me, *lane(part, m[:, 0], m[:, 1]), m[:, 0], m[:, 1])
 
 
     X, Y_, z, cell = rooms.layers[0].grid(2.); h, n = X.shape; i = np.arange(h * n).reshape(h, n)[:-1, :-1][cell]; q = np.stack([X, Y_, z - .85], -1).reshape(-1, 3); f = np.stack([i, i + n, i + n + 1, i + 1], 1); used, f = np.unique(f, return_inverse=True); f = f.reshape(-1, 4)      # what the car deck sees of the decks above it
@@ -220,15 +243,6 @@ def floors(s):
 
 
 # ---------------------------------------------------------------- the road
-def base(a, u, row, col_):
-    """The road's own colour for faces: a station, u metres to the right, row metres along, col_ which of its strips."""
-    r = room(a); c = np.zeros((len(a), 3)); two = lambda p, q, on: np.where(on[:, None], hexa(p), hexa(q)); tile = ((row // 2 + col_ // 2) % 2 == 0); out = np.abs(u); g = .5 + .5 * np.sin(col_ * 12.9 + (row // 4 + col_ * 3) * 4.7)
-    look = dict(deck=blend('d8503f', 'e05c48', g), kitchen=two('fffaf0', 'bfe3e2', tile), ballroom=np.where(((out > 6.) & (out < 7.))[:, None], hexa(gold), blend('c8303f', 'bb2a3a', (row // 4) % 2)),
-                cabins=np.where(((out > 6.) & (out < 7.))[:, None], hexa('ffd98a'), np.where(((row // 2 + col_ // 2) % 4 == 0)[:, None], hexa('3a7ca0'), hexa('24507a'))), stairs=np.where((out < 3.6)[:, None], two('c93a3a', 'd84a44', row % 2 == 0), np.where((out < 4.6)[:, None], hexa(gold), two('f2e6cf', 'e4d3b4', row % 3 == 0))),
-                slide=np.where((((row % 5) < 1) | (np.abs(out - 5.) < .5))[:, None], hexa('d9f7fa'), blend('49c6e4', '35aeda', g)), cars=blend('8a9dab', '7f93a2', g), beach=blend('f2d59a', 'e6c283', g), field=blend('c79a62', 'b98a55', g))
-    for name, tone in look.items(): c = np.where((r == NUMBER[name])[:, None], tone, c)
-    for name, tone in (('deck', white), ('cars', 'f4f4ec')): c = np.where(((r == NUMBER[name]) & (row % 9 < 3) & (np.abs(out - 3.5) < .45) & ((a > 32) | (a < 8)))[:, None], hexa(tone), c)
-    return c
 def under(me, u):
     """Where the road runs beside a shortcut, its shoulder would stick out through the shortcut's planks. There it dips exactly as the surface you drive on does already: under_piers in Game/Tools/export_race.py."""
     q = points(me); z = q[:, 2].copy()
@@ -238,22 +252,19 @@ def under(me, u):
     if (q[:, 2] < z).any(): me.vertices.foreach_set('co', q.astype('f').ravel()); me.update()
 def road(s):
     for a0, a1 in sand:
-        me = db.meshes['Packed road • %04d' % max(a0, 0)]; rows = ceil(a1 - a0) + 1; w = len(me.vertices) // rows; assert w * rows == len(me.vertices); a = np.linspace(a0, a1, rows); q = points(me).reshape(rows, w, 3); x, y, t = line(a); u = (q[..., 0] - x[:, None]) * np.sin(t)[:, None] - (q[..., 1] - y[:, None]) * np.cos(t)[:, None]
-        n = len(me.polygons); lv = np.empty(len(me.loops), 'i'); me.loops.foreach_get('vertex_index', lv); tot = np.empty(n, 'i'); me.polygons.foreach_get('loop_total', tot); assert (tot == tot[0]).all(); lv = lv.reshape(n, -1); i, j = (lv // w).min(1), (lv % w).min(1); U = (u[i, j] + u[i, j + 1]) / 2; aa = a[i] + .5; f = np.abs(U) - racing(a)[i]; k_ = np.floor(aa / 2.6) % 2 == 0; R = room(aa); land = R >= NUMBER['beach']
-        row = np.floor(aa).astype(int); c = base(aa, U, row, j); side = np.zeros((n, 3)); sides = dict(deck='e0b070', kitchen='f3ead6', ballroom='dc9c56', cabins='d9566a', stairs='c98f50', slide='7fdcee', cars='7a92a3', beach='f5dda8', field='d2a96a')
-        for name, tone in sides.items(): side = np.where((R == NUMBER[name])[:, None], hexa(tone), side)
-        c = np.where((f >= .36)[:, None], side, c); c = np.where(((f > -1.28) & (f < -.9))[:, None], hexa('fffdf4'), c); kerb = np.where(k_[:, None], np.where(land[:, None], hexa(teal), hexa(coral)), hexa('fffdf4')); c = np.where(((f >= -.9) & (f < .1))[:, None], kerb, c); c = np.where(((f >= .1) & (f < .36))[:, None], np.where(land[:, None], hexa('fffdf4'), hexa(navy)), c); paint(me, np.repeat(c, lv.shape[1], 0)); under(me, u.ravel())
+        me = db.meshes['Packed road • %04d' % max(a0, 0)]; rows = ceil(a1 - a0) + 1; w = len(me.vertices) // rows; assert w * rows == len(me.vertices); a = np.repeat(np.linspace(a0, a1, rows), w); q = points(me); x, y, t = line(a); u = (q[:, 0] - x) * np.sin(t) - (q[:, 1] - y) * np.cos(t); f = np.abs(u) - racing(a); ways(me, u, a, f); cedar(me, 'Compressed sand • track', 'Ship floor • track')
+        n = len(me.polygons); lv = np.empty(len(me.loops), 'i'); me.loops.foreach_get('vertex_index', lv); lv = lv.reshape(n, -1); U, A = u[lv].mean(1), a[lv].mean(1); m, _ = faces(me); dress(s, me, U, A, np.abs(U) - racing(A), m[:, 0], m[:, 1]); under(me, u)
+    upper = rooms.layers[0]
     for i in range(4):
-        me = db.meshes['Kick %d • deck' % (i + 1)]; m, face = faces(me); x, y, t = line(J[i]); l = (m[:, 0] - x) * np.cos(t) + (m[:, 1] - y) * np.sin(t); u = np.abs((m[:, 0] - x) * np.sin(t) - (m[:, 1] - y) * np.cos(t)); n = np.floor(l / .667).astype(int); c = np.where((n % 3 == 0)[:, None], hexa('c98f50'), hexa('dea765')); c = np.where((u > 13.5)[:, None], hexa(navy), c); paint(me, c[face])
+        me = db.meshes['Kick %d • deck' % (i + 1)]; x, y, t = line(J[i]); q = points(me); a = J[i] + (q[:, 0] - x) * np.cos(t) + (q[:, 1] - y) * np.sin(t); u = (q[:, 0] - x) * np.sin(t) - (q[:, 1] - y) * np.cos(t); ways(me, u, a, np.abs(u) - racing(a)); cedar(me, 'Salted cedar • deck', 'Ship floor • cedar'); m, face = faces(me)
+        if s.picture: v = np.abs((m[:, 0] - x) * np.sin(t) - (m[:, 1] - y) * np.cos(t)); paint(me, np.where((v > 13.5)[:, None], hexa(FLOOR['colours']['rim']), hexa(FLOOR['colours']['kick']))[face])
         me = db.meshes['Runout %d • wings' % (i + 1)]; m, face = faces(me); l = (m[:, 0] - x) * np.cos(t) + (m[:, 1] - y) * np.sin(t); u = np.abs((m[:, 0] - x) * np.sin(t) - (m[:, 1] - y) * np.cos(t)); paint(me, np.where((np.floor((l + u) / 2.6) % 2 == 0)[:, None], hexa(gold), hexa(INK))[face] if i > 1 else np.where((np.floor(u / 1.5) % 2 == 0)[:, None], hexa(cream), hexa(coral))[face])
-    # ---- The two shortcuts: a buffet table with a cloth, and a carpet through other people's cabins
+    # ---- The two shortcuts: teal, like everything that saves you a way, with white and golden blocks along both sides
     for i, name in enumerate(cut_names):
-        me = db.meshes[name + ' • boardwalk']; m, face = faces(me); x, y, t = line(cuts[i][0]); l = (m[:, 0] - x) * cos(t) + (m[:, 1] - y) * sin(t); u = (m[:, 0] - x) * sin(t) - (m[:, 1] - y) * cos(t); w = np.array([float(shortcut_width(i, v)) for v in l]); row = np.floor(l).astype(int); cell = np.floor((u / w + 1) * 6).astype(int); rim = np.abs(u) > w * .84
-        if i == 0: c = np.where(((row // 2 + cell) % 2 == 0)[:, None], hexa('fffaf0'), hexa('6fd0cc')); c = np.where(rim[:, None], np.where((row // 2 % 2 == 0)[:, None], hexa(teal), hexa(gold)), c)
-        else: c = np.where(((row // 3) % 2 == 0)[:, None], hexa('1f9aa0'), hexa('27aeb0')); c = np.where(((np.abs(u) > w * .5) & (np.abs(u) < w * .67))[:, None], hexa('ffd98a'), c); c = np.where(rim[:, None], np.where((row // 2 % 2 == 0)[:, None], hexa(teal), hexa(white)), c)
-        paint(me, c[face])
-    # ---- Orange arrows wherever the road throws you up: thin overlays with sharp edges, so the road needs no more points
-    v, f, col = [], [], []
+        me = db.meshes[name + ' • boardwalk']; q = points(me); ways(me, *lane(upper, q[:, 0], q[:, 1])); cedar(me, 'Salted cedar • deck', 'Ship floor • cedar'); m, face = faces(me); x, y, t = line(cuts[i][0]); l = (m[:, 0] - x) * cos(t) + (m[:, 1] - y) * sin(t); u = (m[:, 0] - x) * sin(t) - (m[:, 1] - y) * cos(t); w = np.array([float(shortcut_width(i, v)) for v in l]); c_ = FLOOR['colours']
+        if s.picture: _, st, out = lane(upper, m[:, 0], m[:, 1]); c = np.where((np.abs(u) > w - 1.4)[:, None], np.where((np.floor(l / 2.6) % 2 == 0)[:, None], hexa(c_['gold']), hexa(c_['white'])), hexa(c_['shortcut'])); paint(me, np.where((out < -2.2)[:, None], tones('road')[room(st)], c)[face])
+    # ---- Two arrows wherever the road throws you up, in a colour that stands out from the room's road, and orange ones on the kicks: thin overlays with sharp edges, so the road needs no more points
+    v, f, col = [], [], []; TWO = dict(deck=('fff0c8', gold), kitchen=(orange, orange), ballroom=('fff0c8', gold), cabins=(gold, orange), stairs=('fff0c8', gold), slide=(orange, orange), cars=(gold, orange), beach=(orange, orange), field=(orange, orange))
     def arrows(where, a, half, slope, c, n=8, thick=1.5, lift=.07):
         """An arrowhead across the road, pointing on. where(a, u) gives a point on the surface."""
         us = np.linspace(-half, half, 2 * n + 1); steps_ = 4
@@ -262,13 +273,13 @@ def road(s):
         b = len(v) - (steps_ + 1) * len(us); W = len(us)
         for j in range(steps_): f.extend((b + j * W + i, b + j * W + i + 1, b + (j + 1) * W + i + 1, b + (j + 1) * W + i) for i in range(W - 1))
     for p, _ in crests:
-        for q, c in ((.3, 'ffc14a'), (-2.4, orange), (-5.1, orange)): arrows(cross, p + q, float(racing(p)) - 2, .32, c)
+        for q, c in zip((.3, -3.2), TWO[ROOMS[int(room(p))][0]]): arrows(cross, p + q, float(racing(p)) - 3.5, .6, c)
     for i, p in enumerate(J):
         def deck_(a, u, i=i): x, y, t = line(a); return x + sin(t) * u, y - cos(t) * u, ramp_z(i, a, u)
-        for n, q in enumerate(np.arange(p - .3, p - 13.5, -3.3)): arrows(deck_, q, 12.6, .38, orange if n % 2 == 0 else cream, thick=2.)
+        for n, q in enumerate(np.arange(p - .3, p - 11., -4.6)): arrows(deck_, q, 11.5, .55, orange, thick=2.)
     for i, tops in ((0, (.38, .64)), (1, (.32, .5, .68))):
         for q in tops:
-            for d, c in ((.6, 'ffc14a'), (-2.1, orange), (-4.8, orange)): p = cutlen(i) * q; arrows(lambda l, u: short(i, l, u), p + d, float(shortcut_width(i, p)) * .72, .4, c)
+            for d, c in zip((.6, -2.9), ('fff0c8', gold)): p = cutlen(i) * q; arrows(lambda l, u: short(i, l, u), p + d, float(shortcut_width(i, p)) * .66, .6, c)
         for l in (30., cutlen(i) - 34): arrows(lambda l_, u: short(i, l_, u), l, float(shortcut_width(i, l)) * .5, .7, 'ffffff', n=4, thick=1.3)
     me = db.meshes.new('Line • arrows'); me.from_pydata(v, [], f); me.materials.append(db.materials['Marine enamel']); me.color_attributes.new('Dye', 'BYTE_COLOR', 'POINT'); paint(me, np.array(col)); s.put(me, 8, (0, 0, 0))
     b = Piece('Line • words')                                              # what the crew has painted on the floor
@@ -280,7 +291,7 @@ def road(s):
         d = cutlen(i); l = np.linspace(0, d, int(d) + 1); w = [float(shortcut_width(i, q)) for q in l]
         for e in (-1, 1): b.rows([[cut_at(i, q, e * (v + o), h) for q, v in zip(l, w)] for o, h in ((-.05, .012), (.55, -.2))], teal, False)
         for q, way in ((0, -1), (d, 1)): v = float(shortcut_width(i, q)); b.rows([[cut_at(i, q, u, h) + ahead(cuts[i][0], way * o) for u in np.linspace(-v, v, 17)] for o, h in ((-.05, .012), (.7, -.09))], teal, False)
-    s.put(b.mesh(), 8, (0, 0, 0))
+    me = b.mesh(); q = points(me); ways(me, *lane(upper, q[:, 0], q[:, 1])); cedar(me, 'Salted cedar • deck', 'Ship floor • cedar'); m, _ = faces(me); dress(s, me, *lane(upper, m[:, 0], m[:, 1]), m[:, 0], m[:, 1]); s.put(me, 8, (0, 0, 0))      # drawn like the road and the floor beside them, or you'd see lines across the fork
     for name in ('Line • START', 'Line • FINISH'):
         me = db.meshes[name]; m, face = faces(me); raw = np.empty(len(me.vertices) * 4, 'f'); me.color_attributes['Dye'].data.foreach_get('color', raw); paint(me, np.where((raw.reshape(-1, 4)[:, 0] < .4)[:, None], hexa(navy), hexa('fffdf4')))
 
@@ -382,9 +393,12 @@ def gates(s):
 def land(s):
     me = db.meshes['Headlands • ground']; q = points(me); x, y, z = q.T; no = np.empty(len(q) * 3, 'f'); me.vertices.foreach_get('normal', no); steep = 1 - np.clip(no.reshape(-1, 3)[:, 2], 0, 1); big, mid, small = waves(x, y, 180, 1), waves(x, y, 46, 2), waves(x, y, 12, 3); from scipy.spatial import cKDTree
     a = np.arange(J[3], L + 60, 1.); lx, ly, _ = line(a); d, i = cKDTree(np.c_[lx, ly]).query(q[:, :2]); e = d - shoulder(a[i]); c = blend('f7dfa6', 'eecb88', .5 + .5 * mid); c = over(c, 'e2b873', ease(.4, .8, np.sin(x * .55 + y * .2 + 1.4 * small)) * .3); c = over(c, 'c99a5e', ease(1.5, .5, z) * .8); c = over(c, 'fffdf2', window(.15, .55, z + .18 * small, .14) * .9); c = over(c, '3fb6c8', ease(-.1, -2.2, z)); c = over(c, '1f7fa8', ease(-2, -6.5, z))
-    green = ease(LIP + 60, LIP + 170, x + 24 * mid) * ease(1.6, 3.6, z); c = over(c, 'a8c06a', green * ease(-.2, .7, mid + .4 * small)); field = ease(LIP + 118, LIP + 150, x) * ease(105, 84, np.abs(y - MID)); c = over(c, 'b07a48', field); c = over(c, '8f5c36', field * (.5 + .5 * np.sin(y * 2.7)) * .5); hills = ease(1040, 1110, x) + ease(100, 135, np.abs(y - MID)) * ease(LIP + 80, LIP + 140, x)
+    green = ease(LIP + 60, LIP + 170, x + 24 * mid) * ease(1.6, 3.6, z); c = over(c, 'a8c06a', green * ease(-.2, .7, mid + .4 * small)); field = ease(LIP + 118, LIP + 150, x) * ease(105, 84, np.abs(y - MID)); c = over(c, 'b07a48', field); c = over(c, '8f5c36', field * (.5 + .5 * np.sin(y * 2.7)) * .5); ma, mw = mown(); md, mi = cKDTree(np.c_[line(ma)[0], line(ma)[1]]).query(q[:, :2]); straw = ease(L - 200, L - 150, ma[mi]) * ease(1.2, -1.2, md - mw[mi] + .8 * small) * field; c = over(c, blend('e8cd88', 'd8b566', .5 + .5 * small), straw * .85); hills = ease(1040, 1110, x) + ease(100, 135, np.abs(y - MID)) * ease(LIP + 80, LIP + 140, x)
     patch = (np.floor((x + 40 * np.sin(y / 90)) / 70) * 3 + np.floor((y + 30 * np.sin(x / 80)) / 55) * 5) % 5; tone = np.array([hexa(v) for v in ('8fb556', 'e2c25c', '79a550', 'c9b45a', 'a3c065')])[patch.astype(int)]; c = c + (tone - c) * np.clip(hills, 0, 1)[:, None]; c = over(c, 'c98f5a', ease(.22, .4, steep) * .6 * (z > 1)); c = over(c, 'fff0c4', window(.3, 3.5, e, 1.5) * (x > LIP + 18) * .5); paint(me, c, True)
 LIP = float(line(J[3])[0])
+def mown():
+    """How far from the road the corn begins. It keeps back from the last 150 m, so nothing hides the finish, and leaves a lane behind the gate."""
+    a = np.arange(J[3], L + 240, 1.); return a, shoulder(a) + 11 * ease(L - 200, L - 130, a) * ease(L + 110, L + 60, a) - 5 * ease(L + 90, L + 130, a)
 def ashore(s):
     o = s.one; g = np.random.default_rng(21)
     def stand(me, p, u, turn=0., size=1., c=7, sink=.1): q = at_(p, u); return s.put(me, c, (q.x, q.y, s.ht(q.x, q.y) - sink), yaw(p) + turn, size)
@@ -395,8 +409,8 @@ def ashore(s):
     for i, (p, side, more) in enumerate(((14, -1, 14), (12, 1, 30), (16, -1, 44))): stand(o(T.duck_boat, i % 2), q0 + p, off(q0 + p, side, more), g.uniform(-1, 1), 1.3, sink=.2)
     stand(T.scarecrow(), at(21) + 14, off(at(21) + 14, 1, 14), .5 + pi, 1.35)
     # ---- Corn: the plants of the corn field, whole ones beside the road, simple ones further in
-    plants = [o(T.corn, True), o(T.corn, False)]; a = np.arange(J[3], L + 80, 1.); lx, ly, _ = line(a); w = shoulder(a); old = db.meshes['Corn patch']; far = k.Batch('keep')
-    for t in [t for t in s.cols[6].objects if t.data == old]: d = (np.hypot(lx - t.location.x, ly - t.location.y) - w).min(); t.data = plants[int(d > 15)]; t.scale = (1.3,) * 3
+    plants = [o(T.corn, True), o(T.corn, False), o(T.stubble)]; a, w = mown(); lx, ly, _ = line(a); old = db.meshes['Corn patch']; far = k.Batch('keep')
+    for t in [t for t in s.cols[6].objects if t.data == old]: d = (np.hypot(lx - t.location.x, ly - t.location.y) - w).min(); t.data = plants[2 if d < .8 else int(d > 15)]; t.scale = (1.3,) * 3
     for i, x in enumerate(np.arange(LIP + 160, 1060, 3.4)):                # the rest of the field, in one piece: a tent for every nine plants
         for j, y in enumerate(np.arange(MID - 104, MID + 104.1, 3.4)):
             d = (np.hypot(lx - x, ly - y) - w).min()
@@ -420,7 +434,8 @@ def afternoon():
         if o.type == 'LIGHT' and o.data.type == 'SUN': o.rotation_euler = V((-.52, -.42, .74)).normalized().to_track_quat('Z', 'Y').to_euler(); o.data.color = (1, .88, .70); o.data.energy = 4.4
 
 
-def place():
-    s = Stage()
+def place(picture=False):
+    """picture: also paint road and floor, for Blender. In the game a material draws them, and points that share one colour are lighter."""
+    s = Stage(picture)
     road(s); floors(s); walls(s); furniture(s); roofs(s); torn(s); hull(s); sun_deck(s); gates(s); land(s); ashore(s); sea(s); afternoon()
     bpy.context.view_layer.update(); return s
