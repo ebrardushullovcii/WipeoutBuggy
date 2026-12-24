@@ -2,7 +2,7 @@
 
 A finished tower shows 10 to 59 parts, and every kind of part and paint is a draw of its own: 19 to 73 per tower. Here all of them lie in one mesh with 1 to 3 materials. Every point knows its part, and the graphics card moves it with a small picture of where each part is right now. The game works out the same poses as before.
 
-**State: runs in the cloud, ready to be measured on the PC.** From 65 m on the pictures match the old towers. Up close it can't be checked in the cloud yet, because the software graphics card there can't read meshes with more than 21,845 points of this kind. A real one can.
+**State: runs in the cloud, ready to be measured on the PC.** Up close, 14 of the 15 kinds look the same as before: old and new pictures of the same moment differ visibly in less than 0.1 % of the points, mostly surfers and signs in the background. The ramp tower is still missing in this check. The cloud's software graphics card can't read meshes with more than 21,845 points of this kind, so the close-up pictures were taken with a part of each tower joined. A real card reads all of it, but please have a look at a few whole towers on the PC.
 
 ## Put it in
 

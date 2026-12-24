@@ -23,6 +23,8 @@ class FTowerSkin
 public:
 	/** Works live (wb.TowerSkins, F1 > What costs speed). */
 	static inline bool bEnabled = true;
+	/** How much of what a tower shows has to be in a joined mesh, in percent. With less, too much of the mesh would be there for nothing. */
+	static inline int32 Least = 60;
 	/** From here on a handle means a part in a joined mesh: its tower's row times MaxParts, plus the part. */
 	static constexpr int32 SkinBase = 1 << 24;
 	static constexpr int32 MaxParts = 128;

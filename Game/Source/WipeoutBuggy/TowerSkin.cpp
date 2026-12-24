@@ -57,7 +57,7 @@ const FTowerSkin::FLook* FTowerSkin::Best(FName Tower, const uint64 (&Seen)[2])
 	if (!All) return nullptr;
 	const FLook* Out = nullptr;
 	const int32 Shown = FMath::CountBits64(Seen[0]) + FMath::CountBits64(Seen[1]);
-	int32 Most = Shown * 6 / 10;  // with fewer parts than that in the mesh, too much of it would be there for nothing
+	int32 Most = Shown * Least / 100;
 	for (const FLook& Look : *All)
 	{
 		const int32 Both = FMath::CountBits64(Look.Has[0] & Seen[0]) + FMath::CountBits64(Look.Has[1] & Seen[1]);
