@@ -1,15 +1,19 @@
-"""Lighter versions for far away, which wear the same single paint as the full model. For the buggy.
+"""Lighter versions for far away, which wear the same single paint as the full model. For the spectators of a race and for the buggy.
 
+  blender -b -P bake_far.py -- people <ArtCache/race_SaltRush> <art/race-people>
   blender -b -P bake_far.py -- car <ArtCache/car> <art/buggy-far>
 
-They are made while every part still has its own material, so no triangle ends up between two colours. one_paint.py joins the paints afterwards. The results are kept in art, so that the import needs no Blender.
+They are made while every part still has its own material, so no triangle ends up between two colours. one_paint.py joins the paints afterwards:
+for the spectators right here, for the buggy in Import-OnePaint.ps1. The results are kept in art, so that the import needs no Blender.
 """
-import os, sys
+import os, re, shutil, sys, tempfile
 import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import one_paint
 
-CAR = (.2, .08)  # how many triangles are left in each lighter version
+PEOPLE = (.35, .12, .06)  # how many triangles are left in each lighter version
+CAR = (.2, .08)
+SIZE = 1024
 
 
 def lighter(src, out, shares):
@@ -35,6 +39,15 @@ def empty(out):
         if f.endswith(('.glb', '.png', '.json')): os.remove(os.path.join(out, f))
 
 
+def people(src, out):
+    with tempfile.TemporaryDirectory() as tmp:
+        for f in sorted(os.listdir(src)):
+            if re.match(r'(Kip|Riptide).*_\d+\.glb$', f): shutil.copy(os.path.join(src, f), tmp); lighter(os.path.join(src, f), tmp, PEOPLE)
+        empty(out); one_paint.main(tmp, out, SIZE)
+    for f in os.listdir(out):  # spectators have plain skin and cloth, so only the colours are needed
+        if f.startswith('rest_'): os.remove(os.path.join(out, f))
+
+
 def car(src, out):
     empty(out)
     for f in sorted(os.listdir(src)):
@@ -43,4 +56,4 @@ def car(src, out):
 
 if __name__ == '__main__':
     what, *where = sys.argv[sys.argv.index('--') + 1:]
-    dict(car=car)[what](*where)
+    dict(people=people, car=car)[what](*where)
