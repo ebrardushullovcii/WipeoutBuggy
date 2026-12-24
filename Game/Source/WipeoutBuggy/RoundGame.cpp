@@ -408,9 +408,11 @@ void ARoundGame::Tick(float Dt)
 	{
 		const FFrameCost::FScope Its(FFrameCost::TowerParts);
 		const float AnimDt = bFreezeVisuals ? 0.f : (bPaused ? FApp::GetDeltaTime() : Dt);
-		// Synchronized time-based cadence (20 Hz mid / 10 Hz far) so throttled towers stay smooth at any FPS and don't beat against 60 Hz FightBeat steps.
+		// Keep mid and far poses at 20 and 10 Hz regardless of frame rate.
 		// While visuals are frozen (e.g. ProofTest=look camera moves), still step the cadence clock so far LODs settle within a few frames.
 		const float CadenceDt = bFreezeVisuals ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : AnimDt;
+		const bool bSpreadTowerPoses = FTowerArt::bSpreadPoses && FTowerArt::bThrottleFar && LastTowerMidTick >= 0;
+		const double PreviousTowerClock = TowerClock;
 		TowerClock += CadenceDt;
 		const int64 MidTick = FMath::FloorToInt64(TowerClock / 0.05 + 1e-6);
 		const int64 FarTick = FMath::FloorToInt64(TowerClock / 0.10 + 1e-6);
@@ -450,10 +452,24 @@ void ARoundGame::Tick(float Dt)
 		CachedTowerView = View;
 		{
 			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Animate);
-			for (ATowerActor* T : Towers) T->Animate(AnimDt, bPaused, &View);
+			// 64 slots per 100 ms. Stride 23 spreads adjacent sites over both
+			// periods. Check crossed boundaries so uneven frames never lose a slot.
+			constexpr int64 FarSlots = 64, MidSlots = FarSlots / 2;
+			const int64 PreviousSlot = FMath::FloorToInt64(PreviousTowerClock * (10 * FarSlots) + 1e-6);
+			const int64 CurrentSlot = FMath::FloorToInt64(TowerClock * (10 * FarSlots) + 1e-6);
+			for (ATowerActor* T : Towers)
+			{
+				if (bSpreadTowerPoses)
+				{
+					const int64 PosePhase = (int64(T->Site->Id) * 23) & (FarSlots - 1);
+					View.bMidTick = (PreviousSlot + PosePhase) / MidSlots != (CurrentSlot + PosePhase) / MidSlots;
+					View.bFarTick = (PreviousSlot + PosePhase) / FarSlots != (CurrentSlot + PosePhase) / FarSlots;
+				}
+				T->Animate(AnimDt, bPaused, &View);
+			}
 		}
 		if (TowerArt) TowerArt->EndFrame();
-		if (WaterTank) WaterTank->Animate(bFreezeVisuals ? 0.f : Dt, *this, &View);
+		if (WaterTank) WaterTank->Animate(bFreezeVisuals ? 0.f : Dt, *this, &CachedTowerView);
 	}
 	const float DrawDt = bFreezeVisuals ? 0.f : Dt;
 	if (Sounds && !FSpeedLab::bNoSounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bFreezeVisuals ? 0.f : (bPaused ? FApp::GetDeltaTime() : Dt)); }
