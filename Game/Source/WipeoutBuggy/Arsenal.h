@@ -293,6 +293,9 @@ private:
 	TArray<FBowl> Bowls;
 	void MoveBowls();
 	double DucksRest = 0;
+	/** When the octopus looked around last, and whether his arms lie low because nobody is there. */
+	double ArmsLook = 0;
+	bool bArmsRest = false;
 
 	float SharkTurn = 0, DriftTime = 0, ArtClock = 0, AirWas = 0;
 	double Landed = -100;

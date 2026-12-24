@@ -3,6 +3,7 @@
 #include "BuggyPawn.h"
 #include "FxField.h"
 #include "RoundGame.h"
+#include "WeaponClear.h"
 #include "WeaponTrick.h"
 
 namespace
@@ -1059,6 +1060,11 @@ void AArsenal::MoveArms(float Dt)
 	const FVector From = PartPoint("GiantOctopus", "Arm_Spot", FVector(0, -8, 25));
 	const float Car = Round->Car()->GetActorRotation().Yaw;
 	constexpr float Pace = 1.25f;
+	if (const double T = Now(); T >= ArmsLook || ArmsLook > T + 1.)
+	{
+		ArmsLook = T + 0.2;
+		bArmsRest = FClearFight::Rests() && Near(CarFlat(), Mine.Reach + 400.f, Mine).IsEmpty();
+	}
 	for (int32 k = 0; k < Arms.Num(); ++k)
 	{
 		FArm& A = Arms[k];
@@ -1099,8 +1105,9 @@ void AArsenal::MoveArms(float Dt)
 			const float Aside = FCalmView::bOn ? (k % 2 ? 1.f : -1.f) * (90.f + 25.f * (k / 2 % 4)) : (k + 0.5f) * 360.f / Arms.Num();
 			const float Rest = Car + Aside + 14.f * FMath::Sin(ArtClock * 1.3f + k * 2.f);
 			A.Yaw += FMath::FindDeltaAngleDegrees(A.Yaw, Rest) * FMath::Min(Dt * 5.f, 1.f);
-			A.Size = FMath::FInterpTo(A.Size, 0.42f, Dt, 6.f);
-			A.Tip = FMath::FInterpTo(A.Tip, 34.f, Dt, 6.f);
+			// They only come up when there is somebody to swat.
+			A.Size = FMath::FInterpTo(A.Size, bArmsRest ? 0.24f : 0.42f, Dt, 6.f);
+			A.Tip = FMath::FInterpTo(A.Tip, bArmsRest ? -8.f : 34.f, Dt, 6.f);
 		}
 	}
 }

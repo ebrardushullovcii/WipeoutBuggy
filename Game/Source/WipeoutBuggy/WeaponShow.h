@@ -26,6 +26,9 @@ struct FWeaponShow
 		FName WasOf;
 	};
 
+	/** Around what's only there for a moment and beside the road: it's never faded. Half gone it would only be a cloud of dots that nobody can make out. */
+	static inline bool bSolid = false;
+
 	/** The same for the foam when somebody from the crowd falls over. It grows over the round. AArsenal sets it. */
 	static inline float Falls = 1.f;
 

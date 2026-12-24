@@ -93,4 +93,10 @@ ViewMostMiddle,0.2,share,The same in the middle. In between it changes bit by bi
 ViewMostLate,0.55,share,The same at the end
 ViewLeast,0.15,share,Nothing in front of the road gets more see-through than this
 ViewReachMark,0.2,share,How clear the line on the ground is that shows how far a boomerang or tornado or flamingo really hits while it looks smaller. 0 is none
+ViewFlashAgain,0.5,share,How white a surfer turns who is hit again right after a hit. The first hit is 1
+ViewFlashRest,0.6,seconds,So long after a hit they keep their own colours whatever else hits them
+ViewFlashMost,10,surfers,So many may flash white at the same time. With more of them each one flashes less
+ViewIce,0.5,share,How much of the ice blue a frozen surfer gets. 1 hides most of their own colours
+ViewCold,0.15,share,The same for somebody who is only slow from the cold
+ViewSplashes,12,splashes,So many splashes and puffs of foam in a second stay as big as they are. With more of them each one gets smaller
 BossTowerHeight,8,m,A boss's hit only reaches towers at most this much higher or lower than he is
