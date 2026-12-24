@@ -629,7 +629,7 @@ void ACrowd::DrawMoves(FPropArt& Art)
 			Lift = FMath::Min(Lift, 60.f) + 10.f;
 			const float Above = FMath::Max(float(S.Pos.Z) - FloorZ, 0.f);
 			const float Air = FMath::Clamp(1.f - Above / 2600.f, 0.35f, 1.f);
-			const float Shade = (S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f) * 0.85f * Air;
+			const float Shade = (S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f) * BossShadowDark * Air;
 			if (Shade > 0.01f)
 			{
 				if (Art.Has("Burp_Shadow"))
