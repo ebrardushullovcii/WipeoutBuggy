@@ -78,6 +78,7 @@ void ARaceDirector::BeginPlay()
 		Meshes.Add(Name, Load<UStaticMesh>(*FString::Printf(TEXT("/Game/Art/Race/Items/%s.%s"), Name, Name)));
 	Puffs->SetStaticMesh(Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
 	if (auto* M = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Puff.M_Puff"))) Puffs->SetMaterial(0, M);
+	Puffs->Prewarm();
 	BoxFrames->SetStaticMesh(Meshes["ItemBox_Frame"]);
 	BoxPanels->SetStaticMesh(Meshes["ItemBox_Panels"]);
 	BoxMarks->SetStaticMesh(Meshes["ItemBox_Question"]);

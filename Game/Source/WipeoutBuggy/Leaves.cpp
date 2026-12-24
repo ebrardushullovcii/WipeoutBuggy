@@ -24,6 +24,8 @@ ALeaves::ALeaves()
 void ALeaves::BeginPlay()
 {
 	Super::BeginPlay();
+	if (Green) Green->Prewarm();
+	if (Petals) Petals->Prewarm();
 	struct FKind { const TCHAR* Name; float Reach; uint8 Leaves; bool bPetals, bTree; };
 	static const FKind Kinds[] = {
 		{ TEXT("Myrtle"), 175, 11, false, false }, { TEXT("Heliconia"), 150, 8, true, false }, { TEXT("Agave"), 140, 6, false, false }, { TEXT("Poppy"), 120, 3, true, false },
