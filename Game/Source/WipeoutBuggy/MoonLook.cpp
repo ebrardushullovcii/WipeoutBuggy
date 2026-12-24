@@ -1,0 +1,55 @@
+// A page of the F1 menu for what you see on the moon: every group of things on and off, to look at it without them and to measure what they cost.
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
+#include "MapActors.h"
+#include "MapTrick.h"
+#include "TunePanel.h"
+
+namespace MoonLook
+{
+	/** The map's pieces whose names start with one of these. The names come from art/map-moon/look/pieces.py. */
+	static void Each(const UWorld* W, const TArray<const TCHAR*>& Starts, TFunctionRef<void(UStaticMeshComponent&)> Do)
+	{
+		if (!W) return;
+		for (TActorIterator<AArtInstances> It(W); It; ++It)
+		{
+			TInlineComponentArray<UStaticMeshComponent*> All(*It);
+			for (UStaticMeshComponent* C : All)
+			{
+				const FString Name = C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : FString();
+				if (Starts.ContainsByPredicate([&Name](const TCHAR* S) { return Name.StartsWith(S); })) Do(*C);
+			}
+		}
+	}
+
+	struct FGroup { const TCHAR* Name; FName Key; TArray<const TCHAR*> Starts; bool bShown = true; };
+	static TArray<FGroup>& Groups()
+	{
+		static TArray<FGroup> List = {
+			{ TEXT("Earth: show"), "MoonEarth", { TEXT("Earth") } },
+			{ TEXT("Stars and the milk carton: show"), "MoonStars", { TEXT("Stars"), TEXT("Milk_carton") } },
+			{ TEXT("Dust cloud at the edge: show"), "MoonDust", { TEXT("Dust_puff") } },
+			{ TEXT("Huge things behind the edge: show"), "MoonHuge", { TEXT("Cheese_grater"), TEXT("Cheese_knife"), TEXT("Cheese_peak"), TEXT("Goldfish_throne"), TEXT("Moon_car"), TEXT("Popcorn_bucket") } },
+			{ TEXT("Swan rockets, lever and ski jumper: show"), "MoonLandmarks", { TEXT("Swan_rocket"), TEXT("Lever"), TEXT("Ski_jumper"), TEXT("Black_Run") } },
+			{ TEXT("Small things on the ground: show"), "MoonSmall", { TEXT("Beach_towel"), TEXT("Cheese_crumbs"), TEXT("Deck_chair"), TEXT("Mouse_with"), TEXT("Parking_meter"), TEXT("Popcorn_1"), TEXT("Popcorn_2"), TEXT("Sign_stake"), TEXT("Stiff_flag") } } };
+		return List;
+	}
+	static void Apply(const UWorld* W, const FGroup& G) { Each(W, G.Starts, [&G](UStaticMeshComponent& C) { C.SetVisibility(G.bShown); }); }
+
+	static FTunePageMaker Page(TEXT("Moon: what you see"), 7, [](FTunePage& P, UTunePanel& Panel)
+	{
+		UTunePanel* Me = &Panel;
+		for (int32 i = 0; i < Groups().Num(); ++i)
+			P.Switch(Groups()[i].Name, Groups()[i].Key, [i] { return Groups()[i].bShown; }, [Me, i](bool b) { Groups()[i].bShown = b; Apply(Me->World(), Groups()[i]); }).Starts(1).EveryCar();
+		// What was switched off last time stays off when the map opens again.
+		Panel.EveryFrame([Me](float)
+		{
+			static TWeakObjectPtr<UWorld> Last;
+			UWorld* W = Me->World();
+			if (Last == W || !AMapTricks::IsOn(W, TEXT("Moon"))) return;
+			Last = W;
+			for (const FGroup& G : Groups()) if (!G.bShown) Apply(W, G);
+		});
+	}, [](UWorld* W) { return AMapTricks::IsOn(W, TEXT("Moon")); });
+}

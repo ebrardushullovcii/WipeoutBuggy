@@ -11,7 +11,7 @@ LOOKS = {  # plate, land, hills, the lowest ground, roads that are still closed.
     'Corn': dict(plate='#8C5F2B', land='#DDBB4C', hills='#EBCF72', low='#A9B253', road='#8A6B45'),
     'Airport': dict(plate='#55636F', land='#9CB689', hills='#B5CAA1', low='#86A277', road='#5C6470'),
     'Ski': dict(plate='#3E7AA3', land='#E3EDF5', hills='#FFFFFF', low='#BDD5E7', road='#7F9BB2'),
-    'Moon': dict(plate='#454A70', land='#D3B187', hills='#E5CAA3', low='#B8946B', road='#876846', void='#252A47', end=-8),
+    'Moon': dict(plate='#3A3766', land='#FBD15C', hills='#FFE894', low='#EFB03A', road='#A9561A', void='#1E2040', end=-8),
 }
 CREAM, INNER = '#FBF0D0', (72, 732, 72, 612)  # what lies inside the plate's cream line, in pixels of the file
 rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32)

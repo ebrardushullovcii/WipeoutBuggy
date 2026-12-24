@@ -96,6 +96,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **40% gravity in the air** for the car, normal gravity on the ground, so driving there stays the same. Flips only start on jumps of 4 seconds or longer, and the camera goes back.
 - **Over the edge** you come back in on the other side. Off, it throws you back in.
 - **WHY,** wave 9: gravity is gone for 10 seconds. Everybody floats, and the fall hurts surfers.
+- **The lever shows it:** its arm stands on LOW, trembles its way to HIGH while surfers gather around it, and swings to WHY. A lamp above each word lights up.
 
 ### Ski valley
 
