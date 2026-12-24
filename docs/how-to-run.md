@@ -16,6 +16,9 @@
 | The car's trick, crowd surfing for the buggy. A second press ends a wheelie | F | Press the right stick (R3) |
 | Flip, in the air | Hold W for forward, S for backward | Hold RT or LT |
 | Steer a little, in the air | A, D | Left stick |
+| Change the camera, in a round | C | D-pad down |
+| Watch the crowd for as long as you hold it, in a round | V | Press the left stick (L3) |
+| Turn the view, with the free look camera | Mouse | Right stick |
 | Back on track | R | D-pad up |
 | Start the next wave early | Enter | View |
 | Build and upgrade towers | B | Y |
@@ -136,8 +139,9 @@ Blue lines differ from the default.
 | Animals | How many vultures, tumbleweeds, herons and beavers there are and how shy, whether surfers startle them, wind and gophers for the tumbleweeds, bringing one in front of the car, watching every move |
 | Strips | Splashes, sand and mud from little balls or from picture strips, their size, speed and glow, how many there may be and how much of the road and the screen they may cover, 50 splashes at once with what they cost, a strike, an explosion, a fire |
 | Every strip | A button for each picture strip that plays it in front of the car, in any color |
-| Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs. Two lines are about flips that end on the nose: whether a flip only starts if it can be finished, and what boost does while a flip points down |
+| Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs. Two lines are about flips that end on the nose: whether a flip only starts if it can be finished, and what boost does while a flip points down. The last two switch the invisible walls at the tank, which keep cars from getting caught there, and show them as lines |
 | Camera | Two ready-made views, far and high or closer and lower, then distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |
+| Look around | In a round: which camera, behind the car, free look or watch the crowd. For free look when and how softly it swings back, how fast the mouse and the stick turn it, up and down flipped, whether the view holds still while the car turns. For the crowd how many it watches right now, how far away and how big a group has to be, how far, how fast and how softly the view turns, how much faster while the key is held, where the group sits in the picture, how much farther, higher and wider it gets, how much road stays in view, and when it changes to another group. See [driving-cameras.md](driving-cameras.md) |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
 | Go racing | Drive any race whose level is built, from any map |
 | Beside the road | Only on Pipe Dream: whether big rocks stop you, and rocks, grass and the layers on the cliffs on or off, to see what they cost |
@@ -152,7 +156,7 @@ Blue lines differ from the default.
 | Glare | The lighthouse at any tier, High Noon and the foghorn right now, 25 surfers for her, how fast she turns her head, how many burning shorts you see |
 | Whistler | The lifeguard post at any tier, everything he can do right now, 25 surfers for him, wrecking your car to see the helicopter, carry off a crowd carrier or wrestle any boss right now, their own moves for that on or off, how much The Big Hunk can take, how fast his lifeguards run, how far they throw surfers |
 | Max Volume | The speaker at any tier, a tape for you, a tape for every tower, all the way up, how strong his boosts are, how far he reaches, how long tapes play, how often and how close you have to pass, whether boosts add up, who wears a sweatband and where it sits, lines to everybody he reaches, how loud he talks, and how much of the damage came from him |
-| New towers | For Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha: all five for free, the best trick of the closest one, knock it out, repair it, how hard they hit, how often they do things, how far they reach |
+| New towers | For Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha: all five for free, the best trick of the closest one, knock it out, repair it, how hard they hit, how often they do things, how far they reach. The moves on their own pages play with their sounds |
 | Auntie Ouch | The urchins at any tier, fill or clear the ground, three on your bumper, any of her moves, an urchin, Big Sister or the beanbag in front of you, everybody near you hops, her best trick right now, 25 surfers for her, how many lie there, how long they sleep, how long people hop, and circles where they lie down |
 | Sublet | The hermit crab at any tier, follow me, go home, his best trick right now, 25 surfers for him, how far he goes, how fast he walks, how long he follows you, any of his moves, mail him to your car, feet and wheels that follow the ground, and a line along his way |
 | Tank Topps | The shirt cannon at any tier, a shirt for everyone near you, his best trick right now, 25 surfers for him, how many are on the team, how long a shirt lasts, how hard the team hits, how many on the whole map, one team member who never changes back, any of his moves, drop any enemy in with a shirt on, make a captain, shrink all shirts, and sign the boss who's here |

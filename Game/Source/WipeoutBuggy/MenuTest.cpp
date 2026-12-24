@@ -224,6 +224,56 @@ void AMenuTest::Fill()
 			{ TEXT("over"), .5f, [this] { Round->Restart(); }, [this] { return Round->Items()->Thrown == 0 && Round->Items()->Left(0) == 1; }, false } };
 		return;
 	}
+	if (Name == TEXT("cameras"))
+	{
+		// The other cameras for driving: their keys, the mouse, everything that has to keep the mouse for itself, and whether the crowd really is in the picture.
+		const auto Send = [this](const FKey& K, bool bDown) { if (Player.IsValid()) Player->InputKey(FInputKeyEventArgs::CreateSimulated(K, bDown ? IE_Pressed : IE_Released, bDown ? 1.f : 0.f)); };
+		const auto Move = [this](float Right, float Higher) { if (Player.IsValid()) { Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::MouseX, IE_Axis, Right, 1)); Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::MouseY, IE_Axis, Higher, 1)); } };
+		const auto Drive = [this](float Throttle, float Steer) { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Throttle; Car->AutoInput.Steer = Steer; };
+		const auto Turned = [this] { return Round->Car()->View.Turned(); };
+		const auto Pick = [this](int32 Which) { FGameSettings::Get().Set("cam", Which, GetWorld()); };
+		// The car on the first road, looking so many degrees away from it, and forty people on it who come up from behind when that is 0.
+		const auto Place = [this, Drive](float Degrees, float Metres)
+		{
+			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f;
+			const FVector2f P = R.At(From), F = R.Forward(From);
+			Drive(0.f, 0.f);
+			Round->Crowd()->Clear();
+			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0).RotateAngleAxis(Degrees, FVector::UpVector));
+			for (int32 i = 0; i < 40; ++i) Round->Crowd()->Spawn("Surfer", 0, From - Metres - i / 5 * 1.6f, (i % 5 - 2) * 95.f, 1.f, 0.f);
+		};
+		const auto Seen = [this](const FVector2f& P, const TCHAR* What)
+		{
+			const ABuggyPawn* Car = Round->Car(); const FTransform Eye = Car->CameraPlace();
+			const float Half = Car->CameraFov() * .5f, Off = FMath::FindDeltaAngleDegrees(float(Eye.Rotator().Yaw), float((FVector(P.X, P.Y, 0) - Eye.GetLocation()).Rotation().Yaw));
+			UE_LOG(LogTemp, Display, TEXT("MENU: %s is %.0f degrees from the middle, the edge is at %.0f, turned %.0f, %d watched"), What, Off, Half, Car->View.Turned(), Car->View.Watched());
+			return FMath::Abs(Off) < Half * .9f;
+		};
+		const auto CarSeen = [this, Seen] { const FVector C = Round->Car()->GetActorLocation(); return Seen(FVector2f(C.X, C.Y), TEXT("the car")); };
+		const auto CrowdSeen = [this, Seen] { return Round->Car()->View.Watched() >= 10 && Seen(Round->Car()->View.WatchedAt(), TEXT("the crowd")); };
+		const auto IsHome = [Turned] { return FMath::Abs(Turned()) < 1.f; };
+		Stops = {
+			{ TEXT("start"), 1.5f, [this, Pick] { Pick(0); FGameSettings::Get().Set("camback", 15, GetWorld()); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("behind"), 1.f, [this, Place, Move] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Place(75.f, 14.f); Move(400.f, 0.f); }, [this, Turned] { return Turned() == 0.f && Round->Car()->View.Lifted() == 0.f && Round->Car()->View.Away() == 1.f && !Round->Car()->View.Watched(); } },
+			// Free look
+			{ TEXT("key_c"), .3f, [this, Send] { Send(EKeys::C, true); Send(EKeys::C, false); }, [] { return FGameSettings::Get().Num("cam") == 1; }, false },
+			{ TEXT("look_side"), .6f, [Place, Move] { Place(75.f, 14.f); Move(-500.f, -100.f); }, [this, Turned, CarSeen] { return FMath::IsNearlyEqual(Turned(), -60.f, 6.f) && Round->Car()->View.Lifted() > 5.f && CarSeen(); } },
+			{ TEXT("look_pad"), .5f, [this] { Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightX, IE_Axis, 1.f, 1)); ChestTime = Round->Car()->View.Turned(); }, [this, Turned] { Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightX, IE_Axis, 0.f, 1)); return Turned() > ChestTime + 20.f; }, false },
+			{ TEXT("look_back"), 3.2f, nullptr, IsHome, false },
+			{ TEXT("look_waits"), .9f, [this, Send, Move] { Move(300.f, 0.f); Then([this, Send] { Round->Items()->Fill(); Send(EKeys::LeftMouseButton, true); }); }, [this, Turned, Move] { ChestTime = Turned(); Move(500.f, 0.f); return Round->Items()->IsAiming() && ChestTime > 25.f; }, false },
+			{ TEXT("look_waited"), 1.6f, nullptr, [this, Turned, Send] { const float Is = Turned(); Send(EKeys::LeftMouseButton, false); return FMath::Abs(Is - ChestTime) < 2.f; }, false },
+			{ TEXT("look_paused"), .6f, [this, Move] { Press(EKeys::Escape); Then([Move] { Move(700.f, 0.f); }); }, [this, Turned] { return Menu->Current() == EMenu::Pause && Turned() < 60.f; }, false },
+			{ TEXT("look_goes_on"), 5.f, [this] { Press(EKeys::Escape); }, [this, IsHome] { return !Menu->IsOpen() && IsHome(); }, false },
+			// The crowd camera, first for as long as its key is down
+			{ TEXT("hold_v"), 2.2f, [Place, Pick, Send] { Pick(0); Place(90.f, 14.f); Send(EKeys::V, true); }, [Turned, CarSeen, CrowdSeen] { return FMath::Abs(Turned()) > 15.f && CarSeen() && CrowdSeen(); } },
+			{ TEXT("let_go"), 2.5f, [Send] { Send(EKeys::V, false); }, [this, Turned] { return Turned() == 0.f && Round->Car()->View.Away() == 1.f; }, false },
+			{ TEXT("crowd_side"), 2.5f, [Place, Pick] { Pick(2); Place(-90.f, 18.f); }, [CarSeen, CrowdSeen] { return CarSeen() && CrowdSeen(); } },
+			{ TEXT("crowd_behind"), 2.5f, [Place] { Place(0.f, 16.f); }, [Turned, CarSeen, CrowdSeen] { return FMath::Abs(Turned()) > 60.f && CarSeen() && CrowdSeen(); } },
+			{ TEXT("crowd_drive"), 1.8f, [Drive] { Drive(1.f, 0.f); }, [CarSeen, CrowdSeen] { return CarSeen() && CrowdSeen(); } },
+			{ TEXT("crowd_gone"), 4.f, [this, Drive] { Drive(0.f, 0.f); Round->Crowd()->Clear(); }, [this, IsHome] { return !Round->Car()->View.Watched() && IsHome(); }, false },
+			{ TEXT("over"), .3f, [Pick] { Pick(0); }, nullptr, false } };
+		return;
+	}
 	if (Name == TEXT("newcars"))
 	{
 		// The garage and the driver page of every car from the table that can be driven, as if they were all owned.
