@@ -26,6 +26,7 @@
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "MapActors.h"
+#include "OnePaint.h"
 #include "MapTrick.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -734,6 +735,7 @@ void ABuggyPawn::WearShape()
 	BikeLean = WeightUp = WeightSpeed = JawOpen = JawSpeed = FlapOpen = 0.f;
 	FNewCarLooks::Wear(NewLooks, *this);
 	SyncCleanBuggy();
+	FOnePaint::Refresh(GetWorld());
 }
 
 void ABuggyPawn::SyncCleanBuggy()

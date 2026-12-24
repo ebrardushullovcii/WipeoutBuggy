@@ -4,6 +4,7 @@
 #include "EngineUtils.h"
 #include "MapActors.h"
 #include "Materials/Material.h"
+#include "OnePaint.h"
 #include "StaticMeshResources.h"
 
 namespace PlantDraw
@@ -11,8 +12,7 @@ namespace PlantDraw
 	/** Lost its shadow to the switch in F1 and gets it back from there. */
 	const FName Shades("PlantShades");
 
-	/** Only plants have lighter versions for the distance, see AArtInstances::AddBatch. */
-	static bool IsPlant(const UInstancedStaticMeshComponent* C) { return C && C->GetStaticMesh() && C->GetStaticMesh()->GetNumLODs() > 1; }
+	static bool IsPlant(const UInstancedStaticMeshComponent* C) { return FPlantDraw::IsPlant(C); }
 
 	static TArray<UInstancedStaticMeshComponent*> Of(AArtInstances& Home)
 	{
@@ -64,6 +64,7 @@ namespace PlantDraw
 		Where.SetNum(Old.GetInstanceCount());
 		for (int32 i = 0; i < Where.Num(); ++i) Old.GetInstanceTransform(i, Where[i], false);
 		Home.Swapped(&Old, C);
+		FOnePaint::Swapped(&Old, C);
 		Old.DestroyComponent();
 		Home.AddInstanceComponent(C);
 		C->AddInstances(Where, false, false);
@@ -86,6 +87,16 @@ namespace PlantDraw
 			else if (FPlantDraw::bShadows && C->ComponentTags.Remove(Shades)) C->SetCastShadow(true);
 		}
 	}
+}
+
+bool FPlantDraw::IsPlant(const UInstancedStaticMeshComponent* Group)
+{
+	const UStaticMesh* Mesh = Group ? Group->GetStaticMesh() : nullptr;
+	if (!Mesh) return false;
+	if (Mesh->GetNumLODs() > 1) return true;
+	// One paint's twin of a plant: the same path under /Game/Art/One.
+	const FString Path = Mesh->GetPathName();
+	return Path.StartsWith(TEXT("/Game/Art/One/")) && Path.Contains(TEXT("/Plants/"));
 }
 
 void FPlantDraw::Start(AArtInstances& Home) { PlantDraw::Set(Home); }

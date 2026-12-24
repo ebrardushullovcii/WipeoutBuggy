@@ -145,3 +145,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [race-speed.md](race-speed.md) | What a race holds and costs, the switches that price each thing in it, and lighter spectators |
 | [speed-light-and-shadows.md](speed-light-and-shadows.md) | Cheaper light, shadows and picture steps: tests for the PC, one line each. Suggestions from the cloud, 24 December |
 | [speed-old-maps.md](speed-old-maps.md) | What Redwater and the dam draw, counted |
+| [one-paint/](one-paint/README.md) | What a texture can replace: many paints made into one. Ranked list, tools and hooks for the F1 switches |

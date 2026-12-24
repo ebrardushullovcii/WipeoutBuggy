@@ -18,6 +18,7 @@
 #include "HAL/IConsoleManager.h"
 #include "LongPictures.h"
 #include "MapActors.h"
+#include "PlantDraw.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Paths.h"
@@ -77,9 +78,9 @@ namespace RaceSpeed
 		for (TActorIterator<AArtInstances> It(World); It; ++It)
 		{
 			TInlineComponentArray<UInstancedStaticMeshComponent*> Groups(*It);
-			// Plants are the ones with lighter versions for the distance. FPlantDraw has moved them to the plain kind of component, so the kind no longer tells.
+			// FPlantDraw has moved the plants to the plain kind of component, so the kind no longer tells. It knows which ones they are.
 			for (UInstancedStaticMeshComponent* Group : Groups)
-				Out.Of[IsPerson(*Group) ? People : Group->IsA<UHierarchicalInstancedStaticMeshComponent>() || (Group->GetStaticMesh() && Group->GetStaticMesh()->GetNumLODs() > 1) ? Plants : Copies].Add(Group);
+				Out.Of[IsPerson(*Group) ? People : Group->IsA<UHierarchicalInstancedStaticMeshComponent>() || FPlantDraw::IsPlant(Group) ? Plants : Copies].Add(Group);
 		}
 		// The cones and tires that can be knocked over. The race director finds them by the same tag.
 		for (TActorIterator<AStaticMeshActor> It(World); It; ++It)

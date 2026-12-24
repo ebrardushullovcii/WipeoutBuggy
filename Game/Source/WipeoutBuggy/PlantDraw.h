@@ -20,6 +20,8 @@ struct FPlantDraw
 	/** F1: off takes their shadows away, to see what those cost. */
 	static inline bool bShadows = true;
 
+	/** Only plants have lighter versions for the distance, see AArtInstances::AddBatch. With one paint (OnePaint.h) they wear a model without those, but it lies in a folder Plants like the one it replaces. */
+	static bool IsPlant(const UInstancedStaticMeshComponent* Group);
 	/** For a map that opens, before anything else looks for its plants. */
 	static void Start(AArtInstances& Home);
 	/** After one of the values above changed. */
