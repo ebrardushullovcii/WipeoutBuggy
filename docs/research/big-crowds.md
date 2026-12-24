@@ -4,7 +4,7 @@
 
 The game’s way of drawing crowds is sound and should stay. The likely big costs are towers drawn at full detail, enemy shadows, and enemies that keep too much detail at a distance. Earlier notes report 130 to 140 fps, but not how many enemies were there, and I found no results of the heaviest moments. So the first step is one run of the fixed speed test.
 
-**Read from the `next` branch** on 23 December 2026, 20:00 UTC, not from `main`. That branch also brings three documents that go with this one: [speed-code.md](https://github.com/ebrardushullovcii/wipeoutbuggy/blob/next/docs/speed-code.md) (what the code costs), [speed-models.md](https://github.com/ebrardushullovcii/wipeoutbuggy/blob/next/docs/speed-models.md) (what every model costs) and [speed-test.md](https://github.com/ebrardushullovcii/wipeoutbuggy/blob/next/docs/speed-test.md) (the fixed test). Where they count or measure something, follow them.
+**Read from the `next` branch** as it was on 23 December 2026, 20:00 UTC. All of that is in `main` now. Three documents go with this one: [speed-code.md](../speed-code.md) (what the code costs), [speed-models.md](../speed-models.md) (what every model costs) and [speed-test.md](../speed-test.md) (the fixed test). Where they count or measure something, follow them.
 
 ## What to do, in order
 
@@ -37,7 +37,7 @@ This comes from reading the `next` branch and its speed reports on 23 December 2
 - **Basic surfers:** about 1.0 million at 290 alive and 1.5 million at 450, estimated with a normal mix of distances.
 - **35 standard towers of one kind:** 2.4 to 3.1 million at the highest normal upgrade, and 665 to 1,995 draw calls. Shadows can add as many draw calls again.
 - **17 merged towers of one kind:** 1.8 to 3.1 million up close, or 0.8 to 1.5 million with the second level.
-- The full list is in [speed-models.md](https://github.com/ebrardushullovcii/wipeoutbuggy/blob/next/docs/speed-models.md).
+- The full list is in [speed-models.md](../speed-models.md).
 
 ### Why enemies should get lighter sooner (my estimate)
 
@@ -140,7 +140,7 @@ Each line names its version. “My view” marks an idea of mine rather than a s
 
 ### Game code
 
-The project’s own code report, [speed-code.md](https://github.com/ebrardushullovcii/wipeoutbuggy/blob/next/docs/speed-code.md), goes deeper than this research, so follow that one. Its times are estimates too.
+The project’s own code report, [speed-code.md](../speed-code.md), goes deeper than this research, so follow that one. Its times are estimates too.
 
 1. **Finding neighbours and tower targets is cheap.** The report estimates 0.1 to 0.4 ms per frame with 290 enemies and 35 towers.
 2. **Ground checks against the detailed map cost far more** per call. Animals, splashes and the building view were the worst places, and fixes for them are on `next`.
