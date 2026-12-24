@@ -29,6 +29,8 @@ class UPuffField : public UInstancedStaticMeshComponent
 	GENERATED_BODY()
 
 public:
+	/** F1 "What costs speed": 0 = draw all puffs, 1 = skip invisible near_fade (<250 cm) & alpha <0.08, 2 = skip alpha <0.16 & close veil. */
+	static inline int32 FadeCutMode = 0;
 	UPuffField();
 	virtual bool SetStaticMesh(UStaticMesh* Mesh) override;
 	void Prewarm();
