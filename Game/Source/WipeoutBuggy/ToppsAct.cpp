@@ -195,6 +195,8 @@ public:
 
 	virtual void Always(float Dt) override
 	{
+		// While he sleeps nobody drills them, but they stay on his team. Let go, they would walk to the tank and nothing could hurt them.
+		if (C->Special.Sleeps(T)) for (const FMate& M : Team) if (FSurfer* S = Find(M.Id); S && S->Mood == ESurferMood::Held) { S->HoldUntil = Now() + 1.0; S->HoldClip = ESurferClip::Idle; }
 		for (int32 i = Popped.Num() - 1; i >= 0; --i)
 		{
 			FPopped& P = Popped[i];
@@ -266,7 +268,7 @@ private:
 		const FName Muzzles[] = { B >= 4 ? "S4_Cannon" : "TT_Snout", "T3_Snout_L", "T3_Snout_R" };
 		const FVector Ends[] = { FVector(0, 540, 0), FVector(-160, 385, -23), FVector(160, 455, -23) };
 		const int32 K = A >= 3 ? Pipe % 3 : 0, I = Piece(Muzzles[K]);
-		return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 1230) : T.Pieces[I].Part->GetComponentTransform().TransformPosition(Ends[K]);
+		return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 1230) : T.PieceWorldTransform(I).TransformPosition(Ends[K]);
 	}
 
 	/** This one gets a shirt that leaves the snout in so many seconds. */
@@ -297,7 +299,7 @@ private:
 			FThrown P;
 			const int32 Id = X.Id;
 			P.Piece = "Shirt_Roll"; P.From = Muzzle(X.Pipe); P.To = S->Pos;
-			P.Flight = 0.35f + float(FVector::Dist(P.From, P.To)) / 9000.f; P.Arch = Arch; P.Spin = 700.f;
+			P.Flight = 0.35f + float(FVector::Dist(T.GetActorLocation() + FVector(0, 0, 1230.f), P.To)) / 9000.f; P.Arch = Arch; P.Spin = 700.f;
 			P.Follow = [this, Id](FVector& Out) { const FSurfer* On = Find(Id); if (On) Out = On->Pos + FVector(0, 0, 130); return On != nullptr; };
 			P.Land = [this, Id](const FVector& Hit)
 			{

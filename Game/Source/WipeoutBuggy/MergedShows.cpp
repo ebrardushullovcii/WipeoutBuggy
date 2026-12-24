@@ -81,6 +81,8 @@ protected:
 		if (T.Every("splat", 0.07f)) R.Fx()->Splash(To + FMath::VRand() * 160., 1.3f, EFxLook::Water);
 	}
 
+	virtual bool HasActiveShow() const override { return Tiles.Num() > 0 || Puddles.Num() > 0; }
+
 	virtual void Show(float Dt) override
 	{
 		const float Age = C->Clock() - Began, Stay = HoldFor();
@@ -211,6 +213,8 @@ protected:
 		Men.RemoveAll([Now](const FMan& M) { return M.Does == EDoes::Melts && Now - M.Since > MeltFor; });
 	}
 
+	virtual bool HasActiveShow() const override { return Men.Num() > 0; }
+
 	virtual void Show(float Dt) override
 	{
 		static const FName Looks[] = { "Snowman_1", "Snowman_2", "Snowman_3" };
@@ -275,7 +279,7 @@ protected:
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
 		Bolts = 0;
-		for (const FSurfer* S : Them) HitLater(*S, FMath::FRand() * ShockFor * 0.8f);
+		for (const FSurfer* S : Them) HitLater(*S, T.Dice.FRand() * ShockFor * 0.8f);
 	}
 
 	virtual void Strike(FSurfer& S) override

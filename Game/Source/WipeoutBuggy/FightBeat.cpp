@@ -1,9 +1,13 @@
 #include "FightBeat.h"
 #include "Crowd.h"
+#include "HAL/FileManager.h"
 #include "InstancePool.h"
 #include "MapTrick.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
 
 namespace
 {
@@ -13,41 +17,56 @@ namespace
 	bool IsFree(const FSurfer& S) { return S.bDead || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Slide || S.Mood == ESurferMood::Ride; }
 }
 
-float FFightBeat::Take(float Dt)
+int32 FFightBeat::TurnOf(const FSurfer& S) { return S.Info->bBoss ? 0 : S.Id & (Turns - 1); }
+
+void FFightBeat::Reset()
 {
-	static const bool bAsked = FParse::Value(FCommandLine::Get(), TEXT("FightBeat="), PerSecond); // for tests: -FightBeat=0 is as before
+	Time = 0.0;
+	for (int32 i = 0; i < Turns; ++i) { Last[i] = 0.0; DueNow[i] = 0.f; Steps[i] = 0; }
+	Usual = 1.f / 60.f;
+	bGlides = bAnyDue = false;
+	FInstancePool::Thinks.Forget();
+}
+
+void FFightBeat::Take(float Dt)
+{
+	static bool bAsked = false;
+	if (!bAsked)
+	{
+		bAsked = true;
+		FParse::Value(FCommandLine::Get(), TEXT("FightBeat="), PerSecond); // for tests: -FightBeat=0 is as before
+		FParse::Bool(FCommandLine::Get(), TEXT("FightSpread="), bSpread);
+	}
 	const float Step = PerSecond > 1.f ? 1.f / PerSecond : 0.f;
 	Usual += (Dt - Usual) * 0.1f;
+	Time += Dt;
 	FPoolThinks& Thinks = FInstancePool::Thinks;
 	// Two limits, so a rate right between them doesn't switch back and forth.
-	const bool bWant = Step > 0.f && Usual < Step * (bGlides ? 0.97f : 0.92f);
-	if (!bWant)
+	bGlides = Step > 0.f && Usual < Step * (bGlides ? 0.97f : 0.92f);
+	bAnyDue = false;
+	for (int32 i = 0; i < Turns; ++i)
 	{
-		const float All = Dt + Left;
-		Left = 0.f; bGlides = false; At += All;
-		++Thinks.Count; Thinks.bNow = Thinks.bShown = false;
-		return All;
+		DueNow[i] = 0.f;
+		if (!bGlides) { DueNow[i] = float(Time - Last[i]); Last[i] = Time; }
+		else
+		{
+			// Every turn has its own moment in each step. A slow picture in between makes one longer step instead of several, and right after a change nobody gets a very short one.
+			const double Off = bSpread ? double(Step) * i / Turns : 0.0;
+			const double Then = (FMath::FloorToDouble((Time - Off) / Step + 0.001) * Step) + Off;
+			if (Then - Last[i] > Step * 0.5) { DueNow[i] = float(Then - Last[i]); Last[i] = Then; }
+		}
+		if (DueNow[i] > 0.f) { bAnyDue = true; ++Steps[i]; Thinks.Next(i, DueNow[i]); }
+		Thinks.Turns[i].Since = float(Time - Last[i]); Thinks.Turns[i].Before = Thinks.Turns[i].Since - Dt;
 	}
-	bGlides = true;
-	Left += Dt;
-	// A slow picture in between makes one longer step instead of several.
-	const float Now = FMath::FloorToFloat(Left / Step + 0.001f) * Step;
-	if (Now > 0.f)
-	{
-		Left = FMath::Max(Left - Now, 0.f);
-		At += Now;
-		++Thinks.Count; Thinks.Long = Now;
-	}
-	Thinks.bNow = Now > 0.f; Thinks.bShown = true;
-	Thinks.Since = Left; Thinks.Before = Left - Dt;
-	return Now;
+	Thinks.bNow = bAnyDue && bGlides; Thinks.bShown = bGlides;
+	Thinks.Who = 0;
 }
 
 void FFightBeat::Moves(FSurfer& S, float Dt, float Next) const
 {
 	FSurferGlide& G = S.Glide;
 	G.From = S.Pos; G.FromYaw = S.Yaw;
-	G.Long = Dt; G.Next = Next; G.At = At;
+	G.Long = Dt; G.Next = Next; G.At = Last[TurnOf(S)]; G.bNew = true;
 }
 
 void FFightBeat::End(ACrowd& Crowd) const
@@ -56,7 +75,8 @@ void FFightBeat::End(ACrowd& Crowd) const
 	for (FSurfer& S : Crowd.Surfers)
 	{
 		FSurferGlide& G = S.Glide;
-		if (G.At != At) continue;
+		if (!G.bNew) continue;
+		G.bNew = false;
 		if (G.From != S.Was) G.Long = 0.f; // put somewhere else on the way
 		G.To = S.Pos; G.ToYaw = S.Yaw;
 	}
@@ -72,7 +92,7 @@ void FFightBeat::Show(ACrowd& Crowd) const
 		FVector P = S.Pos;
 		float Yaw = S.Yaw;
 		const bool bCut = G.At < 0.0 || G.Long <= 0.f || G.From != S.Was || FVector::DistSquared(G.From, G.To) > FMath::Square(Jump);
-		const float Since = float(At - G.At) + Left;
+		const float Since = float(Time - G.At), Left = float(Time - Last[TurnOf(S)]);
 		if (IsFree(S))
 		{
 			// Whoever flies is shown where they are now and not a step later, or a fast car would drive through them. The same sum as the next step will do, see MoveFlying().
@@ -101,6 +121,19 @@ void FFightBeat::Show(ACrowd& Crowd) const
 void FFightBeat::Hide(ACrowd& Crowd) const
 {
 	FInstancePool::Thinks.bShown = false; // while nothing runs, nobody says what they draw
+	static int32 SnapGoal = -1;
+	static int32 Snapped = 0;
+	if (SnapGoal < 0) { SnapGoal = 0; FParse::Value(FCommandLine::Get(), TEXT("BeatSnap="), SnapGoal); }
+	if (SnapGoal > 0 && Snapped < SnapGoal && bGlides && Time > 4.0 && FApp::CanEverRender())
+	{
+		const FString Dir = FPaths::ProjectSavedDir() / TEXT("SpeedTests/beat-snaps");
+		if (Snapped == 0) IFileManager::Get().MakeDirectory(*Dir, true);
+		const FString File = FPaths::ConvertRelativePathToFull(Dir / FString::Printf(TEXT("beat_f%02d.png"), Snapped));
+		FScreenshotRequest::RequestScreenshot(File, false, false);
+		UE_LOG(LogTemp, Display, TEXT("FightBeat snap %02d: gliding=%d steps=%u at=%.4f left=%.4f usual_ms=%.2f"),
+			Snapped, bGlides ? 1 : 0, Steps[0], Time, float(Time - Last[0]), Usual * 1000.f);
+		++Snapped;
+	}
 	if (!bGlides) return;
 	for (FSurfer& S : Crowd.Surfers)
 	{

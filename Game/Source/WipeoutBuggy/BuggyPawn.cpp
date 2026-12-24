@@ -1,4 +1,5 @@
 #include "BuggyPawn.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameSettings.h"
 #include "RaceController.h"
@@ -9,6 +10,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "DrainFlood.h"
 #include "DriveHud.h"
 #include "EngineSound.h"
 #include "EngineUtils.h"
@@ -24,6 +26,7 @@
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "MapActors.h"
+#include "OnePaint.h"
 #include "MapTrick.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -34,6 +37,7 @@
 #include "NewCarLooks.h"
 #include "PuffField.h"
 #include "Sea.h"
+#include "SnowLook.h"
 #include "TankGuards.h"
 #include "TunePanel.h"
 #include "WaterSkin.h"
@@ -136,9 +140,11 @@ void ABuggyPawn::BeginPlay()
 	OnCarChanged.Broadcast(); // with -Vehicle, a round that began first still has the buggy's places for weapons
 	Puffs->SetStaticMesh(Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
 	if (UMaterialInterface* PuffLook = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Puff.M_Puff"))) Puffs->SetMaterial(0, PuffLook);
+	Puffs->Prewarm();
 	Dust->SetStaticMesh(Puffs->GetStaticMesh());
 	ThinPaint = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Thin.M_Thin"));
 	if (UMaterialInterface* DustLook = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Mist.M_Mist"))) Dust->SetMaterial(0, DustLook);
+	Dust->Prewarm();
 
 	for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) Map = *It;
 	Sea = ASea::Get(GetWorld());
@@ -156,6 +162,7 @@ void ABuggyPawn::BeginPlay()
 void ABuggyPawn::AsyncPhysicsTickActor(float Dt, float SimTime)
 {
 	Super::AsyncPhysicsTickActor(Dt, SimTime);
+	if (FSpeedLab::bNoCarPhysics) return;
 	FScopeLock Lock(&Guard);
 	if (!bReady) return;
 	if (FBodyInstanceAsyncPhysicsTickHandle Handle = Hull->GetBodyInstanceAsyncPhysicsTickHandle())
@@ -310,6 +317,7 @@ void ABuggyPawn::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ABuggyPawn_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Buggy);
 	Super::Tick(Dt);
+	if (FSpeedLab::bNoCarPhysics) return;
 	ReadInput(Dt);
 	TArray<FBuggyLanding> Landed;
 	{
@@ -726,6 +734,33 @@ void ABuggyPawn::WearShape()
 	for (UStaticMeshComponent* W : Worn) if (W) W->SetVisibility(C.Name == "Buggy");
 	BikeLean = WeightUp = WeightSpeed = JawOpen = JawSpeed = FlapOpen = 0.f;
 	FNewCarLooks::Wear(NewLooks, *this);
+	SyncCleanBuggy();
+	FOnePaint::Refresh(GetWorld());
+}
+
+void ABuggyPawn::SyncCleanBuggy()
+{
+	const bool bOverlap = !bCleanBuggy;
+	if (Hull) Hull->SetGenerateOverlapEvents(bOverlap);
+	if (Roof) Roof->SetGenerateOverlapEvents(bOverlap);
+	if (Body) Body->SetGenerateOverlapEvents(bOverlap);
+	if (Board) Board->SetGenerateOverlapEvents(bOverlap);
+	for (int32 i = 0; i < 4; ++i)
+	{
+		if (Wheels[i]) Wheels[i]->SetGenerateOverlapEvents(bOverlap);
+		if (Calipers[i]) Calipers[i]->SetGenerateOverlapEvents(bOverlap);
+	}
+	for (UStaticMeshComponent* P : PartMeshes) if (P) P->SetGenerateOverlapEvents(bOverlap);
+	for (UStaticMeshComponent* W : Worn) if (W) W->SetGenerateOverlapEvents(bOverlap);
+	if (Driver)
+	{
+		Driver->SetGenerateOverlapEvents(bOverlap);
+		Driver->bEnableUpdateRateOptimizations = bCleanBuggy;
+		Driver->VisibilityBasedAnimTickOption = bCleanBuggy
+			? EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered
+			: EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+		Driver->SetComponentTickInterval(bCleanBuggy ? (1.f / 30.f) : 0.f);
+	}
 }
 
 void ABuggyPawn::ShowRacks(const TArray<FString>& Names) { if (NewLooks) NewLooks->ShowRacks(Names); }
@@ -895,7 +930,7 @@ void ABuggyPawn::Burst(const FVector& At, EBuggyGround Ground, int32 Count, floa
 		P.Life = FMath::FRandRange(0.4f, 0.95f);
 		P.Gravity = bWet ? 980.f : -40.f;
 		P.Drag = bWet ? 0.5f : 3.f;
-		P.Color = GroundColor(Ground) * FMath::FRandRange(0.85f, 1.15f);
+		P.Color = (bWet ? GroundColor(Ground) : SnowLook::Dust(GetWorld(), GroundColor(Ground))) * FMath::FRandRange(0.85f, 1.15f);
 		P.Glow = bWet ? 0.25f : 0.05f;
 		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
@@ -923,7 +958,8 @@ void ABuggyPawn::MakeEffects(float Dt)
 	{
 		const FBuggyWheelState& W = State.Wheels[2 + (FMath::RandBool() ? 1 : 0)];
 		if (!W.bGrounded || FWheelStrips::Covers(this, W.Ground)) continue;
-		const bool bWet = W.Ground == EBuggyGround::Water;
+		const EBuggyGround Under = FDrainFlood::Wets(this) ? EBuggyGround::Water : W.Ground; // the flood in "Down the Drain" lies on a dirt road
+		const bool bWet = Under == EBuggyGround::Water;
 		const bool bClod = W.Ground == EBuggyGround::Mud || (W.Ground == EBuggyGround::Grass && FMath::FRand() < 0.75f);
 		FPuff P;
 		P.Pos = W.Contact + FMath::VRand() * 14.f + FVector(0, 0, 8);
@@ -934,7 +970,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 		P.Life = FMath::FRandRange(0.35f, 0.85f);
 		P.Gravity = bWet || bClod ? 980.f : -50.f;
 		P.Drag = bWet || bClod ? 0.4f : 2.4f;
-		P.Color = GroundColor(W.Ground) * FMath::FRandRange(0.85f, 1.2f);
+		P.Color = (bWet ? GroundColor(Under) : SnowLook::Dust(GetWorld(), GroundColor(Under))) * FMath::FRandRange(0.85f, 1.2f);
 		P.Glow = bWet ? 0.25f : 0.05f;
 		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Containers/Ticker.h"
+#include "FrameBlackBox.h"
 #include "RoundGame.h"
 #include "RoundRules.h"
 #include "Subsystems/GameInstanceSubsystem.h"
@@ -45,6 +46,7 @@ public:
 	/** A picture that takes longer than this is written down with its place, in milliseconds. */
 	static inline float SlowMs = 25.f;
 	FString Told() const;
+	FString BlackBoxStatus() const { return BlackBox.StatusText(); }
 
 private:
 	/** Everything a wave's line is made of. The round itself may be gone by the time the line is written. */
@@ -97,6 +99,9 @@ private:
 	float Stood = 0.f, HurtFrom = 0.f, HurtAt = 0.f, LeakFrom = 1.f, LeakAt = 0.f;
 	TMap<FString, float> HurtBy, LeakBy;
 	bool bStuck = false;
+	bool bHadBoss = false;
+	int32 SeenWaveEvent = -1, SeenOpenedEvent = 0, SeenSupers = 0;
+	FFrameBlackBox BlackBox;
 	FRoundRules Rules;
 	FTSTicker::FDelegateHandle Ticker;
 };

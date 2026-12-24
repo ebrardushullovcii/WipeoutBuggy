@@ -26,3 +26,7 @@ Tower_HermitCrab,Tower,HermitCrab,Stars,2,Coast,
 Tower_ShirtCannon,Tower,ShirtCannon,Stars,5,Coast,
 Tower_Signpost,Tower,Signpost,Stars,7,Coast,
 Tower_Bank,Tower,Bank,Stars,9,Coast,
+TowerSpot_5,TowerSpot,5,Stars,3,Coast,A fifth kind of tower in every round
+TowerSpot_6,TowerSpot,6,Stars,6,Coast,A sixth kind of tower in every round
+TowerSpot_7,TowerSpot,7,Stars,10,Coast,A seventh kind of tower in every round
+TowerSpot_8,TowerSpot,8,Stars,14,Coast,An eighth kind of tower in every round

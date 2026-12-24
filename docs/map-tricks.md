@@ -76,14 +76,15 @@ It ends early when its wave is over. In a round that is picked up later, what it
 
 - **The deck leans** every 45 seconds, to one side and then the other. The picture leans, the car slides slowly down the deck and jumps farther that way, crowds get faster or slower, and stunned surfers, XP, chests, loungers and beach balls slide.
 - **The rail bounces you back** where it's closed, and the net throws you on deck again.
+- **The sea throws enemies back on deck.** Geese run straight at your car and fall off the side of a gangway. Before, they went on along the sea floor, under the ship.
 - **The Ice Cube,** wave 10: seen on the horizon one wave earlier. It slides from side to side, knocks surfers over and breaks after five bumps or when its time is up. **It rarely hits anybody:** its trough across the bow is 32 m from the closest road, so it only meets surfers who left the roads. In one round watched closely it slid 527 m and hit nobody. To change that, the trough in the map has to cross a road.
 - **Jump far enough and you go overboard.** The net is 24 m wide, and a big jump clears it. In two hours of robot rounds that happened 14 times. The car was set back each time, and the tank lost nothing.
 
 ### Corn
 
 - **Corn lies flat where you drive** and stands up again after two waves.
-- **Surfers follow your lanes** if a lane is worth it. For every place on the map it knows the cheapest way to the tank, where a metre in standing corn counts as 3.5. So there are no dead ends and nobody gets trapped. It's worked out next to the game, at most once a second.
-- **The Harvest,** wave 9: a combine drives across the map and back. What it mows stays flat, and whoever gets in comes out as a hay bale. Its back is a ramp. It leaves two golden chests.
+- **Surfers follow your lanes** if a lane is worth it. For every place on the map it knows the cheapest way to the tank, where a metre in standing corn counts as 3.5. So there are no dead ends and nobody gets trapped. It's worked out next to the game, at most once a second. Only 35% of them follow lanes (F1: "How many follow them"). When all did, 77% came to the tank from just two of eight sides after the Harvest, with 75% leaving the roads. With 35% it's 52%.
+- **The Harvest,** wave 17: a combine drives across the map and back. What it mows stays flat, and whoever gets in comes out as a hay bale. Its back is a ramp. It leaves two golden chests.
 - **Looks:** 21,000 patches in blocks of 24 m, with three levels of detail. Until the plants from PR 150 are imported, they're plain boxes.
 
 ### Airport
@@ -96,6 +97,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **40% gravity in the air** for the car, normal gravity on the ground, so driving there stays the same. Flips only start on jumps of 4 seconds or longer, and the camera goes back.
 - **Over the edge** you come back in on the other side. Off, it throws you back in.
 - **WHY,** wave 9: gravity is gone for 10 seconds. Everybody floats, and the fall hurts surfers.
+- **The lever shows it:** its arm stands on LOW, trembles its way to HIGH while surfers gather around it, and swings to WHY. A lamp above each word lights up.
 
 ### Ski valley
 
@@ -103,6 +105,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **Live lines for the avalanches:** how wide they are, how much health they take, how long they bury, after how many waves a slope is full again, how fast they are, and how long a jump it takes.
 - **Surfers sled** at 6 m/s wherever it goes down, and the rink is slippery.
 - **The two chairlifts run** at 3 m/s, down on one side and back up on the other. Nobody rides on them yet, and they stop nothing.
+- **Fences, flags and signs fly away** when the car hits them, and so do hockey goals, skis, sledges, piles of snowballs and stuck surfers. They cost no speed. After 45 seconds they stand again, once the car is 70 m away. `FlyAways.cpp` does it for any map: give it the names of the meshes. At most twelve parts move at once, without shadows.
 - **The Snowman's head,** wave 10: crooked one wave earlier. It rolls around the valley, grows, and up to 40 surfers stick to it. Ram it to send it somewhere else. It bursts after one and a half laps or eight bumps, with a chest for every 15 surfers on it.
 
 ## Places

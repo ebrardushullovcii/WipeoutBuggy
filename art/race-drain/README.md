@@ -2,7 +2,9 @@
 
 The dam has let go of its water, and all of it wants to go to the sea. So do you. The flood does half of the driving, and the finish line floats away.
 
-Open **race-drain.blend** in Blender 5.3.1. It is a **layout in plain gray shapes** for the first test drive. **It isn't in the game yet, and nobody has driven it in Unreal.** It's a suggestion from the cloud, made on 23 December 2026.
+![The drain, with the finished look](renders/look-the-drain.jpg)
+
+**The finished look is in [look](look/README.md)** and lies on top of the plain layout, which this page describes. **race-drain.blend** is the layout in plain gray shapes, for changing the road, the jumps and the shortcuts. Open it in Blender 5.3.1. It's a suggestion from the cloud, made on 23 December 2026.
 
 ![The route from above, with its jumps, shortcuts and heights](renders/0-map.jpg)
 
@@ -33,7 +35,7 @@ Stations are metres along the road. `source/route.py` holds the whole route, wit
 | `DROP 2` | 701 | |
 | Jump 2, the waterfall | 769 | 24 m gap, 21 m down |
 | The first finish | 881 | Only a banner on two floats, without collision |
-| Aqueduct, on top | 947 | Raised rims on both sides, 18 m above the other road |
+| Aqueduct, on top | 947 | Raised rims on both sides, 18 m above the other road. Invisible walls stand on both rims and along both sides of the landing before it, because the rims threw cars over the side. The railing of the finished look shows where they are |
 | The drain | 1007 to 1290 | The bend leans in, like the side of a basin |
 | Aqueduct, below | 1350 | |
 | Jump 3, end of the river | 1491 | 16 m gap, 10 m down |
@@ -90,26 +92,19 @@ It is a simple car, not the game's. How the landings and the water feel has to b
 
 ## The flood and the floating finish
 
-`game/DrainFlood.h` and `.cpp` hold both, with their own page in the F1 menu. **They have never been compiled in Unreal,** only against small stand-ins. The rules themselves are in `game/DrainRules.h` and can be tried anywhere (`source/try_rules.cpp`).
+`Game/Source/WipeoutBuggy/DrainFlood.h` and `.cpp` hold both, with their own page in the F1 menu. The rules themselves are in `DrainRules.h` beside them and can be tried anywhere (`source/try_rules.cpp`). The copies in `game/` are the first draft, before the finished look.
 
 - **The flood** pushes every car along the road, also the rivals. Today's car gets about 20 km/h faster on straights and 11 in bends. Whoever is last gets up to 30% more push. It stops pushing at 104 km/h.
 - **The first finish** floats off when you're within 70 m, hops over the last load, and ends at the real finish. The race still ends at the same place as before, so nothing in the race code has to change.
 
-**F1 page "Down the Drain":** how hard the flood pushes, the extra for whoever is last, the speed where it stops, whether the finish floats, how far ahead it stays, let it go now, put it back, and what the flood gives you at this spot.
+**F1 page "Down the Drain":** how hard the flood pushes, the extra for whoever is last, the speed where it stops, whether the finish floats, how far ahead it stays, let it go now, put it back, how fast, white and rough the water is, how fast the drain turns its toys, spray from the wheels, and what the flood gives you at this spot.
 
 ## Putting it into the game
 
-Other agents work on these files, so nothing here touched them.
-
-1. **Rows for three tables** wait in `data/`: `race_tracks`, `race_places` and `unlocks`. Add them to the files of the same name in the main `data` folder. The race unlocks the ship, so the ship has to come first or together with it.
-2. **Import the track:** `Import-Race.ps1 -Track DownTheDrain`, and add its level to `MapsToCook`. `Game/Tools/races/DownTheDrain.json` is already there and keeps its paints apart from the other races.
-3. **Copy `game/DrainRules.h`, `DrainFlood.h` and `DrainFlood.cpp`** to `Game/Source/WipeoutBuggy`, and apply `game/hook-in.patch`. It adds one line to `FBuggySim::Step`: `git -c core.autocrlf=false apply --3way --ignore-whitespace art/race-drain/game/hook-in.patch`
-4. **Add the page to [how-to-run.md](../../docs/how-to-run.md),** once it works.
+The code, the rows in the tables and the level's place in the menu are in. After a change to the race, run `Import-Race.ps1 -Track DownTheDrain`. `Game/Tools/races/DownTheDrain.json` has what this race needs beyond the coast's, and keeps its paints apart from the other races.
 
 ## Still rough
 
-- Everything is a plain shape, and the ship is only a deck, a hull and three funnels.
-- **The water doesn't move.** The flood is a painted road. The import can already make rivers that run one way, but this one goes round bends, so that needs a try.
 - **The roofs stand still.** In the plan they float past as moving ramps. That needs its own code and a try in the game first.
 - **The floating finish slides over dry land** after jump 3, and jumps gaps along the line of the road. Nobody has seen yet if that looks funny or wrong.
 - The harbour after jump 3 has fewer surprises than the flood.

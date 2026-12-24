@@ -1,4 +1,5 @@
 #include "FxField.h"
+#include "WeaponStage.h"
 #include "WeaponSteady.h"
 
 /**
@@ -35,7 +36,7 @@ class FDriveInAct : public FSteadyAct
 	static constexpr float ThrowSpeed = 2900.f, HopSpeed = 2300.f;
 	/** The screen stands this far behind the middle of the crowd. It goes away when the car comes this close, so it's never in the way. */
 	static constexpr float Behind = 700.f, TooClose = 1000.f, SitDown = 1.1f;
-	static constexpr int32 FlopsSeen = 14, PopsSeen = 12;
+	static constexpr int32 FlopsSeen = 14, PopsSeen = 12, TailsSeen = 8;
 	static inline const FLinearColor Butter = FLinearColor(1.f, 0.82f, 0.3f), Corn = FLinearColor(1.f, 0.96f, 0.85f);
 
 public:
@@ -82,13 +83,18 @@ public:
 		{
 			if (!F.bOut || ++Seen > FlopsSeen) continue;
 			// It spins flat, or it would lose its popcorn.
-			Put(F.Look ? "Corn_Flop_2" : "Corn_Flop_1", FTransform(FRotator(0, F.Spin, 0), Place(F), FVector(1.35f * Grown(F.W, 0.7f))), NAME_None, 0.f, &F.Memo);
+			const FVector At = Place(F);
+			const float Size = 2.1f * Grown(F.W, 0.7f);
+			Put(F.Look ? "Corn_Flop_2" : "Corn_Flop_1", FTransform(FRotator(0, F.Spin, 0), At, FVector(Size)), NAME_None, 0.f, &F.Memo);
+			// The path it hops along, so that you see whom it slaps.
+			if (Seen <= TailsSeen) FWeaponStage::Tail(Fx(), At, (At - F.From).GetSafeNormal(), FMath::Min(float(FVector::Dist(At, F.From)), 480.f), 20.f * Size, Butter, Corn);
 		}
 		if (Film.Step != EFilm::None)
 		{
 			const FName Clip = Film.Step == EFilm::Up ? FName("Screen_Up") : Film.Step == EFilm::Runs ? FName("Screen_Film") : FName("Screen_Down");
 			// However long it runs, it gets to its end.
 			const float Time = Film.Step == EFilm::Runs ? Film.T / FilmTime() * (ClipSeconds("Drive_Screen", Clip) - 0.02f) : Film.T;
+			const TGuardValue<bool> Solid(FWeaponShow::bSolid, FWeaponShow::bSolid || FWeaponStage::Aside(Car(), Crowd(), Film.At, 450.f));
 			Put("Drive_Screen", FTransform(FPropArt::Facing(Film.Yaw), Film.At), Clip, Time, &Film.Memo);
 		}
 		if (!PartShown()) return;

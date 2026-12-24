@@ -18,7 +18,7 @@ namespace CornTrick
 {
 	const TCHAR* Corn = TEXT("Corn");
 	const FMapValue Height(Corn, TEXT("Height")), LaneWidth(Corn, TEXT("LaneWidth")), LaneWaves(Corn, TEXT("LaneWaves")), Follow(Corn, TEXT("Follow")), Share(Corn, TEXT("FollowShare")), Detour(Corn, TEXT("Detour")),
-		ShowWays(Corn, TEXT("ShowWays")), ShowCorn(Corn, TEXT("ShowCorn")), Whole(Corn, TEXT("Whole")), Simple(Corn, TEXT("Simple")),
+		ShowWays(Corn, TEXT("ShowWays")), ShowCorn(Corn, TEXT("ShowCorn")), Combed(Corn, TEXT("Combed")), Whole(Corn, TEXT("Whole")), Simple(Corn, TEXT("Simple")),
 		CombineSpeed(Corn, TEXT("CombineSpeed")), CombineHurts(Corn, TEXT("CombineHurts")), BaleSeconds(Corn, TEXT("BaleSeconds")), CarBale(Corn, TEXT("CarBale")), CarHurts(Corn, TEXT("CarHurts"));
 	const FLinearColor Straw(.86f, .66f, .2f), Paint(.75f, .12f, .08f), Gold(1.f, .72f, .1f), Dark(.08f, .09f, .1f);
 	/** The combine: half its width, and the seconds between its two trips. */
@@ -48,6 +48,7 @@ public:
 		Flying.Reset(); OnLane.Reset(); Trail.Reset(); bCarBale = false;
 		Field.StandUp();
 		bLast = true; bWaits = false;
+		bRig = false; Rest = Raised = 0.f; Path.Reset(); // starting over in the middle of a harvest never ends the event
 	}
 	virtual void NewWave(int32 Wave) override { Field.NewWave(Wave); WaveNow = Wave; Trail.RemoveAll([&](const FTrail& T) { return !T.bForever && T.Wave + Lanes.Waves <= Wave; }); }
 
@@ -167,7 +168,7 @@ public:
 
 	virtual void EventEnds() override
 	{
-		bRig = false;
+		bRig = false; Path.Reset();
 		FreeCar();
 		for (FBale& B : Flying) if (FSurfer* S = Find(B.Id)) Untie(*S);
 		Flying.Reset();
@@ -200,7 +201,7 @@ public:
 	{
 		using namespace CornTrick;
 		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(Home, 0);
-		Field.Height = Height; Field.Whole = Whole; Field.Simple = Simple; Field.bShow = ShowCorn.On();
+		Field.Height = Height; Field.Whole = Whole; Field.Simple = Simple; Field.bShow = ShowCorn.On(); Field.bStraw = Combed.On();
 		Field.Show(Cam ? Cam->GetCameraLocation() : FVector::ZeroVector);
 		if (ShowWays.On() && Lanes.Way.size()) DrawWays();
 		for (const FBale& B : Flying) if (B.Time > 1.1f) if (const FSurfer* S = Find(B.Id); S && !Crowd().Has(*S, ESurferClip::Baled)) Put(EToyShape::Cylinder, S->Pos + FVector(0, 0, 80), FVector(170, 170, 150), Straw, FQuat(FRotator(90, S->Yaw, 0)));
@@ -310,7 +311,7 @@ private:
 		return false;
 	}
 
-	FSurfer* Find(int32 Id) const { return Crowd().Surfers.FindByPredicate([Id](const FSurfer& S) { return S.Id == Id && !S.bDead; }); }
+	FSurfer* Find(int32 Id) const { return Crowd().Find(Id); }
 	void Untie(FSurfer& S) const { S.Tilt = 0.f; if (S.Mood == ESurferMood::Held) Crowd().LetGo(S, FVector(0, 0, 420)); }
 
 	/** In at the front, out at the back a second later, and then they roll downhill for a while. */
@@ -375,6 +376,6 @@ static FTunePageMaker CornPage(TEXT("Corn"), 6, [](FTunePage& P, UTunePanel& Pan
 	FMapTables::Lines(P, "Corn", { TEXT("Height"), TEXT("LaneWidth"), TEXT("LaneWaves"), TEXT("Follow"), TEXT("FollowShare"), TEXT("Detour"), TEXT("ShowWays") });
 	P.Action(TEXT("Flatten all corn"), AMapTricks::Do<FCornTrick>(Me, [](FCornTrick& T) { T.LieDown(); }));
 	P.Action(TEXT("Stand all corn up"), AMapTricks::Do<FCornTrick>(Me, [](FCornTrick& T) { T.StandUp(); }));
-	FMapTables::Lines(P, "Corn", { TEXT("ShowCorn"), TEXT("Whole"), TEXT("Simple"), TEXT("CombineSpeed"), TEXT("CombineHurts"), TEXT("BaleSeconds"), TEXT("CarBale"), TEXT("CarHurts") });
+	FMapTables::Lines(P, "Corn", { TEXT("ShowCorn"), TEXT("Combed"), TEXT("Whole"), TEXT("Simple"), TEXT("CombineSpeed"), TEXT("CombineHurts"), TEXT("BaleSeconds"), TEXT("CarBale"), TEXT("CarHurts") });
 	AMapTricks::WaveLines(P, TEXT("Corn"));
 }, [](UWorld* W) { return AMapTricks::IsOn(W, TEXT("Corn")); });

@@ -1,0 +1,43 @@
+# Loading and memory
+
+A suggestion by an agent, 24 December. What a round loads, what it no longer loads, and a short test for the PC.
+
+## How a round loads
+
+`Game/Source/WipeoutBuggy/RoundArt.cpp` asks for what the round can show, as soon as the round knows its map, car and towers. It comes in the background while the round runs, in this order:
+
+1. The picked towers with all their upgrades, and this map's tower base.
+2. The things of the weapons, surfers, bosses and road items that this map and this car can show.
+3. The pictures of the screens, without those of the menus, other maps and towers nobody picked. The big cards at the end come when the round is over.
+4. Merged towers, only once endless mode starts or merging is allowed in every round, and only those the picked towers can become. A merge in a saved game or a test brings its own files, all at once.
+
+The surfers come before the first picture, all at once, without the looks that belong to other maps. What stands around on the map from the start, such as the finds and the gulls, comes with them, and so do the fonts and the few pictures that every sign is made of. The sounds come in the background, with music, loops and important ones first.
+
+**A few at a time.** Unreal can't take back a file it has been asked for, and a level that opens finishes all of them first. So the long lists stay with `RoundArt.cpp`, which has 64 files on their way at a time, and a round that ends leaves the rest unasked. What is needed within seconds still goes at once. With a warm disk in the cloud the coast's last sounds are there after 2.6 seconds instead of 1.9. `-SpeedOff=LoadFewAtOnce` asks for everything at once, as before, and the switch is on the F1 page **What costs speed**.
+
+**A race has no round, so it brings its own.** [race-speed.md](race-speed.md) says what a race loads before its start and what it leaves out.
+
+**Nothing can be missing.** A model that isn't here when it's needed is loaded on the spot, as before. A sound or a picture on a screen comes in the background instead, so the game doesn't stop for it. A sound then starts a moment later, or not at all if its moment is over after 0.4 seconds. The four layers of the battle music start together, once all four are here. When the next round has everything of its own, the last round's is let go.
+
+In F1, **Loading & memory** shows how long the level took, what's still on its way, how many files the game stopped and waited for, and what lies in memory. It also switches between the three ways to load: only this round's, everything there is, or each thing when it first shows. `-LoadHow=2`, `1` and `0` do the same on the command line.
+
+**For whoever adds something:** a set of props that a round sets up later joins by itself (`FRoundArt::Join`), and `FPropArt::Need` fetches a piece in the background. A copy of a screen's picture needs `Sign::PictureToKeep`, because `Sign::Picture` may still be empty. In the log, `the game waited for` names every file that held up the game.
+
+## Test on the PC
+
+About three minutes, with nothing else running. It opens the maps one after the other, waits on each until everything is here, writes a file and quits:
+
+```
+WipeoutBuggy.exe -LoadTest=Coast+Redwater+Dam+Ship+Coast -LoadHow=1 -LoadTag=all
+WipeoutBuggy.exe -LoadTest=Coast+Redwater+Dam+Ship+Coast -LoadHow=2 -LoadTag=round
+```
+
+The files are `all.json` and `round.json` in `Saved/LoadTests`. For each map they say how long it took to open (`open_ms`), which part of that took how long (`steps_ms`), the longest picture afterwards, the files the game stopped and waited for (`waited_for`), the memory, the parts in the world, and the biggest pictures and models. The coast comes twice, so the second time shows what stays behind. The log names each picture over 60 ms. In a test with the editor, the longest one right after opening is Unreal listing its own files (`Asset Registry Tick` in a trace, 217 to 274 ms on later maps in the cloud). A packaged game has that list ready.
+
+Then play one round with `-LoadHow=2`, build each of the four towers, open a chest and look for a hitch at each first time.
+
+## One of each picture
+
+The towers' folder, the merged towers, the weapons and the surfers each bring their own copy of the same paint. `Tools/Share-Pictures.ps1` keeps one and lets all materials use it. `-OnlyLook` only lists them. Run it after an import, with the editor closed, and run it again after the next import.
+
+Tried on a full copy of the art on 24 December: it took half a minute, 135 pictures became small pointers to the one that stays, and the art went from 3.9 to 3.3 GB. Pictures with other settings, such as the race's item boxes, are left alone. Importing a model again brings its own copy back.

@@ -8,19 +8,23 @@
 #include "GameFramework/Actor.h"
 #include "Nonstop.h"
 #include "RoadMap.h"
+#include "TowerArt.h"
 #include "RoundGame.generated.h"
 
 /** The parts in RoundSave.cpp and MenuContinue.cpp are hooked in. */
 #define WB_ROUND_SAVE 1
 
 class AArsenal;
+class ABirds;
 class ABuggyPawn;
 class AItemThrower;
 class AFxField;
 class ALootField;
+class AWildlife;
 class FPropArt;
 class ATankActor;
 class ATowerActor;
+class FTowerArt;
 class USoundBoard;
 
 enum class ERoundPhase : uint8 { Ready, Fighting, Won, Lost };
@@ -89,6 +93,8 @@ struct FRoundNews
 	TMap<FName, float> DoneBy;
 	/** What each kind of tower did. */
 	TMap<FString, float> TowerBy;
+	/** Damage dealt by each individual standing tower index (for determinism proof tests). */
+	TMap<int32, float> DamageByTowerIndex;
 	/** How often something thrown from the car hit somebody. */
 	int32 ItemHits = 0;
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
@@ -121,6 +127,7 @@ class ARoundGame : public AActor
 
 public:
 	ARoundGame();
+	virtual ~ARoundGame() override;
 	virtual void BeginPlay() override;
 	virtual void Tick(float Dt) override;
 
@@ -149,6 +156,15 @@ public:
 	void CheckEnd();
 	bool CanStartWave() const { return Phase == ERoundPhase::Ready && !bBuilding && WaveNow < Waves.Num(); }
 	void StartWave();
+	/** Later waves have one road where most of them come, so there's always a big crowd somewhere. It's another one every wave. INDEX_NONE while there is none. */
+	int32 MainRoad(int32 OfWave) const;
+	/** The one of the wave that's on, or of the next one while nobody is there. */
+	int32 MainRoad() const { return MainRoad(Phase == ERoundPhase::Ready ? WaveNow + 1 : WaveNow); }
+	static float MainRoadShare() { return OnMainRoad >= 0.f ? OnMainRoad : FGameData::Get().Rule("MainRoadShare"); }
+	/** The share of the normal surfers in a wave whose place car hunters take. */
+	static float HunterShare(int32 OfWave);
+	/** From the F1 menu. Below 0 it's the number from rules.csv. */
+	static inline float OnMainRoad = -1.f, Hunters = -1.f;
 	/** Counts down to the next wave when they start by themselves. */
 	FNonstop Nonstop;
 	/** When surfers and towers think, and how they glide in between. */
@@ -163,6 +179,9 @@ public:
 	void GoOn() { Hold(true); }
 	/** From the F1 menu. */
 	static inline bool bCountDown = true;
+	static inline bool bWaveBreakGC = true;
+	/** But not after every wave: the picture it happens in takes tens of milliseconds, and only little piles up in a wave. In seconds. */
+	static inline float WaveBreakGCEvery = 120.f;
 	static inline float WaveSizeShown = 0.75f;
 	bool CanBuild(int32 Site, FName Type) const;
 	/** Is the ground right for this kind of tower? */
@@ -204,7 +223,7 @@ public:
 	/** A tower with these tiers on the closest square, whatever stood there before. */
 	ATowerActor* FreeTower(FName Type, int32 TierA, int32 TierB);
 	inline static bool bEndlessHealth = false;
-	/** The first so many of the four towers can be built. */
+	/** A round without a pick from the menu, like a test or a robot's, gets the first so many kinds. How many a player may pick is UProfile::TowerSpots. */
 	inline static int32 KindsInPlay = 4;
 	/** Which list of waves the next round uses: Playtest is the short one with 5, Normal the real one with 15. */
 	static inline FName Mode = "Normal";
@@ -226,6 +245,12 @@ public:
 	void Jet(const FVector& From, const FVector& To, bool bHot);
 	void IceBurst(const FVector& At, float RadiusMetres);
 	void IceAge(const FVector& From);
+	/** The whole map can only freeze again a while after the last time, whichever freezer does it. */
+	bool IceAgeCanCome() const;
+	float IceAgeRest() const;
+	double LastIceAge = -1000.;
+	/** From the F1 menu, in seconds. Below 0 it's the number from rules.csv. */
+	static inline float IceAgeApart = -1.f;
 	void BossSmashed(const FVector& At);
 	void PlaceSnowmen(int32 Road, float Along, float Seconds);
 	void FoamPuff(const FVector& At, float Power);
@@ -263,6 +288,11 @@ public:
 	const FRoadMap& Map() const { return Roads; }
 	ATowerActor* Tower(int32 Index) const { return Towers.IsValidIndex(Index) ? Towers[Index].Get() : nullptr; }
 	const TArray<TObjectPtr<ATowerActor>>& AllTowers() const { return Towers; }
+	FTowerArt& TowerVisuals();
+	FTowerArt* TowerVisualsOrNull() const { return TowerArt.Get(); }
+	const FTowerView& LastTowerView() const { return CachedTowerView; }
+	/** Freezes simulation and visual animation time while AProofTest captures identical ON/OFF screenshot pairs. */
+	static inline bool bFreezeVisuals = false;
 	ATowerActor* TowerAt(int32 Site) const;
 	int32 TowerBeside(int32 Road, float Along) const;
 	int32 Seed() const { return RoundSeed; }
@@ -284,6 +314,7 @@ public:
 	int32 SurfersLeft() const;
 	int32 SurfersInWave() const { return WaveSize; }
 	float TankShare() const { return TankHealth / FMath::Max(TankMax, 1.f); }
+	float TankNow() const { return TankHealth; }
 	int32 TankLook() const;
 	float CarHealth() const { return Health; }
 	float CarMax() const { return MaxHealth; }
@@ -364,6 +395,13 @@ private:
 	UPROPERTY() TObjectPtr<AFxField> Effects;
 	UPROPERTY() TObjectPtr<ATankActor> WaterTank;
 	UPROPERTY() TArray<TObjectPtr<ATowerActor>> Towers;
+	TSharedPtr<FTowerArt> TowerArt;
+	FTowerView CachedTowerView;
+	double TowerClock = 0.0;
+	int64 LastTowerMidTick = -1, LastTowerFarTick = -1;
+	TArray<TWeakObjectPtr<ABirds>> CachedBirds;
+	TArray<TWeakObjectPtr<AWildlife>> CachedWildlife;
+	bool bAmbientCached = false;
 	UPROPERTY() TObjectPtr<USoundBoard> Sounds;
 	UPROPERTY() TObjectPtr<AArsenal> Weapons;
 	UPROPERTY() TObjectPtr<AItemThrower> Thrower;

@@ -1,24 +1,38 @@
 {
-  "note": "The corn field. Only what differs from map_settings.json. Goes to Game/Tools/maps. Import with Import-Art.ps1 -Map Corn.",
-  "art": "map-corn/map-corn.blend",
-  "plants_from": "map-corn/plants",
+  "note": "The corn field, a violet evening in Crop Circle County. Only what differs from map_settings.json. Goes to Game/Tools/maps. Import with Import-Art.ps1 -Map Corn.",
+  "art": "map-corn/corn-look.blend",
+  "plants_from": "map-corn/look/plants",
   "tank_from": "Coast",
   "sea": false,
   "gulls": 0,
   "water_level_m": -50,
-  "geyser_launch_mps": [
-    53.24,
-    16.47,
-    32.37
-  ],
+  "geyser_launch_mps": [53.24, 16.47, 32.37],
+  "knock_shadow": false,
+  "look": {
+    "sun": 6.2,
+    "sun_color": [1.0, 0.70, 0.42],
+    "sky_light": 1.9,
+    "sky_light_color": [0.90, 0.84, 1.0],
+    "ground_bounce": [0.40, 0.30, 0.14],
+    "sky_horizon": [1.0, 0.50, 0.30],
+    "sky_middle": [0.62, 0.28, 0.52],
+    "sky_middle_at": 0.4,
+    "sky_top": [0.06, 0.05, 0.30],
+    "sky_power": 0.5,
+    "haze": 0.0022,
+    "haze_color": [0.85, 0.50, 0.56],
+    "haze_spares_sky": true,
+    "exposure": 0.2,
+    "warmth": 6500, "tint": 0.0, "saturation": 1.0
+  },
   "plants": {
-    "Corn": {
-      "seen_m": 0,
-      "shadow": false
-    },
-    "CornFlat": {
-      "seen_m": 200,
-      "shadow": false
-    }
+    "Corn": { "seen_m": 0, "shadow": false },
+    "CornFlat": { "seen_m": 0, "shadow": false },
+    "Sunflower": { "seen_m": 180, "shadow": false },
+    "Pumpkin": { "seen_m": 130, "shadow": false },
+    "Hedge": { "seen_m": 300, "shadow": false },
+    "Apple": { "seen_m": 0, "shadow": false },
+    "Poplar": { "seen_m": 0, "shadow": false },
+    "Oak": { "seen_m": 0, "shadow": false }
   }
 }

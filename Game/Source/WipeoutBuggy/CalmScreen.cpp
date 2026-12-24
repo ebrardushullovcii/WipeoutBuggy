@@ -3,6 +3,7 @@
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "SpeedSwitches.h"
 
 namespace CalmKeys
 {
@@ -12,6 +13,7 @@ namespace CalmKeys
 
 bool FCalmScreen::IsOn()
 {
+	if (FSpeedLab::bForceAllSigns) return false;
 	// For pictures of a robot's round, which has no settings of its own
 	static const bool bAll = FParse::Param(FCommandLine::Get(), TEXT("AllSigns"));
 	return FGameSettings::Live.bFewSigns && !bAll;

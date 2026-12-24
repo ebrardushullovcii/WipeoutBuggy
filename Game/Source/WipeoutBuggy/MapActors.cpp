@@ -1,4 +1,6 @@
 #include "MapActors.h"
+#include "OnePaint.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
@@ -10,19 +12,38 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/PackageName.h"
 #include "PhysicsEngine/BodySetup.h"
+#include "PlantDraw.h"
 #include "PuffField.h"
 #include "Sea.h"
 #include "UObject/Package.h"
+#include "ViewCull.h"
+
+namespace DriveMapLookup
+{
+	static TWeakObjectPtr<const UWorld> CachedWorld;
+	static TWeakObjectPtr<const ADriveMap> CachedActor;
+	static bool bHasCached = false;
+}
 
 ADriveMap::ADriveMap()
 {
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	DriveMapLookup::bHasCached = false;
 }
 
 static const ADriveMap* MapOf(const UWorld* World)
 {
-	if (World) if (TActorIterator<ADriveMap> It(World); It) return *It;
-	return nullptr;
+	if (!World) return nullptr;
+	if (FViewCull::bWorldFast && DriveMapLookup::bHasCached && DriveMapLookup::CachedWorld.Get() == World)
+	{
+		return DriveMapLookup::CachedActor.Get();
+	}
+	const ADriveMap* Found = nullptr;
+	if (TActorIterator<ADriveMap> It(World); It) Found = *It;
+	DriveMapLookup::CachedWorld = World;
+	DriveMapLookup::CachedActor = Found;
+	DriveMapLookup::bHasCached = true;
+	return Found;
 }
 
 FName ADriveMap::NameOf(const UWorld* World) { const ADriveMap* M = MapOf(World); return M ? M->MapName : FName("Coast"); }
@@ -52,6 +73,18 @@ AGeyser::AGeyser()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+}
+
+void AGeyser::BeginPlay()
+{
+	Super::BeginPlay();
+	if (Seconds > 0.f && !Smoke)
+	{
+		Smoke = NewObject<UPuffField>(this);
+		Smoke->SetupAttachment(RootComponent);
+		Smoke->RegisterComponent();
+		Smoke->Prewarm();
+	}
 }
 
 FVector AGeyser::LaunchFor(const ABuggyPawn* Car) const
@@ -87,26 +120,34 @@ void AGeyser::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AGeyser_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
+	if (FSpeedLab::bNoAnimals) return;
 	Cooldown -= Dt;
 	Burst = FMath::Max(Burst - Dt * 0.9f, 0.f);
+	const FViewCull& GeyserCull = FViewCull::Current(GetWorld());
+	const bool bShowGeyserFx = GeyserCull.CanSpawnFx(GetActorLocation(), 700.f);
 	if (Seconds > 0.f)
 	{
-		if (!Smoke) { Smoke = NewObject<UPuffField>(this); Smoke->SetupAttachment(RootComponent); Smoke->RegisterComponent(); }
-		Smoke->Advance(Dt);
+		if (!Smoke && bShowGeyserFx) { Smoke = NewObject<UPuffField>(this); Smoke->SetupAttachment(RootComponent); Smoke->RegisterComponent(); }
+		if (Smoke) Smoke->Advance(Dt);
 		// It smokes a little while it waits for the next passenger.
-		for (Debt += Dt * 2.5f; Debt >= 1.f; Debt -= 1.f) Puff(1, 0.45f);
+		if (bShowGeyserFx) { for (Debt += Dt * 2.5f; Debt >= 1.f; Debt -= 1.f) Puff(1, 0.45f); }
+		else Debt = 0.f;
 	}
 	// Bubbles and small jets show where it is, then it lets go.
 	if (!Sea) Sea = ASea::Get(GetWorld());
 	const float Time = GetWorld()->GetTimeSeconds();
 	// A restless jet about as tall as the car, with a big heave every few seconds.
 	const float Heave = FMath::Pow(FMath::Max(FMath::Sin(Time * 1.7f), 0.f), 6.f);
-	Debt += Dt * (16.f + 14.f * Heave + 26.f * Burst);
-	for (; Sea && Debt >= 1.f; Debt -= 1.f)
+	if (bShowGeyserFx)
 	{
-		const FVector At = GetActorLocation() + FMath::VRand().GetSafeNormal2D() * FMath::FRandRange(0.f, 55.f);
-		Sea->Splash(FVector(At.X, At.Y, Sea->GetActorLocation().Z), Launch * (0.45f + 0.30f * Heave + 0.6f * Burst), 0.75f + 0.25f * Heave + 0.5f * Burst, 7 + (int32)(6 * (Heave + Burst)));
+		Debt += Dt * (16.f + 14.f * Heave + 26.f * Burst);
+		for (; Sea && Debt >= 1.f; Debt -= 1.f)
+		{
+			const FVector At = GetActorLocation() + FMath::VRand().GetSafeNormal2D() * FMath::FRandRange(0.f, 55.f);
+			Sea->Splash(FVector(At.X, At.Y, Sea->GetActorLocation().Z), Launch * (0.45f + 0.30f * Heave + 0.6f * Burst), 0.75f + 0.25f * Heave + 0.5f * Burst, 7 + (int32)(6 * (Heave + Burst)));
+		}
 	}
+	else Debt = 0.f;
 	ABuggyPawn* Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (!Car || Cooldown > 0.f) return;
 	const FVector To = Car->GetActorLocation() - GetActorLocation();
@@ -129,13 +170,90 @@ void AArtInstances::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 	if (!GetWorld() || !GetWorld()->IsGameWorld()) return;
+	FPlantDraw::Start(*this);
 	TInlineComponentArray<UInstancedStaticMeshComponent*> All(this);
+	OrigCulls.Reset();
 	for (UInstancedStaticMeshComponent* C : All)
 	{
 		// Cache_loot, Cache_base, Cache_gold_glints and Salvage_prize. New imports leave them out already, see Tools/export_art.py.
 		const FString Name = C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : FString();
-		if (Name.StartsWith(TEXT("Cache_")) || Name.StartsWith(TEXT("Salvage_"))) C->DestroyComponent();
+		if (Name.StartsWith(TEXT("Cache_")) || Name.StartsWith(TEXT("Salvage_"))) { C->DestroyComponent(); continue; }
+		C->bReceivesDecals = false;
+		C->bAffectDynamicIndirectLighting = false;
+		C->bAffectDistanceFieldLighting = false;
+		if (C->GetStaticMesh() && C->GetStaticMesh()->GetNumLODs() > 1)
+		{
+			C->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Rigid;
+			if (C->WorldPositionOffsetDisableDistance == 0) C->SetWorldPositionOffsetDisableDistance(11000);
+		}
+		float MaxScale = 1.f;
+		const int32 InstCount = C->GetInstanceCount();
+		for (int32 InstIdx = 0; InstIdx < InstCount; ++InstIdx)
+		{
+			FTransform InstTf;
+			if (C->GetInstanceTransform(InstIdx, InstTf, false))
+				MaxScale = FMath::Max(MaxScale, float(InstTf.GetScale3D().GetAbsMax()));
+		}
+		OrigCulls.Add({ C, C->InstanceStartCullDistance, C->InstanceEndCullDistance, C->CastShadow != 0, MaxScale });
 	}
+	ApplyCull();
+}
+
+static bool IsSmallGroundCover(const FString& MeshName)
+{
+	static const TCHAR* Prefixes[] = {
+		TEXT("Tuft"), TEXT("Reed"), TEXT("Fern"), TEXT("Moss"),
+		TEXT("Goldgrass"), TEXT("Marigold"), TEXT("Dune"), TEXT("Oats"), TEXT("Poppy"),
+		TEXT("Lake_weed"), TEXT("Mussel"), TEXT("Shingle")
+	};
+	for (const TCHAR* Prefix : Prefixes)
+		if (MeshName.StartsWith(Prefix)) return true;
+	return false;
+}
+
+void AArtInstances::ApplyCull()
+{
+	for (const FOrigCull& Entry : OrigCulls)
+	{
+		UInstancedStaticMeshComponent* C = Entry.Comp.Get();
+		if (!C || !C->GetStaticMesh()) continue;
+		if (!FViewCull::bSceneryCull)
+		{
+			if (C->InstanceStartCullDistance != Entry.Start || C->InstanceEndCullDistance != Entry.End)
+				C->SetCullDistances(Entry.Start, Entry.End);
+			if ((C->CastShadow != 0) != Entry.bCastShadow)
+				C->SetCastShadow(Entry.bCastShadow);
+			continue;
+		}
+		const FString MeshName = C->GetStaticMesh()->GetName();
+		const bool bGroundCover = IsSmallGroundCover(MeshName);
+		if (bGroundCover && C->CastShadow) C->SetCastShadow(false);
+		if (Entry.End > 0) continue; // keep the map's own baked cull distance
+		if (MeshName == TEXT("Chair_float")) continue; // moving ski lift chairs
+		int32 NewStart = 0, NewEnd = 0;
+		if (bGroundCover) { NewStart = 9500; NewEnd = 12500; }
+		else
+		{
+			const float Rad = float(C->GetStaticMesh()->GetBounds().SphereRadius) * Entry.MaxScale;
+			if (Rad < 90.f) { NewStart = 12000; NewEnd = 15000; }
+			else if (Rad < 180.f) { NewStart = 18000; NewEnd = 23000; }
+			else if (Rad < 350.f) { NewStart = 28000; NewEnd = 35000; }
+		}
+		if (NewEnd > 0 && (C->InstanceStartCullDistance != NewStart || C->InstanceEndCullDistance != NewEnd))
+			C->SetCullDistances(NewStart, NewEnd);
+	}
+}
+
+void AArtInstances::Swapped(const UInstancedStaticMeshComponent* Old, UInstancedStaticMeshComponent* New)
+{
+	for (FOrigCull& Entry : OrigCulls) if (Entry.Comp.Get() == Old) Entry.Comp = New;
+}
+
+void AArtInstances::ApplySceneryCull(UWorld* World)
+{
+	if (!World) return;
+	for (TActorIterator<AArtInstances> It(World); It; ++It) It->ApplyCull();
+	FOnePaint::Refresh(World); // the Nanite plants see farther
 }
 
 void AArtInstances::AddBatch(UStaticMesh* Mesh, const TArray<FTransform>& Where, FName Collision, float CullDistance, bool bShadow)
@@ -193,6 +311,7 @@ void AArtInstances::SetHulls(UStaticMesh* Mesh, const TArray<FVector>& Points, c
 
 void AArtInstances::SetWind(float Strength)
 {
+	Wind = Strength;
 	TInlineComponentArray<UInstancedStaticMeshComponent*> All(this);
 	TMap<UMaterialInterface*, UMaterialInstanceDynamic*> Copies; // one copy per material, so everything stays in as few draws as before
 	for (UInstancedStaticMeshComponent* C : All)

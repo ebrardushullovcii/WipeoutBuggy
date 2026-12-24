@@ -440,6 +440,12 @@ public:
 	ATowerActor& Tower() const { return T; }
 
 protected:
+	virtual void OffscreenShape(float Dt) override
+	{
+		if (T.IsKnockedOut() || BagPhase == EBagPhase::Waiting || bBagReleased || RocketState != ERocketState::None || bToppling)
+			FHandbags::ClearHeld(R, &T);
+	}
+
 	virtual void Shape(float Dt) override
 	{
 		const bool bOut = T.IsKnockedOut();
@@ -1057,8 +1063,8 @@ private:
 
 	void AdvanceBag(float Dt, bool bFighting)
 	{
-		// Wait until his current bag on the map is gone.
-		if (FHandbags::HasActiveBag(R, &T))
+		// Wait until his current bag on the map is gone. The throw itself still ends.
+		if (BagPhase != EBagPhase::Throwing && FHandbags::HasActiveBag(R, &T))
 		{
 			BagCooldown = EffectiveBagEvery() / T.Rate;
 			return;
@@ -1257,7 +1263,7 @@ private:
 		if (SampleBagTrack(M, AllM ? AllM->Fps : 30.f, ActiveBagName, ClipSec, BagLocal))
 		{
 			const int32 ParentIdx = Piece(M->Bag.On);
-			const FTransform ParentWorld = ParentIdx != INDEX_NONE ? T.Pieces[ParentIdx].Part->GetComponentTransform() : T.GetActorTransform();
+			const FTransform ParentWorld = ParentIdx != INDEX_NONE ? T.PieceWorldTransform(ParentIdx) : T.GetActorTransform();
 			FHandbags::RegisterHeld(R, &T, ActiveBagName, BagLocal * ParentWorld, VisualClock);
 		}
 		else if (BagPhase == EBagPhase::Holding || BagPhase == EBagPhase::Turning)

@@ -1,9 +1,12 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "InstancePool.h"
+#include "TowerShadows.h"
 
+class AActor;
+class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
+class UStaticMeshComponent;
 
 /** One thing on the screen from frame to frame: where it was, and which movement it is fading out of. Everything that moves keeps one. */
 struct FMergedMemo
@@ -11,6 +14,7 @@ struct FMergedMemo
 	FTransform At;
 	float Frame = 0.f;
 	uint64 Seen = 0;
+	int32 LastLod = -1;
 };
 
 /** What a model is doing right now. When a new clip starts, the old one fades out below it. */
@@ -42,10 +46,13 @@ public:
 	/** A named place on the model at that moment, in the model's own space. False when there is none. */
 	static bool Spot(FName Model, FName Name, FName Clip, float Time, FTransform& Out, float Aim = 0.f);
 
+	/** The models of these merged towers, and of everything that merged towers send out. */
+	static void ArtOf(const TArray<FName>& Towers, TArray<FString>& Out);
+
 	void Setup(AActor* InOwner) { Owner = InOwner; }
-	/** Loads a model before it shows for the first time. */
+	/** Registers a model's pool descriptors before it shows for the first time. */
 	void Need(FName Model);
-	void Begin();
+	void Begin(const FVector* InEye = nullptr);
 	void End();
 	/** Shows a model for one frame. Aim turns the part that aims, in degrees. */
 	void Put(FName Model, const FTransform& At, const FMergedPlay& Play, FMergedMemo* Memo = nullptr, float Aim = 0.f, float Flash = 0.f, float Fade = 1.f);
@@ -69,11 +76,36 @@ private:
 		TMap<FName, TMap<FName, TArray<FTransform>>> Spots;
 		bool bShadow = true, bSolid = false;
 	};
+	struct FPool
+	{
+		FString MeshPath;
+		TWeakObjectPtr<UInstancedStaticMeshComponent> Mesh;
+		bool bShadow = true, bTried = false, bHasPrev = false, bHadMotion = false;
+		/** Only throws a shadow, in place of a finer version that shows. */
+		bool bShadeOnly = false;
+		/** The finest of several versions, whose shadow a lighter one can throw. */
+		bool bFinest = false;
+		bool bTimed = false, bStale = false;
+		FTowerShadows::FClock Clock;
+		TArray<FTransform> Now, Before, LastNow;
+		TArray<float> Data, LastData;
+		int32 Shown = 0;
+
+		void Begin() { Now.Reset(); Before.Reset(); Data.Reset(); }
+		void End(int32 Index);
+	};
+	struct FShown
+	{
+		TArray<FPool> Pools, Shades;
+		TMap<FString, TArray<UMaterialInstanceDynamic*>> Lamps;
+		TMap<FString, float> GlowValues;
+	};
+
 	static const TMap<FName, FModel>& All();
 	static const FModel* Find(FName Model) { return All().Find(Model); }
 	static float Frame(const FModel& M, FName Clip, float Time);
+	UInstancedStaticMeshComponent* EnsurePool(FShown& InShown, FPool& InPool);
 
-	struct FShown { TArray<FInstancePool> Pools; TMap<FString, TArray<UMaterialInstanceDynamic*>> Lamps; };
 	TMap<FName, FShown> Shown;
 	AActor* Owner = nullptr;
 	FVector Eye = FVector::ZeroVector;

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "BuildRules.h"
 #include "CalmScreen.h"
+#include "CrowdArrow.h"
 #include "RoadMap.h"
 #include "LootScreen.h"
 #include "SignKit.h"
@@ -49,6 +50,8 @@ public:
 	/** Esc has something to close here before it opens the menu. */
 	bool HasSomethingOpen() const { return Chosen.IsValid() || !Pick.IsNone() || Pad != INDEX_NONE || bHeld || Now - SixAt < 60.0; }
 	void Opened();
+	/** The closest empty square that a road passes where surfers already walk. */
+	int32 CloseToRoad(const FVector& From) const;
 	/** Where the build camera should look, and how close. */
 	void BuildView(FVector& Focus, float& Distance, float& Yaw, FVector2f& Shift) const;
 	void ToggleHelp() { bHelp = bHelpAsked = !bHelp; HelpFade = 1.f; }
@@ -61,11 +64,15 @@ public:
 	static inline float StartZoom = 260.f;
 	/** Whether the sign of the waiting wave shrinks while driving. From the F1 menu. */
 	static inline bool bSlimSign = true;
+	/** HUD Slate invalidation-panel repaint rate while driving (0 = every frame, 30/60 = cached Hz). */
+	static inline float HudCacheHz = 0.f;
 	bool IsMapOpen() const;
 
 	/** For tests: open a certain state. */
 	void Select(ATowerActor* T, int32 Path);
 	int32 PickedSite() const { return Pad; }
+	/** The tower in the player's hand while building, or nothing. */
+	FName InHand() const { return Pick; }
 	void TestPick(FName Type, FVector2f At) { Pick = Type; Pad = INDEX_NONE; bHeld = false; Chosen = nullptr; LookAt = FVector(At.X, At.Y, LookAt.Z); }
 	const FBuildSpot& TestAim() const { return Aim; }
 	void TestFocus(FName Spot) { Spots.Focus(Spot); }
@@ -74,6 +81,7 @@ private:
 	void Drive(Sign::FPainter& P);
 	// ---- few signs, in RoundCalm.cpp
 	FCalmScreen Signs;
+	FCrowdArrow ToCrowd;
 	int32 SeenSerial = -1;
 	float BoostWas = 1.f;
 	/** Tells the signs what has changed. */
@@ -121,7 +129,12 @@ private:
 
 	void BuildMap(Sign::FPainter& P);
 	void Tag(Sign::FPainter& P, ATowerActor& T);
-	void Cards(Sign::FPainter& P);
+	/** The towers you brought, along the bottom. Returns how high they stand, with the sign above them. */
+	float Cards(Sign::FPainter& P);
+	/** The card with this place in the row, as if clicked: the number keys. */
+	void GrabCard(int32 Which);
+	/** The next or the last card: the shoulder buttons. */
+	void StepCard(int32 Way);
 	void Wallet(const Sign::FPainter& P, float X) const;
 	void Board(Sign::FPainter& P);
 	void PathRow(Sign::FPainter& P, ATowerActor& T, int32 Path, FVector2f At);
@@ -209,4 +222,23 @@ private:
 	FName ShakeWhat;
 	double ShakeAt = -100;
 	bool bLeftSide = true;
+
+	// Minimap caches: projected road polylines (invalidated on map/open-road/size change) and 20 Hz crowd dots.
+	mutable FName MiniCacheMap;
+	mutable int32 MiniCacheOpen = -1;
+	mutable bool MiniCachePlain = false;
+	mutable float MiniCacheScale = 0.f, MiniCacheX = 0.f, MiniCacheY = 0.f;
+	mutable FVector2f MiniCacheAt = FVector2f(-1.f, -1.f);
+	mutable TArray<TArray<FVector2f>> MiniCacheAllRoads;
+	mutable TArray<TArray<FVector2f>> MiniCacheOpenRoads;
+	mutable double MiniCacheDotsTime = -100.0;
+	mutable TArray<FVector3f> MiniCacheDots;
+	mutable TMap<FIntPoint, TPair<FVector2f, int32>> MiniScratchGroups;
+
+	// Edge-arrow crowd sector cache (20 Hz, zero atan2/sqrt per frame).
+	struct FEdgeSideCache { float Front = MAX_flt; FVector2f Sum = FVector2f::ZeroVector; int32 N = 0; };
+	mutable double EdgeCacheTime = -100.0;
+	mutable FEdgeSideCache EdgeCacheSides[8];
+	float PaintAccum = 0.f;
+	bool bWasNoHud = false;
 };

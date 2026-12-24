@@ -66,7 +66,7 @@ void AFinds::MoveGnorman(float Dt)
 		if (!T || !T->Info || T->Info->Name != Gnorman) continue;
 		// He is one metre tall. Nobody should bump into the body of a fifteen metre tower.
 		if (T->GetActorEnableCollision()) T->SetActorEnableCollision(false);
-		if (bFished || Fisher.IsValid() || T->IsKnockedOut()) continue;
+		if (bFished || Fisher.IsValid() || T->IsKnockedOut() || !Round->Crowd()->Boss()) continue; // without a boss nobody has to look through the whole crowd
 		FSurfer* Boss = Round->Crowd()->Surfers.FindByPredicate([&](const FSurfer& S)
 		{
 			return S.Info->bBoss && !S.bDead && !S.bUnder && S.Boss.Act != EBossAct::Arrive && FVector::Dist2D(S.Pos, T->GetActorLocation()) < Num("GnormanReach") * 100.f;
@@ -77,7 +77,13 @@ void AFinds::MoveGnorman(float Dt)
 	ATowerActor* T = Fisher.Get();
 	const float Time = Since(FishingSince);
 	bHush = T && Time > Hush && Time < Over;
-	if (!T) return;
+	if (!T)
+	{
+		// Sold with a boss on the hook: that one stands up again.
+		if (FSurfer* Boss = HookedId ? Hooked() : nullptr) Boss->Tilt = 0.f;
+		HookedId = 0;
+		return;
+	}
 	if (Time > Whole) { Fisher = nullptr; return; }
 	FSurfer* Boss = Hooked();
 	if (!Boss || Time > Over) return; // somebody else beat the boss on the hook, and he measures nothing with the same care

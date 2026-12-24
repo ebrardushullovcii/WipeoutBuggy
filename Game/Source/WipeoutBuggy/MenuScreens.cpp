@@ -1,4 +1,6 @@
 #include "MenuScreens.h"
+#include "FrameCost.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "MapActors.h"
 #include "BuggyPawn.h"
@@ -43,6 +45,7 @@ SMenuScreens::~SMenuScreens() { if (Music) Music->Stop(); }
 void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InDt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SMenuScreens_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
 	// Narrower than 16:9: everything shrinks until it fits. Wider: the corners move outward.
@@ -148,7 +151,7 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 {
 	if (!LeaveTo.IsNone() || bArriving) return true;
 	if (!IsOpen()) return false;
-	if (bListening) { if (!bRepeat) Heard(K); return true; }
+	if (bListening) { if (K == EKeys::LeftMouseButton) Click(); else if (!bRepeat) Heard(K); return true; }
 	const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 		: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
 	if (!Way.IsZero()) { Step(Way); return true; }
@@ -399,6 +402,8 @@ void SMenuScreens::Question(FPainter& P)
 int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SMenuScreens_OnPaint);
+	const FFrameCost::FScope Cost(FFrameCost::Screens);
+	if (FSpeedLab::bNoHud && !IsOpen()) return Layer;
 	SMenuScreens* My = const_cast<SMenuScreens*>(this);
 	if (!Owner.IsValid()) return Layer;
 	FPainter P = FPainter(Out, Geo, Layer, Owner->UsingGamepad()).Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });

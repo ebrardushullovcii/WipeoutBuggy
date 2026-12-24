@@ -54,6 +54,11 @@ public:
 	/** F1: rings of towers and bosses wider than WideRing are only a line on the ground, so the road stays visible inside them. */
 	static inline bool bThinRings = true;
 	static constexpr float WideRing = 1200.f;
+	/** F1 "What costs speed": real sun shadows on FX balls, personal waves and snowmen. Off by default. */
+	static inline bool bCastShadows = false;
+	/** F1 "What costs speed": tornadoes in one spinning piece instead of 26 balls. The owner chose this look from pictures. */
+	static inline bool bLightTornado = true;
+	void SyncShadows();
 
 	// Drawn for one frame, so call them every frame while they last.
 	void Wave(const FFxWave& W, bool bLeftAndRight = true);
@@ -70,15 +75,19 @@ public:
 	void Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha);
 
 	static FLinearColor Tint(EFxLook Look);
+	int32 ActiveShots() const { return Shots.Num(); }
+	int32 ActiveRings() const { return Rings.Num(); }
 
 private:
 	struct FRing { FVector At; float Radius, Time, Seconds; FLinearColor Color; };
-	TArray<FFxShot> Shots;
+	TArray<FFxShot> Shots, ScratchLanded;
 	TArray<FRing> Rings;
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
-	FInstancePool Balls, WaveL, WaveR, Beams, LightBeams, StarsSmall, StarsLarge, Discs, Snowmen;
+	FInstancePool Balls, Twisters, WaveL, WaveR, Beams, LightBeams, StarsSmall, StarsLarge, Discs, Snowmen;
 	float Clock = 0.f;
+	/** How many splashes there were in about the last second, for FClearFight. */
+	float Recent = 0.f;
 	/** Seconds of this frame. */
 	float Step = 0.f;
 };

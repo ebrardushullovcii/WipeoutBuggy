@@ -27,5 +27,6 @@ struct FNorbert
 	 * For ACrowd::MoveTricked: true while this one follows a sign, and then V is where to, in cm a second. No push and no stop, they walk at their own pace.
 	 * Away is how the others around him make room.
 	 */
+	static bool HasActive(const ARoundGame& Round);
 	static bool Leads(ARoundGame& Round, FSurfer& S, float Dt, float Pace, const FVector2f& Away, FVector2f& V);
 };

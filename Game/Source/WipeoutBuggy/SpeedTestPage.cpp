@@ -3,7 +3,11 @@
 #include "FrameCost.h"
 #include "MapActors.h"
 #include "RoundController.h"
+#include "RoundGame.h"
+#include "SpeedSwitches.h"
 #include "SpeedTest.h"
+#include "TowerActor.h"
+#include "TowerArt.h"
 #include "TunePanel.h"
 #include "RenderTimer.h"
 
@@ -51,14 +55,62 @@ namespace SpeedTestPage
 		P.Action(TEXT("Run the 4 crowds, 400 to 1,500 surfers"),
 			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("crowds")); },
 			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
+		P.Action(TEXT("Run the late wave with 0 to 400 surfers around the car"),
+			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("packed")); },
+			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
+
+		P.Action(TEXT("Run end of round (650 surfers, 45 towers, 6 super weapons, Dustin)"),
+			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("endgame")); },
+			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
+
+		P.Action(TEXT("Run all 8 map scenes"),
+			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("maps")); },
+			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
+
+		P.Action(TEXT("Run all 7 race scenes"),
+			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("races")); },
+			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
 
 		P.Switch(TEXT("Show where the time goes"), "SpeedCost", [] { return bShowCost; }, [](bool b) { bShowCost = b; }).EveryCar();
 		Panel.EveryFrame([Me](float Dt) { ShowCost(*Me, Dt); });
+		P.Switch(TEXT("Same tower parts are drawn as one group"), FName(),
+			[] { return FTowerArt::bEnabled; },
+			[](bool b)
+			{
+				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "TowerGroups") { FSpeedSwitches::Set(Sw, b ? 0 : 1); return; }
+				FTowerArt::bEnabled = b;
+			}).Starts(1).EveryCar();
+		P.Switch(TEXT("Each finished tower is one mesh"), "TowerSkins",
+			[] { return FTowerSkin::bEnabled; },
+			[](bool b)
+			{
+				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "TowerSkins") { FSpeedSwitches::Set(Sw, b ? 0 : 1); return; }
+				FTowerSkin::bEnabled = b;
+			}).Starts(1).EveryCar();
+		P.Switch(TEXT("Slow down far tower parts"), FName(),
+			[] { return FTowerArt::bThrottleFar; },
+			[](bool b)
+			{
+				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "TowerThrottle") { FSpeedSwitches::Set(Sw, b ? 0 : 1); return; }
+				FTowerArt::bThrottleFar = b;
+			}).Starts(1).EveryCar();
 
-		P.Choice(TEXT("Surfers and towers think"), "FightBeat",
+		P.Choice(TEXT("Surfers and towers think"), FName(),
 			[] { return TArray<FString>{ TEXT("60 times a second, gliding in between"), TEXT("120 times a second, gliding in between"), TEXT("30 times a second, gliding in between"), TEXT("in every picture, as before") }; },
 			[] { const float V = FFightBeat::PerSecond; return V < 1.f ? 3 : V < 45.f ? 2 : V < 90.f ? 0 : 1; },
-			[](int32 New) { FFightBeat::PerSecond = New == 3 ? 0.f : New == 2 ? 30.f : New == 1 ? 120.f : 60.f; }).Starts(0).EveryCar();
+			[](int32 New)
+			{
+				const int32 SwChoice = New == 3 ? 1 : New == 2 ? 3 : New == 1 ? 2 : 0;
+				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "FightBeat") { FSpeedSwitches::Set(Sw, SwChoice); return; }
+				FFightBeat::PerSecond = New == 3 ? 0.f : New == 2 ? 30.f : New == 1 ? 120.f : 60.f;
+			}).Starts(0).EveryCar();
+		P.Switch(TEXT("Surfers and towers take turns"), FName(),
+			[] { return FFightBeat::bSpread; },
+			[](bool b)
+			{
+				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "FightSpread") { FSpeedSwitches::Set(Sw, b ? 1 : 0); return; }
+				FFightBeat::bSpread = b;
+			}).Starts(0).EveryCar();
 
 		for (const ASpeedTest::FSceneInfo& S : ASpeedTest::Scenes())
 		{

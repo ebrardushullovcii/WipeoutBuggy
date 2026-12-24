@@ -8,10 +8,23 @@
 void FMoveTrack::Into(FTransform& Pose, float Frame, float Weight) const
 {
 	const auto Pick = [Frame](int32 Num, int32& A, int32& B, float& Q) { const float F = FMath::Clamp(Frame, 0.f, Num - 1.f); A = FMath::FloorToInt(F); B = FMath::Min(A + 1, Num - 1); Q = F - A; };
+	const bool bFull = Weight >= 0.999f;
 	int32 A, B; float Q;
-	if (Loc.Num()) { Pick(Loc.Num(), A, B, Q); Pose.SetTranslation(FMath::Lerp(Pose.GetTranslation(), FMath::Lerp(Loc[A], Loc[B], Q), Weight)); }
-	if (Rot.Num()) { Pick(Rot.Num(), A, B, Q); Pose.SetRotation(FQuat::Slerp(Pose.GetRotation(), FQuat::Slerp(Rot[A], Rot[B], Q), Weight).GetNormalized()); }
-	if (Size.Num()) { Pick(Size.Num(), A, B, Q); Pose.SetScale3D(FMath::Lerp(Pose.GetScale3D(), FMath::Lerp(Size[A], Size[B], Q), Weight)); }
+	if (const int32 N = Loc.Num())
+	{
+		const FVector Val = N == 1 ? Loc[0] : (Pick(N, A, B, Q), FMath::Lerp(Loc[A], Loc[B], Q));
+		Pose.SetTranslation(bFull ? Val : FMath::Lerp(Pose.GetTranslation(), Val, Weight));
+	}
+	if (const int32 N = Rot.Num())
+	{
+		const FQuat Val = N == 1 ? Rot[0] : (Pick(N, A, B, Q), FQuat::FastLerp(Rot[A], Rot[B], Q).GetNormalized());
+		Pose.SetRotation(bFull ? Val : FQuat::FastLerp(Pose.GetRotation(), Val, Weight).GetNormalized());
+	}
+	if (const int32 N = Size.Num())
+	{
+		const FVector Val = N == 1 ? Size[0] : (Pick(N, A, B, Q), FMath::Lerp(Size[A], Size[B], Q));
+		Pose.SetScale3D(bFull ? Val : FMath::Lerp(Pose.GetScale3D(), Val, Weight));
+	}
 }
 
 const FTowerMoves* FTowerMoves::Of(FName Tower)

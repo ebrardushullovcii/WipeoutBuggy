@@ -1,6 +1,7 @@
 #include "FxField.h"
 #include "RoundGame.h"
 #include "WeaponCarPart.h"
+#include "WeaponStage.h"
 
 /**
  * Conga Line, the mini evolution of the disco ball. The armadillo is the bandleader now. Everybody around you gets in line and dances after your car: one, two, three, KICK.
@@ -108,6 +109,22 @@ public:
 			if (!bOn) { if (Off < Leaving) Put("Bandleader", Feet, "Bandleader_Leave", Off, &Giant); }
 			else if (DanceT < Arriving) Put("Bandleader", Feet, "Bandleader_Arrive", DanceT, &Giant);
 			else Put("Bandleader", Feet, "Bandleader_Conga", Step(), &Giant);
+		}
+		if (bOn)
+		{
+			// Every third one dances in a spot, and what a kick reaches is as wide as the spot. The colours change with the beat.
+			const int32 Beat = FMath::FloorToInt(Step() * 2.f);
+			for (int32 i = 0; i < Line.Num(); i += 3) if (Who(Line[i].Id)) FWeaponStage::Spot(Fx(), Line[i].At, Tuned(KickReach) * 100.f, 1100.f, FWeaponStage::Disco(i / 3 + Beat));
+			// The bandleader's own spots swing over the road.
+			if (const float Strong = FWeaponStage::Light(); Strong > 0.f)
+			{
+				const FVector P = CarAt() + Toward(StageYaw) * (Tuned(GiantAhead) * 100.f);
+				for (int32 i = 0; i < 4; ++i)
+				{
+					const FVector Out = Toward(StageYaw + (i < 2 ? 90.f : -90.f) + 35.f * FMath::Sin(Clock() * 2.1f + i * 1.6f)) * (420. + 260. * (i % 2));
+					Fx().LightBeam(FVector(P.X, P.Y, StageZ + GiantHigh), FVector(P.X + Out.X, P.Y + Out.Y, StageZ), 90.f, FWeaponStage::Disco(i + Beat), 1.4f * Strong, FMath::Min(0.35f * Strong, 0.8f));
+				}
+			}
 		}
 		// A small feather for everybody in the line, so you see from far away who is in it.
 		if (bOn) for (FDancer& D : Line)

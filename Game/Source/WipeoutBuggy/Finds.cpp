@@ -8,6 +8,7 @@
 #include "FxField.h"
 #include "GameData.h"
 #include "LootField.h"
+#include "MapTables.h"
 #include "Misc/PackageName.h"
 #include "Profile.h"
 #include "RoadMap.h"
@@ -667,7 +668,10 @@ void AFinds::DrawCastle(FPropArt& Art)
 void AFinds::HangHoops()
 {
 	const FFindSpot* Lip = Spot("LeapOfShame");
-	const float Mark = Num("LeapSpeed") * 7.f + Num("LeapLift") * 31.f + Num("LeapFirst") * 101.f + Num("LeapEvery") * 1009.f;
+	// On the moon a car flies much farther, so the hoops hang higher there.
+	static const FMapValue MoonAir(TEXT("Moon"), TEXT("AirGravity"));
+	const float Pull = Round->MapName() == "Moon" ? FMath::Max(MoonAir.Get(), 0.05f) : 1.f;
+	const float Mark = Num("LeapSpeed") * 7.f + Num("LeapLift") * 31.f + Num("LeapFirst") * 101.f + Num("LeapEvery") * 1009.f + Pull * 5003.f;
 	if (!Lip || HungFor == Mark) return;
 	HungFor = Mark;
 	Hoops.SetNum(5);
@@ -685,7 +689,7 @@ void AFinds::HangHoops()
 	{
 		// Along the way a car flies off this edge, so a good jump goes right through the middle.
 		const FVector Before = Lip->At - Way * 300.;
-		const double Slope = (Lip->At.Z - Round->Arms()->Floor(FVector2f(Before.X, Before.Y), Lip->At.Z + 200.f)) / 300., Speed = FMath::Max(Num("LeapSpeed") / 3.6f, 5.f), Fall = 9.81 * (1. + Slope * Slope) / (Speed * Speed);
+		const double Slope = (Lip->At.Z - Round->Arms()->Floor(FVector2f(Before.X, Before.Y), Lip->At.Z + 200.f)) / 300., Speed = FMath::Max(Num("LeapSpeed") / 3.6f, 5.f), Fall = 9.81 * Pull * (1. + Slope * Slope) / (Speed * Speed);
 		for (int32 i = 0; i < 5; ++i)
 		{
 			const double L = Num("LeapFirst") + i * Num("LeapEvery");

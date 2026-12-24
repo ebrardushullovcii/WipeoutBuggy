@@ -102,15 +102,18 @@ def ramp(g, n, low):
     return g.lerp(g.num(low), g.num(1), t)
 
 
-def near_fade(g, start=220, over=330, times=None):
-    """Leaves right in front of the camera dissolve, so they never hide the car."""
+def near_fade(g, start=220, over=330, times=None, shadow=None):
+    """Leaves right in front of the camera dissolve, so they never hide the car. Shadows skip DitherTemporalAA and stay solid (or use shadow)."""
     d = g.node('PixelDepth')
     f = g.op('Saturate', g.op('Divide', g.op('Subtract', d, g.num(start)), g.num(over)))
     if times is not None: f = g.mul(f, times)
     fn = g.node('MaterialFunctionCall')
     fn.set_editor_property('material_function', EAL.load_asset('/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA'))
     g.link(f, fn, 'Alpha Threshold')
-    return fn
+    solid = g.node('ShadowReplace')
+    g.link((fn, 'Result'), solid, 'Default')
+    g.link(g.num(1) if shadow is None else shadow, solid, 'Shadow')
+    return solid
 
 
 SHADERS = os.path.join(ROOT, 'Tools', 'shaders')
@@ -180,7 +183,8 @@ def make_water_materials():
     shared = dict(Uv=g.node('TextureCoordinate', coordinate_index=0), T=g.node('Time'), Waves=picture(g, 'Waves'), Back=g.scalar('Back', 0))
     n = code(g, ('falls.hlsl',), dict(shared, Part=g.node('TextureCoordinate', coordinate_index=1), Width=g.scalar('Width', 10)), 3, (('Normal', 3), ('Mask', 1), ('Glow', 3), ('Rough', 1)))
     g.out((n, 'return'), 'BASE_COLOR'); g.out((n, 'Normal'), 'NORMAL'); g.out((n, 'Glow'), 'EMISSIVE_COLOR'); g.out((n, 'Rough'), 'ROUGHNESS'); g.out(g.num(.6), 'SPECULAR')
-    g.out(near_fade(g, 300, 500, g.op('Saturate', g.add((n, 'Mask'), g.num(.17)))), 'OPACITY_MASK', 'Result')
+    gap = g.op('Saturate', g.add((n, 'Mask'), g.num(.17)))
+    g.out(near_fade(g, 300, 500, gap, gap), 'OPACITY_MASK')
     g.out(code(g, ('falls_move.hlsl',), dict(shared, Face=g.node('VertexNormalWS')), 3), 'WORLD_POSITION_OFFSET')
     MEL.recompile_material(m)
     back = fresh('MI_Falls_Back', MATS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
@@ -199,7 +203,7 @@ def make_plant_materials():
         g.out(code(g, ('plant.hlsl',), dict(Pos=g.op('TruncateLWC', pos), Root=g.op('TruncateLWC', root), T=g.node('Time'), Sway=(paint, 'A'), Strength=g.scalar('Strength', SETTINGS['wind'])), 3), 'WORLD_POSITION_OFFSET')
         col = dye(g); g.out(col, 'BASE_COLOR'); g.out(g.num(.56), 'ROUGHNESS'); g.out(g.num(.3), 'SPECULAR'); g.out(g.mul(col, g.num(.12)), 'EMISSIVE_COLOR')
         if tree:
-            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED); g.out(near_fade(g), 'OPACITY_MASK', 'Result')
+            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED); g.out(near_fade(g), 'OPACITY_MASK')
         MEL.recompile_material(m)
 
 
@@ -256,6 +260,7 @@ def place_plants(groups, held, spawn):
     for name, ts in sorted(groups.items()):
         mesh = EAL.load_asset(f'{PLANTS}/{name}_LOD0'); rule = rules[name]
         held.add_batch(mesh, ts, 'BlockAll' if info[name]['hulls'] else 'NoCollision', rule['seen_m'] * 100, rule['shadow'])
+    if not SETTINGS.get('leaves', True): return
     leaves = spawn(ue.Leaves, 'Loose leaves')
     for part, n in (('green', 1), ('petals', 4)): leaves.get_editor_property(part).set_static_mesh(EAL.load_asset(f'/Game/Art/Plants/Scatter_0{n}_LOD0'))
     say('plants placed', sum(map(len, groups.values())), 'of', len(groups), 'kinds')
@@ -288,7 +293,7 @@ def make_painted(names):
         col = dye(g)
         if leafy:
             m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-            g.out(near_fade(g), 'OPACITY_MASK', 'Result')
+            g.out(near_fade(g), 'OPACITY_MASK')
         else:
             f = g.scalar('Freq', 1); a, b = noise(g, f), noise(g, g.mul(f, g.num(16)))
             use = g.scalar('Mottle', 1)
@@ -356,7 +361,7 @@ def make_materials():
     m.set_editor_property('used_with_instanced_static_meshes', True)
     d3 = g.node('PerInstanceCustomData3Vector', data_index=0); d1 = g.node('PerInstanceCustomData', data_index=3)
     m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-    g.out(near_fade(g, 250, 350, g.node('PerInstanceCustomData', data_index=4)), 'OPACITY_MASK', 'Result')
+    g.out(near_fade(g, 250, 350, g.node('PerInstanceCustomData', data_index=4)), 'OPACITY_MASK')
     g.out(d3, 'BASE_COLOR'); g.out(g.num(.8), 'ROUGHNESS'); g.out(g.num(.1), 'SPECULAR')
     g.out(g.mul(d3, d1), 'EMISSIVE_COLOR')
     MEL.recompile_material(m)
@@ -384,8 +389,9 @@ def make_paint():
         surf = name.split('_')[1] if name.startswith('Ground_') else 'Wood' if 'cedar' in low else 'Dirt'
         # Each road has its own copy of the soil material, so those come out as Ground_Dirt.001 and so on.
         mi = fresh('MI_' + clean(name), PAINT, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
-        MEL.set_material_instance_parent(mi, ground if ground and name.startswith('Ground_') else EAL.load_asset(f'{MATS}/{parent}'))
-        for k, v in dict(Freq=s['freq'] or 1, Mottle=1 if s['freq'] else 0, Rough=s['rough'], Glow=s['glow'] * SETTINGS['look']['glow_scale'],
+        on_top = ground and name.endswith('.paint') and EAL.load_asset(f'{MATS}/{ground.get_name()}_Paint')  # paint that lies on the ground
+        MEL.set_material_instance_parent(mi, on_top or (ground if ground and name.startswith('Ground_') else EAL.load_asset(f'{MATS}/{parent}')))
+        for k, v in dict(DyeGamma=SETTINGS['look']['dye_gamma'], Freq=s['freq'] or 1, Mottle=1 if s['freq'] else 0, Rough=s['rough'], Glow=s['glow'] * SETTINGS['look']['glow_scale'],
                          Bump=min(s['bump'] * 14, .8), WetHeight=0 if name.startswith(('Ground', 'Trade')) else 85, SeaLevel=SETTINGS['water_level_m'] * 100).items():
             MEL.set_material_instance_scalar_parameter_value(mi, k, v)
         mi.set_editor_property('phys_material', EAL.load_asset(f'{MATS}/PM_{surf.split(".")[0]}'))
@@ -599,8 +605,9 @@ def heading(m):
     return ue.Transform(location=ue.Vector(m[0][3] * 100, -m[1][3] * 100, m[2][3] * 100), rotation=ue.Rotator(0, 0, math.degrees(math.atan2(-m[1][1], m[0][1]))))
 
 
-def make_light(m, spawn, place):
-    """Sun, sky, haze and colours, shared by every level. The sun keeps the angle it has in Blender."""
+def make_light(m, spawn, place, paint=None):
+    """Sun, sky, haze and colours, shared by every level. The sun keeps the angle it has in Blender. paint: the folder for a sky of its own."""
+    paint = paint or (PAINT if MAP != 'Coast' else None)
     look = SETTINGS['look']
     d = ue.Vector(-m[0][2], m[1][2], -m[2][2])
     sun = spawn(ue.DirectionalLight, 'Sun', ue.Vector(0, 0, 5000), ue.MathLibrary.make_rot_from_x(d))
@@ -609,8 +616,8 @@ def make_light(m, spawn, place):
     c.set_editor_property('light_source_angle', 1.2)
     sky = place(EAL.load_asset('/Engine/EngineSky/SM_SkySphere'), ue.Transform(scale=ue.Vector(400, 400, 400)), 'Sky', 'NoCollision', shadow=False)
     sky.static_mesh_component.set_material(0, EAL.load_asset(MATS + '/M_Sky'))
-    if MAP != 'Coast':
-        own = fresh('MI_Sky', PAINT, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(own, EAL.load_asset(MATS + '/M_Sky'))
+    if paint:
+        own = fresh('MI_Sky', paint, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(own, EAL.load_asset(MATS + '/M_Sky'))
         middle = look.get('sky_middle') or [(a + b) / 2 for a, b in zip(look['sky_horizon'], look['sky_top'])]
         for k, c in (('Horizon', look['sky_horizon']), ('Middle', middle), ('Top', look['sky_top'])): MEL.set_material_instance_vector_parameter_value(own, k, ue.LinearColor(*c, 1))
         for k, c in (('Power', look['sky_power']), ('MiddleAt', look.get('sky_middle_at', .5))): MEL.set_material_instance_scalar_parameter_value(own, k, c)
@@ -718,7 +725,7 @@ def make_map():
         elif role == 'geyser':
             geyser = (t, p['trigger_radius_m'])
         elif role == 'knock':
-            a = place(mesh, t, p['mesh'], 'PhysicsActor', move=True); c = a.static_mesh_component
+            a = place(mesh, t, p['mesh'], 'PhysicsActor', move=True, shadow=SETTINGS.get('knock_shadow', True)); c = a.static_mesh_component
             c.set_simulate_physics(True); c.set_mass_override_in_kg('None', 35, True)
         elif role == 'solid' and p['mesh'].endswith('_Solid'):
             # The simple shape that stops the car inside a detailed piece, like 'Boat House Solid'. Never drawn, like the palm trunks below.
@@ -738,7 +745,7 @@ def make_map():
         if role == 'plant': continue
         cull = look['small_plant_distance'] * 100 if role == 'foliage' else 0
         held.add_batch(EAL.load_asset(f'{MESH}/{name}'), ts, 'BlockAll' if role == 'solid' else 'NoCollision', cull,
-                       (role != 'backdrop' or 'Tuff' in name) and not (role == 'foliage' and re.search('oats|Shingle', name)))
+                       (role != 'backdrop' or 'Tuff' in name) and not (role == 'foliage' and re.search('oats|Shingle', name)) and not re.search(SETTINGS.get('no_shadow', '^$'), name))
     for i, (a, b, r) in enumerate(trunks):
         c = spawn(ue.StaticMeshActor, f'Trunk {i}', (a + b) * .5, ue.MathLibrary.make_rot_from_z(b - a))
         smc = c.static_mesh_component; smc.set_static_mesh(EAL.load_asset('/Engine/BasicShapes/Cylinder'))

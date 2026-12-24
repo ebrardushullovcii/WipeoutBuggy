@@ -2,7 +2,7 @@
  "Airport": {
   "grid": "65299fc3a3ac570d6480fa0f9f69aa9b6c99afcbe7b4b253db0d508f420e73e3",
   "map": "art/map-airport/map-airport.blend",
-  "mapFile": "701baba26560de6f56efc4d00854520cfbffc3ef68a7d2238619cfc5be68a518",
+  "mapFile": "3dc34b746b9e98f6345e186d91d3c8630214832d413aac8539a98998e59e0ed6",
   "steepOnPurpose": []
  },
  "Coast": {
@@ -21,15 +21,15 @@
   "steepOnPurpose": []
  },
  "Dam": {
-  "grid": "506e816b1300aeebbc3a39de374e747e6311b5b7c7e67048220e778f127cf150",
+  "grid": "7ab7447b08b891de920277f74f1d3248e4b590fc75e7117c02a26f8c671de974",
   "map": "art/map-dam/map-dam.blend",
-  "mapFile": "5aaa3a66e390ca59ff4da7d16cd151610147354898e0ee0213d652b325cda680",
+  "mapFile": "3f0e790edfc4737249fc2580f05ec695e2ad6d5a0f275c0e267894ff7e493769",
   "steepOnPurpose": []
  },
  "Moon": {
   "grid": "551842f14a1f1c53fcb9aac8df35e0b503a27c97c0de3fcdd6fdc09da6aabdc6",
-  "map": "art/map-moon/map-moon.blend",
-  "mapFile": "81eb66c9f2adb3dbd3cea09c2ec6d58a8aa351ea03ae226dd4bd8ea576c6f4ad",
+  "map": "art/map-moon/moon-look.blend",
+  "mapFile": "4509a2b8617bc90b12661c03d0feb69affbbf0ee1658012480cc74cc19c95b01",
   "steepOnPurpose": []
  },
  "Redwater": {
@@ -39,15 +39,15 @@
   "steepOnPurpose": []
  },
  "Ship": {
-  "grid": "7c93689fa8d6b2771d7088c5ca0cf543b103fc61531c165abd27c6c03cb15c7b",
+  "grid": "76dca3425b8361e74d688afb2d97723600b9be0599c88c6d71fead18176831c4",
   "map": "art/map-ship/map-ship.blend",
-  "mapFile": "89e5b85931d5f0be14d5634c0eb140af83cd0cabb77b44c0977beb1c3d100fcd",
+  "mapFile": "2c84a60c1dce3f0ba7ce479195e0e5ee612e9b5b5393d39b8c6bf0a13e637f93",
   "steepOnPurpose": []
  },
  "Ski": {
-  "grid": "8a667f52d3926b7e3595e463c145c1c0ba9652f5461b1e14ba31ef19297c56e7",
+  "grid": "0e0da50f9b04b0ec19fb5314289de03c6991bc213b285f2f0d726f4e9caf1cb9",
   "map": "art/map-ski/map-ski.blend",
-  "mapFile": "200e0cea3422e94ac1e7800e5b6bdccb81cecef31895724ef0883589b0841711",
+  "mapFile": "19187e533716ade4718d546e563e4d43c26024af17ae450c77dba84e2aa90e52",
   "steepOnPurpose": []
  }
 }

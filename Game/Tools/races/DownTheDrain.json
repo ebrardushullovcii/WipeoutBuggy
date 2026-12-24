@@ -1,12 +1,34 @@
 {
-  "note": "Down the Drain, the race from the dam to the cruise ship, still in plain shapes. Having this file keeps its paints apart from the other races. export_race.py and build_race.py read it.",
+  "note": "Down the Drain, the race from the dam to the cruise ship, on the lake that somebody let go. What it needs beyond the coast's race. export_race.py, export_plants.py and build_race.py read this.",
 
+  "pieces": ["look/place.py"],
+  "pieces_note": "Puts the finished look over the plain race while it's exported. Take this line out to import the plain grays.",
   "sea": true,
   "solid": "trestle",
   "plants_from": ["plants-dam"],
 
-  "shadow_note": "Small things cast no shadow. small_m: how big something may be to count as small. seen_m: from how far away you still see it.",
-  "no_shadow": "^Line|^Pool|^Stream|^Whirlpool",
-  "small_m": 2.0,
-  "small_seen_m": 350
+  "moving_water_note": "The flood is opaque and runs along its sheets, see flood_water.py. speed: metres per second. white: its foam, in linear light.",
+  "moving_water": { "speed": 13, "white": [0.70, 0.80, 0.84], "shine": 0.5 },
+
+  "shadow_note": "Small things, water and what lies flat cast no shadow. small_m: how big something may be to count as small. seen_m: from how far away you still see it.",
+  "no_shadow": "^Line|^Pool|^Stream|^Whirl|^Flood|^Packed|^Runout|^Ship • (planks|pool|rail|side)|^Weir • spouts|^Containers • ribs|^Aqueduct • (bricks|railing)|^Floating (roof|finish)|^Sunken|• trim$|^Slope rocks|^Quay rocks|^Cloud",
+  "small_m": 2.7,
+  "small_seen_m": 350,
+
+  "look": {
+    "sun": 6.0,
+    "sun_color": [1.0, 0.88, 0.68],
+    "sky_light": 1.75,
+    "sky_light_color": [0.86, 0.93, 1.0],
+    "ground_bounce": [0.30, 0.27, 0.14],
+    "sky_horizon": [1.0, 0.80, 0.52],
+    "sky_middle": [0.36, 0.64, 0.80],
+    "sky_middle_at": 0.36,
+    "sky_top": [0.05, 0.20, 0.52],
+    "sky_power": 0.5,
+    "haze": 0.0018,
+    "haze_color": [0.70, 0.78, 0.84],
+    "haze_spares_sky": true,
+    "warmth": 6600, "tint": 0.01, "saturation": 1.0
+  }
 }

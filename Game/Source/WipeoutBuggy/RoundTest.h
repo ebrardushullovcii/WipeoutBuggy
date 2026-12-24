@@ -26,6 +26,7 @@ class FJsonValue;
  * -RoundMoments               takes a picture at every wave, boss, big leak, standstill and reset, and at the end. The report lists them with everything about that moment.
  * -RoundFrom=file or folder   goes on from saved rounds or moments (see Moments.h), one after the other, opens their maps and takes a picture of each, from behind the car and from above
  *                             -MomentAfter=1.5+10 says after how many seconds, -MomentView=car or above only one of the two. With -RoundMoments it plays on to the end.
+ * -ToCrowd=1                  the driver heads for the biggest crowd wherever it is, like somebody who follows the arrow. Good for films of big crowds, bad for the tank
  * -RoundTest=film             always the same route through the crowd on the first road, to film two versions side by side
  */
 UCLASS()
@@ -41,7 +42,7 @@ public:
 	virtual void Tick(float Dt) override;
 
 private:
-	struct FStyle { int32 Towers = 5; float PerWave = 0.6f, Xp = 0.8f, Fight = 0.7f, KeepAway = 7.f, Chest = 0.65f; };
+	struct FStyle { int32 Towers = 5; float PerWave = 0.6f, Xp = 0.8f, Fight = 0.7f, KeepAway = 7.f, Chest = 0.65f, Crowd = 0.f; };
 	void StartRound();
 	void EndRound(const TCHAR* Why);
 	void Finish();
@@ -135,5 +136,11 @@ private:
 	/** How the car was driven while a wave was on, and what was already lost when it began. */
 	float Drove = 0.f, Flew = 0.f, Boosted = 0.f, Drifted = 0.f, Metres = 0.f;
 	int32 WavePeak = 0, ChestsWas = 0;
+	/** How much is going on around the car, for every wave: seconds, surfers within 40 m added up over them, seconds with fewer than 10 of them, everybody on the map, the biggest crowd anywhere in a square of 60 m, how far away that one is, and the most that were ever within 40 m of the car. */
+	struct FAround { float Seconds = 0.f, Near = 0.f, Empty = 0.f, All = 0.f, Most = 0.f, Away = 0.f; int32 Peak = 0; };
+	TMap<int32, FAround> Around;
+	float AroundRest = 0.f;
+	/** The crowd he is driving to. */
+	FVector2f ToCrowd = FVector2f::ZeroVector;
 	TMap<FString, float> TankByWas, CarByWas;
 };

@@ -1,5 +1,6 @@
 // The lake that falls, the wave that grows, and the king's last wave. The endings are in FinaleEnd.cpp.
 #include "DamFinale.h"
+#include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -8,6 +9,7 @@
 #include "FinaleScreen.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "MenuScreens.h"
@@ -17,6 +19,8 @@
 #include "Sea.h"
 #include "SoundBoard.h"
 #include "TankActor.h"
+#include "TunePanel.h"
+#include "ViewCull.h"
 #include "WaterSkin.h"
 #include "Widgets/SWeakWidget.h"
 
@@ -58,15 +62,34 @@ ADamFinale::ADamFinale()
 	Seat->SetMobility(EComponentMobility::Movable);
 }
 
+namespace DamFinaleLookup
+{
+	static TWeakObjectPtr<const UWorld> CachedWorld;
+	static TWeakObjectPtr<ADamFinale> CachedActor;
+	static bool bHasCached = false;
+}
+
 ADamFinale* ADamFinale::Get(const UWorld* World)
 {
-	if (World) if (TActorIterator<ADamFinale> It(World); It) return *It;
-	return nullptr;
+	if (!World) return nullptr;
+	if (FViewCull::bWorldFast && DamFinaleLookup::bHasCached && DamFinaleLookup::CachedWorld.Get() == World)
+	{
+		return DamFinaleLookup::CachedActor.Get();
+	}
+	ADamFinale* Found = nullptr;
+	if (TActorIterator<ADamFinale> It(World); It) Found = *It;
+	DamFinaleLookup::CachedWorld = World;
+	DamFinaleLookup::CachedActor = Found;
+	DamFinaleLookup::bHasCached = true;
+	return Found;
 }
 
 void ADamFinale::BeginPlay()
 {
 	Super::BeginPlay();
+	DamFinaleLookup::CachedWorld = GetWorld();
+	DamFinaleLookup::CachedActor = this;
+	DamFinaleLookup::bHasCached = true;
 	FFinalePlan::Get().Load();
 	if (TActorIterator<ADriveMap> It(GetWorld()); It) { Map = *It; }
 	Sea = ASea::Get(GetWorld());
@@ -86,6 +109,7 @@ void ADamFinale::EndPlay(const EEndPlayReason::Type Reason)
 	FloodZ = -1e9;
 	USoundBoard::Hush = 1.f; USoundBoard::bBossEarly = USoundBoard::bOwnEnd = false; USoundBoard::Extra.Reset();
 	bKingShown = false;
+	if (DamFinaleLookup::CachedActor.Get() == this) { DamFinaleLookup::CachedActor.Reset(); DamFinaleLookup::bHasCached = false; }
 	Super::EndPlay(Reason);
 }
 
@@ -116,7 +140,8 @@ void ADamFinale::Speed(float Share)
 	const bool bWant = Share < 1.f;
 	if (bWant == bSlow) return;
 	bSlow = bWant;
-	if (bSlow) UsualSpeed = UGameplayStatics::GetGlobalTimeDilation(this);
+	// Not what it is right now: aiming may have slowed it down for a moment.
+	if (bSlow) UsualSpeed = FGameSettings::Live.Speed * UTunePanel::TimeScale;
 	UGameplayStatics::SetGlobalTimeDilation(this, bSlow ? UsualSpeed * Share : UsualSpeed);
 }
 
@@ -166,6 +191,7 @@ void ADamFinale::NewRound()
 void ADamFinale::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ADamFinale_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::MapExtras);
 	Super::Tick(Dt);
 	if (!FindAll()) return;
 	if (Serial != Round->Serial) NewRound();

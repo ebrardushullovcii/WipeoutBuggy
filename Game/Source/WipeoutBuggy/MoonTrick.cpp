@@ -2,10 +2,12 @@
 // On the ground nothing changes, so the car drives there like everywhere else.
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Crowd.h"
 #include "EngineUtils.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "InstancePool.h"
 #include "MapActors.h"
 #include "MapTrick.h"
 #include "RoundGame.h"
@@ -33,6 +35,7 @@ public:
 
 	virtual void NewRound() override
 	{
+		if (GroupId) Crowd().StopAttracting(GroupId);
 		Floating.Reset(); Falling.Reset(); GroupId = 0; BossId = INDEX_NONE; BossPart = 0; Far = 0.f; EdgeRest = 0.f;
 	}
 
@@ -48,6 +51,7 @@ public:
 		// On a long flight the camera slowly goes back, so the place where you come down is in the picture.
 		Far = FMath::FInterpTo(Far, C && C->GetState().AirTime > 1.f ? Camera * Ease((C->GetState().AirTime - 1.f) / 2.f) : 0.f, Dt, 1.8f);
 		if (C) Edge(*C, P, Dt);
+		PullLever(Dt);
 		WatchBoss();
 		for (auto It = Falling.CreateIterator(); It; ++It) if (Now() > It->Value) It.RemoveCurrent();
 	}
@@ -134,10 +138,15 @@ public:
 		using namespace MoonTrick;
 		const FMapZone* Z = FMapTables::Zone(FName(Moon), "Lever");
 		if (!Z) return;
-		// LOW, HIGH and WHY. The map has the lever's foot, this is the light that shows where it stands.
+		// LOW, HIGH and WHY. The lamp of the setting it's on is lit, on the rim of the dial.
 		const EMapEvent Stage = Home->Clock.Stage;
 		const int32 Is = Stage == EMapEvent::Now ? 2 : Stage == EMapEvent::Soon ? 1 : 0;
-		for (int32 i = 0; i < 3; ++i) Put(EToyShape::Sphere, OnGround(Z->At, 3900.f + i * 420.f), FVector(330), i == 2 ? Red : i ? Cheese : Light, FQuat::Identity, i == Is ? 3.f + FMath::Sin((float)Now() * 7.f) : 0.f);
+		const bool bDial = IsValid(Arm);
+		for (int32 i = 0; i < 3; ++i)
+		{
+			const FVector At = bDial ? ArmRest.GetLocation() + ArmRest.GetRotation().RotateVector(FQuat(FVector::YAxisVector, FMath::DegreesToRadians(Settings[i])).RotateVector(FVector(0, 0, 1130))) : OnGround(Z->At, 3900.f + i * 420.f);
+			Put(EToyShape::Sphere, At, FVector(bDial ? 130 : 330), i == 2 ? Red : i ? Cheese : Light, FQuat::Identity, i == Is ? 3.f + FMath::Sin((float)Now() * 7.f) : 0.f);
+		}
 	}
 
 	virtual void Lines(TArray<FMapLine>& Out) override
@@ -195,6 +204,38 @@ private:
 		Home->StartEvent();
 	}
 
+	/** The lever's arm is a piece of the map that points straight up. It swings to the setting that counts, and trembles while they fiddle with it. */
+	void PullLever(float Dt)
+	{
+		if (!bLooked)
+		{
+			bLooked = true;
+			for (TActorIterator<AArtInstances> It(Home->GetWorld()); It && !Arm; ++It)
+			{
+				TInlineComponentArray<UInstancedStaticMeshComponent*> All(*It);
+				for (UInstancedStaticMeshComponent* M : All) if (M->GetStaticMesh() && M->GetStaticMesh()->GetName() == TEXT("Lever_arm") && M->GetInstanceTransform(0, ArmRest, true)) { Arm = M; break; }
+			}
+			if (Arm) { Arm->SetMobility(EComponentMobility::Movable); Arm->SetCastShadow(false); }  // shadows of moving things cost the most
+		}
+		if (!IsValid(Arm)) return;
+		const EMapEvent Stage = Home->Clock.Stage;
+		const float Shaky = Stage == EMapEvent::Soon ? 3.f * FMath::Sin((float)Now() * 11.f) : 0.f;
+		ArmAngle = FMath::FInterpTo(ArmAngle, Settings[Stage == EMapEvent::Now ? 2 : Stage == EMapEvent::Soon ? 1 : 0], Dt, Stage == EMapEvent::Now ? 9.f : 2.5f);
+		if (FMath::Abs(ArmAngle + Shaky - ArmShown) < .05f) return;
+		ArmShown = ArmAngle + Shaky;
+		FTransform T = ArmRest;
+		T.SetRotation(ArmRest.GetRotation() * FQuat(FVector::YAxisVector, FMath::DegreesToRadians(ArmShown)));
+		static TArray<FTransform> One;
+		One.SetNum(1); One[0] = T;
+		Arm->BatchUpdateInstancesTransforms(0, One, true, FInstancePool::bRebuild);
+	}
+
+	/** Degrees away from straight up for LOW, HIGH and WHY, as they're painted on the dial in art/map-moon/look/pieces.py. */
+	static constexpr float Settings[3] = { -71.f, -10.f, 61.f };
+	TObjectPtr<UInstancedStaticMeshComponent> Arm = nullptr;
+	FTransform ArmRest;
+	float ArmAngle = Settings[0], ArmShown = 0.f;
+	bool bLooked = false;
 	/** Who floats, with the place and the moment where it began. Who falls, and until when that counts. */
 	TMap<int32, FVector> Floating;
 	TMap<int32, double> Falling;

@@ -4,14 +4,53 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StreamableManager.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "RaceArt.h"
+#include "RoundArt.h"
+#include "ViewCull.h"
+
+namespace
+{
+	TArray<FPropArt*>& LivePropArts()
+	{
+		static TArray<FPropArt*> All;
+		return All;
+	}
+}
+
+FPropArt::~FPropArt()
+{
+	if (bRegistered)
+	{
+		LivePropArts().RemoveSwap(this);
+		bRegistered = false;
+	}
+}
+
+void FPropArt::PrewarmAllRegistered()
+{
+	for (FPropArt* Art : LivePropArts())
+	{
+		if (Art && Art->OwnerAlive.IsValid()) Art->PrewarmAll();
+	}
+}
 
 void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 {
 	Owner = InOwner;
+	OwnerAlive = InOwner;
+	if (!bRegistered)
+	{
+		LivePropArts().Add(this);
+		bRegistered = true;
+	}
+	ActivePieces.Reset();
 	Pieces.Reset();
+	LastPieceName = NAME_None;
+	LastPiecePtr = nullptr;
 	FString Text;
 	TSharedPtr<FJsonObject> Root;
 	const TSharedPtr<FJsonObject>* All = nullptr;
@@ -45,28 +84,140 @@ void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 			}
 	}
 	TArray<FSoftObjectPath> Paths;
-	for (const TPair<FName, FPiece>& P : Pieces) Paths.Add(FSoftObjectPath(P.Value.Mesh));
-	if (Paths.Num()) Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
+	for (TPair<FName, FPiece>& Entry : Pieces)
+	{
+		Entry.Value.FirstClip = Entry.Value.Clips.Find(Entry.Value.First);
+		FString Pkg;
+		if (!Entry.Value.Mesh.Split(TEXT("."), &Pkg, nullptr)) Pkg = Entry.Value.Mesh;
+		// A race gets only the pieces that a race can show. See RaceArt.h.
+		if (FPackageName::DoesPackageExist(Pkg) && RaceArt::Brings(Owner->GetWorld(), File, Entry.Key)) Paths.Add(FSoftObjectPath(Entry.Value.Mesh));
+	}
+	// A round asks for the pieces that it can show, once it knows its map and car. See RoundArt.h.
+	if (Paths.IsEmpty()) return;
+	if (FRoundArt::Brings(Owner->GetWorld())) FRoundArt::Join(*this, Owner->GetWorld());
+	else Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
+}
+
+FPropArt::FPiece* FPropArt::FindPiece(FName Piece)
+{
+	if (LastPiecePtr && LastPieceName == Piece) return LastPiecePtr;
+	FPiece* Found = Pieces.Find(Piece);
+	if (Found) { LastPieceName = Piece; LastPiecePtr = Found; }
+	return Found;
+}
+
+const FPropArt::FPiece* FPropArt::FindPiece(FName Piece) const
+{
+	if (LastPiecePtr && LastPieceName == Piece) return LastPiecePtr;
+	return Pieces.Find(Piece);
 }
 
 void FPropArt::Need(FName Name)
 {
-	FPiece* P = Pieces.Find(Name);
+	const FPiece* P = FindPiece(Name);
 	if (!P || P->bAsked || !Owner) return;
-	P->bAsked = true;
-	UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(P->Mesh).TryLoad());
-	if (!M) { UE_LOG(LogTemp, Warning, TEXT("Weapons: no model for %s"), *Name.ToString()); return; }
-	P->Pool.Mesh = FInstancePool::Make(Owner, M, 4, P->bShadow);
-	P->Pool.Mesh->SetWorldPositionOffsetDisableDistance(0);
-	P->Pool.Mesh->BoundsScale = 3.f;
+	if (!FSoftObjectPath(P->Mesh).ResolveObject() && FRoundArt::Soon(*this, Name, P->Mesh, Owner->GetWorld())) return;
+	Make(Name);
 }
 
-void FPropArt::Begin() { for (TPair<FName, FPiece>& P : Pieces) P.Value.Pool.Begin(); }
-void FPropArt::End() { for (TPair<FName, FPiece>& P : Pieces) P.Value.Pool.End(); }
+void FPropArt::Make(FName Name)
+{
+	FPiece* P = FindPiece(Name);
+	if (!P || P->bAsked || !Owner) return;
+	P->bAsked = true;
+	FString Pkg;
+	if (!P->Mesh.Split(TEXT("."), &Pkg, nullptr)) Pkg = P->Mesh;
+	const FSoftObjectPath Path(P->Mesh);
+	UStaticMesh* M = Cast<UStaticMesh>(Path.ResolveObject());
+	if (M && M->HasAnyFlags(RF_NeedLoad | RF_NeedPostLoad)) M = nullptr;
+	if (!M && FPackageName::DoesPackageExist(Pkg)) M = Cast<UStaticMesh>(Path.TryLoad());
+	if (!M) { UE_LOG(LogTemp, Warning, TEXT("Weapons: no model for %s"), *Name.ToString()); return; }
+	P->Pool.Mesh = FInstancePool::Make(Owner, M, 4, P->bShadow && (bAllowShadows || Name == "LootBox"));
+	P->Pool.Mesh->SetWorldPositionOffsetDisableDistance(0);
+	P->Pool.Mesh->BoundsScale = 3.f;
+	P->CachedMesh = P->Pool.Mesh->GetStaticMesh();
+	if (P->CachedMesh)
+	{
+		P->CachedBox = P->CachedMesh->GetBoundingBox();
+		P->CachedCenter = P->CachedBox.GetCenter();
+		P->CachedExtent = P->CachedBox.GetExtent();
+	}
+}
+
+void FPropArt::SetShadows(bool bAllow)
+{
+	bAllowShadows = bAllow;
+	for (TPair<FName, FPiece>& P : Pieces)
+		if (P.Value.Pool.Mesh)
+			P.Value.Pool.Mesh->SetCastShadow(P.Value.bShadow && (bAllow || P.Key == "LootBox"));
+}
+
+void FPropArt::PrewarmAll()
+{
+	for (TPair<FName, FPiece>& Entry : Pieces)
+	{
+		Make(Entry.Key);
+		Entry.Value.Pool.End();
+	}
+}
+
+void FPropArt::Prewarm(FName Piece)
+{
+	Make(Piece);
+	if (FPiece* P = FindPiece(Piece); P && !P->bActive) P->Pool.End();
+}
+
+void FPropArt::Each(TFunctionRef<void(FName Piece, const FString& Mesh)> Do) const
+{
+	for (const TPair<FName, FPiece>& P : Pieces) Do(P.Key, P.Value.Mesh);
+}
+
+TArray<FPropArt*> FPropArt::LiveIn(const UWorld* World)
+{
+	return LivePropArts().FilterByPredicate([World](const FPropArt* Art) { return Art->OwnerAlive.IsValid() && Art->Owner->GetWorld() == World; });
+}
+
+bool FPropArt::IsLive(const FPropArt* Art) { return LivePropArts().Contains(Art) && Art->OwnerAlive.IsValid(); }
+
+void FPropArt::Begin()
+{
+	FrameView = (bFastPath && Owner) ? &FViewCull::Current(Owner->GetWorld()) : nullptr;
+	for (FPiece* P : ActivePieces) P->Pool.Begin();
+}
+void FPropArt::End()
+{
+	FrameView = nullptr;
+	const bool bHideNow = FViewCull::bHideEmptyPools;
+	if (bHideNow != bLastHideEmpty)
+	{
+		bLastHideEmpty = bHideNow;
+		for (TPair<FName, FPiece>& Entry : Pieces)
+		{
+			if (!Entry.Value.bActive && Entry.Value.Pool.Mesh) Entry.Value.Pool.End();
+		}
+	}
+	for (int32 i = ActivePieces.Num() - 1; i >= 0; --i)
+	{
+		FPiece* P = ActivePieces[i];
+		P->Pool.End();
+		if (P->Pool.IsDormant())
+		{
+			P->bActive = false;
+			ActivePieces.RemoveAtSwap(i, EAllowShrinking::No);
+		}
+	}
+}
 
 float FPropArt::Frame(const FPiece& P, FName Clip, float Time) const
 {
-	const FClip* C = P.Clips.Find(Clip.IsNone() ? P.First : Clip);
+	const FClip* C = nullptr;
+	if (Clip.IsNone() || Clip == P.First) C = P.FirstClip;
+	else if (P.LastClipPtr && P.LastClipName == Clip) C = P.LastClipPtr;
+	else
+	{
+		C = P.Clips.Find(Clip);
+		if (C) { P.LastClipName = Clip; P.LastClipPtr = C; }
+	}
 	if (!C) return 0.f;
 	const float Last = FMath::Max(C->Count - 1.f, 0.f), T = FMath::Max(Time, 0.f) * C->Fps;
 	return C->Start + (C->bLoop && Last > 0.f ? FMath::Fmod(T, Last) : FMath::Min(T, Last));
@@ -74,31 +225,61 @@ float FPropArt::Frame(const FPiece& P, FName Clip, float Time) const
 
 float FPropArt::Seconds(FName Piece, FName Clip) const
 {
-	const FPiece* P = Pieces.Find(Piece);
-	const FClip* C = P ? P->Clips.Find(Clip) : nullptr;
+	const FPiece* P = FindPiece(Piece);
+	const FClip* C = nullptr;
+	if (P)
+	{
+		if (!Clip.IsNone() && Clip == P->First) C = P->FirstClip;
+		else if (P->LastClipPtr && P->LastClipName == Clip) C = P->LastClipPtr;
+		else C = P->Clips.Find(Clip);
+	}
 	return C ? FMath::Max(C->Count - 1.f, 1.f) / C->Fps : 1.f;
 }
 
 FTransform FPropArt::Spot(FName Piece, FName Name, FName Clip, float Time) const
 {
-	const FPiece* P = Pieces.Find(Piece);
+	const FPiece* P = FindPiece(Piece);
 	const TMap<FName, TArray<FTransform>>* Spots = P ? P->Spots.Find(Name) : nullptr;
 	const FName Which = P && Clip.IsNone() ? P->First : Clip;
 	const TArray<FTransform>* Track = Spots ? Spots->Find(Which) : nullptr;
 	if (!Track || Track->IsEmpty()) return FTransform::Identity;
-	const FClip* C = P->Clips.Find(Which);
+	const FClip* C = (Which == P->First) ? P->FirstClip : P->Clips.Find(Which);
 	const float F = C ? Frame(*P, Which, Time) - C->Start : 0.f;
 	return (*Track)[FMath::Clamp(FMath::RoundToInt(F), 0, Track->Num() - 1)];
 }
 
 void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPropMemo* Memo, float Fade, float Flash)
 {
-	FPiece* P = Pieces.Find(Name);
+	FPiece* P = FindPiece(Name);
 	if (!P || Fade <= 0.f) return;
-	if (!P->bAsked) Need(Name);
+	if (!P->bAsked) Make(Name);
 	if (!P->Pool.Mesh) return;
-	if (Veil) if (const UStaticMesh* Model = P->Pool.Mesh->GetStaticMesh()) Fade = Veil(Name, Model->GetBoundingBox(), At, Fade);
+	const UStaticMesh* ModelMesh = P->Pool.Mesh->GetStaticMesh();
+	if (bFastPath && ModelMesh && P->CachedMesh != ModelMesh)
+	{
+		P->CachedMesh = ModelMesh;
+		P->CachedBox = ModelMesh->GetBoundingBox();
+		P->CachedCenter = P->CachedBox.GetCenter();
+		P->CachedExtent = P->CachedBox.GetExtent();
+	}
+	if (FViewCull::bPropCull && Owner)
+	{
+		// Around the middle of the model, not around its pivot. The big wheel's disc and the flags have theirs far from the middle, and went missing while still in the picture.
+		float BoundR = 250.f;
+		FVector Middle = At.GetLocation();
+		if (ModelMesh)
+		{
+			const FVector Ext = bFastPath ? P->CachedExtent : ModelMesh->GetBoundingBox().GetExtent();
+			const FVector Cen = bFastPath ? P->CachedCenter : ModelMesh->GetBoundingBox().GetCenter();
+			BoundR = FMath::Max(float((Ext * At.GetScale3D().GetAbs()).Size()), 180.f);
+			Middle = At.TransformPosition(Cen);
+		}
+		const FViewCull& View = (bFastPath && FrameView) ? *FrameView : FViewCull::Current(Owner->GetWorld());
+		if (!View.InViewOrShadow(Middle, BoundR, P->Pool.Mesh->CastShadow ? BoundR * 2.f : 0.f)) return;
+	}
+	if (Veil && ModelMesh) Fade = Veil(Name, bFastPath ? P->CachedBox : ModelMesh->GetBoundingBox(), At, Fade);
 	if (Fade <= 0.f) return;
+	if (!P->bActive) { P->bActive = true; ActivePieces.Add(P); }
 	const float F = Frame(*P, Clip, Time);
 	const bool bKnown = Memo && Memo->Seen + 1 >= GFrameCounter;
 	P->Pool.Add(At, bKnown ? Memo->At : At, { F, bKnown ? Memo->Frame : F, Fade, Flash });

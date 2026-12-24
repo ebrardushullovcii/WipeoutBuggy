@@ -6,7 +6,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 24 December 2026, 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 24 December 2026, 19:30, with more kinds of towers per map. Before that: 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
 
@@ -27,6 +27,7 @@ The owner played the dam on hard to the end. "You guys cooked", "this game is al
 
 - **The other racers should be more aggressive towards you.** "Not that they're trying to beat me, they're trying to take me out."
 - **Rivals ahead of you may not be faster than you,** so you can always catch up. Rivals behind you may be up to 150% of your speed, "something like that".
+- **One exception, in Final Boarding Call** (24 December, 20:26 UTC, chosen on a card): rivals may outrun you in the last seconds to catch the plane. Without it the plane left without anybody in one race of five, because the rivals in front waited for a late player until their own flight was gone. A rival waits as long as it can afford to, then goes for the door and gets on in the last two seconds, so whoever is on board before that still wins. `PlaneHurry` and `PlaneSpare` in `race_rules.csv`, both in the F1 menu, and `PlaneSpare` below 0 switches it off. See [balance.md](balance.md#the-plane-that-left-without-anybody).
 - **If you crash or stop, they keep going,** maybe a little slower.
 
 ### What comes first · 23 December 2026, 18:15
@@ -118,7 +119,8 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 ### Towers and items · 23 December 2026
 
 - **New: you can build towers nearly anywhere,** not only on the marked squares. Which limits that needs is up to us, see [below](#decided-by-agents-not-confirmed-by-the-owner).
-- You can pause at any time to build, and building is instant. You bring 4 kinds of towers.
+- You can pause at any time to build, and building is instant.
+- **New, 24 December, 19:24: more kinds of towers per map, "maybe up to 8".** Until then it was 4. How you get from 4 to 8 is agents' choice, see [below](#decided-by-agents-not-confirmed-by-the-owner).
 - Each tower has two paths with 6 tiers: one all the way, plus up to 2 tiers of the other.
 - Paying XP for an upgrade resets that tower's own bar.
 - Nine towers: water cannon, freezer, fan, lightning, and five more that get better when you do something fun with the car: Big Phony, Kicker, Glare, Gurgle and Whistler.
@@ -128,7 +130,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **New, for now:** you can build at most as many lifeguard towers as the map has entrances for enemies, so four on a map with four. More playing will show whether that's balanced.
 - The fan's lift: surfers get a short break before they're thrown up again.
 - Two finished towers side by side can merge. There are 12 merged towers, mostly for endless.
-- **New: you throw items from the car,** like with a catapult. You see where they'll land, and each item has its own reach. You bring two kinds to each map, next to your four towers, and each has its own button. The plan is in [road-items.md](road-items.md).
+- **New: you throw items from the car,** like with a catapult. You see where they'll land, and each item has its own reach. You bring two kinds to each map, next to your towers, and each has its own button. The plan is in [road-items.md](road-items.md).
 - **New: Big Phony is the taunt tower. He throws Nana's Handbag** into the thickest crowd near him, and surfers stop to fight over it. The bag is no longer an item of its own. The plan is in [big-phony.md](big-phony.md). Its numbers, the bag that grows with him, the car's part, the new last upgrades and the twists of his merged towers are agents' suggestions.
 
 ### Driving and cars · 23 December 2026
@@ -192,13 +194,14 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 **Choices agents made themselves.** They're in the plan or the data, but the owner didn't pick them. They're fine to build on and easy to change.
 
+- **Up to 8 kinds of towers, earned with stars** (24 December). The owner wants more kinds per map, maybe up to 8. Agents chose that you start with 4 spots and that stars open the others: the fifth with 3 stars, then 6, 10 and 14. That way the pick stays a real choice while you still own few towers, a new player's build menu stays small, and stars keep opening something after the last tower at 9. You may bring fewer, but at least one. The most is one number, `TowerKinds` in `data/rules.csv`, and F1 changes it and opens every spot. All of it, with what the simulator says about balance, is in [tower-spots.md](tower-spots.md).
 - **Damage:** the car should do about half of it late in a round. Towers earn XP for damage, not for last hits.
 - **All 14 weapon merges stay,** the ones from before the steady weapons. The owner has heard this suggestion and hasn't objected. Dropping one would mean finding its weapons a new partner, because every weapon keeps a way to merge.
 - **Two more cameras to try** (24 December): free look, and one that keeps the biggest group nearby in the picture. The owner asked to explore other cameras, but how they work was left to us. Today's camera stays the standard until one of them feels better. See [driving-cameras.md](driving-cameras.md).
 - **Kicker:** flips make her shoot faster from the start, not only after her second upgrade.
 - **Turned-around surfers** run back about 80 m, twice at most. Bosses never turn around.
 - **The lifeguard tower's rescue** comes with the last upgrade of his Rescue path and works once every four waves. The number is today's and can be tuned.
-- **Merging two towers** costs 1,500 XP.
+- **Merging two towers** costs 3,500 XP.
 - **Building anywhere:** not in water, on steep ground, inside houses or right beside another tower, and never so that the car or the surfers can't get past. You see the tower in green or red before you build it, and a short reason when it's red. At most 35 towers, as many as there are squares today. The squares stay as good places. Two towers that could merge snap to the right distance from each other, about 18 m, because the merged models are made for that.
 - **Flips end on the wheels** (23 December): a flip only starts if there is time to finish it, and boost waits while the nose points down if a flip is short on time. Otherwise boost still pushes where the nose points. Letting it always wait would make flips with boost fly about 20 m farther. Both are in the F1 menu under Driving.
 - **Max Volume** raises damage and nothing else, because no other tower does that for its neighbours. The best boost counts and boosts never add up. Two merged towers join the twelve for him, one with Gurgle and one with Kicker, so every team of four still has a pair that can merge. All of it is in [max-volume.md](max-volume.md).
@@ -208,6 +211,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **The six finds:** shrines start only during a wave and pay once per round, but you can retry the sandcastle and the leap. Which blessings and curses the wheel has besides double jump and square wheels, where everything stands, that Gnorman is an extra tower card, and that the shopping cart drives like a light buggy. All in [finds.md](finds.md).
 - **Stars and prices:** how many stars each tower needs, and cars for 2,000 to 5,000 garage points.
 - **Races in the menu** (24 December): the owner wants to click a race and just drive it, like a map of its own. How that works is ours: races have their own row below the maps, a race opens with the first win on the map above it and stays open for good, and it asks only for driver and car. F1 can open them all from the start.
+- **Somebody new starts on easy** (24 December): it's already picked on the difficulty page, and a choice you made before still counts. Building opens on the closest empty square beside a road where surfers already walk.
 - **Losing:** after a lost race you just try again. A lost map still gives some garage points.
 - **Bosses:** which one comes on which map.
 - **The bosses' moves** (23 December 2026): the captain flies to one of the two closest roads at 12 m/s, a fall always takes the same 7 s and can't happen again for 8 s, the shark only dives where the ground is wide enough, the king sends no wave once he's at the tank, and all their numbers. They're in [boss-moves.md](boss-moves.md) and can be tried in F1. Nobody has played with them yet.
@@ -225,9 +229,12 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **Nonstop waves:** 20 seconds before the first wave, 6 between two, that the next one comes when a tenth is left and never while a boss is alive, and what happened to everything that used to need the break. All of it is in [nonstop-waves.md](nonstop-waves.md) and can be changed in F1.
 - **Dustin, the vacuum cleaner that brings in all the XP:** who he is, that he comes from wave 3 on and two or three times a round, waits 60 seconds beside a road, and also brings back a tenth of the XP that had already faded. All of it is in [surprises-code.md](surprises-code.md#dustin) and can be changed in F1.
 - **The storm tide and Redwater's flood:** when they come and go to the second, that surfers wade up to 0.9 m and swim in deeper water, that new surfers wait until the water is up, that chests and XP float, and that both come back every fifth wave in endless. All of it is in [moving-water.md](moving-water.md) and can be tried in F1.
-- **The three steady weapons:** that they are a popcorn cannon, a squirt gun and a flip-flop launcher, all their numbers and jokes, and their mini evolutions Movie Night, Fire Drill and Sole Mates. Also their two merges, **Drive-in** (popcorn cannon and flip-flop launcher) and **Fire Brigade** (squirt gun and fire trail), with their round effects. The owner hasn't seen any of it. One part breaks a rule that held for everybody until now: the Fire Brigade's buckets refill the water tank, up to 60 health per wave. Each merge can be taken out by itself. All of it is in [the weapons' README](../art/steady-weapons/README.md) and can be tried in F1.
+- **The last four mini evolutions are on** (24 December): Joyride, Wobbly Tower, Gulp and Frying Pan. Agents chose that there are up to six saucers and six crab towers, that the flamingo's bite pecks whoever stands beside it, and all the numbers, see [weapon-evolutions.md](weapon-evolutions.md#the-last-ones). The owner hasn't seen them.
+- **The three steady weapons:** that they are a popcorn cannon, a squirt gun and a flip-flop launcher, all their numbers and jokes, and their mini evolutions Movie Night, Fire Drill and Sole Mates. Also their two merges, **Drive-in** (popcorn cannon and flip-flop launcher) and **Fire Brigade** (squirt gun and fire trail), with their round effects. The owner hasn't seen any of it. One part breaks a rule that held for everybody until now: the Fire Brigade's buckets refill the water tank, up to 20 health per wave. All five are in the game since 24 December. That was an agent's choice too, and `Ready` switches each of them off again. Each merge can be taken out by itself. All of it is in [the weapons' README](../art/steady-weapons/README.md) and can be tried in F1.
 - **At most 700 surfers at once** (23 December) instead of 450. The owner wants more enemies, but not how many. 700 is careful until the PC has measured 1,000, see [speed-test.md](speed-test.md).
 - **How rivals hunt you in races** (24 December): at most two at a time, each attack can be seen for about half a second, you get 4 seconds of peace after a hit, and nobody starts anything on the last 170 m. Rivals ahead drive at 95% of your usual speed and down to 78% once they're 40 m ahead, but they stop waiting at 160 m, so standing around still costs the race. On the last 30% the help fades out. A car slower than 75 km/h, so every new one, gets attacked less often. All of it is on the F1 page Race rivals.
+- **How strong the rivals are in each race** (24 December): with a new car a good player should win about half of the races and a careful one about one in five, and no race should be much easier than the others unless it opens earlier. Each race has two numbers of its own for that in `race_tracks.csv`: `RivalPace`, how fast its rivals are on the last part, and `RivalWait`, how much the ones far ahead wait for you. Salt Rush and Pipe Dream keep the full waiting. The five newer races get half of it, because less goes wrong for the player there and the full waiting made them too easy. In Down the Drain the rivals also ease off for the flood, which carried them away so that nobody could win. Measured with robot drivers, see [balance.md](balance.md#how-hard-the-races-are).
+- **Where the crowds come from** (24 December): three of four basic surfers leave the roads, as the owner decided, but from wave 11 on every wave has one main road where 65% of it lands and stays together. It's another road every wave. That way there's always one big crowd for the car and still somebody coming from every side. Nobody leaves in waves 1 to 7 and the full share only does from wave 15, because the few early towers stand at the roads and the tank lost a quarter in the first ten waves without that. Towers kept their ranges. The numbers are in `rules.csv` and on the F1 page Crowd.
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 
 ## Still open
@@ -235,7 +242,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 Don't treat a suggestion in another doc as the answer to any of these.
 
 **Enemies away from the roads**
-- All the numbers: how many stay on the road, new ranges for towers and weapons, how far the decoy reaches, how close a tower breaker has to come, and how slow and how many the car hunters are.
+- The numbers, of which an agent picked the first for now: how many stay on the road (see above), new ranges for towers and weapons, how far the decoy reaches, how close a tower breaker has to come, and how slow and how many the car hunters are.
 - How far each enemy's attack on the car reaches and how much damage it does, and how much a fast ram costs you.
 - Whether a few strong enemies are tied to a fixed path as their weakness, and which ones. That's only a maybe so far.
 

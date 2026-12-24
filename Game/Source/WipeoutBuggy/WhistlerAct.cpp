@@ -121,6 +121,7 @@ public:
 	/** Within 20 m: the robot arm patches the car up, and two lifeguards hop on. They jump off at the next crowd. */
 	virtual void MeetCar(float Dt, ABuggyPawn& Car) override
 	{
+		if (HoistTime >= 0.f) BringBack(Dt); // here and not in Think, because a rescue doesn't wait until he wakes up
 		const FVector At = Car.GetActorLocation();
 		const bool bOnGround = Car.GetState().GroundedWheels > 0;
 		if (HoistTime < 0.f && FVector::Dist2D(At, T.GetActorLocation()) < 2000.)
@@ -213,7 +214,6 @@ public:
 		for (FHelper& H : Helpers) H.T += Dt;
 		Helpers.RemoveAll([](const FHelper& H) { return H.T > 3.f; });
 
-		if (HoistTime >= 0.f) BringBack(Dt);
 		FlyHeli(Dt);
 	}
 
@@ -294,6 +294,7 @@ public:
 
 protected:
 	virtual void OnEvent(FName Move, FName Event) override { if (Event == "whistle_starts") Whistle(); }
+	virtual bool KeepShapeWhenOffscreen() const override { return bAway || (T.IsKnockedOut() && (Crew.Num() > 0 || Rings.Num() > 0)); }
 
 	virtual void Shape(float Dt) override
 	{

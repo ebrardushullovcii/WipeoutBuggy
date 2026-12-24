@@ -78,7 +78,7 @@ The rest of the patch is for the import scripts: `Import-Art.ps1`, `Import-Weapo
 
 A shrine starts only during a wave and pays once per round. What you find is kept in the player's file.
 
-**Places:** a marker in the level wins. The dam has markers for the shrines and its cart wheel. The other maps use `find_spots.csv`, in the metres of the map project.
+**Places:** a marker in the level wins. The dam has markers for the shrines and its cart wheel. The other maps use `find_spots.csv`, in the metres of the map project. Where they stand on the five newer maps, and how those places were chosen, is in [new-maps-gaps.md](new-maps-gaps.md#where-the-shrines-are).
 
 ## Test it
 

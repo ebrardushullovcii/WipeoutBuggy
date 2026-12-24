@@ -15,6 +15,12 @@ def gray(data, a=mid, b=light):
 def cabin():
     """The 12 x 12 m flat-roofed house of the other maps, on legs long enough for the slope it stands on."""
     v, f, c = rw.house('b75735', 'c8452c'); v = v.copy(); v[v[:, 2] < -8.9, 2] = -13.; return gray((v, f, c))
+def kicker():
+    """Redwater's cone, with a rim that goes 1.6 m further down. The one on a wave's edge hangs over the deck on one side, and cars drove into it there."""
+    v, f, c = rw.cone(); v = np.asarray(v); f = [tuple(q) for q in f]; r = np.hypot(v[:, 0], v[:, 1]); low = r > 13.4; s = Shape(); n = 36
+    rim = np.unique(np.round(v[low], 4), axis=0); rim = rim[np.argsort(np.arctan2(rim[:, 1], rim[:, 0]))]; assert len(rim) == n
+    for i in range(n): p, q = rim[i], rim[(i + 1) % n]; s.face([tuple(p - [0, 0, 1.6]), tuple(q - [0, 0, 1.6]), tuple(q), tuple(p)], dark)
+    a, b, e = s.data(); return gray((np.vstack([v, a]), f + [tuple(k + len(v) for k in q) for q in b], list(c) + list(e)))
 def rings(levels, n, colours, pt):
     """A closed hill from rings: levels are (size, height) from the foot up, the last one is the flat top."""
     s = Shape()
@@ -47,7 +53,16 @@ def slide(plan):
     rows = [leg(m) for m in ms]
     for p, q in zip(rows, rows[1:]):
         for j in range(4): k = (j + 1) % 4; block.face([p[j], p[k], q[k], q[j]][::-1], dark)
-    block.face(rows[0][::-1], dark); block.face(rows[-1], dark); return s.data(), block.data()
+    block.face(rows[0], dark); block.face(rows[-1][::-1], dark)               # these look outwards: the game's walls only stop cars from the side they look to
+    def ledge(m, low=None):
+        """Between the slide's inner rim and the funnel. It comes out of the ramp's foot and then runs level with the rim."""
+        p, o, z, k = station(m); up = z - k * (w + .8) + np.interp(m, (8, 20), (-.5, .58)); inner = d.funnel[2] - .3 - d.SLIDE_R
+        return [(*(p + o * u), h) for u, h in ((inner, low if low is not None else up - 1.6), (-w - .75, low if low is not None else up - 1.6), (-w - .75, up), (inner, up + .4))]
+    for rows in ([ledge(m, base - 2) for m in np.linspace(8, first + 10.5, 11)], [ledge(m) for m in np.linspace(first + 10.5, last, 18)]):      # the slot there was 1.7 m wide, and cars got stuck in it
+        for p, q in zip(rows, rows[1:]):
+            for j in range(4): k = (j + 1) % 4; block.face([p[j], p[k], q[k], q[j]][::-1], dark)
+        block.face(rows[0], dark); block.face(rows[-1][::-1], dark)
+    return s.data(), block.data()
 def hull(step=3.):
     """The ship's side: a rail 3.2 m wide all round the net and the gangways, and a wall from there into the sea."""
     import contourpy
@@ -94,7 +109,7 @@ def ice(size):
     s.face([(*q, h) for q in top], light); s.face([(*q, 0) for q in low[::-1]], dark); return s.data()
 def lay(plan):
     """Shapes by name, and where they stand: (name, x, y, z, turn, up or None)."""
-    shapes = {'Cabin house': cabin(), 'Kicker': gray(rw.cone()), 'Lifeboat': lifeboat()}; put = [('Cabin house', x, y, z, radians(a), None) for x, y, z, a in plan['cabins']]
+    shapes = {'Cabin house': cabin(), 'Kicker': kicker(), 'Lifeboat': lifeboat()}; put = [('Cabin house', x, y, z, radians(a), None) for x, y, z, a in plan['cabins']]
     for key, n in (('cones', 'Kicker'), ('boats', 'Lifeboat')):
         for x, y, z, a, b in plan[key]: u = np.array([-a, -b, 1.]); put.append((n, x, y, z, 0. if n == 'Lifeboat' else .3 * x, tuple(u / np.linalg.norm(u))))
     return shapes, put

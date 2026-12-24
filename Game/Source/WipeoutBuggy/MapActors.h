@@ -53,6 +53,7 @@ class AGeyser : public AActor
 
 public:
 	AGeyser();
+	virtual void BeginPlay() override;
 	virtual void Tick(float Dt) override;
 
 	/** Outgoing speed in cm/s. */
@@ -90,8 +91,27 @@ public:
 
 	/** How strong the breeze in the plants is. 1 is what the map asks for. For the F1 test menu. */
 	void SetWind(float Strength);
+	/** What it was set to last, for plants that come new. */
+	float Wind = 1.f;
+
+	/** Reapplies or resets runtime small/medium scenery cull distances across the world. For the F1 test menu. */
+	void ApplyCull();
+	/** FPlantDraw has put the same plants into another component. What's remembered about the old one belongs to the new one now. */
+	void Swapped(const class UInstancedStaticMeshComponent* Old, class UInstancedStaticMeshComponent* New);
+	static void ApplySceneryCull(UWorld* World);
 
 	/** For the import: gives a mesh these convex pieces as its only collision. Points of all pieces in a row, Counts says how many each has. */
 	UFUNCTION(BlueprintCallable, Category = "Art")
 	static void SetHulls(UStaticMesh* Mesh, const TArray<FVector>& Points, const TArray<int32>& Counts);
+
+private:
+	struct FOrigCull
+	{
+		TWeakObjectPtr<class UInstancedStaticMeshComponent> Comp;
+		int32 Start = 0;
+		int32 End = 0;
+		bool bCastShadow = false;
+		float MaxScale = 1.f;
+	};
+	TArray<FOrigCull> OrigCulls;
 };

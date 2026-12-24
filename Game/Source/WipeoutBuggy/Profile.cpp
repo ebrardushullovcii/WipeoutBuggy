@@ -13,8 +13,8 @@
 
 namespace
 {
-	const FName KCar("Car"), KDriver("Driver"), KTower("Tower"), KMap("Map");
-	const TCHAR* FieldOf(FName Kind) { return Kind == KCar ? TEXT("cars") : Kind == KDriver ? TEXT("drivers") : Kind == KTower ? TEXT("towers") : TEXT("maps"); }
+	const FName KCar("Car"), KDriver("Driver"), KTower("Tower"), KMap("Map"), KSpot("TowerSpot");
+	const TCHAR* FieldOf(FName Kind) { return Kind == KCar ? TEXT("cars") : Kind == KDriver ? TEXT("drivers") : Kind == KTower ? TEXT("towers") : Kind == KSpot ? TEXT("towerSpots") : TEXT("maps"); }
 
 	TSharedRef<FJsonObject> Child(const TSharedRef<FJsonObject>& Of, const FString& Name)
 	{
@@ -78,7 +78,7 @@ void UProfile::ReadAll()
 		if (Of && Of->TryGetArrayField(Field, List)) for (const TSharedPtr<FJsonValue>& V : *List) if (V && V->TryGetString(S) && S.Len() < NAME_SIZE && !S.IsEmpty()) Into.Add(FName(*S));
 	};
 	const TSharedPtr<FJsonObject> Owned = Look(Raw, TEXT("unlocked"));
-	for (const FName Kind : { KCar, KDriver, KTower, KMap }) Names(Owned, FieldOf(Kind), Open.Add(Kind));
+	for (const FName Kind : { KCar, KDriver, KTower, KMap, KSpot }) Names(Owned, FieldOf(Kind), Open.Add(Kind));
 	if (const TSharedPtr<FJsonObject> Cars = Look(Raw, TEXT("garage")))
 		for (const FDataRow& Car : FGameData::Get().Table("cars").Rows)
 			if (const TSharedPtr<FJsonObject> One = Look(Cars, *Car.Cells[0]))
@@ -119,9 +119,10 @@ void UProfile::Fix()
 	if (!CanUse(KDriver, Choice.Driver)) Choice.Driver = "NanaNitro";
 	if (!CanUse(KCar, Choice.Car)) Choice.Car = "Buggy";
 	Choice.Towers.RemoveAll([this](FName T) { return !CanUse(KTower, T); });
-	if (Choice.Towers.Num() > 4) Choice.Towers.SetNum(4);
+	// A save from before there were more spots has four, and keeps them. Fewer than there are spots is fine.
+	if (const int32 Spots = TowerSpots(); Choice.Towers.Num() > Spots) Choice.Towers.SetNum(Spots);
 	// New players, and anyone whose towers are gone, get the first ones that work.
-	if (Choice.Towers.IsEmpty()) for (const FName T : FGameData::Get().TowerOrder) if (Choice.Towers.Num() < 4 && CanUse(KTower, T)) Choice.Towers.Add(T);
+	if (Choice.Towers.IsEmpty()) for (const FName T : FGameData::Get().TowerOrder) if (Choice.Towers.Num() < TowerSpots() && CanUse(KTower, T)) Choice.Towers.Add(T);
 }
 
 void UProfile::Save()
@@ -298,6 +299,20 @@ int32 UProfile::Stars() const { int32 N = 0; for (const FDataRow& R : FGameData:
 int32 UProfile::StarsForTower(FName Tower) { const FDataRow* R = UnlockOf(KTower, Tower); return R ? R->Int("Amount") : 0; }
 int32 UProfile::MostStars() { return FGameData::Get().Table("maps").Rows.Num() * 4; }
 
+int32 UProfile::MostTowerSpots() { return FMath::Clamp(SpotsAsked ? SpotsAsked : FMath::RoundToInt(FGameData::Get().Rule("TowerKinds")), 1, 12); }
+int32 UProfile::StarsForSpot(int32 Spot) { const FDataRow* R = UnlockOf(KSpot, FName(*FString::FromInt(Spot))); return R ? R->Int("Amount") : 0; }
+
+int32 UProfile::TowerSpots() const
+{
+	const int32 Most = MostTowerSpots();
+	if (bAllSpots) return Most;
+	const TSet<FName>* Mine = Open.Find(KSpot);
+	const int32 Have = Stars();
+	int32 N = 0;
+	for (int32 Spot = 1; Spot <= Most; ++Spot) N += StarsForSpot(Spot) <= Have || (Mine && Mine->Contains(FName(*FString::FromInt(Spot))));
+	return FMath::Max(N, 1);
+}
+
 FName UProfile::RaceFrom(FName Map) { const FDataRow* R = UnlockOf("Race", Map); return R ? R->Name("OpensWith") : NAME_None; }
 
 int32 UProfile::StarsForRace() { return FMath::Clamp(RaceStars ? RaceStars : FMath::RoundToInt(FGameData::Get().Rule("StarsForRace")), 1, 4); }
@@ -437,6 +452,7 @@ void UProfile::UnlockEverything()
 	for (const FDataRow& R : FGameData::Get().Table("cars").Rows) Open.FindOrAdd(KCar).Add(FName(*R.Cells[0]));
 	for (const FName T : FGameData::Get().TowerOrder) Open.FindOrAdd(KTower).Add(T);
 	for (const FDataRow& R : FGameData::Get().Table("maps").Rows) Open.FindOrAdd(KMap).Add(FName(*R.Cells[0]));
+	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Kind") == KSpot) Open.FindOrAdd(KSpot).Add(R.Name("Unlocks"));
 	Save();
 }
 

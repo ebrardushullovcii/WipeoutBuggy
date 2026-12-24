@@ -1,0 +1,13 @@
+diff --git a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
+index 1b4a731..34a700f 100644
+--- a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
++++ b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
+@@ -1560,6 +1560,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
+ 	AddPaint("OnePlants", TEXT("Plants on every map: Nanite, no drawing orders"), FOnePaint::Plants);
+ 	AddPaint("OneTank", TEXT("OPT: Water tank with Nanite, no drawing orders"), FOnePaint::Tank);
+ 	AddPaint("OneGround", TEXT("Coast ground, rocks, houses: lighter paint"), FOnePaint::Ground);
++	AddPaint("OnePeople", TEXT("Race spectators: one paint, lighter far away"), FOnePaint::People);
++	AddPaint("OneRivals", TEXT("Rivals' cars: Nanite, no drawing orders"), FOnePaint::Rivals);
+ 
+ 	// ================================================================ 10. BIG GROUPS TOGETHER
+ 	AddOff("GroupSurfers", TEXT("Groups"), TEXT("GROUP: all surfers (think+walk+draw+anim+shadow)"), [](bool bOff)

@@ -1,11 +1,17 @@
-// The flood that pushes the cars, the finish line that floats away, and the F1 page for both. Never compiled in the game yet, see art/race-drain/README.md.
+// The flood that pushes the cars, how it looks, the finish line that floats away, the toys that circle in the drain, and the F1 page for all of them. See art/race-drain/README.md.
 #include "DrainFlood.h"
 #include "DrainRules.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
 #include "RaceTrack.h"
 #include "TunePanel.h"
+#include "UObject/UObjectGlobals.h"
 
 double FDrainFlood::Strength = 100, FDrainFlood::ForTheLast = 30, FDrainFlood::Limit = 104, FDrainFlood::Lead = 70;
 bool FDrainFlood::bFloats = true;
@@ -15,6 +21,9 @@ TWeakObjectPtr<AStaticMeshActor> FDrainFlood::Arch;
 FTransform FDrainFlood::Home;
 double FDrainFlood::Moored = 0, FDrainFlood::At = 0, FDrainFlood::Shown = 0;
 bool FDrainFlood::bLoose = false;
+double FDrainFlood::Speed = 100, FDrainFlood::Whites = 100, FDrainFlood::Ripple = 100, FDrainFlood::Spin = 100, FDrainFlood::Turned = 0;
+bool FDrainFlood::bSpray = true;
+TArray<FDrainFlood::FToy> FDrainFlood::Toys;
 
 namespace DrainShape
 {
@@ -34,6 +43,111 @@ FVector FDrainFlood::Push(const AActor* Car, const FVector& Velocity)
 	return C ? C->Way * (DrainRules::Push(C->Extra, (Velocity | C->Way) * 0.01, Limit / 3.6) * 100.0) : FVector::ZeroVector;
 }
 
+bool FDrainFlood::Wets(const AActor* Car)
+{
+	if (!bSpray) return false;
+	FScopeLock Lock(&Guard);
+	return Currents.Contains(Car);
+}
+
+/** The menu's numbers for the water. Every sheet of it reads them from one place, MPC_Flood, made by Tools/flood_water.py. */
+void FDrainFlood::LookAt(UWorld* World)
+{
+	static TWeakObjectPtr<UMaterialParameterCollection> Look;
+	static TWeakObjectPtr<UWorld> Asked;
+	static double Was[3];
+	static TWeakObjectPtr<UWorld> Tried;
+	// Once per level. Without its files this would go to the disk in every picture.
+	if (!Look.IsValid() && Tried != World) { Tried = World; Look = Cast<UMaterialParameterCollection>(FSoftObjectPath(TEXT("/Game/Art/Race/Materials/DownTheDrain/MPC_Flood.MPC_Flood")).TryLoad()); }
+	if (!Look.IsValid() || (Asked == World && Was[0] == Speed && Was[1] == Whites && Was[2] == Ripple)) return;
+	Asked = World;
+	Was[0] = Speed; Was[1] = Whites; Was[2] = Ripple;
+	if (UMaterialParameterCollectionInstance* Now = World->GetParameterCollectionInstance(Look.Get()))
+	{
+		const FCollectionScalarParameter* Usual = Look->GetScalarParameterByName("Speed");
+		Now->SetScalarParameterValue("Speed", float((Usual ? Usual->DefaultValue : 13.f) * Speed / 100.0));
+		Now->SetScalarParameterValue("Whites", float(Whites / 100.0));
+		Now->SetScalarParameterValue("Ripple", float(Ripple / 100.0));
+	}
+}
+
+namespace DrainShape
+{
+	const FVector Drain(80255.0, -24997.0, 0.0); // DRAIN in art/race-drain/source/route.py
+	constexpr int32 Steps = 96;
+}
+
+/**
+ * Looks up the funnel's height and slope under every toy, all the way round: 192 rays for each of them.
+ * The level's loading does this at its end, where nobody waits for a picture. It used to happen in the race's first picture.
+ * The ground gives the same heights there as in any picture after it. MoveToys still asks, so a level that got here another way has them too.
+ */
+void FDrainFlood::MeasureToys(const ARaceTrack& Track, const TCHAR* When)
+{
+	using namespace DrainShape;
+	const int32 Count = FMath::Max(Track.Spans.Num() - 4, 0);
+	if (Toys.Num() != Count || (Count && Toys[0].Actor.Get() != Track.Spans[4]))
+	{
+		const double Began = FPlatformTime::Seconds();
+		Toys.Reset();
+		Turned = 0;
+		for (int32 i = 0; i < Count; ++i)
+		{
+			FToy& T = Toys.AddDefaulted_GetRef();
+			T.Actor = Track.Spans[4 + i];
+			if (!T.Actor.IsValid()) continue;
+			T.Actor->GetStaticMeshComponent()->SetCastShadow(false); // a shadow that moves costs the most
+			T.Home = T.Actor->GetActorTransform();
+			const FVector Off = T.Home.GetLocation() - Drain;
+			T.Radius = Off.Size2D();
+			T.Angle = FMath::Atan2(Off.Y, Off.X);
+			// The funnel is a slanted one, so every place on the way round has its own height and slope.
+			for (int32 k = 0; k < Steps; ++k)
+			{
+				const double A = T.Angle - UE_DOUBLE_TWO_PI * k / Steps;
+				float Z[2] = { float(T.Home.GetLocation().Z), float(T.Home.GetLocation().Z) };
+				for (int32 j = 0; j < 2; ++j)
+				{
+					const FVector P = Drain + FVector(FMath::Cos(A), FMath::Sin(A), 0) * (T.Radius + (j ? 300.0 : -300.0));
+					FHitResult Hit;
+					if (Track.GetWorld()->LineTraceSingleByObjectType(Hit, P + FVector(0, 0, 4200), P, FCollisionObjectQueryParams(ECC_WorldStatic))) Z[j] = Hit.ImpactPoint.Z;
+				}
+				T.High.Add((Z[0] + Z[1]) * 0.5f);
+				T.Slope.Add(FMath::Atan2(Z[1] - Z[0], 600.f));
+			}
+		}
+		if (Count) UE_LOG(LogTemp, Display, TEXT("DrainFlood: measured the funnel under %d toys with %d rays in %.1f ms, %s"), Count, Count * Steps * 2, (FPlatformTime::Seconds() - Began) * 1000.0, When);
+	}
+}
+
+/** Everything in the drop collection after the finish line circles in the funnel. */
+void FDrainFlood::MoveToys(const ARaceTrack& Track, const TArray<FRacer>& Racers, float Dt)
+{
+	using namespace DrainShape;
+	MeasureToys(Track, TEXT("in a picture"));
+	Turned = FMath::Fmod(Turned + Dt * 0.24 * Spin / 100.0, UE_DOUBLE_TWO_PI * 6);
+	// They circle at the very end of the road. Until a car is within 800 m nobody can see them move, so they rest and then go on from where they would be.
+	bool bSeen = Racers.IsEmpty();
+	for (const FRacer& X : Racers) bSeen |= FVector::DistSquared2D(X.Pos, Drain) < FMath::Square(80000.);
+	if (!bSeen) return;
+	const double Clock = Track.GetWorld()->GetTimeSeconds();
+	for (int32 i = 0; i < Toys.Num(); ++i)
+	{
+		const FToy& T = Toys[i];
+		if (!T.Actor.IsValid() || T.High.Num() != Steps) continue;
+		// The ones further in go round faster, like the water.
+		const double By = FMath::Fmod(Turned * (T.Radius > 3600 ? 1.0 : T.Radius > 3000 ? 7.0 / 6.0 : 1.5), UE_DOUBLE_TWO_PI), At_ = By / UE_DOUBLE_TWO_PI * Steps;
+		const int32 A = int32(At_) % Steps, B = (A + 1) % Steps;
+		const float K = float(At_ - FMath::FloorToDouble(At_));
+		const double Angle = T.Angle - By;
+		const FVector Out(FMath::Cos(Angle), FMath::Sin(Angle), 0);
+		FVector P = Drain + Out * T.Radius;
+		P.Z = T.Home.GetLocation().Z + FMath::Lerp(T.High[A], T.High[B], K) - T.High[0] + 12.0 * FMath::Sin(Clock * 1.9 + i * 2.0);
+		const FQuat Round(FVector::UpVector, -By), Lean(FVector(-Out.Y, Out.X, 0), -(FMath::Lerp(T.Slope[A], T.Slope[B], K) - T.Slope[0]) + FMath::DegreesToRadians(4.0 * FMath::Sin(Clock * 1.3 + i)));
+		T.Actor->SetActorLocationAndRotation(P, Lean * Round * T.Home.GetRotation());
+	}
+}
+
 void FDrainFlood::LetGo() { bLoose = true; }
 void FDrainFlood::PutBack() { bLoose = false; At = Moored; }
 FString FDrainFlood::FlowText() { return FString::Printf(TEXT("+%.0f km/h here"), Shown * 3.6); }
@@ -44,11 +158,13 @@ void FDrainFlood::Tick(UWorld* World, float Dt)
 	ARaceDirector* Race = DrainShape::Race(World);
 	if (!Race)
 	{
-		if (Arch.IsValid() || !Currents.IsEmpty()) { FScopeLock Lock(&Guard); Currents.Reset(); Arch = nullptr; }
+		if (Arch.IsValid() || !Currents.IsEmpty()) { FScopeLock Lock(&Guard); Currents.Reset(); Arch = nullptr; Toys.Reset(); }
 		return;
 	}
 	const ARaceTrack& Track = *Race->GetTrack();
 	const TArray<FRacer>& Racers = Race->GetRacers();
+	LookAt(World);
+	MoveToys(Track, Racers, Dt);
 
 	// ---- The water runs from the landing of the first jump to the lip of the third
 	if (Track.Lips.Num() > 2)
@@ -73,6 +189,7 @@ void FDrainFlood::Tick(UWorld* World, float Dt)
 	if (Arch.Get() != Line)
 	{
 		Arch = Line;
+		Line->GetStaticMeshComponent()->SetCastShadow(false);
 		Home = Line->GetActorTransform();
 		At = Moored = Track.Find(Home.GetLocation()).S;
 		bLoose = false;
@@ -114,6 +231,20 @@ static FTunePageMaker DrainPage(TEXT("Down the Drain"), 39, [](FTunePage& P, UTu
 	Line(TEXT("How far ahead of you it stays"), TEXT("m"), "DrainLead", 5, 20, 200, FDrainFlood::Lead);
 	P.Action(TEXT("Let the finish go now"), [] { FDrainFlood::LetGo(); }, [] { return FDrainFlood::FinishText(); });
 	P.Action(TEXT("Put the finish back where it was moored"), [] { FDrainFlood::PutBack(); });
+	Line(TEXT("How fast the water runs"), TEXT("%"), "DrainWaterSpeed", 10, 0, 300, FDrainFlood::Speed);
+	Line(TEXT("How white it is"), TEXT("%"), "DrainWaterFoam", 10, 0, 200, FDrainFlood::Whites);
+	Line(TEXT("How rough it is"), TEXT("%"), "DrainWaterWaves", 10, 0, 300, FDrainFlood::Ripple);
+	Line(TEXT("How fast the drain turns its toys"), TEXT("%"), "DrainToys", 10, 0, 400, FDrainFlood::Spin);
+	P.Switch(TEXT("Wheels throw up water on the flood"), "DrainSpray", [] { return FDrainFlood::bSpray; }, [](bool b) { FDrainFlood::bSpray = b; });
 	P.Action(TEXT("What the flood gives you here"), [] {}, [] { return FDrainFlood::FlowText(); });
 	Panel.EveryFrame([Me](float) { if (UWorld* W = Me->World(); W && !W->IsPaused()) FDrainFlood::Tick(W, W->GetDeltaSeconds()); });
 }, [](UWorld* W) { return DrainShape::Race(W) != nullptr; });
+
+namespace DrainShape
+{
+	// When the level is open and its race stands, before the first picture.
+	static FDelayedAutoRegisterHelper AtLoading(EDelayedRegisterRunPhase::ObjectSystemReady, []
+	{
+		FCoreUObjectDelegates::PostLoadMapWithWorld.AddLambda([](UWorld* World) { if (const ARaceDirector* R = Race(World)) FDrainFlood::MeasureToys(*R->GetTrack(), TEXT("at the end of loading")); });
+	});
+}

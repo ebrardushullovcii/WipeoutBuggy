@@ -1,4 +1,6 @@
 #include "RaceScreens.h"
+#include "FrameCost.h"
+#include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
@@ -38,6 +40,8 @@ bool SRaceScreens::IsModal() const { return Owner.IsValid() && (Owner->IsStopped
 void SRaceScreens::Tick(const FGeometry& Geo, const double Time, const float InDt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRaceScreens_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Screens);
+	if (FSpeedLab::bNoHud) return;
 	Now = Time; Dt = FMath::Min(InDt, .1f);
 	Settings.Tick(Time);
 	Race = Owner.IsValid() ? Owner->GetRace() : nullptr;
@@ -67,6 +71,8 @@ void SRaceScreens::Watch()
 int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRaceScreens_OnPaint);
+	const FFrameCost::FScope Cost(FFrameCost::Screens);
+	if (FSpeedLab::bNoHud) return Layer;
 	if (!Race || !Me || !Race->GetTrack()) return Layer;
 	FPainter P(Out, Geo, Layer, Owner.IsValid() && Owner->UsingGamepad());
 	Spots.Begin();
@@ -334,7 +340,7 @@ void SRaceScreens::BoostBoard(const FPainter& P) const
 		const FVector2f Whole = PictureSize(TEXT("boost-full"));
 		const float K = 356.f / (Whole.X - 104.f), Cut = FMath::Clamp((52.f + (Whole.X - 104.f) * ShownBoost) / Whole.X, 0.f, 1.f);
 		static TSharedPtr<FSlateBrush> Part;
-		if (!Part) Part = MakeShared<FSlateBrush>(*Picture(TEXT("boost-full")));
+		if (!Part) Part = MakeShared<FSlateBrush>(PictureToKeep(TEXT("boost-full")));
 		Part->SetUVRegion(FBox2f(FVector2f(0, 0), FVector2f(Cut, 1)));
 		FSlateDrawElement::MakeBox(B.Out, ++B.Layer, B.Geo.ToPaintGeometry(FVector2f(Whole.X * K * Cut, Whole.Y * K), FSlateLayoutTransform(FVector2f(-52 * K, -52 * K))), Part.Get(), ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, B.Fade));
 	}

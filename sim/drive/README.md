@@ -21,6 +21,8 @@ Maps: `Coast`, `Redwater`, `Dam`, `SaltRush`, `PipeDream`. `Dam@-50` is the dam 
 
 **A new map** needs its line at the top of `export_world.py`: the .blend and what's solid in it, the same as its import into Unreal.
 
+**Invisible walls:** the table `data/map_guards.csv` is used too. `WB_GUARDS=none` leaves them out and `WB_GUARDS=other.csv` tries another table, so you can compare before and after.
+
 ## Files
 
 | File | What it does |

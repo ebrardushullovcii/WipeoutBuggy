@@ -9,13 +9,13 @@ FILES = {n: 'finds/' + n for n in ('golden-duck', 'wheel-of-misfortune', 'sandca
 # without / alone: leaves out what hangs on these bones, or keeps nothing else. places: a spot by another name, for bones that share theirs. tint: a colour for a white piece.
 FLAGS = dict(Red='ef4236', Teal='12a7b5', Yellow='ffc21f', Green='3da34d')
 PIECES = {
-    'golden-duck': dict(Find_Duck=dict(root='Duck'), Find_Throne=dict(root='Throne', spots=['Cushion']), Find_Pole=dict(root='^Pole'), Find_Pole_Clamp=dict(root='^Clamp'), Find_Nest=dict(root='Nest'), Find_Pond=dict(root='Pond')),
+    'golden-duck': dict(Find_Duck=dict(root='Duck', lod=1), Find_Throne=dict(root='Throne', spots=['Cushion']), Find_Pole=dict(root='^Pole'), Find_Pole_Clamp=dict(root='^Clamp'), Find_Nest=dict(root='Nest'), Find_Pond=dict(root='Pond')),
     # The game turns the disc, so it is a piece of its own.
-    'wheel-of-misfortune': dict(Find_Wheel=dict(root='Wheel', without=['Wheel'], places=dict(Disc='Wheel')), Find_Wheel_Disc=dict(root='Wheel', alone=['Wheel'], clips=0)),
+    'wheel-of-misfortune': dict(Find_Wheel=dict(root='Wheel', without=['Wheel'], lod=1, places=dict(Disc='Wheel')), Find_Wheel_Disc=dict(root='Wheel', alone=['Wheel'], clips=0)),
     'sandcastle': dict(Find_Hill=dict(root='Hill'), Find_Tower=dict(root='Tower'), Find_Small=dict(root='Small'), Find_Crown=dict(root='Crown'), **{'Find_Flag_' + n: dict(root='Flag', tint=c) for n, c in FLAGS.items()}),
     'leap-of-shame': dict(Find_Gull=dict(root='Gull', lod=1), Find_Jury=dict(root='Jury'), Find_Sign=dict(root='Sign'), **{f'Find_Hoop_{i}': dict(root=f'Hoop_{i}', lod=1) for i in range(1, 6)}),
     'shopping-cart': dict(Find_Lost_wheel=dict(root='Lost_wheel'), Find_Receipt=dict(root='Receipt')),
-    'gnorman': dict(Find_Gnorman=dict(root='Gnorman', spots=['Catch', 'Line'])),
+    'gnorman': dict(Find_Gnorman=dict(root='Gnorman', lod=1, spots=['Catch', 'Line'])),
 }
 
 

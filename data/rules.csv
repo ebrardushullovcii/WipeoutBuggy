@@ -34,6 +34,7 @@ TowerAssistShare,0.35,share,Tower XP a tower gets from damage others do to enemi
 MostSlow,0.55,share,Slows never stack past this
 PushRestSeconds,5,seconds,After a push a surfer cannot be pushed again for this long
 StunRestSeconds,5,seconds,After a freeze or stun a surfer cannot be stopped again for this long
+IceAgeRestSeconds,12,seconds,After one Ice Age the next one comes at the earliest this long after it started however many freezers can do it
 DecoyRestSeconds,12,seconds,After a decoy has fooled a surfer no decoy can fool that one again for this long
 OffPathTiers,2,tiers,Most tiers you can take on the second path
 RepairCostShare,0.25,share,Price to repair a knocked-out tower from the pause view as a share of its build price
@@ -92,5 +93,25 @@ ViewMostEarly,0.1,share,So much of the road ahead all weapons together may cover
 ViewMostMiddle,0.2,share,The same in the middle. In between it changes bit by bit
 ViewMostLate,0.55,share,The same at the end
 ViewLeast,0.15,share,Nothing in front of the road gets more see-through than this
+ViewSmallest,0.7,share,Crabs and bubbles and coconuts and other small weapons are at least this big at level 1 next to level 5. Every level adds a bit. Only looks
+ViewTrickLights,1,share,How strong the lights around mini evolutions are: spots on the conga line and bars around the speakers and the water spout. 0 is none
+ViewBigEnd,1,share,How much more ghost cars and meteors and the shots of the roof tower grow until level 5. 0 is the size from the weapon tables. Only looks
+ViewHitBeams,1,share,How strong the beams and tails are that show whom small and far things hit: UFOs and bubbles and ghosts and meteors and whales. 0 is none
+ViewTwisters,1,share,How strong the jets are that show a merged tornado when too many are out for each to have its model. 0 is the big cloud from before
 ViewReachMark,0.2,share,How clear the line on the ground is that shows how far a boomerang or tornado or flamingo really hits while it looks smaller. 0 is none
+ViewFlashAgain,0.5,share,How white a surfer turns who is hit again right after a hit. The first hit is 1
+ViewFlashRest,0.6,seconds,So long after a hit they keep their own colours whatever else hits them
+ViewFlashMost,10,surfers,So many may flash white at the same time. With more of them each one flashes less
+ViewIce,0.5,share,How much of the ice blue a frozen surfer gets. 1 hides most of their own colours
+ViewCold,0.15,share,The same for somebody who is only slow from the cold
+ViewSplashes,12,splashes,So many splashes and puffs of foam in a second stay as big as they are. With more of them each one gets smaller
 BossTowerHeight,8,m,A boss's hit only reaches towers at most this much higher or lower than he is
+MainRoadShare,0.65,share,The part of a wave that comes along its main road. It is another road every wave. 0 spreads everybody evenly
+MainRoadFromWave,11,wave,The first wave with a main road
+HunterShare,0,share,The part of the normal surfers in a wave that car hunters replace
+HuntersFromWave,14,wave,The first wave with these extra car hunters. It takes five waves until all of them come
+HuntersPerSurfer,0.4,hunters,Car hunters that come for each replaced surfer
+LeaveRoadShare,0.75,share,The part of the basic surfers who leave their road and come from all sides. Nobody on the main road does
+LeaveRoadFromWave,8,wave,The first wave in which somebody leaves the road. Before it a few towers beside the roads are enough
+LeaveRoadOverWaves,8,waves,It takes this many waves until the whole LeaveRoadShare leaves. F1 can switch this slow start off
+TowerKinds,8,kinds,Most kinds of towers you can bring to a round. The first four spots are open from the start and the TowerSpot rows of unlocks say how many stars each of the others takes

@@ -83,7 +83,7 @@ public:
 	{
 		Girth = 460.f;
 		Loop("Idle");
-		for (const FName L : Lifted) if (const int32 I = Piece(L); I != INDEX_NONE) T.Pieces[I].Part->SetRelativeLocation(T.Pieces[I].Pivot + FVector(0, 0, B >= 6 ? Station : 0.f)); // also while the game is paused
+		for (const FName L : Lifted) if (const int32 I = Piece(L); I != INDEX_NONE) T.SetPieceBase(I, T.Pieces[I].Pivot + FVector(0, 0, B >= 6 ? Station : 0.f)); // also while the game is paused
 		Bump(!T.IsKnockedOut());
 	}
 
@@ -504,6 +504,11 @@ private:
 	TArray<TSharedPtr<FGroup>> Groups;
 	TArray<FBus> Buses;
 };
+
+bool FNorbert::HasActive(const ARoundGame& Round)
+{
+	return Known.Serial == Round.Serial && Known.Of.Get() == &Round && Known.On.Num() > 0;
+}
 
 bool FNorbert::Leads(ARoundGame& Round, FSurfer& S, float Dt, float Pace, const FVector2f& Away, FVector2f& V)
 {

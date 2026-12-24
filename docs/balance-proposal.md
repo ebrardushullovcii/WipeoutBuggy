@@ -18,20 +18,18 @@ What changed in the numbers, how it was checked and what's still open. The numbe
 
 ## How it plays now
 
-The game's own code played these rounds without pictures ([harness.md](harness.md)). A new car, no garage upgrades, all three maps. "Good" is the layout the owner described: slowers and lasting damage near the start, area damage and towers for big targets behind them. "Average" builds as many towers in decent places without such a plan.
+The game's own code played these rounds without pictures ([harness.md](harness.md)). A new car, no garage upgrades, all eight maps. "Good" is the layout the owner described: slowers and lasting damage near the start, area damage and towers for big targets behind them. "Average" builds as many towers in decent places without such a plan.
 
 | | Player | Won |
 |---|---|---:|
-| **Easy** | Average | 18 of 21 |
-| **Medium** | Good setup | 25 of 42 |
-| Medium | Good setup, car about 60% upgraded | 15 of 21 |
-| Medium | Average | 8 of 42 |
-| Medium | Picks everything by chance | 1 of 21 |
-| **Hard** | Good setup | 5 of 21 |
+| **Easy** | Average | 23 of 24 |
+| **Medium** | Good setup | 97 of 192 |
+| Medium | Average | 1 of 24 |
+| **Hard** | Good setup | 4 of 24 |
 
-Read these as roughly, because 40 rounds can be off by 15 of 100 either way. The medium rounds were played with exactly these numbers. Easy and hard were played one step earlier, when waves 15 to 24 were slightly tougher.
+Read these as roughly, because 192 rounds can still be off by 7 of 100 either way, and 24 by 20. These are the numbers since the crowds come from all sides, see [below](#crowds-from-all-sides-and-a-main-road). Easy, hard and the average player were played on the coast, Redwater and the dam only.
 
-**The coast, Redwater and the dam are about equally hard for a good setup.** Average play has it hardest on the dam, with 1 of 14 won. Losses are spread over waves 16 to 30. A good setup wins in about 25 minutes, average play takes up to 48, because it beats the last crowds slowly.
+**The eight maps are close for a good setup:** 8 to 18 of 24 won on each, with the coast and the ski valley the hardest and the corn field the easiest. Losses are spread over waves 15 to 30, and a good setup wins in about 25 minutes.
 
 **From quiet to chaos.** A very good player on the coast, medium, minute by minute. "Before" is the version the owner played:
 
@@ -153,24 +151,119 @@ For a while the real Unreal looked much easier than the harness: its robot won 5
 | | Before | Now | Why |
 |---|---|---|---|
 | **The second road** in waves 7 to 10 | Half of everyone at once | 15%, 30%, 50% and 70% of its share, the rest takes the first road | Most early losses came along it, before any towers stood there. Doing the same for the third and fourth road made the end far too hard (2 of 12) |
-| **Whirlpool** | One pool, two from Double flush | Two, three from Three of a kind (the old Double flush) or Plughole, four from tier 5. Surfers wade through while they can't be held again, and pools last 4 s | With it at the front a good setup won 8 of 21, with the freezer 17 of 21. Now it's 22 of 42 |
+| **Whirlpool** | One pool, two from Double flush | Two, three from Three of a kind (the old Double flush) or Plughole, four from tier 5. Surfers wade through while they can't be held again, and pools last 4 s | With it at the front a good setup won 8 of 21, with the freezer 17 of 21. Now it's 22 of 42 on all maps, but on the corn field and the ski valley it's still far behind, see below |
 | **Freezer** | Slows 35%, its road 35% and 60% | 30%, 25% and 45% | So both are about equal |
 | **Chests on the map** stay | 45 s | 75 s | A new car hardly reached them. Average play gets about a third more. Bringing them closer to the tank added nothing |
-| **Corn field** | The coast's waves | Its own: 30% fewer of the crowd, fewer noodles in waves 9 to 14, fewer rubber surfers late | Its tower squares are 26 m from the road, on the coast it's 17. A good setup with a new car won 1 of 8, now 7 of 16 |
+| **Corn field** | The coast's waves | Its own: 30% fewer of the crowd, fewer noodles in waves 9 to 14, fewer rubber surfers late | Its tower squares are 26 m from the road, on the coast it's 17. A good setup with a new car won 1 of 8, now 23 of 40. Eight more squares far out or seven near the tank changed nothing (23 and 24 of 40) |
 | **Moon** | The dam's waves | Its own mode with the dam's full crowd from wave 8 on, and ten tower squares closer to the roads | 29 of 40 won instead of 7 of 40, mostly thanks to the whirlpool |
-| **Ski valley, airport** | The coast's waves | Their own, about a quarter fewer of the crowd | 4 of 10 and 6 of 12 won, before that 1 of 8 and 4 of 6. Squares at 37 and 30 m |
+| **Ski valley, airport** | The coast's waves | Their own, about a quarter fewer of the crowd | 17 of 40 and 6 of 12 won, before that 1 of 8 and 4 of 6. Squares at 37 and 30 m. With ten closer squares the ski valley is easier for good players (24 of 40), but the game's own robot got less far, so the old ones stay |
 | **Ship** | The coast's crowd | Up to 42% fewer from wave 12, a quarter less health from 13, and every gangway opens slowly | 3 of 12 won instead of 1 of 8. Its chests lie at the bow, at the stern and in the nets, and the robot hardly ever gets there (6 chests a round, 16 on the coast). People probably will, so it's likely easier than that |
 
 **If somebody changes these maps:** six to ten squares closer to the roads would help more than any number here.
 
 **The last bosses stay as they are for now.** The Surfer King empties a full tank with 8 hits in 28 seconds once he gets there. How often he decides a round depends on the player. With good towers it's rare: on the moon with the closer squares, 1 of 33 rounds that got to him. For the robot with mixed towers and the middle car it was 3 of 8 (1 of 5 in the simulation, 2 of 3 in the real game, both of those with the same seed). Half his damage saved neither of the 2 rounds lost to him with good towers, but it did save the simulated one with mixed towers. So it's the first thing to try if losing a nearly perfect round to him feels unfair.
 
+### The afternoon of 24 December
+
+| | Before | Now | Why |
+|---|---|---|---|
+| **Ice Age** | Every finished freezer freezes the whole map for 4 of every 20 seconds, so five of them never let anybody move | They take turns, at least 12 s apart (`IceAgeRestSeconds`) | With the freezer at the front a good setup won 66 of 88, with the whirlpool 34 of 72. Over the last 400 rounds it's 121 of 207 and 99 of 193 |
+| **Whirlpool** | Slows big ones 50%, its Spin Cycle path does little | 65%, about twice the pool damage in tiers 1 and 2 | The same |
+| **Big surfers' health** from wave 11 on | The same step for most maps | One for each map: up to 2.2 times on the dam, 1.85 on the coast and Redwater, 1.45 on the moon, 0.78 on the ship, the rest nearly unchanged | So every map is about equally hard |
+| **All surfers' health** | Easy 0.16, medium 1, hard 1.4 | 0.24, 1.05 and 1.5 | Average players won every round on easy |
+| **Evolved weapons** | Six did only 0.4 to 0.6 times the damage of level 5: beach ball, disco ball, sharks, harpoon, saws and boomerang | 22 of 23 do about 1.05 to 1.35 times. The saws are about even against weak surfers and stronger against tough ones | An evolved weapon should never be weaker. How to measure it is in [weapon-evolutions.md](weapon-evolutions.md) |
+| **Merged towers** | Six added less than two more finished towers for the same XP | All add clearly more | See [balance.md](balance.md#merged-towers) |
+
+**One won round says little.** The robot in the packed game won two of two on medium, without a scratch on the tank. In the harness the same robot wins 7 of 16 on the same two maps, and those look the same: up to 660 surfers at once, the tank sometimes never hit. Rounds are mostly won clearly or lost, so judge a number by at least ten of them. A car with 130 health instead of 91 made no difference for this robot (7 of 16 both times).
+
+**Before you test other tower squares:** the game takes a square's place from its `TowerSquare` marker in the level, not from `map_sites.csv`. With only the table changed, towers stand in the old places and the round looks worse than it is.
+
+## The five new bosses (24 December)
+
+**They need no other numbers.** With the numbers of the afternoon the same 60 rounds were won 32 times with the old bosses and 32 times with the new ones from [new-bosses/game-code.md](new-bosses/game-code.md): medium, good setup, new car, the same seeds. Every round on the five new maps since then has the new bosses, also while `maps.csv` still names the old ones.
+
+**The ship was never as hard as it looked.** The harness's ship was a day behind its map: the tank, the garage and the guide logs hung 12.6 m above the deck, so the robot never repaired. Every ship number from before the evening of 24 December is wrong for that reason, also the 3 of 12 above, the lost rounds that piled up in waves 24 and 25, and Lord Thermidor's fights of 16 minutes. With the tank on the deck the ship has won 13 to 15 of 24 on every version since, and his wave mostly takes 2 to 7 minutes. Its weaker big surfers and its fewer crowd carriers came out of the wrong numbers. They stay, because the ship is where it belongs with them. How to spot such a map is in [harness.md](harness.md).
+
+**Where the five maps stand** on the numbers of the next section, as merged: medium, good setup, new car, 24 rounds a map.
+
+| | Ship | Corn field | Airport | Ski valley | Moon |
+|---|---:|---:|---:|---:|---:|
+| Won of 24 | 15 | 14 | 15 | 12 | 11 |
+| Tank lost in waves 1 to 10, of 1,000 | 43 | 11 | 27 | 3 | 1 |
+| Lost rounds end in waves | 23 to 28 | 20 to 30 | 16 to 28 | 15 to 30 | 13 to 30 |
+| Won of 72 over the last three versions | 41 | 43 | 39 | 31 | 38 |
+
+- **The five are close together, and all a little easy.** Together they won 192 of 360 over the last three versions, the coast, Redwater and the dam 62 of 144. That's about 53 against 43 of 100. The next step would be about 15% more surfers from wave 11 on for the ship, the corn field, the airport and the moon. It isn't done, because it also makes the last waves on easy harder, where average players lose now.
+- **What more surfers do:** 30% more on the corn field took it from 16 to 11 of 24, 25% more on the airport from 16 to 13, and 15% more on the moon from 15 to 13. So 10% more cost about 6 wins in 100.
+- **One map moves by a third from one version to the next** with nothing of its own changed. The corn field won 11, 18 and 14 of 24 with the same rows, the ski valley 11, 8 and 12. So don't chase a single run of 24.
+- **The ski valley depends on when surfers leave the roads.** While three of four left from the first wave on, it won 2 of 12, because whoever leaves the road sleds downhill at 1.5 times the pace and gets to the tank from every side before towers stand there. Slower sleds fixed it (10 of 24 at 5 m/s, 12 at 4.5), and so did sleds only on the six slopes (12) or a quarter fewer surfers (11). With the calm first waves it wins half without any of that, so it keeps its numbers. If people find it too hard, set "How fast surfers sled" in F1 to 5 first. That keeps the crowd and the sledding from every side.
+- **A boss sometimes ends a round alone.** As the halfway boss on the moon the Surfer King took more than half a tank in 1 of 24 rounds on each of the last three versions, twice a full one, and the Board Giant did the same on the airport in 1 of 24. At the end Cuckoo Klaus took more than half a tank in 2 of 24, and two versions before Big Brenda took a full one in 2 of 24. Nothing is changed for it. Half the Surfer King's damage as a halfway boss is the first thing to try if that feels unfair.
+
+**Hard and easy on the same numbers,** 8 rounds on each map, new car:
+
+| | Goal | Ship | Corn field | Airport | Ski valley | Moon | All |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **Hard,** good setup | 15 to 30 of 100 | 1 | 4 | 1 | 2 | 2 | **10 of 40** |
+| **Easy,** average player | over 90 of 100 | 6 | 7 | 7 | 8 | 7 | **35 of 40** |
+
+- **Hard fits its goal.** Most of its lost rounds end in waves 21 to 25.
+- **Easy is close to its goal.** All five lost rounds ended in wave 29 or 30, and all five had towers that hardly do damage: lifeguard post, urchin nursery, giant fan and signpost, or lightning tower, shirt cannon, freezer and bank, or giant fan, freezer, decoy and ramp tower. In the two on the ship the car was wrecked in the last wave by ramming kitchen surfers, once with a full tank.
+- **In the real Unreal** the game's own robot won 2 of 10 rounds on medium, two on each map, with a new car and the new bosses. That was on the numbers of the afternoon, and it builds fewer towers than the good setup.
+
+## Crowds from all sides and a main road
+
+**What the owner and the lead thread asked for:** bigger crowds to drive into late in a round, without making the game harder to win. This came after the numbers above and builds on the decision of 23 December that most surfers leave the roads ([enemies-off-road.md](enemies-off-road.md)).
+
+| | Before | Now | Why |
+|---|---|---|---|
+| **Main road** | Every group takes the next open road in turn | From wave 11 on, 65% of a wave's groups take one road. It's another one every wave, and the lit trails before the wave show it (`MainRoadShare`, `MainRoadFromWave`) | One thick stream to drive into. The other roads still get the rest, so every side needs towers |
+| **Leaving the roads** | Nobody | Nobody in waves 1 to 7, then more with every wave, and from wave 15 on three of four of everyone outside the main road (`LeaveRoadShare`, `LeaveRoadFromWave`, `LeaveRoadOverWaves`). Bosses, flyers and car hunters never do | The decision of 23 December. The slow start is new, see below |
+| **Big surfers' health** from wave 11 on | Coast 1.85 times, Redwater 1.85, dam 2.2 | 1.65, 1.6 and 1.6 | Surfers from all sides are harder to stop, so they got a little weaker until a good setup wins as often as before |
+| **Easy** | All surfers' health 0.24, bosses' 0.35, damage 0.3, crowd 0.6 | 0.12, 0.2, 0.15 and 0.5 | Average players only won 25 of 40 on the five new maps, and 18 of 24 on the old three with health 0.16. They lost with sets of towers that hardly do damage, like lifeguard post, urchin nursery, giant fan and signpost. Now it's 23 of 24 |
+| **Ship,** crowd carriers in waves 23 and 24 | 15 and 17 | 8 and 9 | 6 of 8 lost rounds ended right there |
+
+**Before and after, in numbers.** Medium, good setup, new car, coast, Redwater and the dam, 72 rounds each. "Before" has no main road and everybody on the roads. Every round now reports these for each wave (`around`, explained in [harness.md](harness.md)).
+
+| Waves 21 to 30 | Before | Now |
+|---|---:|---:|
+| Biggest crowd in a 60 m square, on average | about 120 | about 160 |
+| Most surfers within 40 m of the car in a wave, the best tenth of the waves | 78 | 128 |
+| Waves with 100 or more of them within 40 m | 6 of 100 | 14 of 100 |
+| Most ever within 40 m | 292 | 600 |
+| Within 40 m on average over the whole wave | 5 | 4 |
+| Rounds won | 27 of 72 | 32 of 72 |
+| Tank lost in waves 1 to 10 | 1% | 1% |
+
+"Now" also has the four evolved weapons of pull request 251, which "before" didn't. Without them it was 30 of 72 won and 10 of 100 waves with 100 or more.
+
+- **The crowds got clearly bigger, but the robot rarely drives into them.** On average the biggest crowd is about 230 m from the car, before and after. The robot looks after the side of the tank that leaks most, and that is seldom where the main road comes in. So the average around the car didn't move, and only the best moments got bigger. A person who looks for the crowd finds one that's a third bigger, and twice as often a really big one.
+- **Sending the robot into the biggest crowd loses the round:** 2 of 32 won, because nobody looks after the tank's weak side then. It's still there for films, as `-ToCrowd=1` in the real game and `to_crowd` in the harness.
+- **More car hunters don't help.** With every fourth late surfer replaced by one, neither the crowd around the car nor the wins changed, so `HunterShare` is 0. F1, Crowd, has a line to try it.
+
+**Why the first waves stay on the roads.** With three of four leaving from wave 5 on, the tank had already lost a quarter by wave 10 on the coast and a sixth on the dam, where it lost nothing before. The few early towers stand at the roads, and surfers who walk past them from the side reach the tank untouched. That one thing made the coast, the dam, the ship and the ski valley far too hard (2 to 5 of 12), and neither weaker surfers nor fewer of them fixed the dam. With the slow start the first ten waves cost a good setup nothing again. It first began in wave 6, but then average players still lost about a tenth of the tank in waves 6 to 10, so it begins in wave 8. It also fits what the owner asked for: the first waves are nearly free with a few basic towers, and it gets wild later.
+
+**The win rates on these numbers,** new car. The coast, Redwater and the dam were played on top of pull request 251. The five new maps were played by the thread that looks after them, with the new bosses, on the merged numbers that also have the three weapons of pull request 254:
+
+| | Goal | Coast | Redwater | Dam | Ship | Corn field | Airport | Ski valley | Moon | All |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Medium,** good setup, of 24 | about half, rather less | 8 | 14 | 10 | 15 | 14 | 15 | 12 | 11 | **99 of 192** |
+| **Hard,** good setup, of 8 | 15 to 30 of 100 | 2 | 1 | 1 | 1 | 4 | 1 | 2 | 2 | **14 of 64** |
+| **Easy,** average player, of 8 | over 90 of 100 | 8 | 7 | 8 | 6 | 7 | 7 | 8 | 7 | **58 of 64** |
+| **Medium,** average player, of 8 | clearly under half | 0 | 0 | 1 | | | | | | **1 of 24** |
+
+- **24 rounds on a map can be off by 20 of 100 either way.** Over two runs of 24 the coast has 18 of 48, Redwater 24 of 48 and the dam 20 of 48.
+- **The corn field and the airport got more surfers** from wave 11 on, 30% and 25%, because both were too easy once the first waves stayed on the roads (16 of 24 each). Every wave still pays the same XP. On the merged numbers neither they nor the moon need more, see [the five new bosses](#the-five-new-bosses-24-december).
+- **Easy and hard on the five new maps** are played on the merged numbers. Easy lost 5 of 40 there, all in the last two waves.
+- **Average players on medium** win as rarely as before (4 of 40 then).
+
 ## Still open
 
-- **A good setup wins 60 of 100,** slightly above the owner's 50. A version with harder last waves brought that to 48, but average play then won only 1 of 21, so it stayed out.
+- **The whirlpool is still a little behind the freezer,** 51 against 58 of 100. That can be luck.
 - **The boss at the end decides a lot.** In two rounds on the coast in the real Unreal, hardly anybody else reached the tank. One was won with 98%, in the other he emptied a tank that was 92% full.
+- **The five new maps are a little easier than the first three** on medium, about 53 against 43 of 100. About 15% more surfers from wave 11 on would close that, see [the five new bosses](#the-five-new-bosses-24-december). It waits for one long run on all eight maps on the same version, because each new version moved single maps by more than that.
+- **Whether the bigger crowds feel right** is for a person to say. The robot stays near the tank's weak side, so its numbers around the car hardly moved. F1, Crowd, has the main road's share, who leaves the road and the car hunters to play with.
+- **Car hunters wreck an average player's new car.** 7 of 24 average rounds on medium ended that way, most of them in waves 9 to 12. It was the same before the crowd changes (4 of 15).
 - **Rounds by the owner.** Real players decide whether medium is right. F1, Balance changes the number of surfers and how much they take while playing.
-- **The dam for average players,** see above.
 - **Average rounds are long,** up to 48 minutes instead of the 25 of a good setup.
-- **Hard with a brand new car** is lost nearly every time: 0 of 6 in the real Unreal, in waves 9 to 23. A good setup there wins about one of three or four rounds in the harness.
+- **Hard with a brand new car** is lost nearly every time: 0 of 6 in the real Unreal, in waves 9 to 23, and 21 of 24 with a good setup in the harness.
 - **Towers with few rounds behind them:** the ramp tower, the lightning tower and Auntie Ouch never helped an average player win, but that's 6 to 9 rounds each.

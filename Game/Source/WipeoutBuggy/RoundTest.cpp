@@ -104,6 +104,7 @@ void ARoundTest::StartRound()
 	Now = Plan[Index];
 	FNonstop::bRobots = false;
 	Style = Now == TEXT("car") ? FStyle{ 12, 0.8f, 0.35f, 1.f, 7.f, 1.f } : Now == TEXT("tower") ? FStyle{ 35, 2.5f, 1.2f, 0.25f, 10.f, 0.22f } : FStyle{ 30, 2.f, 0.8f, 0.7f, 7.f };
+	FParse::Value(FCommandLine::Get(), TEXT("ToCrowd="), Style.Crowd); // the harness has its own way to set it
 	for (int32 i = 0; i < 4; ++i) { MainPath[i] = Dice.RandRange(0, 1); Like[i] = 0.5f + Dice.FRand(); }
 	FRandomStream More(Dice.GetCurrentSeed() ^ 77); // so rounds with only the first four go on as they always did
 	for (int32 i = 4; i < 15; ++i) { MainPath[i] = More.RandRange(0, 1); Like[i] = 0.5f + More.FRand(); }
@@ -114,7 +115,7 @@ void ARoundTest::StartRound()
 	NextRamp = 0.f; RampSide = 0; FKicker::Jumps = 0;
 	Clock = NextShop = NextDecision = NextShot = StandTime = 0.f;
 	SavedSite = INDEX_NONE; SavedType = NAME_None;
-	SeenWave = Stands = KillsWas = WavePeak = ChestsWas = 0;
+	SeenWave = Stands = KillsWas = WavePeak = ChestsWas = 0; Around.Reset(); AroundRest = 0.f; ToCrowd = FVector2f::ZeroVector;
 	MiddleAt = BossAt = NextLeak = NextStuck = LeakSince = 0.f; LeakFrom = 1.f;
 	MomentWave = StandsSeen = 0; ResetsSeen = Car->Recoveries; bBossSeen = bResultNext = false;
 	Drove = Flew = Boosted = Drifted = Metres = 0.f;
@@ -199,6 +200,26 @@ void ARoundTest::Tick(float Dt)
 	{
 		SeenWave = Round->Wave(); WavePeak = FMath::Max(WavePeak, Round->Crowd()->Alive());
 		const FBuggyState& B = Car->GetState();
+		if ((AroundRest += Dt) >= 0.5f)
+		{
+			const FVector C = Car->GetActorLocation();
+			int32 N = 0;
+			for (const FSurfer& S : Round->Crowd()->Surfers) N += !S.bDead && FVector2f::DistSquared(S.Flat(), FVector2f(C.X, C.Y)) < FMath::Square(4000.f);
+			FAround& A = Around.FindOrAdd(SeenWave);
+			A.Seconds += AroundRest; A.Near += N * AroundRest; A.All += Round->Crowd()->Alive() * AroundRest; if (N < 10) A.Empty += AroundRest; A.Peak = FMath::Max(A.Peak, N);
+			TMap<FIntPoint, int32> Cells; // 20 m each
+			for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) ++Cells.FindOrAdd(FIntPoint(FMath::FloorToInt(S.Flat().X / 2000.f), FMath::FloorToInt(S.Flat().Y / 2000.f)));
+			int32 Most = 0; FIntPoint Where(0, 0);
+			for (const TPair<FIntPoint, int32>& Cell : Cells)
+			{
+				int32 Sum = 0;
+				for (int32 x = -1; x <= 1; ++x) for (int32 y = -1; y <= 1; ++y) if (const int32* More = Cells.Find(Cell.Key + FIntPoint(x, y))) Sum += *More;
+				if (Sum > Most) { Most = Sum; Where = Cell.Key; }
+			}
+			A.Most += Most * AroundRest;
+			if (Most) A.Away += FVector2f::Distance(FVector2f(C.X, C.Y), FVector2f(Where.X + 0.5f, Where.Y + 0.5f) * 2000.f) / 100.f * AroundRest;
+			AroundRest = 0.f;
+		}
 		Drove += Dt; Metres += B.Velocity.Size2D() / 100.f * Dt;
 		if (B.GroundedWheels == 0) Flew += Dt;
 		if (B.bBoosting) Boosted += Dt;
@@ -485,19 +506,42 @@ void ARoundTest::Decide()
 	// Dustin brings all XP at once, so he is worth a trip like a chest.
 	if (const ASurprises* S = ASurprises::Of(Round); S && S->Dustin.IsWaiting())
 		if (const float Eta = FVector::Dist2D(S->Dustin.Where(), C) / 100.f / V; Eta < S->Dustin.SecondsLeft()) Offer((Style.Chest + Style.Xp) * 2.f / (1.f + Eta / 10.f), FVector2f(S->Dustin.Where().X, S->Dustin.Where().Y), 0.f);
-	for (int32 r = 0; r < Round->Map().Roads.Num(); ++r)
+	// The front on every road, and of those who left the roads the front on each of eight sides of the tank.
+	const int32 Lanes = Round->Map().Roads.Num();
+	const auto Lane = [&](const FSurfer& S) { if (S.Mood != ESurferMood::Roam) return S.Road; const FVector2f D = S.Flat() - Tank; return Lanes + FMath::Clamp(FMath::FloorToInt((FMath::Atan2(D.Y, D.X) / PI + 1.f) * 4.f), 0, 7); };
+	for (int32 r = 0; r < Lanes + 8; ++r)
 	{
-		float Front = -1.f; for (const FSurfer& S : All) if (!S.bDead && S.Road == r) Front = FMath::Max(Front, S.Along);
-		if (Front < 0.f) continue;
+		// Metres done on a road, metres still to go without one.
+		const bool bRoad = r < Lanes;
+		float Front = bRoad ? -1.f : MAX_flt; for (const FSurfer& S : All) if (!S.bDead && Lane(S) == r) Front = bRoad ? FMath::Max(Front, S.Along) : FMath::Min(Front, S.Left);
+		if (Front < 0.f || Front == MAX_flt) continue;
 		FVector2f Sum = FVector2f::ZeroVector; int32 N = 0;
-		for (const FSurfer& S : All) if (!S.bDead && S.Road == r && S.Along > Front - 30.f && S.Mood != ESurferMood::Chase) { Sum += S.Flat(); ++N; }
+		for (const FSurfer& S : All) if (!S.bDead && Lane(S) == r && (bRoad ? S.Along > Front - 30.f : S.Left < Front + 30.f) && S.Mood != ESurferMood::Chase) { Sum += S.Flat(); ++N; }
 		if (!N) continue;
 		const FVector2f Mid = Sum / N;
-		const float P = Front / Round->Map().Roads[r].Length(), Late = P > 0.8f ? 3.f : P > 0.6f ? 1.6f : 1.f, Eta = FVector2f::Distance(Mid, Me) / 100.f / V;
+		const float P = bRoad ? Front / Round->Map().Roads[r].Length() : 1.f - Front / 250.f, Late = P > 0.8f ? 3.f : P > 0.6f ? 1.6f : 1.f, Eta = FVector2f::Distance(Mid, Me) / 100.f / V;
 		Danger = FMath::Max(Danger, Late * N / 20.f);
 		const bool bBacked = Round->AllTowers().ContainsByPredicate([&](const ATowerActor* T) { return !T->IsKnockedOut() && FVector2f::Distance(FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y), Mid) < 3000.f; });
 		const float Want = Style.Fight + (1.f - Style.Fight) * (P > 0.72f ? 1.3f : bBacked ? 0.7f : 0.05f);
 		Offer(Want * Late * FMath::Min(3.f, 0.6f + N / 12.f) / (1.f + Eta / 12.f) * (bHurt ? 0.5f : 1.f), Mid, bHurt ? 13.f : Style.KeepAway);
+	}
+	// The biggest crowd, wherever it is, like a player who follows the arrow. The fronts above are only where somebody is about to arrive.
+	if (Style.Crowd > 0.f && !bHurt)
+	{
+		FVector2f Next = FVector2f::ZeroVector;
+		TMap<FIntPoint, TPair<FVector2f, int32>> Cells; // 40 m each
+		for (const FSurfer& S : All) if (!S.bDead && S.Mood != ESurferMood::Chase) { TPair<FVector2f, int32>& Cell = Cells.FindOrAdd(FIntPoint(FMath::FloorToInt(S.Flat().X / 4000.f), FMath::FloorToInt(S.Flat().Y / 4000.f))); Cell.Key += S.Flat(); ++Cell.Value; }
+		for (const TPair<FIntPoint, TPair<FVector2f, int32>>& Cell : Cells)
+		{
+			const int32 N = Cell.Value.Value;
+			if (N < 20) continue;
+			const FVector2f Mid = Cell.Value.Key / N;
+			// Once on the way he goes through with it. Otherwise he'd turn around between two crowds until both are gone.
+			const float Same = ToCrowd != FVector2f::ZeroVector && FVector2f::Distance(Mid, ToCrowd) < 7000.f ? 2.5f : 1.f, Was = Top;
+			Offer(Same * Style.Crowd * Style.Fight * FMath::Min(4.f, N / 15.f) / (1.f + FVector2f::Distance(Mid, Me) / 100.f / V / 60.f), Mid, Style.KeepAway);
+			if (Top > Was) Next = Mid;
+		}
+		ToCrowd = Next;
 	}
 	for (const FXpDrop& D : Round->Stars())
 	{
@@ -513,6 +557,7 @@ FVector2f ARoundTest::Steer(const FVector2f& To, bool& bCorner, bool& bEnds)
 {
 	const FVector C = Car->GetActorLocation();
 	bCorner = bEnds = false;
+	if (FVector2f Out; Finder.Under(C, Out)) { Route.Reset(); return Out; }
 	if (!Finder.IsReady() || Finder.Straight(C, FVector(To.X, To.Y, C.Z))) { Route.Reset(); return To; }
 	if (Route.IsEmpty() || Clock >= NextRoute || FVector2f::Distance(To, RouteTo) > 800.f)
 	{
@@ -990,6 +1035,15 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	R->SetNumberField(TEXT("car"), R1(Round->CarHealth()));
 	R->SetNumberField(TEXT("kills"), N.Kills);
 	R->SetNumberField(TEXT("peak"), N.Peak);
+	TArray<TSharedPtr<FJsonValue>> Crowded; // wave, seconds, surfers within 40 m, share of the time with fewer than 10 of them, everybody on the map, the biggest crowd in a square of 60 m, how far away it is, and the most within 40 m at one moment
+	for (const TPair<int32, FAround>& A : Around)
+	{
+		TArray<TSharedPtr<FJsonValue>> Line;
+		const float S = FMath::Max(A.Value.Seconds, 0.1f);
+		for (const double V : { (double)A.Key, R1(A.Value.Seconds), R1(A.Value.Near / S), R1(A.Value.Empty / S * 100.f), R1(A.Value.All / S), R1(A.Value.Most / S), R1(A.Value.Away / S), (double)A.Value.Peak }) Line.Add(MakeShared<FJsonValueNumber>(V));
+		Crowded.Add(MakeShared<FJsonValueArray>(Line));
+	}
+	R->SetArrayField(TEXT("around"), Crowded);
 	R->SetNumberField(TEXT("car_damage"), R1(N.CarDamage));
 	R->SetNumberField(TEXT("tower_damage"), R1(N.TowerDamage));
 	R->SetNumberField(TEXT("item_damage"), R1(N.ItemDamage));

@@ -21,6 +21,7 @@ class FEnemyDress
 public:
 	void Setup(ACrowd& Crowd, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Keep);
 	void Clear() { Boings.Reset(); Outfits.Reset(); }
+	bool HasBoings() const { return !Boings.IsEmpty(); }
 
 	/** How many looks the crowd's own bodies have. */
 	int32 Looks() const { return FMath::Max(Kitchen.Num(), 1); }

@@ -1,5 +1,6 @@
 // The pages before a round: map, driver and car, towers, and the garage. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "BuildRules.h"
 #include "MapActors.h"
 #include "GameData.h"
 #include "Misc/PackageName.h"
@@ -42,7 +43,7 @@ namespace
 	/** A map by the name on its card. */
 	FString TitleOf(FName Map) { for (const FMapCard& M : Maps) if (M.Name == Map) return M.Title; return FGameData::Get().Table("maps").Get(Map).Text("DisplayName"); }
 	const FName Difficulties[] = { "Easy", "Medium", "Hard" };
-	const TCHAR* HowHardText[] = { TEXT("Fewer surfers. Good for a first try."), TEXT("The normal crowd. Start here."), TEXT("Bigger crowds that hit harder.") };
+	const TCHAR* HowHardText[] = { TEXT("Fewer surfers. Good for a first try."), TEXT("The normal crowd."), TEXT("Bigger crowds that hit harder.") };
 
 	struct FFace { FName Name; const TCHAR* Icon; const TCHAR* Who; };
 	const FFace Drivers[] = {
@@ -83,7 +84,7 @@ namespace
 	struct FTowerFace { FName Name; const TCHAR* Title; const TCHAR* Picture; const TCHAR* Role; };
 	const FTowerFace TowerFaces[] = {
 		{ "WaterCannon", TEXT("Water cannon"), TEXT("cannon-0"), TEXT("Pushes crowds back") }, { "Freezer", TEXT("Freezer"), TEXT("freezer-0"), TEXT("Slows and freezes surfers") },
-		{ "GiantFan", TEXT("Giant fan"), TEXT("gusto-0"), TEXT("Blows flyers down, lifts your car") }, { "LightningTower", TEXT("Lightning tower"), TEXT("livewire-0"), TEXT("Zaps groups, loves wet surfers") },
+		{ "GiantFan", TEXT("Giant fan"), TEXT("gusto-0"), TEXT("Drops flyers, lifts your car") }, { "LightningTower", TEXT("Lightning tower"), TEXT("livewire-0"), TEXT("Zaps groups, loves wet surfers") },
 		{ "Decoy", TEXT("Decoy"), TEXT("decoy-0"), TEXT("Throws a bag surfers fight over") }, { "Whirlpool", TEXT("Whirlpool"), TEXT("whirlpool-0"), TEXT("Pulls surfers together") }, { "RampTower", TEXT("Ramp tower"), TEXT("ramp-0"), TEXT("Her ramp makes you fly") },
 		{ "Lighthouse", TEXT("Lighthouse"), TEXT("lighthouse-0"), TEXT("Sets surfers on fire") }, { "LifeguardPost", TEXT("Lifeguard post"), TEXT("lifeguard-0"), TEXT("Blocks roads, repairs towers") },
 		{ "MaxVolume", TEXT("Max Volume"), TEXT("max-0"), TEXT("Makes other towers hit harder") }, { "UrchinNursery", TEXT("Auntie Ouch"), TEXT("ouch-0"), TEXT("Puts sleeping urchins in the sand") },
@@ -155,11 +156,11 @@ void SMenuScreens::Tab(int32 Way)
 	Open(Order[(I + Way + Order.Num()) % Order.Num()]);
 }
 
-/** Remembers the picks. With fewer than four towers the last good four stay, but everything else counts. */
+/** Remembers the picks. Fewer towers than there are spots is a choice like any other. Only with none at all the last good ones stay. */
 void SMenuScreens::Keep()
 {
 	FMenuPick Now2 = Pick;
-	if (Pick.Towers.Num() < 4 && Me().Loadout().Towers.Num()) Now2.Towers = Me().Loadout().Towers;
+	if (Pick.Towers.IsEmpty() && Me().Loadout().Towers.Num()) Now2.Towers = Me().Loadout().Towers;
 	Me().Choose(Now2);
 }
 
@@ -175,7 +176,7 @@ void SMenuScreens::Next()
 	else if (Page == EMenu::Hard) { Sound(TEXT("ui_click"), 3); Open(EMenu::Ride); }
 	else if (Page == EMenu::Ride && !Racing.IsNone()) { GoRace(); return; }
 	else if (Page == EMenu::Ride) { Sound(TEXT("ui_click"), 3); Open(EMenu::Towers); }
-	else if (Page == EMenu::Towers) { if (Pick.Towers.Num() == 4) NewRound(); else Shake("Go"); return; }
+	else if (Page == EMenu::Towers) { if (Pick.Towers.Num() && Pick.Towers.Num() <= Me().TowerSpots()) NewRound(); else Shake("Go"); return; }
 	else { Sound(TEXT("ui_click"), 3); Open(Racing.IsNone() ? EMenu::Map : EMenu::Ride); } // from the garage
 	Keep();
 }
@@ -282,7 +283,9 @@ void SMenuScreens::Map(FPainter& P)
 		Q.Outlined({ 12, 12 }, { 216, 134 }, Hex(0x5D7387), 9, 3);
 		if (C.Small && HasPicture(C)) Q.Image(C.Small, { 12, 12 }, { 216, 134 }, bLocked ? FLinearColor(.35f, .37f, .42f) : FLinearColor::White);
 		if (bLocked) Lock(Q, { 120, 79 }, 66);
-		Fitted(Q, C.Title, { 120, 158 }, 212, EFont::Sign, 24, Ink, EAlign::Center);
+		FString Title = C.Title;
+		if (Measure(Title, Font(EFont::Sign, 24)).X > 212 * 1.4f) Title.Split(TEXT(" "), &Title, nullptr, ESearchCase::CaseSensitive, ESearchDir::FromEnd); // too long to read here, and the sign above has it whole
+		Fitted(Q, Title, { 120, 158 }, 212, EFont::Sign, 24, Ink, EAlign::Center);
 		P.Layer = Q.Layer;
 		Add(Id, At, Size, [this, i] { ShownMap = i; ShownRace = NAME_None; Next(); }, false, .78f); // the duck sits beside the words above the row
 	}
@@ -309,7 +312,8 @@ void SMenuScreens::Map(FPainter& P)
 		}
 	}
 
-	const float High = bOpen ? 500.f : 420.f;
+	const bool bSquares = !FBuildRules::bAnywhere; // towers can stand nearly anywhere, so the squares would say little
+	const float High = !bOpen ? 340.f : bSquares ? 500.f : 454.f;
 	const FVector2f At(W - 590 + ShakeOf("Info"), 128), In = At + FVector2f(34, 26);
 	P.Plate(EPlate::Rivets, At, { 560, High });
 	Fitted(P, M.Title, In, 492, EFont::Sign, 58, Mustard);
@@ -321,19 +325,19 @@ void SMenuScreens::Map(FPainter& P)
 		const auto Rows = [&M](FName Table) { int32 N = 0; for (const FDataRow& R : FGameData::Get().Table(Table).Rows) N += R.Name("Map") == M.Name; return N; };
 		const int32 Waves = FGameData::Get().Waves(ARoundGame::WaveList(M.Name), M.Name).Num(), Roads = Rows("map_roads"), Squares = Rows("map_sites");
 		const TPair<FString, FString> Facts[] = { { FString::FromInt(Waves), TEXT("waves") }, { FString::FromInt(Roads), TEXT("roads") }, { FString::FromInt(Squares), TEXT("build squares") } };
-		for (int32 i = 0; i < 3; ++i)
+		for (int32 i = 0; i < (bSquares ? 3 : 2); ++i)
 		{
 			const FVector2f F(In.X + (i % 2) * 254, Y + (i / 2) * 46);
 			const float FW = P.Text(Facts[i].Key, F, EFont::Black, 36);
 			P.Text(Facts[i].Value, F + FVector2f(FW + 9, 6), EFont::ExtraBold, 28);
 		}
-		Y += 112;
+		Y += bSquares ? 112 : 66;
 		StarRow(P, { In.X + 246, Y + 48 }, 56, Me().StarsOn(M.Name));
 		// What all the stars together open next.
 		{
 			const FDataRow* Next = Me().NextForStars();
 			const int32 Short = Next ? Next->Int("Amount") - Me().Stars() : 0;
-			const FString Text = FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars()) + (Next ? FString::Printf(TEXT("%d more: %s"), Short, *OpensText(FName(*Next->Cells[0]))) : FString(TEXT("That's all of them!")));
+			const FString Text = FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars()) + (Next ? FString::Printf(TEXT("%d more for %s"), Short, *OpensText(FName(*Next->Cells[0]), true)) : FString(TEXT("That's all of them!")));
 			const float TW = FMath::Min(Measure(Text, Font(EFont::ExtraBold, 26)).X, 470.f);
 			P.Plate(EPlate::Navy, { W - 90 - TW, At.Y + High + 22 }, { TW + 60, 66 });
 			Fitted(P, Text, { W - 60 - TW, At.Y + High + 37 }, 470, EFont::ExtraBold, 26, Mustard);
@@ -420,9 +424,9 @@ void SMenuScreens::HowHard(FPainter& P)
 		Q.Star({ 78, 618 }, 31, bWon ? Mustard : Hex(0x0E1B28, .75f));
 		Q.Text(Time > 0.f ? FString::Printf(TEXT("Won in %d:%02d"), FMath::RoundToInt(Time) / 60, FMath::RoundToInt(Time) % 60) : bWon ? FString(TEXT("Won")) : Best ? FString::Printf(TEXT("Your best: wave %d"), Best) : FString(TEXT("Not won yet")), { 126, 598 }, EFont::ExtraBold, 31, bWon ? Mustard : Cream);
 		P.Layer = Q.Layer;
-		Add(Id, At, Size, [this, i] { PickHard(i); Next(); });
+		Add(Id, At, Size, [this, i] { PickHard(i); Next(); }, false, .93f); // clear of the title
 	}
-	const FString Hint = P.bPad ? TEXT("picks one and goes on to driver and car") : TEXT("or a click picks one and goes on to driver and car");
+	const FString Hint = TEXT("Pick this one");
 	const FKeyName Go{ TEXT("Enter"), TEXT("A") };
 	const float KW = FPainter::KeyWidth(Go, P.bPad), TW = Measure(Hint, Font(EFont::ExtraBold, 28)).X, X = (W - KW - 16 - TW) * .5f;
 	P.Key(Go, { X, H - 92 }); P.Text(Hint, { X + KW + 16, H - 88 }, EFont::ExtraBold, 28, Cream, EAlign::Left, 4);
@@ -445,7 +449,8 @@ void SMenuScreens::Ride(FPainter& P)
 	P.Plate(EPlate::Navy, A, { 1164, 262 });
 	P.Text(TEXT("Driver"), A + FVector2f(24, 16), EFont::Sign, 38, Mustard);
 	const float DW = Measure(TEXT("Driver"), Font(EFont::Sign, 38)).X;
-	Fitted(P, FGameData::Get().Table("drivers").Get(Pick.Driver).Text("DisplayName") + TEXT(": ") + Small(Bonus(Pick.Driver)), A + FVector2f(42 + DW, 25), 1080 - DW, EFont::Bold, 28, Cream);
+	// The sign above already says it about whoever it shows.
+	if (bCarInfo || Drivers[ShownDriver].Name != Pick.Driver) Fitted(P, FGameData::Get().Table("drivers").Get(Pick.Driver).Text("DisplayName") + TEXT(": ") + Small(Bonus(Pick.Driver)), A + FVector2f(42 + DW, 25), 1080 - DW, EFont::Bold, 28, Cream);
 	for (int32 i = 0; i < 10; ++i)
 	{
 		const FFace& D = Drivers[i];
@@ -515,28 +520,53 @@ void SMenuScreens::Ride(FPainter& P)
 void SMenuScreens::Towers(FPainter& P)
 {
 	Backdrop(P, TEXT("drive-jump"), true);
-	const float X0 = (W - 1500) * .5f;
-	for (int32 i = 0; i < 4; ++i)
+	// One row with as many spots as there can ever be. The ones that still take stars show their lock, so everybody sees that more are coming.
+	const int32 Most = UProfile::MostTowerSpots(), Room = Me().TowerSpots();
+	if (Pick.Towers.Num() > Room) Pick.Towers.SetNum(Room); // the F1 menu took spots away
+	// Up to four have all the room they had when four was all there was. More of them move together and get smaller.
+	const float Pitch = FMath::Min(1150.f / 3.f, (W - 60.f) / Most), Wide = FMath::Min(350.f, Pitch - 12.f), High = 400.f * FMath::Min(1.f, Wide / 300.f), Mid = Wide * .5f;
+	const float X0 = (W - Pitch * Most) * .5f + (Pitch - Wide) * .5f;
+	const bool bSmall = Wide < 300.f;
+	for (int32 i = 0; i < Most; ++i)
 	{
+		const bool bOpen = i < Room;
 		const FTowerFace* T = Pick.Towers.IsValidIndex(i) ? FaceOf(Pick.Towers[i]) : nullptr;
-		const FVector2f At(X0 + i * (1150.f / 3.f), 128);
+		const FVector2f At(X0 + i * Pitch, 128);
+		const int32 Stars = UProfile::StarsForSpot(i + 1);
 		if (T)
 		{
-			const FVector2f S = PictureSize(T->Picture) * (400.f / FMath::Max(PictureSize(T->Picture).Y, 1.f));
-			P.Image(T->Picture, At + FVector2f(175 - S.X * .5f, 28), S);
+			const FVector2f Full = PictureSize(T->Picture);
+			const FVector2f S = Full * FMath::Min(High / FMath::Max(Full.Y, 1.f), (Pitch + 40.f) / FMath::Max(Full.X, 1.f));
+			P.Image(T->Picture, At + FVector2f(Mid - S.X * .5f, 428 - S.Y), S);
 		}
 		else
 		{
-			for (int32 k = 0; k < 9; ++k) { P.Fill(At + FVector2f(70 + k * 24, 90), { 14, 7 }, Cream); P.Fill(At + FVector2f(70 + k * 24, 383), { 14, 7 }, Cream); }
-			for (int32 k = 0; k < 13; ++k) { P.Fill(At + FVector2f(70, 90 + k * 24), { 7, 14 }, Cream); P.Fill(At + FVector2f(273, 90 + k * 24), { 7, 14 }, Cream); }
-			P.Text(TEXT("?"), At + FVector2f(175, 170), EFont::Sign, 90, Cream, EAlign::Center);
+			// A dashed frame where a tower would stand
+			const FVector2f Frame(FMath::Min(210.f, Wide - 50.f), High - 100.f), Corner = At + FVector2f(Mid - Frame.X * .5f, 390 - Frame.Y);
+			const FLinearColor Dash = bOpen ? Cream : Cream.CopyWithNewOpacity(.45f);
+			for (float X = 0; X + 14 <= Frame.X + 1; X += 24) { P.Fill(Corner + FVector2f(X, 0), { 14, 7 }, Dash); P.Fill(Corner + FVector2f(X, Frame.Y - 7), { 14, 7 }, Dash); }
+			for (float Y = 0; Y + 14 <= Frame.Y + 1; Y += 24) { P.Fill(Corner + FVector2f(0, Y), { 7, 14 }, Dash); P.Fill(Corner + FVector2f(Frame.X - 7, Y), { 7, 14 }, Dash); }
+			if (bOpen) P.Text(TEXT("?"), Corner + FVector2f(Frame.X * .5f, Frame.Y * .5f - (bSmall ? 50 : 70)), EFont::Sign, bSmall ? 66 : 90, Cream, EAlign::Center);
+			else Lock(P, Corner + Frame * .5f, bSmall ? 46 : 56);
 		}
-		P.Plate(EPlate::Navy, At + FVector2f(0, 416), { 350, 124 });
-		Fitted(P, T ? T->Title : TEXT("Empty spot"), At + FVector2f(175, 430), 320, EFont::Sign, 31, Cream, EAlign::Center);
-		Fitted(P, T ? T->Role : TEXT("Pick a tower below"), At + FVector2f(175, 480), 320, EFont::Bold, 25, Cream, EAlign::Center);
+		P.Plate(EPlate::Navy, At + FVector2f(0, 416), { Wide, 124 });
+		const FString Head = T ? FString(T->Title) : bOpen ? FString(TEXT("Empty spot")) : FString::Printf(TEXT("%d %s"), Stars, Stars == 1 ? TEXT("star") : TEXT("stars"));
+		const FString Role = T ? FString(T->Role) : bOpen ? FString(TEXT("Pick a tower below")) : FString(TEXT("One more kind of tower"));
+		Fitted(P, Head, At + FVector2f(Mid, bSmall ? 426 : 430), Wide - (bSmall ? 44 : 30), EFont::Sign, bSmall ? 27 : 31, T || bOpen ? Cream : Mustard, EAlign::Center);
+		if (bSmall) P.Wrapped(Role, At + FVector2f(20, 464), Wide - 40, EFont::Bold, 21, Cream, 1.05f, EAlign::Center);
+		else Fitted(P, Role, At + FVector2f(Mid, 480), Wide - 30, EFont::Bold, 25, Cream, EAlign::Center);
 	}
-	const int32 Missing = 4 - Pick.Towers.Num();
-	Button(P, "Go", Missing ? EPlate::Off : EPlate::Red, { W - 390, H - 134 }, { 360, 104 }, Missing ? FString::Printf(TEXT("Pick %d more"), Missing) : FString(TEXT("Start!")), Missing ? 34 : 42, [this] { Next(); }, Missing ? nullptr : &KeyNext);
+	// Fewer than there are spots is allowed, so the button says what is still free instead of waiting for it.
+	int32 Left = 0;
+	for (const FTowerFace& T : TowerFaces) Left += Me().CanUse("Tower", T.Name) && !Pick.Towers.Contains(T.Name);
+	const int32 Free = FMath::Min(Room - Pick.Towers.Num(), Left);
+	const bool bNone = Pick.Towers.IsEmpty();
+	if (Free > 0 && !bNone)
+	{
+		P.Plate(EPlate::Navy, { W - 390, H - 274 }, { 360, 66 }); // above the head that looks over the button
+		Fitted(P, FString::Printf(TEXT("%d %s still free"), Free, Free == 1 ? TEXT("spot is") : TEXT("spots are")), { W - 210, H - 259 }, 320, EFont::ExtraBold, 26, Mustard, EAlign::Center);
+	}
+	Button(P, "Go", bNone ? EPlate::Off : EPlate::Red, { W - 390, H - 134 }, { 360, 104 }, bNone ? FString(TEXT("Pick a tower")) : FString(TEXT("Start!")), bNone ? 34 : 42, [this] { Next(); }, bNone ? nullptr : &KeyNext);
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(TowerFaces); ++i)
 	{
 		const FTowerFace& T = TowerFaces[i];
@@ -551,13 +581,13 @@ void SMenuScreens::Towers(FPainter& P)
 		P.Image(T.Picture, At + FVector2f(72 - S.X * K * .5f, 65 - S.Y * K * .5f), S * K, bUse ? FLinearColor::White : Shadow);
 		if (!bUse) Lock(P, At + FVector2f(72, 66), 56);
 		if (bUse) P.Wrapped(T.Title, At + FVector2f(10, 121), 124, EFont::ExtraBold, 24, Cream, 1.02f, EAlign::Center);
-		else { Fitted(P, T.Title, At + FVector2f(72, 119), 124, EFont::ExtraBold, 24, Cream, EAlign::Center); P.Text(*(UProfile::InGame("Tower", T.Name) ? FString::Printf(TEXT("%d stars"), UProfile::StarsForTower(T.Name)) : FString(TEXT("Soon"))), At + FVector2f(72, 144), EFont::ExtraBold, 24, Mustard, EAlign::Center); }
+		else { Fitted(P, T.Title, At + FVector2f(72, 119), 124, EFont::ExtraBold, 24, Cream, EAlign::Center); P.Text(*(UProfile::InGame("Tower", T.Name) ? FString::Printf(TEXT("%d %s"), UProfile::StarsForTower(T.Name), UProfile::StarsForTower(T.Name) == 1 ? TEXT("star") : TEXT("stars")) : FString(TEXT("Soon"))), At + FVector2f(72, 144), EFont::ExtraBold, 24, Mustard, EAlign::Center); }
 		if (bIn) P.Piece(TEXT("check"), At + FVector2f(106, -10), { 46, 46 });
-		Add(Id, { At.X - ShakeOf(Id), At.Y }, Size, [this, Id, bUse, Name = T.Name]
+		Add(Id, { At.X - ShakeOf(Id), At.Y }, Size, [this, Id, bUse, Room, Name = T.Name]
 		{
 			if (!bUse) { Shake(Id); return; }
 			if (Pick.Towers.Contains(Name)) { Pick.Towers.Remove(Name); Sound(TEXT("ui_back"), 2); }
-			else if (Pick.Towers.Num() < 4) { Pick.Towers.Add(Name); Sound(TEXT("ui_click"), 3); }
+			else if (Pick.Towers.Num() < Room) { Pick.Towers.Add(Name); Sound(TEXT("ui_click"), 3); }
 			else Shake(Id);
 		}, true);
 	}
@@ -588,7 +618,7 @@ void SMenuScreens::BuyCar(int32 Which)
 	{
 		if (!Me().BuyCar(Cars[Which].Name)) { Shake("Info"); return; }
 		Pick.Car = Cars[Which].Name; ShownCar = Which; bCarInfo = true;
-		Me().Choose(Pick);
+		Keep();
 		Sound(TEXT("unlock_new")); Sound(TEXT("pick_car"), 10, Which % 10 + 1);
 		for (const float X : { .25f, .5f, .75f }) Confetti({ W * X, H * .35f }, 40);
 	};

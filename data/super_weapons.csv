@@ -13,5 +13,5 @@ Pinball,Pinball,BeachBall,BoomerangSurfboard,Bounce,Lucky,1,True
 CrabBombers,Crab bombers,SeagullSwarm,CrabCrew,FasterFiring,CactusHug,1,True
 SlipAndSlide,Slip and slide,SunscreenSlick,FrostExhaust,SpeedIsPower,None,1,True
 FlamingoBlender,Flamingo blender,InflatableFlamingo,SawWheels,CriticalHits,Snacks,1,True
-DriveIn,Drive-in,PopcornCannon,FlipFlopLauncher,ChainReaction,Bounce,1,False
-FireBrigade,Fire brigade,SquirtGun,FireTrail,Grudge,None,1,False
+DriveIn,Drive-in,PopcornCannon,FlipFlopLauncher,ChainReaction,Bounce,1,True
+FireBrigade,Fire brigade,SquirtGun,FireTrail,Grudge,None,1,True

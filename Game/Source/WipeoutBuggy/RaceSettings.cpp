@@ -236,10 +236,14 @@ void FRaceSettings::Change(const FSettingRow& R, int32 Way)
 void FRaceSettings::Put(const FSettingRow& Row, int32 To)
 {
 	FGameSettings& S = FGameSettings::Get();
-	const int32 Was = S.Num(Row.Key);
-	if (To == Was) return;
+	if (To == S.Num(Row.Key)) return;
 	const bool bRisky = Row.Key == "res" || Row.Key == "mode";
-	S.Set(Row.Key, To, World(), !bRisky); // a picture nobody can see mustn't be there again after a restart
+	TMap<FName, int32> New{ { Row.Key, To } }, Was;
+	// Borderless is always as big as the screen, so another size only works in full screen.
+	if (Row.Key == "res" && S.Num("mode") == 1) New.Add("mode", 0);
+	for (const auto& N : New) Was.Add(N.Key, S.Num(N.Key));
+	if (bRisky) S.SetAll(New, World(), false); // a picture nobody can see mustn't be there again after a restart
+	else S.Set(Row.Key, To, World());
 	// The race's loops only hear about a new volume when the race runs, and now it stands still.
 	if (ARaceDirector* Race = Owner.IsValid() ? Owner->GetRace() : nullptr) if (Race->GetSound() && (Row.Key == "music" || Row.Key == "sfx")) Race->GetSound()->FollowRace(0.f);
 	Say(TEXT("ui_hop"), 6);
@@ -250,7 +254,7 @@ void FRaceSettings::Put(const FSettingRow& Row, int32 To)
 	Q.Text = Row.Options.FindByPredicate([To](const auto& O) { return O.Key == To; })->Value + TEXT(". If you do nothing, the old picture comes back.");
 	Q.Yes = TEXT("Yes, keep it"); Q.No = TEXT("Go back"); Q.YesKind = EPlate::Teal; Q.Seconds = 10.f;
 	Q.OnYes = [] { FGameSettings::Get().Keep(); };
-	Q.OnNo = [this, Key = Row.Key, Was] { FGameSettings::Get().Set(Key, Was, World()); };
+	Q.OnNo = [this, Was] { FGameSettings::Get().SetAll(Was, World(), true); };
 	Ask(MoveTemp(Q));
 }
 
@@ -495,7 +499,7 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 		if (Key == "level" && V == 0) Move.Y = 14.f * FMath::Sin(Now * 1.8);
 		// Only the part that fits the frame is drawn, so nothing sticks out.
 		static TSharedPtr<FSlateBrush> View;
-		if (!View) View = MakeShared<FSlateBrush>(*Picture(TEXT("race-start")));
+		if (!View) View = MakeShared<FSlateBrush>(PictureToKeep(TEXT("race-start")));
 		const FVector2f Part(1.f / Zoom, FMath::Min(1.f / Zoom * (386.f / 684.f) * 1.6f, 1.f)), Mid = FVector2f(.5f, .56f) - Move / (Size * Zoom);
 		const FVector2f A(FMath::Clamp(Mid.X - Part.X * .5f, 0.f, 1.f - Part.X), FMath::Clamp(Mid.Y - Part.Y * .5f, 0.f, 1.f - Part.Y));
 		View->SetUVRegion(FBox2f(A, A + Part));

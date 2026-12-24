@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
+#include "UObject/ObjectKey.h"
+#include "UObject/SoftObjectPath.h"
 #include "SoundBoard.generated.h"
 
 class ARoundGame;
@@ -24,6 +26,8 @@ public:
 	void Open(AActor* InPlace, bool bRace);
 	/** From the F1 menu. */
 	static inline float MusicVolume = 1.f, EffectVolume = 1.f;
+	/** F1 "What costs speed": 10 Hz combined crowd audio scan, silent loop skip and cached volume updates. */
+	static inline bool bFast = true;
 	/** At least this many seconds between two lines of a driver. Only a cry of pain comes right away. */
 	static inline float DriverPause = 4.f;
 	/** For films made without speakers: every sound that would start, so it can be mixed in afterwards. */
@@ -45,10 +49,10 @@ public:
 protected:
 	struct FSound
 	{
-		TArray<TObjectPtr<USoundWave>> Files;
-		bool bLoop = false, bAlways = false;
+		TArray<FSoftObjectPath> Files;
+		bool bLoop = false, bAlways = false, bMusic = false;
 		int32 Most = 3, Last = -1, Next = -1;
-		float Gap = 0.f, Pitch = 0.f;
+		float Gap = 0.f, Pitch = 0.f, LastVol = -1.f, Level = 0.f;
 		/** Sounds that belong together. GroupGap: how long after any of them this one has to wait. */
 		FName Group;
 		float GroupGap = 0.f;
@@ -56,18 +60,39 @@ protected:
 		TArray<TWeakObjectPtr<UAudioComponent>> Now;
 	};
 	FSound* Find(FName Name);
+	/** One of its files. If it isn't here yet, it's loaded on the spot, which holds up the picture. Only for before the first one. */
+	USoundWave* LoadedFile(const FSound& S, int32 Index);
+	/** The same, but one that isn't here yet comes in the background, and this gives nothing until then. */
+	USoundWave* FileIfHere(const FSound& S, int32 Index);
+	TSharedPtr<struct FStreamableHandle> Coming;
+	/** Those that somebody wanted before they were here. */
+	TMap<FSoftObjectPath, TSharedPtr<struct FStreamableHandle>> Wanted;
+	/** The last step of Start: a voice for this file. */
+	void Voice(FName Name, USoundWave* Wave, const FVector* At, float Volume, float Tone, float From);
+	UAudioComponent* AcquireVoice();
 	void Start(FName Name, const FVector* At, float Volume, float Pitch = 1.f, float Delay = 0.f, float From = 0.f);
 	void Loop(FName Name, float Want, float Dt, float Rate = 3.f);
 	void Music(float Dt);
+	/** What the place itself sounds like. */
+	void Surroundings(float Level, float Dt);
+	/** Loads a loop that Open left out because it belongs to another map. False when it isn't imported. */
+	bool Bring(FName Name);
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	/** Whose world the sounds play in. */
 	UPROPERTY() TObjectPtr<AActor> Place;
+	/** Those that had to be loaded on the spot. */
 	UPROPERTY() TArray<TObjectPtr<USoundWave>> Keep;
 	UPROPERTY() TObjectPtr<USoundAttenuation> Far;
 	UPROPERTY() TMap<FName, TObjectPtr<UAudioComponent>> Loops;
-	TMap<FName, float> LoopLevel;
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> VoicePool;
+	/** Which sound each voice of the pool played last. */
+	TMap<TObjectKey<UAudioComponent>, FName> VoicePlays;
 	TMap<FName, FSound> All;
+	TSet<FName> Missing;
+	/** The piece of battle music that is playing, the one the map asked for last, and the wave it was chosen for. */
+	int32 Piece = -1, PieceAsked = -1;
+	double PieceSince = -1.0;
 	/** Everything that Start has started and that may still be playing, so nobody has to go through all sounds for it. */
 	struct FVoice { TWeakObjectPtr<UAudioComponent> Sound; FName Group; };
 	TArray<FVoice> Voices;
@@ -78,4 +103,6 @@ protected:
 	double FoamAt = -100.0;
 	double XpAt = -100.0, LayerOpened[4] = {}, MusicFrom = -1.0;
 	float DuckTime = 0.f;
+	float CrowdScanTimer = 0.f;
+	int32 CachedNearCar = 0, CachedWildNear = 0;
 };

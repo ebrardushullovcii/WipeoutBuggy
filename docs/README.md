@@ -29,6 +29,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [big-phony.md](big-phony.md) | The taunt tower who throws Nana's Handbag, with [export](big-phony/export.md) |
 | [max-volume.md](max-volume.md) | The support tower |
 | [new-towers.md](new-towers.md) | Five more towers, with [models](new-towers/models.md) |
+| [tower-spots.md](tower-spots.md) | Bringing up to eight kinds of towers: how spots open, what changed in the menus, and what it does to balance and speed |
 | [enemies-off-road.md](enemies-off-road.md) | How surfers leave the roads, with new tower ranges |
 | [boss-moves.md](boss-moves.md) | What the five bosses do, and how to give a new boss the same moves |
 | [new-enemies.md](new-enemies.md) | Ten more enemies, with [models](new-enemies/models.md) |
@@ -52,6 +53,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [small-surprises-code.md](small-surprises-code.md) | How to put the six small surprises of waves 5 and 13 into the game. Never compiled yet |
 | [pipe-dream-surprises.md](pipe-dream-surprises.md) | The bathtub, the sneaking forest and the toll booth in the second race. Never compiled yet |
 | [next-maps.md](next-maps.md) | The next five maps: [ship](next-maps/ship.md), [corn field](next-maps/corn.md), [airport](next-maps/airport.md), [ski valley](next-maps/ski.md), [moon](next-maps/moon.md). Not before the first three are finished |
+| [new-maps-gaps.md](new-maps-gaps.md) | What the ship, the corn field, the airport, the ski valley, the moon and their races still miss next to the first three maps |
 | [map-tricks.md](map-tricks.md) | The tricks and big events of those five maps, and what any new map needs for its card, its small map and the finished game. Compiled, but not played yet |
 
 ## Research
@@ -86,7 +88,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [weapon-strength.md](weapon-strength.md) | Why the whale was too big and too strong, what changed, and which other weapons are too much |
 | [driving-cameras.md](driving-cameras.md) | The three cameras for driving in a round: how they work, what they never change, and how to test them |
 | [calm-screen.md](calm-screen.md) | Few signs while driving: which one comes when, in a round and in a race, and how to get all of them back |
-| [calm-view.md](calm-view.md) | How weapons start small and end huge, and still leave the road and bosses in sight: sizes, shows, limits and what was measured |
+| [calm-view.md](calm-view.md) | How weapons start small and end huge, and still leave the road and bosses in sight: sizes, shows, limits, strong colours in big fights, and what was measured |
 
 ## Art and sound
 
@@ -115,6 +117,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [new-tower-code/README.md](new-tower-code/README.md) | Code for nine more towers, with a guide and a patch for each: Gurgle, Glare, Whistler, Max Volume, Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha. Start here, it links the rest |
 | [merged-towers.md](merged-towers.md) | The code for all fourteen merged towers, and how to switch it on |
 | [tower-bases.md](tower-bases.md) | Bases for towers on slopes, one kind per map |
+| [tower-skins/README.md](tower-skins/README.md) | Each finished tower as one mesh whose parts the graphics card moves: how to make them, measure them and see the difference |
 | [newer-enemies.md](newer-enemies.md) | Rubber surfer, leader, chain and the tough ones |
 | [newest-enemies.md](newest-enemies.md) | The ten enemies from new-enemies.md. Goes on top of newer-enemies.md |
 | [car-tricks.md](car-tricks.md) | Wheelie, hammer throw and dropped scoop: tricks of the motorcycle, the tow truck and the ice cream truck |
@@ -135,5 +138,12 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [version-check.md](version-check.md) | A patch for `Build.ps1`, so that a bad test stops a new version |
 | [random-mixes.md](random-mixes.md) | Ranking every weapon and effect at once in the simulation. It only measures |
 | [speed-test.md](speed-test.md) | The fixed speed test: five heavy moments, always the same |
+| [compare-looks.md](compare-looks.md) | One command films the same drive with two or three looks and joins them into one video with each look's frame rate, to judge what a speed change costs in looks. Not run on the PC yet |
+| [speed-check.md](speed-check.md) | Stopping a change that makes the game slower: counts per scene, tower and weapon with limits, one command for real frame times on the PC, and a check on GitHub. Built in the cloud, 24 December |
 | [speed-code.md](speed-code.md) | What the code costs per frame, most expensive first. Mostly estimates |
+| [loading.md](loading.md) | What a round loads and when, a short test of loading and memory, and keeping one of each picture |
 | [speed-models.md](speed-models.md) | What every model costs the graphics card, heaviest first |
+| [race-speed.md](race-speed.md) | What a race holds and costs, the switches that price each thing in it, and lighter spectators |
+| [speed-light-and-shadows.md](speed-light-and-shadows.md) | Cheaper light, shadows and picture steps: tests for the PC, one line each. Suggestions from the cloud, 24 December |
+| [speed-old-maps.md](speed-old-maps.md) | What Redwater and the dam draw, counted |
+| [one-paint/](one-paint/README.md) | What a texture can replace: many paints made into one. Ranked list, tools and hooks for the F1 switches |

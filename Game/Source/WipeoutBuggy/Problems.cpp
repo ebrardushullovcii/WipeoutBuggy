@@ -1,5 +1,6 @@
 // The F3 key, and the F1 pages "Problems" and "Your rounds". See Problems.h and docs/play-log.md.
 #include "Problems.h"
+#include "FrameBlackBox.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Dom/JsonObject.h"
@@ -127,7 +128,9 @@ void FProblems::Show(UWorld* W)
 	UGameViewportClient* View = W->GetGameViewport();
 	if (!View) return;
 	bTyping = true;
-	bStoodStill = W->IsPaused();
+	// 3, 2, 1 stands still as well, but it ends by itself while somebody types.
+	const ARoundGame* Now = Round(W);
+	bStoodStill = W->IsPaused() && !(Now && Now->CountDown() > 0.f);
 	Box = SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center).Visibility(EVisibility::HitTestInvisible)
 	[
 		SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.012f, 0.03f, 0.055f, 0.94f)).Padding(FMargin(36, 24))
@@ -154,7 +157,7 @@ void FProblems::Finish(UWorld* W, bool bWords)
 	bOld = true;
 	// The round may have its own reason to stand still.
 	const ARoundGame* R = Round(W);
-	if (W && !bStoodStill && !(R && (R->IsPaused() || R->IsBuilding() || R->IsPicking()))) UGameplayStatics::SetGamePaused(W, false);
+	if (W && !bStoodStill && !(R && (R->IsPaused() || R->IsBuilding() || R->IsPicking() || R->CountDown() > 0.f))) UGameplayStatics::SetGamePaused(W, false);
 	if (UTunePanel* P = Panel(W)) P->Say(TEXT("Written down"));
 }
 
@@ -279,7 +282,10 @@ namespace ProblemKey
 	{
 		UTunePanel* Me = &TheMenu;
 		P.Switch(TEXT("Write my rounds down, only on this PC"), "PlayLog", [] { return UPlayLog::bOn; }, [](bool b) { UPlayLog::bOn = b; });
+		P.Switch(TEXT("Black box for slow moments (10 s memory)"), "BlackBox", [] { return FFrameBlackBox::bEnabled; }, [](bool b) { FFrameBlackBox::bEnabled = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("A picture is slow when it takes longer than"), TEXT("ms"), "SlowPicture", 1, 10, 100, 0, [] { return UPlayLog::SlowMs; }, [](double V) { UPlayLog::SlowMs = V; }).Starts(25);
+		P.Number(TEXT("Adaptive spike ratio vs neighbours"), TEXT("x"), "SpikeRatio", 0.1, 1.3, 4.0, 1, [] { return double(FFrameBlackBox::SpikeMultiplier); }, [](double V) { FFrameBlackBox::SpikeMultiplier = float(V); }).Starts(1.85).EveryCar();
+		P.Action(TEXT("Black box right now"), [] {}, [Me] { const UPlayLog* L = UPlayLog::Get(Me->World()); return L ? L->BlackBoxStatus() : FString(); }).OnlyShown();
 		P.Action(TEXT("This round, or the last one"), [Me] { Explore(*Me, TEXT("Runs")); }, [Me] { const UPlayLog* L = UPlayLog::Get(Me->World()); return L ? L->Told() : FString(); });
 	});
 }

@@ -2,23 +2,25 @@
 
 Your holiday plane is already rolling. You race through the whole airport, catch it on the runway and drive in through its back door. Then you see the sign inside: THIS ONE GOES SKIING.
 
-Open **race-airport.blend** in Blender 5.3.1. It is a **layout in plain gray shapes** for the first test drive. The finished art comes once the track is fun.
+![The plane that goes skiing](renders/look/15-the-plane.jpg)
+
+**race-airport.blend** is the track in plain gray shapes, and **look/look.blend** is its finished look. The game's import puts the look in on its own, see [The look](#the-look). Everything drives the same with and without it.
 
 ![The route from above, with its jumps, shortcuts and heights](renders/0-map.jpg)
 
 One unit is one metre, Z is up. The race starts at the origin along +X. The road is 2,469 m long and 20 to 30 m wide between its kerbs, more where cars land. Collections and marker names are the same as in [race-coast](../race-coast/README.md) and [race-canyon](../race-canyon/README.md), so the game's race export reads it as it is.
 
-**Nothing here has been tried in Unreal.** All results below come from a simple simulated car. The code for the belts and the plane was compiled only against a stand-in for Unreal.
+**In Unreal it has run in the cloud:** 18 races against seven rivals with the finished look, all to the end. A careful driver needs 2:19 to 2:32, a good one 2:10 to 2:25. The player came first in 15 of 18, so the rivals are probably too slow here. All other results below come from a simple simulated car.
 
 ## The best moments
 
 | | |
 | --- | --- |
-| ![Start](renders/1-start.jpg) **Start.** Through the check-in hall | ![Duty Free](renders/2-duty-free.jpg) **Duty Free, shortcut 1.** Straight through the shop, with two hops. Saves 42 m |
-| ![Baggage sorter](renders/3-baggage-sorter.jpg) **The baggage sorter.** Five flaps lift one half of the road, right and left in turn. Weave, or take them and fly | ![Oversize baggage](renders/4-oversize-baggage.jpg) **Jump 2, oversize baggage.** The road goes on 18 m lower |
-| ![Carousel](renders/5-carousel.jpg) **The carousel.** Half a circle around the suitcases. The outer belt helps you, the inner one is shorter but runs against you | ![Jet Bridge](renders/6-jet-bridge.jpg) **Jet Bridge, shortcut 2.** Through a passenger bridge with round sides. Saves 55 m |
-| ![Jump 3](renders/7-over-a-plane.jpg) **Jump 3.** Over a plane that is stuck in a ditch | ![Last jump](renders/8-last-jump.jpg) **The last jump.** 20 m down onto the runway, with the plane in view |
-| ![Chase](renders/9-chase.jpg) **The chase.** The plane rolls ahead of you with its door open | ![Aboard](renders/10-aboard.jpg) **Aboard.** Up the ramp and into the net |
+| ![Start](renders/look/1-check-in.jpg) **Start.** Through the check-in hall | ![Duty Free](renders/look/2-duty-free.jpg) **Duty Free, shortcut 1.** Straight through the shop, with two hops. Saves 42 m |
+| ![Baggage sorter](renders/look/5-baggage-sorter.jpg) **The baggage sorter.** Five flaps lift one half of the road, right and left in turn. Weave, or take them and fly | ![Oversize baggage](renders/look/6-oversize-baggage.jpg) **Jump 2, oversize baggage.** The road goes on 18 m lower |
+| ![Carousel](renders/look/7-carousel.jpg) **The carousel.** Half a circle around the suitcases. The outer belt helps you, the inner one is shorter but runs against you | ![Jet Bridge](renders/look/9-jet-bridge.jpg) **Jet Bridge, shortcut 2.** Through a passenger bridge with round sides. Saves 55 m |
+| ![Jump 3](renders/look/10-over-a-plane.jpg) **Jump 3.** Over a plane that is stuck in a ditch | ![Last jump](renders/look/13-last-jump.jpg) **The last jump.** 20 m down onto the runway, with the plane in view |
+| ![Chase](renders/look/14-runway.jpg) **The chase.** The plane rolls ahead of you with its door open | ![Aboard](renders/look/16-aboard.jpg) **Aboard.** Up the ramp and into the net |
 
 ## Where everything is
 
@@ -45,6 +47,38 @@ Stations are metres along the road. `source/route.py` holds the whole route, wit
 | Last line | 2469 | The fixed finish, for when the plane doesn't roll |
 
 There are 23 crests to hop over between the jumps, painted with a pale stripe.
+
+## The look
+
+A pink spring morning at the airport. Frost lies on the grass from the third jump on, and the last hill and the runway are deep in snow, because somebody left the snow cannons on in May. So the sign in the plane is no surprise any more: THIS ONE GOES SKIING.
+
+More pictures: [the garden road](renders/look/3-garden-road.jpg) · [first jump](renders/look/4-no-liquids.jpg) · [the belt that runs the wrong way](renders/look/8-wrong-way.jpg) · [first snow](renders/look/11-first-snow.jpg) · [winter](renders/look/12-winter.jpg). The same places in plain shapes are in `renders`. `renders/1-start.jpg` is the picture for the race's card in the menu, so it shows the finished start.
+
+**How it gets into the game.** `Game/Tools/races/FinalBoardingCall.json` names `look/place.py` under `pieces`. While the import has the plain race open, that script paints the ground, takes the gray shapes away and puts `look/look.blend` in, only in memory. Without that line the race comes in gray, as before.
+
+- **Nothing about driving changes.** What stops a car is still the plain race's shape. It's only called `... Solid` now, and the game never draws it. `look/check.py` compares the exports of both: the driving surface, all 20 solid things, 1.28 million triangles of ground with their grip, 449 markers, the route, and the places of the plane and the containers are identical.
+- **The grip doesn't come from the paint.** The plain ground's colors live on in a second layer called `Kind`, and `export_race.py` prefers it.
+- **The new pieces have no collision.** Off the road you can drive through snowmen, trees and suitcases. Trees only grow where the road's shoulder has ended.
+- **It follows the layout.** `look/look.py` takes every place from `source/route.py` and from the plain race's own objects. After a change of the track, run it again.
+- **Pieces from two maps.** Halls, planes, tower, bags, signs, clouds, blossom trees and flowers are the airport's (`map-airport/look/pieces.py`). Chalets, church, hotel, firs and the jokes in the snow are the ski valley's (`map-ski/look`). About 45 pieces are the race's own (`look/scenes.py`, `look/flight.py`).
+
+| What | Number | Triangles |
+| --- | ---: | ---: |
+| Ground, as before | 76 tiles | 1,280,936 |
+| Road, belts, jumps, shop floor | 15 parts | about 370,000 |
+| Buildings, planes, signs, bags, snow | 964 of 128 kinds | about 514,000 |
+| Flight 10 | 2 parts that move | 23,600 |
+| Mountains, village, clouds | 77 of 22 kinds | about 217,000 |
+| Trees and firs | 1,071 | 956 to 2,640 each up close, far fewer from far away |
+| Flowers, bushes, grass | 3,519 | 196 to 884 each up close, gone after 120 to 220 m |
+
+There are no textures and nothing is see-through. **Only the plane and the three containers move, as before,** and the plane casts no shadow. Plants, posts, flags, course signs, the chairlift and the far land cast none either.
+
+**In the F1 menu**, page "Final Boarding Call, the look": trees, flowers, small things, winter things, and mountains with the village, each on and off. Also whether the plane casts a shadow, and whether buildings and planes beside the road do.
+
+**To measure on the PC:** frames per second at the start, at the carousel and on the runway while the plane rolls, first as it is, then with each line of that page switched off. If it has to get cheaper, begin with the shadows of buildings, then with the trees.
+
+**Weak:** small second lines on signs are hard to read at speed, and the carousel stands still.
 
 ## The belts
 
@@ -184,4 +218,14 @@ python source/pack.py           # the driving test
 python source/belts.py          # the same car on the belts
 python source/boarding.py       # the rolling plane
 python source/render.py         # pictures, then source/label.py for the map
+```
+
+The look, after the route and the land. The ski valley's look folder has to be at `../map-ski/look`, or `SKI_LOOK` names it:
+
+```
+python look/paint.py            # the ground's colors, look/ground.png
+python look/firs.py             # once: the ski valley's firs without solid trunks
+python look/look.py             # look/look.blend, about two minutes
+python look/photo.py            # the pictures in renders/look. They land in work/look, OUT names another folder
+python look/check.py <plain export> <finished export>      # does it still drive the same?
 ```

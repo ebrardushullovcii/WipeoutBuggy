@@ -1,4 +1,6 @@
 #include "RaceDirector.h"
+#include "LooseThings.h"
+#include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Animation/AnimSequence.h"
 #include "BuggyPawn.h"
@@ -15,6 +17,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformProcess.h"
 #include "InputCoreTypes.h"
+#include "InstancePool.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
@@ -76,6 +79,7 @@ void ARaceDirector::BeginPlay()
 		Meshes.Add(Name, Load<UStaticMesh>(*FString::Printf(TEXT("/Game/Art/Race/Items/%s.%s"), Name, Name)));
 	Puffs->SetStaticMesh(Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
 	if (auto* M = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Puff.M_Puff"))) Puffs->SetMaterial(0, M);
+	Puffs->Prewarm();
 	BoxFrames->SetStaticMesh(Meshes["ItemBox_Frame"]);
 	BoxPanels->SetStaticMesh(Meshes["ItemBox_Panels"]);
 	BoxMarks->SetStaticMesh(Meshes["ItemBox_Question"]);
@@ -273,6 +277,7 @@ void ARaceDirector::Restart()
 		L.Key->SetActorTransform(L.Value, false, nullptr, ETeleportType::ResetPhysics);
 		if (UStaticMeshComponent* M = L.Key->GetStaticMeshComponent(); M && M->IsSimulatingPhysics()) { M->SetPhysicsLinearVelocity(FVector::ZeroVector); M->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector); }
 	}
+	ULooseThings::Rest(GetWorld());
 	for (FRacer& X : Racers)
 	{
 		// Numbers may have been edited since the last race.
@@ -290,6 +295,7 @@ void ARaceDirector::Restart()
 void ARaceDirector::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARaceDirector_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Race);
 	Super::Tick(Dt);
 	Dt = FMath::Min(Dt, 0.1f);
 	Clock += Dt;
@@ -427,6 +433,15 @@ void ARaceDirector::Drive(float Dt)
 	// How fast each of them may go next to the player, and who goes after the player
 	const float Me = PlayerId >= 0 ? Racers[PlayerId].Spot.S : 0.f, Close = R("CatchUpMetres") * 0.1f;
 	if (Phase != ERacePhase::Count) Hunt.Step(Racers, *Track, PlayerId, Clock, Dt, R("Aggression") * RivalFight, R("LevelPace") * Course().RivalPace);
+	// Nobody waits for the player until the plane has left without them. A rival waits as long as it can afford to and then goes for the door,
+	// so it gets there at the last moment: whoever is on board before that is ahead of it as before.
+	if (ARacePlane* Plane = Phase == ERacePhase::Race && R("PlaneSpare") >= 0.f ? ARacePlane::Of(GetWorld()) : nullptr)
+		for (FRacer& X : Racers)
+		{
+			if (X.bPlayer || X.bFinished) continue;
+			const float Top = Plane->HurryFor(X, R("PlaneSpare"), R("PlaneHurry")) / FMath::Max(X.Keeps, 0.5f);
+			if (Top > X.Top) { X.Top = Top; X.BoostTop = FMath::Max(X.BoostTop, Top); }
+		}
 
 	for (FRacer& X : Racers)
 	{
@@ -593,7 +608,7 @@ void ARaceDirector::EndRace()
 	Sound->Finish(Place == 1 && Me.bFinished);
 	int32 Total = 0;
 	const auto Line = [&](const FString& Text, int32 Points) { ResultLines.Add({ Text, Points }); Total += Points; };
-	const auto Clock2 = [](float T) { return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); };
+	const auto Clock2 = [](float T) { T = FMath::RoundToFloat(T * 10.f) / 10.f; return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); };
 	if (bTried) { ResultLines.Add({ TEXT("Started midway, so it doesn't count"), 0, TEXT("-") }); return; }
 	if (!Me.bFinished && !bMissed) return;
 	if (bMissed) ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") });
@@ -1014,9 +1029,9 @@ void ARaceDirector::MoveItems(float Dt)
 		const FVector At = B.Pos + FVector(0, 0, 8.f * FMath::Sin(BounceClock * 2.2f + i));
 		const FQuat Turn = FQuat(FVector::UpVector, Spin) * FQuat(FVector::RightVector, 0.22f * FMath::Sin(Spin)) * FQuat(FVector::ForwardVector, 0.18f * FMath::Cos(Spin));
 		const bool bLast = i == Boxes.Num() - 1;
-		BoxFrames->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast, true);
-		BoxPanels->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast, true);
-		BoxMarks->UpdateInstanceTransform(i, FTransform(FRotationMatrix::MakeFromXZ((Eye - At).GetSafeNormal2D(), FVector::UpVector).ToQuat() * Art, At, FVector(Pop * 1.15f)), true, bLast, true);
+		BoxFrames->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
+		BoxPanels->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
+		BoxMarks->UpdateInstanceTransform(i, FTransform(FRotationMatrix::MakeFromXZ((Eye - At).GetSafeNormal2D(), FVector::UpVector).ToQuat() * Art, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
 	}
 
 	// ---- What is flying and lying around

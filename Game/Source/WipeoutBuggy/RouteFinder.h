@@ -15,6 +15,8 @@ public:
 	TArray<FVector> Find(const FVector& From, const FVector2f& To, const TArray<FVector2f>& Blocked) const;
 	/** Can a car go there in a straight line? */
 	bool Straight(const FVector& From, const FVector& To) const;
+	/** Is it under a bridge? The cells only know the boards above, so the way starts at the closest place in the open that is about as high as the car. */
+	bool Under(const FVector& From, FVector2f& Out) const;
 
 private:
 	static constexpr float Cell = 300.f;

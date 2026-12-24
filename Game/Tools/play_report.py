@@ -15,7 +15,7 @@ def default_folder(part):
 
 def read(path):
     """A crash may have cut the last line, so whatever can't be read is left out."""
-    out = {'file': path, 'start': {}, 'waves': [], 'events': [], 'end': None}
+    out = {'file': path, 'start': {}, 'waves': [], 'events': [], 'spikes': [], 'end': None}
     for text in open(path, encoding='utf8'):
         try: line = json.loads(text)
         except ValueError: continue
@@ -23,6 +23,7 @@ def read(path):
         if kind == 'start': out['start'] = line
         elif kind == 'wave': out['waves'].append(line)
         elif kind == 'event': out['events'].append(line)
+        elif kind == 'spike': out['spikes'].append(line)
         elif kind == 'end': out['end'] = line
     return out
 
@@ -47,6 +48,16 @@ def waves(r):
         for e in (e for e in r['events'] if e['wave'] == w['wave']):
             skip = ('line', 'what', 't', 'wave', 'x', 'y', 'z')
             print(f"      {e['t']:5.0f} s at {e['x']:.0f}, {e['y']:.0f}: {e['what']}  " + ', '.join(f"{k} {v}" for k, v in e.items() if k not in skip))
+    end = r.get('end') or {}
+    spread = end.get('fps_spread')
+    if spread:
+        print(f"  BLACK BOX FPS SPREAD: avg {spread.get('avg_fps')} fps ({spread.get('avg_ms')} ms), p50 {spread.get('p50_ms')} ms, 1% low {spread.get('low_1_fps')} fps ({spread.get('low_1_ms')} ms), 0.1% low {spread.get('low_0_1_fps')} fps ({spread.get('low_0_1_ms')} ms), worst {spread.get('worst_ms')} ms | <60fps {spread.get('pct_under_60_fps')}%, <144fps {spread.get('pct_under_144_fps')}% | {spread.get('spikes')} spikes")
+    worst20 = end.get('worst_20_moments') or []
+    if worst20:
+        print(f"  TOP {len(worst20)} WORST MOMENTS:")
+        for idx, m in enumerate(worst20, 1):
+            c = m.get('counts') or {}
+            print(f"    #{idx:2} {m.get('ms'):5.1f} ms (vs {m.get('neighbor_ms'):4.1f} ms) W{m.get('wave')} @{m.get('t'):5.1f}s | G {m.get('game_ms'):4.1f} D {m.get('draw_ms'):4.1f} GPU {m.get('gpu_ms'):4.1f} W {m.get('wait_ms'):4.1f} | {c.get('surfers_alive',0)}/{c.get('surfers_seen',0)}s {c.get('towers',0)}t {c.get('draw_calls',0)}dc | {m.get('reason')}")
 
 def together(rounds):
     if not rounds: return

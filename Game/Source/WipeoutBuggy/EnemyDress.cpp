@@ -4,6 +4,7 @@
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -24,13 +25,19 @@ void FEnemyDress::Load(FGear& G, ACrowd& Crowd, const FString& Name, TArray<TObj
 {
 	for (int32 L = 0; L < 4; ++L)
 	{
-		UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Crowd/%s_%d.%s_%d"), *Name, L, *Name, L)).TryLoad());
+		const FString AssetName = FString::Printf(TEXT("%s_%d"), *Name, L);
+		const FString Pkg = TEXT("/Game/Art/Crowd/") + AssetName;
+		if (!FPackageName::DoesPackageExist(Pkg)) continue;
+		UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(Pkg + TEXT(".") + AssetName).TryLoad());
 		if (!M) continue;
 		// The same settings as the surfers', or the gear would be hidden at other moments than its owner.
-		UInstancedStaticMeshComponent* C = FInstancePool::Make(&Crowd, M, 9, L < 3);
+		// Gear sits atop an already-shadowed surfer, so redundant gear shadows follow ACrowd::bTrimExtraShadows.
+		const bool bHadShadow = L < 3;
+		UInstancedStaticMeshComponent* C = FInstancePool::Make(&Crowd, M, 9, bHadShadow && !ACrowd::bTrimExtraShadows, L < 2);
 		C->SetWorldPositionOffsetDisableDistance(0);
 		C->BoundsScale = 2.5f;
 		Keep.Add(C);
+		if (bHadShadow) Crowd.TrackExtraShadow(C);
 		G.Pools[L].Mesh = C;
 	}
 }

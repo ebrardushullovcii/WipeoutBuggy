@@ -112,6 +112,9 @@ public:
 	/** False until the model is in the game. A normal surfer with a few simple shapes stands in. */
 	bool HasModel(FName Enemy) const;
 
+	/** True when any special enemy job is currently active (fast skip for Hides()). */
+	bool HasJobs() const { return !Jobs.IsEmpty(); }
+	bool HasJob(int32 Id) const { return Jobs.Contains(Id); }
 	// ---- for the F1 menu
 	static FSpecialEnemies* Get() { return Current; }
 	static inline bool bInWaves = true, bWithoutModel = true, bTowersSeeSneaks = false, bShapes = true, bSitsInTheWay = false;

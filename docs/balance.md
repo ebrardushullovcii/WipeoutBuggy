@@ -110,6 +110,67 @@ Each row is only 5 careers, and single ones took 17 to 21 rounds. The simulation
 
 **Points:** a round that clears wave 1 now always pays 60 extra points times the difficulty. That guarantees the first level after the first round, even after a quick loss.
 
+### How hard the races are
+
+**With a new buggy, a good player wins about half of the races and a careful one about one in five.** That's the target, on medium, and no race should be much easier than the others unless it opens earlier. Each race has two numbers of its own for it in `data/race_tracks.csv`.
+
+| Race | Good before | Careful before | `RivalPace` | `RivalWait` | Good after | Careful after | Gap at the finish |
+|---|---|---|---:|---:|---|---|---:|
+| Salt Rush | 7 of 10 | 7 of 10 | 1.12 | 1 | 10 of 20 | 5 of 20 | 1.3 s |
+| Pipe Dream | 6 of 10 | 2 of 10 | 1 | 1 | 9 of 20 | 5 of 20 | 4.5 s |
+| Down the Drain | 0 of 10 | 0 of 10 | 1.55 | 0.5 | 9 of 20 | 5 of 20 | 4.7 s |
+| Abandon Ship | 6 of 10 | 4 of 10 | 1.03 | 0.5 | 10 of 20 | 4 of 20 | 2.2 s |
+| Short Cut | 8 of 10 | 6 of 10 | 1.19 | 0.5 | 9 of 20 | 4 of 20 | 1.7 s |
+| Final Boarding Call | 9 of 10 | 6 of 10 | 1.15 | 0.5 | 8 of 20 | 3 of 20 | 1.7 s |
+| Black Run | 9 of 10 | 8 of 10 | 1.35 | 0.5 | 11 of 20 | 4 of 20 | 1.7 s |
+
+"Before" is 10 races per driver with the numbers of 24 December, "after" is 20 new races with other starts. The drivers are the game's own robots, in a brand new buggy against seven rivals.
+
+- **`RivalPace` is how fast a race's rivals are on its last 30%.** There the catching up fades out and everybody drives what they can. It can't do more than that: with the full waiting, Black Run stayed too easy even at 1.75, where a good driver won 6 of 10 and a careful one 5 of 10.
+- **`RivalWait` is how much the rivals far ahead wait for you.** With 1 they slow down to 78% of your speed once they're 40 m ahead, with 0.5 only to 86%. That's what makes a race harder where little goes wrong for the player, so the five newer races get 0.5.
+- **Pipe Dream and Salt Rush keep the full waiting.** A lot goes wrong for the player in Pipe Dream, and with 0.5 a good driver won only 6 of 20 there. Salt Rush opens first, so it may stay a little easier.
+- **Nobody could win Down the Drain before.** The flood carried the rivals faster than they wanted to drive, so the ones ahead really were faster than the player, and the winner was 13 to 19 seconds ahead. Now they ease off for the flood, by up to `CarriedMost` in `race_rules.csv`.
+- **20 races can't tell 9 wins from 11.** A real one in two shows up as anything from 6 to 14 wins of 20. So the races are about equally hard now, and no finer than that.
+- **The gap at the finish** is the time between the player and the best rival, the middle one of all races. Pipe Dream and Down the Drain end less closely than the others, with or without this change.
+- **In Final Boarding Call the plane no longer leaves without anybody.** See the next part.
+
+To measure again: `.\Test-Race.ps1 -Track BlackRun -Races 10 -Player good -Garage Buggy:new -Seed 1100`, and the same with `-Player careful`.
+
+### The plane that left without anybody
+
+**In Final Boarding Call the plane left empty in one race of five, and now it does in about one of 80.** The player wins as often as before.
+
+| 80 races each, new buggy | Plane left empty | Good driver wins | Careful driver wins |
+|---|---|---|---|
+| Before | 16 (2 good, 14 careful) | 14 of 40 | 4 of 40 |
+| Now | 1 (careful) | 16 of 40 | 3 of 40 |
+
+- **Why it happened.** The first car on the runway calls the plane, and from then on it takes 9.4 m/s to reach the door before it closes after 37 seconds. But rivals ahead of the player wait for the player, at 86 to 95% of the player's speed and less while the player is in trouble. That's 8.4 to 9 m/s after a crash, too slow for the plane. So whenever the player was late or crashed near the runway, the rivals in front missed their own flight.
+- **It was one in five and not one in ten.** After the door closes, the rivals drive on to the last line, and the first count took those for passengers. The game's own record of who was on board says 16 of 80.
+- **What the rivals do now.** They wait as before, as long as they can afford to. Once reaching the door takes 90% of what a rival's car can do (`PlaneHurry`), it stops waiting and drives just fast enough to be there one second before the door closes (`PlaneSpare`). In the races such a rival got on 0.6 to 2.2 seconds before the door closed, and once 5.5.
+- **Why the player doesn't lose races to it.** Whoever is on board before the last two seconds is ahead of every rival that stopped waiting. And a rival only stops waiting when it needs nearly all its car has, so a player behind it would need even more. The player was first on board in the last three seconds in 1 of the 80 races before, and such a race can now go to a rival.
+- **The one empty plane that's left:** the player crashed right at the door with all seven rivals behind, and none of them got from a crawl to full speed in time.
+- **Not checked:** other cars than the new buggy, and human players.
+
+### Does the short cut in Short Cut pay?
+
+**Yes, also on the first pass through standing corn. Nothing was changed.** A robot run had gone into the corn first and come out fourth, so the question was whether the first pass loses.
+
+Seconds from where a short cut leaves the road to where it comes back, for the player with a new buggy:
+
+| | Straight Through | Over the Barn |
+|---|---|---|
+| Around on the road | 21 to 23 | 21 to 24 |
+| Through standing corn, as the first car | 20 to 21 | 16 to 17 |
+| Along a lane that lies flat | 14 to 15 | 13 to 15 |
+
+- **The first pass doesn't lose.** At Straight Through it's as fast as the road, and at Over the Barn about 4 seconds faster. The player came out of standing corn about half a place better than they went in.
+- **The second lap rewards it.** A flat lane saves 6 to 10 seconds against the road, and one car's pass is enough to open it. That's the gain the sign promises.
+- **Going for the short cuts wins more races.** The player won 11 of 20 races when heading for every short cut, and 7 of 20 when staying on the road.
+- **What cost places was the robot, not the corn.** The robot that drives the test races often misses the way in. Asked to take Straight Through, it got into standing corn in 4 of 20 tries, and into a lane that lay flat in 11 of 20. A miss at Over the Barn cost about 5 seconds, because it had already left the road. A rival that follows down a lane somebody else opened gains 2 to 3 places, so the car that opens a lane can see others come past behind it. **The robot is repaired since** (24 December): it gave up for good after any spin near the fork, and in a pack hits that spin a car are frequent. Now it picks the short cut up again, gets in 76 times in 80 tries, and heads for standing corn by itself. Robot races on Short Cut from before that had the robot on the road all race, so they say nothing about the short cuts.
+- **How it was measured:** 60 races, 7 rivals, a good and a careful driver. In 20 the robot stayed on the road, in 20 it headed for every short cut, and in 20 all lanes lay flat from the start. Few of the tries through standing corn at Straight Through got in, so that number rests on 11 passes.
+- **Not checked:** other cars than the new buggy, and human players. A person steers into the corn where the robot gives up, so this needs a test drive before anybody changes the corn.
+
 ## The five cars
 
 All fully upgraded:
@@ -448,17 +509,19 @@ The leading tower is built three times as often as three others. 60 rounds each,
 
 ### Merged towers
 
-Two tier 6 towers side by side against a very tough crowd. How much more damage a second the team does when they merge:
+Merging costs as much XP (`MergeXp`) as more than two finished towers. So each merged tower was compared with the same two towers plus two more finished ones, in the real game code, against surfers with four times their health. **Every merge now adds clearly more damage than the two extra towers would.** Some examples, 24 December:
 
-| Merged tower | More damage | Merged tower | More damage |
-|---|---:|---|---:|
-| Car Wash | 33% | Frankenfridge | 8% |
-| Eel of Fortune | 25% | Dunk Tank | 5% |
-| Bug Zapper | 21% | Snow Globe | 4% |
-| Bad Hair Day | 21% | Wacky Walter | 4% |
-| Slushie Machine | 17% | Free Samples | 3% |
+| Merged tower | Merging adds | Two more towers add |
+|---|---:|---:|
+| Frankenfridge | 470% | 130% |
+| Snow Globe | 347% | 8% |
+| Wacky Walter | 173% | 84% |
+| Speed Trap | 136% | 120% |
+| Eel of Fortune | 128% | 116% |
+| Flume of Doom | 128% | 85% |
+| Go With the Flow | 81% | 8% |
 
-The ones on the right mostly stop surfers or throw them back, which this test doesn't count. None of them was tested in whole endless rounds.
+Six were too weak for their price before and got stronger: Eel of Fortune, Flume of Doom, Go With the Flow, Speed Trap, Wacky Walter and Snow Globe. Frankenfridge got weaker. None of them was tested in whole endless rounds.
 
 ### Car tricks, tower bonuses and favorite ground
 
@@ -474,7 +537,7 @@ Differences this small can be luck, so all we know is that they don't make a car
 
 - Prices, tiers and tower XP work exactly like on the first four towers.
 - After being fooled, a surfer can't fall for any decoy for 12 seconds.
-- Merging two towers costs 1,500 XP (`MergeXp`).
+- Merging two towers costs 3,500 XP (`MergeXp`).
 - The helicopter brings a wrecked car back once every four waves.
 
 ## On screen at once

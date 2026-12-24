@@ -23,6 +23,7 @@ The first start compiles the game, about two minutes. After that, four cores pla
 
 - **Same seed, same round.** Rounds you've played are kept, so asking for 100 after 40 plays only 60 more. New code or new tables play everything again.
 - **The maps** are too big for Git. In a cloud thread they unpack themselves from the project's shared folder, `harness/maps`. When a map changes, export it again with `sim/drive/export_world.py`, which comes with the driving test's pull request, and point `HARNESS_MAPS` at the folder.
+- **After an export, check that the tank stands on the ground.** The ship's files were a day behind its map: the tank, the garage and the guide logs hung 12.6 m above the deck, so the robot never reached the garage (0 repairs in every round) and the ship looked far harder than it is. A map where nobody ever repairs is the sign. The right ship is in the shared folder under `harness/next-maps/ship-tank-on-deck`.
 - **Two versions of the game:** check out the other one next to yours and set `HARNESS_REPO`, `HARNESS_BUILD` and `HARNESS_RUNS` to folders of its own.
 
 ## A scenario
@@ -115,6 +116,7 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 | `--check 100` | Plays 100 of the rounds again exactly and says how well both stages agree |
 | `--again 10` | Plays the 10 best and 10 worst mixes again exactly, more often |
 | `--every 2` | Every tower, alone and beside three others, twice on every map, exactly. Also the six the rough stage doesn't know |
+| `MIX_MAPS="Corn Moon"` or `MIX_HAS=Whirlpool` in front | Only these maps, or only mixes with this tower |
 | `--only good,average --level Medium` | Only these players on this difficulty. With `--check 42` they're played exactly instead, 21 each |
 | `--garage 1` | Exact rounds with a car that has about 60% of the garage upgrades. Without it the car is new |
 | `--report` | Only counts what's there |
@@ -126,7 +128,7 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 - **Compare a new balance with `good` and `average`:** first the fast stage with a few hundred rounds, then 40 or more exact ones for the version you want. If the fast stage is far off, only the exact one counts.
 - **Points** say how much more often rounds with that choice were won than the same kind of rounds usually are. 5 points with ± 2 is something, 5 with ± 6 is nothing.
 - **Six towers are missing in the rough stage,** because `sim/` doesn't know them: MaxVolume, UrchinNursery, HermitCrab, ShirtCannon, Signpost and Bank.
-- **Surfers all stay on the road there,** like in the game at the moment. If they're allowed to leave it again (`ACrowd::FreeShare`), change `ROADS` in `harness/rough.mjs`.
+- **Surfers all stay on the road in the rough stage.** In the game and in the exact stage most leave it since 24 December (`LeaveRoadShare` in `rules.csv`), and later waves have a main road. The rough stage knows neither, so for anything about where surfers walk only the exact stage counts. `ROADS` in `harness/rough.mjs` can let them roam there.
 - **Waves come by themselves in both,** as in the game. For the old way in the exact stage, set `HARNESS_SWITCHES=-OwnWaves`. The tables need the `Nonstop` rows in `rules.csv`.
 - **`sim/` has to be one with `roam.mjs` and `dustin.mjs`.** If yours has none, point `HARNESS_REPO` at a copy of the game that does.
 - **The health in `wave_scaling` doesn't reach everybody.** Surfers with `HealthGrows` off in `enemies.csv` always have the health written there. Those are nearly the whole crowd, so a wave barely gets harder from that number.
@@ -141,6 +143,7 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 - With fewer than 8 rounds everything is called a hint.
 - **`-w` shows every wave:** who got to the tank on which road, what the tank lost to whom, and how many fell in the last fifth of their road. If nobody gets that far, the tank isn't in danger.
 - **"Against the target"** shows how close the end of the round is to what the owner wants (see "Who plays"). Full means a path at 6, half at least 3 upgrades, low fewer. The line below it compares what the towers are worth with what the target costs at these prices. `-w` shows how it grows from wave to wave. A weapon counts as evolved once it's at its last level with the right effect, also while its new trick isn't switched on in the game.
+- **`around` in a round's numbers** says how much went on near the car, one line for each wave: the wave, its seconds, how many surfers were within 40 m of the car on average, the share of the time with fewer than 10 of them, everybody on the map, the biggest crowd anywhere in a square of 60 m, how far the car was from that one, and the most within 40 m at one moment. The robot looks after the tank first, so it meets fewer than a person who drives for the crowds would.
 - **Damage for each XP a tower is worth** also depends on where it stands and what else shoots there. For a fair duel, use a fixed crowd as in `tower-duel.txt`.
 
 ## Is it the real game?
@@ -178,6 +181,8 @@ That's 40 rounds here against the 8 comparable rounds that exist from Unreal, on
 ## After the art of a tower has changed
 
 `python3 harness/towers.py` reads out of the Blender files how the towers are put together and when something happens in their moves, and writes both into `harness/art`. It needs Blender as a Python module (`pip install bpy`) and takes 15 seconds.
+
+**The weapons have the same kind of files.** `props.json` (how long each clip takes and where named places are) and `weapon_places.json` are small copies of the finished game's own from `Content/Data`. Without them every clip took one second, and the evolved octopus did no damage at all. After new weapon models, copy both again.
 
 **This matters for the results.** Many towers only shoot when their animation says so. Until 24 December the harness had no animations, so the ramp tower never fired a shot in it. Other towers that wait for theirs may have been affected too: lifeguards, nursery, hermit crab and speaker. So play rounds from before then again if they had one of these towers.
 

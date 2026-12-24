@@ -96,11 +96,15 @@ for x, y in kickers: q = fit(x, y, KICKER[0], .16); Z += np.where(pinned, 0, np.
 x, y, t = race_out; level(x, y, t, 10, 30, None, 12); x, y, t = race_in; level(x, y, t, 14, 20, None, 20); level(*cannon, 0, 14, 14); level(*lost_ski, 0, 18, 18, None, 16)
 stations = []
 for q in roads: t = degrees(atan2(q[1][1] - q[0][1], q[1][0] - q[0][0])); x, y = q[0][0] - 9 * cos(radians(t)), q[0][1] - 9 * sin(radians(t)); stations.append((x, y, t)); level(x, y, t, STATION[1] + 4, STATION[0] + 6, None, 12)
+# ---- Above the snowman: snow that he keeps back, 5 m wide and flat towards him. Its middle is the highest, so a car that slid down against him rolls off to either side instead of being held by the slope
+x, y, r, _ = snowman; u, v = X - x, Y - y; far = np.hypot(u, v); a = abs(np.degrees(np.arctan2(u, v))); side = np.where(u > 0, height(*(np.array([x, y]) + polar(-5, r + 2))), height(*(np.array([x, y]) + polar(185, r + 2)))); top = float(height(x, y + r)) - 1.9
+drift = np.where(far < 9, Z, np.minimum(np.where(far < r + 5, 999, Z), top - (top - side) * a / 95 + .6 * np.maximum(far - r - 5, 0))); near = ease(115, 90, a); Z += near * (drift - Z); near = ease(40, 30, far) * (near > 0)
 for e, h in zip(regions, levels): Z[e <= 1.45] = h
 # ---- Everything a car can reach is drivable, the rule for all maps
 walls = np.zeros(Z.shape, bool); fixed = pinned.copy()
 for a_, b_ in (cannon, lost_ski): fixed |= np.hypot(X - a_, Y - b_) < 7
 Z, moved = drivable.make(Z, X[0], Y[:, 0], fixed, walls, steep=.62, deep=-99.)
+Z += near * (gaussian_filter(Z, .9) - Z)
 
 # ---- Chairlifts: a mast every 85 m or less, never on a road, the ring or a slope
 ropes = []

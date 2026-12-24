@@ -46,7 +46,25 @@ class FGlareAct : public FTowerAct
 public:
 	using FTowerAct::FTowerAct;
 
-	virtual void Begin() override { Sweep = T.GetActorRotation().Yaw + 90.f; }
+	virtual void Begin() override
+	{
+		Sweep = T.GetActorRotation().Yaw + 90.f;
+		if (!Beam) { Beam = Copy("GL_FX_Beam"); if (Beam) Beam->SetVisibility(false); }
+		for (int32 SpotIdx = 0; SpotIdx < 3; ++SpotIdx)
+		{
+			if (!Discs[SpotIdx]) { Discs[SpotIdx] = Copy("GL_FX_Spot"); if (Discs[SpotIdx]) Discs[SpotIdx]->SetVisibility(false); }
+		}
+		if (!Shorts.Mesh)
+		{
+			const int32 BurnIdx = Piece("GL_FX_Burn");
+			if (UStaticMesh* BurnMesh = BurnIdx != INDEX_NONE ? T.Pieces[BurnIdx].Mesh.Get() : nullptr)
+			{
+				Shorts.Mesh = FInstancePool::Make(&T, BurnMesh, 0, false, true, 16);
+				T.Keep(Shorts.Mesh);
+				Shorts.End();
+			}
+		}
+	}
 	virtual void End() override { FGlare::AreaUntil = 0; } // the next round counts its seconds from the start again
 
 	virtual void TiersChanged() override { T.SetBlock(400.f); }
@@ -160,6 +178,8 @@ public:
 	}
 
 protected:
+	virtual bool KeepShapeWhenOffscreen() const override { return bBeam || Shorts.Num() > 0; }
+
 	virtual void Shape(float Dt) override
 	{
 		const double Now = C->Clock();
@@ -354,9 +374,9 @@ private:
 			{
 				// All of them are one draw call, like the surfers.
 				const int32 I = Piece("GL_FX_Burn");
-				const UStaticMeshComponent* From = I == INDEX_NONE ? nullptr : Cast<UStaticMeshComponent>(T.Pieces[I].Part);
-				if (!From || !From->GetStaticMesh()) break;
-				Shorts.Mesh = FInstancePool::Make(&T, From->GetStaticMesh(), 0, false);
+				UStaticMesh* BurnMesh = I != INDEX_NONE ? T.Pieces[I].Mesh.Get() : nullptr;
+				if (!BurnMesh) break;
+				Shorts.Mesh = FInstancePool::Make(&T, BurnMesh, 0, false);
 				T.Keep(Shorts.Mesh);
 			}
 			const float A1 = FMath::DegreesToRadians(S.Yaw), Flick = 1.f + 0.18f * FMath::Sin(Clock * 17.f + S.Look * 40.f);
