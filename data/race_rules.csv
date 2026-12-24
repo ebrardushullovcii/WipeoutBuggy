@@ -19,7 +19,7 @@ BridgeFall,0.55,seconds,How long it falls
 BridgeDamage,35,health,
 BridgeReach,4.4,m,Half the length of road it hits
 SpeedAhead,0.95,share,Rivals ahead of the player drive at most this share of the player's own usual speed
-SpeedFarAhead,0.86,share,And this share once they're EaseMetres ahead
+SpeedFarAhead,0.78,share,And this share once they're EaseMetres ahead
 SpeedBehind,1.5,share,Rivals behind the player get up to this share of the player's usual speed
 CatchUpMetres,90,m,Rivals this far behind get all of SpeedBehind. Closer ones get less
 EaseMetres,40,m,Rivals this far ahead are down to SpeedFarAhead

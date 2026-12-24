@@ -123,7 +123,9 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	// Ahead of the player nobody is faster than the player, and the ones far ahead take it easy. The farther behind, the more they hurry.
 	// But whoever stands around for long doesn't get such a big lead back for nothing.
 	const float Ease = FMath::Max(Num(TEXT("EaseMetres")), 1.f), Lost = FMath::Max(Num(TEXT("LostMetres")), Ease + 1.f);
-	float Share = Gap > 0.f ? FMath::Lerp(Ahead, FMath::Min(Num(TEXT("SpeedFarAhead")), Ahead), FMath::SmoothStep(0.f, Ease, Gap) - FMath::SmoothStep(FMath::Max(Lost * 0.5f, Ease), Lost, Gap))
+	// Each course says how much of that waiting it wants: where little goes wrong for the player, full waiting makes the race too easy.
+	const float Far = FMath::Lerp(Ahead, FMath::Min(Num(TEXT("SpeedFarAhead")), Ahead), FRaceData::Get().Track(Road.TrackName).RivalWait);
+	float Share = Gap > 0.f ? FMath::Lerp(Ahead, Far, FMath::SmoothStep(0.f, Ease, Gap) - FMath::SmoothStep(FMath::Max(Lost * 0.5f, Ease), Lost, Gap))
 		: FMath::Lerp(Ahead, Behind, FMath::Pow(FMath::Min(-Gap / FMath::Max(Num(TEXT("CatchUpMetres")), 1.f), 1.f), 1.5f)); // hardly anything for the first metres, so a small lead stays one
 	Share *= X.Row.Pace;
 	if (Gap > 0.f) Share = FMath::Min(Share, Ahead);
