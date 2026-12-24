@@ -47,3 +47,6 @@ FirsSneakMetres,132,m,Pipe Dream's firs start to tiptoe when the first car on th
 FirsFreezeMetres,64,m,Pipe Dream's firs freeze from here on
 FirsPanicMetres,37,m,Pipe Dream's firs run away from here on
 TollWakeSeconds,2.1,seconds,The guard at Pipe Dream's toll booth wakes up this long before the first car reaches his paper barrier
+FadeFrom,1465,m,Black Run: from here along the road gravity in the air gets weaker
+FadeTo,2046,m,Black Run: from here on it stays at its weakest
+FadeShare,0.4,share,Black Run: what's left of gravity up there. 1 switches it off

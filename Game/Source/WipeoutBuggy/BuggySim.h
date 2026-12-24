@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "BossForces.h"
 #include "BuggyTuning.h"
+#include "MapForces.h"
 #include "PhysicsProxy/SingleParticlePhysicsProxy.h"
 
 enum class EBuggyGround : uint8 { Air, Dirt, Grass, Sand, Mud, Water, Wood };
@@ -106,10 +107,14 @@ public:
 	float Guide = 0.f;
 	/** From a boss: butter under the wheels, wind, a mouse that breathes in. Does nothing as long as no boss does. */
 	FBossForces Boss;
+	/** Driving through something thick, like standing corn: the share of its top speed and push that is left, also with boost. 1 is nothing in the way. */
+	float Through = 1.f;
 	/** From the big tank: seconds on top of the tuning, and how much more every reward gives. */
 	float ExtraBoostSeconds = 0.f, BoostGain = 1.f;
 	/** From a trick: this many times its top speed and push. Boost gets half of it. 1 for as long as no trick asks. */
 	float Pace = 1.f;
+	/** From the map: a ship that leans, belts, the moon. Does nothing on all other maps. */
+	FMapForces Place;
 
 private:
 	void Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);

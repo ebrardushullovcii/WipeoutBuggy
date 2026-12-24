@@ -1,0 +1,315 @@
+// The cruise ship leans, its rail bounces you back, its net throws you back, and in wave 10 an ice cube slides over the deck. The numbers come from art/map-ship.
+// The ship itself never moves. Only gravity leans, and the picture with it.
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "Components/StaticMeshComponent.h"
+#include "Crowd.h"
+#include "FxField.h"
+#include "MapTrick.h"
+#include "RoundGame.h"
+#include "TunePanel.h"
+
+namespace ShipTrick
+{
+	const TCHAR* Ship = TEXT("Ship");
+	const FMapValue Lean(Ship, TEXT("Lean")), Every(Ship, TEXT("Every")), Over(Ship, TEXT("LeanOver")), Stay(Ship, TEXT("LeanStay")), Picture(Ship, TEXT("Picture")), CarShare(Ship, TEXT("CarShare")), CarSlides(Ship, TEXT("CarSlides")),
+		CrowdPace(Ship, TEXT("CrowdPace")), Drift(Ship, TEXT("Drift")), Stunned(Ship, TEXT("Stunned")), Loose(Ship, TEXT("Loose")), Things(Ship, TEXT("Things")), Bounce(Ship, TEXT("RailBounce")), NetThrow(Ship, TEXT("NetThrow")),
+		CubeSize(Ship, TEXT("CubeSize")), CubeLean(Ship, TEXT("CubeLean")), CubeBumps(Ship, TEXT("CubeBumps")), CubeHurts(Ship, TEXT("CubeHurts"));
+	const FLinearColor Ice(.62f, .9f, 1.f), Stripe(.1f, .62f, .7f), White(.92f, .95f, .95f), Red(.9f, .2f, .16f);
+	constexpr int32 MostThings = 240;
+
+	/** Half the ship's width at X, in metres. The same line as half_width() in art/map-ship/source/design.py. */
+	double HalfWidth(double X)
+	{
+		const double Bow = FMath::Clamp((X - 150.) / 162., 0., 1.), Stern = FMath::Clamp((-262. - X) / 44., 0., 1.);
+		return 150. * FMath::Sqrt(1. - FMath::Pow(Bow, 2.6)) * FMath::Sqrt(1. - FMath::Pow(Stern, 3.));
+	}
+}
+
+class FShipTrick : public FMapTrick
+{
+public:
+	/** To one side at once, 1 for port and -1 for starboard. */
+	void LeanTo(int32 Side) { Low = Side; Cycle = 0.f; }
+	/** Degrees right now. Above zero port is the low side, which is -Y in the game. */
+	float Angle = 0.f;
+
+	virtual void Begin() override
+	{
+		// More points towards bow and stern, where the outline turns.
+		for (int32 i = 0; i <= 900; ++i)
+		{
+			const double X = 3. - 309. * FMath::Cos(PI * i / 900.);
+			Edge.Add(FVector2D(X, ShipTrick::HalfWidth(X)));
+		}
+		for (const FMapZone* Z : FMapTables::Zones(FName(ShipTrick::Ship), "RailGap")) Gaps.Add(FVector(Z->At.X / 100., Z->At.Y / 100., Z->Width / 200.));
+		Cube = Wall(EToyShape::Cube, FVector(1200));
+		for (UStaticMeshComponent*& R : Ramps) R = Wall(EToyShape::Cube, FVector(1200, 1300, 60));
+	}
+
+	virtual void NewRound() override
+	{
+		Angle = 0.f; Cycle = 0.f; Low = 1; NetPause = RailPause = 0.f;
+		bCube = bWet = false; Closer = 0.f;
+		Bits.Reset();
+	}
+
+	virtual void Step(float Dt) override
+	{
+		using namespace ShipTrick;
+		Cycle += Dt;
+		const float To = FMath::Max(Over.Get(), .5f), Rests = Stay, Long = 2.f * To + Rests;
+		if (Cycle >= FMath::Max(IsEventOn() ? Long : Every.Get(), Long)) { Cycle = 0.f; Low = -Low; }
+		float K = Cycle < To ? Cycle / To : Cycle < To + Rests ? 1.f : FMath::Max(1.f - (Cycle - To - Rests) / To, 0.f);
+		K = K * K * (3.f - 2.f * K);
+		Angle = (IsEventOn() ? CubeLean.Get() : Lean.Get()) * K * Low;
+		Pull = FVector2f(0.f, -981.f * FMath::Sin(FMath::DegreesToRadians(Angle)));
+		if (Home->Clock.Stage == EMapEvent::Soon) Closer = FMath::Min(Closer + Dt / 60.f, 1.f);
+		MoveThings(Dt);
+		MoveCar(Dt);
+	}
+
+	// ---- everybody else
+
+	virtual float Pace(const FSurfer& S) override
+	{
+		if (S.Info->bFlies) return 1.f;
+		return 1.f - ShipTrick::CrowdPace / 100.f * FMath::Clamp(Angle / 6.f, -1.f, 1.f) * FMath::Sin(FMath::DegreesToRadians(S.Yaw));
+	}
+
+	virtual void Moved(FSurfer& S, float Dt) override
+	{
+		if (FMath::Abs(Angle) < .3f || !IsLight(S)) return;
+		const bool bDown = S.Mood == ESurferMood::Slide || S.Mood == ESurferMood::GetUp, bStops = Now() < S.StopUntil;
+		const float Side = -Angle / 6.f * Dt * 100.f;
+		if (bDown || bStops)
+		{
+			// Whoever can't stand slides. Somebody on the road has to walk back to it afterwards.
+			if (S.Mood == ESurferMood::Walk) Crowd().WalkOn(S);
+			Shove(S, FVector2f(0.f, Side * ShipTrick::Stunned));
+		}
+		else if (S.Mood == ESurferMood::Walk) S.Off += Side * ShipTrick::Drift * Round().Map().Roads[S.Road].Side[FMath::Clamp(FMath::RoundToInt(S.Along), 0, Round().Map().Roads[S.Road].Side.Num() - 1)].Y;
+		else if (S.Mood == ESurferMood::Roam || S.Mood == ESurferMood::Chase) Shove(S, FVector2f(0.f, Side * ShipTrick::Drift));
+	}
+
+	virtual FVector2f Slide(const FVector2f& At, float Dt) override { return FVector2f(0.f, FMath::Abs(Angle) < .3f ? 0.f : -Angle / 6.f * ShipTrick::Loose * 100.f * Dt); }
+	virtual float Roll(const FVector& Look) override { return Angle * (float)Look.GetSafeNormal2D().X * ShipTrick::Picture / 100.f; }
+
+	// ---- the ice cube
+
+	virtual void EventBegins() override
+	{
+		const FMapZone* Z = FMapTables::Zone(FName(ShipTrick::Ship), "IceCube");
+		if (!Z) return;
+		Trough = *Z;
+		bCube = true; Bumps = 0; CubeAt = Z->At; CubeVel = FVector2f::ZeroVector; CubeRest = 0.f; Landing = 1.f;
+		// Away from it first, so it starts to slide at once.
+		LeanTo(Z->At.Y > Z->To.Y ? 1 : -1);
+		Round().Noise2D("IceAge");
+	}
+
+	virtual void EventStep(float Dt) override
+	{
+		using namespace ShipTrick;
+		if (!bCube) return;
+		const float Was = Landing;
+		Landing = FMath::Max(Landing - Dt, 0.f);
+		const float Half = CubeSize * 50.f;
+		if (Was > 0.f && Landing <= 0.f) { Round().Noise("IceBurst", OnGround(CubeAt)); Round().Fx()->Splash(OnGround(CubeAt), 2.f, EFxLook::Ice); if (ABuggyPawn* C = Buggy()) C->Shake(.5f); }
+		if (Landing > 0.f) return;
+		SlideOn(CubeAt, CubeVel, Pull, .14f, .02f, Dt);
+		// It never leaves its part of the bow, whatever pushes it. So it never gets to the tank.
+		const FVector2f Along = Trough.Way(), Beside(-Along.Y, Along.X), From = CubeAt - Trough.At;
+		const float A = FMath::Clamp(From | Along, 0.f, Trough.Length()), B = FMath::Clamp(From | Beside, -2000.f, 2000.f);
+		if (A != (From | Along)) CubeVel -= Along * (CubeVel | Along) * 1.3f;
+		if (B != (From | Beside)) CubeVel -= Beside * (CubeVel | Beside) * 1.3f;
+		CubeAt = Trough.At + Along * A + Beside * B;
+
+		CubeRest -= Dt;
+		if (ABuggyPawn* C = Buggy(); C && CubeRest <= 0.f)
+		{
+			const FVector P = C->GetActorLocation(), V = C->GetState().Velocity;
+			const FVector2f To = CubeAt - FVector2f(P.X, P.Y), Fast(V.X, V.Y);
+			const float Gap = FMath::Max(FMath::Abs(To.X), FMath::Abs(To.Y)) - Half;
+			if (Gap < 330.f && P.Z < High(CubeAt) + Half * 1.5f && ((Fast - CubeVel) | To.GetSafeNormal()) > 500.f)
+			{
+				CubeRest = 1.f; ++Bumps;
+				CubeVel += To.GetSafeNormal() * Fast.Size() * .55f;
+				Round().Noise("IceBurst", OnGround(CubeAt, Half));
+				Round().Fx()->Burst(OnGround(CubeAt - To.GetSafeNormal() * Half, 200.f), 26, 1.3f, Ice, White, .3f);
+				C->Shake(.5f);
+				if (Bumps >= CubeBumps) { Break(true); Home->Clock.StopNow(); return; }
+			}
+		}
+		if (CubeVel.Size() > 200.f) for (FSurfer* S : Crowd().Gather(CubeAt, Half * 1.45f))
+		{
+			if (!IsLight(*S) || Now() < S->RammedUntil) continue;
+			S->RammedUntil = Now() + 1.;
+			const FVector2f Out = (CubeVel.GetSafeNormal() + (S->Flat() - CubeAt).GetSafeNormal() * .6f).GetSafeNormal() * (CubeVel.Size() * 1.2f + 300.f);
+			Crowd().KnockDown(*S, FVector(Out.X, Out.Y, 750.f));
+			Crowd().Hurt(*S, S->MaxHealth * CubeHurts / 100.f, { INDEX_NONE, "Ice Cube" });
+		}
+	}
+
+	virtual void EventEnds() override { if (bCube) Break(false); }
+	virtual void EventPast() override { bWet = true; }
+
+	virtual void Draw() override
+	{
+		using namespace ShipTrick;
+		for (const FThing& T : Bits)
+		{
+			if (T.bBall) { Put(EToyShape::Sphere, OnGround(T.At, 60.f), FVector(120), T.Tint, FQuat(FRotator(T.Turn, 0, T.Turn * .6f))); continue; }
+			const FQuat Q(FRotator(0, T.Turn, 0));
+			const FVector P = OnGround(T.At, 40.f);
+			Put(EToyShape::Cube, P, FVector(190, 70, 12), T.Tint, Q);
+			Put(EToyShape::Cube, P + Q.RotateVector(FVector(-105, 0, 32)), FVector(80, 70, 10), T.Tint, Q * FQuat(FRotator(-50, 0, 0)));
+			for (const float X : { -80.f, 80.f }) Put(EToyShape::Cube, P + Q.RotateVector(FVector(X, 0, -22)), FVector(8, 60, 36), White, Q);
+		}
+		const float Size = CubeSize * 100.f;
+		const AMapTricks* H = Home;
+		if (H->Clock.Stage == EMapEvent::Soon && !bCube) if (const FMapZone* Z = FMapTables::Zone(FName(Ship), "IceCube"))
+		{
+			// White on the horizon ahead of the bow, a little closer every second.
+			const float S = FMath::Lerp(4000.f, 9000.f, Closer);
+			Put(EToyShape::Cube, FVector(FMath::Lerp(160000.f, 70000.f, Closer), Z->At.Y * 2.f, S * .2f), FVector(S), Ice, FQuat(FRotator(8, 30, 5)), .1f);
+		}
+		const bool bThere = bCube && Landing <= 0.f;
+		const FVector Mid = OnGround(CubeAt, Size * .5f + Landing * Landing * 9000.f);
+		Place(Cube, FTransform(Mid), bThere);
+		if (Cube) Cube->SetWorldScale3D(FVector(Size / 100.f));
+		if (bCube)
+		{
+			Put(EToyShape::Cube, Mid, FVector(Size), Ice, FQuat::Identity, .12f);
+			Put(EToyShape::Cube, Mid, FVector(260, 180, 180), FLinearColor(.95f, .72f, .1f), FQuat::Identity, .6f);
+			for (int32 i = 0; i < Bumps; ++i) Put(EToyShape::Cube, Mid + FVector(0, 0, Size * (.5f - .18f * i)), FVector(Size * 1.01f, Size * 1.01f, 14), White, FQuat(FRotator(9 * i - 18, 0, 12 - 7 * i)));
+		}
+		// Two sides are worn down, so a car can drive up. Fore and aft, because it slides from side to side.
+		for (int32 i = 0; i < 2; ++i)
+		{
+			const float Side = i ? -1.f : 1.f, Steep = 25.f, Long = Size * .55f / FMath::Sin(FMath::DegreesToRadians(Steep));
+			const FQuat Q(FRotator(-Steep * Side, 0, 0));
+			const FVector At = OnGround(CubeAt, Size * .27f) + FVector(Side * (Size * .5f + Long * .5f * FMath::Cos(FMath::DegreesToRadians(Steep)) - 40.f), 0, Landing * Landing * 9000.f);
+			Place(Ramps[i], FTransform(Q, At), bThere);
+			if (Ramps[i]) Ramps[i]->SetWorldScale3D(FVector(Long, Size, 60.f) / 100.f);
+			if (bCube) Put(EToyShape::Cube, At, FVector(Long, Size, 60.f), Ice, Q, .1f);
+		}
+		if (bWet) if (const FMapZone* Z = FMapTables::Zone(FName(Ship), "Pool"))
+		{
+			const FVector2f M = (Z->At + Z->To) * .5f;
+			Put(EToyShape::Cylinder, OnGround(M, 70.f), FVector(Z->Length() * .8f, Z->Width * .8f, 8), Stripe, FQuat(FRotator(0, 0, Angle * .5f)), .1f);
+		}
+	}
+
+private:
+	struct FThing { FVector2f At, Vel; FLinearColor Tint; float Turn; bool bBall; };
+
+	/** Loungers and beach balls. They come and go with their line in the F1 menu. */
+	void MoveThings(float Dt)
+	{
+		using namespace ShipTrick;
+		const int32 Want = FMath::Clamp(FMath::RoundToInt(Things.Get()), 0, MostThings);
+		if (Bits.Num() > Want) Bits.SetNum(Want);
+		for (int32 Try = 0; Bits.Num() < Want && Try < 60; ++Try)
+		{
+			const FVector2f P(Dice.FRandRange(-24000.f, 27000.f), Dice.FRandRange(-13000.f, 13000.f));
+			if (!IsFree(P, 2500.f)) continue;
+			const bool bBall = Bits.Num() % 3 == 2;
+			static const FLinearColor Paints[] = { Stripe, Red, FLinearColor(.95f, .75f, .15f), White };
+			Bits.Add({ P, FVector2f::ZeroVector, Paints[Dice.RandRange(0, 3)], Dice.FRandRange(0.f, 360.f), bBall });
+		}
+		const ABuggyPawn* C = Buggy();
+		const FVector P = C ? C->GetActorLocation() : FVector(0, 0, 1e6), V = C ? C->GetState().Velocity : FVector::ZeroVector;
+		for (FThing& T : Bits)
+		{
+			SlideOn(T.At, T.Vel, Pull, T.bBall ? .015f : .05f, T.bBall ? .5f : .15f, Dt);
+			if (T.bBall) T.Turn += T.Vel.Y * Dt * .9f;
+			if (FVector2f::DistSquared(T.At, FVector2f(P.X, P.Y)) > FMath::Square(260.f) || V.SizeSquared2D() < 250000. || FMath::Abs(P.Z - High(T.At)) > 260.) continue;
+			T.Vel = FVector2f(V.X, V.Y) * (T.bBall ? 1.5f : 1.1f) + FVector2f(-V.Y, V.X) * Dice.FRandRange(-.3f, .3f);
+			if (!T.bBall) T.Turn += 70.f;
+		}
+	}
+
+	/** Metres past the edge of the deck, below zero on board, and the way out. */
+	double Past(const FVector2D& P, FVector2D& Out) const
+	{
+		double Best = 1e12;
+		FVector2D Near = P;
+		for (const FVector2D& E : Edge)
+		{
+			const FVector2D Q(E.X, P.Y < 0. ? -E.Y : E.Y);
+			if (const double D = FVector2D::DistSquared(P, Q); D < Best) { Best = D; Near = Q; }
+		}
+		const bool bOn = P.X > -306. && P.X < 312. && FMath::Abs(P.Y) < ShipTrick::HalfWidth(P.X);
+		Out = (bOn ? Near - P : P - Near).GetSafeNormal();
+		return bOn ? -FMath::Sqrt(Best) : FMath::Sqrt(Best);
+	}
+	bool IsGap(const FVector2D& At) const { return Gaps.ContainsByPredicate([&](const FVector& G) { return FVector2D::DistSquared(At, FVector2D(G.X, G.Y)) < G.Z * G.Z; }); }
+
+	void MoveCar(float Dt)
+	{
+		using namespace ShipTrick;
+		ABuggyPawn* C = Buggy();
+		if (!C) { Car = FMapForces(); return; }
+		// A normal jump feels all of it. On the long way through the air from the launcher it fades, or nobody would land where the cork aims.
+		const float Fades = FMath::Clamp(3.f - C->GetState().AirTime, 0.f, 1.f);
+		Car.Pull = FVector(0, Pull.Y * CarShare / 100.f * Fades, 0);
+		// On the ground its tires hold against that, so the deck also takes it along a little. Otherwise nobody would notice the lean while driving.
+		Car.Carry = FVector(0, -Angle / 6.f * CarSlides * 100.f, 0);
+
+		NetPause -= Dt; RailPause -= Dt;
+		if (!C->IsFree()) return;
+		const FVector At = C->GetActorLocation() / 100., Vel = C->GetState().Velocity / 100.;
+		FVector2D Out;
+		const double Far = Past(FVector2D(At.X, At.Y), Out), Toward = Vel.X * Out.X + Vel.Y * Out.Y;
+		// The rail: 1.1 m high and 2.6 m inside the edge. Whoever is about to touch it from the deck bounces off. Jumping over it works, and so does a gap.
+		const double Nose = Far + 2. + Toward * .05; // where the front of the car is in three frames
+		if (Bounce > 0.f && RailPause <= 0.f && Toward > 2. && Far < -2.2 && Nose > -2.6 && At.Z < 15. && !IsGap(FVector2D(At.X, At.Y) - Out * Far))
+		{
+			RailPause = .25f;
+			const FVector2D New = FVector2D(Vel.X, Vel.Y) - Out * (Toward * (1. + Bounce / 100.));
+			C->LaunchFrom(FVector(New.X, New.Y, FMath::Max(Vel.Z, 1.5)) * 100., C->GetActorLocation());
+			Round().Noise("Ram", C->GetActorLocation());
+			return;
+		}
+		// The net: whoever drives out into it with some speed flies back onto the deck. Slowly it's a road round the ship.
+		if (NetThrow <= 0.f || NetPause > 0.f || Far < 3. || Far > 22. || At.Z > 16. || Toward < 6.) return;
+		NetPause = 2.f;
+		const double G = C->Tuning().Gravity, Up = 9., T = FMath::Sqrt(2. * Up / G) + FMath::Sqrt(2. * (Up - 4.) / G); // 9 m up, and the deck is about 4 m above the net
+		C->LaunchFrom(FVector(-Out.X * NetThrow / T, -Out.Y * NetThrow / T, FMath::Sqrt(2. * G * Up)) * 100., C->GetActorLocation());
+	}
+
+	void Break(bool bByCar)
+	{
+		bCube = false; bWet = true;
+		Round().Noise("IceBurst", OnGround(CubeAt), 1.4f, .7f);
+		Round().Fx()->Burst(OnGround(CubeAt, 300.f), 90, 2.4f, ShipTrick::Ice, ShipTrick::White, .3f);
+		// Only whoever cracks it gets what's inside.
+		if (bByCar && Home->Plan) Chests(CubeAt, Home->Plan->Chests, 1100.f);
+	}
+
+	float Cycle = 0.f, NetPause = 0.f, RailPause = 0.f, CubeRest = 0.f, Landing = 0.f, Closer = 0.f;
+	int32 Low = 1, Bumps = 0;
+	bool bCube = false, bWet = false;
+	FVector2f Pull = FVector2f::ZeroVector, CubeAt = FVector2f::ZeroVector, CubeVel = FVector2f::ZeroVector;
+	FMapZone Trough;
+	TArray<FThing> Bits;
+	TArray<FVector2D> Edge;
+	TArray<FVector> Gaps;
+	UStaticMeshComponent* Cube = nullptr;
+	UStaticMeshComponent* Ramps[2] = {};
+};
+
+static FMapTrickMaker ShipMaker(TEXT("Ship"), [] { return TUniquePtr<FMapTrick>(new FShipTrick); });
+
+static FTunePageMaker ShipPage(TEXT("Ship"), 6, [](FTunePage& P, UTunePanel& Panel)
+{
+	UTunePanel* Me = &Panel;
+	const auto Shown = [Me] { const FMapTrick* T = AMapTricks::On(Me); return T ? FString::Printf(TEXT("%+.1f deg"), static_cast<const FShipTrick*>(T)->Angle) : FString(TEXT("-")); };
+	AMapTricks::EventLines(P, Panel, TEXT("Ship"));
+	P.Action(TEXT("Lean to port now"), AMapTricks::Do<FShipTrick>(Me, [](FShipTrick& T) { T.LeanTo(1); }), Shown);
+	P.Action(TEXT("Lean to starboard now"), AMapTricks::Do<FShipTrick>(Me, [](FShipTrick& T) { T.LeanTo(-1); }), Shown);
+	FMapTables::Lines(P, "Ship", { TEXT("Lean"), TEXT("Every"), TEXT("LeanOver"), TEXT("LeanStay"), TEXT("Picture"), TEXT("CarShare"), TEXT("CarSlides"), TEXT("CrowdPace"), TEXT("Drift"), TEXT("Stunned"), TEXT("Loose"), TEXT("Things"),
+		TEXT("RailBounce"), TEXT("NetThrow"), TEXT("CubeSize"), TEXT("CubeLean"), TEXT("CubeBumps"), TEXT("CubeHurts") });
+	AMapTricks::WaveLines(P, TEXT("Ship"));
+}, [](UWorld* W) { return AMapTricks::IsOn(W, TEXT("Ship")); });

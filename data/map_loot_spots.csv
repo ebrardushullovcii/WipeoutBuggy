@@ -35,3 +35,63 @@ Dam_Loot_09,Dam,Plughole landing,108,-96
 Dam_Loot_10,Dam,East lookout,290,62
 Dam_Loot_11,Dam,Far shore,302,205
 Dam_Loot_12,Dam,Long jump,52.9,-243.2
+Ship_Loot_01,Ship,Dry pool,-92,-62
+Ship_Loot_02,Ship,Cake top,126,0
+Ship_Loot_03,Ship,Helipad,246,0
+Ship_Loot_04,Ship,First cabin,-241.3,24.6
+Ship_Loot_05,Ship,Last cabin,-274.6,73.5
+Ship_Loot_06,Ship,Starboard cabin,-274.6,-73.5
+Ship_Loot_07,Ship,In the net to port,20,162.5
+Ship_Loot_08,Ship,In the net to starboard,60,-162.5
+Ship_Loot_09,Ship,Bow,294,0
+Ship_Loot_10,Ship,Sun deck,250,62
+Ship_Loot_11,Ship,Stern,-292,40
+Ship_Loot_12,Ship,Slide landing,-112,3
+Corn_Loot_01,Corn,West barn,-146,8
+Corn_Loot_02,Corn,Tank barn,62,-76
+Corn_Loot_03,Corn,South barn,-46,-164
+Corn_Loot_04,Corn,Third greenhouse,35.2,140.8
+Corn_Loot_05,Corn,Long jump,30,214
+Corn_Loot_06,Corn,Not this one,-134,200
+Corn_Loot_07,Corn,Bull's eye,166,20
+Corn_Loot_08,Corn,Aliens were here,-206,-178
+Corn_Loot_09,Corn,West ditch,-255,-74
+Corn_Loot_10,Corn,East ditch,250,-100
+Corn_Loot_11,Corn,Scarecrow,112,-177
+Corn_Loot_12,Corn,Far corner,240,116
+Airport_Loot_01,Airport,Gate 1,-54,168
+Airport_Loot_02,Airport,Gate 2,0,174
+Airport_Loot_03,Airport,Gate 3,54,168
+Airport_Loot_04,Airport,Oversize baggage,-160,188
+Airport_Loot_05,Airport,Boarding,228,16
+Airport_Loot_06,Airport,East plane,104,-16
+Airport_Loot_07,Airport,West plane,-206,8
+Airport_Loot_08,Airport,South plane,-96,-206
+Airport_Loot_09,Airport,Runway hump,98,-132
+Airport_Loot_10,Airport,Nothing to declare,139,-3
+Airport_Loot_11,Airport,Lost property,206,-148
+Airport_Loot_12,Airport,Fragile,126,200
+Ski_Loot_01,Ski,Room 3,184,-4
+Ski_Loot_02,Ski,Room 7,227,-26
+Ski_Loot_03,Ski,Room 9,184,-64
+Ski_Loot_04,Ski,Penalty spot,-92,-22
+Ski_Loot_05,Ski,Long jump,107.5,168.7
+Ski_Loot_06,Ski,West lip,-220.3,69.5
+Ski_Loot_07,Ski,East lip,237,69.7
+Ski_Loot_08,Ski,South lip,-62.9,-205.6
+Ski_Loot_09,Ski,Moguls,12,-178
+Ski_Loot_10,Ski,Under the snowman,-46,226
+Ski_Loot_11,Ski,Lost ski,222,-99
+Ski_Loot_12,Ski,Far corner,-244,108
+Moon_Loot_01,Moon,Left eye,-108,100
+Moon_Loot_02,Moon,Right eye,108,100
+Moon_Loot_03,Moon,Left eyebrow,-111.1,178
+Moon_Loot_04,Moon,Right eyebrow,111.1,178
+Moon_Loot_05,Moon,Long jump,64,-206
+Moon_Loot_06,Moon,Middle tooth,17.1,-155.3
+Moon_Loot_07,Moon,Left corner of the mouth,-150.3,-85.8
+Moon_Loot_08,Moon,Right corner of the mouth,151,-85
+Moon_Loot_09,Moon,Foot of the lever,156,-36
+Moon_Loot_10,Moon,Left temple,-212,130
+Moon_Loot_11,Moon,Right temple,206,134
+Moon_Loot_12,Moon,Dark side,214,-94

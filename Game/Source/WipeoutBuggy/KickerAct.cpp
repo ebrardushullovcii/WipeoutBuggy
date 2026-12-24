@@ -249,7 +249,7 @@ private:
 		const FVector V = Car.GetState().Velocity;
 		// The springs of a car get squeezed on the way up and throw it anywhere between a hop and a moon shot, different for every car.
 		// So the take-off is set to what the numbers promise: RampAir seconds at full speed, which is about 16 m/s up here because climbing costs some, and shorter when slower.
-		const float Pace = FMath::Clamp(V.Size2D() / 1600.f, 0.6f, 1.f), Gravity = 981.f * CarGravity() * FKicker::Hang / 100.f, Seconds = T.Stat("RampAir", 1.7f) * Pace;
+		const float Pace = FMath::Clamp(V.Size2D() / 1600.f, 0.6f, 1.f), Gravity = 981.f * CarGravity() * Car.MapGravity() * FKicker::Hang / 100.f, Seconds = T.Stat("RampAir", 1.7f) * Pace;
 		const float Up = (Gravity * Seconds * 0.5f - 150.f / Seconds) * FKicker::Throw / 100.f; // the crest is about 1.5 m above where it lands
 		Car.Hop(Up - V.Z);
 		if (A >= 1) Bounce = 1.f;

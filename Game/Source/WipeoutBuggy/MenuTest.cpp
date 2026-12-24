@@ -78,11 +78,12 @@ void AMenuTest::Fill()
 	{
 		const auto Mine = [this](FName Who) { return TFunction<bool()>([this, Who] { return Me().Owns("Driver", Who); }); };
 		const auto Go = [this](float Throttle, float Steer, bool bSlide) { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Throttle; Car->AutoInput.Steer = Steer; Car->AutoInput.bDrift = bSlide; };
+		const int32 KevinsWave = FGameData::Get().Table("unlocks").Get("Driver_Kevin").Int("Amount");
 		Stops = {
 			{ TEXT("ride_locked"), 1.2f, [this] { Menu->Open(EMenu::Ride); Point("Driver2"); }, [this] { return !Me().CanUse("Driver", "BigTuna") && Menu->ShownDriver == 2; } },
 			// The dam brings Big Tuna, and nobody hears of him before.
 			{ TEXT("not_yet"), 1.2f, [this] { Menu->StartRound(); Then([this] { Round->News.bOnBoss = true; }); }, [this] { return !Me().Owns("Driver", "BigTuna") && !FChallenges::IsKnown("BigTuna", Me()); }, false },
-			{ TEXT("start"), 1.5f, [this] { Me().Unlock("Map", "Redwater"); Me().Unlock("Map", "Dam"); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); } },
+			{ TEXT("start"), 1.5f, [this] { ARoundGame::Mode = "Normal"; /* the short test is over before Kevin's wave comes */ Me().Unlock("Map", "Redwater"); Me().Unlock("Map", "Dam"); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); } },
 			{ TEXT("note"), .8f, [this] { Round->News.KnightsBeaten = 5; }, [this] { return FMath::IsNearlyEqual(Me().Challenge("SirFloats"), 5.f) && Menu->Goals.Notes.Num() == 1; } },
 			{ TEXT("knights"), 1.f, [this] { Round->News.KnightsBeaten = 50; }, Mine("SirFloats") },
 			{ TEXT("snacks"), .6f, [this] { Round->News.DropsTaken = 499; }, [this] { return !Me().Owns("Driver", "CaptainCrumbs"); }, false },
@@ -97,13 +98,13 @@ void AMenuTest::Fill()
 			{ TEXT("places"), 1.6f, [this, Go] { Go(0.f, 0.f, false); const TArray<FTransform> All = Round->Loot()->AllPlaces(); for (int32 i = 0; i < All.Num(); ++i) Then([this, Place = All[i].GetLocation()] { Round->Car()->PlaceAt(Place + FVector(0, 0, 140), FVector::ForwardVector); }); }, Mine("LuckyLou") },
 			// Into the sea, for real, for the tenth time.
 			{ TEXT("sea"), 3.f, [this] { Me().SetChallenge("ProfessorPuddle", 9.f); const FVector T(Round->Map().Tank.X, Round->Map().Tank.Y, 0); Round->Car()->PlaceAt(FVector(30000., T.Y, 60.), FVector::ForwardVector, 5.f); }, Mine("ProfessorPuddle"), false },
-			// Touching the wheel in wave 3 spoils it. In wave 4 nobody moves.
-			{ TEXT("wave_3"), 1.5f, [this, Go] { Round->Car()->BackToStart(); Round->SkipTo(3); Round->StartWave(); Go(1.f, 0.f, false); }, nullptr, false },
-			{ TEXT("wave_3_over"), 1.5f, [this, Go] { Go(0.f, 0.f, false); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return !Me().Owns("Driver", "Kevin") && Round->GetPhase() == ERoundPhase::Ready; }, false },
-			{ TEXT("wave_4"), 1.5f, [this] { Round->StartWave(); }, [this] { return Round->Wave() == 4; }, false },
-			{ TEXT("wave_4_over"), 1.5f, [this] { Round->SkipQueue(); Round->Crowd()->Clear(); }, Mine("Kevin") },
-			{ TEXT("won"), .4f, [this] { Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, nullptr, false },
-			{ TEXT("who_is_it"), 2.f, [] {}, [this] { return Me().Owns("Driver", "TinaTorque") && Menu->Current() == EMenu::Meet && Me().NewDrivers().Num() == 9; } },
+			// Touching the wheel in Kevin's first wave spoils it. In the next one nobody moves.
+			{ TEXT("wave_moved"), 1.5f, [this, Go, KevinsWave] { Round->Car()->BackToStart(); Round->SkipTo(KevinsWave); Round->StartWave(); Go(1.f, 0.f, false); }, nullptr, false },
+			{ TEXT("wave_moved_over"), 1.5f, [this, Go] { Go(0.f, 0.f, false); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return !Me().Owns("Driver", "Kevin") && Round->GetPhase() == ERoundPhase::Ready; }, false },
+			{ TEXT("wave_still"), 1.5f, [this] { Round->StartWave(); }, [this, KevinsWave] { return Round->Wave() == KevinsWave + 1; }, false },
+			{ TEXT("wave_still_over"), 1.5f, [this] { Round->SkipQueue(); Round->Crowd()->Clear(); }, Mine("Kevin") },
+			{ TEXT("won"), .4f, [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, nullptr, false },
+			{ TEXT("who_is_it"), 2.f, [] { ARoundGame::Mode = "Playtest"; }, [this] { return Me().Owns("Driver", "TinaTorque") && Menu->Current() == EMenu::Meet && Me().NewDrivers().Num() == 9; } },
 			{ TEXT("meet"), 2.4f, [] {}, Is(EMenu::Meet) },
 			{ TEXT("later"), .5f, Keys({ EKeys::Escape }), [this] { return Menu->Current() == EMenu::Meet && Me().NewDrivers().Num() == 8; }, false },
 			{ TEXT("meet_2"), 2.6f, [] {}, Is(EMenu::Meet) },
@@ -273,6 +274,39 @@ void AMenuTest::Fill()
 			{ TEXT("crowd_drive"), 1.8f, [Drive] { Drive(1.f, 0.f); }, [CarSeen, CrowdSeen] { return CarSeen() && CrowdSeen(); } },
 			{ TEXT("crowd_gone"), 4.f, [this, Drive] { Drive(0.f, 0.f); Round->Crowd()->Clear(); }, [this, IsHome] { return !Round->Car()->View.Watched() && IsHome(); }, false },
 			{ TEXT("over"), .3f, [Pick] { Pick(0); }, nullptr, false } };
+		return;
+	}
+	if (Name == TEXT("calm"))
+	{
+		// What the owner asked for, as pictures: few signs, all of them with Tab, and six weapons from level 1 to mini evolutions, first at the start of a round and then late in one with a boss in front.
+		const auto Send = [this](const FKey& K, bool bDown) { if (Player.IsValid()) Player->InputKey(FInputKeyEventArgs::CreateSimulated(K, bDown ? IE_Pressed : IE_Released, bDown ? 1.f : 0.f)); };
+		const auto Place = [this](FName Boss)
+		{
+			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .45f;
+			const FVector2f P = R.At(From), F = R.Forward(From);
+			Round->Crowd()->Clear();
+			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(-F.X, -F.Y, 0));
+			for (int32 i = 0; i < 90; ++i) Round->Crowd()->Spawn("Surfer", 0, From - 14.f - i / 6 * 2.f, (i % 6 - 2.5f) * 130.f, 30.f, 0.f);
+			if (!Boss.IsNone()) Round->Crowd()->Spawn(Boss, 0, From - 26.f, 0.f, 30.f, 0.f);
+			Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput(); Round->Car()->AutoInput.Throttle = .35f;
+		};
+		const auto Arm = [this](int32 Level)
+		{
+			for (const FName W : { FName("SharkPack"), FName("BeachBall"), FName("RubberDuckArmy"), FName("LightningLink"), FName("CoconutMortar"), FName("BubbleBlower") }) Round->Arms()->Load.Give(W, Level);
+			Round->Arms()->Refresh();
+		};
+		const auto Fights = [this] { return !Menu->IsOpen() && Round->GetPhase() == ERoundPhase::Fighting; };
+		const auto Bosses = [this, Fights] { return Fights() && Round->Crowd()->Boss(); };
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen(); } },
+			{ TEXT("wave_starts"), 1.5f, [this, Place] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Place(NAME_None); }, Fights },
+			{ TEXT("few_signs"), 7.f, [Place] { Place(NAME_None); }, Fights },
+			{ TEXT("tab"), 1.f, [Place, Send] { Place(NAME_None); Send(EKeys::Tab, true); }, [this] { return Player->IsInputKeyDown(EKeys::Tab); } },
+			{ TEXT("tab_let_go"), 1.5f, [Send] { Send(EKeys::Tab, false); }, [this] { return !Player->IsInputKeyDown(EKeys::Tab); } },
+			{ TEXT("early_level_1"), 3.f, [Place, Arm] { Arm(1); Place(NAME_None); }, Fights },
+			{ TEXT("late_level_5"), 3.f, [this, Place, Arm] { Round->SkipTo(Round->WaveCount() - 1); Round->StartWave(); Round->SkipQueue(); Arm(5); Place(NAME_None); }, Fights } };
+		for (const int32 Level : { 5, 6 }) for (int32 i = 0; i < 3; ++i)
+			Stops.Add({ FString::Printf(TEXT("boss_level_%d_%d"), Level, i + 1), 1.5f, [Place, Arm, Level, i] { if (!i) { Arm(Level); Place("BoardGiant"); } }, Bosses });
 		return;
 	}
 	if (Name == TEXT("newcars"))
@@ -687,7 +721,11 @@ void AMenuTest::Fill()
 			{ TEXT("for_good"), .8f, [this] { Me().Unlock("Map", "Redwater"); Me().SetStars(0); Menu->Open(EMenu::Map); }, [this, Up] { return Up("SaltRush") && Me().CanRace("Redwater") && !Me().CanRace("Dam"); } },
 			{ TEXT("all_open"), .8f, [this] { UProfile::bAllRaces = true; Press(EKeys::Right); }, [this, Up] { return Up("PipeDream") && Me().CanRace("Dam"); } },
 			{ TEXT("not_all"), .4f, [this] { UProfile::bAllRaces = false; }, [this] { return !Me().CanRace("Dam"); }, false },
-			{ TEXT("mouse"), .8f, [this] { Then([this] { Menu->MouseMoved(Menu->Spots.MiddleOf("Race_SaltRush") * Player->ViewScale() * Menu->Fit); Menu->Click(); }); }, [this] { return Menu->Current() == EMenu::Ride && Menu->Racing == "SaltRush"; }, false } };
+			{ TEXT("mouse"), .8f, [this] { Then([this] { Menu->MouseMoved(Menu->Spots.MiddleOf("Race_SaltRush") * Player->ViewScale() * Menu->Fit); Menu->Click(); }); }, [this] { return Menu->Current() == EMenu::Ride && Menu->Racing == "SaltRush"; }, false },
+			// Play says which map comes next, also right after looking at a race, and that map is up behind it.
+			{ TEXT("next_map"), 1.f, [this] { Me().SetPoints(100); Menu->Open(EMenu::Map); Menu->ShownRace = NAME_None; Menu->ShowMap("Redwater"); Menu->Next(); Menu->Pick.Difficulty = "Hard"; Menu->Next(); Menu->Open(EMenu::Map); Press(EKeys::Down); Then([this] { Press(EKeys::Escape); }); }, [this] { return Menu->Current() == EMenu::Title && Menu->UpNext() == TEXT("Redwater, Hard"); } },
+			{ TEXT("next_opens"), 1.8f, [this] { Point("Play"); Press(EKeys::Enter); }, [this, Up] { return Up(NAME_None) && Menu->ShownMap == 1; }, false },
+			{ TEXT("next_long"), 1.f, [this] { Menu->Open(EMenu::Title); Menu->Pick.Map = "Airport"; }, [this] { return Menu->UpNext() == TEXT("Lost Luggage International, Hard"); } } };
 		return;
 	}
 	if (Name == TEXT("real"))
@@ -867,7 +905,7 @@ void AMenuTest::Fill()
 			{ TEXT("build"), 1.f, Keys({ EKeys::Gamepad_FaceButton_Top }), [this] { return Round->IsBuilding(); } },
 			{ TEXT("back"), .8f, Keys({ EKeys::Gamepad_FaceButton_Top }), [this] { return !Round->IsBuilding(); } },
 			{ TEXT("pause"), .8f, Keys({ EKeys::Gamepad_Special_Right }), Is(EMenu::Pause) },
-			{ TEXT("settings"), .8f, Keys({ EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Down, Go }), Is(EMenu::Settings) },
+			{ TEXT("settings"), .8f, Keys({ EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Down, Go }), Is(EMenu::Settings) },
 			{ TEXT("settings_buttons"), .6f, Keys({ EKeys::Gamepad_RightShoulder, EKeys::Gamepad_RightShoulder }), Is(EMenu::Settings) },
 			{ TEXT("out"), .6f, Keys({ EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_FaceButton_Right }), [this] { return !Menu->IsOpen(); } } });
 		return;
@@ -885,9 +923,9 @@ void AMenuTest::Fill()
 		Stops = {
 			{ TEXT("start"), 1.5f, [this] { Me().StartFresh(); Menu->Open(EMenu::Title); }, [this] { return Me().Points() == 0 && Menu->Current() == EMenu::Title; } },
 			{ TEXT("hard"), 1.f, [this] { Menu->Open(EMenu::Map); Menu->Pick.Difficulty = "Hard"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->DifficultyName() == "Hard"; } },
-			// 60 for playing, 8 a wave, 100 for winning and 150 for the first time, more for bosses, all times 2.25.
-			{ TEXT("won"), 3.5f, Finish(true), [this] { int32 Boss = 0; for (const FWaveInfo& W : Round->AllWaves()) for (const FWaveGroup& G : W.Groups) if (FGameData::Get().Enemy(G.Enemy).bBoss) Boss += W.Number < Round->WaveCount() ? 40 : 80; const int32 Want = FMath::RoundToInt((60 + 8 * Round->WaveCount() + Boss + 100 + 150) * 2.25f); if (Me().Points() != Want) UE_LOG(LogTemp, Warning, TEXT("MENU: %d points, expected %d"), Me().Points(), Want); return Menu->Current() == EMenu::Result && Me().Points() == Want; } },
-			{ TEXT("bought"), .6f, [this] { Menu->Open(EMenu::Garage); Me().SetPoints(777 + 60 + 130); Menu->BuyPart("Engine", FVector2f(900, 500)); Menu->BuyPart("Engine", FVector2f(900, 500)); }, [this] { return Me().Points() == 777 && Me().Level("Buggy", "Engine") == 2; } },
+			// For playing, for every wave, for winning, for the first time and for bosses, all times the difficulty.
+			{ TEXT("won"), 3.5f, Finish(true), [this] { const auto Pays = [](const TCHAR* What) { return FGameData::Get().Table("garage_points").Get(What).Int("Points"); }; int32 Boss = 0; for (const FWaveInfo& W : Round->AllWaves()) for (const FWaveGroup& G : W.Groups) if (FGameData::Get().Enemy(G.Enemy).bBoss) Boss += Pays(W.Number < Round->WaveCount() ? TEXT("MidBoss") : TEXT("EndBoss")); const int32 Want = FMath::RoundToInt((Pays(TEXT("RoundPlayed")) + Pays(TEXT("WaveCleared")) * Round->WaveCount() + Boss + Pays(TEXT("Win")) + Pays(TEXT("FirstWinOnMap"))) * FGameData::Get().Table("difficulties").Get("Hard").Num("GaragePoints")); if (Me().Points() != Want) UE_LOG(LogTemp, Warning, TEXT("MENU: %d points, expected %d"), Me().Points(), Want); return Menu->Current() == EMenu::Result && Me().Points() == Want; } },
+			{ TEXT("bought"), .6f, [this] { const auto Costs = [](FName Level) { return FGameData::Get().Table("garage_upgrades").Get(Level).Int("Cost"); }; Menu->Open(EMenu::Garage); Me().SetPoints(777 + Costs("Buggy_Engine_1") + Costs("Buggy_Engine_2")); Menu->BuyPart("Engine", FVector2f(900, 500)); Menu->BuyPart("Engine", FVector2f(900, 500)); }, [this] { return Me().Points() == 777 && Me().Level("Buggy", "Engine") == 2; } },
 			// A full disk: the points stay, a sign says so, and it's saved as soon as there is room.
 			{ TEXT("disk_full"), .8f, [this] { FSafeFile::bPretendFull = true; Me().SetPoints(778); }, [this] { return Me().bUnsaved && Me().Points() == 778; } },
 			{ TEXT("disk_again"), 6.f, [this] { FSafeFile::bPretendFull = false; }, [this] { return !Me().bUnsaved; }, false },
@@ -942,7 +980,7 @@ void AMenuTest::Fill()
 		{ TEXT("settings_picture"), .6f, [this] { Menu->Answer(true); Press(EKeys::E); }, [this] { return Menu->Tabs == 3 && FGameSettings::Get().KeyOf(EAct::Boost, false) == EKeys::LeftShift; } },
 		{ TEXT("settings_sound"), .6f, Keys({ EKeys::E }), [this] { return Menu->Tabs == 4; } },
 		{ TEXT("drive"), 2.f, [this] { Press(EKeys::Escape); Then([this] { Menu->Open(EMenu::Towers); }); Press(EKeys::Enter); }, [this] { return !Menu->IsOpen() && !GetWorld()->IsPaused() && Round->HasSetup(); } },
-		{ TEXT("drive_fight"), 6.f, [this] { Round->StartWave(); Round->DropSurfers(50); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } },
+		{ TEXT("drive_fight"), 6.f, [this] { Round->bEndlessHealth = true; /* nobody fights them, and the tank has to be there until the wave ends */ Round->StartWave(); Round->DropSurfers(50); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } },
 		// A chest is open: pausing leaves the pick alone, and nobody builds in the middle of it.
 		{ TEXT("loot"), 1.6f, [this] { Round->Loot()->Open(); }, [this] { return Round->IsPicking() && GetWorld()->IsPaused(); } },
 		{ TEXT("loot_pause"), .8f, Keys({ Esc, EKeys::B }), [this] { return Menu->Current() == EMenu::Pause && Round->IsPicking() && !Round->IsBuilding(); } },
@@ -958,7 +996,7 @@ void AMenuTest::Fill()
 		{ TEXT("reach_next"), .8f, Keys({ Right }), [this] { return Round->IsBuilding(); } },
 		{ TEXT("reach_out"), 2.6f, [this] { Then([this] { Round->SetBuilding(false); }); }, [this] { return !Round->IsBuilding(); }, false },
 		// The wave ends: who got through, and what helped.
-		{ TEXT("story"), 2.4f, [this] { Round->bEndlessHealth = true; Round->HurtTank(5000.f, FVector::ZeroVector, TEXT("KiteSurfer")); Round->bEndlessHealth = false; for (FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) Round->Crowd()->Hurt(S, S.MaxHealth * .5f, { INDEX_NONE, "PersonalWave" }); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { const FWaveStory& S = Round->LastWave(); return Round->GetPhase() == ERoundPhase::Ready && S.Worst == "KiteSurfer" && S.WorstShare > .5f && S.Best == "PersonalWave"; } },
+		{ TEXT("story"), 2.4f, [this] { Round->HurtTank(1000000.f, FVector::ZeroVector, TEXT("KiteSurfer")); Round->bEndlessHealth = false; for (FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) Round->Crowd()->Hurt(S, S.MaxHealth * .5f, { INDEX_NONE, "PersonalWave" }); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { const FWaveStory& S = Round->LastWave(); return Round->GetPhase() == ERoundPhase::Ready && S.Worst == "KiteSurfer" && S.WorstShare > .5f && S.Best == "PersonalWave"; } },
 		{ TEXT("next_wave"), 1.f, [this] { Round->StartWave(); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
 		{ TEXT("pause"), .9f, Keys({ Esc }), [this] { return Menu->Current() == EMenu::Pause && GetWorld()->IsPaused(); } },
 		{ TEXT("pause_settings"), .6f, Keys({ Down, Down, Down, Enter }), Is(EMenu::Settings) },

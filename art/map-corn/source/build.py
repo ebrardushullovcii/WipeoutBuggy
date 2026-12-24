@@ -10,6 +10,7 @@ from math import *
 from pathlib import Path
 sys.path.insert(0, str(Path('source').resolve()))
 import bpy, numpy as np
+from scipy.ndimage import gaussian_filter
 from mathutils import Matrix, Vector as V
 import shapes
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -81,12 +82,13 @@ def drum(n, p, r, h, col, c=7, m=12, solid=0): return obj(n, round_(n, r, h, col
 
 
 # ---- The ground. Fields a grayish green and roads a grayish tan, so the game's export sorts them into grass and dirt by itself
-Y, X = np.mgrid[Y0:Y1 + 1, X0:X1 + 1]; nx = Z.shape[1]; k = np.arange(Z.size).reshape(Z.shape)[:-1, :-1].ravel()
+P0 = plan['corn']['patch']; Y, X = np.mgrid[Y0:Y1 + 1, X0:X1 + 1]; nx = Z.shape[1]; k = np.arange(Z.size).reshape(Z.shape)[:-1, :-1].ravel()
 field, path, roof = rgb('9fae92'), rgb('c8ab88'), rgb('dfb98c'); C = np.broadcast_to(field, (Z.size, 3)).copy(); mix = lambda w, col: C + (col - C) * np.clip(w, 0, 1).ravel()[:, None]
 C = mix((12 - land['d_road']) / 3, path); C = mix((8 - land['d_ditch']) / 3, path); C = mix((40 - np.hypot(X, Y)) / 6, path)
 for x, y, deg, l, h, top in plan['barns']: a = radians(deg); u = (X - x) * cos(a) + (Y - y) * sin(a); v = (Y - y) * cos(a) - (X - x) * sin(a); C = mix((h / .46 - np.hypot(np.maximum(0, abs(u) - l / 2), v)) / 1.5, roof)
 g = plan['greenhouses']; a = radians(g['deg']); u = (X - g['x']) * cos(a) + (Y - g['y']) * sin(a); v = (Y - g['y']) * cos(a) - (X - g['x']) * sin(a); C = mix(np.minimum(g['gap'] * g['n'] / 2 - abs(u), g['long'] / 2 + 3 - abs(v)) / 1.5, roof)
 x, y, deg, h, top = plan['ramp']; C = mix(np.minimum(np.minimum(X - x + 26, x + 1 - X), 12 - abs(Y - y)) / 1.5, roof)
+under = np.kron(land['corn'], np.ones((P0, P0))); shade_ = np.zeros(Z.shape); shade_[:under.shape[0], :under.shape[1]] = under; shade_ = gaussian_filter(shade_, 1.2); C = C * (1 - .38 * shade_.ravel()[:, None])        # darker where corn stands. This stands in for the shadows of single plants
 obj('Corn field • ground', make('Corn field • ground', np.stack([X, Y, Z], -1).reshape(-1, 3), np.stack([k, k + 1, k + nx + 1, k + nx], 1), C, smooth=True), 1)
 # ---- Everything else, from shapes.py
 S, put = shapes.lay(plan); made = {n: make(n, q.v, q.f, q.c, True) for n, q in S.items()}
@@ -122,15 +124,29 @@ for i in range(18):
     for (r, z), (q, w) in zip(rings, rings[1:]):
         for k in range(4): up.face([at(r, z, k), at(r, z, k + 1), at(q, w, k + 1), at(q, w, k)] if q else [at(r, z, k), at(r, z, k + 1), (a, b, h)], shade[(k + (r == .34)) % 4])
     down.face([(a - .5, b - .25, .1 + .008 * i), (a + 1.2, b - .35, .2), (a + 1.3, b + .15, .2), (a - .5, b + .25, .1 + .008 * i)], ('efe6bf', 'e6dbae', 'dccf9c')[i % 3])
-patch = make('Corn patch', up.v, up.f, up.c, True); flat = make('Corn patch • flat', down.v, down.f, down.c, True); cells = land['corn']; j, i = np.nonzero(cells); x, y = X0 + (i + .5) * P, Y0 + (j + .5) * P
+# Farther away it gets simpler: six fat spikes, then a single block with a ragged top
+mid, far = shapes.Shape(), shapes.Shape()
+for i in range(6):
+    a, b = (i % 3 - 1) * 1., (i // 3 - .5) * 1.5; t = pi / 4 + g.uniform(-.2, .2); h = H * g.uniform(.86, .98); at = lambda r, z, k: (a + 1.1 * r * cos(t + tau * k / 4), b + 1.5 * r * sin(t + tau * k / 4), z)
+    for k in range(4): mid.face([at(.42, -.3, k), at(.42, -.3, k + 1), at(.5, h * .6, k + 1), at(.5, h * .6, k)], shade[(k + 2) % 4]).face([at(.5, h * .6, k), at(.5, h * .6, k + 1), (a, b, h)], shade[k])
+q = [(-1.5, -1.5), (1.5, -1.5), (1.5, 1.5), (-1.5, 1.5)]
+for k in range(4): far.face([(*q[k], -.4), (*q[(k + 1) % 4], -.4), (*q[(k + 1) % 4], H * .74), (*q[k], H * .74)], shade[2 + k % 2]).face([(*q[k], H * .74), (*q[(k + 1) % 4], H * .74), (0, 0, H * .92)], shade[k % 3])
+patch = make('Corn patch', up.v, up.f, up.c, True); middle = make('Corn patch • middle', mid.v, mid.f, mid.c, True); block = make('Corn patch • far', far.v, far.f, far.c, True); flat = make('Corn patch • flat', down.v, down.f, down.c, True); cells = land['corn']; j, i = np.nonzero(cells); x, y = X0 + (i + .5) * P, Y0 + (j + .5) * P
 field = db.meshes.new('Corn cells'); field.vertices.add(len(x)); field.vertices.foreach_set('co', np.c_[x, y, [ht(a, b) for a, b in zip(x, y)]].astype('f').ravel()); field.update(); o = obj('Corn cells', field, 8); o.instance_type = 'VERTS'; o.show_instancer_for_render = False; o.show_instancer_for_viewport = False; one = obj('Corn patch • one of them', patch, 8); one.parent = o
-for n, me, x in (('Corn patch • sample', patch, X0 + 4), ('Corn patch • flat sample', flat, X0 + 8)): obj(n, me, 7, here(x, Y0 + 4), 0., 0)        # so both meshes reach the game's import
+# The game imports corn as a plant of its own: one mesh with its two simpler shapes, and one that lies flat. How far a point sways in the wind goes into the colour's alpha
+Path('plants').mkdir(exist_ok=True); copies = []
+for n, me in (('Corn_LOD0', patch), ('Corn_LOD1', middle), ('Corn_LOD2', block), ('CornFlat_LOD0', flat)):
+    me.use_fake_user = True; c = me.copy(); c.name = n; copies.append(c); z = np.empty(len(c.vertices) * 3, 'f'); c.vertices.foreach_get('co', z); k = np.empty(len(c.vertices) * 4, 'f'); c.color_attributes['Dye'].data.foreach_get('color', k); k[3::4] = 0 if n.startswith('CornFlat') else np.clip(z[2::3] / H, 0, 1); c.color_attributes['Dye'].data.foreach_set('color', k)
+db.libraries.write(str(Path('plants/corn.blend').resolve()), set(copies), fake_user=True, compress=True)
+for c in copies: db.meshes.remove(c)
+print('Triangles in a patch:', {m.name: sum(len(f.vertices) - 2 for f in m.polygons) for m in (patch, middle, block, flat)})
 # ---- Land goes on past the edge, only to look at
 gx, gy = [np.r_[np.linspace(a - 1500, a, 12), np.linspace(a, b, 40)[1:-1], np.linspace(b, b + 1500, 12)] for a, b in ((X0, X1), (Y0, Y1))]; w = len(gx); pts = []; col = []
 for y in gy:
     for x in gx: e = max(X0 - x, x - X1, Y0 - y, y - Y1, 0); t = min(1, e / 260); base = ht(min(max(x, X0), X1), min(max(y, Y0), Y1)); pts.append((x, y, (base - .3) * (1 - t) + (12 + 9 * sin(x * .006 + 1) * sin(y * .005)) * t if e else -20)); col.append(rgb('a9b39c')[0] if e < 400 else rgb('b4b9ab')[0])
 f = np.array([(j * w + i, j * w + i + 1, j * w + w + i + 1, j * w + w + i) for j in range(len(gy) - 1) for i in range(w - 1) if not (X0 - 1e-6 <= gx[i] and gx[i + 1] <= X1 + 1e-6 and Y0 - 1e-6 <= gy[j] and gy[j + 1] <= Y1 + 1e-6)]); obj('Far land', make('Far land', np.array(pts), f, np.array(col), smooth=True), 9)
 v = db.objects['Popcorn silo • spring']['velocity_mps']; Path('launch.json').write_text(json.dumps(dict(geyser_launch_mps=[round(float(k), 4) for k in v], water_level_m=-50), indent=1) + '\n')
+Path('game/Corn.json').write_text(json.dumps(dict(note='The corn field. Only what differs from map_settings.json. Goes to Game/Tools/maps. Import with Import-Art.ps1 -Map Corn.', art='map-corn/map-corn.blend', plants_from='map-corn/plants', tank_from='Coast', sea=False, gulls=0, water_level_m=-50, geyser_launch_mps=[round(float(k), 2) for k in v], plants=dict(Corn=dict(seen_m=0, shadow=False), CornFlat=dict(seen_m=200, shadow=False))), indent=2) + '\n')
 # ---- Light and a camera, so the file opens on something
 light = db.lights.new('Evening', 'SUN'); light.energy = 3.6; light.angle = .06; light.color = (1, .95, .88); obj('Sun', light, 10, (-100, -100, 150)).rotation_euler = (.85, -.35, -.7)
 s.world = db.worlds.new('Plain sky'); s.world.use_nodes = True; s.world.node_tree.nodes['Background'].inputs[0].default_value = (.72, .78, .86, 1); s.world.node_tree.nodes['Background'].inputs[1].default_value = .75

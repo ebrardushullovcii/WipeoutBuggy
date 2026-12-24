@@ -25,6 +25,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Items.h"
 #include "LootField.h"
+#include "MapTrick.h"
 #include "MergedTowers.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -84,6 +85,8 @@ void ARoundGame::BeginPlay()
 	if (FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Test) || FParse::Value(FCommandLine::Get(), TEXT("MenuTest="), Test) || FParse::Value(FCommandLine::Get(), TEXT("WeaponTest="), Test)) Mode = "Playtest";
 	FParse::Value(FCommandLine::Get(), TEXT("Waves="), Mode);
 	FParse::Value(FCommandLine::Get(), TEXT("Seed="), RoundSeed);
+	// 0 is a brand new car, 1 has about two thirds of its upgrades, 2 has them all.
+	if (int32 Upgraded = 0; FParse::Value(FCommandLine::Get(), TEXT("CarStage="), Upgraded)) SetStage(Upgraded);
 	Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	Surfers = GetWorld()->SpawnActor<ACrowd>();
 	Effects = GetWorld()->SpawnActor<AFxField>();
@@ -1043,6 +1046,7 @@ void ARoundGame::MoveDrops(float Dt)
 	{
 		FXpDrop& D = Drops[i];
 		D.Age += Dt;
+		if (D.Fly < 0.f && D.Age > .5f) D.At.Z += FMapTrick::Carry(D.At, Surfers->Grid, Dt);
 		if (D.Fly < 0.f && Water > D.At.Z) D.bAfloat = true;
 		if (D.Fly < 0.f && D.bAfloat) D.At.Z = FMath::Max(Water, (double)Surfers->Ground(FVector2f(D.At.X, D.At.Y), D.At.Z));
 		if (D.Fly < 0.f && Buggy && !IsOver() && FVector::Dist2D(D.At, C) < Reach && FMath::Abs(D.At.Z - C.Z) < 900.f) { D.Fly = 0.f; D.FlyFrom = D.At; }

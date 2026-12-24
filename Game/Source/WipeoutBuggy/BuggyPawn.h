@@ -3,10 +3,14 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "BuggySim.h"
+#include "MapForces.h"
 #include "CarModels.h"
 #include "DriveCamera.h"
 #include "StripFx.h"
 #include "BuggyPawn.generated.h"
+
+/** The maps' tricks are hooked into the game: docs/map-tricks.md. */
+#define WB_MAP_TRICKS 1
 
 class ADriveMap;
 class ASea;
@@ -60,6 +64,12 @@ public:
 	void SetAir(float Gravity, bool bFly, float High = 780.f);
 	/** A trick that makes the car faster without boost: 1.2 is 20% more top speed and push. 1 is as always. */
 	void SetPace(float To) { FScopeLock Lock(&Guard); Sim.Pace = To; }
+	/** What the map does to the car, once a frame. See MapForces.h. */
+	void SetPlace(const FMapForces& Is) { FScopeLock Lock(&Guard); Sim.Place = Is; }
+	/** Share of the usual gravity that counts in the air on this map. 1 everywhere but on the moon. */
+	float MapGravity() const { return Sim.Place.AirGravity; }
+	/** Moves the car, its speed and the camera along with it, without a cut. For coming back in on the other side of the moon. */
+	void Shift(const FVector& By);
 	/** Helps the player steer: this many degrees a second to the right, until it is set again. */
 	void SetGuide(float Degrees) { FScopeLock Lock(&Guard); Sim.Guide = FMath::DegreesToRadians(Degrees); }
 	/** What the bosses of the new maps do to the car, once a step while they do something. See BossForces.h. */
@@ -106,6 +116,8 @@ public:
 	float GetSize() const { return Size; }
 	/** The big tank: more seconds of boost, and every reward fills more of it. */
 	void SetBoostTank(float ExtraSeconds, float ExtraRefill) { FScopeLock Lock(&Guard); Sim.ExtraBoostSeconds = ExtraSeconds; Sim.BoostGain = 1.f + ExtraRefill; }
+	/** Something thick to drive through, like corn: the share of speed and push it leaves. 1 is nothing in the way. */
+	void SetThrough(float Share) { FScopeLock Lock(&Guard); Sim.Through = Share; }
 	UEngineSound* GetSound() const { return Sound; }
 	/** The round has music and a crowd, so the engine steps back there. */
 	float SoundScale = 1.f;

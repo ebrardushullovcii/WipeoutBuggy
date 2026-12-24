@@ -64,7 +64,7 @@ That makes **8 maps and 7 races**.
 | **Few things in the way** | About ten solid landmarks per map at most. Everything small breaks or bounces away |
 | **Nothing to get trapped in** | Every hollow has a way out you can drive up, and falling is a joke with a soft landing |
 | **Surfing on all water** | Pools, puddles, ditches after rain, and melted snow. The moon has no water, and a sign says sorry |
-| **The same size of round** | 15 waves, about 20 minutes. Roads open in waves 1, 4, 7 and 11, and bosses come in 8 and 15 |
+| **The same size of round** | 30 waves, about 25 minutes. Roads open in waves 1, 7, 13 and 19, and bosses come in 16 and 30 |
 | **Four stars and endless** | Like everywhere. In endless, the big event comes back every tenth wave |
 | **No real brands, no blood** | All names, signs and airlines are made up |
 
@@ -81,7 +81,7 @@ That makes **8 maps and 7 races**.
 
 **There will be ten bosses,** decided by the owner on 23 December in the evening. Each new map ends with one of its own that you've never seen, and each of the five old ones comes back exactly once, halfway, in new clothes. No boss comes back on the very next map. Which five and what they do is our suggestion, all in [new-bosses.md](new-bosses.md).
 
-| Map | Halfway, wave 8 | Last, wave 15 | Why it's funny here |
+| Map | Halfway, wave 16 | Last, wave 30 | Why it's funny here |
 |---|---|---|---|
 | The ship | Kite captain | **Lord Thermidor** | A captain at last, and then a lobster on a serving trolley. The deck leans, and he rolls away |
 | The corn | Surf van | **Big Brenda** | A prize hen as big as a barn, who hides eggs in the corn |

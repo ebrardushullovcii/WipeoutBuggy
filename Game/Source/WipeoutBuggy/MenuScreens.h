@@ -137,6 +137,7 @@ private:
 	void Honk();
 	void Play();
 	bool IsNew() const;
+	FString UpNext() const;
 
 	// ---- before a round
 	bool IsPrep() const { return Page == EMenu::Map || Page == EMenu::Hard || Page == EMenu::Ride || Page == EMenu::Towers || Page == EMenu::Garage; }
