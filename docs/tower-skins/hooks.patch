@@ -1,5 +1,5 @@
 diff --git a/Game/Source/WipeoutBuggy/RoundPreload.cpp b/Game/Source/WipeoutBuggy/RoundPreload.cpp
-index 8d283a87..cd19668b 100644
+index b081f46a..49136389 100644
 --- a/Game/Source/WipeoutBuggy/RoundPreload.cpp
 +++ b/Game/Source/WipeoutBuggy/RoundPreload.cpp
 @@ -1,4 +1,5 @@
@@ -8,38 +8,21 @@ index 8d283a87..cd19668b 100644
  #include "AssetRegistry/AssetData.h"
  #include "AssetRegistry/AssetRegistryModule.h"
  #include "AssetRegistry/IAssetRegistry.h"
-@@ -142,6 +143,9 @@ namespace
+@@ -143,6 +144,9 @@ namespace
  			}
  		}
  
 +		// The joined tower meshes.
-+		for (const FString& Path : FTowerSkin::AllMeshes()) PinObject(Path, true);
++		for (const FString& Path : FTowerSkin::MeshesOf()) PinObject(Path, true);
 +
  		// All tower part meshes from tower_parts.json so building/upgrading never stalls on disk.
  		{
  			FString JsonText;
-diff --git a/Game/Source/WipeoutBuggy/SignKit.cpp b/Game/Source/WipeoutBuggy/SignKit.cpp
-index f3ab2fa2..e297f76d 100644
---- a/Game/Source/WipeoutBuggy/SignKit.cpp
-+++ b/Game/Source/WipeoutBuggy/SignKit.cpp
-@@ -145,10 +145,10 @@ namespace Sign
- 
- 		inline uint32 GetTypeHash(const FKey& K)
- 		{
--			uint32 H = ::GetTypeHash(K.Str);
-+			uint32 H = GetTypeHash(K.Str);
- 			H = HashCombineFast(H, PointerHash(K.CompositePtr));
- 			H = HashCombineFast(H, PointerHash(K.ObjectPtr));
--			H = HashCombineFast(H, ::GetTypeHash(K.Typeface));
-+			H = HashCombineFast(H, GetTypeHash(K.Typeface));
- 			H = HashCombineFast(H, ::GetTypeHash(K.Size4));
- 			H = HashCombineFast(H, ::GetTypeHash(K.OutlinePx));
- 			H = HashCombineFast(H, ::GetTypeHash(K.Spacing));
 diff --git a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
-index bde9cb1c..09ed6a52 100644
+index db829db8..4f1e17cf 100644
 --- a/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
 +++ b/Game/Source/WipeoutBuggy/SpeedSwitches.cpp
-@@ -545,6 +545,15 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
+@@ -748,6 +748,15 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
  		{ { TEXT("Grouped (100 m cells)"), 1.f }, { TEXT("One component per part, as before"), 0.f } },
  		[SetTowerGroupsNow](float V) { SetTowerGroupsNow(V > 0.5f); });
  
@@ -74,10 +57,10 @@ index 89a3247a..3b02a622 100644
  			[] { return FTowerArt::bThrottleFar; },
  			[](bool b)
 diff --git a/Game/Source/WipeoutBuggy/TowerActor.cpp b/Game/Source/WipeoutBuggy/TowerActor.cpp
-index cc5f9f19..042d5fca 100644
+index 4be8afa9..93fa8d13 100644
 --- a/Game/Source/WipeoutBuggy/TowerActor.cpp
 +++ b/Game/Source/WipeoutBuggy/TowerActor.cpp
-@@ -249,6 +249,30 @@ void ATowerActor::ReleaseArtHandles()
+@@ -258,6 +258,30 @@ void ATowerActor::ReleaseArtHandles()
  			else P.ArtHandle = FTowerArt::InvalidHandle;
  		}
  	}
@@ -108,7 +91,15 @@ index cc5f9f19..042d5fca 100644
  }
  
  void ATowerActor::SetBase()
-@@ -454,6 +478,13 @@ void ATowerActor::UpdateLodFromDistance(double DistCm, double LodDistScale)
+@@ -305,6 +329,7 @@ void ATowerActor::SetSolid(FName Name, bool bOn, float Up)
+ void ATowerActor::ArtOf(FName Tower, TArray<FString>& Out)
+ {
+ 	if (const FTowerSchema* Schema = SchemaOf(Tower)) for (const FTowerSchemaEntry& Entry : Schema->Entries) if (!Entry.bNoMesh) Out.Add(Entry.MeshPath.ToString());
++	Out.Append(FTowerSkin::MeshesOf(Tower));
+ }
+ 
+ void ATowerActor::LoadPieces()
+@@ -470,6 +495,13 @@ void ATowerActor::UpdateLodFromDistance(double DistCm, double LodDistScale)
  {
  	if (!bInstanced || bVisualHidden || !Round) return;
  	const int32 NewLod = FTowerArt::PickLod(DistCm, CurrentLod, LodDistScale);
@@ -122,7 +113,7 @@ index cc5f9f19..042d5fca 100644
  	if (NewLod == CurrentLod) return;
  	CurrentLod = NewLod;
  	FTowerArt& Art = Round->TowerVisuals();
-@@ -552,6 +583,7 @@ void ATowerActor::SyncTierVisuals()
+@@ -568,6 +600,7 @@ void ATowerActor::SyncTierVisuals()
  	if (bVisualHidden || !Round) { ReleaseArtHandles(); return; }
  
  	FTowerArt& Art = Round->TowerVisuals();
@@ -130,7 +121,7 @@ index cc5f9f19..042d5fca 100644
  	const FTransform RootTf = VisualRootTransform();
  	LastRootTf = RootTf;
  	for (int32 Idx = 0; Idx < Pieces.Num(); ++Idx)
-@@ -566,7 +598,7 @@ void ATowerActor::SyncTierVisuals()
+@@ -582,7 +615,7 @@ void ATowerActor::SyncTierVisuals()
  		P.WorldPose = (P.Parent == INDEX_NONE) ? (P.LocalPose * RootTf) : (P.LocalPose * Pieces[P.Parent].WorldPose);
  		if (P.bSeen && P.Mesh)
  		{
@@ -139,7 +130,7 @@ index cc5f9f19..042d5fca 100644
  			else Art.Update(P.ArtHandle, P.WorldPose, false);
  		}
  		else if (P.ArtHandle != FTowerArt::InvalidHandle) Art.Remove(P.ArtHandle);
-@@ -617,7 +649,7 @@ void ATowerActor::ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<
+@@ -633,7 +666,7 @@ void ATowerActor::ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<
  		if (!Art) continue;
  		if (bShowNow && P.Mesh)
  		{
@@ -149,13 +140,13 @@ index cc5f9f19..042d5fca 100644
  		}
  		else if (P.ArtHandle != FTowerArt::InvalidHandle) Art->Remove(P.ArtHandle);
 diff --git a/Game/Source/WipeoutBuggy/TowerActor.h b/Game/Source/WipeoutBuggy/TowerActor.h
-index 17ccf928..41d7beba 100644
+index c91e787d..b19398b6 100644
 --- a/Game/Source/WipeoutBuggy/TowerActor.h
 +++ b/Game/Source/WipeoutBuggy/TowerActor.h
-@@ -150,8 +150,10 @@ public:
- 	void UpdateLodFromDistance(double DistCm, double LodDistScale = 1.0);
- 	/** Switches between shared instanced groups and per-piece components live (F1 > Speed test). */
+@@ -152,8 +152,10 @@ public:
  	void SetGrouped(bool bGroup);
+ 	/** The models of every upgrade of one kind of tower. */
+ 	static void ArtOf(FName Tower, TArray<FString>& Out);
 +	/** Looks again for a joined mesh, after they were switched on or off live. */
 +	void RefreshSkin() { if (bInstanced && !Pieces.IsEmpty()) { ReleaseArtHandles(); SyncTierVisuals(); } }
  
@@ -163,7 +154,7 @@ index 17ccf928..41d7beba 100644
  	void LoadPieces();
  	void CacheStats();
  	bool TimerDue(FName Key) const;
-@@ -205,4 +208,11 @@ private:
+@@ -207,4 +210,11 @@ private:
  	mutable double CachedTopZ = -1e12;
  	mutable bool bTopZValid = false;
  	void ReleaseArtHandles();
@@ -263,15 +254,15 @@ index 638f427f..9c11a03b 100644
  	}
  }
 diff --git a/docs/how-to-run.md b/docs/how-to-run.md
-index 0c022fb1..91903d07 100644
+index 65d47146..4d264e7b 100644
 --- a/docs/how-to-run.md
 +++ b/docs/how-to-run.md
 @@ -214,7 +214,7 @@ Blue lines differ from the default.
  | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
  | Merge numbers | Every number of these effects, such as how many sharks swim around the tank, or how far the dancer throws your car |
- | What costs speed | Live FPS and frame/game/draw/GPU ms delta against baseline, optimization switches (ISM fast-path, O(1) pooled bounds, 60 Hz fight beat with gliding, parallel crowd, fast calm-view/audio, weapon soft ground shadows, map trick shape shadows, tower grouping/throttling/small-piece culling, HUD batching, UI font & text-size caching, off-screen culling for crowd/effects/props/nature, idle pool hiding, far tiny scenery & ground-cover shadows, minimap/edge-arrow caching, shadows, VRS, TSR/TAA, reflections, LOD distances, presets), plus cost-map isolation switches for surfers, towers, weapons, splashes, sparks, numbers, every HUD sign by itself, sounds, world, render passes, physics, offscreen/far/hidden work, and big groups — all live while playing |
+ | What costs speed | Live FPS and frame/game/draw/GPU ms delta against baseline, optimization switches (ISM fast-path, O(1) pooled bounds, 60 Hz fight beat with gliding, parallel crowd, fast calm-view/audio, weapon soft ground shadows, map trick shape shadows, tower grouping/throttling/small-piece culling, HUD batching, UI font & text-size caching, static water-tank shell split, off-screen culling for crowd/effects/props/nature, idle pool hiding, far tiny scenery & ground-cover shadows, minimap/edge-arrow caching, shadows, VRS, TSR/TAA, reflections, LOD distances, presets), plus cost-map isolation switches for surfers, towers, weapons, splashes, sparks, numbers, every HUD sign by itself, sounds, world, render passes, physics, offscreen/far/hidden work, and big groups — all live while playing |
 -| Speed test | Run the five classic scenes, the 4 crowds (400–1,500 surfers), `merged_14` (45 towers + all 14 merged towers), the true endgame (650 surfers, 45 towers with merges, 6 super weapons, boss, Dustin), all 8 maps, or all 7 races; read average, worst 1%, longest frame and game/draw/GPU times on screen; stop early, change scene length, unlock the fixed camera. "Show where the time goes" lists the most expensive parts of a frame while you play, "Surfers and towers think" sets how often a second they do that (60, 120, 30 or in every picture, as before) while gliding in between, plus live toggles for tower grouping and far throttling |
 +| Speed test | Run the five classic scenes, the 4 crowds (400–1,500 surfers), `merged_14` (45 towers + all 14 merged towers), the true endgame (650 surfers, 45 towers with merges, 6 super weapons, boss, Dustin), all 8 maps, or all 7 races; read average, worst 1%, longest frame and game/draw/GPU times on screen; stop early, change scene length, unlock the fixed camera. "Show where the time goes" lists the most expensive parts of a frame while you play, "Surfers and towers think" sets how often a second they do that (60, 120, 30 or in every picture, as before) while gliding in between, plus live toggles for tower grouping and far throttling. "Each finished tower is one mesh" switches the joined towers on and off |
- | Engine & picture | Live side-by-side switches for render resolution scale, TSR history resolution (100% vs 200%), TSR update and anti-aliasing quality, 32-bit vs 64-bit scene color, water reflection mode/quality/color size, ambient occlusion detail and quality, translucency light grid and blur, volumetric fog, anisotropic materials, software variable-rate shading, HZB & GPU instance occlusion culling, off-screen culling for crowd, splashes/puffs, weapon props, birds/wildlife, idle pool hiding, far tiny scenery & ground-cover shadows, minimap/edge-arrow caching, UI font & text-size caching, global puff cap & max effect spawn distance, texture streaming pool size, and garbage collection interval / between-wave cleanup |
+ | Engine & picture | Live side-by-side switches for render resolution scale, TSR history resolution (100% vs 200%), TSR update and anti-aliasing quality, 32-bit vs 64-bit scene color, water reflection mode/quality/color size, ambient occlusion detail and quality, translucency light grid and blur, volumetric fog, anisotropic materials, software variable-rate shading, HZB & GPU instance occlusion culling, off-screen culling for crowd, splashes/puffs, weapon props, birds/wildlife, idle pool hiding, far tiny scenery & ground-cover shadows, minimap/edge-arrow caching, UI font & text-size caching, static water-tank shell parts, global puff cap & max effect spawn distance, texture streaming pool size & scan cadence, and garbage collection interval / between-wave cleanup |
+ | Loading & memory | How this level loaded: how long it took, the longest picture since, what is still on its way for this round, and how much memory the game uses. Switches between loading only what the round can show, everything there is, or each thing when it first shows. Counts what lies in memory and writes the biggest to the log. See [loading.md](loading.md) |
  | Sound | How loud the engine, music and everything else is, and the pause between two lines of a driver |
- 

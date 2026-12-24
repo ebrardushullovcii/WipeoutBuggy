@@ -67,10 +67,10 @@ const FTowerSkin::FLook* FTowerSkin::Best(FName Tower, const uint64 (&Seen)[2])
 	return Out;
 }
 
-TArray<FString> FTowerSkin::AllMeshes()
+TArray<FString> FTowerSkin::MeshesOf(FName Tower)
 {
 	TArray<FString> Out;
-	for (const auto& Tower : SkinLooks()) for (const FLook& Look : Tower.Value) Out.Add(Look.MeshPath);
+	for (const auto& Kind : SkinLooks()) if (Tower.IsNone() || Kind.Key == Tower) for (const FLook& Look : Kind.Value) Out.Add(Look.MeshPath);
 	return Out;
 }
 

@@ -38,8 +38,8 @@ public:
 	};
 	/** The mesh that covers most of what this tower shows, or none when it's better drawn part by part. */
 	static const FLook* Best(FName Tower, const uint64 (&Seen)[2]);
-	/** All meshes, to load them before the round. */
-	static TArray<FString> AllMeshes();
+	/** The meshes of one kind of tower, or of all, to load them before the round. */
+	static TArray<FString> MeshesOf(FName Tower = NAME_None);
 
 	void Setup(AActor* InOwner) { Owner = InOwner; }
 	void Clear();

@@ -33,7 +33,7 @@ Measured in the cloud, where the graphics card only pretends, switched live with
 - Two looks per tower are joined, 6/2 and 2/6. A tower on its way there uses the one that covers most of its parts, and what isn't in it is drawn the old way. Below 60 % it stays with single parts.
 - Towers that had no lighter version for far away get them: 45 % of the triangles from 25 m, 16 % from 65 m, 5.5 % from 120 m. All towers get the last one.
 - A tower keeps its single parts until the graphics card has the new materials ready.
-- `hooks.patch` connects it to `TowerArt`, `TowerActor`, `SpeedSwitches`, `SpeedTestPage`, `RoundPreload`, `WipeoutBuggy.Build.cs` and `docs/how-to-run.md`. It also holds a fix for `SignKit.cpp` that the Linux compiler needs.
+- `hooks.patch` connects it to `TowerArt`, `TowerActor`, `SpeedSwitches`, `SpeedTestPage`, `RoundPreload`, `WipeoutBuggy.Build.cs` and `docs/how-to-run.md`.
 
 ## Known limits
 
