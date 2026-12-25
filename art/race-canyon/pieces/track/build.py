@@ -147,6 +147,11 @@ def way():
   S=np.arange(-40,R.L+60,1.);x,y,_=R.line(S);P=list(np.c_[x,y]);W=list(R.shoulder(S)+0*S);H=list(R.grade(S));T=list(S)
   for k in (0,1):
    l=np.arange(0,R.cutlen(k),1.);a,c,z=R.short(k,l);P+=list(np.c_[a,c]);W+=list(R.shortcut_width(k,l)+0*l);H+=list(z);T+=list(R.cuts[k][0]+l)
+   for l in l[::2]:                                                      # and the wedge between a fork's slip road and the main road, which is level with the road's edge
+    s,v,c=(float(q) for q in R.beside(k,l,0.));e=c-float(R.shortcut_width(k,l))
+    if not 0<e<R.ROOM+R.RISE[k] or (k==0 and l>R.cutlen(0)/2):continue    # Pool Roofs ends in a jump, without a slip road
+    x,y,t=(float(q) for q in R.line(s));r=float(R.racing(s))
+    for m in np.arange(1.,e,2.):u=np.sign(v)*(r+m);P.append((x+sin(t)*u,y-cos(t)*u));W.append(1.5);H.append(float(R.surface(s,np.sign(v)*(r+min(m,R.ROOM)))));T.append(s)
   _way[:]=[np.array(P,float),np.array(W,float),np.array(H,float),np.array(T,float)]
  return _way
 _road=[]

@@ -35,7 +35,7 @@ def build():
  z+=ease(13,10,dist)*(xx>-62)*(xx<1503)*np.minimum(0,surf-.18-z)
  # ---- Under the shortcuts
  for i in (0,1):
-  a0=cuts[i][0];x0,y0,t0=line(a0);l=(xx-x0)*cos(t0)+(yy-y0)*sin(t0);u=(xx-x0)*sin(t0)-(yy-y0)*cos(t0);d=cutlen(i);end=np.minimum(l,d-l);top=deck(i,np.clip(l,0,d),0*u);half=shortcut_width(i,np.clip(l,0,d))
+  a0=cuts[i][0];x0,y0,t0=line(a0);l=(xx-x0)*cos(t0)+(yy-y0)*sin(t0);u=(xx-x0)*sin(t0)-(yy-y0)*cos(t0);d=cutlen(i);end=np.minimum(l,d-l);half=shortcut_width(i,np.clip(l,0,d));top=deck(i,np.clip(l,0,d),np.clip(u,-half,half),0.)   # the floor's height right here: at a fork it leans with the road
   on=(l>-1)&(l<d+1)
   if i==0:                                                              # level streets round the houses
    z+=window(48,d-48,l,14)*ease(24,15,abs(u))*(12.2-z)

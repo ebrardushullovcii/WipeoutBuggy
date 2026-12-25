@@ -30,7 +30,7 @@ VIEW=dict(                                                              # camera
  canyon=(P(J1+32,-3,4.4),P(D1-6,-2,6),22,[(P(J1+42,2),yaw(J1+42),0)]),
  ramp=(P(J1-31,-2,4.4),P(J1+20,0,3.4),23,[(P(J1-20.5,2.5),yaw(J1-20),0)]),
  gap=(A(J2+R.jumps[1][4]-19,-6,G2+1.4),A(J2+R.jumps[1][4],2,G2-2.2),24,[]),
- roofs=(Q0(44,-4,6.8),Q0(82,0,-.4),25,[(Q0(57,2.8),cut0,.02)]),
+ roofs=(Q0(68,-4,6.8),Q0(106,0,-.4),25,[(Q0(81,2.8),cut0,.02)]),
  deck=(Q0(150,-23,2.6),Q0(182,0,-.6),24,[(Q0(170,-1),cut0,-.05)]),
  compare=(by(D1,3,-40,5.4),by(D1,-4,0,7.4),23,[(P(D1-27,3),yaw(D1-27),0)]))
 s.render.engine='CYCLES';s.cycles.device='CPU';s.cycles.samples=int(os.getenv('SPP','40'));s.cycles.use_denoising=True;s.render.resolution_x,s.render.resolution_y=1600,900;s.render.resolution_percentage=int(os.getenv('PCT','100'));s.render.image_settings.file_format='JPEG';s.render.image_settings.quality=int(os.getenv('Q','84'))
