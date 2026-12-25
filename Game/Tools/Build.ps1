@@ -21,7 +21,7 @@ $Engine = Find-Engine $Engine
 $batch = "$Engine\Engine\Build\BatchFiles"
 $config = if ($Shipping) { 'Shipping' } else { 'Development' }
 # On 25 December, 29 compiler processes used 0.6 to 1.4 GB of RAM each, with about 1.6 to 2.2 GB committed per process.
-# Allow about 7.5 GB free before trying a fourth job. Keep Unreal's memory checks enabled.
+# Allow about 7.5 GB free before trying a fourth job. -NoUBA makes the UBA-only -UBADisableWaitOnMem flag redundant.
 # Only one compiler can run at a time, across all checkouts. -WaitMutex waits for the other one, the compile inside RunUAT would just fail.
 $targets = if ($SkipCompile -or (($Swap -or $Check) -and -not $Package)) { @() } elseif ($GameOnly) { @('WipeoutBuggy') } elseif ($Package) { @('WipeoutBuggyEditor', 'WipeoutBuggy') } else { @('WipeoutBuggyEditor') }
 foreach ($target in $targets) {

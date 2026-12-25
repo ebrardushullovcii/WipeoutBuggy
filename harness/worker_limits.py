@@ -9,4 +9,6 @@ def default_workers(variable="WORKERS"):
         requested = 0
     if requested > 0:
         return requested
+    if os.getenv("CI", "").lower() in ("1", "true", "yes", "on"):
+        return os.cpu_count() or 4
     return max(1, min(4, (os.cpu_count() or 2) // 2))

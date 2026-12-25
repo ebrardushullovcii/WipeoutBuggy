@@ -10,7 +10,7 @@ Options:
   --all-pairs                     Run every build x every enemy (225 x 31 = 6,975 duels)
   --fps 120                       Simulation frame rate (default: 120)
   --seed 1                        Round seed (default: 1)
-  -j 4                            Parallel worker processes (default: half the CPUs, up to four)
+  -j 4                            Parallel worker processes (default: all CPUs in CI, half up to four locally)
   --json FILE                     Write structured JSON results to FILE
   --report                        Summarize cached results without running new rounds
 """
