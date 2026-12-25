@@ -58,8 +58,9 @@ def unlike(job):
         yield "the real robot only knows mixed, car, tower, idle and skill. This player drives or builds differently"
     if [x for x in job["then"] if x["do"] != "spawn"]:
         yield "what happens in the middle of the round only happens here"
-    if [x for x in job["then"] if x["do"] == "spawn" and x.get("second", 0) > 0.05]:
-        yield "crowds dropped in later only come here. Put them into the wave with a 'wave' line"
+    if [x for x in job["then"] if x["do"] == "spawn"]:
+        # Not even a crowd dropped in at the start is in the start file: it only holds towers, weapons and the car.
+        yield "crowds dropped in with 'enemies:' only come here. Put them into the wave with a 'wave' line"
     if job.get("last_wave") and not job.get("seconds"):
         yield f"the real game plays on after wave {job['last_wave']}, so only compare rounds wave by wave, or give the scenario 'seconds'"
 
