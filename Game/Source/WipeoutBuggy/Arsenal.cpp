@@ -922,6 +922,7 @@ void AArsenal::Advance(float Dt)
 
 	if (!Round->IsOver())
 	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Arsenal_Fire);
 		// A copy in a reused buffer, because a hit can end the round and clear everything.
 		ScratchMine.Reset();
 		ScratchMine.Append(Load.Weapons);
@@ -947,6 +948,7 @@ void AArsenal::Advance(float Dt)
 		bDrop = false;
 		FireElsewhere();
 	}
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_Arsenal_Move); // and the chains, up to the end
 	MoveBowls();
 	const auto Moves = [this, Dt](FName Weapon, void (AArsenal::*Go)(float)) { const FWeaponShow::FScope Mine2(Weapon, ShowOf(Weapon)); (this->*Go)(Dt); };
 	if (!Ripples.IsEmpty()) Moves("PersonalWave", &AArsenal::MoveRipples);
@@ -1024,7 +1026,7 @@ void AArsenal::Draw(float Dt)
 	}
 	Calm.MeterDt = Dt;
 	FWeaponShow::Falls = FCalmView::bOn && FCalmView::bGrows ? FMath::Clamp(0.2f + Late2 * 1.6f, 0.2f, 1.f) : 1.f;
-	Calm.Begin(*Round->Car(), Late2, Round->IsOver(), BossScratch, Dt, [this](const FVector& P) { return Floor(FVector2f(P.X, P.Y), P.Z); });
+	{ TRACE_CPUPROFILER_EVENT_SCOPE(WB_Arsenal_CalmBegin); Calm.Begin(*Round->Car(), Late2, Round->IsOver(), BossScratch, Dt, [this](const FVector& P) { return Floor(FVector2f(P.X, P.Y), P.Z); }); }
 	struct FWeaponShadow { FVector Mid, Half; float Yaw, Fade; };
 	TArray<FWeaponShadow, TInlineAllocator<64>> Shadows;
 	const bool bSoftShadows = WeaponShadowMode == 1 && Props.Has("Burp_Shadow");
@@ -1047,52 +1049,56 @@ void AArsenal::Draw(float Dt)
 		}
 		return Out;
 	};
-	DrawWeapons();
+	{ TRACE_CPUPROFILER_EVENT_SCOPE(WB_Arsenal_DrawWeapons); DrawWeapons(); }
 	Props.Veil = nullptr;
 	// What the car carries gets its pictures at full size right away, at the start and after every chest. One picture later, because by then its pieces have their places.
-	if (FirstLookIn > 0 && --FirstLookIn == 0) FFirstLook::Wear(*this);
-	Calm.End();
+	if (FirstLookIn > 0 && --FirstLookIn == 0) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Arsenal_FirstLook); FFirstLook::Wear(*this); }
+	{ TRACE_CPUPROFILER_EVENT_SCOPE(WB_Arsenal_CalmEnd); Calm.End(); }
 	GMaxWeaponAboveCm = 0.f;
 	const FTransform CamTf = Round->Car()->CameraPlace();
 	const FVector CamPos = CamTf.GetLocation();
 	const FVector CamFwd = CamTf.GetRotation().GetForwardVector();
-	const FViewCull& ShadowView = FViewCull::Current(GetWorld());
-	for (const FWeaponShadow& S : Shadows)
 	{
-		if (bFast && !ShadowView.InFrustum(S.Mid, FMath::Max(float(S.Half.X + S.Half.Y), 700.f))) continue;
-		FQuat ShadowSlope = FQuat::Identity;
-		const FVector2f MidFlat(float(S.Mid.X), float(S.Mid.Y));
-		const float GroundZ = bFloorCache
-			? FloorAndSlope(MidFlat, float(S.Mid.Z) + 200.f, ShadowSlope)
-			: Floor(MidFlat, float(S.Mid.Z) + 200.f);
-		if (S.Mid.Z + S.Half.Z < GroundZ - 20.) continue;
-		const float Above = FMath::Max(float(S.Mid.Z - S.Half.Z) - GroundZ, 0.f);
-		if (Above >= 200.f && Above <= 1600.f)
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Arsenal_SoftShadows);
+		const FViewCull& ShadowView = FViewCull::Current(GetWorld());
+		for (const FWeaponShadow& S : Shadows)
 		{
-			const FVector ToW = S.Mid - CamPos;
-			const double Dist = ToW.Size();
-			if (Dist >= 500.0 && Dist <= 4200.0 && FVector::DotProduct(ToW, CamFwd) >= 0.72 * Dist)
+			if (bFast && !ShadowView.InFrustum(S.Mid, FMath::Max(float(S.Half.X + S.Half.Y), 700.f))) continue;
+			FQuat ShadowSlope = FQuat::Identity;
+			const FVector2f MidFlat(float(S.Mid.X), float(S.Mid.Y));
+			const float GroundZ = bFloorCache
+				? FloorAndSlope(MidFlat, float(S.Mid.Z) + 200.f, ShadowSlope)
+				: Floor(MidFlat, float(S.Mid.Z) + 200.f);
+			if (S.Mid.Z + S.Half.Z < GroundZ - 20.) continue;
+			const float Above = FMath::Max(float(S.Mid.Z - S.Half.Z) - GroundZ, 0.f);
+			if (Above >= 200.f && Above <= 1600.f)
 			{
-				const FVector ToG = FVector(S.Mid.X, S.Mid.Y, GroundZ) - CamPos;
-				const double DistG = ToG.Size();
-				if (DistG > 100.0 && FVector::DotProduct(ToG, CamFwd) >= 0.65 * DistG)
-					GMaxWeaponAboveCm = FMath::Max(GMaxWeaponAboveCm, Above);
+				const FVector ToW = S.Mid - CamPos;
+				const double Dist = ToW.Size();
+				if (Dist >= 500.0 && Dist <= 4200.0 && FVector::DotProduct(ToW, CamFwd) >= 0.72 * Dist)
+				{
+					const FVector ToG = FVector(S.Mid.X, S.Mid.Y, GroundZ) - CamPos;
+					const double DistG = ToG.Size();
+					if (DistG > 100.0 && FVector::DotProduct(ToG, CamFwd) >= 0.65 * DistG)
+						GMaxWeaponAboveCm = FMath::Max(GMaxWeaponAboveCm, Above);
+				}
 			}
+			if (Above > 2800.f) continue;
+			const float Air = FMath::Clamp(1.f - Above / 2400.f, 0.25f, 1.f);
+			const float Shade = FMath::Clamp(S.Fade * 0.65f * Air, 0.f, 0.85f);
+			if (Shade <= 0.02f) continue;
+			const float Radius = FMath::Clamp(FMath::Sqrt(float(S.Half.X * S.Half.Y)) * 0.9f, 85.f, 650.f) * Air;
+			const FQuat Tilt = bFloorCache
+				? (bFast ? ShadowSlope : (ShadowSlope * FPropArt::Facing(S.Yaw)))
+				: OnSlope(FVector(S.Mid.X, S.Mid.Y, GroundZ), S.Yaw);
+			Props.Put("Burp_Shadow", FTransform(Tilt, FVector(S.Mid.X, S.Mid.Y, GroundZ + 14.f), FVector(Radius / 400.f, Radius / 400.f, 1.f)), NAME_None, 0.f, nullptr, Shade);
 		}
-		if (Above > 2800.f) continue;
-		const float Air = FMath::Clamp(1.f - Above / 2400.f, 0.25f, 1.f);
-		const float Shade = FMath::Clamp(S.Fade * 0.65f * Air, 0.f, 0.85f);
-		if (Shade <= 0.02f) continue;
-		const float Radius = FMath::Clamp(FMath::Sqrt(float(S.Half.X * S.Half.Y)) * 0.9f, 85.f, 650.f) * Air;
-		const FQuat Tilt = bFloorCache
-			? (bFast ? ShadowSlope : (ShadowSlope * FPropArt::Facing(S.Yaw)))
-			: OnSlope(FVector(S.Mid.X, S.Mid.Y, GroundZ), S.Yaw);
-		Props.Put("Burp_Shadow", FTransform(Tilt, FVector(S.Mid.X, S.Mid.Y, GroundZ + 14.f), FVector(Radius / 400.f, Radius / 400.f, 1.f)), NAME_None, 0.f, nullptr, Shade);
 	}
-	Round->DrawLoot(Props, Dt);
+	{ TRACE_CPUPROFILER_EVENT_SCOPE(WB_Arsenal_DrawLoot); Round->DrawLoot(Props, Dt); }
 	FWhistler::Draw(*Round, Props);
 	FShore::Draw(*Round, Props);
 	FHandbags::Draw(*Round, Props, Dt);
 	Round->Crowd()->DrawMoves(Props);
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_Arsenal_PropsEnd);
 	Props.End();
 }

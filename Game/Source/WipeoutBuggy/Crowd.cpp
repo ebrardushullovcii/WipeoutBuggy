@@ -664,6 +664,7 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 
 void ACrowd::FillCells()
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_FillCells);
 	const auto Take = [this](int32 i, FVector2f& At) { At = Surfers[i].Flat(); return !Surfers[i].bDead; };
 	Cells.Fill(Surfers.Num(), Take);
 	WideCells.Fill(Surfers.Num(), Take);
@@ -765,6 +766,7 @@ void ACrowd::Advance(float Dt)
 	for (int32 i = Births.Num() - 1; i >= 0; --i)
 	{
 		if (Now < Births[i].When) continue;
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_Births);
 		const FBirth B = Births[i];
 		Births.RemoveAtSwap(i, EAllowShrinking::No);
 		FSurfer& S = Spawn(B.Enemy, B.Road, B.Along, Dice.FRandRange(-300.f, 300.f), Newer.Health(B.Enemy, B.Health), B.Hits);
@@ -779,12 +781,14 @@ void ACrowd::Advance(float Dt)
 	const bool bThink = !FSpeedLab::bNoSurferThink;
 	if (bThink)
 	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_Grid);
 		Grid.UseWave(ADamFinale::GridWave(*Round));
 		Grid.Update();
 	}
 	FillCells();
 	if (bThink)
 	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_Special_Kinds);
 		Allure();
 		Newer.Advance(Dt);
 		Special.Advance(Dt);
@@ -801,12 +805,12 @@ void ACrowd::Advance(float Dt)
 		if (bRides && Round && Round->GetPhase() == ERoundPhase::Fighting)
 		{
 			RiderWait = FMath::Min(RiderWait + double(Dt), 2.0);
-			if (RiderWait >= 1.0 - 1e-6) { RiderWait = FMath::Max(RiderWait - 1.0, 0.0); SendRiders(); }
+			if (RiderWait >= 1.0 - 1e-6) { RiderWait = FMath::Max(RiderWait - 1.0, 0.0); TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_SendRiders); SendRiders(); }
 		}
 		else RiderWait = 0.0;
 
 		BringBackWait = FMath::Min(BringBackWait + double(Dt), 2.0);
-		if (BringBackWait >= 1.0 - 1e-6) { BringBackWait = FMath::Max(BringBackWait - 1.0, 0.0); BringBack(); }
+		if (BringBackWait >= 1.0 - 1e-6) { BringBackWait = FMath::Max(BringBackWait - 1.0, 0.0); TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_BringBack); BringBack(); }
 	}
 	for (int32 i = 0; i < Surfers.Num(); ++i)
 	{
@@ -826,10 +830,11 @@ void ACrowd::Advance(float Dt)
 	const int32 Count = Surfers.Num();
 	if (FCrowdFast::bEnabled && bThink)
 	{
-		if (bTowersDirty || BuiltForTowers != Round->AllTowers().Num()) RebuildTowers();
+		if (bTowersDirty || BuiltForTowers != Round->AllTowers().Num()) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_RebuildTowers); RebuildTowers(); }
 		const ABuggyPawn* CarNow = Round->Car();
 		const FVector CarLoc = CarNow ? CarNow->GetActorLocation() : FVector::ZeroVector;
-		FCrowdFast::StepCrowd(*this, Dt, Personal, TankRing, CarNow != nullptr, CarLoc, Newer.Chains.HasActive(), FNorbert::HasActive(*Round), SepScratch, AwayScratch, SerialScratch);
+		{ TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_Step_Parallel); FCrowdFast::StepCrowd(*this, Dt, Personal, TankRing, CarNow != nullptr, CarLoc, Newer.Chains.HasActive(), FNorbert::HasActive(*Round), SepScratch, AwayScratch, SerialScratch); }
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_Step_Serial); // everybody the helpers leave to this thread
 		for (int32 i = 0; i < Count; ++i)
 		{
 			if (!SerialScratch[i]) continue;
@@ -849,6 +854,7 @@ void ACrowd::Advance(float Dt)
 	}
 	else
 	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_Step_Serial);
 		for (int32 i = 0; i < Count; ++i)
 		{
 			FSurfer& S = Surfers[i];
@@ -867,6 +873,7 @@ void ACrowd::Advance(float Dt)
 	}
 	if (bThink)
 	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_After);
 		MoveWaves(Dt);
 		Special.After(Dt);
 		Fresh.After(Dt);
