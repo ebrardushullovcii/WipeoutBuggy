@@ -169,16 +169,16 @@ Everything that isn't in the towers' own READMEs is my idea, so it can all be ch
 
 **The bosses don't fall for it.** They walk on, and the first time they come past they play `Refuse`. Tiny holds up his board, because it already says so. The Surf Van's hand wags no-no-no. The captain asks his mirror. Princess turns up her nose. A king doesn't lick, a king is served.
 
-## What the game still needs
+## Game code
 
-The game code comes as two patches. **Neither was ever compiled in Unreal by its author.**
+The lifeguard moves are in `next`.
 
-| Patch | What it plays | F1 menu page |
+| Code | What it plays | F1 menu page |
 |---|---|---|
 | [big-enemy-moves.patch](../../docs/merged-towers/big-enemy-moves.patch) | Snow Globe, Car Wash, Free Samples and Speed Trap | Merged towers |
-| [lifeguard-moves.patch](../../docs/merged-towers/lifeguard-moves.patch) | Muscle Beach carries off the crowd carrier, and The Big Hunk wrestles all five bosses | Whistler |
+| Lifeguard moves | Muscle Beach carries off the crowd carrier, and The Big Hunk wrestles all five bosses | Whistler |
 
-The second one needs `carry-off-*.glb` and `wrestling-*.glb` from `python export.py carry-off wrestling`. Its changed `bake_props.py` puts the lifeguard's three clips into `GuardMuscle`, and `bake_reactions.py` puts the others into the crowd.
+The lifeguard moves need `carry-off-*.glb` and `wrestling-*.glb` from `python export.py carry-off wrestling`. `bake_props.py` puts the lifeguard's three clips into `GuardMuscle`, and `bake_reactions.py` puts the others into the crowd.
 
 ## Checked
 

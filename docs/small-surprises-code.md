@@ -20,15 +20,7 @@ Two for each map, one in wave 5 and one in wave 13, as planned in [more-surprise
 
 ## Hook it in
 
-**Without the patch** the game builds and runs, and Gull Heist, the Tumbleweed Derby and the Plughole's burps already work once their models are in. The other three need new moves and things in the surfers' hands and on their heads, and stay away until the crowd knows them:
-
-```
-git apply --3way docs/surprises/small.patch
-```
-
-On Windows, `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/surprises/small.patch`. It was made on `9f9d8fcf`, and also applies cleanly after `game-export/tools.patch` of [PR 142](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/142).
-
-If a file has moved on too far, these are the lines by hand:
+The crowd changes are in `next`. Gull Heist, the Tumbleweed Derby and the Plughole’s burps only need their models. The other three also use new moves and props in the surfers’ hands and on their heads.
 
 | File | Where | What |
 |---|---|---|
@@ -39,7 +31,7 @@ If a file has moved on too far, these are the lines by hand:
 | `Crowd.cpp` | end of `ClipNames` | The seven names, such as `Lunch_Sit`, in the same order |
 | | `Setup`, after `WornNames` | Loads `Sandwich_0` to `_2`, `SandwichBite_…` and `HardHat_…` |
 | | `Hurt` | `if (S.Props & SmallCrowd::HardHat) Damage *= FSmallSurprises::HatShare;` |
-| | `Draw` | Draws them, see the patch |
+| | `Draw` | Draws the props |
 | `RoundScreens.cpp` | the chest's arrow | `ASurprises::ArrowText(Round)` instead of "Runs away", because the nest has an arrow too |
 | `build_round.py`, `Import-Art.ps1` | last lines, `$stages` | The new stage `haze` |
 

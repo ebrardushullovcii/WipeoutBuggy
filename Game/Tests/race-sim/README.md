@@ -4,7 +4,7 @@ Runs full 7- or 8-car races on Salt Rush and Pipe Dream without Unreal, compilin
 
 ## What it needs
 
-- Python 3 and `clang++` (C++20, pthreads). No Unreal or GPU.
+- Python 3 and a C++20 compiler with pthreads. The build uses `clang++` by default. Set `CXX=g++` to use GCC. No Unreal or GPU.
 - To export track geometry (once per track change): Blender 5.3 (or Python 3.13 with `bpy` 5.3 and `numpy`) and the `.blend` files under `art/`.
 
 ## Make the tracks' geometry

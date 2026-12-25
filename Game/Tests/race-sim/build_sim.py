@@ -56,6 +56,34 @@ public:
 };
 ''')
 
+# Salt Rush and Pipe Dream have no flood, airport plane, conveyor belts or corn gates.
+put('DrainFlood.h', '''#pragma once
+#include "CoreMinimal.h"
+struct FDrainFlood {
+    static FVector Push(const AActor*, const FVector&) { return FVector::ZeroVector; }
+};
+''')
+
+put('RacePlane.h', '''#pragma once
+#include "RaceBrain.h"
+struct ARacePlane {
+    static const ARacePlane* Of(const UWorld*) { return nullptr; }
+    bool IsShut() const { return false; }
+    bool Carries(const FRacer&) const { return false; }
+    FBuggyInput Settle(const FRacer&) const { return {}; }
+    float LaneFor(const FRacer&, float Lane) const { return Lane; }
+};
+''')
+
+put('RaceBelts.h', '''#pragma once
+#include "RaceBrain.h"
+struct ARaceBelts {
+    static const ARaceBelts* Of(const UWorld*) { return nullptr; }
+    float LaneFor(const FRacer&, float Lane, float) const { return Lane; }
+    float TakesBack(const FRacer&) const { return 0.f; }
+};
+''')
+
 put('RaceDirector.h', '''#pragma once
 #include "CoreMinimal.h"
 #include "RaceBrain.h"
@@ -73,6 +101,9 @@ public:
 
     const ARaceTrack* GetTrack() const { return Track; }
     const TArray<FRacer>& GetRacers() const { return Racers; }
+    const UWorld* GetWorld() const { return nullptr; }
+    bool IsMissed() const { return false; }
+    bool IsOpen(int32) const { return true; }
     float GetClock() const { return Clock; }
     virtual int32 BoxAhead(float From, float To, float Lane, float& OutS) const = 0;
     virtual float BoxLane(int32 Box) const = 0;
@@ -94,20 +125,14 @@ put('sim_headers.h', '''#pragma once
 ''')
 
 # Copy game files into sim_inc so local #include "..." resolves our shims (BuggyPawn.h, RaceRival.h, RaceDirector.h)
-for f in ('BuggySim.h', 'BuggySim.cpp', 'BuggyTuning.h', 'BossForces.h', 'RaceData.h', 'RaceTrack.h', 'RaceTrack.cpp', 'RaceBrain.h', 'RaceBrain.cpp', 'RaceHunt.h', 'RaceHunt.cpp'):
+for f in ('BuggySim.h', 'BuggySim.cpp', 'BuggyTuning.h', 'BossForces.h', 'MapForces.h', 'RaceData.h', 'RaceTrack.h', 'RaceTrack.cpp', 'RaceBrain.h', 'RaceBrain.cpp', 'RaceHunt.h', 'RaceHunt.cpp'):
     put(f, open(os.path.join(GAME, f), encoding='utf-8-sig').read())
 
-# Copy unreal.h into sim_inc with IsZero() added to FVector
-unreal_txt = open(os.path.join(SIM_DRIVE, 'unreal.h'), encoding='utf-8-sig').read()
-unreal_txt = unreal_txt.replace(
-    'double Size2D() const { return std::hypot(X, Y); }',
-    'double Size2D() const { return std::hypot(X, Y); }\n\tbool IsZero() const { return X == 0 && Y == 0 && Z == 0; }'
-)
-put('unreal.h', unreal_txt)
+put('unreal.h', open(os.path.join(SIM_DRIVE, 'unreal.h'), encoding='utf-8-sig').read())
 
 os.makedirs(OUT, exist_ok=True)
 binary = os.path.join(OUT, 'race_sim')
-cmd = ['clang++', '-std=c++20', '-O3', '-w', '-pthread', '-I', INC, '-I', HERE, '-I', SIM_DRIVE, os.path.join(HERE, 'race_sim.cpp'), '-o', binary]
+cmd = [os.environ.get('CXX', 'clang++'), '-std=c++20', '-O3', '-w', '-pthread', '-I', INC, '-I', HERE, '-I', SIM_DRIVE, os.path.join(HERE, 'race_sim.cpp'), '-o', binary]
 print('Compiling:', ' '.join(cmd))
 subprocess.run(cmd, check=True)
 print('Built:', binary)
