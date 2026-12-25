@@ -120,6 +120,7 @@ void ARoundTest::StartRound()
 	MomentWave = StandsSeen = 0; ResetsSeen = Car->Recoveries; bBossSeen = bResultNext = false;
 	Drove = Flew = Boosted = Drifted = Metres = 0.f;
 	TankByWas.Reset(); CarByWas.Reset();
+	TankTrail.Reset();
 	WaveTankWas = 1.f;
 	bGoal = bRepair = bCrowdOut = false;
 	WaveRows.Reset(); Frames.Reset();
@@ -202,6 +203,7 @@ void ARoundTest::Tick(float Dt)
 		const FBuggyState& B = Car->GetState();
 		if ((AroundRest += Dt) >= 0.5f)
 		{
+			TankTrail.Add(FVector2f(Clock, Round->TankShare()));
 			const FVector C = Car->GetActorLocation();
 			int32 N = 0;
 			for (const FSurfer& S : Round->Crowd()->Surfers) N += !S.bDead && FVector2f::DistSquared(S.Flat(), FVector2f(C.X, C.Y)) < FMath::Square(4000.f);
@@ -1049,6 +1051,15 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	R->SetNumberField(TEXT("item_damage"), R1(N.ItemDamage));
 	R->SetNumberField(TEXT("car_lost"), R1(N.CarLost));
 	R->SetNumberField(TEXT("tank_lost"), R1(N.TankLost));
+	// The quickest that half a full tank went: whether there was time to drive back. 0 if it never lost that much.
+	TankTrail.Add(FVector2f(Clock, Round->TankShare()));
+	float Half = 0.f;
+	for (int32 i = 0, j = 0; j < TankTrail.Num(); ++j)
+	{
+		while (i + 1 < j && TankTrail[i + 1].Y - TankTrail[j].Y >= 0.5f) ++i;
+		if (const float Took = TankTrail[j].X - TankTrail[i].X; TankTrail[i].Y - TankTrail[j].Y >= 0.5f && (Half <= 0.f || Took < Half)) Half = Took;
+	}
+	R->SetNumberField(TEXT("tank_half_seconds"), R1(Half));
 	R->SetObjectField(TEXT("tank_lost_by"), Since(N.TankBy, {})); R->SetObjectField(TEXT("car_lost_by"), Since(N.CarBy, {}));
 	const float Share = 100.f / FMath::Max(Drove, 1.f);
 	R->SetNumberField(TEXT("speed"), R1(Metres / FMath::Max(Drove, 1.f))); R->SetNumberField(TEXT("air_percent"), R1(Flew * Share)); R->SetNumberField(TEXT("boost_percent"), R1(Boosted * Share)); R->SetNumberField(TEXT("drift_percent"), R1(Drifted * Share));

@@ -143,4 +143,6 @@ private:
 	/** The crowd he is driving to. */
 	FVector2f ToCrowd = FVector2f::ZeroVector;
 	TMap<FString, float> TankByWas, CarByWas;
+	/** The clock and how full the tank was, twice a second while a wave is on. */
+	TArray<FVector2f> TankTrail;
 };
