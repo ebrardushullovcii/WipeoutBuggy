@@ -1,15 +1,15 @@
 Name,DisplayName,Stat,Op,Level1,Level2,Level3,Stat2,Stat2Level1,Stat2Level2,Stat2Level3,What
-MoreAtOnce,More at once,ExtraCount,Add,1,2,3,None,0,0,0,Extra sharks ducks balls and so on for every weapon
+MoreAtOnce,More at once,ExtraCount,Add,1,2,3,None,0,0,0,"Extra sharks, ducks, balls and so on for every weapon"
 BiggerArea,Bigger area,Area,Add,0.2,0.4,0.65,None,0,0,0,Waves and blasts cover more ground
 FasterFiring,Faster firing,FireRate,Add,0.18,0.38,0.6,None,0,0,0,Weapons go off more often
-LongerLasting,Longer lasting,Duration,Add,0.3,0.6,1,None,0,0,0,Sharks ducks trails and tornadoes stay longer
+LongerLasting,Longer lasting,Duration,Add,0.3,0.6,1,None,0,0,0,"Sharks, ducks, trails and tornadoes stay longer"
 Bounce,Bounce,ExtraHits,Add,1,2,3,ExtraHitShare,0.25,0.3,0.35,Every hit jumps to more surfers for part of the damage
 CriticalHits,Critical hits,CritChance,Add,0.1,0.2,0.3,CritDamage,2.5,2.75,3,A chance for big damage
 SpeedIsPower,Speed is power,DamageAtTopSpeed,Add,0.3,0.6,1,None,0,0,0,Up to this much more damage the faster you drive
 AirTime,Air time,AirDamage,Add,0.8,1.6,2.3,None,0,0,0,More damage in the air and for 1.5 seconds after landing
 GiantMode,Giant mode,CrushDamage,Add,40,90,200,CarSize,1.25,1.5,1.8,A bigger car that crushes small surfers without slowing down
 Lucky,Lucky,Luck,Add,0.25,0.5,0.8,None,0,0,0,Better choices and more rare loot
-Magnet,Magnet,PickupRadius,Add,7,15,28,None,0,0,0,Pulls in XP from farther away (m)
+Magnet,Magnet,PickupRadius,Add,7,15,28,None,0,0,0,Pulls in XP from farther away
 BigTank,Big tank,BoostSeconds,Add,1.5,3,5,BoostRefill,0.2,0.4,0.6,More boost and it fills faster
 Armor,Armor,DamageTaken,Add,-0.12,-0.24,-0.35,None,0,0,0,The car takes less damage
 ChainReaction,Chain reaction,ExplodeChance,Add,0.08,0.14,0.2,ExplodeHealthShare,0.35,0.45,0.55,Beaten surfers may explode and hurt everyone within 4 m

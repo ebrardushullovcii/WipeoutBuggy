@@ -479,7 +479,6 @@ void SRaceScreens::Pause(const FPainter& P) const
 		Y += 128;
 	}
 	if (!bAsk) P.Piece(TEXT("controls-sign"), { W * .5f + 310, 240 }, { 594, 670 });
-	P.Text(TEXT("F1: try things out"), { W * .5f, H - 70 }, EFont::Bold, 26, Cream, EAlign::Center, 4);
 }
 
 void SRaceScreens::Result(const FPainter& P) const

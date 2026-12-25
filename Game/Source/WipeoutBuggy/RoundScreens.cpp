@@ -2079,7 +2079,7 @@ void SRoundScreens::Pause(FPainter& P)
 		Y += 128;
 	}
 	if (!Spots.Get()) Spots.Focus(Asking ? "Keep" : "Resume");
-	P.Text(P.bPad ? TEXT("F1 on the keyboard: try things out") : TEXT("F1: try things out     F2: next setup     H: show the controls"), { W * .5f, H - 70 }, EFont::Bold, 26, Cream, EAlign::Center, 4);
+	if (!P.bPad) P.Text(TEXT("H: show the controls"), { W * .5f, H - 70 }, EFont::Bold, 26, Cream, EAlign::Center, 4);
 }
 
 // ================================================================ the end

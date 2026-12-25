@@ -43,7 +43,7 @@ LightningTower_Storm_5,LightningTower,Storm,5,Cloudy day,350,Clouds over every n
 LightningTower_Storm_6,LightningTower,Storm,6,Big Bang,600,One strike hits every surfer on the map
 LightningTower_Overcharge_1,LightningTower,Overcharge,1,Quick charge,30,Fires faster
 LightningTower_Overcharge_2,LightningTower,Overcharge,2,Stunner,50,Hits stop surfers for a moment
-LightningTower_Overcharge_3,LightningTower,Overcharge,3,One huge bolt,90,One huge bolt
+LightningTower_Overcharge_3,LightningTower,Overcharge,3,One huge bolt,90,Stops jumping and hits one surfer with a single huge bolt
 LightningTower_Overcharge_4,LightningTower,Overcharge,4,Power lines,200,Nearby towers fire faster
 LightningTower_Overcharge_5,LightningTower,Overcharge,5,Drive-by charge,350,Drive past to supercharge your weapons
 LightningTower_Overcharge_6,LightningTower,Overcharge,6,Mega Battery,600,"Saves up power all wave, then lets it all out"
