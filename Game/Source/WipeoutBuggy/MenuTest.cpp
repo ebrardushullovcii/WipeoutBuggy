@@ -920,6 +920,72 @@ void AMenuTest::Fill()
 			{ TEXT("two_cards_later"), 3.f, nullptr, Is(EMenu::Result) },
 			{ TEXT("f1_page"), 1.5f, [Panel] { for (int32 i = 0; i < 200; ++i) if (const FString Shown = Panel()->ShowPage(i); Shown.IsEmpty() || Shown == TEXT("First hour")) break; }, [Panel] { return Panel()->IsOpen(); } },
 			{ TEXT("f1_shut"), .5f, [Panel] { Panel()->ShowPage(100000); }, [Panel] { return !Panel()->IsOpen(); }, false } };
+		// -FirstHourTip: what the F1 line "The next lost round shows the tip about Easy" does. A round on Medium is lost in its first wave, and the page after it offers Easy.
+		if (FParse::Param(FCommandLine::Get(), TEXT("FirstHourTip"))) Stops.Append({
+			{ TEXT("medium"), 3.f, [this] { FFirstHour::bTipNext = true; Menu->Pick.Map = "Coast"; Menu->Pick.Difficulty = "Medium"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->DifficultyName() == "Medium"; }, false },
+			{ TEXT("medium_wave"), 4.f, [this] { Round->bEndlessHealth = false; Round->StartWave(); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
+			{ TEXT("tank_falls"), 1.f, [this] { Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Round->GetPhase() == ERoundPhase::Lost; }, false },
+			{ TEXT("lost"), 40.f, nullptr, [this] { return Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet; }, false, true },
+			{ TEXT("easy_tip"), 5.f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); },
+				[this, Says] { Says(TEXT("after the lost round on Medium")); UE_LOG(LogTemp, Display, TEXT("MENU: the save has seen the tip about Easy %d times"), Me().EasyTipsSeen()); return Menu->Current() == EMenu::Result; } },
+			{ TEXT("f1_page_tip"), 1.5f, [Panel] { for (int32 i = 0; i < 200; ++i) if (const FString Shown = Panel()->ShowPage(i); Shown.IsEmpty() || Shown == TEXT("First hour")) break; }, [Panel] { return Panel()->IsOpen(); } },
+			{ TEXT("f1_shut_again"), .5f, [Panel] { Panel()->ShowPage(100000); }, [Panel] { return !Panel()->IsOpen(); }, false } });
+		return;
+	}
+	if (Name == TEXT("onebolt"))
+	{
+		// The Lightning Tower's "One huge bolt" together with two upgrades of the other path, bought after it and before it: it has to stay one bolt.
+		// The numbers of both towers are in the log, and the pictures show them firing at a wave that walks past.
+		const TSharedRef<TArray<TWeakObjectPtr<ATowerActor>>> Two = MakeShared<TArray<TWeakObjectPtr<ATowerActor>>>();
+		const auto Tells = [Two](const TCHAR* When)
+		{
+			bool bOne = Two->Num() == 2;
+			for (int32 i = 0; i < Two->Num(); ++i)
+			{
+				const ATowerActor* T = (*Two)[i].Get();
+				if (!T) { bOne = false; continue; }
+				UE_LOG(LogTemp, Display, TEXT("MENU: %s: Lightning Tower %d, Storm %d, Overcharge %d, bolts %.0f, every %.2f s, damage %.1f"), When, i + 1, T->Tier[0], T->Tier[1], T->Stat("Jumps", -1.f), T->Stat("Interval"), T->Stat("Damage"));
+				bOne &= T->Tier[0] == 2 && T->Tier[1] == 3 && T->Stat("Jumps", -1.f) == 1.f;
+			}
+			return bOne;
+		};
+		const auto Near = [this, Two]
+		{
+			int32 N = 0;
+			for (const FSurfer& S : Round->Crowd()->Surfers) for (const TWeakObjectPtr<ATowerActor>& T : *Two) N += !S.bDead && T.IsValid() && FVector::DistSquared2D(S.Pos, T->GetActorLocation()) < FMath::Square(2800.);
+			return N;
+		};
+		Stops = {
+			{ TEXT("start"), 2.f, [this] { for (const FName T : FGameData::Get().TowerOrder) UProfile::Pretend.Add(T); const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->Pick.Towers = { "LightningTower" }; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("built"), 2.f, [this, Two]
+				{
+					Round->bEndlessHealth = true; Round->Xp += 100000;
+					const TArray<FTowerSite>& Sites = Round->Map().Sites;
+					// The first square that takes one, and the nearest other one, so both are in one picture.
+					int32 First = INDEX_NONE;
+					for (int32 i = 0; i < Sites.Num() && First == INDEX_NONE; ++i) if (!Round->TowerAt(i) && Round->Fits(i, "LightningTower")) First = i;
+					TArray<int32> Others;
+					for (int32 i = 0; i < Sites.Num(); ++i) if (i != First && !Round->TowerAt(i) && Round->Fits(i, "LightningTower")) Others.Add(i);
+					if (First == INDEX_NONE || Others.IsEmpty()) return;
+					Others.Sort([&Sites, First](int32 L, int32 R) { return FVector::DistSquared2D(Sites[L].Where, Sites[First].Where) < FVector::DistSquared2D(Sites[R].Where, Sites[First].Where); });
+					const int32 Order[2][2] = { { 1, 0 }, { 0, 1 } }; // which path first
+					for (int32 k = 0; k < 2; ++k)
+					{
+						ATowerActor* T = Round->Build(k == 0 ? First : Others[0], "LightningTower");
+						if (!T) continue;
+						for (const int32 Path : Order[k]) while (T->Tier[Path] < (Path == 1 ? 3 : 2) && T->CanUpgrade(Path)) T->Upgrade(Path);
+						Two->Add(T);
+					}
+					if (Two->Num() < 2) return;
+					// The car stands back from the middle between them and looks at both.
+					const FVector A = (*Two)[0]->GetActorLocation(), B = (*Two)[1]->GetActorLocation(), Mid = (A + B) * .5;
+					const FVector Across = FVector(-(B - A).Y, (B - A).X, 0).GetSafeNormal(), Stand = Mid - Across * (FVector::Dist2D(A, B) * .8 + 1400.);
+					Round->Car()->PlaceAt(FVector(Stand.X, Stand.Y, Round->Crowd()->Ground(FVector2f(float(Stand.X), float(Stand.Y)), 3000.f) + 90.f), Across);
+					Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
+				}, [Tells] { return Tells(TEXT("built")); } },
+			{ TEXT("wave"), 90.f, [this] { Round->SkipTo(12); Round->StartWave(); }, [Near] { return Near() >= 3; }, false, true } };
+		for (int32 i = 1; i <= 8; ++i) Stops.Add({ FString::Printf(TEXT("fires_%02d"), i), .45f, nullptr, [Near, i] { if (i == 1 || i == 8) UE_LOG(LogTemp, Display, TEXT("MENU: %d surfers within 28 m of the two towers"), Near()); return true; } });
+		Stops.Add({ TEXT("still_one"), .3f, nullptr, [Tells] { return Tells(TEXT("after firing")); }, false });
 		return;
 	}
 	if (Name == TEXT("carlook"))
