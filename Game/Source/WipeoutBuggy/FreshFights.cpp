@@ -110,7 +110,7 @@ void FFreshBosses::MeetsCar(FSurfer& S)
 	const FVector D = C->GetActorLocation() - S.Pos;
 	const FVector2f F = Forward(S);
 	const float X = D.X * F.X + D.Y * F.Y, Y = D.Y * F.X - D.X * F.Y, Speed = CarSpeed();
-	if (M.Who == EFreshBoss::Clock)
+	if (M.Who == EFreshBoss::Clock && !(S.Smash > 0.f && Now() < S.FrozenUntil))
 	{
 		// There's room for a car between his legs, and that's where the pendulum swings.
 		if (FMath::Abs(Y) < 185.f && D.Z > -200.f && D.Z < 520.f) { if (FMath::Abs(X) < 260.f && Speed > 4.f) HitPendulum(S, M); return; }
