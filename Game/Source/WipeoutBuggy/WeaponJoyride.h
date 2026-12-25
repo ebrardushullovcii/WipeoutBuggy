@@ -29,28 +29,29 @@ class FJoyrideAct : public FTrickAct
 	struct FFaller { FShot W; int32 Id = 0; FVector From, To; float T = 0; bool bDown = false; };
 	TArray<FRider> Riders;
 	TArray<FFaller> Fallers;
+	/** Shots that fired while all riders were busy, waiting for the next rider to come free. */
+	TArray<FShot> Pending;
 
 	/** From the art, at 30 a second: the ring drags through the group on frames 10 to 20 of Scoop, about 2.8 m behind the saucer. In Tip everybody is out between frames 14 and 24, one every two. */
 	static constexpr float RingFrom = 9 / 30.f, RingTo = 19 / 30.f, RingBehind = 280.f, TipFrom = 13 / 30.f, TipEvery = 2 / 30.f;
 	static constexpr float Height = 580.f, Arrive = 0.7f, Vanish = 0.8f, FallTime = 0.6f;
-	static constexpr int32 Seats = 6;
+	static constexpr int32 Seats = 6, QueueCap = 8;
 	static inline const FLinearColor Alien = FLinearColor(0.35f, 1.f, 0.3f);
 
 public:
 	static inline FTrickNumber Most = FTrickNumber(TEXT("Riders"), 3.f);
 	static inline FTrickNumber Pace = FTrickNumber(TEXT("Pace"), 12.f);
 	static inline FTrickNumber TipAfter = FTrickNumber(TEXT("TipAfter"), 4.2f);
-	/** A shot does as much as all the drops of one at level 5, times Worth, because the net is out less often. It is shared out among everybody in the net. With fewer than this many in it, it counts as this many. */
-	static inline FTrickNumber Shares = FTrickNumber(TEXT("Shares"), 4.f);
+	/** A shot does as much as all the drops of one at level 5, times Worth, shared out among whoever is actually in the net. */
 	static inline FTrickNumber Worth = FTrickNumber(TEXT("Worth"), 1.15f);
 	static inline FTrickNumber Room = FTrickNumber(TEXT("Room"), Seats);
 	/** How wide it hits where somebody comes down, next to the light of level 5. */
 	static inline FTrickNumber Splash = FTrickNumber(TEXT("Splash"), 1.5f);
 
 	virtual TArray<FName> Pieces() const override { return { "Joyride" }; }
-	virtual void Clear() override { Riders.Reset(); Fallers.Reset(); }
+	virtual void Clear() override { Riders.Reset(); Fallers.Reset(); Pending.Reset(); }
 
-	/** A shot is one round trip: somebody who is back already flies it, or one more comes along. */
+	/** A shot is one round trip: somebody who is back already flies it, one more comes along, or it queues until a rider is free. */
 	virtual bool Fire(const FShot& W) override
 	{
 		if (Near(CarFlat(), W.Reach, W).IsEmpty() && !Always()) return false;
@@ -60,7 +61,12 @@ public:
 			U->W = W; U->bJob = true; U->Tries = 0;
 			return true;
 		}
-		if (Riders.Num() >= FMath::RoundToInt(Tuned(Most))) return false;
+		if (Riders.Num() >= FMath::RoundToInt(Tuned(Most)))
+		{
+			if (Pending.Num() < QueueCap) Pending.Add(W);
+			else Pending.Last().Damage += W.Damage;
+			return true;
+		}
 		FRider U;
 		U.W = W; U.From = U.At = Machine; U.Lap = 137.f * Riders.Num(); U.Yaw = YawAlong(Ahead());
 		Riders.Add(MoveTemp(U));
@@ -92,6 +98,7 @@ public:
 			case EStep::Roam:
 			{
 				if (!IsOn()) { Next(U, EStep::Leave); break; }
+				if (!U.bJob && !Pending.IsEmpty()) { U.W = Pending[0]; Pending.RemoveAt(0); U.bJob = true; U.Tries = 0; }
 				if (U.bJob && Pick(U, false)) { Next(U, EStep::Seek); break; }
 				if (U.bJob && U.T > 1.5f) U.bJob = false; // nobody there. The next shot asks again
 				// Circles around the car until somebody shows up
@@ -141,7 +148,7 @@ public:
 				Want = To.GetSafeNormal2D() * Speed * 1.25f;
 				if (S && To.Size2D() > Speed * 0.3f && Age < FMath::Min(Tuned(TipAfter), LongestHold - 1.6f)) break;
 				// However many are in there, a full net and a half empty one are worth the same shot.
-				U.W.Damage *= Tuned(Worth) * U.W.Count / FMath::Max((float)U.Net.Num(), Tuned(Shares));
+				U.W.Damage *= Tuned(Worth) * U.W.Count / FMath::Max((float)U.Net.Num(), 1.f);
 				U.Out = 0;
 				Next(U, EStep::Tip);
 				Say("joyride_tip", U.At);
