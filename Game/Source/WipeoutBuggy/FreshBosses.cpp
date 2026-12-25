@@ -73,7 +73,13 @@ void FFreshBosses::SetNum(FName Row, float Value)
 
 // ---------------------------------------------------------------- setup
 
-FFreshBosses::~FFreshBosses() { if (Current == this) Current = nullptr; }
+FFreshBosses::~FFreshBosses() { Detach(); }
+
+void FFreshBosses::Detach()
+{
+	if (Current == this) Current = nullptr;
+	Crowd = nullptr; Round = nullptr; Dress = nullptr;
+}
 
 void FFreshBosses::Setup(ACrowd& InCrowd, ARoundGame& InRound)
 {
@@ -431,6 +437,7 @@ bool FFreshBosses::Move(FSurfer& S, float Dt)
 
 void FFreshBosses::Advance(float Dt)
 {
+	if (!Crowd) return;
 	const double T = Now();
 	if (const ABuggyPawn* C = Car())
 	{

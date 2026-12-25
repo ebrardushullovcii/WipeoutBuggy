@@ -23,9 +23,14 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
+#include "FreshBosses.h"
+#include "NewerEnemies.h"
+#include "SpecialEnemies.h"
+#include "SubletAct.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
 #include "UnrealClient.h"
+#include "WhistlerAct.h"
 
 namespace
 {
@@ -118,6 +123,7 @@ void ATowerTest::Tick(float Dt)
 	else if (Part == TEXT("smash")) Smash(Dt);
 	else if (Part == TEXT("throws")) Throws(Dt);
 	else if (Part == TEXT("merged")) Merged(Dt);
+	else if (Part == TEXT("crowd_endplay")) CrowdEndPlay(Dt);
 	else { if (Part == TEXT("sites")) Sites(); NextPart(); }
 }
 
@@ -141,6 +147,11 @@ void ATowerTest::NextPart()
 	Round->bEndlessHealth = true;
 	Car->bAutoDrive = true; Car->AutoInput = FBuggyInput();
 	Healths.Reset(); Hurt.Reset(); Lost = 0.f;
+	if (Part == TEXT("crowd_endplay"))
+	{
+		StartCrowdEndPlay();
+		return;
+	}
 	if (Part == TEXT("merged"))
 	{
 		Merge.bWasAnyRound = FMerged::bAnyRound; Merge.bWasFree = FMerged::bFree;
@@ -802,6 +813,117 @@ void ATowerTest::FinishMerged()
 	FFileHelper::SaveStringArrayToFile(Merge.Report, *TxtPath);
 	FFileHelper::SaveStringArrayToFile(Merge.Csv, *CsvPath);
 	UE_LOG(LogTemp, Display, TEXT("TowerTest merged: report saved to %s (%d towers)"), *TxtPath, Merge.Queue.Num());
+}
+
+void ATowerTest::StartCrowdEndPlay()
+{
+	CrowdEnd = FCrowdEndRun();
+	const TArray<FTowerSite>& AllSites = Round->Map().Sites;
+	for (int32 i = 0; i < AllSites.Num(); ++i)
+	{
+		if (CrowdEnd.SubletSite == INDEX_NONE && Round->Fits(i, "HermitCrab")) { CrowdEnd.SubletSite = i; continue; }
+		if (CrowdEnd.WhistlerSite == INDEX_NONE && i != CrowdEnd.SubletSite && Round->Fits(i, "LifeguardPost")) CrowdEnd.WhistlerSite = i;
+	}
+	if (CrowdEnd.SubletSite == INDEX_NONE || CrowdEnd.WhistlerSite == INDEX_NONE)
+	{
+		UE_LOG(LogTemp, Error, TEXT("TowerTest crowd_endplay: FAIL (missing sites: sublet=%d whistler=%d)"), CrowdEnd.SubletSite, CrowdEnd.WhistlerSite);
+		SetActorTickEnabled(false);
+		FPlatformMisc::RequestExitWithStatus(false, 1);
+		return;
+	}
+	Round->Xp = 100000;
+	ATowerActor* Sublet = Round->Build(CrowdEnd.SubletSite, "HermitCrab");
+	ATowerActor* Whistler = Round->Build(CrowdEnd.WhistlerSite, "LifeguardPost");
+	if (!Sublet || !Whistler)
+	{
+		UE_LOG(LogTemp, Error, TEXT("TowerTest crowd_endplay: FAIL (could not build Sublet or Whistler)"));
+		SetActorTickEnabled(false);
+		FPlatformMisc::RequestExitWithStatus(false, 1);
+		return;
+	}
+	while (Sublet->Tier[0] < 6 && Sublet->CanUpgrade(0)) Sublet->Upgrade(0);
+	Round->LinkTowers();
+	Round->StartWave();
+	Round->SkipQueue();
+	FSublet::Guests = 0;
+	FWhistler::bNow = true;
+	CrowdEnd.Sublet = Sublet;
+	CrowdEnd.Whistler = Whistler;
+	UE_LOG(LogTemp, Display, TEXT("TowerTest crowd_endplay: built Sublet Hotel (site %d) and Whistler (site %d)"), AllSites[CrowdEnd.SubletSite].Id, AllSites[CrowdEnd.WhistlerSite].Id);
+}
+
+void ATowerTest::CrowdEndPlay(float Dt)
+{
+	ACrowd* C = Round->Crowd();
+	ATowerActor* Sublet = CrowdEnd.Sublet.Get();
+	ATowerActor* Whistler = CrowdEnd.Whistler.Get();
+	if (!C || !Sublet || !Whistler)
+	{
+		UE_LOG(LogTemp, Error, TEXT("TowerTest crowd_endplay: FAIL (missing actor before teardown)"));
+		SetActorTickEnabled(false);
+		FPlatformMisc::RequestExitWithStatus(false, 1);
+		return;
+	}
+	const auto SpawnNearSite = [&](int32 SiteIdx, int32 Want)
+	{
+		const FTowerSite& S = Round->Map().Sites[SiteIdx];
+		int32 Road = 0;
+		for (int32 r = 1; r < S.Near.Num(); ++r) if (S.Near[r].X < S.Near[Road].X) Road = r;
+		const FRoad& R = Round->Map().Roads[Road];
+		int32 NearCount = 0;
+		const FVector2f Spot = R.At(S.Near[Road].Y);
+		for (const FSurfer& X : C->Surfers) if (!X.bDead && FVector2f::Distance(X.Flat(), Spot) < 2500.f) ++NearCount;
+		for (int32 i = NearCount; i < Want; ++i)
+		{
+			const float Along = FMath::Clamp(S.Near[Road].Y + Dice.FRandRange(-14.f, 4.f), 2.f, R.Length() - 20.f);
+			C->Spawn("Surfer", Road, Along, Dice.FRandRange(-260.f, 260.f), 20.f, 1.f);
+		}
+	};
+	SpawnNearSite(CrowdEnd.SubletSite, 18);
+	SpawnNearSite(CrowdEnd.WhistlerSite, 18);
+
+	const double Now = C->Clock();
+	int32 Held = 0, Fooled = 0;
+	for (const FSurfer& X : C->Surfers)
+	{
+		if (X.bDead) continue;
+		if (X.Mood == ESurferMood::Held) ++Held;
+		else if (X.FooledRest > Now + 25.0) ++Fooled;
+	}
+	if (FSublet::Guests > 0 && Held > 0 && Fooled > 0)
+	{
+		const bool bBeforeOk = FNewerEnemies::Get() != nullptr && FSpecialEnemies::Get() != nullptr && FFreshBosses::Get() != nullptr;
+		// Stop the round ticking for the rest of this frame, then end ACrowd before towers (unordered level teardown).
+		Round->SetActorTickEnabled(false);
+		C->EndPlay(EEndPlayReason::LevelTransition);
+		const bool bDetachedOk = FNewerEnemies::Get() == nullptr && FSpecialEnemies::Get() == nullptr && FFreshBosses::Get() == nullptr;
+		Sublet->EndPlay(EEndPlayReason::LevelTransition);
+		Whistler->EndPlay(EEndPlayReason::LevelTransition);
+		int32 HeldAfter = 0, FooledAfter = 0;
+		for (const FSurfer& X : C->Surfers)
+		{
+			if (X.bDead) continue;
+			if (X.Mood == ESurferMood::Held) ++HeldAfter;
+			else if (X.FooledRest > Now + 25.0) ++FooledAfter;
+		}
+		if (!bBeforeOk || !bDetachedOk || HeldAfter != 0 || FooledAfter != 0)
+		{
+			UE_LOG(LogTemp, Error, TEXT("TowerTest crowd_endplay: FAIL (before=%d detached=%d held=%d->%d fooled=%d->%d)"),
+				bBeforeOk, bDetachedOk, Held, HeldAfter, Fooled, FooledAfter);
+			SetActorTickEnabled(false);
+			FPlatformMisc::RequestExitWithStatus(false, 1);
+			return;
+		}
+		UE_LOG(LogTemp, Display, TEXT("TowerTest crowd_endplay: PASS (held=%d->0 fooled=%d->0 detached=1)"), Held, Fooled);
+		NextPart();
+		return;
+	}
+	if (Clock > 25.f)
+	{
+		UE_LOG(LogTemp, Error, TEXT("TowerTest crowd_endplay: FAIL (timeout: guests=%d held=%d fooled=%d)"), FSublet::Guests, Held, Fooled);
+		SetActorTickEnabled(false);
+		FPlatformMisc::RequestExitWithStatus(false, 1);
+	}
 }
 
 void ATowerTest::Finish()
