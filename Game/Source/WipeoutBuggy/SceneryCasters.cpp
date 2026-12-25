@@ -116,6 +116,9 @@ namespace SceneryCastersLocal
 		UStaticMesh::FBuildMeshDescriptionsParams How;
 		How.bFastBuild = true; How.bCommitMeshDescription = false; How.bMarkPackageDirty = false;
 		if (!Out->BuildFromMeshDescriptions({ &Mesh }, How) || !Out->GetRenderData()) return nullptr;
+		// A finished game doesn't measure a mesh that is made while playing, and the engine complains about that in the first picture (UVChannelData.bInitialized, an ensure with a crash report).
+		// These shapes wear no pictures, so there is nothing to measure: say so.
+		for (FStaticMaterial& Worn : Out->GetStaticMaterials()) if (!Worn.UVChannelData.bInitialized) Worn.UVChannelData = FMeshUVChannelInfo(1.f);
 		UE_LOG(LogTemp, Display, TEXT("SceneryCasters: %s, %d pieces, casts through a grid of %d triangles instead of %d, one corner every %.1f m"), *Name.ToString(), Pieces.Num(), Faces, Before, Step / 100.);
 		return Out;
 	}

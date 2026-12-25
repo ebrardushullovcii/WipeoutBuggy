@@ -149,6 +149,9 @@ namespace
 		UStaticMesh::FBuildMeshDescriptionsParams How;
 		How.bFastBuild = true; How.bCommitMeshDescription = false; How.bMarkPackageDirty = false;
 		if (!Mesh->BuildFromMeshDescriptions(List, How) || !Mesh->GetRenderData()) return nullptr;
+		// A finished game doesn't measure a mesh that is made while playing, and the engine complains about that in the first picture (UVChannelData.bInitialized, an ensure with a crash report).
+		// These shapes wear no pictures, so there is nothing to measure: say so.
+		for (FStaticMaterial& Worn : Mesh->GetStaticMaterials()) if (!Worn.UVChannelData.bInitialized) Worn.UVChannelData = FMeshUVChannelInfo(1.f);
 		for (int32 i = 1; i < Shapes.Num(); ++i) Mesh->GetRenderData()->ScreenSize[i] = Far[i - 1];
 		return Mesh;
 	}
