@@ -3,6 +3,7 @@
 #include "BuildRules.h"
 #include "FirstHour.h"
 #include "FlyerFacts.h"
+#include "LootScreen.h"
 #include "MapActors.h"
 #include "GameData.h"
 #include "Misc/PackageName.h"
@@ -10,6 +11,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
+#include "TunePanel.h"
 
 using namespace Sign;
 
@@ -72,28 +74,74 @@ namespace
 	{
 		TArray<int32> Out;
 		for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Cars); ++i) if (i < 5 || UProfile::InGame("Car", Cars[i].Name)) Out.Add(i);
+		// By price, so the next car to save for is the next tile. A tile keeps the name it has for keys and tests, which is its place in the list above.
+		Out.StableSort([](int32 A, int32 B) { return UProfile::PriceOf(Cars[A].Name) < UProfile::PriceOf(Cars[B].Name); });
 		return Out;
+	}
+	/** What a car's row in data/car_extras.csv says: its trick's name, what the trick does, the ground it likes and what it does for towers. "UglyTakeoff" reads as "Ugly takeoff". */
+	struct FCarWords { FString Trick, What, Ground, Towers; };
+	FCarWords WordsOfCar(FName Car)
+	{
+		FCarWords Out;
+		const FDataRow* R = FGameData::Get().Table("car_extras").Find(Car);
+		if (!R || R->Name("Trick").IsNone()) return Out;
+		for (const TCHAR C : R->Name("Trick").ToString()) { if (Out.Trick.Len() && FChar::IsUpper(C)) { Out.Trick += TEXT(' '); Out.Trick += FChar::ToLower(C); } else Out.Trick += C; }
+		Out.What = R->Text("TrickWhat"); Out.Ground = R->Text("GroundWhat"); Out.Towers = R->Text("TowerWhat");
+		return Out;
+	}
+
+	/** "Tricks and drifts on grass fill more boost" is a lot to read on a small line, so the picking page says "More boost on grass". The book has the whole sentence. */
+	FString GroundInShort(const FString& Sentence)
+	{
+		const int32 To = Sentence.Find(TEXT(" fill"), ESearchCase::CaseSensitive), From = To > 0 ? Sentence.Left(To).Find(TEXT(" on "), ESearchCase::CaseSensitive, ESearchDir::FromEnd) : INDEX_NONE;
+		return From > 0 ? TEXT("More boost") + Sentence.Mid(From, To - From) : Sentence;
 	}
 
 	/** Where the lines from the four signs end on each car, in the order of PartCards. */
 	struct FCarView { FName Name; const TCHAR* Side; const TCHAR* Photo; FVector2f Dot[4], Bend[4]; };
 	const FCarView Views[] = {
-		{ "Buggy", TEXT("buggy-side"), nullptr, { { 640, 600 }, { 1396, 590 }, { 612, 742 }, { 1395, 790 } }, { { 546, 300 }, { 1408, 300 }, { 532, 700 }, { 1432, 700 } } },
-		{ "Motorcycle", TEXT("side-motorcycle"), TEXT("photo-motorcycle"), { { 520, 345 }, { 1175, 595 }, { 745, 527 }, { 1395, 790 } }, { { 486, 300 }, { 1390, 300 }, { 560, 700 }, { 1432, 700 } } },
-		{ "MonsterTruck", TEXT("side-monster-truck"), TEXT("photo-monster-truck"), { { 560, 392 }, { 1290, 240 }, { 640, 570 }, { 1378, 753 } }, { { 510, 300 }, { 1390, 300 }, { 520, 700 }, { 1432, 700 } } },
+		// Seven of the side views leave room for the four signs since 25 December: buggy, motorcycle, monster truck, lawnmower, dragster, stretch limo and Snow Cat.
+		// Their points are the ones in art/screens/cars/points.json, and only fit those pictures.
+		{ "Buggy", TEXT("side-buggy"), TEXT("photo-buggy"), { { 600, 640 }, { 1330, 600 }, { 705, 690 }, { 1345, 835 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "Motorcycle", TEXT("side-motorcycle"), TEXT("photo-motorcycle"), { { 640, 545 }, { 1065, 710 }, { 822, 655 }, { 1395, 860 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "MonsterTruck", TEXT("side-monster-truck"), TEXT("photo-monster-truck"), { { 580, 545 }, { 1166, 490 }, { 720, 585 }, { 1365, 815 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		{ "TowTruck", TEXT("side-tow-truck"), TEXT("photo-tow-truck"), { { 540, 516 }, { 1296, 512 }, { 588, 749 }, { 1373, 749 } }, { { 500, 300 }, { 1390, 300 }, { 500, 700 }, { 1432, 700 } } },
 		{ "IceCreamTruck", TEXT("side-ice-cream-truck"), TEXT("photo-ice-cream-truck"), { { 564, 528 }, { 1212, 578 }, { 600, 756 }, { 1368, 756 } }, { { 500, 300 }, { 1390, 300 }, { 500, 700 }, { 1432, 700 } } },
-		{ "Lawnmower", TEXT("side-lawnmower"), TEXT("photo-lawnmower"), { { 732, 372 }, { 1344, 569 }, { 720, 732 }, { 1392, 800 } }, { { 520, 300 }, { 1390, 300 }, { 540, 700 }, { 1432, 700 } } },
+		{ "Lawnmower", TEXT("side-lawnmower"), TEXT("photo-lawnmower"), { { 600, 540 }, { 1270, 628 }, { 730, 636 }, { 1330, 858 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		{ "BumperCar", TEXT("side-bumper-car"), TEXT("photo-bumper-car"), { { 576, 732 }, { 1200, 672 }, { 684, 919 }, { 1212, 919 } }, { { 500, 300 }, { 1390, 300 }, { 510, 700 }, { 1410, 740 } } },
 		{ "SwanBoat", TEXT("side-swan-boat"), TEXT("photo-swan-boat"), { { 580, 560 }, { 981, 628 }, { 395, 872 }, { 1165, 905 } }, { { 500, 300 }, { 1380, 300 }, { 490, 700 }, { 1420, 700 } } },
-		{ "Dragster", TEXT("side-dragster"), TEXT("photo-dragster"), { { 804, 456 }, { 890, 570 }, { 561, 825 }, { 1500, 885 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
-		{ "StretchLimo", TEXT("side-stretch-limo"), TEXT("photo-stretch-limo"), { { 705, 636 }, { 1410, 705 }, { 570, 840 }, { 1386, 830 } }, { { 520, 300 }, { 1400, 300 }, { 500, 700 }, { 1432, 700 } } },
-		{ "SnowCat", TEXT("side-snow-cat"), TEXT("photo-snow-cat"), { { 648, 540 }, { 1344, 540 }, { 636, 792 }, { 1327, 792 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
+		// The dragster's armor sits low at the back, so the suspension's line goes around under it.
+		{ "Dragster", TEXT("side-dragster"), TEXT("photo-dragster"), { { 550, 722 }, { 935, 663 }, { 712, 812 }, { 1411, 872 } }, { { 510, 300 }, { 1390, 300 }, { 470, 790 }, { 1420, 700 } } },
+		{ "StretchLimo", TEXT("side-stretch-limo"), TEXT("photo-stretch-limo"), { { 806, 702 }, { 1225, 765 }, { 634, 788 }, { 1335, 885 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "SnowCat", TEXT("side-snow-cat"), TEXT("photo-snow-cat"), { { 760, 650 }, { 1200, 640 }, { 700, 716 }, { 1195, 840 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		{ "PopcornHarvester", TEXT("side-popcorn-harvester"), TEXT("photo-popcorn-harvester"), { { 588, 636 }, { 1056, 636 }, { 576, 816 }, { 1253, 768 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
 		{ "RunawayPiano", TEXT("side-runaway-piano"), TEXT("photo-runaway-piano"), { { 792, 384 }, { 1296, 624 }, { 629, 833 }, { 1358, 833 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
 		{ "LostLuggage", TEXT("side-lost-luggage"), TEXT("photo-lost-luggage"), { { 720, 564 }, { 1416, 588 }, { 629, 835 }, { 1351, 835 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
 		{ "FlyingSaucer", TEXT("side-flying-saucer"), TEXT("photo-flying-saucer"), { { 840, 564 }, { 1176, 655 }, { 672, 821 }, { 1313, 821 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } } };
 	const FCarView& ViewOf(FName Car) { for (const FCarView& V : Views) if (V.Name == Car) return V; return Views[0]; }
+	/** Whether a picture has been imported. The buggy's two are new, and a folder without them still has its old side view and shows the driver instead of a photo. */
+	bool ScreenIsThere(const TCHAR* Picture)
+	{
+		static TMap<FString, bool> Known;
+		if (const bool* Had = Known.Find(Picture)) return *Had;
+		return Known.Add(Picture, FPackageName::DoesPackageExist(FString(TEXT("/Game/Art/Screens/")) + Picture));
+	}
+
+	/**
+	 * Where a car's photo lies on the page that picks it, so the whole car stands in the free corner top left: above the driver's sign and left of the car's own.
+	 * The photos fill the screen and have nothing around them, so one only moves up or left, where signs hide the strip it leaves, or gets a little smaller from its top left corner.
+	 * In pixels of a 1920 x 1080 screen. A car that isn't here has a photo that fits, or one that no moving can save.
+	 */
+	struct FPhotoPlace { FName Name; float Up, Left, Size; };
+	const FPhotoPlace PhotoPlaces[] = {
+		{ "Motorcycle", 300, 0, 1 }, { "BumperCar", 40, 0, 1 }, { "SnowCat", 80, 0, 1 }, { "PopcornHarvester", 110, 60, 1 }, { "SwanBoat", 70, 0, 1 }, { "LostLuggage", 90, 0, 1 },
+		{ "FlyingSaucer", 110, 0, 1 }, { "Dragster", 70, 100, 1 }, { "StretchLimo", 80, 100, 1 }, { "RunawayPiano", -15, 0, .87f } };
+	// ---- from the F1 menu
+	static bool bPlacePhotos = true;
+	static float PhotoPlaceShare = 1.f;
+	/** What the sign on the picking page says about a car. The F1 menu can hold one of them to look at it, and that never buys or picks anything. */
+	enum class ECarSign : uint8 { Driving, Mine, Sale, Short, Soon };
+	static int32 SignToSee = 0;
 
 	struct FTowerFace { FName Name; const TCHAR* Title; const TCHAR* Picture; const TCHAR* Role; };
 	const FTowerFace TowerFaces[] = {
@@ -119,6 +167,24 @@ namespace
 	{
 		const float K = FMath::Min(1.f, Room / FMath::Max(Measure(S, Font(Face, Px)).X, 1.f));
 		P.Text(S, At + FVector2f(0, Px * (1.f - K) * .7f), Face, Px * K, C, Align);
+	}
+	/** One line, or two of about the same length, so no single word is left over. Letters only shrink when two lines aren't enough. */
+	void OneOrTwoLines(const FPainter& P, const FString& S, FVector2f At, float Room, EFont Face, float Px, const FLinearColor& C)
+	{
+		const FSlateFontInfo Letters = Font(Face, Px);
+		if (Measure(S, Letters).X <= Room) { P.Text(S, At + FVector2f(0, Px * .5f), Face, Px, C); return; }
+		int32 Cut = INDEX_NONE;
+		float Widest = TNumericLimits<float>::Max();
+		for (int32 i = 1; i < S.Len() - 1; ++i)
+		{
+			if (S[i] != TEXT(' ')) continue;
+			const float Both = FMath::Max(Measure(S.Left(i), Letters).X, Measure(S.Mid(i + 1), Letters).X);
+			if (Both < Widest) { Widest = Both; Cut = i; }
+		}
+		if (Cut == INDEX_NONE) { Fitted(P, S, At, Room, Face, Px, C); return; }
+		const float K = FMath::Min(1.f, Room / Widest);
+		P.Text(S.Left(Cut), At, Face, Px * K, C);
+		P.Text(S.Mid(Cut + 1), At + FVector2f(0, Px * 1.14f), Face, Px * K, C);
 	}
 }
 
@@ -333,7 +399,7 @@ void SMenuScreens::Map(FPainter& P)
 	}
 
 	const bool bSquares = !FBuildRules::bAnywhere; // towers can stand nearly anywhere, so the squares would say little
-	const float High = !bOpen ? 340.f : bSquares ? 500.f : 454.f;
+	const float High = !bOpen ? 340.f : bSquares ? 456.f : 410.f;
 	const FVector2f At(W - 590 + ShakeOf("Info"), 128), In = At + FVector2f(34, 26);
 	P.Plate(EPlate::Rivets, At, { 560, High });
 	Fitted(P, M.Title, In, 492, EFont::Sign, 58, Mustard);
@@ -357,7 +423,9 @@ void SMenuScreens::Map(FPainter& P)
 		{
 			const FDataRow* Next = Me().NextForStars();
 			const int32 Short = Next ? Next->Int("Amount") - Me().Stars() : 0;
-			const FString Text = FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars()) + (!Next ? FString() : Short > 0 ? FString::Printf(TEXT("%d more for %s"), Short, *OpensText(FName(*Next->Cells[0]), true)) : TEXT("Next round: ") + OpensText(FName(*Next->Cells[0]), true)) + (Next ? FString() : FString(TEXT("That's all of them!")));
+			// A new start's short round brings no star, but it does bring the next thing in line.
+			const bool bWarmUp = Next && Me().IsGentle() && Me().Rounds() < FFirstHour::GiftRounds() && ShownList(M.Name) == FFirstHour::Waves();
+			const FString Text = bWarmUp ? TEXT("Warm-up round: win it for ") + OpensText(FName(*Next->Cells[0]), true) : FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars()) + (!Next ? FString() : Short > 0 ? FString::Printf(TEXT("%d more for %s"), Short, *OpensText(FName(*Next->Cells[0]), true)) : TEXT("Next round: ") + OpensText(FName(*Next->Cells[0]), true)) + (Next ? FString() : FString(TEXT("That's all of them!")));
 			const float TW = FMath::Min(Measure(Text, Font(EFont::ExtraBold, 26)).X, 470.f);
 			P.Plate(EPlate::Navy, { W - 90 - TW, At.Y + High + 22 }, { TW + 60, 66 });
 			Fitted(P, Text, { W - 60 - TW, At.Y + High + 37 }, 470, EFont::ExtraBold, 26, Mustard);
@@ -463,7 +531,18 @@ void SMenuScreens::Ride(FPainter& P)
 	for (const int32 i : Tiles) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
 	const FName Seen = bCarInfo ? Pick.Driver : Drivers[ShownDriver].Name;
 	const TCHAR* CarPhoto = bCarInfo && UProfile::InGame("Car", Cars[ShownCar].Name) ? ViewOf(Cars[ShownCar].Name).Photo : nullptr;
-	Backdrop(P, CarPhoto ? CarPhoto : *FChallenges::Photo(Seen), false, CarPhoto || Me().CanUse("Driver", Seen) ? 0.f : .5f);
+	if (CarPhoto && !ScreenIsThere(CarPhoto)) CarPhoto = nullptr;
+	const FPhotoPlace* Place = nullptr;
+	if (CarPhoto && bPlacePhotos) for (const FPhotoPlace& X : PhotoPlaces) if (X.Name == Cars[ShownCar].Name) Place = &X;
+	if (Place)
+	{
+		// The same photo lies under it, blurred, for the thin gaps between the signs where the moved one has ended.
+		Backdrop(P, CarPhoto, true);
+		const FVector2f S = PictureSize(CarPhoto);
+		const float K = FMath::Max(W / S.X, H / S.Y), Shrunk = FMath::Lerp(1.f, Place->Size, PhotoPlaceShare);
+		P.Image(CarPhoto, FVector2f((W - S.X * K) * .5f - Place->Left * PhotoPlaceShare, (H - S.Y * K) * .5f - Place->Up * PhotoPlaceShare), S * K * Shrunk);
+	}
+	else Backdrop(P, CarPhoto ? CarPhoto : *FChallenges::Photo(Seen), false, CarPhoto || Me().CanUse("Driver", Seen) ? 0.f : .5f);
 	const auto Bonus = [](FName D) { return FGameData::Get().Table("drivers").Get(D).Text("What"); };
 
 	// Two rows of eight, and the plate grows upwards.
@@ -486,55 +565,144 @@ void SMenuScreens::Ride(FPainter& P)
 		Add(Id, C, Size, [this, i, bUse, bMine] { if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Driver = Drivers[i].Name; Sound(TEXT("pick_driver"), 10, i % 10 + 1); }, true);
 	}
 	const FVector2f B(1216 + (W - 1920), H - 292);
-	// Five in a row, and a second row grows upwards.
+	// Five in a row, and more rows grow upwards.
 	const int32 Rows = (Tiles.Num() + 4) / 5;
-	P.Plate(EPlate::Navy, B - FVector2f(0, (Rows - 1) * 128), { 674, 146.f + (Rows - 1) * 128 });
+	constexpr float RowStep = 120;
+	P.Plate(EPlate::Navy, B - FVector2f(0, (Rows - 1) * RowStep), { 674, 146.f + (Rows - 1) * RowStep });
+	int32 Driving = 0;
 	for (int32 Tile = 0; Tile < Tiles.Num(); ++Tile)
 	{
 		const int32 i = Tiles[Tile];
 		const FCarFace& K = Cars[i];
 		const FName Id = SpotId(TEXT("Car"), i);
-		const FVector2f C = B + FVector2f(20 + Tile % 5 * 128, 18 - (Rows - 1 - Tile / 5) * 128), Size(116, 110);
+		const FVector2f C = B + FVector2f(20 + Tile % 5 * 128, 18 - (Rows - 1 - Tile / 5) * RowStep), Size(116, 104);
 		const bool bMine = Pick.Car == K.Name, bUse = Me().CanUse("Car", K.Name), bSale = !bUse && UProfile::InGame("Car", K.Name);
+		if (bMine) Driving = i;
 		if (On(Id)) P.FocusRing(C, Size, 14, Cream);
 		P.Outlined(C, Size, bMine ? Mustard : NavyLight, 14, 3);
-		if (i == 0) P.Image(K.Icon, C + FVector2f(6, 10), { 104, 89 }); else P.Image(K.Icon, C + FVector2f(11, 8), { 94, 94 }, bUse || bSale ? FLinearColor::White : Shadow);
-		if (bSale) { const FString Cost = Number(UProfile::PriceOf(K.Name)); const float CW = Measure(Cost, Font(EFont::Black, 22)).X + 44; P.Outlined(C + FVector2f(58 - CW * .5f, 84), { CW, 32 }, Me().Points() >= UProfile::PriceOf(K.Name) ? Mustard : Hex(0x46586A), 10, 3, Ink); Bolt(P, C + FVector2f(58 - CW * .5f + 8, 88), 24); P.Text(Cost, C + FVector2f(58 - CW * .5f + 35, 85), EFont::Black, 22, Me().Points() >= UProfile::PriceOf(K.Name) ? Ink : Cream); }
-		else if (!bUse) Lock(P, C + FVector2f(100, 94), 42);
+		if (i == 0) P.Image(K.Icon, C + FVector2f(12, 0), { 92, 79 }); else P.Image(K.Icon, C + FVector2f(18, 0), { 80, 80 }, bUse || bSale ? FLinearColor::White : Shadow);
+		// A price, or whose it is: every car says one of the two, inside its tile so the ring around another one never covers it.
+		if (bUse || bSale)
+		{
+			const FString Says = bUse ? FString(TEXT("Yours")) : Number(UProfile::PriceOf(K.Name));
+			const bool bCan = bUse || Me().Points() >= UProfile::PriceOf(K.Name);
+			const float Coin = bUse ? 0.f : 27.f, Wide = Measure(Says, Font(EFont::Black, 22)).X + Coin + 18.f, X = 58 - Wide * .5f;
+			P.Outlined(C + FVector2f(X, 70), { Wide, 30 }, bUse ? Teal : bCan ? Mustard : Hex(0x46586A), 10, 3, Ink);
+			if (bSale) Bolt(P, C + FVector2f(X + 8, 73), 24);
+			P.Text(Says, C + FVector2f(X + 9 + Coin, 70), EFont::Black, 22, bSale && bCan ? Ink : Cream);
+		}
+		else Lock(P, C + FVector2f(98, 86), 40);
+		if (bMine) P.Piece(TEXT("check"), C + FVector2f(78, 3), { 34, 34 });
 		Add(Id, C, Size, [this, i, bUse, bMine, bSale] { if (bSale) { BuyCar(i); return; } if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Car = Cars[i].Name; Sound(TEXT("pick_car"), 10, i % 10 + 1); }, true);
 	}
-	Button(P, "Go", Racing.IsNone() ? EPlate::Mustard : EPlate::Red, { B.X, H - 126 }, { 674, 96 }, Racing.IsNone() ? TEXT("Next") : TEXT("Race!"), 42, [this] { Next(); }, &KeyNext);
+	// Somebody who looks at one car and drives another reads here which one they'd leave with. The key only shows where it really does that: on a car's tile it buys or picks.
+	bool bEnterGoes = On("Go") || On(SpotId(TEXT("Car"), Driving));
+	for (int32 i = 0; i < Crew; ++i) bEnterGoes |= Drivers[i].Name == Pick.Driver && On(SpotId(TEXT("Driver"), i));
+	const bool bOther = bCarInfo && ShownCar != Driving;
+	const FString With = bOther ? FString(TEXT(" with the ")) + Cars[Driving].Title : FString();
+	Button(P, "Go", Racing.IsNone() ? EPlate::Mustard : EPlate::Red, { B.X, H - 126 }, { 674, 96 }, Racing.IsNone() ? TEXT("Next") + With : TEXT("Race") + With + TEXT("!"), bOther ? 34 : 42, [this] { Next(); }, bEnterGoes ? &KeyNext : nullptr);
 
-	// Who or what the duck is looking at.
-	const bool bCar = bCarInfo;
-	const FName Name = bCar ? Cars[ShownCar].Name : Drivers[ShownDriver].Name;
-	const bool bUse = Me().CanUse(bCar ? "Car" : "Driver", Name), bSale = bCar && !bUse && UProfile::InGame("Car", Name);
-	const FVector2f At(bCar ? W - 640 + ShakeOf("Info") : 30 + ShakeOf("Info"), 130), Size(610, bUse ? 214.f : bSale ? 306.f : bCar || !UProfile::InGame("Driver", Name) ? 268.f : FChallenges::IsKnown(Name, Me()) ? 356.f : 292.f);
-	P.Plate(EPlate::Navy, At, Size);
-	Fitted(P, bCar ? FString(Cars[ShownCar].Title) : FGameData::Get().Table("drivers").Get(Name).Text("DisplayName"), At + FVector2f(30, 18), 550, EFont::Sign, 50, Mustard);
-	Fitted(P, bCar ? Cars[ShownCar].Feel : Drivers[ShownDriver].Who, At + FVector2f(30, 90), 550, EFont::Bold, 29, Cream);
-	const FString Good = bCar ? FString(TEXT("Starts with: ")) + Cars[ShownCar].Weapon : Bonus(Name);
-	const float GW = FMath::Min(Measure(Good, Font(EFont::ExtraBold, 29)).X, 514.f);
-	P.Fill(At + FVector2f(30, 138), { GW + 36, 52 }, Ink, 10);
-	Fitted(P, Good, At + FVector2f(48, 144), 514, EFont::ExtraBold, 29, Mustard);
-	if (bSale)
+	// The right side is always about a car: the one the duck looks at, or else the one they drive. As wide as the tiles under it.
 	{
-		// Not the duck's business: the car's own tile buys it too.
-		const int32 Cost = UProfile::PriceOf(Name), Short = Cost - Me().Points();
-		Button(P, "BuyCar", Short > 0 ? EPlate::Off : EPlate::Teal, At + FVector2f(30, 208), { 550, 74 }, Short > 0 ? FString::Printf(TEXT("%s points short of %s"), *Number(Short), *Number(Cost)) : FString::Printf(TEXT("Buy it for %s points"), *Number(Cost)), 29, [this] { BuyCar(ShownCar); }, nullptr, true);
-	}
-	else if (!bUse)
-	{
-		Lock(P, At + FVector2f(52, 226), 44);
-		if (!bCar && UProfile::InGame("Driver", Name) && !FChallenges::IsKnown(Name, Me())) P.Wrapped(FString::Printf(TEXT("Waits for you here: %s"), *FChallenges::MapOf(Name)), At + FVector2f(88, 206), 492, EFont::Bold, 27, Cream, 1.15f);
-		else if (bCar || !UProfile::InGame("Driver", Name)) P.Text(TEXT("Coming soon"), At + FVector2f(88, 208), EFont::ExtraBold, 29, Mustard); // nobody should save up for something that can't be driven yet
+		const int32 Car = bCarInfo ? ShownCar : Driving;
+		const FCarFace& K = Cars[Car];
+		const bool bUse = Me().CanUse("Car", K.Name), bInGame = UProfile::InGame("Car", K.Name);
+		const int32 Cost = UProfile::PriceOf(K.Name), Missing = Cost - Me().Points();
+		ECarSign State = bUse ? (Car == Driving ? ECarSign::Driving : ECarSign::Mine) : !bInGame ? ECarSign::Soon : Missing > 0 ? ECarSign::Short : ECarSign::Sale;
+		const bool bOnlyLook = SignToSee > 0;
+		if (bOnlyLook) State = ECarSign(SignToSee - 1);
+		const FCarWords Says = WordsOfCar(K.Name);
+		const FVector2f Card(B.X + (bCarInfo ? ShakeOf("Info") : 0.f), 116), CardSize(674, FMath::Min(420.f, B.Y - (Rows - 1) * RowStep - 12 - 116)), L = Card + FVector2f(28, 0);
+		const float Room = CardSize.X - 56;
+		P.Plate(EPlate::Navy, Card, CardSize);
+		Fitted(P, K.Title, L + FVector2f(0, 8), Room, EFont::Sign, 46, Mustard);
+		Fitted(P, K.Feel, L + FVector2f(0, 66), Room, EFont::Bold, 27, Cream);
+
+		// What you buy it for, with the button that does it, like the sign that shows the trick during a round.
+		const FKeyName TrickKey = FGameSettings::Get().Hint(EAct::Trick);
+		P.Fill(L + FVector2f(-6, 104), { Room + 12, 122 }, Ink, 12);
+		const float KW = P.Key(TrickKey, L + FVector2f(12, 114)), Label = P.Text(TEXT("Its trick"), L + FVector2f(Room - 12, 120), EFont::ExtraBold, 24, Hex(0xAAB4B9), EAlign::Right);
+		Fitted(P, Says.Trick, L + FVector2f(26 + KW, 112), Room - 58 - KW - Label, EFont::Sign, 31, Mustard);
+		OneOrTwoLines(P, Says.What, L + FVector2f(12, 163), Room - 24, EFont::Bold, 25, Cream);
+
+		// The same three pictures as in the book of all upgrades.
+		const TPair<FString, FString> Facts[] = { { FLootScreen::Icon(FGameData::Get().Table("cars").Get(K.Name).Name("StartingWeapon")), FString(TEXT("Starts with: ")) + K.Weapon }, { TEXT("big-tank"), GroundInShort(Says.Ground) }, { TEXT("tower-lighthouse"), Says.Towers } };
+		for (int32 i = 0; i < 3; ++i)
+		{
+			const FVector2f At = L + FVector2f(0, 234 + i * 35);
+			if (Facts[i].Value.IsEmpty()) continue;
+			P.Image(Facts[i].Key, At + FVector2f(-4, -1), { 36, 36 });
+			Fitted(P, Facts[i].Value, At + FVector2f(44, 0), Room - 44, EFont::Bold, 27, Cream);
+		}
+
+		// Whose it is and what it costs, always in the same place.
+		const FVector2f Foot = L + FVector2f(-2, 344), FootSize(Room + 4, 56);
+		if (State == ECarSign::Sale || State == ECarSign::Short)
+		{
+			// Looks like the garage's own buttons. Not the duck's business: the car's tile buys it too.
+			const bool bCan = State == ECarSign::Sale;
+			if (On("BuyCar")) P.FocusRing(Foot, FootSize);
+			P.Outlined(Foot, FootSize, bCan ? Teal : Hex(0x46586A), 11);
+			const FKeyName Buy{ TEXT("Enter"), TEXT("A") };
+			const float BuyKey = bCan && (On("BuyCar") || On(SpotId(TEXT("Car"), Car))) ? P.Key(Buy, Foot + FVector2f(14, 7)) + 14.f : 0.f;
+			const float Price = P.Text(Number(Cost), Foot + FVector2f(FootSize.X - 18, 6), EFont::Black, 36, Cream, EAlign::Right);
+			Bolt(P, Foot + FVector2f(FootSize.X - 60 - Price, 10), 36);
+			// With nothing at all, "1,200 short" of 1,200 says nothing new. Where points come from does.
+			Fitted(P, bCan ? FString(TEXT("Buy it")) : Me().Points() <= 0 ? FString(TEXT("Every round pays points")) : Number(FMath::Max(Missing, 1)) + TEXT(" points short"), Foot + FVector2f(18 + BuyKey, 8), FootSize.X - 96 - Price - BuyKey, EFont::Sign, 28, Cream);
+			if (!bOnlyLook) Add("BuyCar", Foot, FootSize, [this, Car] { BuyCar(Car); }, true);
+		}
+		else if (State == ECarSign::Soon)
+		{
+			Lock(P, Foot + FVector2f(24, 26), 40);
+			P.Text(TEXT("Coming soon"), Foot + FVector2f(60, 9), EFont::Sign, 27, Mustard); // nobody should save up for something that can't be driven yet
+		}
 		else
 		{
-			const float Down = P.Wrapped(FChallenges::Text(Name), At + FVector2f(88, 206), 492, EFont::Bold, 27, Cream, 1.15f);
-			P.Text(FChallenges::Progress(Name, Me()), At + FVector2f(88, 214 + Down), EFont::ExtraBold, 27, Mustard);
+			P.Piece(TEXT("check"), Foot + FVector2f(6, 8), { 40, 40 });
+			P.Text(State == ECarSign::Driving ? TEXT("You drive this one") : TEXT("It's yours"), Foot + FVector2f(60, 9), EFont::Sign, 27, Cream);
+			if (State == ECarSign::Mine)
+			{
+				const FKeyName Take{ TEXT("Enter"), TEXT("A") };
+				const float Drive = P.Text(TEXT("Drive it"), Foot + FVector2f(FootSize.X - 8, 11), EFont::ExtraBold, 28, Cream, EAlign::Right);
+				P.Key(Take, Foot + FVector2f(FootSize.X - 22 - Drive - FPainter::KeyWidth(Take, P.bPad), 7));
+			}
+		}
+	}
+	if (!bCarInfo)
+	{
+		const FName Name = Drivers[ShownDriver].Name;
+		const bool bUse = Me().CanUse("Driver", Name), bInGame = UProfile::InGame("Driver", Name);
+		const FVector2f At(30 + ShakeOf("Info"), 130), Size(610, bUse ? 214.f : !bInGame ? 268.f : FChallenges::IsKnown(Name, Me()) ? 356.f : 292.f);
+		P.Plate(EPlate::Navy, At, Size);
+		Fitted(P, FGameData::Get().Table("drivers").Get(Name).Text("DisplayName"), At + FVector2f(30, 18), 550, EFont::Sign, 50, Mustard);
+		Fitted(P, Drivers[ShownDriver].Who, At + FVector2f(30, 90), 550, EFont::Bold, 29, Cream);
+		const FString Good = Bonus(Name);
+		const float GW = FMath::Min(Measure(Good, Font(EFont::ExtraBold, 29)).X, 514.f);
+		P.Fill(At + FVector2f(30, 138), { GW + 36, 52 }, Ink, 10);
+		Fitted(P, Good, At + FVector2f(48, 144), 514, EFont::ExtraBold, 29, Mustard);
+		if (!bUse)
+		{
+			Lock(P, At + FVector2f(52, 226), 44);
+			if (!bInGame) P.Text(TEXT("Coming soon"), At + FVector2f(88, 208), EFont::ExtraBold, 29, Mustard);
+			else if (!FChallenges::IsKnown(Name, Me())) P.Wrapped(FString::Printf(TEXT("Waits for you here: %s"), *FChallenges::MapOf(Name)), At + FVector2f(88, 206), 492, EFont::Bold, 27, Cream, 1.15f);
+			else
+			{
+				const float Down = P.Wrapped(FChallenges::Text(Name), At + FVector2f(88, 206), 492, EFont::Bold, 27, Cream, 1.15f);
+				P.Text(FChallenges::Progress(Name, Me()), At + FVector2f(88, 214 + Down), EFont::ExtraBold, 27, Mustard);
+			}
 		}
 	}
 	Shell(P);
+}
+
+namespace CarPagesTune
+{
+	static FTunePageMaker Page(TEXT("Car pages"), 49, [](FTunePage& P, UTunePanel&)
+	{
+		P.Switch(TEXT("Picking a car: its photo moved so the whole car is in the free corner"), "CarPhotoPlaced", [] { return bPlacePhotos; }, [](bool b) { bPlacePhotos = b; }).Starts(1);
+		P.Number(TEXT("Picking a car: how far the photos are moved"), TEXT("%"), "CarPhotoShare", 10, 0, 150, 0, [] { return PhotoPlaceShare * 100.0; }, [](double V) { PhotoPlaceShare = float(V / 100.0); }).Starts(100);
+		P.Choice(TEXT("Picking a car: what its sign says, only to look at"), NAME_None, [] { return TArray<FString>{ TEXT("As it is"), TEXT("You drive it"), TEXT("It's yours"), TEXT("Buy it"), TEXT("Points missing"), TEXT("Coming soon") }; }, [] { return SignToSee; }, [](int32 To) { SignToSee = To; }).Starts(0);
+	});
 }
 
 // ---------------------------------------------------------------- towers
@@ -623,6 +791,8 @@ void SMenuScreens::BuyPart(FName Part, FVector2f Middle)
 {
 	const FGarageOffer O = Me().Offer(Pick.Car, Part);
 	if (!O.Level) { Sound(TEXT("ui_click"), 3); return; }
+	// Never for a car that isn't theirs, however this page was opened.
+	if (!Me().CanUse("Car", Pick.Car)) { Shake(Part); return; }
 	if (!Me().Buy(Pick.Car, Part)) { Shake(Part); return; }
 	Sound(TEXT("garage_buy"), 4, UProfile::Parts().Find(Part) + 1);
 	Confetti(Middle, 24);
@@ -651,7 +821,7 @@ void SMenuScreens::BuyCar(int32 Which)
 void SMenuScreens::GaragePage(FPainter& P)
 {
 	const FCarView& View = ViewOf(Pick.Car);
-	Backdrop(P, View.Side);
+	Backdrop(P, ScreenIsThere(View.Side) ? View.Side : TEXT("buggy-side"));
 	const FVector2f Off((W - 1920) * .5f, (H - 1080) * .5f);
 	for (int32 i = 0; i < 4; ++i)
 	{
@@ -660,6 +830,16 @@ void SMenuScreens::GaragePage(FPainter& P)
 		const TArray<FVector2f> Wire = { Off + C.At + FVector2f(bLeft ? 424 : 0, 140), Off + View.Bend[i], Off + View.Dot[i] };
 		P.Line(Wire, Ink, 13); P.Line(Wire, Mustard, 6);
 		P.Circle(Off + View.Dot[i], 17, Mustard, 6, Ink);
+	}
+	// Which car this is and what its trick is called, over the car like the headline of the difficulty page.
+	for (const FCarFace& K : Cars)
+	{
+		if (K.Name != Pick.Car) continue;
+		const float Room = PartCards[1].At.X - PartCards[0].At.X - 424 - 60;
+		const float Px = FMath::Min(56.f, 56.f * Room / FMath::Max(Measure(K.Title, Font(EFont::Sign, 56)).X, 1.f));
+		P.Text(K.Title, { W * .5f, 104 }, EFont::Sign, Px, Mustard, EAlign::Center, 6, 5);
+		const FString Trick = WordsOfCar(K.Name).Trick;
+		if (!Trick.IsEmpty()) P.Text(TEXT("Trick: ") + Trick, { W * .5f, 192 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4);
 	}
 	for (const FPartCard& C : PartCards)
 	{
@@ -695,6 +875,6 @@ void SMenuScreens::GaragePage(FPainter& P)
 	HatSign(P, Off + FVector2f(28, 858));
 	const bool bNew = IsNew();
 	Button(P, "PickMap", EPlate::Mustard, { W * .5f - 190, H - 118 }, { 380, 92 }, Racing.IsNone() ? TEXT("Pick a map") : TEXT("Back to the race"), 36, [this] { Next(); });
-	if (bNew) P.Text(TEXT("Every round pays points, even a lost one"), { W * .5f, H - 166 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4.5f);
+	if (bNew) P.Text(TEXT("Every round pays points, even a lost one"), { W * .5f + 580, H - 92 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4.5f); // beside the button, because the wheels stand above it
 	Shell(P);
 }

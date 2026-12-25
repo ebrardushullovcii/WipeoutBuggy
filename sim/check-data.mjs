@@ -16,7 +16,8 @@ const files = (dir, end) => fs.existsSync(dir) ? fs.readdirSync(dir).filter(f =>
 const where = new Map(); // row -> 'data/x.csv line 5, Name'
 const at = (table, row) => where.get(row) ?? `data/${table}.csv${row ? `, ${row}` : ''}`;
 const say = (list, place, what, fix) => { if (!list.some(p => p.place === place && p.what === what)) list.push({place, what, fix}); };
-const need = (ok, place, what, fix) => { if (!ok) say(mistakes, place, what, fix); };
+// Searching for a spelling suggestion is expensive. Ask for it only on failure.
+const need = (ok, place, what, fix) => { if (!ok) say(mistakes, place, what, typeof fix === 'function' ? fix() : fix); };
 const quote = l => l.map(x => `"${x}"`).join(', ');
 const some = (l, n = 6) => l.slice(0, n).join(', ') + (l.length > n ? ` and ${l.length - n} more` : '');
 
@@ -63,9 +64,11 @@ const readme = text(path.join(DATA, 'README.md')), listedFiles = [...(/## Files\
 for (const t of listedFiles) need(fs.existsSync(path.join(DATA, `${t}.csv`)), `data/${t}.csv`, 'The table is gone, but data/README.md still lists it.', 'Put it back. If it was renamed or removed on purpose, correct the README.');
 if (mistakes.length) { skipped.push('everything else, until the files above can be read'); finish(); }
 
-const {d} = read(), table = t => d[t] ?? [], row = (t, name) => table(t).find(r => r.Name === name), names = t => table(t).map(r => r.Name);
+const {d} = read(), table = t => d[t] ?? [], row = (t, name) => table(t).find(r => r.Name === name);
 for (const [t, rows] of Object.entries(d)) rows.forEach((r, i) => where.set(r, `data/${t}.csv line ${i + 2}, ${r.Name || 'a row without a name'}`));
 for (const [t, rows] of Object.entries(d)) d[t] = rows.filter(r => { const blank = r.Name === '' && Object.values(r).every(v => !v); need(!blank, at(t, r), 'The line is empty.', 'Remove it. The simulation takes it for a row.'); return !blank; });
+const tableNames = new Map(Object.entries(d).map(([t, rows]) => [t, rows.map(r => r.Name)]));
+const names = t => tableNames.get(t) ?? [];
 const line = r => Number(/line (\d+)/.exec(where.get(r))[1]);
 
 // Every word that the game, the simulation or data/README.md uses. Whatever a table names has to be one of them.
@@ -163,7 +166,7 @@ for (const [t, name] of Object.entries(ROWNAMES)) for (const r of table(t)) need
 // ---------------------------------------------------------------- names that point to another table
 
 // unfinished: this row may point to something that doesn't exist yet, unless it's clearly a typo.
-const points = (t, r, c, all, to, unfinished) => { if (!r[c] && r[c] !== 0 || new Set(all).has(r[c])) return; const close = typo(r[c], all);
+const points = (t, r, c, all, to, unfinished) => { if (!r[c] && r[c] !== 0 || all.includes(r[c])) return; const close = typo(r[c], all);
   if (unfinished && close === undefined) say(todo, at(t, r), `${c} "${r[c]}" doesn't exist in ${to} yet.`, `Add it to ${to} before this row is Ready.`);
   else need(false, at(t, r), `${c} "${r[c]}" isn't in ${to}.`, close !== undefined ? `Did you mean "${close}"?` : didYouMean(r[c], all)); };
 const parts = ['Engine', 'Suspension', 'Tires', 'Armor'], allModes = ['Playtest', 'First', ...new Set(table('maps').map(m => m.WaveMode))], bosses = table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name);
@@ -193,7 +196,8 @@ for (const m of table('merged_towers')) need(!table('merged_looks').length || ro
 for (const e of table('enemy_moves')) if (e.Enemy !== 'All') points('enemy_moves', e, 'Enemy', names('enemies'), 'enemies');
 for (const b of table('boss_tips')) points('boss_tips', b, 'Name', bosses, 'the bosses of enemies');
 for (const t of ['map_events', 'map_tricks', 'map_zones', 'wildlife', 'floating_things']) for (const r of table(t)) points(t, r, 'Map', mapNames, 'maps');
-for (const g of table('map_guards')) points('map_guards', g, 'Map', [...mapNames, ...trackNames], 'maps or race_tracks');
+const guardMaps = [...mapNames, ...trackNames];
+for (const g of table('map_guards')) points('map_guards', g, 'Map', guardMaps, 'maps or race_tracks');
 // Known pre-existing gap (docs/findings/tables-against-code.md): SaltRush_Cart sits on a race track, where AFinds never runs.
 const knownFindSpotMaps = new Set(['SaltRush_Cart']);
 for (const f of table('find_spots')) {
@@ -273,14 +277,22 @@ for (const r of table('rules').filter(r => r.Name === 'StarsForRace')) need(r.Va
 
 // ---------------------------------------------------------------- words that the game or the simulation has to know
 
-for (const [t, cols] of Object.entries({tower_stats: ['Stat'], effects: ['Stat', 'Stat2'], drivers: ['Stat'], unlocks: ['Needs'], car_extras: ['FavoriteGround', 'TowerBonus', 'Trick'], rules: ['Name'], garage_points: ['Name']})) for (const c of cols) for (const r of table(t)) {
-  if (words.has(r[c]) || r[c] === 'None' || !r[c]) continue; const known = [...new Set([...table(t).map(x => x[c]).filter(x => words.has(x)), ...explained])], close = misspelled(r[c], known);
-  if (close !== undefined) need(false, at(t, r), `Nothing knows the ${c === 'Name' ? 'name' : c} "${r[c]}".`, `Did you mean "${close}"?`); else say(todo, at(t, r), `Nothing uses ${r[c]} yet, neither the game nor the simulation.`, 'Build it in and explain it in data/README.md. If it only looks new, check the spelling.');
+for (const [t, cols] of Object.entries({tower_stats: ['Stat'], effects: ['Stat', 'Stat2'], drivers: ['Stat'], unlocks: ['Needs'], car_extras: ['FavoriteGround', 'TowerBonus', 'Trick'], rules: ['Name'], garage_points: ['Name']})) for (const c of cols) {
+  let known;
+  for (const r of table(t)) {
+    if (words.has(r[c]) || r[c] === 'None' || !r[c]) continue;
+    known ??= [...new Set([...table(t).map(x => x[c]).filter(x => words.has(x)), ...explained])];
+    const close = misspelled(r[c], known);
+    if (close !== undefined) need(false, at(t, r), `Nothing knows the ${c === 'Name' ? 'name' : c} "${r[c]}".`, `Did you mean "${close}"?`); else say(todo, at(t, r), `Nothing uses ${r[c]} yet, neither the game nor the simulation.`, 'Build it in and explain it in data/README.md. If it only looks new, check the spelling.');
+  }
 }
 // A number of a Ready tower that the game never asks for is an upgrade that does nothing.
 const upgradeOf = s => `${s.Tower}_${s.Path}_${s.Tier}`;
+// Keep the closing quote available as the next opening quote, just like separate substring searches.
+const inQuotes = new Set();
+for (const [, word] of allCode.matchAll(/"(?=(\w+)")/g)) inQuotes.add(word);
 for (const t of table('towers')) {
-  const unused = t.Ready === true && allCode ? table('tower_stats').filter(s => s.Tower === t.Name && words.has(s.Stat) && !allCode.includes(`"${s.Stat}"`)) : [], ups = [...new Set(unused.map(upgradeOf))], stats = l => some([...new Set(l.map(s => s.Stat))]), fix = 'Build it into the game, or set the tower\'s Ready to False.';
+  const unused = t.Ready === true && allCode ? table('tower_stats').filter(s => s.Tower === t.Name && words.has(s.Stat) && !inQuotes.has(s.Stat)) : [], ups = [...new Set(unused.map(upgradeOf))], stats = l => some([...new Set(l.map(s => s.Stat))]), fix = 'Build it into the game, or set the tower\'s Ready to False.';
   if (ups.length > 3) need(false, at('towers', t), `It's Ready, but the game never uses ${stats(unused)}. ${ups.length} of its upgrades don't fully work.`, fix);
   else for (const u of ups) { const l = unused.filter(s => upgradeOf(s) === u), up = row('tower_upgrades', u); need(false, up ? at('tower_upgrades', up) : at('tower_stats', l[0]), `${t.Name} is Ready, but the game never uses ${stats(l)}${up ? `, so this part of "${up.DisplayName}" does nothing` : ''}.`, fix); }
 }
@@ -326,21 +338,22 @@ if (allCode) {
   for (const [f, s] of Object.entries(cleanCode)) {
     const placeOf = idx => `Game/Source/WipeoutBuggy/${f} line ${idx + 1}`;
     s.split('\n').forEach((l, i) => {
+      if (!l.includes('"')) return; // every lookup below names its table or row in quotes
       const loc = placeOf(i);
       for (const [, t] of l.matchAll(/\bTable\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
-        need(Boolean(d[t]), loc, `It reads Table("${t}"), but data/${t}.csv doesn't exist.`, didYouMean(t, Object.keys(d)));
+        need(Boolean(d[t]), loc, `It reads Table("${t}"), but data/${t}.csv doesn't exist.`, () => didYouMean(t, Object.keys(d)));
       for (const [, t, rn] of l.matchAll(/\bTable\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)\.(?:Find|Get)\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
-        if (d[t]) need(Boolean(row(t, rn)), loc, `It asks data/${t}.csv for row "${rn}", which isn't there.`, didYouMean(rn, names(t)));
+        if (d[t]) need(Boolean(row(t, rn)), loc, `It asks data/${t}.csv for row "${rn}", which isn't there.`, () => didYouMean(rn, names(t)));
       for (const [, pre, rn] of l.matchAll(/(FGameData::Get\(\)\.|Round->|(?<!Race)Data\.)Rule\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
-        if (!(f.includes('Race') && pre === 'Data.')) need(ruleSet.has(rn), loc, `It reads Rule("${rn}"), which isn't in data/rules.csv.`, didYouMean(rn, ruleSet));
+        if (!(f.includes('Race') && pre === 'Data.')) need(ruleSet.has(rn), loc, `It reads Rule("${rn}"), which isn't in data/rules.csv.`, () => didYouMean(rn, ruleSet));
       for (const [, rn] of l.matchAll(/\bFRaceData::Get\(\)\.(?:Rule|PlainRule|TryRule)\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?/g))
-        need(raceRuleSet.has(rn), loc, `It reads race rule "${rn}", which isn't in data/race_rules.csv.`, didYouMean(rn, raceRuleSet));
+        need(raceRuleSet.has(rn), loc, `It reads race rule "${rn}", which isn't in data/race_rules.csv.`, () => didYouMean(rn, raceRuleSet));
       for (const [, rn] of l.matchAll(/\bFFinalePlan::Get\(\)\.Rule\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
-        need(finaleSet.has(rn), loc, `It reads finale rule "${rn}", which isn't in data/finale.csv.`, didYouMean(rn, finaleSet));
+        need(finaleSet.has(rn), loc, `It reads finale rule "${rn}", which isn't in data/finale.csv.`, () => didYouMean(rn, finaleSet));
       for (const [, w, st] of l.matchAll(/\bFMergeNumbers::Get\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*,\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
         need(mergePairSet.has(`${w}|${st}`), loc, `It reads merge stat ${w}_${st}, which isn't in data/merge_effect_stats.csv.`, `Add ${w}_${st} to data/merge_effect_stats.csv, or correct the name.`);
       for (const [, rn] of l.matchAll(/\bFMergeNumbers::Value\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
-        need(mergeRowSet.has(rn), loc, `It reads merge row "${rn}", which isn't in data/merge_effect_stats.csv.`, didYouMean(rn, mergeRowSet));
+        need(mergeRowSet.has(rn), loc, `It reads merge row "${rn}", which isn't in data/merge_effect_stats.csv.`, () => didYouMean(rn, mergeRowSet));
       for (const [, mp, nm] of l.matchAll(/\b(?:FMapValue\s+\w+\s*\(|FMapTables::Number\()\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*,\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
         need(mapTrickSet.has(`${mp}|${nm}`), loc, `It reads map trick ${mp}/${nm}, which isn't in data/map_tricks.csv.`, `Add ${mp}/${nm} to data/map_tricks.csv, or correct the name.`);
       for (const [, mp, list] of l.matchAll(/\bFMapTables::Lines\([^,]+,\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*,\s*\{([^}]+)\}/g))
@@ -349,9 +362,9 @@ if (allCode) {
       for (const [, mp, kind] of l.matchAll(/\bFMapTables::Zones?\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*,\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
         need(mapZoneSet.has(`${mp}|${kind}`), loc, `It asks data/map_zones.csv for ${mp}/${kind}, which isn't there.`, `Add a ${kind} row for ${mp} to data/map_zones.csv.`);
       for (const [, rn] of l.matchAll(/\bFBossMoves::(?:Num|Usual)\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?/g))
-        need(bossMoveSet.has(rn), loc, `It reads boss move "${rn}", which isn't in data/boss_moves.csv.`, didYouMean(rn, bossMoveSet));
+        need(bossMoveSet.has(rn), loc, `It reads boss move "${rn}", which isn't in data/boss_moves.csv.`, () => didYouMean(rn, bossMoveSet));
       for (const [, who, st] of l.matchAll(/\bFFreshBosses::Num\(\s*EFreshBoss::(\w+)\s*,\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?/g))
-        if (freshBoss[who]) need(bossMoveSet.has(`${freshBoss[who]}_${st}`), loc, `It reads boss move "${freshBoss[who]}_${st}", which isn't in data/boss_moves.csv.`, didYouMean(`${freshBoss[who]}_${st}`, bossMoveSet));
+        if (freshBoss[who]) need(bossMoveSet.has(`${freshBoss[who]}_${st}`), loc, `It reads boss move "${freshBoss[who]}_${st}", which isn't in data/boss_moves.csv.`, () => didYouMean(`${freshBoss[who]}_${st}`, bossMoveSet));
     });
   }
 
@@ -431,7 +444,7 @@ if (allCode) {
   const maxBar = 6 + (rule('OffPathTiers') ?? 2);
   for (const b of table('tower_bars')) need(b.UpgradesOwned < maxBar, at('tower_bars', b), `UpgradesOwned ${b.UpgradesOwned} can never be reached (at most ${maxBar - 1} with OffPathTiers = ${rule('OffPathTiers') ?? 2}).`, 'Remove the unreachable row, or raise OffPathTiers.');
   const validWaveModes = new Set([...allModes, 'Off']), offWaves = table('waves').filter(w => w.Mode === 'Off');
-  for (const w of table('waves')) need(validWaveModes.has(w.Mode), at('waves', w), `Mode "${w.Mode}" isn't used by any map (or Playtest/Off), so this row can never spawn.`, didYouMean(w.Mode, validWaveModes));
+  for (const w of table('waves')) need(validWaveModes.has(w.Mode), at('waves', w), `Mode "${w.Mode}" isn't used by any map (or Playtest/Off), so this row can never spawn.`, () => didYouMean(w.Mode, validWaveModes));
   if (offWaves.length) say(todo, 'data/waves.csv', `${offWaves.length} rows have Mode "Off" and can never spawn in play.`, 'Remove shelved rows once they are no longer needed.');
 }
 
@@ -473,16 +486,32 @@ else {
   // "Shark pack: one shark jumps" belongs to the weapon Shark pack. A short form like "Duck army" counts for Rubber duck army.
   const label = s => s.Use.split(':')[0].toLowerCase(), called = (r, s) => s.Name.startsWith(r.Name.replace(/(?<=[^A-Z])(?=[A-Z])/g, '_').toLowerCase()) || s.Use.includes(':') && (label(s) === r.DisplayName.toLowerCase() || r.DisplayName.toLowerCase().endsWith(` ${label(s)}`));
   for (const w of table('weapons')) if (!soundRows.some(s => called(w, s))) missing('weapons', w, 'It has no sound in art/sound/sounds.csv.', `Add its sounds, with a Use that starts with "${w.DisplayName}:".`);
-  for (const s of soundRows) if (['Weapons', 'Super weapons'].includes(s.Group)) need(table('weapons').some(w => called(w, s)), s.place, `Its Use starts with "${s.Use.split(':')[0]}", but no weapon is called that.`, didYouMean(s.Use.split(':')[0], table('weapons').map(w => w.DisplayName)));
+  for (const s of soundRows) if (['Weapons', 'Super weapons'].includes(s.Group)) need(table('weapons').some(w => called(w, s)), s.place, `Its Use starts with "${s.Use.split(':')[0]}", but no weapon is called that.`, () => didYouMean(s.Use.split(':')[0], table('weapons').map(w => w.DisplayName)));
   const groups = new Set(soundRows.map(s => s.Group.toLowerCase())), group = (t, r, g) => { if (!groups.has(g.toLowerCase())) missing(t, r, `It has no sounds: art/sound/sounds.csv has no Group "${g}".`, 'Add them, or use this name as their Group.'); };
   for (const t of table('towers')) group('towers', t, t.DisplayName); for (const c of table('cars')) group('cars', c, c.Name === 'Buggy' ? 'Buggy' : `Car: ${artOf(c).replace(/-/g, ' ')}`); for (const e of table('enemies')) if (e.Kind === 'Boss') group('enemies', e, `Boss: ${e.DisplayName.toLowerCase()}`);
   // What the game's code plays: an event from the list in SoundBoard.cpp, which may only name sounds that exist, or a sound by its own name.
   const cues = /Cues\(\)\s*\{([\s\S]*?)\n\t\}/.exec(code['SoundBoard.cpp'] ?? '')?.[1]?.replace(/#include "(\w+\.inl)"/g, (_, f) => code[f] ?? '');
   if (!cues) skipped.push('which sounds the game plays, because Cues() in SoundBoard.cpp looks different now');
   else {
-    for (const [, n] of cues.matchAll(/TEXT\("(\w+)"\)/g)) need(sound.has(n), 'Game/Source/WipeoutBuggy/SoundBoard.cpp', `It plays "${n}", which isn't in art/sound/sounds.csv.`, typo(n, sound.keys()) ? `Did you mean "${typo(n, sound.keys())}"?` : 'Add the sound, or play another one.');
+    const soundFix = (name, choices, fallback) => {
+      const close = typo(name, choices);
+      return close ? `Did you mean "${close}"?` : fallback;
+    };
+    for (const [, n] of cues.matchAll(/TEXT\("(\w+)"\)/g)) {
+      need(sound.has(n), 'Game/Source/WipeoutBuggy/SoundBoard.cpp', `It plays "${n}", which isn't in art/sound/sounds.csv.`,
+        () => soundFix(n, sound.keys(), 'Add the sound, or play another one.'));
+    }
     const events = new Set([...cues.matchAll(/\{ "(\w+)", \{ \{/g)].map(m => m[1]));
-    for (const [f, c] of Object.entries(code)) c.split('\n').forEach((l, i) => { for (const [, call] of l.matchAll(/\bNoise(?:2D)?\(([^;]*);/g)) { const first = call.split(/,(?![^(]*\))/)[0].replace(/\w+\("\w+"\)\s*[<>=]/g, ''); for (const [, e] of first.matchAll(/"(\w+)"/g)) need(events.has(e) || sound.has(e), `Game/Source/WipeoutBuggy/${f} line ${i + 1}`, `It plays "${e}", but SoundBoard.cpp has no sound for that and sounds.csv no such name, so nothing is heard.`, typo(e, events) ? `Did you mean "${typo(e, events)}"?` : 'Add it to Cues() in SoundBoard.cpp, or remove the call.'); } });
+    for (const [f, c] of Object.entries(code)) c.split('\n').forEach((l, i) => {
+      for (const [, call] of l.matchAll(/\bNoise(?:2D)?\(([^;]*);/g)) {
+        const first = call.split(/,(?![^(]*\))/)[0].replace(/\w+\("\w+"\)\s*[<>=]/g, '');
+        for (const [, e] of first.matchAll(/"(\w+)"/g)) {
+          need(events.has(e) || sound.has(e), `Game/Source/WipeoutBuggy/${f} line ${i + 1}`,
+            `It plays "${e}", but SoundBoard.cpp has no sound for that and sounds.csv no such name, so nothing is heard.`,
+            () => soundFix(e, events, 'Add it to Cues() in SoundBoard.cpp, or remove the call.'));
+        }
+      }
+    });
   }
 }
 // ---------------------------------------------------------------- the maps' ground

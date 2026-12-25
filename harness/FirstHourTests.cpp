@@ -437,16 +437,16 @@ namespace
 		F->FinishRound(Full("Medium", false, 5));
 		Expect(!F->OffersEasy(), "and comes once");
 
-		// What the tip says is true after Medium and after Hard: the same map, far fewer surfers, and weaker ones.
+		// What the tip says is true after Medium and after Hard: the same map, fewer surfers, and much weaker ones.
 		const FGameData& D = FGameData::Get();
-		Expect(FFirstHour::TipText() == TEXT("Same map, far fewer and weaker surfers. Come back any time."), "the tip's words");
+		Expect(FFirstHour::TipText() == TEXT("Too hard? On Easy, surfers are fewer and much weaker."), "the tip's words");
 		Expect(D.Waves(ARoundGame::WaveList("Coast", "Normal"), "Coast").Num() == 30, "every difficulty plays the same 30 waves of a map");
 		const FDifficultyInfo* Easy = D.Difficulties.Find("Easy");
 		for (const FName Above : { FName("Medium"), FName("Hard") })
 		{
 			const FDifficultyInfo* Was = D.Difficulties.Find(Above);
-			Expect(Easy && Was && Easy->EnemyCount <= Was->EnemyCount * .5f + .001f, "\"far fewer\": Easy has at most half the surfers of " + std::string(TCHAR_TO_UTF8(*Above.ToString())));
-			Expect(Easy && Was && Easy->EnemyHealth <= Was->EnemyHealth * .5f && Easy->BossHealth <= Was->BossHealth * .5f && Easy->EnemyDamage <= Was->EnemyDamage * .5f, "\"weaker\": at most half the health and half the damage of " + std::string(TCHAR_TO_UTF8(*Above.ToString())));
+			Expect(Easy && Was && Easy->EnemyCount <= Was->EnemyCount * .5f + .001f, "\"fewer\": Easy has at most half the surfers of " + std::string(TCHAR_TO_UTF8(*Above.ToString())));
+			Expect(Easy && Was && Easy->EnemyHealth <= Was->EnemyHealth * .5f && Easy->BossHealth <= Was->BossHealth * .5f && Easy->EnemyDamage <= Was->EnemyDamage * .5f, "\"much weaker\": at most half the health and half the damage of " + std::string(TCHAR_TO_UTF8(*Above.ToString())));
 		}
 	}
 
