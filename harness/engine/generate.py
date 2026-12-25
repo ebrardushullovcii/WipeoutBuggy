@@ -3,7 +3,21 @@
 import glob, os, re, sys
 
 SRC, OUT = sys.argv[1:3]
+STAMP = sys.argv[3] if len(sys.argv) > 3 else None
 INC = OUT + '/inc'
+
+if STAMP and os.path.exists(STAMP) and os.path.exists(f'{OUT}/GameClasses.cpp'):
+    stamp_m = os.stat(STAMP).st_mtime
+    newest = os.stat(__file__).st_mtime
+    with os.scandir(SRC) as it:
+        for e in it:
+            if e.name.endswith(('.h', '.cpp', '.inl')):
+                m = e.stat().st_mtime
+                if m > newest:
+                    newest = m
+    if newest <= stamp_m:
+        sys.exit(0)
+
 FILES = sorted(glob.glob(SRC + '/*.h') + glob.glob(SRC + '/*.cpp') + glob.glob(SRC + '/*.inl'))
 OWN = {os.path.basename(f) for f in FILES}
 
@@ -71,3 +85,6 @@ struct FGameClasses_
 void FillProps_(UClass* C) { FGameClasses_::Fill(C); }
 ''' + ''.join(f'UClass* {c}::StaticClass() {{ static UClass* K = FGameClasses_::Of<{c}>("{c}", Super::StaticClass()); return K; }}\n' for c, _, _ in classes) + 'void AllGameClasses() { ' + ' '.join(f'{c}::StaticClass();' for c, _, _ in classes) + ' }\n')
 print(len(wanted), 'engine includes,', len(classes), 'classes,', sum(len(p) for _, _, p in classes), 'numbers')
+if STAMP:
+    os.makedirs(os.path.dirname(STAMP) or '.', exist_ok=True)
+    open(STAMP, 'w').close()

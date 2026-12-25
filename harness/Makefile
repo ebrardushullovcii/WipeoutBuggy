@@ -4,38 +4,61 @@
 GAME ?= ../Game/Source/WipeoutBuggy
 OUT  ?= build
 CXX  := clang++
-FLAGS := -std=c++20 -fms-extensions -O3 -march=native -g1 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -w -isystem engine -isystem $(OUT)/inc -I$(GAME)
-FLAGS += $(if $(filter write,$(PROFILE)),-fprofile-instr-generate)$(if $(filter read,$(PROFILE)),-fprofile-instr-use=$(OUT)/rounds.profdata -Wno-everything)
-# Match MSVC C4458 on the PC: a local or parameter hiding a class member is an error in Game/Source.
-GAME_FLAGS := $(filter-out -w,$(FLAGS)) -Wno-everything -Werror=shadow -Werror=shadow-field-in-constructor -Werror=shadow-uncaptured-local
+CCACHE ?= auto
+BASE_FLAGS := -std=c++20 -fms-extensions -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -w -isystem engine -isystem $(OUT)/inc -I$(GAME)
+BASE_FLAGS += $(if $(filter write,$(PROFILE)),-fprofile-instr-generate)$(if $(filter read,$(PROFILE)),-fprofile-instr-use=$(OUT)/rounds.profdata -Wno-everything)
 WRAP := -Wl,--wrap=_ZN10ARoundGame12SurferBeatenER7FSurferRK11FDamageFrom -Wl,--wrap=_ZN6ACrowd4DrawEf -Wl,--wrap=_ZN8AArsenal4DrawEf -Wl,--wrap=_ZN10UPuffField3AddERK5FPuff -Wl,--wrap=_ZN10UPuffField7AdvanceEf $(if $(filter write,$(PROFILE)),-fprofile-instr-generate)
+
+# Use ccache automatically when installed, unless disabled, profiling, or CXX already wraps ccache.
+COMPILE := $(CXX)
+ifneq ($(CCACHE),0)
+ifeq ($(PROFILE),)
+  CCACHE_BIN := $(shell command -v ccache 2>/dev/null)
+  CXX_PATH   := $(shell command -v $(CXX) 2>/dev/null)
+  ifneq ($(CCACHE_BIN),)
+    ifeq ($(shell head -c 512 "$(CXX_PATH)" 2>/dev/null | tr '\0' ' ' | grep -q ccache && echo yes),)
+      ifneq ($(notdir $(shell readlink -f "$(CXX_PATH)" 2>/dev/null)),ccache)
+        export CCACHE_SLOPPINESS ?= pch_defines,time_macros,include_file_mtime,include_file_ctime
+        export CCACHE_DEPEND ?= 1
+        COMPILE := $(CCACHE_BIN) $(CXX)
+        BASE_FLAGS += -Xclang -fno-pch-timestamp
+      endif
+    endif
+  endif
+endif
+endif
+
+FLAGS := $(BASE_FLAGS) -O3 -march=native -g1
+# Match MSVC C4458 on the PC: a local or parameter hiding a class member is an error in Game/Source.
+SHADOW_FLAGS := -Wno-everything -Werror=shadow -Werror=shadow-field-in-constructor -Werror=shadow-uncaptured-local
+GAME_FLAGS := $(filter-out -w,$(FLAGS)) $(SHADOW_FLAGS)
+
+# Refresh generated headers and GameClasses.cpp before checking rules, without forcing a PCH rebuild on unchanged headers.
+_GEN := $(shell python3 engine/generate.py "$(GAME)" "$(OUT)" "$(OUT)/stamp" 1>&2 && echo ok)
+ifneq ($(_GEN),ok)
+  $(error engine/generate.py failed)
+endif
+
 GAMEOBJ := $(filter-out $(OUT)/game/PlantDraw.o $(OUT)/game/FilmTape.o $(OUT)/game/SpeedMaterials.o,$(patsubst $(GAME)/%.cpp,$(OUT)/game/%.o,$(wildcard $(GAME)/*.cpp)))
 OWNOBJ  := $(patsubst engine/%.cpp,$(OUT)/engine/%.o,$(wildcard engine/*.cpp)) $(patsubst %.cpp,$(OUT)/own/%.o,$(wildcard *.cpp))
+OPENOBJ := $(OUT)/own/Rounds.o $(OUT)/own/Saves.o $(OUT)/own/RandomPlayer.o $(OUT)/own/ClockReset.o $(OUT)/own/Mechanics.o
 
 $(OUT)/play: $(GAMEOBJ) $(OWNOBJ) $(OUT)/GameClasses.o
 	$(CXX) $^ $(WRAP) -lz -lpthread -o $@
 
-$(OUT)/stamp: engine/generate.py $(wildcard $(GAME)/*.h) $(wildcard $(GAME)/*.cpp)
-	python3 engine/generate.py $(GAME) $(OUT) && touch $@
-$(OUT)/game.pch: $(OUT)/stamp $(wildcard engine/*.h) $(GAME)/WipeoutBuggyPCH.h
-	$(CXX) $(FLAGS) -x c++-header $(GAME)/WipeoutBuggyPCH.h -o $@
+$(OUT)/game.pch: $(GAME)/WipeoutBuggyPCH.h $(wildcard engine/*.h)
+	@mkdir -p $(@D); $(COMPILE) $(FLAGS) -MMD -MT $@ -MF $@.d -x c++-header $(GAME)/WipeoutBuggyPCH.h -o $@
+$(OUT)/open.pch: $(GAME)/WipeoutBuggyPCH.h $(wildcard engine/*.h)
+	@mkdir -p $(@D); $(COMPILE) $(FLAGS) -fno-access-control -MMD -MT $@ -MF $@.d -x c++-header $(GAME)/WipeoutBuggyPCH.h -o $@
 $(OUT)/game/%.o: $(GAME)/%.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(GAME_FLAGS) -MMD -include-pch $(OUT)/game.pch -c $< -o $@
-$(OUT)/GameClasses.o: $(OUT)/game.pch
-	$(CXX) $(GAME_FLAGS) -include-pch $(OUT)/game.pch -c $(OUT)/GameClasses.cpp -o $@
+	@mkdir -p $(@D); $(COMPILE) $(GAME_FLAGS) -MMD -include-pch $(OUT)/game.pch -c $< -o $@
+$(OUT)/GameClasses.o: $(OUT)/GameClasses.cpp $(OUT)/game.pch
+	@mkdir -p $(@D); $(COMPILE) $(GAME_FLAGS) -MMD -include-pch $(OUT)/game.pch -c $< -o $@
 $(OUT)/engine/%.o: engine/%.cpp $(wildcard engine/*.h)
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -Wall -c $< -o $@
+	@mkdir -p $(@D); $(COMPILE) $(FLAGS) -MMD -Wall -c $< -o $@
 $(OUT)/own/%.o: %.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -DHARNESS_DIR='"$(CURDIR)"' -MMD -include-pch $(OUT)/game.pch -c $< -o $@
-# These reach into the game's private parts, so they're compiled without the shared header file, which would refuse that.
-$(OUT)/own/Rounds.o: Rounds.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
-$(OUT)/own/Saves.o: Saves.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
-$(OUT)/own/RandomPlayer.o: RandomPlayer.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
-$(OUT)/own/ClockReset.o: ClockReset.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
-$(OUT)/own/Mechanics.o: Mechanics.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
--include $(wildcard $(OUT)/game/*.d) $(wildcard $(OUT)/own/*.d)
+	@mkdir -p $(@D); $(COMPILE) $(FLAGS) -DHARNESS_DIR='"$(CURDIR)"' -MMD -include-pch $(OUT)/game.pch -c $< -o $@
+# These reach into the game's private parts, so they share a precompiled header built with -fno-access-control.
+$(OPENOBJ): $(OUT)/own/%.o: %.cpp $(OUT)/open.pch
+	@mkdir -p $(@D); $(COMPILE) $(FLAGS) -fno-access-control -MMD -include-pch $(OUT)/open.pch -c $< -o $@
+-include $(wildcard $(OUT)/*.pch.d) $(OUT)/GameClasses.d $(wildcard $(OUT)/engine/*.d) $(wildcard $(OUT)/game/*.d) $(wildcard $(OUT)/own/*.d)
