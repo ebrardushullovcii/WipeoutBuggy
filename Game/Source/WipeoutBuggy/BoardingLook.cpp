@@ -59,7 +59,7 @@ namespace BoardingLook
 		Apply(W);
 	}
 
-	static FTunePageMaker Page(TEXT("Final Boarding Call, the look"), 39, [](FTunePage& P, UTunePanel& Panel)
+	static FTunePageMaker Page(TEXT("Final Boarding Call: the look"), 39, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
 		for (FLayer& L : Layers) P.Switch(L.Name, L.Key, [&L] { return L.bShown; }, [&L, Me](bool b) { L.bShown = b; if (IsHere(Me->World())) Apply(Me->World()); }).Starts(1);

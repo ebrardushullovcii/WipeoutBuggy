@@ -478,7 +478,7 @@ Names as they are on `main`. Keep each effect in its own part of its weapon's fi
 |---|---|
 | **Storm grid** | `ATowerActor::Think`. If `Gather(Me, Range())` is empty, look again from the other towers. The shot also has to start at that tower, so `Muzzle()` needs the same switch |
 | **Kraken** | `ARoundGame::StartWave`, where `Queue.Add` gets its road. Change the road and add the seconds, then sort again |
-| **Tsunami** | Built, in `WeaponTsunami.cpp`. A siren for 3 s, then the wave takes 5 s from behind the tank to the beach of the road with the most towers. `ACrowd::Hold` carries everybody on its crest, `Ground` is for flyers, and bosses go back with `FSendBackAct::GoBack` |
+| **Tsunami** | Built, in `WeaponTsunami.cpp`. A siren for 3 s, then the wave takes 5 s from behind the tank to the beach of the road with the most towers. `ACrowd::Hold` carries everybody on its crest, `Ground` is for flyers, and bosses go back with `FSendBackAct::GoBack` on a short wave of their own. The wave is one model, `BigWave` from `art/super-weapons/big-one.blend`, laid end to end twelve times so it follows the ground |
 | **Ghost army** | `AArsenal::CarAt()` and `CarFlat()`. Run `Advance` a second time with another place and its own timers. That's the biggest job of them all, because 68 places ask where the car is |
 | **Alien abduction** | `FSurfer`: change what kind he is, lower his health, stop drawing the gear |
 | **Crab bombers** | `ACrowd::Push` moves a boss back along his road. Parts go on as extra meshes |

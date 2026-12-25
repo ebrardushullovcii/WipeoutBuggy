@@ -21,7 +21,7 @@ namespace HomeCarPages
 		Begin(P, Me, Car, TEXT("Hairball"));
 		Line(P, FHomeCars::CatIce, "CatIce", TEXT("Claws: how much of the grip that ice takes comes back"), TEXT("%"), 5, 0, 100, 0);
 		Line(P, FHomeCars::BallSpeed, "CatBallSpeed", TEXT("Hairball: how fast it rolls, on top of the car"), TEXT("m/s"), 1, 4, 40, 0);
-		Line(P, FHomeCars::BallGrows, "CatBallGrows", TEXT("Hairball: how much it grows with every metre"), TEXT("cm"), 0.5, 0, 30, 1);
+		Line(P, FHomeCars::BallGrows, "CatBallGrows", TEXT("Hairball: how much it grows with every meter"), TEXT("cm"), 0.5, 0, 30, 1);
 		Line(P, Car, TEXT("TrickRadius"), TEXT("Hairball: the biggest it gets, from the middle"), TEXT("m"), 0.1, 0.4, 5, 1);
 		Line(P, Car, TEXT("TrickValue"), TEXT("Hairball: how long it rolls"), TEXT("s"), 0.5, 0.5, 15, 1);
 		Line(P, Car, TEXT("TowerBonusValue"), TEXT("Purring: health towers near it get back every second"), TEXT("%"), 0.1, 0, 20, 1);

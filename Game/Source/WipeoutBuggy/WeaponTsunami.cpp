@@ -7,7 +7,7 @@
 /**
  * Tsunami: personal wave and whale drop. A giant ring of ten whales rolls out from the car, carrying crowds along.
  * Round effect, the Big One: once per wave, when everybody has landed and more than Enemies are alive, or when the tank has lost
- * more than TankLost health in this wave. A siren, then a wave as wide as the map with the ten Flos on it, now giant. It starts behind
+ * more than TankLost health in this wave. A siren, then one closed wave as wide as the map with giant Flos on it. It starts behind
  * the tank and carries everybody on its crest to the beach of the road with the most towers, where they land in one heap: soaked, dizzy,
  * calm and weak. Flyers near the tank are carried out and stay on the ground, and bosses on the ground lose BossMetres of their road.
  * It does no damage of its own, and its numbers are the Tsunami rows of data/merge_effect_stats.csv.
@@ -31,11 +31,13 @@ class FTsunamiAct : public FSendBackAct
 	/** The Big One. Stage 0: nothing. 1: the siren. 2: the wave crosses the map. 3: the Flos sink into the beach. */
 	struct FBigOne
 	{
+		static constexpr int32 Spans = 12;
 		int32 Stage = 0, Road = 0, Next = 0;
 		float Time = 0.f, Age = 0.f;
 		/** The middle of the heap, the way the wave rolls, and its left. Along that way the heap is at 0 and the wave starts at Start, which is below 0. */
 		FVector2f Heap = FVector2f::ZeroVector, Way = FVector2f(1.f, 0.f), Left = FVector2f(0.f, 1.f);
-		float Start = 0.f, Front = 0.f, Middle = 0.f, Wide = 1850.f, TankAlong = 0.f, Foam = 0.f, Rumble = 0.f;
+		/** Wide is the width of one piece of the wave, Total that of all of them. */
+		float Start = 0.f, Front = 0.f, Middle = 0.f, Wide = 2000.f, Total = 24000.f, TankAlong = 0.f, Foam = 0.f, Rumble = 0.f;
 		/** How high the heap lies, and from where the wave looks down for its ground. */
 		float HeapHigh = 0.f, Sky = 0.f;
 		TArray<FAhead> Ahead;
@@ -45,13 +47,15 @@ class FTsunamiAct : public FSendBackAct
 		/** Everybody who came down in the heap, and when they have had time to get up and be dizzy. */
 		TArray<int32> Heaped;
 		double DizzyAt = -1.0;
-		/** The ground under the eleven ends of the ten Flos. */
-		float Ground[11] = {};
+		/** The ground under the ends of the wave's pieces. */
+		float Ground[Spans + 1] = {};
 		FPropMemo Memo[10];
 	};
 
 	TArray<FTide> Tides;
-	TArray<FWayBack> Sending;
+	/** A boss on his way back, and how high his own wave has lifted him by now, in cm. */
+	struct FBossRide : FWayBack { float Up = 0.f; };
+	TArray<FBossRide> Sending;
 	FBigOne Big;
 	int32 SeenWave = 0, SeenRound = 0;
 	float TankWas = 0.f, TankLost = 0.f;
@@ -62,22 +66,30 @@ class FTsunamiAct : public FSendBackAct
 	static constexpr float BossSlideSpeed = 16.f;
 	// The siren howls for 3 s before the wave comes, as long as in its sound. The wave takes 5 s for the map, however big that is, and its sound is made for that too.
 	static constexpr float Warns = 3.f, Crosses = 5.f, Sinks = 1.4f;
-	/** One Flo is this wide at size 1, in cm: a tenth of a ring of 30 m. They never get taller than this many times that. */
-	static constexpr float FloWide = 1850.f, TallestFlo = 2.6f;
-	static constexpr int32 Flos = 10;
+	/** One Flo is this wide at size 1, in cm: a tenth of a ring of 30 m. On a wide map they grow, but never beyond this many times that. */
+	static constexpr float FloWide = 1850.f, TallestFlo = 2.6f, BiggestFlo = 5.f;
+	/** The wave is one model laid end to end this many times, so it can follow the ground. One of them is SpanWide cm long at size 1. */
+	static constexpr int32 Spans = FBigOne::Spans, MostFlos = 10;
+	static constexpr float SpanWide = 2000.f;
+	/** Where the crest is in the wave's model at size 1, in cm: ahead of its middle, and above the ground. */
+	static constexpr float CrestAhead = 86.f, CrestHigh = 337.f;
+	/** Neighbours are tucked into each other: every piece is this much longer than its place, and every second one this much bigger, so the two never lie in the same plane and no crack opens where the ground bends. The model has a streak of foam at both ends that lies over the seam. */
+	static constexpr float Overlap = 1.03f, Outer = 1.006f;
+	/** A boss gets a short wave of his own under his feet, of this size. */
+	static constexpr float BossWave = 1.f;
 	/** It rises this far behind the last one it has to take along, in cm. */
 	static constexpr float Behind = 2500.f;
 	/** The heap is this wide to each side of the road, in cm. From the first to the last frame after landing, everybody has got up after this many seconds. */
 	static constexpr float HeapHalf = 300.f, UpAgain = 1.6f;
 
 public:
-	virtual TArray<FName> Pieces() const override { return { "FloWave" }; }
+	virtual TArray<FName> Pieces() const override { return { "FloWave", "BigWave", "BigWaveEnd_L", "BigWaveEnd_R", "BigFlo", "BigFoam" }; }
 	virtual FPartClips Part() const override { return { TEXT(""), TEXT("Flippers_Wave"), 1.f }; }
 	virtual void Clear() override
 	{
 		FSendBackAct::Clear();
 		Tides.Reset();
-		Sending.Reset();
+		SetDown();
 		Big = FBigOne();
 		SeenWave = SeenRound = 0;
 		TankWas = TankLost = 0.f;
@@ -86,6 +98,8 @@ public:
 
 	virtual bool Fire(const FShot& W) override
 	{
+		// While the siren howls and the wave rolls, the car's own ring waits. Otherwise it clears the crowd before the wave gets there, and nobody is left to ride it.
+		if (bHoldRing && (Big.Stage == 1 || Big.Stage == 2)) return false;
 		if (!Always() && Near(CarFlat(), W.Reach, W).IsEmpty()) return false;
 		int32 SeenNow = 0;
 		for (const FTide& Existing : Tides) SeenNow += Existing.bSeen;
@@ -106,11 +120,25 @@ public:
 		MoveTides(Dt);
 		if (!EffectOn() || Round().IsOver())
 		{
-			Sending.Reset();
+			SetDown();
 			CallOff();
 			return;
 		}
-		for (int32 i = Sending.Num() - 1; i >= 0; --i) if (!GoBack(Sending[i], Dt)) Sending.RemoveAtSwap(i);
+		for (int32 i = Sending.Num() - 1; i >= 0; --i)
+		{
+			// A boss rides back on a wave of his own, up on its crest. At the end of his way it lets him down before it is gone.
+			FBossRide& B = Sending[i];
+			const bool bGoing = GoBack(B, Dt);
+			FSurfer* S = Who(B.Id);
+			B.Up = FMath::FInterpTo(B.Up, bGoing ? BossUp(B) : 0.f, Dt, 6.f);
+			if (!S || S->bDead || (!bGoing && B.Up < 3.f))
+			{
+				if (S && !S->bDead) S->Pos.Z = Floor(S->Flat(), S->Pos.Z);
+				Sending.RemoveAtSwap(i);
+				continue;
+			}
+			S->Pos.Z = Floor(S->Flat(), S->Pos.Z) + B.Up;
+		}
 		// What the tank lost in this wave. Whatever fills it up again in between doesn't take that back.
 		const int32 CurWave = Round().Wave();
 		const float TankNow = Round().TankNow();
@@ -230,17 +258,37 @@ private:
 
 	// ---- the round effect: the Big One
 
+	/** How high a boss should stand on his own wave, in cm. It rises under him at the start and sinks towards the end of his way. */
+	float BossUp(const FWayBack& B) const
+	{
+		const float All = FMath::Max(Effect(TEXT("BossMetres")), 1.f), Ramp = FMath::Min(4.f, All * 0.3f);
+		return CrestHigh * BossWave * Eased(FMath::Min(All - B.Left, B.Left) / Ramp);
+	}
+	/** Nobody is sent back any more, and whoever was on the way stands on the ground again. */
+	void SetDown()
+	{
+		for (const FBossRide& B : Sending) if (FSurfer* S = Who(B.Id)) S->Pos.Z = Floor(S->Flat(), S->Pos.Z);
+		Sending.Reset();
+	}
+
 	/** Where a place is along the wave's way and to its left, in cm from the heap, and back. */
 	float AlongOf(const FVector2f& P) const { return FVector2f::DotProduct(P - Big.Heap, Big.Way); }
 	float SideOf(const FVector2f& P) const { return FVector2f::DotProduct(P - Big.Heap, Big.Left); }
 	FVector2f OnWay(float Forth, float Side) const { return Big.Heap + Big.Way * Forth + Big.Left * Side; }
-	/** The ends of the ten Flos, from the right to the left. */
-	float EndSide(int32 i) const { return Big.Middle + (i - Flos * 0.5f) * Big.Wide; }
-	float Tall() const { return FMath::Min(Big.Wide / FloWide, TallestFlo); }
+	/** The ends of the wave's pieces, from the right to the left. */
+	float EndSide(int32 i) const { return Big.Middle + (i - Spans * 0.5f) * Big.Wide; }
+	/** How big the Flos and their wave are. On a wider map they grow by themselves, and the F1 line scales that. */
+	float Tall() const { return FMath::Clamp(FMath::Min(Big.Total / 10.f / FloWide, TallestFlo) * FloSize, 0.3f, BiggestFlo); }
+	/** The crest of the wave: how far it is ahead of the wave's middle and how high above the ground, in cm. */
+	float CrestAt() const { return CrestAhead * Tall(); }
+	float CrestUp() const { return CrestHigh * Tall(); }
+	/** As many Flos as fit side by side at their size, and where each one is. */
+	int32 FloCount() const { return FMath::Clamp(FMath::FloorToInt(Big.Total / (FloWide * Tall() * 0.75f)), 3, MostFlos); }
+	float FloSide(int32 i, int32 Count) const { return Big.Middle + (i + 0.5f - Count * 0.5f) * Big.Total / Count; }
 	/** The ground under the wave at that place of its width. */
 	float GroundAt(float Side) const
 	{
-		const float At = FMath::Clamp((Side - EndSide(0)) / Big.Wide, 0.f, Flos - 0.001f);
+		const float At = FMath::Clamp((Side - EndSide(0)) / Big.Wide, 0.f, Spans - 0.001f);
 		const int32 i = FMath::FloorToInt(At);
 		return FMath::Lerp(Big.Ground[i], Big.Ground[i + 1], At - i);
 	}
@@ -273,11 +321,12 @@ private:
 		Cover(Tank2D); Cover(CarFlat());
 		Big.Start = Big.Front = FMath::Min3(AlongOf(Tank2D), AlongOf(CarFlat()), 0.f) - Behind;
 		Big.Middle = (Least + Most) * 0.5f;
-		Big.Wide = FMath::Max((Most - Least + 4000.f) / Flos, FloWide);
+		Big.Total = FMath::Max(Most - Least + 4000.f, FloWide * 10.f);
+		Big.Wide = Big.Total / Spans;
 		Big.TankAlong = AlongOf(Tank2D);
 		Big.Sky = FMath::Max(TankAt().Z, CarAt().Z) + 3000.f;
 		Big.HeapHigh = Floor(Big.Heap, Big.Sky);
-		for (int32 i = 0; i <= Flos; ++i) Big.Ground[i] = Floor(OnWay(Big.Front, EndSide(i)), Big.Sky);
+		for (int32 i = 0; i <= Spans; ++i) Big.Ground[i] = Floor(OnWay(Big.Front, EndSide(i)), Big.Sky);
 		Say("bigone_siren", CarAt());
 		Fx().Ring(CarAt(), 1400.f, Sea, 0.7f);
 		Fx().Ring(HeapAt() + Skyward(30), HeapMetres() * 100.f, Sea, 0.9f);
@@ -314,7 +363,7 @@ private:
 
 		const float Gone = FMath::Min(Big.Time / Crosses, 1.f);
 		Big.Front = Big.Start * (1.f - Gone);
-		for (int32 i = 0; i <= Flos; ++i) Big.Ground[i] = FMath::FInterpTo(Big.Ground[i], Floor(OnWay(Big.Front, EndSide(i)), Big.Sky), Dt, 5.f);
+		for (int32 i = 0; i <= Spans; ++i) Big.Ground[i] = FMath::FInterpTo(Big.Ground[i], Floor(OnWay(Big.Front, EndSide(i)), Big.Sky), Dt, 5.f);
 		while (Big.Next < Big.Ahead.Num() && Big.Ahead[Big.Next].Along <= Big.Front) Take(Big.Ahead[Big.Next++].Id);
 		Carry();
 
@@ -322,15 +371,15 @@ private:
 		const float CarSide = SideOf(CarFlat());
 		for (Big.Foam += Dt * 36.f; Big.Foam >= 1.f; Big.Foam -= 1.f)
 		{
-			const float Side = FMath::RandBool() ? FMath::FRandRange(EndSide(0), EndSide(Flos)) : FMath::Clamp(CarSide + FMath::FRandRange(-5000.f, 5000.f), EndSide(0), EndSide(Flos));
-			const FVector2f P = OnWay(Big.Front + 250.f, Side);
-			Fx().Splash(FVector(P.X, P.Y, GroundAt(Side) + FMath::FRandRange(60.f, 420.f * Tall())), FMath::FRandRange(1.f, 2.2f), EFxLook::Water, FVector(Big.Way.X, Big.Way.Y, 0.4f) * 700.f);
+			const float Side = FMath::RandBool() ? FMath::FRandRange(EndSide(0), EndSide(Spans)) : FMath::Clamp(CarSide + FMath::FRandRange(-5000.f, 5000.f), EndSide(0), EndSide(Spans));
+			const FVector2f P = OnWay(Big.Front + CrestAt() * 2.2f, Side);
+			Fx().Splash(FVector(P.X, P.Y, GroundAt(Side) + FMath::FRandRange(60.f, CrestUp())), FMath::FRandRange(1.f, 2.2f), EFxLook::Water, FVector(Big.Way.X, Big.Way.Y, 0.4f) * 700.f);
 		}
 		// The ground trembles as it comes closer.
 		if ((Big.Rumble -= Dt) <= 0.f)
 		{
 			Big.Rumble = 0.2f;
-			const FVector2f P = OnWay(Big.Front, FMath::Clamp(CarSide, EndSide(0), EndSide(Flos)));
+			const FVector2f P = OnWay(Big.Front, FMath::Clamp(CarSide, EndSide(0), EndSide(Spans)));
 			Shake(FVector(P.X, P.Y, CarAt().Z), 0.45f);
 		}
 		if (Gone >= 1.f) Land();
@@ -346,9 +395,9 @@ private:
 		{
 			// Flying bosses don't care. The others lose a bit of their road, and can go on fighting.
 			const float Metres = Effect(TEXT("BossMetres"));
-			if (S->Info->bFlies || Metres <= 0.f || !CanSendBack(*S) || Sending.ContainsByPredicate([Id](const FWayBack& B) { return B.Id == Id; })) return;
+			if (S->Info->bFlies || Metres <= 0.f || !CanSendBack(*S) || Sending.ContainsByPredicate([Id](const FBossRide& B) { return B.Id == Id; })) return;
 			TurnAround(*S);
-			FWayBack Back; Back.Id = Id; Back.Left = Metres; Back.Speed = BossSlideSpeed;
+			FBossRide Back; Back.Id = Id; Back.Left = Metres; Back.Speed = BossSlideSpeed;
 			Sending.Add(Back);
 			S->WetUntil = FMath::Max(S->WetUntil, Now() + 3.0);
 			Fx().Splash(S->Pos + Skyward(200), 2.5f);
@@ -370,7 +419,7 @@ private:
 		{
 			S->Lure = 0; S->bLureThere = false; S->AngryUntil = 0;
 			FRider R; R.Id = Id; R.Side = SideOf(S->Flat()); R.Since = Big.Front; R.Bob = Dice().FRand();
-			R.Back = Dice().FRandRange(0.f, 700.f);
+			R.Back = Dice().FRandRange(-1.f, 1.f);
 			R.RoadAt = Dice().FRandRange(0.f, HeapMetres()); R.RoadOff = Dice().FRandRange(-HeapHalf, HeapHalf);
 			const FVector2f Lands = Round().Map().Roads[Big.Road].At(R.RoadAt, R.RoadOff);
 			R.HeapAlong = AlongOf(Lands); R.HeapSide = SideOf(Lands);
@@ -384,7 +433,11 @@ private:
 	/** Everybody on the crest rides along, and drifts over to the place in the heap that is theirs. */
 	void Carry()
 	{
-		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Big.Way.Y, Big.Way.X)), High = 420.f * Tall() * 0.8f, FlyerFar = Far(TEXT("FlyerMetres"));
+		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Big.Way.Y, Big.Way.X)), FlyerFar = Far(TEXT("FlyerMetres"));
+		// Everybody stands on top of the crest, where the foam is, and the wave keeps tossing them up, so you see them against the sky from both sides.
+		const float Top = CrestUp() + 40.f, Deep = 110.f * Tall(), Toss = FMath::Min(140.f * Tall(), 420.f);
+		const int32 Count = FloCount();
+		const float Each = Big.Total / Count, Body = 250.f * Tall();
 		const FVector2f Tank2D = Round().Map().Tank;
 		for (int32 i = Big.Riders.Num() - 1; i >= 0; --i)
 		{
@@ -398,9 +451,12 @@ private:
 				continue;
 			}
 			const float Mix = R.bFlyer ? 0.f : Eased((Big.Front - R.Since) / FMath::Max(-R.Since, 1.f));
-			const float Side = FMath::Lerp(R.Side, R.HeapSide, Mix);
-			const FVector2f P = OnWay(Big.Front - R.Back * (1.f - Mix) + R.HeapAlong * Mix, Side);
-			S->Pos = FVector(P.X, P.Y, GroundAt(Side) + High * (0.85f + 0.15f * FMath::Sin(Big.Time * 5.f + R.Bob * 2.f * PI)));
+			float Side = FMath::Lerp(R.Side, R.HeapSide, Mix);
+			// Nobody rides inside a Flo. Whoever would is beside her.
+			const float Mid = FloSide(FMath::Clamp(FMath::FloorToInt((Side - EndSide(0)) / Each), 0, Count - 1), Count);
+			Side = Mid + (Side < Mid ? -1.f : 1.f) * FMath::Lerp(FMath::Min(Body, Each * 0.4f), Each * 0.5f, FMath::Min(FMath::Abs(Side - Mid) / (Each * 0.5f), 1.f));
+			const FVector2f P = OnWay(Big.Front + FMath::Lerp(CrestAt() + R.Back * Deep, R.HeapAlong, Mix), Side);
+			S->Pos = FVector(P.X, P.Y, GroundAt(Side) + Top + Toss * FMath::Abs(FMath::Sin(Big.Time * 3.4f + R.Bob * PI)));
 			S->Yaw = Yaw;
 			if (!R.bFlyer || Big.Front < Big.TankAlong || FVector2f::Distance(P, Tank2D) < FlyerFar) continue;
 			Crowd().LetGo(*S, FVector(Big.Way.X, Big.Way.Y, 0.f) * 300. + Skyward(200));
@@ -527,22 +583,95 @@ private:
 
 	void DrawBigOne()
 	{
+		DrawBossWaves();
 		if (Big.Stage == 0) return;
-		// The ten Flos come out of the ground while the siren howls, and sink into the beach at the end.
+		if (!Arms->Art().Has("BigWave")) { DrawBigOneAsRing(); return; }
+		// It comes out of the ground while the siren howls, and sinks into the beach at the end.
 		const float Up = Big.Stage == 1 ? Eased(Big.Time / Warns) : Big.Stage == 3 ? 1.f - Eased(Big.Time / Sinks) : 1.f;
-		const float Broad = Big.Wide / FloWide, High = Tall();
-		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Big.Way.Y, Big.Way.X)) + 180.f; // they ride it backwards, as on the ring
+		const float Size = Tall(), Down = CrestUp() * 1.3f * (1.f - Up);
+		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Big.Way.Y, Big.Way.X)) + 180.f; // the Flos ride it backwards, as on the ring
+		const FQuat Turn = FPropArt::Facing(Yaw);
 		const FVector Rolls(Big.Way.X, Big.Way.Y, 0.f);
-		for (int32 i = 0; i < Flos; ++i)
+		// One closed wave: the same model end to end. Each leans so that its ends are on the ground, and is that much longer, so it meets its neighbours.
+		for (int32 i = 0; i < Spans; ++i)
 		{
-			// Side by side, and each one leans so that its ends meet its neighbours on a slope.
 			const FVector2f P = OnWay(Big.Front, (EndSide(i) + EndSide(i + 1)) * 0.5f);
-			const float Low = Big.Ground[i], Next = Big.Ground[i + 1];
+			const float Low = Big.Ground[i], Next = Big.Ground[i + 1], Long = FMath::Sqrt(FMath::Square(Next - Low) + FMath::Square(Big.Wide));
 			const FQuat Lean(Rolls, -FMath::Atan2(Next - Low, Big.Wide));
-			Put("FloWave", FTransform(Lean * FPropArt::Facing(Yaw), FVector(P.X, P.Y, (Low + Next) * 0.5f - 520.f * High * (1.f - Up)), FVector(Broad, High, High)), "Flo_StadiumWave", Big.Age + i * 0.08f, &Big.Memo[i]);
+			const float Fat = Size * (i % 2 ? Outer : 1.f);
+			Put("BigWave", FTransform(Lean * Turn, FVector(P.X, P.Y, (Low + Next) * 0.5f - Down), FVector(Long * Overlap / SpanWide, Fat, Fat)));
+		}
+		// Both outer ends run out into foam. They start a little inside the last piece, and are the other size.
+		const float In = Big.Wide * (Overlap - 1.f);
+		const FVector2f Right = OnWay(Big.Front, EndSide(0) + In), Left = OnWay(Big.Front, EndSide(Spans) - In);
+		Put("BigWaveEnd_R", FTransform(Turn, FVector(Right.X, Right.Y, GroundAt(EndSide(0) + In) - Down), FVector(Size * Outer)));
+		Put("BigWaveEnd_L", FTransform(Turn, FVector(Left.X, Left.Y, GroundAt(EndSide(Spans) - In) - Down), FVector(Size, Size, Size)));
+		const int32 Count = FloCount();
+		for (int32 i = 0; i < Count; ++i)
+		{
+			const float Side = FloSide(i, Count);
+			const FVector2f P = OnWay(Big.Front, Side);
+			const FTransform At(Turn, FVector(P.X, P.Y, GroundAt(Side) - Down), FVector(Size));
+			Put("BigFlo", At, "Flo_StadiumWave", Big.Age + i * 0.17f, &Big.Memo[i]);
+			Put("BigFoam", At);
 		}
 	}
+
+	/** A short piece of the same wave under every boss on his way back. */
+	void DrawBossWaves()
+	{
+		if (Sending.IsEmpty() || !Arms->Art().Has("BigWave")) return;
+		const TArray<FRoad>& Roads = Round().Map().Roads;
+		for (const FBossRide& B : Sending)
+		{
+			const FSurfer* S = Who(B.Id);
+			if (!S || !Roads.IsValidIndex(S->Road)) continue;
+			const float Grown = B.Up / (CrestHigh * BossWave);
+			if (Grown < 0.03f) continue;
+			// He goes back down his road, so that is where his wave rolls.
+			const FVector2f Dir = -Roads[S->Road].Forward(S->Along), Side(-Dir.Y, Dir.X);
+			const FVector2f Mid = S->Flat() - Dir * (CrestAhead * BossWave);
+			const float Low = Floor(Mid, S->Pos.Z), Half = SpanWide * 0.19f;
+			const FQuat Turn = FPropArt::Facing(FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X)) + 180.f);
+			const FVector Scale(0.4f, BossWave, BossWave * Grown);
+			Put("BigWave", FTransform(Turn, FVector(Mid.X, Mid.Y, Low), Scale * FVector(1.f, Outer, Outer)));
+			Put("BigWaveEnd_L", FTransform(Turn, FVector(Mid.X + Side.X * Half, Mid.Y + Side.Y * Half, Low), Scale));
+			Put("BigWaveEnd_R", FTransform(Turn, FVector(Mid.X - Side.X * Half, Mid.Y - Side.Y * Half, Low), Scale));
+		}
+	}
+
+	/** Until the wave's own model is in the game: ten pieces of the ring side by side, as before. */
+	void DrawBigOneAsRing()
+	{
+		const float Up = Big.Stage == 1 ? Eased(Big.Time / Warns) : Big.Stage == 3 ? 1.f - Eased(Big.Time / Sinks) : 1.f;
+		const float Each = Big.Total / 10.f, High = FMath::Min(Tall(), TallestFlo);
+		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Big.Way.Y, Big.Way.X)) + 180.f;
+		const FVector Rolls(Big.Way.X, Big.Way.Y, 0.f);
+		for (int32 i = 0; i < 10; ++i)
+		{
+			const float From = Big.Middle + (i - 5) * Each, Low = GroundAt(From), Next = GroundAt(From + Each);
+			const FVector2f P = OnWay(Big.Front, From + Each * 0.5f);
+			const FQuat Lean(Rolls, -FMath::Atan2(Next - Low, Each));
+			Put("FloWave", FTransform(Lean * FPropArt::Facing(Yaw), FVector(P.X, P.Y, (Low + Next) * 0.5f - 520.f * High * (1.f - Up)), FVector(Each / FloWide, High, High)), "Flo_StadiumWave", Big.Age + i * 0.08f, &Big.Memo[i]);
+		}
+	}
+
+public:
+	/** F1: how many times bigger the Big One's Flos and their wave are than the ring's would be on this map. */
+	static inline float FloSize = 2.f;
+	/** F1: the car's own ring holds its fire from the siren until the wave has landed. */
+	static inline bool bHoldRing = true;
 };
 
 static TWeaponAct<FTsunamiAct> TsunamiWeapon(TEXT("Tsunami"), TEXT("Waves"));
 static FMergeEffect BigOneEffect(TEXT("Tsunami"), TEXT("once a wave, everybody gets washed back into one heap"));
+
+static FTunePageMaker BigOneSizeLine(TEXT("Merge numbers"), 48, [](FTunePage& P, UTunePanel&)
+{
+	P.Number(TEXT("Tsunami, Big One: size of the Flos and their wave"), TEXT("x"), "BigOneFloSize", 0.1, 0.5, 3, 1, [] { return double(FTsunamiAct::FloSize); }, [](double V) { FTsunamiAct::FloSize = float(V); }).Starts(2);
+}, FTricks::Shown);
+
+static FTunePageMaker BigOneRingLine(TEXT("Merge effects"), 47, [](FTunePage& P, UTunePanel&)
+{
+	P.Switch(TEXT("Tsunami, Big One: the car's ring waits while the siren and the wave run"), "BigOneHoldRing", [] { return FTsunamiAct::bHoldRing; }, [](bool b) { FTsunamiAct::bHoldRing = b; }).Starts(1);
+}, FTricks::Shown);

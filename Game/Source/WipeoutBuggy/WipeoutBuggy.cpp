@@ -1,5 +1,6 @@
 #include "FrameBlackBox.h"
 #include "FrameCost.h"
+#include "GameFirst.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformStackWalk.h"
@@ -114,6 +115,7 @@ public:
 	{
 		FFrameBlackBox::RegisterDelegates();
 		FLoadBook::Begin();
+		FGameFirst::Begin();
 		BeginFrame = FCoreDelegates::OnBeginFrame.AddLambda([]
 		{
 			FFrameCost::NextFrame();
@@ -134,6 +136,7 @@ public:
 		FCoreDelegates::OnBeginFrame.Remove(BeginFrame);
 		if (PostEngineInit.IsValid()) FCoreDelegates::GetOnPostEngineInit().Remove(PostEngineInit);
 		if (SystemError.IsValid()) FCoreDelegates::OnHandleSystemError.Remove(SystemError);
+		FGameFirst::End();
 		FLoadBook::End();
 		FFrameBlackBox::UnregisterDelegates();
 	}

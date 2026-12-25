@@ -140,6 +140,11 @@ public:
 	/** Started that way, and the switch is on. */
 	bool IsGentle() const;
 	bool ShortRoundDone() const { return bShortDone; }
+	/** After the round that just ended, the results offer the same map on Easy. Only a new start that keeps losing on Medium or Hard and has never won gets it, and only a few times. */
+	bool OffersEasy() const { return bTipNow; }
+	/** The results page has shown it. Only then it counts as one of the few, so a round that was left never uses one up. */
+	void SawEasyTip();
+	int32 EasyTipsSeen() const { return TipsSeen; }
 	/** Whether the round the menu is about to start on this map is the short first one. */
 	bool WantsShortRound(FName Map) const;
 
@@ -199,8 +204,10 @@ private:
 	FPay FinishShort(const FRoundResult& R);
 	/** For a new start, in place of Compare: what this round brings, a few things at a time. Most below zero hands over everything the stars have earned. */
 	void HandOut(FPay& Pay, FName Map, int32 Most);
-	bool bGentle = false, bShortDone = false;
-	int32 ShortPlayed = 0, GivenNow = 0;
+	/** After a lost whole round: counts it, and decides whether the tip about Easy comes now. */
+	void WeighTip(const FRoundResult& R);
+	bool bGentle = false, bShortDone = false, bTipNow = false, bTipOwed = false;
+	int32 ShortPlayed = 0, GivenNow = 0, LostInRow = 0, TipsSeen = 0;
 
 	TUniquePtr<FSafeFile> File;
 	/** The file as it was read. Things this version doesn't know stay in it. */

@@ -283,6 +283,9 @@ TMap<FName, float> FGameData::TowerStats(FName Tower, int32 TierA, int32 TierB) 
 	const FTowerStatRows* Bucket = TowerStatRows.Find(Tower);
 	if (!Bucket) return Out;
 	const TArray<FDataRow>& Rows = Table("tower_stats").Rows;
+	// What the tower has without upgrades, and what an upgrade last set a number to.
+	TMap<FName, float> Plain, LastSet;
+	bool bUpgrades = false;
 	const auto Apply = [&](const TArray<int32>& Indices)
 	{
 		for (const int32 Idx : Indices)
@@ -291,12 +294,27 @@ TMap<FName, float> FGameData::TowerStats(FName Tower, int32 TierA, int32 TierB) 
 			const FName Stat = R.Name("Stat");
 			const float V = R.Num("Value");
 			const FString& Op = R.Text("Op");
-			if (Op == TEXT("Set")) Out.Add(Stat, V);
+			if (Op == TEXT("Set"))
+			{
+				if (bUpgrades && bBetterUpgradeWins)
+				{
+					// An upgrade that sets a number gives way to an earlier one that took it further the same way.
+					// Earlier means the other path or a lower tier. Whatever goes the other way is a switch and counts as before:
+					// the Lightning Tower's one huge bolt stays one bolt, whatever the other path added.
+					const float* Was = LastSet.Find(Stat);
+					const float* Usual = Plain.Find(Stat);
+					if (Was && Usual && ((*Was > *Usual && V > *Usual && *Was > V) || (*Was < *Usual && V < *Usual && *Was < V))) continue;
+					LastSet.Add(Stat, V);
+				}
+				Out.Add(Stat, V);
+			}
 			else if (Op == TEXT("Add")) Out.FindOrAdd(Stat, 0.f) += V;
 			else Out.FindOrAdd(Stat, 1.f) *= V;
 		}
 	};
 	Apply(Bucket->Base);
+	Plain = Out;
+	bUpgrades = true;
 	const int32 MaxA = FMath::Min(TierA, 6);
 	const int32 MaxB = FMath::Min(TierB, 6);
 	for (int32 t = 0; t < MaxA; ++t) Apply(Bucket->Path[0][t]);

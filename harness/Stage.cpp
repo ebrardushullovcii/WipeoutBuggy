@@ -38,7 +38,7 @@ namespace
 			UStaticMesh* Span = NewObject<UStaticMesh>(nullptr, TEXT("Breakaway_cargo_span")); Span->Box_ = FBox(FVector(-724, -270, 0), FVector(724, 270, 240)); // as in art/race-coast/source/crossings.py
 			for (int32 i = 0; i < T.Bridges.Num(); ++i) T.Spans.Add(Place<AStaticMeshActor>(W, Heading(*Marks.GetObjectField(FString::Printf(TEXT("Pivot %d"), i + 1))), [Span](AStaticMeshActor& A) { A.GetStaticMeshComponent()->SetStaticMesh(Span); A.GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); A.GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision); }));
 			if (const TSharedPtr<FJsonObject>* Plane; Marks.TryGetObjectField(TEXT("Plane \u2022 parked"), Plane)) T.Spans.Add(Place<AStaticMeshActor>(W, Heading(**Plane), [](AStaticMeshActor& A) { A.GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); A.GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision); }));
-			TArray<FString> Names; for (const auto& M : Marks.Values) Names.Add(M.Key); Names.Sort();
+			TArray<FString> Names; for (const auto& M : Marks.Values) Names.Add(FString(M.Key)); Names.Sort();
 			for (const FString& N : Names) { const FJsonObject& M = *Marks.GetObjectField(N); if (N.StartsWith(TEXT("Grid"))) T.Grid.Add(Heading(M)); if (N.StartsWith(TEXT("Item"))) T.Boxes.Add(Heading(M).GetLocation()); }
 		});
 	}
@@ -107,10 +107,10 @@ UWorld* FStage::Open(const FString& Switches, uint64 Seed)
 	Place<ADriveMap>(W, FTransform(), [&](ADriveMap& D)
 	{
 		D.MapName = FName(*MapName); D.bDesert = Info->GetBoolField(TEXT("desert")) || MapName == TEXT("Redwater"); const FVector A = Cm(Info->GetArrayField(TEXT("low"))), B = Cm(Info->GetArrayField(TEXT("high"))); D.PlayMin = FVector(FMath::Min(A.X, B.X), FMath::Min(A.Y, B.Y), A.Z); D.PlayMax = FVector(FMath::Max(A.X, B.X), FMath::Max(A.Y, B.Y), B.Z); D.WaterLevel = float(Water);
-		if (const TSharedPtr<FJsonObject>* S; Marks.TryGetObjectField(bRace ? TEXT("Grid 08") : TEXT("PlayerStart"), S)) D.Start = Heading(**S); TArray<FString> Names; for (const auto& M : Marks.Values) if (M.Key.StartsWith(bRace ? TEXT("Reset") : TEXT("Recovery"))) Names.Add(M.Key); Names.Sort(); for (const FString& N : Names) D.Recovery.Add(Heading(*Marks.GetObjectField(N)));
+		if (const TSharedPtr<FJsonObject>* S; Marks.TryGetObjectField(bRace ? TEXT("Grid 08") : TEXT("PlayerStart"), S)) D.Start = Heading(**S); TArray<FString> Names; for (const auto& M : Marks.Values) if (M.Key.ToView().StartsWith(bRace ? TEXT("Reset") : TEXT("Recovery"))) Names.Add(FString(M.Key)); Names.Sort(); for (const FString& N : Names) D.Recovery.Add(Heading(*Marks.GetObjectField(N)));
 	});
 	if (bRace) PlaceTrack(W, *Info->GetObjectField(TEXT("route")), Marks);
-	else for (const auto& M : Marks.Values) if (const FJsonObject& O = *M.Value->AsObject(); !O.HasField(TEXT("points")) && !M.Key.StartsWith(TEXT("Recovery"))) Place<ATargetPoint>(W, Heading(O), [&](ATargetPoint& T) { FString Kind; if (!M.Key.Split(TEXT("_"), &Kind, nullptr)) Kind = M.Key; T.Tags = { FName(*Kind), FName(*M.Key) }; });
+	else for (const auto& M : Marks.Values) if (const FJsonObject& O = *M.Value->AsObject(); !O.HasField(TEXT("points")) && !M.Key.ToView().StartsWith(TEXT("Recovery"))) Place<ATargetPoint>(W, Heading(O), [&](ATargetPoint& T) { const FString Key(M.Key); FString Kind; if (!Key.Split(TEXT("_"), &Kind, nullptr)) Kind = Key; T.Tags = { FName(*Kind), FName(*Key) }; });
 	for (const auto& G : Info->GetArrayField(TEXT("geysers")))
 	{
 		const FJsonObject& O = *G->AsObject(); const FVector At = Cm(O.GetArrayField(TEXT("at")));

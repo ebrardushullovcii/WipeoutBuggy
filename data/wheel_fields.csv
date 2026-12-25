@@ -1,13 +1,13 @@
 Name,Field,DisplayName,Kind,Stat,Value,Every,What
-DoubleJump,0,Double jump,Blessing,None,8.5,0,Press drift in the air to jump once more. Value is the speed upward in m/s
-SquareWheels,1,Square wheels,Curse,None,1.6,3.2,The car bumps along. Value is the speed upward in m/s and Every the metres between two bumps
-Magnet,2,Magnet,Blessing,PickupRadius,10,0,Pulls in XP from farther away. Value is metres on top
-BananaPeel,3,Banana,Curse,None,0.9,8,The car slips now and then. Value is how many seconds
-LuckyWheel,4,Lucky,Blessing,Luck,0.6,0,Better choices and more rare loot. The same number as in effects.csv
-Hiccups,5,Hiccups,Curse,None,4,6,The car hops all by itself. Value is the speed upward in m/s
-ThickSkin,6,Armor,Blessing,DamageTaken,-0.25,0,The car takes less damage. The same number as in effects.csv
-TenTons,7,Ten tons,Curse,None,0.7,9,Slow to get going and falls like a stone. Value is the share of gas that is left and Every the extra fall in m/s each second
-SelfRepair,8,Repair,Blessing,None,1.2,0,The car heals by itself. Value is health per second
+DoubleJump,0,Double jump,Blessing,None,8.5,0,Press drift in the air to jump once more
+SquareWheels,1,Square wheels,Curse,None,1.6,3.2,The car bumps along every few meters
+Magnet,2,Magnet,Blessing,PickupRadius,10,0,Pulls in XP from farther away
+BananaPeel,3,Banana,Curse,None,0.9,8,The car slips now and then
+LuckyWheel,4,Lucky,Blessing,Luck,0.6,0,Better choices and more rare loot
+Hiccups,5,Hiccups,Curse,None,4,6,The car hops all by itself
+ThickSkin,6,Armor,Blessing,DamageTaken,-0.25,0,The car takes less damage
+TenTons,7,Ten tons,Curse,None,0.7,9,Slow to get going and falls like a stone
+SelfRepair,8,Repair,Blessing,None,1.2,0,The car heals by itself
 MirroredSteering,9,Mirrored steering,Curse,None,0,0,Left is right and right is left
-FreeBoost,10,Boost,Blessing,None,0.05,0,The boost board fills by itself. Value is the share per second
-ThievingGulls,11,Gulls,Curse,None,6,10,Gulls steal XP. Value is how much each time
+FreeBoost,10,Boost,Blessing,None,0.05,0,The boost board fills by itself
+ThievingGulls,11,Gulls,Curse,None,6,10,Gulls steal your XP
