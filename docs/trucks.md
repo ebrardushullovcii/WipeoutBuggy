@@ -54,12 +54,15 @@ All of it on 25 December, on a computer without a graphics card. So the driving 
 | What | Result |
 |---|---|
 | **Robot drives**, the same routes for every car. In brackets: seconds stuck, and how often the car had to be put back | Coast: buggy and monster truck 24 of 30 routes finished (0, 0), tow truck 23 (0, 0), ice cream truck 24 (0, 0). Redwater: buggy 13 of 19 (10, 0), monster truck 17 (5, 0), tow truck 17 (6, 1), ice cream truck 15 (13, 0) |
-| **Whole rounds in Unreal**, the robot's five waves on the coast, on Medium, ten rounds per car with the same ten seeds | Ice cream truck: 2 won and 590 surfers beaten on average. Buggy: 1 and 538. Snow Cat: 1 and 508. Lost Luggage: 1 and 504. So it's among the better cars, but not clearly stronger. An earlier count with 3 of 9 against none was too small, and the robot still stood at a garage wall in some rounds |
+| **Whole rounds in Unreal**, the robot's five waves on the coast, on Medium, 20 rounds per car with the same 20 seeds | Ice cream truck: 5 won and 583 surfers beaten on average. Buggy: 1 and 521. Without any music the truck also won 5, with 609 beaten |
+| **Whole rounds in the [harness](harness.md)**, 15 waves on the coast, on Hard, new cars, 60 rounds each (`harness/scenarios/ice-cream-truck.txt`) | Ice cream truck: 57 won. Without music: 53. With the buggy's first weapon: 47. Buggy: 52. Buggy with the truck's Loud Speakers: 56 |
 | **The tricks**, each in a crowd of 30 (`-MenuTest=trucks`) | Both hit all 30 |
 | **The growing chain**, with room for 15 and a crowd on both sides of the road | 8 to 11 surfers towed within a few seconds. At the weapon's last level, where the dog ties them into a parcel, 5 to 10 more hold on to it |
 | **Towing a tower** (`-MenuTest=towing`) | All 20 checks pass: every kind of tower, a tower built and upgraded, the build view, the end of a wave, a taken square, a truck that stands on the square, shooting again afterwards, another car, a saved round, merged towers and a lost round |
 | **The music** | All 30 surfers leave their road for it. After a few seconds the first eight stood at the truck and the rest were on their way |
 | **Weapons** | All 5,627,180 sets of six have room on both trucks, together with all fifteen drivers |
 | **Menus** | Both show up in the garage with their picture, prices and upgrades, and every line of their F1 pages answers to the mouse |
+
+**The ice cream truck itself isn't too strong, its first weapon is good.** Whoever starts with the Loud Speakers won 166 of 180 rounds in the harness, and whoever starts with the buggy's Personal Wave 99 of 120. The car makes no clear difference, and neither does the music. So the truck's numbers stay, and the Loud Speakers are something for the next balancing of the weapons.
 
 **Try it:** open F1, page "Tow Truck" or "Ice Cream Truck", and press Enter on "Drive it now". For the picture above: `art/five-more-cars/source/armed.py tow-truck,ice-cream-truck`.
