@@ -204,6 +204,24 @@ It writes `Saved/SpeedTests/pieces-merged_crowd-pieces.csv`, the most triangles 
 
 For two pictures of the same moment, before and after a switch, add `-SpeedPieces -SpeedPicture=<file.png> -SpeedPair=LightShapes+LightTornado`. The world stops there, so nothing but the switch is different. It saves `<file>-LightShapes-0.png` and `-1.png` (the switch's first and second choice), and so on, and then closes the game.
 
+### Which materials cost the most (also without a graphics card)
+
+Add `-SpeedMaterials` for a table of every material in the picture: its kind (solid, holes, see-through), whether it's lit, how many steps its shaders take for a pixel, a point and the depth pass, how many pictures it reads, how many pieces wear it and how many triangles they have:
+
+```powershell
+.\WipeoutBuggy.exe -SpeedTest=merged_crowd -SpeedTag=mats -SpeedMaterials
+```
+
+It writes `Saved/SpeedTests/mats-merged_crowd-materials.csv` and `-material-kinds.csv`, the second summed up per parent material. The shader steps are only known where the editor is, so a packaged game leaves them at 0. In the editor's game a 0 means that shader wasn't made yet when the table was written, and a second run has it. Add `-SpeedMaterialPixels` to count how much of the picture each solid material really covers. That one needs the editor's game too (`UnrealEditor-Cmd ... -game`). The world stops for it, every piece is drawn as a number, and the game ends afterwards. The numbered picture is saved beside the tables.
+
+To swap one material everywhere while the game runs, add `-SpeedSwap=<material>:<what>`, several joined with `+`:
+
+```powershell
+.\WipeoutBuggy.exe -SpeedTest=merged_crowd -SpeedTag=sea -SpeedSwap=M_Sea:plain+M_Disc:hide
+```
+
+`plain` is Unreal's plain grey paint, `hide` takes the pieces out of the picture, and a path such as `/Game/Art/Materials/M_PlainWater` puts that material on. A name fits the material itself and everything made from it. This works in a packaged game. Compare the graphics card's time and not the frame rate, because the swap looks through all pieces twice a second. [speed-materials.md](speed-materials.md) has the ranking for `merged_crowd` and the runs that prove it.
+
 What it found on 24 December, with `LightShapes` off and on:
 
 | `merged_crowd` | Unreal's own balls | Lighter balls |

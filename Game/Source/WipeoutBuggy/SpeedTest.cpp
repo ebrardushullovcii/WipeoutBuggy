@@ -47,6 +47,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "SpeedCam.h"
+#include "SpeedMaterials.h"
 #include "SpeedPieces.h"
 #include "SpeedSwitches.h"
 #include "SunShadows.h"
@@ -1026,6 +1027,7 @@ void ASpeedTest::Tick(float Dt)
 		}
 #endif
 		if (FSpeedPieces::Wanted()) FSpeedPieces::Sample(GetWorld());
+		if (FSpeedMaterials::Wanted()) FSpeedMaterials::Sample(GetWorld(), Session.Tag, Scene->Name.ToString());
 		if (FSpeedCount::Wanted()) FSpeedCount::Sample(GetWorld(), Scene->Name);
 		if (!Session.SpeedVideoPath.IsEmpty())
 		{

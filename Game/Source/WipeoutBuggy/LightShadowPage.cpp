@@ -6,6 +6,7 @@
 //   -SpeedTest=crowd_700 -SpeedCompare=Try "-SpeedTry=NoBloom:r.BloomQuality=0;Tiny:r.ScreenPercentage=50|r.BloomQuality=0"
 //                                                                any console settings, without a new build
 #include "Crowd.h"
+#include "FlatPaint.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
@@ -170,6 +171,8 @@ namespace LightShadows
 			[] { return USceneryCasters::bOn; }, [](bool bOn) { USceneryCasters::bOn = bOn; }).Starts(0).EveryCar();
 		P.Switch(TEXT("Kept shadows: the water tank casts through hidden simple models"), "LightOwnCasters",
 			[] { return USceneryCasters::bOwnThings; }, [](bool bOn) { USceneryCasters::bOwnThings = bOn; }).Starts(1).EveryCar();
+		P.Switch(TEXT("Weapons' soft shadows: drawn without light"), "LightFlatShadowPictures",
+			[] { return FFlatPaint::IsOn(); }, [](bool bOn) { FFlatPaint::Set(bOn); }).Starts(0).EveryCar();
 
 		P.Switch(TEXT("Long soft spots on the ground, no sun shadows"), "LightSoftSpots",
 			[] { return USoftSpots::bOn; }, [](bool bOn) { USoftSpots::Set(bOn); }).Starts(0).EveryCar();

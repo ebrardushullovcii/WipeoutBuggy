@@ -2,10 +2,10 @@
 
 
 def prop_materials(bones, name='M_Prop', near=(170, 230)):
-    """Three looks for everything the weapons throw: solid, see-through and flowing water. All bend with the bones in one shared picture.
+    """Four looks for everything the weapons throw: solid, see-through, flowing water, and see-through without light for what is only dark. All bend with the bones in one shared picture.
     Every picture of movements needs looks of its own, so the items bring another name. Near: from how far in front of the camera they start to show, and over how many cm. Four numbers per piece: the frame, the frame before, how solid it is, and how much it flashes."""
     white, out = EAL.load_asset('/Engine/EngineResources/WhiteSquareTexture'), {}
-    for kind in ('M_Prop', 'M_PropGlass', 'M_PropWater'):
+    for kind in ('M_Prop', 'M_PropGlass', 'M_PropWater', 'M_PropShade'):
         m = fresh(kind.replace('M_Prop', name), MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
         m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('tangent_space_normal', False); m.set_editor_property('two_sided', True)
         per = lambda i: g.node('PerInstanceCustomData', data_index=i)
@@ -34,8 +34,11 @@ def prop_materials(bones, name='M_Prop', near=(170, 230)):
             right = g.mask(g.node('TextureCoordinate', coordinate_index=0), 'r')
             glow = g.add(glow, g.mul(g.scalar('GlowMore', 0), g.op('Saturate', g.op('Subtract', right, g.num(4)))))
         g.out(g.mul(col, g.add(glow, g.mul(flash, g.num(1.2)))), 'EMISSIVE_COLOR')
-        if kind == 'M_PropGlass':
-            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', ue.TranslucencyLightingMode.TLM_SURFACE)
+        if kind in ('M_PropGlass', 'M_PropShade'):
+            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT)
+            # A black picture only darkens what lies behind it, so no light has to be worked out for it. On the card that is a tenth of the pixel shader.
+            if kind == 'M_PropShade': m.set_editor_property('shading_model', ue.MaterialShadingModel.MSM_UNLIT)
+            else: m.set_editor_property('translucency_lighting_mode', ue.TranslucencyLightingMode.TLM_SURFACE)
             g.out(g.mul(g.mul(g.lerp(g.num(1), (base, 'A'), g.scalar('AlphaPainted', 0)), g.scalar('Alpha', .3)), fade), 'OPACITY')
         else:
             m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
@@ -52,19 +55,25 @@ def weapon_pieces(src, dest, parts):
     files = sorted(glob.glob(os.path.join(src, 'joined' if lit else 'pieces', '*.glb')))
     for name, s in json.load(open(os.path.join(src, 'materials.json'))).items():
         low = name.lower(); water = 'water' in low or 'wind' in low or name == 'Splash'; see = s.get('see') or 'glass' in low and 'lit' not in low
-        mi = fresh('MI_W_' + clean(name), dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
-        MEL.set_material_instance_parent(mi, kinds['M_PropGlass' if see else 'M_PropWater' if water else 'M_Prop'])
+        dark = name == 'M_BurpShadow_Picture'  # a shadow has to darken the ground: no glow of its own, and black
+        # A dark picture gets a twin without light, MI_W_..._Flat. The switch FlatShadowPictures (FlatPaint.cpp) draws that one in its place.
+        made = [(kinds['M_PropGlass' if see else 'M_PropWater' if water else 'M_Prop'], '')] + ([(kinds['M_PropShade'], '_Flat')] if dark and see else [])
+        made = [(fresh('MI_W_' + clean(name) + end, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()), parent) for parent, end in made]
+        mi = made[0][0]
         file = lambda k: next(p for p in (os.path.join(src, 'pictures', s[k] + e) for e in ('.png', '.jpg')) if os.path.exists(p))
-        if s.get('base'): MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(file('base'), parts, max_size=2048))
-        if s.get('orm'): MEL.set_material_instance_texture_parameter_value(mi, 'ORM', texture(file('orm'), parts, 'orm', max_size=1024))
+        for one, parent in made:
+            MEL.set_material_instance_parent(one, parent)
+            if s.get('base'): MEL.set_material_instance_texture_parameter_value(one, 'Base', texture(file('base'), parts, max_size=2048))
+            if s.get('orm'): MEL.set_material_instance_texture_parameter_value(one, 'ORM', texture(file('orm'), parts, 'orm', max_size=1024))
         # A picture with holes brings its own transparency. Plain glass is thin everywhere.
         painted = s.get('see') and s.get('base') and 'glass' not in low
         values = dict(Rough=s['rough'], Metal=s['metal'] if s.get('orm') else min(s['metal'], .2), Glow=min(s['glow'], 5) if s['glow'] else .22 if water else .25 if painted else 0, Alpha=s['color'][3] if name == 'M_Mirage' else .92 if painted else min(s['color'][3], .32), AlphaPainted=1 if painted else 0)
-        dark = name == 'M_BurpShadow_Picture'  # a shadow has to darken the ground: no glow of its own, and black
         if dark: values.update(Glow=0, Rough=1, Alpha=1.3)  # as dark as what the sun casts
         if name in lit: values['GlowMore'] = lit[name] - values['Glow']
-        for k, v in values.items(): MEL.set_material_instance_scalar_parameter_value(mi, k, float(v))
-        MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(0, 0, 0, 1) if dark else ue.LinearColor(*s['color'][:3], 1)); MEL.update_material_instance(mi); mats[clean(name)] = mi
+        for one, _ in made:
+            for k, v in values.items(): MEL.set_material_instance_scalar_parameter_value(one, k, float(v))
+            MEL.set_material_instance_vector_parameter_value(one, 'Tint', ue.LinearColor(0, 0, 0, 1) if dark else ue.LinearColor(*s['color'][:3], 1)); MEL.update_material_instance(one)
+        mats[clean(name)] = mi
     return len(files), plain_meshes(files, dest, mats, True), mats
 
 
