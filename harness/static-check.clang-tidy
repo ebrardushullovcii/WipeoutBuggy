@@ -1,0 +1,33 @@
+# Curated zero-flood clang-tidy config for Game/Source/WipeoutBuggy as built by the harness.
+# Used by: python3 harness/static_check.py --tidy [--changed origin/next | --files ...]
+#
+# Enables bugprone, performance, and clang-analyzer bug checks while disabling rules
+# that only fire on UE5/engine-stand-in idioms (double/float conversions, int64->int32
+# FMath::RoundToInt, grid i/Cols division, countdown if-assignments, and TFunction
+# stand-in NewDeleteLeaks). Shadowing (C4458) is already enforced in harness/Makefile.
+Checks: >
+  -*,
+  bugprone-*,
+  performance-*,
+  clang-analyzer-core.*,
+  clang-analyzer-cplusplus.*,
+  clang-analyzer-deadcode.*,
+  clang-analyzer-nullability.*,
+  clang-analyzer-unix.*,
+  -bugprone-assignment-in-if-condition,
+  -bugprone-branch-clone,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-inc-dec-in-conditions,
+  -bugprone-integer-division,
+  -bugprone-narrowing-conversions,
+  -bugprone-parent-virtual-call,
+  -clang-analyzer-cplusplus.NewDeleteLeaks,
+  -clang-analyzer-deadcode.DeadStores,
+  -clang-analyzer-optin.performance.Padding,
+  -performance-enum-size,
+  -performance-no-automatic-move,
+  -performance-unnecessary-copy-initialization,
+  -performance-unnecessary-value-param
+HeaderFilterRegex: 'Game/Source/WipeoutBuggy/.*'
+FormatStyle: none
