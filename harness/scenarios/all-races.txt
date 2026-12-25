@@ -1,0 +1,27 @@
+# Covers all seven race tracks, including the five not in races.txt:
+# DownTheDrain, AbandonShip, ShortCut, FinalBoardingCall (RacePlane, RaceBelts), and BlackRun.
+name: All seven race tracks
+player: good
+rounds: 1
+seed: 1
+
+[SaltRush]
+race: SaltRush
+
+[DownTheDrain]
+race: DownTheDrain
+
+[PipeDream]
+race: PipeDream
+
+[AbandonShip]
+race: AbandonShip
+
+[ShortCut]
+race: ShortCut
+
+[FinalBoardingCall]
+race: FinalBoardingCall
+
+[BlackRun]
+race: BlackRun

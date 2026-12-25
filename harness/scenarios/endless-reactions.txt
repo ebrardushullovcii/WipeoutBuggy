@@ -1,0 +1,76 @@
+# Covers all 15 endless elemental reactions in EndlessReactions.cpp across all six states
+# (Wet, Cold, Hot, Zappy, Floaty, Bonked).
+name: All 15 endless elemental reactions
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 25
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+f1: Endless / Reactions in normal waves too = on
+drop: PersonalWave
+place: -115 -33 0
+wave 6: 40 SurferKitchen in groups of 8 on road 1 from 0 over 10
+
+[Popsicle_Wet_Cold]
+weapon: SquirtGun 5
+tower: Freezer 2/0 on square 7
+
+[Geyser_Wet_Hot]
+weapon: SquirtGun 5
+weapon: PopcornCannon 5
+
+[CongaShock_Wet_Zappy]
+weapon: SquirtGun 5
+weapon: LoudSpeakers 5
+
+[BubbleTrouble_Wet_Floaty]
+weapon: SquirtGun 5
+weapon: BubbleBlower 5
+
+[BellyFlop_Wet_Bonked]
+weapon: SquirtGun 5
+weapon: FlipFlopLauncher 5
+
+[IceCrack_Cold_Hot]
+tower: Freezer 2/0 on square 7
+weapon: PopcornCannon 5
+
+[BrainFreeze_Cold_Zappy]
+tower: Freezer 2/0 on square 7
+weapon: LoudSpeakers 5
+
+[HailYes_Cold_Floaty]
+tower: Freezer 2/0 on square 7
+weapon: BubbleBlower 5
+
+[Curling_Cold_Bonked]
+tower: Freezer 2/0 on square 7
+weapon: FlipFlopLauncher 5
+
+[Popcorn_Hot_Zappy]
+weapon: PopcornCannon 5
+weapon: LoudSpeakers 5
+
+[HotAirBalloon_Hot_Floaty]
+weapon: PopcornCannon 5
+weapon: BubbleBlower 5
+
+[HotPotato_Hot_Bonked]
+weapon: PopcornCannon 5
+weapon: FlipFlopLauncher 5
+
+[Thundercloud_Zappy_Floaty]
+weapon: LoudSpeakers 5
+weapon: BubbleBlower 5
+
+[MagneticPersonality_Zappy_Bonked]
+weapon: LoudSpeakers 5
+weapon: FlipFlopLauncher 5
+
+[HomeRun_Floaty_Bonked]
+weapon: BubbleBlower 5
+weapon: FlipFlopLauncher 5
