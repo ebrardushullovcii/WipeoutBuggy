@@ -63,6 +63,7 @@ public:
 	{
 		using namespace AirportTrick;
 		const double T = Now();
+		for (auto It = Grumpy.CreateIterator(); It; ++It) if (T > It->Value) It.RemoveCurrent();
 		ABuggyPawn* C = Buggy();
 		const FVector P = C ? C->GetActorLocation() : FVector(0, 0, 1e6);
 		for (FBelt& B : Belts)
