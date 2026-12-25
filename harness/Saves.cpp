@@ -1701,6 +1701,47 @@ namespace
 		}
 	}
 
+	static void TestTunePanelCamFovEmptyAndLifecycle(const std::string& Repo)
+	{
+		// 1. Valid CamFov saved with Settings FOV = +20 (raw 30 -> 50 deg) must reload intact even when Initialize() saw Live.Fov == 0.
+		const std::string DirFov = TempDir("tp_camfov");
+		const std::string FileFov = DirFov + "/DrivingTune.json";
+		WriteRaw(FileFov, "{\"setup\": 1, \"setups\": [{\"CamFov\": {\"value\": 30}}, {}, {}]}");
+		FGameSettings::Live.Fov = 0.f;
+		{
+			UTunePanel* P = NewTunePanel(Repo, FileFov);
+			Expect(FMath::IsNearlyEqual((float)P->Field("CamFov"), 30.f, 0.01f),
+				"CamFov raw=30 preserved on reload with Live.Fov=0 (got " + std::to_string(P->Field("CamFov")) + ")");
+			P->Deinitialize();
+			Expect(P->ChoiceCounts.IsEmpty() && P->TuningBounds.IsEmpty() && P->LineBounds.IsEmpty(),
+				"Deinitialize clears ChoiceCounts, TuningBounds, and LineBounds");
+		}
+		// Also test upper edge (saved with Settings FOV = -20 -> raw 140) when Live.Fov = +20.
+		const std::string FileFovHi = DirFov + "/DrivingTuneHi.json";
+		WriteRaw(FileFovHi, "{\"setup\": 1, \"setups\": [{\"CamFov\": {\"value\": 140}}, {}, {}]}");
+		FGameSettings::Live.Fov = 20.f;
+		{
+			UTunePanel* P = NewTunePanel(Repo, FileFovHi);
+			Expect(FMath::IsNearlyEqual((float)P->Field("CamFov"), 140.f, 0.01f),
+				"CamFov raw=140 preserved on reload with Live.Fov=+20 (got " + std::to_string(P->Field("CamFov")) + ")");
+			P->Deinitialize();
+		}
+		FGameSettings::Live.Fov = 0.f;
+
+		// 2. Empty {} in DrivingTune.json must fall back to valid .copy.
+		const std::string DirEmpty = TempDir("tp_empty_copy");
+		const std::string FileEmpty = DirEmpty + "/DrivingTune.json";
+		FCalmView::Pretend = 0.f;
+		WriteRaw(FileEmpty, "{}");
+		WriteRaw(FileEmpty + ".copy", "{\"setup\": 1, \"other\": {\"MapSurroundingsVolume\": {\"value\": 170}}}");
+		{
+			UTunePanel* P = NewTunePanel(Repo, FileEmpty);
+			Expect(FMath::IsNearlyEqual(FMapMusic::Volume, 1.7f, 0.01f),
+				"empty {} DrivingTune.json falls back to .copy (got volume=" + std::to_string(FMapMusic::Volume) + ")");
+			P->Deinitialize();
+		}
+	}
+
 	struct FCase { const char* Name; bool bNeedsMap; void (*Fn)(const std::string&); };
 
 	static bool RunForked(const FCase& C, const std::string& Repo)
@@ -1794,6 +1835,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps)
 		{ "tunepanel_legacy_and_roundtrip", false, TestTunePanelLegacyAndRoundtrip },
 		{ "tunepanel_interrupted_recovery", false, TestTunePanelInterruptedRecovery },
 		{ "tunepanel_wrong_and_huge_values", false, TestTunePanelWrongAndHugeValues },
+		{ "tunepanel_camfov_empty_and_lifecycle", false, TestTunePanelCamFovEmptyAndLifecycle },
 		{ "hats_roundtrip_and_corrupt", false, TestHatsRoundtripAndCorrupt },
 		{ "hats_interrupted_recovery", false, TestHatsInterruptedRecovery },
 		{ "racedirector_records", false, TestRaceDirectorRecords },

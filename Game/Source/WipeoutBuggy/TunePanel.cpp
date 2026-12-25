@@ -47,10 +47,6 @@ private:
 namespace
 {
 	const TCHAR* CarNames[3] = { TEXT("New, no upgrades"), TEXT("Today's"), TEXT("Fully upgraded") };
-	/** What a line allows, to rein in a value from the file. Tuning lines by their field and in the field's own unit, the others by their key and as shown. Reset never asks these, so a default outside the range comes back exactly. */
-	TMap<FName, TPair<double, double>> TuningBounds, LineBounds;
-	/** How many options a choice has right now, by its key. */
-	TMap<FName, TFunction<int32()>> ChoiceCounts;
 
 	const FFloatProperty* FloatField(FName Name) { return CastField<FFloatProperty>(UBuggyTuning::StaticClass()->FindPropertyByName(Name)); }
 	FString AsText(double V, int32 Digits, const FString& Unit) { return FString::Printf(TEXT("%.*f %s"), Digits, V, *Unit).TrimEnd(); }
@@ -64,7 +60,13 @@ FTuneLine& FTunePage::Tuning(const TCHAR* LineName, const TCHAR* Unit, FName Fie
 	if (!FloatField(FieldName)) UE_LOG(LogTemp, Error, TEXT("F1 menu: BuggyTuning has no number called %s"), *FieldName.ToString());
 	if (!Show) { Show = [](double V) { return V; }; Hide = Show; }
 	const double A = Hide(Least), B = Hide(Most);
-	if (FMath::IsFinite(A) && FMath::IsFinite(B)) TuningBounds.Add(FieldName, { FMath::Min(A, B), FMath::Max(A, B) });
+	if (P && FMath::IsFinite(A) && FMath::IsFinite(B))
+	{
+		// CamFov shifts with Settings' Field of View slider (70..110 around 90, i.e. -20..+20),
+		// so a valid saved raw CamFov can sit up to 20 degrees outside the current Hide(Least..Most).
+		if (FieldName == "CamFov") P->TuningBounds.Add(FieldName, { Least - 20.0, Most + 20.0 });
+		else P->TuningBounds.Add(FieldName, { FMath::Min(A, B), FMath::Max(A, B) });
+	}
 	const int32 At = Lines.Num();
 	FTuneLine& L = Number(LineName, Unit, FieldName, Step, Least, Most, Digits, [P, FieldName, Show] { return Show(P->Field(FieldName)); }, {});
 	// The page keeps its lines in place once it is filled, so the line itself says whether every car shares it.
@@ -78,7 +80,7 @@ FTuneLine& FTunePage::Number(const TCHAR* LineName, const TCHAR* Unit, FName Key
 	const int32 At = Lines.AddDefaulted();
 	FTuneLine& L = Lines[At];
 	L.Name = LineName; L.Key = Key; L.Get = Get; L.Tiny = Step * 0.05;
-	if (Set) { L.Set = [Apply = MoveTemp(Set)](double V) { if (FMath::IsFinite(V)) Apply(V); }; if (!Key.IsNone()) LineBounds.Add(Key, { FMath::Min(Least, Most), FMath::Max(Least, Most) }); }
+	if (Set) { L.Set = [Apply = MoveTemp(Set)](double V) { if (FMath::IsFinite(V)) Apply(V); }; if (Panel && !Key.IsNone()) Panel->LineBounds.Add(Key, { FMath::Min(Least, Most), FMath::Max(Least, Most) }); }
 	L.Text = [Get, Digits, U = FString(Unit)] { return AsText(Get(), Digits, U); };
 	L.Change = [this, At, Step, Least, Most](int32 Way)
 	{
@@ -103,8 +105,11 @@ FTuneLine& FTunePage::Choice(const TCHAR* LineName, FName Key, TFunction<TArray<
 	FTuneLine& L = Lines.AddDefaulted_GetRef();
 	L.Name = LineName; L.Key = Key;
 	L.Get = [Get] { return (double)Get(); };
-	L.Set = [Set](double V) { if (FMath::IsFinite(V)) Set(FMath::RoundToInt(FMath::Clamp(V, -1e9, 1e9))); };
-	if (Set && !Key.IsNone()) ChoiceCounts.Add(Key, [Options] { return Options().Num(); });
+	if (Set)
+	{
+		L.Set = [Set](double V) { if (FMath::IsFinite(V)) Set(FMath::RoundToInt(FMath::Clamp(V, -1e9, 1e9))); };
+		if (Panel && !Key.IsNone()) Panel->ChoiceCounts.Add(Key, [Options] { return Options().Num(); });
+	}
 	L.Text = [Options, Get] { const TArray<FString> All = Options(); const int32 I = Get(); return All.IsValidIndex(I) ? All[I] : FString(TEXT("-")); };
 	L.Change = [Options, Get, Set](int32 Way) { if (const int32 N = Options().Num()) Set((Get() + Way + N) % N); };
 	return L;
@@ -115,7 +120,7 @@ FTuneLine& FTunePage::Switch(const TCHAR* LineName, FName Key, TFunction<bool()>
 	FTuneLine& L = Lines.AddDefaulted_GetRef();
 	L.Name = LineName; L.Key = Key; L.bSwitch = true;
 	L.Get = [Get] { return Get() ? 1.0 : 0.0; };
-	L.Set = [Set](double V) { if (FMath::IsFinite(V)) Set(V > 0.5); };
+	if (Set) L.Set = [Set](double V) { if (FMath::IsFinite(V)) Set(V > 0.5); };
 	L.Text = [Get] { return FString(Get() ? TEXT("On") : TEXT("Off")); };
 	L.Change = [Get, Set](int32) { Set(!Get()); };
 	return L;
@@ -290,6 +295,7 @@ void UTunePanel::Deinitialize()
 	if (Keys && FSlateApplication::IsInitialized()) FSlateApplication::Get().UnregisterInputPreProcessor(Keys);
 	if (Ticker.IsValid()) FTSTicker::GetCoreTicker().RemoveTicker(Ticker);
 	Keys.Reset(); Panel.Reset(); Note.Reset(); Frames.Reset(); Pages.Reset();
+	TuningBounds.Reset(); LineBounds.Reset(); ChoiceCounts.Reset();
 	Super::Deinitialize();
 }
 
@@ -504,22 +510,26 @@ bool UTunePanel::CheckMouse(FString& Said)
 void UTunePanel::Load()
 {
 	const FString Main = File();
+	const auto HasTuneData = [](const TSharedPtr<FJsonObject>& O)
+	{
+		return O && (O->HasField(TEXT("setups")) || O->HasField(TEXT("changed")) || O->HasField(TEXT("setup")) || O->HasField(TEXT("cars")) || O->HasField(TEXT("other")));
+	};
 	TSharedPtr<FJsonObject> Root;
 	for (const FString& Candidate : { Main, Main + TEXT(".new"), Main + TEXT(".copy") })
 	{
 		FString Text;
 		TSharedPtr<FJsonObject> Parsed;
-		if (FFileHelper::LoadFileToString(Text, *Candidate) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Parsed) && Parsed) { Root = Parsed; break; }
+		if (FFileHelper::LoadFileToString(Text, *Candidate) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Parsed) && HasTuneData(Parsed)) { Root = Parsed; break; }
 	}
 	if (!Root) return;
-	const auto Read = [](const TSharedPtr<FJsonObject>& From, TMap<FName, double>& To, bool bClampTuning)
+	const auto Read = [this](const TSharedPtr<FJsonObject>& From, TMap<FName, double>& To, bool bClampTuning)
 	{
 		for (const auto& V : From->Values)
 		{
 			if (V.Key.IsEmpty() || V.Key.Len() >= NAME_SIZE || !V.Value) continue;
-			const TSharedPtr<FJsonObject>* One = nullptr;
+			const TSharedPtr<FJsonObject>* Entry = nullptr;
 			double N = 0.0;
-			if (!V.Value->TryGetObject(One) || !One || !(*One) || !(*One)->TryGetNumberField(TEXT("value"), N) || !FMath::IsFinite(N)) continue;
+			if (!V.Value->TryGetObject(Entry) || !Entry || !(*Entry) || !(*Entry)->TryGetNumberField(TEXT("value"), N) || !FMath::IsFinite(N)) continue;
 			const FName Key(*FString(V.Key));
 			if (bClampTuning)
 			{
@@ -549,11 +559,11 @@ void UTunePanel::Load()
 	if (Root->TryGetObjectField(TEXT("other"), One) && One && *One) Read(*One, Others, false);
 	for (FTunePage& P : Pages) for (FTuneLine& L : P.Lines) if (!L.bSetup && !L.Key.IsNone() && L.Set) if (const double* V = Others.Find(L.Key))
 	{
-		// Only what comes from the file is held to what the line allows. A list of options that is still empty holds nothing back.
-		const TPair<double, double>* Bounds = LineBounds.Find(L.Key);
-		const TFunction<int32()>* Options = ChoiceCounts.Find(L.Key);
-		const int32 Count = Options ? (*Options)() : 0;
-		L.Set(Bounds ? FMath::Clamp(*V, Bounds->Key, Bounds->Value) : Count > 0 ? FMath::Clamp(*V, 0.0, double(Count - 1)) : FMath::Clamp(*V, -1e12, 1e12));
+		// Only what comes from the file is held to what the line allows. A choice list that is empty right now is skipped rather than unclamped.
+		if (const TPair<double, double>* Bounds = LineBounds.Find(L.Key)) L.Set(FMath::Clamp(*V, Bounds->Key, Bounds->Value));
+		else if (const TFunction<int32()>* Options = ChoiceCounts.Find(L.Key)) { if (const int32 Count = (*Options)(); Count > 0) L.Set(FMath::Clamp(*V, 0.0, double(Count - 1))); }
+		else if (L.bSwitch) L.Set(FMath::Clamp(*V, 0.0, 1.0));
+		else L.Set(FMath::Clamp(*V, -1e12, 1e12));
 	}
 }
 
