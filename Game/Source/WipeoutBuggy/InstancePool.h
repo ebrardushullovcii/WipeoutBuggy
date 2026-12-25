@@ -61,6 +61,10 @@ struct FInstancePool
 	/** Unregisters empty pooled ISMCs instead of merely hiding them, and re-registers on first use (F1, "What costs speed"). */
 	static inline bool bUnregEmpty = false;
 
+	/** Which version of the weapons', bosses' and items' models is drawn: 0 lets the graphics card choose for each by its size on the screen, 1 is always the full one, 99 the lightest (F1, "What costs speed"). See Tools/lighten_models.py. */
+	static inline int32 OnlyModel = 0;
+	static void SetOnlyModel(int32 Which);
+
 	static UInstancedStaticMeshComponent* Make(AActor* Owner, UStaticMesh* StaticMesh, int32 CustomFloats, bool bShadow, bool bPrevTransforms = true, int32 InitialCapacity = 1, UMaterialInterface* OverrideMaterial = nullptr);
 
 	/** An empty pool, and an empty field of puffs, hides after this long. In seconds, because counted in pictures it was 8 s at 30 fps and 0.8 s at 300. */
