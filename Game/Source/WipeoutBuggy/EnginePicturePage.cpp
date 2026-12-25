@@ -13,6 +13,7 @@
 #include "RoundGame.h"
 #include "SharedSettings.h"
 #include "SignKit.h"
+#include "SpeedSwitches.h"
 #include "TankActor.h"
 #include "TowerArt.h"
 #include "TunePanel.h"
@@ -156,10 +157,16 @@ namespace EnginePicture
 			[] { return FGameFirst::IsOn(); },
 			[](bool bOn) { FGameFirst::Set(bOn); }).EveryCar();
 		P.Action(TEXT("The game's priority in Windows right now"), nullptr, [] { return FGameFirst::Summary(); });
-		P.Switch(TEXT("Keep shader, IO and background pools below normal while game goes first"), "EngCalmPools",
+		P.Switch(TEXT("Keep shader and background pools at lowest priority while game goes first"), "EngCalmPools",
 			[] { return FGameFirst::IsCalmPoolsOn(); },
-			[](bool bOn) { FGameFirst::SetCalmPools(bOn); }).EveryCar();
-		P.Action(TEXT("Background pools kept below normal right now"), nullptr, [] { return FGameFirst::PoolsSummary(); });
+			[](bool bOn)
+			{
+				if (bOn == FGameFirst::IsCalmPoolsOn()) return;
+				FGameFirst::SetCalmPools(bOn);
+				// Keep the matching line on "What costs speed" in sync so both pages, saved values, and ResetAll agree.
+				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "CalmPools") Sw.Now = bOn ? 1 : 0;
+			}).EveryCar();
+		P.Action(TEXT("Shader and background pools held at lowest right now"), nullptr, [] { return FGameFirst::PoolsSummary(); });
 
 		P.Choice(TEXT("HZB occlusion culling"), "EngHzbOcc",
 			[] { return TArray<FString>{ TEXT("Hardware queries (0)"), TEXT("HZB (1)") }; },

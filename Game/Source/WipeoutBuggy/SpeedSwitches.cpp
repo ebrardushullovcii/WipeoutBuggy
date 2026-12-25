@@ -1130,8 +1130,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("As the game comes: on, but off in speed tests"), 0.f }, { TEXT("Above normal"), 1.f }, { TEXT("Usual priority"), 2.f } },
 		[](float V) { const int32 Way = FMath::RoundToInt(V); FGameFirst::Set(Way == 0 ? FGameFirst::ComesOn() : Way == 1); });
 
-	AddOwn("CalmPools", TEXT("Optimizations"), TEXT("Keep shader precompile, IO and background pools below normal while the game runs above normal"),
-		{ { TEXT("Usual pool priorities"), 0.f }, { TEXT("Below normal while above normal"), 1.f } },
+	AddOwn("CalmPools", TEXT("Optimizations"), TEXT("Keep shader precompile and background pools at lowest priority while the game runs above normal"),
+		{ { TEXT("Usual pool priorities"), 0.f }, { TEXT("Lowest while above normal"), 1.f } },
 		[](float V) { FGameFirst::SetCalmPools(V > 0.5f); });
 
 	AddOpt("TowerSmallCull", TEXT("OPT: Tiny tower details culled far away"),

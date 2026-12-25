@@ -5,9 +5,10 @@
 #include "Misc/Parse.h"
 
 #if PLATFORM_WINDOWS
+#include "HAL/RunnableThread.h"
+#include "HAL/ThreadManager.h"
 #include "Windows/AllowWindowsPlatformTypes.h"
 #include "Windows/WindowsHWrapper.h"
-#include <tlhelp32.h>
 #endif
 
 namespace GameFirst
@@ -18,50 +19,22 @@ namespace GameFirst
 	static FTSTicker::FDelegateHandle PoolsTicker;
 
 #if PLATFORM_WINDOWS
+	static bool bLastProcessAboveNormal = false;
 	static int32 LoweredPoolCount = 0;
 	static TMap<uint32, int32> SavedPoolPriorities;
-	using FGetThreadDescFn = HRESULT(WINAPI*)(HANDLE, PWSTR*);
-
-	static FGetThreadDescFn ResolveGetThreadDescription()
-	{
-		static const FGetThreadDescFn Fn = []() -> FGetThreadDescFn
-		{
-			if (const HMODULE K32 = ::GetModuleHandleW(L"kernel32.dll"))
-			{
-				return reinterpret_cast<FGetThreadDescFn>(::GetProcAddress(K32, "GetThreadDescription"));
-			}
-			return nullptr;
-		}();
-		return Fn;
-	}
 
 	/**
-	 * Match only non-frame background pools that should never preempt Discord/Sonar/browsers or frame threads
-	 * when the game process runs in ABOVE_NORMAL_PRIORITY_CLASS (base 10):
-	 *   - PSOPrecompilePool (UE default -1 -> Win pri 9) -> THREAD_PRIORITY_LOWEST (-2 -> Win pri 8)
-	 *   - IOThreadPool      (UE default +1 -> Win pri 11)-> THREAD_PRIORITY_LOWEST (-2 -> Win pri 8)
-	 *   - FAsyncLoadingThread / IoDispatcher / IoService (0 -> 10) -> THREAD_PRIORITY_LOWEST (-2 -> Win pri 8)
-	 *   - BackgroundThreadPool (UE default -2 -> Win pri 8) -> THREAD_PRIORITY_IDLE (-15 -> Win pri 1)
-	 * Never touches GameThread, RenderThread, RHIThread, RHISubmissionThread, or TaskGraph workers.
+	 * Match ONLY shader precompile and BackgroundThreadPool threads so Discord/Sonar/browsers don't stutter
+	 * while the game runs in ABOVE_NORMAL_PRIORITY_CLASS (base 10):
+	 *   - PSOPrecompilePool    (UE default -1 -> Win pri 9) -> THREAD_PRIORITY_LOWEST (-2 -> Win pri 8)
+	 *   - BackgroundThreadPool (UE default -2 -> Win pri 8) -> THREAD_PRIORITY_LOWEST (-2 -> Win pri 8)
+	 * Never uses THREAD_PRIORITY_IDLE (background saves must never hang) and never touches loading/IO
+	 * (FAsyncLoadingThread, IOThreadPool, IoDispatcher, IoService), frame threads, or TaskGraph workers.
 	 */
-	static bool ShouldLowerPoolThread(const TCHAR* ThreadName, int32& OutTargetPriority)
+	static bool ShouldLowerPoolThread(const FString& ThreadName)
 	{
-		if (!ThreadName || !*ThreadName) return false;
-		if (FCString::Strnicmp(ThreadName, TEXT("BackgroundThreadPool"), 20) == 0)
-		{
-			OutTargetPriority = THREAD_PRIORITY_IDLE;
-			return true;
-		}
-		if (FCString::Strnicmp(ThreadName, TEXT("PSOPrecompilePool"), 17) == 0
-			|| FCString::Strnicmp(ThreadName, TEXT("IOThreadPool"), 12) == 0
-			|| FCString::Stricmp(ThreadName, TEXT("FAsyncLoadingThread")) == 0
-			|| FCString::Stricmp(ThreadName, TEXT("IoDispatcher")) == 0
-			|| FCString::Stricmp(ThreadName, TEXT("IoService")) == 0)
-		{
-			OutTargetPriority = THREAD_PRIORITY_LOWEST;
-			return true;
-		}
-		return false;
+		return ThreadName.StartsWith(TEXT("PSOPrecompilePool"), ESearchCase::IgnoreCase)
+			|| ThreadName.StartsWith(TEXT("BackgroundThreadPool"), ESearchCase::IgnoreCase);
 	}
 
 	static void RestorePoolPriorities()
@@ -90,63 +63,64 @@ namespace GameFirst
 	static void UpdatePools()
 	{
 		const bool bProcessAboveNormal = (::GetPriorityClass(::GetCurrentProcess()) == ABOVE_NORMAL_PRIORITY_CLASS);
+		bLastProcessAboveNormal = bProcessAboveNormal;
 		if (!bCalmPools || !bProcessAboveNormal)
 		{
 			RestorePoolPriorities();
 			return;
 		}
-		const FGetThreadDescFn GetDesc = ResolveGetThreadDescription();
-		if (!GetDesc) return;
 
-		const DWORD SelfPid = ::GetCurrentProcessId();
-		const HANDLE Snap = ::CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
-		if (Snap == INVALID_HANDLE_VALUE) return;
+		// Only enumerates Unreal's own threads (dozens, not thousands of OS threads); do Win32 calls outside ThreadsCritical.
+		TArray<uint32> TargetThreadIds;
+		TargetThreadIds.Reserve(16);
+		FThreadManager::Get().ForEachThread([&TargetThreadIds](uint32 ThreadId, FRunnableThread* Thread)
+		{
+			if (Thread && ShouldLowerPoolThread(Thread->GetThreadName()))
+			{
+				TargetThreadIds.Add(ThreadId);
+			}
+		});
 
 		int32 ActiveLowered = 0;
-		THREADENTRY32 Entry;
-		Entry.dwSize = sizeof(Entry);
-		if (::Thread32First(Snap, &Entry))
+		for (const uint32 ThreadId : TargetThreadIds)
 		{
-			do
-			{
-				if (Entry.th32OwnerProcessID != SelfPid) continue;
-				const HANDLE Thr = ::OpenThread(THREAD_QUERY_LIMITED_INFORMATION | THREAD_SET_LIMITED_INFORMATION, FALSE, Entry.th32ThreadID);
-				if (!Thr) continue;
+			const HANDLE Thr = ::OpenThread(THREAD_QUERY_LIMITED_INFORMATION | THREAD_SET_LIMITED_INFORMATION, FALSE, ThreadId);
+			if (!Thr) continue;
 
-				PWSTR Desc = nullptr;
-				if (SUCCEEDED(GetDesc(Thr, &Desc)) && Desc)
+			const int32 CurPri = ::GetThreadPriority(Thr);
+			if (CurPri != THREAD_PRIORITY_ERROR_RETURN)
+			{
+				if (!SavedPoolPriorities.Contains(ThreadId))
 				{
-					int32 TargetPri = THREAD_PRIORITY_LOWEST;
-					if (ShouldLowerPoolThread(Desc, TargetPri))
-					{
-						const int32 CurPri = ::GetThreadPriority(Thr);
-						if (CurPri != THREAD_PRIORITY_ERROR_RETURN)
-						{
-							if (!SavedPoolPriorities.Contains(Entry.th32ThreadID))
-							{
-								SavedPoolPriorities.Add(Entry.th32ThreadID, CurPri);
-							}
-							if (CurPri == TargetPri || ::SetThreadPriority(Thr, TargetPri))
-							{
-								++ActiveLowered;
-							}
-						}
-					}
-					::LocalFree(Desc);
+					SavedPoolPriorities.Add(ThreadId, CurPri);
 				}
-				::CloseHandle(Thr);
-			} while (::Thread32Next(Snap, &Entry));
+				if (CurPri == THREAD_PRIORITY_LOWEST || ::SetThreadPriority(Thr, THREAD_PRIORITY_LOWEST))
+				{
+					++ActiveLowered;
+				}
+			}
+			::CloseHandle(Thr);
 		}
-		::CloseHandle(Snap);
 
 		if (ActiveLowered != LoweredPoolCount)
 		{
 			LoweredPoolCount = ActiveLowered;
-			UE_LOG(LogTemp, Display, TEXT("GameFirst: CalmPools holding %d background pool threads below normal"), LoweredPoolCount);
+			UE_LOG(LogTemp, Display, TEXT("GameFirst: CalmPools holding %d shader/background pool threads at lowest"), LoweredPoolCount);
+		}
+	}
+
+	static void UpdatePoolsIfPriorityChanged()
+	{
+		if (!bCalmPools) return;
+		const bool bProcUp = (::GetPriorityClass(::GetCurrentProcess()) == ABOVE_NORMAL_PRIORITY_CLASS);
+		if (bProcUp != bLastProcessAboveNormal)
+		{
+			UpdatePools();
 		}
 	}
 #else
 	static void UpdatePools() {}
+	static void UpdatePoolsIfPriorityChanged() {}
 #endif
 
 	/** Only from normal to above normal and back. Whoever started the game with another priority keeps it. */
@@ -174,7 +148,7 @@ namespace GameFirst
 				UE_LOG(LogTemp, Display, TEXT("GameFirst: priority %s"), bUp ? TEXT("above normal") : TEXT("normal"));
 			}
 		}
-		UpdatePools();
+		UpdatePoolsIfPriorityChanged();
 	}
 }
 
@@ -225,7 +199,8 @@ void FGameFirst::SetCalmPools(bool bOn)
 	check(IsInGameThread());
 	if (bOn == bCalmPools) return;
 	bCalmPools = bOn;
-	if (bOn) PoolsTicker = FTSTicker::GetCoreTicker().AddTicker(TEXT("GameFirstPools"), 1.f, [](float) { UpdatePools(); return true; });
+	// Refresh at most once every 30 s for any threads spawned later (never in every tick).
+	if (bOn) PoolsTicker = FTSTicker::GetCoreTicker().AddTicker(TEXT("GameFirstPools"), 30.f, [](float) { UpdatePools(); return true; });
 	else FTSTicker::RemoveTicker(PoolsTicker);
 	UpdatePools();
 }
@@ -237,7 +212,7 @@ FString FGameFirst::PoolsSummary()
 #if PLATFORM_WINDOWS
 	if (!GameFirst::bCalmPools) return TEXT("Off (usual pool priorities)");
 	if (::GetPriorityClass(::GetCurrentProcess()) != ABOVE_NORMAL_PRIORITY_CLASS) return TEXT("Standing by (game is at normal priority)");
-	return FString::Printf(TEXT("%d background pool threads held below normal"), GameFirst::LoweredPoolCount);
+	return FString::Printf(TEXT("%d shader/background pool threads at lowest"), GameFirst::LoweredPoolCount);
 #else
 	return TEXT("Only on Windows");
 #endif
