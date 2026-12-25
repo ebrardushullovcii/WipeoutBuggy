@@ -517,10 +517,10 @@ void ARoundGame::Fight(float Dt)
 		News.WaveSeconds = Now - WaveClock;
 		if (RushAt > 0.0 && Now >= RushAt) { RushAt = 0.0; Noise2D("LastRush"); }
 		const int32 Most = ACrowd::MostAtOnce();
-		while (Queue.Num() && Queue[0].At <= Now && Surfers->Alive() < Most)
+		int32 Popped = 0;
+		while (Popped < Queue.Num() && Queue[Popped].At <= Now && Surfers->Alive() < Most)
 		{
-			const FGroup G = Queue[0];
-			Queue.RemoveAt(0);
+			const FGroup G = Queue[Popped++];
 			const FWaveInfo& W = Waves[WaveNow - 1];
 			const bool bBoss = FGameData::Get().Enemy(G.Enemy).bBoss;
 			const FVector2f Ship = Roads.Roads[G.Road].At(4.f);
@@ -528,6 +528,7 @@ void ARoundGame::Fight(float Dt)
 			for (int32 i = 0; i < G.Count; ++i)
 				Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * 6.f, Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth * TougherBosses : DifficultyInfo().EnemyHealth * TougherSurfers)), W.DamageMultiplier * DifficultyInfo().EnemyDamage);
 		}
+		if (Popped > 0) Queue.RemoveAt(0, Popped, EAllowShrinking::No);
 	}
 	News.RoundSeconds += bRunning ? Dt : 0.f;
 	Surfers->PassTime(Dt);
@@ -597,7 +598,7 @@ void ARoundGame::Fight(float Dt)
 void ARoundGame::CheckEnd()
 {
 	if (Phase != ERoundPhase::Fighting) return;
-	if (bCrowned && !Queue.ContainsByPredicate([](const FGroup& G) { return FGameData::Get().Enemy(G.Enemy).bBoss; }) && !Surfers->Surfers.ContainsByPredicate([](const FSurfer& S) { return !S.bDead && S.Info->bBoss; }))
+	if (bCrowned && !Queue.ContainsByPredicate([](const FGroup& G) { return FGameData::Get().Enemy(G.Enemy).bBoss; }) && !Surfers->Boss())
 	{
 		// Nobody else comes, and whoever is left goes home, for nobody's XP. The boss stays for its ending.
 		SkipQueue();
@@ -980,7 +981,11 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 	const FVector2f Box = Buggy->Model().Box * Buggy->GetSize();
 	const FDamageFrom Ram{ INDEX_NONE, "Ram" };
 	int32 Bumps = 0;
-	for (int32 i = 0; i < Surfers->Surfers.Num(); ++i) if (Surfers->Surfers[i].Info->bBoss) Surfers->BossMeetsCar(Surfers->Surfers[i]);
+	for (int32 b = 0; b < Surfers->BossIndices().Num(); ++b)
+	{
+		const int32 Idx = Surfers->BossIndices()[b];
+		if (Surfers->Surfers.IsValidIndex(Idx)) Surfers->BossMeetsCar(Surfers->Surfers[Idx]);
+	}
 	for (FSurfer* S : Surfers->Gather(C, FMath::Max(Box.Size() + 110.f, 340.f * Buggy->GetSize())))
 	{
 		if (S->Info->bBoss || Surfers->Newer.InRing(*S)) continue;
