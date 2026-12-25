@@ -1578,6 +1578,50 @@ namespace
 		Expect(!ResA.empty() && ResA == ResB, "continuous vs save-every-wave exact match:\n  base: " + ResA + "\n  cont: " + ResB);
 	}
 
+	static void TestSafeFileStaleNewAndPreviousPreserved(const std::string& Repo)
+	{
+		// 1. A stale .new beside a healthy main file must be deleted on Good load so a later crash uses .copy, not stale .new.
+		const std::string Dir = TempDir("sf_stale_new");
+		SetCmd(Repo, Dir);
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			Expect(F.Save(MakeProfileJson(1, 200)), "initial save 200");
+		}
+		WriteRaw(Dir + "/Profile.new.json", ToJsonStr(MakeProfileJson(1, 100)));
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+			const TSharedRef<FJsonObject> O = F.Load(Found);
+			Expect(Found == FSafeFile::EFound::Good && O->GetIntegerField(TEXT("points")) == 200, "healthy main loads Good (200)");
+			Expect(!fs::exists(Dir + "/Profile.new.json"), "stale .new removed on Good load");
+		}
+		WriteRaw(Dir + "/Profile.json", "{\"version\": 1, \"poi");
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+			const TSharedRef<FJsonObject> O = F.Load(Found);
+			Expect(Found == FSafeFile::EFound::Backup, "truncated main recovers from backup");
+			Expect(O->GetIntegerField(TEXT("points")) == 200, "recovers newer .copy (200), not stale .new (100), got " + std::to_string(O->GetIntegerField(TEXT("points"))));
+		}
+
+		// 2. Recovering from backup and immediately saving (as UProfile::Initialize does) must not overwrite .previous.
+		const std::string Dir2 = TempDir("sf_prev_keep");
+		{
+			UProfile* P = NewProfile(Repo, Dir2);
+			P->SetPoints(100);
+			P->SetPoints(200);
+		}
+		const TSharedPtr<FJsonObject> PrevBefore = ParseJson(ReadRaw(Dir2 + "/Profile.previous.json"));
+		Expect(PrevBefore && PrevBefore->GetIntegerField(TEXT("points")) == 100, ".previous holds 100 before crash");
+		WriteRaw(Dir2 + "/Profile.json", "");
+		{
+			UProfile* P = NewProfile(Repo, Dir2);
+			Expect(P->Points() == 200, "recovered 200 points from .copy");
+		}
+		const TSharedPtr<FJsonObject> PrevAfter = ParseJson(ReadRaw(Dir2 + "/Profile.previous.json"));
+		Expect(PrevAfter && PrevAfter->GetIntegerField(TEXT("points")) == 100, ".previous still holds 100 after backup recovery Save, got " + std::to_string(PrevAfter ? PrevAfter->GetIntegerField(TEXT("points")) : -1));
+	}
+
 	struct FCase { const char* Name; bool bNeedsMap; void (*Fn)(const std::string&); };
 
 	static bool RunForked(const FCase& C, const std::string& Repo)
@@ -1648,6 +1692,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps)
 		{ "safefile_interrupted_move_truncated_main", false, TestSafeFileInterruptedMoveTruncatedMain },
 		{ "safefile_fallback_chain", false, TestSafeFileFallbackChain },
 		{ "safefile_full_disk", false, TestSafeFileFullDisk },
+		{ "safefile_stale_new_and_previous_preserved", false, TestSafeFileStaleNewAndPreviousPreserved },
 		{ "profile_roundtrip_and_backup", false, TestProfileRoundtripAndBackup },
 		{ "profile_interrupted_move_keeps_latest", false, TestProfileInterruptedMoveKeepsLatest },
 		{ "profile_wrong_and_huge_values", false, TestProfileWrongAndHugeValues },
