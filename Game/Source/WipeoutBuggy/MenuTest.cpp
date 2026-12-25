@@ -482,7 +482,8 @@ void AMenuTest::Fill()
 		const auto Under = [](const ATowerActor* T, bool& bModel)
 		{
 			float Deep = 0.f; bModel = false;
-			if (T) for (const UActorComponent* C : T->GetComponents()) if (const UStaticMeshComponent* M = Cast<UStaticMeshComponent>(C); M && M->GetStaticMesh() && M->IsVisible())
+			// The bases are drawn in shared groups, see ATowerActor::SyncBaseVisual. Then the tower's own one is there but hidden.
+			if (T) for (const UActorComponent* C : T->GetComponents()) if (const UStaticMeshComponent* M = Cast<UStaticMeshComponent>(C); M && M->GetStaticMesh() && (M->IsVisible() || M->GetStaticMesh()->GetName().StartsWith(TEXT("TowerBase_"))))
 			{
 				const FString Mesh = M->GetStaticMesh()->GetName();
 				if (!Mesh.StartsWith(TEXT("TowerBase_")) && Mesh != TEXT("Cube")) continue;
