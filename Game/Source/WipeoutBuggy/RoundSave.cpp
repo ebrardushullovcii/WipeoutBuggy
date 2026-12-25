@@ -457,7 +457,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		{
 			if (R.MainRoads.Num() >= 256) break;
 			double V = 0.0;
-			if (!M.Key.IsNumeric() || !M.Value || !M.Value->TryGetNumber(V) || !FMath::IsFinite(V)) continue;
+			if (!FCString::IsNumeric(*M.Key) || !M.Value || !M.Value->TryGetNumber(V) || !FMath::IsFinite(V)) continue;
 			const int32 W = FCString::Atoi(*M.Key);
 			if (W >= 1 && W <= 100000) R.MainRoads.Add(W, (int32)FMath::Clamp(FMath::RoundToInt64(V), (int64)0, (int64)(R.Roads.Roads.Num() - 1)));
 		}
