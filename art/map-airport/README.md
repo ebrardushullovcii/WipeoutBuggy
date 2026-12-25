@@ -186,3 +186,7 @@ python look/photo.py                                                         # p
 ```
 
 `source/design.py` holds the plan: where everything stands. `land.py` shapes the ground, `shapes.py` makes everything solid. `belts.py` tests the trick. In `look`, `pieces.py` has everything that stands, `skins.py` the paint on the ground, `garden.py` the plants and `beyond.py` the hills, sky and light. The scripts in `look` also run in plain Python with `bpy`. The rows in **data** come from `sim/read-map.py` and `sim/import-map.mjs`, run on a copy of the repo.
+
+### Runway paint
+
+The white bars stop short of both the yellow ramp arrows and the engine test circle. The middle dashes leave room for the lettering. Try both approaches under **F1 → Airport test drives**. The [jump](renders/east-repair.jpg) and [engine](renders/engine-repair.jpg) pictures show the same drive before and after, left to right. Only the two paint meshes change. Neither has collision.

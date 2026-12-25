@@ -30,4 +30,10 @@ namespace MapTestDrives
 		Stop(P, Panel, TEXT("Round jump from the high side"), -25, 30, 180);
 		Stop(P, Panel, TEXT("Round jump from the low side"), -76, 30, 0);
 	}, [](UWorld* W) { return W && ADriveMap::NameOf(W) == "Ship"; });
+
+	static FTunePageMaker Airport(TEXT("Airport test drives"), 8, [](FTunePage& P, UTunePanel& Panel)
+	{
+		Stop(P, Panel, TEXT("Runway jump markings"), 252, -132, 180);
+		Stop(P, Panel, TEXT("Engine test circle"), -258, -132, 0);
+	}, [](UWorld* W) { return W && ADriveMap::NameOf(W) == "Airport"; });
 }
