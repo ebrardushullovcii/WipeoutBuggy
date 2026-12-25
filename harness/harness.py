@@ -9,7 +9,7 @@
   harness.py mixes --name v35 --minutes 30 thousands of different ways to play, and which of them win
   harness.py names enemies                 what enemies, towers, weapons and so on are called
 """
-import argparse, hashlib, json, os, subprocess, sys, time
+import argparse, hashlib, json, os, subprocess, sys, threading, time
 from pathlib import Path
 
 import results
@@ -125,13 +125,14 @@ def play(path, s, rounds, first, workers, quiet=False):
         out.mkdir(parents=True, exist_ok=True)
         seeds = [i for i in range(first, first + rounds) if not (out / f"{i}.json").exists()]
         todo.append((job, out, seeds))
-    whole, done, start = sum(len(x[2]) for x in todo), 0, time.time()
+    whole, done, start, lock = sum(len(x[2]) for x in todo), 0, time.time(), threading.Lock()
 
     def step():
         nonlocal done
-        done += 1
-        if not quiet and sys.stderr.isatty():
-            print(f"\r{done} of {whole} rounds, {done / max(time.time() - start, 0.1) * 60:.0f} a minute ", end="", file=sys.stderr)
+        with lock:
+            done += 1
+            if not quiet and sys.stderr.isatty():
+                print(f"\r{done} of {whole} rounds, {done / max(time.time() - start, 0.1) * 60:.0f} a minute ", end="", file=sys.stderr)
 
     for job, out, seeds in todo:
         if not seeds:
