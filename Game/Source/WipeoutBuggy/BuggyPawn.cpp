@@ -269,7 +269,7 @@ void ABuggyPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	};
 	Hold(BoostAction, &FBuggyInput::bBoost);
 	Hold(DriftAction, &FBuggyInput::bDrift);
-	E->BindActionValueLambda(ResetAction, ETriggerEvent::Started, [this](const FInputActionValue&) { if (!bHeld && !bWrecked) Recover(); });
+	E->BindActionValueLambda(ResetAction, ETriggerEvent::Started, [this](const FInputActionValue&) { if (!bHeld && !bWrecked && !bWaits) Recover(); });
 	E->BindActionValueLambda(HelpAction, ETriggerEvent::Started, [this](const FInputActionValue&)
 	{
 		if (const APlayerController* PC = Cast<APlayerController>(GetController())) if (ADriveHud* H = PC->GetHUD<ADriveHud>()) H->ToggleHelp();
@@ -296,7 +296,7 @@ void ABuggyPawn::ReadInput(float Dt)
 			Now.bBoost = bBoostOn;
 		}
 	}
-	if (bWrecked || bHeld) { Now = FBuggyInput(); Now.bDrift = true; }
+	if (bWrecked || bHeld || bWaits) { Now = FBuggyInput(); Now.bDrift = true; }
 	if (FMath::Abs(Now.Throttle) > 0.1f) bHasDriven = true;
 	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
 	{

@@ -58,6 +58,8 @@ public:
 	/** Rolls the car to a spot and keeps it there, for the garage. */
 	void HoldAt(const FVector& Where) { bHeld = true; HoldSpot = Where; }
 	void LetGo() { bHeld = false; }
+	/** Nobody sees the road yet, so the keys count from the moment they do. */
+	bool bWaits = false;
 	/** Neither held in place nor flying. */
 	bool IsFree() const { return !bHeld && !Sim.bFly; }
 	/** From the giant fan: how much gravity counts in the air, and whether the car flies like a plane right now, this many cm above the ground. */

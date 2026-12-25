@@ -153,6 +153,8 @@ public:
 	static inline float MoreSurfers = 1.f, TougherSurfers = 1.f, TougherBosses = 1.f, TowerPower = 1.f;
 	/** 0 in a round, 1 paused, 2 in a menu that covers everything. For the music. */
 	uint8 Mood = 0;
+	/** The loading screen is still in front of the first pictures: the round's clock and the car wait. See FSettle. */
+	bool bSettling = false;
 	FName DifficultyName() const { return Difficulty; }
 	const TArray<FWaveInfo>& AllWaves() const { return Waves; }
 	void CheckEnd();

@@ -1,0 +1,41 @@
+#include "Settle.h"
+#include "HAL/PlatformTime.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/CString.h"
+#include "Misc/Parse.h"
+
+namespace
+{
+	/** Tests start exactly when they always did, and without pictures there is nothing to hide. */
+	bool HasPlayer()
+	{
+		static const bool bForced = FParse::Param(FCommandLine::Get(), TEXT("Settle"));
+		static const bool bTest = IsRunningCommandlet() || FApp::IsUnattended() || FApp::IsBenchmarking() || FCString::Stristr(FCommandLine::Get(), TEXT("Test=")) != nullptr;
+		return bForced || (!bTest && FApp::CanEverRender());
+	}
+}
+
+void FSettle::Begin()
+{
+	bUp = bOn && Most > 0.f && HasPlayer();
+	// For tests: a slow computer needs more than two seconds for its first picture alone.
+	static const bool bAsked = FParse::Value(FCommandLine::Get(), TEXT("SettleMost="), Most);
+	(void)bAsked;
+	Began = Last = SmoothSince = FPlatformTime::Seconds();
+	Slow = 0; Longest = 0.0;
+}
+
+bool FSettle::Step(const FString& Where)
+{
+	if (!bUp) return false;
+	const double Now = FPlatformTime::Seconds(), Took = (Now - Last) * 1000.0;
+	Last = Now;
+	Longest = FMath::Max(Longest, Took);
+	if (Took > SlowMs) { ++Slow; SmoothSince = Now; }
+	if (Now - SmoothSince < SmoothFor && Now - Began < Most) return false;
+	bUp = false;
+	LastSeconds = float(Now - Began); LastSlow = Slow; LastLongest = float(Longest);
+	UE_LOG(LogTemp, Display, TEXT("Settle: the loading screen of %s stayed up for %.2f s more. Behind it were %d pictures over %.0f ms, the longest took %.0f ms"), *Where, LastSeconds, LastSlow, SlowMs, LastLongest);
+	return true;
+}
