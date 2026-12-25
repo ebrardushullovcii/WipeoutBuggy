@@ -44,3 +44,49 @@ None of these is changed. The first two are the owner's to decide, the rest are 
 **Lists that live as long as the game:** 89 of them. The dozen that are keyed by things that come and go (actors, parts of them, texts on the screen) were opened: each is emptied on a new level or round, pruned of what's gone, or capped (the text measuring keeps 2048 entries, the fonts 512). The others are keyed by names from the game's data, like kinds, maps and towers, and were judged by that alone, not opened one by one. None that was opened grows with the hours.
 
 **Many rounds in one process:** thirty in a row on five maps, five minutes of game time each, in one harness process. No crash, and the thirtieth took as long as the first (4 to 10 seconds each, by map). The harness never gives memory back, so its memory says nothing about the real game; only a long evening on the PC with the memory line of the problem zip's `computer.txt` can.
+
+## The third pass: everything else, line by line
+
+In the order of how long a friend spends in it. Each part is added here when it's through.
+
+### 1. Towers and weapons: read, nothing certain
+
+**Read:** the towers (`TowerActor`, `TowerAct`, `MergedTowers`, `TowerArt`, `TowerBase`, `TowerMoves`, `TowerSkin`, `TowerCount`, `TowTower`), the arsenal and what it carries (`Arsenal`, `WeaponAct`, `Loadout`, `LootField`), all 50 weapon files with their headers, and the finds (`Finds`, `FindsGnorman`, `FindsWheel`). Left out: the tests, the F1 pages, `TowerSkinTools` and the calm tools, which friends don't reach.
+
+**Why it holds.** The same few habits run through all of it:
+
+- A hit can end the round, and the end empties every weapon's lists. So a weapon copies the shot and the place first, and afterwards asks whether its entry is still there (`IsValidIndex`, the round's serial number or `IsOver`) before it goes on.
+- A surfer is remembered by its number and looked up again (`Who`), never kept as an address over a frame.
+- Within one frame an address of a surfer stays good over several hits. The crowd's list grows only in `Spawn`, which a hit never calls (births wait in a queue for the crowd's own tick), shrinks only in that tick and is emptied only by a restart, which a hit doesn't do by itself either. The three places that spawn while they hold surfers look them up again afterwards.
+- A hold on a surfer ends after 6 seconds at the latest, and every list that grows while a weapon works has a cap or is emptied with the round.
+- The tower list holds only towers that exist. One that goes is taken out of the list in the same step.
+- Tables read from the game's own files (`tower_moves.json`, `tower_skins.json`, the weapon tables) are trusted without a check on every cell. That's right for files that ship inside the game, and a missing file is covered: towers are then drawn part by part and stand still.
+
+**Noticed, harmless in a friends' copy** (guesses, none of them changed):
+
+1. Slip and Slide looks at its list while a boss stepping in can end the round and empty that list. The memory stays, and the stale numbers find nobody, so nothing happens in Shipping. A development build would stop at a check.
+2. A belly flop whale that ends the round with its dive can stay in the emptied list until the next round empties it again.
+3. The finds listen to the car's landing once more each time the car object comes back, so one landing could count twice. It's only a sound and a puff.
+4. A tower skin keeps its row of meshes for a level that's gone. A handful of entries per level change, never the meshes themselves.
+5. The reach and meter lists of the weapon show grow only while the measuring tools in F1 are on.
+6. A dizzy board without its clip would hover for good. Only if art is missing.
+
+## The shortest run that shows memory growth
+
+Only the PC can show it, because the harness never gives memory back. The game already has the tool (`-LoadTest`, see [loading](../loading.md)): it opens a list of levels one after the other, waits on each until everything has arrived, collects garbage, notes the memory and quits. The list just has to go round more than once. Three maps and one race, ten laps, about fifteen minutes:
+
+```
+WipeoutBuggy.exe -LoadHow=2 -LoadTag=growth -ProfileDir=<empty folder> -LoadTest=Coast+Redwater+Dam+DownTheDrain+Coast+Redwater+Dam+DownTheDrain+Coast+Redwater+Dam+DownTheDrain+Coast+Redwater+Dam+DownTheDrain+Coast+Redwater+Dam+DownTheDrain+Coast+Redwater+Dam+DownTheDrain+Coast+Redwater+Dam+DownTheDrain+Coast+Redwater+Dam+DownTheDrain+Coast+Redwater+Dam+DownTheDrain+Coast+Redwater+Dam+DownTheDrain
+```
+
+It writes `growth.json` into `Saved/LoadTests`, with one entry per visit.
+
+**The numbers to look at:** for the same map, `objects`, `components` and `used_mb` of the second visit against the tenth. The first visit doesn't count, because much is loaded once and kept on purpose.
+
+- `objects` and `components` are the steady ones. If they're the same on lap 2 and lap 10, nothing is left behind by a level change. If they climb by the same amount each lap, something is, and the amount per lap says how much.
+- `used_mb` wobbles by itself with what Windows and the picture memory do. A climb that keeps going over all nine laps counts, a step up and down doesn't. As a first yardstick: more than 20 MB per lap on the same map is worth a look, which would be about 1 GB over a long evening.
+- `folders` in the same file says where it went (pictures, models and sounds by folder), if `used_mb` climbs and the two counts don't.
+
+**What this run doesn't cover:** it opens levels and doesn't play. What a played round leaves behind shows in `-LevelChangeTest` (a round of 20 seconds before each race, see [how to run](../how-to-run.md)), which notes no memory so far. One log line with the same three numbers at each of its stops would close that. Until then the memory line in the problem zip's `computer.txt` ("the game uses X GB") after a real evening is the only measure of played rounds.
+
+Neither the command nor the yardstick has been run on a PC from here. The command is put together from the tool's code, and the 20 MB is a guess to start from.
