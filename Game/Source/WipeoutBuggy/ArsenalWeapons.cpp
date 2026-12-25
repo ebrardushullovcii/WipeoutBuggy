@@ -1089,7 +1089,8 @@ void AArsenal::MoveArms(float Dt)
 			A.Yaw += FMath::FindDeltaAngleDegrees(A.Yaw, YawAlong(A.Aim - From)) * FMath::Min(Dt * 16.f, 1.f);
 			A.Size = FMath::FInterpTo(A.Size, Want, Dt, 14.f);
 			// The swatter lands 2.4 m lower than the shoulder at size 1. Tip the arm so that it meets the ground there.
-			A.Tip = FMath::RadiansToDegrees((240.f * A.Size - float(From.Z - A.Aim.Z)) / FMath::Max(900.f * A.Size, 1.f));
+			// A long arm is no thicker than one of ArmFat, so it drops less by itself and has to tip a little further.
+			A.Tip = FMath::RadiansToDegrees((240.f * FMath::Min(A.Size, ArmFat) - float(From.Z - A.Aim.Z)) / FMath::Max(900.f * A.Size, 1.f));
 			constexpr float HitAt = 0.5f / Pace;
 			if (Was < HitAt - 0.25f && A.T >= HitAt - 0.25f) Say("OctopusSwat", A.Aim);
 			if (A.bHit || A.T < HitAt) continue;
@@ -1441,7 +1442,7 @@ void AArsenal::DrawWeapons()
 	if (!bDrawFast || !Arms.IsEmpty())
 	{
 		Whose("GiantOctopus");
-		// As long as the way to whoever it hits. Only how thick it is grows with the level.
+		// As long as the way to whoever it hits. Only how thick it is grows with the level, and with its length up to 9 m: at 18 m and twice as thick it lay across the picture like a pink road.
 		const float Slim = !FCalmView::bOn ? 1.f : bGrows ? FMath::Clamp(LookOf("GiantOctopus") * 0.75f + 0.25f, 0.3f, 1.2f) : 0.65f;
 		const FVector Shoulder = Arms.Num() ? PartPoint("GiantOctopus", "Arm_Spot", FVector(0, -8, 25)) : FVector::ZeroVector;
 		for (int32 i = 0; i < Arms.Num(); ++i)
@@ -1449,7 +1450,8 @@ void AArsenal::DrawWeapons()
 			FArm& A = Arms[i];
 			const bool bSwat = A.T >= 0.f;
 			const FQuat Turn = FQuat(FRotator(A.Tip, A.Yaw, 0)) * FPropArt::Facing(0.f);
-			Props.Put("OctoArm", FTransform(Turn, Shoulder, FVector(A.Size * Slim, A.Size, A.Size * Slim)), bSwat ? FName("Arm_Swat") : FName("Arm_Hover"), bSwat ? A.T * 1.25f : Blink + i * 0.6f, &A.Memo);
+			const float Fat = FMath::Min(A.Size, ArmFat) * Slim;
+			Props.Put("OctoArm", FTransform(Turn, Shoulder, FVector(Fat, A.Size, Fat)), bSwat ? FName("Arm_Swat") : FName("Arm_Hover"), bSwat ? A.T * 1.25f : Blink + i * 0.6f, &A.Memo);
 		}
 	}
 	for (FDecor& D : Decor) { Whose(D.Of); Props.Put(D.Piece, D.At, D.Clip, D.T * D.Rate, &D.Memo, FMath::Clamp((D.Life - D.T) / FMath::Max(D.Fade, 0.01f), 0.f, 1.f)); }

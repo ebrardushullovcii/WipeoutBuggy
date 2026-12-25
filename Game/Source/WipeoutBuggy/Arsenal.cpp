@@ -16,6 +16,7 @@
 #include "WeaponStormGrid.h"
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
+#include "FirstLook.h"
 #include "FxField.h"
 #include "LootScreen.h"
 #include "Misc/CommandLine.h"
@@ -80,7 +81,7 @@ void AArsenal::Start(FName Starting)
 	for (TPair<FName, float>& L : Loops) L.Value = 0.f; // silent instead of gone, or nobody would tell the hum to stop
 	Decor.Reset(); Waiting.Reset(); Way.Reset(); BurnRest.Reset(); Chain.Reset(); Bowls.Reset(); Birds.Reset(); BallHits = 0; DucksRest = 0; Dealt.Reset(); Shots.Reset(); Hits.Reset(); Guns.Reset(); NextElsewhere.Reset();
 	Party = FParty();
-	DriftTime = 0; Landed = -100; BraceAt = -100; bBoostWas = bBraced = false;
+	DriftTime = 0; Landed = -100; BraceAt = -100; bBoostWas = bBraced = false; FirstLookIn = 2;
 	for (const TPair<FName, TSharedPtr<FWeaponAct>>& X : Acts) X.Value->Clear();
 	// What the merges tell the rest of the game outlives a change of map, and the clock starts at 0 again there. A weapon that isn't made yet can't take it back.
 	FSecondPlace::Now.Reset(); FCarSafe::Until = -1.0; FMoonTime::Clear(); FTheDrop::Clear(); FPluggedIn::Unplug(); FStripped::Until.Reset(); FBouncer::Shut = INDEX_NONE; FTricks::Read();
@@ -95,6 +96,7 @@ void AArsenal::Refresh()
 	for (auto It = Guns.CreateIterator(); It; ++It) if (!Load.WeaponLevel(It.Key())) It.RemoveCurrent();
 	for (const FCarried& C : Load.Weapons) if (!Guns.Contains(C.Name)) { FGun& G = Guns.Add(C.Name); G.Next = Now() + 0.6; G.BornWave = Round->Wave(); Preload(C.Name); }
 	PlaceParts();
+	FirstLookIn = 2;
 	if (ABuggyPawn* Car = Round->Car()) { Car->SetSize(Load.Power.CarSize); Car->SetBoostTank(Load.Power.BoostSeconds, Load.Power.BoostRefill); }
 }
 
@@ -1043,6 +1045,8 @@ void AArsenal::Draw(float Dt)
 	};
 	DrawWeapons();
 	Props.Veil = nullptr;
+	// What the car carries gets its pictures at full size right away, at the start and after every chest. One picture later, because by then its pieces have their places.
+	if (FirstLookIn > 0 && --FirstLookIn == 0) FFirstLook::Wear(*this);
 	Calm.End();
 	GMaxWeaponAboveCm = 0.f;
 	const FTransform CamTf = Round->Car()->CameraPlace();

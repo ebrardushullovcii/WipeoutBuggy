@@ -25,6 +25,6 @@ struct FSettle
 private:
 	bool bUp = false;
 	double Began = 0.0, Last = 0.0, SmoothSince = 0.0;
-	int32 Slow = 0;
+	int32 Slow = 0, Seen = 0;
 	double Longest = 0.0;
 };

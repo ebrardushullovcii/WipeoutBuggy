@@ -144,6 +144,8 @@ public:
 	bool IsVisualDirty() const { return bVisualDirty; }
 	bool IsVisualCulled() const;
 	FTransform VisualRootTransform() const;
+	/** 1, or smaller while the tower stands right in front of the camera, see InTheWay.h. Only what you see: it reaches and hits as always. */
+	float ViewSize = 1.f;
 	double VisibleTopZ() const;
 	void SyncTierVisuals();
 	void ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<bool>& InShown, TArray<bool>& InOutNeeded, bool bEmitVelocity = true);
