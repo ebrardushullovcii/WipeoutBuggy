@@ -37,3 +37,18 @@ Changed a little: `CarModels`, `NewCarLooks`, `NewCars`, `BuggyPawn` (one exhaus
 | Tow truck | 97,358 triangles | 33,300 | 10,077 |
 | Ice cream truck | 99,400 | 33,767 | 9,367 |
 
+## How it was checked
+
+All of it on 25 December, on a computer without a graphics card. So the driving is measured, but nobody has felt it yet, and the paint still needs a look on the PC.
+
+| What | Result |
+|---|---|
+| **Robot drives**, the same routes for every car. In brackets: seconds stuck, and how often the car had to be put back | Coast: buggy and monster truck 24 of 30 routes finished (0, 0), tow truck 23 (0, 0), ice cream truck 24 (0, 0). Redwater: buggy 13 of 19 (10, 0), monster truck 17 (5, 0), tow truck 17 (6, 1), ice cream truck 15 (13, 0) |
+| **Whole rounds in Unreal**, 30 waves on the coast | ROUNDS |
+| **The tricks**, each in a crowd of 30 (`-MenuTest=trucks`) | Both hit all 30 |
+| **The growing chain**, with room for 15 and a crowd on both sides of the road | 8 to 11 surfers towed within a few seconds. At the weapon's last level, where the dog ties them into a parcel, 5 to 10 more hold on to it |
+| **The music** | All 30 surfers leave their road for it. After a few seconds the first eight stood at the truck and the rest were on their way |
+| **Weapons** | All 5,627,180 sets of six have room on both trucks, together with all fifteen drivers |
+| **Menus** | Both show up in the garage with their picture, prices and upgrades, and every line of their F1 pages answers to the mouse |
+
+**Try it:** open F1, page "Tow Truck" or "Ice Cream Truck", and press Enter on "Drive it now". For the picture above: `art/five-more-cars/source/armed.py tow-truck,ice-cream-truck`.

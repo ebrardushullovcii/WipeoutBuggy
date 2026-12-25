@@ -259,7 +259,7 @@ void FTrucks::Advance(ARoundGame& Round, ABuggyPawn& Car, float Dt)
 		FAttraction A;
 		A.Kind = "IceCream";
 		A.Where = [] { return Trucks::Memory().At; };
-		A.Ring = 1.f; A.Holds = 60; A.Speed = 1.25f; A.Rest = Round.Rule("LureRestSeconds");
+		A.Ring = 1.f; A.Holds = 60; A.Rest = Round.Rule("LureRestSeconds");
 		A.bGroundOnly = true;
 		A.Clip = ESurferClip::Cheer;
 		A.Arrives = [](FSurfer&) { ++FTruckMoves::Get().Served; };
@@ -268,7 +268,15 @@ void FTrucks::Advance(ARoundGame& Round, ABuggyPawn& Car, float Dt)
 	}
 	if (Now)
 	{
-		Now->Reach = Reach; Now->Stay = Stay; Now->Walk = Stay * 1.5f;
+		Now->Reach = Reach; Now->Stay = Stay; Now->Walk = Stay;
+		// The way there counts, too: whoever walks for four of six seconds stands there for two. And nobody runs after a truck that's long gone.
+		const FVector2f Here(M.At.X, M.At.Y);
+		for (FSurfer& S : C->Surfers)
+			if (S.Lure == M.Music && !S.bDead)
+			{
+				if (!S.bLureThere) S.LureStay = FMath::Max(float(S.LureUntil - C->Clock()), .1f);
+				if (FVector2f::DistSquared(S.Flat(), Here) > FMath::Square(Reach * 160.f)) S.LureUntil = 0.;
+			}
 		if (Now->Coming + Now->There > M.Coming) M.Louder = 3.f;
 		M.Coming = Now->Coming + Now->There;
 	}
