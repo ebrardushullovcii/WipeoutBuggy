@@ -114,7 +114,7 @@ Backspace starts the race over at any time.
 
 ## The F1 menu
 
-F1 opens a menu for trying things out while you play. Changes work right away.
+F1 opens a menu for trying things out while you play. Changes work right away. Only the [copy for friends](for-friends.md#f1-and-f2-are-off) leaves F1 and F2 out, unless it starts with `-F1`.
 
 On the ship, corn field, airport, ski valley and moon, **Garage test drive** puts the car facing either door. **Ship test drives** starts on either side of the round jump or the folding pool sign. **Airport test drives** puts you at the runway chevrons, the engine test circle, the back of the HOME sign or the view of the terminal from the garage. **Ski test drives** starts beside the red or blue piste markings. **Moon test drives** faces Earth on the climb out of the crater. Press Enter to return to the same approach.
 
