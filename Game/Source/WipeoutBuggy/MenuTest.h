@@ -42,6 +42,7 @@ public:
 	AMenuTest();
 	void Begin(const FString& InName);
 	virtual void Tick(float Dt) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
 	struct FStop { FString Name; float Seconds; TFunction<void()> Do; TFunction<bool()> Check; bool bShot = true; /** Goes on as soon as the check says yes, but gives up after the seconds. */ bool bUntil = false; };
@@ -49,6 +50,7 @@ private:
 	void Press(const FKey& K);
 	void Point(FName Spot);
 	void Then(TFunction<void()> Do) { Typing.Add(MoveTemp(Do)); }
+	void After(float Seconds, TFunction<void()> Do);
 	void Fill();
 	/** In MenuBook.cpp. */
 	void FillBook();
@@ -58,6 +60,7 @@ private:
 	TArray<FStop> Stops;
 	FString Name, Tag = TEXT("menu");
 	TArray<TFunction<void()>> Typing;
+	TArray<FTimerHandle> Timers;
 	int32 Rest = 0;
 	FFilmTape Tape;
 	double Film = 0, Picking = 0;
@@ -70,5 +73,5 @@ private:
 	bool bShotTaken = false;
 	TWeakObjectPtr<ARoundController> Player;
 	SMenuScreens* Menu = nullptr;
-	ARoundGame* Round = nullptr;
+	UPROPERTY() TObjectPtr<ARoundGame> Round;
 };

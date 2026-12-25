@@ -62,6 +62,18 @@ void AMenuTest::Press(const FKey& K)
 	Then([this, K] { for (const EInputEvent E : { IE_Pressed, IE_Released }) Player->InputKey(FInputKeyEventArgs::CreateSimulated(K, E, E == IE_Pressed ? 1.f : 0.f)); });
 }
 
+void AMenuTest::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (UWorld* W = GetWorld()) for (FTimerHandle& H : Timers) W->GetTimerManager().ClearTimer(H);
+	Timers.Reset();
+	Super::EndPlay(Reason);
+}
+
+void AMenuTest::After(float Seconds, TFunction<void()> Do)
+{
+	if (UWorld* W = GetWorld()) W->GetTimerManager().SetTimer(Timers.AddDefaulted_GetRef(), FTimerDelegate::CreateWeakLambda(this, MoveTemp(Do)), Seconds, false);
+}
+
 void AMenuTest::Point(FName Spot) { Then([this, Spot] { Menu->Spots.Focus(Spot); }); }
 
 void AMenuTest::Fill()
@@ -97,7 +109,7 @@ void AMenuTest::Fill()
 			{ TEXT("jumps_late"), 5.5f, [] {}, [this] { return !Me().Owns("Driver", "DJCoconut"); }, false },
 			{ TEXT("jumps_6"), 1.2f, [this] { for (int32 i = 0; i < 6; ++i) Then([this] { ++Round->News.Landings; Round->News.LastAir = .8f; }); }, Mine("DJCoconut"), false },
 			// Really sideways, for the last three seconds of ten minutes.
-			{ TEXT("sideways"), 9.f, [this, Go] { Me().SetChallenge("Pinchy", FChallenges::Need("Pinchy") - 1.f); Go(1.f, 0.f, false); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [this, Go] { Go(1.f, 1.f, true); KillsWas = Me().Changes; }, 2.2f, false); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: saved %d times while drifting between two waves"), Me().Changes - KillsWas); return Me().Owns("Driver", "Pinchy") && Me().Changes - KillsWas < 8; }, false },
+			{ TEXT("sideways"), 9.f, [this, Go] { Me().SetChallenge("Pinchy", FChallenges::Need("Pinchy") - 1.f); Go(1.f, 0.f, false); After(2.2f, [this, Go] { Go(1.f, 1.f, true); KillsWas = Me().Changes; }); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: saved %d times while drifting between two waves"), Me().Changes - KillsWas); return Me().Owns("Driver", "Pinchy") && Me().Changes - KillsWas < 8; }, false },
 			{ TEXT("places"), 1.6f, [this, Go] { Go(0.f, 0.f, false); const TArray<FTransform> All = Round->Loot()->AllPlaces(); for (int32 i = 0; i < All.Num(); ++i) Then([this, Place = All[i].GetLocation()] { Round->Car()->PlaceAt(Place + FVector(0, 0, 140), FVector::ForwardVector); }); }, Mine("LuckyLou") },
 			// Into the sea, for real, for the tenth time.
 			{ TEXT("sea"), 3.f, [this] { Me().SetChallenge("ProfessorPuddle", 9.f); const FVector T(Round->Map().Tank.X, Round->Map().Tank.Y, 0); Round->Car()->PlaceAt(FVector(30000., T.Y, 60.), FVector::ForwardVector, 5.f); }, Mine("ProfessorPuddle"), false },
@@ -199,7 +211,7 @@ void AMenuTest::Fill()
 			{ TEXT("aim_wide"), .8f, [this, Send, Place] { Round->Items()->Fill(); Place(17.f, 40); Send(EKeys::LeftMouseButton, true); }, [this, Far] { return Round->Items()->IsAiming() && Far() <= 20.1 && Far() > 10.; } },
 			// The plan says: holding and letting go, without moving the ring, is already a good throw.
 			{ TEXT("wide_lands"), 1.35f, [this, Send] { ChestTime = Round->Items()->Spot().X; Left2 = Round->Items()->Spot().Y; Send(EKeys::LeftMouseButton, false); }, [this] { const auto& H = Round->Items()->Hits; UE_LOG(LogTemp, Display, TEXT("MENU: Grandpa, %d people inside, %.2f m beside the ring"), H.Num() ? H[0].People : -1, H.Num() ? FVector2D::Distance(FVector2D(H[0].At), FVector2D(ChestTime, Left2)) / 100. : -1.); return H.Num() == 1 && H[0].People >= 25 && FVector2D::Distance(FVector2D(H[0].At), FVector2D(ChestTime, Left2)) < 1.; } },
-			{ TEXT("aim_fast"), 1.5f, [this, Send, Place, Drive] { Place(52.f, 40); Drive(1.f); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, true); }, .8f, false); }, [this, Far] { UE_LOG(LogTemp, Display, TEXT("MENU: aiming at %.0f km/h, the ring is %.1f m away"), Round->Car()->GetVelocity().Size() * .036, Far()); return Round->Items()->IsAiming() && Round->Items()->HeldSlot() == 1 && Far() <= 30.1; } },
+			{ TEXT("aim_fast"), 1.5f, [this, Send, Place, Drive] { Place(52.f, 40); Drive(1.f); After(.8f, [Send] { Send(EKeys::RightMouseButton, true); }); }, [this, Far] { UE_LOG(LogTemp, Display, TEXT("MENU: aiming at %.0f km/h, the ring is %.1f m away"), Round->Car()->GetVelocity().Size() * .036, Far()); return Round->Items()->IsAiming() && Round->Items()->HeldSlot() == 1 && Far() <= 30.1; } },
 			{ TEXT("fast_lands"), 1.6f, [this, Send] { ChestTime = Round->Items()->Spot().X; Left2 = Round->Items()->Spot().Y; Send(EKeys::RightMouseButton, false); }, [this, Drive] { Drive(0.f); const auto& H = Round->Items()->Hits; UE_LOG(LogTemp, Display, TEXT("MENU: the goat, %d people inside, %.2f m beside the ring"), H.Num() ? H.Last().People : -1, H.Num() ? FVector2D::Distance(FVector2D(H.Last().At), FVector2D(ChestTime, Left2)) / 100. : -1.); return H.Num() && H.Last().People >= 3 && FVector2D::Distance(FVector2D(H.Last().At), FVector2D(ChestTime, Left2)) < 1.; } },
 			{ TEXT("nobody_there"), .8f, [this, Send, Place] { Round->Items()->Fill(); Place(0.f, 0); Send(EKeys::E, true); }, [this, Far] { return Round->Items()->IsAiming() && FMath::Abs(Far() - 15.) < 1.5; } },
 			{ TEXT("other_button"), .3f, [Send] { Send(EKeys::Q, true); Send(EKeys::Q, false); Send(EKeys::E, false); }, [this] { return !Round->Items()->IsHeld() && Round->Items()->Left(0) == 1 && Round->Items()->Left(1) == 1; }, false },
@@ -209,13 +221,13 @@ void AMenuTest::Fill()
 			{ TEXT("pad_rb"), .6f, [this, Send] { Round->Car()->bAutoDrive = false; Send(EKeys::Gamepad_RightShoulder, true); }, [this] { return Round->Items()->IsAiming() && Round->Items()->HeldSlot() == 1 && !Round->Car()->IsTouched(); } },
 			{ TEXT("build"), .6f, [this] { Round->SetBuilding(true); }, [this] { return !Round->Items()->IsHeld() && Round->Items()->Left(1) == 1; }, false },
 			// The F1 line gives RB back to the drift, and the D-pad throws.
-			{ TEXT("rb_drifts"), 1.5f, [this, Send] { Send(EKeys::Gamepad_RightShoulder, false); Round->SetBuilding(false); FGameSettings::Get().Bind(EAct::Item2, true, EKeys::Gamepad_DPad_Right); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::Gamepad_RightShoulder, true); }, .9f, false); }, [this] { return Round->Car()->IsTouched() && !Round->Items()->IsHeld(); }, false },
+			{ TEXT("rb_drifts"), 1.5f, [this, Send] { Send(EKeys::Gamepad_RightShoulder, false); Round->SetBuilding(false); FGameSettings::Get().Bind(EAct::Item2, true, EKeys::Gamepad_DPad_Right); After(.9f, [Send] { Send(EKeys::Gamepad_RightShoulder, true); }); }, [this] { return Round->Car()->IsTouched() && !Round->Items()->IsHeld(); }, false },
 			{ TEXT("dpad_throws"), .6f, [Send] { Send(EKeys::Gamepad_RightShoulder, false); Send(EKeys::Gamepad_DPad_Right, true); }, [this] { return Round->Items()->IsAiming() && Round->Items()->HeldSlot() == 1; }, false },
 			{ TEXT("rb_again"), .5f, [Send] { Send(EKeys::Gamepad_DPad_Right, false); FGameSettings::Get().Bind(EAct::Item2, true, EKeys::Gamepad_RightShoulder); }, [] { return FGameSettings::Get().KeyOf(EAct::Item2, true) == EKeys::Gamepad_RightShoulder; }, false },
 			// At the landing place, looking out to the sea: the ring turns red and stays where something can stand.
-			{ TEXT("sea"), 1.f, [this, Send] { Round->Items()->Fill(); const FRoad& R = Round->Map().Roads[0]; const FVector2f P = R.At(12.f), F = -R.Forward(12.f); Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0)); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, true); }, .3f, false); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: at the sea, blocked %d, height %.0f"), Round->Items()->IsBlocked(), Round->Items()->Spot().Z); return Round->Items()->IsAiming(); } },
+			{ TEXT("sea"), 1.f, [this, Send] { Round->Items()->Fill(); const FRoad& R = Round->Map().Roads[0]; const FVector2f P = R.At(12.f), F = -R.Forward(12.f); Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0)); After(.3f, [Send] { Send(EKeys::RightMouseButton, true); }); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: at the sea, blocked %d, height %.0f"), Round->Items()->IsBlocked(), Round->Items()->Spot().Z); return Round->Items()->IsAiming(); } },
 			// Grandpa in the middle of forty: they fly back and sit there, and nobody blames the car.
-			{ TEXT("grandpa"), 3.4f, [this, Send, Place, Drive] { Send(EKeys::RightMouseButton, false); Drive(0.f); AItemThrower::bReal = true; if (Round->GetPhase() == ERoundPhase::Ready) { Round->StartWave(); Round->SkipQueue(); } Round->Items()->Reset(); Place(15.f, 40); Send(EKeys::LeftMouseButton, true); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::LeftMouseButton, false); }, .5f, false); }, [this]
+			{ TEXT("grandpa"), 3.4f, [this, Send, Place, Drive] { Send(EKeys::RightMouseButton, false); Drive(0.f); AItemThrower::bReal = true; if (Round->GetPhase() == ERoundPhase::Ready) { Round->StartWave(); Round->SkipQueue(); } Round->Items()->Reset(); Place(15.f, 40); Send(EKeys::LeftMouseButton, true); After(.5f, [Send] { Send(EKeys::LeftMouseButton, false); }); }, [this]
 			{
 				int32 Angry = 0; float Back = 0.f; const double Now = Round->Crowd()->Clock();
 				for (const FSurfer& S : Round->Crowd()->Surfers) { Angry += S.AngryUntil > Now; Back += FVector2f::Distance(S.Flat(), Round->Items()->LastAt(0)) / 100.f; }
@@ -223,9 +235,9 @@ void AMenuTest::Fill()
 				return Round->Items()->Beaten[0] >= 25 && Angry == 0;
 			} },
 			// Two people aren't worth waking up for.
-			{ TEXT("sleeps_on"), 3.4f, [this, Send, Place] { if (Round->GetPhase() == ERoundPhase::Ready) { Round->StartWave(); Round->SkipQueue(); } Round->Items()->Reset(); Place(12.f, 2); Send(EKeys::LeftMouseButton, true); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::LeftMouseButton, false); }, .5f, false); }, [this] { return Round->Items()->Beaten[0] == 0; } },
-			{ TEXT("goat"), 9.f, [this, Send, Place] { if (Round->GetPhase() == ERoundPhase::Ready) { Round->StartWave(); Round->SkipQueue(); } Round->Items()->Reset(); Place(22.f, 30); Send(EKeys::RightMouseButton, true); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, false); }, .5f, false); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: the goat butted %d in about 7 seconds"), Round->Items()->Beaten[1]); return Round->Items()->Beaten[1] >= 4; } },
-			{ TEXT("new_wave"), .8f, [this, Send] { Send(EKeys::RightMouseButton, false); KillsWas = Round->Wave(); Round->Crowd()->Clear(); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [this] { Round->StartWave(); }, .4f, false); }, [this] { return Round->Wave() == KillsWas + 1 && Round->Items()->Left(1) == 1; }, false },
+			{ TEXT("sleeps_on"), 3.4f, [this, Send, Place] { if (Round->GetPhase() == ERoundPhase::Ready) { Round->StartWave(); Round->SkipQueue(); } Round->Items()->Reset(); Place(12.f, 2); Send(EKeys::LeftMouseButton, true); After(.5f, [Send] { Send(EKeys::LeftMouseButton, false); }); }, [this] { return Round->Items()->Beaten[0] == 0; } },
+			{ TEXT("goat"), 9.f, [this, Send, Place] { if (Round->GetPhase() == ERoundPhase::Ready) { Round->StartWave(); Round->SkipQueue(); } Round->Items()->Reset(); Place(22.f, 30); Send(EKeys::RightMouseButton, true); After(.5f, [Send] { Send(EKeys::RightMouseButton, false); }); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: the goat butted %d in about 7 seconds"), Round->Items()->Beaten[1]); return Round->Items()->Beaten[1] >= 4; } },
+			{ TEXT("new_wave"), .8f, [this, Send] { Send(EKeys::RightMouseButton, false); KillsWas = Round->Wave(); Round->Crowd()->Clear(); After(.4f, [this] { if (Round) Round->StartWave(); }); }, [this] { return Round->Wave() == KillsWas + 1 && Round->Items()->Left(1) == 1; }, false },
 			{ TEXT("over"), .5f, [this] { Round->Restart(); }, [this] { return Round->Items()->Thrown == 0 && Round->Items()->Left(0) == 1; }, false } };
 		return;
 	}
@@ -612,8 +624,9 @@ void AMenuTest::Fill()
 			}
 			KillsWas = 0; Left2 = 0.f;
 			TSharedRef<FTimerHandle> T = MakeShared<FTimerHandle>(); TSharedRef<int32> Looks = MakeShared<int32>(0);
-			GetWorld()->GetTimerManager().SetTimer(*T, [this, T, Looks]
+			GetWorld()->GetTimerManager().SetTimer(*T, FTimerDelegate::CreateWeakLambda(this, [this, T, Looks]
 			{
+				if (!Round || !Round->Crowd()) { GetWorld()->GetTimerManager().ClearTimer(*T); return; }
 				for (const FSurfer& S : Round->Crowd()->Surfers)
 				{
 					if (S.bDead || S.Mood != ESurferMood::Roam) continue;
@@ -621,7 +634,8 @@ void AMenuTest::Fill()
 					for (const ATowerActor* W : Round->AllTowers()) if (W && !MergedTowers::IsMerged(*W) && FVector2f::Distance(S.Flat(), FVector2f(FVector2D(W->GetActorLocation()))) < 420.f) { ++KillsWas; break; }
 				}
 				if (++*Looks >= 80) GetWorld()->GetTimerManager().ClearTimer(*T);
-			}, .2f, true);
+			}), .2f, true);
+			Timers.Add(*T);
 		};
 		Stops = {
 			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); Round->Xp = 100000; }, [this] { return !Menu->IsOpen() && FBuildRules::Knows(*Round); }, false },
@@ -710,14 +724,16 @@ void AMenuTest::Fill()
 			{
 				const TSharedRef<FTimerHandle> T = MakeShared<FTimerHandle>(); const TSharedRef<int32> Next = MakeShared<int32>(0);
 				KillsWas = 0;
-				GetWorld()->GetTimerManager().SetTimer(*T, [this, Was, T, Next]
+				GetWorld()->GetTimerManager().SetTimer(*T, FTimerDelegate::CreateWeakLambda(this, [this, Was, T, Next]
 				{
+					if (!Round || !Round->Loot() || !Round->Car()) { GetWorld()->GetTimerManager().ClearTimer(*T); return; }
 					// The one before had its time.
 					if (*Next > 0) if (const FVector Old = Was->Chests[*Next - 1]; Round->Loot()->Chests().ContainsByPredicate([&Old](const FChest& C) { return !C.bLeaving && FVector::Dist2D(C.At, Old) < 20.; })) { ++KillsWas; UE_LOG(LogTemp, Display, TEXT("MENU: the chest at %.0f, %.0f stays shut"), Old.X / 100., Old.Y / 100.); }
 					if (*Next >= Was->Chests.Num()) { GetWorld()->GetTimerManager().ClearTimer(*T); return; }
 					const FVector To = Was->Chests[(*Next)++];
 					Round->Car()->PlaceAt(To + FVector(150, 0, 80), FVector::ForwardVector);
-				}, .2f, true);
+				}), .2f, true);
+				Timers.Add(*T);
 			}, [this, Was] { UE_LOG(LogTemp, Display, TEXT("MENU: %d opened, %d stayed shut, %d still there"), Round->Loot()->Opened, KillsWas, Round->Loot()->Chests().Num()); return KillsWas == 0 && Round->Loot()->Opened >= Was->Chests.Num(); }, false },
 			{ TEXT("three"), 2.6f, [this] { Round->Loot()->Clear(); Round->Car()->BackToStart(); Then([this] { Round->Loot()->DropTogether(); }); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %d on one spot, the closest two are %.1f m apart"), Round->Loot()->Chests().Num(), Round->Loot()->Closest()); return Round->Loot()->Chests().Num() == 3 && Round->Loot()->Closest() >= 3.f; } },
 			{ TEXT("drive_in"), 3.5f, [this] { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = .6f; }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: driving straight at them opened %d"), Round->Loot()->Opened); return Round->Loot()->Opened >= 1; } },
