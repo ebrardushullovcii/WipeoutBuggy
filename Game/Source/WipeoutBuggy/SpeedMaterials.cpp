@@ -104,11 +104,12 @@ namespace SpeedMaterialsLocal
 		{
 			R.bMovesPoints = Made->MaterialModifiesMeshPosition_GameThread();
 			R.bMovesDepth = static_cast<const FMaterial*>(Made)->HasPixelDepthOffsetConnected();
+#if WITH_EDITOR
+			// Unreal keeps these counts in the editor only, so a packaged game's table has no picture reads, slots or shader steps.
 			uint32 InPoints = 0, InPixels = 0;
 			Made->GetEstimatedNumTextureSamples(InPoints, InPixels);
 			R.Reads = int32(InPixels);
 			R.Slots = Made->GetSamplerUsage();
-#if WITH_EDITOR
 			if (const FMaterialShaderMap* Map = Made->GetGameThreadShaderMap())
 			{
 				TMap<FShaderId, TShaderRef<FShader>> Shaders;
