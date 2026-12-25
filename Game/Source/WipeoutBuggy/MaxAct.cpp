@@ -136,6 +136,7 @@ namespace
 		double LandsAt = 0;
 		TArray<TWeakObjectPtr<UStaticMeshComponent>> OnRoof;
 		TWeakObjectPtr<UMaterialInstanceDynamic> ClothMat, StripeMat;
+		TWeakObjectPtr<UInstancedStaticMeshComponent> BandClothComp, BandStripeComp;
 		FInstancePool BandClothPool, BandStripePool;
 		/** Your own weapons after a stop. */
 		double CarUntil = 0;
@@ -522,13 +523,16 @@ namespace
 	void EnsureBandPools(FStage& Stage, ARoundGame& R)
 	{
 		EnsureBandMats(Stage, R);
-		if (Stage.BandClothPool.Mesh && (!IsValid(Stage.BandClothPool.Mesh) || Stage.BandClothPool.Mesh->GetOwner() != &R)) Stage.BandClothPool = FInstancePool();
-		if (Stage.BandStripePool.Mesh && (!IsValid(Stage.BandStripePool.Mesh) || Stage.BandStripePool.Mesh->GetOwner() != &R)) Stage.BandStripePool = FInstancePool();
+		UInstancedStaticMeshComponent* ClothComp = Stage.BandClothComp.Get();
+		if (Stage.BandClothPool.Mesh && (!ClothComp || ClothComp->GetOwner() != &R)) { Stage.BandClothPool = FInstancePool(); Stage.BandClothComp.Reset(); }
+		UInstancedStaticMeshComponent* StripeComp = Stage.BandStripeComp.Get();
+		if (Stage.BandStripePool.Mesh && (!StripeComp || StripeComp->GetOwner() != &R)) { Stage.BandStripePool = FInstancePool(); Stage.BandStripeComp.Reset(); }
 		if (!Stage.BandClothPool.Mesh && R.GetRootComponent())
 		{
 			if (UStaticMesh* Cyl = CachedShape(TEXT("Cylinder")))
 			{
 				Stage.BandClothPool.Mesh = FInstancePool::Make(&R, Cyl, 0, false, false, 32, Stage.ClothMat.Get());
+				Stage.BandClothComp = Stage.BandClothPool.Mesh;
 				Stage.BandClothPool.End();
 			}
 		}
@@ -537,6 +541,7 @@ namespace
 			if (UStaticMesh* Cyl = CachedShape(TEXT("Cylinder")))
 			{
 				Stage.BandStripePool.Mesh = FInstancePool::Make(&R, Cyl, 0, false, false, 32, Stage.StripeMat.Get());
+				Stage.BandStripeComp = Stage.BandStripePool.Mesh;
 				Stage.BandStripePool.End();
 			}
 		}
@@ -596,8 +601,8 @@ namespace
 		}
 		else
 		{
-			if (S.BandClothPool.Mesh && IsValid(S.BandClothPool.Mesh) && S.BandClothPool.HasShownInstances()) { S.BandClothPool.Begin(); S.BandClothPool.End(); }
-			if (S.BandStripePool.Mesh && IsValid(S.BandStripePool.Mesh) && S.BandStripePool.HasShownInstances()) { S.BandStripePool.Begin(); S.BandStripePool.End(); }
+			if (S.BandClothPool.Mesh && S.BandClothComp.IsValid() && S.BandClothPool.HasShownInstances()) { S.BandClothPool.Begin(); S.BandClothPool.End(); }
+			if (S.BandStripePool.Mesh && S.BandStripeComp.IsValid() && S.BandStripePool.HasShownInstances()) { S.BandStripePool.Begin(); S.BandStripePool.End(); }
 		}
 		const FViewCull& BandView = FViewCull::Current(R.GetWorld());
 		int32 BandsBuilt = 0;
@@ -688,8 +693,8 @@ namespace
 	void StartOver(FStage& S, const ARoundGame& R)
 	{
 		Load(S, R.Car(), 0);
-		if (S.BandClothPool.Mesh && IsValid(S.BandClothPool.Mesh)) S.BandClothPool.Mesh->DestroyComponent();
-		if (S.BandStripePool.Mesh && IsValid(S.BandStripePool.Mesh)) S.BandStripePool.Mesh->DestroyComponent();
+		if (UInstancedStaticMeshComponent* Old = S.BandClothComp.Get()) Old->DestroyComponent();
+		if (UInstancedStaticMeshComponent* Old = S.BandStripeComp.Get()) Old->DestroyComponent();
 		TArray<TWeakObjectPtr<UStaticMeshComponent>> Roof = MoveTemp(S.OnRoof);
 		S = FStage(); S.Round = &R; S.OnRoof = MoveTemp(Roof);
 	}
