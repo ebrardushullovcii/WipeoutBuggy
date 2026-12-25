@@ -75,10 +75,14 @@ namespace RoundFile
 		if (O && O->TryGetArrayField(Field, L)) for (const TSharedPtr<FJsonValue>& V : *L) if (V && V->TryGetString(S) && !S.IsEmpty() && S.Len() < NAME_SIZE) Out.AddUnique(FName(*S));
 		return Out;
 	}
+	/** Further than anybody gets: by then every enemy has 8,000,000,000,000 times its health. And still safe, because the count only overflows from about wave 360 and the health from about 600. */
+	static constexpr int32 MostExtra = 200;
+	/** More than a round can hold, so a healthy file never loses anything: F1 allows 100 towers and the speed tests build 160. */
+	static constexpr int32 MostTowersRead = 200, MostChestsRead = 200, MostSignsRead = 16, MostQueueRead = 2000;
 	static void EachSum(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, TFunctionRef<void(const FString&, float)> Do)
 	{
 		double V = 0.0;
-		if (const TSharedPtr<FJsonObject> From = Part(O, Field)) for (const auto& S : From->Values) if (S.Value && S.Value->TryGetNumber(V) && FMath::IsFinite(V)) Do(FString(S.Key), (float)FMath::Clamp(V, 0.0, 1e9));
+		if (const TSharedPtr<FJsonObject> From = Part(O, Field)) for (const auto& S : From->Values) if (!S.Key.IsEmpty() && S.Key.Len() < NAME_SIZE && S.Value && S.Value->TryGetNumber(V) && FMath::IsFinite(V)) Do(FString(S.Key), (float)FMath::Clamp(V, 0.0, 1e9));
 	}
 
 	/** The whole numbers of the round's news that go on counting. Knights and landings stay out: the challenges add those up themselves, and would count them twice. */
@@ -200,16 +204,29 @@ namespace
 int32 FRoundSave::Worth(const UProfile& Me) const
 {
 	if (!Held) return 0;
-	return Yes(Held, TEXT("endless")) ? UProfile::PointsForExtra(Whole(Held, TEXT("extra"), 100000), Word(TEXT("difficulty"))) : UProfile::PointsFor(ResultOf(Held), false);
+	const FName Map = Word(TEXT("map")), Diff = Word(TEXT("difficulty"));
+	const FGameData& D = FGameData::Get();
+	if (!D.Table("maps").Find(Map) || !D.Difficulties.Contains(Diff)) return 0;
+	if (Yes(Held, TEXT("endless"))) { const int32 Extra = Whole(Held, TEXT("extra"), MostExtra); return Extra > 0 ? UProfile::PointsForExtra(Extra, Diff) : 0; }
+	const FRoundResult Res = ResultOf(Held);
+	return Res.Waves > 0 && Res.Cleared > 0 ? UProfile::PointsFor(Res, false) : 0;
 }
 
 void FRoundSave::CashIn(UProfile& Me)
 {
 	if (Has(Me))
 	{
-		// The same as leaving a round always was: what's cleared pays. The win before an endless round is paid already.
-		if (Yes(Held, TEXT("endless"))) Me.FinishEndless(Word(TEXT("map")), Word(TEXT("difficulty")), Whole(Held, TEXT("extra"), 100000));
-		else Me.FinishRound(ResultOf(Held));
+		const FName Map = Word(TEXT("map")), Diff = Word(TEXT("difficulty"));
+		const FGameData& D = FGameData::Get();
+		if (D.Table("maps").Find(Map) && D.Difficulties.Contains(Diff))
+		{
+			// The same as leaving a round always was: what's cleared pays. The win before an endless round is paid already.
+			if (Yes(Held, TEXT("endless")))
+			{
+				if (const int32 Extra = Whole(Held, TEXT("extra"), MostExtra); Extra > 0) Me.FinishEndless(Map, Diff, Extra);
+			}
+			else if (const FRoundResult Res = ResultOf(Held); Res.Waves > 0 && Res.Cleared > 0) Me.FinishRound(Res);
+		}
 	}
 	Forget();
 }
@@ -393,7 +410,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	const double Now = R.Surfers->Clock();
 
 	R.RoundSeed = Whole(O, TEXT("seed"), MAX_int32, MIN_int32, R.RoundSeed);
-	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32, R.RoundSeed)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32, R.RoundSeed * 13 + 5));
+	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32, R.RoundSeed)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32, (int32)((uint32)R.RoundSeed * 13u + 5u)));
 	if (TArray<FName> Kinds = Names(O, TEXT("kinds")); Kinds.Num()) { Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; }); if (Kinds.Num()) R.Kinds = Kinds; }
 	else if (bEndless) AEndless::AddKinds(&R, R.Kinds); // a save from before the kinds were kept. Endless brings every kind, like when this round went on after its win
 
@@ -427,12 +444,13 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		if (const FName N = RoundFile::Word(One, TEXT("name")); FCarried* C = Load.Weapons.FindByPredicate([N](const FCarried& X) { return X.Name == N; })) if (C->bEvolved) C->Since = Load.Clock - Num(One, TEXT("evolvedFor"), 0.0, 100000.0);
 
 	// ---- towers. One that has no place or no kind any more gives its XP back
-	int32 Back = 0;
+	int64 Back = 0;
 	R.bEndless = bEndless; // they ask, because only there both paths go all the way
 	TGuardValue<bool> Both(AEndless::bBothPaths, true); // and what is built stays built, whatever F1 says by now
 	TArray<ATowerActor*> Here; // in the order of the file, with holes
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("towers")))
 	{
+		if (Here.Num() >= MostTowersRead) break;
 		Here.Add(nullptr);
 		const FTowerInfo* I = D.Tower(RoundFile::Word(One, TEXT("kind")));
 		if (!I) continue;
@@ -442,21 +460,21 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		if (Yes(One, TEXT("anywhere"))) Site = R.Roads.AddSite(At, (float)Num(One, TEXT("yaw"), -360.0, 360.0), (float)Num(One, TEXT("base"), 0.0, 5000.0)); // exactly where it stood
 		// By place first, because squares can be numbered anew.
 		else if (Site = R.Roads.Sites.IndexOfByPredicate([&At](const FTowerSite& T) { return FVector::Dist2D(T.Where, At) < 300.0; }); Site == INDEX_NONE) Site = R.Roads.Sites.IndexOfByPredicate([Id, &At](const FTowerSite& T) { return T.Id == Id && FVector::Dist2D(T.Where, At) < 3000.0; });
-		if (Site == INDEX_NONE || R.TowerAt(Site)) { Back += CostOf(*I, Want[0], Want[1]) + Worth; continue; }
+		if (Site == INDEX_NONE || R.TowerAt(Site)) { Back += (int64)CostOf(*I, Want[0], Want[1]) + Worth; continue; }
 		const FTowerSite& Square = R.Roads.Sites[Site];
 		// The two that look around stand like before, as long as their place hasn't moved.
 		constexpr double Unknown = 1000.0;
 		const double Turn = Num(One, TEXT("turn"), -360.0, 360.0, Unknown);
 		const bool bAsBefore = Turn != Unknown && TowerFit::LooksAround(I->Name) && FVector::Dist(Square.Where, At) < 1.0;
 		ATowerActor* T = R.GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), bAsBefore ? FTransform(FRotator(0, Turn, 0), FVector(Square.Where.X, Square.Where.Y, Num(One, TEXT("foot"), -1000000.0, 1000000.0, Square.Where.Z))) : R.Stand(Site, I->Name));
-		if (!T) { Back += CostOf(*I, Want[0], Want[1]) + Worth; continue; }
+		if (!T) { Back += (int64)CostOf(*I, Want[0], Want[1]) + Worth; continue; }
 		T->Build(&R, I->Name, &Square, R.Towers.Num());
 		R.Towers.Add(T);
 		Here.Last() = T;
 		// The shorter path first, or the longer one would close it.
 		const int32 First = Want[0] <= Want[1] ? 0 : 1;
 		for (const int32 Path : { First, 1 - First }) while (T->Tier[Path] < Want[Path] && T->CanUpgrade(Path)) T->Upgrade(Path);
-		Back += CostOf(*I, Want[0], Want[1]) - CostOf(*I, T->Tier[0], T->Tier[1]); // if this version allows less
+		Back += (int64)CostOf(*I, Want[0], Want[1]) - CostOf(*I, T->Tier[0], T->Tier[1]); // if this version allows less
 		if (AEndless* E = AEndless::Of(&R); E && Worth) E->AddWorth(*T, Worth);
 		// Files from before this was kept: the longer path.
 		if (const int32 Lead = (int32)Num(One, TEXT("lead"), 0.0, 1.0, Want[0] >= Want[1] ? 0.0 : 1.0); T->Tier[Lead] > 2) AEndless::SetLead(&R, *T, Lead);
@@ -469,6 +487,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	TArray<ATowerActor*> Joined; // in the order of the file, with holes
 	for (const TSharedPtr<FJsonObject>& Pair : Parts(O, TEXT("merges")))
 	{
+		if (Joined.Num() >= MostTowersRead / 2) break;
 		const int32 One = Whole(Pair, TEXT("one"), Here.Num()), Two = Whole(Pair, TEXT("two"), Here.Num());
 		Joined.Add(One != Two && Here.IsValidIndex(One) && Here.IsValidIndex(Two) && Here[One] && Here[Two] ? MergedTowers::Merge(R, *Here[One], *Here[Two]) : nullptr);
 	}
@@ -494,9 +513,9 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	}
 
 	// ---- where the round is
-	R.WaveNow = bEndless ? R.UsualWaves + Whole(O, TEXT("extra"), 100000) : Wave;
+	R.WaveNow = bEndless ? R.UsualWaves + Whole(O, TEXT("extra"), MostExtra) : Wave;
 	if (bEndless) R.AddExtraWave();
-	R.Xp = Whole(O, TEXT("xp"), 100000000, -100000000) + Back; // Clamantha's credit goes below zero
+	R.Xp = (int32)FMath::Clamp<int64>((int64)Whole(O, TEXT("xp"), 100000000, -100000000) + Back, -100000000, 100000000); // Clamantha's credit goes below zero
 	R.XpBank = (float)Num(O, TEXT("xpBank"), 0.0, 1.0);
 	R.TankHealth = FMath::Max((float)(Num(O, TEXT("tank"), 1.0, 1e9, R.TankMax) / Num(O, TEXT("tankMax"), 1.0, 1e9, R.TankMax)) * R.TankMax, 1.f);
 	R.TankHealth = FMath::Min(R.TankHealth, R.TankMax);
@@ -517,17 +536,26 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	// ---- what lay around
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("chests")))
 	{
+		if (R.Chests->Boxes.Num() >= MostChestsRead) break;
 		R.Chests->Drop(Place(One), Yes(One, TEXT("jump")));
 		R.Chests->Boxes.Last().bGold = Yes(One, TEXT("gold")); R.Chests->Boxes.Last().Until = Now + Num(One, TEXT("left"), 0.0, 1000.0);
 	}
-	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("stars"))) { const FVector At = Place(One); R.Drops.Add({ At, (float)Num(One, TEXT("xp"), 0.0, 10000.0), (float)Num(One, TEXT("age"), 0.0, 1000.0), -1.f, At }); }
+	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("stars")))
+	{
+		if (R.Drops.Num() >= 300) break;
+		const FVector At = Place(One);
+		R.Drops.Add({ At, (float)Num(One, TEXT("xp"), 0.0, 10000.0), (float)Num(One, TEXT("age"), 0.0, 1000.0), -1.f, At });
+	}
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("signs")))
 	{
+		if (R.Chests->Signs.Num() >= MostSignsRead) break;
 		FOffer F;
 		F.Name = RoundFile::Word(One, TEXT("name")); F.bEffect = Yes(One, TEXT("effect")); F.LeadsTo = RoundFile::Word(One, TEXT("leadsTo")); F.bCompletes = Yes(One, TEXT("completes"));
 		if (const FName E = RoundFile::Word(One, TEXT("evolves")); FLoadout::Evolution(E)) { F.Evolves = E; F.Key = RoundFile::Word(One, TEXT("key")); F.bEvolves = Yes(One, TEXT("evolvesNow")); }
-		F.From = Whole(One, TEXT("from"), 10); F.To = Whole(One, TEXT("to"), 10, 1); F.Rarity = Whole(One, TEXT("rarity"), 2);
-		if (F.bEffect ? Load.Effect(F.Name) != nullptr : Load.Weapon(F.Name) != nullptr) R.Chests->Signs.Add(F);
+		const int32 Top = F.bEffect ? (Load.Effect(F.Name) ? FMath::RoundToInt(D.Rule("EffectMaxLevel")) : 0) : (Load.Weapon(F.Name) ? FLoadout::MostWeaponLevel(F.Name) : 0);
+		if (Top <= 0) continue;
+		F.To = Whole(One, TEXT("to"), Top, 1, 1); F.From = Whole(One, TEXT("from"), F.To); F.Rarity = Whole(One, TEXT("rarity"), 2);
+		R.Chests->Signs.Add(F);
 	}
 	if (Yes(O, TEXT("asks"))) R.Chests->Open(Yes(O, TEXT("goldSigns"))); // asks again, or shows its signs
 	else if (R.Chests->Signs.Num())
@@ -657,8 +685,12 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		if (Has(M, TEXT("queue")))
 		{
 			R.Queue.Reset();
-			for (const TSharedPtr<FJsonObject>& One : Parts(M, TEXT("queue")))
-				if (const FName Kind = RoundFile::Word(One, TEXT("kind")); D.Table("enemies").Find(Kind)) R.Queue.Add({ Now + Num(One, TEXT("in"), 0.0, 10000.0), Kind, Whole(One, TEXT("count"), 200, 1), Whole(One, TEXT("road"), R.Roads.Roads.Num() - 1) });
+			if (!R.Roads.Roads.IsEmpty())
+				for (const TSharedPtr<FJsonObject>& One : Parts(M, TEXT("queue")))
+				{
+					if (R.Queue.Num() >= MostQueueRead) break;
+					if (const FName Kind = RoundFile::Word(One, TEXT("kind")); D.Table("enemies").Find(Kind)) R.Queue.Add({ Now + Num(One, TEXT("in"), 0.0, 10000.0), Kind, Whole(One, TEXT("count"), 200, 1), Whole(One, TEXT("road"), R.Roads.Roads.Num() - 1) });
+				}
 			R.Queue.Sort([](const ARoundGame::FGroup& A, const ARoundGame::FGroup& B) { return A.At < B.At; });
 		}
 		else
@@ -674,6 +706,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 	}
 	int32 Room = 700;
 	TArray<int32> LoadedSurferIds;
+	if (!R.Roads.Roads.IsEmpty())
 	for (const TSharedPtr<FJsonObject>& One : Parts(M, TEXT("surfers")))
 	{
 		const FName Kind = RoundFile::Word(One, TEXT("kind"));
