@@ -276,6 +276,10 @@ Don't treat a suggestion in another doc as the answer to any of these.
 **Surfers out of reach**
 - Whether the rule against surfers out of reach is switched on, and after how many seconds. It's built and off (`OutOfReachSeconds` 0). With it, whoever stands where no way leads to the tank, in the water behind a landing or behind a fence, climbs out at the closest place with a way after that many seconds, or is gone and counts as beaten when land is more than `OutOfReachClimbs` (40 m) away. Bosses always come back. Suggested: 8 seconds. See "Out of reach" in [data/README.md](../data/README.md).
 
+**A finale that ends**
+- Whether a boss gets a rest after the Whirlpool's Royal Flush. Without one, such a whirlpool sends him back to the start of his road every 14 seconds for as long as the round lasts, and the finale took 7 minutes in the robot's rounds. It's built and off (`RoyalFlushRest` 0). Suggested: 120 seconds. It makes that upgrade weaker, so it needs a yes.
+- Whether the last surfers of the last wave give up once no boss is left. Built and off (`LastWaveGivesUp` 0). At 40 the finale is about 40 seconds shorter and no round is won or lost by it. See "A finale that ends" in [data/README.md](../data/README.md).
+
 **Difficulty and progress**
 - Which version of the first minute feels best: a personal wave every 3.5 seconds, or every 5 seconds but harder.
 - What a brand-new player's first round looks like. Our suggestion, with what to build, is in [first-round.md](first-round.md).
