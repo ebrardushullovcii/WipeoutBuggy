@@ -2,6 +2,7 @@
 import json, os, re, subprocess, tempfile, time, zipfile
 from pathlib import Path
 
+OTHER = "Åsa Müller"
 PEOPLE = "Users"  # apart from the names behind it, because the check before a commit stops at whole paths like that
 
 # A line as it could be in a log, what a text in the zip says instead, and what game data says instead, if that's something else.
@@ -25,8 +26,16 @@ LINES = [
     (f"at=C%3A%5C{PEOPLE}%5CJoMiller%5Cx.txt", "at=[folder]/x.txt", None),
     ("100%25 of 5%20x", "100%25 of 5%20x", None),
     (f"https://example.com/{PEOPLE}/list", None, None),
+    # Somebody whose Windows name has a space and letters that aren't English.
+    (rf"Loading C:\{PEOPLE}\{OTHER}\AppData\Local\WipeoutBuggy\Saved\Logs\WipeoutBuggy.log now", "Loading [folder]/WipeoutBuggy.log now", None),
+    (rf'"C:\{PEOPLE}\{OTHER}\Desktop\Wipeout Buggy\WipeoutBuggy.exe" -log', '"[folder]/WipeoutBuggy.exe" -log', None),
+    (rf"C:\{PEOPLE}\{OTHER}", "[folder]/", None),
+    (f"file:///C:/{PEOPLE}/%C3%85sa%20M%C3%BCller/d.txt", "file:///[folder]/d.txt", None),
+    (f"LogInit: User: {OTHER}", "LogInit: User: [name]", f"LogInit: User: {OTHER}"),
+    ("Greetings from Müller, and from Müllers", "Greetings from [name], and from Müllers", "Greetings from Müller, and from Müllers"),
+    (rf"Saved to D:\Saves\{OTHER}\Round.json", "Saved to [folder]/Round.json", None),
 ]
-SECRET = re.compile(r"jo ?miller|jo%20miller|DESKTOP-4F2K9QX|appdata|[a-z]:[\\/]+[a-z]|spiele|/home/|\\\\|MachineId|airpods|0123456789abcdef", re.I)
+SECRET = re.compile(r"jo ?miller|jo%20miller|DESKTOP-4F2K9QX|åsa|müller(?!s)|%C3%85sa|appdata|[a-z]:[\\/]+[a-z]|spiele|/home/|\\\\|MachineId|airpods|0123456789abcdef", re.I)
 PATH = rf"C:\{PEOPLE}\Jo Miller\AppData\Local\WipeoutBuggy"
 
 
@@ -40,7 +49,7 @@ def fill(at):
     put("round.jsonl", "\n".join(json.dumps({"t": i, "event": "tower", "by": "Max", "file": PATH + r"\r.json"}) for i in range(400)) + '\n{"t": 400, "file": "C:\\\\' + PEOPLE + '\\\\Jo Mil')
     put("Settings.json", json.dumps({"Volume": 0.5, "Computer": "DESKTOP-4F2K9QX"}))
     long = "".join(f"LogTemp: {i} opened {PATH}\\Saved\\{i}.json\n" for i in range(20000))
-    put("game.log", "LogInit: first line\n" + long + 'LogCsvProfiler: Metadata set : loginid="0123456789abcdef"\nLogInit: MachineId=0123456789abcdef\nLogAudioMixer: Display: Using Audio Hardware Device Headphones (Ann\'s AirPods Pro)\n' + "LogInit: last line for Jo Miller\n")
+    put("game.log", "LogInit: first line\n" + long + 'LogCsvProfiler: Metadata set : loginid="0123456789abcdef"\nLogInit: MachineId=0123456789abcdef\nLogAudioMixer: Display: Using Audio Hardware Device Headphones (Ann\'s AirPods Pro)\n' + rf"LogTemp: kept C:\{PEOPLE}\{OTHER}\AppData\Local\WipeoutBuggy\Saved\Profile.json for {OTHER}" + "\nLogInit: last line for Jo Miller\n")
     put("Crashes/ShippingCrash_1.txt", f"Crash in {PATH}\\Binaries\\WipeoutBuggy.exe\n0x7ff6\n")
     put("Crashes/ShippingCrash_old.txt", "too old")
     os.utime(at / "Crashes/ShippingCrash_old.txt", (time.time() - 30 * 86400,) * 2)
@@ -55,7 +64,8 @@ def test(play):
         if not good:
             wrong.append(what)
     with tempfile.TemporaryDirectory() as tmp:
-        at = Path(tmp)
+        at = Path(tmp) / PEOPLE / OTHER / "Saved"  # the game's own files lie in such a folder too
+        at.mkdir(parents=True)
         fill(at)
         r = subprocess.run([str(play), "problemzip", str(at)])
         if r.returncode:

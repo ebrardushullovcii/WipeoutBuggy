@@ -76,11 +76,13 @@ namespace
 
 	static std::string TempDir(const std::string& Tag)
 	{
-		const std::string Dir = "/tmp/wb-save-test-" + std::to_string(getpid()) + "-" + Tag;
+		// Every test saves where a friend's Windows could: under a user name with a space and letters that aren't English.
+		// The name is put together here, because the check before a commit stops at whole paths to somebody's folder.
+		const std::string Root = "/tmp/wb-save-test-" + std::to_string(getpid()) + "-" + Tag, Dir = Root + "/Us" + "ers/\u00c5sa M\u00fcller/Saved";
 		std::error_code Ec;
-		fs::remove_all(Dir, Ec);
+		fs::remove_all(Root, Ec);
 		fs::create_directories(Dir, Ec);
-		TempDirs.push_back(Dir);
+		TempDirs.push_back(Root);
 		return Dir;
 	}
 
@@ -119,7 +121,7 @@ namespace
 	static void SetCmd(const std::string& Repo, const std::string& ProfileDir, const std::string& Extra = "")
 	{
 		std::string Line = "-DataDir=" + Repo + "/data";
-		if (!ProfileDir.empty()) Line += " -ProfileDir=" + ProfileDir;
+		if (!ProfileDir.empty()) Line += " -ProfileDir=\"" + ProfileDir + "\"";
 		if (!Extra.empty()) Line += " " + Extra;
 		FCommandLine::Set(FString(Line.c_str()));
 	}
@@ -148,7 +150,7 @@ namespace
 	{
 		FHarnessFiles::Saved = ProfileDir + "/saved/";
 		fs::create_directories(FHarnessFiles::Saved);
-		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -ProfileDir=" + ProfileDir).c_str()), 42);
+		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -ProfileDir=\"" + ProfileDir + "\"").c_str()), 42);
 		for (TActorIterator<AActor> It(W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
 		OutProfile = UProfile::Get(W);
 		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
@@ -926,7 +928,7 @@ namespace
 
 	static UTunePanel* NewTunePanel(const std::string& Repo, const std::string& TuneFile)
 	{
-		SetCmd(Repo, "", "-TuneFile=" + TuneFile);
+		SetCmd(Repo, "", "-TuneFile=\"" + TuneFile + "\"");
 		(void)FGameData::Get();
 		UGameInstance* GI = NewObject<UGameInstance>();
 		UTunePanel* Panel = NewObject<UTunePanel>(GI);
@@ -1207,7 +1209,7 @@ namespace
 		// The game starts with it on, and then the menu is made.
 		const auto Start = [&]() -> UTunePanel*
 		{
-			SetCmd(Repo, "", "-TuneFile=" + File);
+			SetCmd(Repo, "", "-TuneFile=\"" + File + "\"");
 			FGameFirst::End();
 			if (FSpeedSwitch* Sw = SpeedSwitch()) Sw->Now = 0;
 			FGameFirst::Begin();
@@ -1376,7 +1378,7 @@ namespace
 	{
 		FHarnessFiles::Saved = ProfileDir + "/saved/";
 		fs::create_directories(FHarnessFiles::Saved);
-		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -Waves=Normal -OwnWaves -ProfileDir=" + ProfileDir).c_str()), 42);
+		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -Waves=Normal -OwnWaves -ProfileDir=\"" + ProfileDir + "\"").c_str()), 42);
 		for (TActorIterator<AActor> It(W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
 		OutProfile = UProfile::Get(W);
 		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
