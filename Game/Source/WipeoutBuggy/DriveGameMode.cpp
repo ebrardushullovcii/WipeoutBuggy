@@ -2,6 +2,7 @@
 #include "BuggyPawn.h"
 #include "DriveHud.h"
 #include "DriveTest.h"
+#include "LevelChangeTest.h"
 #include "Engine/Engine.h"
 #include "EngineUtils.h"
 #include "MapActors.h"
@@ -17,6 +18,7 @@
 #include "TowerTest.h"
 #include "WalkTape.h"
 #include "WeaponTest.h"
+#include "WeaponTells.h"
 
 ADriveGameMode::ADriveGameMode()
 {
@@ -56,6 +58,8 @@ APawn* ADriveGameMode::SpawnDefaultPawnAtTransform_Implementation(AController* P
 
 void ADriveGameMode::StartPlay()
 {
+	// Every level comes through here before anything in it begins, races too. What the weapons of the last one told the game is over.
+	FWeaponTells::Clear();
 	Super::StartPlay();
 	GAreScreenMessagesEnabled = false; // engine warnings belong in the log, not over the game
 	FSpeedSwitches::ApplyCommandLine();
@@ -64,6 +68,7 @@ void ADriveGameMode::StartPlay()
 	if (FParse::Param(FCommandLine::Get(), TEXT("RaceTrip"))) ARaceTest::Trip(GetWorld());
 	FMapTour::Start(GetWorld());
 	FWalkTape::Start(GetWorld());
+	FLevelChangeTest::Start(GetWorld());
 	if (FParse::Value(FCommandLine::Get(), TEXT("MenuTest="), Tests)) GetWorld()->SpawnActor<AMenuTest>()->Begin(Tests);
 	if (FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Tests)) GetWorld()->SpawnActor<ARoundTest>()->Begin(Tests);
 	if (FParse::Value(FCommandLine::Get(), TEXT("SpeedTest="), Tests)) ASpeedTest::Start(GetWorld(), Tests);

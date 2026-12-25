@@ -9,7 +9,13 @@
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Challenges.h"
+#include "Components/AudioComponent.h"
 #include "Crowd.h"
+#include "FirstHour.h"
+#include "FlyerFacts.h"
+#include "Sound/SoundBase.h"
+#include "TunePanel.h"
+#include "UObject/UObjectIterator.h"
 #include "DamFinale.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -20,6 +26,7 @@
 #include "HAL/FileManager.h"
 #include "InputKeyEventArgs.h"
 #include "Arsenal.h"
+#include "LookOne.h"
 #include "LootField.h"
 #include "MergedTowers.h"
 #include "RoundSave.h"
@@ -824,12 +831,14 @@ void AMenuTest::Fill()
 		// -Merge=Tsunami or Pinball, -MergeWave=16, -MergeAlong=0.45 where on the first road the car stands (0 is the landing), -MergeLooks=tank or beach, -MergeBoss=SurfVan for a boss on that road,
 		// -MergeLead=6 seconds before it is asked for, -MergeSeconds=14 after. With -Waves=Normal, -MenuVideo and -FFmpeg as for the riders.
 		FString Which = TEXT("Tsunami"), Looks = TEXT("tank"), Boss;
-		int32 Wave = 16; float Along = .45f, Lead = 6.f, Seconds = 14.f;
+		int32 Wave = 16; float Along = .45f, Lead = 6.f, Seconds = 14.f, Drop = 0.f, Side = 0.f;
+		FParse::Value(FCommandLine::Get(), TEXT("MergeSide="), Side);
+		FParse::Value(FCommandLine::Get(), TEXT("MergeDrop="), Drop);
 		FParse::Value(FCommandLine::Get(), TEXT("Merge="), Which); FParse::Value(FCommandLine::Get(), TEXT("MergeLooks="), Looks); FParse::Value(FCommandLine::Get(), TEXT("MergeBoss="), Boss);
 		FParse::Value(FCommandLine::Get(), TEXT("MergeWave="), Wave); FParse::Value(FCommandLine::Get(), TEXT("MergeAlong="), Along); FParse::Value(FCommandLine::Get(), TEXT("MergeLead="), Lead); FParse::Value(FCommandLine::Get(), TEXT("MergeSeconds="), Seconds);
 		Stops = {
 			{ TEXT("start"), 1.5f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-			{ TEXT("wave"), Lead, [this, Which, Looks, Boss, Wave, Along]
+			{ TEXT("wave"), Lead, [this, Which, Looks, Boss, Wave, Along, Side]
 				{
 					Round->bEndlessHealth = true;
 					FLoadout& L = Round->Arms()->Load; L.Clear(); L.Give(FName(*Which), 1); Round->Arms()->Refresh();
@@ -840,12 +849,198 @@ void AMenuTest::Fill()
 					Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
 					for (int32 i = 0; i < 150; ++i) Round->Crowd()->Spawn("Surfer", 0, FMath::Clamp(At - 55.f + i / 6 * 4.2f, 4.f, R.Length() - 4.f), (i % 6 - 2.5f) * 110.f, 1.f, 0.f);
 					if (!Boss.IsEmpty()) Round->Crowd()->Spawn(FName(*Boss), 0, FMath::Clamp(At + (Looks == TEXT("beach") ? -22.f : 22.f), 4.f, R.Length() - 4.f), 0.f, 1.f, 0.f);
+					if (Side != 0.f)
+					{
+						// -MergeSide=40: not the player's camera but one that many metres to the right of the road (left with a minus), a little above it, looking across at where the wave passes the car.
+						const FVector Middle = Round->Car()->GetActorLocation(), Ahead(F.X, F.Y, 0), Aside(-F.Y, F.X, 0);
+						const FVector Seen = Middle + Ahead * 1200., From = Middle + Aside * Side * 100. + FVector(0, 0, FMath::Abs(Side) * 30.);
+						if (!Eye) { Eye = GetWorld()->SpawnActor<ACameraActor>(); Eye->GetCameraComponent()->SetConstraintAspectRatio(false); }
+						Eye->GetCameraComponent()->SetFieldOfView(Player->PlayerCameraManager ? Player->PlayerCameraManager->GetFOVAngle() : 90.f);
+						Eye->SetActorLocationAndRotation(From, (Seen - From).Rotation());
+						Player->SetViewTarget(Eye); Player->Watch = Eye->GetActorTransform();
+					}
 					FString Video, FFmpeg;
 					if (FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Film = 0.; Since = 0.; Sign::FilmTime = 0; }
 				}, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
-			{ TEXT("asked"), .5f, [this] { ++FMergeNumbers::Asked; UE_LOG(LogTemp, Display, TEXT("MENU: asked for the effect at film second %.1f, %d surfers"), Film, Round->SurfersLeft()); }, nullptr } };
+			{ TEXT("asked"), Drop > 0.f ? Drop : .5f, [this] { ++FMergeNumbers::Asked; UE_LOG(LogTemp, Display, TEXT("MENU: asked for the effect at film second %.1f, %d surfers, %d chests"), Film, Round->SurfersLeft(), Round->Loot() ? Round->Loot()->Chests().Num() : 0); }, nullptr } };
+		// -MergeDrop=1.2: the weapon is dropped that many seconds after its effect was asked for, in the middle of the wind-up. Nothing of the effect may come after that.
+		if (Drop > 0.f) Stops.Add({ TEXT("dropped"), .5f, [this, Which]
+			{
+				const FName Gone(*Which); FLoadout& L = Round->Arms()->Load;
+				L.Weapons.RemoveAll([Gone](const FCarried& Arm) { return Arm.Name == Gone; }); L.Effects.RemoveAll([Gone](const FCarried& Arm) { return Arm.Name == Gone; }); L.Recount(); Round->Arms()->Refresh();
+				UE_LOG(LogTemp, Display, TEXT("MENU: dropped %s at film second %.1f"), *Which, Film);
+			}, nullptr });
+		// Where every boss is on its road, in metres from the landing, so a boss the wave carried back shows in the log also when it is out of the picture. And how many chests lie around.
+		const auto Bosses = [this]
+		{
+			UE_LOG(LogTemp, Display, TEXT("MENU: film second %.1f, %d chests"), Film, Round->Loot() ? Round->Loot()->Chests().Num() : 0);
+			for (const FSurfer& S : Round->Crowd()->Surfers)
+				if (!S.bDead && S.Info && S.Info->bBoss) UE_LOG(LogTemp, Display, TEXT("MENU: film second %.1f, %s on road %d at %.1f m, %.0f m from the car"), Film, *S.Info->Name.ToString(), S.Road, S.Along, FVector::Dist2D(S.Pos, Round->Car()->GetActorLocation()) / 100.);
+		};
 		// A real screenshot every second and a half, to send before the film.
-		for (float At = 1.5f; At <= Seconds + .01f; At += 1.5f) Stops.Add({ FString::Printf(TEXT("show_%04.1f"), At), 1.5f, nullptr, nullptr });
+		for (float At = 1.5f; At <= Seconds + .01f; At += 1.5f) Stops.Add({ FString::Printf(TEXT("show_%04.1f"), At), 1.5f, Bosses, nullptr });
+		return;
+	}
+	if (Name == TEXT("restart"))
+	{
+		// A round that is started again one frame after it was started, before any of its music is loaded: does the music come all the same?
+		// Run it with sound, and with a settings file in -ProfileDir that turns the volume down. Without a foreground window the game is silent anyway.
+		const auto Music = [this](const TCHAR* When)
+		{
+			int32 Playing = 0, Others = 0; FString Text;
+			for (TObjectIterator<UAudioComponent> It; It; ++It)
+			{
+				if (It->GetWorld() != GetWorld() || !It->Sound || !It->IsPlaying()) continue;
+				if (!It->Sound->GetName().StartsWith(TEXT("music"))) { ++Others; continue; }
+				++Playing; Text += FString::Printf(TEXT(" %s at %.4f,"), *It->Sound->GetName(), It->VolumeMultiplier);
+			}
+			UE_LOG(LogTemp, Display, TEXT("MENU: music %s: %d pieces playing,%s and %d other sounds"), When, Playing, *Text, Others);
+			return Playing;
+		};
+		const auto Again = [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); };
+		Stops = {
+			{ TEXT("twice"), 5.f, [this, Again] { Again(); Then([Again] { Again(); }); }, [this, Music] { return Music(TEXT("five seconds after the second start, before the first wave")) > 0 && !Menu->IsOpen() && Round->Wave() == 0; } },
+			{ TEXT("wave"), 6.f, [this] { Round->bEndlessHealth = true; Round->StartWave(); }, [this, Music] { return Music(TEXT("six seconds into the first wave")) > 0 && Round->GetPhase() == ERoundPhase::Fighting; } },
+			// And once more in the middle of a fight, when everything is loaded.
+			{ TEXT("twice_more"), 5.f, [this, Again] { Again(); Then([Again] { Again(); }); }, [this, Music] { return Music(TEXT("five seconds after starting again in the fight")) > 0 && !Menu->IsOpen() && Round->Wave() == 0; } },
+			{ TEXT("wave_more"), 6.f, [this] { Round->bEndlessHealth = true; Round->StartWave(); }, [this, Music] { return Music(TEXT("six seconds into the wave after that")) > 0 && Round->GetPhase() == ERoundPhase::Fighting; } } };
+		return;
+	}
+	if (Name == TEXT("firsthour"))
+	{
+		// The gentler first hour as somebody new gets it. Start it with -ProfileDir=<empty folder>, -Waves=Normal and a -TuneFile in which the F1 switch "FirstHour" is on, or with -FirstHourOn, which switches it on here.
+		// Pictures of the map's card, of the short round's result with its two cards, and of the F1 page.
+		const auto Says = [this](const TCHAR* When)
+		{
+			const FName List = Menu->ShownList("Coast");
+			UE_LOG(LogTemp, Display, TEXT("MENU: %s: the switch is %s, this save is %s, its short round is %s, the coast's next round has the list %s with %d waves, %d points"), When, FFirstHour::On() ? TEXT("on") : TEXT("off"),
+				Me().IsNewStart() ? TEXT("a new start") : TEXT("as always"), Me().ShortRoundDone() ? TEXT("done") : TEXT("still to come"), *List.ToString(), FGameData::Get().Waves(ARoundGame::WaveList("Coast", List), "Coast").Num(), Me().Points());
+		};
+		const auto Panel = [this] { return GetGameInstance()->GetSubsystem<UTunePanel>(); };
+		Stops = {
+			{ TEXT("save"), 1.f, [] { if (FParse::Param(FCommandLine::Get(), TEXT("FirstHourOn"))) FFirstHour::AskedOn = 1; }, [Says] { Says(TEXT("at the start")); return FFirstHour::On(); }, false },
+			{ TEXT("map_card"), 1.5f, [this] { Menu->Open(EMenu::Map); Menu->ShowMap("Coast"); }, [this, Says] { Says(TEXT("on the map's card")); return Me().IsNewStart() && Menu->ShownList("Coast") == FFirstHour::Waves(); } },
+			{ TEXT("start"), 3.f, [this] { Menu->Pick.Map = "Coast"; Menu->StartRound(); }, [this]
+				{
+					UE_LOG(LogTemp, Display, TEXT("MENU: the round has the list %s with %d waves"), *Round->PlayedList().ToString(), Round->WaveCount());
+					return !Menu->IsOpen() && Round->PlayedList() == FFirstHour::Waves() && Round->WaveCount() == 5;
+				}, false },
+			// Somebody plays it, and the tank can't fall, because the pictures after a win are what this is for.
+			{ TEXT("played"), 900.f, [this] { Round->bEndlessHealth = true; ARoundTest* Driver = GetWorld()->SpawnActor<ARoundTest>(); Driver->bGuest = true; Driver->Begin(TEXT("mixed")); }, [this] { return Round->IsOver(); }, true, true },
+			{ TEXT("end"), 6.f, [] {}, [this] { return Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet; } },
+			{ TEXT("two_cards"), 6.f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); },
+				[this, Says] { Says(TEXT("after the short round")); return Menu->Current() == EMenu::Result && Round->GetPhase() == ERoundPhase::Won && Me().ShortRoundDone(); } },
+			{ TEXT("two_cards_later"), 3.f, nullptr, Is(EMenu::Result) },
+			{ TEXT("f1_page"), 1.5f, [Panel] { for (int32 i = 0; i < 200; ++i) if (const FString Shown = Panel()->ShowPage(i); Shown.IsEmpty() || Shown == TEXT("First hour")) break; }, [Panel] { return Panel()->IsOpen(); } },
+			{ TEXT("f1_shut"), .5f, [Panel] { Panel()->ShowPage(100000); }, [Panel] { return !Panel()->IsOpen(); }, false } };
+		// -FirstHourTip: what the F1 line "The next lost round shows the tip about Easy" does. A round on Medium is lost in its first wave, and the page after it offers Easy.
+		if (FParse::Param(FCommandLine::Get(), TEXT("FirstHourTip"))) Stops.Append({
+			{ TEXT("medium"), 3.f, [this] { FFirstHour::bTipNext = true; Menu->Pick.Map = "Coast"; Menu->Pick.Difficulty = "Medium"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->DifficultyName() == "Medium"; }, false },
+			{ TEXT("medium_wave"), 4.f, [this] { Round->bEndlessHealth = false; Round->StartWave(); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
+			{ TEXT("tank_falls"), 1.f, [this] { Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Round->GetPhase() == ERoundPhase::Lost; }, false },
+			{ TEXT("lost"), 40.f, nullptr, [this] { return Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet; }, false, true },
+			{ TEXT("easy_tip"), 5.f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); },
+				[this, Says] { Says(TEXT("after the lost round on Medium")); UE_LOG(LogTemp, Display, TEXT("MENU: the save has seen the tip about Easy %d times"), Me().EasyTipsSeen()); return Menu->Current() == EMenu::Result; } },
+			{ TEXT("f1_page_tip"), 1.5f, [Panel] { for (int32 i = 0; i < 200; ++i) if (const FString Shown = Panel()->ShowPage(i); Shown.IsEmpty() || Shown == TEXT("First hour")) break; }, [Panel] { return Panel()->IsOpen(); } },
+			{ TEXT("f1_shut_again"), .5f, [Panel] { Panel()->ShowPage(100000); }, [Panel] { return !Panel()->IsOpen(); }, false } });
+		return;
+	}
+	if (Name == TEXT("onebolt"))
+	{
+		// The Lightning Tower's "One huge bolt" together with two upgrades of the other path, bought after it and before it: it has to stay one bolt.
+		// The numbers of both towers are in the log, and the pictures show them firing at a wave that walks past.
+		const TSharedRef<TArray<TWeakObjectPtr<ATowerActor>>> Two = MakeShared<TArray<TWeakObjectPtr<ATowerActor>>>();
+		const auto Tells = [Two](const TCHAR* When)
+		{
+			bool bOne = Two->Num() == 2;
+			for (int32 i = 0; i < Two->Num(); ++i)
+			{
+				const ATowerActor* T = (*Two)[i].Get();
+				if (!T) { bOne = false; continue; }
+				UE_LOG(LogTemp, Display, TEXT("MENU: %s: Lightning Tower %d, Storm %d, Overcharge %d, bolts %.0f, every %.2f s, damage %.1f"), When, i + 1, T->Tier[0], T->Tier[1], T->Stat("Jumps", -1.f), T->Stat("Interval"), T->Stat("Damage"));
+				bOne &= T->Tier[0] == 2 && T->Tier[1] == 3 && T->Stat("Jumps", -1.f) == 1.f;
+			}
+			return bOne;
+		};
+		const auto Near = [this, Two]
+		{
+			int32 N = 0;
+			for (const FSurfer& S : Round->Crowd()->Surfers) for (const TWeakObjectPtr<ATowerActor>& T : *Two) N += !S.bDead && T.IsValid() && FVector::DistSquared2D(S.Pos, T->GetActorLocation()) < FMath::Square(2800.);
+			return N;
+		};
+		Stops = {
+			{ TEXT("start"), 2.f, [this] { for (const FName T : FGameData::Get().TowerOrder) UProfile::Pretend.Add(T); const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->Pick.Towers = { "LightningTower" }; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("built"), 2.f, [this, Two]
+				{
+					Round->bEndlessHealth = true; Round->Xp += 100000;
+					const TArray<FTowerSite>& Sites = Round->Map().Sites;
+					// The first square that takes one, and the nearest other one, so both are in one picture.
+					int32 First = INDEX_NONE;
+					for (int32 i = 0; i < Sites.Num() && First == INDEX_NONE; ++i) if (!Round->TowerAt(i) && Round->Fits(i, "LightningTower")) First = i;
+					TArray<int32> Others;
+					for (int32 i = 0; i < Sites.Num(); ++i) if (i != First && !Round->TowerAt(i) && Round->Fits(i, "LightningTower")) Others.Add(i);
+					if (First == INDEX_NONE || Others.IsEmpty()) return;
+					Others.Sort([&Sites, First](int32 L, int32 R) { return FVector::DistSquared2D(Sites[L].Where, Sites[First].Where) < FVector::DistSquared2D(Sites[R].Where, Sites[First].Where); });
+					const int32 Order[2][2] = { { 1, 0 }, { 0, 1 } }; // which path first
+					for (int32 k = 0; k < 2; ++k)
+					{
+						ATowerActor* T = Round->Build(k == 0 ? First : Others[0], "LightningTower");
+						if (!T) continue;
+						for (const int32 Path : Order[k]) while (T->Tier[Path] < (Path == 1 ? 3 : 2) && T->CanUpgrade(Path)) T->Upgrade(Path);
+						Two->Add(T);
+					}
+					if (Two->Num() < 2) return;
+					// The car stands back from the middle between them and looks at both.
+					const FVector A = (*Two)[0]->GetActorLocation(), B = (*Two)[1]->GetActorLocation(), Mid = (A + B) * .5;
+					const FVector Across = FVector(-(B - A).Y, (B - A).X, 0).GetSafeNormal(), Stand = Mid - Across * (FVector::Dist2D(A, B) * .8 + 1400.);
+					Round->Car()->PlaceAt(FVector(Stand.X, Stand.Y, Round->Crowd()->Ground(FVector2f(float(Stand.X), float(Stand.Y)), 3000.f) + 90.f), Across);
+					Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
+				}, [Tells] { return Tells(TEXT("built")); } },
+			{ TEXT("wave"), 90.f, [this] { Round->SkipTo(12); Round->StartWave(); }, [Near] { return Near() >= 3; }, false, true } };
+		for (int32 i = 1; i <= 8; ++i) Stops.Add({ FString::Printf(TEXT("fires_%02d"), i), .45f, nullptr, [Near, i] { if (i == 1 || i == 8) UE_LOG(LogTemp, Display, TEXT("MENU: %d surfers within 28 m of the two towers"), Near()); return true; } });
+		Stops.Add({ TEXT("still_one"), .3f, nullptr, [Tells] { return Tells(TEXT("after firing")); }, false });
+		return;
+	}
+	if (Name == TEXT("lookone"))
+	{
+		// Look 1, the part of Ultra the owner chose: what the game and F1 say at Ultra and at High, switched off and on while driving, and pictures from the car on this map.
+		// -LookOnly: just the pictures from the car, for the other maps.
+		const auto Says = [](const TCHAR* When) { const FString Now = FLookOne::Summary(); UE_LOG(LogTemp, Display, TEXT("MENU: look 1 %s: %s"), When, *Now); return Now; };
+		const auto Quality = [this](int32 Level) { for (const TCHAR* Group : { TEXT("sg.ShadowQuality"), TEXT("sg.PostProcessQuality") }) GEngine->Exec(GetWorld(), *FString::Printf(TEXT("%s %d"), Group, Level)); };
+		const auto Drive = [this](float Throttle) { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Throttle; };
+		const auto Panel = [this] { return GetGameInstance()->GetSubsystem<UTunePanel>(); };
+		Stops = {
+			{ TEXT("start"), 3.f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("from_the_car"), 4.f, [this, Drive] { Round->bEndlessHealth = true; Drive(.35f); }, [Says] { return Says(TEXT("as the game comes")).StartsWith(TEXT("On")); } },
+			{ TEXT("further_on"), 4.f, nullptr, nullptr } };
+		if (FParse::Param(FCommandLine::Get(), TEXT("LookOnly"))) return;
+		Stops.Append({
+			{ TEXT("high"), 2.5f, [Quality, Drive] { Drive(0.f); Quality(2); }, [Says] { return Says(TEXT("at High")).StartsWith(TEXT("Off")); } },
+			{ TEXT("ultra"), 2.5f, [Quality] { Quality(3); }, [Says] { return Says(TEXT("at Ultra again")).StartsWith(TEXT("On")); } },
+			{ TEXT("switched_off"), 2.5f, [Drive] { Drive(.3f); FLookOne::Set(FLookOne::EWay::Off); }, [Says] { return Says(TEXT("switched off in F1 while driving")).StartsWith(TEXT("Off")); } },
+			{ TEXT("switched_on"), 2.5f, [] { FLookOne::Set(FLookOne::EWay::AsItComes); }, [Says] { return Says(TEXT("switched back while driving")).StartsWith(TEXT("On")); } },
+			{ TEXT("f1_page"), 1.5f, [Panel, Drive] { Drive(0.f); for (int32 i = 0; i < 200; ++i) if (const FString Shown = Panel()->ShowPage(i); Shown.IsEmpty() || Shown == TEXT("Light & shadows")) break; }, [Panel] { return Panel()->IsOpen(); } },
+			{ TEXT("f1_shut"), .5f, [Panel] { Panel()->ShowPage(100000); }, nullptr, false } });
+		return;
+	}
+	if (Name == TEXT("kite"))
+	{
+		// The small kite on towers that hit flyers: on the menu's tower page and in the building view, and the tip before the first flyers, asked for the way F1 > Flyers > "Show that tip now" does.
+		Stops = {
+			{ TEXT("tower_page"), 1.5f, [this] { for (const FName T : FGameData::Get().TowerOrder) UProfile::Pretend.Add(T); Me().UnlockEverything(); Menu->Open(EMenu::Towers); }, Is(EMenu::Towers) },
+			{ TEXT("start"), 3.f, [this] { Menu->Pick.Towers = { "WaterCannon", "LifeguardPost", "Whirlpool", "LightningTower" }; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("building"), 2.f, [this] { Round->bEndlessHealth = true; Round->Xp += 100000; Press(EKeys::B); }, [this] { return Round->IsBuilding(); } },
+			{ TEXT("tip"), 1.5f, [this] { Round->SetBuilding(false); FFlyerFacts::bShowNow = true; }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: the tip says: %s"), *FFlyerFacts::TipText(*Round)); return !Round->IsBuilding(); } },
+			{ TEXT("tip_later"), 2.f, nullptr, nullptr } };
+		return;
+	}
+	if (Name == TEXT("forsale"))
+	{
+		// The six older cars as a save without them sees them: the page with the cars, and each of them in the garage.
+		Stops = { { TEXT("cars"), 1.5f, [this] { Me().SetPoints(5000); Menu->Open(EMenu::Ride); }, Is(EMenu::Ride) } };
+		for (const FName Car : { FName("Motorcycle"), FName("Lawnmower"), FName("BumperCar"), FName("SwanBoat"), FName("Dragster"), FName("StretchLimo") })
+			Stops.Add({ Car.ToString() + TEXT("_garage"), 1.4f, [this, Car] { Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); },
+				[this, Car] { UE_LOG(LogTemp, Display, TEXT("MENU: %s: %s, the save %s it"), *Car.ToString(), Me().CanUse("Car", Car) ? TEXT("can be driven") : TEXT("can't be driven yet"), Me().Owns("Car", Car) ? TEXT("owns") : TEXT("doesn't own")); return Menu->Current() == EMenu::Garage; } });
 		return;
 	}
 	if (Name == TEXT("carlook"))

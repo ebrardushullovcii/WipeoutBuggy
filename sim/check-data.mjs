@@ -1,12 +1,13 @@
 // Checks that all tables in data/ fit together: names, levels without gaps, texts, pictures and sounds.
 // Use: node sim/check-data.mjs         mistakes only, each with its table, line, row and fix. Ends with an error code if there are any
+//      It also points out upgrades that set the same number of a tower in a way the game can't judge. Those are warnings and never an error
 //      node sim/check-data.mjs todo    also lists what isn't finished yet, for example before you set a row to Ready
 // load.mjs has the rules the simulation can't run without. They come first here and aren't repeated below.
 // Rows with Ready False, and everything the game doesn't offer yet, never count as a mistake just because something is missing.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { load, read } from './load.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..'), DATA = path.join(ROOT, 'data'), CODE = path.join(ROOT, 'Game/Source/WipeoutBuggy'), ART = path.join(ROOT, 'art');
-const mistakes = [], todo = [], skipped = [];
+const mistakes = [], todo = [], warnings = [], skipped = [];
 const text = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').replaceAll('\r\n', '\n') : '';
 const files = (dir, end) => fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith(end)) : [];
 
@@ -41,6 +42,7 @@ function finish() {
   const moved = new Set(mistakes.filter(p => /^\d+ cells, expected/.test(p.what)).map(p => p.place)); for (let i = mistakes.length - 1; i >= 0; i--) if (moved.has(mistakes[i].place) && !/^\d+ cells/.test(mistakes[i].what)) mistakes.splice(i, 1);
   const show = (title, list) => { if (list.length) console.log(`\n${title}\n`); for (const p of list) console.log(`  ${p.place}\n    ${p.what}${p.fix ? `\n    Fix: ${p.fix}` : ''}`); };
   show(mistakes.length === 1 ? '1 MISTAKE' : `${mistakes.length} MISTAKES`, mistakes);
+  show(`${warnings.length} TO LOOK AT. The game takes ${warnings.length === 1 ? 'it as it is' : 'them as they are'}, so nothing fails`, warnings);
   if (process.argv[2] === 'todo') show(`${todo.length} NOT FINISHED YET, which is fine until they're Ready or in the game`, todo);
   if (skipped.length) console.log(`\nCouldn't check: ${skipped.join('; ')}.`);
   console.log(`\n${mistakes.length ? `${mistakes.length} to fix.` : 'All tables fit together.'}${todo.length && process.argv[2] !== 'todo' ? ` ${todo.length} things aren't finished yet, which is fine. See them with: node sim/check-data.mjs todo` : ''}`);
@@ -283,6 +285,31 @@ for (const t of table('towers')) {
   else for (const u of ups) { const l = unused.filter(s => upgradeOf(s) === u), up = row('tower_upgrades', u); need(false, up ? at('tower_upgrades', up) : at('tower_stats', l[0]), `${t.Name} is Ready, but the game never uses ${stats(l)}${up ? `, so this part of "${up.DisplayName}" does nothing` : ''}.`, fix); }
 }
 for (const t of Object.keys(d)) need(!listedFiles.length || listedFiles.includes(t), `data/${t}.csv`, 'The list of files in data/README.md doesn\'t have this table.', 'Add a line to the list.');
+
+// ---------------------------------------------------------------- upgrades of a tower that set the same number
+
+// FGameData::TowerStats takes the plain tower, then the first path's upgrades, then the second path's. An upgrade that sets a number
+// gives way to an earlier one that took it further the same way from the plain tower. Four things that rule can't know are pointed out here.
+// Whatever somebody has looked at and wants as it is goes into this list, as Tower.Number.
+const meantSets = new Set(['LightningTower.Jumps', 'MaxVolume.TapeDamage', 'Whirlpool.PoolCount', 'ShirtCannon.TeamMost', 'ShirtCannon.Interval', 'ShirtCannon.TeamSeconds', 'ShirtCannon.TeamHit']);
+for (const t of table('towers')) {
+  const own = table('tower_stats').filter(s => s.Tower === t.Name), plain = new Map(own.filter(s => s.Path === 'Base').map(s => [s.Stat, s.Value]));
+  for (const stat of new Set(own.filter(s => s.Path !== 'Base').map(s => s.Stat))) {
+    if (meantSets.has(`${t.Name}.${stat}`)) continue;
+    const of = p => own.filter(s => s.Stat === stat && s.Path === p).sort((x, y) => x.Tier - y.Tier), a = of(t.PathA), b = of(t.PathB), sets = l => l.filter(s => s.Op === 'Set'), usual = plain.get(stat);
+    const side = s => Math.sign(s.Value - usual), allow = `If it's meant, add "${t.Name}.${stat}" to meantSets in sim/check-data.mjs.`;
+    if (sets(a).length && sets(b).length && typeof usual !== 'number')
+      say(warnings, at('tower_stats', sets(b)[0]), `Both paths of ${t.Name} set ${stat}, and the plain tower has no ${stat}. So the game can't tell which is better, and ${t.PathB} always replaces what ${t.PathA} set.`, `Give the plain tower a row for ${stat}. ${allow}`);
+    if (sets(b).length && a.some(s => s.Op !== 'Set'))
+      say(warnings, at('tower_stats', sets(b)[0]), `${t.PathB} sets ${stat} of ${t.Name}, which throws away what ${a.find(s => s.Op !== 'Set').Name} of ${t.PathA} ${a.find(s => s.Op !== 'Set').Op === 'Add' ? 'added' : 'multiplied'}.`, `Add or multiply in ${t.PathB} as well, if both should count. ${allow}`);
+    if (typeof usual !== 'number') continue;
+    const same = sets(a).find(x => side(x) && sets(b).some(y => side(y) === side(x)));
+    if (same)
+      say(warnings, at('tower_stats', sets(b).find(y => side(y) === side(same))), `Both paths of ${t.Name} set ${stat} ${side(same) > 0 ? 'above' : 'below'} the plain tower's ${usual}. The game keeps whichever is further from ${usual}. If further is worse for this number, the worse one wins.`, `Check that further from ${usual} is better. ${allow}`);
+    for (const l of [a, b]) for (const s of sets(l)) { const o = sets(l).find(x => x.Tier < s.Tier && side(x) === side(s) && side(s) && Math.abs(x.Value - usual) > Math.abs(s.Value - usual));
+      if (o) say(warnings, at('tower_stats', s), `This row never counts: ${o.Name} of the same path already set ${stat} to ${o.Value}, further from the plain tower's ${usual} than ${s.Value}.`, `Remove the row, or use a value beyond ${o.Value}. ${allow}`); }
+  }
+}
 
 // ---------------------------------------------------------------- code -> table lookups that point to nothing
 
