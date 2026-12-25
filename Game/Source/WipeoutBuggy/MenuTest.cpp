@@ -353,7 +353,7 @@ void AMenuTest::Fill()
 			{ TEXT("look_pad"), .5f, [this] { Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightX, IE_Axis, 1.f, 1)); ChestTime = Round->Car()->View.Turned(); }, [this, Turned] { Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightX, IE_Axis, 0.f, 1)); return Turned() > ChestTime + 20.f; }, false },
 			{ TEXT("look_back"), 3.2f, nullptr, IsHome, false },
 			{ TEXT("look_waits"), .9f, [this, Send, Move] { Move(300.f, 0.f); Then([this, Send] { Round->Items()->Fill(); Send(EKeys::LeftMouseButton, true); }); }, [this, Turned, Move] { ChestTime = Turned(); Move(500.f, 0.f); return Round->Items()->IsAiming() && ChestTime > 25.f; }, false },
-			{ TEXT("look_waited"), 1.6f, nullptr, [this, Turned, Send] { const float Is = Turned(); Send(EKeys::LeftMouseButton, false); return FMath::Abs(Is - ChestTime) < 2.f; }, false },
+			{ TEXT("look_waited"), 1.6f, nullptr, [this, Turned, Send] { const float Now = Turned(); Send(EKeys::LeftMouseButton, false); return FMath::Abs(Now - ChestTime) < 2.f; }, false },
 			{ TEXT("look_paused"), .6f, [this, Move] { Press(EKeys::Escape); Then([Move] { Move(700.f, 0.f); }); }, [this, Turned] { return Menu->Current() == EMenu::Pause && Turned() < 60.f; }, false },
 			{ TEXT("look_goes_on"), 5.f, [this] { Press(EKeys::Escape); }, [this, IsHome] { return !Menu->IsOpen() && IsHome(); }, false },
 			// The crowd camera, first for as long as its key is down
@@ -1240,10 +1240,10 @@ void AMenuTest::Fill()
 					for (int32 i = 0; i < Sites && Round->AllTowers().Num() < 30 && Kinds.Num(); ++i)
 					{
 						const int32 Site = i * 11 % Sites, N = Round->AllTowers().Num();
-						const FName Kind = Kinds[N % Kinds.Num()];
+						const FName TowerKind = Kinds[N % Kinds.Num()];
 						if (Round->TowerAt(Site)) continue;
 						Round->Xp += 100000;
-						ATowerActor* T = Round->Build(Site, Kind);
+						ATowerActor* T = Round->Build(Site, TowerKind);
 						if (!T) continue;
 						const int32 Main = N / Kinds.Num() % 2, Tiers = N % 2 ? 3 : 6, Side = N % 2 ? 1 : 2;
 						while (T->Tier[1 - Main] < Side && T->CanUpgrade(1 - Main)) T->Upgrade(1 - Main);

@@ -136,7 +136,7 @@ const TArray<FSettingPage>& FGameSettings::Pages() { return All; }
 
 const FSettingRow* FGameSettings::Row(FName Key)
 {
-	for (const FSettingPage& P : All) if (const FSettingRow* R = P.Rows.FindByPredicate([Key](const FSettingRow& R) { return R.Key == Key; })) return R;
+	for (const FSettingPage& P : All) if (const FSettingRow* Found = P.Rows.FindByPredicate([Key](const FSettingRow& R) { return R.Key == Key; })) return Found;
 	return nullptr;
 }
 

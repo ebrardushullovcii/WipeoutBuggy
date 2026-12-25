@@ -40,7 +40,7 @@ void ATankActor::BeginPlay()
 		if (O->TryGetArrayField(TEXT("rest"), Q) && Q->Num() == 4) P.Rest = FQuat((*Q)[0]->AsNumber(), (*Q)[1]->AsNumber(), (*Q)[2]->AsNumber(), (*Q)[3]->AsNumber());
 		if (O->HasField(TEXT("scale"))) P.Size = Vec(O, TEXT("scale"));
 		FString Up;
-		if (O->TryGetStringField(TEXT("parent"), Up)) P.Parent = Pieces.IndexOfByPredicate([&Up](const FPiece& Q) { return Q.Name == Up; });
+		if (O->TryGetStringField(TEXT("parent"), Up)) P.Parent = Pieces.IndexOfByPredicate([&Up](const FPiece& Piece) { return Piece.Name == Up; });
 		USceneComponent* C;
 		if (UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Tank/%s.%s"), *P.Name, *P.Name)).TryLoad()))
 		{
