@@ -823,7 +823,7 @@ void AMenuTest::Fill()
 							FOnePaint::SetOnlyCar(Full);
 							From(Metres);
 						}, [this, Car = FName(*One)] { return Round->Car()->Model().Name == Car; } });
-		Stops.Add({ TEXT("back"), .3f, [this, From] { FOnePaint::SetOnlyCar(0); From(0.f); }, nullptr, false });
+		Stops.Add({ TEXT("back"), .3f, [From] { FOnePaint::SetOnlyCar(0); From(0.f); }, nullptr, false });
 		return;
 	}
 	if (Name == TEXT("nonstop"))
