@@ -211,6 +211,8 @@ private:
 	int32 LastTowerCount = -1;
 	int32 LastMergedCount = -1;
 	float RescanTimer = 0.f;
+	/** Seconds until a level without a sun is looked through for one again. */
+	float SunLookWait = 0.f;
 	bool bAppliedKeepState = false;
 	bool bAppliedProxyState = false;
 };

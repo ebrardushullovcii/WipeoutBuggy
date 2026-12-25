@@ -31,6 +31,7 @@
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "ShoreKit.h"
+#include "SunShadows.h"
 #include "TowTower.h"
 #include "TowerActor.h"
 #include "WeaponMapShow.h"
@@ -1238,6 +1239,49 @@ namespace
 
 	// ================================================================ 21. Gnorman stays in the picture on the Tow Truck's hook (FindsGnorman.cpp)
 
+	/**
+	 * Sun shadows that keep what stands still look for the level's sun. In a level without one they used to apply everything again in
+	 * every frame, which goes over all that casts a shadow. Now they look again once a second, and a switch still counts at once.
+	 */
+	static void TestNoSunIsLookedForOnceASecond()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 135, "no_sun");
+		if (!Round || !Car) return;
+		USunShadowsSubsystem* Sun = NewObject<USunShadowsSubsystem>(World);
+		Expect(Sun->GetWorld() == World && Sun->FindSunComponent() == nullptr, "no sun: the test needs a level without a directional light");
+		const bool bKeptWas = FSunShadows::bKeepStill;
+		FSunShadows::bKeepStill = true;
+		// Applying goes over everything that casts a shadow and starts the wait for the next look-through at 0.75 s.
+		// A frame that applied leaves that wait one frame below 0.75 s, whatever it was before. The usual look-through leaves it at 0.75 s,
+		// and every other frame takes one frame off.
+		const float Frame = 1.f / 60.f;
+		const auto AppliesIn = [Sun, Frame](int32 Frames)
+		{
+			int32 N = 0;
+			for (int32 f = 0; f < Frames; ++f)
+			{
+				const float Was = Sun->RescanTimer;
+				Sun->Tick(Frame);
+				N += FMath::IsNearlyEqual(Sun->RescanTimer, 0.75f - Frame, 0.001f) && !FMath::IsNearlyEqual(Was, 0.75f, 0.001f);
+			}
+			return N;
+		};
+		Expect(AppliesIn(1) == 1, "no sun: kept shadows are applied in the first frame");
+		const int32 Again = AppliesIn(240);
+		Expect(Again >= 3 && Again <= 5, "no sun: in four seconds everything is applied again about four times, not in each of the 240 frames. It was " + std::to_string(Again) + " times");
+		// Switching off and on again doesn't wait for the second.
+		FSunShadows::bKeepStill = false;
+		Sun->Tick(Frame);
+		Expect(!Sun->bAppliedKeepState, "no sun: switched off counts in the next frame");
+		FSunShadows::bKeepStill = true;
+		Expect(AppliesIn(1) == 1 && Sun->bAppliedKeepState, "no sun: switched on again counts in the next frame");
+		FSunShadows::bKeepStill = false;
+		Sun->Tick(Frame);
+		FSunShadows::bKeepStill = bKeptWas;
+	}
+
 	static void TestTowedGnormanIsDrawn()
 	{
 		ARoundGame* Round = nullptr;
@@ -1365,6 +1409,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "chests_after_clock_restart", TestChestsAfterClockRestart },
 		{ "dance_floor_drop_called_off", TestDanceFloorDropCalledOff },
 		{ "tow_truck_gnorman_is_drawn", TestTowedGnormanIsDrawn },
+		{ "no_sun_is_looked_for_once_a_second", TestNoSunIsLookedForOnceASecond },
 		// The classic bosses were known failures while the harness had no model data. Since it plays with the real crowd.json
 		// (pull request 434) they have their kinds and clip lengths, and both cases pass.
 		{ "boss_classic_core_moves", TestClassicBossesCoreMoves },
