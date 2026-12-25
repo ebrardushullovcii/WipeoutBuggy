@@ -95,11 +95,15 @@ bool FRouteFinder::Straight(const FVector& From, const FVector& To) const
 	return true;
 }
 
+bool FRouteFinder::Roofed(const FVector& From) const
+{
+	return IsReady() && High[At(FVector2f(From.X, From.Y))] >= From.Z + 400.f;
+}
+
 bool FRouteFinder::Under(const FVector& From, FVector2f& Out) const
 {
-	if (!IsReady()) return false;
+	if (!Roofed(From)) return false;
 	const int32 Here = At(FVector2f(From.X, From.Y)), Reach = 8;
-	if (High[Here] < From.Z + 400.f) return false;
 	double Near = MAX_dbl;
 	for (int32 dy = -Reach; dy <= Reach; ++dy) for (int32 dx = -Reach; dx <= Reach; ++dx)
 	{
