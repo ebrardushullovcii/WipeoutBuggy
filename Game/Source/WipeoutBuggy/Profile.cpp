@@ -433,7 +433,9 @@ FPay UProfile::FinishShort(const FRoundResult& R)
 
 // ---------------------------------------------------------------- the gentler first hour
 
-bool UProfile::IsGentle() const { return bGentle && FFirstHour::On(); }
+// An empty save counts from the moment the switch is on, also when F1 turned it on after the save was read: the menu asks before anything is played or picked.
+bool UProfile::IsNewStart() const { return bGentle || (FFirstHour::On() && IsFresh()); }
+bool UProfile::IsGentle() const { return FFirstHour::On() && (bGentle || IsFresh()); }
 
 bool UProfile::WantsShortRound(FName Map) const { return FFirstHour::bShortNext || (IsGentle() && !bShortDone && Map == "Coast"); }
 

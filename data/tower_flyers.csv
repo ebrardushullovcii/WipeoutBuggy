@@ -1,0 +1,16 @@
+Name,HitsFlyers,Path,FromTier,How
+WaterCannon,Always,,0,Hits them in the air
+Freezer,Always,,0,Hits them in the air
+GiantFan,Always,,0,Blows them down so everything else can hit them too
+LightningTower,Always,,0,Hits them in the air
+Decoy,Always,,0,Hits them when they come near
+Whirlpool,Path,Plughole,4,Only The Gulp and what follows pull them down. The pools themselves hold whoever walks
+RampTower,Always,,0,Its slingshot reaches them in the air. The kicks don't
+Lighthouse,Always,,0,Hits them in the air
+LifeguardPost,Never,,0,Lifeguards stand on the road
+MaxVolume,Never,,0,Never hits anybody himself
+UrchinNursery,Never,,0,Urchins lie in the sand
+HermitCrab,Path,PropertyLadder,4,Only the flowerpots from his balcony reach them. He himself fights on the ground
+ShirtCannon,Always,,0,Hits them in the air
+Signpost,Never,,0,Only turns whoever walks
+Bank,Never,,0,Collects XP and hits nobody in the air

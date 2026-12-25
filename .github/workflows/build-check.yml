@@ -167,6 +167,9 @@ jobs:
       - name: Test that the gentler first hour never changes a save that wasn't empty
         run: python3 harness/harness.py firsthour
 
+      - name: Test the tip before the first flyers and how the game reads which towers hit them
+        run: python3 harness/harness.py flyers
+
       - name: Test high-risk gameplay systems (rewards, saves, merges, bosses, tow, finds)
         run: python3 harness/harness.py risk
 
@@ -178,7 +181,7 @@ jobs:
   smoke:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - *fetch
       - *map
@@ -186,6 +189,9 @@ jobs:
       - *runs
       - name: Verify every Ready tower, merged tower, weapon, super weapon, item, and boss works
         run: python3 harness/smoke_check.py
+
+      - name: Set every tower on every path, and every car weapon, against kite surfers and compare with data/tower_flyers.csv
+        run: python3 harness/flyer_check.py
 
   # The longest scenario, half of its variants on each machine. Their seeds and rounds are the same as in one piece.
   play:
