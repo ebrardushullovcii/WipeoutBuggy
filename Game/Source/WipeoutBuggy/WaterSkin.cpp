@@ -42,6 +42,15 @@ AWaterSkin* AWaterSkin::Get(const UWorld* World)
 	return nullptr;
 }
 
+void AWaterSkin::Ready()
+{
+	const ABuggyPawn* Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
+	const ADriveMap* Place = nullptr;
+	if (TActorIterator<ADriveMap> It(GetWorld()); It) Place = *It;
+	if (!bArt || !Buggy || !Place || Place->WaterLevel < -5000.f || Mode == 0 || !bBoards || Buggy->Model().bFloats) return;
+	for (const TCHAR* What : { TEXT("Board_"), TEXT("Wake_") }) Art.Prewarm(FName(*(What + Buggy->Model().Name.ToString())));
+}
+
 float AWaterSkin::LevelFor(const ADriveMap& Map) { return Map.WaterLevel + Raised; }
 
 void AWaterSkin::Tick(float Dt)

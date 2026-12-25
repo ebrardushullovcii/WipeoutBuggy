@@ -98,7 +98,7 @@ All of them are on the F1 page "Race speed", which shows up in a race, and on "W
 
 | Switch | What it does |
 |---|---|
-| `RaceLoadFirst` | The seagull, the items and the pictures of the race's screens are loaded before the start, not when somebody first uses one. At the start signal the race waits for whatever is still arriving. See below |
+| `RaceLoadFirst` | The seagull, the items and the pictures of the race's screens are loaded before the start, not when somebody first uses one, and one of each item, the seagull and the car's board is made ready, hidden. At the start signal the race waits for whatever is still arriving. See below |
 | `RaceOwnArt` | A race's level leaves out the models and pictures that only the tower game's finale shows. Counts from the next race. See below |
 | `RaceClearMemory` | Unreal clears memory at the start signal and after the finish, not while the cars drive. See below |
 
@@ -131,7 +131,7 @@ Both are the seagull: its model and its flying, loaded the first time a racer th
 
 The cloud sees only these two, because it plays no sound and draws nothing. Sounds and screen pictures are most of the Mac's 22, and the thread that owns the round's loading moves those into the background. To add a folder, put its name into `Folders` in `RaceArt.cpp`.
 
-Not solved: the first seagull also makes its part of the director on the spot, in `RaceDirector.cpp`. That's a few tenths of a millisecond, not a load.
+Once the files are there, the race also makes one of each, hidden: the three items that lie or fly around, the seagull, and the board and foam under the player's car. See "Shaders" below. The log says when (`RaceArt: made the items ... ready`).
 
 The F1 page **Race speed** shows how many files the race has waited for since its start signal, and Enter writes their names into the log.
 
@@ -183,6 +183,27 @@ The cloud works these sizes out from each file's kind and size, because it has n
 **Coming from the coast.** Unreal can't take back a file it has been asked for, and a level that opens finishes all of them first. A race that opened a second after the coast finished 2,494 files of the round it was leaving, which took 35 seconds on a cold start in the cloud. The Mac counted 3,712. `RoundArt.cpp` now keeps its long lists to itself and has 64 files on their way at a time, so a race waits for 64. The price is on the coast: with a warm disk the round's last sounds are there after 2.6 seconds instead of 1.9, and what the round shows first is there after 2.1 to 2.5 seconds either way. `-SpeedOff=LoadFewAtOnce` asks for everything at once, as before.
 
 **Still open:** whether the Mac's long pictures are gone. If not, its log now says what each one was.
+
+## Shaders
+
+The first time the graphics card draws a material on a kind of model in a kind of pass, it needs the finished shaders for that. Unreal prepares them as soon as a part is made, and waits with showing the part until they're there. So whatever a race only makes in the middle of the driving gets its shaders there too.
+
+**The editor never prepares shaders, also not with `-game`.** Unreal's own check is off in every editor build. So a race started that way stops at every new material, and its long pictures say nothing about the finished game. Measure them in a packaged build, with `-LogCmds="LogPSOHitching Verbose"`, which names every material that was drawn unprepared. The graphics driver also remembers shaders from earlier runs, so only the first start after a driver update or a cleared cache shows all of them.
+
+What whole races of robots in the cloud drew for the first time after the start signal, two on each track, in an editor build with a pretend graphics card:
+
+| What | Pipe Dream | Salt Rush | In the finished game |
+|---|---|---|---|
+| The mini wave (`M_Arsenal_Water`) | yes | yes | Was only made at the first throw. **Now ready before the start** |
+| Mist and drops (`M_Mist`, `M_Drop`) | mist | both | Made when the level opens |
+| Glass of the item boxes (`MI_Box_Glass`) | | yes | Made when the level opens |
+| Paint in the shadow pass (`MI_F_Ride_paint`) | yes | | Made when the level opens |
+| A dropped bridge once it moves (`MI_Redwater_enamel`, `MI_Marine_enamel`) | yes | yes | Made when the level opens. The bridge is marked as movable, and Unreal prepares the moving pass for those too |
+| Plants, waterfall and seagulls far away | yes | yes | Made when the level opens. Only seen by the camera after the finish |
+
+The balloon, the banana and the thieving seagull share shaders that are in use before the start. They're still made ready, because making a part costs a little too. The board and foam under the car didn't come up in these races. They were found by reading the code, because they too were only made at the first drive onto the water.
+
+**Still open:** the list is from a build that never prepares anything, so the last column is read from the code. A race in the finished game with `LogPSOHitching` has to confirm it.
 
 ## Spectators
 

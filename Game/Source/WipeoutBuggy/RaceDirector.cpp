@@ -887,7 +887,8 @@ bool ARaceDirector::WorthUsing(const FRacer& Me) const
 UStaticMeshComponent* ARaceDirector::TakeProp(UStaticMesh* Mesh)
 {
 	UStaticMeshComponent* C = nullptr;
-	for (UStaticMeshComponent* P : Props) if (!P->IsVisible()) { C = P; break; }
+	// Rather one that already wears this model, because then nothing about it is new.
+	for (UStaticMeshComponent* P : Props) if (!P->IsVisible() && (!C || P->GetStaticMesh() == Mesh)) { C = P; if (P->GetStaticMesh() == Mesh) break; }
 	if (!C)
 	{
 		C = NewObject<UStaticMeshComponent>(this);
@@ -900,6 +901,28 @@ UStaticMeshComponent* ARaceDirector::TakeProp(UStaticMesh* Mesh)
 	C->SetWorldScale3D(FVector::OneVector);
 	C->SetVisibility(true);
 	return C;
+}
+
+USkeletalMeshComponent* ARaceDirector::TakeGull()
+{
+	for (USkeletalMeshComponent* P : Gulls) if (!P->IsVisible()) { P->SetVisibility(true); return P; }
+	USkeletalMeshComponent* G = NewObject<USkeletalMeshComponent>(this);
+	G->SetupAttachment(RootComponent);
+	G->RegisterComponent();
+	G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	G->SetSkeletalMeshAsset(Load<USkeletalMesh>(TEXT("/Game/Art/Race/Seagull/Gull.Gull")));
+	Gulls.Add(G);
+	return G;
+}
+
+void ARaceDirector::ReadyItems()
+{
+	if (Meshes.IsEmpty()) return;
+	// All of them first and hidden after that, or each would take the one before it.
+	TArray<UStaticMeshComponent*> Made;
+	for (const TCHAR* Name : { TEXT("WaterBalloon"), TEXT("BananaBoard"), TEXT("MiniWave") }) Made.Add(TakeProp(Meshes[Name]));
+	for (UStaticMeshComponent* C : Made) C->SetVisibility(false);
+	TakeGull()->SetVisibility(false);
 }
 
 void ARaceDirector::Drop(FRaceThing& T) { if (T.Look) T.Look->SetVisibility(false, true); T.Look = nullptr; T.Kind = ERaceItem::None; }
@@ -966,18 +989,7 @@ void ARaceDirector::UseItem(FRacer& X)
 			if (Far < Best) { Best = Far; T.Target = O.Id; }
 		}
 		if (T.Target < 0) { X.Item = ERaceItem::Gull; return; } // nobody left to steal from, so keep it
-		USkeletalMeshComponent* G = nullptr;
-		for (USkeletalMeshComponent* P : Gulls) if (!P->IsVisible()) { G = P; break; }
-		if (!G)
-		{
-			G = NewObject<USkeletalMeshComponent>(this);
-			G->SetupAttachment(RootComponent);
-			G->RegisterComponent();
-			G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			G->SetSkeletalMeshAsset(Load<USkeletalMesh>(TEXT("/Game/Art/Race/Seagull/Gull.Gull")));
-			Gulls.Add(G);
-		}
-		G->SetVisibility(true);
+		USkeletalMeshComponent* G = TakeGull();
 		if (UAnimSequence* Fly = Load<UAnimSequence>(TEXT("/Game/Art/Race/Seagull/Gull_Fly.Gull_Fly"))) G->PlayAnimation(Fly, true);
 		T.Look = G;
 		T.Life = 9.f;

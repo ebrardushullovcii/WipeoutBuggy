@@ -4,6 +4,9 @@
 // in the middle of the driving. This file asks for those things in the background as soon as the race's level is open, and waits for
 // whatever is still missing at the start signal, where a wait isn't felt.
 //
+// Once the files are there it also makes one of each, hidden: the items, the seagull, and the board and foam under the player's car.
+// Making a thing is what gets its shaders ready for the graphics card, and without them the first one stops the picture or shows late.
+//
 // It also keeps out what a race never shows. Every level with water sets up the finale's set of props for the board under the car,
 // and without a round that set asked for all 60 of its models: the surfer king, his riders, the dam's flood. See Brings below.
 //
@@ -35,6 +38,7 @@
 #include "RoundPreload.h"
 #include "SpeedCount.h"
 #include "SpeedSwitches.h"
+#include "WaterSkin.h"
 
 namespace RaceArt
 {
@@ -70,7 +74,7 @@ namespace RaceArt
 	static TSharedPtr<FStreamableHandle> Coming;
 	static TWeakObjectPtr<UWorld> Seen;
 	static TWeakObjectPtr<ARaceDirector> Race;
-	static bool bAsked = false, bDriving = false;
+	static bool bAsked = false, bDriving = false, bReady = false;
 	/** FSpeedCount::BlockingLoads when the start signal came. */
 	static int32 LoadsAtStart = 0;
 
@@ -97,7 +101,7 @@ namespace RaceArt
 			Seen = World;
 			Coming.Reset();
 			Race.Reset();
-			bAsked = bDriving = false;
+			bAsked = bDriving = bReady = false;
 			if (TActorIterator<ARaceDirector> It(World); It) Race = *It;
 		}
 		if (!Race.IsValid()) return;
@@ -118,6 +122,15 @@ namespace RaceArt
 				UE_LOG(LogTemp, Display, TEXT("RaceArt: waited %.0f ms at the start signal for %d files that were still arriving"), LastWaitMs, LastWaitFiles);
 			}
 			LoadsAtStart = FSpeedCount::BlockingLoads;
+		}
+		if (!bReady && bAsked && (bNow || !IsAsyncLoading()))
+		{
+			// The files are there. Now one of each is made and hidden, which has its shaders made for the graphics card too, a few seconds before anybody uses it.
+			bReady = true;
+			const double From = FPlatformTime::Seconds();
+			Race->ReadyItems();
+			if (AWaterSkin* Skin = AWaterSkin::Get(World)) Skin->Ready();
+			UE_LOG(LogTemp, Display, TEXT("RaceArt: made the items, the seagull and the car's board ready %s, in %.1f ms"), bNow ? TEXT("at the start signal") : TEXT("before the start"), (FPlatformTime::Seconds() - From) * 1000.);
 		}
 		bDriving = bNow;
 	}
@@ -160,7 +173,7 @@ namespace RaceArt
 		FSpeedSwitch& Sw = FSpeedSwitches::All().AddDefaulted_GetRef();
 		Sw.Key = "RaceLoadFirst";
 		Sw.Category = TEXT("RaceSpeed");
-		Sw.Title = TEXT("Race: load the seagull, items and HUD pictures before the start");
+		Sw.Title = TEXT("Race: load and prepare the seagull, items and HUD pictures before the start");
 		Sw.Choices = { { TEXT("Before the start"), 0.f }, { TEXT("When first used"), 1.f } };
 		Sw.bOptimization = true;
 		Sw.Apply = [](float Val) { bLate = Val > 0.5f; };

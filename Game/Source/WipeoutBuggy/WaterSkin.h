@@ -35,6 +35,8 @@ public:
 	/** The lake is back. Now it carries every car, however slow, and lifts it from the ground. */
 	void Flood(bool bNow) { bFlood = bNow; }
 	bool IsUp() const { return bUp; }
+	/** Makes the board and the foam of the player's car now, hidden, so that the first drive onto the water doesn't have to. Their files should be there already. */
+	void Ready();
 	/** The height of the water for the driving model, in cm. */
 	static float LevelFor(const ADriveMap& Map);
 
