@@ -121,6 +121,8 @@ public:
 
 	// ---- For the screen
 	ERacePhase GetPhase() const { return Phase; }
+	/** Makes one of each item and a seagull, hidden, so that nothing about the first one is new in the middle of the driving. Needs their files. */
+	void ReadyItems();
 	const FRacer* GetPlayer() const { return PlayerId >= 0 ? &Racers[PlayerId] : nullptr; }
 	/** Garage points from stylish hits so far. */
 	int32 GetScore() const { return Score; }
@@ -207,6 +209,7 @@ private:
 	/** The bump, squeal or clang that belongs to this rival. How is "light", "hit" or "off". */
 	void Bang(const FRacer& Rival, const TCHAR* How);
 	UStaticMeshComponent* TakeProp(UStaticMesh* Mesh);
+	USkeletalMeshComponent* TakeGull();
 	void Drop(FRaceThing& T);
 	FRacer* ByActor(const AActor* A);
 	FString NameOf(int32 Id) const;

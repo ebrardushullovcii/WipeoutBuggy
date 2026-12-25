@@ -279,7 +279,7 @@ namespace RaceSpeed
 		Line(P, TEXT("Item boxes cast no shadow"), "RaceBoxShadows");
 		Line(P, TEXT("A rival's wheels share their models"), "RaceTwinWheels");
 		Line(P, TEXT("Far spectators in their lighter versions"), "RaceLightPeople");
-		Line(P, TEXT("Load the seagull and the items before the start"), "RaceLoadFirst");
+		Line(P, TEXT("Load and prepare the seagull and the items before the start"), "RaceLoadFirst");
 		P.Action(TEXT("Files this race stopped and waited for (Enter writes their names to the log)"), [Me] { RaceArt::TellWaited(Me->World()); }, [Me] { return RaceArt::Waited(Me->World()); });
 		P.Action(TEXT("The start signal waited for what was still arriving"), [] {}, [Me] { return RaceArt::WaitedAtStart(Me->World()); });
 		Line(P, TEXT("Leave out the tower finale's models and pictures (from the next race)"), "RaceOwnArt");
