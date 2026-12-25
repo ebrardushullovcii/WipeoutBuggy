@@ -150,6 +150,8 @@ public:
 	void SyncWeaponShadows() { Props.SetShadows(WeaponShadowMode == 0); }
 	/** F1: an octopus arm gets thicker with its length up to this size. 1 is an arm of 9 m, and 2 is the longest there is, so 2 is how it was. */
 	static inline float ArmFat = 1.f;
+	/** F1: Giant octopus finishes pending arm slaps before starting the next volley. Off is the old behavior that overwrote unfinished slaps. */
+	static inline bool bOctopusFinishSwat = true;
 	/** In so many pictures, what the car carries asks for its pictures at full size. 0: it has. */
 	int32 FirstLookIn = 2;
 
@@ -272,6 +274,7 @@ private:
 	void MoveParty(float Dt);
 	void MoveDogs(float Dt);
 	void MoveArms(float Dt);
+	void SwatNow(FArm& SlapArm, const FVector& ArmOrigin);
 	void MoveBirds(float Dt);
 	void RememberWay();
 
