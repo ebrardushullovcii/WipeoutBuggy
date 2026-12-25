@@ -154,7 +154,10 @@ namespace
 		mutable uint64 HeardSig = 0;
 		mutable float HeardFar = -1.f, HeardNear = -1.f, HeardTape = -1.f;
 		mutable bool bHeardAdd = false;
-		mutable const ATowerActor* HeardTower = nullptr;
+		mutable TWeakObjectPtr<const ATowerActor> HeardTower;
+		mutable TWeakObjectPtr<ATowerActor> HeardFrom;
+		mutable bool bHeardHadFrom = false;
+		mutable bool bHeardTalks = false;
 		mutable FVector HeardLoc = FVector::ZeroVector;
 		mutable FHeard HeardVal;
 	};
@@ -175,15 +178,38 @@ namespace
 	}
 	const FListener* Listening(const FStage& S, const ATowerActor& T, double Now) { return S.Listeners.FindByPredicate([&T, Now](const FListener& X) { return X.Who.Get() == &T && Now < X.Until; }); }
 
+	uint64 MixFloatBits(float V)
+	{
+		uint32 Bits = 0;
+		FMemory::Memcpy(&Bits, &V, sizeof(Bits));
+		return uint64(Bits);
+	}
+
+	uint64 MixDoubleBits(double V)
+	{
+		uint64 Bits = 0;
+		FMemory::Memcpy(&Bits, &V, sizeof(Bits));
+		return Bits;
+	}
+
 	uint64 TalkerStateSig(const FStage& S, double Now)
 	{
 		uint64 Sig = uint64(S.Talkers.Num()) * 0x9E3779B97F4A7C15ull;
 		for (const FTalker& K : S.Talkers)
 		{
 			const ATowerActor* M = K.Who.Get();
+			const bool bLoud = Now >= K.LoudFrom && Now < K.LoudUntil;
 			uint64 Bits = M ? (uint64(M->IsKnockedOut() ? 1 : 0) | (uint64(M->Tier[0] & 0xF) << 1) | (uint64(M->Tier[1] & 0xF) << 5)) : 0x200ull;
-			if (Now >= K.LoudFrom && Now < K.LoudUntil) Bits |= 0x400ull;
+			if (bLoud) Bits |= 0x400ull;
 			Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ Bits;
+			if (M && !M->IsKnockedOut())
+			{
+				const FVector MLoc = M->GetActorLocation();
+				Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ MixDoubleBits(MLoc.X);
+				Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ MixDoubleBits(MLoc.Y);
+				Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ (MixFloatBits(M->Stat(PepRadiusName)) | (MixFloatBits(M->Stat(PepDamageName)) << 32));
+				if (bLoud) Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ MixFloatBits(K.LoudBy);
+			}
 		}
 		return Sig;
 	}
@@ -193,14 +219,19 @@ namespace
 		FHeard H;
 		if (S.Talkers.IsEmpty() && S.Listeners.IsEmpty()) return H;
 		const FVector TLoc = T.GetActorLocation();
+		const bool bTalksT = Talks(T);
 		const uint64 Sig = TalkerStateSig(S, Now);
-		if (S.HeardTower == &T && S.HeardNow == Now && S.HeardRev == S.Rev && S.HeardSig == Sig
+		if (S.HeardTower.Get() == &T && S.bHeardTalks == bTalksT
+			&& (!S.bHeardHadFrom || S.HeardFrom.IsValid())
+			&& S.HeardNow == Now && S.HeardRev == S.Rev && S.HeardSig == Sig
 			&& S.HeardFar == FMax::Far && S.HeardNear == FMax::Near && S.HeardTape == FMax::Tape && S.bHeardAdd == FMax::bAdd
 			&& S.HeardLoc == TLoc)
 		{
-			return S.HeardVal;
+			FHeard Out = S.HeardVal;
+			Out.From = S.bHeardHadFrom ? S.HeardFrom.Get() : nullptr;
+			return Out;
 		}
-		if (!Talks(T)) // he motivates neither himself nor another one of him
+		if (!bTalksT) // he motivates neither himself nor another one of him
 		{
 			float Best = 0.f;
 			const auto Take = [&H, &Best](float By, ATowerActor* From, bool bLoud)
@@ -221,9 +252,10 @@ namespace
 			}
 			if (const FListener* L = Listening(S, T, Now)) Take(L->Tape.Damage * FMax::Tape / 100.f, L->Tape.From.Get(), false);
 		}
-		S.HeardTower = &T; S.HeardNow = Now; S.HeardRev = S.Rev; S.HeardSig = Sig;
+		S.HeardTower = &T; S.HeardFrom = H.From; S.bHeardHadFrom = H.From != nullptr; S.bHeardTalks = bTalksT;
+		S.HeardNow = Now; S.HeardRev = S.Rev; S.HeardSig = Sig;
 		S.HeardFar = FMax::Far; S.HeardNear = FMax::Near; S.HeardTape = FMax::Tape; S.bHeardAdd = FMax::bAdd;
-		S.HeardLoc = TLoc; S.HeardVal = H;
+		S.HeardLoc = TLoc; S.HeardVal = H; S.HeardVal.From = nullptr;
 		return H;
 	}
 
@@ -815,7 +847,7 @@ void FMax::Advance(ARoundGame& Round, float Dt)
 
 	bool bLink = S.bRelink;
 	S.bRelink = false;
-	for (FListener& L : S.Listeners) if (L.Until > 0 && Now >= L.Until) { L.Until = 0; bLink = true; }
+	for (FListener& L : S.Listeners) if (L.Until > 0 && Now >= L.Until) { L.Until = 0; ++S.Rev; bLink = true; }
 
 	// ---- the next tower you pass that needs a tape
 	const bool bLanded = S.LandsAt > 0 && Now >= S.LandsAt;
