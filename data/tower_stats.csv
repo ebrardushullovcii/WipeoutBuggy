@@ -340,12 +340,12 @@ Lighthouse_Base_0_BurnDps,Lighthouse,Base,0,BurnDps,Set,0.92
 Lighthouse_Base_0_BurnSeconds,Lighthouse,Base,0,BurnSeconds,Set,3
 Lighthouse_Base_0_AllyRange,Lighthouse,Base,0,AllyRange,Set,0.1
 Lighthouse_Base_0_AllyRadius,Lighthouse,Base,0,AllyRadius,Set,40
-Lighthouse_Searchlight_1_BurnDps,Lighthouse,Searchlight,1,BurnDps,Multiply,1.7
+Lighthouse_Searchlight_1_BurnDps,Lighthouse,Searchlight,1,BurnDps,Multiply,3.4
 Lighthouse_Searchlight_2_FollowRadius,Lighthouse,Searchlight,2,FollowRadius,Set,8
 Lighthouse_Searchlight_2_BurnDps,Lighthouse,Searchlight,2,BurnDps,Add,0.24
-Lighthouse_Searchlight_3_FocusDps,Lighthouse,Searchlight,3,FocusDps,Set,5.6
+Lighthouse_Searchlight_3_FocusDps,Lighthouse,Searchlight,3,FocusDps,Set,16.8
 Lighthouse_Searchlight_3_FocusRadius,Lighthouse,Searchlight,3,FocusRadius,Set,6
-Lighthouse_Searchlight_3_BurnDps,Lighthouse,Searchlight,3,BurnDps,Multiply,3
+Lighthouse_Searchlight_3_BurnDps,Lighthouse,Searchlight,3,BurnDps,Multiply,4.5
 Lighthouse_Searchlight_4_SpreadRadius,Lighthouse,Searchlight,4,SpreadRadius,Set,3.5
 Lighthouse_Searchlight_4_SpreadShare,Lighthouse,Searchlight,4,SpreadShare,Set,0.7
 Lighthouse_Searchlight_4_BurnDps,Lighthouse,Searchlight,4,BurnDps,Multiply,2.5
@@ -354,7 +354,7 @@ Lighthouse_Searchlight_5_FocusDps,Lighthouse,Searchlight,5,FocusDps,Multiply,3
 Lighthouse_Searchlight_5_BurnDps,Lighthouse,Searchlight,5,BurnDps,Multiply,1.7
 Lighthouse_Searchlight_6_NoonEvery,Lighthouse,Searchlight,6,NoonEvery,Set,16
 Lighthouse_Searchlight_6_NoonSeconds,Lighthouse,Searchlight,6,NoonSeconds,Set,6
-Lighthouse_Searchlight_6_NoonDps,Lighthouse,Searchlight,6,NoonDps,Set,7.6
+Lighthouse_Searchlight_6_NoonDps,Lighthouse,Searchlight,6,NoonDps,Set,22.8
 Lighthouse_Searchlight_6_NoonRadius,Lighthouse,Searchlight,6,NoonRadius,Set,85
 Lighthouse_Searchlight_6_FocusDps,Lighthouse,Searchlight,6,FocusDps,Multiply,1.7
 Lighthouse_Lookout_1_AllyRange,Lighthouse,Lookout,1,AllyRange,Set,0.2
