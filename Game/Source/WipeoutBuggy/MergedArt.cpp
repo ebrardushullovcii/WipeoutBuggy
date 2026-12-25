@@ -112,7 +112,11 @@ const TMap<FName, FMergedArt::FModel>& FMergedArt::All()
 
 	// The same towers with one paint. They share everything else.
 	TSharedPtr<FJsonObject> One;
-	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/merged_one.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), One) || !One) return Out;
+	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/merged_one.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), One) || !One)
+	{
+		UE_LOG(LogTemp, Display, TEXT("Merged towers: no merged_one.json, so they are drawn with all their paints. Run Tools/Import-Merged.ps1 -Step one"));
+		return Out;
+	}
 	for (const auto& P : One->Values)
 	{
 		FModel* M = Out.Find(FName(*P.Key));

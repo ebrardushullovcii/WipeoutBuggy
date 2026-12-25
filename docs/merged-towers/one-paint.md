@@ -20,17 +20,17 @@ Counted in `merged_14` (45 normal and 14 merged towers, 700 surfers), one run ea
 
 | | As before | One paint |
 |---|---:|---:|
-| Draw orders of all towers | 178 | 115 |
-| Shadow orders of all towers | 172 | 106 |
-| Triangles of all towers | 1,075,000 | 561,000 |
-| Draw orders of the whole scene | 524 | 450 |
-| Shadow orders of the whole scene | 408 | 348 |
+| Draw orders of all towers | 177 | 117 |
+| Shadow orders of all towers | 172 | 112 |
+| Triangles of all towers | 1,060,000 | 561,000 |
+| Draw orders of the whole scene | 507 | 469 |
+| Triangles of the whole scene | 2,949,000 | 2,463,000 |
 
-15 of the 74 draw orders the whole scene saves belong to a surprise that only came up in one of the two runs. The rows with the towers don't have that.
+A surprise with 16 draw orders came up only in the run with one paint, so the scene saves less there than the towers do.
 
 ## Put it in
 
-`.\Import-Merged.ps1 -Step one` in `Game/Tools`, after compiling. It needs the imported merged towers and a graphics card, but no Blender. It took 3.5 minutes in the cloud on four processor cores, and makes 66 MB in `Content/Art/Merged/One` plus `Content/Data/merged_one.json`. The normal `.\Import-Merged.ps1` does it too, as its last step. Without it the game draws the merged towers as before.
+`.\Import-Merged.ps1 -Step one` in `Game/Tools`, after compiling. It needs the imported merged towers and a graphics card, but no Blender. It took 3.5 minutes in the cloud on four processor cores, and makes 66 MB in `Content/Art/Merged/One` plus `Content/Data/merged_one.json`. The normal `.\Import-Merged.ps1` does it too, as its last step. Without it the game draws the merged towers as before, and says so in its log ("no merged_one.json").
 
 `WB_MERGED=CarWash,DunkTank` makes only some of them, if you start `build_merged_one.py` yourself.
 
