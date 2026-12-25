@@ -54,6 +54,9 @@ public:
 
 	FBuggyInput Input;
 	bool bHold = false;
+	/** When true, Shared input and speed caps are latched on ARaceDirector's 60 Hz step instead of every render frame. */
+	bool bManualLatch = false;
+	void LatchInput();
 
 	DECLARE_DELEGATE_FourParams(FOnRaceTouch, ARaceRival*, AActor*, const FVector& /*Point*/, const FVector& /*Normal, away from this rival*/);
 	FOnRaceTouch OnTouch;
