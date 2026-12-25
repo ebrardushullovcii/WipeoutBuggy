@@ -115,6 +115,7 @@ void FGameData::PutBack(const FString& From)
 
 void FGameData::TakeOver(const FGameData& Fresh)
 {
+	Rules = Fresh.Rules; // F1 also needs the cached rules to follow the selected balance table.
 	for (TPair<FName, FDataTableFile>& F : Files)
 		if (const FDataTableFile* N = Fresh.Files.Find(F.Key); N && N->Rows.Num() == F.Value.Rows.Num())
 			for (int32 i = 0; i < N->Rows.Num(); ++i) F.Value.Rows[i].Cells = N->Rows[i].Cells;

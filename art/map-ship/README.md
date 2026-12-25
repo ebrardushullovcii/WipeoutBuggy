@@ -55,6 +55,8 @@ The cloud has no graphics card, so nobody knows the frame rate yet.
 
 ## What there is to drive on
 
+[Approach](renders/jump-approach.jpg) and [jump](renders/jump-clear.jpg) in Unreal, before on the left. The deck now meets the tilted rims after the tower sites have been levelled. The high side of the first jump used to stop the buggy. The same approach now gives a clean 27.3 m jump. Try it in F1 under **Ship test drives**.
+
 | Place | What you do there |
 | --- | --- |
 | **Deck** | Long waves, 4.8 m high and 46 m apart. Their crests run from side to side, so loose things slide along the troughs when the ship leans |

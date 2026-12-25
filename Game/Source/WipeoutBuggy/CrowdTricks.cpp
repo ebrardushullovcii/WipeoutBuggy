@@ -1,6 +1,7 @@
 // What towers talk surfers into: running back home, slipping on ice, being dizzy, freezing, and hurting more for a while.
 // Part of ACrowd, like Bosses.cpp. Rules and numbers follow sim/more-towers.mjs and data/README.md.
 #include "Crowd.h"
+#include "Nonstop.h"
 #include "NorbertAct.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
@@ -84,7 +85,10 @@ float ACrowd::Taken(const FSurfer& S) const
 	return FMath::Max3(1.f, Now < S.FrozenUntil ? S.Brittle : 1.f, FMath::Max(Now < S.WornUntil ? S.Worn : 1.f, Now < S.LitUntil ? S.LitTaken : 1.f));
 }
 
-float ACrowd::Force(const FSurfer& S) const { return S.Hits * (Now < S.WeakUntil ? S.Weak : 1.f); }
+float ACrowd::Force(const FSurfer& S) const
+{
+	return S.Hits * (S.bRodeToCar ? FNonstop::Num("SurfHitShare") : 1.f) * (Now < S.WeakUntil ? S.Weak : 1.f);
+}
 
 bool ACrowd::IsTricked(const FSurfer& S) const { return S.BackLeft > 0.f || Now < S.WrongUntil || Now < S.DizzyUntil || S.Lure || S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Slide; }
 

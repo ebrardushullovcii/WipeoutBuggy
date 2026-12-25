@@ -1,5 +1,4 @@
 #include "SpeedSwitches.h"
-#include "ProfilingDebugging/CsvProfiler.h"
 #include "Arsenal.h"
 #include "Birds.h"
 #include "BuggyPawn.h"
@@ -991,7 +990,6 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FInstancePool::bRebuild = !bOn;
 			FInstancePool::bFastBounds = bOn;
 			FFightBeat::PerSecond = bOn ? 60.f : 0.f;
-			if (!bOn) FFightBeat::bSpread = false;
 			FCrowdFast::bEnabled = bOn;
 			FCalmView::bFast = bOn;
 			USoundBoard::bFast = bOn;
@@ -1046,7 +1044,6 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FInstancePool::bRebuild = !bOn;
 			FInstancePool::bFastBounds = bOn;
 			FFightBeat::PerSecond = bOn ? 60.f : 0.f;
-			if (!bOn) FFightBeat::bSpread = false;
 			FCrowdFast::bEnabled = bOn;
 			FCalmView::bFast = bOn;
 			USoundBoard::bFast = bOn;
@@ -1127,10 +1124,6 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOwn("DrawFirst", TEXT("Optimizations"), TEXT("Give the render thread priority on a busy PC"),
 		{ { TEXT("Usual priority"), 0.f }, { TEXT("One step higher"), 1.f } }, SetDrawFirst);
 #endif
-
-	AddOwn("TowerSpread", TEXT("Optimizations"), TEXT("Spread distant tower poses across frames"),
-		{ { TEXT("All together"), 0.f }, { TEXT("Stagger by tower site"), 1.f } },
-		[](float V) { FTowerArt::bSpreadPoses = V > 0.5f; });
 
 	AddOpt("TowerSmallCull", TEXT("OPT: Tiny tower details culled far away"),
 		{ { TEXT("Cull beyond 130-220 m"), 1.f }, { TEXT("Never cull, as before"), 0.f } },
@@ -1293,20 +1286,6 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("FightBeat", TEXT("OPT: Surfers & towers think 60 Hz, gliding in between"),
 		{ { TEXT("60 Hz, gliding"), 60.f }, { TEXT("Every picture, as before"), 0.f }, { TEXT("120 Hz, gliding"), 120.f }, { TEXT("30 Hz, gliding"), 30.f } },
 		[](float V) { FFightBeat::PerSecond = V; });
-
-	// Off by default until measured on the PC: use AddOwn (bOptimization=false) so -SpeedOff=all never flips it ON.
-	AddOwn("FightSpread", TEXT("Optimizations"), TEXT("OPT: Surfers & towers take turns, so no picture carries all of them"),
-		{ { TEXT("All in one picture, as before"), 0.f }, { TEXT("An eighth at a time"), 1.f } },
-		[](float V) { FFightBeat::bSpread = V > 0.5f; }, false, true, false);
-
-	// Only register the combined benchmark when explicitly requested. Normal F1 saves keep two independent switches.
-	FString CompareNames;
-	if (FParse::Value(FCommandLine::Get(), TEXT("SpeedCompare="), CompareNames) && CompareNames.Contains(TEXT("SpreadBoth")))
-	{
-		AddOwn("SpreadBoth", TEXT("Optimizations"), TEXT("Spread both distant tower poses and fight steps"),
-			{ { TEXT("Together"), 0.f }, { TEXT("Stagger both"), 1.f } },
-			[](float V) { FTowerArt::bSpreadPoses = V > 0.5f; FFightBeat::bSpread = V > 0.5f; }, false, true);
-	}
 
 	AddOpt("CrowdFast", TEXT("OPT: Parallel surfer separation, walk and draw"),
 		{ { TEXT("Parallel"), 1.f }, { TEXT("Single-threaded, as before"), 0.f } },
@@ -1521,6 +1500,27 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		TEXT("r.RDG.Validation=0|r.RDG.Events=0"), { { TEXT("Off"), 1.f } }, false, true);
 	AddVar("NoRender", TEXT("Picture"), TEXT("Picture: 3D rendering off (ShowFlag.Rendering 0)"),
 		TEXT("ShowFlag.Rendering=0"), { { TEXT("Off"), 1.f } }, false, true);
+
+	// ================================================================ 7a. RDG PASS AUDIT GROUPS (default OFF; for 1080p PC GPU testing)
+	AddVar("RdgDeadPasses", TEXT("RdgAudit"), TEXT("RDG: turn off unused passes (LightFunctionAtlas, GPUParticles, Niagara, SkyEd, Hair, DF)"),
+		TEXT("r.LightFunctionAtlas=0|r.LightFunctionQuality=0|r.GPUParticle.Simulate=0|fx.NiagaraComponentsEnabled=0|r.SkyAtmosphere.EditorNotifications=0|r.HairStrands.Strands=0|r.HairStrands.Cards=0|r.HairStrands.Meshes=0|r.VolumetricFog=0|r.VolumetricCloud=0|r.HeterogeneousVolumes.Allowed=0|r.DistanceFieldShadowing=0|r.CapsuleShadows=0"),
+		{ { TEXT("Off (skip unused)"), 1.f } }, false, false);
+	AddVar("RdgNoTransVol", TEXT("RdgAudit"), TEXT("RDG: translucency lighting volume off (skips 32^3 clear + 2x VSM injection)"),
+		TEXT("r.TranslucencyLightingVolume=0"), { { TEXT("Off (0)"), 1.f } }, false, false);
+	AddVar("RdgBloomFast", TEXT("RdgAudit"), TEXT("RDG: quarter-res fast bloom (shrinks 17 post-TSR passes)"),
+		TEXT("r.PostProcessing.QuarterResolutionDownsample=1|r.Downsample.Quality=1|r.FastBlurThreshold=0|r.BloomQuality=3"),
+		{ { TEXT("Quarter-res fast"), 1.f } }, false, false);
+	AddVar("RdgNoBloom", TEXT("RdgAudit"), TEXT("RDG: bloom off completely (drops all 17 downsample + blur passes)"),
+		TEXT("r.BloomQuality=0"), { { TEXT("Off (0)"), 1.f } }, false, false);
+	AddVar("RdgWaterNoSsr", TEXT("RdgAudit"), TEXT("RDG: water sky-only reflection (drops SLW SSR + SSR TAA + half-res history)"),
+		TEXT("r.Water.SingleLayer.Reflection=2|r.SSR.Quality=0|r.Water.SingleLayer.SSRTAA=0"),
+		{ { TEXT("Sky only (no SSR)"), 1.f } }, false, false);
+	AddVar("RdgWaterHalfRes", TEXT("RdgAudit"), TEXT("RDG: half-res SingleLayerWater refraction copy + half-res SSR input color"),
+		TEXT("r.Water.SingleLayer.RefractionDownsampleFactor=2|r.SSR.HalfResSceneColor=1"),
+		{ { TEXT("Half res"), 1.f } }, false, false);
+	AddVar("RdgTonemapLean", TEXT("RdgAudit"), TEXT("RDG: tonemapper quality 2 (keeps vignette, drops unused grain) + 16^3 LUT"),
+		TEXT("r.Tonemapper.Quality=2|r.Tonemapper.GrainQuantization=0|r.LUT.Size=16"),
+		{ { TEXT("Quality 2 + 16^3 LUT"), 1.f } }, false, false);
 
 	// ================================================================ 7b. RESOLUTION x TSR HISTORY MATRIX (-SpeedCompare=resolutions)
 	AddVar("Res100Tsr200", TEXT("Resolutions"), TEXT("Res: 100% + TSR history 200%"),
@@ -2150,9 +2150,6 @@ void FSpeedSwitches::CompareFrame(float Clock, float FrameMs, float GameMs, floa
 	const float SettleSec = FMath::Min(BlockSeconds * 0.35f, 0.7f);
 	if (BlockClock < SettleSec) return;
 
-	// Zero marks settling frames. Pair the exact sample and block used for the JSON with the profiler's thread timings.
-	CSV_CUSTOM_STAT_GLOBAL(WBCompareBlock, GlobalBlock + 1, ECsvCustomStatOp::Set);
-	CSV_CUSTOM_STAT_GLOBAL(WBCompareFrameMs, FrameMs, ECsvCustomStatOp::Set);
 	FHalfBlock& Blk = Steps[StepIdx].Blocks[SubIdx];
 	const double Vals[MNum] = { FrameMs, GameMs, DrawMs, GpuMs, RhiMs, UnnamedMs, double(DrawCalls), double(Primitives) };
 	for (int32 k = 0; k < MNum; ++k) Blk.Sum[k] += Vals[k];

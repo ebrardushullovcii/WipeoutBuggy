@@ -316,13 +316,58 @@ For a while the real Unreal looked much easier than the harness: its robot won 5
 
 **It's on at 60 seconds.** The owner said yes on 25 December. The merge that brought the rule had it at 0 first. The F1 page Balance changes it while playing, and 0 is no limit. Every round of the round test now says the shortest time in which half a tank went (`tank_half_seconds`), so this can be counted again after any change.
 
+## Riders between the big crowds (25 December)
+
+The four landings are a long way from the buggy. Most of the wave takes one road and everyone walks towards the tank. By the time a walker can turn towards the car, the car can already be passing it. From wave 14 small groups of plain and noodle surfers from those same landings take their boards and aim ahead of the car. Armor still heads straight for the tank. The groups spread over more of each boss fight. See [the numbers](../data/README.md#how-the-numbers-combine) and the Crowd page in F1.
+
+**Medium, good setup, usual driving.** The C++ harness ran the same 16 seeds and setups per map each way, 48 rounds per version. Both used the game's 60-second tank rule. The comparison turns off rides and the longer boss arrivals together by setting the number per second to zero. Waves 1–10 averaged 7.9 nearby on both sides.
+
+Numbers below count fighting time in waves 16–30, including the last boss and cleanup. Nearby means within 40 m. Quiet is the share of seconds with fewer than ten nearby. The two gaps are the median and the largest of each round's longest quiet stretch, joining consecutive combat samples across waves. Measurements are about half a second apart.
+
+| Map | Rounds reaching 16 | Nearby | Quiet | Median gap | Worst gap | Peak |
+|---|---:|---:|---:|---:|---:|---:|
+| Coast | 14 → 14 | 7.1 → 25.7 | 84.8% → 21.7% | 171 → 7 s | 353 → 185 s | 388 → 350 |
+| Redwater | 16 → 15 | 2.3 → 24.7 | 93.1% → 18.5% | 259 → 12 s | 628 → 308 s | 235 → 301 |
+| Unsinkable 7 | 15 → 15 | 8.2 → 28.4 | 79.2% → 17.6% | 116 → 12 s | 731 → 760 s | 281 → 566 |
+| All three | 45 → 44 | 5.8 → 26.7 | 85.8% → 18.9% | 188 → 11 s | 731 → 760 s | 388 → 566 |
+
+During waves 16–29 the quiet share fell from 84.2% to 6.9%. The longest single stretch within one of those waves fell from 147 to 26 seconds. Counting the finale, 43 of 45 rounds before and 10 of 44 with riders still had a gap of at least 30 seconds. In the worst one on the ship, the queue had run out and fewer than ten surfers were alive **on the whole map** for 757 of those 760 seconds.
+
+While driving at least 5 m/s, quiet time fell from 84.6% to 12.6%. Within 45 m of the tank there were 4.7 → 20.3 nearby (45 → 44 rounds). More than 160 m from it there were 8.1 → 31.4 (41 → 34 rounds).
+
+| Map | Rounds each | Wins | Tank lost | Car lost | XP per round | Points per round | Pairs both reaching 20 | Finished towers at 20 in those pairs |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Coast | 16 | 5 → 3 | 8 → 10 | 3 → 3 | 13,809 → 10,928 | 432 → 352 | 10 | 4.80 → 4.20 |
+| Redwater | 16 | 7 → 5 | 8 → 8 | 1 → 3 | 15,896 → 14,307 | 512 → 435 | 14 | 3.71 → 4.14 |
+| Unsinkable 7 | 16 | 6 → 7 | 7 → 6 | 3 → 3 | 13,275 → 15,264 | 468 → 486 | 14 | 2.57 → 3.21 |
+| All three | 48 | 18 → 15 | 23 → 24 | 7 → 9 | 14,327 → 13,499 | 471 → 424 | 38 | 3.58 → 3.82 |
+
+Points exclude first-win bonuses. A finished tower is at tier 6 or merged. In all, 43 → 38 rounds reached wave 20. Eight wins became losses and five losses became wins. These rounds leave room for a change in difficulty. They don't establish a 50% win rate.
+
+**Other difficulties.** Three pairs per map on each difficulty, nine each way in all. These are small checks. The late numbers again count waves 16–30 only.
+
+| Setup | Map | Wins | XP per round | Points per round | Reached 16 | Nearby | Quiet | Worst gap |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Easy, average | Coast | 3 → 3 | 10,740 → 11,972 | 460 → 460 | 3 → 3 | 4.4 → 29.6 | 86.6% → 13.2% | 311 → 75 s |
+| | Redwater | 3 → 3 | 11,649 → 12,092 | 460 → 460 | 3 → 3 | 0.9 → 23.0 | 97.1% → 22.0% | 244 → 66 s |
+| | Unsinkable 7 | 3 → 3 | 12,636 → 12,405 | 460 → 460 | 3 → 3 | 4.7 → 28.1 | 86.4% → 19.0% | 142 → 53 s |
+| | All three | 9 → 9 | 11,675 → 12,156 | 460 → 460 | 9 → 9 | 3.5 → 26.8 | 89.7% → 18.2% | 311 → 75 s |
+| Hard, good | Coast | 1 → 0 | 13,638 → 16,803 | 597 → 492 | 2 → 2 | 9.5 → 26.3 | 77.7% → 14.2% | 135 → 29 s |
+| | Redwater | 1 → 0 | 16,997 → 18,329 | 693 → 558 | 3 → 3 | 2.8 → 21.4 | 90.9% → 20.6% | 424 → 43 s |
+| | Unsinkable 7 | 0 → 0 | 13,990 → 14,352 | 540 → 528 | 3 → 3 | 6.5 → 27.1 | 79.5% → 10.6% | 157 → 10 s |
+| | All three | 2 → 0 | 14,875 → 16,495 | 610 → 526 | 8 → 8 | 5.8 → 24.8 | 83.7% → 15.4% | 424 → 43 s |
+
+**Driving straight towards crowds.** Four more medium pairs per map with a good setup, 12 each way. 11 → 10 reached wave 16. Across those rounds there were 5.7 → 34.5 nearby, 85.9% → 5.7% quiet and the worst gap was 348 → 25 seconds. Wins fell from 2 to 0, with 5 → 9 tanks lost and 5 → 3 cars wrecked. XP per round was 12,436 → 10,967 and points 386 → 306. The rounds with riders ended earlier, so this robot didn't test the long finale on the ship.
+
+**All eight maps.** One medium round with riders per map built eight distinct tower kinds on each. Four won and four lost their tank. The ski round ended on wave 15, during the ramp up. A second ski round with all eight tower kinds reached wave 30 and averaged 21.7 nearby with 14.1% quiet from wave 16. These checks cover compatibility only.
+
 ## Still open
 
 - **The whirlpool is still a little behind the freezer,** 51 against 58 of 100. That can be luck.
 - **The boss at the end decides a lot.** In two rounds on the coast in the real Unreal, hardly anybody else reached the tank. One was won with 98%, in the other he emptied a tank that was 92% full.
 - **The five new maps are a little easier than the first three** on medium, about 53 against 43 of 100. About 15% more surfers from wave 11 on would close that, see [the five new bosses](#the-five-new-bosses-24-december). It waits for one long run on all eight maps on the same version, because each new version moved single maps by more than that.
 - **Whether the crowds feel right** is for a person to say, and so is the camera in a thick crowd, which nobody has seen yet. F1, Crowd, has the main road's share, who leaves the road, the car hunters and the three switched-off numbers above to play with.
-- **For half of a late wave almost nobody is near the car.** Sending the wave towards the car didn't change that. What hasn't been tried: the next wave starting while the last one still walks, surfers running until they're within about 100 m of the car or the tank, and entering nearer to the car, which would change the decision of 23 December that everybody starts at the four starting points.
+- **Watch the riders in the game.** They follow ground and water height. Check the ship’s gangway walls and funnel as the deck tips, the airport’s glass terminal front between the hills, and the dam lip above the town as the water drops. Watch for clipping, sudden height changes and whether the dismount gives the driver time to react. The harness can’t judge the view or frame cost.
 - **Car hunters wreck an average player's new car.** 7 of 24 average rounds on medium ended that way, most of them in waves 9 to 12. It was the same before the crowd changes (4 of 15).
 - **Whether 60 seconds at the tank feels right** is for a person to say. It was only counted with the robot, on three maps and with the good setup. F1, Balance changes it while playing.
 - **Rounds by the owner.** Real players decide whether medium is right. F1, Balance changes the number of surfers and how much they take while playing.

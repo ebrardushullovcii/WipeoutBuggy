@@ -721,7 +721,9 @@ void SRoundScreens::TrickButton(const FPainter& P) const
 		P.Plate(bReady ? EPlate::Teal : EPlate::Navy, A, { Wide, 74 });
 		if (!bReady) P.Fill(A + FVector2f(8, 8), { FMath::Max((Wide - 16) * Full, 4.f), 58 }, Trick.IsOn() ? Mustard : NavyLight, 9);
 		P.Key(HintFor(EAct::Trick), A + FVector2f(20, 14));
-		P.Text(S, A + FVector2f(34 + KW, 19), EFont::ExtraBold, 28, Trick.IsOn() && Full > .5f ? Ink : Cream);
+		// While it runs, the name lies half on the yellow bar and half on the dark sign. Dark letters vanished on the dark half, so it gets an outline instead.
+		const float Rim = Trick.IsOn() ? FCalmScreen::TrickOutline : 0.f;
+		P.Text(S, A + FVector2f(34 + KW, 19), EFont::ExtraBold, 28, Rim > 0.f || !Trick.IsOn() || Full <= .5f ? Cream : Ink, EAlign::Left, Rim);
 	}
 }
 
