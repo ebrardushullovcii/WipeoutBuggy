@@ -66,6 +66,7 @@ VERSIONS = {
     "armor-later": ("Kitchen armor comes two waves later, from wave 17 on", "good", "Medium", 0, [armor(lambda m, w, had: had[(m, w - 2)] / had[(m, w)] if w >= 17 and had[(m, w)] else 1)]),
     "armor-fewer": ("Six of ten surfers in kitchen armor in waves 17 to 22", "good", "Medium", 0, [armor(lambda m, w, had: 0.6 if 17 <= w <= 22 else 1)]),
     "armor-softer": ("Twice as much gets through kitchen armor without upgrades (ArmorLeast 0.4)", "good", "Medium", 0, [rule("ArmorLeast", 0.4)]),
+    "riders-17-average": ("Riders set off from wave 17 instead of 14", "average", "Medium", 0, [rule("SurfFromWave", 17)]),
 }
 
 
