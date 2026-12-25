@@ -179,6 +179,9 @@ jobs:
       - name: Test high-risk gameplay systems (rewards, saves, merges, bosses, tow, finds)
         run: python3 harness/harness.py risk
 
+      - name: A car without a weapon plays with its own, as in the real game
+        run: python3 harness/test_no_weapon.py
+
       - name: Play the first eight waves and verify no crashes or errors
         run: |
           python3 harness/harness.py run harness/scenarios/first-look.txt --json /tmp/first-look.json

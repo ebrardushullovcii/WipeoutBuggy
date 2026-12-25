@@ -162,6 +162,8 @@ def unlike(job):
     if [x for x in job["then"] if x["do"] == "spawn"]:
         # Not even a crowd dropped in at the start is in the start file: it only holds towers, weapons and the car.
         yield "crowds dropped in with 'enemies:' only come here. Put them into the wave with a 'wave' line"
+    if any(x["do"] == "drop" and x.get("bare") for x in job["first"]):
+        yield "a car kept without a weapon only exists here. The real game gives a start file with none the car's own at level 1"
     if job.get("last_wave") and not job.get("seconds"):
         yield f"the real game plays on after wave {job['last_wave']}, so only compare rounds wave by wave, or give the scenario 'seconds'"
 
@@ -204,6 +206,19 @@ def beside(name, here, there):
         for who in sorted({k for r in here + there for k in (r.get(key) or {})}):
             m1, m2 = results.mean([(r.get(key) or {}).get(who, 0) for r in here]), results.mean([(r.get(key) or {}).get(who, 0) for r in there]) if there else 0
             print(f"{'  ' + word + who:24}{m1:12,.1f}{m2:12,.1f}   {m1 - m2:+,.1f}" + (f", {(m1 / m2 - 1) * 100:+.0f}%" if m2 else ""))
+    team(here, there)
+
+
+TEAM = (("shirts", "shirts"), ("hits", "hits"), ("beaten", "beaten"), ("reach_seconds", "s in reach"), ("after_seconds", "s after one"), ("steps_refused", "steps refused"))
+
+
+def team(here, there):
+    """Tank Topps' team, where a round's report has it: the shirts, and how often the team got to somebody."""
+    if not any(r.get("topps") for r in here + there):
+        return
+    for key, text in TEAM:
+        a, b = [r["topps"].get(key, 0) for r in here if r.get("topps")], [r["topps"].get(key, 0) for r in there if r.get("topps")]
+        print(f"{'  team: ' + text:24}{results.mean(a) if a else 0:12,.1f}" + (f"{results.mean(b):12,.1f}   {results.mean(a) - results.mean(b):+,.1f}" if b else f"{'-':>12}   the real game's report doesn't have it"))
 
 
 def verdict(lo, hi):

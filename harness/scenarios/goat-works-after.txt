@@ -13,7 +13,7 @@ seconds: 8
 rounds: 1
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
-drop: PersonalWave
+drop: PersonalWave, none instead
 item: Goat
 place: 22 92 180
 wave 6: 25 Surfer in groups of 5 on road 1 from 0 over 4

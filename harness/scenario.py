@@ -203,7 +203,12 @@ def action(text, tables):
             known(m[1], tables, word + "s")
         return {"do": word, "name": m[1], "level": int(m[2] or 1)}
     if word == "drop":
-        return {"do": "drop", "name": rest}
+        # A car with no weapon left gets its own back at level 1, as the real game does with such a start file. ", none instead" keeps it bare,
+        # for a scene that measures something else. The real game can't play that.
+        name, comma, more = rest.partition(",")
+        if comma and more.strip().lower() != "none instead":
+            raise Wrong(f"a drop looks like 'drop: SharkPack' or 'drop: PersonalWave, none instead', not '{rest}'")
+        return {"do": "drop", "name": name.strip(), **({"bare": True} if comma else {})}
     if word == "item":
         known(rest, tables, "items")
         return {"do": "item", "name": rest}
