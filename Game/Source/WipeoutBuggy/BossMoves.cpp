@@ -559,7 +559,7 @@ bool ACrowd::MoveKing(FSurfer& S, float Dt, float Was, const FCarSeen& Car)
 		Play(S, ESurferClip::Tantrum);
 		Coast(S, Dt, 0.f);
 		if (B.Time >= BossArt::RobeTears && S.Model < Look) { S.Model = Look; S.Flash = 1.f; Round->FoamPuff(S.Pos + FVector(0, 0, 400), 2.5f); }
-		if (B.Time >= ClipSeconds(S, ESurferClip::Tantrum)) EndAct(S);
+		if (B.Time >= FMath::Max(ClipSeconds(S, ESurferClip::Tantrum), BossArt::RobeTears + 0.2f)) EndAct(S);
 		return true;
 	case EBossAct::Smash: MoveSmash(S, Dt, Was, Car); return true;
 	default: break;
