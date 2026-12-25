@@ -235,6 +235,7 @@ Blue lines differ from the default.
 | Sound | How loud the engine, music and everything else is, the pause between two lines of a driver, the battle music of any map, whether every second wave brings another piece, and the background of any place with its loudness |
 | Distant tower motion | On "What costs speed", "Spread distant tower poses across frames" lets towers take turns updating. Each still moves 20 times a second at middle distance and 10 times a second farther away. Starts off. |
 | Towers as one mesh | On "Speed test", "Each finished tower is one mesh" switches the joined towers on and off. On "What costs speed" you choose when their shadows are drawn again: only once a part moved, 60 or 30 times a second, or in every picture. There merged towers can also throw the shadow of their lighter version. See [tower-skins](tower-skins/README.md) |
+| Merged towers with one paint | On "Speed test", "Merged towers: one paint, lighter far away" switches between that and how they were before, with up to eight paints and three versions. On "What costs speed", "Merged towers get lighter nearer" moves all their distances. See [one-paint](merged-towers/one-paint.md) |
 | Light & shadows | The kind of sun shadows: the newest, cascades, cascades whose far shadows are redrawn in turns, or cascades that keep the shadows of still things. How often far ones are redrawn, up to where moving ones stay fresh, how far shadows reach, from what size on things cast one, one simple mesh for the shadows of each kind of surfer, and hidden simple models that cast the scenery's shadows, which kept shadows need. Or no sun shadows at all, only one long soft spot on the ground per thing, and how dark it is. For the newest kind its size, softness and far crowds. Which edge smoothing, whether it runs beside other work, and Nanite on or off |
 
 New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.
@@ -270,6 +271,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | Only the animals changed | `.\Import-Wildlife.ps1` |
 | New splashes, fire, smoke or lightning in `art/effects` | `.\Import-Art.ps1 -Only effects` |
 | The dam's finale | `.\Import-Finale.ps1 -Baked finale-baked.zip`, see [finale-code.md](finale-code.md) |
+| Only the merged towers with one paint are missing, or how they are made changed | `.\Import-Merged.ps1 -Step one` |
 | Merged towers | `.\Import-Merged.ps1`, and `.\Import-Weapons.ps1` for what surfers do in the two with Max Volume |
 | What towers stand on where it's steep | `.\Import-Bases.ps1` |
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
