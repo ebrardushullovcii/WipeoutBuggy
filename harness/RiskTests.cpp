@@ -22,6 +22,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Finds.h"
+#include "FirstHour.h"
 #include "FreshBosses.h"
 #include "GameData.h"
 #include "GarageLight.h"
@@ -131,6 +132,7 @@ namespace
 
 	static void TestProfileRewardsAndUnlocks()
 	{
+		FFirstHour::AskedOn = 0; // what stars open at once. A new start gets it a few at a time, and FirstHourTests.cpp holds that
 		const std::string Dir = FreshDir("prof_rewards");
 		UProfile* Prof = MakeFreshProfile(RepoRoot, Dir);
 
