@@ -349,7 +349,8 @@ def build(lines, name, beside=Path()):
         then.append(a if kind == "done" else {**action(text, later), **a})
     job["then"] = then
     if "like the game's robot" not in one:
-        state = {"difficulty": one.get("difficulty", "Medium"), "driver": one.get("driver", "NanaNitro"), "acting": one.get("driver", "NanaNitro"), "car": one.get("car", "Buggy"), "wave": first - 1, "mode": mode}
+        driver = one.get("driver", "NanaNitro")
+        state = {"difficulty": one.get("difficulty", "Medium"), "driver": driver, "acting": "" if driver == "Kevin" else driver, "car": one.get("car", "Buggy"), "wave": first - 1, "mode": mode}
         kinds = re.split(r"[\s,]+", one.get("bring", "WaterCannon Freezer GiantFan LightningTower").strip())
         for k in kinds:
             known(k, tables, "towers")

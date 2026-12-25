@@ -415,7 +415,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	else if (bEndless) AEndless::AddKinds(&R, R.Kinds); // a save from before the kinds were kept. Endless brings every kind, like when this round went on after its win
 
 	// ---- the driver, and Kevin's driver of the day
-	if (const FName Who = Word(TEXT("acting")); S.Driver == "Kevin" && D.Table("drivers").Find(Who)) R.Acting = Who;
+	if (const FName Who = Word(TEXT("acting")); S.Driver == "Kevin" && Who != "Kevin" && D.Table("drivers").Find(Who)) R.Acting = Who;
 	R.TakeCar();
 
 	// ---- weapons and effects
