@@ -791,6 +791,7 @@ void AArsenal::MoveFire(float Dt)
 	}
 	if (Fires.Num()) Hum("fire_loop", Loudest);
 	else if (BurnRest.Num() > 200) BurnRest.Reset();
+	if (BurnRest.Num() > 500) for (auto It = BurnRest.CreateIterator(); It; ++It) if (It.Value() <= T) It.RemoveCurrent();
 	Fires.RemoveAll([T](const FFire& F) { return T >= F.Until + 0.5; });
 }
 
