@@ -1,5 +1,6 @@
 // The moon's small surprises. Crater Mice so far, Mint Condition follows. The pictures are in art/small-surprises/new-maps, the guide is docs/small-surprises-new-maps.md.
 #include "BuggyPawn.h"
+#include "Crowd.h"
 #include "FxField.h"
 #include "PropArt.h"
 #include "RoundGame.h"
@@ -160,3 +161,193 @@ private:
 };
 
 TUniquePtr<FSmallSurprise> MakeCraterMice() { return MakeUnique<FCraterMice>(); }
+
+// ---------------------------------------------------------------- Mint Condition
+
+namespace MoonFacts
+{
+	static const FLinearColor Mint(0.55f, 1.f, 0.8f), Floss(0.97f, 1.f, 0.98f), Plastic(0.25f, 0.7f, 0.75f);
+}
+
+/**
+ * Somebody has strung dental floss across the road, from its box to a pick, and a few surfers stand behind it and wonder how to get past.
+ * Drive through it, and it twangs: everybody behind it is flung back down the road.
+ */
+class FMintCondition : public FSmallNewSurprise
+{
+public:
+	virtual FName Map() const override { return "Moon"; }
+	virtual const TCHAR* Title() const override { return TEXT("Mint Condition"); }
+	virtual bool HasArt(const FPropArt& Art, const FWildArt&) const override { return Art.Has("MintBox", "Mint_Open") && Art.Has("MintPick") && Art.Has("MintStrand"); }
+	virtual void Need(FPropArt& Art, FWildArt&) const override { for (const FName N : { FName("MintBox"), FName("MintPick"), FName("MintStrand") }) Art.Need(N); }
+
+	virtual bool Start(ARoundGame& Game, bool bForced) override
+	{
+		const ABuggyPawn* Car = Game.Car();
+		if ((bPlain && !Toys) || !Car || !Game.Crowd()) return false;
+		int32 Road = INDEX_NONE;
+		float Along = 0.f;
+		if (!SmallNew::RoadAhead(Game, FMath::Max(Num(TEXT("MintLeadMetres")), 8.f), 4.f, bForced, Road, Along)) return false;
+		const FRoad& R = Game.Map().Roads[Road];
+		const float High = (float)Car->GetActorLocation().Z + 800.f;
+		// Across the road: the box on one side, the pick on the other. The surfers come up the road and wait just before it.
+		Ahead = R.Forward(Along).GetSafeNormal();
+		Box = Put(Game, R.At(Along, HalfWide), High);
+		Pick = Put(Game, R.At(Along, -HalfWide), High);
+		Waits = Put(Game, R.At(Along - 3.5f), High);
+		Age = 0.f; Twanged = -1.f; Pull = 1.f; Flung = 0;
+		AskIn = FMath::FRandRange(0.f, 0.3f);
+
+		const float Long = Num(TEXT("MintSeconds")) + 3.f;
+		FAttraction A;
+		A.Kind = "MintCondition";
+		A.At = Waits;
+		A.bPulls = false;
+		A.Ring = 1.5f;
+		A.Holds = 8;
+		A.Stay = A.Walk = Long;
+		A.Clip = ESurferClip::Idle;
+		Id = Game.Crowd()->Attract(MoveTemp(A));
+		Call(Game);
+
+		Runs(Game, (Box + Pick) * 0.5);
+		Game.Noise("MintOpens", Place);
+		Shout(Game, TEXT("MINT CONDITION!"), TEXT("Drive through the floss"));
+		return true;
+	}
+
+	virtual bool Step(ARoundGame& Game, float Dt) override
+	{
+		Age += Dt;
+		const float Long = Num(TEXT("MintSeconds"));
+		if (Twanged >= 0.f) { Twanged += Dt; return Twanged < After; }
+		if (Age >= Long) return false;
+		// Whoever comes up the road joins the others, until it is full.
+		if ((AskIn -= Dt) <= 0.f) { AskIn = 0.4f; Call(Game); }
+		const ABuggyPawn* Car = Game.Car();
+		if (Age < 0.4f || Age >= Long - 1.f || !Car) return true;
+		// Through the line from the box to the pick, at whatever speed.
+		const FVector C = Car->GetActorLocation();
+		const FVector2f Line = Flat(Pick) - Flat(Box), Off = Flat(C) - Flat(Box);
+		const FVector2f Near = Off - Line * FMath::Clamp((Off | Line) / FMath::Max(Line.SizeSquared(), 1.f), 0.f, 1.f);
+		if (FMath::Abs(C.Z - Place.Z) > 450. || Near.SizeSquared() > FMath::Square(170.f + 60.f * FMath::Max(Car->GetSize() - 1.f, 0.f))) return true;
+		Twanged = 0.f;
+		// The floss gives way from the car, the way it drives.
+		const FVector Drive = Car->GetState().Velocity;
+		Pull = (Flat(Drive.SizeSquared2D() > FMath::Square(300.) ? Drive : Car->GetActorForwardVector()) | Ahead) >= 0.f ? 1.f : -1.f;
+		Fling(Game);
+		return true;
+	}
+
+	virtual void Draw(ARoundGame& Game, FPropArt& Art, FWildArt&) override
+	{
+		if (bPlain && !Toys) return;
+		const float Long = Num(TEXT("MintSeconds"));
+		const float Grown = Smooth(Age / 0.3f) * (Twanged >= 0.f ? Smooth((After - Twanged) / 0.4f) : Smooth((Long - Age) / 0.4f));
+		if (Grown <= 0.01f) return;
+		const float Yaw = SmallNew::YawOf(Ahead);
+		if (!bPlain)
+		{
+			// The models, as art/small-surprises/new-maps/mint-condition says: the box opens once and stays open.
+			Art.Put("MintBox", FTransform(FPropArt::Facing(Yaw + 180.f), Box, FVector(Grown)), "Mint_Open", Age, &BoxMemo);
+			Art.Put("MintPick", FTransform(FPropArt::Facing(Yaw + 180.f), Pick, FVector(Grown)), NAME_None, 0.f, &PickMemo);
+		}
+		else
+		{
+			const FSmallFigure Case(*Toys, Box, SmallNew::Facing(Yaw), Grown);
+			Case.Part(ESmallShape::Cube, FVector(0, 0, 120), FVector(110, 150, 240), MoonFacts::Mint);
+			Case.Part(ESmallShape::Cube, FVector(0, 80, 262), FVector(110, 150, 16), MoonFacts::Plastic, FQuat(FVector::ForwardVector, -0.9 * Smooth(Age / 0.4f)));
+			const FSmallFigure Stick(*Toys, Pick, SmallNew::Facing(Yaw), Grown);
+			Stick.Part(ESmallShape::Cylinder, FVector(0, 0, 95), FVector(26, 26, 190), MoonFacts::Plastic);
+			Stick.Part(ESmallShape::Cone, FVector(0, 0, 215), FVector(22, 22, 60), MoonFacts::Plastic);
+		}
+		// Three strands, each in two halves that meet in the middle. The twang pulls the middles away in 0.16 s and lets them snap back in 0.12 s, and then the floss is gone.
+		if (Twanged >= Pulls + Snaps) return;
+		const float Bent = Twanged < 0.f ? 0.f : Twanged < Pulls ? Twanged / Pulls : 1.f - (Twanged - Pulls) / Snaps;
+		for (int32 i = 0; i < 3; ++i)
+		{
+			const FVector Up(0., 0., 105. + 25. * i);
+			const FVector Middle = (Box + Pick) * 0.5 + Up + Raise(Ahead * Pull * 220.f * Bent, 0.) + FVector(0, 0, Twanged < 0.f ? 3. * FMath::Sin(Age * 5.f + i) : 0.);
+			for (int32 k = 0; k < 2; ++k)
+			{
+				const FVector From = (k ? Pick : Box) + Up, Run = Middle - From;
+				const FQuat Turn(FRotationMatrix::MakeFromX(Run).ToQuat());
+				if (!bPlain) Art.Put("MintStrand", FTransform(Turn, From, FVector(Run.Size() / 100., 1., 1.)), NAME_None, 0.f, &StrandMemos[i * 2 + k]);
+				else Toys->Put(ESmallShape::Cube, From + Run * 0.5, FVector(Run.Size(), 5., 5.), MoonFacts::Floss, Turn, 1.2f);
+			}
+		}
+	}
+
+	virtual void Stop(ARoundGame& Game) override
+	{
+		// On a miss everybody goes on from where they stand.
+		if (ACrowd* Crowd = Game.Crowd(); Crowd && Id) Crowd->StopAttracting(Id);
+		Id = 0;
+		Over();
+	}
+
+	virtual bool Points(FVector& Where) const override { Where = (Box + Pick) * 0.5 + FVector(0, 0, 330); return Twanged < 0.f; }
+	virtual const TCHAR* PointsText() const override { return TEXT("Through it"); }
+
+private:
+	/** Sends ordinary surfers who are still on their way up the road to the place before the floss. */
+	void Call(ARoundGame& Game)
+	{
+		ACrowd& Crowd = *Game.Crowd();
+		const FAttraction* A = Crowd.Attraction(Id);
+		const int32 Seats = FMath::Clamp(FMath::RoundToInt(Num(TEXT("MintCount"))), 0, 8);
+		if (!A || A->Coming + A->There >= Seats) return;
+		int32 Left = Seats - A->Coming - A->There;
+		Crowd.Gather(Flat(Waits), FMath::Max(Num(TEXT("MintCallMetres")), 5.f) * 100.f, Found);
+		Found.Sort([this](const FSurfer& One, const FSurfer& Two) { return FVector::DistSquared2D(One.Pos, Waits) < FVector::DistSquared2D(Two.Pos, Waits); });
+		for (FSurfer* S : Found)
+		{
+			if (Left <= 0) break;
+			// Nobody who is past it already turns round for it.
+			if (!IsNormal(*S) || !IsFree(*S) || FMath::Abs(S->Pos.Z - Waits.Z) > 600. || ((S->Flat() - Flat(Waits)) | Ahead) > 200.f || !Crowd.Lure(*S, Id)) continue;
+			--Left;
+		}
+		Found.Reset();
+	}
+
+	/** Everybody who waits at the floss goes back down the road, through the air. */
+	void Fling(ARoundGame& Game)
+	{
+		ACrowd& Crowd = *Game.Crowd();
+		const float Back = FMath::Max(Num(TEXT("MintBackMetres")), 0.f);
+		Found = Crowd.Fans(Id);
+		// First they are free again, then they fly.
+		Crowd.StopAttracting(Id);
+		Id = 0;
+		for (FSurfer* S : Found)
+		{
+			// Whoever hasn't got there yet just goes on.
+			if (S->bDead || Crowd.InAir(*S) || FVector::DistSquared2D(S->Pos, Waits) > FMath::Square(900.)) continue;
+			FVector2f Home = Crowd.BackFrom(*S, Back) - S->Flat();
+			Home = Home.IsNearlyZero() ? -Ahead : Home.GetSafeNormal();
+			Crowd.SetBack(*S, Back);
+			// So fast that the way back takes 0.65 s.
+			Crowd.KnockDown(*S, Raise(Home * Back * 100.f / 0.65f, 480.));
+			++Flung;
+		}
+		Found.Reset();
+		Game.Noise("MintTwang", Place);
+		Game.Fx()->Burst(Place + FVector(0, 0, 130), 16, 1.f, MoonFacts::Floss, MoonFacts::Mint, 0.6f);
+		Shout(Game, TEXT("TWANG!"), Flung > 0 ? FString::Printf(TEXT("%d flossed back down the road"), Flung) : FString(TEXT("Nobody was waiting")));
+	}
+
+	/** Seconds: the pull, the snap back, and how long the kit stays after that. */
+	static constexpr float Pulls = 0.16f, Snaps = 0.12f, After = 1.4f;
+	/** In cm: from the middle of the road to the box and to the pick. */
+	static constexpr float HalfWide = 480.f;
+	FVector Box = FVector::ZeroVector, Pick = FVector::ZeroVector, Waits = FVector::ZeroVector;
+	/** Up the road, towards the tank. */
+	FVector2f Ahead = FVector2f(1.f, 0.f);
+	/** Seconds since the twang, below zero before it. Which way the floss gives: 1 is up the road. */
+	float Age = 0.f, Twanged = -1.f, Pull = 1.f, AskIn = 0.f;
+	int32 Id = 0, Flung = 0;
+	TArray<FSurfer*> Found;
+	FPropMemo BoxMemo, PickMemo, StrandMemos[6];
+};
+
+TUniquePtr<FSmallSurprise> MakeMintCondition() { return MakeUnique<FMintCondition>(); }

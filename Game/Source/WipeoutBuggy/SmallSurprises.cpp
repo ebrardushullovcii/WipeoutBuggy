@@ -120,6 +120,11 @@ FSmallSurprises::FSmallSurprises()
 	All[(int32)ESmall::Soup] = MakeSoupToGo();
 	All[(int32)ESmall::Goose] = MakeGooseControl();
 	All[(int32)ESmall::Towels] = MakeReserved();
+	All[(int32)ESmall::Ducks] = MakeAbandonPool();
+	All[(int32)ESmall::Butter] = MakeHotButtered();
+	All[(int32)ESmall::Boards] = MakeBoardingDenied();
+	All[(int32)ESmall::Floss] = MakeMintCondition();
+	All[(int32)ESmall::Lift] = MakeLooseChange();
 }
 
 FSmallSurprises::~FSmallSurprises() = default;

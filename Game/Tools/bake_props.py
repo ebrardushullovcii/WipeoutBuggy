@@ -172,7 +172,12 @@ PIECES.update({'crater-mice': dict(CraterMouse={}, MouseBurrow=dict(root='MouseB
                'return-to-sender': dict(ReturnCow={}, ReturnSaucer=dict(root='ReturnSaucer_LOD0'), CowTarget=dict(root='CowTarget_LOD0', shadow=0)),
                'soup-to-go': dict(SoupSkier={}),
                'goose-control': dict(GooseMarshal={}, CardboardWings=dict(root='CardboardWings_LOD0', shadow=0)),
-               'reserved': {'DeckRoll' + c: dict(root='DeckRoll' + c + '_LOD0') for c in ('Coral', 'Pool', 'Berry', 'Sun')}})
+               'reserved': {'DeckRoll' + c: dict(root='DeckRoll' + c + '_LOD0') for c in ('Coral', 'Pool', 'Berry', 'Sun')},
+               'abandon-pool': dict(PoolCaptain={}, PoolDuckling={}),
+               'hot-buttered': dict(HotEar={}, ButterFlake=dict(root='ButterFlake_LOD0', shadow=0)),
+               'boarding-denied': dict(CarryOnGate={}, **{'Jammed' + c: dict(root='Jammed' + c + '_LOD0') for c in ('Red', 'Blue', 'Gold')}),
+               'mint-condition': dict(MintBox={}, MintPick=dict(root='MintPick_LOD0'), MintStrand=dict(root='MintStrand_LOD0', shadow=0)),
+               'loose-change': dict(LiftSnag={})})
 LOOPS = re.compile(LOOPS.pattern + r'|^Nest_Sway$|^Drive$|Chest_Sit|Chest_Run|Chest_Spilled|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
 ONCE.add('Kraken_WalkTheDog')
 
