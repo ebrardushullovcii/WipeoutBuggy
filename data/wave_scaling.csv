@@ -17,13 +17,13 @@ N15,Normal,15,3,5.949,1.525,0.97,1,0,The calm before the boss
 N16,Normal,16,3,6.864,1.56,0.97,0,0,Halfway boss
 N17,Normal,17,3,7.839,1.514,0.70,1,0,Air raid
 N18,Normal,18,3,8.955,1.47,0.70,1,0,It doesn't stop
-N19,Normal,19,4,9.338,1.455,0.62,1,0,A big easy crowd
-N20,Normal,20,4,9.748,1.44,0.62,1,0,An even bigger easy crowd
+N19,Normal,19,4,9.338,1.455,0.62,1,0,Lots of easy surfers
+N20,Normal,20,4,9.748,1.44,0.62,1,0,Even more easy surfers
 N21,Normal,21,4,12.37,1.508,0.45,1,0,Goose stampede
 N22,Normal,22,4,15.7,1.58,0.45,1,0,No break for you
 N23,Normal,23,4,22.28,1.764,0.27,1,0,Everything bounces off
 N24,Normal,24,4,31.6,1.97,0.27,1,0,And they brought cousins
-N25,Normal,25,4,28.1,1.781,0.14,1,0,Another easy crowd
+N25,Normal,25,4,28.1,1.781,0.14,1,0,More easy surfers
 N26,Normal,26,4,25,1.61,0.14,1,0,You can't see the end of the line
 N27,Normal,27,4,45.17,1.891,0.12,1,0,Everything at once
 N28,Normal,28,4,81.64,2.22,0.12,1,0,"Everything at once, again"
@@ -31,9 +31,9 @@ N29,Normal,29,4,93.02,2.149,0.12,2,0,Nobody stayed at home
 N30,Normal,30,4,106,2.08,0.12,2,0,Final boss
 P01,Playtest,1,1,0.2,0.333,0.4,2,0,One road and one tower
 P02,Playtest,2,1,0.34,0.3,0.4,2,0,Bigger groups
-P03,Playtest,3,2,0.75,0.45,0.5,3,0,A second road opens
-P04,Playtest,4,3,2.25,0.75,1,4,0,A third road opens
-P05,Playtest,5,4,3.12,0.7,1,4,0,All four roads and a last rush for the tank
+P03,Playtest,3,2,0.75,0.45,0.5,3,0,Pool noodles join the wave
+P04,Playtest,4,3,2.25,0.75,1,4,0,Kitchen armor arrives
+P05,Playtest,5,4,3.12,0.7,1,4,0,A last rush for the tank
 R01,Redwater,1,1,0.513,0.216,1.73,1,0,Warm-up on the salt flats
 R02,Redwater,2,1,0.513,0.216,1.73,0,0,They brought friends
 R03,Redwater,3,1,0.5626,0.216,1.87,0,0,More of the same
@@ -42,7 +42,7 @@ R05,Redwater,5,1,0.8294,0.2902,2.41,0,0,A windy day. The first kites already
 R06,Redwater,6,1,1.115,0.39,2.41,1,0,More of everybody
 R07,Redwater,7,2,1.243,0.5131,2.40,0,0,A second road and the first tower breakers
 R08,Redwater,8,2,1.386,0.675,2.40,1,0,Busy roads
-R09,Redwater,9,2,1.726,0.8962,1.79,0,0,First kite surfers
+R09,Redwater,9,2,1.726,0.8962,1.79,0,0,More kite surfers
 R10,Redwater,10,2,2.149,1.19,1.79,1,0,"Same wind, more people"
 R11,Redwater,11,2,3.089,1.318,0.98,0,0,First car hunters
 R12,Redwater,12,2,4.404,1.46,0.98,1,0,The hunters know your car now
@@ -52,13 +52,13 @@ R15,Redwater,15,3,6.823,1.559,1.18,1,0,The calm before the boss
 R16,Redwater,16,3,7.808,1.6,1.18,0,0,Halfway boss
 R17,Redwater,17,3,8.546,1.549,0.76,1,0,Goose stampede
 R18,Redwater,18,3,9.349,1.5,0.76,1,0,It doesn't stop
-R19,Redwater,19,4,10.21,1.485,0.77,1,0,A big easy crowd
-R20,Redwater,20,4,11.14,1.47,0.77,1,0,An even bigger easy crowd
+R19,Redwater,19,4,10.21,1.485,0.77,1,0,Lots of easy surfers
+R20,Redwater,20,4,11.14,1.47,0.77,1,0,Even more easy surfers
 R21,Redwater,21,4,15.54,1.689,0.63,1,0,Everything bounces off
 R22,Redwater,22,4,21.7,1.94,0.63,1,0,No break for you
 R23,Redwater,23,4,26.86,1.8,0.39,1,0,Air raid
 R24,Redwater,24,4,33.25,1.67,0.39,1,0,And they brought cousins
-R25,Redwater,25,4,30.8,1.655,0.18,1,0,Another easy crowd
+R25,Redwater,25,4,30.8,1.655,0.18,1,0,More easy surfers
 R26,Redwater,26,4,28.54,1.64,0.18,1,0,You can't see the end of the line
 R27,Redwater,27,4,50.18,1.934,0.16,1,0,Everything at once
 R28,Redwater,28,4,88.22,2.28,0.16,1,0,"Everything at once, again"
@@ -72,9 +72,9 @@ D05,Dam,5,1,0.5857,0.3052,1.63,0,0,Kites over the lake
 D06,Dam,6,1,0.785,0.414,1.63,1,0,More of everybody
 D07,Dam,7,2,0.8728,0.5422,1.47,0,0,The water drops. A second road opens
 D08,Dam,8,2,0.9704,0.71,1.47,1,0,Busy roads
-D09,Dam,9,2,1.111,0.8877,1.40,0,0,First kite surfers
+D09,Dam,9,2,1.111,0.8877,1.40,0,0,More kite surfers
 D10,Dam,10,2,1.273,1.11,1.40,1,0,"Same wind, more people"
-D11,Dam,11,2,1.837,1.224,0.75,0,0,First car hunters
+D11,Dam,11,2,1.837,1.224,0.75,0,0,More car hunters
 D12,Dam,12,2,2.631,1.35,0.75,1,0,The hunters know your car now
 D13,Dam,13,3,3.042,1.38,1.08,0,0,Crowd carriers and the first chain
 D14,Dam,14,3,3.498,1.41,1.08,1,0,Nobody wants to miss this
@@ -82,13 +82,13 @@ D15,Dam,15,3,4.066,1.445,0.82,1,0,The calm before the boss
 D16,Dam,16,3,4.705,1.48,0.82,0,0,Halfway boss
 D17,Dam,17,3,5.575,1.567,0.54,1,0,Everything bounces off
 D18,Dam,18,3,6.605,1.66,0.54,1,0,It doesn't stop
-D19,Dam,19,4,6.599,1.503,0.50,1,0,A big easy crowd
-D20,Dam,20,4,6.593,1.36,0.50,1,0,An even bigger easy crowd
+D19,Dam,19,4,6.599,1.503,0.50,1,0,Lots of easy surfers
+D20,Dam,20,4,6.593,1.36,0.50,1,0,Even more easy surfers
 D21,Dam,21,4,8.829,1.424,0.35,1,0,Air raid
 D22,Dam,22,4,11.81,1.49,0.35,1,0,No break for you
 D23,Dam,23,4,15.9,1.568,0.22,1,0,Demolition crew
 D24,Dam,24,4,21.41,1.65,0.22,1,0,And they brought cousins
-D25,Dam,25,4,18.96,1.578,0.12,1,0,Another easy crowd
+D25,Dam,25,4,18.96,1.578,0.12,1,0,More easy surfers
 D26,Dam,26,4,16.8,1.51,0.12,1,0,You can't see the end of the line
 D27,Dam,27,4,30.15,1.785,0.11,1,0,Everything at once
 D28,Dam,28,4,54.11,2.11,0.11,1,0,"Everything at once, again"
@@ -124,17 +124,17 @@ S27,Ship,27,4,16.02,1.891,0.2001,1,0,Everybody on deck
 S28,Ship,28,4,28.95,2.22,0.2,1,0,The deck is full. They keep coming
 S29,Ship,29,4,32.97,2.149,0.2021,2,0,The band plays on
 S30,Ship,30,4,37.56,2.08,0.2023,2,0,Dinner is served. It bites back
-M01,Moon,1,1,0.363,0.225,1.5,1,0,The lake is still full. One road along the shore
+M01,Moon,1,1,0.363,0.225,1.5,1,0,Low gravity on the craters. One road open
 M02,Moon,2,1,0.363,0.225,1.484,0,0,They brought friends
 M03,Moon,3,1,0.3983,0.225,1.573,0,0,More of the same and the first breaker
 M04,Moon,4,1,0.437,0.225,1.638,1,0,Word gets around
-M05,Moon,5,1,0.5857,0.3052,2.321,0,0,Kites over the lake
+M05,Moon,5,1,0.5857,0.3052,2.321,0,0,Kites over the craters
 M06,Moon,6,1,0.785,0.414,2.311,1,0,More of everybody
-M07,Moon,7,2,0.8728,0.5422,2.04,0,0,The water drops. A second road opens
+M07,Moon,7,2,0.8728,0.5422,2.04,0,0,A second crater road opens
 M08,Moon,8,2,0.9704,0.71,1.472,1,0,Busy roads
-M09,Moon,9,2,1.111,0.8877,1.393,0,0,First kite surfers
+M09,Moon,9,2,1.111,0.8877,1.393,0,0,More kite surfers
 M10,Moon,10,2,1.273,1.11,1.394,1,0,"Same wind, more people"
-M11,Moon,11,2,1.795,1.224,0.7429,0,0,First car hunters
+M11,Moon,11,2,1.795,1.224,0.7429,0,0,More car hunters
 M12,Moon,12,2,2.521,1.35,0.745,1,0,The hunters know your car now
 M13,Moon,13,3,2.866,1.38,1.077,0,0,Crowd carriers and the first chain
 M14,Moon,14,3,3.249,1.41,1.07,1,0,Nobody wants to miss this
@@ -142,13 +142,13 @@ M15,Moon,15,3,3.728,1.445,0.8144,1,0,The calm before the boss
 M16,Moon,16,3,4.264,1.48,0.8144,0,0,Halfway boss
 M17,Moon,17,3,5.052,1.567,0.5479,1,0,Everything bounces off
 M18,Moon,18,3,5.986,1.66,0.5483,1,0,It doesn't stop
-M19,Moon,19,4,5.98,1.503,0.497,1,0,A big easy crowd
-M20,Moon,20,4,5.975,1.36,0.5017,1,0,An even bigger easy crowd
+M19,Moon,19,4,5.98,1.503,0.497,1,0,Lots of easy surfers
+M20,Moon,20,4,5.975,1.36,0.5017,1,0,Even more easy surfers
 M21,Moon,21,4,7.998,1.424,0.348,1,0,Air raid
 M22,Moon,22,4,10.7,1.49,0.3496,1,0,No break for you
 M23,Moon,23,4,14.41,1.568,0.2221,1,0,Demolition crew
 M24,Moon,24,4,19.4,1.65,0.2217,1,0,And they brought cousins
-M25,Moon,25,4,17.18,1.578,0.1194,1,0,Another easy crowd
+M25,Moon,25,4,17.18,1.578,0.1194,1,0,More easy surfers
 M26,Moon,26,4,15.22,1.51,0.1194,1,0,You can't see the end of the line
 M27,Moon,27,4,27.32,1.785,0.1106,1,0,Everything at once
 M28,Moon,28,4,49.04,2.11,0.1109,1,0,"Everything at once, again"
@@ -172,13 +172,13 @@ C15,Corn,15,3,4.245,1.525,1.054,1,0,The calm before the boss
 C16,Corn,16,3,4.659,1.56,1.053,0,0,Halfway boss
 C17,Corn,17,3,5.321,1.514,0.7227,1,0,Air raid
 C18,Corn,18,3,6.077,1.47,0.7286,1,0,It doesn't stop
-C19,Corn,19,4,6.341,1.455,0.6741,1,0,A big easy crowd
-C20,Corn,20,4,6.617,1.44,0.6675,1,0,An even bigger easy crowd
+C19,Corn,19,4,6.341,1.455,0.6741,1,0,Lots of easy surfers
+C20,Corn,20,4,6.617,1.44,0.6675,1,0,Even more easy surfers
 C21,Corn,21,4,8.398,1.508,0.4807,1,0,Goose stampede
 C22,Corn,22,4,10.66,1.58,0.4792,1,0,No break for you
 C23,Corn,23,4,15.12,1.764,0.2953,1,0,Everything bounces off
 C24,Corn,24,4,21.45,1.97,0.3106,1,0,And they brought cousins
-C25,Corn,25,4,19.07,1.781,0.1689,1,0,Another easy crowd
+C25,Corn,25,4,19.07,1.781,0.1689,1,0,More easy surfers
 C26,Corn,26,4,16.97,1.61,0.1686,1,0,You can't see the end of the line
 C27,Corn,27,4,30.67,1.891,0.1416,1,0,Everything at once
 C28,Corn,28,4,55.42,2.22,0.1393,1,0,"Everything at once, again"
@@ -202,13 +202,13 @@ A15,Airport,15,3,3.859,1.525,1.02,1,0,The calm before the boss
 A16,Airport,16,3,4.16,1.56,1.024,0,0,Halfway boss
 A17,Airport,17,3,4.751,1.514,0.7183,1,0,Air raid
 A18,Airport,18,3,5.426,1.47,0.7103,1,0,It doesn't stop
-A19,Airport,19,4,5.662,1.455,0.6506,1,0,A big easy crowd
-A20,Airport,20,4,5.908,1.44,0.6496,1,0,An even bigger easy crowd
+A19,Airport,19,4,5.662,1.455,0.6506,1,0,Lots of easy surfers
+A20,Airport,20,4,5.908,1.44,0.6496,1,0,Even more easy surfers
 A21,Airport,21,4,7.498,1.508,0.4582,1,0,Goose stampede
 A22,Airport,22,4,9.515,1.58,0.46,1,0,No break for you
 A23,Airport,23,4,13.5,1.764,0.2761,1,0,Everything bounces off
 A24,Airport,24,4,19.15,1.97,0.2756,1,0,And they brought cousins
-A25,Airport,25,4,17.03,1.781,0.1489,1,0,Another easy crowd
+A25,Airport,25,4,17.03,1.781,0.1489,1,0,More easy surfers
 A26,Airport,26,4,15.15,1.61,0.1489,1,0,You can't see the end of the line
 A27,Airport,27,4,27.38,1.891,0.1239,1,0,Everything at once
 A28,Airport,28,4,49.48,2.22,0.1237,1,0,"Everything at once, again"
@@ -232,13 +232,13 @@ K15,Ski,15,3,3.955,1.525,1.285,1,0,The calm before the boss
 K16,Ski,16,3,4.285,1.56,1.281,0,0,Halfway boss
 K17,Ski,17,3,4.894,1.514,0.8886,1,0,Air raid
 K18,Ski,18,3,5.589,1.47,0.8861,1,0,It doesn't stop
-K19,Ski,19,4,5.832,1.455,0.8072,1,0,A big easy crowd
-K20,Ski,20,4,6.085,1.44,0.8055,1,0,An even bigger easy crowd
+K19,Ski,19,4,5.832,1.455,0.8072,1,0,Lots of easy surfers
+K20,Ski,20,4,6.085,1.44,0.8055,1,0,Even more easy surfers
 K21,Ski,21,4,7.723,1.508,0.5716,1,0,Goose stampede
 K22,Ski,22,4,9.8,1.58,0.5706,1,0,No break for you
 K23,Ski,23,4,13.91,1.764,0.3437,1,0,Everything bounces off
 K24,Ski,24,4,19.72,1.97,0.3437,1,0,And they brought cousins
-K25,Ski,25,4,17.54,1.781,0.1857,1,0,Another easy crowd
+K25,Ski,25,4,17.54,1.781,0.1857,1,0,More easy surfers
 K26,Ski,26,4,15.6,1.61,0.1857,1,0,You can't see the end of the line
 K27,Ski,27,4,28.2,1.891,0.1542,1,0,Everything at once
 K28,Ski,28,4,50.96,2.22,0.1542,1,0,"Everything at once, again"

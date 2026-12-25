@@ -55,7 +55,7 @@ def face(i):
  word,c,k=SIGNS[i];S=Matrix.Translation(road(q+gap,0,-2.75)-V((-sin(t),cos(t),0))*4.0)@Matrix.Rotation(t,4,'Z');board(p.enamel,S,11.4,2.2,[(word,FOAM,k,0)],c)
  return p
 # ---- The deck over the roofs
-D0=R.cut_end(0);TOWN=(47.5,143.5)                                       # it ends in a jump, at the edge of the last roof
+D0=R.cut_end(0);TOWN=R.town                                                # it ends in a jump, at the edge of the last roof
 def S0(l,u,h=0.):x,y,z=R.short(0,l,u);return V((float(x),float(y),float(z)+h))
 wide=lambda l:float(R.shortcut_width(0,l));T0=heading(R.cuts[0][0])
 def pools(l,u,w,r):
