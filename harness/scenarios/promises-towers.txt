@@ -1,0 +1,52 @@
+# Checks every Ready base tower in data/towers.csv (0/0) plus key base-tower promises.
+# Small, seeded test on Coast: surfers walk past square 7 along road 1.
+name: Base tower promises
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 25
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+wave 6: 30 SurferNoodles in groups of 6 on road 1 from 0 over 10
+
+[WaterCannon]
+tower: WaterCannon 0/0 on square 7
+[Freezer]
+tower: Freezer 0/0 on square 7
+[GiantFan]
+wave 6: 12 KiteSurfer in groups of 4 on road 1 from 0 over 6
+tower: GiantFan 0/0 on square 7
+[LightningTower]
+tower: LightningTower 0/0 on square 7
+[LightningTower_with_WaterCannon]
+tower: WaterCannon 0/0 on square 8
+tower: LightningTower 0/0 on square 7
+[Decoy]
+tower: Decoy 0/0 on square 7
+[Whirlpool]
+tower: Whirlpool 0/0 on square 7
+[RampTower]
+tower: RampTower 0/0 on square 7
+[Lighthouse]
+tower: Lighthouse 0/0 on square 7
+[LifeguardPost]
+tower: LifeguardPost 0/0 on square 7
+[MaxVolume_alone]
+tower: MaxVolume 0/0 on square 7
+[MaxVolume_with_WaterCannon]
+tower: WaterCannon 0/0 on square 8
+tower: MaxVolume 0/0 on square 7
+[UrchinNursery]
+tower: UrchinNursery 0/0 on square 7
+[HermitCrab]
+tower: HermitCrab 0/0 on square 7
+[ShirtCannon]
+tower: ShirtCannon 0/0 on square 7
+[Signpost]
+tower: Signpost 0/0 on square 7
+[Bank]
+tower: Bank 0/0 on square 7

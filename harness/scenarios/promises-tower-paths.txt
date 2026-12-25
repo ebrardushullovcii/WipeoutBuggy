@@ -1,0 +1,81 @@
+# Checks all 30 Ready tower upgrade paths (6/0 and 0/6 for all 15 towers)
+# plus targeted bug reproducers for regressions and mismatches.
+name: Tower upgrade path promises
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 30
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+
+[WaterCannon_Flood]
+tower: WaterCannon 6/0 on square 7
+[WaterCannon_Pressure]
+tower: WaterCannon 0/6 on square 7
+[Freezer_Blizzard]
+tower: Freezer 6/0 on square 7
+[Freezer_IceBeam]
+tower: Freezer 0/6 on square 7
+[GiantFan_Hurricane]
+tower: GiantFan 6/0 on square 7
+[GiantFan_Tailwind]
+wave 6: 12 KiteSurfer in groups of 4 on road 1 from 0 over 6
+tower: GiantFan 0/6 on square 7
+[LightningTower_Storm]
+tower: LightningTower 6/0 on square 7
+[LightningTower_Overcharge]
+tower: LightningTower 0/6 on square 7
+[Decoy_Superstar]
+tower: Decoy 6/0 on square 7
+[Decoy_Stuntman]
+tower: Decoy 0/6 on square 7
+[Whirlpool_SpinCycle]
+tower: Whirlpool 6/0 on square 7
+[Whirlpool_Plughole]
+tower: Whirlpool 0/6 on square 7
+[RampTower_StuntShow]
+tower: RampTower 6/0 on square 7
+[RampTower_Kickboxer]
+tower: RampTower 0/6 on square 7
+[Lighthouse_Searchlight]
+tower: Lighthouse 6/0 on square 7
+[Lighthouse_Lookout]
+tower: Lighthouse 0/6 on square 7
+[LifeguardPost_BeachPatrol]
+tower: LifeguardPost 6/0 on square 7
+[LifeguardPost_Rescue]
+tower: LifeguardPost 0/6 on square 7
+[MaxVolume_BigTalk]
+tower: WaterCannon 0/0 on square 8
+tower: MaxVolume 6/0 on square 7
+[MaxVolume_Audiobook_T5]
+tower: WaterCannon 0/0 on square 8
+tower: MaxVolume 0/5 on square 7
+[MaxVolume_Audiobook_T6]
+tower: WaterCannon 0/0 on square 8
+tower: MaxVolume 0/6 on square 7
+[UrchinNursery_Playtime]
+tower: UrchinNursery 6/0 on square 7
+[UrchinNursery_SharpLessons]
+tower: UrchinNursery 0/6 on square 7
+[HermitCrab_PropertyLadder]
+tower: HermitCrab 6/0 on square 7
+[HermitCrab_AlwaysMoving]
+tower: HermitCrab 0/6 on square 7
+[ShirtCannon_TeamSpirit]
+tower: ShirtCannon 6/0 on square 7
+[ShirtCannon_StarSigning]
+tower: ShirtCannon 0/6 on square 7
+[Signpost_ScenicRoute]
+tower: Signpost 6/0 on square 7
+[Signpost_RushHour]
+tower: Signpost 0/6 on square 7
+[Bank_Savings]
+tower: Bank 6/0 on square 7
+[Bank_LoanShark]
+tower: Bank 0/6 on square 7

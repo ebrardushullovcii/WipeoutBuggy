@@ -1,0 +1,179 @@
+# Isolated, seeded reproducers for every harness-observable bug and regression
+# found while auditing data/ promises against Game/Source/WipeoutBuggy.
+# No shared wave line so each variant gets only its exact target enemies.
+name: Promise bug reproducers
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 25
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+place: -115 -33 0
+
+# 1. DiscoBall Conga Line deals 0 DPS to solo bosses (Base DiscoBall hits them)
+[DiscoBall_Base_vs_SoloBoss]
+wave 6: 1 SurfVan on road 1 from 0 over 1
+weapon: DiscoBall 5
+[DiscoBall_CongaLine_vs_SoloBoss]
+wave 6: 1 SurfVan on road 1 from 0 over 1
+weapon: DiscoBall 5
+effect: BiggerArea 1
+
+# 2. BlackHoleDrain Walkabout loses base pool damage against flyers
+[BlackHoleDrain_Base_vs_Flyers]
+wave 6: 12 KiteSurfer in groups of 4 on road 1 from 0 over 6
+weapon: BlackHoleDrain 5
+[BlackHoleDrain_Walkabout_vs_Flyers]
+wave 6: 12 KiteSurfer in groups of 4 on road 1 from 0 over 6
+weapon: BlackHoleDrain 5
+effect: Magnet 1
+
+# 3. SeagullSwarm fails to collect XP stars from flyers (3D DistSquared vs ground star)
+[SeagullSwarm_XP_Ground]
+wave 6: 12 Surfer in groups of 4 on road 1 from 0 over 4
+weapon: SeagullSwarm 5
+[SeagullSwarm_XP_Flyers]
+wave 6: 12 KiteSurfer in groups of 4 on road 1 from 0 over 4
+weapon: SeagullSwarm 5
+
+# 4. BoomerangSurfboard and InflatableFlamingo Z-clip airborne KiteCaptain
+[Boomerang_vs_KiteCaptain]
+wave 6: 1 KiteCaptain on road 1 from 0 over 1
+weapon: BoomerangSurfboard 5
+[Flamingo_vs_KiteCaptain]
+wave 6: 1 KiteCaptain on road 1 from 0 over 1
+weapon: InflatableFlamingo 5
+
+# 5. SharkPack FlyerDamage=0 properly skips flyers
+[SharkPack_vs_KiteSurfer]
+wave 6: 12 KiteSurfer in groups of 4 on road 1 from 0 over 4
+weapon: SharkPack 5
+
+# 6. GiantOctopus cancels pending swats when fire interval drops below 0.40s
+[GiantOctopus_L5_Normal]
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+weapon: GiantOctopus 5
+[GiantOctopus_L5_FastInterval]
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+set: weapon_levels.GiantOctopus_5.Interval = 0.35
+weapon: GiantOctopus 5
+
+# 7. InflatableFlamingo ignores FasterFiring completely
+[InflatableFlamingo_Base]
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+weapon: InflatableFlamingo 5
+[InflatableFlamingo_FasterFiring3]
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+weapon: InflatableFlamingo 5
+effect: FasterFiring 3
+
+# 8. SunscreenSlick ignores FasterFiring completely
+[SunscreenSlick_Base]
+player: driver, towers 0
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+weapon: SunscreenSlick 5
+[SunscreenSlick_FasterFiring3]
+player: driver, towers 0
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+weapon: SunscreenSlick 5
+effect: FasterFiring 3
+
+# 9. SawWheels Loose Screws ignores BiggerArea (Grown clamped at 2.4 by stale RollReach=5.2)
+[SawWheels_LooseScrews_Area0]
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+weapon: SawWheels 5
+effect: CriticalHits 1
+[SawWheels_LooseScrews_Area3]
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+weapon: SawWheels 5
+effect: CriticalHits 1
+effect: BiggerArea 3
+
+# 10. RoofTower Day Out loses DPS vs unevolved when paired with MoreAtOnce 3
+[RoofTower_Base_MoreAtOnce3]
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+tower: WaterCannon 0/0 on square 7
+weapon: RoofTower 5
+effect: MoreAtOnce 3
+[RoofTower_DayOut_MoreAtOnce3]
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+tower: WaterCannon 0/0 on square 7
+weapon: RoofTower 5
+effect: LongerLasting 1
+effect: MoreAtOnce 3
+
+# 11. MaxVolume Audiobook T6 downgrades TapeDamage from 0.75 (T5) to 0.65 (T6)
+[MaxVolume_Audiobook_T5]
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+tower: WaterCannon 0/0 on square 8
+tower: MaxVolume 0/5 on square 7
+[MaxVolume_Audiobook_T6]
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+tower: WaterCannon 0/0 on square 8
+tower: MaxVolume 0/6 on square 7
+
+# 12. LightningTower Overcharge T3 wipes Storm T2 Jumps (+4) so 2/3 == 1/3
+[Lightning_Overcharge_1_3]
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+tower: LightningTower 1/3 on square 7
+[Lightning_Overcharge_2_3]
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+tower: LightningTower 2/3 on square 7
+
+# 13. LightningTower Overcharge T6 Mega Battery (unscaled BatteryPerSecond=3500)
+[Lightning_Overcharge_T6_vs_Bosses]
+seconds: 35
+wave 6: 2 BoardGiant on road 1 from 0 over 4
+tower: LightningTower 0/6 on square 7
+
+# 14. LifeguardPost Rescue T5 helicopter never drops rings on distant roads when InRange is empty
+[Lifeguard_Rescue_T5_Road2Only]
+wave 6: 25 SurferNoodles in groups of 5 on road 2 from 0 over 10
+tower: LifeguardPost 0/5 on square 7
+
+# 15. Whirlpool Plughole T5 vs RubberSurfer (Flush fails to execute and spams geysers)
+[Whirlpool_Plughole_T5_Rubber]
+wave 6: 6 RubberSurfer in groups of 3 on road 1 from 0 over 4
+tower: Whirlpool 0/5 on square 7
+
+# 16. Bank LoanShark T5 Repo men (bWashed) does not strip SurferKitchen armor
+[Kitchen_WaterCannon_Alone]
+wave 6: 4 SurferKitchen on road 1 from 0 over 4
+tower: WaterCannon 0/0 on square 8
+[Kitchen_WaterCannon_Plus_BankT5]
+wave 6: 4 SurferKitchen on road 1 from 0 over 4
+tower: WaterCannon 0/0 on square 8
+tower: Bank 0/5 on square 7
+
+# 17. FireBrigade stops launching buckets at tank wave cap instead of healing damaged car
+[FireBrigade_TankAtCap_CarHurt]
+tank: 50
+health: 50
+wave 6: 80 Surfer in groups of 10 on road 1 from 0 over 10
+weapon: FireBrigade 1
+
+# 18. Freezer IceBeam T6 Absolute Zero freezes SurfVan boss (now works on next)
+[Freezer_IceBeam_T6_vs_Boss]
+wave 6: 1 SurfVan on road 1 from 0 over 1
+tower: Freezer 0/6 on square 7
+
+# 19. RampTower fires 0 coconuts in harness (DoesPackageExist returns false)
+[RampTower_Base_Coconuts]
+wave 6: 20 SurferNoodles in groups of 5 on road 1 from 0 over 6
+tower: RampTower 0/0 on square 7
+
+# 20. FireTrail and TornadoDrift need longer driving with boost/drift
+[FireTrail_ActiveDriver]
+seconds: 50
+player: driver, to crowd 1, towers 0
+wave 6: 40 SurferNoodles in groups of 8 on road 1 from 0 over 20
+weapon: FireTrail 5
+[TornadoDrift_ActiveDriver]
+seconds: 50
+player: driver, to crowd 1, towers 0
+wave 6: 40 SurferNoodles in groups of 8 on road 1 from 0 over 20
+weapon: TornadoDrift 5
