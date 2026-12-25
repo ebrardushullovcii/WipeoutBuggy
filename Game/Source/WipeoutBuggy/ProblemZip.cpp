@@ -157,6 +157,22 @@ namespace ProblemZipParts
 		return From ? Out + S.Mid(From) : S;
 	}
 
+	/** Unreal writes numbers into its log that belong to this computer or this Epic account for good. Those lines go. */
+	static FString NoIds(const FString& Log)
+	{
+		TArray<FString> Lines;
+		Log.ParseIntoArrayLines(Lines);
+		FString Out;
+		Out.Reserve(Log.Len());
+		for (const FString& Line : Lines)
+		{
+			bool bTells = false;
+			for (const TCHAR* Id : { TEXT("LoginId"), TEXT("MachineId"), TEXT("AccountId"), TEXT("DeviceId=") }) bTells |= Line.Contains(Id);
+			if (!bTells) Out += Line + TEXT("\n");
+		}
+		return Out;
+	}
+
 	static TSharedPtr<FJsonValue> CleanValue(const TSharedPtr<FJsonValue>& V, const FProblemZip::FParts& Who);
 	static TSharedRef<FJsonObject> CleanObject(const FJsonObject& O, const FProblemZip::FParts& Who)
 	{
@@ -283,7 +299,7 @@ bool FProblemZip::Make(const FParts& Parts, const FString& File)
 		constexpr int32 Most = 1000000;
 		// Never starts in the middle of a line, where half a path would no longer look like one.
 		if (Text.Len() > Most) { const int32 Line = Text.Find(TEXT("\n"), ESearchCase::CaseSensitive, ESearchDir::FromStart, Text.Len() - Most); Text = Line == INDEX_NONE ? FString() : Text.Mid(Line + 1); }
-		Add(TEXT("log.txt"), Clean(Text, Parts, false), TEXT("the game's own notes since it started"));
+		Add(TEXT("log.txt"), Clean(NoIds(Text), Parts, false), TEXT("the game's own notes since it started"));
 	}
 	if (!In.Num()) return false;
 	In.Insert({ TEXT("what-is-in-here.txt"), Bytes((FString(TEXT("A problem in Wipeout Buggy\n\nSend this whole zip to whoever gave you the game. It was only saved on this computer, and the game sent it nowhere.\n\n")) + List

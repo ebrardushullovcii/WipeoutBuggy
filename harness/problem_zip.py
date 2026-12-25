@@ -36,7 +36,7 @@ def fill(at):
     put("round.jsonl", "\n".join(json.dumps({"t": i, "event": "tower", "by": "Max", "file": PATH + r"\r.json"}) for i in range(400)) + '\n{"t": 400, "file": "C:\\\\' + PEOPLE + '\\\\Jo Mil')
     put("Settings.json", json.dumps({"Volume": 0.5, "Computer": "DESKTOP-4F2K9QX"}))
     long = "".join(f"LogTemp: {i} opened {PATH}\\Saved\\{i}.json\n" for i in range(20000))
-    put("game.log", "LogInit: first line\n" + long + "LogInit: last line for Jo Miller\n")
+    put("game.log", "LogInit: first line\n" + long + 'LogCsvProfiler: Metadata set : loginid="0123456789abcdef"\nLogInit: MachineId=0123456789abcdef\n' + "LogInit: last line for Jo Miller\n")
     put("Crashes/ShippingCrash_1.txt", f"Crash in {PATH}\\Binaries\\WipeoutBuggy.exe\n0x7ff6\n")
     put("Crashes/ShippingCrash_old.txt", "too old")
     os.utime(at / "Crashes/ShippingCrash_old.txt", (time.time() - 30 * 86400,) * 2)

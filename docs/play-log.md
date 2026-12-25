@@ -29,7 +29,7 @@ In a copy for friends, F3 also puts **one zip on the desktop**, called "Wipeout 
 | `round.jsonl` | That round, or the last one of the last 24 hours |
 | `settings.json`, `computer.txt` | Settings of the game, and processor, memory, graphics card, driver, Windows and quality |
 | `crash-1.txt` to `crash-3.txt` | The last crashes of the last two weeks, as text. Never the crash dump, since it holds a piece of the computer's memory. A Shipping build gives addresses, which the `.pdb` of that version turns into places in the code |
-| `log.txt` | The end of the log. A Shipping build writes none |
+| `log.txt` | The end of the log, without the lines that hold a permanent number of the computer or an Epic account. A Shipping build writes none |
 
 **The user name, the computer's name and every folder path are taken out** of all texts, also in the log and the crashes. `D:\Games\Buggy\x.exe` becomes `[folder]/x.exe`. In game data a short name stays, because it could be a driver or a tower. The words somebody typed stay too, apart from paths. If the desktop is locked, the zip lands in `Saved\Reports` and that folder opens. The code is `ProblemZip.cpp`, and `python3 harness/harness.py problemzip` tests it with files full of names.
 
