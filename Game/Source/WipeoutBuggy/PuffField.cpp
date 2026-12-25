@@ -5,6 +5,7 @@
 #include "WeaponClear.h"
 #include "InstancePool.h"
 #include "LightShapes.h"
+#include "Misc/App.h"
 #include "SpeedSwitches.h"
 #include "ViewCull.h"
 
@@ -111,8 +112,7 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 		{
 			if (FViewCull::bHideEmptyPools)
 			{
-				if (IdleFrames < 240) ++IdleFrames;
-				else
+				if (FApp::GetCurrentTime() - LastUsed >= FInstancePool::IdleSeconds)
 				{
 					if (IsVisible()) SetVisibility(false);
 					if (FInstancePool::bUnregEmpty && IsRegistered()) UnregisterComponent();
@@ -168,13 +168,12 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 	const int32 Used = Where.Num();
 	if (Used > 0)
 	{
-		IdleFrames = 0;
+		LastUsed = FApp::GetCurrentTime();
 		if (!IsVisible()) SetVisibility(true);
 	}
 	else if (FViewCull::bHideEmptyPools)
 	{
-		if (IdleFrames < 240) ++IdleFrames;
-		else
+		if (FApp::GetCurrentTime() - LastUsed >= FInstancePool::IdleSeconds)
 		{
 			if (IsVisible()) SetVisibility(false);
 			if (FInstancePool::bUnregEmpty && IsRegistered()) UnregisterComponent();

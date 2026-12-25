@@ -63,6 +63,9 @@ struct FInstancePool
 
 	static UInstancedStaticMeshComponent* Make(AActor* Owner, UStaticMesh* StaticMesh, int32 CustomFloats, bool bShadow, bool bPrevTransforms = true, int32 InitialCapacity = 1, UMaterialInterface* OverrideMaterial = nullptr);
 
+	/** An empty pool, and an empty field of puffs, hides after this long. In seconds, because counted in pictures it was 8 s at 30 fps and 0.8 s at 300. */
+	static constexpr double IdleSeconds = 4.0;
+
 private:
 	/** What somebody added while thinking, until that turn thinks again. */
 	struct FKept
@@ -96,7 +99,8 @@ private:
 	/** This many of them were there when it was last drawn. */
 	int32 KeptSeen = 0;
 	int32 Shown = 0;
-	int32 IdleFrames = 240;
+	/** When it last held something, in the app's seconds. Long ago at first, so a pool that is never used hides at once. */
+	double LastUsed = -1.e9;
 	int32 ProbeIdx = 0;
 	bool bEnded = true;
 	bool bTrackPrev = true;
