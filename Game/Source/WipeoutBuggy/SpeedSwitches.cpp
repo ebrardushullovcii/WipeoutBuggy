@@ -1350,6 +1350,15 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("SkinNear", TEXT("Towers"), TEXT("One-mesh towers get lighter nearer"), TEXT("wb.TowerSkinLodScale"), { { TEXT("At 70% of the way"), 0.7f }, { TEXT("At half the way"), 0.5f }, { TEXT("At a third"), 0.33f } });
 	AddVar("SkinLast", TEXT("Towers"), TEXT("One-mesh towers: lightest version"), TEXT("wb.TowerSkinLast"), { { TEXT("Without the one from 200 m on"), 3.f }, { TEXT("Only the two finest"), 1.f }, { TEXT("Always the finest"), 0.f } });
 	AddVar("TowerShadowVersion", TEXT("Towers"), TEXT("One-mesh towers: shadow of a lighter version"), TEXT("wb.TowerShadowVersion"), { { TEXT("At least the second"), 1.f }, { TEXT("At least the third"), 2.f }, { TEXT("At least the fourth"), 3.f } });
+	AddOwn("TowerFarShadows", TEXT("Towers"), TEXT("One-mesh towers: shadows far away"),
+		{ { TEXT("Follow every move"), float(FTowerSkin::Never) }, { TEXT("Stand still from 65 m on"), 2.f }, { TEXT("Stand still from 120 m on"), 3.f } },
+		[](float V)
+		{
+			// Also for a round that doesn't exist yet, such as with -SpeedOn on the command line.
+			FTowerSkin::StillFrom = FMath::RoundToInt(V);
+			for (TObjectIterator<ARoundGame> It; It; ++It)
+				if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) if (FTowerArt* Art = It->TowerVisualsOrNull()) Art->Skin.RefreshShadows();
+		});
 	AddVar("TowerShadowRate", TEXT("Towers"), TEXT("Shadows of moving towers, times a second"), TEXT("wb.TowerShadowRate"), { { TEXT("60"), 60.f }, { TEXT("30"), 30.f } });
 	AddVar("MergedLightShadows", TEXT("Towers"), TEXT("Merged towers: shadow of the lighter version"), TEXT("wb.MergedLightShadows"), { { TEXT("On"), 1.f } });
 	AddVar("MergedNear", TEXT("Towers"), TEXT("Merged towers get lighter nearer"), TEXT("wb.MergedLodScale"),

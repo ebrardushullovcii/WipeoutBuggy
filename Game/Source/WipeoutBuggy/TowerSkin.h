@@ -35,6 +35,15 @@ public:
 	/** A joined tower's shadow is drawn again once a part has moved this many cm. Below 0 it is drawn anew in every picture. */
 	static inline float ShadowStep = .5f;
 	void SetShadowStep(float Cm);
+	/**
+	 * From this version on (2 is from 65 m, 3 from 120 m) a tower's shadow stands still, so that Unreal can keep it. A single turning wheel would have the whole tower drawn again in every picture.
+	 * It's drawn again when the tower gets or loses a part, a part grows or shrinks, it changes its version, or it has walked further than FarStep.
+	 */
+	static constexpr int32 Never = 99;
+	static inline int32 StillFrom = Never;
+	static constexpr double FarStep = 60.0;
+	/** Draws all shadows again, because the ones that stood still may be far behind. */
+	void RefreshShadows();
 	/** From here on a handle means a part in a joined mesh: its tower's row times MaxParts, plus the part. */
 	static constexpr int32 SkinBase = 1 << 24;
 	static constexpr int32 MaxParts = 128;
@@ -78,7 +87,7 @@ private:
 		FPrimitiveInstanceId Id, ShadeId;
 		FVector Anchor = FVector::ZeroVector;
 		uint64 Touched = 0;
-		bool bSend = false, bSettle = false, bStale = false;  // stale: the shadow is behind
+		bool bSend = false, bSettle = false, bStale = false, bOther = true;  // stale: the shadow is behind. other: it has more or fewer parts than its shadow
 		FTowerShadows::FClock Clock;
 		TArray<FPlace> Now, Before, Shade;  // Shade: where the parts were when the shadow was last drawn
 	};
@@ -90,7 +99,7 @@ private:
 	void TakeFrom(int32 Comp, FPrimitiveInstanceId& Id);
 	void TakeOut(FRow& Row);
 	void Touch(FRow& Row);
-	static bool MovedSince(const FRow& Row);
+	static bool MovedSince(const FRow& Row, bool bFar);
 	UMaterialInterface* Wired(UMaterialInterface* Paint);
 	UTexture2D* Picture();
 	static FPlace From(const FTransform& T);
