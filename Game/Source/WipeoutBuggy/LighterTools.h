@@ -4,6 +4,8 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "LighterTools.generated.h"
 
+class UAnimSequence;
+class USkeletalMesh;
 class UStaticMesh;
 
 /** For Tools/lighten_models.py: gives a model lighter versions for further away. Does nothing outside the editor. */
@@ -21,4 +23,11 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Art")
 	static TArray<int32> Lighten(UStaticMesh* Mesh, const TArray<float>& Off, float Dots = 2.f, bool bStiff = false);
+
+	/**
+	 * The same for somebody with bones. How far a version is off is measured in many moments of Clips, which are all the moves it ever makes, so elbows and knees bend like the full model's.
+	 * What is hidden in every one of those moments is left out.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Art")
+	static TArray<int32> LightenPerson(USkeletalMesh* Mesh, const TArray<UAnimSequence*>& Clips, const TArray<float>& Off, float Dots = 1.f);
 };

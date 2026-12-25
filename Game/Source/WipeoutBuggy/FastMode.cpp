@@ -243,7 +243,7 @@ namespace FastModeLocal
 		{
 			SetVarFloat(TEXT("r.StaticMeshLODDistanceScale"), 2.2f);
 			SetVarFloat(TEXT("r.ViewDistanceScale"), 0.60f);
-			SetVarInt(TEXT("r.SkeletalMeshLODBias"), 1);
+			SetVarFloat(TEXT("r.SkeletalMeshLODRadiusScale"), 1.f / 2.2f); // like the line for the models above
 			SetVarFloat(TEXT("r.Nanite.MaxPixelsPerEdge"), 3.0f);
 			SetVarFloat(TEXT("foliage.DensityScale"), 0.35f);
 			SetVarFloat(TEXT("grass.DensityScale"), 0.35f);
@@ -253,7 +253,7 @@ namespace FastModeLocal
 		}
 		SetVarFloat(TEXT("r.StaticMeshLODDistanceScale"), 1.6f);
 		SetVarFloat(TEXT("r.ViewDistanceScale"), 0.75f);
-		SetVarInt(TEXT("r.SkeletalMeshLODBias"), 1);
+		SetVarFloat(TEXT("r.SkeletalMeshLODRadiusScale"), 1.f / 1.6f);
 		SetVarFloat(TEXT("r.Nanite.MaxPixelsPerEdge"), 2.0f);
 		SetVarFloat(TEXT("foliage.DensityScale"), 0.6f);
 		SetVarFloat(TEXT("grass.DensityScale"), 0.6f);

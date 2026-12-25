@@ -1,5 +1,7 @@
 #include "SpeedPieces.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SkinnedMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
 #include "FxStrips.h"
@@ -8,6 +10,8 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "PuffField.h"
+#include "Rendering/SkeletalMeshLODRenderData.h"
+#include "Rendering/SkeletalMeshRenderData.h"
 #include "SpeedSwitches.h"
 #include "UObject/UObjectIterator.h"
 #include "UnrealClient.h"
@@ -101,6 +105,29 @@ void FSpeedPieces::Sample(UWorld* World)
 			for (int32 i = 0; i < Many->GetInstanceCount(); ++i) if (Many->GetInstanceTransform(i, At, true)) One(At);
 		}
 		else One(C->GetComponentTransform());
+	}
+	// Drivers, riders and whatever else bends
+	for (TObjectIterator<USkinnedMeshComponent> It; It; ++It)
+	{
+		const USkinnedMeshComponent* C = *It;
+		const USkinnedAsset* M = C->GetWorld() == World && C->IsRegistered() && C->IsVisible() ? C->GetSkinnedAsset() : nullptr;
+		const FSkeletalMeshRenderData* Data = M ? M->GetResourceForRendering() : nullptr;
+		if (!Data || Data->LODRenderData.IsEmpty()) continue;
+		const FBoxSphereBounds& Box = C->Bounds;
+		const bool bSeen = View.InFrustum(Box.Origin, float(Box.SphereRadius));
+		if (!bSeen && !C->CastShadow) continue;
+		const double Far = FMath::Max(FVector::Dist(Box.Origin, View.Eye), 1.0), Size = Box.SphereRadius * 2.0 / (Far * FMath::Max(View.TanH, 0.01));
+		int32 Lod = 0;
+		while (Lod + 1 < Data->LODRenderData.Num() && M->GetLODInfo(Lod + 1) && Size < M->GetLODInfo(Lod + 1)->ScreenSize.GetValue()) ++Lod;
+		if (C->GetForcedLOD() > 0) Lod = FMath::Min(C->GetForcedLOD(), Data->LODRenderData.Num()) - 1;
+		FRow& Row = Rows.FindOrAdd(M->GetOuter()->GetName().Replace(TEXT("/Game/Art/"), TEXT("")));
+		if (Row.Kind.IsEmpty()) { Row.Kind = TEXT("people"); Row.Triangles = Data->LODRenderData[0].GetTotalFaces(); Row.Sections = Data->LODRenderData[0].RenderSections.Num(); }
+		const double Tris = Data->LODRenderData[Lod].GetTotalFaces();
+		if (C->CastShadow) Row.Shadow += Tris;
+		if (!bSeen) continue;
+		Row.Shown += 1.0;
+		Row.Drawn += Tris;
+		Row.Pixels += FMath::Min(PI * FMath::Square(Box.SphereRadius * High * 0.5 / (Far * FMath::Max(View.TanV, 0.01))), High * High * 16.0 / 9.0);
 	}
 }
 
