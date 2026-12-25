@@ -45,6 +45,7 @@
 #include "TowerActor.h"
 #include "Trucks.h"
 #include "UnrealClient.h"
+#include "WeaponMerge.h"
 
 AMenuTest::AMenuTest()
 {
@@ -794,6 +795,57 @@ void AMenuTest::Fill()
 			{ TEXT("saved"), 7.f, nullptr, [this] { return FRoundSave::Get().Has(Me()); } } };
 		return;
 	}
+	if (Name == TEXT("goeson"))
+	{
+		// An unfinished round from the save, which another version may have written, goes on from the title, and the log says where it stands: wave, XP, towers, weapons and effects.
+		// For -ProfileDir on a copy of a real save, with -Waves=Normal.
+		const auto Tell = [this]
+		{
+			FString Towers, Weapons, Effects;
+			for (const ATowerActor* T : Round->AllTowers()) Towers += FString::Printf(TEXT("%s%s %d/%d"), Towers.IsEmpty() ? TEXT("") : TEXT(", "), T->Info ? *T->Info->Name.ToString() : TEXT("?"), T->Tier[0], T->Tier[1]);
+			for (const FCarried& C : Round->Arms()->Load.Weapons) Weapons += FString::Printf(TEXT("%s%s %d"), Weapons.IsEmpty() ? TEXT("") : TEXT(", "), *C.Name.ToString(), C.Level);
+			for (const FCarried& C : Round->Arms()->Load.Effects) Effects += FString::Printf(TEXT("%s%s %d"), Effects.IsEmpty() ? TEXT("") : TEXT(", "), *C.Name.ToString(), C.Level);
+			UE_LOG(LogTemp, Display, TEXT("MENU: goes on: map %s, wave %d, xp %d, towers [%s], weapons [%s], effects [%s]"), *Round->MapName().ToString(), Round->Wave(), (int32)Round->Xp, *Towers, *Weapons, *Effects);
+			Differs = FRoundSave::Get().Compare(*Round, Me());
+			if (!Differs.IsEmpty()) UE_LOG(LogTemp, Display, TEXT("MENU: the round differs from its file in %s"), *Differs);
+		};
+		Stops = {
+			{ TEXT("title"), 2.f, nullptr, [this] { return Menu->Current() == EMenu::Title && FRoundSave::Get().Has(Me()); } },
+			{ TEXT("continued"), 4.f, [this] { Press(EKeys::Enter); }, [this] { return !Menu->IsOpen() && Round->HasSetup() && Round->GetPhase() == ERoundPhase::Ready; } },
+			{ TEXT("as_saved"), 1.f, Tell, [this] { return Differs.IsEmpty(); } },
+			{ TEXT("next_wave"), 3.f, [this] { Round->bEndlessHealth = true; Round->StartWave(); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } } };
+		return;
+	}
+	if (Name == TEXT("mergefilm"))
+	{
+		// A film of a merged weapon's round effect with a big crowd, from the player's own camera: the Tsunami's Big One or the Pinball's Jackpot, asked for as F1 > Merge effects asks.
+		// -Merge=Tsunami or Pinball, -MergeWave=16, -MergeAlong=0.45 where on the first road the car stands (0 is the landing), -MergeLooks=tank or beach, -MergeBoss=SurfVan for a boss on that road,
+		// -MergeLead=6 seconds before it is asked for, -MergeSeconds=14 after. With -Waves=Normal, -MenuVideo and -FFmpeg as for the riders.
+		FString Which = TEXT("Tsunami"), Looks = TEXT("tank"), Boss;
+		int32 Wave = 16; float Along = .45f, Lead = 6.f, Seconds = 14.f;
+		FParse::Value(FCommandLine::Get(), TEXT("Merge="), Which); FParse::Value(FCommandLine::Get(), TEXT("MergeLooks="), Looks); FParse::Value(FCommandLine::Get(), TEXT("MergeBoss="), Boss);
+		FParse::Value(FCommandLine::Get(), TEXT("MergeWave="), Wave); FParse::Value(FCommandLine::Get(), TEXT("MergeAlong="), Along); FParse::Value(FCommandLine::Get(), TEXT("MergeLead="), Lead); FParse::Value(FCommandLine::Get(), TEXT("MergeSeconds="), Seconds);
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("wave"), Lead, [this, Which, Looks, Boss, Wave, Along]
+				{
+					Round->bEndlessHealth = true;
+					FLoadout& L = Round->Arms()->Load; L.Clear(); L.Give(FName(*Which), 1); Round->Arms()->Refresh();
+					Round->SkipTo(Wave); Round->StartWave();
+					// The car stands on the first road and looks up or down it, with a crowd of its own on both sides of it, so the film doesn't depend on who has landed yet.
+					const FRoad& R = Round->Map().Roads[0]; const float At = R.Length() * FMath::Clamp(Along, .05f, .95f); const FVector2f P = R.At(At), F = R.Forward(At) * (Looks == TEXT("beach") ? -1.f : 1.f);
+					Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+					Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
+					for (int32 i = 0; i < 150; ++i) Round->Crowd()->Spawn("Surfer", 0, FMath::Clamp(At - 55.f + i / 6 * 4.2f, 4.f, R.Length() - 4.f), (i % 6 - 2.5f) * 110.f, 1.f, 0.f);
+					if (!Boss.IsEmpty()) Round->Crowd()->Spawn(FName(*Boss), 0, FMath::Clamp(At + (Looks == TEXT("beach") ? -22.f : 22.f), 4.f, R.Length() - 4.f), 0.f, 1.f, 0.f);
+					FString Video, FFmpeg;
+					if (FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Film = 0.; Since = 0.; Sign::FilmTime = 0; }
+				}, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
+			{ TEXT("asked"), .5f, [this] { ++FMergeNumbers::Asked; UE_LOG(LogTemp, Display, TEXT("MENU: asked for the effect at film second %.1f, %d surfers"), Film, Round->SurfersLeft()); }, nullptr } };
+		// A real screenshot every second and a half, to send before the film.
+		for (float At = 1.5f; At <= Seconds + .01f; At += 1.5f) Stops.Add({ FString::Printf(TEXT("show_%04.1f"), At), 1.5f, nullptr, nullptr });
+		return;
+	}
 	if (Name == TEXT("carlook"))
 	{
 		// Each car from behind with its full model and with the lighter one: as the player's own camera sees it, and from 15 and 30 m, where a rival is. -LookCars=Buggy+StretchLimo
@@ -874,7 +926,13 @@ void AMenuTest::Fill()
 		Stops.Add({ TEXT("last"), 1.f, [Dam] { if (Dam()) Dam()->TryLastWave(); }, nullptr, false });
 		Watch(TEXT("king"), 8, 3.f, Any);
 		Stops.Add({ TEXT("dry"), 2.f, nullptr, Say(TEXT("the lake is empty"), [](ADamFinale& F) { return F.LakeMetres() < 0.f; }) });
-		Stops.Add({ TEXT("win"), .5f, [Dam] { if (Dam()) Dam()->TryWin(0.f); }, Say(TEXT("the ending begins"), [](ADamFinale& F) { return F.Act() == EFinaleAct::Win; }) });
+		// With -FinaleHard the king is beaten while a chest is being picked, and afterwards a round is lost in the middle of the last wave.
+		const bool bHard = FParse::Param(FCommandLine::Get(), TEXT("FinaleHard"));
+		Stops.Add({ TEXT("win"), .5f, [this, Dam, bHard]
+			{
+				if (bHard) { Round->Loot()->Open(); UE_LOG(LogTemp, Display, TEXT("MENU: a chest is being picked: %s"), Round->IsPicking() ? TEXT("yes") : TEXT("no")); }
+				if (Dam()) Dam()->TryWin(0.f);
+			}, Say(TEXT("the ending begins"), [](ADamFinale& F) { return F.Act() == EFinaleAct::Win; }) });
 		Watch(TEXT("win"), 15, 3.f, Any);
 		Stops.Add({ TEXT("card"), 60.f, nullptr, Say(TEXT("the postcard"), [](ADamFinale& F) { return F.ShowsCard(); }), true, true });
 		Stops.Add({ TEXT("results"), 30.f, nullptr, [Dam] { return Dam() && Dam()->ResultSeconds() > 2.f; }, true, true });
@@ -884,6 +942,17 @@ void AMenuTest::Fill()
 		Watch(TEXT("lose"), 7, 2.f, Any);
 		Stops.Add({ TEXT("his_card"), 40.f, nullptr, Say(TEXT("his postcard"), [](ADamFinale& F) { return F.ShowsCard(); }), true, true });
 		Stops.Add({ TEXT("lost"), 40.f, nullptr, Is(EMenu::Result), true, true });
+		if (bHard)
+		{
+			Stops.Add({ TEXT("hard_again"), 3.f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false });
+			Stops.Add({ TEXT("hard_fall"), 1.f, [this, Dam] { Round->bEndlessHealth = true; if (Dam()) Dam()->TryFall(3); }, nullptr, false });
+			Watch(TEXT("hard_fall"), 2, 4.f, Any);
+			Stops.Add({ TEXT("hard_last"), 1.f, [Dam] { if (Dam()) Dam()->TryLastWave(); }, nullptr, false });
+			Watch(TEXT("hard_king"), 3, 3.f, Any);
+			Stops.Add({ TEXT("hard_tank_falls"), .5f, [this] { Round->bEndlessHealth = false; Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Round->IsOver(); } });
+			Watch(TEXT("hard_lost"), 6, 2.f, Any);
+			Stops.Add({ TEXT("hard_result"), 60.f, nullptr, Is(EMenu::Result), true, true });
+		}
 		return;
 	}
 	if (Name == TEXT("travel"))
