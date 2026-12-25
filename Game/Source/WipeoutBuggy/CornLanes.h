@@ -78,11 +78,13 @@ public:
 		float Best = 0.f;
 		Around(i, [&](int j, bool bSlant)
 		{
+			const float L = Cell * (bSlant ? 1.41421f : 1.f);
+			if (std::abs(Z[i] - Z[j]) > .84f * L + .3f) return;
 			const float G = (Way[i] - Way[j]) / (bSlant ? 1.41421f : 1.f);
 			if (G <= Best) return;
 			Best = G;
-			const float Dx = X0 + (j % W + .5f) * Cell - X, Dy = Y0 + (j / W + .5f) * Cell - Y, L = std::max(std::hypot(Dx, Dy), 1e-3f);
-			OutX = Dx / L; OutY = Dy / L;
+			const float Dx = X0 + (j % W + .5f) * Cell - X, Dy = Y0 + (j / W + .5f) * Cell - Y, L2 = std::max(std::hypot(Dx, Dy), 1e-3f);
+			OutX = Dx / L2; OutY = Dy / L2;
 		});
 		return Best > 0.f;
 	}
