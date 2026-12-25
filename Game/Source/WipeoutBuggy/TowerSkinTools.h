@@ -18,7 +18,8 @@ public:
 	 *   parts   [{ mesh, index }]: the parts, and the number each has in the tower
 	 *   paints  { material name: { slot, rough, metal, glow, tint, alpha, orm, flat } }: what was a material each becomes numbers in the points
 	 *   slots   [{ name, material, shadow }]: the few materials that are left
-	 *   cuts    [near, 25 m, 65 m, 120 m]: how many of the triangles stay where a part has no lighter version of its own
+	 *   steps   [{ keep, small, lift, simple, least }], one per version: how many of the triangles stay where a part has no lighter version of its own, how many cm a piece needs to stay at all,
+	 *           how far flat labels come out, pieces with how many triangles stay as they are, and how many triangles a part keeps at least
 	 *   reach   a box around everything the tower does, as [x, y, z, x, y, z]
 	 * Answers with the number of triangles per version, or nothing if it failed.
 	 */

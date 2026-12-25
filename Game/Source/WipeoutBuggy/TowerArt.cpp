@@ -28,7 +28,19 @@ namespace
 	FAutoConsoleVariableRef CVarTowerSkinLodScale(
 		TEXT("wb.TowerSkinLodScale"),
 		FTowerSkin::Reach,
-		TEXT("How far away joined towers get their lighter versions (1 = from 25, 65 and 120 m on, 0.5 = from half as far)."),
+		TEXT("How far away joined towers get their lighter versions (1 = from 25, 65, 120 and 200 m on, 0.5 = from half as far)."),
+		ECVF_Default);
+
+	FAutoConsoleVariableRef CVarTowerSkinLast(
+		TEXT("wb.TowerSkinLast"),
+		FTowerSkin::Lightest,
+		TEXT("The lightest version that joined towers use, 0 to 4 (4 = all, 3 = without the one from 200 m on)."),
+		ECVF_Default);
+
+	FAutoConsoleVariableRef CVarTowerShadowVersion(
+		TEXT("wb.TowerShadowVersion"),
+		FTowerShadows::Version,
+		TEXT("Joined towers that show a finer version than this one throw its shadow, 0 to 4 (0 = always their own)."),
 		ECVF_Default);
 
 	FAutoConsoleVariableRef CVarTowerShadowRate(

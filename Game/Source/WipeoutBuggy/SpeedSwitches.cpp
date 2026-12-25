@@ -1348,6 +1348,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOff("TowerFx", TEXT("Towers"), TEXT("Towers: beams, bolts, waves, tornadoes"), [](bool bOff) { FSpeedLab::bNoTowerFx = bOff; });
 	AddOff("TowersGone", TEXT("Towers"), TEXT("Towers: meshes hidden"), [](bool bOff) { bGone[VG_Towers] = bOff; bGone[VG_MergedTowers] = bOff; bDirtyScan = true; });
 	AddVar("SkinNear", TEXT("Towers"), TEXT("One-mesh towers get lighter nearer"), TEXT("wb.TowerSkinLodScale"), { { TEXT("At 70% of the way"), 0.7f }, { TEXT("At half the way"), 0.5f }, { TEXT("At a third"), 0.33f } });
+	AddVar("SkinLast", TEXT("Towers"), TEXT("One-mesh towers: lightest version"), TEXT("wb.TowerSkinLast"), { { TEXT("Without the one from 200 m on"), 3.f }, { TEXT("Only the two finest"), 1.f }, { TEXT("Always the finest"), 0.f } });
+	AddVar("TowerShadowVersion", TEXT("Towers"), TEXT("One-mesh towers: shadow of a lighter version"), TEXT("wb.TowerShadowVersion"), { { TEXT("At least the second"), 1.f }, { TEXT("At least the third"), 2.f }, { TEXT("At least the fourth"), 3.f } });
 	AddVar("TowerShadowRate", TEXT("Towers"), TEXT("Shadows of moving towers, times a second"), TEXT("wb.TowerShadowRate"), { { TEXT("60"), 60.f }, { TEXT("30"), 30.f } });
 	AddVar("MergedLightShadows", TEXT("Towers"), TEXT("Merged towers: shadow of the lighter version"), TEXT("wb.MergedLightShadows"), { { TEXT("On"), 1.f } });
 	AddVar("MergedNear", TEXT("Towers"), TEXT("Merged towers get lighter nearer"), TEXT("wb.MergedLodScale"),
