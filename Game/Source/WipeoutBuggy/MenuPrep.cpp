@@ -837,7 +837,7 @@ void SMenuScreens::GaragePage(FPainter& P)
 		const float Px = FMath::Min(56.f, 56.f * Room / FMath::Max(Measure(K.Title, Font(EFont::Sign, 56)).X, 1.f));
 		P.Text(K.Title, { W * .5f, 104 }, EFont::Sign, Px, Mustard, EAlign::Center, 6, 5);
 		const FString Trick = WordsOfCar(K.Name).Trick;
-		if (!Trick.IsEmpty()) P.Text(TEXT("Trick: ") + Trick, { W * .5f, 186 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4);
+		if (!Trick.IsEmpty()) P.Text(TEXT("Trick: ") + Trick, { W * .5f, 192 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4);
 	}
 	for (const FPartCard& C : PartCards)
 	{
@@ -873,6 +873,6 @@ void SMenuScreens::GaragePage(FPainter& P)
 	HatSign(P, Off + FVector2f(28, 858));
 	const bool bNew = IsNew();
 	Button(P, "PickMap", EPlate::Mustard, { W * .5f - 190, H - 118 }, { 380, 92 }, Racing.IsNone() ? TEXT("Pick a map") : TEXT("Back to the race"), 36, [this] { Next(); });
-	if (bNew) P.Text(TEXT("Every round pays points, even a lost one"), { W * .5f, H - 166 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4.5f);
+	if (bNew) P.Text(TEXT("Every round pays points, even a lost one"), { W * .5f + 580, H - 92 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4.5f); // beside the button, because the wheels stand above it
 	Shell(P);
 }
