@@ -25,8 +25,8 @@ struct FFirstHour
 	static int32 TipAfter();
 	/** That tip comes at most so many times in one save. */
 	static int32 MostTips();
-	/** What that tip says to somebody who just lost on this difficulty. It's worked out from data/difficulties.csv, so it stays true when the numbers change. */
-	static FString TipText(FName Lost);
+	/** What that tip says. It has to be true after a loss on Medium and on Hard: a test holds it against data/difficulties.csv. */
+	static FString TipText();
 
 	// ---- from the F1 menu. Below zero means: what data/rules.csv says
 	static inline int32 AskedOn = -1, AskedMost = -1, AskedGifts = -1, AskedTries = -1, AskedRace = -1, AskedTipAfter = -1, AskedTips = -1;
