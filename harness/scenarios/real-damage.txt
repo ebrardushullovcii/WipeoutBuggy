@@ -1,0 +1,89 @@
+# Scenes the real game and the harness play the same way, to see whether both count the same damage.
+# Ten weapons and all fifteen towers, each by itself against the same crowd. docs/real-game-scenes.md has the harness's numbers.
+#   python3 harness/harness.py run harness/scenarios/real-damage.txt                      plays them here
+#   python3 harness/harness.py real harness/scenarios/real-damage.txt --together          writes the start files and the one line for Unreal
+#   python3 harness/harness.py real harness/scenarios/real-damage.txt --together --results harness-1.json    compares
+# Only what a start file and the tables can carry is used: towers and weapons from the start, the car's place, one own wave.
+# The car stands still (-RoundTest=idle). Surfers have a hundred times their health and hurt neither the tank nor the car,
+# so nothing bursts, and five latecomers keep the wave open: every round lasts exactly its 100 seconds.
+name: Damage, the same in the real game
+map: Coast
+difficulty: Medium
+fps: 60
+player: idle
+xp: 0
+rounds: 2
+seed: 1
+waves: 6-6
+seconds: 100
+place: 32 96 0
+drop: PersonalWave
+set: rules.NonstopFirstSeconds = 0.5
+set: enemies.Surfer.Health = *100
+set: enemies.Surfer.TankDamage = 0
+set: enemies.Surfer.CarDamage = 0
+wave 6: 60 Surfer in groups of 10 on road 1 from 0 over 30
+# Five latecomers at the far end of the road keep the wave open until the time is up. Nothing reaches them.
+wave 6: 5 Surfer in groups of 1 on road 1 from 96 over 4
+
+# Nothing at all: what the crowd does by itself.
+[Nothing]
+
+# Ten weapons at level 3, the car beside the tank. The Buggy's own, four other cars' own that fire while standing, and one of each other way to fire.
+[Weapon PersonalWave 3]
+weapon: PersonalWave 3
+[Weapon HarpoonChain 3]
+weapon: HarpoonChain 3
+[Weapon LoudSpeakers 3]
+weapon: LoudSpeakers 3
+[Weapon RubberDuckArmy 3]
+weapon: RubberDuckArmy 3
+[Weapon BeachBall 3]
+weapon: BeachBall 3
+[Weapon SharkPack 3]
+weapon: SharkPack 3
+[Weapon CoconutMortar 3]
+weapon: CoconutMortar 3
+[Weapon BoomerangSurfboard 3]
+weapon: BoomerangSurfboard 3
+[Weapon PopcornCannon 3]
+weapon: PopcornCannon 3
+[Weapon SquirtGun 3]
+weapon: SquirtGun 3
+
+# Every tower at 2/2 by itself on square 11, halfway down the road.
+[Tower WaterCannon 2/2]
+tower: WaterCannon 2/2 on square 11
+[Tower Freezer 2/2]
+tower: Freezer 2/2 on square 11
+[Tower GiantFan 2/2]
+tower: GiantFan 2/2 on square 11
+[Tower LightningTower 2/2]
+tower: LightningTower 2/2 on square 11
+[Tower Decoy 2/2]
+tower: Decoy 2/2 on square 11
+[Tower Whirlpool 2/2]
+tower: Whirlpool 2/2 on square 11
+[Tower RampTower 2/2]
+tower: RampTower 2/2 on square 11
+[Tower Lighthouse 2/2]
+tower: Lighthouse 2/2 on square 11
+[Tower LifeguardPost 2/2]
+tower: LifeguardPost 2/2 on square 11
+[Tower UrchinNursery 2/2]
+tower: UrchinNursery 2/2 on square 11
+[Tower HermitCrab 2/2]
+tower: HermitCrab 2/2 on square 11
+[Tower ShirtCannon 2/2]
+tower: ShirtCannon 2/2 on square 11
+[Tower Signpost 2/2]
+tower: Signpost 2/2 on square 11
+[Tower Bank 2/2]
+tower: Bank 2/2 on square 11
+
+# Max Volume never shoots. He makes the Water Cannon on the next square hit harder, so the cannon is here alone and with him.
+[Tower WaterCannon 0/0 on square 9]
+tower: WaterCannon 0/0 on square 9
+[Tower MaxVolume 2/2 with that WaterCannon]
+tower: WaterCannon 0/0 on square 9
+tower: MaxVolume 2/2 on square 11

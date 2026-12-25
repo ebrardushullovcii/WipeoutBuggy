@@ -177,6 +177,7 @@ def main():
     a.add_argument("-w", "--waves", action="store_true", help="also wave by wave")
     a.add_argument("--json", metavar="FILE", help="the numbers as a file")
     a.add_argument("--results", nargs="+", metavar="FILE", help="real: reports from the real game to compare with")
+    a.add_argument("--together", action="store_true", help="real: one start of the game for all variants that share their tables, robot and time")
     m = a.add_argument_group("mixes")
     m.add_argument("--name", default="now", help="one name for each version of the numbers")
     m.add_argument("--data", type=Path, help="a folder with other tables than the ones in data/")
