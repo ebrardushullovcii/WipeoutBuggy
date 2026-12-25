@@ -36,7 +36,7 @@ class FReply { public: static FReply Handled() { return {}; } static FReply Unha
 struct FPointerEvent;
 struct FKeyEvent;
 struct FAnalogInputEvent;
-struct FModifierKeysState { bool IsControlDown() const { return {}; } bool IsAltDown() const { return {}; } bool IsShiftDown() const { return {}; } bool IsCommandDown() const { return {}; } };
+struct FModifierKeysState { FModifierKeysState() {} FModifierKeysState(bool, bool, bool, bool, bool, bool, bool, bool, bool) {} bool IsControlDown() const { return {}; } bool IsAltDown() const { return {}; } bool IsShiftDown() const { return {}; } bool IsCommandDown() const { return {}; } };
 struct FInputEvent_ { bool IsRepeat() const { return {}; } bool IsControlDown() const { return {}; } bool IsAltDown() const { return {}; } bool IsShiftDown() const { return {}; } bool IsCommandDown() const { return {}; } uint32 GetUserIndex() const { return {}; } FInputDeviceId GetInputDeviceId() const { return {}; } };
 struct FKeyEvent : FInputEvent_ { FKeyEvent(const FKey, const FModifierKeysState&, const uint32, const bool, const uint32, const uint32) {} FKey GetKey() const { return {}; } uint32 GetCharacter() const { return 0; } };
 struct FAnalogInputEvent : FKeyEvent { float GetAnalogValue() const { return {}; } };

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "TuneGroups.h"
 
 class UTunePanel;
 class UWorld;
@@ -55,6 +56,9 @@ struct FTuneLine
  *
  * Numbers in BuggyTuning.h only need P.Tuning(name, unit, field, step, least, most, digits).
  * Everything with a key is saved, shows when it differs from the default, and can be reset.
+ *
+ * The page finds its group at the top of the menu by itself: from the game's tables, if it's called like a tower, car, boss, weapon, map or race, or else from the
+ * words in its name and its lines. If that goes wrong, say it on the page: P.Group = ETuneGroup::Maps; A page that fits nowhere shows up under "More".
  */
 class FTunePage
 {
@@ -70,6 +74,8 @@ public:
 
 	FString Name;
 	int32 Order = 0;
+	/** Only for a page that lands in the wrong group by itself. */
+	ETuneGroup Group = ETuneGroup::ByItself;
 	/** Pages can hide while they make no sense, like the round's page without a round. */
 	TFunction<bool(UWorld*)> Shown;
 	TArray<FTuneLine> Lines;

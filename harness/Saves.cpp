@@ -1246,6 +1246,104 @@ namespace
 		FGameFirst::End();
 	}
 
+	/** The F1 menu in groups shows exactly the pages and lines of the old list, the search finds every one of them, and typing in it neither reaches the game nor resets anything. */
+	static void TestTunePanelGroupsKeepEverything(const std::string& Repo)
+	{
+		const std::string File = TempDir("tp_groups") + "/DrivingTune.json";
+		UTunePanel* P = NewTunePanel(Repo, File);
+		P->bOpen = true;
+		const auto Name = [](const FString& S) { return ToUtf8(*S); };
+		// Everything counts, also what needs a round or a race.
+		for (FTunePage& Page : P->Pages) Page.Shown = {};
+		const auto Tour = [P](int32& Lines)
+		{
+			// With Tab, the way a player gets everywhere.
+			TArray<FString> Seen;
+			Lines = 0;
+			P->Page = P->Walk()[0];
+			for (int32 i = 0; i < P->Pages.Num(); ++i) { Seen.AddUnique(P->Pages[P->Page].Name); Lines += P->Pages[P->Page].Lines.Num(); P->Key(EKeys::Tab); }
+			Seen.Sort();
+			return Seen;
+		};
+		int32 OldLines = 0, NewLines = 0, AllLines = 0, Biggest = 0;
+		for (const FTunePage& Page : P->Pages) AllLines += Page.Lines.Num();
+		UTunePanel::bGroups = false; const TArray<FString> Old = Tour(OldLines);
+		UTunePanel::bGroups = true; const TArray<FString> New = Tour(NewLines);
+		Expect(Old.Num() == P->Pages.Num() && Old == New, "Tab reaches all " + std::to_string(P->Pages.Num()) + " pages in the old list and in the groups, reached " + std::to_string(Old.Num()) + " and " + std::to_string(New.Num()));
+		Expect(OldLines == AllLines && NewLines == AllLines && AllLines > 1000, "both have the same lines: " + std::to_string(OldLines) + " and " + std::to_string(NewLines) + " of " + std::to_string(AllLines));
+		// Every group opens, and a page without a group of its own still stands under "More".
+		std::string List;
+		for (uint8 G = 0; G <= (uint8)ETuneGroup::More; ++G)
+		{
+			int32 In = 0;
+			std::string Its;
+			for (const FTunePage& Page : P->Pages) if (Page.Group == (ETuneGroup)G) { ++In; Its += (In > 1 ? ", " : "") + Name(Page.Name); }
+			Expect(G > 0 || !In, "every page has a group, but not: " + Its);
+			if (!In) continue;
+			P->PickGroup((ETuneGroup)G);
+			Expect(P->Pages[P->Page].Group == (ETuneGroup)G, std::string("a click opens the group ") + Name(FTuneGroups::NameOf((ETuneGroup)G)));
+			List += "\n    " + Name(FTuneGroups::NameOf((ETuneGroup)G)) + " (" + std::to_string(In) + "): " + Its;
+			Biggest = FMath::Max(Biggest, In);
+		}
+		printf("  F1 menu: %d pages, %d lines%s\n", P->Pages.Num(), AllLines, List.c_str()); fflush(stdout);
+		Expect(Biggest < P->Pages.Num() / 3, "no group takes a third of all pages");
+		FTunePage Odd; Odd.Name = TEXT("Zorblax"); Expect(FTuneGroups::Of(Odd) == ETuneGroup::More, "a page that fits nowhere is under More");
+		FTunePage Kites; Kites.Name = TEXT("Zorblax"); Kites.Lines.AddDefaulted_GetRef().Name = TEXT("Kites fly higher"); Kites.Lines.AddDefaulted_GetRef().Name = TEXT("Surfers let go"); Expect(FTuneGroups::Of(Kites) == ETuneGroup::Surfers, "lines about kites and surfers belong to the surfers");
+		FTunePage Says; Says.Name = TEXT("Zorblax"); Says.Group = ETuneGroup::Towers; Expect(FTuneGroups::Of(Says) == ETuneGroup::Towers, "a page can say its group itself");
+		// ---- the search
+		const auto Write = [P](const FString& Text) { bool bAll = true; for (const TCHAR C : Text) bAll &= P->Type(EKeys::A, (uint32)C); return bAll; };
+		Expect(!P->Type(EKeys::W, 'W') && !P->Type(EKeys::F, 'F'), "without the search, letters are for the car");
+		Expect(P->Type(EKeys::F, 'F', true) && P->IsSearching(), "Ctrl+F starts the search");
+		int32 Lost = 0;
+		std::string Missing;
+		for (int32 i = 0; i < P->Pages.Num(); ++i)
+		{
+			P->StartSearch(P->Pages[i].Name);
+			if (!P->Found.ContainsByPredicate([i](const FTuneFound& F) { return F.Page == i && F.Line == INDEX_NONE; })) { ++Lost; Missing += " " + Name(P->Pages[i].Name); }
+			for (int32 n = 0; n < P->Pages[i].Lines.Num(); ++n)
+			{
+				P->StartSearch(P->Pages[i].Lines[n].Name);
+				if (!P->Found.ContainsByPredicate([i, n](const FTuneFound& F) { return F.Page == i && F.Line == n; })) { ++Lost; if (Lost < 12) Missing += " " + Name(P->Pages[i].Lines[n].Name); }
+			}
+		}
+		Expect(!Lost, "the search finds every page and line by its name, but not:" + Missing);
+		P->StartSearch(FString());
+		Expect(Write(TEXT("CAMERA HEIGHT")) && P->Typed == TEXT("camera height"), "typing goes into the search");
+		Expect(P->Found.Num() && P->Pages[P->Found[0].Page].Name == TEXT("Camera") && P->Found[0].Line != INDEX_NONE, "and finds the height on the page Camera");
+		const FTuneFound Height = P->Found.Num() ? P->Found[0] : FTuneFound();
+		Expect(P->Type(EKeys::W, 'W') && P->Type(EKeys::SpaceBar, ' ') && P->Type(EKeys::LeftShift, 0) && P->Type(EKeys::BackSpace, 8) && P->Type(EKeys::BackSpace, 8), "no key of the keyboard gets through to the game");
+		Expect(!P->Type(EKeys::F1, 0) && !P->Type(EKeys::F2, 0) && !P->Type(EKeys::Gamepad_FaceButton_Bottom, 0), "F1, F2 and the gamepad still do");
+		Expect(P->Typed == TEXT("camera height"), "Backspace erases a letter");
+		const double Was = P->Pages[Height.Page].Lines[Height.Line].Get();
+		P->Type(EKeys::Right, 0);
+		const double Now = P->Pages[Height.Page].Lines[Height.Line].Get();
+		Expect(Now > Was, "right changes the line that was found");
+		for (int32 i = 0; i < 60; ++i) P->Type(EKeys::BackSpace, 8, false, true);
+		Expect(P->IsSearching() && P->Typed.IsEmpty() && FMath::IsNearlyEqual(P->Pages[Height.Page].Lines[Height.Line].Get(), Now), "holding Backspace empties the field and resets nothing");
+		Expect(P->Found.Num() && P->Found[0].Page == Height.Page && P->Found[0].Line == INDEX_NONE, "an empty field shows the page used last first");
+		Write(TEXT("camera height"));
+		P->Type(EKeys::Enter, 13);
+		Expect(!P->IsSearching() && P->Page == Height.Page && P->Picked == Height.Line, "Enter goes to the line");
+		P->Key(EKeys::BackSpace);
+		Expect(P->IsSearching() && P->Typed == TEXT("camera height") && FMath::IsNearlyEqual(P->Pages[Height.Page].Lines[Height.Line].Get(), Now), "Backspace right after goes back to the search instead of resetting everything");
+		P->Type(EKeys::Escape, 27);
+		Expect(!P->IsSearching() && !P->Type(EKeys::W, 'W'), "Esc gives the keyboard back to the car");
+		// ---- the file
+		UTunePanel::bGroups = false;
+		P->Save();
+		UTunePanel::bGroups = true;
+		UTunePanel* Q = NewTunePanel(Repo, File);
+		Expect(!UTunePanel::bGroups, "the old list stays after a restart");
+		Expect(FMath::IsNearlyEqual(Q->Pages[Height.Page].Lines[Height.Line].Get(), Now), "so does the changed line");
+		Expect(Q->Recent.Num() && Q->Recent[0] == TEXT("Camera"), "and the page used last");
+		Q->bOpen = true;
+		Expect(!Q->Type(EKeys::F, 'F', true), "the old list has no search, so its keys are as they were");
+		Q->Key(EKeys::BackSpace);
+		Expect(!UTunePanel::bGroups, "resetting everything leaves the choice of the list alone");
+		Expect(FMath::IsNearlyEqual(Q->Pages[Height.Page].Lines[Height.Line].Get(), Was), "and still resets the rest");
+		UTunePanel::bGroups = true;
+	}
+
 	static void ResetRoundSaveSingleton()
 	{
 		FRoundSave& RS = FRoundSave::Get();
@@ -1924,6 +2022,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps)
 		{ "tunepanel_reset_is_exact", false, TestTunePanelResetIsExact },
 		{ "tunepanel_every_line_comes_back", false, TestTunePanelEveryLineComesBack },
 		{ "tunepanel_game_first_on_two_pages", false, TestTunePanelGameFirstOnTwoPages },
+		{ "tunepanel_groups_keep_everything", false, TestTunePanelGroupsKeepEverything },
 		{ "continue_rng_and_mainroad_preserved", true, TestContinueRngAndMainRoadPreserved },
 		{ "continue_weapon_bornwave_and_finds", true, TestContinueWeaponBornWaveAndFinds },
 		{ "continue_rested_merges_and_iceage", true, TestContinueRestedMergesAndIceAge },

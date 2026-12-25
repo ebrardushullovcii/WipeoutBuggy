@@ -10,6 +10,9 @@ class ABuggyPawn;
 class SWidget;
 class UBuggyTuning;
 
+/** Something the search of the F1 menu found: a page, or one line of it. */
+struct FTuneFound { int32 Page = INDEX_NONE, Line = INDEX_NONE; };
+
 /** One line that isn't at its default. */
 struct FTuneDifference { FString Page, Name, Text; };
 
@@ -29,6 +32,13 @@ public:
 
 	/** Returns true when the key was for the panel. */
 	bool Key(const FKey& K, bool bRepeat = false);
+	/** For the search. Letter is what the key writes on the player's keyboard. While somebody types, every key of the keyboard ends here, except for the F keys. */
+	bool Type(const FKey& K, uint32 Letter, bool bControl = false, bool bRepeat = false);
+	bool IsSearching() const { return bOpen && bGroups && bSearching; }
+	void StopSearch();
+	void ForgetRecent();
+	/** Pages in groups with a search, or one long list of pages as it was before. */
+	static inline bool bGroups = true;
 	/** The mouse, in places on the screen. Each returns true when it was for the menu, so the game never sees that click. */
 	bool MouseDown(const FVector2D& At, const FKey& Button);
 	bool MouseUp(const FKey& Button);
@@ -81,10 +91,21 @@ public:
 private:
 	friend class FTunePage;
 	friend class STuneView;
+	friend class AMenuTest;
 	bool Changed(const FTuneLine& L) const;
 	bool Locked(const FTuneLine& L) const { return L.bSetup && !L.bAnyCar && Car != 1; }
 	TArray<int32> ShownPages() const;
+	/** The shown pages in the order Tab goes through them: group after group, or as in the old list. */
+	TArray<int32> Walk() const;
 	void Turn(int32 Way);
+	/** To the page used last in that group, or to its first one. */
+	void PickGroup(ETuneGroup Group);
+	/** Remembers that a page was used: a click on it, a line changed, or found with the search. */
+	void Use(int32 Which);
+	void StartSearch(const FString& With);
+	/** Fills Found and Elsewhere for what is typed right now. */
+	void Search();
+	void OpenFound(int32 Which);
 	void Reset(FTuneLine& L);
 	void Load();
 	void Open(bool bOn);
@@ -93,7 +114,7 @@ private:
 	/** One step on a line, from the keys, a button or the wheel. */
 	void ChangeLine(int32 Line, int32 Way);
 	void ResetLine(int32 Line);
-	void Tell(const FTuneLine& L) const { if (OnUsed && Pages.IsValidIndex(Page)) OnUsed(Pages[Page].Name, L.Name); }
+	void Tell(const FTuneLine& L) { if (!Pages.IsValidIndex(Page)) return; Use(Page); if (OnUsed) OnUsed(Pages[Page].Name, L.Name); }
 	void SlideTo(const FVector2D& At);
 	/** Remembers what the player changed on this car, and fills in all numbers for the picked car, stage and setup. */
 	void KeepSetup();
@@ -101,6 +122,20 @@ private:
 
 	TArray<FTunePage> Pages;
 	int32 Page = 0, Picked = 0, Car = 1, Setup = 0;
+	/** The search: what is typed, what it found, and which of that is picked. */
+	FString Typed;
+	bool bSearching = false;
+	/** Just came from the search. Then Backspace goes back to it, because whoever wanted to erase a letter mustn't reset everything. */
+	bool bFromSearch = false;
+	TArray<FTuneFound> Found;
+	int32 PickedFound = 0;
+	/** Pages that fit but don't show right now, like a race's page during a round. */
+	TArray<FString> Elsewhere;
+	/** The names of the pages used last, the newest first. */
+	TArray<FString> Recent;
+	/** All names the way the search compares them, by page, and its lines by their place. */
+	TArray<FString> PlainPages;
+	TArray<TArray<FString>> PlainLines;
 	FName Showing = "Buggy"; // the car whose numbers are in use
 	/** Per car and setup: what differs from that car's own numbers, by key. */
 	struct FSetups { TMap<FName, double> Of[3]; };

@@ -87,6 +87,7 @@ void AMenuTest::Fill()
 	};
 	if (Name == TEXT("book")) { FillBook(); return; }
 	if (Name == TEXT("cartricks")) { FillTricks(); return; }
+	if (Name == TEXT("f1")) { FillTune(); return; }
 	if (Name == TEXT("drivers"))
 	{
 		const auto Mine = [this](FName Who) { return TFunction<bool()>([this, Who] { return Me().Owns("Driver", Who); }); };

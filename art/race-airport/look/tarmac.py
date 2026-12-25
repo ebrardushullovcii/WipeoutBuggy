@@ -112,8 +112,8 @@ def stretch(k, a0, a1):
             if inside(p): [grid_place(c, p, -u, 2 * i + j + 1) for j, u in enumerate((-3.5, 3.5))]
         for word, a, w, wide, high, col in WORDS:
             if inside(a): c.write(word, a, w, wide, high, col)
-        for l in (4., 11., 18.):                                                             # the way into the Jet Bridge, whose floor no longer lies on the road
-            if inside(float(R.beside(1, l)[0])): turn_in(c, 1, l, 'cf7d62')
+        for l in TURN_IN:
+            if inside(float(R.beside(1, l)[0])): turn_in(c, 1, l, YEL)
         if inside(0): checks(c, -.5, NIGHT, CREAM, 3)
         if inside(R.CALL): checks(c, R.CALL, 'e0332f', WHITE, 2)
         if inside(R.LAST): checks(c, R.LAST, 'e0332f', WHITE, 2)
@@ -134,6 +134,8 @@ WORDS = [('DUTY FREE', 90, 0, 15, 4.4, 'e0503f'), ('NO LIQUIDS', R.J[0] - 34, 0,
          ('DOWN', R.J[3] - 32, 0, 11, 4.4, YEL), ('2', RUN + 136, 0, 7, 11, WHITE), ('ALSO 2', RUN + 152, 0, 17, 5.5, WHITE), ('RUN', R.CALL + 9, 0, 12, 6.5, YEL), ('NO PARKING', R.CALL + 60, 0, 17, 4.2, YEL), ('FASTER', R.PLANE + 70, 0, 16, 5., YEL), ('MAYBE NEXT YEAR', R.L - 40, 0, 18, 3.2, WHITE)]
 
 LETTERS = [(a - h / 2 - 1.5, a + h / 2 + 1.5) for _, a, w, _, h, _ in WORDS]
+TURN_IN = (4., 11., 18.)                                                                 # the way into the Jet Bridge, whose floor no longer lies on the road
+LETTERS += [(float(R.beside(1, TURN_IN[0])[0]) - 4., float(R.beside(1, TURN_IN[-1])[0]) + 4.)]    # no middle line through the arrows
 
 
 def kick(i):

@@ -46,6 +46,9 @@ jobs:
       - name: Check data tables
         run: node sim/check-data.mjs
 
+      - name: Check that the line under each upgrade path still fits the tower table
+        run: python3 harness/path_lines_check.py
+
       - name: Install build tools
         run: |
           sudo apt-get update -qq

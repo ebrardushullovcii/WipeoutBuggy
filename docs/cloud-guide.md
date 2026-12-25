@@ -83,4 +83,5 @@ How to write a weapon is in [building-on-the-driving.md](building-on-the-driving
 - **The part named in `places.json` draws itself.** To draw it yourself, bake it under another name. `WeaponCarPart.h` has the size, the pop-up and the wheels.
 - **`Near()` ignores height.** Leave out who is far above or below, or you hit people under bridges.
 - **`FTunePageMaker` with the name of an existing F1 page** adds lines to that page.
+- **A new F1 page finds its group by itself:** from the game's tables if it's called like a tower, car, boss, weapon, map or race, or else from the words in its name and lines. `python3 harness/harness.py saves` prints which pages are in which group. If yours is in the wrong one or under "More", write `P.Group = ETuneGroup::Towers;` in the page.
 - **Checking the syntax:** Claude's cloud threads have a small checker with stand-ins for Unreal's headers, in `weapon-code` in the project's shared folder. It finds typos and wrong arguments. It proves nothing about Unreal itself.

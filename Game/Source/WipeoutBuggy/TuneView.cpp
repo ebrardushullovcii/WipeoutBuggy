@@ -10,6 +10,8 @@ namespace
 	constexpr float Wide = 730.f, Row = 33.f, Edge = 20.f;
 	// Where things sit on a line, from the panel's left edge.
 	constexpr float NameWide = 300.f, ValueRight = 402.f, SlideAt = 414.f, SlideWide = 166.f, LessAt = 590.f, MoreAt = 624.f, ResetAt = 662.f, Knob = 28.f;
+	// Groups and their pages: the letters, how high one is, and from one row to the next.
+	constexpr float ChipPx = 18.f, ChipHigh = 30.f, ChipRow = 35.f;
 	const FLinearColor Changed = Hex(0x73E6FF), Quiet = Hex(0xFBF0D0, .55f), Track = Hex(0x3A5672), Dull = Hex(0x8C99A6);
 
 	void Fit(const FPainter& P, const FString& S, FVector2f At, float Room, float Px, const FLinearColor& C, EAlign Align = EAlign::Left)
@@ -65,6 +67,141 @@ int32 STuneView::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRe
 	return P.Layer + 1;
 }
 
+// ---------------------------------------------------------------- groups and the search
+
+bool STuneView::ScrollTabs(int32 Rows)
+{
+	if (TabMost <= 0) return false;
+	TabTop = FMath::Clamp(TabTop + Rows, 0, TabMost);
+	return true;
+}
+
+float STuneView::LayGroups(const TArray<int32>& Shown, float High, TArray<FTuneSpot>& Parts) const
+{
+	const UTunePanel& T = *Panel;
+	Parts.Add({ ETunePart::Search, 0, { Edge, 14 }, { Wide - 62.f - Edge, 34 } });
+	const ETuneGroup Mine = T.Pages[T.Page].Group;
+	const FSlateFontInfo Face = Font(EFont::Bold, ChipPx);
+	FVector2f At(Edge, 56);
+	for (uint8 G = 0; G <= (uint8)ETuneGroup::More; ++G)
+	{
+		if (!Shown.ContainsByPredicate([&T, G](int32 i) { return T.Pages[i].Group == (ETuneGroup)G; })) continue;
+		const float W = Measure(FTuneGroups::NameOf((ETuneGroup)G), Face).X + 20.f;
+		if (At.X + W > Wide - Edge) { At.X = Edge; At.Y += ChipRow; }
+		Parts.Add({ ETunePart::Group, G, At, { W, ChipHigh } });
+		At.X += W + 6.f;
+	}
+	if (T.IsSearching()) { TabMost = 0; return At.Y + ChipRow + 6.f; }
+
+	// The group's pages. A group that outgrows its room scrolls with the wheel.
+	const float From = At.Y + ChipRow + 8.f;
+	const int32 Room = FMath::Max(FMath::FloorToInt((High / 3.f - From) / ChipRow), 1);
+	TArray<FTuneSpot> Tabs;
+	int32 RowNow = 0, RowOfPage = 0;
+	float X = Edge;
+	for (const int32 i : Shown)
+	{
+		if (T.Pages[i].Group != Mine) continue;
+		const float W = Measure(T.Pages[i].Name, Face).X + 20.f;
+		if (X + W > Wide - Edge - 8.f && X > Edge) { X = Edge; ++RowNow; }
+		Tabs.Add({ ETunePart::Tab, i, { X, (float)RowNow }, { W, ChipHigh } });
+		if (i == T.Page) RowOfPage = RowNow;
+		X += W + 6.f;
+	}
+	const int32 Rows = RowNow + 1;
+	TabMost = FMath::Max(Rows - Room, 0);
+	if (TabSeen != T.Page) { TabSeen = T.Page; TabTop = FMath::Clamp(TabTop, RowOfPage - Room + 1, RowOfPage); }
+	TabTop = FMath::Clamp(TabTop, 0, TabMost);
+	for (FTuneSpot S : Tabs)
+	{
+		const int32 InView = FMath::RoundToInt(S.At.Y) - TabTop;
+		if (InView < 0 || InView >= Room) continue;
+		S.At.Y = From + InView * ChipRow;
+		Parts.Add(S);
+	}
+	return From + FMath::Min(Rows, Room) * ChipRow + 6.f;
+}
+
+void STuneView::PaintGroups(FPainter& P, const TArray<FTuneSpot>& Parts) const
+{
+	const UTunePanel& T = *Panel;
+	const bool bFinding = T.IsSearching();
+	float First = 0.f, Last = 0.f;
+	for (const FTuneSpot& S : Parts)
+	{
+		const bool bOver = Under.Is(S.Part, S.Index);
+		Spots.Add(S);
+		if (S.Part == ETunePart::Search)
+		{
+			P.Fill(S.At, S.Size, bFinding ? Mustard : bOver ? Hex(0x3B6288) : Track, 9);
+			P.Fill(S.At + FVector2f(2, 2), S.Size - FVector2f(4, 4), Ink, 8);
+			// A small magnifying glass.
+			const FVector2f Eye = S.At + FVector2f(19, 15);
+			P.Circle(Eye, 6.5f, Ink, 2.4f, bFinding ? Mustard : Quiet);
+			P.Line({ Eye + FVector2f(4.8f, 4.8f), Eye + FVector2f(10, 10) }, bFinding ? Mustard : Quiet, 2.8f);
+			const FVector2f Where = S.At + FVector2f(38, 5);
+			float Wrote = 0.f;
+			if (T.Typed.Len() && bFinding) { P.Text(T.Typed, Where, EFont::Bold, 18, Cream); Wrote = Measure(T.Typed, Font(EFont::Bold, 18)).X; }
+			else P.Text(bFinding ? TEXT("Type a few letters, like \"height\"") : TEXT("Search all pages and lines (Ctrl+F)"), Where + FVector2f(bFinding ? 8 : 0, 0), EFont::Bold, 18, Quiet);
+			if (bFinding && FMath::Frac(FPlatformTime::Seconds()) < .6) P.Fill(Where + FVector2f(Wrote + 2, 1), { 2.5f, 22 }, Mustard);
+			continue;
+		}
+		const bool bGroup = S.Part == ETunePart::Group;
+		const bool bThis = !bFinding && (bGroup ? T.Pages[T.Page].Group == (ETuneGroup)S.Index : S.Index == T.Page);
+		P.Fill(S.At, S.Size, bThis ? (bGroup ? Teal : Mustard) : bOver ? Hex(0x3B6288) : bGroup ? NavyLight : Navy, bGroup ? 15.f : 7.f);
+		P.Text(bGroup ? FString(FTuneGroups::NameOf((ETuneGroup)S.Index)) : T.Pages[S.Index].Name, S.At + FVector2f(10, 3), EFont::Bold, ChipPx, bThis && !bGroup ? Ink : Cream);
+		if (!bGroup) { if (First == 0.f) First = S.At.Y; Last = S.At.Y + ChipHigh; }
+	}
+	if (TabMost > 0 && Last > First)
+	{
+		const float Long = Last - First, Part = FMath::Max(Long * .25f, Long * Long / (Long + TabMost * ChipRow));
+		P.Fill({ Wide - 15, First }, { 8, Long }, Track, 4);
+		P.Fill({ Wide - 15, First + (Long - Part) * TabTop / TabMost }, { 8, Part }, Quiet, 4);
+	}
+}
+
+void STuneView::PaintFound(FPainter& P, const TArray<int32>& Shown, float From, int32 Fits) const
+{
+	const UTunePanel& T = *Panel;
+	const int32 Skip = FMath::RoundToInt(Top);
+	for (int32 n = 0; n < Fits && T.Found.IsValidIndex(Skip + n); ++n)
+	{
+		const int32 i = Skip + n;
+		const FTuneFound& F = T.Found[i];
+		const FTunePage& Its = T.Pages[F.Page];
+		const float Y = From + n * Row;
+		Spots.Add({ ETunePart::Found, i, { 6, Y }, { Wide - 26, Row } });
+		if (T.PickedFound == i) P.Fill({ 6, Y }, { Wide - 26, Row }, Hex(0xFDB92A, .2f), 7);
+		else if (Under.Is(ETunePart::Found, i)) P.Fill({ 6, Y }, { Wide - 26, Row }, FLinearColor(1, 1, 1, .05f), 7);
+		if (F.Line == INDEX_NONE)
+		{
+			const float W = FMath::Min(Measure(Its.Name, Font(EFont::Bold, 18)).X + 22.f, 440.f);
+			P.Fill({ Edge, Y + 2.5f }, { W, 28 }, NavyLight, 7);
+			Fit(P, Its.Name, { Edge + 11, Y + 4 }, W - 22.f, 18, Cream);
+			Fit(P, FTuneGroups::NameOf(Its.Group), { Wide - 30, Y + 5 }, 220, 16, Quiet, EAlign::Right);
+			continue;
+		}
+		const FTuneLine& L = Its.Lines[F.Line];
+		const FLinearColor C = T.Locked(L) ? Dull : T.Changed(L) ? Changed : Cream;
+		Fit(P, L.Name, { Edge, Y + 3 }, 366, 19, C);
+		// Its page may be gone since it was found, and then nobody may ask the line for its value.
+		if (L.Text && (L.Change || !L.Press) && Shown.Contains(F.Page)) Fit(P, L.Text(), { 528, Y + 3 }, 130, 18, C, EAlign::Right);
+		Fit(P, Its.Name, { Wide - 30, Y + 5 }, 160, 16, Quiet, EAlign::Right);
+	}
+	if (T.Found.IsEmpty())
+	{
+		const bool bEmpty = T.Typed.IsEmpty();
+		P.Text(bEmpty ? TEXT("The pages you used last will stand here.") : TEXT("Nothing here is called that."), { Edge, From + 4 }, EFont::Bold, 18, Quiet);
+	}
+	if (T.Elsewhere.Num())
+	{
+		FString Names = T.Elsewhere[0];
+		for (int32 i = 1; i < FMath::Min(T.Elsewhere.Num(), 5); ++i) Names += TEXT(", ") + T.Elsewhere[i];
+		if (T.Elsewhere.Num() > 5) Names += FString::Printf(TEXT(" and %d more"), T.Elsewhere.Num() - 5);
+		P.Wrapped(TEXT("Also on pages that don't show right now, because they need a round, a race or another map: ") + Names, { Edge, From + Fits * Row + 4 }, Wide - 2 * Edge, EFont::Bold, 14.5f, Quiet);
+	}
+}
+
 void STuneView::Paint(FPainter& P, float High) const
 {
 	UTunePanel& T = *Panel;
@@ -73,19 +210,23 @@ void STuneView::Paint(FPainter& P, float High) const
 	const TArray<FTuneLine>& Lines = T.Pages[T.Page].Lines;
 
 	// ---- how tall: tabs may need several rows, and long pages scroll
+	const bool bGroups = UTunePanel::bGroups, bFinding = T.IsSearching();
 	const FSlateFontInfo TabFont = Font(EFont::Bold, 20);
-	TArray<FTuneSpot> Tabs;
+	TArray<FTuneSpot> Tabs, Parts;
 	FVector2f At(Edge, 16);
-	for (const int32 i : Shown)
+	if (!bGroups) for (const int32 i : Shown)
 	{
 		const float W = Measure(T.Pages[i].Name, TabFont).X + 22.f;
 		if (At.X + W > Wide - 62.f) { At.X = Edge; At.Y += 38.f; }
 		Tabs.Add({ ETunePart::Tab, i, At, { W, 32.f } });
 		At.X += W + 6.f;
 	}
-	const float From = At.Y + 46.f, Foot = 112.f;
-	const float Fits = FMath::Min(FMath::FloorToFloat((High - From - Foot) / Row), (float)Lines.Num());
-	Most = FMath::Max(Lines.Num() - Fits, 0.f);
+	const float From = bGroups ? LayGroups(Shown, High, Parts) : At.Y + 46.f, Foot = 112.f;
+	const float Room = FMath::FloorToFloat((High - From - Foot) / Row);
+	const int32 Count = bFinding ? T.Found.Num() : Lines.Num();
+	// The panel keeps its size while somebody types, so nothing jumps with every letter.
+	const float Fits = bFinding ? Room : FMath::Min(Room, (float)Count);
+	Most = FMath::Max(Count - Fits, 0.f);
 	if (ToFollow != INDEX_NONE)
 	{
 		Top = FMath::Clamp(Top, ToFollow - Fits + 1.f, (float)ToFollow);
@@ -97,6 +238,7 @@ void STuneView::Paint(FPainter& P, float High) const
 	P.Fill({ 0, 0 }, { Wide, Tall }, FLinearColor(0.012f, 0.03f, 0.055f, 0.95f), 14);
 
 	// ---- pages
+	PaintGroups(P, Parts);
 	for (const FTuneSpot& S : Tabs)
 	{
 		const bool bThis = S.Index == T.Page, bOver = Under.Is(ETunePart::Tab, S.Index);
@@ -114,8 +256,9 @@ void STuneView::Paint(FPainter& P, float High) const
 	Button(ETunePart::Close, 0, { Wide - 50, 14 }, { 34, 34 }, TEXT("X"), 20);
 
 	// ---- lines
+	if (bFinding) PaintFound(P, Shown, From, FMath::RoundToInt(Fits));
 	const int32 Skip = FMath::RoundToInt(Top);
-	for (int32 n = 0; n < FMath::RoundToInt(Fits) && Lines.IsValidIndex(Skip + n); ++n)
+	for (int32 n = 0; !bFinding && n < FMath::RoundToInt(Fits) && Lines.IsValidIndex(Skip + n); ++n)
 	{
 		const int32 i = Skip + n;
 		const FTuneLine& L = Lines[i];
@@ -192,7 +335,7 @@ void STuneView::Paint(FPainter& P, float High) const
 	}
 	if (Most > 0.f)
 	{
-		const float Long = Fits * Row, Part = FMath::Max(Long * Fits / Lines.Num(), 30.f);
+		const float Long = Fits * Row, Part = FMath::Max(Long * Fits / Count, 30.f);
 		P.Fill({ Wide - 15, From }, { 8, Long }, Track, 4);
 		P.Fill({ Wide - 15, From + (Long - Part) * Top / Most }, { 8, Part }, Held.Part == ETunePart::Scroll || Under.Part == ETunePart::Scroll ? Mustard : Quiet, 4);
 		Spots.Add({ ETunePart::Scroll, 0, { Wide - 20, From }, { 20, Long } });
@@ -200,9 +343,15 @@ void STuneView::Paint(FPainter& P, float High) const
 
 	// ---- the bottom
 	const float F = From + Fits * Row + 10.f;
+	if (bFinding)
+	{
+		P.Text(TEXT("Keys: type, up and down to pick, Enter: go there, left and right: change it right here, Delete: reset it, Esc: back"), { Edge, F + 44 }, EFont::Bold, 13.f, Quiet);
+		P.Text(TEXT("The keyboard is for typing now. Esc or a click beside the menu gives it back to the car."), { Edge, F + 66 }, EFont::Bold, 14.5f, Quiet);
+		return;
+	}
 	const bool bAny = Lines.ContainsByPredicate([&T](const FTuneLine& L) { return T.Changed(L) && !L.Key.IsNone() && !T.Locked(L) && !L.bKeep; });
 	Button(ETunePart::ResetPage, 0, { Wide - 20 - 190, F }, { 190, 32 }, TEXT("Reset this page"), 18, !bAny);
 	P.Text(TEXT("Changes save themselves and turn blue. Keep driving with your keys."), { Edge, F + 4 }, EFont::Bold, 14.5f, Quiet);
 	P.Text(TEXT("Mouse: click, drag the sliders, wheel to scroll or change a value. Round arrow: reset"), { Edge, F + 44 }, EFont::Bold, 14.5f, Quiet);
-	P.Text(TEXT("Keys: arrows, Enter, Tab: next page, Delete: reset a line, Backspace: reset all, F2: next setup, F1: close"), { Edge, F + 66 }, EFont::Bold, 13.f, Quiet);
+	P.Text(bGroups ? TEXT("Keys: arrows, Enter, Tab: next page, Ctrl+F: search, Delete: reset a line, Backspace: reset all, F2: next setup, F1: close") : TEXT("Keys: arrows, Enter, Tab: next page, Delete: reset a line, Backspace: reset all, F2: next setup, F1: close"), { Edge, F + 66 }, EFont::Bold, bGroups ? 12.f : 13.f, Quiet);
 }
