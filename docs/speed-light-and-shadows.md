@@ -248,6 +248,15 @@ One line for the PC, every choice against today, off, on, on, off within the sam
 | P7 | `r.ReflectionEnvironment 0` | all | ReflectionEnvironment | Shiny things lose the sky's gleam |
 | P8 | `r.Tonemapper.Quality 2` | all | PostProcessing | Skips film grain, keeps the dark edges |
 | P9 | `r.Streaming.FramesForFullUpdate 30` | all | game thread, slowest 1% | Nothing to see. Unreal checks which textures it needs over 30 pictures instead of 5. Meanwhile it's a switch in `perf-all` |
+| P10 | F1 `AoBeside` (`r.AmbientOcclusion.Method 1, r.AmbientOcclusion.Compute 3, r.GTAO.Downsample 1`) | all | the whole picture time, dark corners in a film | Unreal's newer dark corners (GTAO), worked out on the card's second queue while it draws other things. Today's two steps take 0.51 to 0.64 ms of the main queue. The corners look a little different, so film them next to each other. Not measured yet |
+
+**TSR with 32-bit numbers is out.** On the PC, the smoothing went from 1.47 to 1.89 ms (`towers_35`) and from 1.51 to 1.96 ms (`crowd_700`). The switches for it are gone.
+
+**The pass that records movement (0.47 ms) stays.** Moving things also draw their depth there, so leaving some out only moves that work to another pass, and TSR would smear them.
+
+The three ways left to save time on the dark corners and on the questions "is this hidden?":
+
+`-SpeedTest=merged_crowd+towers_35+crowd_700 -SpeedCompare=AoBeside+Hzb+OccNone -SpeedCompareSeconds=5`
 
 ## Three runs that show how far this road goes
 

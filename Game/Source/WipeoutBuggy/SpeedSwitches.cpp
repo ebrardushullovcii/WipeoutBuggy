@@ -1467,10 +1467,6 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("TsrExtra", TEXT("Picture"), TEXT("TSR reprojection & resurrection"), TEXT("r.TSR.ReprojectionField|r.TSR.Resurrection"), { { TEXT("Off"), 0.f } });
 	AddVar("TsrFlicker", TEXT("Picture"), TEXT("TSR flicker luma prepass"), TEXT("r.TSR.ShadingRejection.Flickering"), { { TEXT("Off (0)"), 0.f } }, false, true);
 	AddVar("TsrRejectAA", TEXT("Picture"), TEXT("TSR spatial rejection AA pass"), TEXT("r.TSR.RejectionAntiAliasingQuality"), { { TEXT("Off (0)"), 0.f } }, false, true);
-	AddVar("TsrFloats", TEXT("Picture"), TEXT("TSR counts with 32-bit numbers (same picture)"), TEXT("r.TSR.16BitVALU|r.TSR.16BitVALU.Nvidia|r.TSR.16BitVALU.AMD|r.TSR.16BitVALU.Intel"), { { TEXT("On"), 0.f } }, false, true);
-	// With 32-bit numbers Unreal has a smaller program for when flicker and resurrection are off. With 16-bit ones it always runs the big one.
-	AddVar("TsrSmall", TEXT("Picture"), TEXT("TSR's smallest rejection program (32-bit, no flicker check or resurrection)"),
-		TEXT("r.TSR.16BitVALU=0|r.TSR.16BitVALU.Nvidia=0|r.TSR.16BitVALU.AMD=0|r.TSR.16BitVALU.Intel=0|r.TSR.ShadingRejection.Flickering=0|r.TSR.Resurrection=0"), { { TEXT("On"), 1.f } }, false, true);
 	AddVar("TsrLean", TEXT("Picture"), TEXT("TSR lean at 100% (Med update, no flicker/AA/reproj/resurrect)"),
 		TEXT("r.TSR.History.UpdateQuality=1|r.TSR.ShadingRejection.Flickering=0|r.TSR.RejectionAntiAliasingQuality=0|r.TSR.ReprojectionField=0|r.TSR.Resurrection=0|r.TSR.LensDistortion=0"),
 		{ { TEXT("Lean TSR"), 1.f } }, false, true);
@@ -1480,6 +1476,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("SmoothBeside", TEXT("Picture"), TEXT("TSR async compute"), TEXT("r.TSR.AsyncCompute"), { { TEXT("All passes (3)"), 3.f } }, true, false);
 	AddVar("NoNanite", TEXT("Picture"), TEXT("Nanite off (fallback meshes)"), TEXT("r.Nanite"), { { TEXT("Off (0)"), 0.f } }, true, false);
 	AddVar("Corners", TEXT("Picture"), TEXT("Picture: ambient occlusion (SSAO)"), TEXT("r.AmbientOcclusionLevels"), { { TEXT("Off"), 0.f }, { TEXT("1 level (half cost)"), 1.f } }, true, false);
+	// Unreal's newer way to the dark corners (GTAO). It works beside the shadows on the card's second queue, so the picture waits only for joining it at the end. Compute=3 asks for that queue on every card.
+	AddVar("AoBeside", TEXT("Picture"), TEXT("Dark corners beside the shadows (GTAO)"), TEXT("r.AmbientOcclusion.Method=1|r.AmbientOcclusion.Compute=3|r.GTAO.Downsample"),
+		{ { TEXT("Half size"), 1.f }, { TEXT("Full size"), 0.f } }, false, true, 2);
 	AddVar("AoMip", TEXT("Picture"), TEXT("SSAO sharpness"), TEXT("r.AmbientOcclusionMipLevelFactor"), { { TEXT("High (0.6)"), 0.6f }, { TEXT("Medium (1.0)"), 1.0f } });
 	AddVar("Water", TEXT("Picture"), TEXT("Mirror in the water"), TEXT("r.Water.SingleLayer.Reflection"), { { TEXT("Only the sky"), 2.f }, { TEXT("Off"), 0.f } });
 	AddVar("SsrHalf", TEXT("Picture"), TEXT("Water reflection color size"), TEXT("r.SSR.HalfResSceneColor"), { { TEXT("Half size"), 1.f } });
