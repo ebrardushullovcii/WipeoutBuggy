@@ -61,7 +61,7 @@ void UActorComponent::RegisterComponent()
 	if (Owner_ && Owner_->bBegun_) { StartTick(PrimaryComponentTick, W, Owner_, this); if (!bBegun_) { bBegun_ = true; BeginPlay(); } }
 }
 void UActorComponent::UnregisterComponent() { if (!bRegistered_) return; bRegistered_ = false; OnUnregister(); if (auto* P = Cast<UPrimitiveComponent>(this)) P->Leave_(); StopTick(PrimaryComponentTick, GetWorld()); }
-void UActorComponent::DestroyComponent(bool) { if (bGarbage_) return; if (bBegun_) EndPlay(EEndPlayReason::Destroyed); UnregisterComponent(); if (auto* S = Cast<USceneComponent>(this)) { S->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform); const auto Kids = S->Kids_; for (const auto& K : Kids) K->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform); } if (Owner_) { Owner_->Comps_.Remove(this); if (Owner_->RootComponent.P == this) Owner_->RootComponent = nullptr; } bGarbage_ = true; }
+void UActorComponent::DestroyComponent(bool) { if (bGarbage_) return; if (bBegun_) EndPlay(EEndPlayReason::Destroyed); UnregisterComponent(); if (auto* S = Cast<USceneComponent>(this)) { S->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform); const auto Kids = S->Kids_; for (const auto& K : Kids) K->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform); } if (Owner_) { Owner_->Comps_.Remove(this); if (Owner_->RootComponent.Get() == this) Owner_->RootComponent = nullptr; } bGarbage_ = true; }
 void UActorComponent::AddTickPrerequisiteActor(AActor* A) { if (A) PrimaryComponentTick.After_.push_back(&A->PrimaryActorTick); }
 void USceneComponent::Work_() const
 {
@@ -135,9 +135,9 @@ void UStaticMeshComponent::MakeSolid_(FSolid& S) const
 }
 FBoxSphereBounds UStaticMeshComponent::CalcBounds(const FTransform& X) const { return Mesh_ ? Mesh_->GetBounds().TransformBy(X) : FBoxSphereBounds(X.T, FVector(), 0); }
 void UStaticMeshComponent::GetLocalBounds(FVector& A, FVector& B) const { if (Mesh_) { A = Mesh_->Box_.Min; B = Mesh_->Box_.Max; } else A = B = FVector(); }
-UMaterialInterface* UStaticMeshComponent::GetMaterial(int32 i) const { return Mats_.IsValidIndex(i) && Mats_[i] ? Mats_[i].P : Mesh_ ? Mesh_->GetMaterial(i) : nullptr; }
+UMaterialInterface* UStaticMeshComponent::GetMaterial(int32 i) const { return Mats_.IsValidIndex(i) && Mats_[i] ? Mats_[i].Get() : Mesh_ ? Mesh_->GetMaterial(i) : nullptr; }
 int32 UStaticMeshComponent::GetNumMaterials() const { return Mesh_ ? FMath::Max(1, Mesh_->Slots_.Num()) : 0; }
-UBodySetup* UStaticMeshComponent::GetBodySetup() { return Mesh_ ? Mesh_->Setup_.P : nullptr; }
+UBodySetup* UStaticMeshComponent::GetBodySetup() { return Mesh_ ? Mesh_->Setup_.Get() : nullptr; }
 
 // ---- actors
 AActor::AActor() { if (Outer_) World_ = Cast<UWorld>(Outer_); }
@@ -165,7 +165,7 @@ bool AActor::Destroy(bool, bool)
 	const TArray<UActorComponent*> L = Comps_.Array(); for (UActorComponent* C : L) { if (C->bBegun_) C->EndPlay(EEndPlayReason::Destroyed); C->UnregisterComponent(); C->bGarbage_ = true; } if (RootComponent) RootComponent->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform); StopTick(PrimaryActorTick, World_); World_->bSweep_ = true; bGarbage_ = true; return true;
 }
 void APawn::PawnClientRestart() { if (!InputComponent) { InputComponent = NewObject<UEnhancedInputComponent>(this); SetupPlayerInputComponent(InputComponent); InputComponent->RegisterComponent(); } }
-APlayerController* APawn::GetLocalViewingPlayerController() const { return Cast<APlayerController>(Controller.P); }
+APlayerController* APawn::GetLocalViewingPlayerController() const { return Cast<APlayerController>(Controller.Get()); }
 void AController::Possess(APawn* P) { if (Pawn_ && Pawn_ != P) UnPossess(); if (!P) return; if (P->Controller && P->Controller != this) P->Controller->UnPossess(); Pawn_ = P; P->PossessedBy(this); P->PrimaryActorTick.After_.push_back(&PrimaryActorTick); SetControlRotation(P->GetActorRotation()); OnPossess(P); }
 void AController::UnPossess() { if (!Pawn_) return; APawn* P = Pawn_; Pawn_ = nullptr; std::erase(P->PrimaryActorTick.After_, &PrimaryActorTick); P->UnPossessed(); }
 void AController::GetPlayerViewPoint(FVector& L, FRotator& R) const { if (const auto* P = Cast<const APlayerController>(this)) if (P->PlayerCameraManager) { P->PlayerCameraManager->GetCameraViewPoint(L, R); return; } if (AActor* A = GetViewTarget()) { L = A->GetActorLocation(); R = A->GetActorRotation(); } }
@@ -251,7 +251,7 @@ bool UWorld::Ray_(FHitResult& H, const FVector& A, const FVector& B, double Radi
 		if (P.X - R > Hi.X || P.X + R < Lo.X || P.Y - R > Hi.Y || P.Y + R < Lo.Y || P.Z - R > Hi.Z || P.Z + R < Lo.Z || !Counts_(C, Channel, Types, Q, ECR_Block)) continue; if (S->Sweep(Bare(C), A, B, Radius, Best)) { Who = C; bGround = false; }
 	}
 	H.Location = Who ? Best.Center : B; if (!Who) return false; H.bBlockingHit = 1; H.bStartPenetrating = Best.bInside; H.Time = float(Best.Time); H.Distance = float((B - A).Size() * Best.Time); H.ImpactPoint = Best.Point; H.Normal = H.ImpactNormal = Best.Normal; H.PenetrationDepth = float(Best.Depth); H.Comp_ = Who; H.FaceIndex = Best.Face; H.BoneName = NAME_None;
-	if (Q.bReturnPhysicalMaterial) H.PhysMaterial = Who->Phys_ ? Who->Phys_.P : bGround || Best.Surface ? UPhysicalMaterial::Of_(Best.Surface) : UPhysicalMaterial::Of_(-1); return true;
+	if (Q.bReturnPhysicalMaterial) H.PhysMaterial = Who->Phys_ ? Who->Phys_.Get() : bGround || Best.Surface ? UPhysicalMaterial::Of_(Best.Surface) : UPhysicalMaterial::Of_(-1); return true;
 }
 bool UWorld::Touch_(TArray<FOverlapResult>* Out, const FVector& P, const FQuat& R, int Channel, uint32 Types, const FCollisionShape& S, const FCollisionQueryParams& Q, bool bBlockOnly) const
 {
