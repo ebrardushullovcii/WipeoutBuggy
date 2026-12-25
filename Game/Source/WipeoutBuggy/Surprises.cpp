@@ -62,7 +62,7 @@ void ASurprises::NewRound()
 {
 	if (Serial == Round->Serial) return;
 	Serial = Round->Serial;
-	Dice.Initialize(Round->Seed() * 19 + 7);
+	Dice.Initialize(int32(uint32(Round->Seed()) * 19u + 7u));
 	Chest.Reset(*Round, Dice);
 	Small.Reset(*Round, Dice);
 	Dustin.Reset(Dice);
