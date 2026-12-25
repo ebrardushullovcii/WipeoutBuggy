@@ -77,7 +77,7 @@ set: tower_stats.LightningTower_*_Damage.Value = *0.8
 | `xp`, `tank`, `health` | What you start with. Tank and health in percent |
 | `tower: WaterCannon 3/2 at 47 135` | Path a 3 and path b 2, anywhere on the map, or `on square 3`. The game's own rules decide whether it fits |
 | `merge: 1 and 2`, `upgrade: 2 to 3/2`, `knock: 1` | With the first, second and so on tower of the file |
-| `weapon: SharkPack 3`, `effect: MoreAtOnce 1`, `drop: name` | Weapons and effects with their level, and dropping one from the car |
+| `weapon: SharkPack 3`, `effect: MoreAtOnce 1`, `drop: name` | Weapons and effects with their level, and dropping one from the car. A car with no weapon left after the first steps gets its own starting weapon at level 1, as the real game does with such a start file, and the round has a note. For a standing car that should do nothing: `weapon: FireTrail`. `drop: PersonalWave, none instead` keeps the car bare, for scenes that measure something else. The real game can't play those, and the export says so |
 | `item: Grandpa`, `item: Goat` | Let the harness throw that road item (`data/items.csv`) once per wave through `AItemThrower` |
 | `loot: off` | Keep chests off the map so solo weapon/item runs are not altered by random chest pickups |
 | `enemies: 30 Surfer on road 1 at 100` | 100 metres down that road, or `near 20 -40`. `health 50` at the end changes theirs |

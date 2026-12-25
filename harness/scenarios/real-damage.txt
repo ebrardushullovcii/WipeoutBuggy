@@ -17,6 +17,8 @@ seed: 1
 waves: 6-6
 seconds: 100
 place: 32 96 0
+# A car always has a weapon: with none, the real game and the harness both give it its own at level 1. So the scenes that want none
+# carry Fire Trail, which only burns while the car boosts and does nothing from a car that stands.
 drop: PersonalWave
 set: rules.NonstopFirstSeconds = 0.5
 set: enemies.Surfer.Health = *100
@@ -28,6 +30,7 @@ wave 6: 5 Surfer in groups of 1 on road 1 from 96 over 4
 
 # Nothing at all: what the crowd does by itself.
 [Nothing]
+weapon: FireTrail
 
 # Ten weapons at level 3, the car beside the tank. The Buggy's own, four other cars' own that fire while standing, and one of each other way to fire.
 [Weapon PersonalWave 3]
@@ -53,37 +56,53 @@ weapon: SquirtGun 3
 
 # Every tower at 2/2 by itself on square 11, halfway down the road.
 [Tower WaterCannon 2/2]
+weapon: FireTrail
 tower: WaterCannon 2/2 on square 11
 [Tower Freezer 2/2]
+weapon: FireTrail
 tower: Freezer 2/2 on square 11
 [Tower GiantFan 2/2]
+weapon: FireTrail
 tower: GiantFan 2/2 on square 11
 [Tower LightningTower 2/2]
+weapon: FireTrail
 tower: LightningTower 2/2 on square 11
 [Tower Decoy 2/2]
+weapon: FireTrail
 tower: Decoy 2/2 on square 11
 [Tower Whirlpool 2/2]
+weapon: FireTrail
 tower: Whirlpool 2/2 on square 11
 [Tower RampTower 2/2]
+weapon: FireTrail
 tower: RampTower 2/2 on square 11
 [Tower Lighthouse 2/2]
+weapon: FireTrail
 tower: Lighthouse 2/2 on square 11
 [Tower LifeguardPost 2/2]
+weapon: FireTrail
 tower: LifeguardPost 2/2 on square 11
 [Tower UrchinNursery 2/2]
+weapon: FireTrail
 tower: UrchinNursery 2/2 on square 11
 [Tower HermitCrab 2/2]
+weapon: FireTrail
 tower: HermitCrab 2/2 on square 11
 [Tower ShirtCannon 2/2]
+weapon: FireTrail
 tower: ShirtCannon 2/2 on square 11
 [Tower Signpost 2/2]
+weapon: FireTrail
 tower: Signpost 2/2 on square 11
 [Tower Bank 2/2]
+weapon: FireTrail
 tower: Bank 2/2 on square 11
 
 # Max Volume never shoots. He makes the Water Cannon on the next square hit harder, so the cannon is here alone and with him.
 [Tower WaterCannon 0/0 on square 9]
+weapon: FireTrail
 tower: WaterCannon 0/0 on square 9
 [Tower MaxVolume 2/2 with that WaterCannon]
+weapon: FireTrail
 tower: WaterCannon 0/0 on square 9
 tower: MaxVolume 2/2 on square 11
