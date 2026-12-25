@@ -1031,9 +1031,9 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		if (FMath::FRand() < Dt * 24.f) Round->Fx()->Splash(End, 0.35f, EFxLook::Heat);
 		const FDamageFrom Beam{ Index, NAME_None, NAME_None, Dt };
 		Line(*T, Stat(N_LineLength) * 100.f, Stat(N_LineWidth) * 100.f, BeamHits);
-		for (FSurfer* S : BeamHits) if (S != T) { S->WetUntil = Now + Wet; C->Hurt(*S, D * 0.5f, Beam); }
+		for (FSurfer* S : BeamHits) if (S != T) { S->WetUntil = FMath::Max(S->WetUntil, Now + Wet); C->Hurt(*S, D * 0.5f, Beam); }
 		BeamHits.Reset();
-		T->WetUntil = Now + Wet;
+		T->WetUntil = FMath::Max(T->WetUntil, Now + Wet);
 		C->Hurt(*T, D * Stat(N_StrongestDamage, 1.f), Beam);
 		return;
 	}
@@ -1050,15 +1050,15 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 	const auto Strike = [=, this](FSurfer& S, bool bMain, const FVector2f& Dir)
 	{
 		ACrowd* K = Round->Crowd();
-		S.WetUntil = K->Clock() + Wet;
+		const double HitNow = K->Clock();
+		S.WetUntil = FMath::Max(S.WetUntil, HitNow + Wet);
 		const float D = Damage * (bMain ? Strong : 1.f);
 		if (Slide > 0.f) K->Stop(S, Slide, false, Index);
 		K->Push(S, PushBy, Dir, Index);
 		if (Burn > 0.f)
 		{
 			const float Hot = D * Burn;
-			const double BurnNow = K->Clock();
-			if (BurnNow >= S.BurnUntil || Hot >= S.Burn) { S.Burn = Hot; S.BurnUntil = BurnNow + BurnSec; S.BurnBy = Index; }
+			if (HitNow >= S.BurnUntil || Hot >= S.Burn) { S.Burn = Hot; S.BurnUntil = HitNow + BurnSec; S.BurnBy = Index; }
 		}
 		K->Hurt(S, D, Me);
 	};

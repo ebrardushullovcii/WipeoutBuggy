@@ -1218,7 +1218,7 @@ void ARoundGame::MoveWaters(float Dt)
 			if (S.Mood == ESurferMood::Chase || S.Mood == ESurferMood::Gather || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) return;
 			if (S.Mood != ESurferMood::HitTank && S.Mood != ESurferMood::HitTower && FVector2f::Distance(S.Flat(), R.At(S.Along)) > 900.f) return;
 			W.Done.Add(S.Id);
-			S.WetUntil = Now + W.Wet;
+			S.WetUntil = FMath::Max(S.WetUntil, Now + W.Wet);
 			if (W.Slide > 0.f) Surfers->Stop(S, W.Slide, false, W.Tower);
 			if (W.bForce) S.PushRest = 0;
 			Surfers->Push(S, W.Push, FVector2f::ZeroVector, W.Tower);
