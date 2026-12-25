@@ -24,6 +24,7 @@
 #include "Finds.h"
 #include "FxField.h"
 #include "FxStrips.h"
+#include "GameFirst.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
@@ -1124,6 +1125,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOwn("DrawFirst", TEXT("Optimizations"), TEXT("Give the render thread priority on a busy PC"),
 		{ { TEXT("Usual priority"), 0.f }, { TEXT("One step higher"), 1.f } }, SetDrawFirst);
 #endif
+
+	AddOwn("GameFirst", TEXT("Optimizations"), TEXT("Windows lets the game go first, only while it's in front"),
+		{ { TEXT("As the game comes: on, but off in speed tests"), 0.f }, { TEXT("Above normal"), 1.f }, { TEXT("Usual priority"), 2.f } },
+		[](float V) { const int32 Way = FMath::RoundToInt(V); FGameFirst::Set(Way == 0 ? FGameFirst::ComesOn() : Way == 1); });
 
 	AddOpt("TowerSmallCull", TEXT("OPT: Tiny tower details culled far away"),
 		{ { TEXT("Cull beyond 130-220 m"), 1.f }, { TEXT("Never cull, as before"), 0.f } },

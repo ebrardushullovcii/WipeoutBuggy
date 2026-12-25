@@ -4,6 +4,7 @@
 #include "Crowd.h"
 #include "Engine/Engine.h"
 #include "Finds.h"
+#include "GameFirst.h"
 #include "HAL/IConsoleManager.h"
 #include "MapActors.h"
 #include "MaxAct.h"
@@ -147,6 +148,11 @@ namespace EnginePicture
 				SetIntVar(TEXT("r.InstanceCulling.OcclusionCull"), ChoiceIdx == 0 ? 0 : 1);
 				SetIntVar(TEXT("r.GTSyncType"), ChoiceIdx == 2 ? 1 : 0);
 			}).EveryCar();
+
+		P.Switch(TEXT("Windows lets the game go first while it's in front"), "EngGameFirst",
+			[] { return FGameFirst::IsOn(); },
+			[](bool bOn) { FGameFirst::Set(bOn); }).EveryCar();
+		P.Action(TEXT("The game's priority in Windows right now"), nullptr, [] { return FGameFirst::Summary(); });
 
 		P.Choice(TEXT("HZB occlusion culling"), "EngHzbOcc",
 			[] { return TArray<FString>{ TEXT("Hardware queries (0)"), TEXT("HZB (1)") }; },
