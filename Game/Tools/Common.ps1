@@ -7,6 +7,38 @@ function Find-Engine([string]$Hint) {
   throw 'Unreal Engine 5.9 not found. Set the UE_ROOT environment variable to its folder.'
 }
 
+# The kind of processor a program or DLL is made for, from its own header: 0x8664 is 64 bit Intel and AMD. 0 when it isn't one.
+function Get-Machine([string]$File) {
+  $bytes = [IO.File]::ReadAllBytes($File)
+  if ($bytes.Length -lt 64 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { return 0 }
+  $at = [BitConverter]::ToInt32($bytes, 60)
+  if ($at -lt 0 -or $at + 6 -gt $bytes.Length -or [BitConverter]::ToUInt32($bytes, $at) -ne 0x4550) { return 0 }
+  [int][BitConverter]::ToUInt16($bytes, $at + 4)
+}
+
+# The files of the Visual C++ runtime that Unreal brings along for games, 64 bit Intel and AMD only. Of two with the same name, the newer one.
+function Get-Runtime([string]$Engine) {
+  $from = "$Engine\Engine\Binaries\ThirdParty\AppLocalDependencies\Win64"
+  if (Test-Path "$from\x64") { $from = "$from\x64" }
+  if (-not (Test-Path $from)) { return }
+  # arm64ec calls itself 0x8664 too, so the folder's name counts as well.
+  Get-ChildItem $from -Recurse -Filter *.dll | Where-Object { $_.FullName -notmatch '[\\/]arm64(ec)?[\\/]' -and (Get-Machine $_.FullName) -eq 0x8664 } |
+    Group-Object Name | ForEach-Object { $_.Group | Sort-Object { $_.VersionInfo.FileVersionRaw } -Descending | Select-Object -First 1 }
+}
+
+# Puts them beside every program of a packaged game, where Windows looks first, and checks that the three every Unreal game needs are there.
+function Add-Runtime($Files, [string]$Windows) {
+  if (-not $Files) { Write-Warning "This Unreal brings no 64 bit runtime files in AppLocalDependencies, so the game relies on Microsoft's installer on other computers."; return }
+  foreach ($folder in 'WipeoutBuggy\Binaries\Win64', 'Engine\Binaries\Win64') {
+    $to = Join-Path $Windows $folder
+    if (Test-Path $to) { $Files | ForEach-Object { Copy-Item $_.FullName $to -Force } }
+  }
+  foreach ($name in 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll') {
+    $there = Join-Path $Windows "WipeoutBuggy\Binaries\Win64\$name"
+    if (-not (Test-Path $there) -or (Get-Machine $there) -ne 0x8664) { throw "No 64 bit $name got beside the game, so it would not start on a computer without Visual C++." }
+  }
+}
+
 function Start-Tool([string]$Exe, [string[]]$Arguments, [string]$Name) {
   $logs = Join-Path $Game 'Saved\Logs'
   New-Item -ItemType Directory -Force $logs | Out-Null
