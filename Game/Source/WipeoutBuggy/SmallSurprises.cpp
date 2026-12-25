@@ -6,6 +6,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "RoundGame.h"
+#include "SmallShapes.h"
 #include "Surprises.h"
 #include "TowerActor.h"
 
@@ -114,6 +115,9 @@ FSmallSurprises::FSmallSurprises()
 	All[(int32)ESmall::Derby] = MakeTumbleweedDerby();
 	All[(int32)ESmall::Inspection] = MakeSafetyInspection();
 	All[(int32)ESmall::Burps] = MakePlugholeBurps();
+	All[(int32)ESmall::Mice] = MakeCraterMice();
+	All[(int32)ESmall::Cow] = MakeReturnToSender();
+	All[(int32)ESmall::Soup] = MakeSoupToGo();
 }
 
 FSmallSurprises::~FSmallSurprises() = default;
@@ -126,6 +130,7 @@ void FSmallSurprises::Reset(ARoundGame& Game, FRandomStream& Luck)
 	Done = LastWave = 0; AskIn = 0.f;
 	bSwapped = Luck.FRand() < 0.5f;
 	Host = ASurprises::Of(&Game);
+	bPrepared = false;
 }
 
 void FSmallSurprises::End(ARoundGame& Game)
@@ -137,8 +142,12 @@ void FSmallSurprises::End(ARoundGame& Game)
 
 ESmall FSmallSurprises::Turn(const ARoundGame& Game, int32 Time) const
 {
-	for (int32 i = 0; i < (int32)ESmall::Num; i += 2) if (All[i]->Map() == Game.MapName()) return ESmall(i + ((Time == 1) != bSwapped ? 1 : 0));
-	return ESmall::Num;
+	// This map's two, in the order of the list. A map that has only one so far gets it the first time.
+	ESmall Mine[2] = { ESmall::Num, ESmall::Num };
+	int32 Count = 0;
+	for (int32 i = 0; i < (int32)ESmall::Num && Count < 2; ++i) if (All[i]->Map() == Game.MapName()) Mine[Count++] = ESmall(i);
+	if (Count < 2) return Time == 0 ? Mine[0] : ESmall::Num;
+	return Mine[(Time == 1) != bSwapped ? 1 : 0];
 }
 
 bool FSmallSurprises::Fits(const ARoundGame& Game) const
@@ -172,26 +181,52 @@ void FSmallSurprises::Advance(ARoundGame& Game, float Dt)
 
 void FSmallSurprises::Prepare(ARoundGame& Game, FPropArt& Art)
 {
+	// The lists of models don't change during a round, and asking all of them in every picture adds up.
+	if (bPrepared) return;
+	bPrepared = true;
 	if (!bWildAsked && Host.IsValid()) { bWildAsked = true; bWild = Wild.Setup(Host.Get()); }
 	for (int32 i = 0; i < (int32)ESmall::Num; ++i)
 	{
-		const bool bHas = bWild && All[i]->HasArt(Art, Wild);
+		FSmallSurprise& It = *All[i];
+		const bool bHere = It.Map() == Game.MapName();
+		const bool bHas = (bWild || !It.UsesWild()) && It.HasArt(Art, Wild);
 		// Loaded early in the round, so nothing is missing when it starts.
-		if (bHas && !bArt[i] && All[i]->Map() == Game.MapName()) All[i]->Need(Art, Wild);
-		bArt[i] = bHas;
+		if (bHas && !bArt[i] && bHere) It.Need(Art, Wild);
+		// One whose models aren't imported yet is made of plain shapes, if it knows how. Their meshes are made now and not when it starts.
+		bStandIn[i] = It.CanStandIn() && (!bHas || FSmallShapes::bAlways);
+		if (bStandIn[i] && bHere) MakeShapes();
+		bArt[i] = bHas || bStandIn[i];
 	}
+	for (int32 i = 0; i < (int32)ESmall::Num; ++i) { All[i]->Toys = Shapes.Get(); All[i]->bPlain = bStandIn[i]; }
+}
+
+void FSmallSurprises::MakeShapes()
+{
+	if (Shapes || !Host.IsValid()) return;
+	Shapes = MakeUnique<FSmallShapes>();
+	Shapes->Setup(Host.Get());
 }
 
 void FSmallSurprises::Draw(ARoundGame& Game, FPropArt& Art)
 {
 	Prepare(Game, Art);
-	if (!bWild) return;
-	Wild.Begin();
-	if (FSmallSurprise* It = Now()) It->Draw(Game, Art, Wild);
-	Wild.End();
+	FSmallSurprise* It = Now();
+	// The shapes sleep until one runs, and again once the last of them is put away.
+	const bool bShapes = Shapes && (It || Shapes->IsAwake());
+	if (bWild) Wild.Begin();
+	if (bShapes) Shapes->Begin();
+	if (It && (bWild || !It->UsesWild())) It->Draw(Game, Art, Wild);
+	if (bShapes) Shapes->End();
+	if (bWild) Wild.End();
 }
 
-bool FSmallSurprises::Points(FVector& At) const { const FSmallSurprise* It = bArrow ? Now() : nullptr; return It && It->Points(At); }
+bool FSmallSurprises::Points(FVector& At) const
+{
+	const FSmallSurprise* It = Now();
+	return It && (It->CanStandIn() ? bArrowNew : bArrow) && It->Points(At);
+}
+
+const TCHAR* FSmallSurprises::PointsText() const { const FSmallSurprise* It = Now(); return It ? It->PointsText() : TEXT(""); }
 
 // ---------------------------------------------------------------- the saved round
 
@@ -219,7 +254,12 @@ FString FSmallSurprises::StartNow(ARoundGame& Game, ESmall Which)
 	if (Game.IsOver()) return TEXT("The round is over");
 	if (Game.GetPhase() != ERoundPhase::Fighting) return TEXT("Start a wave first");
 	End(Game);
-	All[i]->Need(Game.Arms()->Art(), Wild);
+	// The switch for plain shapes on the F1 menu counts from the next start on.
+	if (All[i]->CanStandIn()) bStandIn[i] = FSmallShapes::bAlways || !All[i]->HasArt(Game.Arms()->Art(), Wild);
+	All[i]->bPlain = bStandIn[i];
+	// From the menu it also runs on a map that isn't its own, where nobody made its shapes ahead.
+	if (bStandIn[i]) { MakeShapes(); All[i]->Toys = Shapes.Get(); }
+	else All[i]->Need(Game.Arms()->Art(), Wild);
 	if (!All[i]->Start(Game, true)) return All[i]->Map() == Game.MapName() ? FString(TEXT("Not possible right now")) : FString::Printf(TEXT("Only on this map: %s"), *All[i]->Map().ToString());
 	Running = Which;
 	return FString(All[i]->Title()) + TEXT(": here it comes");
@@ -234,11 +274,20 @@ bool FSmallSurprises::GoTo(ARoundGame& Game, ESmall Which) const
 	return true;
 }
 
+bool FSmallSurprises::GoToRunning(ARoundGame& Game) const
+{
+	const FSmallSurprise* It = Now();
+	FVector2f At = FVector2f::ZeroVector, Look = FVector2f::ZeroVector;
+	if (!It || !Game.Car() || Game.IsOver() || !It->Lookout(At, Look)) return false;
+	Game.Car()->PlaceAt(FVector(At.X, At.Y, Game.Arms()->Floor(At, 5000.f) + 20.f), FVector(Look.X, Look.Y, 0.));
+	return true;
+}
+
 FString FSmallSurprises::Told(const ARoundGame& Game) const
 {
 	if (const FSmallSurprise* It = Now()) return FString(It->Title()) + TEXT(" runs");
 	const ESmall Next = Turn(Game, Done);
-	if (Next == ESmall::Num) return TEXT("none on this map");
+	if (Next == ESmall::Num) return Done > 0 ? TEXT("this map's have had their turn") : TEXT("none on this map");
 	if (Done > 1) return TEXT("both had their turn");
 	const FString Name = All[(int32)Next]->Title();
 	if (!bArt[(int32)Next]) return Name + TEXT(": its models aren't imported yet");

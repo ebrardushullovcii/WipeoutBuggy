@@ -50,3 +50,21 @@ DustinStaySeconds,60,seconds,Dustin: how long he waits for the car. The time bet
 DustinSuckSeconds,3,seconds,Dustin: how long the stars keep coming in
 DustinFadedShare,0.1,share,Dustin: so much of the XP that faded since his last visit comes back. Everything that still lies there counts in full
 DustinSize,1,times,Dustin: how big he is
+MiceSeconds,18,seconds,Crater Mice: how long the mice keep looking out of their holes
+MiceCount,3,mice,Crater Mice: how many holes there are
+MiceXp,10,XP,Crater Mice: what each mouse spits out when its helmet is tapped
+MiceUpSeconds,2.6,seconds,Crater Mice: how long a mouse stays up
+MiceDownSeconds,1.4,seconds,Crater Mice: how long it stays down before it looks out again
+MiceTapMetres,2.6,metres,Crater Mice: how close the car has to come to tap a helmet
+MiceApartMetres,14,metres,Crater Mice: from one hole to the next
+CowSeconds,12,seconds,Return to Sender: from the UFO's arrival until it is gone again
+CowFallSeconds,5,seconds,Return to Sender: how long the cow falls
+CowHighMetres,12,metres,Return to Sender: how high the UFO hovers
+CowCircleMetres,5,metres,Return to Sender: how wide the lit circle is from its middle to its rim
+CowAwayMetres,35,metres,Return to Sender: how far ahead of the car the circle appears
+CowXp,40,XP,Return to Sender: for bouncing her back into the saucer
+SoupSeconds,15,seconds,Soup to Go: how long the soup lasts
+SoupHeal,0.25,share,Soup to Go: how much of the car's full health the rest of the soup brings back
+SoupDogSpeed,11,m/s,Soup to Go: how fast the dog skis
+SoupReachMetres,3.5,metres,Soup to Go: how close the car has to come to him
+SoupLeadMetres,25,metres,Soup to Go: how far ahead of the car he comes by

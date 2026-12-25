@@ -4,6 +4,8 @@
 #include "EngineUtils.h"
 #include "GameData.h"
 #include "LootField.h"
+#include "MapTables.h"
+#include "MapTrick.h"
 #include "MovingWater.h"
 #include "RoundGame.h"
 #include "ViewCull.h"
@@ -121,7 +123,7 @@ const TCHAR* ASurprises::ArrowText(const ARoundGame* Game)
 {
 	FVector At;
 	const ASurprises* S = Of(Game);
-	return S && S->Small.Points(At) ? TEXT("Your stars") : TEXT("Runs away");
+	return S && S->Small.Points(At) ? S->Small.PointsText() : TEXT("Runs away");
 }
 
 void ASurprises::StarFaded(const ARoundGame* Game, const FVector& At, float Xp) { if (ASurprises* S = Of(Game)) { S->NewRound(); S->Dustin.Faded(At, Xp); } }
@@ -131,6 +133,9 @@ bool ASurprises::IsQuietWave(const ARoundGame& Game)
 	const FWaveInfo* Info = Game.WaveInfo();
 	if (!Info) return false;
 	for (const FWaveGroup& G : Info->Groups) if (FGameData::Get().Enemy(G.Enemy).bBoss) return false;
+	// A new map's big event: the wave it comes in, and one that somebody started by hand.
+	if (const FMapEventPlan* Event = FMapTables::Event(Game.MapName()); Event && Event->IsIn(Game.Wave(), Game.WaveCount(), Game.IsEndless())) return false;
+	if (const AMapTricks* Tricks = AMapTricks::Get(Game.GetWorld()); Tricks && Tricks->Clock.Stage == EMapEvent::Now) return false;
 	const FWaterRise* Rise = AMovingWater::RiseOf(Game.MapName());
 	return !Rise || !Rise->IsUp(Game.Wave(), Game.WaveCount(), Game.IsEndless());
 }

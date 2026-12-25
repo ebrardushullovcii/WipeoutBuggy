@@ -8,9 +8,10 @@
 class ARoundGame;
 class ASurprises;
 class FJsonObject;
+class FSmallShapes;
 
-/** Two for each map, in this order: coast, Redwater, dam. */
-enum class ESmall : uint8 { Lunch, Gulls, Mirage, Derby, Inspection, Burps, Num };
+/** Two for each map: coast, Redwater, dam, and then the five new maps. Which map one belongs to is its own Map(), so the order here only decides the F1 menu's. */
+enum class ESmall : uint8 { Lunch, Gulls, Mirage, Derby, Inspection, Burps, Mice, Cow, Soup, Num };
 
 /** What the crowd has to know for the small surprises. Those lines are in docs/surprises/small.patch. Without them, whatever needs them stays away. */
 namespace SmallCrowd
@@ -68,6 +69,17 @@ public:
 	virtual bool Points(FVector& At) const { return false; }
 	/** For the ones with a fixed place: where to put the car to watch it, and which way it looks. */
 	virtual bool Lookout(FVector2f& At, FVector2f& Look) const { return false; }
+	/** What the arrow says that Points() asks for. */
+	virtual const TCHAR* PointsText() const { return TEXT("Your stars"); }
+	/** False for the ones that never show an animal from art/wildlife, so they also run where that isn't imported. */
+	virtual bool UsesWild() const { return true; }
+	/** True for the ones that can show themselves in plain shapes while HasArt() says no. */
+	virtual bool CanStandIn() const { return false; }
+
+	/** Plain shapes that stand in for models that aren't imported yet, see SmallShapes.h. Set by the clock before anything else is called. */
+	FSmallShapes* Toys = nullptr;
+	/** Set by the clock: it is made of plain shapes this time, because its models aren't imported or the F1 menu asks for shapes. */
+	bool bPlain = false;
 };
 
 TUniquePtr<FSmallSurprise> MakeLunchBreak();
@@ -76,6 +88,10 @@ TUniquePtr<FSmallSurprise> MakeMirage();
 TUniquePtr<FSmallSurprise> MakeTumbleweedDerby();
 TUniquePtr<FSmallSurprise> MakeSafetyInspection();
 TUniquePtr<FSmallSurprise> MakePlugholeBurps();
+// The five new maps, see docs/small-surprises-new-maps.md
+TUniquePtr<FSmallSurprise> MakeCraterMice();
+TUniquePtr<FSmallSurprise> MakeReturnToSender();
+TUniquePtr<FSmallSurprise> MakeSoupToGo();
 
 /** What several of them need. */
 namespace SmallTools
@@ -112,26 +128,33 @@ public:
 	~FSmallSurprises();
 	void Reset(ARoundGame& Game, FRandomStream& Luck);
 	void Advance(ARoundGame& Game, float Dt);
-	/** Asks for the models of this map's surprises, so nothing is missing when one starts. */
+	/** Asks for the models of this map's surprises, so nothing is missing when one starts. Once a round, however often it's called. */
 	void Prepare(ARoundGame& Game, FPropArt& Art);
 	void Draw(ARoundGame& Game, FPropArt& Art);
 	/** A round is only written down between two waves, when none of them runs. So this is just what already happened. */
 	void Save(FJsonObject& Into) const;
 	void Load(const FJsonObject& From);
 	bool Points(FVector& At) const;
+	const TCHAR* PointsText() const;
 
 	/** What a hard hat lets through. Read by ACrowd::Hurt, so it's a plain number. */
 	static inline float HatShare = 0.8f;
 
 	// ---- for the F1 menu
 	static inline bool bOn = true, bArrow = true;
-	static inline bool On[(int32)ESmall::Num] = { true, true, true, true, true, true };
+	/** The arrow of the ones on the five new maps. */
+	static inline bool bArrowNew = true;
+	static inline bool On[(int32)ESmall::Num] = { true, true, true, true, true, true, true, true, true };
 	const TCHAR* Title(ESmall Which) const;
 	/** Right now, whatever else is going on. Returns what came of it. */
 	FString StartNow(ARoundGame& Game, ESmall Which);
 	void StopNow(ARoundGame& Game) { End(Game); }
 	bool GoTo(ARoundGame& Game, ESmall Which) const;
+	/** Puts the car next to the one that runs. False when none does, or it has no place. */
+	bool GoToRunning(ARoundGame& Game) const;
 	FString Told(const ARoundGame& Game) const;
+	/** Whether this one is made of plain shapes right now, because its models aren't imported yet. */
+	bool IsStandIn(ESmall Which) const { return bStandIn[(int32)Which]; }
 
 private:
 	FSmallSurprise* Now() const { return Running == ESmall::Num ? nullptr : All[(int32)Running].Get(); }
@@ -139,9 +162,13 @@ private:
 	/** The one for the first and for the second time on this map. */
 	ESmall Turn(const ARoundGame& Game, int32 Time) const;
 	bool Fits(const ARoundGame& Game) const;
+	void MakeShapes();
 
 	TUniquePtr<FSmallSurprise> All[(int32)ESmall::Num];
-	bool bArt[(int32)ESmall::Num] = {};
+	bool bArt[(int32)ESmall::Num] = {}, bStandIn[(int32)ESmall::Num] = {};
+	bool bPrepared = false;
+	/** Null on a map that needs none. */
+	TUniquePtr<FSmallShapes> Shapes;
 	ESmall Running = ESmall::Num;
 	/** How many of the two are done, and the wave of the last one. */
 	int32 Done = 0, LastWave = 0;
