@@ -420,13 +420,16 @@ public:
 	void SyncShadowStandIns();
 	void TrackExtraShadow(UInstancedStaticMeshComponent* Comp) { if (Comp) ExtraShadowPools.Add(Comp); }
 
+	/** Whether a surfer is an enemy that towers, weapons and effects may hit, hold or push. */
+	static bool IsFoe(const FSurfer& S) { return !S.bDead && !S.bOurs && !S.bUnder; }
+
 	template <class F> void Near(const FVector2f& At, float Radius, F&& Do)
 	{
 		if (Radius < 0.f) return;
 		const float R2 = Radius * Radius, R2Pad = (Radius + 1.f) * (Radius + 1.f);
 		const auto Visit = [&](int32 i)
 		{
-			if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+			if (Surfers.IsValidIndex(i) && IsFoe(Surfers[i]) && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
 		};
 		const auto Search = [&](const auto& Buckets)
 		{
@@ -448,7 +451,7 @@ public:
 		if (Radius <= 900.f ? Search(Cells) : Search(WideCells)) return;
 		// So wide (or so few alive) that asking everyone is quicker than looking into every cell.
 		for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
-			if (!Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+			if (IsFoe(Surfers[i]) && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
 	}
 	/** The first few that Gather() would find, without looking at the rest. In a thick crowd that's three instead of a hundred. */
 	void GatherFirst(const FVector2f& At, float Radius, int32 Most, int32 Except, TArray<FSurfer*, TInlineAllocator<8>>& Out)
@@ -463,7 +466,7 @@ public:
 		const float R2 = Radius * Radius, R2Pad = (Radius + 1.f) * (Radius + 1.f);
 		const auto Test = [&](int32 i)
 		{
-			return Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2 && Match(Surfers[i]);
+			return Surfers.IsValidIndex(i) && IsFoe(Surfers[i]) && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2 && Match(Surfers[i]);
 		};
 		const auto Search = [&](const auto& Buckets, bool& bFound)
 		{
@@ -486,7 +489,7 @@ public:
 		bool bFound = false;
 		if (Radius <= 900.f ? Search(Cells, bFound) : Search(WideCells, bFound)) return bFound;
 		for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
-			if (!Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2 && Match(Surfers[i])) return true;
+			if (IsFoe(Surfers[i]) && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2 && Match(Surfers[i])) return true;
 		return false;
 	}
 	/** Same, but gathered first, for actions that move or beat surfers while looping. */
@@ -495,14 +498,14 @@ public:
 	void Gather(const FVector2f& At, float Radius, TArray<FSurfer*>& Out);
 	/** Surfers inside a beam from From along unit Dir of Length and HalfWidth, walking only the 3 m cells the beam touches. */
 	void Along(const FVector2f& From, const FVector2f& Dir, float Length, float HalfWidth, TArray<FSurfer*>& Out);
-	/** Alive, above-ground surfers on Road with Along in [MinAlong, MaxAlong], via lazy 10 m road buckets. */
+	/** Enemy surfers on Road with Along in [MinAlong, MaxAlong], via lazy 10 m road buckets. */
 	template <class F> void OnRoad(int32 Road, float MinAlong, float MaxAlong, F&& Do)
 	{
 		if (MinAlong > MaxAlong) return;
 		if (bRoadDirty) RebuildRoadSurfers();
 		RoadSurfers.In(Road, MinAlong, MaxAlong, [&](int32 i)
 		{
-			if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bUnder && Surfers[i].Road == Road && Surfers[i].Along >= MinAlong && Surfers[i].Along <= MaxAlong) Do(Surfers[i]);
+			if (Surfers.IsValidIndex(i) && IsFoe(Surfers[i]) && Surfers[i].Road == Road && Surfers[i].Along >= MinAlong && Surfers[i].Along <= MaxAlong) Do(Surfers[i]);
 		});
 	}
 	/** O(1) lookup by Id. Skips dead surfers unless bIncludeDead is true. */
