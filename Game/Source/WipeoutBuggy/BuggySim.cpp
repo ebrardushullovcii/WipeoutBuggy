@@ -504,7 +504,7 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
 		FCollisionQueryParams Query(SCENE_QUERY_STAT(BuggyLanding), true, Self);
 		Query.AddIgnoredActors(Others);
 		FHitResult Below;
-		HighUp = World->LineTraceSingleByChannel(Below, Pos, Pos - FVector(0, 0, 10000), ECC_Vehicle, Query) ? Below.Distance / Metre : 100.f;
+		State.HighUp = HighUp = World->LineTraceSingleByChannel(Below, Pos, Pos - FVector(0, 0, 10000), ECC_Vehicle, Query) ? Below.Distance / Metre : 100.f;
 		FVector From = Pos;
 		for (float Time = 0.f; Time < 3.6f; Time += 0.12f)
 		{

@@ -92,6 +92,7 @@ namespace ThreadWorkLocal
 	static uint64 DrawUsed = 0, RhiUsed = 0;
 	static double DrawAt = 0;
 	static FDelegateHandle Handle;
+	static bool bActive = false;
 
 	static void DrawingDone()
 	{
@@ -127,12 +128,16 @@ void FThreadWork::Sample(float FrameMs)
 {
 	using namespace ThreadWorkLocal;
 	const uint64 Mine = Used();
-	if (!Handle.IsValid())
+	if (!bActive)
 	{
 		FlushRenderingCommands();
 		Pictures.Reset(20000); Drawn.Reset(20000); Sent.Reset(20000);
 		DrawAt = 0; RhiUsed = 0;
-		Handle = FCoreDelegates::OnEndFrameRT.AddStatic(&DrawingDone);
+		bActive = true;
+		ENQUEUE_RENDER_COMMAND(ThreadWork_Start)([](FRHICommandListImmediate&)
+		{
+			Handle = FCoreDelegates::OnEndFrameRT.AddStatic(&DrawingDone);
+		});
 		StartTime = FPlatformTime::Seconds();
 		StartTicks = Ticks();
 		bCores = Cores(StartAll, StartMine);
@@ -148,15 +153,19 @@ void FThreadWork::Sample(float FrameMs)
 void FThreadWork::End(const FString& Tag, const FString& Scene)
 {
 	using namespace ThreadWorkLocal;
-	if (!Handle.IsValid()) return;
+	if (!bActive) return;
+	bActive = false;
 	const double Seconds = FMath::Max(FPlatformTime::Seconds() - StartTime, 0.001);
 	const double PerMs = FMath::Max(double(Ticks() - StartTicks) / (Seconds * 1000.0), 1.0);
 	double All = 0, Mine = 0;
 	bCores = bCores && Cores(All, Mine);
 
+	ENQUEUE_RENDER_COMMAND(ThreadWork_Stop)([](FRHICommandListImmediate&)
+	{
+		FCoreDelegates::OnEndFrameRT.Remove(Handle);
+		Handle.Reset();
+	});
 	FlushRenderingCommands();
-	FCoreDelegates::OnEndFrameRT.Remove(Handle);
-	Handle.Reset();
 
 	TMap<uint64, const FPicture*> ByFrame;
 	for (const FPicture& P : Pictures) ByFrame.Add(P.Frame, &P);

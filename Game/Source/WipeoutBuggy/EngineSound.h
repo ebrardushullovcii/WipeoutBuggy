@@ -33,13 +33,14 @@ public:
 	void Cue(FCarVoice::ECue What, float Loud) { Cues.Enqueue(TPair<int32, float>(What, Loud)); }
 
 	/** Makes sound straight into a buffer, for recording a video without speakers. */
-	void Render(TArray<float>& Out, int32 Num, int32 SampleRate) { Rate = SampleRate; const int32 At = Out.AddZeroed(Num); OnGenerateAudio(Out.GetData() + At, Num); }
+	void Render(TArray<float>& Out, int32 Num, int32 SampleRate);
 
 protected:
 	virtual bool Init(int32& SampleRate) override;
 	virtual int32 OnGenerateAudio(float* Out, int32 Num) override;
 
 private:
+	int32 GenerateLocked(float* Out, int32 Num);
 	float Noise();
 	float Recorded(const FCarVoice& V);
 	FCriticalSection VoiceGuard;
