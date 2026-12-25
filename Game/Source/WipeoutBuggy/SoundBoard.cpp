@@ -614,7 +614,8 @@ void USoundBoard::Music(float Dt)
 	{
 		const bool bOpen = bFight && Since > 2.05 && (i == 0 || bRush || Wild >= From[i]);
 		if (bOpen) LayerOpened[i] = Now;
-		const bool bHeld = bFight && (bOpen || (LayerOpened[i] > 0.0 && Now - LayerOpened[i] < 12.0 && LayerOpened[i] > Round->News.WaveStarted));
+		// A new round starts its clock at 0 again. A time from the round before then lies ahead and doesn't count.
+		const bool bHeld = bFight && (bOpen || (LayerOpened[i] > 0.0 && Now >= LayerOpened[i] && Now - LayerOpened[i] < 12.0 && LayerOpened[i] > Round->News.WaveStarted));
 		const float Level = Round->IsOver() || Round->Mood == 2 ? 0.f : Round->IsBuilding() || Round->Mood ? 0.001f : bHeld ? 1.f : 0.001f;
 		if (bLayers) Loop(FMapMusic::Layer(Piece, i), Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
 	}
