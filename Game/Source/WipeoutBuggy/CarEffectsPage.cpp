@@ -4,7 +4,9 @@
 #include "Crowd.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Misc/CoreDelegates.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SignKit.h"
@@ -56,9 +58,23 @@ namespace EffectExtras
 	static TSharedPtr<SWidget> Numbers;
 	static TWeakObjectPtr<UWorld> NumbersIn;
 
+	static void ClearNumbers(UWorld* Closing)
+	{
+		if (Closing && NumbersIn.Get() != Closing) return;
+		if (Numbers.IsValid())
+		{
+			if (UWorld* W = Closing ? Closing : NumbersIn.Get())
+				if (UGameViewportClient* V = W->GetGameViewport()) V->RemoveViewportWidgetContent(Numbers.ToSharedRef());
+			Numbers.Reset();
+		}
+		NumbersIn.Reset();
+	}
+
 	/** Puts the numbers on the screen or takes them away, whichever the switch says. A new map starts without them. */
 	static void Watch(UTunePanel& Panel)
 	{
+		static const FDelegateHandle OnTearDown = FWorldDelegates::OnWorldBeginTearDown.AddLambda([](UWorld* W) { ClearNumbers(W); });
+		static const FDelegateHandle OnExit = FCoreDelegates::OnPreExit.AddLambda([] { ClearNumbers(nullptr); });
 		UGameInstance* G = Panel.GetGameInstance();
 		UGameViewportClient* V = G ? G->GetGameViewportClient() : nullptr;
 		const bool bThere = Numbers.IsValid() && NumbersIn.Get() == Panel.World();
