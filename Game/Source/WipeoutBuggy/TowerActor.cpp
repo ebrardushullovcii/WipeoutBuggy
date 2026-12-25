@@ -858,7 +858,7 @@ FSurfer* ATowerActor::Locked() const
 {
 	if (LockId == INDEX_NONE) return nullptr;
 	FSurfer* S = Round->Crowd()->Find(LockId);
-	if (!S || S->bSurfsToCar || Round->Crowd()->Special.Hides(*S)) return nullptr;
+	if (!S || !ACrowd::IsFoe(*S) || S->bSurfsToCar || Round->Crowd()->Special.Hides(*S)) return nullptr;
 	const FVector2f Me(Stand().X, Stand().Y);
 	return FVector2f::Distance(S->Flat(), Me) <= Range() ? S : nullptr;
 }
@@ -879,7 +879,7 @@ void ATowerActor::Line(const FSurfer& To, float Length, float Width, TArray<FSur
 	const FVector2f U = D / L;
 	for (FSurfer& S : Round->Crowd()->Surfers)
 	{
-		if (S.bDead || S.bUnder) continue;
+		if (!ACrowd::IsFoe(S)) continue;
 		const FVector2f V = S.Flat() - Me;
 		const float A = FVector2f::DotProduct(V, U);
 		if (A > 0.f && A < Far && FMath::Abs(V.X * U.Y - V.Y * U.X) < HalfW) Out.Add(&S);
@@ -890,7 +890,7 @@ int32 ATowerActor::BusiestRoad(float Within) const
 {
 	TArray<float> Sum;
 	Sum.SetNumZeroed(Round->Map().Roads.Num());
-	for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead && (Exit ? Exit : this)->Site->Near[S.Road].X < Within) Sum[S.Road] += S.Health;
+	for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S) && (Exit ? Exit : this)->Site->Near[S.Road].X < Within) Sum[S.Road] += S.Health;
 	int32 Best = 0;
 	for (int32 i = 1; i < Sum.Num(); ++i) if (Sum[i] > Sum[Best]) Best = i;
 	return Best;
@@ -1125,7 +1125,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	// They take turns: the whole map never freezes again right after it has thawed, however many freezers can do it.
 	if (Stat("IceAgeEvery") > 0.f && C->Alive() > 8 && Round->IceAgeCanCome() && Every("age", Stat("IceAgeEvery") / Rate))
 	{
-		for (FSurfer& S : C->Surfers) if (!S.bDead) Freeze(S, Stat("IceAgeSeconds"), !S.Info->bBoss);
+		for (FSurfer& S : C->Surfers) if (ACrowd::IsFoe(S)) Freeze(S, Stat("IceAgeSeconds"), !S.Info->bBoss);
 		Round->IceAge(GetActorLocation());
 	}
 	if (bHasBossFreeze && C->Boss())
