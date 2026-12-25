@@ -193,6 +193,7 @@ namespace BlackBoxLocal
 	static FCriticalSection BgGpuPollLock;
 	static FCriticalSection BgGpuResultLock;
 	static FString LatestBgGpuApp;
+	static TFuture<void> BgGpuFuture;
 
 	static void SampleBgGpuWorker()
 	{
@@ -219,6 +220,11 @@ namespace BlackBoxLocal
 	static void ShutdownBgGpu()
 	{
 		bBgGpuShutdown.store(true);
+		if (BgGpuFuture.IsValid())
+		{
+			BgGpuFuture.Wait();
+			BgGpuFuture = TFuture<void>();
+		}
 		FScopeLock Guard(&BgGpuPollLock);
 #if PLATFORM_WINDOWS
 		BlackBoxWinPdh::Close();
@@ -230,7 +236,7 @@ namespace BlackBoxLocal
 		if (bBgGpuShutdown.load()) return;
 		bool bExpected = false;
 		if (!bBgGpuRunning.compare_exchange_strong(bExpected, true)) return;
-		Async(EAsyncExecution::ThreadPool, []
+		BgGpuFuture = Async(EAsyncExecution::ThreadPool, []
 		{
 			SampleBgGpuWorker();
 			bBgGpuRunning.store(false);

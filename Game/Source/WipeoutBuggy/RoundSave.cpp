@@ -13,6 +13,7 @@
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Endless.h"
+#include "FirstHour.h"
 #include "Engine/World.h"
 #include "Finds.h"
 #include "HAL/PlatformTime.h"
@@ -186,7 +187,7 @@ void FRoundSave::Forget()
 
 FName FRoundSave::Word(const TCHAR* Field) const { return RoundFile::Word(Held, Field); }
 TArray<FName> FRoundSave::Towers() const { return Names(Held, TEXT("picked")); }
-int32 FRoundSave::Cleared() const { return Yes(Held, TEXT("endless")) ? Whole(Held, TEXT("extra")) : Whole(Held, TEXT("wave")); }
+int32 FRoundSave::Cleared() const { return Yes(Held, TEXT("endless")) ? Whole(Held, TEXT("extra"), MostExtra) : Whole(Held, TEXT("wave"), 100); }
 
 FString FRoundSave::Line() const { return (Yes(Held, TEXT("endless")) ? TEXT("extra wave ") : TEXT("wave ")) + FString::FromInt(Cleared() + 1); }
 
@@ -197,8 +198,21 @@ namespace
 		const TSharedPtr<FJsonObject> O = Part(Held, TEXT("result"));
 		FRoundResult R;
 		R.Map = Word(Held, TEXT("map")); R.Difficulty = Word(Held, TEXT("difficulty"));
-		R.Waves = Whole(O, TEXT("waves"), 1000); R.Cleared = Whole(O, TEXT("cleared"), R.Waves);
-		R.bMidBoss = Yes(O, TEXT("midBoss")); R.bEndBoss = Yes(O, TEXT("endBoss"));
+		const FGameData& D = FGameData::Get();
+		int32 MaxWaves = 0;
+		if (D.Table("maps").Find(R.Map))
+		{
+			const FName SavedMode = Word(Held, TEXT("mode"));
+			TGuardValue<FName> Then(ARoundGame::Mode, SavedMode.IsNone() ? FName("Normal") : SavedMode);
+			MaxWaves = D.Waves(ARoundGame::WaveList(R.Map), R.Map).Num();
+		}
+		if (MaxWaves <= 0) return R;
+		const int32 RawWaves = Whole(O, TEXT("waves"), 100000000, -1, -1);
+		const int32 RawCleared = Whole(O, TEXT("cleared"), 100000000, -1, -1);
+		if (RawWaves <= 0 || RawWaves > MaxWaves || RawCleared <= 0 || RawCleared >= RawWaves) return R;
+		R.Waves = RawWaves; R.Cleared = RawCleared;
+		R.bMidBoss = Yes(O, TEXT("midBoss")); R.bEndBoss = false;
+		R.bShort = Word(Held, TEXT("mode")) == FFirstHour::Waves();
 		R.Kills = Whole(O, TEXT("kills")); R.Flips = Whole(O, TEXT("flips")); R.Seconds = (float)Num(O, TEXT("seconds"), 0.0, 1e7);
 		return R;
 	}
@@ -547,7 +561,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	for (const TSharedPtr<FJsonObject>& Pair : Parts(O, TEXT("merges")))
 	{
 		if (Joined.Num() >= MostTowersRead / 2) break;
-		const int32 One = Whole(Pair, TEXT("one"), Here.Num()), Two = Whole(Pair, TEXT("two"), Here.Num());
+		const int32 One = Whole(Pair, TEXT("one"), Here.Num() - 1, -1, -1), Two = Whole(Pair, TEXT("two"), Here.Num() - 1, -1, -1);
 		ATowerActor* Made = One != Two && Here.IsValidIndex(One) && Here.IsValidIndex(Two) && Here[One] && Here[Two] ? MergedTowers::Merge(R, *Here[One], *Here[Two]) : nullptr;
 		if (Made) Made->Dice.Initialize(Whole(Pair, TEXT("dice"), MAX_int32, MIN_int32, Made->Dice.GetCurrentSeed()));
 		Joined.Add(Made);

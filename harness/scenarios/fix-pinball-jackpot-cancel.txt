@@ -1,0 +1,31 @@
+# Seeded reproducer for Pinball Jackpot spawning a chest after Pinball is dropped
+# or Merge effects are toggled off during the 2.4 s Jackpot windup (PR #424).
+name: Pinball Jackpot cancels on drop or toggle-off
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: driver, to crowd 1, towers 0
+xp: 0
+seconds: 12
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+set: rules.ChestFirstSecond = 999
+set: merge_effect_stats.Pinball_Hits.Value = 1
+set: merge_effect_stats.Pinball_PerWave.Value = 1
+set: enemies.SurferNoodles.Health = 50000
+wave 6: 30 SurferNoodles in groups of 10 on road 1 from 0 over 4
+drop: PersonalWave
+place: -115 -33 0
+weapon: Pinball 1
+
+[Pinball_Drop_At_0_2s]
+after 0.2: drop Pinball
+
+[Pinball_Drop_At_2_0s]
+after 2.0: drop Pinball
+
+[Pinball_F1Off_At_2_0s]
+after 2.0: f1 Merge effects / All merge effects = 0
+
+[Pinball_Kept_On]

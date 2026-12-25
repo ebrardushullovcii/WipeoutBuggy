@@ -34,7 +34,7 @@ def build():
     z = surf * (1 - f) + f * z; z += ease(6, 1, e) * (1 - inner) * np.minimum(0, surf - .18 - z)
     # ---- under the shortcuts
     for i in (0, 1):
-        x0, y0, t0 = line(cuts[i][0]); l = (xx - x0) * cos(t0) + (yy - y0) * sin(t0); u = (xx - x0) * sin(t0) - (yy - y0) * cos(t0); d = cutlen(i); end = np.minimum(l, d - l); q = np.clip(l, 0, d); half = shortcut_width(i, q); base = deck(i, q, 0 * u); on = (l > -1) & (l < d + 1)
+        x0, y0, t0 = line(cuts[i][0]); l = (xx - x0) * cos(t0) + (yy - y0) * sin(t0); u = (xx - x0) * sin(t0) - (yy - y0) * cos(t0); d = cutlen(i); end = np.minimum(l, d - l); q = np.clip(l, 0, d); half = shortcut_width(i, q); base = deck(i, q, np.clip(u, -half, half), 0.); on = (l > -1) & (l < d + 1)   # across too: at the forks a shortcut leans
         if i == 0: z += window(46, d - 46, l, 14) * ease(34, 16, abs(u)) * (base - 4.3 - z)                                          # a street for the chalets
         else: top = deck(i, q, np.clip(u, -half, half)); z += on * window(20, d - 20, l, 14) * ease(half + 22, half + 1, abs(u)) * (top - .12 - z)      # the bob run lies in the ground: no walls
         z += ease(-6, 10, end) * ease(half + 14, half + 1, abs(u)) * ease(58, 42, end) * (base - .11 - z); z += on * ease(-1, 4, end) * ease(half + 5, half + 1.5, abs(u)) * np.minimum(0, deck(i, q, np.clip(u, -half, half)) - .15 - z)

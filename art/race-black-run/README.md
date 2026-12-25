@@ -125,6 +125,22 @@ Every drive finished, with normal and with fading gravity, and through both shor
 
 **Not tested:** the look on a real graphics card, speed in frames, and how all of it feels.
 
+## The forks
+
+**Nothing of a shortcut hangs over the main road.** Until then Chalet Roofs rose right at both forks and crossed the road up to 2.2 m above it, at stations 107 to 127 and 277 to 313, and Bob Run did by up to 1.2 m where it joins, at 1301 to 1338. In the game a floor stops a car only from above, so cars on the road came up through those floors, and the floor filled the driver's view.
+
+Since 25 December a shortcut leaves and joins the road like a slip road. On the road its floor runs 25 cm under it, out of sight. It comes up through the road's edge, is level with it at the kerb, stays level for 2 m and has its own height 8 m farther out at Chalet Roofs and 22 m at Bob Run. Chalet Roofs is as high as before. Its ramp begins 12 m later and ends 24 m earlier, and its second hop is 12 m nearer to the middle. Bob Run only changed at its two ends.
+
+![Chalet Roofs' forks before and after, from the driver's camera in Unreal](renders/forks-before-after.jpg)
+
+`deck()` in `source/route.py` does it, and `own()` is the shortcut away from the forks. The ground follows the floor across its whole width (`source/land.py`). The game's export keeps the whole road solid on a course that has `DIP` (`Game/Tools/export_race.py`); without that it lowered the outer 2.5 m of the road by up to 29 cm.
+
+- **Room over the road,** on the shapes the game makes solid (`Game/Tools/road_room.py`): nothing between 0.25 and 4 m above it.
+- **Time:** `source/pack.py` needs the same time for both shortcuts as before, within 0.1 s, and all 480 runs get through.
+- **In Unreal 5.9 on Linux,** eight races with the test player and seven rivals, half with buggies and half with monster trucks: 5 cars got stuck against 7 on the old track, none at a fork, and the two shortcuts were used 53 times against 49.
+- **Not run again:** `source/laps.py`, which no longer compiles against the game's code (`DrainFlood.h` needs Unreal's types). Its numbers above are from before.
+- **Not checked:** how the forks look on the PC, where Unreal thins the pieces out with the distance. If the floor shows through the road's edge from far away, raise `DIP`.
+
 ## What the game needs
 
 1. **The rows from `data/`,** each added to the table of the same name: `race_tracks.csv` and `race_places.csv`. The race opens the map `Moon`.

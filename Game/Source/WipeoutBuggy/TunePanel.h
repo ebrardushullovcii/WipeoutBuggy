@@ -79,6 +79,7 @@ public:
 	TFunction<void(const FString&, const FString&)> OnUsed;
 
 private:
+	friend class FTunePage;
 	friend class STuneView;
 	bool Changed(const FTuneLine& L) const;
 	bool Locked(const FTuneLine& L) const { return L.bSetup && !L.bAnyCar && Car != 1; }
@@ -106,6 +107,10 @@ private:
 	TMap<FName, FSetups> Cars;
 	/** Today's numbers of the car that is showing, before the player's changes. */
 	TMap<FName, double> Untouched;
+	/** What a line allows, to rein in a value from the file. Tuning lines by their field and in the field's own unit, the others by their key and as shown. Reset never asks these, so a default outside the range comes back exactly. */
+	TMap<FName, TPair<double, double>> TuningBounds, LineBounds;
+	/** How many options a choice has right now, by its key. */
+	TMap<FName, TFunction<int32()>> ChoiceCounts;
 	TMap<FName, double>& Mine() { return Cars.FindOrAdd(Showing).Of[Setup]; }
 	bool bOpen = false;
 	TSharedPtr<class STuneView> Panel;

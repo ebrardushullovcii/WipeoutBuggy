@@ -182,20 +182,27 @@ def do_track():
     ends = [float(R.cut_end(i)) if hasattr(R, 'cut_end') else float(R.cutlen(i)) for i in range(len(R.cuts))]
     for i in range(len(R.cuts)):
         x0, y0, t0 = (float(v) for v in R.line(R.cuts[i][0])); lanes.append((x0, y0, t0, float(R.cutlen(i))))
+    slip = bool(getattr(R, 'DIP', 0))  # this course's shortcuts leave the road like slip roads, see its route.py
     def under_piers(x, y, z):
         """The road's shoulder dips below a shortcut's planks where the two run side by side."""
         for i, (x0, y0, t0, d) in enumerate(lanes):
             l = (x - x0) * math.cos(t0) + (y - y0) * math.sin(t0); v = (x - x0) * math.sin(t0) - (y - y0) * math.cos(t0)
             # Next to the planks it rises gently instead of standing there like a kerb.
-            if -2 < l < (d + 2 if ends[i] == d else ends[i]): z = min(z, float(R.short(i, min(max(l, 0), d))[2]) - .14 + .22 * max(abs(v) - float(R.shortcut_width(i, l)) - .6, 0))
+            if -2 < l < (d + 2 if ends[i] == d else ends[i]):
+                w = float(R.shortcut_width(i, l)); lc = min(max(l, 0), d)
+                # A slip road leans across, so what counts is its height right here, not along its middle.
+                top = float(R.deck(i, lc, max(-w, min(w, v)), 0.)) if slip else float(R.short(i, lc)[2])
+                z = min(z, top - .14 + .22 * max(abs(v) - w - .6, 0))
         return z
+    # On such a course the planks come up from under the road beyond its kerb, so the whole road stays as it is.
+    keep = (lambda a: float(R.racing(a)) + 1.) if slip else (lambda a: 8.)
     def across(a, us, wood=None):
         x, y, t = R.line(a)
         out = []
         for u in us:
             px, py = x + math.sin(t) * u, y - math.cos(t) * u
             z = float(R.ramp_z(wood, a, u) if wood is not None else R.surface(a, u))
-            out.append((px, py, z if abs(u) < 8 else under_piers(px, py, z)))
+            out.append((px, py, z if abs(u) < keep(a) else under_piers(px, py, z)))
         return out
     edges = [-37] + [v for p, _, _, _, gap in R.jumps for v in (p - 20, p + gap)] + [float(R.L) + 30]
     for a0, a1 in zip(edges[::2], edges[1::2]):

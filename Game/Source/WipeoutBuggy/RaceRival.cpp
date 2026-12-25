@@ -1,4 +1,5 @@
 #include "RaceRival.h"
+#include "PutBack.h"
 #include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Animation/AnimSequence.h"
@@ -132,6 +133,18 @@ void ARaceRival::TuneTo(const FRaceType& What, const UBuggyTuning& Car)
 	Tuning->SideGrip = What.SideGrip;
 }
 
+void ARaceRival::EndPlay(const EEndPlayReason::Type Reason)
+{
+	{
+		FScopeLock Lock(&Guard);
+		bReady = false;
+		Sim.World = nullptr;
+		Sim.Self = nullptr;
+		Sim.Others.Reset();
+	}
+	Super::EndPlay(Reason);
+}
+
 void ARaceRival::AsyncPhysicsTickActor(float Dt, float SimTime)
 {
 	Super::AsyncPhysicsTickActor(Dt, SimTime);
@@ -196,18 +209,19 @@ void ARaceRival::SetOthers(const TArray<const AActor*>& InRacers)
 
 void ARaceRival::PlaceAt(const FVector& Where, const FVector& Heading, float Speed)
 {
-	FHitResult Hit;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(RivalPlace), true, this);
 	Q.AddIgnoredActors(Racers);
 	FVector Ground = Where, Up = FVector::UpVector;
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Where + FVector(0, 0, 250), Where - FVector(0, 0, 3000), ECC_Vehicle, Q)) { Ground = Hit.ImpactPoint; Up = Hit.ImpactNormal; }
+	PutBack::Floor(*GetWorld(), Where, 3000.f, HullHeight + 115.f, Q, Ground, Up); // 115: the top's middle and its half height
 	const FQuat Turn = FRotationMatrix::MakeFromZX(Up, Heading.GetSafeNormal2D()).ToQuat();
-	FScopeLock Lock(&Guard);
 	SetActorLocationAndRotation(Ground + Up * (HullHeight + 10.f), Turn, false, nullptr, ETeleportType::ResetPhysics);
 	Hull->SetPhysicsLinearVelocity(Turn.GetForwardVector() * Speed * 100.f);
 	Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
-	Sim.ClearAir();
-	Sim.SpinOut(0.f, 0, 1.f);
+	{
+		FScopeLock Lock(&Guard);
+		Sim.ClearAir();
+		Sim.SpinOut(0.f, 0, 1.f);
+	}
 	LyingTime = 0.f;
 }
 

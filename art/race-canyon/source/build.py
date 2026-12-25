@@ -105,7 +105,7 @@ def strip(name,i,l0,l1,paint,mat,step=1.):
   w0,w1=(float(shortcut_width(i,k)) for k in (a,c));T=np.linspace(-1,1,17)
   for t0,t1 in zip(T,T[1:]):b.face([[float(k) for k in short(i,l,t*w)] for l,t,w in ((a,t0,w0),(a,t1,w0),(c,t1,w1),(c,t0,w1))],paint((a+c)/2,(t0+t1)/2*w0,w0))
  b.save(name,2,mat)
-d0=cutlen(0);TOWN=(47.5,143.5)                                          # eight houses, 12 m each
+d0=cutlen(0);TOWN=town                                                  # the row of houses, 12 m each
 def pools(l,u,w):
  if l>cut_lip[0]-1:return coral if int(u+20)%2 else cream                 # the edge you jump off
  if not TOWN[0]<l<TOWN[1]:return coral if abs(u)>w-.8 and int(l/2)%2 else cream if abs(u)>w-.8 else gold if (l+abs(u)*.8)%14<1.6 and abs(u)<5 else ('d9a26a' if int(l)%2 else 'c98048')
@@ -171,7 +171,7 @@ for m in kit.values():
 def rename(old,new):kit[old].name=new;return kit[old]
 houses=[rename('Mining house %d'%i,'Boathouse %d'%i) for i in range(3)]
 buckets=[rename('Drum bucket %d'%i,'Bucket %d'%i) for i in range(3)]
-for k in range(8):
+for k in range(round((TOWN[1]-TOWN[0])/12)):
  l=TOWN[0]+6+12*k;x,y,z=short(0,l,0);obj('Boathouse',houses[[0,1,0,2][k%4]],7,(float(x),float(y),float(min(deck(0,l-5.9),deck(0,l+5.9),deck(0,l)))-.42))
 for k,(l,u) in enumerate([(62,24),(74,24),(98,24),(110,24),(122,24)]):       # the other side of the street
  x,y,_=short(0,l,u);obj('Boathouse',houses[k%3],7,(float(x),float(y),12.2+6.1))

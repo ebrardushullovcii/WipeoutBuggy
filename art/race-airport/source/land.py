@@ -24,7 +24,7 @@ def build():
  z+=ease(6,1,e)*np.minimum(0,surf-.18-z)
  # ---- Under the shortcuts
  for i in (0,1):
-  l,u=frame(cuts[i][0],xx,yy);d=cutlen(i);end=np.minimum(l,d-l);top=deck(i,np.clip(l,0,d),0*u);half=shortcut_width(i,np.clip(l,0,d));on=(l>-1)&(l<d+1)
+  l,u=frame(cuts[i][0],xx,yy);d=cutlen(i);end=np.minimum(l,d-l);half=shortcut_width(i,np.clip(l,0,d));top=deck(i,np.clip(l,0,d),np.clip(u,-half,half),0.);on=(l>-1)&(l<d+1)   # across too: at the forks a shortcut leans
   z+=window(30,d-30,l,14)*ease(20,9,abs(u))*np.minimum(0,top-2.2-z)
   z+=ease(-6,10,end)*ease(half+9,half+1,abs(u))*ease(58,42,end)*(top-.11-z)
   z+=on*ease(-1,4,end)*ease(half+5,half+1.5,abs(u))*np.minimum(0,top-.15-z)
@@ -49,7 +49,7 @@ def build():
   if not bad.any():break
   soft=np.clip(gaussian_filter(bad.astype(float),3)*8,0,1)*ease(.5,3,e)*~gap_*~on_cut;z+=soft*(gaussian_filter(z,4)-z)
   for i in (0,1):
-   l,u=frame(cuts[i][0],xx,yy);d=cutlen(i);end=np.minimum(l,d-l);z+=((l>-1)&(l<d+1))*ease(-1,4,end)*ease(shortcut_width(i,np.clip(l,0,d))+5,shortcut_width(i,np.clip(l,0,d))+1.5,abs(u))*np.minimum(0,deck(i,np.clip(l,0,d),0*u)-.15-z)
+   l,u=frame(cuts[i][0],xx,yy);d=cutlen(i);end=np.minimum(l,d-l);half=shortcut_width(i,np.clip(l,0,d));z+=((l>-1)&(l<d+1))*ease(-1,4,end)*ease(half+5,half+1.5,abs(u))*np.minimum(0,deck(i,np.clip(l,0,d),np.clip(u,-half,half),0.)-.15-z)
  z+=ease(4,1.5,e)*np.minimum(0,surf-.18-z)
  gy,gx=np.gradient(z,STEP);slope=np.hypot(gx,gy)
  col=lambda c:np.array(list(bytes.fromhex(c)))/255.

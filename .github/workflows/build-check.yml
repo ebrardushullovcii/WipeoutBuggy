@@ -1,5 +1,8 @@
 # Compiles the game's C++ against the headless harness, plays two scenarios to the end, and checks the data tables.
 # Runs on GitHub's free standard Linux machines with read-only permissions and no secrets.
+#
+# One machine builds. Four more then test side by side with what it built: "tests", "smoke" and the two halves of
+# "play". "check" at the end is green only when every one of them is, so that is still the one name to look at.
 name: Build and play check
 
 on:
@@ -16,9 +19,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      map-key: ${{ steps.map-key.outputs.key }}
     steps:
       # Sparse checkout with blob filtering: avoids downloading gigabytes of unrelated art.
       - name: Fetch code, tables and Coast map
@@ -47,12 +52,17 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
             clang make ccache zlib1g-dev
 
+      # The machines that test fetch the map under this name, without the art it is made from.
+      - name: Name the Coast map cache
+        id: map-key
+        run: echo "key=coast-map-v1-${{ hashFiles('art/map-coast/map-coast.blend', 'art/plants/*.blend', 'sim/drive/export_world.py', 'Game/Tools/export_art.py', 'Game/Tools/map_settings.json') }}" >> "$GITHUB_OUTPUT"
+
       - name: Restore Coast map cache
         id: map-cache
         uses: actions/cache@v4
         with:
           path: harness/maps
-          key: coast-map-v1-${{ hashFiles('art/map-coast/map-coast.blend', 'art/plants/*.blend', 'sim/drive/export_world.py', 'Game/Tools/export_art.py', 'Game/Tools/map_settings.json') }}
+          key: ${{ steps.map-key.outputs.key }}
 
       - name: Export Coast map geometry
         if: steps.map-cache.outputs.cache-hit != 'true'
@@ -98,50 +108,116 @@ jobs:
           python3 harness/harness.py build
           ccache -s
 
+      # What the other machines test with. It is built for any x86-64 machine of the last years, so it runs on all of them.
+      - name: Hand the harness to the test machines
+        uses: actions/upload-artifact@v4
+        with:
+          name: play
+          path: harness/build/play
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+
+  tests:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - &fetch
+        name: Fetch code and tables
+        run: |
+          git init -q
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY"
+          git sparse-checkout init --no-cone
+          git sparse-checkout set \
+            '/Game/Config/**' \
+            '/Game/Source/**' \
+            '/Game/Tools/**' \
+            '/data/**' \
+            '/sim/**' \
+            '/harness/**'
+          git fetch --quiet --filter=blob:none --depth=1 origin "+$GITHUB_REF:refs/remotes/origin/ci"
+          git checkout --quiet origin/ci
+
+      - &map
+        name: Fetch the Coast map the build machine made or found
+        uses: actions/cache/restore@v4
+        with:
+          path: harness/maps
+          key: ${{ needs.build.outputs.map-key }}
+          fail-on-cache-miss: true
+
+      - &play
+        name: Fetch the harness the build machine made
+        uses: actions/download-artifact@v4
+        with:
+          name: play
+          path: harness/build
+
+      - &runs
+        name: Let the harness run
+        run: chmod +x harness/build/play
+
       - name: Load and save every save file, healthy and damaged
         run: python3 harness/harness.py saves
 
       - name: Test active car tricks, thrown road items, and endless rules
         run: python3 harness/harness.py mechanics
 
-      - name: Play scenarios and verify no crashes or errors
+      - name: Test that the gentler first hour never changes a save that wasn't empty
+        run: python3 harness/harness.py firsthour
+
+      - name: Test high-risk gameplay systems (rewards, saves, merges, bosses, tow, finds)
+        run: python3 harness/harness.py risk
+
+      - name: Play the first eight waves and verify no crashes or errors
         run: |
           python3 harness/harness.py run harness/scenarios/first-look.txt --json /tmp/first-look.json
-          python3 harness/harness.py run harness/scenarios/against-unreal.txt --json /tmp/against-unreal.json
-          python3 - << 'PY'
-          import json, sys
+          python3 harness/check_rounds.py /tmp/first-look.json
 
-          problems = []
-          for path in ("/tmp/first-look.json", "/tmp/against-unreal.json"):
-              data = json.load(open(path, encoding="utf-8"))
-              if not data:
-                  problems.append(f"{path}: empty results")
-                  continue
-              for title, variants in data.items():
-                  for v in variants:
-                      name = f"{title} / {v['name']}"
-                      rounds = v.get("rounds", 0)
-                      broken = v.get("broken", 0)
-                      stuck = (v.get("ends") or {}).get("stuck", 0)
-                      notes = v.get("notes") or {}
-                      if rounds <= 0:
-                          problems.append(f"{name}: 0 completed rounds")
-                      if broken > 0:
-                          problems.append(f"{name}: {broken} broken/crashed rounds (notes={notes})")
-                      if stuck > 0:
-                          problems.append(f"{name}: {stuck} stuck rounds (notes={notes})")
-                      for note_text in notes:
-                          if "missing-asset:" in str(note_text):
-                              problems.append(f"{name}: {note_text}")
-                      print(f"OK? {name}: rounds={rounds}, broken={broken}, stuck={stuck}")
-
-          if problems:
-              print("\nFAILURES:", file=sys.stderr)
-              for p in problems:
-                  print(f"  - {p}", file=sys.stderr)
-              sys.exit(1)
-          print("\nAll scenario rounds finished cleanly with no crashes or errors.")
-          PY
-
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *fetch
+      - *map
+      - *play
+      - *runs
       - name: Verify every Ready tower, merged tower, weapon, super weapon, item, and boss works
         run: python3 harness/smoke_check.py
+
+  # The longest scenario, half of its variants on each machine. Their seeds and rounds are the same as in one piece.
+  play:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - *fetch
+      - *map
+      - *play
+      - *runs
+      - name: Play the rounds that also exist from the real game and verify no crashes or errors
+        run: |
+          python3 harness/harness.py run harness/scenarios/against-unreal.txt --part ${{ matrix.part }}/2 --json /tmp/against-unreal.json
+          python3 harness/check_rounds.py /tmp/against-unreal.json
+
+  # Green only when every machine above was. A part that failed, was stopped or never ran makes this one red.
+  check:
+    needs: [build, tests, smoke, play]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every part passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "build, tests, smoke, play: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" != success ]; then echo "A part of the check did not pass." >&2; exit 1; fi
+          done

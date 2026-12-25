@@ -27,6 +27,7 @@ public:
 	void Setup(const FRaceRivalRow& Who, const FRaceType& What);
 	/** Speeds are shares of the player's car, so a race stays close with a new car and with an upgraded one. */
 	void TuneTo(const FRaceType& What, const UBuggyTuning& Car);
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float Dt) override;
 	virtual void AsyncPhysicsTickActor(float Dt, float SimTime) override;
 

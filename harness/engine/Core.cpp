@@ -80,7 +80,7 @@ namespace
 	}
 }
 FName::FName(const TCHAR* T, EFindName F) : I(T ? KnownName<TCHAR>(T, F == FNAME_Add, [](const TCHAR* X, bool b) { return NameOf(X, b); }) : 0) {}
-FName::FName(const ANSICHAR* T, EFindName F) : I(T ? KnownName<ANSICHAR>(T, F == FNAME_Add, [](const ANSICHAR* X, bool b) { return NameOf(FromUtf8(X, std::strlen(X)), b); }) : 0) {} FName::FName(const FString& T, EFindName F) : I(NameOf(T.S, F == FNAME_Add)) {} FName::FName(int32 N, const TCHAR* T, EFindName F) : I(NameOf(std::u16string_view(T, size_t(N)), F == FNAME_Add)) {}
+FName::FName(const ANSICHAR* T, EFindName F) : I(T ? KnownName<ANSICHAR>(T, F == FNAME_Add, [](const ANSICHAR* X, bool b) { return NameOf(FromUtf8(X, std::strlen(X)), b); }) : 0) {} FName::FName(int32 N, const TCHAR* T, EFindName F) : I(NameOf(std::u16string_view(T, size_t(N)), F == FNAME_Add)) {}
 FName::FName(const TCHAR* T, int32 Number) { FString S(T); if (Number > 0) S.Appendf(TEXT("_%d"), Number - 1); I = NameOf(S.S, true); }
 FString FName::ToString() const { return FString(std::u16string(Names().Text[size_t(I)])); } void FName::ToString(FString& S) const { S.S = Names().Text[size_t(I)]; } void FName::AppendString(FString& S) const { S.S += Names().Text[size_t(I)]; } uint32 FName::GetStringLength() const { return uint32(Names().Text[size_t(I)].size()); }
 int32 FName::GetNumber() const { const std::u16string& T = Names().Text[size_t(I)]; const size_t U = T.rfind(u'_'); if (U == T.npos || U + 1 >= T.size()) return 0; int32 N = 0; for (size_t i = U + 1; i < T.size(); ++i) { if (!FChar::IsDigit(T[i])) return 0; N = N * 10 + (T[i] - u'0'); } return T[U + 1] == u'0' && T.size() > U + 2 ? 0 : N + 1; }
@@ -95,7 +95,7 @@ double FPlatformTime::Seconds() { return 1000 + FApp::Now_; }
 
 // ---- math
 namespace { uint64 GRandom = 0x9E3779B97F4A7C15ull; }
-void SeedRandom(uint64 S) { GRandom = S * 0x9E3779B97F4A7C15ull + 0x1234567; } uint32 NextRandomBits_() { uint64 Z = (GRandom += 0x9E3779B97F4A7C15ull); Z = (Z ^ (Z >> 30)) * 0xBF58476D1CE4E5B9ull; Z = (Z ^ (Z >> 27)) * 0x94D049BB133111EBull; return uint32((Z ^ (Z >> 31)) >> 32); } float NextRandom_() { return float(NextRandomBits_() >> 8) / float(0x00ffffff); }
+void SeedRandom(uint64 S) { GRandom = S * 0x9E3779B97F4A7C15ull + 0x1234567; } uint64 RandomState_() { return GRandom; } uint32 NextRandomBits_() { uint64 Z = (GRandom += 0x9E3779B97F4A7C15ull); Z = (Z ^ (Z >> 30)) * 0xBF58476D1CE4E5B9ull; Z = (Z ^ (Z >> 27)) * 0x94D049BB133111EBull; return uint32((Z ^ (Z >> 31)) >> 32); } float NextRandom_() { return float(NextRandomBits_() >> 8) / float(0x00ffffff); }
 const FIntPoint FIntPoint::ZeroValue(0, 0), FIntPoint::NoneValue(-1, -1); const FIntVector FIntVector::ZeroValue(0); const FVector2f FVector2f::ZeroVector(0, 0), FVector2f::UnitVector(1, 1), FVector2f::One(1, 1), FVector2f::Zero(0, 0); const FVector2D FVector2D::ZeroVector(0, 0), FVector2D::UnitVector(1, 1); const FVector3f FVector3f::ZeroVector(0.f);
 const FVector FVector::ZeroVector(0, 0, 0), FVector::UpVector(0, 0, 1), FVector::ForwardVector(1, 0, 0), FVector::BackwardVector(-1, 0, 0), FVector::RightVector(0, 1, 0), FVector::LeftVector(0, -1, 0), FVector::OneVector(1, 1, 1), FVector::DownVector(0, 0, -1), FVector::XAxisVector(1, 0, 0), FVector::YAxisVector(0, 1, 0), FVector::ZAxisVector(0, 0, 1);
 const FRotator FRotator::ZeroRotator(0, 0, 0); const FQuat FQuat::Identity(0, 0, 0, 1); const FMatrix FMatrix::Identity; const FTransform FTransform::Identity; const FColor FColor::White(255, 255, 255), FColor::Black(0, 0, 0), FColor::Red(255, 0, 0), FColor::Green(0, 255, 0), FColor::Blue(0, 0, 255), FColor::Yellow(255, 255, 0), FColor::Transparent(0, 0, 0, 0); const FLinearColor FLinearColor::White(1, 1, 1), FLinearColor::Black(0, 0, 0), FLinearColor::Red(1, 0, 0), FLinearColor::Green(0, 1, 0), FLinearColor::Blue(0, 0, 1), FLinearColor::Yellow(1, 1, 0), FLinearColor::Gray(0.5f, 0.5f, 0.5f), FLinearColor::Transparent(0, 0, 0, 0);
@@ -148,31 +148,31 @@ const FName NAME_Zlib(TEXT("Zlib")), NAME_Gzip(TEXT("Gzip")); bool FCompression:
 
 // ---- JSON
 bool FJsonValue::TryGetString(FString& X) const { if (Type == EJson::String) X = S; else if (Type == EJson::Number) X = N == std::floor(N) && std::fabs(N) < 1e15 ? FString::Printf(TEXT("%lld"), int64(N)) : FString::SanitizeFloat(N, 0); else if (Type == EJson::Boolean) X = N != 0 ? TEXT("true") : TEXT("false"); else return false; return true; }
-bool FJsonValue::CompareEqual(const FJsonValue& A, const FJsonValue& B) { if (A.Type != B.Type) return false; switch (A.Type) { case EJson::Number: case EJson::Boolean: return A.N == B.N; case EJson::String: return A.S.S == B.S.S; case EJson::Array: if (A.A.Num() != B.A.Num()) return false; for (int32 i = 0; i < A.A.Num(); ++i) if (!CompareEqual(*A.A[i], *B.A[i])) return false; return true; case EJson::Object: if (A.O->Values.Num() != B.O->Values.Num()) return false; for (const auto& P : A.O->Values) { const auto* V = B.O->Values.Find(P.Key); if (!V || !CompareEqual(*P.Value, **V)) return false; } return true; default: return true; } }
+bool FJsonValue::CompareEqual(const FJsonValue& A, const FJsonValue& B) { if (A.Type != B.Type) return false; switch (A.Type) { case EJson::Number: case EJson::Boolean: return A.N == B.N; case EJson::String: return FStringRaw_(A.S) == FStringRaw_(B.S); case EJson::Array: if (A.A.Num() != B.A.Num()) return false; for (int32 i = 0; i < A.A.Num(); ++i) if (!CompareEqual(*A.A[i], *B.A[i])) return false; return true; case EJson::Object: if (A.O->Values.Num() != B.O->Values.Num()) return false; for (const auto& P : A.O->Values) { const auto* V = B.O->Values.Find(P.Key); if (!V || !CompareEqual(*P.Value, **V)) return false; } return true; default: return true; } }
+struct FJsonIn_
+{
+	const char16_t *P, *E; int Depth = 0; void Skip() { while (P < E && FChar::IsWhitespace(*P)) ++P; }
+	bool Str(FString& Out) { if (P >= E || *P != u'"') return false; ++P; while (P < E && *P != u'"') { char16_t c = *P++; if (c == u'\\' && P < E) { c = *P++; switch (c) { case u'n': c = u'\n'; break; case u't': c = u'\t'; break; case u'r': c = u'\r'; break; case u'b': c = 8; break; case u'f': c = 12; break; case u'u': { uint32 V = 0; for (int i = 0; i < 4 && P < E; ++i, ++P) { const char16_t h = FChar::ToLower(*P); V = V * 16 + uint32(FChar::IsDigit(h) ? h - u'0' : h - u'a' + 10); } c = char16_t(V); break; } default: break; } } FStringRaw_(Out) += c; } if (P >= E) return false; ++P; return true; }
+	bool Val(TSharedPtr<FJsonValue>& Out)
+	{
+		Skip(); if (P >= E || ++Depth > 200) return false; TSharedPtr<FJsonValue> V = MakeShared<FJsonValue>(); Out = V; const char16_t c = *P;
+		if (c == u'{') { ++P; V->Type = EJson::Object; V->O = MakeShared<FJsonObject>(); Skip(); if (P < E && *P == u'}') { ++P; --Depth; return true; } for (;;) { Skip(); FString K; if (!Str(K)) return false; Skip(); if (P >= E || *P++ != u':') return false; TSharedPtr<FJsonValue> X; if (!Val(X)) return false; V->O->Values.Add(UE::FSharedString(FStringView(K)), X); Skip(); if (P >= E) return false; if (*P == u',') { ++P; continue; } if (*P++ == u'}') break; return false; } }
+		else if (c == u'[') { ++P; V->Type = EJson::Array; Skip(); if (P < E && *P == u']') { ++P; --Depth; return true; } for (;;) { TSharedPtr<FJsonValue> X; if (!Val(X)) return false; V->A.Add(X); Skip(); if (P >= E) return false; if (*P == u',') { ++P; continue; } if (*P++ == u']') break; return false; } }
+		else if (c == u'"') { V->Type = EJson::String; if (!Str(V->S)) return false; }
+		else { std::string W; while (P < E && *P < 128 && !FChar::IsWhitespace(*P) && *P != u',' && *P != u'}' && *P != u']') W += char(*P++); if (W == "true" || W == "false") { V->Type = EJson::Boolean; V->N = W == "true"; } else if (W == "null") V->Type = EJson::Null; else { char* End; V->N = std::strtod(W.c_str(), &End); if (W.empty() || *End) return false; V->Type = EJson::Number; } }
+		--Depth; return true;
+	}
+};
 namespace
 {
-	struct FJsonIn
-	{
-		const char16_t *P, *E; int Depth = 0; void Skip() { while (P < E && FChar::IsWhitespace(*P)) ++P; }
-		bool Str(FString& Out) { if (P >= E || *P != u'"') return false; ++P; while (P < E && *P != u'"') { char16_t c = *P++; if (c == u'\\' && P < E) { c = *P++; switch (c) { case u'n': c = u'\n'; break; case u't': c = u'\t'; break; case u'r': c = u'\r'; break; case u'b': c = 8; break; case u'f': c = 12; break; case u'u': { uint32 V = 0; for (int i = 0; i < 4 && P < E; ++i, ++P) { const char16_t h = FChar::ToLower(*P); V = V * 16 + uint32(FChar::IsDigit(h) ? h - u'0' : h - u'a' + 10); } c = char16_t(V); break; } default: break; } } Out.S += c; } if (P >= E) return false; ++P; return true; }
-		bool Val(TSharedPtr<FJsonValue>& Out)
-		{
-			Skip(); if (P >= E || ++Depth > 200) return false; TSharedPtr<FJsonValue> V = MakeShared<FJsonValue>(); Out = V; const char16_t c = *P;
-			if (c == u'{') { ++P; V->Type = EJson::Object; V->O = MakeShared<FJsonObject>(); Skip(); if (P < E && *P == u'}') { ++P; --Depth; return true; } for (;;) { Skip(); FString K; if (!Str(K)) return false; Skip(); if (P >= E || *P++ != u':') return false; TSharedPtr<FJsonValue> X; if (!Val(X)) return false; V->O->Values.Add(K, X); Skip(); if (P >= E) return false; if (*P == u',') { ++P; continue; } if (*P++ == u'}') break; return false; } }
-			else if (c == u'[') { ++P; V->Type = EJson::Array; Skip(); if (P < E && *P == u']') { ++P; --Depth; return true; } for (;;) { TSharedPtr<FJsonValue> X; if (!Val(X)) return false; V->A.Add(X); Skip(); if (P >= E) return false; if (*P == u',') { ++P; continue; } if (*P++ == u']') break; return false; } }
-			else if (c == u'"') { V->Type = EJson::String; if (!Str(V->S)) return false; }
-			else { std::string W; while (P < E && *P < 128 && !FChar::IsWhitespace(*P) && *P != u',' && *P != u'}' && *P != u']') W += char(*P++); if (W == "true" || W == "false") { V->Type = EJson::Boolean; V->N = W == "true"; } else if (W == "null") V->Type = EJson::Null; else { char* End; V->N = std::strtod(W.c_str(), &End); if (W.empty() || *End) return false; V->Type = EJson::Number; } }
-			--Depth; return true;
-		}
-	};
-	void Quote(FString& Out, const FString& S) { Out += u'"'; for (const char16_t c : S.S) if (c == u'"') Out += TEXT("\\\""); else if (c == u'\\') Out += TEXT("\\\\"); else if (c == u'\n') Out += TEXT("\\n"); else if (c == u'\r') Out += TEXT("\\r"); else if (c == u'\t') Out += TEXT("\\t"); else if (c < 32) Out.Appendf(TEXT("\\u%04x"), int32(c)); else Out += c; Out += u'"'; }
+	void Quote(FString& Out, FStringView S) { Out += u'"'; for (const char16_t c : S) if (c == u'"') Out += TEXT("\\\""); else if (c == u'\\') Out += TEXT("\\\\"); else if (c == u'\n') Out += TEXT("\\n"); else if (c == u'\r') Out += TEXT("\\r"); else if (c == u'\t') Out += TEXT("\\t"); else if (c < 32) Out.Appendf(TEXT("\\u%04x"), int32(c)); else Out += c; Out += u'"'; }
 }
-bool ParseJson_(const FString& T, TSharedPtr<FJsonValue>& V) { FJsonIn I{T.S.data(), T.S.data() + T.S.size()}; if (!I.Val(V)) return false; I.Skip(); return I.P == I.E; }
+bool ParseJson_(const FString& T, TSharedPtr<FJsonValue>& V) { const std::u16string& Raw = FStringRaw_(T); FJsonIn_ I{Raw.data(), Raw.data() + Raw.size()}; if (!I.Val(V)) return false; I.Skip(); return I.P == I.E; }
 void WriteJson_(FString& Out, const FJsonValue& V, bool bP, int32 D)
 {
 	const auto Line = [&](int32 d) { if (bP) { Out += u'\n'; Out += FString::ChrN(d, u'\t'); } };
-	switch (V.Type) { case EJson::String: Quote(Out, V.S); break; case EJson::Boolean: Out += V.N != 0 ? TEXT("true") : TEXT("false"); break; case EJson::Number: if (V.N == std::floor(V.N) && std::fabs(V.N) < 1e15) Out.Appendf(TEXT("%lld"), int64(V.N)); else if (std::isfinite(V.N)) Out.Appendf(TEXT("%.17g"), V.N); else Out += TEXT("0"); break;
-	case EJson::Array: { Out += u'['; bool b = false; for (const auto& X : V.A) { if (b) Out += u','; b = true; Line(D + 1); WriteJson_(Out, *X, bP, D + 1); } if (b) Line(D); Out += u']'; break; } case EJson::Object: { Out += u'{'; bool b = false; for (const auto& X : V.O->Values) { if (b) Out += u','; b = true; Line(D + 1); Quote(Out, X.Key); Out += bP ? TEXT(": ") : TEXT(":"); WriteJson_(Out, *X.Value, bP, D + 1); } if (b) Line(D); Out += u'}'; break; } default: Out += TEXT("null"); }
+	switch (V.Type) { case EJson::String: Quote(Out, FStringView(V.S)); break; case EJson::Boolean: Out += V.N != 0 ? TEXT("true") : TEXT("false"); break; case EJson::Number: if (V.N == std::floor(V.N) && std::fabs(V.N) < 1e15) Out.Appendf(TEXT("%lld"), int64(V.N)); else if (std::isfinite(V.N)) Out.Appendf(TEXT("%.17g"), V.N); else Out += TEXT("0"); break;
+	case EJson::Array: { Out += u'['; bool b = false; for (const auto& X : V.A) { if (b) Out += u','; b = true; Line(D + 1); WriteJson_(Out, *X, bP, D + 1); } if (b) Line(D); Out += u']'; break; } case EJson::Object: { Out += u'{'; bool b = false; for (const auto& X : V.O->Values) { if (b) Out += u','; b = true; Line(D + 1); Quote(Out, X.Key.ToView()); Out += bP ? TEXT(": ") : TEXT(":"); WriteJson_(Out, *X.Value, bP, D + 1); } if (b) Line(D); Out += u'}'; break; } default: Out += TEXT("null"); }
 }
 FCsvParser::FCsvParser(FString S)
 {

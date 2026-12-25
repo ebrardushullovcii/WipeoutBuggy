@@ -104,16 +104,35 @@ def ramp_z(i,a,u):
 def cross(a,u=0):
  x,y,t=line(a)
  return x+np.sin(t)*u,y-np.cos(t)*u,surface(a,u)
-def deck(i,l,u=0):
- """Height of a shortcut: a piece of old highway over the water, or a row of containers with two hops."""
+# ---- Forks. Nothing of a shortcut hangs over the main road. On the road its floor runs DIP metres under it, out of sight. It comes up through the road's edge,
+# is level with it at the kerb line, stays so for ROOM metres and has its own height RISE metres farther out. So a shortcut leaves and joins the road like a slip road.
+# IN and OUT are how much later each shortcut's own shape begins and how much earlier it ends.
+ROOM,RISE,DIP=2.,[8.,8.],.25
+IN,OUT=[24.,24.],[24.,24.]
+HOP=[12.,12.]   # how much nearer to the middle the two hops of Express Shipping are, so they stay clear of its ramps
+def beside(i,l,u=0):
+ """For a point of shortcut i: its station on the main road at the nearer fork, metres to the right of the middle line there, and metres beyond the kerb line (below 0: on the road)."""
+ a,b=cuts[i];d=cutlen(i);l,u=np.broadcast_arrays(np.asarray(l,float),np.asarray(u,float));x0,y0,t0=line(a)
+ x=x0+l*np.cos(t0)+u*np.sin(t0);y=y0+l*np.sin(t0)-u*np.cos(t0);far=l>d/2
+ lo,hi=np.where(far,b-140.,a-40.),np.where(far,b+40.,a+140.);s=np.clip(np.where(far,b-(d-l),a+l),lo,hi)
+ for _ in range(12):
+  X,Y,T=line(s);s=np.clip(s+(x-X)*np.cos(T)+(y-Y)*np.sin(T),lo,hi)
+ X,Y,T=line(s);v=(x-X)*np.sin(T)-(y-Y)*np.cos(T)
+ return s,v,np.hypot(x-X,y-Y)-racing(s)
+def own(i,l,u=0):
+ """Height of a shortcut away from the forks: a piece of old highway over the water, or a row of containers with two hops."""
  a,b=cuts[i];d=cutlen(i);l=np.asarray(l,float);z=grade(a)+(grade(b)-grade(a))*ease(0,d,l)+.018
  if i==0:
-  z=z+5.*window(66,d-66,l,50)
+  z=z+5.*ease(16+IN[0],66+IN[0],l)*ease(d-16-OUT[0],d-66-OUT[0],l)
   for p in (d/2,):z=z+1.*np.clip(1-np.abs(l-p)/16.,0,1)**1.35
   return z+.05*np.maximum(np.abs(u)-4.6,0)**2*window(62,d-62,l,24)
- z=z+4.6*window(58,d-58,l,42)
- for p in (76.,d-76.):z=z+1.1*np.clip(1-np.abs(l-p)/15.,0,1)**1.35
+ z=z+4.6*ease(16+IN[1],58+IN[1],l)*ease(d-16-OUT[1],d-58-OUT[1],l)
+ for p in (76.+HOP[0],d-76.-HOP[1]):z=z+1.1*np.clip(1-np.abs(l-p)/15.,0,1)**1.35
  return z+0*u
+def deck(i,l,u=0,sides=1.):
+ """Height of a shortcut. At the forks it is level with the main road beside it, and hidden under it. sides=0: without a pipe's round sides, which is what the ground under it follows."""
+ z=own(i,l,0*np.asarray(u,float));z=z+sides*(own(i,l,u)-z);s,v,c=beside(i,l,u);r=racing(s)+ROOM;road=surface(s,np.clip(v,-r,r))+.018   # beside the road the ground keeps the height of the road's edge
+ return road-DIP*ease(1,-1,c)+(z-road)*ease(ROOM,ROOM+RISE[i],c)
 def short(i,l,u=0):
  a,b=cuts[i];x,y,t=line(a)
  return x+l*np.cos(t)+u*np.sin(t),y+l*np.sin(t)-u*np.cos(t),deck(i,l,u)

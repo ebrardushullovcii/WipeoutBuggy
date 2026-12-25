@@ -13,11 +13,15 @@ python3 harness/harness.py run harness/scenarios/first-look.txt
 
 **The save files** have their own tests: `python3 harness/harness.py saves` loads and saves the profile, the round, the settings, the F1 file, the hats and the race times, healthy, damaged, cut short and with a full disk. Each test runs in its own process, so one crash doesn't stop the rest. GitHub's check runs them too. A fix for damaged files must leave a healthy one alone, and three of the tests hold a large healthy save against that.
 
+**The gentler first hour** has its own: `python3 harness/harness.py firsthour` checks that a save which wasn't empty never changes (down to the bytes of its file), that the switch can be flipped in the middle of a first round, and what a new start gets. See [first-hour.md](first-hour.md).
+
+**GitHub's check** builds the harness once and then tests on four machines side by side: `tests` (the save tests, the mechanics, the first hour, the risky systems and `first-look`), `smoke` (every tower, weapon, item and boss), and the two halves of `against-unreal` as `play (1)` and `play (2)`. `check` at the end is green only when all of them are, so it stays the one name to look at. A new test goes where it fits, or gets a job of its own in [build-check.yml](../.github/workflows/build-check.yml) when it takes more than a minute. `python3 harness/check_rounds.py out.json` is what fails a scenario there: a round that broke, got stuck or missed a piece of art.
+
 The first start compiles the game, about two minutes. After that, four cores play 30 to 40 rounds of five to eight waves a minute, and 6 to 10 full rounds of 30 waves.
 
 | Command | What you get |
 |---|---|
-| `run file.txt` | Plays it and prints the results. `-n 100` sets the rounds, `-w` adds every wave, `--json out.json` writes the numbers |
+| `run file.txt` | Plays it and prints the results. `-n 100` sets the rounds, `-w` adds every wave, `--json out.json` writes the numbers, `--part 2/4` plays only the second quarter of the variants, with the seeds they have in one piece |
 | `show file.txt` | The same results again, without playing |
 | `draw file.txt` | Pictures from above of the key moments, and a film page you can scrub through |
 | `real file.txt` | The same starts as files for the real game, and later the comparison |
@@ -55,7 +59,7 @@ set: tower_stats.LightningTower_*_Damage.Value = *0.8
 
 | Line | Means |
 |---|---|
-| `waves: 8`, `5-15`, `all`, `endless 10`, `test` | Up to wave 8, from 5 to 15, all 15, ten endless waves after them, or the short test list |
+| `waves: 8`, `5-15`, `all`, `endless 10`, `test`, `first` | Up to wave 8, from 5 to 15, all 15, ten endless waves after them, the short test list, or a new save's [short first round](first-hour.md) |
 | `map`, `difficulty`, `car`, `driver` | As in the tables. `garage: 0`, `1` or `2` is a new garage, about two thirds, or everything |
 | `bring: WaterCannon Freezer` | The tower kinds for this round |
 | `xp`, `tank`, `health` | What you start with. Tank and health in percent |
@@ -69,7 +73,8 @@ set: tower_stats.LightningTower_*_Damage.Value = *0.8
 | `wave 9: 60 Surfer in groups of 10 on road 1 from 0 over 10` | Your own wave. The first line for a wave throws out what was in it |
 | `seconds: 60` | Stop then |
 | `fps: 144` | Pictures a second (default 60; also `--fps` on the command line, or `HARNESS_FPS` for direct `play` runs) |
-| `frames: jitter 8-25, spike 50-250 every 4, pause 3 at 15` | Seeded uneven frame times for rounds and races: `steady`, `jitter <lo>-<hi>` (ms), `spike <lo>-<hi> every <sec>`, `pause <sec> at <when>`, optional `unclamped` (also `--frames` or `HARNESS_FRAMES`) |
+| `frames: jitter 8-25, spike 50-250 every 4, pause 3 at 15` | Seeded uneven frame times for rounds and races: `steady`, `jitter <lo>-<hi>` (ms), `spike <lo>-<hi> every <sec>`, `pause <sec> at <when>`, optional `unclamped` (disables Unreal's 0.4 s world-tick cap while keeping `MaxPhysicsDeltaTime=0.05` on physics; also `--frames` or `HARNESS_FRAMES`) |
+| `checksum: 30` | Record a 64-bit state checksum every N simulation steps into each round's JSON (`checksums`, or `checksums.json` for direct race runs), to pinpoint the first step where two runs diverge (also `--checksum N`, `HARNESS_CHECKSUM=N`, `HARNESS_CHECKSUM_DETAIL=1` for per-subsystem hashes, and `HARNESS_NO_FORK=1` to run seeds sequentially in one process) |
 
 ### Different numbers
 
@@ -228,6 +233,8 @@ New game code sometimes uses a part of Unreal for the first time. `harness.py bu
 | `scenario.py`, `results.py`, `draw.py`, `real.py` | Scenario files, statistics, pictures, the comparison |
 
 **Give the stand-in the same behaviour as Unreal, or let it fail loudly.** A quiet wrong answer costs more than a missing function.
+
+**Stand-ins must offer nothing that Unreal 5.9 lacks.** Match Unreal's types, signatures and explicitness (for example `UE::FSharedString` for `FJsonObject::Values` keys, no `operator bool` on `TWeakObjectPtr`, no extra members or implicit conversions) and keep harness-only helpers private so code that would fail in Unreal fails in the harness too.
 
 **After a big merge, check all files at once.** On 24 December `next` took in the speed and look work, and 258 of 308 files stopped compiling, most of them over a handful of missing names. `clang++ -fsyntax-only -ferror-limit=40` with the build's own options and its `game.pch` goes through every file in under two minutes on four cores, where a real build stops at the first few. Fix the names that show up most often first, because they hide the others.
 

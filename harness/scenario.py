@@ -287,11 +287,23 @@ def check_frames(spec):
         part = raw.strip().lower()
         if not part or part in ("steady", "unclamped"):
             continue
-        if re.fullmatch(r"jitter\s+\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?", part):
+        if m := re.fullmatch(r"jitter\s+(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?", part):
+            lo = float(m[1])
+            hi = float(m[2]) if m[2] is not None else lo
+            if lo <= 0 or hi <= 0:
+                raise Wrong(f"frames '{raw.strip()}': jitter values must be above 0")
             continue
-        if re.fullmatch(r"spike\s+\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?\s+every\s+\d+(?:\.\d+)?", part):
+        if m := re.fullmatch(r"spike\s+(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\s+every\s+(\d+(?:\.\d+)?)", part):
+            lo = float(m[1])
+            hi = float(m[2]) if m[2] is not None else lo
+            period = float(m[3])
+            if lo <= 0 or hi <= 0 or period <= 0:
+                raise Wrong(f"frames '{raw.strip()}': spike size and period must be above 0")
             continue
-        if re.fullmatch(r"pause\s+\d+(?:\.\d+)?\s+at\s+\d+(?:\.\d+)?", part):
+        if m := re.fullmatch(r"pause\s+(\d+(?:\.\d+)?)\s+at\s+(\d+(?:\.\d+)?)", part):
+            dur, when = float(m[1]), float(m[2])
+            if dur <= 0 or when < 0:
+                raise Wrong(f"frames '{raw.strip()}': pause duration must be above 0")
             continue
         raise Wrong(f"frames doesn't know '{raw.strip()}'. Use steady, jitter 8-25, spike 50-250 every 4, pause 3 at 15, or unclamped")
     return spec.strip()
@@ -304,7 +316,7 @@ def build(lines, name, beside=Path()):
     state, one, seen_waves, plain = {}, {}, set(), False
     # First everything that other lines depend on.
     for no, key, value in lines:
-        if key in ("map", "difficulty", "waves", "car", "driver", "garage", "bring", "film", "moments", "seconds", "rounds", "seed", "fps", "frames", "loot", "like the game's robot"):
+        if key in ("map", "difficulty", "waves", "car", "driver", "garage", "bring", "film", "moments", "seconds", "rounds", "seed", "fps", "frames", "loot", "checksum", "like the game's robot"):
             one[key] = value
     race_ = {k: v for _, k, v in lines}
     if "race" in race_:
@@ -317,8 +329,8 @@ def build(lines, name, beside=Path()):
     known(one.get("driver", "NanaNitro"), tables, "drivers")
     waves = one.get("waves", "all").lower()
     own = tables.cell("maps", where, "WaveMode")
-    mode = "Playtest" if waves.startswith("test") else "Normal"
-    listed = "Playtest" if mode == "Playtest" else own
+    mode = "Playtest" if waves.startswith("test") else "First" if waves == "first" else "Normal"
+    listed = mode if mode != "Normal" else own
     first, last = 1, 0
     m = re.fullmatch(r"(?:(\d+)\s*-\s*)?(\d+)", waves)
     if m:
@@ -327,8 +339,8 @@ def build(lines, name, beside=Path()):
         first = int(m[1])
     elif m := re.fullmatch(r"endless(?:\s+(\d+))?", waves):
         job["endless"], last = True, 15 + int(m[1] or 10)
-    elif waves not in ("all", "test"):
-        raise Wrong(f"waves can be 8, 5-15, all, test or endless 10, not '{waves}'")
+    elif waves not in ("all", "test", "first"):
+        raise Wrong(f"waves can be 8, 5-15, all, test, first or endless 10, not '{waves}'")
     job.update(map=where, switches=f"-Waves={mode} -Difficulty={one.get('difficulty', 'Medium')}", last_wave=last, garage=int(one.get("garage", 1)))
     for no, key, value in lines:
         try:
@@ -391,6 +403,12 @@ def build(lines, name, beside=Path()):
         job["fps"] = fps
     if "frames" in one:
         job["frames"] = check_frames(one["frames"])
+    if "checksum" in one:
+        ck = int(one["checksum"])
+        if ck < 0:
+            raise Wrong("checksum must be 0 or above")
+        if ck > 0:
+            job["checksum"] = ck
     if "loot" in one:
         lv = one["loot"].lower()
         if lv in ("off", "no", "none", "0"):

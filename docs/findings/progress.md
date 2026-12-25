@@ -8,7 +8,7 @@
 
 An empty save (`Game/Source/WipeoutBuggy/Profile.cpp:118-129, 259`) starts with:
 - **Map:** `Coast` (30 waves — the 5-wave short first round in [`../first-round.md`](../first-round.md) is **not built** in C++).
-- **Default difficulty:** **`Medium`** (`Profile.cpp:121`: `Choice.Difficulty = "Medium"`).
+- **Default difficulty:** **`Medium`** (`Profile.cpp:121`: `Choice.Difficulty = "Medium"`). *Correction, 25 December: that line is only the fallback for a file with an unknown difficulty. An empty save has `Easy` picked since 24 December (`FMenuPick` in `Profile.h`), so the timelines on `Medium` below are for somebody who switches to it. See [first-hour.md](../first-hour.md).*
 - **Car & Driver:** Stock `Buggy` (`0/40` garage upgrades) and `NanaNitro`.
 - **Towers:** 4 starting spots (`WaterCannon`, `Freezer`, `GiantFan`, `LightningTower`).
 - **Weapons:** **All 30 base weapons** (`data/weapons.csv`) are immediately in the chest pool from Round 1, Wave 3 (`Loadout.cpp:217-223`; the 3-group rollout in [`../progression.md`](../progression.md) is not built).

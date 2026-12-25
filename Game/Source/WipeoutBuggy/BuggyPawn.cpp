@@ -1,4 +1,5 @@
 #include "BuggyPawn.h"
+#include "PutBack.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameSettings.h"
@@ -160,6 +161,18 @@ void ABuggyPawn::BeginPlay()
 	Sim.State.Boost = Tuning().StartBoost;
 	bReady = true;
 	CamDir = GetActorForwardVector().GetSafeNormal2D();
+}
+
+void ABuggyPawn::EndPlay(const EEndPlayReason::Type Reason)
+{
+	{
+		FScopeLock Lock(&Guard);
+		bReady = false;
+		Sim.World = nullptr;
+		Sim.Self = nullptr;
+		Sim.Others.Reset();
+	}
+	Super::EndPlay(Reason);
 }
 
 void ABuggyPawn::AsyncPhysicsTickActor(float Dt, float SimTime)
@@ -514,23 +527,21 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Speed, bool bCut)
 {
 	const FVector Flat = Heading.GetSafeNormal2D();
-	FHitResult Hit;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyPlace), true, this);
 	Q.AddIgnoredActors(RacersNearby);
 	FVector Ground = Where, Up = FVector::UpVector;
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Where + FVector(0, 0, 250), Where - FVector(0, 0, 20000), ECC_Vehicle, Q))
-	{
-		Ground = Hit.ImpactPoint;
-		Up = Hit.ImpactNormal;
-	}
+	PutBack::Floor(*GetWorld(), Where, 20000.f, Shape->HullHeight + Shape->Roof.Z + Shape->RoofSize.X, Q, Ground, Up); // the road, not a shortcut that crosses over it
 	const FQuat Turn = FRotationMatrix::MakeFromZX(Up, Flat).ToQuat();
-	FScopeLock Lock(&Guard);
 	SetActorLocationAndRotation(Ground + Up * (Shape->HullHeight + 14.f), Turn, false, nullptr, ETeleportType::ResetPhysics);
 	Hull->SetPhysicsLinearVelocity(Turn.GetForwardVector() * Speed * 100.f);
 	Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
-	Sim.ClearAir();
-	Sim.SpinOut(0.f, 0, 1.f);
-	Sim.State.WaterDepth = State.WaterDepth = 0.f; // or the next frame thinks it's still under water
+	{
+		FScopeLock Lock(&Guard);
+		Sim.ClearAir();
+		Sim.SpinOut(0.f, 0, 1.f);
+		Sim.State.WaterDepth = 0.f; // or the next frame thinks it's still under water
+	}
+	State.WaterDepth = 0.f;
 	if (bCut)
 	{
 		bCutCamera = true;
@@ -548,7 +559,6 @@ void ABuggyPawn::Toss(const FVector& Speed)
 
 void ABuggyPawn::Shift(const FVector& By)
 {
-	FScopeLock Lock(&Guard);
 	const FVector Fast = Hull->GetPhysicsLinearVelocity(), Turning = Hull->GetPhysicsAngularVelocityInRadians();
 	SetActorLocation(GetActorLocation() + By, false, nullptr, ETeleportType::TeleportPhysics);
 	Hull->SetPhysicsLinearVelocity(Fast);
@@ -655,7 +665,7 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 	// Where things fall slowly, a car hangs in the air for a moment at the top of a jump. That isn't lying around, unless it's upside down and doesn't move.
 	// The same goes for a jump straight up anywhere: at the top the car is slow for longer than the hop waits, and it got the hop metres above the ground.
 	// A car that hangs on an edge with the ground far below doesn't move, and that one does get its hop.
-	const bool bHangs = State.AirTime > 0.3f && (Sim.Place.AirGravity < 0.9f ? Up.Z >= 0.4f || Speed > 50.f : Sim.MetresUp() > LyingHigh && Speed > 50.f);
+	const bool bHangs = State.AirTime > 0.3f && (Sim.Place.AirGravity < 0.9f ? Up.Z >= 0.4f || Speed > 50.f : State.HighUp > LyingHigh && Speed > 50.f);
 	const bool bLying = State.GroundedWheels < 2 && Speed < 350.f && !bHangs;
 	LyingTime = bLying ? LyingTime + Dt : 0.f;
 	if (LyingTime > 0.55f)
@@ -702,7 +712,6 @@ void ABuggyPawn::DriveThis(FName Car)
 		else
 		{
 			// In the middle of a jump the new car simply flies on.
-			FScopeLock Lock(&Guard);
 			SetActorLocation(At + GetActorUpVector() * Taller, false, nullptr, ETeleportType::TeleportPhysics);
 			Hull->SetPhysicsLinearVelocity(Fast);
 			Hull->SetPhysicsAngularVelocityInRadians(Turning);

@@ -60,12 +60,12 @@ Motorcycle_Suspension_8,Motorcycle,Suspension,8,360,Steers 33% more in the air a
 Motorcycle_Suspension_9,Motorcycle,Suspension,9,440,Tricks and jumps fill 15% more boost
 Motorcycle_Suspension_10,Motorcycle,Suspension,10,540,Jumps go 19% higher and farther
 Motorcycle_Tires_1,Motorcycle,Tires,1,30,Corners with 44% more grip and steers 36% quicker
-Motorcycle_Tires_2,Motorcycle,Tires,2,55,9% faster on sand with 13% more grip. Mud and water too
+Motorcycle_Tires_2,Motorcycle,Tires,2,55,6% faster on sand with 13% more grip. Mud and water too
 Motorcycle_Tires_3,Motorcycle,Tires,3,90,Drifting fills 49% more boost
 Motorcycle_Tires_4,Motorcycle,Tires,4,130,Corners with 39% more grip and steers 33% quicker and brakes 44% harder
-Motorcycle_Tires_5,Motorcycle,Tires,5,175,8% faster on sand with 13% more grip. Mud and water too
+Motorcycle_Tires_5,Motorcycle,Tires,5,175,6% faster on sand with 13% more grip. Mud and water too
 Motorcycle_Tires_6,Motorcycle,Tires,6,230,Drifting fills 33% more boost
-Motorcycle_Tires_7,Motorcycle,Tires,7,290,8% faster on sand with 10% more grip. Mud and water too
+Motorcycle_Tires_7,Motorcycle,Tires,7,290,6% faster on sand with 10% more grip. Mud and water too
 Motorcycle_Tires_8,Motorcycle,Tires,8,360,Drifting fills 26% more boost
 Motorcycle_Tires_9,Motorcycle,Tires,9,440,Drifting fills 15% more boost
 Motorcycle_Tires_10,Motorcycle,Tires,10,540,Corners with 10% more grip and brakes 18% harder
@@ -340,12 +340,12 @@ Dragster_Suspension_8,Dragster,Suspension,8,360,Steers 33% more in the air and l
 Dragster_Suspension_9,Dragster,Suspension,9,440,Tricks and jumps fill 15% more boost
 Dragster_Suspension_10,Dragster,Suspension,10,540,Jumps go 15% higher and farther
 Dragster_Tires_1,Dragster,Tires,1,30,Corners with 45% more grip and steers 36% quicker
-Dragster_Tires_2,Dragster,Tires,2,55,19% faster on sand with 16% more grip. Mud and water too
+Dragster_Tires_2,Dragster,Tires,2,55,9% faster on sand with 16% more grip. Mud and water too
 Dragster_Tires_3,Dragster,Tires,3,90,Drifting fills 52% more boost
 Dragster_Tires_4,Dragster,Tires,4,130,Corners with 38% more grip and steers 33% quicker and brakes 43% harder
-Dragster_Tires_5,Dragster,Tires,5,175,16% faster on sand with 14% more grip. Mud and water too
+Dragster_Tires_5,Dragster,Tires,5,175,9% faster on sand with 14% more grip. Mud and water too
 Dragster_Tires_6,Dragster,Tires,6,230,Drifting fills 32% more boost
-Dragster_Tires_7,Dragster,Tires,7,290,14% faster on sand with 12% more grip. Mud and water too
+Dragster_Tires_7,Dragster,Tires,7,290,8% faster on sand with 12% more grip. Mud and water too
 Dragster_Tires_8,Dragster,Tires,8,360,Drifting fills 26% more boost
 Dragster_Tires_9,Dragster,Tires,9,440,Drifting fills 15% more boost
 Dragster_Tires_10,Dragster,Tires,10,540,Corners with 10% more grip and brakes 14% harder
@@ -500,12 +500,12 @@ RunawayPiano_Suspension_8,RunawayPiano,Suspension,8,360,Steers 33% more in the a
 RunawayPiano_Suspension_9,RunawayPiano,Suspension,9,440,Tricks and jumps fill 15% more boost
 RunawayPiano_Suspension_10,RunawayPiano,Suspension,10,540,Jumps go 16% higher and farther
 RunawayPiano_Tires_1,RunawayPiano,Tires,1,30,Corners with 45% more grip and steers 36% quicker
-RunawayPiano_Tires_2,RunawayPiano,Tires,2,55,15% faster on sand with 17% more grip. Mud and water too
+RunawayPiano_Tires_2,RunawayPiano,Tires,2,55,9% faster on sand with 17% more grip. Mud and water too
 RunawayPiano_Tires_3,RunawayPiano,Tires,3,90,Drifting fills 50% more boost
 RunawayPiano_Tires_4,RunawayPiano,Tires,4,130,Corners with 39% more grip and steers 33% quicker and brakes 45% harder
-RunawayPiano_Tires_5,RunawayPiano,Tires,5,175,13% faster on sand with 14% more grip. Mud and water too
+RunawayPiano_Tires_5,RunawayPiano,Tires,5,175,9% faster on sand with 14% more grip. Mud and water too
 RunawayPiano_Tires_6,RunawayPiano,Tires,6,230,Drifting fills 33% more boost
-RunawayPiano_Tires_7,RunawayPiano,Tires,7,290,12% faster on sand with 13% more grip. Mud and water too
+RunawayPiano_Tires_7,RunawayPiano,Tires,7,290,8% faster on sand with 13% more grip. Mud and water too
 RunawayPiano_Tires_8,RunawayPiano,Tires,8,360,Drifting fills 25% more boost
 RunawayPiano_Tires_9,RunawayPiano,Tires,9,440,Drifting fills 15% more boost
 RunawayPiano_Tires_10,RunawayPiano,Tires,10,540,Corners with 10% more grip and brakes 15% harder
@@ -540,12 +540,12 @@ LostLuggage_Suspension_8,LostLuggage,Suspension,8,360,Steers 33% more in the air
 LostLuggage_Suspension_9,LostLuggage,Suspension,9,440,Tricks and jumps fill 15% more boost
 LostLuggage_Suspension_10,LostLuggage,Suspension,10,540,Jumps go 15% higher and farther
 LostLuggage_Tires_1,LostLuggage,Tires,1,30,Corners with 44% more grip and steers 36% quicker
-LostLuggage_Tires_2,LostLuggage,Tires,2,55,19% faster on sand with 16% more grip. Mud and water too
+LostLuggage_Tires_2,LostLuggage,Tires,2,55,9% faster on sand with 16% more grip. Mud and water too
 LostLuggage_Tires_3,LostLuggage,Tires,3,90,Drifting fills 53% more boost
 LostLuggage_Tires_4,LostLuggage,Tires,4,130,Corners with 38% more grip and steers 33% quicker and brakes 44% harder
-LostLuggage_Tires_5,LostLuggage,Tires,5,175,16% faster on sand with 14% more grip. Mud and water too
+LostLuggage_Tires_5,LostLuggage,Tires,5,175,9% faster on sand with 14% more grip. Mud and water too
 LostLuggage_Tires_6,LostLuggage,Tires,6,230,Drifting fills 31% more boost
-LostLuggage_Tires_7,LostLuggage,Tires,7,290,14% faster on sand with 12% more grip. Mud and water too
+LostLuggage_Tires_7,LostLuggage,Tires,7,290,8% faster on sand with 12% more grip. Mud and water too
 LostLuggage_Tires_8,LostLuggage,Tires,8,360,Drifting fills 26% more boost
 LostLuggage_Tires_9,LostLuggage,Tires,9,440,Drifting fills 15% more boost
 LostLuggage_Tires_10,LostLuggage,Tires,10,540,Corners with 10% more grip and brakes 14% harder
@@ -580,12 +580,12 @@ FlyingSaucer_Suspension_8,FlyingSaucer,Suspension,8,360,Steers 33% more in the a
 FlyingSaucer_Suspension_9,FlyingSaucer,Suspension,9,440,Tricks and jumps fill 15% more boost
 FlyingSaucer_Suspension_10,FlyingSaucer,Suspension,10,540,Jumps go 19% higher and farther
 FlyingSaucer_Tires_1,FlyingSaucer,Tires,1,30,Corners with 43% more grip and steers 36% quicker
-FlyingSaucer_Tires_2,FlyingSaucer,Tires,2,55,7% faster on sand with 14% more grip. Mud and water too
+FlyingSaucer_Tires_2,FlyingSaucer,Tires,2,55,5% faster on sand with 14% more grip. Mud and water too
 FlyingSaucer_Tires_3,FlyingSaucer,Tires,3,90,Drifting fills 50% more boost
 FlyingSaucer_Tires_4,FlyingSaucer,Tires,4,130,Corners with 39% more grip and steers 33% quicker and brakes 44% harder
-FlyingSaucer_Tires_5,FlyingSaucer,Tires,5,175,6% faster on sand with 12% more grip. Mud and water too
+FlyingSaucer_Tires_5,FlyingSaucer,Tires,5,175,5% faster on sand with 12% more grip. Mud and water too
 FlyingSaucer_Tires_6,FlyingSaucer,Tires,6,230,Drifting fills 32% more boost
-FlyingSaucer_Tires_7,FlyingSaucer,Tires,7,290,6% faster on sand with 11% more grip. Mud and water too
+FlyingSaucer_Tires_7,FlyingSaucer,Tires,7,290,5% faster on sand with 11% more grip. Mud and water too
 FlyingSaucer_Tires_8,FlyingSaucer,Tires,8,360,Drifting fills 27% more boost
 FlyingSaucer_Tires_9,FlyingSaucer,Tires,9,440,Drifting fills 14% more boost
 FlyingSaucer_Tires_10,FlyingSaucer,Tires,10,540,Corners with 10% more grip and brakes 18% harder

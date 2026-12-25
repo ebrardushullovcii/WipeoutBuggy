@@ -78,6 +78,7 @@ void FFilmTape::Frame(UWorld* World)
 		const TSharedPtr<SWindow> Win = FSlateApplication::Get().FindWidgetWindow(Screen.ToSharedRef());
 		FSlateRenderer* Renderer = FSlateApplication::Get().GetRenderer();
 		if (!Win || !Renderer) return;
+		FlushRenderingCommands();
 		Rate = FMath::Max(FMath::RoundToInt(1.0 / FMath::Max(FApp::GetFixedDeltaTime(), 0.001)), 1);
 		Crf = 20;
 		FParse::Value(FCommandLine::Get(), TEXT("FilmCrf="), Crf);

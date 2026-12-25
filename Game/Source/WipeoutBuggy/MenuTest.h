@@ -32,6 +32,8 @@ class UProfile;
  * -MenuTest=newcars  the garage and the driver page of every car, as if all were owned
  * -MenuTest=smallnew the two small surprises of a new map: as each comes, from close by, and with the car driving to it. -Small=Mice+Cow picks them, -SmallBoth adds the plain shapes, -SmallPlain shows only those, -SmallSaucer checks the corn map's own saucer
  * -MenuTest=savepoint a round from the menu with the player's own choices, won to its first saved point. With -ProfileDir on a copy of a real save and -Waves=Normal
+ * -MenuTest=goeson   a saved round goes on from the title, and the log says its wave, XP, towers and weapons. With -ProfileDir on a copy of a save
+ * -MenuTest=mergefilm films the Tsunami's Big One or the Pinball's Jackpot with a big crowd: -Merge=Tsunami, -MergeBoss=SurfVan, with -MenuVideo and -FFmpeg
  * -MenuTest=carlook  each car from behind, full and lighter, from the player's camera and from 15 and 30 m. -LookCars=Buggy+StretchLimo
  * -MenuTest=riders   films the surfers who ride to the car: -RidePath=x:y/x:y in metres, -RideWave=20, -RideSeconds=30, -RideSet=SurfGuard:0 for other numbers, with -MenuVideo and -FFmpeg
  * -MenuTest=film -MenuVideo=file.mp4 -FFmpeg=...   films the way from the title to the first wave, and from a win back to the garage
