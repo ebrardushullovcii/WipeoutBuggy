@@ -12,6 +12,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Finds.h"
+#include "GameFirst.h"
 #include "GameData.h"
 #include "GameSettings.h"
 #include "HAL/FileManager.h"
@@ -36,6 +37,7 @@
 #include "SafeFile.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "SpeedSwitches.h"
 #include "Surprises.h"
 #include "TankActor.h"
 #include "TankHats.h"
@@ -48,6 +50,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <tuple>
 #include <functional>
 #include <string>
 #include <sys/wait.h>
@@ -1180,6 +1183,69 @@ namespace
 		Expect(Wrong == 0, std::to_string(Wrong) + " lines came back changed:" + Bad);
 	}
 
+	/**
+	 * "Windows lets the game go first" has a line on two pages, Engine & picture and What costs speed.
+	 * Whatever was chosen last on either one is what both show, what "Reset every switch" undoes and what the next start reads.
+	 */
+	static void TestTunePanelGameFirstOnTwoPages(const std::string& Repo)
+	{
+		const std::string File = TempDir("tp_first") + "/DrivingTune.json";
+		const auto Find = [](UTunePanel* Panel, FName Key) -> FTuneLine* { for (FTunePage& Page : Panel->Pages) for (FTuneLine& L : Page.Lines) if (L.Key == Key) return &L; return nullptr; };
+		const auto SpeedSwitch = []() -> FSpeedSwitch* { for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "GameFirst") return &Sw; return nullptr; };
+		// The game starts with it on, and then the menu is made.
+		const auto Start = [&]() -> UTunePanel*
+		{
+			SetCmd(Repo, "", "-TuneFile=" + File);
+			FGameFirst::End();
+			if (FSpeedSwitch* Sw = SpeedSwitch()) Sw->Now = 0;
+			FGameFirst::Begin();
+			return NewTunePanel(Repo, File);
+		};
+		UTunePanel* P = Start();
+		FTuneLine* Eng = Find(P, "EngGameFirst");
+		FTuneLine* Speed = Find(P, "SpeedGameFirst");
+		Expect(Eng && Speed && SpeedSwitch(), "both pages have their line");
+		if (!Eng || !Speed || !SpeedSwitch()) return;
+		Expect(FGameFirst::IsOn() && Eng->Get() == 1.0 && Speed->Get() == 0.0, "a player's game comes with it on, and both lines say so");
+
+		// Off on the speed page, then on again on the engine page.
+		Speed->Set(2);
+		Expect(!FGameFirst::IsOn() && Eng->Get() == 0.0, "\"Usual priority\" on What costs speed switches it off, and the engine page shows that");
+		Eng->Set(1);
+		Expect(FGameFirst::IsOn(), "the engine page switches it on again");
+		Expect(Speed->Get() == 0.0, "and the speed page says so too, but it still shows choice " + std::to_string(int32(Speed->Get())));
+		P->Save();
+		UTunePanel* Q = Start();
+		Expect(FGameFirst::IsOn(), "the next start reads what was chosen last: on. It came back off");
+		(void)Q;
+
+		// Off on the engine page: the speed page shows it, "Reset every switch" undoes it, and the next start reads it.
+		Eng = Find(Q, "EngGameFirst"); Speed = Find(Q, "SpeedGameFirst");
+		Eng->Set(0);
+		Expect(!FGameFirst::IsOn() && Speed->Get() == 2.0, "off on the engine page is \"Usual priority\" on the speed page, but that shows choice " + std::to_string(int32(Speed->Get())));
+		Q->Save();
+		UTunePanel* R = Start();
+		Expect(!FGameFirst::IsOn(), "off on the engine page is still off after the next start");
+		FSpeedSwitches::ResetAll();
+		Expect(FGameFirst::IsOn(), "\"Reset every switch\" brings it back, also when it was switched off on the other page");
+		(void)R;
+
+		// What an older file holds under either name alone still counts.
+		for (const auto& [Json, bOn, What] : { std::tuple<const char*, bool, const char*>{ "{\"other\": {\"EngGameFirst\": {\"value\": 0}}}", false, "only the engine page's line saved as off" },
+			{ "{\"other\": {\"SpeedGameFirst\": {\"value\": 2}}}", false, "only the speed page's line saved as \"Usual priority\"" },
+			{ "{\"other\": {\"SpeedGameFirst\": {\"value\": 1}}}", true, "only the speed page's line saved as \"Above normal\"" },
+			{ "{\"other\": {\"EngGameFirst\": {\"value\": 0}, \"SpeedGameFirst\": {\"value\": 2}}}", false, "both lines saved as off" } })
+		{
+			WriteRaw(File, Json);
+			UTunePanel* Old = Start();
+			Expect(FGameFirst::IsOn() == bOn, std::string("an older file with ") + What + " counts as before");
+			FTuneLine* E = Find(Old, "EngGameFirst");
+			FTuneLine* S = Find(Old, "SpeedGameFirst");
+			Expect(E && S && (E->Get() > 0.5) == bOn && (S->Get() == 0.0 ? FGameFirst::ComesOn() : S->Get() == 1.0) == bOn, std::string("and both lines show it, with ") + What);
+		}
+		FGameFirst::End();
+	}
+
 	static void ResetRoundSaveSingleton()
 	{
 		FRoundSave& RS = FRoundSave::Get();
@@ -1857,6 +1923,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps)
 		{ "healthy_large_round_loads_whole", true, TestHealthyLargeRoundLoadsWhole },
 		{ "tunepanel_reset_is_exact", false, TestTunePanelResetIsExact },
 		{ "tunepanel_every_line_comes_back", false, TestTunePanelEveryLineComesBack },
+		{ "tunepanel_game_first_on_two_pages", false, TestTunePanelGameFirstOnTwoPages },
 		{ "continue_rng_and_mainroad_preserved", true, TestContinueRngAndMainRoadPreserved },
 		{ "continue_weapon_bornwave_and_finds", true, TestContinueWeaponBornWaveAndFinds },
 		{ "continue_rested_merges_and_iceage", true, TestContinueRestedMergesAndIceAge },

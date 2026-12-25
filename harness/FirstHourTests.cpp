@@ -475,6 +475,34 @@ namespace
 		Expect(!O->IsNewStart() && !O->IsGentle() && !O->WantsShortRound("Coast"), "a save with one round in it stays as it is when F1 switches it on");
 	}
 
+	/** F1's "win this map" and its stars, on an empty save that F1 switched on after it was read: a new start, as after a round or a pick in the menu. */
+	void F1WinsOnNewStart(const std::string& Repo)
+	{
+		for (const bool bStars : { false, true })
+		{
+			const std::string What = bStars ? "F1 set three stars" : "F1 won the coast on Easy";
+			const std::string Dir = TempDir(bStars ? "f1-stars" : "f1-win");
+			Switch(-1);
+			UProfile* P = Open(Repo, Dir);
+			FFirstHour::AskedOn = 1; // what the F1 line does
+			Expect(P->IsNewStart() && FileOf(Dir).find("firstHour") == std::string::npos, "an empty save, switched on in F1 and nothing written yet");
+			if (bStars) P->SetStars(3); else P->WinMap("Coast", "Easy");
+			Expect(P->Stars() == (bStars ? 3 : 1), What + ": the stars are there");
+			Expect(P->IsNewStart() && P->IsGentle(), What + ": it is still a new start");
+			Expect(FileOf(Dir).find("firstHour") != std::string::npos, What + ": and that is written down");
+			for (const FName Row : StarRows(P->Stars())) Expect(Has(*P, Row), What + ": nothing waits, but " + std::string(TCHAR_TO_UTF8(*Row.ToString())) + " isn't there");
+			// The next start reads the same.
+			const UProfile* Q = Open(Repo, Dir);
+			Expect(Q->IsNewStart() && Q->IsGentle() && Q->Stars() == P->Stars(), What + ": the next start reads a new start with those stars");
+		}
+		// With the switch off, the same two leave a save that plays as always.
+		Switch(-1);
+		const std::string Off = TempDir("f1-win-off");
+		UProfile* O = Open(Repo, Off);
+		O->WinMap("Coast", "Easy");
+		Expect(!O->IsNewStart() && FileOf(Off).find("firstHour") == std::string::npos, "switched off, F1's win leaves a save like always");
+	}
+
 	/** The short round itself, in a real round on the coast. */
 	void ShortRoundPlays(const std::string& Repo, bool bHaveMap)
 	{
@@ -534,6 +562,7 @@ int TestFirstHour(const std::string& Repo, const std::string& Maps)
 		{ "first_car_in_time", [&] { FirstCarInTime(Repo); } },
 		{ "easy_tip", [&] { EasyTip(Repo); } },
 		{ "switched_in_f1", [&] { SwitchedInF1(Repo); } },
+		{ "f1_wins_on_new_start", [&] { F1WinsOnNewStart(Repo); } },
 		{ "short_round_plays", [&] { ShortRoundPlays(Repo, bHaveMap); } } };
 	int32 Failed = 0;
 	for (const FCase& C : Cases)
