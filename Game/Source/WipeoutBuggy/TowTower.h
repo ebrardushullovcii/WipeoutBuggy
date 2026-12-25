@@ -26,6 +26,8 @@ struct FTow
 	/** What the button does right now, or nothing when it's the trick's turn. bReady is false while there is no square close enough. */
 	static FString Sign(const ARoundGame& Round, bool& bReady);
 	static ATowerActor* Load();
+	/** The small one that hangs on the hook in its place, for whoever draws a tower that has no meshes of its own. Not one of the round's towers. */
+	static ATowerActor* Picture();
 	/** May this one be hooked up? Why says what's in the way. */
 	static bool CanHook(const ARoundGame& Round, const ATowerActor& T, FString* Why = nullptr);
 	/** For tests and the F1 menu: right now, however far the truck is. */

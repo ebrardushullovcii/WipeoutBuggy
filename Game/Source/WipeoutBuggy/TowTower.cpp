@@ -105,6 +105,7 @@ namespace TowTower
 }
 
 ATowerActor* FTow::Load() { return TowTower::Memory().Load.Get(); }
+ATowerActor* FTow::Picture() { return TowTower::Memory().Picture.Get(); }
 
 bool FTow::CanHook(const ARoundGame& Round, const ATowerActor& T, FString* Why)
 {

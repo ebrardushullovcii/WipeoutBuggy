@@ -2,6 +2,8 @@
 
 **Findings by an agent, 25 December 2026.** Not decided by the owner; no game values in `data/` or gameplay code in `Game/Source/` were changed.
 
+**Don't use the ramp tower's numbers from this report: they are too low.** Before pull request 412 the harness didn't load its coconuts and stunt buggies and threw them away, so the ramp tower did little or no damage here. Count it again on a version with 412 before you compare it with anything.
+
 Full 3,780-run matrix measured at **120 FPS** on `next` (`45dff962`, zero `data/` tower/enemy/wave changes between `45dff962` and `d8ec6f49`), and all worst findings re-verified at **120 FPS** on `d8ec6f49` (after PR #352 continuous-DoT fix and PR #377 effect-overwrite fix) using the C++ harness (`harness/build/play`).
 
 ## How to run it again (one command)

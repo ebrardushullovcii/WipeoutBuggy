@@ -81,6 +81,8 @@ void ALootField::Clear()
 
 void ALootField::PlanWave(int32 Count)
 {
+	// First, in case the round's clock has just started again. Otherwise the next KeepTime() moves this new plan back with the old chests, and every chest of the wave falls at once.
+	KeepTime();
 	Plan.Reset();
 	const double T = Now();
 	TArray<int32> Free;
@@ -123,6 +125,8 @@ float ALootField::Closest() const
 
 void ALootField::Drop(const FVector& Where, bool bJump, float CustomStay, bool bQuiet)
 {
+	// First, for the same reason as in PlanWave(): a chest born right after the clock started again was moved back with the old ones, and left at once.
+	KeepTime();
 	const FVector At = Beside(Where);
 	FChest C;
 	C.At = At; C.Floor = At.Z; C.Born = Now(); C.bJump = bJump;
