@@ -129,7 +129,7 @@ public:
 	float Rule(FName Name) const;
 	const FEnemyInfo& Enemy(FName Name) const;
 	const FTowerInfo* Tower(FName Name) const { return Towers.Find(Name); }
-	/** A tower's numbers with these tiers owned: path A first, then path B, in tier order. */
+	/** A tower's numbers with these tiers owned: Sets resolve first (better value away from Base wins regardless of path order), then Add/Multiply apply. */
 	TMap<FName, float> TowerStats(FName Tower, int32 TierA, int32 TierB) const;
 	/** XP the tower's own bar needs next, or 0 when it can't be upgraded any more. */
 	float TowerBar(int32 UpgradesOwned) const;

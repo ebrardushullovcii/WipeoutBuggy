@@ -261,8 +261,16 @@ export class Round {
     this.beside = this.map.roads.map((_, i) => this.towers.filter(t => t.site.near[i].d < 20));
     this.statRows ??= Object.groupBy(this.d.tower_stats, r => r.Tower);
     for (const tw of this.towers) {
-      const info = this.d.tower[tw.type], s = {};
-      for (const r of this.statRows[tw.type]) if (r.Tier === 0 || r.Path === info.PathA && r.Tier <= tw.a || r.Path === info.PathB && r.Tier <= tw.b) s[r.Stat] = r.Op === 'Set' ? r.Value : r.Op === 'Add' ? (s[r.Stat] ?? 0) + r.Value : (s[r.Stat] ?? 1) * r.Value;
+      const info = this.d.tower[tw.type], s = {}, base = {}, rows = this.statRows[tw.type];
+      for (const r of rows) if (r.Tier === 0) s[r.Stat] = base[r.Stat] = r.Op === 'Set' ? r.Value : r.Op === 'Add' ? (s[r.Stat] ?? 0) + r.Value : (s[r.Stat] ?? 1) * r.Value;
+      const picked = rows.filter(r => r.Tier > 0 && (r.Path === info.PathA && r.Tier <= tw.a || r.Path === info.PathB && r.Tier <= tw.b));
+      for (const r of picked) if (r.Op === 'Set') {
+        const prev = s[r.Stat], bv = base[r.Stat];
+        if (prev !== undefined && bv !== undefined && prev > bv && r.Value > bv) s[r.Stat] = Math.max(prev, r.Value);
+        else if (prev !== undefined && bv !== undefined && prev < bv && r.Value < bv) s[r.Stat] = Math.min(prev, r.Value);
+        else s[r.Stat] = r.Value;
+      }
+      for (const r of picked) if (r.Op !== 'Set') s[r.Stat] = r.Op === 'Add' ? (s[r.Stat] ?? 0) + r.Value : (s[r.Stat] ?? 1) * r.Value;
       tw.s = s;
     }
     for (const tw of this.towers) { tw.reach = 1; tw.rate = 1; tw.armor = 1; for (const h of this.towers) if (h !== tw && h.s.AllyRadius && dist(h, tw) <= h.s.AllyRadius) { if (h.s.AllyRange) tw.reach = Math.max(tw.reach, 1 + h.s.AllyRange); if (h.s.AllyFireRate) tw.rate = Math.max(tw.rate, 1 + h.s.AllyFireRate); if (h.s.AllyDamageTaken) tw.armor = Math.min(tw.armor, h.s.AllyDamageTaken); } }

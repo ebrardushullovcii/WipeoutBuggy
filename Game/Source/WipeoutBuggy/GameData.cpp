@@ -283,24 +283,52 @@ TMap<FName, float> FGameData::TowerStats(FName Tower, int32 TierA, int32 TierB) 
 	const FTowerStatRows* Bucket = TowerStatRows.Find(Tower);
 	if (!Bucket) return Out;
 	const TArray<FDataRow>& Rows = Table("tower_stats").Rows;
-	const auto Apply = [&](const TArray<int32>& Indices)
+	for (const int32 Idx : Bucket->Base)
+	{
+		const FDataRow& Row = Rows[Idx];
+		const FName Stat = Row.Name("Stat");
+		const float Val = Row.Num("Value");
+		const FString& Op = Row.Text("Op");
+		if (Op == TEXT("Set")) Out.Add(Stat, Val);
+		else if (Op == TEXT("Add")) Out.FindOrAdd(Stat, 0.f) += Val;
+		else Out.FindOrAdd(Stat, 1.f) *= Val;
+	}
+	const TMap<FName, float> BaseValues = Out;
+	const auto ApplySets = [&](const TArray<int32>& Indices)
 	{
 		for (const int32 Idx : Indices)
 		{
-			const FDataRow& R = Rows[Idx];
-			const FName Stat = R.Name("Stat");
-			const float V = R.Num("Value");
-			const FString& Op = R.Text("Op");
-			if (Op == TEXT("Set")) Out.Add(Stat, V);
-			else if (Op == TEXT("Add")) Out.FindOrAdd(Stat, 0.f) += V;
-			else Out.FindOrAdd(Stat, 1.f) *= V;
+			const FDataRow& Row = Rows[Idx];
+			if (Row.Text("Op") != TEXT("Set")) continue;
+			const FName Stat = Row.Name("Stat");
+			const float Val = Row.Num("Value");
+			const float* Prev = Out.Find(Stat);
+			const float* BaseVal = BaseValues.Find(Stat);
+			// When two Sets move in the same direction away from Base (higher-is-better or lower-is-better), keep the stronger value regardless of path order.
+			if (Prev && BaseVal && *Prev > *BaseVal && Val > *BaseVal) Out.Add(Stat, FMath::Max(*Prev, Val));
+			else if (Prev && BaseVal && *Prev < *BaseVal && Val < *BaseVal) Out.Add(Stat, FMath::Min(*Prev, Val));
+			else Out.Add(Stat, Val);
 		}
 	};
-	Apply(Bucket->Base);
+	const auto ApplyMods = [&](const TArray<int32>& Indices)
+	{
+		for (const int32 Idx : Indices)
+		{
+			const FDataRow& Row = Rows[Idx];
+			const FString& Op = Row.Text("Op");
+			if (Op == TEXT("Set")) continue;
+			const FName Stat = Row.Name("Stat");
+			const float Val = Row.Num("Value");
+			if (Op == TEXT("Add")) Out.FindOrAdd(Stat, 0.f) += Val;
+			else Out.FindOrAdd(Stat, 1.f) *= Val;
+		}
+	};
 	const int32 MaxA = FMath::Min(TierA, 6);
 	const int32 MaxB = FMath::Min(TierB, 6);
-	for (int32 t = 0; t < MaxA; ++t) Apply(Bucket->Path[0][t]);
-	for (int32 t = 0; t < MaxB; ++t) Apply(Bucket->Path[1][t]);
+	for (int32 TierIdx = 0; TierIdx < MaxA; ++TierIdx) ApplySets(Bucket->Path[0][TierIdx]);
+	for (int32 TierIdx = 0; TierIdx < MaxB; ++TierIdx) ApplySets(Bucket->Path[1][TierIdx]);
+	for (int32 TierIdx = 0; TierIdx < MaxA; ++TierIdx) ApplyMods(Bucket->Path[0][TierIdx]);
+	for (int32 TierIdx = 0; TierIdx < MaxB; ++TierIdx) ApplyMods(Bucket->Path[1][TierIdx]);
 	return Out;
 }
 
