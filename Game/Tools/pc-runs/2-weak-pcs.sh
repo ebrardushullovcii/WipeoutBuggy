@@ -19,16 +19,14 @@ EXE=$(game_exe "$WB_GAME") || finish 1 "no Development build to test with: set W
 guard_before
 [ -n "$WB_LINE" ] && { say "what else was in the line when it began:"; bash "$WB_LINE" status 2>/dev/null | head -6 | cut -c1-110 >> "$OUT/result.txt"; }
 FULL=(-dpcvars=r.ScreenPercentage=100 "-ExecCmds=r.ScreenPercentage 100, t.MaxFPS 0, r.VSync 0")
-SAVED=$(dirname "$(dirname "$(dirname "$EXE")")")/Saved/SpeedTests
 bad=0
 
 # measure <tag> <compare|plain> <options...>: one start, until the game closes by itself.
 measure() {
   local tag=$1 kind=$2; shift 2
-  rm -f "$SAVED/$tag"*.json
   start_game "$OUT/$tag.log" "$EXE" -SpeedTest=crowd_700 "-SpeedTag=$tag" "$@"
   wait_end 600 || { say "$tag: didn't finish within 10 minutes and was stopped"; return 1; }
-  cp "$SAVED/$tag"*.json "$OUT/" 2>/dev/null
+  cp "$SAVED/SpeedTests/$tag"*.json "$OUT/" 2>/dev/null
   [ $kind = plain ] && { [ -f "$OUT/$tag.json" ] || { say "$tag: no result was written"; return 1; }; return 0; }
   ls "$OUT/$tag"*compare.json > /dev/null 2>&1 || { say "$tag: no comparison was written. Does this build know its switches?"; grep -h "SpeedTest\|SpeedCompare\|SpeedTry\|unknown" "$OUT/$tag.log" | sed 's/^\[[^]]*\]\[[^]]*\]//' | cut -c1-160 | tail -5 >> "$OUT/result.txt"; return 1; }
 }

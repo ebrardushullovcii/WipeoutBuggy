@@ -18,12 +18,10 @@ begin long-pictures
 EXE=$(game_exe "$WB_GAME") || finish 1 "no Development build to test with: set WB_GAME"
 [ "$(others_playing)" = 0 ] || finish 1 "a game is running that this script didn't start. Nothing was started"
 guard_before
-SAVED=$(dirname "$(dirname "$(dirname "$EXE")")")/Saved
 bad=0
 
 race() { # <track> <tag> <options...>
   local track=$1 tag=$2; shift 2
-  rm -f "$SAVED/RaceTests/$tag.json"
   start_game "$OUT/$tag.log" "$EXE" "/Game/Maps/$track" -RaceTest=1 -RacePlayer=good -RaceSeed=1 "-RaceTag=$tag" "$@"
   wait_end 420 || say "$tag: not over after 7 minutes, stopped"
   cp "$SAVED/RaceTests/$tag.json" "$OUT/" 2>/dev/null || say "$tag: no report"
@@ -41,6 +39,8 @@ finale() { # <tag> <options...>
   wait_end 600 || say "$tag: not over after 10 minutes, stopped"
   grep -h "MENU:" "$OUT/$tag.log" | sed 's/^\[[^]]*\]\[[^]]*\]//; s/^LogTemp: Display: //' | tr -d '\r' > "$OUT/$tag.txt"
 }
+# WB_SKIP_FINALE=1 leaves the finale out when there isn't time for it. Then the script says so and doesn't pass.
+if [ -n "${WB_SKIP_FINALE:-}" ]; then say "the dam's finale: NOT DONE, left out for time"; bad=1; else
 finale finale-plain
 finale finale-long -TryLongPictures=2
 P=$(grep "stops ok" "$OUT/finale-plain.txt" | tail -1); L=$(grep "stops ok" "$OUT/finale-long.txt" | tail -1)
@@ -48,6 +48,7 @@ say "the dam's finale as it is:        ${P:-no result}"
 say "the dam's finale, long pictures:  ${L:-no result}"
 if [ -n "$L" ] && [ "$(grep -c FAILED "$OUT/finale-long.txt")" -le "$(grep -c FAILED "$OUT/finale-plain.txt")" ]; then :; else say "the finale goes worse with long pictures:"; grep FAILED "$OUT/finale-long.txt" | head -8 >> "$OUT/result.txt"; bad=1; fi
 [ -n "$P" ] || bad=1
+fi
 
 for f in "$OUT"/*.log; do e=$(errors_in "$f"); [ "$e" = 0 ] || { say "$(basename "$f"): $e errors"; bad=1; }; done
 guard_after || bad=1

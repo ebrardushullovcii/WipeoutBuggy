@@ -25,9 +25,15 @@ for r in sorted(rounds, key=lambda r: r.get('from', '')):
         bad = 1
     if not t or not t.get('shirts'):
         bad = 1
+    # Lines of the F1 menu that differed from the game's own while the round ran, and cheats the round switched off itself. A test loads nobody's F1 file, so both should be empty.
+    for key, what in (('f1', 'F1 lines that differed from the game\'s own'), ('f1_off', 'cheats the round switched off')):
+        if r.get(key):
+            print(f"     {what}: " + '; '.join(map(str, r[key])))
     if r.get('car_damage'):
         print(f"     the car did {r['car_damage']:,.0f} damage. It should stand there with a Fire trail that never fires")
         bad = 1
+if rounds and 'f1' not in rounds[0]:
+    print("the report doesn't say which F1 lines differed, so this build is from before that was added")
 if len(rounds) != 6:
     print(f"{len(rounds)} rounds instead of 6")
     bad = 1

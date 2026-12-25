@@ -17,7 +17,6 @@ EXE=$(game_exe "$WB_GAME") || finish 1 "no Development build to test with: set W
 [ -d "$WB_START_FILES/moments" ] && [ -d "$WB_START_FILES/data" ] || finish 1 "no start files: WB_START_FILES needs a folder with moments and data"
 [ "$(others_playing)" = 0 ] || finish 1 "a game is running that this script didn't start. Nothing was started"
 guard_before
-SAVED=$(dirname "$(dirname "$(dirname "$EXE")")")/Saved
 bad=0
 
 # The start files' tables, as they came. A table the game has got since and they lack is added from this repo, and every table that differs is named.
@@ -29,7 +28,6 @@ for f in "$REPO"/data/*.csv; do
 done
 say "start files: $(ls "$OUT/moments" | wc -l | tr -d ' ')"
 
-rm -f "$SAVED/RoundTests/topps-2.json"
 RES_X=640 RES_Y=360 start_game "$OUT/topps-2.log" "$EXE" /Game/Maps/Coast -benchmark -UseFixedTimeStep -FPS=60 -RoundTest=idle -RoundSeconds=100 "-RoundFrom=$(win "$OUT/moments")" "-DataDir=$(win "$OUT/data")" -MomentView=above -RoundMoments -RoundTag=topps-2
 wait_end 1200 || { say "not over after 20 minutes, stopped"; bad=1; }
 cp "$SAVED/RoundTests/topps-2.json" "$OUT/" 2>/dev/null || { say "no report"; bad=1; }

@@ -22,7 +22,7 @@ finish() { if [ "$1" = 0 ]; then say "PASSED: $2"; else say "FAILED: $2"; fi; ex
 
 # begin <name>: a fresh folder for this run's results.
 begin() {
-  NAME=$1; OUT=$WB_OUT/$NAME; rm -rf "${OUT:?}"; mkdir -p "$OUT"
+  NAME=$1; OUT=$WB_OUT/$NAME; rm -rf "${OUT:?}"; mkdir -p "$OUT"; SAVED=$OUT/user/Saved
   echo "$NAME, $(date '+%d %B %H:%M:%S'), scripts at $(git -C "$REPO" log --oneline -1 2>/dev/null | cut -c1-9)" > "$OUT/result.txt"
 }
 
@@ -48,10 +48,15 @@ game_exe() {
 }
 
 # start_game <log> <exe> <options...>: starts it without a window and remembers its number in GAME_PID. -unattended is always there, so the line doesn't take it for somebody playing.
+# -UserDir= is always there too: settings, results, logs and crashes of this start go into the test's own folder (SAVED), never into the package
+# and never, as a Shipping build would, into the owner's save folder. USER_DIR names another folder for it.
 start_game() {
   local log=$1 exe=$2; shift 2
-  "$exe" -unattended -nosplash -nosound -RenderOffscreen -windowed -ResX=${RES_X:-1920} -ResY=${RES_Y:-1080} "$@" "-abslog=$(win "$log")" > /dev/null 2>&1 &
-  GAME_PID=$!; STARTED="${STARTED:-0},$(cat /proc/$GAME_PID/winpid 2>/dev/null || echo 0)"
+  mkdir -p "${USER_DIR:-$OUT/user}"
+  pushd "$(dirname "$exe")" > /dev/null
+  "$exe" -unattended -nosplash -nosound -RenderOffscreen -windowed -ResX=${RES_X:-1920} -ResY=${RES_Y:-1080} "-UserDir=$(win "${USER_DIR:-$OUT/user}")/" "$@" "-abslog=$(win "$log")" > /dev/null 2>&1 &
+  GAME_PID=$!; popd > /dev/null
+  STARTED="${STARTED:-0},$(cat /proc/$GAME_PID/winpid 2>/dev/null || echo 0)"
 }
 # wait_for <file> <words> <seconds>: until a line with the words is in the file, the game has closed, or the time is up. 0 when the words came.
 wait_for() {
@@ -60,7 +65,19 @@ wait_for() {
 # Only what this script started, with everything it started itself.
 stop_game() { [ -n "${GAME_PID:-}" ] && kill -0 "$GAME_PID" 2>/dev/null && taskkill //T //F //PID "$(cat /proc/$GAME_PID/winpid)" > /dev/null 2>&1; wait "$GAME_PID" 2>/dev/null; GAME_PID=; return 0; }
 # wait_end <seconds>: until the game closed by itself. Stops it when the time is up, and says so with 1.
-wait_end() { local t=0; while kill -0 "$GAME_PID" 2>/dev/null; do [ $t -ge "$1" ] && { stop_game; return 1; }; sleep 2; t=$((t + 2)); done; wait "$GAME_PID" 2>/dev/null; return 0; }
+# What the game ended with is in GAME_CODE. A test of the menus ends with 0 when every stop was good.
+wait_end() { local t=0; GAME_CODE=; while kill -0 "$GAME_PID" 2>/dev/null; do [ $t -ge "$1" ] && { stop_game; return 1; }; sleep 2; t=$((t + 2)); done; wait "$GAME_PID" 2>/dev/null; GAME_CODE=$?; return 0; }
+# menu_test <name> <seconds> <options...>: one test of the menus on the coast, to its end. 0 when it ended by itself and every stop was good.
+# A Development build says so in its log. A Shipping build writes no log, so there only what it ended with counts.
+menu_test() {
+  local n=$1 secs=$2; shift 2
+  start_game "$OUT/$n.log" "$EXE" /Game/Maps/Coast "$@"
+  wait_end "$secs" || { say "$n: not over after $((secs / 60)) minutes, stopped"; return 1; }
+  local said; said=$(grep -h "MENU: ALL GOOD\|MENU: FAILED" "$OUT/$n.log" 2>/dev/null | sed 's/.*MENU: //' | tr -d '\r' | tail -1)
+  say "$n: ${said:-no verdict in a log}, ended with $GAME_CODE"
+  grep -h "MENU: .*FAILED\|MENU: FAILED" "$OUT/$n.log" 2>/dev/null | sed 's/.*MENU: //' | tr -d '\r' | head -6 | sed 's/^/   /' >> "$OUT/result.txt"
+  [ "$GAME_CODE" = 0 ] && { [ -z "$said" ] || [ "${said#ALL GOOD}" != "$said" ]; }
+}
 
 # The owner's own files: his save folder, his picture settings in the copy he plays, and what lies on his desktop. Looked at before and after, never written.
 guard() { "$PY" -B "$(win "$HERE/guard.py")" "$1" "$(win "$OUT/owner-$2.json")" "$(win "$WB_OWNER_GAME")"; }
