@@ -94,7 +94,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		else for (FSettingPage& P : All) for (FSettingRow& R : P.Rows)
 		{
 			double V = 0.;
-			if ((R.Key != "mode" && R.Key != "res") || !(*First)->TryGetNumberField(R.Key.ToString(), V)) continue;
+			if ((R.Key != "mode" && R.Key != "res") || !(*First)->TryGetNumberField(R.Key.ToString(), V) || !FMath::IsFinite(V)) continue;
 			const int32 N = FMath::RoundToInt32(FMath::Clamp(V, 0., 1e9));
 			if (R.Options.ContainsByPredicate([N](const auto& O) { return O.Key == N; })) R.Default = Values[R.Key] = N;
 		}
@@ -104,7 +104,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows)
 		{
 			double V;
-			if (!(*Is)->TryGetNumberField(R.Key.ToString(), V)) continue;
+			if (!(*Is)->TryGetNumberField(R.Key.ToString(), V) || !FMath::IsFinite(V)) continue;
 			const int32 N = FMath::RoundToInt32(FMath::Clamp(V, -1e9, 1e9));
 			// A resolution this screen doesn't have, or a choice from another version, falls back to the default.
 			if (R.IsSlider() ? N >= R.Least && N <= R.Most : R.Options.ContainsByPredicate([N](const auto& O) { return O.Key == N; })) Values[R.Key] = N;
@@ -115,6 +115,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		{
 			FString S;
 			if (IsFixed((EAct)a, p == 1) || !(*Is)->TryGetStringField(FString::Printf(TEXT("%s, %s"), IdOf((EAct)a), p ? TEXT("gamepad") : TEXT("keyboard")), S)) { if (!IsFixed((EAct)a, p == 1)) Unknown.Add({ a, p }); continue; }
+			if (S.IsEmpty() || S.Len() >= NAME_SIZE) continue;
 			const FKey K{ FName(*S) };
 			if (K.IsValid() && !IsStick(K) && K.IsGamepadKey() == (p == 1)) Keys[a][p] = K;
 		}
