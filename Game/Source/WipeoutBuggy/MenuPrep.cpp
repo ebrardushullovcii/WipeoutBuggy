@@ -145,7 +145,7 @@ namespace
 
 	struct FPartCard { FName Name; const TCHAR* Icon; const TCHAR* Finished; FVector2f At; };
 	const FPartCard PartCards[] = {
-		{ "Armor", TEXT("part-armor"), TEXT("damage taken"), { 28, 160 } }, { "Engine", TEXT("part-engine"), TEXT("top speed"), { 1468, 160 } },
+		{ "Armor", TEXT("part-armor"), TEXT("car health and ramming"), { 28, 160 } }, { "Engine", TEXT("part-engine"), TEXT("top speed"), { 1468, 160 } },
 		{ "Suspension", TEXT("part-suspension"), TEXT("smoother landings"), { 28, 560 } }, { "Tires", TEXT("part-tires"), TEXT("grip on sand and mud"), { 1468, 560 } } };
 
 	FName SpotId(const TCHAR* Kind, int32 N) { return FName(*FString::Printf(TEXT("%s%d"), Kind, N)); }

@@ -2,7 +2,7 @@ Name,Weapon,Level,Damage,Interval,Count,Radius,Reach,ArcDegrees,Bounces,GrowPerH
 PersonalWave_1,PersonalWave,1,14.4,3.5,1,0,12,130,0,0,1.5,0,0,0,0.65,A wave in front of the car
 PersonalWave_2,PersonalWave,2,28,3.2,1,0,14,150,0,0,2,0,0,0,0.74,Hits harder
 PersonalWave_3,PersonalWave,3,42,3.2,2,0,16.1,260,0,0,2.5,0,0,0,0.83,A second wave behind you
-PersonalWave_4,PersonalWave,4,47,2.6,2,0,19.6,280,0,0,3.5,0,0,0,0.92,Surfers ride it and get carried away
+PersonalWave_4,PersonalWave,4,47,2.6,2,0,19.6,280,0,0,3.5,0,0,0,0.92,Stronger waves that carry surfers farther away
 PersonalWave_5,PersonalWave,5,47,1.63,2,0,23,360,0,0,4.5,0,0,0,1,A full ring of water around the car
 SharkPack_1,SharkPack,1,19.8,3.2,1,1.5,10,360,0,0,0,0,0,0,0.7,One shark
 SharkPack_2,SharkPack,2,32,1.09,2,1.61,11.8,360,0,0,0,0,0,0,0.78,A second shark
@@ -42,7 +42,7 @@ MeteorLanding_5,MeteorLanding,5,570,0,3,9.1,0,0,0,0,3,0,0,0,1,Two meteors come d
 GhostCars_1,GhostCars,1,26,0.8,1,4,0,0,0,0,0,2,0,0,0.45,One ghost follows 2 seconds behind you
 GhostCars_2,GhostCars,2,62,0.73,1,4.8,0,0,0,0,0,2,0,0,0.58,Hits harder
 GhostCars_3,GhostCars,3,107,0.66,2,5.2,0,0,0,0,0,2,0,0,0.72,A second ghost
-GhostCars_4,GhostCars,4,160,0.55,2,6.1,0,0,0,0,0,2,0,0,0.86,Ghosts shoot farther
+GhostCars_4,GhostCars,4,160,0.55,2,6.1,0,0,0,0,0,2,0,0,0.86,Their boo reaches farther
 GhostCars_5,GhostCars,5,235,0.45,3,7.2,0,0,0,0,0,2,0,0,1,Three ghosts
 RoofTower_1,RoofTower,1,12.6,3.2,1,2.5,28,0,0,0,0,0,0,0,0.45,Shoots like the tower it copies
 RoofTower_2,RoofTower,2,37,2.7,1,2.9,32,0,0,0,0,0,0,0,0.58,Hits harder
