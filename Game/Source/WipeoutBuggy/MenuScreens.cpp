@@ -170,7 +170,8 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 	if (bRepeat || bGoing) return true;
 	if (K == EKeys::LeftMouseButton) { Click(); return true; }
 	const bool bBack = K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton, bGo = K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom;
-	if (bAsking) { if (bBack) Answer(false); else if (bGo) Spots.Act(); return true; }
+	// "Your gamepad is gone" says any button goes on, so every button of a gamepad does, not only A and B.
+	if (bAsking) { if (bBack || (Asked.bPad && K.IsGamepadKey())) Answer(false); else if (bGo) Spots.Act(); return true; }
 	if (bCredits) { if (bBack || bGo) { bCredits = false; Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); } return true; }
 
 	if (!ListOf.IsNone()) { if (bBack) { CloseList(); Sound(TEXT("ui_back"), 2); } else if (bGo) Spots.Act(); return true; }
