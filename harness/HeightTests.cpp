@@ -1,0 +1,232 @@
+// The round's shared height map, looked at from outside: is it right on every map, and does it stay right when the ground changes.
+// Run with: python3 harness/harness.py heights
+#include "Stage.h"
+#include "Arsenal.h"
+#include "Crowd.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameData.h"
+#include "HeightCache.h"
+#include "MapTables.h"
+#include "MapTrick.h"
+#include "Misc/CommandLine.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include <cstdio>
+#include <functional>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace
+{
+	std::vector<std::string> Failed;
+	void Expect(bool bCond, const std::string& Msg) { if (!bCond) Failed.push_back(Msg); }
+	std::string Str(const FString& S) { return TCHAR_TO_UTF8(*S); }
+	constexpr float Dt = 1.f / 30.f;
+
+	struct FRoundHere
+	{
+		UWorld* W = nullptr; ARoundGame* R = nullptr;
+		void Step(float Seconds) { for (float T = 0.f; T < Seconds; T += Dt) W->Step(Dt); }
+	};
+
+	FRoundHere Open(FName Map, int32 Wave, int32 Seed)
+	{
+		FRoundHere H;
+		H.W = FStage::Open(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium"), Seed);
+		for (TActorIterator<AActor> It(H.W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		const ARoundController* PC = Cast<ARoundController>(H.W->GetFirstPlayerController());
+		H.R = PC ? PC->GetRound() : nullptr;
+		if (!H.R) return H;
+		FRoundSetup S;
+		S.Map = Map; S.Difficulty = "Medium";
+		H.R->UseSetup(S);
+		H.R->Restart();
+		if (Wave > 0) H.R->SkipTo(Wave);
+		return H;
+	}
+
+	/** What a ray straight down from far above finds, the way the map itself measures a square metre. */
+	float FromSky(UWorld* W, int32 X, int32 Y, bool& bAll)
+	{
+		int32 Hits = 0; float Most = 0.f;
+		return FHeightCache::TraceCellExact(W, X, Y, 7000.f, -1200.f, bAll, Hits, Most);
+	}
+
+	/** What somebody who stands at this height on this square metre would get from three rays, without any map. */
+	float FromThere(UWorld* W, int32 X, int32 Y, float Z, bool& bAll)
+	{
+		int32 Hits = 0; float Most = 0.f;
+		return FHeightCache::TraceCellExact(W, X, Y, FHeightCache::TopOfLevel(FHeightCache::LevelOf(Z)), Z, bAll, Hits, Most);
+	}
+
+	std::string Under(UWorld* W, int32 X, int32 Y, float Z)
+	{
+		FHitResult Hit;
+		if (!W->LineTraceSingleByObjectType(Hit, FVector(X * 100. + 11., Y * 100. + 7., Z + 300.), FVector(X * 100. + 11., Y * 100. + 7., -1200.), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(NAME_None, true))) return "nothing";
+		const UStaticMeshComponent* C = Cast<UStaticMeshComponent>(Hit.GetComponent());
+		return C && C->GetStaticMesh() ? Str(C->GetStaticMesh()->GetName()) : "something";
+	}
+
+	/**
+	 * The map is filled from the walking grid before anybody measures. That is only right where the grid knows the ground. Here every such
+	 * square metre of every map is held against rays, and then the map is warmed to its end, after which none of them may still be wrong.
+	 */
+	void Prefilled(const std::string& Maps)
+	{
+		int32 Tried = 0;
+		for (const TCHAR* Map : { TEXT("Coast"), TEXT("Redwater"), TEXT("Dam"), TEXT("Ship"), TEXT("Corn"), TEXT("Airport"), TEXT("Ski"), TEXT("Moon") })
+		{
+			if (Maps.empty() || !FStage::LoadMap(Maps, Map)) continue;
+			FRoundHere H = Open(Map, 0, 3);
+			if (!H.R) { Expect(false, "a round on " + Str(Map)); continue; }
+			++Tried;
+			FHeightCache& C = H.R->GroundHeights();
+			const FRoadMap& M = H.R->Map();
+			TSet<int32> OnRoad;
+			for (const FRoad& Road : M.Roads) for (float A = 0.f; A < Road.Length(); A += 1.f)
+			{
+				const FVector2f P = Road.At(A);
+				for (int32 dy = -3; dy <= 3; ++dy) for (int32 dx = -3; dx <= 3; ++dx) if (const int32 B = C.BaseIndex(FMath::FloorToInt(P.X * .01f) + dx, FMath::FloorToInt(P.Y * .01f) + dy); B != INDEX_NONE) OnRoad.Add(B);
+			}
+			struct FOff { int32 X, Y; float Seed, Real; };
+			TArray<FOff> Off;
+			struct FWhat { int32 Num = 0, Road = 0; float Most = 0.f; };
+			std::map<std::string, FWhat> What;
+			int32 Seeded = 0, RoadOff = 0, AtTank = 0;
+			for (int32 i = 0; i < C.Base.Num(); ++i)
+			{
+				if (!C.BaseSeeded[i]) continue;
+				const int32 X = C.BaseMinX + i % C.BaseW, Y = C.BaseMinY + i / C.BaseW;
+				const float Z = C.Base[i].Z;
+				bool bAll = false;
+				const float Real = FromThere(H.W, X, Y, Z, bAll);
+				if (!bAll) continue;
+				++Seeded;
+				AtTank += FVector2f::Distance(FVector2f(X * 100.f, Y * 100.f), M.Tank) < 2200.f;
+				if (FMath::Abs(Real - Z) <= 5.f) continue;
+				Off.Add({ X, Y, Z, Real });
+				RoadOff += OnRoad.Contains(i);
+				FWhat& W = What[Under(H.W, X, Y, Z)];
+				++W.Num; W.Road += OnRoad.Contains(i); W.Most = FMath::Max(W.Most, FMath::Abs(Real - Z));
+			}
+			std::printf("        %-9s %d filled from the grid, %d of them more than 5 cm off, %d of those on a road\n", Str(Map).c_str(), Seeded, Off.Num(), RoadOff);
+			for (const auto& W : What) std::printf("            %d over %s (%d on a road), at most %.0f cm\n", W.second.Num, W.first.c_str(), W.second.Road, W.second.Most);
+			Expect(Seeded > 1000, Str(Map) + ": the grid filled only " + std::to_string(Seeded) + " square metres");
+			Expect(RoadOff == 0, Str(Map) + ": " + std::to_string(RoadOff) + " square metres of road were filled with a height that is more than 5 cm off");
+			Expect(AtTank == 0, Str(Map) + ": " + std::to_string(AtTank) + " square metres within 22 m of the tank came from the grid, which doesn't know the hump over the logs there");
+			Expect(Off.Num() * 1000 <= Seeded, Str(Map) + ": " + std::to_string(Off.Num()) + " of " + std::to_string(Seeded) + " are more than 5 cm off, which is more than one in a thousand");
+			// Warming goes over every one of them with a ray from the sky. Whatever it finds, the old wrong value must be gone.
+			for (int32 i = 0; i < 4000 && C.Stats().WarmPending > 0; ++i) C.WarmParallel(H.W, 1.0, 4096);
+			Expect(C.Stats().WarmPending == 0, Str(Map) + ": warming didn't come to an end");
+			int32 Still = 0; float Most = 0.f;
+			for (const FOff& O : Off)
+			{
+				const float Now = C.SampleCell(H.W, O.X, O.Y, O.Seed);
+				if (FMath::Abs(Now - O.Real) > 5.f) { ++Still; Most = FMath::Max(Most, FMath::Abs(Now - O.Real)); }
+			}
+			Expect(Still == 0, Str(Map) + ": after warming " + std::to_string(Still) + " square metres still have the grid's wrong height, up to " + std::to_string(int32(Most)) + " cm off");
+			// And what was right stays right: a few thousand spots all over the map, against rays.
+			const FHeightCache::FTestReport Rep = FHeightCache::RunAccuracyTest(H.W, H.R, 2000, 1);
+			std::printf("            %d spots against rays: %d over 5 cm, worst %.0f cm | splashes: %d of %d over 5 cm, worst %.0f cm\n", Rep.TotalSpots, Rep.Over5Cm, Rep.MaxDiffCm, Rep.SplashOver5Cm, Rep.SplashSpots, Rep.SplashMaxDiffCm);
+			Expect(Rep.SplashMaxDiffCm <= 15.f, Str(Map) + ": a splash stands up to " + std::to_string(int32(Rep.SplashMaxDiffCm)) + " cm off the ground");
+			Expect(Rep.Over5Cm * 500 <= Rep.TotalSpots, Str(Map) + ": " + std::to_string(Rep.Over5Cm) + " of " + std::to_string(Rep.TotalSpots) + " spots are more than 5 cm off");
+			std::fflush(stdout);
+		}
+		if (!Tried) std::puts("        (no maps here, so nothing was tried)");
+	}
+
+	/**
+	 * Flight 9 stands on the runway from wave 21 on. It only stops the car: no ray that looks for the ground finds it, and the trick lifts
+	 * people onto it. So the height map must not take the plane for ground, or somebody who walks from one square metre to the next drops 4 m.
+	 */
+	void Plane(const std::string& Maps)
+	{
+		if (Maps.empty() || !FStage::LoadMap(Maps, TEXT("Airport"))) { std::puts("        (no airport map here, so nothing was tried)"); return; }
+		const FMapZone* Z = FMapTables::Zone("Airport", "PlaneStop");
+		if (!Z) { Expect(false, "the plane's stop"); return; }
+		const FVector2f Stop = Z->At;
+		float SharedHighest = 0.f, OldHighest = 0.f;
+		for (const bool bShared : { false, true })
+		{
+			FHeightCache::bEnabled = bShared;
+			FRoundHere H = Open("Airport", 0, 5);
+			if (!H.R) { Expect(false, "a round on the airport"); return; }
+			H.Step(8.f);
+			const float GridBefore = H.R->Crowd()->Grid.HeightAt(Stop);
+			H.R->SkipTo(22);
+			H.Step(1.f);
+			const float GridNow = H.R->Crowd()->Grid.HeightAt(Stop);
+			const FHeightCache& C = H.R->GroundHeights();
+			int32 High = 0; float Most = 0.f;
+			if (bShared) for (int32 i = 0; i < C.Base.Num(); ++i)
+			{
+				const int32 X = C.BaseMinX + i % C.BaseW, Y = C.BaseMinY + i / C.BaseW;
+				if (FVector2f::Distance(FVector2f(X * 100.f, Y * 100.f), Stop) > 5000.f || C.Base[i].Z == FHeightCache::UnknownZ || C.Base[i].Z == FHeightCache::MultiZ) continue;
+				bool bAll = false;
+				const float Sky = FromSky(H.W, X, Y, bAll);
+				if (bAll && C.Base[i].Z - Sky > 50.f) { ++High; Most = FMath::Max(Most, C.Base[i].Z - Sky); }
+			}
+			// People on their way home across the plane. Nobody throws them, so whoever is in the air fell off something.
+			H.R->StartWave();
+			H.R->SkipQueue();
+			TArray<int32> Ids;
+			// Put down all around the plane and on it, wherever the grid says somebody can walk.
+			for (int32 dy = -36; dy <= 36; dy += 3) for (int32 dx = -36; dx <= 36; dx += 3)
+			{
+				const FVector2f P = Stop + FVector2f(dx * 100.f + 50.f, dy * 100.f + 50.f);
+				if (!H.R->Crowd()->Grid.CanWalk(P)) continue;
+				FSurfer& S = H.R->Crowd()->Spawn("SmallSurfer", 0, 30.f, 0.f, 5000.f, 0.f);
+				S.Pos = FVector(P.X, P.Y, H.R->Crowd()->Ground(P, H.R->Crowd()->Grid.HeightAt(P) + 100.f)); S.Was = S.Pos;
+				S.bFree = true; S.LeaveAt = 0.f; S.Gate = Ids.Num() % FWalkGrid::Gates; S.Mood = (Ids.Num() & 1) ? ESurferMood::Roam : ESurferMood::GoHome;
+				Ids.Add(S.Id);
+			}
+			int32 Falls = 0; float Highest = -1e9f, Lowest = 1e9f;
+			TMap<int32, ESurferMood> Was;
+			for (float T = 0.f; T < 25.f; T += Dt)
+			{
+				H.W->Step(Dt);
+				for (const FSurfer& S : H.R->Crowd()->Surfers)
+				{
+					if (S.bDead || !Ids.Contains(S.Id) || FVector2f::Distance(S.Flat(), Stop) > 4000.f) continue;
+					const ESurferMood* Old = Was.Find(S.Id);
+					if (S.Mood == ESurferMood::Fly && Old && *Old != ESurferMood::Fly) ++Falls;
+					Was.Add(S.Id, S.Mood);
+					Highest = FMath::Max(Highest, float(S.Pos.Z)); Lowest = FMath::Min(Lowest, float(S.Pos.Z));
+				}
+			}
+			std::printf("        %s: the grid at the plane's stop is at %.0f, with the plane at %.0f | %d square metres within 50 m are more than 50 cm above the real ground (at most %.0f) | %d walkers fell %d times, with their feet between %.0f and %.0f\n",
+				bShared ? "shared map " : "old lookups", GridBefore, GridNow, High, Most, Ids.Num(), Falls, Lowest, Highest);
+			std::fflush(stdout);
+			Expect(GridNow - GridBefore > 300.f, "the plane's grid is in use after wave 21");
+			Expect(Ids.Num() > 200, "walkers on and around the plane");
+			if (!bShared) { OldHighest = Highest; continue; }
+			Expect(High == 0, std::to_string(High) + " square metres of the height map took the plane's surface for ground, up to " + std::to_string(int32(Most)) + " cm above the runway");
+			Expect(Falls == 0, "walkers fell over " + std::to_string(Falls) + " times on the plane, where the ground under them jumps");
+			SharedHighest = Highest;
+		}
+		FHeightCache::bEnabled = true;
+		Expect(SharedHighest <= OldHighest + 30.f, "feet are up to " + std::to_string(int32(SharedHighest)) + " with the shared map and " + std::to_string(int32(OldHighest)) + " with the old lookups. The plane is the trick's own lift, not ground");
+	}
+}
+
+int TestHeights(const std::string& Repo, const std::string& Maps)
+{
+	FCommandLine::Set(FString(("-DataDir=" + Repo + "/data").c_str()));
+	FStage::Wake(Repo);
+	FGameData::Reload();
+	struct FCase { const char* Name; std::function<void()> Run; };
+	const std::vector<FCase> Cases = { { "prefilled_heights_are_the_real_ground", [&] { Prefilled(Maps); } }, { "the_plane_leaves_the_ground_alone", [&] { Plane(Maps); } } };
+	int32 Bad = 0;
+	for (const FCase& C : Cases)
+	{
+		Failed.clear();
+		C.Run();
+		std::printf("  %s  %s\n", Failed.empty() ? "PASS" : "FAIL", C.Name);
+		for (const std::string& F : Failed) std::printf("        - %s\n", F.c_str());
+		Bad += !Failed.empty();
+	}
+	std::printf("\nHeight tests: %d passed, %d failed\n", int32(Cases.size()) - Bad, Bad);
+	return Bad ? 1 : 0;
+}

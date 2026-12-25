@@ -1,4 +1,5 @@
 #include "ProofTest.h"
+#include "MapTables.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "BuildRules.h"
@@ -62,6 +63,8 @@ namespace
 		int32 MapIndex = 0;
 		int32 RandomPerMap = 4000;
 		TArray<FHeightCache::FTestReport> Reports;
+		/** On the airport: pictures still to wait until Flight 9 stands. -1 when nobody waits. */
+		int32 PlaneWait = -1;
 	};
 
 	FHeightSession& HeightSession()
@@ -1835,7 +1838,25 @@ void AProofTest::TickHeights()
 		return;
 	}
 
+	if (HS.PlaneWait >= 0)
+	{
+		// Flight 9 only stops the car. If the round's map took its surface for ground, people drop 4 m from one square metre to the next.
+		if (--HS.PlaneWait > 0) return;
+		HS.PlaneWait = -1;
+		const FMapZone* Stop = FMapTables::Zone(WantMap, "PlaneStop");
+		if (Stop && Round && HS.Reports.Num())
+		{
+			FHeightCache::FTestReport& Last = HS.Reports.Last();
+			Last.PlaneRaisedCells = Round->GroundHeights().CountRaised(GetWorld(), Stop->At, 5000.f, 50.f, Last.PlaneMostCm);
+			UE_LOG(LogTemp, Display, TEXT("ProofTest heights [%s]: with Flight 9 on the runway, %d cells within 50 m are more than 50 cm above the real ground (at most %.0f cm). It must be 0."), *WantMap.ToString(), Last.PlaneRaisedCells, Last.PlaneMostCm);
+		}
+		NextHeightMap();
+		return;
+	}
+
 	const FHeightCache::FTestReport Rep = FHeightCache::RunAccuracyTest(GetWorld(), Round, HS.RandomPerMap, TestSeed + HS.MapIndex);
+	UE_LOG(LogTemp, Display, TEXT("ProofTest heights [%s]: from the grid %d, over5cm=%d (on roads %d, worst %.0fcm), within the tank's ring %d (must be 0)"),
+		*Rep.MapName.ToString(), Rep.SeedsChecked, Rep.SeedsOver5Cm, Rep.SeedsOver5CmOnRoads, Rep.SeedWorstCm, Rep.SeedsNearTank);
 	UE_LOG(LogTemp, Display, TEXT("ProofTest heights [%s]: spots=%d seeded=%d (%.1f%%) over5cm=%d max=%.2fcm p99=%.2fcm | vs_oldcrowd over5cm=%d max=%.2fcm | splash=%d over5cm=%d max=%.2fcm | mem=%.2fMB (multi=%d sparse=%d)"),
 		*Rep.MapName.ToString(), Rep.TotalSpots, Rep.SeededHits,
 		Rep.TotalSpots > 0 ? 100.0 * double(Rep.SeededHits) / double(Rep.TotalSpots) : 0.0,
@@ -1850,6 +1871,19 @@ void AProofTest::TickHeights()
 	}
 	HS.Reports.Add(Rep);
 
+	// The airport's plane comes in wave 21 and stays. A second of pictures lets it arrive.
+	if (Round && FMapTables::Zone(WantMap, "PlaneStop"))
+	{
+		Round->SkipTo(22);
+		HS.PlaneWait = 60;
+		return;
+	}
+	NextHeightMap();
+}
+
+void AProofTest::NextHeightMap()
+{
+	FHeightSession& HS = HeightSession();
 	++HS.MapIndex;
 	if (HS.MapIndex < HS.Maps.Num())
 	{
@@ -1870,6 +1904,7 @@ void AProofTest::FinishHeights()
 	TxtLines.Add(FString::Printf(TEXT("ProofTest heights (tag=%s, maps=%d, seed=%d)"), *Tag, HS.Reports.Num(), TestSeed));
 	TxtLines.Add(TEXT("map        | spots | seeded% | over5cm | max_cm | p99_cm | oldcrowd>5 | splash>5 | mem_MB | multi | sparse"));
 	TxtLines.Add(TEXT("-----------+-------+---------+---------+--------+--------+------------+----------+--------+-------+-------"));
+	int32 TotalNearTank = 0, TotalPlane = 0, TotalSeedRoads = 0;
 
 	const TSharedPtr<FJsonObject> Root = MakeShared<FJsonObject>();
 	Root->SetStringField(TEXT("tag"), Tag);
@@ -1885,6 +1920,9 @@ void AProofTest::FinishHeights()
 		TxtLines.Add(FString::Printf(TEXT("%-10s | %5d | %6.1f%% | %7d | %6.2f | %6.2f | %10d | %8d | %6.2f | %5d | %6d"),
 			*Rep.MapName.ToString(), Rep.TotalSpots, SeedPct, Rep.Over5Cm, Rep.MaxDiffCm, Rep.P99DiffCm,
 			Rep.CrowdOver5Cm, Rep.SplashOver5Cm, MemMb, Rep.CacheStats.MultiCells, Rep.CacheStats.SparseCellCount));
+		TotalNearTank += Rep.SeedsNearTank; TotalPlane += FMath::Max(Rep.PlaneRaisedCells, 0); TotalSeedRoads += Rep.SeedsOver5CmOnRoads;
+		TxtLines.Add(FString::Printf(TEXT("   from the grid: %d cells, %d over 5 cm (%d on roads, worst %.0f cm), %d within the tank's ring (must be 0)"), Rep.SeedsChecked, Rep.SeedsOver5Cm, Rep.SeedsOver5CmOnRoads, Rep.SeedWorstCm, Rep.SeedsNearTank));
+		if (Rep.PlaneRaisedCells >= 0) TxtLines.Add(FString::Printf(TEXT("   Flight 9 on the runway: %d cells took the plane for ground, at most %.0f cm (must be 0)"), Rep.PlaneRaisedCells, Rep.PlaneMostCm));
 		for (const FHeightCache::FDiffRecord& D : Rep.WorstDiffs)
 		{
 			TxtLines.Add(FString::Printf(TEXT("   >5cm %-18s (%.0f, %.0f) fromZ=%.0f old=%.1f new=%.1f diff=%.1fcm seeded=%d"),
@@ -1904,6 +1942,13 @@ void AProofTest::FinishHeights()
 		Obj->SetNumberField(TEXT("splash_spots"), Rep.SplashSpots);
 		Obj->SetNumberField(TEXT("splash_over_5cm"), Rep.SplashOver5Cm);
 		Obj->SetNumberField(TEXT("splash_max_diff_cm"), Round2(Rep.SplashMaxDiffCm));
+		Obj->SetNumberField(TEXT("seeds_checked"), Rep.SeedsChecked);
+		Obj->SetNumberField(TEXT("seeds_over_5cm"), Rep.SeedsOver5Cm);
+		Obj->SetNumberField(TEXT("seeds_over_5cm_on_roads"), Rep.SeedsOver5CmOnRoads);
+		Obj->SetNumberField(TEXT("seeds_worst_cm"), Round2(Rep.SeedWorstCm));
+		Obj->SetNumberField(TEXT("seeds_near_tank"), Rep.SeedsNearTank);
+		Obj->SetNumberField(TEXT("plane_raised_cells"), Rep.PlaneRaisedCells);
+		Obj->SetNumberField(TEXT("plane_most_cm"), Round2(Rep.PlaneMostCm));
 		Obj->SetNumberField(TEXT("memory_mb"), Round3(MemMb));
 		Obj->SetNumberField(TEXT("base_cells"), Rep.CacheStats.BaseCells);
 		Obj->SetNumberField(TEXT("seeded_cells"), Rep.CacheStats.SeededCells);
@@ -1928,14 +1973,18 @@ void AProofTest::FinishHeights()
 	}
 
 	Root->SetNumberField(TEXT("total_over_5cm"), TotalOver5);
+	Root->SetNumberField(TEXT("total_seeds_near_tank"), TotalNearTank);
+	Root->SetNumberField(TEXT("total_seeds_over_5cm_on_roads"), TotalSeedRoads);
+	Root->SetNumberField(TEXT("total_plane_raised_cells"), TotalPlane);
+	TxtLines.Add(FString::Printf(TEXT("Must all be 0: cells from the grid within the tank's ring %d, cells from the grid over 5 cm on roads %d, cells that took Flight 9 for ground %d"), TotalNearTank, TotalSeedRoads, TotalPlane));
 	Root->SetArrayField(TEXT("maps"), MapArr);
 	FFileHelper::SaveStringArrayToFile(TxtLines, *(OutDir / TEXT("heights-summary.txt")));
 	FString JsonStr;
 	FJsonSerializer::Serialize(Root.ToSharedRef(), TJsonWriterFactory<>::Create(&JsonStr));
 	FFileHelper::SaveStringToFile(JsonStr, *(OutDir / TEXT("heights-summary.json")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 
-	UE_LOG(LogTemp, Display, TEXT("ProofTest heights: DONE (%d maps, total_over_5cm=%d). Report: %s"),
-		HS.Reports.Num(), TotalOver5, *(OutDir / TEXT("heights-summary.txt")));
+	UE_LOG(LogTemp, Display, TEXT("ProofTest heights: DONE (%d maps, total_over_5cm=%d, near_tank=%d, grid_over_5cm_on_roads=%d, plane=%d). Report: %s"),
+		HS.Reports.Num(), TotalOver5, TotalNearTank, TotalSeedRoads, TotalPlane, *(OutDir / TEXT("heights-summary.txt")));
 	HS.bInitialized = false;
 	FinishAndExit();
 }
