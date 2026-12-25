@@ -15,6 +15,7 @@
 #include "EngineUtils.h"
 #include "GameData.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
 #include "InputCoreTypes.h"
 #include "InstancePool.h"
@@ -43,7 +44,7 @@ namespace
 	/** What races pay, from the same table as rounds. */
 	float Pay(FName Name) { return FGameData::Get().Table("garage_points").Get(Name).Num("Points"); }
 	/** Won races and best times. Kept outside the game's folder, so a new version never loses them. */
-	FString RecordFile(FName Track) { return FSafeFile::Folder() / Track.ToString() + TEXT(".txt"); }
+	FString RecordFile(FName Track, const TCHAR* Extra = TEXT("")) { return FSafeFile::Folder() / Track.ToString() + Extra + TEXT(".txt"); }
 }
 
 ARaceDirector::ARaceDirector()
@@ -636,9 +637,33 @@ void ARaceDirector::EndRace()
 
 const FRaceTrackRow& ARaceDirector::Course() const { return FRaceData::Get().Track(Track ? Track->TrackName : NAME_None); }
 
-float ARaceDirector::BestOn(FName Course) { FString Text; return FFileHelper::LoadFileToString(Text, *RecordFile(Course)) ? FCString::Atof(*Text) : 0.f; }
+float ARaceDirector::BestOn(FName Course)
+{
+	for (const TCHAR* Extra : { TEXT(""), TEXT(".new"), TEXT(".copy") })
+	{
+		FString Text;
+		if (!FFileHelper::LoadFileToString(Text, *RecordFile(Course, Extra))) continue;
+		Text.TrimStartAndEndInline();
+		if (Text.IsEmpty() || !Text.IsNumeric()) continue;
+		const double V = FCString::Atod(*Text);
+		if (FMath::IsFinite(V) && V > 0.0 && V <= 86400.0) return float(V);
+	}
+	return 0.f;
+}
 
-void ARaceDirector::Remember() { FFileHelper::SaveStringToFile(FString::SanitizeFloat(BestTime), *RecordFile(Track->TrackName)); }
+void ARaceDirector::Remember()
+{
+	if (!Track || !FMath::IsFinite(BestTime) || BestTime <= 0.f || BestTime > 86400.f) return;
+	const FString Text = FString::SanitizeFloat(BestTime), Main = RecordFile(Track->TrackName), New = RecordFile(Track->TrackName, TEXT(".new"));
+	FString Back;
+	IFileManager& Files = IFileManager::Get();
+	if (!FFileHelper::SaveStringToFile(Text, *New, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) || !FFileHelper::LoadFileToString(Back, *New) || Back != Text)
+	{
+		Files.Delete(*New);
+		return;
+	}
+	if (Files.Move(*Main, *New)) Files.Copy(*RecordFile(Track->TrackName, TEXT(".copy")), *Main);
+}
 
 void ARaceDirector::Noise(FName What, const FVector& Where, float Volume, float Pitch)
 {
