@@ -550,7 +550,8 @@ FString FSunShadows::ActiveSummary(const UWorld* World)
 	const FSunShadowMapProfile Prof = ProfileFor(World, ElevDeg);
 	if (!bKeepStill)
 	{
-		return FString::Printf(TEXT("VSM | %s (sun %.0f deg)"), *Prof.MapKey.ToString(), ElevDeg);
+		const IConsoleVariable* Virtual = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Shadow.Virtual.Enable"));
+		return FString::Printf(TEXT("%s | %s (sun %.0f deg)"), Virtual && Virtual->GetInt() == 0 ? TEXT("Cascades") : TEXT("VSM"), *Prof.MapKey.ToString(), ElevDeg);
 	}
 	const float DistM = (Prof.DynamicDistanceCm * FMath::Clamp(DistancePct / 100.f, 0.4f, 1.8f)) / 100.f;
 	const bool bHasFar = bUseFarCascade && NearOnlyMode == EShadowNearMode::Full && Prof.FarCascades > 0;
