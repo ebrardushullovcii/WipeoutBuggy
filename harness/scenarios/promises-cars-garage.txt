@@ -1,0 +1,227 @@
+# Checks garage upgrades (garage 0 vs garage 2), FavoriteGround boost bonuses (including the
+# five older cars' bOlderCars=false default vs F1 on), and special truck traits on Coast.
+name: Car garage, favorite grounds, and traits promises
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: driver
+xp: 0
+seconds: 20
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+wave 6: 30 SurferNoodles on road 1 from 0 over 15
+
+# --- Garage 0 (new) vs Garage 2 (full) across all 15 cars ---
+[Buggy_G0]
+car: Buggy
+garage: 0
+[Buggy_G2]
+car: Buggy
+garage: 2
+
+[Motorcycle_G0]
+car: Motorcycle
+garage: 0
+[Motorcycle_G2]
+car: Motorcycle
+garage: 2
+
+[MonsterTruck_G0]
+car: MonsterTruck
+garage: 0
+[MonsterTruck_G2]
+car: MonsterTruck
+garage: 2
+
+[TowTruck_G0]
+car: TowTruck
+garage: 0
+[TowTruck_G2]
+car: TowTruck
+garage: 2
+
+[IceCreamTruck_G0]
+car: IceCreamTruck
+garage: 0
+[IceCreamTruck_G2]
+car: IceCreamTruck
+garage: 2
+
+[Lawnmower_G0]
+car: Lawnmower
+garage: 0
+[Lawnmower_G2]
+car: Lawnmower
+garage: 2
+
+[BumperCar_G0]
+car: BumperCar
+garage: 0
+[BumperCar_G2]
+car: BumperCar
+garage: 2
+
+[SwanBoat_G0]
+car: SwanBoat
+garage: 0
+[SwanBoat_G2]
+car: SwanBoat
+garage: 2
+
+[Dragster_G0]
+car: Dragster
+garage: 0
+[Dragster_G2]
+car: Dragster
+garage: 2
+
+[StretchLimo_G0]
+car: StretchLimo
+garage: 0
+[StretchLimo_G2]
+car: StretchLimo
+garage: 2
+
+[SnowCat_G0]
+car: SnowCat
+garage: 0
+[SnowCat_G2]
+car: SnowCat
+garage: 2
+
+[PopcornHarvester_G0]
+car: PopcornHarvester
+garage: 0
+[PopcornHarvester_G2]
+car: PopcornHarvester
+garage: 2
+
+[RunawayPiano_G0]
+car: RunawayPiano
+garage: 0
+[RunawayPiano_G2]
+car: RunawayPiano
+garage: 2
+
+[LostLuggage_G0]
+car: LostLuggage
+garage: 0
+[LostLuggage_G2]
+car: LostLuggage
+garage: 2
+
+[FlyingSaucer_G0]
+car: FlyingSaucer
+garage: 0
+[FlyingSaucer_G2]
+car: FlyingSaucer
+garage: 2
+
+# --- Favorite ground: 5 older cars (disabled by default via bOlderCars=false) ---
+[Buggy_Ground_Default]
+car: Buggy
+[Buggy_Ground_OlderOn]
+car: Buggy
+f1: Favorite grounds also count for the older cars = on
+
+[Motorcycle_Ground_Default]
+car: Motorcycle
+[Motorcycle_Ground_OlderOn]
+car: Motorcycle
+f1: Favorite grounds also count for the older cars = on
+
+[MonsterTruck_Ground_Default]
+car: MonsterTruck
+[MonsterTruck_Ground_OlderOn]
+car: MonsterTruck
+f1: Favorite grounds also count for the older cars = on
+
+[TowTruck_Ground_Default]
+car: TowTruck
+[TowTruck_Ground_OlderOn]
+car: TowTruck
+f1: Favorite grounds also count for the older cars = on
+
+# --- Favorite ground: newer & home cars (enabled by default, compare FavoriteBoost=1 vs table) ---
+[Lawnmower_Ground_Off]
+car: Lawnmower
+set: car_extras.Lawnmower.FavoriteBoost = 1
+[Lawnmower_Ground_On]
+car: Lawnmower
+
+[BumperCar_Ground_Off]
+car: BumperCar
+set: car_extras.BumperCar.FavoriteBoost = 1
+[BumperCar_Ground_On]
+car: BumperCar
+
+[Dragster_Ground_Off]
+car: Dragster
+set: car_extras.Dragster.FavoriteBoost = 1
+[Dragster_Ground_On]
+car: Dragster
+
+[StretchLimo_Ground_Off]
+car: StretchLimo
+set: car_extras.StretchLimo.FavoriteBoost = 1
+[StretchLimo_Ground_On]
+car: StretchLimo
+
+[SnowCat_Ground_Off]
+car: SnowCat
+set: car_extras.SnowCat.FavoriteBoost = 1
+[SnowCat_Ground_On]
+car: SnowCat
+
+[PopcornHarvester_Ground_Off]
+car: PopcornHarvester
+set: car_extras.PopcornHarvester.FavoriteBoost = 1
+[PopcornHarvester_Ground_On]
+car: PopcornHarvester
+
+[RunawayPiano_Ground_Off]
+car: RunawayPiano
+set: car_extras.RunawayPiano.FavoriteBoost = 1
+[RunawayPiano_Ground_On]
+car: RunawayPiano
+
+[LostLuggage_Ground_Off]
+car: LostLuggage
+set: car_extras.LostLuggage.FavoriteBoost = 1
+[LostLuggage_Ground_On]
+car: LostLuggage
+
+[FlyingSaucer_Ground_Off]
+car: FlyingSaucer
+set: car_extras.FlyingSaucer.FavoriteBoost = 1
+[FlyingSaucer_Ground_On]
+car: FlyingSaucer
+
+# --- Special traits: MonsterTruck CrowdCrusher, TowTruck Chain, IceCreamTruck Music ---
+[MonsterTruck_CrowdCrusher_Off]
+car: MonsterTruck
+set: cars.MonsterTruck.RamSlowdown = 1
+[MonsterTruck_CrowdCrusher_On]
+car: MonsterTruck
+
+[TowTruck_Chain_Off]
+car: TowTruck
+f1: Tow Truck / Chain: how many it holds, compared to the table = 0
+[TowTruck_Chain_On]
+car: TowTruck
+
+[IceCreamTruck_Music_Off]
+car: IceCreamTruck
+player: idle
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+f1: Ice Cream Truck / Music: how far it reaches, compared to the table = 0
+[IceCreamTruck_Music_On]
+car: IceCreamTruck
+player: idle
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
