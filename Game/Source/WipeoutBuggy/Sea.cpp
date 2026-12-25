@@ -387,9 +387,10 @@ void ASea::Disturb(const FVector& At, const FVector& Velocity, float Radius, flo
 void ASea::MoveWindow(const FVector& Eye)
 {
 	const FIntPoint Want(FMath::FloorToInt(Eye.X / Fine) - Side / 2, FMath::FloorToInt(Eye.Y / Fine) - Side / 2);
-	const FIntPoint D = Want - Corner;
-	if (Corner.X != MAX_int32 && FMath::Abs(D.X) < 6 && FMath::Abs(D.Y) < 6) return;
-	const bool bFresh = Corner.X == MAX_int32 || FMath::Abs(D.X) >= Side || FMath::Abs(D.Y) >= Side;
+	const bool bFirst = Corner.X == MAX_int32;
+	const FIntPoint D = bFirst ? FIntPoint::ZeroValue : Want - Corner;
+	if (!bFirst && FMath::Abs(D.X) < 6 && FMath::Abs(D.Y) < 6) return;
+	const bool bFresh = bFirst || FMath::Abs(D.X) >= Side || FMath::Abs(D.Y) >= Side;
 	Corner = Want;
 	for (TArray<float>* A : { &Now, &Before, &Foam })
 	{
