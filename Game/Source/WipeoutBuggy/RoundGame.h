@@ -374,8 +374,9 @@ private:
 	friend class FDustin; // sucks in all stars at once
 	/** The list of waves this round uses, however the switch in F1 stands now. */
 	FName PlayedMode = Mode;
-	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; };
+	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; float EscortDelay = 0.f; };
 	void Fight(float Dt);
+	void ReleaseEscort();
 	void DriveIntoSurfers(float Dt);
 	void MoveWaters(float Dt);
 	void MoveDrops(float Dt);
@@ -441,6 +442,7 @@ private:
 	TArray<FGroup> Queue;
 	double WaveClock = 0, RushAt = 0;
 
+	float RiderCredit = 0.f;
 	float TankHealth = 1000, TankMax = 1000, Health = 100, MaxHealth = 100, XpBank = 0;
 	/** What the crowd may still take from the tank right now, and when that was counted last. */
 	float TankSpare = 0.f;
