@@ -2199,6 +2199,7 @@ rules_StunRestSeconds_Value,rules,StunRestSeconds,Value,2.5,5,So many towers fro
 rules_MostEnemiesAlive_Value,rules,MostEnemiesAlive,Value,700,600,"Never more than about 650 at once, so the game stays fast"
 rules_MergeXp_Value,rules,MergeXp,Value,1500,3500,Costs as much of a late wave as before
 rules_TowerHitMost_Value,rules,TowerHitMost,Value,1000,0.6,The board giant knocked full towers out in one hit
+rules_TankLastsAtLeast_Value,rules,TankLastsAtLeast,Value,0,60,"A crowd at the tank took half of it in 16 seconds, too quick to drive back"
 rules_ArmorLeast_Value,rules,ArmorLeast,Value,1,0.2,Pots and pans are the reason to finish towers and weapons instead of spreading XP thinly
 rules_MainRoadShare_Value,rules,MainRoadShare,Value,0,0.65,One big crowd in every later wave instead of four thin ones
 rules_LeaveRoadShare_Value,rules,LeaveRoadShare,Value,0,0.75,"Most surfers come from all sides, as decided on 23 December"

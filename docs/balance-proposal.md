@@ -314,7 +314,7 @@ For a while the real Unreal looked much easier than the harness: its robot won 5
 - **The real game:** it compiles in Unreal 5.9, and three whole rounds on the coast with 60 seconds ran without a crash. In the one that lost its tank, half of it took 56 seconds.
 - **With the board riders** that are being tried for the crowd near the car, 12 rounds each won 5 without the rule, 6 with 60 seconds and 6 with 100.
 
-**It's switched off (0)** until somebody has felt it in the real game. 60 is the value to try, on the F1 page Balance. Every round of the round test now says the shortest time in which half a tank went (`tank_half_seconds`), so this can be counted again after any change.
+**It's on at 60 seconds.** The owner said yes on 25 December. The merge that brought the rule had it at 0 first. The F1 page Balance changes it while playing, and 0 is no limit. Every round of the round test now says the shortest time in which half a tank went (`tank_half_seconds`), so this can be counted again after any change.
 
 ## Still open
 
@@ -324,7 +324,7 @@ For a while the real Unreal looked much easier than the harness: its robot won 5
 - **Whether the crowds feel right** is for a person to say, and so is the camera in a thick crowd, which nobody has seen yet. F1, Crowd, has the main road's share, who leaves the road, the car hunters and the three switched-off numbers above to play with.
 - **For half of a late wave almost nobody is near the car.** Sending the wave towards the car didn't change that. What hasn't been tried: the next wave starting while the last one still walks, surfers running until they're within about 100 m of the car or the tank, and entering nearer to the car, which would change the decision of 23 December that everybody starts at the four starting points.
 - **Car hunters wreck an average player's new car.** 7 of 24 average rounds on medium ended that way, most of them in waves 9 to 12. It was the same before the crowd changes (4 of 15).
-- **Whether a crowd may empty a full tank within seconds.** It can today. `TankLastsAtLeast` at 60 would stop it without making medium easier for the robot, see [one wave empties a full tank](#one-wave-empties-a-full-tank-25-december). It waits for somebody to feel it.
+- **Whether 60 seconds at the tank feels right** is for a person to say. It was only counted with the robot, on three maps and with the good setup. F1, Balance changes it while playing.
 - **Rounds by the owner.** Real players decide whether medium is right. F1, Balance changes the number of surfers and how much they take while playing.
 - **Average rounds are long,** up to 48 minutes instead of the 25 of a good setup.
 - **Hard with a brand new car** is lost nearly every time: 0 of 6 in the real Unreal, in waves 9 to 23, and 21 of 24 with a good setup in the harness.

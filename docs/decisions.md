@@ -10,6 +10,10 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### The tank · 25 December 2026, 02:12
+
+- **A full tank lasts at least 60 seconds against a crowd.** However many surfers stand at it, together they need that long. Bosses aren't held back. Before, a crowd took half a tank in 16 seconds in the middle lost round, too quick to drive back. The robot wins as often with the rule (29 against 28 of 72 medium rounds), so it changes how a round is lost, not how hard it is. `TankLastsAtLeast` in `rules.csv`, and the F1 page Balance.
+
 ### After the first full round · 24 December 2026, 03:40
 
 The owner played the dam on hard to the end. "You guys cooked", "this game is already fun". What he wants now:
@@ -237,7 +241,6 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **How strong the rivals are in each race** (24 December): with a new car a good player should win about half of the races and a careful one about one in five, and no race should be much easier than the others unless it opens earlier. Each race has two numbers of its own for that in `race_tracks.csv`: `RivalPace`, how fast its rivals are on the last part, and `RivalWait`, how much the ones far ahead wait for you. Salt Rush and Pipe Dream keep the full waiting. The five newer races get half of it, because less goes wrong for the player there and the full waiting made them too easy. In Down the Drain the rivals also ease off for the flood, which carried them away so that nobody could win. Measured with robot drivers, see [balance.md](balance.md#how-hard-the-races-are).
 - **Where the crowds come from** (24 December): three of four basic surfers leave the roads, as the owner decided, but from wave 11 on every wave has one main road where 65% of it lands and stays together. It's another road every wave. That way there's always one big crowd for the car and still somebody coming from every side. Nobody leaves in waves 1 to 7 and the full share only does from wave 15, because the few early towers stand at the roads and the tank lost a quarter in the first ten waves without that. Towers kept their ranges. The numbers are in `rules.csv` and on the F1 page Crowd.
 - **The camera pulls back in a thick crowd** (24 December, evening): every camera lifts and pulls back with the number of surfers right around the car, so no surfer stands in front of the lens. **Sending the crowd to the car was tried and is switched off:** a main road nearest to the car, surfers who turn to the car within 60 m and coming in on the car's side brought no more surfers near the car over 48 rounds each, in the simulation and in the real game. The three numbers are in `rules.csv` at 0 and on the F1 page Crowd.
-- **A crowd at the tank can be slowed down, and that is switched off** (25 December): on medium one wave took 70% or more of a full tank in 15 of 37 lost rounds, half of it within 16 seconds. `TankLastsAtLeast` in `rules.csv` makes a full tank last at least that many seconds however many surfers stand at it, bosses excepted. At 60 the robot wins as often as before (29 against 28 of 72) and half a tank takes 37 seconds. It is 0 until somebody has felt it in the real game, and the F1 page Balance sets it.
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 
 **Proposals from the bug hunt (24 December).** The owner hasn't seen them yet. Each one has a line in the F1 menu that turns it around.
