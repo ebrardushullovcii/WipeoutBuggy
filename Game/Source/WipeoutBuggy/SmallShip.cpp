@@ -259,3 +259,132 @@ private:
 };
 
 TUniquePtr<FSmallSurprise> MakeReserved() { return MakeUnique<FReserved>(); }
+
+// ---------------------------------------------------------------- Abandon Pool!
+
+namespace ShipFacts
+{
+	static const FLinearColor Duck(1.f, 0.85f, 0.15f), Bill(1.f, 0.5f, 0.1f), Cap(0.95f, 0.95f, 1.f), Navy(0.1f, 0.15f, 0.4f);
+}
+
+/**
+ * A duck in a captain's cap marches three ducklings round the deck, and a fourth one has lost the line and stands in the middle of it.
+ * Nudge the lost one with the car, and it hops back into line: the captain salutes and pays.
+ */
+class FAbandonPool : public FSmallNewSurprise
+{
+public:
+	virtual FName Map() const override { return "Ship"; }
+	virtual const TCHAR* Title() const override { return TEXT("Abandon Pool!"); }
+	virtual bool HasArt(const FPropArt& Art, const FWildArt&) const override { return Art.Has("PoolCaptain", "Captain_Idle") && Art.Has("PoolCaptain", "Captain_Salute") && Art.Has("PoolDuckling", "Duckling_Idle"); }
+	virtual void Need(FPropArt& Art, FWildArt&) const override { Art.Need("PoolCaptain"); Art.Need("PoolDuckling"); }
+
+	virtual bool Start(ARoundGame& Game, bool bForced) override
+	{
+		if (bPlain && !Toys) return false;
+		const float Away = FMath::Max(Num(TEXT("PoolAwayMetres")), 10.f) * 100.f;
+		Ring = FMath::Max(Num(TEXT("PoolRingMetres")), 5.f) * 100.f;
+		// They march in a circle, so the whole parade stays on the free deck that was found for it.
+		if (!SmallNew::OpenGround(Game, Away * 0.8f + Ring, Away * 1.3f + Ring, Ring + 300.f, Centre)) return false;
+		Age = 0.f; Hopped = -1.f; bPaid = false;
+		Turned = FMath::FRandRange(0.f, 2.f * PI);
+		Spin = FMath::FRand() < 0.5f ? 1.f : -1.f;
+		Runs(Game, Centre);
+		Game.Noise("PoolMarch", Centre);
+		Shout(Game, TEXT("ABANDON POOL!"), TEXT("Nudge the lost duckling back into line"));
+		return true;
+	}
+
+	virtual bool Step(ARoundGame& Game, float Dt) override
+	{
+		Age += Dt;
+		const float Long = Num(TEXT("PoolSeconds"));
+		Turned += Spin * FMath::Max(Num(TEXT("PoolWalkSpeed")), 0.f) * 100.f * Dt / Ring;
+		if (Hopped < 0.f)
+		{
+			if (Age > 0.8f && Age < Long - 1.f && SmallNew::CarWithin(Game, Centre, FMath::Max(Num(TEXT("PoolReachMetres")), 0.5f) * 100.f))
+			{
+				Hopped = 0.f;
+				Game.Noise("PoolHop", Centre);
+			}
+		}
+		else if ((Hopped += Dt) >= HopFor && !bPaid)
+		{
+			bPaid = true;
+			const float Xp = Num(TEXT("PoolXp"));
+			SmallNew::Pay(Game, Xp);
+			const FVector Landed = Spot(Game, 3);
+			Game.Noise("PoolSalute", Landed);
+			Game.Fx()->Burst(Landed + FVector(0, 0, 60), 12, 0.7f, ShipFacts::Duck, ShipFacts::Cap, 0.4f);
+			Shout(Game, TEXT("ALL ABOARD!"), FString::Printf(TEXT("+%d XP"), FMath::RoundToInt(Xp)));
+		}
+		// With everybody in line they march on for a moment, and that's it.
+		return Age < Long && (!bPaid || Hopped < HopFor + After);
+	}
+
+	virtual void Draw(ARoundGame& Game, FPropArt& Art, FWildArt&) override
+	{
+		if (bPlain && !Toys) return;
+		const float Long = Num(TEXT("PoolSeconds"));
+		const float Left = bPaid ? FMath::Min(Long - Age, HopFor + After - Hopped) : Long - Age;
+		const float Grown = Smooth(Age / 0.4f) * Smooth(Left / 0.4f);
+		if (Grown <= 0.01f) return;
+		const bool bSalutes = bPaid && Hopped < HopFor + 0.8f;
+		for (int32 i = 0; i < 5; ++i)
+		{
+			// The captain, three in line, and the lost one: in the middle, in the air, or last in line.
+			FVector At = Spot(Game, FMath::Min(i, 3));
+			float Yaw = Heading(FMath::Min(i, 3));
+			if (i == 4)
+			{
+				const float Share = Hopped < 0.f ? 0.f : FMath::Min(Hopped / HopFor, 1.f);
+				// It looks after the captain, wherever he goes.
+				if (Hopped < 0.f) Yaw = SmallNew::YawOf(Flat(Spot(Game, 0)) - Flat(Centre));
+				At = FMath::Lerp(Centre, At, (double)Share) + FVector(0, 0, 70. * 4. * Share * (1.f - Share));
+			}
+			const bool bCaptain = i == 0;
+			if (!bPlain)
+			{
+				// The models, as art/small-surprises/new-maps/abandon-pool says: both stand on the deck, the captain 1.63 times as big.
+				if (bCaptain) Art.Put("PoolCaptain", FTransform(FPropArt::Facing(Yaw), At, FVector(1.63 * Grown)), bSalutes ? "Captain_Salute" : "Captain_Idle", bSalutes ? Hopped - HopFor : Age, &Memos[i]);
+				else Art.Put("PoolDuckling", FTransform(FPropArt::Facing(Yaw), At, FVector(Grown)), "Duckling_Idle", Age + i * 0.27f, &Memos[i]);
+				continue;
+			}
+			const FSmallFigure Body(*Toys, At + FVector(0, 0, 8. * FMath::Abs(FMath::Sin(Age * 6.f + i))), SmallNew::Facing(Yaw) * FQuat(FVector::ForwardVector, 0.12 * FMath::Sin(Age * 6.f + i)), (bCaptain ? 1.63f : 1.f) * Grown);
+			Body.Part(ESmallShape::Ball, FVector(0, 0, 55), FVector(120, 95, 90), ShipFacts::Duck);
+			Body.Part(ESmallShape::Ball, FVector(38, 0, 122), FVector(70, 66, 64), ShipFacts::Duck);
+			Body.Part(ESmallShape::Cone, FVector(82, 0, 116), FVector(30, 40, 34), ShipFacts::Bill, FQuat(FVector::RightVector, HALF_PI));
+			Body.Part(ESmallShape::Cone, FVector(-62, 0, 78), FVector(40, 50, 40), ShipFacts::Duck, FQuat(FVector::RightVector, -0.9));
+			if (!bCaptain) continue;
+			Body.Part(ESmallShape::Cylinder, FVector(36, 0, 158), FVector(74, 74, 16), ShipFacts::Cap);
+			Body.Part(ESmallShape::Cylinder, FVector(52, 0, 150), FVector(84, 84, 5), ShipFacts::Navy);
+		}
+	}
+
+	virtual void Stop(ARoundGame&) override { Over(); }
+
+	virtual bool Points(FVector& Where) const override { Where = Centre + FVector(0, 0, 300); return Hopped < 0.f; }
+	virtual const TCHAR* PointsText() const override { return TEXT("Nudge it"); }
+
+private:
+	/** The yaw somebody in the line walks along: 0 is the captain, 1 to 3 the ducklings behind him. */
+	float Angle(int32 Slot) const { return Turned - Spin * (Slot ? 360.f + 280.f * (Slot - 1) : 0.f) / Ring; }
+	float Heading(int32 Slot) const { return FMath::RadiansToDegrees(Angle(Slot)) + 90.f * Spin; }
+	FVector Spot(const ARoundGame& Game, int32 Slot) const
+	{
+		const float A = Angle(Slot);
+		return SmallNew::OnGround(Game, Flat(Centre) + FVector2f(FMath::Cos(A), FMath::Sin(A)) * Ring, Centre.Z);
+	}
+
+	/** Seconds: the hop back into line, and how long they march on after it. */
+	static constexpr float HopFor = 0.6f, After = 2.5f;
+	FVector Centre = FVector::ZeroVector;
+	/** The circle's radius in cm, where the captain is on it in radians, and which way round they go. */
+	float Ring = 700.f, Turned = 0.f, Spin = 1.f;
+	/** Seconds since the nudge, below zero before it. */
+	float Age = 0.f, Hopped = -1.f;
+	bool bPaid = false;
+	FPropMemo Memos[5];
+};
+
+TUniquePtr<FSmallSurprise> MakeAbandonPool() { return MakeUnique<FAbandonPool>(); }

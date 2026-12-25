@@ -81,3 +81,32 @@ ReservedReachMetres,2.6,metres,Reserved: how close the car has to come to a loun
 ReservedRollSpeed,12,m/s,Reserved: how fast a bundle rolls across the deck
 ReservedRollSeconds,0.8,seconds,Reserved: how long it rolls
 ReservedLeanDegrees,49,degrees,Reserved: how far back a sunbather leans on the lounger
+PoolSeconds,14,seconds,Abandon Pool!: from the captain's whistle until the parade is gone
+PoolXp,30,XP,Abandon Pool!: for nudging the straggler back into line
+PoolReachMetres,2.6,metres,Abandon Pool!: how close the car has to come to him
+PoolAwayMetres,30,metres,Abandon Pool!: how far ahead of the car the parade marches
+PoolRingMetres,7,metres,Abandon Pool!: how wide its circle is from the middle
+PoolWalkSpeed,2,m/s,Abandon Pool!: how fast the ducks march
+ButteredSeconds,16,seconds,Hot Buttered: from the first sizzle until the cobs that are left go cold
+ButteredCobs,3,cobs,Hot Buttered: how many stand at the roadside
+ButteredApartMetres,9,metres,Hot Buttered: from one cob to the next along the road
+ButteredLeadMetres,25,metres,Hot Buttered: how far ahead of the car the first one stands
+ButteredReachMetres,2.4,metres,Hot Buttered: how close the car has to come to a cob to clip it
+ButteredBlastMetres,4,metres,Hot Buttered: how far the popcorn reaches from the cob
+ButteredDamage,0.5,share,Hot Buttered: what it costs an ordinary surfer as a share of his health in this wave
+DeniedSeconds,12,seconds,Boarding Denied: from the first beep until the gate folds up
+DeniedLeadMetres,28,metres,Boarding Denied: how far ahead of the car the gate stands
+DeniedBoardSpeed,24,m/s,Boarding Denied: how fast the boards fly
+DeniedBoardSeconds,0.8,seconds,Boarding Denied: how long they fly
+DeniedDamage,0.5,share,Boarding Denied: what a board costs an ordinary surfer as a share of his health in this wave
+MintSeconds,10,seconds,Mint Condition: from the box opening until it packs up
+MintCount,5,surfers,Mint Condition: how many wait at the floss
+MintBackMetres,10,metres,Mint Condition: how far back down the road the twang flings them
+MintLeadMetres,25,metres,Mint Condition: how far ahead of the car the floss is strung
+MintCallMetres,40,metres,Mint Condition: from how far it stops surfers on their way
+LooseSeconds,12,seconds,Loose Change: from the chair catching them until it lets them down
+LooseCount,3,surfers,Loose Change: how many riders the chair catches
+LooseXp,10,XP,Loose Change: from each rider's pockets
+LooseReachMetres,2.2,metres,Loose Change: how close the car has to come to the ground beneath a rider
+LooseCallMetres,150,metres,Loose Change: from how far the chair catches surfers. The lift is 30 to 110 m off the pistes
+LooseAwayMetres,150,metres,Loose Change: how far from the car the chair may be. A chair that hangs too high counts as farther away

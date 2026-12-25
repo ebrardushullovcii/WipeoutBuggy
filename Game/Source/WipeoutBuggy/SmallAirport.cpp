@@ -188,3 +188,176 @@ private:
 };
 
 TUniquePtr<FSmallSurprise> MakeGooseControl() { return MakeUnique<FGooseControl>(); }
+
+// ---------------------------------------------------------------- Boarding Denied
+
+namespace AirportFacts
+{
+	static const FLinearColor Post(0.55f, 0.6f, 0.68f), Lamp(1.f, 0.15f, 0.1f);
+	/** The three boards, from the lowest one up. */
+	static const FLinearColor Boards[] = { FLinearColor(0.2f, 0.45f, 0.95f), FLinearColor(0.95f, 0.2f, 0.15f), FLinearColor(1.f, 0.75f, 0.15f) };
+	static const FName Jammed[] = { "JammedBlue", "JammedRed", "JammedGold" };
+	/** Where each lies in the stack, in the gate's own space in cm with X to its right and Y to its front, and how it is tipped, in degrees. */
+	static const FVector Lies[] = { FVector(-43., 123., 75.5), FVector(45., 157., 125.3), FVector(-22., 194., 182.4) };
+	static constexpr float Tipped[] = { -7.45f, 6.3f, -8.02f };
+}
+
+/**
+ * A carry-on scanner stands on the road, with three surfboards jammed into it that were never going to fit. Ram the stack with the car,
+ * and the boards shoot out the other side, fanned out, and take everybody they meet off their feet.
+ */
+class FBoardingDenied : public FSmallNewSurprise
+{
+public:
+	virtual FName Map() const override { return "Airport"; }
+	virtual const TCHAR* Title() const override { return TEXT("Boarding Denied"); }
+	virtual bool HasArt(const FPropArt& Art, const FWildArt&) const override
+	{
+		for (const FName N : AirportFacts::Jammed) if (!Art.Has(N)) return false;
+		return Art.Has("CarryOnGate", "Gate_Spin");
+	}
+	virtual void Need(FPropArt& Art, FWildArt&) const override { Art.Need("CarryOnGate"); for (const FName N : AirportFacts::Jammed) Art.Need(N); }
+
+	virtual bool Start(ARoundGame& Game, bool bForced) override
+	{
+		const ABuggyPawn* Car = Game.Car();
+		if ((bPlain && !Toys) || !Car) return false;
+		int32 Road = INDEX_NONE;
+		float Along = 0.f;
+		// On the road, so there is somebody for the boards to meet.
+		if (!SmallNew::RoadAhead(Game, FMath::Max(Num(TEXT("DeniedLeadMetres")), 8.f), 0.f, bForced, Road, Along)) return false;
+		Gate = Put(Game, Game.Map().Roads[Road].At(Along), (float)Car->GetActorLocation().Z + 800.f);
+		// The stack looks at the car.
+		Yaw = SmallNew::YawOf(Flat(Car->GetActorLocation()) - Flat(Gate));
+		Age = Since = 0.f; State = EState::Jams; Down = 0; Met.Reset();
+		Runs(Game, Gate);
+		Game.Noise("DeniedBeeps", Gate);
+		Shout(Game, TEXT("BOARDING DENIED!"), TEXT("Ram the stack of boards"));
+		return true;
+	}
+
+	virtual bool Step(ARoundGame& Game, float Dt) override
+	{
+		Age += Dt; Since += Dt;
+		const float Long = Num(TEXT("DeniedSeconds")), Lasts = FMath::Max(Num(TEXT("DeniedBoardSeconds")), 0.1f);
+		switch (State)
+		{
+		case EState::Jams:
+			if (Age >= Long) return false;
+			if (Age < 0.4f || Age >= Long - 1.f || !AtStack(Game)) break;
+			{
+				// Out the other side: the way the car drives, or else away from it.
+				const ABuggyPawn* Car = Game.Car();
+				const FVector Drive = Car->GetState().Velocity;
+				Shot = (Drive.SizeSquared2D() > FMath::Square(300.) ? Flat(Drive) : Flat(Stack()) - Flat(Car->GetActorLocation())).GetSafeNormal();
+				if (Shot.IsNearlyZero()) Shot = Way(Yaw + 180.f);
+				From = Stack();
+				State = EState::Flies; Since = 0.f;
+				Game.Noise("DeniedFling", From);
+				Game.Fx()->Burst(From + FVector(0, 0, 120), 14, 0.9f, AirportFacts::Boards[1], AirportFacts::Boards[2], 0.3f);
+			}
+			break;
+		case EState::Flies:
+			if (Since < Lasts) { Sweep(Game, Dt); break; }
+			State = EState::Done; Since = 0.f;
+			if (Down > 0) { Game.Noise("DeniedStrike", From); Shout(Game, TEXT("OVERSIZE BAGGAGE!"), FString::Printf(TEXT("%d flattened"), Down)); }
+			break;
+		case EState::Done:
+			if (Since >= Packs) return false;
+			break;
+		}
+		return true;
+	}
+
+	virtual void Draw(ARoundGame& Game, FPropArt& Art, FWildArt&) override
+	{
+		if (bPlain && !Toys) return;
+		const float Long = Num(TEXT("DeniedSeconds")), Lasts = FMath::Max(Num(TEXT("DeniedBoardSeconds")), 0.1f);
+		const float Grown = Smooth(Age / 0.4f) * (State == EState::Done ? Smooth(1.f - Since / Packs) : Smooth((Long - Age) / 0.4f + (State == EState::Flies ? 1.f : 0.f)));
+		const FQuat Faces = FPropArt::Facing(Yaw);
+		if (Grown > 0.01f)
+		{
+			if (!bPlain) Art.Put("CarryOnGate", FTransform(Faces, Gate, FVector(Grown)), "Gate_Spin", Age, &GateMemo);
+			else
+			{
+				const FSmallFigure Frame(*Toys, Gate, SmallNew::Facing(Yaw), Grown);
+				for (const float Side : { -1.f, 1.f }) Frame.Part(ESmallShape::Cylinder, FVector(0, 230 * Side, 130), FVector(34, 34, 260), AirportFacts::Post);
+				Frame.Part(ESmallShape::Cube, FVector(0, 0, 270), FVector(40, 493, 30), AirportFacts::Post);
+				Frame.Part(ESmallShape::Ball, FVector(0, 0, 300), FVector(40.), AirportFacts::Lamp, FQuat::Identity, 1.5f + 1.5f * FMath::Sin(Age * 10.f));
+			}
+		}
+		if (State == EState::Done) return;
+		for (int32 i = 0; i < 3; ++i)
+		{
+			// Jammed into the gate, or on its way: flat, across the way it flies, and gone in the last moment.
+			FVector At = Gate + Faces.RotateVector(AirportFacts::Lies[i]);
+			FQuat Turn = Faces * FQuat(FVector::RightVector, FMath::DegreesToRadians((double)AirportFacts::Tipped[i]));
+			float Size = Grown;
+			if (State == EState::Flies)
+			{
+				const FVector2f Dir = Fan(i);
+				At = From + Raise(Dir * Speed() * Since, 110. + 25. * i);
+				Turn = FPropArt::Facing(SmallNew::YawOf(Dir)) * FQuat(FVector::UpVector, (double)(Since * (i - 1) * 2.f));
+				Size = Smooth((Lasts - Since) / 0.12f);
+			}
+			if (Size <= 0.01f) continue;
+			if (!bPlain) Art.Put(AirportFacts::Jammed[i], FTransform(Turn, At, FVector(Size)), NAME_None, 0.f, &BoardMemos[i]);
+			else Toys->Put(ESmallShape::Cube, At, FVector(742., 62., 14.) * Size, AirportFacts::Boards[i], Turn);
+		}
+	}
+
+	virtual void Stop(ARoundGame&) override { Met.Reset(); Over(); }
+
+	virtual bool Points(FVector& Where) const override { Where = Stack() + FVector(0, 0, 380); return State == EState::Jams; }
+	virtual const TCHAR* PointsText() const override { return TEXT("Ram it"); }
+
+private:
+	enum class EState : uint8 { Jams, Flies, Done };
+	static float Speed() { return FMath::Max(Num(TEXT("DeniedBoardSpeed")), 1.f) * 100.f; }
+	/** The middle of the stack on the ground: 1.59 m in front of the gate. */
+	FVector Stack() const { return Gate + Raise(Way(Yaw) * 159.f, 0.); }
+	/** The car is in the stack: 8.3 m wide and 1.2 m deep, and a car's length around that. */
+	bool AtStack(const ARoundGame& Game) const
+	{
+		const ABuggyPawn* Car = Game.Car();
+		if (!Car) return false;
+		const FVector Off = Car->GetActorLocation() - Stack();
+		const FVector2f Ahead = Way(Yaw);
+		return FMath::Abs(Off.Z) < 450. && FMath::Abs(Flat(Off) | Ahead) < 60.f + 260.f && FMath::Abs(Flat(Off) | FVector2f(-Ahead.Y, Ahead.X)) < 415.f + 130.f;
+	}
+	/** Which way each board flies: 16 degrees to one side, straight, and 16 to the other. */
+	FVector2f Fan(int32 i) const { return Way(SmallNew::YawOf(Shot) + (i - 1) * 16.f); }
+
+	/** Everybody a board's long edge meets on its way gets it once, whichever of the three it is. */
+	void Sweep(ARoundGame& Game, float Dt)
+	{
+		const float Hit = SmallNew::HitWorth(Game, Num(TEXT("DeniedDamage"))), Moved = Speed() * Dt;
+		for (int32 i = 0; i < 3; ++i)
+		{
+			const FVector2f Dir = Fan(i), Across(-Dir.Y, Dir.X), Middle = Flat(From) + Dir * Speed() * Since;
+			for (FSurfer* S : Game.Crowd()->Gather(Middle, 371.f + 80.f))
+			{
+				if (!IsNormal(*S) || FMath::Abs(S->Pos.Z - From.Z) > 400. || Met.Contains(S->Id)) continue;
+				const FVector2f Off = S->Flat() - Middle;
+				// Whoever the edge has passed since the last step, with a little to spare.
+				if (FMath::Abs(Off | Across) > 371.f + 40.f || (Off | Dir) > 60.f || (Off | Dir) < -Moved - 60.f) continue;
+				Met.Add(S->Id);
+				Down += SmallNew::Bump(Game, *S, Hit, "BoardingDenied", Raise(Dir * 520.f + Across * ((Off | Across) > 0.f ? 120.f : -120.f), 400.));
+				Game.Noise("DeniedPin", S->Pos, 0.8f);
+			}
+		}
+	}
+
+	/** Seconds the gate takes to fold up after the boards are gone. */
+	static constexpr float Packs = 0.8f;
+	EState State = EState::Jams;
+	FVector Gate = FVector::ZeroVector, From = FVector::ZeroVector;
+	FVector2f Shot = FVector2f(1.f, 0.f);
+	float Yaw = 0.f, Age = 0.f, Since = 0.f;
+	int32 Down = 0;
+	/** Whom a board has met already. */
+	TArray<int32> Met;
+	FPropMemo GateMemo, BoardMemos[3];
+};
+
+TUniquePtr<FSmallSurprise> MakeBoardingDenied() { return MakeUnique<FBoardingDenied>(); }

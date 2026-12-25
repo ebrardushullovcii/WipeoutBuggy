@@ -11,7 +11,7 @@ class FJsonObject;
 class FSmallShapes;
 
 /** Two for each map: coast, Redwater, dam, and then the five new maps. Which map one belongs to is its own Map(), so the order here only decides the F1 menu's. */
-enum class ESmall : uint8 { Lunch, Gulls, Mirage, Derby, Inspection, Burps, Mice, Cow, Soup, Goose, Towels, Num };
+enum class ESmall : uint8 { Lunch, Gulls, Mirage, Derby, Inspection, Burps, Mice, Cow, Soup, Goose, Towels, Ducks, Butter, Boards, Floss, Lift, Num };
 
 /** What the crowd has to know for the small surprises. Those lines are in docs/surprises/small.patch. Without them, whatever needs them stays away. */
 namespace SmallCrowd
@@ -96,6 +96,11 @@ TUniquePtr<FSmallSurprise> MakeReturnToSender();
 TUniquePtr<FSmallSurprise> MakeSoupToGo();
 TUniquePtr<FSmallSurprise> MakeGooseControl();
 TUniquePtr<FSmallSurprise> MakeReserved();
+TUniquePtr<FSmallSurprise> MakeAbandonPool();
+TUniquePtr<FSmallSurprise> MakeHotButtered();
+TUniquePtr<FSmallSurprise> MakeBoardingDenied();
+TUniquePtr<FSmallSurprise> MakeMintCondition();
+TUniquePtr<FSmallSurprise> MakeLooseChange();
 
 /** What several of them need. */
 namespace SmallTools
@@ -148,7 +153,7 @@ public:
 	static inline bool bOn = true, bArrow = true;
 	/** The arrow of the ones on the five new maps. */
 	static inline bool bArrowNew = true;
-	static inline bool On[(int32)ESmall::Num] = { true, true, true, true, true, true, true, true, true, true, true };
+	static inline bool On[(int32)ESmall::Num] = { true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true };
 	const TCHAR* Title(ESmall Which) const;
 	/** Right now, whatever else is going on. Returns what came of it. */
 	FString StartNow(ARoundGame& Game, ESmall Which);
