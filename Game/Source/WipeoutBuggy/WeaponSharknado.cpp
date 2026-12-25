@@ -32,7 +32,7 @@ class FSharknadoAct : public FStormAct
 			if (!V || V->Mood != ESurferMood::Held)
 			{
 				S.Caught[c] = 0;
-				if (FMath::FRand() > Dt * 6.f) continue;
+				if (Dice().FRand() > Dt * 6.f) continue;
 				V = Any(Near(S.At, S.W.Radius, S.W));
 				if (!V || !Catch(*V, float(S.Until - T), ESurferClip::Spun)) continue;
 				S.Caught[c] = V->Id;

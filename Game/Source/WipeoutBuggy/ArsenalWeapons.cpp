@@ -636,7 +636,7 @@ void AArsenal::MoveStorms(float Dt)
 			{
 				S.bSaidBye = true;
 				Say("TornadoEnd", FVector(S.At.X, S.At.Y, CarAt().Z));
-				for (int32& Id : S.Caught) { if (FSurfer* V = Who(Id)) Crowd->LetGo(*V, FMath::VRand().GetSafeNormal2D() * 700. + Skyward(600)); Id = 0; }
+				for (int32& Id : S.Caught) { if (FSurfer* V = Who(Id)) Crowd->LetGo(*V, Dice.VRand().GetSafeNormal2D() * 700. + Skyward(600)); Id = 0; }
 			}
 			continue;
 		}
@@ -656,7 +656,7 @@ void AArsenal::MoveStorms(float Dt)
 			if (!V || V->Mood != ESurferMood::Held)
 			{
 				S.Caught[c] = 0;
-				if (FMath::FRand() > Dt * 6.f) continue;
+				if (Dice.FRand() > Dt * 6.f) continue;
 				V = Any(Near(S.At, S.W.Radius, S.W));
 				if (!V || !Crowd->Hold(*V, float(S.Until - T), ESurferClip::Spun)) continue;
 				S.Caught[c] = V->Id;
@@ -959,7 +959,7 @@ void AArsenal::MoveParty(float Dt)
 			const TArray<int32> Guests = Party.Guests.Array();
 			for (const int32 Id : Guests) if (FSurfer* S = Who(Id))
 			{
-				FBlow Blow; Blow.Kick = Skyward(900) + FMath::VRand().GetSafeNormal2D() * 400.; Blow.bAlone = Beat > 1;
+				FBlow Blow; Blow.Kick = Skyward(900) + Dice.VRand().GetSafeNormal2D() * 400.; Blow.bAlone = Beat > 1;
 				Wound(*S, W.Damage * 0.25f, W, Blow);
 			}
 			if (!Party.bOn) return;
@@ -1039,7 +1039,7 @@ void AArsenal::MoveDogs(float Dt)
 			if (FMath::FRand() < Dt * 22.f) Round->Fx()->Puff(S->Pos + Skyward(10), 34.f, FLinearColor(0.8f, 0.6f, 0.4f), 0.5f, 0.5f);
 			if (D.T < D.W.L->StopSeconds * FTrucks::DragTime(*Round)) continue;
 			const FShot W = D.W;
-			FBlow Blow; Blow.Kick = Round->Car()->GetState().Velocity * 0.6 + Skyward(850) + FMath::VRand().GetSafeNormal2D() * 300.;
+			FBlow Blow; Blow.Kick = Round->Car()->GetState().Velocity * 0.6 + Skyward(850) + Dice.VRand().GetSafeNormal2D() * 300.;
 			D.Mood = 2; D.T = 0.f; D.From = D.At;
 			Crowd->LetGo(*S, Blow.Kick * 0.6);
 			Wound(*S, W.Damage, W, Blow);
