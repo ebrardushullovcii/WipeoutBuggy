@@ -47,7 +47,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "calm", TEXT("Flashing and pulsing"), TEXT("Calm stops blinking edges, shaking signs and bouncing pictures. Danger still changes color."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Full") }, { 1, TEXT("Calm") } } },
 			{ "signs", TEXT("Signs while driving"), TEXT("Few: your health, and the rest only when it changes. Hold Tab, or left on the D-pad, to see it all."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Few") }, { 1, TEXT("Everything") } } },
 			{ "hud", TEXT("HUD size"), TEXT("Signs and gauges while driving. The game keeps them from touching each other."), 80, 120, 5, 100, TEXT("%") },
-			{ "danger", TEXT("Danger color"), TEXT("For crowds on the map and the screen edge. Pick what you see best on green."), 0, 2, 1, 0, TEXT(""), { { 0, TEXT("Red") }, { 1, TEXT("Pink") }, { 2, TEXT("White") } } },
+			{ "danger", TEXT("Danger color"), TEXT("For surfers on the map and the screen edge. Pick what you see best on green."), 0, 2, 1, 0, TEXT(""), { { 0, TEXT("Red") }, { 1, TEXT("Pink") }, { 2, TEXT("White") } } },
 			{ "speed", TEXT("Game speed"), TEXT("Slows everything down in tower defense. You still earn all your points."), 70, 100, 10, 100, TEXT(""), { { 70, TEXT("70%") }, { 80, TEXT("80%") }, { 90, TEXT("90%") }, { 100, TEXT("100%") } } },
 			{ "count", TEXT("Countdown after a pause"), TEXT("A short 3, 2, 1 before the surfers move again."), 0, 1, 1, 1, TEXT(""), OnOff },
 			{ "nonstop", TEXT("Next wave"), TEXT("By itself: a few seconds after most of the last one is beaten. Or it waits until you send it."), 0, 1, 1, 1, TEXT(""), { { 0, TEXT("When I say so") }, { 1, TEXT("By itself") } } } } },
@@ -56,7 +56,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "vib", TEXT("Vibration"), TEXT("How hard the gamepad shakes."), 0, 100, 10, 70, TEXT("%") },
 			{ "boost", TEXT("Boost"), TEXT("Press once boosts until you press again or the board is empty."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Hold") }, { 1, TEXT("Press once") } } },
 			{ "gas", TEXT("Automatic gas"), TEXT("The car drives by itself. You steer, brake and boost."), 0, 1, 1, 0, TEXT(""), OnOff },
-			{ "cam", TEXT("Camera"), TEXT("Free look: mouse or right stick turn the view. Watch the crowd: it turns to the biggest group. Steering never changes."), 0, 2, 1, 0, TEXT(""), { { 0, TEXT("Behind the car") }, { 1, TEXT("Free look") }, { 2, TEXT("Watch the crowd") } } },
+			{ "cam", TEXT("Camera"), TEXT("Free look: mouse or right stick turn the view. Watch the surfers: it turns to the biggest group. Steering never changes."), 0, 2, 1, 0, TEXT(""), { { 0, TEXT("Behind the car") }, { 1, TEXT("Free look") }, { 2, TEXT("Watch the surfers") } } },
 			{ "camback", TEXT("Free look swings back"), TEXT("How long after you let go the view returns behind the car."), 0, 0, 1, 15, TEXT(""), { { 5, TEXT("After 0.5 s") }, { 10, TEXT("After 1 s") }, { 15, TEXT("After 1.5 s") }, { 30, TEXT("After 3 s") }, { 60, TEXT("After 6 s") }, { 0, TEXT("Never") } } },
 			{ "camspeed", TEXT("Free look speed"), TEXT("How fast the mouse and the right stick turn the view."), 20, 300, 20, 100, TEXT("%") },
 			{ "camflip", TEXT("Free look up and down"), TEXT("Flipped: moving the mouse or stick up looks down."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Normal") }, { 1, TEXT("Flipped") } } },
@@ -66,7 +66,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "res", TEXT("Resolution"), TEXT("More pixels look sharper and cost speed. Borderless always uses your screen's own size, so another one switches to full screen."), 0, 0, 1, Size.X * 10000 + Size.Y, TEXT(""), Sizes },
 			{ "fps", TEXT("Frame limit"), TEXT("A steady lower number feels better than a jumping higher one."), 0, 0, 1, 0, TEXT(""), { { 30, TEXT("30") }, { 60, TEXT("60") }, { 120, TEXT("120") }, { 144, TEXT("144") }, { 0, TEXT("No limit") } } },
 			{ "sync", TEXT("V-Sync"), TEXT("Stops the picture from tearing, but adds a little delay."), 0, 1, 1, Now && Now->IsVSyncEnabled() ? 1 : 0, TEXT(""), OnOff },
-			{ "qual", TEXT("Picture quality"), TEXT("Fast gives the highest frame rate while keeping edges crisp and colours clean. Ultra is the full picture."), 0, 4, 1, 3, TEXT(""), { { 4, TEXT("Fast") }, { 0, TEXT("Low") }, { 1, TEXT("Medium") }, { 2, TEXT("High") }, { 3, TEXT("Ultra") } } },
+			{ "qual", TEXT("Picture quality"), TEXT("Fast gives the highest frame rate while keeping edges crisp and colors clean. Ultra is the full picture."), 0, 4, 1, 3, TEXT(""), { { 4, TEXT("Fast") }, { 0, TEXT("Low") }, { 1, TEXT("Medium") }, { 2, TEXT("High") }, { 3, TEXT("Ultra") } } },
 			{ "rend", TEXT("Render size"), TEXT("Draws the world smaller and sharpens it. Signs and text always stay sharp."), 50, 100, 5, 100, TEXT("%") },
 			{ "bright", TEXT("Brightness"), TEXT("You should just see the rocks in the dark corners."), 50, 150, 5, 100, TEXT("%") },
 			{ "view", TEXT("Field of view"), TEXT("Higher shows more road at the sides and feels faster."), 70, 110, 2, 90, TEXT("°") },
@@ -259,7 +259,7 @@ const TCHAR* FGameSettings::IdOf(EAct A)
 	return A < EAct::Count ? Names[(int32)A] : TEXT("");
 }
 
-const TCHAR* FGameSettings::NameOf(EAct A) { return A == EAct::Drift ? TEXT("Brake and drift") : A == EAct::Item1 ? TEXT("Throw item 1") : A == EAct::Item2 ? TEXT("Throw item 2") : A == EAct::Watch ? TEXT("Hold: watch the crowd") : IdOf(A); }
+const TCHAR* FGameSettings::NameOf(EAct A) { return A == EAct::Drift ? TEXT("Brake and drift") : A == EAct::Item1 ? TEXT("Throw item 1") : A == EAct::Item2 ? TEXT("Throw item 2") : A == EAct::Watch ? TEXT("Hold: watch the surfers") : IdOf(A); }
 
 const TArray<FGameSettings::FRaceButton>& FGameSettings::RaceButtons()
 {

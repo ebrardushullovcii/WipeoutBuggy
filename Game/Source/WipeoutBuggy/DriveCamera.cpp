@@ -38,7 +38,7 @@ namespace
 
 const TCHAR* FDriveCamera::NameOf(EDriveCamera Which)
 {
-	return Which == EDriveCamera::Look ? TEXT("Free look") : Which == EDriveCamera::Crowd ? TEXT("Watch the crowd") : TEXT("Behind the car");
+	return Which == EDriveCamera::Look ? TEXT("Free look") : Which == EDriveCamera::Crowd ? TEXT("Watch the surfers") : TEXT("Behind the car");
 }
 
 bool FDriveCamera::Forced(EDriveCamera& Which, float& Held)

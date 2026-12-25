@@ -1,11 +1,11 @@
 Name,Kind,Unlocks,Needs,Amount,OpensWith,What
-Race_Redwater,Race,Redwater,StarsForRace,0,Coast,The race from the coast. Win the coast to enter and win the race to open Redwater
+Race_Redwater,Race,Redwater,StarsForRace,0,Coast,The race from Sunbreak Cay. Win Sunbreak Cay to enter and win the race to open Redwater
 Race_Dam,Race,Dam,StarsForRace,0,Redwater,The race from Redwater. Win Redwater to enter and win the race to open the giant dam
-Race_Ship,Race,Ship,StarsForRace,0,Dam,The race from the giant dam. Win the dam to enter and win the race to open the cruise ship
-Race_Corn,Race,Corn,StarsForRace,0,Ship,The race from the cruise ship. Win the ship to enter and win the race to open the corn field
-Race_Airport,Race,Airport,StarsForRace,0,Corn,The race from the corn field. Win the corn field to enter and win the race to open the airport
-Race_Ski,Race,Ski,StarsForRace,0,Airport,The race from the airport. Win the airport to enter and win the race to open the ski valley
-Race_Moon,Race,Moon,StarsForRace,0,Ski,The race from the ski valley. Win the ski valley to enter and win the race to open the moon
+Race_Ship,Race,Ship,StarsForRace,0,Dam,The race from the giant dam. Win the giant dam to enter and win the race to open Unsinkable 7
+Race_Corn,Race,Corn,StarsForRace,0,Ship,The race from Unsinkable 7. Win Unsinkable 7 to enter and win the race to open Crop Circle County
+Race_Airport,Race,Airport,StarsForRace,0,Corn,The race from Crop Circle County. Win Crop Circle County to enter and win the race to open Lost Luggage International
+Race_Ski,Race,Ski,StarsForRace,0,Airport,The race from Lost Luggage International. Win Lost Luggage International to enter and win the race to open Off-Piste
+Race_Moon,Race,Moon,StarsForRace,0,Ski,The race from Off-Piste. Win Off-Piste to enter and win the race to open Moon Beach
 Tower_Decoy,Tower,Decoy,Stars,1,Coast,Your first win on any map
 Tower_RampTower,Tower,RampTower,Stars,2,Coast,
 Tower_Whirlpool,Tower,Whirlpool,Stars,4,Coast,
@@ -30,8 +30,8 @@ TowerSpot_5,TowerSpot,5,Stars,3,Coast,A fifth kind of tower in every round
 TowerSpot_6,TowerSpot,6,Stars,6,Coast,A sixth kind of tower in every round
 TowerSpot_7,TowerSpot,7,Stars,10,Coast,A seventh kind of tower in every round
 TowerSpot_8,TowerSpot,8,Stars,14,Coast,An eighth kind of tower in every round
-Driver_ScaredyCrow,Driver,ScaredyCrow,RammedOnMap,200,Corn,Beat 200 surfers in the corn field by ramming them
-Driver_BellaForte,Driver,BellaForte,DriftSecondsOnMap,120,Ship,Drift for 2 minutes in total on the cruise ship
-Driver_CaptainJetlag,Driver,CaptainJetlag,AirSecondsOnMap,60,Airport,Spend 60 seconds in the air in total at the airport
-Driver_Brrnard,Driver,Brrnard,MetersOnMap,5000,Ski,Drive 5 km in the ski valley
-Driver_AuntieGravity,Driver,AuntieGravity,JumpSecondsOnMap,4,Moon,Stay in the air for 4 seconds in one jump on the moon
+Driver_ScaredyCrow,Driver,ScaredyCrow,RammedOnMap,200,Corn,Beat 200 surfers in Crop Circle County by ramming them
+Driver_BellaForte,Driver,BellaForte,DriftSecondsOnMap,120,Ship,Drift for 2 minutes in total on Unsinkable 7
+Driver_CaptainJetlag,Driver,CaptainJetlag,AirSecondsOnMap,60,Airport,Spend 60 seconds in the air in total at Lost Luggage International
+Driver_Brrnard,Driver,Brrnard,MetersOnMap,5000,Ski,Drive 5 km in Off-Piste
+Driver_AuntieGravity,Driver,AuntieGravity,JumpSecondsOnMap,4,Moon,Stay in the air for 4 seconds in one jump on Moon Beach

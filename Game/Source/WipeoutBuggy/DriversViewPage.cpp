@@ -98,9 +98,9 @@ static FTunePageMaker DriversViewLines(TEXT("Driver's view"), 45, [](FTunePage& 
 	Share(P, TEXT("Of the road in the middle of the round"), "ViewMost1", FCalmView::Most[1], 5, 100);
 	Share(P, TEXT("Of the road at the end"), "ViewMost2", FCalmView::Most[2], 5, 100);
 	Share(P, TEXT("At least so much is left of whatever fades"), "ViewLeast", FCalmView::Least, 5, 100);
-	P.Switch(TEXT("Surfers keep their own colours in a fight"), "ViewClear", [] { return FClearFight::bOn; }, [](bool b) { FClearFight::bOn = b; }).Starts(1);
+	P.Switch(TEXT("Surfers keep their own colors in a fight"), "ViewClear", [] { return FClearFight::bOn; }, [](bool b) { FClearFight::bOn = b; }).Starts(1);
 	Share(P, TEXT("Hit again right after a hit, they turn so white"), "ViewFlash", FClearFight::Again, 10, 100);
-	Number(P, TEXT("In between they keep their own colours for"), TEXT("s"), "ViewFlashRest", FClearFight::Rest, 0.1, 3, 1);
+	Number(P, TEXT("In between they keep their own colors for"), TEXT("s"), "ViewFlashRest", FClearFight::Rest, 0.1, 3, 1);
 	Number(P, TEXT("So many may flash at once before everybody flashes less"), TEXT(""), "ViewFlashes", FClearFight::Flashes, 2, 100, 0);
 	Share(P, TEXT("Ice blue on somebody frozen"), "ViewIce", FClearFight::Ice, 5, 100);
 	Share(P, TEXT("Ice blue on somebody slow from the cold"), "ViewCold", FClearFight::Cold, 5, 100);
