@@ -1,6 +1,6 @@
 # A gentler first hour for new players
 
-**Built by agents, 25 December 2026. Not decided by the owner, and switched off.** The lead agent asked for it after the report on [a new player's first hour](findings/progress.md). Every number here is an agent's choice and can change after playing.
+**Built by agents, 25 December 2026. The owner switched it on the same day.** Asked whether new players should get the gentler start, he said yes. The lead agent asked for it after the report on [a new player's first hour](findings/progress.md). Every number here is an agent's choice and can change after playing.
 
 ## In short
 
@@ -11,7 +11,7 @@ Somebody new gets almost nothing in their first hour today. With this switched o
 3. **New towers a few at a time.** At most two towers or tower spots after one round, and the rest after the next rounds, instead of four to seven things on one screen.
 4. **A tip that Easy is one click away,** for somebody who keeps losing on Medium or Hard.
 
-**It's one switch, and it's off:** `FirstHour` in `data/rules.csv`, or the first line of the F1 page **First hour**.
+**It's one switch, and it's on:** `FirstHour` in `data/rules.csv`, or the first line of the F1 page **First hour**.
 
 **Only an empty save changes.** A save counts as a new start if nothing was ever played, earned, bought or opened in it while the switch was on. Every other save, the owner's included, plays exactly as before, with the switch on or off. Nobody ever loses a tower, a spot or a car they have.
 
