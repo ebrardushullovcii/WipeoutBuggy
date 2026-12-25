@@ -987,7 +987,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 	FlameDebt = State.bBoosting ? FlameDebt + Dt * 110.f * FMath::Sqrt(float(Shape->Pipes)) : 0.f;
 	for (; FlameDebt >= 1.f; FlameDebt -= 1.f)
 	{
-		const FVector Side(1, FMath::RandBool() ? 1.f : -1.f, 1), Pipe = (Shape->Exhaust + Shape->NextPipe * FMath::RandRange(0, Shape->Pipes - 1)) * Side;
+		const FVector Side(1, Shape->bOnePipe || FMath::RandBool() ? 1.f : -1.f, 1), Pipe = (Shape->Exhaust + Shape->NextPipe * FMath::RandRange(0, Shape->Pipes - 1)) * Side;
 		FPuff P;
 		P.Pos = GetActorTransform().TransformPosition(Pipe) + FMath::VRand() * 5.f;
 		P.Vel = State.Velocity * 0.9f + GetActorQuat().RotateVector(Shape->FlameWay * Side) * FMath::FRandRange(500.f, 950.f) + FMath::VRand() * 60.f;

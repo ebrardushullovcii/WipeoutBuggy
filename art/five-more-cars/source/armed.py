@@ -1,4 +1,4 @@
-"""Pictures of the five cars with their drivers and six weapons, standing where the game puts them.   armed.py <car>[,car...] [samples]   Writes work/armed_<car>.png"""
+"""Pictures of the five cars, and of the two trucks, with their drivers and six weapons, standing where the game puts them.   armed.py <car>[,car...] [samples]   Writes work/armed_<car>.png"""
 import json, sys
 from base import *
 from math import radians
@@ -6,9 +6,11 @@ A = ART + '/dragster/source/shots.py'; D = bpy.data; T = Matrix.Translation; RZ 
 sys.path.insert(0, ART + '/car-places/source'); from parts import NEW
 NEW = {**NEW, 'Coffin': 'last-weapons/sunscreen-slick', 'Cat': 'last-weapons/lightning-link', 'IroningBoard': 'last-weapons/ghost-cars', 'BabySeat': 'last-weapons/roof-tower'}
 t = open(A, encoding='utf8').read(); exec(compile(t[t.index('def bring('):t.index('def pick(')], A, 'exec'))      # the dragster's own way of loading weapons and drivers
-WHO = {'snow-cat': 'brrnard', 'popcorn-harvester': 'scaredy-crow', 'runaway-piano': 'bella-forte', 'lost-luggage': 'captain-jetlag', 'flying-saucer': 'auntie-gravity'}
+WHO = {'snow-cat': 'brrnard', 'popcorn-harvester': 'scaredy-crow', 'runaway-piano': 'bella-forte', 'lost-luggage': 'captain-jetlag', 'flying-saucer': 'auntie-gravity', 'tow-truck': 'tina-torque', 'ice-cream-truck': 'dj-coconut'}
 SETS = {'snow-cat': ('Mortar', 'Octopus', 'Flamingo', 'SharkWasher', 'Ant_L', 'Tuba'), 'popcorn-harvester': ('Cat', 'JudgeDesk', 'Mortar', 'WaveTaps', 'Flamingo', 'MusicBlender'), 'runaway-piano': ('Mortar', 'Flamingo', 'Cat', 'PinballMachine', 'SharkWasher', 'JudgeDesk'),
-        'lost-luggage': ('Octopus', 'PinballMachine', 'Ant_L', 'Tuba', 'Mortar', 'SharkWasher'), 'flying-saucer': ('LaserCat', 'Mortar', 'Octopus', 'WaveTaps', 'Podium', 'Flamingo')}
+        'lost-luggage': ('Octopus', 'PinballMachine', 'Ant_L', 'Tuba', 'Mortar', 'SharkWasher'), 'flying-saucer': ('LaserCat', 'Mortar', 'Octopus', 'WaveTaps', 'Podium', 'Flamingo'),
+        'tow-truck': ('Mortar', 'Octopus', 'SharkWasher', 'Flamingo', 'Ant_L', 'Tuba'), 'ice-cream-truck': ('Mortar', 'Octopus', 'SharkWasher', 'Flamingo', 'Cat', 'Podium')}
+FAR = {'tow-truck': 1.3, 'ice-cream-truck': 1.3}  # the trucks are bigger, so the camera stands further away
 SIZE = .62
 
 
@@ -34,4 +36,4 @@ for car in sys.argv[1].split(','):
         print('RESULT', car, n, p['name'])
     o, acts = bring(ART + '/drivers/%s/%s.blend' % (WHO[car], WHO[car]), acts=lambda n: n.endswith('Drive')); rig = next(q for q in o if q.type == 'ARMATURE'); skin = [q for q in o if q.type == 'MESH' and q.find_armature() == rig]
     rig.animation_data.use_nla = False; rig.animation_data.action = acts[0]; rig.animation_data.action_slot = acts[0].slots[0]; S.frame_set(10); ms = freeze(skin); D.batch_remove(o); put(ms, T(seat))
-    for v, at in (('rear', (3.6, 4.6, 2.9)), ('front', (-3.6, -4.8, 2.4))): quick(WORK + '/armed_%s_%s.png' % (car, v), at, (0, .1, .95), 45, size=(800, 560), samples=int(sys.argv[2]) if len(sys.argv) > 2 else 12)
+    for v, at in (('rear', (3.6, 4.6, 2.9)), ('front', (-3.6, -4.8, 2.4))): quick(WORK + '/armed_%s_%s.png' % (car, v), tuple(FAR.get(car, 1.) * k for k in at), (0, .1, .95), 45, size=(800, 560), samples=int(sys.argv[2]) if len(sys.argv) > 2 else 12)

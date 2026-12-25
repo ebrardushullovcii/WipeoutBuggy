@@ -125,7 +125,7 @@ The first three tests ran on the GLB after importing it into Blender 5.3.1 again
 | Water tank: the real tank with its doors open, three damage states | 1.6 m to spare on each side, 1.3 m with weapons. Up to 26° crooked, the most tested |
 | Weapons: all 298,042 sets of six, every clip, with wheels, banana and scoops moving | Every set fits |
 
-Unreal import, collision shapes and distance versions are not done. Steering does not turn the steering wheel, because the drivers' hands are fixed to it, the same as in the buggy.
+The game makes lighter versions for further away by itself, see [docs/speed-models.md](../../docs/speed-models.md). How the truck got into the game: [docs/trucks.md](../../docs/trucks.md). Steering does not turn the steering wheel, because the drivers' hands are fixed to it, the same as in the buggy.
 
 ## Rebuild
 

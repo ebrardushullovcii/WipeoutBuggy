@@ -15,6 +15,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "ShoreKit.h"
+#include "Trucks.h"
 
 namespace NewCarLooks
 {
@@ -87,10 +88,10 @@ namespace NewCarLooks
 					{ "Flag_R", NAME_None, FVector(-1.0, -2.62, 1.19), { { Tube, Gold, FVector(0, 0, 20), FVector(3, 3, 40) }, { Cube, Violet, FVector(0, -15, 32), FVector(2, 30, 18) } } },
 					{ "Plant", NAME_None, FVector(.50, 2.80, 1.29), { { Tube, Orange, FVector(0, 0, 14), FVector(30, 30, 28) }, { Ball, Green, FVector(0, 0, 56), FVector(56, 56, 66) } } } }, Gold } } };
 		static const FPlain None{};
-		// The five that are at home somewhere came with their models, so one plain box is enough for whoever has no art at all.
+		// The five that are at home somewhere and the two trucks came with their models, so one plain box is enough for whoever has no art at all.
 		static const FPlain Box{ { { Cube, Yellow, FVector(0, 0, 80), FVector(170, 320, 60) } }, {}, Steel };
 		const FPlain* P = All.Find(Car);
-		return P ? *P : FHomeCars::Is(Car) ? Box : None;
+		return P ? *P : FHomeCars::Is(Car) || FTrucks::Is(Car) ? Box : None;
 	}
 
 	static UStaticMesh* Load(const TCHAR* Folder, const FString& Name)
@@ -282,6 +283,8 @@ void FNewCarLooks::Move(ABuggyPawn& Pawn, float Dt, const float (&Up)[4], const 
 	else if (Car == "SwanBoat") MoveSwan(Pawn, Dt);
 	else if (Car == "Dragster") MoveDragster(Pawn, Dt);
 	else if (FHomeCars::Is(Car)) MoveHome(Pawn, Dt);
+	else if (Car == FTrucks::Tow) MoveTowTruck(Pawn, Dt);
+	else if (Car == FTrucks::IceCream) MoveIceCream(Pawn, Dt);
 	else MoveLimo(Pawn, Dt);
 
 	for (const FPart& P : Parts)

@@ -33,6 +33,7 @@
 #include "PropArt.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "Trucks.h"
 #include "TunePanel.h"
 
 namespace MoreTricks
@@ -251,6 +252,7 @@ void FCarTrick::StartHammerThrow(ARoundGame& Round)
 		FTrickMore::FCaught& N = M.Chain.AddDefaulted_GetRef();
 		N.Id = S->Id; N.From = S->Pos;
 	}
+	if (Round.Car()->Model().Name == FTrucks::Tow) FTruckMoves::Get().Towed += M.Chain.Num();
 	// The sound is two seconds of spinning, and it has to end when he lets go.
 	Round.Noise("HammerSpins", At, 1.f, FMath::Clamp(2.f / FMath::Max(Long * MoreTricks::LetGoAt, .1f), .5f, 2.f));
 }
@@ -266,6 +268,8 @@ void FCarTrick::AdvanceHammerThrow(ARoundGame& Round, float Dt)
 	const float A = 1.f - Charge(), Foot = float(At.Z) - Buggy->Model().HullHeight;
 	M.Spin = MoreTricks::Turned(A);
 	Buggy->SetStunt(0.f, M.Spin);
+	FTruckMoves::Get().Hammer = A;
+	if (M.Chain.Num() && Round.Arms()) Round.Arms()->Loops.FindOrAdd("tow_truck_winch_loop") = .9f;
 	const float Back = Buggy->GetActorRotation().Yaw + M.Spin + 180.f;
 	const FVector2f Behind = MoreTricks::Toward(Back), Aside(-Behind.Y, Behind.X);
 
@@ -317,6 +321,7 @@ void FCarTrick::AdvanceHammerThrow(ARoundGame& Round, float Dt)
 
 void FCarTrick::StopHammerThrow(ARoundGame& Round)
 {
+	FTruckMoves::Get().Hammer = -1.f;
 	if (Round.Car()) Round.Car()->SetStunt(0.f, 0.f);
 	if (!More) return;
 	// Cut short: they slip off the chain.
@@ -339,6 +344,7 @@ void FCarTrick::StartDroppedScoop(ARoundGame& Round)
 	M.Stage = 1; M.bLies = false; M.T = 0.f; M.Hop = 1.f;
 	M.Fans.Reset();
 	Round.Noise("ScoopFalls", M.At);
+	FTruckMoves::Get().Scoop = 0.f;
 }
 
 void FCarTrick::AdvanceDroppedScoop(ARoundGame& Round, float Dt)
@@ -470,7 +476,9 @@ void FCarTrick::Draw(ARoundGame& Round, FPropArt& Art)
 	{
 		const ABuggyPawn* Buggy = Round.Car();
 		const FVector2f Behind = MoreTricks::Toward(Buggy->GetActorRotation().Yaw + M.Spin + 180.f) * Buggy->Model().Box.X * Buggy->GetSize();
-		const FVector Hook = Buggy->GetActorLocation() + FVector(Behind.X, Behind.Y, 40.);
+		// The tow truck has a real hook for it.
+		const FTruckMoves& Crane = FTruckMoves::Get();
+		const FVector Hook = Crane.bHook && Buggy->Model().Name == FTrucks::Tow ? Crane.Hook : Buggy->GetActorLocation() + FVector(Behind.X, Behind.Y, 40.);
 		for (const FSurfer& S : Round.Crowd()->Surfers)
 		{
 			if (S.bDead || !M.Chain.ContainsByPredicate([&S](const FTrickMore::FCaught& X) { return X.Id == S.Id; })) continue;

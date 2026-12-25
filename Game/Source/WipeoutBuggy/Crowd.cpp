@@ -29,6 +29,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "TowerActor.h"
+#include "Trucks.h"
 #include "ViewCull.h"
 #include "Misc/ScopeExit.h"
 #include "WeaponAlienAbduction.h"
@@ -1369,7 +1370,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	if (!From.IsCar() && From.Item.IsNone()) Damage *= ARoundGame::TowerPower;
 	Damage *= FStripped::Times(S.Id, Now) * (From.IsCar() ? 1.f : FPluggedIn::ShareOf(From.Tower)); // Alien abduction and Storm grid
 	Damage = Special.Takes(S, Newer.Takes(S, Damage, From), From);
-	Damage = Fresh.Takes(S, Damage, From);
+	Damage = Fresh.Takes(S, Damage, From) * FTrucks::Queued(*Round, S, From);
 	// While the board takes the hits, keep health and rewards in the original units. Losing it never heals its rider.
 	if (S.bSurfsToCar && SurfGuard > S.MaxHealth) Damage *= S.MaxHealth / SurfGuard;
 	const float Real = FMath::Min(S.Health, Damage);

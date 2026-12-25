@@ -35,6 +35,7 @@
 #include "SignKit.h"
 #include "Surprises.h"
 #include "TowerActor.h"
+#include "Trucks.h"
 #include "UnrealClient.h"
 
 AMenuTest::AMenuTest()
@@ -321,19 +322,19 @@ void AMenuTest::Fill()
 		}
 		return;
 	}
-	if (Name == TEXT("homecars"))
+	if (Name == TEXT("homecars") || Name == TEXT("trucks"))
 	{
-		// The five cars that are at home somewhere: each with its driver and six weapons on it, and then its trick in the middle of a crowd.
+		// The five cars that are at home somewhere, or the two trucks: each with its driver and six weapons on it, and then its trick in the middle of a crowd.
 		Stops = { { TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
 			{ TEXT("crowd"), .5f, [this] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); }, nullptr, false } };
-		const auto OnRoad = [this](float Ahead)
+		const auto OnRoad = [this](float Ahead, bool bPlace = true)
 		{
 			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f; const FVector2f P = R.At(From), F = -R.Forward(From);
 			Round->Crowd()->Clear();
-			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+			if (bPlace) Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
 			for (int32 i = 0; i < 30; ++i) Round->Crowd()->Spawn("Surfer", 0, From - Ahead - i / 5 * 1.3f, (i % 5 - 2) * 95.f, 1.f, 0.f);
 		};
-		const TArray<TPair<FName, FName>> Pairs = { { "SnowCat", "Brrnard" }, { "PopcornHarvester", "ScaredyCrow" }, { "RunawayPiano", "BellaForte" }, { "LostLuggage", "CaptainJetlag" }, { "FlyingSaucer", "AuntieGravity" } };
+		const TArray<TPair<FName, FName>> Pairs = Name == TEXT("trucks") ? TArray<TPair<FName, FName>>{ { "TowTruck", "TinaTorque" }, { "IceCreamTruck", "DJCoconut" } } : TArray<TPair<FName, FName>>{ { "SnowCat", "Brrnard" }, { "PopcornHarvester", "ScaredyCrow" }, { "RunawayPiano", "BellaForte" }, { "LostLuggage", "CaptainJetlag" }, { "FlyingSaucer", "AuntieGravity" } };
 		const auto Weapons = [this](TArray<FName> All) { FLoadout& L = Round->Arms()->Load; L.Clear(); for (const FName W : All) L.Give(W, 5); Round->Arms()->Refresh(); };
 		FString Only; FParse::Value(FCommandLine::Get(), TEXT("HomeCar="), Only);
 		for (const auto& Pair : Pairs)
@@ -343,18 +344,42 @@ void AMenuTest::Fill()
 			Stops.Add({ N + TEXT("_seat"), 1.6f, [this, Car, Who, OnRoad, Weapons] { Round->Car()->DriveThis(Car); Round->SwapDriver(Who); Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput(); OnRoad(60.f); Weapons({ "SharkPack", "CoconutMortar", "GiantOctopus", "DiscoBall", "BeachBall", "LoudSpeakers" }); },
 				[this, Car, Who] { return Round->Car()->Model().Name == Car && Round->DriverName() == Who && Round->Arms()->Load.Weapons.Num() == 6; } });
 			// What the six weapons still had in the air comes down first, or it beats the crowd before the trick does.
-			Stops.Add({ N + TEXT("_calm"), 3.f, [Weapons] { Weapons({}); }, nullptr, false });
-			Stops.Add({ N + TEXT("_trick"), 2.f, [this, Car, OnRoad] { Round->ResetTrick(); Round->Trick.MakeReady(); OnRoad(Car == "SnowCat" ? 9.f : 3.f); KillsWas = Round->News.Kills; Then([this] { Press(EKeys::F); }); }, [this] { return Round->Trick.IsOn(); }, true, true });
+			// The car gets to its place now, too: a hop that starts before it stands on its wheels lasts longer, the more so the faster the pictures come.
+			Stops.Add({ N + TEXT("_calm"), 3.f, [Weapons, OnRoad] { Weapons({}); OnRoad(60.f); }, nullptr, false });
+			Stops.Add({ N + TEXT("_trick"), 2.f, [this, Car, OnRoad] { Round->ResetTrick(); Round->Trick.MakeReady(); OnRoad(Car == "SnowCat" ? 9.f : 3.f, false); KillsWas = Round->News.Kills; Then([this] { Press(EKeys::F); }); }, [this] { return Round->Trick.IsOn(); }, true, true });
 			Stops.Add({ N + TEXT("_trick_on"), .8f, [] {}, nullptr });
 			// Until the trick is over, because the tea lies there for eight seconds. Hits are counted along the way: whoever is beaten is gone at the end.
 			const TSharedRef<TSet<int32>> Hit = MakeShared<TSet<int32>>();
 			Stops.Add({ N + TEXT("_done"), 15.f, [] {}, [this, N, Hit]
 				{
-					for (const FSurfer& S : Round->Crowd()->Surfers) if (S.TrickUse == Round->Trick.Used) Hit->Add(S.Id);
+					// The two older tricks don't mark whom they hit, but nobody else is there to hurt them.
+					for (const FSurfer& S : Round->Crowd()->Surfers) if (S.TrickUse == Round->Trick.Used || (FTrucks::Is(Round->Car()->Model().Name) && (S.bDead || S.Health < S.MaxHealth))) Hit->Add(S.Id);
 					if (Round->Trick.IsOn() || Hit->Num() < 8) return false;
 					UE_LOG(LogTemp, Display, TEXT("MENU: %s's trick hit %d of 30, %d are beaten"), *N, Hit->Num(), Round->News.Kills - KillsWas);
 					return true;
 				}, true, true });
+			// What only the trucks do all the time: a chain that picks up more on the way than the dogs can hook, and a queue for ice cream.
+			// The last level ties its catch into a parcel, so both ways get their turn.
+			for (int32 Level = 4; Level <= 5 && Car == FTrucks::Tow; ++Level)
+				Stops.Add({ N + (Level == 4 ? TEXT("_chain") : TEXT("_parcel")), 14.f, [this, OnRoad, Level] { Round->Car()->AutoInput = FBuggyInput(); Round->Car()->AutoInput.Throttle = .35f; FTruckMoves::Get().Towed = 0; FTrucks::ChainMost = 3.f; FTrucks::ChainGrab = 1.5f; OnRoad(9.f);
+						// Two long rows with a gap the truck fits through, or it runs all of them over before anybody can grab hold.
+						Round->Crowd()->Clear();
+						const float From = Round->Map().Roads[0].Length() * .55f;
+						for (int32 i = 0; i < 40; ++i) Round->Crowd()->Spawn("Surfer", 0, From - 4.f - i / 2 * 1.5f, i % 2 ? 230.f : -230.f, 1.f, 0.f);
+						FLoadout& L = Round->Arms()->Load; L.Clear(); L.Give("HarpoonChain", Level); Round->Arms()->Refresh(); }, [this, Level]
+					{
+						// Three times as many as without upgrades, and from as far as the best chain in the garage: about what a full one does. The four dogs alone never have more than four.
+						if (FTruckMoves::Get().Towed < (Level == 4 ? 8 : 5)) return false;
+						UE_LOG(LogTemp, Display, TEXT("MENU: on the chain: %s, %d so far"), *FTrucks::SayChain(Round), FTruckMoves::Get().Towed);
+						return true;
+					}, true, true });
+			if (Car == FTrucks::IceCream)
+				Stops.Add({ N + TEXT("_queue"), 12.f, [this, OnRoad, Weapons] { FTruckMoves::Get().Served = 0; OnRoad(12.f); Weapons({}); }, [this]
+					{
+						if (FTruckMoves::Get().Served < 8) return false;
+						UE_LOG(LogTemp, Display, TEXT("MENU: at the truck: %s, %d served so far"), *FTrucks::Say(Round), FTruckMoves::Get().Served);
+						return true;
+					}, true, true });
 		}
 		return;
 	}

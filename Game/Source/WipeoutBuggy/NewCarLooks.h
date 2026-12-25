@@ -88,6 +88,11 @@ private:
 	void MoveLimo(ABuggyPawn& Car, float Dt);
 	/** The five that are at home somewhere. In HomeCarLooks.cpp. */
 	void MoveHome(ABuggyPawn& Car, float Dt);
+	/** The two trucks. In TruckLooks.cpp. */
+	void MoveTowTruck(ABuggyPawn& Car, float Dt);
+	void MoveIceCream(ABuggyPawn& Car, float Dt);
+	/** Swaps a flat digit for another one. */
+	void ShowDigit(FName Name, int32 Digit);
 
 	FName Car;
 	TArray<FPart> Parts;
@@ -100,6 +105,9 @@ private:
 	/** The dragster: how far its umbrella is inside out and its mouth open, from 0 to 1, how high the hat is off the engine in cm, how fast that goes up, and how fast the car did. */
 	float Blown = 0.f, Mouth = 0.f, Hat = 0.f, HatSpeed = 0.f, WasRising = 0.f;
 	float Clock = 0.f, Spun = 0.f;
+	/** The tow truck's hook, in degrees back and to the left, and how fast it swings. And what the ice cream truck's sign shows on its way to the real number. */
+	FVector2f Hook = FVector2f::ZeroVector, HookSpeed = FVector2f::ZeroVector;
+	float Shown = 0.f;
 	/** Values on their way to where they should be. */
 	float Deck = 0.f, Flap = 0.f, Bag = 0.f, Wings = 0.f, Umbrella = 0.f, Nose = 0.f, Roll = 1.f;
 	/** What hangs loose lags behind the car: the push it felt, in the car's axes, and how fast that changes. */

@@ -10,11 +10,11 @@ FEAR={'nana-nitro':dict(m=(1022,610),heal=(240,132),size=(118,74),lip='8a3526',g
  'sir-floats':dict(m=(1021,593),heal=(225,130),size=(116,72),lip='54190f',lift=.008,drops=((.85,.37,.13,-8),(.55,.36,.09,12)),small=((.735,.55,.15,-8),(.15,.44,.10,12))),
  'kevin-the-intern':dict(m=(1027,612),heal=(205,110),size=(108,70),lip='9a3f2c',lift=.012,drops=((.90,.48,.14,-8),(.52,.40,.09,12)),small=((.86,.62,.15,-8),(.14,.42,.10,12))),
  'lucky-lou':dict(small=((.90,.60,.15,-8),(.16,.36,.10,12)),m=(1025,612),heal=(220,128),size=(112,72),lip='7d1f14',gap=-.3,lift=.010,drops=((.90,.36,.14,-8),(.48,.27,.10,12))),
- 'brrnard':dict(m=(1024,628),heal=(250,112),size=(120,60),lip='2f5f92',gap=.3,lift=.012,drops=((.80,.52,.14,-8),(.22,.44,.10,12))),
- 'scaredy-crow':dict(m=(1024,625),heal=(270,95),size=(116,60),lip='5b2c1b',lift=.012,drops=((.80,.52,.14,-8),(.27,.42,.10,12))),
- 'bella-forte':dict(m=(1024,640),heal=(200,118),size=(116,62),lip='c4123a',lift=.012,drops=((.76,.50,.14,-8),(.25,.40,.10,12))),
- 'captain-jetlag':dict(m=(1060,640),heal=(190,100),size=(108,58),lip='a34a3a',lift=.010,drops=((.80,.48,.14,-8),(.17,.40,.10,12))),
- 'auntie-gravity':dict(m=(1024,622),heal=(170,90),size=(96,56),lip='a81f7c',lift=.012,drops=((.80,.52,.14,-8),(.27,.36,.10,12)))}
+ 'brrnard':dict(small=((.88,.6,.15,-8),(.1,.52,.1,12)),m=(1024,628),heal=(250,112),size=(120,60),lip='2f5f92',gap=.3,lift=.012,drops=((.80,.52,.14,-8),(.22,.44,.10,12))),
+ 'scaredy-crow':dict(small=((.84,.52,.15,-8),(.13,.38,.1,12)),m=(1024,625),heal=(270,95),size=(116,60),lip='5b2c1b',lift=.012,drops=((.80,.52,.14,-8),(.27,.42,.10,12))),
+ 'bella-forte':dict(small=((.77,.47,.13,-8),(.29,.36,.09,12)),m=(1024,640),heal=(200,118),size=(116,62),lip='c4123a',lift=.012,drops=((.76,.50,.14,-8),(.25,.40,.10,12))),
+ 'captain-jetlag':dict(small=((.8,.55,.15,-8),(.16,.33,.1,12)),m=(1060,640),heal=(190,100),size=(108,58),lip='a34a3a',lift=.010,drops=((.80,.48,.14,-8),(.17,.40,.10,12))),
+ 'auntie-gravity':dict(small=((.9,.52,.15,-8),(.17,.5,.1,12)),m=(1024,622),heal=(170,90),size=(96,56),lip='a81f7c',lift=.012,drops=((.80,.52,.14,-8),(.27,.36,.10,12)))}
 def fear_mouth(im,c):
  # heal the smile, then an open, trembling frown: dark inside, tongue, a few upper teeth, thin lip line. Clear skin all around it
  import numpy as np

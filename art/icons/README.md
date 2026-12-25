@@ -35,7 +35,7 @@
 | `nana-nitro`, `captain-crumbs`, `big-tuna`, `dj-coconut`, `pinchy`, `professor-puddle`, `tina-torque`, `lucky-lou`, `sir-floats`, `kevin-the-intern` | All ten drivers, cut at the collar | `driver-…` |
 | `…-worried` | The same driver when the car is nearly wrecked. Same place and size, so the two swap without a jump | `driver-…-worried` |
 | `repair` | The wrench sign over the tank's garage, drawn in code by `source/repair.py` | same |
-| `…-small`, `…-small-worried` | Only the face, for everything below 150 px. For the five drivers with a wide sticker | `driver-…-small` |
+| `…-small`, `…-small-worried` | Only the face, for everything below 150 px. For ten drivers: the five with a wide sticker, and the five of the cars that are at home somewhere | `driver-…-small` |
 | `motorcycle`, `monster-truck`, `tow-truck`, `ice-cream-truck` | Scorchfin 77, Cannonball, Fetch and Sundae Driver | `car-…` |
 | `lawnmower`, `bumper-car`, `swan-boat`, `dragster`, `stretch-limo` | The five newest cars | `car-…` |
 | `kite-captain`, `shark-rider`, `surfer-king` | Captain Gorgeous with his mirror, Joanie on Princess, and King Kelvin with his plunger | `enemy-boss-…` |
