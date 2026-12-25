@@ -1,7 +1,7 @@
 Name,Tower,Path,Tier,DisplayName,XpCost,What
 WaterCannon_Flood_1,WaterCannon,Flood,1,Wide spray,30,Each blast hits a wider area
 WaterCannon_Flood_2,WaterCannon,Flood,2,Soapy water,50,Surfers slide farther and fall over
-WaterCannon_Flood_3,WaterCannon,Flood,3,Twin barrels,90,"Two barrels, each at its own crowd"
+WaterCannon_Flood_3,WaterCannon,Flood,3,Twin barrels,90,"Two barrels, each at its own group of surfers"
 WaterCannon_Flood_4,WaterCannon,Flood,4,Rolling waves,200,Every blast rolls down the road as a wave
 WaterCannon_Flood_5,WaterCannon,Flood,5,Monster waves,350,Much bigger waves
 WaterCannon_Flood_6,WaterCannon,Flood,6,Tsunami Machine,600,Every few seconds the whole road is flooded
@@ -9,8 +9,8 @@ WaterCannon_Pressure_1,WaterCannon,Pressure,1,Long lance,30,Reaches farther
 WaterCannon_Pressure_2,WaterCannon,Pressure,2,High pressure,50,Hits harder
 WaterCannon_Pressure_3,WaterCannon,Pressure,3,Cutting jet,90,The jet cuts through everyone in a line
 WaterCannon_Pressure_4,WaterCannon,Pressure,4,Boiling water,200,Hit surfers keep burning
-WaterCannon_Pressure_5,WaterCannon,Pressure,5,Sharpshooter,350,Hits the strongest enemy from far away
-WaterCannon_Pressure_6,WaterCannon,Pressure,6,Boss Melter,600,A constant beam that gets stronger the longer it stays on one enemy
+WaterCannon_Pressure_5,WaterCannon,Pressure,5,Sharpshooter,350,Hits the strongest surfer from far away
+WaterCannon_Pressure_6,WaterCannon,Pressure,6,Boss Melter,600,A constant beam that gets stronger the longer it stays on one surfer
 Freezer_Blizzard_1,Freezer,Blizzard,1,Deep chill,30,Slows more
 Freezer_Blizzard_2,Freezer,Blizzard,2,Icy roads,50,The road around it is always slippery
 Freezer_Blizzard_3,Freezer,Blizzard,3,Giant snowballs,90,Throws giant snowballs that really hurt
@@ -19,15 +19,15 @@ Freezer_Blizzard_5,Freezer,Blizzard,5,Snowstorm,350,Everyone in range is always 
 Freezer_Blizzard_6,Freezer,Blizzard,6,Ice Age,600,Freezes the whole map for a few seconds
 Freezer_IceBeam_1,Freezer,IceBeam,1,Spyglass,30,Reaches farther
 Freezer_IceBeam_2,Freezer,IceBeam,2,Longer freeze,50,Frozen for longer
-Freezer_IceBeam_3,Freezer,IceBeam,3,Constant beam,90,Holds one enemy frozen and hurts it
-Freezer_IceBeam_4,Freezer,IceBeam,4,Double damage,200,Frozen enemies take double damage from everything
-Freezer_IceBeam_5,Freezer,IceBeam,5,Ice burst,350,Frozen enemies explode into ice
+Freezer_IceBeam_3,Freezer,IceBeam,3,Constant beam,90,Holds one surfer frozen and hurts it
+Freezer_IceBeam_4,Freezer,IceBeam,4,Double damage,200,Frozen surfers take double damage from everything
+Freezer_IceBeam_5,Freezer,IceBeam,5,Ice burst,350,Frozen surfers explode into ice
 Freezer_IceBeam_6,Freezer,IceBeam,6,Absolute Zero,600,"Freezes bosses, and you can smash them with your car"
 GiantFan_Hurricane_1,GiantFan,Hurricane,1,Longer reach,30,Reaches farther
 GiantFan_Hurricane_2,GiantFan,Hurricane,2,Stronger push,50,Pushes farther
 GiantFan_Hurricane_3,GiantFan,Hurricane,3,Lift off,90,Lifts small surfers and drops them
 GiantFan_Hurricane_4,GiantFan,Hurricane,4,Tornado,200,Sends a tornado down the road
-GiantFan_Hurricane_5,GiantFan,Hurricane,5,Twin tornadoes,350,Two tornadoes that chase crowds
+GiantFan_Hurricane_5,GiantFan,Hurricane,5,Twin tornadoes,350,Two tornadoes that chase surfers
 GiantFan_Hurricane_6,GiantFan,Hurricane,6,Category 6,600,Throws a whole road of surfers into the sea
 GiantFan_Tailwind_1,GiantFan,Tailwind,1,Boost breeze,30,Drive past to fill your boost
 GiantFan_Tailwind_2,GiantFan,Tailwind,2,Higher jumps,50,Much higher jumps nearby
@@ -55,10 +55,10 @@ Decoy_Superstar_5,Decoy,Superstar,5,Souvenir shop,350,Fooled surfers drop XP aro
 Decoy_Superstar_6,Decoy,Superstar,6,World Premiere,600,A whole road walks off to see the show
 Decoy_Stuntman_1,Decoy,Stuntman,1,Boxing gloves,30,Whoever pokes it gets punched
 Decoy_Stuntman_2,Decoy,Stuntman,2,Crash helmet,50,Takes a lot less damage and has room for more fans
-Decoy_Stuntman_3,Decoy,Stuntman,3,Wobble man,90,Topples onto the crowd and bounces back up. Ram it to set it off right away
+Decoy_Stuntman_3,Decoy,Stuntman,3,Wobble man,90,Topples onto the surfers and bounces back up. Ram it to set it off right away
 Decoy_Stuntman_4,Decoy,Stuntman,4,Ten-ton bottom,200,Swings both ways and flattens more
 Decoy_Stuntman_5,Decoy,Stuntman,5,Firework shorts,350,Every landing sets off fireworks and burns
-Decoy_Stuntman_6,Decoy,Stuntman,6,Blockbuster,600,Rockets into the sky and lands on the biggest crowd on the map. Ramming it makes that happen sooner
+Decoy_Stuntman_6,Decoy,Stuntman,6,Blockbuster,600,Rockets into the sky and lands on the biggest group of surfers. Ramming it makes that happen sooner
 Whirlpool_SpinCycle_1,Whirlpool,SpinCycle,1,Wider bowl,30,Bigger whirlpools and whoever comes out takes more damage from everything
 Whirlpool_SpinCycle_2,Whirlpool,SpinCycle,2,Stir it up,50,Drift next to a whirlpool and it spins faster and wider
 Whirlpool_SpinCycle_3,Whirlpool,SpinCycle,3,Three of a kind,90,Three whirlpools at once
@@ -75,7 +75,7 @@ RampTower_StuntShow_1,RampTower,StuntShow,1,Springy ramp,30,Launches you higher 
 RampTower_StuntShow_2,RampTower,StuntShow,2,Score cards,50,Every flip off the ramp makes it shoot faster for a while
 RampTower_StuntShow_3,RampTower,StuntShow,3,Ring of fire,90,Jump through the burning hoop and land with a fiery blast
 RampTower_StuntShow_4,RampTower,StuntShow,4,Ooooh!,200,Surfers stop and stare while you fly over
-RampTower_StuntShow_5,RampTower,StuntShow,5,Stunt team,350,Three stunt buggies jump with you and land on other crowds
+RampTower_StuntShow_5,RampTower,StuntShow,5,Stunt team,350,Three stunt buggies jump with you and land on other surfers
 RampTower_StuntShow_6,RampTower,StuntShow,6,Perfect Ten,600,Every flip makes the landing blast bigger
 RampTower_Kickboxer_1,RampTower,Kickboxer,1,Better aim,30,Shoots farther
 RampTower_Kickboxer_2,RampTower,Kickboxer,2,Heavy coconuts,50,Hits harder
@@ -102,7 +102,7 @@ LifeguardPost_BeachPatrol_4,LifeguardPost,BeachPatrol,4,Belly flop,200,Every lif
 LifeguardPost_BeachPatrol_5,LifeguardPost,BeachPatrol,5,Beach closed,350,Lifeguards on every nearby road at once
 LifeguardPost_BeachPatrol_6,LifeguardPost,BeachPatrol,6,The Big Hunk,600,One gigantic lifeguard carries off a whole armful and wrestles even bosses
 LifeguardPost_Rescue_1,LifeguardPost,Rescue,1,First aid kit,30,Repairs faster and keeps nearby towers healthy
-LifeguardPost_Rescue_2,LifeguardPost,Rescue,2,Taxi!,50,Drive past and two lifeguards hop on. They jump off at the next crowd
+LifeguardPost_Rescue_2,LifeguardPost,Rescue,2,Taxi!,50,Drive past and two lifeguards hop on. They jump off at the next surfers
 LifeguardPost_Rescue_3,LifeguardPost,Rescue,3,Pit stop,90,Drive past and it patches up your car. Throws much bigger rescue rings
 LifeguardPost_Rescue_4,LifeguardPost,Rescue,4,Life jackets,200,Nearby towers take 35% less damage
 LifeguardPost_Rescue_5,LifeguardPost,Rescue,5,Rescue helicopter,350,Drops rings and repairs towers anywhere on the map
@@ -124,13 +124,13 @@ UrchinNursery_Playtime_2,UrchinNursery,Playtime,2,Field trip,50,They walk farthe
 UrchinNursery_Playtime_3,UrchinNursery,Playtime,3,Hopscotch,90,"Three at a time, and whoever hops lands on the next one"
 UrchinNursery_Playtime_4,UrchinNursery,Playtime,4,Recess,200,A bell rings and urchins roll to the nearest surfer
 UrchinNursery_Playtime_5,UrchinNursery,Playtime,5,Sleepover,350,They also nap around the water tank
-UrchinNursery_Playtime_6,UrchinNursery,Playtime,6,School's Out,600,Every 20 seconds the whole school rolls through the thickest crowd
+UrchinNursery_Playtime_6,UrchinNursery,Playtime,6,School's Out,600,Every 20 seconds the whole school rolls through the thickest pack of surfers
 UrchinNursery_SharpLessons_1,UrchinNursery,SharpLessons,1,Extra pointy,30,Steps hurt more
 UrchinNursery_SharpLessons_2,UrchinNursery,SharpLessons,2,Splinters,50,Whoever stepped on one limps for a while
 UrchinNursery_SharpLessons_3,UrchinNursery,SharpLessons,3,Big Sister,90,One giant urchin that is not used up by the first step
 UrchinNursery_SharpLessons_4,UrchinNursery,SharpLessons,4,Growing pains,200,Big Sister hurts more with every step
 UrchinNursery_SharpLessons_5,UrchinNursery,SharpLessons,5,Steel toecaps,350,"Breakers and carriers hop too, and gear does not help"
-UrchinNursery_SharpLessons_6,UrchinNursery,SharpLessons,6,Please Sit Down,600,A giant beanbag waits under the strongest enemy. It is not a beanbag
+UrchinNursery_SharpLessons_6,UrchinNursery,SharpLessons,6,Please Sit Down,600,A giant beanbag waits under the strongest surfer. It is not a beanbag
 HermitCrab_PropertyLadder_1,HermitCrab,PropertyLadder,1,Door knocker,30,His claw hits harder
 HermitCrab_PropertyLadder_2,HermitCrab,PropertyLadder,2,Housewarming,50,Hot coals set everyone around him on fire
 HermitCrab_PropertyLadder_3,HermitCrab,PropertyLadder,3,Beach villa,90,He sits down on them with a whole villa
@@ -141,20 +141,20 @@ HermitCrab_AlwaysMoving_1,HermitCrab,AlwaysMoving,1,Running shoes,30,He runs ins
 HermitCrab_AlwaysMoving_2,HermitCrab,AlwaysMoving,2,Long lease,50,He goes farther from home
 HermitCrab_AlwaysMoving_3,HermitCrab,AlwaysMoving,3,Camper van,90,He drives and runs people over on the way
 HermitCrab_AlwaysMoving_4,HermitCrab,AlwaysMoving,4,House keys,200,He follows your car longer and hits harder while he does
-HermitCrab_AlwaysMoving_5,HermitCrab,AlwaysMoving,5,Flatmates,350,Three small crabs go to other crowds
-HermitCrab_AlwaysMoving_6,HermitCrab,AlwaysMoving,6,Worldwide Shipping,600,He mails himself under the thickest crowd anywhere on the map
+HermitCrab_AlwaysMoving_5,HermitCrab,AlwaysMoving,5,Flatmates,350,Three small crabs go to other surfers
+HermitCrab_AlwaysMoving_6,HermitCrab,AlwaysMoving,6,Worldwide Shipping,600,He mails himself under the biggest group of surfers anywhere on the map
 ShirtCannon_TeamSpirit_1,ShirtCannon,TeamSpirit,1,Bigger squad,30,Five team members at once
 ShirtCannon_TeamSpirit_2,ShirtCannon,TeamSpirit,2,Extra starch,50,Shirts last longer
 ShirtCannon_TeamSpirit_3,ShirtCannon,TeamSpirit,3,Triple shirt,90,Three shirts per shot
 ShirtCannon_TeamSpirit_4,ShirtCannon,TeamSpirit,4,Pompoms,200,The team hits everyone around them
 ShirtCannon_TeamSpirit_5,ShirtCannon,TeamSpirit,5,Hand-me-downs,350,"When a shirt comes off, the nearest surfer puts it on"
-ShirtCannon_TeamSpirit_6,ShirtCannon,TeamSpirit,6,Home Game,600,"Every 30 seconds twelve shirts at once, and the crowd does the wave"
+ShirtCannon_TeamSpirit_6,ShirtCannon,TeamSpirit,6,Home Game,600,"Every 30 seconds twelve shirts at once, and the surfers do the wave"
 ShirtCannon_StarSigning_1,ShirtCannon,StarSigning,1,Size XL,30,Team members hit harder
 ShirtCannon_StarSigning_2,ShirtCannon,StarSigning,2,Shin pads,50,Team members last longer and hit harder
 ShirtCannon_StarSigning_3,ShirtCannon,StarSigning,3,Team captain,90,One captain who hits much harder and stays longer
 ShirtCannon_StarSigning_4,ShirtCannon,StarSigning,4,Size XXXL,200,Shirts fit breakers and carriers now
 ShirtCannon_StarSigning_5,ShirtCannon,StarSigning,5,Trophy cabinet,350,Everyone a team member beats adds time to the shirt
-ShirtCannon_StarSigning_6,ShirtCannon,StarSigning,6,Transfer of the Century,600,Signs a boss for a few seconds. He hits his own crowd
+ShirtCannon_StarSigning_6,ShirtCannon,StarSigning,6,Transfer of the Century,600,Signs a boss for a few seconds. He hits his own surfers
 Signpost_ScenicRoute_1,Signpost,ScenicRoute,1,Group ticket,30,Bigger groups follow the sign
 Signpost_ScenicRoute_2,Signpost,ScenicRoute,2,Scenic view,50,The detour gets longer
 Signpost_ScenicRoute_3,Signpost,ScenicRoute,3,Roundabout,90,They walk round in a circle first
@@ -166,7 +166,7 @@ Signpost_RushHour_2,Signpost,RushHour,2,Wet paint,50,Surfers slip on the white l
 Signpost_RushHour_3,Signpost,RushHour,3,The Number 9,90,A bus drives along the arrow and takes nobody along
 Signpost_RushHour_4,Signpost,RushHour,4,Request stop,200,They wait for the bus in one neat heap
 Signpost_RushHour_5,Signpost,RushHour,5,Double-decker,350,A wider bus that flattens the big ones too
-Signpost_RushHour_6,Signpost,RushHour,6,Rush Hour,600,Buses from every side drive through the thickest crowd
+Signpost_RushHour_6,Signpost,RushHour,6,Rush Hour,600,Buses from every side drive through the biggest group of surfers
 Bank_Savings_1,Bank,Savings,1,Long gloves,30,She collects from farther away
 Bank_Savings_2,Bank,Savings,2,Bigger vault,50,Room for more savings
 Bank_Savings_3,Bank,Savings,3,Gold card,90,Much more interest
@@ -175,7 +175,7 @@ Bank_Savings_5,Bank,Savings,5,Rainy day fund,350,Repairs one knocked-out tower n
 Bank_Savings_6,Bank,Savings,6,Dividend Day,600,After each wave the least upgraded tower gets its next upgrade for free
 Bank_LoanShark_1,Bank,LoanShark,1,Small print,30,The shell shuts harder
 Bank_LoanShark_2,Bank,LoanShark,2,Credit,50,You may go below zero
-Bank_LoanShark_3,Bank,LoanShark,3,The loan shark,90,He visits the strongest enemy and bites
+Bank_LoanShark_3,Bank,LoanShark,3,The loan shark,90,He visits the strongest surfer and bites
 Bank_LoanShark_4,Bank,LoanShark,4,Better credit,200,You may go much further below zero
 Bank_LoanShark_5,Bank,LoanShark,5,Repo men,350,"Takes gear and boards away. No gear, no protection"
-Bank_LoanShark_6,Bank,LoanShark,6,Hostile Takeover,600,Every 15 seconds he takes a tenth of the strongest enemy
+Bank_LoanShark_6,Bank,LoanShark,6,Hostile Takeover,600,Every 15 seconds he takes a tenth of the strongest surfer

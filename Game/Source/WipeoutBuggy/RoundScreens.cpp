@@ -2118,7 +2118,7 @@ void SRoundScreens::Won(FPainter& P)
 	}
 	const bool bHard = Round->DifficultyInfo().DisplayName == TEXT("Hard");
 	const struct { EPlate Kind; const TCHAR* Shot; FString Title, What, Go; FKeyName K; TFunction<void()> Act; } Cards[2] = {
-		{ EPlate::Red, TEXT("late"), bHard ? TEXT("Hard, once more") : TEXT("Now try Hard"), TEXT("Bigger crowds that hit harder. Same island, same towers."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") }, [this] { Round->SetDifficulty("Hard"); Round->Restart(); } },
+		{ EPlate::Red, TEXT("late"), bHard ? TEXT("Hard, once more") : TEXT("Now try Hard"), TEXT("More surfers who hit harder. Same island, same towers."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") }, [this] { Round->SetDifficulty("Hard"); Round->Restart(); } },
 		{ EPlate::Teal, TEXT("build-clean-5"), TEXT("Play again"), TEXT("Put your towers somewhere else and see what happens."), TEXT("One more round"), { TEXT("2"), TEXT("X") }, [this] { Round->Restart(); } } };
 	const float Cw = (W - 80 - 32) * .5f;
 	for (int32 i = 0; i < 2; ++i)

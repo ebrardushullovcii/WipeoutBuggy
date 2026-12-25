@@ -49,7 +49,7 @@ namespace EnemiesPage
 			// The number from the table isn't kept, so later changes there still count.
 			FNewerEnemies::ArmorShare = FMath::IsNearlyEqual(float(V / 100.0), FGameData::Get().Rule("ArmorLeast"), 0.001f) ? -1.f : float(V / 100.0);
 		}).Starts(FGameData::Get().Rule("ArmorLeast") * 100.0);
-		P.Switch(TEXT("Kitchen armor comes off when washed or carried away (Heavy duty, Repo men, Mum tidies up)"), "ArmorWashOff", [] { return FEnemyDress::bWashOff; }, [](bool b) { FEnemyDress::bWashOff = b; });
+		P.Switch(TEXT("Kitchen armor comes off when washed or carried away (Heavy duty, Repo men, Mom tidies up)"), "ArmorWashOff", [] { return FEnemyDress::bWashOff; }, [](bool b) { FEnemyDress::bWashOff = b; });
 		P.Switch(TEXT("Tough surfers wear their gear"), "ToughGear", [] { return FEnemyDress::bGear; }, [](bool b) { FEnemyDress::bGear = b; });
 	}, [](UWorld* W) { return Round(W) != nullptr && FNewerEnemies::Get() != nullptr; });
 }
