@@ -1763,6 +1763,7 @@ void ACrowd::Allure()
 
 void ACrowd::Celebrate()
 {
+	Fresh.Celebrate();
 	for (FSurfer& S : Surfers) if (!S.bDead) { S.bUnder = false; if (S.Mood != ESurferMood::Fly) S.Vel = FVector::ZeroVector; SetMood(S, ESurferMood::Cheer); }
 }
 

@@ -309,6 +309,7 @@ bool FFreshBosses::Lobster(FSurfer& S, FMind& M, float Dt)
 
 void FFreshBosses::RunWaiters()
 {
+	if (Round->IsOver()) { WaitersDue = 0; return; }
 	if (WaitersDue <= 0) return;
 	const FSurfer* Him = ById(WaitersTo);
 	const int32 Count = WaitersDue, Lord = WaitersTo;
@@ -710,6 +711,7 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 
 void FFreshBosses::RunSocks(float Dt)
 {
+	if (Round->IsOver()) { Socks.Reset(); return; }
 	const ABuggyPawn* C = Car();
 	int32 Stuck = 0;
 	for (int32 i = Socks.Num() - 1; i >= 0; --i)

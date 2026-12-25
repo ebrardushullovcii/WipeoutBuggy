@@ -485,6 +485,21 @@ void FFreshBosses::Advance(float Dt)
 	RunWaiters();
 }
 
+void FFreshBosses::Celebrate()
+{
+	for (TPair<int32, FMind>& P : Minds)
+	{
+		FMind& M = P.Value;
+		M.MarkShare = 0.f;
+		M.Does = NAME_None;
+		M.Clip = NAME_None;
+		M.Rolls = 0.f;
+		M.bDown = false;
+	}
+	WaitersDue = 0;
+	Socks.Reset();
+}
+
 void FFreshBosses::After(float Dt)
 {
 	for (auto It = Minds.CreateIterator(); It; ++It)

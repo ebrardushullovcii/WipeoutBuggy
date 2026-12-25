@@ -245,7 +245,7 @@ void ACrowd::MoveWaves(float Dt)
 		// The tank only fears those who get there on their own.
 		bEnd |= FVector2f::Distance(W.At, Map->Tank) < 1700.f;
 		Hum(W.HumsLike, W.Pos, 1.f);
-		if (Car && !W.bHitCar && (Car->GetState().GroundedWheels > 0 || Car->GetState().AirTime < 0.15f))
+		if (Car && !Round->IsOver() && !W.bHitCar && (Car->GetState().GroundedWheels > 0 || Car->GetState().AirTime < 0.15f))
 		{
 			const FVector D = Car->GetActorLocation() - W.Pos;
 			const float A = FMath::DegreesToRadians(W.Yaw), Ahead = D.X * FMath::Cos(A) + D.Y * FMath::Sin(A), Aside = FMath::Abs(D.Y * FMath::Cos(A) - D.X * FMath::Sin(A));

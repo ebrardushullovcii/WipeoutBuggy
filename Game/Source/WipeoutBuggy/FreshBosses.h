@@ -62,6 +62,8 @@ public:
 	bool Quiets(const ATowerActor& T) const;
 	/** Unhatched eggs that will still bring surfers in, so a wave doesn't end before they are cleared. */
 	int32 Pending() const { return Eggs.Num(); }
+	/** Clears active telegraphs, clips, socks and queued waiters when the round is over. */
+	void Celebrate();
 	/** Helpless on the ground (belly, stare, timber, dizzy, snow): The Big Hunk waits instead of cutting that short. */
 	bool IsDown(const FSurfer& S) const;
 	/** For a saved moment in RoundSave.cpp: keeps a boss's stage, ring, clock and field pieces across a restore. */
