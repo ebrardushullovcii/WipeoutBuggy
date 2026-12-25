@@ -30,6 +30,7 @@ class UProfile;
  * -MenuTest=book     all upgrades: every page of it, from the title and in a round
  * -MenuTest=calm     few signs, all of them with Tab, and six weapons from level 1 to mini evolutions, with a boss in front
  * -MenuTest=newcars  the garage and the driver page of every car, as if all were owned
+ * -MenuTest=cartricks the tricks of the six older cars, each in a crowd: as it starts, in the middle and at the end, and whether the car drives on. -TrickCars=Motorcycle+Dragster picks them
  * -MenuTest=smallnew the two small surprises of a new map: as each comes, from close by, and with the car driving to it. -Small=Mice+Cow picks them, -SmallBoth adds the plain shapes, -SmallPlain shows only those, -SmallSaucer checks the corn map's own saucer
  * -MenuTest=savepoint a round from the menu with the player's own choices, won to its first saved point. With -ProfileDir on a copy of a real save and -Waves=Normal
  * -MenuTest=goeson   a saved round goes on from the title, and the log says its wave, XP, towers and weapons. With -ProfileDir on a copy of a save
@@ -50,7 +51,7 @@ public:
 	virtual void Tick(float Dt) override;
 
 private:
-	struct FStop { FString Name; float Seconds; TFunction<void()> Do; TFunction<bool()> Check; bool bShot = true; /** Goes on as soon as the check says yes, but gives up after the seconds. */ bool bUntil = false; };
+	struct FStop { FString Name; float Seconds; TFunction<void()> Do; TFunction<bool()> Check; bool bShot = true; /** Goes on as soon as the check says yes, but gives up after the seconds. */ bool bUntil = false; /** Goes on as soon as this says yes, whatever the check says then. */ TFunction<bool()> When; };
 	/** One after the other, with a painted frame in between, the way fingers do it. */
 	void Press(const FKey& K);
 	void Point(FName Spot);
@@ -58,6 +59,8 @@ private:
 	void Fill();
 	/** In MenuBook.cpp. */
 	void FillBook();
+	/** In MenuTricks.cpp. */
+	void FillTricks();
 	void Drive();
 	UProfile& Me() const;
 

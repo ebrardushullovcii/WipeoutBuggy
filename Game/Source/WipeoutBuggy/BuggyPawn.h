@@ -106,6 +106,9 @@ public:
 	bool HasPlainLooks() const;
 	/** For a wheelie: the nose goes this many degrees up about the rear axle, smoothly. For a hammer throw: everything is turned this far, at once. Only looks, too. */
 	void SetStunt(float InNoseUp, float InTurn) { WantNose = InNoseUp; StuntTurn = InTurn; }
+	/** What the last SetStunt() asked for. */
+	float StuntNose() const { return WantNose; }
+	bool IsStunting() const { return WantNose != 0.f || StuntTurn != 0.f; }
 	/** The same wheelie for a car that always does it on boost, so no trick has to know. For one frame, call it every frame. */
 	void LiftNose(float Degrees) { Rears = Degrees; }
 	static FString DriverFolder(FName Name);
@@ -168,6 +171,8 @@ public:
 	static inline bool bCleanBuggy = true;
 	/** Metres. A car higher above the ground than this is in a jump, not lying on its roof or side, so it gets no hop. F1, page Driving. */
 	static inline float LyingHigh = 2.5f;
+	/** F1 "Camera": the motorcycle is small, so its camera comes closer. A share of the distance and height the player has set, which stay as they are. */
+	static inline float BikeCamera = 0.8f;
 	void SyncCleanBuggy();
 
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBuggyLanded, const FBuggyLanding&, float /*Boost earned*/);

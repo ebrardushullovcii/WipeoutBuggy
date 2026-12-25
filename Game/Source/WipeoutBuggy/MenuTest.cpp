@@ -86,6 +86,7 @@ void AMenuTest::Fill()
 		});
 	};
 	if (Name == TEXT("book")) { FillBook(); return; }
+	if (Name == TEXT("cartricks")) { FillTricks(); return; }
 	if (Name == TEXT("drivers"))
 	{
 		const auto Mine = [this](FName Who) { return TFunction<bool()>([this, Who] { return Me().Owns("Driver", Who); }); };
@@ -1780,7 +1781,7 @@ void AMenuTest::Tick(float)
 	if (NowAt >= 0)
 	{
 		FStop& S = Stops[NowAt];
-		if (Now - Since < S.Seconds && !(S.bUntil && S.Check && S.Check())) return;
+		if (Now - Since < S.Seconds && !(S.bUntil && S.Check && S.Check()) && !(S.When && S.When())) return;
 		if (!bShotTaken)
 		{
 			const bool bGood = !S.Check || S.Check();

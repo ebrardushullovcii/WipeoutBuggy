@@ -1190,8 +1190,10 @@ void ABuggyPawn::MoveCamera(float Dt)
 	CamClock += Dt;
 
 	const float Fast = FMath::Clamp(Speed / T.TopSpeed, 0.f, 1.f);
-	const float Dist = (T.CamDistance + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f);
-	const float High = T.CamHeight * 100.f * FMath::Lerp(1.f, Size, 0.7f);
+	// The bike is small on the picture from where a car is watched, so for it alone everything comes closer by the same share. The player's own distance and height are multiplied, not replaced.
+	const float BikeNear = Model().bBike ? BikeCamera : 1.f;
+	const float Dist = (T.CamDistance + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear;
+	const float High = T.CamHeight * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear;
 	const FVector Aim = CamFocus + FVector(0, 0, 70.f);
 	// Where the camera looks when it's turned around the car by so many degrees, and where it sits then. 0 is right behind the car.
 	const auto WayFor = [&](float Turn) { return Turn == 0.f ? CamDir : CamDir.RotateAngleAxis(Turn, FVector::UpVector); };
