@@ -1,0 +1,16 @@
+name: Uneven frames - races
+player: steady
+rivals: 7
+rounds: 2
+seed: 1
+fps: 60
+sweep: frames = steady | jitter 8-25 | spike 100-250 every 3 | pause 3 at 25 | pause 3 at 25, unclamped
+
+[SaltRush]
+race: SaltRush
+
+[AbandonShip]
+race: AbandonShip
+
+[FinalBoardingCall]
+race: FinalBoardingCall
