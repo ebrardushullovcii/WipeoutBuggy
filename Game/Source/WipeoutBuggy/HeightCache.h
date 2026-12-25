@@ -77,6 +77,15 @@ public:
 		float P99DiffCm = 0.f;
 		float CrowdMaxDiffCm = 0.f;
 		float SplashMaxDiffCm = 0.f;
+		/** Every cell the walking grid filled, against three rays from its own height, before any warming. NearTank must be 0: the grid doesn't know the hump over the garage's logs. */
+		int32 SeedsChecked = 0;
+		int32 SeedsOver5Cm = 0;
+		int32 SeedsOver5CmOnRoads = 0;
+		int32 SeedsNearTank = 0;
+		float SeedWorstCm = 0.f;
+		/** Airport only, filled in by -ProofTest=heights once Flight 9 stands: cells of the round's own map that are more than 50 cm above what a ray from the sky finds. Must be 0, -1 when not looked at. */
+		int32 PlaneRaisedCells = -1;
+		float PlaneMostCm = 0.f;
 		FStats CacheStats;
 		/** Real mismatches (> 5 cm) against exact uncached reference traces. */
 		TArray<FDiffRecord> WorstDiffs;
@@ -143,8 +152,21 @@ public:
 	float Height(const UWorld* InWorld, const FVector2f& InAt, float InFromZ, bool bBed = false) const;
 	/** Ground height plus local 1 m quad slope (same contract as AArsenal::FloorAndSlope). */
 	float HeightAndSlope(const UWorld* InWorld, const FVector2f& InAt, float InFromZ, FQuat& OutSlope, bool bBed = false) const;
-	/** Bed height for StripFx::Standing; returns false when no static surface was hit under InAt. */
-	bool TrySurface(const UWorld* InWorld, const FVector2f& InAt, float InFromZ, float& OutZ) const;
+	/**
+	 * Bed height for StripFx::Standing; returns false when no static surface was hit under InAt.
+	 * bOutUneven says that the square metre's four corners are more than UnevenCm apart (a step, a kerb, an edge). There the answer is only
+	 * the average of a slope that isn't one, and whoever needs the exact spot sends a ray.
+	 */
+	bool TrySurface(const UWorld* InWorld, const FVector2f& InAt, float InFromZ, float& OutZ, bool* bOutUneven = nullptr) const;
+	static constexpr float UnevenCm = 10.f;
+	/** No ray of the map looks deeper than this. Ground below it, like the Moon's low plains, isn't in the map. */
+	static constexpr float DeepestCm = -1200.f;
+
+	struct FSeedCheck { int32 Checked = 0, Over5Cm = 0, Over5CmOnRoads = 0, NearTank = 0; float WorstCm = 0.f; };
+	/** Holds every cell that still has the walking grid's height against three rays from that height. For tests, it sends three rays per cell. */
+	FSeedCheck CheckSeeds(const UWorld* InWorld, const FRoadMap& InMap) const;
+	/** How many single-surface cells around InCenter are more than InMoreThanCm above what a ray from the sky finds. For tests. */
+	int32 CountRaised(const UWorld* InWorld, const FVector2f& InCenter, float InRadiusCm, float InMoreThanCm, float& OutMostCm) const;
 
 	size_t MemoryBytes() const;
 	FStats Stats() const;
@@ -170,6 +192,8 @@ private:
 	static constexpr float LevelMarginCm = 120.f;
 	static constexpr float WalkGridHeadroomCm = 160.f;
 	static constexpr float MinBelowBaseCm = 150.f;
+	/** Around the water tank nothing is taken from the walking grid. The hump over the garage's logs ends 21.9 m from the tank's middle. */
+	static constexpr float TankRingCm = 2300.f;
 
 	static int32 LevelOf(float InZ) { return FMath::FloorToInt(InZ / LevelStepCm); }
 	static float TopOfLevel(int32 InLevel) { return float(InLevel + 1) * LevelStepCm + LevelMarginCm; }
@@ -207,7 +231,8 @@ private:
 	float SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCellY, float InFromZ, bool* bOutHit = nullptr, bool* bOutSeeded = nullptr) const;
 	float SampleSparse(const UWorld* InWorld, int32 InCellX, int32 InCellY, float InFromZ, int32 InLevel, float InTopZ, bool* bOutHit) const;
 	void StoreSparseLevels(int32 InCellX, int32 InCellY, int32 InLevel, float InTopZ, float InMidZ, float InMaxHit) const;
-	void PromoteToMulti(int32 InCellX, int32 InCellY, float InOldZ, float InOldClearTop, int32 InNewLevel, float InNewTopZ, float InNewMidZ, float InNewMaxHit, bool bNewAllHit) const;
+	/** bOldSeeded: the old value came from the walking grid, so it's measured from its own height before it's kept. */
+	void PromoteToMulti(const UWorld* InWorld, int32 InCellX, int32 InCellY, float InOldZ, float InOldClearTop, bool bOldSeeded, int32 InNewLevel, float InNewTopZ, float InNewMidZ, float InNewMaxHit, bool bNewAllHit) const;
 
 	const UWorld* BoundWorld = nullptr;
 	int32 BaseMinX = 0;
