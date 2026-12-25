@@ -844,8 +844,14 @@ void AMenuTest::Fill()
 					if (FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Film = 0.; Since = 0.; Sign::FilmTime = 0; }
 				}, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
 			{ TEXT("asked"), .5f, [this] { ++FMergeNumbers::Asked; UE_LOG(LogTemp, Display, TEXT("MENU: asked for the effect at film second %.1f, %d surfers"), Film, Round->SurfersLeft()); }, nullptr } };
+		// Where every boss is on its road, in metres from the landing, so a boss the wave carried back shows in the log also when it is out of the picture.
+		const auto Bosses = [this]
+		{
+			for (const FSurfer& S : Round->Crowd()->Surfers)
+				if (!S.bDead && S.Info && S.Info->bBoss) UE_LOG(LogTemp, Display, TEXT("MENU: film second %.1f, %s on road %d at %.1f m, %.0f m from the car"), Film, *S.Info->Name.ToString(), S.Road, S.Along, FVector::Dist2D(S.Pos, Round->Car()->GetActorLocation()) / 100.);
+		};
 		// A real screenshot every second and a half, to send before the film.
-		for (float At = 1.5f; At <= Seconds + .01f; At += 1.5f) Stops.Add({ FString::Printf(TEXT("show_%04.1f"), At), 1.5f, nullptr, nullptr });
+		for (float At = 1.5f; At <= Seconds + .01f; At += 1.5f) Stops.Add({ FString::Printf(TEXT("show_%04.1f"), At), 1.5f, Bosses, nullptr });
 		return;
 	}
 	if (Name == TEXT("carlook"))
