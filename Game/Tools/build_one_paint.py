@@ -89,6 +89,9 @@ def build(name):
     TC = ue.TextureCompressionSettings
     look = paint(dest, name, info['looks'], pictures(src, dest, 'color', info['layers'], True, TC.TC_DEFAULT), pictures(src, dest, 'rest', info['layers'], False, TC.TC_BC7))
     with_far(name + '-one', dest, look, (25, 100))
+    for path in EAL.list_assets(dest, recursive=False):
+        mesh = EAL.load_asset(path)
+        if isinstance(mesh, ue.StaticMesh): say('lighter', mesh.get_name(), lighten_models.lighten_car(mesh)); EAL.save_loaded_asset(mesh)
 
 
 def build_plants():

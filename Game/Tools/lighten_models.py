@@ -1,11 +1,12 @@
-"""Gives the weapons, bosses, finds and items lighter versions for further away.
+"""Gives the weapons, bosses, finds, items and cars lighter versions for further away.
 
 They had only their full model, however small they are on the screen: 541,000 triangles for one fire trail, 94,000 for the surfer king.
 Unreal makes the lighter ones from the models that are already imported, see LighterTools.cpp. No Blender and no ArtCache.
 An import does it for every new model by itself (build_round.py). For what was imported before, run Lighten-Models.ps1 once.
 
 A lighter version shows only from where it differs by at most two dots on a 1440p screen, so up close nothing changes.
-WB_MODELS=Whale,Nest does only these, also if they have lighter versions already. WB_ANEW=1 does all of them again.
+Cars are always close to the camera, so they have stricter numbers of their own. Their lighter versions also leave out what nobody can see from outside, about a quarter of them.
+WB_MODELS=Whale,Nest,StretchLimo does only these, also if they have lighter versions already. WB_ANEW=1 does all of them again.
 """
 import os
 import unreal as ue
@@ -13,6 +14,9 @@ import unreal as ue
 PLACES = ('/Game/Art/Props', '/Game/Art/Crowd', '/Game/Art/Items')
 OFF = (.5, 2., 5., 12., 30.)  # by how many cm a lighter version may differ
 DOTS = 2.  # on a 1440p screen. With those cm, that's from 3, 13, 32, 77 and 190 m away
+CARS = ('/Game/Art/Car', '/Game/Art/One/car', '/Game/Art/Cars', '/Game/Art/Race/Rivals')
+CAR_OFF = (.5, 2., 5., 12.)  # none begins near the 8.4 m of the camera behind the car, or it would change back and forth
+CAR_DOTS = 1.  # from 6, 26, 64 and 154 m away
 WORTH = 300  # models with fewer triangles than this stay as they are
 
 
@@ -31,21 +35,32 @@ def lighten(mesh, name=None):
     return made
 
 
+def lighten_car(mesh):
+    """The same for a piece of a car. Versions it brought along are replaced. The mesh remembers that it has been here, and isn't saved."""
+    if mesh.get_num_triangles(0) < WORTH or mesh.get_editor_property('nanite_settings').enabled: return [mesh.get_num_triangles(0)]
+    made = list(ue.LighterTools.lighten(mesh, CAR_OFF, CAR_DOTS, True))
+    if not made: raise RuntimeError(f'{mesh.get_name()}: no lighter versions')
+    ue.EditorAssetLibrary.set_metadata_tag(mesh, 'Lighter', '1')
+    return made
+
+
 def main():
     library = ue.EditorAssetLibrary
     only = [n for n in os.environ.get('WB_MODELS', '').split(',') if n]
     before = after = done = 0
-    for place in PLACES:
-        for path in sorted(p.split('.')[0] for p in library.list_assets(place, recursive=False)):
-            if only and path.rsplit('/', 1)[-1] not in only: continue
+    for place in PLACES + CARS:
+        if not library.does_directory_exist(place): continue
+        car = place in CARS
+        for path in sorted(p.split('.')[0] for p in library.list_assets(place, recursive=car)):
+            if only and not {path.rsplit('/', 1)[-1], path.rsplit('/', 2)[-2], path[10:]} & set(only): continue
             if str(library.find_asset_data(path).asset_class_path.asset_name) != 'StaticMesh' or leave(path, library.does_asset_exist): continue
             mesh = library.load_asset(path)
-            if mesh.get_num_lods() > 1 and not only and not os.environ.get('WB_ANEW'): continue
-            made = lighten(mesh)
+            if (library.get_metadata_tag(mesh, 'Lighter') if car else mesh.get_num_lods() > 1) and not only and not os.environ.get('WB_ANEW'): continue
+            made = lighten_car(mesh) if car else lighten(mesh)
             if len(made) == 1: continue
             library.save_loaded_asset(mesh, False)
             before += made[0]; after += made[-1]; done += 1
-            ue.log(f'WB: {path.rsplit("/", 1)[-1]}: ' + ' / '.join(str(m) for m in made))
+            ue.log(f'WB: {path[10:] if car else path.rsplit("/", 1)[-1]}: ' + ' / '.join(str(m) for m in made))
             if done % 40 == 0: mesh = None; ue.SystemLibrary.collect_garbage()
     ue.log(f'WB: OK lighter models, {done} of them, {before} triangles in full and {after} far away')
 

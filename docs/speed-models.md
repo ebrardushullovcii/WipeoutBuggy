@@ -38,7 +38,37 @@ Triangles in the picture without the map, with `-SpeedPieces` in the cloud:
 | `dam_wave` | 1,259,000 | 1,143,000 |
 | `endgame` | 2,505,000 | 2,296,000 |
 
-What's left there is mostly towers. The biggest single model that is always drawn in full is now the buggy itself, 149,000 triangles with its wheels.
+What's left there is mostly towers.
+
+### The cars
+
+The same script gives every car's pieces lighter versions, the rivals' too. A car is always close to the camera, so its numbers are stricter: 0.5, 2, 5 and 12 cm, and at most **one** dot, which means from 6, 26, 64 and 154 m. The camera behind the car is 8.4 m away, so it sees the first of them. None begins near that distance, so nothing changes back and forth while driving.
+
+The lighter versions also leave out what **nobody can see from outside, from any side**: 28% of the buggy's body, 20% of its wheels, 17% of the limo. The tool looks out from many spots on every triangle in 384 directions, and one free look is enough to stay. Wheels and drivers don't count as something that hides, because they move or change. Closer than 6 m, in the garage for example, the full model shows, with everything.
+
+| Triangles | Full | Behind the car, 8.4 m | 30 m | 70 m |
+|---|---:|---:|---:|---:|
+| Buggy, one paint | 149,156 | 72,237 | 24,583 | 14,888 |
+| Swan boat | 110,764 | 52,127 | 17,873 | 10,793 |
+| Dragster | 109,730 | 71,030 | 27,083 | 18,962 |
+| Stretch limo | 99,610 | 61,004 | 26,502 | 19,001 |
+| Monster truck | 97,524 | 66,998 | 32,619 | 20,432 |
+| Bumper car | 89,368 | 53,047 | 16,394 | 11,044 |
+| Lawnmower | 86,250 | 52,449 | 19,995 | 12,318 |
+| Motorcycle | 69,394 | 38,743 | 15,104 | 8,414 |
+| Snow Cat | 61,926 | 21,742 | 7,750 | 3,930 |
+| Popcorn Harvester | 41,649 | 31,664 | 12,683 | 7,984 |
+| Lost Luggage | 36,722 | 21,840 | 9,939 | 6,282 |
+| Flying Saucer | 30,966 | 20,284 | 7,095 | 4,324 |
+| Runaway Piano | 29,316 | 15,754 | 7,531 | 4,582 |
+| A rival's car | 12,948 to 19,056 | the same | 4,342 to 10,137 | 1,895 to 4,651 |
+
+In a race on Salt Rush, the 8 cars together go from 242,000 triangles in the picture to about 136,000. Don't look for the difference in `coast_wave`: the car is over 100 m away there and was light already.
+
+These replace the versions the buggy had from 25 and 100 m, and those the five newest cars brought from 20 and 45 m.
+
+- **What went wrong first, and is measured now:** a thin line on the limo's bonnet sank into the body, both sides of a mirror ended up in the same place, a flat number plate caught the light like a bent one, and the letters of one plate got a smear. So the tool looks for what lies on a surface and keeps its distance, watches the light in the middle of big triangles, and moves nothing far across the edge of a picture.
+- **Compare:** F1 > "What costs speed" > "Lighter cars, without what nobody can see".
 
 ---
 

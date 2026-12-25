@@ -1,7 +1,10 @@
 #include "LighterTools.h"
 
 #if WITH_EDITOR
+#include "Algo/Sort.h"
+#include "Async/ParallelFor.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
 #include "MeshDescription.h"
 #include "Misc/ScopeExit.h"
 #include "StaticMeshAttributes.h"
@@ -31,6 +34,171 @@ namespace
 		return { VA / Sum, VB / Sum, VC / Sum };
 	}
 
+	/** A triangle that may be in the way of a look. What is painted on one side only hides nothing from behind. */
+	struct FWall { FVector3f At, A, B, Out; int32 Id; bool bBoth; };
+
+	/** Boxes in boxes around triangles, to find quickly whether any of them is in the way. */
+	struct FBlockers
+	{
+		/** Num is 0 for a box with two smaller ones in it, the first right behind it and the other at First. */
+		struct FNode { FBox3f Box; int32 First = 0, Num = 0; };
+		TArray<FWall>& Walls;
+		TArray<FNode> Nodes;
+
+		explicit FBlockers(TArray<FWall>& In) : Walls(In) { if (Walls.Num()) Split(0, Walls.Num()); }
+
+		int32 Split(int32 First, int32 Num)
+		{
+			const int32 Me = Nodes.AddDefaulted();
+			FBox3f Box(ForceInit), Mids(ForceInit);
+			const auto Mid = [](const FWall& W) { return W.At + (W.A + W.B) / 3.f; };
+			for (int32 i = First; i < First + Num; ++i) { const FWall& W = Walls[i]; Box += W.At; Box += W.At + W.A; Box += W.At + W.B; Mids += Mid(W); }
+			Nodes[Me].Box = Box.ExpandBy(.001f);
+			if (Num <= 4) { Nodes[Me].First = First; Nodes[Me].Num = Num; return Me; }
+			const FVector3f Size = Mids.GetSize();
+			const int32 Axis = Size.X > Size.Y && Size.X > Size.Z ? 0 : Size.Y > Size.Z ? 1 : 2;
+			Algo::Sort(MakeArrayView(&Walls[First], Num), [&](const FWall& L, const FWall& R) { return Mid(L)[Axis] < Mid(R)[Axis]; });
+			Split(First, Num / 2);
+			const int32 Other = Split(First + Num / 2, Num - Num / 2);
+			Nodes[Me].First = Other;
+			return Me;
+		}
+
+		static bool Hits(const FWall& W, const FVector3f& From, const FVector3f& To, int32 Not)
+		{
+			if (W.Id == Not || (!W.bBoth && (W.Out | To) <= 0)) return false;
+			const FVector3f P = To ^ W.B; const float Det = W.A | P;
+			if (FMath::Abs(Det) < 1e-12f) return false;
+			const FVector3f T = From - W.At; const float U = (T | P) / Det;
+			if (U < 0 || U > 1) return false;
+			const FVector3f Q = T ^ W.A; const float V = (To | Q) / Det;
+			return V >= 0 && U + V <= 1 && (W.B | Q) / Det > 0;
+		}
+
+		/** What lies right under a spot of the surface, at most so many cm below. For stripes, stars and letters that lie on a body, and for the two sides of a thin sheet. */
+		int32 Under(const FVector3f& At, const FVector3f& Out, int32 Not, float& Deep) const
+		{
+			int32 Best = INDEX_NONE;
+			TArray<int32, TInlineAllocator<64>> Stack;
+			if (!Nodes.IsEmpty()) Stack.Add(0);
+			while (!Stack.IsEmpty())
+			{
+				const int32 Me = Stack.Pop(EAllowShrinking::No); const FNode& N = Nodes[Me];
+				if (N.Box.ComputeSquaredDistanceToPoint(At) > Deep * Deep) continue;
+				if (!N.Num) { Stack.Add(N.First); Stack.Add(Me + 1); continue; }
+				for (int32 i = N.First; i < N.First + N.Num; ++i)
+				{
+					const FWall& W = Walls[i];
+					if (W.Id == Not || (W.bBoth ? FMath::Abs(W.Out | Out) : W.Out | Out) < .7f) continue;
+					const FVector3f P = Out ^ W.B; const float Det = W.A | P;
+					if (FMath::Abs(Det) < 1e-12f) continue;
+					const FVector3f T = At - W.At; const float U = (T | P) / Det;
+					const FVector3f Q = T ^ W.A; const float V = (Out | Q) / Det, Far = -(W.B | Q) / Det;
+					if (U >= 0 && V >= 0 && U + V <= 1 && Far > .005f && Far < Deep) { Deep = Far; Best = i; }
+				}
+			}
+			return Best;
+		}
+
+		bool Blocks(const FVector3f& From, const FVector3f& To, int32 Not, int32& Last) const
+		{
+			if (Last != INDEX_NONE && Hits(Walls[Last], From, To, Not)) return true;
+			if (Nodes.IsEmpty()) return false;
+			const FVector3f Per(1.f / (FMath::Abs(To.X) > 1e-9f ? To.X : 1e-9f), 1.f / (FMath::Abs(To.Y) > 1e-9f ? To.Y : 1e-9f), 1.f / (FMath::Abs(To.Z) > 1e-9f ? To.Z : 1e-9f));
+			int32 Stack[64], Num = 0;
+			Stack[Num++] = 0;
+			while (Num)
+			{
+				const int32 Me = Stack[--Num]; const FNode& N = Nodes[Me];
+				const FVector3f A = (N.Box.Min - From) * Per, B = (N.Box.Max - From) * Per;
+				const float In = FMath::Max3(FMath::Min(A.X, B.X), FMath::Min(A.Y, B.Y), FMath::Min(A.Z, B.Z)), Out = FMath::Min3(FMath::Max(A.X, B.X), FMath::Max(A.Y, B.Y), FMath::Max(A.Z, B.Z));
+				if (Out < 0 || In > Out) continue;
+				if (!N.Num) { Stack[Num++] = N.First; Stack[Num++] = Me + 1; continue; }
+				for (int32 i = N.First; i < N.First + N.Num; ++i) if (Hits(Walls[i], From, To, Not)) { Last = i; return true; }
+			}
+			return false;
+		}
+	};
+
+	/** A model as plain triangles, by their number in the mesh. */
+	struct FShape
+	{
+		struct FFlat { FVector3d P[3], Out; double Size = 0; bool bBoth = false; };
+		TArray<FFlat> All;
+		TArray<int32> Real;
+		/** The ones something can hide behind. Glass and cut-out paint hide nothing. */
+		TArray<FWall> Walls;
+		TUniquePtr<FBlockers> Tree;
+
+		FShape(const FMeshDescription& Mesh, const UStaticMesh& Model)
+		{
+			const FStaticMeshConstAttributes Attr(Mesh);
+			const auto Where = Attr.GetVertexPositions(); const auto Out = Attr.GetVertexInstanceNormals(); const auto Slots = Attr.GetPolygonGroupMaterialSlotNames();
+			All.SetNum(Mesh.Triangles().GetArraySize());
+			double Way = 0;
+			for (const FTriangleID Id : Mesh.Triangles().GetElementIDs())
+			{
+				FFlat& T = All[Id.GetValue()];
+				FVector3d Lit(0);
+				for (int32 k = 0; k < 3; ++k) { const FVertexInstanceID V = Mesh.GetTriangleVertexInstance(Id, k); T.P[k] = FVector3d(Where[Mesh.GetVertexInstanceVertex(V)]); Lit += FVector3d(Out[V]); }
+				T.Out = (T.P[1] - T.P[0]) ^ (T.P[2] - T.P[0]);
+				T.Size = T.Out.Size() * .5;
+				if (!T.Out.Normalize(1e-12)) continue;
+				Way += (T.Out | Lit) * T.Size;
+				const FName Slot = Slots[Mesh.GetTrianglePolygonGroup(Id)];
+				const FStaticMaterial* Look = Model.GetStaticMaterials().FindByPredicate([Slot](const FStaticMaterial& M) { return M.ImportedMaterialSlotName == Slot; });
+				const UMaterialInterface* Paint = Look ? Look->MaterialInterface.Get() : nullptr;
+				T.bBoth = !Paint || Paint->IsTwoSided();
+				Real.Add(Id.GetValue());
+				if (Paint && Paint->GetBlendMode() == BLEND_Opaque) Walls.Add({ FVector3f(T.P[0]), FVector3f(T.P[1] - T.P[0]), FVector3f(T.P[2] - T.P[0]), FVector3f(T.Out), Id.GetValue(), T.bBoth });
+			}
+			if (Way < 0) { for (FFlat& T : All) T.Out *= -1; for (FWall& W : Walls) W.Out *= -1; }
+			Tree = MakeUnique<FBlockers>(Walls);
+		}
+	};
+
+	/**
+	 * Which triangles nobody can see from outside the model, from any side, because the rest of it is always in the way: the inside of a body, the far end of a pipe, the ground plate of a bolt.
+	 * It looks out from many spots on every triangle in many directions, and one free look is enough to be seen.
+	 * Deep: a triangle this many cm behind the surface still counts as seen, so no gap opens where the lighter surface moves a little.
+	 */
+	TBitArray<> Unseen(const FShape& Shape, float Deep)
+	{
+		const TArray<FShape::FFlat>& All = Shape.All; const TArray<int32>& Real = Shape.Real;
+		constexpr int32 Ways = 384;
+		TArray<uint8> Hidden; Hidden.SetNumZeroed(All.Num());
+		ParallelFor(Real.Num(), [&](int32 Index)
+		{
+			const int32 Me = Real[Index]; const FShape::FFlat& T = All[Me];
+			// What was in the way last time is often in the way again.
+			TArray<int32, TInlineAllocator<Ways>> Last; Last.Init(INDEX_NONE, Ways);
+			const int32 Spots = FMath::Clamp(FMath::CeilToInt32(T.Size / 1.5), 6, 96);
+			for (int32 s = 0; s < Spots * 2; ++s)
+			{
+				double A = FMath::Frac(.5 + (s / 2) * .7548776662466927), B = FMath::Frac(.5 + (s / 2) * .5698402909980532);
+				if (A + B > 1) { A = 1 - A; B = 1 - B; }
+				if (s < 6) { A = s / 2 == 0 ? .96 : .02; B = s / 2 == 1 ? .96 : .02; }
+				const FVector3d At = T.P[0] * (1 - A - B) + T.P[1] * A + T.P[2] * B;
+				const double Turn = FMath::Frac(Me * .6180339887) * UE_DOUBLE_TWO_PI + FMath::Frac(s * .6180339887) * .5;
+				for (int32 w = 0; w < Ways; ++w)
+				{
+					// Leaps through the ways, so that very different ones come first and most triangles are done after a few.
+					const int32 k = (w * 157) % Ways;
+					const double Z = 1 - (2 * k + 1.) / Ways, Side = FMath::Sqrt(1 - Z * Z), Round = k * 2.399963229728653 + Turn;
+					const FVector3d To(Side * FMath::Cos(Round), Side * FMath::Sin(Round), Z);
+					const double Up = To | T.Out;
+					if (!T.bBoth && Up < .02) continue;
+					const FVector3d From = At + T.Out * ((Up > 0 ? 1 : -1) * (s % 2 ? Deep : .01));
+					if (!Shape.Tree->Blocks(FVector3f(From), FVector3f(To), Me, Last[k])) return;
+				}
+			}
+			Hidden[Me] = 1;
+		});
+		TBitArray<> Answer(false, All.Num());
+		for (int32 i = 0; i < All.Num(); ++i) if (Hidden[i]) Answer[i] = true;
+		return Answer;
+	}
+
 	/**
 	 * Takes points out of a model one by one, always the one that changes least. A point moves onto a neighbour, so nothing new is ever made up.
 	 * Every point of the full model stays behind as a mark on the triangle that covers it now, and knows how far that is from where it was. That is measured anew with every step, so small changes can't add up unseen.
@@ -41,9 +209,9 @@ namespace
 		struct FPoint { FVector3f At; FVector2f AB, W, C; TArray<int32> Tris; float Edge = 0; int32 Turn = 0; bool bGone = false; };
 		/** A point as one triangle paints and lights it. */
 		struct FCorner { int32 Point; FVector2f Paint; FVector3f Out; FVertexInstanceID Was; };
-		struct FTri { FIntVector3 C; int32 Group; TArray<int32> Marks; bool bGone = false; };
-		/** Stretch: how many cm of the model one length of its picture covers here. */
-		struct FMark { int32 Corner; float Stretch; };
+		struct FTri { FIntVector3 C; int32 Id, Slot, Group; TArray<int32> Marks; bool bGone = false; };
+		/** Stretch: how many cm of the model one length of its picture covers here. Without a corner it's just a spot, At. Room: how far it may move, in cm, before what lies on it would sink in. Wide: how many cm around it have the light of Out, 0 if it's only about the place. */
+		struct FMark { int32 Corner; float Stretch; FVector3f At = FVector3f::ZeroVector; float Room = 1e9f; FVector3f Out = FVector3f::ZeroVector; float Wide = 0; };
 		struct FStep { float Cost; int32 From, To, Turn; bool operator<(const FStep& O) const { return Cost < O.Cost; } };
 
 		TArray<FPoint> Points;
@@ -53,13 +221,20 @@ namespace
 		TArray<FMark> Marks;
 		TArray<FStep> Heap;
 		int32 Left = 0;
+		/** Where the picture ends, a corner that moves takes everything it wears along. Not for models with bones, whose numbers belong to the place. */
+		bool bKeepOwn = false;
+		/** What may be off right now, in cm. */
+		float Most = 0;
+		/** From here on nobody sees any more whether a stripe is whole. */
+		static constexpr float Fine = 1.f;
+		float RoomShare(const FMark& M) const { return Most < Fine && M.Room < Most ? Most / M.Room : 1.f; }
 
 		int32 PointOf(int32 Corner) const { return Corners[Corner].Point; }
 		const FVector3f& At(int32 Corner) const { return Points[PointOf(Corner)].At; }
 		int32 SideOf(const FTri& T, int32 Point) const { for (int32 k = 0; k < 3; ++k) if (PointOf(T.C[k]) == Point) return k; return INDEX_NONE; }
 		FVector3f Facing(const FIntVector3& C) const { return (At(C[1]) - At(C[0])) ^ (At(C[2]) - At(C[0])); }
 
-		bool Read(const FMeshDescription& Mesh)
+		bool Read(const FMeshDescription& Mesh, bool bStiff, const TBitArray<>& Skip)
 		{
 			const FStaticMeshConstAttributes Attr(Mesh);
 			const auto Where = Attr.GetVertexPositions();
@@ -69,15 +244,21 @@ namespace
 			struct FKey { FVector3f P; FVector2f A, B, C; bool operator==(const FKey& O) const { return P == O.P && A == O.A && B == O.B && C == O.C; } };
 			struct FCornerKey { int32 Point; FVector2f Paint; FIntVector3 Out; bool operator==(const FCornerKey& O) const { return Point == O.Point && Paint == O.Paint && Out == O.Out; } };
 			TMultiMap<uint32, int32> KnownPoints, KnownCorners;
+			bKeepOwn = bStiff;
+			// A car with one paint has the number of its look in the second map, the same for all three corners. Different looks still touch, so they stay together.
+			bool bLooks = bStiff && Num > 1;
+			const auto LookOf = [&](FTriangleID Id, int32 k) { return Maps.Get(Mesh.GetTriangleVertexInstance(Id, k), 1); };
+			if (bLooks) for (const FTriangleID Id : Mesh.Triangles().GetElementIDs()) if (LookOf(Id, 0) != LookOf(Id, 1) || LookOf(Id, 0) != LookOf(Id, 2)) { bLooks = false; break; }
+			TMap<TPair<int32, FVector2f>, int32> Kinds;
 			const auto CornerOf = [&](FVertexInstanceID V)
 			{
-				const auto Map = [&](int32 k) { return k < Num ? Maps.Get(V, k) : FVector2f::ZeroVector; };
+				const auto Map = [&](int32 k) { return k < Num && !bStiff ? Maps.Get(V, k) : FVector2f::ZeroVector; };
 				const FKey Key{ Where[Mesh.GetVertexInstanceVertex(V)], Map(1), Map(2), Map(3) };
 				const uint32 Hash = HashCombine(HashCombine(GetTypeHash(Key.P), GetTypeHash(Key.A)), HashCombine(GetTypeHash(Key.B), GetTypeHash(Key.C)));
 				int32 Point = INDEX_NONE;
 				for (auto It = KnownPoints.CreateConstKeyIterator(Hash); It && Point == INDEX_NONE; ++It) { const FPoint& P = Points[It.Value()]; if (FKey{ P.At, P.AB, P.W, P.C } == Key) Point = It.Value(); }
 				if (Point == INDEX_NONE) { Point = Points.Add({ Key.P, Key.A, Key.B, Key.C }); KnownPoints.Add(Hash, Point); }
-				const FVector2f Paint = Map(0); const FVector3f N = Out[V].GetSafeNormal();
+				const FVector2f Paint = Num ? Maps.Get(V, 0) : FVector2f::ZeroVector; const FVector3f N = Out[V].GetSafeNormal();
 				const uint32 Again = HashCombine(GetTypeHash(Point), GetTypeHash(Paint));
 				for (auto It = KnownCorners.CreateConstKeyIterator(Again); It; ++It) { const FCorner& C = Corners[It.Value()]; if (C.Point == Point && C.Paint == Paint && (C.Out | N) > .9995f) return It.Value(); }
 				const int32 New = Corners.Add({ Point, Paint, N, V });
@@ -86,10 +267,13 @@ namespace
 			};
 			for (const FTriangleID Id : Mesh.Triangles().GetElementIDs())
 			{
+				if (Skip.IsValidIndex(Id.GetValue()) && Skip[Id.GetValue()]) continue;
 				FTri T;
 				for (int32 k = 0; k < 3; ++k) T.C[k] = CornerOf(Mesh.GetTriangleVertexInstance(Id, k));
 				if (PointOf(T.C[0]) == PointOf(T.C[1]) || PointOf(T.C[1]) == PointOf(T.C[2]) || PointOf(T.C[0]) == PointOf(T.C[2])) continue;
-				T.Group = Mesh.GetTrianglePolygonGroup(Id).GetValue();
+				T.Id = Id.GetValue();
+				T.Slot = Mesh.GetTrianglePolygonGroup(Id).GetValue();
+				T.Group = Kinds.FindOrAdd({ T.Slot, bLooks ? LookOf(Id, 0) : FVector2f::ZeroVector }, Kinds.Num());
 				const int32 Index = Tris.Add(MoveTemp(T));
 				for (int32 k = 0; k < 3; ++k) Points[PointOf(Tris[Index].C[k])].Tris.Add(Index);
 			}
@@ -107,7 +291,48 @@ namespace
 					if (!bKnown) T.Marks.Add(Marks.Add({ T.C[k], Stretch }));
 				}
 			}
+			// The middle of a big flat triangle has no corner that would notice when the light on it changes.
+			if (bStiff) for (FTri& T : Tris)
+			{
+				const float Size = Facing(T.C).Size() * .5f;
+				if (Size < 1.f) continue;
+				for (int32 k = Size > 20.f ? 0 : 3; k < 4; ++k)
+				{
+					const FVector3f S = k == 3 ? FVector3f(1.f / 3.f) : FVector3f(k == 0 ? .7f : .15f, k == 1 ? .7f : .15f, k == 2 ? .7f : .15f);
+					const auto Mix = [&](auto Get) { return Get(T.C[0]) * S.X + Get(T.C[1]) * S.Y + Get(T.C[2]) * S.Z; };
+					T.Marks.Add(Marks.Add({ INDEX_NONE, 0.f, Mix([&](int32 c) { return At(c); }), 1e9f, Mix([&](int32 c) { return Corners[c].Out; }).GetSafeNormal(), FMath::Sqrt(Size) }));
+				}
+			}
 			return Left > 0;
+		}
+
+		/** Finds the stripes, stars and letters that lie on a surface, and thin sheets, and says how much room both have, so that neither comes through the other. */
+		void Layers(const FShape& Shape)
+		{
+			TMap<int32, int32> ById;
+			for (int32 i = 0; i < Tris.Num(); ++i) ById.Add(Tris[i].Id, i);
+			TArray<float> Room; Room.Init(1e9f, Corners.Num());
+			for (int32 i = 0; i < Tris.Num(); ++i)
+			{
+				const FShape::FFlat& Flat = Shape.All[Tris[i].Id];
+				const auto Ask = [&](const FVector3f& Spot, int32 A, int32 B)
+				{
+					float Deep = .6f;
+					const int32 Wall = Shape.Tree->Under(Spot, FVector3f(Flat.Out), Tris[i].Id, Deep);
+					const int32* Below = Wall == INDEX_NONE ? nullptr : ById.Find(Shape.Walls[Wall].Id);
+					if (!Below) return;
+					const float Free = FMath::Max(Deep * .4f, .02f);
+					Tris[*Below].Marks.Add(Marks.Add({ INDEX_NONE, 0.f, Spot - FVector3f(Flat.Out) * Deep, Free }));
+					Room[A] = FMath::Min(Room[A], Free); Room[B] = FMath::Min(Room[B], Free);
+				};
+				for (int32 k = 0; k < 3; ++k)
+				{
+					const int32 A = Tris[i].C[k], B = Tris[i].C[(k + 1) % 3];
+					const int32 Steps = FMath::Clamp(FMath::CeilToInt32(FVector3f::Dist(At(A), At(B)) / 2.f), 1, 40);
+					for (int32 n = 0; n < Steps; ++n) Ask(FMath::Lerp(At(A), At(B), float(n) / Steps), A, B);
+				}
+			}
+			for (FMark& M : Marks) if (M.Corner != INDEX_NONE) M.Room = Room[M.Corner];
 		}
 
 		/** Neighbours of a point, and with how many triangles it shares each. */
@@ -127,14 +352,23 @@ namespace
 		/** How far, in cm, a mark is off on this triangle: in place, in paint, in light and in how it moves. */
 		float OffOn(const FMark& M, const FIntVector3& C, float Long) const
 		{
+			if (M.Corner == INDEX_NONE)
+			{
+				if (Most >= Fine && M.Wide == 0) return 0.f;
+				const FVector3f S = Closest(M.At, At(C[0]), At(C[1]), At(C[2]));
+				const float Away = FVector3f::Dist(M.At, At(C[0]) * S.X + At(C[1]) * S.Y + At(C[2]) * S.Z) * RoomShare(M);
+				if (M.Wide == 0) return Away;
+				const FVector3f Lit = (Corners[C[0]].Out * S.X + Corners[C[1]].Out * S.Y + Corners[C[2]].Out * S.Z).GetSafeNormal();
+				return FMath::Max(Away, FMath::Acos(FMath::Clamp(Lit | M.Out, -1.f, 1.f)) * M.Wide * .5f);
+			}
 			const FCorner& Old = Corners[M.Corner];
 			const FPoint& P = Points[Old.Point];
 			const FVector3f S = Closest(P.At, At(C[0]), At(C[1]), At(C[2]));
 			const auto Mix = [&](auto Get) { return Get(C[0]) * S.X + Get(C[1]) * S.Y + Get(C[2]) * S.Z; };
-			float Off = FVector3f::Dist(P.At, Mix([&](int32 k) { return At(k); }));
+			float Off = FVector3f::Dist(P.At, Mix([&](int32 k) { return At(k); })) * RoomShare(M);
 			Off = FMath::Max(Off, FVector2f::Distance(Old.Paint, Mix([&](int32 k) { return Corners[k].Paint; })) * M.Stretch * .5f);
 			const FVector3f N = Mix([&](int32 k) { return Corners[k].Out; }).GetSafeNormal();
-			Off = FMath::Max(Off, FMath::Acos(FMath::Clamp(N | Old.Out, -1.f, 1.f)) * Long * .1f);
+			Off = FMath::Max(Off, FMath::Acos(FMath::Clamp(N | Old.Out, -1.f, 1.f)) * Long * (bKeepOwn ? .25f : .1f)); // cars shine
 			const float Bones[] = { P.AB.X, P.AB.Y, P.C.X };
 			float Same = 0;
 			for (int32 b = 0; b < 3; ++b)
@@ -200,7 +434,8 @@ namespace
 					for (const int32 R : Q.Tris) { const int32 C = Tris[R].C[SideOf(Tris[R], To)]; if (Corners[C].Paint == Paint && Tris[R].Group == T.Group) Try(C); }
 				}
 				// Where the picture of the model ends, the triangle keeps the paint it had. What that squeezes is measured below.
-				if (Best == INDEX_NONE) Best = Corners.Add({ To, Old.Paint, Old.Out, Corners[Tris[Q.Tris[0]].C[SideOf(Tris[Q.Tris[0]], To)]].Was });
+				if (Best == INDEX_NONE && bKeepOwn && Most < Fine && Long > Most) return Never; // it would be a smear across the letters of a number plate
+				if (Best == INDEX_NONE) Best = Corners.Add({ To, Old.Paint, Old.Out, bKeepOwn ? Old.Was : Corners[Tris[Q.Tris[0]].C[SideOf(Tris[Q.Tris[0]], To)]].Was });
 				FIntVector3 C = T.C; C[Side] = Best;
 				const FVector3f Was = Facing(T.C), Is = Facing(C);
 				if ((Was | Is) <= .2f * Was.Size() * Is.Size() && Is.Size() > Stop * Stop) return Never;
@@ -281,6 +516,7 @@ namespace
 
 		void Thin(float Stop)
 		{
+			Most = Stop;
 			DropCrumbs(Stop * .5f);
 			Heap.Reset();
 			for (int32 i = 0; i < Points.Num(); ++i) Look(i, Stop);
@@ -294,7 +530,7 @@ namespace
 		}
 
 		/** Round shapes lose their belly when points go, because the flat triangles between the ones that are left lie further in. This says how far to move each point outwards to make up for it. */
-		TArray<FVector3f> Bellies(float Most) const
+		TArray<FVector3f> Bellies(float Up) const
 		{
 			TArray<FVector3f> Out; TArray<float> Sum, Weight;
 			Out.SetNumZeroed(Points.Num()); Sum.SetNumZeroed(Points.Num()); Weight.SetNumZeroed(Points.Num());
@@ -304,19 +540,20 @@ namespace
 				for (int32 k = 0; k < 3; ++k) Out[PointOf(T.C[k])] += Corners[T.C[k]].Out;
 				for (const int32 M : T.Marks)
 				{
+					if (Marks[M].Corner == INDEX_NONE) continue;
 					const FCorner& Old = Corners[Marks[M].Corner];
 					const FVector3f P = Points[Old.Point].At, S = Closest(P, At(T.C[0]), At(T.C[1]), At(T.C[2]));
 					const float Off = (P - At(T.C[0]) * S.X - At(T.C[1]) * S.Y - At(T.C[2]) * S.Z) | (Corners[T.C[0]].Out * S.X + Corners[T.C[1]].Out * S.Y + Corners[T.C[2]].Out * S.Z).GetSafeNormal();
 					for (int32 k = 0; k < 3; ++k) { Sum[PointOf(T.C[k])] += Off * S[k]; Weight[PointOf(T.C[k])] += S[k]; }
 				}
 			}
-			for (int32 i = 0; i < Out.Num(); ++i) Out[i] = Out[i].GetSafeNormal() * (Weight[i] > 0 ? FMath::Clamp(Sum[i] / Weight[i], -Most, Most) : 0.f);
+			for (int32 i = 0; i < Out.Num(); ++i) Out[i] = Out[i].GetSafeNormal() * (Weight[i] > 0 ? FMath::Clamp(Sum[i] / Weight[i], -Up, Up) : 0.f);
 			return Out;
 		}
 
 		void Write(const FMeshDescription& Full, FMeshDescription& Out, float Stop) const
 		{
-			const TArray<FVector3f> Belly = Bellies(Stop * .5f);
+			const TArray<FVector3f> Belly = Bellies(bKeepOwn && Stop < Fine ? 0.f : Stop * .5f);
 			FStaticMeshAttributes To(Out);
 			To.Register();
 			const FStaticMeshConstAttributes Old(Full);
@@ -344,14 +581,14 @@ namespace
 					for (int32 m = 0; m < Maps; ++m) To.GetVertexInstanceUVs().Set(N, m, m == 0 ? C.Paint : Old.GetVertexInstanceUVs().Get(C.Was, m));
 					Three[k] = NewCorners.Add(T.C[k], N);
 				}
-				Out.CreateTriangle(Groups[T.Group], Three);
+				Out.CreateTriangle(Groups[T.Slot], Three);
 			}
 		}
 	};
 }
 #endif
 
-TArray<int32> ULighterTools::Lighten(UStaticMesh* Mesh, const TArray<float>& Off, float Dots)
+TArray<int32> ULighterTools::Lighten(UStaticMesh* Mesh, const TArray<float>& Off, float Dots, bool bStiff)
 {
 	TArray<int32> Out;
 #if WITH_EDITOR
@@ -359,7 +596,16 @@ TArray<int32> ULighterTools::Lighten(UStaticMesh* Mesh, const TArray<float>& Off
 	if (!Source) return Out;
 	const FMeshDescription Full = *Source;
 	FThinner Work;
-	if (!Work.Read(Full)) return Out;
+	TBitArray<> Skip;
+	TUniquePtr<FShape> Shape;
+	if (bStiff)
+	{
+		Shape = MakeUnique<FShape>(Full, *Mesh);
+		Skip = Unseen(*Shape, .5f);
+		UE_LOG(LogTemp, Display, TEXT("WB: %s: nobody can see %d of %d triangles"), *Mesh->GetName(), Skip.CountSetBits(), Full.Triangles().Num());
+	}
+	if (!Work.Read(Full, bStiff, Skip)) return Out;
+	if (Shape) Work.Layers(*Shape);
 
 	Mesh->Modify();
 	Mesh->SetNumSourceModels(1);

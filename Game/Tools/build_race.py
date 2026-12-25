@@ -181,6 +181,7 @@ def make_rivals():
     for name, mesh in got.items():
         nanite(mesh, False, True); SM.remove_collisions(mesh)
         if not name.endswith('_Body'): share(mesh, look[name.split('_')[0]], name)
+        lighten_models.lighten_car(mesh)
     for r in riders:
         import_skinned('race_rivals', r, f'{RACE}/Riders/{r[:-6]}', 'Rider', ('Ride', 'Wipeout'))
         share(EAL.load_asset(f'{RACE}/Riders/{r[:-6]}/Rider'), look[r[:-6]], r)

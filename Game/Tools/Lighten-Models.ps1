@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-  Gives the weapons, bosses, finds and items that are already imported their lighter versions for further away. Run it once, with the editor closed.
+  Gives the weapons, bosses, finds, items and cars that are already imported their lighter versions for further away. Run it once, with the editor closed.
   New imports get theirs by themselves. It needs no Blender, and what has them already is left alone. See docs\speed-models.md.
 .EXAMPLE
   .\Lighten-Models.ps1
-  .\Lighten-Models.ps1 -Models Whale,Nest   # only these, and anew
+  .\Lighten-Models.ps1 -Models Whale,StretchLimo   # only these, and anew. A folder means everything in it
 #>
 param([string[]]$Models = @(), [switch]$Anew, [string]$Engine = $env:UE_ROOT)
 $ErrorActionPreference = 'Stop'
