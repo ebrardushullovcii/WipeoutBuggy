@@ -442,6 +442,9 @@ namespace
 		const FDifficultyInfo* Easy = D.Difficulties.Find("Easy"); const FDifficultyInfo* Medium = D.Difficulties.Find("Medium");
 		Expect(Easy && Medium && D.Waves(ARoundGame::WaveList("Coast", "Normal"), "Coast").Num() == 30, "Easy and Medium are there, on the same 30 waves");
 		if (Easy && Medium) Expect(FMath::IsNearlyEqual(Easy->EnemyCount / Medium->EnemyCount, .5f, .01f) && Easy->EnemyHealth < Medium->EnemyHealth && Easy->EnemyDamage < Medium->EnemyDamage, "\"half as many surfers\" is what data/difficulties.csv says");
+		const FDifficultyInfo* Hard = D.Difficulties.Find("Hard");
+		Expect(FFirstHour::TipText("Medium") == TEXT("Same map, half as many surfers. Come back any time."), std::string("after Medium it says half, got ") + TCHAR_TO_UTF8(*FFirstHour::TipText("Medium")));
+		Expect(Hard && Easy && Easy->EnemyCount / Hard->EnemyCount < .47f && FFirstHour::TipText("Hard") == TEXT("Same map, less than half as many surfers. Come back any time."), std::string("after Hard, where Easy has 42% of the surfers, it says less than half, got ") + TCHAR_TO_UTF8(*FFirstHour::TipText("Hard")));
 	}
 
 	/** The short round itself, in a real round on the coast. */

@@ -405,7 +405,7 @@ void SMenuScreens::ResultLost(FPainter& P)
 	const FString Tip = !bTip && Can > 0 ? FString::Printf(TEXT("You can afford %s %d in the garage."), *Offer.Part.ToString(), Offer.Level)
 		: !bTip ? FString::Printf(TEXT("%s more points buy %s %d in the garage."), *Number(Offer.Cost - Me().Points()), *Offer.Part.ToString(), Offer.Level)
 		: bCar ? FString(TEXT("Drive through the tank's garage to fix your car, even mid-wave.")) : FString(TEXT("When a new road opens, keep some XP for a tower there."));
-	if (bEasy) S.Wrapped(TEXT("Same map, half as many surfers. Come back any time."), { 170, L + 24 }, 356, EFont::Bold, 24);
+	if (bEasy) S.Wrapped(FFirstHour::TipText(Last.Difficulty), { 170, L + 24 }, 356, EFont::Bold, 24);
 	else S.Wrapped(Tip, { 170, L + 22 }, 620, EFont::Bold, 28);
 	L += 182; // room for the duck
 	const struct { FName Id; FString Text; EPlate Kind; float X, Wide; TFunction<void()> Act; } Row[3] = {
