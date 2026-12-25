@@ -10,11 +10,15 @@ Use the [same timing as the first six](../../../docs/more-surprises.md#six-small
 
 ### Reserved · 10 s · ★ Favourite
 
+[Models and timing](reserved/README.md)
+
 Four deck towels roll up the surfers who try to take their loungers. Clip a chair to send its passenger rolling down the deck. Each bundle bowls over the next pack.
 
 ![Reserved](02-reserved.jpg)
 
 ### Abandon Pool! · 14 s · Drop first
+
+[Models and timing](abandon-pool/README.md)
 
 A duck captain evacuates the pool and leaves one duckling behind. Nudge the straggler back into line. The captain salutes and pays 30 XP.
 
@@ -23,6 +27,8 @@ A duck captain evacuates the pool and leaves one duckling behind. Nudge the stra
 ## Corn field
 
 ### Return to Sender · 12 s · ★ Favourite
+
+[Models and timing](return-to-sender/README.md)
 
 The UFO finally lets go of the cow. Drive through the lit circle as she comes down. She bounces off your roof back into the saucer for 40 XP.
 
@@ -37,6 +43,8 @@ Three sizzling cobs poke out of the rows. Clip one with a tyre. It pops under ne
 ## Airport
 
 ### Goose Control · 15 s · ★ Favourite
+
+[Models and timing](goose-control/README.md)
 
 A runway goose waves five surfers into formation on cardboard wings. Drive under a glowing wand. The whole flight follows you past your towers.
 
@@ -67,6 +75,8 @@ The Big Cheese flosses five surfers into a neat row between his teeth. Drive thr
 ## Ski valley
 
 ### Soup to Go · 15 s · ★ Favourite
+
+[Models and timing](soup-to-go/README.md)
 
 The valley’s rescue dog skis by, already licking your soup. Pull alongside his mug before he drains it. One slurp restores 25% of your car’s health.
 
