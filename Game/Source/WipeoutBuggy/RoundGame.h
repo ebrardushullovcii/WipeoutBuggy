@@ -247,6 +247,10 @@ public:
 	static inline FName Mode = "Normal";
 	/** The list of waves for a map: the short test everywhere, or the map's own list. */
 	static FName WaveList(FName Map);
+	/** The same for any list, whatever the switch says. */
+	static FName WaveList(FName Map, FName Of);
+	/** The list this round was started with: Normal, Playtest, or First for a new player's short first round. */
+	FName PlayedList() const { return PlayedMode; }
 	void NextDifficulty() { Difficulty = Difficulty == "Easy" ? "Medium" : Difficulty == "Medium" ? "Hard" : "Easy"; }
 
 	// ---- called by surfers and towers

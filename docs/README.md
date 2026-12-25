@@ -46,6 +46,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [nonstop-waves.md](nonstop-waves.md) | How waves come by themselves, and what happened to the break |
 | [endless.md](endless.md) | Endless mode and its silly reactions |
 | [first-round.md](first-round.md) | The first round for a new player |
+| [first-hour.md](first-hour.md) | A gentler first hour for new saves: a short first round, new towers a few at a time and the first car at half price. Built and switched off |
 | [car-upgrades.md](car-upgrades.md) | How weak a brand new car is, and what every garage level gives, for the buggy and the motorcycle |
 | [progression.md](progression.md) | What opens when in the first 10 hours |
 | [storm-tide.md](storm-tide.md) | The coast's big event |

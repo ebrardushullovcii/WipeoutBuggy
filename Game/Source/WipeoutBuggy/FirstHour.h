@@ -1,0 +1,32 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+/**
+ * A gentler first hour for somebody new: a short first round, new things spread over the rounds instead of in bursts, and a first car at half price.
+ * One switch for all of it, FirstHour in data/rules.csv or the F1 page "First hour". It only ever counts for a save that was empty while the switch was on.
+ * Every other save plays exactly as it always did, whatever the switch says. See docs/first-hour.md.
+ */
+struct FFirstHour
+{
+	/** The switch. With it off, nothing in here does anything. */
+	static bool On();
+	/** The list of waves of the short first round, in data/waves.csv and data/wave_scaling.csv. */
+	static FName Waves() { return "First"; }
+	/** At most so many new towers and tower spots after one round. What's left comes after the next rounds. */
+	static int32 MostPerRound();
+	/** Whether a race that opens is one of them. It's never held back either way, because it's the way to the next map. */
+	static bool RaceCounts();
+	/** The first so many rounds bring something new even when nothing was earned, so also after a loss. */
+	static int32 GiftRounds();
+	/** The short first round is over for good once it's won, or after so many tries. */
+	static int32 ShortTries();
+	/** What the first car you buy costs, as a share of its price. 1 is the full price. */
+	static float FirstCarShare();
+
+	// ---- from the F1 menu. Below zero means: what data/rules.csv says
+	static inline int32 AskedOn = -1, AskedMost = -1, AskedGifts = -1, AskedTries = -1, AskedRace = -1;
+	static inline float AskedShare = -1.f;
+	/** F1: the next round from the menu is the short one, whoever plays and whatever the switch says. It pays like one and brings no star. */
+	static inline bool bShortNext = false;
+};

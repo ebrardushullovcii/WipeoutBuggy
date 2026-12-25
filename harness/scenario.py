@@ -317,8 +317,8 @@ def build(lines, name, beside=Path()):
     known(one.get("driver", "NanaNitro"), tables, "drivers")
     waves = one.get("waves", "all").lower()
     own = tables.cell("maps", where, "WaveMode")
-    mode = "Playtest" if waves.startswith("test") else "Normal"
-    listed = "Playtest" if mode == "Playtest" else own
+    mode = "Playtest" if waves.startswith("test") else "First" if waves == "first" else "Normal"
+    listed = mode if mode != "Normal" else own
     first, last = 1, 0
     m = re.fullmatch(r"(?:(\d+)\s*-\s*)?(\d+)", waves)
     if m:
@@ -327,8 +327,8 @@ def build(lines, name, beside=Path()):
         first = int(m[1])
     elif m := re.fullmatch(r"endless(?:\s+(\d+))?", waves):
         job["endless"], last = True, 15 + int(m[1] or 10)
-    elif waves not in ("all", "test"):
-        raise Wrong(f"waves can be 8, 5-15, all, test or endless 10, not '{waves}'")
+    elif waves not in ("all", "test", "first"):
+        raise Wrong(f"waves can be 8, 5-15, all, test, first or endless 10, not '{waves}'")
     job.update(map=where, switches=f"-Waves={mode} -Difficulty={one.get('difficulty', 'Medium')}", last_wave=last, garage=int(one.get("garage", 1)))
     for no, key, value in lines:
         try:

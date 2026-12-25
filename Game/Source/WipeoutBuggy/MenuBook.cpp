@@ -641,7 +641,7 @@ struct FUpgradeBook
 		if (!Menu.Me().Owns("Car", Picked[Tab]))
 		{
 			Menu.Bolt(P, { In.X + 16, Y + 2 }, 44);
-			P.Text(FString::Printf(TEXT("%s garage points"), *Number(UProfile::PriceOf(Picked[Tab]))), { In.X + 96, Y + 4 }, EFont::ExtraBold, 30, Mustard);
+			P.Text(FString::Printf(TEXT("%s garage points"), *Number(Menu.Me().PriceFor(Picked[Tab]))), { In.X + 96, Y + 4 }, EFont::ExtraBold, 30, Mustard);
 		}
 	}
 

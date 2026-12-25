@@ -23,6 +23,8 @@ struct FRoundResult
 	/** Waves cleared, and how many the round has. More than that is endless. */
 	int32 Cleared = 0, Waves = 0;
 	bool bWon = false, bMidBoss = false, bEndBoss = false;
+	/** A new player's short first round. It pays, but it's no win on the map: no star, no record and no race. */
+	bool bShort = false;
 	int32 Kills = 0, Flips = 0;
 	float Seconds = 0;
 };
@@ -70,6 +72,8 @@ public:
 	bool Buy(FName Car, FName Part);
 	/** What a car costs, from data/cars.csv. */
 	static int32 PriceOf(FName Car);
+	/** What it costs this player right now. The same, unless the gentler first hour makes the first car cheaper. */
+	int32 PriceFor(FName Car) const;
 	/** False when it's too expensive, already yours, or not in the game yet. */
 	bool BuyCar(FName Car);
 
@@ -131,6 +135,15 @@ public:
 	/** Rounds started from the menu. 0 means the player is new. */
 	int32 Rounds() const { return Played; }
 
+	// ---- the gentler first hour, see FirstHour.h. Only for a save that was empty while its switch was on
+	/** This save started that way. It still plays as always while the switch is off. */
+	bool IsNewStart() const { return bGentle; }
+	/** Started that way, and the switch is on. */
+	bool IsGentle() const;
+	bool ShortRoundDone() const { return bShortDone; }
+	/** Whether the round the menu is about to start on this map is the short first one. */
+	bool WantsShortRound(FName Map) const;
+
 	// ---- earning
 	FPay FinishRound(const FRoundResult& R);
 	/** The extra waves after a win. The win itself was paid already. */
@@ -178,6 +191,17 @@ private:
 	void Save();
 	void ReadAll();
 	void Fix();
+	/** Nothing was ever played, earned, bought or opened. */
+	bool IsFresh() const;
+	/** An empty save becomes a new start while the switch is on. Nothing else ever does. */
+	void Adopt();
+	/** A new start that goes on playing with the switch off is a save like any other from then on. It keeps everything it has. */
+	void Settle();
+	FPay FinishShort(const FRoundResult& R);
+	/** For a new start, in place of Compare: what this round brings, a few things at a time. Most below zero hands over everything the stars have earned. */
+	void HandOut(FPay& Pay, FName Map, int32 Most);
+	bool bGentle = false, bShortDone = false;
+	int32 ShortPlayed = 0, GivenNow = 0;
 
 	TUniquePtr<FSafeFile> File;
 	/** The file as it was read. Things this version doesn't know stay in it. */

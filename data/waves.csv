@@ -1669,3 +1669,13 @@ K27_Beachcomber,Ski,27,Beachcomber,5,1,0,8,25
 K28_Beachcomber,Ski,28,Beachcomber,6,1,0,8,25
 K29_MelonDad,Ski,29,MelonDad,6,1,0,8,25
 K30_MelonDad,Ski,30,MelonDad,7,1,0,8,25
+F01_Surfer,First,1,Surfer,40,8,0,0,14
+F02_Surfer,First,2,Surfer,56,8,0,0,18
+F03_Surfer,First,3,Surfer,64,8,0,0,20
+F03_Noodles,First,3,SurferNoodles,12,4,0,4,16
+F04_Surfer,First,4,Surfer,72,9,0,0,24
+F04_Noodles,First,4,SurferNoodles,20,4,0,0,24
+F04_Kite,First,4,KiteSurfer,6,3,0,10,12
+F05_Boss,First,5,MidBoss,1,1,1,4,1
+F05_Surfer,First,5,Surfer,90,10,0,0,30
+F05_Noodles,First,5,SurferNoodles,24,6,0,0,30

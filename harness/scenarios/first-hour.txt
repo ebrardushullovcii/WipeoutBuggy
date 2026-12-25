@@ -1,0 +1,38 @@
+# The short first round of a new save, the First list of waves, with six kinds of player. See docs/first-hour.md.
+# The full rounds to compare it with are in progress.txt.
+name: A new player's first hour
+map: Coast
+car: Buggy
+driver: NanaNitro
+garage: 0
+rounds: 16
+
+[Short first round, Easy, beginner]
+waves: first
+difficulty: Easy
+player: beginner
+
+[Short first round, Easy, average]
+waves: first
+difficulty: Easy
+player: average
+
+[Short first round, Easy, only drives]
+waves: first
+difficulty: Easy
+player: driver
+
+[Short first round, Easy, does nothing]
+waves: first
+difficulty: Easy
+player: idle
+
+[Short first round, Medium, beginner]
+waves: first
+difficulty: Medium
+player: beginner
+
+[Short first round, Medium, average]
+waves: first
+difficulty: Medium
+player: average

@@ -258,6 +258,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **Big things in front of the camera** (25 December, agent's choice, after the PC's pictures): a tower the camera sits in or looks through from close by shrinks to 35% and grows back when the camera is past, like weapons in the way. Towers still have no wall for the camera. Big map pieces without a wall, like a plane's tail or a line of pennants, turn see-through the way houses do and don't push the camera. Both have a switch on F1's **Camera** page.
 - **A long octopus arm is as thick as one of 9 m** (25 December, agent's choice): at 18 m it was twice as thick and lay across the picture like a pink road. F1, **Driver's view**, has the number.
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
+- **A gentler first hour, built and switched off** (25 December, agent's choice, the owner hasn't seen it): a brand new save gets a short first round of five waves that pays and brings a tower but no star, something new after each of its first two rounds also when they're lost, at most two new towers or tower spots after one round with the rest after the next ones, and its first car at half price. Only a save that is empty while the switch is on ever changes. Every other save plays exactly as before, and nobody loses anything they have. `FirstHour` in `rules.csv` is 0, and the F1 page **First hour** has the switch and every number. See [first-hour.md](first-hour.md).
 
 ## Still open
 
@@ -283,6 +284,7 @@ Don't treat a suggestion in another doc as the answer to any of these.
 **Difficulty and progress**
 - Which version of the first minute feels best: a personal wave every 3.5 seconds, or every 5 seconds but harder.
 - What a brand-new player's first round looks like. Our suggestion, with what to build, is in [first-round.md](first-round.md).
+- Whether the [gentler first hour](first-hour.md) is switched on. It's built and off (`FirstHour` 0).
 
 **Races**
 - Whether the rule for warnings also counts in races, where a sign says that a rival is about to ram you.

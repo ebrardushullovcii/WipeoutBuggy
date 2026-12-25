@@ -13,6 +13,8 @@ python3 harness/harness.py run harness/scenarios/first-look.txt
 
 **The save files** have their own tests: `python3 harness/harness.py saves` loads and saves the profile, the round, the settings, the F1 file, the hats and the race times, healthy, damaged, cut short and with a full disk. Each test runs in its own process, so one crash doesn't stop the rest. GitHub's check runs them too. A fix for damaged files must leave a healthy one alone, and three of the tests hold a large healthy save against that.
 
+**The gentler first hour** has its own: `python3 harness/harness.py firsthour` checks that a save which wasn't empty never changes, and what a new start gets. See [first-hour.md](first-hour.md).
+
 The first start compiles the game, about two minutes. After that, four cores play 30 to 40 rounds of five to eight waves a minute, and 6 to 10 full rounds of 30 waves.
 
 | Command | What you get |
@@ -55,7 +57,7 @@ set: tower_stats.LightningTower_*_Damage.Value = *0.8
 
 | Line | Means |
 |---|---|
-| `waves: 8`, `5-15`, `all`, `endless 10`, `test` | Up to wave 8, from 5 to 15, all 15, ten endless waves after them, or the short test list |
+| `waves: 8`, `5-15`, `all`, `endless 10`, `test`, `first` | Up to wave 8, from 5 to 15, all 15, ten endless waves after them, the short test list, or a new save's [short first round](first-hour.md) |
 | `map`, `difficulty`, `car`, `driver` | As in the tables. `garage: 0`, `1` or `2` is a new garage, about two thirds, or everything |
 | `bring: WaterCannon Freezer` | The tower kinds for this round |
 | `xp`, `tank`, `health` | What you start with. Tank and health in percent |
