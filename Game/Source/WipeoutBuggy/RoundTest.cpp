@@ -562,6 +562,13 @@ FVector2f ARoundTest::Steer(const FVector2f& To, bool& bCorner, bool& bEnds)
 {
 	const FVector C = Car->GetActorLocation();
 	bCorner = bEnds = false;
+	// Under the tank the way out is one of its two doors. The nearest open spot can lie behind a wall of the garage, and a car sent there pushes against that wall.
+	if (const FVector2f Tank = Round->Map().Tank, Off(C.X - Tank.X, C.Y - Tank.Y); FMath::Abs(Off.X) < 700.f && FMath::Abs(Off.Y) < 1500.f && Finder.Roofed(C))
+	{
+		const float Ahead = Car->GetActorForwardVector().Y, Door = FMath::Abs(Ahead) > 0.3f ? FMath::Sign(Ahead) : Off.Y >= 0.f ? 1.f : -1.f;
+		Route.Reset();
+		return FMath::Abs(Off.X) > 120.f ? FVector2f(Tank.X, C.Y + Door * 500.f) : Tank + FVector2f(0, Door * 2600.f);
+	}
 	if (FVector2f Out; Finder.Under(C, Out)) { Route.Reset(); return Out; }
 	if (!Finder.IsReady() || Finder.Straight(C, FVector(To.X, To.Y, C.Z))) { Route.Reset(); return To; }
 	if (Route.IsEmpty() || Clock >= NextRoute || FVector2f::Distance(To, RouteTo) > 800.f)
