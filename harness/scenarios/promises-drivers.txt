@@ -1,0 +1,321 @@
+# Checks every driver in data/drivers.csv (with vs without bonus) in small seeded runs on Coast.
+# For Kevin: on next prior to PR #379, Kevin_On leaves acting="Kevin" and gives zero bonus.
+name: Driver promises
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 25
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+
+# 1. NanaNitro: BoostSeconds * 1.15 ("Boost lasts 15% longer")
+[NanaNitro_Off]
+driver: NanaNitro
+f1: Drivers' bonuses = off
+player: driver
+seconds: 20
+weapon: PersonalWave 1
+wave 6: 30 SurferNoodles on road 1 from 0 over 15
+
+[NanaNitro_On]
+driver: NanaNitro
+f1: Drivers' bonuses = on
+player: driver
+seconds: 20
+weapon: PersonalWave 1
+wave 6: 30 SurferNoodles on road 1 from 0 over 15
+
+# 2. BigTuna: Area +0.10 ("Weapons cover 10% more ground")
+[BigTuna_Off]
+driver: BigTuna
+f1: Drivers' bonuses = off
+weapon: BeachBall 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -22 health 300
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[BigTuna_On]
+driver: BigTuna
+f1: Drivers' bonuses = on
+weapon: BeachBall 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -22 health 300
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 3. DJCoconut: FireRate +0.08 ("Weapons fire 8% faster")
+[DJCoconut_Off]
+driver: DJCoconut
+f1: Drivers' bonuses = off
+weapon: PopcornCannon 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 300
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[DJCoconut_On]
+driver: DJCoconut
+f1: Drivers' bonuses = on
+weapon: PopcornCannon 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 300
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 4. CaptainCrumbs: PickupRadius * 1.3 ("Picks up XP from 30% farther away")
+[CaptainCrumbs_Off]
+driver: CaptainCrumbs
+f1: Drivers' bonuses = off
+tower: WaterCannon 0/0 on square 7
+place: -115.4 -26.8 0
+enemies: 10 Surfer near -115.4 -32.6 health 1
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+seconds: 12
+
+[CaptainCrumbs_On]
+driver: CaptainCrumbs
+f1: Drivers' bonuses = on
+tower: WaterCannon 0/0 on square 7
+place: -115.4 -26.8 0
+enemies: 10 Surfer near -115.4 -32.6 health 1
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+seconds: 12
+
+# 5. Pinchy: CritChance +0.06 ("6% chance to hit for 2.5 times the damage")
+[Pinchy_Off]
+driver: Pinchy
+f1: Drivers' bonuses = off
+weapon: PopcornCannon 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 300
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[Pinchy_On]
+driver: Pinchy
+f1: Drivers' bonuses = on
+weapon: PopcornCannon 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 300
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 6. ProfessorPuddle: Duration +0.12 ("Trails and tornadoes and pets last 12% longer")
+# Pool weapon (BlackHoleDrain: LongerLastingStat=Seconds*1) vs pet (SharkPack: Damage*0.35) vs HarpoonChain (None*0).
+[ProfessorPuddle_Pool_Off]
+driver: ProfessorPuddle
+f1: Drivers' bonuses = off
+weapon: BlackHoleDrain 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[ProfessorPuddle_Pool_On]
+driver: ProfessorPuddle
+f1: Drivers' bonuses = on
+weapon: BlackHoleDrain 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[ProfessorPuddle_Pet_Off]
+driver: ProfessorPuddle
+f1: Drivers' bonuses = off
+weapon: SharkPack 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[ProfessorPuddle_Pet_On]
+driver: ProfessorPuddle
+f1: Drivers' bonuses = on
+weapon: SharkPack 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[ProfessorPuddle_Harpoon_Off]
+driver: ProfessorPuddle
+f1: Drivers' bonuses = off
+weapon: HarpoonChain 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[ProfessorPuddle_Harpoon_On]
+driver: ProfessorPuddle
+f1: Drivers' bonuses = on
+weapon: HarpoonChain 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 7. TinaTorque: DamageTaken -0.10 ("The car takes 10% less damage")
+[TinaTorque_Off]
+driver: TinaTorque
+f1: Drivers' bonuses = off
+place: -115 -30 0
+enemies: 10 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+seconds: 12
+
+[TinaTorque_On]
+driver: TinaTorque
+f1: Drivers' bonuses = on
+place: -115 -30 0
+enemies: 10 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+seconds: 12
+
+# 8. LuckyLou: Luck +0.12 ("Rare loot is a bit more common")
+[LuckyLou_Off]
+driver: LuckyLou
+f1: Drivers' bonuses = off
+player: driver
+rounds: 10
+seconds: 30
+wave 6: 40 Surfer on road 1 from 0 over 20
+
+[LuckyLou_On]
+driver: LuckyLou
+f1: Drivers' bonuses = on
+player: driver
+rounds: 10
+seconds: 30
+wave 6: 40 Surfer on road 1 from 0 over 20
+
+# 9. SirFloats: IgnoreFirstHit=1 ("Ignores the first hit of every wave")
+[SirFloats_Off]
+driver: SirFloats
+f1: Drivers' bonuses = off
+place: -115 -30 0
+enemies: 10 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+seconds: 12
+
+[SirFloats_On]
+driver: SirFloats
+f1: Drivers' bonuses = on
+place: -115 -30 0
+enemies: 10 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+seconds: 12
+
+# 10. Kevin: Random=1 ("Gets one of the others' bonuses at random every round")
+[Kevin_Off]
+driver: Kevin
+f1: Drivers' bonuses = off
+moments: yes
+rounds: 5
+seconds: 15
+weapon: PopcornCannon 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 300
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[Kevin_On]
+driver: Kevin
+moments: yes
+rounds: 5
+seconds: 15
+weapon: PopcornCannon 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 300
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 11. Brrnard: HitSlow +0.08 ("Everyone you hit walks 8% slower for 3 seconds")
+[Brrnard_Off]
+driver: Brrnard
+f1: Drivers' bonuses = off
+weapon: SquirtGun 1
+tower: WaterCannon 0/0 on square 7
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 300
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[Brrnard_On]
+driver: Brrnard
+f1: Drivers' bonuses = on
+weapon: SquirtGun 1
+tower: WaterCannon 0/0 on square 7
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 300
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 12. ScaredyCrow: Thorns +0.08 ("Whoever hits the car gets a fright and loses 8% of their health")
+[ScaredyCrow_Off]
+driver: ScaredyCrow
+f1: Drivers' bonuses = off
+place: -115 -30 0
+enemies: 10 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+seconds: 12
+
+[ScaredyCrow_On]
+driver: ScaredyCrow
+f1: Drivers' bonuses = on
+place: -115 -30 0
+enemies: 10 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+seconds: 12
+
+# 13. BellaForte: BoostRefill +0.12 ("Boost fills 12% faster")
+[BellaForte_Off]
+driver: BellaForte
+f1: Drivers' bonuses = off
+player: driver
+seconds: 20
+wave 6: 30 SurferNoodles on road 1 from 0 over 15
+
+[BellaForte_On]
+driver: BellaForte
+f1: Drivers' bonuses = on
+player: driver
+seconds: 20
+wave 6: 30 SurferNoodles on road 1 from 0 over 15
+
+# 14. CaptainJetlag: DamageAtTopSpeed +0.12 ("Up to 12% more damage the faster you drive")
+[CaptainJetlag_Off]
+driver: CaptainJetlag
+f1: Drivers' bonuses = off
+player: driver
+seconds: 15
+weapon: PopcornCannon 1
+place: -115 -30 0
+enemies: 30 SurferNoodles near -115 -30 health 300
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[CaptainJetlag_On]
+driver: CaptainJetlag
+f1: Drivers' bonuses = on
+player: driver
+seconds: 15
+weapon: PopcornCannon 1
+place: -115 -30 0
+enemies: 30 SurferNoodles near -115 -30 health 300
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 15. AuntieGravity: AirDamage +0.30 ("30% more damage in the air and shortly after landing")
+# Uses FlyingSaucer's TeaTime hop to enter the air cleanly on demand.
+[AuntieGravity_Off]
+car: FlyingSaucer
+driver: AuntieGravity
+f1: Drivers' bonuses = off
+weapon: PopcornCannon 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+in wave 6 after 1: f1 Flying Saucer / Its trick: now, on any car
+in wave 6 after 6: f1 Flying Saucer / Its trick: now, on any car
+in wave 6 after 12: f1 Flying Saucer / Its trick: now, on any car
+
+[AuntieGravity_On]
+car: FlyingSaucer
+driver: AuntieGravity
+f1: Drivers' bonuses = on
+weapon: PopcornCannon 1
+place: -115 -30 0
+enemies: 20 SurferNoodles near -115 -30 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+in wave 6 after 1: f1 Flying Saucer / Its trick: now, on any car
+in wave 6 after 6: f1 Flying Saucer / Its trick: now, on any car
+in wave 6 after 12: f1 Flying Saucer / Its trick: now, on any car

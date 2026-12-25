@@ -1,0 +1,114 @@
+# Checks all 13 F1-triggerable car tricks in data/car_extras.csv (with vs without) on Coast.
+# Buggy CrowdSurf and MonsterTruck BellyFlop have no F1 trigger action and cannot be invoked by the harness robot.
+name: Car trick promises
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 12
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+place: -115 -30 0
+enemies: 40 SurferNoodles near -115 -30 health 300
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[Motorcycle_Wheelie_Off]
+car: Motorcycle
+player: driver
+weapon: PopcornCannon 1
+
+[Motorcycle_Wheelie_On]
+car: Motorcycle
+player: driver
+weapon: PopcornCannon 1
+in wave 6 after 1: f1 More tricks / Wheelie: now, on any car. Needs some speed
+
+[TowTruck_HammerThrow_Off]
+car: TowTruck
+
+[TowTruck_HammerThrow_On]
+car: TowTruck
+in wave 6 after 1: f1 Tow Truck / Its trick: now, on any car
+
+[IceCreamTruck_DroppedScoop_Off]
+car: IceCreamTruck
+
+[IceCreamTruck_DroppedScoop_On]
+car: IceCreamTruck
+in wave 6 after 1: f1 Ice Cream Truck / Its trick: now, on any car
+
+[Lawnmower_FreshCut_Off]
+car: Lawnmower
+
+[Lawnmower_FreshCut_On]
+car: Lawnmower
+in wave 6 after 1: f1 Lawnmower / Its trick: now, on any car
+
+[BumperCar_DingDing_Off]
+car: BumperCar
+player: driver
+
+[BumperCar_DingDing_On]
+car: BumperCar
+player: driver
+in wave 6 after 1: f1 Bumper car / Its trick: now, on any car
+in wave 6 after 1.5: f1 Bumper car / Bump from the right
+
+[SwanBoat_UglyTakeoff_Off]
+car: SwanBoat
+
+[SwanBoat_UglyTakeoff_On]
+car: SwanBoat
+in wave 6 after 1: f1 Swan boat / Its trick: now, on any car
+
+[Dragster_ParasolBrake_Off]
+car: Dragster
+
+[Dragster_ParasolBrake_On]
+car: Dragster
+in wave 6 after 1: f1 Dragster / Its trick: now, on any car
+
+[StretchLimo_RedCarpet_Off]
+car: StretchLimo
+
+[StretchLimo_RedCarpet_On]
+car: StretchLimo
+in wave 6 after 1: f1 Stretch limo / Its trick: now, on any car
+
+[SnowCat_Hairball_Off]
+car: SnowCat
+
+[SnowCat_Hairball_On]
+car: SnowCat
+in wave 6 after 1: f1 Snow Cat / Its trick: now, on any car
+
+[PopcornHarvester_HotPopcorn_Off]
+car: PopcornHarvester
+
+[PopcornHarvester_HotPopcorn_On]
+car: PopcornHarvester
+in wave 6 after 1: f1 Popcorn Harvester / Its trick: now, on any car
+
+[RunawayPiano_HighNote_Off]
+car: RunawayPiano
+
+[RunawayPiano_HighNote_On]
+car: RunawayPiano
+in wave 6 after 1: f1 Runaway Piano / Its trick: now, on any car
+
+[LostLuggage_DirtyLaundry_Off]
+car: LostLuggage
+
+[LostLuggage_DirtyLaundry_On]
+car: LostLuggage
+in wave 6 after 1: f1 Lost Luggage / Its trick: now, on any car
+
+[FlyingSaucer_TeaTime_Off]
+car: FlyingSaucer
+
+[FlyingSaucer_TeaTime_On]
+car: FlyingSaucer
+in wave 6 after 1: f1 Flying Saucer / Its trick: now, on any car
