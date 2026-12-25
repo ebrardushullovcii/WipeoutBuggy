@@ -117,13 +117,23 @@ Counted through the owner's camera at 3,000 moments of simulated rounds, without
 | --- | --- |
 | ![Corn that gets simpler with distance](renders/2-in-the-corn.jpg) | ![Every plant drawn](renders/2-every-plant.jpg) |
 
-1. **Plants only near the camera.** `Corn_LOD0` has 18 plants and 360 triangles, up to 35 m. `Corn_LOD1` has six fat spikes and 72 triangles, up to 110 m. `Corn_LOD2` is one block with 12.
+1. **Plants only near the camera.** The layout above used 18 plants and 360 triangles per patch. In the finished field each instance already covers 12 plants in 3 × 3 m, with 324 triangles up to 35 m, 72 up to 110 m and 12 beyond.
 2. **One component per block of 24 x 24 m,** which shows the level for its distance, and one for its straw. `CornField.cpp` does it. One component per level for the whole field was tried and was 18% slower on the Mac: nothing out of view can be left out, and every patch is checked three times.
 3. **No shadows from single plants.** The ground under the corn is painted darker instead. If the edge of the field looks too light, only the blocks cast one.
 4. **Flatten with one number per instance** that the material uses to lay the plants down. Nothing gets added or removed. A car flattens about 11 patches a second.
 5. **Wind only near the camera,** in the material. The game already does that for plants, up to 110 m.
 
-**Triangles are only half of it.** How long a frame takes has to be measured in Unreal, with "Show corn" on and off.
+**Keep the current corn and distances.** On 25 December 2026 we tested the finished field in Unreal 5.9 on an Apple M3 Mac at native 1920 × 1080. After a separate warm-up, each change ran between two unchanged passes in the same run. Median savings in ms, with straw left in place, are shown as **standing / driving**.
+
+| Change | Game thread | Render thread | GPU |
+| --- | ---: | ---: | ---: |
+| Hide near plants | 0.54 / 0.46 | 0.72 / 1.92 | 0.80 / 1.86 |
+| Hide middle plants | 0.21 / 0.23 | 0.28 / 0.44 | 0.27 / 0.44 |
+| Hide far plants | 0.10 / 0.10 | 0.37 / 0.53 | 0.09 / 0.47 |
+| Middle patches from 72 to 12 triangles | 0.04 / 0.18 | 0.34 / 0.30 | 0.40 / 0.38 |
+| Whole plants to 15 m instead of 35 m | 0.25 / −0.03 | 0.60 / 0.40 | 0.66 / 0.40 |
+
+Only removing the plants around the car saved over 1 ms, and only while driving. At 15 m a stripe appeared across the field. Even hiding the entire middle or far ring saved less than 1 ms, so we left the lighter model out of the game.
 
 ## What was checked
 
@@ -148,7 +158,7 @@ The coast's test car starts from 4,000 random open spots in random directions, o
 | Lanes in C++ | [CornLanes.h](game/CornLanes.h) gives the same ways as an exact calculation, to 13 cm. It chooses differently from the simulated rounds in at most 9 of 42,942 places. One update takes 7 to 12 ms on a cloud computer |
 | 270 simulated rounds | They all play to an end, without lanes. On medium, 83% are won with the car or mixed and 47% with towers. With the same waves that's between Redwater (97%, 53%) and the dam (33 to 57%, 40%). These rounds still send surfers along the roads and know nothing about corn |
 
-**These are checks with simple cars on simple shapes.** Not tried in Unreal at all: the import, how the corn looks, moves and performs, the jumps with the real springs, and the Harvest.
+**The layout checks used simple cars on simple shapes.** The Unreal timing test above covered the corn, leaving jumps with the real springs and the Harvest outside that test.
 
 ## What the game needs
 
