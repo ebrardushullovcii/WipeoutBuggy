@@ -260,7 +260,7 @@ private:
 			// Straight ahead, and more beams spread like a hand of cards.
 			float Want = Fan * (i - (Rays.Num() - 1) * 0.5f);
 			if (Set.L && Aims(Set)) if (const FSurfer* S = Who(R.Target)) Want = FMath::Clamp(FMath::FindDeltaAngleDegrees(Front, YawAlong(S->Pos - C)), -MostAside, MostAside);
-			R.Yaw = FMath::Lerp(R.Yaw, Want, FMath::Min(Dt * TurnSpeed, 1.f));
+			R.Yaw = FMath::Lerp(R.Yaw, Want, 1.f - FMath::Exp(-TurnSpeed * Dt));
 			R.From = Rays.Num() == 1 ? (Glass(0) + Glass(1)) * 0.5f : Glass(i % 2);
 			const FVector Way = Toward(Front + R.Yaw);
 			// It follows the ground, so a hill doesn't swallow it.

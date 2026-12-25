@@ -273,9 +273,11 @@ void AArsenal::MoveBalls(float Dt)
 		FSurfer* Next = B.Hits < W.Bounces ? Choose(Near(P, 1200.f, W), 10, [&](const FSurfer& O) { return float(Around(O.Flat(), Radius + 100.f)) - (FVector2f::Distance(O.Flat(), P) < Radius ? 100.f : 0.f); }) : nullptr;
 		B.From = B.To + Skyward(B.Radius * 0.9f);
 		if (!Next) { B.Out = 0.f; B.Zip = Skyward(1000.f) + FMath::VRand() * 700.f; continue; }
-		B.Target = Next->Id; B.To = Next->Pos; B.T = 0.f;
+		const float Extra = FMath::Max((B.T - 1.f) * B.Flight, 0.f);
+		B.Target = Next->Id; B.To = Next->Pos;
 		const float Far = FVector::Dist2D(B.From, B.To);
 		B.Flight = FMath::Clamp(Far / 2600.f, 0.24f, 0.46f); B.Arch = 170.f + Far * 0.18f + B.Radius * 0.6f;
+		B.T = FMath::Min(Extra / B.Flight, 0.99f);
 	}
 	Balls.RemoveAll([](const FBall& B) { return B.Out > 0.55f; });
 }
@@ -552,14 +554,23 @@ void AArsenal::MoveBoards(float Dt)
 		P += Side * (FMath::Sin(A * PI) * B.Bend * B.W.Reach * (bBack ? -1.f : 1.f));
 		const float Low = Floor(FVector2f(P.X, P.Y), P.Z) + 115.f, Near2 = bBack ? A : 1.f - A;
 		P.Z = FMath::Max(FMath::Lerp(Low, float(Home.Z), FMath::Square(Near2)), Low);
+		const FVector2f Prev(float(B.At.X), float(B.At.Y)), Now2(float(P.X), float(P.Y));
 		const FVector Go = (P - B.At).GetSafeNormal2D();
 		B.At = P;
 		if (Loud++ < 3) Hum("boomerang_loop", P);
 		const FShot W = B.W;
-		TArray<FSurfer*> Hit = Near(FVector2f(P.X, P.Y), W.Radius + 50.f, W);
+		const float HitR = W.Radius + 50.f;
+		const FVector2f Seg = Now2 - Prev;
+		const float LenSq = Seg.SizeSquared();
+		TArray<FSurfer*> Hit = LenSq > 1.f ? Near((Prev + Now2) * 0.5f, 0.5f * FMath::Sqrt(LenSq) + HitR, W) : Near(Now2, HitR, W);
 		for (FSurfer* S : Hit)
 		{
 			if (B.Done[bBack].Contains(S->Id) || S->Pos.Z > P.Z + 250.f) continue;
+			if (LenSq > 1.f)
+			{
+				const float U = FMath::Clamp(FVector2f::DotProduct(S->Flat() - Prev, Seg) / LenSq, 0.f, 1.f);
+				if (FVector2f::DistSquared(S->Flat(), Prev + Seg * U) > HitR * HitR) continue;
+			}
 			B.Done[bBack].Add(S->Id);
 			FBlow Blow; Blow.bAlone = bBack; Blow.End = ESurferClip::Spun;
 			Blow.Kick = Go * Dice.FRandRange(500.f, 800.f) + Side * Dice.FRandRange(-350.f, 350.f) + Skyward(Dice.FRandRange(550.f, 850.f));
@@ -1150,13 +1161,23 @@ void AArsenal::MoveBirds(float Dt)
 		// In front of the car he flies so high that the road stays free below him.
 		const float Before = float(Toward(A) | Round->Car()->GetActorForwardVector().GetSafeNormal2D());
 		const float High = Low + (FCalmView::bOn ? 540.f * Eased((Before - 0.05f) / 0.5f) : 0.f);
+		const bool bHad = !B.bNew;
+		const FVector2f Prev(float(B.At.X), float(B.At.Y));
 		B.At = FVector(P.X, P.Y, B.bNew ? High : FMath::FInterpTo(float(B.At.Z), High, Dt, 14.f));
 		B.bNew = false;
 		B.Yaw = A + 90.f;
 		const FVector Go = Toward(B.Yaw);
-		for (FSurfer* S : Near(P, Wide, W))
+		const FVector2f Seg = P - Prev;
+		const float LenSq = bHad ? Seg.SizeSquared() : 0.f;
+		const TArray<FSurfer*> Hit = LenSq > 1.f ? Near((Prev + P) * 0.5f, 0.5f * FMath::Sqrt(LenSq) + Wide, W) : Near(P, Wide, W);
+		for (FSurfer* S : Hit)
 		{
 			if (S->bDead || FMath::Abs(S->Pos.Z - Low) > 420.) continue; // up there he still reaches them
+			if (LenSq > 1.f)
+			{
+				const float U = FMath::Clamp(FVector2f::DotProduct(S->Flat() - Prev, Seg) / LenSq, 0.f, 1.f);
+				if (FVector2f::DistSquared(S->Flat(), Prev + Seg * U) > Wide * Wide) continue;
+			}
 			double& Rest = B.Rest.FindOrAdd(S->Id);
 			if (T < Rest) continue;
 			Rest = T + 1.2; // once on every way around
