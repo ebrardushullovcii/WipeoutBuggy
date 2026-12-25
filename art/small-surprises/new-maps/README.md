@@ -36,6 +36,8 @@ The UFO finally lets go of the cow. Drive through the lit circle as she comes do
 
 ### Hot Buttered · 16 s · Drop first
 
+[Models and timing](hot-buttered/README.md)
+
 Three sizzling cobs poke out of the rows. Clip one with a tyre. It pops under nearby surfers and knocks them flat.
 
 ![Hot Buttered](04-hot-buttered.jpg)
