@@ -1,5 +1,6 @@
 #include "SafeFile.h"
 #include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
 #include "Misc/CommandLine.h"
@@ -33,7 +34,9 @@ TSharedPtr<FJsonObject> FSafeFile::Read(const FString& File)
 	FString Text;
 	TSharedPtr<FJsonObject> Root;
 	if (!FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root) return nullptr;
-	return Root->HasField(TEXT("version")) ? Root : nullptr;
+	const TSharedPtr<FJsonValue> Ver = Root->TryGetField(TEXT("version"));
+	double Version = 0.0;
+	return Ver && Ver->Type == EJson::Number && Ver->TryGetNumber(Version) && FMath::IsFinite(Version) && Version >= 1.0 ? Root : nullptr;
 }
 
 TSharedRef<FJsonObject> FSafeFile::Load(EFound& Found)
@@ -59,12 +62,26 @@ TSharedRef<FJsonObject> FSafeFile::Load(EFound& Found)
 	const bool bBroken = Files.FileExists(*Path());
 	if (bBroken) { SetAside(TEXT("broken")); UE_LOG(LogTemp, Warning, TEXT("%s is broken. Looking for the one before."), *Path()); }
 	bool bAny = bBroken;
-	for (const TCHAR* Older : { TEXT(".copy"), TEXT(".previous"), TEXT(".new"), TEXT(".older-1"), TEXT(".older-2"), TEXT(".older-3") })
+	// .new is checked first: a valid .new only exists when the previous Save() was interrupted mid-Move, so it is newer than .copy.
+	for (const TCHAR* Older : { TEXT(".new"), TEXT(".copy"), TEXT(".previous"), TEXT(".older-1"), TEXT(".older-2"), TEXT(".older-3") })
 	{
 		bAny |= Files.FileExists(*Path(Older));
 		if (const TSharedPtr<FJsonObject> Copy = Read(Path(Older)))
 		{
 			UE_LOG(LogTemp, Warning, TEXT("Went back to %s"), *Path(Older));
+			if (!bPretendFull)
+			{
+				const bool bIsNew = FCString::Strcmp(Older, TEXT(".new")) == 0;
+				const FString Stage = Path(TEXT(".new"));
+				if (bIsNew || Files.Copy(*Stage, *Path(Older)) == 0)
+				{
+					if (Files.Move(*Path(), *Stage))
+					{
+						bMainGood = true;
+						if (bIsNew) Files.Copy(*Path(TEXT(".copy")), *Path());
+					}
+				}
+			}
 			Found = EFound::Backup;
 			return Copy.ToSharedRef();
 		}
@@ -83,6 +100,7 @@ bool FSafeFile::Save(const TSharedRef<FJsonObject>& Root)
 	const FString New = Path(TEXT(".new"));
 	if (!FFileHelper::SaveStringToFile(Text, *New, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) || !FFileHelper::LoadFileToString(Back, *New) || Back != Text)
 	{
+		Files.Delete(*New);
 		UE_LOG(LogTemp, Error, TEXT("Cannot save %s. The old one stays."), *Path());
 		return false;
 	}
