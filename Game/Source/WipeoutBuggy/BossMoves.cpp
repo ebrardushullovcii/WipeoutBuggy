@@ -120,7 +120,7 @@ bool ACrowd::WantsSmash(const FSurfer& S, const FCarSeen& Car) const
 
 void ACrowd::MoveSmash(FSurfer& S, float Dt, float Was, const FCarSeen& Car)
 {
-	const float Time = S.Boss.Time, Lands = Kind(S).Lands, Length = ClipSeconds(S, ESurferClip::Attack);
+	const float Time = S.Boss.Time, Lands = Kind(S).Lands, Length = FMath::Max(ClipSeconds(S, ESurferClip::Attack), Lands + 0.2f);
 	if (Was <= 0.f)
 	{
 		static const TMap<FName, FName> Sounds = { { "BoardGiant", "TinySmash" }, { "KiteCaptain", "CaptainSwoop" }, { "SharkRider", "SharkRiderBite" }, { "SurferKing", "KingAttack" } };
@@ -398,7 +398,7 @@ bool ACrowd::MoveCaptain(FSurfer& S, float Dt, float Was, const FCarSeen& Car)
 	}
 	Hum("kite_captain_fly_loop", S.Pos, 0.8f);
 	// At the tank nothing else sets his height: the same swoop, and back up after he was on the ground.
-	if (S.bSwinging || S.Mood == ESurferMood::HitTank) S.Pos.Z = FMath::FInterpTo(S.Pos.Z, Ground(S.Flat(), S.Pos.Z) + (S.bSwinging ? BossArt::SwoopHeight(S.SwingTime, ClipSeconds(S, ESurferClip::Attack)) : S.Lift), Dt, S.bSwinging ? 14.f : 5.f);
+	if (S.bSwinging || S.Mood == ESurferMood::HitTank) S.Pos.Z = FMath::FInterpTo(S.Pos.Z, Ground(S.Flat(), S.Pos.Z) + (S.bSwinging ? BossArt::SwoopHeight(S.SwingTime, FMath::Max(ClipSeconds(S, ESurferClip::Attack), Kind(S).Lands + 0.2f)) : S.Lift), Dt, S.bSwinging ? 14.f : 5.f);
 	if (S.bSwinging) return false;
 	if (WantsSmash(S, Car)) { Act(S, EBossAct::Smash); return true; }
 	if (B.Wait[0] <= 0.f && S.Mood == ESurferMood::Walk)
