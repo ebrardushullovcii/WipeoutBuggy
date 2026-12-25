@@ -137,7 +137,7 @@ void STuneView::PaintGroups(FPainter& P, const TArray<FTuneSpot>& Parts) const
 			P.Fill(S.At + FVector2f(2, 2), S.Size - FVector2f(4, 4), Ink, 8);
 			// A small magnifying glass.
 			const FVector2f Eye = S.At + FVector2f(19, 15);
-			P.Circle(Eye, 6.5f, FLinearColor(0, 0, 0, 0), 2.4f, bFinding ? Mustard : Quiet);
+			P.Circle(Eye, 6.5f, Ink, 2.4f, bFinding ? Mustard : Quiet);
 			P.Line({ Eye + FVector2f(4.8f, 4.8f), Eye + FVector2f(10, 10) }, bFinding ? Mustard : Quiet, 2.8f);
 			const FVector2f Where = S.At + FVector2f(38, 5);
 			float Wrote = 0.f;

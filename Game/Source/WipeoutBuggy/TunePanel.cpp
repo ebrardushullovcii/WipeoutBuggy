@@ -474,7 +474,9 @@ void UTunePanel::Search()
 		return bOwn;
 	};
 	for (const int32 i : Sorted) if (PageFits(i)) Found.Add({ i, INDEX_NONE });
-	for (const int32 i : Sorted) for (int32 n = 0; n < Pages[i].Lines.Num(); ++n) if (LineFits(i, n)) Found.Add({ i, n });
+	// On each page, lines that begin with what is typed stand first: "height" is rather "Height" than "this much of your distance and height".
+	const auto Begins = [&](int32 i, int32 n) { return Words.ContainsByPredicate([&](const FString& W) { return PlainLines[i][n].StartsWith(W, ESearchCase::CaseSensitive); }); };
+	for (const int32 i : Sorted) for (const bool bFirst : { true, false }) for (int32 n = 0; n < Pages[i].Lines.Num(); ++n) if (LineFits(i, n) && Begins(i, n) == bFirst) Found.Add({ i, n });
 	for (int32 i = 0; i < Pages.Num(); ++i)
 	{
 		if (Shown.Contains(i)) continue;

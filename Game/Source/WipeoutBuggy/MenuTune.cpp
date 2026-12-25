@@ -36,10 +36,10 @@ void AMenuTest::FillTune()
 		for (const int32 i : F1->Walk())
 		{
 			if (F1->Pages[i].Group != Group) continue;
-			for (int32 Try = 0; Try < 24; ++Try) Then([F1, Click, i, Try]
+			for (int32 Try = 0; Try < 8; ++Try) Then([F1, Click, i, Try]
 			{
 				if (F1->Page == i) return;
-				if (!Click(ETunePart::Tab, i)) { if (Try == 0) F1->Panel->ScrollTabs(-100); else F1->Panel->ScrollTabs(1); }
+				if (!Click(ETunePart::Tab, i)) { if (Try == 0) F1->Panel->ScrollTabs(-100); else F1->Panel->ScrollTabs(5); }
 			});
 			Then([F1, Walk, Names, i] { if (F1->Page == i) Walk->Seen.Add(i); else Walk->Bad.Add(F1->Pages[i].Name); Walk->Lowest = FMath::Max(Walk->Lowest, Names()); });
 		}
