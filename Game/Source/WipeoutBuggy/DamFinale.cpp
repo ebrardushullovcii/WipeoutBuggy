@@ -208,6 +208,7 @@ void ADamFinale::Tick(float Dt)
 	Super::Tick(Dt);
 	if (!FindAll()) return;
 	if (Serial != Round->Serial) NewRound();
+	if (Round->IsEndless()) bKingShown = false;
 	const FFinalePlan& Plan = FFinalePlan::Get();
 	if (!Plan.IsReady()) return;
 	if (bShotDone) ForgetShot();
@@ -398,7 +399,11 @@ void ADamFinale::LastWave(float Dt)
 	const float W = Round->News.WaveSeconds + Ahead, Leap = Plan.Rule("KingLeaps");
 	if (Phase == ERoundPhase::Lost)
 	{
-		if (!Round->LostByCar() && !bOver) Begin(EFinaleAct::Lose);
+		if (!Round->LostByCar() && !bOver)
+		{
+			if (Wish.bLongEnd && Menu()) Begin(EFinaleAct::Lose);
+			else { USoundBoard::bOwnEnd = false; bOver = true; }
+		}
 		return;
 	}
 	if (SeenWave != Round->Wave())
@@ -420,14 +425,23 @@ void ADamFinale::LastWave(float Dt)
 		KingShare = King->Health / FMath::Max(King->MaxHealth, 1.f);
 		KingAt = King->Pos; KingYaw = King->Yaw;
 	}
-	else if (bKingCame)
+	else
 	{
-		KingShare = 0.f;
-		if (Wish.bLongEnd && Menu()) Begin(EFinaleAct::Win);
-		else { USoundBoard::bOwnEnd = false; bOver = true; WinRound(false); }
-		return;
+		if (!bKingCame)
+			if (const FSurfer* DeadKing = Round->Crowd()->Surfers.FindByPredicate([](const FSurfer& S) { return S.Info->Name == KingName; }))
+			{
+				bKingCame = true;
+				KingAt = DeadKing->Pos; KingYaw = DeadKing->Yaw;
+			}
+		if (bKingCame)
+		{
+			KingShare = 0.f;
+			if (Wish.bLongEnd && Menu()) Begin(EFinaleAct::Win);
+			else { USoundBoard::bOwnEnd = false; bOver = true; WinRound(false); }
+			return;
+		}
+		DrawKing(W);
 	}
-	else DrawKing(W);
 
 	if (bKingCame && KingShare < Plan.Rule("WaveWeak") && W > NextCrumble)
 	{

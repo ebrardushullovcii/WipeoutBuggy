@@ -524,6 +524,24 @@ void ACrowd::Clear()
 	Fresh.Clear();
 }
 
+void ACrowd::RestoreSurfers(TArray<FSurfer>&& Kept)
+{
+	Surfers = MoveTemp(Kept);
+	AliveCount = 0;
+	IdIndex.Reset();
+	Bosses.Reset();
+	bHasDyingBoss = false;
+	for (int32 i = 0; i < Surfers.Num(); ++i)
+	{
+		const FSurfer& S = Surfers[i];
+		IdIndex.Add(S.Id, i);
+		if (!S.bDead) ++AliveCount;
+		if (S.Info && S.Info->bBoss) { Bosses.Add(i); if (S.bDead) bHasDyingBoss = true; }
+		if (S.Id >= NextId) NextId = S.Id + 1;
+	}
+	FillCells();
+}
+
 int32 ACrowd::PickLook(const FSurfer& Me)
 {
 	// Leave out what the four closest ones wear, then take the rarest look that is left. That way twins never stand together.

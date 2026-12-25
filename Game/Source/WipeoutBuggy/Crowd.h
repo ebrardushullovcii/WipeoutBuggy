@@ -262,6 +262,8 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	void Setup(ARoundGame* InRound, const FRoadMap* InMap);
 	void Clear();
+	/** Restores a set of surfers after Clear()/SendHome() and rebuilds AliveCount, IdIndex, Bosses and spatial cells. */
+	void RestoreSurfers(TArray<FSurfer>&& Kept);
 	/** Live F1 switch: walk only active crowd instance pools per frame instead of all ~471 pools. */
 	static inline bool bActivePools = true;
 	/** Re-syncs sparse active-pool tracking when CrowdActivePools is toggled live in F1. */
