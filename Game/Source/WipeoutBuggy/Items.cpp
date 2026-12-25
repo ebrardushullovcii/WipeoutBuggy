@@ -363,6 +363,7 @@ namespace ItemsPage
 		}
 		P.Number(TEXT("Grandpa: shouts after"), TEXT("s"), "GrandpaAfter", 0.5, 0, 5, 1, [] { return AItemThrower::ShoutAfter >= 0.f ? AItemThrower::ShoutAfter : AItemThrower::InData(0, "WorksAfter"); }, [](double V) { AItemThrower::ShoutAfter = V; }).Starts(AItemThrower::InData(0, "WorksAfter"));
 		P.Number(TEXT("Grandpa: sleeps on when fewer are near than"), TEXT(""), "GrandpaSleeps", 1, 0, 20, 0, [] { return AItemThrower::SleepsBelow; }, [](double V) { AItemThrower::SleepsBelow = FMath::RoundToInt(V); }).Starts(4);
+		P.Number(TEXT("Goat: charges after"), TEXT("s"), "GoatAfter", 0.1, 0, 5, 1, [] { return AItemThrower::GoatAfter >= 0.f ? AItemThrower::GoatAfter : AItemThrower::InData(1, "WorksAfter"); }, [](double V) { AItemThrower::GoatAfter = V; }).Starts(AItemThrower::InData(1, "WorksAfter"));
 		P.Number(TEXT("Goat: butts"), TEXT(""), "GoatButts", 5, 1, 100, 0, [] { return AItemThrower::GoatButts; }, [](double V) { AItemThrower::GoatButts = V; }).Starts(15);
 		P.Number(TEXT("Goat: stays for"), TEXT("s"), "GoatSeconds", 5, 5, 120, 0, [] { return AItemThrower::GoatSeconds; }, [](double V) { AItemThrower::GoatSeconds = V; }).Starts(30);
 		P.Number(TEXT("Goat: speed"), TEXT("m/s"), "GoatSpeed", 1, 4, 30, 0, [] { return AItemThrower::GoatSpeed; }, [](double V) { AItemThrower::GoatSpeed = V; }).Starts(14);

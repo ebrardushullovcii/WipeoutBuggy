@@ -1,0 +1,28 @@
+# Seeded reproducer for Goat reading WorksAfter from data/items.csv instead of hardcoded 0.4 s.
+# Before the fix, Goat_Table_0_4, Goat_Table_0_5 and Goat_Table_4_0 are identical because
+# ItemActs.cpp hardcodes GoatWakes = 0.4f. After the fix, Goat_Table_0_5 uses the table's
+# 0.5 s and Goat_Table_4_0 waits 4.0 s after landing before charging.
+name: Goat WorksAfter from items.csv
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+loot: off
+xp: 0
+seconds: 8
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+item: Goat
+place: 22 92 180
+wave 6: 25 Surfer in groups of 5 on road 1 from 0 over 4
+enemies: 20 Surfer near 15 92
+
+[Goat_Table_0_5]
+
+[Goat_Table_0_4]
+set: items.Goat.WorksAfter = 0.4
+
+[Goat_Table_4_0]
+set: items.Goat.WorksAfter = 4.0
