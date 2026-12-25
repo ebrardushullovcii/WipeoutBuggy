@@ -16,9 +16,11 @@
 #include "InputCoreTypes.h"
 #include "Items.h"
 #include "Loadout.h"
+#include "MaxAct.h"
 #include "MergedTowers.h"
 #include "NewCars.h"
 #include "RoundGame.h"
+#include "RouteFinder.h"
 #include "TowerActor.h"
 #include <cmath>
 #include <cstdio>
@@ -568,6 +570,138 @@ namespace
 		CheckAllFinite(*Round, "Endless");
 	}
 
+	/** PR #417 finding 1: FRouteFinder's thread_local scratch must stay clean when a bigger grid follows a smaller one. */
+	static void TestRouteFinderGridGrowth()
+	{
+		const auto MakeFlat = [](int32 W, int32 H)
+		{
+			FRouteFinder RF;
+			RF.Low = FVector2f::ZeroVector;
+			RF.Wide = W;
+			RF.Tall = H;
+			RF.High.Init(0.f, W * H);
+			RF.Risk.Init(0.f, W * H);
+			return RF;
+		};
+
+		const auto SamePath = [](const TArray<FVector>& A, const TArray<FVector>& B)
+		{
+			if (A.Num() != B.Num()) return false;
+			for (int32 i = 0; i < A.Num(); ++i)
+				if (!A[i].Equals(B[i], 0.01)) return false;
+			return true;
+		};
+
+		// Exact failing sequence from PR #417 finding 1:
+		// 1) Small 10x10 grid with one blocked cell warms thread_local Seen/Block with Gen=1.
+		FRouteFinder Small = MakeFlat(10, 10);
+		TArray<FVector2f> SmallBlocked = { FVector2f(1500.f, 1500.f) };
+		const TArray<FVector> SmallPath = Small.Find(FVector(150.0, 150.0, 0.0), FVector2f(2850.f, 2850.f), SmallBlocked);
+		Expect(SmallPath.Num() > 1 && SmallPath.Num() <= 25, "RouteFinder: unexpected small path length");
+		if (SmallPath.Num() > 0)
+		{
+			Expect(SmallPath[0].Equals(FVector(150.0, 150.0, 0.0), 1.0), "RouteFinder: small path wrong start");
+			Expect(SmallPath.Last().Equals(FVector(2850.0, 2850.0, 0.0), 1.0), "RouteFinder: small path did not reach target");
+		}
+
+		// 2) Bigger 20x20 flat unblocked grid right after Small:
+		// With the old Scratch.Gen = 0 bug, call #1 stopped 12 m off-target at (150, 1350).
+		FRouteFinder Big = MakeFlat(20, 20);
+		TArray<FVector2f> NoBlocked;
+		const TArray<FVector> BigFirst = Big.Find(FVector(5850.0, 150.0, 0.0), FVector2f(150.f, 150.f), NoBlocked);
+		const TArray<FVector> BigSecond = Big.Find(FVector(5850.0, 150.0, 0.0), FVector2f(150.f, 150.f), NoBlocked);
+		Expect(BigFirst.Num() == 20, "RouteFinder: big grid first call expected length 20, got " + std::to_string(BigFirst.Num()));
+		if (BigFirst.Num() > 0)
+		{
+			Expect(BigFirst[0].Equals(FVector(5850.0, 150.0, 0.0), 1.0), "RouteFinder: big grid wrong start");
+			Expect(BigFirst.Last().Equals(FVector(150.0, 150.0, 0.0), 1.0), "RouteFinder: big grid first call stopped off-target");
+		}
+		Expect(SamePath(BigFirst, BigSecond), "RouteFinder: big grid first call differed from repeat call");
+
+		// 3) Shrink back to Small, then grow again to 30x30 and verify first call matches repeat call identically.
+		const TArray<FVector> SmallRepeat = Small.Find(FVector(150.0, 150.0, 0.0), FVector2f(2850.f, 2850.f), SmallBlocked);
+		Expect(SamePath(SmallPath, SmallRepeat), "RouteFinder: small grid differed after larger grid");
+
+		FRouteFinder Huge = MakeFlat(30, 30);
+		const TArray<FVector> HugeFirst = Huge.Find(FVector(8850.0, 150.0, 0.0), FVector2f(150.f, 150.f), NoBlocked);
+		const TArray<FVector> HugeSecond = Huge.Find(FVector(8850.0, 150.0, 0.0), FVector2f(150.f, 150.f), NoBlocked);
+		Expect(HugeFirst.Num() == 30, "RouteFinder: huge grid first call expected length 30, got " + std::to_string(HugeFirst.Num()));
+		if (HugeFirst.Num() > 0)
+			Expect(HugeFirst.Last().Equals(FVector(150.0, 150.0, 0.0), 1.0), "RouteFinder: huge grid first call stopped off-target");
+		Expect(SamePath(HugeFirst, HugeSecond), "RouteFinder: huge grid first call differed from repeat call");
+	}
+
+	/** Verifies FMax's Hear() cache invalidates on talker move, live stat edit, and destroyed tape source at the same clock tick. */
+	static void TestMaxActHearCache()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		if (!OpenCleanCoast(Round, Car, 47) || !Round || !Car) return;
+
+		// Find two Coast tower sites close enough that MaxVolume reaches the WaterCannon.
+		const double PepReach = double(FGameData::Get().TowerStats("MaxVolume", 0, 0).FindRef("PepRadius") * FMax::Far);
+		int32 SiteCannon = INDEX_NONE, SiteMax = INDEX_NONE;
+		for (int32 i = 0; i < Round->Map().Sites.Num() && SiteCannon == INDEX_NONE; ++i)
+		{
+			if (!TowerFit::Fits(*Round, Round->Map().Sites[i], "WaterCannon")) continue;
+			for (int32 j = 0; j < Round->Map().Sites.Num(); ++j)
+			{
+				if (i == j || !TowerFit::Fits(*Round, Round->Map().Sites[j], "MaxVolume")) continue;
+				if (FVector::Dist2D(Round->Map().Sites[i].Where, Round->Map().Sites[j].Where) < PepReach - 50.0)
+				{
+					SiteCannon = i;
+					SiteMax = j;
+					break;
+				}
+			}
+		}
+		Expect(SiteCannon != INDEX_NONE && SiteMax != INDEX_NONE, "MaxAct: could not find two nearby Coast tower sites");
+		if (SiteCannon == INDEX_NONE || SiteMax == INDEX_NONE) return;
+
+		ATowerActor* Cannon = Round->Build(SiteCannon, "WaterCannon");
+		ATowerActor* Max = Round->Build(SiteMax, "MaxVolume");
+		Expect(Cannon != nullptr && Max != nullptr, "MaxAct: failed to build WaterCannon and MaxVolume");
+		if (!Cannon || !Max) return;
+		Round->LinkTowers();
+
+		const FDamageFrom FromCannon{ Cannon->Index, NAME_None };
+		const FVector OrigMaxLoc = Max->GetActorLocation();
+
+		// 1) Warm Hear() cache while MaxVolume is in range.
+		const float BoostInRange = FMax::Boost(*Round, FromCannon);
+		Expect(BoostInRange > 1.01f, "MaxAct: expected boost > 1 while MaxVolume is in range");
+
+		// 2) Move MaxVolume far out of range at the exact same clock tick without calling LinkTowers().
+		Max->SetActorLocation(OrigMaxLoc + FVector(50000.0, 0.0, 0.0));
+		const float BoostMovedOut = FMax::Boost(*Round, FromCannon);
+		Expect(FMath::IsNearlyEqual(BoostMovedOut, 1.f, 0.0001f),
+			"MaxAct: Hear() returned stale boost after talker moved out of range at same clock");
+
+		// 3) Move MaxVolume back in range and mutate PepDamage at the exact same clock tick.
+		Max->SetActorLocation(OrigMaxLoc);
+		const float BoostBack = FMax::Boost(*Round, FromCannon);
+		Expect(FMath::IsNearlyEqual(BoostBack, BoostInRange, 0.0001f), "MaxAct: boost did not return after moving talker back");
+		const float OldPep = Max->Stat("PepDamage");
+		Max->Stats.Add("PepDamage", OldPep * 2.f);
+		const float BoostEdited = FMax::Boost(*Round, FromCannon);
+		Expect(BoostEdited > BoostBack + 0.01f, "MaxAct: Hear() returned stale boost after live PepDamage change");
+		Max->Stats.Add("PepDamage", OldPep);
+
+		// 4) Give Cannon a tape from Max, move Max away so boost comes only from the tape, warm Hear(),
+		// then destroy Max before LinkTowers() runs; HeardFrom weak pointer must not dangle into Paid().
+		FMax::Motivate(*Round, *Max, 20.f);
+		Max->SetActorLocation(OrigMaxLoc + FVector(50000.0, 0.0, 0.0));
+		const float BoostFromTape = FMax::Boost(*Round, FromCannon);
+		Expect(BoostFromTape > 1.01f, "MaxAct: expected tape boost > 1");
+		const float MaxEarnedBefore = Max->Earned;
+		Max->Destroy();
+		const float BoostAfterDestroy = FMax::Boost(*Round, FromCannon);
+		Expect(FMath::IsNearlyEqual(BoostAfterDestroy, BoostFromTape, 0.0001f), "MaxAct: tape boost should survive after Max is destroyed");
+		FMax::Paid(*Round, FromCannon, 100.f, 100.f);
+		Expect(FMath::IsNearlyEqual(Max->Earned, MaxEarnedBefore, 0.0001f),
+			"MaxAct: Paid() fed XP through a stale cached pointer to a destroyed MaxVolume");
+	}
+
 	// ================================================================ forked runner (same pattern as Saves.cpp)
 
 	struct FCase { const char* Name; std::function<void()> Fn; };
@@ -633,6 +767,8 @@ int TestMechanics(const std::string& Repo, const std::string& Maps)
 		{ "item_grandpa_sleep_and_wake", TestGrandpaSleepAndWake },
 		{ "item_goat_chase_and_butt", TestGoatChaseAndButt },
 		{ "endless_swaps_undo_towers", TestEndlessSwapsUndoAndTowers },
+		{ "routefinder_grid_growth", TestRouteFinderGridGrowth },
+		{ "maxact_hear_cache_invalidation", TestMaxActHearCache },
 	};
 
 	int Passed = 0;
