@@ -669,7 +669,7 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 	// Where things fall slowly, a car hangs in the air for a moment at the top of a jump. That isn't lying around, unless it's upside down and doesn't move.
 	// The same goes for a jump straight up anywhere: at the top the car is slow for longer than the hop waits, and it got the hop metres above the ground.
 	// A car that hangs on an edge with the ground far below doesn't move, and that one does get its hop.
-	const bool bHangs = State.AirTime > 0.3f && (Sim.Place.AirGravity < 0.9f ? Up.Z >= 0.4f || Speed > 50.f : Sim.MetresUp() > LyingHigh && Speed > 50.f);
+	const bool bHangs = State.AirTime > 0.3f && (Sim.Place.AirGravity < 0.9f ? Up.Z >= 0.4f || Speed > 50.f : State.HighUp > LyingHigh && Speed > 50.f);
 	const bool bLying = State.GroundedWheels < 2 && Speed < 350.f && !bHangs;
 	LyingTime = bLying ? LyingTime + Dt : 0.f;
 	if (LyingTime > 0.55f)
