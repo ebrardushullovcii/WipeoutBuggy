@@ -156,6 +156,10 @@ namespace EnginePicture
 			[] { return FGameFirst::IsOn(); },
 			[](bool bOn) { FGameFirst::Set(bOn); }).EveryCar();
 		P.Action(TEXT("The game's priority in Windows right now"), nullptr, [] { return FGameFirst::Summary(); });
+		P.Switch(TEXT("Keep shader, IO and background pools below normal while game goes first"), "EngCalmPools",
+			[] { return FGameFirst::IsCalmPoolsOn(); },
+			[](bool bOn) { FGameFirst::SetCalmPools(bOn); }).EveryCar();
+		P.Action(TEXT("Background pools kept below normal right now"), nullptr, [] { return FGameFirst::PoolsSummary(); });
 
 		P.Choice(TEXT("HZB occlusion culling"), "EngHzbOcc",
 			[] { return TArray<FString>{ TEXT("Hardware queries (0)"), TEXT("HZB (1)") }; },
