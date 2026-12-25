@@ -1034,12 +1034,19 @@ void AMenuTest::Fill()
 		// -LookOnly: just the pictures from the car, for the other maps.
 		const auto Says = [](const TCHAR* When) { const FString Now = FLookOne::Summary(); UE_LOG(LogTemp, Display, TEXT("MENU: look 1 %s: %s"), When, *Now); return Now; };
 		const auto Quality = [this](int32 Level) { for (const TCHAR* Group : { TEXT("sg.ShadowQuality"), TEXT("sg.PostProcessQuality") }) GEngine->Exec(GetWorld(), *FString::Printf(TEXT("%s %d"), Group, Level)); };
+		const TSharedRef<TPair<double, uint64>> Counted = MakeShared<TPair<double, uint64>>(0., 0);
 		const auto Drive = [this](float Throttle) { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Throttle; };
 		const auto Panel = [this] { return GetGameInstance()->GetSubsystem<UTunePanel>(); };
 		Stops = {
 			{ TEXT("start"), 3.f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
 			{ TEXT("from_the_car"), 4.f, [this, Drive] { Round->bEndlessHealth = true; Drive(.35f); }, [Says] { return Says(TEXT("as the game comes")).StartsWith(TEXT("On")); } },
-			{ TEXT("further_on"), 4.f, nullptr, nullptr } };
+			// How many pictures a second it made on the way, for places that are compared with and without a light: rough, the PC does other things too.
+			{ TEXT("further_on"), 4.f, [Counted] { Counted->Key = FPlatformTime::Seconds(); Counted->Value = GFrameCounter; }, [Counted]
+				{
+					const double Took = FPlatformTime::Seconds() - Counted->Key;
+					UE_LOG(LogTemp, Display, TEXT("MENU: %.0f pictures a second over the last %.1f s, on the way from the first picture to the second"), Took > 0. ? double(GFrameCounter - Counted->Value) / Took : 0., Took);
+					return true;
+				} } };
 		if (FParse::Param(FCommandLine::Get(), TEXT("LookOnly"))) return;
 		Stops.Append({
 			{ TEXT("high"), 2.5f, [Quality, Drive] { Drive(0.f); Quality(2); }, [Says] { return Says(TEXT("at High")).StartsWith(TEXT("Off")); } },
