@@ -49,6 +49,9 @@ public:
 	/** The models of these merged towers, and of everything that merged towers send out. */
 	static void ArtOf(const TArray<FName>& Towers, TArray<FString>& Out);
 
+	/** One paint per tower instead of up to eight, and two more light versions for far away. Made by Tools/build_merged_one.py. 0 draws the towers as they were imported. */
+	static inline int32 OnePaint = 1;
+
 	void Setup(AActor* InOwner) { Owner = InOwner; }
 	/** Registers a model's pool descriptors before it shows for the first time. */
 	void Need(FName Model);
@@ -70,6 +73,14 @@ private:
 		struct FPart { FString Mesh; int32 Lod = 0; bool bAim = false; };
 		TArray<FPart> Parts;
 		int32 Lods = 1;
+		/** Where the ones with one paint start in Parts, and from how many cm on each of their versions shows. Empty when there are none. */
+		int32 FirstOne = 0;
+		TArray<double> From;
+		/** Each paint's line in the material's table: which line, how rough, how metal, which picture. */
+		TMap<FString, FVector4f> Paints;
+		bool IsOne() const { return OnePaint > 0 && From.Num() > 0; }
+		/** The parts that are drawn now, as the first and the one after the last. */
+		FIntPoint Drawn() const { return IsOne() ? FIntPoint(FirstOne, Parts.Num()) : FIntPoint(0, FirstOne); }
 		TMap<FName, FClip> Clips;
 		FName First, Aim;
 		TSet<FName> Aimed;
@@ -97,14 +108,15 @@ private:
 	struct FShown
 	{
 		TArray<FPool> Pools, Shades;
-		TMap<FString, TArray<UMaterialInstanceDynamic*>> Lamps;
 		TMap<FString, float> GlowValues;
 	};
 
 	static const TMap<FName, FModel>& All();
 	static const FModel* Find(FName Model) { return All().Find(Model); }
 	static float Frame(const FModel& M, FName Clip, float Time);
-	UInstancedStaticMeshComponent* EnsurePool(FShown& InShown, FPool& InPool);
+	UInstancedStaticMeshComponent* EnsurePool(FName Model, FShown& InShown, FPool& InPool);
+	/** Lets the lamps with Key in their name glow on this mesh, whichever way it is painted. */
+	static void Light(FName Model, UInstancedStaticMeshComponent* Comp, const FString& Key, float Value);
 
 	TMap<FName, FShown> Shown;
 	AActor* Owner = nullptr;

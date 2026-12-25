@@ -32,6 +32,7 @@
 #include "LightShapes.h"
 #include "LooseThings.h"
 #include "MapActors.h"
+#include "MergedArt.h"
 #include "MapTrick.h"
 #include "OnePaint.h"
 #include "Materials/Material.h"
@@ -1075,6 +1076,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->RefreshSkin();
 		});
 
+	AddOpt("MergedOne", TEXT("OPT: A merged tower has one paint, and is lighter far away"),
+		{ { TEXT("One paint, five versions"), 1.f }, { TEXT("Up to eight paints, three versions, as before"), 0.f } },
+		[](float V) { FMergedArt::OnePaint = V > 0.5f ? 1 : 0; });
+
 	AddOpt("SkinShadows", TEXT("OPT: One-mesh towers redraw their shadow only when a part moved"),
 		{ { TEXT("When a part moved"), 1.f }, { TEXT("In every picture"), 0.f } },
 		[](float V)
@@ -1317,8 +1322,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("SkinNear", TEXT("Towers"), TEXT("One-mesh towers get lighter nearer"), TEXT("wb.TowerSkinLodScale"), { { TEXT("At 70% of the way"), 0.7f }, { TEXT("At half the way"), 0.5f }, { TEXT("At a third"), 0.33f } });
 	AddVar("TowerShadowRate", TEXT("Towers"), TEXT("Shadows of moving towers, times a second"), TEXT("wb.TowerShadowRate"), { { TEXT("60"), 60.f }, { TEXT("30"), 30.f } });
 	AddVar("MergedLightShadows", TEXT("Towers"), TEXT("Merged towers: shadow of the lighter version"), TEXT("wb.MergedLightShadows"), { { TEXT("On"), 1.f } });
-	AddVar("MergedNear", TEXT("Towers"), TEXT("Merged towers: LOD switch distance"), TEXT("wb.MergedLodScale"),
-		{ { TEXT("25 and 58 m"), 0.5f }, { TEXT("18 and 40 m"), 0.35f } });
+	AddVar("MergedNear", TEXT("Towers"), TEXT("Merged towers get lighter nearer"), TEXT("wb.MergedLodScale"),
+		{ { TEXT("At half the way"), 0.5f }, { TEXT("At a third"), 0.35f } });
 	AddVar("ModelNear", TEXT("Towers"), TEXT("Towers and scenery get simpler"), TEXT("r.StaticMeshLODDistanceScale"),
 		{ { TEXT("1.5 times sooner"), 1.5f }, { TEXT("2.5 times sooner"), 2.5f } });
 
