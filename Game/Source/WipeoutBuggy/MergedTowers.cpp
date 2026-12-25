@@ -297,11 +297,11 @@ void FMergedAct::Settle()
 
 void FMergedAct::End()
 {
+	FPhony::MergedStop(*this);
 	const UWorld* World = T.GetWorld();
 	if (!World || World->bIsTearingDown || !IsValid(C)) return;
 	DropRiders();
 	Stopped();
-	FPhony::MergedStop(*this);
 	if (Attraction) C->StopAttracting(Attraction);
 	Attraction = 0;
 	if (!bArt) return;
