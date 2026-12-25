@@ -1078,9 +1078,12 @@ void USunShadowsSubsystem::Tick(float DeltaTime)
 	UWorld* WorldPtr = GetWorld();
 	if (!WorldPtr) return;
 
-	if (bAppliedKeepState != FSunShadows::Keeps() || bAppliedProxyState != FSunShadows::bBigProxies
-		|| (FSunShadows::Keeps() && !CachedSun.IsValid()))
+	// A level without a sun is looked through again once a second, not in every frame: applying goes over everything that casts a shadow.
+	if (SunLookWait > 0.f) SunLookWait -= DeltaTime;
+	const bool bLooksForSun = FSunShadows::Keeps() && !CachedSun.IsValid() && SunLookWait <= 0.f;
+	if (bAppliedKeepState != FSunShadows::Keeps() || bAppliedProxyState != FSunShadows::bBigProxies || bLooksForSun)
 	{
+		SunLookWait = 1.f;
 		ApplyNow(true);
 	}
 

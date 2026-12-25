@@ -563,7 +563,7 @@ void UProfile::UnlockEverything()
 
 void UProfile::WinMap(FName Map, FName Difficulty)
 {
-	Settle();
+	Adopt(); Settle(); // an empty save that F1 switched on is a new start here too, as after a round
 	Records.FindOrAdd(Map).FindOrAdd(Difficulty).bWon = true;
 	if (IsGentle()) { FPay Pay; HandOut(Pay, Map, -1); } // from the F1 menu, so nothing waits
 	Save();
@@ -580,7 +580,7 @@ void UProfile::SetStars(int32 Many)
 {
 	// One after the other, the way a player would get them.
 	static const FName Order[3] = { "Easy", "Medium", "Hard" };
-	Settle();
+	Adopt(); Settle();
 	Extras.Reset(); for (auto& M : Records) for (auto& D : M.Value) D.Value.bWon = false;
 	for (const FDataRow& R : FGameData::Get().Table("maps").Rows)
 	{
