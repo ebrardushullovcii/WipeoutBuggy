@@ -63,6 +63,7 @@ set: tower_stats.LightningTower_*_Damage.Value = *0.8
 | `place: 32 60 90` | The car at x, y, looking to 90 degrees |
 | `wave 9: 60 Surfer in groups of 10 on road 1 from 0 over 10` | Your own wave. The first line for a wave throws out what was in it |
 | `seconds: 60` | Stop then |
+| `fps: 144` | Pictures a second (default 60; also `--fps` on the command line, or `HARNESS_FPS` for direct `play` runs) |
 
 ### Different numbers
 
