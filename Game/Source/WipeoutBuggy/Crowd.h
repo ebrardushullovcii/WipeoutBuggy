@@ -306,6 +306,8 @@ public:
 	void Celebrate();
 	/** Gone without being beaten, so for nobody's XP. */
 	void Leave(FSurfer& S, float Seconds);
+	/** Clears pending surfer bursts, sandcastles and unhatched eggs when a boss kill ends the wave. */
+	void DropPending() { Births.Reset(); Special.ClearCastles(); Fresh.ClearEggs(); }
 	/** Forgets the tank, a tower or the car, and goes on from here: along the road, or over the open ground. */
 	void BackToRoad(FSurfer& S);
 	/** False while a normal surfer stands in for this enemy. */

@@ -62,6 +62,7 @@ public:
 	bool Quiets(const ATowerActor& T) const;
 	/** Unhatched eggs that will still bring surfers in, so a wave doesn't end before they are cleared. */
 	int32 Pending() const { return Eggs.Num(); }
+	void ClearEggs() { Eggs.Reset(); }
 	/** Clears active telegraphs, clips, socks and queued waiters when the round is over. */
 	void Celebrate();
 	/** Helpless on the ground (belly, stare, timber, dizzy, snow): The Big Hunk waits instead of cutting that short. */

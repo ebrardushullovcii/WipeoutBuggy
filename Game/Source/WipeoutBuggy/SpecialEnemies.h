@@ -92,6 +92,7 @@ public:
 	static bool HasNumbers() { return Table().Num() > 0; }
 	/** An open sandcastle: the wave isn't over. */
 	bool KeepsWave() const { return Castles.ContainsByPredicate([](const FCastle& C) { return C.Left > 0; }); }
+	void ClearCastles() { Castles.Reset(); }
 	TArray<FFarNews> FarAway() const;
 	/** For whoever wants to build a tower there. */
 	bool IsCastle(const FVector2f& At, float Within) const;
