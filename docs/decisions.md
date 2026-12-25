@@ -6,9 +6,19 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 24 December 2026, 19:30, with more kinds of towers per map. Before that: 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 25 December 2026, 01:11 UTC, with five small rules from the bug hunt. Before that: 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
+
+### Five small rules from the bug hunt · 25 December 2026, 01:11 UTC
+
+The bug hunt proposed these and the owner said yes to all five: "sounds good". Each one still has a line in the F1 menu that turns it around.
+
+- **The moon's round is won when Planet Gouda falls,** even with surfers left, as `EndBossEndsRound` in `maps.csv` says. Until now no code read that column for the moon, and the round went on until everybody was gone. Whoever is left goes home for nobody's XP, and nobody else comes. F1, page Round: "The final boss ends the round, where the maps table says so".
+- **Missing the plane in Final Boarding Call pays nothing,** like running out of time in any race. Until now it still paid the 10 points for "Finishing at all" and the style hits, right under "You weren't on it". F1, page Race: "A missed plane still pays for finishing".
+- **Out of time with nobody at the finish gets its own words:** "Nobody got there in time, not even the Tank Chasers. Try again." Until now the sign said that the Tank Chasers got there first, also when no rival had finished. A race is over after 400 seconds, and the new F1 line "A race is over after" on the page Race shortens that, to see the sign without waiting.
+- **"Keep both" holds for two minutes.** A merge you turned down isn't offered again at the very next chest, but only after `MergeAskAgainSeconds` in `rules.csv`, 120 seconds. Until now every chest asked again. It still comes back, so a no is never for good. F1, page Loot: "After \"keep both\", a chest asks again after", and 0 is how it was.
+- **Undo in endless gives a merged weapon back as big as it was.** A merged weapon grows a little on the car with every wave. Swapping it out and taking that back made it small again. Only its size, nothing about what it does. What the replacement gained in the meantime is still gone, because Undo means as it was before. F1, page Endless: "Undo gives a merged weapon back at the size it had grown to".
 
 ### After the first full round · 24 December 2026, 03:40
 
@@ -237,14 +247,6 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **How strong the rivals are in each race** (24 December): with a new car a good player should win about half of the races and a careful one about one in five, and no race should be much easier than the others unless it opens earlier. Each race has two numbers of its own for that in `race_tracks.csv`: `RivalPace`, how fast its rivals are on the last part, and `RivalWait`, how much the ones far ahead wait for you. Salt Rush and Pipe Dream keep the full waiting. The five newer races get half of it, because less goes wrong for the player there and the full waiting made them too easy. In Down the Drain the rivals also ease off for the flood, which carried them away so that nobody could win. Measured with robot drivers, see [balance.md](balance.md#how-hard-the-races-are).
 - **Where the crowds come from** (24 December): three of four basic surfers leave the roads, as the owner decided, but from wave 11 on every wave has one main road where 65% of it lands and stays together. It's another road every wave. That way there's always one big crowd for the car and still somebody coming from every side. Nobody leaves in waves 1 to 7 and the full share only does from wave 15, because the few early towers stand at the roads and the tank lost a quarter in the first ten waves without that. Towers kept their ranges. The numbers are in `rules.csv` and on the F1 page Crowd.
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
-
-**Proposals from the bug hunt (24 December).** The owner hasn't seen them yet. Each one has a line in the F1 menu that turns it around.
-
-- **The moon's round is won when Planet Gouda falls,** even with surfers left, as `EndBossEndsRound` in `maps.csv` says. Until now no code read that column for the moon, and the round went on until everybody was gone. Whoever is left goes home for nobody's XP, and nobody else comes. F1, page Round: "The final boss ends the round, where the maps table says so".
-- **Missing the plane in Final Boarding Call pays nothing,** like running out of time in any race. Until now it still paid the 10 points for "Finishing at all" and the style hits, right under "You weren't on it". F1, page Race: "A missed plane still pays for finishing".
-- **Out of time with nobody at the finish gets its own words:** "Nobody got there in time, not even the Tank Chasers. Try again." Until now the sign said that the Tank Chasers got there first, also when no rival had finished. A race is over after 400 seconds, and the new F1 line "A race is over after" on the page Race shortens that, to see the sign without waiting.
-- **"Keep both" holds for two minutes.** A merge you turned down isn't offered again at the very next chest, but only after `MergeAskAgainSeconds` in `rules.csv`, 120 seconds. Until now every chest asked again. It still comes back, so a no is never for good. F1, page Loot: "After \"keep both\", a chest asks again after", and 0 is how it was.
-- **Undo in endless gives a merged weapon back as big as it was.** A merged weapon grows a little on the car with every wave. Swapping it out and taking that back made it small again. Only its size, nothing about what it does. What the replacement gained in the meantime is still gone, because Undo means as it was before. F1, page Endless: "Undo gives a merged weapon back at the size it had grown to".
 
 ## Still open
 
