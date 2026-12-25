@@ -999,6 +999,12 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
 			ApplyConsoleVars(OldVsmShadowVars, 1.f, bOn);
 			ApplyConsoleVars(OldOccBufVars, 1.f, bOn);
+			// The list above is written by hand. Switches added since then come along here, and every line shows afterwards where it stands.
+			for (FSpeedSwitch& Sw : FSpeedSwitches::All())
+			{
+				if (!Sw.bOptimization || Sw.Key == "AllOpts") continue;
+				if (Sw.Key == "AllCodeOpts") Sw.Now = bOn ? 0 : 1; else FSpeedSwitches::Set(Sw, bOn ? 0 : 1);
+			}
 		});
 
 	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
@@ -1538,6 +1544,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("GpuScenePar", TEXT("Offscreen"), TEXT("Offscreen: parallel GPU Scene upload threshold"),
 		TEXT("r.GPUScene.ParallelUpdate"),
 		{ { TEXT("64 items"), 64.f }, { TEXT("128 items"), 128.f } }, true, false);
+	AddOwn("KeepUnseenFx", TEXT("Offscreen"), TEXT("Offscreen: puffs, drops & splashes that start off screen wait for the camera"),
+		{ { TEXT("Kept while there is room"), 1.f }, { TEXT("Dropped for good, as before"), 0.f } },
+		[](float V) { FViewCull::bKeepUnseenFx = V > 0.5f; });
+
 	AddOwn("UnregEmptyGroups", TEXT("Offscreen"), TEXT("Offscreen: unregister empty pooled groups (crowd, weapons, towers, puffs)"),
 		{ { TEXT("Registered (as before)"), 0.f }, { TEXT("Empty groups unregistered"), 1.f } },
 		[SetUnregEmptyGroupsNow](float V) { SetUnregEmptyGroupsNow(V > 0.5f); }, false, true);

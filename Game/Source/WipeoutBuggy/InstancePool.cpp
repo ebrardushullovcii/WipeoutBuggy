@@ -1,6 +1,7 @@
 #include "InstancePool.h"
 #include "Engine/StaticMesh.h"
 #include "LightShapes.h"
+#include "Misc/App.h"
 #include "Materials/MaterialInterface.h"
 #include "PooledMesh.h"
 #include "SpeedSwitches.h"
@@ -185,14 +186,13 @@ void FInstancePool::End()
 	const int32 Used = Now.Num();
 	if (Used > 0)
 	{
-		IdleFrames = 0;
+		LastUsed = FApp::GetCurrentTime();
 		if (!Mesh->IsRegistered() && Mesh->GetOwner() && !Mesh->GetOwner()->IsActorBeingDestroyed()) Mesh->RegisterComponent();
 		if (!Mesh->IsVisible()) Mesh->SetVisibility(true);
 	}
 	else if (FViewCull::bHideEmptyPools)
 	{
-		if (IdleFrames < 240) ++IdleFrames;
-		else
+		if (FApp::GetCurrentTime() - LastUsed >= IdleSeconds)
 		{
 			if (Mesh->IsVisible()) Mesh->SetVisibility(false);
 			if (bUnregEmpty && Mesh->IsRegistered()) Mesh->UnregisterComponent();

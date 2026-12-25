@@ -137,7 +137,8 @@ private:
 		bool bHasPrev = false;
 		bool bInDirtyList = false;
 		bool bShadowCachedStatic = false;
-		uint64 LastMutatedFrame = 0;
+		/** When a part of it last changed, in the app's seconds. */
+		double LastMutatedAt = 0.0;
 		TArray<int32> DirtySlots;
 	};
 

@@ -6,6 +6,7 @@
 #include "HAL/IConsoleManager.h"
 #include "InstancePool.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/App.h"
 #include "PooledMesh.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "SpeedSwitches.h"
@@ -264,7 +265,7 @@ void FTowerArt::EnsureComponent(FPool& InPool)
 	Comp->RegisterComponent();
 	InPool.Comp = Comp;
 	InPool.bShadowCachedStatic = false;
-	InPool.LastMutatedFrame = GFrameCounter;
+	InPool.LastMutatedAt = FApp::GetCurrentTime();
 	ApplyCullDistances(InPool);
 }
 
@@ -288,7 +289,7 @@ void FTowerArt::SyncPoolVisibility(FPool& InPool)
 
 void FTowerArt::MarkPoolMutated(FPool& InPool)
 {
-	InPool.LastMutatedFrame = GFrameCounter;
+	InPool.LastMutatedAt = FApp::GetCurrentTime();
 	if (InPool.bShadowCachedStatic)
 	{
 		InPool.bShadowCachedStatic = false;
@@ -336,7 +337,8 @@ void FTowerArt::RefreshEmptyVisibility()
 
 void FTowerArt::RefreshStaticShadows()
 {
-	const uint64 FrameNow = GFrameCounter;
+	// In seconds, not pictures: a quarter of a second of quiet, whatever the picture rate.
+	const double TimeNow = FApp::GetCurrentTime();
 	for (FPool& Pool : Pools)
 	{
 		UInstancedStaticMeshComponent* Comp = Pool.Comp.Get();
@@ -351,7 +353,7 @@ void FTowerArt::RefreshStaticShadows()
 				else Comp->MarkRenderStateDirty();
 			}
 		}
-		else if (!Pool.bShadowCachedStatic && FrameNow > Pool.LastMutatedFrame + 15)
+		else if (!Pool.bShadowCachedStatic && TimeNow > Pool.LastMutatedAt + 0.25)
 		{
 			Pool.bShadowCachedStatic = true;
 			Comp->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Static;
@@ -684,7 +686,7 @@ void FTowerArt::EndFrame()
 		for (FPool& Pool : Pools)
 		{
 			if (Pool.bHasPrev || Pool.bShadowCachedStatic) continue;
-			if (NowFrame <= Pool.LastMutatedFrame + 45) continue;
+			if (FApp::GetCurrentTime() <= Pool.LastMutatedAt + 0.75) continue; // three quarters of a second of quiet, whatever the picture rate
 			if (UInstancedStaticMeshComponent* Comp = Pool.Comp.Get())
 			{
 				if (Comp->CastShadow && Comp->GetInstanceCount() > 0)
