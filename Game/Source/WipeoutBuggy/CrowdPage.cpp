@@ -49,6 +49,8 @@ namespace CrowdPage
 		Surf("SurfTowerShare", TEXT("Tower XP passed on when the car hits riders"), TEXT("x"), 0.05, 0, 1);
 		Surf("SurfStars", TEXT("Riders’ stars fly to the car within"), TEXT("m"), 5, 0, 100);
 		Surf("SurfHitShare", TEXT("Damage from attacks and rams after riding"), TEXT("x"), 0.05, 0, 1);
+		Surf("OutOfReachSeconds", TEXT("Out of reach (water, behind a fence): back after this long, 0 is never"), TEXT("s"), 1, 0, 30);
+		Surf("OutOfReachClimbs", TEXT("Out of reach: climbs out when land is this close, further away it's gone"), TEXT("m"), 5, 0, 200);
 		P.Switch(TEXT("Calmer first waves"), "CrowdCalm", [] { return ACrowd::bCalmStart; }, [](bool b) { ACrowd::bCalmStart = b; });
 		P.Switch(TEXT("Bosses throw a soft ground shadow"), "BossShadows", [] { return ACrowd::bBossShadows; }, [](bool b) { ACrowd::bBossShadows = b; }).Starts(1);
 		P.Number(TEXT("How wide that shadow is"), TEXT("x"), "BossShadowSize", 0.05, 0.5, 2.5, 2, [] { return ACrowd::BossShadowSize; }, [](double V) { ACrowd::BossShadowSize = V; }).Starts(1.25);

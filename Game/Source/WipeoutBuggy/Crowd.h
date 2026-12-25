@@ -176,6 +176,8 @@ struct FSurfer
 	FVector2f StuckAt = FVector2f::ZeroVector;
 	float StuckTime = 0.f;
 	double EscapeUntil = 0;
+	/** Seconds in a row at a place that no way leads away from. See ACrowd::BringBack. */
+	float OutOfReach = 0.f;
 	/** Turned to the car because it came near: how far away it may get before they give up, in m, and when they may turn to it again. 0 while they aren't. */
 	float CarLeash = 0.f;
 	double CarAgain = 0;
@@ -595,6 +597,8 @@ private:
 	void TurnToCar(FSurfer& S, const FVector& CarAt);
 	void LeaveCar(FSurfer& S);
 	void SendRiders();
+	/** OutOfReachSeconds in the rules table: nobody holds a wave open from a place that no way leads away from. */
+	void BringBack();
 	void SurfToCar(FSurfer& S, float Dt);
 	float SurfSpeed = 0.f, SurfLead = 0.f, SurfBrake = 0.f, SurfLand = 0.f, SurfSeconds = 0.f, SurfGuard = 0.f;
 	/** Read once a tick for everybody: cm, seconds, and whether the wave is late enough. */

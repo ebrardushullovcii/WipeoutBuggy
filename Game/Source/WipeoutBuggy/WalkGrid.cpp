@@ -222,6 +222,26 @@ FVector2f FWalkGrid::Way(int32 Gate, const FVector2f& At) const
 	return Gate >= 0 && Ways ? Ways->Rough.Down(Ways->Far[Gate], At) : Fine.Down(Stages[Now].Far, At);
 }
 
+bool FWalkGrid::Nearest(const FVector2f& At, float Reach, FVector2f& Out) const
+{
+	if (Now == INDEX_NONE || Fine.W <= 0) return false;
+	const TArray<uint16>& Far = Stages[Now].Far;
+	const int32 X = FMath::Clamp(FMath::FloorToInt((At.X - Fine.X0) / Fine.Cell), 0, Fine.W - 1), Y = FMath::Clamp(FMath::FloorToInt((-At.Y - Fine.Y0) / Fine.Cell), 0, Fine.H - 1);
+	const int32 Rings = FMath::Min(FMath::CeilToInt(Reach / Fine.Cell) + 1, FMath::Max(Fine.W, Fine.H));
+	float Best = FMath::Square(Reach);
+	bool bFound = false;
+	// Ring by ring around the cell, until no further ring can hold anything closer.
+	for (int32 R = 0; R <= Rings && FMath::Square(FMath::Max(R - 1, 0) * Fine.Cell) <= Best; ++R)
+		for (int32 B = Y - R; B <= Y + R; ++B)
+			for (int32 A = X - R; A <= X + R; A += B == Y - R || B == Y + R ? 1 : FMath::Max(2 * R, 1))
+			{
+				if (A < 0 || B < 0 || A >= Fine.W || B >= Fine.H || Far[B * Fine.W + A] == None) continue;
+				const FVector2f M = Fine.Middle(B * Fine.W + A);
+				if (const float D = FVector2f::DistSquared(M, At); D <= Best) { Best = D; Out = M; bFound = true; }
+			}
+	return bFound;
+}
+
 FVector2f FWalkGrid::Escape(int32 Gate, const FVector2f& At) const
 {
 	if (Now == INDEX_NONE) return FVector2f::ZeroVector;

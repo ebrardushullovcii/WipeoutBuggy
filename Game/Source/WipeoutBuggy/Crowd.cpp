@@ -776,6 +776,7 @@ void ACrowd::Advance(float Dt)
 	SurfLand = FNonstop::Num("SurfLand") * 100.f; SurfSeconds = FNonstop::Num("SurfSeconds"); SurfGuard = FNonstop::Num("SurfGuard");
 	const bool bRides = FNonstop::Num("SurfOn") > 0.f;
 	if (bRides && bThink && FMath::FloorToInt(Now) != FMath::FloorToInt(Now - Dt)) SendRiders();
+	if (bThink && FMath::FloorToInt(Now) != FMath::FloorToInt(Now - Dt)) BringBack();
 	for (int32 i = 0; i < Surfers.Num(); ++i)
 	{
 		FSurfer& S = Surfers[i];
@@ -888,6 +889,43 @@ void ACrowd::MoveFlying(FSurfer& S, float Dt)
 	S.Vel.Z = 0;
 	S.Spin = S.SpinSpeed = 0;
 	SetMood(S, ESurferMood::Slide);
+}
+
+void ACrowd::BringBack()
+{
+	// Once a second. A place counts as out of reach when the walking grid knows no way from it to the tank: the water behind a landing, the far side of a fence, beyond the edge of the map.
+	// Neither the car nor a tower gets there, so whoever is thrown or pushed there could hold a wave open for as long as they like.
+	const float After = FNonstop::Num("OutOfReachSeconds");
+	if (After <= 0.f || !Grid.IsLoaded()) return;
+	const float Climbs = FNonstop::Num("OutOfReachClimbs") * 100.f;
+	const ABuggyPawn* Buggy = Round->Car();
+	const FVector CarAt = Buggy ? Buggy->GetActorLocation() : FVector(1e9f);
+	for (int32 i = 0; i < Surfers.Num(); ++i)
+	{
+		FSurfer& S = Surfers[i];
+		const bool bBusy = S.bDead || S.bOurs || S.bUnder || InAir(S) || Now < S.HoldUntil || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Slide || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Cheer;
+		// Whoever hits the tank or a tower stands where the car and the towers get at them, whatever the grid says about that spot. The same goes for everybody within 25 m of the car.
+		// Otherwise a car parked off the grid would make its hunters disappear, one by one and for their XP.
+		if (bBusy || S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::HitTower || FVector::DistSquared2D(S.Pos, CarAt) < FMath::Square(2500.f) || Grid.Left(S.Flat()) >= 0.f)
+		{
+			S.OutOfReach = 0.f;
+			continue;
+		}
+		S.OutOfReach += 1.f;
+		if (S.OutOfReach < After) continue;
+		S.OutOfReach = 0.f;
+		// Bosses always come back, from however far. The others climb out when land is close, and are gone when it isn't. The player gets what they are worth.
+		if (FVector2f To; Grid.Nearest(S.Flat(), S.Info->bBoss ? 1e7f : Climbs, To))
+		{
+			if (S.TankSlot != INDEX_NONE) { TakenSlots.Remove(S.TankSlot); S.TankSlot = INDEX_NONE; }
+			S.Pos = FVector(To.X, To.Y, Ground(To, S.Pos.Z + 2000.f) + S.Lift); S.Was = S.Pos; S.Vel = FVector::ZeroVector;
+			S.Tower = INDEX_NONE; S.bSwinging = false; bRoadDirty = true;
+			SetMood(S, ESurferMood::GetUp);
+			Play(S, ESurferClip::GetUp, 1.6f, true);
+			Round->Noise("Slide", S.Pos);
+		}
+		else if (!S.Info->bBoss) { Round->Noise("Slide", S.Pos); S.bWhole = true; Beat(S, FDamageFrom()); } // in one piece: nobody jumps out of a carrier that is gone
+	}
 }
 
 void ACrowd::SendRiders()
