@@ -85,7 +85,7 @@ All in `data/surprises.csv`, at the end, and every one is a line in the F1 menu.
 | `DeniedBoardSpeed`, `DeniedBoardSeconds`, `DeniedDamage` | 24, 0.8, 0.5 | A board's speed in m/s and its time, and the share of a basic surfer's health it costs |
 | `MintSeconds`, `MintCount`, `MintBackMetres` | 10, 5, 10 | All of it, how many wait at the floss, how far back the twang flings them |
 | `MintLeadMetres`, `MintCallMetres` | 25, 40 | How far ahead the floss is, and from how far it stops surfers |
-| `LooseSeconds`, `LooseCount`, `LooseXp` | 12, 3, 10 | All of it, how many riders, XP each |
+| `LooseSeconds`, `LooseCount`, `LooseXp` | 18, 3, 10 | All of it, how many riders, XP each |
 | `LooseReachMetres`, `LooseCallMetres`, `LooseAwayMetres` | 2.2, 150, 150 | How close to the ground beneath a rider the car has to come, from how far the chair catches surfers, how far from the car the chair may be |
 
 **The balance:** a map's two pay 30 XP and nothing (moon), 40 XP and a few hurt surfers (corn field), a quarter of the car's health and 30 XP (ski valley), nothing and a few hurt surfers (airport), nothing and 30 XP (ship), each once in a round of 30 waves. The soup heals a car that is still alive, and never above full. **What a popped cob and the three boards take out of a wave has to be measured in balance runs.** A board flies 19 m and is 7.4 m wide, so on a full road the three can meet a few dozen surfers. Half a basic surfer's health doesn't finish a healthy one, but it finishes whoever the towers have worked on.

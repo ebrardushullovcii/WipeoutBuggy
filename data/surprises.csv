@@ -104,7 +104,7 @@ MintCount,5,surfers,Mint Condition: how many wait at the floss
 MintBackMetres,10,metres,Mint Condition: how far back down the road the twang flings them
 MintLeadMetres,25,metres,Mint Condition: how far ahead of the car the floss is strung
 MintCallMetres,40,metres,Mint Condition: from how far it stops surfers on their way
-LooseSeconds,12,seconds,Loose Change: from the chair catching them until it lets them down
+LooseSeconds,18,seconds,Loose Change: from the chair catching them until it lets them down
 LooseCount,3,surfers,Loose Change: how many riders the chair catches
 LooseXp,10,XP,Loose Change: from each rider's pockets
 LooseReachMetres,2.2,metres,Loose Change: how close the car has to come to the ground beneath a rider
