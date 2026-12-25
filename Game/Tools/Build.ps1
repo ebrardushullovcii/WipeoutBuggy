@@ -16,13 +16,13 @@ $ErrorActionPreference = 'Stop'
 $Engine = Find-Engine $Engine
 $batch = "$Engine\Engine\Build\BatchFiles"
 $config = if ($Shipping) { 'Shipping' } else { 'Development' }
-# A few compile jobs at a time keep a 16 GB PC usable. Each one needs up to 1 GB.
-# Without -UBADisableWaitOnMem, Unreal runs only one at a time as soon as the page file is 80% full, and here it nearly always is.
+# On 25 December, 29 compiler processes used 0.6 to 1.4 GB of RAM each, with about 1.6 to 2.2 GB committed per process.
+# Allow about 7.5 GB free before trying a fourth job. Keep Unreal's memory checks enabled.
 # Only one compiler can run at a time, across all checkouts. -WaitMutex waits for the other one, the compile inside RunUAT would just fail.
 $targets = if ($SkipCompile -or (($Swap -or $Check) -and -not $Package)) { @() } elseif ($GameOnly) { @('WipeoutBuggy') } elseif ($Package) { @('WipeoutBuggyEditor', 'WipeoutBuggy') } else { @('WipeoutBuggyEditor') }
 foreach ($target in $targets) {
   $targetConfig = if ($target -eq 'WipeoutBuggy') { $config } else { 'Development' }
-  & "$batch\Build.bat" $target Win64 $targetConfig "-Project=$Project" -WaitMutex -NoUBA -DisableAdaptiveUnity "-MaxParallelActions=$Jobs" -UBADisableWaitOnMem
+  & "$batch\Build.bat" $target Win64 $targetConfig "-Project=$Project" -WaitMutex -NoUBA -DisableAdaptiveUnity "-MaxParallelActions=$Jobs"
   if ($LASTEXITCODE) { throw "Compiling $target ($targetConfig) failed." }
 }
 $out = Join-Path $Game 'Packaged'

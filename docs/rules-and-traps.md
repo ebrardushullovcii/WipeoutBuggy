@@ -25,6 +25,7 @@ These add to [AGENTS.md](../AGENTS.md#leave-the-computers-tidy).
 - **Mac:** keep 3 GB of memory free. Pause heavy work when the battery is below 25%.
 - **Don't search a whole drive.**
 - **Several agents share one checkout.** Commit only your own files, merge instead of rebasing, and never stash, reset or delete what you didn't make.
+- **Keep new declarations close to their users.** On 25 December, changing `Crowd.h`, `RoundGame.h` or `BuggyPawn.h` meant recompiling 194 to 220 source files. That can hold up everyone for five to eight minutes. A change in one `.cpp` took about a minute. Keep helpers in that file or give them a small header that only their callers include.
 
 ## Dead ends, don't try again
 

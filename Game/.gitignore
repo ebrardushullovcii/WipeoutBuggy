@@ -5,7 +5,10 @@
 /Build/
 /DerivedDataCache/
 /Intermediate/
-/Saved/
+/Saved/*
+!/Saved/UnrealBuildTool/
+/Saved/UnrealBuildTool/*
+!/Saved/UnrealBuildTool/BuildConfiguration.xml
 /Packaged*/
 /.vs/
 /.vsconfig
