@@ -170,6 +170,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 
 | Document | What it's for |
 |---|---|
+| [findings/before-friends-play.md](findings/before-friends-play.md) | A read of the game's C++ before version 7 goes to friends: what could crash, freeze, lose a save or leave somebody stuck in a Shipping build on an unknown Windows PC. One repaired finding (the window away during a load), the test with a user name like `Åsa Müller`, and the open decisions and guesses. |
 | [findings/frame-rate.md](findings/frame-rate.md) | Frame-rate independence audit across 30, 60, 144 and 500 FPS: measured differences, files and lines, and seeded scenarios |
 | [findings/hitches.md](findings/hitches.md) | Mid-round hitches audit of `Game/Source/WipeoutBuggy`: safe fixes already sent as PRs and ranked report-only stalls (code-analysis estimates) with files, lines and repro steps |
 | [findings/races.md](findings/races.md) | Races audit across all 7 tracks and 16 cars (769 harness races): win-rate tables, overhanging boardwalk traps, car balance, obstacles and repro commands |

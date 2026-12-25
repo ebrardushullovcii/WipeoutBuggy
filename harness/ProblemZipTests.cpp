@@ -10,7 +10,7 @@
 int TestProblemZip(const std::string& Place)
 {
 	const FString In = FString(Place.c_str());
-	FCommandLine::Set(*(FString(TEXT("-ProfileDir=")) + In));
+	FCommandLine::Set(*(FString(TEXT("-ProfileDir=\"")) + In + TEXT("\"")));
 	FProblemZip::FParts P;
 	P.Problem = In / TEXT("problem");
 	P.Round = In / TEXT("round.jsonl");
@@ -18,7 +18,8 @@ int TestProblemZip(const std::string& Place)
 	P.Log = In / TEXT("game.log");
 	P.Crashes = In / TEXT("Crashes");
 	P.Computer = FProblemZip::Facts();
-	P.People = { TEXT("Jo Miller"), TEXT("JoMiller"), TEXT("Max") };
+	// The second one has a space and letters that aren't English, the way FProblemZip::ForFriend would list her: whole, and each longer piece.
+	P.People = { TEXT("Jo Miller"), TEXT("JoMiller"), TEXT("Max"), TEXT("\u00c5sa M\u00fcller"), TEXT("M\u00fcller") };
 	P.Machine = TEXT("DESKTOP-4F2K9QX");
 	if (FProblemZip::On()) { std::puts("The zip is on without anybody asking for it"); return 1; }
 	if (!FProblemZip::Make(P, In / TEXT("out/All of it.zip"))) { std::puts("The zip couldn't be made"); return 1; }

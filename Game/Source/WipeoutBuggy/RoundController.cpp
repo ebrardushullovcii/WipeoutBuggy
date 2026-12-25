@@ -66,6 +66,7 @@ void ARoundController::BeginPlay()
 	});
 	if (FApp::IsUnattended()) return;
 	// Nobody should lose a round to a doorbell: the game waits when its window or the gamepad is gone.
+	bWatchesWindow = true;
 	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive && Menus) Menus->PauseGame(); });
 	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId) { if (Now == EInputDeviceConnectionState::Disconnected && bPadNow && Menus) Menus->PauseGame(true); });
 }
@@ -199,10 +200,16 @@ void ARoundController::PlayerTick(float Dt)
 		bWasPicking = Round->IsPicking();
 		if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	}
-	const bool bMenu = Menus && Menus->IsOpen();
 	if (Menus)
 	{
 		Menus->Watch(Real);
+		// The window only tells when it goes away. Somebody who looked at something else while this level loaded was gone before anybody here could hear of it,
+		// and the waves come by themselves. So the round also waits when the window is away and nothing holds it yet.
+		if (bWatchesWindow && !Menus->IsOpen() && !Round->bSettling && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()) Menus->PauseGame();
+	}
+	const bool bMenu = Menus && Menus->IsOpen();
+	if (Menus)
+	{
 		// Being hit shakes the gamepad, and the player's own game speed counts for the whole round.
 		if (Round->News.CarHit > SeenHit && bPadNow) PlayDynamicForceFeedback(.55f * FGameSettings::Live.Vibration, .12f, true, false, true, false);
 		SeenHit = Round->News.CarHit;

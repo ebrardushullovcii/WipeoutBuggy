@@ -33,6 +33,8 @@
 #include "Misc/CommandLine.h"
 #include "Profile.h"
 #include "PropArt.h"
+#include "MenuScreens.h"
+#include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "ShoreKit.h"
@@ -1581,6 +1583,67 @@ namespace
 
 	// ================================================================ forked runner
 
+	// ================================================================ a window that was away before the level began
+
+	/**
+	 * Somebody picks a map and looks at another program while it loads. The window only tells when it goes away, and that was before this level
+	 * and its controller were there, so nobody heard of it: the round began, and the waves came by themselves, with nobody at the wheel.
+	 */
+	static void TestWindowAwayBeforeTheLevel()
+	{
+		const std::string Dir = FreshDir("window_away");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Seed=1 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
+		for (TActorIterator<AActor> It(World); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		Expect(PC && PC->GetRound(), "window away: the level has no controller with a round");
+		if (!PC || !PC->GetRound()) return;
+		ARoundGame* Round = PC->GetRound();
+		// What BeginPlay does for a person: the menus, and listening to the window. A test's round comes without both, and the harness plays unattended.
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menus = PC->Menu();
+		Menus->Round = Round; // the menus look this up when Slate ticks them, and nobody does that here
+		PC->bWatchesWindow = true;
+		FSlateApplication::bInitialized_ = true;
+
+		const auto Start = [&]
+		{
+			FRoundSetup S;
+			S.Map = "Coast"; S.Difficulty = "Easy"; S.Car = "Buggy"; S.Driver = "NanaNitro";
+			S.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+			Round->UseSetup(S);
+			Round->Mood = 0;
+			Round->Restart();
+			Menus->Open(EMenu::None);
+		};
+
+		// Somebody is looking: the round runs.
+		FSlateApplication::bActive_ = true;
+		Start();
+		StepWorld(World, 0.5f);
+		Expect(!Menus->IsOpen() && !World->IsPaused(), "window away: with the window in front, the round must run");
+
+		// The window was gone before this round began, and no message about it ever comes.
+		FSlateApplication::bActive_ = false;
+		Start();
+		StepWorld(World, 0.5f);
+		Expect(Menus->Current() == EMenu::Pause, "window away: the round started without anybody looking, and nothing paused it");
+		Expect(World->IsPaused(), "window away: the world keeps running behind the pause page");
+		const int32 WaveThen = Round->Wave();
+		StepWorld(World, 40.f);
+		Expect(Round->Wave() == WaveThen && Round->GetPhase() != ERoundPhase::Fighting, "window away: a wave came while nobody was there");
+
+		// Back again: the page stays until the player says so, and then the round goes on.
+		FSlateApplication::bActive_ = true;
+		StepWorld(World, 0.5f);
+		Expect(Menus->Current() == EMenu::Pause, "window away: coming back must not close the pause page by itself");
+		Menus->Resume();
+		StepWorld(World, 0.5f);
+		Expect(!Menus->IsOpen() && !World->IsPaused(), "window away: the round doesn't go on after Keep driving");
+	}
+
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -1660,6 +1723,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "boss_classic_core_moves", TestClassicBossesCoreMoves },
 		{ "boss_classic_clip_timed_attacks", TestClassicBossClipTimedAttacks },
 		{ "shared_height_cache_accuracy", TestSharedHeightCacheAccuracy },
+		{ "window_away_before_the_level", TestWindowAwayBeforeTheLevel },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
