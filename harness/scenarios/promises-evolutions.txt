@@ -1,0 +1,116 @@
+# Checks every Ready weapon mini-evolution in data/weapon_evolutions.csv plus bug checks.
+# Short, seeded run: each weapon at level 5 with its key effect at level 1.
+name: Weapon evolution promises
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 25
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+place: -115 -33 0
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+
+[PersonalWave_GrabbyWater]
+weapon: PersonalWave 5
+effect: BiggerArea 1
+[SharkPack_SynchronisedSharks]
+weapon: SharkPack 5
+effect: MoreAtOnce 1
+[BeachBall_StickyBall]
+weapon: BeachBall 5
+effect: Bounce 1
+[CoconutMortar_AngryPalm]
+weapon: CoconutMortar 5
+effect: AirTime 1
+[RubberDuckArmy_NestEgg]
+weapon: RubberDuckArmy 5
+effect: ChainReaction 1
+[BoomerangSurfboard_DizzyBoard]
+weapon: BoomerangSurfboard 5
+effect: Bounce 1
+[FireTrail_FryingPan]
+player: driver, towers 0
+weapon: FireTrail 5
+effect: LongerLasting 1
+[MeteorLanding_DinosaurBoots]
+player: driver, towers 0
+weapon: MeteorLanding 5
+effect: AirTime 1
+[GhostCars_SpareSheets]
+player: driver, towers 0
+wave 6: 35 Surfer in groups of 7 on road 1 from 0 over 10
+weapon: GhostCars 5
+effect: LongerLasting 1
+[RoofTower_DayOut]
+tower: WaterCannon 0/0 on square 7
+weapon: RoofTower 5
+effect: LongerLasting 1
+[LoudSpeakers_WallOfSound]
+weapon: LoudSpeakers 5
+effect: BiggerArea 1
+[TornadoDrift_Walkies]
+player: driver, towers 0
+weapon: TornadoDrift 5
+effect: LongerLasting 1
+[HarpoonChain_GiftWrap]
+weapon: HarpoonChain 5
+effect: GiantMode 1
+[LightningLink_StaticCling]
+tower: WaterCannon 0/0 on square 7
+weapon: LightningLink 5
+effect: Bounce 1
+[SawWheels_LooseScrews]
+weapon: SawWheels 5
+effect: CriticalHits 1
+[FrostExhaust_ItsCatching]
+place: -108 -34 180
+weapon: FrostExhaust 5
+effect: SpeedIsPower 1
+[LaserHeadlights_HallOfMirrors]
+weapon: LaserHeadlights 5
+effect: Bounce 1
+[SeagullSwarm_FindersKeepers]
+wave 6: 35 Surfer in groups of 7 on road 1 from 0 over 10
+weapon: SeagullSwarm 5
+effect: FasterFiring 1
+[GiantOctopus_JugglingAct]
+weapon: GiantOctopus 5
+effect: GiantMode 1
+[BlackHoleDrain_Walkabout]
+weapon: BlackHoleDrain 5
+effect: Magnet 1
+[UFO_Joyride]
+weapon: UFO 5
+effect: Magnet 1
+[CrabCrew_WobblyTower]
+weapon: CrabCrew 5
+effect: FasterFiring 1
+[DiscoBall_CongaLine]
+weapon: DiscoBall 5
+effect: BiggerArea 1
+[SunscreenSlick_Strike]
+player: driver, towers 0
+weapon: SunscreenSlick 5
+effect: SpeedIsPower 1
+[BubbleBlower_BubbleWrap]
+weapon: BubbleBlower 5
+effect: ChainReaction 1
+[WhaleDrop_BouncyWhale]
+weapon: WhaleDrop 5
+effect: BiggerArea 1
+[InflatableFlamingo_Gulp]
+weapon: InflatableFlamingo 5
+effect: CriticalHits 1
+[PopcornCannon_MovieNight]
+weapon: PopcornCannon 5
+effect: ChainReaction 1
+[SquirtGun_FireDrill]
+weapon: SquirtGun 5
+effect: Grudge 1
+[FlipFlopLauncher_SoleMates]
+weapon: FlipFlopLauncher 5
+effect: ChainReaction 1

@@ -1,0 +1,89 @@
+# Checks every Ready base weapon in data/weapons.csv and key bug reproducers.
+# Short, seeded run: waves start immediately; stationary weapons park on road 1
+# while movement-triggered weapons use an active driver.
+name: Base weapon promises
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 25
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+place: -115 -33 0
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+
+[PersonalWave]
+weapon: PersonalWave 5
+[SharkPack]
+weapon: SharkPack 5
+[BeachBall]
+weapon: BeachBall 5
+[CoconutMortar]
+weapon: CoconutMortar 5
+[RubberDuckArmy]
+weapon: RubberDuckArmy 5
+[BoomerangSurfboard]
+weapon: BoomerangSurfboard 5
+[FireTrail]
+player: driver, towers 0
+weapon: FireTrail 5
+[MeteorLanding]
+player: driver, towers 0
+weapon: MeteorLanding 5
+[GhostCars]
+player: driver, towers 0
+weapon: GhostCars 5
+[RoofTower]
+tower: WaterCannon 0/0 on square 7
+weapon: RoofTower 5
+[RoofTower_no_towers]
+weapon: RoofTower 5
+[LoudSpeakers]
+weapon: LoudSpeakers 5
+[TornadoDrift]
+player: driver, towers 0
+weapon: TornadoDrift 5
+[HarpoonChain]
+weapon: HarpoonChain 5
+[LightningLink]
+tower: WaterCannon 0/0 on square 7
+weapon: LightningLink 5
+[LightningLink_no_towers]
+weapon: LightningLink 5
+[SawWheels]
+weapon: SawWheels 5
+[FrostExhaust]
+place: -108 -34 180
+weapon: FrostExhaust 5
+[LaserHeadlights]
+weapon: LaserHeadlights 5
+[SeagullSwarm]
+weapon: SeagullSwarm 5
+[GiantOctopus]
+weapon: GiantOctopus 5
+[BlackHoleDrain]
+weapon: BlackHoleDrain 5
+[UFO]
+weapon: UFO 5
+[CrabCrew]
+weapon: CrabCrew 5
+[DiscoBall]
+weapon: DiscoBall 5
+[SunscreenSlick]
+player: driver, towers 0
+weapon: SunscreenSlick 5
+[BubbleBlower]
+weapon: BubbleBlower 5
+[WhaleDrop]
+weapon: WhaleDrop 5
+[InflatableFlamingo]
+weapon: InflatableFlamingo 5
+[PopcornCannon]
+weapon: PopcornCannon 5
+[SquirtGun]
+weapon: SquirtGun 5
+[FlipFlopLauncher]
+weapon: FlipFlopLauncher 5

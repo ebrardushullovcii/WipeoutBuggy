@@ -1,0 +1,76 @@
+# Checks every Ready merged tower in data/merged_towers.csv (all 14 pairs).
+# Each pair is built at 6/0 on adjacent squares 7 and 8 beside road 1, then merged.
+name: Merged tower promises
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 30
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+
+[SlushieMachine]
+tower: WaterCannon 6/0 on square 7
+tower: Freezer 6/0 on square 8
+merge: 1 and 2
+[CarWash]
+tower: WaterCannon 6/0 on square 7
+tower: GiantFan 6/0 on square 8
+merge: 1 and 2
+[EelOfFortune_dry]
+tower: WaterCannon 6/0 on square 7
+tower: LightningTower 6/0 on square 8
+merge: 1 and 2
+[EelOfFortune_with_WaterCannon]
+tower: WaterCannon 6/0 on square 7
+tower: LightningTower 6/0 on square 8
+merge: 1 and 2
+tower: WaterCannon 0/0 on square 6
+[DunkTank]
+tower: WaterCannon 6/0 on square 7
+tower: Decoy 6/0 on square 8
+merge: 1 and 2
+[SnowGlobe]
+tower: Freezer 6/0 on square 7
+tower: GiantFan 6/0 on square 8
+merge: 1 and 2
+[Frankenfridge]
+tower: Freezer 6/0 on square 7
+tower: LightningTower 6/0 on square 8
+merge: 1 and 2
+[FreeSamples]
+tower: Freezer 6/0 on square 7
+tower: Decoy 6/0 on square 8
+merge: 1 and 2
+[BadHairDay]
+tower: GiantFan 6/0 on square 7
+tower: LightningTower 6/0 on square 8
+merge: 1 and 2
+[WackyWalter]
+tower: GiantFan 6/0 on square 7
+tower: Decoy 6/0 on square 8
+merge: 1 and 2
+[BugZapper]
+tower: LightningTower 6/0 on square 7
+tower: Decoy 6/0 on square 8
+merge: 1 and 2
+[FlumeOfDoom]
+tower: Whirlpool 6/0 on square 7
+tower: RampTower 6/0 on square 8
+merge: 1 and 2
+[SpeedTrap]
+tower: Lighthouse 6/0 on square 7
+tower: LifeguardPost 6/0 on square 8
+merge: 1 and 2
+[GoWithTheFlow]
+tower: MaxVolume 6/0 on square 7
+tower: Whirlpool 6/0 on square 8
+merge: 1 and 2
+[GoodCoachBadCoach]
+tower: MaxVolume 6/0 on square 7
+tower: RampTower 6/0 on square 8
+merge: 1 and 2
