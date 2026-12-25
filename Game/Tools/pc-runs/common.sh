@@ -50,7 +50,7 @@ game_exe() {
 # start_game <log> <exe> <options...>: starts it without a window and remembers its number in GAME_PID. -unattended is always there, so the line doesn't take it for somebody playing.
 start_game() {
   local log=$1 exe=$2; shift 2
-  "$exe" -unattended -nosplash -nosound -RenderOffscreen -windowed -ResX=1920 -ResY=1080 "$@" "-abslog=$(win "$log")" > /dev/null 2>&1 &
+  "$exe" -unattended -nosplash -nosound -RenderOffscreen -windowed -ResX=${RES_X:-1920} -ResY=${RES_Y:-1080} "$@" "-abslog=$(win "$log")" > /dev/null 2>&1 &
   GAME_PID=$!; STARTED="${STARTED:-0},$(cat /proc/$GAME_PID/winpid 2>/dev/null || echo 0)"
 }
 # wait_for <file> <words> <seconds>: until a line with the words is in the file, the game has closed, or the time is up. 0 when the words came.
