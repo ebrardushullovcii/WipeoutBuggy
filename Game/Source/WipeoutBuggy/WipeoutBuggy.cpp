@@ -140,3 +140,5 @@ public:
 };
 
 IMPLEMENT_PRIMARY_GAME_MODULE(FWipeoutBuggyModule, WipeoutBuggy, "WipeoutBuggy");
+
+#error "deliberate compile error for CI verification"
