@@ -2,9 +2,9 @@ name: Repo guardrails
 
 on:
   pull_request:
-    branches: [next]
+    branches: [next, main]
   push:
-    branches: [next]
+    branches: [next, main]
 
 permissions:
   contents: read

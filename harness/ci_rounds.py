@@ -19,14 +19,27 @@ def seeds_for(s, part):
     return range(first + n * (part - 1) // PARTS, first + n * part // PARTS)
 
 
+def play_scenario(path, s, part):
+    variants = {}
+    for job in s["jobs"]:
+        name = job["name"]
+        if name in variants:
+            raise ValueError(f"{s['title']}: duplicate variant name {name!r}")
+        # Even an empty slice must account for every variant during collection.
+        variants[name] = []
+    seeds = seeds_for(s, part)
+    if seeds:
+        harness.play(path, s, len(seeds), seeds.start, default_workers())
+        for job, rows in harness.load(path, s, len(seeds), seeds.start):
+            variants[job["name"]] = rows
+    return variants
+
+
 def play(part):
     played = {}
     for name in SCENARIOS:
         path = harness.HERE / "scenarios" / (name + ".txt")
-        s = scenario.read(path)
-        seeds = seeds_for(s, part)
-        harness.play(path, s, len(seeds), seeds.start, default_workers())
-        played[name] = {job["name"]: rows for job, rows in harness.load(path, s, len(seeds), seeds.start)}
+        played[name] = play_scenario(path, scenario.read(path), part)
     Path(f"rounds-{part}.json").write_text(json.dumps(played), encoding="utf-8")
 
 

@@ -1,4 +1,5 @@
 """Exercise the workflow's actual skip and required-check scripts with Git and Bash."""
+from functools import partial
 import os
 from pathlib import Path
 import subprocess
@@ -18,6 +19,10 @@ def workflow(name):
 
 BUILD = workflow("build-check.yml")
 JOBS = BUILD["jobs"]
+
+
+def run_git(cwd, *args):
+    subprocess.run(["git", "-c", "user.name=CI", "-c", "user.email=CI", *args], cwd=cwd, check=True)
 
 
 def bash(script, cwd, **env):
@@ -48,9 +53,53 @@ class WorkflowTests(unittest.TestCase):
                         self.assertTrue(step["if"].startswith(
                             "github.event_name == 'push' && github.ref == 'refs/heads/next' && "))
 
+    def test_both_workflows_cover_next_and_main(self):
+        for flow in (BUILD, workflow("guardrails.yml")):
+            for event in ("push", "pull_request"):
+                self.assertEqual(flow["on"][event], {"branches": ["next", "main"]})
+
+    def test_native_local_build_and_portable_ci_build(self):
+        makefile = Path(__file__).with_name("Makefile").read_text(encoding="utf-8")
+        self.assertIn("MARCH ?= native", makefile.splitlines())
+        self.assertIn("-march=$(MARCH)", makefile)
+        build = "python3 harness/harness.py build"
+        step = next(step for step in JOBS["build"]["steps"] if build in step.get("run", ""))
+        self.assertEqual(step["env"]["MARCH"], "x86-64-v2")
+        commands = step["run"].splitlines()
+        self.assertLess(commands.index("ccache -z"), commands.index(build))
+        self.assertLess(commands.index(build), commands.index("ccache -s"))
+
+    def test_map_key_tracks_raw_plant_names_and_only_exact_inputs(self):
+        script = next(step["run"] for step in JOBS["build"]["steps"] if step.get("id") == "map-key")
+        with tempfile.TemporaryDirectory() as tmp:
+            git = partial(run_git, tmp)
+            git("init", "-q")
+            git("config", "core.quotePath", "true")
+
+            def key_after(path, content):
+                file = Path(tmp, path)
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(content)
+                git("add", "--force", path)
+                git("commit", "-qm", "test")
+                output = Path(tmp, "output")
+                output.write_text("")
+                self.assertEqual(bash("set -o pipefail\n" + script, tmp, GITHUB_OUTPUT="output"), 0)
+                return output.read_text().strip()
+
+            coast = key_after("art/map-coast/map-coast.blend", "coast")
+            plant = key_after("art/plants/café.blend", "first")
+            self.assertNotEqual(plant, coast)
+            changed = key_after("art/plants/café.blend", "second")
+            self.assertNotEqual(changed, plant)
+            for path in ("art/plants/nested/tree.blend", "art/plants/art/plants/tree.blend",
+                         "art/map-coast/other.blend", "Game/Tools/maps/Other.json"):
+                self.assertEqual(key_after(path, "ignored"), changed, path)
+            shapes = key_after("Game/Tools/map_shapes.json", "{}")
+            self.assertNotEqual(shapes, changed)
+            self.assertNotEqual(key_after("Game/Tools/maps/Coast.json", "{}"), shapes)
+
     def test_check_always_runs_and_requires_all_four_parts(self):
-        for event in ("push", "pull_request"):
-            self.assertEqual(BUILD["on"][event], {"branches": ["next", "main"]})
         self.assertEqual(JOBS["check"]["if"], "always()")
         self.assertCountEqual(JOBS["check"]["needs"], ["build", "tests", "smoke", "flyers", "play"])
         self.assertEqual(PARTS, 4)
@@ -77,8 +126,7 @@ class WorkflowTests(unittest.TestCase):
     def test_skip_uses_git_paths_including_deletions(self):
         script = next(step["run"] for step in JOBS["build"]["steps"] if step.get("id") == "scope")
         with tempfile.TemporaryDirectory() as tmp:
-            def git(*args):
-                subprocess.run(["git", "-c", "user.name=CI", "-c", "user.email=CI", *args], cwd=tmp, check=True)
+            git = partial(run_git, tmp)
 
             def needed(event="pull_request"):
                 output = Path(tmp, "output")

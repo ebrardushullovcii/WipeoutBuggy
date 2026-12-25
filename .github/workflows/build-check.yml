@@ -70,10 +70,12 @@ jobs:
         if: steps.scope.outputs.needed == 'true'
         shell: bash
         run: |
-          hash=$(git ls-tree -r HEAD -- art/map-coast/map-coast.blend art/plants \
-            sim/drive/export_world.py Game/Tools/export_art.py Game/Tools/map_settings.json \
-            Game/Tools/maps/Coast.json data/race_tracks.csv |
-            grep -E 'art/[^/]+/[^/]+\.blend$|[[:space:]](Game/Tools/|sim/drive/|data/)' | sha256sum | cut -d' ' -f1)
+          # Match the entire raw path after the metadata tab, keeping the object ID in the hash.
+          inputs='art/map-coast/map-coast\.blend|art/plants/[^/]+\.blend'
+          inputs+='|sim/drive/export_world\.py|Game/Tools/export_art\.py|Game/Tools/map_(settings|shapes)\.json'
+          inputs+='|Game/Tools/maps/Coast\.json|data/race_tracks\.csv'
+          hash=$(git ls-tree -r -z HEAD |
+            LC_ALL=C grep -zE '^[0-7]+ blob [0-9a-f]+'$'\t'"($inputs)$" | sha256sum | cut -d' ' -f1)
           echo "key=coast-map-v2-$hash" >> "$GITHUB_OUTPUT"
 
       - name: Restore Coast map
@@ -135,6 +137,7 @@ jobs:
       - name: Build C++ harness with clang
         if: steps.scope.outputs.needed == 'true'
         env:
+          MARCH: x86-64-v2
           CCACHE_COMPILERCHECK: '%compiler% --version'
           CCACHE_BASEDIR: ${{ github.workspace }}
           CCACHE_NOHASHDIR: 'true'
