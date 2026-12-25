@@ -1,0 +1,1126 @@
+// Tests loading and saving every save file the game writes: Profile, Round, Settings, DrivingTune, Hats, and race records.
+// Covers cut-short, empty, wrong/huge values, older/newer versions, full disk, and interrupted writes.
+// Each test runs in a fresh child process so singletons (FGameSettings, FRoundSave, FTankHats) start clean from disk and crashes are caught.
+#include "Stage.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "Crowd.h"
+#include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Finds.h"
+#include "GameData.h"
+#include "GameSettings.h"
+#include "HAL/FileManager.h"
+#include "Handbag.h"
+#include "LootField.h"
+#include "MapActors.h"
+#include "MapMusic.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Moments.h"
+#include "Profile.h"
+#include "RaceDirector.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "RoundSave.h"
+#include "SafeFile.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+#include "Surprises.h"
+#include "TankHats.h"
+#include "TowerActor.h"
+#include "TunePanel.h"
+#include "WeaponCalm.h"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <string>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <vector>
+
+namespace
+{
+	namespace fs = std::filesystem;
+
+	struct FTestFailure { std::string What; };
+	static std::vector<std::string> Failures;
+
+	static void Expect(bool bCond, const std::string& Msg)
+	{
+		if (!bCond) Failures.push_back(Msg);
+	}
+
+	static std::vector<std::string> TempDirs;
+
+	static std::string TempDir(const std::string& Tag)
+	{
+		const std::string Dir = "/tmp/wb-save-test-" + std::to_string(getpid()) + "-" + Tag;
+		std::error_code Ec;
+		fs::remove_all(Dir, Ec);
+		fs::create_directories(Dir, Ec);
+		TempDirs.push_back(Dir);
+		return Dir;
+	}
+
+	static void CleanTempDirs()
+	{
+		std::error_code Ec;
+		for (const std::string& D : TempDirs) fs::remove_all(D, Ec);
+		TempDirs.clear();
+	}
+
+	static void WriteRaw(const std::string& Path, const std::string& Bytes)
+	{
+		fs::create_directories(fs::path(Path).parent_path());
+		std::ofstream Out(Path, std::ios::binary | std::ios::trunc);
+		Out.write(Bytes.data(), std::streamsize(Bytes.size()));
+	}
+
+	static std::string ReadRaw(const std::string& Path)
+	{
+		std::ifstream In(Path, std::ios::binary);
+		if (!In) return {};
+		return std::string((std::istreambuf_iterator<char>(In)), std::istreambuf_iterator<char>());
+	}
+
+	static int32 CountMatching(const std::string& Dir, const std::string& Sub)
+	{
+		int32 N = 0;
+		std::error_code Ec;
+		for (const auto& Entry : fs::directory_iterator(Dir, Ec))
+			if (Entry.path().filename().string().find(Sub) != std::string::npos) ++N;
+		return N;
+	}
+
+	static std::string HugeStr(size_t Len = 1200) { return std::string(Len, 'X'); }
+
+	static void SetCmd(const std::string& Repo, const std::string& ProfileDir, const std::string& Extra = "")
+	{
+		std::string Line = "-DataDir=" + Repo + "/data";
+		if (!ProfileDir.empty()) Line += " -ProfileDir=" + ProfileDir;
+		if (!Extra.empty()) Line += " " + Extra;
+		FCommandLine::Set(FString(Line.c_str()));
+	}
+
+	/** Makes a fresh Profile subsystem backed by ProfileDir on disk. */
+	static UProfile* NewProfile(const std::string& Repo, const std::string& ProfileDir)
+	{
+		SetCmd(Repo, ProfileDir);
+		(void)FGameData::Get();
+		UGameInstance* GI = NewObject<UGameInstance>();
+		UProfile* P = NewObject<UProfile>(GI);
+		FSubsystemCollectionBase Col;
+		P->Initialize(Col);
+		return P;
+	}
+
+	/** Opens a real Coast round with ProfileDir backed on disk. */
+	static ARoundGame* OpenCoast(const std::string& ProfileDir, UProfile*& OutProfile)
+	{
+		FHarnessFiles::Saved = ProfileDir + "/saved/";
+		fs::create_directories(FHarnessFiles::Saved);
+		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -ProfileDir=" + ProfileDir).c_str()), 42);
+		for (TActorIterator<AActor> It(W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		OutProfile = UProfile::Get(W);
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		ARoundGame* R = PC ? PC->GetRound() : nullptr;
+		if (R)
+		{
+			FRoundSetup S;
+			S.Map = "Coast"; S.Difficulty = "Medium"; S.Car = "Buggy"; S.Driver = "NanaNitro";
+			S.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+			S.Levels = OutProfile ? OutProfile->Levels("Buggy") : TMap<FName, int32>{};
+			R->UseSetup(S);
+			R->Restart();
+		}
+		return R;
+	}
+
+	static TSharedRef<FJsonObject> MakeProfileJson(int32 Version, int32 Points)
+	{
+		const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
+		O->SetNumberField(TEXT("version"), Version);
+		O->SetNumberField(TEXT("points"), Points);
+		return O;
+	}
+
+	static std::string ToJsonStr(const TSharedRef<FJsonObject>& O)
+	{
+		FString S;
+		FJsonSerializer::Serialize(O, TJsonWriterFactory<>::Create(&S));
+		return ToUtf8(*S);
+	}
+
+	// ================================================================
+	// Group 1: FSafeFile
+	// ================================================================
+
+	static void TestSafeFileRoundtrip(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("sf_rt");
+		SetCmd(Repo, Dir);
+		FSafeFile F(TEXT("Profile"), false);
+		Expect(F.Save(MakeProfileJson(1, 500)), "first save succeeds");
+		Expect(fs::exists(Dir + "/Profile.json"), "main exists");
+		Expect(fs::exists(Dir + "/Profile.copy.json"), ".copy exists");
+		Expect(!fs::exists(Dir + "/Profile.new.json"), ".new moved away");
+
+		Expect(F.Save(MakeProfileJson(1, 900)), "second save succeeds");
+		Expect(fs::exists(Dir + "/Profile.previous.json"), ".previous exists after second save");
+
+		FSafeFile F2(TEXT("Profile"), false);
+		FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+		const TSharedRef<FJsonObject> Loaded = F2.Load(Found);
+		Expect(Found == FSafeFile::EFound::Good, "load returns Good");
+		Expect(Loaded->GetIntegerField(TEXT("points")) == 900, "loaded points == 900");
+	}
+
+	static void TestSafeFileEmptyAndHeal(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("sf_empty");
+		SetCmd(Repo, Dir);
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			Expect(F.Save(MakeProfileJson(1, 777)), "initial save succeeds");
+		}
+		WriteRaw(Dir + "/Profile.json", "");
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+			const TSharedRef<FJsonObject> Loaded = F.Load(Found);
+			Expect(Found == FSafeFile::EFound::Backup, "empty main recovers from backup");
+			Expect(Loaded->GetIntegerField(TEXT("points")) == 777, "recovered 777 points");
+			Expect(CountMatching(Dir, "Profile.broken-") == 1, "broken file set aside once");
+		}
+		// Second load must see a healed main file and not keep spawning .broken-* copies.
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+			const TSharedRef<FJsonObject> Loaded = F.Load(Found);
+			Expect(Found == FSafeFile::EFound::Good, "main healed after recovery");
+			Expect(Loaded->GetIntegerField(TEXT("points")) == 777, "healed main keeps 777 points");
+		}
+	}
+
+	static void TestSafeFileTruncatedMain(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("sf_trunc");
+		SetCmd(Repo, Dir);
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			Expect(F.Save(MakeProfileJson(1, 1234)), "initial save succeeds");
+		}
+		const std::string Full = ReadRaw(Dir + "/Profile.json");
+		WriteRaw(Dir + "/Profile.json", Full.substr(0, Full.size() / 2));
+
+		FSafeFile F2(TEXT("Profile"), false);
+		FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+		const TSharedRef<FJsonObject> Loaded = F2.Load(Found);
+		Expect(Found == FSafeFile::EFound::Backup, "truncated main recovers from backup");
+		Expect(Loaded->GetIntegerField(TEXT("points")) == 1234, "recovered 1234 points");
+		Expect(CountMatching(Dir, "Profile.broken-") >= 1, "truncated file preserved as .broken-*");
+	}
+
+	static void TestSafeFileTruncatedNoBackup(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("sf_lost");
+		SetCmd(Repo, Dir);
+		WriteRaw(Dir + "/Profile.json", "{\"version\": 1, \"points\": 500");
+
+		FSafeFile F(TEXT("Profile"), false);
+		FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+		const TSharedRef<FJsonObject> Loaded = F.Load(Found);
+		Expect(Found == FSafeFile::EFound::Lost, "no backup reports Lost");
+		Expect(Loaded->Values.IsEmpty(), "returns empty object when Lost");
+		Expect(CountMatching(Dir, "Profile.broken-") == 1, "broken file still preserved on disk");
+	}
+
+	static void TestSafeFileInvalidVersion(const std::string& Repo)
+	{
+		const std::vector<std::string> BadMains = {
+			"{\"version\": null}",
+			"{\"version\": \"broken\"}",
+			"{\"version\": 0}",
+			"{\"version\": -1}",
+			"{\"version\": true}",
+			"{}",
+			"[]",
+			"null"
+		};
+		for (size_t i = 0; i < BadMains.size(); ++i)
+		{
+			const std::string Dir = TempDir("sf_badver_" + std::to_string(i));
+			SetCmd(Repo, Dir);
+			{
+				FSafeFile F(TEXT("Profile"), false);
+				Expect(F.Save(MakeProfileJson(1, 888)), "seed save");
+			}
+			WriteRaw(Dir + "/Profile.json", BadMains[i]);
+			FSafeFile F2(TEXT("Profile"), false);
+			FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+			const TSharedRef<FJsonObject> Loaded = F2.Load(Found);
+			Expect(Found == FSafeFile::EFound::Backup, "bad main [" + BadMains[i] + "] must fall back to backup");
+			Expect(Loaded->GetIntegerField(TEXT("points")) == 888, "bad main [" + BadMains[i] + "] must keep 888 points");
+		}
+	}
+
+	static void TestSafeFileInterruptedNewTruncated(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("sf_int_new_trunc");
+		SetCmd(Repo, Dir);
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			Expect(F.Save(MakeProfileJson(1, 555)), "initial save");
+		}
+		// Game closed while writing .new: main is still intact, .new is cut short.
+		WriteRaw(Dir + "/Profile.new.json", "{\"version\": 1, \"points\": 999");
+
+		FSafeFile F2(TEXT("Profile"), false);
+		FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+		const TSharedRef<FJsonObject> Loaded = F2.Load(Found);
+		Expect(Found == FSafeFile::EFound::Good, "intact main loads Good despite truncated .new");
+		Expect(Loaded->GetIntegerField(TEXT("points")) == 555, "keeps 555 points");
+		Expect(F2.Save(MakeProfileJson(1, 666)), "subsequent save overwrites truncated .new");
+	}
+
+	static void TestSafeFileInterruptedMoveMissingMain(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("sf_int_move_miss");
+		SetCmd(Repo, Dir);
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			Expect(F.Save(MakeProfileJson(1, 500)), "older save 500");
+		}
+		// Simulate crash during Move: .new has complete newer save (999), main vanished, .copy still has 500.
+		WriteRaw(Dir + "/Profile.new.json", ToJsonStr(MakeProfileJson(1, 999)));
+		fs::remove(Dir + "/Profile.json");
+
+		FSafeFile F2(TEXT("Profile"), false);
+		FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+		const TSharedRef<FJsonObject> Loaded = F2.Load(Found);
+		Expect(Found == FSafeFile::EFound::Backup, "recovers from .new");
+		Expect(Loaded->GetIntegerField(TEXT("points")) == 999, "must recover latest 999 points from .new, not older 500 from .copy");
+	}
+
+	static void TestSafeFileInterruptedMoveTruncatedMain(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("sf_int_move_trunc");
+		SetCmd(Repo, Dir);
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			Expect(F.Save(MakeProfileJson(1, 500)), "older save 500");
+		}
+		// Simulate crash during Move: .new has complete newer save (999), main is half-written, .copy still has 500.
+		WriteRaw(Dir + "/Profile.new.json", ToJsonStr(MakeProfileJson(1, 999)));
+		WriteRaw(Dir + "/Profile.json", "{\"version\": 1, \"poi");
+
+		FSafeFile F2(TEXT("Profile"), false);
+		FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+		const TSharedRef<FJsonObject> Loaded = F2.Load(Found);
+		Expect(Found == FSafeFile::EFound::Backup, "recovers from .new");
+		Expect(Loaded->GetIntegerField(TEXT("points")) == 999, "must recover latest 999 points from .new over truncated main");
+	}
+
+	static void TestSafeFileFallbackChain(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("sf_chain");
+		SetCmd(Repo, Dir);
+		WriteRaw(Dir + "/Profile.json", "{broken");
+		WriteRaw(Dir + "/Profile.new.json", "");
+		WriteRaw(Dir + "/Profile.copy.json", "{also broken");
+		WriteRaw(Dir + "/Profile.previous.json", ToJsonStr(MakeProfileJson(1, 444)));
+		WriteRaw(Dir + "/Profile.older-1.json", ToJsonStr(MakeProfileJson(1, 333)));
+		WriteRaw(Dir + "/Profile.older-2.json", ToJsonStr(MakeProfileJson(1, 222)));
+		WriteRaw(Dir + "/Profile.older-3.json", ToJsonStr(MakeProfileJson(1, 111)));
+
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+			const TSharedRef<FJsonObject> O = F.Load(Found);
+			Expect(Found == FSafeFile::EFound::Backup && O->GetIntegerField(TEXT("points")) == 444, "falls back to .previous (444)");
+		}
+		WriteRaw(Dir + "/Profile.json", "{broken");
+		WriteRaw(Dir + "/Profile.previous.json", "{broken");
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+			const TSharedRef<FJsonObject> O = F.Load(Found);
+			Expect(Found == FSafeFile::EFound::Backup && O->GetIntegerField(TEXT("points")) == 333, "falls back to .older-1 (333)");
+		}
+		WriteRaw(Dir + "/Profile.json", "{broken");
+		WriteRaw(Dir + "/Profile.older-1.json", "");
+		WriteRaw(Dir + "/Profile.older-2.json", "");
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+			const TSharedRef<FJsonObject> O = F.Load(Found);
+			Expect(Found == FSafeFile::EFound::Backup && O->GetIntegerField(TEXT("points")) == 111, "falls back to .older-3 (111)");
+		}
+	}
+
+	static void TestSafeFileFullDisk(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("sf_full");
+		SetCmd(Repo, Dir);
+		FSafeFile F(TEXT("Profile"), false);
+		Expect(F.Save(MakeProfileJson(1, 321)), "initial save");
+		FSafeFile::bPretendFull = true;
+		Expect(!F.Save(MakeProfileJson(1, 999)), "save fails when disk full");
+		FSafeFile::bPretendFull = false;
+
+		FSafeFile F2(TEXT("Profile"), false);
+		FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+		const TSharedRef<FJsonObject> O = F2.Load(Found);
+		Expect(Found == FSafeFile::EFound::Good && O->GetIntegerField(TEXT("points")) == 321, "existing file untouched after full disk");
+	}
+
+	// ================================================================
+	// Group 2: UProfile
+	// ================================================================
+
+	static void TestProfileRoundtripAndBackup(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("prof_rt");
+		{
+			UProfile* P = NewProfile(Repo, Dir);
+			P->SetPoints(5000);
+			P->Unlock("Car", "MonsterTruck");
+			P->Unlock("Map", "Redwater");
+			P->Unlock("Driver", "BigTuna");
+			Expect(P->Buy("Buggy", "Engine"), "buy Buggy Engine 1");
+			P->WinMap("Coast", "Hard");
+			Expect(P->GiveSticker("CarWash") > 0, "sticker pays points");
+			Expect(!P->bUnsaved, "profile saved cleanly");
+		}
+		const int32 ExpectedPoints = NewProfile(Repo, Dir)->Points();
+		{
+			UProfile* P = NewProfile(Repo, Dir);
+			Expect(P->Points() == ExpectedPoints && P->Points() > 0, "points persisted");
+			Expect(P->Owns("Car", "MonsterTruck"), "car unlock persisted");
+			Expect(P->Owns("Map", "Redwater"), "map unlock persisted");
+			Expect(P->Owns("Driver", "BigTuna"), "driver unlock persisted");
+			Expect(P->Level("Buggy", "Engine") == 1, "garage upgrade persisted");
+			Expect(P->HasWon("Coast", "Hard"), "win record persisted");
+			Expect(P->HasSticker("CarWash"), "sticker persisted");
+		}
+		// Truncate main Profile.json -> must recover from .copy without losing points or unlocks.
+		const std::string Full = ReadRaw(Dir + "/Profile.json");
+		WriteRaw(Dir + "/Profile.json", Full.substr(0, 40));
+		{
+			UProfile* P = NewProfile(Repo, Dir);
+			Expect(P->Points() == ExpectedPoints, "truncated profile keeps all points");
+			Expect(P->Owns("Car", "MonsterTruck") && P->Owns("Map", "Redwater") && P->Owns("Driver", "BigTuna"), "truncated profile keeps all unlocks");
+			Expect(P->Level("Buggy", "Engine") == 1, "truncated profile keeps garage");
+			Expect(!P->Notice.IsEmpty(), "truncated profile sets recovery notice");
+		}
+		// Empty Profile.json -> recovers again.
+		WriteRaw(Dir + "/Profile.json", "");
+		{
+			UProfile* P = NewProfile(Repo, Dir);
+			Expect(P->Points() == ExpectedPoints, "empty profile keeps all points");
+			Expect(P->Owns("Car", "MonsterTruck"), "empty profile keeps unlocks");
+		}
+	}
+
+	static void TestProfileInterruptedMoveKeepsLatest(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("prof_int_move");
+		{
+			UProfile* P = NewProfile(Repo, Dir);
+			P->SetPoints(400);
+		}
+		// Write a complete newer save into .new (with 1500 points + MonsterTruck + Redwater) while main vanished.
+		const std::string DirNew = TempDir("prof_int_move_src");
+		{
+			UProfile* P = NewProfile(Repo, DirNew);
+			P->SetPoints(1500);
+			P->Unlock("Car", "MonsterTruck");
+			P->Unlock("Map", "Redwater");
+		}
+		WriteRaw(Dir + "/Profile.new.json", ReadRaw(DirNew + "/Profile.json"));
+		fs::remove(Dir + "/Profile.json");
+
+		UProfile* Recovered = NewProfile(Repo, Dir);
+		Expect(Recovered->Points() == 1500, "interrupted move keeps latest 1500 points");
+		Expect(Recovered->Owns("Car", "MonsterTruck"), "interrupted move keeps MonsterTruck unlock");
+		Expect(Recovered->Owns("Map", "Redwater"), "interrupted move keeps Redwater unlock");
+	}
+
+	static void TestProfileWrongAndHugeValues(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("prof_huge");
+		const std::string Huge = HugeStr(1200);
+		const std::string Json =
+			"{"
+			"\"version\": 1,"
+			"\"points\": 999999999999,"
+			"\"unlocked\": {\"cars\": [\"MonsterTruck\", \"" + Huge + "\", \"\", 123, null, {}], \"maps\": \"not_array\"},"
+			"\"garage\": {\"Buggy\": {\"Engine\": 999, \"Suspension\": -5, \"Tires\": 1e309, \"Armor\": \"bad\"}},"
+			"\"records\": {\"" + Huge + "\": {\"Hard\": {\"won\": true, \"bestWave\": 99999, \"ofWaves\": -5, \"bestSeconds\": 1e309}},"
+			"\"\": {\"Easy\": {\"won\": true}},"
+			"\"Coast\": {\"Easy\": {\"won\": true, \"bestWave\": -10, \"ofWaves\": 99999, \"bestSeconds\": -50}}},"
+			"\"racesWon\": [\"SaltRush\", \"" + Huge + "\", null],"
+			"\"stickers\": [\"CarWash\", \"" + Huge + "\"],"
+			"\"challenges\": {\"Pinchy\": 1e309, \"BigTuna\": -100},"
+			"\"endless\": {\"Coast\": 999999999},"
+			"\"totals\": {\"rounds\": -5, \"wins\": 1e309, \"surfers\": 99999999999, \"seconds\": 1e309},"
+			"\"lastChoice\": {\"map\": \"NoSuchMap\", \"difficulty\": \"Impossible\", \"driver\": \"" + Huge + "\", \"car\": \"FakeCar\","
+			"\"towers\": [\"WaterCannon\", \"WaterCannon\", \"FakeTower\", \"" + Huge + "\", \"Freezer\", \"GiantFan\", \"LightningTower\", \"Decoy\", \"Lighthouse\"]}"
+			"}";
+		WriteRaw(Dir + "/Profile.json", Json);
+
+		UProfile* P = NewProfile(Repo, Dir);
+		Expect(P->Points() == 100000000, "huge points clamped to 100000000");
+		Expect(P->Owns("Car", "MonsterTruck"), "valid car unlock kept despite bad siblings");
+		Expect(P->Level("Buggy", "Engine") == UProfile::MostLevels, "huge garage level clamped to MostLevels");
+		Expect(P->Level("Buggy", "Suspension") == 0, "negative garage level clamped to 0");
+		Expect(P->Level("Buggy", "Tires") == 0, "Inf garage level becomes 0");
+		Expect(P->Level("Buggy", "Armor") == 0, "string garage level becomes 0");
+		Expect(P->HasWon("Coast", "Easy"), "valid Coast win kept");
+		Expect(P->Loadout().Map == "Coast", "invalid map choice fixed to Coast");
+		Expect(P->Loadout().Car == "Buggy", "invalid car choice fixed to Buggy");
+		Expect(P->Loadout().Driver == "NanaNitro", "invalid driver choice fixed to NanaNitro");
+		Expect(!P->Loadout().Towers.IsEmpty() && P->Loadout().Towers.Num() <= P->TowerSpots(), "towers choice valid and within spots");
+		P->Keep();
+		Expect(!P->bUnsaved, "sanitized profile saves cleanly");
+	}
+
+	static void TestProfileNegativeAndInfPoints(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("prof_neg");
+		WriteRaw(Dir + "/Profile.json", "{\"version\": 1, \"points\": -500, \"unlocked\": \"wrong\", \"garage\": [], \"records\": 12, \"totals\": null, \"lastChoice\": 7}");
+		UProfile* P = NewProfile(Repo, Dir);
+		Expect(P->Points() == 0, "negative points clamped to 0");
+		Expect(P->Owns("Car", "Buggy") && P->Owns("Driver", "NanaNitro") && P->Owns("Map", "Coast"), "starters always owned");
+
+		const std::string Dir2 = TempDir("prof_inf");
+		WriteRaw(Dir2 + "/Profile.json", "{\"version\": 1, \"points\": 1e309}");
+		UProfile* P2 = NewProfile(Repo, Dir2);
+		Expect(P2->Points() == 0, "Inf points becomes 0");
+	}
+
+	static void TestProfileOlderAndFutureVersions(const std::string& Repo)
+	{
+		// Minimal older v1 save missing newer fields (towerSpots, endless, challenges, newDrivers, stickers, racesWon, lastChoice, garage, records, totals).
+		const std::string DirOld = TempDir("prof_old");
+		WriteRaw(DirOld + "/Profile.json", "{\"version\": 1, \"points\": 1234, \"unlocked\": {\"cars\": [\"MonsterTruck\"], \"maps\": [\"Redwater\"]}}");
+		{
+			UProfile* P = NewProfile(Repo, DirOld);
+			Expect(P->Points() == 1234, "old profile keeps 1234 points");
+			Expect(P->Owns("Car", "MonsterTruck") && P->Owns("Map", "Redwater"), "old profile keeps unlocks");
+			Expect(P->Owns("Car", "Buggy") && P->Owns("Driver", "NanaNitro") && P->Owns("Map", "Coast"), "old profile keeps starters");
+			Expect(P->TowerSpots() >= 1, "old profile has valid tower spots");
+			Expect(!P->Loadout().Towers.IsEmpty(), "old profile gets default towers");
+			P->Keep();
+			Expect(!P->bUnsaved, "old profile saves cleanly");
+		}
+		// Newer v2 save with extra unknown fields must survive round-trip.
+		const std::string DirNew = TempDir("prof_future");
+		WriteRaw(DirNew + "/Profile.json",
+			"{\"version\": 2, \"points\": 700, \"futureFlag\": true,"
+			"\"unlocked\": {\"cars\": [\"MonsterTruck\"], \"gadgets\": [\"TurboHorn\"]},"
+			"\"garage\": {\"FutureCar\": {\"Engine\": 4}},"
+			"\"challenges\": {\"FutureDriver\": 9}}");
+		{
+			UProfile* P = NewProfile(Repo, DirNew);
+			Expect(P->Points() == 700 && P->Owns("Car", "MonsterTruck"), "v2 profile loads known fields");
+			P->SetPoints(750);
+		}
+		TSharedPtr<FJsonObject> Reloaded;
+		Expect(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString(ReadRaw(DirNew + "/Profile.json").c_str())), Reloaded) && Reloaded, "saved v2 parses");
+		if (Reloaded)
+		{
+			Expect(Reloaded->GetIntegerField(TEXT("version")) == 2, "version 2 preserved");
+			Expect(Reloaded->GetBoolField(TEXT("futureFlag")), "top-level future field preserved");
+			const TSharedPtr<FJsonObject>* Unl = nullptr;
+			const TArray<TSharedPtr<FJsonValue>>* Gad = nullptr;
+			Expect(Reloaded->TryGetObjectField(TEXT("unlocked"), Unl) && (*Unl)->TryGetArrayField(TEXT("gadgets"), Gad) && Gad->Num() == 1, "nested future unlock preserved");
+			const TSharedPtr<FJsonObject>* Gar = nullptr;
+			const TSharedPtr<FJsonObject>* FC = nullptr;
+			Expect(Reloaded->TryGetObjectField(TEXT("garage"), Gar) && (*Gar)->TryGetObjectField(TEXT("FutureCar"), FC) && (*FC)->GetIntegerField(TEXT("Engine")) == 4, "future car garage preserved");
+			const TSharedPtr<FJsonObject>* Chal = nullptr;
+			Expect(Reloaded->TryGetObjectField(TEXT("challenges"), Chal) && (*Chal)->GetIntegerField(TEXT("FutureDriver")) == 9, "future driver challenge preserved");
+		}
+	}
+
+	static void TestProfileFullDiskRetry(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("prof_full");
+		UProfile* P = NewProfile(Repo, Dir);
+		P->SetPoints(300);
+		Expect(!P->bUnsaved, "initial save succeeds");
+
+		FSafeFile::bPretendFull = true;
+		P->SetPoints(999);
+		P->Unlock("Car", "MonsterTruck");
+		Expect(P->bUnsaved, "marked unsaved when disk full");
+		Expect(P->Points() == 999 && P->Owns("Car", "MonsterTruck"), "points & unlock stay in memory");
+		// Disk still has clean 300-point save.
+		Expect(NewProfile(Repo, Dir)->Points() == 300, "disk still has clean previous save");
+
+		FSafeFile::bPretendFull = false;
+		P->TryAgain(6.f);
+		Expect(!P->bUnsaved, "TryAgain succeeds when space returns");
+		UProfile* P2 = NewProfile(Repo, Dir);
+		Expect(P2->Points() == 999 && P2->Owns("Car", "MonsterTruck"), "retried save persisted points & unlock");
+	}
+
+	// ================================================================
+	// Group 3: FRoundSave (requires Coast map loaded in parent before fork)
+	// ================================================================
+
+	static void TestRoundSaveRoundtrip(const std::string&)
+	{
+		const std::string Dir = TempDir("rs_rt");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoast(Dir, P);
+		Expect(R && P, "opened Coast round");
+		if (!R || !P) return;
+		FRoundSave::Example(*R);
+		FRoundSave::Get().Keep(*R, *P);
+		Expect(!FRoundSave::Get().bUnsaved, "Round.json saved");
+		Expect(FRoundSave::Get().Has(*P), "Has(Me) is true");
+		const FString Diff = FRoundSave::Get().Compare(*R, *P);
+		Expect(Diff.IsEmpty(), "Compare round-trip empty, got: " + ToUtf8(*Diff));
+	}
+
+	static void TestRoundSaveEmptyAndTruncated(const std::string&)
+	{
+		const std::string Dir = TempDir("rs_trunc");
+		WriteRaw(Dir + "/Round.json", "");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoast(Dir, P);
+		Expect(R && P, "opened Coast");
+		if (!R || !P) return;
+		Expect(!FRoundSave::Get().Has(*P), "empty Round.json has no saved round");
+	}
+
+	static void TestRoundSaveInterruptedMoveRecovery(const std::string&)
+	{
+		const std::string Dir = TempDir("rs_int_move");
+		// First create a real valid Round.json in a staging dir.
+		const std::string Stage = TempDir("rs_int_stage");
+		{
+			UProfile* P = nullptr;
+			ARoundGame* R = OpenCoast(Stage, P);
+			if (!R || !P) { Expect(false, "failed to open Coast for stage"); return; }
+			FRoundSave::Example(*R);
+			FRoundSave::Get().Keep(*R, *P);
+		}
+		// Put truncated main + complete .new (with 777 XP) + empty/older .copy.
+		WriteRaw(Dir + "/Round.json", "{\"version\": 1, \"rounds\": 0, \"rou");
+		WriteRaw(Dir + "/Round.new.json", ReadRaw(Stage + "/Round.json"));
+		WriteRaw(Dir + "/Round.copy.json", "{\"version\": 1, \"rounds\": 0}");
+
+		// Reset singleton state is automatic because we fork per test; wait: we used FRoundSave::Get() above!
+		// So re-read by writing directly into a fresh forked child instead — see runner below, or reset bRead here.
+		FRoundSave::Get().bRead = false;
+		FRoundSave::Get().Held.Reset();
+		UProfile* P2 = nullptr;
+		ARoundGame* R2 = OpenCoast(Dir, P2);
+		Expect(R2 && P2 && FRoundSave::Get().Has(*P2), "recovered Round.json from .new");
+		if (R2 && P2 && FRoundSave::Get().Has(*P2))
+		{
+			Expect(FRoundSave::Get().Load(*R2, *P2), "loaded recovered round from .new");
+			Expect(R2->Xp == 777, "recovered round kept 777 XP");
+		}
+	}
+
+	static void TestRoundSaveHugeEndlessExtra(const std::string&)
+	{
+		const std::string Dir = TempDir("rs_extra");
+		WriteRaw(Dir + "/Round.json",
+			"{\"version\": 1, \"rounds\": 0, \"round\": {"
+			"\"map\": \"Coast\", \"difficulty\": \"Medium\", \"car\": \"Buggy\", \"driver\": \"NanaNitro\","
+			"\"mode\": \"Normal\", \"wave\": 15, \"endless\": true, \"extra\": 100000,"
+			"\"xp\": 500, \"tank\": 100, \"tankMax\": 100, \"carHealth\": 100}}");
+
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoast(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		Expect(FRoundSave::Get().Has(*P), "Has(Me) true");
+		Expect(FRoundSave::Get().Load(*R, *P), "huge endless extra loads safely");
+		const FWaveInfo* W = R->WaveInfo();
+		Expect(W != nullptr, "WaveInfo valid");
+		if (W)
+		{
+			Expect(std::isfinite(W->HealthMultiplier) && W->HealthMultiplier > 0.f, "HealthMultiplier finite & positive");
+			Expect(std::isfinite(W->DamageMultiplier) && W->DamageMultiplier > 0.f, "DamageMultiplier finite & positive");
+			bool bCountsOk = true;
+			for (const FWaveGroup& G : W->Groups) if (G.Count <= 0 || G.Count > 1000000) bCountsOk = false;
+			Expect(bCountsOk, "all wave group counts positive and finite (no int32 overflow)");
+		}
+		Expect(R->Waves.Num() <= 300, "Waves array bounded (no 100000-element OOM/hang)");
+	}
+
+	static void TestRoundSaveWrongAndHugeValues(const std::string&)
+	{
+		const std::string Dir = TempDir("rs_huge");
+		const std::string Huge = HugeStr(1200);
+		std::string TowersJson = "[";
+		for (int i = 0; i < 100; ++i)
+		{
+			if (i) TowersJson += ",";
+			TowersJson += "{\"kind\":\"WaterCannon\",\"square\":99999,\"x\":1e300,\"y\":-1e300,\"z\":1e309,\"a\":99,\"b\":-5,\"worth\":100000000,\"bar\":1e309,\"earned\":1e309,\"health\":-50,\"saved\":1e309}";
+		}
+		TowersJson += "]";
+		std::string ChestsJson = "[";
+		for (int i = 0; i < 100; ++i)
+		{
+			if (i) ChestsJson += ",";
+			ChestsJson += "{\"x\":1e300,\"y\":0,\"z\":0,\"left\":1e309,\"gold\":true}";
+		}
+		ChestsJson += "]";
+		std::string StarsJson = "[";
+		for (int i = 0; i < 600; ++i)
+		{
+			if (i) StarsJson += ",";
+			StarsJson += "{\"x\":0,\"y\":0,\"z\":0,\"xp\":1e309,\"age\":-5}";
+		}
+		StarsJson += "]";
+		std::string SignsJson = "[";
+		for (int i = 0; i < 40; ++i)
+		{
+			if (i) SignsJson += ",";
+			SignsJson += "{\"name\":\"SharkPack\",\"effect\":false,\"from\":9,\"to\":10,\"rarity\":99}";
+		}
+		SignsJson += "]";
+		std::string BagsJson = "[";
+		for (int i = 0; i < 80; ++i)
+		{
+			if (i) BagsJson += ",";
+			const std::string Sz = (i == 0) ? Huge : "BigHandbag";
+			BagsJson += "{\"size\":\"" + Sz + "\",\"totalHp\":1e300,\"stage\":1e30,\"stageHp\":1e300,\"phase\":-1e30,\"owner\":1e30,\"yaw\":1e300,\"twistVal\":1e300,\"fromX\":1e300,\"toX\":-1e300,\"x\":1e300,\"y\":1e309,\"z\":0}";
+		}
+		BagsJson += "]";
+
+		const std::string Json =
+			"{\"version\": 1, \"rounds\": 0, \"round\": {"
+			"\"map\": \"Coast\", \"difficulty\": \"Medium\", \"car\": \"Buggy\", \"driver\": \"NanaNitro\", \"mode\": \"Normal\","
+			"\"wave\": 2, \"endless\": false, \"seed\": 2147483647, \"dice\": -2147483648,"
+			"\"xp\": 100000000, \"xpBank\": -5, \"tank\": -10, \"tankMax\": 0, \"carHealth\": 1e309, \"repairWait\": 1e309,"
+			"\"dealt\": {\"" + Huge + "\": 500, \"\": 100, \"SharkPack\": 1e309},"
+			"\"news\": {\"kills\": -5, \"seconds\": 1e309, \"doneBy\": {\"" + Huge + "\": 100, \"\": 50}},"
+			"\"towers\": " + TowersJson + ","
+			"\"merges\": [{\"one\": 0, \"two\": 0}, {\"one\": 999, \"two\": -5}],"
+			"\"chests\": " + ChestsJson + ","
+			"\"stars\": " + StarsJson + ","
+			"\"signs\": " + SignsJson + ","
+			"\"handbags\": " + BagsJson + ","
+			"\"finds\": {\"wheel\": 99, \"curseEnds\": -10, \"due\": [0, 1, 2, 99, -1, \"bad\"]},"
+			"\"surprises\": {\"smallDone\": 999, \"tumbleweeds\": 1e30, \"state\": \"lies\", \"x\": 1e300, \"owed\": 999,"
+			"\"dustin\": {\"lastWave\": 1e30, \"owed\": 1e30, \"left\": 1e30}}"
+			"}}";
+		WriteRaw(Dir + "/Round.json", Json);
+
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoast(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		Expect(FRoundSave::Get().Load(*R, *P), "corrupted/huge Round.json loads without crash");
+		Expect(std::isfinite(R->TankHealth) && R->TankHealth >= 1.f && R->TankHealth <= R->TankMax, "tank health finite & in [1, TankMax]");
+		Expect(std::isfinite(R->Health) && R->Health >= 1.f && R->Health <= R->MaxHealth, "car health finite & in [1, MaxHealth]");
+		Expect(R->Xp >= -100000000 && R->Xp <= 100200000, "XP did not overflow int32");
+		Expect(R->Chests->Boxes.Num() <= 32, "chests array bounded");
+		Expect(R->Drops.Num() <= 300, "stars array bounded to <= 300");
+		Expect(R->Chests->Signs.Num() <= 8, "signs array bounded");
+		for (const FOffer& S : R->Chests->Signs)
+		{
+			const int32 Top = S.bEffect ? FMath::RoundToInt(FGameData::Get().Rule("EffectMaxLevel")) : FLoadout::MostWeaponLevel(S.Name);
+			Expect(S.To >= 1 && S.To <= Top && S.From >= 0 && S.From <= S.To, "sign levels clamped to valid range");
+		}
+		// Verify Handbag values are all finite and bounded.
+		const TSharedRef<FJsonObject> SavedBags = MakeShared<FJsonObject>();
+		FHandbags::Save(*R, *SavedBags, {}, {});
+		const TArray<TSharedPtr<FJsonValue>>* BagsOut = nullptr;
+		if (SavedBags->TryGetArrayField(TEXT("handbags"), BagsOut) && BagsOut)
+		{
+			Expect(BagsOut->Num() <= 32, "handbags array bounded");
+			for (const TSharedPtr<FJsonValue>& V : *BagsOut)
+			{
+				const TSharedPtr<FJsonObject>* O = nullptr;
+				if (V && V->TryGetObject(O) && O && *O)
+				{
+					double Hp = 0, X = 0, Yaw = 0;
+					Expect((*O)->TryGetNumberField(TEXT("totalHp"), Hp) && std::isfinite(Hp) && Hp <= 1e7, "handbag totalHp finite & bounded");
+					Expect((*O)->TryGetNumberField(TEXT("x"), X) && std::isfinite(X) && std::fabs(X) <= 1e6, "handbag x finite & bounded");
+					Expect((*O)->TryGetNumberField(TEXT("yaw"), Yaw) && std::isfinite(Yaw) && std::fabs(Yaw) <= 360.0, "handbag yaw finite & bounded");
+				}
+			}
+		}
+	}
+
+	static void TestRoundSaveCorruptCashInProtectsProfile(const std::string& Repo)
+	{
+		// Case 1: Empty "round": {} must not pollute Profile.json or increment Played.
+		{
+			const std::string Dir = TempDir("rs_cashin_empty");
+			{
+				UProfile* P = NewProfile(Repo, Dir);
+				P->SetPoints(500);
+				P->Unlock("Car", "MonsterTruck");
+			}
+			WriteRaw(Dir + "/Round.json", "{\"version\": 1, \"rounds\": 0, \"round\": {}}");
+			UProfile* P = NewProfile(Repo, Dir);
+			FRoundSave::Get().bRead = false;
+			FRoundSave::Get().Held.Reset();
+			FRoundSave::Get().CashIn(*P);
+			Expect(P->Points() == 500, "empty round CashIn keeps exact 500 points");
+			Expect(P->Owns("Car", "MonsterTruck"), "empty round CashIn keeps unlocks");
+			Expect(P->Rounds() == 0, "empty round CashIn does not increment Played");
+			Expect(P->InFile(TEXT("records")) == 0, "empty round CashIn does not add NAME_None record to Profile.json");
+		}
+		// Case 2: Bogus map/difficulty with huge endless extra must not award fake points or pollute Profile.json.
+		{
+			const std::string Dir = TempDir("rs_cashin_bogus");
+			{
+				UProfile* P = NewProfile(Repo, Dir);
+				P->SetPoints(500);
+			}
+			WriteRaw(Dir + "/Round.json",
+				"{\"version\": 1, \"rounds\": 0, \"round\": {\"map\": \"BogusMap\", \"difficulty\": \"BogusDiff\", \"endless\": true, \"extra\": 999999}}");
+			UProfile* P = NewProfile(Repo, Dir);
+			FRoundSave::Get().bRead = false;
+			FRoundSave::Get().Held.Reset();
+			FRoundSave::Get().CashIn(*P);
+			Expect(P->Points() == 500, "bogus round CashIn awards 0 fake points");
+			Expect(P->InFile(TEXT("endless")) == 0, "bogus round CashIn does not pollute Profile endless");
+		}
+	}
+
+	static void TestRoundSaveOlderVersionMinimal(const std::string&)
+	{
+		// Older minimal endless save without "kinds", "surprises", "handbags", "finds", "dealt", "news", "result", "cameWith", "acting".
+		const std::string Dir = TempDir("rs_old");
+		WriteRaw(Dir + "/Round.json",
+			"{\"version\": 1, \"rounds\": 0, \"round\": {"
+			"\"map\": \"Coast\", \"difficulty\": \"Easy\", \"car\": \"Buggy\", \"driver\": \"NanaNitro\","
+			"\"mode\": \"Normal\", \"wave\": 15, \"endless\": true, \"extra\": 2,"
+			"\"xp\": 300, \"tank\": 80, \"tankMax\": 100, \"carHealth\": 90}}");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoast(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		Expect(FRoundSave::Get().Load(*R, *P), "older minimal endless Round.json loads");
+		Expect(R->IsEndless() && R->ExtraCleared() == 2, "endless extra wave 2 restored");
+		Expect(R->Xp == 300, "XP 300 restored");
+		Expect(R->Kinds.Num() >= 4, "older endless save without kinds populates ready tower kinds");
+	}
+
+	static void TestRoundSaveCorruptMoment(const std::string&)
+	{
+		const std::string Dir = TempDir("rs_moment");
+		const std::string Huge = HugeStr(1200);
+		const std::string Json =
+			"{\"map\": \"Coast\", \"difficulty\": \"Medium\", \"car\": \"Buggy\", \"driver\": \"NanaNitro\", \"mode\": \"Normal\","
+			"\"wave\": 1, \"endless\": false, \"xp\": 100, \"tank\": 100, \"tankMax\": 100, \"carHealth\": 100,"
+			"\"moment\": {"
+			"\"fights\": true, \"seconds\": 1e309, \"rush\": -50,"
+			"\"car\": {\"x\": 1e300, \"y\": -1e300, \"yaw\": 1e309, \"speed\": 1e309, \"boost\": 1e309},"
+			"\"queue\": [{\"in\": 1e309, \"kind\": \"Surfer\", \"count\": 999999, \"road\": 9999}, {\"in\": -5, \"kind\": \"" + Huge + "\", \"count\": -10, \"road\": -5}],"
+			"\"surfers\": [{\"kind\": \"Surfer\", \"road\": 9999, \"along\": 1e309, \"off\": 1e309, \"health\": 0, \"most\": 0, \"hits\": -5, \"turns\": 999},"
+			"{\"kind\": \"NoSuchEnemy\", \"road\": -1}]}}";
+		TSharedPtr<FJsonObject> Given;
+		Expect(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString(Json.c_str())), Given) && Given, "parsed moment json");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoast(Dir, P);
+		if (!R || !P || !Given) { Expect(false, "opened Coast"); return; }
+		Expect(FRoundSave::Get().LoadOther(*R, *P, Given.ToSharedRef()), "corrupted moment loads via LoadOther without crash");
+	}
+
+	// ================================================================
+	// Group 4: FGameSettings
+	// ================================================================
+
+	static void TestSettingsRoundtripAndBackup(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("gs_rt");
+		SetCmd(Repo, Dir);
+		FGameSettings& S = FGameSettings::Get();
+		S.Set("shake", 40, nullptr);
+		S.Bind(EAct::Boost, false, EKeys::F);
+		Expect(!S.bUnsaved, "Settings.json saved");
+		Expect(fs::exists(Dir + "/Settings.json") && fs::exists(Dir + "/Settings.copy.json"), "Settings.json + .copy exist");
+	}
+
+	static void TestSettingsCorruptAndHuge(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("gs_huge");
+		const std::string Huge = HugeStr(1200);
+		WriteRaw(Dir + "/Settings.json",
+			"{\"version\": 1,"
+			"\"firstPicture\": {\"mode\": 1e309, \"res\": -500},"
+			"\"values\": {\"shake\": 999999, \"hud\": -50, \"view\": 1e309, \"speed\": \"fast\", \"qual\": 999, \"all\": 70},"
+			"\"buttons\": {\"Boost, keyboard\": \"" + Huge + "\", \"Go, keyboard\": \"NotAKey\", \"Drift, gamepad\": \"Gamepad_LeftStick_Up\", \"Trick, keyboard\": \"Gamepad_FaceButton_Bottom\", \"Pause menu, keyboard\": \"W\"},"
+			"\"ownPicture\": \"maybe\"}");
+		SetCmd(Repo, Dir);
+		FGameSettings& S = FGameSettings::Get();
+		Expect(S.Num("shake") == 100, "out-of-range slider falls back to default 100");
+		Expect(S.Num("hud") == 100, "negative slider falls back to default 100");
+		Expect(S.Num("view") == 90, "Inf slider falls back to default 90");
+		Expect(S.Num("qual") == 3, "invalid option falls back to default 3");
+		Expect(S.Num("all") == 70, "valid sibling setting 70 kept");
+		Expect(S.KeyOf(EAct::Boost, false) == EKeys::LeftShift, "oversized button key ignored safely");
+		Expect(S.KeyOf(EAct::Menu, false) == EKeys::Escape, "fixed Pause menu key unchanged");
+		S.Keep();
+		Expect(!S.bUnsaved, "sanitized settings save cleanly");
+	}
+
+	static void TestSettingsOlderVersionAndConflict(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("gs_old");
+		// Older Settings.json without firstPicture, ownPicture, or newer action "Change the camera" (default C),
+		// and Boost bound to C (colliding with the missing newer action's default!).
+		WriteRaw(Dir + "/Settings.json",
+			"{\"version\": 1, \"values\": {\"shake\": 60}, \"buttons\": {\"Boost, keyboard\": \"C\"}}");
+		SetCmd(Repo, Dir);
+		FGameSettings& S = FGameSettings::Get();
+		Expect(S.Num("shake") == 60, "older setting shake=60 loaded");
+		Expect(S.KeyOf(EAct::Boost, false) == EKeys::C, "Boost kept C");
+		Expect(S.KeyOf(EAct::Camera, false) != EKeys::C && S.KeyOf(EAct::Camera, false).IsValid(), "newer action got non-colliding spare key");
+	}
+
+	static void TestSettingsInterruptedRecovery(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("gs_int");
+		WriteRaw(Dir + "/Settings.json", "{\"version\": 1, \"val");
+		WriteRaw(Dir + "/Settings.new.json", "{\"version\": 1, \"values\": {\"shake\": 30}}");
+		WriteRaw(Dir + "/Settings.copy.json", "{\"version\": 1, \"values\": {\"shake\": 80}}");
+		SetCmd(Repo, Dir);
+		FGameSettings& S = FGameSettings::Get();
+		Expect(S.Num("shake") == 30, "Settings recovers latest shake=30 from .new over truncated main");
+	}
+
+	// ================================================================
+	// Group 5: UTunePanel (DrivingTune.json)
+	// ================================================================
+
+	static UTunePanel* NewTunePanel(const std::string& Repo, const std::string& TuneFile)
+	{
+		SetCmd(Repo, "", "-TuneFile=" + TuneFile);
+		(void)FGameData::Get();
+		UGameInstance* GI = NewObject<UGameInstance>();
+		UTunePanel* Panel = NewObject<UTunePanel>(GI);
+		FSubsystemCollectionBase Col;
+		Panel->Initialize(Col);
+		// Headless harness has no Slate, so Initialize() returns before Load() and Keys setup.
+		Panel->Load();
+		Panel->Keys.P = std::shared_ptr<FTuneKeys>(reinterpret_cast<FTuneKeys*>(1), [](FTuneKeys*) {});
+		return Panel;
+	}
+
+	static void TestTunePanelLegacyAndRoundtrip(const std::string& Repo)
+	{
+		// Legacy v0 format with "changed" instead of "setups" (no "version" field).
+		const std::string Dir = TempDir("tp_old");
+		const std::string File = Dir + "/DrivingTune.json";
+		WriteRaw(File, "{\"changed\": {\"TopSpeed\": {\"value\": 24}}, \"other\": {\"MapSurroundingsVolume\": {\"value\": 150}}}");
+		UTunePanel* P = NewTunePanel(Repo, File);
+		Expect(FMath::IsNearlyEqual((float)P->Field("TopSpeed"), 24.f, 0.1f), "legacy changed TopSpeed loaded");
+		Expect(FMath::IsNearlyEqual(FMapMusic::Volume, 1.5f, 0.01f), "other MapSurroundingsVolume loaded");
+
+		// Save and verify file is written cleanly.
+		P->Save();
+		Expect(fs::exists(File), "DrivingTune.json written");
+	}
+
+	static void TestTunePanelInterruptedRecovery(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("tp_int");
+		const std::string File = Dir + "/DrivingTune.json";
+		WriteRaw(File, "{\"setup\": 2, \"other\": {\"MapSurro");
+		WriteRaw(File + ".new", "{\"setup\": 2, \"other\": {\"MapSurroundingsVolume\": {\"value\": 180}}}");
+		UTunePanel* P = NewTunePanel(Repo, File);
+		Expect(P->PickedSetup() == 1, "DrivingTune recovers setup 2 from .new");
+		Expect(FMath::IsNearlyEqual(FMapMusic::Volume, 1.8f, 0.01f), "DrivingTune recovers MapSurroundingsVolume from .new");
+	}
+
+	static void TestTunePanelWrongAndHugeValues(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("tp_huge");
+		const std::string File = Dir + "/DrivingTune.json";
+		const std::string Huge = HugeStr(1200);
+		WriteRaw(File,
+			"{\"setup\": 1e309,"
+			"\"setups\": [{\"TopSpeed\": {\"value\": 1e309}, \"" + Huge + "\": {\"value\": 5}, \"\": {\"value\": 1}, \"Gravity\": {\"value\": 1e300}}, \"not_obj\"],"
+			"\"cars\": {\"" + Huge + "\": [{\"TopSpeed\": {\"value\": 2000}}], \"Buggy\": \"not_array\"},"
+			"\"other\": {\"" + Huge + "\": {\"value\": 1}, \"MapSurroundingsVolume\": {\"value\": 1e300}, \"MapMusic\": {\"value\": 99999}, \"ViewPretend\": {\"value\": -50}, \"TimeScale\": {\"value\": 1e309}}}");
+		UTunePanel* P = NewTunePanel(Repo, File);
+		Expect(P->PickedSetup() >= 0 && P->PickedSetup() <= 2, "setup clamped to [0, 2]");
+		Expect(std::isfinite(P->Field("TopSpeed")) && P->Field("TopSpeed") > 0.0 && P->Field("TopSpeed") < 1e6, "TopSpeed finite and reasonable (not Inf)");
+		Expect(std::isfinite(P->Field("Gravity")) && std::fabs(P->Field("Gravity")) < 1e6, "Gravity finite and clamped");
+		Expect(std::isfinite(FMapMusic::Volume) && FMapMusic::Volume >= 0.f && FMapMusic::Volume <= 4.f, "MapSurroundingsVolume finite & clamped to [0, 4]");
+		Expect(FMapMusic::OnlyPiece >= 0 && FMapMusic::OnlyPiece <= 6, "MapMusic choice clamped to valid options");
+		Expect(std::isfinite(FCalmView::Pretend) && FCalmView::Pretend >= -1.f && FCalmView::Pretend <= 1.f, "ViewPretend choice clamped to valid options");
+	}
+
+	// ================================================================
+	// Group 6: FTankHats (Hats.json)
+	// ================================================================
+
+	static void TestHatsRoundtripAndCorrupt(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("hats_corrupt");
+		const std::string Huge = HugeStr(1200);
+		WriteRaw(Dir + "/Hats.json",
+			"{\"version\": 1, \"owned\": [\"Bucket\", \"Bucket\", \"" + Huge + "\", \"\", 42, null], \"worn\": \"NotOwned\"}");
+		SetCmd(Repo, Dir);
+		Expect(FTankHats::Owns("Bucket"), "valid hat Bucket kept");
+		Expect(FTankHats::Worn().IsNone(), "unowned worn hat rejected");
+		FTankHats::Wear("Bucket");
+		Expect(FTankHats::Worn() == "Bucket", "wearing owned hat works and saves");
+	}
+
+	static void TestHatsInterruptedRecovery(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("hats_int");
+		WriteRaw(Dir + "/Hats.json", "");
+		WriteRaw(Dir + "/Hats.new.json", "{\"version\": 1, \"owned\": [\"Bucket\", \"Crown\"], \"worn\": \"Crown\"}");
+		WriteRaw(Dir + "/Hats.copy.json", "{\"version\": 1, \"owned\": [\"Bucket\"], \"worn\": \"Bucket\"}");
+		SetCmd(Repo, Dir);
+		Expect(FTankHats::Owns("Crown") && FTankHats::Worn() == "Crown", "Hats recovers latest owned & worn hat from .new");
+	}
+
+	// ================================================================
+	// Group 7: ARaceDirector (<Track>.txt)
+	// ================================================================
+
+	static void TestRaceDirectorRecords(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("race_rec");
+		SetCmd(Repo, Dir);
+		WriteRaw(Dir + "/SaltRush.txt", "92.5");
+		Expect(FMath::IsNearlyEqual(ARaceDirector::BestOn("SaltRush"), 92.5f, 0.01f), "valid best time 92.5 loads");
+
+		for (const char* Bad : { "", "   ", "abc", "-50", "0", "nan", "NaN", "inf", "-inf", "1e30", "1e39" })
+		{
+			WriteRaw(Dir + "/SaltRush.txt", Bad);
+			const float T = ARaceDirector::BestOn("SaltRush");
+			Expect(std::isfinite(T) && T == 0.f, std::string("bad race record [") + Bad + "] returns 0.f, got " + std::to_string(T));
+		}
+		// Interrupted write: SaltRush.txt truncated/empty while .new has valid time.
+		WriteRaw(Dir + "/SaltRush.txt", "");
+		WriteRaw(Dir + "/SaltRush.new.txt", "88.4");
+		Expect(FMath::IsNearlyEqual(ARaceDirector::BestOn("SaltRush"), 88.4f, 0.01f), "race record recovers from .new on empty main");
+	}
+
+	// ================================================================
+	// Runner
+	// ================================================================
+
+	struct FCase { const char* Name; bool bNeedsMap; void (*Fn)(const std::string&); };
+
+	static bool RunForked(const FCase& C, const std::string& Repo)
+	{
+		int Pipe[2];
+		if (pipe(Pipe) != 0) return false;
+		std::fflush(stdout);
+		std::fflush(stderr);
+		const pid_t Pid = fork();
+		if (Pid == 0)
+		{
+			close(Pipe[0]);
+			GLogLevel = ELogVerbosity::Error;
+			Failures.clear();
+			C.Fn(Repo);
+			CleanTempDirs();
+			std::string Msg;
+			for (const std::string& F : Failures) Msg += F + "\n";
+			if (!Msg.empty()) { const ssize_t Ign = write(Pipe[1], Msg.data(), Msg.size()); (void)Ign; }
+			close(Pipe[1]);
+			_exit(Failures.empty() ? 0 : 1);
+		}
+		close(Pipe[1]);
+		std::string Out;
+		char Buf[512];
+		for (ssize_t N; (N = read(Pipe[0], Buf, sizeof Buf)) > 0;) Out.append(Buf, size_t(N));
+		close(Pipe[0]);
+		int Status = 0;
+		waitpid(Pid, &Status, 0);
+		if (WIFEXITED(Status) && WEXITSTATUS(Status) == 0)
+		{
+			std::printf("  PASS  %s\n", C.Name);
+			return true;
+		}
+		if (WIFSIGNALED(Status))
+			std::printf("  CRASH %s (signal %d)\n", C.Name, WTERMSIG(Status));
+		else
+			std::printf("  FAIL  %s\n", C.Name);
+		if (!Out.empty())
+		{
+			size_t Pos = 0;
+			while (Pos < Out.size())
+			{
+				const size_t End = Out.find('\n', Pos);
+				const std::string Line = Out.substr(Pos, End == std::string::npos ? Out.size() - Pos : End - Pos);
+				if (!Line.empty()) std::printf("        - %s\n", Line.c_str());
+				if (End == std::string::npos) break;
+				Pos = End + 1;
+			}
+		}
+		return false;
+	}
+}
+
+int TestSaves(const std::string& Repo, const std::string& Maps)
+{
+	FStage::Wake(Repo);
+	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
+
+	const std::vector<FCase> Cases = {
+		{ "safefile_roundtrip", false, TestSafeFileRoundtrip },
+		{ "safefile_empty_and_heal", false, TestSafeFileEmptyAndHeal },
+		{ "safefile_truncated_main", false, TestSafeFileTruncatedMain },
+		{ "safefile_truncated_no_backup", false, TestSafeFileTruncatedNoBackup },
+		{ "safefile_invalid_version", false, TestSafeFileInvalidVersion },
+		{ "safefile_interrupted_new_truncated", false, TestSafeFileInterruptedNewTruncated },
+		{ "safefile_interrupted_move_missing_main", false, TestSafeFileInterruptedMoveMissingMain },
+		{ "safefile_interrupted_move_truncated_main", false, TestSafeFileInterruptedMoveTruncatedMain },
+		{ "safefile_fallback_chain", false, TestSafeFileFallbackChain },
+		{ "safefile_full_disk", false, TestSafeFileFullDisk },
+		{ "profile_roundtrip_and_backup", false, TestProfileRoundtripAndBackup },
+		{ "profile_interrupted_move_keeps_latest", false, TestProfileInterruptedMoveKeepsLatest },
+		{ "profile_wrong_and_huge_values", false, TestProfileWrongAndHugeValues },
+		{ "profile_negative_and_inf_points", false, TestProfileNegativeAndInfPoints },
+		{ "profile_older_and_future_versions", false, TestProfileOlderAndFutureVersions },
+		{ "profile_full_disk_retry", false, TestProfileFullDiskRetry },
+		{ "roundsave_roundtrip", true, TestRoundSaveRoundtrip },
+		{ "roundsave_empty_and_truncated", true, TestRoundSaveEmptyAndTruncated },
+		{ "roundsave_interrupted_move_recovery", true, TestRoundSaveInterruptedMoveRecovery },
+		{ "roundsave_huge_endless_extra", true, TestRoundSaveHugeEndlessExtra },
+		{ "roundsave_wrong_and_huge_values", true, TestRoundSaveWrongAndHugeValues },
+		{ "roundsave_corrupt_cashin_protects_profile", false, TestRoundSaveCorruptCashInProtectsProfile },
+		{ "roundsave_older_version_minimal", true, TestRoundSaveOlderVersionMinimal },
+		{ "roundsave_corrupt_moment", true, TestRoundSaveCorruptMoment },
+		{ "settings_roundtrip_and_backup", false, TestSettingsRoundtripAndBackup },
+		{ "settings_corrupt_and_huge", false, TestSettingsCorruptAndHuge },
+		{ "settings_older_version_and_conflict", false, TestSettingsOlderVersionAndConflict },
+		{ "settings_interrupted_recovery", false, TestSettingsInterruptedRecovery },
+		{ "tunepanel_legacy_and_roundtrip", false, TestTunePanelLegacyAndRoundtrip },
+		{ "tunepanel_interrupted_recovery", false, TestTunePanelInterruptedRecovery },
+		{ "tunepanel_wrong_and_huge_values", false, TestTunePanelWrongAndHugeValues },
+		{ "hats_roundtrip_and_corrupt", false, TestHatsRoundtripAndCorrupt },
+		{ "hats_interrupted_recovery", false, TestHatsInterruptedRecovery },
+		{ "racedirector_records", false, TestRaceDirectorRecords },
+	};
+
+	int32 Passed = 0, Failed = 0, Skipped = 0;
+	for (const FCase& C : Cases)
+	{
+		if (C.bNeedsMap && !bHaveMap)
+		{
+			std::printf("  SKIP  %s (Coast map not found in %s)\n", C.Name, Maps.c_str());
+			++Skipped;
+			continue;
+		}
+		if (RunForked(C, Repo)) ++Passed; else ++Failed;
+	}
+	std::printf("\nSave tests: %d passed, %d failed%s\n", Passed, Failed, Skipped ? (", " + std::to_string(Skipped) + " skipped").c_str() : "");
+	return Failed == 0 && Skipped == 0 ? 0 : 1;
+}
