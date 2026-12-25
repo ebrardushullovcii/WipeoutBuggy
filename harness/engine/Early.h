@@ -23,7 +23,9 @@ struct FPrimitiveSceneProxy { bool AlwaysHasVelocity() const { return false; } }
 struct FMaterialRelevance { bool bUsesWorldPositionOffset = false, bOpaque = true, bMasked = false, bTranslucency = false; };
 enum EMaterialDomain : int { MD_Surface, MD_DeferredDecal, MD_LightFunction, MD_Volume, MD_PostProcess, MD_UI };
 inline int GMaxRHIFeatureLevel = 0;
-struct FSkeletalMeshLODRenderData { int32 GetTotalFaces() const { return 0; } int32 GetNumVertices() const { return 0; } };
+struct FSkeletalMeshLODInfo { FPerPlatformFloat ScreenSize; };
+struct FSkelMeshRenderSection { int32 MaterialIndex = 0, BaseIndex = 0, NumTriangles = 0; };
+struct FSkeletalMeshLODRenderData { TArray<FSkelMeshRenderSection> RenderSections; int32 GetTotalFaces() const { return 0; } int32 GetNumVertices() const { return 0; } };
 struct FSkeletalMeshRenderData { TArray<FSkeletalMeshLODRenderData> LODRenderData; };
 class USkinnedAsset;
 struct FTopLevelAssetPath { FName Package, Asset; bool operator==(const FTopLevelAssetPath& O) const { return Package == O.Package && Asset == O.Asset; } };
