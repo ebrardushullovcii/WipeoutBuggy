@@ -13,7 +13,9 @@
 FVector2f ACrowd::BackFrom(const FSurfer& S, float Metres) const
 {
 	if (S.Info->bFlies) return S.Flat() + (S.Flat() - Map->Tank).GetSafeNormal() * Metres * 100.f; // straight away from the tank
-	if (!IsOffRoad(S)) return Map->Roads[S.Road].At(FMath::Max(S.Along - Metres, 0.f), S.Off);
+	if (!IsOffRoad(S) && !S.Info->bHuntsCar && Map->Roads.IsValidIndex(S.Road)
+		&& FVector2f::DistSquared(S.Flat(), Map->Roads[S.Road].At(S.Along, S.Off)) <= FMath::Square(1500.f))
+		return Map->Roads[S.Road].At(FMath::Max(S.Along - Metres, 0.f), S.Off);
 	// Uphill on the walking grid, step by step, and never into a wall or the sea.
 	FVector2f At = S.Flat();
 	for (float Left = Metres; Left > 0.f; Left -= 2.f)
