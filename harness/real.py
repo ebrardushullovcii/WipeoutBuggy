@@ -1,8 +1,10 @@
 """The same start in the real game: files that -RoundFrom= opens, and what both sides say in the end."""
-import json, math, shutil
+import hashlib, json, math, shutil, subprocess, sys, time
 from pathlib import Path
 
 import results
+
+FITS = "fits.json"
 
 KEYS = (("seconds", "seconds"), ("tank", "tank left, %"), ("car", "car's health"), ("kills", "beaten"), ("peak", "most at once"), ("car_damage", "car's damage"), ("tower_damage", "towers' damage"), ("tank_lost", "tank lost"), ("car_lost", "car lost"), ("xp_earned", "XP earned"), ("chests", "chests"), ("speed", "speed, m/s"), ("air_percent", "in the air, %"), ("drift_percent", "drifting, %"), ("resets", "put back on the road"))
 
@@ -17,12 +19,14 @@ def scenario(path, s, rounds, first, o, tool):
     shutil.rmtree(out, ignore_errors=True)
     print("On a computer with Unreal, one line for each start of the game. Folders are as they are here, so change them there:\n")
     loaded = tool.load(path, want, rounds, first)
+    made = version(tool.REPO)
     for g, members in enumerate(groups(s["jobs"], o.together), 1):
         folder, job = out / f"{g}", s["jobs"][members[0]]
         (folder / "moments").mkdir(parents=True)
         shutil.copytree(tool.REPO / "data", folder / "data")
         for f, text in job["files"].items():
             (folder / "data" / f).write_text(text, encoding="utf-8")
+        stamp(folder, tool.REPO, job["files"])
         for i in members:
             placed = any(x["do"] == "place" for x in s["jobs"][i]["first"])
             for r in loaded[i][1]:
@@ -40,6 +44,103 @@ def scenario(path, s, rounds, first, o, tool):
             for what in unlike(s["jobs"][i]):
                 print(f"  Careful, {s['jobs'][i]['name']}: {what}")
     print(f"Then: harness.py real {path}" + (" --together" if o.together else "") + " --results harness-1.json harness-2.json ...")
+    print(f"\nThese files fit the game at {made}. A later version can read a table that these folders don't have, and then the game doesn't start.\nOn that version, this says what is missing and what changed, without a build: python3 harness/real.py {out}")
+
+
+def mark(name, path):
+    """A table's fingerprint. Line ends don't count, because Windows checks the same table out with other ones."""
+    b = path.read_bytes()
+    return hashlib.sha256(b.replace(b"\r\n", b"\n") if name.endswith((".csv", ".json")) else b).hexdigest()[:16]
+
+
+def tables(folder):
+    return {f.name: f for f in sorted(folder.iterdir()) if f.is_file() and f.suffix != ".md"}
+
+
+def version(repo):
+    """The commit the tables come from, in words. Changes in data/ that no commit has are said too, because nobody else has those."""
+    def git(*a):
+        try:
+            r = subprocess.run(["git", "-C", str(repo), *a], capture_output=True, text=True)
+        except OSError:
+            return None
+        return r.stdout.strip() if r.returncode == 0 else None
+    commit = git("rev-parse", "--short=8", "HEAD")
+    if not commit:
+        return "an unknown commit"
+    return f"commit {commit}" + (", with changes in data/ that no commit has" if git("status", "--porcelain", "--", "data") else "")
+
+
+def stamp(folder, repo, own):
+    """Writes down which version's tables a folder of start files holds, so a later version can say what it lacks."""
+    made = version(repo)
+    (folder / FITS).write_text(json.dumps({"made_at": made, "day": time.strftime("%Y-%m-%d"), "own": sorted(own), "tables": {n: mark(n, f) for n, f in tables(repo / "data").items()}}, indent=1), encoding="utf-8")
+    return made
+
+
+def fits(folder, repo, add=False):
+    """Does a folder of start files still fit the tables of this version? Says what is missing, what changed and what is no longer read.
+    With add, tables the folder never had are copied in. Returns the lines to print and whether it fits now."""
+    folder = Path(folder)
+    now, have = tables(Path(repo) / "data"), tables(folder / "data")
+    try:
+        was = json.loads((folder / FITS).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        was = None
+    then = (was or {}).get("tables", {})
+    says = [f"{folder}: made at {was['made_at']} on {was['day']}" if was else f"{folder}: has no {FITS}, so it was made before the export wrote one"]
+    missing, changed, unsure = [], [], []
+    for name, f in now.items():
+        if name not in have:
+            if add:
+                shutil.copyfile(f, folder / "data" / name)
+                says.append(f"  added {name} from data/")
+            else:
+                missing.append(name)
+        elif name in then:
+            if then[name] != mark(name, f):
+                changed.append(name)
+        elif mark(name, have[name]) != mark(name, f):
+            # Without the note, a table that differs is either the scenario's own or an older one. Nobody can tell which.
+            (unsure if not was else changed).append(name)
+    gone = [n for n in have if n not in now]
+    for name in missing:
+        says.append(f"  MISSING {name}: this version reads it, and the game doesn't start without it")
+    for name in changed:
+        says.append(f"  CHANGED {name}: the folder has it as it was then")
+    if unsure:
+        says.append(f"  differs from data/: {', '.join(unsure)}. Each is the scenario's own or an older one, and without {FITS} nobody can tell which")
+    if gone:
+        says.append(f"  no longer in data/, which does no harm: {', '.join(gone)}")
+    if changed:
+        says.append("  So the two sides would not play the same tables. Make the files again at this version: harness.py real <scenario>")
+    elif missing:
+        says.append("  The real game won't start from this folder. Make the files again at this version: harness.py real <scenario>")
+        says.append("  Or, if the missing tables only hold words, --add copies them in from data/ and no number changes.")
+    elif unsure:
+        says.append(f"  nothing is missing for this version, {version(repo)}. Whether those tables are older, only a new export can say")
+    else:
+        says.append(f"  fits this version, {version(repo)}: all {len(now)} files of data/" + (f", {len(was['own'])} of them the scenario's own" if was and was["own"] else ""))
+    return says, not (missing or changed)
+
+
+def main(args):
+    """python3 harness/real.py [--add] <folder> ...   A folder is one start of the game, or the 'real' folder with all of them."""
+    add, repo, good = "--add" in args, Path(__file__).resolve().parent.parent, True
+    given = [Path(a) for a in args if a != "--add"]
+    if not given:
+        print(main.__doc__)
+        return 2
+    for g in given:
+        each = [g] if (g / "data").is_dir() else sorted(d for d in g.iterdir() if (d / "data").is_dir()) if g.is_dir() else []
+        if not each:
+            print(f"{g}: no start files here. A start's folder has 'data' and 'moments' in it")
+            good = False
+        for folder in each:
+            says, ok = fits(folder, repo, add)
+            print("\n".join(says))
+            good = good and ok
+    return 0 if good else 1
 
 
 def groups(jobs, together):
@@ -107,3 +208,7 @@ def beside(name, here, there):
 
 def verdict(lo, hi):
     return "certainly different" if lo > 0 or hi < 0 else "could be chance"
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
