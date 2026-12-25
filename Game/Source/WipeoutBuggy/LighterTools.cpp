@@ -282,7 +282,7 @@ namespace
 		/** One point in space that moves with certain bones. Parts that touch but move apart are two. */
 		struct FPoint { FVector3f At; FVector2f AB, W, C; TArray<int32> Tris; float Edge = 0; int32 Turn = 0; bool bGone = false; FVertexID Was; };
 		/** A point as one triangle paints and lights it. */
-		struct FCorner { int32 Point; FVector2f Paint; FVector3f Out; FVertexInstanceID Was; };
+		struct FCorner { int32 Point; FVector2f Paint; FVector3f Out; FVertexInstanceID Was; FVector2f Look = FVector2f::ZeroVector; };
 		struct FTri { FIntVector3 C; int32 Id, Slot, Group; TArray<int32> Marks; bool bGone = false; };
 		/** Stretch: how many cm of the model one length of its picture covers here. Without a corner it's just a spot, At. Room: how far it may move, in cm, before what lies on it would sink in. Wide: how many cm around it have the light of Out, 0 if it's only about the place. */
 		struct FMark { int32 Corner; float Stretch; FVector3f At = FVector3f::ZeroVector; float Room = 1e9f; FVector3f Out = FVector3f::ZeroVector; float Wide = 0; };
@@ -340,9 +340,11 @@ namespace
 				for (auto It = KnownPoints.CreateConstKeyIterator(Hash); It && Point == INDEX_NONE; ++It) { const FPoint& P = Points[It.Value()]; if (FKey{ P.At, P.AB, P.W, P.C } == Key) Point = It.Value(); }
 				if (Point == INDEX_NONE) { Point = Points.Add({ Key.P, Key.A, Key.B, Key.C }); KnownPoints.Add(Hash, Point); Points[Point].Was = Id; }
 				const FVector2f Paint = Num ? Maps.Get(V, 0) : FVector2f::ZeroVector; const FVector3f N = Out[V].GetSafeNormal();
+				// Two looks that touch can share the place, the paint and the light. As one corner they'd share the number of the look too, and a triangle between two numbers shows every look in between, in stripes.
+				const FVector2f Look = bLooks ? Maps.Get(V, 1) : FVector2f::ZeroVector;
 				const uint32 Again = HashCombine(GetTypeHash(Point), GetTypeHash(Paint));
-				for (auto It = KnownCorners.CreateConstKeyIterator(Again); It; ++It) { const FCorner& C = Corners[It.Value()]; if (C.Point == Point && C.Paint == Paint && (C.Out | N) > .9995f) return It.Value(); }
-				const int32 New = Corners.Add({ Point, Paint, N, V });
+				for (auto It = KnownCorners.CreateConstKeyIterator(Again); It; ++It) { const FCorner& C = Corners[It.Value()]; if (C.Point == Point && C.Paint == Paint && C.Look == Look && (C.Out | N) > .9995f) return It.Value(); }
+				const int32 New = Corners.Add({ Point, Paint, N, V, Look });
 				KnownCorners.Add(Again, New);
 				return New;
 			};
