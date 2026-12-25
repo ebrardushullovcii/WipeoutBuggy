@@ -16,9 +16,10 @@
 #
 # The words are patterns like in grep -E. It ends with: 0 done, 1 failed, 2 time is up, 3 the job is gone and never said done, 4 nothing new for too long.
 # Start it in the background and let its end wake you up, instead of looking again every few minutes.
+# Only match complete lines. With -p, the job's exit also ends its last line.
 # An initial grep handles large logs. Then read appended text, reopening on replacement or detected truncation.
 # An in-place rewrite that already grew past the old offset can be missed. Prefer a fresh log.
-usage() { sed -n '2,20p' "$0" | cut -c3-; exit 64; }
+usage() { sed -n '2,21p' "$0" | cut -c3-; exit 64; }
 fail= pid= fresh= quiet=0 limit=6900 show=15 every=2
 while getopts 'f:p:Nq:t:n:i:h' o; do
   case $o in f) fail=$OPTARG;; p) pid=$OPTARG;; N) fresh=1;; q) quiet=$OPTARG;; t) limit=$OPTARG;; n) show=$OPTARG;; i) every=$OPTARG;; *) usage;; esac
@@ -36,6 +37,8 @@ bulk=; type mapfile >/dev/null 2>&1 && bulk=1
 # Sleeps without starting a program: reads from a pipe nobody writes to.
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/wait-for.XXXXXXXX") || exit 1
 trap 'rm -f "$tmp/pipe" "$tmp/seen" "$tmp/end"; rmdir "$tmp"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 nap=; pipe=$tmp/pipe
 if mkfifo "$pipe" 2>/dev/null && exec 9<>"$pipe"; then nap=1; fi; rm -f "$pipe"
 rest_a_bit() { if [ -n "$nap" ]; then read -r -t "$1" -u 9; else sleep "$1"; fi; }
@@ -64,15 +67,23 @@ start_on() {
   [ "${at[$i]}" -gt 0 ] || return 0
   if [ "$2" = skip ]; then head -c "$size" <&"$fd" > /dev/null; return; fi
   grew=1
-  # Save a final incomplete line for the next append. Strip Windows line endings before matching.
-  found=$(head -c "$size" <&"$fd" | sed -e "\$w $tmp/end" -e $'s/\r$//' |
+  # Add a newline so sed's last record is exactly the unfinished suffix (empty after a newline).
+  # Save it for the next read and only pass complete lines to grep.
+  found=$({ head -c "$size" <&"$fd"; printf '\n'; } | sed -e "\$w $tmp/end" -e '$d' -e $'s/\r$//' |
     grep -a -n -m1 -E -e "$good" ${fail:+-e "$fail"})
   if [ -n "$found" ]; then
     where=$f
     look "${found#*:}"
   else
-    IFS= read -r first < "$tmp/end" || rest[$i]=$first
+    IFS= read -r first < "$tmp/end"; rest[$i]=$first
   fi
+}
+# Join before stripping CR, since the CR and LF may arrive in separate writes.
+finish_line() {
+  local line=${rest[$1]}$2
+  rest[$1]=; line=${line%$'\r'}; keep "$line"
+  if look "$line"; then where=${files[$1]}; return 0; fi
+  return 1
 }
 read_new() {
   local i=$1 f=${files[$1]} fd=$((3 + $1)) line= first= got= size
@@ -97,16 +108,16 @@ read_new() {
     for line in "${new[@]}"; do
       got=1; at[$i]=$((at[$i] + ${#line}))
       case $line in *$'\n') line=${line%$'\n'};; *) break;; esac   # only the last one can be unfinished
-      line=${rest[$i]}${line%$'\r'}; rest[$i]=; grew=1; keep "$line"
-      if look "$line"; then where=$f; new=(); return; fi
+      grew=1
+      if finish_line "$i" "$line"; then new=(); return; fi
       line=
     done
     new=()
   else
     while IFS= read -r -u $fd line; do
       got=1; at[$i]=$((at[$i] + ${#line} + 1))
-      line=${rest[$i]}${line%$'\r'}; rest[$i]=; grew=1; keep "$line"
-      if look "$line"; then where=$f; return; fi
+      grew=1
+      if finish_line "$i" "$line"; then return; fi
     done
     [ -n "$line" ] && { got=1; at[$i]=$((at[$i] + ${#line})); }
   fi
@@ -115,9 +126,8 @@ read_new() {
     size=$(wc -c < "$f" 2>/dev/null); size=$((${size//[!0-9]/} + 0))
     if [ "$size" -lt "${at[$i]}" ]; then eval "exec $fd<&-"; open[$i]=; start_on "$i" search; return; fi
   fi
-  # What is left is the start of a line that isn't finished yet. A job may end on one, so it counts as well.
+  # EOF while the job is running isn't a line ending.
   [ -n "$line" ] && { rest[$i]=${rest[$i]}$line; grew=1; }
-  if [ -n "${rest[$i]}" ] && look "${rest[$i]%$'\r'}"; then keep "${rest[$i]}"; where=$f; fi
 }
 all() { local i; for i in "${!files[@]}"; do read_new "$i"; [ -n "$hit" ] && return; done; : > "$seen"; }
 
@@ -129,7 +139,13 @@ while [ -z "$hit" ]; do
     # It may have written its last line just now: look once more. Without -N also at everything from the top, in case a file was written again.
     rest_a_bit 1; all
     if [ -z "$hit" ] && [ -z "$fresh" ]; then
-      for i in "${!files[@]}"; do [ -n "${open[$i]}" ] && eval "exec $((3 + i))<&-"; open[$i]=; done; last=(); kept=0; all
+      for i in "${!files[@]}"; do [ -n "${open[$i]}" ] && eval "exec $((3 + i))<&-"; open[$i]=; done
+      all
+    fi
+    if [ -z "$hit" ]; then
+      for i in "${!files[@]}"; do
+        [ -n "${open[$i]}" ] && [ -n "${rest[$i]}" ] && finish_line "$i" '' && break
+      done
     fi
     [ -n "$hit" ] || hit=gone; break
   fi

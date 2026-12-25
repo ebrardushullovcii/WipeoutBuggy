@@ -19,8 +19,13 @@ t() {
 t "done marker appears after 3 s" 0 'ALL GOOD' a.log
 : > b.log; (sleep 2; echo "x.cpp(3): error C2065: nope" >> b.log; echo DONE >> b.log) &
 t "fail line ends the wait at once" 1 -f 'error C[0-9]+|FAILED' 'DONE' b.log
-: > c.log; sleep 3 & p=$!
-t "job gone, never said done" 3 -p $p 'DONE' c.log
+: > c.log; (sleep 1; printf 'step 1\nlast step\nstopped' >> c.log) & p=$!
+out=$(bash "$WF" -t 12 -n 2 -p "$p" DONE c.log); rc=$?
+if [ "$rc" = 3 ] && [ "$(printf '%s\n' "$out" | head -2)" = $'last step\nstopped' ]; then
+  pass=$((pass+1)); echo "ok   job gone, shows the last 2 lines"
+else
+  bad=$((bad+1)); echo "FAIL job gone, exit $rc: $out"
+fi
 : > c2.log; (sleep 2; echo DONE >> c2.log) & p=$!
 t "job ends right after saying done" 0 -p $p 'DONE' c2.log
 : > d.log
@@ -33,8 +38,8 @@ t "old log, no -N: answers at once" 0 'DONE' f.log
 t "old log, -N: waits for a new line" 0 -N 'DONE' f.log
 printf 'run 1 line one\nrun 1 line two\nrun 1 line three\nrun 1 line four\n' > g.log; (sleep 3; printf 'run 2\nDONE\n' > g.log) &
 t "file written again from the top" 0 -N 'DONE' g.log
-: > h.log; (sleep 2; printf 'exit 0' >> h.log) &
-t "last line has no line end" 0 '^exit 0$' h.log
+: > h.log; (sleep 2; printf 'exit 0' >> h.log) & p=$!
+t "last line has no line end when job exits" 0 -N -p "$p" '^exit 0$' h.log
 : > i.log; (sleep 2; printf 'MENU: ALL GOOD\r\n' >> i.log) &
 t "Windows line ends" 0 'ALL GOOD$' i.log
 rm -f j.log; (sleep 3; echo DONE > j.log) &
@@ -74,6 +79,18 @@ printf 'first\nDONE\r\n' > 'spaced log'
 t "initial Windows line ends" 0 'DONE$' 'spaced log'
 printf 'first\nDO' > split.log; (sleep 2; printf 'NE\n' >> split.log) &
 t "split across initial and later reads" 0 '^DONE$' split.log
+printf 'PASS' > prefix.log; (sleep 2; printf ' WITH ERRORS\n' >> prefix.log) & p=$!
+t "initial PASS is only a prefix" 1 -i 1 -p "$p" -f '^PASS WITH ERRORS$' '^PASS$' prefix.log
+: > appended.log; (sleep 1; printf PASS; sleep 2; printf ' WITH ERRORS\n') >> appended.log &
+t "appended PASS is only a prefix" 1 -i 1 -f '^PASS WITH ERRORS$' '^PASS$' appended.log
+printf 'PASS' > pending.log
+t "no process exit or newline, no match" 2 -t 2 '^PASS$' pending.log
+sleep 1 & p=$!
+t "initial PASS becomes final at process exit" 0 -p "$p" '^PASS$' pending.log
+printf 'PASS\n' > complete.log
+t "complete PASS matches without a process" 0 '^PASS$' complete.log
+printf 'PASS\r' > crlf.log; (sleep 2; printf '\n' >> crlf.log) &
+t "CR and LF arrive separately" 0 -i 1 '^PASS$' crlf.log
 t "six files" 0 DONE a1 a2 a3 a4 a5 'spaced log'
 t "seven files refused" 64 DONE a1 a2 a3 a4 a5 a6 a7
 t "bad failure expression" 64 -f '(' DONE d.log

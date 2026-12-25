@@ -44,6 +44,30 @@ class BakeTest(unittest.TestCase):
             props.main(self.src, self.root)
         self.assert_original(self.out)
 
+    def test_nested_output_is_not_a_source(self):
+        dst = self.src / 'baked'
+        (dst / 'pieces').mkdir(parents=True)
+        (dst / 'pieces/Triangle.glb').write_bytes(b'invalid old output')
+        props.main(self.src, dst)
+        self.assertTrue((dst / 'joined/Triangle.glb').is_file())
+        self.assertTrue((self.src / 'Triangle.glb').is_file())
+
+    def test_shared_picture(self):
+        g = props.Glb(self.src / 'Triangle.glb')
+        raw = b'\x89PNG\r\n\x1a\n'
+        g.j['bufferViews'].append(dict(byteOffset=len(g.bin), byteLength=len(raw)))
+        g.bin += raw
+        g.j['images'] = [dict(name='Stripe', bufferView=len(g.j['bufferViews']) - 1)]
+        g.j['textures'] = [dict(source=0)]
+        g.j['materials'][0].update(pbrMetallicRoughness=dict(baseColorTexture=dict(index=0)),
+                                   emissiveTexture=dict(index=0))
+        pictures, notes = {}, {}
+        props.materials(g, {'Paint'}, self.out, pictures, notes)
+        self.assertEqual(list(pictures.values()), ['Stripe'])
+        self.assertEqual(notes['Paint']['base'], 'Stripe')
+        self.assertEqual(notes['Paint']['glow_map'], 'Stripe')
+        self.assertEqual((self.out / 'Stripe.png').read_bytes(), raw)
+
     def test_late_failure(self):
         with patch.object(props.join_paints, 'folder', side_effect=SystemExit('join failed')):
             with self.assertRaisesRegex(SystemExit, 'join failed'):
