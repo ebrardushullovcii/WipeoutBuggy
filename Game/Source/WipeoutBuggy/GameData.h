@@ -164,4 +164,6 @@ private:
 	TMap<FName, float> Rules;
 	TMap<FName, TArray<FWeaponLevelInfo>> WeaponLevels;
 	TMap<FName, FTowerStatRows> TowerStatRows;
+	TArray<float> TowerBars;
+	int32 MaxTowerBarOwned = 0;
 };
