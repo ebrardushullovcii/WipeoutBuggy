@@ -26,8 +26,12 @@ public:
 	static inline bool bEnabled = true;
 	/** How much of what a tower shows has to be in a joined mesh, in percent. With less, too much of the mesh would be there for nothing. */
 	static inline int32 Least = 60;
-	/** How far away joined towers get their lighter versions: 1 is from 25, 65 and 120 m on, 0.5 from half as far (wb.TowerSkinLodScale). */
+	/** How far away joined towers get their lighter versions: 1 is from 25, 65, 120 and 200 m on, 0.5 from half as far (wb.TowerSkinLodScale). */
 	static inline float Reach = 1.f;
+	/** The last version towers use, 1 to 4 (wb.TowerSkinLast). 3 leaves out the one for very far away. */
+	static inline int32 Lightest = 4;
+	/** Which version belongs to this distance, when Now is the one it shows. It only changes a little behind the border, so that it doesn't flicker. */
+	static int32 PickLod(double DistCm, int32 Now, double Scale);
 	/** A joined tower's shadow is drawn again once a part has moved this many cm. Below 0 it is drawn anew in every picture. */
 	static inline float ShadowStep = .5f;
 	void SetShadowStep(float Cm);
@@ -70,18 +74,20 @@ private:
 	struct FRow
 	{
 		const FLook* Look = nullptr;
-		int32 Lod = 0, Comp = INDEX_NONE;
-		FPrimitiveInstanceId Id;
+		int32 Lod = 0, Comp = INDEX_NONE, ShadeComp = INDEX_NONE;  // ShadeComp: the lighter mesh that throws its shadow, if there is one
+		FPrimitiveInstanceId Id, ShadeId;
 		FVector Anchor = FVector::ZeroVector;
 		uint64 Touched = 0;
 		bool bSend = false, bSettle = false, bStale = false;  // stale: the shadow is behind
 		FTowerShadows::FClock Clock;
 		TArray<FPlace> Now, Before, Shade;  // Shade: where the parts were when the shadow was last drawn
 	};
-	struct FShown { const FLook* Look = nullptr; int32 Lod = 0; TWeakObjectPtr<UInstancedStaticMeshComponent> Mesh; };
+	struct FShown { const FLook* Look = nullptr; int32 Lod = 0; bool bShade = false; TWeakObjectPtr<UInstancedStaticMeshComponent> Mesh; };
 
-	int32 FindShown(const FLook* Look, int32 Lod);
+	int32 FindShown(const FLook* Look, int32 Lod, bool bShade = false);
 	void Place(FRow& Row, int32 Index);
+	void PlaceIn(int32 Want, int32& Comp, FPrimitiveInstanceId& Id, const FVector& Anchor, int32 Index);
+	void TakeFrom(int32 Comp, FPrimitiveInstanceId& Id);
 	void TakeOut(FRow& Row);
 	void Touch(FRow& Row);
 	static bool MovedSince(const FRow& Row);
@@ -96,4 +102,6 @@ private:
 	TArray<FShown> Meshes;
 	TMap<TWeakObjectPtr<UMaterialInterface>, TStrongObjectPtr<UMaterialInstanceDynamic>> Paints;
 	TStrongObjectPtr<UTexture2D> Poses;
+	/** FTowerShadows::Version as it was in the last frame. */
+	int32 ShadeVersion = 0;
 };

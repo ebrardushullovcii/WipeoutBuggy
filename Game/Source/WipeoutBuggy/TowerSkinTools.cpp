@@ -206,6 +206,7 @@ namespace
 	TMap<FTriangleID, int32> PiecesOf(const FMeshDescription& Mesh)
 	{
 		const auto Uv = FStaticMeshConstAttributes(Mesh).GetVertexInstanceUVs();
+		const bool bBones = Uv.GetNumChannels() > 2;  // only merged towers have them
 		TArray<int32> Up;
 		TMap<TTuple<FVertexID, FVector2f, FVector2f>, int32> Points;
 		TMap<FTriangleID, int32> Out;
@@ -213,7 +214,7 @@ namespace
 		for (const FTriangleID Tri : Mesh.Triangles().GetElementIDs())
 			for (const FVertexInstanceID Corner : Mesh.GetTriangleVertexInstances(Tri))
 			{
-				int32& Point = Points.FindOrAdd(MakeTuple(Mesh.GetVertexInstanceVertex(Corner), Uv.Get(Corner, 1), Uv.Get(Corner, 2)), INDEX_NONE);
+				int32& Point = Points.FindOrAdd(MakeTuple(Mesh.GetVertexInstanceVertex(Corner), bBones ? Uv.Get(Corner, 1) : FVector2f::ZeroVector, bBones ? Uv.Get(Corner, 2) : FVector2f::ZeroVector), INDEX_NONE);
 				if (Point == INDEX_NONE) Point = Up.Add(Up.Num());
 				int32& Has = Out.FindOrAdd(Tri, Point);
 				if (Has != Point) Up[Root(Point)] = Root(Has);
@@ -238,11 +239,37 @@ namespace
 		return Sum;
 	}
 
+	/** Thins without losing much surface: thin planks and coils can vanish as a whole and show what's behind them. Then more triangles stay. */
+	void ThinWhole(FMeshDescription& Mesh, float Keep, float Least)
+	{
+		constexpr double LeastSurface = .8;
+		const double Surface = SurfaceOf(Mesh);
+		const FMeshDescription Full = Mesh;
+		Thin(Mesh, Keep, Least);
+		for (float More = Keep * 1.6f; SurfaceOf(Mesh) < Surface * LeastSurface; More *= 1.6f)
+		{
+			Mesh = Full;
+			if (More >= 1.f) break;
+			Thin(Mesh, More, Least);
+		}
+	}
+
+	/** Leaves out what hangs together and is smaller than this many cm. */
+	void DropSmall(FMeshDescription& Mesh, float Small)
+	{
+		const TMap<FTriangleID, int32> Piece = PiecesOf(Mesh);
+		const TVertexAttributesConstRef<FVector3f> Where = FStaticMeshConstAttributes(Mesh).GetVertexPositions();
+		TMap<int32, FBox3f> Box;
+		for (const auto& Tri : Piece) for (const FVertexID V : Mesh.GetTriangleVertices(Tri.Key)) Box.FindOrAdd(Tri.Value, FBox3f(ForceInit)) += Where[V];
+		TArray<FTriangleID> Stay;
+		for (const FTriangleID Tri : Mesh.Triangles().GetElementIDs()) if (Box[Piece[Tri]].GetSize().Size() >= Small) Stay.Add(Tri);
+		if (Stay.Num() < Mesh.Triangles().Num()) Mesh = Only(Mesh, Stay);
+	}
+
 	/** Thins a merged tower. Every bone's rigid pieces are thinned by themselves, so nothing sticks to a neighbour that moves away. What bends is thinned together with what hangs on the same bones, and keeps the hold of the nearest old point. Pieces under Small cm are left out. */
 	TArray<FMeshDescription> ThinMerged(FMeshDescription& Mesh, float Keep, float Small, float Lift, int32 Simple)
 	{
 		constexpr int32 Bends = -1;
-		constexpr double LeastSurface = .8;
 		FStaticMeshAttributes Attr(Mesh);
 		const auto Uv = Attr.GetVertexInstanceUVs();
 		const auto Where = Attr.GetVertexPositions();
@@ -293,16 +320,7 @@ namespace
 			}
 			else Out.Add(TakeSimple(Part, Lift, Simple, Simple * 3));
 			const int32 Was = Part.Triangles().Num();
-			// Thin planks and coils can vanish as a whole and show what's behind them. Then more triangles stay.
-			const double Surface = SurfaceOf(Part);
-			const FMeshDescription Full = Part;
-			Thin(Part, Keep, 12.f);
-			for (float More = Keep * 1.6f; SurfaceOf(Part) < Surface * LeastSurface; More *= 1.6f)
-			{
-				Part = Full;
-				if (More >= 1.f) break;
-				Thin(Part, More, 12.f);
-			}
+			ThinWhole(Part, Keep, 12.f);
 			UE_LOG(LogTemp, Verbose, TEXT("Merged towers: bone %d, %d simple, %d thinned to %d"), Group.Key, Out.Num() && Group.Key >= 0 ? Out.Last().Triangles().Num() : 0, Was, Part.Triangles().Num());
 			FStaticMeshAttributes Now(Part);
 			auto To = Now.GetVertexInstanceUVs();
@@ -388,8 +406,13 @@ TArray<int32> UTowerSkinTools::Join(UStaticMesh* Into, const FString& Json)
 		const FName Name(*Obj->GetStringField(TEXT("name")));
 		Materials.Add(FStaticMaterial(LoadObject<UMaterialInterface>(nullptr, *Obj->GetStringField(TEXT("material"))), Name, Name));
 	}
-	TArray<double> Cuts;
-	for (const TSharedPtr<FJsonValue>& Item : Root->GetArrayField(TEXT("cuts"))) Cuts.Add(Item->AsNumber());
+	struct FStep { float Keep = 1, Small = 0, Lift = 0; int32 Simple = 0, Least = 0; };
+	TArray<FStep> Steps;
+	for (const TSharedPtr<FJsonValue>& Item : Root->GetArrayField(TEXT("steps")))
+	{
+		const TSharedPtr<FJsonObject>& Obj = Item->AsObject();
+		Steps.Add({ float(Obj->GetNumberField(TEXT("keep"))), float(Obj->GetNumberField(TEXT("small"))), float(Obj->GetNumberField(TEXT("lift"))), Obj->GetIntegerField(TEXT("simple")), Obj->GetIntegerField(TEXT("least")) });
+	}
 
 	// How much a picture is stretched says how sharp it has to be loaded. The engine would take the average of all parts, so parts that need more would stay blurry.
 	for (const TSharedPtr<FJsonValue>& Item : Root->GetArrayField(TEXT("parts")))
@@ -408,10 +431,10 @@ TArray<int32> UTowerSkinTools::Join(UStaticMesh* Into, const FString& Json)
 	Into->Modify();
 	Into->SetStaticMaterials(Materials);
 	Into->SetNumSourceModels(0);
-	Into->SetNumSourceModels(Cuts.Num());
+	Into->SetNumSourceModels(Steps.Num());
 	Into->GetSectionInfoMap().Clear();
 	Into->SetAutoComputeLODScreenSize(false);
-	for (int32 Lod = 0; Lod < Cuts.Num(); ++Lod)
+	for (int32 Lod = 0; Lod < Steps.Num(); ++Lod)
 	{
 		FStaticMeshSourceModel& Model = Into->GetSourceModel(Lod);
 		Model.BuildSettings.bRecomputeNormals = false;
@@ -440,12 +463,14 @@ TArray<int32> UTowerSkinTools::Join(UStaticMesh* Into, const FString& Json)
 			const int32 Own = FMath::Min(Lod, Mesh->GetNumLODs() - 1);
 			FMeshDescription Part;
 			ReadPart(Mesh, Own, Part);
-			const float Keep = float(Cuts[Lod] / Cuts[Own]);
+			const FStep& Step = Steps[Lod];
+			if (Step.Small > 0) DropSmall(Part, Step.Small);
+			const float Keep = Step.Keep / Steps[Own].Keep;
 			if (Keep < .99f)
 			{
-				FMeshDescription Simple = TakeSimple(Part, Lod * 4.f);
+				FMeshDescription Simple = TakeSimple(Part, Step.Lift, Step.Simple, Step.Simple * 3);
 				AddPart(*Whole, Slots, Simple, Obj->GetIntegerField(TEXT("index")), Paints);
-				Thin(Part, Keep);
+				ThinWhole(Part, Keep, Step.Least);
 			}
 			AddPart(*Whole, Slots, Part, Obj->GetIntegerField(TEXT("index")), Paints);
 		}

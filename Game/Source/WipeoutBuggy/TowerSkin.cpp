@@ -115,9 +115,17 @@ UMaterialInterface* FTowerSkin::Wired(UMaterialInterface* Paint)
 	return Dyn;
 }
 
-int32 FTowerSkin::FindShown(const FLook* Look, int32 Lod)
+int32 FTowerSkin::PickLod(double DistCm, int32 Now, double Scale)
 {
-	for (int32 Idx = 0; Idx < Meshes.Num(); ++Idx) if (Meshes[Idx].Look == Look && Meshes[Idx].Lod == Lod && Meshes[Idx].Mesh.IsValid()) return Idx;
+	static constexpr double From[] = { 2500, 6500, 12000, 20000 };
+	int32 Lod = 0;
+	while (Lod < FMath::Min(Lightest, int32(UE_ARRAY_COUNT(From))) && DistCm > From[Lod] * FMath::Max(Scale, 0.1) * (Lod < Now ? 0.96 : 1.04)) ++Lod;
+	return Lod;
+}
+
+int32 FTowerSkin::FindShown(const FLook* Look, int32 Lod, bool bShade)
+{
+	for (int32 Idx = 0; Idx < Meshes.Num(); ++Idx) if (Meshes[Idx].Look == Look && Meshes[Idx].Lod == Lod && Meshes[Idx].bShade == bShade && Meshes[Idx].Mesh.IsValid()) return Idx;
 	AActor* On = Owner.Get();
 	UStaticMesh* Model = Cast<UStaticMesh>(FSoftObjectPath(Look->MeshPath).TryLoad());
 	if (!On || !On->GetRootComponent() || !Model || !On->GetWorld() || On->GetWorld()->bIsTearingDown) return INDEX_NONE;
@@ -129,6 +137,8 @@ int32 FTowerSkin::FindShown(const FLook* Look, int32 Lod)
 	Comp->SetGenerateOverlapEvents(false);
 	Comp->SetCanEverAffectNavigation(false);
 	Comp->SetCastFarShadow(false);
+	if (bShade) { Comp->SetRenderInMainPass(false); Comp->SetRenderInDepthPass(false); }
+	else Comp->SetCastShadow(Lod >= ShadeVersion);
 	Comp->bCastContactShadow = false;
 	Comp->bReceivesDecals = false;
 	Comp->bAffectDistanceFieldLighting = false;
@@ -146,7 +156,7 @@ int32 FTowerSkin::FindShown(const FLook* Look, int32 Lod)
 	Comp->SetVisibility(false);
 	Comp->RegisterComponent();
 	Comp->PrecachePSOs();
-	return Meshes.Add({ Look, Lod, Comp });
+	return Meshes.Add({ Look, Lod, bShade, Comp });
 }
 
 bool FTowerSkin::Ready(const FLook* Look, int32 Lod)
@@ -158,23 +168,34 @@ bool FTowerSkin::Ready(const FLook* Look, int32 Lod)
 
 void FTowerSkin::TakeOut(FRow& Row)
 {
-	UInstancedStaticMeshComponent* Comp = Meshes.IsValidIndex(Row.Comp) ? Meshes[Row.Comp].Mesh.Get() : nullptr;
-	if (Comp && Comp->IsValidId(Row.Id)) Comp->RemoveInstanceById(Row.Id);
+	TakeFrom(Row.Comp, Row.Id);
+	TakeFrom(Row.ShadeComp, Row.ShadeId);
+}
+
+void FTowerSkin::TakeFrom(int32 In, FPrimitiveInstanceId& Id)
+{
+	UInstancedStaticMeshComponent* Comp = Meshes.IsValidIndex(In) ? Meshes[In].Mesh.Get() : nullptr;
+	if (Comp && Comp->IsValidId(Id)) Comp->RemoveInstanceById(Id);
 	if (Comp && Comp->GetInstanceCount() == 0) Comp->SetVisibility(false);
-	Row.Id = FPrimitiveInstanceId();
+	Id = FPrimitiveInstanceId();
 }
 
 void FTowerSkin::Place(FRow& Row, int32 Index)
 {
-	const int32 Want = FindShown(Row.Look, Row.Lod);
-	if (Row.Comp != INDEX_NONE && Row.Comp != Want) TakeOut(Row);
-	Row.Comp = Want;
+	PlaceIn(FindShown(Row.Look, Row.Lod), Row.Comp, Row.Id, Row.Anchor, Index);
+	PlaceIn(Row.Lod < ShadeVersion ? FindShown(Row.Look, ShadeVersion, true) : INDEX_NONE, Row.ShadeComp, Row.ShadeId, Row.Anchor, Index);
+}
+
+void FTowerSkin::PlaceIn(int32 Want, int32& In, FPrimitiveInstanceId& Id, const FVector& Anchor, int32 Index)
+{
+	if (In != INDEX_NONE && In != Want) TakeFrom(In, Id);
+	In = Want;
 	if (Want == INDEX_NONE) return;
 	UInstancedStaticMeshComponent* Comp = Meshes[Want].Mesh.Get();
-	if (Comp->IsValidId(Row.Id)) { Comp->UpdateInstanceTransformById(Row.Id, FTransform(Row.Anchor), false, true); return; }
+	if (Comp->IsValidId(Id)) { Comp->UpdateInstanceTransformById(Id, FTransform(Anchor), false, true); return; }
 	if (!Comp->IsVisible()) Comp->SetVisibility(true);
-	Row.Id = Comp->AddInstanceById(FTransform(Row.Anchor), false);
-	Comp->SetCustomDataValueById(Row.Id, 0, float(Index));
+	Id = Comp->AddInstanceById(FTransform(Anchor), false);
+	Comp->SetCustomDataValueById(Id, 0, float(Index));
 }
 
 int32 FTowerSkin::Open(const FLook* Look, int32 Lod, const FVector& Where)
@@ -282,6 +303,12 @@ void FTowerSkin::SetShadowStep(float Cm)
 void FTowerSkin::EndFrame()
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_TowerSkin_EndFrame);
+	if (const int32 Want = FMath::Clamp(FTowerShadows::Version, 0, 4); ShadeVersion != Want)
+	{
+		ShadeVersion = Want;
+		for (FShown& S : Meshes) if (UInstancedStaticMeshComponent* Comp = S.bShade ? nullptr : S.Mesh.Get()) Comp->SetCastShadow(S.Lod >= Want);
+		for (int32 Index = 0; Index < Rows.Num(); ++Index) if (Rows[Index].Look) Place(Rows[Index], Index);
+	}
 	int32 Num = 0;
 	for (int32 Index = 0; Index < Rows.Num(); ++Index)
 	{
@@ -295,7 +322,10 @@ void FTowerSkin::EndFrame()
 				// The engine doesn't see what the material moves. Saying that the tower moved, even to where it already is, redraws its shadow.
 				Row.bStale = false;
 				Row.Shade = Row.Now;
-				if (Meshes.IsValidIndex(Row.Comp)) if (UInstancedStaticMeshComponent* Comp = Meshes[Row.Comp].Mesh.Get()) if (Comp->IsValidId(Row.Id)) Comp->UpdateInstanceTransformById(Row.Id, FTransform(Row.Anchor), false, true);
+				const bool bShade = Row.ShadeComp != INDEX_NONE;
+				const int32 In = bShade ? Row.ShadeComp : Row.Comp;
+				const FPrimitiveInstanceId Id = bShade ? Row.ShadeId : Row.Id;
+				if (Meshes.IsValidIndex(In)) if (UInstancedStaticMeshComponent* Comp = Meshes[In].Mesh.Get()) if (Comp->IsValidId(Id)) Comp->UpdateInstanceTransformById(Id, FTransform(Row.Anchor), false, true);
 			}
 		}
 		// It moved in the last frame and stands still in this one.

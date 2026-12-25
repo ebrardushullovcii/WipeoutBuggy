@@ -33,6 +33,8 @@ Two more ways to save on shadows are off, because they could be visible: `wb.Tow
 
 Joined towers can also get lighter nearer: `wb.TowerSkinLodScale 0.5` starts the lighter versions from half as far. Measure with `-SpeedCompare=SkinNear`.
 
+`wb.TowerShadowVersion 2` lets a normal tower up close throw the shadow of its third version, with a quarter to an eighth of the triangles. It's off, because the outline of a shadow could change a little. `wb.TowerSkinLast 3` leaves out the version from 200 m on. To measure both: `-SpeedTest=towers_35+crowd_700 -SpeedCompare=TowerShadowVersion+SkinLast`
+
 ## See it
 
 [`Compare-Looks.ps1`](../compare-looks.md) films the same 8 seconds with two sets of settings and joins them into one video.
@@ -59,7 +61,9 @@ In an uncooked editor build, let the scene settle first: in the first half minut
 - `TowerSkin.h/.cpp` draws the joined towers while playing. One group per look and distance, one line per tower in the picture, two lines when you count the frame before.
 - `TowerSkinTools.h/.cpp` joins the parts, in the editor only. `Game/Tools/build_tower_skins.py` tells it what to join and makes the materials.
 - Three to six looks per tower are joined: the two finished ways, and the ones in between that those don't cover (`BETWEEN` in the script). A tower uses the one that covers most of its parts, and what isn't in it is drawn the old way. Of the 495 looks that the 15 kinds can have, endless included, 483 use a joined mesh, and 5 % of all visible parts are left as single ones. With only the two finished ways it was 298 looks and 41 %. The other 12 are the first levels of the water cannon and the freezer, which show 7 parts at most.
-- Towers that had no lighter version for far away get them: 60 % of the triangles from 25 m, 30 % from 65 m, 12 % from 120 m. All towers get the last one. Doors, signs and table tops stay whole, and flat labels come out by a few centimetres, so nothing sinks into what's behind it.
+- Every tower has five versions, see `STEPS` in the script: all triangles, then 45 % from 25 m, about 20 % from 65 m, 8 % from 120 m and 5 % from 200 m on. Where the parts have lighter versions of their own, the second and third are made of those. Doors, signs and table tops stay whole, and flat labels come out by a few centimetres, so nothing sinks into what's behind it. The last two leave out what is smaller than 8 and 16 cm, which is less than a pixel from there.
+- Thin planks and coils can vanish when they're thinned. A part that would lose more than a fifth of its surface keeps more triangles.
+- A round disc, such as the brass ones on the water cannon's whale, gets corners from 65 m on, where it's 12 pixels wide. Three ways to keep such pieces round gave the freezer 32,000 to 43,000 triangles there instead of 20,000, so they were thrown away.
 - A tower keeps its single parts until the graphics card has the new materials ready.
 - `TowerShadows.h` holds how the shadows of towers are drawn.
 

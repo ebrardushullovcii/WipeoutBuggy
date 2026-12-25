@@ -19,7 +19,9 @@ MODULES = {'WaterCannon': {'62': '01 02 RT F2 F3 F5 F6 P2 PR', '26': '01 02 RT P
                            '24': '01 02 RT F2 P2 P3 PF P35 PH P4 FR', '51': '01 02 RT F2 F3 F35 F4 F5 FW PR'},
            'Freezer': {'62': 'Core Bill B1 B2 B4 B5 B6 E1 E2', '26': 'Core Cap B1 Gust B2 E1 E2 E4 E5 E6',
                        '25': 'Core Cap Gust B1 B2 E1 E2 E3 E4 E5', '42': 'Core Cap Bill Gust B1 B2 B3 Load B4 E1 E2'}}
-CUTS = [1, .6, .3, .12]  # near, from 25, 65 and 120 m on: how many triangles stay where a tower has no lighter version of its own
+# The versions for near, and from 25, 65, 120 and 200 m on: how many triangles stay where a tower has no lighter version of its own, what is too small to be seen from there (cm), how far labels come out (cm),
+# pieces with how many triangles stay as they are (labels with three times as many), and how many a part keeps at least.
+STEPS = [dict(zip(('keep', 'small', 'lift', 'simple', 'least'), s)) for s in ((1, 0, 0, 0, 0), (.45, 0, 4, 60, 160), (.2, 0, 8, 60, 80), (.08, 8, 12, 40, 32), (.02, 16, 16, 20, 16))]
 
 MOVE = '''
 int x = (int)(Part.x + 0.5) * 3, y = (int)(Row + 0.5);
@@ -116,8 +118,8 @@ def join_tower(tower, parts, mat):
         name = f'SM_{tower}_{look}'; full = f'{SKINS}/{name}'
         mesh = EAL.load_asset(full) if EAL.does_asset_exist(full) else ue.AssetToolsHelpers.get_asset_tools().create_asset(name, SKINS, ue.StaticMesh, None)
         tris = ue.TowerSkinTools.join(mesh, json.dumps(dict(parts=[dict(mesh=mesh_of[p['name']].get_path_name(), index=i) for i, p in mine], paints=spec,
-                                                            slots=[dict(name=s['name'], material=s['material']) for s in slots], cuts=CUTS, reach=lo + hi)))
-        if len(tris) != len(CUTS): raise RuntimeError(f'{tower} {look}: not joined')
+                                                            slots=[dict(name=s['name'], material=s['material']) for s in slots], steps=STEPS, reach=lo + hi)))
+        if len(tris) != len(STEPS): raise RuntimeError(f'{tower} {look}: not joined')
         EAL.save_loaded_asset(mesh)
         out.append(dict(mesh=f'{full}.{name}', parts=[i for i, _ in mine]))
         say('skin', tower, look, len(mine), 'parts,', len(slots), 'materials, triangles', '/'.join(str(t) for t in tris))

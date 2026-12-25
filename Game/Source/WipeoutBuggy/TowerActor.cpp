@@ -538,10 +538,7 @@ void ATowerActor::UpdateLodFromDistance(double DistCm, double LodDistScale)
 	if (SkinWaits && Round->TowerVisuals().Skin.Ready(static_cast<const FTowerSkin::FLook*>(SkinWaits), SkinLod)) { SkinWaits = nullptr; RefreshSkin(); }
 	if (SkinRow != INDEX_NONE)
 	{
-		// One more version than the single parts have, for towers more than 120 m away.
-		const double SkinScale = LodDistScale * FMath::Max(FTowerSkin::Reach, 0.1f);
-		const int32 Rough = FTowerArt::PickLod(DistCm, FMath::Min(SkinLod, 2), SkinScale);
-		SkinLod = Rough < 2 ? Rough : DistCm > 12000.0 * SkinScale * (SkinLod == 3 ? 0.96 : 1.04) ? 3 : 2;
+		SkinLod = FTowerSkin::PickLod(DistCm, SkinLod, LodDistScale * FMath::Max(FTowerSkin::Reach, 0.1f));
 		Round->TowerVisuals().Skin.SetLod(SkinRow, SkinLod);
 	}
 	if (NewLod == CurrentLod) return;
