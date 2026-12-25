@@ -1,6 +1,14 @@
 #!/bin/sh
-# Stops private paths, font files and working notes before they become public. Turn on once per clone: git config core.hooksPath .githooks
-for p in "$BLENDER_PYTHON" "/c/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe" /Applications/Blender.app/Contents/Resources/5.3/python/bin/python3.13; do
-  [ -x "$p" ] && exec "$p" -B art/privacy.py staged
-done
-echo "Blender's Python was not found. Set BLENDER_PYTHON to it."; exit 1
+# Enable both hooks once per clone with git config core.hooksPath .githooks
+if [ -f art/privacy.py ]; then
+  exec .githooks/python.sh art/privacy.py staged
+fi
+# A sparse checkout may omit the art folder. A missing index entry must fail too.
+exec .githooks/python.sh -c '
+import subprocess, sys
+try:
+    rules = subprocess.check_output(["git", "cat-file", "blob", ":art/privacy.py"])
+except subprocess.CalledProcessError:
+    sys.exit("Cannot check staged files without art/privacy.py")
+exec(compile(rules, "art/privacy.py", "exec"))
+' staged
