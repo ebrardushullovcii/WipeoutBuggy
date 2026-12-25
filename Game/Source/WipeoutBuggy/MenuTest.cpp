@@ -427,7 +427,8 @@ void AMenuTest::Fill()
 			{ TEXT("under_water"), .6f, [this] { Menu->Next(); Then([this] { Menu->Pick.Difficulty = "Easy"; Menu->Pick.Driver = "NanaNitro"; Menu->StartRound(); }); }, [this] { return Menu->LeaveTo == "Redwater" && Menu->Washed() > .9f; } },
 			{ TEXT("too_long"), 30.f, [] {}, [] { return false; } } };
 		else Stops = {
-			{ TEXT("arrived"), 2.5f, [] {}, [this, Here] { UE_LOG(LogTemp, Display, TEXT("MENU: on %s, %d waves, %d roads, %d squares"), *Here().ToString(), Round->WaveCount(), Round->Map().Roads.Num(), Round->Map().Sites.Num()); return Here() == "Redwater" && Round->MapName() == "Redwater" && !Menu->IsOpen() && Menu->Washed() == 0.f && Round->HasSetup() && Round->DifficultyName() == "Easy" && Round->CanStartWave(); } },
+			// As soon as the loading screen has gone. On a slow computer the first pictures behind it take seconds.
+			{ TEXT("arrived"), 12.f, [] {}, [this, Here] { return Here() == "Redwater" && Round->MapName() == "Redwater" && !Menu->IsOpen() && Menu->Washed() == 0.f && Round->HasSetup() && Round->DifficultyName() == "Easy" && Round->CanStartWave(); }, true, true },
 			{ TEXT("wave"), 6.f, [this] { Press(EKeys::Enter); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting && Round->Crowd()->Alive() > 0; } },
 			{ TEXT("won"), 6.f, [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return (Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet) && Me().HasWon("Redwater", "Easy") && !Me().HasWon("Coast", "Easy"); } },
 			{ TEXT("title"), 1.f, [this] { Menu->Open(EMenu::Title); }, [this] { return Menu->Pick.Map == "Redwater"; } } };
