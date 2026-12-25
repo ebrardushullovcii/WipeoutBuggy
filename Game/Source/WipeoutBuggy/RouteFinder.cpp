@@ -64,7 +64,6 @@ TArray<FVector> FRouteFinder::Find(const FVector& From, const FVector2f& To, con
 		Scratch.Before.SetNumUninitialized(NumCells);
 		Scratch.Seen.SetNumZeroed(NumCells);
 		Scratch.Block.SetNumZeroed(NumCells);
-		Scratch.Gen = 0;
 	}
 	if (++Scratch.Gen == 0)
 	{
