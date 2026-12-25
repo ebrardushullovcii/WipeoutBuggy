@@ -46,6 +46,7 @@ namespace
 	{
 		TWeakObjectPtr<ARoundGame> Round;
 		TWeakObjectPtr<UStaticMesh> BurnMesh;
+		TWeakObjectPtr<UInstancedStaticMeshComponent> BurnMeshComp;
 		FInstancePool BurnPool;
 		TArray<int32> PerTowerCounts;
 	};
@@ -55,7 +56,7 @@ namespace
 	{
 		if (GlareStageNow.Round.Get() != &InRound)
 		{
-			if (GlareStageNow.BurnPool.Mesh && IsValid(GlareStageNow.BurnPool.Mesh)) GlareStageNow.BurnPool.Mesh->DestroyComponent();
+			if (UInstancedStaticMeshComponent* Old = GlareStageNow.BurnMeshComp.Get()) Old->DestroyComponent();
 			GlareStageNow = FGlareStage();
 			GlareStageNow.Round = &InRound;
 		}
@@ -96,6 +97,10 @@ public:
 	}
 	void ReleasePooledFx()
 	{
+		if (BeamHandle == FTowerArt::InvalidHandle
+			&& DiscHandles[0] == FTowerArt::InvalidHandle
+			&& DiscHandles[1] == FTowerArt::InvalidHandle
+			&& DiscHandles[2] == FTowerArt::InvalidHandle) return;
 		if (FTowerArt* Art = R.TowerVisualsOrNull())
 		{
 			if (BeamHandle != FTowerArt::InvalidHandle) Art->Remove(BeamHandle);
@@ -505,7 +510,12 @@ TSharedPtr<FTowerAct> MakeGlare(ATowerActor& Tower) { return MakeShared<FGlareAc
 void FGlare::FlushSharedShorts(ARoundGame& Round)
 {
 	FGlareStage& Stage = GlareStageOf(Round);
-	if (Stage.BurnPool.Mesh && (!IsValid(Stage.BurnPool.Mesh) || Stage.BurnPool.Mesh->GetOwner() != &Round)) Stage.BurnPool = FInstancePool();
+	UInstancedStaticMeshComponent* BurnMeshComp = Stage.BurnMeshComp.Get();
+	if (Stage.BurnPool.Mesh && (!BurnMeshComp || BurnMeshComp->GetOwner() != &Round))
+	{
+		Stage.BurnPool = FInstancePool();
+		Stage.BurnMeshComp.Reset();
+	}
 	if (!FTowerArt::bCleanTowerFx)
 	{
 		if (Stage.BurnPool.Mesh && Stage.BurnPool.HasShownInstances()) { Stage.BurnPool.Begin(); Stage.BurnPool.End(); }
@@ -555,6 +565,7 @@ void FGlare::FlushSharedShorts(ARoundGame& Round)
 		{
 			if (!Round.GetRootComponent()) break;
 			Stage.BurnPool.Mesh = FInstancePool::Make(&Round, BurnMeshPtr, 0, false, false, 32);
+			Stage.BurnMeshComp = Stage.BurnPool.Mesh;
 			Stage.BurnPool.Begin();
 		}
 		++CountRef;
