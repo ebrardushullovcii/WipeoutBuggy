@@ -6,7 +6,8 @@ Everything that moves counts as a bone, whether it hangs on a skeleton or is an 
 The pieces lie below and beside each other in there, because a graphics card takes no picture higher than 16384. The number of a bone in a mesh counts from the left edge of the picture.
 props.json says where each clip starts, and where named places such as the seats of the tornado are in every frame.
 """
-import hashlib, json, os, re, shutil, struct, sys, unicodedata
+import hashlib, json, os, re, shutil, struct, sys, tempfile, unicodedata
+from pathlib import Path
 import numpy as np
 import finds_pieces, join_paints
 
@@ -189,7 +190,7 @@ ALSO = {'lifeguard-muscle': ['carry-off-muscle']}
 
 class Glb:
     def __init__(self, path):
-        b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]
+        b = Path(path).read_bytes(); n = struct.unpack('<I', b[12:16])[0]
         self.j = json.loads(b[20:20 + n]); self.bin = b[28 + n:]; self.nodes = self.j['nodes']
         self.up = {c: i for i, x in enumerate(self.nodes) for c in x.get('children', [])}
         self.by = {x['name']: i for i, x in enumerate(self.nodes)}
@@ -425,7 +426,7 @@ def save(path, prims):
     data += b'\0' * (-len(data) % 4); n = os.path.basename(path)[:-4]
     j = dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=n)], materials=mats, meshes=[dict(name=n, primitives=out)], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(data))])
     t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4)
-    open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(data)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(data), b'BIN\0') + data)
+    Path(path).write_bytes(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(data)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(data), b'BIN\0') + data)
 
 
 def materials(g, used, out, pictures, notes):
@@ -435,7 +436,7 @@ def materials(g, used, out, pictures, notes):
         img = g.j['images'][g.j['textures'][ref['index']]['source']]; raw = g.view(img['bufferView'])[0]; h = hashlib.sha1(raw).hexdigest()
         if h not in pictures:
             name = slug(img.get('name', 'picture')); name += '_' + h[:4] if name in pictures.values() else ''
-            pictures[h] = name; open(os.path.join(out, name + ('.jpg' if raw[:2] == b'\xff\xd8' else '.png')), 'wb').write(raw)
+            pictures[h] = name; Path(out, name + ('.jpg' if raw[:2] == b'\xff\xd8' else '.png')).write_bytes(raw)
         return pictures[h]
     for m in g.j.get('materials', []):
         name = slug(m['name'])
@@ -447,10 +448,8 @@ def materials(g, used, out, pictures, notes):
         notes[name] = d
 
 
-if __name__ == '__main__':
-    src, out = sys.argv[1:3]
-    kept = os.path.join(out, 'columns.json'); before = json.load(open(kept)) if os.path.exists(kept) else {}
-    if os.path.isdir(out): shutil.rmtree(out)
+def bake_folder(src, out, before):
+    kept = os.path.join(out, 'columns.json')
     os.makedirs(os.path.join(out, 'pictures')); os.makedirs(os.path.join(out, 'pieces'))
     pieces, frames, pictures, notes, shapes = {}, {}, {}, {}, {}
     # Neither Windows nor Unreal cares about capital letters, so BathTub and Bathtub would be one file, and the last one wins.
@@ -483,7 +482,46 @@ if __name__ == '__main__':
             for v in p['at']['TEXCOORD_1']: v += x
             for v in p['at']['TEXCOORD_3']: v[:, 0] += x
         save(os.path.join(out, 'pieces', name + '.glb'), prims)
-    exr(os.path.join(out, 'props.exr'), sheet); json.dump(columns, open(kept, 'w'), indent=0)
-    json.dump(dict(pieces=pieces), open(os.path.join(out, 'props.json'), 'w'), separators=(',', ':')); json.dump(notes, open(os.path.join(out, 'materials.json'), 'w'), indent=1)
+    exr(os.path.join(out, 'props.exr'), sheet)
+    with open(kept, 'w') as f: json.dump(columns, f, indent=0)
+    with open(os.path.join(out, 'props.json'), 'w') as f: json.dump(dict(pieces=pieces), f, separators=(',', ':'))
+    with open(os.path.join(out, 'materials.json'), 'w') as f: json.dump(notes, f, indent=1)
     join_paints.folder(out)
     print('props.exr', sheet.shape[1], 'x', sheet.shape[0], 'largest move', round(float(np.abs(sheet[..., 3]).max()), 1), 'm,', len(pictures), 'pictures')
+
+
+def main(src, out):
+    if not os.path.isdir(MAPS):
+        raise SystemExit(f'Missing weapon maps: {MAPS}')
+    out = Path(out).absolute()
+    if out.is_symlink() or (out.exists() and not out.is_dir()):
+        raise SystemExit('Expected a bake directory.')
+    for inputs in (Path(src).resolve(), Path(MAPS).resolve()):
+        if out.resolve() in (inputs, *inputs.parents):
+            raise SystemExit('The bake folder cannot contain the inputs.')
+    before = {}
+    kept = out / 'columns.json'
+    if kept.exists():
+        with kept.open() as f: before = json.load(f)
+
+    # Keep both renames on the same volume. Even the last join can fail, so finish it first.
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent, prefix='.bake-') as stage:
+        bake_folder(src, stage, before)
+        if not out.exists():
+            os.replace(stage, out)
+            return
+        # Windows cannot replace a nonempty directory in one call. Keep the backup
+        # outside the temporary directory so even a failed rollback leaves it intact.
+        backup = stage + '.old'
+        os.replace(out, backup)
+        try:
+            os.replace(stage, out)
+        except BaseException:
+            os.replace(backup, out)
+            raise
+        shutil.rmtree(backup)
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:3])

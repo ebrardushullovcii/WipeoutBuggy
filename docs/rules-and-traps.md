@@ -27,6 +27,22 @@ These add to [AGENTS.md](../AGENTS.md#leave-the-computers-tidy).
 - **Several agents share one checkout.** Commit only your own files, merge instead of rebasing, and never stash, reset or delete what you didn't make.
 - **Keep new declarations close to their users.** On 25 December, changing `Crowd.h`, `RoundGame.h` or `BuggyPawn.h` meant recompiling 194 to 220 source files. That can hold up everyone for five to eight minutes. A change in one `.cpp` took about a minute. Keep helpers in that file or give them a small header that only their callers include.
 
+## Waiting for a job
+
+Use the job's completion event and exit code when available. Skip fixed sleeps, recurring timers and repeated status calls. If a timer is the only fallback, let completion wake you early.
+
+For a text log, run [wait-for.sh](../Game/Tools/wait-for.sh) as a background task and let its exit wake you. For example, set `log` to the fresh log for **one** menu test and run this from the repo root in Bash.
+
+```bash
+bash Game/Tools/wait-for.sh -f 'MENU: FAILED,' 'MENU: ALL GOOD,' "$log"
+```
+
+- The first matching line ends the wait. It returns 0 for success, 1 for failure, 2 for timeout (6,900 seconds by default), 3 if the process disappeared or 4 for silence. The waiter never stops the job. Check the whole suite's exit code separately.
+- Use a new log per run. `-N` skips existing text, including any result already written. A log rewritten in place can grow past the old position between reads.
+- Set `-t` for an overall limit. Add `-p "$!"` immediately after launching the job in Bash, using Bash's PID. Use `-q` only for jobs that reliably write progress. A slow Unreal start can stay quiet for several minutes.
+- On Windows, Git Bash runs the waiter. For a compile after a merge, `pwsh -NoProfile -File Game/Tools/Build.ps1 -FailFast` asks Unreal to stop after a compiler error. Omit it to collect more diagnostics. `-SingleFile` takes a project `.cpp` path and checks it on the first target before the full build.
+- Group related driving or round tests in one Unreal start. Both `-DriveTest` and `-RoundTest` accept names joined with `+`.
+
 ## Dead ends, don't try again
 
 - The first prototype models and maps, not even as a style reference.

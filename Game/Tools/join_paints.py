@@ -13,7 +13,8 @@ SHIFT = 8  # whole pictures to the right
 
 
 def read(path):
-    b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]
+    with open(path, 'rb') as f: b = f.read()
+    n = struct.unpack('<I', b[12:16])[0]
     return json.loads(b[20:20 + n]), b[28 + n:]
 
 
@@ -77,12 +78,14 @@ def join(path, out, pairs):
 def folder(baked):
     """All pieces of a folder. lit.json says how much the joined part shines, for every material that took one in."""
     files = sorted(glob.glob(os.path.join(baked, 'pieces', '*.glb'))); out = os.path.join(baked, 'joined'); os.makedirs(out, exist_ok=True)
-    notes = json.load(open(os.path.join(baked, 'materials.json'))); wide = [corners(*read(f)) for f in files]; lost = []
+    with open(os.path.join(baked, 'materials.json')) as f: notes = json.load(f)
+    wide = [corners(*read(f)) for f in files]; lost = []
     far = {n for w in wide for n, u in w.items() if u > SHIFT / 2 - 1}  # a picture repeated this often reaches where only the shining parts may be
     pairs = {a: b for a, b in twins(notes, wide).items() if a not in far and b not in far}
     for old in set(os.listdir(out)) - {os.path.basename(f) for f in files}: os.remove(os.path.join(out, old))
     for f in files: lost.append(join(f, os.path.join(out, os.path.basename(f)), pairs))
-    json.dump({a: glow(notes[b]) for a, b in pairs.items()}, open(os.path.join(out, 'lit.json'), 'w'), indent=0)
+    with open(os.path.join(out, 'lit.json'), 'w') as f:
+        json.dump({a: glow(notes[b]) for a, b in pairs.items()}, f, indent=0)
     print('joined', sum(lost), 'glowing parts in', sum(map(bool, lost)), 'of', len(files), 'pieces:', ', '.join(f'{b} into {a}' for a, b in pairs.items()))
 
 

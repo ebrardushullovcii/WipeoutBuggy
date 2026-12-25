@@ -366,7 +366,7 @@ Every line below goes to Unreal Editor after `Game/WipeoutBuggy.uproject` and th
 **Good to know**
 
 - **Does a small change show at all?** Take the same picture with and without it and subtract the two. That's how the bosses' shadows turned out to be there, only far too weak.
-- **`bake_props.py` empties its output folder first** and then needs `art/last-weapons` beside `Game`. Without it, it stops halfway and the old files are gone. Copy `ArtCache/weapons/baked` before.
+- **[The weapon bake](../Game/Tools/bake_props.py) needs `art/last-weapons/source/maps` in the repo.** It builds a complete copy next to the old one before switching folders. Allow space for both and wait for the bake to finish before importing. If the switch and rollback both fail, the old files remain in a sibling `.bake-*.old` folder.
 - **`Burst` in `FxField` takes a strength of about 1,** not a speed in cm/s. With 420, the puffs are 90 m wide.
 - **One game with pictures at a time** on a computer with 16 GB. Two without pictures are fine.
 
