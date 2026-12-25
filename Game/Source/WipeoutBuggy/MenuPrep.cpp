@@ -71,6 +71,19 @@ namespace
 	{
 		TArray<int32> Out;
 		for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Cars); ++i) if (i < 5 || UProfile::InGame("Car", Cars[i].Name)) Out.Add(i);
+		// By price, so the next car to save for is the next tile. A tile keeps the name it has for keys and tests, which is its place in the list above.
+		Out.StableSort([](int32 A, int32 B) { return UProfile::PriceOf(Cars[A].Name) < UProfile::PriceOf(Cars[B].Name); });
+		return Out;
+	}
+	/** What a car's row in data/car_extras.csv says: its trick's name, what the trick does, the ground it likes and what it does for towers. "UglyTakeoff" reads as "Ugly takeoff". */
+	struct FCarWords { FString Trick, What, Ground, Towers; };
+	FCarWords WordsOfCar(FName Car)
+	{
+		FCarWords Out;
+		const FDataRow* R = FGameData::Get().Table("car_extras").Find(Car);
+		if (!R || R->Name("Trick").IsNone()) return Out;
+		for (const TCHAR C : R->Name("Trick").ToString()) { if (Out.Trick.Len() && FChar::IsUpper(C)) { Out.Trick += TEXT(' '); Out.Trick += FChar::ToLower(C); } else Out.Trick += C; }
+		Out.What = R->Text("TrickWhat"); Out.Ground = R->Text("GroundWhat"); Out.Towers = R->Text("TowerWhat");
 		return Out;
 	}
 
@@ -508,6 +521,34 @@ void SMenuScreens::Ride(FPainter& P)
 	const bool bCar = bCarInfo;
 	const FName Name = bCar ? Cars[ShownCar].Name : Drivers[ShownDriver].Name;
 	const bool bUse = Me().CanUse(bCar ? "Car" : "Driver", Name), bSale = bCar && !bUse && UProfile::InGame("Car", Name);
+	if (bCar && UProfile::InGame("Car", Name))
+	{
+		// A car says what you buy it for: its trick, the ground it likes and what it does for towers. As wide as the tiles under it, and it ends above their third row.
+		const FCarWords Says = WordsOfCar(Name);
+		const FVector2f Card(B.X + ShakeOf("Info"), 120), CardSize(674, bSale ? 396.f : 326.f);
+		const float Room = CardSize.X - 60;
+		P.Plate(EPlate::Navy, Card, CardSize);
+		Fitted(P, Cars[ShownCar].Title, Card + FVector2f(30, 10), Room, EFont::Sign, 48, Mustard);
+		Fitted(P, Cars[ShownCar].Feel, Card + FVector2f(30, 70), Room, EFont::Bold, 27, Cream);
+		const FString Starts = FString(TEXT("Starts with: ")) + Cars[ShownCar].Weapon;
+		const float StartsW = FMath::Min(Measure(Starts, Font(EFont::ExtraBold, 27)).X, Room - 36);
+		P.Fill(Card + FVector2f(30, 106), { StartsW + 36, 44 }, Ink, 10);
+		Fitted(P, Starts, Card + FVector2f(48, 110), Room - 36, EFont::ExtraBold, 27, Mustard);
+		if (!Says.Trick.IsEmpty()) Fitted(P, TEXT("Trick: ") + Says.Trick, Card + FVector2f(30, 158), Room, EFont::ExtraBold, 28, Mustard);
+		// Two lines at most: a long sentence gets smaller letters instead of a third line.
+		const float Letters = FMath::Min(24.f, 24.f * 1.84f * Room / FMath::Max(Measure(Says.What, Font(EFont::Bold, 24)).X, 1.f));
+		P.Wrapped(Says.What, Card + FVector2f(30, 192), Room, EFont::Bold, Letters, Cream, 1.12f);
+		Fitted(P, Says.Ground, Card + FVector2f(30, 252), Room, EFont::Bold, 24, Cream);
+		Fitted(P, Says.Towers, Card + FVector2f(30, 284), Room, EFont::Bold, 24, Cream);
+		if (bSale)
+		{
+			// Not the duck's business: the car's own tile buys it too.
+			const int32 Cost = UProfile::PriceOf(Name), Short = Cost - Me().Points();
+			Button(P, "BuyCar", Short > 0 ? EPlate::Off : EPlate::Teal, Card + FVector2f(30, 324), { Room, 60 }, Short > 0 ? FString::Printf(TEXT("%s points short of %s"), *Number(Short), *Number(Cost)) : FString::Printf(TEXT("Buy it for %s points"), *Number(Cost)), 29, [this] { BuyCar(ShownCar); }, nullptr, true);
+		}
+		Shell(P);
+		return;
+	}
 	const FVector2f At(bCar ? W - 640 + ShakeOf("Info") : 30 + ShakeOf("Info"), 130), Size(610, bUse ? 214.f : bSale ? 306.f : bCar || !UProfile::InGame("Driver", Name) ? 268.f : FChallenges::IsKnown(Name, Me()) ? 356.f : 292.f);
 	P.Plate(EPlate::Navy, At, Size);
 	Fitted(P, bCar ? FString(Cars[ShownCar].Title) : FGameData::Get().Table("drivers").Get(Name).Text("DisplayName"), At + FVector2f(30, 18), 550, EFont::Sign, 50, Mustard);
@@ -658,6 +699,17 @@ void SMenuScreens::GaragePage(FPainter& P)
 		const TArray<FVector2f> Wire = { Off + C.At + FVector2f(bLeft ? 424 : 0, 140), Off + View.Bend[i], Off + View.Dot[i] };
 		P.Line(Wire, Ink, 13); P.Line(Wire, Mustard, 6);
 		P.Circle(Off + View.Dot[i], 17, Mustard, 6, Ink);
+	}
+	// Which car this is and what its trick is called, between the two upper signs.
+	for (const FCarFace& K : Cars)
+	{
+		if (K.Name != Pick.Car) continue;
+		const FString Trick = WordsOfCar(K.Name).Trick, Under = Trick.IsEmpty() ? FString() : TEXT("Trick: ") + Trick;
+		const float Wide = FMath::Min(FMath::Max(Measure(K.Title, Font(EFont::Sign, 44)).X, Measure(Under, Font(EFont::ExtraBold, 26)).X), 560.f) + 64;
+		const FVector2f NameAt(W * .5f - Wide * .5f, 122), NameSize(Wide, Under.IsEmpty() ? 78.f : 112.f);
+		P.Plate(EPlate::Navy, NameAt, NameSize);
+		Fitted(P, K.Title, NameAt + FVector2f(Wide * .5f, 8), 560, EFont::Sign, 44, Mustard, EAlign::Center);
+		if (!Under.IsEmpty()) Fitted(P, Under, NameAt + FVector2f(Wide * .5f, 68), 560, EFont::ExtraBold, 26, Cream, EAlign::Center);
 	}
 	for (const FPartCard& C : PartCards)
 	{
