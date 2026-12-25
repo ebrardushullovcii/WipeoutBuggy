@@ -1,0 +1,69 @@
+# Seeded scenarios exercising bosses and surprises across all 8 maps.
+# Companion to docs/findings/surprises-and-bosses.md.
+name: Surprises and bosses across all eight maps
+difficulty: Medium
+player: idle
+seconds: 40
+rounds: 1
+seed: 1
+
+[Coast_GullHeist_GullKeep1]
+map: Coast
+waves: 5-5
+set: surprises.GullKeep = 1.0
+set: surprises.SmallStartSeconds = 1.0
+wave 5: 20 Surfer in groups of 5 on road 1 from 0 over 10
+
+[Coast_TwoBosses_AtOnce]
+map: Coast
+waves: 15-15
+wave 15: 1 SurfVan on road 1 from 0 over 1
+wave 15: 1 KiteCaptain on road 2 from 0 over 1
+wave 15: 12 Surfer in groups of 4 on road 1 from 2 over 8
+
+[Redwater_Mirage_And_Boss]
+map: Redwater
+waves: 13-13
+set: surprises.SmallStartSeconds = 1.0
+wave 13: 10 TowerBreaker in groups of 5 on road 1 from 0 over 6
+wave 13: 10 Surfer in groups of 5 on road 2 from 0 over 6
+
+[Dam_Wave19_Road4_Submerged]
+map: Dam
+waves: 19-20
+seconds: 45
+
+[Dam_Wave30_Finale_Bosses]
+map: Dam
+waves: 30-30
+seconds: 45
+
+[Ship_LordThermidor_Entrance]
+map: Ship
+waves: 15-15
+wave 15: 1 LordThermidor on road 1 from 0 over 1
+wave 15: 10 Surfer in groups of 5 on road 1 from 2 over 8
+
+[Corn_BigBrenda_And_Eggs]
+map: Corn
+waves: 15-15
+wave 15: 1 BigBrenda on road 1 from 0 over 1
+wave 15: 10 Surfer in groups of 5 on road 1 from 2 over 8
+
+[Airport_ExcessBaggage_Boss]
+map: Airport
+waves: 15-15
+wave 15: 1 ExcessBaggage on road 1 from 0 over 1
+wave 15: 10 Surfer in groups of 5 on road 1 from 2 over 8
+
+[Ski_CuckooKlaus_Boss]
+map: Ski
+waves: 15-15
+wave 15: 1 CuckooKlaus on road 1 from 0 over 1
+wave 15: 10 Surfer in groups of 5 on road 1 from 2 over 8
+
+[Moon_PlanetGouda_Wave30]
+map: Moon
+waves: 30-30
+wave 30: 1 PlanetGouda on road 1 from 0 over 1
+wave 30: 12 Surfer in groups of 4 on road 1 from 2 over 8
