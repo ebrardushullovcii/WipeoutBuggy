@@ -68,20 +68,28 @@ namespace Trucks
 		void Pull(float Dt, int32 Most, float Grab, float Longer)
 		{
 			// ---- who hangs on the dogs. They are on the chain too, and this only counts them
-			TArray<int32> Now;
-			if (Level() > 0) for (const FSurfer& S : Crowd().Surfers) if (!S.bDead && S.Mood == ESurferMood::Held && S.HoldClip == ESurferClip::Dragged && !Row.ContainsByPredicate([&S](const FHand& H) { return H.Id == S.Id; })) Now.Add(S.Id);
+			TArray<int32> Now, Parcel;
+			// At its last level the dog ties them into a parcel instead. That isn't a place on the chain, but there's always somebody who holds on to it.
+			const bool bWraps = IsEvolved();
+			if (Level() > 0) for (const FSurfer& S : Crowd().Surfers)
+				if (!S.bDead && S.Mood == ESurferMood::Held && !Row.ContainsByPredicate([&S](const FHand& H) { return H.Id == S.Id; }))
+				{
+					if (S.HoldClip == ESurferClip::Dragged) Now.Add(S.Id);
+					else if (bWraps && S.HoldClip == ESurferClip::Wrapped) Parcel.Add(S.Id);
+				}
 			for (int32 Id : Now) if (!Dogs.Contains(Id)) ++FTruckMoves::Get().Towed;
 			Dogs = MoveTemp(Now);
 
 			const bool bMoving = Car()->GetState().Velocity.Size2D() > 500.;
-			if (Num() && bMoving) FTruckMoves::Get().bRattle = true;
+			if (bMoving && (Num() || Parcel.Num())) FTruckMoves::Get().bRattle = true;
 
 			// ---- somebody else comes too close
-			if (bMoving && Num() && Num() < Most && Grab > 0.f)
+			if (bMoving && Num() + Parcel.Num() && Num() < Most && Grab > 0.f)
 			{
 				const FShot W = Shot();
 				TArray<int32> Holds = Dogs;
 				for (const FHand& H : Row) Holds.Add(H.Id);
+				Holds.Append(Parcel);
 				for (int32 Id : Holds)
 				{
 					const FSurfer* Tail = Who(Id);
