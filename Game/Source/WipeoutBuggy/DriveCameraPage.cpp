@@ -39,6 +39,15 @@ static FTunePageMaker DriveCameras(TEXT("Look around"), 21, [](FTunePage& P, UTu
 	P.Switch(TEXT("Free look: holds still while the car turns"), "LookStill", [] { return C::bHoldStill; }, [](bool b) { C::bHoldStill = b; }).Starts(1);
 	Plain(P, TEXT("Free look: how softly it swings back"), TEXT("s"), "LookBackSoft", C::BackSoft, 0.05, 0.05, 2, 2, 0.45);
 
+	P.Number(TEXT("In a thick crowd: surfers right around the car"), TEXT(""), NAME_None, 1, 0, 500, 0, [View] { const C* V = View(); return V ? double(V->AroundCar()) : 0.0; }, [](double) {}).OnlyShown();
+	P.Number(TEXT("In a thick crowd: the camera has lifted by"), TEXT("%"), NAME_None, 1, 0, 100, 0, [View] { const C* V = View(); return V ? double(V->LiftedForCrowd()) * 100.0 : 0.0; }, [](double) {}).OnlyShown();
+	Plain(P, TEXT("In a thick crowd: counts surfers within"), TEXT("m"), "ThickCamWithin", C::ThickWithin, 1, 4, 40, 0, 14);
+	Plain(P, TEXT("In a thick crowd: starts to lift at"), TEXT("surfers"), "ThickCamFrom", C::ThickFrom, 1, 0, 100, 0, 12);
+	Plain(P, TEXT("In a thick crowd: all the way at"), TEXT("surfers"), "ThickCamFull", C::ThickFull, 5, 5, 300, 0, 60);
+	Share(P, TEXT("In a thick crowd: farther away"), "ThickCamFar", C::ThickFarther, 5, 150, 30);
+	Share(P, TEXT("In a thick crowd: higher"), "ThickCamHigh", C::ThickHigher, 5, 300, 55);
+	Plain(P, TEXT("In a thick crowd: how softly it moves"), TEXT("s"), "ThickCamSoft", C::ThickSoft, 0.1, 0.1, 5, 1, 1.2);
+
 	P.Number(TEXT("Crowd (hold V): surfers it watches right now"), TEXT(""), NAME_None, 1, 0, 100, 0, [View] { const C* V = View(); return V ? double(V->Watched()) : 0.0; }, [](double) {}).OnlyShown();
 	P.Number(TEXT("Crowd: turned by"), TEXT("°"), NAME_None, 1, -180, 180, 0, [View] { const C* V = View(); return V ? double(V->Turned()) : 0.0; }, [](double) {}).OnlyShown();
 	Plain(P, TEXT("Crowd: looks for groups within"), TEXT("m"), "CrowdCamRange", C::Range, 5, 15, 150, 0, 65);

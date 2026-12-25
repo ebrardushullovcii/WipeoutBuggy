@@ -256,12 +256,45 @@ For a while the real Unreal looked much easier than the harness: its robot won 5
 - **Easy and hard on the five new maps** are played on the merged numbers. Easy lost 5 of 40 there, all in the last two waves.
 - **Average players on medium** win as rarely as before (4 of 40 then).
 
+### The crowd comes to the car (24 December, evening)
+
+**What was still wrong:** the PC filmed a late wave with the bigger crowds. The peaks were right, but for half of the wave almost nobody was near the car, because the big crowd formed 200 m away. More surfers would cost too many pictures a second, so the same number had to end up nearer to the car.
+
+**What was tried,** and is now switched off:
+
+| | Usual | Tried | Number |
+|---|---|---|---|
+| **Main road of a wave** | Another open road every wave, by chance | 8 of 10 times the open road nearest to where the car has been in the last half minute, never the same road twice in a row | `MainRoadNearCar` 0.8, now 0 |
+| **Turning to the car** | Only surfers the car hit | From wave 11 on, half of the basic surfers turn to the car when it comes within 60 m and nothing is in the way. They run at it 1.4 times as fast for 8 seconds, then walk on to the tank and leave it alone for 12 seconds | `CarDrawShare` 0.5, now 0 |
+| **Leaving the roads** | Every side of the tank about as likely | The car's side four times as likely as the far side | `GateNearCar` 3, now 0 |
+
+**It brought nothing.** The game's own robot with `-ToCrowd=1`, coast, medium, new car, the same 48 rounds each, waves 21 to 30 with about 560 surfers on the map. "Near the car" is within 40 m.
+
+| | Without | With all three |
+|---|---:|---:|
+| **`next` before the big merge of 24 December:** near the car on average | 16 | 17 |
+| Share of the time with fewer than ten near the car | 71% | 66% |
+| Most at once in a wave, the middle wave | 138 | 105 |
+| **`next` after it (2a810e23):** near the car on average | 14 | 15 |
+| Share of the time with fewer than ten near the car | 69% | 69% |
+| Most at once in a wave, the middle wave | 120 | 116 |
+| Biggest crowd on the map, on average | 237, 181 m from the car | 250, 169 m from the car |
+
+- **The real game says the same.** Unreal in the cloud, `next` at 2a810e23, the same switches. With a new car, 16 rounds each: 15 near the car in waves 11 to 20 with and without. With a full car, 12 rounds each, waves 21 to 30: 31 near the car with the three and 37 without, and fewer than ten near the car 48% and 52% of the time.
+- **Turning alone** gives 18 near the car and 168 at once in the middle wave, but the same 70% of the time with fewer than ten. It makes the peaks higher, not the gaps shorter.
+- **The first count was wrong.** With 16 rounds each it said 7 near the car without and 23 with the changes. That was chance: the robot plays two or three late waves a round, so 16 rounds are about 40 waves. **Count the crowd near the car over 48 rounds or more.**
+- **Why it doesn't help,** as far as the numbers say: surfers walk 4 m/s and the car drives 17. Of about 30,000 surfers in a round only about 1,000 ever come within 120 m of the car. And everybody starts at the four starting points 200 to 300 m out, so for the first part of every wave nobody can be near the car wherever the main road is.
+- **The three numbers stay in the game, at 0.** The F1 page Crowd has a line for each, so they can be tried while playing.
+
+**The camera** is the part that stays on: every camera lifts and pulls back in a thick crowd, see [driving-cameras.md](driving-cameras.md#in-a-thick-crowd). In the thickest moment it sat inside the crowd and one surfer's pole filled the picture. Nobody has seen it on a screen yet.
+
 ## Still open
 
 - **The whirlpool is still a little behind the freezer,** 51 against 58 of 100. That can be luck.
 - **The boss at the end decides a lot.** In two rounds on the coast in the real Unreal, hardly anybody else reached the tank. One was won with 98%, in the other he emptied a tank that was 92% full.
 - **The five new maps are a little easier than the first three** on medium, about 53 against 43 of 100. About 15% more surfers from wave 11 on would close that, see [the five new bosses](#the-five-new-bosses-24-december). It waits for one long run on all eight maps on the same version, because each new version moved single maps by more than that.
-- **Whether the bigger crowds feel right** is for a person to say. The robot stays near the tank's weak side, so its numbers around the car hardly moved. F1, Crowd, has the main road's share, who leaves the road and the car hunters to play with.
+- **Whether the crowds feel right** is for a person to say, and so is the camera in a thick crowd, which nobody has seen yet. F1, Crowd, has the main road's share, who leaves the road, the car hunters and the three switched-off numbers above to play with.
+- **For half of a late wave almost nobody is near the car.** Sending the wave towards the car didn't change that. What hasn't been tried: the next wave starting while the last one still walks, surfers running until they're within about 100 m of the car or the tank, and entering nearer to the car, which would change the decision of 23 December that everybody starts at the four starting points.
 - **Car hunters wreck an average player's new car.** 7 of 24 average rounds on medium ended that way, most of them in waves 9 to 12. It was the same before the crowd changes (4 of 15).
 - **Rounds by the owner.** Real players decide whether medium is right. F1, Balance changes the number of surfers and how much they take while playing.
 - **Average rounds are long,** up to 48 minutes instead of the 25 of a good setup.

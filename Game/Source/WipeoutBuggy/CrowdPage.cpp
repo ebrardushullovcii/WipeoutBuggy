@@ -21,7 +21,11 @@ namespace CrowdPage
 		P.Number(TEXT("Who leaves the road"), TEXT("%"), "CrowdFree", 5, 0, 100, 0, [] { return ACrowd::Leaving() * 100.0; }, [](double V) { ACrowd::FreeShare = V / 100.0; }).Starts(FGameData::Get().Rule("LeaveRoadShare") * 100.0);
 		// These two count from the next wave on.
 		P.Number(TEXT("Main road of a wave: how many come along it, another road every wave"), TEXT("%"), "CrowdMainRoad", 5, 0, 100, 0, [] { return ARoundGame::MainRoadShare() * 100.0; }, [](double V) { ARoundGame::OnMainRoad = V / 100.0; }).Starts(FGameData::Get().Rule("MainRoadShare") * 100.0);
+		P.Number(TEXT("Main road: how often it is the road nearest to the car"), TEXT("%"), "CrowdMainNearCar", 5, 0, 100, 0, [] { return ARoundGame::MainRoadNearCar() * 100.0; }, [](double V) { ARoundGame::MainNearCar = V / 100.0; }).Starts(FGameData::Get().Rule("MainRoadNearCar") * 100.0);
 		P.Number(TEXT("Surfers who send a car hunter instead, late in a round"), TEXT("%"), "CrowdHunters", 5, 0, 60, 0, [] { return ARoundGame::HunterShare(1000) * 100.0; }, [](double V) { ARoundGame::Hunters = V / 100.0; }).Starts(FGameData::Get().Rule("HunterShare") * 100.0);
+		P.Number(TEXT("Surfers who turn to the car when it comes near"), TEXT("%"), "CrowdToCar", 5, 0, 100, 0, [] { return ACrowd::TurningToCar() * 100.0; }, [](double V) { ACrowd::CarShare = V / 100.0; }).Starts(FGameData::Get().Rule("CarDrawShare") * 100.0);
+		P.Number(TEXT("They turn to it from this far"), TEXT("m"), "CrowdToCarFrom", 5, 10, 200, 0, [] { return ACrowd::CarReach(); }, [](double V) { ACrowd::CarWithin = V; }).Starts(FGameData::Get().Rule("CarDrawMeters"));
+		P.Number(TEXT("Whoever leaves the road comes in on the car's side: likelier by"), TEXT("x"), "CrowdCarSide", 0.5, 0, 10, 1, [] { return ACrowd::GateToCar(); }, [](double V) { ACrowd::CarSide = V; }).Starts(FGameData::Get().Rule("GateNearCar"));
 		P.Switch(TEXT("Calmer first waves"), "CrowdCalm", [] { return ACrowd::bCalmStart; }, [](bool b) { ACrowd::bCalmStart = b; });
 		P.Switch(TEXT("Bosses throw a soft ground shadow"), "BossShadows", [] { return ACrowd::bBossShadows; }, [](bool b) { ACrowd::bBossShadows = b; }).Starts(1);
 		P.Number(TEXT("How wide that shadow is"), TEXT("x"), "BossShadowSize", 0.05, 0.5, 2.5, 2, [] { return ACrowd::BossShadowSize; }, [](double V) { ACrowd::BossShadowSize = V; }).Starts(1.25);

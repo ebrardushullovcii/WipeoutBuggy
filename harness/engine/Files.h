@@ -15,12 +15,14 @@ struct FParse
 };
 struct FPaths
 {
+	static bool ShouldSaveToUserDir() { return false; }
 	static FString ProjectDir(); static FString ProjectSavedDir(); static FString ProjectContentDir() { return ProjectDir() / TEXT("Content/"); } static FString ProjectConfigDir() { return ProjectDir() / TEXT("Config/"); } static FString EngineDir() { return TEXT("/nowhere/Engine/"); } static FString EngineContentDir() { return TEXT("/nowhere/Engine/Content/"); } static FString ScreenShotDir() { return ProjectSavedDir() / TEXT("Screenshots/"); }
 	static FString ConvertRelativePathToFull(const FString& P) { return P; } static bool FileExists(const FString&); static bool DirectoryExists(const FString&); static FString GetPath(const FString&); static FString GetBaseFilename(const FString&, bool = true); static FString GetCleanFilename(const FString&); static FString GetExtension(const FString&, bool bDot = false); static FString ChangeExtension(const FString&, const FString&); static FString SetExtension(const FString& P, const FString& E) { return ChangeExtension(P, E); } template <class... A> static FString Combine(A&&... a) { FString R; ((R.IsEmpty() ? void(R = FString(a)) : void(R /= FString(a))), ...); return R; } static void NormalizeFilename(FString& P) { P.ReplaceInline(TEXT("\\"), TEXT("/")); } static bool IsRelative(const FString& P) { return !P.StartsWith(TEXT("/")); }
 };
 enum EFileWrite { FILEWRITE_None = 0, FILEWRITE_Append = 8 };
 struct FFileHelper
 {
+	static bool CreateBitmap(const TCHAR*, int32, int32, const struct FColor*, void* = nullptr, void* = nullptr, bool = false) { return false; }
 	enum class EEncodingOptions { AutoDetect, ForceAnsi, ForceUnicode, ForceUTF8, ForceUTF8WithoutBOM }; static bool LoadFileToString(FString&, const TCHAR*, int = 0, uint32 = 0); static bool LoadFileToStringArray(TArray<FString>&, const TCHAR*, int = 0); static bool LoadFileToArray(TArray<uint8>&, const TCHAR*, uint32 = 0);
 	static bool SaveStringToFile(const FString&, const TCHAR*, EEncodingOptions = EEncodingOptions::AutoDetect, class IFileManager* = nullptr, uint32 = 0); static bool SaveStringArrayToFile(const TArray<FString>&, const TCHAR*, EEncodingOptions = EEncodingOptions::AutoDetect, class IFileManager* = nullptr, uint32 = 0); static bool SaveArrayToFile(TArrayView<const uint8>, const TCHAR*, class IFileManager* = nullptr, uint32 = 0); static bool SaveArrayToFile(const TArray<uint8>& A, const TCHAR* P, class IFileManager* M = nullptr, uint32 F = 0) { return SaveArrayToFile(TArrayView<const uint8>(A.GetData(), A.Num()), P, M, F); }
 };
@@ -49,7 +51,7 @@ public:
 };
 bool ParseJson_(const FString&, TSharedPtr<FJsonValue>&); void WriteJson_(FString& Out, const FJsonValue&, bool bPretty, int32 Depth = 0);
 template <class C = TCHAR> class TJsonReader { public: FString T; }; template <class C = TCHAR> struct TJsonReaderFactory { static TSharedRef<TJsonReader<C>> Create(FString S) { auto R = MakeShared<TJsonReader<C>>(); R->T = MoveTemp(S); return R; } }; template <class C> struct TPrettyJsonPrintPolicy { static constexpr bool bPretty = true; }; template <class C> struct TCondensedJsonPrintPolicy { static constexpr bool bPretty = false; };
-template <class C = TCHAR, class P = TPrettyJsonPrintPolicy<C>> class TJsonWriter { public: FString* Out = nullptr; bool Close() { return true; } }; template <class C = TCHAR, class P = TPrettyJsonPrintPolicy<C>> struct TJsonWriterFactory { static TSharedRef<TJsonWriter<C, P>> Create(FString* S, int32 = 0) { auto W = MakeShared<TJsonWriter<C, P>>(); W->Out = S; return W; } };
+template <class C = TCHAR, class P = TPrettyJsonPrintPolicy<C>> class TJsonWriter { public: FString* Out = nullptr; bool Close() { return true; } template <class... A> void WriteObjectStart(A&&...) {} void WriteObjectEnd() {} template <class... A> void WriteArrayStart(A&&...) {} void WriteArrayEnd() {} template <class... A> void WriteValue(A&&...) {} }; template <class C = TCHAR, class P = TPrettyJsonPrintPolicy<C>> struct TJsonWriterFactory { static TSharedRef<TJsonWriter<C, P>> Create(FString* S, int32 = 0) { auto W = MakeShared<TJsonWriter<C, P>>(); W->Out = S; return W; } };
 struct FJsonSerializer
 {
 	template <class C> static bool Deserialize(const TSharedRef<TJsonReader<C>>& R, TSharedPtr<FJsonValue>& V) { return ParseJson_(R->T, V); } template <class C> static bool Deserialize(const TSharedRef<TJsonReader<C>>& R, TSharedPtr<FJsonObject>& O) { TSharedPtr<FJsonValue> V; if (!ParseJson_(R->T, V) || V->Type != EJson::Object) return false; O = V->O; return true; } template <class C> static bool Deserialize(const TSharedRef<TJsonReader<C>>& R, FJsonArray_& A) { TSharedPtr<FJsonValue> V; if (!ParseJson_(R->T, V) || V->Type != EJson::Array) return false; A = V->A; return true; }
