@@ -1539,6 +1539,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("GpuScenePar", TEXT("Offscreen"), TEXT("Offscreen: parallel GPU Scene upload threshold"),
 		TEXT("r.GPUScene.ParallelUpdate"),
 		{ { TEXT("64 items"), 64.f }, { TEXT("128 items"), 128.f } }, true, false);
+	AddOwn("KeepUnseenFx", TEXT("Offscreen"), TEXT("Offscreen: puffs, drops & splashes that start off screen wait for the camera"),
+		{ { TEXT("Kept while there is room"), 1.f }, { TEXT("Dropped for good, as before"), 0.f } },
+		[](float V) { FViewCull::bKeepUnseenFx = V > 0.5f; });
+
 	AddOwn("UnregEmptyGroups", TEXT("Offscreen"), TEXT("Offscreen: unregister empty pooled groups (crowd, weapons, towers, puffs)"),
 		{ { TEXT("Registered (as before)"), 0.f }, { TEXT("Empty groups unregistered"), 1.f } },
 		[SetUnregEmptyGroupsNow](float V) { SetUnregEmptyGroupsNow(V > 0.5f); }, false, true);

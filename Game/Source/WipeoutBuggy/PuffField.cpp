@@ -69,7 +69,10 @@ void UPuffField::Add(const FPuff& Puff)
 	if (FViewCull::bFxCull)
 	{
 		const FViewCull& View = FViewCull::Current(GetWorld());
-		if (!View.CanSpawnFx(Puff.Pos, FMath::Max(Puff.Size * 2.f, 200.f))) return;
+		const float Reach = FMath::Max(Puff.Size * 2.f, 200.f);
+		if (!View.CanSpawnUnseenFx(Puff.Pos, Reach)) return;
+		// One that starts off screen waits there for the camera, but only while there is room: it never takes the place of one in the picture.
+		if (!View.CanSpawnFx(Puff.Pos, Reach) && (Puffs.Num() * 2 >= Max || (FViewCull::MaxGlobalPuffs > 0 && FViewCull::GlobalPuffCount() * 2 >= FViewCull::MaxGlobalPuffs))) return;
 		if (FViewCull::MaxGlobalPuffs > 0 && FViewCull::GlobalPuffCount() >= FViewCull::MaxGlobalPuffs && Puffs.Num() >= 16)
 		{
 			Next = (Next + 1) % Puffs.Num();
