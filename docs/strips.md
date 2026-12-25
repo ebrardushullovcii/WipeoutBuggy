@@ -6,17 +6,9 @@ The 32 strips in [`art/effects`](../art/effects) (splashes, spray, mud, sand, fi
 
 ## Hooking it up
 
-1. Merge this. The new files change nothing you can see: without imported pictures the little balls stay.
-2. Apply the changes to the existing files:
+The code is in `next`. To import the pictures, run `.\Import-Art.ps1 -Only effects`, then `.\Build.ps1`. The import needs no Blender, only Python with Pillow.
 
-   ```
-   git -c core.autocrlf=false apply --3way --ignore-whitespace docs/strips/hooks.patch
-   ```
-
-3. `.\Import-Art.ps1 -Only effects`, then `.\Build.ps1`. The import needs no Blender, only Python with Pillow.
-4. Delete `docs/strips/hooks.patch`.
-
-| File | What the patch changes |
+| File | What changed |
 |---|---|
 | `BuggyPawn.h`, `BuggyPawn.cpp` | Wheels in water, sand and mud. The car hitting water. The strips load when the car does |
 | `FxField.cpp` | `Splash` plays strips. So everything that already calls it has them: the water cannon, jets, sharks, surfers who get hit, waves that roll by |

@@ -1,6 +1,6 @@
 // A fixed test: endless crowd on every open road, a small team of towers and a buggy that guards one spot.
 // Returns the damage the whole team did, so support (slow, push, range, boost) counts as much as raw damage.
-import { Round, DT } from './game.mjs'; import { Brain } from './players.mjs';
+import { Round } from './game.mjs'; import { Brain } from './players.mjs';
 export function bench(d, o) {
   const late = o.wave >= 9, g = new Round(d, {merge: o.merge, seed: o.seed, chests: false, difficulty: 'Medium', startXp: 0, healthMult: o.tough ?? (late ? (o.team === false ? 14 : 5) : 6)});
   g.tank = 1e9; g.wave = o.wave; const roads = g.scale(o.wave).roads, R = g.map.roads[0], c = g.car;

@@ -143,9 +143,9 @@ Now the first call does that, and later ones find the answer by where the text s
 
 New files that build by themselves: `SpeedLate.h` and `.cpp` (the late rounds), `ShipRest.h` and `.cpp`, `KeptNumbers.h` and `.cpp`, `MapSpeedPage.cpp` (the F1 page). The speed check's own files learned the late rounds: `SpeedCount.cpp`, `SpeedCountPage.cpp` and `Game/Tools/speed_check.py`.
 
-[map-speed/hooks.patch](map-speed/hooks.patch) connects the two cheaper ways, in files others work on. **It's in `next` since 656f5f2,** so nobody needs to apply it again. The table says what it changed.
+Both changes are in `next`.
 
-| File | What the patch changes |
+| File | What changed |
 |---|---|
 | `ShipTrick.cpp` | A lounger remembers where it's drawn. `Draw` asks `FShipRest` whether its kind follows in this picture, and draws from that place. 12 lines |
 | `Finds.h`, `Finds.cpp` | `AFinds::Num` also takes a text written in the code, and reads the table's number once. No call changes: `Num("...")` picks it by itself |

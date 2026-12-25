@@ -40,8 +40,26 @@ float FRaceData::Rule(FName Name) const {
     const float* v = Rules.Find(Name);
     return v ? *v : 0.f;
 }
+const FRaceTrackRow& FRaceData::Track(FName Name) const {
+    for (const auto& track : Tracks) if (track.Name == Name) return track;
+    static const FRaceTrackRow unknown;
+    return unknown;
+}
 void FRaceData::Load() {
-    Rules.clear(); Types.clear(); Rivals.Reset();
+    Rules.clear(); Types.clear(); Rivals.Reset(); Tracks.Reset();
+    auto tracks = ReadCSV(GlobalRepoPath + "/data/race_tracks.csv");
+    for (size_t i = 1; i < tracks.size(); ++i) {
+        const auto& r = tracks[i];
+        if (r.size() < 5) continue;
+        FRaceTrackRow track;
+        track.Name = FName(r[0]);
+        track.RivalPace = std::stof(r[4]);
+        if (r.size() > 5 && !r[5].empty()) {
+            float wait = std::stof(r[5]);
+            if (wait > 0.f) track.RivalWait = wait;
+        }
+        Tracks.Add(track);
+    }
     auto rules = ReadCSV(GlobalRepoPath + "/data/race_rules.csv");
     for (size_t i = 1; i < rules.size(); ++i) {
         if (rules[i].size() >= 2) Rules[FName(rules[i][0])] = std::stof(rules[i][1]);

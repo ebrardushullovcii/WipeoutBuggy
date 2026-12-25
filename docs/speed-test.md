@@ -297,4 +297,4 @@ All new code lives in new files:
 - `Game/Source/WipeoutBuggy/SpeedTestPage.cpp`
 - `sim/heaviest.mjs`
 
-Only three existing C++ files have 1-line hooks (`DriveGameMode.cpp`, `RoundController.cpp`, `TunePanel.cpp`), also saved standalone as [docs/speed-test/hooks.patch](speed-test/hooks.patch) in case they need to be applied on top of another branch.
+The speed test runs through `DriveGameMode.cpp`, `RoundController.cpp` and `TunePanel.cpp`.

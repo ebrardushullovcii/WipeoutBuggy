@@ -8,7 +8,6 @@ Requires Blender as a Python module (bpy):
   $BLENDER_PYTHON harness/art_meta.py           # all four files
   $BLENDER_PYTHON harness/art_meta.py crowd     # one or more of: crowd wildlife merged items
 """
-import fnmatch
 import json
 import math
 import os
