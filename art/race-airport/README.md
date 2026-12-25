@@ -205,9 +205,9 @@ Since 25 December a shortcut leaves and joins the road like a slip road. On the 
 
 ![The forks before and after, from the driver's camera in Unreal](renders/forks-before-after.jpg)
 
-**Three arrows on the road lead into the Jet Bridge,** at 1332 to 1348 m. Its red floor used to lie across the road and showed the way. Now that floor is under the road there, so a new player could miss the entrance. `turn_in()` in `look/tarmac.py` paints them. Seen from above here. From the driver's camera they weren't checked: the software graphics card here draws a road's paint only in slivers.
+**Three arrows on the road lead into the Jet Bridge,** at 1332 to 1348 m. Its red floor used to lie across the road and showed the way. Now that floor is under the road there, so a new player could miss the entrance. `turn_in()` in `look/tarmac.py` paints them. They are yellow like the word STAFF before them, and the middle line stops for them: the first ones were a dark red that the driver's camera barely showed on the purple road, with the line running through. Seen from above here. From the driver's camera they have to be looked at on the PC: the software graphics card here draws a road's paint only in slivers.
 
-![The three arrows before the Jet Bridge, from above](renders/jet-bridge-arrows.jpg)
+![The three arrows before the Jet Bridge from above, before and after they turned yellow](renders/jet-bridge-arrows.jpg)
 
 `deck()` in `source/route.py` does it, and `own()` is the shortcut away from the forks. The ground follows the floor across its whole width (`source/land.py`). The game's export keeps the whole road solid on a course that has `DIP` (`Game/Tools/export_race.py`); without that it lowered the outer 2.5 m of the road by up to 29 cm.
 
