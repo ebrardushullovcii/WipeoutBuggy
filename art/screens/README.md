@@ -136,7 +136,7 @@ Import `unreal/plate-*.png` as a Box brush. The PNG is 424 × 424 at 2× with 52
 - First start has no Garage plank, because there are no points yet. The 5-wave version never has one.
 - **Play** makes the car charge at the camera, then water washes over the screen (0.76 s in total) and the map opens.
 - B or Esc on the title asks before quitting. "Stay" is selected.
-- **Credits** contain the line the icon license demands. No borrowed sticker is left in this folder, so it can go as soon as the game has the new pictures.
+- **Credits** name the fonts and Unreal Engine. The line for borrowed icons is gone, because none are left.
 - "Main menu" with Esc or B now also exists on the map screen and after a round.
 
 **Questions** (`ask()` in `js/menu.js`) always look the same: 920 wide, centered, everything else at 62% ink. The safe answer is on the left, mustard, already selected, and is also what B or Esc does. The risky answer is red.

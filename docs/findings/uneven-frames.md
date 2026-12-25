@@ -10,7 +10,7 @@ Real players do not get steady frame times: frames jitter (`8–25 ms`), spike d
 |---|---|---|
 | **PR #402** (`harness-uneven-frames`) | Merged (`caa3cd5a`) | Seeded `FFrameClock` (`harness/FrameClock.h`) for rounds and races (`steady`, `jitter`, `spike`, `pause`, `unclamped`), plus matching `UWorld::Physics_` to `MaxPhysicsDeltaTime=0.05` (`harness/engine/Engine.cpp:312`). |
 | **PR #411** (`fix-uneven-step`) | Merged (`a2ae4eb4`) | 3 atomic commits: lockstep `0.05 s` clamp + 60 Hz hitch substepping + paused `FApp::GetDeltaTime()` clamp (`RoundGame.cpp`, `FightBeat.cpp`), bounded attraction ring gain + per-step rider/bring-back caps (`Crowd.cpp`), and chest pickup-before-prune ordering (`LootField.cpp`). |
-| **PR #388** (`fix-fps-races`) | Merged (`e0504774`) | Fixed-60 Hz race step with full-rate drawing (`BuggyPawn.*`, `RaceBelts.cpp`, `RaceDirector.*`, `RaceRival.*`). The remaining race/driving uneven-frame findings below touch these files. They waited for #388 and can be fixed now. |
+| **PR #388** (`fix-fps-races`) | Merged (`e0504774`) | Fixed-60 Hz race step with full-rate drawing (`BuggyPawn.*`, `RaceBelts.cpp`, `RaceDirector.*`, `RaceRival.*`). The race and driving findings below touch these files. They waited for #388 and are fixed now, see section 3. |
 
 ---
 
@@ -107,7 +107,17 @@ Real players do not get steady frame times: frames jitter (`8–25 ms`), spike d
 
 ## 3. Remaining findings (ordered worst first)
 
-> **Why R1–R4 are reported rather than patched:** When this was written, their files (`RaceDirector.cpp`, `RaceBelts.cpp`, `BuggyPawn.cpp`, `RaceRival.cpp`) were open in **PR #388** (`fix-fps-races`). #388 is merged since (`e0504774`), so nothing holds them any more. On `next` `84292dda` (25 December) all four still stand: the `0.1 f` clamp in `ARaceDirector::Tick` (now `RaceDirector.cpp:326`), the jaw spring (`BuggyPawn.cpp:906`) and the belt phase (`RaceBelts.cpp:168`) read as described below. They should land as one race/driving uneven-frame PR. The line numbers below are from before #388.
+> **R1 to R4 are fixed** (25 December, evening). Everything that runs beside a car now moves by at most `0.05 s` in one picture, as far as the cars' own physics comes: the race with its clock and rivals, the plane, the leaning ship, the belts, the car and the rivals. The belts' arrows can't fall below 0 any more. Of R5, the dam's finale, the boss's bar, the sea's drops and the geysers got the same limit. The descriptions below are how it was before.
+>
+> **Measured without Unreal,** 24 races each at 60 FPS with 7 rivals. Without long pictures every race is the same as before, to the hundredth of a second. With one of 100 to 250 ms every half second, the mean time was:
+>
+> | Track | No long pictures | With them, before | With them, now |
+> |---|---:|---:|---:|
+> | `SaltRush` | 122.7 s | 137.2 s | 123.7 s |
+> | `PipeDream` | 138.1 s | 155.6 s | 140.1 s |
+> | `FinalBoardingCall` | 140.0 s | 161.1 s | 141.6 s |
+>
+> **To feel it:** F1 > Speed test, "Try long pictures". The ground of `PipeDream` and `FinalBoardingCall` was today's. **Not measured:** `AbandonShip`, whose ground isn't in the shared folder, and all of it on a real PC.
 
 ### R1 — Races: `ARaceDirector` / `ARacePlane` `0.1 s` clamp runs 2× faster than Chaos physics (`0.05 s`) on spikes, shifting finish times by `+7` to `+19 s`
 

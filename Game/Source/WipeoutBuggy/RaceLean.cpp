@@ -74,6 +74,7 @@ void ARaceLean::Tick(float Dt)
 	Super::Tick(Dt);
 	const ARaceDirector* Race = RaceLeanFacts::DirectorOf(GetWorld());
 	if (!Race) return;
+	Dt = FMath::Min(Dt, .05f); // as the race itself
 	Clock = Race->GetPhase() == ERacePhase::Count ? 0.f : Clock + Dt;
 	const float Angle = AngleAt(Clock);
 	// WB_RIVAL_PLACE says that rivals can lean, too. Without it nobody does, so the race stays fair.

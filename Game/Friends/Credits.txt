@@ -1,0 +1,35 @@
+WIPEOUT BUGGY: CREDITS AND LICENSES
+
+The game, its models, pictures, sounds and music
+Copyright (c) 2026 Ebrar. All rights reserved.
+You may play this copy. Please don't pass it on, sell it or put it online.
+
+
+LETTERING
+
+Bowlby One by Vernon Adams, SIL Open Font License 1.1
+Barlow by Jeremy Tribby, SIL Open Font License 1.1
+Both licenses are in the folder "Licenses". The fonts may not be sold on their own.
+
+
+ENGINE
+
+Wipeout Buggy uses Unreal® Engine. Unreal® is a trademark or registered trademark
+of Epic Games, Inc. in the United States of America and elsewhere.
+Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.
+
+The engine has parts by many other people in it. Their licenses are in the folder
+"Licenses", in "Parts of Unreal Engine.txt". That list covers everything that
+comes with the engine, also parts this game doesn't use.
+
+Animations are packed with the Animation Compression Library (ACL) by Nicholas
+Frechette and contributors, MIT License. It's in "Licenses" too.
+
+
+NO WARRANTY
+
+The game and the engine in it come as they are, without any warranty, and you use
+them at your own risk. Epic Games, Inc. gives no warranty for them, isn't liable
+for anything that happens with them and gives no support for this game.
+As far as the law allows that, you may not take the engine out of the game, take
+it apart or use it for something else.

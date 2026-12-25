@@ -146,6 +146,7 @@ void ARaceBelts::Tick(float Dt)
 	Super::Tick(Dt);
 	if (!Race) Race = RaceBeltFacts::DirectorOf(GetWorld());
 	if (!Race || !Race->GetTrack()) return;
+	Dt = FMath::Min(Dt, .05f); // as the race itself
 #if defined(WB_MAP_TRICKS) && defined(WB_RIVAL_PLACE)
 	for (const FRacer& X : Race->GetRacers())
 	{
@@ -174,7 +175,7 @@ void ARaceBelts::Draw(float Dt)
 	for (FRaceBelt& B : Belts)
 	{
 		const float Moves = bOn ? Runs(B) : 0.f, Way = B.Speed < 0.f ? -1.f : 1.f;
-		B.Phase = FMath::Fmod(B.Phase + Moves * Dt + ArrowEvery, ArrowEvery);
+		B.Phase = FMath::Fmod(FMath::Fmod(B.Phase + Moves * Dt, ArrowEvery) + ArrowEvery, ArrowEvery); // never below 0, however fast it runs backwards
 		const FLinearColor Color = Way < 0.f ? Against : Along;
 		const float Paint[5] = { Color.R, Color.G, Color.B, .25f, 1.f };
 		for (float S = B.From + B.Phase; S < B.Until; S += ArrowEvery)

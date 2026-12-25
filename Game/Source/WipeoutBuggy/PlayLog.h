@@ -32,12 +32,16 @@ public:
 	static FString Folder(const TCHAR* Part);
 	/** The version of the game, as Build.ps1 stamped it. */
 	static FString GameVersion();
+	/** That stamp, version.json, or nothing. Game/Tools/make_zip.py adds "for_friends" to it. */
+	static TSharedPtr<FJsonObject> Stamp();
 	/** Towers and what the car carries, in a word each. */
 	static void Standing(const ARoundGame& Round, FJsonObject& Into);
 	/** The last 15 seconds of driving, also in a race: seconds, x, y, height, speed in m/s, the car's health and the tank in percent, and G gas, B boost, D drift, A in the air. */
 	TArray<TSharedPtr<FJsonValue>> LastSeconds() const;
 	/** The file of the round that is on, or nothing. */
 	FString FileNow() const { return bOpen ? File : FString(); }
+	/** What happened so far goes into the file now, and not only when the wave is over. */
+	void WriteNow() { if (bOpen) Flush(); }
 	/** A line in the round's file, with when and where. */
 	void Tell(const FString& What, const TSharedRef<FJsonObject>& More);
 

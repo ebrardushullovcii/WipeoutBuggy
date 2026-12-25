@@ -149,7 +149,7 @@ void ARacePlane::Tick(float Dt)
 	}
 	const ARaceTrack* T = Race ? Race->GetTrack() : nullptr;
 	if (!T || !Race->GetRacers().Num()) return;
-	Dt = FMath::Min(Dt, .1f); // as the race itself
+	Dt = FMath::Min(Dt, .05f); // as the race itself
 #if defined(WB_RACE_PLANE)
 	if (Run != Race->GetRuns()) Rewind();
 #else
@@ -284,7 +284,7 @@ void ARacePlane::SeatNewcomers()
 	{
 		if (S.bFixed || S.Glide >= 0.f) continue;
 		const FRacer& X = Race->GetRacers()[S.Id];
-		const float Dt = FMath::Min(GetWorld()->GetDeltaSeconds(), .1f);
+		const float Dt = FMath::Min(GetWorld()->GetDeltaSeconds(), .05f);
 		const FTransform Is = X.Actor()->GetActorTransform().GetRelativeTransform(Frame);
 		const FVector P = Is.GetLocation() * .01;
 		const float Behind = (float)P.X;

@@ -23,6 +23,8 @@ python3 harness/harness.py run harness/scenarios/first-look.txt
 
 **The gentler first hour** has its own: `python3 harness/harness.py firsthour` checks that a save which wasn't empty never changes (down to the bytes of its file), that the switch can be flipped in the middle of a first round, and what a new start gets. See [first-hour.md](first-hour.md).
 
+**The zip a friend sends after F3** has its own too: `python3 harness/harness.py problemzip` lets the game pack logs, crashes and saves full of names and folder paths, and looks for them in the zip. It needs no map.
+
 **GitHub's check** builds the harness once and then tests on four machines side by side: `tests` (the save tests, the mechanics, the first hour, the risky systems and `first-look`), `smoke` (every tower, weapon, item and boss), and the two halves of `against-unreal` as `play (1)` and `play (2)`. `check` at the end is green only when all of them are, so it stays the one name to look at. A new test goes where it fits, or gets a job of its own in [build-check.yml](../.github/workflows/build-check.yml) when it takes more than a minute. `python3 harness/check_rounds.py out.json` is what fails a scenario there: a round that broke, got stuck or missed a piece of art.
 
 The harness defaults to half the logical processors locally, with at least one worker and at most four. In CI (`CI=true` or `CI=1`), it defaults to all logical processors. Set `HARNESS_BUILD_JOBS` for compilation and `WORKERS` or `-j` for rounds. The separate driving simulation uses the same default and reads `DRIVE_WORKERS`.
@@ -75,7 +77,7 @@ set: tower_stats.LightningTower_*_Damage.Value = *0.8
 | `xp`, `tank`, `health` | What you start with. Tank and health in percent |
 | `tower: WaterCannon 3/2 at 47 135` | Path a 3 and path b 2, anywhere on the map, or `on square 3`. The game's own rules decide whether it fits |
 | `merge: 1 and 2`, `upgrade: 2 to 3/2`, `knock: 1` | With the first, second and so on tower of the file |
-| `weapon: SharkPack 3`, `effect: MoreAtOnce 1`, `drop: name` | Weapons and effects with their level, and dropping one from the car |
+| `weapon: SharkPack 3`, `effect: MoreAtOnce 1`, `drop: name` | Weapons and effects with their level, and dropping one from the car. A car with no weapon left after the first steps gets its own starting weapon at level 1, as the real game does with such a start file, and the round has a note. For a standing car that should do nothing: `weapon: FireTrail`. `drop: PersonalWave, none instead` keeps the car bare, for scenes that measure something else. The real game can't play those, and the export says so |
 | `item: Grandpa`, `item: Goat` | Let the harness throw that road item (`data/items.csv`) once per wave through `AItemThrower` |
 | `loot: off` | Keep chests off the map so solo weapon/item runs are not altered by random chest pickups |
 | `enemies: 30 Surfer on road 1 at 100` | 100 metres down that road, or `near 20 -40`. `health 50` at the end changes theirs |

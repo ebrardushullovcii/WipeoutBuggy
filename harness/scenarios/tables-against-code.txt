@@ -11,7 +11,7 @@ seconds: 25
 rounds: 1
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
-drop: PersonalWave
+drop: PersonalWave, none instead
 place: -115 -33 0
 
 # 1. BlackHoleDrain level 5 Slow = 0.70 is silently clamped to rules.MostSlow = 0.55
