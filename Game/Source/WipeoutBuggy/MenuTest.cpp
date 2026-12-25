@@ -997,9 +997,17 @@ void AMenuTest::Fill()
 				{
 					Round->bEndlessHealth = true; Round->Xp += 100000;
 					const TArray<FTowerSite>& Sites = Round->Map().Sites;
-					// The two free squares that lie closest together, so both towers are big in one picture.
-					TArray<int32> Free;
-					for (int32 i = 0; i < Sites.Num(); ++i) if (!Round->TowerAt(i) && Round->Fits(i, "LightningTower")) Free.Add(i);
+					// The two free squares that lie closest together, so both towers are big in one picture. Only squares beside a road's second half count,
+					// where every wave passes within reach: two towers far from any road have nobody to fire at.
+					const auto ToRoad = [this](const FVector& At)
+					{
+						double Least = 1e18;
+						for (const FRoad& Rd : Round->Map().Roads) for (int32 p = Rd.Points.Num() / 2; p < Rd.Points.Num(); ++p) Least = FMath::Min(Least, double(FVector2f::DistSquared(Rd.Points[p], FVector2f(float(At.X), float(At.Y)))));
+						return Least;
+					};
+					TArray<int32> Free, Beside;
+					for (int32 i = 0; i < Sites.Num(); ++i) if (!Round->TowerAt(i) && Round->Fits(i, "LightningTower")) { Free.Add(i); if (ToRoad(Sites[i].Where) < FMath::Square(1500.)) Beside.Add(i); }
+					if (Beside.Num() >= 2) Free = Beside;
 					int32 First = INDEX_NONE, Second = INDEX_NONE; double Closest = 1e18;
 					for (const int32 i : Free) for (const int32 j : Free) if (const double D = FVector::DistSquared2D(Sites[i].Where, Sites[j].Where); i < j && D > FMath::Square(500.) && D < Closest) { Closest = D; First = i; Second = j; }
 					if (First == INDEX_NONE) return;
