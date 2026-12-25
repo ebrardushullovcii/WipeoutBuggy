@@ -20,6 +20,15 @@ namespace ViewCullInternal
 	static TWeakObjectPtr<const UWorld> CachedWorld;
 	static TWeakObjectPtr<const AActor> CachedTarget;
 	static bool bCachedWatch = false;
+	static uint64 CachedPCFrame = MAX_uint64;
+	static TWeakObjectPtr<const UWorld> CachedPCWorld;
+	static TWeakObjectPtr<const APlayerController> CachedPC;
+	static TWeakObjectPtr<const ARoundController> CachedCtrl;
+	static TWeakObjectPtr<const ABuggyPawn> CachedBuggy;
+	static bool bCachedHaveQuat = false;
+	static FQuat CachedQuat = FQuat::Identity;
+	static bool bCachedExplicitCut = false;
+	static bool bCachedEngineCut = false;
 	static TWeakObjectPtr<const UWorld> SunWorld;
 	static FVector CachedSunHoriz = FVector::ZeroVector;
 	static FViewCull CachedSnap;
@@ -108,11 +117,25 @@ const FViewCull& FViewCull::Current(const UWorld* World)
 		return Empty;
 	}
 
-	const APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
-	const ARoundController* Ctrl = Cast<ARoundController>(PC);
+	const APlayerController* PC = nullptr;
+	const ARoundController* Ctrl = nullptr;
+	if (CachedPCFrame == GFrameCounter && CachedPCWorld.Get() == World && CachedPC.IsValid())
+	{
+		PC = CachedPC.Get();
+		Ctrl = CachedCtrl.Get();
+	}
+	else
+	{
+		PC = UGameplayStatics::GetPlayerController(World, 0);
+		Ctrl = Cast<ARoundController>(PC);
+		CachedPCFrame = GFrameCounter;
+		CachedPCWorld = World;
+		CachedPC = PC;
+		CachedCtrl = Ctrl;
+	}
 	const bool bBuilding = Ctrl && Ctrl->GetRound() && Ctrl->GetRound()->IsBuilding();
 	const bool bHasWatch = Ctrl && Ctrl->Watch.IsSet() && !bBuilding;
-	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(World, 0);
+	const APlayerCameraManager* Cam = PC ? PC->PlayerCameraManager.Get() : nullptr;
 	const AActor* LiveTarget = PC ? PC->GetViewTarget() : nullptr;
 
 	// Legacy path when FViewCull::bCutSafe is toggled off in F1 for before/after comparison.
@@ -126,6 +149,7 @@ const FViewCull& FViewCull::Current(const UWorld* World)
 		}
 		CachedFrame = GFrameCounter;
 		CachedWorld = World;
+		bCachedHaveQuat = false;
 		CachedSnap = FViewCull();
 		EnsureSunHoriz(World);
 		CachedSnap.SunHoriz = CachedSunHoriz;
@@ -192,12 +216,15 @@ const FViewCull& FViewCull::Current(const UWorld* World)
 	// Resolve live camera transform (supports Watch, BuggyPawn, ACameraActor for build/race/finale, and PlayerCameraManager fallback).
 	FVector CamLoc = FVector::ZeroVector;
 	FRotator CamRot = FRotator::ZeroRotator;
+	FQuat CamQuat = FQuat::Identity;
+	bool bHaveQuat = false;
 	double LiveFov = 70.0;
 	bool bGotCam = false;
 	if (bHasWatch)
 	{
 		CamLoc = Ctrl->Watch->GetLocation();
-		CamRot = Ctrl->Watch->GetRotation().Rotator();
+		CamQuat = Ctrl->Watch->GetRotation();
+		bHaveQuat = true;
 		if (const ACameraActor* SkyActor = Cast<ACameraActor>(LiveTarget); SkyActor && SkyActor->GetCameraComponent())
 		{
 			LiveFov = double(SkyActor->GetCameraComponent()->FieldOfView);
@@ -210,11 +237,14 @@ const FViewCull& FViewCull::Current(const UWorld* World)
 	}
 	else if (LiveTarget)
 	{
-		if (const ABuggyPawn* BuggyTarget = Cast<ABuggyPawn>(LiveTarget))
+		const ABuggyPawn* BuggyTarget = (LiveTarget == CachedBuggy.Get()) ? CachedBuggy.Get() : Cast<ABuggyPawn>(LiveTarget);
+		if (BuggyTarget)
 		{
+			CachedBuggy = BuggyTarget;
 			const FTransform CarCam = BuggyTarget->CameraPlace();
 			CamLoc = CarCam.GetLocation();
-			CamRot = CarCam.GetRotation().Rotator();
+			CamQuat = CarCam.GetRotation();
+			bHaveQuat = true;
 			LiveFov = double(BuggyTarget->CameraFov());
 			bGotCam = true;
 		}
@@ -261,16 +291,30 @@ const FViewCull& FViewCull::Current(const UWorld* World)
 		CachedWorld = World;
 		CachedTarget.Reset();
 		bCachedWatch = false;
+		bCachedHaveQuat = false;
 		CachedSnap = FViewCull();
 		EnsureSunHoriz(World);
 		CachedSnap.SunHoriz = CachedSunHoriz;
 		return CachedSnap;
 	}
 
-	const FRotationMatrix RotMat(CamRot);
-	const FVector LiveFwd = RotMat.GetUnitAxis(EAxis::X);
 	const bool bExplicitCut = (CutWorld.Get() == World && GFrameCounter <= CutHoldUntilFrame);
 	const bool bEngineCut = (Cam && Cam->bGameCameraCutThisFrame);
+	if (!bNewFrame
+		&& CachedSnap.bHasCamera
+		&& bHaveQuat && bCachedHaveQuat
+		&& CachedTarget.Get() == LiveTarget
+		&& bCachedWatch == bHasWatch
+		&& bCachedExplicitCut == bExplicitCut
+		&& bCachedEngineCut == bEngineCut
+		&& CachedSnap.Eye.Equals(CamLoc, 0.5)
+		&& CachedQuat.Equals(CamQuat, 0.0001)
+		&& FMath::IsNearlyEqual(CachedSnap.CamFov, LiveFov, 0.1))
+	{
+		return CachedSnap;
+	}
+
+	const FVector LiveFwd = bHaveQuat ? CamQuat.GetAxisX() : FRotationMatrix(CamRot).GetUnitAxis(EAxis::X);
 	const double JumpDistSq = bHasPrev ? FVector::DistSquared(CamLoc, PrevEye) : 0.0;
 	const double FwdDot = bHasPrev ? FVector::DotProduct(LiveFwd, PrevForward) : 1.0;
 	const bool bTargetChanged = bHasPrev && (LiveTarget != PrevTarget.Get() || bHasWatch != bPrevWatch);
@@ -285,6 +329,9 @@ const FViewCull& FViewCull::Current(const UWorld* World)
 		&& CachedSnap.Forward.Equals(LiveFwd, 0.0005)
 		&& FMath::IsNearlyEqual(CachedSnap.CamFov, LiveFov, 0.1))
 	{
+		if (bHaveQuat) { bCachedHaveQuat = true; CachedQuat = CamQuat; }
+		bCachedExplicitCut = bExplicitCut;
+		bCachedEngineCut = bEngineCut;
 		return CachedSnap;
 	}
 
@@ -292,14 +339,27 @@ const FViewCull& FViewCull::Current(const UWorld* World)
 	CachedWorld = World;
 	CachedTarget = LiveTarget;
 	bCachedWatch = bHasWatch;
+	bCachedHaveQuat = bHaveQuat;
+	if (bHaveQuat) CachedQuat = CamQuat;
+	bCachedExplicitCut = bExplicitCut;
+	bCachedEngineCut = bEngineCut;
 	CachedSnap = FViewCull();
 	EnsureSunHoriz(World);
 	CachedSnap.SunHoriz = CachedSunHoriz;
 
 	CachedSnap.Eye = CamLoc;
 	CachedSnap.Forward = LiveFwd;
-	CachedSnap.Right = RotMat.GetUnitAxis(EAxis::Y);
-	CachedSnap.Up = RotMat.GetUnitAxis(EAxis::Z);
+	if (bHaveQuat)
+	{
+		CachedSnap.Right = CamQuat.GetAxisY();
+		CachedSnap.Up = CamQuat.GetAxisZ();
+	}
+	else
+	{
+		const FRotationMatrix RotMat(CamRot);
+		CachedSnap.Right = RotMat.GetUnitAxis(EAxis::Y);
+		CachedSnap.Up = RotMat.GetUnitAxis(EAxis::Z);
+	}
 	CachedSnap.CamFov = LiveFov;
 
 	double Aspect = 16.0 / 9.0, Wider = 1.0;

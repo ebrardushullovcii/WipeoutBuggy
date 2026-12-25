@@ -31,6 +31,16 @@
 namespace
 {
 	const FName WaterCannon("WaterCannon"), Freezer("Freezer"), GiantFan("GiantFan"), LightningTower("LightningTower");
+	const FName N_DamageTaken("DamageTaken"), N_Flood("flood"), N_RoadFloodEvery("RoadFloodEvery"), N_RoadFloodDamage("RoadFloodDamage"), N_RoadFloodPush("RoadFloodPush");
+	const FName N_WetSeconds("WetSeconds"), N_CannonFlood("CannonFlood"), N_BeamRampPerSecond("BeamRampPerSecond"), N_Damage("Damage"), N_BeamMostRamp("BeamMostRamp");
+	const FName N_Interval("Interval"), N_LineLength("LineLength"), N_LineWidth("LineWidth"), N_StrongestDamage("StrongestDamage"), N_Push("Push"), N_SlideSeconds("SlideSeconds");
+	const FName N_BurnShare("BurnShare"), N_BurnSeconds("BurnSeconds"), N_Shots("Shots"), N_TargetStrongest("TargetStrongest"), N_SplashRadius("SplashRadius");
+	const FName N_WaveLength("WaveLength"), N_CannonSplash("CannonSplash"), N_CannonWave("CannonWave"), N_CannonJet("CannonJet"), N_CannonShot("CannonShot");
+	const FName N_FrozenDamageTaken("FrozenDamageTaken"), N_ShatterShare("ShatterShare"), N_ShatterRadius("ShatterRadius"), N_IceAgeEvery("IceAgeEvery"), N_Age("age");
+	const FName N_IceAgeSeconds("IceAgeSeconds"), N_Boss("boss"), N_BossFreezeEvery("BossFreezeEvery"), N_BossFreezeSeconds("BossFreezeSeconds"), N_BossSmashDamage("BossSmashDamage");
+	const FName N_IceAge("IceAge"), N_IceRoadSlow("IceRoadSlow"), N_StormDps("StormDps"), N_SnowmanEvery("SnowmanEvery"), N_Man("man"), N_SnowmanHolds("SnowmanHolds");
+	const FName N_SnowmanSeconds("SnowmanSeconds"), N_BeamDps("BeamDps"), N_Slow("Slow"), N_SlowSeconds("SlowSeconds"), N_FreezeSeconds("FreezeSeconds");
+	const FName N_SnowballHit("SnowballHit"), N_FreezeHit("FreezeHit");
 
 	UMaterialInterface* CachedGhostMaterial(bool bAllowed)
 	{
@@ -812,7 +822,7 @@ void ATowerActor::FillBar()
 void ATowerActor::HurtTower(float Damage)
 {
 	if (IsKnockedOut()) return;
-	Health -= Damage * Stat("DamageTaken", 1.f) * FWhistler::Jackets(*this) * FNewCars::Guarded(*Round, *this);
+	Health -= Damage * Stat(N_DamageTaken, 1.f) * FWhistler::Jackets(*this) * FNewCars::Guarded(*Round, *this);
 	Kick = FMath::Max(Kick, 0.5f);
 	if (Health <= 0.f) { Health = 0.f; bOut = true; OutTime = 0.f; ParkTime = 0.f; if (Act) Act->KnockedOut(true); Round->TowerOut(*this); }
 }
@@ -997,34 +1007,34 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 	const double Now = C->Clock();
 	const FDamageFrom Me{ Index, NAME_None };
 
-	if (bHasFlood && InRange.Num() && Every("flood", Stat("RoadFloodEvery") / Rate))
+	if (bHasFlood && InRange.Num() && Every(N_Flood, Stat(N_RoadFloodEvery) / Rate))
 	{
 		FRollingWave W;
 		W.Road = BusiestRoad(40.f); W.From = W.At = Round->Map().Roads[W.Road].Length(); W.To = 0.f; W.Speed = 48.f; W.Size = 2.1f;
-		W.Damage = Stat("RoadFloodDamage"); W.Push = Stat("RoadFloodPush"); W.Wet = Stat("WetSeconds"); W.Tower = Index; W.bForce = true;
+		W.Damage = Stat(N_RoadFloodDamage); W.Push = Stat(N_RoadFloodPush); W.Wet = Stat(N_WetSeconds); W.Tower = Index; W.bForce = true;
 		Round->Roll(W);
-		Round->Noise2D("CannonFlood");
+		Round->Noise2D(N_CannonFlood);
 	}
 	if (InRange.IsEmpty()) { LockId = INDEX_NONE; Ramp = 1.f; return; }
 
-	if (Stat("BeamRampPerSecond") > 0.f)
+	if (const float BeamRamp = Stat(N_BeamRampPerSecond); BeamRamp > 0.f)
 	{
-		const float Wet = Stat("WetSeconds"), Damage = Stat("Damage");
+		const float Wet = Stat(N_WetSeconds), Damage = Stat(N_Damage);
 		FSurfer* T = Locked();
 		if (!T) { T = Strongest(InRange); if (!T) return; LockId = T->Id; Ramp = 1.f; }
 		AimAt(T->Pos + FVector(0, 0, 80));
-		Ramp = FMath::Min(Stat("BeamMostRamp"), Ramp + Stat("BeamRampPerSecond") * Dt);
-		const float D = Damage / Stat("Interval", 1.5f) * Rate * Ramp * Dt;
+		Ramp = FMath::Min(Stat(N_BeamMostRamp), Ramp + BeamRamp * Dt);
+		const float D = Damage / Stat(N_Interval, 1.5f) * Rate * Ramp * Dt;
 		const FVector End = T->Pos + FVector(0, 0, 70);
 		Round->Fx()->Beam(Muzzle(), End, 55.f + 30.f * Ramp, FLinearColor(1.f, 0.42f, 0.08f), 2.f + Ramp);
 		Round->Fx()->Beam(Muzzle(), End, 26.f + 12.f * Ramp, FLinearColor(1.f, 0.95f, 0.7f), 5.f);
 		if (FMath::FRand() < Dt * 24.f) Round->Fx()->Splash(End, 0.35f, EFxLook::Heat);
 		const FDamageFrom Beam{ Index, NAME_None, NAME_None, Dt };
-		Line(*T, Stat("LineLength") * 100.f, Stat("LineWidth") * 100.f, BeamHits);
+		Line(*T, Stat(N_LineLength) * 100.f, Stat(N_LineWidth) * 100.f, BeamHits);
 		for (FSurfer* S : BeamHits) if (S != T) { S->WetUntil = Now + Wet; C->Hurt(*S, D * 0.5f, Beam); }
 		BeamHits.Reset();
 		T->WetUntil = Now + Wet;
-		C->Hurt(*T, D * Stat("StrongestDamage", 1.f), Beam);
+		C->Hurt(*T, D * Stat(N_StrongestDamage, 1.f), Beam);
 		return;
 	}
 	if (Cooldown > 0.f)
@@ -1032,10 +1042,11 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		if (const FSurfer* S = First(InRange)) AimAt(S->Pos);
 		return;
 	}
-	Cooldown = Stat("Interval", 1.5f);
-	const float Wet = Stat("WetSeconds"), Damage = Stat("Damage"), PushBy = Stat("Push"), Slide = Stat("SlideSeconds"), Burn = Stat("BurnShare");
+	Cooldown = Stat(N_Interval, 1.5f);
+	const float Wet = Stat(N_WetSeconds), Damage = Stat(N_Damage), PushBy = Stat(N_Push), Slide = Stat(N_SlideSeconds), Burn = Stat(N_BurnShare);
+	const float BurnSec = Burn > 0.f ? Stat(N_BurnSeconds) : 0.f;
 
-	const float Strong = Stat("StrongestDamage", 1.f);
+	const float Strong = Stat(N_StrongestDamage, 1.f);
 	const auto Strike = [=, this](FSurfer& S, bool bMain, const FVector2f& Dir)
 	{
 		ACrowd* K = Round->Crowd();
@@ -1043,12 +1054,14 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		const float D = Damage * (bMain ? Strong : 1.f);
 		if (Slide > 0.f) K->Stop(S, Slide, false, Index);
 		K->Push(S, PushBy, Dir, Index);
-		if (Burn > 0.f) { S.Burn = D * Burn; S.BurnUntil = K->Clock() + Stat("BurnSeconds"); S.BurnBy = Index; }
+		if (Burn > 0.f) { S.Burn = D * Burn; S.BurnUntil = K->Clock() + BurnSec; S.BurnBy = Index; }
 		K->Hurt(S, D, Me);
 	};
 	TArray<FVector2f> Used;
-	const int32 Shots = FMath::Max(FMath::RoundToInt(Stat("Shots", 1.f)), 1);
-	const bool bStrongest = Stat("TargetStrongest") > 0.f;
+	const int32 Shots = FMath::Max(FMath::RoundToInt(Stat(N_Shots, 1.f)), 1);
+	const bool bStrongest = Stat(N_TargetStrongest) > 0.f;
+	const float LineLen = Stat(N_LineLength);
+	const float LineWid = LineLen > 0.f ? Stat(N_LineWidth) : 0.f;
 	for (int32 i = 0; i < Shots; ++i)
 	{
 		FSurfer* T = nullptr;
@@ -1070,12 +1083,12 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		const FVector From = Muzzle();
 		const FVector Origin = Stand() + FVector(0, 0, 1200.f);
 		const float Flight = FMath::Clamp(FVector::Dist(Origin, T->Pos) / 6500.f, 0.12f, 0.55f);
-		if (Stat("LineLength") > 0.f)
+		if (LineLen > 0.f)
 		{
 			// The cutting jet is instant and goes through everyone in line.
-			Line(*T, Stat("LineLength") * 100.f, Stat("LineWidth") * 100.f, BeamHits);
+			Line(*T, LineLen * 100.f, LineWid * 100.f, BeamHits);
 			const FVector2f Dir = (T->Flat() - FVector2f(Origin.X, Origin.Y)).GetSafeNormal();
-			const FVector End = T->Pos + FVector(Dir.X, Dir.Y, 0) * FMath::Max(Stat("LineLength") * 100.f - FVector::Dist2D(Origin, T->Pos), 300.f);
+			const FVector End = T->Pos + FVector(Dir.X, Dir.Y, 0) * FMath::Max(LineLen * 100.f - FVector::Dist2D(Origin, T->Pos), 300.f);
 			Round->Jet(From, FVector(End.X, End.Y, C->Ground(FVector2f(End.X, End.Y), T->Pos.Z) + 60.f), Burn > 0.f);
 			for (FSurfer* S : BeamHits) Strike(*S, S == T, Dir);
 			BeamHits.Reset();
@@ -1084,14 +1097,14 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		FFxShot Shot;
 		Shot.From = From; Shot.To = T->Pos; Shot.Flight = Flight; Shot.Arch = 160.f; Shot.Size = 95.f; Shot.Trail = 9;
 		Shot.Follow = [this, Id, Last = T->Pos]() mutable { if (const FSurfer* S = Round->Crowd()->Find(Id)) Last = S->Pos + FVector(0, 0, 60); return Last; };
-		const float Radius = Stat("SplashRadius", 4.f) * 100.f, WaveLength = Stat("WaveLength");
+		const float Radius = Stat(N_SplashRadius, 4.f) * 100.f, WaveLength = Stat(N_WaveLength);
 		const int32 Road = T->Road;
 		const float Along = T->Along;
 		Shot.Land = [=, this](const FVector& At)
 		{
 			ACrowd* K = Round->Crowd();
 			Round->Fx()->Splash(At, 0.8f + Radius / 900.f);
-			Round->Noise("CannonSplash", At);
+			Round->Noise(N_CannonSplash, At);
 			const FVector2f Spot(At.X, At.Y);
 			// Whoever stands where it lands is hit right away, also at the tank, at a tower or in the air. The wave takes the rest.
 			TSet<int32> Hit;
@@ -1104,29 +1117,33 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 				W.Road = Road; W.From = W.At = FMath::Min(Along + 3.f, Round->Map().Roads[Road].Length()); W.To = FMath::Max(Along - WaveLength, 0.f); W.Speed = 26.f; W.Size = WaveLength > 25.f ? 1.25f : 0.8f;
 				W.Damage = Damage; W.Push = PushBy; W.Wet = Wet; W.Slide = Slide; W.Tower = Index; W.Done = MoveTemp(Hit);
 				Round->Roll(W);
-				Round->Noise("CannonWave", At);
+				Round->Noise(N_CannonWave, At);
 			}
 		};
 		Round->Fx()->Throw(MoveTemp(Shot));
 	}
-	Round->Noise(Stat("LineLength") > 0.f ? "CannonJet" : "CannonShot", Stand());
+	Round->Noise(LineLen > 0.f ? N_CannonJet : N_CannonShot, Stand());
 }
 
 void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 {
 	ACrowd* C = Round->Crowd();
 	const FDamageFrom Me{ Index, NAME_None };
+	const float FrozenTaken = Stat(N_FrozenDamageTaken, 1.f);
+	const float ShatterShare = Stat(N_ShatterShare);
+	const float ShatterRad = Stat(N_ShatterRadius);
 	const auto Freeze = [&](FSurfer& S, float Seconds, bool bForce)
 	{
 		C->Stop(S, Seconds, true, Index, bForce);
-		S.Brittle = Stat("FrozenDamageTaken", 1.f);
-		S.ShatterShare = Stat("ShatterShare"); S.ShatterRadius = Stat("ShatterRadius");
+		S.Brittle = FrozenTaken;
+		S.ShatterShare = ShatterShare; S.ShatterRadius = ShatterRad;
 	};
 
 	// They take turns: the whole map never freezes again right after it has thawed, however many freezers can do it.
-	if (Stat("IceAgeEvery") > 0.f && C->Alive() > 8 && Round->IceAgeCanCome() && Every("age", Stat("IceAgeEvery") / Rate))
+	if (const float IceAgeEvery = Stat(N_IceAgeEvery); IceAgeEvery > 0.f && C->Alive() > 8 && Round->IceAgeCanCome() && Every(N_Age, IceAgeEvery / Rate))
 	{
-		for (FSurfer& S : C->Surfers) if (ACrowd::IsFoe(S)) Freeze(S, Stat("IceAgeSeconds"), !S.Info->bBoss);
+		const float IceAgeSec = Stat(N_IceAgeSeconds);
+		for (FSurfer& S : C->Surfers) if (ACrowd::IsFoe(S)) Freeze(S, IceAgeSec, !S.Info->bBoss);
 		Round->IceAge(GetActorLocation());
 	}
 	if (bHasBossFreeze && C->Boss())
@@ -1134,18 +1151,18 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 		{
 			// Absolute Zero: a boss turns to ice, and the ring on the ground says "ram me".
 			if (S->bDead || !S->Info->bBoss) continue;
-			if (Every("boss", Stat("BossFreezeEvery", 12.f)))
+			if (Every(N_Boss, Stat(N_BossFreezeEvery, 12.f)))
 			{
-				Freeze(*S, Stat("BossFreezeSeconds"), true);
-				S->Smash = Stat("BossSmashDamage");
+				Freeze(*S, Stat(N_BossFreezeSeconds), true);
+				S->Smash = Stat(N_BossSmashDamage);
 				AimAt(S->Pos + FVector(0, 0, 400));
 				Round->Fx()->Beam(Muzzle(), S->Pos + FVector(0, 0, 400), 200.f, FLinearColor(0.6f, 0.9f, 1.f), 6.f);
 				Round->Fx()->Ring(S->Pos, 1600.f, FLinearColor(0.6f, 0.92f, 1.f), 0.7f); Round->Fx()->Splash(S->Pos + FVector(0, 0, 300), 2.5f, EFxLook::Ice);
-				Round->Noise2D("IceAge");
+				Round->Noise2D(N_IceAge);
 			}
 			if (S->Smash > 0.f && C->Clock() < S->FrozenUntil) Round->Fx()->Disc(S->Pos, 620.f + 90.f * FMath::Sin(C->Clock() * 9.0), FLinearColor(0.35f, 0.85f, 1.f), 0.55f);
 		}
-	const float IceRoadSlow = Stat("IceRoadSlow"), StormDps = Stat("StormDps");
+	const float IceRoadSlow = Stat(N_IceRoadSlow), StormDps = Stat(N_StormDps);
 	if (IceRoadSlow > 0.f || StormDps > 0.f)
 	{
 		const float StormDmg = StormDps * Dt * Rate;
@@ -1156,16 +1173,18 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 			if (StormDps > 0.f) C->Hurt(*S, StormDmg, Storm);
 		}
 	}
-	if (Stat("SnowmanEvery") > 0.f && InRange.Num() > 3 && Every("man", Stat("SnowmanEvery") / Rate))
+	if (const float SnowmanEvery = Stat(N_SnowmanEvery); SnowmanEvery > 0.f && InRange.Num() > 3 && Every(N_Man, SnowmanEvery / Rate))
 	{
-		int32 Left = FMath::RoundToInt(Stat("SnowmanHolds"));
+		int32 Left = FMath::RoundToInt(Stat(N_SnowmanHolds));
+		const float SnowmanSec = Stat(N_SnowmanSeconds);
 		TArray<FSurfer*> Row = InRange;
 		Row.Sort([](const FSurfer& A, const FSurfer& B) { return A.Along > B.Along; });
-		if (Row.Num()) Round->PlaceSnowmen(Row[0]->Road, Row[0]->Along + 1.5f, Stat("SnowmanSeconds"));
-		for (FSurfer* S : Row) if (Left > 0 && !S->bDead && !S->Info->bFlies) { --Left; C->Stop(*S, Stat("SnowmanSeconds"), false, Index, !S->Info->bBoss); }
+		if (Row.Num()) Round->PlaceSnowmen(Row[0]->Road, Row[0]->Along + 1.5f, SnowmanSec);
+		for (FSurfer* S : Row) if (Left > 0 && !S->bDead && !S->Info->bFlies) { --Left; C->Stop(*S, SnowmanSec, false, Index, !S->Info->bBoss); }
 	}
 	if (InRange.IsEmpty()) { LockId = INDEX_NONE; return; }
-	if (Stat("BeamDps") > 0.f)
+	const float BeamDps = Stat(N_BeamDps);
+	if (BeamDps > 0.f)
 	{
 		FSurfer* T = Locked();
 		if (!T) { T = Strongest(InRange); if (T) LockId = T->Id; }
@@ -1176,7 +1195,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 			Round->Fx()->Beam(Muzzle(), End, 60.f, FLinearColor(0.25f, 0.75f, 1.f), 2.f);
 			Round->Fx()->Beam(Muzzle(), End, 26.f, FLinearColor(0.9f, 0.98f, 1.f), 5.f);
 			Freeze(*T, 0.4f, !T->Info->bBoss);
-			C->Hurt(*T, Stat("BeamDps") * Dt * Rate, { Index, NAME_None, NAME_None, Dt });
+			C->Hurt(*T, BeamDps * Dt * Rate, { Index, NAME_None, NAME_None, Dt });
 		}
 	}
 	if (Cooldown > 0.f) return;
@@ -1193,9 +1212,9 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	}
 	FSurfer* T = BestRested ? BestRested : BestAny;
 	if (!T) return;
-	Cooldown = Stat("Interval", 1.4f);
+	Cooldown = Stat(N_Interval, 1.4f);
 	Kick = 1.f;
-	if (Stat("BeamDps") <= 0.f) AimAt(T->Pos);
+	if (BeamDps <= 0.f) AimAt(T->Pos);
 	const bool bGiant = Tier[0] >= 3;
 	const int32 Id = T->Id;
 	FFxShot Shot;
@@ -1204,19 +1223,19 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	Shot.Flight = bGiant ? 0.55f : FMath::Clamp(FVector::Dist(Stand() + FVector(0, 0, 1200.f), T->Pos) / 5500.f, 0.12f, 0.5f);
 	Shot.Arch = bGiant ? 700.f : 120.f; Shot.Size = bGiant ? 330.f : 70.f; Shot.Trail = bGiant ? 2 : 5;
 	Shot.Follow = [this, Id, Last = T->Pos]() mutable { if (const FSurfer* S = Round->Crowd()->Find(Id)) Last = S->Pos + FVector(0, 0, 50); return Last; };
-	const float Radius = Stat("SplashRadius", 4.5f) * 100.f, Damage = Stat("Damage"), Slow = Stat("Slow"), SlowFor = Stat("SlowSeconds"), PushBy = Stat("Push"), FreezeFor = Stat("FreezeSeconds");
+	const float Radius = Stat(N_SplashRadius, 4.5f) * 100.f, Damage = Stat(N_Damage), Slow = Stat(N_Slow), SlowFor = Stat(N_SlowSeconds), PushBy = Stat(N_Push), FreezeFor = Stat(N_FreezeSeconds);
 	Shot.Land = [=, this](const FVector& At)
 	{
 		ACrowd* K = Round->Crowd();
 		Round->Fx()->Splash(At, bGiant ? 1.6f : 0.6f, EFxLook::Snow);
 		Round->Fx()->Ring(At, Radius, FLinearColor(0.6f, 0.9f, 1.f), 0.35f);
-		Round->Noise(bGiant ? "SnowballHit" : "FreezeHit", At);
+		Round->Noise(bGiant ? N_SnowballHit : N_FreezeHit, At);
 		for (FSurfer* S : K->Gather(FVector2f(At.X, At.Y), Radius))
 		{
 			if (S->Id == Id)
 			{
 				K->Stop(*S, FreezeFor, true, Index);
-				S->Brittle = Stat("FrozenDamageTaken", 1.f); S->ShatterShare = Stat("ShatterShare"); S->ShatterRadius = Stat("ShatterRadius");
+				S->Brittle = FrozenTaken; S->ShatterShare = ShatterShare; S->ShatterRadius = ShatterRad;
 			}
 			K->Chill(*S, Slow, SlowFor, Index);
 			if (PushBy > 0.f) K->Push(*S, PushBy, FVector2f::ZeroVector, Index);

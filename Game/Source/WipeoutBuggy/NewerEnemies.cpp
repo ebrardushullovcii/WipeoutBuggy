@@ -10,6 +10,8 @@ namespace
 {
 	const FName RubberName("RubberSurfer"), LeaderName("SurferLeader"), ChainName("ChainSurfer"), NoodlesName("SurferNoodles"), KitchenName("SurferKitchen"), BurnName("Burn");
 	const FName CannonName("WaterCannon"), WhirlpoolName("Whirlpool");
+	const FName ArmorLeastName("ArmorLeast"), WeaponMaxLevelName("WeaponMaxLevel"), ArmorTierName("ArmorTier");
+	const FName BallBounceName("BallBounce"), ChestGoneName("ChestGone"), EndlessHealthGrowthName("EndlessHealthGrowth");
 }
 
 FName FNewerEnemies::Burning() { return BurnName; }
@@ -81,11 +83,11 @@ void FNewerEnemies::Advance(float Dt)
 		Robbed.Add(S.Id);
 		if (S.Kind) S.Model = 1;
 		Round->FoamPuff(S.Pos + FVector(0, 0, 160), 1.2f);
-		Round->Noise("ChestGone", S.Pos);
+		Round->Noise(ChestGoneName, S.Pos);
 	}
 }
 
-float FNewerEnemies::ArmorLeast() { return ArmorShare >= 0.f ? ArmorShare : FMath::Clamp(FGameData::Get().Rule("ArmorLeast"), 0.f, 1.f); }
+float FNewerEnemies::ArmorLeast() { return ArmorShare >= 0.f ? ArmorShare : FMath::Clamp(FGameData::Get().Rule(ArmorLeastName), 0.f, 1.f); }
 
 /** Pots and pans are the reason to finish towers and weapons: the more upgrades, the more gets through. */
 float FNewerEnemies::ThroughArmor(const FDamageFrom& From) const
@@ -96,9 +98,9 @@ float FNewerEnemies::ThroughArmor(const FDamageFrom& From) const
 		const FLoadout& Load = Round->Arms()->Load;
 		const FWeaponInfo* W = Load.Weapon(From.Weapon);
 		const int32 Level = Load.WeaponLevel(From.Weapon);
-		if (W && !W->bSuper && Level > 0 && From.Item.IsNone()) Done = (Level - 1) / FMath::Max(FGameData::Get().Rule("WeaponMaxLevel") - 1.f, 1.f);
+		if (W && !W->bSuper && Level > 0 && From.Item.IsNone()) Done = (Level - 1) / FMath::Max(FGameData::Get().Rule(WeaponMaxLevelName) - 1.f, 1.f);
 	}
-	else if (const ATowerActor* T = Round->Tower(From.Tower); T && !MergedTowers::IsMerged(*T)) Done = FMath::Max(T->Tier[0], T->Tier[1]) / FMath::Max(FGameData::Get().Rule("ArmorTier"), 1.f);
+	else if (const ATowerActor* T = Round->Tower(From.Tower); T && !MergedTowers::IsMerged(*T)) Done = FMath::Max(T->Tier[0], T->Tier[1]) / FMath::Max(FGameData::Get().Rule(ArmorTierName), 1.f);
 	return FMath::Lerp(ArmorLeast(), 1.f, FMath::Clamp(Done, 0.f, 1.f));
 }
 
@@ -121,7 +123,7 @@ float FNewerEnemies::Takes(FSurfer& S, float Damage, const FDamageFrom& From)
 	if (From.Weapon == BurnName) return Damage;
 	const float Shrug = E->ShrugsOff * S.MaxHealth * (From.Step > 0.f ? From.Step * 60.f : 1.f);
 	const float Rest = FMath::Max(Damage * E->LeastDamage, Damage - Shrug);
-	if (Damage > 0.f && Rest < Damage * 0.5f && Dress.Boing(S, Crowd->Clock())) Round->Noise("BallBounce", S.Pos, 0.35f, 1.25f);
+	if (Damage > 0.f && Rest < Damage * 0.5f && Dress.Boing(S, Crowd->Clock())) Round->Noise(BallBounceName, S.Pos, 0.35f, 1.25f);
 	return Rest;
 }
 
@@ -131,7 +133,7 @@ float FNewerEnemies::Health(FName Enemy, float Given) const
 	if (!E || E->bGrows || !Round) return Given;
 	// Only the difficulty and endless mode make these tougher. You see who is tough by what they wear.
 	const int32 Extra = Round->IsEndless() ? FMath::Max(Round->Wave() - Round->WaveCount(), 0) : 0;
-	return Round->DifficultyInfo().EnemyHealth * FMath::Pow(Round->Rule("EndlessHealthGrowth"), (float)Extra);
+	return Round->DifficultyInfo().EnemyHealth * FMath::Pow(Round->Rule(EndlessHealthGrowthName), (float)Extra);
 }
 
 int32 FNewerEnemies::Chests(FSurfer& S, float Roll, float Share) const

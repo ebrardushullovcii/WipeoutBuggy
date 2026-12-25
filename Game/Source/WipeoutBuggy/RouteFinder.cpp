@@ -44,38 +44,98 @@ TArray<FVector> FRouteFinder::Find(const FVector& From, const FVector2f& To, con
 {
 	TArray<FVector> Out;
 	if (!IsReady()) return Out;
+	const int32 NumCells = High.Num();
 	const int32 Start = At(FVector2f(From.X, From.Y)), End = At(To);
-	TMap<int32, float> Extra;
-	for (const FVector2f& P : Blocked) for (int32 dy = -1; dy <= 1; ++dy) for (int32 dx = -1; dx <= 1; ++dx) Extra.Add(At(P + FVector2f(dx, dy) * Cell), 12.f);
-	const FVector2f Goal(End % Wide, End / Wide);
-	const auto Left = [&](int32 I) { return FVector2f::Distance(FVector2f(I % Wide, I / Wide), Goal); };
-	TArray<float> Cost; Cost.Init(MAX_flt, High.Num());
-	TArray<int32> Before; Before.Init(INDEX_NONE, High.Num());
+
 	struct FOpen { float Total; int32 I; };
+	struct FScratch
+	{
+		TArray<float> Cost;
+		TArray<int32> Before;
+		TArray<uint32> Seen;
+		TArray<uint32> Block;
+		TArray<FOpen> Open;
+		uint32 Gen = 0;
+	};
+	thread_local FScratch Scratch;
+	if (Scratch.Seen.Num() < NumCells)
+	{
+		Scratch.Cost.SetNumUninitialized(NumCells);
+		Scratch.Before.SetNumUninitialized(NumCells);
+		Scratch.Seen.SetNumZeroed(NumCells);
+		Scratch.Block.SetNumZeroed(NumCells);
+		Scratch.Gen = 0;
+	}
+	if (++Scratch.Gen == 0)
+	{
+		FMemory::Memzero(Scratch.Seen.GetData(), Scratch.Seen.Num() * sizeof(uint32));
+		FMemory::Memzero(Scratch.Block.GetData(), Scratch.Block.Num() * sizeof(uint32));
+		Scratch.Gen = 1;
+	}
+	const uint32 Gen = Scratch.Gen;
+	float* CostPtr = Scratch.Cost.GetData();
+	int32* BeforePtr = Scratch.Before.GetData();
+	uint32* SeenPtr = Scratch.Seen.GetData();
+	uint32* BlockPtr = Scratch.Block.GetData();
+	const bool bHasBlocked = Blocked.Num() > 0;
+	if (bHasBlocked)
+	{
+		for (const FVector2f& P : Blocked)
+			for (int32 dy = -1; dy <= 1; ++dy)
+				for (int32 dx = -1; dx <= 1; ++dx)
+					BlockPtr[At(P + FVector2f(dx, dy) * Cell)] = Gen;
+	}
+
+	const float GoalX = float(End % Wide), GoalY = float(End / Wide);
+	const auto LeftXY = [GoalX, GoalY](int32 X, int32 Y)
+	{
+		return FVector2f::Distance(FVector2f(float(X), float(Y)), FVector2f(GoalX, GoalY));
+	};
 	const auto Sooner = [](const FOpen& A, const FOpen& B) { return A.Total < B.Total; };
-	TArray<FOpen> Open;
-	Cost[Start] = 0.f; Open.HeapPush({ Left(Start), Start }, Sooner);
-	int32 Best = Start; float Near = Left(Start);
+	TArray<FOpen>& Open = Scratch.Open;
+	Open.Reset();
+	SeenPtr[Start] = Gen;
+	CostPtr[Start] = 0.f;
+	BeforePtr[Start] = INDEX_NONE;
+	const float StartLeft = LeftXY(Start % Wide, Start / Wide);
+	Open.HeapPush({ StartLeft, Start }, Sooner);
+	int32 Best = Start; float Near = StartLeft;
 	while (Open.Num())
 	{
 		FOpen N; Open.HeapPop(N, Sooner);
-		if (N.Total > Cost[N.I] + Left(N.I) + 0.01f) continue;
-		if (const float L = Left(N.I); L < Near) { Near = L; Best = N.I; }
-		if (N.I == End) break;
 		const int32 X = N.I % Wide, Y = N.I / Wide;
-		for (int32 dy = -1; dy <= 1; ++dy) for (int32 dx = -1; dx <= 1; ++dx)
+		const float L = LeftXY(X, Y);
+		const float CostN = CostPtr[N.I];
+		if (N.Total > CostN + L + 0.01f) continue;
+		if (L < Near) { Near = L; Best = N.I; }
+		if (N.I == End) break;
+		const int32 RowN = Y * Wide;
+		for (int32 dy = -1; dy <= 1; ++dy)
 		{
-			const int32 U = X + dx, V = Y + dy;
-			if ((!dx && !dy) || U < 0 || V < 0 || U >= Wide || V >= Tall) continue;
-			const int32 J = V * Wide + U;
-			float C = Step(N.I, J, dx && dy ? Cell * UE_SQRT_2 : Cell);
-			// Around a corner only when both sides of it are free.
-			if (C < 0.f || (dx && dy && (Step(N.I, Y * Wide + U, Cell) < 0.f || Step(N.I, V * Wide + X, Cell) < 0.f))) continue;
-			if (const float* E = Extra.Find(J)) C += *E;
-			if (Cost[N.I] + C < Cost[J]) { Cost[J] = Cost[N.I] + C; Before[J] = N.I; Open.HeapPush({ Cost[J] + Left(J), J }, Sooner); }
+			const int32 V = Y + dy;
+			if (V < 0 || V >= Tall) continue;
+			const int32 RowV = V * Wide;
+			for (int32 dx = -1; dx <= 1; ++dx)
+			{
+				const int32 U = X + dx;
+				if ((!dx && !dy) || U < 0 || U >= Wide) continue;
+				const int32 J = RowV + U;
+				float C = Step(N.I, J, dx && dy ? Cell * UE_SQRT_2 : Cell);
+				// Around a corner only when both sides of it are free.
+				if (C < 0.f || (dx && dy && (Step(N.I, RowN + U, Cell) < 0.f || Step(N.I, RowV + X, Cell) < 0.f))) continue;
+				if (bHasBlocked && BlockPtr[J] == Gen) C += 12.f;
+				const float NewCost = CostN + C;
+				if (SeenPtr[J] != Gen || NewCost < CostPtr[J])
+				{
+					SeenPtr[J] = Gen;
+					CostPtr[J] = NewCost;
+					BeforePtr[J] = N.I;
+					Open.HeapPush({ NewCost + LeftXY(U, V), J }, Sooner);
+				}
+			}
 		}
 	}
-	for (int32 I = Best; I != INDEX_NONE; I = Before[I]) Out.Add(Middle(I));
+	for (int32 I = Best; I != INDEX_NONE; I = BeforePtr[I]) Out.Add(Middle(I));
 	Algo::Reverse(Out);
 	return Out;
 }

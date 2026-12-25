@@ -126,6 +126,8 @@ void FGameData::TakeOver(const FGameData& Fresh)
 		if (const TArray<FWeaponLevelInfo>* N = Fresh.WeaponLevels.Find(W.Key); N && N->Num() == W.Value.Num())
 			for (int32 i = 0; i < N->Num(); ++i) W.Value[i] = (*N)[i];
 	TowerStatRows = Fresh.TowerStatRows;
+	TowerBars = Fresh.TowerBars;
+	MaxTowerBarOwned = Fresh.MaxTowerBarOwned;
 }
 
 bool FGameData::Load(const FString& From)
@@ -222,6 +224,23 @@ bool FGameData::Load(const FString& From)
 			if (Path == Info->Paths[1]) Bucket.Path[1][Tier - 1].Add(i);
 		}
 	}
+	MaxTowerBarOwned = 6 + FMath::RoundToInt(Rule("OffPathTiers"));
+	TowerBars.Reset();
+	if (MaxTowerBarOwned > 0)
+	{
+		TowerBars.Init(0.f, MaxTowerBarOwned);
+		TArray<uint8> SeenBar;
+		SeenBar.SetNumZeroed(MaxTowerBarOwned);
+		for (const FDataRow& R : Table("tower_bars").Rows)
+		{
+			const int32 Owned = R.Int("UpgradesOwned");
+			if (Owned >= 0 && Owned < MaxTowerBarOwned && !SeenBar[Owned])
+			{
+				SeenBar[Owned] = 1;
+				TowerBars[Owned] = R.Num("BarXp");
+			}
+		}
+	}
 	return Enemies.Num() && Towers.Num() && Difficulties.Num() && Files["cars"].Rows.Num() && WeaponLevels.Num();
 }
 
@@ -255,9 +274,7 @@ const FWeaponLevelInfo& FGameData::Weapon(FName Name, int32 Level) const
 
 float FGameData::TowerBar(int32 Owned) const
 {
-	if (Owned >= 6 + FMath::RoundToInt(Rule("OffPathTiers"))) return 0.f;
-	for (const FDataRow& R : Table("tower_bars").Rows) if (R.Int("UpgradesOwned") == Owned) return R.Num("BarXp");
-	return 0.f;
+	return Owned >= 0 && Owned < MaxTowerBarOwned && TowerBars.IsValidIndex(Owned) ? TowerBars[Owned] : 0.f;
 }
 
 TMap<FName, float> FGameData::TowerStats(FName Tower, int32 TierA, int32 TierB) const
