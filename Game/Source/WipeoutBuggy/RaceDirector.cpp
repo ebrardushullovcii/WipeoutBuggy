@@ -844,7 +844,7 @@ void ARaceDirector::WipeOut(FRacer& X, const FVector& Push)
 	X.Mercy = X.Down + 1.f;
 	if (X.Rival) Bang(X, TEXT("off")); else Noise("car_wrecked", X.Pos);
 	if (X.Spot.S < 90.f || X.Spot.S > Track->Length - 90.f) Noise("race_crowd_ooh", X.Pos);
-	if (X.Rival) X.Rival->Wipeout(Push);
+	if (X.Rival) X.Rival->Wipeout(Push, Dice.FRand() < 0.5f ? 1.f : -1.f);
 	else
 	{
 		X.Knock(Push * 0.5f + FVector(0, 0, 560), 1.6f, 1.f);
@@ -1336,7 +1336,7 @@ void ARaceDirector::MoveBridges(float Dt)
 			{
 				if (X.Id == B.By || B.Hit.Contains(X.Id) || FMath::Abs(X.Spot.S - Track->SameSpot(At, X.Spot.S)) > Reach || FMath::Abs(X.Spot.U) > Side || X.Spot.Above > 4.f) continue;
 				B.Hit.Add(X.Id);
-				if (Hit(X, B.By, X.bPlayer ? R("BridgeDamage") : 200.f, X.Spot.Right * FMath::FRandRange(-250.f, 250.f) - X.Vel * 0.6f, 1.3f, "Bridge", B.Victims)) { Bits(X.Pos, 1.f, Plank, 12, 400.f); Noise("bridge_flat", X.Pos); }
+				if (Hit(X, B.By, X.bPlayer ? R("BridgeDamage") : 200.f, X.Spot.Right * Dice.FRandRange(-250.f, 250.f) - X.Vel * 0.6f, 1.3f, "Bridge", B.Victims)) { Bits(X.Pos, 1.f, Plank, 12, 400.f); Noise("bridge_flat", X.Pos); }
 			}
 			if (const float Past = PlayerId >= 0 ? Racers[PlayerId].Spot.S - Track->SameSpot(At, Racers[PlayerId].Spot.S) : 0.f; !B.bEscaped && B.By != PlayerId && Past > Reach && Past < 16.f) { B.bEscaped = true; Award("Escape", FString(), TEXT("Phew")); }
 		}

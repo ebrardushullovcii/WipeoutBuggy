@@ -234,10 +234,10 @@ void ARaceRival::Knock(const FVector& Push, float SpinSeconds, float Side)
 
 FVector ARaceRival::RiderAt() const { return bDown ? FlyPos : GetActorLocation() + FVector(0, 0, 40); }
 
-void ARaceRival::Wipeout(const FVector& Push)
+void ARaceRival::Wipeout(const FVector& Push, float SpinSide)
 {
 	if (bDown) return;
-	Knock(Push * 0.35f + FVector(0, 0, 180), 2.f, FMath::RandBool() ? 1.f : -1.f);
+	Knock(Push * 0.35f + FVector(0, 0, 180), 2.f, SpinSide != 0.f ? SpinSide : (FMath::RandBool() ? 1.f : -1.f));
 	bDown = true;
 	Rider->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
 	if (WipeClip) Rider->PlayAnimation(WipeClip, false);

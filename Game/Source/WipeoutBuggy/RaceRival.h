@@ -46,7 +46,7 @@ public:
 	/** What the place does to it, once a frame, as for the player's car. See MapForces.h. */
 	void SetPlace(const FMapForces& Is) { FScopeLock Lock(&Guard); Sim.Place = Is; }
 	/** The rider flies off and tumbles, the empty ride spins out. */
-	void Wipeout(const FVector& Push);
+	void Wipeout(const FVector& Push, float SpinSide = 0.f);
 	void ClimbBackOn();
 	/** Passes through everyone, for a moment after coming back and after the finish. */
 	void SetGhost(bool bGhost);
