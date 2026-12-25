@@ -9,7 +9,7 @@
   harness.py mixes --name v35 --minutes 30 thousands of different ways to play, and which of them win
   harness.py names enemies                 what enemies, towers, weapons and so on are called
 """
-import argparse, hashlib, json, os, subprocess, sys, time
+import argparse, hashlib, json, os, subprocess, sys, threading, time
 from pathlib import Path
 
 import results
@@ -125,13 +125,14 @@ def play(path, s, rounds, first, workers, quiet=False):
         out.mkdir(parents=True, exist_ok=True)
         seeds = [i for i in range(first, first + rounds) if not (out / f"{i}.json").exists()]
         todo.append((job, out, seeds))
-    whole, done, start = sum(len(x[2]) for x in todo), 0, time.time()
+    whole, done, start, lock = sum(len(x[2]) for x in todo), 0, time.time(), threading.Lock()
 
     def step():
         nonlocal done
-        done += 1
-        if not quiet and sys.stderr.isatty():
-            print(f"\r{done} of {whole} rounds, {done / max(time.time() - start, 0.1) * 60:.0f} a minute ", end="", file=sys.stderr)
+        with lock:
+            done += 1
+            if not quiet and sys.stderr.isatty():
+                print(f"\r{done} of {whole} rounds, {done / max(time.time() - start, 0.1) * 60:.0f} a minute ", end="", file=sys.stderr)
 
     for job, out, seeds in todo:
         if not seeds:
@@ -165,13 +166,14 @@ def main():
         import random_player
         sys.exit(random_player.main(sys.argv[2:], sys.modules[__name__]))
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "firsthour", "random"])
+    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "firsthour", "random"])
     a.add_argument("files", nargs="*")
     a.add_argument("-n", "--rounds", type=int, help="how many rounds for each variant, instead of what the file says")
     a.add_argument("-j", "--workers", type=int, default=os.cpu_count() or 2)
     a.add_argument("--seed", type=int, help="the first seed")
     a.add_argument("--fps", type=float, help="pictures a second, instead of 60")
     a.add_argument("--frames", type=str, help="uneven frame times, e.g. 'jitter 8-25, spike 50-250 every 4, pause 3 at 15'")
+    a.add_argument("--checksum", type=int, metavar="N", help="record a state checksum every N steps into each round's JSON (0 is off)")
     a.add_argument("-w", "--waves", action="store_true", help="also wave by wave")
     a.add_argument("--json", metavar="FILE", help="the numbers as a file")
     a.add_argument("--results", nargs="+", metavar="FILE", help="real: reports from the real game to compare with")
@@ -210,6 +212,9 @@ def main():
         if o.what == "firsthour":
             r = subprocess.run([str(BUILD / "play"), "firsthour", str(REPO), str(maps())])
             sys.exit(r.returncode)
+        if o.what == "risk":
+            r = subprocess.run([str(BUILD / "play"), "risk", str(REPO), str(maps()), *o.files])
+            sys.exit(r.returncode)
         every = {}
         for f in o.files:
             s = scenario.read(f)
@@ -222,6 +227,14 @@ def main():
                 checked = scenario.check_frames(o.frames)
                 for job in s["jobs"]:
                     job["frames"] = checked
+            if o.checksum is not None:
+                if o.checksum < 0:
+                    raise scenario.Wrong("checksum must be 0 or above")
+                for job in s["jobs"]:
+                    if o.checksum > 0:
+                        job["checksum"] = o.checksum
+                    else:
+                        job.pop("checksum", None)
             n, first = o.rounds or s["rounds"], o.seed or s["seed"]
             if o.what in ("draw", "real") and any("race" in job for job in s["jobs"]):
                 raise scenario.Wrong("pictures and the comparison with the real game only work for rounds, not for races yet")

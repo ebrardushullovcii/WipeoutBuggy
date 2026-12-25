@@ -216,3 +216,130 @@ PRs `#403`–`#415` opened after the audit cutoff and were **not** audited here 
   - Updated `#388` (`d296de7b`) visual interpolation (`DrawItems`/`DrawBridges`) was code-reviewed only (logic tested on `4878177f`).
   - Standalone builds of `#376` and `#378` (code-reviewed; merged into `next` before standalone build turn).
   - Newly opened PRs `#403`–`#415` (`fix/merge-tsunami-pinball`, `test-uncovered-scenarios`, `fix/random-player-findings`, `docs/tires-soft-ground-proposal`, `fix-uneven-step`, `claude/project-thread-dcy3mv` #412, `test-mechanics-suite`, `docs/findings-progress`, `docs-untested-code-audit`), which opened after the audit cutoff.
+
+---
+
+# Part 2 — Second reader audit of pull requests `#403`–`#436`
+
+**Findings by a second agent, 25 December 2026.** Verified against `origin/next` at **`361d0037`** (initially read on `558ebe69` and re-checked after `#410`, `#426`, and `#429` merged into `361d0037`). Covers **all 30 pull requests** into `next` from `#403` through `#436` authored by other chats (`#403`–`#407`, `#409`, `#411`–`#424`, `#426`–`#432`, `#434`–`#436`; excludes `#408`, `#410`, `#425`, `#433`, `#437`).
+
+**Status check on Part 1 (`#417`) findings on `361d0037`:**
+- `#365` (`RouteFinder.cpp` `Scratch.Gen = 0` resize bug): **already fixed on `next`** by `#383` (`RouteFinder.cpp:62-70` no longer resets `Gen = 0`).
+- `#367` (`LootField.cpp:82, 124` missing `KeepTime()` in `PlanWave()` and `Drop()`): **still live on `361d0037`** (and now also reachable via Pinball's `Loot->Drop(...)` in `#424`).
+- `#364` (`WeaponDanceFloor.cpp:200` 0.5 s post-cast leak): **still live on `361d0037`**.
+- `#402` (`scenario.py` / `FrameClock.h` degenerate `frames` specs): addressed in open **PR `#432`**.
+
+---
+
+## Part 2 summary table (worst first, against `origin/next` `361d0037`)
+
+| Severity | PR(s) | Status at `361d0037` | Verdict | Core finding / trap check |
+|---|---|---|---|---|
+| **Hold / Design** | `#428` | **Open (CI green)** | **Hold for owner** | Applying all `Set` rows before all `Add`/`Multiply` rows (`GameData.cpp:307-331`, `sim/game.mjs`) turns `LightningTower 2/3..2/6` (`"One huge bolt"`, `Damage * 10`, `Jumps: Set(1)`) into **5 huge 10x bolts** (`Jumps: 1 -> 5`, **`+145.3%` DPS**, `6 -> 24` kills) — a >20% strength jump not flagged in the PR's first lines and contradicting the T3 card. Also omits an F1 toggle (`AGENTS.md`), and non-Base `Set`s (`BaseVal == nullptr`) stay path-order-dependent. |
+| **High (Fixed)** | `#424` (took over `#403`) | Merged (`96eee209`) | **Breaks (proven live; fixed in `#433`)** | `WeaponPinball.cpp:90, 103, 228-254`: `MoveShow(Dt)` runs unconditionally without checking `EffectOn()` or `Level() > 0`. Dropping `Pinball` or toggling F1 `Merge effects / All merge effects = 0` during the 2.4 s Jackpot windup still runs `PopChest()` and spawns a free loot chest (`chests = 1` vs expected `0`). Also calls `ALootField::Drop()` which still lacks `KeepTime()`. |
+| **Medium** | `#430`, `#434` | **Open** (`#434` supersedes `#430`) | **Holds with caveats (baseline shift + Trap #2/#3)** | `#434` contains `#430` plus PC-exported `crowd/items/merged/props/wildlife.json` (closes `#430`). **Huge Trap #2 impact:** re-enables real boss `MoveBoss()`, 9 special enemies, 6 small surprises, merged-tower sockets, and `items.json` timing, so harness baseline numbers shift once merged. Caveat: `HasAsset_()` (`harness/Assets.cpp:43-52`) returns `true` for *every* `/Game/Maps/*`, `/Game/Art/Cars/*/Body`, and `/Game/Art/Drivers/*/Driver`, including unfinished `Ready=False` entries. Overlaps `.github/workflows/build-check.yml`, `harness/Makefile`, and `docs/README.md` with `#435`/`#436`. |
+| **Medium** | `#416` | **Open (CONFLICTING)** | **Needs rebase + status update** | Merge conflict in `docs/README.md` (since `#425`/`#426`). Still describes PR `#388` (`e0504774`) and PR `#411` (`a2ae4eb4`) as open/pending when both are now merged; its technical findings R1–R4 (`RaceDirector.cpp:326` `0.1 s` clamp, `RaceLean.cpp:78`, `BuggyPawn.cpp`, `RaceRival.cpp`, `RaceBelts.cpp:168`) are **still live on `361d0037`**. |
+| **Medium** | `#419` | Merged (`bb1bd066`) | **Holds in play; F1 `SetDriver` broken in `-RaceTest`** | `RaceDirector.cpp:205-239`: `ARaceDirector::SetDriver(Who)` sets `Driver = Who` and calls `DressPlayer()`, which inside `if (IsTest())` either returns early (when `TestCar`/`TestDriver` are None) or overwrites `Driver = TestDriver` (`L231`). Normal races (`!IsTest()`) and `NewCars.cpp:163` (`GetBoostGain()`, verified not double-applied by `AddBoost`) work cleanly. |
+| **Medium** | `#409` | Merged (`73228711`) | **Holds with orphaned row + swap-out edge** | Deleting `FJoyrideAct::Shares` (`WeaponJoyride.h:42`) orphaned `UFO_Shares,UFO,Shares,4` in `data/weapon_evolution_stats.csv:132` (now unread; `check-data.mjs` doesn't flag it). `Pending` (`WeaponJoyride.h:66-69, 101`) is never cleared when `!IsOn()` (only in `Clear()`). `WallOfSound` `+33.5%` own dmg (`WeaponWallOfSound.cpp:184`, `0.1f` floor) is mathematically sound and disclosed in section 3 (not first lines). `SynchronisedSharks` `Saved` carry-over on empty `Hit` (`WeaponSynchronisedSharks.cpp:181`) is capped by `Queue = 8`. |
+| **Low** | `#435`, `#436` | **Open** | **Hold; Trap #3 file overlaps** | Both clean in logic (`#435` adds `harness/RiskTests.cpp`; `#436` adds `FirstHour` switched off by default with full F1 page and `FirstHourTests.cpp`), but **both** edit `.github/workflows/build-check.yml`, `harness/Main.cpp`, `harness/harness.py` (exact same `choices=` line), and `#436` also edits `docs/README.md` alongside `#434`/`#416`. Whichever merges first will require rebasing the others. |
+| **Low** | `#422` | Merged (`8937311b`) | **Holds with minor dead-target edge** | `ArsenalWeapons.cpp:1070-1081`: `SwatNow(Arms[i])` inside `FireArms`'s `for (i = 0; i < W.Count)` loop can kill surfers still in `List` (and even `PickId` itself); subsequent iterations' `Choose(List, ...)` does not skip `O.bDead`, so an arm can wind up on a dead surfer's old `PickPos`. Safe (no crash; `Who()` returns `nullptr` and `Crowd::Births` are deferred so `Surfers` does not reallocate during `Strike`). Strength jumps (`+436.8%` at `FF3`, `0 -> 528k` at `0.35 s`) are clearly flagged in first lines with F1 toggle. |
+| **Low** | `#431` | **Open (CI green)** | **Holds with harness-only backface note** | `PutBack::Floor` (`PutBack.cpp:6-33`) cleanly fixes boardwalk/fork put-backs with F1 slider (`PutBackRoom`) and zero C4458 shadowing. Minor Trap #2 note: in the double-sided harness, `PutBack::Floor` does not check `Hit.ImpactNormal.Z > 0.f`, so a hollow box >2.5 m tall could treat an underside face as a floor (harmless in one-sided Unreal and on thin decks). |
+| **Low** | `#406` | Merged (`261ee363`) | **Holds with minor equal-DPS burn edge** | All 5 tower regressions (`WaterCannon 0/6`, `ShirtCannon 6/0`, `HermitCrab 0/6`, `HermitCrab 6/0`, `Signpost 6/0`) are clean fixes with accurate before/after tables. Minor edge: `TowerActor.cpp:1036` (`Scald`) uses `Hot >= S.Burn` setting `S.BurnUntil = Now + BurnSec` rather than `Max` on equal DPS (same minor edge as `#377`). `ToppsAct.cpp:139` `Eligible / 2` firing 0 shirts when `Eligible == 1` is intentional so Home Game never recruits the sole remaining enemy. |
+| **Low** | `#411` | Merged (`a2ae4eb4`) | **Holds** | Lockstep `0.05 s` clamp + `<= 16.7 ms` substepping (`RoundGame.cpp`, `FightBeat.cpp`), bounded `Pull` spring and `if` burst cap (`Crowd.cpp`), and moving `Boxes.RemoveAll` after `Touch(Reached)` (`LootField.cpp:233-234`) are clean. Note: below 20 FPS (`Dt > 0.05 s`), fight sim slows relative to wall time to stay lockstep with Chaos `MaxPhysicsDeltaTime=0.05`. |
+| **Low** | `#423` | Merged (`f0fe0c58`) | **Holds (strong systemic guard)** | Adds `-Werror=shadow -Werror=shadow-field-in-constructor -Werror=shadow-uncaptured-local` to `GAME_FLAGS` in `harness/Makefile` and fixes 6 shadowing sites. Known scope limits: excludes `PlantDraw.cpp`, `FilmTape.cpp`, `SpeedMaterials.cpp`, and `#if !WB_HARNESS` / `WITH_EDITOR` / `UE_TEST_WINDOWS` blocks. |
+| **Low** | `#429`, `#432` | `#429` Merged (`361d0037`); `#432` **Open** | **Hold (tests not in CI)** | `#429` cleanly fixes `harness/harness.py:folder()` cache key (`CACHE_ENV`, `Default*.ini`, `Content/Data/*.json`, `harness/art/*.json`, map `.bin`/`.json`). `#432` cleanly fixes Part 1's `#402` `check_frames()` / `FrameClock.h` degenerate specs. Neither `harness/test_cache.py` nor `harness/test_frames.py` is wired into `.github/workflows/build-check.yml` yet. |
+| **Low** | `#427` | **Open (CI green)** | **Hold for PC recook (as intended)** | Disables 9 unused shader features in `DefaultEngine.ini`. Grepped `Game/Source/WipeoutBuggy/`: 0 decals spawned (`bReceivesDecals` only ever set `false`), 0 LocalFogVolume / AmbientLightingVolume / MegaLights / VirtualTexture / Lumen usage; `FastMode.cpp:205-210` sets `r.SkyAtmosphere.*` CVars (harmless no-ops when `r.SupportSkyAtmosphere=False`). Intentionally held for PC content scan + 1h+ shader recompile. |
+| **Pass** | `#404`, `#405`, `#407`, `#412`, `#413`, `#414`, `#415`, `#417`, `#418`, `#420` (closed), `#421`, `#426` | Merged (except `#420` closed) | **Hold** | Verified by code review against `361d0037`. `#417` Part 1 accuracy note: `#365` (`RouteFinder.cpp`) was already repaired on `next` by `#383` before `558ebe69`. `#420` (rebased `#398`) was closed unmerged. |
+
+---
+
+## Part 2 detailed findings (worst first)
+
+### 18. PR #428 (`fix/tower-upgrade-overwrites`, **open**, CI green) — Undisclosed `+145.3%` `LightningTower` buff contradicting `"One huge bolt"` + missing F1 toggle
+
+- **Files & lines:** `Game/Source/WipeoutBuggy/GameData.cpp:283-333`, `sim/game.mjs:264`.
+- **What goes wrong:**
+  1. **Design/balance jump (>20% not flagged in first lines):** By moving **all** `Set` rows before **all** `Add`/`Multiply` rows across both paths (`ApplySets` then `ApplyMods`), `LightningTower 2/3..2/6` applies Path B T3 (`Overcharge_3`: `"One huge bolt"`, `Damage: Multiply(10)`, `Jumps: Set(1)`) **before** Path A T2 (`Storm_2`: `"Bolts jump four more times"`, `Jumps: Add(4)`). Instead of `"One huge bolt"` (`Jumps = 1`), `LightningTower 2/3..2/6` now fires **5 huge 10x bolts** (`Jumps = 5`), increasing `LightningTower 2/6` DPS by **`+145.3%`** (`30,980 -> 76,007`, `6 -> 24` kills). Because `Jumps: Set(1)` is a deliberate single-target tradeoff for `Damage * 10`, resolving Path A T2 vs Path B T3 is an owner design/balance decision, not a pure bugfix, and the `>20%` jump is buried in section 2 rather than the PR's first lines.
+  2. **Missing F1 menu control (`AGENTS.md`):** Alters player-visible stats on 3 towers (`MaxVolume 0/6..2/6`, `ShirtCannon` cross-paths, `LightningTower 2/3..2/6`) with no F1 toggle to compare old vs. new live.
+  3. **Incomplete path-order independence:** For stats without a Tier 0 `Base` row (`BaseVal == nullptr`), `ApplySets` still blindly overwrites Path A with Path B in loop order.
+- **Exhaustive impact verified across all 15 Ready towers (375 valid builds):** Only `LightningTower` (`2/3..2/6`), `MaxVolume` (`0/6..2/6` `TapeDamage 0.65 -> 0.75`), and `ShirtCannon` (`1/3, 2/3, 1/5, 1/6, 2/2..6/2, 2/5, 2/6`) change; the other 12 towers have 0.0% change. Zero MSVC C4458 shadowing (CI green under `-Werror=shadow`).
+
+### 19. PR #424 (took over `#403`, merged `96eee209`) — Pinball Jackpot still spawns a free chest after drop or F1 toggle-off (**proven live on `361d0037`, fixed in PR `#433`**)
+
+- **File & line:** `Game/Source/WipeoutBuggy/WeaponPinball.cpp:90, 103, 228-254`.
+- **What goes wrong:** `FPinballAct::Move` clears `JackpotHits` and `WaveChests` when `Level() == 0`, then calls `MoveShow(Dt)` unconditionally without checking `EffectOn()` or `Level() > 0`. Dropping `Pinball` or toggling F1 `Merge effects / All merge effects = 0` during the 2.4 s Jackpot windup (`Show.Time in [0, 2.4)`) or while `Show.Waiting > 0` leaves `Show` running until `Show.Time >= Pops` (`2.4 s`) and calls `PopChest()`, spawning a free loot chest.
+- **Proven live reproducer (`harness/scenarios/fix-pinball-jackpot-cancel.txt`, `Coast` Medium, `seed: 1`, `Pinball_Hits=1`, `Pinball_PerWave=1`, `ChestFirstSecond=999`, run on `origin/next` `558ebe69` / `361d0037`):**
+  - `Pinball_Drop_At_0_2s` (dropped before any hit): `chests = 0`, `237.0` dmg (`Ram 100%`).
+  - `Pinball_Drop_At_2_0s` (`after 2.0: drop Pinball` mid-windup): **`chests = 1`**, `27,148.5` dmg (`Pinball 97%, BlackHoleDrain 2%`) — spawned a free chest after drop.
+  - `Pinball_F1Off_At_2_0s` (`after 2.0: f1 Merge effects / All merge effects = 0` mid-windup): **`chests = 1`**, `171,912.7` dmg (`Pinball 99%, BlackHoleDrain 1%`) — bit-identical to `Pinball_Kept_On`.
+  - `Pinball_Kept_On` (control): `chests = 1`, `171,912.7` dmg.
+- **Fix verified in PR `#433` (`fix/pinball-jackpot-cancel`):** Adding `if (!EffectOn()) Show = FJackpot();` before `MoveShow(Dt)` drops both `Pinball_Drop_At_2_0s` and `Pinball_F1Off_At_2_0s` to `chests = 0` while keeping `Pinball_Kept_On` bit-identical (`chests = 1`, `171,912.7` dmg).
+- **Additional Trap #3 interaction:** `WeaponPinball.cpp:266` calls `ALootField::Drop(...)`, which still omits `KeepTime()` on `361d0037` (Part 1 finding #3 from PR `#367`). `WeaponTsunami.cpp` properly checks `if (!EffectOn() || Round().IsOver()) { Sending.Reset(); CallOff(); return; }` (`L107-112`) and uses safe missing-model fallbacks (`Spot("FloWave", ...)` at `L180-181`).
+
+### 20. PR #430 & PR #434 (`fix/harness-missing-assets` / `harness-real-art-data`, **open**) — Major Trap #2 harness fix, `HasAsset_()` over-broadness, and baseline shift
+
+- **Files & lines:** `harness/Assets.cpp:43-52`, `harness/Stage.cpp:54-61`, `harness/Rounds.cpp`, `harness/Makefile`, `.github/workflows/build-check.yml`.
+- **Relationship:** PR `#434` contains all of PR `#430` plus the real PC-exported `crowd.json`, `items.json`, `merged.json`, `props.json`, and `wildlife.json` (fixing 218 clip lengths, 131 loops, 437 missing clips in `crowd.json`, idle merged-tower rider spots, and 24 pieces in `props.json`), so `#434` supersedes `#430`.
+- **Trap #2 significance:** Proves that **every harness measurement prior to `#430`/`#434`** ran without `crowd.json`, `wildlife.json`, `merged.json`, `items.json`, and with `FPackageName::DoesPackageExist == false` — silently disabling `MoveBoss()` for all 5 original bosses, dropping all 9 special-job enemies (`MelonDad`, `Builder`, `Lullaby`, etc.), skipping all 6 original small surprises, breaking `SnowGlobe`/`FlumeOfDoom`/`CarWash`/`Frankenfridge`/`FreeSamples` merged-tower sockets, delaying `Grandpa`/`Goat` throws by `+0.38 s`, and bypassing tower solid `Bump()`. Merging `#434` will therefore shift harness balance counts noticeably relative to `41634ca6`.
+- **Caveats:**
+  1. `HasAsset_()` (`harness/Assets.cpp:43-52`) returns `true` for every `/Game/Maps/*`, `/Game/Art/Cars/*/Body`, and `/Game/Art/Drivers/*/Driver` path, even for `Ready=False` cars, drivers, or unbuilt races queried via `MenuRaces.cpp:39` / `FCarModel::Ready()` / `UProfile::InGame()`.
+  2. Overlaps `.github/workflows/build-check.yml`, `harness/Makefile`, and `docs/README.md` with open PRs `#435`, `#436`, and `#416`.
+
+### 21. PR #416 (`docs-uneven-frames`, **open**) — `docs/README.md` conflict & stale PR `#388`/`#411` status
+
+- **Status on `361d0037`:** `CONFLICTING` in `docs/README.md` (since `#425` and `#426` merged). Still refers to PR `#388` (`e0504774`) and PR `#411` (`a2ae4eb4`) as open/pending.
+- **Technical accuracy verified on `361d0037`:** All four remaining race/driving findings R1–R4 are **still live on `361d0037`**: `RaceDirector.cpp:326` still clamps `Dt = FMath::Min(Dt, 0.1f)` (2x `MaxPhysicsDeltaTime=0.05`), `RaceLean.cpp:78` still uses unclamped `Clock + Dt`, `BuggyPawn.cpp`/`RaceRival.cpp` still leave jaw-spring/recovery timers unclamped, and `RaceBelts.cpp:168` still wraps `B.Phase` with single `Fmod(B.Phase + Moves * Dt + ArrowEvery, ArrowEvery)`. Needs rebase + status text update only.
+
+### 22. PR #419 (`fix/cars-and-drivers-followups`, merged `bb1bd066`) — `ARaceDirector::SetDriver` broken in `-RaceTest`
+
+- **File & line:** `Game/Source/WipeoutBuggy/RaceDirector.cpp:205-239`.
+- **What goes wrong:** `ARaceDirector::SetDriver(FName Who)` (backing the new F1 Race page `"Driver behind the wheel"` choice) sets `Driver = Who; bDressed = true;` and calls `DressPlayer()`. Inside `if (IsTest())` (`L223-239`), `DressPlayer()` returns early if `TestCar.IsNone() && TestDriver.IsNone()` (skipping `Multiply` stat and `SetBoostTank`), and if `TestDriver` is set, line 231 overwrites `Driver = TestDriver`, undoing `SetDriver(Who)`.
+- **Verified clean:** Normal races (`!IsTest()`) apply `SetDriver(Who)` and `SetBoostTank(0.f, RefillFor(&Good))` cleanly. `FNewCars::Advance` (`NewCars.cpp:163`) multiplying favourite-ground drift refill by `Car->GetBoostGain()` is **not** double-applied (`ABuggyPawn::AddBoost` calls `Sim.AddBoost` directly without multiplying by `BoostGain`; `BuggyPawn.cpp:485-486` multiplies explicitly before calling `AddBoost`).
+
+### 23. PR #409 (`fix/evolution-mistakes`, merged `73228711`) — Orphaned `UFO_Shares` row & `Pending` swap-out edge
+
+- **Files & lines:** `Game/Source/WipeoutBuggy/WeaponJoyride.h:42, 66-69, 98-105`, `data/weapon_evolution_stats.csv:132`, `Game/Source/WipeoutBuggy/WeaponWallOfSound.cpp:163-185`, `Game/Source/WipeoutBuggy/WeaponSynchronisedSharks.cpp:72, 176-184`.
+- **Findings:**
+  1. Removing `FJoyrideAct::Shares` (`WeaponJoyride.h:42`) left `UFO_Shares,UFO,Shares,4` in `data/weapon_evolution_stats.csv:132` completely dead/unread (`sim/check-data.mjs` did not flag it).
+  2. `FJoyrideAct::Pending` is only reset in `Clear()` (round end), not when `!IsOn()` in `Move()`, so queued shots persist if `UFO` is dropped and re-acquired in the same round.
+  3. Dividing by `max(U.Net.Num(), 1.f)` instead of `max(U.Net.Num(), 4.f)` gives up to 4x tip damage on lone/small-net targets (though solo Coast wave average moved `10.12 -> 9.88` due to overkill on weak early surfers).
+  4. `WeaponWallOfSound.cpp:184` lowering the `ShotGap * Tempo` floor from `1.f` to `0.1f` and scaling `Reach(W)` by `AreaScale(W)` matches `AArsenal::RateNow()` (`Arsenal.cpp:687`) and lifts `Wall of Sound` own damage by `+33.5%` (disclosed in section 3 of `#409`, not first lines).
+  5. `WeaponSynchronisedSharks.cpp:181` preserving `Saved` when `Hit.IsEmpty()` is bounded by `Saved = FMath::Min(Saved + Worth, Worth * Tuned(Queue))` (`Queue = 8`, line 49), so it cannot grow without bound.
+
+### 24. Cross-cutting checks across `#403`–`#436` (the three traps)
+
+1. **Trap #1 — MSVC C4458 class-member shadowing:** **Zero new shadowing bugs found across `#403`–`#436`.** PR `#423` (`f0fe0c58`) now enforces `-Werror=shadow -Werror=shadow-field-in-constructor -Werror=shadow-uncaptured-local` on all harness-compiled `Game/Source/WipeoutBuggy/*.cpp` (replacing `#418`'s one-off fix with a permanent CI gate). Verified that none of the three files excluded from `GAMEOBJ` (`PlantDraw.cpp`, `FilmTape.cpp`, `SpeedMaterials.cpp`) were modified since `#402`, and none of the C++ files touched in `#403`–`#436` contain `#if !WB_HARNESS`, `#if WITH_EDITOR`, or `#if UE_TEST_WINDOWS` blocks.
+2. **Trap #2 — Missing models in the harness bending measurements:**
+   - **PR `#412` (`KickerAct.cpp`):** Directly fixed the `RampTower` missing-model trap (coconuts/stunt buggies now fly and hit without loaded meshes).
+   - **PR `#430` / `#434` (`harness/art/*.json` + `HasAsset_()`):** Uncovered and fixes 5 broader harness missing-asset traps (`crowd.json`, `wildlife.json`, `merged.json`, `items.json`, `DoesPackageExist=false`) that affected every prior boss, special-enemy, small-surprise, merged-tower, and throw-item measurement in the harness.
+   - **PR `#424` (`WeaponTsunami.cpp`, `WeaponPinball.cpp`):** Both include explicit missing-model socket fallbacks (`Spot("FloWave", ...)` and `PartPoint("Ball_Spawn", ...)`), so measurements are not zeroed by missing meshes.
+   - **PR `#431` (`PutBack.cpp` + 3 race tracks):** Explains why `docs/findings/races.md` saw fork stucks in the double-sided harness that did not happen in one-sided Unreal; `PutBack::Floor` itself works cleanly in both, with the minor harness-only backface note above.
+3. **Trap #3 — Two PRs touching the same function / file:**
+   - **`LootField.cpp` (`#403`/`#424` + `#411` + `#367`):** `#411` (`RemoveAll` after `Touch`) and `#424` (`CustomStay`/`bQuiet` in `Drop`) merged cleanly together, but `#424`'s `WeaponPinball.cpp:266` inherits `#367`'s unfixed missing `KeepTime()` in `ALootField::Drop()`.
+   - **`RaceDirector.cpp` (`#388` + `#419` + `#416`):** `#388` and `#419` merged cleanly without conflicting in `DressPlayer()` vs `StepRace()`, while `#416`'s R1 (`Dt = FMath::Min(Dt, 0.1f)`) remains open for a follow-up fix PR.
+   - **Harness & CI wiring (`#434`, `#435`, `#436`, `#416`):** Open PRs `#434`, `#435`, and `#436` all edit `.github/workflows/build-check.yml`, `harness/Main.cpp`/`Makefile`/`harness.py`, and `docs/README.md` (`#416` also conflicts in `docs/README.md`). Merge one at a time and rebase the remaining branches.
+
+### 25. Remaining Part 2 PRs (`#404`, `#405`, `#407`, `#412`–`#415`, `#417`, `#418`, `#420`, `#421`, `#426`, `#427`, `#429`, `#431`, `#432`, `#435`, `#436`)
+
+- **`#404` (`41c14f77`), `#413` (`8a86ae8d`), `#415` (`11111322`), `#435` (open):** Coverage audit + 4 new scenarios (`+3,990` lines) + `harness/Mechanics.cpp` (in CI) + open `harness/RiskTests.cpp`. Assertions checked — real behavioural checks (`Expect(...)`), not vacuous.
+- **`#405` (`67100cbd`):** `CrowdTricks.cpp:16` adds `!S.Info->bHuntsCar`, `IsValidIndex(S.Road)`, and `<= 15 m` distance guard to `ACrowd::BackFrom`; `Finds.cpp:218` and `RoundTest.cpp:71` fix UB signed seed multiplication via `uint32`. Clean.
+- **`#407` (`a1b31c4d`) & `#421` (`84c919fd`):** `Hzb` switch simplified to on/off + optional `HideRoom` F1 line (off by default); `#421` documents `r.VelocityOutputPass=1` and `r.DBuffer=False` from UE 5.9 source. Clean (GPU/popping not testable in headless harness).
+- **`#412` (`d7909de9`):** `KickerAct.cpp` decouples coconut/buggy flight from mesh loading. Clean, zero gameplay change in Unreal.
+- **`#414` (`59c0eafa`) & `#436` (open):** Progression report + switched-off `FirstHour` implementation (`FirstHour = 0` in `data/rules.csv`, full F1 page, gated behind `IsGentle()` so existing saves are untouched). Clean aside from `#434`/`#435` harness/CI file overlap.
+- **`#418` (`a1dd32a1`):** Renamed `Was` -> `Phase` in `FinaleEnd.cpp` for Linux Shipping compile (subsequently covered systemically by `#423`). Clean.
+- **`#420` (closed):** Rebased `#398`, closed unmerged.
+- **`#426` (`54e128df`):** Comprehensive docs-only text audit (`docs/findings/game-texts.md`), merged cleanly after resolving `docs/README.md`.
+
+---
+
+## Part 2 — What was tested and what was not tested
+
+- **Tested:**
+  - Full diff and code-level audit of all 30 non-self PRs (`#403`–`#436`) verified against `origin/next` (`558ebe69` and `361d0037`).
+  - Exhaustive Python check of PR `#428`'s `TowerStats` rule across all 15 Ready towers x 375 valid builds + `6/6`.
+  - Codebase grep verification of PR `#427`'s 9 disabled shader features and `#if !WB_HARNESS` / `WITH_EDITOR` / `UE_TEST_WINDOWS` blocks across every C++ file touched in `#403`–`#436`.
+  - Clean harness build (`python3 harness/harness.py build` with `#423`'s `-Werror=shadow`) and live seeded reproducer `harness/scenarios/fix-pinball-jackpot-cancel.txt` before (`361d0037`) and after (`fix/pinball-jackpot-cancel`, PR `#433`), plus `node sim/check-data.mjs`.
+- **Not tested:**
+  - Did not re-run every already-green CI scenario or compile/run open PRs `#428`, `#430`, `#431`, `#432`, `#434`, `#435`, `#436` locally (conserving machine time; code-read and checked against GitHub CI instead).
+  - Unreal Engine Editor / Windows MSVC build, GPU rendering/popping (`#407`, `#427`), and Blender race track geometry renders (`#431`).
+

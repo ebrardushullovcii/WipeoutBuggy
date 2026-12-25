@@ -2,13 +2,17 @@
 #include "Stage.h"
 #include <chrono>
 #include <cstdio>
+#include <fstream>
+#include <vector>
 
 int PlayJob(const std::string& Repo, const std::string& Maps, const std::string& JobFile, const std::string& Out);
 int TestSaves(const std::string& Repo, const std::string& Maps);
 int TestClockReset(const std::string& Repo, const std::string& Maps, bool bDisable367);
 int TestMechanics(const std::string& Repo, const std::string& Maps);
 int TestFirstHour(const std::string& Repo, const std::string& Maps);
+int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnownBugs, const std::string& OnlyCase);
 int PlayRandom(const std::string& Repo, const std::string& Maps, const std::string& JobFile, const std::string& Out);
+std::string HashRaceWorld(UWorld* W);
 
 namespace
 {
@@ -38,7 +42,25 @@ namespace
 		FFrameClock Frames;
 		Frames.Setup(BaseDt, Setting("HARNESS_FRAMES", ""), Seed);
 		if (Frames.bUnclamped && W->GetWorldSettings()) W->GetWorldSettings()->MaxUndilatedFrameTime = 1e6f;
-		while (!FStage::bQuit && W->TimeSeconds < Last && W->RealTimeSeconds < Last * 2) W->Step(Frames.Next(W->TimeSeconds));
+		const int32 ChecksumEvery = std::max(0, std::atoi(Setting("HARNESS_CHECKSUM", "0").c_str()));
+		std::vector<std::pair<int32, std::string>> Checksums;
+		int32 StepNo = 0;
+		const auto Sample = [&](int32 Step) { if (const std::string H = HashRaceWorld(W); !H.empty()) Checksums.emplace_back(Step, H); };
+		if (ChecksumEvery > 0) Sample(0);
+		while (!FStage::bQuit && W->TimeSeconds < Last && W->RealTimeSeconds < Last * 2)
+		{
+			W->Step(Frames.Next(W->TimeSeconds));
+			++StepNo;
+			if (ChecksumEvery > 0 && StepNo % ChecksumEvery == 0) Sample(StepNo);
+		}
+		if (ChecksumEvery > 0 && (StepNo == 0 || StepNo % ChecksumEvery != 0)) Sample(StepNo);
+		if (!Checksums.empty())
+		{
+			std::ofstream F(FHarnessFiles::Saved + "checksums.json");
+			F << "[";
+			for (size_t i = 0; i < Checksums.size(); ++i) F << (i ? "," : "") << "[" << Checksums[i].first << ",\"" << Checksums[i].second << "\"]";
+			F << "]";
+		}
 		std::printf("map %.2f s, level %.2f s, then %.1f s of the game in %.2f s\n", T1 - T0, T2 - T1, W->TimeSeconds, Clock() - T2);
 		return FStage::QuitCode;
 	}
@@ -53,8 +75,20 @@ int main(int N, char** A)
 	if (N == 4 && std::string(A[1]) == "saves") return TestSaves(A[2], A[3]);
 	if (N == 4 && std::string(A[1]) == "mechanics") return TestMechanics(A[2], A[3]);
 	if (N == 4 && std::string(A[1]) == "firsthour") return TestFirstHour(A[2], A[3]);
+	if (N >= 4 && std::string(A[1]) == "risk")
+	{
+		bool bAll = false;
+		std::string Only;
+		for (int i = 4; i < N; ++i)
+		{
+			const std::string Arg = A[i];
+			if (Arg == "--all") bAll = true;
+			else if (Arg.rfind("--case=", 0) == 0) Only = Arg.substr(7);
+		}
+		return TestRisk(A[2], A[3], bAll, Only);
+	}
 	if ((N == 4 || N == 5) && std::string(A[1]) == "clock-reset") return TestClockReset(A[2], A[3], N == 5 && std::string(A[4]) == "--no-367");
 	if (N >= 4) return PlayGame(N, A);
-	std::puts("play job <repo> <maps folder> <job file> <out folder>       what harness.py uses\nplay random <repo> <maps folder> <job file> <out folder>    seeded random player\nplay above <repo> <maps folder> <map> <file>                 the map from above, for pictures\nplay saves <repo> <maps folder>                              run save-file tests\nplay mechanics <repo> <maps folder>                          run car-trick, item and endless tests\nplay firsthour <repo> <maps folder>                          run the tests of a new player's gentler first hour\nplay <repo> <maps folder> <map> [the game's own switches]   for example -RoundTest=mixed -Seed=3");
+	std::puts("play job <repo> <maps folder> <job file> <out folder>       what harness.py uses\nplay random <repo> <maps folder> <job file> <out folder>    seeded random player\nplay above <repo> <maps folder> <map> <file>                 the map from above, for pictures\nplay saves <repo> <maps folder>                              run save-file tests\nplay mechanics <repo> <maps folder>                          run car-trick, item and endless tests\nplay firsthour <repo> <maps folder>                          run the gentler first hour's tests\nplay risk <repo> <maps folder> [--all] [--case=<name>]       run high-risk gameplay tests\nplay <repo> <maps folder> <map> [the game's own switches]   for example -RoundTest=mixed -Seed=3");
 	return 1;
 }

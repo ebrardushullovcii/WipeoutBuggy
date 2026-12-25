@@ -1,0 +1,1234 @@
+// Effect-asserting integration tests for the top riskiest untested gameplay areas:
+// rewards & unlocks (Profile), garage & stat scaling (Profile + CarStart),
+// mid-round save fidelity & CashIn (RoundSave), evolutions/merges/2-min decline cooldown
+// (Loadout + LootField), tank 60s cap + Lifeguard rescue + EndBossEndsRound (RoundGame),
+// classic & fresh boss stages/attacks (Bosses + BossMoves + FreshBosses + FreshFights),
+// merged tower combat effect (MergedTowers + MergedCrowds), TowTruck towing (TowTower),
+// and Finds (Wheel blessings/curses, 4-wheel ShoppingCart unlock, Gnorman secret tower).
+// Every test asserts the real gameplay effect (never merely absence of crash).
+// Each test runs in a forked child process after loading Coast once.
+#include "Stage.h"
+#include "Arsenal.h"
+#include "BossMoves.h"
+#include "BuggyPawn.h"
+#include "CarStart.h"
+#include "Crowd.h"
+#include "Endless.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Finds.h"
+#include "FreshBosses.h"
+#include "GameData.h"
+#include "Loadout.h"
+#include "LootField.h"
+#include "MergedTowers.h"
+#include "Misc/CommandLine.h"
+#include "Profile.h"
+#include "RoundGame.h"
+#include "RoundSave.h"
+#include "ShoreKit.h"
+#include "TowTower.h"
+#include "TowerActor.h"
+#include "WhistlerAct.h"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <functional>
+#include <string>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <vector>
+
+namespace
+{
+	static std::vector<std::string> Failures;
+
+	static void Expect(bool bCond, const std::string& Msg)
+	{
+		if (!bCond) Failures.push_back(Msg);
+	}
+
+	static bool Finite3(const FVector& V)
+	{
+		return std::isfinite(V.X) && std::isfinite(V.Y) && std::isfinite(V.Z);
+	}
+
+	static ARoundGame* FindRound(UWorld* World)
+	{
+		for (TActorIterator<ARoundGame> It(World); It; ++It) return *It;
+		return nullptr;
+	}
+
+	static void StepWorld(UWorld* World, float Seconds, float Dt = 1.f / 60.f)
+	{
+		const int32 Steps = FMath::Max(1, FMath::RoundToInt(Seconds / Dt));
+		for (int32 i = 0; i < Steps && !FStage::bQuit; ++i) World->Step(Dt);
+	}
+
+	static std::string FreshDir(const char* Tag)
+	{
+		const std::string Dir = "/tmp/wb-risk-" + std::to_string(getpid()) + "-" + Tag;
+		std::error_code Ec;
+		std::filesystem::remove_all(Dir, Ec);
+		std::filesystem::create_directories(Dir, Ec);
+		return Dir;
+	}
+
+	static UProfile* MakeFreshProfile(const std::string& Repo, const std::string& Dir)
+	{
+		const std::string Cmd = "-DataDir=" + Repo + "/data -ProfileDir=" + Dir;
+		FCommandLine::Set(FString(Cmd.c_str()));
+		(void)FGameData::Get();
+		UGameInstance* GI = NewObject<UGameInstance>();
+		UProfile* Prof = NewObject<UProfile>(GI);
+		FSubsystemCollectionBase Dummy;
+		Prof->Initialize(Dummy);
+		return Prof;
+	}
+
+	static UWorld* OpenCleanCoast(ARoundGame*& OutRound, ABuggyPawn*& OutCar, int32 Seed, const char* Tag)
+	{
+		const std::string Dir = FreshDir(Tag);
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=%d -ProfileDir=%s"), Seed, UTF8_TO_TCHAR(Dir.c_str())), Seed);
+		OutRound = FindRound(World);
+		Expect(OutRound != nullptr, std::string(Tag) + ": RoundGame not found");
+		if (!OutRound) return World;
+		OutCar = OutRound->Car();
+		Expect(OutCar != nullptr, std::string(Tag) + ": BuggyPawn not found");
+		if (!OutCar) return World;
+		if (OutRound->Arms())
+		{
+			OutRound->Arms()->Load.Weapons.Reset();
+			OutRound->Arms()->Load.Effects.Reset();
+			OutRound->Arms()->Load.AddUp();
+			OutRound->Arms()->Refresh();
+		}
+		OutRound->Xp = 50000;
+		OutRound->Health = OutRound->MaxHealth = 5000.f;
+		OutRound->TankHealth = OutRound->TankMax = 5000.f;
+		StepWorld(World, 0.1f);
+		return World;
+	}
+
+	static std::string RepoRoot;
+
+	// ================================================================ 1. Profile rewards, star cascade & star unlocks
+
+	static void TestProfileRewardsAndUnlocks()
+	{
+		const std::string Dir = FreshDir("prof_rewards");
+		UProfile* Prof = MakeFreshProfile(RepoRoot, Dir);
+
+		Expect(Prof->Points() == 0, "Fresh profile should start with 0 points");
+		Expect(Prof->Stars() == 0, "Fresh profile should start with 0 stars");
+		Expect(Prof->Owns("Map", "Coast"), "Fresh profile should own Coast");
+		Expect(!Prof->Owns("Map", "Redwater"), "Fresh profile should not own Redwater");
+		Expect(!Prof->CanRace("Redwater"), "Redwater race should be locked before winning Coast");
+		const int32 SpotsBefore = Prof->TowerSpots();
+		Expect(SpotsBefore == 4, "Fresh profile should start with 4 tower spots, got " + std::to_string(SpotsBefore));
+
+		// Losing a round pays wave progress points without awarding win stars or opening Redwater race.
+		FRoundResult Loss;
+		Loss.Map = "Coast";
+		Loss.Difficulty = "Medium";
+		Loss.Cleared = 10;
+		Loss.Waves = 30;
+		Loss.bWon = false;
+		Loss.Kills = 200;
+		const FPay LossPay = Prof->FinishRound(Loss);
+		Expect(LossPay.Points > 0, "Loss after 10 waves should pay positive progress points");
+		Expect(Prof->Points() == LossPay.Points, "Bank did not match loss payout");
+		Expect(Prof->StarsOn("Coast") == 0, "Loss must not grant Coast stars");
+		Expect(!Prof->CanRace("Redwater"), "Loss must not unlock Redwater race");
+		Expect(Prof->BestWave("Coast", "Medium") == 10, "BestWave should record 10 cleared waves");
+
+		// Winning Coast on Hard cascades Easy + Medium + Hard stars (bits 0, 1, 2 => 3 stars),
+		// pays first-win bonus, unlocks star-gated towers + 5th tower spot, and opens Redwater race.
+		FRoundResult HardWin;
+		HardWin.Map = "Coast";
+		HardWin.Difficulty = "Hard";
+		HardWin.Cleared = 30;
+		HardWin.Waves = 30;
+		HardWin.bWon = true;
+		HardWin.bMidBoss = true;
+		HardWin.bEndBoss = true;
+		HardWin.Kills = 1200;
+		HardWin.Seconds = 900.f;
+		const int32 BankBeforeWin = Prof->Points();
+		const FPay WinPay = Prof->FinishRound(HardWin);
+		Expect(WinPay.bFirstWin, "First Hard win should set bFirstWin");
+		Expect(WinPay.Points > LossPay.Points, "Hard win should pay more than 10-wave loss");
+		Expect(Prof->Points() == BankBeforeWin + WinPay.Points, "Bank did not add Hard win points");
+		Expect((Prof->StarsOn("Coast") & 7) == 7, "Hard win must set Easy+Medium+Hard star bits (7), got " + std::to_string(Prof->StarsOn("Coast")));
+		Expect(Prof->Stars() == 3, "Hard win on Coast should give 3 total stars, got " + std::to_string(Prof->Stars()));
+		Expect(Prof->CanRace("Redwater"), "3 stars on Coast must open Redwater race");
+		Expect(Prof->TowerSpots() >= 5, "3 stars must unlock 5th tower spot (TowerSpot_5), got " + std::to_string(Prof->TowerSpots()));
+		Expect(Prof->Owns("Tower", "Decoy"), "1+ star must unlock Decoy tower");
+		Expect(Prof->Owns("Tower", "RampTower"), "2+ stars must unlock RampTower");
+		Expect(Prof->Owns("Tower", "UrchinNursery"), "3+ stars must unlock UrchinNursery");
+		Expect(WinPay.Opened.Num() > 0, "FPay.Opened should list newly unlocked rewards");
+
+		// Repeating the same Hard win must NOT re-award the first-win bonus.
+		const FPay RepeatPay = Prof->FinishRound(HardWin);
+		Expect(!RepeatPay.bFirstWin, "Repeat Hard win must not set bFirstWin");
+		Expect(RepeatPay.Points < WinPay.Points, "Repeat Hard win should pay less than first-win payout");
+	}
+
+	// ================================================================ 2 & 3. Endless payout, 5-wave star & Sticker Album dedup
+
+	static void TestProfileEndlessAndStickers()
+	{
+		const std::string Dir = FreshDir("prof_endless");
+		UProfile* Prof = MakeFreshProfile(RepoRoot, Dir);
+
+		// 4 extra waves pays points and updates BestExtra, but does NOT award the 4th star bit (requires 5).
+		const FPay Pay4 = Prof->FinishEndless("Coast", "Medium", 4);
+		Expect(Pay4.Points > 0, "4 endless extra waves should pay positive points");
+		Expect(Prof->BestExtra("Coast") == 4, "BestExtra should be 4");
+		Expect((Prof->StarsOn("Coast") & 8) == 0, "4 extra waves must not set endless star bit (8)");
+
+		// 5 extra waves sets bit 3 (value 8) and increments total Stars().
+		const int32 StarsBefore = Prof->Stars();
+		const FPay Pay5 = Prof->FinishEndless("Coast", "Medium", 5);
+		Expect(Pay5.Points > Pay4.Points, "5 extra waves should pay more than 4");
+		Expect(Prof->BestExtra("Coast") == 5, "BestExtra should update to 5");
+		Expect((Prof->StarsOn("Coast") & 8) == 8, "5 extra waves must set endless star bit (8)");
+		Expect(Prof->Stars() == StarsBefore + 1, "Endless star should increment Stars() by 1");
+
+		// Sticker album: first time pays positive points and marks owned; second time pays 0.
+		const int32 BankBeforeSticker = Prof->Points();
+		const int32 StickerPay1 = Prof->GiveSticker("Tsunami");
+		Expect(StickerPay1 > 0, "First GiveSticker(Tsunami) should pay positive points");
+		Expect(Prof->HasSticker("Tsunami"), "HasSticker(Tsunami) should be true");
+		Expect(Prof->Points() == BankBeforeSticker + StickerPay1, "Bank should include sticker reward");
+		const int32 StickerPay2 = Prof->GiveSticker("Tsunami");
+		Expect(StickerPay2 == 0, "Duplicate GiveSticker(Tsunami) must pay 0");
+		Expect(Prof->Points() == BankBeforeSticker + StickerPay1, "Duplicate sticker must not change bank");
+	}
+
+	// ================================================================ 4. Race rewards & first-win map unlock
+
+	static void TestProfileRaceUnlocks()
+	{
+		const std::string Dir = FreshDir("prof_race");
+		UProfile* Prof = MakeFreshProfile(RepoRoot, Dir);
+
+		Expect(!Prof->Owns("Map", "Redwater"), "Redwater should start locked");
+		Expect(!Prof->HasWonRace("SaltRush"), "SaltRush should start un-won");
+
+		// Losing the race pays style/participation points but must NOT unlock Redwater.
+		const FPay RaceLoss = Prof->FinishRace("SaltRush", "Redwater", false, 2);
+		Expect(RaceLoss.Points > 0, "Losing race with style hits should pay positive points");
+		Expect(!Prof->HasWonRace("SaltRush"), "Race loss must not mark race won");
+		Expect(!Prof->Owns("Map", "Redwater"), "Race loss must not unlock Redwater");
+
+		// Winning the race marks it won and unlocks the destination map.
+		const int32 BankBeforeWin = Prof->Points();
+		const FPay RaceWin = Prof->FinishRace("SaltRush", "Redwater", true, 3);
+		Expect(RaceWin.Points > RaceLoss.Points, "Race win should pay more than loss");
+		Expect(Prof->Points() == BankBeforeWin + RaceWin.Points, "Bank should add race win points");
+		Expect(Prof->HasWonRace("SaltRush"), "Race win must mark SaltRush won");
+		Expect(Prof->Owns("Map", "Redwater"), "First win on SaltRush must unlock Redwater");
+	}
+
+	// ================================================================ 5. Garage upgrades, car shop & physics stat scaling
+
+	static void TestGarageUpgradesAndScaling()
+	{
+		const std::string Dir = FreshDir("garage");
+		UProfile* Prof = MakeFreshProfile(RepoRoot, Dir);
+
+		const FGarageOffer Offer1 = Prof->Offer("Buggy", "Engine");
+		Expect(Offer1.Level == 1 && Offer1.Cost > 0, "Initial Engine offer should be level 1 with positive cost");
+		Expect(!Prof->Buy("Buggy", "Engine"), "Buy must fail with 0 points");
+		Expect(Prof->Level("Buggy", "Engine") == 0, "Failed Buy must leave Engine at level 0");
+
+		// Fund exact cost and buy level 1.
+		Prof->SetPoints(Offer1.Cost);
+		Expect(Prof->Buy("Buggy", "Engine"), "Buy should succeed with exact cost");
+		Expect(Prof->Points() == 0, "Buy must deduct exact Offer.Cost");
+		Expect(Prof->Level("Buggy", "Engine") == 1, "Engine should advance to level 1");
+
+		// Fund generously and max out to MostLevels (10), verifying cap.
+		Prof->SetPoints(1000000);
+		for (int32 lvl = 2; lvl <= UProfile::MostLevels; ++lvl)
+		{
+			Expect(Prof->Buy("Buggy", "Engine"), "Buy should succeed up to MostLevels");
+			Expect(Prof->Level("Buggy", "Engine") == lvl, "Engine level mismatch during upgrade");
+		}
+		Expect(!Prof->Buy("Buggy", "Engine"), "Buy must refuse upgrading past MostLevels (10)");
+		Expect(Prof->Offer("Buggy", "Engine").Level == 0, "Maxed part Offer.Level must be 0");
+
+		// Car shop purchase: deducts PriceOf, grants ownership, refuses duplicate buy.
+		const int32 TruckPrice = UProfile::PriceOf("MonsterTruck");
+		Expect(TruckPrice > 0, "MonsterTruck should have positive PriceOf");
+		Expect(!Prof->Owns("Car", "MonsterTruck"), "MonsterTruck should start unowned");
+		Prof->SetPoints(TruckPrice - 1);
+		Expect(!Prof->BuyCar("MonsterTruck"), "BuyCar must fail 1 point short");
+		Prof->SetPoints(TruckPrice);
+		Expect(Prof->BuyCar("MonsterTruck"), "BuyCar should succeed with exact PriceOf");
+		Expect(Prof->Points() == 0, "BuyCar must deduct exact PriceOf");
+		Expect(Prof->Owns("Car", "MonsterTruck"), "BuyCar must grant MonsterTruck ownership");
+		Prof->SetPoints(TruckPrice);
+		Expect(!Prof->BuyCar("MonsterTruck"), "Duplicate BuyCar must fail");
+		Expect(Prof->Points() == TruckPrice, "Duplicate BuyCar must not deduct points");
+
+		// Real physics stat scaling: L10 car must beat L0 car on TopSpeed, Acceleration, and Health,
+		// and FCarStart::Change must make a stock L0 car weaker when Strength > 1.
+		TMap<FName, int32> StockLevels, MaxLevels;
+		for (const FName Part : UProfile::Parts())
+		{
+			StockLevels.Add(Part, 0);
+			MaxLevels.Add(Part, UProfile::MostLevels);
+		}
+		const FCarInfo StockCar = FGameData::Get().Car("Buggy", StockLevels);
+		const FCarInfo MaxCar = FGameData::Get().Car("Buggy", MaxLevels);
+		Expect(MaxCar.Stats.FindRef("TopSpeed") > StockCar.Stats.FindRef("TopSpeed"), "Garage L10 must raise TopSpeed over L0");
+		Expect(MaxCar.Stats.FindRef("Acceleration") > StockCar.Stats.FindRef("Acceleration"), "Garage L10 must raise Acceleration over L0");
+		Expect(MaxCar.Health > StockCar.Health, "Garage L10 must raise car Health over L0");
+
+		TMap<FName, float> ScaledStats = StockCar.Stats;
+		const float OrigStrength = FCarStart::Strength;
+		FCarStart::Strength = 1.5f;
+		FCarStart::Change(ScaledStats, StockCar.Stats, MaxCar.Stats);
+		FCarStart::Strength = OrigStrength;
+		Expect(ScaledStats.FindRef("TopSpeed") < StockCar.Stats.FindRef("TopSpeed"), "FCarStart::Change(Strength=1.5) must weaken stock TopSpeed");
+	}
+
+	static bool FindLinkedSites(const ARoundGame& Round, FName AName, FName BName, int32& OutA, int32& OutB)
+	{
+		OutA = OutB = INDEX_NONE;
+		const TArray<FTowerSite>& Sites = Round.Map().Sites;
+		for (int32 i = 0; i < Sites.Num(); ++i)
+		{
+			if (Round.TowerAt(i) || !TowerFit::Fits(Round, Sites[i], AName)) continue;
+			for (int32 j = i + 1; j < Sites.Num(); ++j)
+			{
+				if (Round.TowerAt(j) || !TowerFit::Fits(Round, Sites[j], BName)) continue;
+				const bool bLinked = (Sites[i].bAdded || Sites[j].bAdded || (Sites[i].Group && Sites[i].Group == Sites[j].Group))
+					&& FVector::Dist2D(Sites[i].Where, Sites[j].Where) <= 2236.0;
+				if (bLinked) { OutA = i; OutB = j; return true; }
+			}
+		}
+		return false;
+	}
+
+	// ================================================================ 6 & 7. RoundSave fidelity, CanKeep & CashIn
+
+	static void TestRoundSaveFidelityAndCashIn()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 41, "roundsave");
+		if (!Round || !Car) return;
+		UProfile* Prof = UProfile::Get(Round);
+		Expect(Prof != nullptr, "RoundSave: UProfile::Get(Round) is null");
+		if (!Prof) return;
+
+		// Configure a normal non-quiet round setup (as in real play, not quiet harness test mode) so CanKeep is eligible.
+		Round->bQuiet = false;
+		FRoundSetup Setup;
+		Setup.Map = "Coast";
+		Setup.Difficulty = "Medium";
+		Setup.Car = "Buggy";
+		Setup.Driver = "NanaNitro";
+		Setup.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower", "Bank" };
+		Setup.Levels = Prof->Levels("Buggy");
+		Round->UseSetup(Setup);
+		Round->Restart();
+		Round->Xp = 50000;
+		StepWorld(World, 0.05f);
+
+		// During Fighting, CanKeep must be false.
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Expect(!FRoundSave::CanKeep(*Round), "RoundSave: CanKeep must be false during Fighting");
+
+		// Set up a rich between-wave Endless state: wave 31 Ready, 6/6 tower, merged tower pair,
+		// evolved weapon + super weapon + effect, damaged tank, FindsKept.bDuck=true.
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+		Round->bEndless = true;
+		Round->Phase = ERoundPhase::Ready;
+		Round->WaveNow = 31;
+		Round->UsualWaves = 30;
+		Round->Xp = 50000;
+		Round->TankHealth = Round->TankMax * 0.72f;
+		StepWorld(World, 0.05f);
+		Expect(FRoundSave::CanKeep(*Round), "RoundSave: CanKeep must be true in Ready after wave >= 1");
+
+		Round->Arms()->Load.Clear();
+		Round->Arms()->Load.Give("SquirtGun", 5);
+		Round->Arms()->Load.Give("Tsunami", 1);
+		Round->Arms()->Load.Give("BiggerArea", 2);
+		Round->Arms()->Refresh();
+
+		// Build a 6/6 dual-path tower and a linked merged pair.
+		int32 SiteSolo = INDEX_NONE, SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		FindLinkedSites(*Round, "WaterCannon", "Freezer", SiteA, SiteB);
+		for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+			if (s != SiteA && s != SiteB && TowerFit::Fits(*Round, Round->Map().Sites[s], "LightningTower"))
+			{ SiteSolo = s; break; }
+
+		if (SiteSolo != INDEX_NONE)
+		{
+			ATowerActor* Solo = Round->Build(SiteSolo, "LightningTower");
+			if (Solo)
+			{
+				while (Solo->Tier[0] < 6 && Solo->CanUpgrade(0)) Solo->Upgrade(0);
+				while (Solo->Tier[1] < 6 && Solo->CanUpgrade(1)) Solo->Upgrade(1);
+				AEndless::SetLead(Round, *Solo, 1);
+			}
+		}
+		bool bMergedBuilt = false;
+		if (SiteA != INDEX_NONE && SiteB != INDEX_NONE)
+		{
+			ATowerActor* TA = Round->Build(SiteA, "WaterCannon");
+			ATowerActor* TB = Round->Build(SiteB, "Freezer");
+			if (TA && TB)
+			{
+				while (TA->Tier[0] < 6 && TA->CanUpgrade(0)) TA->Upgrade(0);
+				while (TB->Tier[0] < 6 && TB->CanUpgrade(0)) TB->Upgrade(0);
+				Round->LinkTowers();
+				bMergedBuilt = MergedTowers::Merge(*Round, *TA, *TB);
+			}
+		}
+		Expect(bMergedBuilt, "RoundSave: failed to build merged tower pair for fidelity test");
+
+		if (AFinds* Finds = AFinds::Of(Round))
+		{
+			FFindsKept K = Finds->Kept();
+			K.bDuck = true;
+			Finds->PutBack(K);
+		}
+		const int32 XpSaved = Round->Xp;
+
+		// FRoundSave::Compare saves, reloads the round, re-saves, and checks every persisted field matches.
+		const FString Diff = FRoundSave::Get().Compare(*Round, *Prof);
+		Expect(Diff.IsEmpty(), "RoundSave::Compare found mismatch: " + ToUtf8(*Diff));
+		Expect(Round->Xp == XpSaved, "RoundSave: XP changed after round-trip Load");
+		Expect(Round->Arms()->Load.WeaponLevel("SquirtGun") == 5, "RoundSave: SquirtGun L5 lost on Load");
+		Expect(Round->Arms()->Load.WeaponLevel("Tsunami") == 1, "RoundSave: Tsunami lost on Load");
+		Expect(Round->Arms()->Load.EffectLevel("BiggerArea") == 2, "RoundSave: BiggerArea L2 lost on Load");
+		if (SiteSolo != INDEX_NONE)
+		{
+			ATowerActor* SoloAfter = Round->TowerAt(SiteSolo);
+			Expect(SoloAfter && SoloAfter->Tier[0] == 6 && SoloAfter->Tier[1] == 6, "RoundSave: 6/6 dual-path tower lost upgrades on Load");
+			if (SoloAfter) Expect(AEndless::LeadOf(Round, *SoloAfter) == 1, "RoundSave: endless path lead lost on Load");
+		}
+		if (AFinds* Finds = AFinds::Of(Round))
+			Expect(Finds->Kept().bDuck, "RoundSave: FindsKept.bDuck lost on Load");
+
+		// CashIn: pays exact Worth() once and clears Has() so a second CashIn pays 0.
+		FRoundSave::Get().Keep(*Round, *Prof);
+		Expect(FRoundSave::Get().Has(*Prof), "RoundSave: Has() false after Keep()");
+		const int32 Worth = FRoundSave::Get().Worth(*Prof);
+		Expect(Worth > 0, "RoundSave: Worth() should be positive for 30+ cleared waves");
+		const int32 BankBeforeCashIn = Prof->Points();
+		FRoundSave::Get().CashIn(*Prof);
+		Expect(Prof->Points() == BankBeforeCashIn + Worth, "RoundSave: CashIn did not pay exact Worth()");
+		Expect(!FRoundSave::Get().Has(*Prof), "RoundSave: Has() still true after CashIn()");
+		FRoundSave::Get().CashIn(*Prof);
+		Expect(Prof->Points() == BankBeforeCashIn + Worth, "RoundSave: second CashIn double-paid");
+	}
+
+	// ================================================================ 8. Loadout evolutions, merges & 2-minute "Keep both" cooldown
+
+	static void TestLoadoutEvolutionsMergesCooldown()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 51, "loadout");
+		if (!Round || !Car) return;
+
+		FLoadout& Load = Round->Arms()->Load;
+		Load.Clear();
+		Load.Clock = 10.0;
+
+		// Tsunami recipe: PersonalWave + WhaleDrop + BiggerArea (or WetSocks).
+		Load.Give("PersonalWave", 5);
+		Expect(!Load.IsEvolved("PersonalWave"), "PersonalWave L5 must not evolve without key effect");
+
+		Load.News.Reset();
+		Load.Give("BiggerArea", 1);
+		Expect(Load.IsEvolved("PersonalWave"), "PersonalWave L5 + BiggerArea must evolve");
+		Expect(Load.News.Contains("PersonalWave"), "Evolving PersonalWave should record it in Load.News");
+
+		// Dropping the key effect revokes the mini-evolution.
+		Load.Give("BiggerArea", 0);
+		Expect(!Load.IsEvolved("PersonalWave"), "Dropping key effect must revoke mini-evolution");
+
+		// Restore key effect and add second weapon at L5 to unlock Tsunami merge.
+		Load.Give("BiggerArea", 1);
+		Load.Give("WhaleDrop", 5);
+		Expect(Load.IsEvolved("WhaleDrop"), "WhaleDrop L5 + BiggerArea must evolve");
+
+		// MergeWaitSeconds gate: immediately at Clock=10, CanMerge(false) waits while CanMerge(true) allows it.
+		const float WaitSecs = FLoadout::WaitForMerge();
+		if (WaitSecs > 0.f)
+			Expect(!Load.CanMerge(false).Contains("Tsunami"), "CanMerge(false) should wait MergeWaitSeconds before offering merge");
+		Expect(Load.CanMerge(true).Contains("Tsunami"), "CanMerge(true) must list Tsunami");
+
+		// Advance clock past MergeWaitSeconds so LootField::Open offers Tsunami.
+		Load.Clock = 10.0 + double(WaitSecs) + 5.0;
+		Expect(Load.CanMerge(false).Contains("Tsunami"), "CanMerge(false) must list Tsunami once MergeWaitSeconds elapsed");
+
+		// Test LootField "Keep both" cooldown (MergeAskAgainSeconds = 120s).
+		ALootField* Loot = Round->Loot();
+		Expect(Loot != nullptr, "Loadout: Round->Loot() is null");
+		if (Loot)
+		{
+			Loot->Decide = nullptr;
+			Loot->DecideMerge = nullptr;
+			Loot->Open(false);
+			Expect(Loot->Asks().Contains("Tsunami"), "LootField::Open must offer Tsunami merge");
+			// Player clicks "Keep both" (NAME_None) -> records Rested[Tsunami] = Load.Clock.
+			Loot->Answer(NAME_None);
+			// Dismiss the resulting normal sign roll if open.
+			if (Loot->IsPicking() && !Loot->Offers().IsEmpty()) Loot->Take(0);
+
+			// 10 seconds later (< 120s): next chest must NOT nag about Tsunami again.
+			Load.Clock += 10.0;
+			Loot->Open(false);
+			Expect(!Loot->Asks().Contains("Tsunami"), "LootField re-offered declined Tsunami before MergeAskAgainSeconds");
+			if (Loot->IsPicking() && !Loot->Offers().IsEmpty()) Loot->Take(0);
+
+			// After MergeAskAgainSeconds + 1s: next chest MUST offer Tsunami again.
+			Load.Clock += double(FLoadout::AskAgainAfter()) + 1.0;
+			Loot->Open(false);
+			Expect(Loot->Asks().Contains("Tsunami"), "LootField did not re-offer Tsunami after MergeAskAgainSeconds elapsed");
+			if (Loot->IsPicking() && !Loot->Asks().IsEmpty()) Loot->Answer(NAME_None);
+			if (Loot->IsPicking() && !Loot->Offers().IsEmpty()) Loot->Take(0);
+		}
+
+		// Perform Merge("Tsunami"): consumes both ingredients, adds Tsunami, frees 1 weapon slot, bans ingredients from Roll().
+		const int32 WeaponsBefore = Load.Weapons.Num();
+		Expect(Load.Merge("Tsunami"), "Load.Merge(Tsunami) failed");
+		Expect(Load.WeaponLevel("Tsunami") == 1, "Merge must add Tsunami L1");
+		Expect(Load.WeaponLevel("PersonalWave") == 0 && Load.WeaponLevel("WhaleDrop") == 0, "Merge must remove both ingredient weapons");
+		Expect(Load.Weapons.Num() == WeaponsBefore - 1, "Merge must free 1 weapon slot");
+		Expect(Load.Merged.Contains("PersonalWave") && Load.Merged.Contains("WhaleDrop"), "Merge must record consumed weapons in Merged set");
+
+		FRandomStream Dice(123);
+		for (int32 trial = 0; trial < 30; ++trial)
+		{
+			for (const FOffer& O : Load.Roll(Dice))
+				Expect(O.Name != "PersonalWave" && O.Name != "WhaleDrop", "Roll() re-offered already-merged weapon " + ToUtf8(*O.Name.ToString()));
+		}
+	}
+
+	// ================================================================ 9 & 10. TankLastsAtLeast 60s cap + Lifeguard rescue
+
+	static void TestTankCapAndLifeguardRescue()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 61, "tank_lg");
+		if (!Round || !Car) return;
+
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+
+		// 1. TankLastsAtLeast (60s): spawn 40 SurferKitchen right at the tank for 5s.
+		// Without the cap, 40 high-damage surfers would wipe 1000 HP in <1s; with the 60s cap,
+		// damage over 5s is capped near 5/60 * TankMax (~8.3% + 1s grace).
+		Round->TankMax = 1000.f;
+		Round->TankHealth = 1000.f;
+		const FVector2f TankPos = Round->Map().Tank;
+		for (int32 i = 0; i < 40; ++i)
+		{
+			const float Angle = (float(i) / 40.f) * 2.f * PI;
+			const FVector2f P = TankPos + FVector2f(FMath::Cos(Angle) * 550.f, FMath::Sin(Angle) * 550.f);
+			FSurfer& S = Round->Crowd()->Spawn("SurferKitchen", 0, Round->Map().Roads[0].Length() - 1.f, 0.f, 5.f, 20.f);
+			S.Pos = S.Was = FVector(P.X, P.Y, Round->Crowd()->Ground(P, 1500.f) + S.Lift);
+			++Round->WaveSize;
+		}
+		StepWorld(World, 5.0f);
+		const float CrowdLoss = Round->TankMax - Round->TankHealth;
+		Expect(CrowdLoss > 20.f, "TankCap: 40 surfers at tank dealt almost no damage (" + std::to_string(CrowdLoss) + ")");
+		Expect(CrowdLoss < Round->TankMax * 0.25f, "TankCap: 40 surfers drained " + std::to_string(CrowdLoss) + " / 1000 HP in 5s, violating TankLastsAtLeast=60s");
+
+		// Bosses bypass the crowd cap: a SurfVan hitting the tank with huge damage multiplier deals far more than 5/60.
+		// Keep TankMax high enough that the tank survives for the Lifeguard subtest below.
+		Round->Crowd()->Clear();
+		Round->TankMax = 20000.f;
+		Round->TankHealth = 20000.f;
+		{
+			const FVector2f P = TankPos + FVector2f(1940.f, 0.f);
+			FSurfer& Boss = Round->Crowd()->Spawn("SurfVan", 0, Round->Map().Roads[0].Length() - 1.f, 0.f, 10.f, 20.f);
+			Boss.Pos = Boss.Was = FVector(P.X, P.Y, Round->Crowd()->Ground(P, 1500.f) + Boss.Lift);
+			Boss.TankSlot = 0;
+			Boss.Mood = ESurferMood::HitTank;
+			Boss.NextAttack = 0.0;
+			++Round->WaveSize;
+		}
+		StepWorld(World, 5.0f);
+		const float BossLoss = Round->TankMax - Round->TankHealth;
+		Expect(BossLoss > CrowdLoss * 2.f, "TankCap: Boss damage (" + std::to_string(BossLoss) + ") did not bypass crowd cap (" + std::to_string(CrowdLoss) + ")");
+
+		// 2. LifeguardPost rescue (Rescue path Tier 6 grants RescueWaves=8):
+		// lethal hit rescues car once; second lethal hit during wave cooldown loses round.
+		Round->Crowd()->Clear();
+		Round->TankHealth = 1000.f;
+		ATowerActor* LG = nullptr;
+		for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+		{
+			if (!Round->TowerAt(s) && TowerFit::Fits(*Round, Round->Map().Sites[s], "LifeguardPost"))
+			{
+				LG = Round->Build(s, "LifeguardPost");
+				if (LG) break;
+			}
+		}
+		Expect(LG != nullptr, "Lifeguard: failed to build LifeguardPost on Coast");
+		if (LG)
+		{
+			while (LG->Tier[1] < 6 && LG->CanUpgrade(1)) LG->Upgrade(1);
+			Expect(LG->Tier[1] == 6 && LG->Stat("RescueWaves") > 0.f, "Lifeguard: Rescue Tier 6 did not grant RescueWaves");
+			StepWorld(World, 0.1f);
+			Round->Health = 10.f;
+			Round->HurtCar(500.f, TEXT("TestLethal"));
+			Expect(Round->GetPhase() != ERoundPhase::Lost, "Lifeguard: round lost despite Rescue-6 LifeguardPost");
+			Expect(Round->Health > 0.f, "Lifeguard: car health not restored after rescue");
+
+			// Second lethal hit immediately while Lifeguard rescue is on cooldown MUST lose the round.
+			Round->HurtCar(50000.f, TEXT("TestLethal2"));
+			Expect(Round->GetPhase() == ERoundPhase::Lost, "Lifeguard: second lethal hit during cooldown did not end round");
+		}
+	}
+
+	// ================================================================ 11. EndBossEndsRound (bCrowned)
+
+	static void TestEndBossEndsRound()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 71, "endboss_ends");
+		if (!Round || !Car) return;
+
+		// Enable EndBossEndsRound=True on Coast's maps.csv row in-memory (matching Moon & Dam),
+		// jump to final wave 30 with living surfers + Coast's EndBoss (BoardGiant), then kill BoardGiant.
+		FDataTableFile& MapsTable = const_cast<FGameData&>(FGameData::Get()).Files.FindChecked("maps");
+		const int32* ColPtr = MapsTable.Columns.Find("EndBossEndsRound");
+		Expect(ColPtr != nullptr, "EndBossEndsRound column missing in maps.csv");
+		if (!ColPtr) return;
+		const int32 ColIdx = *ColPtr;
+		FString OldFlag;
+		for (FDataRow& Row : MapsTable.Rows)
+			if (Row.Cells.Num() > ColIdx && Row.Cells[0] == TEXT("Coast")) { OldFlag = Row.Cells[ColIdx]; Row.Cells[ColIdx] = TEXT("True"); break; }
+
+		Round->WaveNow = Round->WaveCount() - 1;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		// Spawn 6 ordinary surfers + Coast's EndBoss (BoardGiant).
+		for (int32 i = 0; i < 6; ++i)
+		{
+			Round->Crowd()->Spawn("SurferKitchen", 0, 20.f + i * 5.f, 0.f, 1.f, 0.1f);
+			++Round->WaveSize;
+		}
+		FSurfer& EndBoss = Round->Crowd()->Spawn("BoardGiant", 0, 40.f, 0.f, 1.f, 0.1f);
+		++Round->WaveSize;
+		const int32 BossId = EndBoss.Id;
+		StepWorld(World, 0.1f);
+
+		const int32 XpBeforeKill = Round->Xp;
+		FSurfer* BossPtr = Round->Crowd()->Find(BossId);
+		Expect(BossPtr != nullptr, "EndBossEndsRound: BoardGiant disappeared before kill");
+		if (BossPtr) Round->Crowd()->Hurt(*BossPtr, BossPtr->MaxHealth * 10.f, { INDEX_NONE, "Ram" });
+
+		StepWorld(World, 0.5f);
+		Expect(Round->GetPhase() == ERoundPhase::Won, "EndBossEndsRound: beating EndBoss on final wave did not win the round immediately (Phase=" + std::to_string(int(Round->GetPhase())) + ")");
+		Expect(Round->Crowd()->Alive() == 0, "EndBossEndsRound: surviving surfers were not sent home");
+		// Only the boss's own XP (not the 6 sent-home surfers' XP) should have been awarded.
+		const int32 MaxBossOnlyXp = FMath::RoundToInt((FGameData::Get().Enemy("BoardGiant").KillXp + FGameData::Get().Enemy("BoardGiant").DropXp) * 2.f) + 50;
+		Expect(Round->Xp - XpBeforeKill <= MaxBossOnlyXp, "EndBossEndsRound: sent-home surfers appear to have awarded XP (" + std::to_string(Round->Xp - XpBeforeKill) + ")");
+
+		// Restore maps table flag cleanly.
+		for (FDataRow& Row : MapsTable.Rows)
+			if (Row.Cells.Num() > ColIdx && Row.Cells[0] == TEXT("Coast")) { Row.Cells[ColIdx] = OldFlag; break; }
+	}
+
+	// ================================================================ 12-14. Classic boss stages & attacks (Bosses.cpp + BossMoves.cpp)
+
+	static void TestClassicBossesCoreMoves()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 81, "boss_classic");
+		if (!Round || !Car) return;
+
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		const FRoad& Road0 = Round->Map().Roads[0];
+
+		// 1. SurfVan: Unload drops real surfer crew onto the map.
+		{
+			FSurfer& Van = Round->Crowd()->Spawn("SurfVan", 0, 80.f, 0.f, 5.f, 0.1f);
+			++Round->WaveSize;
+			const int32 AliveBefore = Round->Crowd()->Alive();
+			Expect(Round->Crowd()->StartMove(Van, EBossAct::DoorsOpen), "SurfVan: StartMove(DoorsOpen) failed");
+			StepWorld(World, 3.0f);
+			Expect(Round->Crowd()->Alive() > AliveBefore, "SurfVan: DoorsOpen/Unload dropped 0 crew surfers");
+		}
+
+		// 2. BoardGiant: Frontal shield reduces damage from front compared to damage from behind.
+		Round->Crowd()->Clear();
+		{
+			FSurfer& Giant = Round->Crowd()->Spawn("BoardGiant", 0, 80.f, 0.f, 10.f, 0.1f);
+			++Round->WaveSize;
+			const int32 GiantId = Giant.Id;
+			StepWorld(World, 0.1f);
+			FSurfer* G = Round->Crowd()->Find(GiantId);
+			Expect(G != nullptr, "BoardGiant: missing after spawn");
+			if (G)
+			{
+				const FVector2f Fwd(FMath::Cos(FMath::DegreesToRadians(G->Yaw)), FMath::Sin(FMath::DegreesToRadians(G->Yaw)));
+				// Place car directly in FRONT of BoardGiant -> frontal shield must reduce damage.
+				const FVector2f FrontAt = G->Flat() + Fwd * 600.f;
+				Car->PlaceAt(FVector(FrontAt.X, FrontAt.Y, Round->Crowd()->Ground(FrontAt, 1500.f)), FVector(-Fwd.X, -Fwd.Y, 0.f), 0.f);
+				const float Hp0 = G->Health;
+				Round->Crowd()->Hurt(*G, 100.f, { INDEX_NONE, "SquirtGun" });
+				const float FrontTaken = Hp0 - G->Health;
+
+				// Place car directly BEHIND BoardGiant -> unshielded full damage.
+				const FVector2f BackAt = G->Flat() - Fwd * 600.f;
+				Car->PlaceAt(FVector(BackAt.X, BackAt.Y, Round->Crowd()->Ground(BackAt, 1500.f)), FVector(Fwd.X, Fwd.Y, 0.f), 0.f);
+				const float Hp1 = G->Health;
+				Round->Crowd()->Hurt(*G, 100.f, { INDEX_NONE, "SquirtGun" });
+				const float BackTaken = Hp1 - G->Health;
+				Expect(FrontTaken < BackTaken * 0.7f, "BoardGiant: frontal shield did not reduce damage (front=" + std::to_string(FrontTaken) + ", back=" + std::to_string(BackTaken) + ")");
+			}
+		}
+
+		// 3. KiteCaptain: Switch flies across to a different road.
+		Round->Crowd()->Clear();
+		{
+			FSurfer& Cap = Round->Crowd()->Spawn("KiteCaptain", 0, 80.f, 0.f, 5.f, 0.1f);
+			++Round->WaveSize;
+			const int32 CapId = Cap.Id;
+			const int32 StartRoad = Cap.Road;
+			Expect(Round->Crowd()->StartMove(Cap, EBossAct::Switch), "KiteCaptain: StartMove(Switch) failed");
+			StepWorld(World, 12.0f);
+			FSurfer* C = Round->Crowd()->Find(CapId);
+			Expect(C != nullptr && C->Road != StartRoad, "KiteCaptain: Switch did not change road");
+		}
+
+		// 4. SurferKing: BigWave spawns a rolling FBossWave that hits a grounded car ahead, and DropCrew spawns surfers.
+		Round->Crowd()->Clear();
+		{
+			const FVector2f P0 = Road0.At(80.f), P1 = Road0.At(95.f);
+			const FVector2f Fwd = (P1 - P0).GetSafeNormal();
+			FSurfer& King = Round->Crowd()->Spawn("SurferKing", 0, 80.f, 0.f, 10.f, 1.f);
+			++Round->WaveSize;
+			const int32 KingId = King.Id;
+			// Park car 22 m ahead of SurferKing along road 0.
+			const FVector2f CarSpot = Road0.At(102.f);
+			Car->PlaceAt(FVector(CarSpot.X, CarSpot.Y, Round->Crowd()->Ground(CarSpot, 1500.f)), FVector(Fwd.X, Fwd.Y, 0.f), 0.f);
+			StepWorld(World, 0.25f); // settle car wheels on ground
+			Round->Health = Round->MaxHealth = 5000.f;
+
+			FSurfer* K = Round->Crowd()->Find(KingId);
+			Expect(K != nullptr && Round->Crowd()->StartMove(*K, EBossAct::BigWave), "SurferKing: StartMove(BigWave) failed");
+			StepWorld(World, 5.0f);
+			Expect(Round->Health < 5000.f, "SurferKing: BigWave did not damage grounded car ahead (Health=" + std::to_string(Round->Health) + ")");
+
+			K = Round->Crowd()->Find(KingId);
+			const int32 AliveBeforeDrop = Round->Crowd()->Alive();
+			Expect(K != nullptr && Round->Crowd()->StartMove(*K, EBossAct::Drop), "SurferKing: StartMove(Drop) failed");
+			StepWorld(World, 2.0f);
+			Expect(Round->Crowd()->Alive() > AliveBeforeDrop, "SurferKing: Drop move spawned 0 crew surfers");
+		}
+	}
+
+	// ================================================================ 12-14b. Boss clip-timing bugs (separate case to verify fix PR!)
+
+	static void TestClassicBossClipTimedAttacks()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 82, "boss_clips");
+		if (!Round || !Car) return;
+
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		const FRoad& Road0 = Round->Map().Roads[0];
+
+		// Bug 1: SurferKing Tantrum when HP < 66% must update S.Model to 1 and exit Tantrum (not loop forever!).
+		{
+			FSurfer& King = Round->Crowd()->Spawn("SurferKing", 0, 80.f, 0.f, 10.f, 1.f);
+			++Round->WaveSize;
+			const int32 KingId = King.Id;
+			King.Health = King.MaxHealth * 0.50f; // below 66% Step1 threshold
+			StepWorld(World, 2.0f);
+			FSurfer* K = Round->Crowd()->Find(KingId);
+			Expect(K != nullptr, "SurferKing: missing after Tantrum");
+			if (K)
+			{
+				Expect(K->Model >= 1, "SurferKing: Tantrum stuck with S.Model=" + std::to_string(K->Model) + " (ClipSeconds(Tantrum)==0 infinite loop!)");
+				Expect(K->Boss.Act != EBossAct::Tantrum, "SurferKing: still locked in EBossAct::Tantrum after 2s");
+			}
+		}
+
+		// Bug 2: BoardGiant MoveSmash must hit a grounded car directly ahead (not exit on frame 1 when ClipSeconds(Attack)==0!).
+		Round->Crowd()->Clear();
+		{
+			const FVector2f P0 = Road0.At(80.f), P1 = Road0.At(92.f);
+			const FVector2f Fwd = (P1 - P0).GetSafeNormal();
+			FSurfer& Giant = Round->Crowd()->Spawn("BoardGiant", 0, 80.f, 0.f, 10.f, 1.f);
+			++Round->WaveSize;
+			const int32 GiantId = Giant.Id;
+			const FVector2f CarSpot = P0 + Fwd * 600.f; // 6 m directly ahead
+			Car->PlaceAt(FVector(CarSpot.X, CarSpot.Y, Round->Crowd()->Ground(CarSpot, 1500.f)), FVector(Fwd.X, Fwd.Y, 0.f), 0.f);
+			StepWorld(World, 0.25f);
+			Round->Health = Round->MaxHealth = 5000.f;
+			FSurfer* G = Round->Crowd()->Find(GiantId);
+			Expect(G != nullptr && Round->Crowd()->StartMove(*G, EBossAct::Smash), "BoardGiant: StartMove(Smash) failed");
+			StepWorld(World, 2.5f);
+			Expect(Round->Health < 5000.f, "BoardGiant: MoveSmash dealt 0 damage to car ahead (ClipSeconds(Attack)==0!)");
+		}
+
+		// Bug 3: SharkRider Dive -> Under -> Pop must set bUnder while underground AND hit nearby tower/car on Pop!
+		Round->Crowd()->Clear();
+		{
+			ATowerActor* TargetTower = nullptr;
+			int32 TargetSite = INDEX_NONE;
+			for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+			{
+				const FVector2f SPos(float(Round->Map().Sites[s].Where.X), float(Round->Map().Sites[s].Where.Y));
+				const float AlongS = Road0.Closest(SPos);
+				const float DistM = FVector2f::Distance(SPos, Road0.At(AlongS)) / 100.f;
+				if (DistM < 25.f && AlongS > 60.f && AlongS < 200.f && TowerFit::Fits(*Round, Round->Map().Sites[s], "WaterCannon"))
+				{
+					TargetTower = Round->Build(s, "WaterCannon");
+					if (TargetTower) { TargetSite = s; break; }
+				}
+			}
+			Expect(TargetTower != nullptr, "SharkRider: failed to build road-0 target tower");
+			if (TargetTower)
+			{
+				const FVector2f By = FShore::Beside(*TargetTower, 0);
+				const float SpawnAlong = FMath::Max(By.Y - 18.f, 25.f);
+				FSurfer& Shark = Round->Crowd()->Spawn("SharkRider", 0, SpawnAlong, 0.f, 10.f, 1.f);
+				++Round->WaveSize;
+				const int32 SharkId = Shark.Id;
+				const float TowerHpBefore = TargetTower->Health;
+				Expect(Round->Crowd()->StartMove(Shark, EBossAct::Dive), "SharkRider: StartMove(Dive) failed");
+
+				bool bSawUnder = false;
+				for (int32 step = 0; step < 420; ++step)
+				{
+					World->Step(1.f / 60.f);
+					if (const FSurfer* Sh = Round->Crowd()->Find(SharkId); Sh && Sh->bUnder) bSawUnder = true;
+				}
+				Expect(bSawUnder, "SharkRider: never set bUnder=true during Dive/Under");
+				Expect(TargetTower->Health < TowerHpBefore || TargetTower->IsKnockedOut(),
+				       "SharkRider: Pop dealt 0 damage to target tower on site " + std::to_string(TargetSite) + " (ClipSeconds(Pop)==0!)");
+			}
+		}
+	}
+
+	// ================================================================ 15. All 5 fresh bosses sustained combat phases & armor mechanics
+
+	static void TestFreshBossesCombatPhases()
+	{
+		const FName FreshList[5] = { "LordThermidor", "BigBrenda", "ExcessBaggage", "CuckooKlaus", "PlanetGouda" };
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 91, "boss_fresh");
+		if (!Round || !Car) return;
+
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		const FRoad& Road0 = Round->Map().Roads[0];
+		const FVector2f P0 = Road0.At(110.f), P1 = Road0.At(122.f);
+		const FVector2f Fwd = (P1 - P0).GetSafeNormal();
+
+		for (const FName BossName : FreshList)
+		{
+			Round->Crowd()->Clear();
+			const std::string Tag = std::string("FreshBoss:") + ToUtf8(*BossName.ToString());
+			FSurfer& Boss = Round->Crowd()->Spawn(BossName, 0, 100.f, 0.f, 2.f, 1.f);
+			++Round->WaveSize;
+			const int32 BossId = Boss.Id;
+			Expect(FFreshBosses::Knows(Boss), Tag + ": FFreshBosses::Knows returned false");
+
+			// Park car near the boss and let Entrance (110-120 frames = 3.7-4.0s) finish so Takes() applies real boss rules.
+			Car->PlaceAt(FVector(P0.X, P0.Y, Round->Crowd()->Ground(P0, 1500.f)), FVector(Fwd.X, Fwd.Y, 0.f), 0.f);
+			StepWorld(World, 4.3f);
+
+			if (BossName == "ExcessBaggage")
+			{
+				// ExcessBaggage cannot be one-shot through nested suitcases: Stage 0 caps at 50% (Burst_1),
+				// Stage 1 caps at 18% (Burst_2), and Stage 2 allows lethal finish.
+				FSurfer* B = Round->Crowd()->Find(BossId);
+				Expect(B != nullptr && !B->bDead, Tag + ": missing after Arrive");
+				if (B)
+				{
+					Round->Crowd()->Hurt(*B, B->MaxHealth * 5.f, { INDEX_NONE, "SquirtGun" });
+					Expect(!B->bDead && B->Health >= B->MaxHealth * 0.49f, Tag + ": Stage 0 did not cap damage at 50% (hp=" + std::to_string(B->Health / B->MaxHealth) + ")");
+					StepWorld(World, 3.0f); // let Burst_1 finish and enter Stage 1
+
+					B = Round->Crowd()->Find(BossId);
+					Expect(B != nullptr && !B->bDead, Tag + ": died during Burst_1");
+					if (B)
+					{
+						Round->Crowd()->Hurt(*B, B->MaxHealth * 5.f, { INDEX_NONE, "SquirtGun" });
+						Expect(!B->bDead && B->Health >= B->MaxHealth * 0.17f && B->Health < B->MaxHealth * 0.49f,
+						       Tag + ": Stage 1 did not cap damage at 18% (hp=" + std::to_string(B->Health / B->MaxHealth) + ")");
+						StepWorld(World, 3.0f); // let Burst_2 finish and enter Stage 2
+					}
+				}
+			}
+			else
+			{
+				if (BossName == "BigBrenda")
+				{
+					// BigBrenda takes 1.3x extra damage from behind compared to the front.
+					if (FSurfer* B = Round->Crowd()->Find(BossId); B && !B->bDead)
+					{
+						const FVector2f BFwd(FMath::Cos(FMath::DegreesToRadians(B->Yaw)), FMath::Sin(FMath::DegreesToRadians(B->Yaw)));
+						const FVector2f FrontAt = B->Flat() + BFwd * 500.f;
+						Car->PlaceAt(FVector(FrontAt.X, FrontAt.Y, Round->Crowd()->Ground(FrontAt, 1500.f)), FVector(-BFwd.X, -BFwd.Y, 0.f), 0.f);
+						const float HpA = B->Health;
+						Round->Crowd()->Hurt(*B, 100.f, { INDEX_NONE, "SquirtGun" });
+						const float FrontDmg = HpA - B->Health;
+
+						const FVector2f BackAt = B->Flat() - BFwd * 500.f;
+						Car->PlaceAt(FVector(BackAt.X, BackAt.Y, Round->Crowd()->Ground(BackAt, 1500.f)), FVector(BFwd.X, BFwd.Y, 0.f), 0.f);
+						const float HpB = B->Health;
+						Round->Crowd()->Hurt(*B, 100.f, { INDEX_NONE, "SquirtGun" });
+						const float BackDmg = HpB - B->Health;
+						Expect(BackDmg > FrontDmg * 1.15f, Tag + ": behind bonus did not trigger (front=" + std::to_string(FrontDmg) + ", back=" + std::to_string(BackDmg) + ")");
+					}
+				}
+				else if (BossName == "PlanetGouda")
+				{
+					// PlanetGouda's intact ring reduces incoming damage to ~40%.
+					if (FSurfer* B = Round->Crowd()->Find(BossId); B && !B->bDead)
+					{
+						const float HpA = B->Health;
+						Round->Crowd()->Hurt(*B, 100.f, { INDEX_NONE, "SquirtGun" });
+						const float RingDmg = HpA - B->Health;
+						Expect(RingDmg > 1.f && RingDmg < 65.f, Tag + ": intact ring did not reduce damage (took=" + std::to_string(RingDmg) + "/100)");
+					}
+				}
+
+				// Chip boss HP across stages while stepping combat.
+				for (const float ChipShare : { 0.25f, 0.35f, 0.25f })
+				{
+					if (FSurfer* B = Round->Crowd()->Find(BossId); B && !B->bDead)
+					{
+						const float HpBefore = B->Health;
+						Round->Crowd()->Hurt(*B, B->MaxHealth * ChipShare, { INDEX_NONE, "SquirtGun" });
+						Expect(B->Health < HpBefore, Tag + ": Hurt() did not reduce HP across stage");
+					}
+					StepWorld(World, 1.5f);
+				}
+			}
+
+			// Finish boss cleanly and verify dead & all transforms finite.
+			if (FSurfer* B = Round->Crowd()->Find(BossId); B && !B->bDead)
+				Round->Crowd()->Hurt(*B, B->MaxHealth * 5.f, { INDEX_NONE, "Ram" });
+			StepWorld(World, 0.5f);
+			const FSurfer* After = Round->Crowd()->Find(BossId);
+			Expect(!After || After->bDead, Tag + ": boss did not die after lethal damage");
+			Expect(Finite3(Car->GetActorLocation()), Tag + ": non-finite car location");
+		}
+	}
+
+	// ================================================================ 16. Merged tower creation, XP cost & combat effect
+
+	static void TestMergedTowerCombatEffect()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 101, "merged_towers");
+		if (!Round || !Car) return;
+
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		FindLinkedSites(*Round, "WaterCannon", "Freezer", SiteA, SiteB);
+		Expect(SiteA != INDEX_NONE && SiteB != INDEX_NONE, "MergedTowers: no linked Coast sites found");
+		if (SiteA == INDEX_NONE || SiteB == INDEX_NONE) return;
+
+		ATowerActor* TA = Round->Build(SiteA, "WaterCannon");
+		ATowerActor* TB = Round->Build(SiteB, "Freezer");
+		Expect(TA && TB, "MergedTowers: failed to build pair");
+		if (!TA || !TB) return;
+
+		while (TA->Tier[0] < 6 && TA->CanUpgrade(0)) TA->Upgrade(0);
+		while (TB->Tier[0] < 6 && TB->CanUpgrade(0)) TB->Upgrade(0);
+		Round->LinkTowers();
+
+		ATowerActor* Merged = MergedTowers::Merge(*Round, *TA, *TB);
+		Expect(Merged != nullptr, "MergedTowers: Merge(WaterCannon+Freezer) failed");
+		Expect(Merged && MergedTowers::IsMerged(*Merged), "MergedTowers: merged actor not flagged IsMerged");
+		Expect(Merged && !Merged->CanUpgrade(0), "MergedTowers: merged tower must not allow further upgrades");
+		Expect(MergedTowers::Whole(*Round, *TA) == Merged && MergedTowers::Whole(*Round, *TB) == Merged, "MergedTowers: Whole() mismatch after Merge");
+		if (!Merged) return;
+
+		// Spawn durable SurferKitchen along the merged tower's closest road FAR from TA and TB (>65 m away,
+		// beyond both individual towers' range) so ONLY SlushieMachine's whole-road slush wave can hit them.
+		int32 BestRoad = 0;
+		float BestDist = 1e9f;
+		float BestAlong = 50.f;
+		for (int32 r = 0; r < Merged->Site->Near.Num(); ++r)
+		{
+			if (Merged->Site->Near[r].X < BestDist)
+			{
+				BestDist = Merged->Site->Near[r].X;
+				BestRoad = r;
+				BestAlong = Merged->Site->Near[r].Y;
+			}
+		}
+		const FRoad& MergeRoad = Round->Map().Roads[BestRoad];
+		const float TargetAlong = BestAlong > 90.f ? 15.f : FMath::Min(BestAlong + 80.f, MergeRoad.Length() - 20.f);
+		TArray<int32> Ids;
+		for (int32 i = 0; i < 10; ++i)
+		{
+			const float AlongI = FMath::Clamp(TargetAlong + float(i) * 1.5f, 5.f, MergeRoad.Length() - 10.f);
+			FSurfer& S = Round->Crowd()->Spawn("SurferKitchen", BestRoad, AlongI, 0.f, 5.f, 0.1f);
+			Round->Crowd()->Stop(S, 12.f, false);
+			Ids.Add(S.Id);
+			++Round->WaveSize;
+		}
+		StepWorld(World, 12.0f);
+
+		int32 DamagedCount = 0;
+		for (const int32 Id : Ids)
+		{
+			const FSurfer* S = Round->Crowd()->Find(Id);
+			if (!S || S->bDead || S->Health < S->MaxHealth * 0.99f) ++DamagedCount;
+		}
+		Expect(DamagedCount >= 5, "MergedTowers: SlushieMachine whole-road power damaged too few distant surfers (" + std::to_string(DamagedCount) + "/10)");
+	}
+
+	// ================================================================ 17. TowTruck hooking, moving & PutBack (TowTower.cpp)
+
+	static void TestTowTruckHookAndMove()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 111, "tow_truck");
+		if (!Round || !Car) return;
+
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Car->DriveThis("TowTruck");
+		Round->ResetTrick();
+		FTow::Forget();
+
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+		{
+			if (!Round->TowerAt(s) && TowerFit::Fits(*Round, Round->Map().Sites[s], "WaterCannon"))
+			{
+				if (SiteA == INDEX_NONE) SiteA = s;
+				else if (SiteB == INDEX_NONE) { SiteB = s; break; }
+			}
+		}
+		Expect(SiteA != INDEX_NONE && SiteB != INDEX_NONE, "TowTower: need two valid Coast sites");
+		if (SiteA == INDEX_NONE || SiteB == INDEX_NONE) return;
+
+		ATowerActor* T = Round->Build(SiteA, "WaterCannon");
+		Expect(T != nullptr, "TowTower: Build(WaterCannon) failed");
+		if (!T) return;
+		while (T->Tier[0] < 3 && T->CanUpgrade(0)) T->Upgrade(0);
+		while (T->Tier[1] < 2 && T->CanUpgrade(1)) T->Upgrade(1);
+		Expect(T->Tier[0] == 3 && T->Tier[1] == 2, "TowTower: initial upgrades did not reach 3/2");
+
+		// Hook replaces the tower with a fresh towed copy at the same index: Load() returns it,
+		// old square stays reserved, upgrades are preserved, and double-hooking is rejected.
+		Expect(FTow::CanHook(*Round, *T), "TowTower: CanHook returned false on valid WaterCannon");
+		Expect(FTow::Hook(*Round, *T), "TowTower: Hook() failed");
+		ATowerActor* Hooked = FTow::Load();
+		Expect(Hooked != nullptr, "TowTower: Load() is null after Hook()");
+		if (Hooked)
+		{
+			Expect(Round->TowerAt(SiteA) == Hooked, "TowTower: old square must stay reserved by hooked tower");
+			Expect(Hooked->bTowed, "TowTower: bTowed not set on hooked tower");
+			Expect(Hooked->Tier[0] == 3 && Hooked->Tier[1] == 2, "TowTower: hooked tower lost 3/2 upgrades");
+			Expect(!FTow::CanHook(*Round, *Hooked), "TowTower: CanHook must reject an already-towed tower");
+		}
+
+		// PutBack returns the tower cleanly to its original square and clears bTowed.
+		FTow::PutBack(*Round);
+		Expect(FTow::Load() == nullptr, "TowTower: Load() still non-null after PutBack");
+		ATowerActor* Restored = Round->TowerAt(SiteA);
+		Expect(Restored != nullptr && !Restored->bTowed && FTow::CanHook(*Round, *Restored), "TowTower: tower not restored cleanly after PutBack");
+		if (!Restored) return;
+
+		// Hook again and SetDown on SiteB: old square becomes free and SiteB holds WaterCannon 3/2.
+		Expect(FTow::Hook(*Round, *Restored), "TowTower: second Hook() failed");
+		Expect(FTow::SetDown(*Round, SiteB), "TowTower: SetDown(SiteB) failed");
+		Expect(FTow::Load() == nullptr, "TowTower: Load() still non-null after SetDown");
+		Expect(Round->TowerAt(SiteA) == nullptr, "TowTower: old square SiteA still occupied after SetDown");
+		ATowerActor* Moved = Round->TowerAt(SiteB);
+		Expect(Moved != nullptr, "TowTower: SiteB empty after SetDown");
+		if (Moved) Expect(Moved->Tier[0] == 3 && Moved->Tier[1] == 2, "TowTower: moved tower lost 3/2 upgrades");
+	}
+
+	// ================================================================ 18. Finds: Wheel blessings/curses, 4-wheel Cart unlock, Gnorman
+
+	static void TestFindsWheelCartGnorman()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 121, "finds");
+		if (!Round || !Car) return;
+		AFinds* Finds = AFinds::Of(Round);
+		Expect(Finds != nullptr, "Finds: AFinds::Of(Round) is null");
+		if (!Finds) return;
+
+		// 1. Wheel blessing (field 2 = Magnet, PickupRadius +10) actually boosts Loadout.Power.PickupRadius!
+		const float PickupBefore = Round->Arms()->Load.Power.PickupRadius;
+		Finds->Take(2);
+		Round->Arms()->Load.Recount();
+		Expect(AFinds::Blessings.FindRef("PickupRadius") > 0.f, "Finds: Take(2 Magnet) did not add PickupRadius blessing");
+		Expect(Round->Arms()->Load.Power.PickupRadius > PickupBefore + 5.f, "Finds: Magnet blessing did not raise Loadout.Power.PickupRadius");
+
+		// 2. Wheel curse (field 9 = MirroredSteering) actually flips Steer sign in AFinds::Steer()!
+		Finds->Take(9);
+		StepWorld(World, 0.05f);
+		FBuggyInput SteerCheck;
+		SteerCheck.Steer = 0.75f;
+		AFinds::Steer(Car, SteerCheck);
+		Expect(SteerCheck.Steer < -0.5f, "Finds: MirroredSteering curse did not invert Steer in AFinds::Steer() (got " + std::to_string(SteerCheck.Steer) + ")");
+		Finds->EndWheel();
+
+		// 3. Lost wheels 1..4 unlock ShoppingCart only when all 4 are found.
+		UProfile* Prof = UProfile::Get(Round);
+		Expect(Prof != nullptr, "Finds: UProfile missing");
+		if (Prof)
+		{
+			Expect(!Prof->Owns("Car", "ShoppingCart"), "Finds: ShoppingCart should start locked");
+			for (int32 w = 1; w <= 3; ++w)
+			{
+				const int32 Total = AFinds::FoundWheel(Round, w, true);
+				Expect(Total == w, "Finds: FoundWheel(" + std::to_string(w) + ") returned " + std::to_string(Total));
+			}
+			Expect(!Prof->Owns("Car", "ShoppingCart"), "Finds: ShoppingCart unlocked prematurely at 3 wheels");
+			Expect(AFinds::FoundWheel(Round, 4, true) == 4, "Finds: 4th wheel did not bring total to 4");
+			Expect(Prof->Owns("Car", "ShoppingCart"), "Finds: 4th wheel did not unlock ShoppingCart");
+		}
+
+		// 4. Gnorman secret tower unlock adds Gnorman to AFinds::AddKinds().
+		Finds->SetGnorman(false);
+		TArray<FName> KindsBefore;
+		AFinds::AddKinds(Round, KindsBefore);
+		Expect(!KindsBefore.Contains("Gnorman"), "Finds: Gnorman listed before unlocking");
+		Finds->SetGnorman(true);
+		TArray<FName> KindsAfter;
+		AFinds::AddKinds(Round, KindsAfter);
+		Expect(KindsAfter.Contains("Gnorman"), "Finds: SetGnorman(true) did not add Gnorman to AddKinds");
+		Finds->SetGnorman(false);
+	}
+
+	// ================================================================ forked runner
+
+	struct FCase { const char* Name; std::function<void()> Fn; };
+
+#if defined(__clang__)
+	extern "C" int __llvm_profile_write_file(void) __attribute__((weak));
+#endif
+
+	static bool RunInChild(const FCase& C)
+	{
+		std::fflush(stdout);
+		std::fflush(stderr);
+		const pid_t Pid = fork();
+		if (Pid == 0)
+		{
+			Failures.clear();
+			C.Fn();
+			std::error_code Ec;
+			const std::string Prefix = "wb-risk-" + std::to_string(getpid()) + "-";
+			for (const auto& Entry : std::filesystem::directory_iterator("/tmp", Ec))
+			{
+				const std::string Name = Entry.path().filename().string();
+				if (Name.rfind(Prefix, 0) == 0) std::filesystem::remove_all(Entry.path(), Ec);
+			}
+#if defined(__clang__)
+			if (__llvm_profile_write_file) __llvm_profile_write_file();
+#endif
+			if (Failures.empty()) _exit(0);
+			for (const std::string& M : Failures) std::fprintf(stderr, "  FAIL [%s]: %s\n", C.Name, M.c_str());
+			std::fflush(stderr);
+			_exit(1);
+		}
+		int Status = 0;
+		waitpid(Pid, &Status, 0);
+		if (WIFEXITED(Status) && WEXITSTATUS(Status) == 0)
+		{
+			std::printf("PASS %s\n", C.Name);
+			return true;
+		}
+		if (WIFSIGNALED(Status))
+			std::fprintf(stderr, "CRASH %s (signal %d)\n", C.Name, WTERMSIG(Status));
+		else
+			std::fprintf(stderr, "FAIL %s (exit %d)\n", C.Name, WEXITSTATUS(Status));
+		return false;
+	}
+}
+
+int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnownBugs, const std::string& OnlyCase)
+{
+	GLogLevel = ELogVerbosity::Error;
+	RepoRoot = Repo;
+	FStage::Wake(Repo);
+	if (!FStage::LoadMap(Maps, "Coast"))
+	{
+		std::fprintf(stderr, "risk: Coast map missing in %s\n", Maps.c_str());
+		return 1;
+	}
+
+	std::vector<FCase> Cases = {
+		{ "profile_rewards_and_unlocks", TestProfileRewardsAndUnlocks },
+		{ "profile_endless_and_stickers", TestProfileEndlessAndStickers },
+		{ "profile_race_unlocks", TestProfileRaceUnlocks },
+		{ "garage_upgrades_and_scaling", TestGarageUpgradesAndScaling },
+		{ "roundsave_fidelity_and_cashin", TestRoundSaveFidelityAndCashIn },
+		{ "loadout_evolutions_merges_cooldown", TestLoadoutEvolutionsMergesCooldown },
+		{ "round_tank_cap_and_lifeguard", TestTankCapAndLifeguardRescue },
+		{ "round_endboss_ends_round", TestEndBossEndsRound },
+		{ "boss_fresh_5_combat_phases", TestFreshBossesCombatPhases },
+		{ "merged_towers_effect", TestMergedTowerCombatEffect },
+		{ "tow_truck_hook_and_move", TestTowTruckHookAndMove },
+		{ "finds_wheel_cart_gnorman", TestFindsWheelCartGnorman },
+	};
+	if (bIncludeKnownBugs)
+	{
+		// Classic bosses require Crowd.cpp to keep non-Surfer FKind entries without crowd.json/meshes
+		// and BossMoves.cpp clip-length guards when ClipSeconds()==0 (fixed in separate game-fix PR).
+		Cases.push_back({ "boss_classic_core_moves", TestClassicBossesCoreMoves });
+		Cases.push_back({ "boss_classic_clip_timed_attacks", TestClassicBossClipTimedAttacks });
+	}
+
+	int Ran = 0, Passed = 0;
+	for (const FCase& C : Cases)
+	{
+		if (!OnlyCase.empty() && OnlyCase != C.Name) continue;
+		++Ran;
+		if (RunInChild(C)) ++Passed;
+	}
+	if (!OnlyCase.empty() && Ran == 0)
+	{
+		std::fprintf(stderr, "risk: unknown case '%s'\n", OnlyCase.c_str());
+		return 1;
+	}
+
+	std::printf("\nRisk tests: %d/%d passed\n", Passed, Ran);
+	return Passed == Ran ? 0 : 1;
+}

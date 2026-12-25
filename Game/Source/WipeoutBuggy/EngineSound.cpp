@@ -3,8 +3,17 @@
 bool UEngineSound::Init(int32& SampleRate)
 {
 	NumChannels = 1;
+	FScopeLock Lock(&VoiceGuard);
 	Rate = SampleRate;
 	return true;
+}
+
+void UEngineSound::Render(TArray<float>& Out, int32 Num, int32 SampleRate)
+{
+	const int32 At = Out.AddZeroed(Num);
+	FScopeLock Lock(&VoiceGuard);
+	Rate = SampleRate;
+	GenerateLocked(Out.GetData() + At, Num);
 }
 
 float UEngineSound::Noise()
@@ -45,6 +54,11 @@ float UEngineSound::Recorded(const FCarVoice& V)
 int32 UEngineSound::OnGenerateAudio(float* Out, int32 Num)
 {
 	FScopeLock Lock(&VoiceGuard);
+	return GenerateLocked(Out, Num);
+}
+
+int32 UEngineSound::GenerateLocked(float* Out, int32 Num)
+{
 	const FCarVoice* V = Voice.Get();
 	const auto Begin = [&](int32 Kind, float Loud)
 	{

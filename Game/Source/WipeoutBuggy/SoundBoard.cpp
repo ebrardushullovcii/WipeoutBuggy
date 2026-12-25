@@ -353,12 +353,17 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch, float Delay, float From)
 {
 	FSound* S = Find(Name);
-	if (!S || !Place || !GEngine || (!GEngine->UseSound() && !Heard)) return;
+	if (!S || !IsValid(Place) || !GEngine || (!GEngine->UseSound() && !Heard)) return;
 	if (Delay > 0.f)
 	{
 		// Later, from the beginning. A sound that is stopped to wait is gone for good, because it cleans up after itself.
+		const int32 RoundSerial = Round ? Round->Serial : -1;
 		FTimerHandle T; TWeakObjectPtr<USoundBoard> Me = this; TOptional<FVector> Where; if (At) Where = *At;
-		Place->GetWorld()->GetTimerManager().SetTimer(T, [Me, Name, Where, Volume, Pitch, From] { if (Me.IsValid()) Me->Start(Name, Where.IsSet() ? &Where.GetValue() : nullptr, Volume, Pitch, 0.f, From); }, Delay, false);
+		Place->GetWorld()->GetTimerManager().SetTimer(T, [Me, Name, Where, Volume, Pitch, From, RoundSerial]
+		{
+			if (Me.IsValid() && IsValid(Me->Place) && (!Me->Round || Me->Round->Serial == RoundSerial))
+				Me->Start(Name, Where.IsSet() ? &Where.GetValue() : nullptr, Volume, Pitch, 0.f, From);
+		}, Delay, false);
 		return;
 	}
 	const double Now = FPlatformTime::Seconds();
@@ -421,11 +426,13 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	if (!Way || !Way->IsLoadingInProgress()) return;
 	TOptional<FVector> Where; if (At) Where = *At;
 	const FSoftObjectPath File = S->Files[Pick]; const bool bTune = S->bMusic;
-	Way->BindCompleteDelegate(FStreamableDelegate::CreateWeakLambda(this, [this, Name, File, Where, Volume, Tone, From, Now, bTune]
+	const int32 RoundSerial = Round ? Round->Serial : -1;
+	Way->BindCompleteDelegate(FStreamableDelegate::CreateWeakLambda(this, [this, Name, File, Where, Volume, Tone, From, Now, bTune, RoundSerial]
 	{
 		const float Since = float(FPlatformTime::Seconds() - Now);
 		USoundWave* Come = Cast<USoundWave>(File.ResolveObject());
-		if (Come && Place && Since < (bTune ? 2.f : .4f)) Voice(Name, Come, Where.IsSet() ? &Where.GetValue() : nullptr, Volume, Tone, bTune ? From + Since : From);
+		if (Come && IsValid(Place) && (!Round || Round->Serial == RoundSerial) && Since < (bTune ? 2.f : .4f))
+			Voice(Name, Come, Where.IsSet() ? &Where.GetValue() : nullptr, Volume, Tone, bTune ? From + Since : From);
 	}));
 }
 

@@ -55,6 +55,7 @@ struct FBuggyState
 	float AirTime = 0.f;
 	float AirFlips = 0.f;
 	float AirSpins = 0.f;
+	float HighUp = 0.f;
 	float WaterDepth = 0.f;
 	/** How much of its top speed the ground allows. In the air it stays what it was. */
 	float GroundPace = 1.f;

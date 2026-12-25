@@ -48,6 +48,8 @@ TSharedRef<FJsonObject> FSafeFile::Load(EFound& Found)
 	{
 		Found = EFound::Good;
 		bMainGood = true;
+		// A leftover .new beside a healthy main file is stale; drop it so a later crash falls back to .copy.
+		if (!bPretendFull && Files.FileExists(*Path(TEXT(".new")))) Files.Delete(*Path(TEXT(".new")));
 		// Once a day a copy moves into the row of older ones.
 		const FDateTime Newest = Files.GetTimeStamp(*Path(TEXT(".older-1")));
 		if (Newest == FDateTime::MinValue() || FDateTime::UtcNow() - Newest > FTimespan::FromHours(20))
@@ -75,11 +77,13 @@ TSharedRef<FJsonObject> FSafeFile::Load(EFound& Found)
 				const FString Stage = Path(TEXT(".new"));
 				if (bIsNew || Files.Copy(*Stage, *Path(Older)) == 0)
 				{
+					// Leave bMainGood false so an immediate post-recovery Save() (such as UProfile::Initialize)
+					// does not overwrite .previous with the backup we just recovered from.
 					if (Files.Move(*Path(), *Stage))
 					{
-						bMainGood = true;
 						if (bIsNew) Files.Copy(*Path(TEXT(".copy")), *Path());
 					}
+					else if (!bIsNew) Files.Delete(*Stage);
 				}
 			}
 			Found = EFound::Backup;
@@ -106,7 +110,7 @@ bool FSafeFile::Save(const TSharedRef<FJsonObject>& Root)
 	}
 	// A broken file must not replace the good one before it.
 	if (bMainGood) Files.Copy(*Path(TEXT(".previous")), *Path());
-	if (!Files.Move(*Path(), *New)) { UE_LOG(LogTemp, Error, TEXT("Cannot replace %s"), *Path()); return false; }
+	if (!Files.Move(*Path(), *New)) { Files.Delete(*New); UE_LOG(LogTemp, Error, TEXT("Cannot replace %s"), *Path()); return false; }
 	bMainGood = true;
 	// Right after that a second copy of the same, so one broken file costs nothing at all.
 	Files.Copy(*Path(TEXT(".copy")), *Path());
