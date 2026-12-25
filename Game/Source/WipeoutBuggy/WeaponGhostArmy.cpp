@@ -322,7 +322,7 @@ private:
 		const FSurfer* To = nullptr;
 		for (const FSurfer& S : Crowd().Surfers)
 		{
-			if (S.bDead || FVector::Dist2D(S.Pos, C) < Away) continue;
+			if (!ACrowd::IsFoe(S) || FVector::Dist2D(S.Pos, C) < Away) continue;
 			// A boss first, and then whoever is closest to the tank.
 			const bool bBoss = S.Info->bBoss, bHas = To && To->Info->bBoss;
 			if (!To || (bBoss && !bHas) || (bBoss == bHas && FVector::Dist2D(S.Pos, Tank) < FVector::Dist2D(To->Pos, Tank))) To = &S;

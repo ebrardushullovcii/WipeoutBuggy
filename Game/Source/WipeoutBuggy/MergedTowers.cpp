@@ -414,12 +414,12 @@ TArray<FSurfer*> FMergedAct::Targets()
 		}
 		if (T.Site->Near[Road].X > RoadWithin) return Out;
 		// Everybody on that road, and whoever walks past close by without one.
-		for (FSurfer& S : C->Surfers) if (!S.bDead && (C->IsOffRoad(S) ? FVector2f::Distance(S.Flat(), Flat()) < CloseBy * 100.f : S.Road == Road)) Out.Add(&S);
+		for (FSurfer& S : C->Surfers) if (ACrowd::IsFoe(S) && (C->IsOffRoad(S) ? FVector2f::Distance(S.Flat(), Flat()) < CloseBy * 100.f : S.Road == Road)) Out.Add(&S);
 	}
-	else if (Merge.bOnlyWet) { for (FSurfer& S : C->Surfers) if (!S.bDead && C->Clock() < S.WetUntil) Out.Add(&S); }
+	else if (Merge.bOnlyWet) { for (FSurfer& S : C->Surfers) if (ACrowd::IsFoe(S) && C->Clock() < S.WetUntil) Out.Add(&S); }
 	else Out = C->Gather(Flat(), Merge.Radius * T.Reach);
-	// Tank Topps's team, and whoever is hidden or rides on the car
-	Out.RemoveAll([this](const FSurfer* S) { return S->bOurs || C->Special.Hides(*S); });
+	// Whoever is hidden or rides on the car
+	Out.RemoveAll([this](const FSurfer* S) { return C->Special.Hides(*S); });
 	return Out;
 }
 
@@ -505,7 +505,7 @@ void FMergedAct::StrikeDue()
 	for (int32 i = 0; i < C->Surfers.Num(); ++i)
 	{
 		FSurfer& S = C->Surfers[i];
-		if (S.bDead) continue;
+		if (!ACrowd::IsFoe(S)) continue;
 		if (const double* When = Due.Find(S.Id); When && Now >= *When) { Due.Remove(S.Id); Strike(S); }
 		if (const double* When = S.bDead ? nullptr : Hurts.Find(S.Id); When && Now >= *When) { Hurts.Remove(S.Id); Harm(S); }
 	}

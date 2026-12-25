@@ -32,7 +32,7 @@ float ACrowd::LeftToTank(const FSurfer& S) const { return S.Info->bFlies ? FVect
 bool ACrowd::TurnBack(FSurfer& S, int32 ByTower)
 {
 	// Nobody runs forever: twice at most, and not when the wave is nearly over. Whoever already hits the tank stays there.
-	if (S.bDead || S.Info->bBoss || S.BackLeft > 0.f || S.Turns >= FMath::RoundToInt(Round->Rule("TurnMost")) || Round->SurfersLeft() < Round->Rule("TurnNotBelow")) return false;
+	if (!IsFoe(S) || S.Info->bBoss || S.BackLeft > 0.f || S.Turns >= FMath::RoundToInt(Round->Rule("TurnMost")) || Round->SurfersLeft() < Round->Rule("TurnNotBelow")) return false;
 	if (S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Cheer) return false;
 	++S.Turns;
 	S.BackLeft = Round->Rule("TurnBackMeters");
@@ -44,13 +44,13 @@ bool ACrowd::TurnBack(FSurfer& S, int32 ByTower)
 
 void ACrowd::WrongWay(FSurfer& S, float Seconds)
 {
-	if (S.bDead || S.Info->bBoss || S.Info->bFlies || S.Lure || S.Mood == ESurferMood::HitTank) return;
+	if (!IsFoe(S) || S.Info->bBoss || S.Info->bFlies || S.Lure || S.Mood == ESurferMood::HitTank) return;
 	S.WrongUntil = FMath::Max(S.WrongUntil, Now + Seconds);
 }
 
 bool ACrowd::Slip(FSurfer& S, float Seconds, int32 ByTower)
 {
-	if (S.bDead || S.Info->bBoss || S.Info->bFlies || !CanStop(S) || (S.Mood != ESurferMood::Walk && S.Mood != ESurferMood::GoHome && S.Mood != ESurferMood::Chase && S.Mood != ESurferMood::Roam)) return false;
+	if (!IsFoe(S) || S.Info->bBoss || S.Info->bFlies || !CanStop(S) || (S.Mood != ESurferMood::Walk && S.Mood != ESurferMood::GoHome && S.Mood != ESurferMood::Chase && S.Mood != ESurferMood::Roam)) return false;
 	Stop(S, Seconds, false, ByTower);
 	// Feet first, a little slide, and up again once the time is over.
 	const float A = FMath::DegreesToRadians(S.Yaw);
@@ -63,7 +63,7 @@ bool ACrowd::Slip(FSurfer& S, float Seconds, int32 ByTower)
 
 void ACrowd::Wear(FSurfer& S, float Taken, float Seconds, bool bWash)
 {
-	if (S.bDead) return;
+	if (!IsFoe(S)) return;
 	if (Now >= S.WornUntil || Taken >= S.Worn) { S.Worn = Taken; S.WornUntil = Now + Seconds; }
 	if (!bWash || S.bWashed) return;
 	S.bWashed = true;
@@ -74,13 +74,13 @@ void ACrowd::Wear(FSurfer& S, float Taken, float Seconds, bool bWash)
 
 void ACrowd::Weaken(FSurfer& S, float Share, float Seconds)
 {
-	if (S.bDead) return;
+	if (!IsFoe(S)) return;
 	S.Weak = Share; S.WeakUntil = FMath::Max(S.WeakUntil, Now + Seconds);
 }
 
 void ACrowd::MakeDizzy(FSurfer& S, float Seconds, float DamagePerSecond, int32 ByTower)
 {
-	if (S.bDead || S.Info->bBoss) return;
+	if (!IsFoe(S) || S.Info->bBoss) return;
 	S.DizzyUntil = Now + Seconds; S.DizzyDamage = DamagePerSecond; S.DizzyBy = ByTower;
 }
 

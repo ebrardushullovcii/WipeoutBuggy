@@ -227,7 +227,7 @@ UStaticMeshComponent* FTowerAct::Copy(FName Part)
 void FTowerAct::Ignite(FSurfer& S, float PerSecond, float Seconds)
 {
 	const double At = C->Clock();
-	if (S.bDead || (At < S.BurnUntil && S.Burn > PerSecond)) return;
+	if (!C->IsFoe(S) || (At < S.BurnUntil && S.Burn > PerSecond)) return;
 	S.Burn = PerSecond; S.BurnUntil = At + Seconds; S.BurnBy = T.Index;
 }
 

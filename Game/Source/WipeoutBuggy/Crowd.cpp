@@ -656,7 +656,7 @@ void ACrowd::RebuildRoadSurfers() const
 	RoadSurfers.Fill(Map->Roads.Num(), [this](int32 r) { return FMath::FloorToInt(Map->Roads[r].Length() / FRoadBuckets::Step) + 1; }, Surfers.Num(), [this](int32 i, int32& OutRoad, float& OutAlong)
 	{
 		const FSurfer& S = Surfers[i];
-		if (S.bDead || S.bUnder) return false;
+		if (!IsFoe(S)) return false;
 		OutRoad = S.Road; OutAlong = S.Along;
 		return true;
 	});
@@ -683,7 +683,7 @@ void ACrowd::Along(const FVector2f& From, const FVector2f& Dir, float Length, fl
 	{
 		if (!Surfers.IsValidIndex(i)) return;
 		FSurfer& S = Surfers[i];
-		if (S.bDead || S.bUnder) return;
+		if (!IsFoe(S)) return;
 		const FVector2f V = S.Flat() - From;
 		const float A = FVector2f::DotProduct(V, Dir);
 		if (A > 0.f && A < Length && FMath::Abs(V.X * Dir.Y - V.Y * Dir.X) < HalfWidth) Out.Add(&S);
@@ -1408,7 +1408,7 @@ void ACrowd::Play(FSurfer& S, ESurferClip Clip, float Rate, bool bRestart)
 
 float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 {
-	if (S.bDead || S.bOurs || S.bUnder || Damage <= 0.f) return 0.f;
+	if (!IsFoe(S) || Damage <= 0.f) return 0.f;
 	Damage *= FMax::Boost(*Round, From) * Taken(S);
 	if (S.Props & SmallCrowd::HardHat) Damage *= FSmallSurprises::HatShare;
 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
@@ -1431,10 +1431,10 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 
 void ACrowd::BlowToSea(FSurfer& S, float Along)
 {
-	if (InAir(S) || S.Info->bBoss) return;
+	if (!IsFoe(S) || InAir(S) || S.Info->bBoss || S.Mood == ESurferMood::Held) return;
 	if (S.TankSlot != INDEX_NONE) { TakenSlots.Remove(S.TankSlot); S.TankSlot = INDEX_NONE; }
 	const FRoad& R = Map->Roads[S.Road];
-	S.Along = Along; bRoadDirty = true; S.Tower = INDEX_NONE; S.AngryUntil = 0; S.bSwinging = false;
+	S.Along = Along; bRoadDirty = true; S.Tower = INDEX_NONE; S.Lure = 0; S.bLureThere = false; S.AngryUntil = 0; S.bSwinging = false;
 	const FVector2f P = R.At(Along, S.Off);
 	S.Pos = FVector(P.X, P.Y, Ground(P, 1500.f) + 700.f);
 	S.Was = S.Pos; S.Vel = FVector(0, 0, -200.f);
@@ -1516,7 +1516,7 @@ void ACrowd::Burst(const FSurfer& S)
 
 void ACrowd::Ground(FSurfer& S, float Seconds, float Taken)
 {
-	if (!S.Info->bFlies) return;
+	if (!IsFoe(S) || !S.Info->bFlies) return;
 	if (S.Info->Name == "KiteCaptain" && S.Kind)
 	{
 		// He falls, gets up and takes off again as one long move, always just as long. Then he has learned something for a while.
@@ -1534,7 +1534,7 @@ void ACrowd::Ground(FSurfer& S, float Seconds, float Taken)
 void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 ByTower, bool bForce)
 {
 	if (InAir(S)) { const ATowerActor* T = Round->Tower(ByTower); if (!T || !T->Info || T->Info->Name != "GiantFan") return; }
-	if (S.bDead || S.bUnder || (Now < S.PushRest && !bForce) || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) return;
+	if (!IsFoe(S) || (Now < S.PushRest && !bForce) || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) return;
 	const float P = Metres * S.Info->PushTaken;
 	if (P <= 0.05f) return;
 	if (Fresh.Pushed(S, P, Direction, ByTower, bForce)) { bRoadDirty = true; return; }
@@ -1551,7 +1551,7 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 
 void ACrowd::Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower, bool bForce)
 {
-	if (S.bDead || S.bUnder || (!bForce && !CanStop(S))) return;
+	if (!IsFoe(S) || (!bForce && !CanStop(S))) return;
 	if (S.Info->bBoss && !bForce)
 	{
 		S.StaggerUntil = FMath::Max(S.StaggerUntil, Now + Seconds * 0.1);
@@ -1575,7 +1575,7 @@ void ACrowd::Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower, bool b
 
 void ACrowd::Chill(FSurfer& S, float Share, float Seconds, int32 ByTower)
 {
-	if (S.bDead || S.bUnder) return;
+	if (!IsFoe(S)) return;
 	Share = FMath::Min(Round->Rule("MostSlow"), Share * S.Info->SlowTaken);
 	if (Now >= S.SlowUntil || Share >= S.Slow) { S.Slow = Share; S.SlowUntil = Now + Seconds; }
 	if (ByTower != INDEX_NONE) { S.HeldBy = ByTower; S.HeldUntil = Now + 3.0; }
@@ -1583,7 +1583,7 @@ void ACrowd::Chill(FSurfer& S, float Share, float Seconds, int32 ByTower)
 
 void ACrowd::KnockDown(FSurfer& S, const FVector& Speed)
 {
-	if (S.bDead || S.Info->bBoss || S.Mood == ESurferMood::Held) return;
+	if (!IsFoe(S) || S.Info->bBoss || S.Mood == ESurferMood::Held) return;
 	if (S.Info->bFlies) { Ground(S, 4.f); S.Lift = 0.f; }
 	S.Vel = Speed;
 	S.SpinSpeed = Dice.FRandRange(-240.f, 240.f);
@@ -1594,7 +1594,7 @@ void ACrowd::KnockDown(FSurfer& S, const FVector& Speed)
 
 bool ACrowd::Hold(FSurfer& S, float Seconds, ESurferClip Clip, bool bForce)
 {
-	if (S.bDead || S.Mood == ESurferMood::Held || S.Info->bBoss || S.Info->PushTaken < 0.2f || (!bForce && Now < S.StopRest)) return false;
+	if (!IsFoe(S) || S.Mood == ESurferMood::Held || S.Info->bBoss || S.Info->PushTaken < 0.2f || (!bForce && Now < S.StopRest)) return false;
 	if (S.Info->bFlies) { Ground(S, Seconds + 3.f); S.Lift = 0.f; }
 	S.HoldUntil = Now + Seconds;
 	S.StopRest = S.HoldUntil + Round->Rule("StunRestSeconds");
@@ -1617,7 +1617,7 @@ void ACrowd::LetGo(FSurfer& S, const FVector& Speed, ESurferClip Clip)
 
 void ACrowd::StartRide(FSurfer& S, const FVector2f& Direction, float Seconds)
 {
-	if (S.bDead || S.Info->bBoss || InAir(S) || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held || Now < S.PushRest) return;
+	if (!IsFoe(S) || S.Info->bBoss || InAir(S) || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held || Now < S.PushRest) return;
 	S.PushRest = Now + Round->Rule("PushRestSeconds");
 	S.Vel = FVector(Direction.X, Direction.Y, 0);
 	S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Direction.Y, Direction.X));
@@ -1688,7 +1688,7 @@ bool ACrowd::DirectWalk(const FVector2f& From, const FVector2f& To) const
 bool ACrowd::Lure(FSurfer& S, int32 Id, float Stay)
 {
 	FAttraction* A = Attraction(Id);
-	if (!A || S.bDead || S.bOurs || S.bUnder || S.Info->bBoss || S.Lure || S.Mood == ESurferMood::Cheer || (S.Info->bHuntsCar && !A->bHunters)) return false;
+	if (!A || !IsFoe(S) || S.Info->bBoss || S.Lure || S.Mood == ESurferMood::Cheer || (S.Info->bHuntsCar && !A->bHunters)) return false;
 	if (A->bGroundOnly && InAir(S)) return false;
 	if (A->bNoChains && (S.Info->Name == "ChainSurfer" || Newer.InRing(S))) return false;
 	if (A->bDirectWay && !DirectWalk(S.Flat(), FVector2f(A->At.X, A->At.Y))) return false;

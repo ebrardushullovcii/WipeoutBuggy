@@ -1,0 +1,53 @@
+# Seeded reproducers for friendly fire on Tank Topps allies (bOurs)
+# fixed via the central ACrowd::IsFoe(S) check.
+name: Friendly fire on Tank Topps allies
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 35
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+
+# 1. GiantFan Cat 6 blows Tank Topps allies into the sea, evicting them from the team
+[GiantFan_Cat6_with_ShirtCannon]
+set: enemies.SurferNoodles.Health = 500
+wave 6: 40 SurferNoodles in groups of 8 on road 1 from 0 over 20
+tower: ShirtCannon 6/0 on square 7
+tower: GiantFan 6/0 on square 8
+
+# 2. Freezer IceBeam stays locked on converted allies instead of switching targets
+[Freezer_IceBeam_with_ShirtCannon]
+set: enemies.SurferNoodles.Health = 500
+wave 6: 40 SurferNoodles in groups of 8 on road 1 from 0 over 20
+tower: ShirtCannon 6/0 on square 7
+tower: Freezer 0/3 on square 8
+
+# 3. WaterCannon Boss Melter stays locked on converted allies and includes them in Along()
+[WaterCannon_Pressure_with_ShirtCannon]
+set: enemies.SurferNoodles.Health = 500
+wave 6: 40 SurferNoodles in groups of 8 on road 1 from 0 over 20
+tower: ShirtCannon 6/0 on square 7
+tower: WaterCannon 0/6 on square 8
+
+# 4. Freezer Ice Age freezes converted allies and writes Brittle/ShatterShare onto them
+[Freezer_IceAge_with_ShirtCannon]
+set: enemies.SurferNoodles.Health = 500
+set: tower_stats.Freezer_Blizzard_6_IceAgeEvery.Value = 8
+wave 6: 40 SurferNoodles in groups of 8 on road 1 from 0 over 20
+tower: ShirtCannon 6/0 on square 7
+tower: Freezer 6/0 on square 8
+
+# 5. GhostArmy Babysitter picks a converted ally on road 1 instead of real enemies on road 2
+[GhostArmy_Babysitter_with_ShirtCannon]
+seconds: 25
+set: enemies.SurferNoodles.Health = 500
+set: merge_effect_stats.GhostArmy_AwayMetres.Value = 10
+enemies: 3 SurferNoodles on road 1 at 60
+wave 6: 15 SurferNoodles in groups of 5 on road 2 from 4 over 8
+place: 140 120 0
+tower: ShirtCannon 6/0 on square 7
+weapon: GhostArmy 1

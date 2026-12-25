@@ -28,7 +28,7 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 		for (int32 i = 0; i < C->Surfers.Num(); ++i)
 		{
 			FSurfer& S = C->Surfers[i];
-			if (S.bDead || S.Road != Road) continue;
+			if (!ACrowd::IsFoe(S) || S.Road != Road || S.Mood == ESurferMood::Held) continue;
 			S.HeldBy = Index; S.HeldUntil = C->Clock() + 3.0;
 			if (C->InAir(S)) { C->Hurt(S, Stat("HurricaneDamage"), Me); continue; }
 			C->BlowToSea(S, Dice.FRandRange(0.f, 14.f));
@@ -136,7 +136,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 		for (int32 i = 0; i < C->Surfers.Num(); ++i)
 		{
 			FSurfer& S = C->Surfers[i];
-			if (S.bDead) continue;
+			if (!ACrowd::IsFoe(S)) continue;
 			if (Shown++ < 36) Zap(Up(S.Pos, 3200.f), S.Pos, 60.f, Spark, 0.45f);
 			C->Hurt(S, Stat("BigBangDamage") * (Now < S.WetUntil ? WetTimes : 1.f), Me);
 		}
