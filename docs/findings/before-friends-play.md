@@ -91,6 +91,28 @@ In the order of how long a friend spends in it. Each part is added here when it'
 3. Measuring the ground from helper threads leans on Unreal's own lock around its collision scene. That's how Unreal means it to be used, and it has run on the PC for weeks, but it can't be tried in the cloud.
 4. The checks that the heights aren't written while helpers read are only in development builds. That's by design: they found nothing there, and a friends' copy doesn't pay for them.
 
+### 3. Bosses and surprises: read, one find
+
+**Read:** the bosses' moves and fights (`BossMoves`, `FreshBosses`, `FreshFights`), the special kinds with their jobs, stunts and chains (`SpecialEnemies`, `SpecialJobs`, `SpecialStunts`, `ChainRings`), the big surprises (`Surprises`, `Moments`, `RunawayChest`, `Dustin`, `TankHats`), the dam's ending (all `Finale*` files, `DamFinale`, `RoundClock.h`), every tower character (`ClamAct`, `GlareAct`, `GurgleAct`, `KickerAct`, `MaxAct`, `NorbertAct`, `OuchAct`, `PhonyAct`, `SubletAct`, `ToppsAct`, `WhistlerAct`, `WeaponJugglingAct`) and the small surprises of every map (`SmallSurprises`, `SmallCoast`, `SmallRedwater`, `SmallDam`, `SmallCorn`, `SmallMoon`, `SmallSki`, `SmallAirport`, `SmallNewMaps`, `SmallShapes`). All of it is read, not run, apart from what the play suites already drive.
+
+**The find: towers built beside the squares can go missing after continuing several times in one sitting.** It was found on the way, in `RoundSave.cpp`, and it's certain. A tower built freely gets a place of its own in a list that holds 128 of them. Building uses an emptied place again first. Loading a saved round didn't: it took a new place for every such tower, every time. A map isn't loaded again when you continue on the map you're already on, or start a new round there, so the list kept what earlier rounds left. Once it was full, the loader gave the tower's price back as XP instead of building it. With 30 free towers that's the fifth Continue on one map without leaving the game. Nothing crashes, the towers are just gone. The repair makes the loader use emptied places first, as building does, with a test that continues six times and counts the towers.
+
+**Why nothing else here can crash, freeze or leave a friend stuck:**
+
+- **Every surprise can be left.** Each one ends by its own clock, whatever the player does, and each one's `Stop` gives back what it took: held surfers go back to their road, a paid-for chest still drops, hidden map pieces are shown again. A surfer who dies or leaves in the middle is found by number each frame, never by a remembered address, so nobody is waited for.
+- **Every character's `End` runs** when its tower goes, from the tower's own `EndPlay`. What characters share between towers (the phonies, Whistler's posts, Norbert's trips, Max's stage, Topps's teams) is either cleaned there or keyed to the round and thrown away with it.
+- **Lists that are walked while they shrink** are walked backwards or with an iterator made for it. Lists that are collected first and acted on afterwards hold surfers only for that one call, and the crowd's list doesn't grow in between (part 2).
+- **Divisions** are by lengths and times that are held above zero where they're set.
+- **Missing art** switches a surprise off before it starts (`HasArt`), and the plain shapes the new maps' surprises fall back on are in the cook list (`/Engine/BasicShapes`), with a pool that ignores a shape that didn't load.
+- **The dam's ending can always be left**, at every step, and a wave can always end: Topps's teams dissolve when nobody is left to join.
+
+**Noticed, harmless** (guesses, none of them changed):
+
+1. Opening a picture taken in the middle of a wave doubles twins that were already paired. Friends never open such a picture, it's a tool for looking at moments.
+2. A few loops over the towers' list don't check for an empty entry. The list never holds one.
+3. Some numbers from the tuning table are used as they are (a speed of zero would leave the gulls circling forever). The table that ships has sound values, and friends can't change them without F1.
+4. `Data/hitch_places.json` is trusted as it's read. It's the game's own file.
+
 ## The shortest run that shows memory growth
 
 Only the PC can show it, because the harness never gives memory back. The game already has the tool (`-LoadTest`, see [loading](../loading.md)): it opens a list of levels one after the other, waits on each until everything has arrived, collects garbage, notes the memory and quits. The list just has to go round more than once. Three maps and one race, ten laps, about fifteen minutes:
