@@ -156,6 +156,31 @@ In the order of how long a friend spends in it. Each part is added here when it'
 1. A few menu actions use the running round without asking whether there is one. They're only offered while a round runs.
 2. The driving sign with the speed and the boost bar uses the engine's own font, not the game's. It works, it only looks different from the rest.
 
+### 6. Map tricks: read, nothing certain
+
+**Read:** the shared part (`MapTrick`, `MapTables`, `MapEventClock`, `MapForces`), each map's trick (`AirportTrick`, `CornTrick` with `CornField` and `CornLanes`, `MoonTrick`, `SkiTrick` with `FlyAways`; `ShipTrick` was part 4), the water (`MovingWater`, `DrainFlood`, `DrainRules`, `DrainSky`), `CrowdTricks`, `InTheWay` and `SoftSpots`.
+
+**Why a map's trick can't crash, freeze or leave a friend stuck:**
+
+- **Every hook into the crowd runs on the game thread.** The crowd's two parallel loops only work out pushes and draw data. A map's say on pace, way, lift and what happens after a move is asked in the serial part, so a trick may hurt, hold or throw a surfer right there.
+- **Every big event ends.** It ends after its seconds from `map_events.csv`, when the fight of its wave ends, or when the trick itself says so, whichever comes first. Ending always runs the trick's clean-up: the combine lets the car out of its bale, the snowman's head bursts and lets everybody go, the moon lets everybody fall, the plane stands.
+- **Starting over in the middle of an event is fine.** The round puts the car back to the start, which also lets go of a car that's held, and the trick forgets its bales, floaters, bags and queue for the new round.
+- **A missing or broken file switches a trick off instead of crashing.** Without `corn-cells.bin.gz` the field isn't planted and every corn step returns early. Without the plane's ground file the plane lands and people walk through it, with a line in the log. Without a zone in `map_zones.csv` the event that needs it doesn't start. A number missing from `map_tricks.csv` counts as 0 and is logged.
+- **The background work of the corn lanes** runs on a copy and hands back only its result. The heights it needs are read once at the start, on the game thread, and the trick waits for the work before it goes.
+- **The walk grid is swapped safely** when the plane has landed: the grid first waits for its own background work, and only the game thread reads it.
+- **Lists have caps:** 250 belts, 250 wheel tracks in the corn, 320 marks behind the snowman's head, 12 flying fences at once. Bags, bales and held surfers leave their lists when they land, die or are let go.
+- **Things that fly away on the ski slope** are looked up weakly, so a fence that's gone is skipped. They stand again after their time.
+- **The flood in the drain race** hands its push to the rivals' physics thread behind one lock, and forgets every car when the race is gone.
+
+**Noticed, harmless** (guesses, none of them changed):
+
+1. The chairlift, the snowman's own head (`SkiTrick`) and the lever's arm (`MoonTrick`) are remembered by a plain address. They belong to the level's art and live as long as the level. They could only go stale if someone flips "The graphics card picks what to draw" in F1 in the middle of a round, and only if those meshes have several levels of detail, which can't be seen from the code. Friends have no F1. Whoever works in these two files next could make the three weak, like the plane in `AirportTrick` already is.
+2. If the plane's ground file were there but broken, the airport would lose its walk grid and everybody would stay on the roads for the rest of the round. The shipped file is read by the same check as every map's own.
+3. `DrainFlood` takes it that a track's jump lips and gaps come in pairs, as `RaceTrack` does (part 4).
+4. A moon edge with no width in `map_zones.csv` would make the edge push meaningless, not crash. The shipped zone has a size.
+
+**All six parts are through: nothing certain turned up in any of them.**
+
 ## The shortest run that shows memory growth
 
 Only the PC can show it, because the harness never gives memory back. The game already has the tool (`-LoadTest`, see [loading](../loading.md)): it opens a list of levels one after the other, waits on each until everything has arrived, collects garbage, notes the memory and quits. The list just has to go round more than once. Three maps and one race, ten laps, about fifteen minutes:
