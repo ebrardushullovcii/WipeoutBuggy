@@ -1578,6 +1578,184 @@ namespace
 		Expect(!ResA.empty() && ResA == ResB, "continuous vs save-every-wave exact match:\n  base: " + ResA + "\n  cont: " + ResB);
 	}
 
+	static void TestSafeFileStaleNewAndPreviousPreserved(const std::string& Repo)
+	{
+		// 1. A stale .new beside a healthy main file must be deleted on Good load so a later crash uses .copy, not stale .new.
+		const std::string Dir = TempDir("sf_stale_new");
+		SetCmd(Repo, Dir);
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			Expect(F.Save(MakeProfileJson(1, 200)), "initial save 200");
+		}
+		WriteRaw(Dir + "/Profile.new.json", ToJsonStr(MakeProfileJson(1, 100)));
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+			const TSharedRef<FJsonObject> O = F.Load(Found);
+			Expect(Found == FSafeFile::EFound::Good && O->GetIntegerField(TEXT("points")) == 200, "healthy main loads Good (200)");
+			Expect(!fs::exists(Dir + "/Profile.new.json"), "stale .new removed on Good load");
+		}
+		WriteRaw(Dir + "/Profile.json", "{\"version\": 1, \"poi");
+		{
+			FSafeFile F(TEXT("Profile"), false);
+			FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+			const TSharedRef<FJsonObject> O = F.Load(Found);
+			Expect(Found == FSafeFile::EFound::Backup, "truncated main recovers from backup");
+			Expect(O->GetIntegerField(TEXT("points")) == 200, "recovers newer .copy (200), not stale .new (100), got " + std::to_string(O->GetIntegerField(TEXT("points"))));
+		}
+
+		// 2. Recovering from backup and immediately saving (as UProfile::Initialize does) must not overwrite .previous.
+		const std::string Dir2 = TempDir("sf_prev_keep");
+		{
+			UProfile* P = NewProfile(Repo, Dir2);
+			P->SetPoints(100);
+			P->SetPoints(200);
+		}
+		const TSharedPtr<FJsonObject> PrevBefore = ParseJson(ReadRaw(Dir2 + "/Profile.previous.json"));
+		Expect(PrevBefore && PrevBefore->GetIntegerField(TEXT("points")) == 100, ".previous holds 100 before crash");
+		WriteRaw(Dir2 + "/Profile.json", "");
+		{
+			UProfile* P = NewProfile(Repo, Dir2);
+			Expect(P->Points() == 200, "recovered 200 points from .copy");
+		}
+		const TSharedPtr<FJsonObject> PrevAfter = ParseJson(ReadRaw(Dir2 + "/Profile.previous.json"));
+		Expect(PrevAfter && PrevAfter->GetIntegerField(TEXT("points")) == 100, ".previous still holds 100 after backup recovery Save, got " + std::to_string(PrevAfter ? PrevAfter->GetIntegerField(TEXT("points")) : -1));
+	}
+
+	static void TestRoundSaveCorruptResultAndNegativeMerge(const std::string& Repo)
+	{
+		// 1. Corrupt non-endless result with waves=1000, cleared=1000 must not award 18,000 pts or poison Profile Best.Of=1000.
+		const std::string Dir = TempDir("rs_bad_res");
+		{
+			UProfile* P = NewProfile(Repo, Dir);
+			P->SetPoints(500);
+		}
+		WriteRaw(Dir + "/Round.json",
+			"{\"version\": 1, \"rounds\": 0, \"round\": {"
+			"\"map\": \"Coast\", \"difficulty\": \"Medium\", \"mode\": \"Normal\", \"endless\": false, \"wave\": 1,"
+			"\"result\": {\"waves\": 1000, \"cleared\": 1000}}}");
+		{
+			ResetRoundSaveSingleton();
+			UProfile* P = NewProfile(Repo, Dir);
+			Expect(FRoundSave::Get().Has(*P), "corrupt result round exists");
+			Expect(FRoundSave::Get().Worth(*P) == 0, "corrupt waves=1000 Worth is 0, got " + std::to_string(FRoundSave::Get().Worth(*P)));
+			FRoundSave::Get().CashIn(*P);
+			Expect(P->Points() == 500, "corrupt waves=1000 CashIn awards 0 points, got " + std::to_string(P->Points()));
+			Expect(P->InFile(TEXT("records")) == 0, "corrupt waves=1000 CashIn does not poison Profile records");
+		}
+
+		// 2. Cleared() and Line() clamp huge endless extra to MostExtra (200).
+		const std::string DirEx = TempDir("rs_cleared_cap");
+		WriteRaw(DirEx + "/Round.json",
+			"{\"version\": 1, \"rounds\": 0, \"round\": {"
+			"\"map\": \"Coast\", \"difficulty\": \"Medium\", \"endless\": true, \"extra\": 100000}}");
+		{
+			ResetRoundSaveSingleton();
+			UProfile* P = NewProfile(Repo, DirEx);
+			Expect(FRoundSave::Get().Has(*P), "huge extra round exists");
+			Expect(FRoundSave::Get().Cleared() == 200, "Cleared() clamped to MostExtra (200), got " + std::to_string(FRoundSave::Get().Cleared()));
+			Expect(FRoundSave::Get().Line() == TEXT("extra wave 201"), "Line() uses clamped extra wave, got " + ToUtf8(*FRoundSave::Get().Line()));
+		}
+
+		// 3. Negative or missing merge index must not clamp to 0 and trigger a spurious merge with tower 0.
+		const std::string DirM = TempDir("rs_neg_merge");
+		const std::string Stage = TempDir("rs_neg_stage");
+		{
+			UProfile* P = nullptr;
+			ARoundGame* R = OpenCoastNormal(Stage, P);
+			if (!R || !P) { Expect(false, "opened Coast stage"); return; }
+			R->Xp = 50000;
+			R->WaveNow = 5;
+			ATowerActor* T0 = R->Build(0, "WaterCannon");
+			ATowerActor* T1 = R->Build(1, "Freezer");
+			Expect(T0 && T1, "built two mergeable towers");
+			if (T0 && T1)
+			{
+				for (int i = 0; i < 6 && T0->CanUpgrade(0); ++i) T0->Upgrade(0);
+				for (int i = 0; i < 6 && T1->CanUpgrade(0); ++i) T1->Upgrade(0);
+			}
+			FRoundSave::Get().Keep(*R, *P);
+		}
+		const TSharedPtr<FJsonObject> Root = ParseJson(ReadRaw(Stage + "/Round.json"));
+		const TSharedPtr<FJsonObject>* RoundObj = nullptr;
+		if (!Root || !Root->TryGetObjectField(TEXT("round"), RoundObj) || !RoundObj) { Expect(false, "parsed stage Round.json"); return; }
+		TArray<TSharedPtr<FJsonValue>> BadMerges;
+		{
+			const TSharedRef<FJsonObject> Neg = MakeShared<FJsonObject>();
+			Neg->SetNumberField(TEXT("one"), -5);
+			Neg->SetNumberField(TEXT("two"), 1);
+			BadMerges.Add(MakeShared<FJsonValueObject>(Neg));
+			const TSharedRef<FJsonObject> Missing = MakeShared<FJsonObject>();
+			Missing->SetNumberField(TEXT("two"), 1);
+			BadMerges.Add(MakeShared<FJsonValueObject>(Missing));
+		}
+		(*RoundObj)->SetArrayField(TEXT("merges"), BadMerges);
+		WriteRaw(DirM + "/Round.json", ToJsonStr(Root.ToSharedRef()));
+		{
+			UProfile* P = nullptr;
+			ARoundGame* R = OpenCoastNormal(DirM, P);
+			if (!R || !P) { Expect(false, "opened Coast load"); return; }
+			Expect(FRoundSave::Get().Load(*R, *P), "loaded round with bad merge indices");
+			Expect(R->Towers.Num() == 2 && !R->Towers[0]->IsHidden() && !R->Towers[1]->IsHidden(),
+				"negative/missing merge index must not merge with tower 0 (towers=" + std::to_string(R->Towers.Num()) + ")");
+		}
+	}
+
+	static void TestTunePanelCamFovEmptyAndLifecycle(const std::string& Repo)
+	{
+		// 1. Valid CamFov saved with Settings FOV = +20 (raw 30 -> 50 deg) must reload intact even when Initialize() saw Live.Fov == 0.
+		const std::string DirFov = TempDir("tp_camfov");
+		const std::string FileFov = DirFov + "/DrivingTune.json";
+		WriteRaw(FileFov, "{\"setup\": 1, \"setups\": [{\"CamFov\": {\"value\": 30}}, {}, {}]}");
+		FGameSettings::Live.Fov = 0.f;
+		{
+			UTunePanel* P = NewTunePanel(Repo, FileFov);
+			Expect(FMath::IsNearlyEqual((float)P->Field("CamFov"), 30.f, 0.01f),
+				"CamFov raw=30 preserved on reload with Live.Fov=0 (got " + std::to_string(P->Field("CamFov")) + ")");
+			P->Deinitialize();
+			Expect(P->ChoiceCounts.IsEmpty() && P->TuningBounds.IsEmpty() && P->LineBounds.IsEmpty(),
+				"Deinitialize clears ChoiceCounts, TuningBounds, and LineBounds");
+		}
+		// Also test upper edge (saved with Settings FOV = -20 -> raw 140) when Live.Fov = +20.
+		const std::string FileFovHi = DirFov + "/DrivingTuneHi.json";
+		WriteRaw(FileFovHi, "{\"setup\": 1, \"setups\": [{\"CamFov\": {\"value\": 140}}, {}, {}]}");
+		FGameSettings::Live.Fov = 20.f;
+		{
+			UTunePanel* P = NewTunePanel(Repo, FileFovHi);
+			Expect(FMath::IsNearlyEqual((float)P->Field("CamFov"), 140.f, 0.01f),
+				"CamFov raw=140 preserved on reload with Live.Fov=+20 (got " + std::to_string(P->Field("CamFov")) + ")");
+			P->Deinitialize();
+		}
+		FGameSettings::Live.Fov = 0.f;
+
+		// 2. Empty {} in DrivingTune.json must fall back to valid .copy.
+		const std::string DirEmpty = TempDir("tp_empty_copy");
+		const std::string FileEmpty = DirEmpty + "/DrivingTune.json";
+		FCalmView::Pretend = 0.f;
+		WriteRaw(FileEmpty, "{}");
+		WriteRaw(FileEmpty + ".copy", "{\"setup\": 1, \"other\": {\"MapSurroundingsVolume\": {\"value\": 170}}}");
+		{
+			UTunePanel* P = NewTunePanel(Repo, FileEmpty);
+			Expect(FMath::IsNearlyEqual(FMapMusic::Volume, 1.7f, 0.01f),
+				"empty {} DrivingTune.json falls back to .copy (got volume=" + std::to_string(FMapMusic::Volume) + ")");
+			P->Deinitialize();
+		}
+	}
+
+	static void TestSettingsOversizedKeybindNoCollision(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("gs_collide");
+		const std::string Huge = HugeStr(1500);
+		// Boost default is LeftShift; Drift is explicitly bound to LeftShift while Boost has an oversized/invalid value.
+		WriteRaw(Dir + "/Settings.json",
+			"{\"version\": 1, \"buttons\": {\"Boost, keyboard\": \"" + Huge + "\", \"Drift, keyboard\": \"LeftShift\"}}");
+		SetCmd(Repo, Dir);
+		FGameSettings& S = FGameSettings::Get();
+		Expect(S.KeyOf(EAct::Drift, false) == EKeys::LeftShift, "Drift kept LeftShift");
+		Expect(S.KeyOf(EAct::Boost, false) != EKeys::LeftShift && S.KeyOf(EAct::Boost, false).IsValid(),
+			"Boost reassigned to non-colliding key instead of colliding on LeftShift (got " + ToUtf8(*S.KeyOf(EAct::Boost, false).ToString()) + ")");
+	}
+
 	struct FCase { const char* Name; bool bNeedsMap; void (*Fn)(const std::string&); };
 
 	static bool RunForked(const FCase& C, const std::string& Repo)
@@ -1648,6 +1826,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps)
 		{ "safefile_interrupted_move_truncated_main", false, TestSafeFileInterruptedMoveTruncatedMain },
 		{ "safefile_fallback_chain", false, TestSafeFileFallbackChain },
 		{ "safefile_full_disk", false, TestSafeFileFullDisk },
+		{ "safefile_stale_new_and_previous_preserved", false, TestSafeFileStaleNewAndPreviousPreserved },
 		{ "profile_roundtrip_and_backup", false, TestProfileRoundtripAndBackup },
 		{ "profile_interrupted_move_keeps_latest", false, TestProfileInterruptedMoveKeepsLatest },
 		{ "profile_wrong_and_huge_values", false, TestProfileWrongAndHugeValues },
@@ -1660,15 +1839,18 @@ int TestSaves(const std::string& Repo, const std::string& Maps)
 		{ "roundsave_huge_endless_extra", true, TestRoundSaveHugeEndlessExtra },
 		{ "roundsave_wrong_and_huge_values", true, TestRoundSaveWrongAndHugeValues },
 		{ "roundsave_corrupt_cashin_protects_profile", false, TestRoundSaveCorruptCashInProtectsProfile },
+		{ "roundsave_corrupt_result_and_negative_merge", true, TestRoundSaveCorruptResultAndNegativeMerge },
 		{ "roundsave_older_version_minimal", true, TestRoundSaveOlderVersionMinimal },
 		{ "roundsave_corrupt_moment", true, TestRoundSaveCorruptMoment },
 		{ "settings_roundtrip_and_backup", false, TestSettingsRoundtripAndBackup },
 		{ "settings_corrupt_and_huge", false, TestSettingsCorruptAndHuge },
 		{ "settings_older_version_and_conflict", false, TestSettingsOlderVersionAndConflict },
 		{ "settings_interrupted_recovery", false, TestSettingsInterruptedRecovery },
+		{ "settings_oversized_keybind_no_collision", false, TestSettingsOversizedKeybindNoCollision },
 		{ "tunepanel_legacy_and_roundtrip", false, TestTunePanelLegacyAndRoundtrip },
 		{ "tunepanel_interrupted_recovery", false, TestTunePanelInterruptedRecovery },
 		{ "tunepanel_wrong_and_huge_values", false, TestTunePanelWrongAndHugeValues },
+		{ "tunepanel_camfov_empty_and_lifecycle", false, TestTunePanelCamFovEmptyAndLifecycle },
 		{ "hats_roundtrip_and_corrupt", false, TestHatsRoundtripAndCorrupt },
 		{ "hats_interrupted_recovery", false, TestHatsInterruptedRecovery },
 		{ "racedirector_records", false, TestRaceDirectorRecords },
