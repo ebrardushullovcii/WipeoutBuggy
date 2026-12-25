@@ -12,6 +12,7 @@
 #include "Components/AudioComponent.h"
 #include "Crowd.h"
 #include "FirstHour.h"
+#include "FlyerFacts.h"
 #include "Sound/SoundBase.h"
 #include "TunePanel.h"
 #include "UObject/UObjectIterator.h"
@@ -25,6 +26,7 @@
 #include "HAL/FileManager.h"
 #include "InputKeyEventArgs.h"
 #include "Arsenal.h"
+#include "LookOne.h"
 #include "LootField.h"
 #include "MergedTowers.h"
 #include "RoundSave.h"
@@ -997,6 +999,48 @@ void AMenuTest::Fill()
 			{ TEXT("wave"), 90.f, [this] { Round->SkipTo(12); Round->StartWave(); }, [Near] { return Near() >= 3; }, false, true } };
 		for (int32 i = 1; i <= 8; ++i) Stops.Add({ FString::Printf(TEXT("fires_%02d"), i), .45f, nullptr, [Near, i] { if (i == 1 || i == 8) UE_LOG(LogTemp, Display, TEXT("MENU: %d surfers within 28 m of the two towers"), Near()); return true; } });
 		Stops.Add({ TEXT("still_one"), .3f, nullptr, [Tells] { return Tells(TEXT("after firing")); }, false });
+		return;
+	}
+	if (Name == TEXT("lookone"))
+	{
+		// Look 1, the part of Ultra the owner chose: what the game and F1 say at Ultra and at High, switched off and on while driving, and pictures from the car on this map.
+		// -LookOnly: just the pictures from the car, for the other maps.
+		const auto Says = [](const TCHAR* When) { const FString Now = FLookOne::Summary(); UE_LOG(LogTemp, Display, TEXT("MENU: look 1 %s: %s"), When, *Now); return Now; };
+		const auto Quality = [this](int32 Level) { for (const TCHAR* Group : { TEXT("sg.ShadowQuality"), TEXT("sg.PostProcessQuality") }) GEngine->Exec(GetWorld(), *FString::Printf(TEXT("%s %d"), Group, Level)); };
+		const auto Drive = [this](float Throttle) { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Throttle; };
+		const auto Panel = [this] { return GetGameInstance()->GetSubsystem<UTunePanel>(); };
+		Stops = {
+			{ TEXT("start"), 3.f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("from_the_car"), 4.f, [this, Drive] { Round->bEndlessHealth = true; Drive(.35f); }, [Says] { return Says(TEXT("as the game comes")).StartsWith(TEXT("On")); } },
+			{ TEXT("further_on"), 4.f, nullptr, nullptr } };
+		if (FParse::Param(FCommandLine::Get(), TEXT("LookOnly"))) return;
+		Stops.Append({
+			{ TEXT("high"), 2.5f, [Quality, Drive] { Drive(0.f); Quality(2); }, [Says] { return Says(TEXT("at High")).StartsWith(TEXT("Off")); } },
+			{ TEXT("ultra"), 2.5f, [Quality] { Quality(3); }, [Says] { return Says(TEXT("at Ultra again")).StartsWith(TEXT("On")); } },
+			{ TEXT("switched_off"), 2.5f, [Drive] { Drive(.3f); FLookOne::Set(FLookOne::EWay::Off); }, [Says] { return Says(TEXT("switched off in F1 while driving")).StartsWith(TEXT("Off")); } },
+			{ TEXT("switched_on"), 2.5f, [] { FLookOne::Set(FLookOne::EWay::AsItComes); }, [Says] { return Says(TEXT("switched back while driving")).StartsWith(TEXT("On")); } },
+			{ TEXT("f1_page"), 1.5f, [Panel, Drive] { Drive(0.f); for (int32 i = 0; i < 200; ++i) if (const FString Shown = Panel()->ShowPage(i); Shown.IsEmpty() || Shown == TEXT("Light & shadows")) break; }, [Panel] { return Panel()->IsOpen(); } },
+			{ TEXT("f1_shut"), .5f, [Panel] { Panel()->ShowPage(100000); }, nullptr, false } });
+		return;
+	}
+	if (Name == TEXT("kite"))
+	{
+		// The small kite on towers that hit flyers: on the menu's tower page and in the building view, and the tip before the first flyers, asked for the way F1 > Flyers > "Show that tip now" does.
+		Stops = {
+			{ TEXT("tower_page"), 1.5f, [this] { for (const FName T : FGameData::Get().TowerOrder) UProfile::Pretend.Add(T); Me().UnlockEverything(); Menu->Open(EMenu::Towers); }, Is(EMenu::Towers) },
+			{ TEXT("start"), 3.f, [this] { Menu->Pick.Towers = { "WaterCannon", "LifeguardPost", "Whirlpool", "LightningTower" }; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("building"), 2.f, [this] { Round->bEndlessHealth = true; Round->Xp += 100000; Press(EKeys::B); }, [this] { return Round->IsBuilding(); } },
+			{ TEXT("tip"), 1.5f, [this] { Round->SetBuilding(false); FFlyerFacts::bShowNow = true; }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: the tip says: %s"), *FFlyerFacts::TipText(*Round)); return !Round->IsBuilding(); } },
+			{ TEXT("tip_later"), 2.f, nullptr, nullptr } };
+		return;
+	}
+	if (Name == TEXT("forsale"))
+	{
+		// The six older cars as a save without them sees them: the page with the cars, and each of them in the garage.
+		Stops = { { TEXT("cars"), 1.5f, [this] { Me().SetPoints(5000); Menu->Open(EMenu::Ride); }, Is(EMenu::Ride) } };
+		for (const FName Car : { FName("Motorcycle"), FName("Lawnmower"), FName("BumperCar"), FName("SwanBoat"), FName("Dragster"), FName("StretchLimo") })
+			Stops.Add({ Car.ToString() + TEXT("_garage"), 1.4f, [this, Car] { Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); },
+				[this, Car] { UE_LOG(LogTemp, Display, TEXT("MENU: %s: %s, the save %s it"), *Car.ToString(), Me().CanUse("Car", Car) ? TEXT("can be driven") : TEXT("can't be driven yet"), Me().Owns("Car", Car) ? TEXT("owns") : TEXT("doesn't own")); return Menu->Current() == EMenu::Garage; } });
 		return;
 	}
 	if (Name == TEXT("carlook"))
