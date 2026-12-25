@@ -69,6 +69,7 @@ public:
 		{
 			FPool& P = Pools[k];
 			P.T += Dt;
+			P.Group.RemoveAll([this](const FSwimmer& G) { const FSurfer* S = Who(G.Id); return !S || S->bDead || S->Mood != ESurferMood::Held; });
 			if (P.Step == EStep::Open || P.Step == EStep::Circle) P.Swum += Dt;
 			switch (P.Step)
 			{
@@ -172,13 +173,14 @@ private:
 		const FShot W = P.W; const FVector At = P.At;
 		const float Wide = Water * Scale(P);
 		TArray<int32> Hit;
-		for (const FSwimmer& G : P.Group) Hit.Add(G.Id);
+		for (const FSwimmer& G : P.Group) if (const FSurfer* S = Who(G.Id); S && !S->bDead) Hit.Add(G.Id);
 		for (const FSurfer* S : Near(At, Wide, W)) if (!S->bDead && !Hit.Contains(S->Id) && S->Mood != ESurferMood::Held) Hit.Add(S->Id);
-		const float Each = Saved / FMath::Max(Hit.Num(), 1);
-		Saved = 0.f;
 		Fx().Foam(At, 2.2f);
 		Fx().Ring(At, Wide, Froth, 0.4f);
 		Shake(At, 0.4f);
+		if (Hit.IsEmpty()) return;
+		const float Each = Saved / Hit.Num();
+		Saved = 0.f;
 		for (const int32 Id : Hit)
 		{
 			FSurfer* S = Who(Id);
