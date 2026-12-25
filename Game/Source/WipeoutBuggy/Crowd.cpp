@@ -733,15 +733,13 @@ void ACrowd::Along(const FVector2f& From, const FVector2f& Dir, float Length, fl
 
 // ---------------------------------------------------------------- moving
 
-void ACrowd::Advance()
+void ACrowd::Advance(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ACrowd_Advance);
-	const FFightBeat& Fight = Round->Beat;
-	const float All = Fight.Due(); // for what belongs to everybody. 0 when it isn't that turn
 	if (FSpeedLab::bNoSurferWalk) return;
 	const double Began = FPlatformTime::Seconds();
 	ON_SCOPE_EXIT { MoveMs += (FPlatformTime::Seconds() - Began) * 1000.0; };
-	if (All > 0.f) for (TPair<FName, float>& H : Hums) H.Value = 0.f; // silent instead of gone, or nobody would tell the hum to stop
+	for (TPair<FName, float>& H : Hums) H.Value = 0.f; // silent instead of gone, or nobody would tell the hum to stop
 	for (int32 i = Births.Num() - 1; i >= 0; --i)
 	{
 		if (Now < Births[i].When) continue;
@@ -757,18 +755,18 @@ void ACrowd::Advance()
 		KnockDown(S, bJumps ? B.Speed : FVector(FMath::Cos(A) * V, FMath::Sin(A) * V, Dice.FRandRange(450.f, 800.f)));
 	}
 	const bool bThink = !FSpeedLab::bNoSurferThink;
-	if (bThink && All > 0.f)
+	if (bThink)
 	{
 		Grid.UseWave(Round->Wave());
 		Grid.Update();
 	}
-	if (All > 0.f) FillCells(); // otherwise it's from the picture before, and only a few have moved since
-	if (bThink && All > 0.f)
+	FillCells();
+	if (bThink)
 	{
 		Allure();
-		Newer.Advance(All);
-		Special.Advance(All);
-		Fresh.Advance(All);
+		Newer.Advance(Dt);
+		Special.Advance(Dt);
+		Fresh.Advance(Dt);
 	}
 	Swinging = 0; Widest = 1.f; Bosses.Reset(); bHasDyingBoss = false;
 	CarDrawShare = Round->Wave() >= Round->Rule("CarDrawFromWave") ? TurningToCar() : 0.f;
@@ -798,16 +796,13 @@ void ACrowd::Advance()
 		if (bTowersDirty || BuiltForTowers != Round->AllTowers().Num()) RebuildTowers();
 		const ABuggyPawn* CarNow = Round->Car();
 		const FVector CarLoc = CarNow ? CarNow->GetActorLocation() : FVector::ZeroVector;
-		FCrowdFast::StepCrowd(*this, Personal, TankRing, CarNow != nullptr, CarLoc, Newer.Chains.HasActive(), FNorbert::HasActive(*Round), SepScratch, AwayScratch, SerialScratch);
+		FCrowdFast::StepCrowd(*this, Dt, Personal, TankRing, CarNow != nullptr, CarLoc, Newer.Chains.HasActive(), FNorbert::HasActive(*Round), SepScratch, AwayScratch, SerialScratch);
 		for (int32 i = 0; i < Count; ++i)
 		{
 			if (!SerialScratch[i]) continue;
 			FSurfer& S = Surfers[i];
-			const int32 Turn = FFightBeat::TurnOf(S);
-			const float Dt = Fight.Due(Turn);
-			FInstancePool::Thinks.Who = uint8(Turn);
 			S.Was = S.Pos; S.WasYaw = S.Yaw;
-			Fight.Moves(S, Dt);
+			Round->Beat.Moves(S, Dt);
 			S.MoodTime += Dt;
 			S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
 			if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
@@ -820,12 +815,8 @@ void ACrowd::Advance()
 		for (int32 i = 0; i < Count; ++i)
 		{
 			FSurfer& S = Surfers[i];
-			const int32 Turn = FFightBeat::TurnOf(S);
-			const float Dt = Fight.Due(Turn);
-			if (Dt <= 0.f) continue;
-			FInstancePool::Thinks.Who = uint8(Turn);
 			S.Was = S.Pos; S.WasYaw = S.Yaw;
-			Fight.Moves(S, Dt);
+			Round->Beat.Moves(S, Dt);
 			S.MoodTime += Dt;
 			S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
 			if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
@@ -833,12 +824,11 @@ void ACrowd::Advance()
 			if (!S.bDead) { FMapTrick::AfterMove(S, Dt); MeasureLeft(S); }
 		}
 	}
-	FInstancePool::Thinks.Who = 0;
-	if (bThink && All > 0.f)
+	if (bThink)
 	{
-		MoveWaves(All);
-		Special.After(All);
-		Fresh.After(All);
+		MoveWaves(Dt);
+		Special.After(Dt);
+		Fresh.After(Dt);
 	}
 	for (int32 i = Surfers.Num() - 1; i >= 0; --i)
 	{
