@@ -187,7 +187,7 @@ namespace SunShadowsLocal
 			if (FSunShadows::NearOnlyMode == EShadowNearMode::Near180) TargetCascades = FMath::Min(TargetCascades, 3);
 			else if (FSunShadows::NearOnlyMode == EShadowNearMode::Close110) TargetCascades = FMath::Min(TargetCascades, 2);
 
-			const int32 ClampedRes = FMath::Clamp(FSunShadows::Resolution, 512, 4096);
+			const int32 ClampedRes = FMath::Clamp(FSunShadows::FarDetail > 1 ? FMath::Max(FSunShadows::Resolution, 3072) : FSunShadows::Resolution, 512, 4096);
 			const float DistScale = FMath::Clamp(FSunShadows::DistancePct / 100.f, 0.4f, 1.8f);
 			const float RadThresh = bWantFrozen ? FMath::Max(Prof.RadiusThreshold, 0.04f) : Prof.RadiusThreshold;
 
@@ -257,9 +257,10 @@ namespace SunShadowsLocal
 				SetShadowCVarInt(TEXT("r.Shadow.CSMScissorOptim"), 1);
 			}
 
-			// Gently use lighter shadow LODs on distant cascades (invisible in shadow map, cheaper vertex/tri cost).
-			SetShadowCVarFloat(TEXT("r.Shadow.LODDistanceFactor"), bWantFrozen ? 2.0f : 1.25f);
-			SetShadowCVarFloat(TEXT("r.Shadow.LODDistanceFactor.CascadeScale"), bWantFrozen ? 1.5f : 0.6f);
+			// Lighter versions of things in the shadows of far cascades are cheaper, but a palm 70 to 150 m away then casts the one meant for 170 to 370 m.
+			const bool bSameVersion = FSunShadows::FarDetail > 0 && !bWantFrozen;
+			SetShadowCVarFloat(TEXT("r.Shadow.LODDistanceFactor"), bWantFrozen ? 2.0f : bSameVersion ? 1.f : 1.25f);
+			SetShadowCVarFloat(TEXT("r.Shadow.LODDistanceFactor.CascadeScale"), bWantFrozen ? 1.5f : bSameVersion ? 0.f : 0.6f);
 			SetShadowCVarFloat(TEXT("r.Shadow.FarShadow.LODDistanceFactor"), bWantFrozen ? 2.5f : 1.8f);
 		}
 		else
@@ -494,6 +495,13 @@ void FSunShadows::SetResolution(int32 InResolution)
 	RefreshAllWorlds(true);
 }
 
+void FSunShadows::SetFarDetail(int32 InDetail)
+{
+	if (FarDetail == InDetail) return;
+	FarDetail = InDetail;
+	RefreshAllWorlds(true);
+}
+
 void FSunShadows::HoldForFastMode(const FLook& Wish)
 {
 	using namespace SunShadowsLocal;
@@ -556,7 +564,7 @@ FString FSunShadows::ActiveSummary(const UWorld* World)
 	const float DistM = (Prof.DynamicDistanceCm * FMath::Clamp(DistancePct / 100.f, 0.4f, 1.8f)) / 100.f;
 	const bool bHasFar = bUseFarCascade && NearOnlyMode == EShadowNearMode::Full && Prof.FarCascades > 0;
 	return FString::Printf(TEXT("Kept %dx%d | %s (%.0f deg) %.0fm%s"),
-		Prof.DynamicCascades, Resolution, *Prof.MapKey.ToString(), ElevDeg, DistM,
+		Prof.DynamicCascades, FarDetail > 1 ? FMath::Max(Resolution, 3072) : Resolution, *Prof.MapKey.ToString(), ElevDeg, DistM,
 		bHasFar ? *FString::Printf(TEXT(" +far %.0fm"), Prof.FarDistanceCm / 100.f) : TEXT(""));
 }
 
@@ -580,6 +588,11 @@ void FSunShadows::AddSwitches(TArray<FSpeedSwitch>& OutSwitches)
 	AddShadowSwitch("KeepShadows", TEXT("Sun shadows that keep what stands still"),
 		{ { TEXT("Virtual shadow maps (today's)"), 0.f }, { TEXT("Keep what stands still"), 1.f } },
 		[](float Val) { SetKeepStill(Val > 0.5f); });
+
+	// Only does something while shadows are kept.
+	AddShadowSwitch("KeptDetail", TEXT("Kept shadows: thin things far away cast finer shadows"),
+		{ { TEXT("As before"), 0.f }, { TEXT("Crisper edges, same version as in the picture"), 1.f }, { TEXT("The same, with 3072 dots"), 2.f } },
+		[](float Val) { SetFarDetail(FMath::RoundToInt(Val)); });
 
 	// Step 5 independent switches (all OFF by default).
 	AddShadowSwitch("ShadowNearOnly", TEXT("Shadows only for what's near"),
@@ -663,6 +676,7 @@ void USunShadowsSubsystem::CaptureOriginalSun(UDirectionalLightComponent* SunCom
 	SavedSun.CascadeTransitionFraction = SunComp->CascadeTransitionFraction;
 	SavedSun.ShadowDistanceFadeoutFraction = SunComp->ShadowDistanceFadeoutFraction;
 	SavedSun.ShadowBias = SunComp->ShadowBias;
+	SavedSun.ShadowSharpen = SunComp->ShadowSharpen;
 	SavedSun.ShadowSlopeBias = SunComp->ShadowSlopeBias;
 	SavedSun.ShadowCascadeBiasDistribution = SunComp->ShadowCascadeBiasDistribution;
 	SavedSun.FarShadowCascadeCount = SunComp->FarShadowCascadeCount;
@@ -684,6 +698,7 @@ void USunShadowsSubsystem::RestoreOriginalSun(UDirectionalLightComponent* SunCom
 	RestoreFloat(SunComp->CascadeTransitionFraction, SavedSun.CascadeTransitionFraction);
 	RestoreFloat(SunComp->ShadowDistanceFadeoutFraction, SavedSun.ShadowDistanceFadeoutFraction);
 	RestoreFloat(SunComp->ShadowBias, SavedSun.ShadowBias);
+	RestoreFloat(SunComp->ShadowSharpen, SavedSun.ShadowSharpen);
 	RestoreFloat(SunComp->ShadowSlopeBias, SavedSun.ShadowSlopeBias);
 	RestoreFloat(SunComp->ShadowCascadeBiasDistribution, SavedSun.ShadowCascadeBiasDistribution);
 	RestoreInt(SunComp->FarShadowCascadeCount, SavedSun.FarShadowCascadeCount);
@@ -730,6 +745,8 @@ void USunShadowsSubsystem::ApplySunLightSettings(UDirectionalLightComponent* Sun
 	SetF(SunComp->CascadeTransitionFraction, WantTransition);
 	SetF(SunComp->ShadowDistanceFadeoutFraction, Prof.ShadowDistanceFadeoutFraction);
 	SetF(SunComp->ShadowBias, FMath::Clamp(Prof.ShadowBias * BiasMult, 0.05f, 2.0f));
+	// The blur is 2 to 3 dots of the cascade wide, about half a metre in the third and a metre in the fourth. This makes it half as wide for free, because the shader does this step anyway.
+	SetF(SunComp->ShadowSharpen, FSunShadows::FarDetail > 0 ? FMath::Max(SavedSun.ShadowSharpen, .15f) : SavedSun.ShadowSharpen);
 	SetF(SunComp->ShadowSlopeBias, FMath::Clamp(Prof.ShadowSlopeBias * BiasMult, 0.05f, 2.5f));
 	SetF(SunComp->ShadowCascadeBiasDistribution, Prof.ShadowCascadeBiasDistribution);
 	SetI(SunComp->FarShadowCascadeCount, WantFarCount);

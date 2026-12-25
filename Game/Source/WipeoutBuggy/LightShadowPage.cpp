@@ -147,6 +147,11 @@ namespace LightShadows
 			[] { return Place(CascadeSizes, FSunShadows::Resolution, 1); },
 			[](int32 ChoiceIdx) { FSunShadows::SetResolution(CascadeSizes[FMath::Clamp(ChoiceIdx, 0, 3)]); }).Starts(1).EveryCar();
 
+		P.Choice(TEXT("Kept shadows: thin things far away"), "LightShadowThin",
+			[] { return TArray<FString>{ TEXT("As before"), TEXT("Finer"), TEXT("Finest (3072)") }; },
+			[] { return FMath::Clamp(FSunShadows::FarDetail, 0, 2); },
+			[](int32 ChoiceIdx) { FSunShadows::SetFarDetail(FMath::Clamp(ChoiceIdx, 0, 2)); }).Starts(0).EveryCar();
+
 		P.Switch(TEXT("Kept shadows: far map shadow cascade"), "LightShadowFarCasc",
 			[] { return FSunShadows::bUseFarCascade; },
 			[](bool bOn) { FSunShadows::bUseFarCascade = bOn; FSunShadows::RefreshAllWorlds(true); }).Starts(1).EveryCar();
