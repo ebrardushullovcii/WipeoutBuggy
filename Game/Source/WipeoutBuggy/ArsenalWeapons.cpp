@@ -781,12 +781,15 @@ void AArsenal::MoveFire(float Dt)
 		}
 	}
 	float Close = 1e9f; FVector Loudest = C;
+	const float FireBase = FMath::Max(FGameData::Get().Weapon("FireTrail", 1).Interval, 0.1f);
+	const float FireRate = FMath::Max(RateNow(), 0.1f);
 	for (int32 k = 0; k < Fires.Num(); ++k)
 	{
 		FFire& F = Fires[k];
 		if (const float D = FVector::DistSquared(F.At, C); D < Close) { Close = D; Loudest = F.At; }
 		if (T < F.Next || T >= F.Until) continue;
-		F.Next = T + 0.25;
+		const float Step = FWeaponAct::bFasterTrails ? FMath::Max(0.5f * (F.W.L->Interval / FireBase) / FireRate, 0.08f) : 0.5f;
+		F.Next = T + FMath::Min(0.25f, Step * 0.5f);
 		const FShot W = F.W; const FVector At = F.At;
 		for (FSurfer* S : Near(FVector2f(At.X, At.Y), F.Radius, W))
 		{
@@ -794,7 +797,7 @@ void AArsenal::MoveFire(float Dt)
 			S->HotUntil = T + 0.7;
 			double& Rest = BurnRest.FindOrAdd(S->Id);
 			if (T < Rest) continue; // tiles overlap, but nobody burns twice
-			Rest = T + 0.5;
+			Rest = T + Step;
 			FBlow Blow; Blow.End = ESurferClip::HotFeet; Blow.Kick = FVector(Dice.FRandRange(-350.f, 350.f), Dice.FRandRange(-350.f, 350.f), Dice.FRandRange(900.f, 1300.f));
 			Strike(*S, W.Damage * 0.5f, W, Blow);
 			if (!Fires.IsValidIndex(k)) return;
