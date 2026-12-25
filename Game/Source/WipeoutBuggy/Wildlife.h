@@ -162,6 +162,8 @@ private:
 	UPROPERTY() TObjectPtr<ASea> Sea;
 	TWeakObjectPtr<ARoundGame> Round;
 	TWeakObjectPtr<APawn> TickPrereqPawn;
+	TArray<TWeakObjectPtr<APawn>> CachedPawns;
+	float PawnRefreshAt = -1.f;
 	FRandomStream Dice;
 };
 
