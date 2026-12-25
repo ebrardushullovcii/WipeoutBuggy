@@ -161,27 +161,37 @@ function Test-Drives($Result, $Plan, [string[]]$Names) {
   @{ Bad = $bad; Notes = $notes }
 }
 
-function Test-Round($Result) {
+# The test rounds of one start. Every round has to end and the car has to drive in every one of them.
+# Knocking somebody out is partly luck in 45 seconds: the car makes most of the kills, and in about one round of eight it meets no easy group in time
+# (6 of 50 seeds on 25 December 2026, in the game and in the simulation alike). So that only counts when no round of them has a single one.
+function Test-Round($Result, [int]$Rounds = 1) {
   $bad = @(); $notes = @()
-  $round = if ($Result) { @($Result.rounds)[0] }
-  if (-not $round) { return @{ Bad = @('The test round left no result.'); Notes = @() } }
-  if ($round.result -eq 'took too long') { $bad += 'The test round never ended.' }
-  if ($round.kills -le 0) { $bad += "Nobody was knocked out in $($round.seconds) s, neither by the car nor by the towers." }
-  if ($round.speed -lt 1) { $bad += "The car hardly moved in the test round ($($round.speed) m/s on average)." }
-  if (-not @($round.towers | Where-Object { $_ }).Count) { $notes += 'round: no tower was built' }
-  foreach ($place in @($round.troubles | Where-Object { $_ })) { $notes += "round: $place" }
+  $all = @(if ($Result) { @($Result.rounds) | Where-Object { $_ } })
+  if (-not $all.Count) { return @{ Bad = @('The test round left no result.'); Notes = @() } }
+  if ($all.Count -lt $Rounds) { $bad += "Only $($all.Count) of $Rounds test rounds left a result." }
+  $n = 0
+  foreach ($round in $all) {
+    $n++; $which = if ($all.Count -gt 1) { " $n" } else { '' }
+    if ($round.result -eq 'took too long') { $bad += "Test round$which never ended." }
+    if ($round.speed -lt 1) { $bad += "The car hardly moved in test round$which ($($round.speed) m/s on average)." }
+    if (-not @($round.towers | Where-Object { $_ }).Count) { $notes += "round${which}: no tower was built" }
+    foreach ($place in @($round.troubles | Where-Object { $_ })) { $notes += "round${which}: $place" }
+  }
+  if (-not @($all | Where-Object { $_.kills -gt 0 }).Count) {
+    $bad += "Nobody was knocked out in $($all.Count) test round$(if ($all.Count -ne 1) { 's' }) of $($all[0].seconds) s, neither by the car nor by the towers."
+  }
   @{ Bad = $bad; Notes = $notes }
 }
 
 # Plays one test. A crash counts at once. Anything else gets a second try, because Unreal now and then hangs while another program works hard.
-function Invoke-Check([string]$Title, [string]$Folder, [string[]]$Arguments, [string]$Result, [scriptblock]$Judge, [string]$To, [string[]]$Known) {
+function Invoke-Check([string]$Title, [string]$Folder, [string[]]$Arguments, [string]$Result, [scriptblock]$Judge, [string]$To, [string[]]$Known, [int]$Seconds = 240) {
   $notes = @()
   $file = Join-Path $Folder "Windows\WipeoutBuggy\Saved\$Result"
   $name = $Title -replace ' ', '-'
   foreach ($try in 1, 2) {
     Write-Host "Checking the new version: $Title$(if ($try -eq 2) { ', second try' })..."
     if (Test-Path $file) { Remove-Item $file }
-    $played = Invoke-Game $Folder $Arguments (Join-Path $To "$name-$try.log")
+    $played = Invoke-Game $Folder $Arguments (Join-Path $To "$name-$try.log") $Seconds
     $wrote = Test-Path $file
     if ($wrote) { Copy-Item $file (Join-Path $To "$name-$try.json") -Force }
     $bad = @()
@@ -365,7 +375,8 @@ function Test-Version([string]$New, [string]$Old, [switch]$NoSpeed) {
   $plan = Read-Json $file
   $parts = @(Invoke-Check 'test drive' $New @("-DriveTest=$($names -join '+')", "-DriveFile=$file", '-DriveTag=package') 'DriveTests\package.json' { param($r) Test-Drives $r $plan $names } $to $known)
   # And a piece of a round, with towers, crowd and screens.
-  $parts += Invoke-Check 'test round' $New @('-RoundTest=mixed', '-RoundTag=package', '-FromWave=4', '-Xp=900', '-RoundSeconds=45') 'RoundTests\package.json' { param($r) Test-Round $r } $to $known
+  # Three of them in one start, always with the same dice. They take three times as long, so the game gets three times as long before it counts as hung.
+  $parts += Invoke-Check 'test round' $New @('-RoundTest=mixed', '-RoundTag=package', '-FromWave=4', '-Xp=900', '-RoundSeconds=45', '-Seed=1', '-Rounds=3') 'RoundTests\package.json' { param($r) Test-Round $r 3 } $to $known 720
   $speed = $null
   # No need to measure a version that already failed.
   if (-not $NoSpeed -and -not @($parts.Bad | Where-Object { $_ }).Count) { $speed = Measure-Speed $Old $New $to; $parts += $speed }
