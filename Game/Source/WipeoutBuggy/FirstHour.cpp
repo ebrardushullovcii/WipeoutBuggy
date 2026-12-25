@@ -16,7 +16,6 @@ int32 FFirstHour::MostPerRound() { return FMath::Clamp(AskedMost >= 0 ? AskedMos
 bool FFirstHour::RaceCounts() { return AskedRace >= 0 ? AskedRace > 0 : Said(TEXT("FirstHourRaceCounts")) > .5f; }
 int32 FFirstHour::GiftRounds() { return FMath::Clamp(AskedGifts >= 0 ? AskedGifts : FMath::RoundToInt(Said(TEXT("FirstHourGiftRounds"))), 0, 20); }
 int32 FFirstHour::ShortTries() { return FMath::Clamp(AskedTries >= 0 ? AskedTries : FMath::RoundToInt(Said(TEXT("FirstRoundTries"))), 1, 20); }
-float FFirstHour::FirstCarShare() { const float S = AskedShare >= 0.f ? AskedShare : Said(TEXT("FirstCarShare")); return S > 0.f ? FMath::Min(S, 1.f) : 1.f; }
 
 namespace FirstHourPage
 {
@@ -48,6 +47,5 @@ namespace FirstHourPage
 		P.Switch(TEXT("A race that opens is one of them"), "FirstHourRaceCounts", [] { return FFirstHour::RaceCounts(); }, [](bool b) { FFirstHour::AskedRace = b ? 1 : 0; }).Starts(Said(TEXT("FirstHourRaceCounts")) > .5f ? 1 : 0).EveryCar();
 		P.Number(TEXT("First rounds that always bring something, also lost ones"), TEXT("rounds"), "FirstHourGifts", 1, 0, 6, 0, [] { return FFirstHour::GiftRounds(); }, [](double V) { FFirstHour::AskedGifts = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourGiftRounds"))).EveryCar();
 		P.Number(TEXT("The short first round comes until it's won, at most"), TEXT("times"), "FirstRoundTries", 1, 1, 6, 0, [] { return FFirstHour::ShortTries(); }, [](double V) { FFirstHour::AskedTries = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstRoundTries"))).EveryCar();
-		P.Number(TEXT("The first car you buy costs"), TEXT("% of its price"), "FirstCarShare", 5, 10, 100, 0, [] { return FFirstHour::FirstCarShare() * 100.; }, [](double V) { FFirstHour::AskedShare = (float)(V / 100.); }).Starts(Said(TEXT("FirstCarShare")) > 0.f ? Said(TEXT("FirstCarShare")) * 100. : 100.).EveryCar();
 	});
 }

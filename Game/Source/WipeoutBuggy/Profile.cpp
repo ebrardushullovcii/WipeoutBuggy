@@ -237,18 +237,9 @@ bool UProfile::Buy(FName Car, FName Part)
 
 int32 UProfile::PriceOf(FName Car) { const FDataRow* R = FGameData::Get().Table("cars").Find(Car); return R ? R->Int("UnlockCost") : 0; }
 
-int32 UProfile::PriceFor(FName Car) const
-{
-	const int32 Cost = PriceOf(Car);
-	if (Cost <= 0 || !IsGentle()) return Cost;
-	// Half price only for the first car that costs something. A car that was found doesn't use it up.
-	if (const TSet<FName>* Mine = Open.Find(KCar)) for (const FName Had : *Mine) if (PriceOf(Had) > 0) return Cost;
-	return FMath::Max(FMath::RoundToInt(Cost * FFirstHour::FirstCarShare() / 10.f) * 10, 10);
-}
-
 bool UProfile::BuyCar(FName Car)
 {
-	const int32 Cost = PriceFor(Car);
+	const int32 Cost = PriceOf(Car);
 	if (Cost <= 0 || Cost > Bank || Owns(KCar, Car) || !InGame(KCar, Car)) return false;
 	Bank -= Cost;
 	Open.FindOrAdd(KCar).Add(Car);
@@ -415,6 +406,8 @@ FPay UProfile::FinishRound(const FRoundResult& R)
 	if (Pay.bBestTime) Best.Seconds = R.Seconds;
 	Bank += Pay.Points; Earned += Pay.Points;
 	++Played; Wins += R.bWon; Kills += R.Kills; Flips += R.Flips; Seconds += R.Seconds;
+	// Somebody who has played a whole round is past the short one, however that came about.
+	bShortDone |= bGentle;
 	if (IsGentle()) HandOut(Pay, R.Map, FFirstHour::MostPerRound()); else Compare(Pay, R.Map, Had);
 	Save();
 	return Pay;

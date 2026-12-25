@@ -153,4 +153,3 @@ FirstHourMostPerRound,2,things,With FirstHour: at most so many new towers and to
 FirstHourRaceCounts,0,switch,"With FirstHour: 1 makes a race that opens one of those things. It never waits either way, because it's the way to the next map"
 FirstHourGiftRounds,2,rounds,"With FirstHour: the first so many rounds always bring something new, also lost ones. It's the next tower in line"
 FirstRoundTries,2,rounds,"With FirstHour: the short first round, the First rows of waves, comes until it's won, but at most so many times"
-FirstCarShare,0.5,share of the price,With FirstHour: what the first car you buy costs. 1 is the full price

@@ -47,7 +47,7 @@ namespace
 		P->Initialize(Col);
 		return P;
 	}
-	void Switch(int32 To) { FFirstHour::AskedOn = To; FFirstHour::AskedMost = FFirstHour::AskedGifts = FFirstHour::AskedTries = FFirstHour::AskedRace = -1; FFirstHour::AskedShare = -1.f; FFirstHour::bShortNext = false; }
+	void Switch(int32 To) { FFirstHour::AskedOn = To; FFirstHour::AskedMost = FFirstHour::AskedGifts = FFirstHour::AskedTries = FFirstHour::AskedRace = -1; FFirstHour::bShortNext = false; }
 
 	FRoundResult Full(FName Difficulty, bool bWon, int32 Cleared = 30)
 	{
@@ -86,7 +86,6 @@ namespace
 		UProfile* P = Open(Repo, Dir);
 		Expect(!P->IsNewStart() && !P->IsGentle() && !P->WantsShortRound("Coast"), "off: an empty save is no new start and gets no short round");
 		Expect(P->Loadout().Difficulty == "Easy", "an empty save has Easy picked, got " + std::string(TCHAR_TO_UTF8(*P->Loadout().Difficulty.ToString())));
-		Expect(P->PriceFor("MonsterTruck") == UProfile::PriceOf("MonsterTruck"), "off: cars cost what the table says");
 		const FPay Lost = P->FinishRound(Full("Medium", false, 23));
 		Expect(Lost.Opened.IsEmpty() && Lost.Points == 336, "off: a lost first round opens nothing and pays 336, got " + std::to_string(Lost.Points) + " and " + Names(Lost.Opened));
 		const FPay Won = P->FinishRound(Full("Medium", true));
@@ -109,7 +108,6 @@ namespace
 		Switch(1);
 		UProfile* P = Open(Repo, Dir);
 		Expect(!P->IsNewStart() && !P->IsGentle() && !P->WantsShortRound("Coast"), "on: a save with one lost round is no new start");
-		Expect(P->PriceFor("MonsterTruck") == UProfile::PriceOf("MonsterTruck"), "on: an old save pays the full price for its first car");
 		const FPay Won = P->FinishRound(Full("Medium", true));
 		Expect(Won.Points == 915 && Won.Opened.Num() == 4, "on: an old save's first win pays and opens what it always did, got " + std::to_string(Won.Points) + " and " + Names(Won.Opened));
 		Expect(P->Owns("Tower", "HermitCrab") && P->Stars() == 2, "on: an old save's towers follow the stars");
@@ -234,24 +232,116 @@ namespace
 		Expect(!P->IsNewStart() && !P->IsGentle(), "switched on again, it stays a save like any other");
 		for (const FName Row : Mine) Expect(Has(*P, Row), "switched on again, it still has " + std::string(TCHAR_TO_UTF8(*Row.ToString())));
 		for (const FName Row : StarRows(3)) Expect(Has(*P, Row), "switched on again, three stars still open " + std::string(TCHAR_TO_UTF8(*Row.ToString())));
-		Expect(P->PriceFor("MonsterTruck") == UProfile::PriceOf("MonsterTruck"), "and it pays the full price for a car");
 	}
 
-	void FirstCarHalfPrice(const std::string& Repo)
+	/** Everything a player does between rounds and after them, the same on two saves. */
+	void PlayOn(UProfile& P)
 	{
+		P.FinishRound(Full("Easy", true));
+		P.FinishEndless("Coast", "Easy", 7);
+		P.Buy("Buggy", "Engine");
+		P.FinishRound(Full("Medium", false, 23));
+		P.FinishRound(Full("Hard", true));
+		FRoundResult Next = Full("Medium", true);
+		Next.Map = "Redwater";
+		P.WinMap("Coast", "Hard");
+		P.FinishRound(Next);
+		P.BuyCar("MonsterTruck");
+		P.FinishRound(Full("Hard", false, 9));
+	}
+
+	/** The same save, played on the same way with the switch off and with it on, ends as the same file, byte for byte. */
+	void OldSaveSameFile(const std::string& Repo)
+	{
+		const std::string Off = TempDir("same-off"), On = TempDir("same-on");
+		Switch(0);
+		{ UProfile* P = Open(Repo, Off); P->FinishRound(Full("Medium", false, 12)); P->Buy("Buggy", "Engine"); }
+		std::error_code Ec;
+		fs::copy(Off, On, fs::copy_options::recursive | fs::copy_options::overwrite_existing, Ec);
+		Expect(!FileOf(Off).empty() && FileOf(Off) == FileOf(On), "two copies of a save with one lost round and a garage level");
+		TArray<int32> Paid[2];
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			Switch(Side);
+			UProfile* P = Open(Repo, Side ? On : Off);
+			Expect(!P->IsNewStart() && !P->WantsShortRound("Coast"), "a save with progress is no new start, switch " + std::to_string(Side));
+			PlayOn(*P);
+			Paid[Side] = { P->Points(), P->Stars(), P->TowerSpots(), P->Rounds() };
+			// Read once more with the switch as it is, and written again by a choice in the menu.
+			P = Open(Repo, Side ? On : Off);
+			FMenuPick Pick = P->Loadout();
+			Pick.Difficulty = "Hard";
+			P->Choose(Pick);
+		}
+		Expect(Paid[0] == Paid[1] && Paid[0][0] > 0 && Paid[0][1] >= 3, "the same points, stars and tower spots either way");
+		Expect(FileOf(Off) == FileOf(On), "after ten more steps the two files are the same, byte for byte");
+		Expect(FileOf(On).find("firstHour") == std::string::npos, "and nothing of the first hour is in them");
+	}
+
+	/** The switch flipped in the middle of a new save's first round: the round is finished and paid either way, and the save stays whole. */
+	void FlippedHalfway(const std::string& Repo)
+	{
+		// On to off, in the middle of the short round.
+		const std::string Dir = TempDir("flip-off");
 		Switch(1);
-		UProfile* P = Open(Repo, TempDir("car"));
-		const int32 Truck = UProfile::PriceOf("MonsterTruck"), Cat = UProfile::PriceOf("SnowCat");
-		Expect(Truck == 1800 && P->PriceFor("MonsterTruck") == 900 && P->PriceFor("SnowCat") == Cat / 2, "a new start's first car costs half, got " + std::to_string(P->PriceFor("MonsterTruck")));
-		Expect(P->PriceFor("Buggy") == 0, "the buggy stays free");
-		P->SetPoints(899);
-		Expect(!P->BuyCar("MonsterTruck"), "899 points don't buy it");
-		P->SetPoints(1000);
-		Expect(P->BuyCar("MonsterTruck") && P->Points() == 100 && P->Owns("Car", "MonsterTruck"), "900 points do, and 100 are left");
-		Expect(P->PriceFor("SnowCat") == Cat, "the second car costs the full price");
-		FFirstHour::AskedShare = 1.f;
-		UProfile* Q = Open(Repo, TempDir("car2"));
-		Expect(Q->IsNewStart() && Q->PriceFor("MonsterTruck") == Truck, "with the share at 1 the first car costs the full price too");
+		UProfile* P = Open(Repo, Dir);
+		Expect(P->WantsShortRound("Coast"), "a new start is about to play the short round");
+		Switch(0);
+		const FPay Won = P->FinishRound(Short(true));
+		Expect(Won.Points == 180 && P->Points() == 180 && P->Rounds() == 1, "switched off halfway, the short round still pays its 180, got " + std::to_string(Won.Points));
+		Expect(Won.Opened.IsEmpty() && P->Stars() == 0 && !P->HasWon("Coast") && P->BestWave("Coast", "Easy") == 0, "it's still no win on the map, and brings nothing early");
+		Expect(!P->IsNewStart() && !P->WantsShortRound("Coast") && FileOf(Dir).find("firstHour") == std::string::npos, "from then on it's a save like any other, with the whole coast next");
+		Expect(P->TowerSpots() == 4 && P->Loadout().Towers.Num() == 4, "with its four towers");
+		P = Open(Repo, Dir);
+		const FPay Easy = P->FinishRound(Full("Easy", true));
+		Expect(Easy.Points == 610 && Easy.bFirstWin && Easy.Opened.Num() == 2 && Easy.Opened.Contains("Race_Redwater") && Easy.Opened.Contains("Tower_Decoy"), "and its first win is what it always was, got " + Names(Easy.Opened));
+		Switch(1);
+		P = Open(Repo, Dir);
+		Expect(!P->IsNewStart() && !P->WantsShortRound("Coast") && P->Owns("Tower", "Decoy") && P->Points() == 790, "switched on again, it stays that save");
+
+		// Lost instead of won, and off before the menu ever showed the short round again.
+		Switch(1);
+		UProfile* L = Open(Repo, TempDir("flip-lost"));
+		Switch(0);
+		const FPay Lost = L->FinishRound(Short(false, 3));
+		Expect(Lost.Points == 24 && Lost.Opened.IsEmpty() && L->Rounds() == 1 && !L->WantsShortRound("Coast"), "a short round lost after the switch went off pays its waves, and the whole coast is next");
+
+		// Off to on, in the middle of a usual first round.
+		const std::string Other = TempDir("flip-on");
+		Switch(0);
+		UProfile* Q = Open(Repo, Other);
+		Expect(!Q->IsNewStart() && !Q->WantsShortRound("Coast"), "off: an empty save starts a usual round");
+		Switch(1);
+		const FPay Usual = Q->FinishRound(Full("Easy", true));
+		Expect(Usual.Points == 610 && Usual.bFirstWin && Q->Stars() == 1 && Q->HasWon("Coast") && Q->CanRace("Redwater"), "switched on halfway, the usual round is a win with its star, its 610 and its race, got " + std::to_string(Usual.Points));
+		Expect(Usual.Opened.Contains("Race_Redwater") && Usual.Opened.Contains("Tower_Decoy") && Q->Owns("Tower", "Decoy"), "and the tower of that star, got " + Names(Usual.Opened));
+		Expect(Q->ShortRoundDone() && !Q->WantsShortRound("Coast"), "and no short round comes after a whole one");
+		Q = Open(Repo, Other);
+		Expect(Q->Stars() == 1 && Q->Points() == 610 && Q->Owns("Tower", "Decoy") && Q->CanRace("Redwater"), "and all of it comes back from the file");
+	}
+
+	/** Without a cheaper first car: what a new start has earned by the time the report's clock says an hour and a half. */
+	void FirstCarInTime(const std::string& Repo)
+	{
+		const int32 Bike = UProfile::PriceOf("Motorcycle");
+		Expect(Bike == 1200, "the motorcycle costs 1,200, got " + std::to_string(Bike));
+		// On Medium, losing every whole round at wave 23 (18 minutes each in the report): the short round and three losses, 62 minutes.
+		Switch(1);
+		UProfile* M = Open(Repo, TempDir("bike-medium"));
+		FRoundResult First = Short(true);
+		First.Difficulty = "Medium";
+		M->FinishRound(First);
+		for (int32 i = 0; i < 3; ++i) M->FinishRound(Full("Medium", false, 23));
+		Expect(M->Points() >= Bike, "medium, every whole round lost: " + std::to_string(M->Points()) + " points after 62 minutes");
+		// On Easy, winning (24 minutes a round): the short round, the coast and Redwater, without a point from the race between them. 64 minutes.
+		UProfile* E = Open(Repo, TempDir("bike-easy"));
+		E->FinishRound(Short(true));
+		E->FinishRound(Full("Easy", true));
+		FRoundResult Red = Full("Easy", true);
+		Red.Map = "Redwater";
+		E->FinishRound(Red);
+		Expect(E->Points() >= Bike, "easy, winning: " + std::to_string(E->Points()) + " points after 64 minutes");
+		Expect(UProfile::PriceOf("MonsterTruck") == 1800, "cars cost what the table says, for everybody");
 	}
 
 	/** The short round itself, in a real round on the coast. */
@@ -279,7 +369,10 @@ namespace
 		FRoundSetup S;
 		S.Difficulty = "Easy"; S.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 		R->UseSetup(S);
+		Switch(1);
 		{ const TGuardValue<FName> List(ARoundGame::Mode, FFirstHour::Waves()); R->Restart(); }
+		// The switch goes off in the middle of it: the round stays the short one to its end.
+		Switch(-1);
 		Expect(ARoundGame::Mode == "Normal", "the list for the next round is the usual one again");
 		Expect(R->WaveCount() == 5 && R->PlayedList() == FFirstHour::Waves() && UProfile::Read(*R, "Coast").bShort, "the short round has 5 waves and says so");
 		R->NumbersChanged();
@@ -305,7 +398,9 @@ int TestFirstHour(const std::string& Repo, const std::string& Maps)
 		{ "new_start", [&] { NewStart(Repo); } },
 		{ "bursts_spread", [&] { BurstsSpread(Repo); } },
 		{ "nothing_is_taken_away", [&] { NothingIsTakenAway(Repo); } },
-		{ "first_car_half_price", [&] { FirstCarHalfPrice(Repo); } },
+		{ "old_save_same_file", [&] { OldSaveSameFile(Repo); } },
+		{ "flipped_halfway", [&] { FlippedHalfway(Repo); } },
+		{ "first_car_in_time", [&] { FirstCarInTime(Repo); } },
 		{ "short_round_plays", [&] { ShortRoundPlays(Repo, bHaveMap); } } };
 	int32 Failed = 0;
 	for (const FCase& C : Cases)

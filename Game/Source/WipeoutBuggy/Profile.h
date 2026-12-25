@@ -72,8 +72,7 @@ public:
 	bool Buy(FName Car, FName Part);
 	/** What a car costs, from data/cars.csv. */
 	static int32 PriceOf(FName Car);
-	/** What it costs this player right now. The same, unless the gentler first hour makes the first car cheaper. */
-	int32 PriceFor(FName Car) const;
+
 	/** False when it's too expensive, already yours, or not in the game yet. */
 	bool BuyCar(FName Car);
 

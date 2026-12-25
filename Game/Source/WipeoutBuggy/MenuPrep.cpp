@@ -498,7 +498,7 @@ void SMenuScreens::Ride(FPainter& P)
 		if (On(Id)) P.FocusRing(C, Size, 14, Cream);
 		P.Outlined(C, Size, bMine ? Mustard : NavyLight, 14, 3);
 		if (i == 0) P.Image(K.Icon, C + FVector2f(6, 10), { 104, 89 }); else P.Image(K.Icon, C + FVector2f(11, 8), { 94, 94 }, bUse || bSale ? FLinearColor::White : Shadow);
-		if (bSale) { const FString Cost = Number(Me().PriceFor(K.Name)); const float CW = Measure(Cost, Font(EFont::Black, 22)).X + 44; P.Outlined(C + FVector2f(58 - CW * .5f, 84), { CW, 32 }, Me().Points() >= Me().PriceFor(K.Name) ? Mustard : Hex(0x46586A), 10, 3, Ink); Bolt(P, C + FVector2f(58 - CW * .5f + 8, 88), 24); P.Text(Cost, C + FVector2f(58 - CW * .5f + 35, 85), EFont::Black, 22, Me().Points() >= Me().PriceFor(K.Name) ? Ink : Cream); }
+		if (bSale) { const FString Cost = Number(UProfile::PriceOf(K.Name)); const float CW = Measure(Cost, Font(EFont::Black, 22)).X + 44; P.Outlined(C + FVector2f(58 - CW * .5f, 84), { CW, 32 }, Me().Points() >= UProfile::PriceOf(K.Name) ? Mustard : Hex(0x46586A), 10, 3, Ink); Bolt(P, C + FVector2f(58 - CW * .5f + 8, 88), 24); P.Text(Cost, C + FVector2f(58 - CW * .5f + 35, 85), EFont::Black, 22, Me().Points() >= UProfile::PriceOf(K.Name) ? Ink : Cream); }
 		else if (!bUse) Lock(P, C + FVector2f(100, 94), 42);
 		Add(Id, C, Size, [this, i, bUse, bMine, bSale] { if (bSale) { BuyCar(i); return; } if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Car = Cars[i].Name; Sound(TEXT("pick_car"), 10, i % 10 + 1); }, true);
 	}
@@ -519,7 +519,7 @@ void SMenuScreens::Ride(FPainter& P)
 	if (bSale)
 	{
 		// Not the duck's business: the car's own tile buys it too.
-		const int32 Cost = Me().PriceFor(Name), Short = Cost - Me().Points();
+		const int32 Cost = UProfile::PriceOf(Name), Short = Cost - Me().Points();
 		Button(P, "BuyCar", Short > 0 ? EPlate::Off : EPlate::Teal, At + FVector2f(30, 208), { 550, 74 }, Short > 0 ? FString::Printf(TEXT("%s points short of %s"), *Number(Short), *Number(Cost)) : FString::Printf(TEXT("Buy it for %s points"), *Number(Cost)), 29, [this] { BuyCar(ShownCar); }, nullptr, true);
 	}
 	else if (!bUse)
@@ -629,7 +629,7 @@ void SMenuScreens::BuyPart(FName Part, FVector2f Middle)
 void SMenuScreens::BuyCar(int32 Which)
 {
 	const FCarFace& K = Cars[Which];
-	const int32 Cost = Me().PriceFor(K.Name);
+	const int32 Cost = UProfile::PriceOf(K.Name);
 	if (Me().Points() < Cost) { Shake("Info"); return; }
 	FAsk Q;
 	Q.Title = FString(TEXT("Buy the ")) + FString(K.Title).ToLower() + TEXT("?");

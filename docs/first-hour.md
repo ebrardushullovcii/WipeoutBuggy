@@ -9,7 +9,6 @@ Somebody new gets almost nothing in their first hour today. With this switched o
 1. **A short first round.** Five waves on the coast that end with the surf van, about four minutes of fighting. It pays garage points and brings the first new tower.
 2. **Something new after each of the first two rounds,** also when they're lost.
 3. **New towers a few at a time.** At most two towers or tower spots after one round, and the rest after the next rounds, instead of four to seven things on one screen.
-4. **The first car at half price.**
 
 **It's one switch, and it's off:** `FirstHour` in `data/rules.csv`, or the first line of the F1 page **First hour**.
 
@@ -28,9 +27,9 @@ On Easy, with the times the harness measured. The short round's time is the figh
 | 0:07 | In the middle of the first round | **The short round is won:** 180 points, enough for four garage levels, and the Decoy tower |
 | 0:24 | First win: 610 points, the Decoy and the race | |
 | 0:31 | | First win on the whole coast: 610 points, the race and the ramp tower |
-| 0:40 | After the race: Redwater | After the race: Redwater. 1,250 points earned so far, and **the monster truck costs 900** |
-| 1:04 | Redwater won: two towers and the next race | Redwater won: one tower and the next race. 1,860 points earned so far |
-| First car | 1,800 points. About 1:15 for somebody who never buys a garage level, 2:40 otherwise | 900 points. From 0:40 for somebody who saves, and by about 1:05 with ten garage levels bought as well |
+| 0:40 | After the race: Redwater | After the race: Redwater. About 1,150 points earned so far |
+| 1:04 | Redwater won: two towers and the next race | Redwater won: one tower and the next race. About 1,760 points earned so far, **enough for the motorcycle and about eight garage levels** |
+| First car | 1,800 points for the monster truck. About 1:15 for somebody who never buys a garage level, 2:40 otherwise | The same prices. The motorcycle will be the first one, at 1,200: see below |
 
 On Medium, where an average player loses the first two rounds:
 
@@ -83,11 +82,21 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 - **Drivers aren't touched.** They come from what a player does, and have their own screen.
 - On the map's card, "2 more for the ramp tower" becomes "Next round: the ramp tower" when it's earned and waiting. The locked tiles still say how many stars a tower takes.
 
-### The first car at half price
+### The first car keeps its price
 
-- A new start's first car costs `FirstCarShare` of its price, 0.5, rounded to tens. The monster truck is 900 instead of 1,800.
-- The second car costs the full price. A car that was found doesn't use the half price up.
-- **Why a rule, and not waiting for the cheap cars:** the motorcycle (1,200) and the lawnmower (1,500) aren't in the game yet (`Ready` in `car_extras.csv`). When they are, the first car is 600 with this rule, and the share may want to go up.
+The first version of this gave a new start its first car at half price. That rule is gone, on the lead agent's word: the motorcycle comes into the garage soon at 1,200 points (the lawnmower at 1,500, the bumper car at 2,100), and with it a new start has a first car within 90 minutes anyway. One rule less, and the garage's prices stay honest.
+
+Worked out with the rounds' pay and the times the report measured, for somebody who saves for it:
+
+| Who | What they play | 1,200 points after |
+|---|---|---|
+| Easy, winning | The short round (180), the coast (610), the race (about 360), Redwater (610) | 1:04 at the latest, and 0:40 if the race went well or a first super weapon paid its 100 |
+| Easy, winning, and about eight garage levels bought on the way | The same | 1:04 |
+| Medium, every whole round lost at wave 23 | The short round (270) and three losses of 336 | 1:02 |
+| Medium, two losses and then the win | The short round, two losses, a win of 915 | 1:27, because a round only pays when it ends |
+| Easy, every whole round lost | The short round and losses of about 220 | Not within 90 minutes: about two hours. The harness's weakest drivers still win every round on Easy, so this is rare |
+
+A test holds the first and the third line (`first_car_in_time`). **Until the motorcycle is in the game the first car is the monster truck at 1,800:** about 1:04 for the Easy player who saves everything, and later for everybody else.
 
 ## The F1 page "First hour"
 
@@ -101,19 +110,17 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 | A race that opens is one of them | Off |
 | First rounds that always bring something, also lost ones | 2 |
 | The short first round comes until it's won, at most | 2 times |
-| The first car you buy costs | 50% of its price |
 
 **To try all of it** without touching your own save, start the game with `-ProfileDir=` and an empty folder, and switch it on there.
 
 ## What was checked, and what wasn't
 
-- **Tests:** `python3 harness/harness.py firsthour`, and GitHub's check runs them. They hold that a save which wasn't empty pays, opens and costs exactly what it did, that its file gets nothing new, that nothing is taken away when the switch goes off and on again, and everything in the lists above.
+- **Tests:** `python3 harness/harness.py firsthour`, and GitHub's check runs them. They hold that a save which wasn't empty pays and opens exactly what it did, that its file is the same byte for byte after ten more steps with the switch on as with it off, that a first round is finished and paid when the switch is flipped in the middle of it, either way, that nothing is taken away when the switch goes off and on again, and everything in the lists above.
 - **The same rounds:** with the switch off, 36 rounds of eight waves and 4 full rounds with fixed seeds came out the same, number for number, as on `next` without this.
-- **Never compiled in Unreal, and nobody has played it.** The menus, the two cards after the short round and the F1 page were only compiled in the harness, which doesn't draw them.
+- **Compiled in Unreal 5.9 on a cloud machine, but never on the PC, and nobody has played it.** The menus, the two cards after the short round and the F1 page have never been drawn anywhere.
 - **The times in the tables** are put together from measured rounds, like in the report. Nobody has played an hour of it.
 
 ## For the owner to decide
 
 1. Whether to switch it on.
 2. Whether the short round should also skip the menus, like [first-round.md](first-round.md) suggests.
-3. Whether half price for the first car is right, or too generous once the cheap cars are in.
