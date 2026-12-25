@@ -11,8 +11,8 @@
 //
 // A level's first pictures keep shadows too, and they are drawn before the level has swapped its pieces: the lighter paints go on when the level
 // opens and again at 0.1 and at 1 second (OnePaint.cpp). On the Coast four shadows of pieces that had gone stayed on the ground from the start.
-// So the lights are also set up again once in the picture of that last swap. The loading screen is still up then, because it waits for half a
-// second without a long picture (Settle.h), and the swap's own picture is long already. After that this costs nothing.
+// So the lights are also set up again once in the picture of that last swap. The loading screen is still up then, because it waits for
+// this (Settle.cpp): it counts real seconds and this counts the game's, so a fast PC could be ready before. After that this costs nothing.
 #include "FreshShadows.h"
 #include "CoreMinimal.h"
 #include "Components/LightComponent.h"
@@ -36,7 +36,7 @@ namespace FreshShadowsLocal
 	static bool StartJustOver()
 	{
 		UWorld* World = GWorld;
-		if (!World || !World->IsGameWorld() || Started == World || !World->HasBegunPlay() || World->GetTimeSeconds() <= StartIsOver) return false;
+		if (!World || !World->IsGameWorld() || Started == World || !World->HasBegunPlay() || World->GetTimeSeconds() <= StartIsOver) return false; // game time, like the swaps' own timers
 		Started = World;
 		return FFreshShadows::bAtStart;
 	}
@@ -65,4 +65,10 @@ namespace FreshShadowsLocal
 	}
 
 	static FDelayedAutoRegisterHelper Register(EDelayedRegisterRunPhase::ObjectSystemReady, [] { FCoreDelegates::GetOnPostEngineInit().AddLambda([] { FCoreDelegates::OnEndFrame.AddStatic(&Look); }); });
+}
+
+bool FFreshShadows::StartPending()
+{
+	const UWorld* World = GWorld;
+	return bAtStart && World && World->IsGameWorld() && World->HasBegunPlay() && FreshShadowsLocal::Started != World;
 }

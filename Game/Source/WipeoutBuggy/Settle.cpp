@@ -1,5 +1,6 @@
 #include "Settle.h"
 #include "FirstLook.h"
+#include "FreshShadows.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -37,6 +38,8 @@ bool FSettle::Step(const FString& Where)
 	Longest = FMath::Max(Longest, Took);
 	if (Took > SlowMs) { ++Slow; SmoothSince = Now; }
 	if (Now - SmoothSince < SmoothFor && Now - Began < Most) return false;
+	// The shadows are drawn afresh at one second of the game's time. A fast PC is smooth before that, and after one very long picture Most is over before it. A second more is always enough.
+	if (FFreshShadows::StartPending() && Now - Began < Most + 1.0) return false;
 	bUp = false;
 	LastSeconds = float(Now - Began); LastSlow = Slow; LastLongest = float(Longest);
 	UE_LOG(LogTemp, Display, TEXT("Settle: the loading screen of %s stayed up for %.2f s more. Behind it were %d pictures over %.0f ms, the longest took %.0f ms"), *Where, LastSeconds, LastSlow, SlowMs, LastLongest);
