@@ -5,11 +5,15 @@
 #include "BuildRules.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Challenges.h"
 #include "Crowd.h"
 #include "DamFinale.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameData.h"
 #include "GameSettings.h"
@@ -22,6 +26,7 @@
 #include "TimerManager.h"
 #include "MapActors.h"
 #include "MenuScreens.h"
+#include "OnePaint.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -34,6 +39,7 @@
 #include "TowerCount.h"
 #include "RoundTest.h"
 #include "SignKit.h"
+#include "SmallShapes.h"
 #include "Surprises.h"
 #include "TowTower.h"
 #include "TowerActor.h"
@@ -54,7 +60,8 @@ void AMenuTest::Begin(const FString& InName)
 	FNonstop::bByHand = true; // every step here starts its own wave
 	FParse::Value(FCommandLine::Get(), TEXT("MenuTag="), Tag);
 	FString Video, FFmpeg;
-	if (FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Sign::FilmTime = 0; }
+	// The riders' film starts with its wave, not with the title.
+	if (Name != TEXT("riders") && FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Sign::FilmTime = 0; }
 }
 
 void AMenuTest::Press(const FKey& K)
@@ -566,6 +573,257 @@ void AMenuTest::Fill()
 			// The round is lost with one on the hook.
 			{ TEXT("lost"), 1.5f, [this] { Round->Car()->DriveThis("TowTruck"); Round->TakeCar(); for (ATowerActor* T : Round->AllTowers()) if (FTow::Hook(*Round, *T)) break; Differs = FTow::Load() ? TEXT("") : TEXT("no"); if (Round->CanStartWave()) Round->StartWave(); Round->HurtTank(1e9f, FVector::ZeroVector); },
 				[this] { return Differs.IsEmpty() && Round->IsOver() && !FTow::Load() && !Round->AllTowers().ContainsByPredicate([](const ATowerActor* T) { return T->bTowed; }); }, false } };
+		return;
+	}
+	if (Name == TEXT("smallnew"))
+	{
+		// The two small surprises of this new map, each started the way the F1 menu starts it: seen from where the car was, from close by, and with the car driving to where the arrow points.
+		// -Small=Mice+Cow picks them, also on a map that isn't their own. -SmallBoth shows each with its models and then as plain shapes, -SmallPlain only as shapes.
+		struct FShown { const TCHAR* Key; ESmall Which; const TCHAR* Map; };
+		static const FShown Ten[] = { { TEXT("Mice"), ESmall::Mice, TEXT("Moon") }, { TEXT("Floss"), ESmall::Floss, TEXT("Moon") }, { TEXT("Cow"), ESmall::Cow, TEXT("Corn") }, { TEXT("Butter"), ESmall::Butter, TEXT("Corn") },
+			{ TEXT("Soup"), ESmall::Soup, TEXT("Ski") }, { TEXT("Lift"), ESmall::Lift, TEXT("Ski") }, { TEXT("Goose"), ESmall::Goose, TEXT("Airport") }, { TEXT("Boards"), ESmall::Boards, TEXT("Airport") },
+			{ TEXT("Towels"), ESmall::Towels, TEXT("Ship") }, { TEXT("Ducks"), ESmall::Ducks, TEXT("Ship") } };
+		FString Asked; FParse::Value(FCommandLine::Get(), TEXT("Small="), Asked);
+		// The level's name with its folders, like /Game/Maps/Moon.
+		const FString Level = GetWorld()->GetMapName();
+		// The one whose turn it is.
+		const TSharedRef<ESmall> Turn = MakeShared<ESmall>(ESmall::Mice);
+		const auto Small = [this]() -> FSmallSurprises* { ASurprises* S = ASurprises::Of(Round); return S ? &S->Small : nullptr; };
+		const auto Runs = [this, Small] { const FSmallSurprises* S = Small(); return S && S->Told(*Round).EndsWith(TEXT(" runs")); };
+		// A wave that nobody wins while the pictures are taken: a car without weapons on the first road, and thirty surfers who come towards it.
+		const auto Crowded = [this](bool bCarToo)
+		{
+			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f; const FVector2f P = R.At(From), F = -R.Forward(From);
+			if (bCarToo) Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+			// With the car, the crowd is new as well: whoever was beaten or went on to the tank in the one before is missing in this one.
+			if (bCarToo) Round->Crowd()->Clear();
+			if (Round->SurfersLeft() >= 15) return;
+			for (int32 i = 0; i < 30; ++i) Round->Crowd()->Spawn("Surfer", 0, FMath::Max(From - 34.f - i / 5 * 1.6f, 4.f), (i % 5 - 2) * 95.f, 1.f, 0.f);
+		};
+		const auto Near = [this, Small, Crowded] { Crowded(false); if (FSmallSurprises* S = Small()) S->GoToRunning(*Round); };
+		// The corn map's own saucer with its light and its cow: how many of those pieces show, and where it hangs.
+		const auto MapSaucer = [this](FVector& At)
+		{
+			int32 Shown = 0;
+			for (TActorIterator<AArtInstances> It(GetWorld()); It; ++It)
+			{
+				TInlineComponentArray<UStaticMeshComponent*> Pieces(*It);
+				for (const UStaticMeshComponent* C : Pieces)
+				{
+					const FString Mesh = C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : FString();
+					if (Mesh != TEXT("UFO") && Mesh != TEXT("UFO_light") && Mesh != TEXT("Cow")) continue;
+					if (Mesh == TEXT("UFO")) At = C->Bounds.Origin;
+					Shown += C->IsVisible() ? 1 : 0;
+				}
+			}
+			return Shown;
+		};
+		// Puts the car where it sees that saucer, 55 m from it on the tank's side.
+		const auto SeeSaucer = [this, MapSaucer]
+		{
+			FVector At = FVector::ZeroVector;
+			MapSaucer(At);
+			const FVector2f Tank((float)Round->Map().Tank.X, (float)Round->Map().Tank.Y), Ufo((float)At.X, (float)At.Y), Off = (Tank - Ufo).GetSafeNormal(), From = Ufo + Off * 5500.f;
+			Round->Car()->PlaceAt(FVector(From.X, From.Y, Round->Arms()->Floor(From, 5000.f) + 20.f), FVector(-Off.X, -Off.Y, 0.));
+		};
+		// Drives to where the arrow points. Stops there for the cow, and passes the goose on his side, under a wand.
+		const auto Chase = [this, Small, Turn]
+		{
+			ABuggyPawn* Car = Round->Car(); const FSmallSurprises* S = Small(); FVector To = FVector::ZeroVector;
+			if (!Car) return;
+			Car->bAutoDrive = true; Car->AutoInput = FBuggyInput();
+			if (!S || !S->Points(To)) return;
+			const FVector Here = Car->GetActorLocation();
+			if (*Turn == ESmall::Goose) { const FVector Dir = (To - Here).GetSafeNormal2D(); To += FVector(-Dir.Y, Dir.X, 0.) * 220.; }
+			const float Off = FMath::FindDeltaAngleDegrees((float)Car->GetActorRotation().Yaw, (float)(To - Here).Rotation().Yaw);
+			const bool bThere = *Turn == ESmall::Cow && FVector::Dist2D(To, Here) < 350.;
+			Car->AutoInput.Steer = FMath::Clamp(Off / 25.f, -1.f, 1.f);
+			Car->AutoInput.Throttle = bThere ? (Car->GetState().Velocity.Size2D() > 300. ? -1.f : 0.f) : FMath::Abs(Off) > 70.f ? .5f : 1.f;
+		};
+		// The car has got to where the arrow points, or the arrow is gone because the surprise is won.
+		const auto There = [this, Small]
+		{
+			const ABuggyPawn* Car = Round->Car(); const FSmallSurprises* S = Small(); FVector To = FVector::ZeroVector;
+			return !Car || !S || !S->Points(To) || FVector::Dist2D(To, Car->GetActorLocation()) < 800.;
+		};
+		const auto Launch = [this, Small, Turn] { if (FSmallSurprises* S = Small()) { const FString Said = S->StartNow(*Round, *Turn); UE_LOG(LogTemp, Display, TEXT("MENU: %s (%s)"), *Said, S->IsStandIn(*Turn) ? TEXT("plain shapes") : TEXT("models")); } };
+		// What it did, for the log: XP and health it paid, and how many surfers were off their feet at once, were hurt or beaten.
+		struct FTally { float Xp = 0.f, Health = 0.f; int32 Kills = 0, Down = 0, Held = 0; };
+		const TSharedRef<FTally> Tally = MakeShared<FTally>();
+		const auto Count = [this, Tally]
+		{
+			int32 Down = 0, Held = 0;
+			for (const FSurfer& S : Round->Crowd()->Surfers)
+			{
+				if (S.bDead) continue;
+				Down += S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::GetUp || S.Mood == ESurferMood::Slide ? 1 : 0;
+				Held += S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Gather ? 1 : 0;
+			}
+			Tally->Down = FMath::Max(Tally->Down, Down); Tally->Held = FMath::Max(Tally->Held, Held);
+		};
+		const auto Say = [this, Tally](const FString& Who)
+		{
+			int32 Hurt = 0;
+			for (const FSurfer& S : Round->Crowd()->Surfers) Hurt += !S.bDead && S.Health < S.MaxHealth ? 1 : 0;
+			UE_LOG(LogTemp, Display, TEXT("MENU: %s: XP %+.0f, car health %+.0f, at most %d surfers off their feet at once and %d held or called, %d hurt now, %d beaten"), *Who, Round->News.XpEarned - Tally->Xp, Round->CarHealth() - Tally->Health, Tally->Down, Tally->Held, Hurt, Round->News.Kills - Tally->Kills);
+		};
+		Stops = { { TEXT("start"), 1.5f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false } }; // on the map it was started on, not on the one a new player begins with
+		const bool bBoth = FParse::Param(FCommandLine::Get(), TEXT("SmallBoth")), bPlainOnly = FParse::Param(FCommandLine::Get(), TEXT("SmallPlain"));
+		for (const FShown& One : Ten)
+		{
+			if (Asked.IsEmpty() ? !Level.EndsWith(FString(TEXT("/")) + One.Map) : !(TEXT("+") + Asked + TEXT("+")).Contains(FString::Printf(TEXT("+%s+"), One.Key))) continue;
+			for (int32 Pass = 0; Pass < (bBoth ? 2 : 1); ++Pass)
+			{
+				const bool bShapes = Pass == 1 || bPlainOnly;
+				const FString Pre = FString(One.Key) + (bShapes ? TEXT("_plain_") : TEXT("_"));
+				const auto Ready = [this, Crowded, Count, Tally, bShapes, Turn, Which = One.Which]
+				{
+					*Turn = Which;
+					FSmallShapes::bAlways = bShapes;
+					if (Round->GetPhase() != ERoundPhase::Fighting) { Round->StartWave(); Round->SkipQueue(); }
+					Round->Arms()->Load.Clear(); Round->Arms()->Refresh();
+					if (FSmallSurprises* S = ASurprises::Of(Round) ? &ASurprises::Of(Round)->Small : nullptr) S->StopNow(*Round);
+					Always = Count;
+					Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
+					// Half its health is gone, so the soup has something to bring back.
+					Round->bEndlessHealth = false; if (Round->CarHealth() > Round->CarMax() * .6f) Round->HurtCar(Round->CarMax() * .5f); Round->bEndlessHealth = true;
+					Crowded(true);
+					*Tally = FTally(); Tally->Xp = Round->News.XpEarned; Tally->Health = Round->CarHealth(); Tally->Kills = Round->News.Kills;
+				};
+				const auto Fights = [this] { return Round->GetPhase() == ERoundPhase::Fighting; };
+				// First played: the car sets out for the arrow a second after it starts, with a picture every 0.7 seconds and three more once it is there. That is where a tap, a catch or a mug shows.
+				Stops.Add({ Pre + TEXT("wave"), 2.5f, Ready, Fights, false });
+				Stops.Add({ Pre + TEXT("comes"), 1.f, Launch, Runs });
+				for (int32 i = 1; i <= 8; ++i) Stops.Add({ Pre + FString::Printf(TEXT("drive_%d"), i), .7f, [this, Chase, Count, Crowded] { Crowded(false); Always = [Chase, Count] { Count(); Chase(); }; }, nullptr });
+				Stops.Add({ Pre + TEXT("there"), 14.f, nullptr, There, true, true });
+				for (int32 i = 1; i <= 3; ++i) Stops.Add({ Pre + FString::Printf(TEXT("there_%d"), i), .6f, nullptr, nullptr });
+				Stops.Add({ Pre + TEXT("end"), 25.f, nullptr, [Runs] { return !Runs(); }, true, true });
+				Stops.Add({ Pre + TEXT("gone"), 1.f, [this, Say, Key = FString(One.Key) + (bShapes ? TEXT(" as shapes") : TEXT(""))] { Say(Key); Always = nullptr; Round->Car()->AutoInput = FBuggyInput(); }, [Runs] { return !Runs(); } });
+				// Then looked at: started once more, and the car stands close by and watches.
+				Stops.Add({ Pre + TEXT("again"), 2.5f, Ready, Fights, false });
+				Stops.Add({ Pre + TEXT("look_from_the_car"), 1.6f, Launch, Runs });
+				Stops.Add({ Pre + TEXT("look_near"), .9f, Near, Runs });
+				Stops.Add({ Pre + TEXT("look_near_2"), 1.2f, Near, Runs });
+				Stops.Add({ Pre + TEXT("look_near_3"), 1.5f, Near, Runs });
+				Stops.Add({ Pre + TEXT("look_over"), .5f, [this, Small] { if (FSmallSurprises* S = Small()) S->StopNow(*Round); }, nullptr, false });
+			}
+		}
+		// Return to Sender hides the map's own saucer while it runs, and shows it again afterwards, also when the wave ends under it.
+		if (FParse::Param(FCommandLine::Get(), TEXT("SmallSaucer")))
+		{
+			const auto Shows = [MapSaucer](bool bWanted) { return TFunction<bool()>([MapSaucer, bWanted] { FVector At = FVector::ZeroVector; const int32 N = MapSaucer(At); UE_LOG(LogTemp, Display, TEXT("MENU: %d pieces of the map's saucer show"), N); return (N > 0) == bWanted; }); };
+			Stops.Append({
+				{ TEXT("saucer_before"), 1.5f, SeeSaucer, Shows(true) },
+				{ TEXT("saucer_while_it_runs"), 2.5f, [Launch, SeeSaucer, Crowded, Turn] { *Turn = ESmall::Cow; FSmallShapes::bAlways = false; Crowded(false); Launch(); SeeSaucer(); }, Shows(false) },
+				{ TEXT("saucer_wave_over"), 2.f, [this] { Round->SkipQueue(); Round->Crowd()->Clear(); }, Shows(true) } });
+		}
+		return;
+	}
+	if (Name == TEXT("riders"))
+	{
+		// A film of the surfers who ride to the car late in a round: the car drives a path with a normal set of weapons, and the player's own camera films it.
+		// -RidePath=-150:120/-100:120/-100:60 in metres, driven round and round. -RideWave=20, -RideSeconds=30, -RideThrottle=0.7. -MenuVideo= and -FFmpeg= with -benchmark -UseFixedTimeStep -FPS=60.
+		const TSharedRef<TArray<FVector2D>> Path = MakeShared<TArray<FVector2D>>();
+		FString Asked; FParse::Value(FCommandLine::Get(), TEXT("RidePath="), Asked, false);
+		TArray<FString> Points; Asked.ParseIntoArray(Points, TEXT("/"));
+		for (const FString& One : Points) { FString X, Y; if (One.Split(TEXT(":"), &X, &Y)) Path->Add(FVector2D(FCString::Atod(*X), FCString::Atod(*Y)) * 100.); }
+		int32 Wave = 20; float Seconds = 30.f, Throttle = .7f;
+		FParse::Value(FCommandLine::Get(), TEXT("RideWave="), Wave); FParse::Value(FCommandLine::Get(), TEXT("RideSeconds="), Seconds); FParse::Value(FCommandLine::Get(), TEXT("RideThrottle="), Throttle);
+		const TSharedRef<int32> Next = MakeShared<int32>(1);
+		const TSharedRef<double> Told = MakeShared<double>(-1.);
+		const auto Follow = [this, Path, Next, Told, Throttle]
+		{
+			ABuggyPawn* Car = Round->Car();
+			if (!Car) return;
+			Car->bAutoDrive = true; Car->AutoInput = FBuggyInput();
+			const FVector Here = Car->GetActorLocation();
+			if (Path->Num() >= 2)
+			{
+				if (FVector2D::Distance(FVector2D(Here), (*Path)[*Next % Path->Num()]) < 900.) ++*Next;
+				const FVector2D To = (*Path)[*Next % Path->Num()];
+				const float Turn = FMath::FindDeltaAngleDegrees((float)Car->GetActorRotation().Yaw, (float)FMath::RadiansToDegrees(FMath::Atan2(To.Y - Here.Y, To.X - Here.X)));
+				Car->AutoInput.Steer = FMath::Clamp(Turn / 25.f, -1.f, 1.f);
+				Car->AutoInput.Throttle = FMath::Abs(Turn) > 60.f ? FMath::Min(Throttle, .45f) : Throttle;
+			}
+			// Once a second: how many are on their boards, how many have ridden, and how many of all are within 40 m.
+			if (Film - *Told < 1.) return;
+			*Told = Film;
+			int32 OnBoards = 0, Rode = 0, Close = 0;
+			for (const FSurfer& S : Round->Crowd()->Surfers)
+			{
+				if (S.bDead) continue;
+				OnBoards += S.bSurfsToCar ? 1 : 0; Rode += S.bRodeToCar ? 1 : 0; Close += FVector::DistSquared2D(S.Pos, Here) < FMath::Square(4000.) ? 1 : 0;
+			}
+			UE_LOG(LogTemp, Display, TEXT("MENU: film %.0f s, car at %.0f, %.0f m, %.0f m/s, %d on boards, %d have ridden, %d within 40 m, %d in all"), Film, Here.X / 100., Here.Y / 100., Car->GetState().Velocity.Size2D() / 100., OnBoards, Rode, Close, Round->SurfersLeft());
+		};
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("wave"), 1.f, [this, Path, Wave, Follow]
+				{
+					Round->bEndlessHealth = true;
+					FLoadout& L = Round->Arms()->Load; L.Clear();
+					for (const FName W : { FName("SharkPack"), FName("CoconutMortar"), FName("BeachBall"), FName("LoudSpeakers") }) L.Give(W, 3);
+					Round->Arms()->Refresh();
+					// -RideSet=SurfGuard:0/SurfSpeed:30 tries other numbers of the F1 page Crowd.
+					FString Set; FParse::Value(FCommandLine::Get(), TEXT("RideSet="), Set, false);
+					TArray<FString> Pairs; Set.ParseIntoArray(Pairs, TEXT("/"));
+					for (const FString& Pair : Pairs) { FString Key, To; if (Pair.Split(TEXT(":"), &Key, &To)) { FNonstop::SetNum(FName(*Key), FCString::Atof(*To)); UE_LOG(LogTemp, Display, TEXT("MENU: %s is %s"), *Key, *To); } }
+					Round->SkipTo(Wave); Round->StartWave();
+					if (Path->Num() >= 2)
+					{
+						const FVector2D A = (*Path)[0], B = (*Path)[1], Dir = (B - A).GetSafeNormal();
+						Round->Car()->PlaceAt(FVector(A.X, A.Y, Round->Arms()->Floor(FVector2f((float)A.X, (float)A.Y), 5000.f) + 40.f), FVector(Dir.X, Dir.Y, 0.));
+					}
+					Always = Follow;
+					// From here on the film's clock counts, so the film is as long as asked however fast the computer is.
+					FString Video, FFmpeg;
+					if (FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Film = 0.; Since = 0.; Sign::FilmTime = 0; }
+				}, [this, Wave] { return Round->GetPhase() == ERoundPhase::Fighting && Round->Wave() == Wave; }, false } };
+		// A real screenshot every five seconds, to judge the film against.
+		for (float At = 5.f; At <= Seconds + .01f; At += 5.f) Stops.Add({ FString::Printf(TEXT("ride_%02d"), FMath::RoundToInt(At)), 5.f, nullptr, nullptr });
+		return;
+	}
+	if (Name == TEXT("savepoint"))
+	{
+		// A round from the menu with the player's own choices, played to where it is written down: the first wave is won, the second one waits. Then it leaves.
+		// For a copy of a real save: -ProfileDir=<the copy> -Waves=Normal, and a second start without a test has to find everything as it was.
+		Stops = {
+			{ TEXT("start"), 2.f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("wave"), 1.5f, [this] { Round->StartWave(); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
+			{ TEXT("won"), 3.f, [this] { Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return Round->GetPhase() == ERoundPhase::Ready; } },
+			{ TEXT("saved"), 7.f, nullptr, [this] { return FRoundSave::Get().Has(Me()); } } };
+		return;
+	}
+	if (Name == TEXT("carlook"))
+	{
+		// Each car from behind with its full model and with the lighter one: as the player's own camera sees it, and from 15 and 30 m, where a rival is. -LookCars=Buggy+StretchLimo
+		FString Asked = TEXT("Buggy"); FParse::Value(FCommandLine::Get(), TEXT("LookCars="), Asked);
+		TArray<FString> Cars; Asked.ParseIntoArray(Cars, TEXT("+"));
+		// 0 is the player's own camera. Otherwise one that many metres behind the car, a little above it, with the same angle of view.
+		const auto From = [this](float Metres)
+		{
+			ABuggyPawn* Car = Round->Car();
+			if (Metres <= 0.f) { Player->SetViewTarget(Car); Player->Watch.Reset(); return; }
+			const float Wide = Player->PlayerCameraManager ? Player->PlayerCameraManager->GetFOVAngle() : 90.f;
+			if (!Eye) { Eye = GetWorld()->SpawnActor<ACameraActor>(); Eye->GetCameraComponent()->SetConstraintAspectRatio(false); }
+			Eye->GetCameraComponent()->SetFieldOfView(Wide);
+			const FVector Middle = Car->GetActorLocation() + FVector(0, 0, 90), At = Middle - Car->GetActorForwardVector() * Metres * 100. + FVector(0, 0, Metres * 28.);
+			Eye->SetActorLocationAndRotation(At, (Middle - At).Rotation());
+			Player->SetViewTarget(Eye);
+			Player->Watch = Eye->GetActorTransform();
+		};
+		Stops = { { TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false } };
+		for (const FString& One : Cars)
+			for (const float Metres : { 0.f, 15.f, 30.f })
+				for (const int32 Full : { 1, 0 })
+					Stops.Add({ FString::Printf(TEXT("%s_%s_%s"), *One, Metres <= 0.f ? TEXT("own_camera") : *FString::Printf(TEXT("%.0fm"), Metres), Full ? TEXT("full") : TEXT("lighter")), Metres <= 0.f && Full ? 3.f : 1.2f,
+						[this, From, Car = FName(*One), Metres, Full]
+						{
+							if (Round->Car()->Model().Name != Car) { Round->Car()->DriveThis(Car); Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput(); }
+							FOnePaint::SetOnlyCar(Full);
+							From(Metres);
+						}, [this, Car = FName(*One)] { return Round->Car()->Model().Name == Car; } });
+		Stops.Add({ TEXT("back"), .3f, [this, From] { FOnePaint::SetOnlyCar(0); From(0.f); }, nullptr, false });
 		return;
 	}
 	if (Name == TEXT("nonstop"))
@@ -1433,6 +1691,8 @@ void AMenuTest::Tick(float)
 	// So do the pictures for somebody new, because a picture can take longer than a sign stays.
 	const bool bWalk = Name == TEXT("first") && !Tape.IsOn();
 	if (bWalk) { Film = Film > 0. ? Film + FApp::GetDeltaTime() : FSlateApplication::Get().GetCurrentTime(); Sign::FilmTime = Film; if (Menu) Drive(); }
+	// What a test does in every picture, like steering. After the film's own driving, which would undo it.
+	if (Always && Round) Always();
 	const double Now = Tape.IsOn() || bWalk ? Film : FPlatformTime::Seconds();
 	if (!Menu)
 	{

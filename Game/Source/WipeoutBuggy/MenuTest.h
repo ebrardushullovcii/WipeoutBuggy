@@ -30,6 +30,10 @@ class UProfile;
  * -MenuTest=book     all upgrades: every page of it, from the title and in a round
  * -MenuTest=calm     few signs, all of them with Tab, and six weapons from level 1 to mini evolutions, with a boss in front
  * -MenuTest=newcars  the garage and the driver page of every car, as if all were owned
+ * -MenuTest=smallnew the two small surprises of a new map: as each comes, from close by, and with the car driving to it. -Small=Mice+Cow picks them, -SmallBoth adds the plain shapes, -SmallPlain shows only those, -SmallSaucer checks the corn map's own saucer
+ * -MenuTest=savepoint a round from the menu with the player's own choices, won to its first saved point. With -ProfileDir on a copy of a real save and -Waves=Normal
+ * -MenuTest=carlook  each car from behind, full and lighter, from the player's camera and from 15 and 30 m. -LookCars=Buggy+StretchLimo
+ * -MenuTest=riders   films the surfers who ride to the car: -RidePath=x:y/x:y in metres, -RideWave=20, -RideSeconds=30, -RideSet=SurfGuard:0 for other numbers, with -MenuVideo and -FFmpeg
  * -MenuTest=film -MenuVideo=file.mp4 -FFmpeg=...   films the way from the title to the first wave, and from a win back to the garage
  * -ProfileDir=folder is where it saves. Without it nothing is saved.   -MenuTag=name for the pictures
  */
@@ -58,6 +62,8 @@ private:
 	TArray<FStop> Stops;
 	FString Name, Tag = TEXT("menu");
 	TArray<TFunction<void()>> Typing;
+	/** Called in every picture while a test wants it, for steering. */
+	TFunction<void()> Always;
 	int32 Rest = 0;
 	FFilmTape Tape;
 	double Film = 0, Picking = 0;
@@ -68,6 +74,8 @@ private:
 	int32 NowAt = -1, Failed = 0;
 	double Since = 0, Began = 0;
 	bool bShotTaken = false;
+	/** A camera of the test's own, for looking at the car from farther away. */
+	UPROPERTY() TObjectPtr<class ACameraActor> Eye;
 	TWeakObjectPtr<ARoundController> Player;
 	SMenuScreens* Menu = nullptr;
 	ARoundGame* Round = nullptr;
