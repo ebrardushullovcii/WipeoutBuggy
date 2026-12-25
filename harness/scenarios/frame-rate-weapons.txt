@@ -1,0 +1,55 @@
+# Isolated car weapon cooldown, FightBeat/Cells, orbit, multi-hop and aim checks across 30, 60, 144 and 500 FPS.
+# See docs/findings/frame-rate.md (findings 2, 3, 6, 7 and 13).
+name: Frame-rate independence - weapons
+map: Coast
+difficulty: Medium
+waves: 9-9
+player: idle
+place: 32 60 90
+seconds: 25
+rounds: 1
+seed: 1
+wave 9: 40 SurferNoodles in groups of 10 on road 1 from 0 over 10
+enemies: 25 SurferNoodles near 40 60 health 400
+sweep: fps = 30 | 60 | 144 | 500
+
+[SquirtGun_FastCooldown]
+seconds: 35
+wave 9: 20 SurferNoodles in groups of 10 on road 1 from 0 over 15
+enemies: 15 SurferNoodles near 38 60 health 10000
+weapon: SquirtGun 5
+effect: FasterFiring 5
+
+[BeachBall]
+weapon: BeachBall 5
+
+[RubberDuckArmy]
+weapon: RubberDuckArmy 5
+
+[PersonalWave]
+weapon: PersonalWave 5
+
+[InflatableFlamingo]
+weapon: InflatableFlamingo 5
+
+[BoomerangSurfboard]
+weapon: BoomerangSurfboard 5
+
+[LaserHeadlights]
+weapon: LaserHeadlights 5
+
+[FlipFlop_MultiHop]
+seconds: 35
+wave 9: 15 SurferNoodles in groups of 10 on road 1 from 0 over 15
+enemies: 15 SurferNoodles near 38 60 health 10000
+weapon: FlipFlopLauncher 5
+effect: FasterFiring 5
+
+[Pinball_MultiBounce]
+seconds: 35
+wave 9: 15 SurferNoodles in groups of 10 on road 1 from 0 over 15
+enemies: 15 SurferNoodles near 38 60 health 10000
+weapon: Pinball 1
+
+[SeagullSwarm_Control]
+weapon: SeagullSwarm 5
