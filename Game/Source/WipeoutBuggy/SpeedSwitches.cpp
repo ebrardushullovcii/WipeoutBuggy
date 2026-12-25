@@ -1467,7 +1467,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("TsrExtra", TEXT("Picture"), TEXT("TSR reprojection & resurrection"), TEXT("r.TSR.ReprojectionField|r.TSR.Resurrection"), { { TEXT("Off"), 0.f } });
 	AddVar("TsrFlicker", TEXT("Picture"), TEXT("TSR flicker luma prepass"), TEXT("r.TSR.ShadingRejection.Flickering"), { { TEXT("Off (0)"), 0.f } }, false, true);
 	AddVar("TsrRejectAA", TEXT("Picture"), TEXT("TSR spatial rejection AA pass"), TEXT("r.TSR.RejectionAntiAliasingQuality"), { { TEXT("Off (0)"), 0.f } }, false, true);
-	AddVar("TsrOverscan", TEXT("Picture"), TEXT("TSR shading rejection tile overscan"), TEXT("r.TSR.ShadingRejection.TileOverscan"), { { TEXT("1 px"), 1.f }, { TEXT("2 px"), 2.f } }, false, true);
+	AddVar("TsrFloats", TEXT("Picture"), TEXT("TSR counts with 32-bit numbers (same picture)"), TEXT("r.TSR.16BitVALU|r.TSR.16BitVALU.Nvidia|r.TSR.16BitVALU.AMD|r.TSR.16BitVALU.Intel"), { { TEXT("On"), 0.f } }, false, true);
+	// With 32-bit numbers Unreal has a smaller program for when flicker and resurrection are off. With 16-bit ones it always runs the big one.
+	AddVar("TsrSmall", TEXT("Picture"), TEXT("TSR's smallest rejection program (32-bit, no flicker check or resurrection)"),
+		TEXT("r.TSR.16BitVALU=0|r.TSR.16BitVALU.Nvidia=0|r.TSR.16BitVALU.AMD=0|r.TSR.16BitVALU.Intel=0|r.TSR.ShadingRejection.Flickering=0|r.TSR.Resurrection=0"), { { TEXT("On"), 1.f } }, false, true);
 	AddVar("TsrLean", TEXT("Picture"), TEXT("TSR lean at 100% (Med update, no flicker/AA/reproj/resurrect)"),
 		TEXT("r.TSR.History.UpdateQuality=1|r.TSR.ShadingRejection.Flickering=0|r.TSR.RejectionAntiAliasingQuality=0|r.TSR.ReprojectionField=0|r.TSR.Resurrection=0|r.TSR.LensDistortion=0"),
 		{ { TEXT("Lean TSR"), 1.f } }, false, true);
