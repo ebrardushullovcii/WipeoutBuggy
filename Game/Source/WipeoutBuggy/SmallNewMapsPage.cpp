@@ -29,6 +29,8 @@ namespace SmallNewMapsPage
 		{ ESmall::Mice, TEXT("Crater Mice (Moon): start it now"), TEXT("Crater Mice: in the game"), TEXT("SmallOnMice") },
 		{ ESmall::Cow, TEXT("Return to Sender (Corn): start it now"), TEXT("Return to Sender: in the game"), TEXT("SmallOnCow") },
 		{ ESmall::Soup, TEXT("Soup to Go (Ski): start it now"), TEXT("Soup to Go: in the game"), TEXT("SmallOnSoup") },
+		{ ESmall::Goose, TEXT("Goose Control (Airport): start it now"), TEXT("Goose Control: in the game"), TEXT("SmallOnGoose") },
+		{ ESmall::Towels, TEXT("Reserved (Ship): start it now"), TEXT("Reserved: in the game"), TEXT("SmallOnTowels") },
 	};
 
 	static FTunePageMaker Lines(TEXT("Small surprises: new maps"), 48, [](FTunePage& P, UTunePanel& Panel)
@@ -68,5 +70,20 @@ namespace SmallNewMapsPage
 		Line(P, TEXT("Soup to Go: the dog skis at"), TEXT("m/s"), "SoupDogSpeed", 0.5, 2, 30, 1);
 		Line(P, TEXT("Soup to Go: the car has to come this close"), TEXT("m"), "SoupReachMetres", 0.1, 1, 10, 1);
 		Line(P, TEXT("Soup to Go: he comes by this far ahead"), TEXT("m"), "SoupLeadMetres", 1, 8, 80, 0);
+
+		Line(P, TEXT("Goose Control: all of it takes"), TEXT("s"), "GooseSeconds", 1, 4, 60, 0);
+		Line(P, TEXT("Goose Control: surfers in his flight"), TEXT(""), "GooseFlight", 1, 0, 8, 0);
+		Line(P, TEXT("Goose Control: he stands this far ahead"), TEXT("m"), "GooseAwayMetres", 1, 10, 100, 0);
+		Line(P, TEXT("Goose Control: under a wand means this close to it"), TEXT("m"), "GooseReachMetres", 0.1, 0.5, 10, 1);
+		Line(P, TEXT("Goose Control: he calls surfers from this far"), TEXT("m"), "GooseCallMetres", 1, 5, 150, 0);
+		Line(P, TEXT("Goose Control: the flight runs this many times its usual speed"), TEXT("x"), "GooseSpeed", 0.1, 0.5, 3, 1);
+
+		Line(P, TEXT("Reserved: all of it takes"), TEXT("s"), "ReservedSeconds", 1, 3, 60, 0);
+		Line(P, TEXT("Reserved: loungers"), TEXT(""), "ReservedCount", 1, 1, 8, 0);
+		Line(P, TEXT("Reserved: surfers this close to the car get one"), TEXT("m"), "ReservedCallMetres", 1, 5, 150, 0);
+		Line(P, TEXT("Reserved: the car clips a lounger from"), TEXT("m"), "ReservedReachMetres", 0.1, 0.5, 10, 1);
+		Line(P, TEXT("Reserved: a bundle rolls at"), TEXT("m/s"), "ReservedRollSpeed", 1, 1, 40, 0);
+		Line(P, TEXT("Reserved: and for"), TEXT("s"), "ReservedRollSeconds", 0.1, 0.1, 5, 1);
+		Line(P, TEXT("Reserved: how far back a sunbather leans"), TEXT("deg"), "ReservedLeanDegrees", 1, -90, 90, 0);
 	}, Shown);
 }

@@ -18,3 +18,5 @@
 { "CowUfo", { { TEXT("ufo_grab"), 1.f, .8f } } }, { "CowDrop", { { TEXT("ufo_drop") } } }, { "CowBounce", { { TEXT("bumper_boing"), 1.f, .7f }, { TEXT("swan_honk"), 1.f, .8f, .1f } } },
 { "CowBack", { { TEXT("mother_slurp") }, { TEXT("xp_large"), 1.f, 1.f, .15f } } }, { "CowLands", { { TEXT("grandpa_lands") }, { TEXT("swan_honk"), 1.f, .7f, .5f } } },
 { "SoupBark", { { TEXT("fluffy_bark") } } }, { "SoupSlurp", { { TEXT("slushie_drinks"), 1.f, 1.2f } } }, { "SoupGot", { { TEXT("samples_lick") }, { TEXT("car_repair_done"), 1.f, 1.f, .3f } } }, { "SoupGone", { { TEXT("gulp_burp"), 1.f, 1.2f } } },
+{ "GooseHere", { { TEXT("goose_honk") }, { TEXT("lifeguard_whistle"), 1.f, 1.2f, .3f, .7f } } }, { "GooseClears", { { TEXT("lifeguard_whistle"), 1.f, .9f }, { TEXT("goose_honk"), 1.f, 1.2f, .25f } } }, { "GooseFlaps", { { TEXT("swan_flap"), 1.f, 1.3f } } },
+{ "ReservedWraps", { { TEXT("limo_carpet_rolls"), 1.f, 1.4f } } }, { "ReservedRolls", { { TEXT("strike_ball") }, { TEXT("limo_carpet_rolls"), 1.f, 1.1f, 0.f, .7f } } }, { "ReservedPin", { { TEXT("strike_pin") } } }, { "ReservedStrike", { { TEXT("strike_sign") } } },
