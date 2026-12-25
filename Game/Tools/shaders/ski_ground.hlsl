@@ -40,7 +40,7 @@ float OnePiste = 1 - smoothstep(1.5, 2, length(Across)), OneLip = 1 - smoothstep
 // ---- The piste's edges in its colour, a little wider far away so they stay visible.
 float Wide = .22 + min(Far, 260) * .0016, Which = floor(Along * .001 + .0005);
 float3 Own = Which < .5 ? float3(47, 134, 234) : Which < 1.5 ? float3(232, 50, 60) : Which < 2.5 ? float3(43, 48, 64) : float3(242, 176, 31);
-C = lerp(C, D.Lin(Own), D.Near(abs(U), 6.85, Wide, .06 + Far * .002) * smoothstep(.32, .4, Mid) * .85 * OnePiste * Marks);
+C = lerp(C, D.Lin(Own), D.Near(abs(U), 6.85, Wide, .06 + Far * .002) * (.79 + .12 * Mid) * OnePiste * Marks);
 
 // ---- Rings on round jumps, a line on every lip and bars before it.
 float3 Orange = D.Lin(float3(255, 122, 38)), Blue = D.Lin(float3(77, 155, 232));

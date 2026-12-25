@@ -200,3 +200,7 @@ OUT=renders blender -b map-moon.blend --python-exit-code 1 -P source/photo.py &&
 ```
 
 `source/design.py` holds the plan: where everything stands. `land.py` shapes the ground, `shapes.py` makes everything solid. `source/car` drives the game's own code without Unreal, on any height map. The other rows in **data** come from `sim/read-map.py` and `sim/import-map.mjs`, run on a copy of the repo.
+
+### Earth from the crater
+
+Use **F1 → Moon test drives** and drive uphill to see [the shoreline before and after](renders/earth-shores.jpg). The globe still has 23,828 triangles, including the landmarks. The sphere now uses some of its points to trace the two edges of each beach. The colours, islands and little buildings come from the same places as before.

@@ -70,7 +70,7 @@ def material():
     # Deep snow: long drifts along the wind. Groomed snow: ridges along the piste. Both fade out before they can flicker
     deep = 1. - smooth(.3, .8, alpha); groove = fsin(u * 14.) * smooth(.75, .95, alpha) * (1. - smooth(14., 48., far)); col = times(dye, .965 + stroke * .07); col = lerp(col, 'b7cdee', smooth(.52, .72, stroke) * deep * .30); col = times(col, 1. - .05 * (.5 - groove * .5) * smooth(.75, .95, alpha))
     edge = within(absolute(u), 6.85, .22, .06) * (1. - smooth(30., 34., absolute(u)))
-    which = E.m('FLOOR', along * .001 + .0005); paint_ = lerp(lerp(lerp(PISTE[0], PISTE[1], E.m('GREATER_THAN', which, .5)), PISTE[2], E.m('GREATER_THAN', which, 1.5)), PISTE[3], E.m('GREATER_THAN', which, 2.5)); col = lerp(col, paint_, edge * smooth(.42, .5, mid + .1) * .85)
+    which = E.m('FLOOR', along * .001 + .0005); paint_ = lerp(lerp(lerp(PISTE[0], PISTE[1], E.m('GREATER_THAN', which, .5)), PISTE[2], E.m('GREATER_THAN', which, 1.5)), PISTE[3], E.m('GREATER_THAN', which, 2.5)); col = lerp(col, paint_, edge * (.79 + .12 * mid))
     # Round jumps wear two orange rings, lips an orange edge and arrows of paint before it
     col = lerp(col, ORANGE, within(ring, .80, .045, .008)); col = lerp(col, ORANGE, within(ring, .34, .03, .008)); col = lerp(col, '4d9be8', within(ring, .57, .012, .006) * .8)
     col = lerp(col, ORANGE, within(lip, 1.2, .9, .1)); bars = smooth(.1, .3, fsin(lip * 1.05)) * (1. - smooth(14., 15., absolute(lip - 2.))); col = lerp(col, '4d9be8', smooth(.55, .6, bars) * smooth(2.4, 2.6, lip) * .75)
