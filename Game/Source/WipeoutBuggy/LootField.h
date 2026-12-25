@@ -107,6 +107,9 @@ private:
 	TArray<FTransform> Places;
 	TArray<FPlan> Plan;
 	TArray<FChest> Boxes;
+	/** The clock at the last step. If it is earlier now, the clock started again and the chests' times go back with it. */
+	double TimeBefore = 0;
+	void KeepTime();
 	TArray<FOffer> Signs;
 	TArray<FName> Merges;
 	/** Merges that were answered with "keep both", and when on the loadout's clock. */

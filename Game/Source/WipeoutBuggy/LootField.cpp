@@ -75,6 +75,7 @@ void ALootField::Clear()
 	if (Round) Dice.Initialize(Round->Seed() * 13 + 5);
 	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Merges.Reset(); Rested.Reset(); PendingPreloads.Reset(); Picks.Reset();
 	bPicking = false;
+	TimeBefore = 0;
 	Opened = Missed = Seen = 0;
 }
 
@@ -156,8 +157,24 @@ void ALootField::DropTogether()
 void ALootField::DropEverywhere() { for (const FTransform& P : Places) Drop(P.GetLocation(), true); }
 float ALootField::SecondsLeft(const FChest& C) const { return FMath::Max(float(C.Until - Now()), 0.f); }
 
+void ALootField::KeepTime()
+{
+	// The round's clock starts again whenever the crowd is cleared, and tests do that in the middle of a round.
+	// Chests and their plan are timed by that clock. Left alone, a chest that had landed was suddenly born in the future,
+	// its wobble grew without end, and it was drawn with a size and place that are no numbers at all.
+	const double T = Now();
+	if (T < TimeBefore)
+	{
+		const double Back = TimeBefore - T;
+		for (FChest& B : Boxes) { B.Born -= Back; B.Until -= Back; }
+		for (auto& P : Plan) P.At -= Back;
+	}
+	TimeBefore = T;
+}
+
 void ALootField::Advance(float Dt)
 {
+	KeepTime();
 	const double T = Now();
 	while (Plan.Num() && T >= Plan[0].At)
 	{
@@ -306,6 +323,7 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 		Round->Arms()->Preload(NextPreload);
 	}
 	if (AEndless* E = AEndless::Of(Round)) E->Draw(Art, Dt);
+	KeepTime();
 	const double T = Now();
 	AFxField* Fx = Round->Fx();
 	for (FChest& B : Boxes)
