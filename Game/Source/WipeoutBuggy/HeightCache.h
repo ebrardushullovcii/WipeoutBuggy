@@ -7,7 +7,7 @@
 class ARoundGame;
 class FWalkGrid;
 class UWorld;
-struct FRoadMap;
+class FRoadMap;
 
 /**
  * One shared 1 m ground-height cache for the whole round: used by ACrowd::Ground,
