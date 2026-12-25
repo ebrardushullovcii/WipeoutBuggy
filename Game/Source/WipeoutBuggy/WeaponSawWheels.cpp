@@ -45,7 +45,7 @@ public:
 	static inline FTrickNumber Directions = FTrickNumber(TEXT("Directions"), 4.f); // with fewer than 4 only the first pair rolls
 	static inline FTrickNumber RollDamage = FTrickNumber(TEXT("RollDamage"), 1.5f); // a rolling blade cuts everybody once out and once back, for this share of Damage
 	/** From the F1 menu. */
-	static inline bool bAllNow = false;
+	static inline bool bAllNow = false, bBiggerRoll = true;
 
 	virtual TArray<FName> Pieces() const override { return { "SawFish_Fish", "SawFish_Saw", "HalfBoards", "RoundSaw", "SawHub" }; }
 	virtual void Clear() override { Speed = Turn = Still = 0.f; NextGo = 0; for (FBlade& B : Blades) B = FBlade(); }
@@ -231,7 +231,12 @@ private:
 	}
 
 	/** How big he is out there. Bigger area makes him bigger, and then he really cuts that much. */
-	float Grown(const FShot& W) const { return FMath::Clamp(Tuned(RollSize) * W.Reach / (Tuned(RollReach) * 100.f), 0.5f, 2.4f); }
+	float Grown(const FShot& W) const
+	{
+		if (!bBiggerRoll) return FMath::Clamp(Tuned(RollSize) * W.Reach / (Tuned(RollReach) * 100.f), 0.5f, 2.4f);
+		const float BaseReach = W.L && W.L->Reach > 0.f ? W.L->Reach * 100.f : Tuned(RollReach) * 100.f;
+		return FMath::Clamp(Tuned(RollSize) * W.Reach / FMath::Max(BaseReach, 1.f), 0.5f, 4.5f);
+	}
 
 	void Step(int32 i, float Dt)
 	{
@@ -365,5 +370,6 @@ static FTunePageMaker SawWheelsLines(TEXT("Mini evolutions"), 46, [](FTunePage& 
 	FTricks::Line(P, TEXT("Saws, Loose Screws: size while rolling"), TEXT(""), TEXT("SawWheels"), FSawAct::RollSize, 0.1, 0.5, 2.5, 1);
 	FTricks::Line(P, TEXT("Saws, Loose Screws: rest between two rounds"), TEXT("s"), TEXT("SawWheels"), FSawAct::RollRest, 0.2, 0, 6, 1);
 	FTricks::Line(P, TEXT("Saws, Loose Screws: damage of a rolling blade"), TEXT("of a normal cut"), TEXT("SawWheels"), FSawAct::RollDamage, 0.1, 0, 5, 1);
+	P.Switch(TEXT("Saws, Loose Screws: rolling blades grow with Bigger area"), "LooseScrewsArea", [] { return FSawAct::bBiggerRoll; }, [](bool b) { FSawAct::bBiggerRoll = b; }).Starts(1);
 	P.Action(TEXT("Saws, Loose Screws: all four let go"), [] { FSawAct::bAllNow = true; });
 }, FTricks::Shown);
