@@ -51,6 +51,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "ViewCull.h"
+#include "SharedSettings.h"
 #include "SignKit.h"
 #include "SoundBoard.h"
 #include "SunShadows.h"
@@ -569,43 +570,14 @@ namespace SpeedParts
 		if (!VarsStr || !*VarsStr) return;
 		TArray<FString> Entries;
 		FString(VarsStr).ParseIntoArray(Entries, TEXT("|"));
-		static TMap<FString, FString> SavedOriginals;
-		static TMap<FString, EConsoleVariableFlags> SavedSetBy;
+		// The settings belong to FSharedSettings, because Fast mode, sun shadows and soft spots want some of the same ones.
+		const FSharedSettings::FHold Hold;
 		for (const FString& Entry : Entries)
 		{
 			FString VarName = Entry, FixedVal;
 			const bool bHasFixed = Entry.Split(TEXT("="), &VarName, &FixedVal);
-			IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(*VarName);
-			if (!CVar)
-			{
-				UE_LOG(LogTemp, Warning, TEXT("SpeedSwitches: CVar not found: %s"), *VarName);
-				continue;
-			}
-			const EConsoleVariableFlags CurSetBy = EConsoleVariableFlags(CVar->GetFlags() & ECVF_SetByMask);
-			if (!bRestore && !SavedOriginals.Contains(VarName))
-			{
-				SavedOriginals.Add(VarName, CVar->GetString());
-				SavedSetBy.Add(VarName, CurSetBy);
-			}
-			if (bRestore)
-			{
-				CVar->Unset(ECVF_SetByConsole, "WipeoutSpeed");
-				CVar->Unset(ECVF_SetByCode, "WipeoutSpeed");
-				FString OrigVal;
-				EConsoleVariableFlags OrigSetBy = ECVF_SetByCode;
-				SavedSetBy.RemoveAndCopyValue(VarName, OrigSetBy);
-				if (SavedOriginals.RemoveAndCopyValue(VarName, OrigVal) && CVar->GetString() != OrigVal)
-				{
-					const EConsoleVariableFlags RestoreFlag = OrigSetBy > ECVF_SetByCode ? OrigSetBy : ECVF_SetByCode;
-					CVar->Set(*OrigVal, RestoreFlag, "WipeoutSpeed");
-				}
-			}
-			else
-			{
-				const FString ValStr = bHasFixed ? FixedVal : FString::SanitizeFloat(ChoiceVal, 0);
-				const EConsoleVariableFlags UseFlag = CurSetBy > ECVF_SetByCode ? CurSetBy : ECVF_SetByCode;
-				CVar->Set(*ValStr, UseFlag, "WipeoutSpeed");
-			}
+			if (bRestore) FSharedSettings::Drop(FSharedSettings::EOwner::SpeedSwitches, *VarName);
+			else FSharedSettings::Want(FSharedSettings::EOwner::SpeedSwitches, *VarName, bHasFixed ? FixedVal : FString::SanitizeFloat(ChoiceVal, 0));
 		}
 	}
 

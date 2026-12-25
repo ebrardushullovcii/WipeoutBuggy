@@ -98,6 +98,23 @@ public:
 	static void SetNearOnly(EShadowNearMode InMode);
 	static void SetBigProxies(bool bOn);
 	static void SetKeepMapFrozen(bool bOn);
+	static void SetResolution(int32 InResolution);
+
+	/** The five values Fast mode sets while it's on. */
+	struct FLook
+	{
+		bool bKeepStill = false;
+		EShadowNearMode NearOnlyMode = EShadowNearMode::Full;
+		bool bKeepMapFrozen = false;
+		bool bBigProxies = false;
+		int32 Resolution = 2048;
+	};
+	/**
+	 * Fast mode takes the five values over. The player's own are kept beside them, and what the player sets in F1 meanwhile
+	 * goes there too, so that letting go brings back the player's choice as it is by then, not as Fast mode found it.
+	 */
+	static void HoldForFastMode(const FLook& Wish);
+	static void LetGoForFastMode();
 	static void RefreshAllWorlds(bool bInvalidateCache = false);
 
 	/** Registers all SunShadows switches into FSpeedSwitches::All(). */
