@@ -346,6 +346,7 @@ float ARoundGame::HunterShare(int32 OfWave)
 void ARoundGame::StartWave()
 {
 	if (!CanStartWave()) return;
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_Round_StartWave);
 	FRoundSave::Get().BeforeWave(*this);
 	const FWaveInfo& W = Waves[WaveNow++];
 	Phase = ERoundPhase::Fighting;
@@ -530,6 +531,7 @@ void ARoundGame::Fight(float Dt)
 	{
 		if (Phase == ERoundPhase::Fighting)
 		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Round_Spawn);
 			const double SpawnNow = Surfers->Clock();
 			const int32 Most = ACrowd::MostAtOnce();
 			int32 Popped = 0;
@@ -605,7 +607,7 @@ void ARoundGame::Fight(float Dt)
 		Snow.RemoveAll([](const FSnowRow& S) { return S.Time > S.Seconds; });
 	}
 	if (AEndless* E = AEndless::Of(this)) E->Advance(Dt);
-	if (!FSpeedLab::bNoShots) { const FFrameCost::FScope Its(FFrameCost::Shots); Effects->Advance(Dt); }
+	if (!FSpeedLab::bNoShots) { const FFrameCost::FScope Its(FFrameCost::Shots); TRACE_CPUPROFILER_EVENT_SCOPE(WB_Round_EffectsAdvance); Effects->Advance(Dt); }
 	if (bRunning) CheckEnd();
 }
 
