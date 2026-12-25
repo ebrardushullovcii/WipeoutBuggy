@@ -146,3 +146,15 @@ All runs at **120 FPS**, `Coast` `Medium`, seed `1`, **0 missing-asset notes**.
 - **Not tested:**
   - Unreal Engine Editor / packaged Windows build (no Unreal installation on this Linux VM; owner's PC performs the Unreal cross-check).
   - Full 3,780-run `every_tower_alone.py` or 1,272-run `weapon_item_bench.py` matrices (targeted reproducers and boss/`RampTower` suites were run to conserve machine time).
+
+## The files in `harness/art` are the game's own now
+
+`crowd.json`, `wildlife.json`, `merged.json`, `items.json` and `props.json` are copies of what the import on the PC writes into `Game/Content/Data`, only without line breaks (25 December 2026).
+
+The copies `art_meta.py` made from the Blender files had every kind of surfer and all ten bosses right to the frame. These things were off against the game:
+
+- **`crowd.json`:** 218 clips had another length, 131 didn't loop although they should, and 437 were missing. Most are how a surfer reacts to a weapon. The twins' attack took 46 frames instead of 61, and their wipeout was missing.
+- **`merged.json`:** the riders' places while a tower idles or is knocked out were missing.
+- **`props.json`:** 24 newer pieces were missing. The lengths of the others were right.
+
+**When art changes,** copy the five files again from a PC that has imported it. `art_meta.py` is only the way out when nobody can.
