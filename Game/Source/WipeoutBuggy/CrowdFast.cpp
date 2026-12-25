@@ -110,8 +110,8 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 				if (D2 >= Room * Room) return;
 				if (D2 < 1.f)
 				{
-					const float FX = float((MeId * 7919) % 13 - 6);
-					const float FY = float((MeId * 104729) % 13 - 6);
+					const float FX = float((int64(MeId) * 7919) % 13 - 6);
+					const float FY = float((int64(MeId) * 104729) % 13 - 6);
 					const float F2 = FX * FX + FY * FY;
 					if (F2 > UE_SMALL_NUMBER)
 					{

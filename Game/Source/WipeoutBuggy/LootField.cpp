@@ -25,7 +25,7 @@ double ALootField::Now() const { return Round->Crowd()->Clock(); }
 void ALootField::Setup(ARoundGame* InRound)
 {
 	Round = InRound;
-	Dice.Initialize(Round->Seed() * 13 + 5);
+	Dice.Initialize(int32(uint32(Round->Seed()) * 13u + 5u));
 	// The level's own markers know how high a roof is. The list in data only knows where it is from above.
 	Places.Reset(); Hard.Reset();
 	ON_SCOPE_EXIT
@@ -72,7 +72,7 @@ float ALootField::DropAround(const FVector& At) const
 
 void ALootField::Clear()
 {
-	if (Round) Dice.Initialize(Round->Seed() * 13 + 5);
+	if (Round) Dice.Initialize(int32(uint32(Round->Seed()) * 13u + 5u));
 	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Merges.Reset(); Rested.Reset(); PendingPreloads.Reset(); Picks.Reset();
 	bPicking = false;
 	TimeBefore = 0;
