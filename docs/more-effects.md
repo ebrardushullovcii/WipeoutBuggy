@@ -120,7 +120,7 @@ Hard, the new buggy, 3 ways of playing. Everyone starts with one effect on level
 - **Snacks:** 3.4 hot dogs eaten in each wave on average.
 - **Cactus hug** does only 3 to 4% of the car's damage. What helps is the stumbling.
 
-**To repeat it:** `git apply docs/more-effects/sim-effects.patch`, then `node sim/effects-run.mjs 80` for the table and `node sim/merges-run.mjs 50` for the merges. The patch changes `sim` and `data` only to try things out, so don't commit it as it is.
+Run `node sim/effects-run.mjs 80` for the table and `node sim/merges-run.mjs 50` for the merges.
 
 **Not to mix up:** [merge effects](merge-effects.md) are what a finished merge does to the whole round. This page is about the effects you pick from a chest.
 

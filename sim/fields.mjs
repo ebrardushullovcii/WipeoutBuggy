@@ -22,9 +22,14 @@ function heights(name) {
   const b = zlib.gunzipSync(fs.readFileSync(path.join(DIR, `heights-${name.toLowerCase()}.bin.gz`))), a = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
   return {w: a[0], h: a[1], cell: a[2], x0: a[3], y0: a[4], z: Float32Array.from(a.subarray(5), v => v < -30000 ? NaN : v/100)};
 }
+function waterLevel(name, stages, wave) {
+  // A round sets up roaming at wave zero, before the first wave starts.
+  const stage = stages?.findLast(q => q.from <= wave) ?? stages?.[0];
+  return (stage ? stage.water : LAKE[name](wave)) - WADE;
+}
 export class Fields {
   constructor(name, map, wave, ring, file = groundFile(name)) {
-    Object.assign(this, ground(file) ?? heights(name)); this.map = map; const stage = this.stages?.filter(q => q.from <= wave).at(-1); this.level = (stage ? stage.water : LAKE[name](wave)) - WADE; this.ringR = ring; const n = this.w*this.h;
+    Object.assign(this, ground(file) ?? heights(name)); this.map = map; this.level = waterLevel(name, this.stages, wave); this.ringR = ring; const n = this.w*this.h;
     this.dry = new Uint8Array(n); for (let i = 0; i < n; i++) this.dry[i] = this.z[i] > this.level ? 1 : 0;
     this.tank = this.spread(this.cellsAround(map.tank.x, map.tank.y, 12));
     // The ground they can really use: connected to the tank
@@ -50,4 +55,14 @@ export class Fields {
 }
 // The lowest square next to this one. Its middle can always be reached, so whoever is stuck goes there
 Fields.prototype.next = function (D, x, y, out) { const i = this.at(x, y); if (i < 0) return false; const {w} = this, u = i % w, v = (i - u)/w; let best = -1, m = D[i]; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = u + dx, b = v + dy, j = b*w + a; if (!dx && !dy || a < 0 || b < 0 || a >= w || b >= this.h || D[j] >= m || !this.link(i, j, (dx && dy ? 1.4142 : 1)*this.cell)) continue; m = D[j]; best = j; } if (best < 0) return false; const X = this.X(best) - x, Y = this.Y(best) - y, l = Math.hypot(X, Y) || 1; out.x = X/l; out.y = Y/l; return true; };
-export function fieldsFor(name, map, wave, ring) { const k = name + LAKE[name](wave) + '/' + ring; if (!cache.has(k)) cache.set(k, new Fields(name, map, wave, ring)); return cache.get(k); }
+export function fieldsFor(name, map, wave, ring) {
+  const key = name + '/' + ring;
+  // Only legacy height files need LAKE. Shared grids carry their own wave schedule.
+  const fields = cache.get(key) ?? [];
+  const hit = fields.find(f => f.level === waterLevel(name, f.stages, wave));
+  if (hit) return hit;
+  const field = new Fields(name, map, wave, ring);
+  fields.push(field);
+  cache.set(key, fields);
+  return field;
+}

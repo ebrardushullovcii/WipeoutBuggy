@@ -1,6 +1,6 @@
 // Surfers who leave the road. game.mjs, more-towers.mjs and players.mjs call these when a round has o.roam.
 // Everybody still starts at one of the four landing places. Whoever roams leaves the road somewhere, heads for one of 16 gates in a ring around the tank and goes in from there.
-import { DT } from './game.mjs'; import { fieldsFor, GATES } from './fields.mjs';
+import { fieldsFor, GATES } from './fields.mjs';
 const FAR = 65535, TAU = 2*Math.PI, D2 = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2, dist = (a, b) => Math.sqrt(D2(a, b)), dir = {x: 0, y: 0};
 export const ROAM = {
   share: 0.75,        // how many normal surfers leave the road

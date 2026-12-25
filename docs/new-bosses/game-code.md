@@ -4,13 +4,9 @@
 
 ## Put it in
 
-1. Merge the pull request. The new files do nothing until step 2, so it can't break a build.
-2. `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-bosses/hooks.patch`
-3. Compile, press F1, turn to **Lord Thermidor** and press Enter on "Bring one in ahead of you". No model is needed: a giant surfer and simple shapes stand in.
+The five bosses are in `next`. Compile, press F1, turn to **Lord Thermidor** and press Enter on "Bring one in ahead of you". No model is needed: a giant surfer and simple shapes stand in.
 
-The patch fits before or after the map tricks (pull request 175), the older bosses' moves (183) and the balance numbers (182).
-
-**Merging all of them:** the pull requests add lines at the same spots of `data/enemies.csv`, `data/boss_moves.csv`, `Crowd.cpp` (one include), `docs/decisions.md` and `docs/how-to-run.md`. Keep the lines of both sides. In `enemies.csv`, take the five older bosses from 182. That one also raises the XP of a boss to 2.3 times, and it doesn't know these five yet, so raise theirs too:
+**Original integration notes.** The pull requests add lines at the same spots of `data/enemies.csv`, `data/boss_moves.csv`, `Crowd.cpp` (one include), `docs/decisions.md` and `docs/how-to-run.md`. Keep the lines of both sides. In `enemies.csv`, take the five older bosses from 182. That one also raises the XP of a boss to 2.3 times, and it doesn't know these five yet, so raise theirs too:
 
 | | KillXp | DropXp |
 |---|---:|---:|
@@ -27,7 +23,7 @@ The patch fits before or after the map tricks (pull request 175), the older boss
 | `FreshBossCues.inl` | Which sound belongs to which event. The loops, steps and swings are in `FFreshBosses::Sound()` |
 | `BossForces.h` | What a boss does to the car: grip, speed, a push |
 
-**What the patch does:** the crowd owns one `FFreshBosses` and asks it in twelve places. For these five it skips `MoveBoss`, so the older bosses don't change at all. The car gets one more set of forces, which does nothing while no boss uses it.
+The crowd owns one `FFreshBosses` and asks it in twelve places. For these five it skips `MoveBoss`, so the older bosses don't change at all. The car gets one more set of forces, which does nothing while no boss uses it.
 
 ## Which boss comes where
 

@@ -257,9 +257,9 @@ New files: `SpeedCount.h`, `SpeedCount.cpp`, `SpeedCountPage.cpp`, `Game/Tools/s
 
 [speed-check/hooks.patch](speed-check/hooks.patch) connects them: nine places in `SpeedTest.cpp` (eleven lines) and a row for the F1 lines in `how-to-run.md`. Without it, `-SpeedCount` and the new groups do nothing. Apply it as [cloud-guide.md](cloud-guide.md) says.
 
-[speed-check/handbag-standins.patch](speed-check/handbag-standins.patch) is a fix that this found in `Handbag.cpp`: the handbag's stand-in shapes stayed where they were after a round ended, forever, and every new round made two more groups for them. It only happens where the handbag's models are missing. With the patch, eleven scenes in a row left nothing behind (the effect field went from 9 groups to 1 in the last one).
+The check found a leak in `Handbag.cpp`. The handbag's stand-in shapes stayed where they were after a round ended, forever, and every new round made two more groups for them. It only happens where the handbag's models are missing. After the fix, eleven scenes in a row left nothing behind (the effect field went from 9 groups to 1 in the last one).
 
-The races need no patch: the speed test already had them as scenes, and the tool only had to learn their names. [speed-check/linux-build.patch](speed-check/linux-build.patch) is one line in `SpeedSwitches.cpp` that stopped the Linux build on 24 December (a loop that can only run once, which Clang refuses).
+The races need no patch: the speed test already had them as scenes, and the tool only had to learn their names. On 24 December, a loop in `SpeedSwitches.cpp` stopped the Linux build. Clang rejected the loop because it could only run once. The code now uses a single condition.
 
 ## What the first count found
 

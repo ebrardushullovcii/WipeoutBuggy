@@ -89,7 +89,7 @@ Whoever drives on a belt is carried along at 5 m/s, you like every rival. The ye
 - **Rivals** move off a belt that runs against them. Three of four look for the one that helps.
 - **In the F1 menu**, page "Race belts": on or off, their speed, whether rivals look for the better one, and a race from just before any of them.
 
-**To put it in:** first PR 175 with its `docs/new-maps-code/hooks.patch`, then
+The map tricks from PR 175 are in `next`. The separate belt changes follow them.
 
 ```
 git -c core.autocrlf=false apply --3way --ignore-whitespace art/race-airport/game/belts.patch

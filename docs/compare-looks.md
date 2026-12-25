@@ -95,10 +95,10 @@ Start a scene from the same page to see the camera's path while it measures.
 
 New files: `SpeedCam.h`, `SpeedCam.cpp`, `Game/Tools/compare_looks.py`, `Game/Tools/Compare-Looks.ps1`.
 
-Changed files, also as [compare-looks/hooks.patch](compare-looks/hooks.patch) in case they have moved on:
+Two existing files handle the recording.
 
 - `SpeedTest.cpp`: two lines, the include and the call of `FSpeedCam::Frame` after the car's loop.
-- `FilmTape.cpp`: films on the Mac and Linux as well. `-FilmCrf=0` to `40` sets how much of the picture is kept (20 without it), `-FilmColour=full` keeps colour at the full size, `-FilmStill=120` saves the 120th picture as a real screenshot, and the film says which colours it uses. The last three are also in [compare-looks/sharp.patch](compare-looks/sharp.patch).
+- `FilmTape.cpp`: films on the Mac and Linux as well. `-FilmCrf=0` to `40` sets how much of the picture is kept (20 without it), `-FilmColour=full` keeps colour at the full size, `-FilmStill=120` saves the 120th picture as a real screenshot, and the film says which colours it uses.
 
 `Film-Look.ps1` and `LookFilm.cpp` of PR 241 do a part of this for towers. Their flight is in `SpeedCam.cpp` now, so they can go once that pull request is merged.
 
