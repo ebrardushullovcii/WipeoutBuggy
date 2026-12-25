@@ -3,58 +3,93 @@
 #include "CoreMinimal.h"
 
 /** Who stands in which square, rebuilt twice a step. Three flat lists instead of a map of lists, so looking into a square costs next to nothing. */
-template <int32 StepCm = 300, int32 MinShelves = 1024>
+template <int32 StepCm = 300, int32 MinShelves = 1024, int32 ShelfDiv = 1>
 struct FCrowdCells
 {
 	static constexpr float Step = float(StepCm);
 	static int32 Of(float V) { return FMath::FloorToInt(V / Step); }
 
-	void Reset() { Who.Reset(); Where.Reset(); First.Reset(); }
+	void Reset() { Entries.Reset(); First.Reset(); }
 
 	/** Take(i, Out) says whether number i counts, and where it stands. */
 	template <class F> void Fill(int32 Count, F&& Take)
 	{
-		const int32 Want = FMath::RoundUpToPowerOfTwo(FMath::Max(Count * 2, MinShelves));
+		const int32 Scaled = ShelfDiv > 1 ? (Count * 2) / ShelfDiv : Count * 2;
+		const int32 Want = FMath::RoundUpToPowerOfTwo(FMath::Max(Scaled, MinShelves));
 		Mask = Want - 1;
-		First.Reset(); First.SetNumZeroed(Want + 1);
-		Put.Reset();
+		First.SetNumUninitialized(Want + 1, EAllowShrinking::No);
+		int32* FirstPtr = First.GetData();
+		FMemory::Memzero(FirstPtr, (Want + 1) * sizeof(int32));
+		Put.SetNumUninitialized(Count, EAllowShrinking::No);
+		FPut* PutPtr = Put.GetData();
+		int32 Used = 0;
 		for (int32 i = 0; i < Count; ++i)
 		{
 			FVector2f At;
 			if (!Take(i, At)) continue;
-			const FIntPoint Cell(Of(At.X), Of(At.Y));
-			Put.Add({ Cell, i });
-			++First[Shelf(Cell.X, Cell.Y) + 1];
+			const int32 CX = Of(At.X), CY = Of(At.Y);
+			const int32 S = Shelf(CX, CY);
+			PutPtr[Used++] = { Pack(CX, CY), i, S };
+			++FirstPtr[S + 1];
 		}
-		for (int32 i = 0; i < Want; ++i) First[i + 1] += First[i];
-		Who.SetNumUninitialized(Put.Num()); Where.SetNumUninitialized(Put.Num());
-		Next.Reset(); Next.Append(First.GetData(), Want);
+		Next.SetNumUninitialized(Want, EAllowShrinking::No);
+		int32* NextPtr = Next.GetData();
+		int32 Sum = 0;
+		for (int32 i = 0; i < Want; ++i)
+		{
+			const int32 C = FirstPtr[i + 1];
+			FirstPtr[i] = Sum;
+			NextPtr[i] = Sum;
+			Sum += C;
+		}
+		FirstPtr[Want] = Sum;
+		Entries.SetNumUninitialized(Used, EAllowShrinking::No);
+		FEntry* EntryPtr = Entries.GetData();
 		// In order, so whoever comes first in the crowd also comes first in the square.
-		for (const FPut& P : Put) { const int32 Slot = Next[Shelf(P.Cell.X, P.Cell.Y)]++; Who[Slot] = P.Index; Where[Slot] = P.Cell; }
+		for (int32 i = 0; i < Used; ++i)
+		{
+			const FPut& P = PutPtr[i];
+			const int32 Slot = NextPtr[P.Shelf]++;
+			EntryPtr[Slot] = { P.Key, P.Index };
+		}
 	}
 
 	template <class F> void In(int32 X, int32 Y, F&& Do) const
 	{
-		if (Who.IsEmpty()) return;
+		if (Entries.IsEmpty()) return;
 		const int32 S = Shelf(X, Y);
-		for (int32 k = First[S], End = First[S + 1]; k < End; ++k) if (Where[k].X == X && Where[k].Y == Y) Do(Who[k]);
+		const int32* FirstPtr = First.GetData();
+		const int32 End = FirstPtr[S + 1];
+		int32 k = FirstPtr[S];
+		if (k == End) return;
+		const uint64 Key = Pack(X, Y);
+		const FEntry* EntryPtr = Entries.GetData();
+		for (; k < End; ++k) if (EntryPtr[k].Key == Key) Do(EntryPtr[k].Index);
 	}
 
 	template <class F> bool InUntil(int32 X, int32 Y, F&& Do) const
 	{
-		if (Who.IsEmpty()) return false;
+		if (Entries.IsEmpty()) return false;
 		const int32 S = Shelf(X, Y);
-		for (int32 k = First[S], End = First[S + 1]; k < End; ++k) if (Where[k].X == X && Where[k].Y == Y && Do(Who[k])) return true;
+		const int32* FirstPtr = First.GetData();
+		const int32 End = FirstPtr[S + 1];
+		int32 k = FirstPtr[S];
+		if (k == End) return false;
+		const uint64 Key = Pack(X, Y);
+		const FEntry* EntryPtr = Entries.GetData();
+		for (; k < End; ++k) if (EntryPtr[k].Key == Key && Do(EntryPtr[k].Index)) return true;
 		return false;
 	}
 
 private:
-	struct FPut { FIntPoint Cell; int32 Index; };
+	struct FPut { uint64 Key; int32 Index; int32 Shelf; };
+	struct FEntry { uint64 Key; int32 Index; };
+	static uint64 Pack(int32 X, int32 Y) { return (uint64(uint32(X)) << 32) | uint64(uint32(Y)); }
 	/** Squares in a column lie side by side. Different ones can share a shelf, that's why everybody keeps their square. */
 	int32 Shelf(int32 X, int32 Y) const { return int32((uint32(X) * 0x9E3779B1u >> 8) + uint32(Y)) & Mask; }
 	int32 Mask = 0;
-	TArray<int32> First, Next, Who;
-	TArray<FIntPoint> Where;
+	TArray<int32> First, Next;
+	TArray<FEntry> Entries;
 	TArray<FPut> Put;
 };
 
