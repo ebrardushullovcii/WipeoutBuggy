@@ -16,12 +16,15 @@ def runway(L, plan):
             if not on_road(x + 3, y0 + e * 20): c.lay([(x, e * 20.4 - .35), (x + 5.6, e * 20.4 - .35), (x + 5.6, e * 20.4 + .35), (x, e * 20.4 + .35)], col, go)
     for k in range(-20, 21):                                                                # the middle line
         x = k * 12.
-        if abs(x) < 222 and not on_road(x, y0) and all(abs(x - h) > w + 6 for h, w in clear): c.lay([(x - 3.4, -.45), (x + 3.4, -.45), (x + 3.4, .45), (x - 3.4, .45)], white, go)
-    for e in (-1, 1):                                                                       # both ends: zebra, number and landing marks
+        if abs(x) < 222 and all(abs(x - label) > 9 for label in (-198, -160, 68, 202)) and not on_road(x, y0) and all(abs(x - h) > w + 6 for h, w in clear): c.lay([(x - 3.4, -.45), (x + 3.4, -.45), (x + 3.4, .45), (x - 3.4, .45)], white, go)
+    # Stop the threshold bars before the outermost tip of a jump chevron.
+    # On the other end, leave the whole parking arrow clear of the bars.
+    for e in (-1, 1):
+        start = max(243., max(e * h for h, _ in clear) + 10.)
         for k in range(10):
             v = -17.1 + k * 3.8
-            if 237 < e * plan['engine'][0] < 262 and abs(y0 + v - plan['engine'][1]) < 7.5: continue   # the engine test's pad lies here, and two paints in one place flicker
-            c.lay([(e * 256, v - 1.1), (e * 243, v - 1.1), (e * 243, v + 1.1), (e * 256, v + 1.1)], white, go)
+            if 237 < e * plan['engine'][0] < 262 and abs(y0 + v - plan['engine'][1]) < 9.: continue   # the engine test's pad lies here, and two paints in one place flicker
+            c.lay([(e * 256, v - 1.1), (e * start, v - 1.1), (e * start, v + 1.1), (e * 256, v + 1.1)], white, go)
     face = lambda x, e: (lambda u, v: (x - e * v, y0 + e * u))                              # letters read by whoever drives with e
     c.text('1', 7, 11, white, face(-198, 1), 0, 0); c.text('ALSO 1', 26, 9, white, face(202, -1), 0, 0)
     c.text('MIND THE BUMPS', 34, 8, 'ffcb35', face(-160, 1), 0, 0); c.text('SORRY ABOUT THE BUMPS', 36, 8, 'ffcb35', face(68, -1), 0, 0)
@@ -201,7 +204,7 @@ def stairs(L, plan):
 def odd_spots(L, plan):
     """Engine test pad, landing target, halls, gates, tower foot."""
     c = Coat(L, .05); x, y, z = plan['engine']; tx, ty, tz = plan['catch']; t = degrees(atan2(ty - y, tx - x)); go = frame(x, y, t)
-    c.ring(4.3, 5.4, ['ffcb35', '2a2f3c'], go, n=24); c.ring(0, 4.3, '86819a', go, n=20, up=.0); c.shape([(-2.6, -1.1), (.5, -1.1), (.5, -2.3), (3., 0), (.5, 2.3), (.5, 1.1), (-2.6, 1.1)], 'ff8638', go, .01)
+    c.ring(4.3, 5.4, ['ffcb35', '2a2f3c'], go, n=24); c.ring(0, 4.3, '86819a', go, n=24); c.shape([(-2.6, -1.1), (.5, -1.1), (.5, -2.3), (3., 0), (.5, 2.3), (.5, 1.1), (-2.6, 1.1)], 'ff8638', go, .035)
     for i in range(3): u = 8 + 3.4 * i; c.shape([(u, -3.4), (u + 2.6, 0), (u, 3.4), (u - 1.4, 3.4), (u + 1.2, 0), (u - 1.4, -3.4)], 'ffcb35', go)
     P = lambda a, b: go(-7.6 - b, a); c.text('PARK HERE', 11, 2.4, 'fff2da', P)   # read by whoever arrives, looking at the engine
     go = frame(tx, ty, t); [c.ring(r0, r1, col, go, n=32) for r0, r1, col in ((8.4, 10, 'f9605f'), (5.2, 6.8, 'fff2da'), (2., 3.6, 'f9605f'), (0, 2., 'fff2da'), (3.6, 5.2, 'fff2da'), (6.8, 8.4, 'fff2da'))]; P = lambda a, b: go(17 + b, -a); c.text('BRAKE NOW', 20, 4, 'f9605f', P); P = lambda a, b: go(52 + b, -a); c.text('OR NOW', 16, 4, 'f9605f', P)
