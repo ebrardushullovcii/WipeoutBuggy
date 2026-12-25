@@ -36,14 +36,14 @@ bool FNonstop::IsNearlyOver(const ARoundGame& Round)
 	return Round.Crowd()->Alive() <= FMath::FloorToInt(Round.SurfersInWave() * Num("NonstopShareLeft"));
 }
 
-void FNonstop::Wait(bool bLong) { Seconds = Whole = FMath::Max(Num(bLong ? "NonstopFirstSeconds" : "NonstopNextSeconds"), 0.f); }
+void FNonstop::Wait(bool bLong) { Seconds = Whole = FMath::Max(double(Num(bLong ? "NonstopFirstSeconds" : "NonstopNextSeconds")), 0.0); }
 
 bool FNonstop::Advance(ARoundGame& Round, float Dt)
 {
 	if (!Runs(Round) || !Round.CanStartWave()) return false;
-	const float Was = Seconds;
-	Seconds = FMath::Max(Seconds - Dt, 0.f);
+	const double Was = Seconds;
+	Seconds = FMath::Max(Seconds - double(Dt), 0.0);
 	// The last three seconds can be heard.
-	if (Seconds > 0.f && Seconds < 3.f && (Was >= 3.f || FMath::CeilToInt(Was) != FMath::CeilToInt(Seconds))) Round.Noise2D("Click");
-	return Seconds <= 0.f;
+	if (Seconds > 0.0 && Seconds < 3.0 && (Was >= 3.0 || FMath::CeilToInt(Was) != FMath::CeilToInt(Seconds))) Round.Noise2D("Click");
+	return Seconds <= 0.0;
 }
