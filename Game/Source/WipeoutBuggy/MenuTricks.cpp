@@ -10,6 +10,7 @@
 #include "InputCoreTypes.h"
 #include "Loadout.h"
 #include "MenuScreens.h"
+#include "NewCars.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "RoadMap.h"
@@ -250,7 +251,8 @@ void AMenuTest::FillTricks()
 				const bool bTurned = FVector2f::DotProduct(FlatPart(Round->Car()->GetActorForwardVector()).GetSafeNormal(), Seen->Went) < -.7f;
 				UE_LOG(LogTemp, Display, TEXT("MENU: %s's %s hit %d of %d, %d are beaten. Between %.0f and %.0f km/h, at most %.1f m above where it stood, %s"), *N, S.Title, Seen->Hit.Num(), S.People, Round->News.Kills - Seen->Kills, Seen->Slowest, Seen->Fastest, Seen->Highest, bTurned ? TEXT("turned around") : TEXT("facing the same way"));
 				if (Round->Trick.IsOn() || Round->Trick.Used != Seen->Used + 1 || Seen->Hit.Num() < S.Least) return false;
-				if (S.Car == "SwanBoat") return Seen->Highest > 1.5f;
+				// Low over the crowd, also where the road goes downhill.
+				if (S.Car == "SwanBoat") return Seen->Highest > 1.5f && Seen->Highest < FNewCars::FlyHigh * 1.5f;
 				// Down to walking pace, around, and away.
 				if (S.Car == "Dragster") return bTurned && Seen->Slowest < 18.f;
 				return true;
