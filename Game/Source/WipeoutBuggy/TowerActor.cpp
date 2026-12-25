@@ -1031,9 +1031,9 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		if (FMath::FRand() < Dt * 24.f) Round->Fx()->Splash(End, 0.35f, EFxLook::Heat);
 		const FDamageFrom Beam{ Index, NAME_None, NAME_None, Dt };
 		Line(*T, Stat(N_LineLength) * 100.f, Stat(N_LineWidth) * 100.f, BeamHits);
-		for (FSurfer* S : BeamHits) if (S != T) { S->WetUntil = Now + Wet; C->Hurt(*S, D * 0.5f, Beam); }
+		for (FSurfer* S : BeamHits) if (S != T) { S->WetUntil = FMath::Max(S->WetUntil, Now + Wet); C->Hurt(*S, D * 0.5f, Beam); }
 		BeamHits.Reset();
-		T->WetUntil = Now + Wet;
+		T->WetUntil = FMath::Max(T->WetUntil, Now + Wet);
 		C->Hurt(*T, D * Stat(N_StrongestDamage, 1.f), Beam);
 		return;
 	}
@@ -1050,11 +1050,16 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 	const auto Strike = [=, this](FSurfer& S, bool bMain, const FVector2f& Dir)
 	{
 		ACrowd* K = Round->Crowd();
-		S.WetUntil = K->Clock() + Wet;
+		const double HitNow = K->Clock();
+		S.WetUntil = FMath::Max(S.WetUntil, HitNow + Wet);
 		const float D = Damage * (bMain ? Strong : 1.f);
 		if (Slide > 0.f) K->Stop(S, Slide, false, Index);
 		K->Push(S, PushBy, Dir, Index);
-		if (Burn > 0.f) { S.Burn = D * Burn; S.BurnUntil = K->Clock() + BurnSec; S.BurnBy = Index; }
+		if (Burn > 0.f)
+		{
+			const float Hot = D * Burn;
+			if (HitNow >= S.BurnUntil || Hot >= S.Burn) { S.Burn = Hot; S.BurnUntil = HitNow + BurnSec; S.BurnBy = Index; }
+		}
 		K->Hurt(S, D, Me);
 	};
 	TArray<FVector2f> Used;
@@ -1132,11 +1137,25 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	const float FrozenTaken = Stat(N_FrozenDamageTaken, 1.f);
 	const float ShatterShare = Stat(N_ShatterShare);
 	const float ShatterRad = Stat(N_ShatterRadius);
+	const auto ApplyFreezeStats = [FrozenTaken, ShatterShare, ShatterRad](FSurfer& S, bool bWasFrozen, double FreezeNow)
+	{
+		if (FreezeNow >= S.FrozenUntil) return;
+		if (bWasFrozen)
+		{
+			S.Brittle = FMath::Max(S.Brittle, FrozenTaken);
+			if (ShatterShare > S.ShatterShare || (ShatterShare == S.ShatterShare && ShatterRad > S.ShatterRadius)) { S.ShatterShare = ShatterShare; S.ShatterRadius = ShatterRad; }
+		}
+		else
+		{
+			S.Brittle = FrozenTaken; S.ShatterShare = ShatterShare; S.ShatterRadius = ShatterRad;
+		}
+	};
 	const auto Freeze = [&](FSurfer& S, float Seconds, bool bForce)
 	{
+		const double FreezeNow = C->Clock();
+		const bool bWasFrozen = FreezeNow < S.FrozenUntil;
 		C->Stop(S, Seconds, true, Index, bForce);
-		S.Brittle = FrozenTaken;
-		S.ShatterShare = ShatterShare; S.ShatterRadius = ShatterRad;
+		ApplyFreezeStats(S, bWasFrozen, FreezeNow);
 	};
 
 	// They take turns: the whole map never freezes again right after it has thawed, however many freezers can do it.
@@ -1234,8 +1253,10 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 		{
 			if (S->Id == Id)
 			{
+				const double HitNow = K->Clock();
+				const bool bWasFrozen = HitNow < S->FrozenUntil;
 				K->Stop(*S, FreezeFor, true, Index);
-				S->Brittle = FrozenTaken; S->ShatterShare = ShatterShare; S->ShatterRadius = ShatterRad;
+				ApplyFreezeStats(*S, bWasFrozen, HitNow);
 			}
 			K->Chill(*S, Slow, SlowFor, Index);
 			if (PushBy > 0.f) K->Push(*S, PushBy, FVector2f::ZeroVector, Index);

@@ -1,0 +1,65 @@
+# Seeded reproducers for later tower writes erasing a stronger active effect
+# (Freezer Brittle/ShatterShare, WaterCannon Burn, WaterCannon WetUntil).
+name: Later writes overwriting stronger active effects
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 35
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+
+# 1. Base Freezer snowball overwrites IceBeam T5 Brittle (2x) and ShatterShare (0.5)
+[Freezer_Snowball_Overwrites_Brittle_Shatter]
+set: enemies.SurferNoodles.Health = 180
+enemies: 1 BoardGiant on road 1 at 45
+wave 6: 24 SurferNoodles in groups of 8 on road 1 from 0 over 10
+tower: Freezer 0/5 on square 7
+tower: Freezer 0/0 on square 8
+tower: LightningTower 0/0 on square 6
+
+# 2. Blizzard T6 Ice Age overwrites IceBeam T5 Brittle (2x) and ShatterShare (0.5)
+[Freezer_IceAge_Overwrites_Brittle_Shatter]
+set: enemies.SurferNoodles.Health = 400
+set: tower_stats.Freezer_Blizzard_6_IceAgeEvery.Value = 4
+enemies: 1 BoardGiant on road 1 at 45
+wave 6: 24 SurferNoodles in groups of 8 on road 1 from 0 over 10
+tower: Freezer 0/5 on square 7
+tower: Freezer 6/0 on square 8
+tower: LightningTower 0/0 on square 6
+
+# 3. WaterCannon Pressure T4 Boiling water (7.2 DPS burn) overwrites Lighthouse Searchlight T6 (23 DPS burn)
+[WaterCannon_Burn_Overwrites_Lighthouse]
+set: enemies.SurferNoodles.Health = 600
+wave 6: 24 SurferNoodles in groups of 8 on road 1 from 0 over 14
+tower: Lighthouse 6/0 on square 7
+tower: WaterCannon 0/4 on square 8
+
+# 4. WaterCannon Strike (4 s wet) shortens Whirlpool Plughole T2 (7 s wet) before LightningTower down road 1
+[WaterCannon_Strike_Shortens_Whirlpool_Wet]
+set: enemies.Surfer.Health = 400
+set: enemies.Surfer.Speed = 7
+wave 6: 16 Surfer in groups of 4 on road 1 from 0 over 10
+tower: WaterCannon 0/1 on square 7
+tower: Whirlpool 0/2 on square 8
+tower: LightningTower 0/0 on square 6
+
+# 5. WaterCannon Flood T4 rolling wave (4 s wet) shortens Whirlpool Plughole T2 (7 s wet)
+[WaterCannon_Wave_Shortens_Whirlpool_Wet]
+set: enemies.Surfer.Health = 600
+set: enemies.Surfer.Speed = 8
+wave 6: 16 Surfer in groups of 8 on road 1 from 0 over 6
+tower: Whirlpool 0/2 on square 7
+tower: WaterCannon 4/0 on square 8
+tower: LightningTower 0/0 on square 6
+
+# 6. WaterCannon Pressure T6 Boss Melter beam (4 s wet) shortens Whirlpool Plughole T2 (7 s wet)
+[WaterCannon_Beam_Shortens_Whirlpool_Wet]
+set: enemies.Surfer.Health = 1200
+wave 6: 16 Surfer in groups of 4 on road 1 from 0 over 10
+tower: WaterCannon 0/6 on square 7
+tower: Whirlpool 0/2 on square 8
+tower: LightningTower 0/0 on square 6
