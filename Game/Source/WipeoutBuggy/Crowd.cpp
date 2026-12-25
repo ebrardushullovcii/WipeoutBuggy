@@ -515,7 +515,7 @@ void ACrowd::Clear()
 	Attractions.Reset(); NextAttraction = 1;
 	Guesses.Reset(); GuessedFor = 0;
 	Widest = 1.f;
-	Now = 0.0; NextId = 1; AliveCount = 0; Swinging = 0; RiderWait = 0.0; BringBackWait = 0.0;
+	Now = 0.0; NextId = 1; AliveCount = 0; Swinging = 0; RiderWait = 0.0; BringBackWait = 0.5;
 	if (Round) Dice.Initialize(Round->Seed());
 	Waves.Reset(); Pieces.Reset();
 	for (TPair<FName, float>& H : Hums) H.Value = 0.f;
@@ -805,7 +805,13 @@ void ACrowd::Advance(float Dt)
 		if (bRides && Round && Round->GetPhase() == ERoundPhase::Fighting)
 		{
 			RiderWait = FMath::Min(RiderWait + double(Dt), 2.0);
-			if (RiderWait >= 1.0 - 1e-6) { RiderWait = FMath::Max(RiderWait - 1.0, 0.0); TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_SendRiders); SendRiders(); }
+			if (RiderWait >= 1.0 - 1e-6)
+			{
+				RiderWait = FMath::Max(RiderWait - 1.0, 0.0);
+				TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_SendRiders);
+				SendRiders();
+				BringBackWait = RiderWait + 0.5 - double(Dt); // half a second apart, so both never fall into the same picture, whatever put one of the clocks back
+			}
 		}
 		else RiderWait = 0.0;
 
