@@ -256,7 +256,7 @@ namespace Census
 		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([After](float)
 		{
 			UWorld* World = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
-			if (!World) for (const FWorldContext& C : GEngine->GetWorldContexts()) if (C.WorldType == EWorldType::Game) World = C.World();
+			if (!World && GEngine) for (const FWorldContext& C : GEngine->GetWorldContexts()) if (C.WorldType == EWorldType::Game) World = C.World();
 			if (!World || Done.Contains(World->GetMapName())) return true;
 			if (World->GetTimeSeconds() < NextLook - 1.f) { NextLook = 0.f; Sights.Reset(); Looks = 0; } // a new level
 			if (World->GetTimeSeconds() >= NextLook) { NextLook = World->GetTimeSeconds() + 0.2f; Look(World); }
