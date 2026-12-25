@@ -1033,9 +1033,13 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 	{
 		const FVector2f V(S.Vel.X, S.Vel.Y);
 		const float Speed = V.Size();
-		const float Left = FMath::Max(Speed - 1500.f * Dt, 0.f);
+		float Left = FMath::Max(Speed - 1500.f * Dt, 0.f);
 		S.Vel = Speed > 1.f ? S.Vel * (Left / Speed) : FVector::ZeroVector;
-		S.Pos.X += S.Vel.X * Dt; S.Pos.Y += S.Vel.Y * Dt;
+		const FVector2f From = S.Flat(), Next(S.Pos.X + S.Vel.X * Dt, S.Pos.Y + S.Vel.Y * Dt);
+		// Stop ground slides at walls and deep water so pushes cannot shove surfers off landing beaches or out of reach.
+		const bool bWall = !S.Info->bFlies && Grid.IsLoaded() && Grid.CanWalk(From) && (!Grid.CanWalk(Next) || (FVector2f::DistSquared(From, Next) > 10000.f && !Grid.CanWalk((From + Next) * 0.5f)));
+		if (bWall) { S.Vel = FVector::ZeroVector; Left = 0.f; }
+		else { S.Pos.X = Next.X; S.Pos.Y = Next.Y; }
 		S.Pos.Z = Ground(S.Flat(), S.Pos.Z) + S.Lift;
 		Play(S, ESurferClip::Slide);
 		// Whoever is stuck in slush, in a globe or in front of a camera gets up again, and is still stuck. The others lie there until it's over.
