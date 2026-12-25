@@ -998,6 +998,12 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
 			ApplyConsoleVars(OldVsmShadowVars, 1.f, bOn);
 			ApplyConsoleVars(OldOccBufVars, 1.f, bOn);
+			// The list above is written by hand. Switches added since then come along here, and every line shows afterwards where it stands.
+			for (FSpeedSwitch& Sw : FSpeedSwitches::All())
+			{
+				if (!Sw.bOptimization || Sw.Key == "AllOpts") continue;
+				if (Sw.Key == "AllCodeOpts") Sw.Now = bOn ? 0 : 1; else FSpeedSwitches::Set(Sw, bOn ? 0 : 1);
+			}
 		});
 
 	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
