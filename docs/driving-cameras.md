@@ -17,6 +17,8 @@ In a round you can pick how the camera looks at the car while you drive. The own
 - **Races, the garage and the finale keep their own cameras**, and so does every menu.
 - **While you aim an item**, the mouse and the right stick move its ring, and free look waits. The ring starts where the camera looks, so with the crowd camera it lands on the crowd you're watching.
 - **The clear view, the arrows on the screen and the weapons** follow whichever camera is on.
+- **Towers have no wall for the camera,** or 45 of them would push it about all round long. A tower the camera sits in, or looks through from close by, gets small instead and grows back when the camera is past (`InTheWay.cpp`, a look a few times a second). Only its picture shrinks: it reaches and hits as always.
+- **Big map pieces without a wall turn see-through like houses,** such as a parked plane's tail or a line of pennants. They never push the camera, because a jump through them only takes a moment. `InTheWay.cpp` picks them when a level opens: pieces of 6 to 60 m that nothing bumps into and that stand alone, with the paint a house has. The log names them in a line that starts with `In the way:`. Both have a switch on F1's **Camera** page.
 
 ## How the crowd camera decides
 

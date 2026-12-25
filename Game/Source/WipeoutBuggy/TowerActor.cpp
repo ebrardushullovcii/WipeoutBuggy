@@ -450,7 +450,7 @@ void ATowerActor::LoadPieces()
 
 FTransform ATowerActor::VisualRootTransform() const
 {
-	return FTransform(GetActorRotation(), GetActorLocation(), CurrentScale);
+	return FTransform(GetActorRotation(), GetActorLocation(), CurrentScale * ViewSize);
 }
 
 bool ATowerActor::IsVisualCulled() const

@@ -21,6 +21,7 @@
 #include "Engine/StaticMesh.h"
 #include "Finds.h"
 #include "FirstLook.h"
+#include "InTheWay.h"
 #include "FrameCost.h"
 #include "FxStrips.h"
 #include "InputAction.h"
@@ -1228,7 +1229,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 		{
 			if (Shift.IsZero()) CamBlock = NameOf(Hit);
 			if (!MayFade(Hit.GetComponent())) return FMath::Max(Hit.Time, Least);
-			House = FMath::Min(House, FMath::Max(Hit.Time, Nearest));
+			if (!UInTheWay::IsLight(Hit.GetComponent())) House = FMath::Min(House, FMath::Max(Hit.Time, Nearest)); // a plane's tail is looked through and pushes nothing
 			Past.AddIgnoredComponent(Hit.GetComponent());
 		}
 		return 1.f;
@@ -1248,6 +1249,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 	// or a bridge, and the camera belongs under that. The lift is eased, so even a step in the ground can't make it jump.
 	float Lift = 0.f;
 	Q.AddIgnoredComponents(SeenThrough());
+	UInTheWay::LookPast(GetWorld(), Q); // and nobody stands on a line of pennants
 	if (GetWorld()->LineTraceSingleByChannel(Hit, Eye + FVector(0, 0, 45), Eye - FVector(0, 0, 90), ECC_Camera, Q) && !Hit.bStartPenetrating && Hit.ImpactNormal.Z > 0.3f) Lift = FMath::Max(Hit.ImpactPoint.Z + 90.f - Eye.Z, 0.f);
 	CamLift = bCutCamera ? Lift : FMath::FInterpTo(CamLift, Lift, Dt, Lift > CamLift ? 14.f : 4.f);
 	if (CamLift > 1.f)
