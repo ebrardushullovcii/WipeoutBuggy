@@ -41,6 +41,6 @@ None of these is changed. The first two are the owner's to decide, the rest are 
 
 **Not read closely at all:** the race director and rivals (`RaceDirector.cpp`, `RaceRival.cpp`, `RaceBrain`), the menus and signs, the towers and weapons, the map tricks, and everything that only draws or measures (`Speed*`, `Look*`, `Shadow*`, films). The earlier audits cover parts of these by tool, not by reading.
 
-**Lists that live as long as the game:** all 89 were looked at. Each is either as large as the game's data (kinds, maps, towers), emptied on a new level or round, pruned of what's gone, or capped (the text measuring keeps 2048 entries, the fonts 512). None grows with the hours.
+**Lists that live as long as the game:** 89 of them. The dozen that are keyed by things that come and go (actors, parts of them, texts on the screen) were opened: each is emptied on a new level or round, pruned of what's gone, or capped (the text measuring keeps 2048 entries, the fonts 512). The others are keyed by names from the game's data, like kinds, maps and towers, and were judged by that alone, not opened one by one. None that was opened grows with the hours.
 
 **Many rounds in one process:** thirty in a row on five maps, five minutes of game time each, in one harness process. No crash, and the thirtieth took as long as the first (4 to 10 seconds each, by map). The harness never gives memory back, so its memory says nothing about the real game; only a long evening on the PC with the memory line of the problem zip's `computer.txt` can.
