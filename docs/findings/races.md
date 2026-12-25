@@ -135,6 +135,7 @@ HARNESS_SAVED=/tmp/stuck_pd HARNESS_SECONDS=1200 ./harness/build/play . harness/
 
 - **`DownTheDrain` — `Floating roof` at `S = 1134 m` (`art/race-drain/source/build.py:122-126`):** **43 stucks** (`30` Sweep 1 + `13` Sweep 2).
   - Repro: `DownTheDrain`, `Buggy:new`, seed `101` (`-RaceSeed=100` race 1), `Jett` stuck at `1136 m, -15.5 m` and `You` stuck at `1141 m, -12.0 m`.
+  - **Repaired since:** the six roofs were tilted around the world's axes instead of their own (`rotation_mode='ZXY'`), so this one stood with a corner 1.24 m above the road. With `'YXZ'` all six lie in the water as planned. In 40 harness races on the same seeds, cars stuck here went from 11 to 0.
   ```bash
   HARNESS_SAVED=/tmp/dtd_roof HARNESS_SECONDS=600 ./harness/build/play . harness/maps DownTheDrain \
     -RaceTest=1 -RacePlayer=good -RaceGarage=Buggy:new -RaceSeed=100 -RaceTag=roof

@@ -144,6 +144,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 |---|---|
 | [testing-the-game.md](testing-the-game.md) | Which automatic tests the game has, and which are missing. Research, only partly built |
 | [promises.md](promises.md) | Audit of every Ready tower, upgrade path, merged tower, weapon, evolution and item against its player-facing text, with seeded harness scenarios |
+| [other-computers.md](other-computers.md) | What makes the game start and run on computers that aren't the owner's, and how to test it |
 | [version-check.md](version-check.md) | How `Build.ps1` stops a failed test from replacing the desktop version |
 | [random-mixes.md](random-mixes.md) | Ranking every weapon and effect at once in the simulation. It only measures |
 | [speed-test.md](speed-test.md) | The fixed speed test: five heavy moments, always the same |
