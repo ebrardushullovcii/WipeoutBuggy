@@ -197,7 +197,7 @@ private:
 		if (Build >= 0.0)
 		{
 			const float Age = float(T - Build);
-			if (Round().IsOver() || Level() == 0) { Build = -1.0; bCast = false; return; }
+			if (Round().IsOver() || !EffectOn()) { Build = -1.0; bCast = false; NextDrop = -1.0; return; }
 			// The fish needs half a second to fall, so he starts before the music is done.
 			if (!bCast && Age >= BuildSeconds() - Hits) { bCast = true; Fish.Reset(); Cast(Shot(), Where, true); }
 			if (Age >= BuildSeconds()) { Build = -1.0; bCast = false; }
