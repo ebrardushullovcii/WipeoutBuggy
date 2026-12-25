@@ -1,0 +1,135 @@
+# Compiles the game's C++ against the headless harness, plays two scenarios to the end, and checks the data tables.
+# Runs on GitHub's free standard Linux machines with read-only permissions and no secrets.
+name: Build and play check
+
+on:
+  pull_request:
+    branches: [next]
+  push:
+    branches: [next]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Sparse checkout with blob filtering: avoids downloading gigabytes of unrelated art.
+      - name: Fetch code, tables and Coast map
+        run: |
+          git init -q
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY"
+          git sparse-checkout init --no-cone
+          git sparse-checkout set \
+            '/Game/Config/**' \
+            '/Game/Source/**' \
+            '/Game/Tools/**' \
+            '/data/**' \
+            '/sim/**' \
+            '/harness/**' \
+            '/art/map-coast/map-coast.blend' \
+            '/art/plants/*.blend'
+          git fetch --quiet --filter=blob:none --depth=1 origin "+$GITHUB_REF:refs/remotes/origin/ci"
+          git checkout --quiet origin/ci
+
+      - name: Check data tables
+        run: node sim/check-data.mjs
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            clang make ccache zlib1g-dev
+
+      - name: Restore Coast map cache
+        id: map-cache
+        uses: actions/cache@v4
+        with:
+          path: harness/maps
+          key: coast-map-v1-${{ hashFiles('art/map-coast/map-coast.blend', 'art/plants/*.blend', 'sim/drive/export_world.py', 'Game/Tools/export_art.py', 'Game/Tools/map_settings.json') }}
+
+      - name: Export Coast map geometry
+        if: steps.map-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            libgl1 libx11-6 libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6
+          python3 -m pip install -q uv
+          uv venv --python 3.13 /tmp/bpy-venv
+          uv pip install --python /tmp/bpy-venv/bin/python bpy==5.3.1 numpy
+          /tmp/bpy-venv/bin/python -I sim/drive/export_world.py Coast harness/maps
+          rm -rf harness/maps/exporter harness/maps/Coast-tank.npz /tmp/bpy-venv
+
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: harness-ccache-v1-${{ runner.os }}-${{ hashFiles('harness/Makefile', 'harness/engine/**', 'Game/Source/WipeoutBuggy/WipeoutBuggyPCH.h') }}-${{ github.sha }}
+          restore-keys: |
+            harness-ccache-v1-${{ runner.os }}-${{ hashFiles('harness/Makefile', 'harness/engine/**', 'Game/Source/WipeoutBuggy/WipeoutBuggyPCH.h') }}-
+            harness-ccache-v1-${{ runner.os }}-
+
+      - name: Build C++ harness with clang
+        env:
+          CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+          CCACHE_MAXSIZE: 2G
+        run: |
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          mkdir -p "$CCACHE_DIR" /tmp/ccache-bin
+          cat > /tmp/ccache-bin/clang++ << 'SH'
+          #!/bin/sh
+          case " $* " in
+            *" -c "*|*" -x c++-header "*)
+              exec ccache /usr/bin/clang++ -Xclang -fno-pch-timestamp "$@" -march=x86-64-v2
+              ;;
+            *)
+              exec /usr/bin/clang++ "$@"
+              ;;
+          esac
+          SH
+          chmod +x /tmp/ccache-bin/clang++
+          export PATH="/tmp/ccache-bin:$PATH"
+          ccache -z
+          python3 harness/harness.py build
+          ccache -s
+
+      - name: Play scenarios and verify no crashes or errors
+        run: |
+          python3 harness/harness.py run harness/scenarios/first-look.txt --json /tmp/first-look.json
+          python3 harness/harness.py run harness/scenarios/against-unreal.txt --json /tmp/against-unreal.json
+          python3 - << 'PY'
+          import json, sys
+
+          problems = []
+          for path in ("/tmp/first-look.json", "/tmp/against-unreal.json"):
+              data = json.load(open(path, encoding="utf-8"))
+              if not data:
+                  problems.append(f"{path}: empty results")
+                  continue
+              for title, variants in data.items():
+                  for v in variants:
+                      name = f"{title} / {v['name']}"
+                      rounds = v.get("rounds", 0)
+                      broken = v.get("broken", 0)
+                      stuck = (v.get("ends") or {}).get("stuck", 0)
+                      notes = v.get("notes") or {}
+                      if rounds <= 0:
+                          problems.append(f"{name}: 0 completed rounds")
+                      if broken > 0:
+                          problems.append(f"{name}: {broken} broken/crashed rounds (notes={notes})")
+                      if stuck > 0:
+                          problems.append(f"{name}: {stuck} stuck rounds (notes={notes})")
+                      print(f"OK? {name}: rounds={rounds}, broken={broken}, stuck={stuck}")
+
+          if problems:
+              print("\nFAILURES:", file=sys.stderr)
+              for p in problems:
+                  print(f"  - {p}", file=sys.stderr)
+              sys.exit(1)
+          print("\nAll scenario rounds finished cleanly with no crashes or errors.")
+          PY
