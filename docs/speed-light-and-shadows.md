@@ -276,6 +276,24 @@ The three ways left to save time on the dark corners and on the questions "is th
 
 `-SpeedTest=merged_crowd+towers_35+crowd_700 -SpeedCompare=AoBeside+Hzb+OccNone -SpeedCompareSeconds=5`
 
+### `Hzb` won. Do things pop up late with it?
+
+On the PC (quiet, 25 December), `Hzb` took 0.3 to 0.5 ms off the card in all three scenes. `OccNone` is out: the drawing thread runs ahead and then stops for up to 119 ms.
+
+**There's no second look for normal things.** Only Nanite tests again in the same picture. Everything else uses the answer from an earlier picture. But from the source, `Hzb` should pop less than what we have today, not more:
+
+- **Its answers are one picture old.** Ours are two pictures old, because `r.NumBufferedOcclusionQueries` is 2.
+- **The edge of the picture is safe.** Something that wasn't in the last picture has no answer, and without an answer Unreal draws it. The same goes for a camera cut or a jump.
+- **It tests more coarsely** and draws in doubt.
+
+What's left is something coming out from behind something else: it can be missing for one picture. At 120 fps and 40 m/s, the car moves 33 cm in that time.
+
+**If you still see it, switch on `HideRoom`** (`r.ExpandAllOcclusionTestedBBoxesAmount`, F1 > Engine & picture > "Room around things when testing if they're hidden"). It tests everything as if it were 40 or 80 cm bigger on each side, so it counts as visible a little earlier. It costs whatever is drawn too early, and nobody has measured that yet. It's off at first. With `Hzb` on in both:
+
+`-SpeedTest=towers_35+crowd_700 -SpeedOn=Hzb=2+HideRoom=1` (then `-SpeedOn=Hzb=2`)
+
+`Hzb` choices 2 and 3 were the same thing on Windows, so only one is left.
+
 ## Three runs that show how far this road goes
 
 | # | Settings to add | Scenes | Why |
