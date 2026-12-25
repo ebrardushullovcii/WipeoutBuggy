@@ -28,6 +28,7 @@ class UProfile;
  * -MenuTest=continue a saved round: leaving, going on, starting another one, losing it, and towers that are hard to bring back
  * -MenuTest=nonstop  waves that come by themselves, the sign that counts down, and Dustin
  * -MenuTest=book     all upgrades: every page of it, from the title and in a round
+ * -MenuTest=f1       the F1 menu: the old list, every group and page with the mouse, and the search with real keys
  * -MenuTest=calm     few signs, all of them with Tab, and six weapons from level 1 to mini evolutions, with a boss in front
  * -MenuTest=newcars  the garage and the driver page of every car, as if all were owned
  * -MenuTest=cartricks the tricks of the six older cars, each in a crowd: as it starts, in the middle and at the end, and whether the car drives on. -TrickCars=Motorcycle+Dragster picks them
@@ -61,6 +62,8 @@ private:
 	void FillBook();
 	/** In MenuTricks.cpp. */
 	void FillTricks();
+	/** In MenuTune.cpp. */
+	void FillTune();
 	void Drive();
 	UProfile& Me() const;
 

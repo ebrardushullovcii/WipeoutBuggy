@@ -118,13 +118,21 @@ F1 opens a menu for trying things out while you play. Changes work right away.
 
 On the ship, corn field, airport, ski valley and moon, **Garage test drive** puts the car facing either door. **Ship test drives** starts on either side of the round jump or the folding pool sign. **Airport test drives** puts you at the runway chevrons, the engine test circle, the back of the HOME sign or the view of the terminal from the garage. **Ski test drives** starts beside the red or blue piste markings. **Moon test drives** faces Earth on the climb out of the crater. Press Enter to return to the same approach.
 
+**The pages stand in groups:** Driving, Cars, Weapons, Towers, Surfers & bosses, Rounds, Maps & races, Picture, sound & speed, and Tests. Click a group and its pages stand below. It opens the page of that group you used last. Groups and pages together never take more than a third of the panel. If a group ever outgrows that, its pages scroll with the wheel.
+
+**The search** is at the top, or Ctrl+F. Type a few letters and it shows every page and every single line that fits, with its value. The pages you used last come first, and before you type anything it lists them. Several words narrow it down, also across page and line: "camera height". Enter or a click goes there. Left and right change a line right in the list, and Delete resets it. While you type, the keyboard is only for the text: the car doesn't drive, and Backspace only erases letters. Esc or a click beside the menu gives the keyboard back. Backspace right after Enter goes back to the search.
+
+**Rather have one long list as before?** Page **F1 menu**, "Pages in groups, with a search". Resetting everything leaves that line alone.
+
 **With the mouse:** click a page, a line or a value. Numbers have a slider to drag, and − and + that keep going while you hold them. The wheel scrolls, or changes the value it's over. The round arrow resets a line, and "Reset this page" the whole page. The game keeps running and you keep driving with the keyboard.
 
 **With the keys:**
 
 | Key | What it does |
 |---|---|
-| Tab | Next page |
+| Tab | Next page, through all groups |
+| Page Up | The page before |
+| Ctrl+F | Search |
 | Up, Down | Pick a line |
 | Left, Right | Change it |
 | Enter | Do it, on lines like "Jump to a place" |
@@ -138,6 +146,7 @@ Blue lines differ from the default.
 |---|---|
 | Problems | Write something down (F3), whether it asks for words, go back to any kept moment, open the folder. See [play-log.md](play-log.md) |
 | Your rounds | Whether your rounds are written down on this PC, the 10-second slow-moment black box (on/off, adaptive spike ratio, live status), from how many milliseconds on a picture counts as slow, open the folder |
+| F1 menu | Pages in groups with a search, or the old list. Forget which pages were used last |
 | Maps | Go to any map right away. A map whose level isn't built yet says so |
 | Desert | Only on Redwater: ripples in the sand, cracks in the hard ground, the layers in the rock, sunlight and haze |
 | Snow | Only on snowy ground, so far the ski valley: ridges on the pistes, drifts, painted lines and rings, sparkle, how blue the snow is, white spray from the wheels, sunlight and haze |
@@ -334,6 +343,7 @@ Every line below goes to Unreal Editor after `Game/WipeoutBuggy.uproject` and th
 | The countdown to the next wave, the tower menu with all towers, and Dustin from landing to flying off | `/Game/Maps/Coast -MenuTest=nonstop -MenuTag=name` |
 | Everything somebody new sees: title to the first won round, then every map and race, first locked and then open | `/Game/Maps/Coast -MenuTest=first -MenuTag=name -benchmark -UseFixedTimeStep -FPS=20`. This one has its own clock, so it can run faster than real time |
 | Every car's garage and driver page | `-MenuTest=newcars` |
+| The F1 menu: the old list, every group and page clicked with the mouse, and the search with real keys | `/Game/Maps/Coast -MenuTest=f1 -MenuTag=name` |
 | The hop for a car in trouble: on its roof, hanging on two rails with no wheel down, and a jump straight up that gets no hop and keeps its air time | `-MenuTest=lying -MenuTag=name` |
 | The tower spots: four at the start, five with their stars, eight, what the F1 number does, the build menu with eight kinds and its keys, and endless with every kind in two rows | `-MenuTest=spots -MenuTag=name` |
 | The five home cars with their drivers, six weapons and tricks | `/Game/Maps/Coast -MenuTest=homecars -MenuTag=name -benchmark -UseFixedTimeStep -FPS=30`, for one of them add `-HomeCar=FlyingSaucer` |

@@ -27,13 +27,21 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
-/** Sees keys before the game does. While the menu is open the arrows belong to it, and W A S D keep driving. */
+/** Sees keys before the game does. While the menu is open the arrows belong to it, and W A S D keep driving. While somebody types into the search, the whole keyboard is for the text. */
 class FTuneKeys : public IInputProcessor
 {
 public:
 	explicit FTuneKeys(UTunePanel* In) : Owner(In) {}
 	virtual void Tick(const float, FSlateApplication&, TSharedRef<ICursor>) override {}
-	virtual bool HandleKeyDownEvent(FSlateApplication&, const FKeyEvent& E) override { return Owner.IsValid() && !E.IsAltDown() && !E.IsControlDown() && (FProblems::Key(Owner->World(), E) || Owner->Key(E.GetKey(), E.IsRepeat())); }
+	virtual bool HandleKeyDownEvent(FSlateApplication&, const FKeyEvent& E) override
+	{
+		if (!Owner.IsValid()) return false;
+		const bool bPlain = !E.IsAltDown() && !E.IsControlDown();
+		if (bPlain && FProblems::Key(Owner->World(), E)) return true;
+		// Alt+F4 and the like still go to the system. Both together are AltGr, which only writes.
+		if (!E.IsCommandDown() && (!E.IsAltDown() || E.IsControlDown()) && Owner->Type(E.GetKey(), E.GetCharacter(), E.IsControlDown() && !E.IsAltDown(), E.IsRepeat())) return true;
+		return bPlain && Owner->Key(E.GetKey(), E.IsRepeat());
+	}
 	virtual bool HandleMouseButtonDownEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
 	virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
 	virtual bool HandleMouseButtonUpEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseUp(E.GetEffectingButton()); }
@@ -276,6 +284,7 @@ void UTunePanel::Initialize(FSubsystemCollectionBase& Collection)
 		M->Fill(P, *this);
 	}
 	for (FTunePage& P : Pages) for (FTuneLine& L : P.Lines) if (!L.Default.IsSet() && L.Get) L.Default = L.Get();
+	for (FTunePage& P : Pages) P.Group = FTuneGroups::Of(P);
 	if (IsRunningCommandlet() || !FSlateApplication::IsInitialized()) return;
 	Last = FPlatformTime::Seconds();
 	Ticker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UTunePanel::Tick));
@@ -328,13 +337,39 @@ TArray<int32> UTunePanel::ShownPages() const
 	return List;
 }
 
+TArray<int32> UTunePanel::Walk() const
+{
+	const TArray<int32> Shown = ShownPages();
+	if (!bGroups) return Shown;
+	TArray<int32> List;
+	for (uint8 G = 0; G <= (uint8)ETuneGroup::More; ++G) for (const int32 i : Shown) if (Pages[i].Group == (ETuneGroup)G) List.Add(i);
+	return List;
+}
+
 void UTunePanel::Turn(int32 Way)
 {
-	const TArray<int32> List = ShownPages();
+	const TArray<int32> List = Walk();
 	if (List.IsEmpty()) return;
 	const int32 At = FMath::Max(List.Find(Page), 0);
 	Page = List[(At + Way + List.Num()) % List.Num()];
 	Picked = 0;
+	if (Panel) Panel->Home();
+}
+
+void UTunePanel::PickGroup(ETuneGroup Group)
+{
+	StopSearch();
+	if (Pages.IsValidIndex(Page) && Pages[Page].Group == Group) return;
+	int32 To = INDEX_NONE, Newest = MAX_int32;
+	for (const int32 i : ShownPages())
+	{
+		if (Pages[i].Group != Group) continue;
+		const int32 Ago = Recent.Find(Pages[i].Name);
+		if (To == INDEX_NONE) To = i;
+		if (Ago != INDEX_NONE && Ago < Newest) { Newest = Ago; To = i; }
+	}
+	if (To == INDEX_NONE) return;
+	Page = To; Picked = 0;
 	if (Panel) Panel->Home();
 }
 
@@ -345,6 +380,11 @@ bool UTunePanel::Key(const FKey& K, bool bRepeat)
 	if (K == EKeys::F1) { if (!bRepeat) Open(!bOpen); return true; }
 	if (K == EKeys::F2) { if (!bRepeat) PickSetup(Setup + 1); return true; }
 	if (!bOpen || !Pages.IsValidIndex(Page)) return false;
+	if (bFromSearch)
+	{
+		bFromSearch = false;
+		if (K == EKeys::BackSpace && bGroups) { StartSearch(Typed); return true; }
+	}
 	TArray<FTuneLine>& Lines = Pages[Page].Lines;
 	if (K == EKeys::Tab || K == EKeys::PageDown || K == EKeys::PageUp) { if (!bRepeat) Turn(K == EKeys::PageUp ? -1 : 1); return true; }
 	if (Lines.IsEmpty()) return false;
@@ -364,6 +404,139 @@ bool UTunePanel::Key(const FKey& K, bool bRepeat)
 		return true;
 	}
 	return false;
+}
+
+// ---------------------------------------------------------------- the search
+
+void UTunePanel::Use(int32 Which)
+{
+	if (!Pages.IsValidIndex(Which)) return;
+	const FString Its = Pages[Which].Name;
+	if (Recent.Num() && Recent[0] == Its) return;
+	Recent.Remove(Its);
+	Recent.Insert(Its, 0);
+	if (Recent.Num() > 12) Recent.SetNum(12);
+}
+
+void UTunePanel::ForgetRecent() { Recent.Reset(); Save(); }
+
+void UTunePanel::StartSearch(const FString& With)
+{
+	bSearching = true; bFromSearch = false;
+	Typed = With;
+	Search();
+}
+
+void UTunePanel::StopSearch()
+{
+	if (bSearching && Panel) Panel->Home();
+	bSearching = bFromSearch = false;
+	Typed.Reset(); Found.Reset(); Elsewhere.Reset();
+	PickedFound = 0;
+}
+
+void UTunePanel::Search()
+{
+	Found.Reset(); Elsewhere.Reset();
+	PickedFound = 0;
+	if (Panel) Panel->Home();
+	// Names never change while the game runs, so they are made plain once.
+	if (PlainPages.Num() != Pages.Num())
+	{
+		PlainPages.Reset(); PlainLines.Reset();
+		for (const FTunePage& P : Pages)
+		{
+			PlainPages.Add(FTuneGroups::Plain(P.Name));
+			TArray<FString>& All = PlainLines.AddDefaulted_GetRef();
+			for (const FTuneLine& L : P.Lines) All.Add(FTuneGroups::Plain(L.Name));
+		}
+	}
+	const TArray<int32> Shown = Walk();
+	// The pages used last come first, then the others as they stand in the menu.
+	TArray<int32> Sorted;
+	for (const FString& Its : Recent) if (const int32 i = Pages.IndexOfByPredicate([&Its](const FTunePage& P) { return P.Name == Its; }); Shown.Contains(i)) Sorted.Add(i);
+	const int32 Used = Sorted.Num();
+	TArray<FString> Words;
+	FTuneGroups::Plain(Typed).ParseIntoArray(Words, TEXT(" "));
+	if (Words.IsEmpty()) { for (int32 i = 0; i < Used; ++i) Found.Add({ Sorted[i], INDEX_NONE }); return; }
+	for (const int32 i : Shown) Sorted.AddUnique(i);
+	const auto PageFits = [&](int32 i) { for (const FString& W : Words) if (!PlainPages[i].Contains(W, ESearchCase::CaseSensitive)) return false; return true; };
+	// Some of the words may be the page's: "camera height" finds the height on the page Camera.
+	const auto LineFits = [&](int32 i, int32 n)
+	{
+		bool bOwn = false;
+		for (const FString& W : Words)
+		{
+			const bool bHere = PlainLines[i][n].Contains(W, ESearchCase::CaseSensitive);
+			if (!bHere && !PlainPages[i].Contains(W, ESearchCase::CaseSensitive)) return false;
+			bOwn |= bHere;
+		}
+		return bOwn;
+	};
+	for (const int32 i : Sorted) if (PageFits(i)) Found.Add({ i, INDEX_NONE });
+	// On each page, lines that begin with what is typed stand first: "height" is rather "Height" than "this much of your distance and height".
+	const auto Begins = [&](int32 i, int32 n) { return Words.ContainsByPredicate([&](const FString& W) { return PlainLines[i][n].StartsWith(W, ESearchCase::CaseSensitive); }); };
+	for (const int32 i : Sorted) for (const bool bFirst : { true, false }) for (int32 n = 0; n < Pages[i].Lines.Num(); ++n) if (LineFits(i, n) && Begins(i, n) == bFirst) Found.Add({ i, n });
+	for (int32 i = 0; i < Pages.Num(); ++i)
+	{
+		if (Shown.Contains(i)) continue;
+		bool bFits = PageFits(i);
+		for (int32 n = 0; n < Pages[i].Lines.Num() && !bFits; ++n) bFits = LineFits(i, n);
+		if (bFits) Elsewhere.Add(Pages[i].Name);
+	}
+}
+
+void UTunePanel::OpenFound(int32 Which)
+{
+	if (!Found.IsValidIndex(Which)) return;
+	const FTuneFound To = Found[Which];
+	// Its page may have gone in the meantime, with the round or the race.
+	if (!ShownPages().Contains(To.Page)) { Search(); return; }
+	const FString Was = Typed;
+	StopSearch();
+	Page = To.Page; Picked = FMath::Max(To.Line, 0);
+	Use(Page);
+	if (Panel) Panel->Follow(Picked);
+	Typed = Was; bFromSearch = true;
+}
+
+bool UTunePanel::Type(const FKey& K, uint32 Letter, bool bControl, bool bRepeat)
+{
+	if (!bOpen || !bGroups) return false;
+	if (!bSearching)
+	{
+		if (K != EKeys::F || !bControl) return false;
+		if (!bRepeat) StartSearch(FString());
+		return true;
+	}
+	// The gamepad keeps driving, and the F keys keep doing what they do.
+	if (K.IsGamepadKey()) return false;
+	for (const FKey& F : { EKeys::F1, EKeys::F2, EKeys::F3, EKeys::F4, EKeys::F5, EKeys::F6, EKeys::F7, EKeys::F8, EKeys::F9, EKeys::F10, EKeys::F11, EKeys::F12 }) if (K == F) return false;
+	if (K == EKeys::Escape) { StopSearch(); return true; }
+	// On to the next page, as without the search.
+	if (K == EKeys::Tab || K == EKeys::PageDown || K == EKeys::PageUp) { StopSearch(); return false; }
+	if (K == EKeys::BackSpace) { if (Typed.Len()) { if (bControl) Typed.Reset(); else Typed = Typed.LeftChop(1); Search(); } return true; }
+	if (K == EKeys::Enter) { if (!bRepeat) OpenFound(PickedFound); return true; }
+	if (K == EKeys::Up || K == EKeys::Down)
+	{
+		if (Found.Num()) { PickedFound = (PickedFound + (K == EKeys::Up ? Found.Num() - 1 : 1)) % Found.Num(); if (Panel) Panel->Follow(PickedFound); }
+		return true;
+	}
+	if (K == EKeys::Left || K == EKeys::Right || K == EKeys::Delete)
+	{
+		// A line that was found can be changed and reset right here.
+		if (!Found.IsValidIndex(PickedFound) || Found[PickedFound].Line == INDEX_NONE) return true;
+		const FTuneFound On = Found[PickedFound];
+		if (!ShownPages().Contains(On.Page)) { Search(); return true; }
+		const TGuardValue<int32> Its(Page, On.Page);
+		if (K == EKeys::Delete) ResetLine(On.Line); else ChangeLine(On.Line, K == EKeys::Right ? 1 : -1);
+		return true;
+	}
+	const TCHAR C = (TCHAR)Letter;
+	if (bControl || C < 32 || !FChar::IsPrint(C) || Typed.Len() >= 40 || (C == TEXT(' ') && Typed.IsEmpty())) return true;
+	Typed.AppendChar(FChar::ToLower(C));
+	Search();
+	return true;
 }
 
 void UTunePanel::ChangeLine(int32 Line, int32 Way)
@@ -405,14 +578,23 @@ bool UTunePanel::MouseDown(const FVector2D& At, const FKey& Button)
 {
 	if (!bOpen || !Panel || !Pages.IsValidIndex(Page)) return false;
 	const FTuneSpot S = Panel->Find(At);
-	if (S.Part == ETunePart::None) return Panel->Held.Part != ETunePart::None; // beside the menu, that's the game's
+	if (S.Part == ETunePart::None)
+	{
+		// Beside the menu, that's the game's. Whoever clicks there wants to play and not to type.
+		if (Panel->Held.Part == ETunePart::None) StopSearch();
+		return Panel->Held.Part != ETunePart::None;
+	}
+	bFromSearch = false;
 	if (Button != EKeys::LeftMouseButton) return true;
 	Panel->Under = Panel->Held = S;
 	TArray<FTuneLine>& Lines = Pages[Page].Lines;
 	if (S.Part >= ETunePart::Row && S.Part <= ETunePart::Reset) Picked = S.Index;
 	switch (S.Part)
 	{
-	case ETunePart::Tab: if (Page != S.Index) { Page = S.Index; Picked = 0; Panel->Home(); } break;
+	case ETunePart::Tab: Use(S.Index); if (Page != S.Index) { Page = S.Index; Picked = 0; Panel->Home(); } break;
+	case ETunePart::Group: PickGroup((ETuneGroup)S.Index); break;
+	case ETunePart::Search: if (!bSearching) StartSearch(FString()); break;
+	case ETunePart::Found: OpenFound(S.Index); break;
 	case ETunePart::Slider:
 		if (Locked(Lines[S.Index])) { Say(TEXT("Only today's version of a car can be changed")); Panel->Held = { ETunePart::Panel }; break; }
 		SlideTo(At);
@@ -456,7 +638,7 @@ bool UTunePanel::Wheel(const FVector2D& At, float Clicks)
 	const int32 Way = Clicks > 0.f ? 1 : -1;
 	const bool bLine = S.Part >= ETunePart::Slider && S.Part <= ETunePart::Value && Pages[Page].Lines.IsValidIndex(S.Index);
 	if (bLine && Pages[Page].Lines[S.Index].Change && !Pages[Page].Lines[S.Index].bCareful) { Picked = S.Index; ChangeLine(S.Index, Way); }
-	else Panel->ScrollBy(-3.f * Way);
+	else if (S.Part != ETunePart::Tab || !Panel->ScrollTabs(-Way)) Panel->ScrollBy(-3.f * Way);
 	return true;
 }
 
@@ -554,6 +736,11 @@ void UTunePanel::Load()
 			if (const TArray<TSharedPtr<FJsonValue>>* Three = nullptr; Pair.Value->TryGetArray(Three))
 				for (int32 i = 0; i < FMath::Min(Three->Num(), 3); ++i) if (const TSharedPtr<FJsonObject>* Values = nullptr; (*Three)[i] && (*Three)[i]->TryGetObject(Values) && Values && *Values) Read(*Values, Cars.FindOrAdd(FName(*FString(Pair.Key))).Of[i], true);
 		}
+	if (Root->TryGetArrayField(TEXT("recent"), List))
+	{
+		Recent.Reset();
+		for (const TSharedPtr<FJsonValue>& V : *List) if (FString Its; V && V->TryGetString(Its) && Recent.Num() < 12 && Pages.ContainsByPredicate([&Its](const FTunePage& P) { return P.Name == Its; })) Recent.AddUnique(Its);
+	}
 	UseNumbers();
 	TMap<FName, double> Others;
 	if (Root->TryGetObjectField(TEXT("other"), One) && One && *One) Read(*One, Others, false);
@@ -603,6 +790,10 @@ void UTunePanel::Save()
 	const TSharedRef<FJsonObject> Others = MakeShared<FJsonObject>();
 	for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (!L.bSetup && !L.Key.IsNone() && Changed(L)) Others->SetObjectField(L.Key.ToString(), Entry(L, L.Get(), L.Text()));
 	Root->SetObjectField(TEXT("other"), Others);
+	// Older versions of the game skip this one.
+	TArray<TSharedPtr<FJsonValue>> Last12;
+	for (const FString& Its : Recent) Last12.Add(MakeShared<FJsonValueString>(Its));
+	if (Last12.Num()) Root->SetArrayField(TEXT("recent"), Last12);
 	FString Json, Back;
 	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Json));
 	// Written beside it first and read back, so a crash in the middle never leaves half a file, which would lose every value.
@@ -638,6 +829,7 @@ void UTunePanel::Open(bool bOn)
 {
 	if (!bOn && bUnsaved) { bUnsaved = false; Save(); }
 	bOpen = bOn;
+	StopSearch();
 	if (bOn && !ShownPages().Contains(Page)) { Page = ShownPages().Num() ? ShownPages()[0] : 0; Picked = 0; }
 	Draw();
 }
