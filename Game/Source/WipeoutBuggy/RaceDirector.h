@@ -89,6 +89,8 @@ public:
 	/** Backing out of trouble and when the rescue steps in, also in the F1 menu. */
 	static inline bool bRivalBackOut = true;
 	static inline float BackOutSeconds = 0.7f, StuckSeconds = 3.f;
+	/** A car has made way when it is this many metres on, by itself: from the spot in any direction, and along the road. Faster than this many metres a second it is under way. */
+	static inline float StuckRoom = 3.f;
 	/** F1: a race is over after this long, whoever is where. */
 	static inline float MostSeconds = 400.f;
 	static inline int32 RivalCount = 7;

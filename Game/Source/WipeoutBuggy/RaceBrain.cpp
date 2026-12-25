@@ -227,13 +227,16 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 
 	// ---- Getting out of trouble: back out when blocked or pointing outward off the road, and J-turn smoothly if rolling backwards
 	B.BackRest = FMath::Max(B.BackRest - Dt, 0.f);
+	// On a belt that runs against the race, a car that pulls away is slow for a moment without anything in its way. Backing out there only hands it to the belt.
+	const ARaceBelts* Belt = bOnCut ? nullptr : ARaceBelts::Of(Race.GetWorld());
+	const bool bPullsAway = Belt && Belt->TakesBack(Me) > 0.f;
 	if (B.BlockFrom.IsZero() || Speed > 5.f || (Me.Pos - B.BlockFrom).Size2D() > 220.f)
 	{
 		B.BlockFrom = Me.Pos;
 		B.BlockTime = 0.f;
 		if (Speed > 6.5f) B.BackTries = 0;
 	}
-	else if (B.BackTime <= 0.f && B.BackRest <= 0.f && S.GroundedWheels >= 2 && !S.bSpinning && Race.GetClock() > 1.5f && Speed < 2.6f && FwdSpeed > -1.2f)
+	else if (B.BackTime <= 0.f && B.BackRest <= 0.f && S.GroundedWheels >= 2 && !S.bSpinning && Race.GetClock() > 1.5f && Speed < 2.6f && FwdSpeed > -1.2f && !bPullsAway)
 	{
 		B.BlockTime += Dt;
 	}
