@@ -33,7 +33,7 @@ public:
 	{
 		Eaters.Reset(); Age = 0.f; Blasts = 0;
 		for (FSurfer& S : Game.Crowd()->Surfers)
-			if (IsNormal(S) && IsFree(S) && Game.Crowd()->Has(S, SmallCrowd::Sit)) Eaters.Add(S.Id, { CoastFacts::At(13) + FMath::FRandRange(0.f, 1.3f), S.Health });
+			if (IsNormal(S) && IsFree(S) && Game.Crowd()->Has(S, SmallCrowd::Sit)) Eaters.Add(S.Id, { CoastFacts::At(13) + Luck(Game).FRandRange(0.f, 1.3f), S.Health });
 		if (Eaters.Num() < (bForced ? 1 : 8)) return false;
 		bHorn = BesideRoad(Game, 1000.f, Horn, Yaw);
 		return true;
