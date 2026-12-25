@@ -164,3 +164,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 ||||||| e50dbf72
 | [findings/races.md](findings/races.md) | Races audit across all 7 tracks and 16 cars (769 harness races): win-rate tables, overhanging boardwalk traps, car balance, obstacles and repro commands |
 | [findings/endless-long.md](findings/endless-long.md) | Endless mode past 150 waves across all 8 maps: wave-start freezes, `int32`/`float` overflows (`+inf`/`-nan`), unbounded containers, and per-map measurements |
+| [findings/object-lifetime.md](findings/object-lifetime.md) | Object lifetime audit of `Game/Source/WipeoutBuggy`: raw `UObject*`, timers/lambdas, delegates, and cross-level cleanup (fixed, deferred, and doubtful findings) |
