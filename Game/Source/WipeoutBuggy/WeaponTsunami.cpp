@@ -96,6 +96,8 @@ public:
 
 	virtual bool Fire(const FShot& W) override
 	{
+		// While the siren howls and the wave rolls, the car's own ring waits. Otherwise it clears the crowd before the wave gets there, and nobody is left to ride it.
+		if (bHoldRing && (Big.Stage == 1 || Big.Stage == 2)) return false;
 		if (!Always() && Near(CarFlat(), W.Reach, W).IsEmpty()) return false;
 		int32 SeenNow = 0;
 		for (const FTide& Existing : Tides) SeenNow += Existing.bSeen;
@@ -653,6 +655,8 @@ private:
 public:
 	/** F1: how many times bigger the Big One's Flos and their wave are than the ring's would be on this map. */
 	static inline float FloSize = 2.f;
+	/** F1: the car's own ring holds its fire from the siren until the wave has landed. */
+	static inline bool bHoldRing = true;
 };
 
 static TWeaponAct<FTsunamiAct> TsunamiWeapon(TEXT("Tsunami"), TEXT("Waves"));
@@ -661,4 +665,9 @@ static FMergeEffect BigOneEffect(TEXT("Tsunami"), TEXT("once a wave, everybody g
 static FTunePageMaker BigOneSizeLine(TEXT("Merge numbers"), 48, [](FTunePage& P, UTunePanel&)
 {
 	P.Number(TEXT("Tsunami, Big One: size of the Flos and their wave"), TEXT("x"), "BigOneFloSize", 0.1, 0.5, 3, 1, [] { return double(FTsunamiAct::FloSize); }, [](double V) { FTsunamiAct::FloSize = float(V); }).Starts(2);
+}, FTricks::Shown);
+
+static FTunePageMaker BigOneRingLine(TEXT("Merge effects"), 47, [](FTunePage& P, UTunePanel&)
+{
+	P.Switch(TEXT("Tsunami, Big One: the car's ring waits while the siren and the wave run"), "BigOneHoldRing", [] { return FTsunamiAct::bHoldRing; }, [](bool b) { FTsunamiAct::bHoldRing = b; }).Starts(1);
 }, FTricks::Shown);
