@@ -6,10 +6,12 @@
 #include "Finds.h"
 #include "GameFirst.h"
 #include "HAL/IConsoleManager.h"
+#include "LookOne.h"
 #include "MapActors.h"
 #include "MaxAct.h"
 #include "PropArt.h"
 #include "RoundGame.h"
+#include "SharedSettings.h"
 #include "SignKit.h"
 #include "TankActor.h"
 #include "TowerArt.h"
@@ -100,14 +102,15 @@ namespace EnginePicture
 			[] { return TArray<FString>{ TEXT("Off (0)"), TEXT("Low (1)"), TEXT("High (2)"), TEXT("Full (-1)") }; },
 			[]
 			{
-				const int32 Levels = GetIntVar(TEXT("r.AmbientOcclusionLevels"), 2);
+				const int32 Levels = FCString::Atoi(*FSharedSettings::Own(TEXT("r.AmbientOcclusionLevels"), TEXT("2")));
 				if (Levels < 0) return 3;
 				return FMath::Clamp(Levels, 0, 2);
 			},
 			[](int32 ChoiceIdx)
 			{
 				static const int32 Opts[] = { 0, 1, 2, -1 };
-				SetIntVar(TEXT("r.AmbientOcclusionLevels"), Opts[FMath::Clamp(ChoiceIdx, 0, 3)]);
+				FSharedSettings::SetOwn(TEXT("r.AmbientOcclusionLevels"), FString::FromInt(Opts[FMath::Clamp(ChoiceIdx, 0, 3)]));
+				FLookOne::Refresh();
 			}).EveryCar();
 
 		P.Number(TEXT("Ambient occlusion quality"), TEXT("%"), "EngSsaoQual", 25, 0, 100, 0,
@@ -156,8 +159,8 @@ namespace EnginePicture
 
 		P.Choice(TEXT("HZB occlusion culling"), "EngHzbOcc",
 			[] { return TArray<FString>{ TEXT("Hardware queries (0)"), TEXT("HZB (1)") }; },
-			[] { return GetIntVar(TEXT("r.HZBOcclusion"), 0) != 0 ? 1 : 0; },
-			[](int32 ChoiceIdx) { SetIntVar(TEXT("r.HZBOcclusion"), ChoiceIdx > 0 ? 1 : 0); }).EveryCar();
+			[] { return FCString::Atoi(*FSharedSettings::Own(TEXT("r.HZBOcclusion"), TEXT("0"))) != 0 ? 1 : 0; },
+			[](int32 ChoiceIdx) { FSharedSettings::SetOwn(TEXT("r.HZBOcclusion"), ChoiceIdx > 0 ? TEXT("1") : TEXT("0")); FLookOne::Refresh(); }).EveryCar();
 
 		// More room makes things come out from behind others a little earlier, and hides a little less.
 		P.Choice(TEXT("Room around things when testing if they're hidden"), "EngHideRoom",
@@ -181,7 +184,7 @@ namespace EnginePicture
 				SetIntVar(TEXT("r.Shadow.Virtual.NonNanite.IncludeInCoarsePages"), bOld ? 1 : 0);
 				SetIntVar(TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"), bOld ? 8 : 4);
 				SetIntVar(TEXT("r.Shadow.Virtual.SMRT.SamplesPerRayDirectional"), bOld ? 4 : 2);
-				SetFloatVar(TEXT("r.Shadow.RadiusThreshold"), bOld ? 0.01f : 0.03f);
+				FSharedSettings::SetOwn(TEXT("r.Shadow.RadiusThreshold"), bOld ? TEXT("0.01") : TEXT("0.03"));
 			}).EveryCar();
 
 		P.Switch(TEXT("GPU instance occlusion culling"), "EngInstOcc",

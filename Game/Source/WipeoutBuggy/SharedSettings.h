@@ -28,7 +28,7 @@ class FSharedSettings
 {
 public:
 	/** Who can want something. Where no value is the cheaper one, the earlier owner wins. */
-	enum class EOwner : uint8 { FastMode, SunShadows, SoftSpots, SpeedSwitches, Quality, Count };
+	enum class EOwner : uint8 { FastMode, SunShadows, SoftSpots, SpeedSwitches, Quality, LookOne, Count };
 
 	/** The owner wants this value for this setting, in place of what it wanted before. */
 	static void Want(EOwner Owner, const TCHAR* Setting, const FString& Value);
@@ -36,6 +36,15 @@ public:
 	static void Drop(EOwner Owner, const TCHAR* Setting);
 	/** The owner wants nothing at all any more. */
 	static void DropAll(EOwner Owner);
+
+	/**
+	 * F1 lines that show and set one of these settings themselves use these two. They show the player's own value and not what a feature holds,
+	 * or a value that look 1 put there would be saved as if the player had chosen it.
+	 */
+	static FString Own(const TCHAR* Setting, const TCHAR* Fallback);
+	static void SetOwn(const TCHAR* Setting, const FString& Value);
+	/** Did the player set this to something else than it came with, with SetOwn? Look 1 and the kept shadows then leave it alone. */
+	static bool IsByHand(const TCHAR* Setting);
 
 	/** While one of these lives, wishes are only noted. The settings are worked out once, when the last one ends. */
 	struct FHold
