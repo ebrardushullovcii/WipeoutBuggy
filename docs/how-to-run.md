@@ -25,7 +25,7 @@
 | Build and upgrade towers | B | Y |
 | Use your item, in a race | E | Y or LB |
 | Pause, settings, start over, leave | Esc | Menu |
-| Show or hide controls | H | |
+| Show or hide controls. A key you give to something else does only that | H | |
 | Menu for trying things out | F1 | |
 | Something is wrong, annoying or great: keeps a picture and the moment | F3 | |
 | Next setup | F2 | |

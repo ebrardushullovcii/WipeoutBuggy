@@ -39,6 +39,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
+#include "RoundScreens.h"
 #include "ShoreKit.h"
 #include "SunShadows.h"
 #include "TankActor.h"
@@ -1679,6 +1680,42 @@ namespace
 	}
 
 
+	// ================================================================ a driving key the player moved to H
+
+	/**
+	 * H shows and hides the controls in a round. Somebody who gives H to boost, or to anything else, pressed it for that:
+	 * the round kept the key for the controls and the car never heard of it.
+	 */
+	static void TestKeyMovedToHStillDrives()
+	{
+		const std::string Dir = FreshDir("h_key");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Seed=1 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
+		for (TActorIterator<AActor> It(World); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		Expect(PC && PC->GetRound() && PC->Panel, "H key: the level has no controller with a round and its signs");
+		if (!PC || !PC->GetRound() || !PC->Panel) return;
+		StepWorld(World, 0.5f);
+		// A press that reaches the engine is down there afterwards. One the round keeps for itself never gets that far.
+		const auto ReachesTheCar = [&](const FKey& K)
+		{
+			PC->FlushPressedKeys();
+			PC->InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.f));
+			return PC->IsInputKeyDown(K);
+		};
+
+		// As the game comes: H belongs to the controls.
+		Expect(FGameSettings::Get().Holder(EKeys::H, false) == EAct::Count, "H key: H already does something else as the game comes");
+		bool bShown = PC->Panel->bHelp;
+		Expect(!ReachesTheCar(EKeys::H) && PC->Panel->bHelp != bShown, "H key: as the game comes, H must show and hide the controls");
+
+		// Boost moved to H: now it is the car's.
+		FGameSettings::Get().Bind(EAct::Boost, false, EKeys::H);
+		bShown = PC->Panel->bHelp;
+		Expect(ReachesTheCar(EKeys::H), "H key: boost was moved to H, and the round kept the press for itself");
+		Expect(PC->Panel->bHelp == bShown, "H key: boost on H also showed or hid the controls");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -1760,6 +1797,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "boss_classic_clip_timed_attacks", TestClassicBossClipTimedAttacks },
 		{ "shared_height_cache_accuracy", TestSharedHeightCacheAccuracy },
 		{ "window_away_before_the_level", TestWindowAwayBeforeTheLevel },
+		{ "key_moved_to_h_still_drives", TestKeyMovedToHStillDrives },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
