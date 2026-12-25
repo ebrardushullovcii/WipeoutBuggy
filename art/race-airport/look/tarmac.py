@@ -31,6 +31,12 @@ def chevrons(c, a, w0, w1, col, up, way=1, wide=4., thick=1.4, tip=2.2):
         for e in (-1, 1): c.lay([(a + way * tip, m), (a, m + e * k / 2), (a - way * thick, m + e * k / 2), (a + way * (tip - thick), m)], col, None, up)
 
 
+def turn_in(c, i, l, col, wide=5.2, thick=1.3, tip=2.4):
+    """An arrowhead on the main road that points along shortcut i, l metres into it, where its floor is still under the road."""
+    at = lambda l_, u: (lambda a, right, _: (float(a), -float(right)))(*R.beside(i, l_, u))    # paint is laid in metres to the left
+    for e in (-1, 1): c.lay([at(l + tip, 0), at(l, e * wide / 2), at(l - thick, e * wide / 2), at(l + tip - thick, 0)], col, None, .012)
+
+
 def kerbs(c, a0, a1):
     n = int(ceil((a1 - a0) / 2.6)); k = (a1 - a0) / n
     for i in range(n):
@@ -106,6 +112,8 @@ def stretch(k, a0, a1):
             if inside(p): [grid_place(c, p, -u, 2 * i + j + 1) for j, u in enumerate((-3.5, 3.5))]
         for word, a, w, wide, high, col in WORDS:
             if inside(a): c.write(word, a, w, wide, high, col)
+        for l in (4., 11., 18.):                                                             # the way into the Jet Bridge, whose floor no longer lies on the road
+            if inside(float(R.beside(1, l)[0])): turn_in(c, 1, l, 'cf7d62')
         if inside(0): checks(c, -.5, NIGHT, CREAM, 3)
         if inside(R.CALL): checks(c, R.CALL, 'e0332f', WHITE, 2)
         if inside(R.LAST): checks(c, R.LAST, 'e0332f', WHITE, 2)
