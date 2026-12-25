@@ -72,6 +72,7 @@ void FSpeedPieces::Sample(UWorld* World)
 			const double Size = (bGroup ? Box.BoxExtent.Length() * Scale : Radius) * 2.0 / (Far * FMath::Max(View.TanH, 0.01));
 			int32 Lod = 0;
 			if (const FStaticMeshRenderData* Data = M->GetRenderData()) while (Lod + 1 < Levels && Size < Data->ScreenSize[Lod + 1].GetValue()) ++Lod;
+			if (C->ForcedLodModel > 0) Lod = FMath::Min(C->ForcedLodModel, Levels) - 1; // F1 can say which one
 			if (!Row)
 			{
 				Row = &Rows.FindOrAdd(C->IsA<UPuffField>() && C->GetOwner() ? M->GetName() + TEXT(" ") + C->GetOwner()->GetClass()->GetName() + TEXT(" ") + C->GetName() : M->GetName()); // puffs belong to the car, the sea or a fight

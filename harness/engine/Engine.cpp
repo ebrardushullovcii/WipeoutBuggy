@@ -325,6 +325,8 @@ void UWorld::Physics_(double Dt)
 UPhysicalMaterial* UPhysicalMaterial::Of_(int S) { static UPhysicalMaterial* L[10] = {}; auto& M = L[S + 1]; if (!M) { M = NewObject<UPhysicalMaterial>(); M->SurfaceType = EPhysicalSurface(S < 0 ? 0 : S + 1); } return M; }
 
 // ---- the rest
+/** One package for everything, so that code that asks for an object's file gets a name instead of nothing. */
+UPackage* UObjectBase_::GetOutermost() const { static UPackage* P = nullptr; if (!P) P = NewObject<UPackage>(); return P; }
 UWorld* UWorldSubsystem::GetWorld() const { return Cast<UWorld>(Outer_); } UGameInstance* UGameInstanceSubsystem::GetGameInstance() const { return Cast<UGameInstance>(Outer_); }
 USubsystem* UGameInstance::Sub_(UClass* C) { for (USubsystem* S : Subs_) if (S->IsA(C)) return S; USubsystem* S = static_cast<USubsystem*>(NewObject_(C, this, NAME_None, RF_NoFlags)); Subs_.push_back(S); FSubsystemCollectionBase B; S->Initialize(B); return S; }
 UGameUserSettings* UGameUserSettings::GetGameUserSettings() { static UGameUserSettings* S = NewObject<UGameUserSettings>(); return S; }

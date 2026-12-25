@@ -44,6 +44,9 @@ typedef char ANSICHAR; typedef char16_t TCHAR; typedef char8_t UTF8CHAR; typedef
 #define UE_SMALL_NUMBER (1.e-8f)
 #define UE_KINDA_SMALL_NUMBER (1.e-4f)
 #define KINDA_SMALL_NUMBER UE_KINDA_SMALL_NUMBER
+#define BIG_NUMBER (3.4e+38f)
+#define ENUM_CLASS_FLAGS(E) inline constexpr E operator|(E A, E B) { return E(std::underlying_type_t<E>(A) | std::underlying_type_t<E>(B)); } inline constexpr E operator&(E A, E B) { return E(std::underlying_type_t<E>(A) & std::underlying_type_t<E>(B)); } inline constexpr E operator~(E A) { return E(~std::underlying_type_t<E>(A)); } inline E& operator|=(E& A, E B) { return A = A | B; } inline E& operator&=(E& A, E B) { return A = A & B; } inline constexpr bool operator!(E A) { return !std::underlying_type_t<E>(A); }
+template <class E> constexpr bool EnumHasAnyFlags(E A, E B) { return (std::underlying_type_t<E>(A) & std::underlying_type_t<E>(B)) != 0; } template <class E> constexpr bool EnumHasAllFlags(E A, E B) { return (std::underlying_type_t<E>(A) & std::underlying_type_t<E>(B)) == std::underlying_type_t<E>(B); }
 #define UE_BIG_NUMBER (3.4e+38f)
 #define MAX_flt (3.402823466e+38F)
 #define MAX_dbl 1.7976931348623158e+308
@@ -65,6 +68,10 @@ typedef char ANSICHAR; typedef char16_t TCHAR; typedef char8_t UTF8CHAR; typedef
 enum { INDEX_NONE = -1 };
 #define FORCEINLINE inline
 template <class T, size_t N> char (&ArrayCountHelper_(const T (&)[N]))[N];
+#define TCHAR_TO_UTF8(S) (ToUtf8(*FString(S)).c_str())
+#define TCHAR_TO_ANSI(S) (ToUtf8(*FString(S)).c_str())
+#define ANSI_TO_TCHAR(S) (*FString(S))
+#define UTF8_TO_TCHAR(S) (*FString(S))
 #define UE_ARRAY_COUNT(a) (sizeof(ArrayCountHelper_(a)))
 #define UCLASS(...)
 #define USTRUCT(...)
@@ -254,6 +261,8 @@ template <class T> struct TArrayView
 	template <class Q> int32 IndexOfByPredicate(Q p) const { for (int32 i = 0; i < N; ++i) if (p(P[i])) return i; return INDEX_NONE; } template <class Q> bool ContainsByPredicate(Q p) const { return IndexOfByPredicate(p) != INDEX_NONE; } template <class Q> T* FindByPredicate(Q p) const { const int32 i = IndexOfByPredicate(p); return i == INDEX_NONE ? nullptr : P + i; }
 };
 template <class T> using TConstArrayView = TArrayView<const T>;
+template <class T> using TArray64 = TArray<T>; template <class T> using TArrayView64 = TArrayView<T>;
+template <class A = FDefaultAllocator> struct TBitArray { TArray<bool> B; void Init(bool V, int32 N) { B.Init(V, N); } int32 Num() const { return B.Num(); } bool& operator[](int32 i) { return B[i]; } bool operator[](int32 i) const { return B[i]; } int32 Add(bool V) { return B.Add(V); } void Reset() { B.Reset(); } void Empty(int32 = 0) { B.Empty(); } int32 CountSetBits() const { int32 N = 0; for (const bool b : B) N += b; return N; } bool Contains(bool V) const { return B.Contains(V); } int32 Find(bool V) const { return B.Find(V); } };
 template <class C> auto MakeArrayView(C&& c) -> TArrayView<std::remove_pointer_t<decltype(c.GetData())>> { return {c.GetData(), int32(c.Num())}; } template <class T> TArrayView<T> MakeArrayView(T* P, int32 N) { return {P, N}; } template <class T, size_t N> TArrayView<T> MakeArrayView(T (&A)[N]) { return {A, int32(N)}; } template <class T> TArrayView<const T> MakeArrayView(std::initializer_list<T> L) { return {L.begin(), int32(L.size())}; }
 
 // ---- maps and sets: insertion order, and a removed place is filled by the next new one, as in Unreal
@@ -318,7 +327,7 @@ template <class T> struct TSet
 {
 	struct Of_ { static const T& Of(const T& X) { return X; } }; using FBase = TSparse_<T, T, Of_>; FBase M;
 	TSet() {} TSet(std::initializer_list<T> L) { for (const T& X : L) Add(X); } explicit TSet(const TArray<T>& A) { Append(A); }
-	struct TIt { FBase* M; int32 I; explicit operator bool() const { return I < M->Size; } TIt& operator++() { I = M->Next(I + 1); return *this; } const T& operator*() const { return M->S[I].Get(); } void RemoveCurrent() { M->RemoveAt(I); } }; TIt CreateIterator() { return {&M, M.Next(0)}; }
+	struct TIt { FBase* M; int32 I; explicit operator bool() const { return I < M->Size; } TIt& operator++() { I = M->Next(I + 1); return *this; } const T& operator*() const { return M->S[I].Get(); } const T* operator->() const { return &M->S[I].Get(); } void RemoveCurrent() { M->RemoveAt(I); } }; using TIterator = TIt; TIt CreateIterator() { return {&M, M.Next(0)}; }
 	bool Contains(const T& X) const { return M.Find(X) >= 0; } const T* Find(const T& X) const { const int32 i = M.Find(X); return i >= 0 ? &M.S[i].Get() : nullptr; } void Add(const T& X) { Add(X, nullptr); } void Add(const T& X, bool* bWas) { const int32 i = M.Find(X); if (bWas) *bWas = i >= 0; if (i >= 0) M.S[i].Get() = X; else M.New(GetTypeHash(X), X); }
 	int32 Remove(const T& X) { const int32 i = M.Find(X); if (i < 0) return 0; M.RemoveAt(i); return 1; } void Reset() { M.Clear(false); } void Empty(int32 = 0) { M.Clear(true); } void Reserve(int32 C) { M.Room(C); } int32 Num() const { return M.Count; } bool IsEmpty() const { return M.Count == 0; }
 	TArray<T> Array() const { TArray<T> A; A.Reserve(Num()); for (const T& X : *this) A.Add(X); return A; } void Append(const TArray<T>& A) { for (const T& X : A) Add(X); } void Append(const TSet& A) { for (const T& X : A) Add(X); }
@@ -399,7 +408,7 @@ public:
 	bool FindChar(TCHAR c, int32& i) const { const size_t p = S.find(c); i = p == S.npos ? INDEX_NONE : int32(p); return p != S.npos; } bool FindLastChar(TCHAR c, int32& i) const { const size_t p = S.rfind(c); i = p == S.npos ? INDEX_NONE : int32(p); return p != S.npos; }
 	bool StartsWith(const FString& s, ESearchCase::Type C = ESearchCase::IgnoreCase) const { return s.Len() <= Len() && Left(s.Len()).Equals(s, C); } bool StartsWith(const TCHAR* s, ESearchCase::Type C = ESearchCase::IgnoreCase) const { return StartsWith(FString(s), C); } bool EndsWith(const FString& s, ESearchCase::Type C = ESearchCase::IgnoreCase) const { return s.Len() <= Len() && Right(s.Len()).Equals(s, C); } bool EndsWith(const TCHAR* s, ESearchCase::Type C = ESearchCase::IgnoreCase) const { return EndsWith(FString(s), C); }
 	FString Left(int32 N) const { return Mid(0, N); } FString Right(int32 N) const { N = N < 0 ? 0 : N > Len() ? Len() : N; return Mid(Len() - N); } FString Mid(int32 At) const { return Mid(At, MAX_int32); } FString Mid(int32 At, int32 N) const { if (N <= 0) return FString(); if (At < 0) { N += At; At = 0; } if (At >= Len() || N <= 0) return FString(); return FString(S.substr(size_t(At), size_t(N))); } FString LeftChop(int32 N) const { return Left(Len() - N); } FString RightChop(int32 N) const { return Mid(N); }
-	FString ToUpper() const { FString R(*this); for (TCHAR& c : R.S) c = FChar::ToUpper(c); return R; } FString ToLower() const { FString R(*this); for (TCHAR& c : R.S) c = FChar::ToLower(c); return R; } FString TrimStart() const { size_t i = 0; while (i < S.size() && FChar::IsWhitespace(S[i])) ++i; return FString(S.substr(i)); } FString TrimEnd() const { size_t n = S.size(); while (n && FChar::IsWhitespace(S[n - 1])) --n; return FString(S.substr(0, n)); } FString TrimStartAndEnd() const { return TrimStart().TrimEnd(); } FString TrimQuotes(bool* = nullptr) const { return Len() >= 2 && S[0] == u'"' && S.back() == u'"' ? Mid(1, Len() - 2) : *this; } FString Reverse() const { return FString(std::u16string(S.rbegin(), S.rend())); }
+	FString ToUpper() const { FString R(*this); for (TCHAR& c : R.S) c = FChar::ToUpper(c); return R; } FString ToLower() const { FString R(*this); for (TCHAR& c : R.S) c = FChar::ToLower(c); return R; } FString TrimStart() const { size_t i = 0; while (i < S.size() && FChar::IsWhitespace(S[i])) ++i; return FString(S.substr(i)); } FString TrimEnd() const { size_t n = S.size(); while (n && FChar::IsWhitespace(S[n - 1])) --n; return FString(S.substr(0, n)); } FString TrimStartAndEnd() const { return TrimStart().TrimEnd(); } void TrimStartAndEndInline() { *this = TrimStartAndEnd(); } FString ReplaceCharWithEscapedChar(const void* = nullptr) const { return Replace(TEXT("\\"), TEXT("\\\\")).Replace(TEXT("\""), TEXT("\\\"")); } FString TrimQuotes(bool* = nullptr) const { return Len() >= 2 && S[0] == u'"' && S.back() == u'"' ? Mid(1, Len() - 2) : *this; } FString Reverse() const { return FString(std::u16string(S.rbegin(), S.rend())); }
 	bool RemoveFromStart(const FString& s, ESearchCase::Type C = ESearchCase::IgnoreCase) { if (s.IsEmpty() || !StartsWith(s, C)) return false; S.erase(0, s.S.size()); return true; } bool RemoveFromStart(const TCHAR* s, ESearchCase::Type C = ESearchCase::IgnoreCase) { return RemoveFromStart(FString(s), C); } bool RemoveFromEnd(const FString& s, ESearchCase::Type C = ESearchCase::IgnoreCase) { if (s.IsEmpty() || !EndsWith(s, C)) return false; S.resize(S.size() - s.S.size()); return true; } bool RemoveFromEnd(const TCHAR* s, ESearchCase::Type C = ESearchCase::IgnoreCase) { return RemoveFromEnd(FString(s), C); }
 	void RemoveAt(int32 i, int32 N = 1) { S.erase(size_t(i), size_t(N)); } void InsertAt(int32 i, TCHAR c) { S.insert(size_t(i), 1, c); } void InsertAt(int32 i, const FString& s) { S.insert(size_t(i), s.S); }
 	bool Split(const FString& Sep, FString* L, FString* R, ESearchCase::Type C = ESearchCase::IgnoreCase, ESearchDir::Type D = ESearchDir::FromStart) const { const int32 i = Find(Sep, C, D); if (i < 0) return false; const FString Me(*this); if (L) *L = Me.Left(i); if (R) *R = Me.Mid(i + Sep.Len()); return true; }

@@ -2,7 +2,9 @@
 
 Every stage remembers what it imported last time (ArtCache/round.json) and only does what changed. WB_ANEW=1 imports everything again, that's -Anew in the PowerShell scripts.
 """
-import csv, glob, shutil, struct
+import csv, glob, shutil, struct, sys
+sys.path.insert(0, os.path.join(ROOT, 'Tools'))
+import lighten_models
 
 ART = os.environ.get('WB_ART') or os.path.normpath(os.path.join(ROOT, '..', 'art'))
 DATA = os.path.join(ROOT, 'Content', 'Data')
@@ -116,6 +118,7 @@ def import_shape(path, dest, mats, full_uvs=False, use_nanite=False):
             mesh.set_material(i, m); assigned.append(m)
         can_nanite = use_nanite and '_Col_' not in name and all(m.get_base_material().get_name() != 'M_AtlasGlass' for m in assigned)
         if can_nanite != bool(SM.get_nanite_settings(mesh).get_editor_property('enabled')): nanite(mesh, can_nanite, False)
+        if dest in lighten_models.PLACES and not lighten_models.leave(full, lambda other: os.path.exists(os.path.join(os.path.dirname(path), other.rsplit('/', 1)[-1] + '.glb'))): lighten_models.lighten(mesh, name)
         EAL.delete_directory(tmp)
         return full, stamp(path, recipe)
 

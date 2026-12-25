@@ -119,7 +119,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 			// Sticks still have to reach the engine, or nobody could ask where they are.
 			return Args.Key.IsAxis1D() || Args.Key.IsAxis2D() ? Super::InputKey(Args) : true;
 		}
-		if (Round->CountDown() > 0.f) return Super::InputKey(Args);
+		if (Round->CountDown() > 0.f || Round->bSettling) return Super::InputKey(Args);
 		const bool bEsc = Args.Key == EKeys::Escape, bMenuKey = Args.Key == EKeys::Gamepad_Special_Right;
 		if (bDown && (bEsc || bMenuKey) && !Round->IsOver() && !(bEsc && Round->IsBuilding() && Panel && Panel->HasSomethingOpen())) { Menus->PauseGame(); return true; }
 	}

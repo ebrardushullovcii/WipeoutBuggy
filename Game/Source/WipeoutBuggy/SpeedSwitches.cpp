@@ -64,6 +64,39 @@
 #include "WeaponStage.h"
 #include "Wildlife.h"
 
+#if PLATFORM_WINDOWS
+#include "RenderingThread.h"
+#include "Windows/AllowWindowsPlatformTypes.h"
+#include "Windows/WindowsHWrapper.h"
+
+namespace SpeedParts
+{
+	// Change just the dedicated render thread. Windows gives UE's game, render and RHI threads the same priority.
+	static void SetDrawFirst(float Value)
+	{
+		ENQUEUE_RENDER_COMMAND(WBSetDrawFirst)([bEnable = Value > 0.5f](FRHICommandListImmediate&)
+		{
+			if (!IsInActualRenderingThread() || IsInGameThread()) return;
+			static thread_local int32 SavedDrawPriority = THREAD_PRIORITY_ERROR_RETURN;
+			const HANDLE DrawThread = ::GetCurrentThread();
+			const int32 BeforeDrawPriority = ::GetThreadPriority(DrawThread);
+			if (BeforeDrawPriority == THREAD_PRIORITY_ERROR_RETURN || BeforeDrawPriority == THREAD_PRIORITY_IDLE) return;
+			if (bEnable && (SavedDrawPriority != THREAD_PRIORITY_ERROR_RETURN || BeforeDrawPriority >= THREAD_PRIORITY_HIGHEST)) return;
+			if (!bEnable && SavedDrawPriority == THREAD_PRIORITY_ERROR_RETURN) return;
+			const int32 WantedDrawPriority = bEnable ? BeforeDrawPriority + 1 : SavedDrawPriority;
+			if (!::SetThreadPriority(DrawThread, WantedDrawPriority))
+			{
+				UE_LOG(LogTemp, Warning, TEXT("DrawFirst: could not change render thread priority (%u)"), uint32(::GetLastError()));
+				return;
+			}
+			SavedDrawPriority = bEnable ? BeforeDrawPriority : THREAD_PRIORITY_ERROR_RETURN;
+			UE_LOG(LogTemp, Display, TEXT("DrawFirst: render thread priority %d -> %d"), BeforeDrawPriority, ::GetThreadPriority(DrawThread));
+		});
+	}
+}
+#include "Windows/HideWindowsPlatformTypes.h"
+#endif
+
 namespace SpeedParts
 {
 	enum EVisualGroup : int32
@@ -998,6 +1031,12 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
 			ApplyConsoleVars(OldVsmShadowVars, 1.f, bOn);
 			ApplyConsoleVars(OldOccBufVars, 1.f, bOn);
+			// The list above is written by hand. Switches added since then come along here, and every line shows afterwards where it stands.
+			for (FSpeedSwitch& Sw : FSpeedSwitches::All())
+			{
+				if (!Sw.bOptimization || Sw.Key == "AllOpts") continue;
+				if (Sw.Key == "AllCodeOpts") Sw.Now = bOn ? 0 : 1; else FSpeedSwitches::Set(Sw, bOn ? 0 : 1);
+			}
 		});
 
 	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
@@ -1078,6 +1117,11 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Slow down and sleep"), 1.f }, { TEXT("Every frame, as before"), 0.f } },
 		[](float V) { FTowerArt::bThrottleFar = V > 0.5f; });
 
+#if PLATFORM_WINDOWS
+	AddOwn("DrawFirst", TEXT("Optimizations"), TEXT("Give the render thread priority on a busy PC"),
+		{ { TEXT("Usual priority"), 0.f }, { TEXT("One step higher"), 1.f } }, SetDrawFirst);
+#endif
+
 	AddOwn("TowerSpread", TEXT("Optimizations"), TEXT("Spread distant tower poses across frames"),
 		{ { TEXT("All together"), 0.f }, { TEXT("Stagger by tower site"), 1.f } },
 		[](float V) { FTowerArt::bSpreadPoses = V > 0.5f; });
@@ -1117,6 +1161,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("CrowdExtraShadows", TEXT("OPT: Cap 3-LOD enemy shadows at 60 m & skip gear shadows"),
 		{ { TEXT("Trimmed"), 1.f }, { TEXT("Infinite 3-LOD + gear shadows, as before"), 0.f } },
 		[SetCrowdExtraShadowsNow](float V) { SetCrowdExtraShadowsNow(V > 0.5f); });
+
+	AddOpt("LightModels", TEXT("OPT: Lighter models of weapons, bosses and items further away"),
+		{ { TEXT("From where nobody can tell"), 1.f }, { TEXT("Always the full models, as before"), 0.f }, { TEXT("Always the lightest, also up close"), 2.f } },
+		[](float V) { FInstancePool::SetOnlyModel(V > 1.5f ? 99 : V > 0.5f ? 0 : 1); });
 
 	AddOpt("VsmTune", TEXT("OPT: Normal VSM shadow density (bias 0), 4x2 SMRT & no coarse non-Nanite"),
 		{ { TEXT("Tuned VSM (bias 0, 4x2 SMRT)"), 1.f }, { TEXT("Old Ultra VSM (-1.5 bias, 8x4 SMRT, coarse)"), 0.f } },
@@ -1533,6 +1581,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("GpuScenePar", TEXT("Offscreen"), TEXT("Offscreen: parallel GPU Scene upload threshold"),
 		TEXT("r.GPUScene.ParallelUpdate"),
 		{ { TEXT("64 items"), 64.f }, { TEXT("128 items"), 128.f } }, true, false);
+	AddOwn("KeepUnseenFx", TEXT("Offscreen"), TEXT("Offscreen: puffs, drops & splashes that start off screen wait for the camera"),
+		{ { TEXT("Kept while there is room"), 1.f }, { TEXT("Dropped for good, as before"), 0.f } },
+		[](float V) { FViewCull::bKeepUnseenFx = V > 0.5f; });
+
 	AddOwn("UnregEmptyGroups", TEXT("Offscreen"), TEXT("Offscreen: unregister empty pooled groups (crowd, weapons, towers, puffs)"),
 		{ { TEXT("Registered (as before)"), 0.f }, { TEXT("Empty groups unregistered"), 1.f } },
 		[SetUnregEmptyGroupsNow](float V) { SetUnregEmptyGroupsNow(V > 0.5f); }, false, true);

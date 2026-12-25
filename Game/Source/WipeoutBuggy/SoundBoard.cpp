@@ -442,6 +442,8 @@ void USoundBoard::Voice(FName Name, USoundWave* Wave, const FVector* At, float V
 		{
 			// It may still be on the list of the sound it played last. There it would count as one of that sound's voices, and be faded out as one of them.
 			if (const FName* Was = VoicePlays.Find(Pooled)) if (FSound* Old = Find(*Was)) Old->Now.RemoveAll([Pooled](const TWeakObjectPtr<UAudioComponent>& V) { return V.Get() == Pooled; });
+			// The same for the list of all voices. Play() clears it of finished ones first, but a sound that arrives late comes here directly, and then this voice would still belong to its old group and fall silent when somebody of that group speaks.
+			Voices.RemoveAll([Pooled](const FVoice& V) { return V.Sound.Get() == Pooled; });
 			VoicePlays.Add(Pooled, Name);
 			Pooled->SetSound(Wave);
 			Pooled->bAllowSpatialization = At != nullptr;
@@ -612,7 +614,8 @@ void USoundBoard::Music(float Dt)
 	{
 		const bool bOpen = bFight && Since > 2.05 && (i == 0 || bRush || Wild >= From[i]);
 		if (bOpen) LayerOpened[i] = Now;
-		const bool bHeld = bFight && (bOpen || (LayerOpened[i] > 0.0 && Now - LayerOpened[i] < 12.0 && LayerOpened[i] > Round->News.WaveStarted));
+		// A new round starts its clock at 0 again. A time from the round before then lies ahead and doesn't count.
+		const bool bHeld = bFight && (bOpen || (LayerOpened[i] > 0.0 && Now >= LayerOpened[i] && Now - LayerOpened[i] < 12.0 && LayerOpened[i] > Round->News.WaveStarted));
 		const float Level = Round->IsOver() || Round->Mood == 2 ? 0.f : Round->IsBuilding() || Round->Mood ? 0.001f : bHeld ? 1.f : 0.001f;
 		if (bLayers) Loop(FMapMusic::Layer(Piece, i), Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
 	}

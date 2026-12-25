@@ -259,6 +259,17 @@ void FDriveCamera::Move(const ABuggyPawn& Car, const FUsual& Usual, bool bCut, f
 		Glide(Yaw, YawRate, To, Soft / Faster, TurnSpeed * Faster, Real);
 		Glide(Up, UpRate, 0.f, Soft / Faster, TurnSpeed * Faster, Real);
 	}
+	// In the middle of a thick crowd: up and back, whichever camera it is.
+	CountAgain -= Real;
+	if (!bMay) Close = 0;
+	else if (CountAgain <= 0.f)
+	{
+		CountAgain = 0.25f; Close = 0;
+		Game->Crowd()->Near(CarAt, ThickWithin * 100.f, [this](const FSurfer& S) { if (!S.bDead && !S.bUnder) ++Close; });
+	}
+	if (bCut) Thick = ThickRate = 0.f;
+	Glide(Thick, ThickRate, ThickFull > ThickFrom ? FMath::Clamp((Close - ThickFrom) / (ThickFull - ThickFrom), 0.f, 1.f) : 0.f, ThickSoft, 2.f, Real);
+
 	const float WantShare = Which == EDriveCamera::Crowd ? ShareFor(WantYaw) : 0.f;
 	Glide(Share, ShareRate, WantShare, FMath::Max(Soft, 0.3f), 1.5f, Real);
 	const FVector Going = Car.GetState().Velocity * FVector(1, 1, 0);

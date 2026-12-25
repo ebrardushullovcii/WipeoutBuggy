@@ -232,7 +232,7 @@ def short(r, prices):
     earned = {}
     for s in r.get("stands", []):
         earned.setdefault(s["kind"], []).append(s["earned"])
-    keep = {k: r.get(k) for k in ("result", "wave", "seconds", "tank", "around", "car_damage", "tower_damage", "least_car", "kills", "xp_earned", "xp_left", "repairs", "chests", "speed", "damage_by", "tower_damage_by", "tank_lost_by", "car_lost_by", "towers", "carries", "supers", "car_beat", "notes", "took", "stands")}
+    keep = {k: r.get(k) for k in ("result", "wave", "seconds", "tank", "around", "car_damage", "tower_damage", "least_car", "kills", "xp_earned", "xp_left", "repairs", "chests", "speed", "damage_by", "tower_damage_by", "tank_lost_by", "tank_half_seconds", "car_lost_by", "towers", "carries", "supers", "car_beat", "notes", "took", "stands")}
     return {**keep, "won": r.get("result") == "won", "stood": (r.get("stood") or [[0] * 7])[-1][1:], "by_wave": [x[:3] for x in r.get("stood", [])], "lost": [[round(w["tank_lost"], 1), round(w["car_lost"]), w["kills"], round(w["seconds"]), w["xp_earned"]] for w in r.get("waves", [])], "car_share": round(r["car_damage"] / whole, 3), "held": held, "work": by_wave(r, prices), "earned": {k: [len(v), round(sum(v))] for k, v in earned.items()}}
 
 

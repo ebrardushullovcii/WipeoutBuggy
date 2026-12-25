@@ -87,7 +87,7 @@ It's the game's own test robot, and you can bend it.
 
 **They play towards the owner's target** for the end of a map: about 30 towers, half of them fully upgraded and the rest about half, and on the car about 4 evolved weapons or 1 or 2 merged ones. `mixed` builds up to 30 towers over the round, brings all of them to half first and then finishes 15. It saves up for expensive upgrades, puts its cards into 4 weapons and takes the effects that evolve them. `tower` and `expert` do the same with 35 towers. `towers 24, towers per wave 1.5, full towers 8, weapons 3` changes the plan, and `weapons 0` leaves the shopping to the game's own robot. `car` and `beginner` have no plan and stop at 12 and 18 towers. `like the game's robot: yes` plays exactly like the robot in Unreal, which stops at 9.
 
-Add numbers to any of them: `player: mixed, skill 0.4, fight 0.5, keep away 6, chests 0.3, careless 0.3`. Or tastes: `likes SharkPack`, `avoids WhaleDrop`, `builds only Freezer GiantFan`, `path WaterCannon b`.
+Add numbers to any of them: `player: mixed, skill 0.4, fight 0.5, keep away 6, chests 0.3, careless 0.3`. `to crowd 1` sends the car to the biggest crowd on the map, like `-ToCrowd=1` in the real game. Or tastes: `likes SharkPack`, `avoids WhaleDrop`, `builds only Freezer GiantFan`, `path WaterCannon b`.
 
 ### Races
 
@@ -144,6 +144,7 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 - **`-w` shows every wave:** who got to the tank on which road, what the tank lost to whom, and how many fell in the last fifth of their road. If nobody gets that far, the tank isn't in danger.
 - **"Against the target"** shows how close the end of the round is to what the owner wants (see "Who plays"). Full means a path at 6, half at least 3 upgrades, low fewer. The line below it compares what the towers are worth with what the target costs at these prices. `-w` shows how it grows from wave to wave. A weapon counts as evolved once it's at its last level with the right effect, also while its new trick isn't switched on in the game.
 - **`around` in a round's numbers** says how much went on near the car, one line for each wave: the wave, its seconds, how many surfers were within 40 m of the car on average, the share of the time with fewer than 10 of them, everybody on the map, the biggest crowd anywhere in a square of 60 m, how far the car was from that one, and the most within 40 m at one moment. The robot looks after the tank first, so it meets fewer than a person who drives for the crowds would.
+- **`tank_half_seconds` in a round's numbers** is the shortest time in which half a full tank went, measured twice a second while a wave is on. 0 means the tank never lost that much. It says whether a player who sees the tank going down still has time to drive back. `harness.py mixes` keeps it for every round.
 - **Damage for each XP a tower is worth** also depends on where it stands and what else shoots there. For a fair duel, use a fixed crowd as in `tower-duel.txt`.
 
 ## Is it the real game?
@@ -196,8 +197,14 @@ New game code sometimes uses a part of Unreal for the first time. `harness.py bu
 | `engine/Engine.h` | Actors, components, world, timers |
 | `engine/Physics.h` | Rigid bodies, rays and sweeps against the map's triangles |
 | `engine/Slate.h` | Screens, which do nothing |
+| `engine/Early.h`, `Later.h` | What the speed and look code asks of Unreal: drawing, loading, the console, the list of the game's files. None of it does anything, because the harness draws and loads nothing. `Early.h` holds what classes in `Engine.h` mention, `Later.h` the rest |
+| `Plants.cpp`, `Films.cpp` | Stand in for the game's `PlantDraw.cpp` and `FilmTape.cpp`, which only talk to the graphics card. The `Makefile` leaves those two out. A new file of that kind is quicker to leave out the same way than to teach the engine everything it asks for |
 | `Stage.cpp` | Puts a map together like the level in the game |
 | `Rounds.cpp` | Plays one job and writes what happened |
 | `scenario.py`, `results.py`, `draw.py`, `real.py` | Scenario files, statistics, pictures, the comparison |
 
 **Give the stand-in the same behaviour as Unreal, or let it fail loudly.** A quiet wrong answer costs more than a missing function.
+
+**After a big merge, check all files at once.** On 24 December `next` took in the speed and look work, and 258 of 308 files stopped compiling, most of them over a handful of missing names. `clang++ -fsyntax-only -ferror-limit=40` with the build's own options and its `game.pch` goes through every file in under two minutes on four cores, where a real build stops at the first few. Fix the names that show up most often first, because they hide the others.
+
+**Then play a round before trusting it.** A file that compiles can still stop the first round: the new shadow code asked every object for its package, and the stand-in gave it nothing. `gdb -batch -ex run -ex bt --args build/play job ...` with the line `harness.py` prints names the place.

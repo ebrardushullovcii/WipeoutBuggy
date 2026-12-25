@@ -74,6 +74,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Personal, float TankRing, bool b
 	const bool bAroundVal = ACrowd::bAroundTowers;
 	const float AggroScaleVal = ACrowd::AggroScale;
 	const bool bAllHitCarVal = ACrowd::bAllHitCar;
+	const float CarDrawShareVal = Crowd.CarDrawShare, CarDrawCmVal = Crowd.CarDrawCm;
 	const float SwimZVal = AMovingWater::SwimZ;
 	const bool bGridHasGates = GridRef.HasGates();
 	float GateRest[FWalkGrid::Gates] = {};
@@ -186,6 +187,8 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Personal, float TankRing, bool b
 		if (bHasCar && S.Info->CarDamage > 0.f)
 		{
 			if (CrowdNow < S.AngryUntil) return;
+			// Within reach of the car and due to look: whether they turn to it is decided the long way.
+			if (CarDrawShareVal > 0.f && CrowdNow >= S.CarAgain && FMath::Abs((float)(CarAt.X - S.Pos.X)) < CarDrawCmVal && FMath::Abs((float)(CarAt.Y - S.Pos.Y)) < CarDrawCmVal) return;
 			if (bAllHitCarVal && (S.bSwinging || (FMath::Abs((float)(CarAt.X - S.Pos.X)) < 1500.f && FMath::Abs((float)(CarAt.Y - S.Pos.Y)) < 1500.f))) return;
 		}
 

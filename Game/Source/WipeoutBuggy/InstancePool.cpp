@@ -1,10 +1,37 @@
 #include "InstancePool.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
 #include "LightShapes.h"
+#include "Misc/App.h"
 #include "Materials/MaterialInterface.h"
 #include "PooledMesh.h"
 #include "SpeedSwitches.h"
+#include "UObject/UObjectIterator.h"
 #include "ViewCull.h"
+
+namespace
+{
+	/** The merged towers, the joined ones and Unreal's own shapes choose their versions elsewhere. */
+	int32 OnlyModelOf(const UStaticMesh* Model)
+	{
+		if (FInstancePool::OnlyModel == 0 || !Model || Model->GetNumLODs() < 2) return 0;
+		const FString Path = Model->GetPathName();
+		return Path.StartsWith(TEXT("/Game/Art/Props/")) || Path.StartsWith(TEXT("/Game/Art/Crowd/")) || Path.StartsWith(TEXT("/Game/Art/Items/")) ? FMath::Min(FInstancePool::OnlyModel, Model->GetNumLODs()) : 0;
+	}
+}
+
+void FInstancePool::SetOnlyModel(int32 Which)
+{
+	if (OnlyModel == Which) return;
+	for (TObjectIterator<UPooledMeshComponent> It; It; ++It)
+	{
+		const UStaticMesh* Model = It->GetWorld() && It->GetWorld()->IsGameWorld() ? It->GetStaticMesh() : nullptr;
+		const int32 Was = OnlyModelOf(Model);
+		TGuardValue<int32> Next(OnlyModel, Which);
+		if (const int32 Is = OnlyModelOf(Model); Is != Was) It->SetForcedLodModel(Is);
+	}
+	OnlyModel = Which;
+}
 
 UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* StaticMesh, int32 CustomFloats, bool bShadow, bool bPrevTransforms, int32 InitialCapacity, UMaterialInterface* OverrideMaterial)
 {
@@ -41,6 +68,7 @@ UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* S
 		C->AddInstances(Seed, false, false, false);
 	}
 	C->SetPooledBounds(FVector::ZeroVector, FVector::ZeroVector, 0.0, 0);
+	C->ForcedLodModel = OnlyModelOf(StaticMesh);
 	C->SetupAttachment(Owner->GetRootComponent());
 	C->RegisterComponent();
 	C->PrecachePSOs();
@@ -185,14 +213,13 @@ void FInstancePool::End()
 	const int32 Used = Now.Num();
 	if (Used > 0)
 	{
-		IdleFrames = 0;
+		LastUsed = FApp::GetCurrentTime();
 		if (!Mesh->IsRegistered() && Mesh->GetOwner() && !Mesh->GetOwner()->IsActorBeingDestroyed()) Mesh->RegisterComponent();
 		if (!Mesh->IsVisible()) Mesh->SetVisibility(true);
 	}
 	else if (FViewCull::bHideEmptyPools)
 	{
-		if (IdleFrames < 240) ++IdleFrames;
-		else
+		if (FApp::GetCurrentTime() - LastUsed >= IdleSeconds)
 		{
 			if (Mesh->IsVisible()) Mesh->SetVisibility(false);
 			if (bUnregEmpty && Mesh->IsRegistered()) Mesh->UnregisterComponent();

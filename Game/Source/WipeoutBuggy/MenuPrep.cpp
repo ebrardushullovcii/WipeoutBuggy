@@ -211,7 +211,7 @@ void SMenuScreens::Arrive()
 
 float SMenuScreens::Washed() const
 {
-	if (bArriving) return 1.f;
+	if (bArriving || (Settle.IsUp() && !CoversWorld())) return 1.f;
 	if (!LeaveTo.IsNone()) return FMath::Clamp(float(Now - LeftAt) / .45f, 0.f, 1.f);
 	return ArrivedAt > 0 ? 1.f - FMath::Clamp((float(Now - ArrivedAt) - .35f) / .55f, 0.f, 1.f) : 0.f;
 }

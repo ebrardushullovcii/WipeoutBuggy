@@ -770,6 +770,8 @@ void ACrowd::Advance()
 		Fresh.Advance(All);
 	}
 	Swinging = 0; Widest = 1.f; Bosses.Reset(); bHasDyingBoss = false;
+	CarDrawShare = Round->Wave() >= Round->Rule("CarDrawFromWave") ? TurningToCar() : 0.f;
+	CarDrawCm = CarReach() * 100.f; CarDrawSeconds = Round->Rule("CarDrawSeconds"); CarDrawRest = Round->Rule("CarDrawRestSeconds"); CarDrawPace = FMath::Max(Round->Rule("CarDrawPace"), 0.5f);
 	for (int32 i = 0; i < Surfers.Num(); ++i)
 	{
 		const FSurfer& S = Surfers[i];
@@ -1078,13 +1080,18 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 		}
 	}
 
+	// ---- the car came near: part of the crowd turns to it
+	if (Car && CarDrawShare > 0.f && Now >= S.CarAgain) TurnToCar(S, Car->GetActorLocation());
+
 	// ---- after the car
 	if (Car && !S.Info->bBoss && S.Info->CarDamage > 0.f && (S.Mood == ESurferMood::Chase || Now < S.AngryUntil || S.Info->bHuntsCar))
 	{
 		const FVector2f C(Car->GetActorLocation().X, Car->GetActorLocation().Y);
 		const FVector2f To = C - S.Flat();
 		const float Far = To.Size();
-		if (S.Info->bHuntsCar || (Now < S.AngryUntil && Far < FMath::Max(Round->Rule("AggroLeash"), AFinds::CallRadius) * 100.f))
+		// Whoever turned to the car by themselves doesn't walk into a wall for it.
+		const bool bWall = S.CarLeash > 0.f && Grid.IsLoaded() && !Grid.CanWalk(S.Flat() + To.GetSafeNormal() * 90.f);
+		if (S.Info->bHuntsCar || (Now < S.AngryUntil && !bWall && Far < FMath::Max3(S.CarLeash, Round->Rule("AggroLeash"), AFinds::CallRadius) * 100.f))
 		{
 			if (S.Mood != ESurferMood::Chase) { SetMood(S, ESurferMood::Chase); S.Tower = INDEX_NONE; }
 			// From the edge of the car, so a truck or a giant buggy is as easy to reach as a small one.
@@ -1107,9 +1114,15 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 			Face(To, 9.f);
 			if (S.bSwinging || (Gap < Reach && Now >= S.NextAttack)) { Swing(S, Dt, true); Step(Away); return; }
 			if (Gap < Reach - 45.f) { Play(S, ESurferClip::Idle); Step(Away); }
-			else { Play(S, ESurferClip::Run, WalkRate(Pace) * 1.1f); Step(To.GetSafeNormal() * Pace + Away); }
+			else
+			{
+				// Whoever turned to the car by themselves is in a hurry to get there.
+				const float Run = S.CarLeash > 0.f ? Pace * CarDrawPace : Pace;
+				Play(S, ESurferClip::Run, WalkRate(Run) * 1.1f); Step(To.GetSafeNormal() * Run + Away);
+			}
 			return;
 		}
+		if (S.CarLeash > 0.f) LeaveCar(S);
 		if (OnTheWay(S) == ESurferMood::GoHome) S.Along = Nearest(S, 60.f);
 		SetMood(S, OnTheWay(S));
 	}
@@ -1256,7 +1269,7 @@ void ACrowd::Swing(FSurfer& S, float Dt, bool bAtCar)
 	if (Was < Lands && S.SwingTime >= Lands)
 	{
 		if (S.bSwingAtCar) Round->SwingAtCar(S);
-		else if (S.Mood == ESurferMood::HitTank) Round->HurtTank(S.Info->TankDamage * Force(S), S.Pos, S.Info->Name.ToString());
+		else if (S.Mood == ESurferMood::HitTank) Round->HurtTank(S.Info->TankDamage * Force(S), S.Pos, S.Info->Name.ToString(), !S.Info->bBoss);
 		else if (S.Mood == ESurferMood::HitTower) Round->SwingAtTower(S.Tower, S.Info->TowerDamage * Force(S));
 		else if (S.Mood == ESurferMood::Gather) if (const FAttraction* A = Attraction(S.Lure); A && A->Poke) { const TFunction<void(FSurfer&)> Hit = A->Poke; Hit(S); if (S.bDead) return; }
 	}

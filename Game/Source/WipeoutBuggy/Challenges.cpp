@@ -4,6 +4,7 @@
 #include "LootField.h"
 #include "Profile.h"
 #include "RoundGame.h"
+#include "SignKit.h"
 #include "TowerActor.h"
 
 namespace
@@ -43,7 +44,14 @@ FString FChallenges::Text(FName Driver) { return RuleOf(Driver).Text("What"); }
 bool FChallenges::IsKnown(FName Driver, const UProfile& Me) { return Me.Owns("Map", RuleOf(Driver).Name("OpensWith")); }
 FName FChallenges::MapFor(FName Driver) { return RuleOf(Driver).Name("OpensWith"); }
 FString FChallenges::MapOf(FName Driver) { return FGameData::Get().Table("maps").Get(RuleOf(Driver).Name("OpensWith")).Text("DisplayName"); }
-FString FChallenges::Icon(FName Driver, bool bSmall, bool bWorried) { const FFile& F = FileOf(Driver); return FString(TEXT("driver-")) + F.Slug + (bSmall && F.bCloseUp ? TEXT("-small") : TEXT("")) + (bWorried ? TEXT("-worried") : TEXT("")); }
+FString FChallenges::Icon(FName Driver, bool bSmall, bool bWorried)
+{
+	const FFile& F = FileOf(Driver);
+	const FString Face = FString(TEXT("driver-")) + F.Slug, Mood = bWorried ? TEXT("-worried") : TEXT("");
+	// The whole face where the close-up is missing, instead of a white square.
+	const FString Near = Face + TEXT("-small") + Mood;
+	return bSmall && F.bCloseUp && Sign::HasPicture(Near) ? Near : Face + Mood;
+}
 FString FChallenges::Photo(FName Driver) { return Driver == "NanaNitro" ? FString(TEXT("nana")) : FString(TEXT("photo-")) + FileOf(Driver).Slug; }
 
 FString FChallenges::Progress(FName Driver, const UProfile& Me)

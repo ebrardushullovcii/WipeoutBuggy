@@ -226,9 +226,11 @@ void ARoundGame::Restart()
 	Xp = FMath::RoundToInt(DifficultyInfo().StartXp);
 	XpBank = 0;
 	TankMax = TankHealth = Rule("TankHealth");
+	TankSpare = 0.f; TankSpareAt = 0.;
 	MaxHealth = Health = CarInfo.Health;
 	Phase = ERoundPhase::Ready;
 	WaveNow = 0; WaveSize = 0; bWrecked = bInGarage = false;
+	MainRoads.Reset(); bHaunted = false;
 	Nonstop.Wait(true);
 	RepairReady = 0; RepairTime = 0; WaveClock = 0;
 	FreeCar();
@@ -306,14 +308,29 @@ int32 ARoundGame::MainRoad(int32 OfWave) const
 {
 	const int32 From = FMath::RoundToInt(Rule("MainRoadFromWave"));
 	if (OfWave < From || !Waves.IsValidIndex(OfWave - 1) || MainRoadShare() <= 0.f) return INDEX_NONE;
-	FRandomStream Luck(RoundSeed + 77); // the same answer whenever somebody asks, so the lit road can show it before the wave comes
-	int32 Is = INDEX_NONE;
-	for (int32 W = From; W <= OfWave; ++W)
+	if (const int32* Fixed = MainRoads.Find(OfWave)) return *Fixed;
+	const int32 Open = FMath::Min(Waves[OfWave - 1].RoadsOpen, Roads.Roads.Num());
+	if (Open < 2) return INDEX_NONE;
+	// Fixed from the moment it's the next wave, so the lit road before the wave and the wave itself agree.
+	const bool bSoon = OfWave <= WaveNow + 1;
+	const int32* Before = MainRoads.Find(OfWave - 1);
+	const int32 Last = Before ? *Before : OfWave > From && !bSoon ? MainRoad(OfWave - 1) : INDEX_NONE;
+	FRandomStream Luck(RoundSeed + 77 + OfWave * 131);
+	int32 Is = Last == INDEX_NONE || Last >= Open ? Luck.RandRange(0, Open - 1) : (Last + Luck.RandRange(1, Open - 1)) % Open;
+	// Mostly the road that comes closest to where the car has been lately, but never the same one twice in a row. So the big crowd comes to the player, and still from another side every wave.
+	if (bSoon && bHaunted && Luck.FRand() < MainRoadNearCar())
 	{
-		const int32 Open = FMath::Min(Waves[W - 1].RoadsOpen, Roads.Roads.Num());
-		if (Open < 2) { Is = INDEX_NONE; continue; }
-		Is = Is == INDEX_NONE ? Luck.RandRange(0, Open - 1) : (Is + Luck.RandRange(1, Open - 1)) % Open;
+		float Best = MAX_flt;
+		for (int32 r = 0; r < Open; ++r)
+		{
+			if (r == Last) continue;
+			const FRoad& R = Roads.Roads[r];
+			float Near = MAX_flt;
+			for (float M = 0.f; M <= R.Length(); M += 5.f) Near = FMath::Min(Near, FVector2f::DistSquared(R.At(M), Haunt));
+			if (Near < Best) { Best = Near; Is = r; }
+		}
 	}
+	if (bSoon) MainRoads.Add(OfWave, Is);
 	return Is;
 }
 
@@ -387,19 +404,26 @@ void ARoundGame::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Rest);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (Buggy && TickPrereqBuggy.Get() != Buggy) { AddTickPrerequisiteActor(Buggy); TickPrereqBuggy = Buggy; }
+	if (Buggy)
+	{
+		const FVector2f Here(Buggy->GetActorLocation().X, Buggy->GetActorLocation().Y);
+		Haunt = bHaunted ? FMath::Lerp(Haunt, Here, 1.f - FMath::Exp(-Dt / 30.f)) : Here;
+		bHaunted = true;
+	}
 	if (bSetup) if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning)
 	{
 		const FName Had = CarInfo.StartingWeapon; // weapons stay for the rest of the round
 		TakeCar();
 		if (!Had.IsNone()) CarInfo.StartingWeapon = Had;
 	}
-	if (Waiting > 0.f)
+	if (Buggy) Buggy->bWaits = bSettling;
+	if (Waiting > 0.f && !bSettling)
 	{
 		Waiting -= FMath::Min(FApp::GetDeltaTime(), 0.05);
 		if (Waiting <= 0.f) { Waiting = 0.f; UGameplayStatics::SetGamePaused(this, bBuilding || bMenu || bLooting); }
 	}
 	const bool bPaused = GetWorld()->IsPaused() || bFreezeVisuals;
-	if (!bPaused)
+	if (!bPaused && !bSettling)
 	{
 		// Slow frames are cut into steps, so fast waves never skip a surfer.
 		const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt / 0.034f), 1, 4);
@@ -708,6 +732,7 @@ void ARoundGame::SkipTo(int32 WaveNumber)
 	if (IsOver()) Restart();
 	RoundClock::SendHome(*Surfers); Queue.Reset(); Waters.Reset(); // the weapons keep their times, so the clock does too
 	WaveNow = FMath::Clamp(WaveNumber - 1, 0, UsualWaves - 1);
+	MainRoads.Reset();
 	WaveSize = 0; RushAt = 0;
 	Phase = ERoundPhase::Ready;
 	Nonstop.Wait(true);
@@ -845,9 +870,21 @@ void ARoundGame::FillTank(float By)
 	if (WaterTank) WaterTank->SetLook(TankLook());
 }
 
-void ARoundGame::HurtTank(float Damage, const FVector& From, const FString& By)
+float ARoundGame::TankLasts() { return TankLastsFor >= 0.f ? TankLastsFor : FGameData::Get().Rule("TankLastsAtLeast"); }
+
+void ARoundGame::HurtTank(float Damage, const FVector& From, const FString& By, bool bCrowd)
 {
 	if (IsOver()) return;
+	if (const float Lasts = bCrowd ? TankLasts() : 0.f; Lasts > 0.f)
+	{
+		// What they didn't take is kept for two seconds, so the first hits after a quiet while count whole.
+		const double Now = Surfers->Clock();
+		const float Most = TankMax / Lasts;
+		TankSpare = FMath::Min(TankSpare + float(FMath::Max(Now - TankSpareAt, 0.)) * Most, Most * 2.f);
+		TankSpareAt = Now;
+		Damage = FMath::Min(Damage, TankSpare);
+		TankSpare -= Damage;
+	}
 	const int32 Was = TankLook();
 	if (!bEndlessHealth) TankHealth = FMath::Max(TankHealth - Damage, 0.f);
 	News.TankLost += Damage;
