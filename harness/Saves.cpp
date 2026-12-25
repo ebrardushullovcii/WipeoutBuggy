@@ -16,15 +16,20 @@
 #include "GameSettings.h"
 #include "HAL/FileManager.h"
 #include "Handbag.h"
+#include "Items.h"
 #include "LootField.h"
 #include "MapActors.h"
 #include "MapMusic.h"
+#include "MapTrick.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Moments.h"
+#include "MovingWater.h"
+#include "Nonstop.h"
 #include "Profile.h"
 #include "RaceDirector.h"
+#include "RoundClock.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
@@ -32,7 +37,9 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "Surprises.h"
+#include "TankActor.h"
 #include "TankHats.h"
+#include "TowerAct.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
 #include "WeaponCalm.h"
@@ -1173,6 +1180,404 @@ namespace
 		Expect(Wrong == 0, std::to_string(Wrong) + " lines came back changed:" + Bad);
 	}
 
+	static void ResetRoundSaveSingleton()
+	{
+		FRoundSave& RS = FRoundSave::Get();
+		RS.bRead = false;
+		RS.Held.Reset();
+		RS.Of.Reset();
+		RS.Serial = -1;
+		RS.bLeft = false;
+		RS.bTravels = false;
+		RS.bOwnWaits = false;
+		RS.bUnsaved = false;
+		RS.Guest.Reset();
+		RS.GuestSerial = -1;
+		RS.File = FSafeFile(TEXT("Round"), false);
+	}
+
+	static ARoundGame* OpenCoastNormal(const std::string& ProfileDir, UProfile*& OutProfile, FName Driver = "NanaNitro", FName Difficulty = "Easy")
+	{
+		FHarnessFiles::Saved = ProfileDir + "/saved/";
+		fs::create_directories(FHarnessFiles::Saved);
+		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -Waves=Normal -OwnWaves -ProfileDir=" + ProfileDir).c_str()), 42);
+		for (TActorIterator<AActor> It(W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		OutProfile = UProfile::Get(W);
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		ARoundGame* R = PC ? PC->GetRound() : nullptr;
+		if (R)
+		{
+			R->bQuiet = false;
+			ARoundGame::Mode = "Normal";
+			FNonstop::bOn = false;
+			FNonstop::bByHand = true;
+			FNonstop::bRobots = false;
+			FRoundSetup S;
+			S.Map = "Coast"; S.Difficulty = Difficulty; S.Car = "Buggy"; S.Driver = Driver;
+			S.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower", "Bank" };
+			S.Levels = OutProfile ? OutProfile->Levels("Buggy") : TMap<FName, int32>{};
+			R->UseSetup(S);
+			R->Restart();
+		}
+		ResetRoundSaveSingleton();
+		return R;
+	}
+
+	static void TestContinueRngAndMainRoadPreserved(const std::string&)
+	{
+		const std::string Dir = TempDir("cont_rng");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		Expect(R && P, "opened Coast Normal round");
+		if (!R || !P) return;
+
+		R->RoundSeed = 12345;
+		R->Dice.Initialize(12345);
+		R->Chests->Dice.Initialize(12345 * 13 + 5);
+		R->Surfers->Dice.Initialize(12345);
+		R->Weapons->Dice.Initialize(12345 * 31 + 7);
+		ASurprises* Sup = ASurprises::Of(R);
+		Expect(Sup != nullptr, "Surprises actor present");
+		if (Sup) { Sup->Serial = -1; Sup->NewRound(); }
+
+		// Advance every RNG stream so none equals its fresh-start value.
+		for (int i = 0; i < 17; ++i) (void)R->Dice.RandHelper(100);
+		for (int i = 0; i < 19; ++i) (void)R->Chests->Dice.RandHelper(100);
+		for (int i = 0; i < 23; ++i) (void)R->Surfers->Dice.RandHelper(100);
+		for (int i = 0; i < 29; ++i) (void)R->Weapons->Dice.RandHelper(100);
+		if (Sup)
+		{
+			for (int i = 0; i < 11; ++i) (void)Sup->Dice.RandHelper(100);
+			for (int i = 0; i < 13; ++i) (void)Sup->Dustin.Dice.RandHelper(100);
+			for (int i = 0; i < 15; ++i) (void)Sup->Chest.Dice.RandHelper(100);
+		}
+		R->Xp = 5000;
+		ATowerActor* T = R->Build(0, "WaterCannon");
+		Expect(T != nullptr, "built tower");
+		if (T) for (int i = 0; i < 7; ++i) (void)T->Dice.RandHelper(100);
+
+		R->WaveNow = 12;
+		R->bHaunted = true;
+		R->Haunt = FVector2f(4200.f, -1800.f);
+		const int32 Road12 = R->MainRoad(12);
+		const int32 Road13 = R->MainRoad(13);
+		Expect(Road12 >= 0 && Road13 >= 0, "MainRoad active for waves 12 and 13");
+
+		const int32 WantGameDice = R->Dice.GetCurrentSeed();
+		const int32 WantLootDice = R->Chests->Dice.GetCurrentSeed();
+		const int32 WantCrowdDice = R->Surfers->Dice.GetCurrentSeed();
+		const int32 WantArsenalDice = R->Weapons->Dice.GetCurrentSeed();
+		const int32 WantSupDice = Sup ? Sup->Dice.GetCurrentSeed() : 0;
+		const int32 WantDustinDice = Sup ? Sup->Dustin.Dice.GetCurrentSeed() : 0;
+		const int32 WantChestDice = Sup ? Sup->Chest.Dice.GetCurrentSeed() : 0;
+		const int32 WantTowerDice = T ? T->Dice.GetCurrentSeed() : 0;
+
+		FRoundSave::Get().Keep(*R, *P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "reloaded save from disk");
+
+		Expect(R->RoundSeed == 12345, "RoundSeed preserved");
+		Expect(R->Dice.GetCurrentSeed() == WantGameDice, "ARoundGame::Dice preserved");
+		Expect(R->Chests->Dice.GetCurrentSeed() == WantLootDice, "ALootField::Dice preserved");
+		Expect(R->Surfers->Dice.GetCurrentSeed() == WantCrowdDice, "ACrowd::Dice preserved");
+		Expect(R->Weapons->Dice.GetCurrentSeed() == WantArsenalDice, "AArsenal::Dice preserved");
+		if (Sup)
+		{
+			Expect(Sup->Dice.GetCurrentSeed() == WantSupDice, "ASurprises::Dice preserved");
+			Expect(Sup->Dustin.Dice.GetCurrentSeed() == WantDustinDice, "FDustin::Dice preserved");
+			Expect(Sup->Chest.Dice.GetCurrentSeed() == WantChestDice, "FRunawayChest::Dice preserved");
+		}
+		Expect(R->Towers.Num() == 1 && R->Towers[0]->Dice.GetCurrentSeed() == WantTowerDice, "ATowerActor::Dice preserved");
+		Expect(R->bHaunted, "bHaunted preserved");
+		Expect(FVector2f::Distance(R->Haunt, FVector2f(4200.f, -1800.f)) < 2.f, "Haunt position preserved");
+		Expect(R->MainRoads.Contains(12) && R->MainRoads[12] == Road12, "MainRoads[12] preserved");
+		Expect(R->MainRoads.Contains(13) && R->MainRoads[13] == Road13, "MainRoads[13] preserved");
+	}
+
+	static void TestContinueWeaponBornWaveAndFinds(const std::string&)
+	{
+		const std::string Dir = TempDir("cont_born");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		Expect(R && P, "opened Coast Normal round");
+		if (!R || !P) return;
+
+		R->WaveNow = 18;
+		R->Weapons->Load.Give("StormGrid", 1);
+		R->Weapons->Load.Give("SharkPack", 4);
+		R->Weapons->Refresh();
+		R->Weapons->SetBornIn("StormGrid", 18);
+		R->Weapons->SetBornIn("SharkPack", 12);
+
+		FRoundSave::Get().Keep(*R, *P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "reloaded wave 18 save");
+
+		Expect(R->Weapons->BornIn("StormGrid") == 18, "super weapon BornWave preserved (got " + std::to_string(R->Weapons->BornIn("StormGrid")) + ")");
+		Expect(R->Weapons->BornIn("SharkPack") == 12, "normal weapon BornWave preserved (got " + std::to_string(R->Weapons->BornIn("SharkPack")) + ")");
+	}
+
+	static void TestContinueRestedMergesAndIceAge(const std::string&)
+	{
+		const std::string Dir = TempDir("cont_rest");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		Expect(R && P, "opened Coast Normal round");
+		if (!R || !P) return;
+
+		R->WaveNow = 6;
+		R->Surfers->Now = 200.0;
+		R->Weapons->Load.Clock = 200.0;
+		R->Chests->Rested.Add("StormGrid", 170.0); // 30s elapsed of 120s rest
+		R->IceAge(FVector::ZeroVector);
+		R->Surfers->Now = 205.0; // 5s elapsed since IceAge
+		R->Weapons->Load.Clock = 205.0;
+		const float RestTotal = R->IceAgeRest();
+		Expect(!R->IceAgeCanCome(), "IceAge on cooldown before save");
+
+		FRoundSave::Get().Keep(*R, *P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "reloaded save");
+
+		const double* At = R->Chests->Rested.Find("StormGrid");
+		Expect(At != nullptr, "Rested merge StormGrid preserved after load");
+		if (At)
+		{
+			const double Elapsed = R->Weapons->Load.Clock - *At;
+			Expect(Elapsed >= 34.0 && Elapsed <= 36.0, "Rested merge elapsed seconds preserved (~35s, got " + std::to_string(Elapsed) + ")");
+		}
+		Expect(!R->IceAgeCanCome(), "IceAge remains on cooldown right after load");
+		R->Surfers->Now += double(RestTotal);
+		Expect(R->IceAgeCanCome(), "IceAge becomes ready after remaining cooldown elapses");
+	}
+
+	static void TestContinueClamanthaWaveClear(const std::string&)
+	{
+		const std::string Dir = TempDir("cont_clam");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		Expect(R && P, "opened Coast Normal round");
+		if (!R || !P) return;
+
+		R->Xp = 20000;
+		ATowerActor* Bank = R->Build(0, "Bank");
+		ATowerActor* Cheap = R->Build(1, "WaterCannon");
+		Expect(Bank && Cheap, "built Bank and WaterCannon");
+		if (!Bank || !Cheap) return;
+		for (int i = 0; i < 6 && Bank->CanUpgrade(0); ++i) Bank->Upgrade(0);
+		R->Xp = 100;
+
+		R->StartWave();
+		R->GetWorld()->Step(0.016f);
+		Bank->Character()->PutBack(100.f);
+		Expect(Bank->Character()->Savings() >= 99.f, "Clamantha vault filled");
+
+		// Clear all surfers and trigger CheckEnd() on the exact wave-clear frame before towers tick again.
+		R->SkipQueue();
+		RoundClock::SendHome(*R->Surfers);
+		R->CheckEnd();
+		Expect(R->GetPhase() == ERoundPhase::Ready && R->Wave() == 1, "wave 1 cleared");
+
+		FRoundSave::Get().Keep(*R, *P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "reloaded wave 1 save");
+
+		Expect(R->Xp > 200, "Clamantha paid vault + interest on wave clear before save (xp=" + std::to_string(R->Xp) + ")");
+		ATowerActor* ReloadedBank = nullptr;
+		ATowerActor* ReloadedCheap = nullptr;
+		for (ATowerActor* T : R->Towers)
+		{
+			if (T && T->Info && T->Info->Name == "Bank") ReloadedBank = T;
+			if (T && T->Info && T->Info->Name == "WaterCannon") ReloadedCheap = T;
+		}
+		Expect(ReloadedBank && ReloadedBank->Character()->Savings() < 1.f, "Clamantha vault emptied after payout");
+		Expect(ReloadedCheap && ReloadedCheap->bFree, "Clamantha granted Dividend free upgrade on wave clear before save");
+	}
+
+	static void TestContinueMidWaveSnapFidelity(const std::string&)
+	{
+		const std::string Dir = TempDir("cont_mid");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P, "SirFloats");
+		Expect(R && P, "opened Coast Normal round with SirFloats");
+		if (!R || !P) return;
+
+		R->Xp = 5000;
+		ATowerActor* T = R->Build(0, "WaterCannon");
+		Expect(T != nullptr, "built WaterCannon");
+		if (!T) return;
+		R->WaveNow = 4;
+		R->StartWave();
+		R->GetWorld()->Step(0.016f);
+
+		T->Earned = 500.f;
+		T->EarnedAtWaveStart = 123.f;
+		T->EarnedLastWave = 456.f;
+		R->bShield = false;
+		if (R->Thrower) { R->Thrower->Count[0] = 0; R->Thrower->Count[1] = 1; }
+		const double Now = R->Surfers->Clock();
+		R->Chests->Plan.Reset();
+		if (R->Chests->Places.Num() >= 2)
+		{
+			R->Chests->Plan.Add({ Now + 17.5, 1 });
+			R->Chests->Plan.Add({ Now + 33.25, 0 });
+		}
+		R->Queue.Add({ Now + 25.0, "Surfer", 5, 0, 12.5f });
+		R->WaveSize = 77;
+
+		const TSharedRef<FJsonObject> SnapObj = FRoundSave::Snap(*R, *P);
+		FString Text;
+		FJsonSerializer::Serialize(SnapObj, TJsonWriterFactory<>::Create(&Text));
+		TSharedPtr<FJsonObject> Parsed;
+		Expect(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Parsed) && Parsed, "serialized & parsed Snap");
+		if (!Parsed) return;
+
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().LoadOther(*R, *P, Parsed.ToSharedRef()), "LoadOther succeeded");
+
+		Expect(R->Towers.Num() == 1, "1 tower loaded");
+		if (R->Towers.Num() == 1)
+		{
+			Expect(FMath::Abs(R->Towers[0]->EarnedAtWaveStart - 123.f) < 0.5f, "mid-wave LoadOther preserves tower EarnedAtWaveStart (got " + std::to_string(R->Towers[0]->EarnedAtWaveStart) + ")");
+			Expect(FMath::Abs(R->Towers[0]->EarnedLastWave - 456.f) < 0.5f, "mid-wave LoadOther preserves tower EarnedLastWave (got " + std::to_string(R->Towers[0]->EarnedLastWave) + ")");
+		}
+		Expect(!R->bShield, "mid-wave LoadOther preserves consumed SirFloats shield");
+		if (R->Thrower)
+		{
+			Expect(R->Thrower->Left(0) == 0 && R->Thrower->Left(1) == 1, "mid-wave LoadOther preserves ItemThrower charges");
+		}
+		Expect(R->WaveSize == 77, "mid-wave LoadOther preserves WaveSize (got " + std::to_string(R->WaveSize) + ")");
+		if (R->Chests->Places.Num() >= 2)
+		{
+			Expect(R->Chests->Plan.Num() == 2 && R->Chests->Plan[0].Place == 1 && R->Chests->Plan[1].Place == 0,
+				"mid-wave LoadOther preserves Chests->Plan (got count=" + std::to_string(R->Chests->Plan.Num()) + ")");
+		}
+		bool bFoundEscort = false;
+		for (const ARoundGame::FGroup& G : R->Queue) if (FMath::Abs(G.EscortDelay - 12.5f) < 0.1f) bFoundEscort = true;
+		Expect(bFoundEscort, "mid-wave LoadOther preserves Queue EscortDelay");
+	}
+
+	static void TestContinueMidWaveWaterAndEvent(const std::string&)
+	{
+		const std::string Dir = TempDir("cont_water");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		Expect(R && P, "opened Coast Normal round");
+		if (!R || !P) return;
+
+		AMovingWater* MW = AMovingWater::Get(R->GetWorld());
+		Expect(MW && MW->HasRise(), "Coast has AMovingWater storm tide");
+		if (!MW || !MW->HasRise()) return;
+
+		R->WaveNow = 20;
+		R->StartWave();
+		for (int i = 0; i < 1200; ++i) R->GetWorld()->Step(0.016666f);
+		Expect(MW->IsUp() && MW->Metres() > 5.0f && MW->Seconds() >= MW->GetRise()->Ready,
+			"water is up before mid-wave Snap (up=" + std::to_string(MW->IsUp()) + ", level=" + std::to_string(MW->Metres()) + ")");
+
+		const TSharedRef<FJsonObject> SnapObj = FRoundSave::Snap(*R, *P);
+		FString Text;
+		FJsonSerializer::Serialize(SnapObj, TJsonWriterFactory<>::Create(&Text));
+		TSharedPtr<FJsonObject> Parsed;
+		Expect(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Parsed) && Parsed, "parsed water Snap");
+		if (!Parsed) return;
+
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().LoadOther(*R, *P, Parsed.ToSharedRef()), "LoadOther during Storm Tide succeeded");
+		R->GetWorld()->Step(0.016666f);
+		R->GetWorld()->Step(0.016666f);
+
+		Expect(MW->IsUp(), "AMovingWater stays up after mid-wave LoadOther");
+		Expect(MW->Metres() > 5.0f, "AMovingWater stays at high tide (got " + std::to_string(MW->Metres()) + "m)");
+		Expect(MW->Seconds() >= MW->GetRise()->Ready, "AMovingWater does not re-stall surfers (seconds=" + std::to_string(MW->Seconds()) + ")");
+	}
+
+	static void TestContinueTowersMultiWaveExactMatch(const std::string&)
+	{
+		const std::string DirA = TempDir("cont_exact_a");
+		const std::string DirB = TempDir("cont_exact_b");
+		const std::string OutA = DirA + "/res.txt";
+		const std::string OutB = DirB + "/res.txt";
+
+		auto RunWaves = [](const std::string& Dir, bool bSaveEveryWave, const std::string& OutPath) -> int
+		{
+			UProfile* P = nullptr;
+			ARoundGame* R = OpenCoastNormal(Dir, P, "NanaNitro", "Easy");
+			if (!R || !P) return 1;
+
+			SeedRandom(101);
+			R->RoundSeed = 777;
+			R->Dice.Initialize(777);
+			R->Chests->Dice.Initialize(777 * 13 + 5);
+			R->Surfers->Dice.Initialize(777);
+			R->Weapons->Dice.Initialize(777 * 31 + 7);
+			if (ASurprises* Sup = ASurprises::Of(R)) { Sup->Serial = -1; Sup->NewRound(); }
+
+			R->Xp = 50000;
+			TArray<int32> Order;
+			for (int32 i = 0; i < R->Roads.Sites.Num(); ++i) Order.Add(i);
+			const FVector TankAt = R->WaterTank ? R->WaterTank->GetActorLocation() : FVector::ZeroVector;
+			Order.Sort([&](int32 A, int32 B) { return FVector::DistSquared2D(R->Roads.Sites[A].Where, TankAt) < FVector::DistSquared2D(R->Roads.Sites[B].Where, TankAt); });
+			const FName Kinds[4] = { "LightningTower", "WaterCannon", "Freezer", "GiantFan" };
+			for (int32 i = 0; i < FMath::Min(Order.Num(), 12); ++i)
+			{
+				if (ATowerActor* T = R->Build(Order[i], Kinds[i % 4]))
+				{
+					for (int k = 0; k < 5 && T->CanUpgrade(0); ++k) T->Upgrade(0);
+					for (int k = 0; k < 2 && T->CanUpgrade(1); ++k) T->Upgrade(1);
+				}
+			}
+			R->LinkTowers();
+			R->Xp = 500;
+			R->SkipTo(11);
+
+			UWorld* W = R->GetWorld();
+			for (int32 Wave = 11; Wave <= 13; ++Wave)
+			{
+				R->StartWave();
+				int32 Steps = 0;
+				while (R->GetPhase() == ERoundPhase::Fighting && ++Steps < 24000) W->Step(2 * 0.008333f);
+				if (R->GetPhase() != ERoundPhase::Ready || R->Wave() != Wave)
+				{
+					WriteRaw(OutPath, "FAIL wave=" + std::to_string(Wave) + " gotWave=" + std::to_string(R->Wave()) + " phase=" + std::to_string((int)R->GetPhase()) + " tank=" + std::to_string((int)R->TankHealth) + " car=" + std::to_string((int)R->Health) + " alive=" + std::to_string(R->Surfers->Alive()) + " steps=" + std::to_string(Steps));
+					return 2;
+				}
+				if (bSaveEveryWave && Wave < 13)
+				{
+					FRoundSave::Get().Keep(*R, *P);
+					ResetRoundSaveSingleton();
+					if (!FRoundSave::Get().Load(*R, *P)) return 3;
+				}
+			}
+
+			std::string Summary = "wave=" + std::to_string(R->Wave())
+				+ " xp=" + std::to_string(R->Xp)
+				+ " kills=" + std::to_string(R->News.Kills)
+				+ " tank=" + std::to_string(int(std::round(R->TankHealth * 10)))
+				+ " main12=" + std::to_string(R->MainRoads.FindRef(12))
+				+ " main13=" + std::to_string(R->MainRoads.FindRef(13))
+				+ " towers=" + std::to_string(R->Towers.Num());
+			for (const ATowerActor* T : R->Towers)
+				Summary += " [" + ToUtf8(*T->Info->Name.ToString()) + ":" + std::to_string(T->Tier[0]) + "/" + std::to_string(T->Tier[1]) + "]";
+			for (const FCarried& Wep : R->Weapons->Load.Weapons)
+				Summary += " (" + ToUtf8(*Wep.Name.ToString()) + ":" + std::to_string(Wep.Level) + ")";
+			WriteRaw(OutPath, Summary);
+			return 0;
+		};
+
+		pid_t PidA = fork();
+		if (PidA == 0) _exit(RunWaves(DirA, false, OutA));
+		pid_t PidB = fork();
+		if (PidB == 0) _exit(RunWaves(DirB, true, OutB));
+		int StA = 0, StB = 0;
+		waitpid(PidA, &StA, 0);
+		waitpid(PidB, &StB, 0);
+		const std::string ResA = ReadRaw(OutA), ResB = ReadRaw(OutB);
+		Expect(WIFEXITED(StA) && WEXITSTATUS(StA) == 0, "continuous waves 11..13 succeeded (status=" + std::to_string(WEXITSTATUS(StA)) + " " + ResA + ")");
+		Expect(WIFEXITED(StB) && WEXITSTATUS(StB) == 0, "save-every-wave waves 11..13 succeeded (status=" + std::to_string(WEXITSTATUS(StB)) + " " + ResB + ")");
+		Expect(!ResA.empty() && ResA == ResB, "continuous vs save-every-wave exact match:\n  base: " + ResA + "\n  cont: " + ResB);
+	}
+
 	struct FCase { const char* Name; bool bNeedsMap; void (*Fn)(const std::string&); };
 
 	static bool RunForked(const FCase& C, const std::string& Repo)
@@ -1270,6 +1675,13 @@ int TestSaves(const std::string& Repo, const std::string& Maps)
 		{ "healthy_large_round_loads_whole", true, TestHealthyLargeRoundLoadsWhole },
 		{ "tunepanel_reset_is_exact", false, TestTunePanelResetIsExact },
 		{ "tunepanel_every_line_comes_back", false, TestTunePanelEveryLineComesBack },
+		{ "continue_rng_and_mainroad_preserved", true, TestContinueRngAndMainRoadPreserved },
+		{ "continue_weapon_bornwave_and_finds", true, TestContinueWeaponBornWaveAndFinds },
+		{ "continue_rested_merges_and_iceage", true, TestContinueRestedMergesAndIceAge },
+		{ "continue_clamantha_wave_clear", true, TestContinueClamanthaWaveClear },
+		{ "continue_midwave_snap_fidelity", true, TestContinueMidWaveSnapFidelity },
+		{ "continue_midwave_water_and_event", true, TestContinueMidWaveWaterAndEvent },
+		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },
 	};
 
 	int32 Passed = 0, Failed = 0, Skipped = 0;

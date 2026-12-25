@@ -171,3 +171,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/every-tower-alone.md](findings/every-tower-alone.md) | Every Ready tower alone at every level and upgrade path against all 31 enemy types and real Coast waves at 120 FPS: ranked DPS, kills, wave reach and XP value, overpowered/useless/regressing paths, one-command rerun script, and seeded reproducers |
 ||||||| 10af01e5
 | [findings/stuck-places.md](findings/stuck-places.md) | Systematic audit of stuck surfers, dead-minimum/cliff WalkGrid spots, low-traffic or blocked tower squares, and unreachable chests/XP stars across all 8 maps (296 sites, 96 loot spots, 96 live rounds), with PR #390 fixes and seeded scenarios |
+| [findings/save-and-continue.md](findings/save-and-continue.md) | Save-and-continue audit across all 8 maps, cars, drivers, seeds, endless waves and mid-wave snapshots: six fixed bugs with harness regression tests and reported player-visible behaviors |
