@@ -69,6 +69,7 @@ namespace
 	struct FRound
 	{
 		static inline FRound* Now = nullptr;
+		static inline uint64 Gen = 0;
 		/** Leaves out what only looks good and takes bigger steps. */ static inline bool bFast = false;
 		FJson Job; std::string Data; int32 Seed = 1;
 		ARoundGame* Game = nullptr; ABuggyPawn* Car = nullptr; ARoundTest* Player = nullptr;
@@ -590,6 +591,7 @@ namespace
 
 		int Play(const std::string& Out)
 		{
+			++Gen;
 			const double Start = RealClock(); UWorld* W = FStage::World; const bool bBegan = Begin(); const FString Saved = FString(FHarnessFiles::Saved.c_str()); bool bEndless = Yes(Job, TEXT("endless")), bStopped = false; const double Limit = Num(Job, TEXT("real_seconds"), 300);
 			if (bBegan && Yes(Job, TEXT("moments"))) Photo(TEXT("start"));
 			const char* EnvCk = std::getenv("HARNESS_CHECKSUM");
@@ -719,7 +721,7 @@ extern "C" FTransform __wrap__ZNK8FPropArt4SpotE5FNameS0_S0_f(const FPropArt* Se
 // Nobody looks at a fast round, so what only draws runs three times a second instead of in every step. It isn't left out, because the game also puts a few things in their place there.
 #define SELDOM(Class, Name) \
 	extern "C" void __real_##Name(Class*, float); \
-	extern "C" void __wrap_##Name(Class* C, float Dt) { static float Waited = 0; Waited += Dt; if (FRound::bFast && Waited < 0.33f) return; const float All = Waited; Waited = 0; __real_##Name(C, All); }
+	extern "C" void __wrap_##Name(Class* C, float Dt) { static float Waited = 0; static uint64 LastGen = 0; if (LastGen != FRound::Gen) { LastGen = FRound::Gen; Waited = 0; } Waited += Dt; if (FRound::bFast && Waited < 0.33f) return; const float All = Waited; Waited = 0; __real_##Name(C, All); }
 extern "C" void __real__ZN10UPuffField3AddERK5FPuff(UPuffField*, const FPuff&); extern "C" void __real__ZN10UPuffField7AdvanceEf(UPuffField*, float);
 extern "C" void __wrap__ZN10UPuffField3AddERK5FPuff(UPuffField* C, const FPuff& P) { if (!FRound::bFast) __real__ZN10UPuffField3AddERK5FPuff(C, P); }
 extern "C" void __wrap__ZN10UPuffField7AdvanceEf(UPuffField* C, float Dt) { if (!FRound::bFast) __real__ZN10UPuffField7AdvanceEf(C, Dt); }
