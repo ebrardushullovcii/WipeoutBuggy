@@ -121,7 +121,7 @@ float ALootField::Closest() const
 	return Boxes.Num() > 1 ? float(FMath::Sqrt(Best) / 100.) : 0.f;
 }
 
-void ALootField::Drop(const FVector& Where, bool bJump, float CustomStay)
+void ALootField::Drop(const FVector& Where, bool bJump, float CustomStay, bool bQuiet)
 {
 	const FVector At = Beside(Where);
 	FChest C;
@@ -133,7 +133,7 @@ void ALootField::Drop(const FVector& Where, bool bJump, float CustomStay)
 	if (const ABuggyPawn* Car = Round->Car()) C.Yaw = (Car->GetActorLocation() - At).Rotation().Yaw;
 	Boxes.Add(C);
 	++Seen;
-	Round->Noise2D("ChestAppear");
+	if (!bQuiet) Round->Noise2D("ChestAppear");
 }
 
 void ALootField::DropAhead(bool bGold)
