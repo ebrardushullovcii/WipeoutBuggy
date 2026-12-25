@@ -359,7 +359,7 @@ void AEndless::Begin(const FSpark& K)
 			Cube.Flight = 0.5f; Cube.Arch = 220.f; Cube.Size = 46.f; Cube.Look = EFxLook::Ice; Cube.Trail = 1;
 			Fx->Throw(Cube);
 		}
-		if (S) S->FrozenUntil = FMath::Min(S->FrozenUntil, Now()); // whatever ice was on him is gone now
+		if (S) { S->FrozenUntil = FMath::Min(S->FrozenUntil, Now()); S->Smash = 0.f; } // whatever ice was on him is gone now
 		if (S && !S->Info->bBoss && Harm(*S, I.DamageShare, K.From) && bLoose) Toss(*S, FVector(0, 0, 420.f));
 		Knock(A, A.At, I.Radius, 430.f, 260.f);
 		return;
