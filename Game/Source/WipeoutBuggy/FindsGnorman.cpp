@@ -9,6 +9,7 @@
 #include "RoadMap.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
+#include "TowTower.h"
 
 namespace
 {
@@ -195,5 +196,7 @@ void AFinds::DrawGnorman(FPropArt& Art)
 	else
 	{
 		for (ATowerActor* Tower : Round->AllTowers()) DrawTower(Tower);
+		// On the Tow Truck's hook hangs a picture of him, and that one isn't among the round's towers. Without this he was gone for the whole ride.
+		DrawTower(FTow::Picture());
 	}
 }

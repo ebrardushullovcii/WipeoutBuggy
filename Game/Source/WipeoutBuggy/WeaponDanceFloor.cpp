@@ -190,6 +190,13 @@ private:
 
 	// ---- the round effect: the Drop
 
+	/** No Drop after all. The big fish may already be falling for it, half a second early. He goes too, or he still lets everything fire. */
+	void CallOff()
+	{
+		Build = -1.0; bCast = false; NextDrop = -1.0;
+		if (Fish.RemoveAll([](const FBass& B) { return B.bBig && !B.bHit; }) && Fish.IsEmpty()) StarGone = Now();
+	}
+
 	void TheDrop()
 	{
 		const double T = Now();
@@ -197,13 +204,13 @@ private:
 		if (Build >= 0.0)
 		{
 			const float Age = float(T - Build);
-			if (Round().IsOver() || !EffectOn()) { Build = -1.0; bCast = false; NextDrop = -1.0; return; }
+			if (Round().IsOver() || !EffectOn()) { CallOff(); return; }
 			// The fish needs half a second to fall, so he starts before the music is done.
 			if (!bCast && Age >= BuildSeconds() - Hits) { bCast = true; Fish.Reset(); Cast(Shot(), Where, true); }
 			if (Age >= BuildSeconds()) { Build = -1.0; bCast = false; }
 			return;
 		}
-		if (!EffectOn()) { NextDrop = -1.0; return; }
+		if (!EffectOn()) { CallOff(); return; }
 		if (NextDrop < 0.0) NextDrop = T + FirstDrop;
 		if (!bAsked && (T < NextDrop || !Fighting())) return;
 		Build = T; bCast = false;
