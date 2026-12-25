@@ -449,7 +449,7 @@ bool ACrowd::MoveShark(FSurfer& S, float Dt, float Was, const FCarSeen& Car)
 	const auto Settle = [&] { S.Pos.Z = FMath::FInterpTo(S.Pos.Z, Ground(S.Flat(), S.Pos.Z), Dt, 9.f); };
 	const auto Spray = [&](float Size) { if (BossArt::Swims(S.Pos)) Round->Splash(S.Pos, Size); else Round->FoamPuff(S.Pos, Size); };
 	// Out of reach from the moment her body is gone until she breaks the ground again, and that takes as long as the number says.
-	const float DiveLength = ClipSeconds(S, ESurferClip::Dive), Under = FMath::Max(FBossMoves::Of(S, TEXT("DiveSeconds"), 3.f) - (DiveLength - BossArt::DiveUnder) - BossArt::PopOut, 0.2f);
+	const float DiveLength = FMath::Max(ClipSeconds(S, ESurferClip::Dive), BossArt::DiveUnder + 0.1f), Under = FMath::Max(FBossMoves::Of(S, TEXT("DiveSeconds"), 3.f) - (DiveLength - BossArt::DiveUnder) - BossArt::PopOut, 0.2f);
 	switch (B.Act)
 	{
 	case EBossAct::Dive:
@@ -493,7 +493,7 @@ bool ACrowd::MoveShark(FSurfer& S, float Dt, float Was, const FCarSeen& Car)
 			const FVector2f F = BossArt::Front(S);
 			Round->Splash(S.Pos + FVector(F.X, F.Y, 0) * 600.f, 2.f);
 		}
-		if (B.Time >= ClipSeconds(S, ESurferClip::Pop)) EndAct(S);
+		if (B.Time >= FMath::Max(ClipSeconds(S, ESurferClip::Pop), FMath::Max(BossArt::PopOut, BossArt::PopHits) + 0.2f)) EndAct(S);
 		return true;
 	case EBossAct::Smash: MoveSmash(S, Dt, Was, Car); return true;
 	default: break;
