@@ -145,11 +145,13 @@ private:
 			}
 			if (Next)
 			{
+				const float Extra = FMath::Max(F.T - F.Flight, 0.f);
 				F.Done->Add(Next->Id);
 				--F.Left;
-				F.From = At; F.T = 0.f;
+				F.From = At;
 				F.Target = Next->Id; F.To = Belly(*Next);
 				F.Flight = FMath::Clamp(float(FVector::Dist(F.From, F.To)) / HopSpeed, 0.14f, 0.45f);
+				F.T = FMath::Min(Extra, F.Flight * 0.99f);
 			}
 			else Flops.RemoveAtSwap(i);
 			const int32 Were = Flops.Num();

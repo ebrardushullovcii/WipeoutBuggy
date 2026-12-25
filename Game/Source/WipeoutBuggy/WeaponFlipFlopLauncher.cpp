@@ -177,17 +177,19 @@ private:
 			for (const FSurfer* O : Near(At, W.Radius, W))
 				if (const double D = FVector::DistSquared(O->Pos, At); !O->bDead && D < Best && !F.Done->Contains(O->Id)) { Best = D; Next = O; }
 		}
-		F.From = At; F.T = 0.f;
+		const float Extra = FMath::Max(F.T - F.Flight, 0.f);
+		F.From = At;
 		if (Next)
 		{
 			F.Done->Add(Next->Id);
 			--F.Left;
 			F.Target = Next->Id; F.To = Belly(*Next);
 			F.Flight = FMath::Clamp(float(FVector::Dist(F.From, F.To)) / HopSpeed, 0.14f, 0.45f);
+			F.T = FMath::Min(Extra, F.Flight * 0.99f);
 		}
 		else
 		{
-			F.bLeaves = true; F.Target = 0; F.Flight = LeaveFor;
+			F.bLeaves = true; F.Target = 0; F.Flight = LeaveFor; F.T = 0.f;
 			F.To = At + Way * 160. + Skyward(260);
 			if (IsOn() && Id && Now() >= NextPair) Meet(At, W);
 		}
