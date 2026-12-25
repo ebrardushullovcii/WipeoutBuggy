@@ -1,0 +1,84 @@
+# Covers movement-triggered low-coverage weapons (Walkies, FryingPan, FireTornado)
+# with active driving, plus the 11 data/cars.csv cars not covered by cars.txt or ice-cream-truck.txt.
+name: Movement weapons and remaining cars
+map: Coast
+difficulty: Medium
+rounds: 1
+seed: 1
+
+[Walkies_ActiveDriver]
+waves: 1-3
+player: driver, towers 0
+drop: PersonalWave
+weapon: TornadoDrift 5
+effect: LongerLasting 1
+effect: BigTank 1
+
+[FryingPan_ActiveDriver]
+waves: 1-3
+player: driver, towers 0
+drop: PersonalWave
+weapon: FireTrail 5
+effect: LongerLasting 1
+in wave 1 after 5: f1 Mini evolutions / Fire trail, Frying Pan: put one in front of the car =
+
+[FireTornado_ActiveDriver]
+waves: 1-3
+player: driver, towers 0
+drop: PersonalWave
+weapon: FireTornado 1
+
+[Car_TowTruck]
+waves: 1-2
+player: mixed
+car: TowTruck
+
+[Car_Lawnmower]
+waves: 1-2
+player: mixed
+car: Lawnmower
+
+[Car_BumperCar]
+waves: 1-2
+player: mixed
+car: BumperCar
+
+[Car_SwanBoat]
+waves: 1-2
+player: mixed
+car: SwanBoat
+
+[Car_Dragster]
+waves: 1-2
+player: mixed
+car: Dragster
+
+[Car_StretchLimo]
+waves: 1-2
+player: mixed
+car: StretchLimo
+
+[Car_SnowCat]
+waves: 1-2
+player: mixed
+car: SnowCat
+
+[Car_PopcornHarvester]
+waves: 1-2
+player: mixed
+car: PopcornHarvester
+
+[Car_RunawayPiano]
+waves: 1-2
+player: mixed
+car: RunawayPiano
+
+[Car_LostLuggage]
+waves: 1-2
+player: mixed
+car: LostLuggage
+
+[Car_FlyingSaucer]
+waves: 1-2
+player: mixed
+car: FlyingSaucer
