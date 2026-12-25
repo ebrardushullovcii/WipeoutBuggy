@@ -835,7 +835,10 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 		if (const FDataRow* Place = FGameData::Get().Table("maps").Find(MapName()); Place && Place->Flag("EndBossEndsRound") && S.Info->Name == Place->Name("EndBoss")) bCrowned = true;
 	if (S.Info->bBoss && !Surfers->Boss()) ReleaseEscort();
 	++News.Kills; ++News.WaveKills;
-	const float KillXp = S.Info->KillXp * XpShare() * FNewCars::Worth(*this, From);
+	// CloseKillXp and CloseKillHealth in the rules table: whoever is beaten within CloseKillMeters of the car gives that much more XP and gives the car a little health back. Both are 0 and off until the owner says otherwise.
+	const bool bClose = Buggy && Health > 0.f && FVector::DistSquared2D(Buggy->GetActorLocation(), S.Pos) < FMath::Square(FNonstop::Num("CloseKillMeters") * 100.f);
+	if (bClose) HealCar(MaxHealth * FNonstop::Num("CloseKillHealth"));
+	const float KillXp = S.Info->KillXp * XpShare() * FNewCars::Worth(*this, From) * (bClose ? 1.f + FNonstop::Num("CloseKillXp") : 1.f);
 	XpBank += KillXp;
 	News.XpEarned += KillXp;
 	FNewCars::Beaten(*this, S, From);

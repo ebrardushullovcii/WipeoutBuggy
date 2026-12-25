@@ -96,6 +96,9 @@ def mix(group, n, th):
         # Nobody who thinks a little builds five of those who only help the others.
         m["at_most"] = {"Bank": 2, "MaxVolume": 2}
         m.update(towers=d.choice([20, 25, 30]), per_wave=d.choice([1.5, 2]), order=d.choice(["half", "good"]), cards="robot", split=d.choice(["more car", "both", "both", "more towers"]))
+        if os.environ.get("MIX_WIDE"):
+            # The advice alone: as many towers as the good setup, built before they are upgraded.
+            m.update(towers=35, per_wave=2.5, order="half", full=17)
     elif group in ("random", "nonsense"):
         # random picks everything by chance, but builds beside roads. nonsense doesn't even do that.
         m["kinds"] = kinds(th.ready if group == "random" else th.towers, 4)
@@ -385,6 +388,10 @@ def main(o, h):
             raise scenario.Wrong(f"there are no rounds called {o.name} yet")
         tasks = every(t, o.every) if o.every else list(itertools.islice(line_up(Things(t), o.only.split(","), o.level), o.check)) if o.check and o.only else mixes_report.sample(done, o.check) if o.check else mixes_report.extremes(done, o.again)
         tasks = [x for x in tasks if not HAS or HAS in x["mix"]["kinds"]]
+        # MIX_DROP=LightningTower with MIX_HAS=LightningTower: the same rounds without that tower, to see whether the tower loses them.
+        for x in tasks:
+            if os.environ.get("MIX_DROP") in x["mix"]["kinds"]:
+                x["mix"] = {**x["mix"], "kinds": [k for k in x["mix"]["kinds"] if k != os.environ["MIX_DROP"]]}
         exact(tasks, folder, h, t, o.workers, o.minutes, o.garage)
     elif not o.report:
         rough(line_up(Things(t, UNKNOWN), o.only and o.only.split(","), o.level), folder, h, t, o.workers, o.minutes, o.rounds, part)

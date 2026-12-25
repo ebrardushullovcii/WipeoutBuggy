@@ -38,6 +38,27 @@ def armor(scale):
     return change
 
 
+def wave(number, enemy=None, scale=0.0):
+    """Changes one wave on every list: scales the count of one kind (0 takes it out), or of everybody but the boss when no kind is given."""
+    def change(folder):
+        p = folder / "waves.csv"
+        rows = [r for r in csv.reader(io.StringIO(p.read_text(encoding="utf-8-sig")))]
+        h = rows[0]
+        m, w, e, c = h.index("Mode"), h.index("Wave"), h.index("Enemy"), h.index("Count")
+        out = [h]
+        for r in rows[1:]:
+            if r and r[m] not in ("Off", "Playtest") and int(r[w]) == number and (r[e] == enemy if enemy else r[e] not in ("MidBoss", "EndBoss")):
+                n = round(int(r[c]) * scale)
+                if n < 1:
+                    continue
+                r[c] = str(n)
+            out.append(r)
+        to = io.StringIO()
+        csv.writer(to, lineterminator="\n").writerows(out)
+        p.write_text(to.getvalue(), encoding="utf-8")
+    return change
+
+
 def rule(key, value):
     def change(folder):
         p = folder / "rules.csv"
@@ -63,6 +84,16 @@ VERSIONS = {
     "give-up": ("The last 40 of the last wave give up once no boss is left", "good", "Medium", 0, [rule("LastWaveGivesUp", 40)]),
     "reach": ("Surfers out of reach are brought back after 8 seconds", "good", "Medium", 0, [rule("OutOfReachSeconds", 8)]),
     "no-riders": ("Without the riders between the big crowds", "good", "Medium", 0, [rule("SurfOn", 0)]),
+    "w16-no-boss": ("Wave 16 without its boss, the good setup", "good", "Medium", 0, [wave(16, "MidBoss")]),
+    "w16-no-boss-average": ("Wave 16 without its boss, an average player", "average", "Medium", 0, [wave(16, "MidBoss")]),
+    "w16-lighter": ("Wave 16 with seven of ten surfers and its boss, the good setup", "good", "Medium", 0, [wave(16, None, 0.7)]),
+    "w16-lighter-average": ("Wave 16 with seven of ten surfers and its boss, an average player", "average", "Medium", 0, [wave(16, None, 0.7)]),
+    "riders-half": ("Half as many riders, the good setup", "good", "Medium", 0, [rule("SurfPerSecond", 4), rule("SurfLimit", 28)]),
+    "riders-half-average": ("Half as many riders, an average player", "average", "Medium", 0, [rule("SurfPerSecond", 4), rule("SurfLimit", 28)]),
+    "crowd-xp": ("A quarter more XP for surfers beaten within 15 m of the car, the robot that drives into the crowd", "good", "Medium", 1, [rule("CloseKillXp", 0.25)]),
+    "crowd-health": ("A tenth of a percent of car health back for each surfer beaten within 15 m, the robot that drives into the crowd", "good", "Medium", 1, [rule("CloseKillHealth", 0.001)]),
+    "close-xp": ("A quarter more XP for surfers beaten within 15 m of the car, the good setup", "good", "Medium", 0, [rule("CloseKillXp", 0.25)]),
+    "close-health": ("A tenth of a percent of car health back for each surfer beaten within 15 m, the good setup", "good", "Medium", 0, [rule("CloseKillHealth", 0.001)]),
     "armor-later": ("Kitchen armor comes two waves later, from wave 17 on", "good", "Medium", 0, [armor(lambda m, w, had: had[(m, w - 2)] / had[(m, w)] if w >= 17 and had[(m, w)] else 1)]),
     "armor-fewer": ("Six of ten surfers in kitchen armor in waves 17 to 22", "good", "Medium", 0, [armor(lambda m, w, had: 0.6 if 17 <= w <= 22 else 1)]),
     "armor-softer": ("Twice as much gets through kitchen armor without upgrades (ArmorLeast 0.4)", "good", "Medium", 0, [rule("ArmorLeast", 0.4)]),
