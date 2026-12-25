@@ -478,7 +478,7 @@ void SRoundScreens::BossBar(const FPainter& P)
 	const FSurfer* B = Round->Crowd()->Boss();
 	if (!B) { ShownBoss = 1.f; return; }
 	const float Share = FMath::Clamp(B->Health / FMath::Max(B->MaxHealth, 1.f), 0.f, 1.f);
-	ShownBoss = Share > ShownBoss ? Share : FMath::FInterpTo(ShownBoss, Share, FApp::GetDeltaTime(), 6.f);
+	ShownBoss = Share > ShownBoss ? Share : FMath::FInterpTo(ShownBoss, Share, FMath::Min(float(FApp::GetDeltaTime()), 0.05f), 6.f);
 	const FVector2f At(W * .5f - 310.f, Round->TankLook() >= 2 ? 250.f : 178.f);
 	P.Plate(EPlate::Navy, At, { 620, 88 });
 	P.Text(B->Info->DisplayName, At + FVector2f(104, 9), EFont::Sign, 30);

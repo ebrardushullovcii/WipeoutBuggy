@@ -89,6 +89,7 @@ FString FName::NameToDisplayString(const FString& T, const bool bBool) { FString
 
 // ---- time
 FDateTime FDateTime::Now() { FDateTime D; D.T = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); return D; }
+int32 FDateTime::Part_(const TCHAR* F) const { return FCString::Atoi(*ToString(F)); }
 FString FDateTime::ToString(const TCHAR* F) const { const time_t S = time_t(std::floor(T)); tm M; gmtime_r(&S, &M); FString R; for (; *F; ++F) { if (*F != u'%' || !F[1]) { R += *F; continue; } switch (*++F) { case u'Y': R.Appendf(TEXT("%04d"), M.tm_year + 1900); break; case u'm': R.Appendf(TEXT("%02d"), M.tm_mon + 1); break; case u'd': R.Appendf(TEXT("%02d"), M.tm_mday); break; case u'H': R.Appendf(TEXT("%02d"), M.tm_hour); break; case u'M': R.Appendf(TEXT("%02d"), M.tm_min); break; case u'S': R.Appendf(TEXT("%02d"), M.tm_sec); break; default: R += *F; } } return R; }
 /** The clock on the wall is the clock of the round. Otherwise a round would look different on a slow computer. */
 double FPlatformTime::Seconds() { return 1000 + FApp::Now_; }
@@ -144,6 +145,8 @@ bool HasAsset_(const FString& Path);
 bool FPackageName::DoesPackageExist(const FString& Path, FString*, bool) { return HasAsset_(Path); }
 FConfigCacheIni* GConfig = new FConfigCacheIni; FString GGameIni(TEXT("Game")), GGameUserSettingsIni(TEXT("GameUserSettings")), GEngineIni(TEXT("Engine")), GInputIni(TEXT("Input"));
 bool FConfigCacheIni::Find_(const TCHAR* Section, const TCHAR* Key, FString& Out, const FString& File) { std::string B; if (!FHarnessFiles::Read(FHarnessFiles::Project + "/Config/Default" + ToUtf8(*File) + ".ini", B)) return false; TArray<FString> L; FString(FromUtf8(B.data(), B.size())).ParseIntoArrayLines(L); const FString Want = FString(TEXT("[")) + Section + TEXT("]"); bool bIn = false, bHit = false; for (const FString& X : L) { const FString T = X.TrimStartAndEnd(); if (T.StartsWith(TEXT("["))) bIn = T == Want; else if (bIn) { FString K, V; if (T.Split(TEXT("="), &K, &V) && K.TrimStartAndEnd() == Key) { Out = V.TrimStartAndEnd(); bHit = true; } } } return bHit; }
+int32 FCompression::CompressMemoryBound(FName, int32 N) { return int32(compressBound(uLong(N))); }
+bool FCompression::CompressMemory(FName, void* To, int32& ToN, const void* From, int32 FromN) { uLongf N = uLongf(ToN); if (compress((Bytef*)To, &N, (const Bytef*)From, uLong(FromN)) != Z_OK) return false; ToN = int32(N); return true; }
 const FName NAME_Zlib(TEXT("Zlib")), NAME_Gzip(TEXT("Gzip")); bool FCompression::UncompressMemory(FName Kind, void* To, int32 ToN, const void* From, int32 FromN, int, int64) { z_stream Z; std::memset(&Z, 0, sizeof Z); if (inflateInit2(&Z, Kind == NAME_Gzip ? 31 : 15) != Z_OK) return false; Z.next_in = (Bytef*)From; Z.avail_in = uInt(FromN); Z.next_out = (Bytef*)To; Z.avail_out = uInt(ToN); const int R = inflate(&Z, Z_FINISH); inflateEnd(&Z); return R == Z_STREAM_END && Z.total_out == uLong(ToN); }
 
 // ---- JSON

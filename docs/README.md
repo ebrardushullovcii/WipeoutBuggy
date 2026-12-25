@@ -15,6 +15,7 @@
 | [rules-and-traps.md](rules-and-traps.md) | Design rules with their reasons, dead ends, traps and known gaps in the code |
 | [moments.md](moments.md) | Open any moment of a round in the real game and photograph it. Built by agents on 23 December, not compiled yet |
 | [play-log.md](play-log.md) | The F3 key for problems, the record of every round you play, and how agents read both |
+| [for-friends.md](for-friends.md) | The zip for friends: how to make it, licenses and what is unclear about them, and what the PC checks |
 | [studio-tools.md](studio-tools.md) | Which studio tools we have, and which are ideas for later |
 | [cloud-guide.md](cloud-guide.md) | Who works on which computer, how work gets handed over, rules for models, Blender in the cloud |
 
@@ -192,4 +193,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/harness-missing-assets.md](findings/harness-missing-assets.md) | Audit of missing-asset traps in the headless harness (`crowd.json`, `wildlife.json`, `merged.json`, `items.json`, `DoesPackageExist`), harness-only fixes, runtime error reporting, CI smoke check, and PR #387/#389 verdicts and reruns on `d7909de9` |
 | [findings/static-check.md](findings/static-check.md) | Static analysis of all 347 harness TUs (`clang++`, `g++`, `cppcheck`, `clang-tidy` bugprone/performance/clang-analyzer): 0 provable gameplay bugs, ranked report-only defensive issues, stand-in noise breakdown, one-command runner/config (`harness/static_check.py`), and zero-flood CI recommendations |
 | [findings/threading.md](findings/threading.md) | Threading audit of `Game/Source/WipeoutBuggy` and `harness/`: complete off-thread inventory, 9 fixed threading/race/lock-order bugs with 2-thread ThreadSanitizer proofs, 4 report-only Unreal thread-affinity findings, and full-harness TSan coverage |
-| [findings/uneven-frames.md](findings/uneven-frames.md) | Uneven-frame audit (jitter, 50–250 ms loading spikes, 3 s pauses): complete `Dt`-clamp inventory, Unreal `0.4 s` clamp effects, PR #402/#411 fixes, remaining race/driving findings, and seeded scenarios |
+| [findings/uneven-frames.md](findings/uneven-frames.md) | Uneven-frame audit (jitter, 50–250 ms loading spikes, 3 s pauses): complete `Dt`-clamp inventory, Unreal `0.4 s` clamp effects, PR #402/#411 fixes, the race and driving fixes, and seeded scenarios |

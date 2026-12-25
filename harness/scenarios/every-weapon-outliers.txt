@@ -10,7 +10,7 @@ garage: 1
 fps: 120
 loot: off
 player: driver, towers 0, chests 0, stars 0
-drop: PersonalWave
+drop: PersonalWave, none instead
 rounds: 1
 seed: 1
 

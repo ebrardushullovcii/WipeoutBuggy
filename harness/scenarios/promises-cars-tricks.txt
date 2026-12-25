@@ -10,7 +10,7 @@ seconds: 12
 rounds: 1
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
-drop: PersonalWave
+drop: PersonalWave, none instead
 place: -115 -30 0
 enemies: 40 SurferNoodles near -115 -30 health 300
 wave 6: 1 SurferNoodles on road 2 from 25 over 1

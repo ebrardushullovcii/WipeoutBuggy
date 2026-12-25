@@ -10,7 +10,7 @@ seconds: 25
 rounds: 1
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
-drop: PersonalWave
+drop: PersonalWave, none instead
 wave 6: 30 SurferNoodles in groups of 6 on road 1 from 0 over 10
 
 [WaterCannon]

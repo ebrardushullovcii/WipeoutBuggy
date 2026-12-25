@@ -14,6 +14,7 @@
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
 #include "OldCard.h"
+#include "Problems.h"
 #include "SpeedSwitches.h"
 
 namespace ShippingSupport
@@ -75,6 +76,8 @@ namespace ShippingSupport
 	}
 
 	// UE_LOG is compiled out in Shipping, so write a readable summary and stack trace on crash.
+	// Friends get no debug file, so the stack is only addresses there, and Windows moves the program at every start. WriteCrash's own address says how far:
+	// its place in the .pdb of that build, compared with this line, turns every other address into a place in the code.
 	static void WriteCrash()
 	{
 		static bool bWritten = false;
@@ -88,8 +91,8 @@ namespace ShippingSupport
 		FPlatformStackWalk::StackWalkAndDump(StackBuf, UE_ARRAY_COUNT(StackBuf), 1);
 
 		const FString Report = FString::Printf(
-			TEXT("Fatal error: %s\nTimeUTC: %s\nCommandLine: %s\n[Callstack]\n%s\n"),
-			*Hist, *Stamp, FCommandLine::Get(), ANSI_TO_TCHAR(StackBuf));
+			TEXT("Fatal error: %s\nTimeUTC: %s\nWhere: %s\nCommandLine: %s\nWriteCrash: 0x%016llx\n[Callstack]\n%s\n"),
+			*Hist, *Stamp, FProblems::Where, FCommandLine::Get(), uint64(reinterpret_cast<UPTRINT>(&WriteCrash)), ANSI_TO_TCHAR(StackBuf));
 
 		FString AbsLog;
 		if (FParse::Value(FCommandLine::Get(), TEXT("abslog="), AbsLog) && !AbsLog.IsEmpty())
