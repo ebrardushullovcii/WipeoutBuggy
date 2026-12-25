@@ -48,18 +48,21 @@ public:
 		Lane.Move(Dt);
 		Lay(Dt);
 		const double T = Now();
+		const float SlickBase = FMath::Max(FGameData::Get().Weapon(Weapon, 1).Interval, 0.1f);
+		const float SlickRate = FMath::Max(RateNow(), 0.1f);
 		for (int32 k = 0; k < Patches.Num(); ++k)
 		{
 			FPatch& P = Patches[k];
 			if (T < P.Check || T >= P.Until) continue;
-			P.Check = T + 0.25;
+			const float Step = bFasterTrails ? FMath::Max(0.5f * (P.W.L->Interval / SlickBase) / SlickRate, 0.08f) : 0.5f;
+			P.Check = T + FMath::Min(0.25f, Step * 0.5f);
 			const FShot W = P.W; const FVector At = P.At, Along = P.Along; const float Fast = P.Fast;
 			for (FSurfer* S : Near(FVector2f(At.X, At.Y), W.Radius, W))
 			{
 				if (S->Mood == ESurferMood::Held || S->Mood == ESurferMood::Fly || S->Pos.Z > At.Z + 160.f) continue;
 				double& Rest = Rested.FindOrAdd(S->Id);
 				if (T < Rest) continue;
-				Rest = T + 0.5;
+				Rest = T + Step;
 				const int32 Id = S->Id;
 				// Off to one side of where they were going, so the slick never carries anybody towards the tank.
 				const FVector Off = Toward(S->Yaw + (Dice().FRand() < 0.5f ? 90.f : -90.f));
