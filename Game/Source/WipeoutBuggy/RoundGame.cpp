@@ -524,7 +524,13 @@ void ARoundGame::Fight(float Dt)
 		News.WaveSeconds = Now - WaveClock;
 		if (RushAt > 0.0 && Now >= RushAt) { RushAt = 0.0; Noise2D("LastRush"); }
 	}
-	News.RoundSeconds += bRunning ? Dt : 0.f;
+	// A loaded round and a test bring only the float along, so the clock starts from it then.
+	if (!bExactTime) News.RoundSeconds += bRunning ? Dt : 0.f;
+	else
+	{
+		if (float(News.ExactSeconds) != News.RoundSeconds) News.ExactSeconds = News.RoundSeconds;
+		News.RoundSeconds = float(News.ExactSeconds += bRunning ? Dt : 0.f);
+	}
 	Surfers->PassTime(Dt);
 	const float Think = Beat.Take(Dt); // 0 in most pictures when they come fast
 	if (Think > 0.f)

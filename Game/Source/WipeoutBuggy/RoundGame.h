@@ -77,6 +77,8 @@ struct FRoundNews
 	FString BestTrick;
 	float BestTrickWorth = 0;
 	float XpEarned = 0, RoundSeconds = 0, WaveSeconds = 0;
+	/** RoundSeconds is added up here. A float drops a part of every frame once a round is half an hour old: 45 seconds in four hours at 60 pictures a second. */
+	double ExactSeconds = 0;
 	/** When the round began, in real time. */
 	double Began = -100;
 	double WaveStarted = -100, WaveCleared = -100, TankHit = -100, CarHit = -100, XpGained = -100, WeaponFired = -100, TowerHit = -100, Trick = -100, Ended = -100, TankLookChanged = -100;
@@ -274,6 +276,8 @@ public:
 	double LastIceAge = -1000.;
 	/** From the F1 menu, in seconds. Below 0 it's the number from rules.csv. */
 	static inline float IceAgeApart = -1.f;
+	/** From the F1 menu. Off: the round's time is a float that adds up every frame, as it was, and runs seconds wrong in a long round. */
+	static inline bool bExactTime = true;
 	void BossSmashed(const FVector& At);
 	void PlaceSnowmen(int32 Road, float Along, float Seconds);
 	void FoamPuff(const FVector& At, float Power);
