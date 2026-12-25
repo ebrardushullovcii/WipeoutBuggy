@@ -50,6 +50,7 @@ namespace SpecialsPage
 		Line(P, TEXT("Balloon seller: how much lower for each one gone"), TEXT("m"), TEXT("SinkEach"), 0.05, 0, 1, 2);
 		P.Action(TEXT("Balloon seller: the closest one loses a balloon"), [Me] { FSpecialEnemies* E = FSpecialEnemies::Get(); if (!E || !E->PopNow()) Me->Say(TEXT("No balloon seller here")); });
 		Line(P, TEXT("Lullaby singer: towers sleep for"), TEXT("s"), TEXT("SleepSeconds"), 1, 1, 60, 0);
+		Line(P, TEXT("Lullaby singer: a car this close wakes a tower, and nobody sings for it"), TEXT("m"), TEXT("WakeWithin"), 1, 0, 100, 0);
 		Line(P, TEXT("Twins: time to beat the second one"), TEXT("s"), TEXT("WakeSeconds"), 0.5, 0.5, 20, 1);
 		P.Action(TEXT("Tire roller: the closest one gets rammed now"), [Me] { FSpecialEnemies* E = FSpecialEnemies::Get(); if (!E || !E->RamNow()) Me->Say(TEXT("No tire roller within 60 m")); });
 		Line(P, TEXT("Tire roller: how far a rammed tire rolls"), TEXT("m"), TEXT("RollBack"), 5, 5, 100, 0);
