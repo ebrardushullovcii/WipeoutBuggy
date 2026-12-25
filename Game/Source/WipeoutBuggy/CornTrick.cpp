@@ -51,7 +51,12 @@ public:
 		bLast = true; bWaits = false;
 		bRig = false; Rest = Raised = 0.f; Path.Reset(); // starting over in the middle of a harvest never ends the event
 	}
-	virtual void NewWave(int32 Wave) override { Field.NewWave(Wave); WaveNow = Wave; Trail.RemoveAll([&](const FTrail& T) { return !T.bForever && T.Wave + Lanes.Waves <= Wave; }); }
+	virtual void NewWave(int32 Wave) override
+	{
+		Field.NewWave(Wave); WaveNow = Wave;
+		Trail.RemoveAll([&](const FTrail& T) { return !T.bForever && T.Wave + Lanes.Waves <= Wave; });
+		for (auto It = OnLane.CreateIterator(); It; ++It) if (!Crowd().Find(*It, true)) It.RemoveCurrent();
+	}
 
 	virtual void Step(float Dt) override
 	{
@@ -95,7 +100,11 @@ public:
 		float Dx = 0.f, Dy = 0.f;
 		if (!Lanes.Wants(X, Y, bWas) || !Lanes.Down(X, Y, Dx, Dy)) { if (bWas) OnLane.Remove(S.Id); return Wants; }
 		// Whoever takes a lane forgets the gate they had in mind.
-		if (!bWas) { OnLane.Add(S.Id); S.Gate = INDEX_NONE; }
+		if (!bWas)
+		{
+			if (OnLane.Num() > 512) for (auto It = OnLane.CreateIterator(); It; ++It) if (!Crowd().Find(*It, true)) It.RemoveCurrent();
+			OnLane.Add(S.Id); S.Gate = INDEX_NONE;
+		}
 		return FVector2f(Dx, -Dy);
 	}
 
