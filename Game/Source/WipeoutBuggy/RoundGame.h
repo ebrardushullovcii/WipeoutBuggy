@@ -151,6 +151,9 @@ public:
 	static inline bool bDriverBonus = true;
 	/** From the F1 menu: how many surfers come, and how much more they take. 1 is what the data says. */
 	static inline float MoreSurfers = 1.f, TougherSurfers = 1.f, TougherBosses = 1.f, TowerPower = 1.f;
+	/** However many surfers stand at the tank, a full one lasts at least this many seconds, so there's time to come and help. Bosses aren't held back. Below 0 it's TankLastsAtLeast in rules.csv, and 0 is no limit. */
+	static inline float TankLastsFor = -1.f;
+	static float TankLasts();
 	/** 0 in a round, 1 paused, 2 in a menu that covers everything. For the music. */
 	uint8 Mood = 0;
 	FName DifficultyName() const { return Difficulty; }
@@ -245,7 +248,8 @@ public:
 	// ---- called by surfers and towers
 	void SurferHurt(FSurfer& S, float Real, const FDamageFrom& From);
 	void SurferBeaten(FSurfer& S, const FDamageFrom& From);
-	void HurtTank(float Damage, const FVector& From, const FString& By = TEXT("Other"));
+	/** bCrowd is for the surfers who stand at the tank and hit it: together they take no more in a second than TankLasts allows. */
+	void HurtTank(float Damage, const FVector& From, const FString& By = TEXT("Other"), bool bCrowd = false);
 	void HurtTower(int32 Index, float Damage);
 	/** One hit from an enemy. However hard it is, it never takes more than TowerHitMost of the tower's full health, so there's time to come and help. */
 	void SwingAtTower(int32 Index, float Damage);
@@ -432,6 +436,9 @@ private:
 	double WaveClock = 0, RushAt = 0;
 
 	float TankHealth = 1000, TankMax = 1000, Health = 100, MaxHealth = 100, XpBank = 0;
+	/** What the crowd may still take from the tank right now, and when that was counted last. */
+	float TankSpare = 0.f;
+	double TankSpareAt = 0.;
 	double RepairReady = 0;
 	float RepairTime = 0;
 	bool bInGarage = false;

@@ -1269,7 +1269,7 @@ void ACrowd::Swing(FSurfer& S, float Dt, bool bAtCar)
 	if (Was < Lands && S.SwingTime >= Lands)
 	{
 		if (S.bSwingAtCar) Round->SwingAtCar(S);
-		else if (S.Mood == ESurferMood::HitTank) Round->HurtTank(S.Info->TankDamage * Force(S), S.Pos, S.Info->Name.ToString());
+		else if (S.Mood == ESurferMood::HitTank) Round->HurtTank(S.Info->TankDamage * Force(S), S.Pos, S.Info->Name.ToString(), !S.Info->bBoss);
 		else if (S.Mood == ESurferMood::HitTower) Round->SwingAtTower(S.Tower, S.Info->TowerDamage * Force(S));
 		else if (S.Mood == ESurferMood::Gather) if (const FAttraction* A = Attraction(S.Lure); A && A->Poke) { const TFunction<void(FSurfer&)> Hit = A->Poke; Hit(S); if (S.bDead) return; }
 	}

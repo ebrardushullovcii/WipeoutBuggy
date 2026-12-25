@@ -60,6 +60,7 @@ namespace BalancePage
 		Share(P, TEXT("Health of everyone who lands from now on"), "TougherSurfers", ARoundGame::TougherSurfers);
 		Share(P, TEXT("Health of the next boss"), "TougherBosses", ARoundGame::TougherBosses);
 		Share(P, TEXT("How hard towers hit"), "TowerPower", ARoundGame::TowerPower);
+		P.Number(TEXT("A full tank lasts at least this long, however many surfers are at it (0: no limit, bosses never wait)"), TEXT("s"), "TankLasts", 5, 0, 300, 0, [] { return double(ARoundGame::TankLasts()); }, [](double V) { ARoundGame::TankLastsFor = float(V); }).Starts(FGameData::Get().Rule("TankLastsAtLeast"));
 		P.Action(TEXT("Try the end of a map: 30 towers, 4 finished weapons and the last wave"), [Me] { EndOfMap(Round(Me->World())); }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%d towers"), R ? R->AllTowers().Num() : 0); });
 	}, [](UWorld* W) { return Round(W) != nullptr; });
 }

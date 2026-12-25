@@ -68,6 +68,7 @@ ChainHoldSeconds,1.5,seconds,How long a closed ring holds the car
 ChainHoldHits,0.35,hits,Damage of a closed ring as a share of one hit from every surfer in it
 ChainRestSeconds,12,seconds,Then the chain can try again
 TowerHitMost,0.6,share,One hit from an enemy takes at most this share of a tower's full health
+TankLastsAtLeast,0,seconds,However many surfers stand at the tank and hit it they need at least this long for a full one. Bosses are not held back. 0 is no limit and switches it off. 60 is the value that was measured
 ArmorLeast,0.2,share,This much of a hit gets through kitchen armor when the tower or the weapon has no upgrades. Every upgrade on the longer path adds the same part
 ArmorTier,5,upgrades,From this many upgrades on one path a tower gets fully through kitchen armor. Weapons at their last level
 WhaleBelly,0.6,share,Whoever is within this share of a whale's ring lies under her belly and takes all the damage

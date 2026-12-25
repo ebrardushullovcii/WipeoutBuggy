@@ -288,6 +288,34 @@ For a while the real Unreal looked much easier than the harness: its robot won 5
 
 **The camera** is the part that stays on: every camera lifts and pulls back in a thick crowd, see [driving-cameras.md](driving-cameras.md#in-a-thick-crowd). In the thickest moment it sat inside the crowd and one surfer's pole filled the picture. Nobody has seen it on a screen yet.
 
+## One wave empties a full tank (25 December)
+
+**What was wrong:** the bug hunt's robot lost 5 of 8 medium rounds between waves 13 and 17, each time with the tank going from full to empty inside one wave. Counted over 72 medium rounds of the good setup on the coast, Redwater and the dam, it's true: of 37 lost tanks, one wave took 70% or more of a full tank in 15 and half or more in 27. Kitchen armor did most of it in 18 of the 37, noodles in 7, carriers in 4, rubber surfers in 3 and a boss in 4.
+
+**Why:** whoever reaches the tank stays there and hits it until somebody beats him. So the tank doesn't lose a little for every surfer who gets through. It loses nothing for a long time, and then everything as soon as more arrive than the towers near it can beat. Half a full tank went in 16 seconds in the middle round, and in under 15 seconds in 16 of the 37. Nobody can drive back in that time.
+
+**The rule:** `TankLastsAtLeast` in `rules.csv`. However many surfers stand at the tank, together they need at least that many seconds for a full one. Bosses aren't held back, because a boss at the tank is meant to end the round. It's the tank's twin of `TowerHitMost` and `CarHitLimit`. Kitchen armor, carriers and the size of the tank are as they were.
+
+**Measured,** 72 rounds each, same setup and maps, harness on `next` at 407a3355:
+
+| | Without | 60 seconds | 100 seconds |
+|---|---|---|---|
+| Won | 28 | 29 | 31 |
+| Lost the tank | 37 | 35 | 32 |
+| Lost the car | 7 | 8 | 9 |
+| Lost tanks where one wave took 70% or more | 15 | 5 | 4 |
+| Lost tanks where one wave took half or more | 27 | 16 | 9 |
+| Half a full tank went in, middle round | 16 s | 37 s | 63 s |
+| Half a tank in under 15 seconds | 16 | 5 | 5 |
+| Half a tank in under 30 seconds | 28 | 13 | 5 |
+
+- **Medium stays as hard.** The robot wins as often with the rule as without, because it doesn't come back for the tank any sooner. The rule changes how a round is lost, not whether.
+- **60 seconds is enough.** Half a tank then takes 37 seconds in the middle round and about 25 at least while no boss is at it (melons count on top of the crowd), which is time to see it and drive back. 100 seconds brings little more. The five rounds that still lose half a tank in under 15 seconds lose it to the boss of the last wave, with either number.
+- **The real game:** it compiles in Unreal 5.9, and three whole rounds on the coast with 60 seconds ran without a crash. In the one that lost its tank, half of it took 56 seconds.
+- **With the board riders** that are being tried for the crowd near the car, 12 rounds each won 5 without the rule, 6 with 60 seconds and 6 with 100.
+
+**It's switched off (0)** until somebody has felt it in the real game. 60 is the value to try, on the F1 page Balance. Every round of the round test now says the shortest time in which half a tank went (`tank_half_seconds`), so this can be counted again after any change.
+
 ## Still open
 
 - **The whirlpool is still a little behind the freezer,** 51 against 58 of 100. That can be luck.
@@ -296,6 +324,7 @@ For a while the real Unreal looked much easier than the harness: its robot won 5
 - **Whether the crowds feel right** is for a person to say, and so is the camera in a thick crowd, which nobody has seen yet. F1, Crowd, has the main road's share, who leaves the road, the car hunters and the three switched-off numbers above to play with.
 - **For half of a late wave almost nobody is near the car.** Sending the wave towards the car didn't change that. What hasn't been tried: the next wave starting while the last one still walks, surfers running until they're within about 100 m of the car or the tank, and entering nearer to the car, which would change the decision of 23 December that everybody starts at the four starting points.
 - **Car hunters wreck an average player's new car.** 7 of 24 average rounds on medium ended that way, most of them in waves 9 to 12. It was the same before the crowd changes (4 of 15).
+- **Whether a crowd may empty a full tank within seconds.** It can today. `TankLastsAtLeast` at 60 would stop it without making medium easier for the robot, see [one wave empties a full tank](#one-wave-empties-a-full-tank-25-december). It waits for somebody to feel it.
 - **Rounds by the owner.** Real players decide whether medium is right. F1, Balance changes the number of surfers and how much they take while playing.
 - **Average rounds are long,** up to 48 minutes instead of the 25 of a good setup.
 - **Hard with a brand new car** is lost nearly every time: 0 of 6 in the real Unreal, in waves 9 to 23, and 21 of 24 with a good setup in the harness.

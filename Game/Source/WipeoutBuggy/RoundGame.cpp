@@ -226,6 +226,7 @@ void ARoundGame::Restart()
 	Xp = FMath::RoundToInt(DifficultyInfo().StartXp);
 	XpBank = 0;
 	TankMax = TankHealth = Rule("TankHealth");
+	TankSpare = 0.f; TankSpareAt = 0.;
 	MaxHealth = Health = CarInfo.Health;
 	Phase = ERoundPhase::Ready;
 	WaveNow = 0; WaveSize = 0; bWrecked = bInGarage = false;
@@ -857,9 +858,21 @@ void ARoundGame::FillTank(float By)
 	if (WaterTank) WaterTank->SetLook(TankLook());
 }
 
-void ARoundGame::HurtTank(float Damage, const FVector& From, const FString& By)
+float ARoundGame::TankLasts() { return TankLastsFor >= 0.f ? TankLastsFor : FGameData::Get().Rule("TankLastsAtLeast"); }
+
+void ARoundGame::HurtTank(float Damage, const FVector& From, const FString& By, bool bCrowd)
 {
 	if (IsOver()) return;
+	if (const float Lasts = bCrowd ? TankLasts() : 0.f; Lasts > 0.f)
+	{
+		// What they didn't take is kept for two seconds, so the first hits after a quiet while count whole.
+		const double Now = Surfers->Clock();
+		const float Most = TankMax / Lasts;
+		TankSpare = FMath::Min(TankSpare + float(FMath::Max(Now - TankSpareAt, 0.)) * Most, Most * 2.f);
+		TankSpareAt = Now;
+		Damage = FMath::Min(Damage, TankSpare);
+		TankSpare -= Damage;
+	}
 	const int32 Was = TankLook();
 	if (!bEndlessHealth) TankHealth = FMath::Max(TankHealth - Damage, 0.f);
 	News.TankLost += Damage;
