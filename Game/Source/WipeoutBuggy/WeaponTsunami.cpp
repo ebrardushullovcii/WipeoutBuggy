@@ -2,6 +2,7 @@
 #include "FxField.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
+#include "WeaponMapShow.h"
 #include "WeaponSendBack.h"
 
 /**
@@ -89,6 +90,7 @@ public:
 	{
 		FSendBackAct::Clear();
 		Tides.Reset();
+		FBigWaveShow::Clear();
 		SetDown();
 		Big = FBigOne();
 		SeenWave = SeenRound = 0;
@@ -366,6 +368,10 @@ private:
 		for (int32 i = 0; i <= Spans; ++i) Big.Ground[i] = FMath::FInterpTo(Big.Ground[i], Floor(OnWay(Big.Front, EndSide(i)), Big.Sky), Dt, 5.f);
 		while (Big.Next < Big.Ahead.Num() && Big.Ahead[Big.Next].Along <= Big.Front) Take(Big.Ahead[Big.Next++].Id);
 		Carry();
+		// What you see of it: the foot of the wave lifts whoever it reaches, and carries them up to the crest. Where they count as standing stays as it is.
+		FBigWaveShow::bOn = bPickUp;
+		FBigWaveShow::From = Big.Heap; FBigWaveShow::Way = Big.Way; FBigWaveShow::Front = Big.Front;
+		FBigWaveShow::Unit = CrestUp() / 1.02f; FBigWaveShow::Clock = Big.Time;
 
 		// Spray along the whole front, and half of it where the driver looks.
 		const float CarSide = SideOf(CarFlat());
@@ -410,7 +416,7 @@ private:
 			if (Rest > 0.2f && FVector2f::Distance(S->Flat(), Round().Map().Tank) < Far(TEXT("FlyerMetres")) && Crowd().Hold(*S, Rest + 0.5f, ESurferClip::StadiumWave, true))
 			{
 				FRider R; R.Id = Id; R.bFlyer = true; R.Side = SideOf(S->Flat()); R.Since = Big.Front; R.Bob = Dice().FRand();
-				Big.Riders.Add(R);
+				Big.Riders.Add(R); FBigWaveShow::Taken.Add(Id, Big.Time);
 			}
 			else PutDown(*S);
 			return;
@@ -423,7 +429,7 @@ private:
 			R.RoadAt = Dice().FRandRange(0.f, HeapMetres()); R.RoadOff = Dice().FRandRange(-HeapHalf, HeapHalf);
 			const FVector2f Lands = Round().Map().Roads[Big.Road].At(R.RoadAt, R.RoadOff);
 			R.HeapAlong = AlongOf(Lands); R.HeapSide = SideOf(Lands);
-			Big.Riders.Add(R);
+			Big.Riders.Add(R); FBigWaveShow::Taken.Add(Id, Big.Time);
 			if (Big.Riders.Num() == 1) Say("TsunamiRide", S->Pos);
 			return;
 		}
@@ -483,6 +489,7 @@ private:
 	void Land()
 	{
 		Big.Stage = 3; Big.Time = 0.f;
+		FBigWaveShow::Clear();
 		// Whoever stood beyond the heap gets there without a ride.
 		while (Big.Next < Big.Ahead.Num()) Take(Big.Ahead[Big.Next++].Id);
 		const bool bRoad = Round().Map().Roads.IsValidIndex(Big.Road);
@@ -545,6 +552,7 @@ private:
 	void CallOff()
 	{
 		if (Big.Stage == 0 && Big.DizzyAt < 0.0) return;
+		FBigWaveShow::Clear();
 		for (const FRider& R : Big.Riders) if (FSurfer* S = Who(R.Id); S && S->Mood == ESurferMood::Held) Crowd().LetGo(*S, FVector::ZeroVector);
 		Big = FBigOne();
 	}
@@ -592,6 +600,20 @@ private:
 		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Big.Way.Y, Big.Way.X)) + 180.f; // the Flos ride it backwards, as on the ring
 		const FQuat Turn = FPropArt::Facing(Yaw);
 		const FVector Rolls(Big.Way.X, Big.Way.Y, 0.f);
+		// The calm view takes away whatever fills the picture, and that was the whole wave whenever it was near the car. It is the round's one big moment, so it stays whole.
+		const TGuardValue<bool> Clearly(FWeaponShow::bSolid, FWeaponShow::bSolid || bWhole);
+		const FVector2f Eye(FWeaponShow::Eye.X, FWeaponShow::Eye.Y);
+		const float EyeAhead = AlongOf(Eye) - Big.Front, EyeSide = SideOf(Eye), Unit = CrestUp() / 1.02f;
+		// How far the camera is from the wave between two places along it, on the map. 0 while the wave is over it.
+		const auto Away = [&](float FromSide, float ToSide)
+		{
+			const float Across = FMath::Max3(FromSide - EyeSide, EyeSide - ToSide, 0.f), Forth = FMath::Max3(EyeAhead - 1.1f * Unit, -0.7f * Unit - EyeAhead, 0.f);
+			return FMath::Sqrt(Across * Across + Forth * Forth);
+		};
+		// 1 is all of the foam, 0 none: right in front of the camera it is only big white blocks.
+		const auto Foams = [&](float FromSide, float ToSide) { return FoamAway <= 0.f ? 1.f : FMath::SmoothStep(FoamAway * 100.f, FoamAway * 220.f, Away(FromSide, ToSide)); };
+		const bool bQuarters = Arms->Art().Has("BigWaveFoam_1");
+		static const FName Quarter[] = { "BigWaveFoam_1", "BigWaveFoam_2", "BigWaveFoam_3", "BigWaveFoam_4" };
 		// One closed wave: the same model end to end. Each leans so that its ends are on the ground, and is that much longer, so it meets its neighbours.
 		for (int32 i = 0; i < Spans; ++i)
 		{
@@ -599,13 +621,22 @@ private:
 			const float Low = Big.Ground[i], Next = Big.Ground[i + 1], Long = FMath::Sqrt(FMath::Square(Next - Low) + FMath::Square(Big.Wide));
 			const FQuat Lean(Rolls, -FMath::Atan2(Next - Low, Big.Wide));
 			const float Fat = Size * (i % 2 ? Outer : 1.f);
-			Put("BigWave", FTransform(Lean * Turn, FVector(P.X, P.Y, (Low + Next) * 0.5f - Down), FVector(Long * Overlap / SpanWide, Fat, Fat)));
+			const FTransform Span(Lean * Turn, FVector(P.X, P.Y, (Low + Next) * 0.5f - Down), FVector(Long * Overlap / SpanWide, Fat, Fat));
+			Put("BigWave", Span);
+			// Its foam, in four quarters. With the turn the model's +X is the wave's left.
+			for (int32 q = 0; bQuarters && q < 4; ++q)
+			{
+				const float From = FMath::Lerp(EndSide(i), EndSide(i + 1), q * 0.25f), Seen = Foams(From, From + Big.Wide * 0.25f);
+				if (Seen > 0.f) Put(Quarter[q], FTransform(Span.GetRotation(), Span.TransformPosition(FVector((q - 1.5f) * SpanWide * 0.25f, 0., 0.)), Span.GetScale3D()), NAME_None, 0.f, nullptr, Seen);
+			}
 		}
 		// Both outer ends run out into foam. They start a little inside the last piece, and are the other size.
 		const float In = Big.Wide * (Overlap - 1.f);
 		const FVector2f Right = OnWay(Big.Front, EndSide(0) + In), Left = OnWay(Big.Front, EndSide(Spans) - In);
-		Put("BigWaveEnd_R", FTransform(Turn, FVector(Right.X, Right.Y, GroundAt(EndSide(0) + In) - Down), FVector(Size * Outer)));
-		Put("BigWaveEnd_L", FTransform(Turn, FVector(Left.X, Left.Y, GroundAt(EndSide(Spans) - In) - Down), FVector(Size, Size, Size)));
+		// The ends are nearly all foam, so near the camera they go as a whole.
+		const float EndLong = 900.f * Size;
+		Put("BigWaveEnd_R", FTransform(Turn, FVector(Right.X, Right.Y, GroundAt(EndSide(0) + In) - Down), FVector(Size * Outer)), NAME_None, 0.f, nullptr, Foams(EndSide(0) - EndLong, EndSide(0)));
+		Put("BigWaveEnd_L", FTransform(Turn, FVector(Left.X, Left.Y, GroundAt(EndSide(Spans) - In) - Down), FVector(Size, Size, Size)), NAME_None, 0.f, nullptr, Foams(EndSide(Spans), EndSide(Spans) + EndLong));
 		const int32 Count = FloCount();
 		for (int32 i = 0; i < Count; ++i)
 		{
@@ -613,7 +644,7 @@ private:
 			const FVector2f P = OnWay(Big.Front, Side);
 			const FTransform At(Turn, FVector(P.X, P.Y, GroundAt(Side) - Down), FVector(Size));
 			Put("BigFlo", At, "Flo_StadiumWave", Big.Age + i * 0.17f, &Big.Memo[i]);
-			Put("BigFoam", At);
+			Put("BigFoam", At, NAME_None, 0.f, nullptr, Foams(Side - 300.f * Size, Side + 300.f * Size));
 		}
 	}
 
@@ -661,6 +692,12 @@ public:
 	static inline float FloSize = 2.f;
 	/** F1: the car's own ring holds its fire from the siren until the wave has landed. */
 	static inline bool bHoldRing = true;
+	/** F1: the foot of the wave lifts everybody it reaches and carries them up to the crest, instead of them being up there at once. Only what you see. */
+	static inline bool bPickUp = true;
+	/** F1: the wave stays whole however much of the picture it fills. Off, the calm view takes it away near the car. */
+	static inline bool bWhole = true;
+	/** F1: closer to the camera than this, in metres, the wave's foam shrinks away, and the spray that is there anyway is what's left. 0 leaves all of it. */
+	static inline float FoamAway = 12.f;
 };
 
 static TWeaponAct<FTsunamiAct> TsunamiWeapon(TEXT("Tsunami"), TEXT("Waves"));
@@ -669,9 +706,12 @@ static FMergeEffect BigOneEffect(TEXT("Tsunami"), TEXT("once a wave, everybody g
 static FTunePageMaker BigOneSizeLine(TEXT("Merge numbers"), 48, [](FTunePage& P, UTunePanel&)
 {
 	P.Number(TEXT("Tsunami, Big One: size of the Flos and their wave"), TEXT("x"), "BigOneFloSize", 0.1, 0.5, 3, 1, [] { return double(FTsunamiAct::FloSize); }, [](double V) { FTsunamiAct::FloSize = float(V); }).Starts(2);
+	P.Number(TEXT("Tsunami, Big One: its foam shrinks away this close to the camera"), TEXT("m"), "BigOneFoamAway", 1, 0, 40, 0, [] { return double(FTsunamiAct::FoamAway); }, [](double V) { FTsunamiAct::FoamAway = float(V); }).Starts(12);
 }, FTricks::Shown);
 
 static FTunePageMaker BigOneRingLine(TEXT("Merge effects"), 47, [](FTunePage& P, UTunePanel&)
 {
 	P.Switch(TEXT("Tsunami, Big One: the car's ring waits while the siren and the wave run"), "BigOneHoldRing", [] { return FTsunamiAct::bHoldRing; }, [](bool b) { FTsunamiAct::bHoldRing = b; }).Starts(1);
+	P.Switch(TEXT("Tsunami, Big One: the foot of the wave picks everybody up and carries them to the crest"), "BigOnePickUp", [] { return FTsunamiAct::bPickUp; }, [](bool b) { FTsunamiAct::bPickUp = b; }).Starts(1);
+	P.Switch(TEXT("Tsunami, Big One: the wave stays whole when it fills the picture"), "BigOneWhole", [] { return FTsunamiAct::bWhole; }, [](bool b) { FTsunamiAct::bWhole = b; }).Starts(1);
 }, FTricks::Shown);
