@@ -230,7 +230,23 @@ void ACrowd::LoadClips()
 	const TSharedPtr<FJsonObject>* All = nullptr;
 	Kinds.Reset();
 	Kinds.AddDefaulted_GetRef().Name = "Surfer"; // always the first
-	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/crowd.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root || !Root->TryGetObjectField(TEXT("kinds"), All)) return;
+	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/crowd.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root || !Root->TryGetObjectField(TEXT("kinds"), All))
+	{
+		// Without baked art metadata (e.g. headless harness), still register each kind's gameplay table from Ways so bosses and special enemies keep their real kind.
+		for (const FWays& Entry : Ways)
+		{
+			FKind& FallbackKind = Kinds.AddDefaulted_GetRef();
+			FallbackKind.Name = FName(Entry.Kind);
+			FallbackKind.Lands = Entry.Lands;
+			FallbackKind.Wide = Entry.Wide;
+			FallbackKind.Kick = Entry.Kick;
+			FallbackKind.Lasts = Entry.Lasts;
+			FallbackKind.Stride = Entry.Stride;
+			FallbackKind.Breaks = Entry.Breaks;
+			FallbackKind.Stand = Entry.Stand;
+		}
+		return;
+	}
 	for (const auto& Pair : (*All)->Values)
 	{
 		const FString Called(Pair.Key);
@@ -417,7 +433,9 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 			PropBits[i][L].Mesh = C;
 		}
 	// Someone without a mesh would be invisible, so their kind doesn't count until its art is in.
-	for (int32 i = Kinds.Num() - 1; i > 0; --i) if (Kinds[i].Looks.IsEmpty()) Kinds.RemoveAt(i);
+	// When no crowd meshes are loaded at all (headless harness), Draw() already skips drawing and we keep every kind so bosses and enemies run their real logic.
+	if (!Kinds[0].Looks.IsEmpty())
+		for (int32 i = Kinds.Num() - 1; i > 0; --i) if (Kinds[i].Looks.IsEmpty()) Kinds.RemoveAt(i);
 	for (FKind& K : Kinds)
 	{
 		if (K.Looks.IsEmpty() || FGameData::Get().Enemy(K.Name).bBoss) continue;
