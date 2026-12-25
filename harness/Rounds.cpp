@@ -14,6 +14,7 @@
 #include "Items.h"
 #include "LootField.h"
 #include "MapActors.h"
+#include "MergedArt.h"
 #include "MergedTowers.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -31,6 +32,8 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "Policies/CondensedJsonPrintPolicy.h"
+#include "Surprises.h"
+#include "TowerAct.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
 #include <array>
@@ -79,7 +82,40 @@ namespace
 		std::map<std::pair<int32, int32>, std::map<int32, int32>> Beat; TMap<FName, int32> CarBeat;
 		bool bNoLoot = false; bool UseItem[AItemThrower::Slots] = { false, false }; float ItemHold = 0.f;
 
+		TSet<FString> AssetWarnings;
 		void Note(const FString& S) { Notes.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("wave %d, %.0f s: %s"), Game->Wave(), Game->News.RoundSeconds, *S))); }
+		void AssetMiss(const FString& Key, const FString& Msg)
+		{
+			if (AssetWarnings.Contains(Key)) return;
+			AssetWarnings.Add(Key);
+			const FString Full = FString(TEXT("missing-asset: ")) + Msg;
+			if (Game) Note(Full);
+			else Notes.Add(MakeShared<FJsonValueString>(Full));
+			std::fprintf(stderr, "HARNESS ERROR: %s\n", ToUtf8(*Full).c_str());
+		}
+		void CheckAssets()
+		{
+			if (!Game) return;
+			if (Game->Surfers && Game->Surfers->Kinds.Num() <= 1) AssetMiss(TEXT("crowd.json"), TEXT("crowd.json not loaded (Kinds empty; boss moves, enemy widths/windups, and special enemies disabled)"));
+			if (Game->Weapons && Game->Weapons->Props.Pieces.IsEmpty()) AssetMiss(TEXT("props.json"), TEXT("props.json not loaded (weapon clips/spots missing)"));
+			if (Game->Items() && Game->Items()->Art.Pieces.IsEmpty()) AssetMiss(TEXT("items.json"), TEXT("items.json not loaded (springboard clips/spots missing)"));
+			if (ASurprises* Surp = ASurprises::Of(Game); Surp && Surp->Small.bWildAsked && !Surp->Small.bWild) AssetMiss(TEXT("wildlife.json"), TEXT("wildlife.json not loaded (original small surprises skipped)"));
+			for (const ATowerActor* TowerPtr : Game->Towers)
+			{
+				if (!TowerPtr || !TowerPtr->Info) continue;
+				const FName TowerName = TowerPtr->Info->Name;
+				if (TowerPtr->bIsMerged)
+				{
+					if (!FMergedArt::Has(TowerName)) AssetMiss(FString(TEXT("merged:")) + TowerName.ToString(), FString::Printf(TEXT("merged.json missing model '%s'"), *TowerName.ToString()));
+				}
+				else if (TowerPtr->Pieces.Num() > 0)
+				{
+					bool bAnyMesh = false;
+					for (const ATowerActor::FPiece& PieceItem : TowerPtr->Pieces) if (PieceItem.Mesh != nullptr) { bAnyMesh = true; break; }
+					if (!bAnyMesh) AssetMiss(FString(TEXT("tower-mesh:")) + TowerName.ToString(), FString::Printf(TEXT("tower '%s' has 0 loaded meshes (solids and Copy() disabled)"), *TowerName.ToString()));
+				}
+			}
+		}
 		double WaveSeconds() const { return Game->Crowd()->Clock() - Game->WaveClock; }
 
 		// ---- things a scenario can do, before the round and at any moment in it
@@ -441,7 +477,16 @@ namespace
 			}
 			if (Game->News.RoundSeconds >= NextFall) { NextFall = Game->News.RoundSeconds + 1.0 / 15.0; ++Look; SeeWhoFell(); }
 			if (Place == TEXT("smart") && bFights && Game->News.RoundSeconds >= NextSeen) { NextSeen = Game->News.RoundSeconds + 2.0; for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs && !S.Info->bFlies) { SeenAt.FindOrAdd(FIntPoint(FMath::RoundToInt(S.Pos.X / 600), FMath::RoundToInt(S.Pos.Y / 600))) += FMath::Pow(1.5f - FMath::Min(S.Left, 300.f) / 300.f, 4.f); ++SeenSum; } }
-			if (bFights) for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs && S.Left < 18.f && !Near.Contains(S.Id)) { Near.Add(S.Id); ++Reached[Game->Wave()][ToUtf8(*FString::Printf(TEXT("road %d %s"), S.Road + 1, *S.Info->Name.ToString()))]; }
+			if (bFights) for (const FSurfer& S : Game->Surfers->Surfers)
+			{
+				if (S.bDead || S.bOurs) continue;
+				if (S.Info && S.Info->bBoss)
+				{
+					if (S.Kind == 0) AssetMiss(FString(TEXT("boss-kind:")) + S.Info->Name.ToString(), FString::Printf(TEXT("boss '%s' has Kind=0 (MoveBoss disabled; crowd.json missing entry)"), *S.Info->Name.ToString()));
+					else if (Game->Surfers->ClipSeconds(S, ESurferClip::Attack) <= 0.f) AssetMiss(FString(TEXT("boss-clip:")) + S.Info->Name.ToString(), FString::Printf(TEXT("boss '%s' has Attack clip length 0 (MoveSmash cancelled)"), *S.Info->Name.ToString()));
+				}
+				if (S.Left < 18.f && !Near.Contains(S.Id)) { Near.Add(S.Id); ++Reached[Game->Wave()][ToUtf8(*FString::Printf(TEXT("road %d %s"), S.Road + 1, *S.Info->Name.ToString()))]; }
+			}
 			if (Every > 0 && Game->News.RoundSeconds >= NextFrame) { NextFrame = Game->News.RoundSeconds + Every; Film(); }
 		}
 		void Beaten(const FSurfer& S, const FDamageFrom& From) { const int32 Who = !From.Item.IsNone() ? -3 : From.IsCar() ? (From.Weapon == "Ram" ? -2 : -1) : From.Tower; ++Beat[{ Game->Wave(), S.Road }][Who]; if (Who == -1 || Who == -2) ++CarBeat.FindOrAdd(From.Weapon); }
@@ -520,6 +565,7 @@ namespace
 				if (Yes(Job, TEXT("moments")) || Moments.Num()) { TArray<FString> Files; IFileManager::Get().FindFiles(Files, *(Saved / TEXT("RoundTests/shots/*.json")), true, false); Files.Sort(); for (const FString& F : Files) if (const FJson M = FMoments::Read(Saved / TEXT("RoundTests/shots") / F)) Moments.Add(MakeShared<FJsonValueObject>(M)); All->SetArrayField(TEXT("moments"), Moments); }
 				if (Frames.Num()) All->SetArrayField(TEXT("film"), Frames);
 			}
+			if (bBegan) CheckAssets();
 			All->SetArrayField(TEXT("notes"), Notes); All->SetNumberField(TEXT("took"), R1(RealClock() - Start)); return FFileHelper::SaveStringToFile(Written(All), *FString(Out.c_str()), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) ? 0 : 1;
 		}
 	};
@@ -528,6 +574,53 @@ namespace
 // The linker sends the game's own calls through here (--wrap in the Makefile), so the harness sees who beat whom without a change to the game.
 extern "C" void __real__ZN10ARoundGame12SurferBeatenER7FSurferRK11FDamageFrom(ARoundGame*, FSurfer&, const FDamageFrom&);
 extern "C" void __wrap__ZN10ARoundGame12SurferBeatenER7FSurferRK11FDamageFrom(ARoundGame* G, FSurfer& S, const FDamageFrom& From) { if (FRound::Now) FRound::Now->Beaten(S, From); __real__ZN10ARoundGame12SurferBeatenER7FSurferRK11FDamageFrom(G, S, From); }
+// Report missing meshes, clips, or sockets when game code queries them instead of letting actions silently skip damage.
+extern "C" UStaticMeshComponent* __real__ZN9FTowerAct4CopyE5FName(FTowerAct*, FName);
+extern "C" UStaticMeshComponent* __wrap__ZN9FTowerAct4CopyE5FName(FTowerAct* Self, FName Part)
+{
+	UStaticMeshComponent* Out = __real__ZN9FTowerAct4CopyE5FName(Self, Part);
+	if (!Out && !Part.IsNone() && FRound::Now && Self && Self->T.Info)
+		FRound::Now->AssetMiss(FString::Printf(TEXT("copy:%s:%s"), *Self->T.Info->Name.ToString(), *Part.ToString()), FString::Printf(TEXT("FTowerAct::Copy('%s') returned null on %s"), *Part.ToString(), *Self->T.Info->Name.ToString()));
+	return Out;
+}
+extern "C" FVector __real__ZNK9FTowerAct4SpotE5FName(const FTowerAct*, FName);
+extern "C" FVector __wrap__ZNK9FTowerAct4SpotE5FName(const FTowerAct* Self, FName Name)
+{
+	if (!Name.IsNone() && FRound::Now && Self && Self->T.Info && Self->Piece(Name) == INDEX_NONE)
+		FRound::Now->AssetMiss(FString::Printf(TEXT("spot:%s:%s"), *Self->T.Info->Name.ToString(), *Name.ToString()), FString::Printf(TEXT("FTowerAct::Spot('%s') missing piece on %s"), *Name.ToString(), *Self->T.Info->Name.ToString()));
+	return __real__ZNK9FTowerAct4SpotE5FName(Self, Name);
+}
+extern "C" float __real__ZN10FMergedArt7SecondsE5FNameS0_(FName, FName);
+extern "C" float __wrap__ZN10FMergedArt7SecondsE5FNameS0_(FName Model, FName Clip)
+{
+	const float Out = __real__ZN10FMergedArt7SecondsE5FNameS0_(Model, Clip);
+	if (Out <= 0.f && !Model.IsNone() && !Clip.IsNone() && FRound::Now && !FMergedArt::Has(Model))
+		FRound::Now->AssetMiss(FString::Printf(TEXT("mclip:%s:%s"), *Model.ToString(), *Clip.ToString()), FString::Printf(TEXT("FMergedArt::Seconds('%s','%s') returned 0 (model missing from merged.json)"), *Model.ToString(), *Clip.ToString()));
+	return Out;
+}
+extern "C" bool __real__ZN10FMergedArt4SpotE5FNameS0_S0_fR10FTransformf(FName, FName, FName, float, FTransform&, float);
+extern "C" bool __wrap__ZN10FMergedArt4SpotE5FNameS0_S0_fR10FTransformf(FName Model, FName Name, FName Clip, float Time, FTransform& Out, float Aim)
+{
+	const bool bOk = __real__ZN10FMergedArt4SpotE5FNameS0_S0_fR10FTransformf(Model, Name, Clip, Time, Out, Aim);
+	if (!bOk && !Model.IsNone() && !Name.IsNone() && FRound::Now)
+		FRound::Now->AssetMiss(FString::Printf(TEXT("mspot:%s:%s:%s"), *Model.ToString(), *Name.ToString(), *Clip.ToString()), FString::Printf(TEXT("FMergedArt::Spot('%s','%s','%s') missing socket"), *Model.ToString(), *Name.ToString(), *Clip.ToString()));
+	return bOk;
+}
+extern "C" float __real__ZNK8FPropArt7SecondsE5FNameS0_(const FPropArt*, FName, FName);
+extern "C" float __wrap__ZNK8FPropArt7SecondsE5FNameS0_(const FPropArt* Self, FName Piece, FName Clip)
+{
+	const float Out = __real__ZNK8FPropArt7SecondsE5FNameS0_(Self, Piece, Clip);
+	if (Out <= 0.f && !Piece.IsNone() && !Clip.IsNone() && FRound::Now && Self && !Self->Has(Piece))
+		FRound::Now->AssetMiss(FString::Printf(TEXT("pclip:%s:%s"), *Piece.ToString(), *Clip.ToString()), FString::Printf(TEXT("FPropArt::Seconds('%s','%s') returned 0 (piece missing)"), *Piece.ToString(), *Clip.ToString()));
+	return Out;
+}
+extern "C" FTransform __real__ZNK8FPropArt4SpotE5FNameS0_S0_f(const FPropArt*, FName, FName, FName, float);
+extern "C" FTransform __wrap__ZNK8FPropArt4SpotE5FNameS0_S0_f(const FPropArt* Self, FName Piece, FName Name, FName Clip, float Time)
+{
+	if (!Piece.IsNone() && !Name.IsNone() && FRound::Now && Self && !Self->Has(Piece))
+		FRound::Now->AssetMiss(FString::Printf(TEXT("pspot:%s:%s"), *Piece.ToString(), *Name.ToString()), FString::Printf(TEXT("FPropArt::Spot('%s','%s') missing piece"), *Piece.ToString(), *Name.ToString()));
+	return __real__ZNK8FPropArt4SpotE5FNameS0_S0_f(Self, Piece, Name, Clip, Time);
+}
 // Nobody looks at a fast round, so what only draws runs three times a second instead of in every step. It isn't left out, because the game also puts a few things in their place there.
 #define SELDOM(Class, Name) \
 	extern "C" void __real_##Name(Class*, float); \

@@ -51,8 +51,14 @@ void UGameplayStatics::OpenLevel(const UObject*, FName Level, bool, FString) { U
 void FStage::Wake(const std::string& Repo)
 {
 	RepoDir = Repo; FHarnessFiles::Project = Repo + "/Game/"; AllGameClasses(); GEngine = NewObject<UEngine>(); GetDefault<UBuggyTuning>();
-	// Written by towers.py. The game has its own when the art was imported.
-	for (const char* Name : { "tower_parts.json", "tower_moves.json", "props.json", "weapon_places.json" }) if (std::string Text; !FHarnessFiles::Read(FHarnessFiles::Project + "Content/Data/" + Name, Text) && FHarnessFiles::Read(std::string(HARNESS_DIR) + "/art/" + Name, Text)) FHarnessFiles::Put(FHarnessFiles::Project + "Content/Data/" + Name, Text);
+	// Written by towers.py and art_meta.py. The game has its own when the art was imported.
+	for (const char* Name : { "tower_parts.json", "tower_moves.json", "props.json", "weapon_places.json", "crowd.json", "wildlife.json", "merged.json", "items.json" })
+	{
+		std::string Text;
+		if (FHarnessFiles::Read(FHarnessFiles::Project + "Content/Data/" + Name, Text)) continue;
+		if (!FHarnessFiles::Read(std::string(HARNESS_DIR) + "/art/" + Name, Text)) HarnessFail((std::string("missing harness/art/") + Name).c_str(), __FILE__, __LINE__);
+		FHarnessFiles::Put(FHarnessFiles::Project + "Content/Data/" + Name, Text);
+	}
 }
 
 bool FStage::LoadMap(const std::string& Folder, const FString& Map)

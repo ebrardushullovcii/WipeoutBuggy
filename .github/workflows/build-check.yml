@@ -133,6 +133,9 @@ jobs:
                           problems.append(f"{name}: {broken} broken/crashed rounds (notes={notes})")
                       if stuck > 0:
                           problems.append(f"{name}: {stuck} stuck rounds (notes={notes})")
+                      for note_text in notes:
+                          if "missing-asset:" in str(note_text):
+                              problems.append(f"{name}: {note_text}")
                       print(f"OK? {name}: rounds={rounds}, broken={broken}, stuck={stuck}")
 
           if problems:
@@ -142,3 +145,6 @@ jobs:
               sys.exit(1)
           print("\nAll scenario rounds finished cleanly with no crashes or errors.")
           PY
+
+      - name: Verify every Ready tower, merged tower, weapon, super weapon, item, and boss works
+        run: python3 harness/smoke_check.py
