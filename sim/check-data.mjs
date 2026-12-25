@@ -284,6 +284,50 @@ for (const t of table('towers')) {
 }
 for (const t of Object.keys(d)) need(!listedFiles.length || listedFiles.includes(t), `data/${t}.csv`, 'The list of files in data/README.md doesn\'t have this table.', 'Add a line to the list.');
 
+// ---------------------------------------------------------------- code -> table lookups that point to nothing
+
+const stripCpp = s => s.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n]){1,4}'|"(?:\\.|[^"\\\n])*"/g, m => m.startsWith('//') ? '' : m.startsWith('/*') ? m.replace(/[^\n]/g, '') : m);
+const cppStringsOf = s => { const out = new Set(); for (const m of s.matchAll(/'(?:\\.|[^'\\\n]){1,4}'|"([^"\\\n]*(?:\\.[^"\\\n]*)*)"/g)) if (m[1] !== undefined) out.add(m[1]); return out; };
+const cleanCode = Object.fromEntries(Object.entries(code).map(([f, s]) => [f, stripCpp(s)]));
+const cppStrings = new Set(Object.values(cleanCode).flatMap(s => [...cppStringsOf(s)]));
+if (allCode) {
+  const rowSet = t => new Set(names(t)), ruleSet = rowSet('rules'), raceRuleSet = rowSet('race_rules'), finaleSet = rowSet('finale');
+  const mergePairSet = new Set(table('merge_effect_stats').map(r => `${r.Weapon}|${r.Stat}`)), mergeRowSet = rowSet('merge_effect_stats');
+  const mapTrickSet = new Set(table('map_tricks').map(r => `${r.Map}|${r.Number}`)), mapZoneSet = new Set(table('map_zones').map(r => `${r.Map}|${r.Kind}`));
+  const bossMoveSet = rowSet('boss_moves'), freshBoss = {Lobster: 'LordThermidor', Hen: 'BigBrenda', Baggage: 'ExcessBaggage', Clock: 'CuckooKlaus', Mouse: 'PlanetGouda'};
+  for (const [f, s] of Object.entries(cleanCode)) {
+    const placeOf = idx => `Game/Source/WipeoutBuggy/${f} line ${idx + 1}`;
+    s.split('\n').forEach((l, i) => {
+      const loc = placeOf(i);
+      for (const [, t] of l.matchAll(/\bTable\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        need(Boolean(d[t]), loc, `It reads Table("${t}"), but data/${t}.csv doesn't exist.`, didYouMean(t, Object.keys(d)));
+      for (const [, t, rn] of l.matchAll(/\bTable\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)\.(?:Find|Get)\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        if (d[t]) need(Boolean(row(t, rn)), loc, `It asks data/${t}.csv for row "${rn}", which isn't there.`, didYouMean(rn, names(t)));
+      for (const [, pre, rn] of l.matchAll(/(FGameData::Get\(\)\.|Round->|(?<!Race)Data\.)Rule\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        if (!(f.includes('Race') && pre === 'Data.')) need(ruleSet.has(rn), loc, `It reads Rule("${rn}"), which isn't in data/rules.csv.`, didYouMean(rn, ruleSet));
+      for (const [, rn] of l.matchAll(/\bFRaceData::Get\(\)\.(?:Rule|PlainRule|TryRule)\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?/g))
+        need(raceRuleSet.has(rn), loc, `It reads race rule "${rn}", which isn't in data/race_rules.csv.`, didYouMean(rn, raceRuleSet));
+      for (const [, rn] of l.matchAll(/\bFFinalePlan::Get\(\)\.Rule\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        need(finaleSet.has(rn), loc, `It reads finale rule "${rn}", which isn't in data/finale.csv.`, didYouMean(rn, finaleSet));
+      for (const [, w, st] of l.matchAll(/\bFMergeNumbers::Get\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*,\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        need(mergePairSet.has(`${w}|${st}`), loc, `It reads merge stat ${w}_${st}, which isn't in data/merge_effect_stats.csv.`, `Add ${w}_${st} to data/merge_effect_stats.csv, or correct the name.`);
+      for (const [, rn] of l.matchAll(/\bFMergeNumbers::Value\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        need(mergeRowSet.has(rn), loc, `It reads merge row "${rn}", which isn't in data/merge_effect_stats.csv.`, didYouMean(rn, mergeRowSet));
+      for (const [, mp, nm] of l.matchAll(/\b(?:FMapValue\s+\w+\s*\(|FMapTables::Number\()\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*,\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        need(mapTrickSet.has(`${mp}|${nm}`), loc, `It reads map trick ${mp}/${nm}, which isn't in data/map_tricks.csv.`, `Add ${mp}/${nm} to data/map_tricks.csv, or correct the name.`);
+      for (const [, mp, list] of l.matchAll(/\bFMapTables::Lines\([^,]+,\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*,\s*\{([^}]+)\}/g))
+        for (const [, nm] of list.matchAll(/TEXT\("([A-Za-z0-9_]+)"\)/g))
+          need(mapTrickSet.has(`${mp}|${nm}`), loc, `It puts map trick ${mp}/${nm} on F1, which isn't in data/map_tricks.csv.`, `Add ${mp}/${nm} to data/map_tricks.csv, or correct the name.`);
+      for (const [, mp, kind] of l.matchAll(/\bFMapTables::Zones?\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*,\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        need(mapZoneSet.has(`${mp}|${kind}`), loc, `It asks data/map_zones.csv for ${mp}/${kind}, which isn't there.`, `Add a ${kind} row for ${mp} to data/map_zones.csv.`);
+      for (const [, rn] of l.matchAll(/\bFBossMoves::(?:Num|Usual)\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?/g))
+        need(bossMoveSet.has(rn), loc, `It reads boss move "${rn}", which isn't in data/boss_moves.csv.`, didYouMean(rn, bossMoveSet));
+      for (const [, who, st] of l.matchAll(/\bFFreshBosses::Num\(\s*EFreshBoss::(\w+)\s*,\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?/g))
+        if (freshBoss[who]) need(bossMoveSet.has(`${freshBoss[who]}_${st}`), loc, `It reads boss move "${freshBoss[who]}_${st}", which isn't in data/boss_moves.csv.`, didYouMean(`${freshBoss[who]}_${st}`, bossMoveSet));
+    });
+  }
+}
+
 // ---------------------------------------------------------------- pictures
 
 // Loot pictures are named after the row: SharkPack -> shark-pack. The same rule as FLootScreen::Icon.
