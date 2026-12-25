@@ -432,17 +432,19 @@ void ARoundGame::Tick(float Dt)
 		if (Waiting <= 0.f) { Waiting = 0.f; UGameplayStatics::SetGamePaused(this, bBuilding || bMenu || bLooting); }
 	}
 	const bool bPaused = GetWorld()->IsPaused() || bFreezeVisuals;
+	const float SafeDt = FMath::Min(Dt, 0.05f);
 	if (!bPaused && !bSettling)
 	{
-		// Slow frames are cut into steps, so fast waves never skip a surfer.
-		const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt / 0.034f), 1, 4);
-		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(Dt / Steps);
+		// Clamp to MaxPhysicsDeltaTime (0.05 s) so fight simulation stays in lockstep with car physics on hitches/pauses,
+		// and cut frames above 34 ms into <= 1/60 s substeps so waves, towers and weapons never take giant leaps.
+		const int32 Steps = SafeDt > 0.034f ? FMath::CeilToInt(SafeDt / (1.f / 60.f)) : 1;
+		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(SafeDt / Steps);
 	}
 	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Show(*Surfers); }
 	if (!FSpeedLab::bNoTowerParts)
 	{
 		const FFrameCost::FScope Its(FFrameCost::TowerParts);
-		const float AnimDt = bFreezeVisuals ? 0.f : (bPaused ? FApp::GetDeltaTime() : Dt);
+		const float AnimDt = bFreezeVisuals ? 0.f : (bPaused ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : SafeDt);
 		// Synchronized time-based cadence (20 Hz mid / 10 Hz far) so throttled towers stay smooth at any FPS and don't beat against 60 Hz FightBeat steps.
 		// While visuals are frozen (e.g. ProofTest=look camera moves), still step the cadence clock so far LODs settle within a few frames.
 		const float CadenceDt = bFreezeVisuals ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : AnimDt;
@@ -489,10 +491,10 @@ void ARoundGame::Tick(float Dt)
 			FGlare::FlushSharedShorts(*this);
 		}
 		if (TowerArt) TowerArt->EndFrame();
-		if (WaterTank) WaterTank->Animate(bFreezeVisuals ? 0.f : Dt, *this, &View);
+		if (WaterTank) WaterTank->Animate(bFreezeVisuals ? 0.f : SafeDt, *this, &View);
 	}
-	const float DrawDt = bFreezeVisuals ? 0.f : Dt;
-	if (Sounds && !FSpeedLab::bNoSounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bFreezeVisuals ? 0.f : (bPaused ? FApp::GetDeltaTime() : Dt)); }
+	const float DrawDt = bFreezeVisuals ? 0.f : SafeDt;
+	if (Sounds && !FSpeedLab::bNoSounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bFreezeVisuals ? 0.f : (bPaused ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : SafeDt)); }
 	if (!FSpeedLab::bNoSurferDraw) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(DrawDt); }
 	if (!FSpeedLab::bNoWeaponsDraw) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(DrawDt); Thrower->Draw(DrawDt); }
 	if (!FSpeedLab::bNoShots) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw); const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }

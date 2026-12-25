@@ -39,7 +39,7 @@ float FFightBeat::Take(float Dt)
 		FParse::Value(FCommandLine::Get(), TEXT("FightBeat="), PerSecond); // for tests: -FightBeat=0 is as before
 	}
 	const float Step = PerSecond > 1.f ? 1.f / PerSecond : 0.f;
-	Usual += (Dt - Usual) * 0.1f;
+	Usual += (FMath::Min(Dt, 0.034f) - Usual) * 0.1f;
 	FPoolThinks& Thinks = FInstancePool::Thinks;
 	// Two limits, so a rate right between them doesn't switch back and forth.
 	const bool bWant = Step > 0.f && Usual < Step * (bGlides ? 0.97f : 0.92f);
@@ -52,7 +52,7 @@ float FFightBeat::Take(float Dt)
 		return All;
 	}
 	bGlides = true;
-	Left += Dt;
+	Left = FMath::Min(Left + Dt, 0.05f);
 	// A slow picture in between makes one longer step instead of several.
 	const float Now = FMath::FloorToFloat(Left / Step + 0.001f) * Step;
 	if (Now > 0.f)
