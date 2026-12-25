@@ -2,6 +2,7 @@
 #include "MenuScreens.h"
 #include "BuildRules.h"
 #include "FirstHour.h"
+#include "FlyerFacts.h"
 #include "MapActors.h"
 #include "GameData.h"
 #include "Misc/PackageName.h"
@@ -675,6 +676,7 @@ void SMenuScreens::Towers(FPainter& P)
 		const float K = FMath::Min(118.f / S.X, 106.f / S.Y);
 		P.Image(T.Picture, At + FVector2f(72 - S.X * K * .5f, 65 - S.Y * K * .5f), S * K, bUse ? FLinearColor::White : Shadow);
 		if (!bUse) Lock(P, At + FVector2f(72, 66), 56);
+		else if (FFlyerFacts::bSymbol && FFlyerFacts::Always(T.Name)) FFlyerFacts::Kite(P, At + FVector2f(24, 30), 24); // hits flyers, see FlyerFacts.h
 		if (bUse) P.Wrapped(T.Title, At + FVector2f(10, 121), 124, EFont::ExtraBold, 24, Cream, 1.02f, EAlign::Center);
 		else { Fitted(P, T.Title, At + FVector2f(72, 119), 124, EFont::ExtraBold, 24, Cream, EAlign::Center); P.Text(*(UProfile::InGame("Tower", T.Name) ? FString::Printf(TEXT("%d %s"), UProfile::StarsForTower(T.Name), UProfile::StarsForTower(T.Name) == 1 ? TEXT("star") : TEXT("stars")) : FString(TEXT("Soon"))), At + FVector2f(72, 144), EFont::ExtraBold, 24, Mustard, EAlign::Center); }
 		if (bIn) P.Piece(TEXT("check"), At + FVector2f(106, -10), { 46, 46 });

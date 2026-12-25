@@ -450,6 +450,31 @@ namespace
 		}
 	}
 
+	/** The switch comes from the F1 menu after the save was read, the way the PC tried it: the menu's first question already gets the right answer. */
+	void SwitchedInF1(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("f1");
+		Switch(-1);
+		const UProfile* P = Open(Repo, Dir);
+		Expect(!P->IsNewStart() && !P->WantsShortRound("Coast"), "read with the switch off: an empty save like always");
+		FFirstHour::AskedOn = 1; // what the F1 line does
+		Expect(P->IsNewStart() && P->IsGentle() && P->WantsShortRound("Coast") && !P->WantsShortRound("Redwater"), "switched on in F1, before anything was played or picked: the map's card is asked and hears of the short round");
+		Expect(FileOf(Dir).find("firstHour") == std::string::npos, "asking writes nothing");
+		FFirstHour::AskedOn = 0;
+		Expect(!P->IsNewStart() && !P->WantsShortRound("Coast"), "switched off again before anything happened: an empty save like always");
+		FFirstHour::AskedOn = 1;
+		UProfile* Q = Open(Repo, Dir);
+		const FPay Won = Q->FinishRound(Short(true));
+		Expect(Won.Points == 180 && Won.Opened.Num() == 1 && Q->IsNewStart() && FileOf(Dir).find("firstHour") != std::string::npos, "and the short round it then plays is a new start's, written down");
+		// A save with anything in it still isn't one, whenever the switch comes.
+		const std::string Old = TempDir("f1-old");
+		Switch(-1);
+		{ UProfile* O = Open(Repo, Old); O->FinishRound(Full("Medium", false, 12)); }
+		const UProfile* O = Open(Repo, Old);
+		FFirstHour::AskedOn = 1;
+		Expect(!O->IsNewStart() && !O->IsGentle() && !O->WantsShortRound("Coast"), "a save with one round in it stays as it is when F1 switches it on");
+	}
+
 	/** The short round itself, in a real round on the coast. */
 	void ShortRoundPlays(const std::string& Repo, bool bHaveMap)
 	{
@@ -508,6 +533,7 @@ int TestFirstHour(const std::string& Repo, const std::string& Maps)
 		{ "flipped_halfway", [&] { FlippedHalfway(Repo); } },
 		{ "first_car_in_time", [&] { FirstCarInTime(Repo); } },
 		{ "easy_tip", [&] { EasyTip(Repo); } },
+		{ "switched_in_f1", [&] { SwitchedInF1(Repo); } },
 		{ "short_round_plays", [&] { ShortRoundPlays(Repo, bHaveMap); } } };
 	int32 Failed = 0;
 	for (const FCase& C : Cases)

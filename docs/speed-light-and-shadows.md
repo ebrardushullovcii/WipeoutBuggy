@@ -25,6 +25,23 @@ On the coast, also at 100%, on against off within one run: no shadows at all sav
 
 **Next on `next`**, where `VsmTune` and painted weapon shadows are already on: `Shadows` first, because it shows whether shadows are worth more work at all. Then `ShadowTurns` and `ShadowStandIns`. Until then nobody builds new shadow ideas.
 
+## Look 1: the ones that won, now a part of Ultra
+
+Kept shadows with hidden casters, `KeptDetail` 1, the two Nanite settings, `Hzb` and dark corners in one step. Measured on the quiet PC in the three heaviest scenes, before `KeptDetail` 1 came in, which costs 2 to 4 FPS:
+
+| | Typical | Slowest 1 % | Graphics card |
+|---|---:|---:|---:|
+| Ultra before | 120 FPS | 94 FPS | 7.8 to 8.2 ms |
+| Look 1 | 144 FPS | 108 FPS | 6.2 to 6.8 ms |
+
+- **It's a part of Ultra,** the owner's choice of 25 December. Low, Medium, High and Fast mode stay as they were.
+- **To compare:** F1 > Light & shadows, first line, has "Off" and "On at every quality" too. In a test, `-SpeedOn=LookOne=1` is off and `=2` is on at every quality. `-SpeedCompare=LookOne` compares both in one run.
+- **What the player changed by hand in F1 stays,** and is still there after look 1 goes off and on. Set back to how it was, look 1 takes over again. The lines "Ambient occlusion detail", "HZB occlusion culling" and "Shadows of small things left out below" show the player's own value, not look 1's, so look 1 never gets saved as the player's choice.
+- **HZB can't be switched back in "HZB occlusion culling",** because that line is off already. Use the switch "Offscreen: HZB occlusion" on "What costs speed", which counts more.
+- **To let the game come without it,** set `LookOne=False` under `[WipeoutBuggy.Picture]` in `DefaultGame.ini`.
+- **The smoothing stays as it is** (TSR), and so does everything else at Ultra.
+- `-SettingsTest` checks that all of it comes on at Ultra and only there, survives a change of the quality, leaves alone what was set by hand, and goes back exactly.
+
 ## How to run them
 
 **With this branch built**, one run does everything. Each switch is compared off, on, on, off within the same run, so nothing else gets in the way:

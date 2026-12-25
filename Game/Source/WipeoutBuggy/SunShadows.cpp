@@ -35,6 +35,8 @@ namespace SunShadowsLocal
 	// The settings belong to FSharedSettings, because Fast mode, the speed switches and soft spots want some of the same ones.
 	static void SetShadowCVar(const TCHAR* VarName, const FString& ValueStr)
 	{
+		// Fast mode is a whole of its own, but otherwise a value the player set by hand stays.
+		if (!bFastHolds && FSharedSettings::IsByHand(VarName)) return;
 		FSharedSettings::Want(FSharedSettings::EOwner::SunShadows, VarName, ValueStr);
 	}
 
@@ -164,7 +166,7 @@ namespace SunShadowsLocal
 
 	static void ApplyGlobalCVarsForProfile(const FSunShadowMapProfile& Prof)
 	{
-		const bool bWantKeep = FSunShadows::bKeepStill;
+		const bool bWantKeep = FSunShadows::Keeps();
 		const bool bWantNear = FSunShadows::NearOnlyMode != EShadowNearMode::Full;
 		const bool bWantFrozen = FSunShadows::bKeepMapFrozen;
 
@@ -187,7 +189,7 @@ namespace SunShadowsLocal
 			if (FSunShadows::NearOnlyMode == EShadowNearMode::Near180) TargetCascades = FMath::Min(TargetCascades, 3);
 			else if (FSunShadows::NearOnlyMode == EShadowNearMode::Close110) TargetCascades = FMath::Min(TargetCascades, 2);
 
-			const int32 ClampedRes = FMath::Clamp(FSunShadows::FarDetail > 1 ? FMath::Max(FSunShadows::Resolution, 3072) : FSunShadows::Resolution, 512, 4096);
+			const int32 ClampedRes = FMath::Clamp(FSunShadows::Detail() > 1 ? FMath::Max(FSunShadows::Resolution, 3072) : FSunShadows::Resolution, 512, 4096);
 			const float DistScale = FMath::Clamp(FSunShadows::DistancePct / 100.f, 0.4f, 1.8f);
 			const float RadThresh = bWantFrozen ? FMath::Max(Prof.RadiusThreshold, 0.04f) : Prof.RadiusThreshold;
 
@@ -258,7 +260,7 @@ namespace SunShadowsLocal
 			}
 
 			// Lighter versions of things in the shadows of far cascades are cheaper, but a palm 70 to 150 m away then casts the one meant for 170 to 370 m.
-			const bool bSameVersion = FSunShadows::FarDetail > 0 && !bWantFrozen;
+			const bool bSameVersion = FSunShadows::Detail() > 0 && !bWantFrozen;
 			SetShadowCVarFloat(TEXT("r.Shadow.LODDistanceFactor"), bWantFrozen ? 2.0f : bSameVersion ? 1.f : 1.25f);
 			SetShadowCVarFloat(TEXT("r.Shadow.LODDistanceFactor.CascadeScale"), bWantFrozen ? 1.5f : bSameVersion ? 0.f : 0.6f);
 			SetShadowCVarFloat(TEXT("r.Shadow.FarShadow.LODDistanceFactor"), bWantFrozen ? 2.5f : 1.8f);
@@ -448,6 +450,13 @@ FSunShadowMapProfile FSunShadows::ProfileFor(const UWorld* World, float SunEleva
 	return Prof;
 }
 
+void FSunShadows::SetLookOne(bool bOn)
+{
+	if (bLookOne == bOn) return;
+	bLookOne = bOn;
+	RefreshAllWorlds(true);
+}
+
 void FSunShadows::SetKeepStill(bool bOn)
 {
 	if (SunShadowsLocal::bFastHolds) SunShadowsLocal::OwnLook.bKeepStill = bOn;
@@ -548,7 +557,7 @@ void FSunShadows::RefreshAllWorlds(bool bInvalidateCache)
 
 FString FSunShadows::ActiveSummary(const UWorld* World)
 {
-	if (!World) return bKeepStill ? TEXT("Kept sun shadows") : TEXT("Virtual shadow maps");
+	if (!World) return Keeps() ? TEXT("Kept sun shadows") : TEXT("Virtual shadow maps");
 	float ElevDeg = 45.f;
 	if (TActorIterator<ADirectionalLight> It(const_cast<UWorld*>(World)); It)
 	{
@@ -556,7 +565,7 @@ FString FSunShadows::ActiveSummary(const UWorld* World)
 		ElevDeg = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-SunDir.Z, -1.0, 1.0)));
 	}
 	const FSunShadowMapProfile Prof = ProfileFor(World, ElevDeg);
-	if (!bKeepStill)
+	if (!Keeps())
 	{
 		const IConsoleVariable* Virtual = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Shadow.Virtual.Enable"));
 		return FString::Printf(TEXT("%s | %s (sun %.0f deg)"), Virtual && Virtual->GetInt() == 0 ? TEXT("Cascades") : TEXT("VSM"), *Prof.MapKey.ToString(), ElevDeg);
@@ -564,7 +573,7 @@ FString FSunShadows::ActiveSummary(const UWorld* World)
 	const float DistM = (Prof.DynamicDistanceCm * FMath::Clamp(DistancePct / 100.f, 0.4f, 1.8f)) / 100.f;
 	const bool bHasFar = bUseFarCascade && NearOnlyMode == EShadowNearMode::Full && Prof.FarCascades > 0;
 	return FString::Printf(TEXT("Kept %dx%d | %s (%.0f deg) %.0fm%s"),
-		Prof.DynamicCascades, FarDetail > 1 ? FMath::Max(Resolution, 3072) : Resolution, *Prof.MapKey.ToString(), ElevDeg, DistM,
+		Prof.DynamicCascades, Detail() > 1 ? FMath::Max(Resolution, 3072) : Resolution, *Prof.MapKey.ToString(), ElevDeg, DistM,
 		bHasFar ? *FString::Printf(TEXT(" +far %.0fm"), Prof.FarDistanceCm / 100.f) : TEXT(""));
 }
 
@@ -721,7 +730,7 @@ void USunShadowsSubsystem::ApplySunLightSettings(UDirectionalLightComponent* Sun
 
 	SunShadowsLocal::ApplyGlobalCVarsForProfile(Prof);
 
-	if (!FSunShadows::bKeepStill)
+	if (!FSunShadows::Keeps())
 	{
 		RestoreOriginalSun(SunComp);
 		return;
@@ -746,7 +755,7 @@ void USunShadowsSubsystem::ApplySunLightSettings(UDirectionalLightComponent* Sun
 	SetF(SunComp->ShadowDistanceFadeoutFraction, Prof.ShadowDistanceFadeoutFraction);
 	SetF(SunComp->ShadowBias, FMath::Clamp(Prof.ShadowBias * BiasMult, 0.05f, 2.0f));
 	// The blur is 2 to 3 dots of the cascade wide, about half a metre in the third and a metre in the fourth. This makes it half as wide for free, because the shader does this step anyway.
-	SetF(SunComp->ShadowSharpen, FSunShadows::FarDetail > 0 ? FMath::Max(SavedSun.ShadowSharpen, .15f) : SavedSun.ShadowSharpen);
+	SetF(SunComp->ShadowSharpen, FSunShadows::Detail() > 0 ? FMath::Max(SavedSun.ShadowSharpen, .15f) : SavedSun.ShadowSharpen);
 	SetF(SunComp->ShadowSlopeBias, FMath::Clamp(Prof.ShadowSlopeBias * BiasMult, 0.05f, 2.5f));
 	SetF(SunComp->ShadowCascadeBiasDistribution, Prof.ShadowCascadeBiasDistribution);
 	SetI(SunComp->FarShadowCascadeCount, WantFarCount);
@@ -770,7 +779,7 @@ void USunShadowsSubsystem::SyncComponentTags(bool bForceFullScan)
 	UWorld* WorldPtr = GetWorld();
 	if (!WorldPtr) return;
 
-	const bool bNeedFarTags = FSunShadows::bKeepStill && FSunShadows::bUseFarCascade && FSunShadows::NearOnlyMode == EShadowNearMode::Full;
+	const bool bNeedFarTags = FSunShadows::Keeps() && FSunShadows::bUseFarCascade && FSunShadows::NearOnlyMode == EShadowNearMode::Full;
 	const bool bNeedProxies = FSunShadows::bBigProxies;
 
 	if (!bNeedFarTags && !bNeedProxies)
@@ -1060,7 +1069,7 @@ void USunShadowsSubsystem::ApplyNow(bool bInvalidateCache)
 	}
 	SyncComponentTags(true);
 	UpdateProxyPools(true);
-	bAppliedKeepState = FSunShadows::bKeepStill;
+	bAppliedKeepState = FSunShadows::Keeps();
 	bAppliedProxyState = FSunShadows::bBigProxies;
 }
 
@@ -1069,19 +1078,19 @@ void USunShadowsSubsystem::Tick(float DeltaTime)
 	UWorld* WorldPtr = GetWorld();
 	if (!WorldPtr) return;
 
-	if (bAppliedKeepState != FSunShadows::bKeepStill || bAppliedProxyState != FSunShadows::bBigProxies
-		|| (FSunShadows::bKeepStill && !CachedSun.IsValid()))
+	if (bAppliedKeepState != FSunShadows::Keeps() || bAppliedProxyState != FSunShadows::bBigProxies
+		|| (FSunShadows::Keeps() && !CachedSun.IsValid()))
 	{
 		ApplyNow(true);
 	}
 
-	if (!FSunShadows::bKeepStill && !FSunShadows::bBigProxies) return;
+	if (!FSunShadows::Keeps() && !FSunShadows::bBigProxies) return;
 
 	// 1. Track large camera teleports (e.g. Moon edge wrap-around > 25 m).
 	// Note: Never call MarkRenderStateDirty() under CSMShadowDepthReuse — destroying CSMDepthReuseData causes a 1..5-frame
 	// shadow blink until each cascade's modulo stagger frame arrives. DepthReuse refreshes automatically within 0..2 frames,
 	// and CSMCaching automatically invalidates when OverlappedAreaRatio drops on teleport.
-	if (FSunShadows::bKeepStill)
+	if (FSunShadows::Keeps())
 	{
 		if (const APlayerController* PC = WorldPtr->GetFirstPlayerController())
 		{
@@ -1119,7 +1128,7 @@ void USunShadowsSubsystem::Tick(float DeltaTime)
 		SyncComponentTags(true);
 		if (FSunShadows::bBigProxies) UpdateProxyPools(true);
 		// Under CSMCaching, PreSceneUpdate auto-invalidates removed primitives but not newly added static towers.
-		if (FSunShadows::bKeepStill && bTowerAddedOrMerged && FSunShadows::Method == EKeptShadowMethod::CachedStatic)
+		if (FSunShadows::Keeps() && bTowerAddedOrMerged && FSunShadows::Method == EKeptShadowMethod::CachedStatic)
 		{
 			InvalidateSunCache();
 		}
