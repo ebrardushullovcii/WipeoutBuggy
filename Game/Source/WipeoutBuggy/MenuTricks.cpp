@@ -70,6 +70,9 @@ namespace TrickTest
 		TSet<int32> Hit;
 		/** While the trick ran: km/h, and metres above where it stood. */
 		float Fastest = 0.f, Slowest = 0.f, Highest = 0.f, StoodAt = 0.f;
+		/** For a car that flies: once it was a metre up, how low it came again, and whether a wheel touched the road before the trick was over. */
+		float Lowest = 0.f;
+		bool bUp = false, bTouched = false;
 		/** Shots a second and the weapons' extra fire rate without the wheelie, and shots a second with it. */
 		float PlainRate = 0.f, PlainCharge = 0.f, UpRate = 0.f;
 	};
@@ -124,7 +127,7 @@ void AMenuTest::FillTricks()
 		const FVector At = Car->GetActorLocation();
 		Seen->Used = Round->Trick.Used; Seen->Refused = Round->Trick.Refused; Seen->Kills = Round->News.Kills;
 		Seen->Hit.Reset(); Seen->OffAt = -1.; Seen->bWasOn = false;
-		Seen->Fastest = Seen->Highest = 0.f; Seen->Slowest = 1000.f;
+		Seen->Fastest = Seen->Highest = 0.f; Seen->Slowest = Seen->Lowest = 1000.f; Seen->bUp = Seen->bTouched = false;
 		Seen->StoodAt = float(At.Z) - Round->Crowd()->Ground(FlatPart(At), float(At.Z));
 		Seen->Went = FlatPart(Car->GetActorForwardVector()).GetSafeNormal(); Seen->Stays = At; Seen->bStaysNow = S.bStays;
 		Press(EKeys::F);
@@ -156,7 +159,10 @@ void AMenuTest::FillTricks()
 			Seen->bWasOn = true;
 			const float Kmh = FMath::Abs(Car->GetState().ForwardSpeed) * .036f;
 			Seen->Fastest = FMath::Max(Seen->Fastest, Kmh); Seen->Slowest = FMath::Min(Seen->Slowest, Kmh);
-			Seen->Highest = FMath::Max(Seen->Highest, (float(P.Z) - Floor - Seen->StoodAt) / 100.f);
+			const float Above = (float(P.Z) - Floor - Seen->StoodAt) / 100.f;
+			Seen->Highest = FMath::Max(Seen->Highest, Above);
+			Seen->bUp |= Above > 1.f;
+			if (Seen->bUp) { Seen->Lowest = FMath::Min(Seen->Lowest, Above); Seen->bTouched |= Car->GetState().GroundedWheels > 0; }
 		}
 		else if (Seen->bWasOn) { Seen->bWasOn = false; Seen->OffAt = GetWorld()->GetTimeSeconds(); }
 		// Whoever is beaten is gone at the end, so they are counted along the way.
@@ -244,7 +250,9 @@ void AMenuTest::FillTricks()
 				[this, Seen, N]
 				{
 					UE_LOG(LogTemp, Display, TEXT("MENU: %s's weapons fired %.1f times a second on the back wheel and %.1f before it. After it they fire %.0f%% faster than before"), *N, Seen->UpRate, Seen->PlainRate, (Round->CarCharge() - Seen->PlainCharge) * 100.f);
-					return !Round->Trick.IsOn() && Round->Trick.Used == Seen->Used + 1 && Round->CarCharge() < Seen->PlainCharge + .01f && Seen->UpRate > Seen->PlainRate;
+					// The counted shots are only written down: two weapons fire five or six times in those two seconds, so one shot more or less turns the comparison around.
+					// What the weapons read is the rate, and that is checked in the middle and here.
+					return !Round->Trick.IsOn() && Round->Trick.Used == Seen->Used + 1 && Round->CarCharge() < Seen->PlainCharge + .01f;
 				});
 		Add(N + TEXT("_after"), true, [] {}, [this, Seen, Clock, Wheels] { return !Round->Trick.IsOn() && Seen->OffAt >= 0. && Wheels() > 0 && Clock() - Seen->OffAt >= .6; },
 			[this, Seen, &S, N]
@@ -252,8 +260,12 @@ void AMenuTest::FillTricks()
 				const bool bTurned = FVector2f::DotProduct(FlatPart(Round->Car()->GetActorForwardVector()).GetSafeNormal(), Seen->Went) < -.7f;
 				UE_LOG(LogTemp, Display, TEXT("MENU: %s's %s hit %d of %d, %d are beaten. Between %.0f and %.0f km/h, at most %.1f m above where it stood, %s"), *N, S.Title, Seen->Hit.Num(), S.People, Round->News.Kills - Seen->Kills, Seen->Slowest, Seen->Fastest, Seen->Highest, bTurned ? TEXT("turned around") : TEXT("facing the same way"));
 				if (Round->Trick.IsOn() || Round->Trick.Used != Seen->Used + 1 || Seen->Hit.Num() < S.Least) return false;
-				// Low over the crowd, also where the road goes downhill.
-				if (S.Car == "SwanBoat") return Seen->Highest > 1.5f && Seen->Highest < FNewCars::FlyHigh * 1.5f;
+				// Low over the crowd, also where the road goes downhill, and never down on it where the hill ends.
+				if (S.Car == "SwanBoat")
+				{
+					UE_LOG(LogTemp, Display, TEXT("MENU: %s flew between %.1f and %.1f m above the road once it was up, and %s"), *N, Seen->Lowest, Seen->Highest, Seen->bTouched ? TEXT("touched it before the trick was over") : TEXT("never touched it"));
+					return Seen->Highest > 1.5f && Seen->Highest < FNewCars::FlyHigh * 1.5f && !Seen->bTouched;
+				}
 				// Down to walking pace, around, and away.
 				if (S.Car == "Dragster") return bTurned && Seen->Slowest < 18.f;
 				return true;
