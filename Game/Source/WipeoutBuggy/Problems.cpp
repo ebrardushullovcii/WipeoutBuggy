@@ -15,6 +15,7 @@
 #include "MapActors.h"
 #include "MenuScreens.h"
 #include "Misc/App.h"
+#include "Misc/CoreDelegates.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Moments.h"
@@ -40,10 +41,25 @@ namespace ProblemKey
 	static float ShowIn = 0.f;
 	static FString Words, Place;
 	static TSharedPtr<SWidget> Box;
+	static TWeakObjectPtr<UWorld> BoxWorld;
 	/** On the way to another map: this moment starts once the round there is ready. */
 	static FString GoesTo;
 	static float Ready = 0.f;
 	static FString LastFolder;
+
+	static void ClearBox(UWorld* Closing)
+	{
+		if (Closing && BoxWorld.Get() != Closing) return;
+		if (Box.IsValid())
+		{
+			if (UWorld* W = Closing ? Closing : BoxWorld.Get())
+				if (UGameViewportClient* V = W->GetGameViewport()) V->RemoveViewportWidgetContent(Box.ToSharedRef());
+			Box.Reset();
+		}
+		BoxWorld.Reset();
+		bTyping = false;
+		ShowIn = 0.f;
+	}
 
 	static ARoundController* Player(const UWorld* W) { return W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr; }
 	static ARoundGame* Round(const UWorld* W) { const ARoundController* C = Player(W); return C ? C->GetRound() : nullptr; }
@@ -125,6 +141,8 @@ void FProblems::Press(UWorld* W)
 void FProblems::Show(UWorld* W)
 {
 	using namespace ProblemKey;
+	static const FDelegateHandle OnTearDown = FWorldDelegates::OnWorldBeginTearDown.AddLambda([](UWorld* Closing) { ClearBox(Closing); });
+	static const FDelegateHandle OnExit = FCoreDelegates::OnPreExit.AddLambda([] { ClearBox(nullptr); });
 	UGameViewportClient* View = W->GetGameViewport();
 	if (!View) return;
 	bTyping = true;
@@ -141,6 +159,7 @@ void FProblems::Show(UWorld* W)
 			})
 		]
 	];
+	BoxWorld = W;
 	View->AddViewportWidgetContent(Box.ToSharedRef(), 102);
 	UGameplayStatics::SetGamePaused(W, true);
 	if (const APlayerController* C = W->GetFirstPlayerController()) if (ABuggyPawn* Car = Cast<ABuggyPawn>(C->GetPawn())) Car->ForgetKeys();
@@ -152,6 +171,7 @@ void FProblems::Finish(UWorld* W, bool bWords)
 	bTyping = false;
 	if (UGameViewportClient* View = W ? W->GetGameViewport() : nullptr; View && Box) View->RemoveViewportWidgetContent(Box.ToSharedRef());
 	Box.Reset();
+	BoxWorld.Reset();
 	const FString File = Place / TEXT("problem.json");
 	if (const TSharedPtr<FJsonObject> O = Load(File)) { O->SetStringField(TEXT("kind"), Kinds[Kind]); O->SetStringField(TEXT("words"), bWords ? Words.TrimStartAndEnd() : FString()); Save(File, O.ToSharedRef()); }
 	bOld = true;
