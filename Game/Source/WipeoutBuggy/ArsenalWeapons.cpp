@@ -1063,16 +1063,45 @@ bool AArsenal::FireArms(const FShot& W)
 	TArray<FSurfer*> List = Near(CarFlat(), W.Reach, W);
 	if (List.IsEmpty()) return false;
 	const FVector2f C = CarFlat();
+	const FVector ArmOrigin = PartPoint("GiantOctopus", "Arm_Spot", FVector(0, -8, 25));
 	for (int32 i = 0; i < W.Count; ++i)
 	{
 		// Whoever gets too close.
 		FSurfer* S = Choose(List, 400, [&C](const FSurfer& O) { return -FVector2f::DistSquared(O.Flat(), C); });
 		if (bTastes && List.Num() > W.Count) List.RemoveSingleSwap(S);
 		if (!Arms.IsValidIndex(i)) { if (!S->bDead) for (FSurfer* O : Near(S->Flat(), W.Radius, W)) Strike(*O, W.Damage, W); continue; }
-		Arms[i].W = W; Arms[i].Target = S->Id; Arms[i].Aim = S->Pos; Arms[i].T = -0.06f * i; Arms[i].bHit = false;
+		const int32 PickId = S->Id;
+		const FVector PickPos = S->Pos;
+		if (bOctopusFinishSwat && !Arms[i].bHit)
+		{
+			SwatNow(Arms[i], ArmOrigin);
+			if (!Arms.IsValidIndex(i)) return true;
+		}
+		const FSurfer* StillThere = Who(PickId);
+		Arms[i].W = W; Arms[i].Target = PickId; Arms[i].Aim = StillThere ? StillThere->Pos : PickPos; Arms[i].T = -0.06f * i; Arms[i].bHit = false;
 	}
 	if (Dice.FRand() < 0.1f) Say("OctopusBored", CarAt());
 	return true;
+}
+
+void AArsenal::SwatNow(FArm& SlapArm, const FVector& ArmOrigin)
+{
+	SlapArm.bHit = true;
+	if (const FSurfer* HitTarget = Who(SlapArm.Target)) SlapArm.Aim = HitTarget->Pos;
+	const FShot ArmShot = SlapArm.W;
+	const FVector ArmAt = SlapArm.Aim;
+	if (!ArmShot.Info) return;
+	for (FSurfer* HitSurfer : Near(FVector2f(ArmAt.X, ArmAt.Y), ArmShot.Radius, ArmShot))
+	{
+		FBlow ArmBlow;
+		if (FVector::Dist2D(HitSurfer->Pos, ArmAt) < ArmShot.Radius * 0.75f) ArmBlow.bFlat = true;
+		else { ArmBlow.End = ESurferClip::Swatted; ArmBlow.Kick = (HitSurfer->Pos - ArmOrigin).GetSafeNormal2D() * 700. + Skyward(600); }
+		Strike(*HitSurfer, ArmShot.Damage, ArmShot, ArmBlow);
+	}
+	if (Arms.IsEmpty()) return;
+	Round->Fx()->Burst(ArmAt, 6, 0.8f, Dirt, FLinearColor(0.9f, 0.8f, 0.6f), 0.1f);
+	Round->Fx()->Ring(ArmAt, ArmShot.Radius, FLinearColor(1.f, 0.9f, 0.7f), 0.22f);
+	Shake(ArmAt, 0.16f);
 }
 
 void AArsenal::MoveArms(float Dt)
@@ -1108,19 +1137,8 @@ void AArsenal::MoveArms(float Dt)
 			constexpr float HitAt = 0.5f / Pace;
 			if (Was < HitAt - 0.25f && A.T >= HitAt - 0.25f) Say("OctopusSwat", A.Aim);
 			if (A.bHit || A.T < HitAt) continue;
-			A.bHit = true;
-			const FShot W = A.W; const FVector At = A.Aim;
-			for (FSurfer* S : Near(FVector2f(At.X, At.Y), W.Radius, W))
-			{
-				FBlow Blow;
-				if (FVector::Dist2D(S->Pos, At) < W.Radius * 0.75f) Blow.bFlat = true;
-				else { Blow.End = ESurferClip::Swatted; Blow.Kick = (S->Pos - From).GetSafeNormal2D() * 700. + Skyward(600); }
-				Strike(*S, W.Damage, W, Blow);
-			}
+			SwatNow(A, From);
 			if (!Arms.IsValidIndex(k)) return;
-			Round->Fx()->Burst(At, 6, 0.8f, Dirt, FLinearColor(0.9f, 0.8f, 0.6f), 0.1f);
-			Round->Fx()->Ring(At, W.Radius, FLinearColor(1.f, 0.9f, 0.7f), 0.22f);
-			Shake(At, 0.16f);
 		}
 		else
 		{
