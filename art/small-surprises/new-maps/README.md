@@ -54,6 +54,8 @@ A runway goose waves five surfers into formation on cardboard wings. Drive under
 
 ### Boarding Denied · 12 s · Drop first
 
+[Models and timing](boarding-denied/README.md)
+
 Three surfboards jam sideways in a security gate. Ram the stack. The boards shoot out the other side and flatten a lane of surfers.
 
 ![Boarding Denied](06-boarding-denied.jpg)
