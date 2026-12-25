@@ -171,6 +171,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | Document | What it's for |
 |---|---|
 | [findings/before-friends-play.md](findings/before-friends-play.md) | A read of the game's C++ before version 7 goes to friends: what could crash, freeze, lose a save or leave somebody stuck in a Shipping build on an unknown Windows PC. One repaired finding (the window away during a load), the test with a user name like `Åsa Müller`, and the open decisions and guesses. |
+| [findings/gamepad-and-keyboard.md](findings/gamepad-and-keyboard.md) | Every page and moment of a new player's path read for gamepad-only and keyboard-only play: reach and leave, hints, getting stuck and double presses. Three repairs, nine smaller findings with file and line, and what only a real gamepad on the PC can show |
 | [findings/frame-rate.md](findings/frame-rate.md) | Frame-rate independence audit across 30, 60, 144 and 500 FPS: measured differences, files and lines, and seeded scenarios |
 | [findings/hitches.md](findings/hitches.md) | Mid-round hitches audit of `Game/Source/WipeoutBuggy`: safe fixes already sent as PRs and ranked report-only stalls (code-analysis estimates) with files, lines and repro steps |
 | [findings/inside-out.md](findings/inside-out.md) | Three pieces whose closed shape is inside out, so they stop nothing from outside and show their inner walls: where they are, what a player notices, and how to repair one |
