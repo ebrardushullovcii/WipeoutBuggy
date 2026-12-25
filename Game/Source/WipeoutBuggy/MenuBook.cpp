@@ -12,6 +12,7 @@
 #include "LootScreen.h"
 #include "MenuTest.h"
 #include "MergedTowers.h"
+#include "NewCars.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
@@ -634,7 +635,8 @@ struct FUpgradeBook
 		const FName First = Row->Name("StartingWeapon");
 		if (const FWeaponInfo* W = Tables.Weapon(First)) Line(FLootScreen::Icon(First), TEXT("Starts with: ") + W->DisplayName, W->What);
 		Line(TEXT("air-time"), TEXT("Its trick: ") + Spaced(More->Name("Trick")).ToLower(), More->Text("TrickWhat"));
-		Line(TEXT("big-tank"), TEXT("Loves ") + More->Text("FavoriteGround").ToLower(), More->Text("GroundWhat"));
+		if (FNewCars::Is(Picked[Tab]) || FNewCars::bOlderCars)
+			Line(TEXT("big-tank"), TEXT("Loves ") + More->Text("FavoriteGround").ToLower(), More->Text("GroundWhat"));
 		Line(TEXT("tower-lighthouse"), TEXT("Helps your towers"), More->Text("TowerWhat"));
 		if (!Menu.Me().Owns("Car", Picked[Tab]))
 		{

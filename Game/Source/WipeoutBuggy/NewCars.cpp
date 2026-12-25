@@ -361,7 +361,7 @@ FString FNewCars::Say(const ARoundGame* Round)
 	if (!Round || !Round->Car()) return FString();
 	const FName Name = NewCars::CarOf(*Round), Ground = NewCars::GroundName(Round->Car()->GetState().Ground);
 	const FDataRow* R = FGameData::Get().Table("car_extras").Find(Name);
-	return !R || Ground.IsNone() ? FString(TEXT("in the air")) : FString::Printf(TEXT("%s%s"), *Ground.ToString(), R->Name("FavoriteGround") == Ground ? TEXT(", its favorite") : TEXT(""));
+	return !R || Ground.IsNone() ? FString(TEXT("in the air")) : FString::Printf(TEXT("%s%s"), *Ground.ToString(), (Is(Name) || bOlderCars) && R->Name("FavoriteGround") == Ground ? TEXT(", its favorite") : TEXT(""));
 }
 
 void FNewCars::FillBag(float To) { FNewCarMoves& Looks = FNewCarMoves::Get(); if (To < Looks.Bag) Looks.Burp = 1.f; Looks.Bag = FMath::Clamp(To, 0.f, .99f); }
