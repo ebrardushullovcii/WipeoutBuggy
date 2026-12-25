@@ -43,14 +43,91 @@ namespace
 	/** Grows distances outwards from every zero, in cells. */
 	void Spread(TArray<float>& D, int32 W, int32 H)
 	{
-		const auto Pass = [&](int32 x, int32 y, int32 s)
+		if (W <= 0 || H <= 0) return;
+		float* Data = D.GetData();
+		constexpr float Diag = 1.4142f;
+		// Forward pass (s = 1): checks (-1, 0), (0, -1), (-1, -1), (+1, -1) in that exact order.
 		{
-			float& V = D[y * W + x];
-			const auto Try = [&](int32 dx, int32 dy, float Far) { const int32 X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H) V = FMath::Min(V, D[Y * W + X] + Far); };
-			Try(-s, 0, 1.f); Try(0, -s, 1.f); Try(-s, -s, 1.4142f); Try(s, -s, 1.4142f);
-		};
-		for (int32 y = 0; y < H; ++y) for (int32 x = 0; x < W; ++x) Pass(x, y, 1);
-		for (int32 y = H - 1; y >= 0; --y) for (int32 x = W - 1; x >= 0; --x) Pass(x, y, -1);
+			float* Row0 = Data;
+			for (int32 x = 1; x < W; ++x)
+			{
+				const float V = Row0[x];
+				if (V > 0.f) Row0[x] = FMath::Min(V, Row0[x - 1] + 1.f);
+			}
+			for (int32 y = 1; y < H; ++y)
+			{
+				float* Row = Data + y * W;
+				const float* Prev = Row - W;
+				if (float V = Row[0]; V > 0.f)
+				{
+					V = FMath::Min(V, Prev[0] + 1.f);
+					if (W > 1) V = FMath::Min(V, Prev[1] + Diag);
+					Row[0] = V;
+				}
+				const int32 LastX = W - 1;
+				for (int32 x = 1; x < LastX; ++x)
+				{
+					float V = Row[x];
+					if (V == 0.f) continue;
+					V = FMath::Min(V, Row[x - 1] + 1.f);
+					V = FMath::Min(V, Prev[x] + 1.f);
+					V = FMath::Min(V, Prev[x - 1] + Diag);
+					V = FMath::Min(V, Prev[x + 1] + Diag);
+					Row[x] = V;
+				}
+				if (LastX > 0)
+				{
+					if (float V = Row[LastX]; V > 0.f)
+					{
+						V = FMath::Min(V, Row[LastX - 1] + 1.f);
+						V = FMath::Min(V, Prev[LastX] + 1.f);
+						V = FMath::Min(V, Prev[LastX - 1] + Diag);
+						Row[LastX] = V;
+					}
+				}
+			}
+		}
+		// Backward pass (s = -1): checks (+1, 0), (0, +1), (+1, +1), (-1, +1) in that exact order.
+		{
+			const int32 LastX = W - 1;
+			float* RowLast = Data + (H - 1) * W;
+			for (int32 x = LastX - 1; x >= 0; --x)
+			{
+				const float V = RowLast[x];
+				if (V > 0.f) RowLast[x] = FMath::Min(V, RowLast[x + 1] + 1.f);
+			}
+			for (int32 y = H - 2; y >= 0; --y)
+			{
+				float* Row = Data + y * W;
+				const float* Next = Row + W;
+				if (float V = Row[LastX]; V > 0.f)
+				{
+					V = FMath::Min(V, Next[LastX] + 1.f);
+					if (LastX > 0) V = FMath::Min(V, Next[LastX - 1] + Diag);
+					Row[LastX] = V;
+				}
+				for (int32 x = LastX - 1; x >= 1; --x)
+				{
+					float V = Row[x];
+					if (V == 0.f) continue;
+					V = FMath::Min(V, Row[x + 1] + 1.f);
+					V = FMath::Min(V, Next[x] + 1.f);
+					V = FMath::Min(V, Next[x + 1] + Diag);
+					V = FMath::Min(V, Next[x - 1] + Diag);
+					Row[x] = V;
+				}
+				if (LastX > 0)
+				{
+					if (float V = Row[0]; V > 0.f)
+					{
+						V = FMath::Min(V, Row[1] + 1.f);
+						V = FMath::Min(V, Next[0] + 1.f);
+						V = FMath::Min(V, Next[1] + Diag);
+						Row[0] = V;
+					}
+				}
+			}
+		}
 	}
 }
 
@@ -163,12 +240,23 @@ void ASea::FeelGround()
 
 void ASea::FindShore(const TArray<float>& High, TArray<float>& Out) const
 {
+	const int32 N = W * H;
 	TArray<float> ToLand, ToWater;
-	ToLand.SetNumUninitialized(W * H); ToWater.SetNumUninitialized(W * H);
-	for (int32 i = 0; i < W * H; ++i) { const bool bLand = High[i] > 0.f; ToLand[i] = bLand ? 0.f : Never; ToWater[i] = bLand ? Never : 0.f; }
+	ToLand.SetNumUninitialized(N); ToWater.SetNumUninitialized(N);
+	const float* HighPtr = High.GetData();
+	float* LandPtr = ToLand.GetData();
+	float* WaterPtr = ToWater.GetData();
+	for (int32 i = 0; i < N; ++i)
+	{
+		const bool bLand = HighPtr[i] > 0.f;
+		LandPtr[i] = bLand ? 0.f : Never;
+		WaterPtr[i] = bLand ? Never : 0.f;
+	}
 	Spread(ToLand, W, H); Spread(ToWater, W, H);
-	Out.SetNumUninitialized(W * H);
-	for (int32 i = 0; i < W * H; ++i) Out[i] = (High[i] > 0.f ? .5f - ToWater[i] : ToLand[i] - .5f) * Grain * .01f;
+	Out.SetNumUninitialized(N);
+	float* OutPtr = Out.GetData();
+	const float Scale = Grain * .01f;
+	for (int32 i = 0; i < N; ++i) OutPtr[i] = (HighPtr[i] > 0.f ? .5f - WaterPtr[i] : LandPtr[i] - .5f) * Scale;
 }
 
 void ASea::SetLevel(float Z)
