@@ -144,7 +144,7 @@ Blue lines differ from the default.
 
 | Page | What's on it |
 |---|---|
-| Problems | Write something down (F3), whether it asks for words, go back to any kept moment, open the folder. See [play-log.md](play-log.md) |
+| Problems | Write something down (F3), whether it asks for words, whether F3 also puts a zip on the desktop, a zip of the last one, go back to any kept moment, open the folder. See [play-log.md](play-log.md) |
 | Your rounds | Whether your rounds are written down on this PC, the 10-second slow-moment black box (on/off, adaptive spike ratio, live status), from how many milliseconds on a picture counts as slow, open the folder |
 | F1 menu | Pages in groups with a search, or the old list. Forget which pages were used last |
 | Maps | Go to any map right away. A map whose level isn't built yet says so |
@@ -301,6 +301,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
 | Reuse unchanged cooked assets for a Development test | `.\Build.ps1 -Package -Iterative -NoSwap`. Leave out `-Iterative` or use `-FullCook` to cook from scratch. Shipping always uses a full cook. |
 | Make the fast Shipping playable game (add `-NoSwap` to keep it in `PackagedNew`) | `.\Build.ps1 -Package -Shipping` |
+| Make the zip for friends out of the Shipping game | `python make_zip.py`, see [for-friends.md](for-friends.md) |
 | Make it, but try it before it replaces the desktop version | `.\Build.ps1 -Package -NoSwap`, then `.\Build.ps1 -Swap` |
 | Repeat the check of a waiting version | `.\Build.ps1 -Check` |
 | Take a version although it failed its check | `.\Build.ps1 -Swap -Anyway` |

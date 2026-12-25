@@ -38,6 +38,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "ProblemZip.h"
 #include "Problems.h"
 #include "Profile.h"
 #include "RoundController.h"
@@ -1270,6 +1271,9 @@ void AMenuTest::Fill()
 		struct FThen { FVector Car = FVector::ZeroVector; int32 Xp = 0, Alive = 0, Towers = 0, Wave = 0, Before = 0; TArray<FVector> Chests; };
 		const TSharedRef<FThen> Was = MakeShared<FThen>();
 		const auto Folder = [] { return FProblems::Moments().Num() ? FPaths::GetPath(FProblems::Moments()[0].Key) : FString(); };
+		// With -ReportTo=<empty folder> it also wants the zip for friends there.
+		FString ZipTo;
+		if (FParse::Value(FCommandLine::Get(), TEXT("ReportTo="), ZipTo)) FProblemZip::On() = true;
 		Stops = {
 			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); Round->bEndlessHealth = true; }, [this] { return !Menu->IsOpen(); }, false },
 			{ TEXT("playing"), 4.f, [this]
@@ -1297,10 +1301,13 @@ void AMenuTest::Fill()
 				UE_LOG(LogTemp, Display, TEXT("MENU: F3 kept a picture of %lld KB and a moment of %lld KB. The world stands still: %d"), Picture / 1024, Moment / 1024, GetWorld()->IsPaused());
 				return FProblems::Moments().Num() == Was->Before + 1 && Picture > 50000 && Moment > 1000 && GetWorld()->IsPaused();
 			} },
-			{ TEXT("words"), .8f, [this, Tap] { for (const TCHAR L : FString(TEXT("test"))) Then([Tap, L] { Tap(FKey(*FString::Chr(FChar::ToUpper(L))), L); }); Then([Tap] { Tap(EKeys::Enter); }); }, [this, Folder]
+			{ TEXT("words"), .8f, [this, Tap] { for (const TCHAR L : FString(TEXT("test"))) Then([Tap, L] { Tap(FKey(*FString::Chr(FChar::ToUpper(L))), L); }); Then([Tap] { Tap(EKeys::Enter); }); }, [this, Folder, ZipTo]
 			{
 				FString Text; FFileHelper::LoadFileToString(Text, *(Folder() / TEXT("problem.json")));
-				return Text.Contains(TEXT("\"test\"")) && !GetWorld()->IsPaused();
+				TArray<FString> Zips;
+				if (!ZipTo.IsEmpty()) IFileManager::Get().FindFiles(Zips, *(ZipTo / TEXT("*.zip")), true, false);
+				if (Zips.Num()) UE_LOG(LogTemp, Display, TEXT("MENU: %s has %lld KB"), *Zips[0], IFileManager::Get().FileSize(*(ZipTo / Zips[0])) / 1024);
+				return Text.Contains(TEXT("\"test\"")) && !GetWorld()->IsPaused() && (ZipTo.IsEmpty() || (Zips.Num() == 1 && IFileManager::Get().FileSize(*(ZipTo / Zips[0])) > 50000));
 			} },
 			{ TEXT("later"), 2.f, [this] { Round->Crowd()->Clear(); Round->LandSurfers(3); Round->Xp += 777; Round->Car()->BackToStart(); }, [this, Was] { return Round->Crowd()->Alive() < Was->Alive && Round->Xp != Was->Xp && FVector::Dist(Round->Car()->GetActorLocation(), Was->Car) > 2000.; }, false },
 			{ TEXT("back"), .7f, [this] { FString Why; if (!FProblems::Moments().Num() || !FProblems::GoTo(GetWorld(), FProblems::Moments()[0].Key, Why)) UE_LOG(LogTemp, Display, TEXT("MENU: can't go back: %s"), *Why); }, [this, Was]

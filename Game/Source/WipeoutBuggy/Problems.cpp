@@ -20,6 +20,7 @@
 #include "Misc/Paths.h"
 #include "Moments.h"
 #include "PlayLog.h"
+#include "ProblemZip.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SafeFile.h"
@@ -46,6 +47,24 @@ namespace ProblemKey
 	static FString GoesTo;
 	static float Ready = 0.f;
 	static FString LastFolder;
+	/** This one still becomes a zip, and has waited this long for its picture. */
+	static FString ZipOf;
+	static float ZipWaits = 0.f;
+
+	/** The picture comes with the next frame. */
+	static bool PictureThere() { return FPaths::FileExists(ZipOf / TEXT("picture.png")); }
+	static bool MakeZip(UTunePanel* P)
+	{
+		const FString Of = ZipOf;
+		ZipOf.Reset();
+		bool bElsewhere = false;
+		const FString File = FProblemZip::ForFriend(Of, bElsewhere);
+		if (P) P->Say(File.IsEmpty() ? FString(TEXT("Written down, but the zip couldn't be saved. Is the disk full?"))
+			: bElsewhere ? TEXT("The desktop is locked, so the zip is in the folder that opens now:\n") + FPaths::GetCleanFilename(File)
+			: TEXT("It's on your desktop. Send it to whoever gave you the game:\n") + FPaths::GetCleanFilename(File), 8.f);
+		if (bElsewhere && !File.IsEmpty() && !FSafeFile::IsTest()) FPlatformProcess::ExploreFolder(*FPaths::GetPath(File));
+		return !File.IsEmpty();
+	}
 
 	static void ClearBox(UWorld* Closing)
 	{
@@ -132,8 +151,10 @@ void FProblems::Press(UWorld* W)
 {
 	using namespace ProblemKey;
 	if (bTyping || ShowIn > 0.f || !W) return;
+	if (UPlayLog* Log = UPlayLog::Get(W)) Log->WriteNow();
 	Place = Report(W, Kinds[0], FString());
 	Kind = 0; Words.Reset();
+	ZipOf = FProblemZip::On() ? Place : FString(); ZipWaits = 0.f;
 	if (bAsks) ShowIn = 0.25f; // after the picture, so the question isn't in it
 	else if (UTunePanel* P = Panel(W)) P->Say(TEXT("Written down"));
 }
@@ -155,7 +176,7 @@ void FProblems::Show(UWorld* W)
 		[
 			SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 20)).ColorAndOpacity(FLinearColor(1.f, 0.72f, 0.1f)).WrapTextAt(900.f).Text_Lambda([]
 			{
-				return FText::FromString(FString(Kinds[Kind]) + TEXT(", written down with a picture. A few words?\n\n") + Words + TEXT("_\n\nEnter: done     Tab: problem, annoying, great or idea     Escape: no words"));
+				return FText::FromString(FString(Kinds[Kind]) + TEXT(", written down with a picture. A few words?\n\n") + Words + TEXT("_\n\nEnter: done     Tab: problem, annoying, great or idea     Escape: no words") + (ZipOf.IsEmpty() ? TEXT("") : TEXT("\n\nThen there's a zip on your desktop that you can send. The game itself sends nothing.")));
 			})
 		]
 	];
@@ -175,10 +196,13 @@ void FProblems::Finish(UWorld* W, bool bWords)
 	const FString File = Place / TEXT("problem.json");
 	if (const TSharedPtr<FJsonObject> O = Load(File)) { O->SetStringField(TEXT("kind"), Kinds[Kind]); O->SetStringField(TEXT("words"), bWords ? Words.TrimStartAndEnd() : FString()); Save(File, O.ToSharedRef()); }
 	bOld = true;
+	// While the world still stands, so nobody drives through the moment it takes.
+	const bool bZips = !ZipOf.IsEmpty();
+	if (bZips && PictureThere()) MakeZip(Panel(W));
 	// The round may have its own reason to stand still.
 	const ARoundGame* R = Round(W);
 	if (W && !bStoodStill && !(R && (R->IsPaused() || R->IsBuilding() || R->IsPicking() || R->CountDown() > 0.f))) UGameplayStatics::SetGamePaused(W, false);
-	if (UTunePanel* P = Panel(W)) P->Say(TEXT("Written down"));
+	if (UTunePanel* P = Panel(W); P && !bZips) P->Say(TEXT("Written down"));
 }
 
 bool FProblems::Key(UWorld* W, const FKeyEvent& E)
@@ -253,6 +277,8 @@ void FProblems::Tick(UWorld* W, float Real)
 	using namespace ProblemKey;
 	if (!W) return;
 	if (ShowIn > 0.f && (ShowIn -= Real) <= 0.f) Show(W);
+	// Without the question, or when the map changed while it was open. After three seconds it goes without a picture.
+	if (!ZipOf.IsEmpty() && !bTyping && ShowIn <= 0.f && ((ZipWaits += Real) > 3.f || PictureThere())) MakeZip(Panel(W));
 	// The countdown after a pause must not start the world while somebody is typing.
 	if (bTyping && !W->IsPaused()) UGameplayStatics::SetGamePaused(W, true);
 	if (GoesTo.IsEmpty()) return;
@@ -285,6 +311,12 @@ namespace ProblemKey
 		UTunePanel* Me = &TheMenu;
 		P.Action(TEXT("Something is wrong, annoying or great"), [Me] { FProblems::Press(Me->World()); }, [] { return FString(TEXT("F3")); });
 		P.Switch(TEXT("F3 asks for a few words"), "ProblemAsks", [] { return FProblems::bAsks; }, [](bool b) { FProblems::bAsks = b; });
+		P.Switch(TEXT("F3 also puts a zip on the desktop, to send"), "ProblemZip", [] { return FProblemZip::On(); }, [](bool b) { FProblemZip::On() = b; });
+		P.Action(TEXT("Put the last one on the desktop as a zip"), [Me]
+		{
+			if (ProblemKey::LastFolder.IsEmpty()) { Me->Say(TEXT("None yet since the game started. F3 keeps one")); return; }
+			ProblemKey::ZipOf = ProblemKey::LastFolder; ProblemKey::MakeZip(Me);
+		});
 		P.Choice(TEXT("Go back to a kept moment (Enter)"), NAME_None, [] { TArray<FString> L; for (const TPair<FString, FString>& M : FProblems::Moments()) L.Add(M.Value); if (L.IsEmpty()) L.Add(TEXT("none yet")); return L; }, [] { return Which; }, [](int32 I) { Which = I; })
 			.OnEnter([Me]
 			{

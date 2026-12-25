@@ -35,6 +35,8 @@ jobs:
             '/Game/Config/**' \
             '/Game/Source/**' \
             '/Game/Tools/**' \
+            '/Game/Friends/**' \
+            '/art/screens/fonts/OFL-*.txt' \
             '/data/**' \
             '/sim/**' \
             '/harness/**' \
@@ -48,6 +50,9 @@ jobs:
 
       - name: Check that the line under each upgrade path still fits the tower table
         run: python3 harness/path_lines_check.py
+
+      - name: Test the script that makes the zip for friends
+        run: python3 Game/Tools/test_make_zip.py
 
       - name: Install build tools
         run: |
@@ -136,6 +141,8 @@ jobs:
             '/Game/Config/**' \
             '/Game/Source/**' \
             '/Game/Tools/**' \
+            '/Game/Friends/**' \
+            '/art/screens/fonts/OFL-*.txt' \
             '/data/**' \
             '/sim/**' \
             '/harness/**'
@@ -169,6 +176,9 @@ jobs:
 
       - name: Test that the gentler first hour never changes a save that wasn't empty
         run: python3 harness/harness.py firsthour
+
+      - name: Test that the zip a friend sends after F3 has no names or folder paths in it
+        run: python3 harness/harness.py problemzip
 
       - name: Test the tip before the first flyers and how the game reads which towers hit them
         run: python3 harness/harness.py flyers
