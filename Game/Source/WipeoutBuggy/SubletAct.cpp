@@ -97,10 +97,10 @@ public:
 
 	virtual void Think(float Dt, TArray<FSurfer*>& InRange) override
 	{
-		if (Ship >= 0.f) { Deliver(Dt); return; }
-		if (Wants("Move")) Try();
 		const float Leash = Reach() * FSublet::Lease / 100.f;
 		const FVector2f Door(Home.GetLocation().X, Home.GetLocation().Y);
+		if (Ship >= 0.f) { Deliver(Dt); CheckOut(false); Roommates(Dt, Door, Leash); return; }
+		if (Wants("Move")) Try();
 		const ABuggyPawn* Car = R.Car();
 		if (Wants("Home")) { FollowUntil = 0; HomeUntil = Now() + 8.0; Prey = INDEX_NONE; Way.Reset(); }
 		const bool bFollows = Car && Now() < FollowUntil && FVector::Dist2D(Car->GetActorLocation(), Home.GetLocation()) < Leash * 1.6f;
@@ -114,7 +114,12 @@ public:
 			else
 			{
 				Prey = INDEX_NONE;
-				if (Now() >= HomeUntil) if (const FSurfer* S = Choose(Door, Leash)) { Prey = S->Id; if (!Go(S->Pos)) { NotNow.Add(S->Id, Now() + 4.0); Prey = INDEX_NONE; } }
+				if (Now() >= HomeUntil)
+				{
+					const FSurfer* S = Choose(Door, Leash);
+					if (!S && FVector2f::Distance(Here(), Door) > Leash * 0.5f) S = Choose(Here(), Cm("ShipRadius") * 1.5f);
+					if (S) { Prey = S->Id; if (!Go(S->Pos)) { NotNow.Add(S->Id, Now() + 4.0); Prey = INDEX_NONE; } }
+				}
 				if (Prey == INDEX_NONE) Go(Home.GetLocation());
 			}
 			for (auto It = NotNow.CreateIterator(); It; ++It) if (Now() > It.Value()) It.RemoveCurrent();
@@ -182,7 +187,8 @@ public:
 			FVector To = FVector::ZeroVector;
 			float Z;
 			if (bToMe) To = Car->GetActorLocation() + Car->GetActorForwardVector() * 2500.;
-			if ((bToMe || Cluster(FVector2f(R.Map().Tank.X, R.Map().Tank.Y), 60000.f, Cm("ShipRadius"), 14, To, Taken)) && FShore::CanStand(R, FVector2f(To.X, To.Y), To.Z + 60.f, Z))
+			const bool bFound = bToMe || Cluster(Door, Leash, Cm("ShipRadius"), 14, To, Taken) || Cluster(FVector2f(R.Map().Tank.X, R.Map().Tank.Y), 60000.f, Cm("ShipRadius"), 14, To, Taken);
+			if (bFound && FShore::CanStand(R, FVector2f(To.X, To.Y), To.Z + 60.f, Z))
 			{
 				ShipTo = FVector(To.X, To.Y, Z);
 				Ship = 0.f; Slam = -1.f; bWalks = false; Prey = INDEX_NONE; Way.Reset();
