@@ -38,6 +38,7 @@ public:
 	~FSpecialEnemies();
 	/** Keep is the crowd's list of meshes, so nobody throws away what they carry. */
 	void Setup(ACrowd& InCrowd, ARoundGame& InRound, FEnemyDress& InDress, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Keep);
+	void Detach();
 	/** Everyone is gone, and the numbers may have changed. */
 	void Clear();
 

@@ -711,7 +711,7 @@ private:
 	TArray<int32> Bosses;
 	bool bHasDyingBoss = false;
 
-	ARoundGame* Round = nullptr;
+	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	const FRoadMap* Map = nullptr;
 	FCrowdCells<300> Cells;
 	FCrowdCells<1200> WideCells;

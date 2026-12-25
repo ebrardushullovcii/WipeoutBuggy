@@ -21,6 +21,7 @@ class FOutputDevice;
  * tank    do floods from the water cannon reach surfers who are already at the tank?
  * smash   freezes a boss with Absolute Zero and rams it
  * merged  builds and merges one (-Merged=CarWash) or all (-Merged=all) merged towers, takes standing and attack pictures, measures hits/damage/frames, sells or splits and restarts
+ * crowd_endplay  ends ACrowd before an occupied Sublet Hotel and a busy Whistler, checking Detach() and tower EndPlay()
  * film    from the driver's seat.  -Mixes=00+32+62  -TowerVideo=file.mp4 -FFmpeg=...
  * Results go to Saved/TowerTests.
  */
@@ -61,6 +62,8 @@ private:
 	void LookMerged(float Yaw, float Back, float Up, float High, float ForwardShift = 0.f);
 	void RecordMerged(int32 LeftTowers, int32 LeftActors, int32 LeftSurfers);
 	void FinishMerged();
+	void StartCrowdEndPlay();
+	void CrowdEndPlay(float Dt);
 	/** For those two: health of everyone last frame, and what they lost. */
 	TMap<int32, float> Healths;
 	TSet<int32> Hurt;
@@ -103,6 +106,12 @@ private:
 		TArray<float> FramesMs;
 	};
 	FMergedRun Merge;
+	struct FCrowdEndRun
+	{
+		TWeakObjectPtr<ATowerActor> Sublet, Whistler;
+		int32 SubletSite = INDEX_NONE, WhistlerSite = INDEX_NONE;
+	};
+	FCrowdEndRun CrowdEnd;
 	TSharedPtr<FOutputDevice> LogCatcher;
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;

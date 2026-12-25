@@ -87,6 +87,9 @@ ACrowd::ACrowd()
 
 void ACrowd::EndPlay(const EEndPlayReason::Type Reason)
 {
+	Newer.Detach();
+	Special.Detach();
+	Fresh.Detach();
 	ActivePools.Reset();
 	bPoolsBound = false;
 	Super::EndPlay(Reason);

@@ -20,6 +20,7 @@ public:
 	~FNewerEnemies();
 	/** Keep is the crowd's list of meshes, so nobody throws the gear away. */
 	void Setup(ACrowd& InCrowd, ARoundGame& InRound, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Keep);
+	void Detach();
 	/** Everyone is gone, and the numbers may have changed. */
 	void Clear();
 

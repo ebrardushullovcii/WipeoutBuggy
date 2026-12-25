@@ -108,7 +108,13 @@ TArray<FWaveGroup> FSpecialEnemies::InWave(const TArray<FWaveGroup>& Planned) co
 
 // ---------------------------------------------------------------- coming and going
 
-FSpecialEnemies::~FSpecialEnemies() { if (Current == this) Current = nullptr; }
+FSpecialEnemies::~FSpecialEnemies() { Detach(); }
+
+void FSpecialEnemies::Detach()
+{
+	if (Current == this) Current = nullptr;
+	Crowd = nullptr; Round = nullptr; Dress = nullptr;
+}
 
 void FSpecialEnemies::Setup(ACrowd& InCrowd, ARoundGame& InRound, FEnemyDress& InDress, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Keep)
 {

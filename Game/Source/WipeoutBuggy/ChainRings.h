@@ -16,6 +16,7 @@ class FChainRings
 {
 public:
 	void Setup(ACrowd& InCrowd, ARoundGame& InRound, const FEnemyDress& InDress) { Crowd = &InCrowd; Round = &InRound; Dress = &InDress; }
+	void Detach() { Crowd = nullptr; Round = nullptr; Dress = nullptr; }
 	/** Everybody is gone. Lets go of the car if a ring had it. */
 	void Clear();
 	bool HasActive() const { return Active != 0; }

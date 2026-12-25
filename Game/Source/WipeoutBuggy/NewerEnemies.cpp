@@ -14,7 +14,14 @@ namespace
 
 FName FNewerEnemies::Burning() { return BurnName; }
 
-FNewerEnemies::~FNewerEnemies() { if (Current == this) Current = nullptr; }
+FNewerEnemies::~FNewerEnemies() { Detach(); }
+
+void FNewerEnemies::Detach()
+{
+	if (Current == this) Current = nullptr;
+	Crowd = nullptr; Round = nullptr;
+	Chains.Detach();
+}
 
 void FNewerEnemies::Setup(ACrowd& InCrowd, ARoundGame& InRound, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Keep)
 {
@@ -60,6 +67,7 @@ void FNewerEnemies::Spawned(FSurfer& S)
 
 void FNewerEnemies::Advance(float Dt)
 {
+	if (!Crowd) return;
 	Chains.Advance(Dt);
 
 	const double Now = Crowd->Clock();

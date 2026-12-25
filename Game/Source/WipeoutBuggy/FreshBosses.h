@@ -28,6 +28,7 @@ class FFreshBosses
 public:
 	~FFreshBosses();
 	void Setup(ACrowd& InCrowd, ARoundGame& InRound);
+	void Detach();
 	/** Everyone is gone, and the numbers may have changed. */
 	void Clear();
 	bool HasMinds() const { return !Minds.IsEmpty(); }
