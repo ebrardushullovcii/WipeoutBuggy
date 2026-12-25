@@ -50,7 +50,8 @@ class Trip:
             for f, text in self.files.items():
                 (self.data / f).write_text(text, encoding="utf-8")
         self.player = scenario.parse(f"name: x\nmap: Coast\nrounds: 1\n\n[a]\ndifficulty: Easy\nplayer: {'planner' if who == 'good' else 'average'}\n", "x")["jobs"][0]
-        self.things = mixes.Things(scenario.Tables()) if who == "good" else None
+        self.things = mixes.Things(scenario.Tables()) if who in ("good", "average-four") else None
+        self.skip = []
 
     # ---- what went wrong, and what is only worth knowing
     def bad(self, text):
@@ -91,8 +92,8 @@ class Trip:
         job = {"name": "journey", "journey": True, "shop": self.shop, "difficulty": difficulty, "map": where, "switches": f"-Waves=Normal -ProfileDir={self.save}", "last_wave": 0, "garage": 1,
                "fast": True, "style": self.player["style"], "player": self.player["player"], "first": [], "then": [], "files": self.files, "seeds": [self.no], "workers": 1, **more}
         if self.things:
-            # A good player chooses: the four towers and the way to play of the big count's good setup (mixes.py), as far as the save has them.
-            mx = mixes.mix("good", self.no, self.things)
+            # A player who chooses: the four towers and the way to play of the big count's good setup or of its average player (mixes.py), as far as the save has them.
+            mx = mixes.mix("good" if self.who == "good" else "average", self.no, self.things)
             job.update(player=mixes.orders(mx, self.no)["player"], towers=mx["kinds"])
         (folder / "job.json").write_text(json.dumps(job), encoding="utf-8")
         start = time.time()
@@ -230,7 +231,7 @@ class Trip:
                 break
             nxt, through = ORDER[i + 1], False
             for n in range(self.tries * 4):
-                s = self.race(nxt, self.who if self.who == "good" or n < self.tries * 2 else "good")
+                s = self.race(nxt, "good" if self.who == "good" or n >= self.tries * 2 else "average")
                 through = bool(s.get("opened"))
                 if through:
                     break
@@ -243,7 +244,7 @@ class Trip:
             # The way goes on after the last map: the other stars, which open the last towers and tower spots.
             if not self.start:
                 self.round("Coast", "Easy", endless=True, last_wave=35)
-            for where in ORDER:
+            for where in [m for m in ORDER if m not in self.skip]:
                 for n in range(self.medium):
                     s = self.round(where, "Medium")
                     if s["result"] == "won":
@@ -294,9 +295,10 @@ def main():
     a.add_argument("--first-hour", dest="first_hour", action="store_true", default=None, help="with FirstHour switched on, whatever data/rules.csv says")
     a.add_argument("--no-first-hour", dest="first_hour", action="store_false", help="with FirstHour switched off, whatever data/rules.csv says")
     a.add_argument("--out", default=None, help="where the save and the steps go")
-    a.add_argument("--player", default="average", choices=["average", "good"], help="average: the average robot in rounds and races, with every tower there is room for. good: the big count's good setup in rounds, which chooses four towers, and the good driver in races")
+    a.add_argument("--player", default="average", choices=["average", "average-four", "good"], help="average: the average robot in rounds and races, with every tower there is room for. average-four: the big count's average player, who picks four towers by chance. good: the big count's good setup in rounds, which chooses four towers, and the good driver in races")
     a.add_argument("--shop", default="upgrades", choices=["upgrades", "cars", "nothing"], help="what the garage points go to before every round: the cheapest upgrade, the cheapest car, or nothing")
     a.add_argument("--from", dest="start", default=None, help="a folder with a Profile.json: the trip starts from a copy of that save and plays only what comes after the last map, every map on Medium")
+    a.add_argument("--skip", default="", help="maps to leave out after the last map, with commas")
     a.add_argument("--medium", type=int, default=1, help="how often each map is tried on Medium until it's won")
     a.add_argument("--seed", type=int, default=0, help="another number gives other rounds")
     a.add_argument("--tries", type=int, default=3, help="how often a map is tried before the trip gives up. A race is tried four times as often")
@@ -305,7 +307,9 @@ def main():
     missing = [m for m in ORDER + list(RACE_TO.values()) if not (harness.maps() / f"{m}.bin").exists()]
     if missing:
         sys.exit(f"The solid ground of {', '.join(missing)} is missing in {harness.maps()}. Export it with sim/drive/export_world.py, see docs/harness.md")
-    trip = Trip(args.out or harness.RUNS / ("journey" if args.first_hour is None else "journey-first-hour" if args.first_hour else "journey-no-first-hour"), args.first_hour, args.tries, args.player, args.shop, args.start, args.medium, args.seed).play()
+    trip = Trip(args.out or harness.RUNS / ("journey" if args.first_hour is None else "journey-first-hour" if args.first_hour else "journey-no-first-hour"), args.first_hour, args.tries, args.player, args.shop, args.start, args.medium, args.seed)
+    trip.skip = [m for m in args.skip.split(",") if m]
+    trip.play()
     print()
     print(trip.report())
     sys.exit(1 if trip.wrong else 0)
