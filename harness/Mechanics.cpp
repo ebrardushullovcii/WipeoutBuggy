@@ -18,8 +18,11 @@
 #include "Loadout.h"
 #include "MaxAct.h"
 #include "MergedTowers.h"
+#include "Moments.h"
 #include "NewCars.h"
+#include "Profile.h"
 #include "RoundGame.h"
+#include "RoundSave.h"
 #include "RouteFinder.h"
 #include "TowerActor.h"
 #include <cmath>
@@ -570,6 +573,47 @@ namespace
 		CheckAllFinite(*Round, "Endless");
 	}
 
+	/** The round's time, which the results show and a win keeps, loses nothing in a round that is hours old. A float that adds up frames ran 0.4% slow there. */
+	static void TestRoundTimeKeepsStep()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car);
+		if (!Round) return;
+		// A round saved by a version before this one has its seconds in the same place, and goes on from them.
+		const UProfile* Me = UProfile::Get(Round);
+		if (!Me) { Expect(false, "RoundTime: no profile"); return; }
+		Round->News.RoundSeconds = 5000.f;
+		const TSharedRef<FJsonObject> Saved = FRoundSave::Snap(*Round, *Me);
+		StepWorld(W, 20.f);
+		FString Why;
+		Expect(FMoments::Start(*Round, Saved, Why), "RoundTime: the saved round didn't start: " + std::string(TCHAR_TO_UTF8(*Why)));
+		Expect(FMath::Abs(Round->News.RoundSeconds - 5000.f) < 0.02f, "RoundTime: a round saved at 5000 s came back at " + std::to_string(Round->News.RoundSeconds));
+		// The file brings the usual tank back, and nobody defends it here. The time stops with the round.
+		Round->TankHealth = Round->TankMax = 5000000.f; Round->Health = Round->MaxHealth = 5000000.f;
+		StepWorld(W, 60.f);
+		Expect(!Round->IsOver(), "RoundTime: the continued round ended during the test");
+		Expect(FMath::Abs(Round->News.RoundSeconds - 5060.f) < 0.02f, "RoundTime: 60 s after a round saved at 5000 s it says " + std::to_string(Round->News.RoundSeconds));
+
+		for (const float From : { 0.f, 1500.f, 14400.f })
+		{
+			// As a round brings it that was saved after that many seconds.
+			Round->News.RoundSeconds = From;
+			StepWorld(W, 60.f);
+			const float Passed = Round->News.RoundSeconds - From;
+			Expect(FMath::Abs(Passed - 60.f) < 0.02f, "RoundTime: 60 s after " + std::to_string(int(From)) + " s counted as " + std::to_string(Passed));
+		}
+		{
+			// The F1 switch off is the clock as it was, which is how this test knows that it would notice.
+			const TGuardValue<bool> Off(ARoundGame::bExactTime, false);
+			Round->News.RoundSeconds = 14400.f;
+			StepWorld(W, 60.f);
+			Expect(Round->News.RoundSeconds - 14400.f < 59.9f, "RoundTime: with the switch off, 60 s after 14400 s counted as " + std::to_string(Round->News.RoundSeconds - 14400.f) + ", so the old clock isn't the old clock");
+		}
+		Round->News.RoundSeconds = 14400.f;
+		StepWorld(W, 60.f, 1.f / 144.f);
+		Expect(FMath::Abs(Round->News.RoundSeconds - 14460.f) < 0.02f, "RoundTime: 60 s at 144 pictures a second after 14400 s counted as " + std::to_string(Round->News.RoundSeconds - 14400.f));
+	}
+
 	/** PR #417 finding 1: FRouteFinder's thread_local scratch must stay clean when a bigger grid follows a smaller one. */
 	/** One path's upgrade never undoes a better one of the other path or a lower tier, and a switch like the one huge bolt stays a switch. */
 	static void TestUpgradesBetterValueWins()
@@ -845,6 +889,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps)
 		{ "routefinder_grid_growth", TestRouteFinderGridGrowth },
 		{ "upgrades_better_value_wins", TestUpgradesBetterValueWins },
 		{ "maxact_hear_cache_invalidation", TestMaxActHearCache },
+		{ "round_time_keeps_step", TestRoundTimeKeepsStep },
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
 	};
 
