@@ -517,24 +517,32 @@ void ARoundGame::Fight(float Dt)
 	{
 		News.WaveSeconds = Now - WaveClock;
 		if (RushAt > 0.0 && Now >= RushAt) { RushAt = 0.0; Noise2D("LastRush"); }
-		const int32 Most = ACrowd::MostAtOnce();
-		int32 Popped = 0;
-		while (Popped < Queue.Num() && Queue[Popped].At <= Now && Surfers->Alive() < Most)
-		{
-			const FGroup G = Queue[Popped++];
-			const FWaveInfo& W = Waves[WaveNow - 1];
-			const bool bBoss = FGameData::Get().Enemy(G.Enemy).bBoss;
-			const FVector2f Ship = Roads.Roads[G.Road].At(4.f);
-			Noise("Arrive", FVector(Ship.X, Ship.Y, 300.));
-			for (int32 i = 0; i < G.Count; ++i)
-				Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * 6.f, Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth * TougherBosses : DifficultyInfo().EnemyHealth * TougherSurfers)), W.DamageMultiplier * DifficultyInfo().EnemyDamage);
-		}
-		if (Popped > 0) Queue.RemoveAt(0, Popped, EAllowShrinking::No);
 	}
 	News.RoundSeconds += bRunning ? Dt : 0.f;
 	Surfers->PassTime(Dt);
 	const float Think = Beat.Take(Dt); // 0 in most pictures when they come fast
-	if (Think > 0.f) { const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(Think); }
+	if (Think > 0.f)
+	{
+		if (Phase == ERoundPhase::Fighting)
+		{
+			const double SpawnNow = Surfers->Clock();
+			const int32 Most = ACrowd::MostAtOnce();
+			int32 Popped = 0;
+			while (Popped < Queue.Num() && Queue[Popped].At <= SpawnNow && Surfers->Alive() < Most)
+			{
+				const FGroup G = Queue[Popped++];
+				const FWaveInfo& W = Waves[WaveNow - 1];
+				const bool bBoss = FGameData::Get().Enemy(G.Enemy).bBoss;
+				const FVector2f Ship = Roads.Roads[G.Road].At(4.f);
+				Noise("Arrive", FVector(Ship.X, Ship.Y, 300.));
+				for (int32 i = 0; i < G.Count; ++i)
+					Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * 6.f, Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth * TougherBosses : DifficultyInfo().EnemyHealth * TougherSurfers)), W.DamageMultiplier * DifficultyInfo().EnemyDamage);
+			}
+			if (Popped > 0) Queue.RemoveAt(0, Popped, EAllowShrinking::No);
+		}
+		const FFrameCost::FScope Its(FFrameCost::Walk);
+		Surfers->Advance(Think);
+	}
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
 	if (Think > 0.f)
 	{
