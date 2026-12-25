@@ -163,3 +163,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/hitches.md](findings/hitches.md) | Mid-round hitches audit of `Game/Source/WipeoutBuggy`: safe fixes already sent as PRs and ranked report-only stalls (code-analysis estimates) with files, lines and repro steps |
 ||||||| e50dbf72
 | [findings/races.md](findings/races.md) | Races audit across all 7 tracks and 16 cars (769 harness races): win-rate tables, overhanging boardwalk traps, car balance, obstacles and repro commands |
+| [findings/endless-long.md](findings/endless-long.md) | Endless mode past 150 waves across all 8 maps: wave-start freezes, `int32`/`float` overflows (`+inf`/`-nan`), unbounded containers, and per-map measurements |
