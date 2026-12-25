@@ -207,6 +207,8 @@ void ARaceDirector::SetDriver(FName Who)
 	if (Who.IsNone()) return;
 	Driver = Who;
 	bDressed = true;
+	// A test dresses the player from its own car and driver. Without this the choice was undone at once, or did nothing but change the face.
+	if (IsTest()) TestDriver = Who;
 	if (PlayerId >= 0 && Racers[PlayerId].Car) Racers[PlayerId].Car->SetDriver(Who);
 	DressPlayer();
 }
