@@ -200,7 +200,7 @@ private:
 	void DrawBridges(float Extra);
 	void MakeWarnings();
 	void MakeEffects(float Dt);
-	void PlayerKeys(float Dt);
+	void PlayerKeys();
 	void StartFall(FRacer& R, float S, float U, int32 Cut, const TCHAR* Why);
 	void PutBack(FRacer& R, float Speed);
 	void Finish(FRacer& R);

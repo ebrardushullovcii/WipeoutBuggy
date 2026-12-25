@@ -337,7 +337,7 @@ void ARaceDirector::Tick(float Dt)
 		for (FRacer& X : Racers) if (X.Rival) { X.Rival->TuneTo(X.Type, PlayerTuning()); TellTop(X); }
 	}
 
-	PlayerKeys(Dt);
+	PlayerKeys();
 	BeatLeft += Dt;
 	if (!bBeatStarted) { bBeatStarted = true; BeatLeft = FMath::Max(BeatLeft, RaceBeatStep); }
 	while (BeatLeft >= RaceBeatStep - 1e-5f)
@@ -354,10 +354,10 @@ void ARaceDirector::Tick(float Dt)
 
 void ARaceDirector::StepRace(float Step)
 {
-	for (FRacer& X : Racers)
+	if (Phase == ERacePhase::Count && PlayerId >= 0 && Racers[PlayerId].Car && Cast<APlayerController>(Racers[PlayerId].Car->GetController()))
 	{
-		if (X.Rival) X.Rival->LatchInput();
-		else if (X.Car && X.Car->bAutoDrive) X.Car->LatchAutoInput();
+		const bool bGas = Racers[PlayerId].Car->GetInput().Throttle > 0.5f;
+		GasAge = bGas ? (GasAge < 0.f ? 0.f : GasAge + Step) : -1.f;
 	}
 	Clock += Step;
 	if (Phase == ERacePhase::Count && Clock >= 0.f)
@@ -377,6 +377,11 @@ void ARaceDirector::StepRace(float Step)
 	MowCorn(Step);
 	Rank(Step);
 	Drive(Step);
+	for (FRacer& X : Racers)
+	{
+		if (X.Rival) X.Rival->LatchInput();
+		else if (X.Car && X.Car->bAutoDrive) X.Car->LatchAutoInput();
+	}
 	FRaceRunUp::Push(*this, Step);
 	Watch(Step);
 	MoveItems(Step);
@@ -450,7 +455,7 @@ TArray<int32> ARaceDirector::GetOrder() const
 	return Order;
 }
 
-void ARaceDirector::PlayerKeys(float Dt)
+void ARaceDirector::PlayerKeys()
 {
 	if (PlayerId < 0) return;
 	FRacer& Me = Racers[PlayerId];
@@ -463,11 +468,6 @@ void ARaceDirector::PlayerKeys(float Dt)
 		ARaceController* C = Phase == ERacePhase::Race ? Cast<ARaceController>(Me.Car->GetController()) : nullptr;
 		if (C) C->Stop(true, true); else Restart();
 		return;
-	}
-	if (Phase == ERacePhase::Count)
-	{
-		const bool bGas = Me.Car->GetInput().Throttle > 0.5f;
-		GasAge = bGas ? (GasAge < 0.f ? 0.f : GasAge + Dt) : -1.f;
 	}
 	if (Phase == ERacePhase::Race && !Me.bFinished && Pressed({ EKeys::E, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_LeftShoulder })) UseItem(Me);
 }
