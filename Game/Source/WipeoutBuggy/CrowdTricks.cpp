@@ -1,6 +1,7 @@
 // What towers talk surfers into: running back home, slipping on ice, being dizzy, freezing, and hurting more for a while.
 // Part of ACrowd, like Bosses.cpp. Rules and numbers follow sim/more-towers.mjs and data/README.md.
 #include "Crowd.h"
+#include "EnemyDress.h"
 #include "Nonstop.h"
 #include "NorbertAct.h"
 #include "RoundGame.h"
@@ -64,7 +65,11 @@ void ACrowd::Wear(FSurfer& S, float Taken, float Seconds, bool bWash)
 {
 	if (S.bDead) return;
 	if (Now >= S.WornUntil || Taken >= S.Worn) { S.Worn = Taken; S.WornUntil = Now + Seconds; }
-	S.bWashed |= bWash;
+	if (!bWash || S.bWashed) return;
+	S.bWashed = true;
+	// Pots and pans are gone at once, with a puff, so it shows who takes full hits from now on. Rubber rings go at the next hit, in FNewerEnemies::Takes.
+	static const FName Kitchen("SurferKitchen");
+	if (S.Info->Name == Kitchen && FEnemyDress::bWashOff) Round->FoamPuff(S.Pos + FVector(0, 0, 120), 1.f);
 }
 
 void ACrowd::Weaken(FSurfer& S, float Share, float Seconds)

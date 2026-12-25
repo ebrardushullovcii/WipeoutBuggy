@@ -96,7 +96,8 @@ float FNewerEnemies::ThroughArmor(const FDamageFrom& From) const
 
 float FNewerEnemies::Takes(FSurfer& S, float Damage, const FDamageFrom& From)
 {
-	if (S.Info->Name == KitchenName) return Damage * ThroughArmor(From);
+	// Washed off or carried away, pots and pans protect nobody: Heavy duty, the repo men and Mum tidying up all set bWashed.
+	if (S.Info->Name == KitchenName && !(S.bWashed && FEnemyDress::bWashOff)) return Damage * ThroughArmor(From);
 	if (From.IsCar() || S.Info->Name != RubberName || !bRubber) return Damage;
 	if (S.bWashed)
 	{

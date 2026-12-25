@@ -140,7 +140,7 @@ tower: LifeguardPost 0/5 on square 7
 wave 6: 6 RubberSurfer in groups of 3 on road 1 from 0 over 4
 tower: Whirlpool 0/5 on square 7
 
-# 16. Bank LoanShark T5 Repo men (bWashed) does not strip SurferKitchen armor
+# 16. Bank LoanShark T5 Repo men (bWashed) does not strip SurferKitchen armor (fixed on 25 December, see armor-comes-off.txt)
 [Kitchen_WaterCannon_Alone]
 wave 6: 4 SurferKitchen on road 1 from 0 over 4
 tower: WaterCannon 0/0 on square 8
