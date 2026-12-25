@@ -108,7 +108,7 @@ def load(path, s, rounds, first):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names"])
+    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves"])
     a.add_argument("files", nargs="*")
     a.add_argument("-n", "--rounds", type=int, help="how many rounds for each variant, instead of what the file says")
     a.add_argument("-j", "--workers", type=int, default=os.cpu_count() or 2)
@@ -143,6 +143,9 @@ def main():
             return mixes.main(o, sys.modules[__name__])
         if not (BUILD / "play").exists():
             build(True)
+        if o.what == "saves":
+            r = subprocess.run([str(BUILD / "play"), "saves", str(REPO), str(maps())])
+            sys.exit(r.returncode)
         every = {}
         for f in o.files:
             s = scenario.read(f)
