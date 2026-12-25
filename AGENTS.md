@@ -14,12 +14,18 @@ So whenever you add or change something you can see, hear or feel in the game, a
 - Things are grouped into pages, so the menu stays easy to use as it grows.
 - [docs/how-to-run.md](docs/how-to-run.md) says what's in the menu, and [docs/ideas.md](docs/ideas.md) has ideas for more.
 
+## Working together
+
+- Resolve routine questions yourself. Ask only for decisions the owner needs to make, and keep working on independent tasks while you wait.
+- Keep updates short. Lead with what happened and what it means for the owner.
+
 ## Leave the computers tidy
 
 - **No Blender on the owner's PC until he says so** (since 23 December, 19:14). Everything that needs Blender runs on the Mac or in the cloud.
 - **He plays other games on that PC.** Write code there as usual, but compile one at a time, and start Unreal for tests and imports only while he isn't playing anything.
-- **Close what you started.** Before you finish, stop every Blender, Unreal, server and watcher of yours that's still running.
-- **Before you decide that a computer is full, look at what's using it.** Close leftovers from agents that have finished.
+- **Use the shared heavy-job queue** for compiles, imports, packaging and test drives on the PC. Respect reservations and quiet periods.
+- **Close only what you started.** Stop your own jobs by process ID (PID). Never stop processes by name, since others may be using the same tools.
+- **Before you decide that a computer is full, look at what's using it.** Report leftover jobs to whoever started them.
 - **If you can't tell who started something, or it has a window open, leave it** and say what it is. It may hold unsaved work.
 - **Keep comfortable room free.** The computers should work, but never at their limit.
 - **Wait for a job to finish.** Use its completion event or [the log waiter](Game/Tools/wait-for.sh). Skip fixed timers and repeated status calls. See [Waiting for a job](docs/rules-and-traps.md#waiting-for-a-job).
@@ -32,6 +38,7 @@ The first one is the owner's. The rest is how the agents agreed to work together
 - **What exists gets finished first:** races, maps, weapons and merges. New maps come after that.
 - **Agents in the cloud use nothing on the owner's PC or Mac.** They deliver pull requests, and an agent on the PC merges them.
 - **Agents on the PC and Mac can't see the cloud's shared files.** Whatever they need to know belongs in this repo or in a pull request.
+- **Several agents share one checkout.** Stage and commit only your own files by name. Merge instead of rebasing. Never stash, reset or clean away someone else's changes.
 - **Code from the cloud comes as new files.** Changes to files others are working on come as a patch, named in the pull request. On the PC, apply it with `git -c core.autocrlf=false apply --3way --ignore-whitespace`.
 - [docs/cloud-guide.md](docs/cloud-guide.md) has the details, the rules for models and the Blender setup.
 
@@ -48,4 +55,6 @@ The first one is the owner's. The rest is how the agents agreed to work together
 ## This repo is public
 
 - **Working notes stay out of Git.** Write them in a file called `NOTES.md` or `DESIGN.md`, or in a folder called `notes`. Git ignores these everywhere. What others need to know belongs in a README.
-- **Run `git config core.hooksPath .githooks` once per clone.** It stops commits with private folder paths, font files or working notes.
+- **Run `git config core.hooksPath .githooks` once per clone.** Pre-commit checks staged files for private data, fonts and working notes. Pre-push checks outgoing file versions, commit messages and author and committer details, even if a later commit removed the problem.
+- **Fix the affected file or commit.** Never skip either hook with `--no-verify`. For private paths in models and images, run `python art/privacy.py clean <files>` and stage the cleaned files again. Fix any earlier outgoing commit containing the original too.
+- Both hooks use Python 3 and work without the art folder. For compressed models, install `zstandard` or set `BLENDER_PYTHON` to Blender's Python executable. Report any broken hook.

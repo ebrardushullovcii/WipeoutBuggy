@@ -53,6 +53,12 @@ bash Game/Tools/wait-for.sh -f 'MENU: FAILED,' 'MENU: ALL GOOD,' "$log"
 
 ## Traps
 
+- **Keep scripts in one shell.** Nested PowerShell, Bash and Python commands can lose quotes and backslashes. Run a script file instead. Convert Git Bash paths to native paths before passing them to Windows tools.
+- **Keep the command's exit code.** A successful `tail` can hide a failed build. In Bash, use `set -o pipefail` for pipelines. For separate commands save `status=$?` immediately, show the log, then `exit "$status"` in the script.
+- **Check the menu log too.** Even after a zero exit code, look for `MENU: ALL GOOD,` and check for `WRONG` or `FAILED` in the fresh log. Confirm screenshots exist before opening them.
+- **The simulation shares two slices of source.** Keep the anonymous namespace in `CarsNew.cpp` and the section from `GROUND = (` up to `def trunk(` in `Game/Tools/export_art.py`. Run `python sim/test_slices.py` after editing either.
+- **A local ground file takes priority.** The simulation reads `sim/ground-<map>.bin.gz` first, then the game's grid in `data`, then the heights in `sim`. The example writer creates a local override from heights. After table, tuning or ground changes, run `node sim/check-data.mjs` and `node sim/check-ground.mjs Coast` or substitute the affected map.
+- **Keep prop bakes in a sibling staging folder.** `Game/Tools/bake_props.py` validates inputs and finishes the bake before replacing the previous output. Run `python Game/Tools/test_bake_props.py` after changing it.
 - **A constructor in C++ can't set mass or centre of mass.** The editor accepts it, packaging fails. Do it in `BeginPlay`.
 - **Never set the car's velocity directly.** Use `LaunchFrom`, `PlaceAt`, `AddBoost` and `Recover`.
 - **Never edit `Content` or `ArtCache` by hand.** The import rebuilds them.
