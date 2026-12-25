@@ -141,6 +141,8 @@ public:
 	void LaunchFrom(const FVector& Speed, const FVector& From);
 	/** Puts the car down upright, at rest or already moving. */
 	void PlaceAt(const FVector& Where, const FVector& Heading, float Speed = 0.f, bool bCutCamera = true);
+	/** Clears per-round/per-race driving, recovery and physics state before starting anew in the same process. */
+	void ResetState();
 	/** Thrown with this speed in cm/s, without any show. */
 	void Toss(const FVector& Speed);
 	/** Slows the car by a share, down to a least speed in m/s. For running into things. */

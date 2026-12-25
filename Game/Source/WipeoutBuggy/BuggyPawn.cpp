@@ -469,10 +469,34 @@ void ABuggyPawn::SetWrecked(bool bOn)
 	for (int32 i = 0; i < 4; ++i) Burst(GetActorLocation(), EBuggyGround::Mud, 14, 1.f);
 }
 
-void ABuggyPawn::BackToStart()
+void ABuggyPawn::ResetState()
 {
 	bHeld = false; bHasDriven = false; bBoostOn = bBoostHeld = false;
 	Safe.Reset();
+	BounceRest = 0.f;
+	SafeTimer = StuckTime = LyingTime = HardTime = HopRest = 0.f;
+	LastRecovery = -100.f;
+	Hops = 0;
+	Recoveries = Dips = TotalHops = 0;
+	Touched.Reset(); CamBlock.Reset(); Troubles.Reset(); Caught = PutBack::FTroubles();
+	bSurfing = false; Surfed = Swing = SurfLift = 0.f;
+	WantNose = NoseUp = StuntTurn = Rears = 0.f;
+	SmokeDebt = DustDebt = FlameDebt = 0.f;
+	FullGas = 0.f; bBoostWas = false;
+	BikeLean = WeightUp = WeightSpeed = JawOpen = JawSpeed = FlapOpen = 0.f;
+	for (float& WT : WheelTurn) WT = 0.f;
+	bWasWet = false;
+	CornSays = 1.f; MapSays = FMapForces();
+	Wanted = Used = FBuggyInput();
+	FScopeLock Lock(&Guard);
+	Sim.ResetAll();
+	SharedInput = FBuggyInput();
+	State = Sim.State;
+}
+
+void ABuggyPawn::BackToStart()
+{
+	ResetState();
 	const FTransform At = Map ? Map->Start : GetActorTransform();
 	PlaceAt(At.GetLocation(), At.GetRotation().GetForwardVector());
 	AddBoost(-1.f);
@@ -535,16 +559,15 @@ void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Spe
 	FVector Ground = Where, Up = FVector::UpVector;
 	PutBack::Floor(*GetWorld(), Where, 20000.f, Shape->HullHeight + Shape->Roof.Z + Shape->RoofSize.X, Q, Ground, Up); // the road, not a shortcut that crosses over it
 	const FQuat Turn = FRotationMatrix::MakeFromZX(Up, Flat).ToQuat();
+	const FVector Vel = Turn.GetForwardVector() * Speed * 100.f;
 	SetActorLocationAndRotation(Ground + Up * (Shape->HullHeight + 14.f), Turn, false, nullptr, ETeleportType::ResetPhysics);
-	Hull->SetPhysicsLinearVelocity(Turn.GetForwardVector() * Speed * 100.f);
+	Hull->SetPhysicsLinearVelocity(Vel);
 	Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
 	{
 		FScopeLock Lock(&Guard);
-		Sim.ClearAir();
-		Sim.SpinOut(0.f, 0, 1.f);
-		Sim.State.WaterDepth = 0.f; // or the next frame thinks it's still under water
+		Sim.ResetMotion(Vel);
+		State = Sim.State;
 	}
-	State.WaterDepth = 0.f;
 	if (bCut)
 	{
 		bCutCamera = true;
