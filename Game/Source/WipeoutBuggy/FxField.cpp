@@ -87,7 +87,7 @@ void AFxField::Throw(FFxShot Shot)
 	Shots.Add(MoveTemp(Shot));
 }
 
-void AFxField::Splash(const FVector& At, float Power, EFxLook Look, const FVector& Drift)
+void AFxField::Splash(const FVector& At, float Power, EFxLook Look, const FVector& Drift, TOptional<float> KnownGroundZ)
 {
 	Power *= FWeaponShow::Part(0.4f);
 	if (Look != EFxLook::Heat) { Recent += 1.f; Power *= FClearFight::Splash(Recent); }
@@ -95,7 +95,7 @@ void AFxField::Splash(const FVector& At, float Power, EFxLook Look, const FVecto
 	if (!FViewCull::Current(GetWorld()).CanSpawnUnseenFx(At, 350.f)) return;
 	{
 		const FWeaponShow::FScope Done(FWeaponShow::Of, 1.f); // the strips are smaller already
-		if (StripFx::Splash(this, At, Power, Look, Drift)) return;
+		if (StripFx::Splash(this, At, Power, Look, Drift, KnownGroundZ)) return;
 	}
 	const int32 N = FMath::Clamp(FMath::RoundToInt(5 + 15 * Power), 4, 40);
 	const FLinearColor C = Tint(Look);

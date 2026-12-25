@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include <atomic>
 
 class FJsonObject;
 
@@ -18,7 +19,10 @@ public:
 	FSafeFile(const FString& InName, bool bInMemory) : Name(InName), bMemory(bInMemory) {}
 
 	TSharedRef<FJsonObject> Load(EFound& Found);
-	bool Save(const TSharedRef<FJsonObject>& Root);
+	bool Save(const TSharedRef<FJsonObject>& Root) { return SaveText(MakeText(Root)); }
+	/** The two halves of that. The text is made on the game's own thread, and the files can be written on another one, see SaveWriter.h. */
+	static FString MakeText(const TSharedRef<FJsonObject>& Root);
+	bool SaveText(const FString& Text);
 	/** Keeps today's file under another name for good, before something like a fresh start. */
 	void SetAside(const TCHAR* Why) const;
 
@@ -27,9 +31,12 @@ public:
 	/** True when this run must not read or write what belongs to the player. */
 	static bool IsTest();
 	/** For tests: every try to write fails, like on a full disk. */
-	static inline bool bPretendFull = false;
+	static inline std::atomic<bool> bPretendFull{ false };
+	/** For tests: rests this many seconds before every step of a save, with half a file or none at all lying there meanwhile. Also -SlowSaves=0.5. */
+	static std::atomic<float>& PretendSlow();
 
 private:
+	static bool Slowly();
 	FString Path(const TCHAR* Extra = TEXT("")) const { return Folder() / Name + Extra + TEXT(".json"); }
 	static TSharedPtr<FJsonObject> Read(const FString& File);
 

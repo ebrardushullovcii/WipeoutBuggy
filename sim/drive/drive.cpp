@@ -1,5 +1,10 @@
 // Test drivers for the maps: many kinds of drivers in every car, with the game's own driving code, and a note of everything that goes wrong.
 //   drive level.txt level.bin out < jobs         every job is: seed car stage driver seconds [from to], and with from and to it writes the car's path instead
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
+#include <string>
+#include <thread>
 #include "BuggySim.cpp"
 #include "cars.inl" // the cars, cut out of the game's code by drive.py
 #include "car.h"
@@ -171,9 +176,21 @@ static void run(const Level& L, const Plan& P, const Job& J, std::vector<Seen>& 
 	}
 }
 
+static int workerCount(unsigned detected) {
+	const char* ci = std::getenv("CI");
+	std::string ciValue = ci ? ci : "";
+	for (char& c : ciValue) c = std::tolower(static_cast<unsigned char>(c));
+	const bool inCI = ciValue == "1" || ciValue == "true" || ciValue == "yes" || ciValue == "on";
+	const int available = detected ? detected : (inCI ? 4 : 1);
+	const int defaultWorkers = inCI ? available : std::clamp(available / 2, 1, 4);
+	const char* setting = std::getenv("DRIVE_WORKERS");
+	const long requested = setting ? std::strtol(setting, nullptr, 10) : 0;
+	return requested > 0 ? int(std::min<long>(requested, available)) : defaultWorkers;
+}
+
 int main(int n, char** v) {
 	Level L; if (n < 4 || !read(L, v[1], v[2])) { fprintf(stderr, "drive level.txt level.bin out < jobs\n"); return 1; }
-	const int cores = std::max(1u, std::thread::hardware_concurrency()); 
+	const int cores = workerCount(std::thread::hardware_concurrency());
 	const bool race = !L.road.empty(); const Ways G(L); Plan P{G}; std::vector<int> goals; Dice R(7);
 	const auto add = [&](const FVector& p) { const int i = G.nearOpen(p); if (i >= 0) goals.push_back(i); };
 	for (auto& s : L.spots) { if (s.kind == "Recovery" || s.kind == "Loot" || s.kind == "Spawn" || s.kind == "TowerSquare" || s.kind == "Shrine") add(s.at); if (s.kind == "Fun") P.fun.push_back(s.at); if (s.kind == "Loot" || s.kind == "TowerSquare" || s.kind == "Shrine" || s.kind == "Fun" || s.kind == "Jet" || s.kind == "Path") P.look.push_back(s.at); }

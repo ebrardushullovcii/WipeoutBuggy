@@ -43,7 +43,7 @@ if ($Map -ne 'Coast') {
   if (-not $NoBlender -and $Only -in 'all', 'map', 'plants') {
     $out = Join-Path $cache "plants-$Map"
     if (Test-Path $out) { Remove-Item $out -Recurse -Force }
-    Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_plants.py'), '--', (Join-Path $Art $own.plants_from), $cache, $Map) "export-plants-$Map")
+    Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_plants.py'), '--', (Join-Path $Art $own.plants_from), $cache, $Map) "export-plants-$Map")
   }
   $env:WB_MAP = $Map
   $stages = @{ all = 'paint,plants,meshes,map'; map = 'paint,plants,meshes,map'; plants = 'plants,map'; look = 'paint,map' }[$Only]
@@ -136,16 +136,16 @@ if ($Only -in 'all', 'effects') {
   if ($LASTEXITCODE) { throw 'Could not copy the strips.' }
 }
 if ($Only -notin 'look', 'screens', 'effects', 'drivers' -and -not (Test-Path "$cache\noise.png")) {
-  Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_noise.py'), '--', "$cache\noise.png") 'noise'
+  Add-Tool $Blender @('-b', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_noise.py'), '--', "$cache\noise.png") 'noise'
 }
 if ($Only -notin 'screens', 'effects', 'drivers') {
-  Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_water.py'), '--', $cache) 'water'
-  Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_birds.py'), '--', $cache) 'birds'
+  Add-Tool $Blender @('-b', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_water.py'), '--', $cache) 'water'
+  Add-Tool $Blender @('-b', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_birds.py'), '--', $cache) 'birds'
 }
 if ($Only -in 'all', 'map', 'plants') {
   $out = Join-Path $cache 'plants'
   if (Test-Path $out) { Remove-Item $out -Recurse -Force }
-  Add-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_plants.py'), '--', (Join-Path $Art 'plants'), $cache) 'export-plants'
+  Add-Tool $Blender @('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_plants.py'), '--', (Join-Path $Art 'plants'), $cache) 'export-plants'
 }
 $jobs | ForEach-Object { Wait-Tool $_ }
 }

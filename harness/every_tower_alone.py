@@ -10,7 +10,7 @@ Options:
   --all-pairs                     Run every build x every enemy (225 x 31 = 6,975 duels)
   --fps 120                       Simulation frame rate (default: 120)
   --seed 1                        Round seed (default: 1)
-  -j 4                            Parallel worker processes (default: CPU count)
+  -j 4                            Parallel worker processes (default: all CPUs in CI, half up to four locally)
   --json FILE                     Write structured JSON results to FILE
   --report                        Summarize cached results without running new rounds
 """
@@ -19,12 +19,13 @@ import concurrent.futures
 import csv
 import hashlib
 import json
-import os
 import subprocess
 import sys
 import time
 from collections import defaultdict
 from pathlib import Path
+
+from worker_limits import default_workers
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -396,7 +397,7 @@ def main():
     p.add_argument("--fps", type=int, default=120, help="Frame rate (default: 120)")
     p.add_argument("--difficulty", default="Medium", choices=("Easy", "Medium", "Hard"))
     p.add_argument("--seed", type=int, default=1)
-    p.add_argument("-j", "--workers", type=int, default=os.cpu_count() or 4)
+    p.add_argument("-j", "--workers", type=int, default=default_workers())
     p.add_argument("--json", type=Path, default=RUNS / "results.json")
     p.add_argument("--report", action="store_true", help="Only print summary from existing --json file")
     o = p.parse_args()

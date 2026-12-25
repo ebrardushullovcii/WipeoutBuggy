@@ -2,7 +2,7 @@
 .SYNOPSIS
   Goes through all menus by itself, checks what they do, and takes a picture of every page. Never touches your saved game.
 .EXAMPLE
-  .\Test-Menus.ps1                        # everything, two side by side. Needs about 6 GB of free memory
+  .\Test-Menus.ps1                        # two side by side with 6 GB free, otherwise one at a time
   .\Test-Menus.ps1 -Tests tour -Size 1280x720
   .\Test-Menus.ps1 -Tests real   # a whole round from the menu, played to the end. Takes minutes
   .\Test-Menus.ps1 -Tests film -Video D:\menus.mp4   # films the way from the title into a round, and back to the garage
@@ -43,9 +43,24 @@ function Test-Result($Job) {
   [bool]($lines -match 'ALL GOOD')
 }
 
-# Two lanes. The saving tests follow each other, because each one reads what the last one wrote.
+# Only the tour can run alongside the others. Each saving test reads what the last one wrote.
+$others = @($Tests | Where-Object { $_ -ne 'tour' })
+$parallel = $false
+if (-not $OneByOne -and $others.Count -and $Tests -contains 'tour') {
+  try {
+    # FreePhysicalMemory is in KB. Check once, before starting either copy of the game.
+    $parallel = (Get-CimInstance Win32_OperatingSystem -ErrorAction Stop).FreePhysicalMemory -ge (6GB / 1KB)
+  } catch {
+    Write-Warning 'Could not read free memory. Running one menu test at a time.'
+  }
+}
 $lanes = @()
-if ($OneByOne) { $lanes += , $Tests } else { $lanes += , @($Tests | Where-Object { $_ -eq 'tour' }); $lanes += , @($Tests | Where-Object { $_ -ne 'tour' }) }
+if ($parallel) {
+  $lanes += , @($Tests | Where-Object { $_ -eq 'tour' })
+  $lanes += , $others
+} else {
+  $lanes += , $Tests
+}
 $todo = @($lanes | Where-Object { $_ } | ForEach-Object { $q = [Collections.Queue]::new(); $_ | ForEach-Object { $q.Enqueue($_) }; [pscustomobject]@{ Queue = $q; Job = $null } })
 $bad = @()
 while ($todo | Where-Object { $_.Job -or $_.Queue.Count }) {

@@ -11,15 +11,19 @@ sudo apt-get install -y clang make xz-utils          only if clang is missing
 python3 harness/harness.py run harness/scenarios/first-look.txt
 ```
 
-**The save files** have their own tests: `python3 harness/harness.py saves` loads and saves the profile, the round, the settings, the F1 file, the hats and the race times, healthy, damaged, cut short and with a full disk. Each test runs in its own process, so one crash doesn't stop the rest. GitHub's check runs them too. A fix for damaged files must leave a healthy one alone, and three of the tests hold a large healthy save against that.
+**The save files** have their own tests: `python3 harness/harness.py saves` loads and saves the profile, the round, the settings, the F1 file, the hats and the race times, healthy, damaged, cut short and with a full disk. Each test runs in its own process, so one crash doesn't stop the rest. Each one also runs a second time with a slow disk and a real thread that writes, and `beside_closed_in_the_middle` ends the game at 40 moments of one save. GitHub's check runs them too. A fix for damaged files must leave a healthy one alone, and three of the tests hold a large healthy save against that.
 
 **Which towers hit flyers** is checked twice: `python3 harness/flyer_check.py` plays every tower and tier against kite surfers and compares with `data/tower_flyers.csv`, and `python3 harness/harness.py flyers` tests the tip. See [flyers.md](flyers.md).
 
 **The line under each upgrade path** is checked by `python3 harness/path_lines_check.py`, which needs no build: every tower has a line for both paths, and a line that names an amount ("a third more") or a tier has the stat behind it in its row of `data/path_lines.csv`, which must still fit `data/tower_stats.csv`.
 
+**Bosses, special enemies and surprises** have three blocks in a round's results, written only when there was something: `bosses` (for each boss his wave, how long he lived, how he ended, how close he came to the tank, what the tank, the car and the towers lost while he lived, and each move with how often and how long), `specials` (how many of each kind came and what was true at each step of their job) and `surprises` (which small ones ran, and how often the chest ran and Dustin came). They only read, so a round plays the same with them. `harness/mixes.py` keeps `bosses`. `python3 harness/harness.py surprises` plays every surprise through four endings, and `python3 harness/harness.py specials` tests the lullaby singer beside the car and Excess Baggage's bite. What they found first is in [findings/bosses-specials-surprises-in-the-harness.md](findings/bosses-specials-surprises-in-the-harness.md).
+
 **The gentler first hour** has its own: `python3 harness/harness.py firsthour` checks that a save which wasn't empty never changes (down to the bytes of its file), that the switch can be flipped in the middle of a first round, and what a new start gets. See [first-hour.md](first-hour.md).
 
 **GitHub's check** builds the harness once and then tests on four machines side by side: `tests` (the save tests, the mechanics, the first hour, the risky systems and `first-look`), `smoke` (every tower, weapon, item and boss), and the two halves of `against-unreal` as `play (1)` and `play (2)`. `check` at the end is green only when all of them are, so it stays the one name to look at. A new test goes where it fits, or gets a job of its own in [build-check.yml](../.github/workflows/build-check.yml) when it takes more than a minute. `python3 harness/check_rounds.py out.json` is what fails a scenario there: a round that broke, got stuck or missed a piece of art.
+
+The harness defaults to half the logical processors locally, with at least one worker and at most four. In CI (`CI=true` or `CI=1`), it defaults to all logical processors. Set `HARNESS_BUILD_JOBS` for compilation and `WORKERS` or `-j` for rounds. The separate driving simulation uses the same default and reads `DRIVE_WORKERS`.
 
 The first start compiles the game, about two minutes. After that, four cores play 30 to 40 rounds of five to eight waves a minute, and 6 to 10 full rounds of 30 waves.
 

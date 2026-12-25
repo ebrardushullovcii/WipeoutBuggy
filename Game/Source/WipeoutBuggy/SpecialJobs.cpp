@@ -452,6 +452,8 @@ void FSpecialEnemies::RunCastles()
 bool FSpecialEnemies::CanSleep(const ATowerActor& T) const
 {
 	if (T.IsKnockedOut() || Naps.ContainsByPredicate([&T](const FNap& N) { return N.Who.Get() == &T; })) return false;
+	// A tower the car stands beside would wake in the same moment, so nobody sings for it.
+	if (Round && Round->Car() && Round->GapToCar(T.GetActorLocation()) < Num("WakeWithin") * 100.f) return false;
 	for (const TPair<int32, FJob>& J : Jobs) if (J.Value.Is == ESpecialJob::Singer && J.Value.Phase == 1 && J.Value.Tower.Get() == &T) return false;
 	return true;
 }
@@ -496,6 +498,8 @@ bool FSpecialEnemies::MoveSinger(FSurfer& S, FJob& J, float Dt, const FVector2f&
 		// The long high note ends when the tower falls asleep.
 		if (!J.bDone && J.Timer >= Whole - TowerSleeps) { J.bDone = true; if (S.Kind && Dress->Move(S.Info->Name, High)) Show(J, High); }
 		if (J.Timer < Whole) return true;
+		// The car came beside the tower during the song: it stays awake, and he walks on without a bow.
+		if (Round->Car() && Round->GapToCar(T->GetActorLocation()) < Num("WakeWithin") * 100.f) { J.Timer = 0.f; Enter(J, 0); return false; }
 		FNap& N = Naps.AddDefaulted_GetRef();
 		N.Who = J.Tower;
 		N.Since = Now;

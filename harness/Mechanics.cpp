@@ -718,6 +718,38 @@ namespace
 		Expect(SamePath(HugeFirst, HugeSecond), "RouteFinder: huge grid first call differed from repeat call");
 	}
 
+	/** Sending riders to the car and bringing back whoever is stuck each happen once a second, and never in the same picture. */
+	static void TestCrowdSecondJobsApart()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 48);
+		if (!Round || !Car) return;
+		ACrowd& C = *Round->Crowd();
+		int32 Riders = 0, Backs = 0, Both = 0;
+		const auto Play = [&](float Dt, int32 Pictures)
+		{
+			for (int32 i = 0; i < Pictures; ++i)
+			{
+				const double RiderWas = C.RiderWait, BackWas = C.BringBackWait;
+				W->Step(Dt);
+				if (Round->GetPhase() != ERoundPhase::Fighting) continue;
+				const bool bRider = C.RiderWait < RiderWas, bBack = C.BringBackWait < BackWas && C.BringBackWait < 0.4; // put back to a half only means that it was moved
+				Riders += bRider; Backs += bBack; Both += bRider && bBack;
+			}
+		};
+		Round->StartWave();
+		C.BringBackWait = C.RiderWait; // the worst start: both clocks in step
+		Play(1.f / 60.f, 600);
+		Expect(Riders >= 9 && Riders <= 10, "riders once a second, got " + std::to_string(Riders));
+		Expect(Backs >= 9 && Backs <= 10, "brought back once a second, got " + std::to_string(Backs));
+		Expect(Both == 0, "never in the same picture, got " + std::to_string(Both));
+		Expect(FMath::IsNearlyEqual(FMath::Abs(C.RiderWait - C.BringBackWait), 0.5, 1e-3), "half a second apart, got " + std::to_string(C.RiderWait - C.BringBackWait));
+		// Pictures of different length and a few long ones don't bring them together.
+		for (const float Dt : { 0.005f, 0.05f, 0.0333f, 0.2f, 0.011f }) Play(Dt, 60);
+		Expect(Both == 0, "nor with uneven pictures, got " + std::to_string(Both));
+	}
+
 	/** Verifies FMax's Hear() cache invalidates on talker move, live stat edit, and destroyed tape source at the same clock tick. */
 	static void TestMaxActHearCache()
 	{
@@ -858,6 +890,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps)
 		{ "upgrades_better_value_wins", TestUpgradesBetterValueWins },
 		{ "maxact_hear_cache_invalidation", TestMaxActHearCache },
 		{ "round_time_keeps_step", TestRoundTimeKeepsStep },
+		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
 	};
 
 	int Passed = 0;

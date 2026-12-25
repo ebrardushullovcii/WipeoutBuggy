@@ -140,6 +140,32 @@ struct FGroundHeights
 		if (B.IsEmpty()) B.Init(Unknown, 64 * 64);
 		B[(X & 63) * 64 + (Y & 63)] = Height;
 	}
+	void ClearCell(int32 X, int32 Y)
+	{
+		Holes.Remove(FIntPoint(X, Y));
+		const int32 BX = (X >> 6) + Half, BY = (Y >> 6) + Half;
+		if (uint32(BX) >= Side || uint32(BY) >= Side || Blocks.IsEmpty()) return;
+		TArray<float>& B = Blocks[BX * Side + BY];
+		if (!B.IsEmpty()) B[(X & 63) * 64 + (Y & 63)] = Unknown;
+	}
+	void Reset()
+	{
+		Blocks.Reset();
+		Holes.Reset();
+	}
+	int32 BlockCount() const
+	{
+		int32 Count = 0;
+		for (const TArray<float>& B : Blocks) if (!B.IsEmpty()) ++Count;
+		return Count;
+	}
+	size_t MemoryBytes() const
+	{
+		size_t Bytes = size_t(Blocks.Num()) * sizeof(TArray<float>);
+		for (const TArray<float>& B : Blocks) Bytes += size_t(B.Num()) * sizeof(float);
+		Bytes += size_t(Holes.Num()) * (sizeof(FIntPoint) + sizeof(FHoles) + 16);
+		return Bytes;
+	}
 	TMap<FIntPoint, FHoles> Holes;
 
 private:

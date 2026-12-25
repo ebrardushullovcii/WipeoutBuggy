@@ -6,6 +6,7 @@
 #include "Crowd.h"
 #include "GameData.h"
 #include "GameFramework/Actor.h"
+#include "HeightCache.h"
 #include "Nonstop.h"
 #include "RoadMap.h"
 #include "TowerArt.h"
@@ -133,6 +134,7 @@ public:
 	ARoundGame();
 	virtual ~ARoundGame() override;
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float Dt) override;
 
 	// ---- what a player can do
@@ -311,6 +313,8 @@ public:
 	ABuggyPawn* Car() const { return Buggy; }
 	ACrowd* Crowd() const { return Surfers; }
 	AFxField* Fx() const { return Effects; }
+	FHeightCache& GroundHeights() { return Heights; }
+	const FHeightCache& GroundHeights() const { return Heights; }
 	ATankActor* Tank() const { return WaterTank; }
 	const FRoadMap& Map() const { return Roads; }
 	ATowerActor* Tower(int32 Index) const { return Towers.IsValidIndex(Index) ? Towers[Index].Get() : nullptr; }
@@ -439,6 +443,7 @@ private:
 	UPROPERTY() TObjectPtr<ALootField> Chests;
 
 	FRoadMap Roads;
+	FHeightCache Heights;
 	TArray<FWaveInfo> Waves;
 	FCarInfo CarInfo;
 	FName Difficulty = "Medium";

@@ -193,7 +193,7 @@ jobs:
       - name: Verify every Ready tower, merged tower, weapon, super weapon, item, and boss works
         run: python3 harness/smoke_check.py
 
-  # About two minutes of rounds, on a machine of its own so that no other part waits for them.
+  # About three minutes of rounds, on a machine of its own so that no other part waits for them.
   flyers:
     needs: build
     runs-on: ubuntu-latest
@@ -205,6 +205,11 @@ jobs:
       - *runs
       - name: Set every tower on every path, and every car weapon, against kite surfers and compare with data/tower_flyers.csv
         run: python3 harness/flyer_check.py
+
+      - name: Play every surprise through four endings, and test the lullaby singer and Excess Baggage beside the car
+        run: |
+          python3 harness/harness.py surprises
+          python3 harness/harness.py specials
 
   # The longest scenario, half of its variants on each machine. Their seeds and rounds are the same as in one piece.
   play:

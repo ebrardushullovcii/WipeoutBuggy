@@ -13,6 +13,7 @@
 #include "RoundGame.h"
 #include "SharedSettings.h"
 #include "SignKit.h"
+#include "SpeedSwitches.h"
 #include "TankActor.h"
 #include "TowerArt.h"
 #include "TunePanel.h"
@@ -154,8 +155,25 @@ namespace EnginePicture
 
 		P.Switch(TEXT("Windows lets the game go first while it's in front"), "EngGameFirst",
 			[] { return FGameFirst::IsOn(); },
-			[](bool bOn) { FGameFirst::Set(bOn); }).EveryCar();
+			[](bool bOn)
+			{
+				if (bOn == FGameFirst::IsOn()) return;
+				FGameFirst::Set(bOn);
+				// "What costs speed" has a line for the same thing. It says the same from here on, in the menu and in the saved values,
+				// or the older choice over there would come back at the next start and "Reset every switch" would pass this one by.
+				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "GameFirst") Sw.Now = bOn == FGameFirst::ComesOn() ? 0 : bOn ? 1 : 2;
+			}).EveryCar();
 		P.Action(TEXT("The game's priority in Windows right now"), nullptr, [] { return FGameFirst::Summary(); });
+		P.Switch(TEXT("Keep shader and background pools at lowest priority while game goes first"), "EngCalmPools",
+			[] { return FGameFirst::IsCalmPoolsOn(); },
+			[](bool bOn)
+			{
+				if (bOn == FGameFirst::IsCalmPoolsOn()) return;
+				FGameFirst::SetCalmPools(bOn);
+				// Keep the matching line on "What costs speed" in sync so both pages, saved values, and ResetAll agree.
+				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "CalmPools") Sw.Now = bOn ? 1 : 0;
+			}).EveryCar();
+		P.Action(TEXT("Shader and background pools held at lowest right now"), nullptr, [] { return FGameFirst::PoolsSummary(); });
 
 		P.Choice(TEXT("HZB occlusion culling"), "EngHzbOcc",
 			[] { return TArray<FString>{ TEXT("Hardware queries (0)"), TEXT("HZB (1)") }; },
