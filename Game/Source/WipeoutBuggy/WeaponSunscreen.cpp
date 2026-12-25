@@ -78,6 +78,7 @@ public:
 			}
 		}
 		if (Patches.IsEmpty() && Rested.Num() > 200) Rested.Reset();
+		else if (Rested.Num() > 500) for (auto It = Rested.CreateIterator(); It; ++It) if (T >= It.Value()) It.RemoveCurrent();
 		Patches.RemoveAll([T](const FPatch& P) { return T >= P.Until + DryTime; });
 	}
 
@@ -94,6 +95,7 @@ public:
 		const double T = Now();
 		const FVector C = CarAt();
 		TArray<TPair<float, int32>> Order;
+		Order.Reserve(Patches.Num());
 		for (int32 i = 0; i < Patches.Num(); ++i) Order.Add({ (float)FVector::DistSquared(Patches[i].At, C), i });
 		const int32 Cap = IsOn() ? MostTiles : MostSeen;
 		if (Order.Num() > Cap) Order.Sort([](const auto& A, const auto& B) { return A.Key < B.Key; });
