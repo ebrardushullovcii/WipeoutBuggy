@@ -1,6 +1,6 @@
 # Ten small surprises
 
-Ten Blender sketches for review. Nothing here is in the game. Each view is 4.7 m above the ground with a 90° horizontal field of view.
+The ten approved sketches are below. Each model guide has the exported pieces, timing and two new camera checks. [Build and verify the models](source/README.md). Each view is 4.7 m above the ground with a 90° horizontal field of view.
 
 ![The five favourites above the five I would drop first](sheet.jpg)
 
@@ -51,6 +51,8 @@ Three surfboards jam sideways in a security gate. Ram the stack. The boards shoo
 ## Moon
 
 ### Crater Mice · 18 s · ★ Favourite
+
+[Models and timing](crater-mice/README.md)
 
 Three mice in space suits nibble holes in the moon. Tap a helmet before its owner ducks back in. Each mouse spits out 10 XP.
 
