@@ -134,7 +134,7 @@ const TCHAR* FSmallSurprises::Title(ESmall Which) const { return All[(int32)Whic
 void FSmallSurprises::Reset(ARoundGame& Game, FRandomStream& Luck)
 {
 	End(Game);
-	Done = LastWave = 0; AskIn = 0.f;
+	Done = LastWave = RunningWave = 0; RunningWaveStarted = -1000.0; AskIn = 0.f;
 	bSwapped = Luck.FRand() < 0.5f;
 	Host = ASurprises::Of(&Game);
 	bPrepared = false;
@@ -144,6 +144,7 @@ void FSmallSurprises::End(ARoundGame& Game)
 {
 	FSmallSurprise* It = Now();
 	Running = ESmall::Num; // first, because stopping one may ask who is running
+	RunningWave = 0; RunningWaveStarted = -1000.0;
 	if (It) It->Stop(Game);
 }
 
@@ -159,6 +160,7 @@ ESmall FSmallSurprises::Turn(const ARoundGame& Game, int32 Time) const
 
 bool FSmallSurprises::Fits(const ARoundGame& Game) const
 {
+	if (Game.GetPhase() != ERoundPhase::Fighting) return false;
 	const int32 Wave = Game.Wave();
 	return Wave != LastWave && Wave >= FMath::RoundToInt(SmallTools::Num(Done ? TEXT("SmallSecondWave") : TEXT("SmallFirstWave"))) && ASurprises::IsQuietWave(Game)
 		&& Game.Crowd()->Clock() >= Game.News.WaveStarted + SmallTools::Num(TEXT("SmallStartSeconds"));
@@ -169,20 +171,23 @@ void FSmallSurprises::Advance(ARoundGame& Game, float Dt)
 	HatShare = 1.f - FMath::Clamp(SmallTools::Num(TEXT("InspectionHelps")), 0.f, 1.f);
 	if (FSmallSurprise* It = Now())
 	{
-		if (Game.GetPhase() != ERoundPhase::Fighting || !It->Step(Game, Dt)) End(Game);
+		if (Game.GetPhase() != ERoundPhase::Fighting || Game.Wave() != RunningWave || Game.News.WaveStarted != RunningWaveStarted || !It->Step(Game, Dt)) End(Game);
 		return;
 	}
 	if (!bOn || Done > 1 || !Fits(Game)) return;
 	const ESmall Next = Turn(Game, Done);
 	if (Next == ESmall::Num) return;
-	// One that is switched off or has no models yet is skipped, and the other one still gets its wave.
-	if (!On[(int32)Next] || !bArt[(int32)Next]) { ++Done; return; }
+	if (!On[(int32)Next]) { ++Done; return; }
+	if (!bPrepared) return;
+	// One that has no models yet is skipped, and the other one still gets its wave.
+	if (!bArt[(int32)Next]) { ++Done; return; }
 	AskIn -= Dt;
 	if (AskIn > 0.f) return;
 	AskIn = 0.5f;
 	if (!All[(int32)Next]->Start(Game, false)) return;
 	Running = Next;
-	LastWave = Game.Wave();
+	LastWave = RunningWave = Game.Wave();
+	RunningWaveStarted = Game.News.WaveStarted;
 	++Done;
 }
 
@@ -269,6 +274,8 @@ FString FSmallSurprises::StartNow(ARoundGame& Game, ESmall Which)
 	if (!bStandIn[i]) All[i]->Need(Game.Arms()->Art(), Wild);
 	if (!All[i]->Start(Game, true)) return All[i]->Map() == Game.MapName() ? FString(TEXT("Not possible right now")) : FString::Printf(TEXT("Only on this map: %s"), *All[i]->Map().ToString());
 	Running = Which;
+	RunningWave = Game.Wave();
+	RunningWaveStarted = Game.News.WaveStarted;
 	return FString(All[i]->Title()) + TEXT(": here it comes");
 }
 
