@@ -272,6 +272,27 @@ One line for the PC, every choice against today, off, on, on, off within the sam
 
 **The pass that records movement (0.47 ms) stays.** Moving things also draw their depth there, so leaving some out only moves that work to another pass, and TSR would smear them.
 
+### Recording movement in the main step: probably no gain
+
+`r.VelocityOutputPass=1` looks as if it saved the whole 0.34 to 0.57 ms. From Unreal's source, it mostly moves the work. It isn't measured.
+
+- **The orders stay.** Nanite makes Unreal draw the depth of everything first. Today, moving things do that in the movement pass. With the setting, the same things go into the depth pass instead. For the same reason, `r.EarlyZPass=1` changes nothing here.
+- **The corners stay.** The old position of every moving corner is worked out in the main step instead.
+- **Every picture point writes more.** The main step gets one more target of 64 bits, also for things that stand still. At 1920×1080, that's up to 17 MB per picture. Nanite writes it too.
+- **What's really saved** is the small pixel program of the movement pass, and that simple things can use an even simpler depth program.
+- **It doesn't go with `AoBeside`.** Those dark corners are worked out before the main step and need the movement by then. They would get none.
+- It needs a recook, because nearly every paint's program changes. It can't be a switch.
+
+`r.VelocityOutputPass=2` is worse: moving things then get drawn once more.
+
+### For the same recook: `r.DBuffer=False`
+
+Unreal prepares every opaque paint for decals, which are stickers projected onto surfaces. In Direct3D, the main step reads three textures for them at every point, even when there isn't a single decal (`FLATTEN` in `BasePassPixelShader.usf`). **The game has none:** no code makes one, and none of the 10,853 content files in the cloud holds a decal or a decal paint.
+
+- Add `r.DBuffer=False` under `[/Script/Engine.RendererSettings]` in `DefaultEngine.ini` and recook. Nothing should look different.
+- The gain is probably small, a guess is up to 0.1 ms. It isn't measured. It should never cost anything.
+- If decals ever come, it has to go back on.
+
 The three ways left to save time on the dark corners and on the questions "is this hidden?":
 
 `-SpeedTest=merged_crowd+towers_35+crowd_700 -SpeedCompare=AoBeside+Hzb+OccNone -SpeedCompareSeconds=5`
