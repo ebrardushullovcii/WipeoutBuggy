@@ -172,3 +172,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/cars-and-drivers.md](findings/cars-and-drivers.md) | Audit of all 15 cars and 15 drivers against their garage/book text: before/after numbers, fixed bugs (PR #376, PR #379), text-vs-code disagreements, and seeded harness scenarios |
 ||||||| 458b2bd2
 | [findings/tables-against-code.md](findings/tables-against-code.md) | Audit of all 75 CSV tables in `data/` against `Game/Source/WipeoutBuggy`: silently replaced/clamped values, unread rows/stats, unreachable rows, unread columns, seeded reproducers and new `sim/check-data.mjs` checks |
+| [findings/surprises-and-bosses.md](findings/surprises-and-bosses.md) | Audit of all small surprises, Runaway Chest, Dustin, Tank Hats, fresh/original bosses, and Dam Finale across all 8 maps: fixed bugs (PR #396, PR #400), ranked report-only findings, and seeded scenarios |
