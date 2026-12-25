@@ -518,9 +518,20 @@ private:
 		}
 
 		// ---- a boss, for The Big Hunk
-		if (G.bHunk && Now >= G.Next && G.Duty != EDuty::Wrestle && !G.Has.Num())
-			if (FSurfer* Boss = Find(C->Boss() ? C->Boss()->Id : INDEX_NONE); Boss && !Boss->bUnder && !C->InAir(*Boss) && !C->Fresh.IsDown(*Boss) && FVector::Dist2D(Boss->Pos, G.Pos) < 800. + Boss->Info->AttackRange * 100.f && T.Stat("HunkHolds") >= BossWeight)
-				Grip(G, *Boss);
+		if (G.bHunk && Now >= G.Next && G.Duty != EDuty::Wrestle && !G.Has.Num() && T.Stat("HunkHolds") >= BossWeight)
+		{
+			FSurfer* Best = nullptr;
+			double BestD = 1e12;
+			for (const int32 Idx : C->BossIndices())
+			{
+				if (!C->Surfers.IsValidIndex(Idx)) continue;
+				FSurfer& Cand = C->Surfers[Idx];
+				if (Cand.bDead || Cand.bOurs || !Cand.Info->bBoss || Cand.bUnder || C->InAir(Cand) || C->Fresh.IsDown(Cand)) continue;
+				const double D = FVector::Dist2D(Cand.Pos, G.Pos);
+				if (D < 800. + Cand.Info->AttackRange * 100.f && D < BestD) { BestD = D; Best = &Cand; }
+			}
+			if (Best) Grip(G, *Best);
+		}
 		if (G.Duty == EDuty::Wrestle) { Wrestle(G, Dt, Fast); return; }
 
 		// ---- carrying somebody off

@@ -262,6 +262,8 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	void Setup(ARoundGame* InRound, const FRoadMap* InMap);
 	void Clear();
+	/** Restores a set of surfers after Clear()/SendHome() and rebuilds AliveCount, IdIndex, Bosses and spatial cells. */
+	void RestoreSurfers(TArray<FSurfer>&& Kept);
 	/** Live F1 switch: walk only active crowd instance pools per frame instead of all ~471 pools. */
 	static inline bool bActivePools = true;
 	/** Re-syncs sparse active-pool tracking when CrowdActivePools is toggled live in F1. */
@@ -304,6 +306,8 @@ public:
 	void Celebrate();
 	/** Gone without being beaten, so for nobody's XP. */
 	void Leave(FSurfer& S, float Seconds);
+	/** Clears pending surfer bursts, sandcastles and unhatched eggs when a boss kill ends the wave. */
+	void DropPending() { Births.Reset(); Special.ClearCastles(); Fresh.ClearEggs(); }
 	/** Forgets the tank, a tower or the car, and goes on from here: along the road, or over the open ground. */
 	void BackToRoad(FSurfer& S);
 	/** False while a normal surfer stands in for this enemy. */

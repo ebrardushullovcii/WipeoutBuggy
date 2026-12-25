@@ -524,6 +524,24 @@ void ACrowd::Clear()
 	Fresh.Clear();
 }
 
+void ACrowd::RestoreSurfers(TArray<FSurfer>&& Kept)
+{
+	Surfers = MoveTemp(Kept);
+	AliveCount = 0;
+	IdIndex.Reset();
+	Bosses.Reset();
+	bHasDyingBoss = false;
+	for (int32 i = 0; i < Surfers.Num(); ++i)
+	{
+		const FSurfer& S = Surfers[i];
+		IdIndex.Add(S.Id, i);
+		if (!S.bDead) ++AliveCount;
+		if (S.Info && S.Info->bBoss) { Bosses.Add(i); if (S.bDead) bHasDyingBoss = true; }
+		if (S.Id >= NextId) NextId = S.Id + 1;
+	}
+	FillCells();
+}
+
 int32 ACrowd::PickLook(const FSurfer& Me)
 {
 	// Leave out what the four closest ones wear, then take the rarest look that is left. That way twins never stand together.
@@ -1494,7 +1512,7 @@ void ACrowd::Beat(FSurfer& S, const FDamageFrom& From)
 	}
 	else if (S.Info->bFlies) { S.Vel.Z = 0.f; S.GoneAt = Now + 8.0; Play(S, ESurferClip::Slide, 1.f, true); }
 	else Play(S, bOwnEnd ? S.EndClip : (ESurferClip)((int32)ESurferClip::WipeoutA + Dice.RandRange(0, 2)), 1.f, true);
-	if (Now < S.FlatUntil) S.GoneAt = Now; // a pancake doesn't fly, whoever pressed it shows the rest
+	if (Now < S.FlatUntil && !S.Info->bBoss) S.GoneAt = Now; // a pancake doesn't fly, whoever pressed it shows the rest
 	if (S.Info->BurstCount > 0 && !S.bWhole) Burst(S);
 	Round->SurferBeaten(S, From);
 	if (bFrozen && S.ShatterShare > 0.f)
@@ -1763,6 +1781,7 @@ void ACrowd::Allure()
 
 void ACrowd::Celebrate()
 {
+	Fresh.Celebrate();
 	for (FSurfer& S : Surfers) if (!S.bDead) { S.bUnder = false; if (S.Mood != ESurferMood::Fly) S.Vel = FVector::ZeroVector; SetMood(S, ESurferMood::Cheer); }
 }
 

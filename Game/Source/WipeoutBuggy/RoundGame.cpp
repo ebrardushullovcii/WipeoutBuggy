@@ -611,6 +611,7 @@ void ARoundGame::CheckEnd()
 	{
 		// Nobody else comes, and whoever is left goes home, for nobody's XP. The boss stays for its ending.
 		SkipQueue();
+		Surfers->DropPending();
 		for (FSurfer& S : Surfers->Surfers) if (!S.bDead) Surfers->Leave(S, .6f);
 	}
 	// LastWaveGivesUp in the rules table: once everybody of the last wave has landed and no boss is left, the last few give up and leave, for nobody's XP.

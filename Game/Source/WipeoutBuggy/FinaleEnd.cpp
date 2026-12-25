@@ -9,6 +9,7 @@
 #include "FxField.h"
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
+#include "LootField.h"
 #include "MapActors.h"
 #include "MenuScreens.h"
 #include "MovingWater.h"
@@ -16,6 +17,7 @@
 #include "RoundClock.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundSave.h"
 #include "Sea.h"
 #include "SoundBoard.h"
 #include "TankActor.h"
@@ -51,15 +53,16 @@ namespace
 void ADamFinale::WinRound(bool bStay)
 {
 	ACrowd* Crowd = Round->Crowd();
-	if (Round->GetPhase() != ERoundPhase::Fighting) return;
+	const ERoundPhase Was = Round->GetPhase();
+	if (Was != ERoundPhase::Fighting && Was != ERoundPhase::Won) return;
 	// The round only ends when nobody is left. So everybody steps aside for a moment, and comes back to watch.
 	TArray<FSurfer> Rest = MoveTemp(Crowd->Surfers);
 	Round->SkipQueue();
 	RoundClock::SendHome(*Crowd); // the clock goes on: the round may, as an endless one
-	Round->CheckEnd();
+	if (Was == ERoundPhase::Fighting) Round->CheckEnd();
 	if (!bStay) return;
 	Rest.RemoveAll([](const FSurfer& S) { return S.bDead || S.Info->Name == "SurferKing"; });
-	Crowd->Surfers = MoveTemp(Rest);
+	Crowd->RestoreSurfers(MoveTemp(Rest));
 	const double Until = Crowd->Clock() + 30.0;
 	for (FSurfer& S : Crowd->Surfers)
 	{
@@ -82,9 +85,11 @@ void ADamFinale::Begin(EFinaleAct What)
 	const TArray<FFinaleThing>& Things = FFinalePlan::Get().Things;
 	Got.Reset(); Got.SetNum(Things.Num());
 	GotLift.Init(false, 6); GotRing.Init(false, Things.FilterByPredicate([](const FFinaleThing& T) { return !T.bLift; }).Num());
-	// A menu or the building view would stand in front of it.
+	if (What == EFinaleAct::Win) WinRound(true);
+	// A menu, loot picker or the building view would stand in front of it.
+	if (Round->Loot() && Round->Loot()->IsPicking()) Round->Loot()->Close();
 	if (Round->IsBuilding()) Round->SetBuilding(false);
-	if (What == EFinaleAct::Win) { WinRound(true); Speed(FFinalePlan::Get().Rule("SlowSpeed")); }
+	if (What == EFinaleAct::Win) Speed(FFinalePlan::Get().Rule("SlowSpeed"));
 }
 
 void ADamFinale::Finish(bool bToStart)
@@ -201,6 +206,7 @@ float ADamFinale::ResultSeconds() const
 
 int32 ADamFinale::PointsForRide() const
 {
+	if (!Round || !Round->HasSetup() || FRoundSave::Get().HasGuest()) return 0;
 	int32 N = 0;
 	for (bool b : GotRing) N += b;
 	for (bool b : GotLift) N += b;

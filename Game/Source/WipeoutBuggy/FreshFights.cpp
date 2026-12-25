@@ -110,7 +110,7 @@ void FFreshBosses::MeetsCar(FSurfer& S)
 	const FVector D = C->GetActorLocation() - S.Pos;
 	const FVector2f F = Forward(S);
 	const float X = D.X * F.X + D.Y * F.Y, Y = D.Y * F.X - D.X * F.Y, Speed = CarSpeed();
-	if (M.Who == EFreshBoss::Clock)
+	if (M.Who == EFreshBoss::Clock && !(S.Smash > 0.f && Now() < S.FrozenUntil))
 	{
 		// There's room for a car between his legs, and that's where the pendulum swings.
 		if (FMath::Abs(Y) < 185.f && D.Z > -200.f && D.Z < 520.f) { if (FMath::Abs(X) < 260.f && Speed > 4.f) HitPendulum(S, M); return; }
@@ -151,7 +151,7 @@ void FFreshBosses::MeetsCar(FSurfer& S)
 		if (!bSmall) Round->HurtCar(S.Info->RamHurtsCar * Info.RamDamageTaken, S.Info->Name.ToString() + TEXT(" rammed"));
 		Round->Noise("Ram", C->GetActorLocation());
 		if (S.bDead) return;
-		if (M.Who == EFreshBoss::Lobster && bSide && !M.bDown && M.Does != "Tip_Up" && Speed >= Num(M.Who, TEXT("RollFrom"), 10.f))
+		if (M.Who == EFreshBoss::Lobster && M.bArrived && bSide && !M.bDown && M.Does != "Tip_Up" && Speed >= Num(M.Who, TEXT("RollFrom"), 10.f))
 		{
 			StartRoll(S, M, -Out, Num(M.Who, TEXT("RollCar"), 18.f));
 			C->Bump(0.5f, 3.f);
@@ -309,6 +309,7 @@ bool FFreshBosses::Lobster(FSurfer& S, FMind& M, float Dt)
 
 void FFreshBosses::RunWaiters()
 {
+	if (Round->IsOver()) { WaitersDue = 0; return; }
 	if (WaitersDue <= 0) return;
 	const FSurfer* Him = ById(WaitersTo);
 	const int32 Count = WaitersDue, Lord = WaitersTo;
@@ -377,8 +378,9 @@ bool FFreshBosses::Hen(FSurfer& S, FMind& M, float Dt)
 	const FVector2f To = ToCar(S), F = Forward(S);
 
 	// How far the car has come around her without turning back.
-	const float Angle = FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)), Turned = FMath::FindDeltaAngleDegrees(M.CarAngle, Angle);
-	M.CarAngle = Angle;
+	const float Angle = FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X));
+	const float Turned = M.bHasCarAngle ? FMath::FindDeltaAngleDegrees(M.CarAngle, Angle) : 0.f;
+	M.CarAngle = Angle; M.bHasCarAngle = true;
 	if (To.Size() > 4500.f || CarSpeed() < 4.f || (Turned * M.Around < 0.f && FMath::Abs(Turned) > .5f)) M.Around = 0.f;
 	else M.Around += Turned;
 
@@ -709,6 +711,7 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 
 void FFreshBosses::RunSocks(float Dt)
 {
+	if (Round->IsOver()) { Socks.Reset(); return; }
 	const ABuggyPawn* C = Car();
 	int32 Stuck = 0;
 	for (int32 i = Socks.Num() - 1; i >= 0; --i)
