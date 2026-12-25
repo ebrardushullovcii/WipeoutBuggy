@@ -13,8 +13,8 @@ ChestFirstSecond,8,seconds,First map chest of a wave appears after this
 NonstopFirstSeconds,20,seconds,Waves start by themselves: time to build before the first one and after a round was continued
 NonstopNextSeconds,3,seconds,Waves start by themselves: from the end of one wave to the start of the next
 NonstopShareLeft,0.3,share,Waves start by themselves: a wave counts as done when everybody has landed and at most this share of it is left. Not for the last wave and not while a boss is there
-LastWaveGivesUp,0,surfers,In the last wave: once everybody has landed and no boss is left the last ones give up and leave when at most this many are left. 0 means every one has to be beaten and switches it off. 40 is the value that was measured
-RoyalFlushRest,0,seconds,A boss that the whirlpool's Royal Flush sent back is safe from every Royal Flush for this long. 0 switches it off: then one such whirlpool keeps a boss from the tank for good. 120 is the value that was measured
+LastWaveGivesUp,40,surfers,In the last wave: once everybody has landed and no boss is left the last ones give up and leave when at most this many are left. 0 means every one has to be beaten and switches it off. 40 as the owner said yes to on 25 December
+RoyalFlushRest,120,seconds,A boss that the whirlpool's Royal Flush sent back is safe from every Royal Flush for this long. 0 switches it off: then one such whirlpool keeps a boss from the tank for good. 120 as the owner said yes to on 25 December
 ChestEverySeconds,16,seconds,Time between map chests in one wave
 BossChests,2,chests,Chests dropped by a boss
 LootChoices,3,choices,You pick one
@@ -125,7 +125,7 @@ CarDrawSeconds,8,seconds,How long they stay with the car before they walk on to 
 CarDrawRestSeconds,12,seconds,After that they leave the car alone for this long
 CarDrawPace,1.4,x,They run this much faster than usual while they come for the car
 CarDrawFromWave,11,wave,Before this wave nobody turns to the car by themselves
-OutOfReachSeconds,0,seconds,Whoever stands this long where no way leads to the tank (in the water behind a landing or behind a fence) climbs out at the closest place with a way. Bosses always come back. 0 switches it off
+OutOfReachSeconds,8,seconds,Whoever stands this long where no way leads to the tank (in the water behind a landing or behind a fence) climbs out at the closest place with a way. Bosses always come back. 0 switches it off
 OutOfReachClimbs,40,m,Out of reach: land this close is climbed. Further away the surfer is gone and counts as beaten. Bosses come back from any distance
 SurfOn,1,switch,Ride from the landings towards the car. Off sends current riders back to the tank on foot
 SurfFromWave,14,wave,Start sending small groups on their boards to cut across the car's path
