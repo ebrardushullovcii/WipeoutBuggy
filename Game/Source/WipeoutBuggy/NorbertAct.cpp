@@ -388,6 +388,8 @@ private:
 		FVector At;
 		if (!Cluster(Here(), Reach(), 900.f, 8, At) || DistTank(R, FVector2f(At.X, At.Y)) < NoTalk) return false;
 		FTrips& Trips = TripsOf(R);
+		if (Trips.Times.Num() > 512) for (auto It = Trips.Times.CreateIterator(); It; ++It) if (!C->Find(It.Key(), true)) It.RemoveCurrent();
+		if (Read.Num() > 512) for (auto It = Read.CreateIterator(); It; ++It) if (!C->Find(*It, true)) It.RemoveCurrent();
 		const int32 Trust = FMath::RoundToInt(T.Stat("PointMost") * FNorbert::Trust / 100.f);
 		TArray<FSurfer*> Who = C->Gather(FVector2f(At.X, At.Y), Listens);
 		Who.RemoveAll([&](const FSurfer* S) { return !Follows(*S) || Trips.On.Contains(S->Id) || Trips.Times.FindRef(S->Id) >= Trust || (Read.Contains(S->Id) && FNorbert::Trust <= 100.f); });
