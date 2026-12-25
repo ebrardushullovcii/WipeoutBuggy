@@ -166,7 +166,7 @@ def main():
         import random_player
         sys.exit(random_player.main(sys.argv[2:], sys.modules[__name__]))
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "firsthour", "flyers", "random"])
+    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "firsthour", "flyers", "specials", "surprises", "random"])
     a.add_argument("files", nargs="*")
     a.add_argument("-n", "--rounds", type=int, help="how many rounds for each variant, instead of what the file says")
     a.add_argument("-j", "--workers", type=int, default=os.cpu_count() or 2)
@@ -212,6 +212,12 @@ def main():
             sys.exit(r.returncode)
         if o.what == "flyers":
             r = subprocess.run([str(BUILD / "play"), "flyers", str(REPO), str(maps())])
+            sys.exit(r.returncode)
+        if o.what == "specials":
+            r = subprocess.run([str(BUILD / "play"), "specials", str(REPO), str(maps())])
+            sys.exit(r.returncode)
+        if o.what == "surprises":
+            r = subprocess.run([str(BUILD / "play"), "surprises", str(REPO), str(maps())])
             sys.exit(r.returncode)
         if o.what == "firsthour":
             r = subprocess.run([str(BUILD / "play"), "firsthour", str(REPO), str(maps())])

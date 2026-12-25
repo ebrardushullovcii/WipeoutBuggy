@@ -25,6 +25,8 @@
 #include "Leaves.h"
 #include "PuffField.h"
 #include "Sea.h"
+#include "SpecialWatch.h"
+#include "SurpriseWatch.h"
 #include "Checksum.h"
 #include "Profile.h"
 #include "RaceDirector.h"
@@ -461,14 +463,14 @@ namespace
 				if (bWant) { T->Press(Slot, Keys[Slot]); ItemHold = 0.f; break; }
 			}
 		}
-		FBossWatch Bosses;
+		FBossWatch Bosses; FSpecialWatch Specials; FSurpriseWatch Surprised;
 		void Watch(float Dt)
 		{
 			if (bNoLoot) { Game->Loot()->Plan.Reset(); Game->Loot()->Boxes.Reset(); }
 			ThrowItems(Dt);
 			const bool bFights = Game->Phase == ERoundPhase::Fighting, bReady = Game->Phase == ERoundPhase::Ready; LeastCar = FMath::Min(LeastCar, Game->Health / FMath::Max(Game->MaxHealth, 1.f));
 			Shop(); if (Game->Wave() > 0) Stood[Game->Wave()] = Count();
-			Bosses.See(Game, Game->Surfers, Dt);
+			Bosses.See(Game, Game->Surfers, Dt); Specials.See(Game->Surfers, Car, Dt); Surprised.See(Game);
 			if (!PlanWeapons && Player->SavedSite != SiteWas)
 			{
 				// A beginner puts some towers anywhere at all, far from every road.
@@ -640,6 +642,8 @@ namespace
 				if (UPlayLog* L = UPlayLog::Get(Game)) { if (L->bInWave) L->EndWave(); L->Flush(); FString S; FList Waves, Events; if (FFileHelper::LoadFileToString(S, *L->File)) { TArray<FString> Lines; S.ParseIntoArrayLines(Lines); for (const FString& X : Lines) if (const FJson O = Parsed(X)) { const FString Kind = Text(O, TEXT("line")); if (Kind == TEXT("event")) Events.Add(MakeShared<FJsonValueObject>(O)); if (Kind == TEXT("wave")) { FJson By = MakeShared<FJsonObject>(); for (const auto& R : Reached[int32(Num(O, TEXT("wave"), 0))]) By->SetNumberField(FString(R.first.c_str()), R.second); O->SetObjectField(TEXT("reached_tank"), By); FList At; for (const int32 N : Fell[int32(Num(O, TEXT("wave"), 0))]) At.Add(MakeShared<FJsonValueNumber>(N)); O->SetArrayField(TEXT("fell_at"), At); Waves.Add(MakeShared<FJsonValueObject>(O)); } } } All->SetArrayField(TEXT("waves"), Waves); All->SetArrayField(TEXT("events"), Events); }
 				if (Yes(Job, TEXT("moments")) || Moments.Num()) { TArray<FString> Files; IFileManager::Get().FindFiles(Files, *(Saved / TEXT("RoundTests/shots/*.json")), true, false); Files.Sort(); for (const FString& F : Files) if (const FJson M = FMoments::Read(Saved / TEXT("RoundTests/shots") / F)) Moments.Add(MakeShared<FJsonValueObject>(M)); All->SetArrayField(TEXT("moments"), Moments); }
 				if (Bosses.Seen.size()) All->SetArrayField(TEXT("bosses"), Bosses.Json());
+				if (Specials.Kinds.size()) All->SetObjectField(TEXT("specials"), Specials.Json());
+				if (Surprised.Any()) All->SetObjectField(TEXT("surprises"), Surprised.Json());
 				if (Frames.Num()) All->SetArrayField(TEXT("film"), Frames);
 				if (Checksums.Num()) All->SetArrayField(TEXT("checksums"), Checksums);
 			}
