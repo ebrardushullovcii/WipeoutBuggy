@@ -3,6 +3,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
+#include "FirstHour.h"
 #include "GameData.h"
 #include "LootScreen.h"
 #include "RoundScreens.h"
@@ -231,12 +232,18 @@ void SMenuScreens::ResultWon(FPainter& P)
 	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows)
 		if (const FName To = R.Name("Unlocks"); Onward.IsNone() && R.Name("Kind") == "Race" && R.Name("OpensWith") == Round->MapName() && FMenuHooks::Races(To) && Me().IsRaceOpen(To) && !Me().Owns("Map", To)) Onward = To;
 	const bool bRace = !Onward.IsNone();
+	// After a new player's short first round there is no race and no endless yet: the whole coast is next, and the garage has its first points.
+	const bool bShort = Last.bShort;
 	const FCard Cards[2] = {
-		bRace
+		bShort
+			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now the whole coast"), TEXT("That was the warm-up. The real round has more waves, bigger crowds and two bosses."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") }, [this] { StartRound(); } }
+		: bRace
 			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to ") + MapInWords(Onward), TEXT("Beat the surfer gang there to open the next map."), TEXT("Move on"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
 			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : TEXT("Now try ") + (Harder ? Harder->DisplayName : FString()), bHardest ? TEXT("Can you save more water, or be faster?") : TEXT("Bigger crowds that hit harder, for the next star."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") },
 				[this, To = Order[FMath::Min(I + 1, 2)]] { Pick.Difficulty = To; StartRound(); } },
-		FCard{ EPlate::Teal, TEXT("attack"), TEXT("Endless tide"), Me().StarsOn(Round->MapName()) & 8 ? FString::Printf(TEXT("Keep going with this car and these towers. Your record: %s extra waves."), *Number(Me().BestExtra(Round->MapName()))) : FString(TEXT("Keep going with this car and these towers. Your win is safe, and five more waves bring a star.")), TEXT("Stay for more points"), { TEXT("2"), TEXT("X") }, [this] { Stay(); } } };
+		bShort
+			? FCard{ EPlate::Teal, TEXT("attack"), TEXT("Your first points"), TEXT("Every round pays garage points, also a lost one. A better engine counts from the next round on."), TEXT("To the garage"), { TEXT("2"), TEXT("X") }, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } }
+		: FCard{ EPlate::Teal, TEXT("attack"), TEXT("Endless tide"), Me().StarsOn(Round->MapName()) & 8 ? FString::Printf(TEXT("Keep going with this car and these towers. Your record: %s extra waves."), *Number(Me().BestExtra(Round->MapName()))) : FString(TEXT("Keep going with this car and these towers. Your win is safe, and five more waves bring a star.")), TEXT("Stay for more points"), { TEXT("2"), TEXT("X") }, [this] { Stay(); } } };
 	// The garage is always one key away, and glows when there is something to buy.
 	if (T > 1.1f)
 	{

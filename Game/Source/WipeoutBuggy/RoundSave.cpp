@@ -13,6 +13,7 @@
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Endless.h"
+#include "FirstHour.h"
 #include "Engine/World.h"
 #include "Finds.h"
 #include "HAL/PlatformTime.h"
@@ -211,6 +212,7 @@ namespace
 		if (RawWaves <= 0 || RawWaves > MaxWaves || RawCleared <= 0 || RawCleared >= RawWaves) return R;
 		R.Waves = RawWaves; R.Cleared = RawCleared;
 		R.bMidBoss = Yes(O, TEXT("midBoss")); R.bEndBoss = false;
+		R.bShort = Word(Held, TEXT("mode")) == FFirstHour::Waves();
 		R.Kills = Whole(O, TEXT("kills")); R.Flips = Whole(O, TEXT("flips")); R.Seconds = (float)Num(O, TEXT("seconds"), 0.0, 1e7);
 		return R;
 	}

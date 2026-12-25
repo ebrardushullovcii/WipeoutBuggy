@@ -1,6 +1,7 @@
 // The pages before a round: map, driver and car, towers, and the garage. See MenuScreens.h.
 #include "MenuScreens.h"
 #include "BuildRules.h"
+#include "FirstHour.h"
 #include "MapActors.h"
 #include "GameData.h"
 #include "Misc/PackageName.h"
@@ -230,6 +231,9 @@ void SMenuScreens::Wash(const FPainter& P, float T, FName To) const
 	Q.Text(TitleOf(To), { W * .5f, H * .5f - 80 }, EFont::Sign, 110, Mustard, EAlign::Center, 9, 7);
 }
 
+/** The list of waves the next round on that map will have: the short one for a new start's first round, otherwise whatever F1 says. */
+FName SMenuScreens::ShownList(FName Where) const { return ARoundGame::Mode == "Normal" && Me().WantsShortRound(Where) ? FFirstHour::Waves() : ARoundGame::Mode; }
+
 void SMenuScreens::StartRound()
 {
 	DropSaved();
@@ -247,6 +251,9 @@ void SMenuScreens::StartRound()
 	bPaidOut = false;
 	Round->Mood = 0;
 	Round->UseSetup(S);
+	// A new start's first round on the coast is the short one. The list counts for this round only, like the one a saved round comes back with.
+	const TGuardValue<FName> List(ARoundGame::Mode, ShownList(S.Map));
+	FFirstHour::bShortNext = false;
 	Round->Restart();
 }
 
@@ -313,7 +320,7 @@ void SMenuScreens::Map(FPainter& P)
 
 	// Which bosses wait there, so nobody brings the wrong towers.
 	{
-		const FName List = ARoundGame::WaveList(M.Name);
+		const FName List = ARoundGame::WaveList(M.Name, ShownList(M.Name));
 		const TArray<TPair<FName, int32>> Bosses = SRoundScreens::bBossShown ? SRoundScreens::BossesIn(FGameData::Get().Waves(List, M.Name)) : TArray<TPair<FName, int32>>();
 		if (Bosses.Num() && Me().Owns("Map", M.Name))
 		{
@@ -335,7 +342,7 @@ void SMenuScreens::Map(FPainter& P)
 	{
 		// From the data, because the level of this map may not be the one that's open.
 		const auto Rows = [&M](FName Table) { int32 N = 0; for (const FDataRow& R : FGameData::Get().Table(Table).Rows) N += R.Name("Map") == M.Name; return N; };
-		const int32 Waves = FGameData::Get().Waves(ARoundGame::WaveList(M.Name), M.Name).Num(), Roads = Rows("map_roads"), Squares = Rows("map_sites");
+		const int32 Waves = FGameData::Get().Waves(ARoundGame::WaveList(M.Name, ShownList(M.Name)), M.Name).Num(), Roads = Rows("map_roads"), Squares = Rows("map_sites");
 		const TPair<FString, FString> Facts[] = { { FString::FromInt(Waves), TEXT("waves") }, { FString::FromInt(Roads), TEXT("roads") }, { FString::FromInt(Squares), TEXT("build squares") } };
 		for (int32 i = 0; i < (bSquares ? 3 : 2); ++i)
 		{
@@ -349,7 +356,7 @@ void SMenuScreens::Map(FPainter& P)
 		{
 			const FDataRow* Next = Me().NextForStars();
 			const int32 Short = Next ? Next->Int("Amount") - Me().Stars() : 0;
-			const FString Text = FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars()) + (Next ? FString::Printf(TEXT("%d more for %s"), Short, *OpensText(FName(*Next->Cells[0]), true)) : FString(TEXT("That's all of them!")));
+			const FString Text = FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars()) + (!Next ? FString() : Short > 0 ? FString::Printf(TEXT("%d more for %s"), Short, *OpensText(FName(*Next->Cells[0]), true)) : TEXT("Next round: ") + OpensText(FName(*Next->Cells[0]), true)) + (Next ? FString() : FString(TEXT("That's all of them!")));
 			const float TW = FMath::Min(Measure(Text, Font(EFont::ExtraBold, 26)).X, 470.f);
 			P.Plate(EPlate::Navy, { W - 90 - TW, At.Y + High + 22 }, { TW + 60, 66 });
 			Fitted(P, Text, { W - 60 - TW, At.Y + High + 37 }, 470, EFont::ExtraBold, 26, Mustard);

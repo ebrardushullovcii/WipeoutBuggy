@@ -121,7 +121,7 @@ const inGame = (kind, all) => { const m = new RegExp(`Kind == K${kind}\\)\\s*ret
 const drivers = [...(/const FFile Files\[\][\s\S]*?};/.exec(code['Challenges.cpp'] ?? '')?.[0] ?? '').matchAll(/\{ "(\w+)", TEXT/g)].map(m => m[1]);
 if (!drivers.length) skipped.push('which drivers are in the game already, because the list in Challenges.cpp looks different now');
 const live = {maps: inGame('Map', 'maps'), cars: new Set(['Buggy', ...table('car_extras').filter(r => r.Ready === true).map(r => r.Car)]), drivers: new Set(drivers)};
-const modes = new Set(['Playtest', ...table('maps').filter(m => live.maps.has(m.Name)).map(m => m.WaveMode)]);
+const modes = new Set(['Playtest', 'First', ...table('maps').filter(m => live.maps.has(m.Name)).map(m => m.WaveMode)]);
 live.enemies = new Set(table('waves').filter(w => modes.has(w.Mode)).map(w => w.Enemy).concat(table('maps').filter(m => live.maps.has(m.Name)).flatMap(m => [m.MidBoss, m.EndBoss])));
 for (const e of table('enemies')) if (live.enemies.has(e.Name)) live.enemies.add(e.BurstInto);
 for (const t of ['weapons', 'super_weapons', 'towers', 'merged_towers', 'car_extras']) live[t] = new Set(table(t).filter(r => r.Ready === true).map(r => r.Name));
@@ -164,7 +164,7 @@ for (const [t, name] of Object.entries(ROWNAMES)) for (const r of table(t)) need
 const points = (t, r, c, all, to, unfinished) => { if (!r[c] && r[c] !== 0 || new Set(all).has(r[c])) return; const close = typo(r[c], all);
   if (unfinished && close === undefined) say(todo, at(t, r), `${c} "${r[c]}" doesn't exist in ${to} yet.`, `Add it to ${to} before this row is Ready.`);
   else need(false, at(t, r), `${c} "${r[c]}" isn't in ${to}.`, close !== undefined ? `Did you mean "${close}"?` : didYouMean(r[c], all)); };
-const parts = ['Engine', 'Suspension', 'Tires', 'Armor'], allModes = ['Playtest', ...new Set(table('maps').map(m => m.WaveMode))], bosses = table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name);
+const parts = ['Engine', 'Suspension', 'Tires', 'Armor'], allModes = ['Playtest', 'First', ...new Set(table('maps').map(m => m.WaveMode))], bosses = table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name);
 for (const m of table('merged_towers')) for (const c of ['Tower1', 'Tower2']) points('merged_towers', m, c, names('towers'), 'towers', !m.Ready);
 for (const c of table('car_extras')) if (!c.Ready) points('car_extras', c, 'Car', names('cars'), 'cars', true);
 for (const t of ['garage_upgrades', 'garage_stats']) for (const r of table(t)) { points(t, r, 'Car', names('cars'), 'cars'); points(t, r, 'Part', parts, 'the four parts'); need(r.Level >= 1 && r.Level <= 10, at(t, r), `Level ${r.Level} doesn't exist.`, 'Parts have levels 1 to 10.'); }

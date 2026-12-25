@@ -166,7 +166,7 @@ def main():
         import random_player
         sys.exit(random_player.main(sys.argv[2:], sys.modules[__name__]))
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "random"])
+    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "firsthour", "random"])
     a.add_argument("files", nargs="*")
     a.add_argument("-n", "--rounds", type=int, help="how many rounds for each variant, instead of what the file says")
     a.add_argument("-j", "--workers", type=int, default=os.cpu_count() or 2)
@@ -181,7 +181,7 @@ def main():
     m.add_argument("--name", default="now", help="one name for each version of the numbers")
     m.add_argument("--data", type=Path, help="a folder with other tables than the ones in data/")
     m.add_argument("--minutes", type=float, default=30)
-    m.add_argument("--part", default="1/1", help="2/4 plays the second quarter, for one of four computers")
+    m.add_argument("--part", default="1/1", help="2/4 plays the second quarter, for one of four computers. With run: the second quarter of the variants")
     m.add_argument("--check", type=int, default=0, metavar="N", help="plays N of the rounds again with the game's own code")
     m.add_argument("--again", type=int, default=0, metavar="N", help="plays the N best and N worst mixes again with the game's own code")
     m.add_argument("--every", type=int, default=0, metavar="N", help="every tower alone and beside three others, N times on every map, with the game's own code")
@@ -209,12 +209,26 @@ def main():
         if o.what == "mechanics":
             r = subprocess.run([str(BUILD / "play"), "mechanics", str(REPO), str(maps())])
             sys.exit(r.returncode)
+        if o.what == "firsthour":
+            r = subprocess.run([str(BUILD / "play"), "firsthour", str(REPO), str(maps())])
+            sys.exit(r.returncode)
         if o.what == "risk":
             r = subprocess.run([str(BUILD / "play"), "risk", str(REPO), str(maps()), *o.files])
             sys.exit(r.returncode)
         every = {}
         for f in o.files:
             s = scenario.read(f)
+            if o.what == "run" and o.part != "1/1":
+                # One of several machines plays only its share of the variants. Their seeds stay the same.
+                try:
+                    k, m = (int(x) for x in o.part.split("/"))
+                except ValueError:
+                    raise scenario.Wrong("--part is written like 2/4")
+                if not 1 <= k <= m:
+                    raise scenario.Wrong("--part is written like 2/4, with the first number from 1 to the second")
+                s["jobs"] = [job for i, job in enumerate(s["jobs"]) if i % m == k - 1]
+                if not s["jobs"]:
+                    raise scenario.Wrong(f"{f} has fewer variants than parts, so part {o.part} is empty")
             if o.fps is not None:
                 if o.fps <= 0:
                     raise scenario.Wrong("fps must be above 0")

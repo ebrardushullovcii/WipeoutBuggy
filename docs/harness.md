@@ -13,11 +13,15 @@ python3 harness/harness.py run harness/scenarios/first-look.txt
 
 **The save files** have their own tests: `python3 harness/harness.py saves` loads and saves the profile, the round, the settings, the F1 file, the hats and the race times, healthy, damaged, cut short and with a full disk. Each test runs in its own process, so one crash doesn't stop the rest. GitHub's check runs them too. A fix for damaged files must leave a healthy one alone, and three of the tests hold a large healthy save against that.
 
+**The gentler first hour** has its own: `python3 harness/harness.py firsthour` checks that a save which wasn't empty never changes (down to the bytes of its file), that the switch can be flipped in the middle of a first round, and what a new start gets. See [first-hour.md](first-hour.md).
+
+**GitHub's check** builds the harness once and then tests on four machines side by side: `tests` (the save tests, the mechanics, the first hour, the risky systems and `first-look`), `smoke` (every tower, weapon, item and boss), and the two halves of `against-unreal` as `play (1)` and `play (2)`. `check` at the end is green only when all of them are, so it stays the one name to look at. A new test goes where it fits, or gets a job of its own in [build-check.yml](../.github/workflows/build-check.yml) when it takes more than a minute. `python3 harness/check_rounds.py out.json` is what fails a scenario there: a round that broke, got stuck or missed a piece of art.
+
 The first start compiles the game, about two minutes. After that, four cores play 30 to 40 rounds of five to eight waves a minute, and 6 to 10 full rounds of 30 waves.
 
 | Command | What you get |
 |---|---|
-| `run file.txt` | Plays it and prints the results. `-n 100` sets the rounds, `-w` adds every wave, `--json out.json` writes the numbers |
+| `run file.txt` | Plays it and prints the results. `-n 100` sets the rounds, `-w` adds every wave, `--json out.json` writes the numbers, `--part 2/4` plays only the second quarter of the variants, with the seeds they have in one piece |
 | `show file.txt` | The same results again, without playing |
 | `draw file.txt` | Pictures from above of the key moments, and a film page you can scrub through |
 | `real file.txt` | The same starts as files for the real game, and later the comparison |
@@ -55,7 +59,7 @@ set: tower_stats.LightningTower_*_Damage.Value = *0.8
 
 | Line | Means |
 |---|---|
-| `waves: 8`, `5-15`, `all`, `endless 10`, `test` | Up to wave 8, from 5 to 15, all 15, ten endless waves after them, or the short test list |
+| `waves: 8`, `5-15`, `all`, `endless 10`, `test`, `first` | Up to wave 8, from 5 to 15, all 15, ten endless waves after them, the short test list, or a new save's [short first round](first-hour.md) |
 | `map`, `difficulty`, `car`, `driver` | As in the tables. `garage: 0`, `1` or `2` is a new garage, about two thirds, or everything |
 | `bring: WaterCannon Freezer` | The tower kinds for this round |
 | `xp`, `tank`, `health` | What you start with. Tank and health in percent |
