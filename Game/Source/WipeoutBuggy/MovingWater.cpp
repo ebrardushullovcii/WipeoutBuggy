@@ -275,6 +275,24 @@ void AMovingWater::Publish()
 	if (Look && Z != SeenLevel) { SeenLevel = Z; UKismetMaterialLibrary::SetScalarParameterValue(this, Look, "SeaLevel", Z); }
 }
 
+void AMovingWater::ApplyRestored(ARoundGame& InRound)
+{
+	Round = &InRound;
+	Serial = InRound.Serial;
+	SeenWave = NextWave();
+	bHand = false;
+	bWants = Rise && Wish.bOn && Rise->IsUp(SeenWave, InRound.WaveCount(), InRound.IsEndless());
+	if (Rise && Map)
+	{
+		const bool bLow = !Water.bUp && Water.Level <= Rise->Low + .005f;
+		const float Z = bLow ? Usual : Water.Level * 100.f;
+		Map->WaterLevel = Z;
+		if (Sea) Sea->SetLevel(Z);
+		MoveFloaters();
+		Publish();
+	}
+}
+
 void AMovingWater::Hole(const UWorld* World, const FVector& At, float Metres)
 {
 	AMovingWater* Me = Get(World);

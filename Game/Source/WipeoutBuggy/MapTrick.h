@@ -182,10 +182,12 @@ public:
 
 private:
 	friend class FMapTrick;
+	friend class FRoundSave;
 	friend class UMapTrickStarter;
 	void Open(FName Map);
 	void Run(float Dt);
 	void HandOver();
+	void ApplyRestored(ARoundGame& InRound, double Now);
 
 	TUniquePtr<FMapTrick> Trick;
 	FName MapName;

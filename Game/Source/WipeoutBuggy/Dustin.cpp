@@ -448,6 +448,7 @@ void FDustin::Save(FJsonObject& Into) const
 {
 	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
 	O->SetNumberField(TEXT("lastWave"), LastWave); O->SetNumberField(TEXT("rolled"), Rolled);
+	O->SetNumberField(TEXT("dice"), Dice.GetCurrentSeed());
 	Put(*O, TEXT("comesIn"), ComesIn);
 	// What is on its way to him right now is as good as in.
 	float Owed = 0.f;
@@ -474,6 +475,8 @@ void FDustin::Load(ARoundGame& Game, const FJsonObject& From)
 	constexpr double Far = 1000000.0;
 	LastWave = FMath::RoundToInt32(Read(O, TEXT("lastWave"), 0., 100000.)); Rolled = FMath::RoundToInt32(Read(O, TEXT("rolled"), 0., 100000.));
 	ComesIn = O.HasField(TEXT("comesIn")) ? float(Read(O, TEXT("comesIn"), -1., 60.)) : -1.f;
+	if (double V = 0.0; O.TryGetNumberField(TEXT("dice"), V) && FMath::IsFinite(V))
+		Dice.Initialize((int32)FMath::RoundToInt64(FMath::Clamp(V, double(MIN_int32), double(MAX_int32))));
 	if (const float Owed = float(Read(O, TEXT("owed"), 0., 100000.)); Owed > 0.f) Game.TakeStars(Owed, 0);
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (O.TryGetArrayField(TEXT("faded"), List)) for (const TSharedPtr<FJsonValue>& V : *List)

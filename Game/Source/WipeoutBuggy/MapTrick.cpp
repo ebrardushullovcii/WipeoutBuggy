@@ -289,6 +289,24 @@ void AMapTricks::Run(float Dt)
 	if (Clock.Stage == EMapEvent::Now && Dt > 0.f) Trick->EventStep(Dt);
 }
 
+void AMapTricks::ApplyRestored(ARoundGame& InRound, double Now)
+{
+	Round = &InRound;
+	if (Trick && !bBegun) { bBegun = true; Trick->Begin(); FMapTrick::Live = Trick.Get(); }
+	Serial = InRound.Serial;
+	Seen = Now;
+	bFought = InRound.GetPhase() == ERoundPhase::Fighting;
+	bByHand = false;
+	if (Trick) { Trick->Car = FMapForces(); Trick->NewRound(); }
+	const int32 N = InRound.GetPhase() == ERoundPhase::Ready ? InRound.Wave() + 1 : InRound.Wave();
+	SeenWave = N;
+	if (Trick)
+	{
+		Trick->NewWave(N);
+		if (Clock.bHappened && Clock.Stage == EMapEvent::Quiet) Trick->EventPast();
+	}
+}
+
 FString AMapTricks::EventText() const
 {
 	if (!Plan) return TEXT("-");

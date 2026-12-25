@@ -95,6 +95,14 @@ public:
 		return X;
 	}
 
+	virtual void WaveCleared() override
+	{
+		if (T.IsKnockedOut() || !bFought || R.IsOver()) return;
+		bFought = false;
+		Pay();
+		Dividend(false);
+	}
+
 	virtual void Think(float Dt, TArray<FSurfer*>& InRange) override
 	{
 		if (Wants("Fill")) { Vault = Space(); R.Noise("ClamCollect", T.GetActorLocation()); }

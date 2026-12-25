@@ -54,6 +54,8 @@ public:
 	/** After every landing. What it returns is added to the message about the trick. */
 	virtual FString CarLanded(const FBuggyLanding& L, int32 Flips) { return FString(); }
 	virtual void KnockedOut(bool bOut) {}
+	/** Right when a wave ends and the round is ready again, before a save can run. */
+	virtual void WaveCleared() {}
 	/** The one number of its own that a saved round has to remember, like the XP in the bank. */
 	virtual float Savings() const { return 0.f; }
 	virtual void PutBack(float Saved) {}

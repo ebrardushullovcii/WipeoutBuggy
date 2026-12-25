@@ -536,6 +536,7 @@ public:
 	/** The bosses of the five new maps. */
 	FFreshBosses Fresh;
 	friend class FFreshBosses;
+	friend class FRoundSave;
 	TArray<FSurfer> Surfers;
 	/** From the F1 menu. */
 	/** Whoever roams freely goes around towers and what they stand on. Off: straight through, as before. */
