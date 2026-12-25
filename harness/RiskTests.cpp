@@ -20,6 +20,7 @@
 #include "Finds.h"
 #include "FreshBosses.h"
 #include "GameData.h"
+#include "HeightCache.h"
 #include "Loadout.h"
 #include "LootField.h"
 #include "MergedTowers.h"
@@ -1136,6 +1137,62 @@ namespace
 		Finds->SetGnorman(false);
 	}
 
+	// ================================================================ 15. Shared height cache accuracy, warming, ForgetArea & fallback
+	static void TestSharedHeightCacheAccuracy()
+	{
+		UWorld* World = FStage::Open(TEXT("-Seed=1 -RoundTest=mixed -Waves=Playtest"), 1);
+		ARoundGame* Round = FindRound(World);
+		Expect(Round != nullptr && Round->Crowd() != nullptr && Round->Arms() != nullptr, "HeightCache: round actors missing");
+		if (!Round || !Round->Crowd() || !Round->Arms()) return;
+
+		// Verify world binding and initial WalkGrid pre-seeding.
+		Expect(FHeightCache::For(World) == &Round->GroundHeights(), "HeightCache: not bound to active UWorld");
+		const FHeightCache::FStats InitStats = Round->GroundHeights().Stats();
+		Expect(InitStats.BaseCells > 100000, "HeightCache: base grid not allocated (BaseCells=" + std::to_string(InitStats.BaseCells) + ")");
+		Expect(InitStats.SeededCells > 1000, "HeightCache: WalkGrid pre-seeding produced too few cells (" + std::to_string(InitStats.SeededCells) + ")");
+
+		// Run full accuracy check on Coast (4,000 random spots + roads/landings/bridges/ramps/edges/tank/sites + 500 splashes).
+		const FHeightCache::FTestReport Rep = FHeightCache::RunAccuracyTest(World, Round, 4000, 1);
+		std::printf("  HEIGHT TEST [Coast]: spots=%d seeded_hits=%d (%.1f%%) over5cm=%d max=%.2fcm p99=%.2fcm | vs_oldcrowd over5cm=%d max=%.2fcm | splash=%d over5cm=%d max=%.2fcm | mem=%.2fMB (base=%d seeded=%d multi=%d blocks=%d)\n",
+			Rep.TotalSpots, Rep.SeededHits,
+			Rep.TotalSpots > 0 ? 100.0 * double(Rep.SeededHits) / double(Rep.TotalSpots) : 0.0,
+			Rep.Over5Cm, Rep.MaxDiffCm, Rep.P99DiffCm,
+			Rep.CrowdOver5Cm, Rep.CrowdMaxDiffCm,
+			Rep.SplashSpots, Rep.SplashOver5Cm, Rep.SplashMaxDiffCm,
+			double(Rep.CacheStats.Bytes) / (1024.0 * 1024.0),
+			Rep.CacheStats.BaseCells, Rep.CacheStats.SeededCells,
+			Rep.CacheStats.MultiCells, Rep.CacheStats.SparseBlockCount);
+		for (const FHeightCache::FDiffRecord& D : Rep.WorstDiffs)
+		{
+			std::printf("    DIFF>5cm %-22s at (%.0f, %.0f) fromZ=%.0f old=%.1f new=%.1f diff=%.1fcm seeded=%d\n",
+				ToUtf8(*D.Category).c_str(), D.At.X, D.At.Y, D.FromZ, D.OldZ, D.NewZ, D.DiffCm, D.bSeeded ? 1 : 0);
+		}
+		std::fflush(stdout);
+
+		Expect(Rep.TotalSpots >= 4500, "HeightCache: too few tested spots (" + std::to_string(Rep.TotalSpots) + ")");
+		Expect(Rep.Over5Cm == 0, "HeightCache: " + std::to_string(Rep.Over5Cm) + " spots differed by > 5 cm (max " + std::to_string(Rep.MaxDiffCm) + " cm)");
+		Expect(Rep.SplashSpots >= 200, "HeightCache: too few splash spots tested (" + std::to_string(Rep.SplashSpots) + ")");
+		Expect(Rep.SplashOver5Cm == 0, "HeightCache: " + std::to_string(Rep.SplashOver5Cm) + " splash spots differed by > 5 cm (max " + std::to_string(Rep.SplashMaxDiffCm) + " cm)");
+
+		// Verify ForgetArea invalidates the target zone and re-computes identically.
+		const FVector2f TankPt = Round->Map().Tank;
+		const float BeforeForget = Round->GroundHeights().Height(World, TankPt, 2000.f, false);
+		Round->GroundHeights().ForgetArea(TankPt, 5000.f, &Round->Crowd()->Grid, TankPt);
+		const float AfterForget = Round->GroundHeights().Height(World, TankPt, 2000.f, false);
+		Expect(FMath::Abs(AfterForget - BeforeForget) < 0.1f, "HeightCache: ForgetArea changed ground height at tank");
+
+		// Verify F1 switch OFF falls back cleanly to separate caches and agrees with ON.
+		const FVector2f RoadPt = Round->Map().Roads.IsEmpty() ? TankPt : Round->Map().Roads[0].At(30.f);
+		const float OnGround = Round->Crowd()->Ground(RoadPt, 1500.f);
+		const float OnFloor = Round->Arms()->Floor(RoadPt, 1500.f);
+		FHeightCache::bEnabled = false;
+		const float OffGround = Round->Crowd()->Ground(RoadPt, 1500.f);
+		const float OffFloor = Round->Arms()->Floor(RoadPt, 1500.f);
+		FHeightCache::bEnabled = true;
+		Expect(FMath::Abs(OnGround - OffGround) <= 5.f, "HeightCache: Crowd::Ground ON vs OFF differed by > 5 cm");
+		Expect(FMath::Abs(OnFloor - OffFloor) <= 5.f, "HeightCache: Arsenal::Floor ON vs OFF differed by > 5 cm");
+	}
+
 	// ================================================================ forked runner
 
 	struct FCase { const char* Name; std::function<void()> Fn; };
@@ -1211,6 +1268,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		// (pull request 434) they have their kinds and clip lengths, and both cases pass.
 		{ "boss_classic_core_moves", TestClassicBossesCoreMoves },
 		{ "boss_classic_clip_timed_attacks", TestClassicBossClipTimedAttacks },
+		{ "shared_height_cache_accuracy", TestSharedHeightCacheAccuracy },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 

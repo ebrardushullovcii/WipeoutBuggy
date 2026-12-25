@@ -28,6 +28,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
+#include "HeightCache.h"
 #include "InstancePool.h"
 #include "Leaves.h"
 #include "LightShapes.h"
@@ -1024,6 +1025,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetBuggyCleanNow(bOn);
 			FInstancePool::bPoolSleep = bOn;
 			AArsenal::bFloorCache = bOn;
+			FHeightCache::bEnabled = bOn;
 			for (TObjectIterator<UPuffField> It; It; ++It)
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetComponentTickEnabled(true);
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
@@ -1078,6 +1080,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetBuggyCleanNow(bOn);
 			FInstancePool::bPoolSleep = bOn;
 			AArsenal::bFloorCache = bOn;
+			FHeightCache::bEnabled = bOn;
 			for (TObjectIterator<UPuffField> It; It; ++It)
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetComponentTickEnabled(true);
 		});
@@ -1283,6 +1286,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("FloorCache", TEXT("OPT: Fill empty-air floor levels & reuse 1 m cell slope for weapon shadows"),
 		{ { TEXT("Cached levels + fast shadow slope"), 1.f }, { TEXT("Trace each level + 4x OnSlope, as before"), 0.f } },
 		[](float V) { AArsenal::bFloorCache = V > 0.5f; });
+
+	AddOpt("SharedHeights", TEXT("OPT: Shared round height cache (grid pre-seed, calm warm, zero-trace splashes)"),
+		{ { TEXT("Shared cache"), 1.f }, { TEXT("Separate caches + splash traces, as before"), 0.f } },
+		[](float V) { FHeightCache::bEnabled = V > 0.5f; });
 
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
 		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },

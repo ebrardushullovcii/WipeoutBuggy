@@ -223,6 +223,11 @@ private:
 	int32 PairOnW = 0, PairOnH = 0;
 	TArray<FLookMetric> LookMetrics;
 
+	// ---- height cache accuracy proof (-ProofTest=heights)
+	void TickHeights();
+	void FinishHeights();
+	int32 HeightWaitFrames = 0;
+
 	// Saved worst compare candidates kept on disk directly during finish
 	FString OutDir;
 };

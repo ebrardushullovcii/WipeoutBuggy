@@ -386,6 +386,11 @@ FVector AArsenal::CarAt() const { return Elsewhere ? Elsewhere->GetLocation() : 
 FVector2f AArsenal::CarFlat() const { const FVector C = CarAt(); return FVector2f(C.X, C.Y); }
 void AArsenal::SampleFloorQuad(const FVector2f& At, float FromZ, float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const
 {
+	if (FHeightCache::bEnabled && Round)
+	{
+		Round->GroundHeights().SampleQuad(GetWorld(), At, FromZ, OutH00, OutH10, OutH01, OutH11, OutFx, OutFy);
+		return;
+	}
 	// Traced once per metre and per floor of about a house's height, then remembered in 64x64 m blocks.
 	const int32 Level = FMath::FloorToInt(FromZ / 400.f);
 	const float GridX = At.X / 100.f, GridY = At.Y / 100.f;

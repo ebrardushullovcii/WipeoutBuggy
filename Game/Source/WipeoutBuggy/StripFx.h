@@ -14,7 +14,7 @@ enum class EFxLook : uint8;
 namespace StripFx
 {
 	/** AFxField::Splash: shots that land, waves that roll by, surfers who get hit. Heat stays with the balls. */
-	bool Splash(const UObject* Where, const FVector& At, float Power, EFxLook Look, const FVector& Drift);
+	bool Splash(const UObject* Where, const FVector& At, float Power, EFxLook Look, const FVector& Drift, TOptional<float> KnownGroundZ = {});
 	/** The car drives into water. At is on its surface. */
 	bool CarHitsWater(const ABuggyPawn* Car, const FVector& At, const FVector& Velocity, float Power);
 	/** The personal wave has run as far as it gets and breaks. Reach in cm, Yaw and Arc in degrees. Floor finds the ground at a place. */

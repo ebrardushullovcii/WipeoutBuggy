@@ -82,6 +82,12 @@ ARoundGame::ARoundGame()
 
 ARoundGame::~ARoundGame() = default;
 
+void ARoundGame::EndPlay(const EEndPlayReason::Type Reason)
+{
+	Heights.Unbind();
+	Super::EndPlay(Reason);
+}
+
 FTowerArt& ARoundGame::TowerVisuals()
 {
 	if (!TowerArt)
@@ -95,6 +101,7 @@ FTowerArt& ARoundGame::TowerVisuals()
 void ARoundGame::BeginPlay()
 {
 	Super::BeginPlay();
+	Heights.Bind(GetWorld());
 	FString Given;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Difficulty="), Given)) Difficulty = FName(*Given);
 	RoundSeed = FMath::Rand();
@@ -412,6 +419,8 @@ void ARoundGame::StartWave()
 void ARoundGame::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARoundGame_Tick);
+	const double TickBegan = FPlatformTime::Seconds();
+	const uint32 BeatStepsBefore = Beat.StepCount();
 	Super::Tick(Dt);
 	const FFrameCost::FScope Cost(FFrameCost::Rest);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
@@ -502,6 +511,15 @@ void ARoundGame::Tick(float Dt)
 	if (!FSpeedLab::bNoWeaponsDraw) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(DrawDt); Thrower->Draw(DrawDt); }
 	if (!FSpeedLab::bNoShots) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw); const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
 	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Hide(*Surfers); }
+	if (FHeightCache::bEnabled && !bPaused && !bFreezeVisuals)
+	{
+		const bool bCalmBetweenWaves = (Phase == ERoundPhase::Ready);
+		const bool bCalmGlideFrame = (Beat.StepCount() == BeatStepsBefore) && ((FPlatformTime::Seconds() - TickBegan) < 0.0008);
+		if (bCalmBetweenWaves || bCalmGlideFrame)
+		{
+			Heights.WarmStep(GetWorld(), true, bCalmBetweenWaves ? 16 : 8);
+		}
+	}
 }
 
 void ARoundGame::ReleaseEscort()
@@ -874,7 +892,15 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	Weapons->SurferBeaten(S, From);
 	if (From.IsCar() && From.Weapon == "Ram") ++News.Rammed;
 	if (From.IsCar() && S.Info->Name == "CarHunter") ++News.KnightsBeaten; // rammed or shot, off the goose is off the goose
-	Effects->Splash(S.Pos + FVector(0, 0, 60), 0.45f, EFxLook::Water, S.Vel);
+	TOptional<float> SplashGroundZ;
+	if (FHeightCache::bEnabled)
+	{
+		const bool bSplashAirborne = S.Info->bFlies || S.Info->bBoss || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Ride;
+		SplashGroundZ = bSplashAirborne
+			? Heights.Height(GetWorld(), S.Flat(), float(S.Pos.Z), true)
+			: (float(S.Pos.Z) - S.Lift);
+	}
+	Effects->Splash(S.Pos + FVector(0, 0, 60), 0.45f, EFxLook::Water, S.Vel, SplashGroundZ);
 	static const TMap<FName, FName> Ends = { { "SmallSurfer", "SmallDown" }, { "TowerBreaker", "BreakerDown" }, { "CarHunter", "GooseDown" }, { "KiteSurfer", "KiteDown" }, { "CrowdCarrier", "CarrierBurst" }, { "SurfVan", "VanDown" }, { "BoardGiant", "TinyDown" }, { "KiteCaptain", "CaptainDown" }, { "SharkRider", "SharkDown" }, { "SurferKing", "KingDown" },
 		{ "LordThermidor", "ThermidorBeaten" }, { "BigBrenda", "BrendaBeaten" }, { "ExcessBaggage", "BaggageBeaten" }, { "CuckooKlaus", "KlausBeaten" }, { "PlanetGouda", "GoudaBeaten" } };
 	const FName* End = Ends.Find(S.Info->Name);

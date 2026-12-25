@@ -343,8 +343,9 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	ExtraShadowPools.Reset();
 	Dice.Initialize(Round->Seed());
 	LoadClips();
-	MeasureRoads();
 	Grid.Load(Map->Name, Map->Tank);
+	if (Round) Round->GroundHeights().Setup(Grid, *Map);
+	MeasureRoads();
 	const auto LoadCrowdMesh = [](const FString& AssetName) -> UStaticMesh*
 	{
 		const FString Pkg = TEXT("/Game/Art/Crowd/") + AssetName;
@@ -621,6 +622,10 @@ float ACrowd::Nearest(const FSurfer& S, float Window) const
 
 float ACrowd::Ground(const FVector2f& At, float FromZ)
 {
+	if (FHeightCache::bEnabled && Round)
+	{
+		return Round->GroundHeights().Height(GetWorld(), At, FromZ, false);
+	}
 	// Heights are traced once per metre and remembered. The first surfer over a spot pays, the rest are free.
 	const auto Middle = [](const float (&F)[3]) { return FMath::Max(FMath::Min(F[0], F[1]), FMath::Min(FMath::Max(F[0], F[1]), F[2])); };
 	const auto Cell = [&](int32 X, int32 Y)
