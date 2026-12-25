@@ -179,7 +179,24 @@ In the order of how long a friend spends in it. Each part is added here when it'
 3. `DrainFlood` takes it that a track's jump lips and gaps come in pairs, as `RaceTrack` does (part 4).
 4. A moon edge with no width in `map_zones.csv` would make the edge push meaningless, not crash. The shipped zone has a size.
 
-**All six parts are through: nothing certain turned up in any of them.**
+### 7. Map dressing: read, nothing certain
+
+`Birds`, `Leaves`, `PlantDraw`, `WildArt`, `Wildlife`, `PuffField` and the F1 pages for animals and plants, about 2,400 lines.
+
+- **Seagulls** only ever look at a place to sit while they hold one: landing and sitting keep their place's number, leaving gives it back first, and the drawing asks for it only while the gull still sits. With no place to sit on a map there are no flocks and no gulls, and the tick stops at once.
+- **More or fewer gulls from F1** takes the last ones away together with their instances, and frees their places.
+- **Leaves** remember each car's last speed by a weak pointer, and only cars are in that list, so it stays a handful per level.
+- **Animals** are spread over frames: five tries and twenty traces a frame at most, and a beaver's look for the lake takes one direction a frame. Nothing waits for a place to be found.
+- **"New animals" in F1** empties the list before it reads the numbers again, so nobody points at a row that is gone. The one that shows every move is checked against the new list.
+- **The animals' models** are made when their loading is done, or right away where nothing loads in the background. A missing model is skipped with a warning and the coarser one is drawn.
+- **Puffs** (leaves, dust, splashes) replace the oldest when the limit is reached, also after the limit was lowered in F1.
+
+**Noticed, harmless** (guesses, none of them changed):
+
+1. `wildlife.json` and `wildlife.csv` are read without checking every field. They ship with the game, and a broken one would be seen at the first start of any map with animals.
+2. An animal size of 0 in `wildlife.csv` would give meaningless numbers for a tumbleweed, not a crash. The shipped sizes are above 0.
+
+**All seven parts are through: nothing certain turned up in any of them.**
 
 ## The shortest run that shows memory growth
 
