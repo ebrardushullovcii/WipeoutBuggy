@@ -1512,7 +1512,7 @@ void ACrowd::Beat(FSurfer& S, const FDamageFrom& From)
 	}
 	else if (S.Info->bFlies) { S.Vel.Z = 0.f; S.GoneAt = Now + 8.0; Play(S, ESurferClip::Slide, 1.f, true); }
 	else Play(S, bOwnEnd ? S.EndClip : (ESurferClip)((int32)ESurferClip::WipeoutA + Dice.RandRange(0, 2)), 1.f, true);
-	if (Now < S.FlatUntil) S.GoneAt = Now; // a pancake doesn't fly, whoever pressed it shows the rest
+	if (Now < S.FlatUntil && !S.Info->bBoss) S.GoneAt = Now; // a pancake doesn't fly, whoever pressed it shows the rest
 	if (S.Info->BurstCount > 0 && !S.bWhole) Burst(S);
 	Round->SurferBeaten(S, From);
 	if (bFrozen && S.ShatterShare > 0.f)
