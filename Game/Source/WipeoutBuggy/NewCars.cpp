@@ -19,7 +19,7 @@
 
 namespace NewCars
 {
-	const FName Buggy("Buggy"), Monster("MonsterTruck"), Mower("Lawnmower"), Bumper("BumperCar"), Swan("SwanBoat"), Dragster("Dragster"), Limo("StretchLimo");
+	const FName Buggy("Buggy"), Moto("Motorcycle"), Monster("MonsterTruck"), Mower("Lawnmower"), Bumper("BumperCar"), Swan("SwanBoat"), Dragster("Dragster"), Limo("StretchLimo");
 	const FLinearColor Rubber(.02f, .02f, .022f), Gold(1.f, .6f, .08f), Rope(.62f, .02f, .05f), Straw(.86f, .6f, .16f), Clippings(.16f, .5f, .08f);
 
 	/** Numbers somebody changed in the F1 menu, by car and column. */
@@ -31,6 +31,7 @@ namespace NewCars
 	struct FMemory
 	{
 		TMap<TWeakObjectPtr<ATowerActor>, double> Bouncy;
+		TMap<TWeakObjectPtr<ATowerActor>, double> Delivered;
 		TSet<TWeakObjectPtr<ATowerActor>> LongNecks;
 		TArray<FMark> Marks;
 		TWeakObjectPtr<ATowerActor> Vip;
@@ -170,6 +171,29 @@ void FNewCars::Advance(ARoundGame& Round, float Dt)
 	const bool bGuard = Name == NewCars::Monster;
 	M.GuardReach = bGuard ? Num(Name, "TowerBonusRadius") : 0.f;
 	M.GuardLess = bGuard ? FMath::Clamp(Num(Name, "TowerBonusValue"), 0.f, 1.f) : 0.f;
+	// ---- the motorcycle's delivery: race past a tower and it fires faster for a while
+	{
+		bool bLink = false;
+		if (Name == NewCars::Moto)
+		{
+			const float Reach = Num(Name, "TowerBonusRadius"), Lasts = Num(Name, "TowerBonusSeconds");
+			if (Reach > 0.f && Lasts > 0.f && B.Velocity.Size2D() >= 900.f)
+				for (ATowerActor* T : Round.AllTowers())
+				{
+					if (T->IsKnockedOut() || NewCars::Away(*T, At) >= Reach) continue;
+					const double* Was = M.Delivered.Find(T);
+					if (!Was || *Was < Now)
+					{
+						bLink = true;
+						if (Round.Fx()) Round.Fx()->Ring(T->GetActorLocation(), 460.f, NewCars::Gold, .4f);
+					}
+					M.Delivered.Add(T, Now + Lasts);
+				}
+		}
+		for (auto It = M.Delivered.CreateIterator(); It; ++It)
+			if (!It.Key().IsValid() || It.Key()->IsKnockedOut() || It.Value() < Now || Name != NewCars::Moto) { It.RemoveCurrent(); bLink = true; }
+		if (bLink) Round.LinkTowers();
+	}
 	FTrucks::Advance(Round, *Car, Dt);
 	FTow::Advance(Round);
 	if (!Is(Name)) return;
@@ -263,7 +287,8 @@ void FNewCars::Advance(ARoundGame& Round, float Dt)
 void FNewCars::Link(ARoundGame& Round)
 {
 	NewCars::FMemory& M = NewCars::Memory();
-	const bool bSwan = NewCars::CarOf(Round) == NewCars::Swan;
+	const FName CarName = NewCars::CarOf(Round);
+	const bool bSwan = CarName == NewCars::Swan;
 	TSet<TWeakObjectPtr<ATowerActor>> Near;
 	if (bSwan)
 		for (ATowerActor* T : Round.AllTowers())
@@ -273,6 +298,14 @@ void FNewCars::Link(ARoundGame& Round)
 			Near.Add(T);
 		}
 	M.LongNecks = MoveTemp(Near);
+	if (CarName == NewCars::Moto && Round.Crowd() && M.Delivered.Num())
+	{
+		const double Now = Round.Crowd()->Clock();
+		const float More = FMath::Max(Num(NewCars::Moto, "TowerBonusValue"), 0.f);
+		if (More > 0.f)
+			for (ATowerActor* T : Round.AllTowers())
+				if (const double* Until = M.Delivered.Find(T); Until && *Until >= Now && !T->IsKnockedOut()) T->Rate *= 1.f + More;
+	}
 }
 
 float FNewCars::Worth(const ARoundGame& Round, const FDamageFrom& From)
