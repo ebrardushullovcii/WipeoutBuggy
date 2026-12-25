@@ -10,6 +10,7 @@
 #include "Crowd.h"
 #include "Dom/JsonObject.h"
 #include "Endless.h"
+#include "FirstHour.h"
 #include "EngineUtils.h"
 #include "GameData.h"
 #include "Items.h"
@@ -381,6 +382,99 @@ namespace
 			const FLoadout& L = Game->Weapons->Load; for (const FCarried& C : L.Weapons) { const FWeaponInfo* W = L.Weapon(C.Name); N[4] += C.bEvolved; N[5] += W && W->bSuper; } return N;
 		}
 
+		// ---- one step of a whole playthrough: the round starts from the player's save the way the menus start it, and is paid the way they pay it
+		bool bJourney = false, bPaidOut = false, bClosed = false; FJson Trip;
+		/** What the save says, for the step's report. */
+		static FJson Facts(const UProfile& Me)
+		{
+			const FJson O = MakeShared<FJsonObject>(), On = MakeShared<FJsonObject>(), Car = MakeShared<FJsonObject>(); FList Maps, Usable, Races, Towers, Picked;
+			O->SetNumberField(TEXT("points"), Me.Points()); O->SetNumberField(TEXT("stars"), Me.Stars()); O->SetNumberField(TEXT("rounds"), Me.Rounds()); O->SetNumberField(TEXT("spots"), Me.TowerSpots()); O->SetNumberField(TEXT("stickers"), Me.Stickers());
+			for (const FDataRow& R : FGameData::Get().Table("maps").Rows)
+			{
+				const FName M(*R.Cells[0]); On->SetNumberField(M.ToString(), Me.StarsOn(M));
+				if (Me.Owns("Map", M)) Maps.Add(MakeShared<FJsonValueString>(M.ToString())); if (Me.CanUse("Map", M)) Usable.Add(MakeShared<FJsonValueString>(M.ToString()));
+				if (Me.IsRaceOpen(M)) Races.Add(MakeShared<FJsonValueString>(M.ToString()));
+			}
+			for (const FName T : FGameData::Get().TowerOrder) if (Me.CanUse("Tower", T)) Towers.Add(MakeShared<FJsonValueString>(T.ToString()));
+			for (const FName T : Me.Loadout().Towers) Picked.Add(MakeShared<FJsonValueString>(T.ToString()));
+			for (const auto& X : Me.Levels(Me.Loadout().Car)) Car->SetNumberField(X.Key.ToString(), X.Value);
+			FList Won; for (const FName R : Me.RacesWon) Won.Add(MakeShared<FJsonValueString>(R.ToString()));
+			O->SetObjectField(TEXT("stars_on"), On); O->SetArrayField(TEXT("maps"), Maps); O->SetArrayField(TEXT("maps_usable"), Usable); O->SetArrayField(TEXT("races_open"), Races); O->SetArrayField(TEXT("races_won"), Won);
+			O->SetArrayField(TEXT("towers"), Towers); O->SetArrayField(TEXT("picked"), Picked); O->SetObjectField(TEXT("garage"), Car); O->SetStringField(TEXT("difficulty"), Me.Loadout().Difficulty.ToString());
+			FList Cars; for (const FDataRow& R : FGameData::Get().Table("cars").Rows) if (const FName C(*R.Cells[0]); Me.CanUse("Car", C)) Cars.Add(MakeShared<FJsonValueString>(C.ToString())); O->SetArrayField(TEXT("cars"), Cars); O->SetNumberField(TEXT("earned"), Me.Earned); O->SetNumberField(TEXT("seconds"), Me.Seconds);
+			O->SetBoolField(TEXT("new_start"), Me.IsNewStart()); O->SetBoolField(TEXT("gentle"), Me.IsGentle()); O->SetBoolField(TEXT("round_waits"), FRoundSave::Get().Has(Me));
+			return O;
+		}
+		/** SMenuScreens::StartRound and Continue, without the pages. The player spends the points in the garage first and brings every tower there is room for. */
+		bool FromSave()
+		{
+			UProfile* Me = UProfile::Get(Game); Trip = MakeShared<FJsonObject>(); if (!Me) { Note(TEXT("there is no save here")); return false; }
+			const FName Map = Game->MapName(); Trip->SetObjectField(TEXT("before"), Facts(*Me)); Trip->SetBoolField(TEXT("open"), Me->Owns("Map", Map));
+			if (!Me->Owns("Map", Map)) { Note(Map.ToString() + TEXT(" isn't open in this save")); return false; }
+			if (Yes(Job, TEXT("continue")))
+			{
+				FRoundSave& Saved = FRoundSave::Get(); const bool bHas = Saved.Has(*Me); Trip->SetBoolField(TEXT("waited"), bHas); if (!bHas) { Note(TEXT("no round is waiting")); return false; }
+				Trip->SetStringField(TEXT("waited_on"), Saved.Word(TEXT("map")).ToString()); Game->Mood = 0; const bool bFits = Saved.Load(*Game, *Me); Trip->SetBoolField(TEXT("loaded"), bFits);
+				if (!bFits) { Note(TEXT("the round that waited doesn't load")); return false; }
+				Trip->SetNumberField(TEXT("went_on_at"), Game->Wave()); return true;
+			}
+			FList Bought; const FString Shop = Text(Job, TEXT("shop"));
+			// Somebody who saves up for cars buys the cheapest one that's in the game as soon as the points are there, and nothing else.
+			if (Shop == TEXT("cars")) for (int32 i = 0; i < 40; ++i)
+			{
+				FName Best; for (const FDataRow& R : FGameData::Get().Table("cars").Rows) if (const FName C(*R.Cells[0]); UProfile::InGame("Car", C) && !Me->Owns("Car", C) && UProfile::PriceOf(C) > 0 && (Best.IsNone() || UProfile::PriceOf(C) < UProfile::PriceOf(Best))) Best = C;
+				if (Best.IsNone() || !Me->BuyCar(Best)) break; Bought.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s car for %d"), *Best.ToString(), UProfile::PriceOf(Best))));
+			}
+			if (Shop == TEXT("upgrades")) for (int32 i = 0; i < 200; ++i) { const FGarageOffer O = Me->Cheapest(Me->Loadout().Car); if (!O.Level || !Me->Buy(Me->Loadout().Car, O.Part)) break; Bought.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d for %d"), *O.Part.ToString(), O.Level, O.Cost))); }
+			Trip->SetArrayField(TEXT("bought"), Bought);
+			FMenuPick Pick = Me->Loadout(); Pick.Map = Map; if (const FString D = Text(Job, TEXT("difficulty")); !D.IsEmpty()) Pick.Difficulty = FName(*D);
+			for (const FName T : FGameData::Get().TowerOrder) if (Pick.Towers.Num() < Me->TowerSpots() && Me->CanUse("Tower", T)) Pick.Towers.AddUnique(T);
+			FRoundSave::Get().Forget(); Me->Choose(Pick); Pick = Me->Loadout();
+			FRoundSetup S; S.Map = Pick.Map; S.Difficulty = Pick.Difficulty; S.Car = Pick.Car; S.Driver = Pick.Driver; S.Towers = Pick.Towers; S.Levels = Me->Levels(Pick.Car);
+			Game->Mood = 0; Game->UseSetup(S);
+			const bool bShort = ARoundGame::Mode == "Normal" && Me->WantsShortRound(S.Map); Trip->SetBoolField(TEXT("short"), bShort);
+			const TGuardValue<FName> List(ARoundGame::Mode, bShort ? FFirstHour::Waves() : ARoundGame::Mode); FFirstHour::bShortNext = false;
+			Game->Restart();
+			Trip->SetNumberField(TEXT("waves"), Game->WaveCount()); FList Kinds; for (const FName K : Game->Kinds) Kinds.Add(MakeShared<FJsonValueString>(K.ToString())); Trip->SetArrayField(TEXT("round_towers"), Kinds);
+			return true;
+		}
+		/** What the menus do every frame while a round is on: pay it once when it's over, and keep it in its file between the waves. */
+		void Menus(float RealDt)
+		{
+			UProfile* Me = UProfile::Get(Game); if (!Me || bClosed) return;
+			if (Game->IsOver())
+			{
+				if (!bPaidOut)
+				{
+					bPaidOut = true; const FRoundResult Last = UProfile::Read(*Game, Game->MapName()); const bool bExtra = Game->IsEndless();
+					const FPay Pay = bExtra ? Me->FinishEndless(Game->MapName(), Game->DifficultyName(), Game->ExtraCleared()) : Me->FinishRound(Last);
+					const FJson P = MakeShared<FJsonObject>(); P->SetStringField(TEXT("for"), bExtra ? TEXT("endless") : TEXT("round")); P->SetBoolField(TEXT("won"), Last.bWon); P->SetNumberField(TEXT("cleared"), bExtra ? Game->ExtraCleared() : Last.Cleared); P->SetNumberField(TEXT("of"), Last.Waves); P->SetBoolField(TEXT("short"), Last.bShort);
+					P->SetNumberField(TEXT("points"), Pay.Points); P->SetNumberField(TEXT("had"), Pay.Before); P->SetNumberField(TEXT("has"), Me->Points()); P->SetBoolField(TEXT("first_win"), Pay.bFirstWin); P->SetNumberField(TEXT("stars_before"), Pay.StarsBefore); P->SetNumberField(TEXT("stars"), Pay.Stars);
+					FList Opened; for (const FName N : Pay.Opened) Opened.Add(MakeShared<FJsonValueString>(N.ToString())); P->SetArrayField(TEXT("opened"), Opened);
+					FList Paid = Parts(Trip, TEXT("paid")); Paid.Add(MakeShared<FJsonValueObject>(P)); Trip->SetArrayField(TEXT("paid"), Paid);
+				}
+			}
+			else bPaidOut = false;
+			FRoundSave::Get().Watch(*Game, *Me, RealDt);
+			// The game is closed between two waves: the round waits in its file, and nothing is paid.
+			if (const int32 At = int32(Num(Job, TEXT("close_at"), 0)); At > 0 && !Game->IsOver() && Game->Phase == ERoundPhase::Ready && Game->Wave() >= At)
+			{
+				FRoundSave& Saved = FRoundSave::Get(); Me->Keep(); const bool bCan = Saved.CanWait(*Game, *Me); if (bCan && FRoundSave::CanKeep(*Game)) Saved.Keep(*Game, *Me); Saved.Finish();
+				bClosed = true; Trip->SetBoolField(TEXT("closed"), bCan); Trip->SetNumberField(TEXT("closed_at"), Game->Wave()); if (Player->bPlaying) Player->EndRound(TEXT("closed"));
+			}
+		}
+
+		/** SMenuScreens::LeaveRound: leaving counts as a lost round, and the waves that are done still pay. */
+		void Leave()
+		{
+			UProfile* Me = UProfile::Get(Game); if (!Me) return; const bool bExtra = Game->IsEndless(); if (!bExtra && Game->Wave() <= 0) return;
+			const FRoundResult Last = UProfile::Read(*Game, Game->MapName()); const FPay Pay = bExtra ? Me->FinishEndless(Game->MapName(), Game->DifficultyName(), Game->ExtraCleared()) : Me->FinishRound(Last); FRoundSave::Get().Forget();
+			const FJson P = MakeShared<FJsonObject>(); P->SetStringField(TEXT("for"), bExtra ? TEXT("endless") : TEXT("round")); P->SetBoolField(TEXT("left"), true); P->SetBoolField(TEXT("won"), false); P->SetNumberField(TEXT("cleared"), bExtra ? Game->ExtraCleared() : Last.Cleared); P->SetNumberField(TEXT("of"), Last.Waves); P->SetBoolField(TEXT("short"), Last.bShort);
+			P->SetNumberField(TEXT("points"), Pay.Points); P->SetNumberField(TEXT("had"), Pay.Before); P->SetNumberField(TEXT("has"), Me->Points()); P->SetBoolField(TEXT("first_win"), false); P->SetNumberField(TEXT("stars_before"), Pay.StarsBefore); P->SetNumberField(TEXT("stars"), Pay.Stars);
+			FList Opened; for (const FName N : Pay.Opened) Opened.Add(MakeShared<FJsonValueString>(N.ToString())); P->SetArrayField(TEXT("opened"), Opened);
+			FList Paid = Parts(Trip, TEXT("paid")); Paid.Add(MakeShared<FJsonValueObject>(P)); Trip->SetArrayField(TEXT("paid"), Paid);
+		}
+
 		bool Begin()
 		{
 			UWorld* W = FStage::World; const ARoundController* C = Cast<ARoundController>(W->GetFirstPlayerController()); Game = C ? C->GetRound() : nullptr; Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(W, 0)); if (!Game || !Car) return false;
@@ -394,6 +488,7 @@ namespace
 				if (!Want->HasField(TEXT("carHealth"))) From->RemoveField(TEXT("carHealth"));
 				if (FString Why; !FMoments::Start(*Game, From.ToSharedRef(), Why)) { Note(TEXT("can't start: ") + Why); return false; }
 			}
+			else if (bJourney) { if (!FromSave()) return false; }
 			else Game->Restart();
 			if (const FString Name = Text(Part(Job, TEXT("state")), TEXT("car")); !Name.IsEmpty() && Car->Model().Name != FName(*Name)) Note(Name + TEXT(" isn't in the game's code yet, so this was the ") + Car->Model().Name.ToString());
 			Player = W->SpawnActor<ARoundTest>(); Player->Begin(Text(Job, TEXT("style")).IsEmpty() ? FString(TEXT("mixed")) : Text(Job, TEXT("style"))); Player->Round = Game; Player->Car = Car;
@@ -605,6 +700,7 @@ namespace
 		int Play(const std::string& Out)
 		{
 			++Gen;
+			bJourney = Yes(Job, TEXT("journey"));
 			const double Start = RealClock(); UWorld* W = FStage::World; const bool bBegan = Begin(); const FString Saved = FString(FHarnessFiles::Saved.c_str()); bool bEndless = Yes(Job, TEXT("endless")), bStopped = false; const double Limit = Num(Job, TEXT("real_seconds"), 300);
 			if (bBegan && Yes(Job, TEXT("moments"))) Photo(TEXT("start"));
 			const char* EnvCk = std::getenv("HARNESS_CHECKSUM");
@@ -629,6 +725,7 @@ namespace
 				const double Was = W->TimeSeconds; W->Step(Dt); if (FStage::bQuit) break; Watch(W->DeltaTimeSeconds);
 				++StepNo;
 				if (ChecksumEvery > 0 && StepNo % ChecksumEvery == 0) SampleChecksum(StepNo);
+				if (bJourney) Menus(W->DeltaTimeSeconds);
 				if (bEndless && Game->Phase == ERoundPhase::Won) { Game->KeepGoing(); }
 				if (!bStopped) if (const FString Why = Over(); !Why.IsEmpty()) { bStopped = true; if (Player->bPlaying) Player->EndRound(*Why); }
 				Frozen = W->TimeSeconds > Was ? 0 : Frozen + W->DeltaTimeSeconds; if (Frozen > 120) { Broke = TEXT("the world stands still for good"); break; } if (RealClock() - Start > Limit) { Broke = TEXT("took too long to work out"); break; }
@@ -655,11 +752,24 @@ namespace
 				if (Frames.Num()) All->SetArrayField(TEXT("film"), Frames);
 				if (Checksums.Num()) All->SetArrayField(TEXT("checksums"), Checksums);
 			}
+			if (bJourney && Trip && bBegan && !bClosed && !Game->IsOver()) Leave();
+			if (bJourney && Trip) { if (const UProfile* Me = Game ? UProfile::Get(Game) : nullptr) { FRoundSave::Get().Finish(); Trip->SetObjectField(TEXT("after"), Facts(*Me)); } All->SetObjectField(TEXT("journey"), Trip); }
 			if (bBegan) CheckAssets();
 			All->SetArrayField(TEXT("notes"), Notes); All->SetNumberField(TEXT("took"), R1(RealClock() - Start)); return FFileHelper::SaveStringToFile(Written(All), *FString(Out.c_str()), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) ? 0 : 1;
 		}
 	};
 }
+
+/**
+ * A race of a whole playthrough (journey.py). The robot drives it, and for the game it is the player's own race: in the car from the garage, paid into the save, and the first win opens the next map.
+ * That is what the game's -RaceTrip does. Its switch only comes after the level is open, because the trip itself starts on the coast and would hand this save a win there.
+ */
+bool RacePays(UWorld* W)
+{
+	ARaceDirector* Race = nullptr; for (TActorIterator<ARaceDirector> It(W); It; ++It) { Race = *It; break; } if (!Race) return false;
+	FCommandLine::Set(FString(FCommandLine::Get()) + TEXT(" -RaceTrip")); Race->Restart(); return !Race->IsTest();
+}
+bool RacePaid(UWorld* W) { for (TActorIterator<ARaceDirector> It(W); It; ++It) return It->GetPhase() == ERacePhase::Done && It->GetDoneAge() > 3.f; return true; }
 
 std::string HashRaceWorld(UWorld* W)
 {
