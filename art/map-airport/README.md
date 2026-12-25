@@ -190,3 +190,5 @@ python look/photo.py                                                         # p
 ### Runway paint
 
 The white bars stop short of both the yellow ramp arrows and the engine test circle. The middle dashes leave room for the lettering. Try both approaches under **F1 → Airport test drives**. The [jump](renders/east-repair.jpg) and [engine](renders/engine-repair.jpg) pictures show the same drive before and after, left to right. Only the two paint meshes change. Neither has collision.
+
+The [way signs](renders/home-repair.jpg) keep the letters on their own coloured panels when seen from behind. The [clock](renders/clock-repair.jpg) sits between the headings on the departures board, just below the name on the terminal roof. Try both in **F1 → Airport test drives**. The car still passes between the same posts.

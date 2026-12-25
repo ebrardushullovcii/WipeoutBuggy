@@ -105,10 +105,14 @@ ROWS = [('9', 'HOLIDAY', 'DELAYED 9 YEARS', CORAL), ('3', 'HOME', 'LOST', CORAL)
 def board():
     b, l = Batch(12), Batch(13); b.box((0, 0, 11.5), (2.3, 30, 9), DEEP, None, .7); b.box((0, 0, 11.35), (2.5, 28.8, 7.9), CREAM, None, .3); b.box((0, 0, 7.1), (2.7, 30.6, .5), ORANGE, None, .15); b.box((0, 0, 16.), (2.7, 30.6, .5), ORANGE, None, .15)
     for y in (-13, 13): b.lathe([(1.2, 6.3), (1.6, 6.5), (1.6, 7.1)], 12, ORANGE, at(0, y, 0)); b.lathe([(1.16, 0), (1.6, .1), (1.6, .8), (1.16, 1.1)], 12, DEEP, at(0, y, 0))
-    fan = [(4.6 * cos(t), 3. * sin(t)) for t in np.linspace(0, pi, 13)]; b.slab(fan, -.7, .7, CREAM, SIDE(0, 0, 16.1)); b.slab([(p * .86, .1 + q * .82) for p, q in fan], -.82, .82, ORANGE, SIDE(0, 0, 16.1))
+    # Keep the clock in the gap between the headings. From the garage the roof sign is just above this board.
     for e in (1, -1):
-        M = SIDE(e * 1.27, 0, 0, e); S = SIDE(e * .84, 0, 16.1, e); b.slab(disc(1.05, 18, 0, 1.3), -.1, .1, CREAM, S)      # a clock that has given up
-        for t, r, w in ((62, .75, .12), (200, .5, .16)): c, s = cos(radians(t)), sin(radians(t)); b.add([S @ V((x, 1.3 + y, .16)) for x, y in ((-s * w, c * w), (s * w, -c * w), (c * r, s * r))], [[0, 1, 2]], NIGHT, False, None, 0, S @ V((0, 1.3, -1)))
+        M = SIDE(e * 1.27, 0, 0, e); S = SIDE(e * 1.36, 0, 14.35, e)
+        b.slab(disc(.84, 18), -.02, .06, ORANGE, S)
+        b.slab(disc(.71, 18), .06, .1, CREAM, S)
+        for t, r, w in ((62, .53, .08), (200, .36, .1)):
+            c, s = cos(radians(t)), sin(radians(t))
+            b.add([S @ V((x, y, .14)) for x, y in ((-s * w, c * w), (s * w, -c * w), (c * r, s * r))], [[0, 1, 2]], NIGHT, False, None, 0, S @ V((0, 0, -1)))
         b.slab(oblong(27.6, 1.5, .3, 3, 0, 14.35), -.05, .05, NIGHT, M); words(b, flat(M), 'DEPARTURES', 11, 1.02, CREAM, -7.6, 14.35, .1); words(b, flat(M), 'IN THEORY', 5.6, .62, YELLOW, 10.4, 14.3, .1)
         for i, (n, to, how, col) in enumerate(ROWS):
             z = 12.95 - 1.12 * i
@@ -202,7 +206,12 @@ def poster(lines, back, ink, w=7., h=3.2, legs=2.1):
 def way_sign(cells):
     """Signs like those beside a taxiway: black on yellow, or yellow on black."""
     b = Batch(39); w = [1.1 + .82 * len(t) for t, _ in cells]; y = -sum(w) / 2
-    for (t, dark_), k in zip(cells, w): b.box((0, y + k / 2, 1.05), (.5, k, 1.5), NIGHT if dark_ else YELLOW, None, .08); [words(b, flat(SIDE(e * .26, y + k / 2 if e > 0 else -(y + k / 2), 1.05, e)), t, k - .4, .95, YELLOW if dark_ else NIGHT, 0, 0, .04) for e in (1, -1)]; y += k
+    for (t, dark_), k in zip(cells, w):
+        centre = y + k / 2
+        b.box((0, centre, 1.05), (.5, k, 1.5), NIGHT if dark_ else YELLOW, None, .08)
+        # Turn the letters over with their own panel. SIDE already reverses their reading direction.
+        for e in (1, -1): words(b, flat(SIDE(e * .26, centre, 1.05, e)), t, k - .4, .95, YELLOW if dark_ else NIGHT, 0, 0, .04)
+        y += k
     for v in (-sum(w) * .35, sum(w) * .35): b.tube([(0, v, 0), (0, v, .4)], .1, 6, STEEL)
     return dict(paint=b)
 
@@ -243,7 +252,7 @@ def main_hall():
         b.tube([(13, y0, 0), (16.5, y0, 23)], .55, 6, CREAM)
     b.add([(11.2, -W / 2, 1), (11.2, W / 2, 1), (15.9, W / 2, 24), (15.9, -W / 2, 24)], [[0, 1, 2, 3]], 'e9f2ea', False, None, 0, (0, 0, 12)); b.box((2, 0, 1.2), (24, W + 6, 5), DEEP, None, .5)
     for t, w, y, c in (('LOST LUGGAGE', 96, -36, CORAL), ('INTERNATIONAL', 76, 56, ORANGE)):
-        words(b, flat(SIDE(12, y, 33.5)), t, w, 11, c, 0, 0, 1.4, True, edge=CREAM); [b.tube([(11, y + w * f, 22), (11, y + w * f, 30)], .4, 6, STEEL) for f in (-.42, -.2, 0, .2, .42)]
+        words(b, flat(SIDE(12, y, 36.)), t, w, 11, c, 0, 0, 1.4, True, edge=CREAM); [b.tube([(11, y + w * f, 22), (11, y + w * f, 32.5)], .4, 6, STEEL) for f in (-.42, -.2, 0, .2, .42)]
     return dict(paint=b, glass=g, lamp=l)
 
 

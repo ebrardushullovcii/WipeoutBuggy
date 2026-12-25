@@ -29,11 +29,15 @@ namespace MapTestDrives
 	{
 		Stop(P, Panel, TEXT("Round jump from the high side"), -25, 30, 180);
 		Stop(P, Panel, TEXT("Round jump from the low side"), -76, 30, 0);
+		Stop(P, Panel, TEXT("Pool sign from the pool"), -71.7, -54.6, 40);
+		Stop(P, Panel, TEXT("Pool sign from the deck"), -57.04, -37.86, 220);
 	}, [](UWorld* W) { return W && ADriveMap::NameOf(W) == "Ship"; });
 
 	static FTunePageMaker Airport(TEXT("Airport test drives"), 8, [](FTunePage& P, UTunePanel& Panel)
 	{
 		Stop(P, Panel, TEXT("Runway jump markings"), 252, -132, 180);
 		Stop(P, Panel, TEXT("Engine test circle"), -258, -132, 0);
+		Stop(P, Panel, TEXT("Home sign from behind"), -42.9, 10.42, -32);
+		Stop(P, Panel, TEXT("Terminal name from the garage"), 0, 29, 90);
 	}, [](UWorld* W) { return W && ADriveMap::NameOf(W) == "Airport"; });
 }

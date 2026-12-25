@@ -211,9 +211,11 @@ def strawberry(b, r=1.1):
     for i in range(7): a = tau * i / 7; d_ = V((cos(a), sin(a), 0)); s = V((-sin(a), cos(a), 0)); c = V((0, 0, 1.72 * r)); b.add([c, c + d_ * .42 * r + s * .17 * r + Z * .02, c + d_ * .85 * r - Z * .1 * r, c + d_ * .42 * r - s * .17 * r + Z * .02], [(0, 1, 2, 3)], '4caf3d')
     b.pole((0, 0, 1.7 * r), (.12 * r, 0, 2.05 * r), .07 * r, '3a8f35', n=6)
 def wet_sign(b, lines):
-    """A folding sign, 1.6 m tall."""
+    """A folding sign, 1.6 m tall. The two panels meet at the top and stand apart at the foot."""
     for s in (-1, 1):
-        m = Matrix.Rotation(-s * .24, 3, 'X'); o = V((0, s * .36, .0)); P = lambda u, w, e=0.: o + m @ V((-s * u if s > 0 else u, s * (.05 + e), w)); b.box(o + m @ V((0, 0, .8)), (1.15, .08, 1.6), gold, m, .03); b.box(o + m @ V((0, s * .045, .8)), (.98, .02, 1.4), 'ffd95c', m, .01)
+        m = Matrix.Rotation(s * .21, 3, 'X'); o = V((0, s * .36, .0))
+        P = lambda u, w, e=0.: o + m @ V((-s * u, s * (.05 + e), w))
+        b.box(o + m @ V((0, 0, .8)), (1.15, .08, 1.6), gold, m, .03); b.box(o + m @ V((0, s * .045, .8)), (.98, .02, 1.4), 'ffd95c', m, .01)
         for i, t in enumerate(lines): words(b, t, lambda u, w: P(u, 1.22 - i * .34 + w, .012), .25, navy, .92)
 def champagne_tower(b):
     b.pole((0, 0, 0), (0, 0, .95), 1.5, white, 1.5, 18, False); b.pole((0, 0, .93), (0, 0, 1.), 1.65, pink, 1.65, 18, False); z = 1.
