@@ -1498,6 +1498,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("Vrs", TEXT("Picture"), TEXT("Picture: software VRS off"), TEXT("r.VRS.EnableSoftware|r.VRS.ContrastAdaptiveShading|r.Nanite.SoftwareVRS"), { { TEXT("Off"), 0.f } }, true, false);
 	AddVar("VrsCas", TEXT("Picture"), TEXT("Picture: VRS CAS + software VRS off"), TEXT("r.VRS.ContrastAdaptiveShading=0|r.VRS.EnableSoftware=0"), { { TEXT("Off (CAS+SoftVRS=0)"), 0.f } }, false, true);
 	AddVar("ColorFmt", TEXT("Picture"), TEXT("Picture: 32-bit scene color"), TEXT("r.SceneColorFormat"), { { TEXT("32-bit (3)"), 3.f } }, true, false);
+	AddVar("NaniteShading", TEXT("Picture"), TEXT("Nanite: share shading across similar pixels"), TEXT("r.VRS.NaniteEmitGBuffer"), { { TEXT("More sharing"), 1.f } });
+	// The minimum is in requests. Unreal can still grow the buffer when new scenery comes into view.
+	AddVar("NaniteFeedback", TEXT("Picture"), TEXT("Nanite: smaller streaming feedback buffer"), TEXT("r.Nanite.Streaming.GPURequestsBufferMinSize"), { { TEXT("4,096 minimum"), 4096.f } });
 	AddVar("NaniteEdge", TEXT("Picture"), TEXT("Nanite triangle size"), TEXT("r.Nanite.MaxPixelsPerEdge"), { { TEXT("2 px"), 2.f }, { TEXT("4 px"), 4.f } });
 	AddVar("GpuPart", TEXT("Picture"), TEXT("GPU particle simulation"), TEXT("r.GPUParticle.Simulate"), { { TEXT("Off"), 0.f } });
 	AddVar("SkinCache", TEXT("Picture"), TEXT("GPU skin cache"), TEXT("r.SkinCache.Mode"), { { TEXT("Off"), 0.f } });
@@ -2372,6 +2375,20 @@ void FSpeedSwitches::EndCompare(const FString& Tag)
 
 namespace SpeedPage
 {
+	// Use the saved choices themselves, so changing one line afterwards always takes effect.
+	static void SetPictureGroup(bool bEnable, bool bDisableBloom)
+	{
+		const FSharedSettings::FHold Hold;
+		for (FSpeedSwitch& Item : FSpeedSwitches::All())
+		{
+			if (Item.Key == "Bloom")
+				FSpeedSwitches::Set(Item, bEnable && bDisableBloom ? 2 : 0);
+			else if (Item.Key == "NaniteShading" || Item.Key == "NaniteFeedback" || Item.Key == "VsmRecvMask"
+				|| Item.Key == "Water" || Item.Key == "WaterReflDown" || Item.Key == "WaterRefrDown")
+				FSpeedSwitches::Set(Item, bEnable ? 1 : 0);
+		}
+	}
+
 	static FTunePageMaker Page(TEXT("What costs speed"), 48, [](FTunePage& P, UTunePanel& Panel)
 	{
 		using namespace SpeedParts;
@@ -2381,6 +2398,10 @@ namespace SpeedPage
 		P.Action(TEXT("Set current speed as baseline"), [] { bHasLiveBase = false; }, [] { return FString(TEXT("Enter")); });
 		P.Switch(TEXT("Show live speed on screen"), "SpeedLiveMeter", [] { return bLiveMeter; }, [](bool bVal) { bLiveMeter = bVal; }).EveryCar();
 		P.Action(TEXT("Reset every switch (as game comes)"), [] { FSpeedSwitches::ResetAll(); bHasLiveBase = false; });
+
+		P.Action(TEXT("Try lighter Nanite, sun shadows and water with normal bloom"), [Me] { SetPictureGroup(true, false); Me->Save(); });
+		P.Action(TEXT("Try the same picture with bloom off"), [Me] { SetPictureGroup(true, true); Me->Save(); });
+		P.Action(TEXT("Reset just these seven picture settings"), [Me] { SetPictureGroup(false, false); Me->Save(); });
 
 		const TArray<FSpeedSwitch>& Switches = FSpeedSwitches::All();
 		for (int32 SwIdx = 0; SwIdx < Switches.Num(); ++SwIdx)
