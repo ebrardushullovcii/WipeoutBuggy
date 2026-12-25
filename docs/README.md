@@ -173,3 +173,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 ||||||| 458b2bd2
 | [findings/tables-against-code.md](findings/tables-against-code.md) | Audit of all 75 CSV tables in `data/` against `Game/Source/WipeoutBuggy`: silently replaced/clamped values, unread rows/stats, unreachable rows, unread columns, seeded reproducers and new `sim/check-data.mjs` checks |
 | [findings/surprises-and-bosses.md](findings/surprises-and-bosses.md) | Audit of all small surprises, Runaway Chest, Dustin, Tank Hats, fresh/original bosses, and Dam Finale across all 8 maps: fixed bugs (PR #396, PR #400), ranked report-only findings, and seeded scenarios |
+| [findings/uneven-frames.md](findings/uneven-frames.md) | Uneven-frame audit (jitter, 50–250 ms loading spikes, 3 s pauses): complete `Dt`-clamp inventory, Unreal `0.4 s` clamp effects, PR #402/#411 fixes, remaining race/driving findings, and seeded scenarios |
