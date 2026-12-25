@@ -250,6 +250,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	O->SetNumberField(TEXT("xp"), R.Xp); Put(O, TEXT("xpBank"), R.XpBank);
 	Put(O, TEXT("tank"), R.TankHealth); Put(O, TEXT("tankMax"), R.TankMax);
 	Put(O, TEXT("carHealth"), R.Health); Put(O, TEXT("repairWait"), R.RepairWait());
+	if (const double IceLeft = R.LastIceAge + R.IceAgeRest() - R.Surfers->Clock(); !R.IceAgeCanCome() && IceLeft > 0.0) Put(O, TEXT("iceAgeLeft"), IceLeft);
 	if (!R.MainRoads.IsEmpty())
 	{
 		const TSharedRef<FJsonObject> Mains = MakeShared<FJsonObject>();
@@ -379,6 +380,13 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	O->SetBoolField(TEXT("goldSigns"), R.Chests->bPicking && R.Chests->bOpenGold);
 	// A chest that still waits for an answer about a merge has no signs yet.
 	O->SetBoolField(TEXT("asks"), R.Chests->bPicking && R.Chests->Merges.Num() > 0);
+	if (!R.Chests->Rested.IsEmpty())
+	{
+		const TSharedRef<FJsonObject> Rested = MakeShared<FJsonObject>();
+		for (const TPair<FName, double>& M : R.Chests->Rested)
+			if (const double Ago = Load.Clock - M.Value; Ago >= 0.0 && Ago < FLoadout::AskAgainAfter()) Put(Rested, *M.Key.ToString(), Ago);
+		if (!Rested->Values.IsEmpty()) O->SetObjectField(TEXT("restedMerges"), Rested);
+	}
 
 	// ---- what the end of the round talks about
 	const TSharedRef<FJsonObject> News = MakeShared<FJsonObject>();
@@ -570,6 +578,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	if (R.WaterTank) R.WaterTank->SetLook(R.TankLook());
 	R.Health = (float)Num(O, TEXT("carHealth"), 1.0, R.MaxHealth, R.MaxHealth);
 	R.RepairReady = Now + Num(O, TEXT("repairWait"), 0.0, 1000.0);
+	if (const double IceRest = R.IceAgeRest(), IceLeft = Num(O, TEXT("iceAgeLeft"), 0.0, IceRest); IceLeft > 0.0) R.LastIceAge = Now + IceLeft - IceRest;
 
 	// ---- what the end of the round talks about
 	const TSharedPtr<FJsonObject> News = Part(O, TEXT("news"));
@@ -582,6 +591,16 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	EachSum(News, TEXT("doneBy"), [&R](const FString& N, float V) { R.News.DoneBy.Add(FName(*N), V); });
 
 	// ---- what lay around
+	if (const TSharedPtr<FJsonObject> Rested = Part(O, TEXT("restedMerges")))
+	{
+		for (const auto& M : Rested->Values)
+		{
+			if (R.Chests->Rested.Num() >= 64) break;
+			double Ago = 0.0;
+			if (!M.Key.IsEmpty() && M.Key.Len() < NAME_SIZE && M.Value && M.Value->TryGetNumber(Ago) && FMath::IsFinite(Ago) && Ago >= 0.0)
+				R.Chests->Rested.Add(FName(*M.Key), Load.Clock - FMath::Clamp(Ago, 0.0, 100000.0));
+		}
+	}
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("chests")))
 	{
 		if (R.Chests->Boxes.Num() >= MostChestsRead) break;
