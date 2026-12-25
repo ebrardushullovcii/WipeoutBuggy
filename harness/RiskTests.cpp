@@ -32,6 +32,7 @@
 #include "MapActors.h"
 #include "MergedTowers.h"
 #include "Misc/CommandLine.h"
+#include "OneGame.h"
 #include "Profile.h"
 #include "PropArt.h"
 #include "MenuScreens.h"
@@ -131,6 +132,38 @@ namespace
 	static std::string RepoRoot;
 
 	// ================================================================ 1. Profile rewards, star cascade & star unlocks
+
+	/** Two starts of the game: only the first may go on to the save, and the second may again once the first is gone, however it went. */
+	static void TestSecondStartIsTold()
+	{
+		const std::string Name = "wb-one-game-test-" + std::to_string(getpid());
+		const FString Called(Name.c_str());
+		int Ready[2];
+		if (pipe(Ready) != 0) { Expect(false, "no pipe"); return; }
+		std::fflush(nullptr);
+		const pid_t First = fork();
+		if (First == 0)
+		{
+			const char Got = FOneGame::Claim(*Called) ? 1 : 0;
+			const ssize_t Ign = write(Ready[1], &Got, 1); (void)Ign;
+			for (;;) pause(); // it plays
+		}
+		char Got = 0; const ssize_t Ign = read(Ready[0], &Got, 1); (void)Ign;
+		Expect(Got == 1, "the first start is let in");
+		Expect(!FOneGame::Claim(*Called), "a second start while the first one runs is told so");
+		Expect(!FOneGame::Claim(*Called), "and a third one too");
+		kill(First, SIGKILL); // closed the hard way, like a crash
+		waitpid(First, nullptr, 0);
+		close(Ready[0]); close(Ready[1]);
+		Expect(FOneGame::Claim(*Called), "after the first one is gone, the game starts again");
+		Expect(FOneGame::Claim(TEXT("wb-one-game-test-other")), "another name is nobody's business");
+		unlink(("/tmp/" + Name + ".lock").c_str()); unlink("/tmp/wb-one-game-test-other.lock");
+		// Tests never ask: several of them run side by side on one PC.
+		FCommandLine::Set(TEXT("-RoundTest=idle"));
+		Expect(!FOneGame::Asks(), "a test doesn't ask");
+		FCommandLine::Set(TEXT("-ProfileDir=/tmp/somewhere"));
+		Expect(!FOneGame::Asks(), "a run with its own save folder doesn't ask");
+	}
 
 	static void TestProfileRewardsAndUnlocks()
 	{
@@ -1703,6 +1736,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 	}
 
 	std::vector<FCase> Cases = {
+		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "profile_rewards_and_unlocks", TestProfileRewardsAndUnlocks },
 		{ "profile_endless_and_stickers", TestProfileEndlessAndStickers },
 		{ "profile_race_unlocks", TestProfileRaceUnlocks },
