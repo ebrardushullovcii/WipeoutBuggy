@@ -71,6 +71,26 @@ In the order of how long a friend spends in it. Each part is added here when it'
 5. The reach and meter lists of the weapon show grow only while the measuring tools in F1 are on.
 6. A dizzy board without its clip would hover for good. Only if art is missing.
 
+### 2. The crowd and its background work: read, nothing certain
+
+**Read:** `Crowd.cpp` and its header, `CrowdFast`, `CrowdWalk`, `CrowdTricks`, `CrowdArrow`, `CrowdLookups.h`, the walking grid (`WalkGrid`), the shared heights (`HeightCache`), the pools everybody is drawn from (`InstancePool`), the beat (`FightBeat`), `NewerEnemies` and `EnemyDress`. The special kinds, their jobs and the chains follow with the bosses in part 3.
+
+**The work on other threads, which is where a crash would hide:**
+
+- **Moving the crowd** (`StepCrowd`). Each helper writes only its own surfer and its own line in three lists that are sized before the helpers start. Everything else they touch is read only: a copy of everybody's place made beforehand, the cells, the towers' list (rebuilt before the helpers start, never by them), the walking grid and the heights, whose lookup for helpers never measures and never writes. Whoever needs more than that is left to the game's own thread afterwards. The game waits for the helpers before it goes on, so nothing is removed or added under them.
+- **Preparing the drawing** (`DrawCrowd`). The same rule: own surfer, own line. Everything that fills a pool happens afterwards on the game's thread.
+- **Ways to the gates** (`WalkGrid`). The search works on its own copies and hands back one finished result. Leaving the level in the middle is safe, because the grid waits for the search before it goes.
+- **Warming the heights** while a round waits for its wave. Helpers only measure, the game's thread writes down what they found.
+
+**The rest:** a surfer's kind, look and road are set once when they appear, from lists that are filled before the first one appears and don't grow afterwards. That matters twice: the pools are remembered by their address, and the lists they sit in are all filled during setup and then left alone. A look that this map never shows has no mesh and is skipped when drawn. Every lookup by cell checks the number it gets against the list as it is now, so a list that was emptied in between finds nobody instead of reading old memory. The answer from part 1 holds: the list of surfers grows only in `Spawn`, shrinks only at the end of the crowd's own step and is emptied only by a restart.
+
+**Noticed, harmless** (guesses, none of them changed):
+
+1. When the water level of a map changes with the wave, the grid waits for a search that's still running before it starts the next. Right after loading a saved round in a later wave that can be a short stop, as long as that one search takes. It's a hitch during loading, not a freeze.
+2. A map without any road would crash at the first surfer. Every map has roads, and a round without them has nothing to play.
+3. Measuring the ground from helper threads leans on Unreal's own lock around its collision scene. That's how Unreal means it to be used, and it has run on the PC for weeks, but it can't be tried in the cloud.
+4. The checks that the heights aren't written while helpers read are only in development builds. That's by design: they found nothing there, and a friends' copy doesn't pay for them.
+
 ## The shortest run that shows memory growth
 
 Only the PC can show it, because the harness never gives memory back. The game already has the tool (`-LoadTest`, see [loading](../loading.md)): it opens a list of levels one after the other, waits on each until everything has arrived, collects garbage, notes the memory and quits. The list just has to go round more than once. Three maps and one race, ten laps, about fifteen minutes:
