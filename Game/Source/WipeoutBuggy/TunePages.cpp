@@ -9,11 +9,13 @@
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/TargetPoint.h"
+#include "Engine/World.h"
 #include "EngineSound.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "MenuScreens.h"
+#include "Misc/CoreDelegates.h"
 #include "RoundController.h"
 #include "Styling/CoreStyle.h"
 #include "TunePanel.h"
@@ -136,8 +138,21 @@ namespace TunePages
 		FVector From = FVector::ZeroVector;
 		double Length = 0, Air = 0;
 		TSharedPtr<SWidget> Widget;
+		TWeakObjectPtr<UWorld> WidgetWorld;
 	};
 	static FPlay Play;
+
+	static void ClearMeter(UWorld* Closing)
+	{
+		if (Closing && Play.WidgetWorld.Get() != Closing) return;
+		if (Play.Widget.IsValid())
+		{
+			if (UWorld* W = Closing ? Closing : Play.WidgetWorld.Get())
+				if (UGameViewportClient* V = W->GetGameViewport()) V->RemoveViewportWidgetContent(Play.Widget.ToSharedRef());
+			Play.Widget.Reset();
+		}
+		Play.WidgetWorld.Reset();
+	}
 
 	/** Places come from the map's own markers, so a new map brings its own. */
 	static void FindPlaces(UWorld* W)
@@ -171,10 +186,14 @@ namespace TunePages
 
 	static void Meter(UTunePanel& Panel)
 	{
+		static const FDelegateHandle OnTearDown = FWorldDelegates::OnWorldBeginTearDown.AddLambda([](UWorld* W) { ClearMeter(W); });
+		static const FDelegateHandle OnExit = FCoreDelegates::OnPreExit.AddLambda([] { ClearMeter(nullptr); });
 		UGameInstance* G = Panel.GetGameInstance();
 		UGameViewportClient* V = G ? G->GetGameViewportClient() : nullptr;
-		if (!V || Play.bMeter == Play.Widget.IsValid()) return;
-		if (!Play.bMeter) { V->RemoveViewportWidgetContent(Play.Widget.ToSharedRef()); Play.Widget.Reset(); return; }
+		const bool bThere = Play.Widget.IsValid() && Play.WidgetWorld.Get() == Panel.World();
+		if (!V || Play.bMeter == bThere) return;
+		if (Play.Widget.IsValid()) { V->RemoveViewportWidgetContent(Play.Widget.ToSharedRef()); Play.Widget.Reset(); Play.WidgetWorld.Reset(); }
+		if (!Play.bMeter) return;
 		Play.Widget = SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0, 0, 0, 46)).Visibility(EVisibility::HitTestInvisible)
 		[
 			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.012f, 0.03f, 0.055f, 0.8f)).Padding(FMargin(24, 10))
@@ -183,6 +202,7 @@ namespace TunePages
 				.Text_Lambda([] { return FText::FromString(FString::Printf(TEXT("%s%.1f m   %.1f s          Records: %.1f m, %.1f s"), Play.bRecord ? TEXT("RECORD!  ") : TEXT(""), Play.Length, Play.Air, Play.Longest, Play.Highest)); })
 			]
 		];
+		Play.WidgetWorld = Panel.World();
 		V->AddViewportWidgetContent(Play.Widget.ToSharedRef(), 20);
 	}
 
