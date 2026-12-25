@@ -1522,6 +1522,27 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("NoRender", TEXT("Picture"), TEXT("Picture: 3D rendering off (ShowFlag.Rendering 0)"),
 		TEXT("ShowFlag.Rendering=0"), { { TEXT("Off"), 1.f } }, false, true);
 
+	// ================================================================ 7a. RDG PASS AUDIT GROUPS (default OFF; for 1080p PC GPU testing)
+	AddVar("RdgDeadPasses", TEXT("RdgAudit"), TEXT("RDG: turn off unused passes (LightFunctionAtlas, GPUParticles, Niagara, SkyEd, Hair, DF)"),
+		TEXT("r.LightFunctionAtlas=0|r.LightFunctionQuality=0|r.GPUParticle.Simulate=0|fx.NiagaraComponentsEnabled=0|r.SkyAtmosphere.EditorNotifications=0|r.HairStrands.Strands=0|r.HairStrands.Cards=0|r.HairStrands.Meshes=0|r.VolumetricFog=0|r.VolumetricCloud=0|r.HeterogeneousVolumes.Allowed=0|r.DistanceFieldShadowing=0|r.CapsuleShadows=0"),
+		{ { TEXT("Off (skip unused)"), 1.f } }, false, false);
+	AddVar("RdgNoTransVol", TEXT("RdgAudit"), TEXT("RDG: translucency lighting volume off (skips 32^3 clear + 2x VSM injection)"),
+		TEXT("r.TranslucencyLightingVolume=0"), { { TEXT("Off (0)"), 1.f } }, false, false);
+	AddVar("RdgBloomFast", TEXT("RdgAudit"), TEXT("RDG: quarter-res fast bloom (shrinks 17 post-TSR passes)"),
+		TEXT("r.PostProcessing.QuarterResolutionDownsample=1|r.Downsample.Quality=1|r.FastBlurThreshold=0|r.BloomQuality=3"),
+		{ { TEXT("Quarter-res fast"), 1.f } }, false, false);
+	AddVar("RdgNoBloom", TEXT("RdgAudit"), TEXT("RDG: bloom off completely (drops all 17 downsample + blur passes)"),
+		TEXT("r.BloomQuality=0"), { { TEXT("Off (0)"), 1.f } }, false, false);
+	AddVar("RdgWaterNoSsr", TEXT("RdgAudit"), TEXT("RDG: water sky-only reflection (drops SLW SSR + SSR TAA + half-res history)"),
+		TEXT("r.Water.SingleLayer.Reflection=2|r.SSR.Quality=0|r.Water.SingleLayer.SSRTAA=0"),
+		{ { TEXT("Sky only (no SSR)"), 1.f } }, false, false);
+	AddVar("RdgWaterHalfRes", TEXT("RdgAudit"), TEXT("RDG: half-res SingleLayerWater refraction copy + half-res SSR input color"),
+		TEXT("r.Water.SingleLayer.RefractionDownsampleFactor=2|r.SSR.HalfResSceneColor=1"),
+		{ { TEXT("Half res"), 1.f } }, false, false);
+	AddVar("RdgTonemapLean", TEXT("RdgAudit"), TEXT("RDG: tonemapper quality 2 (keeps vignette, drops unused grain) + 16^3 LUT"),
+		TEXT("r.Tonemapper.Quality=2|r.Tonemapper.GrainQuantization=0|r.LUT.Size=16"),
+		{ { TEXT("Quality 2 + 16^3 LUT"), 1.f } }, false, false);
+
 	// ================================================================ 7b. RESOLUTION x TSR HISTORY MATRIX (-SpeedCompare=resolutions)
 	AddVar("Res100Tsr200", TEXT("Resolutions"), TEXT("Res: 100% + TSR history 200%"),
 		TEXT("r.ScreenPercentage=100|r.TSR.History.ScreenPercentage=200"), { { TEXT("100% / TSR 200%"), 1.f } }, false, true);
