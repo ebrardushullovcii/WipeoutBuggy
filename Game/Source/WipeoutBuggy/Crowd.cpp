@@ -774,7 +774,7 @@ void ACrowd::Advance(float Dt)
 	SurfSpeed = FNonstop::Num("SurfSpeed") * 100.f; SurfLead = FNonstop::Num("SurfLead"); SurfBrake = FMath::Max(1.f, FNonstop::Num("SurfBrake") * 100.f);
 	SurfLand = FNonstop::Num("SurfLand") * 100.f; SurfSeconds = FNonstop::Num("SurfSeconds"); SurfGuard = FNonstop::Num("SurfGuard");
 	const bool bRides = FNonstop::Num("SurfOn") > 0.f;
-	if (bRides && bThink && FMath::FloorToInt(Now) != FMath::FloorToInt(Now - All)) SendRiders();
+	if (bRides && bThink && FMath::FloorToInt(Now) != FMath::FloorToInt(Now - Dt)) SendRiders();
 	for (int32 i = 0; i < Surfers.Num(); ++i)
 	{
 		FSurfer& S = Surfers[i];
