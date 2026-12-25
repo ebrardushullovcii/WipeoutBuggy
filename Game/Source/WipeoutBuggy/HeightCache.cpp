@@ -220,7 +220,27 @@ void FHeightCache::BuildWarmQueue(const FWalkGrid& InGrid, const FRoadMap& InMap
 		WarmQueue.Add(FIntPoint(CX, CY));
 	};
 
-	// 1. Road corridors (+-6 m): bridges, ramps, landings, and every spot surfers walk first.
+	// 1A. Road centerlines (+-4 m) FIRST so calm warming raises ClearTop to SkyTop on roads before anything else
+	//     (prevents trace bursts when surfers are thrown high above WalkGrid-seeded road cells).
+	for (const FRoad& Road : InMap.Roads)
+	{
+		const int32 Len = Road.Points.Num();
+		for (int32 Step = 0; Step < Len; ++Step)
+		{
+			const FVector2f P = Road.Points[Step];
+			const int32 MidX = FMath::FloorToInt(P.X * 0.01f);
+			const int32 MidY = FMath::FloorToInt(P.Y * 0.01f);
+			for (int32 dy = -4; dy <= 4; ++dy)
+			{
+				for (int32 dx = -4; dx <= 4; ++dx)
+				{
+					Enqueue(MidX + dx, MidY + dy);
+				}
+			}
+		}
+	}
+
+	// 1B. Road shoulders (+-5..6 m): bridges, ramps, landings, and wide lanes.
 	for (const FRoad& Road : InMap.Roads)
 	{
 		const int32 Len = Road.Points.Num();
@@ -233,6 +253,7 @@ void FHeightCache::BuildWarmQueue(const FWalkGrid& InGrid, const FRoadMap& InMap
 			{
 				for (int32 dx = -6; dx <= 6; ++dx)
 				{
+					if (FMath::Abs(dx) <= 4 && FMath::Abs(dy) <= 4) continue;
 					Enqueue(MidX + dx, MidY + dy);
 				}
 			}
@@ -289,8 +310,89 @@ void FHeightCache::BuildWarmQueue(const FWalkGrid& InGrid, const FRoadMap& InMap
 	}
 }
 
+void FHeightCache::AssertNoParallelReaders() const
+{
+	checkf(ParallelReaders.load(std::memory_order_relaxed) == 0,
+		TEXT("FHeightCache mutated while parallel readers are active!"));
+}
+
+bool FHeightCache::TryCellReadOnly(int32 InCellX, int32 InCellY, float InFromZ, int32 InLevel, float& OutZ) const
+{
+	const int32 BIdx = BaseIndex(InCellX, InCellY);
+	if (BIdx != INDEX_NONE)
+	{
+		const FCell& CellRef = Base[BIdx];
+		if (CellRef.Z != UnknownZ && CellRef.Z != MultiZ)
+		{
+			if (InFromZ >= CellRef.Z - MinBelowBaseCm && InFromZ <= CellRef.ClearTop)
+			{
+				OutZ = CellRef.Z;
+				return true;
+			}
+			return false;
+		}
+		if (CellRef.Z == UnknownZ) return false;
+	}
+	// Multi-level cell or outside Base bounds: purely const lookup in SparseLevels (never touch LastLevel/LastLevelPtr).
+	const FGroundHeights* LvlPtr = SparseLevels.Find(InLevel);
+	if (!LvlPtr) return false;
+	const float* FoundH = LvlPtr->Find(InCellX, InCellY);
+	if (!FoundH) return false;
+	OutZ = *FoundH;
+	return true;
+}
+
+bool FHeightCache::TryQuad(int32 InCellI, int32 InCellJ, float InFromZ,
+	float& OutH00, float& OutH10, float& OutH01, float& OutH11) const
+{
+	// Lock-free fast path: all 4 corners in Base within single-surface ClearTop.
+	const int32 RelX = InCellI - BaseMinX;
+	const int32 RelY = InCellJ - BaseMinY;
+	if (uint32(RelX) < uint32(BaseW - 1) && uint32(RelY) < uint32(BaseH - 1))
+	{
+		const FCell* Row0 = Base.GetData() + RelY * BaseW + RelX;
+		const FCell* Row1 = Row0 + BaseW;
+		const FCell& C00 = Row0[0];
+		const FCell& C10 = Row0[1];
+		const FCell& C01 = Row1[0];
+		const FCell& C11 = Row1[1];
+		const auto FastOk = [InFromZ](const FCell& C)
+		{
+			return C.Z != UnknownZ && C.Z != MultiZ && InFromZ >= C.Z - MinBelowBaseCm && InFromZ <= C.ClearTop;
+		};
+		if (FastOk(C00) && FastOk(C10) && FastOk(C01) && FastOk(C11))
+		{
+			OutH00 = C00.Z;
+			OutH10 = C10.Z;
+			OutH01 = C01.Z;
+			OutH11 = C11.Z;
+			return true;
+		}
+	}
+
+	const int32 Level = LevelOf(InFromZ);
+	return TryCellReadOnly(InCellI, InCellJ, InFromZ, Level, OutH00)
+		&& TryCellReadOnly(InCellI + 1, InCellJ, InFromZ, Level, OutH10)
+		&& TryCellReadOnly(InCellI, InCellJ + 1, InFromZ, Level, OutH01)
+		&& TryCellReadOnly(InCellI + 1, InCellJ + 1, InFromZ, Level, OutH11);
+}
+
+bool FHeightCache::TryHeightReadOnly(const FVector2f& InAt, float InFromZ, bool bBed, float& OutZ) const
+{
+	const float GridX = InAt.X * 0.01f;
+	const float GridY = InAt.Y * 0.01f;
+	const int32 CellI = FMath::FloorToInt(GridX);
+	const int32 CellJ = FMath::FloorToInt(GridY);
+	float H00 = 0.f, H10 = 0.f, H01 = 0.f, H11 = 0.f;
+	if (!TryQuad(CellI, CellJ, InFromZ, H00, H10, H01, H11)) return false;
+	const float Bed = FMath::BiLerp(H00, H10, H01, H11, GridX - float(CellI), GridY - float(CellJ));
+	OutZ = bBed ? Bed : FMath::Max(Bed, AMovingWater::SwimZ);
+	return true;
+}
+
 void FHeightCache::Setup(const FWalkGrid& InGrid, const FRoadMap& InMap, float InSkyTop)
 {
+	AssertNoParallelReaders();
 	SkyTop = InSkyTop;
 	SparseLevels.Reset();
 	LastLevel = MIN_int32;
@@ -322,6 +424,7 @@ void FHeightCache::Setup(const FWalkGrid& InGrid, const FRoadMap& InMap, float I
 
 void FHeightCache::ForgetAll(const FWalkGrid* InGrid, const FVector2f& InTank)
 {
+	AssertNoParallelReaders();
 	SparseLevels.Reset();
 	LastLevel = MIN_int32;
 	LastLevelPtr = nullptr;
@@ -339,6 +442,7 @@ void FHeightCache::ForgetAll(const FWalkGrid* InGrid, const FVector2f& InTank)
 
 void FHeightCache::ForgetArea(const FVector2f& InCenter, float InRadiusCm, const FWalkGrid* InGrid, const FVector2f& InTank)
 {
+	AssertNoParallelReaders();
 	if (InRadiusCm <= 0.f)
 	{
 		ForgetAll(InGrid, InTank);
@@ -379,6 +483,7 @@ void FHeightCache::ForgetArea(const FVector2f& InCenter, float InRadiusCm, const
 
 void FHeightCache::StoreSparseLevels(int32 InCellX, int32 InCellY, int32 InLevel, float InTopZ, float InMidZ, float InMaxHit) const
 {
+	AssertNoParallelReaders();
 	const int32 PrevBuckets = SparseLevels.Num();
 	FGroundHeights& Target = SparseLevels.FindOrAdd(InLevel);
 	Target.Add(InCellX, InCellY, InMidZ);
@@ -411,6 +516,7 @@ void FHeightCache::StoreSparseLevels(int32 InCellX, int32 InCellY, int32 InLevel
 
 void FHeightCache::PromoteToMulti(int32 InCellX, int32 InCellY, float InOldZ, float InOldClearTop, int32 InNewLevel, float InNewTopZ, float InNewMidZ, float InNewMaxHit, bool bNewAllHit) const
 {
+	AssertNoParallelReaders();
 	const int32 BIdx = BaseIndex(InCellX, InCellY);
 	if (BIdx != INDEX_NONE)
 	{
@@ -445,6 +551,7 @@ void FHeightCache::PromoteToMulti(int32 InCellX, int32 InCellY, float InOldZ, fl
 
 float FHeightCache::SampleSparse(const UWorld* InWorld, int32 InCellX, int32 InCellY, float InFromZ, int32 InLevel, float InTopZ, bool* bOutHit) const
 {
+	AssertNoParallelReaders();
 	FGroundHeights* LevelPtr = (InLevel == LastLevel) ? LastLevelPtr : nullptr;
 	if (!LevelPtr)
 	{
@@ -535,6 +642,7 @@ float FHeightCache::SampleSparse(const UWorld* InWorld, int32 InCellX, int32 InC
 
 float FHeightCache::SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCellY, float InFromZ, bool* bOutHit, bool* bOutSeeded) const
 {
+	AssertNoParallelReaders();
 	const int32 Level = LevelOf(InFromZ);
 	const float TopZ = TopOfLevel(Level);
 	const int32 BIdx = BaseIndex(InCellX, InCellY);
@@ -601,6 +709,7 @@ float FHeightCache::SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCel
 
 void FHeightCache::WarmStep(const UWorld* InWorld, bool bCalmFrame, int32 InMaxCells)
 {
+	AssertNoParallelReaders();
 	if (!bEnabled || !bCalmFrame || !InWorld || InMaxCells <= 0 || Base.IsEmpty()) return;
 	if (WarmCursor >= WarmQueue.Num())
 	{

@@ -64,6 +64,8 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 	const TArray<float>* RoomsPtr = Crowd.Rooms.GetData();
 	const FWalkGrid& GridRef = Crowd.Grid;
 	const FGroundHeights& HeightsRef = Crowd.Heights;
+	const FHeightCache* SharedHeightsPtr = (FHeightCache::bEnabled && Crowd.Round) ? &Crowd.Round->GroundHeights() : nullptr;
+	const FHeightCache::FReadGuard HeightReadGuard(SharedHeightsPtr);
 	const FTowerSnap* TowerSnapPtr = Crowd.TowerSnaps.GetData();
 	const int32 TowerSnapCount = Crowd.TowerSnaps.Num();
 	const FCrowdCells<2400, 128>& TowerCellRef = Crowd.TowerCells;
@@ -312,7 +314,10 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 			const float GX = (float)NewX / 100.f, GY = (float)NewY / 100.f;
 			const int32 GI = FMath::FloorToInt(GX), GJ = FMath::FloorToInt(GY);
 			float H00, H10, H01, H11;
-			if (!HeightsRef.FindQuad(GI, GJ, H00, H10, H01, H11)) return;
+			const bool bGotQuad = SharedHeightsPtr
+				? SharedHeightsPtr->TryQuad(GI, GJ, float(S.Pos.Z), H00, H10, H01, H11)
+				: HeightsRef.FindQuad(GI, GJ, H00, H10, H01, H11);
+			if (!bGotQuad) return;
 			const float FloorZ = FMath::Max(FMath::BiLerp(H00, H10, H01, H11, GX - GI, GY - GJ), SwimZVal);
 			if (S.Pos.Z - FloorZ > 130.f) return;
 
@@ -374,7 +379,10 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 		const float GX = (float)NewX / 100.f, GY = (float)NewY / 100.f;
 		const int32 GI = FMath::FloorToInt(GX), GJ = FMath::FloorToInt(GY);
 		float H00, H10, H01, H11;
-		if (!HeightsRef.FindQuad(GI, GJ, H00, H10, H01, H11)) return;
+		const bool bGotQuad = SharedHeightsPtr
+			? SharedHeightsPtr->TryQuad(GI, GJ, float(S.Pos.Z), H00, H10, H01, H11)
+			: HeightsRef.FindQuad(GI, GJ, H00, H10, H01, H11);
+		if (!bGotQuad) return;
 		const float FloorZ = FMath::Max(FMath::BiLerp(H00, H10, H01, H11, GX - GI, GY - GJ), SwimZVal);
 
 		S.Was = S.Pos; S.WasYaw = S.Yaw;
@@ -397,6 +405,12 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 		S.Left = OnGrid >= 0.f ? OnGrid : RoadRef.Length() - NewAlong;
 		SerialPtr[Idx] = 0;
 	}, Count < 64);
+
+	uint64 SerialInStep = 0;
+	for (int32 i = 0; i < Count; ++i) SerialInStep += SerialPtr[i] ? 1 : 0;
+	++StatStepCount;
+	StatSurferSteps += uint64(Count);
+	StatSerialSteps += SerialInStep;
 }
 
 void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)

@@ -28,6 +28,12 @@ struct FCrowdFast
 		bool bSpecialJob = false;
 	};
 
+	/** Diagnostic counters: how many surfers entered StepCrowd vs fell back to serial Move(). */
+	static inline uint64 StatStepCount = 0;
+	static inline uint64 StatSurferSteps = 0;
+	static inline uint64 StatSerialSteps = 0;
+	static void ResetStats() { StatStepCount = 0; StatSurferSteps = 0; StatSerialSteps = 0; }
+
 	static void StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRing, bool bHasCar, const FVector& CarAt, bool bHasChains, bool bHasNorbert, TArray<FSepItem>& Scratch, TArray<FVector2f>& OutAway, TArray<uint8>& OutSerial);
 	static void DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch);
 };

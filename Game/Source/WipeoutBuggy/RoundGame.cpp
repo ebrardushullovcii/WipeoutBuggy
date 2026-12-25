@@ -896,9 +896,15 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	if (FHeightCache::bEnabled)
 	{
 		const bool bSplashAirborne = S.Info->bFlies || S.Info->bBoss || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Ride;
-		SplashGroundZ = bSplashAirborne
-			? Heights.Height(GetWorld(), S.Flat(), float(S.Pos.Z), true)
-			: (float(S.Pos.Z) - S.Lift);
+		float CachedZ = 0.f;
+		if (bSplashAirborne && Heights.TryHeightReadOnly(S.Flat(), float(S.Pos.Z), true, CachedZ))
+		{
+			SplashGroundZ = CachedZ;
+		}
+		else
+		{
+			SplashGroundZ = float(S.Pos.Z) - S.Lift;
+		}
 	}
 	Effects->Splash(S.Pos + FVector(0, 0, 60), 0.45f, EFxLook::Water, S.Vel, SplashGroundZ);
 	static const TMap<FName, FName> Ends = { { "SmallSurfer", "SmallDown" }, { "TowerBreaker", "BreakerDown" }, { "CarHunter", "GooseDown" }, { "KiteSurfer", "KiteDown" }, { "CrowdCarrier", "CarrierBurst" }, { "SurfVan", "VanDown" }, { "BoardGiant", "TinyDown" }, { "KiteCaptain", "CaptainDown" }, { "SharkRider", "SharkDown" }, { "SurferKing", "KingDown" },

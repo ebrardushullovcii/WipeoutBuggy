@@ -13,6 +13,7 @@
 #include "BuggyPawn.h"
 #include "CarStart.h"
 #include "Crowd.h"
+#include "CrowdFast.h"
 #include "Endless.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -1191,6 +1192,61 @@ namespace
 		FHeightCache::bEnabled = true;
 		Expect(FMath::Abs(OnGround - OffGround) <= 5.f, "HeightCache: Crowd::Ground ON vs OFF differed by > 5 cm");
 		Expect(FMath::Abs(OnFloor - OffFloor) <= 5.f, "HeightCache: Arsenal::Floor ON vs OFF differed by > 5 cm");
+
+		// Measure serial-path fallback rate in FCrowdFast::StepCrowd over a big-crowd run with SharedHeights ON vs OFF.
+		struct FSerialResult { uint64 Steps = 0, Surfers = 0, Serial = 0; double PerStep = 0.0, Pct = 0.0; };
+		const auto MeasureSerial = [](bool bUseShared) -> FSerialResult
+		{
+			FHeightCache::bEnabled = bUseShared;
+			FCrowdFast::bEnabled = true;
+			UWorld* W = FStage::Open(TEXT("-Seed=1 -RoundTest=mixed -Waves=Playtest"), 1);
+			ARoundGame* R = FindRound(W);
+			if (!R || !R->Crowd() || R->Map().Roads.IsEmpty()) return {};
+			// Wait briefly for WalkGrid gate paths (and realistic pre-wave calm frames).
+			StepWorld(W, 0.5f);
+			R->StartWave();
+			const int32 NumRoads = R->Map().Roads.Num();
+			for (int32 i = 0; i < 300; ++i)
+			{
+				const int32 RoadIdx = i % NumRoads;
+				const float RoadLen = R->Map().Roads[RoadIdx].Length();
+				const float Along = FMath::Clamp(8.f + float((i * 17) % 100) * 0.007f * RoadLen, 5.f, FMath::Max(6.f, RoadLen - 15.f));
+				const float Off = float((i % 7) - 3) * 120.f;
+				FSurfer& S = R->Crowd()->Spawn("SurferKitchen", RoadIdx, Along, Off, 5000.f, 0.1f);
+				// Send 60% off-road across open terrain (GoHome) where old Crowd.Heights is cold and WalkGrid seed shines.
+				if ((i % 5) < 3)
+				{
+					S.bFree = true;
+					S.LeaveAt = 0.f;
+					S.Gate = i % FWalkGrid::Gates;
+					S.Mood = ESurferMood::GoHome;
+				}
+			}
+			FCrowdFast::ResetStats();
+			StepWorld(W, 12.f);
+			FSerialResult Res;
+			Res.Steps = FCrowdFast::StatStepCount;
+			Res.Surfers = FCrowdFast::StatSurferSteps;
+			Res.Serial = FCrowdFast::StatSerialSteps;
+			Res.PerStep = Res.Steps > 0 ? double(Res.Serial) / double(Res.Steps) : 0.0;
+			Res.Pct = Res.Surfers > 0 ? 100.0 * double(Res.Serial) / double(Res.Surfers) : 0.0;
+			return Res;
+		};
+
+		const FSerialResult OnSerial = MeasureSerial(true);
+		const FSerialResult OffSerial = MeasureSerial(false);
+		FHeightCache::bEnabled = true;
+		std::printf("  CROWD SERIAL [SharedHeights=ON ]: steps=%llu surfers=%llu serial=%llu (%.2f/step, %.2f%%)\n",
+			(unsigned long long)OnSerial.Steps, (unsigned long long)OnSerial.Surfers, (unsigned long long)OnSerial.Serial, OnSerial.PerStep, OnSerial.Pct);
+		std::printf("  CROWD SERIAL [SharedHeights=OFF]: steps=%llu surfers=%llu serial=%llu (%.2f/step, %.2f%%)\n",
+			(unsigned long long)OffSerial.Steps, (unsigned long long)OffSerial.Surfers, (unsigned long long)OffSerial.Serial, OffSerial.PerStep, OffSerial.Pct);
+		std::fflush(stdout);
+
+		Expect(OnSerial.Steps >= 500 && OffSerial.Steps >= 500, "HeightCache: too few CrowdFast steps in serial benchmark");
+		Expect(OnSerial.PerStep < OffSerial.PerStep,
+			"HeightCache: serial fallback per step was NOT lower with SharedHeights ON (" + std::to_string(OnSerial.PerStep) + " vs OFF " + std::to_string(OffSerial.PerStep) + ")");
+		Expect(OnSerial.Pct < 30.0,
+			"HeightCache: too many surfers fell back to serial path (" + std::to_string(OnSerial.Pct) + "%)");
 	}
 
 	// ================================================================ forked runner

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "CrowdLookups.h"
+#include <atomic>
 
 class ARoundGame;
 class FWalkGrid;
@@ -70,7 +71,25 @@ public:
 	};
 
 	FHeightCache() = default;
+	FHeightCache(const FHeightCache&) = delete;
+	FHeightCache& operator=(const FHeightCache&) = delete;
 	~FHeightCache();
+
+	/** RAII scope held by parallel worker loops (e.g. FCrowdFast::StepCrowd) to assert no concurrent writes. */
+	struct FReadGuard
+	{
+		const FHeightCache* Cache = nullptr;
+		explicit FReadGuard(const FHeightCache* InCache) : Cache(InCache)
+		{
+			if (Cache) Cache->ParallelReaders.fetch_add(1, std::memory_order_acquire);
+		}
+		~FReadGuard()
+		{
+			if (Cache) Cache->ParallelReaders.fetch_sub(1, std::memory_order_release);
+		}
+		FReadGuard(const FReadGuard&) = delete;
+		FReadGuard& operator=(const FReadGuard&) = delete;
+	};
 
 	/** Registers/unregisters this cache for StripFx lookups on InWorld. */
 	void Bind(const UWorld* InWorld);
@@ -86,6 +105,16 @@ public:
 
 	/** Traces at most InMaxCells priority cells when bCalmFrame is true. */
 	void WarmStep(const UWorld* InWorld, bool bCalmFrame, int32 InMaxCells);
+
+	/**
+	 * Thread-safe, strictly read-only 1 m quad lookup for parallel workers (FCrowdFast::StepCrowd).
+	 * Never traces, never writes, and never touches LastLevel/LastLevelPtr.
+	 * Returns false if any corner is missing for InFromZ (caller falls back to serial).
+	 */
+	bool TryQuad(int32 InCellI, int32 InCellJ, float InFromZ,
+		float& OutH00, float& OutH10, float& OutH01, float& OutH11) const;
+	/** Thread-safe, strictly read-only height lookup at InAt (never traces, never mutates). */
+	bool TryHeightReadOnly(const FVector2f& InAt, float InFromZ, bool bBed, float& OutZ) const;
 
 	/** Bilinear 1 m cell quad lookup (same contract as AArsenal::SampleFloorQuad). */
 	void SampleQuad(const UWorld* InWorld, const FVector2f& InAt, float InFromZ,
@@ -131,6 +160,9 @@ private:
 		return RelY * BaseW + RelX;
 	}
 
+	bool TryCellReadOnly(int32 InCellX, int32 InCellY, float InFromZ, int32 InLevel, float& OutZ) const;
+	void AssertNoParallelReaders() const;
+
 	bool TrySeedCell(const FWalkGrid& InGrid, int32 InCellX, int32 InCellY, const FVector2f& InTank, float& OutSeedZ) const;
 	void SeedRegion(const FWalkGrid& InGrid, const FVector2f& InTank, int32 InMinX, int32 InMaxX, int32 InMinY, int32 InMaxY);
 	void BuildWarmQueue(const FWalkGrid& InGrid, const FRoadMap& InMap);
@@ -151,6 +183,7 @@ private:
 	mutable TMap<int32, FGroundHeights> SparseLevels;
 	mutable int32 LastLevel = MIN_int32;
 	mutable FGroundHeights* LastLevelPtr = nullptr;
+	mutable std::atomic<int32> ParallelReaders{ 0 };
 
 	TArray<FIntPoint> WarmQueue;
 	int32 WarmCursor = 0;
