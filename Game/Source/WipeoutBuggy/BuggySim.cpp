@@ -55,6 +55,51 @@ void FBuggySim::ClearAir()
 	Landings.Reset();
 }
 
+void FBuggySim::ResetMotion(const FVector& Vel)
+{
+	const float KeptBoost = State.Boost;
+	const float KeptPace = State.GroundPace;
+	const bool bKeptBoosting = State.bBoosting;
+	const uint32 KeptSteps = State.Steps;
+	State = FBuggyState();
+	State.Boost = KeptBoost;
+	State.GroundPace = KeptPace;
+	State.bBoosting = bKeptBoosting;
+	State.Steps = KeptSteps;
+	State.Velocity = Vel;
+	State.ForwardSpeed = float(Vel.Size() / Metre);
+	for (float& L : PrevLift) L = 0.f;
+	ClimbSpeed = 0.f;
+	LandGrace = 0.f;
+	GroundEta = 10.f; HighUp = 0.f;
+	EtaNormal = FVector::UpVector;
+	EtaCountdown = 0;
+	bAirborne = bTrickHeld = bHurry = bScraped = bBailed = false;
+	DriftSide = 1.f; DriftExit = 0.f;
+	SpinTime = 0.f; SpinLength = 1.f; SpinTurn = 0.f;
+	OtherWay = 0.f; DriftLean = 1.f;
+	WallNormal = FVector::ZeroVector; WallTime = 0.f; WallSide = 0.f;
+	SpeedScale = 1.f; SpeedFloor = 0.f;
+	Landings.Reset();
+}
+
+void FBuggySim::ResetAll()
+{
+	ResetMotion();
+	State.Boost = 0.f;
+	State.GroundPace = 1.f;
+	State.bBoosting = false;
+	State.Steps = 0;
+	RumblePhase = 0.f;
+	AirGravity = 1.f;
+	bFly = false; FlyZ = 0.f;
+	Guide = 0.f;
+	Boss = FBossForces();
+	Through = 1.f;
+	Pace = 1.f;
+	Place = FMapForces();
+}
+
 void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& Given, const UBuggyTuning& T)
 {
 	++State.Steps;

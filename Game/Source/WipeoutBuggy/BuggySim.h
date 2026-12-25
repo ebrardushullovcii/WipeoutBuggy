@@ -84,6 +84,10 @@ public:
 	bool TakeLanding(FBuggyLanding& Out);
 	void AddBoost(float Amount) { State.Boost = FMath::Clamp(State.Boost + Amount, 0.f, 1.f); }
 	void ClearAir();
+	/** Clears transient motion, suspension, drift, spin and wall state on teleport/place, keeping boost and round modifiers. */
+	void ResetMotion(const FVector& Vel = FVector::ZeroVector);
+	/** Full reset for a fresh round or race start in the same process. */
+	void ResetAll();
 	/** Hit by something: whole turns on the spot while it keeps sliding forward, with no control until it ends. */
 	void SpinOut(float Seconds, int32 Turns, float Side) { SpinTime = SpinLength = Seconds; SpinTurn = Turns * 2.f * PI * (Side < 0 ? -1.f : 1.f); }
 	bool IsSpinning() const { return SpinTime > 0.f; }

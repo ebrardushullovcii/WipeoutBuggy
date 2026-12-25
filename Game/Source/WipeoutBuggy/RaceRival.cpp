@@ -185,6 +185,7 @@ void ARaceRival::AddBoost(float Amount)
 {
 	FScopeLock Lock(&Guard);
 	Sim.AddBoost(Amount);
+	State.Boost = Sim.State.Boost;
 }
 
 void ARaceRival::SetOthers(const TArray<const AActor*>& InRacers)
@@ -192,6 +193,18 @@ void ARaceRival::SetOthers(const TArray<const AActor*>& InRacers)
 	Racers = InRacers;
 	FScopeLock Lock(&Guard);
 	Sim.Others = InRacers;
+}
+
+void ARaceRival::ResetState()
+{
+	Input = FBuggyInput();
+	for (float& WT : WheelTurn) WT = 0.f;
+	PropTurn = Lean = Dive = 0.f;
+	LyingTime = 0.f;
+	FScopeLock Lock(&Guard);
+	Sim.ResetAll();
+	Shared = FBuggyInput();
+	State = Sim.State;
 }
 
 void ARaceRival::PlaceAt(const FVector& Where, const FVector& Heading, float Speed)
@@ -202,12 +215,13 @@ void ARaceRival::PlaceAt(const FVector& Where, const FVector& Heading, float Spe
 	FVector Ground = Where, Up = FVector::UpVector;
 	if (GetWorld()->LineTraceSingleByChannel(Hit, Where + FVector(0, 0, 250), Where - FVector(0, 0, 3000), ECC_Vehicle, Q)) { Ground = Hit.ImpactPoint; Up = Hit.ImpactNormal; }
 	const FQuat Turn = FRotationMatrix::MakeFromZX(Up, Heading.GetSafeNormal2D()).ToQuat();
+	const FVector Vel = Turn.GetForwardVector() * Speed * 100.f;
 	FScopeLock Lock(&Guard);
 	SetActorLocationAndRotation(Ground + Up * (HullHeight + 10.f), Turn, false, nullptr, ETeleportType::ResetPhysics);
-	Hull->SetPhysicsLinearVelocity(Turn.GetForwardVector() * Speed * 100.f);
+	Hull->SetPhysicsLinearVelocity(Vel);
 	Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
-	Sim.ClearAir();
-	Sim.SpinOut(0.f, 0, 1.f);
+	Sim.ResetMotion(Vel);
+	State = Sim.State;
 	LyingTime = 0.f;
 }
 

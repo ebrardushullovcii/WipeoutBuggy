@@ -32,6 +32,7 @@ public:
 
 	const FBuggyState& GetState() const { return State; }
 	void PlaceAt(const FVector& Where, const FVector& Heading, float Speed);
+	void ResetState();
 	void Knock(const FVector& Push, float SpinSeconds = 0.f, float Side = 1.f);
 	void AddBoost(float Amount);
 	void SetOthers(const TArray<const AActor*>& Racers);
