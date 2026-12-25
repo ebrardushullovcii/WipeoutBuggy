@@ -829,13 +829,14 @@ void AMenuTest::Fill()
 		// -Merge=Tsunami or Pinball, -MergeWave=16, -MergeAlong=0.45 where on the first road the car stands (0 is the landing), -MergeLooks=tank or beach, -MergeBoss=SurfVan for a boss on that road,
 		// -MergeLead=6 seconds before it is asked for, -MergeSeconds=14 after. With -Waves=Normal, -MenuVideo and -FFmpeg as for the riders.
 		FString Which = TEXT("Tsunami"), Looks = TEXT("tank"), Boss;
-		int32 Wave = 16; float Along = .45f, Lead = 6.f, Seconds = 14.f, Drop = 0.f;
+		int32 Wave = 16; float Along = .45f, Lead = 6.f, Seconds = 14.f, Drop = 0.f, Side = 0.f;
+		FParse::Value(FCommandLine::Get(), TEXT("MergeSide="), Side);
 		FParse::Value(FCommandLine::Get(), TEXT("MergeDrop="), Drop);
 		FParse::Value(FCommandLine::Get(), TEXT("Merge="), Which); FParse::Value(FCommandLine::Get(), TEXT("MergeLooks="), Looks); FParse::Value(FCommandLine::Get(), TEXT("MergeBoss="), Boss);
 		FParse::Value(FCommandLine::Get(), TEXT("MergeWave="), Wave); FParse::Value(FCommandLine::Get(), TEXT("MergeAlong="), Along); FParse::Value(FCommandLine::Get(), TEXT("MergeLead="), Lead); FParse::Value(FCommandLine::Get(), TEXT("MergeSeconds="), Seconds);
 		Stops = {
 			{ TEXT("start"), 1.5f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-			{ TEXT("wave"), Lead, [this, Which, Looks, Boss, Wave, Along]
+			{ TEXT("wave"), Lead, [this, Which, Looks, Boss, Wave, Along, Side]
 				{
 					Round->bEndlessHealth = true;
 					FLoadout& L = Round->Arms()->Load; L.Clear(); L.Give(FName(*Which), 1); Round->Arms()->Refresh();
@@ -846,6 +847,16 @@ void AMenuTest::Fill()
 					Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
 					for (int32 i = 0; i < 150; ++i) Round->Crowd()->Spawn("Surfer", 0, FMath::Clamp(At - 55.f + i / 6 * 4.2f, 4.f, R.Length() - 4.f), (i % 6 - 2.5f) * 110.f, 1.f, 0.f);
 					if (!Boss.IsEmpty()) Round->Crowd()->Spawn(FName(*Boss), 0, FMath::Clamp(At + (Looks == TEXT("beach") ? -22.f : 22.f), 4.f, R.Length() - 4.f), 0.f, 1.f, 0.f);
+					if (Side != 0.f)
+					{
+						// -MergeSide=40: not the player's camera but one that many metres to the right of the road (left with a minus), a little above it, looking across at where the wave passes the car.
+						const FVector Middle = Round->Car()->GetActorLocation(), Ahead(F.X, F.Y, 0), Aside(-F.Y, F.X, 0);
+						const FVector Seen = Middle + Ahead * 1200., From = Middle + Aside * Side * 100. + FVector(0, 0, FMath::Abs(Side) * 30.);
+						if (!Eye) { Eye = GetWorld()->SpawnActor<ACameraActor>(); Eye->GetCameraComponent()->SetConstraintAspectRatio(false); }
+						Eye->GetCameraComponent()->SetFieldOfView(Player->PlayerCameraManager ? Player->PlayerCameraManager->GetFOVAngle() : 90.f);
+						Eye->SetActorLocationAndRotation(From, (Seen - From).Rotation());
+						Player->SetViewTarget(Eye); Player->Watch = Eye->GetActorTransform();
+					}
 					FString Video, FFmpeg;
 					if (FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Film = 0.; Since = 0.; Sign::FilmTime = 0; }
 				}, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
