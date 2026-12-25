@@ -70,6 +70,8 @@ The Big Cheese flosses five surfers into a neat row between his teeth. Drive thr
 
 ### Soup to Go · 15 s · ★ Favourite
 
+[Models and timing](soup-to-go/README.md)
+
 The valley’s rescue dog skis by, already licking your soup. Pull alongside his mug before he drains it. One slurp restores 25% of your car’s health.
 
 ![Soup to Go](09-soup-to-go.jpg)
