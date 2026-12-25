@@ -357,7 +357,7 @@ bool FFreshBosses::Move(FSurfer& S, float Dt)
 	if (!M.bArrived && M.Does.IsNone() && S.Boss.Act == EBossAct::None) M.bArrived = true;
 	if (!M.bArrived)
 	{
-		if (M.Does != "Entrance") { Do(S, M, "Entrance"); Round->Noise2D(Kind.Arrives); }
+		if (M.Does != "Entrance") { Do(S, M, "Entrance"); S.Boss.Act = EBossAct::Arrive; Round->Noise2D(Kind.Arrives); }
 		Settle(S, Dt);
 		if (M.Time >= Seconds(S, "Entrance", Kind.Entrance / 30.f)) { M.bArrived = true; Over(S, M); }
 		return true;

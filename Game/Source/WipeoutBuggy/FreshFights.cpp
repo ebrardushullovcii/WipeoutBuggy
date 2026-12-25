@@ -151,7 +151,7 @@ void FFreshBosses::MeetsCar(FSurfer& S)
 		if (!bSmall) Round->HurtCar(S.Info->RamHurtsCar * Info.RamDamageTaken, S.Info->Name.ToString() + TEXT(" rammed"));
 		Round->Noise("Ram", C->GetActorLocation());
 		if (S.bDead) return;
-		if (M.Who == EFreshBoss::Lobster && bSide && !M.bDown && M.Does != "Tip_Up" && Speed >= Num(M.Who, TEXT("RollFrom"), 10.f))
+		if (M.Who == EFreshBoss::Lobster && M.bArrived && bSide && !M.bDown && M.Does != "Tip_Up" && Speed >= Num(M.Who, TEXT("RollFrom"), 10.f))
 		{
 			StartRoll(S, M, -Out, Num(M.Who, TEXT("RollCar"), 18.f));
 			C->Bump(0.5f, 3.f);
