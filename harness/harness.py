@@ -107,8 +107,11 @@ def load(path, s, rounds, first):
 
 
 def main():
+    if len(sys.argv) >= 2 and sys.argv[1] == "random":
+        import random_player
+        sys.exit(random_player.main(sys.argv[2:], sys.modules[__name__]))
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves"])
+    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "random"])
     a.add_argument("files", nargs="*")
     a.add_argument("-n", "--rounds", type=int, help="how many rounds for each variant, instead of what the file says")
     a.add_argument("-j", "--workers", type=int, default=os.cpu_count() or 2)

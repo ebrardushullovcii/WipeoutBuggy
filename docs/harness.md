@@ -21,6 +21,7 @@ The first start compiles the game, about two minutes. After that, four cores pla
 | `show file.txt` | The same results again, without playing |
 | `draw file.txt` | Pictures from above of the key moments, and a film page you can scrub through |
 | `real file.txt` | The same starts as files for the real game, and later the comparison |
+| `random` | Plays seeded random rounds across maps and difficulties looking for crashes, stalls and impossible states |
 | `names enemies` | What enemies, towers, weapons, cars and so on are called |
 
 - **Same seed, same round.** Rounds you've played are kept, so asking for 100 after 40 plays only 60 more. New code or new tables play everything again.
@@ -143,6 +144,18 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 - **After a big change to the game,** run `--check` first. If the two stages no longer agree, adjust `harness/rough_strength.json`: how strong each tower and weapon is there, measured against the exact stage. 0.8 means the simple simulation thinks it's a quarter too strong.
 
 **The words for the players** also work in a scenario: `player: random`, `player: average` and `player: planner`.
+
+## Random player
+
+```
+python3 harness/harness.py random --maps Coast,Redwater,Dam,Ship,Corn,Airport,Ski,Moon --difficulties Easy,Medium,Hard --modes normal,endless,own_waves --rounds 3 --seed 1000
+```
+
+Drives, brakes, pauses, builds (on squares and free spots), upgrades, repairs, merges, sells, moves, picks chest cards, throws items, uses car tricks and swaps endless weapons/effects at random across maps, difficulties and modes. Every step checks for crashes, negative XP or garage points (accounting for Clamantha's credit), waves that never end, stuck pauses and out-of-bounds or NaN actors.
+
+- `--replay --map Airport --difficulty Medium --mode own_waves --seed 3011` replays one seed and records its action trace.
+- `--shrink --map Airport --difficulty Medium --mode own_waves --seed 3011` shrinks a failing seed's action trace to the shortest sequence that reproduces the finding.
+- `--from-wave N`, `--start-xp N`, `--seconds N`, `--real-seconds N`, `--endless-waves N`, `--steps N` and `-j N` control starting state, limits and parallelism.
 
 ## Reading the results
 
