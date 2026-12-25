@@ -30,6 +30,8 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 
+	/** Whether F1 and F2 do anything. Not in the copy for friends, unless it starts with -F1. Saved values count either way. */
+	static bool& KeysOn();
 	/** Returns true when the key was for the panel. */
 	bool Key(const FKey& K, bool bRepeat = false);
 	/** For the search. Letter is what the key writes on the player's keyboard. While somebody types, every key of the keyboard ends here, except for the F keys. */
