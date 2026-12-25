@@ -68,7 +68,7 @@ public:
 	static inline FTrickNumber NearShare = FTrickNumber(TEXT("NearShare"), 0.8f); // they only get out where somebody is within this share of Reach
 	/** From the F1 menu: 0 takes after the best tower, 1 and up is one kind of the list. */
 	static inline int32 Copies = 0;
-	static inline bool bOutNow = false, bHomeNow = false;
+	static inline bool bOutNow = false, bHomeNow = false, bMoreBabies = true;
 	static TArray<FString> Choices() { TArray<FString> L = { TEXT("Your best tower") }; for (int32 i = 0; i < Most; ++i) L.Add(Baby(i).Text); return L; }
 
 	virtual TArray<FName> Pieces() const override
@@ -86,11 +86,12 @@ public:
 		if (HomeSeats(W.Count)) SeatsFire(W, Taken);
 		const bool bCar = Taken.Num() > 0;
 		int32 Order = 0;
-		for (FDay& D : Days)
+		TArray<FDay*> Working;
+		for (FDay& D : Days) if (D.Do == EDo::Works) Working.Add(&D);
+		const auto ShootFrom = [&](FDay& D)
 		{
-			if (D.Do != EDo::Works) continue;
 			const FSurfer* S = Target(FVector2f(D.At.X, D.At.Y), W, Taken);
-			if (!S) continue;
+			if (!S) return false;
 			Taken.Add(S->Id);
 			FShotOut B;
 			B.W = W; B.Kind = D.Kind; B.Seat = D.Seat; B.Day = D.Id; B.Target = S->Id; B.To = S->Pos + Skyward(60);
@@ -98,6 +99,13 @@ public:
 			D.Fired = Now() + 0.1 * Order; D.Aim = B.To;
 			Say("baby_fire", D.At, 0.8f, 1.1f);
 			Shots.Add(MoveTemp(B));
+			return true;
+		};
+		for (FDay* D : Working) ShootFrom(*D);
+		if (bMoreBabies && Working.Num() > 0 && Taken.Num() < W.Count)
+		{
+			const int32 Need = W.Count - Taken.Num();
+			for (int32 i = 0; i < Need; ++i) if (!ShootFrom(*Working[i % Working.Num()])) break;
 		}
 		if (bCar) Say("baby_fire", CarAt());
 		return Taken.Num() > 0;
@@ -129,8 +137,12 @@ private:
 	{
 		for (int32 i = 0; i < W.Count; ++i)
 		{
-			const int32 Place = W.Count > 1 ? Turn++ % 2 : 0;
-			if (IsOut(Place)) continue;
+			int32 Place = W.Count > 1 ? Turn++ % 2 : 0;
+			if (IsOut(Place))
+			{
+				if (!bMoreBabies || W.Count <= 1 || IsOut(1 - Place)) continue;
+				Place = 1 - Place;
+			}
 			const FSurfer* S = Target(CarFlat(), W, Taken);
 			if (!S) break;
 			Taken.Add(S->Id);
@@ -326,8 +338,10 @@ private:
 			return;
 		}
 		const float Stay = FMath::Max(Tuned(StaySeconds), 1.f);
-		const int32 Many = FMath::Max(FMath::RoundToInt(Tuned(Count)), 1);
-		if (bOutNow || (T >= NextOut && Days.Num() < Many)) NextOut = T + (SendOut(FTricks::Stronger(Shot()), bOutNow) ? Stay / Many : 0.5f);
+		const FShot NowShot = FTricks::Stronger(Shot());
+		const int32 Extra = bMoreBabies && NowShot.L ? FMath::Max(NowShot.Count - NowShot.L->Count, 0) : 0;
+		const int32 Many = FMath::Max(FMath::RoundToInt(Tuned(Count)), 1) + Extra;
+		if (bOutNow || (T >= NextOut && Days.Num() < Many)) NextOut = T + (SendOut(NowShot, bOutNow) ? Stay / Many : 0.5f);
 		if (bHomeNow) for (FDay& D : Days) if (D.Do == EDo::Works) Begin(D, EDo::Walks, T);
 		bOutNow = bHomeNow = false;
 
@@ -496,6 +510,7 @@ static FTunePageMaker DayOutLines(TEXT("Mini evolutions"), 46, [](FTunePage& P, 
 {
 	FTricks::Line(P, TEXT("Roof tower, Day Out: babies outside at once"), TEXT(""), TEXT("RoofTower"), FBabyAct::Count, 1, 1, 8, 0);
 	FTricks::Line(P, TEXT("Roof tower, Day Out: how long each one stays"), TEXT("s"), TEXT("RoofTower"), FBabyAct::StaySeconds, 1, 3, 60, 0);
+	P.Switch(TEXT("Roof tower, Day Out: More at once adds outdoor babies and keeps shots"), "DayOutMoreAtOnce", [] { return FBabyAct::bMoreBabies; }, [](bool b) { FBabyAct::bMoreBabies = b; }).Starts(1);
 	P.Action(TEXT("Roof tower, Day Out: one more baby gets out"), [] { FBabyAct::bOutNow = true; });
 	P.Action(TEXT("Roof tower, Day Out: everybody home"), [] { FBabyAct::bHomeNow = true; });
 }, FTricks::Shown);
