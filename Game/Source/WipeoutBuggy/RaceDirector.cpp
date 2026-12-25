@@ -322,6 +322,8 @@ void ARaceDirector::Tick(float Dt)
 		BeatLeft = FMath::Max(BeatLeft - RaceBeatStep, 0.f);
 		StepRace(RaceBeatStep);
 	}
+	DrawItems(BeatLeft);
+	DrawBridges(BeatLeft);
 	MakeWarnings();
 	MakeEffects(Dt);
 	Sound->FollowRace(Dt);
@@ -1052,8 +1054,6 @@ void ARaceDirector::MoveItems(float Dt)
 	BounceClock += Dt;
 
 	// ---- Boxes
-	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
-	const FVector Eye = Cam ? Cam->GetCameraLocation() : FVector::ZeroVector;
 	for (int32 i = 0; i < Boxes.Num(); ++i)
 	{
 		FItemBox& B = Boxes[i];
@@ -1078,15 +1078,6 @@ void ARaceDirector::MoveItems(float Dt)
 			}
 			break;
 		}
-		const bool bThere = B.Away <= 0.f;
-		const float Pop = bThere ? FMath::Min(1.f, -B.Away * 4.f + 0.05f) : 0.0001f;
-		const float Spin = BounceClock * 1.1f + i * 0.7f;
-		const FVector At = B.Pos + FVector(0, 0, 8.f * FMath::Sin(BounceClock * 2.2f + i));
-		const FQuat Turn = FQuat(FVector::UpVector, Spin) * FQuat(FVector::RightVector, 0.22f * FMath::Sin(Spin)) * FQuat(FVector::ForwardVector, 0.18f * FMath::Cos(Spin));
-		const bool bLast = i == Boxes.Num() - 1;
-		BoxFrames->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
-		BoxPanels->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
-		BoxMarks->UpdateInstanceTransform(i, FTransform(FRotationMatrix::MakeFromXZ((Eye - At).GetSafeNormal2D(), FVector::UpVector).ToQuat() * Art, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
 	}
 
 	// ---- What is flying and lying around
@@ -1102,8 +1093,6 @@ void ARaceDirector::MoveItems(float Dt)
 			// Follows its target for most of the way, then commits, so a sharp swerve still saves you.
 			if (T.Target >= 0 && K < (Racers[T.Target].bPlayer ? 0.6f : 0.85f)) T.To = Racers[T.Target].Pos + Racers[T.Target].Vel * (T.Life - T.Age);
 			T.Pos = FMath::Lerp(T.From, T.To, K) + FVector(0, 0, 4.f * K * (1.f - K) * (260.f + FVector::Dist2D(T.From, T.To) * 0.10f));
-			T.Look->SetWorldLocationAndRotation(T.Pos, FQuat(FVector(0.3f, 1.f, 0.f).GetSafeNormal(), T.Age * 9.f));
-			T.Look->SetWorldScale3D(FVector(1.5f + 0.12f * FMath::Sin(T.Age * 30.f), 1.5f, 1.5f - 0.12f * FMath::Sin(T.Age * 30.f)));
 			if (K >= 1.f)
 			{
 				Splash(T.Pos, 1.5f, Water, 44);
@@ -1117,8 +1106,6 @@ void ARaceDirector::MoveItems(float Dt)
 		}
 		case ERaceItem::Banana:
 		{
-			T.Look->SetWorldLocationAndRotation(T.Pos, FQuat(FVector::UpVector, T.S) * Art);
-			T.Look->SetWorldScale3D(FVector(1.35f * FMath::Min(T.Age * 5.f, 1.f)));
 			for (FRacer& X : Racers)
 			{
 				if (X.Fall > 0.f || X.Down > 0.f || X.bFinished || (X.Id == T.Owner && T.Age < 1.5f)) continue;
@@ -1138,9 +1125,6 @@ void ARaceDirector::MoveItems(float Dt)
 			for (const FRacer& X : Racers) if (X.Id != T.Owner && !T.Hit.Contains(X.Id) && X.Spot.S - T.S > 0.f && X.Spot.S - T.S < 25.f && X.Spot.Cut < 0) { T.U = FMath::FInterpConstantTo(T.U, X.Spot.U, Dt, 1.6f); break; }
 			FVector Dir;
 			T.Pos = Track->At(T.S, T.U, -1, &Dir);
-			const float Grow = FMath::Min(T.Age * 3.f, 1.f) * FMath::Clamp((T.Life - T.Age) * 3.f, 0.05f, 1.f);
-			T.Look->SetWorldLocationAndRotation(T.Pos, FRotationMatrix::MakeFromXZ(Dir, FVector::UpVector).ToQuat() * Art);
-			T.Look->SetWorldScale3D(FVector(2.1f, 1.9f, 1.8f + 0.15f * FMath::Sin(T.Age * 14.f)) * Grow);
 			Bits(T.Pos + Dir * -60.f + FVector(FMath::FRandRange(-180.f, 180.f), FMath::FRandRange(-180.f, 180.f), 60), 0.6f, Foam, 1, 260.f);
 			for (FRacer& X : Racers)
 			{
@@ -1159,10 +1143,6 @@ void ARaceDirector::MoveItems(float Dt)
 			const FVector To = Goal.Pos + FVector(0, 0, 210.f) - T.Pos;
 			const float Reach = To.Size(), StepLen = (Row.Speed * 100.f + Goal.Vel.Size() * 0.5f) * Dt;
 			T.Pos += To.GetSafeNormal() * FMath::Min(StepLen, Reach);
-			FVector Show = T.Pos;
-			Show.Z += FMath::Min(Reach * 0.12f, 700.f);
-			T.Look->SetWorldLocationAndRotation(Show, FRotationMatrix::MakeFromXZ(To.GetSafeNormal2D().IsNearlyZero() ? Goal.Spot.Dir : To.GetSafeNormal2D(), FVector::UpVector).ToQuat() * Art);
-			T.Look->SetWorldScale3D(FVector(1.25f));
 			if (Reach < 200.f)
 			{
 				FRacer& Me = Racers[T.Owner];
@@ -1192,6 +1172,79 @@ void ARaceDirector::MoveItems(float Dt)
 		}
 	}
 	Things.RemoveAll([](const FRaceThing& T) { return T.Kind == ERaceItem::None; });
+}
+
+void ARaceDirector::DrawItems(float Extra)
+{
+	const FRaceData& Data = FRaceData::Get();
+	const float ShowClock = BounceClock + Extra;
+
+	// ---- Boxes
+	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+	const FVector Eye = Cam ? Cam->GetCameraLocation() : FVector::ZeroVector;
+	for (int32 i = 0; i < Boxes.Num(); ++i)
+	{
+		const FItemBox& B = Boxes[i];
+		const bool bThere = B.Away <= 0.f;
+		const float Pop = bThere ? FMath::Min(1.f, -(B.Away - Extra) * 4.f + 0.05f) : 0.0001f;
+		const float Spin = ShowClock * 1.1f + i * 0.7f;
+		const FVector At = B.Pos + FVector(0, 0, 8.f * FMath::Sin(ShowClock * 2.2f + i));
+		const FQuat Turn = FQuat(FVector::UpVector, Spin) * FQuat(FVector::RightVector, 0.22f * FMath::Sin(Spin)) * FQuat(FVector::ForwardVector, 0.18f * FMath::Cos(Spin));
+		const bool bLast = i == Boxes.Num() - 1;
+		BoxFrames->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
+		BoxPanels->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
+		BoxMarks->UpdateInstanceTransform(i, FTransform(FRotationMatrix::MakeFromXZ((Eye - At).GetSafeNormal2D(), FVector::UpVector).ToQuat() * Art, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
+	}
+
+	// ---- What is flying and lying around
+	for (const FRaceThing& T : Things)
+	{
+		if (!T.Look) continue;
+		const FRaceItemRow& Row = Data.Items[(int32)T.Kind];
+		const float Age = T.Age + Extra;
+		switch (T.Kind)
+		{
+		case ERaceItem::Balloon:
+		{
+			const float K = FMath::Min(Age / T.Life, 1.f);
+			const FVector Pos = FMath::Lerp(T.From, T.To, K) + FVector(0, 0, 4.f * K * (1.f - K) * (260.f + FVector::Dist2D(T.From, T.To) * 0.10f));
+			T.Look->SetWorldLocationAndRotation(Pos, FQuat(FVector(0.3f, 1.f, 0.f).GetSafeNormal(), Age * 9.f));
+			T.Look->SetWorldScale3D(FVector(1.5f + 0.12f * FMath::Sin(Age * 30.f), 1.5f, 1.5f - 0.12f * FMath::Sin(Age * 30.f)));
+			break;
+		}
+		case ERaceItem::Banana:
+		{
+			T.Look->SetWorldLocationAndRotation(T.Pos, FQuat(FVector::UpVector, T.S) * Art);
+			T.Look->SetWorldScale3D(FVector(1.35f * FMath::Min(Age * 5.f, 1.f)));
+			break;
+		}
+		case ERaceItem::Wave:
+		{
+			const float ShowS = T.S + Row.Speed * Extra;
+			float ShowU = T.U;
+			for (const FRacer& X : Racers) if (X.Id != T.Owner && !T.Hit.Contains(X.Id) && X.Spot.S - T.S > 0.f && X.Spot.S - T.S < 25.f && X.Spot.Cut < 0) { ShowU = FMath::FInterpConstantTo(T.U, X.Spot.U, Extra, 1.6f); break; }
+			FVector Dir;
+			const FVector Pos = Track->At(ShowS, ShowU, -1, &Dir);
+			const float Grow = FMath::Min(Age * 3.f, 1.f) * FMath::Clamp((T.Life - Age) * 3.f, 0.05f, 1.f);
+			T.Look->SetWorldLocationAndRotation(Pos, FRotationMatrix::MakeFromXZ(Dir, FVector::UpVector).ToQuat() * Art);
+			T.Look->SetWorldScale3D(FVector(2.1f, 1.9f, 1.8f + 0.15f * FMath::Sin(Age * 14.f)) * Grow);
+			break;
+		}
+		case ERaceItem::Gull:
+		{
+			const FRacer& Goal = Racers[T.Stage == 0 ? T.Target : T.Owner];
+			const FVector GoalPos = Goal.Actor() ? Goal.Actor()->GetActorLocation() : Goal.Pos;
+			const FVector To = GoalPos + FVector(0, 0, 210.f) - T.Pos;
+			const float Reach = To.Size(), StepLen = (Row.Speed * 100.f + Goal.Vel.Size() * 0.5f) * Extra;
+			FVector Show = T.Pos + To.GetSafeNormal() * FMath::Min(StepLen, Reach);
+			Show.Z += FMath::Min(FMath::Max(Reach - StepLen, 0.f) * 0.12f, 700.f);
+			T.Look->SetWorldLocationAndRotation(Show, FRotationMatrix::MakeFromXZ(To.GetSafeNormal2D().IsNearlyZero() ? Goal.Spot.Dir : To.GetSafeNormal2D(), FVector::UpVector).ToQuat() * Art);
+			T.Look->SetWorldScale3D(FVector(1.25f));
+			break;
+		}
+		default: break;
+		}
+	}
 }
 
 // ---------------------------------------------------------------- bridges
@@ -1230,17 +1283,11 @@ void ARaceDirector::MoveBridges(float Dt)
 		// Shakes, tips to one side like in the picture, then smashes flat on the road.
 		if (B.Stage == FRaceBridge::EStage::Creak)
 		{
-			const float Shake = FMath::Sin(B.Time * 90.f) * 6.f;
-			Span->SetActorLocation(B.Home.GetLocation() + FVector(Shake, -Shake, Shake * 0.5f));
 			if (B.Time > Creak) { B.Stage = FRaceBridge::EStage::Fall; B.Time -= Creak; Sound->Hush("bridge_creak", 0.15f); Noise("bridge_fall", B.Home.GetLocation()); }
 		}
 		else if (B.Stage == FRaceBridge::EStage::Fall)
 		{
-			const float K = FMath::Min(B.Time / FallS, 1.f);
-			const float Drop2 = K * K;
-			const FQuat Tip(B.Home.GetUnitAxis(EAxis::Y), 0.34f * FMath::Sin(FMath::Min(K * 1.25f, 1.f) * PI));
-			Span->SetActorLocationAndRotation(B.Home.GetLocation() - FVector(0, 0, FMath::Max(B.Home.GetLocation().Z - Track->At(At).Z - 15.f, 0.0) * Drop2), Tip * B.Home.GetRotation());
-			if (K >= 1.f)
+			if (B.Time >= FallS)
 			{
 				B.Stage = FRaceBridge::EStage::Gone;
 				B.Time -= FallS;
@@ -1268,6 +1315,35 @@ void ARaceDirector::MoveBridges(float Dt)
 				if (Hit(X, B.By, X.bPlayer ? R("BridgeDamage") : 200.f, X.Spot.Right * FMath::FRandRange(-250.f, 250.f) - X.Vel * 0.6f, 1.3f, "Bridge", B.Victims)) { Bits(X.Pos, 1.f, Plank, 12, 400.f); Noise("bridge_flat", X.Pos); }
 			}
 			if (const float Past = PlayerId >= 0 ? Racers[PlayerId].Spot.S - Track->SameSpot(At, Racers[PlayerId].Spot.S) : 0.f; !B.bEscaped && B.By != PlayerId && Past > Reach && Past < 16.f) { B.bEscaped = true; Award("Escape", FString(), TEXT("Phew")); }
+		}
+	}
+}
+
+void ARaceDirector::DrawBridges(float Extra)
+{
+	const float FallS = R("BridgeFall");
+	for (int32 i = 0; i < Bridges.Num(); ++i)
+	{
+		const FRaceBridge& B = Bridges[i];
+		AStaticMeshActor* Span = Track->Spans.IsValidIndex(i) ? Track->Spans[i].Get() : nullptr;
+		if (!Span || Span->IsHidden()) continue;
+		const float At = Track->Bridges[i];
+		const float ShowTime = B.Time + Extra;
+		if (B.Stage == FRaceBridge::EStage::Creak)
+		{
+			const float Shake = FMath::Sin(ShowTime * 90.f) * 6.f;
+			Span->SetActorLocation(B.Home.GetLocation() + FVector(Shake, -Shake, Shake * 0.5f));
+		}
+		else if (B.Stage == FRaceBridge::EStage::Fall)
+		{
+			const float K = FMath::Min(ShowTime / FallS, 1.f);
+			const float Drop2 = K * K;
+			const FQuat Tip(B.Home.GetUnitAxis(EAxis::Y), 0.34f * FMath::Sin(FMath::Min(K * 1.25f, 1.f) * PI));
+			Span->SetActorLocationAndRotation(B.Home.GetLocation() - FVector(0, 0, FMath::Max(B.Home.GetLocation().Z - Track->At(At).Z - 15.f, 0.0) * Drop2), Tip * B.Home.GetRotation());
+		}
+		else if (B.Stage == FRaceBridge::EStage::Gone)
+		{
+			Span->SetActorLocationAndRotation(B.Home.GetLocation() - FVector(0, 0, FMath::Max(B.Home.GetLocation().Z - Track->At(At).Z - 15.f, 0.0)), B.Home.GetRotation());
 		}
 	}
 }

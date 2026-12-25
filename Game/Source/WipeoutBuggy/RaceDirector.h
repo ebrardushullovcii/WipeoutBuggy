@@ -191,7 +191,9 @@ private:
 	void Drive(float Dt);
 	void Watch(float Dt);
 	void MoveItems(float Dt);
+	void DrawItems(float Extra);
 	void MoveBridges(float Dt);
+	void DrawBridges(float Extra);
 	void MakeWarnings();
 	void MakeEffects(float Dt);
 	void PlayerKeys(float Dt);
