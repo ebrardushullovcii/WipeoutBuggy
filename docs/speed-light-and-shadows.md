@@ -148,6 +148,8 @@ With `r.Shadow.CSMShadowDepthReuse=1`, only cars, surfers and other moving thing
 
 **The switch `SceneryCasters`** (F1 > Light & shadows, "Kept shadows: scenery casts through hidden simple models", off at first) gives the scenery hidden copies that aren't Nanite and only cast shadows. The scenery itself then casts none, and is still drawn with Nanite. See `SceneryCasters.h`.
 
+**The water tank gets such copies by itself** whenever shadows are kept, because its lighter paint (`OneTank`) made its pieces Nanite and it had a shadow there before. That's at most 73 pieces with 84,000 triangles, as many as cast before `OneTank`: its Nanite pieces keep every triangle in the model that's drawn without Nanite. The number is from the cloud, counted on the tank's ordinary models, because the Nanite ones aren't in the cloud's content. F1 > Light & shadows, "Kept shadows: the water tank casts through hidden simple models", on at first. It steps aside for the big stand-ins, which give the tank a cylinder, and it follows `OneTank` going on and off. The cars' lighter versions are ordinary models at every distance, so they cast for themselves.
+
 | Map | Pieces | Groups, each one order in a cascade | Triangles, before | Triangles, with the switch |
 |---|---|---|---|---|
 | Coast | 77 | 58 | 1.46 million | 0.49 million |

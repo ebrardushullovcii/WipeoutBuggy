@@ -118,6 +118,13 @@ FSmallSurprises::FSmallSurprises()
 	All[(int32)ESmall::Mice] = MakeCraterMice();
 	All[(int32)ESmall::Cow] = MakeReturnToSender();
 	All[(int32)ESmall::Soup] = MakeSoupToGo();
+	All[(int32)ESmall::Goose] = MakeGooseControl();
+	All[(int32)ESmall::Towels] = MakeReserved();
+	All[(int32)ESmall::Ducks] = MakeAbandonPool();
+	All[(int32)ESmall::Butter] = MakeHotButtered();
+	All[(int32)ESmall::Boards] = MakeBoardingDenied();
+	All[(int32)ESmall::Floss] = MakeMintCondition();
+	All[(int32)ESmall::Lift] = MakeLooseChange();
 }
 
 FSmallSurprises::~FSmallSurprises() = default;
@@ -194,7 +201,7 @@ void FSmallSurprises::Prepare(ARoundGame& Game, FPropArt& Art)
 		if (bHas && !bArt[i] && bHere) It.Need(Art, Wild);
 		// One whose models aren't imported yet is made of plain shapes, if it knows how. Their meshes are made now and not when it starts.
 		bStandIn[i] = It.CanStandIn() && (!bHas || FSmallShapes::bAlways);
-		if (bStandIn[i] && bHere) MakeShapes();
+		if ((bStandIn[i] || It.NeedsShapes()) && bHere) MakeShapes();
 		bArt[i] = bHas || bStandIn[i];
 	}
 	for (int32 i = 0; i < (int32)ESmall::Num; ++i) { All[i]->Toys = Shapes.Get(); All[i]->bPlain = bStandIn[i]; }
@@ -258,8 +265,8 @@ FString FSmallSurprises::StartNow(ARoundGame& Game, ESmall Which)
 	if (All[i]->CanStandIn()) bStandIn[i] = FSmallShapes::bAlways || !All[i]->HasArt(Game.Arms()->Art(), Wild);
 	All[i]->bPlain = bStandIn[i];
 	// From the menu it also runs on a map that isn't its own, where nobody made its shapes ahead.
-	if (bStandIn[i]) { MakeShapes(); All[i]->Toys = Shapes.Get(); }
-	else All[i]->Need(Game.Arms()->Art(), Wild);
+	if (bStandIn[i] || All[i]->NeedsShapes()) { MakeShapes(); All[i]->Toys = Shapes.Get(); }
+	if (!bStandIn[i]) All[i]->Need(Game.Arms()->Art(), Wild);
 	if (!All[i]->Start(Game, true)) return All[i]->Map() == Game.MapName() ? FString(TEXT("Not possible right now")) : FString::Printf(TEXT("Only on this map: %s"), *All[i]->Map().ToString());
 	Running = Which;
 	return FString(All[i]->Title()) + TEXT(": here it comes");

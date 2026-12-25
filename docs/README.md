@@ -42,6 +42,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [new-cars.md](new-cars.md) | Five more cars: looks, tricks, sizes and numbers |
 | [new-car-code.md](new-car-code.md) | How to put those five cars into the game, and how to test them |
 | [home-cars.md](home-cars.md) | Five cars and drivers that are at home on one map each: what they feel there, their numbers, and how to put them in |
+| [trucks.md](trucks.md) | The tow truck and the ice cream truck in the game: the growing chain, the music and its queue, the lighter versions, and what's still missing |
 | [nonstop-waves.md](nonstop-waves.md) | How waves come by themselves, and what happened to the break |
 | [endless.md](endless.md) | Endless mode and its silly reactions |
 | [first-round.md](first-round.md) | The first round for a new player |
@@ -52,7 +53,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [more-surprises.md](more-surprises.md) | Small jokes and places for the maps we have, with [models](more-surprises/models.md) |
 | [surprises-code.md](surprises-code.md) | How the runaway chest, the tank's hats and Dustin the XP vacuum work |
 | [small-surprises-code.md](small-surprises-code.md) | How to put the six small surprises of waves 5 and 13 into the game. Never compiled yet |
-| [small-surprises-new-maps.md](small-surprises-new-maps.md) | The ten small surprises of the five new maps: the three that are in the code, what was tried, their numbers, how to import their models |
+| [small-surprises-new-maps.md](small-surprises-new-maps.md) | The ten small surprises of the five new maps: how each plays in the code, what was tried, their numbers, how to import their models |
 | [pipe-dream-surprises.md](pipe-dream-surprises.md) | The bathtub, the sneaking forest and the toll booth in the second race. Never compiled yet |
 | [next-maps.md](next-maps.md) | The next five maps: [ship](next-maps/ship.md), [corn field](next-maps/corn.md), [airport](next-maps/airport.md), [ski valley](next-maps/ski.md), [moon](next-maps/moon.md). Not before the first three are finished |
 | [new-maps-gaps.md](new-maps-gaps.md) | What the ship, the corn field, the airport, the ski valley, the moon and their races still miss next to the first three maps |

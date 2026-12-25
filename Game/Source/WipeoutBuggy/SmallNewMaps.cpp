@@ -2,6 +2,8 @@
 #include "SmallNewMaps.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "Crowd.h"
+#include "GameData.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 
@@ -75,6 +77,55 @@ namespace SmallNew
 			Rest -= One;
 			Game.DropXp(Put(Game, Flat(C) + Way(i * 360.f / Many + 20.f) * 160.f, (float)C.Z + 200.f), (float)One);
 		}
+	}
+
+	bool RoadAhead(const ARoundGame& Game, float Lead, float Room, bool bForced, int32& Road, float& Along)
+	{
+		const ABuggyPawn* Car = Game.Car();
+		if (!Car) return false;
+		// The ends of a road: 15 m at the landing place, 35 m at the tank.
+		const float Low = 15.f + Room, High = 35.f + Room;
+		const TArray<FRoad>& Roads = Game.Map().Roads;
+		const FVector2f From = Flat(Car->GetActorLocation());
+		float Best = 1e12f, Here = 0.f;
+		Road = INDEX_NONE;
+		for (int32 r = 0; r < FMath::Min(Game.RoadsOpen(), Roads.Num()); ++r)
+		{
+			if (Roads[r].Length() < Low + High + 10.f) continue;
+			const float Mine = Roads[r].Closest(From), Gap = FVector2f::DistSquared(Roads[r].At(Mine), From);
+			if (Gap < Best) { Best = Gap; Road = r; Here = Mine; }
+		}
+		// From farther away nobody would get there in time.
+		if (Road == INDEX_NONE || (!bForced && Best > FMath::Square(6000.f))) return false;
+		const FRoad& R = Roads[Road];
+		const FVector Drive = Car->GetState().Velocity;
+		const FVector2f Looks = Flat(Drive.SizeSquared2D() > FMath::Square(300.) ? Drive : Car->GetActorForwardVector()).GetSafeNormal();
+		float Heading = (Looks | R.Forward(Here)) >= 0.f ? 1.f : -1.f;
+		// Where the road ends in that direction, it is the other side.
+		if (Here + Heading * Lead < Low || Here + Heading * Lead > R.Length() - High) Heading = -Heading;
+		Along = FMath::Clamp(Here + Heading * Lead, Low, R.Length() - High);
+		return true;
+	}
+
+	FVector OnGround(const ARoundGame& Game, const FVector2f& At, double Z)
+	{
+		const FWalkGrid& Grid = Game.Crowd()->Grid;
+		return FVector(At.X, At.Y, Grid.IsLoaded() ? (double)Grid.HeightAt(At) : Z);
+	}
+
+	float HitWorth(const ARoundGame& Game, float Share)
+	{
+		const FWaveInfo* W = Game.WaveInfo();
+		return FMath::Max(Share, 0.f) * FGameData::Get().Enemy("Surfer").Health * (W ? W->HealthMultiplier : 1.f) * Game.DifficultyInfo().EnemyHealth;
+	}
+
+	bool Bump(ARoundGame& Game, FSurfer& S, float Damage, FName What, const FVector& Speed)
+	{
+		ACrowd& Crowd = *Game.Crowd();
+		if (S.bDead || Crowd.InAir(S)) return false;
+		if (Damage > 0.f) Crowd.Hurt(S, Damage, FDamageFrom{ INDEX_NONE, NAME_None, What });
+		if (!S.bDead) Crowd.KnockDown(S, Speed);
+		return true;
 	}
 
 	void LookAt(const ARoundGame& Game, const FVector& Place, float From, FVector2f& At, FVector2f& Look)

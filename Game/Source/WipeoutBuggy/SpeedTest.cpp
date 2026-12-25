@@ -270,6 +270,7 @@ const TArray<ASpeedTest::FSceneInfo>& ASpeedTest::Scenes()
 		// ---- Opt-in 4 mini-evolution light shows (Conga Line, Wall of Sound, Sticky Ball, Roaming Hole) in a full fight
 		{ "light_shows",         TEXT("4 mini-evolution light shows in a full fight (450 surfers)"),   "Coast",             506, "light_shows",   450,  "optin",    8, "BoardGiant", false },
 		{ "quiet",               TEXT("Quiet moment: Coast with car parked, no surfers or towers"),    "Coast",             101, "quiet",         0,    "optin",    0, NAME_None,    false },
+		{ "finds_vista",         TEXT("Driver view facing Coast shrines at 170-260 m (FindsCull check)"), "Coast",          102, "quiet",         0,    "optin",    0, NAME_None,    false },
 		{ "towers_8kinds",       TEXT("45 towers across 8 kinds (mixed tiers, 400 surfers)"),          "Coast",             408, "towers_8kinds", 400,  "optin",   45, NAME_None,    false },
 
 		// ---- True endgame: 650 surfers, 45 towers with merges, 6 maxed+merged weapons, last boss, Dustin
@@ -1587,10 +1588,21 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 	}
 	else if (Scene.Like == "quiet")
 	{
-		const FVector2f Park = Tank + FVector2f(200.f, -1800.f);
-		Car->PlaceAt(FVector(Park.X, Park.Y, Round->Arms()->Floor(Park, 3000.f) + 60.f), FVector(0.2f, 1.f, 0.f).GetSafeNormal(), 0.f);
-		Focus = FVector(Tank.X + 600.f, Tank.Y + 1800.f, TankZ + 400.f);
-		Eye = FVector(Tank.X - 1200.f, Tank.Y - 7200.f, TankZ + 4200.f);
+		if (Scene.Name == "finds_vista")
+		{
+			const FVector2f Park = Tank + FVector2f(4500.f, 2500.f);
+			const float ParkZ = Round->Arms()->Floor(Park, 3000.f);
+			Car->PlaceAt(FVector(Park.X, Park.Y, ParkZ + 60.f), FVector(0.12f, -0.99f, 0.f).GetSafeNormal(), 0.f);
+			Focus = FVector(6500.f, -15500.f, 1300.f);
+			Eye = FVector(Park.X - 150.f, Park.Y + 1100.f, ParkZ + 520.f);
+		}
+		else
+		{
+			const FVector2f Park = Tank + FVector2f(200.f, -1800.f);
+			Car->PlaceAt(FVector(Park.X, Park.Y, Round->Arms()->Floor(Park, 3000.f) + 60.f), FVector(0.2f, 1.f, 0.f).GetSafeNormal(), 0.f);
+			Focus = FVector(Tank.X + 600.f, Tank.Y + 1800.f, TankZ + 400.f);
+			Eye = FVector(Tank.X - 1200.f, Tank.Y - 7200.f, TankZ + 4200.f);
+		}
 	}
 	else
 	{

@@ -55,6 +55,8 @@ The cloud has no graphics card, so nobody knows the frame rate yet.
 
 ## What there is to drive on
 
+[Approach](renders/jump-approach.jpg) and [jump](renders/jump-clear.jpg) in Unreal, before on the left. The deck now meets the tilted rims after the tower sites have been levelled. The high side of the first jump used to stop the buggy. The same approach now gives a clean 27.3 m jump. Try it in F1 under **Ship test drives**.
+
 | Place | What you do there |
 | --- | --- |
 | **Deck** | Long waves, 4.8 m high and 46 m apart. Their crests run from side to side, so loose things slide along the troughs when the ship leans |
@@ -209,3 +211,7 @@ python source/photo.py                                    # the pictures
 **`build.py` without `SAVE` writes the plain ship into `map-ship.blend`,** so run `dress.py` afterwards.
 
 `design.py` has every place and size. `place.py` finds new tower squares after bigger changes, and `lean.py` has the lean.
+
+### The folding signs
+
+The two faces now meet at the top. [The view from the deck](renders/pool-sign.jpg) shows the old open top on the left and the upright sign on the right. **F1 → Ship test drives** takes you to both sides of the same sign. It still tips when hit.

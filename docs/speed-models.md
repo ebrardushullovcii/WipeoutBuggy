@@ -61,14 +61,35 @@ The lighter versions also leave out what **nobody can see from outside, from any
 | Lost Luggage | 36,722 | 21,840 | 9,939 | 6,282 |
 | Flying Saucer | 30,966 | 20,284 | 7,095 | 4,324 |
 | Runaway Piano | 29,316 | 15,754 | 7,531 | 4,582 |
-| A rival's car | 12,948 to 19,056 | the same | 4,342 to 10,137 | 1,895 to 4,651 |
+| A rival's car | 12,948 to 19,056 | the same, and 6,911 to 12,963 from 15 m | 4,342 to 7,693 | 1,915 to 3,227 |
 
 In a race on Salt Rush, the 8 cars together go from 242,000 triangles in the picture to about 136,000. Don't look for the difference in `coast_wave`: the car is over 100 m away there and was light already.
 
 These replace the versions the buggy had from 25 and 100 m, and those the five newest cars brought from 20 and 45 m.
 
 - **What went wrong first, and is measured now:** a thin line on the limo's bonnet sank into the body, both sides of a mirror ended up in the same place, a flat number plate caught the light like a bent one, and the letters of one plate got a smear. So the tool looks for what lies on a surface and keeps its distance, watches the light in the middle of big triangles, and moves nothing far across the edge of a picture.
-- **Compare:** F1 > "What costs speed" > "Lighter cars, without what nobody can see".
+- **Compare:** F1 > "What costs speed" > "Lighter cars and drivers, without what nobody can see".
+
+### Drivers and riders
+
+A driver has about 19,500 triangles and a rival's rider 12,800 to 15,400, and both had only that one model. In a race on Salt Rush that was 95,000 triangles in the picture and 117,000 in the shadows. Now it's 56,000 and 81,000.
+
+Drivers get versions with the numbers of the cars. The rivals' cars and riders have one more, 1.2 cm from 15 m on, because thinning them by 0.5 cm saves too little to be worth a version. Because arms and legs move, two things are different:
+
+- **How far a version is off counts in every moment of every clip,** 21 to 42 moments each. A point only goes if the elbow still bends like the full model's. The bones and weights of the points that stay aren't touched.
+- **A picture that lies flat on something stays on top up to the 2.5 cm version.** In the first try the photo on Kevin's badge sank into the card, 30 m away.
+- **Only what is hidden the whole time is left out.** In a driver that's 17 to 29%: the body under the clothes, and what the seated pose squeezes together.
+
+If somebody gets a new move, run `Lighten-Models.ps1 -Models <folder>` once more, so that it counts too.
+
+| Triangles | Full | Behind the car, 8.4 m | 20 m | 30 m | 70 m | Far away |
+|---|---:|---:|---:|---:|---:|---:|
+| Nana Nitro | 19,604 | 10,210 | the same | 6,298 | 1,308 | 684 |
+| The nine other drivers tried | 18,450 to 20,102 | 8,828 to 11,425 | the same | 5,288 to 6,531 | 825 to 1,297 | 404 to 757 |
+| A rival's rider | 12,770 to 15,408 | the same | 6,061 to 9,578 | 3,643 to 6,166 | 1,359 to 2,303 | 490 to 817 |
+
+- **How soon a lighter version comes is now a distance, not a step.** Low and Medium quality and Fast mode used to say "always one or two versions lighter" (`r.SkeletalMeshLODBias`). That did nothing while there was only one, but it would now put the version for 30 or 70 m on the player's own driver. They use `r.SkeletalMeshLODRadiusScale` instead, with the same factors as for all other models.
+- **The trap:** `USkeletalMesh::GetLODInfoArray()` in Unreal 5.9 answers with as many broken entries as there are versions in front of the real ones, and touching those crashes. Use `GetNumSourceModels` and `AddSourceModel`.
 
 ---
 

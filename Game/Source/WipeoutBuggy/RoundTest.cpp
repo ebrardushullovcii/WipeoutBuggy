@@ -208,7 +208,10 @@ void ARoundTest::Tick(float Dt)
 			int32 N = 0;
 			for (const FSurfer& S : Round->Crowd()->Surfers) N += !S.bDead && FVector2f::DistSquared(S.Flat(), FVector2f(C.X, C.Y)) < FMath::Square(4000.f);
 			FAround& A = Around.FindOrAdd(SeenWave);
-			A.Seconds += AroundRest; A.Near += N * AroundRest; A.All += Round->Crowd()->Alive() * AroundRest; if (N < 10) A.Empty += AroundRest; A.Peak = FMath::Max(A.Peak, N);
+			A.Seconds += AroundRest; A.Near += N * AroundRest; A.All += Round->Crowd()->Alive() * AroundRest; A.Peak = FMath::Max(A.Peak, N);
+			A.Quiet = N < 10 ? A.Quiet + AroundRest : 0.f;
+			A.Longest = FMath::Max(A.Longest, A.Quiet);
+			if (N < 10) A.Empty += AroundRest;
 			TMap<FIntPoint, int32> Cells; // 20 m each
 			for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) ++Cells.FindOrAdd(FIntPoint(FMath::FloorToInt(S.Flat().X / 2000.f), FMath::FloorToInt(S.Flat().Y / 2000.f)));
 			int32 Most = 0; FIntPoint Where(0, 0);
@@ -559,6 +562,13 @@ FVector2f ARoundTest::Steer(const FVector2f& To, bool& bCorner, bool& bEnds)
 {
 	const FVector C = Car->GetActorLocation();
 	bCorner = bEnds = false;
+	// Under the tank the way out is one of its two doors. The nearest open spot can lie behind a wall of the garage, and a car sent there pushes against that wall.
+	if (const FVector2f Tank = Round->Map().Tank, Off(C.X - Tank.X, C.Y - Tank.Y); FMath::Abs(Off.X) < 700.f && FMath::Abs(Off.Y) < 1500.f && Finder.Roofed(C))
+	{
+		const float Ahead = Car->GetActorForwardVector().Y, Door = FMath::Abs(Ahead) > 0.3f ? FMath::Sign(Ahead) : Off.Y >= 0.f ? 1.f : -1.f;
+		Route.Reset();
+		return FMath::Abs(Off.X) > 120.f ? FVector2f(Tank.X, C.Y + Door * 500.f) : Tank + FVector2f(0, Door * 2600.f);
+	}
 	if (FVector2f Out; Finder.Under(C, Out)) { Route.Reset(); return Out; }
 	if (!Finder.IsReady() || Finder.Straight(C, FVector(To.X, To.Y, C.Z))) { Route.Reset(); return To; }
 	if (Route.IsEmpty() || Clock >= NextRoute || FVector2f::Distance(To, RouteTo) > 800.f)
@@ -1037,12 +1047,12 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	R->SetNumberField(TEXT("car"), R1(Round->CarHealth()));
 	R->SetNumberField(TEXT("kills"), N.Kills);
 	R->SetNumberField(TEXT("peak"), N.Peak);
-	TArray<TSharedPtr<FJsonValue>> Crowded; // wave, seconds, surfers within 40 m, share of the time with fewer than 10 of them, everybody on the map, the biggest crowd in a square of 60 m, how far away it is, and the most within 40 m at one moment
+	TArray<TSharedPtr<FJsonValue>> Crowded; // wave, seconds, surfers within 40 m, share of the time with fewer than 10 of them, everybody on the map, the biggest crowd in a square of 60 m, how far away it is, the most within 40 m at one moment and longest spell below 10 in seconds
 	for (const TPair<int32, FAround>& A : Around)
 	{
 		TArray<TSharedPtr<FJsonValue>> Line;
 		const float S = FMath::Max(A.Value.Seconds, 0.1f);
-		for (const double V : { (double)A.Key, R1(A.Value.Seconds), R1(A.Value.Near / S), R1(A.Value.Empty / S * 100.f), R1(A.Value.All / S), R1(A.Value.Most / S), R1(A.Value.Away / S), (double)A.Value.Peak }) Line.Add(MakeShared<FJsonValueNumber>(V));
+		for (const double V : { (double)A.Key, R1(A.Value.Seconds), R1(A.Value.Near / S), R1(A.Value.Empty / S * 100.f), R1(A.Value.All / S), R1(A.Value.Most / S), R1(A.Value.Away / S), (double)A.Value.Peak, R1(A.Value.Longest) }) Line.Add(MakeShared<FJsonValueNumber>(V));
 		Crowded.Add(MakeShared<FJsonValueArray>(Line));
 	}
 	R->SetArrayField(TEXT("around"), Crowded);

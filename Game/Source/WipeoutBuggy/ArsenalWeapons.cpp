@@ -3,6 +3,7 @@
 #include "BuggyPawn.h"
 #include "FxField.h"
 #include "RoundGame.h"
+#include "Trucks.h"
 #include "WeaponClear.h"
 #include "WeaponStage.h"
 #include "WeaponTrick.h"
@@ -826,8 +827,8 @@ void AArsenal::MoveTides(float Dt)
 			if (R.Done.Contains(S->Id)) continue;
 			R.Done.Add(S->Id);
 			S->WetUntil = T + 2.0;
-			// Some hop on and ride along. Their wipeout comes when the ring breaks.
-			if (R.bSeen && R.Riders.Num() < 14 && Dice.FRand() < 0.6f && Crowd->Hold(*S, 2.f - R.T + 0.2f, ESurferClip::StadiumWave, true)) { R.Riders.Add(S->Id); if (R.Riders.Num() == 1) Say("TsunamiRide", S->Pos); continue; }
+			// Some hop on and ride along. Those already riding take the hit instead of switching waves.
+			if (!S->bSurfsToCar && R.bSeen && R.Riders.Num() < 14 && Dice.FRand() < 0.6f && Crowd->Hold(*S, 2.f - R.T + 0.2f, ESurferClip::StadiumWave, true)) { R.Riders.Add(S->Id); if (R.Riders.Num() == 1) Say("TsunamiRide", S->Pos); continue; }
 			const FVector Dir = (S->Pos - R.At).GetSafeNormal2D();
 			FBlow Blow; Blow.Kick = Dir * Dice.FRandRange(900.f, 1500.f) + Skyward(Dice.FRandRange(600.f, 1100.f));
 			Strike(*S, W.Damage, W, Blow);
@@ -997,7 +998,7 @@ void AArsenal::MoveDogs(float Dt)
 			if (!S) { D.Mood = 2; D.From = D.At; continue; }
 			Say("HarpoonBite", S->Pos);
 			const FShot W = D.W; const int32 Id = S->Id; const FVector At = S->Pos;
-			D.bHeld = D.bSeen && Crowd->Hold(*S, W.L->StopSeconds + 0.1f, ESurferClip::Dragged);
+			D.bHeld = D.bSeen && Crowd->Hold(*S, W.L->StopSeconds * FTrucks::DragTime(*Round) + 0.1f, ESurferClip::Dragged);
 			D.Mood = D.bHeld ? 1 : 2; D.Rope = FMath::Max(FVector::Dist2D(At, Home), 350.); D.From = D.At;
 			const bool bHooked = D.bHeld;
 			for (FSurfer* O : Near(FVector2f(At.X, At.Y), FMath::Max(W.Radius, 40.f), W))
@@ -1022,7 +1023,7 @@ void AArsenal::MoveDogs(float Dt)
 			D.At = S->Pos + Skyward(55) - Toward(D.Yaw) * 190.f;
 			Hum("harpoon_drag_loop", S->Pos);
 			if (FMath::FRand() < Dt * 22.f) Round->Fx()->Puff(S->Pos + Skyward(10), 34.f, FLinearColor(0.8f, 0.6f, 0.4f), 0.5f, 0.5f);
-			if (D.T < D.W.L->StopSeconds) continue;
+			if (D.T < D.W.L->StopSeconds * FTrucks::DragTime(*Round)) continue;
 			const FShot W = D.W;
 			FBlow Blow; Blow.Kick = Round->Car()->GetState().Velocity * 0.6 + Skyward(850) + FMath::VRand().GetSafeNormal2D() * 300.;
 			D.Mood = 2; D.T = 0.f; D.From = D.At;

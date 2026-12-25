@@ -1,6 +1,4 @@
 #include "RoundGame.h"
-#include "ProfilingDebugging/CsvProfiler.h"
-#include "InstancePool.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "HAL/IConsoleManager.h"
@@ -350,14 +348,21 @@ void ARoundGame::StartWave()
 	bCrowned = false;
 	TankWas = News.TankBy; DoneWas = News.DoneBy;
 	Queue.Reset();
+	RiderCredit = 0.f;
 	WaveSize = Surfers->Alive(); // whoever is left of the last one, when waves start by themselves
 	bShield = bSetup && bDriverBonus && FGameData::Get().Table("drivers").Get(Acting).Name("Stat") == "IgnoreFirstHit";
 	const double Now = Surfers->Clock();
 	const int32 Main = W.RoadsOpen > 1 ? MainRoad(WaveNow) : INDEX_NONE;
+	// Keep fresh groups arriving through a boss fight, without adding anyone or holding back the armor.
+	const int32 Riders = FMath::RoundToInt(FNonstop::Num("SurfPerSecond"));
+	const bool bEscort = FNonstop::Num("SurfOn") > 0.f && Riders > 0 && WaveNow >= FNonstop::Num("SurfFromWave") && W.Groups.ContainsByPredicate([](const FWaveGroup& Group) { return FGameData::Get().Enemy(Group.Enemy).bBoss; });
+	const float Stretch = bEscort ? FMath::Max(1.f, FNonstop::Num(WaveNow == WaveCount() ? "SurfFinale" : "SurfEscort")) : 1.f;
 	for (const FWaveGroup& G : Surfers->Special.InWave(W.Groups))
 	{
 		const int32 Count = FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount * (FGameData::Get().Enemy(G.Enemy).bBoss ? 1.f : MoreSurfers)), 1);
-		const int32 Groups = FMath::Max(FMath::DivideAndRoundUp(Count, G.GroupSize), 1);
+		const bool bSpread = Stretch > 1.f && (G.Enemy == "Surfer" || G.Enemy == "SurferNoodles");
+		const int32 LandingSize = bSpread ? FMath::Min(G.GroupSize, Riders) : G.GroupSize;
+		const int32 Groups = FMath::Max(FMath::DivideAndRoundUp(Count, LandingSize), 1);
 		const int32 Shift = Dice.RandRange(0, FMath::Max(W.RoadsOpen - 1, 0));
 		const bool bToMain = Main != INDEX_NONE && !G.Road && !FGameData::Get().Enemy(G.Enemy).bBoss;
 		const float Hunt = G.Enemy == "Surfer" ? HunterShare(WaveNow) : 0.f;
@@ -366,7 +371,7 @@ void ARoundGame::StartWave()
 		int32 Left = Count, Others = Shift, Rest = 0;
 		for (int32 g = 0; g < Groups; ++g)
 		{
-			int32 K = FMath::Min(G.GroupSize, Left);
+			int32 K = FMath::Min(LandingSize, Left);
 			Left -= K;
 			int32 Road = G.Road ? G.Road - 1 : (g + Shift) % W.RoadsOpen;
 			if (bToMain) Road = Turn(g, MainRoadShare()) ? Main : (Main + 1 + Others++ % (W.RoadsOpen - 1)) % W.RoadsOpen;
@@ -376,7 +381,9 @@ void ARoundGame::StartWave()
 				const int32 Birds = FMath::Max(FMath::RoundToInt(K * Rule("HuntersPerSurfer")), 1);
 				WaveSize -= K - Birds; K = Birds; Who = "CarHunter";
 			}
-			Queue.Add({ Now + G.StartSecond + (Groups > 1 ? (float)g / (Groups - 1) * G.OverSeconds : 0.f), Who, K, Road });
+			const float Offset = Groups > 1 ? float(g) / (Groups - 1) * G.OverSeconds : 0.f;
+			const float Delay = bSpread && Who == G.Enemy ? Offset * (Stretch - 1.f) : 0.f;
+			Queue.Add({ Now + G.StartSecond + Offset + Delay, Who, K, Road, Delay });
 		}
 		WaveSize += Count;
 	}
@@ -435,11 +442,9 @@ void ARoundGame::Tick(float Dt)
 	{
 		const FFrameCost::FScope Its(FFrameCost::TowerParts);
 		const float AnimDt = bFreezeVisuals ? 0.f : (bPaused ? FApp::GetDeltaTime() : Dt);
-		// Keep mid and far poses at 20 and 10 Hz regardless of frame rate.
+		// Synchronized time-based cadence (20 Hz mid / 10 Hz far) so throttled towers stay smooth at any FPS and don't beat against 60 Hz FightBeat steps.
 		// While visuals are frozen (e.g. ProofTest=look camera moves), still step the cadence clock so far LODs settle within a few frames.
 		const float CadenceDt = bFreezeVisuals ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : AnimDt;
-		const bool bSpreadTowerPoses = FTowerArt::bSpreadPoses && FTowerArt::bThrottleFar && LastTowerMidTick >= 0;
-		const double PreviousTowerClock = TowerClock;
 		TowerClock += CadenceDt;
 		const int64 MidTick = FMath::FloorToInt64(TowerClock / 0.05 + 1e-6);
 		const int64 FarTick = FMath::FloorToInt64(TowerClock / 0.10 + 1e-6);
@@ -477,30 +482,13 @@ void ARoundGame::Tick(float Dt)
 			View.bHasCam = true;
 		}
 		CachedTowerView = View;
-		// Keep the original shared clocks in captures even when poses take turns.
-		CSV_CUSTOM_STAT_GLOBAL(WBTowerMidTick, int32(View.bMidTick), ECsvCustomStatOp::Set);
-		CSV_CUSTOM_STAT_GLOBAL(WBTowerFarTick, int32(View.bFarTick), ECsvCustomStatOp::Set);
 		{
 			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Animate);
-			// 64 slots per 100 ms. Stride 23 spreads adjacent sites over both
-			// periods. Check crossed boundaries so uneven frames never lose a slot.
-			constexpr int64 FarSlots = 64, MidSlots = FarSlots / 2;
-			const int64 PreviousSlot = FMath::FloorToInt64(PreviousTowerClock * (10 * FarSlots) + 1e-6);
-			const int64 CurrentSlot = FMath::FloorToInt64(TowerClock * (10 * FarSlots) + 1e-6);
-			for (ATowerActor* T : Towers)
-			{
-				if (bSpreadTowerPoses)
-				{
-					const int64 PosePhase = T->Site ? (int64(T->Site->Id) * 23) & (FarSlots - 1) : 0;
-					View.bMidTick = (PreviousSlot + PosePhase) / MidSlots != (CurrentSlot + PosePhase) / MidSlots;
-					View.bFarTick = (PreviousSlot + PosePhase) / FarSlots != (CurrentSlot + PosePhase) / FarSlots;
-				}
-				T->Animate(AnimDt, bPaused, &View);
-			}
+			for (ATowerActor* T : Towers) T->Animate(AnimDt, bPaused, &View);
 			FGlare::FlushSharedShorts(*this);
 		}
 		if (TowerArt) TowerArt->EndFrame();
-		if (WaterTank) WaterTank->Animate(bFreezeVisuals ? 0.f : Dt, *this, &CachedTowerView);
+		if (WaterTank) WaterTank->Animate(bFreezeVisuals ? 0.f : Dt, *this, &View);
 	}
 	const float DrawDt = bFreezeVisuals ? 0.f : Dt;
 	if (Sounds && !FSpeedLab::bNoSounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bFreezeVisuals ? 0.f : (bPaused ? FApp::GetDeltaTime() : Dt)); }
@@ -510,8 +498,17 @@ void ARoundGame::Tick(float Dt)
 	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Hide(*Surfers); }
 }
 
+void ARoundGame::ReleaseEscort()
+{
+	// Restore the planned times if the boss falls early or F1 stops the riders. Keep any delay from the Bouncer.
+	if (!Queue.ContainsByPredicate([](const FGroup& Group) { return Group.EscortDelay > 0.f; })) return;
+	for (FGroup& Pending : Queue) { Pending.At -= Pending.EscortDelay; Pending.EscortDelay = 0.f; }
+	Queue.Sort([](const FGroup& A, const FGroup& B) { return A.At < B.At; });
+}
+
 void ARoundGame::Fight(float Dt)
 {
+	if (FNonstop::Num("SurfOn") <= 0.f) { RiderCredit = 0.f; ReleaseEscort(); }
 	const bool bRunning = !IsOver();
 	if (Nonstop.Advance(*this, Dt)) StartWave();
 	const double Now = Surfers->Clock();
@@ -534,25 +531,16 @@ void ARoundGame::Fight(float Dt)
 	}
 	News.RoundSeconds += bRunning ? Dt : 0.f;
 	Surfers->PassTime(Dt);
-	Beat.Take(Dt); // nobody in some pictures when they come fast, and otherwise a few of them
-	// Turn zero keeps the original fight clock when the other turns spread out.
-	CSV_CUSTOM_STAT_GLOBAL(WBFightFirstTurn, int32(Beat.Due() > 0.f), ECsvCustomStatOp::Accumulate);
-	if (Beat.AnyDue()) { const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(); }
+	const float Think = Beat.Take(Dt); // 0 in most pictures when they come fast
+	if (Think > 0.f) { const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(Think); }
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
-	if (Beat.AnyDue())
+	if (Think > 0.f)
 	{
 		if (bRunning && !FSpeedLab::bNoTowerAim)
 		{
 			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Think);
 			const FFrameCost::FScope Its(FFrameCost::Towers);
-			for (int32 i = 0; i < Towers.Num(); ++i)
-			{
-				const int32 Turn = FFightBeat::TurnOfTower(i);
-				if (Beat.Due(Turn) <= 0.f) continue;
-				FInstancePool::Thinks.Who = uint8(Turn);
-				Towers[i]->Think(Beat.Due(Turn));
-			}
-			FInstancePool::Thinks.Who = 0;
+			for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Think);
 		}
 		Beat.End(*Surfers);
 	}
@@ -818,7 +806,14 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 	const FName* Cry = Ouch.Find(S.Info->Name);
 	if (Real > S.MaxHealth * 0.05f && S.Health > 0.001f && !S.Info->bBoss) Noise(Cry ? *Cry : FName("WaterHit"), S.Pos);
 	const float Share = Real / FMath::Max(S.MaxHealth, 0.01f) * S.Info->TowerXp * XpShare();
-	if (ATowerActor* T = Tower(From.Tower)) T->Feed(Share);
+	// When the car beats a rider, pass the unused tower XP to towers still defending the roads this wave.
+	if (S.bRodeToCar && From.IsCar()) RiderCredit += Share * FNonstop::Num("SurfTowerShare");
+	if (ATowerActor* T = Tower(From.Tower))
+	{
+		const float Credit = FMath::Min(RiderCredit, Share);
+		RiderCredit -= Credit;
+		T->Feed(Share + Credit);
+	}
 	FMax::Paid(*this, From, Share, Real);
 	if (S.HeldBy != INDEX_NONE && S.HeldBy != From.Tower && Surfers->Clock() < S.HeldUntil)
 		if (ATowerActor* Helper = Tower(S.HeldBy)) Helper->Feed(Share * Rule("TowerAssistShare"));
@@ -830,6 +825,7 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	// EndBossEndsRound in the maps table: the last wave is won when its final boss falls. The dam does that in its own ending.
 	if (bBossEndsRound && !bEndless && WaveNow >= Waves.Num() && S.Info->bBoss && !ADamFinale::Get(GetWorld()))
 		if (const FDataRow* Place = FGameData::Get().Table("maps").Find(MapName()); Place && Place->Flag("EndBossEndsRound") && S.Info->Name == Place->Name("EndBoss")) bCrowned = true;
+	if (S.Info->bBoss && !Surfers->Boss()) ReleaseEscort();
 	++News.Kills; ++News.WaveKills;
 	const float KillXp = S.Info->KillXp * XpShare() * FNewCars::Worth(*this, From);
 	XpBank += KillXp;
@@ -844,7 +840,9 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 		// A boss can be beaten in the middle of a hop: Planet Gouda is up to 15 m up then, where no car reaches a star. Never higher than the boss, so nothing lands on a bridge above it.
 		const float StarFloor = S.Info->bFlies || S.Info->bBoss ? Weapons->Floor(S.Flat(), S.Pos.Z) : (float)S.Pos.Z;
 		const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? StarFloor : FMath::Min((float)S.Pos.Z, StarFloor));
-		Drops.Add({ Down, S.Info->DropXp * FMath::Max(Chance, 1.f), 0.f, -1.f, Down });
+		// The usual star follows the car that beat its rider, even if it has already driven past.
+		const bool bFollow = S.bRodeToCar && From.IsCar() && Buggy && FVector::DistSquared2D(Buggy->GetActorLocation(), Down) < FMath::Square(FNonstop::Num("SurfStars") * 100.f);
+		Drops.Add({ Down, S.Info->DropXp * FMath::Max(Chance, 1.f), 0.f, bFollow ? 0.f : -1.f, Down });
 	}
 	// Now and then somebody carried a chest. Bosses always do.
 	const int32 Boxes = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Surfers->Newer.Chests(S, Dice.FRand(), XpShare());
@@ -997,10 +995,10 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 			const FVector2f Out = (S->Flat() - C).GetSafeNormal();
 			S->Vel = FVector(V.X, V.Y, 0) * 0.8;
 			const float Slow = 1.f - S->Info->RamSpeedLoss * CarInfo.RamSlowdown;
-			const bool bFlat = ACrowd::bFlattenSmall && Speed >= ACrowd::FastFrom && S->Info->Name == "SmallSurfer";
+			const bool bFlat = S->bRodeToCar || (ACrowd::bFlattenSmall && Speed >= ACrowd::FastFrom && S->Info->Name == "SmallSurfer");
 			Surfers->Hurt(*S, FMath::Max(CarInfo.RamDamage * Speed / Buggy->Tuning().TopSpeed, bFlat ? S->Health * 1.01f : 0.f), Ram);
 			Buggy->Bump(Slow, CarInfo.RamMinSpeed);
-			HurtCar(S->Info->RamHurtsCar * CarInfo.RamDamageTaken, S->Info->Name.ToString() + TEXT(" rammed"));
+			HurtCar(S->Info->RamHurtsCar * CarInfo.RamDamageTaken * (S->bRodeToCar ? FNonstop::Num("SurfHitShare") : 1.f), S->Info->Name.ToString() + TEXT(" rammed"));
 			if (!S->bDead) { Surfers->Anger(*S); Surfers->KnockDown(*S, FVector(V.X * 0.75f + Out.X * 260.f, V.Y * 0.75f + Out.Y * 260.f, 380.f)); }
 			{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls); Effects->Foam(S->Pos + FVector(0, 0, 80), 0.6f); }
 			++Bumps;

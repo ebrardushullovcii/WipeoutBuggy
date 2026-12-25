@@ -279,9 +279,41 @@ def earth():
     """The Earth with the first three maps on it, so big that you can find them: the island with its palm tree, the red desert, the dam. Radius 100, its front looks along -Y."""
     p = Piece('Earth'); g = np.random.default_rng(9); R = 100.; s = ball((0, 0, 0), 1, 6); d = s.v / np.linalg.norm(s.v, axis=1)[:, None]
     spots = [((-.52, -.80, .30), .30, LAND, 1.), ((.45, -.82, .36), .36, 'd9743a', 1.), ((.12, -.93, -.35), .34, '6aa84a', 1.), ((-.75, -.35, -.55), .34, LAND, .9), ((.9, -.1, -.4), .4, '86b84a', 1.), ((-.2, -.35, .92), .34, WHITE, 1.), ((-.95, .2, .2), .4, LAND, 1.), ((.1, .9, .2), .7, LAND, 1.), ((-.1, -.25, -.96), .3, WHITE, 1.)]
-    n = sum(a * np.sin(d @ (g.normal(size=3) * k) + g.uniform(0, 6)) for a, k in ((.5, 5), (.4, 8), (.3, 12), (.22, 18), (.16, 26))); c = mix(SEA, '45b6e6', np.clip(.5 + .35 * n, 0, 1)); lift = np.zeros(len(d))
-    for q, w, col, _ in spots: q = np.array(q) / np.linalg.norm(q); e = np.arccos(np.clip(d @ q, -1, 1)) - w + .07 * n; m = np.clip(-e / .025, 0, 1); c = mix(c, 'ffe9a8', np.clip((.045 - e) / .02, 0, 1) * (col != WHITE)); c = mix(c, col, m); c = mix(c, np.clip(rgb(col) * .72, 0, 1), m * np.clip(n - .3, 0, .6)); lift = np.maximum(lift, m * (.018 + .012 * np.clip(n, 0, 1)))
-    s.v = d * (R * (1 + lift))[:, None]; s.c = c; p.add(s, mat=earth_())
+    # Put the same number of points to work along the shores. A pair of close rows on either
+    # side of each colour change keeps the sand crisp even on a big screen.
+    from scipy.spatial import ConvexHull
+    waves = [(a, g.normal(size=3) * k, g.uniform(0, 6)) for a, k in ((.5, 5), (.4, 8), (.3, 12), (.22, 18), (.16, 26))]
+    noise = lambda v: sum(a * np.sin(v @ k + phase) for a, k, phase in waves)
+    water = lambda v: mix(SEA, '45b6e6', .5 + .35 * noise(v))
+    n = noise(d); c = water(d); lift = np.zeros(len(d)); margin = np.full(len(d), pi)
+    shores = []
+    for q, w, col, _ in spots:
+        q = np.array(q) / np.linalg.norm(q)
+        e = np.arccos(np.clip(d @ q, -1, 1)) - w + .07 * n
+        margin = np.minimum(margin, abs(e - .01))
+        land = lambda v: mix(col, rgb(col) * .72, np.clip(noise(v) - .3, 0, .6))
+        rise = lambda v: .018 + .012 * np.clip(noise(v), 0, 1)
+        inside = e < 0
+        c[inside] = land(d[inside]); lift[inside] = rise(d[inside])
+        # Find the original island edge along each bearing, then trace its beach.
+        a = np.linspace(0, tau, round(tau * sin(w) / .035), endpoint=False)[:, None]
+        x = np.cross(q, (0, 0, 1)); x /= np.linalg.norm(x)
+        across = np.cos(a) * x + np.sin(a) * np.cross(q, x)
+        ring = lambda r: np.cos(r) * q + np.sin(r) * across
+        lo, hi = w - .13, w + .13
+        for _ in range(12):
+            r = (lo + hi) / 2; dry = r + .07 * noise(ring(r))[:, None] < w
+            lo, hi = np.where(dry, r, lo), np.where(dry, hi, r)
+        sand = lambda v: np.broadcast_to(rgb('ffe9a8'), v.shape)
+        rows = [(-.016, land, .9), (-.010, sand, .7), (.032, sand, 0), (.038, water, 0)] if col != WHITE else [(-.016, land, .9), (-.010, water, .5)]
+        for offset, colour, height in rows:
+            v = ring(r + offset); shores.append((v, colour(v), height * rise(v)))
+    keep = np.argsort(margin)[sum(len(v) for v, _, _ in shores):]
+    d, c, lift = (np.concatenate(rows) for rows in zip((d[keep], c[keep], lift[keep]), *shores))
+    hull = ConvexHull(d); f = hull.simplices.copy()
+    a, b, z = d[f].transpose(1, 0, 2); flip = (np.cross(b - a, z - a) * a).sum(1) < 0
+    f[flip] = f[flip, ::-1]
+    p.add(Shape(d * (R * (1 + lift))[:, None], f, c), mat=earth_())
     def at(q, shape, size): q = V(q).normalized(); m = q.to_track_quat('Z', 'Y').to_matrix(); s = shape.copy(); s.v = (s.v * size) @ np.array(m).T + np.array(q) * R * 1.02; p.add(s, mat=earth_())
     palm = Shape().add(tube(smooth([(0, 0, -1), (.6, 0, 5), (2.2, 0, 10)], 4), .9, 7).paint(WOOD), *[turn(ball((3.6, 0, 0), (3.8, 1.2, .5), 1).paint('2f8f3a'), 'Z', 60 * i).move((2.2, 0, 10.4)) for i in range(6)]); tank = Shape().add(lathe([(3.6, 0, WOOD_DARK), (3.6, 4, WOOD_DARK), (4.2, 4.1, 'bfe6f0'), (4.2, 10, 'bfe6f0'), (4.6, 10.1, RED), (.4, 13, RED)], 14))
     at((-.60, -.76, .34), palm, 1.3); at((-.44, -.86, .22), tank, 1.); at((-.42, -.80, .42), palm, .9)

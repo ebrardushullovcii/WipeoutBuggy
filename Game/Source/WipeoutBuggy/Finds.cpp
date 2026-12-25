@@ -367,7 +367,7 @@ void AFinds::Draw(FPropArt& Art, float Dt)
 	NewRound();
 	WatchGift(); // upgrades happen while the world stands still
 	const FViewCull& CamView = FViewCull::Current(GetWorld());
-	Eye = (bTightCull && CamView.bHasCamera) ? CamView.Eye : Round->Car()->CameraSpot();
+	Eye = CamView.bHasCamera ? CamView.Eye : Round->Car()->CameraSpot();
 	DrawDuck(Art);
 	DrawWheel(Art);
 	DrawCastle(Art);

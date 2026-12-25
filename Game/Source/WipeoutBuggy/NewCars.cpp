@@ -14,6 +14,7 @@
 #include "PropArt.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
+#include "Trucks.h"
 
 namespace NewCars
 {
@@ -131,6 +132,7 @@ void FNewCars::Reset(ARoundGame& Round)
 	NewCars::Memory() = NewCars::FMemory();
 	FNewCarMoves::Forget();
 	FHomeCars::Reset();
+	FTrucks::Reset();
 	if (Round.Car()) Round.Car()->SetPace(1.f);
 	const FName CarName = NewCars::CarOf(Round);
 	const bool bHasNewTrick = FNewCarTrick::Knows(CarName);
@@ -166,6 +168,7 @@ void FNewCars::Advance(ARoundGame& Round, float Dt)
 	const bool bGuard = Name == NewCars::Monster;
 	M.GuardReach = bGuard ? Num(Name, "TowerBonusRadius") : 0.f;
 	M.GuardLess = bGuard ? FMath::Clamp(Num(Name, "TowerBonusValue"), 0.f, 1.f) : 0.f;
+	FTrucks::Advance(Round, *Car, Dt);
 	if (!Is(Name)) return;
 	const float Reach = Num(Name, "TowerBonusRadius"), Value = Num(Name, "TowerBonusValue"), Lasts = Num(Name, "TowerBonusSeconds");
 

@@ -1,5 +1,7 @@
 #include "SharedSettings.h"
 #include "HAL/IConsoleManager.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Misc/CoreDelegates.h"
 
 namespace SharedSettingsLocal
 {
@@ -54,8 +56,21 @@ namespace SharedSettingsLocal
 			{ TEXT("r.TSR.ReprojectionField"), EPrice::Lower },
 			{ TEXT("r.TSR.Resurrection"), EPrice::Lower },
 			{ TEXT("r.TSR.LensDistortion"), EPrice::Lower },
+			{ TEXT("r.Tonemapper.Quality"), EPrice::Lower },
+			{ TEXT("r.Tonemapper.GrainQuantization"), EPrice::Lower },
+			{ TEXT("r.LUT.Size"), EPrice::Lower },
+			{ TEXT("r.TranslucencyLightingVolume"), EPrice::Lower },
 			{ TEXT("r.TranslucencyLightingVolume.Blur"), EPrice::Lower },
 			{ TEXT("r.TranslucencyLightingVolume.Dim"), EPrice::Lower },
+			{ TEXT("r.PostProcessing.QuarterResolutionDownsample"), EPrice::Higher },
+			{ TEXT("r.Downsample.Quality"), EPrice::Lower },
+			{ TEXT("r.FastBlurThreshold"), EPrice::Lower },
+			{ TEXT("r.Water.SingleLayer.SSRTAA"), EPrice::Lower },
+			{ TEXT("r.LightFunctionAtlas"), EPrice::Lower },
+			{ TEXT("r.LightFunctionQuality"), EPrice::Lower },
+			{ TEXT("r.GPUParticle.Simulate"), EPrice::Lower },
+			{ TEXT("fx.NiagaraComponentsEnabled"), EPrice::Lower },
+			{ TEXT("r.SkyAtmosphere.EditorNotifications"), EPrice::Lower },
 			{ TEXT("r.VolumetricFog"), EPrice::Lower },
 			{ TEXT("r.VolumetricCloud"), EPrice::Lower },
 			{ TEXT("r.VRS.EnableSoftware"), EPrice::Higher },
@@ -134,6 +149,28 @@ namespace SharedSettingsLocal
 		return Best;
 	}
 
+	/**
+	 * Unreal writes the quality levels into the player's settings file when the game ends, as they are at that moment. A level that is only held for a
+	 * wish, like F1's "Overall quality preset", would be the player's own level at the next start. So the player's own go into the file again afterwards.
+	 */
+	static void KeepOwnQualityInFile()
+	{
+		if (!GConfig) return;
+		FString Kept;
+		for (const TPair<FString, FSetting>& Pair : Settings)
+		{
+			// Only what Unreal wrote there, and wrote differently. Nothing is added to a file that never held a quality.
+			FString Saved;
+			if (!Pair.Key.StartsWith(TEXT("sg.")) || !GConfig->GetString(TEXT("ScalabilityGroups"), *Pair.Key, Saved, GGameUserSettingsIni)) continue;
+			if (Same(Saved, Pair.Value.OwnValue)) continue;
+			GConfig->SetString(TEXT("ScalabilityGroups"), *Pair.Key, *Pair.Value.OwnValue, GGameUserSettingsIni);
+			Kept += FString::Printf(TEXT("%s%s %s and not %s"), Kept.IsEmpty() ? TEXT("") : TEXT(", "), *Pair.Key, *Pair.Value.OwnValue, *Saved);
+		}
+		if (Kept.IsEmpty()) return;
+		GConfig->Flush(false, GGameUserSettingsIni);
+		UE_LOG(LogTemp, Display, TEXT("SharedSettings: the game ended with quality levels held for a wish, so the player's own went back into the settings file: %s"), *Kept);
+	}
+
 	static void WorkOut(const FString& Name)
 	{
 		FSetting* S = Settings.Find(Name);
@@ -190,6 +227,7 @@ void FSharedSettings::Want(EOwner Owner, const TCHAR* Setting, const FString& Va
 			UE_LOG(LogTemp, Warning, TEXT("SharedSettings: %s wants %s, which doesn't exist"), OwnerNames[int32(Owner)], Setting);
 			return;
 		}
+		static const FDelegateHandle AtTheEnd = FCoreDelegates::OnPreExit.AddStatic(&KeepOwnQualityInFile);
 		S = &Settings.Add(Name);
 		S->OwnValue = Var->GetString();
 		S->OwnSetBy = EConsoleVariableFlags(Var->GetFlags() & ECVF_SetByMask);

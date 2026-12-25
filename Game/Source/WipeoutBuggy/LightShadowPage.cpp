@@ -168,6 +168,8 @@ namespace LightShadows
 
 		P.Switch(TEXT("Kept shadows: scenery casts through hidden simple models"), "LightSceneryCasters",
 			[] { return USceneryCasters::bOn; }, [](bool bOn) { USceneryCasters::bOn = bOn; }).Starts(0).EveryCar();
+		P.Switch(TEXT("Kept shadows: the water tank casts through hidden simple models"), "LightOwnCasters",
+			[] { return USceneryCasters::bOwnThings; }, [](bool bOn) { USceneryCasters::bOwnThings = bOn; }).Starts(1).EveryCar();
 
 		P.Switch(TEXT("Long soft spots on the ground, no sun shadows"), "LightSoftSpots",
 			[] { return USoftSpots::bOn; }, [](bool bOn) { USoftSpots::Set(bOn); }).Starts(0).EveryCar();

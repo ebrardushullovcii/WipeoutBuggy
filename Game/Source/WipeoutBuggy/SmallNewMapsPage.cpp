@@ -29,6 +29,13 @@ namespace SmallNewMapsPage
 		{ ESmall::Mice, TEXT("Crater Mice (Moon): start it now"), TEXT("Crater Mice: in the game"), TEXT("SmallOnMice") },
 		{ ESmall::Cow, TEXT("Return to Sender (Corn): start it now"), TEXT("Return to Sender: in the game"), TEXT("SmallOnCow") },
 		{ ESmall::Soup, TEXT("Soup to Go (Ski): start it now"), TEXT("Soup to Go: in the game"), TEXT("SmallOnSoup") },
+		{ ESmall::Goose, TEXT("Goose Control (Airport): start it now"), TEXT("Goose Control: in the game"), TEXT("SmallOnGoose") },
+		{ ESmall::Towels, TEXT("Reserved (Ship): start it now"), TEXT("Reserved: in the game"), TEXT("SmallOnTowels") },
+		{ ESmall::Ducks, TEXT("Abandon Pool! (Ship): start it now"), TEXT("Abandon Pool!: in the game"), TEXT("SmallOnDucks") },
+		{ ESmall::Butter, TEXT("Hot Buttered (Corn): start it now"), TEXT("Hot Buttered: in the game"), TEXT("SmallOnButter") },
+		{ ESmall::Boards, TEXT("Boarding Denied (Airport): start it now"), TEXT("Boarding Denied: in the game"), TEXT("SmallOnBoards") },
+		{ ESmall::Floss, TEXT("Mint Condition (Moon): start it now"), TEXT("Mint Condition: in the game"), TEXT("SmallOnFloss") },
+		{ ESmall::Lift, TEXT("Loose Change (Ski): start it now"), TEXT("Loose Change: in the game"), TEXT("SmallOnLift") },
 	};
 
 	static FTunePageMaker Lines(TEXT("Small surprises: new maps"), 48, [](FTunePage& P, UTunePanel& Panel)
@@ -68,5 +75,54 @@ namespace SmallNewMapsPage
 		Line(P, TEXT("Soup to Go: the dog skis at"), TEXT("m/s"), "SoupDogSpeed", 0.5, 2, 30, 1);
 		Line(P, TEXT("Soup to Go: the car has to come this close"), TEXT("m"), "SoupReachMetres", 0.1, 1, 10, 1);
 		Line(P, TEXT("Soup to Go: he comes by this far ahead"), TEXT("m"), "SoupLeadMetres", 1, 8, 80, 0);
+
+		Line(P, TEXT("Goose Control: all of it takes"), TEXT("s"), "GooseSeconds", 1, 4, 60, 0);
+		Line(P, TEXT("Goose Control: surfers in his flight"), TEXT(""), "GooseFlight", 1, 0, 8, 0);
+		Line(P, TEXT("Goose Control: he stands this far ahead"), TEXT("m"), "GooseAwayMetres", 1, 10, 100, 0);
+		Line(P, TEXT("Goose Control: under a wand means this close to it"), TEXT("m"), "GooseReachMetres", 0.1, 0.5, 10, 1);
+		Line(P, TEXT("Goose Control: he calls surfers from this far"), TEXT("m"), "GooseCallMetres", 1, 5, 150, 0);
+		Line(P, TEXT("Goose Control: the flight runs this many times its usual speed"), TEXT("x"), "GooseSpeed", 0.1, 0.5, 3, 1);
+
+		Line(P, TEXT("Reserved: all of it takes"), TEXT("s"), "ReservedSeconds", 1, 3, 60, 0);
+		Line(P, TEXT("Reserved: loungers"), TEXT(""), "ReservedCount", 1, 1, 8, 0);
+		Line(P, TEXT("Reserved: surfers this close to the car get one"), TEXT("m"), "ReservedCallMetres", 1, 5, 150, 0);
+		Line(P, TEXT("Reserved: the car clips a lounger from"), TEXT("m"), "ReservedReachMetres", 0.1, 0.5, 10, 1);
+		Line(P, TEXT("Reserved: a bundle rolls at"), TEXT("m/s"), "ReservedRollSpeed", 1, 1, 40, 0);
+		Line(P, TEXT("Reserved: and for"), TEXT("s"), "ReservedRollSeconds", 0.1, 0.1, 5, 1);
+		Line(P, TEXT("Reserved: how far back a sunbather leans"), TEXT("deg"), "ReservedLeanDegrees", 1, -90, 90, 0);
+
+		Line(P, TEXT("Abandon Pool!: all of it takes"), TEXT("s"), "PoolSeconds", 1, 4, 60, 0);
+		Line(P, TEXT("Abandon Pool!: XP for the straggler"), TEXT("XP"), "PoolXp", 5, 0, 300, 0);
+		Line(P, TEXT("Abandon Pool!: the car nudges him from"), TEXT("m"), "PoolReachMetres", 0.1, 0.5, 10, 1);
+		Line(P, TEXT("Abandon Pool!: the parade is this far ahead"), TEXT("m"), "PoolAwayMetres", 1, 10, 100, 0);
+		Line(P, TEXT("Abandon Pool!: its circle is this wide, from the middle"), TEXT("m"), "PoolRingMetres", 0.5, 3, 20, 1);
+		Line(P, TEXT("Abandon Pool!: the ducks march at"), TEXT("m/s"), "PoolWalkSpeed", 0.1, 0.2, 10, 1);
+
+		Line(P, TEXT("Hot Buttered: all of it takes"), TEXT("s"), "ButteredSeconds", 1, 4, 60, 0);
+		Line(P, TEXT("Hot Buttered: cobs"), TEXT(""), "ButteredCobs", 1, 1, 6, 0);
+		Line(P, TEXT("Hot Buttered: from one cob to the next"), TEXT("m"), "ButteredApartMetres", 1, 3, 40, 0);
+		Line(P, TEXT("Hot Buttered: the first stands this far ahead"), TEXT("m"), "ButteredLeadMetres", 1, 8, 80, 0);
+		Line(P, TEXT("Hot Buttered: the car clips a cob from"), TEXT("m"), "ButteredReachMetres", 0.1, 0.5, 10, 1);
+		Line(P, TEXT("Hot Buttered: the popcorn reaches"), TEXT("m"), "ButteredBlastMetres", 0.5, 1, 15, 1);
+		Line(P, TEXT("Hot Buttered: it costs this share of an ordinary surfer's health"), TEXT(""), "ButteredDamage", 0.05, 0, 3, 2);
+
+		Line(P, TEXT("Boarding Denied: all of it takes"), TEXT("s"), "DeniedSeconds", 1, 4, 60, 0);
+		Line(P, TEXT("Boarding Denied: the gate stands this far ahead"), TEXT("m"), "DeniedLeadMetres", 1, 8, 80, 0);
+		Line(P, TEXT("Boarding Denied: the boards fly at"), TEXT("m/s"), "DeniedBoardSpeed", 1, 4, 60, 0);
+		Line(P, TEXT("Boarding Denied: and for"), TEXT("s"), "DeniedBoardSeconds", 0.1, 0.2, 3, 1);
+		Line(P, TEXT("Boarding Denied: a board costs this share of an ordinary surfer's health"), TEXT(""), "DeniedDamage", 0.05, 0, 3, 2);
+
+		Line(P, TEXT("Mint Condition: all of it takes"), TEXT("s"), "MintSeconds", 1, 4, 60, 0);
+		Line(P, TEXT("Mint Condition: surfers who wait at the floss"), TEXT(""), "MintCount", 1, 0, 8, 0);
+		Line(P, TEXT("Mint Condition: the twang flings them back"), TEXT("m"), "MintBackMetres", 1, 0, 40, 0);
+		Line(P, TEXT("Mint Condition: the floss is this far ahead"), TEXT("m"), "MintLeadMetres", 1, 8, 80, 0);
+		Line(P, TEXT("Mint Condition: it stops surfers from this far"), TEXT("m"), "MintCallMetres", 1, 5, 150, 0);
+
+		Line(P, TEXT("Loose Change: all of it takes"), TEXT("s"), "LooseSeconds", 1, 4, 60, 0);
+		Line(P, TEXT("Loose Change: riders the chair catches"), TEXT(""), "LooseCount", 1, 1, 3, 0);
+		Line(P, TEXT("Loose Change: XP from each rider's pockets"), TEXT("XP"), "LooseXp", 1, 0, 100, 0);
+		Line(P, TEXT("Loose Change: beneath a rider means this close"), TEXT("m"), "LooseReachMetres", 0.1, 0.5, 10, 1);
+		Line(P, TEXT("Loose Change: the chair catches surfers from this far"), TEXT("m"), "LooseCallMetres", 5, 5, 400, 0);
+		Line(P, TEXT("Loose Change: it takes a chair at most this far from the car"), TEXT("m"), "LooseAwayMetres", 5, 10, 400, 0);
 	}, Shown);
 }

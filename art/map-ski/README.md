@@ -164,3 +164,7 @@ OUT=renders blender -b map-ski.blend --python-exit-code 1 -P source/photo.py && 
 ```
 
 `source/design.py` holds the plan: where everything stands. `land.py` shapes the ground, `shapes.py` makes everything solid. `avalanche.py` tests the trick. `map_zones.csv` and `slopes.json` come from `land.py`, the other rows in **data** from `sim/read-map.py` and `sim/import-map.mjs`, run on a copy of the repo.
+
+### Lines along the pistes
+
+**F1 → Ski test drives** takes you to a red or blue line. [The view from the garage](renders/piste-lines.jpg) shows how the old snow texture cut holes through the paint on the left. On the right it still varies the colour, but the line stays visible. The ground, grip and tower squares are the same.
