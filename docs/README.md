@@ -160,3 +160,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | Document | What it's for |
 |---|---|
 | [findings/frame-rate.md](findings/frame-rate.md) | Frame-rate independence audit across 30, 60, 144 and 500 FPS: measured differences, files and lines, and seeded scenarios |
+| [findings/object-lifetime.md](findings/object-lifetime.md) | Object lifetime audit of `Game/Source/WipeoutBuggy`: raw `UObject*`, timers/lambdas, delegates, and cross-level cleanup (fixed, deferred, and doubtful findings) |
