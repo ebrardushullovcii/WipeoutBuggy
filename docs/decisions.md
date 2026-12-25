@@ -10,6 +10,11 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### Medium · 25 December 2026, 20:10 UTC
+
+- **For average players: clearer upgrade paths and a better Searchlight,** and no difficulty between Easy and Medium. Every path says in one true line what it's for before you buy it. The Lighthouse's Searchlight path does about three times its own damage, so the Lighthouse can fight by itself. With a new car that lifts an average player on Medium from 10 to about 14 of 100 wins, and up to 20 if they take Lookout. A good setup never takes Searchlight, so its wins don't move. The numbers are agents' choices, in `data/tower_stats.csv`.
+- **For good players: Medium gets harder.** With an upgraded car a good setup wins 7 to 8 of 10 rounds on Medium, and the goal stays about half, rather a bit less. How much harder is still being counted, and nothing changes before the owner has seen those numbers.
+
 ### New players · 25 December 2026, 18:42 UTC
 
 - **New players get the gentler start.** The first round has 5 waves with one boss, then two cards show the way. It only affects saves that start empty. `FirstHour` in `rules.csv` is 1. See [first-hour.md](first-hour.md).

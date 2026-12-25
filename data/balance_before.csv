@@ -1941,9 +1941,11 @@ tower_stats_RampTower_Kickboxer_3_KickDamage_Value,tower_stats,RampTower_Kickbox
 tower_stats_RampTower_Kickboxer_4_KickDamage_Value,tower_stats,RampTower_Kickboxer_4_KickDamage,Value,1.7,2.2,Both paths won 19 points less often than the average
 tower_stats_RampTower_Kickboxer_6_GoldenDamage_Value,tower_stats,RampTower_Kickboxer_6_GoldenDamage,Value,3300,48,"Three times as many towers stand now, so each one does less"
 tower_stats_Lighthouse_Base_0_BurnDps_Value,tower_stats,Lighthouse_Base_0_BurnDps,Value,14,0.92,"Three times as many towers stand now, so each one does less"
+tower_stats_Lighthouse_Searchlight_1_BurnDps_Value,tower_stats,Lighthouse_Searchlight_1_BurnDps,Value,1.7,3.4,"Searchlight was the weak path of the Lighthouse: three times its own damage, so the Lighthouse can fight by itself"
 tower_stats_Lighthouse_Searchlight_2_BurnDps_Value,tower_stats,Lighthouse_Searchlight_2_BurnDps,Value,8,0.24,"Three times as many towers stand now, so each one does less"
-tower_stats_Lighthouse_Searchlight_3_FocusDps_Value,tower_stats,Lighthouse_Searchlight_3_FocusDps,Value,190,5.6,"Three times as many towers stand now, so each one does less"
-tower_stats_Lighthouse_Searchlight_6_NoonDps_Value,tower_stats,Lighthouse_Searchlight_6_NoonDps,Value,520,7.6,"Three times as many towers stand now, so each one does less"
+tower_stats_Lighthouse_Searchlight_3_FocusDps_Value,tower_stats,Lighthouse_Searchlight_3_FocusDps,Value,190,16.8,"Three times as many towers stand now, so each one does less. Then three times its own damage, because Searchlight was the weak path"
+tower_stats_Lighthouse_Searchlight_3_BurnDps_Value,tower_stats,Lighthouse_Searchlight_3_BurnDps,Value,3,4.5,"Searchlight was the weak path of the Lighthouse: three times its own damage, so the Lighthouse can fight by itself"
+tower_stats_Lighthouse_Searchlight_6_NoonDps_Value,tower_stats,Lighthouse_Searchlight_6_NoonDps,Value,520,22.8,"Three times as many towers stand now, so each one does less. Then three times its own damage, because Searchlight was the weak path"
 tower_stats_Lighthouse_Lookout_1_BurnDps_Value,tower_stats,Lighthouse_Lookout_1_BurnDps,Value,6,0.18,"Three times as many towers stand now, so each one does less"
 tower_stats_Lighthouse_Lookout_2_BurnDps_Value,tower_stats,Lighthouse_Lookout_2_BurnDps,Value,9,0.27,"Three times as many towers stand now, so each one does less"
 tower_stats_LifeguardPost_Base_0_GuardDamage_Value,tower_stats,LifeguardPost_Base_0_GuardDamage,Value,14,0.92,"Three times as many towers stand now, so each one does less"
