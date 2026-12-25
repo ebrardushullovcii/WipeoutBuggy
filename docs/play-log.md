@@ -27,7 +27,7 @@ In a copy for friends, F3 also puts **one zip on the desktop**, called "Wipeout 
 | `what-is-in-here.txt` | A list of the rest, in plain words |
 | `problem.json`, `picture.png`, `moment.json` | The same as in the folder |
 | `round.jsonl` | That round, or the last one of the last 24 hours |
-| `settings.json`, `computer.txt` | Settings of the game, and processor, memory, graphics card, driver, Windows and quality |
+| `settings.json`, `computer.txt` | Settings of the game, and processor, memory, graphics card, driver, Windows, quality, and how smooth the last minute of driving was: average and slowest second in FPS, how many pictures took longer than 50 ms, and the longest one |
 | `crash-1.txt` to `crash-3.txt` | The last crashes of the last two weeks, as text, with the version, map, wave and car as they were at most a second before. Never the crash dump, since it holds a piece of the computer's memory. A Shipping build gives addresses, which the `.pdb` of that version turns into places in the code |
 | `log.txt` | The end of the log, without the lines that hold a permanent number of the computer or an Epic account. A Shipping build writes none |
 

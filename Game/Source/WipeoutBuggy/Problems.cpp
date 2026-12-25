@@ -47,16 +47,12 @@ namespace ProblemKey
 	static FString GoesTo;
 	static float Ready = 0.f;
 	static FString LastFolder;
-	/** This one still becomes a zip, and has waited this long for its picture. */
-	static FString ZipOf;
-	static float ZipWaits = 0.f;
-
-	/** The picture comes with the next frame. */
-	static bool PictureThere() { return FPaths::FileExists(ZipOf / TEXT("picture.png")); }
-	static bool MakeZip(UTunePanel* P)
+	/** These still become zips. Each one waits a moment for its own picture, which comes with the next frame. */
+	struct FWaits { FString Of; float For = 0.f; };
+	static TArray<FWaits> Zips;
+	static bool PictureThere(const FString& Of) { return FPaths::FileExists(Of / TEXT("picture.png")); }
+	static bool MakeZip(UTunePanel* P, const FString& Of)
 	{
-		const FString Of = ZipOf;
-		ZipOf.Reset();
 		bool bElsewhere = false;
 		const FString File = FProblemZip::ForFriend(Of, bElsewhere);
 		if (P) P->Say(File.IsEmpty() ? FString(TEXT("Written down, but the zip couldn't be saved. Is the disk full?"))
@@ -82,6 +78,41 @@ namespace ProblemKey
 
 	static ARoundController* Player(const UWorld* W) { return W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr; }
 	static ARoundGame* Round(const UWorld* W) { const ARoundController* C = Player(W); return C ? C->GetRound() : nullptr; }
+
+	static UTunePanel* Panel(const UWorld* W);
+	static void ZipsNow(UWorld* W, float Real)
+	{
+		for (int32 i = 0; i < Zips.Num();)
+		{
+			if ((Zips[i].For += Real) <= 3.f && !PictureThere(Zips[i].Of)) { ++i; continue; }
+			const FString Of = Zips[i].Of;
+			Zips.RemoveAt(i);
+			MakeZip(Panel(W), Of);
+		}
+	}
+
+	/** The pictures of the last minute that somebody really played, one second in each. "It stutters" can be looked up in it. */
+	struct FSecond { int32 Pictures = 0, Long = 0; float Took = 0.f, Worst = 0.f; };
+	static FSecond Minute[60];
+	static int32 SecondNow = 0;
+	static double LastPicture = 0.0;
+	static bool bPlayed = false;
+	static void Count(const UWorld* W)
+	{
+		const double T = FPlatformTime::Seconds();
+		const float Ms = float((T - LastPicture) * 1000.0);
+		LastPicture = T;
+		const APlayerController* C = W->GetFirstPlayerController();
+		const bool bPlays = !bTyping && !W->IsPaused() && C && Cast<ABuggyPawn>(C->GetPawn());
+		// The first picture after a pause or a loading screen took as long as that did.
+		if (bPlays && bPlayed)
+		{
+			if (Minute[SecondNow].Took >= 1000.f) { SecondNow = (SecondNow + 1) % UE_ARRAY_COUNT(Minute); Minute[SecondNow] = FSecond(); }
+			FSecond& S = Minute[SecondNow];
+			++S.Pictures; S.Long += Ms > 50.f; S.Took += Ms; S.Worst = FMath::Max(S.Worst, Ms);
+		}
+		bPlayed = bPlays;
+	}
 
 	static float SinceWhere = 1.f;
 	/** Once a second, because after a crash nobody can ask the game any more. */
@@ -112,6 +143,21 @@ namespace ProblemKey
 
 // ---------------------------------------------------------------- writing one down
 
+FString FProblems::LastMinute()
+{
+	using namespace ProblemKey;
+	FSecond All;
+	float Slowest = 0.f; // the second with the fewest pictures
+	for (const FSecond& S : Minute)
+	{
+		if (!S.Pictures) continue;
+		All.Pictures += S.Pictures; All.Long += S.Long; All.Took += S.Took; All.Worst = FMath::Max(All.Worst, S.Worst);
+		Slowest = FMath::Max(Slowest, S.Took / S.Pictures);
+	}
+	if (!All.Pictures) return TEXT("nothing played yet");
+	return FString::Printf(TEXT("%.0f FPS on average over %.0f s, %.0f in the slowest second, %d pictures took longer than 50 ms, the longest %.0f ms"), 1000.f * All.Pictures / All.Took, All.Took / 1000.f, 1000.f / Slowest, All.Long, All.Worst);
+}
+
 FString FProblems::Report(UWorld* W, const FString& What, const FString& Said)
 {
 	using namespace ProblemKey;
@@ -133,6 +179,7 @@ FString FProblems::Report(UWorld* W, const FString& What, const FString& Said)
 		O->SetNumberField(TEXT("x"), R1(At.X / 100)); O->SetNumberField(TEXT("y"), R1(-At.Y / 100)); O->SetNumberField(TEXT("z"), R1(At.Z / 100)); O->SetNumberField(TEXT("yaw"), R1(Car->GetActorRotation().Yaw));
 		O->SetStringField(TEXT("car"), Car->Model().Name.ToString()); O->SetStringField(TEXT("touched"), Car->Touched);
 	}
+	O->SetStringField(TEXT("last_minute"), LastMinute());
 	O->SetNumberField(TEXT("picture_ms"), R1(FApp::GetDeltaTime() * 1000.0));
 	if (R && R->Crowd())
 	{
@@ -162,11 +209,10 @@ void FProblems::Press(UWorld* W)
 {
 	using namespace ProblemKey;
 	if (bTyping || ShowIn > 0.f || !W) return;
-	if (!ZipOf.IsEmpty()) MakeZip(Panel(W)); // the one before still waited for its picture
 	if (UPlayLog* Log = UPlayLog::Get(W)) Log->WriteNow();
 	Place = Report(W, Kinds[0], FString());
 	Kind = 0; Words.Reset();
-	ZipOf = FProblemZip::On() ? Place : FString(); ZipWaits = 0.f;
+	if (FProblemZip::On()) Zips.Add({ Place });
 	if (bAsks) ShowIn = 0.25f; // after the picture, so the question isn't in it
 	else if (UTunePanel* P = Panel(W)) P->Say(TEXT("Written down"));
 }
@@ -188,7 +234,7 @@ void FProblems::Show(UWorld* W)
 		[
 			SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 20)).ColorAndOpacity(FLinearColor(1.f, 0.72f, 0.1f)).WrapTextAt(900.f).Text_Lambda([]
 			{
-				return FText::FromString(FString(Kinds[Kind]) + TEXT(", written down with a picture. A few words?\n\n") + Words + TEXT("_\n\nEnter: done     Tab: problem, annoying, great or idea     Escape: no words") + (ZipOf.IsEmpty() ? TEXT("") : TEXT("\n\nThen there's a zip on your desktop that you can send. The game itself sends nothing.")));
+				return FText::FromString(FString(Kinds[Kind]) + TEXT(", written down with a picture. A few words?\n\n") + Words + TEXT("_\n\nEnter: done     Tab: problem, annoying, great or idea     Escape: no words") + (Zips.IsEmpty() ? TEXT("") : TEXT("\n\nThen there's a zip on your desktop that you can send. The game itself sends nothing.")));
 			})
 		]
 	];
@@ -209,8 +255,8 @@ void FProblems::Finish(UWorld* W, bool bWords)
 	if (const TSharedPtr<FJsonObject> O = Load(File)) { O->SetStringField(TEXT("kind"), Kinds[Kind]); O->SetStringField(TEXT("words"), bWords ? Words.TrimStartAndEnd() : FString()); Save(File, O.ToSharedRef()); }
 	bOld = true;
 	// While the world still stands, so nobody drives through the moment it takes.
-	const bool bZips = !ZipOf.IsEmpty();
-	if (bZips && PictureThere()) MakeZip(Panel(W));
+	const bool bZips = !Zips.IsEmpty();
+	ZipsNow(W, 0.f);
 	// The round may have its own reason to stand still.
 	const ARoundGame* R = Round(W);
 	if (W && !bStoodStill && !(R && (R->IsPaused() || R->IsBuilding() || R->IsPicking() || R->CountDown() > 0.f))) UGameplayStatics::SetGamePaused(W, false);
@@ -288,10 +334,11 @@ void FProblems::Tick(UWorld* W, float Real)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_FProblems_Tick);
 	using namespace ProblemKey;
 	if (!W) return;
+	Count(W);
 	if ((SinceWhere += Real) > 1.f) { SinceWhere = 0.f; Remember(W); }
 	if (ShowIn > 0.f && (ShowIn -= Real) <= 0.f) Show(W);
 	// Without the question, or when the map changed while it was open. After three seconds it goes without a picture.
-	if (!ZipOf.IsEmpty() && !bTyping && ShowIn <= 0.f && ((ZipWaits += Real) > 3.f || PictureThere())) MakeZip(Panel(W));
+	if (!bTyping && ShowIn <= 0.f) ZipsNow(W, Real);
 	// The countdown after a pause must not start the world while somebody is typing.
 	if (bTyping && !W->IsPaused()) UGameplayStatics::SetGamePaused(W, true);
 	if (GoesTo.IsEmpty()) return;
@@ -328,7 +375,7 @@ namespace ProblemKey
 		P.Action(TEXT("Put the last one on the desktop as a zip"), [Me]
 		{
 			if (ProblemKey::LastFolder.IsEmpty()) { Me->Say(TEXT("None yet since the game started. F3 keeps one")); return; }
-			ProblemKey::ZipOf = ProblemKey::LastFolder; ProblemKey::MakeZip(Me);
+			ProblemKey::MakeZip(Me, ProblemKey::LastFolder);
 		});
 		P.Choice(TEXT("Go back to a kept moment (Enter)"), NAME_None, [] { TArray<FString> L; for (const TPair<FString, FString>& M : FProblems::Moments()) L.Add(M.Value); if (L.IsEmpty()) L.Add(TEXT("none yet")); return L; }, [] { return Which; }, [](int32 I) { Which = I; })
 			.OnEnter([Me]

@@ -39,7 +39,7 @@ Unreal itself already covers two other cases: a driver with known problems gets 
 
 ## To test on the PC
 
-The game must be a packaged one. **Keep both paths outside the real save folder**, or the test changes the owner's own picture. `-GameUserSettingsINI=` doesn't exist in Shipping, so use a Development build for the first two.
+The game must be a packaged one. **Keep both paths outside the real save folder**, or the test changes the owner's own picture. `-GameUserSettingsINI=` doesn't exist in Shipping, so use a Development build for the first two. **A test with a Shipping build needs `-UserDir=<test folder>` besides `-ProfileDir=`**, because its settings, logs and crashes otherwise go into the real folder ([more](for-friends.md#what-the-pc-checks)).
 
 1. **What the PC gets.** `WipeoutBuggy.exe -FirstStart -ProfileDir=<empty folder> -GameUserSettingsINI=<new file>.ini`. The log has a line that starts with `FirstStart:`, and an RTX 4060 has to get Ultra at 1080p. At 1440p it has to get Ultra drawn at 80%, and at 4K Fast drawn smaller. If its marks aren't close to 440 and 220, put the real ones into the table as `Gpu` and `Cpu`. The rows are shares of them and stay.
    `-dpcvars=sg.Test.GPUPerfIndexOverride=60,sg.Test.CPUPerfIndexOverride=120` pretends to be another computer. The cloud tried the table like this: a strong one, a weak one, an interrupted start, a second start, and a save folder that already had settings.

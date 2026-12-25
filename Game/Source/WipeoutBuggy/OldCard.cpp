@@ -6,6 +6,7 @@
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/MessageDialog.h"
 #include "Misc/Parse.h"
+#include "RHI.h"
 #include "RHIGlobals.h"
 
 namespace OldCardLocal

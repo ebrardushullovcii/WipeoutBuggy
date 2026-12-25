@@ -5,6 +5,7 @@
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformStackWalk.h"
+#include "HAL/PlatformTime.h"
 #include "LoadBook.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
@@ -14,6 +15,7 @@
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
 #include "OldCard.h"
+#include "PlayLog.h"
 #include "Problems.h"
 #include "SpeedSwitches.h"
 
@@ -114,6 +116,7 @@ class FWipeoutBuggyModule : public FDefaultGameModuleImpl
 	FDelegateHandle BeginFrame;
 	FDelegateHandle PostEngineInit;
 	FDelegateHandle SystemError;
+	FDelegateHandle CrashTest;
 
 public:
 	virtual void StartupModule() override
@@ -128,6 +131,16 @@ public:
 			FFrameCost::NextFrame();
 			FSpeedLab::NextFrame();
 		});
+		// -CrashAfter=20 stops the game the hard way after that many seconds, also in Shipping. The only way to see what a crash leaves behind for a friend's problem report.
+		// Never by accident: it needs a test's own -ProfileDir= as well, and the copy that make_zip.py packs for friends doesn't do it at all.
+		FString TestFolder;
+		if (float After = 0.f; FParse::Value(FCommandLine::Get(), TEXT("CrashAfter="), After) && After > 0.f && FParse::Value(FCommandLine::Get(), TEXT("ProfileDir="), TestFolder) && !UPlayLog::ForFriends())
+			CrashTest = FCoreDelegates::OnBeginFrame.AddLambda([After, Began = FPlatformTime::Seconds()]
+			{
+				if (FPlatformTime::Seconds() - Began < After) return;
+				volatile int32* Nowhere = nullptr;
+				*Nowhere = 1;
+			});
 #if UE_BUILD_SHIPPING
 		ShippingSupport::ApplyCmdLine();
 		PostEngineInit = FCoreDelegates::GetOnPostEngineInit().AddStatic(&ShippingSupport::ApplyCmdLine);
@@ -143,6 +156,7 @@ public:
 		FCoreDelegates::OnBeginFrame.Remove(BeginFrame);
 		if (PostEngineInit.IsValid()) FCoreDelegates::GetOnPostEngineInit().Remove(PostEngineInit);
 		if (SystemError.IsValid()) FCoreDelegates::OnHandleSystemError.Remove(SystemError);
+		if (CrashTest.IsValid()) FCoreDelegates::OnBeginFrame.Remove(CrashTest);
 		FGameFirst::End();
 		FLoadBook::End();
 		FFrameBlackBox::UnregisterDelegates();
