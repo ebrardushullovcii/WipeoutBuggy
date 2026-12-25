@@ -166,7 +166,8 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 				if (K == EKeys::Two || K == EKeys::Gamepad_DPad_Right) { Round->SetStage(Round->Stage() + 1); Round->Restart(); Round->Noise2D("Click"); return true; }
 			}
 			if (K == EKeys::Escape || K == EKeys::Gamepad_Special_Right) { Round->SetPaused(true); return true; }
-			if (K == EKeys::H) { Panel->ToggleHelp(); return true; }
+			// H shows the controls, unless the player gave that key to something else: then it belongs to that.
+			if (K == EKeys::H && Set.Holder(EKeys::H, false) == EAct::Count) { Panel->ToggleHelp(); return true; }
 			if (K == Set.KeyOf(EAct::Camera, false) || K == Set.KeyOf(EAct::Camera, true)) { if (const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) FDriveCamera::Next(*Car); return true; }
 		}
 	}
