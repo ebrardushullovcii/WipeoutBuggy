@@ -119,7 +119,7 @@ void FChainRings::Place(const TArray<FSurfer*>& All)
 
 void FChainRings::Advance(float Dt)
 {
-	if (Chains.IsEmpty()) return;
+	if (Chains.IsEmpty() && Members.IsEmpty()) return;
 	const double Now = Crowd->Clock();
 	ABuggyPawn* Car = Round->Car();
 	const int32 Least = FMath::RoundToInt(Round->Rule("ChainLeast"));
@@ -128,6 +128,9 @@ void FChainRings::Advance(float Dt)
 	{
 		if (Now < NextLook) return;
 		NextLook = Now + 0.2;
+		for (auto It = Members.CreateIterator(); It; ++It)
+			if (!Crowd->Find(It.Key(), true)) It.RemoveCurrent();
+		if (Chains.IsEmpty()) return;
 		for (int32 i = Chains.Num() - 1; i >= 0; --i)
 		{
 			const TArray<FSurfer*> All = Of(Chains[i].Id);
