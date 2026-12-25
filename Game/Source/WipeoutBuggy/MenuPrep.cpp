@@ -9,6 +9,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
+#include "TunePanel.h"
 
 using namespace Sign;
 
@@ -106,6 +107,19 @@ namespace
 		{ "LostLuggage", TEXT("side-lost-luggage"), TEXT("photo-lost-luggage"), { { 720, 564 }, { 1416, 588 }, { 629, 835 }, { 1351, 835 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
 		{ "FlyingSaucer", TEXT("side-flying-saucer"), TEXT("photo-flying-saucer"), { { 840, 564 }, { 1176, 655 }, { 672, 821 }, { 1313, 821 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } } };
 	const FCarView& ViewOf(FName Car) { for (const FCarView& V : Views) if (V.Name == Car) return V; return Views[0]; }
+
+	/**
+	 * Where a car's photo lies on the page that picks it, so the whole car stands in the free corner top left: above the driver's sign and left of the car's own.
+	 * The photos fill the screen and have nothing around them, so one only moves up or left, where signs hide the strip it leaves, or gets a little smaller from its top left corner.
+	 * In pixels of a 1920 x 1080 screen. A car that isn't here has a photo that fits, or one that no moving can save.
+	 */
+	struct FPhotoPlace { FName Name; float Up, Left, Size; };
+	const FPhotoPlace PhotoPlaces[] = {
+		{ "Motorcycle", 300, 0, 1 }, { "BumperCar", 40, 0, 1 }, { "SnowCat", 80, 0, 1 }, { "PopcornHarvester", 110, 60, 1 }, { "SwanBoat", 70, 0, 1 }, { "LostLuggage", 90, 0, 1 },
+		{ "FlyingSaucer", 110, 0, 1 }, { "Dragster", 70, 100, 1 }, { "StretchLimo", 80, 100, 1 }, { "RunawayPiano", -15, 0, .87f } };
+	// ---- from the F1 menu
+	static bool bPlacePhotos = true;
+	static float PhotoPlaceShare = 1.f;
 
 	struct FTowerFace { FName Name; const TCHAR* Title; const TCHAR* Picture; const TCHAR* Role; };
 	const FTowerFace TowerFaces[] = {
@@ -475,7 +489,17 @@ void SMenuScreens::Ride(FPainter& P)
 	for (const int32 i : Tiles) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
 	const FName Seen = bCarInfo ? Pick.Driver : Drivers[ShownDriver].Name;
 	const TCHAR* CarPhoto = bCarInfo && UProfile::InGame("Car", Cars[ShownCar].Name) ? ViewOf(Cars[ShownCar].Name).Photo : nullptr;
-	Backdrop(P, CarPhoto ? CarPhoto : *FChallenges::Photo(Seen), false, CarPhoto || Me().CanUse("Driver", Seen) ? 0.f : .5f);
+	const FPhotoPlace* Place = nullptr;
+	if (CarPhoto && bPlacePhotos) for (const FPhotoPlace& X : PhotoPlaces) if (X.Name == Cars[ShownCar].Name) Place = &X;
+	if (Place)
+	{
+		// The same photo lies under it, blurred, for the thin gaps between the signs where the moved one has ended.
+		Backdrop(P, CarPhoto, true);
+		const FVector2f S = PictureSize(CarPhoto);
+		const float K = FMath::Max(W / S.X, H / S.Y), Shrunk = FMath::Lerp(1.f, Place->Size, PhotoPlaceShare);
+		P.Image(CarPhoto, FVector2f((W - S.X * K) * .5f - Place->Left * PhotoPlaceShare, (H - S.Y * K) * .5f - Place->Up * PhotoPlaceShare), S * K * Shrunk);
+	}
+	else Backdrop(P, CarPhoto ? CarPhoto : *FChallenges::Photo(Seen), false, CarPhoto || Me().CanUse("Driver", Seen) ? 0.f : .5f);
 	const auto Bonus = [](FName D) { return FGameData::Get().Table("drivers").Get(D).Text("What"); };
 
 	// Two rows of eight, and the plate grows upwards.
@@ -575,6 +599,15 @@ void SMenuScreens::Ride(FPainter& P)
 		}
 	}
 	Shell(P);
+}
+
+namespace CarPagesTune
+{
+	static FTunePageMaker Page(TEXT("Car pages"), 49, [](FTunePage& P, UTunePanel&)
+	{
+		P.Switch(TEXT("Picking a car: its photo moved so the whole car is in the free corner"), "CarPhotoPlaced", [] { return bPlacePhotos; }, [](bool b) { bPlacePhotos = b; }).Starts(1);
+		P.Number(TEXT("Picking a car: how far the photos are moved"), TEXT("%"), "CarPhotoShare", 10, 0, 150, 0, [] { return PhotoPlaceShare * 100.0; }, [](double V) { PhotoPlaceShare = float(V / 100.0); }).Starts(100);
+	});
 }
 
 // ---------------------------------------------------------------- towers
