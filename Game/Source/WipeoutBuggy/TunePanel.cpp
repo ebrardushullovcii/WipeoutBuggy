@@ -258,6 +258,17 @@ TArray<FTuneDifference> UTunePanel::Differences() const
 	return Out;
 }
 
+FString UTunePanel::PutBack(FName Key)
+{
+	for (FTunePage& P : Pages) for (FTuneLine& L : P.Lines) if (L.Key == Key && L.Set && Changed(L))
+	{
+		const FString Said = P.Name + TEXT(": ") + L.Name + TEXT(" = ") + (L.Text ? L.Text() : FString::SanitizeFloat(L.Get()));
+		L.Set(L.Default.GetValue());
+		return Said;
+	}
+	return FString();
+}
+
 // ---------------------------------------------------------------- start and end
 
 FString UTunePanel::File() { FString Copy; if (FParse::Value(FCommandLine::Get(), TEXT("TuneFile="), Copy)) return Copy; return FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("WipeoutBuggy"), TEXT("Saved"), TEXT("DrivingTune.json")); }
