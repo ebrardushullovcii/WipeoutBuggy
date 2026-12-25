@@ -116,6 +116,7 @@ private:
 		// Big Brenda: the line she looks at, how far the car has come around her, and the wave of the last abduction
 		FVector2f LineA = FVector2f::ZeroVector, LineB = FVector2f::ZeroVector;
 		float Around = 0.f, CarAngle = 0.f;
+		bool bHasCarAngle = false;
 		int32 LiftedIn = -1;
 		// Excess Baggage: seconds on a belt that runs back
 		float BackFor = 0.f;

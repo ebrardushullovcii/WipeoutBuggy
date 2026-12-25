@@ -377,8 +377,9 @@ bool FFreshBosses::Hen(FSurfer& S, FMind& M, float Dt)
 	const FVector2f To = ToCar(S), F = Forward(S);
 
 	// How far the car has come around her without turning back.
-	const float Angle = FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)), Turned = FMath::FindDeltaAngleDegrees(M.CarAngle, Angle);
-	M.CarAngle = Angle;
+	const float Angle = FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X));
+	const float Turned = M.bHasCarAngle ? FMath::FindDeltaAngleDegrees(M.CarAngle, Angle) : 0.f;
+	M.CarAngle = Angle; M.bHasCarAngle = true;
 	if (To.Size() > 4500.f || CarSpeed() < 4.f || (Turned * M.Around < 0.f && FMath::Abs(Turned) > .5f)) M.Around = 0.f;
 	else M.Around += Turned;
 
