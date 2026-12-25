@@ -40,6 +40,8 @@ Three sizzling cobs poke out of the rows. Clip one with a tyre. It pops under ne
 
 ### Goose Control · 15 s · ★ Favourite
 
+[Models and timing](goose-control/README.md)
+
 A runway goose waves five surfers into formation on cardboard wings. Drive under a glowing wand. The whole flight follows you past your towers.
 
 ![Goose Control](05-goose-control.jpg)
