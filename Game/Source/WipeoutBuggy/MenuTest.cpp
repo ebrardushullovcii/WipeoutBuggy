@@ -9,7 +9,12 @@
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Challenges.h"
+#include "Components/AudioComponent.h"
 #include "Crowd.h"
+#include "FirstHour.h"
+#include "Sound/SoundBase.h"
+#include "TunePanel.h"
+#include "UObject/UObjectIterator.h"
 #include "DamFinale.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -824,7 +829,8 @@ void AMenuTest::Fill()
 		// -Merge=Tsunami or Pinball, -MergeWave=16, -MergeAlong=0.45 where on the first road the car stands (0 is the landing), -MergeLooks=tank or beach, -MergeBoss=SurfVan for a boss on that road,
 		// -MergeLead=6 seconds before it is asked for, -MergeSeconds=14 after. With -Waves=Normal, -MenuVideo and -FFmpeg as for the riders.
 		FString Which = TEXT("Tsunami"), Looks = TEXT("tank"), Boss;
-		int32 Wave = 16; float Along = .45f, Lead = 6.f, Seconds = 14.f;
+		int32 Wave = 16; float Along = .45f, Lead = 6.f, Seconds = 14.f, Drop = 0.f;
+		FParse::Value(FCommandLine::Get(), TEXT("MergeDrop="), Drop);
 		FParse::Value(FCommandLine::Get(), TEXT("Merge="), Which); FParse::Value(FCommandLine::Get(), TEXT("MergeLooks="), Looks); FParse::Value(FCommandLine::Get(), TEXT("MergeBoss="), Boss);
 		FParse::Value(FCommandLine::Get(), TEXT("MergeWave="), Wave); FParse::Value(FCommandLine::Get(), TEXT("MergeAlong="), Along); FParse::Value(FCommandLine::Get(), TEXT("MergeLead="), Lead); FParse::Value(FCommandLine::Get(), TEXT("MergeSeconds="), Seconds);
 		Stops = {
@@ -843,15 +849,77 @@ void AMenuTest::Fill()
 					FString Video, FFmpeg;
 					if (FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Film = 0.; Since = 0.; Sign::FilmTime = 0; }
 				}, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
-			{ TEXT("asked"), .5f, [this] { ++FMergeNumbers::Asked; UE_LOG(LogTemp, Display, TEXT("MENU: asked for the effect at film second %.1f, %d surfers"), Film, Round->SurfersLeft()); }, nullptr } };
-		// Where every boss is on its road, in metres from the landing, so a boss the wave carried back shows in the log also when it is out of the picture.
+			{ TEXT("asked"), Drop > 0.f ? Drop : .5f, [this] { ++FMergeNumbers::Asked; UE_LOG(LogTemp, Display, TEXT("MENU: asked for the effect at film second %.1f, %d surfers, %d chests"), Film, Round->SurfersLeft(), Round->Loot() ? Round->Loot()->Chests().Num() : 0); }, nullptr } };
+		// -MergeDrop=1.2: the weapon is dropped that many seconds after its effect was asked for, in the middle of the wind-up. Nothing of the effect may come after that.
+		if (Drop > 0.f) Stops.Add({ TEXT("dropped"), .5f, [this, Which]
+			{
+				const FName Gone(*Which); FLoadout& L = Round->Arms()->Load;
+				L.Weapons.RemoveAll([Gone](const FCarried& Arm) { return Arm.Name == Gone; }); L.Effects.RemoveAll([Gone](const FCarried& Arm) { return Arm.Name == Gone; }); L.Recount(); Round->Arms()->Refresh();
+				UE_LOG(LogTemp, Display, TEXT("MENU: dropped %s at film second %.1f"), *Which, Film);
+			}, nullptr });
+		// Where every boss is on its road, in metres from the landing, so a boss the wave carried back shows in the log also when it is out of the picture. And how many chests lie around.
 		const auto Bosses = [this]
 		{
+			UE_LOG(LogTemp, Display, TEXT("MENU: film second %.1f, %d chests"), Film, Round->Loot() ? Round->Loot()->Chests().Num() : 0);
 			for (const FSurfer& S : Round->Crowd()->Surfers)
 				if (!S.bDead && S.Info && S.Info->bBoss) UE_LOG(LogTemp, Display, TEXT("MENU: film second %.1f, %s on road %d at %.1f m, %.0f m from the car"), Film, *S.Info->Name.ToString(), S.Road, S.Along, FVector::Dist2D(S.Pos, Round->Car()->GetActorLocation()) / 100.);
 		};
 		// A real screenshot every second and a half, to send before the film.
 		for (float At = 1.5f; At <= Seconds + .01f; At += 1.5f) Stops.Add({ FString::Printf(TEXT("show_%04.1f"), At), 1.5f, Bosses, nullptr });
+		return;
+	}
+	if (Name == TEXT("restart"))
+	{
+		// A round that is started again one frame after it was started, before any of its music is loaded: does the music come all the same?
+		// Run it with sound, and with a settings file in -ProfileDir that turns the volume down. Without a foreground window the game is silent anyway.
+		const auto Music = [this](const TCHAR* When)
+		{
+			int32 Playing = 0, Others = 0; FString Text;
+			for (TObjectIterator<UAudioComponent> It; It; ++It)
+			{
+				if (It->GetWorld() != GetWorld() || !It->Sound || !It->IsPlaying()) continue;
+				if (!It->Sound->GetName().StartsWith(TEXT("music"))) { ++Others; continue; }
+				++Playing; Text += FString::Printf(TEXT(" %s at %.4f,"), *It->Sound->GetName(), It->VolumeMultiplier);
+			}
+			UE_LOG(LogTemp, Display, TEXT("MENU: music %s: %d pieces playing,%s and %d other sounds"), When, Playing, *Text, Others);
+			return Playing;
+		};
+		const auto Again = [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); };
+		Stops = {
+			{ TEXT("twice"), 5.f, [this, Again] { Again(); Then([Again] { Again(); }); }, [this, Music] { return Music(TEXT("five seconds after the second start, before the first wave")) > 0 && !Menu->IsOpen() && Round->Wave() == 0; } },
+			{ TEXT("wave"), 6.f, [this] { Round->bEndlessHealth = true; Round->StartWave(); }, [this, Music] { return Music(TEXT("six seconds into the first wave")) > 0 && Round->GetPhase() == ERoundPhase::Fighting; } },
+			// And once more in the middle of a fight, when everything is loaded.
+			{ TEXT("twice_more"), 5.f, [this, Again] { Again(); Then([Again] { Again(); }); }, [this, Music] { return Music(TEXT("five seconds after starting again in the fight")) > 0 && !Menu->IsOpen() && Round->Wave() == 0; } },
+			{ TEXT("wave_more"), 6.f, [this] { Round->bEndlessHealth = true; Round->StartWave(); }, [this, Music] { return Music(TEXT("six seconds into the wave after that")) > 0 && Round->GetPhase() == ERoundPhase::Fighting; } } };
+		return;
+	}
+	if (Name == TEXT("firsthour"))
+	{
+		// The gentler first hour as somebody new gets it. Start it with -ProfileDir=<empty folder>, -Waves=Normal and a -TuneFile in which the F1 switch "FirstHour" is on, or with -FirstHourOn, which switches it on here.
+		// Pictures of the map's card, of the short round's result with its two cards, and of the F1 page.
+		const auto Says = [this](const TCHAR* When)
+		{
+			const FName List = Menu->ShownList("Coast");
+			UE_LOG(LogTemp, Display, TEXT("MENU: %s: the switch is %s, this save is %s, its short round is %s, the coast's next round has the list %s with %d waves, %d points"), When, FFirstHour::On() ? TEXT("on") : TEXT("off"),
+				Me().IsNewStart() ? TEXT("a new start") : TEXT("as always"), Me().ShortRoundDone() ? TEXT("done") : TEXT("still to come"), *List.ToString(), FGameData::Get().Waves(ARoundGame::WaveList("Coast", List), "Coast").Num(), Me().Points());
+		};
+		const auto Panel = [this] { return GetGameInstance()->GetSubsystem<UTunePanel>(); };
+		Stops = {
+			{ TEXT("save"), 1.f, [] { if (FParse::Param(FCommandLine::Get(), TEXT("FirstHourOn"))) FFirstHour::AskedOn = 1; }, [Says] { Says(TEXT("at the start")); return FFirstHour::On(); }, false },
+			{ TEXT("map_card"), 1.5f, [this] { Menu->Open(EMenu::Map); Menu->ShowMap("Coast"); }, [this, Says] { Says(TEXT("on the map's card")); return Me().IsNewStart() && Menu->ShownList("Coast") == FFirstHour::Waves(); } },
+			{ TEXT("start"), 3.f, [this] { Menu->Pick.Map = "Coast"; Menu->StartRound(); }, [this]
+				{
+					UE_LOG(LogTemp, Display, TEXT("MENU: the round has the list %s with %d waves"), *Round->PlayedList().ToString(), Round->WaveCount());
+					return !Menu->IsOpen() && Round->PlayedList() == FFirstHour::Waves() && Round->WaveCount() == 5;
+				}, false },
+			// Somebody plays it, and the tank can't fall, because the pictures after a win are what this is for.
+			{ TEXT("played"), 900.f, [this] { Round->bEndlessHealth = true; ARoundTest* Driver = GetWorld()->SpawnActor<ARoundTest>(); Driver->bGuest = true; Driver->Begin(TEXT("mixed")); }, [this] { return Round->IsOver(); }, true, true },
+			{ TEXT("end"), 6.f, [] {}, [this] { return Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet; } },
+			{ TEXT("two_cards"), 6.f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); },
+				[this, Says] { Says(TEXT("after the short round")); return Menu->Current() == EMenu::Result && Round->GetPhase() == ERoundPhase::Won && Me().ShortRoundDone(); } },
+			{ TEXT("two_cards_later"), 3.f, nullptr, Is(EMenu::Result) },
+			{ TEXT("f1_page"), 1.5f, [Panel] { for (int32 i = 0; i < 200; ++i) if (const FString Shown = Panel()->ShowPage(i); Shown.IsEmpty() || Shown == TEXT("First hour")) break; }, [Panel] { return Panel()->IsOpen(); } },
+			{ TEXT("f1_shut"), .5f, [Panel] { Panel()->ShowPage(100000); }, [Panel] { return !Panel()->IsOpen(); }, false } };
 		return;
 	}
 	if (Name == TEXT("carlook"))
