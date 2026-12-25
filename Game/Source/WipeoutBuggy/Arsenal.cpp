@@ -14,6 +14,7 @@
 #include "WeaponMerge.h"
 #include "WeaponStage.h"
 #include "WeaponStormGrid.h"
+#include "WeaponTells.h"
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
 #include "FirstLook.h"
@@ -84,7 +85,7 @@ void AArsenal::Start(FName Starting)
 	DriftTime = 0; Landed = -100; BraceAt = -100; bBoostWas = bBraced = false; FirstLookIn = 2;
 	for (const TPair<FName, TSharedPtr<FWeaponAct>>& X : Acts) X.Value->Clear();
 	// What the merges tell the rest of the game outlives a change of map, and the clock starts at 0 again there. A weapon that isn't made yet can't take it back.
-	FSecondPlace::Now.Reset(); FCarSafe::Until = -1.0; FMoonTime::Clear(); FTheDrop::Clear(); FPluggedIn::Unplug(); FStripped::Until.Reset(); FBouncer::Shut = INDEX_NONE; FTricks::Read();
+	FWeaponTells::Clear(); FTricks::Read();
 	Extras();
 	Load.Clock = Now();
 	Load.Reset(Starting);
