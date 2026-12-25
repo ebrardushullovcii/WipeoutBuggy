@@ -326,13 +326,16 @@ void ARaceTest::Trip(UWorld* Coast)
 	if (bRunning) return; // the way back leads through here as well
 	bRunning = true;
 	// Outside of any level, because it goes through three of them.
-	struct FTrip { int32 Step = 0, Before = 0; float Wait = 6.f; };
+	struct FTrip { int32 Step = 0, Before = 0; float Wait = 6.f, Raced = 0.f; };
 	const TSharedRef<FTrip> T = MakeShared<FTrip>();
 	FName To = "Redwater"; // or -RaceTripTo=Dam
 	FParse::Value(FCommandLine::Get(), TEXT("RaceTripTo="), To);
+	// -RaceTripLeave=25: out of the race so many seconds after its level opened, in the middle of it, and back to the maps. The game closes after that as well.
+	float LeaveAt = 0.f;
+	FParse::Value(FCommandLine::Get(), TEXT("RaceTripLeave="), LeaveAt);
 	const auto Check = [](const TCHAR* What, bool bOk) { UE_LOG(LogTemp, Display, TEXT("RaceTrip: %s %s"), bOk ? TEXT("ok   ") : TEXT("WRONG"), What); };
 	const auto Picture = [](const TCHAR* Name) { FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots/trip_") + Name + TEXT(".png")), true, false); };
-	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([T, To, Check, Picture, Game = TWeakObjectPtr<UGameInstance>(Coast->GetGameInstance())](float Dt)
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([T, To, LeaveAt, Check, Picture, Game = TWeakObjectPtr<UGameInstance>(Coast->GetGameInstance())](float Dt)
 	{
 		UWorld* W = Game.IsValid() ? Game->GetWorld() : nullptr;
 		if (!W || (T->Wait -= FMath::Min(Dt, 0.1f)) > 0.f) return true;
@@ -369,6 +372,13 @@ void ARaceTest::Trip(UWorld* Coast)
 			T->Step = 2; T->Wait = 1.f;
 			break;
 		case 2:
+			if (LeaveAt > 0.f && Director && Director->GetPhase() != ERacePhase::Done && (T->Raced += .5f) >= LeaveAt)
+			{
+				UE_LOG(LogTemp, Display, TEXT("RaceTrip: leaving in the middle of the race, %.0f s after its level opened"), T->Raced);
+				Picture(TEXT("middle"));
+				T->Step = 3; T->Wait = 1.f;
+				break;
+			}
 			if (!Director || Director->GetPhase() != ERacePhase::Done || Director->GetDoneAge() < 3.f) { T->Wait = 0.5f; break; }
 			{
 				const bool bWon = Director->GetPlayer()->Place == 1;
