@@ -16,7 +16,7 @@ $cache = Join-Path $Game 'ArtCache'; $glb = Join-Path $cache 'weapons\glb'
 New-Item -ItemType Directory -Force $glb | Out-Null
 if ($Step -in 'all', 'export') {
   Wait-Tool (Start-Tool $Blender (@('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_weapons.py'), '--', $Art, $glb) + $Files) 'export-weapons')
-  Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_finds.py'), '--', $Art, (Join-Path $cache 'finds')) 'export-finds')
+  Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_finds.py'), '--', $Art, (Join-Path $cache 'finds')) 'export-finds')
   Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_tricks.py'), '--', $Art, (Join-Path $cache 'tricks')) 'export-tricks')
   # Whistler's lifeguards write their own files, next to their .blend.
   $crew = Join-Path $Art 'lifeguard-tower'; $names = 'lifeguard', 'lifeguard-muscle', 'lifeguard-hunk'
