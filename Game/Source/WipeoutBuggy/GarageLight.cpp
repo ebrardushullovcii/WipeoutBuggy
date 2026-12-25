@@ -23,8 +23,8 @@ namespace GarageLightLocal
 
 	static ATankActor* TankOf(const UWorld* World)
 	{
-		for (TActorIterator<ATankActor> It(World); It; ++It) return *It;
-		return nullptr;
+		TActorIterator<ATankActor> It(World);
+		return It ? *It : nullptr;
 	}
 }
 
