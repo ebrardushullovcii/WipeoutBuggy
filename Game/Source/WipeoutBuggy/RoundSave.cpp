@@ -322,10 +322,17 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 
 	// ---- the car's weapons and effects, in the order of their places
 	const FLoadout& Load = R.Weapons->Load;
-	const auto Carried = [&O, &Load](const TCHAR* Field, const TArray<FCarried>& List)
+	const auto Carried = [&O, &Load, &R](const TCHAR* Field, const TArray<FCarried>& List)
 	{
 		FList L;
-		for (const FCarried& C : List) { const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>(); Put(One, TEXT("name"), C.Name); One->SetNumberField(TEXT("level"), C.Level); if (C.bEvolved) Put(One, TEXT("evolvedFor"), float(Load.Clock - C.Since)); L.Add(MakeShared<FJsonValueObject>(One)); }
+		for (const FCarried& C : List)
+		{
+			const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+			Put(One, TEXT("name"), C.Name); One->SetNumberField(TEXT("level"), C.Level);
+			if (C.bEvolved) Put(One, TEXT("evolvedFor"), float(Load.Clock - C.Since));
+			if (const int32 Born = R.Weapons->BornIn(C.Name); Born >= 0) One->SetNumberField(TEXT("bornWave"), Born);
+			L.Add(MakeShared<FJsonValueObject>(One));
+		}
 		O->SetArrayField(Field, L);
 	};
 	Carried(TEXT("weapons"), Load.Weapons); Carried(TEXT("effects"), Load.Effects);
@@ -418,6 +425,10 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	if (TArray<FName> Kinds = Names(O, TEXT("kinds")); Kinds.Num()) { Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; }); if (Kinds.Num()) R.Kinds = Kinds; }
 	else if (bEndless) AEndless::AddKinds(&R, R.Kinds); // a save from before the kinds were kept. Endless brings every kind, like when this round went on after its win
 
+	R.bEndless = bEndless; // weapons, towers, and finds all look at the wave and whether this is endless
+	R.WaveNow = bEndless ? R.UsualWaves + Whole(O, TEXT("extra"), MostExtra) : Wave;
+	if (bEndless) R.AddExtraWave();
+
 	// ---- the driver, and Kevin's driver of the day
 	if (const FName Who = Word(TEXT("acting")); S.Driver == "Kevin" && Who != "Kevin" && D.Table("drivers").Find(Who)) R.Acting = Who;
 	R.TakeCar();
@@ -446,11 +457,14 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	// They had their tricks already, so nobody has to hear about it again. The wait before a merge goes on where it was.
 	Load.News.Reset();
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("weapons")))
-		if (const FName N = RoundFile::Word(One, TEXT("name")); FCarried* C = Load.Weapons.FindByPredicate([N](const FCarried& X) { return X.Name == N; })) if (C->bEvolved) C->Since = Load.Clock - Num(One, TEXT("evolvedFor"), 0.0, 100000.0);
+		if (const FName N = RoundFile::Word(One, TEXT("name")); FCarried* C = Load.Weapons.FindByPredicate([N](const FCarried& X) { return X.Name == N; }))
+		{
+			if (C->bEvolved) C->Since = Load.Clock - Num(One, TEXT("evolvedFor"), 0.0, 100000.0);
+			R.Weapons->SetBornIn(N, Whole(One, TEXT("bornWave"), 100000, 0, R.WaveNow));
+		}
 
 	// ---- towers. One that has no place or no kind any more gives its XP back
 	int64 Back = 0;
-	R.bEndless = bEndless; // they ask, because only there both paths go all the way
 	TGuardValue<bool> Both(AEndless::bBothPaths, true); // and what is built stays built, whatever F1 says by now
 	TArray<ATowerActor*> Here; // in the order of the file, with holes
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("towers")))
@@ -521,8 +535,6 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	}
 
 	// ---- where the round is
-	R.WaveNow = bEndless ? R.UsualWaves + Whole(O, TEXT("extra"), MostExtra) : Wave;
-	if (bEndless) R.AddExtraWave();
 	R.Xp = (int32)FMath::Clamp<int64>((int64)Whole(O, TEXT("xp"), 100000000, -100000000) + Back, -100000000, 100000000); // Clamantha's credit goes below zero
 	R.XpBank = (float)Num(O, TEXT("xpBank"), 0.0, 1.0);
 	R.TankHealth = FMath::Max((float)(Num(O, TEXT("tank"), 1.0, 1e9, R.TankMax) / Num(O, TEXT("tankMax"), 1.0, 1e9, R.TankMax)) * R.TankMax, 1.f);
