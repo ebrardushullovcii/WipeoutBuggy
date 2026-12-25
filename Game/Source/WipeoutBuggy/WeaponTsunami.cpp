@@ -73,6 +73,8 @@ class FTsunamiAct : public FSendBackAct
 	static constexpr float SpanWide = 2000.f;
 	/** Where the crest is in the wave's model at size 1, in cm: ahead of its middle, and above the ground. */
 	static constexpr float CrestAhead = 86.f, CrestHigh = 337.f;
+	/** Neighbours are tucked into each other: every piece is this much longer than its place, and every second one this much bigger, so the two never lie in the same plane and no crack opens where the ground bends. The model has a streak of foam at both ends that lies over the seam. */
+	static constexpr float Overlap = 1.03f, Outer = 1.006f;
 	/** A boss gets a short wave of his own under his feet, of this size. */
 	static constexpr float BossWave = 1.f;
 	/** It rises this far behind the last one it has to take along, in cm. */
@@ -596,12 +598,14 @@ private:
 			const FVector2f P = OnWay(Big.Front, (EndSide(i) + EndSide(i + 1)) * 0.5f);
 			const float Low = Big.Ground[i], Next = Big.Ground[i + 1], Long = FMath::Sqrt(FMath::Square(Next - Low) + FMath::Square(Big.Wide));
 			const FQuat Lean(Rolls, -FMath::Atan2(Next - Low, Big.Wide));
-			Put("BigWave", FTransform(Lean * Turn, FVector(P.X, P.Y, (Low + Next) * 0.5f - Down), FVector(Long / SpanWide, Size, Size)));
+			const float Fat = Size * (i % 2 ? Outer : 1.f);
+			Put("BigWave", FTransform(Lean * Turn, FVector(P.X, P.Y, (Low + Next) * 0.5f - Down), FVector(Long * Overlap / SpanWide, Fat, Fat)));
 		}
-		// Both outer ends run out into foam.
-		const FVector2f Right = OnWay(Big.Front, EndSide(0)), Left = OnWay(Big.Front, EndSide(Spans));
-		Put("BigWaveEnd_R", FTransform(Turn, FVector(Right.X, Right.Y, Big.Ground[0] - Down), FVector(Size)));
-		Put("BigWaveEnd_L", FTransform(Turn, FVector(Left.X, Left.Y, Big.Ground[Spans] - Down), FVector(Size)));
+		// Both outer ends run out into foam. They start a little inside the last piece, and are the other size.
+		const float In = Big.Wide * (Overlap - 1.f);
+		const FVector2f Right = OnWay(Big.Front, EndSide(0) + In), Left = OnWay(Big.Front, EndSide(Spans) - In);
+		Put("BigWaveEnd_R", FTransform(Turn, FVector(Right.X, Right.Y, GroundAt(EndSide(0) + In) - Down), FVector(Size * Outer)));
+		Put("BigWaveEnd_L", FTransform(Turn, FVector(Left.X, Left.Y, GroundAt(EndSide(Spans) - In) - Down), FVector(Size, Size, Size)));
 		const int32 Count = FloCount();
 		for (int32 i = 0; i < Count; ++i)
 		{
@@ -627,10 +631,10 @@ private:
 			// He goes back down his road, so that is where his wave rolls.
 			const FVector2f Dir = -Roads[S->Road].Forward(S->Along), Side(-Dir.Y, Dir.X);
 			const FVector2f Mid = S->Flat() - Dir * (CrestAhead * BossWave);
-			const float Low = Floor(Mid, S->Pos.Z), Half = SpanWide * 0.2f;
+			const float Low = Floor(Mid, S->Pos.Z), Half = SpanWide * 0.19f;
 			const FQuat Turn = FPropArt::Facing(FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X)) + 180.f);
 			const FVector Scale(0.4f, BossWave, BossWave * Grown);
-			Put("BigWave", FTransform(Turn, FVector(Mid.X, Mid.Y, Low), Scale));
+			Put("BigWave", FTransform(Turn, FVector(Mid.X, Mid.Y, Low), Scale * FVector(1.f, Outer, Outer)));
 			Put("BigWaveEnd_L", FTransform(Turn, FVector(Mid.X + Side.X * Half, Mid.Y + Side.Y * Half, Low), Scale));
 			Put("BigWaveEnd_R", FTransform(Turn, FVector(Mid.X - Side.X * Half, Mid.Y - Side.Y * Half, Low), Scale));
 		}

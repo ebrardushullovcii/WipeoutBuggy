@@ -3,6 +3,8 @@ exec(open(__import__('os').path.dirname(__import__('os').path.abspath(__file__))
 BL=20.;BH=WH          # one piece is 20 m long and as high as the ring's water, so the game's sizes carry over
 def big_profile():
  CU=[(-1.02,-1.1)]+CURL+[(1.35,-1.1)];VU=[max(.02,v) for v in [0]+VV+[0]];return CU,VU
+RIB=.72     # how wide the streak of foam over a seam is, to each side
+def ribk(j):return (.5+.5*sin(pi*(j-1)/15))*(1+.28*sin(2.3*j)+.12*sin(5.1*j))
 FOAMS=((9,.62,6),(7,.52,5),(6,.56,5),(4,.34,4),(1,.34,4),(16,.40,4))     # where the foam runs along the cut, how thick, and how round
 def big_wave():
  # Same cut as the ring's wave, but straight and open at both ends: no side walls, and whatever happens at one end happens at the other, so neighbours close up.
@@ -24,6 +26,8 @@ def big_wave():
  for i in range(5):   # foam claws hang off the lip
   x=S[0]+BL*(i+.5)/5;p=sec(x,9);k=1.0+.5*((i*5)%3)/2
   with b.on(Matrix.Translation(p)@Matrix.Diagonal((SQ,1,1,1))):b.tube([Z*.1,Y*.40*k-Z*.05,Y*.50*k-Z*.6*k,Y*.18*k-Z*1.1*k],[.26,.38,.24,0],'WATER',5,sm=2,uv=WHITE)
+ # a streak of foam runs down the wave at both ends. The game lets neighbours overlap a little, and the two streaks lie over the seam
+ for x in(S[0]+.04,S[-1]-.04):b.tube([sec(x,j) for j in range(1,len(CU)-1)],[(RIB*.45*ribk(j),RIB*ribk(j)) for j in range(1,len(CU)-1)],'WATER',5,up=X,uv=WHITE,cap=False)
  r_=random.Random(5)
  for i in range(12):x=S[0]+BL*(i+r_.uniform(.2,.8))/12;blob(sec(x,(7,8,9,5,6)[i%5])+Z*r_.uniform(.05,.35)+Y*r_.uniform(-.2,.2),r_.uniform(.30,.52))
  for i in range(5):x=S[0]+BL*(i+r_.uniform(.2,.8))/5;blob(sec(x,16)+Y*r_.uniform(0,.5)+Z*.1,r_.uniform(.24,.4),5,3)
@@ -43,6 +47,7 @@ def big_end(side):
  if nn.dot(V((0,-1,.8)))<0:b.f=[f[::-1] for f in b.f];b.uv=[[r,u[::-1]] for r,u in b.uv]
  WHITE=lambda u,v:(u*.5,.965+.02*v);T_=[E*i/10 for i in range(11)]
  for j,r,m in FOAMS:b.tube([sec(x,j) for x in T_],[r*(1+.30*cos(j)+.14*cos(2*j))*(.35+.65*K(x)) for x in T_],'WATER',m,up=Z,uv=WHITE,cap=False)
+ b.tube([sec(.04,j) for j in range(1,len(CU)-1)],[(RIB*.45*ribk(j),RIB*ribk(j)) for j in range(1,len(CU)-1)],'WATER',5,up=X,uv=WHITE,cap=False)     # the same streak where it meets the wave
  r_=random.Random(7)
  for i in range(7):x=E*(.55+.45*i/6);b.ball(sec(x,(6,9,7,16,1,6,9)[i])+Z*.1,r_.uniform(.35,.6),'WATER',6,3,uv=WHITE)
  rig=armature(nm+'_Rig',bone_table({'root':(V((0,0,0)),None)}),root);b.bone='root';b.make(nm+'_Water',rig=rig,sharp=70);return root
