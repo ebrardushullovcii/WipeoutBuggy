@@ -11,14 +11,14 @@
 class FGameFirst
 {
 public:
-	/** Once at the start of the game: switches it on, except in speed tests, so that those stay comparable. */
+	/** Once at the start of the game: switches it on, except in speed tests and with -benchmark, so that those stay comparable. */
 	static void Begin();
 	static void End();
 
 	/** On the game thread. */
 	static void Set(bool bOn);
 	static bool IsOn();
-	/** How the game comes: on, but not in speed tests. */
+	/** How the game comes: on, but not in speed tests and not with -benchmark. */
 	static bool ComesOn();
 	/** For F1: what Windows is told right now. */
 	static FString Summary();
