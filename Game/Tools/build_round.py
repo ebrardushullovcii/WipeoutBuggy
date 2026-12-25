@@ -451,9 +451,10 @@ def make_screens():
         if who == 'nana-nitro': continue
         shutil.copy(f, os.path.join(CACHE, 'photos', f'photo-{who}.png')); texture(os.path.join(CACHE, 'photos', f'photo-{who}.png'), dest, 'photo'); n += 1
     # The other cars, from the side for the garage and in full for the driver page.
-    for car in ('motorcycle', 'monster-truck', 'tow-truck', 'ice-cream-truck', 'lawnmower', 'bumper-car', 'swan-boat', 'dragster', 'stretch-limo', 'snow-cat', 'popcorn-harvester', 'runaway-piano', 'lost-luggage', 'flying-saucer'):
+    for car in ('buggy', 'motorcycle', 'monster-truck', 'tow-truck', 'ice-cream-truck', 'lawnmower', 'bumper-car', 'swan-boat', 'dragster', 'stretch-limo', 'snow-cat', 'popcorn-harvester', 'runaway-piano', 'lost-luggage', 'flying-saucer'):
         for shot, name in (('side', 'side-'), ('hero', 'photo-')):
-            f = f'{ART}/{car}/renders/{shot}.png'
+            f = f'{img}/cars/{name}{car}.png'  # one that leaves room for the menus' signs, from art/icons/source/menu_cars.py
+            if not os.path.exists(f): f = f'{ART}/{car}/renders/{shot}.png'
             if not os.path.exists(f): continue
             shutil.copy(f, os.path.join(CACHE, 'photos', f'{name}{car}.png')); texture(os.path.join(CACHE, 'photos', f'{name}{car}.png'), dest, 'photo'); n += 1
     for f in glob.glob(img + '/unreal/*.png') + glob.glob(img + '/img/icons/*.png') + glob.glob(img + '/unreal/towers/*.png') + glob.glob(ART + '/tank-hats/icons/*.png') + [ART + '/finds/icons/dustin.png'] + [img + '/img/props/buggy.png', img + '/img/props/tank-3.png']:

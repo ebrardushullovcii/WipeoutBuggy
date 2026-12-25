@@ -75,13 +75,13 @@ def _file_digest(p):
         return hashlib.file_digest(f, "sha256").digest()
 
 
-def _hash_file(h, tag, p):
-    h.update(f"\0{tag}\0".encode())
+def _append_file(inputs, tag, p):
+    inputs.extend(f"\0{tag}\0".encode())
     if p.is_file():
-        h.update(b"1")
-        h.update(_file_digest(p))
+        inputs.extend(b"1")
+        inputs.extend(_file_digest(p))
     else:
-        h.update(b"0")
+        inputs.extend(b"0")
 
 
 def _map_dir():
@@ -91,31 +91,43 @@ def _map_dir():
     return None
 
 
-def folder(path, job):
-    """Rounds are kept as long as neither the scenario, env settings, tables, config, art, map geometry nor the game's code changes. So asking for more rounds only plays the new ones."""
-    h = hashlib.sha256(json.dumps(job, sort_keys=True).encode())
+def _folder_inputs(map_name):
+    """The bytes after the job in the cache key, in their original order."""
+    inputs = bytearray()
     for var in CACHE_ENV:
-        h.update(f"\0env:{var}={os.environ.get(var, '')}\0".encode())
+        inputs.extend(f"\0env:{var}={os.environ.get(var, '')}\0".encode())
     for f in sorted((REPO / "data").glob("*.csv")):
-        _hash_file(h, f"data/{f.name}", f)
+        _append_file(inputs, f"data/{f.name}", f)
     config_dir = REPO / "Game" / "Config"
     if config_dir.is_dir():
         for f in sorted(config_dir.glob("Default*.ini")):
-            _hash_file(h, f"config/{f.name}", f)
+            _append_file(inputs, f"config/{f.name}", f)
     content_data = REPO / "Game" / "Content" / "Data"
     if content_data.is_dir():
         for f in sorted(content_data.glob("*.json")):
-            _hash_file(h, f"content-data/{f.name}", f)
+            _append_file(inputs, f"content-data/{f.name}", f)
     art_dir = HERE / "art"
     if art_dir.is_dir():
         for f in sorted(art_dir.glob("*.json")):
-            _hash_file(h, f"art/{f.name}", f)
-    map_name = job.get("race") or job.get("map")
+            _append_file(inputs, f"art/{f.name}", f)
     md = _map_dir()
     if map_name and md is not None:
         for ext in (".bin", ".json"):
-            _hash_file(h, f"map/{map_name}{ext}", md / f"{map_name}{ext}")
-    _hash_file(h, "bin/play", BUILD / "play")
+            _append_file(inputs, f"map/{map_name}{ext}", md / f"{map_name}{ext}")
+    _append_file(inputs, "bin/play", BUILD / "play")
+    return inputs
+
+
+def folder(path, job, inputs_by_map=None):
+    """Keep rounds until the job or one of its inputs changes."""
+    # Only share inputs within one play or load. The next call must see file and env changes.
+    map_name = job.get("race") or job.get("map")
+    if inputs_by_map is None:
+        inputs_by_map = {}
+    if map_name not in inputs_by_map:
+        inputs_by_map[map_name] = _folder_inputs(map_name)
+    h = hashlib.sha256(json.dumps(job, sort_keys=True).encode())
+    h.update(inputs_by_map[map_name])
     safe = "".join(c if c.isalnum() else "-" for c in job["name"])[:50].strip("-") or "x"
     return RUNS / Path(path).stem / f"{safe}-{h.hexdigest()[:10]}"
 
@@ -123,8 +135,9 @@ def folder(path, job):
 def play(path, s, rounds, first, workers, quiet=False):
     maps()
     todo = []
+    inputs_by_map = {}
     for job in s["jobs"]:
-        out = folder(path, job)
+        out = folder(path, job, inputs_by_map)
         out.mkdir(parents=True, exist_ok=True)
         seeds = [i for i in range(first, first + rounds) if not (out / f"{i}.json").exists()]
         todo.append((job, out, seeds))
@@ -157,8 +170,9 @@ def play(path, s, rounds, first, workers, quiet=False):
 
 def load(path, s, rounds, first):
     out = []
+    inputs_by_map = {}
     for job in s["jobs"]:
-        f = folder(path, job)
+        f = folder(path, job, inputs_by_map)
         rows = [json.loads(p.read_text(encoding="utf-8")) for i in range(first, first + rounds) if (p := f / f"{i}.json").exists()]
         out.append((job, rows))
     return out

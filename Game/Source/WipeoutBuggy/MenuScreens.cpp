@@ -138,6 +138,9 @@ void SMenuScreens::Open(EMenu To)
 	// Somebody new goes first.
 	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
 	Page = To; PageAt = Now;
+	// The pages around a round are about a car the player has. A round that goes on from its file may have driven another one, switched in from the F1 menu,
+	// and the garage would sell upgrades for a car that isn't theirs.
+	if ((IsPrep() || To == EMenu::Result) && !Me().CanUse("Car", Pick.Car)) Pick.Car = Me().CanUse("Car", Me().Loadout().Car) ? Me().Loadout().Car : FName("Buggy");
 	if (To == EMenu::Meet) { MeetStep = 0; MeetShown = NAME_None; Spots.Focus("Take"); }
 	bAsking = bCredits = bListening = bDragging = bGoing = false;
 	ListOf = NAME_None; Draft.Reset();

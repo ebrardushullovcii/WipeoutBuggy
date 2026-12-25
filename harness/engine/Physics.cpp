@@ -60,9 +60,11 @@ bool SweepCapsule(const FVector& P, const FVector& Q, double R, const FVector& A
 	if (Hit > 1 || Hit >= Best.Time) return false;
 	Best.Time = Hit; Best.bInside = false; Best.Depth = 0; Best.Center = A + Way * Hit; const FVector On = NearestOnLine(P, Q, Best.Center); Best.Normal = (Best.Center - On).GetSafeNormal(); Best.Point = On + Best.Normal * R; return true;
 }
-bool SweepTri(const FTri& T, const FVector& A, const FVector& Way, double Radius, FTouch& Best)
+bool SweepTri(const FTri& T, const FVector& A, const FVector& Way, double Radius, FTouch& Best, bool bOneSide)
 {
 	const FVector P = D3(T.A), Q = D3(T.B), R = D3(T.C); FVector N = (Q - P) ^ (R - P); const double L = N.Size(); if (L < 1e-9) return false; N = N / L;
+	// Unreal's rule for a map's triangles: whatever moves the way the face looks comes from behind, and passes. A ball gets a little slack, a ray none.
+	if (bOneSide && (Way | N) > (Radius > 0 ? 1e-4 * Way.Size() : 0.)) return false;
 	double Dist = (A - P) | N; if (Dist < 0) { N = -N; Dist = -Dist; }
 	// Whatever hits exactly the line between two triangles belongs to both. Without this little bit it would belong to neither, and fall through the ground.
 	const double Edge = -1e-7 * L * L;

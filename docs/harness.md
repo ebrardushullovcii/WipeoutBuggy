@@ -165,6 +165,17 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 
 **The words for the players** also work in a scenario: `player: random`, `player: average` and `player: planner`.
 
+## One save from zero
+
+`python3 harness/journey.py --first-hour` plays one empty save to the end: every map on Easy, every race to the next one, then five endless waves and every map on Medium. Without `--first-hour` it's the game as it ships. `--player good` takes the planner and the good race driver, `--shop cars` saves the garage points for cars instead of upgrades. A whole trip takes about ten minutes.
+
+- **Every round and every race is a start of its own on one save folder,** so the save is read from its files each time, like after closing the game. A round starts from the save the way `SMenuScreens::StartRound` does (garage, towers that are open, difficulty), is paid by the same calls as the menus, and is kept between waves by `FRoundSave::Watch`. Once, on Redwater, the game is closed between two waves and the round goes on from its file.
+- **A race counts as the player's own,** like in the game's `-RaceTrip`: in the car from the garage, paid by the race itself, and the first win opens the next map. `-RacePays` after the race's name does that for any race started with `harness/build/play`.
+- **It checks** that every map and race opens when it should, that a round is paid once and counted once, that the points on the results are the points in the save, that nothing is lost between two starts, that the towers and tower spots the stars owe are there, and that a race changes nothing but points, the race and the map it opens.
+- **It reports** rounds, races, hours of play, the longest stretch with nothing new, and points against the prices of cars. `report.txt` and `steps.json` are in `harness/runs/journey` or the folder after `--out`.
+- **It needs all eight maps and all seven races.** Export the ones that are missing with `sim/drive/export_world.py <name> <folder>` and point `HARNESS_MAPS` at the folder. The ship's race also needs `scipy`, Black Run `scikit-image`.
+- **What it can't play:** the menus' own pages and the way from one level to the next, a driver's challenge (the menus count those), and the dam's finale, which the harness doesn't have. The game's own `-RaceTrip` and a round played by hand cover those on a real computer.
+
 ## Random player
 
 ```
@@ -210,10 +221,11 @@ That's 40 rounds here against the 8 comparable rounds that exist from Unreal, on
 - The three cars whose code is in the game, all drivers' bonuses, garage levels
 - Starting at any wave, changing anything halfway
 - Both races with all rivals, items, shortcuts and falling bridges
+- **The ground of a map stops only from the side a face looks to,** as in Unreal. A car on the road drives up through a floor that hangs over it, and a ray from below goes through. Things with their own shape, like a tower or a rock, stop from every side. The mechanics test `ground_stops_from_its_face_only` holds this
 
 ## Not covered yet
 
-- **Races against the real game.** They run from start to finish, but no result from Unreal exists here to compare them with
+- **Races against the real game.** They run from start to finish, but no result from Unreal exists here to compare them race by race. One number exists, cars put back for being stuck, from 52 races in Unreal on 25 December against 160 in the harness on `FinalBoardingCall`, `PipeDream`, `BlackRun` and `DownTheDrain`. Unreal put back 0.46, 0.58, 0.50 and 0.12 cars a race, the harness 0.20, 0.23, 0.28 and 0.60. So the harness has about half as many on three tracks, and on `DownTheDrain` it has one place near 1125 m with 11 of its 24 that Unreal didn't show. The drivers weren't the same on both sides
 - **Players don't merge towers** on their own, so win rates leave out merged towers. A scenario can merge two with `merge`
 - **A whole playthrough** from the first round to the last map, with the garage growing on the way
 - **Sound, pictures and speed.** Nothing is drawn, so it can't say how something looks or how fast it runs

@@ -65,4 +65,6 @@ python overview.py
 
 **The five newest cars** come from `python garage.py <car> icon`. The same script makes their two big pictures for the menus, on the buggy's own beach: `side` for the garage and `hero` for the driver page. They land in `<car>/renders` as PNG. It needs `bpy` 5.3.1 from pip and no graphics card, about two minutes a picture on four cores.
 
+**Ten pictures that leave room for the signs in the menus** come from `python menu_cars.py <car> <side|photo>` and land in `art/screens/cars`, 1920 × 1080. It builds the same scenes as the older pictures and only moves the camera back until the car fits. `side` is for the garage: motorcycle, monster truck, stretch limo, dragster, Snow Cat, buggy and lawnmower. `photo` is for the page where you pick a car: buggy, lawnmower and monster truck. `points.json` there has the four points on each garage car where the lines from the signs end, and the box around the car, as left, right, top, bottom. `build_round.py` takes these pictures instead of the older ones.
+
 `WORRIED=1 ONLY=pinchy zsh run.sh cast.py` renders both faces of a driver. `DEV=CPU` leaves the graphics chip alone. On Windows run `blender -b --factory-startup -t 3 -P effects.py` directly. It then renders on the CPU. Raw pictures go to `work/`, which git ignores.
