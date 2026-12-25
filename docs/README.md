@@ -160,3 +160,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | Document | What it's for |
 |---|---|
 | [findings/frame-rate.md](findings/frame-rate.md) | Frame-rate independence audit across 30, 60, 144 and 500 FPS: measured differences, files and lines, and seeded scenarios |
+| [findings/races.md](findings/races.md) | Races audit across all 7 tracks and 16 cars (769 harness races): win-rate tables, overhanging boardwalk traps, car balance, obstacles and repro commands |
