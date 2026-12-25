@@ -78,7 +78,7 @@ FVector2f FWalkGrid::FLayer::Down(const TArray<uint16>& Far, const FVector2f& At
 		const float Long1 = Long / Cell, G = FMath::Square((Far[i] - Far[j]) / Long1);
 		Sum += FVector2f(D.X, -D.Y) / Long1 * G;
 	});
-	return Sum.GetSafeNormal();
+	return Sum.IsNearlyZero() ? Lowest(Far, At) : Sum.GetSafeNormal();
 }
 
 FVector2f FWalkGrid::FLayer::Lowest(const TArray<uint16>& Far, const FVector2f& At) const
@@ -88,6 +88,21 @@ FVector2f FWalkGrid::FLayer::Lowest(const TArray<uint16>& Far, const FVector2f& 
 	int32 Best = INDEX_NONE;
 	uint16 Least = Far[i];
 	Around(i, [&](int32 j, const FIntPoint&, float) { if (Far[j] < Least) { Least = Far[j]; Best = j; } });
+	// Quantizing heights to whole centimetres in ground-*.bin.gz can nudge a steep link just past 0.84 * Long.
+	if (Best == INDEX_NONE && Far[i] != None)
+	{
+		const int32 X = i % W, Y = i / W;
+		for (const FIntPoint& D : Steps8)
+		{
+			const int32 A = X + D.X, B = Y + D.Y;
+			if (A < 0 || B < 0 || A >= W || B >= H) continue;
+			const int32 j = B * W + A;
+			const bool bSlant = D.X && D.Y;
+			if (!Dry[j] || (bSlant && (!Dry[Y * W + A] || !Dry[B * W + X]))) continue;
+			const float Long = bSlant ? Cell * UE_SQRT_2 : Cell;
+			if (FMath::Abs(Z[i] - Z[j]) <= FMath::Max(0.84f * Long, 35.f) + 2.f && Far[j] < Least) { Least = Far[j]; Best = j; }
+		}
+	}
 	return Best == INDEX_NONE ? FVector2f::ZeroVector : (Middle(Best) - At).GetSafeNormal();
 }
 
@@ -139,7 +154,7 @@ void FWalkGrid::Dry(int32 Stage)
 	for (int32 i = 0; i < Fine.Z.Num(); ++i)
 	{
 		// Around the tank there's a way although the tank itself is solid.
-		Fine.Dry[i] = Far[i] != None && (Far[i] == 0 || (!Solid[i] && Fine.Z[i] > Level));
+		Fine.Dry[i] = Far[i] != None && (Far[i] == 0 || (!Solid[i] && Fine.Z[i] >= Level - 1.f));
 		if (Far[i] != None) { Most = FMath::Max(Most, Far[i]); ++Open; }
 	}
 	Farthest = Most * 0.1f;
