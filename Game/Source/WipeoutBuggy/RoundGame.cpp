@@ -1,6 +1,4 @@
 #include "RoundGame.h"
-#include "ProfilingDebugging/CsvProfiler.h"
-#include "InstancePool.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "HAL/IConsoleManager.h"
@@ -444,11 +442,9 @@ void ARoundGame::Tick(float Dt)
 	{
 		const FFrameCost::FScope Its(FFrameCost::TowerParts);
 		const float AnimDt = bFreezeVisuals ? 0.f : (bPaused ? FApp::GetDeltaTime() : Dt);
-		// Keep mid and far poses at 20 and 10 Hz regardless of frame rate.
+		// Synchronized time-based cadence (20 Hz mid / 10 Hz far) so throttled towers stay smooth at any FPS and don't beat against 60 Hz FightBeat steps.
 		// While visuals are frozen (e.g. ProofTest=look camera moves), still step the cadence clock so far LODs settle within a few frames.
 		const float CadenceDt = bFreezeVisuals ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : AnimDt;
-		const bool bSpreadTowerPoses = FTowerArt::bSpreadPoses && FTowerArt::bThrottleFar && LastTowerMidTick >= 0;
-		const double PreviousTowerClock = TowerClock;
 		TowerClock += CadenceDt;
 		const int64 MidTick = FMath::FloorToInt64(TowerClock / 0.05 + 1e-6);
 		const int64 FarTick = FMath::FloorToInt64(TowerClock / 0.10 + 1e-6);
@@ -486,30 +482,13 @@ void ARoundGame::Tick(float Dt)
 			View.bHasCam = true;
 		}
 		CachedTowerView = View;
-		// Keep the original shared clocks in captures even when poses take turns.
-		CSV_CUSTOM_STAT_GLOBAL(WBTowerMidTick, int32(View.bMidTick), ECsvCustomStatOp::Set);
-		CSV_CUSTOM_STAT_GLOBAL(WBTowerFarTick, int32(View.bFarTick), ECsvCustomStatOp::Set);
 		{
 			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Animate);
-			// 64 slots per 100 ms. Stride 23 spreads adjacent sites over both
-			// periods. Check crossed boundaries so uneven frames never lose a slot.
-			constexpr int64 FarSlots = 64, MidSlots = FarSlots / 2;
-			const int64 PreviousSlot = FMath::FloorToInt64(PreviousTowerClock * (10 * FarSlots) + 1e-6);
-			const int64 CurrentSlot = FMath::FloorToInt64(TowerClock * (10 * FarSlots) + 1e-6);
-			for (ATowerActor* T : Towers)
-			{
-				if (bSpreadTowerPoses)
-				{
-					const int64 PosePhase = T->Site ? (int64(T->Site->Id) * 23) & (FarSlots - 1) : 0;
-					View.bMidTick = (PreviousSlot + PosePhase) / MidSlots != (CurrentSlot + PosePhase) / MidSlots;
-					View.bFarTick = (PreviousSlot + PosePhase) / FarSlots != (CurrentSlot + PosePhase) / FarSlots;
-				}
-				T->Animate(AnimDt, bPaused, &View);
-			}
+			for (ATowerActor* T : Towers) T->Animate(AnimDt, bPaused, &View);
 			FGlare::FlushSharedShorts(*this);
 		}
 		if (TowerArt) TowerArt->EndFrame();
-		if (WaterTank) WaterTank->Animate(bFreezeVisuals ? 0.f : Dt, *this, &CachedTowerView);
+		if (WaterTank) WaterTank->Animate(bFreezeVisuals ? 0.f : Dt, *this, &View);
 	}
 	const float DrawDt = bFreezeVisuals ? 0.f : Dt;
 	if (Sounds && !FSpeedLab::bNoSounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bFreezeVisuals ? 0.f : (bPaused ? FApp::GetDeltaTime() : Dt)); }
@@ -552,25 +531,16 @@ void ARoundGame::Fight(float Dt)
 	}
 	News.RoundSeconds += bRunning ? Dt : 0.f;
 	Surfers->PassTime(Dt);
-	Beat.Take(Dt); // nobody in some pictures when they come fast, and otherwise a few of them
-	// Turn zero keeps the original fight clock when the other turns spread out.
-	CSV_CUSTOM_STAT_GLOBAL(WBFightFirstTurn, int32(Beat.Due() > 0.f), ECsvCustomStatOp::Accumulate);
-	if (Beat.AnyDue()) { const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(); }
+	const float Think = Beat.Take(Dt); // 0 in most pictures when they come fast
+	if (Think > 0.f) { const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(Think); }
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
-	if (Beat.AnyDue())
+	if (Think > 0.f)
 	{
 		if (bRunning && !FSpeedLab::bNoTowerAim)
 		{
 			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Think);
 			const FFrameCost::FScope Its(FFrameCost::Towers);
-			for (int32 i = 0; i < Towers.Num(); ++i)
-			{
-				const int32 Turn = FFightBeat::TurnOfTower(i);
-				if (Beat.Due(Turn) <= 0.f) continue;
-				FInstancePool::Thinks.Who = uint8(Turn);
-				Towers[i]->Think(Beat.Due(Turn));
-			}
-			FInstancePool::Thinks.Who = 0;
+			for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Think);
 		}
 		Beat.End(*Surfers);
 	}
