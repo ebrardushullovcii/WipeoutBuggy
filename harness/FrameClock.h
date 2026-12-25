@@ -3,6 +3,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <sstream>
 #include <string>
@@ -91,13 +92,14 @@ struct FFrameClock
 			std::istringstream Words(Part);
 			std::string Kind;
 			Words >> Kind;
+			bool bOk = false;
 			if (Kind == "jitter")
 			{
-				std::string Tok;
-				if (Words >> Tok)
+				std::string Tok, Extra;
+				if ((Words >> Tok) && !(Words >> Extra))
 				{
 					double Lo = 0, Hi = 0;
-					if (ParseRange(Tok, Lo, Hi))
+					if (ParseRange(Tok, Lo, Hi) && Lo > 0.0 && Hi > 0.0)
 					{
 						if (Tok.find('-') == std::string::npos)
 						{
@@ -111,17 +113,18 @@ struct FFrameClock
 							JitterHiMs = std::max(JitterLoMs, Hi);
 						}
 						bJitter = true;
+						bOk = true;
 					}
 				}
 			}
 			else if (Kind == "spike")
 			{
-				std::string RangeTok, EveryWord;
+				std::string RangeTok, EveryWord, Extra;
 				double Period = 0;
-				if ((Words >> RangeTok >> EveryWord >> Period) && EveryWord == "every" && Period > 0.0)
+				if ((Words >> RangeTok >> EveryWord >> Period) && !(Words >> Extra) && EveryWord == "every" && Period > 0.0)
 				{
 					double Lo = 0, Hi = 0;
-					if (ParseRange(RangeTok, Lo, Hi) && Hi > 0.0)
+					if (ParseRange(RangeTok, Lo, Hi) && Lo > 0.0 && Hi > 0.0)
 					{
 						FSpike Sp;
 						Sp.LoMs = std::max(1.0, Lo);
@@ -129,16 +132,22 @@ struct FFrameClock
 						Sp.Every = Period;
 						Sp.Next = Range(0.5 * Period, Period);
 						Spikes.push_back(Sp);
+						bOk = true;
 					}
 				}
 			}
 			else if (Kind == "pause")
 			{
 				double Dur = 0, When = 0;
-				std::string AtWord;
-				if ((Words >> Dur >> AtWord >> When) && AtWord == "at" && Dur > 0.0 && When >= 0.0)
+				std::string AtWord, Extra;
+				if ((Words >> Dur >> AtWord >> When) && !(Words >> Extra) && AtWord == "at" && Dur > 0.0 && When >= 0.0)
+				{
 					Pauses.push_back({ Dur, When, false });
+					bOk = true;
+				}
 			}
+			if (!bOk)
+				std::fprintf(stderr, "HARNESS: ignoring invalid frames clause '%s'\n", Part.c_str());
 		}
 	}
 
