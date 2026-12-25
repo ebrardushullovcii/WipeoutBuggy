@@ -403,12 +403,12 @@ void AMenuTest::Fill()
 	}
 	if (Name == TEXT("newcars"))
 	{
-		// The garage and the driver page of every car from the table that can be driven, as if they were all owned.
+		// Every car from the table: its garage as its owner sees it, and the page that picks it as somebody sees it who hasn't bought it yet.
 		for (const FDataRow& R : FGameData::Get().Table("cars").Rows)
 		{
 			const FName Car(*R.Cells[0]);
-			Stops.Add({ Car.ToString() + TEXT("_garage"), 1.4f, [this, Car] { for (const FDataRow& C : FGameData::Get().Table("cars").Rows) UProfile::Pretend.Add(FName(*C.Cells[0])); Me().SetPoints(5000); Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); }, Is(EMenu::Garage) });
-			Stops.Add({ Car.ToString() + TEXT("_ride"), 1.4f, [this, Car, At = &R - FGameData::Get().Table("cars").Rows.GetData()] { Menu->Pick.Car = Car; Menu->Open(EMenu::Ride); Then([this, At] { Point(*FString::Printf(TEXT("Car%d"), int32(At))); }); }, Is(EMenu::Ride) });
+			Stops.Add({ Car.ToString() + TEXT("_garage"), 1.4f, [this, Car] { for (const FDataRow& C : FGameData::Get().Table("cars").Rows) UProfile::Pretend.Add(FName(*C.Cells[0])); Me().SetPoints(5000); Me().Unlock("Car", Car); Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); }, [this, Car] { return Menu->Current() == EMenu::Garage && Menu->Pick.Car == Car; } });
+			Stops.Add({ Car.ToString() + TEXT("_ride"), 1.4f, [this, Car, At = &R - FGameData::Get().Table("cars").Rows.GetData()] { Me().ReturnCars(); Menu->Pick.Car = Car; Menu->Open(EMenu::Ride); Then([this, At] { Point(*FString::Printf(TEXT("Car%d"), int32(At))); }); }, [this, Car] { return Menu->Current() == EMenu::Ride && (Car == "Buggy" || !Me().Owns("Car", Car)) && Menu->Pick.Car == "Buggy"; } });
 		}
 		return;
 	}

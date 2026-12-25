@@ -664,6 +664,8 @@ void SMenuScreens::BuyPart(FName Part, FVector2f Middle)
 {
 	const FGarageOffer O = Me().Offer(Pick.Car, Part);
 	if (!O.Level) { Sound(TEXT("ui_click"), 3); return; }
+	// Never for a car that isn't theirs, however this page was opened.
+	if (!Me().CanUse("Car", Pick.Car)) { Shake(Part); return; }
 	if (!Me().Buy(Pick.Car, Part)) { Shake(Part); return; }
 	Sound(TEXT("garage_buy"), 4, UProfile::Parts().Find(Part) + 1);
 	Confetti(Middle, 24);
