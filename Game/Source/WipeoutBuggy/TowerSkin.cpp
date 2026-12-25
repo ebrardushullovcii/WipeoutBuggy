@@ -130,6 +130,7 @@ int32 FTowerSkin::FindShown(const FLook* Look, int32 Lod)
 	Comp->SetCanEverAffectNavigation(false);
 	Comp->SetCastFarShadow(false);
 	Comp->bCastContactShadow = false;
+	Comp->bReceivesDecals = false;
 	Comp->bAffectDistanceFieldLighting = false;
 	Comp->bAffectDynamicIndirectLighting = false;
 	Comp->ShadowCacheInvalidationBehavior = ShadowStep >= 0 ? EShadowCacheInvalidationBehavior::Rigid : EShadowCacheInvalidationBehavior::Always;

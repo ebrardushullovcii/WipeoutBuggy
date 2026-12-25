@@ -9,6 +9,7 @@
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Endless.h"
 #include "WhistlerAct.h"
+#include "GlareAct.h"
 #include "MaxAct.h"
 #include "ShoreKit.h"
 #include "Handbag.h"
@@ -496,6 +497,7 @@ void ARoundGame::Tick(float Dt)
 				}
 				T->Animate(AnimDt, bPaused, &View);
 			}
+			FGlare::FlushSharedShorts(*this);
 		}
 		if (TowerArt) TowerArt->EndFrame();
 		if (WaterTank) WaterTank->Animate(bFreezeVisuals ? 0.f : Dt, *this, &CachedTowerView);

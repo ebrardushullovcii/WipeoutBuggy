@@ -96,6 +96,7 @@ namespace SpeedTestLocal
 		bool bExitWhenDone = false;
 		bool bCsv = false;
 		bool bDumpDraws = false;
+		bool bDumpRdg = false;
 		FString Tag = TEXT("last");
 		float MeasureSeconds = 20.f;
 		float WarmupSeconds = 3.f;
@@ -269,6 +270,7 @@ const TArray<ASpeedTest::FSceneInfo>& ASpeedTest::Scenes()
 		// ---- Opt-in 4 mini-evolution light shows (Conga Line, Wall of Sound, Sticky Ball, Roaming Hole) in a full fight
 		{ "light_shows",         TEXT("4 mini-evolution light shows in a full fight (450 surfers)"),   "Coast",             506, "light_shows",   450,  "optin",    8, "BoardGiant", false },
 		{ "quiet",               TEXT("Quiet moment: Coast with car parked, no surfers or towers"),    "Coast",             101, "quiet",         0,    "optin",    0, NAME_None,    false },
+		{ "towers_8kinds",       TEXT("45 towers across 8 kinds (mixed tiers, 400 surfers)"),          "Coast",             408, "towers_8kinds", 400,  "optin",   45, NAME_None,    false },
 
 		// ---- True endgame: 650 surfers, 45 towers with merges, 6 maxed+merged weapons, last boss, Dustin
 		{ "endgame",             TEXT("End of round: 650 surfers, 45 towers (merged), 6 super weapons, boss, Dustin"), "Dam",      606, "endgame",       650,  "endgame", 45, "SurferKing", false },
@@ -322,6 +324,7 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 		Session.bExitWhenDone = true;
 		Session.bCsv = FParse::Param(FCommandLine::Get(), TEXT("SpeedCsv"));
 		Session.bDumpDraws = FParse::Param(FCommandLine::Get(), TEXT("SpeedDumpDraws"));
+		Session.bDumpRdg = FParse::Param(FCommandLine::Get(), TEXT("SpeedDumpRdg"));
 		if (int32 ViewOpt = 0; FParse::Value(FCommandLine::Get(), TEXT("ViewMode="), ViewOpt))
 		{
 			FCalmView::bOn = ViewOpt != 1;
@@ -333,6 +336,10 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 		if (Session.bCsv)
 		{
 			if (IConsoleVariable* GpuCsv = IConsoleManager::Get().FindConsoleVariable(TEXT("r.GPUCsvStatsEnabled"))) GpuCsv->Set(1, ECVF_SetByCode);
+			if (Session.bDumpRdg)
+			{
+				if (IConsoleVariable* RdgCsv = IConsoleManager::Get().FindConsoleVariable(TEXT("r.RDG.VerboseCSVStats"))) RdgCsv->Set(1, ECVF_SetByCode);
+			}
 		}
 		Session.Tag = TEXT("last");
 		FParse::Value(FCommandLine::Get(), TEXT("SpeedTag="), Session.Tag);
@@ -1032,10 +1039,35 @@ void ASpeedTest::Tick(float Dt)
 			}
 			VideoTape.Frame(GetWorld());
 		}
-		if (Session.bDumpDraws && !bDrawsDumped && Clock >= Warmup + 1.5f)
+		if ((Session.bDumpDraws || Session.bDumpRdg) && !bDrawsDumped && Clock >= Warmup + 1.5f)
 		{
 			bDrawsDumped = true;
-			DumpSceneDraws(*Scene);
+			if (Session.bDumpDraws) DumpSceneDraws(*Scene);
+			if (Session.bDumpRdg && GEngine)
+			{
+				UWorld* RdgWorld = GetWorld();
+				const FString RdgDir = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("SpeedTests") / FString::Printf(TEXT("rdg_%s_%s"), *Session.Tag, *Scene->Name.ToString()));
+				IFileManager::Get().MakeDirectory(*RdgDir, true);
+				const auto SetRdgInt = [](const TCHAR* InVarName, int32 InVal) { if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(InVarName)) Var->Set(InVal, ECVF_SetByCode); };
+				const auto SetRdgFloat = [](const TCHAR* InVarName, float InVal) { if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(InVarName)) Var->Set(InVal, ECVF_SetByCode); };
+				SetRdgInt(TEXT("r.ProfileGPU.Sort"), 0);
+				SetRdgInt(TEXT("r.ProfileGPU.ShowLeafEvents"), 1);
+				SetRdgFloat(TEXT("r.ProfileGPU.ThresholdPercent"), 0.f);
+				SetRdgInt(TEXT("r.ProfileGPU.ShowUI"), 0);
+				SetRdgInt(TEXT("r.ProfileGPU.ShowStats"), 1);
+				SetRdgInt(TEXT("r.ProfileGPU.UnicodeOutput"), 0);
+				GEngine->Exec(RdgWorld, TEXT("ProfileGPU"));
+				SetRdgInt(TEXT("r.DumpGPU.Texture"), 0);
+				SetRdgInt(TEXT("r.DumpGPU.Buffer"), 0);
+				SetRdgInt(TEXT("r.DumpGPU.PassParameters"), 0);
+				SetRdgInt(TEXT("r.DumpGPU.Explore"), 0);
+				SetRdgInt(TEXT("r.DumpGPU.Upload"), 0);
+				SetRdgInt(TEXT("r.DumpGPU.Profile"), 1);
+				SetRdgInt(TEXT("r.DumpGPU.FrameCount"), 1);
+				if (IConsoleVariable* DirVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DumpGPU.Directory"))) DirVar->Set(*RdgDir, ECVF_SetByCode);
+				GEngine->Exec(RdgWorld, TEXT("r.DumpGPU"));
+				UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: requested ProfileGPU + lightweight r.DumpGPU to %s"), *Scene->Name.ToString(), *RdgDir);
+			}
 		}
 		const float CurFrameMs = RealDt * 1000.f;
 		const float CurGameMs = FPlatformTime::ToMilliseconds(GGameThreadTime);
@@ -1420,6 +1452,65 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 		BuildFinishedTowers(35, Tank, true, 0);
 		Load.Give("PersonalWave", 1);
 	}
+	else if (Scene.Like == "towers_8kinds")
+	{
+		// Realistic late-round 8-kind layout: 45 towers across 8 distinct tower kinds at mixed tiers, spanning near to far.
+		static const FName EightKinds[8] = {
+			"WaterCannon", "Freezer", "GiantFan", "LightningTower",
+			"Lighthouse", "MaxVolume", "ShirtCannon", "HermitCrab"
+		};
+		const TArray<FTowerSite>& AllSites = Round->Map().Sites;
+		TArray<int32> SiteOrder;
+		for (int32 SiteIdx = 0; SiteIdx < Round->Map().OwnSites; ++SiteIdx) SiteOrder.Add(SiteIdx);
+		SiteOrder.Sort([&](int32 A, int32 B)
+		{
+			const float Da = FVector2f::DistSquared(FVector2f(AllSites[A].Where.X, AllSites[A].Where.Y), Tank);
+			const float Db = FVector2f::DistSquared(FVector2f(AllSites[B].Where.X, AllSites[B].Where.Y), Tank);
+			return FMath::IsNearlyEqual(Da, Db, 1.f) ? AllSites[A].Id < AllSites[B].Id : Da < Db;
+		});
+		const auto Upgrade8 = [](ATowerActor* Tow, int32 Seq)
+		{
+			const int32 MainPath = (Seq / 8) % 2, OffPath = 1 - MainPath;
+			const int32 MainMax = (Seq % 3 == 0) ? 3 : 6;
+			const int32 OffMax = (Seq % 3 == 0) ? 1 : 2;
+			while (Tow->Tier[OffPath] < OffMax && Tow->CanUpgrade(OffPath)) Tow->Upgrade(OffPath);
+			while (Tow->Tier[MainPath] < MainMax && Tow->CanUpgrade(MainPath)) Tow->Upgrade(MainPath);
+		};
+		Round->Xp = 9000000;
+		const TGuardValue<int32> MostGuard(FBuildRules::MostTowers, FMath::Max(FBuildRules::MostTowers, 60));
+		const TGuardValue<bool> AnywhereGuard(FBuildRules::bAnywhere, true);
+		int32 Built8 = 0;
+		for (int32 Idx = 0; Idx < SiteOrder.Num() && Round->AllTowers().Num() < Scene.Towers; ++Idx)
+		{
+			const int32 Site = SiteOrder[Idx];
+			FName KindName = EightKinds[Built8 % 8];
+			if (!Round->Fits(Site, KindName)) KindName = EightKinds[Built8 % 4];
+			if (ATowerActor* BuiltTow = Round->Build(Site, KindName))
+			{
+				Upgrade8(BuiltTow, Built8);
+				++Built8;
+			}
+		}
+		for (int32 Ring = 24; Ring <= 140 && Round->AllTowers().Num() < Scene.Towers; Ring += 5)
+		{
+			for (int32 StepIdx = 0; StepIdx < Ring && Round->AllTowers().Num() < Scene.Towers; ++StepIdx)
+			{
+				const float Ang = 2.f * PI * StepIdx / Ring;
+				const FName KindName = EightKinds[Built8 % 8];
+				const FBuildSpot BuiltSpot = FBuildRules::Check(*Round, Tank + FVector2f(FMath::Cos(Ang), FMath::Sin(Ang)) * Ring * 100.f, KindName);
+				if (ATowerActor* BuiltTow = BuiltSpot.bOk ? Round->BuildAt(BuiltSpot, KindName) : nullptr)
+				{
+					Upgrade8(BuiltTow, Built8);
+					++Built8;
+				}
+			}
+		}
+		Round->LinkTowers();
+		Load.Give("PersonalWave", 5);
+		Load.Give("SharkPack", 5);
+		Load.Give("BeachBall", 5);
+		Load.Give("CoconutMortar", 5);
+	}
 	else if (Scene.Like == "merged_crowd")
 	{
 		const FVector2f Mid = Road0.At(Road0.Length() * 0.42f);
@@ -1759,7 +1850,9 @@ void ASpeedTest::DumpSceneDraws(const FSceneInfo& InScene)
 		if (InPath.StartsWith(TEXT("/Game/Art/Effects/"))) return TEXT("Strips");
 		if (InPath.StartsWith(TEXT("/Game/Art/Crowd/"))) return TEXT("Surfers");
 		if (InPath.StartsWith(TEXT("/Game/Art/Merged/"))) return TEXT("MergedTowers");
+		if (InPath.StartsWith(TEXT("/Game/Art/TowerSkins/"))) return TEXT("TowerSkins");
 		if (InPath.StartsWith(TEXT("/Game/Art/Towers/"))) return TEXT("Towers");
+		if (InName.StartsWith(TEXT("Find_"))) return TEXT("MapFinds");
 		if (InPath.StartsWith(TEXT("/Game/Art/Props/")) || InPath.StartsWith(TEXT("/Game/Art/Items/"))) return TEXT("Weapons");
 		if (InName.Contains(TEXT("SkySphere")) || InPath.Contains(TEXT("SM_SkySphere"))) return TEXT("Sky");
 

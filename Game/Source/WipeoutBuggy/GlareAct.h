@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 
+class ARoundGame;
+
 /** What the F1 menu can change about Glare, what test drives want to know, and her help for the car's weapons. */
 struct FGlare
 {
@@ -16,4 +18,6 @@ struct FGlare
 	static float CarArea(double Now) { return Now < AreaUntil ? Area : 0.f; }
 	static inline float Area = 0.f;
 	static inline double AreaUntil = 0;
+	/** Flushes shared instanced burning-shorts flames across all Lighthouses once per frame. */
+	static void FlushSharedShorts(ARoundGame& Round);
 };

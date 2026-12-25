@@ -15,6 +15,7 @@
 #include "RoadMap.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -342,7 +343,20 @@ bool AFinds::IsBig(FName Event) { return Event == "DuckLeap" || Event == "Castle
 
 void AFinds::Put(FPropArt& Art, FName Piece, const FTransform& At, FName Clip, float Time, int32 Memo, bool bLoop, float Seen)
 {
-	if (FVector::DistSquared(At.GetLocation(), Eye) > FMath::Square(Seen * 100.)) return;
+	float UseSeen = Seen;
+	if (bTightCull && !bShowAll)
+	{
+		const bool bSmallFind = (Piece == "Find_Gull" || Piece == "Find_Small" || Piece == "Find_Sign"
+			|| Piece == "Find_Lost_wheel" || Piece == "Find_Gnorman" || Piece == "Find_Nest"
+			|| Piece == "Find_Flag_Red" || Piece == "Find_Flag_Teal" || Piece == "Find_Flag_Yellow" || Piece == "Find_Flag_Green");
+		const bool bKeepFull = (bLeaping && Piece.ToString().StartsWith(TEXT("Find_Hoop")))
+			|| (Duck == EDuck::Roof && (Piece == "Find_Pond" || Piece == "Find_Duck" || Piece == "Find_Throne" || Piece == "Find_Pole" || Piece == "Find_Pole_Clamp"));
+		if (!bKeepFull)
+		{
+			UseSeen = FMath::Min(UseSeen, bSmallFind ? 130.f : 200.f);
+		}
+	}
+	if (FVector::DistSquared(At.GetLocation(), Eye) > FMath::Square(UseSeen * 100.)) return;
 	if (bLoop) if (const float Length = Art.Seconds(Piece, Clip); Length > 0.05f) Time = FMath::Fmod(FMath::Max(Time, 0.f), Length);
 	Art.Put(Piece, At, Clip, Time, Memo < 0 ? nullptr : &Memos.FindOrAdd(Memo));
 }
@@ -352,7 +366,8 @@ void AFinds::Draw(FPropArt& Art, float Dt)
 	if (!Round->Car()) return;
 	NewRound();
 	WatchGift(); // upgrades happen while the world stands still
-	Eye = Round->Car()->CameraSpot();
+	const FViewCull& CamView = FViewCull::Current(GetWorld());
+	Eye = (bTightCull && CamView.bHasCamera) ? CamView.Eye : Round->Car()->CameraSpot();
 	DrawDuck(Art);
 	DrawWheel(Art);
 	DrawCastle(Art);

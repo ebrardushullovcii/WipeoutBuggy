@@ -100,6 +100,33 @@ void FInstancePool::SyncMesh()
 	ProbeIdx = 0;
 }
 
+void FInstancePool::EnablePrevTransforms()
+{
+	if (!Mesh) return;
+	if (CachedMesh != Mesh) SyncMesh();
+	if (bTrackPrev) return;
+	bTrackPrev = true;
+	if (CachedPooled) CachedPooled->SetTracksPrevTransforms(true);
+	Mesh->SetHasPerInstancePrevTransforms(true);
+	Mesh->MarkRenderStateDirty();
+	bHasLast = false;
+	bHasProbe = false;
+}
+
+void FInstancePool::DisablePrevTransforms()
+{
+	if (!Mesh) return;
+	if (CachedMesh != Mesh) SyncMesh();
+	if (!bTrackPrev && Mesh->PerInstancePrevTransform.IsEmpty()) return;
+	bTrackPrev = false;
+	if (CachedPooled) CachedPooled->SetTracksPrevTransforms(false);
+	Mesh->SetHasPerInstancePrevTransforms(false);
+	Mesh->PerInstancePrevTransform.Reset();
+	Mesh->MarkRenderStateDirty();
+	bHasLast = false;
+	bHasProbe = false;
+}
+
 bool FInstancePool::IsDormant() const
 {
 	if (Shown > 0 || Num() > 0) return false;

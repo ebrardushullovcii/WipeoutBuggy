@@ -211,6 +211,11 @@ UStaticMeshComponent* FTowerAct::Copy(FName Part)
 	S->SetStaticMesh(MeshPtr);
 	S->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	S->SetMobility(EComponentMobility::Movable);
+	S->bCastContactShadow = false;
+	S->bReceivesDecals = false;
+	S->bAffectDistanceFieldLighting = false;
+	S->bAffectDynamicIndirectLighting = false;
+	if (FTowerArt::bCleanTowerFx && FTowerArt::IsNonShadowTowerFx(MeshPtr)) S->SetCastShadow(false);
 	S->SetUsingAbsoluteLocation(true); S->SetUsingAbsoluteRotation(true); S->SetUsingAbsoluteScale(true);
 	S->SetupAttachment(T.GetRootComponent());
 	S->SetWorldLocation(T.PieceWorldTransform(I).GetLocation());

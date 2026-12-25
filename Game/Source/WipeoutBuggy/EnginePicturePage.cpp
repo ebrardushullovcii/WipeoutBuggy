@@ -3,11 +3,15 @@
 #include "Arsenal.h"
 #include "Crowd.h"
 #include "Engine/Engine.h"
+#include "Finds.h"
 #include "HAL/IConsoleManager.h"
 #include "MapActors.h"
+#include "MaxAct.h"
+#include "PropArt.h"
 #include "RoundGame.h"
 #include "SignKit.h"
 #include "TankActor.h"
+#include "TowerArt.h"
 #include "TunePanel.h"
 #include "UObject/UObjectIterator.h"
 #include "ViewCull.h"
@@ -204,6 +208,32 @@ namespace EnginePicture
 				for (TObjectIterator<ACrowd> It; It; ++It)
 					if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld())
 						It->SyncActivePools();
+			}).EveryCar();
+
+		P.Switch(TEXT("Lazy velocity & static WPO off (props/finds)"), "EngPropLazyVel",
+			[] { return FPropArt::bLazyVelocity; },
+			[](bool bOn)
+			{
+				FPropArt::bLazyVelocity = bOn;
+				FPropArt::SyncAllLazyVelocity();
+			}).EveryCar();
+
+		P.Switch(TEXT("Tighter far culling on map finds"), "EngFindsCull",
+			[] { return AFinds::bTightCull; },
+			[](bool bOn) { AFinds::bTightCull = bOn; }).EveryCar();
+
+		P.Switch(TEXT("Instanced Max Volume sweatbands"), "EngMaxBandsInst",
+			[] { return FMax::bInstanceBands; },
+			[](bool bOn) { FMax::bInstanceBands = bOn; }).EveryCar();
+
+		P.Switch(TEXT("Instanced tower FX & no FX shadows"), "EngTowerFxClean",
+			[] { return FTowerArt::bCleanTowerFx; },
+			[](bool bOn)
+			{
+				FTowerArt::bCleanTowerFx = bOn;
+				for (TObjectIterator<ARoundGame> It; It; ++It)
+					if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld())
+						if (FTowerArt* Art = It->TowerVisualsOrNull()) Art->RefreshCleanTowerFx();
 			}).EveryCar();
 
 		P.Switch(TEXT("Cull tiny far scenery props"), "EngCullScenery",

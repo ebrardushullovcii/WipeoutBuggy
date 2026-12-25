@@ -1,16 +1,19 @@
 // Max Volume, the motivational speaker who really is a loudspeaker. He never shoots. Towers near him hit harder, and he throws tapes onto your roof for the ones he can't reach. Follows docs/max-volume.md.
 #include "MaxAct.h"
 #include "BuggyPawn.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "InstancePool.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "MergedTowers.h"
 #include "RoundGame.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -133,6 +136,7 @@ namespace
 		double LandsAt = 0;
 		TArray<TWeakObjectPtr<UStaticMeshComponent>> OnRoof;
 		TWeakObjectPtr<UMaterialInstanceDynamic> ClothMat, StripeMat;
+		FInstancePool BandClothPool, BandStripePool;
 		/** Your own weapons after a stop. */
 		double CarUntil = 0;
 		float CarBy = 0.f;
@@ -491,10 +495,8 @@ static FMaxAct* ActOf(const ATowerActor* T) { return T && T->Info->Name == "MaxV
 namespace
 {
 	/** Ready to go on somebody's head, made the first time it's needed. */
-	void MakeBands(FStage& Stage, FListener& L, ATowerActor& T, ARoundGame& R)
+	void EnsureBandMats(FStage& Stage, ARoundGame& R)
 	{
-		if (L.bMade) return;
-		L.bMade = true;
 		if (!Stage.ClothMat.IsValid() || !Stage.StripeMat.IsValid())
 		{
 			if (UMaterialInterface* Atlas = CachedAtlas())
@@ -515,6 +517,36 @@ namespace
 				}
 			}
 		}
+	}
+
+	void EnsureBandPools(FStage& Stage, ARoundGame& R)
+	{
+		EnsureBandMats(Stage, R);
+		if (Stage.BandClothPool.Mesh && (!IsValid(Stage.BandClothPool.Mesh) || Stage.BandClothPool.Mesh->GetOwner() != &R)) Stage.BandClothPool = FInstancePool();
+		if (Stage.BandStripePool.Mesh && (!IsValid(Stage.BandStripePool.Mesh) || Stage.BandStripePool.Mesh->GetOwner() != &R)) Stage.BandStripePool = FInstancePool();
+		if (!Stage.BandClothPool.Mesh && R.GetRootComponent())
+		{
+			if (UStaticMesh* Cyl = CachedShape(TEXT("Cylinder")))
+			{
+				Stage.BandClothPool.Mesh = FInstancePool::Make(&R, Cyl, 0, false, false, 32, Stage.ClothMat.Get());
+				Stage.BandClothPool.End();
+			}
+		}
+		if (!Stage.BandStripePool.Mesh && R.GetRootComponent())
+		{
+			if (UStaticMesh* Cyl = CachedShape(TEXT("Cylinder")))
+			{
+				Stage.BandStripePool.Mesh = FInstancePool::Make(&R, Cyl, 0, false, false, 32, Stage.StripeMat.Get());
+				Stage.BandStripePool.End();
+			}
+		}
+	}
+
+	void MakeBands(FStage& Stage, FListener& L, ATowerActor& T, ARoundGame& R)
+	{
+		if (L.bMade) return;
+		L.bMade = true;
+		EnsureBandMats(Stage, R);
 		for (const FPlace& P : Places)
 		{
 			if (P.Tower != T.Info->Name) continue;
@@ -522,15 +554,32 @@ namespace
 			if (HeadIdx == INDEX_NONE) continue;
 			FBand& B = L.Bands.AddDefaulted_GetRef();
 			B.Place = &P; B.HeadIdx = HeadIdx;
-			UStaticMeshComponent* Cloth = Plain(T, T.GetRootComponent(), TEXT("Cylinder"), Towel, 0.95f, Stage.ClothMat.Get());
-			UStaticMeshComponent* Stripe = Plain(T, T.GetRootComponent(), TEXT("Cylinder"), Suit, 0.95f, Stage.StripeMat.Get());
-			for (UStaticMeshComponent* S : { Cloth, Stripe })
+			if (!FMax::bInstanceBands)
 			{
-				S->SetUsingAbsoluteLocation(true); S->SetUsingAbsoluteRotation(true); S->SetUsingAbsoluteScale(true);
-				S->SetVisibility(false); T.Keep(S);
+				UStaticMeshComponent* Cloth = Plain(T, T.GetRootComponent(), TEXT("Cylinder"), Towel, 0.95f, Stage.ClothMat.Get());
+				UStaticMeshComponent* Stripe = Plain(T, T.GetRootComponent(), TEXT("Cylinder"), Suit, 0.95f, Stage.StripeMat.Get());
+				for (UStaticMeshComponent* S : { Cloth, Stripe })
+				{
+					S->SetUsingAbsoluteLocation(true); S->SetUsingAbsoluteRotation(true); S->SetUsingAbsoluteScale(true);
+					S->SetVisibility(false); T.Keep(S);
+				}
+				B.Cloth = Cloth; B.Stripe = Stripe;
 			}
-			B.Cloth = Cloth; B.Stripe = Stripe;
 		}
+	}
+
+	void EnsureLegacyBandComps(FStage& Stage, FBand& B, ATowerActor& T, ARoundGame& R)
+	{
+		if (B.Cloth.IsValid() && B.Stripe.IsValid()) return;
+		EnsureBandMats(Stage, R);
+		UStaticMeshComponent* Cloth = Plain(T, T.GetRootComponent(), TEXT("Cylinder"), Towel, 0.95f, Stage.ClothMat.Get());
+		UStaticMeshComponent* Stripe = Plain(T, T.GetRootComponent(), TEXT("Cylinder"), Suit, 0.95f, Stage.StripeMat.Get());
+		for (UStaticMeshComponent* S : { Cloth, Stripe })
+		{
+			S->SetUsingAbsoluteLocation(true); S->SetUsingAbsoluteRotation(true); S->SetUsingAbsoluteScale(true);
+			S->SetVisibility(false); T.Keep(S);
+		}
+		B.Cloth = Cloth; B.Stripe = Stripe;
 	}
 
 	/** Puts the bands on and takes them off, with a bounce when the boost goes up. Ghost is a see-through Max who isn't built yet. */
@@ -538,6 +587,19 @@ namespace
 	{
 		const double Now = R.Crowd()->Clock();
 		S.Listeners.RemoveAll([](const FListener& L) { return !L.Who.IsValid(); });
+		const bool bInst = FMax::bInstanceBands;
+		if (bInst)
+		{
+			EnsureBandPools(S, R);
+			S.BandClothPool.Begin();
+			S.BandStripePool.Begin();
+		}
+		else
+		{
+			if (S.BandClothPool.Mesh && IsValid(S.BandClothPool.Mesh) && S.BandClothPool.HasShownInstances()) { S.BandClothPool.Begin(); S.BandClothPool.End(); }
+			if (S.BandStripePool.Mesh && IsValid(S.BandStripePool.Mesh) && S.BandStripePool.HasShownInstances()) { S.BandStripePool.Begin(); S.BandStripePool.End(); }
+		}
+		const FViewCull& BandView = FViewCull::Current(R.GetWorld());
 		int32 BandsBuilt = 0;
 		for (ATowerActor* T : R.AllTowers())
 		{
@@ -548,7 +610,7 @@ namespace
 			const bool bWant = (FMax::Bands == 2 || (FMax::Bands == 1 && ((H.By > 0.f && !T->IsKnockedOut()) || bTries))) && !MergedTowers::Whole(R, *T);
 			if (!bWant && !S.Listeners.ContainsByPredicate([T](const FListener& X) { return X.Who.Get() == T; })) continue;
 			FListener& L = ListenerOf(S, *T);
-			if (bWant && !L.bMade && BandsBuilt < 2) { MakeBands(S, L, *T, R); ++BandsBuilt; }
+			if (bWant && !L.bMade && (bInst || BandsBuilt < 2)) { MakeBands(S, L, *T, R); ++BandsBuilt; }
 			const FVector Over = L.Bands.Num() && L.Bands[0].Cloth.IsValid() ? L.Bands[0].Cloth->GetComponentLocation() : T->GetActorLocation() + FVector(0, 0, 1100);
 			if (bWant && !L.bOn && !bTries)
 			{
@@ -564,8 +626,27 @@ namespace
 			const float Wide = (1.f + 0.35f * FMath::Sin(L.Grow * PI) + 0.08f * FMath::Sin(L.Hop * PI * 3.f)) * FMax::BandWide / 100.f, Up = 0.4f * FMath::Abs(FMath::Sin(L.Hop * PI * 2.f));
 			for (FBand& B : L.Bands)
 			{
-				if (!B.Cloth.IsValid() || !B.Stripe.IsValid() || B.HeadIdx == INDEX_NONE) continue;
+				if (!B.Place || B.HeadIdx == INDEX_NONE) continue;
 				const bool bSeen = L.Grow > 0.05f && T->IsPieceVisible(B.HeadIdx);
+				if (bInst)
+				{
+					if (B.Cloth.IsValid() && B.Cloth->GetVisibleFlag()) B.Cloth->SetVisibility(false);
+					if (B.Stripe.IsValid() && B.Stripe->GetVisibleFlag()) B.Stripe->SetVisibility(false);
+					if (!bSeen) continue;
+					const FTransform HeadWorld = T->PieceWorldTransform(B.HeadIdx);
+					const float HighOffset = Up + (FMax::BandHigh - 100.f) / 50.f;
+					const FPlace& P = *B.Place;
+					const FQuat Tip(FVector::ForwardVector, FMath::DegreesToRadians(P.Tip));
+					const FVector At = FVector(P.At.X, -P.At.Y, P.At.Z) * 100. + Tip.RotateVector(FVector(0, 0, HighOffset * 100.f));
+					const FTransform ClothTf = FTransform(Tip, At, FVector(P.Size.X * 2.08 * Wide, P.Size.Y * 2.08 * Wide, P.Size.Z * 2.)) * HeadWorld;
+					if (!BandView.InFrustum(ClothTf.GetLocation(), 350.f)) continue;
+					const FTransform StripeTf = FTransform(Tip, At, FVector(P.Size.X * 2.11 * Wide, P.Size.Y * 2.11 * Wide, P.Size.Z * 0.6)) * HeadWorld;
+					S.BandClothPool.Add(ClothTf);
+					S.BandStripePool.Add(StripeTf);
+					continue;
+				}
+				EnsureLegacyBandComps(S, B, *T, R);
+				if (!B.Cloth.IsValid() || !B.Stripe.IsValid()) continue;
 				if (bSeen != B.Cloth->GetVisibleFlag()) { B.Cloth->SetVisibility(bSeen); B.Stripe->SetVisibility(bSeen); if (bSeen) B.LastWide = -1.f; }
 				if (!bSeen) continue;
 				const FTransform HeadWorld = T->PieceWorldTransform(B.HeadIdx);
@@ -580,6 +661,11 @@ namespace
 				B.Cloth->SetWorldTransform(FTransform(Tip, At, FVector(P.Size.X * 2.08 * Wide, P.Size.Y * 2.08 * Wide, P.Size.Z * 2.)) * HeadWorld);
 				B.Stripe->SetWorldTransform(FTransform(Tip, At, FVector(P.Size.X * 2.11 * Wide, P.Size.Y * 2.11 * Wide, P.Size.Z * 0.6)) * HeadWorld);
 			}
+		}
+		if (bInst)
+		{
+			S.BandClothPool.End();
+			S.BandStripePool.End();
 		}
 	}
 
@@ -602,6 +688,8 @@ namespace
 	void StartOver(FStage& S, const ARoundGame& R)
 	{
 		Load(S, R.Car(), 0);
+		if (S.BandClothPool.Mesh && IsValid(S.BandClothPool.Mesh)) S.BandClothPool.Mesh->DestroyComponent();
+		if (S.BandStripePool.Mesh && IsValid(S.BandStripePool.Mesh)) S.BandStripePool.Mesh->DestroyComponent();
 		TArray<TWeakObjectPtr<UStaticMeshComponent>> Roof = MoveTemp(S.OnRoof);
 		S = FStage(); S.Round = &R; S.OnRoof = MoveTemp(Roof);
 	}

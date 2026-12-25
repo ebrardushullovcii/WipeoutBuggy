@@ -23,6 +23,10 @@ class FPropArt
 public:
 	/** F1 "What costs speed": cache prop mesh bounds, frame view culler, and skip redundant weapon-draw work. */
 	static inline bool bFastPath = true;
+	/** F1 "What costs speed": defer per-instance prev transforms until a prop moves & disable WPO on static-only clips. */
+	static inline bool bLazyVelocity = true;
+	static void SyncAllLazyVelocity();
+	void SyncLazyVelocity();
 	FPropArt() = default;
 	FPropArt(const FPropArt&) = delete;
 	FPropArt& operator=(const FPropArt&) = delete;
@@ -82,7 +86,7 @@ private:
 		FBox CachedBox = FBox(ForceInit);
 		FVector CachedCenter = FVector::ZeroVector;
 		FVector CachedExtent = FVector::ZeroVector;
-		bool bShadow = true, bAsked = false, bActive = false, bBlends = false;
+		bool bShadow = true, bAsked = false, bActive = false, bBlends = false, bAllClipsStatic = false, bEverMoved = false;
 	};
 	FPiece* FindPiece(FName Piece);
 	const FPiece* FindPiece(FName Piece) const;

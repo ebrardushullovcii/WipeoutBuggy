@@ -67,6 +67,10 @@ public:
 	static inline bool bStaticShadow = true;
 	/** Instances standing tower base meshes through FTowerArt while keeping collision-only components hidden, works live. */
 	static inline bool bInstanceBases = true;
+	/** Instances tower FX beams/spots/flames cleanly and disables bogus sun shadows on glow/FX meshes, works live. */
+	static inline bool bCleanTowerFx = true;
+	/** True for pure light/glow/FX/decal tower meshes that should never cast sun shadows. */
+	static bool IsNonShadowTowerFx(const UStaticMesh* InMesh);
 
 	FTowerArt() = default;
 	void Setup(AActor* InOwner);
@@ -94,6 +98,8 @@ public:
 	void Count(int32& OutParts, int32& OutGroups) const;
 	/** Syncs VSM static shadow caching across all existing pools after bStaticShadow toggles live. */
 	void RefreshStaticShadows();
+	/** Syncs shadow flags on FX/glow tower pools after bCleanTowerFx toggles live. */
+	void RefreshCleanTowerFx();
 
 	/** Whole towers as one mesh. Its handles go through the same calls as those of single parts. */
 	FTowerSkin Skin;
@@ -139,6 +145,7 @@ private:
 		bool bShadowCachedStatic = false;
 		/** When a part of it last changed, in the app's seconds. */
 		double LastMutatedAt = 0.0;
+		bool bInStaticPending = false;
 		TArray<int32> DirtySlots;
 	};
 
@@ -161,6 +168,7 @@ private:
 	void EnablePrevTransforms(FPool& InPool);
 	void SyncPoolVisibility(FPool& InPool);
 	void MarkPoolMutated(FPool& InPool);
+	void QueueStaticShadowCheck(int32 InPoolIdx);
 
 	TWeakObjectPtr<AActor> Owner;
 	TMap<FPoolKey, int32> PoolMap;
@@ -169,6 +177,7 @@ private:
 	TArray<int32> FreeSlots;
 	TArray<int32> DirtyPools;
 	TArray<int32> Settling;
+	TArray<int32> PendingStaticPools;
 	TArray<TPair<int32, int32>> FlushItems;
 	TArray<FTransform> TmpNow, TmpPrev;
 };

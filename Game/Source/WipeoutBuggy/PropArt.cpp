@@ -41,6 +41,39 @@ void FPropArt::PrewarmAllRegistered()
 	}
 }
 
+void FPropArt::SyncAllLazyVelocity()
+{
+	for (FPropArt* Art : LivePropArts())
+	{
+		if (Art && Art->OwnerAlive.IsValid()) Art->SyncLazyVelocity();
+	}
+}
+
+void FPropArt::SyncLazyVelocity()
+{
+	for (TPair<FName, FPiece>& Entry : Pieces)
+	{
+		FPiece& PieceRef = Entry.Value;
+		if (!PieceRef.Pool.Mesh) continue;
+		if (bLazyVelocity)
+		{
+			if (!PieceRef.bEverMoved) PieceRef.Pool.DisablePrevTransforms();
+			if (PieceRef.bAllClipsStatic && PieceRef.Pool.Mesh->bEvaluateWorldPositionOffset)
+			{
+				PieceRef.Pool.Mesh->SetEvaluateWorldPositionOffset(false);
+			}
+		}
+		else
+		{
+			if (!PieceRef.Pool.TracksPrevTransforms()) PieceRef.Pool.EnablePrevTransforms();
+			if (!PieceRef.Pool.Mesh->bEvaluateWorldPositionOffset)
+			{
+				PieceRef.Pool.Mesh->SetEvaluateWorldPositionOffset(true);
+			}
+		}
+	}
+}
+
 void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 {
 	Owner = InOwner;
@@ -68,10 +101,13 @@ void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 		FPiece& Piece = Pieces.Add(FName(*P.Key));
 		Piece.Mesh = J->GetStringField(TEXT("mesh"));
 		Piece.bShadow = J->GetBoolField(TEXT("shadow"));
+		Piece.bAllClipsStatic = true;
 		for (const auto& C : J->GetObjectField(TEXT("clips"))->Values)
 		{
 			const TArray<TSharedPtr<FJsonValue>>& N = C.Value->AsArray();
-			Piece.Clips.Add(FName(*C.Key), { (float)N[0]->AsNumber(), (float)N[1]->AsNumber(), (float)N[2]->AsNumber(), N[3]->AsBool() });
+			const float ClipCount = (float)N[1]->AsNumber();
+			if (ClipCount > 1.01f) Piece.bAllClipsStatic = false;
+			Piece.Clips.Add(FName(*C.Key), { (float)N[0]->AsNumber(), ClipCount, (float)N[2]->AsNumber(), N[3]->AsBool() });
 		}
 		Piece.First = FName(J->GetStringField(TEXT("first")));
 		for (const auto& S : J->GetObjectField(TEXT("spots"))->Values)
@@ -135,8 +171,9 @@ void FPropArt::Make(FName Name)
 	if (M && M->HasAnyFlags(RF_NeedLoad | RF_NeedPostLoad)) M = nullptr;
 	if (!M && FPackageName::DoesPackageExist(Pkg)) M = Cast<UStaticMesh>(Path.TryLoad());
 	if (!M) { UE_LOG(LogTemp, Warning, TEXT("Weapons: no model for %s"), *Name.ToString()); return; }
-	P->Pool.Mesh = FInstancePool::Make(Owner, M, 4, P->bShadow && (bAllowShadows || Name == "LootBox"));
+	P->Pool.Mesh = FInstancePool::Make(Owner, M, 4, P->bShadow && (bAllowShadows || Name == "LootBox"), !bLazyVelocity);
 	P->Pool.Mesh->SetWorldPositionOffsetDisableDistance(0);
+	if (bLazyVelocity && P->bAllClipsStatic) P->Pool.Mesh->SetEvaluateWorldPositionOffset(false);
 	P->Pool.Mesh->BoundsScale = 3.f;
 	P->CachedMesh = P->Pool.Mesh->GetStaticMesh();
 	if (P->CachedMesh)
@@ -332,6 +369,15 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 	if (!P->bActive) { P->bActive = true; ActivePieces.Add(P); }
 	const float F = Frame(*P, Clip, Time);
 	const bool bKnown = Memo && Memo->Seen + 1 >= GFrameCounter;
-	P->Pool.Add(Shown, bKnown ? Memo->At : Shown, { F, bKnown ? Memo->Frame : F, Fade, Flash });
+	const FTransform& WasTf = bKnown ? Memo->At : Shown;
+	if (bKnown
+		&& (!Shown.GetTranslation().Equals(WasTf.GetTranslation(), 0.1)
+			|| !Shown.GetRotation().Equals(WasTf.GetRotation(), 0.002)
+			|| !Shown.GetScale3D().Equals(WasTf.GetScale3D(), 0.002)))
+	{
+		P->bEverMoved = true;
+		if (bLazyVelocity && !P->Pool.TracksPrevTransforms()) P->Pool.EnablePrevTransforms();
+	}
+	P->Pool.Add(Shown, WasTf, { F, bKnown ? Memo->Frame : F, Fade, Flash });
 	if (Memo) { Memo->At = Shown; Memo->Frame = F; Memo->Seen = GFrameCounter; }
 }

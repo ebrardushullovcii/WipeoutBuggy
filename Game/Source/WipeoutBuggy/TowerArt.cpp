@@ -72,6 +72,20 @@ namespace
 		FTowerArt::bInstanceBases,
 		TEXT("Instance standing tower base visuals through FTowerArt (1 = instanced, 0 = per-tower component)."),
 		ECVF_Default);
+
+	FAutoConsoleVariableRef CVarTowerFxClean(
+		TEXT("wb.TowerFxClean"),
+		FTowerArt::bCleanTowerFx,
+		TEXT("Pool tower light beams/spots/flames and skip bogus sun shadows on FX/glow tower meshes (1 = on, 0 = legacy)."),
+		ECVF_Default);
+}
+
+bool FTowerArt::IsNonShadowTowerFx(const UStaticMesh* InMesh)
+{
+	if (!InMesh) return false;
+	const FString MeshName = InMesh->GetName();
+	return MeshName.Contains(TEXT("_FX_")) || MeshName.Contains(TEXT("_Glow")) || MeshName.Contains(TEXT("_Shadow"))
+		|| MeshName.Contains(TEXT("_Mark")) || MeshName.Contains(TEXT("_Splat"));
 }
 
 ETowerStep FTowerView::Evaluate(const FVector& InCenter, double InRadiusCm, bool bAllowThrottle, bool bForceUpdate, bool& InOutWasCulled, double& OutDistCm) const
@@ -153,12 +167,14 @@ void FTowerArt::Clear()
 	Skin.Clear();
 	DirtyPools.Reset();
 	Settling.Reset();
+	PendingStaticPools.Reset();
 	Slots.Reset();
 	FreeSlots.Reset();
 	for (FPool& Pool : Pools)
 	{
 		Pool.DirtySlots.Reset();
 		Pool.bInDirtyList = false;
+		Pool.bInStaticPending = false;
 		MarkPoolMutated(Pool);
 		if (UInstancedStaticMeshComponent* Comp = Pool.Comp.Get())
 		{
@@ -224,21 +240,24 @@ void FTowerArt::EnsureComponent(FPool& InPool)
 	const UWorld* WorldPtr = OwnerPtr->GetWorld();
 	if (!WorldPtr || WorldPtr->bIsTearingDown) return;
 
-	bool bCastShadow = true;
-	const TArray<FStaticMaterial>& StaticMats = MeshPtr->GetStaticMaterials();
-	if (StaticMats.Num() > 0)
+	bool bCastShadow = !(bCleanTowerFx && IsNonShadowTowerFx(MeshPtr));
+	if (bCastShadow)
 	{
-		bool bAllTranslucent = true;
-		for (const FStaticMaterial& MatSlot : StaticMats)
+		const TArray<FStaticMaterial>& StaticMats = MeshPtr->GetStaticMaterials();
+		if (StaticMats.Num() > 0)
 		{
-			const UMaterialInterface* Mat = MatSlot.MaterialInterface;
-			if (!Mat || (Mat->GetBlendMode() != BLEND_Translucent && Mat->GetBlendMode() != BLEND_Additive && Mat->GetBlendMode() != BLEND_Modulate))
+			bool bAllTranslucent = true;
+			for (const FStaticMaterial& MatSlot : StaticMats)
 			{
-				bAllTranslucent = false;
-				break;
+				const UMaterialInterface* Mat = MatSlot.MaterialInterface;
+				if (!Mat || (Mat->GetBlendMode() != BLEND_Translucent && Mat->GetBlendMode() != BLEND_Additive && Mat->GetBlendMode() != BLEND_Modulate))
+				{
+					bAllTranslucent = false;
+					break;
+				}
 			}
+			if (bAllTranslucent) bCastShadow = false;
 		}
-		if (bAllTranslucent) bCastShadow = false;
 	}
 
 	UInstancedStaticMeshComponent* Comp = NewObject<UPooledMeshComponent>(OwnerPtr, NAME_None, RF_Transient);
@@ -302,6 +321,15 @@ void FTowerArt::MarkPoolMutated(FPool& InPool)
 	}
 }
 
+void FTowerArt::QueueStaticShadowCheck(int32 InPoolIdx)
+{
+	if (!bStaticShadow || !Pools.IsValidIndex(InPoolIdx)) return;
+	FPool& TargetPool = Pools[InPoolIdx];
+	if (TargetPool.bHasPrev || TargetPool.bShadowCachedStatic || TargetPool.bInStaticPending) return;
+	TargetPool.bInStaticPending = true;
+	PendingStaticPools.Add(InPoolIdx);
+}
+
 void FTowerArt::ApplyCullDistances(FPool& InPool)
 {
 	UInstancedStaticMeshComponent* Comp = InPool.Comp.Get();
@@ -339,8 +367,11 @@ void FTowerArt::RefreshStaticShadows()
 {
 	// In seconds, not pictures: a quarter of a second of quiet, whatever the picture rate.
 	const double TimeNow = FApp::GetCurrentTime();
-	for (FPool& Pool : Pools)
+	PendingStaticPools.Reset();
+	for (int32 PoolIdx = 0; PoolIdx < Pools.Num(); ++PoolIdx)
 	{
+		FPool& Pool = Pools[PoolIdx];
+		Pool.bInStaticPending = false;
 		UInstancedStaticMeshComponent* Comp = Pool.Comp.Get();
 		if (!Comp) continue;
 		if (!bStaticShadow || Pool.bHasPrev || Comp->GetInstanceCount() == 0 || !Comp->CastShadow)
@@ -360,6 +391,40 @@ void FTowerArt::RefreshStaticShadows()
 			if (Comp->Mobility != EComponentMobility::Static) Comp->SetMobility(EComponentMobility::Static);
 			else Comp->MarkRenderStateDirty();
 		}
+		else if (!Pool.bShadowCachedStatic)
+		{
+			QueueStaticShadowCheck(PoolIdx);
+		}
+	}
+}
+
+void FTowerArt::RefreshCleanTowerFx()
+{
+	for (FPool& Pool : Pools)
+	{
+		UInstancedStaticMeshComponent* Comp = Pool.Comp.Get();
+		const UStaticMesh* MeshPtr = Pool.Mesh.Get();
+		if (!Comp || !MeshPtr || !IsNonShadowTowerFx(MeshPtr)) continue;
+		bool bWantShadow = !bCleanTowerFx;
+		if (bWantShadow)
+		{
+			const TArray<FStaticMaterial>& StaticMats = MeshPtr->GetStaticMaterials();
+			if (StaticMats.Num() > 0)
+			{
+				bool bAllTrans = true;
+				for (const FStaticMaterial& MatSlot : StaticMats)
+				{
+					const UMaterialInterface* Mat = MatSlot.MaterialInterface;
+					if (!Mat || (Mat->GetBlendMode() != BLEND_Translucent && Mat->GetBlendMode() != BLEND_Additive && Mat->GetBlendMode() != BLEND_Modulate))
+					{
+						bAllTrans = false;
+						break;
+					}
+				}
+				if (bAllTrans) bWantShadow = false;
+			}
+		}
+		if (Comp->CastShadow != bWantShadow) Comp->SetCastShadow(bWantShadow);
 	}
 }
 
@@ -430,7 +495,8 @@ void FTowerArt::EnablePrevTransforms(FPool& InPool)
 int32 FTowerArt::Add(UStaticMesh* InMesh, int32 InLod, const FTransform& InWorldTransform, bool bInDynamic)
 {
 	const FVector Pos = InWorldTransform.GetTranslation();
-	const int32 PoolIdx = FindOrCreatePool(InMesh, InLod, CellCoord(Pos.X), CellCoord(Pos.Y));
+	const bool bMapWideFx = bCleanTowerFx && IsNonShadowTowerFx(InMesh);
+	const int32 PoolIdx = FindOrCreatePool(InMesh, InLod, bMapWideFx ? 0 : CellCoord(Pos.X), bMapWideFx ? 0 : CellCoord(Pos.Y));
 	if (PoolIdx == INDEX_NONE) return InvalidHandle;
 	FPool& Pool = Pools[PoolIdx];
 	if (bInDynamic && !Pool.bHasPrev) EnablePrevTransforms(Pool);
@@ -441,6 +507,7 @@ int32 FTowerArt::Add(UStaticMesh* InMesh, int32 InLod, const FTransform& InWorld
 
 	const FPrimitiveInstanceId NewId = Comp->AddInstanceById(InWorldTransform, false);
 	if (!NewId.IsValid()) return InvalidHandle;
+	QueueStaticShadowCheck(PoolIdx);
 	SyncPoolVisibility(Pool);
 
 	const int32 SlotIdx = FreeSlots.Num() ? FreeSlots.Pop(EAllowShrinking::No) : Slots.AddDefaulted();
@@ -475,11 +542,12 @@ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool 
 	{
 		const FVector NewPos = InWorldTransform.GetTranslation();
 		const int32 OldPoolIdx = Slot.Pool;
+		const bool bSkipFxCells = bCleanTowerFx && IsNonShadowTowerFx(Pools[OldPoolIdx].Mesh.Get());
 		const double MinX = double(Pools[OldPoolIdx].CellX) * CellSizeCm - CellHysteresisCm;
 		const double MaxX = double(Pools[OldPoolIdx].CellX + 1) * CellSizeCm + CellHysteresisCm;
 		const double MinY = double(Pools[OldPoolIdx].CellY) * CellSizeCm - CellHysteresisCm;
 		const double MaxY = double(Pools[OldPoolIdx].CellY + 1) * CellSizeCm + CellHysteresisCm;
-		if (NewPos.X < MinX || NewPos.X > MaxX || NewPos.Y < MinY || NewPos.Y > MaxY)
+		if (!bSkipFxCells && (NewPos.X < MinX || NewPos.X > MaxX || NewPos.Y < MinY || NewPos.Y > MaxY))
 		{
 			// Moving tower (e.g. HermitCrab walking onto a road) crossed a 100 m cell boundary: migrate slot in-place.
 			UStaticMesh* MeshPtr = Pools[OldPoolIdx].Mesh.Get();
@@ -497,8 +565,10 @@ void FTowerArt::Update(int32 InHandle, const FTransform& InWorldTransform, bool 
 					{
 						if (OldComp->IsValidId(Slot.InstanceId)) OldComp->RemoveInstancesById(MakeArrayView(&Slot.InstanceId, 1), false);
 					}
+					QueueStaticShadowCheck(OldPoolIdx);
 					SyncPoolVisibility(Pools[OldPoolIdx]);
 					MarkPoolMutated(DestPool);
+					QueueStaticShadowCheck(NewPoolIdx);
 					Slot.Pool = NewPoolIdx;
 					Slot.InstanceId = NewComp->AddInstanceById(InWorldTransform, false);
 					Slot.LastTf = InWorldTransform;
@@ -563,6 +633,7 @@ void FTowerArt::Remove(int32& InHandle)
 				Comp->RemoveInstancesById(MakeArrayView(&Slot.InstanceId, 1), false);
 			}
 		}
+		QueueStaticShadowCheck(Slot.Pool);
 		SyncPoolVisibility(OldPoolRef);
 	}
 	Slot.bAlive = false;
@@ -648,6 +719,7 @@ void FTowerArt::EndFrame()
 			RunStart = RunEnd;
 		}
 		++FSpeedLab::CurPoolsChanged;
+		QueueStaticShadowCheck(PoolIdx);
 	}
 	DirtyPools.Reset();
 
@@ -681,22 +753,32 @@ void FTowerArt::EndFrame()
 		Settling.RemoveAtSwap(Idx, EAllowShrinking::No);
 	}
 
-	if (bStaticShadow && (NowFrame % 15) == 0)
+	if (bStaticShadow && PendingStaticPools.Num() > 0 && (NowFrame % 15) == 0)
 	{
-		for (FPool& Pool : Pools)
+		const double TimeNow = FApp::GetCurrentTime();
+		for (int32 PendingIdx = PendingStaticPools.Num() - 1; PendingIdx >= 0; --PendingIdx)
 		{
-			if (Pool.bHasPrev || Pool.bShadowCachedStatic) continue;
-			if (FApp::GetCurrentTime() <= Pool.LastMutatedAt + 0.75) continue; // three quarters of a second of quiet, whatever the picture rate
-			if (UInstancedStaticMeshComponent* Comp = Pool.Comp.Get())
+			const int32 PoolIdx = PendingStaticPools[PendingIdx];
+			if (!Pools.IsValidIndex(PoolIdx))
 			{
-				if (Comp->CastShadow && Comp->GetInstanceCount() > 0)
-				{
-					Pool.bShadowCachedStatic = true;
-					Comp->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Static;
-					if (Comp->Mobility != EComponentMobility::Static) Comp->SetMobility(EComponentMobility::Static);
-					else Comp->MarkRenderStateDirty();
-				}
+				PendingStaticPools.RemoveAtSwap(PendingIdx, EAllowShrinking::No);
+				continue;
 			}
+			FPool& Pool = Pools[PoolIdx];
+			UInstancedStaticMeshComponent* Comp = Pool.Comp.Get();
+			if (Pool.bHasPrev || Pool.bShadowCachedStatic || !Comp || !Comp->CastShadow || Comp->GetInstanceCount() == 0)
+			{
+				Pool.bInStaticPending = false;
+				PendingStaticPools.RemoveAtSwap(PendingIdx, EAllowShrinking::No);
+				continue;
+			}
+			if (TimeNow <= Pool.LastMutatedAt + 0.75) continue; // three quarters of a second of quiet, whatever the picture rate
+			Pool.bShadowCachedStatic = true;
+			Pool.bInStaticPending = false;
+			Comp->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Static;
+			if (Comp->Mobility != EComponentMobility::Static) Comp->SetMobility(EComponentMobility::Static);
+			else Comp->MarkRenderStateDirty();
+			PendingStaticPools.RemoveAtSwap(PendingIdx, EAllowShrinking::No);
 		}
 	}
 }

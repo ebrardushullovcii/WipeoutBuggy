@@ -7,6 +7,8 @@
 #include "RoundGame.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
+#include "TowerArt.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -39,6 +41,26 @@ namespace
 	FVector2f Flat(const FVector& P) { return FVector2f(P.X, P.Y); }
 	/** Art that runs along +Y, from here to there. */
 	FTransform Along(const FVector& From, const FVector& To, const FVector& Size) { return FTransform(FRotationMatrix::MakeFromYZ(To - From, FVector::UpVector).ToQuat(), From, Size); }
+
+	struct FGlareStage
+	{
+		TWeakObjectPtr<ARoundGame> Round;
+		TWeakObjectPtr<UStaticMesh> BurnMesh;
+		FInstancePool BurnPool;
+		TArray<int32> PerTowerCounts;
+	};
+	FGlareStage GlareStageNow;
+
+	FGlareStage& GlareStageOf(ARoundGame& InRound)
+	{
+		if (GlareStageNow.Round.Get() != &InRound)
+		{
+			if (GlareStageNow.BurnPool.Mesh && IsValid(GlareStageNow.BurnPool.Mesh)) GlareStageNow.BurnPool.Mesh->DestroyComponent();
+			GlareStageNow = FGlareStage();
+			GlareStageNow.Round = &InRound;
+		}
+		return GlareStageNow;
+	}
 }
 
 class FGlareAct : public FTowerAct
@@ -49,23 +71,44 @@ public:
 	virtual void Begin() override
 	{
 		Sweep = T.GetActorRotation().Yaw + 90.f;
-		if (!Beam) { Beam = Copy("GL_FX_Beam"); if (Beam) Beam->SetVisibility(false); }
-		for (int32 SpotIdx = 0; SpotIdx < 3; ++SpotIdx)
+		const int32 BurnIdx = Piece("GL_FX_Burn");
+		if (UStaticMesh* BurnMeshPtr = BurnIdx != INDEX_NONE ? T.Pieces[BurnIdx].Mesh.Get() : nullptr)
 		{
-			if (!Discs[SpotIdx]) { Discs[SpotIdx] = Copy("GL_FX_Spot"); if (Discs[SpotIdx]) Discs[SpotIdx]->SetVisibility(false); }
+			GlareStageOf(R).BurnMesh = BurnMeshPtr;
 		}
-		if (!Shorts.Mesh)
+		if (!FTowerArt::bCleanTowerFx)
 		{
-			const int32 BurnIdx = Piece("GL_FX_Burn");
-			if (UStaticMesh* BurnMesh = BurnIdx != INDEX_NONE ? T.Pieces[BurnIdx].Mesh.Get() : nullptr)
+			if (!Beam) { Beam = Copy("GL_FX_Beam"); if (Beam) Beam->SetVisibility(false); }
+			for (int32 SpotIdx = 0; SpotIdx < 3; ++SpotIdx)
 			{
-				Shorts.Mesh = FInstancePool::Make(&T, BurnMesh, 0, false, true, 16);
-				T.Keep(Shorts.Mesh);
-				Shorts.End();
+				if (!Discs[SpotIdx]) { Discs[SpotIdx] = Copy("GL_FX_Spot"); if (Discs[SpotIdx]) Discs[SpotIdx]->SetVisibility(false); }
+			}
+			if (!Shorts.Mesh)
+			{
+				if (UStaticMesh* BurnMesh = BurnIdx != INDEX_NONE ? T.Pieces[BurnIdx].Mesh.Get() : nullptr)
+				{
+					Shorts.Mesh = FInstancePool::Make(&T, BurnMesh, 0, false, true, 16);
+					T.Keep(Shorts.Mesh);
+					Shorts.End();
+				}
 			}
 		}
 	}
-	virtual void End() override { FGlare::AreaUntil = 0; } // the next round counts its seconds from the start again
+	void ReleasePooledFx()
+	{
+		if (FTowerArt* Art = R.TowerVisualsOrNull())
+		{
+			if (BeamHandle != FTowerArt::InvalidHandle) Art->Remove(BeamHandle);
+			for (int32 Idx = 0; Idx < 3; ++Idx) if (DiscHandles[Idx] != FTowerArt::InvalidHandle) Art->Remove(DiscHandles[Idx]);
+		}
+		else
+		{
+			BeamHandle = FTowerArt::InvalidHandle;
+			for (int32 Idx = 0; Idx < 3; ++Idx) DiscHandles[Idx] = FTowerArt::InvalidHandle;
+		}
+	}
+	virtual ~FGlareAct() override { ReleasePooledFx(); }
+	virtual void End() override { ReleasePooledFx(); FGlare::AreaUntil = 0; } // the next round counts its seconds from the start again
 
 	virtual void TiersChanged() override { T.SetBlock(400.f); }
 
@@ -336,15 +379,66 @@ private:
 		const float Far = T.Range() * 0.75f, Way = FMath::DegreesToRadians(Sweep);
 		const FVector2f End = Flat(T.GetActorLocation()) + FVector2f(FMath::Cos(Way), FMath::Sin(Way)) * Far;
 		const FVector Ground(End.X, End.Y, C->Ground(End, T.GetActorLocation().Z + 600.f));
+
+		if (FTowerArt::bCleanTowerFx && T.IsInstanced())
+		{
+			if (Beam && Beam->GetVisibleFlag()) Beam->SetVisibility(false);
+			for (int32 SpotIdx = 0; SpotIdx < 3; ++SpotIdx) if (Discs[SpotIdx] && Discs[SpotIdx]->GetVisibleFlag()) Discs[SpotIdx]->SetVisibility(false);
+
+			FTowerArt& Art = R.TowerVisuals();
+			const auto PutPooled = [&](int32& Handle, FName Part, bool bOn, const FTransform& WorldTf)
+			{
+				if (!bOn)
+				{
+					if (Handle != FTowerArt::InvalidHandle) Art.Remove(Handle);
+					return;
+				}
+				if (Handle == FTowerArt::InvalidHandle)
+				{
+					const int32 PartIdx = Piece(Part);
+					if (UStaticMesh* PartMesh = PartIdx != INDEX_NONE ? T.Pieces[PartIdx].Mesh.Get() : nullptr)
+						Handle = Art.Add(PartMesh, 0, WorldTf, false);
+				}
+				else Art.Update(Handle, WorldTf, false);
+			};
+
+			if (bLoose)
+			{
+				const FVector To = bFocusTwo ? FocusTwoAt : Ground;
+				const float Wide = FMath::Sqrt(T.Stat("BeamWidth", 5.f) / 5.f) * 0.8f;
+				PutPooled(BeamHandle, "GL_FX_Beam", true, Along(From, To, FVector(Wide, FVector::Dist(From, To) / BeamLong, Wide)));
+			}
+			else PutPooled(BeamHandle, "GL_FX_Beam", false, FTransform::Identity);
+
+			const auto SpotTf = [this](const FVector& At, float Radius, float Speed) -> FTransform
+			{
+				return FTransform(FQuat(FVector::UpVector, FMath::Fmod(Clock * Speed, 2.f * PI)), FVector(At.X, At.Y, C->Ground(Flat(At), At.Z + 150.f) + 14.f), FVector(Radius / SpotWide, Radius / SpotWide, 1.f));
+			};
+			const bool bCar = bShines && bAimed && !bFocus;
+			const bool bSpot0 = bShines && bSweeps && !bFocusTwo;
+			const bool bSpot1 = bCar || (bShines && bFocus);
+			const bool bSpot2 = bShines && bFocusTwo;
+			PutPooled(DiscHandles[0], "GL_FX_Spot", bSpot0, bSpot0 ? SpotTf(Ground, T.Stat("BeamWidth", 5.f) * 62.f, 1.f) : FTransform::Identity);
+			PutPooled(DiscHandles[1], "GL_FX_Spot", bSpot1, bSpot1 ? SpotTf(bFocus ? FocusAt : AimAt, bFocus ? T.Stat("FocusRadius", 6.f) * 100.f : T.Stat("FollowRadius", 8.f) * 100.f, bFocus ? 3.f : 0.8f) : FTransform::Identity);
+			PutPooled(DiscHandles[2], "GL_FX_Spot", bSpot2, bSpot2 ? SpotTf(FocusTwoAt, T.Stat("FocusRadius", 6.f) * 100.f, -3.f) : FTransform::Identity);
+			return;
+		}
+
+		ReleasePooledFx();
 		if (UStaticMeshComponent* M = Loose(Beam, "GL_FX_Beam", bLoose))
 		{
+			if (!M->CastShadow) M->SetCastShadow(true);
 			const FVector To = bFocusTwo ? FocusTwoAt : Ground;
 			const float Wide = FMath::Sqrt(T.Stat("BeamWidth", 5.f) / 5.f) * 0.8f;
 			M->SetWorldTransform(Along(From, To, FVector(Wide, FVector::Dist(From, To) / BeamLong, Wide)));
 		}
 		const auto Put = [this](UStaticMeshComponent* M, const FVector& At, float Radius, float Speed)
 		{
-			if (M) M->SetWorldTransform(FTransform(FQuat(FVector::UpVector, FMath::Fmod(Clock * Speed, 2.f * PI)), FVector(At.X, At.Y, C->Ground(Flat(At), At.Z + 150.f) + 14.f), FVector(Radius / SpotWide, Radius / SpotWide, 1.f)));
+			if (M)
+			{
+				if (!M->CastShadow) M->SetCastShadow(true);
+				M->SetWorldTransform(FTransform(FQuat(FVector::UpVector, FMath::Fmod(Clock * Speed, 2.f * PI)), FVector(At.X, At.Y, C->Ground(Flat(At), At.Z + 150.f) + 14.f), FVector(Radius / SpotWide, Radius / SpotWide, 1.f)));
+			}
 		};
 		const bool bCar = bShines && bAimed && !bFocus;
 		Put(Loose(Discs[0], "GL_FX_Spot", bShines && bSweeps && !bFocusTwo), Ground, T.Stat("BeamWidth", 5.f) * 62.f, 1.f);
@@ -363,6 +457,11 @@ private:
 	/** Flames on the seat of everybody's shorts, as many as the menu allows. */
 	void DrawShorts(bool bLive)
 	{
+		if (FTowerArt::bCleanTowerFx)
+		{
+			if (Shorts.Mesh && Shorts.HasShownInstances()) { Shorts.Begin(); Shorts.End(); }
+			return;
+		}
 		const double Now = C->Clock();
 		const int32 Most = FMath::Clamp(FMath::RoundToInt(FGlare::Shorts), 0, 60);
 		Shorts.Begin();
@@ -392,6 +491,7 @@ private:
 	FMood Mood = Rest;
 	FInstancePool Shorts;
 	UStaticMeshComponent* Beam = nullptr, *Discs[3] = {};
+	int32 BeamHandle = FTowerArt::InvalidHandle, DiscHandles[3] = { FTowerArt::InvalidHandle, FTowerArt::InvalidHandle, FTowerArt::InvalidHandle };
 	FVector AimAt = FVector::ZeroVector, FocusAt = FVector::ZeroVector, FocusTwoAt = FVector::ZeroVector;
 	/** World degrees of the beam that goes round. */
 	float Sweep = 0.f, Tick = 0.f, Clock = 0.f, HeadYaw = 0.f, HeadPitch = 0.f, EyeYaw = 0.f, EyePitch = 0.f, Flaps = 10.f;
@@ -401,3 +501,69 @@ private:
 };
 
 TSharedPtr<FTowerAct> MakeGlare(ATowerActor& Tower) { return MakeShared<FGlareAct>(Tower); }
+
+void FGlare::FlushSharedShorts(ARoundGame& Round)
+{
+	FGlareStage& Stage = GlareStageOf(Round);
+	if (Stage.BurnPool.Mesh && (!IsValid(Stage.BurnPool.Mesh) || Stage.BurnPool.Mesh->GetOwner() != &Round)) Stage.BurnPool = FInstancePool();
+	if (!FTowerArt::bCleanTowerFx)
+	{
+		if (Stage.BurnPool.Mesh && Stage.BurnPool.HasShownInstances()) { Stage.BurnPool.Begin(); Stage.BurnPool.End(); }
+		return;
+	}
+	UStaticMesh* BurnMeshPtr = Stage.BurnMesh.Get();
+	if (!BurnMeshPtr || !Round.Crowd())
+	{
+		if (Stage.BurnPool.Mesh && Stage.BurnPool.HasShownInstances()) { Stage.BurnPool.Begin(); Stage.BurnPool.End(); }
+		return;
+	}
+	const TArray<TObjectPtr<ATowerActor>>& AllTowers = Round.AllTowers();
+	const int32 NumTowers = AllTowers.Num();
+	if (NumTowers <= 0)
+	{
+		if (Stage.BurnPool.Mesh && Stage.BurnPool.HasShownInstances()) { Stage.BurnPool.Begin(); Stage.BurnPool.End(); }
+		return;
+	}
+	int32 LiveLighthouses = 0;
+	Stage.PerTowerCounts.SetNumUninitialized(NumTowers, EAllowShrinking::No);
+	for (int32 TowIdx = 0; TowIdx < NumTowers; ++TowIdx)
+	{
+		const ATowerActor* Tow = AllTowers[TowIdx];
+		const bool bIsLiveGlare = Tow && Tow->Info && Tow->Info->Name == "Lighthouse" && !Tow->IsKnockedOut() && !Tow->IsHidden();
+		Stage.PerTowerCounts[TowIdx] = bIsLiveGlare ? 0 : -1;
+		if (bIsLiveGlare) ++LiveLighthouses;
+	}
+	if (LiveLighthouses == 0)
+	{
+		if (Stage.BurnPool.Mesh && Stage.BurnPool.HasShownInstances()) { Stage.BurnPool.Begin(); Stage.BurnPool.End(); }
+		return;
+	}
+	const int32 MostPerTower = FMath::Clamp(FMath::RoundToInt(FGlare::Shorts), 0, 60);
+	const ACrowd* CrowdPtr = Round.Crowd();
+	const double Now = CrowdPtr->Clock();
+	const float AnimClock = float(Now);
+	const FViewCull& BurnView = FViewCull::Current(Round.GetWorld());
+
+	if (Stage.BurnPool.Mesh) Stage.BurnPool.Begin();
+	for (const FSurfer& S : CrowdPtr->Surfers)
+	{
+		if (S.bDead || Now >= S.BurnUntil || S.BurnBy < 0 || S.BurnBy >= NumTowers) continue;
+		int32& CountRef = Stage.PerTowerCounts[S.BurnBy];
+		if (CountRef < 0 || CountRef >= MostPerTower) continue;
+		if (!BurnView.InFrustum(S.Pos, 150.f)) continue;
+		if (!Stage.BurnPool.Mesh)
+		{
+			if (!Round.GetRootComponent()) break;
+			Stage.BurnPool.Mesh = FInstancePool::Make(&Round, BurnMeshPtr, 0, false, false, 32);
+			Stage.BurnPool.Begin();
+		}
+		++CountRef;
+		const float YawRad = FMath::DegreesToRadians(S.Yaw);
+		const float Flick = 1.f + 0.18f * FMath::Sin(AnimClock * 17.f + S.Look * 40.f);
+		const FTransform At(FQuat(FVector::UpVector, YawRad - HALF_PI),
+			S.Pos + FVector(-FMath::Cos(YawRad) * 26.f, -FMath::Sin(YawRad) * 26.f, 72.f) * S.Size,
+			FVector(0.8f, 0.8f, 0.8f * Flick) * S.Size);
+		Stage.BurnPool.Add(At);
+	}
+	if (Stage.BurnPool.Mesh) Stage.BurnPool.End();
+}

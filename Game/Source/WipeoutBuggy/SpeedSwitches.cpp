@@ -22,6 +22,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "FightBeat.h"
+#include "Finds.h"
 #include "FxField.h"
 #include "FxStrips.h"
 #include "GameFramework/PlayerController.h"
@@ -34,6 +35,7 @@
 #include "MapActors.h"
 #include "MergedArt.h"
 #include "MapTrick.h"
+#include "MaxAct.h"
 #include "OnePaint.h"
 #include "Materials/Material.h"
 #include "Misc/App.h"
@@ -42,6 +44,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "PooledMesh.h"
+#include "PropArt.h"
 #include "PuffField.h"
 #include "RenderTimer.h"
 #include "RoundController.h"
@@ -833,6 +836,26 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		for (TObjectIterator<ACrowd> It; It; ++It)
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncActivePools();
 	};
+	const auto SetPropLazyVelNow = [](bool bOn)
+	{
+		FPropArt::bLazyVelocity = bOn;
+		FPropArt::SyncAllLazyVelocity();
+	};
+	const auto SetMaxBandsInstNow = [](bool bOn)
+	{
+		FMax::bInstanceBands = bOn;
+	};
+	const auto SetTowerFxCleanNow = [](bool bOn)
+	{
+		FTowerArt::bCleanTowerFx = bOn;
+		for (TObjectIterator<ARoundGame> It; It; ++It)
+		{
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld())
+			{
+				if (FTowerArt* Art = It->TowerVisualsOrNull()) Art->RefreshCleanTowerFx();
+			}
+		}
+	};
 	const auto SetUnregEmptyGroupsNow = [](bool bOn)
 	{
 		FInstancePool::bUnregEmpty = bOn;
@@ -962,7 +985,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 
 	AddOpt("AllOpts", TEXT("OPT ALL: every optimization on vs all off (before)"),
 		{ { TEXT("All optimizations ON"), 1.f }, { TEXT("All optimizations OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow, SetTowerHideEmptyNow, SetTowerStaticShadowNow, SetTowerBaseInstNow, SetCrowdActivePoolsNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow, SetTowerHideEmptyNow, SetTowerStaticShadowNow, SetTowerBaseInstNow, SetCrowdActivePoolsNow, SetPropLazyVelNow, SetMaxBandsInstNow, SetTowerFxCleanNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -978,6 +1001,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetTowerHideEmptyNow(bOn);
 			SetTowerStaticShadowNow(bOn);
 			SetTowerBaseInstNow(bOn);
+			SetMaxBandsInstNow(bOn);
+			SetTowerFxCleanNow(bOn);
 			Sign::bBatch = bOn;
 			Sign::bMeasureCache = bOn;
 			SetWeaponShadowsNow(bOn ? 1 : 0);
@@ -990,6 +1015,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bNatureCull = bOn;
 			FViewCull::bHideEmptyPools = bOn;
 			SetCrowdActivePoolsNow(bOn);
+			SetPropLazyVelNow(bOn);
+			AFinds::bTightCull = bOn;
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
 			FPropArt::bFastPath = bOn;
@@ -1014,7 +1041,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 
 	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
 		{ { TEXT("All C++ opts ON"), 1.f }, { TEXT("All C++ opts OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow, SetTowerHideEmptyNow, SetTowerStaticShadowNow, SetTowerBaseInstNow, SetCrowdActivePoolsNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow, SetTowerHideEmptyNow, SetTowerStaticShadowNow, SetTowerBaseInstNow, SetCrowdActivePoolsNow, SetPropLazyVelNow, SetMaxBandsInstNow, SetTowerFxCleanNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -1030,6 +1057,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetTowerHideEmptyNow(bOn);
 			SetTowerStaticShadowNow(bOn);
 			SetTowerBaseInstNow(bOn);
+			SetMaxBandsInstNow(bOn);
+			SetTowerFxCleanNow(bOn);
 			Sign::bBatch = bOn;
 			Sign::bMeasureCache = bOn;
 			SetWeaponShadowsNow(bOn ? 1 : 0);
@@ -1042,6 +1071,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bNatureCull = bOn;
 			FViewCull::bHideEmptyPools = bOn;
 			SetCrowdActivePoolsNow(bOn);
+			SetPropLazyVelNow(bOn);
+			AFinds::bTightCull = bOn;
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
 			FPropArt::bFastPath = bOn;
@@ -1300,6 +1331,22 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOwn("PuffFadeCut", TEXT("Calm"), TEXT("Skip invisible near & faint swollen puffs"),
 		{ { TEXT("Draw all puffs"), 0.f }, { TEXT("Skip <0.08 + inside 250cm"), 1.f }, { TEXT("Skip <0.16 + close veil"), 2.f } },
 		[](float V) { UPuffField::FadeCutMode = FMath::RoundToInt(V); }, false, true);
+
+	AddOpt("MaxBandsInst", TEXT("OPT: Instance Max Volume sweatbands in 2 shared pools (no shadows)"),
+		{ { TEXT("2 instanced pools"), 1.f }, { TEXT("2 shadow components per tower, as before"), 0.f } },
+		[SetMaxBandsInstNow](float V) { SetMaxBandsInstNow(V > 0.5f); });
+
+	AddOpt("TowerFxClean", TEXT("OPT: Instance Lighthouse beams/spots/flames & skip bogus sun shadows on FX"),
+		{ { TEXT("Instanced & no FX shadows"), 1.f }, { TEXT("Separate shadow components, as before"), 0.f } },
+		[SetTowerFxCleanNow](float V) { SetTowerFxCleanNow(V > 0.5f); });
+
+	AddOpt("PropLazyVel", TEXT("OPT: Skip velocity prev-transforms & WPO on static props/finds until moved"),
+		{ { TEXT("Lazy prev-tf & static WPO off"), 1.f }, { TEXT("Always prev-tf + WPO, as before"), 0.f } },
+		[SetPropLazyVelNow](float V) { SetPropLazyVelNow(V > 0.5f); });
+
+	AddOpt("FindsCull", TEXT("OPT: Tighter far distance culling on map finds (uses live camera)"),
+		{ { TEXT("130 m small / 200 m shrines"), 1.f }, { TEXT("500 m, as before"), 0.f } },
+		[](float V) { AFinds::bTightCull = V > 0.5f; });
 
 	// ================================================================ 1. SURFERS
 	AddOff("SurferThink", TEXT("Surfers"), TEXT("Surfers: thinking and AI"), [](bool bOff) { FSpeedLab::bNoSurferThink = bOff; });
