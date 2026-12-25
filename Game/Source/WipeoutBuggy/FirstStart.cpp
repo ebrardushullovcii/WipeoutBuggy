@@ -37,6 +37,7 @@ namespace FirstStartLocal
 				UE_LOG(LogTemp, Warning, TEXT("FirstStart: this row in DefaultGame.ini has no quality from 0 to 4: %s"), *Row);
 				continue;
 			}
+			if (FParse::Value(*Row, TEXT("RenderSize="), Step.RenderSize)) Step.RenderSize = FMath::Clamp(Step.RenderSize / 5 * 5, 50, 100);
 			FParse::Value(*Row, TEXT("Card="), Step.Card);
 			FParse::Value(*Row, TEXT("Processor="), Step.Processor);
 			FParse::Value(*Row, TEXT("MemoryMB="), Step.MemoryMB);
@@ -96,12 +97,12 @@ FFirstStart::FPick FFirstStart::Pick(const FMeasured& M)
 	const float Card = M.Gpu / FMath::Max(L.Gpu, 1.f) * 100.f / FMath::Max(Dots, .25f), Processor = M.Cpu / FMath::Max(L.Cpu, 1.f) * 100.f;
 	// Something that Windows doesn't say counts as too little. A lower quality is easier to forgive than a first round that stutters.
 	for (const FStep& Step : L.Steps)
-		if (Card >= Step.Card && Processor >= Step.Processor && M.MemoryMB >= Step.MemoryMB && (M.bFull || !Step.bFull)) return { Step.Quality, 100 };
+		if (Card >= Step.Card && Processor >= Step.Processor && M.MemoryMB >= Step.MemoryMB && (M.bFull || !Step.bFull)) return { Step.Quality, Step.RenderSize };
 	if (L.Steps.IsEmpty()) return Careful();
 	// In steps of 5, like the setting. Half the width and height is a quarter of the dots.
 	const FStep& Least = L.Steps.Last();
 	const float Share = FMath::Sqrt(FMath::Clamp(Card / FMath::Max(Least.Card, 1.f), 0.f, 1.f));
-	return { Least.Quality, FMath::Clamp(FMath::FloorToInt32(Share * 20.f + .01f) * 5, 50, 100) };
+	return { Least.Quality, FMath::Clamp(FMath::FloorToInt32(Share * Least.RenderSize / 5.f + .01f) * 5, 50, 100) };
 }
 
 FString FFirstStart::Words(const FPick& P)
@@ -136,8 +137,9 @@ namespace FirstStartLocal
 		{
 			const FFirstStart::FStep& Usual = FFirstStart::UsualLimits().Steps[Row];
 			if (Usual.*Which <= 0.f) return;
-			const TCHAR* const Quality = Names[Usual.Quality];
-			P.Number(*FString::Printf(TEXT("%s from this %s"), Quality, What), Unit, FName(FString::Printf(TEXT("First%s%s"), Quality, Key)), Step, 0, Most, 0,
+			// Two rows may have the same quality with different render sizes, and each needs a line of its own.
+			const FString Quality = FFirstStart::Words({ Usual.Quality, Usual.RenderSize }), Id = Usual.RenderSize < 100 ? FString::Printf(TEXT("%s%d"), Names[Usual.Quality], Usual.RenderSize) : FString(Names[Usual.Quality]);
+			P.Number(*FString::Printf(TEXT("%s from this %s"), *Quality, What), Unit, FName(FString::Printf(TEXT("First%s%s"), *Id, Key)), Step, 0, Most, 0,
 				[Row, Which] { return double(FFirstStart::Limits().Steps[Row].*Which); }, [Row, Which](double V) { FFirstStart::Limits().Steps[Row].*Which = float(V); }).Starts(double(Usual.*Which)).EveryCar();
 		};
 		for (int32 Row = 0; Row < FFirstStart::UsualLimits().Steps.Num(); ++Row)

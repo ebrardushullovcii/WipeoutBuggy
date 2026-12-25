@@ -33,12 +33,12 @@ public:
 	/** One row of the table: a quality, and what a computer needs for it. Shares are in percent of the PC in FLimits, and 0 asks for nothing. */
 	struct FStep
 	{
-		int32 Quality = 4;
+		int32 Quality = 4, RenderSize = 100;
 		float Card = 0.f, Processor = 0.f, MemoryMB = 0.f;
 		/** Only for cards that can do all of DirectX 12. */
 		bool bFull = false;
 	};
-	/** The table, best quality first. The first row that fits counts. A computer too weak for every row gets the last one, drawn smaller inside. */
+	/** The table, best quality first. The first row that fits counts. A computer too weak for every row gets the last one, drawn even smaller inside. */
 	struct FLimits
 	{
 		/** What that one PC measures. */
