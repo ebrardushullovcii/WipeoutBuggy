@@ -4,6 +4,7 @@
     python3 harness/count.py play good            plays one version: 24 rounds on each of the eight maps, at 120 pictures a second
     python3 harness/count.py play good --rounds 48    fewer, for a trial. Rounds that are played are kept
     python3 harness/count.py show good hard ...   the numbers, also from result files of other machines
+    python3 harness/count.py lost good hard ...   what the lost rounds die of, map by map
 
 The seeds are fixed, so two machines play the same rounds. Results: harness/counts/<version>.jsonl, one line a round.
 It needs all eight maps where the harness looks for them (HARNESS_MAPS, see docs/harness.md).
@@ -85,7 +86,7 @@ def play(name, rounds):
         sys.exit(f"No results for {name}")
     OUT.mkdir(exist_ok=True)
     # Only what the count reads: with every mix and every tower a version would be two megabytes.
-    keep = ("map", "seed", "n", "difficulty", "result", "won", "wave", "seconds", "tank", "kills", "repairs", "car_share", "tank_lost_by", "car_lost_by", "lost")
+    keep = ("map", "seed", "n", "difficulty", "result", "won", "wave", "seconds", "tank", "kills", "repairs", "car_share", "tank_lost_by", "car_lost_by", "tank_half_seconds", "lost")
     with (OUT / f"{name}.jsonl").open("w", encoding="utf-8") as to:
         for l in done.read_text(encoding="utf-8").splitlines():
             if l.strip():
@@ -113,9 +114,43 @@ def show(names):
               + (f"   {last[len(last) // 2]:.0f} s" if last else ""))
 
 
+def lost(names):
+    """Where and of what the lost rounds die: one place or one enemy on a map needs a fix there, not a new number for everybody."""
+    for name in names:
+        f = Path(name) if name.endswith(".jsonl") else OUT / f"{name}.jsonl"
+        if not f.exists():
+            print(f"{name}: not played yet")
+            continue
+        rows = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
+        rows = [r for r in rows if not r.get("broken")]
+        print(f"\n{f.stem}: what the lost rounds die of")
+        for m in MAPS.split():
+            mine = [r for r in rows if r["map"] == m]
+            gone = [r for r in mine if not r["won"]]
+            if not mine:
+                continue
+            ends = collections.Counter("tank" if "tank" in r["result"] else "car" if "car" in r["result"] else r["result"] for r in gone)
+            by, car = collections.Counter(), collections.Counter()
+            for r in gone:
+                for k, v in (r.get("tank_lost_by") or {}).items():
+                    by[k] += v
+                for k, v in (r.get("car_lost_by") or {}).items():
+                    car[k] += v
+            share = lambda c: ", ".join(f"{k} {100 * v / max(sum(c.values()), 1):.0f}%" for k, v in c.most_common(3))
+            # The wave that took the most off the tank in each lost round says where it tipped, which is often earlier than where it ended.
+            worst = collections.Counter(max(range(len(r["lost"])), key=lambda i: r["lost"][i][0]) + 1 for r in gone if r.get("lost"))
+            print(f"  {m:<9} lost {len(gone):>2} of {len(mine):<2}  " + " ".join(f"{k}: {v}" for k, v in ends.most_common()))
+            if gone:
+                print(f"            ended in waves {' '.join(str(w) for w in sorted(r['wave'] for r in gone))}")
+                print(f"            the wave that cost the tank most: {', '.join(f'{w} ({n} times)' for w, n in sorted(worst.items()))}")
+                print(f"            the tank lost to: {share(by)}")
+                if ends.get("car"):
+                    print(f"            the car lost to: {share(car)}")
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("what", choices=["list", "play", "show"])
+    a.add_argument("what", choices=["list", "play", "show", "lost"])
     a.add_argument("names", nargs="*")
     a.add_argument("--rounds", type=int, default=192, help="all of them together: 192 is 24 on each map")
     o = a.parse_args()
@@ -124,11 +159,13 @@ def main():
             print(f"{n:<13}{v[0]}")
         return
     names = o.names or list(VERSIONS)
-    wrong = [n for n in names if n not in VERSIONS and not (o.what == "show" and n.endswith(".jsonl"))]
+    wrong = [n for n in names if n not in VERSIONS and not (o.what in ("show", "lost") and n.endswith(".jsonl"))]
     if wrong:
         sys.exit(f"There is no version {', '.join(wrong)}. There are: {', '.join(VERSIONS)}")
     if o.what == "show":
         return show(names)
+    if o.what == "lost":
+        return lost(names)
     for n in names:
         play(n, o.rounds)
     show(names)
