@@ -1,0 +1,644 @@
+// Focused integration tests for high-risk gameplay mechanics that scenario .txt files
+// cannot directly invoke: all 15 active car tricks + ShoppingCart (CarTrick, CarTricksMore,
+// NewCarTricks, HomeCarTricks), both thrown road items (Items, ItemActs), and Endless mode
+// swaps, undo, tier-6 both paths, sell, move, and full-chest rewards (Endless.cpp).
+// Each test group runs in a forked child process after loading Coast once so singletons
+// start clean and crashes are caught per test.
+#include "Stage.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "CarTrick.h"
+#include "Crowd.h"
+#include "Endless.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameData.h"
+#include "InputCoreTypes.h"
+#include "Items.h"
+#include "Loadout.h"
+#include "MergedTowers.h"
+#include "NewCars.h"
+#include "RoundGame.h"
+#include "TowerActor.h"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <functional>
+#include <string>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <vector>
+
+namespace
+{
+	static std::vector<std::string> Failures;
+
+	static void Expect(bool bCond, const std::string& Msg)
+	{
+		if (!bCond) Failures.push_back(Msg);
+	}
+
+	static bool Finite3(const FVector& V)
+	{
+		return std::isfinite(V.X) && std::isfinite(V.Y) && std::isfinite(V.Z);
+	}
+
+	static ARoundGame* FindRound(UWorld* W)
+	{
+		for (TActorIterator<ARoundGame> It(W); It; ++It) return *It;
+		return nullptr;
+	}
+
+	static void StepWorld(UWorld* W, float Seconds, float Dt = 1.f / 60.f)
+	{
+		const int32 Steps = FMath::Max(1, FMath::RoundToInt(Seconds / Dt));
+		for (int32 i = 0; i < Steps && !FStage::bQuit; ++i) W->Step(Dt);
+	}
+
+	static bool CheckAllFinite(const ARoundGame& Round, const std::string& Tag)
+	{
+		if (const ABuggyPawn* Car = Round.Car())
+		{
+			if (!Finite3(Car->GetActorLocation()) || !Finite3(Car->GetState().Velocity))
+			{
+				Failures.push_back(Tag + ": non-finite car transform or velocity");
+				return false;
+			}
+		}
+		for (const FSurfer& S : Round.Crowd()->Surfers)
+		{
+			if (!Finite3(S.Pos) || !std::isfinite(S.Health))
+			{
+				Failures.push_back(Tag + ": non-finite surfer position or health");
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Opens a clean Coast round with the robot player idle so tests control the car directly. */
+	static UWorld* OpenCleanCoast(ARoundGame*& OutRound, ABuggyPawn*& OutCar, int32 Seed = 1)
+	{
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-" + std::to_string(Seed);
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=%d -ProfileDir=%s"), Seed, UTF8_TO_TCHAR(Dir.c_str())), Seed);
+		OutRound = FindRound(W);
+		Expect(OutRound != nullptr, "RoundGame not found");
+		if (!OutRound) return W;
+		OutCar = OutRound->Car();
+		Expect(OutCar != nullptr, "BuggyPawn not found");
+		if (!OutCar) return W;
+		if (OutRound->Arms())
+		{
+			// Drop starting weapon so trick/item damage is attributable cleanly.
+			OutRound->Arms()->Load.Weapons.Reset();
+			OutRound->Arms()->Load.Effects.Reset();
+			OutRound->Arms()->Load.AddUp();
+			OutRound->Arms()->Refresh();
+		}
+		OutRound->Xp = 50000;
+		OutRound->Health = OutRound->MaxHealth = 5000.f;
+		OutRound->TankHealth = OutRound->TankMax = 5000.f;
+		StepWorld(W, 0.1f);
+		return W;
+	}
+
+	/** Picks a flat road-1 spot and direction, places the car cleanly, and optionally spawns surfers ahead. */
+	static void PlaceCarAndCrowd(UWorld* W, ARoundGame* Round, ABuggyPawn* Car, float Along, float CarSpeed, float LiftCm, int32 SurferCount, bool bAddBoss, bool bAddFlyer, FVector& OutCrowdCenter)
+	{
+		const FRoad& R = Round->Map().Roads[0];
+		const FVector2f P0 = R.At(Along), P1 = R.At(Along + 12.f);
+		const FVector2f Fwd2 = (P1 - P0).GetSafeNormal();
+		const FVector Fwd(Fwd2.X, Fwd2.Y, 0.f);
+		const float Z0 = Round->Crowd()->Ground(P0, 1500.f);
+		if (LiftCm > 0.f)
+		{
+			Car->PlaceAt(FVector(P0.X, P0.Y, Z0), Fwd, CarSpeed);
+			Car->SetActorLocation(Car->GetActorLocation() + FVector(0.0, 0.0, double(LiftCm)), false, nullptr, ETeleportType::TeleportPhysics);
+		}
+		else
+		{
+			Car->PlaceAt(FVector(P0.X, P0.Y, Z0), Fwd, CarSpeed);
+		}
+
+		const FVector2f Ahead = P0 + Fwd2 * 600.f; // 6 m in front of car
+		const float ZAhead = Round->Crowd()->Ground(Ahead, 1500.f);
+		OutCrowdCenter = FVector(Ahead.X, Ahead.Y, ZAhead);
+
+		for (int32 i = 0; i < SurferCount; ++i)
+		{
+			const float Angle = (float(i) / FMath::Max(SurferCount, 1)) * 2.f * PI;
+			const float Rad = 120.f + (i % 3) * 140.f;
+			const FVector2f At = Ahead + FVector2f(FMath::Cos(Angle) * Rad, FMath::Sin(Angle) * Rad);
+			FSurfer& S = Round->Crowd()->Spawn("SurferNoodles", 0, Along + 6.f, 0.f, 1.f, 0.1f);
+			S.Pos = S.Was = FVector(At.X, At.Y, Round->Crowd()->Ground(At, 1500.f) + S.Lift);
+			++Round->WaveSize;
+		}
+		if (bAddBoss)
+		{
+			const FVector2f At = Ahead + Fwd2 * 250.f;
+			FSurfer& B = Round->Crowd()->Spawn("SurfVan", 0, Along + 8.f, 0.f, 1.f, 0.1f);
+			B.Pos = B.Was = FVector(At.X, At.Y, Round->Crowd()->Ground(At, 1500.f) + B.Lift);
+			++Round->WaveSize;
+		}
+		if (bAddFlyer)
+		{
+			const FVector2f At = Ahead - Fwd2 * 100.f;
+			FSurfer& F = Round->Crowd()->Spawn("KiteSurfer", 0, Along + 5.f, 0.f, 1.f, 0.1f);
+			F.Pos = F.Was = FVector(At.X, At.Y, Round->Crowd()->Ground(At, 1500.f) + F.Lift);
+			++Round->WaveSize;
+		}
+		(void)W;
+	}
+
+	// ================================================================ 1. Active car tricks (all 15 + ShoppingCart)
+
+	static void TestCarTrick(FName CarName, bool bNeedsAir, float StartSpeed, bool bNeedsTargetTower)
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 7);
+		if (!Round || !Car) return;
+
+		Round->StartWave();
+		StepWorld(W, 0.1f);
+
+		// Build a tower on a road-adjacent square so tower-interacting tricks/bonuses have a live tower.
+		if (bNeedsTargetTower)
+		{
+			for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+				if (Round->Build(s, "WaterCannon")) break;
+		}
+
+		Car->DriveThis(CarName);
+		Round->ResetTrick();
+		const std::string Tag = std::string("CarTrick:") + ToUtf8(*CarName.ToString());
+		Expect(Car->Model().Name == CarName, Tag + ": DriveThis did not switch car model");
+		Expect(Round->Trick.Exists(), Tag + ": Trick.Exists() is false");
+
+		FVector CrowdCenter;
+		// Place car on flat stretch of Road 0 (180m) with no surfers yet so suspension settles cleanly.
+		PlaceCarAndCrowd(W, Round, Car, 180.f, StartSpeed, bNeedsAir ? 600.f : 0.f, 0, false, false, CrowdCenter);
+
+		if (bNeedsAir)
+		{
+			// Let the car be airborne long enough to pass AirTime >= 0.15s before slamming down.
+			StepWorld(W, 0.25f);
+		}
+		else
+		{
+			// Step until wheels are grounded (and speed >= 6.5 m/s for Motorcycle Wheelie), up to 1.5s.
+			FBuggyInput Gas;
+			Gas.Throttle = StartSpeed > 0.f ? 1.f : 0.f;
+			for (int32 i = 0; i < 90; ++i)
+			{
+				Car->bAutoDrive = true;
+				Car->AutoInput = Gas;
+				W->Step(1.f / 60.f);
+				const FBuggyState& St = Car->GetState();
+				if (St.GroundedWheels >= 2 && (CarName != "Motorcycle" || St.ForwardSpeed >= 650.f) && i >= 6) break;
+			}
+		}
+
+		// Spawn surfers + boss right in front of the settled car so every trick has live targets!
+		{
+			const FVector CurPos = Car->GetActorLocation();
+			const FVector CurFwd = Car->GetActorForwardVector().GetSafeNormal2D();
+			const FVector2f Ahead(float(CurPos.X + CurFwd.X * 500.0), float(CurPos.Y + CurFwd.Y * 500.0));
+			for (int32 i = 0; i < 14; ++i)
+			{
+				const float Angle = (float(i) / 14.f) * 2.f * PI;
+				const float Rad = 100.f + (i % 3) * 140.f;
+				const FVector2f P = Ahead + FVector2f(FMath::Cos(Angle) * Rad, FMath::Sin(Angle) * Rad);
+				FSurfer& S = Round->Crowd()->Spawn("SurferNoodles", 0, 186.f, 0.f, 1.f, 0.1f);
+				S.Pos = S.Was = FVector(P.X, P.Y, Round->Crowd()->Ground(P, 1500.f) + S.Lift);
+				++Round->WaveSize;
+			}
+			const FVector2f BP = Ahead + FVector2f(float(CurFwd.X * 250.0), float(CurFwd.Y * 250.0));
+			FSurfer& B = Round->Crowd()->Spawn("SurfVan", 0, 188.f, 0.f, 1.f, 0.1f);
+			B.Pos = B.Was = FVector(BP.X, BP.Y, Round->Crowd()->Ground(BP, 1500.f) + B.Lift);
+			++Round->WaveSize;
+		}
+
+		Round->Trick.MakeReady();
+		const int32 UsedBefore = Round->Trick.Used;
+		const bool bPressed = Round->Trick.Press(*Round);
+		Expect(bPressed, Tag + ": Trick.Press() returned false (Grounded=" + std::to_string(Car->GetState().GroundedWheels) + ", FwdSpd=" + std::to_string(int(Car->GetState().ForwardSpeed)) + ", AirT=" + std::to_string(Car->GetState().AirTime) + ")");
+		Expect(Round->Trick.Used == UsedBefore + 1, Tag + ": Trick.Used did not increment");
+
+		bool bSawWheelieRate = false;
+		// Drive gently into the crowd during the trick so Meets() / collision paths execute too.
+		FBuggyInput Drive;
+		Drive.Throttle = 0.6f;
+
+		for (int32 step = 0; step < 360; ++step) // 6 seconds at 60 Hz
+		{
+			if (step == 60) Drive.Steer = 0.3f;
+			if (step == 120) Drive.Steer = -0.3f;
+			Car->bAutoDrive = true;
+			Car->AutoInput = Drive;
+			W->Step(1.f / 60.f);
+			if (CarName == "Motorcycle" && Round->Trick.FireRate() > 0.f) bSawWheelieRate = true;
+		}
+
+		if (CarName == "Motorcycle") Expect(bSawWheelieRate, Tag + ": Wheelie never raised FireRate()");
+		// Ensure trick completed cleanly or can be dropped cleanly.
+		if (Round->Trick.IsOn()) Round->Trick.Drop(*Round);
+		Expect(!Round->Trick.IsOn(), Tag + ": Trick still active after completion/drop");
+		CheckAllFinite(*Round, Tag);
+	}
+
+	static void TestAllCarTricksGroup1()
+	{
+		TestCarTrick("Buggy", false, 12.f, true);
+		TestCarTrick("Motorcycle", false, 14.f, true);
+		TestCarTrick("MonsterTruck", true, 8.f, true);
+		TestCarTrick("TowTruck", false, 8.f, true);
+		TestCarTrick("IceCreamTruck", false, 8.f, true);
+	}
+
+	static void TestAllCarTricksGroup2()
+	{
+		TestCarTrick("Lawnmower", false, 10.f, true);
+		TestCarTrick("BumperCar", false, 12.f, true);
+		TestCarTrick("SwanBoat", false, 12.f, true);
+		TestCarTrick("Dragster", false, 18.f, true);
+		TestCarTrick("StretchLimo", false, 10.f, true);
+	}
+
+	static void TestAllCarTricksGroup3()
+	{
+		TestCarTrick("SnowCat", false, 10.f, true);
+		TestCarTrick("PopcornHarvester", false, 10.f, true);
+		TestCarTrick("RunawayPiano", false, 10.f, true);
+		TestCarTrick("LostLuggage", false, 12.f, true);
+		TestCarTrick("FlyingSaucer", false, 10.f, true);
+	}
+
+	static void TestShoppingCartDrivesCleanly()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 11);
+		if (!Round || !Car) return;
+		Round->StartWave();
+		Car->DriveThis("ShoppingCart");
+		Round->ResetTrick();
+		Expect(Car->Model().Name == "ShoppingCart", "ShoppingCart: DriveThis did not switch model");
+		FBuggyInput Gas;
+		Gas.Throttle = 0.8f;
+		for (int32 i = 0; i < 120; ++i)
+		{
+			Car->bAutoDrive = true;
+			Car->AutoInput = Gas;
+			W->Step(1.f / 60.f);
+		}
+		CheckAllFinite(*Round, "ShoppingCart");
+	}
+
+	// ================================================================ 2. Thrown road items (Items.cpp + ItemActs.cpp)
+
+	static void TestGrandpaSleepAndWake()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 21);
+		if (!Round || !Car) return;
+		AItemThrower* Thrower = Round->Items();
+		Expect(Thrower != nullptr, "Grandpa: Round->Items() is null");
+		if (!Thrower) return;
+
+		Round->StartWave();
+		StepWorld(W, 0.1f);
+		Round->Crowd()->Clear();
+
+		FVector CrowdCenter;
+		PlaceCarAndCrowd(W, Round, Car, 220.f, 0.f, 0.f, 2, false, false, CrowdCenter);
+		StepWorld(W, 0.1f);
+
+		// Throw Grandpa (slot 0) straight onto the 2 surfers (< SleepsBelow = 4): he must stay asleep.
+		Expect(Thrower->Left(0) >= 1, "Grandpa: slot 0 not ready at start of wave");
+		Thrower->Press(0, EKeys::Q);
+		Thrower->Aim(FVector2f::ZeroVector, 0.25f);
+		Expect(Thrower->IsHeld(), "Grandpa: IsHeld() false after Press+Aim");
+		Thrower->Throw(0, CrowdCenter, false);
+		Thrower->Cancel();
+		Expect(Thrower->Left(0) == 0, "Grandpa: slot 0 count did not decrement");
+
+		StepWorld(W, 3.0f);
+		Expect(Thrower->Beaten[0] == 0, "Grandpa: shouted with only 2 surfers nearby (expected sleep below 4)");
+
+		// Now bring 8 slowed/high-HP surfers + a boss + a flyer right on top of sleeping Grandpa so they remain
+		// inside WakeReach for WakeSeconds and wake him up!
+		const FVector2f GrandpaAt = Thrower->LastAt(0);
+		const FVector2f WakeSpot = GrandpaAt.IsNearlyZero() ? FVector2f(CrowdCenter.X, CrowdCenter.Y) : GrandpaAt;
+		for (int32 i = 0; i < 8; ++i)
+		{
+			const float A = float(i) * (2.f * PI / 8.f);
+			const FVector2f P = WakeSpot + FVector2f(FMath::Cos(A) * 120.f, FMath::Sin(A) * 120.f);
+			FSurfer& S = Round->Crowd()->Spawn("SurferKitchen", 0, 226.f, 0.f, 1.f, 0.1f);
+			S.Pos = S.Was = FVector(P.X, P.Y, Round->Crowd()->Ground(P, 1500.f) + S.Lift);
+			Round->Crowd()->Stop(S, 3.f, false); // keep them right beside Grandpa long enough to wake him
+			++Round->WaveSize;
+		}
+		{
+			const FVector2f P = WakeSpot + FVector2f(120.f, 0.f);
+			FSurfer& B = Round->Crowd()->Spawn("SurfVan", 0, 226.f, 0.f, 1.f, 0.1f);
+			B.Pos = B.Was = FVector(P.X, P.Y, Round->Crowd()->Ground(P, 1500.f) + B.Lift);
+			++Round->WaveSize;
+		}
+		{
+			const FVector2f P = WakeSpot - FVector2f(120.f, 0.f);
+			FSurfer& F = Round->Crowd()->Spawn("KiteSurfer", 0, 226.f, 0.f, 1.f, 0.1f);
+			F.Pos = F.Was = FVector(P.X, P.Y, Round->Crowd()->Ground(P, 1500.f) + F.Lift);
+			++Round->WaveSize;
+		}
+
+		StepWorld(W, 6.0f);
+		Expect(Thrower->Beaten[0] >= 5, "Grandpa: did not wake and hit crowd once >= 4 surfers arrived (Beaten[0]=" + std::to_string(Thrower->Beaten[0]) + ")");
+		Thrower->Fill();
+		Expect(Thrower->Left(0) >= 1, "Grandpa: Fill() did not restore slot 0");
+		CheckAllFinite(*Round, "Grandpa");
+	}
+
+	static void TestGoatChaseAndButt()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 22);
+		if (!Round || !Car) return;
+		AItemThrower* Thrower = Round->Items();
+		if (!Thrower) { Failures.push_back("Goat: Round->Items() is null"); return; }
+
+		Round->StartWave();
+		StepWorld(W, 0.1f);
+		Round->Crowd()->Clear();
+		Round->SkipQueue();
+
+		FVector CrowdCenter;
+		PlaceCarAndCrowd(W, Round, Car, 60.f, 0.f, 0.f, 12, true, true, CrowdCenter);
+		StepWorld(W, 0.1f);
+
+		// Aim via Press/Aim/Release to exercise aiming ring + crowd snap too.
+		Thrower->Press(1, EKeys::E);
+		Thrower->Aim(FVector2f(50.f, 50.f), 0.35f);
+		Expect(Thrower->IsAiming(), "Goat: IsAiming() false after 0.35s hold");
+		Thrower->Release(1, EKeys::E);
+		Expect(!Thrower->IsHeld(), "Goat: still held after Release");
+		Expect(Thrower->Left(1) == 0, "Goat: slot 1 did not decrement");
+
+		// Step long enough for the goat to fly, land, chase, and headbutt multiple surfers.
+		StepWorld(W, 10.0f);
+		Expect(Thrower->Beaten[1] >= 2, "Goat: did not headbutt surfers after landing (Beaten[1]=" + std::to_string(Thrower->Beaten[1]) + ")");
+		Thrower->Fill();
+		Expect(Thrower->Left(1) >= 1, "Goat: Fill() did not restore slot 1");
+		CheckAllFinite(*Round, "Goat");
+	}
+
+	// ================================================================ 3. Endless rules (Endless.cpp)
+
+	static void TestEndlessSwapsUndoAndTowers()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 31);
+		if (!Round || !Car) return;
+
+		AEndless* Endless = AEndless::Of(Round);
+		Expect(Endless != nullptr, "Endless: AEndless::Of(Round) is null");
+		if (!Endless) return;
+
+		// Before endless: CanSwap() must be false, BothPaths must be false.
+		Expect(!Endless->CanSwap(), "Endless: CanSwap() true before entering endless");
+		Expect(!AEndless::BothPaths(Round), "Endless: BothPaths() true before entering endless");
+
+		// Enter endless mode cleanly between waves.
+		Round->bEndless = true;
+		Round->Phase = ERoundPhase::Ready;
+		Round->WaveNow = 31;
+		Round->UsualWaves = 30;
+		StepWorld(W, 0.05f);
+
+		Expect(Endless->CanSwap(), "Endless: CanSwap() false in Ready phase of endless");
+		Expect(AEndless::BothPaths(Round), "Endless: BothPaths() false in endless");
+
+		// Equip weapons and effects, including a merged weapon with an explicit BornIn wave.
+		FLoadout& Load = Round->Arms()->Load;
+		Load.Give("SquirtGun", 4);
+		Load.Give("Tsunami", 1);
+		Load.Give("BiggerArea", 2);
+		Round->Arms()->Refresh();
+		Round->Arms()->SetBornIn("Tsunami", 10);
+		Expect(Round->Arms()->BornIn("Tsunami") == 10, "Endless: SetBornIn did not set Tsunami born wave");
+
+		const TArray<FName> WChoices = Endless->Choices(false);
+		const TArray<FName> EChoices = Endless->Choices(true);
+		Expect(WChoices.Num() > 5, "Endless: Choices(false) returned too few weapons");
+		Expect(EChoices.Num() > 5, "Endless: Choices(true) returned too few effects");
+		Expect(!WChoices.Contains("SquirtGun"), "Endless: Choices(false) included already-carried weapon");
+		Expect(!WChoices.Contains("Tsunami"), "Endless: Choices(false) included super weapon");
+		Expect(!EChoices.Contains("BiggerArea"), "Endless: Choices(true) included already-carried effect");
+
+		// Weapon swap + Undo restores exact prior level.
+		const FName NewW = WChoices[0];
+		Expect(Endless->Replace("SquirtGun", NewW), "Endless: Replace(SquirtGun) failed");
+		Expect(Load.WeaponLevel("SquirtGun") == 0 && Load.WeaponLevel(NewW) >= 1, "Endless: Replace did not swap weapon");
+		Expect(Endless->CanUndo(), "Endless: CanUndo() false right after weapon Replace");
+		Expect(Endless->Undo(), "Endless: Undo() failed for weapon");
+		Expect(Load.WeaponLevel("SquirtGun") == 4 && Load.WeaponLevel(NewW) == 0, "Endless: Undo did not restore SquirtGun L4");
+
+		// Merged weapon swap + Undo with bUndoKeepsSize=true restores BornIn wave (owner's rule).
+		AEndless::bUndoKeepsSize = true;
+		Expect(Endless->Replace("Tsunami", NewW), "Endless: Replace(Tsunami) failed");
+		Expect(Endless->Undo(), "Endless: Undo(Tsunami) failed");
+		Expect(Round->Arms()->BornIn("Tsunami") == 10, "Endless: Undo did not preserve merged weapon BornIn=10");
+
+		// Merged weapon swap + Undo with bUndoKeepsSize=false does NOT keep old BornIn=10.
+		AEndless::bUndoKeepsSize = false;
+		Expect(Endless->Replace("Tsunami", NewW), "Endless: Replace(Tsunami) with bUndoKeepsSize=false failed");
+		Expect(Endless->Undo(), "Endless: Undo(Tsunami) with bUndoKeepsSize=false failed");
+		Expect(Round->Arms()->BornIn("Tsunami") != 10, "Endless: bUndoKeepsSize=false still kept old BornIn=10");
+		AEndless::bUndoKeepsSize = true;
+
+		// Reject invalid swaps: self-swap, uncarried weapon, super weapon target.
+		Expect(!Endless->Replace("SquirtGun", "SquirtGun"), "Endless: allowed self-swap");
+		Expect(!Endless->Replace("SquirtGun", "Tsunami"), "Endless: allowed swapping into a super weapon");
+		Expect(!Endless->Replace("NonexistentWeapon", NewW), "Endless: allowed swapping an uncarried weapon");
+
+		// Effect swap + Undo restores exact prior effect level.
+		const FName NewE = EChoices[0];
+		Expect(Endless->Replace("BiggerArea", NewE), "Endless: Replace(BiggerArea) failed");
+		Expect(Load.EffectLevel("BiggerArea") == 0 && Load.EffectLevel(NewE) >= 1, "Endless: Replace did not swap effect");
+		Expect(Endless->Undo(), "Endless: Undo() failed for effect");
+		Expect(Load.EffectLevel("BiggerArea") == 2 && Load.EffectLevel(NewE) == 0, "Endless: Undo did not restore BiggerArea L2");
+
+		// Undo expires once a new wave starts.
+		Expect(Endless->Replace("SquirtGun", NewW), "Endless: Replace before wave change failed");
+		Expect(Endless->CanUndo(), "Endless: CanUndo() false before wave change");
+		Round->WaveNow = 32;
+		StepWorld(W, 0.05f);
+		Expect(!Endless->CanUndo(), "Endless: CanUndo() remained true after wave advanced");
+
+		// Build a tower, upgrade BOTH paths to tier 6 (6/6), move it to another site, then sell it and check refund.
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+		{
+			if (!Round->TowerAt(s) && TowerFit::Fits(*Round, Round->Map().Sites[s], "WaterCannon"))
+			{
+				if (SiteA == INDEX_NONE) SiteA = s;
+				else if (SiteB == INDEX_NONE) { SiteB = s; break; }
+			}
+		}
+		Expect(SiteA != INDEX_NONE && SiteB != INDEX_NONE, "Endless: could not find two valid Coast sites");
+		if (SiteA != INDEX_NONE && SiteB != INDEX_NONE)
+		{
+			ATowerActor* T = Round->Build(SiteA, "WaterCannon");
+			Expect(T != nullptr, "Endless: Build(WaterCannon) failed");
+			if (T)
+			{
+				while (T->Tier[0] < 6 && T->CanUpgrade(0)) T->Upgrade(0);
+				while (T->Tier[1] < 6 && T->CanUpgrade(1)) T->Upgrade(1);
+				Expect(T->Tier[0] == 6 && T->Tier[1] == 6, "Endless: could not upgrade both paths to 6/6");
+
+				// Verify LookOf/LeadOf/SetLead keep valid look tiers.
+				const FIntPoint Look = AEndless::LookOf(Round, *T);
+				Expect((Look.X == 6 && Look.Y == 2) || (Look.X == 2 && Look.Y == 6), "Endless: LookOf(6/6) did not pick a valid main path");
+				AEndless::SetLead(Round, *T, 1);
+				Expect(AEndless::LeadOf(Round, *T) == 1, "Endless: SetLead(1) not reflected by LeadOf");
+
+				// Move tower to SiteB and verify tiers + worth preserved.
+				Endless->AddWorth(*T, 500);
+				const int32 RefundBeforeMove = Endless->Refund(*T);
+				Expect(Endless->Move(*T, SiteB), "Endless: Move(SiteA -> SiteB) failed");
+				Expect(Round->TowerAt(SiteA) == nullptr, "Endless: old site still occupied after Move");
+				ATowerActor* Moved = Round->TowerAt(SiteB);
+				Expect(Moved != nullptr, "Endless: new site empty after Move");
+				if (Moved)
+				{
+					Expect(Moved->Tier[0] == 6 && Moved->Tier[1] == 6, "Endless: moved tower lost 6/6 upgrades");
+					Expect(Endless->AddedWorth(*Moved) == 500, "Endless: moved tower lost AddedWorth");
+					Expect(Endless->Refund(*Moved) == RefundBeforeMove, "Endless: moved tower Refund changed");
+
+					// Sell tower and verify exact XP refund + clean removal.
+					const int32 XpBefore = Round->Xp;
+					Expect(Endless->Sell(*Moved), "Endless: Sell() failed");
+					Expect(Round->TowerAt(SiteB) == nullptr, "Endless: site still occupied after Sell");
+					Expect(Round->Xp == XpBefore + RefundBeforeMove, "Endless: Sell() XP refund mismatch");
+				}
+			}
+		}
+
+		// Selling one half of a merged tower splits the merge and keeps the surviving half intact.
+		int32 LinkA = INDEX_NONE, LinkB = INDEX_NONE;
+		for (int32 i = 0; i < Round->Map().Sites.Num() && LinkA == INDEX_NONE; ++i)
+			for (int32 j = i + 1; j < Round->Map().Sites.Num(); ++j)
+				if (FVector::Dist2D(Round->Map().Sites[i].Where, Round->Map().Sites[j].Where) < 1600.0 &&
+				    TowerFit::Fits(*Round, Round->Map().Sites[i], "WaterCannon") &&
+				    TowerFit::Fits(*Round, Round->Map().Sites[j], "Freezer"))
+				{ LinkA = i; LinkB = j; break; }
+		if (LinkA != INDEX_NONE && LinkB != INDEX_NONE)
+		{
+			ATowerActor* TA = Round->Build(LinkA, "WaterCannon");
+			ATowerActor* TB = Round->Build(LinkB, "Freezer");
+			if (TA && TB)
+			{
+				while (TA->Tier[0] < 6 && TA->CanUpgrade(0)) TA->Upgrade(0);
+				while (TB->Tier[0] < 6 && TB->CanUpgrade(0)) TB->Upgrade(0);
+				Round->LinkTowers();
+				if (MergedTowers::Merge(*Round, *TA, *TB))
+				{
+					Expect(MergedTowers::Whole(*Round, *TA) != nullptr, "Endless: merged pair missing Whole()");
+					Expect(Endless->Sell(*TA), "Endless: Sell() on merged half failed");
+					Expect(Round->TowerAt(LinkA) == nullptr, "Endless: sold merged half still occupies LinkA");
+					Expect(Round->TowerAt(LinkB) == TB, "Endless: surviving merged half missing on LinkB");
+					Expect(MergedTowers::Whole(*Round, *TB) == nullptr, "Endless: surviving half still linked to split merge");
+				}
+			}
+		}
+
+		// FullChest in endless awards both XP and car health.
+		Round->Health = Round->MaxHealth - 100.f;
+		const int32 XpBeforeChest = Round->Xp;
+		const float HpBeforeChest = Round->Health;
+		AEndless::FullChest(Round);
+		Expect(Round->Xp > XpBeforeChest, "Endless: FullChest did not grant XP");
+		Expect(Round->Health > HpBeforeChest, "Endless: FullChest did not heal car");
+
+		CheckAllFinite(*Round, "Endless");
+	}
+
+	// ================================================================ forked runner (same pattern as Saves.cpp)
+
+	struct FCase { const char* Name; std::function<void()> Fn; };
+
+#if defined(__clang__)
+	extern "C" int __llvm_profile_write_file(void) __attribute__((weak));
+#endif
+
+	static bool RunInChild(const FCase& C)
+	{
+		std::fflush(stdout);
+		std::fflush(stderr);
+		const pid_t Pid = fork();
+		if (Pid == 0)
+		{
+			Failures.clear();
+			C.Fn();
+			std::error_code Ec;
+			for (const auto& Entry : std::filesystem::directory_iterator("/tmp", Ec))
+			{
+				const std::string Name = Entry.path().filename().string();
+				const std::string Prefix = "wb-mech-" + std::to_string(getpid()) + "-";
+				if (Name.rfind(Prefix, 0) == 0) std::filesystem::remove_all(Entry.path(), Ec);
+			}
+#if defined(__clang__)
+			if (__llvm_profile_write_file) __llvm_profile_write_file();
+#endif
+			if (Failures.empty()) _exit(0);
+			for (const std::string& M : Failures) std::fprintf(stderr, "  FAIL [%s]: %s\n", C.Name, M.c_str());
+			std::fflush(stderr);
+			_exit(1);
+		}
+		int Status = 0;
+		waitpid(Pid, &Status, 0);
+		if (WIFEXITED(Status) && WEXITSTATUS(Status) == 0)
+		{
+			std::printf("PASS %s\n", C.Name);
+			return true;
+		}
+		if (WIFSIGNALED(Status))
+			std::fprintf(stderr, "CRASH %s (signal %d)\n", C.Name, WTERMSIG(Status));
+		else
+			std::fprintf(stderr, "FAIL %s (exit %d)\n", C.Name, WEXITSTATUS(Status));
+		return false;
+	}
+}
+
+int TestMechanics(const std::string& Repo, const std::string& Maps)
+{
+	GLogLevel = ELogVerbosity::Error;
+	FStage::Wake(Repo);
+	if (!FStage::LoadMap(Maps, "Coast"))
+	{
+		std::fprintf(stderr, "mechanics: Coast map missing in %s\n", Maps.c_str());
+		return 1;
+	}
+
+	const std::vector<FCase> Cases = {
+		{ "car_tricks_base_5", TestAllCarTricksGroup1 },
+		{ "car_tricks_new_5", TestAllCarTricksGroup2 },
+		{ "car_tricks_home_5", TestAllCarTricksGroup3 },
+		{ "shopping_cart_drive", TestShoppingCartDrivesCleanly },
+		{ "item_grandpa_sleep_and_wake", TestGrandpaSleepAndWake },
+		{ "item_goat_chase_and_butt", TestGoatChaseAndButt },
+		{ "endless_swaps_undo_towers", TestEndlessSwapsUndoAndTowers },
+	};
+
+	int Passed = 0;
+	for (const FCase& C : Cases)
+		if (RunInChild(C)) ++Passed;
+
+	std::printf("\nMechanics tests: %d/%zu passed\n", Passed, Cases.size());
+	return Passed == int(Cases.size()) ? 0 : 1;
+}

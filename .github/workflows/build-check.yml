@@ -101,6 +101,9 @@ jobs:
       - name: Load and save every save file, healthy and damaged
         run: python3 harness/harness.py saves
 
+      - name: Test active car tricks, thrown road items, and endless rules
+        run: python3 harness/harness.py mechanics
+
       - name: Play scenarios and verify no crashes or errors
         run: |
           python3 harness/harness.py run harness/scenarios/first-look.txt --json /tmp/first-look.json
