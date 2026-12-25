@@ -1622,6 +1622,85 @@ namespace
 		Expect(PrevAfter && PrevAfter->GetIntegerField(TEXT("points")) == 100, ".previous still holds 100 after backup recovery Save, got " + std::to_string(PrevAfter ? PrevAfter->GetIntegerField(TEXT("points")) : -1));
 	}
 
+	static void TestRoundSaveCorruptResultAndNegativeMerge(const std::string& Repo)
+	{
+		// 1. Corrupt non-endless result with waves=1000, cleared=1000 must not award 18,000 pts or poison Profile Best.Of=1000.
+		const std::string Dir = TempDir("rs_bad_res");
+		{
+			UProfile* P = NewProfile(Repo, Dir);
+			P->SetPoints(500);
+		}
+		WriteRaw(Dir + "/Round.json",
+			"{\"version\": 1, \"rounds\": 0, \"round\": {"
+			"\"map\": \"Coast\", \"difficulty\": \"Medium\", \"mode\": \"Normal\", \"endless\": false, \"wave\": 1,"
+			"\"result\": {\"waves\": 1000, \"cleared\": 1000}}}");
+		{
+			ResetRoundSaveSingleton();
+			UProfile* P = NewProfile(Repo, Dir);
+			Expect(FRoundSave::Get().Has(*P), "corrupt result round exists");
+			Expect(FRoundSave::Get().Worth(*P) == 0, "corrupt waves=1000 Worth is 0, got " + std::to_string(FRoundSave::Get().Worth(*P)));
+			FRoundSave::Get().CashIn(*P);
+			Expect(P->Points() == 500, "corrupt waves=1000 CashIn awards 0 points, got " + std::to_string(P->Points()));
+			Expect(P->InFile(TEXT("records")) == 0, "corrupt waves=1000 CashIn does not poison Profile records");
+		}
+
+		// 2. Cleared() and Line() clamp huge endless extra to MostExtra (200).
+		const std::string DirEx = TempDir("rs_cleared_cap");
+		WriteRaw(DirEx + "/Round.json",
+			"{\"version\": 1, \"rounds\": 0, \"round\": {"
+			"\"map\": \"Coast\", \"difficulty\": \"Medium\", \"endless\": true, \"extra\": 100000}}");
+		{
+			ResetRoundSaveSingleton();
+			UProfile* P = NewProfile(Repo, DirEx);
+			Expect(FRoundSave::Get().Has(*P), "huge extra round exists");
+			Expect(FRoundSave::Get().Cleared() == 200, "Cleared() clamped to MostExtra (200), got " + std::to_string(FRoundSave::Get().Cleared()));
+			Expect(FRoundSave::Get().Line() == TEXT("extra wave 201"), "Line() uses clamped extra wave, got " + ToUtf8(*FRoundSave::Get().Line()));
+		}
+
+		// 3. Negative or missing merge index must not clamp to 0 and trigger a spurious merge with tower 0.
+		const std::string DirM = TempDir("rs_neg_merge");
+		const std::string Stage = TempDir("rs_neg_stage");
+		{
+			UProfile* P = nullptr;
+			ARoundGame* R = OpenCoastNormal(Stage, P);
+			if (!R || !P) { Expect(false, "opened Coast stage"); return; }
+			R->Xp = 50000;
+			R->WaveNow = 5;
+			ATowerActor* T0 = R->Build(0, "WaterCannon");
+			ATowerActor* T1 = R->Build(1, "Freezer");
+			Expect(T0 && T1, "built two mergeable towers");
+			if (T0 && T1)
+			{
+				for (int i = 0; i < 6 && T0->CanUpgrade(0); ++i) T0->Upgrade(0);
+				for (int i = 0; i < 6 && T1->CanUpgrade(0); ++i) T1->Upgrade(0);
+			}
+			FRoundSave::Get().Keep(*R, *P);
+		}
+		const TSharedPtr<FJsonObject> Root = ParseJson(ReadRaw(Stage + "/Round.json"));
+		const TSharedPtr<FJsonObject>* RoundObj = nullptr;
+		if (!Root || !Root->TryGetObjectField(TEXT("round"), RoundObj) || !RoundObj) { Expect(false, "parsed stage Round.json"); return; }
+		TArray<TSharedPtr<FJsonValue>> BadMerges;
+		{
+			const TSharedRef<FJsonObject> Neg = MakeShared<FJsonObject>();
+			Neg->SetNumberField(TEXT("one"), -5);
+			Neg->SetNumberField(TEXT("two"), 1);
+			BadMerges.Add(MakeShared<FJsonValueObject>(Neg));
+			const TSharedRef<FJsonObject> Missing = MakeShared<FJsonObject>();
+			Missing->SetNumberField(TEXT("two"), 1);
+			BadMerges.Add(MakeShared<FJsonValueObject>(Missing));
+		}
+		(*RoundObj)->SetArrayField(TEXT("merges"), BadMerges);
+		WriteRaw(DirM + "/Round.json", ToJsonStr(Root.ToSharedRef()));
+		{
+			UProfile* P = nullptr;
+			ARoundGame* R = OpenCoastNormal(DirM, P);
+			if (!R || !P) { Expect(false, "opened Coast load"); return; }
+			Expect(FRoundSave::Get().Load(*R, *P), "loaded round with bad merge indices");
+			Expect(R->Towers.Num() == 2 && !R->Towers[0]->IsHidden() && !R->Towers[1]->IsHidden(),
+				"negative/missing merge index must not merge with tower 0 (towers=" + std::to_string(R->Towers.Num()) + ")");
+		}
+	}
+
 	struct FCase { const char* Name; bool bNeedsMap; void (*Fn)(const std::string&); };
 
 	static bool RunForked(const FCase& C, const std::string& Repo)
@@ -1705,6 +1784,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps)
 		{ "roundsave_huge_endless_extra", true, TestRoundSaveHugeEndlessExtra },
 		{ "roundsave_wrong_and_huge_values", true, TestRoundSaveWrongAndHugeValues },
 		{ "roundsave_corrupt_cashin_protects_profile", false, TestRoundSaveCorruptCashInProtectsProfile },
+		{ "roundsave_corrupt_result_and_negative_merge", true, TestRoundSaveCorruptResultAndNegativeMerge },
 		{ "roundsave_older_version_minimal", true, TestRoundSaveOlderVersionMinimal },
 		{ "roundsave_corrupt_moment", true, TestRoundSaveCorruptMoment },
 		{ "settings_roundtrip_and_backup", false, TestSettingsRoundtripAndBackup },
