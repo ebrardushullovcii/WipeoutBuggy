@@ -144,10 +144,28 @@ def main():
     for r in towers:
         t = r["Name"]
         if t == "MaxVolume":
-            tasks.append(("tower:MaxVolume_pair", tower_scenario("MaxVolume_pair", [
+            # Aura support tower: compare WaterCannon 0/0 alone vs with MaxVolume 0/0 against high-HP SurferKitchen
+            # (so +20-35% damage buffs are not masked by overkilling 6-HP Surfers)
+            kitchen_waves = [
+                "map: Coast",
+                "difficulty: Medium",
+                f"fps: {args.fps}",
+                "waves: 6-6",
+                "player: idle",
+                "xp: 0",
+                "drop: PersonalWave",
+                "place: 32 96 0",
+                "seconds: 26",
+                "rounds: 1",
+                "seed: 1",
+                "set: rules.NonstopFirstSeconds = 0.5",
+                "wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1",
+                "in wave 6 after 0.5: enemies 4 SurferKitchen on road 1 at 212 health 1.05",
+                "in wave 6 after 10.0: enemies 4 SurferKitchen on road 1 at 212 health 1.05",
                 "tower: WaterCannon 0/0 on square 11",
-                "tower: MaxVolume 0/0 on square 9",
-            ], args.fps), 1, maps_dir))
+            ]
+            tasks.append(("tower:MaxVolume_solo", "\n".join(["name: MaxVolume_solo"] + kitchen_waves) + "\n", 1, maps_dir))
+            tasks.append(("tower:MaxVolume_pair", "\n".join(["name: MaxVolume_pair"] + kitchen_waves + ["tower: MaxVolume 0/0 on square 9"]) + "\n", 1, maps_dir))
         elif t == "RampTower":
             tasks.append(("tower:RampTower", tower_scenario("RampTower_0_0", [
                 "tower: RampTower 0/0 on square 11",
@@ -215,10 +233,10 @@ def main():
                 failures.append(f"{label}: {note}")
 
     # 1. Towers
-    wc_solo = float(results["tower:WaterCannon"].get("tower_damage") or 0.0)
+    wc_solo = float(results["tower:MaxVolume_solo"].get("tower_damage") or 0.0)
     wc_max = float(results["tower:MaxVolume_pair"].get("tower_damage") or 0.0)
-    if wc_max <= wc_solo:
-        failures.append(f"tower:MaxVolume: aura did not boost WaterCannon ({wc_max:.1f} <= {wc_solo:.1f})")
+    if wc_solo <= 0.0 or wc_max < wc_solo * 1.15:
+        failures.append(f"tower:MaxVolume: aura did not clearly boost WaterCannon ({wc_max:.1f} vs solo {wc_solo:.1f}, need >= +15%)")
     for r in towers:
         t = r["Name"]
         if t == "MaxVolume":
