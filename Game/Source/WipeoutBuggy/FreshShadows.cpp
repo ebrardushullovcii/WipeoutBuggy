@@ -1,4 +1,4 @@
-// Shadows are drawn afresh, once, after a setting changed that decides which things cast one.
+// Shadows are drawn afresh, once, after a setting changed that decides which things cast one, and once a second into every level.
 //
 // Virtual shadow maps keep the shadows of things that stand still and redraw them only when something moves there. After the shadow quality went
 // down and came back, the shadows that had been left out meanwhile stayed missing: four on the Coast after "r.ShadowQuality" 0 or 1 and back to 5,
@@ -8,6 +8,12 @@
 // This looks at the settings themselves once a picture instead of at who sets them, so the menu's quality, an F1 line, Fast mode and the console
 // all count. Setting the lights up again costs one longer picture, so it must never come from play: a fight and the merged_crowd scene log none
 // of the "draw their shadows afresh" lines below.
+//
+// A level's first pictures keep shadows too, and they are drawn before the level has swapped its pieces: the lighter paints go on when the level
+// opens and again at 0.1 and at 1 second (OnePaint.cpp). On the Coast four shadows of pieces that had gone stayed on the ground from the start.
+// So the lights are also set up again once in the picture of that last swap. The loading screen is still up then, because it waits for half a
+// second without a long picture (Settle.h), and the swap's own picture is long already. After that this costs nothing.
+#include "FreshShadows.h"
 #include "CoreMinimal.h"
 #include "Components/LightComponent.h"
 #include "Engine/World.h"
@@ -22,10 +28,22 @@ namespace FreshShadowsLocal
 	static IConsoleVariable* Vars[UE_ARRAY_COUNT(Names)] = {};
 	static float Last[UE_ARRAY_COUNT(Names)] = {};
 	static bool bKnown = false;
+	/** The last of the lighter paints' looks while the loading screen is up. They look once more at 4 seconds, in the middle of play, which is too late for this. */
+	static constexpr float StartIsOver = 1.f;
+	static TWeakObjectPtr<UWorld> Started;
+
+	/** True once per level, in the picture in which its start is over. */
+	static bool StartJustOver()
+	{
+		UWorld* World = GWorld;
+		if (!World || !World->IsGameWorld() || Started == World || !World->HasBegunPlay() || World->GetTimeSeconds() <= StartIsOver) return false;
+		Started = World;
+		return FFreshShadows::bAtStart;
+	}
 
 	static void Look()
 	{
-		const TCHAR* Changed = nullptr;
+		const TCHAR* Changed = StartJustOver() ? TEXT("the pieces of the level's start") : nullptr;
 		for (int32 i = 0; i < UE_ARRAY_COUNT(Names); ++i)
 		{
 			if (!Vars[i]) Vars[i] = IConsoleManager::Get().FindConsoleVariable(Names[i]);
