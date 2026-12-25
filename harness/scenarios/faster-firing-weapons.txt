@@ -1,0 +1,214 @@
+# Direct apples-to-apples comparison for InflatableFlamingo, FireTrail, and SunscreenSlick
+# alongside four similar close/around-car weapons (SawWheels, FrostExhaust, PersonalWave, SharkPack)
+# across levels 1-5, without and with FasterFiring 3, plus HalfInterval checks for FireTrail and SunscreenSlick.
+# High enemy health prevents wave-kill ceilings so raw weapon damage and cadence show cleanly.
+name: Interval and FasterFiring for Flamingo, Fire Trail and Sunscreen
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: driver, to crowd 1, towers 0, chests 0
+xp: 0
+seconds: 45
+rounds: 4
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+set: rules.ChestFirstSecond = 999
+set: enemies.SurferNoodles.Health = 50000
+wave 6: 40 SurferNoodles in groups of 8 on road 1 from 0 over 15
+drop: PersonalWave
+place: -115 -33 0
+
+# ---- InflatableFlamingo (fixed: FasterFiring scales orbit & hit rest; base speed unchanged across levels)
+[InflatableFlamingo_L1_Base]
+weapon: InflatableFlamingo 1
+[InflatableFlamingo_L1_FF3]
+weapon: InflatableFlamingo 1
+effect: FasterFiring 3
+[InflatableFlamingo_L2_Base]
+weapon: InflatableFlamingo 2
+[InflatableFlamingo_L2_FF3]
+weapon: InflatableFlamingo 2
+effect: FasterFiring 3
+[InflatableFlamingo_L3_Base]
+weapon: InflatableFlamingo 3
+[InflatableFlamingo_L3_FF3]
+weapon: InflatableFlamingo 3
+effect: FasterFiring 3
+[InflatableFlamingo_L4_Base]
+weapon: InflatableFlamingo 4
+[InflatableFlamingo_L4_FF3]
+weapon: InflatableFlamingo 4
+effect: FasterFiring 3
+[InflatableFlamingo_L5_Base]
+weapon: InflatableFlamingo 5
+[InflatableFlamingo_L5_FF3]
+weapon: InflatableFlamingo 5
+effect: FasterFiring 3
+
+# ---- FireTrail (fixed: Interval column + FasterFiring scale burn tick & tile scan)
+[FireTrail_L1_Base]
+weapon: FireTrail 1
+[FireTrail_L1_FF3]
+weapon: FireTrail 1
+effect: FasterFiring 3
+[FireTrail_L2_Base]
+weapon: FireTrail 2
+[FireTrail_L2_FF3]
+weapon: FireTrail 2
+effect: FasterFiring 3
+[FireTrail_L3_Base]
+weapon: FireTrail 3
+[FireTrail_L3_FF3]
+weapon: FireTrail 3
+effect: FasterFiring 3
+[FireTrail_L4_Base]
+weapon: FireTrail 4
+[FireTrail_L4_FF3]
+weapon: FireTrail 4
+effect: FasterFiring 3
+[FireTrail_L5_Base]
+weapon: FireTrail 5
+[FireTrail_L5_FF3]
+weapon: FireTrail 5
+effect: FasterFiring 3
+[FireTrail_L5_HalfInterval]
+set: weapon_levels.FireTrail_5.Interval = *0.5
+weapon: FireTrail 5
+
+# ---- SunscreenSlick (fixed: Interval column + FasterFiring scale slick tick & patch scan)
+[SunscreenSlick_L1_Base]
+weapon: SunscreenSlick 1
+[SunscreenSlick_L1_FF3]
+weapon: SunscreenSlick 1
+effect: FasterFiring 3
+[SunscreenSlick_L2_Base]
+weapon: SunscreenSlick 2
+[SunscreenSlick_L2_FF3]
+weapon: SunscreenSlick 2
+effect: FasterFiring 3
+[SunscreenSlick_L3_Base]
+weapon: SunscreenSlick 3
+[SunscreenSlick_L3_FF3]
+weapon: SunscreenSlick 3
+effect: FasterFiring 3
+[SunscreenSlick_L4_Base]
+weapon: SunscreenSlick 4
+[SunscreenSlick_L4_FF3]
+weapon: SunscreenSlick 4
+effect: FasterFiring 3
+[SunscreenSlick_L5_Base]
+weapon: SunscreenSlick 5
+[SunscreenSlick_L5_FF3]
+weapon: SunscreenSlick 5
+effect: FasterFiring 3
+[SunscreenSlick_L5_HalfInterval]
+set: weapon_levels.SunscreenSlick_5.Interval = *0.5
+weapon: SunscreenSlick 5
+
+# ---- Peer 1: SawWheels
+[SawWheels_L1_Base]
+weapon: SawWheels 1
+[SawWheels_L1_FF3]
+weapon: SawWheels 1
+effect: FasterFiring 3
+[SawWheels_L2_Base]
+weapon: SawWheels 2
+[SawWheels_L2_FF3]
+weapon: SawWheels 2
+effect: FasterFiring 3
+[SawWheels_L3_Base]
+weapon: SawWheels 3
+[SawWheels_L3_FF3]
+weapon: SawWheels 3
+effect: FasterFiring 3
+[SawWheels_L4_Base]
+weapon: SawWheels 4
+[SawWheels_L4_FF3]
+weapon: SawWheels 4
+effect: FasterFiring 3
+[SawWheels_L5_Base]
+weapon: SawWheels 5
+[SawWheels_L5_FF3]
+weapon: SawWheels 5
+effect: FasterFiring 3
+
+# ---- Peer 2: FrostExhaust
+[FrostExhaust_L1_Base]
+weapon: FrostExhaust 1
+[FrostExhaust_L1_FF3]
+weapon: FrostExhaust 1
+effect: FasterFiring 3
+[FrostExhaust_L2_Base]
+weapon: FrostExhaust 2
+[FrostExhaust_L2_FF3]
+weapon: FrostExhaust 2
+effect: FasterFiring 3
+[FrostExhaust_L3_Base]
+weapon: FrostExhaust 3
+[FrostExhaust_L3_FF3]
+weapon: FrostExhaust 3
+effect: FasterFiring 3
+[FrostExhaust_L4_Base]
+weapon: FrostExhaust 4
+[FrostExhaust_L4_FF3]
+weapon: FrostExhaust 4
+effect: FasterFiring 3
+[FrostExhaust_L5_Base]
+weapon: FrostExhaust 5
+[FrostExhaust_L5_FF3]
+weapon: FrostExhaust 5
+effect: FasterFiring 3
+
+# ---- Peer 3: PersonalWave
+[PersonalWave_L1_Base]
+weapon: PersonalWave 1
+[PersonalWave_L1_FF3]
+weapon: PersonalWave 1
+effect: FasterFiring 3
+[PersonalWave_L2_Base]
+weapon: PersonalWave 2
+[PersonalWave_L2_FF3]
+weapon: PersonalWave 2
+effect: FasterFiring 3
+[PersonalWave_L3_Base]
+weapon: PersonalWave 3
+[PersonalWave_L3_FF3]
+weapon: PersonalWave 3
+effect: FasterFiring 3
+[PersonalWave_L4_Base]
+weapon: PersonalWave 4
+[PersonalWave_L4_FF3]
+weapon: PersonalWave 4
+effect: FasterFiring 3
+[PersonalWave_L5_Base]
+weapon: PersonalWave 5
+[PersonalWave_L5_FF3]
+weapon: PersonalWave 5
+effect: FasterFiring 3
+
+# ---- Peer 4: SharkPack
+[SharkPack_L1_Base]
+weapon: SharkPack 1
+[SharkPack_L1_FF3]
+weapon: SharkPack 1
+effect: FasterFiring 3
+[SharkPack_L2_Base]
+weapon: SharkPack 2
+[SharkPack_L2_FF3]
+weapon: SharkPack 2
+effect: FasterFiring 3
+[SharkPack_L3_Base]
+weapon: SharkPack 3
+[SharkPack_L3_FF3]
+weapon: SharkPack 3
+effect: FasterFiring 3
+[SharkPack_L4_Base]
+weapon: SharkPack 4
+[SharkPack_L4_FF3]
+weapon: SharkPack 4
+effect: FasterFiring 3
+[SharkPack_L5_Base]
+weapon: SharkPack 5
+[SharkPack_L5_FF3]
+weapon: SharkPack 5
+effect: FasterFiring 3

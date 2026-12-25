@@ -1144,8 +1144,11 @@ void AArsenal::MoveBirds(float Dt)
 	const int32 Want = FMath::Clamp(W.Count, 1, 6);
 	while (Birds.Num() > Want) Birds.Pop();
 	while (Birds.Num() < Want) Birds.AddDefaulted();
-	// Once around in a bit over two seconds. On a rope this long he stays clear of the car, and you swing him through the crowd by driving past it.
-	constexpr float Pace = 160.f;
+	// Once around in a bit over two seconds at base rate; FasterFiring speeds up the orbit and hit cadence without changing base speed across levels.
+	const float Pace = FWeaponAct::bFasterTrails
+		? FMath::Clamp(160.f * FMath::Max(RateNow(), 0.1f), 60.f, 600.f)
+		: 160.f;
+	const double RestFor = FWeaponAct::bFasterTrails ? FMath::Clamp(192.0 / Pace, 0.12, 1.8) : 1.2;
 	BirdTurn = FMath::Fmod(BirdTurn + Pace * Dt, 360.f);
 	const float Wide = 175.f * (1.f + Load.Power.Area);
 	for (int32 i = 0; i < Birds.Num(); ++i)
@@ -1180,7 +1183,7 @@ void AArsenal::MoveBirds(float Dt)
 			}
 			double& Rest = B.Rest.FindOrAdd(S->Id);
 			if (T < Rest) continue;
-			Rest = T + 1.2; // once on every way around
+			Rest = T + RestFor; // once on every way around
 			++Shots.FindOrAdd("InflatableFlamingo");
 			B.Hop = 1.f;
 			FBlow Blow; Blow.End = ESurferClip::Swatted;
