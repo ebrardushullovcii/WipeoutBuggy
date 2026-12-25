@@ -229,9 +229,9 @@ void ALootField::Advance(float Dt)
 		if (!B.bLeaving && Left <= 0.f) { B.bLeaving = true; B.Until = T; ++Missed; Round->Noise("ChestGone", B.At); Fx->Foam(B.At + FVector(0, 0, 40), 1.f); }
 		if (!B.bLeaving && !bPicking && Reached == INDEX_NONE && To.Size2D() < 500. + 60. * (Car->GetSize() - 1.f) && FMath::Abs(To.Z) < 420.) Reached = i;
 	}
-	Boxes.RemoveAll([T](const FChest& B) { return B.bLeaving && T - B.Until > LeaveSeconds; });
 	Round->Arms()->Loops.FindOrAdd("chest_hurry_loop") = Hurry;
 	if (Reached != INDEX_NONE && Boxes.IsValidIndex(Reached)) Touch(Reached);
+	Boxes.RemoveAll([T](const FChest& B) { return B.bLeaving && T - B.Until > LeaveSeconds; });
 }
 
 void ALootField::Touch(int32 i)
