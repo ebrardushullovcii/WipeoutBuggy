@@ -74,6 +74,8 @@ struct FDamageFrom
 	FName Weapon;
 	/** Something thrown from the car. Nobody gets angry at the driver because of a goat. */
 	FName Item;
+	/** Step length for continuous tower damage over time, or 0 for a discrete hit. */
+	float Step = 0.f;
 	bool IsCar() const { return Tower == INDEX_NONE && Item.IsNone(); }
 };
 

@@ -580,7 +580,7 @@ void ARoundGame::Fight(float Dt)
 		if (!FSpeedLab::bNoTowerFx)
 		{
 			MoveWaters(Dt);
-			MoveTornadoes(Dt);
+			if (Think > 0.f) MoveTornadoes(Think);
 		}
 		MoveDrops(Dt);
 	}
@@ -1167,9 +1167,9 @@ void ARoundGame::TowersHelpCar(float Dt)
 void ARoundGame::MoveTornadoes(float Dt)
 {
 	const double Now = Surfers->Clock();
+	const float LiftChance = 1.f - FMath::Exp(-3.f * Dt);
 	for (FTornado& T : Tornadoes)
 	{
-		T.Spin += Dt * 7.f;
 		if (T.bChases)
 		{
 			const FSurfer* To = nullptr; float Best = FMath::Square(3000.f);
@@ -1178,19 +1178,18 @@ void ARoundGame::MoveTornadoes(float Dt)
 		}
 		else if (T.bAir) T.At += (T.At - Roads.Tank).GetSafeNormal() * 400.f * Dt; // kites come straight for the tank, so it goes to meet them there
 		else { T.Along = FMath::Max(T.Along - 4.f * Dt, 0.f); T.At = Roads.Roads[T.Road].At(T.Along); }
+		const FDamageFrom From{ T.Tower, NAME_None, NAME_None, Dt };
 		for (FSurfer* S : Surfers->Gather(T.At, T.Radius))
 		{
-			if (!S->bDead && S->Mood != ESurferMood::Fly && S->Info->PushTaken >= 0.8f && Dice.FRand() < Dt * 3.f)
+			if (!S->bDead && S->Mood != ESurferMood::Fly && S->Info->PushTaken >= 0.8f && Dice.FRand() < LiftChance)
 			{
 				// Round and round and out
 				const FVector2f D = (S->Flat() - T.At).GetSafeNormal();
 				Surfers->KnockDown(*S, FVector(-D.Y * 620.f + D.X * 160.f, D.X * 620.f + D.Y * 160.f, 760.f));
 			}
 			Surfers->Stop(*S, 0.5f, false, T.Tower);
-			Surfers->Hurt(*S, T.Dps * Dt, { T.Tower, NAME_None });
+			Surfers->Hurt(*S, T.Dps * Dt, From);
 		}
-		const float Fade = FMath::Clamp(float(T.Until - Now) * 2.f, 0.f, 1.f);
-		FWeaponStage::Funnel(*Effects, FVector(T.At.X, T.At.Y, Surfers->Ground(T.At, 1500.f)), T.Radius * (0.35f + 0.65f * Fade), 1500.f * Fade, T.Spin);
 	}
 	Tornadoes.RemoveAll([Now](const FTornado& T) { return Now >= T.Until; });
 }
@@ -1228,6 +1227,15 @@ void ARoundGame::MoveWaters(float Dt)
 
 void ARoundGame::DrawWater()
 {
+	if (!FSpeedLab::bNoTowerFx)
+	{
+		const double Now = Surfers->Clock();
+		for (const FTornado& T : Tornadoes)
+		{
+			const float Fade = FMath::Clamp(float(T.Until - Now) * 2.f, 0.f, 1.f);
+			FWeaponStage::Funnel(*Effects, FVector(T.At.X, T.At.Y, Surfers->Ground(T.At, 1500.f)), T.Radius * (0.35f + 0.65f * Fade), 1500.f * Fade, float(Now) * 7.f);
+		}
+	}
 	for (const FRollingWave& W : Waters)
 	{
 		const FRoad& R = Roads.Roads[W.Road];

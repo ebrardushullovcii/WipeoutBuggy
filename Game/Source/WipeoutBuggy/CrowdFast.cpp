@@ -168,7 +168,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 		// Step 2: lock-free fast path for ordinary walking/roaming surfers (falls back to serial on any transition or cache miss).
 		FSurfer& S = SurferPtr[Idx];
 		if (!MapPtr || S.bDead || (S.Mood != ESurferMood::Roam && S.Mood != ESurferMood::Walk)) return;
-		if (CrowdNow < S.BurnUntil || CrowdNow < S.StopUntil) return;
+		if ((S.Burn > 0.f && CrowdNow - Dt < S.BurnUntil) || CrowdNow < S.StopUntil) return;
 		if (S.Info->bBoss || S.Info->bFlies || S.Info->bHuntsCar) return;
 		if (bHasSpecial && Crowd.Special.HasJob(S.Id)) return;
 		if (bHasChains && S.Info->Name == ChainSurferName) return;

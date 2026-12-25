@@ -806,7 +806,11 @@ void ACrowd::Advance(float Dt)
 			Round->Beat.Moves(S, Dt);
 			S.MoodTime += Dt;
 			S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
-			if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
+			if (!S.bDead && S.Burn > 0.f && Now - Dt < S.BurnUntil)
+			{
+				const float BurnDt = FMath::Clamp(float(S.BurnUntil - (Now - Dt)), 0.f, Dt);
+				if (BurnDt > 0.f) Hurt(S, S.Burn * BurnDt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
+			}
 			Move(S, Dt, &AwayScratch[i]);
 			if (!S.bDead) { FMapTrick::AfterMove(S, Dt); MeasureLeft(S); }
 		}
@@ -820,7 +824,11 @@ void ACrowd::Advance(float Dt)
 			Round->Beat.Moves(S, Dt);
 			S.MoodTime += Dt;
 			S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
-			if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
+			if (!S.bDead && S.Burn > 0.f && Now - Dt < S.BurnUntil)
+			{
+				const float BurnDt = FMath::Clamp(float(S.BurnUntil - (Now - Dt)), 0.f, Dt);
+				if (BurnDt > 0.f) Hurt(S, S.Burn * BurnDt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
+			}
 			Move(S, Dt);
 			if (!S.bDead) { FMapTrick::AfterMove(S, Dt); MeasureLeft(S); }
 		}

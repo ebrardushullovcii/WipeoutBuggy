@@ -111,7 +111,8 @@ float FNewerEnemies::Takes(FSurfer& S, float Damage, const FDamageFrom& From)
 	// He simply floats.
 	if (T && T->Info && (T->Info->Name == CannonName || T->Info->Name == WhirlpoolName)) Damage *= E->WaterTaken;
 	if (From.Weapon == BurnName) return Damage;
-	const float Rest = FMath::Max(Damage * E->LeastDamage, Damage - E->ShrugsOff * S.MaxHealth);
+	const float Shrug = E->ShrugsOff * S.MaxHealth * (From.Step > 0.f ? From.Step * 60.f : 1.f);
+	const float Rest = FMath::Max(Damage * E->LeastDamage, Damage - Shrug);
 	if (Damage > 0.f && Rest < Damage * 0.5f && Dress.Boing(S, Crowd->Clock())) Round->Noise("BallBounce", S.Pos, 0.35f, 1.25f);
 	return Rest;
 }

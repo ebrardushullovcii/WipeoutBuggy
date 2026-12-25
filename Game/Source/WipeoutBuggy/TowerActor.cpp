@@ -1019,11 +1019,12 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		Round->Fx()->Beam(Muzzle(), End, 55.f + 30.f * Ramp, FLinearColor(1.f, 0.42f, 0.08f), 2.f + Ramp);
 		Round->Fx()->Beam(Muzzle(), End, 26.f + 12.f * Ramp, FLinearColor(1.f, 0.95f, 0.7f), 5.f);
 		if (FMath::FRand() < Dt * 24.f) Round->Fx()->Splash(End, 0.35f, EFxLook::Heat);
+		const FDamageFrom Beam{ Index, NAME_None, NAME_None, Dt };
 		Line(*T, Stat("LineLength") * 100.f, Stat("LineWidth") * 100.f, BeamHits);
-		for (FSurfer* S : BeamHits) if (S != T) { S->WetUntil = Now + Wet; C->Hurt(*S, D * 0.5f, Me); }
+		for (FSurfer* S : BeamHits) if (S != T) { S->WetUntil = Now + Wet; C->Hurt(*S, D * 0.5f, Beam); }
 		BeamHits.Reset();
 		T->WetUntil = Now + Wet;
-		C->Hurt(*T, D * Stat("StrongestDamage", 1.f), Me);
+		C->Hurt(*T, D * Stat("StrongestDamage", 1.f), Beam);
 		return;
 	}
 	if (Cooldown > 0.f)
@@ -1148,10 +1149,11 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	if (IceRoadSlow > 0.f || StormDps > 0.f)
 	{
 		const float StormDmg = StormDps * Dt * Rate;
+		const FDamageFrom Storm{ Index, NAME_None, NAME_None, Dt };
 		for (FSurfer* S : InRange)
 		{
 			if (IceRoadSlow > 0.f) C->Chill(*S, IceRoadSlow, 0.5f, Index);
-			if (StormDps > 0.f) C->Hurt(*S, StormDmg, Me);
+			if (StormDps > 0.f) C->Hurt(*S, StormDmg, Storm);
 		}
 	}
 	if (Stat("SnowmanEvery") > 0.f && InRange.Num() > 3 && Every("man", Stat("SnowmanEvery") / Rate))
@@ -1174,7 +1176,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 			Round->Fx()->Beam(Muzzle(), End, 60.f, FLinearColor(0.25f, 0.75f, 1.f), 2.f);
 			Round->Fx()->Beam(Muzzle(), End, 26.f, FLinearColor(0.9f, 0.98f, 1.f), 5.f);
 			Freeze(*T, 0.4f, !T->Info->bBoss);
-			C->Hurt(*T, Stat("BeamDps") * Dt * Rate, Me);
+			C->Hurt(*T, Stat("BeamDps") * Dt * Rate, { Index, NAME_None, NAME_None, Dt });
 		}
 	}
 	if (Cooldown > 0.f) return;
