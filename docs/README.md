@@ -161,3 +161,5 @@ How to put finished code into the game, and what was checked. Most of it was wri
 |---|---|
 | [findings/frame-rate.md](findings/frame-rate.md) | Frame-rate independence audit across 30, 60, 144 and 500 FPS: measured differences, files and lines, and seeded scenarios |
 | [findings/hitches.md](findings/hitches.md) | Mid-round hitches audit of `Game/Source/WipeoutBuggy`: safe fixes already sent as PRs and ranked report-only stalls (code-analysis estimates) with files, lines and repro steps |
+||||||| e50dbf72
+| [findings/races.md](findings/races.md) | Races audit across all 7 tracks and 16 cars (769 harness races): win-rate tables, overhanging boardwalk traps, car balance, obstacles and repro commands |
