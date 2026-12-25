@@ -82,6 +82,17 @@ namespace ProblemKey
 
 	static ARoundController* Player(const UWorld* W) { return W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr; }
 	static ARoundGame* Round(const UWorld* W) { const ARoundController* C = Player(W); return C ? C->GetRound() : nullptr; }
+
+	static float SinceWhere = 1.f;
+	/** Once a second, because after a crash nobody can ask the game any more. */
+	static void Remember(const UWorld* W)
+	{
+		const ARoundGame* R = Round(W);
+		FString Now = FString::Printf(TEXT("version %s, level %s, %.0f minutes after the start"), *UPlayLog::GameVersion(), *UGameplayStatics::GetCurrentLevelName(W), (FPlatformTime::Seconds() - GStartTime) / 60.0);
+		if (R && R->Crowd()) Now += FString::Printf(TEXT(", map %s, %s, wave %d%s, %.0f s in the round, %d surfers, %d towers, driver %s, car %s"), *R->MapName().ToString(), *R->DifficultyName().ToString(), R->Wave(), R->GetPhase() == ERoundPhase::Fighting ? TEXT(" running") : TEXT(""),
+			R->News.RoundSeconds, R->Crowd()->Alive(), R->AllTowers().Num(), *R->DriverName().ToString(), R->Car() ? *R->Car()->Model().Name.ToString() : TEXT("none"));
+		FCString::Strncpy(FProblems::Where, *Now, UE_ARRAY_COUNT(FProblems::Where));
+	}
 	static UTunePanel* Panel(const UWorld* W) { return W && W->GetGameInstance() ? W->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; }
 	static double R1(double V) { return FMath::RoundToDouble(V * 10.0) / 10.0; }
 
@@ -151,6 +162,7 @@ void FProblems::Press(UWorld* W)
 {
 	using namespace ProblemKey;
 	if (bTyping || ShowIn > 0.f || !W) return;
+	if (!ZipOf.IsEmpty()) MakeZip(Panel(W)); // the one before still waited for its picture
 	if (UPlayLog* Log = UPlayLog::Get(W)) Log->WriteNow();
 	Place = Report(W, Kinds[0], FString());
 	Kind = 0; Words.Reset();
@@ -276,6 +288,7 @@ void FProblems::Tick(UWorld* W, float Real)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_FProblems_Tick);
 	using namespace ProblemKey;
 	if (!W) return;
+	if ((SinceWhere += Real) > 1.f) { SinceWhere = 0.f; Remember(W); }
 	if (ShowIn > 0.f && (ShowIn -= Real) <= 0.f) Show(W);
 	// Without the question, or when the map changed while it was open. After three seconds it goes without a picture.
 	if (!ZipOf.IsEmpty() && !bTyping && ShowIn <= 0.f && ((ZipWaits += Real) > 3.f || PictureThere())) MakeZip(Panel(W));

@@ -28,10 +28,10 @@ In a copy for friends, F3 also puts **one zip on the desktop**, called "Wipeout 
 | `problem.json`, `picture.png`, `moment.json` | The same as in the folder |
 | `round.jsonl` | That round, or the last one of the last 24 hours |
 | `settings.json`, `computer.txt` | Settings of the game, and processor, memory, graphics card, driver, Windows and quality |
-| `crash-1.txt` to `crash-3.txt` | The last crashes of the last two weeks, as text. Never the crash dump, since it holds a piece of the computer's memory. A Shipping build gives addresses, which the `.pdb` of that version turns into places in the code |
+| `crash-1.txt` to `crash-3.txt` | The last crashes of the last two weeks, as text, with the version, map, wave and car as they were at most a second before. Never the crash dump, since it holds a piece of the computer's memory. A Shipping build gives addresses, which the `.pdb` of that version turns into places in the code |
 | `log.txt` | The end of the log, without the lines that hold a permanent number of the computer or an Epic account. A Shipping build writes none |
 
-**The user name, the computer's name and every folder path are taken out** of all texts, also in the log and the crashes. `D:\Games\Buggy\x.exe` becomes `[folder]/x.exe`. In game data a short name stays, because it could be a driver or a tower. The words somebody typed stay too, apart from paths. If the desktop is locked, the zip lands in `Saved\Reports` and that folder opens. The code is `ProblemZip.cpp`, and `python3 harness/harness.py problemzip` tests it with files full of names.
+**The user name, the computer's name and every folder path are taken out** of all texts, also in the log and the crashes. `D:\Games\Buggy\x.exe` becomes `[folder]/x.exe`. In game data a short name stays outside of paths, because it could be a driver or a tower. Lines about headphones and other sound devices go, since those are often called after somebody. **Not found:** a name glued to other letters, like janem2, because cutting pieces out of words would make the log unreadable. The words somebody typed stay too, apart from paths. If the desktop is locked, the zip lands in `Saved\Reports` and that folder opens. The code is `ProblemZip.cpp`, and `python3 harness/harness.py problemzip` tests it with files full of names.
 
 To read one, unpack it into a new folder in `Problems`. `problems.py` then shows it like your own.
 

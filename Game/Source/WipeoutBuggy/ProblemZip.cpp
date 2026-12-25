@@ -88,6 +88,7 @@ namespace ProblemZipParts
 
 	static bool Slash(TCHAR C) { return C == TEXT('/') || C == TEXT('\\'); }
 	static bool Word(TCHAR C) { return FChar::IsAlnum(C) || C == TEXT('_'); }
+	static const TCHAR* const Coded[4][2] = { { TEXT("%3A"), TEXT(":") }, { TEXT("%5C"), TEXT("\\") }, { TEXT("%2F"), TEXT("/") }, { TEXT("%20"), TEXT(" ") } };
 	/** No folder has these in its name. */
 	static bool Ends(TCHAR C) { return C < 32 || C == TEXT(':') || C == TEXT('*') || C == TEXT('?') || C == TEXT('"') || C == TEXT('<') || C == TEXT('>') || C == TEXT('|'); }
 	static bool HoldsPeople(const FString& Folder) { return Folder.Equals(TEXT("Users"), ESearchCase::IgnoreCase) || Folder.Equals(TEXT("home"), ESearchCase::IgnoreCase) || Folder.Equals(TEXT("Documents and Settings"), ESearchCase::IgnoreCase); }
@@ -110,8 +111,23 @@ namespace ProblemZipParts
 		return false;
 	}
 
-	/** Every folder goes, the file's own name stays: "D:\Games\Buggy\game.exe" becomes "[folder]/game.exe". */
-	static FString NoPaths(const FString& S)
+	static FString NoName(const FString& S, const FString& Name, const TCHAR* Instead)
+	{
+		if (Name.Len() < 2) return S;
+		FString Out;
+		int32 From = 0;
+		for (int32 At = 0; (At = S.Find(Name, ESearchCase::IgnoreCase, ESearchDir::FromStart, At)) != INDEX_NONE;)
+		{
+			const int32 End = At + Name.Len();
+			if ((At > 0 && Word(S[At - 1])) || (End < S.Len() && Word(S[End]))) { ++At; continue; }
+			Out += S.Mid(From, At - From) + Instead;
+			From = At = End;
+		}
+		return From ? Out + S.Mid(From) : S;
+	}
+
+	/** Every folder goes, the file's own name stays: "D:\Games\Buggy\game.exe" becomes "[folder]/game.exe". Unless it's a person's or the computer's name, which goes from there in game data too. */
+	static FString NoPaths(const FString& S, const FProblemZip::FParts& Who)
 	{
 		FString Out;
 		Out.Reserve(S.Len());
@@ -136,28 +152,18 @@ namespace ProblemZipParts
 				j = k;
 				while (j < N && Slash(S[j])) ++j;
 			}
-			Out += TEXT("[folder]/");
-			i = j;
+			int32 k = j;
+			while (k < N && !Slash(S[k]) && !Ends(S[k])) ++k;
+			if (k > j && k < N && S[k] == TEXT(':') && FChar::IsAlpha(S[k - 1])) --k; // the next path may already start here
+			FString Leaf = NoName(S.Mid(j, k - j), Who.Machine, TEXT("[computer]"));
+			for (const FString& One : Who.People) Leaf = NoName(Leaf, One, TEXT("[name]"));
+			Out += TEXT("[folder]/") + Leaf;
+			i = FMath::Max(k, i + 1);
 		}
 		return Out;
 	}
 
-	static FString NoName(const FString& S, const FString& Name, const TCHAR* Instead)
-	{
-		if (Name.Len() < 2) return S;
-		FString Out;
-		int32 From = 0;
-		for (int32 At = 0; (At = S.Find(Name, ESearchCase::IgnoreCase, ESearchDir::FromStart, At)) != INDEX_NONE;)
-		{
-			const int32 End = At + Name.Len();
-			if ((At > 0 && Word(S[At - 1])) || (End < S.Len() && Word(S[End]))) { ++At; continue; }
-			Out += S.Mid(From, At - From) + Instead;
-			From = At = End;
-		}
-		return From ? Out + S.Mid(From) : S;
-	}
-
-	/** Unreal writes numbers into its log that belong to this computer or this Epic account for good. Those lines go. */
+	/** Unreal writes numbers into its log that belong to this computer or this Epic account for good, and what the headphones are called, which is often somebody's name. Those lines go. */
 	static FString NoIds(const FString& Log)
 	{
 		TArray<FString> Lines;
@@ -166,7 +172,7 @@ namespace ProblemZipParts
 		Out.Reserve(Log.Len());
 		for (const FString& Line : Lines)
 		{
-			bool bTells = false;
+			bool bTells = Line.Contains(TEXT("LogAudio")) && Line.Contains(TEXT("device"));
 			for (const TCHAR* Id : { TEXT("LoginId"), TEXT("MachineId"), TEXT("AccountId"), TEXT("DeviceId=") }) bTells |= Line.Contains(Id);
 			if (!bTells) Out += Line + TEXT("\n");
 		}
@@ -258,7 +264,10 @@ bool& FProblemZip::On()
 FString FProblemZip::Clean(const FString& Text, const FParts& Who, bool bData)
 {
 	using namespace ProblemZipParts;
-	FString Out = NoPaths(Text);
+	FString Plain = Text;
+	// Some paths come the way a browser writes them.
+	if (Plain.Contains(TEXT("%5C")) || Plain.Contains(TEXT("%2F"))) for (const TCHAR* const* One : { Coded[0], Coded[1], Coded[2], Coded[3] }) Plain = Plain.Replace(One[0], One[1]);
+	FString Out = NoPaths(Plain, Who);
 	if (!bData || Who.Machine.Len() >= 6) Out = NoName(Out, Who.Machine, TEXT("[computer]"));
 	if (!bData) for (const FString& One : Who.People) Out = NoName(Out, One, TEXT("[name]"));
 	return Out;
@@ -375,6 +384,13 @@ FString FProblemZip::ForFriend(const FString& Problem, bool& bElsewhere)
 	P.Machine = FPlatformProcess::ComputerName();
 	for (const FString& One : { FString(FPlatformProcess::UserName(false)), FString(FPlatformProcess::UserName(true)), FPaths::GetCleanFilename(FString(FPlatformProcess::UserHomeDir()).TrimChar(TEXT('/')).TrimChar(TEXT('\\'))) })
 		if (One.Len() > 1) P.People.AddUnique(One);
+	// "Jane Miller" is often only called Jane. Short pieces like "van" are ordinary words.
+	for (const FString& Whole : TArray<FString>(P.People))
+	{
+		TArray<FString> Pieces;
+		Whole.ParseIntoArray(Pieces, TEXT(" "));
+		for (const FString& One : Pieces) if (One.Len() > 3) P.People.AddUnique(One);
+	}
 	P.People.Sort([](const FString& A, const FString& B) { return A.Len() > B.Len(); });
 
 	// That round's own file. Without a round, the last one from today: somebody may press F3 right after it.
@@ -391,8 +407,10 @@ FString FProblemZip::ForFriend(const FString& Problem, bool& bElsewhere)
 		if (All.Num() && FDateTime::UtcNow() - Files.GetTimeStamp(*(Runs / All.Last())) < FTimespan::FromHours(24)) P.Round = Runs / All.Last();
 	}
 
-	const FString File = FString(TEXT("Wipeout Buggy problem ")) + FDateTime::Now().ToString(TEXT("%Y-%m-%d %H.%M.%S")) + TEXT(".zip");
-	if (const FString To = Desktop(); !To.IsEmpty() && Make(P, To / File)) return To / File;
+	const FString To = Desktop(), Called = FString(TEXT("Wipeout Buggy problem ")) + FDateTime::Now().ToString(TEXT("%Y-%m-%d %H.%M.%S"));
+	FString File = Called + TEXT(".zip");
+	for (int32 i = 2; !To.IsEmpty() && i < 9 && FPaths::FileExists(To / File); ++i) File = FString::Printf(TEXT("%s (%d).zip"), *Called, i);
+	if (!To.IsEmpty() && Make(P, To / File)) return To / File;
 	// Windows can forbid games to write on the desktop.
 	bElsewhere = true;
 	const FString Other = FPaths::ConvertRelativePathToFull(UPlayLog::Folder(TEXT("Reports"))) / File;

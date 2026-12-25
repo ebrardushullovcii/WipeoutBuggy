@@ -12,6 +12,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
+#include "Problems.h"
 #include "SpeedSwitches.h"
 
 namespace ShippingSupport
@@ -88,8 +89,8 @@ namespace ShippingSupport
 		FPlatformStackWalk::StackWalkAndDump(StackBuf, UE_ARRAY_COUNT(StackBuf), 1);
 
 		const FString Report = FString::Printf(
-			TEXT("Fatal error: %s\nTimeUTC: %s\nCommandLine: %s\nWriteCrash: 0x%016llx\n[Callstack]\n%s\n"),
-			*Hist, *Stamp, FCommandLine::Get(), uint64(reinterpret_cast<UPTRINT>(&WriteCrash)), ANSI_TO_TCHAR(StackBuf));
+			TEXT("Fatal error: %s\nTimeUTC: %s\nWhere: %s\nCommandLine: %s\nWriteCrash: 0x%016llx\n[Callstack]\n%s\n"),
+			*Hist, *Stamp, FProblems::Where, FCommandLine::Get(), uint64(reinterpret_cast<UPTRINT>(&WriteCrash)), ANSI_TO_TCHAR(StackBuf));
 
 		FString AbsLog;
 		if (FParse::Value(FCommandLine::Get(), TEXT("abslog="), AbsLog) && !AbsLog.IsEmpty())

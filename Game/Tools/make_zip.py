@@ -94,6 +94,7 @@ def own_words(more):
     home, told = Path.home(), text_of(GAME / "Friends/Credits.txt").lower()
     words = {str(home), *more}
     for name in (home.name, getpass.getuser(), socket.gethostname()):
+        if name.lower() not in ("admin", "administrator", "default", "public", "runner", "root"): words.add(f"/{name}/")  # as a folder, however short it is
         if len(name) >= 5 and name.lower() not in told and name.lower() not in ("admin", "administrator", "default", "public", "runner"): words.add(name)
     return sorted(w for w in words if len(w) > 3)
 

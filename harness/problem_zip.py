@@ -20,9 +20,13 @@ LINES = [
     ("Max speed 40, Maximum 50, a/b, 1:2, 10:30", "[name] speed 40, Maximum 50, a/b, 1:2, 10:30", "Max speed 40, Maximum 50, a/b, 1:2, 10:30"),
     ("/Game/Maps/Desert.Desert loaded", "/Game/Maps/Desert.Desert loaded", None),
     ("It got stuck. Then: nothing... why?", "It got stuck. Then: nothing... why?", None),
+    (r"Saved to D:\Saves\JoMiller", "Saved to [folder]/[name]", None),
+    ("D:/a/Jo Miller.sav, then E:/b/c.txt", "[folder]/[name].sav, then [folder]/c.txt", None),
+    (f"at=C%3A%5C{PEOPLE}%5CJoMiller%5Cx.txt", "at=[folder]/x.txt", None),
+    ("100%25 of 5%20x", "100%25 of 5%20x", None),
     (f"https://example.com/{PEOPLE}/list", None, None),
 ]
-SECRET = re.compile(r"jo ?miller|jo%20miller|DESKTOP-4F2K9QX|appdata|[a-z]:[\\/]+[a-z]|spiele|/home/|\\\\|MachineId|0123456789abcdef", re.I)
+SECRET = re.compile(r"jo ?miller|jo%20miller|DESKTOP-4F2K9QX|appdata|[a-z]:[\\/]+[a-z]|spiele|/home/|\\\\|MachineId|airpods|0123456789abcdef", re.I)
 PATH = rf"C:\{PEOPLE}\Jo Miller\AppData\Local\WipeoutBuggy"
 
 
@@ -36,7 +40,7 @@ def fill(at):
     put("round.jsonl", "\n".join(json.dumps({"t": i, "event": "tower", "by": "Max", "file": PATH + r"\r.json"}) for i in range(400)) + '\n{"t": 400, "file": "C:\\\\' + PEOPLE + '\\\\Jo Mil')
     put("Settings.json", json.dumps({"Volume": 0.5, "Computer": "DESKTOP-4F2K9QX"}))
     long = "".join(f"LogTemp: {i} opened {PATH}\\Saved\\{i}.json\n" for i in range(20000))
-    put("game.log", "LogInit: first line\n" + long + 'LogCsvProfiler: Metadata set : loginid="0123456789abcdef"\nLogInit: MachineId=0123456789abcdef\n' + "LogInit: last line for Jo Miller\n")
+    put("game.log", "LogInit: first line\n" + long + 'LogCsvProfiler: Metadata set : loginid="0123456789abcdef"\nLogInit: MachineId=0123456789abcdef\nLogAudioMixer: Display: Using Audio Hardware Device Headphones (Ann\'s AirPods Pro)\n' + "LogInit: last line for Jo Miller\n")
     put("Crashes/ShippingCrash_1.txt", f"Crash in {PATH}\\Binaries\\WipeoutBuggy.exe\n0x7ff6\n")
     put("Crashes/ShippingCrash_old.txt", "too old")
     os.utime(at / "Crashes/ShippingCrash_old.txt", (time.time() - 30 * 86400,) * 2)

@@ -1321,7 +1321,8 @@ void AMenuTest::Fill()
 			{
 				const int64 Picture = IFileManager::Get().FileSize(*(Folder() / TEXT("picture.png"))), Moment = IFileManager::Get().FileSize(*(Folder() / TEXT("moment.json")));
 				UE_LOG(LogTemp, Display, TEXT("MENU: F3 kept a picture of %lld KB and a moment of %lld KB. The world stands still: %d"), Picture / 1024, Moment / 1024, GetWorld()->IsPaused());
-				return FProblems::Moments().Num() == Was->Before + 1 && Picture > 50000 && Moment > 1000 && GetWorld()->IsPaused();
+				UE_LOG(LogTemp, Display, TEXT("MENU: a crash file would say: %s"), FProblems::Where);
+				return FProblems::Moments().Num() == Was->Before + 1 && FCString::Strstr(FProblems::Where, TEXT("wave 1")) && Picture > 50000 && Moment > 1000 && GetWorld()->IsPaused();
 			} },
 			{ TEXT("words"), .8f, [this, Tap] { for (const TCHAR L : FString(TEXT("test"))) Then([Tap, L] { Tap(FKey(*FString::Chr(FChar::ToUpper(L))), L); }); Then([Tap] { Tap(EKeys::Enter); }); }, [this, Folder, ZipTo]
 			{
