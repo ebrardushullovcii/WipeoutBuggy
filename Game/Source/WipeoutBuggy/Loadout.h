@@ -134,6 +134,8 @@ public:
 	int32 WeaponLevel(FName Name) const { return LevelIn(Weapons, Name); }
 	int32 EffectLevel(FName Name) const { return LevelIn(Effects, Name); }
 	static int32 MostWeaponLevel(FName Name);
+	/** Three or more weapons and none near its last level, although the levels together would have finished one. */
+	bool IsSpreadThin() const;
 	/** Level of the effect that opens a merge. With two on the car the higher one counts. */
 	int32 KeyLevel(const FRecipe& R) const { return FMath::Max(EffectLevel(R.Effect), R.HasTwoKeys() ? EffectLevel(R.Effect2) : 0); }
 	/** Which of the two to show: the one that is offered, or the one with the higher level. */

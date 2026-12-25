@@ -1,4 +1,5 @@
 #include "Profile.h"
+#include "Arsenal.h"
 #include "MapActors.h"
 #include "BuggyPawn.h"
 #include "Dom/JsonObject.h"
@@ -115,6 +116,8 @@ void UProfile::ReadAll()
 		LostInRow = Whole(Start, TEXT("lostInRow"), 1000); TipsSeen = Whole(Start, TEXT("easyTips"), 1000); bTipNow = bTipOwed = false;
 		if (Start) Start->TryGetBoolField(TEXT("shortRoundDone"), bShortDone);
 	}
+	bFinishSeen = bFinishNow = bFinishOwed = false;
+	if (Raw) Raw->TryGetBoolField(TEXT("finishTipSeen"), bFinishSeen);
 	Adopt();
 	Choice = FMenuPick();
 	if (const TSharedPtr<FJsonObject> L = Look(Raw, TEXT("lastChoice")))
@@ -200,6 +203,7 @@ void UProfile::Save(bool bWritesBeside)
 	// Only a new start has this. Every other file stays as it always was.
 	if (bGentle) { const TSharedRef<FJsonObject> Start = Child(Root, TEXT("firstHour")); Start->SetBoolField(TEXT("shortRoundDone"), bShortDone); Start->SetNumberField(TEXT("shortRounds"), ShortPlayed); if (LostInRow) Start->SetNumberField(TEXT("lostInRow"), LostInRow); else Start->RemoveField(TEXT("lostInRow")); if (TipsSeen) Start->SetNumberField(TEXT("easyTips"), TipsSeen); else Start->RemoveField(TEXT("easyTips")); }
 	else Root->RemoveField(TEXT("firstHour"));
+	if (bFinishSeen) Root->SetBoolField(TEXT("finishTipSeen"), true); else Root->RemoveField(TEXT("finishTipSeen"));
 	FString ForFile = FSafeFile::MakeText(Root);
 	TextMs = float((FPlatformTime::Seconds() - From) * 1000.0);
 	bWroteBeside = bWritesBeside && FSaveWriter::bBeside;
@@ -399,6 +403,7 @@ FRoundResult UProfile::Read(const ARoundGame& Round, FName Map)
 	// Which bosses come is written with the map.
 	const FDataRow* Place = FGameData::Get().Table("maps").Find(Map);
 	if (Place) for (const FWaveInfo& W : Round.AllWaves()) if (W.Number <= R.Cleared) for (const FWaveGroup& G : W.Groups) { R.bMidBoss |= G.Enemy == Place->Name("MidBoss"); R.bEndBoss |= G.Enemy == Place->Name("EndBoss"); }
+	if (const AArsenal* Arms = Round.Arms()) R.bSpreadThin = Arms->Load.IsSpreadThin();
 	R.Kills = Round.News.Kills; R.Flips = Round.News.TricksLanded; R.Seconds = Round.News.RoundSeconds;
 	return R;
 }
@@ -418,7 +423,7 @@ int32 UProfile::PointsFor(const FRoundResult& R, bool bFirstWin)
 FPay UProfile::FinishRound(const FRoundResult& R)
 {
 	Adopt(); Settle();
-	GivenNow = 0; bTipNow = bTipOwed = false;
+	GivenNow = 0; bTipNow = bTipOwed = bFinishNow = bFinishOwed = false;
 	if (R.bShort) return FinishShort(R);
 	FPay Pay;
 	const int32 Had = Stars();
@@ -439,6 +444,12 @@ FPay UProfile::FinishRound(const FRoundResult& R)
 	// Somebody who has played a whole round is past the short one, however that came about.
 	bShortDone |= bGentle;
 	WeighTip(R);
+	// F1 can ask for it on any save. That one isn't counted. It still has to be true.
+	if (!R.bWon && R.bSpreadThin)
+	{
+		bFinishOwed = FFirstHour::FinishTip() && !bFinishSeen && Wins == 0;
+		bFinishNow = bFinishOwed || FFirstHour::bFinishNext;
+	}
 	if (IsGentle()) HandOut(Pay, R.Map, FFirstHour::MostPerRound()); else Compare(Pay, R.Map, Had);
 	Save();
 	return Pay;
@@ -500,6 +511,14 @@ void UProfile::SawEasyTip()
 	bTipOwed = false;
 	++TipsSeen;
 	LostInRow = 0;
+	Save();
+}
+
+void UProfile::SawFinishTip()
+{
+	FFirstHour::bFinishNext = false;
+	if (!bFinishOwed) return;
+	bFinishOwed = false; bFinishSeen = true;
 	Save();
 }
 

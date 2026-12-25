@@ -404,9 +404,18 @@ void SMenuScreens::ResultLost(FPainter& P)
 	const bool bEasy = Me().OffersEasy() && Last.Difficulty != "Easy";
 	const float EasyAt = L;
 	if (bEasy) Me().SawEasyTip();
+	const bool bFinish = !bEasy && Me().OffersFinishTip(); // in the place of the usual tip, so there is never more to read
+	if (bFinish) Me().SawFinishTip();
 	const bool bTip = !Offer.Level || Pay.Points == 0;
-	S.Image(bTip ? (bCar ? TEXT("driver-tina-torque") : TEXT("enemy-surfer")) : *(FString(TEXT("part-")) + Offer.Part.ToString().ToLower()), { 66, L + 16 }, { 84, 84 });
-	const FString Tip = !bTip && Can > 0 ? FString::Printf(TEXT("You can afford %s %d in the garage."), *Offer.Part.ToString(), Offer.Level)
+	FString Picture;
+	if (bFinish)
+	{
+		// The weapon that got the farthest is the one to finish.
+		int32 Best = 0;
+		for (const FCarried& C : Round->Arms()->Load.Weapons) if (C.Level > Best) { Best = C.Level; Picture = FLootScreen::Icon(C.Name); }
+	}
+	S.Image(bFinish ? *Picture : bTip ? (bCar ? TEXT("driver-tina-torque") : TEXT("enemy-surfer")) : *(FString(TEXT("part-")) + Offer.Part.ToString().ToLower()), { 66, L + 16 }, { 84, 84 });
+	const FString Tip = bFinish ? FFirstHour::FinishText() : !bTip && Can > 0 ? FString::Printf(TEXT("You can afford %s %d in the garage."), *Offer.Part.ToString(), Offer.Level)
 		: !bTip ? FString::Printf(TEXT("%s more points buy %s %d in the garage."), *Number(Offer.Cost - Me().Points()), *Offer.Part.ToString(), Offer.Level)
 		: bCar ? FString(TEXT("Drive through the tank's garage to fix your car, even mid-wave.")) : FString(TEXT("When a new road opens, keep some XP for a tower there."));
 	if (bEasy) S.Wrapped(FFirstHour::TipText(), { 170, L + 24 }, 356, EFont::Bold, 24);
