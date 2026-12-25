@@ -34,7 +34,7 @@ if ($Step -in 'all', 'import', 'one') {
   foreach ($job in $jobs) {
     $log = Join-Path $Game "Saved\Logs\$($job.Log).log"
     if (Test-Path $log) { Remove-Item $log }
-    $p = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot $job.Script)", '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") "$($job.Log)-content"
+    $p = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot $job.Script)", '-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:EditorStartupMap=/Engine/Maps/Entry', '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") "$($job.Log)-content"
     $p.Process.WaitForExit()
     if (-not (Test-Path $log)) { throw "Unreal didn't start. See $($p.Log)" }
     $lines = @(Get-Content $log | Select-String 'WB:|LogPython: Error' | ForEach-Object { $_.Line }); $lines
