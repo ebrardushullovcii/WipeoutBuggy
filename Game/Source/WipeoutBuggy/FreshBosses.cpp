@@ -843,6 +843,8 @@ void FFreshBosses::SaveField(FJsonObject& Into) const
 		if (!W || W->IsKnockedOut() || Q.Until <= T) continue;
 		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
 		One->SetNumberField(TEXT("tower"), W->Index);
+		if (W->Site && !W->Site->bAdded) One->SetNumberField(TEXT("square"), W->Site->Id);
+		WritePlace(*One, W->GetActorLocation());
 		One->SetBoolField(TEXT("case"), Q.bCase);
 		One->SetNumberField(TEXT("left"), FMath::RoundToDouble((Q.Until - T) * 100.0) / 100.0);
 		List.Add(MakeShared<FJsonValueObject>(One));
@@ -884,13 +886,32 @@ void FFreshBosses::LoadField(const FJsonObject& From)
 	if (From.TryGetArrayField(TEXT("hushed"), List))
 		for (const TSharedPtr<FJsonValue>& V : *List)
 			if (V && V->TryGetObject(One) && *One)
-				if (ATowerActor* W = Round->Tower(FMath::RoundToInt32(ReadNum(**One, TEXT("tower"), 0.0, 10000.0, -1.0))); W && !W->IsKnockedOut())
+			{
+				ATowerActor* W = nullptr;
+				double Sq = -1.0;
+				if ((*One)->TryGetNumberField(TEXT("square"), Sq))
+				{
+					const int32 Id = FMath::RoundToInt32(Sq);
+					for (ATowerActor* Cand : Round->AllTowers())
+						if (Cand && Cand->Site && !Cand->Site->bAdded && Cand->Site->Id == Id) { W = Cand; break; }
+				}
+				if (!W && (*One)->HasField(TEXT("x")) && (*One)->HasField(TEXT("y")))
+				{
+					const FVector At = ReadPlace(**One);
+					double Best = 100.0;
+					for (ATowerActor* Cand : Round->AllTowers())
+						if (Cand)
+							if (const double D = FVector::Dist2D(Cand->GetActorLocation(), At); D < Best) { Best = D; W = Cand; }
+				}
+				if (!W) W = Round->Tower(FMath::RoundToInt32(ReadNum(**One, TEXT("tower"), 0.0, 10000.0, -1.0)));
+				if (W && !W->IsKnockedOut())
 				{
 					bool bCase = false;
 					(*One)->TryGetBoolField(TEXT("case"), bCase);
 					// Already arrived at the tower, so Since sits 1 s in the past.
 					Hushed.Add({ W, T - 1.0, T + ReadNum(**One, TEXT("left"), 0.1, 600.0, 5.0), bCase, W->GetActorLocation() });
 				}
+			}
 
 	if (From.TryGetArrayField(TEXT("shells"), List))
 		for (const TSharedPtr<FJsonValue>& V : *List)
