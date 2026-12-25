@@ -211,3 +211,7 @@ python source/photo.py                                    # the pictures
 **`build.py` without `SAVE` writes the plain ship into `map-ship.blend`,** so run `dress.py` afterwards.
 
 `design.py` has every place and size. `place.py` finds new tower squares after bigger changes, and `lean.py` has the lean.
+
+### The folding signs
+
+The two faces now meet at the top. [The view from the deck](renders/pool-sign.jpg) shows the old open top on the left and the upright sign on the right. **F1 → Ship test drives** takes you to both sides of the same sign. It still tips when hit.
