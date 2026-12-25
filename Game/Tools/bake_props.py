@@ -45,7 +45,9 @@ PIECES = {
     'urchin-small': dict(Urchin_Small=dict(root='Urchin', only=['Urchin_Small']), Urchin_Yellow=dict(root='Urchin', only=['Urchin_Yellow'])),
     'urchin-sister': dict(Urchin_Sister=dict(root='UrchinSister', only=['Urchin_Sister'])),
     'urchin-beanbag': dict(Urchin_Beanbag={}, Urchin_Beanbag_Popped={}), 'urchin-seatbelt': dict(Urchin_SeatBelt={}),
-    'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers=dict(lod=1)),
+    'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers=dict(lod=1), BigFlo=dict(root='FloWave', only=['FloWave_Flo'], lod=1)),
+    # The Big One: one closed wave from the same piece laid end to end, its two outer ends, and the foam around each giant Flo. BigFlo above is Flo without her piece of the ring.
+    'big-one': dict(BigWave=dict(shadow=0, clips=0), BigWaveEnd_L=dict(shadow=0, clips=0), BigWaveEnd_R=dict(shadow=0, clips=0), BigFoam=dict(shadow=0, clips=0)),
     # WeaponFrostExhaust.cpp draws both snowmen itself. Once they are contagious, the ice bag goes and somebody else sits on the head.
     'frost-exhaust': dict(Snowman_Cold=dict(root='Snowman'), Snowman_Host=dict(root='Snowman', hide=['bag'], spots=['head']), FrostCloud=dict(shadow=0), FrostCloud_Plain=dict(root='FrostCloud', but=['FrostCloud_Germs'], shadow=0), IceBlock=dict(shadow=0)),
     # WeaponLaserHeadlights.cpp draws the ants itself, because their heads turn. So they aren't called Ant_L and Ant_R like in places.json, or the arsenal would draw them too.
