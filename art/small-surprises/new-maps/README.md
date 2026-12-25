@@ -18,6 +18,8 @@ Four deck towels roll up the surfers who try to take their loungers. Clip a chai
 
 ### Abandon Pool! · 14 s · Drop first
 
+[Models and timing](abandon-pool/README.md)
+
 A duck captain evacuates the pool and leaves one duckling behind. Nudge the straggler back into line. The captain salutes and pays 30 XP.
 
 ![Abandon Pool!](01-abandon-pool.jpg)
