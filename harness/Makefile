@@ -4,7 +4,7 @@
 GAME ?= ../Game/Source/WipeoutBuggy
 OUT  ?= build
 CXX  := clang++
-FLAGS := -std=c++20 -fms-extensions -O3 -march=native -g1 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -w -isystem engine -isystem $(OUT)/inc -I$(GAME)
+FLAGS := -std=c++20 -fms-extensions -O3 -march=x86-64-v2 -g1 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -w -isystem engine -isystem $(OUT)/inc -I$(GAME)
 FLAGS += $(if $(filter write,$(PROFILE)),-fprofile-instr-generate)$(if $(filter read,$(PROFILE)),-fprofile-instr-use=$(OUT)/rounds.profdata -Wno-everything)
 # Match MSVC C4458 on the PC: a local or parameter hiding a class member is an error in Game/Source.
 # Match MSVC C4099 too, which Unreal turns into an error on the PC: a type announced as a struct and defined as a class, or the other way round.

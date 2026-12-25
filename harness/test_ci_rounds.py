@@ -1,0 +1,32 @@
+"""Keep all rounds when the work is split over several machines."""
+import unittest
+
+import ci_rounds as ci
+
+
+class RoundTests(unittest.TestCase):
+    def test_every_variant_and_seed_exactly_once(self):
+        for name in ci.SCENARIOS:
+            s = ci.scenario.read(ci.harness.HERE / "scenarios" / (name + ".txt"))
+            expected = range(s["seed"], s["seed"] + s["rounds"])
+            parts = [{job["name"]: [{"seed": seed} for seed in ci.seeds_for(s, part)]
+                      for job in s["jobs"]} for part in range(1, ci.PARTS + 1)]
+            got = [(job["name"], row["seed"]) for job, rows in ci.combine(s, parts) for row in rows]
+            self.assertEqual(got, [(job["name"], seed) for job in s["jobs"] for seed in expected])
+
+    def test_uneven_and_short_ranges(self):
+        for n in (1, 3, 5, 41):
+            s = {"seed": 27, "rounds": n}
+            self.assertEqual([i for k in range(1, ci.PARTS + 1) for i in ci.seeds_for(s, k)],
+                             list(range(27, 27 + n)))
+
+    def test_missing_or_repeated_seed_fails_even_with_the_right_total(self):
+        s = {"title": "Test", "jobs": [{"name": "A"}], "seed": 1, "rounds": 4}
+        for seeds in ([1, 2, 4], [1, 2, 2, 4], [1, 2, 3, 4, 5]):
+            with self.assertRaises(ValueError):
+                list(ci.combine(s, [{"A": [{"seed": i}]} for i in seeds]))
+
+    def test_missing_variant_fails(self):
+        s = {"title": "Test", "jobs": [{"name": "A"}], "seed": 1, "rounds": 4}
+        with self.assertRaises(KeyError):
+            list(ci.combine(s, [{}]))
