@@ -1016,7 +1016,6 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bHideEmptyPools = bOn;
 			SetCrowdActivePoolsNow(bOn);
 			SetPropLazyVelNow(bOn);
-			AFinds::bTightCull = bOn;
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
 			FPropArt::bFastPath = bOn;
@@ -1072,7 +1071,6 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FViewCull::bHideEmptyPools = bOn;
 			SetCrowdActivePoolsNow(bOn);
 			SetPropLazyVelNow(bOn);
-			AFinds::bTightCull = bOn;
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
 			FPropArt::bFastPath = bOn;
@@ -1344,8 +1342,8 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Lazy prev-tf & static WPO off"), 1.f }, { TEXT("Always prev-tf + WPO, as before"), 0.f } },
 		[SetPropLazyVelNow](float V) { SetPropLazyVelNow(V > 0.5f); });
 
-	AddOpt("FindsCull", TEXT("OPT: Tighter far distance culling on map finds (uses live camera)"),
-		{ { TEXT("130 m small / 200 m shrines"), 1.f }, { TEXT("500 m, as before"), 0.f } },
+	AddOwn("FindsCull", TEXT("Optimizations"), TEXT("Tighter far distance culling on map finds (uses live camera)"),
+		{ { TEXT("500 m, as before"), 0.f }, { TEXT("130 m small / 200 m shrines"), 1.f } },
 		[](float V) { AFinds::bTightCull = V > 0.5f; });
 
 	// ================================================================ 1. SURFERS

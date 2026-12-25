@@ -120,7 +120,7 @@ public:
 	/** A column of light on every place. */
 	static inline bool bShowAll = false;
 	/** F1 "What costs speed": tighten far distance culling on map finds using the active camera. */
-	static inline bool bTightCull = true;
+	static inline bool bTightCull = false;
 	/** The field each spin stops on, or -1 for any. */
 	static inline int32 NextBlessing = -1, NextCurse = -1;
 	static const TArray<FWheelField>& Fields();
