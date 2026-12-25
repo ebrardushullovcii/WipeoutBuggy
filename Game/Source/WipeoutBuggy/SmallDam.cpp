@@ -280,7 +280,8 @@ private:
 	/** Free ground that the car can reach, not too far away. */
 	static FVector Spot(const ARoundGame& Game)
 	{
-		const FVector C = Game.Car()->GetActorLocation();
+		const ABuggyPawn* Car = Game.Car();
+		const FVector C = Car ? Car->GetActorLocation() : Put(Game, Game.Map().Tank, 2000.f);
 		const FWalkGrid& Grid = Game.Crowd()->Grid;
 		for (int32 Try = 0; Try < 60; ++Try)
 		{
