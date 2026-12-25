@@ -1,0 +1,1194 @@
+{
+	"rounds": [
+		{
+			"style": "idle",
+			"from": "23-00001.json",
+			"map": "Coast",
+			"difficulty": "Medium",
+			"car_stage": 1,
+			"car_max": 130,
+			"result": "time is up",
+			"wave": 6,
+			"seconds": 100,
+			"tank": 100,
+			"car": 130,
+			"kills": 28,
+			"peak": 60,
+			"around": [
+				[
+					6,
+					99,
+					10.1,
+					64.599999999999994,
+					41.100000000000001,
+					23.600000000000001,
+					103.40000000000001,
+					33,
+					64
+				]
+			],
+			"car_damage": 0,
+			"tower_damage": 19404,
+			"item_damage": 0,
+			"car_lost": 0,
+			"tank_lost": 0,
+			"tank_half_seconds": 0,
+			"tank_lost_by":
+			{
+			},
+			"car_lost_by":
+			{
+			},
+			"speed": 0,
+			"air_percent": 0,
+			"boost_percent": 0,
+			"drift_percent": 0,
+			"xp_earned": 51.799999999999997,
+			"repairs": 0,
+			"paid": 0,
+			"free": 0,
+			"knocked_out": 0,
+			"stood_still": 0,
+			"resets": 0,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"ramp_jumps": 0,
+			"flips_landed": 0,
+			"chests": 0,
+			"chests_seen": 1,
+			"missed_jumps": 0,
+			"chests_lost_to_jumps": 0,
+			"chests_lost_to_time": 0,
+			"chests_never_tried": 1,
+			"picks": [],
+			"carries": [
+				"FireTrail 1"
+			],
+			"supers": [],
+			"cards": [],
+			"damage_by":
+			{
+			},
+			"shots":
+			{
+			},
+			"hits":
+			{
+			},
+			"tower_damage_by":
+			{
+				"ShirtCannon": 19404
+			},
+			"troubles": [],
+			"waves": []
+		},
+		{
+			"style": "idle",
+			"from": "23-00002.json",
+			"map": "Coast",
+			"difficulty": "Medium",
+			"car_stage": 1,
+			"car_max": 130,
+			"result": "time is up",
+			"wave": 6,
+			"seconds": 100,
+			"tank": 100,
+			"car": 130,
+			"kills": 25,
+			"peak": 60,
+			"around": [
+				[
+					6,
+					99,
+					11.5,
+					58.600000000000001,
+					43.5,
+					24.699999999999999,
+					99.200000000000003,
+					35,
+					58
+				]
+			],
+			"car_damage": 0,
+			"tower_damage": 21294,
+			"item_damage": 0,
+			"car_lost": 0,
+			"tank_lost": 0,
+			"tank_half_seconds": 0,
+			"tank_lost_by":
+			{
+			},
+			"car_lost_by":
+			{
+			},
+			"speed": 0,
+			"air_percent": 0,
+			"boost_percent": 0,
+			"drift_percent": 0,
+			"xp_earned": 46.200000000000003,
+			"repairs": 0,
+			"paid": 0,
+			"free": 0,
+			"knocked_out": 0,
+			"stood_still": 0,
+			"resets": 0,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"ramp_jumps": 0,
+			"flips_landed": 0,
+			"chests": 0,
+			"chests_seen": 1,
+			"missed_jumps": 0,
+			"chests_lost_to_jumps": 0,
+			"chests_lost_to_time": 0,
+			"chests_never_tried": 1,
+			"picks": [],
+			"carries": [
+				"FireTrail 1"
+			],
+			"supers": [],
+			"cards": [],
+			"damage_by":
+			{
+			},
+			"shots":
+			{
+			},
+			"hits":
+			{
+			},
+			"tower_damage_by":
+			{
+				"ShirtCannon": 21294
+			},
+			"troubles": [],
+			"waves": []
+		},
+		{
+			"style": "idle",
+			"from": "23-00003.json",
+			"map": "Coast",
+			"difficulty": "Medium",
+			"car_stage": 1,
+			"car_max": 130,
+			"result": "time is up",
+			"wave": 6,
+			"seconds": 100,
+			"tank": 100,
+			"car": 130,
+			"kills": 22,
+			"peak": 60,
+			"around": [
+				[
+					6,
+					99,
+					11.699999999999999,
+					63.600000000000001,
+					42.799999999999997,
+					25.199999999999999,
+					101.90000000000001,
+					37,
+					63
+				]
+			],
+			"car_damage": 0,
+			"tower_damage": 17325,
+			"item_damage": 0,
+			"car_lost": 0,
+			"tank_lost": 0,
+			"tank_half_seconds": 0,
+			"tank_lost_by":
+			{
+			},
+			"car_lost_by":
+			{
+			},
+			"speed": 0,
+			"air_percent": 0,
+			"boost_percent": 0,
+			"drift_percent": 0,
+			"xp_earned": 40.700000000000003,
+			"repairs": 0,
+			"paid": 0,
+			"free": 0,
+			"knocked_out": 0,
+			"stood_still": 0,
+			"resets": 0,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"ramp_jumps": 0,
+			"flips_landed": 0,
+			"chests": 0,
+			"chests_seen": 2,
+			"missed_jumps": 0,
+			"chests_lost_to_jumps": 0,
+			"chests_lost_to_time": 0,
+			"chests_never_tried": 1,
+			"picks": [],
+			"carries": [
+				"FireTrail 1"
+			],
+			"supers": [],
+			"cards": [],
+			"damage_by":
+			{
+			},
+			"shots":
+			{
+			},
+			"hits":
+			{
+			},
+			"tower_damage_by":
+			{
+				"ShirtCannon": 17325
+			},
+			"troubles": [],
+			"waves": []
+		},
+		{
+			"style": "idle",
+			"from": "23-00004.json",
+			"map": "Coast",
+			"difficulty": "Medium",
+			"car_stage": 1,
+			"car_max": 130,
+			"result": "time is up",
+			"wave": 6,
+			"seconds": 100,
+			"tank": 100,
+			"car": 130,
+			"kills": 29,
+			"peak": 60,
+			"around": [
+				[
+					6,
+					99,
+					10.1,
+					62.100000000000001,
+					41.5,
+					22.899999999999999,
+					103.7,
+					33,
+					61.5
+				]
+			],
+			"car_damage": 0,
+			"tower_damage": 21105,
+			"item_damage": 0,
+			"car_lost": 0,
+			"tank_lost": 0,
+			"tank_half_seconds": 0,
+			"tank_lost_by":
+			{
+			},
+			"car_lost_by":
+			{
+			},
+			"speed": 0,
+			"air_percent": 0,
+			"boost_percent": 0,
+			"drift_percent": 0,
+			"xp_earned": 53.600000000000001,
+			"repairs": 0,
+			"paid": 0,
+			"free": 0,
+			"knocked_out": 0,
+			"stood_still": 0,
+			"resets": 0,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"ramp_jumps": 0,
+			"flips_landed": 0,
+			"chests": 0,
+			"chests_seen": 1,
+			"missed_jumps": 0,
+			"chests_lost_to_jumps": 0,
+			"chests_lost_to_time": 0,
+			"chests_never_tried": 1,
+			"picks": [],
+			"carries": [
+				"FireTrail 1"
+			],
+			"supers": [],
+			"cards": [],
+			"damage_by":
+			{
+			},
+			"shots":
+			{
+			},
+			"hits":
+			{
+			},
+			"tower_damage_by":
+			{
+				"ShirtCannon": 21105
+			},
+			"troubles": [],
+			"waves": []
+		},
+		{
+			"style": "idle",
+			"from": "23-00005.json",
+			"map": "Coast",
+			"difficulty": "Medium",
+			"car_stage": 1,
+			"car_max": 130,
+			"result": "time is up",
+			"wave": 6,
+			"seconds": 100,
+			"tank": 100,
+			"car": 130,
+			"kills": 17,
+			"peak": 60,
+			"around": [
+				[
+					6,
+					99,
+					13.5,
+					59.600000000000001,
+					47.200000000000003,
+					26.800000000000001,
+					101.5,
+					42,
+					59
+				]
+			],
+			"car_damage": 0,
+			"tower_damage": 14490,
+			"item_damage": 0,
+			"car_lost": 0,
+			"tank_lost": 0,
+			"tank_half_seconds": 0,
+			"tank_lost_by":
+			{
+			},
+			"car_lost_by":
+			{
+			},
+			"speed": 0,
+			"air_percent": 0,
+			"boost_percent": 0,
+			"drift_percent": 0,
+			"xp_earned": 31.5,
+			"repairs": 0,
+			"paid": 0,
+			"free": 0,
+			"knocked_out": 0,
+			"stood_still": 0,
+			"resets": 0,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"ramp_jumps": 0,
+			"flips_landed": 0,
+			"chests": 0,
+			"chests_seen": 1,
+			"missed_jumps": 0,
+			"chests_lost_to_jumps": 0,
+			"chests_lost_to_time": 0,
+			"chests_never_tried": 1,
+			"picks": [],
+			"carries": [
+				"FireTrail 1"
+			],
+			"supers": [],
+			"cards": [],
+			"damage_by":
+			{
+			},
+			"shots":
+			{
+			},
+			"hits":
+			{
+			},
+			"tower_damage_by":
+			{
+				"ShirtCannon": 14490
+			},
+			"troubles": [],
+			"waves": []
+		},
+		{
+			"style": "idle",
+			"from": "23-00006.json",
+			"map": "Coast",
+			"difficulty": "Medium",
+			"car_stage": 1,
+			"car_max": 130,
+			"result": "time is up",
+			"wave": 6,
+			"seconds": 100,
+			"tank": 100,
+			"car": 130,
+			"kills": 14,
+			"peak": 60,
+			"around": [
+				[
+					6,
+					99,
+					14.5,
+					59.100000000000001,
+					46.200000000000003,
+					27.300000000000001,
+					99.299999999999997,
+					46,
+					58.5
+				]
+			],
+			"car_damage": 0,
+			"tower_damage": 12789,
+			"item_damage": 0,
+			"car_lost": 0,
+			"tank_lost": 0,
+			"tank_half_seconds": 0,
+			"tank_lost_by":
+			{
+			},
+			"car_lost_by":
+			{
+			},
+			"speed": 0,
+			"air_percent": 0,
+			"boost_percent": 0,
+			"drift_percent": 0,
+			"xp_earned": 25.899999999999999,
+			"repairs": 0,
+			"paid": 0,
+			"free": 0,
+			"knocked_out": 0,
+			"stood_still": 0,
+			"resets": 0,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"ramp_jumps": 0,
+			"flips_landed": 0,
+			"chests": 0,
+			"chests_seen": 1,
+			"missed_jumps": 0,
+			"chests_lost_to_jumps": 0,
+			"chests_lost_to_time": 0,
+			"chests_never_tried": 1,
+			"picks": [],
+			"carries": [
+				"FireTrail 1"
+			],
+			"supers": [],
+			"cards": [],
+			"damage_by":
+			{
+			},
+			"shots":
+			{
+			},
+			"hits":
+			{
+			},
+			"tower_damage_by":
+			{
+				"ShirtCannon": 12789
+			},
+			"troubles": [],
+			"waves": []
+		}
+	],
+	"moments": [
+		{
+			"picture": "topps-1_0_idle_w06_0001s_x32_y96_wave.png",
+			"what": "wave",
+			"map": "Coast",
+			"round": 0,
+			"wave": 6,
+			"seconds": 0.5,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 10,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00001.json",
+			"moment": "topps-1_0_idle_w06_0001s_x32_y96_wave.json"
+		},
+		{
+			"picture": "topps-1_0_idle_w06_0001s_x32_y96_start-above.png",
+			"what": "start-above",
+			"map": "Coast",
+			"round": 0,
+			"wave": 6,
+			"seconds": 0.90000000000000002,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 10,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00001.json",
+			"moment": "topps-1_0_idle_w06_0001s_x32_y96_start-above.json"
+		},
+		{
+			"picture": "topps-1_0_idle_w06_0021s_x32_y96_middle.png",
+			"what": "middle",
+			"map": "Coast",
+			"round": 0,
+			"wave": 6,
+			"seconds": 20.5,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 40,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00001.json",
+			"moment": "topps-1_0_idle_w06_0021s_x32_y96_middle.json"
+		},
+		{
+			"picture": "topps-1_0_idle_w06_0100s_x32_y96_time-is-up.png",
+			"what": "time-is-up",
+			"map": "Coast",
+			"round": 0,
+			"wave": 6,
+			"seconds": 100,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 51,
+			"surfers": 36,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00001.json",
+			"moment": "topps-1_0_idle_w06_0100s_x32_y96_time-is-up.json"
+		},
+		{
+			"picture": "topps-1_0_idle_w06_0100s_x32_y96_result.png",
+			"what": "result",
+			"map": "Coast",
+			"round": 0,
+			"wave": 6,
+			"seconds": 100,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 51,
+			"surfers": 37,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00001.json",
+			"moment": "topps-1_0_idle_w06_0100s_x32_y96_result.json"
+		},
+		{
+			"picture": "topps-1_1_idle_w06_0001s_x32_y96_wave.png",
+			"what": "wave",
+			"map": "Coast",
+			"round": 1,
+			"wave": 6,
+			"seconds": 0.5,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 10,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00002.json",
+			"moment": "topps-1_1_idle_w06_0001s_x32_y96_wave.json"
+		},
+		{
+			"picture": "topps-1_1_idle_w06_0001s_x32_y96_start-above.png",
+			"what": "start-above",
+			"map": "Coast",
+			"round": 1,
+			"wave": 6,
+			"seconds": 0.90000000000000002,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 10,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00002.json",
+			"moment": "topps-1_1_idle_w06_0001s_x32_y96_start-above.json"
+		},
+		{
+			"picture": "topps-1_1_idle_w06_0021s_x32_y96_middle.png",
+			"what": "middle",
+			"map": "Coast",
+			"round": 1,
+			"wave": 6,
+			"seconds": 20.5,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 40,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00002.json",
+			"moment": "topps-1_1_idle_w06_0021s_x32_y96_middle.json"
+		},
+		{
+			"picture": "topps-1_1_idle_w06_0100s_x32_y96_time-is-up.png",
+			"what": "time-is-up",
+			"map": "Coast",
+			"round": 1,
+			"wave": 6,
+			"seconds": 100,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 46,
+			"surfers": 39,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00002.json",
+			"moment": "topps-1_1_idle_w06_0100s_x32_y96_time-is-up.json"
+		},
+		{
+			"picture": "topps-1_1_idle_w06_0100s_x32_y96_result.png",
+			"what": "result",
+			"map": "Coast",
+			"round": 1,
+			"wave": 6,
+			"seconds": 100,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 46,
+			"surfers": 40,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00002.json",
+			"moment": "topps-1_1_idle_w06_0100s_x32_y96_result.json"
+		},
+		{
+			"picture": "topps-1_2_idle_w06_0001s_x32_y96_wave.png",
+			"what": "wave",
+			"map": "Coast",
+			"round": 2,
+			"wave": 6,
+			"seconds": 0.5,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 10,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00003.json",
+			"moment": "topps-1_2_idle_w06_0001s_x32_y96_wave.json"
+		},
+		{
+			"picture": "topps-1_2_idle_w06_0001s_x32_y96_start-above.png",
+			"what": "start-above",
+			"map": "Coast",
+			"round": 2,
+			"wave": 6,
+			"seconds": 0.90000000000000002,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 10,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00003.json",
+			"moment": "topps-1_2_idle_w06_0001s_x32_y96_start-above.json"
+		},
+		{
+			"picture": "topps-1_2_idle_w06_0021s_x32_y96_middle.png",
+			"what": "middle",
+			"map": "Coast",
+			"round": 2,
+			"wave": 6,
+			"seconds": 20.5,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 40,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00003.json",
+			"moment": "topps-1_2_idle_w06_0021s_x32_y96_middle.json"
+		},
+		{
+			"picture": "topps-1_2_idle_w06_0100s_x32_y96_time-is-up.png",
+			"what": "time-is-up",
+			"map": "Coast",
+			"round": 2,
+			"wave": 6,
+			"seconds": 100,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 40,
+			"surfers": 42,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00003.json",
+			"moment": "topps-1_2_idle_w06_0100s_x32_y96_time-is-up.json"
+		},
+		{
+			"picture": "topps-1_2_idle_w06_0100s_x32_y96_result.png",
+			"what": "result",
+			"map": "Coast",
+			"round": 2,
+			"wave": 6,
+			"seconds": 100,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 40,
+			"surfers": 43,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00003.json",
+			"moment": "topps-1_2_idle_w06_0100s_x32_y96_result.json"
+		},
+		{
+			"picture": "topps-1_3_idle_w06_0001s_x32_y96_wave.png",
+			"what": "wave",
+			"map": "Coast",
+			"round": 3,
+			"wave": 6,
+			"seconds": 0.5,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 10,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00004.json",
+			"moment": "topps-1_3_idle_w06_0001s_x32_y96_wave.json"
+		},
+		{
+			"picture": "topps-1_3_idle_w06_0001s_x32_y96_start-above.png",
+			"what": "start-above",
+			"map": "Coast",
+			"round": 3,
+			"wave": 6,
+			"seconds": 0.90000000000000002,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 10,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00004.json",
+			"moment": "topps-1_3_idle_w06_0001s_x32_y96_start-above.json"
+		},
+		{
+			"picture": "topps-1_3_idle_w06_0021s_x32_y96_middle.png",
+			"what": "middle",
+			"map": "Coast",
+			"round": 3,
+			"wave": 6,
+			"seconds": 20.5,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 40,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00004.json",
+			"moment": "topps-1_3_idle_w06_0021s_x32_y96_middle.json"
+		},
+		{
+			"picture": "topps-1_3_idle_w06_0100s_x32_y96_time-is-up.png",
+			"what": "time-is-up",
+			"map": "Coast",
+			"round": 3,
+			"wave": 6,
+			"seconds": 100,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 53,
+			"surfers": 35,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00004.json",
+			"moment": "topps-1_3_idle_w06_0100s_x32_y96_time-is-up.json"
+		},
+		{
+			"picture": "topps-1_3_idle_w06_0100s_x32_y96_result.png",
+			"what": "result",
+			"map": "Coast",
+			"round": 3,
+			"wave": 6,
+			"seconds": 100,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 53,
+			"surfers": 36,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00004.json",
+			"moment": "topps-1_3_idle_w06_0100s_x32_y96_result.json"
+		},
+		{
+			"picture": "topps-1_4_idle_w06_0001s_x32_y96_wave.png",
+			"what": "wave",
+			"map": "Coast",
+			"round": 4,
+			"wave": 6,
+			"seconds": 0.5,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 10,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00005.json",
+			"moment": "topps-1_4_idle_w06_0001s_x32_y96_wave.json"
+		},
+		{
+			"picture": "topps-1_4_idle_w06_0001s_x32_y96_start-above.png",
+			"what": "start-above",
+			"map": "Coast",
+			"round": 4,
+			"wave": 6,
+			"seconds": 0.90000000000000002,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 10,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00005.json",
+			"moment": "topps-1_4_idle_w06_0001s_x32_y96_start-above.json"
+		},
+		{
+			"picture": "topps-1_4_idle_w06_0021s_x32_y96_middle.png",
+			"what": "middle",
+			"map": "Coast",
+			"round": 4,
+			"wave": 6,
+			"seconds": 20.5,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 40,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00005.json",
+			"moment": "topps-1_4_idle_w06_0021s_x32_y96_middle.json"
+		},
+		{
+			"picture": "topps-1_4_idle_w06_0100s_x32_y96_time-is-up.png",
+			"what": "time-is-up",
+			"map": "Coast",
+			"round": 4,
+			"wave": 6,
+			"seconds": 100,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 31,
+			"surfers": 47,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00005.json",
+			"moment": "topps-1_4_idle_w06_0100s_x32_y96_time-is-up.json"
+		},
+		{
+			"picture": "topps-1_4_idle_w06_0100s_x32_y96_result.png",
+			"what": "result",
+			"map": "Coast",
+			"round": 4,
+			"wave": 6,
+			"seconds": 100,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 31,
+			"surfers": 48,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00005.json",
+			"moment": "topps-1_4_idle_w06_0100s_x32_y96_result.json"
+		},
+		{
+			"picture": "topps-1_5_idle_w06_0001s_x32_y96_wave.png",
+			"what": "wave",
+			"map": "Coast",
+			"round": 5,
+			"wave": 6,
+			"seconds": 0.5,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 10,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00006.json",
+			"moment": "topps-1_5_idle_w06_0001s_x32_y96_wave.json"
+		},
+		{
+			"picture": "topps-1_5_idle_w06_0001s_x32_y96_start-above.png",
+			"what": "start-above",
+			"map": "Coast",
+			"round": 5,
+			"wave": 6,
+			"seconds": 0.90000000000000002,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 10,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00006.json",
+			"moment": "topps-1_5_idle_w06_0001s_x32_y96_start-above.json"
+		},
+		{
+			"picture": "topps-1_5_idle_w06_0021s_x32_y96_middle.png",
+			"what": "middle",
+			"map": "Coast",
+			"round": 5,
+			"wave": 6,
+			"seconds": 20.5,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 0,
+			"surfers": 40,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00006.json",
+			"moment": "topps-1_5_idle_w06_0021s_x32_y96_middle.json"
+		},
+		{
+			"picture": "topps-1_5_idle_w06_0100s_x32_y96_time-is-up.png",
+			"what": "time-is-up",
+			"map": "Coast",
+			"round": 5,
+			"wave": 6,
+			"seconds": 100,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 25,
+			"surfers": 50,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00006.json",
+			"moment": "topps-1_5_idle_w06_0100s_x32_y96_time-is-up.json"
+		},
+		{
+			"picture": "topps-1_5_idle_w06_0100s_x32_y96_result.png",
+			"what": "result",
+			"map": "Coast",
+			"round": 5,
+			"wave": 6,
+			"seconds": 100,
+			"x": 32,
+			"y": 96,
+			"z": 17.899999999999999,
+			"tank": 100,
+			"car": 130,
+			"xp": 25,
+			"surfers": 51,
+			"towers": [
+				"ShirtCannon 2/2"
+			],
+			"carries": [
+				"FireTrail 1"
+			],
+			"from": "23-00006.json",
+			"moment": "topps-1_5_idle_w06_0100s_x32_y96_result.json"
+		}
+	]
+}
