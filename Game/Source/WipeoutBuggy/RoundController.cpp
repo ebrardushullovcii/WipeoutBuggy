@@ -244,8 +244,9 @@ void ARoundController::PlayerTick(float Dt)
 	{
 		// The stick steps from choice to choice, faster while it is held.
 		const FVector2f L(GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -GetInputAnalogKeyState(EKeys::Gamepad_LeftY));
-		if (L.Size() < 0.45f) StepWait = 0.f;
-		else { if (StepWait <= 0.f) { const FVector2f Way = FMath::Abs(L.X) > FMath::Abs(L.Y) ? FVector2f(FMath::Sign(L.X), 0) : FVector2f(0, FMath::Sign(L.Y)); if (bMenu) Menus->Step(Way); else Panel->Step(Way); StepWait = StepWait == 0.f ? 0.32f : 0.13f; } StepWait -= Real; if (StepWait == 0.f) StepWait = -0.001f; }
+		// What the stick still holds from driving must not walk the duck: it steps once it was let go.
+		if (L.Size() < 0.45f) { StepWait = 0.f; bStickFree = true; }
+		else if (bStickFree) { if (StepWait <= 0.f) { const FVector2f Way = FMath::Abs(L.X) > FMath::Abs(L.Y) ? FVector2f(FMath::Sign(L.X), 0) : FVector2f(0, FMath::Sign(L.Y)); if (bMenu) Menus->Step(Way); else Panel->Step(Way); StepWait = StepWait == 0.f ? 0.32f : 0.13f; } StepWait -= Real; if (StepWait == 0.f) StepWait = -0.001f; }
 		FVector2f Pan(GetInputAnalogKeyState(EKeys::Gamepad_RightX), -GetInputAnalogKeyState(EKeys::Gamepad_RightY));
 		if (Pan.Size() < 0.2f) Pan = FVector2f::ZeroVector;
 		if (!bMenu && Panel->IsMapOpen())
@@ -257,7 +258,7 @@ void ARoundController::PlayerTick(float Dt)
 		}
 		Panel->Pan(Pan);
 	}
-	else { StepWait = 0.f; bDrag = false; }
+	else { StepWait = 0.f; bDrag = false; bStickFree = false; }
 	MoveView(Real);
 }
 

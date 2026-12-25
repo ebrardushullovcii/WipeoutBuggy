@@ -1667,6 +1667,88 @@ namespace
 			"HeightCache: too many surfers fell back to serial path (" + std::to_string(OnWarm.Pct) + "%)");
 	}
 
+	// ================================================================ what is still held from driving when a page opens
+
+	/**
+	 * The result opens by itself, 1.6 seconds after the round, and a chest or the pause can come in the middle of a bend. Whoever still steers then
+	 * walked the duck off "Try again" with the stick or a held key, and B, which is drifting, led from a result nobody had seen yet to the main menu.
+	 */
+	static void TestHeldFromDrivingLeavesTheDuck()
+	{
+		const std::string Dir = FreshDir("held_keys");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Seed=1 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
+		for (TActorIterator<AActor> It(World); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		Expect(PC && PC->GetRound(), "held keys: the level has no controller with a round");
+		if (!PC || !PC->GetRound()) return;
+		ARoundGame* Round = PC->GetRound();
+		// What BeginPlay does for a person. A test's round comes without the menus.
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menus = PC->Menu();
+		Menus->Round = Round;
+		FSlateApplication::bInitialized_ = true;
+		FSlateApplication::bActive_ = true;
+		FRoundSetup S;
+		S.Map = "Coast"; S.Difficulty = "Easy"; S.Car = "Buggy"; S.Driver = "NanaNitro";
+		S.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+		Round->UseSetup(S);
+		Round->Mood = 0;
+		Round->Restart();
+		Menus->Open(EMenu::None);
+		StepWorld(World, 0.5f);
+		Expect(!Menus->IsOpen(), "held keys: the round doesn't run");
+
+		// Nobody paints here, so the test puts up the two buttons itself: the duck on the left one.
+		const auto TwoButtons = [&]
+		{
+			Sign::FSpot A, B;
+			A.Id = "First"; A.At = { 100, 500 }; A.Size = { 200, 90 };
+			B.Id = "Second"; B.At = { 400, 500 }; B.Size = { 200, 90 };
+			Menus->Spots.All = { A, B };
+			Menus->Spots.Current = "First";
+		};
+		const auto DuckOn = [&](const char* Id) { return Menus->Spots.Current == FName(Id); };
+
+		// The stick is still over to the right when the page opens.
+		Menus->PauseGame();
+		Expect(Menus->Current() == EMenu::Pause, "held keys: the pause page didn't open");
+		TwoButtons();
+		PC->Down_.Add(EKeys::Gamepad_LeftX, 1.f);
+		StepWorld(World, 1.f);
+		Expect(DuckOn("First"), "held keys: the stick was held since driving, and it walked the duck");
+		// Let go and push again: that is meant.
+		PC->Down_.Add(EKeys::Gamepad_LeftX, 0.f);
+		StepWorld(World, 0.1f);
+		PC->Down_.Add(EKeys::Gamepad_LeftX, 1.f);
+		StepWorld(World, 0.1f);
+		Expect(DuckOn("Second"), "held keys: after letting go, the stick must move the duck");
+		PC->Down_.Add(EKeys::Gamepad_LeftX, 0.f);
+		StepWorld(World, 0.1f);
+
+		// The same with a key: D was down since the round, and the keyboard repeats it.
+		Menus->Open(EMenu::Pause);
+		TwoButtons();
+		Menus->Press(EKeys::D, true);
+		Expect(DuckOn("First"), "held keys: a steering key held since driving repeated, and it walked the duck");
+		Menus->Press(EKeys::D, false);
+		Expect(DuckOn("Second"), "held keys: a fresh press must move the duck");
+		Menus->Spots.Current = "First";
+		Menus->Press(EKeys::D, true);
+		Expect(DuckOn("Second"), "held keys: a key pressed on this page must still repeat");
+
+		// The result, before its buttons are there: B is still drifting.
+		Menus->Open(EMenu::Result);
+		Menus->Page = EMenu::Result; // a fresh profile would meet a new driver first
+		Menus->PageAt = Menus->Now;
+		Menus->Press(EKeys::Gamepad_FaceButton_Right, false);
+		Expect(Menus->Current() == EMenu::Result, "held keys: B led away from a result that had no buttons yet");
+		Menus->Now += 1.0;
+		Menus->Press(EKeys::Gamepad_FaceButton_Right, false);
+		Expect(Menus->Current() == EMenu::Title, "held keys: with its buttons there, B must lead from the result to the main menu");
+	}
+
 	// ================================================================ forked runner
 
 	// ================================================================ a window that was away before the level began
@@ -1842,6 +1924,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "tow_truck_gnorman_is_drawn", TestTowedGnormanIsDrawn },
 		{ "no_sun_is_looked_for_once_a_second", TestNoSunIsLookedForOnceASecond },
 		{ "garage_lamps_only_on_the_moon", TestGarageLampsOnlyOnTheMoon },
+		{ "held_from_driving_leaves_the_duck", TestHeldFromDrivingLeavesTheDuck },
 		// The classic bosses were known failures while the harness had no model data. Since it plays with the real crowd.json
 		// (pull request 434) they have their kinds and clip lengths, and both cases pass.
 		{ "boss_classic_core_moves", TestClassicBossesCoreMoves },

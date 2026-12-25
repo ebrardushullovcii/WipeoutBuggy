@@ -151,7 +151,7 @@ void ARaceController::PlayerTick(float Dt)
 		if (bMouse) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
 		else SetInputMode(FInputModeGameOnly());
 	}
-	if (!bModal) { StepWait = 0.f; return; }
+	if (!bModal) { StepWait = 0.f; bStickFree = false; return; }
 	double X, Y;
 	if (!(bTune && Tune->HasMouse()) && GetMousePosition(X, Y) && FVector2D::Distance(Mouse, FVector2D(X, Y)) > 1.5)
 	{
@@ -160,6 +160,7 @@ void ARaceController::PlayerTick(float Dt)
 		Panel->MouseMoved(FVector2f(X, Y) * (1080.f / FMath::Max(Vy, 1)));
 	}
 	const FVector2f L(GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -GetInputAnalogKeyState(EKeys::Gamepad_LeftY));
-	if (L.Size() < 0.45f) StepWait = 0.f;
-	else if ((StepWait -= Real) <= 0.f) { Panel->Step(FMath::Abs(L.X) > FMath::Abs(L.Y) ? FVector2f(FMath::Sign(L.X), 0) : FVector2f(0, FMath::Sign(L.Y))); StepWait = 0.28f; }
+	// What the stick still holds from driving must not walk the duck: it steps once it was let go.
+	if (L.Size() < 0.45f) { StepWait = 0.f; bStickFree = true; }
+	else if (bStickFree && (StepWait -= Real) <= 0.f) { Panel->Step(FMath::Abs(L.X) > FMath::Abs(L.Y) ? FVector2f(FMath::Sign(L.X), 0) : FVector2f(0, FMath::Sign(L.Y))); StepWait = 0.28f; }
 }
