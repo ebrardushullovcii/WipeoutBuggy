@@ -826,8 +826,8 @@ void AArsenal::MoveTides(float Dt)
 			if (R.Done.Contains(S->Id)) continue;
 			R.Done.Add(S->Id);
 			S->WetUntil = T + 2.0;
-			// Some hop on and ride along. Their wipeout comes when the ring breaks.
-			if (R.bSeen && R.Riders.Num() < 14 && Dice.FRand() < 0.6f && Crowd->Hold(*S, 2.f - R.T + 0.2f, ESurferClip::StadiumWave, true)) { R.Riders.Add(S->Id); if (R.Riders.Num() == 1) Say("TsunamiRide", S->Pos); continue; }
+			// Some hop on and ride along. Those already riding take the hit instead of switching waves.
+			if (!S->bSurfsToCar && R.bSeen && R.Riders.Num() < 14 && Dice.FRand() < 0.6f && Crowd->Hold(*S, 2.f - R.T + 0.2f, ESurferClip::StadiumWave, true)) { R.Riders.Add(S->Id); if (R.Riders.Num() == 1) Say("TsunamiRide", S->Pos); continue; }
 			const FVector Dir = (S->Pos - R.At).GetSafeNormal2D();
 			FBlow Blow; Blow.Kick = Dir * Dice.FRandRange(900.f, 1500.f) + Skyward(Dice.FRandRange(600.f, 1100.f));
 			Strike(*S, W.Damage, W, Blow);

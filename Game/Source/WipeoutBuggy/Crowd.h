@@ -221,6 +221,7 @@ struct FSurfer
 	bool bSwinging = false;
 	float SwingTime = 0.f;
 	bool bSwingAtCar = false;
+	bool bRodeToCar = false, bSurfsToCar = false; // own board, as opposed to being swept away by a weapon
 	float RideSide = 0.f;
 
 	ESurferClip Clip = ESurferClip::Run, LastClip = ESurferClip::Run;
@@ -591,6 +592,9 @@ private:
 	/** The car came near: part of the crowd turns to it for a while. And what they do once it's gone or they've had enough. */
 	void TurnToCar(FSurfer& S, const FVector& CarAt);
 	void LeaveCar(FSurfer& S);
+	void SendRiders();
+	void SurfToCar(FSurfer& S, float Dt);
+	float SurfSpeed = 0.f, SurfLead = 0.f, SurfBrake = 0.f, SurfLand = 0.f, SurfSeconds = 0.f, SurfGuard = 0.f;
 	/** Read once a tick for everybody: cm, seconds, and whether the wave is late enough. */
 	float CarDrawCm = 0.f, CarDrawShare = 0.f, CarDrawSeconds = 0.f, CarDrawRest = 0.f, CarDrawPace = 1.f;
 	/** The same way, but around towers and what they stand on. */
