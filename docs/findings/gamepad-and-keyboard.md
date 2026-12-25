@@ -53,9 +53,9 @@ Knowing this makes the rest short.
 
 In the order a player would notice them.
 
-1. **No button for the controls on a gamepad.** In a round only H shows and hides them (`RoundController.cpp:169`). In free driving the Menu button does it too (`BuggyPawn.cpp:250`). A gamepad player who let the controls fade can't bring them back in a round. It needs a decision on which button, since all are taken.
+1. **No button for the controls on a gamepad.** In a round only H shows and hides them (`RoundController.cpp:169`). In free driving the Menu button does it too (`BuggyPawn.cpp:250`). A gamepad player who let the controls fade can't bring them back in a round. It needs a decision on which button, since all are taken. **Done on 25 December:** the pause page has a line "Controls" that opens the page with every button, for all devices.
 
-2. **A fresh press on the result.** The result's buttons are there 2.1 seconds after a lost round. Somebody who still taps drift or boost then starts the next round with Space, Enter or A, or goes to the main menu with B, without having seen the result (`MenuScreens.cpp:172` and `:208`). Pull request 523 only covers the half second before the buttons are drawn. A wait like the chest's would cover more, but how long is a matter of feel.
+2. **A fresh press on the result.** The result's buttons are there 2.1 seconds after a lost round. Somebody who still taps drift or boost then starts the next round with Space, Enter or A, or goes to the main menu with B, without having seen the result (`MenuScreens.cpp:172` and `:208`). Pull request 523 only covers the half second before the buttons are drawn. A wait like the chest's would cover more, but how long is a matter of feel. **Done on 25 December:** the result waits 0.95 seconds after it opens, like a chest. F1 has a line for it on the page First hour.
 
 3. **A second gamepad pauses the game too.** When any gamepad is unplugged, the game pauses if the player is using one (`RoundController.cpp:71`, `RaceController.cpp:40`). It doesn't ask which one went. Nothing happens when one is plugged in.
 

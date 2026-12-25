@@ -1744,7 +1744,17 @@ namespace
 		Menus->PageAt = Menus->Now;
 		Menus->Press(EKeys::Gamepad_FaceButton_Right, false);
 		Expect(Menus->Current() == EMenu::Result, "held keys: B led away from a result that had no buttons yet");
-		Menus->Now += 1.0;
+		// They're there after half a second. Somebody still boosting, or throwing with the mouse, must not skip a result they haven't seen.
+		int32 Pressed = 0;
+		TwoButtons();
+		for (Sign::FSpot& Spot : Menus->Spots.All) Spot.Act = [&Pressed] { ++Pressed; };
+		Menus->MouseAt = { 200, 545 };
+		Menus->Now += 0.9;
+		for (const FKey& K : { EKeys::Gamepad_FaceButton_Bottom, EKeys::Enter, EKeys::SpaceBar, EKeys::One, EKeys::Two, EKeys::LeftMouseButton, EKeys::Gamepad_FaceButton_Right, EKeys::Escape }) Menus->Press(K, false);
+		Expect(Pressed == 0 && Menus->Current() == EMenu::Result, "held keys: the result took a press before its 0.95 seconds were over");
+		Menus->Now += 0.1;
+		for (const FKey& K : { EKeys::Gamepad_FaceButton_Bottom, EKeys::LeftMouseButton }) Menus->Press(K, false);
+		Expect(Pressed == 2, "held keys: after its 0.95 seconds the result must take a press");
 		Menus->Press(EKeys::Gamepad_FaceButton_Right, false);
 		Expect(Menus->Current() == EMenu::Title, "held keys: with its buttons there, B must lead from the result to the main menu");
 	}
