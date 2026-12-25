@@ -909,49 +909,58 @@ void FHandbags::Load(ARoundGame& Round, const FJsonObject& In, const TArray<ATow
 		double V = Or;
 		return SrcObj && SrcObj->TryGetNumberField(Key, V) && FMath::IsFinite(V) ? V : Or;
 	};
+	const auto ReadInt = [&ReadNum](const TSharedPtr<FJsonObject>& SrcObj, const TCHAR* Key, int32 Least, int32 Most, int32 Or)
+	{
+		return FMath::RoundToInt(FMath::Clamp(ReadNum(SrcObj, Key, double(Or)), double(Least), double(Most)));
+	};
+	const auto ReadCoord = [&ReadNum](const TSharedPtr<FJsonObject>& SrcObj, const TCHAR* Key)
+	{
+		return FMath::Clamp(ReadNum(SrcObj, Key, 0.0), -1e6, 1e6);
+	};
 
 	for (const TSharedPtr<FJsonValue>& Val : *BagList)
 	{
+		if (Field.Bags.Num() >= 200) break; // more than a round can hold: every tower has one at most
 		const TSharedPtr<FJsonObject>* ObjPtr = nullptr;
 		if (!Val || !Val->TryGetObject(ObjPtr) || !ObjPtr || !ObjPtr->IsValid()) continue;
 		const TSharedPtr<FJsonObject>& Obj = *ObjPtr;
 
 		FString SizeStr;
-		if (!Obj->TryGetStringField(TEXT("size"), SizeStr) || SizeStr.IsEmpty()) continue;
+		if (!Obj->TryGetStringField(TEXT("size"), SizeStr) || SizeStr.IsEmpty() || SizeStr.Len() >= NAME_SIZE) continue;
 		const FName SizeName(*SizeStr);
 		const FBagTableRow Row = FindBagRow(SizeName);
 
 		FActiveBag& Bag = Field.Bags.AddDefaulted_GetRef();
 		Bag.Id = Field.NextBagId++;
-		const int32 OwnerIdx = FMath::RoundToInt(ReadNum(Obj, TEXT("owner"), -1.0));
+		const int32 OwnerIdx = ReadInt(Obj, TEXT("owner"), -1, 1000000, -1); // out of range means nobody
 		if (TowersById.IsValidIndex(OwnerIdx)) Bag.Owner = TowersById[OwnerIdx];
 		Bag.SizeName = Row.Name;
 		Bag.Stages = StageChainFor(Row.Name);
-		Bag.TotalHp = FMath::Max(float(ReadNum(Obj, TEXT("totalHp"), Row.Health)), 1.f);
+		Bag.TotalHp = float(FMath::Clamp(ReadNum(Obj, TEXT("totalHp"), Row.Health), 1.0, 1e7));
 		for (int32 i = 0; i < Bag.Stages.Num(); ++i)
 		{
 			const float Share = Row.Shares.IsValidIndex(i) ? Row.Shares[i] : (1.f / float(Bag.Stages.Num()));
 			Bag.StageMaxHp.Add(FMath::Max(Bag.TotalHp * Share, 1.f));
 		}
-		Bag.StageIdx = FMath::Clamp(FMath::RoundToInt(ReadNum(Obj, TEXT("stage"), 0.0)), 0, Bag.Stages.Num() - 1);
-		Bag.StageHp = FMath::Clamp(float(ReadNum(Obj, TEXT("stageHp"), Bag.StageMaxHp[Bag.StageIdx])), 0.1f, Bag.StageMaxHp[Bag.StageIdx] * 2.f);
-		Bag.Phase = EBagStagePhase(FMath::Clamp(FMath::RoundToInt(ReadNum(Obj, TEXT("phase"), 4.0)), 0, int32(EBagStagePhase::Ground)));
+		Bag.StageIdx = ReadInt(Obj, TEXT("stage"), 0, Bag.Stages.Num() - 1, 0);
+		Bag.StageHp = float(FMath::Clamp(ReadNum(Obj, TEXT("stageHp"), Bag.StageMaxHp[Bag.StageIdx]), 0.1, double(Bag.StageMaxHp[Bag.StageIdx]) * 2.0));
+		Bag.Phase = EBagStagePhase(ReadInt(Obj, TEXT("phase"), 0, int32(EBagStagePhase::Ground), 4));
 		Bag.PhaseTime = float(FMath::Clamp(ReadNum(Obj, TEXT("phaseTime"), 0.0), 0.0, 60.0));
 		Bag.LandAge = float(FMath::Clamp(ReadNum(Obj, TEXT("landAge"), 0.0), 0.0, 60.0));
 		Bag.MaxSeconds = float(FMath::Clamp(ReadNum(Obj, TEXT("maxSec"), 12.0), 2.0, 120.0));
 		Bag.PullRadius = float(FMath::Clamp(ReadNum(Obj, TEXT("pull"), 20.0), 5.0, 100.0));
-		Bag.Holds = FMath::Clamp(FMath::RoundToInt(ReadNum(Obj, TEXT("holds"), Row.Holds)), 1, 60);
+		Bag.Holds = ReadInt(Obj, TEXT("holds"), 1, 60, Row.Holds);
 		Bag.FlightSec = float(FMath::Clamp(ReadNum(Obj, TEXT("flight"), 1.6), 0.2, 10.0));
 		Bag.ArchCm = float(FMath::Clamp(ReadNum(Obj, TEXT("arch"), 600.0), 50.0, 5000.0));
-		Bag.FlyStartFrame = FMath::Clamp(FMath::RoundToInt(ReadNum(Obj, TEXT("flyFrame"), 0.0)), 0, 24);
-		Bag.Yaw = float(ReadNum(Obj, TEXT("yaw"), 0.0));
+		Bag.FlyStartFrame = ReadInt(Obj, TEXT("flyFrame"), 0, 24, 0);
+		Bag.Yaw = float(FMath::Clamp(ReadNum(Obj, TEXT("yaw"), 0.0), -360.0, 360.0));
 		Obj->TryGetBoolField(TEXT("hunters"), Bag.bHunters);
 		Obj->TryGetBoolField(TEXT("merged"), Bag.bFromMerged);
-		Bag.Twist = EBagTwist(FMath::Clamp(FMath::RoundToInt(ReadNum(Obj, TEXT("twist"), 0.0)), 0, int32(EBagTwist::Shock)));
-		Bag.TwistValue = float(ReadNum(Obj, TEXT("twistVal"), 0.0));
-		Bag.From = FVector(ReadNum(Obj, TEXT("fromX")), ReadNum(Obj, TEXT("fromY")), ReadNum(Obj, TEXT("fromZ")));
-		Bag.To = FVector(ReadNum(Obj, TEXT("toX")), ReadNum(Obj, TEXT("toY")), ReadNum(Obj, TEXT("toZ")));
-		Bag.At = FVector(ReadNum(Obj, TEXT("x")), ReadNum(Obj, TEXT("y")), ReadNum(Obj, TEXT("z")));
+		Bag.Twist = EBagTwist(ReadInt(Obj, TEXT("twist"), 0, int32(EBagTwist::Shock), 0));
+		Bag.TwistValue = float(FMath::Clamp(ReadNum(Obj, TEXT("twistVal"), 0.0), -1e9, 1e9));
+		Bag.From = FVector(ReadCoord(Obj, TEXT("fromX")), ReadCoord(Obj, TEXT("fromY")), ReadCoord(Obj, TEXT("fromZ")));
+		Bag.To = FVector(ReadCoord(Obj, TEXT("toX")), ReadCoord(Obj, TEXT("toY")), ReadCoord(Obj, TEXT("toZ")));
+		Bag.At = FVector(ReadCoord(Obj, TEXT("x")), ReadCoord(Obj, TEXT("y")), ReadCoord(Obj, TEXT("z")));
 
 		if (Bag.Phase != EBagStagePhase::Fly && Crowd)
 		{
@@ -963,7 +972,7 @@ void FHandbags::Load(ARoundGame& Round, const FJsonObject& In, const TArray<ATow
 				{
 					const TSharedPtr<FJsonObject>* FObj = nullptr;
 					if (!FVal || !FVal->TryGetObject(FObj) || !FObj || !FObj->IsValid()) continue;
-					const int32 SIdx = FMath::RoundToInt(ReadNum(*FObj, TEXT("surfer"), -1.0));
+					const int32 SIdx = ReadInt(*FObj, TEXT("surfer"), -1, 1000000, -1); // out of range means nobody
 					if (!SurferIdsBySlot.IsValidIndex(SIdx) || SurferIdsBySlot[SIdx] <= 0) continue;
 					FSurfer* SurferPtr = Crowd->Find(SurferIdsBySlot[SIdx]);
 					if (!SurferPtr) continue;
