@@ -170,7 +170,9 @@ PIECES.update({'lunch-break': dict(LunchHorn={}), 'gull-heist': dict(Nest={}), '
 # The small surprises of the five new maps, as their guides in art/small-surprises/new-maps say. Their GLB files lie next to the guides.
 PIECES.update({'crater-mice': dict(CraterMouse={}, MouseBurrow=dict(root='MouseBurrow_LOD0', shadow=0)),
                'return-to-sender': dict(ReturnCow={}, ReturnSaucer=dict(root='ReturnSaucer_LOD0'), CowTarget=dict(root='CowTarget_LOD0', shadow=0)),
-               'soup-to-go': dict(SoupSkier={})})
+               'soup-to-go': dict(SoupSkier={}),
+               'goose-control': dict(GooseMarshal={}, CardboardWings=dict(root='CardboardWings_LOD0', shadow=0)),
+               'reserved': {'DeckRoll' + c: dict(root='DeckRoll' + c + '_LOD0') for c in ('Coral', 'Pool', 'Berry', 'Sun')}})
 LOOPS = re.compile(LOOPS.pattern + r'|^Nest_Sway$|^Drive$|Chest_Sit|Chest_Run|Chest_Spilled|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
 ONCE.add('Kraken_WalkTheDog')
 

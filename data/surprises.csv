@@ -68,3 +68,16 @@ SoupHeal,0.25,share,Soup to Go: how much of the car's full health the rest of th
 SoupDogSpeed,11,m/s,Soup to Go: how fast the dog skis
 SoupReachMetres,3.5,metres,Soup to Go: how close the car has to come to him
 SoupLeadMetres,25,metres,Soup to Go: how far ahead of the car he comes by
+GooseSeconds,15,seconds,Goose Control: from the goose's first wave until his flight goes its own way again
+GooseFlight,5,surfers,Goose Control: how many ordinary surfers get cardboard wings
+GooseAwayMetres,30,metres,Goose Control: how far ahead of the car he stands
+GooseReachMetres,2.4,metres,Goose Control: how close the car has to come to the ground under a wand
+GooseCallMetres,45,metres,Goose Control: from how far he calls surfers into his queue
+GooseSpeed,1.5,times,Goose Control: how much faster than usual the flight runs after the car
+ReservedSeconds,10,seconds,Reserved: from the towels rolling them up until the last one is out again
+ReservedCount,4,loungers,Reserved: how many surfers find a lounger
+ReservedCallMetres,40,metres,Reserved: how close to the car a surfer has to be to get one
+ReservedReachMetres,2.6,metres,Reserved: how close the car has to come to a lounger to clip it
+ReservedRollSpeed,12,m/s,Reserved: how fast a bundle rolls across the deck
+ReservedRollSeconds,0.8,seconds,Reserved: how long it rolls
+ReservedLeanDegrees,49,degrees,Reserved: how far back a sunbather leans on the lounger

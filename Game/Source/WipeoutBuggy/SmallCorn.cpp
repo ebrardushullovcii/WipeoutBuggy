@@ -1,5 +1,9 @@
 // The corn field's small surprises. Return to Sender so far, Hot Buttered follows. The pictures are in art/small-surprises/new-maps, the guide is docs/small-surprises-new-maps.md.
 #include "BuggyPawn.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
+#include "MapActors.h"
 #include "Crowd.h"
 #include "FxField.h"
 #include "PropArt.h"
@@ -35,6 +39,7 @@ public:
 		Tumble = 0.f; bHasCow = false; Drift = FVector2f::ZeroVector;
 		if (const ABuggyPawn* Car = Game.Car()) Faces = SmallNew::YawOf(Flat(Car->GetActorLocation()) - Flat(Ground));
 		Runs(Game, Ground);
+		HideMapSaucer(Game);
 		Game.Noise("CowUfo", Ground + FVector(0, 0, 1500));
 		Shout(Game, TEXT("RETURN TO SENDER!"), TEXT("Be in the circle when the cow comes down"));
 		return true;
@@ -155,7 +160,7 @@ public:
 			Body.Part(ESmallShape::Cylinder, FVector(i < 2 ? 55 : -55, i % 2 ? 30 : -30, bStands ? Legs * 0.5f * Squash : 5.f), FVector(20, 20, FMath::Max(Legs * Squash, 50.f)), i % 2 ? CornFacts::Hide : CornFacts::Spot);
 	}
 
-	virtual void Stop(ARoundGame&) override { Over(); }
+	virtual void Stop(ARoundGame&) override { ShowMapSaucer(); Over(); }
 
 	virtual bool Points(FVector& At) const override { At = Ground + FVector(0, 0, 250); return State == EState::Comes || State == EState::Falls; }
 	virtual const TCHAR* PointsText() const override { return TEXT("Catch her"); }
@@ -165,6 +170,35 @@ private:
 	void Go(EState Next) { State = Next; Since = 0.f; }
 	static float Radius() { return FMath::Max(Num(TEXT("CowCircleMetres")), 1.f) * 100.f; }
 	static float High() { return FMath::Max(Num(TEXT("CowHighMetres")), 6.f) * 100.f; }
+
+	/**
+	 * The map's own saucer hangs over the first crop circle with its light and its cow. While this one flies it is the same saucer, so the map's makes room.
+	 * Only what was visible is hidden, and Stop() shows exactly that again: at the end, when the wave or the round ends early, and before the next start.
+	 */
+	void HideMapSaucer(const ARoundGame& Game)
+	{
+		ShowMapSaucer();
+		if (Game.MapName() != Map()) return;
+		for (TActorIterator<AArtInstances> It(Game.GetWorld()); It; ++It)
+		{
+			TInlineComponentArray<UStaticMeshComponent*> Pieces(*It);
+			for (UStaticMeshComponent* C : Pieces)
+			{
+				if (!C->GetStaticMesh() || !C->IsVisible()) continue;
+				const FString Name = C->GetStaticMesh()->GetName();
+				if (Name != TEXT("UFO") && Name != TEXT("UFO_light") && Name != TEXT("Cow")) continue;
+				// Should the map ever get a herd from the same mesh, it stays.
+				if (const UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(C); Many && Many->GetInstanceCount() > 1) continue;
+				C->SetVisibility(false);
+				Hidden.Add(C);
+			}
+		}
+	}
+	void ShowMapSaucer()
+	{
+		for (const TWeakObjectPtr<UStaticMeshComponent>& C : Hidden) if (C.IsValid()) C->SetVisibility(true);
+		Hidden.Reset();
+	}
 
 	void Bounce(ARoundGame& Game)
 	{
@@ -205,6 +239,8 @@ private:
 	FPropMemo UfoMemo, CowMemo, RingMemo;
 	bool bHasCow = false;
 	TArray<FSurfer*> Hit;
+	/** The pieces of the map's own saucer that are hidden right now. */
+	TArray<TWeakObjectPtr<UStaticMeshComponent>> Hidden;
 };
 
 TUniquePtr<FSmallSurprise> MakeReturnToSender() { return MakeUnique<FReturnToSender>(); }
