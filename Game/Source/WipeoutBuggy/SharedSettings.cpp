@@ -7,7 +7,7 @@ namespace SharedSettingsLocal
 {
 	using EOwner = FSharedSettings::EOwner;
 	constexpr int32 Owners = int32(EOwner::Count);
-	static const TCHAR* const OwnerNames[Owners] = { TEXT("Fast mode"), TEXT("sun shadows"), TEXT("soft spots"), TEXT("speed switches"), TEXT("low quality") };
+	static const TCHAR* const OwnerNames[Owners] = { TEXT("Fast mode"), TEXT("sun shadows"), TEXT("soft spots"), TEXT("speed switches"), TEXT("low quality"), TEXT("look 1") };
 	static const FName Tag(TEXT("WipeoutShared"));
 
 	/** Which of two values costs less. */
@@ -106,6 +106,8 @@ namespace SharedSettingsLocal
 
 	static TMap<FString, FSetting> Settings;
 	static TSet<FString> Waiting;
+	/** What a setting was before the player first set it in F1. */
+	static TMap<FString, FString> Untouched;
 	static int32 Holds = 0;
 
 	static bool AsNumber(const FString& Text, double& Out)
@@ -264,6 +266,45 @@ void FSharedSettings::DropAll(EOwner Owner)
 		Mine.Add(Pair.Key);
 	}
 	for (const FString& Name : Mine) Changed(Name);
+}
+
+FString FSharedSettings::Own(const TCHAR* Setting, const TCHAR* Fallback)
+{
+	if (const SharedSettingsLocal::FSetting* S = SharedSettingsLocal::Settings.Find(Setting)) return S->OwnValue;
+	const IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Setting);
+	return Var ? Var->GetString() : FString(Fallback);
+}
+
+void FSharedSettings::SetOwn(const TCHAR* Setting, const FString& Value)
+{
+	using namespace SharedSettingsLocal;
+	const FString Name(Setting);
+	IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Setting);
+	if (!Var) return;
+	if (!Untouched.Contains(Name)) Untouched.Add(Name, Own(Setting, TEXT("")));
+	// Everybody lets go for a moment, so that the new value becomes the one that comes back when they're done.
+	FSetting Before;
+	if (FSetting* S = Settings.Find(Name))
+	{
+		Before = *S;
+		for (bool& bOne : S->bWants) bOne = false;
+		WorkOut(Name);
+	}
+	if (Same(Value, Untouched.FindRef(Name)))
+	{
+		// Back to what it was. Then nothing of the player's stays on it, so that it follows the picture quality again.
+		Untouched.Remove(Name);
+		Var->Unset(ECVF_SetByCode, NAME_None);
+		if (!Same(Var->GetString(), Value)) Var->Set(*Value, ECVF_SetByCode);
+	}
+	else Var->Set(*Value, ECVF_SetByCode);
+	for (int32 i = 0; i < Owners; ++i) if (Before.bWants[i]) Want(EOwner(i), Setting, Before.Wish[i]);
+}
+
+bool FSharedSettings::IsByHand(const TCHAR* Setting)
+{
+	const FString* Was = SharedSettingsLocal::Untouched.Find(Setting);
+	return Was && !SharedSettingsLocal::Same(*Was, Own(Setting, TEXT("")));
 }
 
 FSharedSettings::FHold::FHold()

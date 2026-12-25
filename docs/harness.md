@@ -13,6 +13,8 @@ python3 harness/harness.py run harness/scenarios/first-look.txt
 
 **The save files** have their own tests: `python3 harness/harness.py saves` loads and saves the profile, the round, the settings, the F1 file, the hats and the race times, healthy, damaged, cut short and with a full disk. Each test runs in its own process, so one crash doesn't stop the rest. GitHub's check runs them too. A fix for damaged files must leave a healthy one alone, and three of the tests hold a large healthy save against that.
 
+**Which towers hit flyers** is checked twice: `python3 harness/flyer_check.py` plays every tower and tier against kite surfers and compares with `data/tower_flyers.csv`, and `python3 harness/harness.py flyers` tests the tip. See [flyers.md](flyers.md).
+
 **The gentler first hour** has its own: `python3 harness/harness.py firsthour` checks that a save which wasn't empty never changes (down to the bytes of its file), that the switch can be flipped in the middle of a first round, and what a new start gets. See [first-hour.md](first-hour.md).
 
 **GitHub's check** builds the harness once and then tests on four machines side by side: `tests` (the save tests, the mechanics, the first hour, the risky systems and `first-look`), `smoke` (every tower, weapon, item and boss), and the two halves of `against-unreal` as `play (1)` and `play (2)`. `check` at the end is green only when all of them are, so it stays the one name to look at. A new test goes where it fits, or gets a job of its own in [build-check.yml](../.github/workflows/build-check.yml) when it takes more than a minute. `python3 harness/check_rounds.py out.json` is what fails a scenario there: a round that broke, got stuck or missed a piece of art.

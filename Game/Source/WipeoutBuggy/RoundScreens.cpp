@@ -1,4 +1,5 @@
 #include "RoundScreens.h"
+#include "FlyerFacts.h"
 #include "SpeedSwitches.h"
 #include "ViewCull.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -379,6 +380,8 @@ void SRoundScreens::Drive(FPainter& P)
 	}
 	if (bFew) return;
 	if (!FSpeedLab::bHideHudChests) Banner(P);
+	// Above the build hint: which towers reach the flyers that come next, when none of the player's does. See FlyerFacts.h.
+	if (!Round->IsOver()) FFlyerFacts::PaintTip(P, *Round, FVector2f(26, H - 26 - 208 - 22 - 78 - 12), Now);
 	if (bHelp && !FSpeedLab::bHideHudChests) Help(P.Faded(FMath::Clamp(HelpFade * 4.f, 0.f, 1.f)));
 }
 
@@ -1562,6 +1565,7 @@ float SRoundScreens::Cards(FPainter& All)
 			P.Text(I->DisplayName, At + FVector2f(111, 139), EFont::Sign, FMath::Min(25.f, 25.f * 200.f / FMath::Max(Measure(I->DisplayName, Font(EFont::Sign, 25)).X, 1.f)), Text, EAlign::Center);
 			if (!Digit.IsEmpty()) { P.Fill(At + FVector2f(186, 104), { 28, 30 }, Ink.CopyWithNewOpacity(.55f), 7); P.Text(Digit, At + FVector2f(200, 105), EFont::ExtraBold, 21, Cream, EAlign::Center); }
 			if (Spots.Is(Id) || (Pick == Type && !bSignOn)) { bSignOn = true; Sign1 = LookOf(Type).Role; SignAt = FVector2f(Place.X + Size.X * Fit * .5f, 0); }
+			if (FFlyerFacts::bSymbol && FFlyerFacts::Always(Type)) FFlyerFacts::Kite(P, At + FVector2f(24, 104), 24); // hits flyers, see FlyerFacts.h
 		}
 		else
 		{
@@ -1572,6 +1576,7 @@ float SRoundScreens::Cards(FPainter& All)
 			const float PW = P.Text(FString::FromInt(I->BuildXp), At + FVector2f(380, 142), EFont::Black, 42, Text, EAlign::Right);
 			P.Piece(TEXT("xp-star"), At + FVector2f(380 - PW - 50, 146), { 44, 44 });
 			if (!Digit.IsEmpty() && N > 4) { P.Fill(At + FVector2f(362, 10), { 28, 30 }, Ink.CopyWithNewOpacity(.55f), 7); P.Text(Digit, At + FVector2f(376, 11), EFont::ExtraBold, 21, Cream, EAlign::Center); }
+			if (FFlyerFacts::bSymbol && FFlyerFacts::Always(Type)) FFlyerFacts::Kite(P, At + FVector2f(34, 156), 30); // hits flyers, see FlyerFacts.h
 		}
 		All.Layer = P.Layer;
 		// For the keys, the cards are a block of their own far below everything on the map.
@@ -1785,6 +1790,8 @@ void SRoundScreens::PathRow(FPainter& P, ATowerActor& T, int32 Path, FVector2f A
 		P.Circle(Nc, Nr + 3, Ink); P.Circle(Nc, Nr, Cream); P.Circle(Nc, Nr - 3, bBig ? Col : Navy);
 		P.Text(FString::FromInt(N), Nc - FVector2f(0, bBig ? 19 : 16), EFont::Black, bBig ? 31 : 26, Cream, EAlign::Center);
 		if (bOwn) P.Piece(TEXT("check"), A + FVector2f(132, -8), { 42, 42 });
+		// The tier from which this tower hits flyers, on the path that brings it. Gone when that path is closed.
+		if (FFlyerFacts::bSymbol && !bClosed && FFlyerFacts::TierOnPath(I.Name, Path) == N) FFlyerFacts::Kite(P, A + FVector2f(144, 82), 24);
 		Spots.Add({ Id, A, Size, [this] { Buy(); } });
 		if (Spots.Is(Id)) { SubPath = Path; SubTier = N; }
 	}

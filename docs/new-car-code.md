@@ -6,7 +6,7 @@ The lawnmower, bumper car, swan pedal boat, dragster and stretch limo from [new-
 
 **Where it stands:** the first three patches are already in `next`. What's left is the small [fourth patch](#fourth-patch-sounds-and-garage-pictures) below, and importing the new sounds and pictures.
 
-**All five cars are off for players.** `Ready` is False in `data/cars.csv` and `data/car_extras.csv`, so they only show up through F1. The driving of the older cars doesn't change.
+**All five cars are on for players since 25 December,** after each was seen driving on the PC with its paint and its weapons, and its trick passed `-MenuTest=cartricks`: `Ready` is True in `data/car_extras.csv`, so the garage sells them. The driving of the older cars doesn't change.
 
 ## What's new
 

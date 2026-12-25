@@ -232,11 +232,11 @@ void SMenuScreens::ResultWon(FPainter& P)
 	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows)
 		if (const FName To = R.Name("Unlocks"); Onward.IsNone() && R.Name("Kind") == "Race" && R.Name("OpensWith") == Round->MapName() && FMenuHooks::Races(To) && Me().IsRaceOpen(To) && !Me().Owns("Map", To)) Onward = To;
 	const bool bRace = !Onward.IsNone();
-	// After a new player's short first round there is no race and no endless yet: the whole coast is next, and the garage has its first points.
+	// After a new player's short first round there is no race and no endless yet: the whole map is next, and the garage has its first points.
 	const bool bShort = Last.bShort;
 	const FCard Cards[2] = {
 		bShort
-			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now the whole coast"), TEXT("That was the warm-up. The real round has more waves, more surfers and two bosses."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") }, [this] { StartRound(); } }
+			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now all of Sunbreak Cay"), TEXT("That was the warm-up. The real round has more waves, more surfers and two bosses."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") }, [this] { StartRound(); } }
 		: bRace
 			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to ") + MapInWords(Onward), TEXT("Beat The Tank Chasers there to open the next map."), TEXT("Move on"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
 			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : TEXT("Now try ") + (Harder ? Harder->DisplayName : FString()), bHardest ? TEXT("Can you save more water, or be faster?") : TEXT("More surfers who hit harder, for the next star."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") },

@@ -95,6 +95,13 @@ public:
 	/** Keep static map shadows frozen longer with aggressive shadow LODs. */
 	static inline bool bKeepMapFrozen = false;
 
+	/** Look 1 is on (LookOne.h). It keeps shadows too, with FarDetail 1 or what the player set above it, and casters for the scenery. */
+	static inline bool bLookOne = false;
+	/** What counts, from the player's own lines, Fast mode and look 1. */
+	static bool Keeps() { return bKeepStill || bLookOne; }
+	static int32 Detail() { return bLookOne ? FMath::Max(FarDetail, 1) : FarDetail; }
+
+	static void SetLookOne(bool bOn);
 	static void SetKeepStill(bool bOn);
 	static void SetMethod(EKeptShadowMethod InMethod);
 	static void SetNearOnly(EShadowNearMode InMode);

@@ -345,11 +345,12 @@ void USceneryCasters::Follow(FGroup& Group)
 void USceneryCasters::Tick(float Dt)
 {
 	// With the big stand-ins the tank casts through a cylinder already.
-	const bool bWantOwn = bOwnThings && FSunShadows::bKeepStill && !FSunShadows::bBigProxies;
-	if (!bOn && !bWantOwn) { bScenery = bOwn = false; if (Holder) Clear(); return; }
+	const bool bWantOwn = bOwnThings && FSunShadows::Keeps() && !FSunShadows::bBigProxies;
+	const bool bWantScenery = bOn || FSunShadows::bLookOne;
+	if (!bWantScenery && !bWantOwn) { bScenery = bOwn = false; if (Holder) Clear(); return; }
 	if (!GetWorld()->HasBegunPlay()) return;
 	TRACE_CPUPROFILER_EVENT_SCOPE(SceneryCasters);
-	if (bScenery != bOn) { if (bScenery) Drop(false); bScenery = bOn; NextLook = 0.f; }
+	if (bScenery != bWantScenery) { if (bScenery) Drop(false); bScenery = bWantScenery; NextLook = 0.f; }
 	if (bOwn != bWantOwn) { if (bOwn) Drop(true); bOwn = bWantOwn; NextLook = 0.f; }
 	// Its lighter paint going on or off gives the tank other models, and its pieces can start to move.
 	if (bOwn && Groups.ContainsByPredicate([](const FGroup& G) { return G.bOwn && !StillFits(G); })) Drop(true);
