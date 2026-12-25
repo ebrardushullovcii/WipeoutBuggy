@@ -2026,6 +2026,15 @@ namespace
 		_exit(Failures.empty() ? 0 : 1);
 	}
 
+	/** The XP of the round in a save file's text, or -1 when the text isn't whole. */
+	static int32 XpIn(const std::string& Text)
+	{
+		TSharedPtr<FJsonObject> Root;
+		const TSharedPtr<FJsonObject>* Round = nullptr;
+		if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString(UTF8_TO_TCHAR(Text.c_str()))), Root) || !Root.IsValid()) return -1;
+		return Root->TryGetObjectField(TEXT("round"), Round) ? (*Round)->GetIntegerField(TEXT("xp")) : -1;
+	}
+
 	/** The game is gone from one moment to the next, at every step of a save. What was there before or the new one must come back, never nothing. */
 	static void TestClosedInTheMiddleOfWriting(const std::string&)
 	{
@@ -2064,6 +2073,8 @@ namespace
 			const std::string NewFile = ReadRaw(Dir + "/Round.new.json");
 			const bool bMain = fs::exists(Dir + "/Round.json");
 			if (!NewFile.empty() && NewFile.back() != '}') ++HalfNew;
+			// What has to come back is read from the files the kill left behind. The time says nothing: on a busy computer the writer just gets there later.
+			const int32 Left = XpIn(bMain ? ReadRaw(Dir + "/Round.json") : NewFile) == 888 ? 888 : 777;
 			// The next start reads the files afresh.
 			S.bRead = false; S.Held.Reset(); S.File.bMainGood = false;
 			Expect(S.Has(*P), At + "the round is still there");
@@ -2071,7 +2082,7 @@ namespace
 			Expect(Xp == 777 || Xp == 888, At + "it's the old one or the new one, got " + std::to_string(Xp));
 			if (!bMain) { ++FromNew; Expect(Xp == 888, At + "without the main file, the new one counts"); }
 			Expect(Xp == 777 || New > 0 || Old > 0, At + "an early end keeps the old one");
-			Expect(Xp == 888 || New == 0, At + "later never means older");
+			Expect(Xp == Left, At + "the files hold the round with " + std::to_string(Left) + ", and that one comes back, got " + std::to_string(Xp));
 			(Xp == 888 ? New : Old)++;
 			Expect(S.Load(*R, *P) && R->Xp == Xp && FRoundSave::CanKeep(*R), At + "and it can be played");
 		}
