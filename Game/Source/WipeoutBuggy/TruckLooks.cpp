@@ -103,6 +103,7 @@ void FNewCarLooks::MoveTowTruck(ABuggyPawn& Pawn, float Dt)
 	ShowDigit("Count_1", M.Towed % 10);
 	const FPart* End = Find("Hook");
 	M.bHook = End && End->bReal && End->Is.IsValid();
+	M.HookPart = M.bHook ? End->Is.Get() : nullptr;
 	if (M.bHook) M.Hook = End->Is->GetComponentTransform().TransformPosition(FVector(0, 0, -62));
 }
 

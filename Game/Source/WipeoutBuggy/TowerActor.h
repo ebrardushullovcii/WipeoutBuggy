@@ -40,13 +40,21 @@ public:
 	void FillBar();
 	float BarSize() const;
 	bool Every(FName Key, float Seconds);
+	/** When it may do everything next, from the tower whose place it takes. So nothing is ready sooner because a tower was moved. */
+	void KeepClocks(const ATowerActor& From) { Timers = From.Timers; Cooldown = From.Cooldown; Charge = From.Charge; bReleased = From.bReleased; }
 	/** The foghorn: shoots again at once, and everything it does now and then comes so much earlier. */
 	void Hurry(float Seconds) { Cooldown = 0.f; for (TPair<FName, double>& K : Timers) K.Value -= Seconds; }
 	/** A bolt of lightning that lasts a moment. */
 	void Zap(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Seconds);
 	void HurtTower(float Damage);
 	void Repair();
-	bool IsKnockedOut() const { return bOut; }
+	/** It does nothing and nobody attacks it: knocked out, or on the tow truck's hook. */
+	bool IsKnockedOut() const { return bOut || bTowed; }
+	/** Really knocked out, so somebody can repair it. */
+	bool IsBroken() const { return bOut; }
+	/** On the tow truck's hook, see TowTower.h. Its square is still its own, but nothing of it stands there. For good: FTow puts a new one in its place. */
+	bool bTowed = false;
+	void Tow();
 	/** Loaded right away. After that shot it reloads as usual. */
 	void FireNow() { Cooldown = 0.f; }
 	/** Where its shots come from: the tower itself, or another one while the Storm grid lets it shoot from there. */

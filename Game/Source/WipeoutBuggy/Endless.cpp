@@ -216,10 +216,17 @@ bool AEndless::Move(ATowerActor& T, int32 Site)
 	const FName Kind = T.Info->Name;
 	if (Round->IsCrowded(Site, Kind, &T) || !TowerFit::Fits(*Round, S, Kind) || !ADamFinale::IsDry(*Round, Site)) return false;
 	if (ATowerActor* Whole = MergedTowers::Whole(*Round, T)) MergedTowers::Split(*Round, *Whole);
+	Round->Fx()->Clear(); Round->Tornadoes.Reset(); Round->Waters.Reset();
+	return Place(T, Site);
+}
+
+bool AEndless::Place(ATowerActor& T, int32 Site, bool bQuiet)
+{
+	const FTowerSite& S = Round->Map().Sites[Site];
+	const FName Kind = T.Info->Name;
 	// A new one takes its place in the list. Ramps, blocks on slopes and people of their own don't come along when a tower is only pushed somewhere else.
 	ATowerActor* New = Round->GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), Round->Stand(Site, Kind));
 	if (!New) return false;
-	Round->Fx()->Clear(); Round->Tornadoes.Reset(); Round->Waters.Reset();
 	const int32 At = T.Index, Out = Round->News.KnockedOut, Want[2] = { T.Tier[0], T.Tier[1] };
 	Round->Towers[At] = New;
 	New->Build(Round, Kind, &S, At);
@@ -230,14 +237,17 @@ bool AEndless::Move(ATowerActor& T, int32 Site)
 	if (const int32* Paid = Worth.Find(&T)) { const int32 Same = *Paid; Worth.Add(New, Same); }
 	Worth.Remove(&T); Looks.Remove(&T);
 	New->Bar = T.Bar; New->bFree = T.bFree;
+	New->KeepClocks(T);
 	New->Earned = T.Earned; New->EarnedAtWaveStart = T.EarnedAtWaveStart; New->EarnedLastWave = T.EarnedLastWave;
-	if (T.IsKnockedOut()) { New->Health = 0.f; New->HurtTower(1.f); Round->News.KnockedOut = Out; } // it already counted
+	if (T.IsBroken()) { New->Health = 0.f; New->HurtTower(1.f); Round->News.KnockedOut = Out; } // it already counted
 	else New->Health = FMath::Min(T.Health, New->MaxHealth);
 	// When he can rescue again. Clamantha's vault is another matter, it's paid out when she goes.
 	if (Kind == "LifeguardPost" && T.Character() && New->Character()) New->Character()->PutBack(T.Character()->Savings());
 	if (AFinds* Finds = AFinds::Of(Round)) Finds->GiftMoved(T, *New); // the sandcastle crown's free upgrade is still one for all of them
 	T.Destroy();
 	Round->LinkTowers();
+	Round->Crowd()->MarkTowersDirty();
+	if (bQuiet) return true;
 	Round->Fx()->Confetti(S.Where + FVector(0, 0, 500.f), 30);
 	Round->Noise2D("Build");
 	return true;

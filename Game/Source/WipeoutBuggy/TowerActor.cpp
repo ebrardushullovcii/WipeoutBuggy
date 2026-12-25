@@ -794,7 +794,7 @@ bool ATowerActor::TimerDue(FName Key) const
 
 void ATowerActor::Feed(float Xp)
 {
-	if (bOut || BarSize() <= 0.f) return;
+	if (IsKnockedOut() || BarSize() <= 0.f) return;
 	Xp *= FNewCars::BarSpeed(*Round, *this);
 	Bar += Xp; Earned += Xp;
 	FillBar();
@@ -811,10 +811,19 @@ void ATowerActor::FillBar()
 
 void ATowerActor::HurtTower(float Damage)
 {
-	if (bOut) return;
+	if (IsKnockedOut()) return;
 	Health -= Damage * Stat("DamageTaken", 1.f) * FWhistler::Jackets(*this) * FNewCars::Guarded(*Round, *this);
 	Kick = FMath::Max(Kick, 0.5f);
 	if (Health <= 0.f) { Health = 0.f; bOut = true; OutTime = 0.f; ParkTime = 0.f; if (Act) Act->KnockedOut(true); Round->TowerOut(*this); }
+}
+
+void ATowerActor::Tow()
+{
+	bTowed = true;
+	SetVisualHidden(true);
+	HideBase(true);
+	SetActorHiddenInGame(true);
+	SetActorEnableCollision(false);
 }
 
 void ATowerActor::Repair() { if (Act && bOut) Act->KnockedOut(false); bOut = false; Health = MaxHealth; ParkTime = 0.f; Squash = 0.3f; }
@@ -901,6 +910,7 @@ void ATowerActor::AimAt(const FVector& P) { AimPoint = P; }
 
 void ATowerActor::Think(float Dt)
 {
+	if (bTowed) return;
 	if (bOut)
 	{
 		OutTime += Dt;
@@ -961,7 +971,7 @@ void ATowerActor::Think(float Dt)
 void ATowerActor::PlugIn(float Dt, TArray<FSurfer*>& InRange)
 {
 	const ATowerActor* There = Round->Tower(FPluggedIn::ExitOf(Index));
-	if (!There || There == this || There->bOut) { Lump = -1.f; return; }
+	if (!There || There == this || There->IsKnockedOut()) { Lump = -1.f; return; }
 	const FVector P = There->GetActorLocation();
 	const FSpecialEnemies& Special = Round->Crowd()->Special;
 	Round->Crowd()->Gather(FVector2f(P.X, P.Y), Range(), InRange);
@@ -1219,7 +1229,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 
 void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 {
-	if (FSpeedLab::bNoTowerParts) return;
+	if (FSpeedLab::bNoTowerParts || bTowed) return;
 	if (FSpeedLab::bSkipHiddenWork && (IsHidden() || !RootComponent || !RootComponent->IsVisible())) return;
 	if (FSpeedLab::bCullBehindCam || FSpeedLab::bCullFarAway)
 	{

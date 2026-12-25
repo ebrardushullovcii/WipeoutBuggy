@@ -34,6 +34,7 @@
 #include "RoundTest.h"
 #include "SignKit.h"
 #include "Surprises.h"
+#include "TowTower.h"
 #include "TowerActor.h"
 #include "Trucks.h"
 #include "UnrealClient.h"
@@ -381,6 +382,110 @@ void AMenuTest::Fill()
 						return true;
 					}, true, true });
 		}
+		return;
+	}
+	if (Name == TEXT("towing"))
+	{
+		// The tow truck takes a tower from square to square: with the button, over the end of a wave, through a saved round, and with everything that could get in its way.
+		const auto Here = [this](int32 Site) { return Round->TowerAt(Site); };
+		// Beside a square, with so many metres to its middle, and standing still.
+		const auto Beside = [this](int32 Site, float Metres)
+		{
+			const FVector P = Round->Map().Sites[Site].Where; const FVector2f Way = (Round->Map().Tank - FVector2f(float(P.X), float(P.Y))).GetSafeNormal(), To = FVector2f(float(P.X), float(P.Y)) + Way * Metres * 100.f;
+			Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
+			Round->Car()->PlaceAt(FVector(To.X, To.Y, Round->Crowd()->Ground(To, float(P.Z)) + 90.f), FVector(-Way.Y, Way.X, 0)); // sideways, or signs and the tower itself stand in the picture
+		};
+		// The two squares, and one more for a second tower: the first ones that a lightning tower fits on.
+		const TSharedRef<TArray<int32>> At = MakeShared<TArray<int32>>();
+		const auto Same = [](const ATowerActor* T) { return T && T->Info->Name == "LightningTower" && T->Tier[0] == 4 && T->Tier[1] == 2 && FMath::IsNearlyEqual(T->Bar, 123.f, .5f) && FMath::IsNearlyEqual(T->Health, T->MaxHealth * .5f, 1.f); };
+		const auto Sign = [this](const TCHAR* Says) { bool b; return FTow::Sign(*Round, b).StartsWith(Says); };
+		Stops = { { TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("build"), 1.5f, [this, At]
+				{
+					Round->bEndlessHealth = false; Round->Xp = 100000; Round->Car()->DriveThis("TowTruck"); Round->SwapDriver("TinaTorque");
+					for (int32 i = 0; i < Round->Map().OwnSites && At->Num() < 4; ++i) if (Round->CanBuild(i, "LightningTower")) At->Add(i);
+					ATowerActor* T = Round->Build((*At)[0], "LightningTower");
+					for (int32 i = 0; i < 4; ++i) { if (i < 2) T->Upgrade(1); T->Upgrade(0); }
+					T->Bar = 123.f; T->Health = T->MaxHealth * .5f; T->Every("towed", 1000.f);
+					Round->Build((*At)[2], "Freezer");
+				}, [this, Same, Here, At] { return At->Num() == 4 && Same(Here((*At)[0])) && Here((*At)[2]); }, false },
+			{ TEXT("sign"), 1.f, [Beside, At] { Beside((*At)[0], 9.f); }, [Sign] { return Sign(TEXT("Hook up")); } },
+			{ TEXT("hooked"), 1.5f, [this] { Press(EKeys::F); }, [this, Here, At, Sign]
+				{
+					const ATowerActor* T = Here((*At)[0]);
+					return T && FTow::Load() == T && T->IsKnockedOut() && !T->IsBroken() && T->IsHidden() && !T->GetActorEnableCollision() && Round->Trick.Used == 0;
+				} },
+			// Nobody hurts it, nobody fixes or upgrades it, and its square isn't free for another one.
+			{ TEXT("off"), .3f, [this] { ATowerActor* T = FTow::Load(); T->HurtTower(1000.f); }, [this, Same, At]
+				{
+					ATowerActor* T = FTow::Load();
+					return Same(T) && !Round->PayUpgrade(*T, 0) && !Round->PayRepair(*T) && !Round->CanBuild((*At)[0], "Freezer") && !FTow::CanHook(*Round, *T);
+				}, false },
+			{ TEXT("map"), 1.2f, [this] { Press(EKeys::B); }, [this] { return Round->IsBuilding(); } },
+			{ TEXT("map_shut"), .5f, [this] { Round->SetBuilding(false); }, [this] { return !Round->IsBuilding() && FTow::Load(); }, false },
+			// The end of a wave changes nothing.
+			{ TEXT("wave"), 1.f, [this] { Round->StartWave(); Round->SkipQueue(); Round->DropSurfers(5); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting && FTow::Load(); }, false },
+			{ TEXT("wave_over"), 6.f, [this] { Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return Round->GetPhase() == ERoundPhase::Ready && FTow::Load(); }, true, true },
+			{ TEXT("taken"), 1.f, [this, Beside, At] { Beside((*At)[2], 12.f); }, [this, At] { return !FTow::SetDown(*Round, (*At)[2]) && FTow::Load(); }, false },
+			// Right on the square first: it waits until the truck has left it.
+			{ TEXT("waits"), 1.f, [this, Beside, At] { Beside((*At)[1], 3.f); Press(EKeys::F); }, [this, Here, At, Sign] { return FTow::Load() && Sign(TEXT("Drive off")) && !Here((*At)[1]); } },
+			{ TEXT("down"), 1.5f, [Beside, At] { Beside((*At)[1], 12.f); }, [this, Here, Same, At]
+				{
+					ATowerActor* T = Here((*At)[1]);
+					return !FTow::Load() && !Here((*At)[0]) && Same(T) && !T->Every("towed", 1000.f) && !T->IsKnockedOut() && !T->IsHidden() && T->GetActorEnableCollision() && Round->AllTowers().Num() == 2 && Round->Tower(T->Index) == T;
+				} },
+			{ TEXT("shoots"), 8.f, [this, At]
+				{
+					Round->Tower(0)->Earned = 0.f; Round->StartWave(); Round->SkipQueue();
+					// A surfer's place always follows from the road, so they start where a road comes closest to the tower.
+					const FVector P = Round->Map().Sites[(*At)[1]].Where;
+					int32 Road = 0; float Along = 0.f, Least = 1e9f;
+					for (int32 r = 0; r < Round->Map().Roads.Num(); ++r) for (int32 a = 0; a < Round->Map().Roads[r].Points.Num(); ++a)
+						if (const float Far = FVector2f::Distance(Round->Map().Roads[r].At(a, 0.f), FVector2f(P.X, P.Y)); Far < Least) { Least = Far; Road = r; Along = a; }
+					for (int32 i = 0; i < 12; ++i) Round->Crowd()->Spawn("Surfer", Road, FMath::Max(Along - i, 0.f), 0.f, 1.f, 0.f);
+				}, [this] { return Round->Tower(0)->Earned > 0.f; }, false, true },
+			// Another car can't tow, so the tower goes home.
+			{ TEXT("again"), 1.f, [this, Beside, At] { Round->Crowd()->Clear(); Round->SkipQueue(); Beside((*At)[1], 9.f); Press(EKeys::F); }, [this] { return FTow::Load() != nullptr; }, false },
+			{ TEXT("other_car"), 1.f, [this] { Round->Car()->DriveThis("Buggy"); Round->TakeCar(); }, [this, Here, At] { const ATowerActor* T = Here((*At)[1]); return !FTow::Load() && T && !T->IsKnockedOut() && !T->IsHidden(); }, false },
+			// A round that is saved with one on the hook has it at home, and is the same when it comes back.
+			{ TEXT("back_in"), 1.f, [this, Beside, At] { Round->Car()->DriveThis("TowTruck"); Round->TakeCar(); Beside((*At)[1], 9.f); }, [Sign] { return Sign(TEXT("Hook up")); }, false },
+			{ TEXT("saved"), 2.f, [this] { FTow::Hook(*Round, *Round->Tower(0)); Differs = FTow::Load() ? FRoundSave::Get().Compare(*Round, Me()) : TEXT("not on the hook"); }, [this, Here, At]
+				{
+					const ATowerActor* T = Here((*At)[1]);
+					if (!Differs.IsEmpty()) UE_LOG(LogTemp, Display, TEXT("MENU: saved: %s"), *Differs);
+					return Differs.IsEmpty() && !FTow::Load() && T && !T->IsKnockedOut() && T->Tier[0] == 4;
+				}, false },
+			// Every kind there is, one after the other: up on the hook, a few pictures there, and down on another square.
+			{ TEXT("kinds"), 60.f, [this, Beside, At] { Round->Car()->DriveThis("TowTruck"); Round->TakeCar(); Beside((*At)[1], 9.f); KillsWas = 0; ChestTime = 0.f; Differs.Reset(); }, [this]
+				{
+					const TArray<FName>& All = FGameData::Get().TowerOrder;
+					if (KillsWas >= All.Num()) { if (!Differs.IsEmpty()) UE_LOG(LogTemp, Display, TEXT("MENU: not towed: %s"), *Differs); return Differs.IsEmpty() && KillsWas > 10; }
+					if (++ChestTime == 1.f)
+					{
+						ATowerActor* T = Round->FreeTower(All[KillsWas], 4, 2);
+						if (!T || !FTow::Hook(*Round, *T)) { Differs += All[KillsWas].ToString() + TEXT(" "); ++KillsWas; ChestTime = 0.f; }
+					}
+					else if (ChestTime > 8.f)
+					{
+						const ATowerActor* T = FTow::Load(); const int32 Index = T ? T->Index : INDEX_NONE; const FTowerSite* Home = T ? T->Site : nullptr;
+						int32 To = INDEX_NONE;
+						for (int32 i = 0; T && i < Round->Map().OwnSites && To == INDEX_NONE; ++i) if (T->Site != &Round->Map().Sites[i] && FTow::SetDown(*Round, i)) To = i;
+						const ATowerActor* Now = Round->Tower(Index);
+						if (To == INDEX_NONE || !Now || Now->Site == Home || Now->Tier[0] != 4 || Now->Tier[1] != 2 || Now->IsKnockedOut() || FTow::Load()) { Differs += All[KillsWas].ToString() + TEXT(" "); FTow::PutBack(*Round); }
+						++KillsWas; ChestTime = 0.f;
+					}
+					return false;
+				}, false, true },
+			// Merged towers stay where they are, and one that is on the hook isn't offered for a merge.
+			{ TEXT("merged"), 1.5f, [this] { FRoundSave::Tricky(*Round); }, [this]
+				{
+					int32 Whole = 0, Halves = 0;
+					for (ATowerActor* T : Round->AllTowers()) { if (MergedTowers::IsMerged(*T)) ++Whole; else if (MergedTowers::Whole(*Round, *T)) ++Halves; else continue; if (FTow::CanHook(*Round, *T) || FTow::Hook(*Round, *T)) return false; }
+					return Whole > 0 && Halves == Whole * 2;
+				}, false },
+			// The round is lost with one on the hook.
+			{ TEXT("lost"), 1.5f, [this] { Round->Car()->DriveThis("TowTruck"); Round->TakeCar(); for (ATowerActor* T : Round->AllTowers()) if (FTow::Hook(*Round, *T)) break; Differs = FTow::Load() ? TEXT("") : TEXT("no"); if (Round->CanStartWave()) Round->StartWave(); Round->HurtTank(1e9f, FVector::ZeroVector); },
+				[this] { return Differs.IsEmpty() && Round->IsOver() && !FTow::Load() && !Round->AllTowers().ContainsByPredicate([](const ATowerActor* T) { return T->bTowed; }); }, false } };
 		return;
 	}
 	if (Name == TEXT("nonstop"))

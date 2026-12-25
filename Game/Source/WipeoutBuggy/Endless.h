@@ -85,6 +85,8 @@ public:
 	int32 Refund(const ATowerActor& T) const;
 	bool Sell(ATowerActor& T);
 	bool Move(ATowerActor& T, int32 Site);
+	/** The same tower on another square, or anew on its own. Doesn't ask whether it may stand there, and T is gone afterwards. Quiet leaves out the confetti. Also for the tow truck, at any time. */
+	bool Place(ATowerActor& T, int32 Site, bool bQuiet = false);
 	/** XP spent on a tower beyond building and upgrades, like the 1,500 for a merge. Below zero for what a coupon saved. It counts when it's sold. */
 	void AddWorth(const ATowerActor& T, int32 Xp);
 	/** That XP, for a saved round. */

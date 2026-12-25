@@ -28,6 +28,7 @@
 #include "RoundGame.h"
 #include "SceneView.h"
 #include "Surprises.h"
+#include "TowTower.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
 
@@ -582,6 +583,7 @@ void SRoundScreens::Minimap(const FPainter& P) const
 		for (const ATowerActor* T : Round->AllTowers())
 		{
 			if (MergedTowers::IsMerged(*T)) continue;
+			if (T->bTowed) continue; // it's where the truck is
 			const bool bOut = T->IsKnockedOut();
 			bAnyOut |= bOut;
 			Pins.Add({ At + MapDot(FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y)), bOut, T->bFree });
@@ -603,7 +605,7 @@ void SRoundScreens::Minimap(const FPainter& P) const
 	}
 	else for (const ATowerActor* T : Round->AllTowers())
 	{
-		if (MergedTowers::IsMerged(*T)) continue; // its two halves have their pins
+		if (MergedTowers::IsMerged(*T) || T->bTowed) continue; // its two halves have their pins, and one on the hook is where the truck is
 		const FVector2f C = At + MapDot(FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y));
 		if (T->IsKnockedOut()) { P.Fill(C - FVector2f(8, 8), { 16, 16 }, Ink, 3); P.Line(TArray<FVector2f>{ C - FVector2f(6, 6), C + FVector2f(6, 6) }, Red, 5); P.Line(TArray<FVector2f>{ C + FVector2f(-6, 6), C + FVector2f(6, -6) }, Red, 5); }
 		else P.Outlined(C - FVector2f(6.5f, 6.5f), { 13, 13 }, T->bFree ? Purple : Teal, 3, 3, Cream);
@@ -697,7 +699,7 @@ void SRoundScreens::BuildHint(const FPainter& P) const
 	if (Round->HasAffordable() && Round->GetPhase() != ERoundPhase::Won)
 	{
 		int32 Free = 0, Broken = 0;
-		for (const ATowerActor* T : Round->AllTowers()) if (!MergedTowers::IsMerged(*T)) { Free += T->bFree; Broken += T->IsKnockedOut(); }
+		for (const ATowerActor* T : Round->AllTowers()) if (!MergedTowers::IsMerged(*T)) { Free += T->bFree; Broken += T->IsBroken(); }
 		const FString S = Broken ? TEXT("Fix a tower") : Free ? FString::Printf(TEXT("Build: %d free upgrade%s"), Free, Free > 1 ? TEXT("s") : TEXT("")) : Round->AllTowers().Num() ? TEXT("Build or upgrade") : TEXT("Build a tower");
 		const float KW = FPainter::KeyWidth(HintFor(EAct::Build), P.bPad), TW = Measure(S, Font(EFont::ExtraBold, 28)).X;
 		const FVector2f A(26, H - 26 - 208 - 22 - 78);
@@ -714,8 +716,11 @@ void SRoundScreens::TrickButton(const FPainter& P) const
 	if (Trick.Exists() && !Round->IsOver())
 	{
 		if (SeenRefused != Trick.Refused) { SeenRefused = Trick.Refused; const_cast<SRoundScreens*>(this)->Shake("Trick"); }
-		const float Full = Trick.Charge(); const bool bReady = Full >= 1.f && !Trick.IsOn();
-		const FString S = Trick.Title();
+		// Next to a tower, and with one on the hook, the tow truck's button is for that.
+		bool bTowNow = true;
+		const FString Tow = FTow::Sign(*Round, bTowNow);
+		const float Full = !Tow.IsEmpty() ? float(bTowNow) : Trick.Charge(); const bool bReady = Full >= 1.f && !Trick.IsOn();
+		const FString S = !Tow.IsEmpty() ? Tow : FString(Trick.Title());
 		const float KW = FPainter::KeyWidth(HintFor(EAct::Trick), P.bPad), TW = Measure(S, Font(EFont::ExtraBold, 28)).X, Wide = KW + TW + 58;
 		const FVector2f A(26 + ShakeOf("Trick"), H - 26 - 208 - 22 - 78 - 86);
 		P.Plate(bReady ? EPlate::Teal : EPlate::Navy, A, { Wide, 74 });
@@ -1400,9 +1405,9 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
 	const FVector2f Size(276, 60);
 	At -= FVector2f(Size.X * .5f, Size.Y);
 	if (Spots.Is(Id)) P.FocusRing(At, Size);
-	P.Plate(T.IsKnockedOut() ? EPlate::Red : EPlate::Navy, At, Size);
+	P.Plate(T.IsBroken() ? EPlate::Red : EPlate::Navy, At, Size);
 	P.Text(TowerNumber(T.Info->Name), At + FVector2f(18, 7), EFont::Sign, 34);
-	if (T.IsKnockedOut()) P.Text(TEXT("Knocked out"), At + FVector2f(80, 12), EFont::Sign, 24);
+	if (T.IsKnockedOut()) P.Text(T.bTowed ? TEXT("On the hook") : TEXT("Knocked out"), At + FVector2f(80, 12), EFont::Sign, 24);
 	else
 	{
 		for (int32 p = 0; p < 2; ++p) for (int32 i = 0; i < 6; ++i) P.Fill(At + FVector2f(80 + i * 17, 14 + p * 18), { 14, 14 }, i < T.Tier[p] ? FMath::Lerp(PathColor(T.Info->Name, p), FLinearColor::White, .28f) : Hex(0x4A6680), 3);
@@ -1816,6 +1821,11 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
 		P.Wrapped(Under, A + FVector2f(26, 82), 1010, EFont::ExtraBold, 27, C, 1.15f);
 		if (Act) Spots.Add({ Id, At, { 1066, 166 }, MoveTemp(Act), true });
 	};
+	if (T.bTowed)
+	{
+		Wide(EPlate::Navy, TEXT("On the tow truck's hook"), TEXT("Drive it to a free square and set it down. It keeps everything it has."), -1, NAME_None, {});
+		return;
+	}
 	if (T.IsKnockedOut())
 	{
 		const int32 Cost = Round->RepairPrice(T);

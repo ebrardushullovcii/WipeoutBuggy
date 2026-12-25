@@ -1,0 +1,22 @@
+# Is it the ice cream truck, its music, or the weapon it starts with? The harness starts every car with the buggy's weapon, so that one is changed instead.
+name: Ice cream truck against the buggy
+map: Coast
+waves: 1-15
+player: mixed, skill 0.5
+difficulty: Hard
+garage: 0
+rounds: 60
+[buggy]
+car: Buggy
+[ice cream truck]
+car: IceCreamTruck
+set: cars.Buggy.StartingWeapon = LoudSpeakers
+[ice cream truck without music]
+car: IceCreamTruck
+set: cars.Buggy.StartingWeapon = LoudSpeakers
+set: cars.IceCreamTruck.LureRadius = 0
+[ice cream truck with the buggy's weapon]
+car: IceCreamTruck
+[buggy with the loudspeakers]
+car: Buggy
+set: cars.Buggy.StartingWeapon = LoudSpeakers

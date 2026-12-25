@@ -187,7 +187,7 @@ void ACrowd::RebuildTowers() const
 		Snap.Axis = FVector2f(float(Fwd.X), float(Fwd.Y));
 		Snap.BaseRoom = bLong ? 700.f : T->Info->Name == "HermitCrab" ? 665.f : 560.f;
 		Snap.bLong = bLong;
-		Snap.bBlocks = !bAway;
+		Snap.bBlocks = !bAway && !T->bTowed;
 		Snap.bTargetable = !bLong && !T->IsKnockedOut();
 		TowerSnaps.Add(Snap);
 	}

@@ -208,7 +208,7 @@ public:
 		for (ATowerActor* O : R.AllTowers())
 		{
 			if (O == &T || (!bEverywhere && FVector::Dist2D(O->GetActorLocation(), T.GetActorLocation()) > T.Stat("RepairRadius") * 100.f)) continue;
-			if (O->IsKnockedOut()) { if (T.Every("repair", T.Stat("RepairEvery", 18.f))) { PatchUp(*O); if (bEverywhere) Send(O->GetActorLocation(), 4.0); } }
+			if (O->IsBroken()) { if (T.Every("repair", T.Stat("RepairEvery", 18.f))) { PatchUp(*O); if (bEverywhere) Send(O->GetActorLocation(), 4.0); } }
 			else if (const float Heal = T.Stat("HealPerSecond"); Heal > 0.f && O->Health < O->MaxHealth) O->Health = FMath::Min(O->Health + Heal * Dt, O->MaxHealth);
 		}
 		for (FHelper& H : Helpers) H.T += Dt;

@@ -1,8 +1,11 @@
 #pragma once
 
 #include "NewCars.h"
+#include "UObject/WeakObjectPtr.h"
 
 /** The two trucks from the first ten cars: Fetch, the tow truck, and Sundae Driver, the ice cream truck. */
+class USceneComponent;
+
 FCarModel MakeTowTruck();
 FCarModel MakeIceCreamTruck();
 
@@ -39,6 +42,8 @@ struct FTruckMoves
 	float Hammer = -1.f;
 	/** The end of the crane's hook in the world, for the chains. Only while the tow truck's real model is there. */
 	FVector Hook = FVector::ZeroVector;
+	/** The hook itself, for a tower that hangs on it. */
+	TWeakObjectPtr<USceneComponent> HookPart;
 	bool bHook = false;
 	/** The numbers both trucks show at the back: everybody who was on the chain, and everybody who stood in the queue. */
 	int32 Towed = 0, Served = 0;

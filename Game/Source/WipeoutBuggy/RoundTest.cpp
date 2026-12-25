@@ -455,7 +455,7 @@ void ARoundTest::Shop()
 		for (ATowerActor* T : Round->AllTowers())
 		{
 			if (T->bFree) if (const int32 P = NextPath(*T, true); P != INDEX_NONE) Round->FreeUpgrade(*T, P);
-			if (T->IsKnockedOut()) Round->PayRepair(*T);
+			if (T->IsBroken()) Round->PayRepair(*T);
 		}
 		int32 Site, Path = 0, Cost = 0; FName Type; ATowerActor* T;
 		if (!Wants(Site, Type, T, Path, Cost) || FClam::Purse(*Round) < Cost) return;
@@ -555,7 +555,7 @@ void ARoundTest::Decide()
 		const float Eta = FVector::Dist2D(D.At, C) / 100.f / V;
 		Offer(Style.Xp * FMath::Min(3.f, Sum / 25.f) / (1.f + Eta / 6.f) / (1.f + Danger * 0.3f), FVector2f(D.At.X, D.At.Y), 0.f);
 	}
-	for (const ATowerActor* T : Round->AllTowers()) if (T->IsKnockedOut() && FClam::Purse(*Round) < Round->RepairPrice(*T)) Offer(1.f, FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y) , 0.f);
+	for (const ATowerActor* T : Round->AllTowers()) if (T->IsBroken() && FClam::Purse(*Round) < Round->RepairPrice(*T)) Offer(1.f, FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y) , 0.f);
 }
 
 FVector2f ARoundTest::Steer(const FVector2f& To, bool& bCorner, bool& bEnds)

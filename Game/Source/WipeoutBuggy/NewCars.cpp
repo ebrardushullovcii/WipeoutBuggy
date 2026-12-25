@@ -13,6 +13,7 @@
 #include "NewCarLooks.h"
 #include "PropArt.h"
 #include "RoundGame.h"
+#include "TowTower.h"
 #include "TowerActor.h"
 #include "Trucks.h"
 
@@ -133,6 +134,7 @@ void FNewCars::Reset(ARoundGame& Round)
 	FNewCarMoves::Forget();
 	FHomeCars::Reset();
 	FTrucks::Reset();
+	FTow::PutBack(Round);
 	if (Round.Car()) Round.Car()->SetPace(1.f);
 	const FName CarName = NewCars::CarOf(Round);
 	const bool bHasNewTrick = FNewCarTrick::Knows(CarName);
@@ -169,6 +171,7 @@ void FNewCars::Advance(ARoundGame& Round, float Dt)
 	M.GuardReach = bGuard ? Num(Name, "TowerBonusRadius") : 0.f;
 	M.GuardLess = bGuard ? FMath::Clamp(Num(Name, "TowerBonusValue"), 0.f, 1.f) : 0.f;
 	FTrucks::Advance(Round, *Car, Dt);
+	FTow::Advance(Round);
 	if (!Is(Name)) return;
 	const float Reach = Num(Name, "TowerBonusRadius"), Value = Num(Name, "TowerBonusValue"), Lasts = Num(Name, "TowerBonusSeconds");
 
@@ -377,6 +380,7 @@ void FNewCars::Shape(const TCHAR* Which, const FLinearColor& Color, const FTrans
 
 void FNewCars::Draw(ARoundGame& Round, FPropArt& Art)
 {
+	FTow::Draw(Round);
 	const FName Name = NewCars::CarOf(Round);
 	FNewCarTrick* Trick = Round.Trick.Newer();
 	const bool bNeeded = Is(Name) || Trick;
