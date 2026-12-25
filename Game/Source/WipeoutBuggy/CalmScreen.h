@@ -26,6 +26,10 @@ public:
 	static inline int32 Arrows = 2;
 	/** The first wave in which some signs come by themselves, so they are met one after the other. */
 	static inline int32 ButtonsFrom = 2, MapFrom = 3;
+	/** Pixels between the line "Garage points" and the buttons below it on a race's end card, so the duck on the chosen button covers no words. */
+	static inline float DuckRoom = 36.f;
+	/** Pixels of dark outline around the trick's name while the trick runs. Its bar is only partly full then, and the name crosses the edge. */
+	static inline float TrickOutline = 4.f;
 	static inline int32 When[Count] = { Always, WhenItMatters, WhenItMatters, WhenItMatters, WhenItMatters, WhenItMatters, WhenItMatters, WhenItMatters, WhenItMatters, WhenItMatters, Always, WhenItMatters, WhenItMatters, WhenItMatters };
 	/** For the F1 menu: as if the key was held for so many seconds. */
 	static void ShowAll(float Seconds);
