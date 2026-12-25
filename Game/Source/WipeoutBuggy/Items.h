@@ -94,6 +94,7 @@ public:
 	static inline bool bLooks = true, bFlipped = false, bShowHits = true, bInGame = true;
 
 private:
+	friend class FRoundSave;
 	/** What one is doing on the ground. */
 	enum class EAct2 : uint8 { Dummy, Sleep, Shout, Fold, Mad, Run, Butt, Leave };
 	struct FThrown { FVector From, To; FQuat Turn = FQuat::Identity; float T = 0.f, Flight = 1.f, Arch = 0.f, Age = 0.f; int32 Slot = 0; bool bUsed = false, bDown = false;
