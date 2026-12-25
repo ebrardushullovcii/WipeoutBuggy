@@ -31,6 +31,7 @@ class UProfile;
  * -MenuTest=f1       the F1 menu: the old list, every group and page with the mouse, and the search with real keys
  * -MenuTest=calm     few signs, all of them with Tab, and six weapons from level 1 to mini evolutions, with a boss in front
  * -MenuTest=newcars  the garage and the driver page of every car, as if all were owned
+ * -MenuTest=f3twice  F3 twice within one picture: the game goes on and every problem zip is whole. With -ReportTo=<empty folder> for the zips
  * -MenuTest=cartricks the tricks of the six older cars, each in a crowd: as it starts, in the middle and at the end, and whether the car drives on. -TrickCars=Motorcycle+Dragster picks them
  * -MenuTest=smallnew the two small surprises of a new map: as each comes, from close by, and with the car driving to it. -Small=Mice+Cow picks them, -SmallBoth adds the plain shapes, -SmallPlain shows only those, -SmallSaucer checks the corn map's own saucer
  * -MenuTest=savepoint a round from the menu with the player's own choices, won to its first saved point. With -ProfileDir on a copy of a real save and -Waves=Normal
@@ -62,6 +63,8 @@ private:
 	void FillBook();
 	/** In MenuTricks.cpp. */
 	void FillTricks();
+	/** In MenuFriends.cpp. */
+	void FillFriends();
 	/** In MenuTune.cpp. */
 	void FillTune();
 	void Drive();

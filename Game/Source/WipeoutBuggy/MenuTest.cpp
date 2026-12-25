@@ -95,6 +95,7 @@ void AMenuTest::Fill()
 	};
 	if (Name == TEXT("book")) { FillBook(); return; }
 	if (Name == TEXT("cartricks")) { FillTricks(); return; }
+	if (Name == TEXT("f3twice")) { FillFriends(); return; }
 	if (Name == TEXT("f1")) { FillTune(); return; }
 	if (Name == TEXT("drivers"))
 	{
