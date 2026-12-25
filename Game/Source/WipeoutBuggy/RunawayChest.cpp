@@ -442,6 +442,7 @@ void FRunawayChest::Save(FJsonObject& Into) const
 {
 	Into.SetBoolField(TEXT("used"), bUsed);
 	Into.SetNumberField(TEXT("later"), Later); Into.SetNumberField(TEXT("skip"), Skip);
+	Into.SetNumberField(TEXT("chestDice"), Dice.GetCurrentSeed());
 	const TCHAR* Word = State == EState::Sits ? TEXT("sits") : IsRunning() ? TEXT("runs") : State == EState::Lies ? TEXT("lies") : TEXT("away");
 	Into.SetStringField(TEXT("state"), Word);
 	if (State != EState::Sits && State != EState::Lies && !IsRunning()) return; // what digs itself in is as good as gone, and its XP lies there already
@@ -458,6 +459,8 @@ void FRunawayChest::Load(ARoundGame& Game, const FJsonObject& O)
 	constexpr double Far = 1000000.0;
 	O.TryGetBoolField(TEXT("used"), bUsed);
 	Later = FMath::RoundToInt32(Read(O, TEXT("later"), 0., 1000.)); Skip = FMath::RoundToInt32(Read(O, TEXT("skip"), 0., 10.));
+	if (double V = 0.0; O.TryGetNumberField(TEXT("chestDice"), V) && FMath::IsFinite(V))
+		Dice.Initialize((int32)FMath::RoundToInt64(FMath::Clamp(V, double(MIN_int32), double(MAX_int32))));
 	FString Word;
 	O.TryGetStringField(TEXT("state"), Word);
 	if (Word != TEXT("sits") && Word != TEXT("runs") && Word != TEXT("lies")) return;
