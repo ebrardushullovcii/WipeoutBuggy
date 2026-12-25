@@ -464,6 +464,7 @@ void ASea::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ASea_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Water);
 	Super::Tick(Dt);
+	Dt = FMath::Min(Dt, 0.05f); // a long picture is followed by a normal one, not by a burst of drops
 	if (FSpeedLab::bNoWater) return;
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	const FViewCull& View = FViewCull::Current(GetWorld());

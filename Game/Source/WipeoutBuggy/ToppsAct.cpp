@@ -334,7 +334,7 @@ private:
 		M.Dressed = Now() + (bKite ? 0.f : ShirtShows); M.Proud = Now() + PutsOn; M.On = M.Proud + (bKite ? KiteCrash : Admires);
 		M.Id = S.Id; M.Until = M.On - PutsOn + Lasts; M.Power = Power * (bLeads ? Big : 1.f); M.bCaptain = bLeads; M.bSecond = bSecond; M.bAsked = bAsked;
 		M.Hit = M.On + T.Dice.FRand() * HitsEvery;
-		++FTopps::Shirts;
+		++FTopps::Shirts; ++FTopps::Told.Shirts;
 		R.Fx()->Burst(S.Pos + FVector(0, 0, 120), 8, 0.7f, Turquoise, Orange, 0.3f);
 		if (T.Every("wear", 0.12f)) R.Noise(bLeads ? "ToppsCaptain" : "ToppsWear", S.Pos);
 	}
@@ -431,6 +431,7 @@ private:
 				bRuns = Go(*S, Dir, By) || Go(*S, Dir.GetRotated(55.f), By) || Go(*S, Dir.GetRotated(-55.f), By);
 				if (!bRuns) { M.Foe = INDEX_NONE; M.Look = Now() + 0.6; }
 			}
+			if (Foe) (ToFoe <= Arm ? FTopps::Told.Reach : FTopps::Told.After) += Dt;
 			const FVector2f Face = Foe && ToFoe < Arm ? Foe->Flat() - Me2 : D;
 			if (Face.SizeSquared() > 1.f) S->Yaw += FMath::FindDeltaAngleDegrees(S->Yaw, YawOf(Face)) * FMath::Min(10.f * Dt, 1.f);
 			M.Swing -= Dt;
@@ -446,8 +447,9 @@ private:
 			{
 				if (!OnFoot(*O)) continue;
 				C->Hurt(*O, Damage, Me());
+				++FTopps::Told.Hits;
 				if (!O->bDead) continue;
-				++FTopps::Beaten;
+				++FTopps::Beaten; ++FTopps::Told.Beaten;
 				if (Trophy > 0.f) M.Until = FMath::Max(M.Until, FMath::Min(Now() + Longest, M.Until + Trophy));
 				if (T.Every("goal", 4.f)) { if (Playing("Fire") < 0.f && Playing("Wave") < 0.f && Playing("Sign") < 0.f) Play("Goal"); R.Noise("ToppsGoal", At); }
 			}
@@ -460,7 +462,7 @@ private:
 	{
 		const FVector2f Next = S.Flat() + Dir * By;
 		float Z;
-		if (!FShore::CanStand(R, Next + Dir * 60.f, S.Pos.Z, Z) || FMath::Abs(Z - S.Pos.Z) > Climbs) return false;
+		if (!FShore::CanStand(R, Next + Dir * 60.f, S.Pos.Z, Z) || FMath::Abs(Z - S.Pos.Z) > Climbs) { ++FTopps::Told.Refused; return false; }
 		S.Pos.X = Next.X; S.Pos.Y = Next.Y;
 		return true;
 	}

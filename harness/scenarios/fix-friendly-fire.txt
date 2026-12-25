@@ -10,7 +10,7 @@ seconds: 35
 rounds: 1
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
-drop: PersonalWave
+drop: PersonalWave, none instead
 
 # 1. GiantFan Cat 6 blows Tank Topps allies into the sea, evicting them from the team
 [GiantFan_Cat6_with_ShirtCannon]

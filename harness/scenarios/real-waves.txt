@@ -4,7 +4,7 @@
 #   python3 harness/harness.py real harness/scenarios/real-waves.txt                 writes the start files and one line for Unreal for each
 #   python3 harness/harness.py real harness/scenarios/real-waves.txt --results harness-1.json harness-2.json    compares
 # Three towers stand beside the first road from the start. The car stands still at its usual start, out of everybody's way,
-# with no weapon (-RoundTest=idle), so only the towers fight. Tank, towers and surfers hurt each other as in the game.
+# with Fire Trail, which does nothing from a car that stands (-RoundTest=idle), so only the towers fight. With no weapon at all, the car would get its own at level 1. Tank, towers and surfers hurt each other as in the game.
 # Five latecomers at the far end of the road keep the wave open, so every round lasts exactly its 90 seconds.
 name: Waves, the same in the real game
 map: Coast
@@ -17,6 +17,7 @@ seed: 1
 waves: 6-6
 seconds: 90
 drop: PersonalWave
+weapon: FireTrail
 set: rules.NonstopFirstSeconds = 0.5
 # Car Hunters run at the car as always, but a car that stands still would be wrecked and the round over, so their hits do nothing here.
 set: enemies.CarHunter.CarDamage = 0

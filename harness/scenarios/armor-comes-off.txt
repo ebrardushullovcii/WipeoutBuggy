@@ -12,7 +12,7 @@ seconds: 40
 rounds: 4
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
-drop: PersonalWave
+drop: PersonalWave, none instead
 place: -115 -33 0
 
 # Whirlpool, Spin Cycle 5, Heavy duty: "their armor gets washed off"

@@ -177,7 +177,7 @@ fps: {fps}
 waves: all
 player: idle
 xp: 0
-drop: PersonalWave
+drop: PersonalWave, none instead
 place: 32 96 0
 rounds: 1
 seed: 1
@@ -196,7 +196,7 @@ fps: {fps}
 waves: {wave_num}-{wave_num}
 player: idle
 xp: 0
-drop: PersonalWave
+drop: PersonalWave, none instead
 place: 32 96 0
 seconds: {seconds}
 rounds: 1
@@ -220,7 +220,7 @@ def make_enemy_duel_job(kind, a, b, enemy, enemy_info, diffs, fps, difficulty):
         "waves: 6-6",
         "player: idle",
         "xp: 0",
-        "drop: PersonalWave",
+        "drop: PersonalWave, none instead",
         "place: 32 96 0",
         "seconds: 42",
         "rounds: 1",

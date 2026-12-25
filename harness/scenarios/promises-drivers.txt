@@ -10,7 +10,7 @@ seconds: 25
 rounds: 1
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
-drop: PersonalWave
+drop: PersonalWave, none instead
 
 # 1. NanaNitro: BoostSeconds * 1.15 ("Boost lasts 15% longer")
 [NanaNitro_Off]
