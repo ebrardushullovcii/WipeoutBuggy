@@ -1,0 +1,18 @@
+# Wave 17 SendRiders integer-second window check across 30, 60, 144 and 500 FPS.
+# See docs/findings/frame-rate.md (finding 4).
+name: Frame-rate independence - SendRiders
+map: Coast
+difficulty: Medium
+waves: 17-17
+player: idle
+place: 32 60 90
+seconds: 35
+rounds: 1
+seed: 1
+wave 17: 200 Surfer in groups of 20 on road 1 from 0 over 20
+sweep: fps = 30 | 60 | 144 | 500
+
+[default_start]
+
+[shift_25ms]
+set: rules.NonstopFirstSeconds = 20.025

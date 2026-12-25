@@ -1,0 +1,34 @@
+# Isolated tower DoT, cooldown, burn and push checks across 30, 60, 144 and 500 FPS.
+# See docs/findings/frame-rate.md (findings 1, 11, 12 and 14).
+name: Frame-rate independence - towers
+map: Coast
+difficulty: Medium
+waves: 9-9
+player: idle
+seconds: 60
+rounds: 1
+seed: 1
+sweep: fps = 30 | 60 | 144 | 500
+
+[GiantFan_Tornado_Rubber]
+wave 9: 40 RubberSurfer in groups of 8 on road 1 from 0 over 10
+tower: GiantFan 6/0 on square 6
+
+[Freezer_Beam_Rubber_Easy]
+difficulty: Easy
+seconds: 40
+wave 9: 120 RubberSurfer in groups of 15 on road 1 from 0 over 15
+tower: Freezer 0/6 on square 6
+
+[WaterCannon_Cooldown]
+wave 9: 80 SurferNoodles in groups of 10 on road 1 from 0 over 10
+tower: WaterCannon 3/0 on square 6
+
+[WaterCannon_Burn]
+wave 9: 40 SurferNoodles in groups of 8 on road 1 from 0 over 10
+tower: WaterCannon 0/3 on square 6
+
+[Push_CrowdCarrier]
+seconds: 55
+wave 9: 15 CrowdCarrier in groups of 5 on road 1 from 0 over 5
+tower: WaterCannon 0/0 on square 6

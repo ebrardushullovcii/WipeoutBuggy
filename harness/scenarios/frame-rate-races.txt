@@ -1,0 +1,9 @@
+# Seeded PipeDream race across 30, 60, 144 and 500 FPS.
+# See docs/findings/frame-rate.md (finding 5).
+name: Frame-rate independence - PipeDream race
+race: PipeDream
+player: steady
+rivals: 7
+rounds: 3
+seed: 1
+sweep: fps = 30 | 60 | 144 | 500
