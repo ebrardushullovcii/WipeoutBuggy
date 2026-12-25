@@ -186,8 +186,8 @@ A simulated car drives on exactly the shapes that the game's race export makes s
 
 | Speed | New car, 62 km/h | Today's car, 76 km/h | Boost held all lap, 95 km/h |
 | --- | ---: | ---: | ---: |
-| Laps finished, of 100 | 100 | 99 | 66 |
-| Lap time without shortcuts | 2:23 | 1:58 | 1:41 |
+| Laps finished, of 100 | 100 | 99 | 69 |
+| Lap time without shortcuts | 2:23 | 1:58 | 1:35 |
 
 - **Both shortcuts:** 960 of 960 runs get through, from 36 to 104 km/h.
 - **All four jumps**, from 45 lines and angles each, at eight speeds from 36 to 104 km/h: all 1,440 get across and keep driving. The gaps used to be 16 to 26 m, and in the game slow cars fell in. The slopes are the same, so fast cars fly just as far as before.
@@ -196,6 +196,21 @@ A simulated car drives on exactly the shapes that the game's race export makes s
 - **A car that holds full boost through every bend** often flies off, as in the other races. At 104 km/h only 26 of 100 finish. Boost lasts about three seconds, so nobody drives like that.
 - **Space:** no ground or building sticks into the road or the shortcuts (`source/clearance.py`).
 - **Steepness:** road and shoulders stay under 36 degrees, except for one small spot of 40 degrees near station 320, 3 m beside the road. The walls of the four gaps are steeper. Whoever falls in gets put back.
+
+## The forks
+
+**Nothing of a shortcut hangs over the main road.** Until then both floors rose right at the fork and crossed the road 0.3 to 2 m above it, at stations 310 to 335 and 1550 to 1581. In the game a floor stops a car only from above, so cars on the road came up through those floors, and the floor filled the driver's view.
+
+Since 25 December a shortcut leaves and joins the road like a slip road. On the road its floor runs 25 cm under it, out of sight. It comes up through the road's edge, is level with it at the kerb, stays level for 2 m and has its own height 14 m farther out at Duty Free and 18 m at Jet Bridge. Both keep their shape in the middle. Their far ramps begin 16 and 24 m earlier, so that they are down before they reach the road.
+
+![The forks before and after, from the driver's camera in Unreal](renders/forks-before-after.jpg)
+
+`deck()` in `source/route.py` does it, and `own()` is the shortcut away from the forks. The ground follows the floor across its whole width (`source/land.py`). The game's export keeps the whole road solid on a course that has `DIP` (`Game/Tools/export_race.py`); without that it lowered the outer 2.5 m of the road by up to 29 cm.
+
+- **Room over the road,** on the shapes the game makes solid (`Game/Tools/road_room.py`): before, 780 square metres of floor between 0.25 and 2 m above it. Now none.
+- **Time:** the driving test needs 21.95 s for Duty Free and 19.69 s for Jet Bridge on average, 0.00 and 0.03 s more than before. All 960 runs still get through.
+- **In Unreal 5.9 on Linux,** twelve races with the test player and seven rivals: 8 cars got stuck, as many as on the old track, and none at a fork.
+- **Not checked:** how the forks look on the PC, where Unreal thins the pieces out with the distance. If the floor shows through the road's edge from far away, raise `DIP`.
 
 ## Solid or not
 

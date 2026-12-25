@@ -33,6 +33,10 @@ Two code bugs found during this audit (the `FinalBoardingCall` missed-rival fini
 
 ### 2. Elevated shortcut boardwalks overhang the main road at car-roof height (0.15 m–2.98 m) on 4 tracks
 
+> **Checked in Unreal on 25 December: the stuck counts of this finding are not reliable.** They come from the harness, which stops a car from both sides of a face. Unreal stops it only from the side the face looks to. In the game, cars on the road drive up through these floors and don't get stuck there: in 24 Unreal races on `FinalBoardingCall`, `DownTheDrain` and `BlackRun`, none of the 14 stuck cars was at a fork. Until the harness does the same, read the counts below as "a floor is in the way here", not as "cars get stuck here".
+>
+> The floors were over the road as measured. Since then `FinalBoardingCall`, `DownTheDrain` and `BlackRun` have been rebuilt so that no shortcut floor is over the road (see "The forks" in each race's README). `PipeDream` is still as described. A stuck car is no longer put back on top of a boardwalk when it fits under it (`PutBack.cpp`).
+
 - **Code:**
   - `art/race-airport/source/build.py:97-104` (`FinalBoardingCall` — `Duty Free • boardwalk`, `Jet Bridge • boardwalk`)
   - `art/race-drain/source/build.py:93-103` (`DownTheDrain` — `Carpool Lane • boardwalk`, `Express Shipping • boardwalk`)

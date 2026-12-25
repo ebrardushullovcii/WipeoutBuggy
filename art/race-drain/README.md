@@ -76,19 +76,34 @@ A simulated car drives on exactly the shapes that the game's own race export mak
 
 | Laps finished, of 100 | New car, 62 km/h | Today's car, 76 km/h | Boost held all lap, 95 km/h |
 | --- | ---: | ---: | ---: |
-| On still water | 100 | 96 | 46 |
-| With the flood pushing | 98 | 80 | 28 |
-| Lap time with the flood, without shortcuts | 1:52 | 1:34 | too few finished |
+| On still water | 99 | 98 | 52 |
+| With the flood pushing | 99 | 81 | 34 |
+| Lap time with the flood, without shortcuts | 1:51 | 1:34 | too few finished |
 
-- **Both shortcuts:** 1,440 of 1,440 runs get through, from 55 to 104 km/h.
+- **Both shortcuts:** 1,434 of 1,440 runs get through, from 55 to 104 km/h. At 95 km/h and more, four hit a post beside Carpool Lane's ramps and two leave the road behind Express Shipping.
 - **All four jumps,** from 45 lines and angles each, at six speeds from 55 to 104 km/h: all 2,160 get across and keep driving.
 - **Crests at 95 and 104 km/h:** 1 of 21 lines leaves the road at station 417 and 1 or 2 at 1059, both in bends.
 - **Space:** no ground or solid shape sticks into the road or the shortcuts, apart from the roofs, which are meant to (`source/clearance.py`).
-- **A car that holds full boost through every bend** often flies off, as in the other two races. On still water it does a bit better here than on Pipe Dream (46 instead of 34).
+- **A car that holds full boost through every bend** often flies off, as in the other two races. On still water it does a bit better here than on Pipe Dream (52 instead of 34).
 
 **The flood makes the race harder.** Today's car does 95 km/h on it, and one driver in five who never brakes leaves the road in one of the bends. A real driver brakes, and so do the rivals. If it's still too wild, turn down "How hard the flood pushes" in the F1 menu.
 
 It is a simple car, not the game's. How the landings and the water feel has to be tried in the game.
+
+## The forks
+
+**Nothing of a shortcut hangs over the main road.** Until then all four ends rose right at the fork and crossed the road up to 3 m above it, at stations 384 to 414, 593 to 620, 1590 to 1617 and 1789 to 1816. In the game a floor stops a car only from above, so cars on the road came up through those floors, and the floor filled the driver's view.
+
+Since 25 December a shortcut leaves and joins the road like a slip road. On the road its floor runs 25 cm under it, out of sight. It comes up through the road's edge, is level with it at the kerb, stays level for 2 m and has its own height 8 m farther out. Both shortcuts are as high as before. Their ramps begin 24 m later and end 24 m earlier, and the two hops of Express Shipping are 12 m nearer to the middle, clear of the ramps.
+
+![Express Shipping's forks before and after, from the driver's camera in Unreal](renders/forks-before-after.jpg)
+
+`deck()` in `source/route.py` does it, and `own()` is the shortcut away from the forks. The ground follows the floor across its whole width (`source/land.py`). The game's export keeps the whole road solid on a course that has `DIP` (`Game/Tools/export_race.py`); without that it lowered the outer 2.5 m of the road by up to 29 cm.
+
+- **Room over the road,** on the shapes the game makes solid (`Game/Tools/road_room.py`): no shortcut floor is over it any more. The six roofs in the flood still are, as they should be.
+- **Time:** the driving test needs 17.67 s for Carpool Lane and 15.85 s for Express Shipping on average, 0.03 and 0.02 s more than before.
+- **In Unreal 5.9 on Linux,** eight races on the old and eight on the new track with the test player and seven rivals, half with buggies and half with monster trucks: 1 car got stuck on the new track against 7 on the old one, none at a fork. Rivals who wanted Express Shipping missed it 9 times on each track, by spinning or by leaving the road before the fork.
+- **Not checked:** how the forks look on the PC, where Unreal thins the pieces out with the distance. If the floor shows through the road's edge from far away, raise `DIP`.
 
 ## The flood and the floating finish
 
