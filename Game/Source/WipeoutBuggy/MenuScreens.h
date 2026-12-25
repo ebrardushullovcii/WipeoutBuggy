@@ -229,6 +229,8 @@ private:
 	mutable Sign::FSpots Spots;
 	float W = 1920, H = 1080, Fit = 1, Dt = 0;
 	double Now = 0, PageAt = 0;
+	FKey StepKey; // the direction key pressed on this page: only that one may repeat
+	bool ResultReady() const { return Now - PageAt >= (Last.bWon ? .76 : .5); }
 	EMenu Page = EMenu::None, From = EMenu::Title;
 	/** A question is open: what lies under it can be seen but not pressed. */
 	bool bUnder = false;

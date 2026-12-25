@@ -51,7 +51,7 @@ private:
 	float SeenSpeed = -1.f; // so a saved speed counts from the first frame
 	/** The mouse belongs to a menu right now, and not to the driving. */
 	bool bMouseInMenus = false;
-	bool bPadNow = false, bWasBuilding = false, bWasStopped = false, bWasPicking = false;
+	bool bPadNow = false, bWasBuilding = false, bWasStopped = false, bWasPicking = false, bStickFree = false;
 	float Lift = 0.f, StepWait = 0.f, Dragged = 0.f;
 	bool bDrag = false;
 	/** Moves the ring while an item is held: the mouse stays in one place meanwhile, so it never meets the edge of the window. */
