@@ -65,34 +65,81 @@ def folder(path, job):
 
 
 def play(path, s, rounds, first, workers, quiet=False):
+    import threading
+
     todo = []
     for job in s["jobs"]:
         out = folder(path, job)
         out.mkdir(parents=True, exist_ok=True)
         seeds = [i for i in range(first, first + rounds) if not (out / f"{i}.json").exists()]
         todo.append((job, out, seeds))
-    whole, done, start = sum(len(x[2]) for x in todo), 0, time.time()
+    pending = [(job, out, seeds) for job, out, seeds in todo if seeds]
+    whole, done, start = sum(len(x[2]) for x in pending), 0, time.time()
+    lock = threading.Lock()
 
     def step():
         nonlocal done
-        done += 1
-        if not quiet and sys.stderr.isatty():
-            print(f"\r{done} of {whole} rounds, {done / max(time.time() - start, 0.1) * 60:.0f} a minute ", end="", file=sys.stderr)
+        with lock:
+            done += 1
+            if not quiet and sys.stderr.isatty():
+                print(f"\r{done} of {whole} rounds, {done / max(time.time() - start, 0.1) * 60:.0f} a minute ", end="", file=sys.stderr)
 
-    for job, out, seeds in todo:
-        if not seeds:
-            continue
+    def run_one(job, out, seeds, job_workers):
         if "race" in job:
             import race
-            race.play(job, out, seeds, workers, sys.modules[__name__], step)
-            continue
+            race.play(job, out, seeds, job_workers, sys.modules[__name__], step)
+            return
         f = out / "job.json"
-        f.write_text(json.dumps({**job, "seeds": seeds, "workers": workers}), encoding="utf-8")
+        f.write_text(json.dumps({**job, "seeds": seeds, "workers": job_workers}), encoding="utf-8")
         p = subprocess.Popen([str(BUILD / "play"), "job", str(REPO), str(maps()), str(f), str(out)], stdout=subprocess.PIPE, text=True)
-        for line in p.stdout:
+        for _ in p.stdout:
             step()
         if p.wait() not in (0, 1):
-            sys.exit(f"The rounds of '{job['name']}' couldn't start")
+            raise RuntimeError(f"The rounds of '{job['name']}' couldn't start")
+
+    unique_outs = len({out for _, out, _ in pending}) == len(pending)
+    if len(pending) <= 1 or workers <= 1 or not unique_outs:
+        for job, out, seeds in pending:
+            try:
+                run_one(job, out, seeds, min(len(seeds), workers))
+            except RuntimeError as e:
+                sys.exit(str(e))
+    else:
+        # Overlap variants within the total worker budget so small variants (e.g. 2 seeds on 4 cores)
+        # and tail stragglers do not leave cores idle.
+        cap = max(1, workers // 2) if workers >= 4 and len(pending) >= 2 else workers
+        cond = threading.Condition()
+        free = workers
+        errors = []
+
+        def worker_fn(job, out, seeds, slots):
+            nonlocal free
+            try:
+                run_one(job, out, seeds, slots)
+            except Exception as e:
+                with cond:
+                    errors.append(e)
+            finally:
+                with cond:
+                    free += slots
+                    cond.notify_all()
+
+        threads = []
+        for job, out, seeds in pending:
+            slots = min(len(seeds), cap)
+            with cond:
+                while free < slots and not errors:
+                    cond.wait()
+                if errors:
+                    break
+                free -= slots
+            t = threading.Thread(target=worker_fn, args=(job, out, seeds, slots))
+            t.start()
+            threads.append(t)
+        for t in threads:
+            t.join()
+        if errors:
+            sys.exit(str(errors[0]))
     if whole and not quiet:
         print(f"\r{whole} rounds in {time.time() - start:.0f} s, {whole / (time.time() - start) * 60:.0f} a minute", file=sys.stderr)
 

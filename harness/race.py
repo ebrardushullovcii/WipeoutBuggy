@@ -38,34 +38,58 @@ def build(one, lines, name, tables):
 
 
 def play(job, out, seeds, workers, tool, done):
-    """Every race is a start of its own, because the test in the game keeps its dice between two races."""
+    """Loads the track once and forks one clean child per seed before FStage::Open(), keeping every race independent."""
     data = out / "data"
     if job["files"]:
         shutil.copytree(tool.REPO / "data", data, dirs_exist_ok=True)
         for f, text in job["files"].items():
             (data / f).write_text(text, encoding="utf-8")
-    more = [f"-DataDir={data}"] if job["files"] else []
-    extra_env = {}
+    spec = {
+        "race": job["race"],
+        "switches": job["switches"],
+        "seeds": seeds,
+        "workers": max(1, workers),
+        "seconds": 900,
+    }
+    if job["files"]:
+        spec["data_dir"] = str(data)
     if "fps" in job:
-        extra_env["HARNESS_FPS"] = str(job["fps"])
+        spec["fps"] = job["fps"]
+    extra_env = {"HARNESS_LOG": "1"}
     if "frames" in job:
         extra_env["HARNESS_FRAMES"] = str(job["frames"])
-
-    def one(seed):
+    job_file = out / "race-job.json"
+    job_file.write_text(json.dumps(spec), encoding="utf-8")
+    p = subprocess.Popen(
+        [str(tool.BUILD / "play"), "race", str(tool.REPO), str(tool.maps()), str(job_file), str(out)],
+        env={**os.environ, **extra_env},
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    seen = set()
+    for line in p.stdout:
+        parts = line.strip().split()
+        if not parts:
+            continue
+        seed = int(parts[0])
+        seen.add(seed)
         saved = out / f"work-{seed}"
-        shutil.rmtree(saved, ignore_errors=True)
-        r = subprocess.run([str(tool.BUILD / "play"), str(tool.REPO), str(tool.maps()), job["race"], *job["switches"].split(), f"-RaceSeed={seed}", "-RaceTag=race", *more],
-                           env={**os.environ, "HARNESS_SAVED": str(saved), "HARNESS_SECONDS": "900", "HARNESS_LOG": "1", **extra_env}, capture_output=True, text=True)
         f = saved / "RaceTests" / "race.json"
-        row = {"seed": seed, "result": "crashed", "why": r.stderr[-300:]}
+        row = {"seed": seed, "result": "crashed", "why": f"exit {parts[1] if len(parts) > 1 else '?'}"}
         if f.exists() and (races := json.loads(f.read_text(encoding="utf-8"))["races"]):
             row = {"seed": seed, "result": "raced", **races[0]}
         (out / f"{seed}.json").write_text(json.dumps(row), encoding="utf-8")
         shutil.rmtree(saved, ignore_errors=True)
         done()
-
-    with ThreadPoolExecutor(workers) as pool:
-        list(pool.map(one, seeds))
+    stderr = p.stderr.read()
+    p.wait()
+    for seed in seeds:
+        if seed not in seen:
+            saved = out / f"work-{seed}"
+            (out / f"{seed}.json").write_text(json.dumps({"seed": seed, "result": "crashed", "why": stderr[-300:]}), encoding="utf-8")
+            shutil.rmtree(saved, ignore_errors=True)
+            done()
 
 
 def show(s, got):
