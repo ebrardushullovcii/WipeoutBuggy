@@ -121,14 +121,14 @@ float ALootField::Closest() const
 	return Boxes.Num() > 1 ? float(FMath::Sqrt(Best) / 100.) : 0.f;
 }
 
-void ALootField::Drop(const FVector& Where, bool bJump)
+void ALootField::Drop(const FVector& Where, bool bJump, float CustomStay)
 {
 	const FVector At = Beside(Where);
 	FChest C;
 	C.At = At; C.Floor = At.Z; C.Born = Now(); C.bJump = bJump;
 	const int32 Place = bJump ? Places.IndexOfByPredicate([&](const FTransform& P) { return FVector::Dist2D(P.GetLocation(), Where) < 50.; }) : INDEX_NONE;
 	C.bGold = Hard.IsValidIndex(Place) && Hard[Place];
-	C.Stay = StaySeconds > 0.f ? StaySeconds : Round->Rule("ChestSeconds");
+	C.Stay = StaySeconds > 0.f ? StaySeconds : CustomStay > 0.f ? CustomStay : Round->Rule("ChestSeconds");
 	C.Until = C.Born + FallSeconds + C.Stay;
 	if (const ABuggyPawn* Car = Round->Car()) C.Yaw = (Car->GetActorLocation() - At).Rotation().Yaw;
 	Boxes.Add(C);

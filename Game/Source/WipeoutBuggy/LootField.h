@@ -40,8 +40,8 @@ public:
 	void Clear();
 	/** This many chests over the coming wave, one after the other. */
 	void PlanWave(int32 Count);
-	/** Drops one right here. Jump chests are those that need a good jump. */
-	void Drop(const FVector& At, bool bJump);
+	/** Drops one right here. Jump chests are those that need a good jump. CustomStay overrides ChestSeconds when > 0 (unless F1 StaySeconds is set). */
+	void Drop(const FVector& At, bool bJump, float CustomStay = 0.f);
 	/** For the F1 menu: right in front of the car, or one on every spot. */
 	void DropAhead(bool bGold = false);
 	/** A golden one, wherever that is. For the big events of the maps. */
