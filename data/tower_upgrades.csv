@@ -172,10 +172,10 @@ Bank_Savings_2,Bank,Savings,2,Bigger vault,50,Room for more savings
 Bank_Savings_3,Bank,Savings,3,Gold card,90,Much more interest
 Bank_Savings_4,Bank,Savings,4,Coupons,200,Upgrades for towers near her cost less
 Bank_Savings_5,Bank,Savings,5,Rainy day fund,350,Repairs one knocked-out tower near her for free in each wave
-Bank_Savings_6,Bank,Savings,6,Dividend Day,600,After each wave the least upgraded tower gets its next upgrade for free
+Bank_Savings_6,Bank,Savings,6,Dividend Day,600,After each wave the least upgraded tower gets an upgrade of up to 400 XP for free
 Bank_LoanShark_1,Bank,LoanShark,1,Small print,30,The shell shuts harder
 Bank_LoanShark_2,Bank,LoanShark,2,Credit,50,You may go below zero
 Bank_LoanShark_3,Bank,LoanShark,3,The loan shark,90,He visits the strongest surfer and bites
 Bank_LoanShark_4,Bank,LoanShark,4,Better credit,200,You may go much further below zero
 Bank_LoanShark_5,Bank,LoanShark,5,Repo men,350,"Takes gear and boards away. No gear, no protection"
-Bank_LoanShark_6,Bank,LoanShark,6,Hostile Takeover,600,Every 15 seconds he takes a tenth of the strongest surfer
+Bank_LoanShark_6,Bank,LoanShark,6,Hostile Takeover,600,"Every 15 seconds he takes a tenth of the strongest surfer, and a little of a boss"
