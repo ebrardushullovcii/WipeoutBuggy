@@ -30,7 +30,9 @@ def boxes(tri, ids, names):
     out = {}
     for k, n in enumerate(names):
         n = re.sub(r'\.\d+$', '', str(n))
-        if n.startswith(('Garage', 'Tank', 'Water_tank')): continue
+        # The dressed cabins keep their collision as a separate, invisible copy.
+        if n == 'Cabin house Solid': n = 'Cabin house'
+        if n.startswith(('Garage', 'Tank', 'Water_tank', 'Guide_logs_')): continue
         t = tri[ids == k].reshape(-1, 3); out.setdefault(n, []).append((*t.min(0), *t.max(0)))
     return {n: np.array(sorted(v)) for n, v in out.items()}
 A, B = boxes(ours['tri'], ours['id'], ours['names']), boxes(np.vstack(T), np.concatenate(I), names); assert A.keys() == B.keys(), A.keys() ^ B.keys()

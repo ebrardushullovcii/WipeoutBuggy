@@ -36,7 +36,11 @@ def archring(inner,outer,y0,y1,m,mi_=None):
  for i in range(k-1):
   t=[(0,(i%4)/4),(1,(i%4)/4),(1,(i%4+1)/4),(0,(i%4+1)/4)]
   o0,i0,o1,i1=[b+j*k+i for j in range(4)]
-  face([o0,i0,i0+1,o0+1][::-1],m,t,False);face([o0,o0+1,o1+1,o1],m,t);face([i0,i1,i1+1,i0+1],mi_ or m,t)
+  face([o0,i0,i0+1,o0+1][::-1],m,t,False);face([o0,o0+1,o1+1,o1],m,t)
+  # From the driver's seat the worn edges of the navy swatch look like static.
+  # Keep the liner on the clean centre of the same enamel, at both doors.
+  lining=[(.5+.006*(u-.5),.5+.006*(v-.5)) for u,v in t] if mi_==blue else t
+  face([i0,i1,i1+1,i0+1],mi_ or m,lining)
 def mouth():
  inn=arch(3.8,6.05,1.7);out=arch(5.6,8.98,2.4)
  archring(inn,out,-12.75,-9.6,orange,blue)
