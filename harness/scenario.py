@@ -204,6 +204,9 @@ def action(text, tables):
         return {"do": word, "name": m[1], "level": int(m[2] or 1)}
     if word == "drop":
         return {"do": "drop", "name": rest}
+    if word == "item":
+        known(rest, tables, "items")
+        return {"do": "item", "name": rest}
     if word in ("xp", "tank", "health"):
         m = re.fullmatch(r"([+-]?)\s*([\d.]+)%?", rest)
         if not m:
@@ -285,7 +288,7 @@ def build(lines, name, beside=Path()):
     state, one, seen_waves, plain = {}, {}, set(), False
     # First everything that other lines depend on.
     for no, key, value in lines:
-        if key in ("map", "difficulty", "waves", "car", "driver", "garage", "bring", "film", "moments", "seconds", "rounds", "seed", "fps", "like the game's robot"):
+        if key in ("map", "difficulty", "waves", "car", "driver", "garage", "bring", "film", "moments", "seconds", "rounds", "seed", "fps", "loot", "like the game's robot"):
             one[key] = value
     race_ = {k: v for _, k, v in lines}
     if "race" in race_:
@@ -331,7 +334,7 @@ def build(lines, name, beside=Path()):
                 job["then"].append(("later", {"wave": int(m[1]), "before": True}, value))
             elif m := re.fullmatch(r"after ([\d.]+)", key):
                 job["then"].append(("later", {"wave": 0, "second": float(m[1])}, value))
-            elif key in ("xp", "tank", "health", "tower", "merge", "upgrade", "knock", "weapon", "effect", "drop", "enemies", "place", "clear"):
+            elif key in ("xp", "tank", "health", "tower", "merge", "upgrade", "knock", "weapon", "effect", "drop", "item", "enemies", "place", "clear"):
                 a = action(f"{key} {value}", tables)
                 if a["do"] == "spawn":
                     a["wave"], a["second"] = first, 0
@@ -370,6 +373,12 @@ def build(lines, name, beside=Path()):
         if fps <= 0:
             raise Wrong("fps must be above 0")
         job["fps"] = fps
+    if "loot" in one:
+        lv = one["loot"].lower()
+        if lv in ("off", "no", "none", "0"):
+            job["no_loot"] = True
+        elif lv not in ("on", "yes", "1"):
+            raise Wrong(f"loot can be on or off, not '{one['loot']}'")
     return job
 
 
@@ -403,7 +412,7 @@ def parse(text, title, beside=Path()):
     for name, own in variants or [("", [])]:
         for mix in itertools.product(*[[(no, p, v) for v in vs] for no, p, vs in sweeps]):
             # A variant's line takes the place of the same line above, except for those that can stand there many times.
-            many = {"set", "tower", "merge", "weapon", "effect", "enemies", "f1", "upgrade", "knock", "drop"}
+            many = {"set", "tower", "merge", "weapon", "effect", "enemies", "f1", "upgrade", "knock", "drop", "item"}
             keys = {k for _, k, _ in own if k not in many and not re.match(r"(in |before |after |wave )", k)}
             lines = [x for x in base if x[1] not in keys] + own + [sweep(no, p, v) for no, p, v in mix]
             label = ", ".join([name] * bool(name) + [f"{p.split(' and ')[0].split('.', 1)[-1]} {v}" for _, p, v in mix]) or title
