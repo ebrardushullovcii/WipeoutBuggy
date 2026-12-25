@@ -20,6 +20,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Finds.h"
+#include "FirstLook.h"
 #include "FrameCost.h"
 #include "FxStrips.h"
 #include "InputAction.h"
@@ -738,6 +739,8 @@ void ABuggyPawn::WearShape()
 	Sound->UseVoice(FCarVoice::Of(C.Name));
 	// The taps of the personal wave were made for the buggy's sides.
 	for (UStaticMeshComponent* W : Worn) if (W) W->SetVisibility(C.Name == "Buggy");
+	// A car that was just put together is grey until its pictures have grown. Ask for them now.
+	FFirstLook::Wear(*this);
 	BikeLean = WeightUp = WeightSpeed = JawOpen = JawSpeed = FlapOpen = 0.f;
 	FNewCarLooks::Wear(NewLooks, *this);
 	SyncCleanBuggy();

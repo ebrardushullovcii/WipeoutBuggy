@@ -1,5 +1,6 @@
 // The "Loading & memory" page of the F1 menu: how long this level took, what came for the round and what lies in memory now.
 #include "HAL/PlatformMemory.h"
+#include "FirstLook.h"
 #include "LoadBook.h"
 #include "RoundArt.h"
 #include "RoundGame.h"
@@ -30,11 +31,15 @@ namespace LoadPage
 		P.Switch(TEXT("The loading screen stays until the pictures run smoothly"), "SettleOn", [] { return FSettle::bOn; }, [](bool b) { FSettle::bOn = b; }).EveryCar();
 		P.Number(TEXT("So long without a picture over 33 ms"), TEXT(" s"), "SettleSmooth", .05, 0, 2, 2, [] { return double(FSettle::SmoothFor); }, [](double V) { FSettle::SmoothFor = float(V); }).EveryCar();
 		P.Number(TEXT("But never longer than"), TEXT(" s"), "SettleMost", .25, 0, 5, 2, [] { return double(FSettle::Most); }, [](double V) { FSettle::Most = float(V); }).EveryCar();
+		P.Switch(TEXT("The car, its weapons and the view get their sharp pictures behind the loading screen, not after it"), "FirstLookOn", [] { return FFirstLook::bOn; }, [](bool b) { FFirstLook::bOn = b; }).EveryCar();
+		P.Number(TEXT("The loading screen waits for them at most"), TEXT(" s"), "FirstLookMost", .25, 0, 5, 2, [] { return double(FFirstLook::MostSeconds); }, [](double V) { FFirstLook::MostSeconds = float(V); }).EveryCar();
 
 		const auto Show = [&P](const TCHAR* Name, const TCHAR* Unit, int32 Digits, TFunction<double()> Get) { P.Number(Name, Unit, NAME_None, 1, 0, 1e6, Digits, MoveTemp(Get), [](double) {}).OnlyShown(); };
 		Show(TEXT("This level opened in"), TEXT(" s"), 1, [] { return FLoadBook::Now().Open / 1000.0; });
 		Show(TEXT("The loading screen stayed for so long after that"), TEXT(" s"), 2, [] { return double(FSettle::LastSeconds); });
 		Show(TEXT("The longest picture behind it"), TEXT(" ms"), 0, [] { return double(FSettle::LastLongest); });
+		Show(TEXT("The sharp pictures took so long behind it"), TEXT(" ms"), 0, [] { return double(FFirstLook::LastMs); });
+		Show(TEXT("Pictures that were still on their way when it stopped waiting"), TEXT(""), 0, [] { return double(FFirstLook::LastLeft); });
 		Show(TEXT("Longest picture since then"), TEXT(" ms"), 0, [] { return FLoadBook::Now().Longest; });
 		Show(TEXT("Pictures over 33 ms since then"), TEXT(""), 0, [] { return double(FLoadBook::Now().Slow); });
 		Show(TEXT("Models and pictures for this round"), TEXT(""), 0, [] { return double(FRoundArt::LastCount); });
