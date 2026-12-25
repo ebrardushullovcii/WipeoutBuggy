@@ -761,7 +761,7 @@ void ACrowd::Advance(float Dt)
 	const bool bThink = !FSpeedLab::bNoSurferThink;
 	if (bThink)
 	{
-		Grid.UseWave(Round->Wave());
+		Grid.UseWave(ADamFinale::GridWave(*Round));
 		Grid.Update();
 	}
 	FillCells();

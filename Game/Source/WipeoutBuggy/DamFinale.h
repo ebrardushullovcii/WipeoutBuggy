@@ -60,6 +60,8 @@ public:
 	static bool HoldsResults(const UWorld* World);
 	/** Whether this tower square is dry yet. Always on other maps. */
 	static bool IsDry(const ARoundGame& Round, int32 Site);
+	/** Which wave on the walking grid's 15-wave water scale matches the lake right now. Raw wave on other maps. */
+	static int32 GridWave(const ARoundGame& Round);
 	/** Surfers stand on their boards at this height while the lake is back, in cm. Far below everything at any other time. */
 	static inline double FloodZ = -1e9;
 	/** He has already shown his whole entrance in the last pool, so the crowd doesn't play it again on his road. */

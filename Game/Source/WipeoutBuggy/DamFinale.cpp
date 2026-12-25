@@ -176,6 +176,17 @@ bool ADamFinale::IsDry(const ARoundGame& R, int32 Site)
 	return R.IsEndless() || Me->WaveOfFifteen(Me->NextWave()) >= FFinalePlan::Get().OpensAt(R.Map().Sites[Site].Id);
 }
 
+int32 ADamFinale::GridWave(const ARoundGame& R)
+{
+	const ADamFinale* Me = Get(R.GetWorld());
+	const TArray<FFinaleStage>& Stages = FFinalePlan::Get().Stages;
+	if (!Me || !Me->Round || Stages.IsEmpty()) return R.Wave();
+	if (!Wish.bOn) return Stages[0].Wave;
+	if (Wish.Stage > 0) return Stages[FMath::Min(Wish.Stage - 1, Stages.Num() - 1)].Wave;
+	if (R.IsEndless() || R.GetPhase() == ERoundPhase::Won || Me->Lake < 0.f) return Stages.Last().Wave;
+	return Stages[Me->StageOf(Me->NextWave())].Wave;
+}
+
 // ---------------------------------------------------------------- every frame
 
 void ADamFinale::NewRound()
