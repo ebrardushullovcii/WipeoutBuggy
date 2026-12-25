@@ -98,8 +98,9 @@ public:
 			if (EffectOn()) JackpotHits = FMath::Max(Need - 10, 0);
 		}
 		if (AskedFor()) ++Show.Waiting;
+		if (!EffectOn()) Show = FJackpot();
 		// A full jackpot that had to wait for the next wave.
-		if (EffectOn() && Fighting()) CountJackpotHits(0);
+		else if (Fighting()) CountJackpotHits(0);
 		MoveShow(Dt);
 
 		const float MostRadiusM = Round().Rule("BallMostRadius");
