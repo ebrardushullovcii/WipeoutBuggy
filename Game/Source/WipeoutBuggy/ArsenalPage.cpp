@@ -70,8 +70,7 @@ namespace ArsenalPage
 		const struct { const TCHAR* Text; const TCHAR* Name; int32 Most; } All[] = {
 			{ TEXT("Personal wave"), TEXT("PersonalWave"), 5 }, { TEXT("Shark pack"), TEXT("SharkPack"), 5 }, { TEXT("Beach ball"), TEXT("BeachBall"), 5 }, { TEXT("Coconut mortar"), TEXT("CoconutMortar"), 5 }, { TEXT("Rubber duck army"), TEXT("RubberDuckArmy"), 5 },
 			{ TEXT("Boomerang surfboard"), TEXT("BoomerangSurfboard"), 5 }, { TEXT("Tornado drift: drift for 2 seconds"), TEXT("TornadoDrift"), 5 }, { TEXT("Meteor landing: jump"), TEXT("MeteorLanding"), 5 }, { TEXT("Fire trail: boost"), TEXT("FireTrail"), 5 }, { TEXT("Bubble blower"), TEXT("BubbleBlower"), 5 },
-			{ TEXT("Loud speakers"), TEXT("LoudSpeakers"), 5 }, { TEXT("Disco ball"), TEXT("DiscoBall"), 5 }, { TEXT("Harpoon chain"), TEXT("HarpoonChain"), 5 }, { TEXT("Giant octopus"), TEXT("GiantOctopus"), 5 }, { TEXT("Inflatable flamingo"), TEXT("InflatableFlamingo"), 5 },
-			{ TEXT("SUPER: Pinball"), TEXT("Pinball"), 1 }, { TEXT("SUPER: Tsunami"), TEXT("Tsunami"), 1 } };
+			{ TEXT("Loud speakers"), TEXT("LoudSpeakers"), 5 }, { TEXT("Disco ball"), TEXT("DiscoBall"), 5 }, { TEXT("Harpoon chain"), TEXT("HarpoonChain"), 5 }, { TEXT("Giant octopus"), TEXT("GiantOctopus"), 5 }, { TEXT("Inflatable flamingo"), TEXT("InflatableFlamingo"), 5 } };
 		for (const auto& W : All) Line(P, Me, W.Text, W.Name, W.Most, false, FName(W.Name) == "PersonalWave" ? 1 : 0);
 		// Weapons in their own files bring their lines along.
 		for (const FWeaponActMaker* M : FWeaponActMaker::All()) for (const FDataRow& R : FGameData::Get().Table("weapons").Rows) if (R.Cells[0] == M->Weapon)
@@ -151,7 +150,7 @@ namespace ArsenalPage
 		P.Number(TEXT("All weapons"), TEXT("%"), "SizeAll", 5, 20, 300, 0, [] { return AArsenal::SizeAll * 100.0; }, [](double V) { AArsenal::SizeAll = V / 100.0; }).Starts(100);
 		static const TPair<const TCHAR*, const TCHAR*> All[] = { { TEXT("Personal wave"), TEXT("PersonalWave") }, { TEXT("Shark pack"), TEXT("SharkPack") }, { TEXT("Beach ball"), TEXT("BeachBall") }, { TEXT("Coconut mortar"), TEXT("CoconutMortar") },
 			{ TEXT("Rubber duck army"), TEXT("RubberDuckArmy") }, { TEXT("Boomerang surfboard"), TEXT("BoomerangSurfboard") }, { TEXT("Tornado drift"), TEXT("TornadoDrift") }, { TEXT("Meteor landing"), TEXT("MeteorLanding") }, { TEXT("Fire trail"), TEXT("FireTrail") },
-			{ TEXT("Bubble blower"), TEXT("BubbleBlower") }, { TEXT("Harpoon chain"), TEXT("HarpoonChain") }, { TEXT("Inflatable flamingo"), TEXT("InflatableFlamingo") }, { TEXT("SUPER: Pinball"), TEXT("Pinball") }, { TEXT("SUPER: Tsunami"), TEXT("Tsunami") } };
+			{ TEXT("Bubble blower"), TEXT("BubbleBlower") }, { TEXT("Harpoon chain"), TEXT("HarpoonChain") }, { TEXT("Inflatable flamingo"), TEXT("InflatableFlamingo") } };
 		const auto Slider = [&P](const TCHAR* Text, const TCHAR* Weapon)
 		{
 			const FName Name(Weapon);
