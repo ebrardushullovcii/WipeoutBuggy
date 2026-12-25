@@ -8,6 +8,40 @@ All numbers come from what the pipeline in `Game/Tools/` (`export_*.py`, `bake_*
 
 ---
 
+## Lighter versions for weapons, bosses, finds and items (24 December, evening)
+
+`Game/Tools/Lighten-Models.ps1` gives 691 models under `Art/Props`, `Art/Crowd` and `Art/Items` up to five lighter versions, inside the same file. It runs in the editor from what is already imported, takes about 7 minutes and needs no Blender. **Run it once per content folder.** A new import does it by itself for every new model (`import_shape` in `build_round.py`).
+
+- **When they show:** a lighter version may be 0.5, 2, 5, 12 or 30 cm off, and shows only from where that is at most two dots on a 1440p screen: from 3, 13, 32, 77 and 190 m. Up close the full model stays. The graphics card chooses for every single thing by itself.
+- **Why not Unreal's own way of thinning:** it mixes the points' numbers, and three of our pictures' coordinates are numbers of bones. Mixed, the model tears when it moves. `LighterTools.cpp` only moves points onto neighbours, so every point keeps its bones. It measures the surface, the paint, the light and the moves after every step.
+- **Compare:** F1 > "What costs speed" > "Lighter models of weapons, bosses and items further away". "Always the lightest" shows them up close on purpose.
+
+| Triangles | Full | from 3 m | 13 m | 32 m | 77 m | 190 m |
+|---|---:|---:|---:|---:|---:|---:|
+| SurferKing (first look) | 91,752 | | 65,857 | | 30,798 | 16,238 |
+| SurfVan (first look) | 61,400 | | 37,763 | 20,176 | 12,544 | 7,610 |
+| BoardGiant (first look) | 61,622 | | 33,350 | 18,518 | 10,223 | 5,436 |
+| Whale | 28,522 | | 17,344 | 10,361 | 5,620 | 3,056 |
+| Nest | 24,902 | | | 11,970 | 7,071 | 4,880 |
+| FireTrail, one piece of road | 3,768 | | 1,567 | 832 | 241 | 118 |
+| FireTrail, one flame | 2,148 | | 802 | 350 | 140 | 68 |
+
+A gap means that step would save less than a quarter, so the version before it stays. The fire trail's worst case, 110 pieces and 59 flames, was 541,000. Laid in a line away from the camera, it's about 65,000 now. In a tight circle around the camera it's more, because most of it is close.
+
+Triangles in the picture without the map, with `-SpeedPieces` in the cloud:
+
+| Scene | Before | Now |
+|---|---:|---:|
+| `coast_wave` | 1,700,000 | 1,401,000 |
+| `merged_crowd` | 828,000 | 672,000 |
+| `redwater_wave` | 1,279,000 | 1,073,000 |
+| `dam_wave` | 1,259,000 | 1,143,000 |
+| `endgame` | 2,505,000 | 2,296,000 |
+
+What's left there is mostly towers. The biggest single model that is always drawn in full is now the buggy itself, 149,000 triangles with its wheels.
+
+---
+
 ## What Was Counted vs Estimated
 
 **Counted directly (exact):**
