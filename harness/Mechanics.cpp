@@ -573,6 +573,34 @@ namespace
 		CheckAllFinite(*Round, "Endless");
 	}
 
+	/** The ground of a map stops what comes at the side a face looks to and lets through what comes from behind, as Unreal does. The harness stopped both, so cars hung under floors that the game drives up through. */
+	static void TestGroundStopsFromItsFaceOnly()
+	{
+		// One triangle by itself, each way through it, as a ray and as a ball.
+		FTriMesh One; One.Tris.push_back(FTri{ FVector3f(0, 0, 0), FVector3f(100, 0, 0), FVector3f(0, 100, 0) }); One.Piece.push_back(0); One.Build();
+		const FVector Above(20, 20, 50), Below(20, 20, -50);
+		const auto Stops = [&One](const FVector& A, const FVector& B, double R) { FTouch T; return One.Sweep(A, B, R, T, [](int32) { return true; }); };
+		Expect(Stops(Above, Below, 0) && Stops(Below, Above, 0) && Stops(Above, Below, 10) && Stops(Below, Above, 10), "OneSide: the triangle of a thing doesn't stop from both sides any more");
+		One.bOneSide = true;
+		const bool bLooksUp = Stops(Above, Below, 0);
+		Expect(Stops(Below, Above, 0) != bLooksUp, "OneSide: a ray is stopped from both sides of a map's triangle, or from neither");
+		Expect(Stops(Above, Below, 10) == bLooksUp && Stops(Below, Above, 10) != bLooksUp, "OneSide: a ball isn't stopped from the same side as a ray");
+
+		// The coast itself: its ground looks up. From above it stops a ray, from just below it nothing does.
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car);
+		if (!Round || !Car) return;
+		const FVector At = Car->GetActorLocation(); const FCollisionObjectQueryParams Ground(ECC_WorldStatic); const FCollisionQueryParams Exact(NAME_None, true);
+		FHitResult Down, Up;
+		if (!W->LineTraceSingleByObjectType(Down, At + FVector(0, 0, 300), At - FVector(0, 0, 1200), Ground, Exact)) { Expect(false, "OneSide: no ground under the car"); return; }
+		const FVector On = Down.ImpactPoint;
+		Expect(!W->LineTraceSingleByObjectType(Up, On - FVector(0, 0, 30), On + FVector(0, 0, 30), Ground, Exact), "OneSide: the coast's ground stops a ray that comes from below");
+		Expect(W->LineTraceSingleByObjectType(Up, On + FVector(0, 0, 30), On - FVector(0, 0, 30), Ground, Exact), "OneSide: the coast's ground doesn't stop a ray from above");
+		// And the car still stands on it.
+		StepWorld(W, 3.f);
+		Expect(Car->GetActorLocation().Z > On.Z - 50., "OneSide: the car fell through the ground, it is " + std::to_string(On.Z - Car->GetActorLocation().Z) + " cm below it");
+	}
+
 	/** The round's time, which the results show and a win keeps, loses nothing in a round that is hours old. A float that adds up frames ran 0.4% slow there. */
 	static void TestRoundTimeKeepsStep()
 	{
@@ -890,6 +918,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps)
 		{ "upgrades_better_value_wins", TestUpgradesBetterValueWins },
 		{ "maxact_hear_cache_invalidation", TestMaxActHearCache },
 		{ "round_time_keeps_step", TestRoundTimeKeepsStep },
+		{ "ground_stops_from_its_face_only", TestGroundStopsFromItsFaceOnly },
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
 	};
 

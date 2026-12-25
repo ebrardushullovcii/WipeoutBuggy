@@ -268,13 +268,14 @@ static void Contacts(UWorld* W, UPrimitiveComponent* C, FRigid& B, double Dt, st
 	const auto Blocks = [&](UPrimitiveComponent* O) { if (O == C || !O->Queries_() || O->On_ != ECollisionEnabled::QueryAndPhysics || O->Owner_ == C->Owner_ || !O->Owner_->bSolid_ || O->Resp_.R_[C->Type_] != ECR_Block || C->Resp_.R_[O->Type_] != ECR_Block) return false; for (AActor* A : C->Skip_) if (A == O->Owner_) return false; return true; };
 	struct FNear { double Gap; FVector P, N; }; std::vector<std::vector<FNear>> L(At.size()); const auto Keep = [&](UPrimitiveComponent* O, const FTransform* X) { for (size_t i = 0; i < At.size(); ++i) { auto& K = L[i]; if (K.empty()) continue; std::sort(K.begin(), K.end(), [](const FNear& a, const FNear& b) { return a.Gap < b.Gap; }); std::vector<FNear> Good; for (const FNear& n : K) { bool bNew = true; for (const FNear& g : Good) if (((n.P - g.P) | g.N) <= 0.5) { bNew = false; break; } if (bNew) { Good.push_back(n); FContact T; T.Point = X ? X->T + X->R.RotateVector(n.P) : n.P; T.Normal = X ? X->R.RotateVector(n.N) : n.N; T.Gap = n.Gap; T.Other = O; Out.push_back(T); if (Good.size() == 3) break; } } K.clear(); } };
 	// Most triangles are thrown out by their plane or their box, for the whole body first and then for each ball.
-	const auto Touch = [&](const FTri& T, const FVector& A, const FVector& N, const FVector3f& Lo, const FVector3f& Hi, const FVector& M, const std::vector<FVector>& P)
+	// A map's triangle pushes a ball only out of the side its face looks to, like in Unreal. A ball whose middle is behind it goes through.
+	const auto Touch = [&](const FTri& T, const FVector& A, const FVector& N, const FVector3f& Lo, const FVector3f& Hi, const FVector& M, const std::vector<FVector>& P, bool bOneSide)
 	{
 		if (std::abs((M - A) | N) > E.X) return;
 		for (size_t i = 0; i < P.size(); ++i)
 		{
 			const FVector& X = P[i]; const double r = B.Balls[i].R + Margin; if (std::abs((X - A) | N) > r || X.X + r < Lo.X || X.X - r > Hi.X || X.Y + r < Lo.Y || X.Y - r > Hi.Y || X.Z + r < Lo.Z || X.Z - r > Hi.Z) continue;
-			const FVector Q = NearestOnTri(T, X), D = X - Q; const double d = D.Size(); if (d > r) continue; L[i].push_back({ d - B.Balls[i].R, Q, d > 1e-4 ? D / d : N });
+			const FVector Q = NearestOnTri(T, X), D = X - Q; const double d = D.Size(); if (d > r || (bOneSide && (D | N) < 0)) continue; L[i].push_back({ d - B.Balls[i].R, Q, d > 1e-4 ? D / d : N });
 		}
 	};
 	const auto Box = [](const FTri& T, FVector3f& Lo, FVector3f& Hi) { Lo = FVector3f(FMath::Min3(T.A.X, T.B.X, T.C.X), FMath::Min3(T.A.Y, T.B.Y, T.C.Y), FMath::Min3(T.A.Z, T.B.Z, T.C.Z)); Hi = FVector3f(FMath::Max3(T.A.X, T.B.X, T.C.X), FMath::Max3(T.A.Y, T.B.Y, T.C.Y), FMath::Max3(T.A.Z, T.B.Z, T.C.Z)); };
@@ -295,16 +296,16 @@ static void Contacts(UWorld* W, UPrimitiveComponent* C, FRigid& B, double Dt, st
 			for (; a < B.Here.size() && B.Here[a].Piece == K; ++a)
 			{
 				const FRigid::FHere& H = B.Here[a]; if (Ok == 0 || H.Lo.X > Hi.X || H.Hi.X < Lo.X || H.Lo.Y > Hi.Y || H.Hi.Y < Lo.Y || H.Lo.Z > Hi.Z || H.Hi.Z < Lo.Z) continue;
-				if (Ok < 0 && !(Ok = !W->GroundLoose_[K] && Blocks(O))) continue; Touch(Mesh.Tris[H.Tri], H.A, H.N, H.Lo, H.Hi, Mid, At);
+				if (Ok < 0 && !(Ok = !W->GroundLoose_[K] && Blocks(O))) continue; Touch(Mesh.Tris[H.Tri], H.A, H.N, H.Lo, H.Hi, Mid, At, Mesh.bOneSide);
 			}
 			if (Ok > 0) Keep(O, nullptr);
 		}
 	}
-	const auto Test = [&](const FTri& T, const FVector& M, const std::vector<FVector>& P) { FVector A, N; FVector3f Lo, Hi; if (!Plane(T, A, N)) return; Box(T, Lo, Hi); Touch(T, A, N, Lo, Hi, M, P); };
+	const auto Test = [&](const FTri& T, const FVector& M, const std::vector<FVector>& P, bool bOneSide) { FVector A, N; FVector3f Lo, Hi; if (!Plane(T, A, N)) return; Box(T, Lo, Hi); Touch(T, A, N, Lo, Hi, M, P, bOneSide); };
 	for (UPrimitiveComponent* O : W->Solids_)
 	{
 		if (!O->bSolidStale_ && !O->Solid_) continue; const FSolid* S = O->Solid(); if (!S) continue; const double R = S->Reach + E.X; if (FVector::DistSquared(O->GetComponentLocation(), Mid) > R * R || !Blocks(O)) continue; const FTransform X = Bare(O); std::vector<FVector> P(At.size()); for (size_t i = 0; i < P.size(); ++i) P[i] = X.R.UnrotateVector(At[i] - X.T); const FVector M = X.R.UnrotateVector(Mid - X.T);
-		if (S->Mesh) S->Mesh->Near(M - E, M + E, [&](int32 i) { Test(S->Mesh->Tris[i], M, P); return true; }); for (const auto& K : S->Capsules) for (size_t i = 0; i < P.size(); ++i) { const FVector Q = NearestOnLine(K.A, K.B, P[i]), D = P[i] - Q; const double d = D.Size(), g = d - K.R - B.Balls[i].R; if (g < Margin) { const FVector N = d > 1e-4 ? D / d : FVector(0, 0, 1); L[i].push_back({ g, Q + N * K.R, N }); } } Keep(O, &X);
+		if (S->Mesh) S->Mesh->Near(M - E, M + E, [&](int32 i) { Test(S->Mesh->Tris[i], M, P, S->Mesh->bOneSide); return true; }); for (const auto& K : S->Capsules) for (size_t i = 0; i < P.size(); ++i) { const FVector Q = NearestOnLine(K.A, K.B, P[i]), D = P[i] - Q; const double d = D.Size(), g = d - K.R - B.Balls[i].R; if (g < Margin) { const FVector N = d > 1e-4 ? D / d : FVector(0, 0, 1); L[i].push_back({ g, Q + N * K.R, N }); } } Keep(O, &X);
 	}
 }
 void UWorld::Physics_(double Dt)

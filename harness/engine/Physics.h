@@ -13,6 +13,8 @@ class FTriMesh
 {
 public:
 	std::vector<FTri> Tris; std::vector<int32> Piece; std::vector<uint8> Surface;
+	/** A map's ground, like in Unreal: a triangle stops only what comes at the side its face looks to. From behind, cars, rays and shots go through. */
+	bool bOneSide = false;
 	struct FNode { FVector3f Min, Max; int32 Left = 0, Count = 0; }; std::vector<FNode> Nodes;
 	void Build(); FBox Bounds() const;
 	/** Moves a ball from A to B. Take(piece) says which pieces count. Finds the first touch before Best.Time. */
@@ -20,7 +22,7 @@ public:
 	/** Do(triangle index) for every triangle whose box meets this one. Stops when Do returns false. */
 	template <class F> void Near(const FVector& Min, const FVector& Max, F&& Do) const;
 };
-bool SweepTri(const FTri& T, const FVector& A, const FVector& Way, double Radius, FTouch& Best);
+bool SweepTri(const FTri& T, const FVector& A, const FVector& Way, double Radius, FTouch& Best, bool bOneSide = false);
 bool SweepCapsule(const FVector& P, const FVector& Q, double R, const FVector& A, const FVector& Way, double Radius, FTouch& Best);
 FVector NearestOnTri(const FTri& T, const FVector& P); FVector NearestOnLine(const FVector& A, const FVector& B, const FVector& P);
 bool BoxMeetsTri(const FVector& Center, const FQuat& R, const FVector& Half, const FTri& T);
@@ -59,7 +61,7 @@ template <class F> bool FTriMesh::Sweep(const FVector& A, const FVector& B, doub
 	{
 		const auto S = Stack[--Top]; if (S.T > Best.Time) continue;
 		const FNode& N = Nodes[S.N];
-		if (N.Count) { for (int32 i = N.Left; i < N.Left + N.Count; ++i) if (Take(Piece.empty() ? 0 : Piece[i]) && SweepTri(Tris[i], A, Way, Radius, Best)) { Best.Face = i; Best.Piece = Piece.empty() ? 0 : Piece[i]; Best.Surface = Surface.empty() ? 0 : Surface[i]; bAny = true; } continue; }
+		if (N.Count) { for (int32 i = N.Left; i < N.Left + N.Count; ++i) if (Take(Piece.empty() ? 0 : Piece[i]) && SweepTri(Tris[i], A, Way, Radius, Best, bOneSide)) { Best.Face = i; Best.Piece = Piece.empty() ? 0 : Piece[i]; Best.Surface = Surface.empty() ? 0 : Surface[i]; bAny = true; } continue; }
 		const double L = Enter(Nodes[N.Left]), R = Enter(Nodes[N.Left + 1]);
 		if (L <= R) { if (R <= 1) Stack[Top++] = { N.Left + 1, R }; if (L <= 1) Stack[Top++] = { N.Left, L }; } else { if (L <= 1) Stack[Top++] = { N.Left, L }; if (R <= 1) Stack[Top++] = { N.Left + 1, R }; }
 	}
