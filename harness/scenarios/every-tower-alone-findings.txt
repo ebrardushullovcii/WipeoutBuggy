@@ -1,0 +1,279 @@
+# Seeded reproducer scenarios for docs/findings/every-tower-alone.md.
+# Run with: python3 harness/harness.py run harness/scenarios/every-tower-alone-findings.txt
+# All variants run at 120 FPS on Coast (Medium) with an idle car parked beside the tank
+# (place: 32 96 0, drop: PersonalWave, xp: 0) so only the tested tower deals damage.
+name: Every tower alone - key findings
+map: Coast
+difficulty: Medium
+fps: 120
+player: idle
+xp: 0
+drop: PersonalWave
+place: 32 96 0
+rounds: 1
+seed: 1
+
+# --- F1: Unrescaled Decoy HitBack + AoE poke loop, and Stuntman 0/3 -> 0/6 regression ---
+
+[F1_Decoy_0_0_Real]
+waves: all
+tower: Decoy 0/0 on square 12
+
+[F1_WaterCannon_0_0_Real]
+waves: all
+tower: WaterCannon 0/0 on square 12
+
+[F1_Decoy_0_3_Real]
+waves: all
+tower: Decoy 0/3 on square 12
+
+[F1_Decoy_0_6_Real]
+waves: all
+tower: Decoy 0/6 on square 12
+
+[F1_Decoy_0_2_Kites]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 18 KiteSurfer on road 1 at 212 health 1.05
+in wave 6 after 6.5: enemies 18 KiteSurfer on road 1 at 212 health 1.05
+in wave 6 after 12.5: enemies 18 KiteSurfer on road 1 at 212 health 1.05
+in wave 6 after 18.5: enemies 18 KiteSurfer on road 1 at 212 health 1.05
+in wave 6 after 24.5: enemies 18 KiteSurfer on road 1 at 212 health 1.05
+in wave 6 after 30.5: enemies 18 KiteSurfer on road 1 at 212 health 1.05
+tower: Decoy 0/2 on square 11
+
+[F1_GiantFan_0_3_Kites]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 18 KiteSurfer on road 1 at 212 health 1.05
+in wave 6 after 6.5: enemies 18 KiteSurfer on road 1 at 212 health 1.05
+in wave 6 after 12.5: enemies 18 KiteSurfer on road 1 at 212 health 1.05
+in wave 6 after 18.5: enemies 18 KiteSurfer on road 1 at 212 health 1.05
+in wave 6 after 24.5: enemies 18 KiteSurfer on road 1 at 212 health 1.05
+in wave 6 after 30.5: enemies 18 KiteSurfer on road 1 at 212 health 1.05
+tower: GiantFan 0/3 on square 11
+
+# --- F2: LifeguardPost 1/0 (80 XP) & ShirtCannon 4/0 (420 XP) SurferKitchen exploits ---
+
+[F2_Lifeguard_1_0_Kitchen]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 9.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 18.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 27.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+tower: LifeguardPost 1/0 on square 11
+
+[F2_ShirtCannon_4_0_Kitchen]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 9.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 18.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 27.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+tower: ShirtCannon 4/0 on square 11
+
+[F2_WaterCannon_4_0_Kitchen]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 9.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 18.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 27.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+tower: WaterCannon 4/0 on square 11
+
+# --- F3: Lighthouse 0/6 (support path) eclipses Searchlight 6/0, and 2/6 Follow-spot collapses ---
+
+[F3_Lighthouse_0_6_W23]
+waves: 23-23
+seconds: 75
+set: rules.NonstopFirstSeconds = 0.5
+tower: Lighthouse 0/6 on square 12
+
+[F3_Lighthouse_6_0_W23]
+waves: 23-23
+seconds: 75
+set: rules.NonstopFirstSeconds = 0.5
+tower: Lighthouse 6/0 on square 12
+
+[F3_Lighthouse_0_6_Real]
+waves: all
+tower: Lighthouse 0/6 on square 12
+
+[F3_Lighthouse_2_6_Real]
+waves: all
+tower: Lighthouse 2/6 on square 12
+
+# --- F4: LightningTower 0/6 unrescaled BatteryPerSecond=3500 vs Storm 6/0 weak solo ---
+
+[F4_Lightning_0_6_BoardGiant]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 1 BoardGiant on road 1 at 212 health 1.0
+in wave 6 after 9.5: enemies 1 BoardGiant on road 1 at 212 health 1.0
+in wave 6 after 18.5: enemies 1 BoardGiant on road 1 at 212 health 1.0
+in wave 6 after 27.5: enemies 1 BoardGiant on road 1 at 212 health 1.0
+tower: LightningTower 0/6 on square 11
+
+[F4_Lightning_6_0_Real]
+waves: all
+tower: LightningTower 6/0 on square 12
+
+[F4_Lightning_6_2_Real]
+waves: all
+tower: LightningTower 6/2 on square 12
+
+# --- F5: Upgrade regressions (paying XP makes the tower worse) ---
+
+[F5_ShirtCannon_5_0_Real]
+waves: all
+tower: ShirtCannon 5/0 on square 12
+
+[F5_ShirtCannon_6_0_Real]
+waves: all
+tower: ShirtCannon 6/0 on square 12
+
+[F5_Lifeguard_4_0_Real]
+waves: all
+tower: LifeguardPost 4/0 on square 12
+
+[F5_Lifeguard_5_0_Real]
+waves: all
+tower: LifeguardPost 5/0 on square 12
+
+[F5_HermitCrab_0_5_Real]
+waves: all
+tower: HermitCrab 0/5 on square 12
+
+[F5_HermitCrab_0_6_Real]
+waves: all
+tower: HermitCrab 0/6 on square 12
+
+[F5_Signpost_5_0_Real]
+waves: all
+tower: Signpost 5/0 on square 12
+
+[F5_Signpost_6_0_Real]
+waves: all
+tower: Signpost 6/0 on square 12
+
+[F5_WaterCannon_0_5_Rubber]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 6.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 12.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 18.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 24.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 30.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+tower: WaterCannon 0/5 on square 11
+
+[F5_WaterCannon_0_6_Rubber]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 6.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 12.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 18.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 24.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 30.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+tower: WaterCannon 0/6 on square 11
+
+# --- F6: Worst combat path (Bank LoanShark), boss blind spots, and cross-path extremes ---
+
+[F6_Bank_0_6_Real]
+waves: all
+tower: Bank 0/6 on square 12
+
+[F6_Bank_0_6_Kitchen]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 9.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 18.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 27.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+tower: Bank 0/6 on square 11
+
+[F6_Bank_6_0_Kitchen]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 9.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 18.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 27.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+tower: Bank 6/0 on square 11
+
+[F6_ShirtCannon_0_6_SurfVan]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 1 SurfVan on road 1 at 212 health 1.0
+in wave 6 after 9.5: enemies 1 SurfVan on road 1 at 212 health 1.0
+in wave 6 after 18.5: enemies 1 SurfVan on road 1 at 212 health 1.0
+in wave 6 after 27.5: enemies 1 SurfVan on road 1 at 212 health 1.0
+tower: ShirtCannon 0/6 on square 11
+
+[F6_Whirlpool_0_6_Kitchen]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 9.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 18.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 27.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+tower: Whirlpool 0/6 on square 11
+
+[F6_Whirlpool_2_6_Kitchen]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 9.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 18.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 27.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+tower: Whirlpool 2/6 on square 11
+
+[F6_ShirtCannon_0_6_Kitchen]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 9.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 18.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 27.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+tower: ShirtCannon 0/6 on square 11
+
+[F6_ShirtCannon_2_6_Kitchen]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 9.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 18.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+in wave 6 after 27.5: enemies 6 SurferKitchen on road 1 at 212 health 1.05
+tower: ShirtCannon 2/6 on square 11
