@@ -57,7 +57,7 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 - It's the list `First` in `data/waves.csv` and `data/wave_scaling.csv`: 40, 56, 76, 98 and 114 surfers, a second road from wave 3, six kite surfers in wave 4, and the map's halfway boss in wave 5 with less health than usual. On Easy about half of them come, like in every round.
 - A new start's first round on the coast is this one, whatever difficulty is picked. The map's card says 5 waves.
 - **It pays like a round:** 8 points a wave, 40 for the boss and 100 for the win, so 180 on Easy and 270 on Medium.
-- **It's no win on the map.** No star, no record, no race, and no endless afterwards. The two cards after a win lead to the whole coast and to the garage.
+- **It's no win on the map.** No star, no record, no race, and no endless afterwards. The two cards after a win lead to the whole coast and to the garage. Where the stars would be, the page says "Win the whole map for your first star.", and there's no second button to the garage. On the map's card the small sign says "Warm-up round: win it for Decoy".
 - **It comes until it's won, at most twice** (`FirstRoundTries`). After that the real rounds begin.
 - Leaving it and coming back later works like in any round.
 
@@ -89,10 +89,10 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 Added on the lead agent's word after the first hour was played before and after ([the numbers](#what-a-new-player-notices) are older): on Medium, a new buggy didn't win the coast once in 8 rounds, and after the two rounds that always bring something every loss was empty again.
 
 - **Who gets it:** a new start that has just lost its second whole round in a row on Medium or Hard, and has never won a whole round. The short first round doesn't count either way. A round on Easy starts the count again.
-- **What it is:** on the page after the lost round, the box above the buttons says "Same map, far fewer and weaker surfers. Come back any time." and has a button, **Try it on Easy**. One click starts the same map on Easy.
+- **What it is:** on the page after the lost round, the box above the buttons says "Too hard? On Easy, surfers are fewer and much weaker." and has a button, **Try it on Easy**. One click starts the same map on Easy.
 - **What it isn't:** nothing changes for somebody who doesn't take it. "Try again" is still the button Enter presses, and Medium stays picked.
 - **How often:** at most twice in one save (`FirstHourEasyTips`), the second time after two more losses, and never after a first win. It only counts once the page has shown it, so a round that was left doesn't use one up.
-- **Is the text true?** `data/difficulties.csv`: Easy has half the surfers of Medium (0.5 against 1), and each has about a ninth of the health and a seventh of the damage. The map and its 30 waves are the same. The difficulty page is always there. Against Hard it's 42% of the surfers (0.5 against 1.2), which is why the text says "far fewer" and not "half as many". The words are the lead agent's, and a test holds them against the table for Medium and for Hard. **What the text leaves out:** Easy pays a third fewer garage points than Medium (×1 against ×1.5), and a win on Easy is one star where Medium gives two.
+- **Is the text true?** `data/difficulties.csv`: Easy has half the surfers of Medium (0.5 against 1), and each has about a ninth of the health and a seventh of the damage. The map and its 30 waves are the same. The difficulty page is always there. Against Hard it's 42% of the surfers (0.5 against 1.2), which is why the text says "fewer" and not "half as many". A test holds them against the table for Medium and for Hard. **What the text leaves out:** Easy pays a third fewer garage points than Medium (×1 against ×1.5), and a win on Easy is one star where Medium gives two.
 - In the file it's `easyTips` and `lostInRow` inside `firstHour`, so only a new start's file ever has them.
 
 ### The first car keeps its price

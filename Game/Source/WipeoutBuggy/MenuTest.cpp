@@ -931,6 +931,9 @@ void AMenuTest::Fill()
 			{ TEXT("two_cards"), 6.f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); },
 				[this, Says] { Says(TEXT("after the short round")); return Menu->Current() == EMenu::Result && Round->GetPhase() == ERoundPhase::Won && Me().ShortRoundDone(); } },
 			{ TEXT("two_cards_later"), 3.f, nullptr, Is(EMenu::Result) },
+			// There's no third button here, so its key does nothing, and the second card leads to the garage.
+			{ TEXT("no_third"), .6f, Keys({ EKeys::Three }), Is(EMenu::Result), false },
+			{ TEXT("card_garage"), 1.5f, Keys({ EKeys::Two }), Is(EMenu::Garage) },
 			{ TEXT("f1_page"), 1.5f, [Panel] { for (int32 i = 0; i < 200; ++i) if (const FString Shown = Panel()->ShowPage(i); Shown.IsEmpty() || Shown == TEXT("First hour")) break; }, [Panel] { return Panel()->IsOpen(); } },
 			{ TEXT("f1_shut"), .5f, [Panel] { Panel()->ShowPage(100000); }, [Panel] { return !Panel()->IsOpen(); }, false } };
 		// -FirstHourTip: what the F1 line "The next lost round shows the tip about Easy" does. A round on Medium is lost in its first wave, and the page after it offers Easy.

@@ -18,7 +18,7 @@ int32 FFirstHour::GiftRounds() { return FMath::Clamp(AskedGifts >= 0 ? AskedGift
 int32 FFirstHour::ShortTries() { return FMath::Clamp(AskedTries >= 0 ? AskedTries : FMath::RoundToInt(Said(TEXT("FirstRoundTries"))), 1, 20); }
 int32 FFirstHour::TipAfter() { return FMath::Clamp(AskedTipAfter >= 0 ? AskedTipAfter : FMath::RoundToInt(Said(TEXT("FirstHourEasyTipAfter"))), 0, 20); }
 int32 FFirstHour::MostTips() { return FMath::Clamp(AskedTips >= 0 ? AskedTips : FMath::RoundToInt(Said(TEXT("FirstHourEasyTips"))), 0, 20); }
-FString FFirstHour::TipText() { return TEXT("Same map, far fewer and weaker surfers. Come back any time."); }
+FString FFirstHour::TipText() { return TEXT("Too hard? On Easy, surfers are fewer and much weaker."); }
 
 namespace FirstHourPage
 {

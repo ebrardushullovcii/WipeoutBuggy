@@ -333,7 +333,7 @@ void SMenuScreens::Map(FPainter& P)
 	}
 
 	const bool bSquares = !FBuildRules::bAnywhere; // towers can stand nearly anywhere, so the squares would say little
-	const float High = !bOpen ? 340.f : bSquares ? 500.f : 454.f;
+	const float High = !bOpen ? 340.f : bSquares ? 456.f : 410.f;
 	const FVector2f At(W - 590 + ShakeOf("Info"), 128), In = At + FVector2f(34, 26);
 	P.Plate(EPlate::Rivets, At, { 560, High });
 	Fitted(P, M.Title, In, 492, EFont::Sign, 58, Mustard);
@@ -357,7 +357,9 @@ void SMenuScreens::Map(FPainter& P)
 		{
 			const FDataRow* Next = Me().NextForStars();
 			const int32 Short = Next ? Next->Int("Amount") - Me().Stars() : 0;
-			const FString Text = FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars()) + (!Next ? FString() : Short > 0 ? FString::Printf(TEXT("%d more for %s"), Short, *OpensText(FName(*Next->Cells[0]), true)) : TEXT("Next round: ") + OpensText(FName(*Next->Cells[0]), true)) + (Next ? FString() : FString(TEXT("That's all of them!")));
+			// A new start's short round brings no star, but it does bring the next thing in line.
+			const bool bWarmUp = Next && Me().IsGentle() && Me().Rounds() < FFirstHour::GiftRounds() && ShownList(M.Name) == FFirstHour::Waves();
+			const FString Text = bWarmUp ? TEXT("Warm-up round: win it for ") + OpensText(FName(*Next->Cells[0]), true) : FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars()) + (!Next ? FString() : Short > 0 ? FString::Printf(TEXT("%d more for %s"), Short, *OpensText(FName(*Next->Cells[0]), true)) : TEXT("Next round: ") + OpensText(FName(*Next->Cells[0]), true)) + (Next ? FString() : FString(TEXT("That's all of them!")));
 			const float TW = FMath::Min(Measure(Text, Font(EFont::ExtraBold, 26)).X, 470.f);
 			P.Plate(EPlate::Navy, { W - 90 - TW, At.Y + High + 22 }, { TW + 60, 66 });
 			Fitted(P, Text, { W - 60 - TW, At.Y + High + 37 }, 470, EFont::ExtraBold, 26, Mustard);
