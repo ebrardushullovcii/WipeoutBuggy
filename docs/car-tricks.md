@@ -46,7 +46,7 @@ If a file has moved on too far, these are the lines by hand. The exact text is i
 
 ### By hand, not in the patch
 
-- **`Ready` in `data/car_extras.csv`** stays False for the three cars. Turn it on for the motorcycle when its trick is good.
+- **`Ready` in `data/car_extras.csv`** is True for the motorcycle since 25 December, after it was seen on the PC with its wheelie. It stays False for the tow truck and the ice cream truck.
 - **The tow truck and the ice cream truck have their models since 25 December,** see [trucks.md](trucks.md). The crane, ears and tongue move with the hammer throw the way `hammer(t)` in `art/tow-truck/source/place.py` says, and t is `1.f - Charge()`.
 - **Pulling surfers** play their attack again and again. `Surfer_Tug` from `art/road-items` is made for this. Once `ESurferClip` has it, change `Pull` near the top of the new file.
 
