@@ -163,6 +163,17 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 
 **The words for the players** also work in a scenario: `player: random`, `player: average` and `player: planner`.
 
+## One save from zero
+
+`python3 harness/journey.py --first-hour` plays one empty save to the end: every map on Easy, every race to the next one, then five endless waves and every map on Medium. Without `--first-hour` it's the game as it ships. `--player good` takes the planner and the good race driver, `--shop cars` saves the garage points for cars instead of upgrades. A whole trip takes about ten minutes.
+
+- **Every round and every race is a start of its own on one save folder,** so the save is read from its files each time, like after closing the game. A round starts from the save the way `SMenuScreens::StartRound` does (garage, towers that are open, difficulty), is paid by the same calls as the menus, and is kept between waves by `FRoundSave::Watch`. Once, on Redwater, the game is closed between two waves and the round goes on from its file.
+- **A race counts as the player's own,** like in the game's `-RaceTrip`: in the car from the garage, paid by the race itself, and the first win opens the next map. `-RacePays` after the race's name does that for any race started with `harness/build/play`.
+- **It checks** that every map and race opens when it should, that a round is paid once and counted once, that the points on the results are the points in the save, that nothing is lost between two starts, that the towers and tower spots the stars owe are there, and that a race changes nothing but points, the race and the map it opens.
+- **It reports** rounds, races, hours of play, the longest stretch with nothing new, and points against the prices of cars. `report.txt` and `steps.json` are in `harness/runs/journey` or the folder after `--out`.
+- **It needs all eight maps and all seven races.** Export the ones that are missing with `sim/drive/export_world.py <name> <folder>` and point `HARNESS_MAPS` at the folder. The ship's race also needs `scipy`, Black Run `scikit-image`.
+- **What it can't play:** the menus' own pages and the way from one level to the next, a driver's challenge (the menus count those), and the dam's finale, which the harness doesn't have. The game's own `-RaceTrip` and a round played by hand cover those on a real computer.
+
 ## Random player
 
 ```
