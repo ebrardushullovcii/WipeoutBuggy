@@ -136,7 +136,7 @@ public:
 
 	// ---- the gentler first hour, see FirstHour.h. Only for a save that was empty while its switch was on
 	/** This save started that way. It still plays as always while the switch is off. */
-	bool IsNewStart() const { return bGentle; }
+	bool IsNewStart() const;
 	/** Started that way, and the switch is on. */
 	bool IsGentle() const;
 	bool ShortRoundDone() const { return bShortDone; }
