@@ -371,7 +371,11 @@ public:
 		}
 	}
 
-	virtual void Stop(ARoundGame&) override { Over(); }
+	virtual void Stop(ARoundGame& Game) override
+	{
+		if (Hopped >= 0.f && !bPaid && !Game.IsOver()) { bPaid = true; SmallNew::Pay(Game, Num(TEXT("PoolXp"))); }
+		Over();
+	}
 
 	virtual bool Points(FVector& Where) const override { Where = Centre + FVector(0, 0, 300); return Hopped < 0.f; }
 	virtual const TCHAR* PointsText() const override { return TEXT("Nudge it"); }
