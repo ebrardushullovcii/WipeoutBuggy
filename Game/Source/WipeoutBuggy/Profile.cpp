@@ -85,12 +85,15 @@ void UProfile::ReadAll()
 				for (const FName Part : Parts()) Garage.FindOrAdd(FName(*Car.Cells[0])).Add(Part, Whole(One, *Part.ToString(), MostLevels));
 	if (const TSharedPtr<FJsonObject> Maps = Look(Raw, TEXT("records")))
 		for (const auto& Map : Maps->Values)
+		{
+			if (Map.Key.IsEmpty() || Map.Key.Len() >= NAME_SIZE) continue;
 			for (const TPair<FName, FDifficultyInfo>& D : FGameData::Get().Difficulties)
 				if (const TSharedPtr<FJsonObject> One = Look(Look(Maps, *FString(Map.Key)), *D.Key.ToString()))
 				{
 					FRecord& R = Records.FindOrAdd(FName(*FString(Map.Key))).Add(D.Key);
 					One->TryGetBoolField(TEXT("won"), R.bWon); R.Wave = Whole(One, TEXT("bestWave"), 10000); R.Seconds = Whole(One, TEXT("bestSeconds")); R.Of = Whole(One, TEXT("ofWaves"), 1000);
 				}
+		}
 	Names(Raw, TEXT("racesWon"), RacesWon);
 	Names(Raw, TEXT("stickers"), Album);
 	if (const TSharedPtr<FJsonObject> Tried = Look(Raw, TEXT("challenges")))
