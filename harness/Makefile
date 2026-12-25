@@ -7,13 +7,14 @@ CXX  := clang++
 FLAGS := -std=c++20 -fms-extensions -O3 -march=native -g1 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -w -isystem engine -isystem $(OUT)/inc -I$(GAME)
 FLAGS += $(if $(filter write,$(PROFILE)),-fprofile-instr-generate)$(if $(filter read,$(PROFILE)),-fprofile-instr-use=$(OUT)/rounds.profdata -Wno-everything)
 # Match MSVC C4458 on the PC: a local or parameter hiding a class member is an error in Game/Source.
+# Match MSVC C4099 too, which Unreal turns into an error on the PC: a type announced as a struct and defined as a class, or the other way round.
 # The other errors are mistakes clang finds for free and that next has none of (docs/findings/static-check.md): a number used before it is set,
 # a function that ends without a value, a switch that forgets a case, a loop that never moves, a comparison that is always the same.
 GAME_FLAGS := $(filter-out -w,$(FLAGS)) -Wno-everything -Werror=shadow -Werror=shadow-field-in-constructor -Werror=shadow-uncaptured-local \
 	-Werror=uninitialized -Werror=return-type -Werror=switch -Werror=implicit-fallthrough -Werror=range-loop-construct \
 	-Werror=loop-analysis -Werror=tautological-compare -Werror=array-bounds -Werror=division-by-zero \
 	-Werror=shift-overflow -Werror=float-overflow-conversion -Werror=unreachable-code-return -Werror=unreachable-code-break \
-	-Werror=reorder -Werror=delete-non-virtual-dtor
+	-Werror=reorder -Werror=delete-non-virtual-dtor -Werror=mismatched-tags
 WRAP := -Wl,--wrap=_ZN10ARoundGame12SurferBeatenER7FSurferRK11FDamageFrom -Wl,--wrap=_ZN6ACrowd4DrawEf -Wl,--wrap=_ZN8AArsenal4DrawEf -Wl,--wrap=_ZN10UPuffField3AddERK5FPuff -Wl,--wrap=_ZN10UPuffField7AdvanceEf -Wl,--wrap=_ZN9FTowerAct4CopyE5FName -Wl,--wrap=_ZNK9FTowerAct4SpotE5FName -Wl,--wrap=_ZN10FMergedArt7SecondsE5FNameS0_ -Wl,--wrap=_ZN10FMergedArt4SpotE5FNameS0_S0_fR10FTransformf -Wl,--wrap=_ZNK8FPropArt7SecondsE5FNameS0_ -Wl,--wrap=_ZNK8FPropArt4SpotE5FNameS0_S0_f $(if $(filter write,$(PROFILE)),-fprofile-instr-generate)
 GAMEOBJ := $(filter-out $(OUT)/game/PlantDraw.o $(OUT)/game/FilmTape.o $(OUT)/game/SpeedMaterials.o,$(patsubst $(GAME)/%.cpp,$(OUT)/game/%.o,$(wildcard $(GAME)/*.cpp)))
 OWNOBJ  := $(patsubst engine/%.cpp,$(OUT)/engine/%.o,$(wildcard engine/*.cpp)) $(patsubst %.cpp,$(OUT)/own/%.o,$(wildcard *.cpp))

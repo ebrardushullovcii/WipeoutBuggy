@@ -14,6 +14,7 @@
 #include "BossMoves.h"
 #include "BuggyPawn.h"
 #include "CarStart.h"
+#include "Components/PointLightComponent.h"
 #include "Crowd.h"
 #include "CrowdFast.h"
 #include "Endless.h"
@@ -23,9 +24,11 @@
 #include "Finds.h"
 #include "FreshBosses.h"
 #include "GameData.h"
+#include "GarageLight.h"
 #include "HeightCache.h"
 #include "Loadout.h"
 #include "LootField.h"
+#include "MapActors.h"
 #include "MergedTowers.h"
 #include "Misc/CommandLine.h"
 #include "Profile.h"
@@ -34,6 +37,7 @@
 #include "RoundSave.h"
 #include "ShoreKit.h"
 #include "SunShadows.h"
+#include "TankActor.h"
 #include "TowTower.h"
 #include "TowerActor.h"
 #include "WeaponMapShow.h"
@@ -1284,6 +1288,64 @@ namespace
 		FSunShadows::bKeepStill = bKeptWas;
 	}
 
+	/** The lamps in the tank's garage: on the moon and nowhere else, as bright as F1 says, without shadows, ending inside the building, and gone at 0. */
+	static void TestGarageLampsOnlyOnTheMoon()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 136, "garage_lamps");
+		if (!Round || !Car) return;
+		ADriveMap* Map = nullptr;
+		for (TActorIterator<ADriveMap> It(World); It; ++It) Map = *It;
+		ATankActor* Tank = nullptr;
+		for (TActorIterator<ATankActor> It(World); It; ++It) Tank = *It;
+		Expect(Map && Tank, "garage lamps: the level has its map and its tank");
+		if (!Map || !Tank) return;
+		const float Was = FGarageLight::Share;
+		const FName NameWas = Map->MapName;
+		const auto Count = [World] { return FGarageLight::Lamps(World).Num(); };
+
+		FGarageLight::Share = 1.f;
+		FGarageLight::Fit(World);
+		Expect(Count() == 0 && !FGarageLight::IsFor(World), "garage lamps: the coast has none, but found " + std::to_string(Count()));
+
+		Map->MapName = "Moon";
+		Expect(FGarageLight::IsFor(World), "garage lamps: the moon is the map that gets them");
+		FGarageLight::Fit(World);
+		FGarageLight::Fit(World); // asking twice hangs no second pair
+		Expect(Count() == 2, "garage lamps: the moon has two, but found " + std::to_string(Count()));
+		const FVector At = Tank->GetActorLocation();
+		for (const UPointLightComponent* L : FGarageLight::Lamps(World))
+		{
+			const FVector P = L->GetComponentLocation() - At;
+			Expect(!L->CastShadows, "garage lamps: they cast no shadows, because that is what a light costs");
+			Expect(!L->bUseInverseSquaredFalloff && L->AttenuationRadius > 300.f, "garage lamps: they end at a fixed distance");
+			Expect(L->MaxDrawDistance > 5000.f && L->MaxDrawDistance < 30000.f, "garage lamps: from far away they are off");
+			// The bay is 6.2 m high under a building 12.7 m high and at least 8 m wide to each side of its middle line, and its mouths are 12 m from the middle.
+			Expect(FMath::Abs(P.X) < 1.f && P.Z > 250.f && P.Z < 600.f, "garage lamps: they hang on the bay's middle line, below its ceiling");
+			Expect(P.Z + L->AttenuationRadius < 1270.f, "garage lamps: their light ends below the tank's water");
+			Expect(L->AttenuationRadius < 800.f && FMath::Abs(P.Y) + L->AttenuationRadius < 1325.f, "garage lamps: their light ends inside the building");
+			Expect(FMath::IsNearlyEqual(L->Intensity, 4.f, 0.01f), "garage lamps: at 100 % they are as bright as planned, but are " + std::to_string(L->Intensity));
+		}
+
+		FGarageLight::Share = 0.5f;
+		FGarageLight::Fit(World);
+		Expect(Count() == 2, "garage lamps: at 50 % there are still two");
+		for (const UPointLightComponent* L : FGarageLight::Lamps(World)) Expect(FMath::IsNearlyEqual(L->Intensity, 2.f, 0.01f), "garage lamps: at 50 % they are half as bright, but are " + std::to_string(L->Intensity));
+
+		FGarageLight::Share = 0.f;
+		FGarageLight::Fit(World);
+		Expect(Count() == 0, "garage lamps: at 0 they are gone, not just dark, but found " + std::to_string(Count()));
+		FGarageLight::Share = 1.f;
+		FGarageLight::Fit(World);
+		Expect(Count() == 2, "garage lamps: and back again above 0");
+
+		Map->MapName = NameWas;
+		FGarageLight::Fit(World);
+		Expect(Count() == 0, "garage lamps: another map takes them away again");
+		FGarageLight::Share = Was;
+	}
+
 	static void TestTowedGnormanIsDrawn()
 	{
 		ARoundGame* Round = nullptr;
@@ -1592,6 +1654,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "dance_floor_drop_called_off", TestDanceFloorDropCalledOff },
 		{ "tow_truck_gnorman_is_drawn", TestTowedGnormanIsDrawn },
 		{ "no_sun_is_looked_for_once_a_second", TestNoSunIsLookedForOnceASecond },
+		{ "garage_lamps_only_on_the_moon", TestGarageLampsOnlyOnTheMoon },
 		// The classic bosses were known failures while the harness had no model data. Since it plays with the real crowd.json
 		// (pull request 434) they have their kinds and clip lengths, and both cases pass.
 		{ "boss_classic_core_moves", TestClassicBossesCoreMoves },
