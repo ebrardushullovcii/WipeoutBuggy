@@ -1,0 +1,54 @@
+# Two whole waves the real game and the harness play the same way: a boss with his crowd, and one wave of every special enemy.
+# docs/real-game-scenes.md has the harness's numbers.
+#   python3 harness/harness.py run harness/scenarios/real-waves.txt                  plays them here
+#   python3 harness/harness.py real harness/scenarios/real-waves.txt                 writes the start files and one line for Unreal for each
+#   python3 harness/harness.py real harness/scenarios/real-waves.txt --results harness-1.json harness-2.json    compares
+# Three towers stand beside the first road from the start. The car stands still at its usual start, out of everybody's way,
+# with no weapon (-RoundTest=idle), so only the towers fight. Tank, towers and surfers hurt each other as in the game.
+# Five latecomers at the far end of the road keep the wave open, so every round lasts exactly its 90 seconds.
+name: Waves, the same in the real game
+map: Coast
+difficulty: Medium
+fps: 60
+player: idle
+xp: 0
+rounds: 2
+seed: 1
+waves: 6-6
+seconds: 90
+drop: PersonalWave
+set: rules.NonstopFirstSeconds = 0.5
+# Car Hunters run at the car as always, but a car that stands still would be wrecked and the round over, so their hits do nothing here.
+set: enemies.CarHunter.CarDamage = 0
+tower: WaterCannon 2/2 on square 11
+tower: LightningTower 2/2 on square 9
+tower: Freezer 2/2 on square 10
+
+# The coast's boss, the Surf Van, with forty surfers around him.
+[Boss wave]
+wave 6: 1 SurfVan in groups of 1 on road 1 from 4 over 1
+wave 6: 40 Surfer in groups of 10 on road 1 from 0 over 20
+wave 6: 5 Surfer in groups of 1 on road 1 from 86 over 4
+
+# Four of each of the eighteen special enemies and twenty plain surfers.
+[Special enemies]
+wave 6: 20 Surfer in groups of 5 on road 1 from 0 over 20
+wave 6: 4 SmallSurfer in groups of 2 on road 1 from 2 over 4
+wave 6: 4 TowerBreaker in groups of 2 on road 1 from 4 over 4
+wave 6: 4 CarHunter in groups of 2 on road 1 from 6 over 4
+wave 6: 4 KiteSurfer in groups of 2 on road 1 from 8 over 4
+wave 6: 4 CrowdCarrier in groups of 2 on road 1 from 10 over 4
+wave 6: 4 RubberSurfer in groups of 2 on road 1 from 12 over 4
+wave 6: 4 SurferLeader in groups of 2 on road 1 from 14 over 4
+wave 6: 4 ChainSurfer in groups of 2 on road 1 from 16 over 4
+wave 6: 4 Beachcomber in groups of 2 on road 1 from 18 over 4
+wave 6: 4 MelonDad in groups of 2 on road 1 from 20 over 4
+wave 6: 4 WorriedMum in groups of 2 on road 1 from 22 over 4
+wave 6: 4 Sneak in groups of 2 on road 1 from 24 over 4
+wave 6: 4 Hitchhiker in groups of 2 on road 1 from 26 over 4
+wave 6: 4 Builder in groups of 2 on road 1 from 28 over 4
+wave 6: 4 BalloonSeller in groups of 2 on road 1 from 30 over 4
+wave 6: 4 Lullaby in groups of 2 on road 1 from 32 over 4
+wave 6: 4 Twins in groups of 2 on road 1 from 34 over 4
+wave 6: 4 TireRoller in groups of 2 on road 1 from 36 over 4
+wave 6: 5 Surfer in groups of 1 on road 1 from 86 over 4
