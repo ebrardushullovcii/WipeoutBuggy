@@ -219,6 +219,20 @@ F1, page **Driver's view.**
 
 The numbers start with `View` in [rules.csv](../data/rules.csv). Dustin's switch is on his own page.
 
+## Film the two tornadoes of a tower
+
+The car drives the same way close past three tornadoes, for 11 seconds. Once with the single spinning piece (`-TowerJets=0`) and once with the clear jets (`-TowerJets=1`):
+
+```
+UnrealEditor-Cmd Game/WipeoutBuggy.uproject /Game/Maps/Coast -game -windowed -ResX=1920 -ResY=1080 -benchmark -UseFixedTimeStep -FPS=60 -nosound -WeaponTest=BubbleBlower1 -Crowd=45 -Tough=3 -TowerTornadoes=3 -TowerJets=0 -Each=11 -Shots=0 -FilmCrf=15 -WeaponVideo=<folder>/piece.mp4 -FFmpeg=<ffmpeg>
+```
+
+Film it on a real graphics card and with the game's usual smoothing (TSR). Without it, the spinning piece is full of dots that nobody sees in the game. Both films start with the car dropping onto the road, so leave out the first two seconds. Side by side and with names:
+
+```
+ffmpeg -ss 2 -i piece.mp4 -ss 2 -i jets.mp4 -filter_complex "[0]crop=960:1080,drawtext=text='Spinning piece':x=30:y=120:fontsize=44:fontcolor=white:box=1:boxborderw=14:boxcolor=black@0.7[a];[1]crop=960:1080,drawtext=text='Clear jets':x=30:y=120:fontsize=44:fontcolor=white:box=1:boxborderw=14:boxcolor=black@0.7[b];[a][b]hstack" -crf 16 -pix_fmt yuv420p both.mp4
+```
+
 ## For new weapons
 
 Draw them with `Put()` and with `Fx()` like the others, and all of this happens by itself: `AArsenal` tells `FWeaponShow` whose turn it is. For your own effects, `FWeaponShow::Part(0.3f)` is 0.3 at level 1 and grows to 1, and `FWeaponShow::Extras()` is true from level 3 on. Something that bends, like an arm, counts as big as it is when it's stretched out, so it gets dotted even where it hides nothing. If it only shows up while it does something, draw it with `FWeaponShow::bSolid` set, and it never fades.

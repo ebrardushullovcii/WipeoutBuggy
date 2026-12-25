@@ -174,6 +174,9 @@ struct FSurfer
 	FVector2f StuckAt = FVector2f::ZeroVector;
 	float StuckTime = 0.f;
 	double EscapeUntil = 0;
+	/** Turned to the car because it came near: how far away it may get before they give up, in m, and when they may turn to it again. 0 while they aren't. */
+	float CarLeash = 0.f;
+	double CarAgain = 0;
 	int32 Tower = INDEX_NONE, CheckedTower = INDEX_NONE;
 
 	double AngryUntil = 0, SlowUntil = 0, StopUntil = 0, StopRest = 0, FrozenUntil = 0, WetUntil = 0, PushRest = 0, BurnUntil = 0, NextAttack = 0, HeldUntil = 0, RammedUntil = 0;
@@ -249,8 +252,17 @@ class ACrowd : public AActor
 
 public:
 	ACrowd();
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	void Setup(ARoundGame* InRound, const FRoadMap* InMap);
 	void Clear();
+	/** Live F1 switch: walk only active crowd instance pools per frame instead of all ~471 pools. */
+	static inline bool bActivePools = true;
+	/** Re-syncs sparse active-pool tracking when CrowdActivePools is toggled live in F1. */
+	void SyncActivePools();
+	/** Begins active crowd pools (or all pools when bActivePools is off). */
+	void BeginCrowdDrawPools();
+	/** Ends active crowd pools and retires newly dormant ones (or all pools when bActivePools is off). */
+	void EndCrowdDrawPools();
 
 	FSurfer& Spawn(FName Enemy, int32 Road, float Along, float Off, float HealthScale, float HitScale);
 	/** The clock runs in every picture, also when nobody moves in it. */
@@ -518,6 +530,13 @@ public:
 	inline static float FreeShare = -1.f, Around = 180.f, Detour = 1.7f, Weave = 30.f;
 	/** What counts: the number from the F1 menu, or below 0 the one from rules.csv. */
 	static float Leaving();
+	/** The share of basic surfers who turn to the car when it comes near, and from how many metres. Below 0: the ones from rules.csv. */
+	inline static float CarShare = -1.f, CarWithin = -1.f;
+	static float TurningToCar();
+	static float CarReach();
+	/** How much likelier the way in on the car's side of the tank is for whoever leaves the road: 0 is not at all, 3 is four times as likely as the far side. */
+	inline static float CarSide = -1.f;
+	static float GateToCar();
 	inline static int32 GroupSize = 8;
 	inline static bool bCalmStart = true;
 	/** Soft round ground shadow under each boss. Leaves the 700 small surfers alone so virtual shadow maps stay cheap. */
@@ -569,6 +588,11 @@ private:
 	uint32 GuessedFor = 0;
 	void MeasureLeft(FSurfer& S) const;
 	FVector2f Heading(FSurfer& S, float Dt);
+	/** The car came near: part of the crowd turns to it for a while. And what they do once it's gone or they've had enough. */
+	void TurnToCar(FSurfer& S, const FVector& CarAt);
+	void LeaveCar(FSurfer& S);
+	/** Read once a tick for everybody: cm, seconds, and whether the wave is late enough. */
+	float CarDrawCm = 0.f, CarDrawShare = 0.f, CarDrawSeconds = 0.f, CarDrawRest = 0.f, CarDrawPace = 1.f;
 	/** The same way, but around towers and what they stand on. */
 	FVector2f AroundTowers(const FSurfer& S, const FVector2f& Way) const;
 	int32 TowerNear(const FSurfer& S) const;
@@ -642,6 +666,12 @@ private:
 	FInstancePool StandInBlobs;
 	FInstancePool StandInCards;
 	void EnsureStandInPools();
+	void ForEachCrowdPool(TFunctionRef<void(FInstancePool&)> Fn);
+	void BindAllCrowdPools();
+	TArray<FInstancePool*> ActivePools;
+	bool bPoolsBound = false;
+	bool bLastHideEmpty = true;
+	bool bLastUnregEmpty = false;
 	/** Every look is its own set of up to four meshes, from close up to far away. */
 	struct FLook { FInstancePool Pools[4]; };
 	/** One sort of enemy. All its looks share one skeleton and all clips. */

@@ -39,6 +39,13 @@ struct FInstancePool
 	int32 Num() const { return Now.Num() + StillKept(); }
 	/** True when empty and already settled into its desired visibility state so sparse lists can skip polling it. */
 	bool IsDormant() const;
+	/** Optional sparse active-pool tracking so large pool sets (e.g. Crowd's ~471 pools) only Begin/End active pools. */
+	void BindActiveList(TArray<FInstancePool*>* InList) { ActiveList = InList; bInActiveList = false; }
+	void UnbindActiveList() { ActiveList = nullptr; bInActiveList = false; }
+	void MarkActive() { if (ActiveList && !bInActiveList) { bInActiveList = true; ActiveList->Add(this); } }
+	void MarkInactive() { bInActiveList = false; }
+	bool IsInActiveList() const { return bInActiveList; }
+	bool HasShownInstances() const { return Shown > 0; }
 
 	static inline FPoolThinks Thinks;
 
@@ -85,6 +92,7 @@ private:
 	double MaxScale = 0.0;
 	UInstancedStaticMeshComponent* CachedMesh = nullptr;
 	UPooledMeshComponent* CachedPooled = nullptr;
+	TArray<FInstancePool*>* ActiveList = nullptr;
 	/** This many of them were there when it was last drawn. */
 	int32 KeptSeen = 0;
 	int32 Shown = 0;
@@ -94,4 +102,5 @@ private:
 	bool bTrackPrev = true;
 	bool bHasLast = false;
 	bool bHasProbe = false;
+	bool bInActiveList = false;
 };

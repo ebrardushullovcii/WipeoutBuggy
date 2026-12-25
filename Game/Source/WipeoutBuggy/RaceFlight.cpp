@@ -16,6 +16,7 @@
 #include "RaceTrack.h"
 #include "SignKit.h"
 #include "TunePanel.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -158,7 +159,11 @@ void ARaceFlight::StartCircle(EFlight Kind, int32 Who)
 	// The player's own car is right there, so the camera swings around it from behind. A rival may be far down the road, so that one is a cut.
 	bFromCar = X.bPlayer && Car;
 	Angle = X.Actor()->GetActorForwardVector().Rotation().Yaw + (bFromCar ? 150.f : 40.f);
-	if (!bFromCar) if (const APlayerController* PC = Player(); PC && PC->PlayerCameraManager) PC->PlayerCameraManager->SetGameCameraCutThisFrame();
+	if (!bFromCar)
+	{
+		FViewCull::NotifyCameraCut(GetWorld(), 2, true);
+		if (const APlayerController* PC = Player(); PC && PC->PlayerCameraManager) PC->PlayerCameraManager->SetGameCameraCutThisFrame();
+	}
 }
 
 void ARaceFlight::FlyAround(float Dt)
@@ -224,6 +229,7 @@ void ARaceFlight::Stop()
 	APlayerController* PC = Player();
 	if (!PC) return;
 	PC->SetViewTarget(PC->GetPawn());
+	FViewCull::NotifyCameraCut(GetWorld(), 2, true);
 	if (PC->PlayerCameraManager) PC->PlayerCameraManager->SetGameCameraCutThisFrame();
 }
 

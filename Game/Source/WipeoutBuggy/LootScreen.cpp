@@ -564,8 +564,10 @@ bool FLootScreen::Press(const FKey& K, ARoundGame& Round, FSpots& Spots)
 	const int32 i = K == EKeys::One || K == EKeys::NumPadOne ? 0 : K == EKeys::Two || K == EKeys::NumPadTwo ? 1 : K == EKeys::Three || K == EKeys::NumPadThree ? 2 : K == EKeys::Four || K == EKeys::NumPadFour ? 3 : INDEX_NONE;
 	if (i != INDEX_NONE && Step == EStep::Ask)
 	{
+		// Only the first three have a card. The key after the last card is "Keep both for now", also when a fourth merge waits without one.
 		const TArray<FName>& Asks = Round.Loot()->Asks();
-		if (i <= FMath::Min(Asks.Num(), 3)) Answer(Asks.IsValidIndex(i) ? Asks[i] : NAME_None, Round);
+		const int32 Cards = FMath::Min(Asks.Num(), 3);
+		if (i <= Cards) Answer(i < Cards ? Asks[i] : NAME_None, Round);
 		return true;
 	}
 	if (i != INDEX_NONE) { Choose(i, Round); return true; }

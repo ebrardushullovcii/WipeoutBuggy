@@ -227,9 +227,9 @@ void ALootField::Touch(int32 i)
 	Open(bGold);
 }
 
-void ALootField::Open(bool bGold)
+void ALootField::Open(bool bGold, float Luck)
 {
-	bOpenGold = bGold;
+	bOpenGold = bGold; OpenLuck = Luck;
 	Signs.Reset();
 	// Even with everything full, a merge can still be waiting.
 	Merges = Round->Arms()->Load.CanMerge();
@@ -249,7 +249,7 @@ void ALootField::Open(bool bGold)
 /** Three signs for what the car carries right now. */
 bool ALootField::Deal()
 {
-	Signs = Round->Arms()->Load.Roll(Dice, bOpenGold ? GoldLuck : 0.f, bOpenGold, Round->IsEndless() ? MAX_int32 : FLoadout::WeaponsBy(FMath::Max(Round->Wave(), 1)));
+	Signs = Round->Arms()->Load.Roll(Dice, bOpenGold ? (OpenLuck >= 0.f ? OpenLuck : GoldLuck) : 0.f, bOpenGold, Round->IsEndless() ? MAX_int32 : FLoadout::WeaponsBy(FMath::Max(Round->Wave(), 1)));
 	if (Signs.IsEmpty())
 	{
 		// Nothing left to improve: the chest fixes the car instead.

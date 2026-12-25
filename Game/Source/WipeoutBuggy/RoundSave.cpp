@@ -269,6 +269,8 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		All.Add(MakeShared<FJsonValueObject>(One));
 	}
 	O->SetArrayField(TEXT("towers"), All);
+	// A handbag knows its tower by the number it gets again when the round comes back: its place in "towers", and the merged ones after those, in the order of "merges".
+	TMap<const ATowerActor*, int32> BagTowers = Places;
 	for (const ATowerActor* T : R.Towers) if (const FMergedAct* Act = MergeOf(T))
 	{
 		// It has the square of the first one, and looks at the road that is closest to that. So who was first is kept as well.
@@ -277,14 +279,11 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		if (!One || !Two) continue;
 		const TSharedRef<FJsonObject> Pair = MakeShared<FJsonObject>();
 		Pair->SetNumberField(TEXT("one"), *One); Pair->SetNumberField(TEXT("two"), *Two);
+		BagTowers.Add(T, All.Num() + Merges.Num());
 		Merges.Add(MakeShared<FJsonValueObject>(Pair));
 	}
 	O->SetArrayField(TEXT("merges"), Merges);
-	{
-		TMap<const ATowerActor*, int32> AllTowerIds;
-		for (int32 i = 0; i < R.Towers.Num(); ++i) if (R.Towers[i]) AllTowerIds.Add(R.Towers[i], i);
-		FHandbags::Save(R, *O, AllTowerIds, {});
-	}
+	FHandbags::Save(R, *O, BagTowers, {});
 
 	// ---- what was found and won. Each of them only once per round
 	if (Finds)
@@ -396,6 +395,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	R.RoundSeed = Whole(O, TEXT("seed"), MAX_int32, MIN_int32, R.RoundSeed);
 	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32, R.RoundSeed)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32, R.RoundSeed * 13 + 5));
 	if (TArray<FName> Kinds = Names(O, TEXT("kinds")); Kinds.Num()) { Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; }); if (Kinds.Num()) R.Kinds = Kinds; }
+	else if (bEndless) AEndless::AddKinds(&R, R.Kinds); // a save from before the kinds were kept. Endless brings every kind, like when this round went on after its win
 
 	// ---- the driver, and Kevin's driver of the day
 	if (const FName Who = Word(TEXT("acting")); S.Driver == "Kevin" && D.Table("drivers").Find(Who)) R.Acting = Who;
@@ -466,16 +466,18 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		else T->Health = (float)Num(One, TEXT("health"), 1.0, T->MaxHealth, T->MaxHealth);
 		if (T->Character()) T->Character()->PutBack((float)Num(One, TEXT("saved"), 0.0, 1e6)); // last, because the bank spills half when it is knocked out
 	}
+	TArray<ATowerActor*> Joined; // in the order of the file, with holes
 	for (const TSharedPtr<FJsonObject>& Pair : Parts(O, TEXT("merges")))
 	{
 		const int32 One = Whole(Pair, TEXT("one"), Here.Num()), Two = Whole(Pair, TEXT("two"), Here.Num());
-		if (One != Two && Here.IsValidIndex(One) && Here.IsValidIndex(Two) && Here[One] && Here[Two]) MergedTowers::Merge(R, *Here[One], *Here[Two]);
+		Joined.Add(One != Two && Here.IsValidIndex(One) && Here.IsValidIndex(Two) && Here[One] && Here[Two] ? MergedTowers::Merge(R, *Here[One], *Here[Two]) : nullptr);
 	}
 	R.LinkTowers();
 	{
-		TArray<ATowerActor*> RestoredTowers;
-		for (ATowerActor* TowerPtr : R.Towers) RestoredTowers.Add(TowerPtr);
-		FHandbags::Load(R, *O, RestoredTowers, {});
+		// The same numbers as in Picture(): the file's towers with their holes, then the merged ones. The round's own list has another order as soon as one was merged.
+		TArray<ATowerActor*> BagTowers = Here;
+		BagTowers.Append(Joined);
+		FHandbags::Load(R, *O, BagTowers, {});
 	}
 
 	// ---- what was found and won. The wheel's blessing also counts for the car's health further down

@@ -163,6 +163,11 @@ public:
 	/** The one of the wave that's on, or of the next one while nobody is there. */
 	int32 MainRoad() const { return MainRoad(Phase == ERoundPhase::Ready ? WaveNow + 1 : WaveNow); }
 	static float MainRoadShare() { return OnMainRoad >= 0.f ? OnMainRoad : FGameData::Get().Rule("MainRoadShare"); }
+	/** Where the car has been lately, as the middle of about the last half minute, in cm. The main road of the next wave is the open road nearest to it. */
+	FVector2f CarHaunt() const { return Haunt; }
+	/** How often the main road is the one nearest to the car, from 0 to 1. Below 0 it's the number from rules.csv. */
+	static inline float MainNearCar = -1.f;
+	static float MainRoadNearCar() { return MainNearCar >= 0.f ? MainNearCar : FGameData::Get().Rule("MainRoadNearCar"); }
 	/** The share of the normal surfers in a wave whose place car hunters take. */
 	static float HunterShare(int32 OfWave);
 	/** From the F1 menu. Below 0 it's the number from rules.csv. */
@@ -171,6 +176,10 @@ public:
 	FNonstop Nonstop;
 	/** When surfers and towers think, and how they glide in between. */
 	FFightBeat Beat;
+	/** The main roads that are decided, by wave. A wave's road is fixed when somebody first asks for it while it's the next one or the one that's on. */
+	mutable TMap<int32, int32> MainRoads;
+	FVector2f Haunt = FVector2f::ZeroVector;
+	bool bHaunted = false;
 	void SetBuilding(bool bOn);
 	/** The pause menu. */
 	void SetPaused(bool bOn);
@@ -393,6 +402,7 @@ private:
 	void CarLanded(const struct FBuggyLanding& L, float Earned);
 
 	UPROPERTY() TObjectPtr<ABuggyPawn> Buggy;
+	TWeakObjectPtr<ABuggyPawn> TickPrereqBuggy;
 	UPROPERTY() TObjectPtr<ACrowd> Surfers;
 	UPROPERTY() TObjectPtr<AFxField> Effects;
 	UPROPERTY() TObjectPtr<ATankActor> WaterTank;

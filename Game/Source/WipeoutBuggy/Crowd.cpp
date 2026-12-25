@@ -83,6 +83,135 @@ ACrowd::ACrowd()
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
 }
 
+void ACrowd::EndPlay(const EEndPlayReason::Type Reason)
+{
+	ActivePools.Reset();
+	bPoolsBound = false;
+	Super::EndPlay(Reason);
+}
+
+void ACrowd::ForEachCrowdPool(TFunctionRef<void(FInstancePool&)> Fn)
+{
+	for (FKind& KindItem : Kinds) for (FLook& LookItem : KindItem.Looks) for (FInstancePool& PoolItem : LookItem.Pools) Fn(PoolItem);
+	for (FKind& KindItem : Kinds) for (FInstancePool& KitPool : KindItem.Kit) Fn(KitPool);
+	for (FKind& KindItem : Kinds) Fn(KindItem.Shade);
+	Fn(Suit);
+	for (FInstancePool& WornPool : WornBits) Fn(WornPool);
+	for (auto& Three : PropBits) for (FInstancePool& PropPool : Three) Fn(PropPool);
+	Newer.Dress.ForEachPool(Fn);
+	Special.ForEachPool(Fn);
+	Fn(StandInBlobs);
+	Fn(StandInCards);
+}
+
+void ACrowd::BindAllCrowdPools()
+{
+	ActivePools.Reset();
+	bLastHideEmpty = FViewCull::bHideEmptyPools;
+	bLastUnregEmpty = FInstancePool::bUnregEmpty;
+	ForEachCrowdPool([this](FInstancePool& PoolItem)
+	{
+		PoolItem.BindActiveList(&ActivePools);
+		if (!PoolItem.Mesh) return;
+		if (!PoolItem.HasShownInstances() && PoolItem.Num() == 0 && !PoolItem.IsDormant())
+		{
+			PoolItem.End();
+		}
+		if (!PoolItem.IsDormant())
+		{
+			PoolItem.MarkActive();
+		}
+	});
+	bPoolsBound = true;
+}
+
+void ACrowd::SyncActivePools()
+{
+	if (!bActivePools)
+	{
+		ActivePools.Reset();
+		ForEachCrowdPool([](FInstancePool& PoolItem) { PoolItem.MarkInactive(); });
+		return;
+	}
+	ActivePools.Reset();
+	bLastHideEmpty = FViewCull::bHideEmptyPools;
+	bLastUnregEmpty = FInstancePool::bUnregEmpty;
+	ForEachCrowdPool([this](FInstancePool& PoolItem)
+	{
+		PoolItem.BindActiveList(&ActivePools);
+		if (PoolItem.Mesh && !PoolItem.IsDormant())
+		{
+			PoolItem.MarkActive();
+		}
+	});
+	bPoolsBound = true;
+}
+
+void ACrowd::BeginCrowdDrawPools()
+{
+	EnsureStandInPools();
+	if (!bActivePools)
+	{
+		for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
+		for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.Begin();
+		for (FKind& K : Kinds) K.Shade.Begin();
+		Suit.Begin();
+		for (FInstancePool& P : WornBits) P.Begin();
+		for (auto& Three : PropBits) for (FInstancePool& P : Three) P.Begin();
+		Newer.Dress.Begin();
+		Special.BeginDraw();
+		if (StandInBlobs.Mesh) StandInBlobs.Begin();
+		if (StandInCards.Mesh) StandInCards.Begin();
+		return;
+	}
+	if (!bPoolsBound) BindAllCrowdPools();
+	const bool bHideNow = FViewCull::bHideEmptyPools;
+	const bool bUnregNow = FInstancePool::bUnregEmpty;
+	if (bHideNow != bLastHideEmpty || bUnregNow != bLastUnregEmpty)
+	{
+		bLastHideEmpty = bHideNow;
+		bLastUnregEmpty = bUnregNow;
+		ForEachCrowdPool([](FInstancePool& PoolItem)
+		{
+			if (!PoolItem.IsInActiveList() && PoolItem.Mesh)
+			{
+				PoolItem.End();
+				if (!PoolItem.IsDormant()) PoolItem.MarkActive();
+			}
+		});
+	}
+	for (FInstancePool* PoolPtr : ActivePools) PoolPtr->Begin();
+}
+
+void ACrowd::EndCrowdDrawPools()
+{
+	if (!bActivePools)
+	{
+		for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
+		for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.End();
+		for (FKind& K : Kinds) K.Shade.End();
+		Suit.End();
+		for (FInstancePool& P : WornBits) P.End();
+		for (auto& Three : PropBits) for (FInstancePool& P : Three) P.End();
+		Newer.Dress.End();
+		Special.EndDraw();
+		if (StandInBlobs.Mesh) StandInBlobs.End();
+		if (StandInCards.Mesh) StandInCards.End();
+		return;
+	}
+	for (int32 PoolIdx = ActivePools.Num() - 1; PoolIdx >= 0; --PoolIdx)
+	{
+		FInstancePool* PoolPtr = ActivePools[PoolIdx];
+		PoolPtr->End();
+		if (PoolPtr->IsDormant())
+		{
+			PoolPtr->MarkInactive();
+			ActivePools.RemoveAtSwap(PoolIdx, EAllowShrinking::No);
+		}
+	}
+	Special.EndDrawPropsOnly();
+}
+
 int32 ACrowd::KindOf(FName Enemy) const
 {
 	const int32 K = Kinds.IndexOfByPredicate([&](const FKind& X) { return X.Name == Enemy; });
@@ -202,6 +331,8 @@ void ACrowd::SyncShadowStandIns()
 
 void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 {
+	ActivePools.Reset();
+	bPoolsBound = false;
 	Round = InRound;
 	Map = InMap;
 	ExtraShadowPools.Reset();
@@ -332,6 +463,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	Newer.Setup(*this, *Round, Meshes);
 	Special.Setup(*this, *Round, Newer.Dress, Meshes);
 	Fresh.Setup(*this, *Round);
+	BindAllCrowdPools();
 }
 
 void ACrowd::MeasureRoads()
@@ -638,6 +770,8 @@ void ACrowd::Advance()
 		Fresh.Advance(All);
 	}
 	Swinging = 0; Widest = 1.f; Bosses.Reset(); bHasDyingBoss = false;
+	CarDrawShare = Round->Wave() >= Round->Rule("CarDrawFromWave") ? TurningToCar() : 0.f;
+	CarDrawCm = CarReach() * 100.f; CarDrawSeconds = Round->Rule("CarDrawSeconds"); CarDrawRest = Round->Rule("CarDrawRestSeconds"); CarDrawPace = FMath::Max(Round->Rule("CarDrawPace"), 0.5f);
 	for (int32 i = 0; i < Surfers.Num(); ++i)
 	{
 		const FSurfer& S = Surfers[i];
@@ -946,13 +1080,18 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 		}
 	}
 
+	// ---- the car came near: part of the crowd turns to it
+	if (Car && CarDrawShare > 0.f && Now >= S.CarAgain) TurnToCar(S, Car->GetActorLocation());
+
 	// ---- after the car
 	if (Car && !S.Info->bBoss && S.Info->CarDamage > 0.f && (S.Mood == ESurferMood::Chase || Now < S.AngryUntil || S.Info->bHuntsCar))
 	{
 		const FVector2f C(Car->GetActorLocation().X, Car->GetActorLocation().Y);
 		const FVector2f To = C - S.Flat();
 		const float Far = To.Size();
-		if (S.Info->bHuntsCar || (Now < S.AngryUntil && Far < FMath::Max(Round->Rule("AggroLeash"), AFinds::CallRadius) * 100.f))
+		// Whoever turned to the car by themselves doesn't walk into a wall for it.
+		const bool bWall = S.CarLeash > 0.f && Grid.IsLoaded() && !Grid.CanWalk(S.Flat() + To.GetSafeNormal() * 90.f);
+		if (S.Info->bHuntsCar || (Now < S.AngryUntil && !bWall && Far < FMath::Max3(S.CarLeash, Round->Rule("AggroLeash"), AFinds::CallRadius) * 100.f))
 		{
 			if (S.Mood != ESurferMood::Chase) { SetMood(S, ESurferMood::Chase); S.Tower = INDEX_NONE; }
 			// From the edge of the car, so a truck or a giant buggy is as easy to reach as a small one.
@@ -975,9 +1114,15 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 			Face(To, 9.f);
 			if (S.bSwinging || (Gap < Reach && Now >= S.NextAttack)) { Swing(S, Dt, true); Step(Away); return; }
 			if (Gap < Reach - 45.f) { Play(S, ESurferClip::Idle); Step(Away); }
-			else { Play(S, ESurferClip::Run, WalkRate(Pace) * 1.1f); Step(To.GetSafeNormal() * Pace + Away); }
+			else
+			{
+				// Whoever turned to the car by themselves is in a hurry to get there.
+				const float Run = S.CarLeash > 0.f ? Pace * CarDrawPace : Pace;
+				Play(S, ESurferClip::Run, WalkRate(Run) * 1.1f); Step(To.GetSafeNormal() * Run + Away);
+			}
 			return;
 		}
+		if (S.CarLeash > 0.f) LeaveCar(S);
 		if (OnTheWay(S) == ESurferMood::GoHome) S.Along = Nearest(S, 60.f);
 		SetMood(S, OnTheWay(S));
 	}
@@ -1508,6 +1653,7 @@ void ACrowd::EnsureStandInPools()
 			C->bReceivesDecals = false;
 			Meshes.Add(C);
 			StandInBlobs.Mesh = C;
+			if (bPoolsBound) StandInBlobs.BindActiveList(&ActivePools);
 		}
 	}
 	if (FSpeedLab::bStandInCrowdCards && !StandInCards.Mesh)
@@ -1519,6 +1665,7 @@ void ACrowd::EnsureStandInPools()
 			C->bReceivesDecals = false;
 			Meshes.Add(C);
 			StandInCards.Mesh = C;
+			if (bPoolsBound) StandInCards.BindActiveList(&ActivePools);
 		}
 	}
 }
@@ -1534,16 +1681,22 @@ void ACrowd::Draw(float Dt)
 		FCrowdFast::DrawCrowd(*this, Dt, DrawScratch);
 		return;
 	}
+	const FViewCull& CamCull = FViewCull::Current(GetWorld());
 	FVector Eye = FVector::ZeroVector;
 	FVector EyeFwd = FVector::ForwardVector;
 	bool bHaveCam = false;
-	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	if (FViewCull::bCutSafe && CamCull.bHasCamera)
+	{
+		Eye = CamCull.Eye;
+		EyeFwd = CamCull.Forward;
+		bHaveCam = true;
+	}
+	else if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
 	{
 		Eye = Cam->GetCameraLocation();
 		EyeFwd = Cam->GetCameraRotation().Vector();
 		bHaveCam = true;
 	}
-	const FViewCull& CamCull = FViewCull::Current(GetWorld());
 	const bool bDoCrowdCull = FViewCull::bCrowdCull && CamCull.bValid;
 	const bool bStill = GetWorld()->IsPaused() || FSpeedLab::bNoSurferAnim;
 	const float NearScale = FMath::Max(FSpeedSwitches::CrowdNear, 0.1f);
@@ -1554,17 +1707,7 @@ void ACrowd::Draw(float Dt)
 		return C.Start + (C.bLoop ? FMath::Fmod(T, FMath::Max(Last, 1.f)) : FMath::Min(T, Last));
 	};
 	if (Kinds.IsEmpty() || Kinds[0].Looks.IsEmpty()) return;
-	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
-	for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.Begin();
-	for (FKind& K : Kinds) K.Shade.Begin();
-	Suit.Begin();
-	for (FInstancePool& P : WornBits) P.Begin();
-	for (auto& Three : PropBits) for (FInstancePool& P : Three) P.Begin();
-	Newer.Dress.Begin();
-	Special.BeginDraw();
-	EnsureStandInPools();
-	if (StandInBlobs.Mesh) StandInBlobs.Begin();
-	if (StandInCards.Mesh) StandInCards.Begin();
+	BeginCrowdDrawPools();
 	const bool bNoBoss = FSpeedLab::bNoBosses;
 	const bool bNoGear = FSpeedLab::bNoCrowdGear;
 	const bool bBlobShadows = FSpeedLab::bStandInCrowdBlobs && StandInBlobs.Mesh != nullptr;
@@ -1690,14 +1833,5 @@ void ACrowd::Draw(float Dt)
 		S.WasFrame = B;
 	}
 	if (!bNoBoss) Fresh.Draw();
-	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
-	for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.End();
-	for (FKind& K : Kinds) K.Shade.End();
-	Suit.End();
-	for (FInstancePool& P : WornBits) P.End();
-	for (auto& Three : PropBits) for (FInstancePool& P : Three) P.End();
-	Newer.Dress.End();
-	Special.EndDraw();
-	if (StandInBlobs.Mesh) StandInBlobs.End();
-	if (StandInCards.Mesh) StandInCards.End();
+	EndCrowdDrawPools();
 }

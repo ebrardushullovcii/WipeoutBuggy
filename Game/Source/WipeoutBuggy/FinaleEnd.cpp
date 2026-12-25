@@ -13,12 +13,14 @@
 #include "MenuScreens.h"
 #include "MovingWater.h"
 #include "Profile.h"
+#include "RoundClock.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "Sea.h"
 #include "SoundBoard.h"
 #include "TankActor.h"
 #include "UnrealClient.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -53,7 +55,7 @@ void ADamFinale::WinRound(bool bStay)
 	// The round only ends when nobody is left. So everybody steps aside for a moment, and comes back to watch.
 	TArray<FSurfer> Rest = MoveTemp(Crowd->Surfers);
 	Round->SkipQueue();
-	Crowd->Clear();
+	RoundClock::SendHome(*Crowd); // the clock goes on: the round may, as an endless one
 	Round->CheckEnd();
 	if (!bStay) return;
 	Rest.RemoveAll([](const FSurfer& S) { return S.bDead || S.Info->Name == "SurferKing"; });
@@ -98,7 +100,7 @@ void ADamFinale::Finish(bool bToStart)
 	if (ARoundController* PC = Player()) PC->Watch.Reset();
 	if (Round) Round->bQuiet = false;
 	if (!bWasOn || !Round) return;
-	if (!bCleared && Round->GetPhase() == ERoundPhase::Won) Round->Crowd()->Clear();
+	if (!bCleared && Round->GetPhase() == ERoundPhase::Won) RoundClock::SendHome(*Round->Crowd());
 	bCleared = true;
 	if (bToStart && Car) Car->BackToStart();
 }
@@ -125,6 +127,7 @@ void ADamFinale::Press(int32 Button)
 void ADamFinale::Look(const FVector& From, const FVector& At, float Fov)
 {
 	ARoundController* PC = Player();
+	const bool bWasCut = bCut;
 	if (bCut) { EyeAt = From; EyeTo = At; bCut = false; }
 	else
 	{
@@ -135,6 +138,7 @@ void ADamFinale::Look(const FVector& From, const FVector& At, float Fov)
 	// The controller has a camera that stands wherever it is told. It moved before the board did, so it gets the new place here as well.
 	PC->Watch = T;
 	if (ACameraActor* Eye = Cast<ACameraActor>(PC->GetViewTarget())) { Eye->SetActorTransform(T); Eye->GetCameraComponent()->SetFieldOfView(Fov); }
+	if (bWasCut) FViewCull::NotifyCameraCut(GetWorld(), 2, true);
 }
 
 bool ADamFinale::CanSkip() const
@@ -297,7 +301,7 @@ void ADamFinale::Win(float Dt)
 		if (T < 7.3f) Look(KingAt + Way * Plan.Rule("KingCameraDistance") * 100. + FVector(0, 0, Plan.Rule("KingCameraHeight") * 100.f), KingAt + FVector(0, 0, FMath::Lerp(620.f, 260.f, Smooth((T - 2.6f) / 1.2f))), Plan.Rule("KingCameraFov"));
 		if (T > Curtain) Art.Put("FoamCurtain", FTransform(FQuat(FRotator(0, 90, 0))) * FTransform((EyeTo - EyeAt).Rotation(), EyeAt), "Curtain_Splash", T - Curtain);
 	}
-	if (T >= 7.f && !bCleared) { bCleared = true; Round->Crowd()->Clear(); }
+	if (T >= 7.f && !bCleared) { bCleared = true; RoundClock::SendHome(*Round->Crowd()); }
 	if (T >= 7.3f) { if (!bSeated) { TakeSeat(); bCut = true; } RideOn(Dt); }
 
 	Plughole(T - Plan.Rule("WhirlFrom"), Plan.Rule("WhirlEmpty") - Plan.Rule("WhirlFrom"));
@@ -587,7 +591,7 @@ void ADamFinale::Lose(float Dt)
 	if (Passes(4.7f)) Noise(TEXT("ultimate_wave_swallows"));
 	if (Passes(Dam)) { bCut = true; Noise(TEXT("music_lose")); }
 	if (T >= Cheer && T < Dam) { Art.Put("King0", FTransform(FPropArt::Facing(90.f), Crest), "Cheer", T); Hum("king_cheer_loop", 1.f); }
-	if (T > Curtain + .5f && !bCleared) { bCleared = true; Round->Crowd()->Clear(); }
+	if (T > Curtain + .5f && !bCleared) { bCleared = true; RoundClock::SendHome(*Round->Crowd()); }
 
 	if (T < Dam)
 	{

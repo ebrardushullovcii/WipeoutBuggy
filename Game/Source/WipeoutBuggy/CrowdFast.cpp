@@ -74,6 +74,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Personal, float TankRing, bool b
 	const bool bAroundVal = ACrowd::bAroundTowers;
 	const float AggroScaleVal = ACrowd::AggroScale;
 	const bool bAllHitCarVal = ACrowd::bAllHitCar;
+	const float CarDrawShareVal = Crowd.CarDrawShare, CarDrawCmVal = Crowd.CarDrawCm;
 	const float SwimZVal = AMovingWater::SwimZ;
 	const bool bGridHasGates = GridRef.HasGates();
 	float GateRest[FWalkGrid::Gates] = {};
@@ -186,6 +187,8 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Personal, float TankRing, bool b
 		if (bHasCar && S.Info->CarDamage > 0.f)
 		{
 			if (CrowdNow < S.AngryUntil) return;
+			// Within reach of the car and due to look: whether they turn to it is decided the long way.
+			if (CarDrawShareVal > 0.f && CrowdNow >= S.CarAgain && FMath::Abs((float)(CarAt.X - S.Pos.X)) < CarDrawCmVal && FMath::Abs((float)(CarAt.Y - S.Pos.Y)) < CarDrawCmVal) return;
 			if (bAllHitCarVal && (S.bSwinging || (FMath::Abs((float)(CarAt.X - S.Pos.X)) < 1500.f && FMath::Abs((float)(CarAt.Y - S.Pos.Y)) < 1500.f))) return;
 		}
 
@@ -411,10 +414,17 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 {
 	if (Crowd.Kinds.IsEmpty() || Crowd.Kinds[0].Looks.IsEmpty()) return;
 
+	const FViewCull& CamCull = FViewCull::Current(Crowd.GetWorld());
 	FVector Eye = FVector::ZeroVector;
 	FVector EyeFwd = FVector::ForwardVector;
 	bool bHaveCam = false;
-	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(&Crowd, 0))
+	if (FViewCull::bCutSafe && CamCull.bHasCamera)
+	{
+		Eye = CamCull.Eye;
+		EyeFwd = CamCull.Forward;
+		bHaveCam = true;
+	}
+	else if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(&Crowd, 0))
 	{
 		Eye = Cam->GetCameraLocation();
 		EyeFwd = Cam->GetCameraRotation().Vector();
@@ -426,20 +436,9 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const bool bCullFar = FSpeedLab::bCullFarAway;
 	const double FarCutoffSq = double(FSpeedLab::FarCutoffCm) * double(FSpeedLab::FarCutoffCm);
 	const double NearScale = (double)FMath::Max(FSpeedSwitches::CrowdNear, 0.1f);
-	const FViewCull& CamCull = FViewCull::Current(Crowd.GetWorld());
 	const bool bDoCrowdCull = FViewCull::bCrowdCull && CamCull.bValid;
 
-	for (ACrowd::FKind& K : Crowd.Kinds) for (ACrowd::FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
-	for (ACrowd::FKind& K : Crowd.Kinds) for (FInstancePool& P : K.Kit) P.Begin();
-	for (ACrowd::FKind& K : Crowd.Kinds) K.Shade.Begin();
-	Crowd.Suit.Begin();
-	for (FInstancePool& P : Crowd.WornBits) P.Begin();
-	for (auto& Three : Crowd.PropBits) for (FInstancePool& P : Three) P.Begin();
-	Crowd.Newer.Dress.Begin();
-	Crowd.Special.BeginDraw();
-	Crowd.EnsureStandInPools();
-	if (Crowd.StandInBlobs.Mesh) Crowd.StandInBlobs.Begin();
-	if (Crowd.StandInCards.Mesh) Crowd.StandInCards.Begin();
+	Crowd.BeginCrowdDrawPools();
 	const bool bNoBoss = FSpeedLab::bNoBosses;
 	const bool bNoGear = FSpeedLab::bNoCrowdGear;
 	const bool bBlobShadows = FSpeedLab::bStandInCrowdBlobs && Crowd.StandInBlobs.Mesh != nullptr;
@@ -740,14 +739,5 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	}
 
 	if (!bNoBoss) Crowd.Fresh.Draw();
-	for (ACrowd::FKind& K : Crowd.Kinds) for (ACrowd::FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
-	for (ACrowd::FKind& K : Crowd.Kinds) for (FInstancePool& P : K.Kit) P.End();
-	for (ACrowd::FKind& K : Crowd.Kinds) K.Shade.End();
-	Crowd.Suit.End();
-	for (FInstancePool& P : Crowd.WornBits) P.End();
-	for (auto& Three : Crowd.PropBits) for (FInstancePool& P : Three) P.End();
-	Crowd.Newer.Dress.End();
-	Crowd.Special.EndDraw();
-	if (Crowd.StandInBlobs.Mesh) Crowd.StandInBlobs.End();
-	if (Crowd.StandInCards.Mesh) Crowd.StandInCards.End();
+	Crowd.EndCrowdDrawPools();
 }

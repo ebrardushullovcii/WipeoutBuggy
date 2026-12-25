@@ -50,6 +50,8 @@ These add to [AGENTS.md](../AGENTS.md#leave-the-computers-tidy).
 - **Don't put a whole map's worth of small things into a few components either.** The corn as three groups of 20,929 patches each, one per level of detail, was 18% slower on the Mac than 451 blocks, and its slowest 1% nearly twice as slow: nothing out of view could be left out, every patch was checked three times, and adding or removing one patch touched the whole group.
 - **`SetForcedLodModel` builds a component's drawing data anew.** Never call it while somebody is driving. `InstanceMinDrawDistance` and `SetCullDistances` give each level of detail its own distance instead.
 - **Patches from the cloud** need `git -c core.autocrlf=false apply --3way --ignore-whitespace` on the PC.
+- **`ACrowd::Clear()` also turns the round's clock back to 0.** That's right for a new round. In a round that goes on, the car's weapons still wait for their old times and stay silent until the clock gets there: after a win on the Dam and "Endless tide" that was the whole length of the round. Send everybody home with `RoundClock::SendHome` instead, which keeps the clock.
+- **Unreal only takes a camera cut back when it draws a picture.** `bGameCameraCutThisFrame` is cleared in `UGameViewportClient::Draw`, and a game started with `-nullrhi` never draws. Code that reads the flag, like `FViewCull`, saw a cut in every frame after the first one, drew everything, and the counting speed check came out twice as heavy. `CutWithoutPicture.cpp` takes the cut back at the end of the frame in such a game. Anything else that Unreal resets while drawing needs the same thought.
 
 ## Known gaps in the code
 

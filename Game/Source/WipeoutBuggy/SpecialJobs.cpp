@@ -404,6 +404,8 @@ void FSpecialEnemies::RunCastles()
 	for (int32 i = Castles.Num() - 1; i >= 0; --i)
 	{
 		const FCastle C = Castles[i];
+		// Its builder left without being beaten: Planet Gouda breathed him in, for one. Nobody finishes that heap, so it goes like the heap of a beaten one.
+		if (const FSurfer* Digs = C.Built < 1.f ? ById(C.Builder) : nullptr; C.Built < 1.f && (!Digs || Digs->bDead)) { Castles.RemoveAt(i); continue; }
 		const bool bThrough = Car && C.Built > 0.1f && Car->GetState().Velocity.Size2D() >= Num("CastleBreaksAt") * 100.f && Round->GapToCar(C.At) < CastleHalf * 0.8f && FMath::Abs(Car->GetActorLocation().Z - C.At.Z) < 450.;
 		const bool bOver = C.Built >= 1.f && C.Left <= 0;
 		if (bThrough || bOver)

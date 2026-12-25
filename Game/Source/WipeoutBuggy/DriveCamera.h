@@ -34,6 +34,10 @@ public:
 	/** It stays with a group for at least this long, and another one has to be this much bigger. */
 	static inline float Stays = 3.f, Bigger = 0.6f;
 
+	/** In the middle of a thick crowd every camera lifts and pulls back, so no surfer stands in front of the lens. Surfers within so many metres count:
+	 *  it starts at ThickFrom of them and is all the way at ThickFull. Then the camera is this much farther away and higher. */
+	static inline float ThickWithin = 14.f, ThickFrom = 12.f, ThickFull = 60.f, ThickFarther = 0.3f, ThickHigher = 0.55f, ThickSoft = 1.2f;
+
 	static const TCHAR* NameOf(EDriveCamera Which);
 	/** The one the player picked, or the crowd one for as long as its key is down. */
 	EDriveCamera Now() const;
@@ -57,8 +61,8 @@ public:
 	float Turned() const { return Yaw; }
 	float Lifted() const { return Up; }
 	/** For the camera's distance and height. */
-	float Away() const { return 1.f + Farther * Share; }
-	float High() const { return 1.f + Higher * Share; }
+	float Away() const { return 1.f + Farther * Share + ThickFarther * Thick; }
+	float High() const { return 1.f + Higher * Share + ThickHigher * Thick; }
 	float Wide() const { return Wider * Share; }
 	/** The whole picture moves this far ahead of the car, in cm. */
 	const FVector& Ahead() const { return Lead; }
@@ -67,6 +71,9 @@ public:
 	/** How many surfers it watches, and where. 0 when there's no group close enough. */
 	int32 Watched() const { return bHasGroup ? Many : 0; }
 	FVector2f WatchedAt() const { return Group; }
+	/** Surfers right around the car, counted four times a second, and how far the camera has lifted for them, from 0 to 1. */
+	int32 AroundCar() const { return Close; }
+	float LiftedForCrowd() const { return Thick; }
 	/** How often it went from one group to another. */
 	int32 Changes = 0;
 	/** -DriveCamera=look or crowd, for test rounds, which don't read the player's settings. -DriveCameraStick=0.5 also holds the stick there. */
@@ -92,4 +99,6 @@ private:
 	FVector2f Group = FVector2f::ZeroVector, SmoothGroup = FVector2f::ZeroVector;
 	int32 Many = 0;
 	float LookAgain = 0.f, With = 0.f, Alone = 0.f, Rival = 0.f, Blocked = 180.f, Quick = 0.f;
+	int32 Close = 0;
+	float Thick = 0.f, ThickRate = 0.f, CountAgain = 0.f;
 };

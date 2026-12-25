@@ -10,9 +10,11 @@
 #include "MapActors.h"
 #include "MergedArt.h"
 #include "MergedTowers.h"
+#include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/PackageName.h"
+#include "Misc/Parse.h"
 #include "PropArt.h"
 #include "RaceGameMode.h"
 #include "RoundGame.h"
@@ -38,7 +40,7 @@ namespace
 	TArray<FPoolLeft> Pools;
 	TWeakObjectPtr<ARoundGame> For;
 	/** The level that this round is on. Another one means that the pictures of the old screens can go. */
-	TWeakObjectPtr<UWorld> In;
+	TWeakObjectPtr<UWorld> RoundWorld; // not "In": Visual Studio stops when a name out here hides an engine function's own
 	FTSTicker::FDelegateHandle Ticking;
 	double Began = 0.0;
 	/**
@@ -50,6 +52,8 @@ namespace
 	TArray<FSoftObjectPath> Sooner, Later;
 	constexpr int32 Few = 64, InOneGo = 16;
 	int32 AtOnce = Few;
+	/** The switch LoadBeforeStart: 0 waits for everything before the round's first picture, 1 lets the pictures of the screens come later, 2 lets all of it come later, as it was. */
+	int32 WaitHow = 0;
 	/** Whether the merged towers have been asked for. Without endless mode there are none, and they are heavy. */
 	bool bMerges = false;
 	/** The same for the big cards at the end of a round. */
@@ -119,6 +123,25 @@ namespace
 			At += N;
 		}
 		Unasked.RemoveAt(0, At);
+	}
+
+	/**
+	 * Waits for the round's things and sounds while the level is still opening. A file's last step runs on the game's own thread,
+	 * so files that arrive while somebody already drives make long pictures.
+	 */
+	void WaitForAll()
+	{
+		const double From = FPlatformTime::Seconds();
+		const TGuardValue<int32> NoLimit(AtOnce, MAX_int32);
+		TArray<FSoftObjectPath> Screens;
+		if (WaitHow == 1) Screens = MoveTemp(Later);
+		AskSounds(MAX_dbl);
+		Feed();
+		const int32 Files = Flying(Mine) + Flying(Heard);
+		// By place in the list, because a file that arrives can ask for more.
+		for (TArray<FHandle>* List : { &Mine, &Heard }) for (int32 i = 0; i < List->Num(); ++i) if (const FHandle H = (*List)[i]; !H->HasLoadCompleted()) H->WaitUntilComplete();
+		if (WaitHow == 1) Later.Insert(MoveTemp(Screens), 0);
+		if (Files) UE_LOG(LogTemp, Display, TEXT("Round art: waited %.0f ms for %d files before the round"), (FPlatformTime::Seconds() - From) * 1000.0, Files);
 	}
 
 	/** The cards that turn over at the end of a round. */
@@ -264,8 +287,13 @@ void FRoundArt::Join(FPropArt& Art, const UWorld* World)
 	FList List;
 	AddPieces(*For, Art, List);
 	Ask(List, FStreamableManager::DefaultAsyncLoadPriority + 1);
+	if (IsOpening(World)) WaitForAll();
 }
 
+bool FRoundArt::IsOpening(const UWorld* World)
+{
+	return RoundPreload::How == RoundPreload::EHow::Round && WaitHow < 2 && World && World->GetTimeSeconds() <= 0.0;
+}
 
 bool FRoundArt::Soon(FPropArt& Art, FName Piece, const FString& Mesh, const UWorld* World)
 {
@@ -333,7 +361,7 @@ void FRoundArt::Start(ARoundGame& Round)
 	Last.Append(MoveTemp(Mine)); Mine.Reset(); Pools.Reset(); Sooner.Reset(); Later.Reset();
 	bMerges = bCards = false;
 	For = &Round; Began = FPlatformTime::Seconds(); LastCount = 0;
-	if (In.Get() != Round.GetWorld()) { Sign::LetGo(); In = Round.GetWorld(); } // those that this round shows too are still held by the last one's list
+	if (RoundWorld.Get() != Round.GetWorld()) { Sign::LetGo(); RoundWorld = Round.GetWorld(); } // those that this round shows too are still held by the last one's list
 	const FString Map = Round.MapName().ToString();
 
 	// First what can be on the screen within seconds: a tower to place, and what it stands on.
@@ -362,6 +390,7 @@ void FRoundArt::Start(ARoundGame& Round)
 
 	// Last the pictures of the screens.
 	AskScreens([&](const FString& Name) { return !IsNotForRounds(Name, Map) && !IsOtherTowersPicture(Name, Round.TowerKinds()); });
+	if (WaitHow < 2) WaitForAll();
 }
 
 namespace
@@ -375,6 +404,23 @@ namespace
 		Sw.Choices = { { TEXT("64 at a time"), 0.f }, { TEXT("All at once"), 1.f } };
 		Sw.bOptimization = true;
 		Sw.Apply = [](float Val) { AtOnce = Val > 0.5f ? MAX_int32 : Few; };
+
+		FSpeedSwitch& First = FSpeedSwitches::All().AddDefaulted_GetRef();
+		First.Key = "LoadBeforeStart";
+		First.Category = TEXT("Optimizations");
+		First.Title = TEXT("OPT: A round's things and sounds are here before its first picture (from the next map on)");
+		First.Choices = { { TEXT("All of them"), 0.f }, { TEXT("While you already drive"), 2.f }, { TEXT("All but the screens' pictures"), 1.f } };
+		First.bOptimization = true;
+		First.Apply = [](float Val) { WaitHow = FMath::RoundToInt(Val); };
+		// The command line's switches are applied once a level has begun to play, and by then this round has loaded. So the first level reads this one here.
+		int32 Asked = 0;
+		if (FString Off; FParse::Value(FCommandLine::Get(), TEXT("SpeedOff="), Off))
+		{
+			TArray<FString> Keys;
+			Off.ParseIntoArray(Keys, TEXT("+"));
+			for (const FString& Key : Keys) if (Key.Equals(TEXT("LoadBeforeStart"), ESearchCase::IgnoreCase) || Key.Equals(TEXT("all"), ESearchCase::IgnoreCase)) Asked = 2;
+		}
+		if (FParse::Value(FCommandLine::Get(), TEXT("LoadFirst="), Asked) || Asked) WaitHow = Asked;
 	}
 
 	// After the engine is up and before the first map starts, so that -SpeedOff= and -SpeedCompare= find it.

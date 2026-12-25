@@ -32,11 +32,12 @@ struct FTowerView
 	double LodDistScale = 1.0;
 	uint64 Frame = 0;
 	bool bHasCam = false;
-	/** Synchronized time-based cadence ticks (20 Hz mid / 10 Hz far) so throttled towers don't stutter at high FPS or beat against FightBeat. */
+	bool bCameraCut = false;
+	/** Ticks for the current tower (20 Hz mid / 10 Hz far). */
 	bool bMidTick = true;
 	bool bFarTick = true;
 
-	/** Evaluates distance, frustum visibility and synchronized update cadence for a tower. */
+	/** Evaluates distance, frustum visibility and update cadence for a tower. */
 	ETowerStep Evaluate(const FVector& InCenter, double InRadiusCm, bool bAllowThrottle, bool bForceUpdate, bool& InOutWasCulled, double& OutDistCm) const;
 };
 
@@ -54,6 +55,8 @@ public:
 	static inline bool bEnabled = true;
 	/** Slows down or sleeps visual updates for towers far away or behind the camera (F1 > Speed test / What costs speed), works live. */
 	static inline bool bThrottleFar = true;
+	/** Offset the 20/10 Hz pose clocks by tower site (F1 > What costs speed). */
+	static inline bool bSpreadPoses = false;
 	/** Per-instance distance culling for tiny decorative tower pieces beyond 130-220 m (F1 > What costs speed), works live. */
 	static inline bool bCullSmall = true;
 	/** Splits tower ISMCs into 100 m grid cells for frustum culling & tight VSM bounds (keep true — disabling regresses +2.7–5.8 ms). */

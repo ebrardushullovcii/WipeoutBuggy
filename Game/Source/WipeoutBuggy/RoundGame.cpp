@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "ProfilingDebugging/CsvProfiler.h"
 #include "InstancePool.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -39,6 +40,7 @@
 #include "RoundController.h"
 #include "RoundPreload.h"
 #include "RoundArt.h"
+#include "RoundClock.h"
 #include "LoadBook.h"
 #include "RoundSave.h"
 #include "SoundBoard.h"
@@ -48,6 +50,7 @@
 #include "TowerActor.h"
 #include "TowerAct.h"
 #include "TowerArt.h"
+#include "ViewCull.h"
 #include "Camera/PlayerCameraManager.h"
 #include "TunePanel.h"
 #include "WeaponKraken.h"
@@ -101,6 +104,7 @@ void ARoundGame::BeginPlay()
 	// 0 is a brand new car, 1 has about two thirds of its upgrades, 2 has them all.
 	if (int32 Upgraded = 0; FParse::Value(FCommandLine::Get(), TEXT("CarStage="), Upgraded)) SetStage(Upgraded);
 	Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (Buggy) { AddTickPrerequisiteActor(Buggy); TickPrereqBuggy = Buggy; }
 	Surfers = GetWorld()->SpawnActor<ACrowd>();
 	{ const FLoadBook::FStep Its(TEXT("effects")); Effects = GetWorld()->SpawnActor<AFxField>(); }
 	for (TActorIterator<ATankActor> It(GetWorld()); It; ++It) WaterTank = *It;
@@ -142,6 +146,8 @@ void ARoundGame::BeginPlay()
 	{ const FLoadBook::FStep Its(TEXT("surprises")); GetWorld()->SpawnActor<ASurprises>()->Setup(this); }
 	{ const FLoadBook::FStep Its(TEXT("everything ahead")); RoundPreload::Warmup(*this); }
 	{ const FLoadBook::FStep Its(TEXT("start of the round")); Restart(); }
+	// Otherwise they ask for their models in the first picture.
+	if (ASurprises* Extra = ASurprises::Of(this); Extra && Weapons && FRoundArt::IsOpening(GetWorld())) Extra->Prepare(Weapons->Art());
 }
 
 void ARoundGame::TakeCar()
@@ -223,6 +229,7 @@ void ARoundGame::Restart()
 	MaxHealth = Health = CarInfo.Health;
 	Phase = ERoundPhase::Ready;
 	WaveNow = 0; WaveSize = 0; bWrecked = bInGarage = false;
+	MainRoads.Reset(); bHaunted = false;
 	Nonstop.Wait(true);
 	RepairReady = 0; RepairTime = 0; WaveClock = 0;
 	FreeCar();
@@ -300,14 +307,29 @@ int32 ARoundGame::MainRoad(int32 OfWave) const
 {
 	const int32 From = FMath::RoundToInt(Rule("MainRoadFromWave"));
 	if (OfWave < From || !Waves.IsValidIndex(OfWave - 1) || MainRoadShare() <= 0.f) return INDEX_NONE;
-	FRandomStream Luck(RoundSeed + 77); // the same answer whenever somebody asks, so the lit road can show it before the wave comes
-	int32 Is = INDEX_NONE;
-	for (int32 W = From; W <= OfWave; ++W)
+	if (const int32* Fixed = MainRoads.Find(OfWave)) return *Fixed;
+	const int32 Open = FMath::Min(Waves[OfWave - 1].RoadsOpen, Roads.Roads.Num());
+	if (Open < 2) return INDEX_NONE;
+	// Fixed from the moment it's the next wave, so the lit road before the wave and the wave itself agree.
+	const bool bSoon = OfWave <= WaveNow + 1;
+	const int32* Before = MainRoads.Find(OfWave - 1);
+	const int32 Last = Before ? *Before : OfWave > From && !bSoon ? MainRoad(OfWave - 1) : INDEX_NONE;
+	FRandomStream Luck(RoundSeed + 77 + OfWave * 131);
+	int32 Is = Last == INDEX_NONE || Last >= Open ? Luck.RandRange(0, Open - 1) : (Last + Luck.RandRange(1, Open - 1)) % Open;
+	// Mostly the road that comes closest to where the car has been lately, but never the same one twice in a row. So the big crowd comes to the player, and still from another side every wave.
+	if (bSoon && bHaunted && Luck.FRand() < MainRoadNearCar())
 	{
-		const int32 Open = FMath::Min(Waves[W - 1].RoadsOpen, Roads.Roads.Num());
-		if (Open < 2) { Is = INDEX_NONE; continue; }
-		Is = Is == INDEX_NONE ? Luck.RandRange(0, Open - 1) : (Is + Luck.RandRange(1, Open - 1)) % Open;
+		float Best = MAX_flt;
+		for (int32 r = 0; r < Open; ++r)
+		{
+			if (r == Last) continue;
+			const FRoad& R = Roads.Roads[r];
+			float Near = MAX_flt;
+			for (float M = 0.f; M <= R.Length(); M += 5.f) Near = FMath::Min(Near, FVector2f::DistSquared(R.At(M), Haunt));
+			if (Near < Best) { Best = Near; Is = r; }
+		}
 	}
+	if (bSoon) MainRoads.Add(OfWave, Is);
 	return Is;
 }
 
@@ -379,6 +401,13 @@ void ARoundGame::Tick(float Dt)
 	Super::Tick(Dt);
 	const FFrameCost::FScope Cost(FFrameCost::Rest);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (Buggy && TickPrereqBuggy.Get() != Buggy) { AddTickPrerequisiteActor(Buggy); TickPrereqBuggy = Buggy; }
+	if (Buggy)
+	{
+		const FVector2f Here(Buggy->GetActorLocation().X, Buggy->GetActorLocation().Y);
+		Haunt = bHaunted ? FMath::Lerp(Haunt, Here, 1.f - FMath::Exp(-Dt / 30.f)) : Here;
+		bHaunted = true;
+	}
 	if (bSetup) if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning)
 	{
 		const FName Had = CarInfo.StartingWeapon; // weapons stay for the rest of the round
@@ -402,9 +431,11 @@ void ARoundGame::Tick(float Dt)
 	{
 		const FFrameCost::FScope Its(FFrameCost::TowerParts);
 		const float AnimDt = bFreezeVisuals ? 0.f : (bPaused ? FApp::GetDeltaTime() : Dt);
-		// Synchronized time-based cadence (20 Hz mid / 10 Hz far) so throttled towers stay smooth at any FPS and don't beat against 60 Hz FightBeat steps.
+		// Keep mid and far poses at 20 and 10 Hz regardless of frame rate.
 		// While visuals are frozen (e.g. ProofTest=look camera moves), still step the cadence clock so far LODs settle within a few frames.
 		const float CadenceDt = bFreezeVisuals ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : AnimDt;
+		const bool bSpreadTowerPoses = FTowerArt::bSpreadPoses && FTowerArt::bThrottleFar && LastTowerMidTick >= 0;
+		const double PreviousTowerClock = TowerClock;
 		TowerClock += CadenceDt;
 		const int64 MidTick = FMath::FloorToInt64(TowerClock / 0.05 + 1e-6);
 		const int64 FarTick = FMath::FloorToInt64(TowerClock / 0.10 + 1e-6);
@@ -414,43 +445,16 @@ void ARoundGame::Tick(float Dt)
 		View.bFarTick = (FarTick != LastTowerFarTick);
 		LastTowerMidTick = MidTick;
 		LastTowerFarTick = FarTick;
-		// Read live camera directly from RoundController::Watch / BuggyPawn so instant 180-deg cuts wake sleeping towers on frame 0 and work in -nullrhi.
-		const ARoundController* Ctrl = Cast<ARoundController>(UGameplayStatics::GetPlayerController(this, 0));
-		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
-		FVector CamLoc = FVector::ZeroVector;
-		FRotator CamRot = FRotator::ZeroRotator;
-		double CamFov = 70.0;
-		bool bGotCam = false;
-		if (Ctrl && Ctrl->Watch.IsSet() && !bBuilding)
+		// Share the fresh live camera snapshot with FViewCull so instant cuts wake sleeping towers on frame 0 and never lag a frame behind BuggyPawn.
+		const FViewCull& LiveCull = FViewCull::Current(GetWorld());
+		if (LiveCull.bHasCamera)
 		{
-			CamLoc = Ctrl->Watch->GetLocation();
-			CamRot = Ctrl->Watch->GetRotation().Rotator();
-			CamFov = 70.0;
-			bGotCam = true;
-		}
-		else if (Ctrl && Buggy && Ctrl->GetViewTarget() == Buggy)
-		{
-			const FTransform CarCam = Buggy->CameraPlace();
-			CamLoc = CarCam.GetLocation();
-			CamRot = CarCam.GetRotation().Rotator();
-			CamFov = double(Buggy->CameraFov());
-			bGotCam = true;
-		}
-		else if (Cam)
-		{
-			CamLoc = Cam->GetCameraLocation();
-			CamRot = Cam->GetCameraRotation();
-			CamFov = double(Cam->GetFOVAngle());
-			bGotCam = true;
-		}
-		if (bGotCam)
-		{
-			const FRotationMatrix RotMat(CamRot);
-			View.CamLoc = CamLoc;
-			View.CamForward = RotMat.GetScaledAxis(EAxis::X);
-			View.CamRight = RotMat.GetScaledAxis(EAxis::Y);
-			View.CamUp = RotMat.GetScaledAxis(EAxis::Z);
-			const double HalfH = FMath::DegreesToRadians(FMath::Clamp(CamFov, 40.0, 140.0) * 0.5);
+			View.CamLoc = LiveCull.Eye;
+			View.CamForward = LiveCull.Forward;
+			View.CamRight = LiveCull.Right;
+			View.CamUp = LiveCull.Up;
+			View.bCameraCut = LiveCull.bCameraCut;
+			const double HalfH = FMath::DegreesToRadians(FMath::Clamp(LiveCull.CamFov, 40.0, 140.0) * 0.5);
 			const double TanHalfFovH = FMath::Max(FMath::Tan(HalfH), 0.1);
 			View.TanHalfH = TanHalfFovH * 1.35;
 			View.TanHalfV = View.TanHalfH * 0.80;
@@ -469,12 +473,29 @@ void ARoundGame::Tick(float Dt)
 			View.bHasCam = true;
 		}
 		CachedTowerView = View;
+		// Keep the original shared clocks in captures even when poses take turns.
+		CSV_CUSTOM_STAT_GLOBAL(WBTowerMidTick, int32(View.bMidTick), ECsvCustomStatOp::Set);
+		CSV_CUSTOM_STAT_GLOBAL(WBTowerFarTick, int32(View.bFarTick), ECsvCustomStatOp::Set);
 		{
 			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Animate);
-			for (ATowerActor* T : Towers) T->Animate(AnimDt, bPaused, &View);
+			// 64 slots per 100 ms. Stride 23 spreads adjacent sites over both
+			// periods. Check crossed boundaries so uneven frames never lose a slot.
+			constexpr int64 FarSlots = 64, MidSlots = FarSlots / 2;
+			const int64 PreviousSlot = FMath::FloorToInt64(PreviousTowerClock * (10 * FarSlots) + 1e-6);
+			const int64 CurrentSlot = FMath::FloorToInt64(TowerClock * (10 * FarSlots) + 1e-6);
+			for (ATowerActor* T : Towers)
+			{
+				if (bSpreadTowerPoses)
+				{
+					const int64 PosePhase = T->Site ? (int64(T->Site->Id) * 23) & (FarSlots - 1) : 0;
+					View.bMidTick = (PreviousSlot + PosePhase) / MidSlots != (CurrentSlot + PosePhase) / MidSlots;
+					View.bFarTick = (PreviousSlot + PosePhase) / FarSlots != (CurrentSlot + PosePhase) / FarSlots;
+				}
+				T->Animate(AnimDt, bPaused, &View);
+			}
 		}
 		if (TowerArt) TowerArt->EndFrame();
-		if (WaterTank) WaterTank->Animate(bFreezeVisuals ? 0.f : Dt, *this, &View);
+		if (WaterTank) WaterTank->Animate(bFreezeVisuals ? 0.f : Dt, *this, &CachedTowerView);
 	}
 	const float DrawDt = bFreezeVisuals ? 0.f : Dt;
 	if (Sounds && !FSpeedLab::bNoSounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bFreezeVisuals ? 0.f : (bPaused ? FApp::GetDeltaTime() : Dt)); }
@@ -509,6 +530,8 @@ void ARoundGame::Fight(float Dt)
 	News.RoundSeconds += bRunning ? Dt : 0.f;
 	Surfers->PassTime(Dt);
 	Beat.Take(Dt); // nobody in some pictures when they come fast, and otherwise a few of them
+	// Turn zero keeps the original fight clock when the other turns spread out.
+	CSV_CUSTOM_STAT_GLOBAL(WBFightFirstTurn, int32(Beat.Due() > 0.f), ECsvCustomStatOp::Accumulate);
 	if (Beat.AnyDue()) { const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(); }
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
 	if (Beat.AnyDue())
@@ -697,8 +720,9 @@ void ARoundGame::NumbersChanged()
 void ARoundGame::SkipTo(int32 WaveNumber)
 {
 	if (IsOver()) Restart();
-	Surfers->Clear(); Queue.Reset(); Waters.Reset();
+	RoundClock::SendHome(*Surfers); Queue.Reset(); Waters.Reset(); // the weapons keep their times, so the clock does too
 	WaveNow = FMath::Clamp(WaveNumber - 1, 0, UsualWaves - 1);
+	MainRoads.Reset();
 	WaveSize = 0; RushAt = 0;
 	Phase = ERoundPhase::Ready;
 	Nonstop.Wait(true);
@@ -800,7 +824,13 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	Xp += Whole; XpBank -= Whole;
 	// Whoever always drops a star can't drop more than one, so in waves with extra XP that star is worth more.
 	const float Chance = S.Info->DropChance * XpShare();
-	if (Dice.FRand() < Chance) { const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? Weapons->Floor(S.Flat(), S.Pos.Z) : S.Pos.Z); Drops.Add({ Down, S.Info->DropXp * FMath::Max(Chance, 1.f), 0.f, -1.f, Down }); }
+	if (Dice.FRand() < Chance)
+	{
+		// A boss can be beaten in the middle of a hop: Planet Gouda is up to 15 m up then, where no car reaches a star. Never higher than the boss, so nothing lands on a bridge above it.
+		const float StarFloor = S.Info->bFlies || S.Info->bBoss ? Weapons->Floor(S.Flat(), S.Pos.Z) : (float)S.Pos.Z;
+		const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? StarFloor : FMath::Min((float)S.Pos.Z, StarFloor));
+		Drops.Add({ Down, S.Info->DropXp * FMath::Max(Chance, 1.f), 0.f, -1.f, Down });
+	}
 	// Now and then somebody carried a chest. Bosses always do.
 	const int32 Boxes = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Surfers->Newer.Chests(S, Dice.FRand(), XpShare());
 	for (int32 i = 0; i < Boxes; ++i) { const FVector2f P = S.Flat() + FVector2f(i * 350.f, 0); Chests->Drop(FVector(P.X, P.Y, Weapons->Floor(P, S.Pos.Z, true)), false); }

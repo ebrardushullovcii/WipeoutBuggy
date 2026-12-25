@@ -178,7 +178,7 @@ private:
 	{
 		double Sum[MNum] = {};
 		double SumSq[4] = {}; // Frame, Game, Draw, Gpu for within-block variance
-		TArray<float> FrameSamples;
+		TArray<float> Samples[4]; // Frame, Game, Draw, Gpu per-frame samples for medians & 1% low
 		int32 Count = 0;
 	};
 	struct FStep

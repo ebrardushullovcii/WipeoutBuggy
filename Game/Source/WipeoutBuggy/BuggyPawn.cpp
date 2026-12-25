@@ -40,6 +40,7 @@
 #include "SnowLook.h"
 #include "TankGuards.h"
 #include "TunePanel.h"
+#include "ViewCull.h"
 #include "WaterSkin.h"
 
 namespace
@@ -336,8 +337,8 @@ void ABuggyPawn::Tick(float Dt)
 	}
 	WatchForTrouble(Dt);
 	MoveParts(Dt);
-	MakeEffects(Dt);
 	MoveCamera(Dt);
+	MakeEffects(Dt);
 	MakeNoise(Dt);
 }
 
@@ -516,7 +517,12 @@ void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Spe
 	Sim.ClearAir();
 	Sim.SpinOut(0.f, 0, 1.f);
 	Sim.State.WaterDepth = State.WaterDepth = 0.f; // or the next frame thinks it's still under water
-	if (bCut) { bCutCamera = true; CamDir = Flat; }
+	if (bCut)
+	{
+		bCutCamera = true;
+		CamDir = Flat;
+		FViewCull::NotifyCameraCut(GetWorld(), 2, false);
+	}
 	StuckTime = LyingTime = HardTime = 0.f;
 }
 
@@ -1260,5 +1266,6 @@ void ABuggyPawn::MoveCamera(float Dt)
 	const float Fov = State.bBoosting ? FMath::Clamp(T.CamFov + (T.CamFovBoost - T.CamFov) * T.CamWiden, 40.f, 150.f) : FMath::Lerp(T.CamFov, FMath::Clamp(T.CamFov + (T.CamFovFast - T.CamFov) * T.CamWiden, 40.f, 150.f), FMath::Pow(FMath::Clamp(Speed / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
 	const float Wide = Fov + FGameSettings::Live.Fov + View.Wide();
 	Camera->SetFieldOfView(bCutCamera ? Wide : FMath::FInterpTo(Camera->FieldOfView, Wide, Dt, State.bBoosting ? 5.f : 2.6f));
+	if (bCutCamera) FViewCull::NotifyCameraCut(GetWorld(), 1, true);
 	bCutCamera = false;
 }

@@ -1,6 +1,7 @@
 // The "Engine & picture" page of the F1 menu: live switches for every picture-affecting scalability default,
 // shader/VRS option, and garbage collection setting, so changes can be A/B compared while playing.
 #include "Arsenal.h"
+#include "Crowd.h"
 #include "Engine/Engine.h"
 #include "HAL/IConsoleManager.h"
 #include "MapActors.h"
@@ -187,9 +188,23 @@ namespace EnginePicture
 			[] { return FViewCull::bNatureCull; },
 			[](bool bOn) { FViewCull::bNatureCull = bOn; }).EveryCar();
 
+		P.Switch(TEXT("Camera-cut safe view culling"), "EngCullCutSafe",
+			[] { return FViewCull::bCutSafe; },
+			[](bool bOn) { FViewCull::bCutSafe = bOn; }).EveryCar();
+
 		P.Switch(TEXT("Hide idle instance pools"), "EngHideEmpty",
 			[] { return FViewCull::bHideEmptyPools; },
 			[](bool bOn) { FViewCull::bHideEmptyPools = bOn; }).EveryCar();
+
+		P.Switch(TEXT("Crowd active-pool draw list"), "EngCrowdActivePools",
+			[] { return ACrowd::bActivePools; },
+			[](bool bOn)
+			{
+				ACrowd::bActivePools = bOn;
+				for (TObjectIterator<ACrowd> It; It; ++It)
+					if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld())
+						It->SyncActivePools();
+			}).EveryCar();
 
 		P.Switch(TEXT("Cull tiny far scenery props"), "EngCullScenery",
 			[] { return FViewCull::bSceneryCull; },

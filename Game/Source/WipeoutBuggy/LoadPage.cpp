@@ -5,6 +5,7 @@
 #include "RoundGame.h"
 #include "RoundPreload.h"
 #include "SoundBoard.h"
+#include "SpeedSwitches.h"
 #include "TuneMenu.h"
 #include "TunePanel.h"
 
@@ -12,11 +13,17 @@ namespace LoadPage
 {
 	static FLoadBook::FVisit Counted;
 
+	/** It is on the page "What costs speed" too. */
+	static FSpeedSwitch* Switch() { return FSpeedSwitches::All().FindByPredicate([](const FSpeedSwitch& Sw) { return Sw.Key == "LoadBeforeStart"; }); }
+
 	static FTunePageMaker Page(TEXT("Loading & memory"), 51, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Choice(TEXT("What a round loads (from the next map on)"), "LoadHow",
 			[] { return TArray<FString>{ TEXT("When it first shows"), TEXT("All there is, before the round"), TEXT("Only this round's, in the background") }; },
 			[] { return (int32)RoundPreload::How; }, [](int32 To) { RoundPreload::How = (RoundPreload::EHow)FMath::Clamp(To, 0, 2); }).EveryCar();
+		P.Choice(TEXT("When they come (from the next map on)"), "LoadBeforeStart",
+			[] { TArray<FString> Out; if (const FSpeedSwitch* Sw = Switch()) for (const FSpeedSwitch::FChoice& C : Sw->Choices) Out.Add(C.Text); return Out; },
+			[] { const FSpeedSwitch* Sw = Switch(); return Sw ? Sw->Now : 0; }, [](int32 To) { if (FSpeedSwitch* Sw = Switch()) FSpeedSwitches::Set(*Sw, To); }).Starts(0).EveryCar();
 		P.Number(TEXT("Time per picture for getting models ready"), TEXT(" ms"), "LoadPoolMs", .1, .1, 5, 1, [] { return double(FRoundArt::PoolMs); }, [](double V) { FRoundArt::PoolMs = float(V); }).EveryCar();
 
 		const auto Show = [&P](const TCHAR* Name, const TCHAR* Unit, int32 Digits, TFunction<double()> Get) { P.Number(Name, Unit, NAME_None, 1, 0, 1e6, Digits, MoveTemp(Get), [](double) {}).OnlyShown(); };

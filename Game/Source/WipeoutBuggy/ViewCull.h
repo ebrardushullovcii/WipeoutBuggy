@@ -19,10 +19,14 @@ struct FViewCull
 	static inline bool bSceneryCull = true;
 	static inline bool bMinimapCache = true;
 	static inline bool bWorldFast = true;
+	static inline bool bCutSafe = true;
 	static inline int32 MaxGlobalPuffs = 480;
 	static inline float FxMaxDistM = 120.f;
 
 	bool bValid = false;
+	bool bHasCamera = false;
+	bool bCameraCut = false;
+	double CamFov = 70.0;
 	FVector Eye = FVector::ZeroVector;
 	FVector Forward = FVector::ForwardVector;
 	FVector Right = FVector::RightVector;
@@ -33,8 +37,13 @@ struct FViewCull
 	double SecH = 1.6;
 	double SecV = 1.3;
 
-	/** Returns the cached snapshot for the current frame and world. */
+	/** Returns the fresh live camera snapshot for the current frame and world. */
 	static const FViewCull& Current(const UWorld* World);
+
+	/** Disables CPU off-screen culling for HoldFrames after a camera cut or teleport, and optionally notifies Unreal's camera manager. */
+	static void NotifyCameraCut(const UWorld* World, int32 HoldFrames = 2, bool bSignalEngineCut = true);
+	/** True when the current frame is protected by a camera-cut bypass. */
+	static bool IsCameraCut(const UWorld* World);
 
 	/** Tracks live puffs across all UPuffField instances for the combined global limit. */
 	static void ReportFieldPuffs(int32 Count);
