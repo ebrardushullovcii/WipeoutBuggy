@@ -222,6 +222,7 @@ That's 40 rounds here against the 8 comparable rounds that exist from Unreal, on
 - Starting at any wave, changing anything halfway
 - Both races with all rivals, items, shortcuts and falling bridges
 - **The ground of a map stops only from the side a face looks to,** as in Unreal. A car on the road drives up through a floor that hangs over it, and a ray from below goes through. Things with their own shape, like a tower or a rock, stop from every side. The mechanics test `ground_stops_from_its_face_only` holds this
+- **Which side stops is checked on every map file that is there,** by the mechanics test `every_map_stops_the_right_way`: a ray from above lands on the same ground on every point of every surfer path as it did when triangles stopped from both sides, every closed part of a solid piece faces outward, and every hull and trunk stops a ray from inside and from outside. In Unreal a plant's hull and a palm's trunk are real shapes that stop from every side, so the harness's "trunk" pieces do too. Ground, solid pieces, the tank and the gate are triangles in Unreal (`build_content.py` sets "complex as simple" for them) and stop from their front only. GitHub's check has only the coast's file, so the other maps are checked where their files are: `python3 harness/harness.py mechanics` in a cloud thread. Three pieces are inside out today and named in the test: [findings/inside-out.md](findings/inside-out.md).
 
 ## Not covered yet
 
