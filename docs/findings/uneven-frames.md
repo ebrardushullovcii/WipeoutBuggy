@@ -114,9 +114,10 @@ Real players do not get steady frame times: frames jitter (`8–25 ms`), spike d
 > | Track | No long pictures | With them, before | With them, now |
 > |---|---:|---:|---:|
 > | `SaltRush` | 122.7 s | 137.2 s | 123.7 s |
-> | `PipeDream` | 140.5 s | 157.1 s | 140.5 s |
+> | `PipeDream` | 138.1 s | 155.6 s | 140.1 s |
+> | `FinalBoardingCall` | 140.0 s | 161.1 s | 141.6 s |
 >
-> **To feel it:** F1 > Speed test, "Try long pictures". **Not measured:** `AbandonShip` and `FinalBoardingCall`, whose ground isn't in the shared folder, and all of it on a real PC.
+> **To feel it:** F1 > Speed test, "Try long pictures". The ground of `PipeDream` and `FinalBoardingCall` was today's. **Not measured:** `AbandonShip`, whose ground isn't in the shared folder, and all of it on a real PC.
 
 ### R1 — Races: `ARaceDirector` / `ARacePlane` `0.1 s` clamp runs 2× faster than Chaos physics (`0.05 s`) on spikes, shifting finish times by `+7` to `+19 s`
 
