@@ -1,0 +1,41 @@
+# Kitchen armor has to come off when a tower or the UFO says so.
+# Each pair plays the same four surfers in kitchen armor, once without and once with what takes the armor off.
+# The water cannon has no upgrades, so a fifth of its hits gets through armor (rules.ArmorLeast) and all of it once the armor is gone.
+# 25 December 2026: before the fix the second of each pair did hardly more than the first. Numbers in docs/promises.md.
+name: Kitchen armor comes off
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 40
+rounds: 4
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+place: -115 -33 0
+
+# Whirlpool, Spin Cycle 5, Heavy duty: "their armor gets washed off"
+[Cannon_Alone]
+wave 6: 4 SurferKitchen on road 1 from 0 over 4
+tower: WaterCannon 0/0 on square 8
+[Cannon_Plus_Whirlpool_HeavyDuty]
+wave 6: 4 SurferKitchen on road 1 from 0 over 4
+tower: WaterCannon 0/0 on square 8
+tower: Whirlpool 5/0 on square 7
+
+# Bank, Loan Shark 5, Repo men: "No gear, no protection"
+[Cannon_Plus_Bank_RepoMen]
+wave 6: 4 SurferKitchen on road 1 from 0 over 4
+tower: WaterCannon 0/0 on square 8
+tower: Bank 0/5 on square 7
+
+# The UFO's super weapon, Mum tidies up: takes pots and pans away.
+# It beats four of them before the cannon gets a word in, so this pair has forty.
+[Forty_Cannon_Alone]
+wave 6: 40 SurferKitchen in groups of 8 on road 1 from 0 over 12
+tower: WaterCannon 0/0 on square 8
+[Forty_Cannon_Plus_AlienAbduction]
+wave 6: 40 SurferKitchen in groups of 8 on road 1 from 0 over 12
+tower: WaterCannon 0/0 on square 8
+weapon: AlienAbduction 1

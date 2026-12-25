@@ -48,6 +48,8 @@ public:
 
 	/** From the F1 menu. */
 	static inline bool bGear = true;
+	/** From the F1 menu: washed or carried off, kitchen armor stops protecting and isn't drawn. Off is how it was before, when nothing took it off. */
+	static inline bool bWashOff = true;
 
 private:
 	struct FGear { FInstancePool Pools[4]; };

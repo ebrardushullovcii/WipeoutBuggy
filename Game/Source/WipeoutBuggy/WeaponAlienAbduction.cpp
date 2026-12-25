@@ -274,7 +274,7 @@ private:
 
 	/**
 	 * How many pieces of gear somebody has on when Mum sees them for the first time.
-	 * Pots and noodles aren't in the game yet. Until they are, whoever has more health than a plain one of their kind counts as wearing them, and later this is the only place to change.
+	 * Kitchen armor and rubber rings are real and come off first, in Tidy. Beyond those, whoever has more health than a plain one of their kind still counts as wearing something.
 	 */
 	static int32 Dressed(const FSurfer& S) { return FMath::Clamp(FMath::FloorToInt((S.MaxHealth / FMath::Max(S.Info->Health, 1.f) - 1.f) / GearWorth + 0.01f), 0, MostGear); }
 
@@ -291,9 +291,20 @@ private:
 			if (S->Info->bBoss) { TakeHat(*S, Bag); continue; }
 			FWorn* Has = Worn.Find(S->Id);
 			if (!Has) { FWorn New; New.Left = Dressed(*S); Has = &Worn.Add(S->Id, New); }
-			if (Has->Left <= 0 || T < Has->Rest) continue;
+			// Real gear goes first: pots and pans and rubber rings. Without it they take hits like anybody else, and look it.
+			static const FName KitchenName("SurferKitchen"), RubberName("RubberSurfer");
+			const bool bPots = S->Info->Name == KitchenName && !S->bWashed, bRings = S->Info->Name == RubberName && !S->bWashed;
+			if ((Has->Left <= 0 && !bPots && !bRings) || T < Has->Rest) continue;
 			static const FName Kitchen[3] = { "Loose_Pot", "Loose_Mitt", "Loose_Grate" }, Bath[2] = { "Loose_Noodle", "Loose_Wing" };
-			Throw(Has->Left > 1 ? Kitchen[S->Id % 3] : Bath[S->Id % 2], S->Pos + Skyward(170), Bag, 1.6f);
+			Throw(bPots || (!bRings && Has->Left > 1) ? Kitchen[S->Id % 3] : Bath[S->Id % 2], S->Pos + Skyward(170), Bag, 1.6f);
+			if (bPots || bRings)
+			{
+				S->bWashed = true;
+				Has->Rest = T + Effect(TEXT("RestSeconds"));
+				S->Flash = 1.f;
+				bAny = true;
+				continue;
+			}
 			const float Was = 1.f + GearWorth * Has->Left;
 			--Has->Left; Has->Rest = T + Effect(TEXT("RestSeconds"));
 			S->MaxHealth *= (1.f + GearWorth * Has->Left) / Was;
