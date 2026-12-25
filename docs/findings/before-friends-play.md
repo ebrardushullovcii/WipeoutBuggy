@@ -113,6 +113,28 @@ In the order of how long a friend spends in it. Each part is added here when it'
 3. Some numbers from the tuning table are used as they are (a speed of zero would leave the gulls circling forever). The table that ships has sound values, and friends can't change them without F1.
 4. `Data/hitch_places.json` is trusted as it's read. It's the game's own file.
 
+### 4. Race director and rivals, then the ship: read, nothing certain
+
+**Read:** the whole race (`RaceDirector`, `RaceRival`, `RaceBrain`, `RaceHunt`, `RaceTrack`, `RaceController`, `RaceData`, `RacePlane`, `RaceFlight`, `RaceBelts`, `RaceLean`, `RaceRunUp`, `RaceCorn`, `RaceMemory`, `RaceSound`, `RaceArt`, `RaceScreens`, `RaceSettings`) and the ship (`ShipTrick`, `ShipRest`, `SmallShip`). Left out as agreed: `RaceSpeed`, `RacePage` and `RaceTest`, which are tools.
+
+**Why a race can't crash, freeze or leave a friend stuck:**
+
+- **Every race ends.** It ends when the player crosses the line, when the plane has left, or when the longest time is over, whichever comes first. A racer who falls, gets stuck or is wiped out is always put back on the road after a fixed time, and the place they're put back to is held inside the track or the shortcut it belongs to.
+- **Every screen can be left.** Pausing always offers Keep racing, Race again and Back to the menu. The result takes keys after 2.3 seconds and Esc leaves it. A question that waits for a key (binding a button, "Can you see this?") answers itself after 5 or 10 seconds, so a picture nobody can see comes back by itself.
+- **The fly-over before the start** switches the race off while it flies and on again when it ends, and it ends after its seconds, on any skip key, or when the car is gone. A restart from the pause screen in the middle of it is fine, the flight just finishes.
+- **Racers are found by their number** in a list that's filled once when the level starts and never grows or shrinks. Thrown things are only added outside the loop that moves them and only removed after it. The gull's target and owner are always racers of this race.
+- **The rivals' physics runs on another thread** behind one lock per rival. When a rival goes, it clears what that thread reads under the same lock first.
+- **A lost window or an unplugged gamepad** pauses the race, and both hooks are taken off when the controller goes.
+- **The best time** is written beside the old one, read back, and only then moved over it. A broken file is skipped for its copy, and a time that isn't a sound number counts as none.
+- **The ship's lean** only pushes: the cube, the loungers and the car are moved by numbers that are held in range, the search for a place to throw a surfer back to gives up after 150 steps, and the cube's fight ends by the event's own clock.
+
+**Noticed, harmless** (guesses, none of them changed):
+
+1. While a race is driven, clearing memory is held back until the finish, for at most 15 minutes. That's on purpose, so that it doesn't stutter. For the memory run below it means: look at the number after the result screen, not during the race.
+2. If art is still arriving at the start signal, the game waits for it there. That's a short stop at "GO!", not a freeze, and the log says how long it was.
+3. A rival whose kind isn't in `race_types.csv` would crash the start of a race. The table is the game's own and every rival in it has its kind.
+4. A track without a start grid or with a length of zero would crash. Every imported track has both.
+
 ## The shortest run that shows memory growth
 
 Only the PC can show it, because the harness never gives memory back. The game already has the tool (`-LoadTest`, see [loading](../loading.md)): it opens a list of levels one after the other, waits on each until everything has arrived, collects garbage, notes the memory and quits. The list just has to go round more than once. Three maps and one race, ten laps, about fifteen minutes:
