@@ -1,3 +1,4 @@
+#include "FirstStart.h"
 #include "FrameBlackBox.h"
 #include "FrameCost.h"
 #include "GameFirst.h"
@@ -12,6 +13,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
+#include "OldCard.h"
 #include "Problems.h"
 #include "SpeedSwitches.h"
 
@@ -116,6 +118,8 @@ class FWipeoutBuggyModule : public FDefaultGameModuleImpl
 public:
 	virtual void StartupModule() override
 	{
+		FOldCard::Check();
+		FFirstStart::Look();
 		FFrameBlackBox::RegisterDelegates();
 		FLoadBook::Begin();
 		FGameFirst::Begin();
