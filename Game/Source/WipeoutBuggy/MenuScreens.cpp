@@ -52,6 +52,8 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	const FVector2f Size(Geo.GetLocalSize());
 	// This comes before the level's first picture, which takes the longest. Watch only runs from the second one on.
 	if (!bLevelOpened) { bLevelOpened = true; bWorldShown = !CoversWorld(); Settle.Begin(); }
+	// The wait is over, so the water runs off right away. By this picture's time: Watch still has the last one's, and that one may have been long.
+	if (bRunsOff) { bRunsOff = false; ArrivedAt = Now - .35; }
 	// The first pictures take a moment to load. The logo waits for them.
 	if (!bPainted || (Settle.IsUp() && Page == EMenu::Title && !bSeen)) PageAt = Now;
 	Fit = FMath::Min(Size.X / 1920.f, 1.f);
@@ -111,7 +113,7 @@ void SMenuScreens::Watch(float RealDt)
 
 	const bool bWorld = !CoversWorld();
 	if (bWorld && !bWorldShown) { bWorldShown = true; Settle.Begin(); }
-	else if (Settle.Step(Round->MapName().ToString()) && bWorld) ArrivedAt = Now - .35; // the water runs off right away
+	else if (Settle.Step(Round->MapName().ToString()) && bWorld) bRunsOff = true;
 	Round->bSettling = bWorld && Settle.IsUp();
 
 	// Behind a lost round the world goes soft. The pick of 1 of 3 looks after its own blur.

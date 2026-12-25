@@ -249,7 +249,7 @@ private:
 	double LeftAt = 0, ArrivedAt = -1;
 	/** Keeps the water up, or the title's logo waiting, until the first pictures are through: once when the level opens, and once when it shows its world for the first time. */
 	FSettle Settle;
-	bool bLevelOpened = false, bWorldShown = false;
+	bool bLevelOpened = false, bWorldShown = false, bRunsOff = false;
 	bool bArriving = false;
 	void ShowMap(FName Map);
 
