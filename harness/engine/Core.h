@@ -3,6 +3,7 @@
 // Same names and same behaviour as in Unreal, as far as the game can tell. What only matters on a screen isn't here.
 #include <algorithm>
 #include <atomic>
+#include <mutex>
 #include <cfloat>
 #include <climits>
 #include <cmath>
@@ -583,7 +584,9 @@ void LogLine_(const char* Cat, ELogVerbosity::Type Level, const TCHAR* Text); ex
 #define TRACE_CPUPROFILER_EVENT_SCOPE_STR(...)
 #define TRACE_CPUPROFILER_EVENT_SCOPE_TEXT(...)
 #define UE_LOG(Cat, Level, Fmt, ...) do { (void)Cat; if (ELogVerbosity::Level <= GLogLevel) LogLine_(Cat, ELogVerbosity::Level, *FString::Printf(Fmt, ##__VA_ARGS__)); } while (0)
-struct FCriticalSection { void Lock() {} void Unlock() {} }; struct FScopeLock { FScopeLock(FCriticalSection*) {} ~FScopeLock() {} void Unlock() {} };
+/** A real one, because a save can be written on a thread of its own. Copying gives a new one that nobody holds. */
+struct FCriticalSection { std::recursive_mutex M_; FCriticalSection() {} FCriticalSection(const FCriticalSection&) {} FCriticalSection& operator=(const FCriticalSection&) { return *this; } void Lock() { M_.lock(); } void Unlock() { M_.unlock(); } };
+struct FScopeLock { FCriticalSection* On_; FScopeLock(FCriticalSection* C) : On_(C) { if (On_) On_->Lock(); } FScopeLock(const FScopeLock&) = delete; ~FScopeLock() { Unlock(); } void Unlock() { if (On_) On_->Unlock(); On_ = nullptr; } };
 struct FDelegateHandle { uint64 Id = 0; bool IsValid() const { return Id != 0; } void Reset() { Id = 0; } bool operator==(const FDelegateHandle& O) const { return Id == O.Id; } static FDelegateHandle New() { static uint64 Next = 0; FDelegateHandle H; H.Id = ++Next; return H; } };
 class UObject; bool ObjectAlive_(const UObject*);
 template <class S> struct TDelegate; template <class S> struct TMulticastDelegate;

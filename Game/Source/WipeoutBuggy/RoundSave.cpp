@@ -20,9 +20,11 @@
 #include "Handbag.h"
 #include "Items.h"
 #include "LootField.h"
+#include "Misc/CoreDelegates.h"
 #include "MapTrick.h"
 #include "MergedTowers.h"
 #include "MovingWater.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Profile.h"
 #include "Surprises.h"
 #include "TankActor.h"
@@ -113,7 +115,13 @@ namespace RoundFile
 using namespace RoundFile;
 
 FRoundSave& FRoundSave::Get() { static FRoundSave One; return One; }
-FRoundSave::FRoundSave() : File(TEXT("Round"), FSafeFile::IsTest()) {}
+FRoundSave::FRoundSave() : File(TEXT("Round"), FSafeFile::IsTest())
+{
+	// Whoever closes the game loses nothing that was on its way to the disk. A crash waits only a moment, because the writer may be a part of it.
+	FCoreDelegates::OnPreExit.AddLambda([this] { Finish(); });
+	FCoreDelegates::GetApplicationWillTerminateDelegate().AddLambda([this] { Writer.WaitAtMost(5.0); });
+	FCoreDelegates::OnHandleSystemError.AddLambda([this] { Writer.WaitAtMost(3.0); });
+}
 
 // ---------------------------------------------------------------- the file
 
@@ -127,16 +135,35 @@ void FRoundSave::Open()
 	Held = Part(Root, TEXT("round"));
 }
 
-void FRoundSave::Write()
+void FRoundSave::Write(bool bWaits)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_RoundSave_Text);
 	const double From = FPlatformTime::Seconds();
 	const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 	Root->SetNumberField(TEXT("version"), 1);
 	Root->SetNumberField(TEXT("rounds"), Rounds);
 	if (Held) Root->SetObjectField(TEXT("round"), Held);
-	bUnsaved = !File.Save(Root);
+	FString ForFile = FSafeFile::MakeText(Root);
+	TextMs = float((FPlatformTime::Seconds() - From) * 1000.0);
+	Writer.Give(MoveTemp(ForFile));
 	SinceTry = 0.f;
-	WriteMs = (float)((FPlatformTime::Seconds() - From) * 1000.0);
+	if (bWaits || !bBeside) Finish();
+}
+
+void FRoundSave::Finish()
+{
+	Writer.Wait();
+	Hear();
+}
+
+void FRoundSave::Hear()
+{
+	FSaveWriter::FDone Done;
+	if (!Writer.Take(Done)) return;
+	bUnsaved = !Done.bGood;
+	SinceTry = 0.f;
+	FilesMs = Done.Ms;
+	UE_LOG(LogTemp, Display, TEXT("Round %s: %.2f ms to look at it, %.2f ms for the text (%d characters), %.2f ms for the files%s"), bUnsaved ? TEXT("NOT saved") : TEXT("saved"), LookMs, TextMs, Done.Characters, FilesMs, bBeside ? TEXT(" beside the game") : TEXT(""));
 }
 
 bool FRoundSave::Has(const UProfile& Me) { Open(); return Held && Rounds == Me.Rounds(); }
@@ -149,19 +176,22 @@ void FRoundSave::Keep(const ARoundGame& Round, const UProfile& Me)
 {
 	if (!bOn || !CanKeep(Round) || HasGuest()) return;
 	Open();
+	const double From = FPlatformTime::Seconds();
 	Held = Picture(Round, Me);
+	LookMs = float((FPlatformTime::Seconds() - From) * 1000.0);
 	Rounds = Me.Rounds();
 	Of = &Round; Serial = Round.Serial; bLeft = false;
-	Write();
+	Write(false);
 }
 
 void FRoundSave::BeforeWave(const ARoundGame& Round) { if (const UProfile* Me = UProfile::Get(&Round)) Keep(Round, *Me); }
 
 void FRoundSave::Watch(const ARoundGame& Round, const UProfile& Me, float RealDt)
 {
-	if (bUnsaved && (SinceTry += RealDt) >= 5.f) Write();
+	Hear();
+	if (bUnsaved && (SinceTry += RealDt) >= 5.f && !Writer.IsBusy()) Write(false);
 	// Somebody else's round ended or was left. That counted as one more round, and the player's own one still has to fit.
-	if (bOwnWaits && Held && Rounds != Me.Rounds()) { Rounds = Me.Rounds(); Write(); }
+	if (bOwnWaits && Held && Rounds != Me.Rounds()) { Rounds = Me.Rounds(); Write(true); }
 	if (HasGuest()) return;
 	bOwnWaits = false;
 	// Won, lost, or started over from the F1 menu.
@@ -180,7 +210,7 @@ void FRoundSave::Forget()
 	const bool bHad = Held.IsValid();
 	Held.Reset(); Of.Reset(); Serial = -1; bLeft = bTravels = false;
 	// Emptied and not deleted: a missing file would send us to the copy from before.
-	if (bHad) Write();
+	if (bHad) Write(true);
 }
 
 // ---------------------------------------------------------------- what's in it
@@ -919,7 +949,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 FString FRoundSave::Told(const UProfile& Me)
 {
 	if (!Has(Me)) return TEXT("nothing");
-	return FString::Printf(TEXT("%s, %s, %d towers, %d weapons, %d XP, %s in %.1f ms"), *Word(TEXT("map")).ToString(), *Line(), Parts(Held, TEXT("towers")).Num(), Parts(Held, TEXT("weapons")).Num(), Whole(Held, TEXT("xp")), bUnsaved ? TEXT("NOT written") : TEXT("written"), WriteMs);
+	return FString::Printf(TEXT("%s, %s, %d towers, %d weapons, %d XP, %s, %.1f ms of the picture, files %.1f ms"), *Word(TEXT("map")).ToString(), *Line(), Parts(Held, TEXT("towers")).Num(), Parts(Held, TEXT("weapons")).Num(), Whole(Held, TEXT("xp")), bUnsaved ? TEXT("NOT written") : TEXT("written"), LookMs + TextMs + (bBeside ? 0.f : FilesMs), FilesMs);
 }
 
 namespace

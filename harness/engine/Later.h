@@ -1,6 +1,13 @@
 #pragma once
+#include <chrono>
+#include <future>
+#include <memory>
+#include <thread>
+#include <unistd.h>
 // What the game's speed and look code asks of Unreal. Nothing in here does anything: the harness draws nothing and loads nothing.
 #define RETURN_QUICK_DECLARE_CYCLE_STAT(Name, Group) return TStatId()
+enum EThreadPriority { TPri_Normal, TPri_AboveNormal, TPri_BelowNormal, TPri_Highest, TPri_Lowest, TPri_SlightlyBelowNormal, TPri_TimeCritical };
+struct FPlatformTLS { static uint32 GetCurrentThreadId() { return uint32(gettid()); } };
 template <class T> struct TObjectKey { const T* P = nullptr; TObjectKey() {} TObjectKey(const T* X) : P(X) {} bool operator==(const TObjectKey& O) const { return P == O.P; } T* ResolveObjectPtr() const { return const_cast<T*>(P); } };
 template <class T> uint32 GetTypeHash(const TObjectKey<T>& K) { return GetTypeHash((const void*)K.P); }
 enum class EDelayedRegisterRunPhase : uint8 { StartOfEnginePreInit, FileSystemReady, TaskGraphSystemReady, StatSystemReady, IniSystemReady, EarliestPossiblePluginsLoaded, ShaderTypesReady, PreObjectSystemReady, ObjectSystemReady, DeviceProfileManagerReady, EndOfEngineInit };
@@ -13,7 +20,18 @@ struct FCrc { static uint32 MemCrc32(const void* Data, int32 Len, uint32 Crc = 0
 enum class EAsyncExecution { TaskGraph, TaskGraphMainThread, Thread, ThreadPool, LargeThreadPool };
 template <class T> struct TSharedFuture { TSharedPtr<T> V; bool IsValid() const { return V.IsValid(); } bool IsReady() const { return true; } const T& Get() const { return *V; } void Wait() const {} };
 template <class T> struct TFuture { TSharedPtr<T> V; bool IsValid() const { return V.IsValid(); } bool IsReady() const { return true; } T Get() { return *V; } TSharedFuture<T> Share() { return TSharedFuture<T>{V}; } operator TSharedFuture<T>() { return TSharedFuture<T>{V}; } void Wait() const {} };
-template <> struct TFuture<void> { bool IsValid() const { return true; } bool IsReady() const { return true; } void Get() {} void Wait() const {} };
+template <> struct TFuture<void> { std::shared_ptr<std::shared_future<void>> On_; bool IsValid() const { return true; } bool IsReady() const { return !On_ || On_->wait_for(std::chrono::seconds(0)) == std::future_status::ready; } void Get() { Wait(); } void Wait() const { if (On_) On_->wait(); } bool WaitFor(const FTimespan& T) const { return !On_ || On_->wait_for(std::chrono::duration<double>(T.GetTotalSeconds())) == std::future_status::ready; } };
+/** Runs it right here, except in the save tests, which want a real thread beside the game. */
+struct FHarnessThreads { static inline bool bReal = false; };
+template <class F> TFuture<void> AsyncThread(F&& f, uint32 = 0, EThreadPriority = TPri_Normal)
+{
+	TFuture<void> X;
+	if (!FHarnessThreads::bReal) { f(); return X; }
+	std::packaged_task<void()> Job(std::forward<F>(f));
+	X.On_ = std::make_shared<std::shared_future<void>>(Job.get_future().share());
+	std::thread(std::move(Job)).detach();
+	return X;
+}
 template <class F> auto Async(EAsyncExecution, F&& f) { using R = std::invoke_result_t<F&>; if constexpr (std::is_void_v<R>) { f(); return TFuture<void>(); } else { TFuture<R> X; X.V = MakeShared<R>(f()); return X; } }
 struct FShaderPipelineCache { static uint32 NumPrecompilesRemaining() { return 0; } static bool IsPrecompiling() { return false; } };
 inline uint32 GSwapBufferTime = 0; inline int32 GNumDrawCallsRHI[4] = {}; inline int32 GNumPrimitivesDrawnRHI[4] = {}; inline TCHAR GErrorHist[16] = {};

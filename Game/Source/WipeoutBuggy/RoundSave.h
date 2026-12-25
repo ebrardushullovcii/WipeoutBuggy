@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "SafeFile.h"
+#include "SaveWriter.h"
 
 class ARoundGame;
 class FJsonObject;
@@ -11,6 +12,7 @@ class UProfile;
  * One round, put away between two waves: map, difficulty, wave, tank, XP, towers, weapons, effects, car and driver. It lives in Round.json beside the profile.
  * It's written when a wave is cleared, when the world stands still between waves, and right before the next wave starts. Nothing is written in the middle of a fight,
  * so whoever leaves there starts that wave again. When a round ends, the file is emptied, so a lost round stays lost.
+ * The round is turned into text right there. The files are written beside the game (SaveWriter.h), and leaving the round or the game waits for them.
  * MenuContinue.cpp has the menu's side of it and the F1 page.
  */
 class FRoundSave
@@ -28,6 +30,8 @@ public:
 	bool CanWait(const ARoundGame& Round, const UProfile& Me);
 
 	void Keep(const ARoundGame& Round, const UProfile& Me);
+	/** Waits until everything is in the files. For leaving a round and closing the game, never while somebody plays. */
+	void Finish();
 	/** Right before a wave starts. */
 	void BeforeWave(const ARoundGame& Round);
 	/** Every frame, after the round was paid. */
@@ -59,6 +63,8 @@ public:
 
 	// ---- for the F1 menu
 	static inline bool bOn = true;
+	/** Off writes the files right away, in the middle of the picture, as it was before. */
+	static inline bool bBeside = true;
 	/** What's in it, in a few words. */
 	FString Told(const UProfile& Me);
 	/** Saves, starts the round again from that, saves once more, and says what isn't the same. Nothing when all of it is. */
@@ -72,17 +78,22 @@ public:
 	bool bUnsaved = false;
 	/** On the way to the map where the round was. The menus there go on with it. */
 	bool bTravels = false;
-	float WriteMs = 0.f;
+	/** What it took of the picture, once to look at the round and once to make text of it, and what the files took after that. */
+	float LookMs = 0.f, TextMs = 0.f, FilesMs = 0.f;
 
 private:
 	FRoundSave();
 	void Open();
-	void Write();
+	/** With bWaits it comes back when the files are written. */
+	void Write(bool bWaits);
+	/** What the writer has to say, once it's done. */
+	void Hear();
 	static TSharedRef<FJsonObject> Picture(const ARoundGame& Round, const UProfile& Me);
 	/** The car, the surfers and the wave from the part "moment". */
 	static void PutMoment(ARoundGame& Round, const TSharedPtr<FJsonObject>& Moment);
 
 	FSafeFile File;
+	FSaveWriter Writer{ File };
 	/** The round itself, or nothing. */
 	TSharedPtr<FJsonObject> Held;
 	/** How many rounds the profile had finished when it was saved. An old file that turns up again doesn't fit any more. */
