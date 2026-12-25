@@ -177,6 +177,7 @@ public:
 
 private:
 	void Begin(FRacer& R);
+	void StepRace(float Step);
 	const UBuggyTuning& PlayerTuning() const;
 	void TellTop(FRacer& X) const;
 	void DressPlayer();
@@ -245,6 +246,10 @@ private:
 
 	ERacePhase Phase = ERacePhase::Count;
 	float Clock = 0.f, ScoreAge = 99.f, CallAge = 99.f, Wipe = 0.f, WrongWay = 0.f, DoneAge = 0.f, FirstFinish = -1.f, GasAge = -1.f, BounceClock = 0.f;
+	/** Fixed 60 Hz race logic step so races play at every frame rate the way they play at 60 FPS. */
+	static constexpr float RaceBeatStep = 1.f / 60.f;
+	float BeatLeft = 0.f;
+	bool bBeatStarted = false;
 	int32 SeenTuning = 0;
 	TArray<TPair<TWeakObjectPtr<AActor>, int32>> LapSigns;
 	int32 ShownLap = 0;

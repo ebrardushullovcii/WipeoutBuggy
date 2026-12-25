@@ -159,6 +159,9 @@ public:
 	/** Lets a test or a replay drive instead of the player. */
 	bool bAutoDrive = false;
 	FBuggyInput AutoInput;
+	/** When true, race AI inputs are latched on the race director's fixed 60 Hz step instead of every render frame. Human input is unaffected. */
+	bool bRaceAutoLatch = false;
+	void LatchAutoInput();
 	/** Disable unused overlap checks on buggy components and throttle Driver skeletal anim to 30 Hz (OPT: BuggyClean). */
 	static inline bool bCleanBuggy = true;
 	/** Metres. A car higher above the ground than this is in a jump, not lying on its roof or side, so it gets no hop. F1, page Driving. */

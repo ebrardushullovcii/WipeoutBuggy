@@ -176,8 +176,8 @@ void ARaceDirector::TellTop(FRacer& X) const { X.CarTop = X.Rival->OwnTop(); X.C
 void ARaceDirector::Begin(FRacer& X)
 {
 	const FTransform& At = Track->Grid[FMath::Clamp(X.Row.Grid - 1, 0, Track->Grid.Num() - 1)];
-	if (X.Rival) { X.Rival->ClimbBackOn(); X.Rival->TuneTo(X.Type, PlayerTuning()); X.Rival->SetGhost(false); TellTop(X); X.Want = 0.f; X.Keeps = 0.93f; X.Rival->SetSpeed(X.CarTop, X.CarBoost); X.Rival->Input = FBuggyInput(); X.Rival->bHold = true; }
-	else { X.Car->ForgetKeys(); X.Car->bHold = true; X.Car->bAutoDrive = bBot; X.Car->AutoInput = FBuggyInput(); X.Row = BotRow; X.Row.Title = TEXT("You"); X.Row.Grid = 8; }
+	if (X.Rival) { X.Rival->ClimbBackOn(); X.Rival->TuneTo(X.Type, PlayerTuning()); X.Rival->SetGhost(false); TellTop(X); X.Want = 0.f; X.Keeps = 0.93f; X.Rival->SetSpeed(X.CarTop, X.CarBoost); X.Rival->Input = FBuggyInput(); X.Rival->bHold = true; X.Rival->bManualLatch = true; X.Rival->LatchInput(); }
+	else { X.Car->ForgetKeys(); X.Car->bHold = true; X.Car->bAutoDrive = bBot; X.Car->bRaceAutoLatch = true; X.Car->AutoInput = FBuggyInput(); if (X.Car->bAutoDrive) X.Car->LatchAutoInput(); X.Row = BotRow; X.Row.Title = TEXT("You"); X.Row.Grid = 8; }
 	X.PutAt(At.GetLocation(), At.GetRotation().GetForwardVector(), 0.f);
 	X.AddBoost(-1.f);
 	X.AddBoost(X.bPlayer ? 0.35f : 0.3f);
@@ -245,6 +245,8 @@ void ARaceDirector::Restart()
 	Dice.Initialize(Seed ? Seed + Runs : FMath::Rand());
 	Phase = ERacePhase::Count;
 	Clock = -R("CountSeconds") - 0.7f;
+	BeatLeft = 0.f;
+	bBeatStarted = false;
 	Score = StyleHits = GaragePoints = 0;
 	ScoreAge = CallAge = PlaceAge = HurtAge = UsedAge = 99.f;
 	bNewBest = bTried = bMissed = bOpenedMap = false;
@@ -299,11 +301,40 @@ void ARaceDirector::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Race);
 	Super::Tick(Dt);
 	Dt = FMath::Min(Dt, 0.1f);
-	Clock += Dt;
 	ScoreAge += Dt; CallAge += Dt; PlaceAge += Dt; HurtAge += Dt; UsedAge += Dt;
 	for (FRaceFeed& F : Feed) F.Age += Dt;
 	Feed.RemoveAll([](const FRaceFeed& F) { return F.Age > 3.5f; });
+	if (Phase == ERacePhase::Done) DoneAge += Dt;
 
+	// Driving numbers from the F1 menu count right away, and the rivals keep up with them.
+	if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning && PlayerId >= 0 && !IsTest())
+	{
+		DressPlayer();
+		Hunt.SetCarTop(PlayerTuning().TopSpeed);
+		for (FRacer& X : Racers) if (X.Rival) { X.Rival->TuneTo(X.Type, PlayerTuning()); TellTop(X); }
+	}
+
+	PlayerKeys(Dt);
+	BeatLeft += Dt;
+	if (!bBeatStarted) { bBeatStarted = true; BeatLeft = FMath::Max(BeatLeft, RaceBeatStep); }
+	while (BeatLeft >= RaceBeatStep - 1e-5f)
+	{
+		BeatLeft = FMath::Max(BeatLeft - RaceBeatStep, 0.f);
+		StepRace(RaceBeatStep);
+	}
+	MakeWarnings();
+	MakeEffects(Dt);
+	Sound->FollowRace(Dt);
+}
+
+void ARaceDirector::StepRace(float Step)
+{
+	for (FRacer& X : Racers)
+	{
+		if (X.Rival) X.Rival->LatchInput();
+		else if (X.Car && X.Car->bAutoDrive) X.Car->LatchAutoInput();
+	}
+	Clock += Step;
 	if (Phase == ERacePhase::Count && Clock >= 0.f)
 	{
 		Phase = ERacePhase::Race;
@@ -315,29 +346,16 @@ void ARaceDirector::Tick(float Dt)
 			Call = TEXT("FLYING START!"); CallSub = TEXT("Boost for you"); CallAge = 0.f;
 		}
 	}
-	if (Phase == ERacePhase::Done) DoneAge += Dt;
-
-	// Driving numbers from the F1 menu count right away, and the rivals keep up with them.
-	if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning && PlayerId >= 0 && !IsTest())
-	{
-		DressPlayer();
-		Hunt.SetCarTop(PlayerTuning().TopSpeed);
-		for (FRacer& X : Racers) if (X.Rival) { X.Rival->TuneTo(X.Type, PlayerTuning()); TellTop(X); }
-	}
 
 	Look();
 	NewLap();
-	MowCorn(Dt);
-	Rank(Dt);
-	PlayerKeys(Dt);
-	Drive(Dt);
-	FRaceRunUp::Push(*this, Dt);
-	Watch(Dt);
-	MoveItems(Dt);
-	MoveBridges(Dt);
-	MakeWarnings();
-	MakeEffects(Dt);
-	Sound->FollowRace(Dt);
+	MowCorn(Step);
+	Rank(Step);
+	Drive(Step);
+	FRaceRunUp::Push(*this, Step);
+	Watch(Step);
+	MoveItems(Step);
+	MoveBridges(Step);
 
 	if (Phase == ERacePhase::Race)
 	{
