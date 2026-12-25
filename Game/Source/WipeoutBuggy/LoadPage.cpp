@@ -4,6 +4,7 @@
 #include "RoundArt.h"
 #include "RoundGame.h"
 #include "RoundPreload.h"
+#include "Settle.h"
 #include "SoundBoard.h"
 #include "SpeedSwitches.h"
 #include "TuneMenu.h"
@@ -26,8 +27,14 @@ namespace LoadPage
 			[] { const FSpeedSwitch* Sw = Switch(); return Sw ? Sw->Now : 0; }, [](int32 To) { if (FSpeedSwitch* Sw = Switch()) FSpeedSwitches::Set(*Sw, To); }).Starts(0).EveryCar();
 		P.Number(TEXT("Time per picture for getting models ready"), TEXT(" ms"), "LoadPoolMs", .1, .1, 5, 1, [] { return double(FRoundArt::PoolMs); }, [](double V) { FRoundArt::PoolMs = float(V); }).EveryCar();
 
+		P.Switch(TEXT("The loading screen stays until the pictures run smoothly"), "SettleOn", [] { return FSettle::bOn; }, [](bool b) { FSettle::bOn = b; }).EveryCar();
+		P.Number(TEXT("So long without a picture over 33 ms"), TEXT(" s"), "SettleSmooth", .05, 0, 2, 2, [] { return double(FSettle::SmoothFor); }, [](double V) { FSettle::SmoothFor = float(V); }).EveryCar();
+		P.Number(TEXT("But never longer than"), TEXT(" s"), "SettleMost", .25, 0, 5, 2, [] { return double(FSettle::Most); }, [](double V) { FSettle::Most = float(V); }).EveryCar();
+
 		const auto Show = [&P](const TCHAR* Name, const TCHAR* Unit, int32 Digits, TFunction<double()> Get) { P.Number(Name, Unit, NAME_None, 1, 0, 1e6, Digits, MoveTemp(Get), [](double) {}).OnlyShown(); };
 		Show(TEXT("This level opened in"), TEXT(" s"), 1, [] { return FLoadBook::Now().Open / 1000.0; });
+		Show(TEXT("The loading screen stayed for so long after that"), TEXT(" s"), 2, [] { return double(FSettle::LastSeconds); });
+		Show(TEXT("The longest picture behind it"), TEXT(" ms"), 0, [] { return double(FSettle::LastLongest); });
 		Show(TEXT("Longest picture since then"), TEXT(" ms"), 0, [] { return FLoadBook::Now().Longest; });
 		Show(TEXT("Pictures over 33 ms since then"), TEXT(""), 0, [] { return double(FLoadBook::Now().Slow); });
 		Show(TEXT("Models and pictures for this round"), TEXT(""), 0, [] { return double(FRoundArt::LastCount); });

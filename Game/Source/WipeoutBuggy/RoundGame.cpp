@@ -415,13 +415,14 @@ void ARoundGame::Tick(float Dt)
 		TakeCar();
 		if (!Had.IsNone()) CarInfo.StartingWeapon = Had;
 	}
-	if (Waiting > 0.f)
+	if (Buggy) Buggy->bWaits = bSettling;
+	if (Waiting > 0.f && !bSettling)
 	{
 		Waiting -= FMath::Min(FApp::GetDeltaTime(), 0.05);
 		if (Waiting <= 0.f) { Waiting = 0.f; UGameplayStatics::SetGamePaused(this, bBuilding || bMenu || bLooting); }
 	}
 	const bool bPaused = GetWorld()->IsPaused() || bFreezeVisuals;
-	if (!bPaused)
+	if (!bPaused && !bSettling)
 	{
 		// Slow frames are cut into steps, so fast waves never skip a surfer.
 		const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt / 0.034f), 1, 4);
