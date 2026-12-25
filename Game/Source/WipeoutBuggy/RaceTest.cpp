@@ -337,7 +337,7 @@ void ARaceTest::Trip(UWorld* Coast)
 		if (!W || (T->Wait -= FMath::Min(Dt, 0.1f)) > 0.f) return true;
 		UProfile& Me = *Game->GetSubsystem<UProfile>();
 		const ARaceGameMode* Mode = W->GetAuthGameMode<ARaceGameMode>();
-		ARaceDirector* Race = Mode ? Mode->GetDirector() : nullptr;
+		ARaceDirector* Director = Mode ? Mode->GetDirector() : nullptr;
 		switch (T->Step)
 		{
 		case 0:
@@ -360,19 +360,19 @@ void ARaceTest::Trip(UWorld* Coast)
 			T->Step = 1; T->Wait = 8.f;
 			break;
 		case 1:
-			if (!Race) { Check(TEXT("the race level opened"), false); T->Step = 9; break; }
-			Check(TEXT("the race level opened, with eight racers"), Race->GetRacers().Num() == ARaceDirector::RivalCount + 1);
+			if (!Director) { Check(TEXT("the race level opened"), false); T->Step = 9; break; }
+			Check(TEXT("the race level opened, with eight racers"), Director->GetRacers().Num() == ARaceDirector::RivalCount + 1);
 			Check(TEXT("no round is running here"), Cast<ARoundController>(W->GetFirstPlayerController()) == nullptr);
-			Check(TEXT("in the car from the menu"), Race->GetPlayer() && Race->GetPlayer()->Car->Model().Name == Me.Loadout().Car);
+			Check(TEXT("in the car from the menu"), Director->GetPlayer() && Director->GetPlayer()->Car->Model().Name == Me.Loadout().Car);
 			Picture(TEXT("race"));
 			T->Step = 2; T->Wait = 1.f;
 			break;
 		case 2:
-			if (!Race || Race->GetPhase() != ERacePhase::Done || Race->GetDoneAge() < 3.f) { T->Wait = 0.5f; break; }
+			if (!Director || Director->GetPhase() != ERacePhase::Done || Director->GetDoneAge() < 3.f) { T->Wait = 0.5f; break; }
 			{
-				const bool bWon = Race->GetPlayer()->Place == 1;
-				UE_LOG(LogTemp, Display, TEXT("RaceTrip: place %d, %d points before, %d for the race, %d now"), Race->GetPlayer()->Place, T->Before, Race->GetGaragePoints(), Me.Points());
-				Check(TEXT("the points on the sign are the points in the garage"), Me.Points() - T->Before == Race->GetGaragePoints());
+				const bool bWon = Director->GetPlayer()->Place == 1;
+				UE_LOG(LogTemp, Display, TEXT("RaceTrip: place %d, %d points before, %d for the race, %d now"), Director->GetPlayer()->Place, T->Before, Director->GetGaragePoints(), Me.Points());
+				Check(TEXT("the points on the sign are the points in the garage"), Me.Points() - T->Before == Director->GetGaragePoints());
 				Check(TEXT("winning opens the next map, losing doesn't"), Me.Owns("Map", To) == bWon);
 				Picture(TEXT("result"));
 			}
@@ -383,7 +383,7 @@ void ARaceTest::Trip(UWorld* Coast)
 			T->Step = 4; T->Wait = 8.f;
 			break;
 		case 4:
-			Check(TEXT("back on the coast, with its menus"), !Race && Cast<ARoundController>(W->GetFirstPlayerController()));
+			Check(TEXT("back on the coast, with its menus"), !Director && Cast<ARoundController>(W->GetFirstPlayerController()));
 			if (const ARoundController* C = Cast<ARoundController>(W->GetFirstPlayerController()); C && C->Menu())
 			{
 				Check(TEXT("the race's card is up"), C->Menu()->Current() == EMenu::Map && C->Menu()->ShownRace == SMenuScreens::RaceTo(To));
