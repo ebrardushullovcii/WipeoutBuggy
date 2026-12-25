@@ -584,8 +584,8 @@ namespace
 	    in Unreal and stop from every side. A wrongly exported piece shows up here by itself. */
 	static void TestEveryMapStopsTheRightWay()
 	{
-		// Closed parts that are inside out today, in the files Unreal imports too. All are out of a car's reach. docs/findings/inside-out.md has them. Take one out here when it's repaired.
-		const std::map<std::string, int32> Known = { { "Water_tank", 8 }, { "Ice_bridge", 1 }, { "Rock_arch_bridge", 1 } };
+		// Closed parts that may stay inside out: none since 25 December, when the last three were turned round. docs/findings/inside-out.md has how. A new one goes in here as { "Its_name", how many }.
+		const std::map<std::string, int32> Known;
 		int32 Maps = 0;
 		for (const char* Name : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski", "SaltRush", "PipeDream", "DownTheDrain", "BlackRun", "FinalBoardingCall", "AbandonShip", "ShortCut" })
 		{
