@@ -4,8 +4,10 @@
 GAME ?= ../Game/Source/WipeoutBuggy
 OUT  ?= build
 CXX  := clang++
-FLAGS := -std=c++20 -fms-extensions -O3 -march=native -g1 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -w -Iengine -I$(OUT)/inc -I$(GAME)
+FLAGS := -std=c++20 -fms-extensions -O3 -march=native -g1 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -w -isystem engine -isystem $(OUT)/inc -I$(GAME)
 FLAGS += $(if $(filter write,$(PROFILE)),-fprofile-instr-generate)$(if $(filter read,$(PROFILE)),-fprofile-instr-use=$(OUT)/rounds.profdata -Wno-everything)
+# Match MSVC C4458 on the PC: a local or parameter hiding a class member is an error in Game/Source.
+GAME_FLAGS := $(filter-out -w,$(FLAGS)) -Wno-everything -Werror=shadow -Werror=shadow-field-in-constructor -Werror=shadow-uncaptured-local
 WRAP := -Wl,--wrap=_ZN10ARoundGame12SurferBeatenER7FSurferRK11FDamageFrom -Wl,--wrap=_ZN6ACrowd4DrawEf -Wl,--wrap=_ZN8AArsenal4DrawEf -Wl,--wrap=_ZN10UPuffField3AddERK5FPuff -Wl,--wrap=_ZN10UPuffField7AdvanceEf $(if $(filter write,$(PROFILE)),-fprofile-instr-generate)
 GAMEOBJ := $(filter-out $(OUT)/game/PlantDraw.o $(OUT)/game/FilmTape.o $(OUT)/game/SpeedMaterials.o,$(patsubst $(GAME)/%.cpp,$(OUT)/game/%.o,$(wildcard $(GAME)/*.cpp)))
 OWNOBJ  := $(patsubst engine/%.cpp,$(OUT)/engine/%.o,$(wildcard engine/*.cpp)) $(patsubst %.cpp,$(OUT)/own/%.o,$(wildcard *.cpp))
@@ -18,9 +20,9 @@ $(OUT)/stamp: engine/generate.py $(wildcard $(GAME)/*.h) $(wildcard $(GAME)/*.cp
 $(OUT)/game.pch: $(OUT)/stamp $(wildcard engine/*.h) $(GAME)/WipeoutBuggyPCH.h
 	$(CXX) $(FLAGS) -x c++-header $(GAME)/WipeoutBuggyPCH.h -o $@
 $(OUT)/game/%.o: $(GAME)/%.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -MMD -include-pch $(OUT)/game.pch -c $< -o $@
+	@mkdir -p $(@D); $(CXX) $(GAME_FLAGS) -MMD -include-pch $(OUT)/game.pch -c $< -o $@
 $(OUT)/GameClasses.o: $(OUT)/game.pch
-	$(CXX) $(FLAGS) -include-pch $(OUT)/game.pch -c $(OUT)/GameClasses.cpp -o $@
+	$(CXX) $(GAME_FLAGS) -include-pch $(OUT)/game.pch -c $(OUT)/GameClasses.cpp -o $@
 $(OUT)/engine/%.o: engine/%.cpp $(wildcard engine/*.h)
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -Wall -c $< -o $@
 $(OUT)/own/%.o: %.cpp $(OUT)/game.pch
