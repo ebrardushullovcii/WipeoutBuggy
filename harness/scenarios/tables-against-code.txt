@@ -1,0 +1,74 @@
+# Seeded reproducers proving table values that C++ silently clamps or ignores.
+# Each pair changes a CSV number drastically (or sets it to the clamp limit)
+# on the same seed; identical results prove the table value had no effect.
+name: Tables against code reproducers
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 25
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+place: -115 -33 0
+
+# 1. BlackHoleDrain level 5 Slow = 0.70 is silently clamped to rules.MostSlow = 0.55
+#    on normal surfers (SlowTaken = 1). With low damage so surfers walk through the slow,
+#    Slow = 0.70 and Slow = 0.55 produce identical fights while raising MostSlow to 0.75 changes it.
+[BlackHoleDrain_Slow_070]
+wave 6: 25 Surfer in groups of 5 on road 1 from 0 over 8
+weapon: BlackHoleDrain 5
+set: weapon_levels.BlackHoleDrain_5.Damage = 1
+
+[BlackHoleDrain_Slow_055]
+wave 6: 25 Surfer in groups of 5 on road 1 from 0 over 8
+weapon: BlackHoleDrain 5
+set: weapon_levels.BlackHoleDrain_5.Damage = 1
+set: weapon_levels.BlackHoleDrain_5.Slow = 0.55
+
+[BlackHoleDrain_Slow_070_Unclamped]
+wave 6: 25 Surfer in groups of 5 on road 1 from 0 over 8
+weapon: BlackHoleDrain 5
+set: weapon_levels.BlackHoleDrain_5.Damage = 1
+set: rules.MostSlow = 0.75
+
+# 2. InflatableFlamingo Interval (1.6 -> 1.1 across levels 1-5) is never read in C++.
+[Flamingo_Interval_Default]
+wave 6: 25 Surfer in groups of 5 on road 1 from 0 over 8
+weapon: InflatableFlamingo 5
+
+[Flamingo_Interval_10x]
+wave 6: 25 Surfer in groups of 5 on road 1 from 0 over 8
+weapon: InflatableFlamingo 5
+set: weapon_levels.InflatableFlamingo_5.Interval = 11
+
+# 3. Lighthouse and LifeguardPost Base Interval rows in tower_stats.csv are never read.
+[Lighthouse_Interval_Default]
+wave 6: 25 Surfer in groups of 5 on road 1 from 0 over 8
+tower: Lighthouse 0/0 on square 7
+
+[Lighthouse_Interval_10x]
+wave 6: 25 Surfer in groups of 5 on road 1 from 0 over 8
+tower: Lighthouse 0/0 on square 7
+set: tower_stats.Lighthouse_Base_0_Interval.Value = 10
+
+[LifeguardPost_Interval_Default]
+wave 6: 25 Surfer in groups of 5 on road 1 from 0 over 8
+tower: LifeguardPost 0/0 on square 7
+
+[LifeguardPost_Interval_10x]
+wave 6: 25 Surfer in groups of 5 on road 1 from 0 over 8
+tower: LifeguardPost 0/0 on square 7
+set: tower_stats.LifeguardPost_Base_0_Interval.Value = 20
+
+# 4. Tsunami merge effect rows in merge_effect_stats.csv are never read in C++.
+[Tsunami_Effect_On]
+wave 6: 60 Surfer in groups of 10 on road 1 from 0 over 8
+weapon: Tsunami 1
+
+[Tsunami_Effect_Off]
+wave 6: 60 Surfer in groups of 10 on road 1 from 0 over 8
+weapon: Tsunami 1
+set: merge_effect_stats.Tsunami_On.Value = 0
