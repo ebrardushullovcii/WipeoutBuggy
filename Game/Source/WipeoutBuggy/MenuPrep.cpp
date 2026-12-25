@@ -20,7 +20,7 @@ namespace
 	const FMapCard Maps[] = {
 		{ "Coast", TEXT("Sunbreak Cay"), TEXT("Green hills, sandy beaches, and surfers arriving by ship."), TEXT("overview"), TEXT("overview") },
 		{ "Redwater", TEXT("Redwater"), TEXT("A hot red canyon with a tall tank and nowhere to hide."), TEXT("map-redwater"), TEXT("map-redwater") },
-		{ "Dam", TEXT("The giant dam"), TEXT("The biggest tank of all, and the surfer king is on his way."), TEXT("map-dam"), TEXT("map-dam") },
+		{ "Dam", TEXT("The giant dam"), TEXT("The biggest tank of all, and the Surfer king is on his way."), TEXT("map-dam"), TEXT("map-dam") },
 		{ "Ship", TEXT("Unsinkable 7"), TEXT("A cruise ship that leans, and everything on deck slides along."), TEXT("map-ship"), TEXT("map-ship") },
 		{ "Corn", TEXT("Crop Circle County"), TEXT("Drive the tall corn flat, and the surfers follow your lanes."), TEXT("map-corn"), TEXT("map-corn") },
 		{ "Airport", TEXT("Lost Luggage International"), TEXT("Turn the luggage belts around, and stay off the runway for Flight 9."), TEXT("map-airport"), TEXT("map-airport") },

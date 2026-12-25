@@ -539,7 +539,7 @@ void SRaceScreens::Result(const FPainter& P) const
 	struct FButton { FName Id; FString Text; TFunction<void()> Act; };
 	TArray<FButton> Buttons;
 	if (!Next.IsNone()) Buttons.Add({ "Onward", TEXT("Next: ") + FRaceData::Get().Track(Next).Title, [C, Next] { C->GoRace(Next); } });
-	else if (bMap) Buttons.Add({ "Onward", TEXT("Defend ") + (To == "Dam" ? FString(TEXT("the dam")) : SMenuScreens::MapTitle(To)), [C] { C->GoOn(); } });
+	else if (bMap) Buttons.Add({ "Onward", TEXT("Defend ") + SMenuScreens::MapInWords(To), [C] { C->GoOn(); } });
 	Buttons.Add({ "Again", TEXT("Race again"), [C] { C->Again(); } });
 	if (Buttons.Num() < 2) Buttons.Add({ "Garage", TEXT("Garage"), [C] { C->Leave(true); } });
 	Buttons.Add({ "Menu", TEXT("Menu"), [C] { C->Leave(); } });
