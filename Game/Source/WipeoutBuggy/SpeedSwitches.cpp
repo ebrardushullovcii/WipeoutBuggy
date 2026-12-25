@@ -1609,7 +1609,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("VisDirect", TEXT("Offscreen"), TEXT("Offscreen: visibility direct on render thread"),
 		TEXT("r.Visibility.TaskSchedule"), { { TEXT("Direct (0)"), 0.f } }, true, false);
 	AddVar("Hzb", TEXT("Offscreen"), TEXT("Offscreen: HZB occlusion"), TEXT("r.HZBOcclusion"),
-		{ { TEXT("Off (0)"), 0.f }, { TEXT("Approximate (1)"), 1.f }, { TEXT("Conservative (2)"), 2.f } }, true, false);
+		{ { TEXT("Off (0)"), 0.f }, { TEXT("On (1)"), 1.f } }, true, false);	// 2 is the same, only forced on OpenGL too
+	AddVar("HideRoom", TEXT("Offscreen"), TEXT("Offscreen: room around things when testing whether they're hidden"), TEXT("r.ExpandAllOcclusionTestedBBoxesAmount"),
+		{ { TEXT("40 cm"), 40.f }, { TEXT("80 cm"), 80.f } }, false, false);
 	AddVar("AsyncEof", TEXT("Offscreen"), TEXT("Engine: EndOfFrameUpdates threading (0=GT, 1=Parallel, 2=Async)"),
 		TEXT("AllowAsyncRenderThreadUpdates|AllowAsyncRenderThreadUpdatesEditorGameWorld"),
 		{ { TEXT("Parallel (1)"), 1.f }, { TEXT("Async (2)"), 2.f } }, false, true);

@@ -149,9 +149,15 @@ namespace EnginePicture
 			}).EveryCar();
 
 		P.Choice(TEXT("HZB occlusion culling"), "EngHzbOcc",
-			[] { return TArray<FString>{ TEXT("Hardware queries (0)"), TEXT("HZB conservative (1)"), TEXT("HZB aggressive (2)") }; },
-			[] { return FMath::Clamp(GetIntVar(TEXT("r.HZBOcclusion"), 0), 0, 2); },
-			[](int32 ChoiceIdx) { SetIntVar(TEXT("r.HZBOcclusion"), FMath::Clamp(ChoiceIdx, 0, 2)); }).EveryCar();
+			[] { return TArray<FString>{ TEXT("Hardware queries (0)"), TEXT("HZB (1)") }; },
+			[] { return GetIntVar(TEXT("r.HZBOcclusion"), 0) != 0 ? 1 : 0; },
+			[](int32 ChoiceIdx) { SetIntVar(TEXT("r.HZBOcclusion"), ChoiceIdx > 0 ? 1 : 0); }).EveryCar();
+
+		// More room makes things come out from behind others a little earlier, and hides a little less.
+		P.Choice(TEXT("Room around things when testing if they're hidden"), "EngHideRoom",
+			[] { return TArray<FString>{ TEXT("None"), TEXT("40 cm"), TEXT("80 cm") }; },
+			[] { return FMath::Clamp(FMath::RoundToInt(GetFloatVar(TEXT("r.ExpandAllOcclusionTestedBBoxesAmount"), 0.f) / 40.f), 0, 2); },
+			[](int32 ChoiceIdx) { SetFloatVar(TEXT("r.ExpandAllOcclusionTestedBBoxesAmount"), FMath::Clamp(ChoiceIdx, 0, 2) * 40.f); }).EveryCar();
 
 		P.Choice(TEXT("Buffered occlusion queries"), "EngOccBuf",
 			[] { return TArray<FString>{ TEXT("1 frame (sync)"), TEXT("2 frames (default)"), TEXT("3 frames") }; },
