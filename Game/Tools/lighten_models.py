@@ -20,6 +20,9 @@ CAR_OFF = (.5, 2., 5., 12.)  # none begins near the 8.4 m of the camera behind t
 CAR_DOTS = 1.  # from 6, 26, 64 and 154 m away
 RIVAL_OFF = (.5, 1.2, 2., 5., 12.)  # rivals come and go, and thinning by .5 saves them too little to count, so they get one from 15 m
 PEOPLE = ('/Game/Art/Driver', '/Game/Art/Rider', '/Game/Art/Drivers', '/Game/Art/Race/Riders')
+# The buggy keeps its full model at every distance, also its one-paint copy. Its lighter versions put a chequered band across the rear wing,
+# which shows from the player's own camera 8 m behind it (seen on the PC on 25 December). Take it out of here again once that is repaired.
+FULL = ('/Game/Art/Car/', '/Game/Art/One/car/')
 WORTH = 300  # models with fewer triangles than this stay as they are
 
 
@@ -45,6 +48,7 @@ def numbers(path):
 
 def lighten_car(mesh):
     """The same for a piece of a car. Versions it brought along are replaced. The mesh remembers that it has been here, and isn't saved."""
+    if mesh.get_path_name().startswith(FULL): return [mesh.get_num_triangles(0)]
     if mesh.get_num_triangles(0) < WORTH or mesh.get_editor_property('nanite_settings').enabled: return [mesh.get_num_triangles(0)]
     off, mark = numbers(mesh.get_path_name()); made = list(ue.LighterTools.lighten(mesh, off, CAR_DOTS, True))
     if not made: raise RuntimeError(f'{mesh.get_name()}: no lighter versions')
