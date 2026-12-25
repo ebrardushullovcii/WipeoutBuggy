@@ -414,13 +414,15 @@ if (allCode) {
 const dashed = n => n.replace(/(?<=[^A-Z])(?=[A-Z])/g, '-').toLowerCase(), slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const iconDir = path.join(ART, 'screens/img/icons'), pictures = new Set(files(iconDir, '.png').map(f => f.slice(0, -4))), towerPictures = new Set(files(path.join(ART, 'screens/unreal/towers'), '.png').map(f => f.slice(0, -4)));
 const drawn = new Map(); for (const a of fs.existsSync(ART) ? fs.readdirSync(ART) : []) for (const f of files(path.join(ART, a, 'icons'), '.png')) drawn.set(f.slice(0, -4), `art/${a}/icons/${f}`);
-const icon = (t, r, file, from = file) => { if (!pictures.has(file)) missing(t, r, `Its picture art/screens/img/icons/${file}.png is missing.`, drawn.has(from) ? `It's drawn already: ${drawn.get(from)}. Copy it with art/icons/source/to_screens.py.` : `Make it, or check the ${t === 'cars' || t === 'drivers' ? 'DisplayName' : 'row\'s name'}, because the file is named after it.`); };
+const carArt = new Map([...(code['MenuPrep.cpp'] || '').matchAll(/\{\s*"(\w+)",\s*TEXT\("[^"]*"\),\s*TEXT\("car-([a-z0-9-]+)"\)/g)].map(m => [m[1], m[2]])), artOf = c => carArt.get(c.Name) || slug(c.DisplayName);
+const icon = (t, r, file, from = file) => { if (!pictures.has(file)) missing(t, r, `Its picture art/screens/img/icons/${file}.png is missing.`, drawn.has(from) ? `It's drawn already: ${drawn.get(from)}. Copy it with art/icons/source/to_screens.py.` : t === 'cars' ? 'Make it, or check the name the garage asks for in MenuPrep.cpp. Without that line the file is named after the DisplayName.' : `Make it, or check the ${t === 'drivers' ? 'DisplayName' : 'row\'s name'}, because the file is named after it.`); };
 if (!pictures.size) skipped.push('pictures, because art/screens/img/icons isn\'t there');
 else {
   for (const w of table('weapons')) icon('weapons', w, dashed(w.Name));
   live.effects = new Set(names('effects')); for (const e of table('effects')) icon('effects', e, dashed(e.Name));
   for (const r of table('drivers')) icon('drivers', r, `driver-${slug(r.DisplayName)}`, slug(r.DisplayName));
-  for (const c of table('cars')) if (c.Name !== 'Buggy') icon('cars', c, `car-${slug(c.DisplayName)}`, slug(c.DisplayName)); // the buggy has its own big picture
+  // A car's art has a name of its own, the one the garage asks for in MenuPrep.cpp. For most cars it is the DisplayName, but the swan pedal boat's art is called "swan boat".
+  for (const c of table('cars')) if (c.Name !== 'Buggy') icon('cars', c, `car-${artOf(c)}`, artOf(c)); // the buggy has its own big picture
   const list = /EnemyIcon\(FName Enemy\)[\s\S]*?Icons = \{([\s\S]*?)\};/.exec(code['RoundScreens.cpp'] ?? '')?.[1], shown = new Map([...(list ?? '').matchAll(/"(\w+)", TEXT\("([\w-]+)"\)/g)].map(m => [m[1], m[2]]));
   if (!list) skipped.push('pictures of enemies, because EnemyIcon in RoundScreens.cpp looks different now');
   else for (const e of table('enemies')) if (!shown.has(e.Name) && e.Name !== 'Surfer') missing('enemies', e, 'It has no picture of its own, so the game shows the basic surfer.', 'Make the picture and add it to EnemyIcon in RoundScreens.cpp.'); else icon('enemies', e, shown.get(e.Name) ?? 'enemy-surfer', dashed(e.Name));
@@ -445,8 +447,8 @@ else {
   const label = s => s.Use.split(':')[0].toLowerCase(), called = (r, s) => s.Name.startsWith(r.Name.replace(/(?<=[^A-Z])(?=[A-Z])/g, '_').toLowerCase()) || s.Use.includes(':') && (label(s) === r.DisplayName.toLowerCase() || r.DisplayName.toLowerCase().endsWith(` ${label(s)}`));
   for (const w of table('weapons')) if (!soundRows.some(s => called(w, s))) missing('weapons', w, 'It has no sound in art/sound/sounds.csv.', `Add its sounds, with a Use that starts with "${w.DisplayName}:".`);
   for (const s of soundRows) if (['Weapons', 'Super weapons'].includes(s.Group)) need(table('weapons').some(w => called(w, s)), s.place, `Its Use starts with "${s.Use.split(':')[0]}", but no weapon is called that.`, didYouMean(s.Use.split(':')[0], table('weapons').map(w => w.DisplayName)));
-  const groups = new Set(soundRows.map(s => s.Group.toLowerCase())), group = (t, r, g) => { if (!groups.has(g.toLowerCase())) missing(t, r, `It has no sounds: art/sound/sounds.csv has no Group "${g}".`, 'Add them, or use this DisplayName as their Group.'); };
-  for (const t of table('towers')) group('towers', t, t.DisplayName); for (const c of table('cars')) group('cars', c, c.Name === 'Buggy' ? 'Buggy' : `Car: ${c.DisplayName.toLowerCase()}`); for (const e of table('enemies')) if (e.Kind === 'Boss') group('enemies', e, `Boss: ${e.DisplayName.toLowerCase()}`);
+  const groups = new Set(soundRows.map(s => s.Group.toLowerCase())), group = (t, r, g) => { if (!groups.has(g.toLowerCase())) missing(t, r, `It has no sounds: art/sound/sounds.csv has no Group "${g}".`, 'Add them, or use this name as their Group.'); };
+  for (const t of table('towers')) group('towers', t, t.DisplayName); for (const c of table('cars')) group('cars', c, c.Name === 'Buggy' ? 'Buggy' : `Car: ${artOf(c).replace(/-/g, ' ')}`); for (const e of table('enemies')) if (e.Kind === 'Boss') group('enemies', e, `Boss: ${e.DisplayName.toLowerCase()}`);
   // What the game's code plays: an event from the list in SoundBoard.cpp, which may only name sounds that exist, or a sound by its own name.
   const cues = /Cues\(\)\s*\{([\s\S]*?)\n\t\}/.exec(code['SoundBoard.cpp'] ?? '')?.[1]?.replace(/#include "(\w+\.inl)"/g, (_, f) => code[f] ?? '');
   if (!cues) skipped.push('which sounds the game plays, because Cues() in SoundBoard.cpp looks different now');
