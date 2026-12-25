@@ -1,0 +1,31 @@
+Name,Tower,Path,Line,Stat,FromTier,Least,Most
+WaterCannon_Flood,WaterCannon,Flood,For many small surfers: a wider splash and a harder push.,,,,
+WaterCannon_Pressure,WaterCannon,Pressure,"For strong surfers: one long, hard jet. From tier 5 it picks the strongest.",TargetStrongest,5,,
+Freezer_Blizzard,Freezer,Blizzard,Slows every surfer in reach.,,,,
+Freezer_IceBeam,Freezer,IceBeam,"Freezes one strong surfer. From tier 4, frozen surfers take double damage.",FrozenDamageTaken,4,1.9,2.1
+GiantFan_Hurricane,GiantFan,Hurricane,Pushes surfers back and throws them in the air.,,,,
+GiantFan_Tailwind,GiantFan,Tailwind,"Helps your car: boost and higher jumps. From tier 3, flyers it grounds take much more damage.",GroundedDamageTaken,3,1.5,
+LightningTower_Storm,LightningTower,Storm,For many small surfers: the bolt jumps through the group.,,,,
+LightningTower_Overcharge,LightningTower,Overcharge,"For strong surfers: one very hard bolt. From tier 4, towers nearby shoot faster.",AllyFireRate,4,,
+Decoy_Superstar,Decoy,Superstar,Stops more surfers for longer.,,,,
+Decoy_Stuntman,Decoy,Stuntman,Takes hits and hits back.,,,,
+Whirlpool_SpinCycle,Whirlpool,SpinCycle,"Bigger pools, and whoever was in one takes a third more damage.",WornDamageTaken,1,1.25,1.45
+Whirlpool_Plughole,Whirlpool,Plughole,"Finishes off the weakened: from tier 3, surfers low on health go down the drain.",FlushBelow,3,,
+RampTower_StuntShow,RampTower,StuntShow,Needs you to jump: your landing is the hit.,,,,
+RampTower_Kickboxer,RampTower,Kickboxer,Works without you: she shoots farther and kicks down the road.,,,,
+Lighthouse_Searchlight,Lighthouse,Searchlight,A strong light that hurts on its own.,,,,
+Lighthouse_Lookout,Lighthouse,Lookout,"Towers nearby see farther. From tier 3, lit surfers take a third more damage from everything.",LitDamageTaken,3,1.25,1.45
+LifeguardPost_BeachPatrol,LifeguardPost,BeachPatrol,More and tougher lifeguards who carry surfers away.,,,,
+LifeguardPost_Rescue,LifeguardPost,Rescue,"Repairs towers and your car. From tier 4, towers nearby take less damage.",AllyDamageTaken,4,,0.95
+MaxVolume_BigTalk,MaxVolume,BigTalk,"Towers nearby hit harder, all the time.",,,,
+MaxVolume_Audiobook,MaxVolume,Audiobook,Hands out tapes: single towers hit harder and shoot faster for a while.,,,,
+UrchinNursery_Playtime,UrchinNursery,Playtime,For many small surfers: more urchins on more of the road.,,,,
+UrchinNursery_SharpLessons,UrchinNursery,SharpLessons,Each step hurts more and leaves them limping.,,,,
+HermitCrab_PropertyLadder,HermitCrab,PropertyLadder,"Hits harder and wider. From tier 5, extra hard against big surfers.",BigDamage,5,1.5,
+HermitCrab_AlwaysMoving,HermitCrab,AlwaysMoving,Walks faster and farther and rolls through the surfers.,,,,
+ShirtCannon_TeamSpirit,ShirtCannon,TeamSpirit,More surfers on your team at once.,,,,
+ShirtCannon_StarSigning,ShirtCannon,StarSigning,"Stronger players, and from tier 4 big surfers can join.",TeamBig,4,,
+Signpost_ScenicRoute,Signpost,ScenicRoute,Sends more surfers on a longer detour.,,,,
+Signpost_RushHour,Signpost,RushHour,Hurts them on the way: a bus drives down the road.,,,,
+Bank_Savings,Bank,Savings,Saves more XP and pays more interest.,,,,
+Bank_LoanShark,Bank,LoanShark,Lends you XP early and sends a shark that bites.,,,,

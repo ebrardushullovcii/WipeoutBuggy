@@ -39,6 +39,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `merged_looks` | How each merged tower plays in the game: its model, sounds, where the two towers stand in it, how fast it moves, what caught surfers do, and how big Kicker's ramp is next to her own |
 | `tower_bars` | How long a tower's own XP bar is after that many upgrades |
 | `tower_flyers` | Whether a kind of tower hits surfers that fly: `Always`, `Never`, or `Path` with the path and the tier it starts at. It decides where the kite symbol shows and what the tip before the first flyers names, and changes nothing a tower does. `python3 harness/flyer_check.py` fails when a row isn't true, see [docs/flyers.md](../docs/flyers.md) |
+| `path_lines` | The one line under each upgrade path's name on the upgrade screen, which says what the path is for. A line that names an amount or a tier has the stat behind it in `Stat`, `FromTier`, `Least` and `Most`, and `python3 harness/path_lines_check.py` fails when `tower_stats` no longer fits. It changes nothing a tower does |
 | `merge_effect_stats` | One number of a merged weapon's round effect. The `On` row turns the effect off, and the weapon still works. The rules are in [docs/merge-effects.md](../docs/merge-effects.md) |
 | `weapons`, `weapon_levels`, `super_weapons` | One weapon or super weapon, one of its levels, and one merge |
 | `weapon_evolutions`, `weapon_evolution_stats` | The mini evolution of one weapon, and one number of it. See [weapon-evolutions.md](../docs/weapon-evolutions.md) |

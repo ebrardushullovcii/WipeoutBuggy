@@ -1,5 +1,6 @@
 #include "RoundScreens.h"
 #include "FlyerFacts.h"
+#include "PathLines.h"
 #include "SpeedSwitches.h"
 #include "ViewCull.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -1729,12 +1730,14 @@ void SRoundScreens::Board(FPainter& P)
 	Spots.Add({ "Close", C, { BW, 66 }, [this] { Close(); } });
 	Wallet(P, bLeftSide ? 1180.f : 30.f);
 
+	// With a line under each path's name the rows are that much taller, and the gaps between them a little smaller. See PathLines.h.
+	const float Line = FPathLines::Room(), Tight = Line > 0.f ? 1.f : 0.f;
 	PathRow(P, T, 0, At + FVector2f(30, 120));
-	PathRow(P, T, 1, At + FVector2f(30, 354));
+	PathRow(P, T, 1, At + FVector2f(30, 354 + Line - 10 * Tight));
 
 	// What the chosen tier does
 	const FUpgradeInfo& U = I.Upgrades[SubPath][SubTier - 1];
-	const FVector2f D = At + FVector2f(30, 600);
+	const FVector2f D = At + FVector2f(30, 600 + 2 * Line - 28 * Tight);
 	P.Outlined(D, { 226, 226 }, Hex(0xA9D3EE), 14); P.Fill(D + FVector2f(0, 149), { 226, 77 }, Hex(0xEBD9AE), 12); P.Fill(D + FVector2f(0, 149), { 226, 30 }, Hex(0xEBD9AE));
 	P.Standing(TowerPicture(I.Name, SubPath, SubTier), D + FVector2f(8, 8), { 210, 212 });
 	const FVector2f R = D + FVector2f(250, 0);
@@ -1755,7 +1758,7 @@ void SRoundScreens::Board(FPainter& P)
 		P.Piece(TEXT("lock"), R + FVector2f(0, 196), { 32, 32 });
 		P.Text(FString::Printf(TEXT("Makes %s the main path. %s then stops at tier 2."), *PathName(I, SubPath), *PathName(I, 1 - SubPath)), R + FVector2f(44, 196), EFont::ExtraBold, 26, Mustard);
 	}
-	Choice(P, T, At + FVector2f(30, 846));
+	Choice(P, T, At + FVector2f(30, 846 + 2 * Line - 40 * Tight));
 }
 
 void SRoundScreens::PathRow(FPainter& P, ATowerActor& T, int32 Path, FVector2f At)
@@ -1766,6 +1769,14 @@ void SRoundScreens::PathRow(FPainter& P, ATowerActor& T, int32 Path, FVector2f A
 	const float NW = Measure(Name, Font(EFont::Sign, 29)).X + 32;
 	P.Outlined(At, { NW, 44 }, Col, 9, 3); P.Text(Name, At + FVector2f(16, 2), EFont::Sign, 29);
 	P.Text(LookOf(I.Name).Path[Path].What, At + FVector2f(NW + 14, 5), EFont::Bold, 27);
+	// What the path is for, in one line, before anything is bought. Smaller when somebody wrote a longer one than fits.
+	const float Room = FPathLines::Room();
+	if (const FString Says = Room > 0.f ? FPathLines::Of(I.Name, I.Paths[Path]) : FString(); !Says.IsEmpty())
+	{
+		const float Wide = Measure(Says, Font(EFont::Bold, 22)).X;
+		P.Text(Says, At + FVector2f(4, 42), EFont::Bold, Wide > 1056.f ? FMath::FloorToFloat(22.f * 1056.f / Wide) : 22.f);
+	}
+	At.Y += Room;
 	P.Fill(At + FVector2f(10, 112), { 1036, 30 }, Ink, 8);
 	if (T.Tier[Path]) P.Fill(At + FVector2f(14, 116), { FMath::Min(1.f, (T.Tier[Path] - .5f) / 6.f + .08f) * 1028.f, 22 }, Col, 5);
 	const bool bShut = T.Tier[1 - Path] > 2 && !AEndless::BothPaths(Round);
