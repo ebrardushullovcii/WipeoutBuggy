@@ -108,6 +108,7 @@ namespace TunePages
 				Me->Save();
 			});
 		P.Tuning(TEXT("Distance"), TEXT("m"), "CamDistance", 0.2, 3, 16, 1).EveryCar();
+		P.Number(TEXT("On the motorcycle: this much of your distance and height"), TEXT("%"), "CamBikeNear", 5, 50, 150, 0, [] { return ABuggyPawn::BikeCamera * 100.0; }, [](double V) { ABuggyPawn::BikeCamera = float(V / 100.0); }).Starts(80).EveryCar();
 		P.Tuning(TEXT("Height"), TEXT("m"), "CamHeight", 0.2, 0.6, 12, 1).EveryCar();
 		P.Tuning(TEXT("How quickly it follows"), TEXT("%"), "CamTurn", 10, 20, 400, 0, [](double V) { return V / 4.2 * 100.0; }, [](double V) { return V / 100.0 * 4.2; }).EveryCar();
 		P.Tuning(TEXT("Width of the view"), TEXT("°"), "CamFov", 2, 50, 120, 0, [](double V) { return V + FGameSettings::Live.Fov; }, [](double V) { return V - FGameSettings::Live.Fov; }).EveryCar();

@@ -168,6 +168,8 @@ public:
 	static inline bool bCleanBuggy = true;
 	/** Metres. A car higher above the ground than this is in a jump, not lying on its roof or side, so it gets no hop. F1, page Driving. */
 	static inline float LyingHigh = 2.5f;
+	/** F1 "Camera": the motorcycle is small, so its camera comes closer. A share of the distance and height the player has set, which stay as they are. */
+	static inline float BikeCamera = 0.8f;
 	void SyncCleanBuggy();
 
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBuggyLanded, const FBuggyLanding&, float /*Boost earned*/);
