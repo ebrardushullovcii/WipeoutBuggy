@@ -81,7 +81,7 @@ private:
 	/** The ring that is closing or closed. */
 	int32 Active = 0;
 	EPhase Phase = EPhase::Walk;
-	double Since = 0, NextLook = 0;
+	double Since = 0, NextLook = 0, NextPrune = 0;
 	FVector2f Middle = FVector2f::ZeroVector;
 	/** Radians. Facing is where the car was going, Step the angle from one to the next. */
 	float Facing = 0.f, Step = 0.f, Half = 0.f;

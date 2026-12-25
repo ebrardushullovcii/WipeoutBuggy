@@ -23,7 +23,7 @@ void FChainRings::Clear()
 {
 	if (bHolds && Round && Round->Car()) Round->Car()->LetGo();
 	Members.Reset(); Chains.Reset();
-	Active = 0; Phase = EPhase::Walk; Weak = INDEX_NONE; NextLook = 0; bHolds = bHit = false;
+	Active = 0; Phase = EPhase::Walk; Weak = INDEX_NONE; NextLook = 0; NextPrune = 0; bHolds = bHit = false;
 }
 
 void FChainRings::Join(FSurfer& S)
@@ -119,8 +119,15 @@ void FChainRings::Place(const TArray<FSurfer*>& All)
 
 void FChainRings::Advance(float Dt)
 {
-	if (Chains.IsEmpty()) return;
+	if (Chains.IsEmpty() && Members.IsEmpty()) return;
 	const double Now = Crowd->Clock();
+	if (!Active && !Members.IsEmpty() && Now >= NextPrune)
+	{
+		NextPrune = Now + 0.25;
+		for (auto It = Members.CreateIterator(); It; ++It)
+			if (!Crowd->Find(It->Key, true)) It.RemoveCurrent();
+	}
+	if (Chains.IsEmpty()) return;
 	ABuggyPawn* Car = Round->Car();
 	const int32 Least = FMath::RoundToInt(Round->Rule("ChainLeast"));
 
