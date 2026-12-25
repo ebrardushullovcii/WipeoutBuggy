@@ -232,7 +232,7 @@ void ARoundGame::Restart()
 	WaveNow = 0; WaveSize = 0; bWrecked = bInGarage = false;
 	MainRoads.Reset(); bHaunted = false;
 	Nonstop.Wait(true);
-	RepairReady = 0; RepairTime = 0; WaveClock = 0;
+	RepairReady = 0; RepairTime = 0; WaveClock = 0; LastIceAge = -1000.;
 	FreeCar();
 	if (WaterTank) WaterTank->Reset();
 	if (Buggy) { Buggy->SoundScale = 0.4f; Buggy->SetWrecked(false); Buggy->BackToStart(); }
