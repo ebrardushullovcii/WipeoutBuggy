@@ -82,16 +82,11 @@ namespace TowTower
 		for (const UStaticMeshComponent* C : All) if (C->IsVisible() && C->GetStaticMesh()) Top = FMath::Max(Top, float(C->Bounds.Origin.Z + C->Bounds.BoxExtent.Z - P->GetActorLocation().Z));
 		const float Size = FTow::Tall * 100.f / FMath::Max(Top, 300.f);
 		USceneComponent* Hook = FTruckMoves::Get().HookPart.Get();
-		if (Hook)
-		{
-			P->AttachToComponent(Hook, FAttachmentTransformRules::KeepWorldTransform);
-			P->SetActorRelativeTransform(FTransform(FRotator(0, 180, 0), FVector(0, 0, -62.f - FTow::Tall * 50.f), FVector(Size)));
-		}
-		else
-		{
-			P->AttachToComponent(Car->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
-			P->SetActorRelativeTransform(FTransform(FRotator(0, 180, 0), FVector(-420, 0, 60), FVector(Size)));
-		}
+		P->AttachToComponent(Hook ? Hook : Car->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
+		USceneComponent* Root = P->GetRootComponent();
+		Root->SetRelativeLocation(Hook ? FVector(0, 0, -62.f - FTow::Tall * 50.f) : FVector(-420, 0, 60));
+		Root->SetRelativeRotation(FRotator(0, 180, 0));
+		Root->SetRelativeScale3D(FVector(Size));
 		Memory().Picture = P;
 	}
 
