@@ -49,6 +49,8 @@ IF IT DOESN'T START
 - It says that "VCRUNTIME140.dll" or a similar file is missing: open the folders
   "Engine", "Extras", "Redist" and "en-us", and start "vc_redist.x64".
   It comes from Microsoft. Then start the game again.
+- It says "Wipeout Buggy is already running": it is, from an earlier double-click.
+  Look for it in the taskbar at the bottom of the screen.
 - Nothing happens at all: check that you unpacked the whole zip, and that the
   folder isn't somewhere very deep. The desktop is a good place.
 
