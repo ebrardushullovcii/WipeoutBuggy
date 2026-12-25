@@ -138,7 +138,9 @@ namespace FirstStartLocal
 			const FFirstStart::FStep& Usual = FFirstStart::UsualLimits().Steps[Row];
 			if (Usual.*Which <= 0.f) return;
 			// Two rows may have the same quality with different render sizes, and each needs a line of its own.
-			const FString Quality = FFirstStart::Words({ Usual.Quality, Usual.RenderSize }), Id = Usual.RenderSize < 100 ? FString::Printf(TEXT("%s%d"), Names[Usual.Quality], Usual.RenderSize) : FString(Names[Usual.Quality]);
+			const bool bSmaller = Usual.RenderSize < 100;
+			const FString Quality = bSmaller ? FString::Printf(TEXT("%s at %d%%"), Names[Usual.Quality], Usual.RenderSize) : FString(Names[Usual.Quality]);
+			const FString Id = bSmaller ? FString::Printf(TEXT("%s%d"), Names[Usual.Quality], Usual.RenderSize) : Quality;
 			P.Number(*FString::Printf(TEXT("%s from this %s"), *Quality, What), Unit, FName(FString::Printf(TEXT("First%s%s"), *Id, Key)), Step, 0, Most, 0,
 				[Row, Which] { return double(FFirstStart::Limits().Steps[Row].*Which); }, [Row, Which](double V) { FFirstStart::Limits().Steps[Row].*Which = float(V); }).Starts(double(Usual.*Which)).EveryCar();
 		};

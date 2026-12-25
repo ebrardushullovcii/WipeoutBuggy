@@ -8,7 +8,7 @@ class UWorld;
  * The very first start on a computer: measures it once, for about a second, and picks a picture quality that runs well there. Whoever has played before keeps
  * everything exactly as it is, and the player can change the choice at any time in Settings > Picture.
  *
- * Which computer gets what is a table in DefaultGame.ini under [WipeoutBuggy.FirstStart], so it changes without touching code. It has Ultra and Fast only for now:
+ * Which computer gets what is a table in DefaultGame.ini under [WipeoutBuggy.FirstStart], so it changes without touching code. It has Ultra, Ultra drawn smaller, and Fast for now:
  * High comes without look 1, and Low and Medium still draw the expensive shadows. The limits are shares of one PC, an RTX 4060 with a Ryzen 5 5500.
  * F1 > First start shows them and tries others.
  *
