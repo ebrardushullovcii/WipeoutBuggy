@@ -96,6 +96,8 @@ It is a simple car, not the game's. How the landings and the water feel has to b
 
 Since 25 December a shortcut leaves and joins the road like a slip road. On the road its floor runs 25 cm under it, out of sight. It comes up through the road's edge, is level with it at the kerb, stays level for 2 m and has its own height 8 m farther out. Both shortcuts are as high as before. Their ramps begin 24 m later and end 24 m earlier, and the two hops of Express Shipping are 12 m nearer to the middle, clear of the ramps.
 
+![Express Shipping's forks before and after, from the driver's camera in Unreal](renders/forks-before-after.jpg)
+
 `deck()` in `source/route.py` does it, and `own()` is the shortcut away from the forks. The ground follows the floor across its whole width (`source/land.py`). The game's export keeps the whole road solid on a course that has `DIP` (`Game/Tools/export_race.py`); without that it lowered the outer 2.5 m of the road by up to 29 cm.
 
 - **Room over the road,** on the shapes the game makes solid (`Game/Tools/road_room.py`): no shortcut floor is over it any more. The six roofs in the flood still are, as they should be.

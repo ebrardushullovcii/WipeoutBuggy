@@ -131,6 +131,8 @@ Every drive finished, with normal and with fading gravity, and through both shor
 
 Since 25 December a shortcut leaves and joins the road like a slip road. On the road its floor runs 25 cm under it, out of sight. It comes up through the road's edge, is level with it at the kerb, stays level for 2 m and has its own height 8 m farther out at Chalet Roofs and 22 m at Bob Run. Chalet Roofs is as high as before. Its ramp begins 12 m later and ends 24 m earlier, and its second hop is 12 m nearer to the middle. Bob Run only changed at its two ends.
 
+![Chalet Roofs' forks before and after, from the driver's camera in Unreal](renders/forks-before-after.jpg)
+
 `deck()` in `source/route.py` does it, and `own()` is the shortcut away from the forks. The ground follows the floor across its whole width (`source/land.py`). The game's export keeps the whole road solid on a course that has `DIP` (`Game/Tools/export_race.py`); without that it lowered the outer 2.5 m of the road by up to 29 cm.
 
 - **Room over the road,** on the shapes the game makes solid (`Game/Tools/road_room.py`): nothing between 0.25 and 4 m above it.
