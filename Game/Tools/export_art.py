@@ -47,6 +47,7 @@ def temp_scene_object(name, mesh):
 
 
 # ---------------------------------------------------------------- map
+# sim/read-ground.py shares the section from GROUND up to the trunk function.
 GROUND = ('ground', 'road', 'trail', 'lane')
 SRGB = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)])
 PALETTE = {

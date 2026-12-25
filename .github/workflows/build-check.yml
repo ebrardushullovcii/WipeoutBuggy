@@ -216,10 +216,11 @@ jobs:
       - name: Set every tower on every path, and every car weapon, against kite surfers and compare with data/tower_flyers.csv
         run: python3 harness/flyer_check.py
 
-      - name: Play every surprise through four endings, and test the lullaby singer and Excess Baggage beside the car
+      - name: Play every surprise through four endings, test the lullaby singer and Excess Baggage beside the car, and hold the height map against rays
         run: |
           python3 harness/harness.py surprises
           python3 harness/harness.py specials
+          python3 harness/harness.py heights
 
   # The longest scenario, half of its variants on each machine. Their seeds and rounds are the same as in one piece.
   play:
