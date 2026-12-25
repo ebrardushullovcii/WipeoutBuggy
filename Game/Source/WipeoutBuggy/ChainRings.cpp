@@ -84,7 +84,8 @@ bool FChainRings::Begin(FChain& C, const TArray<FSurfer*>& All, bool bAnyway)
 	// Everybody takes the place on their own side, so nobody runs through the others.
 	Come.Sort([&](const FSurfer& A, const FSurfer& B) { return Turn(A) < Turn(B); });
 	// The weak one is ahead, a bit to the side: you see him, and you have to steer.
-	const float Aside = FMath::DegreesToRadians(FMath::FRandRange(35.f, 75.f)) * (FMath::FRand() < 0.5f ? -1.f : 1.f);
+	FRandomStream& RingDice = Round->Crowd()->Dice;
+	const float Aside = FMath::DegreesToRadians(RingDice.FRandRange(35.f, 75.f)) * (RingDice.FRand() < 0.5f ? -1.f : 1.f);
 	const int32 WeakSlot = FMath::Clamp(FMath::RoundToInt(Aside / Step + (Slots - 1) * 0.5f), 0, Slots - 1);
 	for (int32 i = 0; i < Slots; ++i)
 	{
