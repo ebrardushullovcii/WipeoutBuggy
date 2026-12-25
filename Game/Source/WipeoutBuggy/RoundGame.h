@@ -134,7 +134,7 @@ public:
 	virtual void Tick(float Dt) override;
 
 	// ---- what a player can do
-	void Restart();
+	void Restart(bool bKeepSeed = false);
 	/** Counts from the next Restart() on. */
 	void UseSetup(const FRoundSetup& S) { Setup = S; bSetup = bNewSetup = true; Difficulty = S.Difficulty; }
 	bool HasSetup() const { return bSetup; }
@@ -145,7 +145,7 @@ public:
 	/** Whose bonus counts. The same, except for Kevin, who tries somebody else's every round. */
 	FName ActingDriver() const { return Acting; }
 	/** Whose bonus counts: the driver's own, or for Kevin anybody's. */
-	static FName WhoActs(FName Driver);
+	static FName WhoActs(FName Driver, FRandomStream* Stream = nullptr);
 	/** For the F1 menu: somebody else takes the wheel, right now. */
 	void SwapDriver(FName Name);
 	static inline bool bDriverBonus = true;
