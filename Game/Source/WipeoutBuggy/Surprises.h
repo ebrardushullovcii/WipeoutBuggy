@@ -58,6 +58,7 @@ public:
 	FSmallSurprises Small;
 	FTankHats Hats;
 	FDustin Dustin;
+	FRandomStream& Luck() { return Dice; }
 
 private:
 	void NewRound();

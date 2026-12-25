@@ -523,8 +523,8 @@ void FDustin::Scatter(ARoundGame& Game, int32 Count)
 	const int32 Open = FMath::Min(Game.RoadsOpen(), Roads.Num());
 	for (int32 i = 0; i < Count && Open > 0; ++i)
 	{
-		const FRoad& R = Roads[FMath::RandRange(0, Open - 1)];
-		const FVector2f P = R.At(FMath::FRandRange(5.f, FMath::Max(R.Length() - 5.f, 6.f)), FMath::FRandRange(-600.f, 600.f));
+		const FRoad& R = Roads[Dice.RandRange(0, Open - 1)];
+		const FVector2f P = R.At(Dice.FRandRange(5.f, FMath::Max(R.Length() - 5.f, 6.f)), Dice.FRandRange(-600.f, 600.f));
 		Game.DropXp(SmallTools::Put(Game, P, Game.Crowd()->Grid.IsLoaded() ? Game.Crowd()->Grid.HeightAt(P) + 100.f : 1500.f), 5.f);
 	}
 }

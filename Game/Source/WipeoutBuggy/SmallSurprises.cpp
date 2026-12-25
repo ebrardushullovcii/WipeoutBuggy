@@ -76,6 +76,12 @@ namespace SmallTools
 		Game.News.TrickText = Text;
 		Game.News.TrickWorth = Worth;
 	}
+
+	const FRandomStream& Luck(const ARoundGame& Game)
+	{
+		if (ASurprises* S = ASurprises::Of(&Game)) return S->Luck();
+		return Game.Luck();
+	}
 }
 
 // ---------------------------------------------------------------- the animals' parts

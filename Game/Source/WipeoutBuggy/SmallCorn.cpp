@@ -35,7 +35,7 @@ public:
 		const float Circle = Radius(), Away = FMath::Max(Num(TEXT("CowAwayMetres")), 10.f) * 100.f;
 		if (!SmallNew::OpenGround(Game, Away * 0.8f, Away * 1.25f, Circle + 200.f, Ground)) return false;
 		Age = Since = 0.f; State = EState::Comes;
-		From = Ground + Raise(Way(FMath::FRandRange(0.f, 360.f)) * 9000.f, High() + 2500.);
+		From = Ground + Raise(Way(Luck(Game).FRandRange(0.f, 360.f)) * 9000.f, High() + 2500.);
 		Ufo = From; Cow = From - FVector(0, 0, Rope);
 		Tumble = 0.f; bHasCow = false; Drift = FVector2f::ZeroVector;
 		if (const ABuggyPawn* Car = Game.Car()) Faces = SmallNew::YawOf(Flat(Car->GetActorLocation()) - Flat(Ground));

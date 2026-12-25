@@ -33,14 +33,14 @@ public:
 		FVector Middle;
 		if (!SmallNew::OpenGround(Game, 1800.f + Ring, 3200.f + Ring, Ring + 250.f, Middle)) return false;
 		Mice.Reset();
-		const float Turned = FMath::FRandRange(0.f, 360.f), Cycle = Period();
+		const float Turned = Luck(Game).FRandRange(0.f, 360.f), Cycle = Period();
 		for (int32 i = 0; i < Count; ++i)
 		{
 			FMouse& M = Mice.AddDefaulted_GetRef();
 			M.At = Put(Game, Flat(Middle) + Way(Turned + i * 360.f / Count) * Ring, (float)Middle.Z + 300.f);
 			// One after the other, so there is always one to go for.
 			M.Late = i * Cycle / Count;
-			M.Yaw = M.Hole = FMath::FRandRange(0.f, 360.f);
+			M.Yaw = M.Hole = Luck(Game).FRandRange(0.f, 360.f);
 		}
 		Age = 0.f; Left = Count; AllAt = Gone = -1.f;
 		Runs(Game, Middle);
@@ -196,7 +196,7 @@ public:
 		Pick = Put(Game, R.At(Along, -HalfWide), High);
 		Waits = Put(Game, R.At(Along - 3.5f), High);
 		Age = 0.f; Twanged = -1.f; Pull = 1.f; Flung = 0;
-		AskIn = FMath::FRandRange(0.f, 0.3f);
+		AskIn = Luck(Game).FRandRange(0.f, 0.3f);
 
 		const float Long = Num(TEXT("MintSeconds")) + 3.f;
 		FAttraction A;

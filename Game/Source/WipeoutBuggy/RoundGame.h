@@ -315,7 +315,7 @@ public:
 	ATowerActor* TowerAt(int32 Site) const;
 	int32 TowerBeside(int32 Road, float Along) const;
 	int32 Seed() const { return RoundSeed; }
-	FRandomStream& Luck() { return Dice; }
+	const FRandomStream& Luck() const { return Dice; }
 	ERoundPhase GetPhase() const { return Phase; }
 	bool IsBuilding() const { return bBuilding; }
 	bool IsOver() const { return Phase == ERoundPhase::Won || Phase == ERoundPhase::Lost; }

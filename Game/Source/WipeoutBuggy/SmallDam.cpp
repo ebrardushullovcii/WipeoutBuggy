@@ -165,7 +165,7 @@ public:
 	{
 		if (!Game.Car() || (!bForced && Game.Crowd()->Alive() < 12)) return false;
 		// On other maps, so only from the F1 menu, they come from somewhere behind the tank.
-		const FVector2f P = Game.MapName() == Map() ? ToGame(170.f, 238.f) : Game.Map().Tank + Way(FMath::FRandRange(0.f, 360.f)) * 6000.f;
+		const FVector2f P = Game.MapName() == Map() ? ToGame(170.f, 238.f) : Game.Map().Tank + Way(Luck(Game).FRandRange(0.f, 360.f)) * 6000.f;
 		Hole = Put(Game, P, 6000.f);
 		Age = 0.f; Next = 0;
 		Things.Reset();
@@ -265,7 +265,7 @@ private:
 		// Forty looks into the crowd find the thick of it.
 		for (int32 Try = 0; Try < 40 && All.Num(); ++Try)
 		{
-			const FSurfer& S = All[FMath::RandHelper(All.Num())];
+			const FSurfer& S = All[Luck(Game).RandHelper(All.Num())];
 			if (S.bDead || S.bOurs || S.Info->bFlies) continue;
 			const FVector2f P = Later(Game, S, Seconds);
 			// Not where another one comes down already.
@@ -285,7 +285,7 @@ private:
 		const FWalkGrid& Grid = Game.Crowd()->Grid;
 		for (int32 Try = 0; Try < 60; ++Try)
 		{
-			const FVector2f P = Flat(C) + Way(FMath::FRandRange(0.f, 360.f)) * FMath::FRandRange(2000.f, 3500.f);
+			const FVector2f P = Flat(C) + Way(Luck(Game).FRandRange(0.f, 360.f)) * Luck(Game).FRandRange(2000.f, 3500.f);
 			if (Grid.IsLoaded() && !Grid.CanWalk(P)) continue;
 			const FVector At = Put(Game, P, Grid.IsLoaded() ? Grid.HeightAt(P) + 200.f : (float)C.Z + 300.f);
 			if (FMath::Abs(At.Z - C.Z) < 900.) return At;

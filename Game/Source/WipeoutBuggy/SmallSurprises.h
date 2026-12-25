@@ -124,6 +124,8 @@ namespace SmallTools
 	bool BesideRoad(const ARoundGame& Game, float Side, FVector& At, float& Yaw);
 	/** The line where tricks show up. */
 	void Shout(ARoundGame& Game, const TCHAR* Text, const FString& Worth);
+	/** The round's seeded stream for small surprises (saved with ASurprises). */
+	const FRandomStream& Luck(const ARoundGame& Game);
 }
 
 /**

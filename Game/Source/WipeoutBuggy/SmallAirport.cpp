@@ -38,7 +38,7 @@ public:
 		Lead = Queue();
 		Age = Since = 0.f; State = EState::Waves; Flight.Reset();
 		// Not all in the same picture as everything else that asks every so often.
-		AskIn = FMath::FRandRange(0.f, 0.3f);
+		AskIn = Luck(Game).FRandRange(0.f, 0.3f);
 
 		const float Long = Num(TEXT("GooseSeconds")) + 5.f;
 		FAttraction A;

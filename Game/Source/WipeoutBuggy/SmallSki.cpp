@@ -53,7 +53,7 @@ public:
 		// Where the road ends in that direction, he comes from the other side.
 		if (Here + Heading * Lead < Near || Here + Heading * Lead > R.Length() - Far) Heading = -Heading;
 		Along = FMath::Clamp(Here + Heading * Lead, Near, R.Length() - Far);
-		Side = FMath::FRand() < 0.5f ? -260.f : 260.f;
+		Side = Luck(Game).FRand() < 0.5f ? -260.f : 260.f;
 		Age = Since = Puffed = Slurped = 0.f; State = EState::Skis;
 		At = Put(Game, R.At(Along, Side), (float)Car->GetActorLocation().Z + 800.f);
 		Yaw = SmallNew::YawOf(R.Forward(Along) * Heading);
