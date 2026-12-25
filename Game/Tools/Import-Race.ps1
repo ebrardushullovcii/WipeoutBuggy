@@ -46,7 +46,7 @@ if (-not $NoExport) {
       $out = Join-Path $cache "plants-$Track"
       if (Test-Path $out) { Remove-Item $out -Recurse -Force }
       Write-Host 'Exporting the plants of the race...'
-      Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_plants.py'), '--', (($from | ForEach-Object { Join-Path $Art $_ }) -join '|'), $cache, $Track, "race_$Track") "export-plants-$Track")
+      Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_plants.py'), '--', (($from | ForEach-Object { Join-Path $Art $_ }) -join '|'), $cache, $Track, "race_$Track") "export-plants-$Track")
     }
   }
 }

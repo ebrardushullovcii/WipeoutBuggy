@@ -17,6 +17,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from worker_limits import default_workers
+
 HERE = Path(__file__).resolve().parent
 REPO = Path(os.environ.get("HARNESS_REPO") or HERE.parent)
 BUILD = Path(os.environ.get("HARNESS_BUILD", HERE / "build"))
@@ -229,7 +231,7 @@ def parse_args(argv):
     p.add_argument("--real-seconds", type=float, default=90.0, help="Max wall-clock seconds per seed")
     p.add_argument("--endless-waves", type=int, default=6, help="Extra endless waves to play before stopping")
     p.add_argument("--steps", type=int, default=2, help="Physics substeps per frame (2=60Hz)")
-    p.add_argument("-j", "--workers", type=int, default=os.cpu_count() or 2)
+    p.add_argument("-j", "--workers", type=int, default=default_workers())
     p.add_argument("--minutes", type=float, default=0.0, help="If >0, keep adding rounds across all combos until wall-clock minutes elapse")
     p.add_argument("--name", default="last", help="Output folder name under harness/runs/random/")
     p.add_argument("--car", help="Pin a specific car")

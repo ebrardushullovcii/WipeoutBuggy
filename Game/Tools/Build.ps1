@@ -2,6 +2,7 @@
 .SYNOPSIS
   Compiles the game code. Add -Package to also make the playable build and the desktop shortcut.
   Add -Shipping to build and package the fast Shipping configuration (Development stays the default for tests and logs).
+  Packaging defaults to -FullCook. Use -Iterative only with -Package for local Development builds.
   With -NoSwap the new build waits in PackagedNew and the desktop version stays as it is.
   -Swap only puts that waiting build behind the shortcut, after you have tried it.
   Every new version has to drive and play by itself first. If that fails, the desktop version stays, and you read why. -Anyway takes it all the same.
@@ -9,20 +10,23 @@
   -CrashReporter packs Unreal's crash tool too. Not tried yet, so it's off by default.
   On a shared PC, packaging can be split into a step that only compiles and one that never does: -GameOnly, then -Package -SkipCompile.
 #>
-param([switch]$Package, [switch]$Shipping, [switch]$NoSwap, [switch]$Swap, [switch]$GameOnly, [switch]$SkipCompile, [switch]$Check, [switch]$Anyway, [switch]$NoSpeed, [switch]$CrashReporter, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT)
+param([switch]$Package, [switch]$Shipping, [switch]$Iterative, [switch]$FullCook, [switch]$NoSwap, [switch]$Swap, [switch]$GameOnly, [switch]$SkipCompile, [switch]$Check, [switch]$Anyway, [switch]$NoSpeed, [switch]$CrashReporter, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT)
 $ErrorActionPreference = 'Stop'
+if ($Iterative -and ($FullCook -or $Shipping -or -not $Package)) {
+  throw 'Use -Iterative with -Package for Development only. Leave out -FullCook and -Shipping.'
+}
 . (Join-Path $PSScriptRoot 'Common.ps1')
 . (Join-Path $PSScriptRoot 'Version.ps1')
 $Engine = Find-Engine $Engine
 $batch = "$Engine\Engine\Build\BatchFiles"
 $config = if ($Shipping) { 'Shipping' } else { 'Development' }
-# A few compile jobs at a time keep a 16 GB PC usable. Each one needs up to 1 GB.
-# Without -UBADisableWaitOnMem, Unreal runs only one at a time as soon as the page file is 80% full, and here it nearly always is.
+# On 25 December, 29 compiler processes used 0.6 to 1.4 GB of RAM each, with about 1.6 to 2.2 GB committed per process.
+# Allow about 7.5 GB free before trying a fourth job. -NoUBA makes the UBA-only -UBADisableWaitOnMem flag redundant.
 # Only one compiler can run at a time, across all checkouts. -WaitMutex waits for the other one, the compile inside RunUAT would just fail.
 $targets = if ($SkipCompile -or (($Swap -or $Check) -and -not $Package)) { @() } elseif ($GameOnly) { @('WipeoutBuggy') } elseif ($Package) { @('WipeoutBuggyEditor', 'WipeoutBuggy') } else { @('WipeoutBuggyEditor') }
 foreach ($target in $targets) {
   $targetConfig = if ($target -eq 'WipeoutBuggy') { $config } else { 'Development' }
-  & "$batch\Build.bat" $target Win64 $targetConfig "-Project=$Project" -WaitMutex -NoUBA -DisableAdaptiveUnity "-MaxParallelActions=$Jobs" -UBADisableWaitOnMem
+  & "$batch\Build.bat" $target Win64 $targetConfig "-Project=$Project" -WaitMutex -NoUBA -DisableAdaptiveUnity "-MaxParallelActions=$Jobs"
   if ($LASTEXITCODE) { throw "Compiling $target ($targetConfig) failed." }
 }
 $out = Join-Path $Game 'Packaged'
@@ -34,7 +38,9 @@ if ($Package) {
   Copy-Item (Join-Path $Game '..\data\*.csv') (Join-Path $Game 'Content\Data') -Force
   Copy-Item (Join-Path $Game '..\data\*.bin.gz') (Join-Path $Game 'Content\Data') -Force # where surfers can walk, and the corn field
   if (Test-Path $new) { Save-Version $new; Remove-Item $new -Recurse -Force }
-  $more = @(if ($CrashReporter) { '-CrashReporter' })
+  # UAT translates -iterativecooking to -iterate. Pass -fullcook directly to the cooker to override local defaults.
+  $more = @(if ($Iterative) { '-iterativecooking' } else { '-AdditionalCookerOptions=-fullcook' })
+  if ($CrashReporter) { $more += '-CrashReporter' }
   & "$batch\RunUAT.bat" BuildCookRun "-project=$Project" -noP4 -platform=Win64 "-clientconfig=$config" -skipbuild -nocompileeditor -cook -stage -pak -iostore -archive "-archivedirectory=$new" -unattended -utf8output @more
   if ($LASTEXITCODE) { throw 'Packaging failed.' }
   # Much is loaded by name, so nothing warns when a folder was left out of the package. Compare what is there with what got cooked.

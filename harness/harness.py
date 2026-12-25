@@ -12,6 +12,8 @@
 import argparse, hashlib, json, os, subprocess, sys, threading, time
 from pathlib import Path
 
+from worker_limits import default_workers
+
 import results
 import scenario
 
@@ -44,7 +46,7 @@ def unpack():
 
 
 def build(quiet=False):
-    r = subprocess.run(["make", "-C", str(HERE), f"OUT={BUILD}", f"GAME={REPO}/Game/Source/WipeoutBuggy", f"-j{os.cpu_count() or 2}"], capture_output=True, text=True)
+    r = subprocess.run(["make", "-C", str(HERE), f"OUT={BUILD}", f"GAME={REPO}/Game/Source/WipeoutBuggy", f"-j{default_workers('HARNESS_BUILD_JOBS')}"], capture_output=True, text=True)
     if r.returncode:
         errors = [l for l in r.stderr.splitlines() if "error:" in l or "undefined" in l]
         print("\n".join(errors[:30] or r.stderr.splitlines()[-30:]))
@@ -169,7 +171,7 @@ def main():
     a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "firsthour", "flyers", "random"])
     a.add_argument("files", nargs="*")
     a.add_argument("-n", "--rounds", type=int, help="how many rounds for each variant, instead of what the file says")
-    a.add_argument("-j", "--workers", type=int, default=os.cpu_count() or 2)
+    a.add_argument("-j", "--workers", type=int, default=default_workers())
     a.add_argument("--seed", type=int, help="the first seed")
     a.add_argument("--fps", type=float, help="pictures a second, instead of 60")
     a.add_argument("--frames", type=str, help="uneven frame times, e.g. 'jitter 8-25, spike 50-250 every 4, pause 3 at 15'")
