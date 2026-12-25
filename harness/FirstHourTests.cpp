@@ -47,7 +47,7 @@ namespace
 		P->Initialize(Col);
 		return P;
 	}
-	void Switch(int32 To) { FFirstHour::AskedOn = To; FFirstHour::AskedMost = FFirstHour::AskedGifts = FFirstHour::AskedTries = FFirstHour::AskedRace = -1; FFirstHour::bShortNext = false; }
+	void Switch(int32 To) { FFirstHour::AskedOn = To; FFirstHour::AskedMost = FFirstHour::AskedGifts = FFirstHour::AskedTries = FFirstHour::AskedRace = FFirstHour::AskedTipAfter = FFirstHour::AskedTips = -1; FFirstHour::bTipNext = false; FFirstHour::bShortNext = false; }
 
 	FRoundResult Full(FName Difficulty, bool bWon, int32 Cleared = 30)
 	{
@@ -344,6 +344,106 @@ namespace
 		Expect(UProfile::PriceOf("MonsterTruck") == 1800, "cars cost what the table says, for everybody");
 	}
 
+	/** The tip that Easy is one click away: who gets it, how often, and that nobody else ever hears of it. */
+	void EasyTip(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("tip");
+		Switch(1);
+		UProfile* P = Open(Repo, Dir);
+		FRoundResult First = Short(true);
+		First.Difficulty = "Medium";
+		P->FinishRound(First);
+		Expect(!P->OffersEasy(), "no tip after the short round");
+		P->FinishRound(Full("Medium", false, 20));
+		Expect(!P->OffersEasy(), "no tip after one lost round");
+		P->FinishRound(Full("Medium", false, 22));
+		Expect(P->OffersEasy() && P->EasyTipsSeen() == 0, "two whole rounds lost in a row on Medium: the tip, and it isn't counted before it was shown");
+		P->SawEasyTip(); P->SawEasyTip();
+		Expect(P->EasyTipsSeen() == 1, "shown once, counted once, got " + std::to_string(P->EasyTipsSeen()));
+		// It comes back from the file, and the count goes on.
+		P = Open(Repo, Dir);
+		Expect(P->EasyTipsSeen() == 1 && !P->OffersEasy(), "the count is in the file, and the tip itself isn't there after loading");
+		P->FinishRound(Full("Hard", false, 9));
+		Expect(!P->OffersEasy(), "after the tip the count of lost rounds starts again");
+		// A round that was left counts as lost, but the page never showed, so no tip is used up.
+		P->FinishRound(Full("Medium", false, 3));
+		Expect(P->OffersEasy(), "two more lost rounds, the second tip");
+		P->FinishRound(Full("Medium", false, 12));
+		Expect(P->OffersEasy() && P->EasyTipsSeen() == 1, "a tip that was never shown comes after the next loss");
+		P->SawEasyTip();
+		Expect(P->EasyTipsSeen() == 2, "the second one, shown");
+		for (int32 i = 0; i < 4; ++i) { P->FinishRound(Full("Medium", false, 15)); Expect(!P->OffersEasy(), "never a third time"); }
+		Expect(FileOf(Dir).find("\"easyTips\"") != std::string::npos, "the count is written into the new start's part of the file");
+
+		// Never on Easy, and a round on Easy between two losses starts the count again.
+		Switch(1);
+		UProfile* E = Open(Repo, TempDir("tip-easy"));
+		E->FinishRound(Short(true));
+		for (int32 i = 0; i < 3; ++i) { E->FinishRound(Full("Easy", false, 20)); Expect(!E->OffersEasy(), "no tip for somebody who plays on Easy"); }
+		E->FinishRound(Full("Medium", false, 20)); E->FinishRound(Full("Easy", false, 20)); E->FinishRound(Full("Medium", false, 20));
+		Expect(!E->OffersEasy(), "a round on Easy in between starts the count again");
+
+		// Never again after a win.
+		Switch(1);
+		UProfile* W = Open(Repo, TempDir("tip-won"));
+		W->FinishRound(Short(true));
+		W->FinishRound(Full("Medium", false, 20));
+		W->FinishRound(Full("Easy", true));
+		for (int32 i = 0; i < 3; ++i) { W->FinishRound(Full("Hard", false, 8)); Expect(!W->OffersEasy() && W->EasyTipsSeen() == 0, "no tip after a first win, however often a harder round is lost"); }
+
+		// Not for a save that wasn't empty, and not with the switch off.
+		const std::string Old = TempDir("tip-old");
+		Switch(0);
+		{ UProfile* Q = Open(Repo, Old); Q->FinishRound(Full("Medium", false, 12)); }
+		Switch(1);
+		UProfile* Q = Open(Repo, Old);
+		for (int32 i = 0; i < 3; ++i) { Q->FinishRound(Full("Medium", false, 12)); Expect(!Q->OffersEasy(), "a save that wasn't empty never gets the tip"); }
+		Q->SawEasyTip();
+		Expect(Q->EasyTipsSeen() == 0 && FileOf(Old).find("firstHour") == std::string::npos && FileOf(Old).find("easyTips") == std::string::npos, "and its file has nothing new in it");
+		Switch(1);
+		UProfile* O = Open(Repo, TempDir("tip-off"));
+		O->FinishRound(Short(true));
+		O->FinishRound(Full("Medium", false, 20));
+		Switch(0);
+		O->FinishRound(Full("Medium", false, 20));
+		Expect(!O->OffersEasy() && !O->IsNewStart(), "switched off before the second loss: no tip");
+
+		// The rules: after three instead of two, at most once, and 0 for never.
+		Switch(1);
+		FFirstHour::AskedTipAfter = 3; FFirstHour::AskedTips = 1;
+		UProfile* R = Open(Repo, TempDir("tip-rules"));
+		R->FinishRound(Full("Medium", false, 20)); R->FinishRound(Full("Medium", false, 20));
+		Expect(!R->OffersEasy(), "with the rule at 3, two losses aren't enough");
+		R->FinishRound(Full("Medium", false, 20));
+		Expect(R->OffersEasy(), "the third is");
+		R->SawEasyTip();
+		for (int32 i = 0; i < 4; ++i) R->FinishRound(Full("Medium", false, 20));
+		Expect(!R->OffersEasy() && R->EasyTipsSeen() == 1, "and with at most one tip there's no second");
+		FFirstHour::AskedTipAfter = 0; FFirstHour::AskedTips = -1;
+		UProfile* N = Open(Repo, TempDir("tip-never"));
+		for (int32 i = 0; i < 4; ++i) { N->FinishRound(Full("Medium", false, 20)); Expect(!N->OffersEasy(), "with the rule at 0 it never comes"); }
+
+		// F1 can show it once on any save, and that one is never counted.
+		Switch(0);
+		UProfile* F = Open(Repo, Old);
+		const std::string Was = FileOf(Old);
+		FFirstHour::bTipNext = true;
+		F->FinishRound(Full("Easy", false, 5));
+		Expect(!F->OffersEasy() && FFirstHour::bTipNext, "F1's tip waits for a round above Easy");
+		F->FinishRound(Full("Medium", false, 5));
+		Expect(F->OffersEasy() && !FFirstHour::bTipNext, "F1's tip comes after the next lost round above Easy, on any save");
+		F->SawEasyTip();
+		Expect(F->EasyTipsSeen() == 0 && FileOf(Old).find("easyTips") == std::string::npos, "and it's never counted or written down");
+		F->FinishRound(Full("Medium", false, 5));
+		Expect(!F->OffersEasy(), "and comes once");
+
+		// What the tip says is true: Easy is the same map with half the surfers, and they're softer.
+		const FGameData& D = FGameData::Get();
+		const FDifficultyInfo* Easy = D.Difficulties.Find("Easy"); const FDifficultyInfo* Medium = D.Difficulties.Find("Medium");
+		Expect(Easy && Medium && D.Waves(ARoundGame::WaveList("Coast", "Normal"), "Coast").Num() == 30, "Easy and Medium are there, on the same 30 waves");
+		if (Easy && Medium) Expect(FMath::IsNearlyEqual(Easy->EnemyCount / Medium->EnemyCount, .5f, .01f) && Easy->EnemyHealth < Medium->EnemyHealth && Easy->EnemyDamage < Medium->EnemyDamage, "\"half as many surfers\" is what data/difficulties.csv says");
+	}
+
 	/** The short round itself, in a real round on the coast. */
 	void ShortRoundPlays(const std::string& Repo, bool bHaveMap)
 	{
@@ -401,6 +501,7 @@ int TestFirstHour(const std::string& Repo, const std::string& Maps)
 		{ "old_save_same_file", [&] { OldSaveSameFile(Repo); } },
 		{ "flipped_halfway", [&] { FlippedHalfway(Repo); } },
 		{ "first_car_in_time", [&] { FirstCarInTime(Repo); } },
+		{ "easy_tip", [&] { EasyTip(Repo); } },
 		{ "short_round_plays", [&] { ShortRoundPlays(Repo, bHaveMap); } } };
 	int32 Failed = 0;
 	for (const FCase& C : Cases)

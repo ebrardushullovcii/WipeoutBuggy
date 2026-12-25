@@ -16,6 +16,8 @@ int32 FFirstHour::MostPerRound() { return FMath::Clamp(AskedMost >= 0 ? AskedMos
 bool FFirstHour::RaceCounts() { return AskedRace >= 0 ? AskedRace > 0 : Said(TEXT("FirstHourRaceCounts")) > .5f; }
 int32 FFirstHour::GiftRounds() { return FMath::Clamp(AskedGifts >= 0 ? AskedGifts : FMath::RoundToInt(Said(TEXT("FirstHourGiftRounds"))), 0, 20); }
 int32 FFirstHour::ShortTries() { return FMath::Clamp(AskedTries >= 0 ? AskedTries : FMath::RoundToInt(Said(TEXT("FirstRoundTries"))), 1, 20); }
+int32 FFirstHour::TipAfter() { return FMath::Clamp(AskedTipAfter >= 0 ? AskedTipAfter : FMath::RoundToInt(Said(TEXT("FirstHourEasyTipAfter"))), 0, 20); }
+int32 FFirstHour::MostTips() { return FMath::Clamp(AskedTips >= 0 ? AskedTips : FMath::RoundToInt(Said(TEXT("FirstHourEasyTips"))), 0, 20); }
 
 namespace FirstHourPage
 {
@@ -47,5 +49,13 @@ namespace FirstHourPage
 		P.Switch(TEXT("A race that opens is one of them"), "FirstHourRaceCounts", [] { return FFirstHour::RaceCounts(); }, [](bool b) { FFirstHour::AskedRace = b ? 1 : 0; }).Starts(Said(TEXT("FirstHourRaceCounts")) > .5f ? 1 : 0).EveryCar();
 		P.Number(TEXT("First rounds that always bring something, also lost ones"), TEXT("rounds"), "FirstHourGifts", 1, 0, 6, 0, [] { return FFirstHour::GiftRounds(); }, [](double V) { FFirstHour::AskedGifts = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourGiftRounds"))).EveryCar();
 		P.Number(TEXT("The short first round comes until it's won, at most"), TEXT("times"), "FirstRoundTries", 1, 1, 6, 0, [] { return FFirstHour::ShortTries(); }, [](double V) { FFirstHour::AskedTries = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstRoundTries"))).EveryCar();
+		P.Number(TEXT("The tip about Easy comes after rounds lost in a row (0 is never)"), TEXT("rounds"), "FirstHourEasyTipAfter", 1, 0, 6, 0, [] { return FFirstHour::TipAfter(); }, [](double V) { FFirstHour::AskedTipAfter = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourEasyTipAfter"))).EveryCar();
+		P.Number(TEXT("The tip about Easy comes in one save, at most"), TEXT("times"), "FirstHourEasyTips", 1, 0, 6, 0, [] { return FFirstHour::MostTips(); }, [](double V) { FFirstHour::AskedTips = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourEasyTips"))).EveryCar();
+		P.Action(TEXT("The next lost round shows the tip about Easy (Enter)"), [Me] { FFirstHour::bTipNext = !FFirstHour::bTipNext; Me->Say(FFirstHour::bTipNext ? TEXT("Lose a round on Medium or Hard, and the page after it offers Easy") : TEXT("The tip comes by its rules again"), 3.f); },
+			[G]
+			{
+				const UProfile* F = G();
+				return FString(FFirstHour::bTipNext ? TEXT("yes") : TEXT("no")) + (F && F->IsNewStart() ? FString::Printf(TEXT(", this save has seen it %d times"), F->EasyTipsSeen()) : FString());
+			});
 	});
 }
