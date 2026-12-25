@@ -93,8 +93,11 @@ public:
 	{
 		Team.RemoveAll([this](const FMate& M) { return !Find(M.Id); });
 		if (TSet<int32>& Used = Worn(R); Used.Num() > 512) for (auto It = Used.CreateIterator(); It; ++It) if (!C->Find(*It, true)) It.RemoveCurrent();
-		// The whistle blows when nobody is left to play against.
-		if (Team.Num() && !R.QueueLeft() && C->Alive() <= Everybody() && !Team.ContainsByPredicate([](const FMate& M) { return M.bAsked; })) Final(true);
+		// The whistle blows when nobody is left to play against. With several left, let them shrink one at a time so the rest can finish them instead of releasing the whole squad into the tank at once.
+		if (Team.Num() && !Flying && !R.QueueLeft() && C->Alive() <= Everybody() && !Team.ContainsByPredicate([](const FMate& M) { return M.bAsked; }))
+		{
+			if (Team.Num() > 1) Shrink(0, false); else Final(true);
+		}
 		Drill(Dt);
 		Load(Dt);
 
@@ -131,7 +134,9 @@ public:
 					C->Stop(*S, T.Stat("HomeStop"), false, T.Index);
 					if (!S->Info->bBoss) S->StopClip = ESurferClip::StadiumWave;
 				}
-				int32 Left = FMath::RoundToInt(T.Stat("HomeShirts"));
+				int32 Eligible = 0;
+				for (const FSurfer* S : Crowd) if (Fits(*S)) ++Eligible;
+				int32 Left = FMath::Min(FMath::RoundToInt(T.Stat("HomeShirts")), bNow ? Eligible : Eligible / 2);
 				int32 N = 0;
 				for (FSurfer* S : Crowd) if (Left > 0 && Free() > 0 && Fits(*S)) { --Left; Shoot(*S, Leaves + 0.1f * N, N); ++N; }
 			}
