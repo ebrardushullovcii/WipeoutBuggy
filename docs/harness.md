@@ -26,7 +26,7 @@ The first start compiles the game, about two minutes. After that, four cores pla
 | `run file.txt` | Plays it and prints the results. `-n 100` sets the rounds, `-w` adds every wave, `--json out.json` writes the numbers, `--part 2/4` plays only the second quarter of the variants, with the seeds they have in one piece |
 | `show file.txt` | The same results again, without playing |
 | `draw file.txt` | Pictures from above of the key moments, and a film page you can scrub through |
-| `real file.txt` | The same starts as files for the real game, and later the comparison |
+| `real file.txt` | The same starts as files for the real game, and later the comparison. `--together` plays all variants that share their tables in one start of the game |
 | `random` | Plays seeded random rounds across maps and difficulties looking for crashes, stalls and impossible states |
 | `names enemies` | What enemies, towers, weapons, cars and so on are called |
 
@@ -189,6 +189,8 @@ Drives, brakes, pauses, builds (on squares and free spots), upgrades, repairs, m
 That's 40 rounds here against the 8 comparable rounds that exist from Unreal, on an earlier version of 23 December. **Eight are few,** so win rates aren't proven to be equal yet. The two sides can't match shot by shot, because Unreal's physics rounds differently.
 
 **To compare again** on the Mac, or on the PC while the owner isn't playing: `harness.py real harness/scenarios/against-unreal.txt` writes the starts and prints the Unreal command for each variant. Put the reports next to it and run the same line with `--results report-1.json report-2.json ...`.
+
+**Scenes made for this comparison** are in [real-game-scenes.md](real-game-scenes.md): ten weapons and every tower by itself, a boss wave and a wave of special enemies, with the harness's numbers. A start file carries towers, weapons and, with a `place:` line, the car's place. `seconds:` becomes `-RoundSeconds=`. Enemies only reach the real game as a `wave` line, not as `enemies:` or anything in the middle of a round, and the tool says so.
 
 ## Covered
 

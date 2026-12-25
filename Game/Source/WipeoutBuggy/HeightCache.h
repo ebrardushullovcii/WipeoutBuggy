@@ -14,9 +14,9 @@ struct FRoadMap;
  * AArsenal::Floor/FloorAndSlope, and StripFx splashes.
  *
  * - Keeps a flat 1 m base layer ({ Z, ClearTop }) over the map's playable bounds for
- *   the 98%+ of cells with open sky above a single surface, and falls back to sparse
- *   2 m vertical level buckets (FGroundHeights) only where bridges, arches, decks, or
- *   overhangs create multiple surfaces (or outside the map box).
+ *   the 98%+ of cells with open sky above a single surface, and falls back to a
+ *   compact sparse map keyed by (CellX, CellY, 2 m Level) only where bridges, arches,
+ *   decks, or overhangs create multiple surfaces (or outside the map box).
  * - Pre-seeded at round start from FWalkGrid::Fine.Z on proven flat/planar open cells
  *   with zero raytraces; the rest warms a few cells at a time on calm frames only.
  * - Can be switched off live in F1 ("SharedHeights") to revert to today's separate
@@ -35,8 +35,8 @@ public:
 		int32 TracedBaseCells = 0;
 		int32 MultiCells = 0;
 		int32 WarmPending = 0;
-		int32 SparseLevelCount = 0;
-		int32 SparseBlockCount = 0;
+		int32 SparseCellCount = 0;
+		int32 SparseHoleCount = 0;
 		size_t Bytes = 0;
 	};
 
@@ -67,7 +67,10 @@ public:
 		float CrowdMaxDiffCm = 0.f;
 		float SplashMaxDiffCm = 0.f;
 		FStats CacheStats;
+		/** Real mismatches (> 5 cm) against exact uncached reference traces. */
 		TArray<FDiffRecord> WorstDiffs;
+		/** Spots where old flat ACrowd::Ground (FromZ+300) differed > 5 cm (typically overhang/roof hits). */
+		TArray<FDiffRecord> OldCrowdDiffs;
 	};
 
 	FHeightCache() = default;
@@ -108,7 +111,7 @@ public:
 
 	/**
 	 * Thread-safe, strictly read-only 1 m quad lookup for parallel workers (FCrowdFast::StepCrowd).
-	 * Never traces, never writes, and never touches LastLevel/LastLevelPtr.
+	 * Never traces and never mutates any member.
 	 * Returns false if any corner is missing for InFromZ (caller falls back to serial).
 	 */
 	bool TryQuad(int32 InCellI, int32 InCellJ, float InFromZ,
@@ -151,6 +154,21 @@ private:
 
 	static int32 LevelOf(float InZ) { return FMath::FloorToInt(InZ / LevelStepCm); }
 	static float TopOfLevel(int32 InLevel) { return float(InLevel + 1) * LevelStepCm + LevelMarginCm; }
+	/** Highest FromZ guaranteed to have TopOfLevel(LevelOf(FromZ)) <= InTopZ (zero boundary dead zone). */
+	static float MaxProvenFromZ(float InTopZ) { return InTopZ - LevelMarginCm; }
+
+	static uint64 PackSparseKey(int32 InCellX, int32 InCellY, int32 InLevel)
+	{
+		const uint64 UX = uint64(uint32(InCellX + 0x400000)) & 0xFFFFFFULL;
+		const uint64 UY = uint64(uint32(InCellY + 0x400000)) & 0xFFFFFFULL;
+		const uint64 UL = uint64(uint32(InLevel + 0x8000)) & 0xFFFFULL;
+		return (UL << 48) | (UX << 24) | UY;
+	}
+	static void UnpackSparseXY(uint64 InKey, int32& OutCellX, int32& OutCellY)
+	{
+		OutCellX = int32((InKey >> 24) & 0xFFFFFFULL) - 0x400000;
+		OutCellY = int32(InKey & 0xFFFFFFULL) - 0x400000;
+	}
 
 	int32 BaseIndex(int32 InCellX, int32 InCellY) const
 	{
@@ -180,9 +198,9 @@ private:
 	float SkyTop = 7000.f;
 	mutable TArray<FCell> Base;
 	mutable TArray<uint8> BaseSeeded; // 1 when Base[i] came from WalkGrid seed (for stats/tests)
-	mutable TMap<int32, FGroundHeights> SparseLevels;
-	mutable int32 LastLevel = MIN_int32;
-	mutable FGroundHeights* LastLevelPtr = nullptr;
+	/** Compact per-cell multi-level storage for bridges/overhangs/out-of-bounds (~16 B/entry instead of 16 KB blocks). */
+	mutable TMap<uint64, float> SparseCells;
+	mutable TMap<uint64, FGroundHeights::FHoles> SparseHoles;
 	mutable std::atomic<int32> ParallelReaders{ 0 };
 
 	TArray<FIntPoint> WarmQueue;

@@ -23,23 +23,29 @@ namespace LookOneLocal
 		return bWith;
 	}
 
-	static int32 Quality(const TCHAR* Group)
+	/** Asked in every picture, so each one is looked up by name only once. The engine keeps both for as long as it runs. */
+	static int32 Shadows()
 	{
-		const IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Group);
+		static const IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.ShadowQuality"));
+		return Var ? Var->GetInt() : 0;
+	}
+	static int32 PostProcess()
+	{
+		static const IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.PostProcessQuality"));
 		return Var ? Var->GetInt() : 0;
 	}
 
 	static bool Wanted()
 	{
 		if (Chosen == FLookOne::EWay::Off || FFastMode::IsEnabled()) return false;
-		return Chosen == FLookOne::EWay::Always || (ComesWithUltra() && Quality(TEXT("sg.ShadowQuality")) >= Ultra && Quality(TEXT("sg.PostProcessQuality")) >= Ultra);
+		return Chosen == FLookOne::EWay::Always || (ComesWithUltra() && Shadows() >= Ultra && PostProcess() >= Ultra);
 	}
 
 	/** One step only where there would be more. Low quality has none, and this must never add work. */
 	static bool WantsCorners()
 	{
 		const TCHAR* const Steps = TEXT("r.AmbientOcclusionLevels");
-		if (FSharedSettings::IsByHand(Steps) || Quality(TEXT("sg.PostProcessQuality")) < 1) return false;
+		if (FSharedSettings::IsByHand(Steps) || PostProcess() < 1) return false;
 		const int32 Own = FCString::Atoi(*FSharedSettings::Own(Steps, TEXT("2")));
 		return bCorners || Own < 0 || Own > 1;
 	}

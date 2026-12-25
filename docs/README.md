@@ -90,6 +90,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [balance-proposal.md](balance-proposal.md) | The balancing of 23 December: half a page in plain words, how it plays now, what changed and why, and what's still open |
 | [balance-goals.md](balance-goals.md) | Who should win how often and how a round should feel, as numbers the simulation checks. Suggested by agents, 23 December |
 | [harness.md](harness.md) | Playing hundreds of whole rounds of the real game's code without Unreal, from small scenario files. Built by agents on 23 December |
+| [real-game-scenes.md](real-game-scenes.md) | Scenes the real game and the harness play the same way, with the harness's numbers: ten weapons, all towers, a boss wave and a wave of special enemies. For the PC to play and compare |
 | [weapon-strength.md](weapon-strength.md) | Why the whale was too big and too strong, what changed, and which other weapons are too much |
 | [driving-cameras.md](driving-cameras.md) | The three cameras for driving in a round: how they work, what they never change, and how to test them |
 | [calm-screen.md](calm-screen.md) | Few signs while driving: which one comes when, in a round and in a race, and how to get all of them back |

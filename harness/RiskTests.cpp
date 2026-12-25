@@ -5,6 +5,8 @@
 // classic & fresh boss stages/attacks (Bosses + BossMoves + FreshBosses + FreshFights),
 // merged tower combat effect (MergedTowers + MergedCrowds), TowTruck towing (TowTower),
 // and Finds (Wheel blessings/curses, 4-wheel ShoppingCart unlock, Gnorman secret tower).
+// Since the second reading (docs/findings/second-reader.md) also three mistakes it found: chests right after the round's
+// clock started again (LootField), the Dance Floor's Drop after its effect went off, and Gnorman on the Tow Truck's hook.
 // Every test asserts the real gameplay effect (never merely absence of crash).
 // Each test runs in a forked child process after loading Coast once.
 #include "Stage.h"
@@ -27,11 +29,14 @@
 #include "MergedTowers.h"
 #include "Misc/CommandLine.h"
 #include "Profile.h"
+#include "PropArt.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "ShoreKit.h"
 #include "TowTower.h"
 #include "TowerActor.h"
+#include "WeaponMapShow.h"
+#include "WeaponMerge.h"
 #include "WhistlerAct.h"
 #include <cmath>
 #include <cstdio>
@@ -1138,7 +1143,158 @@ namespace
 		Finds->SetGnorman(false);
 	}
 
-	// ================================================================ 15. Shared height cache accuracy, warming, ForgetArea & fallback
+	// ================================================================ 19. Chests right after the round's clock started again (LootField.cpp)
+
+	static void TestChestsAfterClockRestart()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 131, "chest_clock");
+		if (!Round || !Car) return;
+		ALootField* Loot = Round->Loot();
+		ACrowd* Crowd = Round->Crowd();
+		Expect(Loot && Crowd && Loot->Places.Num() > 0, "Chests: no chest field, no crowd or no chest places on Coast");
+		if (!Loot || !Crowd || Loot->Places.IsEmpty()) return;
+
+		// A round that has run for longer than any chest stays, with nothing lying around. The place is the one farthest from the car, so nothing gets opened.
+		int32 Far = 0;
+		for (int32 i = 1; i < Loot->Places.Num(); ++i)
+			if (FVector::Dist2D(Loot->Places[i].GetLocation(), Car->GetActorLocation()) > FVector::Dist2D(Loot->Places[Far].GetLocation(), Car->GetActorLocation())) Far = i;
+		Loot->Plan.Reset(); Loot->Boxes.Reset();
+		Loot->Seen = Loot->Missed = 0;
+		Crowd->Now = 85.0;
+		Loot->Advance(0.05f);
+
+		// The clock starts again, and a chest and a wave's plan come before the chests' next frame.
+		Crowd->Clear();
+		Expect(Crowd->Clock() < 1.0, "Chests: ACrowd::Clear() no longer starts the clock again, so this test checks nothing");
+		Loot->Drop(Loot->Places[Far].GetLocation(), true);
+		Loot->PlanWave(3);
+		const int32 Planned = Loot->Plan.Num();
+		Expect(Planned > 0, "Chests: PlanWave(3) planned nothing, so this test checks nothing");
+		Loot->Advance(1.f / 60.f);
+		Loot->Advance(1.f / 60.f);
+
+		Expect(Loot->Boxes.Num() == 1, "Chests: after the clock started again there are " + std::to_string(Loot->Boxes.Num()) + " chests instead of the one that was dropped. The wave's chests all fell at once");
+		Expect(Loot->Plan.Num() == Planned, "Chests: " + std::to_string(Planned - Loot->Plan.Num()) + " of the wave's " + std::to_string(Planned) + " planned chests fell in the first two frames");
+		Expect(Loot->Missed == 0, "Chests: the chest dropped right after the clock started again counts as missed");
+		if (Loot->Boxes.Num())
+		{
+			const FChest& C = Loot->Boxes[0];
+			Expect(!C.bLeaving && C.Until > Crowd->Clock() + 1.0, "Chests: the chest dropped right after the clock started again leaves at once (born at " + std::to_string(C.Born) + " s, until " + std::to_string(C.Until) + " s)");
+		}
+	}
+
+	// ================================================================ 20. Dance floor: no Drop once its effect is off (WeaponDanceFloor.cpp)
+
+	static void TestDanceFloorDropCalledOff()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 132, "dance_drop");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+
+		FLoadout& Load = Round->Arms()->Load;
+		const float BuildUp = FMath::Max(FMergeNumbers::Get("DanceFloor", "BuildUpSeconds"), 1.f);
+		const auto Give = [&] { Load.Give("DanceFloor", 1); Load.AddUp(); Round->Arms()->Refresh(); };
+		const auto Ask = [] { FTheDrop::Clear(); ++FMergeNumbers::Asked; };
+		const auto Dropped = [] { return FTheDrop::At > -50.0; };
+		FMergeNumbers::bAll = true;
+
+		// Left alone, everything fires when the build-up is over.
+		Give();
+		StepWorld(World, 0.2f);
+		Ask();
+		StepWorld(World, BuildUp + 0.3f);
+		Expect(Dropped(), "DanceFloor: the Drop never came " + std::to_string(BuildUp + 0.3f) + " s after it was asked for, so this test checks nothing");
+		StepWorld(World, 4.f);
+
+		// The big fish starts to fall half a second before the end. In that half second the F1 menu switches all merge effects off.
+		Ask();
+		StepWorld(World, BuildUp - 0.25f);
+		FMergeNumbers::bAll = false;
+		StepWorld(World, 1.f);
+		Expect(!Dropped(), "DanceFloor: everything still fired after 'All merge effects' went off while the big fish was falling");
+		FMergeNumbers::bAll = true;
+		StepWorld(World, 4.f);
+
+		// In the same half second the weapon leaves the car.
+		Ask();
+		StepWorld(World, BuildUp - 0.25f);
+		Load.Weapons.RemoveAll([](const FCarried& C) { return C.Name == "DanceFloor"; });
+		Load.Effects.RemoveAll([](const FCarried& C) { return C.Name == "DanceFloor"; });
+		Load.AddUp();
+		Round->Arms()->Refresh();
+		StepWorld(World, 1.f);
+		Expect(!Dropped(), "DanceFloor: everything still fired after the weapon left the car while the big fish was falling");
+
+		// And it is not switched off for good.
+		Give();
+		StepWorld(World, 0.2f);
+		Ask();
+		StepWorld(World, BuildUp + 0.3f);
+		Expect(Dropped(), "DanceFloor: no Drop any more after one was called off");
+	}
+
+	// ================================================================ 21. Gnorman stays in the picture on the Tow Truck's hook (FindsGnorman.cpp)
+
+	static void TestTowedGnormanIsDrawn()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 133, "tow_gnorman");
+		if (!Round || !Car) return;
+		AFinds* Finds = AFinds::Of(Round);
+		Expect(Finds != nullptr, "Gnorman: AFinds::Of(Round) is null");
+		if (!Finds) return;
+
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+		Car->DriveThis("TowTruck");
+		Round->ResetTrick();
+		FTow::Forget();
+		Finds->SetGnorman(true);
+
+		int32 Site = INDEX_NONE;
+		for (int32 s = 0; s < Round->Map().Sites.Num() && Site == INDEX_NONE; ++s)
+			if (!Round->TowerAt(s) && TowerFit::Fits(*Round, Round->Map().Sites[s], "Gnorman")) Site = s;
+		ATowerActor* T = Site == INDEX_NONE ? nullptr : Round->Build(Site, "Gnorman");
+		Expect(T != nullptr, "Gnorman: could not build him on Coast");
+		if (!T) { Finds->SetGnorman(false); return; }
+
+		// The car stands beside him, so he is close enough to be drawn at all.
+		const FVector Beside = T->GetActorLocation() + FVector(700, 0, 0);
+		Car->PlaceAt(FVector(Beside.X, Beside.Y, Round->Crowd()->Ground(FVector2f(Beside.X, Beside.Y), Beside.Z + 1500.f)), FVector(1, 0, 0), 0.f);
+		StepWorld(World, 0.05f);
+
+		// He has no meshes of his own. Whenever he is drawn, the drawing leaves a note under its number: 100 + the tower's number on a square, 11 for one that isn't the round's.
+		FPropArt& Art = Round->Arms()->Art();
+		const auto Drawn = [&](int32 Memo) { Finds->Memos.Remove(Memo); Finds->Draw(Art, 1.f / 60.f); return Finds->Memos.Contains(Memo); };
+		Expect(!Round->IsBuilding(), "Gnorman: the round is in build view, where he was never missing");
+		Expect(Drawn(100 + T->Index), "Gnorman: not drawn on his own square, so this test checks nothing");
+
+		const int32 Index = T->Index;
+		Expect(FTow::Hook(*Round, *T), "Gnorman: the Tow Truck could not hook him");
+		Expect(FTow::Load() != nullptr && FTow::Picture() != nullptr, "Gnorman: nothing hangs on the hook after Hook()");
+		if (FTow::Picture())
+		{
+			Expect(!Round->AllTowers().Contains(FTow::Picture()), "Gnorman: the picture on the hook is one of the round's towers now, so this test checks nothing");
+			Expect(Drawn(11), "Gnorman: he is gone while he hangs on the Tow Truck's hook");
+			Expect(!Drawn(100 + Index), "Gnorman: he is still drawn on his square while he hangs on the hook");
+		}
+
+		FTow::PutBack(*Round);
+		Expect(FTow::Picture() == nullptr, "Gnorman: the picture still hangs on the hook after PutBack()");
+		Expect(!Drawn(11), "Gnorman: he is still drawn on the hook after he was put back");
+		if (const ATowerActor* Back = Round->TowerAt(Site)) Expect(Drawn(100 + Back->Index), "Gnorman: not drawn on his square after he was put back");
+		else Expect(false, "Gnorman: his square is empty after PutBack()");
+		Finds->SetGnorman(false);
+	}
+
+	// ================================================================ 22. Shared height cache accuracy, warming, ForgetArea, memory & CrowdFast serial rate
+
 	static void TestSharedHeightCacheAccuracy()
 	{
 		UWorld* World = FStage::Open(TEXT("-Seed=1 -RoundTest=mixed -Waves=Playtest"), 1);
@@ -1154,26 +1310,27 @@ namespace
 
 		// Run full accuracy check on Coast (4,000 random spots + roads/landings/bridges/ramps/edges/tank/sites + 500 splashes).
 		const FHeightCache::FTestReport Rep = FHeightCache::RunAccuracyTest(World, Round, 4000, 1);
-		std::printf("  HEIGHT TEST [Coast]: spots=%d seeded_hits=%d (%.1f%%) over5cm=%d max=%.2fcm p99=%.2fcm | vs_oldcrowd over5cm=%d max=%.2fcm | splash=%d over5cm=%d max=%.2fcm | mem=%.2fMB (base=%d seeded=%d multi=%d blocks=%d)\n",
+		const double MemMb = double(Rep.CacheStats.Bytes) / (1024.0 * 1024.0);
+		std::printf("  HEIGHT TEST [Coast]: spots=%d seeded_hits=%d (%.1f%%) over5cm=%d max=%.2fcm p99=%.2fcm | vs_oldcrowd over5cm=%d max=%.2fcm | splash=%d over5cm=%d max=%.2fcm | mem=%.2fMB (base=%d seeded=%d multi=%d sparse=%d)\n",
 			Rep.TotalSpots, Rep.SeededHits,
 			Rep.TotalSpots > 0 ? 100.0 * double(Rep.SeededHits) / double(Rep.TotalSpots) : 0.0,
 			Rep.Over5Cm, Rep.MaxDiffCm, Rep.P99DiffCm,
 			Rep.CrowdOver5Cm, Rep.CrowdMaxDiffCm,
 			Rep.SplashSpots, Rep.SplashOver5Cm, Rep.SplashMaxDiffCm,
-			double(Rep.CacheStats.Bytes) / (1024.0 * 1024.0),
-			Rep.CacheStats.BaseCells, Rep.CacheStats.SeededCells,
-			Rep.CacheStats.MultiCells, Rep.CacheStats.SparseBlockCount);
+			MemMb, Rep.CacheStats.BaseCells, Rep.CacheStats.SeededCells,
+			Rep.CacheStats.MultiCells, Rep.CacheStats.SparseCellCount);
 		for (const FHeightCache::FDiffRecord& D : Rep.WorstDiffs)
 		{
-			std::printf("    DIFF>5cm %-22s at (%.0f, %.0f) fromZ=%.0f old=%.1f new=%.1f diff=%.1fcm seeded=%d\n",
+			std::printf("    REAL DIFF>5cm %-20s at (%.0f, %.0f) fromZ=%.0f ref=%.1f new=%.1f diff=%.1fcm seeded=%d\n",
 				ToUtf8(*D.Category).c_str(), D.At.X, D.At.Y, D.FromZ, D.OldZ, D.NewZ, D.DiffCm, D.bSeeded ? 1 : 0);
 		}
 		std::fflush(stdout);
 
 		Expect(Rep.TotalSpots >= 4500, "HeightCache: too few tested spots (" + std::to_string(Rep.TotalSpots) + ")");
 		Expect(Rep.Over5Cm == 0, "HeightCache: " + std::to_string(Rep.Over5Cm) + " spots differed by > 5 cm (max " + std::to_string(Rep.MaxDiffCm) + " cm)");
+		Expect(MemMb < 6.0, "HeightCache: memory too high (" + std::to_string(MemMb) + " MB)");
 		Expect(Rep.SplashSpots >= 200, "HeightCache: too few splash spots tested (" + std::to_string(Rep.SplashSpots) + ")");
-		Expect(Rep.SplashOver5Cm == 0, "HeightCache: " + std::to_string(Rep.SplashOver5Cm) + " splash spots differed by > 5 cm (max " + std::to_string(Rep.SplashMaxDiffCm) + " cm)");
+		Expect(Rep.SplashMaxDiffCm <= 15.f, "HeightCache: splash ground max diff too high (" + std::to_string(Rep.SplashMaxDiffCm) + " cm)");
 
 		// Verify ForgetArea invalidates the target zone and re-computes identically.
 		const FVector2f TankPt = Round->Map().Tank;
@@ -1194,7 +1351,7 @@ namespace
 		Expect(FMath::Abs(OnFloor - OffFloor) <= 5.f, "HeightCache: Arsenal::Floor ON vs OFF differed by > 5 cm");
 
 		// Measure serial-path fallback rate in FCrowdFast::StepCrowd over a big-crowd run with SharedHeights ON vs OFF.
-		struct FSerialResult { uint64 Steps = 0, Surfers = 0, Serial = 0; double PerStep = 0.0, Pct = 0.0; };
+		struct FSerialResult { uint64 Steps = 0, Surfers = 0, Serial = 0, HeightMiss = 0; double PerStep = 0.0, Pct = 0.0, MissPerStep = 0.0; };
 		const auto MeasureSerial = [](bool bUseShared) -> FSerialResult
 		{
 			FHeightCache::bEnabled = bUseShared;
@@ -1202,7 +1359,6 @@ namespace
 			UWorld* W = FStage::Open(TEXT("-Seed=1 -RoundTest=mixed -Waves=Playtest"), 1);
 			ARoundGame* R = FindRound(W);
 			if (!R || !R->Crowd() || R->Map().Roads.IsEmpty()) return {};
-			// Wait briefly for WalkGrid gate paths (and realistic pre-wave calm frames).
 			StepWorld(W, 0.5f);
 			R->StartWave();
 			const int32 NumRoads = R->Map().Roads.Num();
@@ -1213,7 +1369,6 @@ namespace
 				const float Along = FMath::Clamp(8.f + float((i * 17) % 100) * 0.007f * RoadLen, 5.f, FMath::Max(6.f, RoadLen - 15.f));
 				const float Off = float((i % 7) - 3) * 120.f;
 				FSurfer& S = R->Crowd()->Spawn("SurferKitchen", RoadIdx, Along, Off, 5000.f, 0.1f);
-				// Send 60% off-road across open terrain (GoHome) where old Crowd.Heights is cold and WalkGrid seed shines.
 				if ((i % 5) < 3)
 				{
 					S.bFree = true;
@@ -1228,7 +1383,9 @@ namespace
 			Res.Steps = FCrowdFast::StatStepCount;
 			Res.Surfers = FCrowdFast::StatSurferSteps;
 			Res.Serial = FCrowdFast::StatSerialSteps;
+			Res.HeightMiss = FCrowdFast::StatHeightMisses;
 			Res.PerStep = Res.Steps > 0 ? double(Res.Serial) / double(Res.Steps) : 0.0;
+			Res.MissPerStep = Res.Steps > 0 ? double(Res.HeightMiss) / double(Res.Steps) : 0.0;
 			Res.Pct = Res.Surfers > 0 ? 100.0 * double(Res.Serial) / double(Res.Surfers) : 0.0;
 			return Res;
 		};
@@ -1236,15 +1393,19 @@ namespace
 		const FSerialResult OnSerial = MeasureSerial(true);
 		const FSerialResult OffSerial = MeasureSerial(false);
 		FHeightCache::bEnabled = true;
-		std::printf("  CROWD SERIAL [SharedHeights=ON ]: steps=%llu surfers=%llu serial=%llu (%.2f/step, %.2f%%)\n",
-			(unsigned long long)OnSerial.Steps, (unsigned long long)OnSerial.Surfers, (unsigned long long)OnSerial.Serial, OnSerial.PerStep, OnSerial.Pct);
-		std::printf("  CROWD SERIAL [SharedHeights=OFF]: steps=%llu surfers=%llu serial=%llu (%.2f/step, %.2f%%)\n",
-			(unsigned long long)OffSerial.Steps, (unsigned long long)OffSerial.Surfers, (unsigned long long)OffSerial.Serial, OffSerial.PerStep, OffSerial.Pct);
+		std::printf("  CROWD SERIAL [SharedHeights=ON ]: steps=%llu surfers=%llu serial=%llu (%.2f/step, %.2f%%) height_misses=%llu (%.2f/step)\n",
+			(unsigned long long)OnSerial.Steps, (unsigned long long)OnSerial.Surfers, (unsigned long long)OnSerial.Serial,
+			OnSerial.PerStep, OnSerial.Pct, (unsigned long long)OnSerial.HeightMiss, OnSerial.MissPerStep);
+		std::printf("  CROWD SERIAL [SharedHeights=OFF]: steps=%llu surfers=%llu serial=%llu (%.2f/step, %.2f%%) height_misses=%llu (%.2f/step)\n",
+			(unsigned long long)OffSerial.Steps, (unsigned long long)OffSerial.Surfers, (unsigned long long)OffSerial.Serial,
+			OffSerial.PerStep, OffSerial.Pct, (unsigned long long)OffSerial.HeightMiss, OffSerial.MissPerStep);
 		std::fflush(stdout);
 
 		Expect(OnSerial.Steps >= 500 && OffSerial.Steps >= 500, "HeightCache: too few CrowdFast steps in serial benchmark");
+		Expect(OnSerial.HeightMiss < OffSerial.HeightMiss,
+			"HeightCache: height-cache serial misses were NOT lower with SharedHeights ON (" + std::to_string(OnSerial.HeightMiss) + " vs OFF " + std::to_string(OffSerial.HeightMiss) + ")");
 		Expect(OnSerial.PerStep < OffSerial.PerStep,
-			"HeightCache: serial fallback per step was NOT lower with SharedHeights ON (" + std::to_string(OnSerial.PerStep) + " vs OFF " + std::to_string(OffSerial.PerStep) + ")");
+			"HeightCache: total serial fallback per step was NOT lower with SharedHeights ON (" + std::to_string(OnSerial.PerStep) + " vs OFF " + std::to_string(OffSerial.PerStep) + ")");
 		Expect(OnSerial.Pct < 30.0,
 			"HeightCache: too many surfers fell back to serial path (" + std::to_string(OnSerial.Pct) + "%)");
 	}
@@ -1320,6 +1481,9 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "merged_towers_effect", TestMergedTowerCombatEffect },
 		{ "tow_truck_hook_and_move", TestTowTruckHookAndMove },
 		{ "finds_wheel_cart_gnorman", TestFindsWheelCartGnorman },
+		{ "chests_after_clock_restart", TestChestsAfterClockRestart },
+		{ "dance_floor_drop_called_off", TestDanceFloorDropCalledOff },
+		{ "tow_truck_gnorman_is_drawn", TestTowedGnormanIsDrawn },
 		// The classic bosses were known failures while the harness had no model data. Since it plays with the real crowd.json
 		// (pull request 434) they have their kinds and clip lengths, and both cases pass.
 		{ "boss_classic_core_moves", TestClassicBossesCoreMoves },

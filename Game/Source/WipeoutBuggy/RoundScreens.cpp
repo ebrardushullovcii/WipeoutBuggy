@@ -378,10 +378,10 @@ void SRoundScreens::Drive(FPainter& P)
 		G.Text(FString::FromInt(FMath::CeilToInt(C)), { 200, 0 }, EFont::Sign, 190, Mustard, EAlign::Center, 14, 8);
 		P.Layer = G.Layer;
 	}
+	// Above the build hint: which towers reach the flyers that come next, when none of the player's does. See FlyerFacts.h. Also on the calm screen, which is how the game comes.
+	if (!Round->IsOver()) FFlyerFacts::PaintTip(P, *Round, FVector2f(26, H - 26 - 208 - 22 - 78 - 12), Now);
 	if (bFew) return;
 	if (!FSpeedLab::bHideHudChests) Banner(P);
-	// Above the build hint: which towers reach the flyers that come next, when none of the player's does. See FlyerFacts.h.
-	if (!Round->IsOver()) FFlyerFacts::PaintTip(P, *Round, FVector2f(26, H - 26 - 208 - 22 - 78 - 12), Now);
 	if (bHelp && !FSpeedLab::bHideHudChests) Help(P.Faded(FMath::Clamp(HelpFade * 4.f, 0.f, 1.f)));
 }
 

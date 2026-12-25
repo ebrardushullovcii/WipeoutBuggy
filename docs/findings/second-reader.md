@@ -221,6 +221,8 @@ PRs `#403`–`#415` opened after the audit cutoff and were **not** audited here 
 
 # Part 2 — Second reader audit of pull requests `#403`–`#436`
 
+**Fixed since, 25 December 2026:** the three Part 1 findings that were still live on `next` `e0e3a5b6` are fixed, each with a risk test that fails without its fix: `#367` chests after the clock starts again (`chests_after_clock_restart`), `#364` the Dance Floor's Drop after its effect goes off (`dance_floor_drop_called_off`), and `#341` Gnorman on the Tow Truck's hook (`tow_truck_gnorman_is_drawn`).
+
 **Findings by a second agent, 25 December 2026.** Verified against `origin/next` at **`361d0037`** (initially read on `558ebe69` and re-checked after `#410`, `#426`, and `#429` merged into `361d0037`). Covers **all 30 pull requests** into `next` from `#403` through `#436` authored by other chats (`#403`–`#407`, `#409`, `#411`–`#424`, `#426`–`#432`, `#434`–`#436`; excludes `#408`, `#410`, `#425`, `#433`, `#437`).
 
 **Status check on Part 1 (`#417`) findings on `361d0037`:**

@@ -317,7 +317,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 			const bool bGotQuad = SharedHeightsPtr
 				? SharedHeightsPtr->TryQuad(GI, GJ, float(S.Pos.Z), H00, H10, H01, H11)
 				: HeightsRef.FindQuad(GI, GJ, H00, H10, H01, H11);
-			if (!bGotQuad) return;
+			if (!bGotQuad) { SerialPtr[Idx] = 2; return; }
 			const float FloorZ = FMath::Max(FMath::BiLerp(H00, H10, H01, H11, GX - GI, GY - GJ), SwimZVal);
 			if (S.Pos.Z - FloorZ > 130.f) return;
 
@@ -382,7 +382,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 		const bool bGotQuad = SharedHeightsPtr
 			? SharedHeightsPtr->TryQuad(GI, GJ, float(S.Pos.Z), H00, H10, H01, H11)
 			: HeightsRef.FindQuad(GI, GJ, H00, H10, H01, H11);
-		if (!bGotQuad) return;
+		if (!bGotQuad) { SerialPtr[Idx] = 2; return; }
 		const float FloorZ = FMath::Max(FMath::BiLerp(H00, H10, H01, H11, GX - GI, GY - GJ), SwimZVal);
 
 		S.Was = S.Pos; S.WasYaw = S.Yaw;
@@ -407,10 +407,19 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 	}, Count < 64);
 
 	uint64 SerialInStep = 0;
-	for (int32 i = 0; i < Count; ++i) SerialInStep += SerialPtr[i] ? 1 : 0;
+	uint64 HeightMissInStep = 0;
+	for (int32 i = 0; i < Count; ++i)
+	{
+		if (SerialPtr[i])
+		{
+			++SerialInStep;
+			if (SerialPtr[i] == 2) ++HeightMissInStep;
+		}
+	}
 	++StatStepCount;
 	StatSurferSteps += uint64(Count);
 	StatSerialSteps += SerialInStep;
+	StatHeightMisses += HeightMissInStep;
 }
 
 void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)

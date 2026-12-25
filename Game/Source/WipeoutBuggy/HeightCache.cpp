@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include "MapActors.h"
 #include "MovingWater.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "RoundGame.h"
 #include "Sea.h"
 #include "WalkGrid.h"
@@ -13,6 +14,8 @@ namespace HeightCacheLocal
 {
 	/** Same 3 off-grid points as ACrowd::Ground and AArsenal::SampleFloorQuad so bridge plank gaps and posts don't bias a whole metre. */
 	static const FVector2f SampleOffsets[3] = { { 11.f, 7.f }, { 31.f, 23.f }, { -17.f, 37.f } };
+	/** Approximate median offset of SampleOffsets[3], compensated in TrySurface so single-point splashes sit flush on slopes. */
+	static const FVector2f SurfaceOffsetComp(10.f, 22.f);
 
 	static float Median3(const float (&Vals)[3])
 	{
@@ -71,6 +74,12 @@ FHeightCache* FHeightCache::For(const UWorld* InWorld)
 		if (Entry.Key == InWorld) return Entry.Value;
 	}
 	return nullptr;
+}
+
+void FHeightCache::AssertNoParallelReaders() const
+{
+	checkf(ParallelReaders.load(std::memory_order_relaxed) == 0,
+		TEXT("FHeightCache mutated while parallel readers are active!"));
 }
 
 float FHeightCache::TraceCellExact(const UWorld* InWorld, int32 InCellX, int32 InCellY, float InTopZ, float InFallbackZ, bool& bOutAllHit, int32& OutHitCount, float& OutMaxHit)
@@ -150,8 +159,8 @@ bool FHeightCache::TrySeedCell(const FWalkGrid& InGrid, int32 InCellX, int32 InC
 	const float MinZ = FMath::Min(FMath::Min(Z00, Z10), FMath::Min(Z01, Z11));
 	const float MaxZ = FMath::Max(FMath::Max(Z00, Z10), FMath::Max(Z01, Z11));
 	// Reject steep ramps, stairs, or twisted surfaces where 1 m linear interpolation could drift > 5 cm.
-	if (MaxZ - MinZ > 45.f) return false;
-	if (FMath::Abs((Z00 + Z11) - (Z10 + Z01)) > 3.f) return false;
+	if (MaxZ - MinZ > 35.f) return false;
+	if (FMath::Abs((Z00 + Z11) - (Z10 + Z01)) > 2.f) return false;
 
 	// Check 4x4 planarity against the central 2x2 plane so crests, ramp seams, and bridge lips stay trace-verified.
 	const float GradX = 0.5f * ((Z10 - Z00) + (Z11 - Z01));
@@ -163,7 +172,7 @@ bool FHeightCache::TrySeedCell(const FWalkGrid& InGrid, int32 InCellX, int32 InC
 		{
 			const float Expected = Z00 + GradX * float(di) + GradY * float(dj);
 			const float Actual = float(ZCells[RowOff + (BaseI + di)]);
-			if (FMath::Abs(Actual - Expected) > 5.f) return false;
+			if (FMath::Abs(Actual - Expected) > 4.f) return false;
 		}
 	}
 
@@ -285,7 +294,7 @@ void FHeightCache::BuildWarmQueue(const FWalkGrid& InGrid, const FRoadMap& InMap
 		}
 	}
 
-	// 3. Remaining unseeded cells on or right beside reachable walkable ground (skip deep ocean / distant void).
+	// 3. Remaining unseeded cells on reachable walkable ground (skip deep ocean / distant void).
 	if (InGrid.IsLoaded())
 	{
 		const int32 GridW = InGrid.Width();
@@ -310,12 +319,6 @@ void FHeightCache::BuildWarmQueue(const FWalkGrid& InGrid, const FRoadMap& InMap
 	}
 }
 
-void FHeightCache::AssertNoParallelReaders() const
-{
-	checkf(ParallelReaders.load(std::memory_order_relaxed) == 0,
-		TEXT("FHeightCache mutated while parallel readers are active!"));
-}
-
 bool FHeightCache::TryCellReadOnly(int32 InCellX, int32 InCellY, float InFromZ, int32 InLevel, float& OutZ) const
 {
 	const int32 BIdx = BaseIndex(InCellX, InCellY);
@@ -333,19 +336,18 @@ bool FHeightCache::TryCellReadOnly(int32 InCellX, int32 InCellY, float InFromZ, 
 		}
 		if (CellRef.Z == UnknownZ) return false;
 	}
-	// Multi-level cell or outside Base bounds: purely const lookup in SparseLevels (never touch LastLevel/LastLevelPtr).
-	const FGroundHeights* LvlPtr = SparseLevels.Find(InLevel);
-	if (!LvlPtr) return false;
-	const float* FoundH = LvlPtr->Find(InCellX, InCellY);
-	if (!FoundH) return false;
-	OutZ = *FoundH;
-	return true;
+	// Multi-level cell or outside Base bounds: purely const lookup in SparseCells.
+	if (const float* FoundH = SparseCells.Find(PackSparseKey(InCellX, InCellY, InLevel)))
+	{
+		OutZ = *FoundH;
+		return true;
+	}
+	return false;
 }
 
 bool FHeightCache::TryQuad(int32 InCellI, int32 InCellJ, float InFromZ,
 	float& OutH00, float& OutH10, float& OutH01, float& OutH11) const
 {
-	// Lock-free fast path: all 4 corners in Base within single-surface ClearTop.
 	const int32 RelX = InCellI - BaseMinX;
 	const int32 RelY = InCellJ - BaseMinY;
 	if (uint32(RelX) < uint32(BaseW - 1) && uint32(RelY) < uint32(BaseH - 1))
@@ -394,9 +396,8 @@ void FHeightCache::Setup(const FWalkGrid& InGrid, const FRoadMap& InMap, float I
 {
 	AssertNoParallelReaders();
 	SkyTop = InSkyTop;
-	SparseLevels.Reset();
-	LastLevel = MIN_int32;
-	LastLevelPtr = nullptr;
+	SparseCells.Reset();
+	SparseHoles.Reset();
 	WarmQueue.Reset();
 	WarmCursor = 0;
 
@@ -425,9 +426,8 @@ void FHeightCache::Setup(const FWalkGrid& InGrid, const FRoadMap& InMap, float I
 void FHeightCache::ForgetAll(const FWalkGrid* InGrid, const FVector2f& InTank)
 {
 	AssertNoParallelReaders();
-	SparseLevels.Reset();
-	LastLevel = MIN_int32;
-	LastLevelPtr = nullptr;
+	SparseCells.Reset();
+	SparseHoles.Reset();
 	for (FCell& CellRef : Base)
 	{
 		CellRef.Z = UnknownZ;
@@ -468,10 +468,25 @@ void FHeightCache::ForgetArea(const FVector2f& InCenter, float InRadiusCm, const
 				Base[BIdx].ClearTop = -1e30f;
 				BaseSeeded[BIdx] = 0;
 			}
-			for (TPair<int32, FGroundHeights>& Pair : SparseLevels)
-			{
-				Pair.Value.ClearCell(CX, CY);
-			}
+		}
+	}
+
+	for (auto It = SparseCells.CreateIterator(); It; ++It)
+	{
+		int32 SX = 0, SY = 0;
+		UnpackSparseXY(It.Key(), SX, SY);
+		if (FVector2f::DistSquared(FVector2f(float(SX) * 100.f, float(SY) * 100.f), InCenter) <= RadSq)
+		{
+			It.RemoveCurrent();
+		}
+	}
+	for (auto It = SparseHoles.CreateIterator(); It; ++It)
+	{
+		int32 SX = 0, SY = 0;
+		UnpackSparseXY(It.Key(), SX, SY);
+		if (FVector2f::DistSquared(FVector2f(float(SX) * 100.f, float(SY) * 100.f), InCenter) <= RadSq)
+		{
+			It.RemoveCurrent();
 		}
 	}
 
@@ -484,33 +499,19 @@ void FHeightCache::ForgetArea(const FVector2f& InCenter, float InRadiusCm, const
 void FHeightCache::StoreSparseLevels(int32 InCellX, int32 InCellY, int32 InLevel, float InTopZ, float InMidZ, float InMaxHit) const
 {
 	AssertNoParallelReaders();
-	const int32 PrevBuckets = SparseLevels.Num();
-	FGroundHeights& Target = SparseLevels.FindOrAdd(InLevel);
-	Target.Add(InCellX, InCellY, InMidZ);
-	Target.Holes.Remove(FIntPoint(InCellX, InCellY));
+	const uint64 MainKey = PackSparseKey(InCellX, InCellY, InLevel);
+	SparseCells.Add(MainKey, InMidZ);
+	SparseHoles.Remove(MainKey);
 
 	// Every lower level whose Top lies strictly above InMaxHit traversed proven empty air on all 3 rays.
 	if (InMaxHit <= InTopZ)
 	{
-		const int32 MinL = FMath::Max(FMath::CeilToInt((InMaxHit + 5.f - LevelMarginCm) / LevelStepCm) - 1, -8);
-		const int32 DenseMax = FMath::Min(InLevel - 1, MinL + 6);
-		for (int32 LowerL = MinL; LowerL <= DenseMax; ++LowerL)
+		const int32 MinL = FMath::Max(FMath::CeilToInt((InMaxHit + 5.f - LevelMarginCm) / LevelStepCm) - 1, InLevel - 8);
+		for (int32 LowerL = MinL; LowerL < InLevel; ++LowerL)
 		{
-			FGroundHeights& LowerHeights = SparseLevels.FindOrAdd(LowerL);
-			if (!LowerHeights.Find(InCellX, InCellY)) LowerHeights.Add(InCellX, InCellY, InMidZ);
+			const uint64 Key = PackSparseKey(InCellX, InCellY, LowerL);
+			if (!SparseCells.Contains(Key)) SparseCells.Add(Key, InMidZ);
 		}
-		for (int32 LowerL = DenseMax + 1; LowerL < InLevel; ++LowerL)
-		{
-			if (FGroundHeights* LowerPtr = SparseLevels.Find(LowerL))
-			{
-				if (!LowerPtr->Find(InCellX, InCellY)) LowerPtr->Add(InCellX, InCellY, InMidZ);
-			}
-		}
-	}
-	if (SparseLevels.Num() != PrevBuckets)
-	{
-		LastLevelPtr = nullptr;
-		LastLevel = MIN_int32;
 	}
 }
 
@@ -524,23 +525,15 @@ void FHeightCache::PromoteToMulti(int32 InCellX, int32 InCellY, float InOldZ, fl
 		Base[BIdx].ClearTop = -1e30f;
 		BaseSeeded[BIdx] = 0;
 	}
-	// Preserve the previously known surface at its own level (only when it didn't come from an unknown state).
+	// Preserve the previously known surface at its own level (only when it wasn't Unknown/Multi).
 	if (InOldZ != UnknownZ && InOldZ != MultiZ)
 	{
-		const int32 OldMaxLevel = FMath::Max(LevelOf(InOldZ), LevelOf(InOldClearTop));
-		const float OldTop = TopOfLevel(OldMaxLevel);
-		// Only down-fill up to the proven headroom above InOldZ.
-		if (InOldClearTop >= InOldZ + LevelStepCm)
+		const int32 OldLvl = LevelOf(InOldZ);
+		const int32 OldMaxLvl = FMath::Min(FMath::Max(OldLvl, LevelOf(InOldClearTop)), OldLvl + 8);
+		for (int32 L = OldLvl; L <= OldMaxLvl; ++L)
 		{
-			StoreSparseLevels(InCellX, InCellY, OldMaxLevel, OldTop, InOldZ, InOldZ);
-		}
-		else
-		{
-			const int32 OldLvl = LevelOf(InOldZ);
-			const int32 PrevBuckets = SparseLevels.Num();
-			FGroundHeights& OldMap = SparseLevels.FindOrAdd(OldLvl);
-			if (!OldMap.Find(InCellX, InCellY)) OldMap.Add(InCellX, InCellY, InOldZ);
-			if (SparseLevels.Num() != PrevBuckets) { LastLevelPtr = nullptr; LastLevel = MIN_int32; }
+			const uint64 Key = PackSparseKey(InCellX, InCellY, L);
+			if (!SparseCells.Contains(Key)) SparseCells.Add(Key, InOldZ);
 		}
 	}
 	if (bNewAllHit)
@@ -552,27 +545,14 @@ void FHeightCache::PromoteToMulti(int32 InCellX, int32 InCellY, float InOldZ, fl
 float FHeightCache::SampleSparse(const UWorld* InWorld, int32 InCellX, int32 InCellY, float InFromZ, int32 InLevel, float InTopZ, bool* bOutHit) const
 {
 	AssertNoParallelReaders();
-	FGroundHeights* LevelPtr = (InLevel == LastLevel) ? LastLevelPtr : nullptr;
-	if (!LevelPtr)
-	{
-		const int32 PrevBuckets = SparseLevels.Num();
-		LevelPtr = &SparseLevels.FindOrAdd(InLevel);
-		if (SparseLevels.Num() != PrevBuckets)
-		{
-			LastLevelPtr = nullptr;
-			LastLevel = MIN_int32;
-		}
-		LastLevel = InLevel;
-		LastLevelPtr = LevelPtr;
-	}
-	if (const float* FoundH = LevelPtr->Find(InCellX, InCellY))
+	const uint64 Key = PackSparseKey(InCellX, InCellY, InLevel);
+	if (const float* FoundH = SparseCells.Find(Key))
 	{
 		if (bOutHit) *bOutHit = true;
 		return *FoundH;
 	}
 
-	const FIntPoint Key(InCellX, InCellY);
-	if (const FGroundHeights::FHoles* OldHole = LevelPtr->Holes.Find(Key); OldHole && InFromZ <= OldHole->From)
+	if (const FGroundHeights::FHoles* OldHole = SparseHoles.Find(Key); OldHole && InFromZ <= OldHole->From)
 	{
 		float Seen[3];
 		bool bSame = true;
@@ -590,7 +570,6 @@ float FHeightCache::SampleSparse(const UWorld* InWorld, int32 InCellX, int32 InC
 		}
 	}
 
-	// Trace fresh for this level.
 	float Found[3];
 	FGroundHeights::FHoles Holes;
 	Holes.From = InFromZ;
@@ -634,8 +613,7 @@ float FHeightCache::SampleSparse(const UWorld* InWorld, int32 InCellX, int32 InC
 	}
 	else
 	{
-		// Re-fetch LevelPtr in case anything mutated SparseLevels.
-		SparseLevels.FindOrAdd(InLevel).Holes.Add(Key, Holes);
+		SparseHoles.Add(Key, Holes);
 	}
 	return Mid;
 }
@@ -659,7 +637,6 @@ float FHeightCache::SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCel
 				if (bOutSeeded) *bOutSeeded = (BaseSeeded[BIdx] != 0);
 				return CellRef.Z;
 			}
-			// Query is above proven ClearTop (e.g. weapon shadow / flyer) or well below Base.Z (e.g. under a bridge).
 			bool bAllHit = false;
 			int32 HitCount = 0;
 			float MaxHit = -1e30f;
@@ -667,12 +644,12 @@ float FHeightCache::SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCel
 			if (bOutHit) *bOutHit = (HitCount >= 2);
 			if (bOutSeeded) *bOutSeeded = false;
 
-			if (bAllHit && FMath::Abs(TracedMid - CellRef.Z) <= 8.f && MaxHit <= TracedMid + 8.f)
+			if (bAllHit && FMath::Abs(TracedMid - CellRef.Z) <= 4.f && MaxHit <= TracedMid + 5.f)
 			{
-				// Proven empty air up to TopZ: update to exact traced Z and widen ClearTop without allocating any sparse level!
+				// Proven empty air up to TopZ: update to exact traced Z and widen ClearTop with zero boundary dead zone!
 				CellRef.Z = TracedMid;
 				BaseSeeded[BIdx] = 0;
-				const float ProvenFromZ = TopZ - (LevelMarginCm + 5.f);
+				const float ProvenFromZ = MaxProvenFromZ(TopZ);
 				if (ProvenFromZ > CellRef.ClearTop) CellRef.ClearTop = ProvenFromZ;
 				return TracedMid;
 			}
@@ -692,11 +669,10 @@ float FHeightCache::SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCel
 			if (bAllHit && MaxHit <= TopZ)
 			{
 				CellRef.Z = TracedMid;
-				CellRef.ClearTop = FMath::Max(TracedMid, TopZ - (LevelMarginCm + 5.f));
+				CellRef.ClearTop = FMath::Max(TracedMid, MaxProvenFromZ(TopZ));
 				BaseSeeded[BIdx] = 0;
 				return TracedMid;
 			}
-			// Partial miss (hole/edge): store in SparseLevels so a low-origin miss doesn't poison Base.
 			CellRef.Z = MultiZ;
 			CellRef.ClearTop = -1e30f;
 			return SampleSparse(InWorld, InCellX, InCellY, InFromZ, Level, TopZ, bOutHit);
@@ -716,9 +692,10 @@ void FHeightCache::WarmStep(const UWorld* InWorld, bool bCalmFrame, int32 InMaxC
 		if (!WarmQueue.IsEmpty()) WarmQueue.Empty();
 		return;
 	}
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_Heights_Warm);
 
 	int32 Traced = 0;
-	const float ProvenSkyFromZ = SkyTop - (LevelMarginCm + 5.f);
+	const float ProvenSkyFromZ = MaxProvenFromZ(SkyTop);
 	while (WarmCursor < WarmQueue.Num() && Traced < InMaxCells)
 	{
 		const FIntPoint Pt = WarmQueue[WarmCursor++];
@@ -742,9 +719,8 @@ void FHeightCache::WarmStep(const UWorld* InWorld, bool bCalmFrame, int32 InMaxC
 			CellRef.ClearTop = FMath::Max(TracedMid, ProvenSkyFromZ);
 			BaseSeeded[BIdx] = 0;
 		}
-		else if (FMath::Abs(TracedMid - CellRef.Z) <= 8.f && MaxHit <= TracedMid + 8.f)
+		else if (FMath::Abs(TracedMid - CellRef.Z) <= 4.f && MaxHit <= TracedMid + 5.f)
 		{
-			// Pre-seeded WalkGrid cell confirmed open sky all the way to SkyTop!
 			CellRef.Z = TracedMid;
 			CellRef.ClearTop = FMath::Max(CellRef.ClearTop, ProvenSkyFromZ);
 			BaseSeeded[BIdx] = 0;
@@ -768,7 +744,6 @@ void FHeightCache::SampleQuad(const UWorld* InWorld, const FVector2f& InAt, floa
 	OutFx = GridX - float(CellI);
 	OutFy = GridY - float(CellJ);
 
-	// Fast path: all 4 corners live in Base and satisfy single-surface ClearTop.
 	const int32 RelX = CellI - BaseMinX;
 	const int32 RelY = CellJ - BaseMinY;
 	if (uint32(RelX) < uint32(BaseW - 1) && uint32(RelY) < uint32(BaseH - 1))
@@ -836,8 +811,10 @@ float FHeightCache::HeightAndSlope(const UWorld* InWorld, const FVector2f& InAt,
 
 bool FHeightCache::TrySurface(const UWorld* InWorld, const FVector2f& InAt, float InFromZ, float& OutZ) const
 {
-	const float GridX = InAt.X * 0.01f;
-	const float GridY = InAt.Y * 0.01f;
+	// Compensate the (+10, +22) cm centroid of SampleOffsets[3] so point splashes sit flush on sloped ground.
+	const FVector2f CompAt = InAt - HeightCacheLocal::SurfaceOffsetComp;
+	const float GridX = CompAt.X * 0.01f;
+	const float GridY = CompAt.Y * 0.01f;
 	const int32 CellI = FMath::FloorToInt(GridX);
 	const int32 CellJ = FMath::FloorToInt(GridY);
 	const float FracX = GridX - float(CellI);
@@ -855,14 +832,11 @@ bool FHeightCache::TrySurface(const UWorld* InWorld, const FVector2f& InAt, floa
 
 size_t FHeightCache::MemoryBytes() const
 {
-	size_t Bytes = size_t(Base.Num()) * sizeof(FCell)
+	return size_t(Base.Num()) * sizeof(FCell)
 		+ size_t(BaseSeeded.Num()) * sizeof(uint8)
-		+ size_t(WarmQueue.Num()) * sizeof(FIntPoint);
-	for (const TPair<int32, FGroundHeights>& Pair : SparseLevels)
-	{
-		Bytes += sizeof(int32) + sizeof(FGroundHeights) + Pair.Value.MemoryBytes();
-	}
-	return Bytes;
+		+ size_t(WarmQueue.Num()) * sizeof(FIntPoint)
+		+ size_t(SparseCells.Num()) * (sizeof(uint64) + sizeof(float) + 12)
+		+ size_t(SparseHoles.Num()) * (sizeof(uint64) + sizeof(FGroundHeights::FHoles) + 12);
 }
 
 FHeightCache::FStats FHeightCache::Stats() const
@@ -870,7 +844,8 @@ FHeightCache::FStats FHeightCache::Stats() const
 	FStats Out;
 	Out.BaseCells = Base.Num();
 	Out.WarmPending = FMath::Max(0, WarmQueue.Num() - WarmCursor);
-	Out.SparseLevelCount = SparseLevels.Num();
+	Out.SparseCellCount = SparseCells.Num();
+	Out.SparseHoleCount = SparseHoles.Num();
 	for (int32 i = 0; i < Base.Num(); ++i)
 	{
 		if (Base[i].Z == MultiZ) ++Out.MultiCells;
@@ -879,10 +854,6 @@ FHeightCache::FStats FHeightCache::Stats() const
 			if (BaseSeeded.IsValidIndex(i) && BaseSeeded[i]) ++Out.SeededCells;
 			else ++Out.TracedBaseCells;
 		}
-	}
-	for (const TPair<int32, FGroundHeights>& Pair : SparseLevels)
-	{
-		Out.SparseBlockCount += Pair.Value.BlockCount();
 	}
 	Out.Bytes = MemoryBytes();
 	return Out;
@@ -953,7 +924,6 @@ FHeightCache::FTestReport FHeightCache::RunAccuracyTest(UWorld* InWorld, ARoundG
 			const FString Cat = bLanding ? TEXT("landing_ship") : (bRamp ? TEXT("ramp") : TEXT("road"));
 			Probes.Add({ Cat, P, GZ, false, true });
 			Probes.Add({ Cat + TEXT("_side"), Road.At(float(Step), 300.f), GZ, false, true });
-			// Probe underneath elevated road/bridge spans to verify multi-level separation.
 			if (GZ > 400.f)
 			{
 				Probes.Add({ TEXT("under_bridge"), P, GZ - 380.f, true, false });
@@ -996,7 +966,6 @@ FHeightCache::FTestReport FHeightCache::RunAccuracyTest(UWorld* InWorld, ARoundG
 		}
 	}
 
-	// Helper: exact uncached bilinear 4-corner reference trace using the exact same 3-point median trace.
 	const auto ExactQuadHeight = [InWorld](const FVector2f& AtPt, float TopZ, float FallbackZ, bool bBed) -> float
 	{
 		const float GX = AtPt.X * 0.01f;
@@ -1024,7 +993,6 @@ FHeightCache::FTestReport FHeightCache::RunAccuracyTest(UWorld* InWorld, ARoundG
 		const int32 Lvl = LevelOf(P.FromZ);
 		const float TopZ = TopOfLevel(Lvl);
 
-		// Check if any corner of this quad is currently WalkGrid-seeded before sampling.
 		const int32 CI = FMath::FloorToInt(P.At.X * 0.01f);
 		const int32 CJ = FMath::FloorToInt(P.At.Y * 0.01f);
 		bool bAnySeeded = false;
@@ -1051,7 +1019,6 @@ FHeightCache::FTestReport FHeightCache::RunAccuracyTest(UWorld* InWorld, ARoundG
 			Report.WorstDiffs.Add({ P.Category, P.At, P.FromZ, RefZ, NewZ, Diff, bAnySeeded });
 		}
 
-		// Also compare ground-level queries against old ACrowd::Ground's exact FromZ + 300 trace.
 		if (P.bCrowdCompare)
 		{
 			const float OldCrowdZ = ExactQuadHeight(P.At, P.FromZ + 300.f, P.FromZ, false);
@@ -1061,10 +1028,7 @@ FHeightCache::FTestReport FHeightCache::RunAccuracyTest(UWorld* InWorld, ARoundG
 			if (CrowdDiff > 5.f)
 			{
 				++Report.CrowdOver5Cm;
-				if (Diff <= 5.f)
-				{
-					Report.WorstDiffs.Add({ P.Category + TEXT("_vs_oldcrowd"), P.At, P.FromZ, OldCrowdZ, NewZ, CrowdDiff, bAnySeeded });
-				}
+				Report.OldCrowdDiffs.Add({ P.Category, P.At, P.FromZ, OldCrowdZ, NewZ, CrowdDiff, bAnySeeded });
 			}
 		}
 	}
@@ -1106,6 +1070,8 @@ FHeightCache::FTestReport FHeightCache::RunAccuracyTest(UWorld* InWorld, ARoundG
 	}
 	Report.WorstDiffs.Sort([](const FDiffRecord& A, const FDiffRecord& B) { return A.DiffCm > B.DiffCm; });
 	if (Report.WorstDiffs.Num() > 40) Report.WorstDiffs.SetNum(40);
+	Report.OldCrowdDiffs.Sort([](const FDiffRecord& A, const FDiffRecord& B) { return A.DiffCm > B.DiffCm; });
+	if (Report.OldCrowdDiffs.Num() > 20) Report.OldCrowdDiffs.SetNum(20);
 	Report.CacheStats = TestCache.Stats();
 	return Report;
 }

@@ -1836,13 +1836,13 @@ void AProofTest::TickHeights()
 	}
 
 	const FHeightCache::FTestReport Rep = FHeightCache::RunAccuracyTest(GetWorld(), Round, HS.RandomPerMap, TestSeed + HS.MapIndex);
-	UE_LOG(LogTemp, Display, TEXT("ProofTest heights [%s]: spots=%d seeded=%d (%.1f%%) over5cm=%d max=%.2fcm p99=%.2fcm | vs_oldcrowd over5cm=%d max=%.2fcm | splash=%d over5cm=%d max=%.2fcm | mem=%.2fMB (multi=%d blocks=%d)"),
+	UE_LOG(LogTemp, Display, TEXT("ProofTest heights [%s]: spots=%d seeded=%d (%.1f%%) over5cm=%d max=%.2fcm p99=%.2fcm | vs_oldcrowd over5cm=%d max=%.2fcm | splash=%d over5cm=%d max=%.2fcm | mem=%.2fMB (multi=%d sparse=%d)"),
 		*Rep.MapName.ToString(), Rep.TotalSpots, Rep.SeededHits,
 		Rep.TotalSpots > 0 ? 100.0 * double(Rep.SeededHits) / double(Rep.TotalSpots) : 0.0,
 		Rep.Over5Cm, Rep.MaxDiffCm, Rep.P99DiffCm,
 		Rep.CrowdOver5Cm, Rep.CrowdMaxDiffCm,
 		Rep.SplashSpots, Rep.SplashOver5Cm, Rep.SplashMaxDiffCm,
-		double(Rep.CacheStats.Bytes) / (1024.0 * 1024.0), Rep.CacheStats.MultiCells, Rep.CacheStats.SparseBlockCount);
+		double(Rep.CacheStats.Bytes) / (1024.0 * 1024.0), Rep.CacheStats.MultiCells, Rep.CacheStats.SparseCellCount);
 	for (const FHeightCache::FDiffRecord& D : Rep.WorstDiffs)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("  DIFF>5cm [%s] %-18s at (%.0f, %.0f) fromZ=%.0f: old=%.1f new=%.1f diff=%.1fcm seeded=%d"),
@@ -1868,7 +1868,7 @@ void AProofTest::FinishHeights()
 	FHeightSession& HS = HeightSession();
 	TArray<FString> TxtLines;
 	TxtLines.Add(FString::Printf(TEXT("ProofTest heights (tag=%s, maps=%d, seed=%d)"), *Tag, HS.Reports.Num(), TestSeed));
-	TxtLines.Add(TEXT("map        | spots | seeded% | over5cm | max_cm | p99_cm | oldcrowd>5 | splash>5 | mem_MB | multi | blocks"));
+	TxtLines.Add(TEXT("map        | spots | seeded% | over5cm | max_cm | p99_cm | oldcrowd>5 | splash>5 | mem_MB | multi | sparse"));
 	TxtLines.Add(TEXT("-----------+-------+---------+---------+--------+--------+------------+----------+--------+-------+-------"));
 
 	const TSharedPtr<FJsonObject> Root = MakeShared<FJsonObject>();
@@ -1884,7 +1884,7 @@ void AProofTest::FinishHeights()
 		const double MemMb = double(Rep.CacheStats.Bytes) / (1024.0 * 1024.0);
 		TxtLines.Add(FString::Printf(TEXT("%-10s | %5d | %6.1f%% | %7d | %6.2f | %6.2f | %10d | %8d | %6.2f | %5d | %6d"),
 			*Rep.MapName.ToString(), Rep.TotalSpots, SeedPct, Rep.Over5Cm, Rep.MaxDiffCm, Rep.P99DiffCm,
-			Rep.CrowdOver5Cm, Rep.SplashOver5Cm, MemMb, Rep.CacheStats.MultiCells, Rep.CacheStats.SparseBlockCount));
+			Rep.CrowdOver5Cm, Rep.SplashOver5Cm, MemMb, Rep.CacheStats.MultiCells, Rep.CacheStats.SparseCellCount));
 		for (const FHeightCache::FDiffRecord& D : Rep.WorstDiffs)
 		{
 			TxtLines.Add(FString::Printf(TEXT("   >5cm %-18s (%.0f, %.0f) fromZ=%.0f old=%.1f new=%.1f diff=%.1fcm seeded=%d"),
@@ -1908,7 +1908,7 @@ void AProofTest::FinishHeights()
 		Obj->SetNumberField(TEXT("base_cells"), Rep.CacheStats.BaseCells);
 		Obj->SetNumberField(TEXT("seeded_cells"), Rep.CacheStats.SeededCells);
 		Obj->SetNumberField(TEXT("multi_cells"), Rep.CacheStats.MultiCells);
-		Obj->SetNumberField(TEXT("sparse_blocks"), Rep.CacheStats.SparseBlockCount);
+		Obj->SetNumberField(TEXT("sparse_cells"), Rep.CacheStats.SparseCellCount);
 		TArray<TSharedPtr<FJsonValue>> DiffArr;
 		for (const FHeightCache::FDiffRecord& D : Rep.WorstDiffs)
 		{
