@@ -190,6 +190,8 @@ The first time the graphics card draws a material on a kind of model in a kind o
 
 **The editor never prepares shaders, also not with `-game`.** Unreal's own check is off in every editor build. So a race started that way stops at every new material, and its long pictures say nothing about the finished game. Measure them in a packaged build, with `-LogCmds="LogPSOHitching Verbose"`, which names every material that was drawn unprepared. The graphics driver also remembers shaders from earlier runs, so only the first start after a driver update or a cleared cache shows all of them.
 
+On NVIDIA cards, prepared shaders stay in memory as long as their material is loaded. What a race makes ready before its start is held by hidden parts, so it stays until the race's level closes. On other cards Unreal lets go of them after preparing, on purpose, and the driver keeps them on the disk.
+
 What whole races of robots in the cloud drew for the first time after the start signal, two on each track, in an editor build with a pretend graphics card:
 
 | What | Pipe Dream | Salt Rush | In the finished game |
