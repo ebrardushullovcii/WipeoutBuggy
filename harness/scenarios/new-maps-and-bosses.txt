@@ -1,0 +1,112 @@
+# Covers the five newer arena maps (Ship, Corn, Airport, Ski, Moon), their map hazards
+# (ShipTrick, CornTrick/CornField, AirportTrick, SkiTrick, MoonTrick), their five final
+# bosses (LordThermidor, BigBrenda, ExcessBaggage, CuckooKlaus, PlanetGouda), and the Dam finale.
+name: Newer arena maps and bosses
+difficulty: Medium
+player: mixed
+rounds: 1
+seed: 1
+
+[Ship_Early]
+map: Ship
+waves: 1-5
+
+[Corn_Early]
+map: Corn
+waves: 1-5
+
+[Airport_Early]
+map: Airport
+waves: 1-5
+
+[Ski_Early]
+map: Ski
+waves: 1-5
+
+[Moon_Early]
+map: Moon
+waves: 1-5
+
+[Ship_Boss]
+map: Ship
+difficulty: Easy
+waves: 30-30
+xp: 25000
+weapon: Tsunami 1
+weapon: GhostArmy 1
+weapon: AlienAbduction 1
+weapon: StormGrid 1
+effect: BiggerArea 5
+effect: FasterFiring 5
+effect: CriticalHits 5
+effect: Armor 5
+
+[Corn_Boss]
+map: Corn
+difficulty: Easy
+waves: 30-30
+xp: 25000
+weapon: Tsunami 1
+weapon: GhostArmy 1
+weapon: AlienAbduction 1
+weapon: StormGrid 1
+effect: BiggerArea 5
+effect: FasterFiring 5
+effect: CriticalHits 5
+effect: Armor 5
+
+[Airport_Boss]
+map: Airport
+difficulty: Easy
+waves: 30-30
+xp: 25000
+weapon: Tsunami 1
+weapon: GhostArmy 1
+weapon: AlienAbduction 1
+weapon: StormGrid 1
+effect: BiggerArea 5
+effect: FasterFiring 5
+effect: CriticalHits 5
+effect: Armor 5
+
+[Ski_Boss]
+map: Ski
+difficulty: Easy
+waves: 30-30
+xp: 25000
+weapon: Tsunami 1
+weapon: GhostArmy 1
+weapon: AlienAbduction 1
+weapon: StormGrid 1
+effect: BiggerArea 5
+effect: FasterFiring 5
+effect: CriticalHits 5
+effect: Armor 5
+
+[Moon_Boss]
+map: Moon
+difficulty: Easy
+waves: 30-30
+xp: 25000
+weapon: Tsunami 1
+weapon: GhostArmy 1
+weapon: AlienAbduction 1
+weapon: StormGrid 1
+effect: BiggerArea 5
+effect: FasterFiring 5
+effect: CriticalHits 5
+effect: Armor 5
+
+[Dam_Finale]
+map: Dam
+difficulty: Easy
+waves: 30-30
+xp: 25000
+weapon: Tsunami 1
+weapon: GhostArmy 1
+weapon: AlienAbduction 1
+weapon: StormGrid 1
+effect: BiggerArea 5
+effect: FasterFiring 5
+effect: CriticalHits 5
+effect: Armor 5
