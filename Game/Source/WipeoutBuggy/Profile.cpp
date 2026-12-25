@@ -7,9 +7,12 @@
 #include "FirstHour.h"
 #include "GameData.h"
 #include "GameSettings.h"
+#include "HAL/PlatformTime.h"
 #include "Misc/PackageName.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
+#include "SaveWriter.h"
 #include "TankHats.h"
 
 namespace
@@ -60,6 +63,7 @@ void UProfile::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 	File = MakeUnique<FSafeFile>(TEXT("Profile"), FSafeFile::IsTest());
 	FSafeFile::EFound Found;
+	FSaveWriter::Get().Wait(); // whatever the last one still had on its way
 	Raw = File->Load(Found);
 	ReadAll();
 	if (Found == FSafeFile::EFound::Backup) { Notice = TEXT("Your saved game was damaged. We went back to the last good one."); Save(); }
@@ -104,7 +108,7 @@ void UProfile::ReadAll()
 	TSet<FName> New; Names(Raw, TEXT("newDrivers"), New);
 	for (const FName N : New) if (CanUse(KDriver, N)) Welcome.Add(N);
 	const TSharedPtr<FJsonObject> All = Look(Raw, TEXT("totals"));
-	Played = Whole(All, TEXT("rounds")); Wins = Whole(All, TEXT("wins")); Kills = Whole(All, TEXT("surfers")); Flips = Whole(All, TEXT("flips")); Earned = Whole(All, TEXT("pointsEarned")); Seconds = Whole(All, TEXT("seconds"));
+	Played = Whole(All, TEXT("rounds")); EndlessPaid = Whole(All, TEXT("endlessPaid")); Wins = Whole(All, TEXT("wins")); Kills = Whole(All, TEXT("surfers")); Flips = Whole(All, TEXT("flips")); Earned = Whole(All, TEXT("pointsEarned")); Seconds = Whole(All, TEXT("seconds"));
 	{
 		const TSharedPtr<FJsonObject> Start = Look(Raw, TEXT("firstHour"));
 		bGentle = Start.IsValid(); bShortDone = false; ShortPlayed = Whole(Start, TEXT("shortRounds"), 1000); GivenNow = 0;
@@ -136,8 +140,25 @@ void UProfile::Fix()
 	if (Choice.Towers.IsEmpty()) for (const FName T : FGameData::Get().TowerOrder) if (Choice.Towers.Num() < TowerSpots() && CanUse(KTower, T)) Choice.Towers.Add(T);
 }
 
-void UProfile::Save()
+void UProfile::Deinitialize()
 {
+	FSaveWriter::Get().Wait(); // it still holds the file
+	Hear();
+	Super::Deinitialize();
+}
+
+void UProfile::Hear()
+{
+	FSaveWriter::FDone Done;
+	if (!File || !FSaveWriter::Get().Take(*File, Done)) return;
+	bUnsaved = !Done.bGood;
+	UE_LOG(LogTemp, Display, TEXT("Profile %s: %.2f ms for the text (%d characters), %.2f ms for the files%s"), bUnsaved ? TEXT("NOT saved") : TEXT("saved"), TextMs, Done.Characters, Done.Ms, bWroteBeside ? TEXT(" beside the game") : TEXT(""));
+}
+
+void UProfile::Save(bool bWritesBeside)
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_Profile_Save);
+	const double From = FPlatformTime::Seconds();
 	++Changes;
 	const TSharedRef<FJsonObject> Root = Raw.ToSharedRef();
 	Root->SetNumberField(TEXT("version"), FMath::Max(Whole(Raw, TEXT("version")), 1));
@@ -171,6 +192,7 @@ void UProfile::Save()
 	for (const TPair<FName, int32>& E : Extras) Most->SetNumberField(E.Key.ToString(), E.Value);
 	const TSharedRef<FJsonObject> All = Child(Root, TEXT("totals"));
 	All->SetNumberField(TEXT("rounds"), Played); All->SetNumberField(TEXT("wins"), Wins); All->SetNumberField(TEXT("surfers"), Kills); All->SetNumberField(TEXT("flips"), Flips);
+	if (EndlessPaid) All->SetNumberField(TEXT("endlessPaid"), EndlessPaid); // only for telling a paid round from a waiting one, and not before there is one
 	All->SetNumberField(TEXT("pointsEarned"), Earned); All->SetNumberField(TEXT("seconds"), FMath::RoundToInt(Seconds));
 	const TSharedRef<FJsonObject> L = Child(Root, TEXT("lastChoice"));
 	L->SetStringField(TEXT("map"), Choice.Map.ToString()); L->SetStringField(TEXT("difficulty"), Choice.Difficulty.ToString()); L->SetStringField(TEXT("driver"), Choice.Driver.ToString()); L->SetStringField(TEXT("car"), Choice.Car.ToString());
@@ -178,16 +200,23 @@ void UProfile::Save()
 	// Only a new start has this. Every other file stays as it always was.
 	if (bGentle) { const TSharedRef<FJsonObject> Start = Child(Root, TEXT("firstHour")); Start->SetBoolField(TEXT("shortRoundDone"), bShortDone); Start->SetNumberField(TEXT("shortRounds"), ShortPlayed); if (LostInRow) Start->SetNumberField(TEXT("lostInRow"), LostInRow); else Start->RemoveField(TEXT("lostInRow")); if (TipsSeen) Start->SetNumberField(TEXT("easyTips"), TipsSeen); else Start->RemoveField(TEXT("easyTips")); }
 	else Root->RemoveField(TEXT("firstHour"));
-	bUnsaved = !File->Save(Root);
+	FString ForFile = FSafeFile::MakeText(Root);
+	TextMs = float((FPlatformTime::Seconds() - From) * 1000.0);
+	bWroteBeside = bWritesBeside && FSaveWriter::bBeside;
 	SinceTry = 0.f;
+	FSaveWriter::Get().Give(*File, MoveTemp(ForFile));
+	if (bWroteBeside) return;
+	FSaveWriter::Get().Wait();
+	Hear();
 }
 
 void UProfile::TryAgain(float RealDt)
 {
+	Hear();
 	SinceTry += RealDt;
-	if (SinceTry < 5.f) return;
+	if (SinceTry < 5.f || FSaveWriter::Get().IsBusy()) return;
 	SinceTry = 0.f;
-	if (bUnsaved) Save();
+	if (bUnsaved) Save(true);
 	if (FGameSettings::Get().bUnsaved) FGameSettings::Get().Keep();
 }
 
@@ -279,7 +308,7 @@ void UProfile::Unlock(FName Kind, FName Name)
 {
 	if (Owns(Kind, Name)) return;
 	Open.FindOrAdd(Kind).Add(Name);
-	Save();
+	Save(true);
 }
 
 void UProfile::WelcomeDriver(FName Driver)
@@ -287,7 +316,7 @@ void UProfile::WelcomeDriver(FName Driver)
 	if (Owns(KDriver, Driver)) return;
 	Open.FindOrAdd(KDriver).Add(Driver);
 	if (InGame(KDriver, Driver)) Welcome.AddUnique(Driver);
-	Save();
+	Save(true);
 }
 
 void UProfile::Met(FName Driver) { if (Welcome.Remove(Driver)) Save(); }
@@ -504,6 +533,7 @@ FPay UProfile::FinishEndless(FName Map, FName Difficulty, int32 Extra)
 	Pay.bBestWave = Extra > BestExtra(Map);
 	Pay.Points = PointsForExtra(Extra, Difficulty);
 	if (Pay.bBestWave) Extras.Add(Map, Extra);
+	++EndlessPaid;
 	Bank += Pay.Points; Earned += Pay.Points;
 	// For a new start the extra waves share the round's few new things with the win before them.
 	if (IsGentle()) HandOut(Pay, Map, FFirstHour::MostPerRound()); else Compare(Pay, Map, Had);
@@ -529,7 +559,7 @@ int32 UProfile::GiveSticker(FName What)
 	Album.Add(What);
 	const int32 Points = FMath::RoundToInt(PointsOf(TEXT("NewSticker")));
 	Bank += Points; Earned += Points;
-	Save();
+	Save(true);
 	return Points;
 }
 
@@ -543,7 +573,7 @@ void UProfile::Choose(const FMenuPick& L)
 
 // ---------------------------------------------------------------- trying things out
 
-void UProfile::KeepCopy() { if (!bCopied) { bCopied = true; File->SetAside(TEXT("before-f1")); } }
+void UProfile::KeepCopy() { if (!bCopied) { bCopied = true; FSaveWriter::Get().Wait(); File->SetAside(TEXT("before-f1")); } }
 
 int32 UProfile::InFile(const TCHAR* Field) const { const TSharedPtr<FJsonObject> O = Look(Raw, Field); return O ? O->Values.Num() : 0; }
 
@@ -600,6 +630,7 @@ void UProfile::LockDrivers()
 
 void UProfile::StartFresh()
 {
+	FSaveWriter::Get().Wait();
 	File->SetAside(TEXT("before-fresh-start"));
 	FRoundSave::Get().Forget();
 	FTankHats::ForgetAll();

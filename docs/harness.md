@@ -11,7 +11,7 @@ sudo apt-get install -y clang make xz-utils          only if clang is missing
 python3 harness/harness.py run harness/scenarios/first-look.txt
 ```
 
-**The save files** have their own tests: `python3 harness/harness.py saves` loads and saves the profile, the round, the settings, the F1 file, the hats and the race times, healthy, damaged, cut short and with a full disk. Each test runs in its own process, so one crash doesn't stop the rest. Each one also runs a second time with a slow disk and a real thread that writes, and `beside_closed_in_the_middle` ends the game at 40 moments of one save. GitHub's check runs them too. A fix for damaged files must leave a healthy one alone, and three of the tests hold a large healthy save against that.
+**The save files** have their own tests: `python3 harness/harness.py saves` loads and saves the profile, the round, the settings, the F1 file, the hats and the race times, healthy, damaged, cut short and with a full disk. Each test runs in its own process, so one crash doesn't stop the rest. Each one also runs a second time with a slow disk and a real thread that writes, and `beside_closed_in_the_middle` ends the game at 40 moments of one save. `beside_both_files_closed_in_the_middle` does it with the round and the profile in turn, and checks that neither file gets ahead of the other. GitHub's check runs them too. A fix for damaged files must leave a healthy one alone, and three of the tests hold a large healthy save against that.
 
 **Which towers hit flyers** is checked twice: `python3 harness/flyer_check.py` plays every tower and tier against kite surfers and compares with `data/tower_flyers.csv`, and `python3 harness/harness.py flyers` tests the tip. See [flyers.md](flyers.md).
 

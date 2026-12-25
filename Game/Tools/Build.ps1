@@ -9,8 +9,10 @@
   -Check repeats only that check on the waiting build. -NoSpeed leaves out the speed comparison, which takes about five minutes.
   -CrashReporter packs Unreal's crash tool too. Not tried yet, so it's off by default.
   On a shared PC, packaging can be split into a step that only compiles and one that never does: -GameOnly, then -Package -SkipCompile.
+  -FailFast asks Unreal to stop compiling after an error. Leave it off to see errors across files.
+  -SingleFile <path.cpp> checks one source file on the first target before the usual full build.
 #>
-param([switch]$Package, [switch]$Shipping, [switch]$Iterative, [switch]$FullCook, [switch]$NoSwap, [switch]$Swap, [switch]$GameOnly, [switch]$SkipCompile, [switch]$Check, [switch]$Anyway, [switch]$NoSpeed, [switch]$CrashReporter, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT)
+param([switch]$Package, [switch]$Shipping, [switch]$Iterative, [switch]$FullCook, [switch]$NoSwap, [switch]$Swap, [switch]$GameOnly, [switch]$SkipCompile, [switch]$Check, [switch]$Anyway, [switch]$NoSpeed, [switch]$CrashReporter, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT, [switch]$FailFast, [string]$SingleFile)
 $ErrorActionPreference = 'Stop'
 if ($Iterative -and ($FullCook -or $Shipping -or -not $Package)) {
   throw 'Use -Iterative with -Package for Development only. Leave out -FullCook and -Shipping.'
@@ -24,9 +26,21 @@ $config = if ($Shipping) { 'Shipping' } else { 'Development' }
 # Allow about 7.5 GB free before trying a fourth job. -NoUBA makes the UBA-only -UBADisableWaitOnMem flag redundant.
 # Only one compiler can run at a time, across all checkouts. -WaitMutex waits for the other one, the compile inside RunUAT would just fail.
 $targets = if ($SkipCompile -or (($Swap -or $Check) -and -not $Package)) { @() } elseif ($GameOnly) { @('WipeoutBuggy') } elseif ($Package) { @('WipeoutBuggyEditor', 'WipeoutBuggy') } else { @('WipeoutBuggyEditor') }
+if ($SingleFile) {
+  if (-not $targets) { throw '-SingleFile needs a build that compiles code.' }
+  $source = Get-Item -LiteralPath $SingleFile
+  if ($source.PSIsContainer -or $source.Extension -ne '.cpp') { throw '-SingleFile needs a .cpp file.' }
+}
+$compile = @("-Project=$Project", '-WaitMutex', '-NoUBA', '-DisableAdaptiveUnity', "-MaxParallelActions=$Jobs")
+if ($FailFast) { $compile += '-StopCompilationAfterErrors' }
 foreach ($target in $targets) {
   $targetConfig = if ($target -eq 'WipeoutBuggy') { $config } else { 'Development' }
-  & "$batch\Build.bat" $target Win64 $targetConfig "-Project=$Project" -WaitMutex -NoUBA -DisableAdaptiveUnity "-MaxParallelActions=$Jobs"
+  if ($SingleFile) {
+    & "$batch\Build.bat" $target Win64 $targetConfig @compile "-SingleFile=$($source.FullName)"
+    if ($LASTEXITCODE) { throw "Checking $SingleFile failed." }
+    $SingleFile = $null
+  }
+  & "$batch\Build.bat" $target Win64 $targetConfig @compile
   if ($LASTEXITCODE) { throw "Compiling $target ($targetConfig) failed." }
 }
 $out = Join-Path $Game 'Packaged'

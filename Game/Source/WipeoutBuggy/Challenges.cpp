@@ -104,7 +104,7 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 	{
 		Unsaved += Dt; SinceCount += Dt;
 		const bool bCalm = Round.GetPhase() != ERoundPhase::Fighting && (SinceCount > 1.f || Unsaved > 20.f);
-		if (Dt <= 0.f || bCalm || Unsaved > 90.f) { Me.Keep(); Unsaved = 0.f; }
+		if (Dt <= 0.f || bCalm || Unsaved > 90.f) { Me.KeepBeside(); Unsaved = 0.f; }
 	}
 
 	// Kevin: a whole wave without touching anything.

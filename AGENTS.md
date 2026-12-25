@@ -22,6 +22,8 @@ So whenever you add or change something you can see, hear or feel in the game, a
 - **Before you decide that a computer is full, look at what's using it.** Close leftovers from agents that have finished.
 - **If you can't tell who started something, or it has a window open, leave it** and say what it is. It may hold unsaved work.
 - **Keep comfortable room free.** The computers should work, but never at their limit.
+- **Wait for a job to finish.** Use its completion event or [the log waiter](Game/Tools/wait-for.sh). Skip fixed timers and repeated status calls. See [Waiting for a job](docs/rules-and-traps.md#waiting-for-a-job).
+- **On Windows**, use Read, Grep and Glob when available. For PowerShell 7 scripts that need no profile, use `pwsh -NoProfile -File`.
 
 ## Who works where
 

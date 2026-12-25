@@ -1,0 +1,62 @@
+# Exercise the real script in a disposable project. The only build tools here record arguments.
+$ErrorActionPreference = 'Stop'
+$root = Join-Path ([IO.Path]::GetTempPath()) ("build test " + [guid]::NewGuid())
+$batch = Join-Path $root 'Engine\Build\BatchFiles'
+$build = Join-Path $root 'Build.ps1'
+$log = Join-Path $batch 'calls'
+$cpp = Join-Path $root 'test file.cpp'
+
+function Run-BuildCase($Options, $Expected, $Failure = '') {
+  if (Test-Path $log) { Remove-Item -LiteralPath $log }
+  try {
+    & $build -Engine $root @Options
+    if ($Failure) { throw "Expected failure $Failure" }
+  } catch {
+    if (-not $Failure -or $_.Exception.Message -notlike $Failure) { throw }
+  }
+  $calls = @(if (Test-Path $log) { Get-Content -LiteralPath $log })
+  if ($calls.Count -ne $Expected.Count) { throw "Unexpected calls $calls" }
+  for ($i = 0; $i -lt $calls.Count; $i++) {
+    if ($calls[$i].Replace('"', '') -notmatch $Expected[$i]) { throw "Unexpected arguments $($calls[$i])" }
+  }
+}
+
+New-Item -ItemType Directory -Path $root | Out-Null
+try {
+  New-Item -ItemType Directory -Path $batch, "$root\Game", "$root\data" | Out-Null
+  New-Item -ItemType File -Path $cpp, "$root\data\one.csv", "$root\data\one.bin.gz", "$root\Version.ps1" | Out-Null
+  Copy-Item (Join-Path $PSScriptRoot 'Build.ps1') $build
+  Set-Content "$root\Common.ps1" -Encoding Ascii -Value @(
+    '$Game = Join-Path $PSScriptRoot "Game"'
+    '$Project = "sample.uproject"'
+    'function Find-Engine($Hint) { $Hint }'
+  )
+  $record = '@echo %* >> "%~dp0calls"'
+  Set-Content "$batch\Build.bat" -Encoding Ascii -Value $record, '@exit /b 0'
+  # Stop at the packaging boundary, before checks or a swap.
+  Set-Content "$batch\RunUAT.bat" -Encoding Ascii -Value $record, '@exit /b 1'
+  $editor = '^WipeoutBuggyEditor Win64 Development -Project=sample\.uproject -WaitMutex -NoUBA -DisableAdaptiveUnity -MaxParallelActions=3'
+  $game = '^WipeoutBuggy Win64 Development .* -MaxParallelActions=3'
+  $stop = ' -StopCompilationAfterErrors'
+  $single = ' -SingleFile=' + [regex]::Escape($cpp)
+  Run-BuildCase @{} @(($editor + ' *$'))
+  Run-BuildCase @{GameOnly=$true; Shipping=$true; Jobs=2; FailFast=$true} @('^WipeoutBuggy Win64 Shipping .* -MaxParallelActions=2 -StopCompilationAfterErrors *$')
+  Run-BuildCase @{Package=$true; Iterative=$true; SingleFile=$cpp; FailFast=$true} @(
+    ($editor + $stop + $single + ' *$')
+    ($editor + $stop + ' *$')
+    ($game + $stop + ' *$')
+    '^BuildCookRun .* -iterativecooking *$'
+  ) 'Packaging failed.'
+  Run-BuildCase @{Package=$true; SkipCompile=$true; FullCook=$true} @('^BuildCookRun .* -AdditionalCookerOptions=-fullcook *$') 'Packaging failed.'
+  Run-BuildCase @{Iterative=$true} @() 'Use -Iterative*'
+  Run-BuildCase @{Iterative=$true; Package=$true; Shipping=$true} @() 'Use -Iterative*'
+  Run-BuildCase @{Iterative=$true; Package=$true; FullCook=$true} @() 'Use -Iterative*'
+  Run-BuildCase @{SingleFile=$cpp; SkipCompile=$true} @() '-SingleFile needs*'
+  Run-BuildCase @{SingleFile=$build} @() '-SingleFile needs*'
+  Set-Content "$batch\Build.bat" -Encoding Ascii -Value $record, '@exit /b 1'
+  Run-BuildCase @{SingleFile=$cpp} @(($editor + $single + ' *$')) 'Checking * failed.'
+  Run-BuildCase @{Package=$true; FailFast=$true} @(($editor + $stop + ' *$')) 'Compiling * failed.'
+  Write-Host '11 build script cases passed.'
+} finally {
+  Remove-Item -LiteralPath $root -Recurse -Force
+}

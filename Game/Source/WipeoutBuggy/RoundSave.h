@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 #include "SafeFile.h"
-#include "SaveWriter.h"
 
 class ARoundGame;
 class FJsonObject;
@@ -63,8 +62,6 @@ public:
 
 	// ---- for the F1 menu
 	static inline bool bOn = true;
-	/** Off writes the files right away, in the middle of the picture, as it was before. */
-	static inline bool bBeside = true;
 	/** What's in it, in a few words. */
 	FString Told(const UProfile& Me);
 	/** Saves, starts the round again from that, saves once more, and says what isn't the same. Nothing when all of it is. */
@@ -93,10 +90,9 @@ private:
 	static void PutMoment(ARoundGame& Round, const TSharedPtr<FJsonObject>& Moment);
 
 	FSafeFile File;
-	FSaveWriter Writer{ File };
 	/** The round itself, or nothing. */
 	TSharedPtr<FJsonObject> Held;
-	/** How many rounds the profile had finished when it was saved. An old file that turns up again doesn't fit any more. */
+	/** How many ends of rounds the profile had paid when it was saved. An old file that turns up again doesn't fit any more. */
 	int32 Rounds = 0;
 	bool bRead = false, bLeft = false, bStood = false;
 	float SinceTry = 0.f;

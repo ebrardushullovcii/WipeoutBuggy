@@ -56,6 +56,7 @@ class UProfile : public UGameInstanceSubsystem
 
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
 	static UProfile* Get(const UObject* Anything);
 	static const TArray<FName>& Parts();
 	static constexpr int32 MostLevels = 10;
@@ -87,6 +88,8 @@ public:
 	float Challenge(FName Driver) const { return Challenges.FindRef(Driver); }
 	void SetChallenge(FName Driver, float To) { Challenges.Add(Driver, To); }
 	void Keep() { Save(); }
+	/** The same in the middle of a round, where nobody waits for the disk: the files are written beside the game, see SaveWriter.h. */
+	void KeepBeside() { Save(true); }
 	/** The driver is yours, and gets an entrance as soon as the round is over. */
 	void WelcomeDriver(FName Driver);
 	const TArray<FName>& NewDrivers() const { return Welcome; }
@@ -133,6 +136,8 @@ public:
 	float BestSeconds(FName Map, FName Difficulty) const;
 	/** Rounds started from the menu. 0 means the player is new. */
 	int32 Rounds() const { return Played; }
+	/** Goes up with every end of a round that pays, endless ones too. A saved round knows it, so one that was paid already never counts as waiting. Nobody sees it: Rounds() is what was played. */
+	int32 Payouts() const { return Played + EndlessPaid; }
 
 	// ---- the gentler first hour, see FirstHour.h. Only for a save that was empty while its switch was on
 	/** This save started that way. It still plays as always while the switch is off. */
@@ -192,7 +197,10 @@ public:
 	int32 Changes = 0;
 
 private:
-	void Save();
+	/** With bWritesBeside it comes back before the files are written. Everywhere else the game waits: in the garage, at the end of a round and when leaving. */
+	void Save(bool bWritesBeside = false);
+	/** What the writer has to say, once it's done. */
+	void Hear();
 	void ReadAll();
 	void Fix();
 	/** Nothing was ever played, earned, bought or opened. */
@@ -214,8 +222,9 @@ private:
 	TSharedPtr<FJsonObject> Raw;
 	bool bCopied = false;
 
-	int32 Bank = 0, Played = 0, Wins = 0, Kills = 0, Flips = 0, Earned = 0;
-	float Seconds = 0, SinceTry = 0;
+	int32 Bank = 0, Played = 0, Wins = 0, Kills = 0, Flips = 0, Earned = 0, EndlessPaid = 0;
+	float Seconds = 0, SinceTry = 0, TextMs = 0;
+	bool bWroteBeside = false;
 	TMap<FName, TMap<FName, int32>> Garage;
 	/** By kind: Car, Driver, Tower, Map. */
 	TMap<FName, TSet<FName>> Open;
