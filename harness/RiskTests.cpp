@@ -1437,6 +1437,56 @@ namespace
 		Finds->SetGnorman(false);
 	}
 
+	// ================================================================ "Your gamepad is gone": any button
+
+	/**
+	 * The message says: plug it back in and press any button. Only A and B did anything, and whoever pressed another one
+	 * sat in front of a game that didn't answer.
+	 */
+	static void TestAnyButtonAfterTheGamepadWasGone()
+	{
+		const std::string Dir = FreshDir("pad_gone");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Seed=1 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
+		for (TActorIterator<AActor> It(World); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		Expect(PC && PC->GetRound(), "gamepad gone: the level has no controller with a round");
+		if (!PC || !PC->GetRound()) return;
+		ARoundGame* Round = PC->GetRound();
+		// What BeginPlay does for a person. A test's round comes without the menus.
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menus = PC->Menu();
+		Menus->Round = Round;
+		FSlateApplication::bInitialized_ = true;
+		FSlateApplication::bActive_ = true;
+		FRoundSetup S;
+		S.Map = "Coast"; S.Difficulty = "Easy"; S.Car = "Buggy"; S.Driver = "NanaNitro";
+		S.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+		Round->UseSetup(S);
+		Round->Mood = 0;
+		Round->Restart();
+		Menus->Open(EMenu::None);
+		StepWorld(World, 0.5f);
+
+		Menus->PauseGame(true);
+		Expect(Menus->Current() == EMenu::Pause && Menus->bAsking, "gamepad gone: the message didn't come");
+		// The keyboard's other keys stay what they were: only Enter, Space and Esc answer.
+		Menus->Press(EKeys::K, false);
+		Expect(Menus->bAsking, "gamepad gone: a key that means nothing answered the message");
+		// X is neither yes nor back, and it is a button.
+		Menus->Press(EKeys::Gamepad_FaceButton_Left, false);
+		Expect(!Menus->bAsking && !Menus->IsOpen(), "gamepad gone: the message says any button, and X did nothing");
+
+		// Every other question still wants a real answer.
+		Menus->PauseGame();
+		SMenuScreens::FAsk Q;
+		Q.Title = TEXT("Sure?"); Q.Yes = TEXT("Yes"); Q.No = TEXT("No");
+		Menus->Ask(MoveTemp(Q));
+		Menus->Press(EKeys::Gamepad_FaceButton_Left, false);
+		Expect(Menus->bAsking, "gamepad gone: X answered a question that has nothing to do with it");
+	}
+
 	// ================================================================ 22. Shared height cache accuracy, warming, ForgetArea, memory & CrowdFast serial rate
 
 	static void TestSharedHeightCacheAccuracy()
@@ -1774,6 +1824,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 
 	std::vector<FCase> Cases = {
 		{ "second_start_is_told", TestSecondStartIsTold },
+		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "profile_rewards_and_unlocks", TestProfileRewardsAndUnlocks },
 		{ "profile_endless_and_stickers", TestProfileEndlessAndStickers },
 		{ "profile_race_unlocks", TestProfileRaceUnlocks },
