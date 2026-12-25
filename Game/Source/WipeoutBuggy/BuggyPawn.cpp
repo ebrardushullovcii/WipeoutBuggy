@@ -1,4 +1,5 @@
 #include "BuggyPawn.h"
+#include "PutBack.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameSettings.h"
@@ -514,15 +515,10 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Speed, bool bCut)
 {
 	const FVector Flat = Heading.GetSafeNormal2D();
-	FHitResult Hit;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyPlace), true, this);
 	Q.AddIgnoredActors(RacersNearby);
 	FVector Ground = Where, Up = FVector::UpVector;
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Where + FVector(0, 0, 250), Where - FVector(0, 0, 20000), ECC_Vehicle, Q))
-	{
-		Ground = Hit.ImpactPoint;
-		Up = Hit.ImpactNormal;
-	}
+	PutBack::Floor(*GetWorld(), Where, 20000.f, Shape->HullHeight + Shape->Roof.Z + Shape->RoofSize.X, Q, Ground, Up); // the road, not a shortcut that crosses over it
 	const FQuat Turn = FRotationMatrix::MakeFromZX(Up, Flat).ToQuat();
 	FScopeLock Lock(&Guard);
 	SetActorLocationAndRotation(Ground + Up * (Shape->HullHeight + 14.f), Turn, false, nullptr, ETeleportType::ResetPhysics);
