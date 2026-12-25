@@ -90,6 +90,8 @@ The valley’s rescue dog skis by, already licking your soup. Pull alongside his
 
 ### Loose Change · 12 s · Drop first
 
+[Models and timing](loose-change/README.md)
+
 Three surfers board the chairlift upside down. Drive beneath the chair. Their pockets empty into your car for 10 XP apiece.
 
 ![Loose Change](10-loose-change.jpg)
