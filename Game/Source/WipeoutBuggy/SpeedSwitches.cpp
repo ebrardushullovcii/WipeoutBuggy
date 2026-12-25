@@ -821,6 +821,12 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		for (TObjectIterator<ATowerActor> It; It; ++It)
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncBaseVisual();
 	};
+	const auto SetCrowdActivePoolsNow = [](bool bOn)
+	{
+		ACrowd::bActivePools = bOn;
+		for (TObjectIterator<ACrowd> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncActivePools();
+	};
 	const auto SetUnregEmptyGroupsNow = [](bool bOn)
 	{
 		FInstancePool::bUnregEmpty = bOn;
@@ -950,7 +956,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 
 	AddOpt("AllOpts", TEXT("OPT ALL: every optimization on vs all off (before)"),
 		{ { TEXT("All optimizations ON"), 1.f }, { TEXT("All optimizations OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow, SetTowerHideEmptyNow, SetTowerStaticShadowNow, SetTowerBaseInstNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow, SetTowerHideEmptyNow, SetTowerStaticShadowNow, SetTowerBaseInstNow, SetCrowdActivePoolsNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -977,6 +983,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FLightShapes::Set(bOn);
 			FViewCull::bNatureCull = bOn;
 			FViewCull::bHideEmptyPools = bOn;
+			SetCrowdActivePoolsNow(bOn);
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
 			FPropArt::bFastPath = bOn;
@@ -995,7 +1002,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 
 	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
 		{ { TEXT("All C++ opts ON"), 1.f }, { TEXT("All C++ opts OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow, SetTowerHideEmptyNow, SetTowerStaticShadowNow, SetTowerBaseInstNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow, SetTowerHideEmptyNow, SetTowerStaticShadowNow, SetTowerBaseInstNow, SetCrowdActivePoolsNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -1022,6 +1029,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			FLightShapes::Set(bOn);
 			FViewCull::bNatureCull = bOn;
 			FViewCull::bHideEmptyPools = bOn;
+			SetCrowdActivePoolsNow(bOn);
 			SetSceneryCullNow(bOn);
 			FViewCull::bMinimapCache = bOn;
 			FPropArt::bFastPath = bOn;
@@ -1154,6 +1162,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			for (TObjectIterator<UPuffField> It; It; ++It)
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetComponentTickEnabled(true);
 		});
+
+	AddOpt("CrowdActivePools", TEXT("OPT: Crowd draws only active instance pools instead of walking all ~471"),
+		{ { TEXT("Active pools only"), 1.f }, { TEXT("Walk all ~471 pools, as before"), 0.f } },
+		[SetCrowdActivePoolsNow](float V) { SetCrowdActivePoolsNow(V > 0.5f); });
 
 	AddOpt("QuickHops", TEXT("OPT: A hit that hops on only looks for as many as it needs"),
 		{ { TEXT("As many as it needs"), 1.f }, { TEXT("Everybody close, as before"), 0.f } },
@@ -2066,8 +2078,11 @@ void FSpeedSwitches::CompareFrame(float Clock, float FrameMs, float GameMs, floa
 	FHalfBlock& Blk = Steps[StepIdx].Blocks[SubIdx];
 	const double Vals[MNum] = { FrameMs, GameMs, DrawMs, GpuMs, RhiMs, UnnamedMs, double(DrawCalls), double(Primitives) };
 	for (int32 k = 0; k < MNum; ++k) Blk.Sum[k] += Vals[k];
-	for (int32 k = 0; k < 4; ++k) Blk.SumSq[k] += Vals[k] * Vals[k];
-	Blk.FrameSamples.Add(FrameMs);
+	for (int32 k = 0; k < 4; ++k)
+	{
+		Blk.SumSq[k] += Vals[k] * Vals[k];
+		Blk.Samples[k].Add(float(Vals[k]));
+	}
 	++Blk.Count;
 }
 
@@ -2078,12 +2093,20 @@ void FSpeedSwitches::EndCompare(const FString& Tag)
 
 	static const TCHAR* const MetricNames[MNum] = { TEXT("frame"), TEXT("game"), TEXT("draw"), TEXT("gpu"), TEXT("rhi"), TEXT("unnamed"), TEXT("draw_calls"), TEXT("tris") };
 	const auto Round2 = [](double Val) { return FMath::RoundToDouble(Val * 100.0) / 100.0; };
+	const auto MedianOf = [](const TArray<float>& Arr) -> double
+	{
+		if (Arr.IsEmpty()) return 0.0;
+		TArray<float> Copy = Arr;
+		Copy.Sort();
+		const int32 Mid = Copy.Num() / 2;
+		return (Copy.Num() & 1) ? double(Copy[Mid]) : 0.5 * (double(Copy[Mid - 1]) + double(Copy[Mid]));
+	};
 	const auto Low1Of = [](const FHalfBlock& BlkA, const FHalfBlock& BlkB) -> double
 	{
 		TArray<float> AllFrames;
-		AllFrames.Reserve(BlkA.FrameSamples.Num() + BlkB.FrameSamples.Num());
-		AllFrames.Append(BlkA.FrameSamples);
-		AllFrames.Append(BlkB.FrameSamples);
+		AllFrames.Reserve(BlkA.Samples[0].Num() + BlkB.Samples[0].Num());
+		AllFrames.Append(BlkA.Samples[0]);
+		AllFrames.Append(BlkB.Samples[0]);
 		if (AllFrames.IsEmpty()) return 0.0;
 		AllFrames.Sort();
 		return AllFrames[FMath::Clamp(FMath::FloorToInt(AllFrames.Num() * 0.99f), 0, AllFrames.Num() - 1)];
@@ -2118,6 +2141,8 @@ void FSpeedSwitches::EndCompare(const FString& Tag)
 		Obj->SetNumberField(TEXT("frames_changed"), FramesB);
 
 		double SavedVals[MNum] = {};
+		double MedUsualVals[4] = {};
+		double MedSavedVals[4] = {};
 		double SeVals[4] = {};
 		double DriftVals[4] = {};
 		for (int32 m = 0; m < MNum; ++m)
@@ -2138,6 +2163,18 @@ void FSpeedSwitches::EndCompare(const FString& Tag)
 
 			if (m < 4)
 			{
+				const double MedA1 = MedianOf(Step.Blocks[0].Samples[m]);
+				const double MedB1 = MedianOf(Step.Blocks[1].Samples[m]);
+				const double MedB2 = MedianOf(Step.Blocks[2].Samples[m]);
+				const double MedA2 = MedianOf(Step.Blocks[3].Samples[m]);
+				MedUsualVals[m] = 0.5 * (MedA1 + MedA2);
+				const double MedChanged = 0.5 * (MedB1 + MedB2);
+				MedSavedVals[m] = MedUsualVals[m] - MedChanged;
+				Obj->SetNumberField(Prefix + TEXT("_med_ms_usual"), Round2(MedUsualVals[m]));
+				Obj->SetNumberField(Prefix + TEXT("_med_ms_changed"), Round2(MedChanged));
+				Obj->SetNumberField(Prefix + TEXT("_med_ms_saved"), Round2(MedSavedVals[m]));
+				Obj->SetNumberField(Prefix + TEXT("_med_ms_drift"), Round2(MedA2 - MedA1));
+
 				const double Diff1 = MeanA1 - MeanB1;
 				const double Diff2 = MeanA2 - MeanB2;
 				const double PairSe = 0.5 * FMath::Abs(Diff1 - Diff2);
@@ -2181,8 +2218,9 @@ void FSpeedSwitches::EndCompare(const FString& Tag)
 		Row.MaxSaved = FMath::Max(FMath::Max(FMath::Abs(Row.FrameSaved), FMath::Abs(Row.GameSaved)), FMath::Max(FMath::Abs(Row.DrawSaved), FMath::Abs(Row.GpuSaved)));
 		Row.JsonObj = Obj;
 
-		UE_LOG(LogTemp, Display, TEXT("SpeedCompare %s [%s] %s (%s): frame %+.2f (+-%.2f) | game %+.2f | draw %+.2f | gpu %+.2f | unnamed %+.2f | dc %+.0f"),
+		UE_LOG(LogTemp, Display, TEXT("SpeedCompare %s [%s] %s (%s): med frame %+.2f (%.2f) | med game %+.2f | med draw %+.2f | med gpu %+.2f || avg frame %+.2f (+-%.2f) | game %+.2f | draw %+.2f | gpu %+.2f | unnamed %+.2f | dc %+.0f"),
 			*SceneName, Sw.Category, Sw.Title, *Sw.Choices[Step.Choice].Text,
+			MedSavedVals[MFrame], MedUsualVals[MFrame], MedSavedVals[MGame], MedSavedVals[MDraw], MedSavedVals[MGpu],
 			Row.FrameSaved, 1.96 * SeVals[MFrame], Row.GameSaved, Row.DrawSaved, Row.GpuSaved, SavedVals[MUnnamed], SavedVals[MDrawCalls]);
 	}
 

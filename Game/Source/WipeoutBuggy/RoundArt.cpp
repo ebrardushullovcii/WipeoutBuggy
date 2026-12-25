@@ -40,7 +40,7 @@ namespace
 	TArray<FPoolLeft> Pools;
 	TWeakObjectPtr<ARoundGame> For;
 	/** The level that this round is on. Another one means that the pictures of the old screens can go. */
-	TWeakObjectPtr<UWorld> In;
+	TWeakObjectPtr<UWorld> RoundWorld; // not "In": Visual Studio stops when a name out here hides an engine function's own
 	FTSTicker::FDelegateHandle Ticking;
 	double Began = 0.0;
 	/**
@@ -361,7 +361,7 @@ void FRoundArt::Start(ARoundGame& Round)
 	Last.Append(MoveTemp(Mine)); Mine.Reset(); Pools.Reset(); Sooner.Reset(); Later.Reset();
 	bMerges = bCards = false;
 	For = &Round; Began = FPlatformTime::Seconds(); LastCount = 0;
-	if (In.Get() != Round.GetWorld()) { Sign::LetGo(); In = Round.GetWorld(); } // those that this round shows too are still held by the last one's list
+	if (RoundWorld.Get() != Round.GetWorld()) { Sign::LetGo(); RoundWorld = Round.GetWorld(); } // those that this round shows too are still held by the last one's list
 	const FString Map = Round.MapName().ToString();
 
 	// First what can be on the screen within seconds: a tower to place, and what it stands on.

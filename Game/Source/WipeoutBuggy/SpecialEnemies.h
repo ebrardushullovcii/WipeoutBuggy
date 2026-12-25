@@ -71,6 +71,10 @@ public:
 	/** What they carry, with the same place, the same distance version and the same numbers as the body. */
 	void Carry(const FSurfer& S, int32 Lod, const FTransform& At, const FTransform& Was, TConstArrayView<float> Numbers);
 	void EndDraw();
+	/** Draws special-enemy props only (used when sparse active-pool tracking already ended active Pieces pools). */
+	void EndDrawPropsOnly();
+	/** Visits every carried-piece pool (for sparse active-pool binding). */
+	void ForEachPool(TFunctionRef<void(FInstancePool&)> Fn);
 
 	// ---- asked by the round and the towers
 	/** What the wave wants, without whoever is left out. Everyone in the game's waves goes through here. */

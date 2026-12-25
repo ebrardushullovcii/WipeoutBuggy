@@ -90,6 +90,11 @@ int32 FInstancePool::StillKept() const
 void FInstancePool::Add(const FTransform& At, const FTransform& Was, TConstArrayView<float> Custom)
 {
 	if (!Mesh) return;
+	if (ActiveList && !bInActiveList)
+	{
+		bInActiveList = true;
+		ActiveList->Add(this);
+	}
 	if (Thinks.bNow)
 	{
 		bEnded = false;
@@ -124,6 +129,11 @@ void FInstancePool::Add(const FTransform& At, const FTransform& Was, TConstArray
 void FInstancePool::Add(const FTransform& At, TConstArrayView<float> Custom)
 {
 	if (!Mesh) return;
+	if (ActiveList && !bInActiveList)
+	{
+		bInActiveList = true;
+		ActiveList->Add(this);
+	}
 	if (Thinks.bNow) { Add(At, At, Custom); return; }
 	if (CachedMesh != Mesh) SyncMesh();
 	if (bTrackPrev) { Add(At, At, Custom); return; }
@@ -203,7 +213,18 @@ void FInstancePool::End()
 		Mesh->AddInstances(More, false, false, false);
 	}
 	const int32 Touch = FMath::Max(Used, Shown);
-	if (Touch == 0) return;
+	if (Touch == 0)
+	{
+		if (Kept.IsEmpty())
+		{
+			Now.Reset();
+			Data.Reset();
+			MinP = FVector(BIG_NUMBER);
+			MaxP = FVector(-BIG_NUMBER);
+			MaxScale = 0.0;
+		}
+		return;
+	}
 
 	// Skip redundant CPU + render-thread uploads for stationary pools whose transforms, prev transforms and custom data are identical to last frame.
 	// With bPoolSleep, probe one rotating index in O(1) so moving pools pay ~5 ns and zero copies, while stationary pools up to 512 instances
