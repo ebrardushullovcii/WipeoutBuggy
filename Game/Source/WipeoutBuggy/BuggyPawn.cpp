@@ -308,6 +308,18 @@ void ABuggyPawn::ReadInput(float Dt)
 	}
 	AFinds::Steer(this, Now);
 	Used = Now;
+	if (bAutoDrive && bRaceAutoLatch) return;
+	FScopeLock Lock(&Guard);
+	SharedInput = Now;
+	if (bHold) { SharedInput = FBuggyInput(); SharedInput.Steer = Now.Steer; }
+}
+
+void ABuggyPawn::LatchAutoInput()
+{
+	FBuggyInput Now = AutoInput;
+	if (bWrecked || bHeld || bWaits) { Now = FBuggyInput(); Now.bDrift = true; }
+	AFinds::Steer(this, Now);
+	Used = Now;
 	FScopeLock Lock(&Guard);
 	SharedInput = Now;
 	if (bHold) { SharedInput = FBuggyInput(); SharedInput.Steer = Now.Steer; }

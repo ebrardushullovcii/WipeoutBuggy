@@ -146,7 +146,7 @@ void ARaceBelts::Tick(float Dt)
 		if (Want.IsZero() && Mine.IsZero()) continue; // somebody else may have a say about this car
 		if (Race->GetPhase() == ERacePhase::Count) Mine = FVector::ZeroVector; // nobody slides over the grid after a restart
 		// It takes on the belt's speed in about a third of a second. In the air it simply keeps what it has.
-		Mine += (Want - Mine) * FMath::Min(Dt * 9.f, 1.f);
+		Mine += (Want - Mine) * (1.f - FMath::Exp(-9.7511f * Dt));
 		if (Want.IsZero() && Mine.Size() < 5.) Mine = FVector::ZeroVector;
 		FMapForces Belt;
 		Belt.Carry = Mine;

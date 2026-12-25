@@ -800,13 +800,13 @@ void ACrowd::Advance(float Dt)
 	{
 		if (bRides && Round && Round->GetPhase() == ERoundPhase::Fighting)
 		{
-			RiderWait += double(Dt);
-			while (RiderWait >= 1.0 - 1e-6) { RiderWait = FMath::Max(RiderWait - 1.0, 0.0); SendRiders(); }
+			RiderWait = FMath::Min(RiderWait + double(Dt), 2.0);
+			if (RiderWait >= 1.0 - 1e-6) { RiderWait = FMath::Max(RiderWait - 1.0, 0.0); SendRiders(); }
 		}
 		else RiderWait = 0.0;
 
-		BringBackWait += double(Dt);
-		while (BringBackWait >= 1.0 - 1e-6) { BringBackWait = FMath::Max(BringBackWait - 1.0, 0.0); BringBack(); }
+		BringBackWait = FMath::Min(BringBackWait + double(Dt), 2.0);
+		if (BringBackWait >= 1.0 - 1e-6) { BringBackWait = FMath::Max(BringBackWait - 1.0, 0.0); BringBack(); }
 	}
 	for (int32 i = 0; i < Surfers.Num(); ++i)
 	{
@@ -1216,7 +1216,8 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 			{
 				// They keep their distance, so they only make room to the left and right.
 				const FVector2f Ahead = To.GetSafeNormal(), Aside(-Ahead.Y, Ahead.X);
-				Play(S, A->OwnClip); Step(Ahead * (To.Size() - Own) * 6.f + Aside * FVector2f::DotProduct(Away, Aside));
+				const float Pull = FMath::Min(6.f, 1.f / FMath::Max(Dt, 1e-4f));
+				Play(S, A->OwnClip); Step(Ahead * (To.Size() - Own) * Pull + Aside * FVector2f::DotProduct(Away, Aside));
 			}
 			else { Play(S, Has(S, A->Clip) ? A->Clip : ESurferClip::Cheer); Step(Away); }
 			return;

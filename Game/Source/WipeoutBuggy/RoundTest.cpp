@@ -875,9 +875,9 @@ void ARoundTest::Tour(float Dt)
 				// Face to face with the first ones on their way
 				const TArray<FSurfer>& All = Round->Crowd()->Surfers;
 				if (All.IsEmpty()) return;
-				const FSurfer& S = All[0];
-				const FVector F = FRotator(0, S.Yaw, 0).Vector(), Eye = S.Pos + F * 620. + FVector(-F.Y, F.X, 0) * 160. + FVector(0, 0, 190);
-				const_cast<ARoundController*>(C)->Watch = FTransform((S.Pos + FVector(0, 0, 90) - Eye).Rotation(), Eye);
+				const FSurfer& Surfer = All[0];
+				const FVector F = FRotator(0, Surfer.Yaw, 0).Vector(), Eye = Surfer.Pos + F * 620. + FVector(-F.Y, F.X, 0) * 160. + FVector(0, 0, 190);
+				const_cast<ARoundController*>(C)->Watch = FTransform((Surfer.Pos + FVector(0, 0, 90) - Eye).Rotation(), Eye);
 			} },
 		{ TEXT("fight"), 4.f, [this, C] { const_cast<ARoundController*>(C)->Watch.Reset(); Round->DropSurfers(50); } },
 		{ TEXT("fight_wave_level3"), 1.0f, [this] { Round->SetWeaponLevel(3); Round->DropSurfers(50); } },

@@ -72,4 +72,5 @@ void FWeaponAct::After(float Seconds, TFunction<void()> Do) const { Arms->After(
 static FTunePageMaker FasterTrailLines(TEXT("Weapon habits"), 44, [](FTunePage& P, UTunePanel&)
 {
 	P.Switch(TEXT("Flamingo uses Faster firing; Fire trail and Sunscreen use Interval and Faster firing"), "FasterTrails", [] { return FWeaponAct::bFasterTrails; }, [](bool b) { FWeaponAct::bFasterTrails = b; }).Starts(1);
+	P.Switch(TEXT("Giant octopus finishes slaps before firing again"), "OctopusFinishSwat", [] { return AArsenal::bOctopusFinishSwat; }, [](bool b) { AArsenal::bOctopusFinishSwat = b; }).Starts(1);
 }, FTricks::Shown);

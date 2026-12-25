@@ -202,3 +202,69 @@ All checks pass (`node sim/check-data.mjs` exits `0`) without modifying any CSV 
 2. **Code -> Table lookups:** verifies every C++ `Table("X")`, `Table("X").Find/Get("Y")`, `Rule("X")`, `FRaceData::Rule/PlainRule/TryRule("X")`, `FFinalePlan::Rule("X")`, `FMergeNumbers::Get/Value`, `FMapTables::Number/Lines/Zone/Zones`, `FMapValue`, `FBossMoves::Num/Usual`, and `FFreshBosses::Num` call points to an existing table/row.
 3. **Columns & rows unread in C++:** comment-stripped, char-literal-safe C++ string extraction (independent of `data/README.md`) checking unread columns across all 75 tables + dedicated `items.csv` check, plus unread rows/stats in `rules`, `race_rules`, `finale`, `endless`, `finds`, `surprises`, `merge_effect_stats` (per merge file), `weapon_evolution_stats`, `boss_moves` (fixing the 7 legacy false positives), `enemy_moves`, per-tower `tower_stats.Interval`, `strips`, and `strip_paints`.
 4. **Silently clamped/replaced values & unreachable rows:** `MostSlow` clamp on `weapon_levels.Slow` and `tower_stats` `Slow`/`IceRoadSlow`/`BigSlow`/`LimpSlow`, `SoftGroundSlowdown` `0.5` floor on paid Tires `garage_stats` upgrades against `DefaultBuggy.ini`, `race_tracks.RivalWait <= 0`, `weapon_levels.Size <= 0`, `wave_scaling.XpMultiplier <= 0`, `map_tricks.Value` outside `[Least, Most]`, `tower_bars.UpgradesOwned >= 6 + OffPathTiers`, and `waves.Mode` validation.
+
+---
+
+## Proposal: Soft-ground Tires upgrades on the five clamped cars (Finding #3)
+
+**Proposal by an agent, 25 December 2026.** Not applied; no files in `data/` or `Game/Source/` changed.
+
+### What every car pays (`data/garage_upgrades.csv`)
+
+Every car pays the exact same garage points for the three soft-ground Tires levels (`SoftGroundSlowdown` + `SoftGroundGrip`):
+
+| Tires level | Direct cost | Cumulative Tires cost (L1..Ln) | Card promise |
+|---|---:|---:|---|
+| **L2** | `55` pts | `85` pts | `"X% faster on sand with Y% more grip. Mud and water too"` |
+| **L5** | `175` pts | `480` pts | `"X% faster on sand with Y% more grip. Mud and water too"` |
+| **L7** | `290` pts | `1,000` pts | `"X% faster on sand with Y% more grip. Mud and water too"` |
+
+### What the five clamped cars get today vs the other ten cars (for the same `55` / `175` / `290` pts)
+
+`GameData.cpp:394-399` computes `TopSpeed = max(1 - (1 - S) * Slow, 0.5)` and `Accel = max(1 - (1 - A) * Slow, 0.5)` against `DefaultBuggy.ini:6-8` (`Sand = 0.87/0.84`, `Mud = 0.74/0.76`, `Water = 0.78/0.82`). `Mud.TopSpeed` clamps at `Slow >= 1.923`, `Mud.Accel` at `2.083`, `Water.TopSpeed` at `2.273`, and `Water.Accel` at `2.778`.
+
+| Car (`Ready`) | Base `Slow` | L2 (`55` pts) `Slow` -> Sand / **Mud** / **Water** TopSpeed | L5 (`175` pts) `Slow` -> Sand / **Mud** / **Water** TopSpeed | L7 (`290` pts) `Slow` -> Sand / **Mud** / **Water** TopSpeed |
+|---|---:|---|---|---|
+| **`Motorcycle`** (`False`) | `2.90` | `2.47` -> `+9.0%` / **`+0.0%`** / **`+0.0%`** *(Mud Accel `+0.0%`)* | `2.03` -> `+8.4%` / **`+0.0%`** / `+10.7%` *(still clamped after `480` pts!)* | `1.60` -> `+7.6%` / `+16.8%` / `+17.1%` |
+| **`Dragster`** (`False`) | `3.20` | `2.35` -> `+18.9%` / **`+0.0%`** / **`+0.0%`** *(Mud Accel `+0.0%`)* | `1.49` -> `+16.1%` / `+22.5%` / `+34.4%` | `0.64` -> `+13.7%` / `+36.1%` / `+27.8%` |
+| **`LostLuggage`** (`True`) | `3.20` | `2.35` -> `+18.9%` / **`+0.0%`** / **`+0.0%`** *(Mud Accel `+0.0%`)* | `1.49` -> `+16.1%` / `+22.5%` / `+34.4%` | `0.64` -> `+13.7%` / `+36.1%` / `+27.8%` |
+| **`RunawayPiano`** (`True`) | `2.80` | `2.05` -> `+15.3%` / **`+0.0%`** / `+9.8%` *(Mud Accel `+1.6%`)* | `1.31` -> `+13.1%` / `+31.9%` / `+29.7%` | `0.56` -> `+11.8%` / `+29.6%` / `+23.2%` |
+| **`FlyingSaucer`** (`True`) | `2.40` | `2.04` -> `+6.8%` / **`+0.0%`** / `+10.2%` *(Mud Accel `+2.1%`)* | `1.68` -> `+6.4%` / `+12.6%` / `+14.4%` | `1.32` -> `+6.0%` / `+16.6%` / `+12.6%` |
+| *Other 10 cars (comparison):* | | | | |
+| `Buggy` (`True`, L0 partial clamp) | `2.50` | `1.83` -> `+12.9%` / `+4.8%` / `+19.5%` | `1.17` -> `+11.3%` / `+32.7%` / `+24.3%` | `0.50` -> `+10.3%` / `+25.0%` / `+19.8%` |
+| `BumperCar`, `SwanBoat` (`False`) | `2.20` | `1.61` -> `+10.7%` / `+16.3%` / `+25.2%` | `1.03` -> `+9.5%` / `+25.9%` / `+19.8%` | `0.44` -> `+8.9%` / `+21.0%` / `+16.8%` |
+| `StretchLimo` (`False`) | `2.10` | `1.54` -> `+10.0%` / `+19.9%` / `+22.9%` | `0.98` -> `+9.1%` / `+24.3%` / `+18.6%` | `0.42` -> `+8.3%` / `+19.5%` / `+15.7%` |
+| `TowTruck`, `IceCreamTruck` (`False`) | `1.90` | `1.40` -> `+8.6%` / `+25.7%` / `+18.9%` | `0.90` -> `+7.9%` / `+20.4%` / `+15.9%` | `0.40` -> `+7.4%` / `+17.0%` / `+13.7%` |
+| `Lawnmower` (`False`) | `1.60` | `1.17` -> `+7.1%` / `+19.1%` / `+14.6%` | `0.75` -> `+6.4%` / `+15.7%` / `+12.4%` | `0.32` -> `+6.2%` / `+13.9%` / `+11.3%` |
+| `MonsterTruck` (`True`) | `1.50` | `1.00` -> `+8.1%` / `+21.3%` / `+16.4%` | `0.50` -> `+7.5%` / `+17.6%` / `+14.1%` | `0.00` -> `+7.0%` / `+14.9%` / `+12.4%` |
+| `PopcornHarvester` (`True`)* | `1.40` | `0.93` -> `+7.5%` / `+19.2%`* / `+14.9%` | `0.47` -> `+6.8%` / `+15.8%`* / `+12.7%` | `0.00` -> `+6.5%` / `+13.9%`* / `+11.5%` |
+| `SnowCat` (`True`) | `1.30` | `0.87` -> `+6.7%` / `+16.9%` / `+13.2%` | `0.43` -> `+6.4%` / `+14.8%` / `+12.0%` | `0.00` -> `+5.9%` / `+12.6%` / `+10.4%` |
+
+*\*Note: `PopcornHarvester`'s `C.Feel` (`CarsHome.cpp:70`) intentionally raises `Mud.TopSpeed` to at least `0.96`, so Mud is already fast at L0 ("Corn and mud don't slow it").*
+
+### What to set: two options
+
+#### Option A (Recommended — data-only edit for the 5 cars, keeps `GameData.cpp`'s linear formula and `0.5` floor)
+
+Lower `SoftGroundSlowdown` in `data/cars.csv` and `data/garage_stats.csv` for the five cars so **L2 is always strictly below `1.923`**, while preserving each car's identity (still slowest on Sand/Mud at L0, and keeping the exact current L7 end state for `Dragster`, `LostLuggage`, and `RunawayPiano`). Refresh the Sand `%` text in `data/garage_upgrades.csv` for those 15 rows to match.
+
+| Car | Current `L0 / L2 / L5 / L7` | Proposed `L0 / L2 / L5 / L7` | Proposed L2 (`55` pts) Sand / Mud / Water | Proposed L5 (`175` pts) Sand / Mud / Water | Proposed L7 (`290` pts) Sand / Mud / Water |
+|---|---|---|---|---|---|
+| `Motorcycle` | `2.90 / 2.47 / 2.03 / 1.60` | **`2.10 / 1.75 / 1.40 / 1.05`** | `+6.3% / +9.0% / +14.3%` | `+5.9% / +16.7% / +12.5%` | `+5.6% / +14.3% / +11.1%` |
+| `Dragster` | `3.20 / 2.35 / 1.49 / 0.64` | **`2.20 / 1.68 / 1.16 / 0.64`** | `+9.5% / +12.6% / +22.2%` | `+8.6% / +24.0% / +18.1%` | `+8.0% / +19.4% / +15.4%` |
+| `RunawayPiano` | `2.80 / 2.05 / 1.31 / 0.56` | **`2.10 / 1.59 / 1.07 / 0.56`** | `+9.1% / +17.3% / +20.9%` | `+8.5% / +23.0% / +17.6%` | `+7.7% / +18.4% / +14.7%` |
+| `LostLuggage` | `3.20 / 2.35 / 1.49 / 0.64` | **`2.20 / 1.68 / 1.16 / 0.64`** | `+9.5% / +12.6% / +22.2%` | `+8.6% / +24.0% / +18.1%` | `+8.0% / +19.4% / +15.4%` |
+| `FlyingSaucer` | `2.40 / 2.04 / 1.68 / 1.32` | **`2.05 / 1.75 / 1.45 / 1.15`** | `+5.3% / +9.0% / +12.0%` | `+5.0% / +14.3% / +10.7%` | `+4.8% / +12.5% / +9.7%` |
+
+*(Zero impact on the other 10 cars, zero C++ changes, immediately clears all 6 `SoftGroundSlowdown` `todo` items in `sim/check-data.mjs`.)*
+
+#### Option B (Code-only alternative — smooth curve in `GameData.cpp:396-397`, zero CSV number edits)
+
+Replace the clipped linear formula `FMath::Max(1.f - (1.f - S) * Slow, 0.5f)` with a smooth hyperbolic slowdown `FMath::Max(1.f / (1.f + (1.f / S - 1.f) * Slow), 0.35f)`:
+
+- Exact match at `Slow = 0` (`1.0`) and `Slow = 1` (`S`, matching `DefaultBuggy.ini`).
+- Keeps every existing `data/cars.csv` and `data/garage_stats.csv` number untouched, while removing the flatline at every tier (L2 Mud / Water gains with current CSV values: `Motorcycle` `+8.1% / +7.1%`, `Dragster` & `LostLuggage` `+16.4% / +14.4%`, `RunawayPiano` `+15.3% / +13.4%`, `FlyingSaucer` `+7.4% / +6.4%`, `Buggy` `+14.3% / +12.5%`).
+- **Tradeoff:** slightly softens Sand/Mud/Water penalties on all 15 cars for `Slow > 1` (e.g. `LostLuggage` L0 Sand `0.584 -> 0.677`), so Sand `%` labels in `garage_upgrades.csv` would also shift slightly and `sim/check-data.mjs` + `sim/` would need to mirror the new curve.
+
+**Recommendation:** **Option A** — it touches only the 5 clamped cars, keeps the driving model and the other 10 cars untouched, keeps `sim/` and `GameData.cpp` aligned, and makes every `55` / `175` / `290` pt Tires purchase deliver real gains on Sand, Mud, and Water.
+

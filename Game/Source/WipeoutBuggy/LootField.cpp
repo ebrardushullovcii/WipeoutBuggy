@@ -121,19 +121,19 @@ float ALootField::Closest() const
 	return Boxes.Num() > 1 ? float(FMath::Sqrt(Best) / 100.) : 0.f;
 }
 
-void ALootField::Drop(const FVector& Where, bool bJump)
+void ALootField::Drop(const FVector& Where, bool bJump, float CustomStay, bool bQuiet)
 {
 	const FVector At = Beside(Where);
 	FChest C;
 	C.At = At; C.Floor = At.Z; C.Born = Now(); C.bJump = bJump;
 	const int32 Place = bJump ? Places.IndexOfByPredicate([&](const FTransform& P) { return FVector::Dist2D(P.GetLocation(), Where) < 50.; }) : INDEX_NONE;
 	C.bGold = Hard.IsValidIndex(Place) && Hard[Place];
-	C.Stay = StaySeconds > 0.f ? StaySeconds : Round->Rule("ChestSeconds");
+	C.Stay = StaySeconds > 0.f ? StaySeconds : CustomStay > 0.f ? CustomStay : Round->Rule("ChestSeconds");
 	C.Until = C.Born + FallSeconds + C.Stay;
 	if (const ABuggyPawn* Car = Round->Car()) C.Yaw = (Car->GetActorLocation() - At).Rotation().Yaw;
 	Boxes.Add(C);
 	++Seen;
-	Round->Noise2D("ChestAppear");
+	if (!bQuiet) Round->Noise2D("ChestAppear");
 }
 
 void ALootField::DropAhead(bool bGold)
@@ -229,9 +229,9 @@ void ALootField::Advance(float Dt)
 		if (!B.bLeaving && Left <= 0.f) { B.bLeaving = true; B.Until = T; ++Missed; Round->Noise("ChestGone", B.At); Fx->Foam(B.At + FVector(0, 0, 40), 1.f); }
 		if (!B.bLeaving && !bPicking && Reached == INDEX_NONE && To.Size2D() < 500. + 60. * (Car->GetSize() - 1.f) && FMath::Abs(To.Z) < 420.) Reached = i;
 	}
-	Boxes.RemoveAll([T](const FChest& B) { return B.bLeaving && T - B.Until > LeaveSeconds; });
 	Round->Arms()->Loops.FindOrAdd("chest_hurry_loop") = Hurry;
 	if (Reached != INDEX_NONE && Boxes.IsValidIndex(Reached)) Touch(Reached);
+	Boxes.RemoveAll([T](const FChest& B) { return B.bLeaving && T - B.Until > LeaveSeconds; });
 }
 
 void ALootField::Touch(int32 i)
