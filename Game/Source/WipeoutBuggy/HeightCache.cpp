@@ -436,7 +436,7 @@ bool FHeightCache::TryHeightReadOnly(const FVector2f& InAt, float InFromZ, bool 
 	return true;
 }
 
-void FHeightCache::Setup(const FWalkGrid& InGrid, const FRoadMap& InMap, float InSkyTop)
+void FHeightCache::Setup(const FWalkGrid& InGrid, const FRoadMap& InMap, float InSkyTop, bool bInSeed)
 {
 	AssertNoParallelReaders();
 	SkyTop = InSkyTop;
@@ -456,7 +456,7 @@ void FHeightCache::Setup(const FWalkGrid& InGrid, const FRoadMap& InMap, float I
 		BaseH = InGrid.Height() + 3;
 		Base.Init(FCell(), BaseW * BaseH);
 		BaseSeeded.Init(0, BaseW * BaseH);
-		SeedRegion(InGrid, InMap.Tank, BaseMinX, BaseMinX + BaseW - 1, BaseMinY, BaseMinY + BaseH - 1);
+		if (bInSeed) SeedRegion(InGrid, InMap.Tank, BaseMinX, BaseMinX + BaseW - 1, BaseMinY, BaseMinY + BaseH - 1);
 		BuildWarmQueue(InGrid, InMap);
 	}
 	else
@@ -687,12 +687,30 @@ float FHeightCache::SampleSparse(const UWorld* InWorld, int32 InCellX, int32 InC
 	return Mid;
 }
 
-float FHeightCache::SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCellY, float InFromZ, bool* bOutHit, bool* bOutSeeded) const
+float FHeightCache::SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCellY, float InFromZ, bool* bOutHit, bool* bOutSeeded, bool bInUpToGround) const
 {
 	AssertNoParallelReaders();
 	const int32 Level = LevelOf(InFromZ);
 	const float TopZ = TopOfLevel(Level);
 	const int32 BIdx = BaseIndex(InCellX, InCellY);
+	// The same way out of a mountain where a square metre has several levels: with nothing at all below, the lowest ground above counts.
+	const auto UpToGround = [&](float InSampledZ)
+	{
+		if (!bInUpToGround) return InSampledZ;
+		const FGroundHeights::FHoles* Hole = SparseHoles.Find(PackSparseKey(InCellX, InCellY, Level));
+		if (!Hole || Hole->bHit[0] || Hole->bHit[1] || Hole->bHit[2]) return InSampledZ;
+		// Every level is only traced the first time. Where the sky finds nothing either, beyond the edge of the map, there's no ground to go to.
+		const int32 SkyLevel = LevelOf(MaxProvenFromZ(SkyTop));
+		bool bGround = false;
+		if (Level < SkyLevel) SampleSparse(InWorld, InCellX, InCellY, float(SkyLevel) * LevelStepCm, SkyLevel, TopOfLevel(SkyLevel), &bGround);
+		for (int32 Above = Level + 1; bGround && Above <= SkyLevel; ++Above)
+		{
+			bool bHere = false;
+			const float FoundZ = SampleSparse(InWorld, InCellX, InCellY, float(Above) * LevelStepCm, Above, TopOfLevel(Above), &bHere);
+			if (bHere) return FoundZ;
+		}
+		return InSampledZ;
+	};
 
 	if (BIdx != INDEX_NONE)
 	{
@@ -706,6 +724,15 @@ float FHeightCache::SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCel
 				if (bOutSeeded) *bOutSeeded = (BaseSeeded[BIdx] != 0);
 				return CellRef.Z;
 			}
+			// From inside a mountain there is often nothing further down. That's no second surface: the cell keeps its ground for everybody else.
+			const bool bBelow = InFromZ < CellRef.Z - MinBelowBaseCm;
+			const uint64 HoleKey = PackSparseKey(InCellX, InCellY, Level);
+			if (const FGroundHeights::FHoles* Old = bBelow ? SparseHoles.Find(HoleKey) : nullptr; Old && !Old->bHit[0] && !Old->bHit[1] && !Old->bHit[2])
+			{
+				if (bOutHit) *bOutHit = false;
+				if (bOutSeeded) *bOutSeeded = false;
+				return bInUpToGround ? CellRef.Z : InFromZ;
+			}
 			bool bAllHit = false;
 			int32 HitCount = 0;
 			float MaxHit = -1e30f;
@@ -713,6 +740,14 @@ float FHeightCache::SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCel
 			if (bOutHit) *bOutHit = (HitCount >= 2);
 			if (bOutSeeded) *bOutSeeded = false;
 
+			if (bBelow && HitCount == 0)
+			{
+				// The rays started at the top of this level, so nobody on it finds anything.
+				FGroundHeights::FHoles Nothing;
+				Nothing.From = TopZ;
+				SparseHoles.Add(HoleKey, Nothing);
+				return bInUpToGround ? CellRef.Z : InFromZ;
+			}
 			if (bAllHit && FMath::Abs(TracedMid - CellRef.Z) <= 4.f && MaxHit <= TracedMid + 5.f)
 			{
 				// Proven empty air up to TopZ: update to exact traced Z and widen ClearTop with zero boundary dead zone!
@@ -744,12 +779,12 @@ float FHeightCache::SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCel
 			}
 			CellRef.Z = MultiZ;
 			CellRef.ClearTop = -1e30f;
-			return SampleSparse(InWorld, InCellX, InCellY, InFromZ, Level, TopZ, bOutHit);
+			return UpToGround(SampleSparse(InWorld, InCellX, InCellY, InFromZ, Level, TopZ, bOutHit));
 		}
 	}
 
 	if (bOutSeeded) *bOutSeeded = false;
-	return SampleSparse(InWorld, InCellX, InCellY, InFromZ, Level, TopZ, bOutHit);
+	return UpToGround(SampleSparse(InWorld, InCellX, InCellY, InFromZ, Level, TopZ, bOutHit));
 }
 
 void FHeightCache::WarmStep(const UWorld* InWorld, bool bCalmFrame, int32 InMaxCells)
@@ -848,7 +883,7 @@ void FHeightCache::WarmParallel(const UWorld* InWorld, double InBudgetSec, int32
 }
 
 void FHeightCache::SampleQuad(const UWorld* InWorld, const FVector2f& InAt, float InFromZ,
-	float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const
+	float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy, bool bInUpToGround) const
 {
 	const float GridX = InAt.X * 0.01f;
 	const float GridY = InAt.Y * 0.01f;
@@ -881,16 +916,16 @@ void FHeightCache::SampleQuad(const UWorld* InWorld, const FVector2f& InAt, floa
 		}
 	}
 
-	OutH00 = SampleCell(InWorld, CellI, CellJ, InFromZ);
-	OutH10 = SampleCell(InWorld, CellI + 1, CellJ, InFromZ);
-	OutH01 = SampleCell(InWorld, CellI, CellJ + 1, InFromZ);
-	OutH11 = SampleCell(InWorld, CellI + 1, CellJ + 1, InFromZ);
+	OutH00 = SampleCell(InWorld, CellI, CellJ, InFromZ, nullptr, nullptr, bInUpToGround);
+	OutH10 = SampleCell(InWorld, CellI + 1, CellJ, InFromZ, nullptr, nullptr, bInUpToGround);
+	OutH01 = SampleCell(InWorld, CellI, CellJ + 1, InFromZ, nullptr, nullptr, bInUpToGround);
+	OutH11 = SampleCell(InWorld, CellI + 1, CellJ + 1, InFromZ, nullptr, nullptr, bInUpToGround);
 }
 
-float FHeightCache::Height(const UWorld* InWorld, const FVector2f& InAt, float InFromZ, bool bBed) const
+float FHeightCache::Height(const UWorld* InWorld, const FVector2f& InAt, float InFromZ, bool bBed, bool bInUpToGround) const
 {
 	float H00, H10, H01, H11, FracX, FracY;
-	SampleQuad(InWorld, InAt, InFromZ, H00, H10, H01, H11, FracX, FracY);
+	SampleQuad(InWorld, InAt, InFromZ, H00, H10, H01, H11, FracX, FracY, bInUpToGround);
 	const float Bed = FMath::BiLerp(H00, H10, H01, H11, FracX, FracY);
 	return bBed ? Bed : FMath::Max(Bed, AMovingWater::SwimZ);
 }

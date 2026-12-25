@@ -50,7 +50,7 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 			C->BlowToSea(S, Dice.FRandRange(0.f, 14.f));
 			C->Hurt(S, HurricaneDmg, Me);
 		}
-		for (float A = 10.f; A < R.Length(); A += 16.f) { const FVector2f P = R.At(A); Round->Fx()->Ring(FVector(P.X, P.Y, C->Ground(P, 1500.f) + 80.f), 900.f, Wind, 0.7f); }
+		for (float A = 10.f; A < R.Length(); A += 16.f) { const FVector2f P = R.At(A); Round->Fx()->Ring(FVector(P.X, P.Y, C->RoadGround(Road, A) + 80.f), 900.f, Wind, 0.7f); }
 		Round->Noise2D(N_FanCategory6);
 	}
 	if (const float TornadoEvery = Stat(N_TornadoEvery); TornadoEvery > 0.f && InRange.Num() && Every(N_Nado, TornadoEvery / Rate))

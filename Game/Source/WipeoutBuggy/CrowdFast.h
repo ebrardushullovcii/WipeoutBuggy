@@ -33,7 +33,9 @@ struct FCrowdFast
 	static inline uint64 StatSurferSteps = 0;
 	static inline uint64 StatSerialSteps = 0;
 	static inline uint64 StatHeightMisses = 0;
-	static void ResetStats() { StatStepCount = 0; StatSurferSteps = 0; StatSerialSteps = 0; StatHeightMisses = 0; }
+	/** Only for tests: nobody else reads these numbers, so nothing is counted until somebody has set them to zero. */
+	static inline bool bCounts = false;
+	static void ResetStats() { bCounts = true; StatStepCount = 0; StatSurferSteps = 0; StatSerialSteps = 0; StatHeightMisses = 0; }
 
 	static void StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRing, bool bHasCar, const FVector& CarAt, bool bHasChains, bool bHasNorbert, TArray<FSepItem>& Scratch, TArray<FVector2f>& OutAway, TArray<uint8>& OutSerial);
 	static void DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch);

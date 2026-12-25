@@ -124,7 +124,7 @@ public:
 	static FHeightCache* For(const UWorld* InWorld);
 
 	/** Allocates base bounds, seeds proven exact cells from InGrid, and queues priority cells for calm-frame warming. */
-	void Setup(const FWalkGrid& InGrid, const FRoadMap& InMap, float InSkyTop = 7000.f);
+	void Setup(const FWalkGrid& InGrid, const FRoadMap& InMap, float InSkyTop = 7000.f, bool bInSeed = true);
 	/** Drops cached heights inside RadiusCm of InCenter (e.g. Airport Flight 9), then re-seeds clean cells from InGrid if supplied. */
 	void ForgetArea(const FVector2f& InCenter, float InRadiusCm, const FWalkGrid* InGrid = nullptr, const FVector2f& InTank = FVector2f::ZeroVector);
 	/** Drops all cached heights and re-seeds from InGrid if supplied. */
@@ -151,9 +151,12 @@ public:
 
 	/** Bilinear 1 m cell quad lookup (same contract as AArsenal::SampleFloorQuad). */
 	void SampleQuad(const UWorld* InWorld, const FVector2f& InAt, float InFromZ,
-		float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const;
-	/** Ground height at InAt looking down from InFromZ. Clamps to AMovingWater::SwimZ unless bBed is true. */
-	float Height(const UWorld* InWorld, const FVector2f& InAt, float InFromZ, bool bBed = false) const;
+		float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy, bool bInUpToGround = false) const;
+	/**
+	 * Ground height at InAt looking down from InFromZ. Clamps to AMovingWater::SwimZ unless bBed is true.
+	 * bInUpToGround is for people: whoever got into a mountain, with nothing at all below, gets the ground above and comes out again. Without it the answer there is InFromZ.
+	 */
+	float Height(const UWorld* InWorld, const FVector2f& InAt, float InFromZ, bool bBed = false, bool bInUpToGround = false) const;
 	/** Ground height plus local 1 m quad slope (same contract as AArsenal::FloorAndSlope). */
 	float HeightAndSlope(const UWorld* InWorld, const FVector2f& InAt, float InFromZ, FQuat& OutSlope, bool bBed = false) const;
 	/**
@@ -232,7 +235,7 @@ private:
 	void SeedRegion(const FWalkGrid& InGrid, const FVector2f& InTank, int32 InMinX, int32 InMaxX, int32 InMinY, int32 InMaxY);
 	void BuildWarmQueue(const FWalkGrid& InGrid, const FRoadMap& InMap);
 
-	float SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCellY, float InFromZ, bool* bOutHit = nullptr, bool* bOutSeeded = nullptr) const;
+	float SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCellY, float InFromZ, bool* bOutHit = nullptr, bool* bOutSeeded = nullptr, bool bInUpToGround = false) const;
 	float SampleSparse(const UWorld* InWorld, int32 InCellX, int32 InCellY, float InFromZ, int32 InLevel, float InTopZ, bool* bOutHit) const;
 	void StoreSparseLevels(int32 InCellX, int32 InCellY, int32 InLevel, float InTopZ, float InMidZ, float InMaxHit) const;
 	/** bOldSeeded: the old value came from the walking grid, so it's measured from its own height before it's kept. */

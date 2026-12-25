@@ -84,6 +84,8 @@ void UInTheWay::Mark()
 		{
 			// Only the camera's looks find it. The car, the surfers and every shot pass as before.
 			C->ComponentTags.Add(Fades); C->ComponentTags.Add(Light);
+			// Whoever looks for the ground asks for everything of the kind WorldStatic, whatever it answers to. So these pieces must not be of that kind.
+			C->SetCollisionObjectType(ECC_WorldDynamic);
 			C->SetCollisionResponseToAllChannels(ECR_Ignore);
 			C->SetCollisionResponseToChannel(ECC_Camera, ECR_Block);
 			C->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
