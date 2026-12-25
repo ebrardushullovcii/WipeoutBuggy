@@ -24,6 +24,8 @@ namespace SignsPage
 		P.Number(TEXT("Few: how many that takes, of the biggest crowd"), TEXT("%"), "SignsCrowdShare", 5, 0, 100, 0, [] { return FMath::RoundToDouble(FCrowdArrow::Share * 100.0); }, [](double V) { FCrowdArrow::Share = float(V / 100.0); }).Starts(25).EveryCar();
 		P.Number(TEXT("Few: throws and trick come from wave"), TEXT(""), "SignsButtonsFrom", 1, 1, 15, 0, [] { return (double)FCalmScreen::ButtonsFrom; }, [](double V) { FCalmScreen::ButtonsFrom = FMath::RoundToInt(V); }).Starts(2).EveryCar();
 		P.Number(TEXT("Few: the small map comes from wave"), TEXT(""), "SignsMapFrom", 1, 1, 15, 0, [] { return (double)FCalmScreen::MapFrom; }, [](double V) { FCalmScreen::MapFrom = FMath::RoundToInt(V); }).Starts(3).EveryCar();
+		P.Number(TEXT("Trick button: outline of its name while the trick runs"), TEXT("px"), "SignsTrickOutline", 1, 0, 8, 0, [] { return (double)FCalmScreen::TrickOutline; }, [](double V) { FCalmScreen::TrickOutline = float(V); }).Starts(4).EveryCar();
+		P.Number(TEXT("Race end card: room for the duck above the buttons"), TEXT("px"), "SignsDuckRoom", 4, 0, 80, 0, [] { return (double)FCalmScreen::DuckRoom; }, [](double V) { FCalmScreen::DuckRoom = float(V); }).Starts(36).EveryCar();
 		static const struct { FCalmScreen::EPiece Piece; const TCHAR* Name; const TCHAR* Key; } Pieces[] = {
 			{ FCalmScreen::Health, TEXT("Few: health"), TEXT("SignHealth") }, { FCalmScreen::Boost, TEXT("Few: boost"), TEXT("SignBoost") },
 			{ FCalmScreen::Tank, TEXT("Few: the tank"), TEXT("SignTank") }, { FCalmScreen::Wave, TEXT("Few: wave and how many are left"), TEXT("SignWave") }, { FCalmScreen::Map, TEXT("Few: small map"), TEXT("SignMap") },

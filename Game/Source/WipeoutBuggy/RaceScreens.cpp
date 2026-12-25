@@ -497,7 +497,7 @@ void SRaceScreens::Result(const FPainter& P) const
 	// Out of time with no rival at the finish either: then nobody "got there first".
 	const bool bNobody = !Me->bFinished && !Race->IsMissed() && !Race->GetRacers().ContainsByPredicate([](const FRacer& X) { return X.bFinished; });
 	const FString Words = Race->IsMissed() ? FString(TEXT("The plane left without you. Catch it next time.")) : bNobody ? FString(TEXT("Nobody got there in time, not even the Tank Chasers. Try again.")) : bWon ? Race->Course().Won : Race->Course().Lost;
-	const float Tall = 150 + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 66 * Race->GetResultLines().Num() + 104 + 92 + 40;
+	const float Tall = 150 + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 66 * Race->GetResultLines().Num() + 104 + FCalmScreen::DuckRoom + 92 + 40;
 	S.Plate(EPlate::Navy, { 0, 0 }, { 860, Tall });
 	S.Text(Me->bFinished ? Places[Place] : Race->IsMissed() ? TEXT("TOO LATE") : TEXT("OUT OF TIME"), { 52, 26 }, EFont::Sign, 92, Mustard);
 	float L = 150;
@@ -529,7 +529,7 @@ void SRaceScreens::Result(const FPainter& P) const
 	S.Text(TEXT("Garage points"), { 52, L + 18 }, EFont::Sign, 36);
 	S.Text(FString::Printf(TEXT("+%d"), Race->GetGaragePoints()), { 52 + 756 - 70, L + 4 }, EFont::Black, 60, Mustard, EAlign::Right);
 	S.Piece(TEXT("garage-bolt"), { 52 + 756 - 58, L + 14 }, { 58, 53 });
-	L += 104;
+	L += 104 + FCalmScreen::DuckRoom; // the duck sits 66 px above the chosen button, and used to sit on these words
 	ARaceController* C = Owner.Get();
 	// Onward first, then once more, then the menus. The winner goes to the map they just opened. Later wins lead to the next race, if it's open.
 	const FName To = Race->Course().OpensMap;
