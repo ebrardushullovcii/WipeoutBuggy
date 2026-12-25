@@ -420,6 +420,11 @@ void AMenuTest::Fill()
 		}
 		// What the picking page says about a car in every other case, and the way through its tiles with a gamepad.
 		Stops.Append(TArray<FStop>{
+			// The first time anybody sees this page: no points, only the buggy.
+			{ TEXT("state_new"), 1.2f, [this] { UProfile::Pretend.Reset(); Me().ReturnCars(); Me().SetPoints(0); Menu->Open(EMenu::Ride); }, [this] { return !Menu->bCarInfo && Menu->Pick.Car == "Buggy" && Me().Points() == 0; } },
+			{ TEXT("state_new_car"), 1.f, [this] { Point("Car1"); }, [this] { return Menu->ShownCar == 1 && !Me().Owns("Car", "Motorcycle"); } },
+			{ TEXT("state_new_enter"), .6f, Keys({ EKeys::Enter }), [this] { return !Menu->bAsking && Menu->Pick.Car == "Buggy"; }, false },
+			{ TEXT("state_new_garage"), 1.4f, [this] { Menu->Open(EMenu::Garage); }, Is(EMenu::Garage) },
 			{ TEXT("state_short"), 1.2f, [this] { Me().SetPoints(1250); Menu->Open(EMenu::Ride); Point("Car11"); }, [this] { return Menu->ShownCar == 11 && !Me().Owns("Car", "PopcornHarvester") && Me().Points() == 1250; } },
 			{ TEXT("state_short_enter"), .6f, Keys({ EKeys::Enter }), [this] { return !Menu->bAsking && Me().Points() == 1250; }, false },
 			{ TEXT("state_ask"), .8f, [this] { Me().SetPoints(5000); Press(EKeys::Enter); }, [this] { return Menu->bAsking; } },

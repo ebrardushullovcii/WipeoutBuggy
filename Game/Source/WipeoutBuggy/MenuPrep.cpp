@@ -90,6 +90,13 @@ namespace
 		return Out;
 	}
 
+	/** "Tricks and drifts on grass fill more boost" is a lot to read on a small line, so the picking page says "More boost on grass". The book has the whole sentence. */
+	FString GroundInShort(const FString& Sentence)
+	{
+		const int32 To = Sentence.Find(TEXT(" fill"), ESearchCase::CaseSensitive), From = To > 0 ? Sentence.Left(To).Find(TEXT(" on "), ESearchCase::CaseSensitive, ESearchDir::FromEnd) : INDEX_NONE;
+		return From > 0 ? TEXT("More boost") + Sentence.Mid(From, To - From) : Sentence;
+	}
+
 	/** Where the lines from the four signs end on each car, in the order of PartCards. */
 	struct FCarView { FName Name; const TCHAR* Side; const TCHAR* Photo; FVector2f Dot[4], Bend[4]; };
 	const FCarView Views[] = {
@@ -617,13 +624,13 @@ void SMenuScreens::Ride(FPainter& P)
 		OneOrTwoLines(P, Says.What, L + FVector2f(12, 163), Room - 24, EFont::Bold, 25, Cream);
 
 		// The same three pictures as in the book of all upgrades.
-		const TPair<FString, FString> Facts[] = { { FLootScreen::Icon(FGameData::Get().Table("cars").Get(K.Name).Name("StartingWeapon")), FString(TEXT("Starts with: ")) + K.Weapon }, { TEXT("big-tank"), Says.Ground }, { TEXT("tower-lighthouse"), Says.Towers } };
+		const TPair<FString, FString> Facts[] = { { FLootScreen::Icon(FGameData::Get().Table("cars").Get(K.Name).Name("StartingWeapon")), FString(TEXT("Starts with: ")) + K.Weapon }, { TEXT("big-tank"), GroundInShort(Says.Ground) }, { TEXT("tower-lighthouse"), Says.Towers } };
 		for (int32 i = 0; i < 3; ++i)
 		{
 			const FVector2f At = L + FVector2f(0, 234 + i * 35);
 			if (Facts[i].Value.IsEmpty()) continue;
 			P.Image(Facts[i].Key, At + FVector2f(-4, -1), { 36, 36 });
-			Fitted(P, Facts[i].Value, At + FVector2f(44, 1), Room - 44, EFont::Bold, 25, Cream);
+			Fitted(P, Facts[i].Value, At + FVector2f(44, 0), Room - 44, EFont::Bold, 27, Cream);
 		}
 
 		// Whose it is and what it costs, always in the same place.
@@ -638,7 +645,8 @@ void SMenuScreens::Ride(FPainter& P)
 			const float BuyKey = bCan && (On("BuyCar") || On(SpotId(TEXT("Car"), Car))) ? P.Key(Buy, Foot + FVector2f(14, 7)) + 14.f : 0.f;
 			const float Price = P.Text(Number(Cost), Foot + FVector2f(FootSize.X - 18, 6), EFont::Black, 36, Cream, EAlign::Right);
 			Bolt(P, Foot + FVector2f(FootSize.X - 60 - Price, 10), 36);
-			Fitted(P, bCan ? FString(TEXT("Buy it")) : Number(FMath::Max(Missing, 1)) + TEXT(" points short"), Foot + FVector2f(18 + BuyKey, 8), FootSize.X - 96 - Price - BuyKey, EFont::Sign, 28, Cream);
+			// With nothing at all, "1,200 short" of 1,200 says nothing new. Where points come from does.
+			Fitted(P, bCan ? FString(TEXT("Buy it")) : Me().Points() <= 0 ? FString(TEXT("Every round pays points")) : Number(FMath::Max(Missing, 1)) + TEXT(" points short"), Foot + FVector2f(18 + BuyKey, 8), FootSize.X - 96 - Price - BuyKey, EFont::Sign, 28, Cream);
 			if (!bOnlyLook) Add("BuyCar", Foot, FootSize, [this, Car] { BuyCar(Car); }, true);
 		}
 		else if (State == ECarSign::Soon)
