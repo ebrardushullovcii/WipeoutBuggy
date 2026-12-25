@@ -369,7 +369,13 @@ private:
 		const FRoadMap& M = Round().Map();
 		const FName Other("Airport-Flight9");
 		if (bPlane && !FPaths::FileExists(FGameData::Folder() / TEXT("ground-airport-flight9.bin.gz"))) { UE_LOG(LogTemp, Warning, TEXT("Airport: ground-airport-flight9.bin.gz is missing, so everybody walks through the plane")); return; }
-		if (Crowd().Grid.Load(bPlane ? Other : M.Name, M.Tank)) { bOtherGrid = bPlane; Crowd().Grid.UseWave(Round().Wave()); }
+		if (Crowd().Grid.Load(bPlane ? Other : M.Name, M.Tank))
+		{
+			bOtherGrid = bPlane;
+			Crowd().Grid.UseWave(Round().Wave());
+			if (Stop.IsNearlyZero()) Round().GroundHeights().ForgetAll(&Crowd().Grid, M.Tank);
+			else Round().GroundHeights().ForgetArea(Stop, 5000.f, &Crowd().Grid, M.Tank);
+		}
 	}
 
 	/** Only until the map's own shape is imported: four slopes, so it's nearly a ramp from every side. Around the plane's middle, with the nose along X. */

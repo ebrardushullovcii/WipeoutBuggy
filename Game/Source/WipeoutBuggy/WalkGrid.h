@@ -47,6 +47,21 @@ public:
 	/** How long the longest way on the map is, in metres. */
 	float Longest() const { return Farthest; }
 
+	// ---- read-only grid geometry accessors for FHeightCache pre-seeding
+	int32 Width() const { return Fine.W; }
+	int32 Height() const { return Fine.H; }
+	float CellSize() const { return Fine.Cell; }
+	float OriginX() const { return Fine.X0; }
+	float OriginY() const { return Fine.Y0; }
+	const TArray<int16>& HeightCells() const { return Fine.Z; }
+	const TArray<uint8>& BlockedCells() const { return Solid; }
+	bool ReachableCell(int32 CellIdx) const
+	{
+		if (Stages.IsEmpty()) return false;
+		const TArray<uint16>& LowStage = Stages.Last().Far;
+		return LowStage.IsValidIndex(CellIdx) && LowStage[CellIdx] != None;
+	}
+
 private:
 	struct FLayer
 	{

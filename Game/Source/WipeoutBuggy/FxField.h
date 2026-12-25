@@ -43,7 +43,7 @@ public:
 	void Clear();
 
 	void Throw(FFxShot Shot);
-	void Splash(const FVector& At, float Power, EFxLook Look = EFxLook::Water, const FVector& Drift = FVector::ZeroVector);
+	void Splash(const FVector& At, float Power, EFxLook Look = EFxLook::Water, const FVector& Drift = FVector::ZeroVector, TOptional<float> KnownGroundZ = {});
 	void Foam(const FVector& At, float Power);
 	void Confetti(const FVector& At, int32 Count);
 	/** Chunky bits of two colours flying apart, for anything that goes boom. */

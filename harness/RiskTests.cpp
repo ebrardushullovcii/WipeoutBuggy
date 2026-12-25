@@ -15,6 +15,7 @@
 #include "BuggyPawn.h"
 #include "CarStart.h"
 #include "Crowd.h"
+#include "CrowdFast.h"
 #include "Endless.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -22,6 +23,7 @@
 #include "Finds.h"
 #include "FreshBosses.h"
 #include "GameData.h"
+#include "HeightCache.h"
 #include "Loadout.h"
 #include "LootField.h"
 #include "MergedTowers.h"
@@ -1335,6 +1337,186 @@ namespace
 		Finds->SetGnorman(false);
 	}
 
+	// ================================================================ 22. Shared height cache accuracy, warming, ForgetArea, memory & CrowdFast serial rate
+
+	static void TestSharedHeightCacheAccuracy()
+	{
+		UWorld* World = FStage::Open(TEXT("-Seed=1 -RoundTest=mixed -Waves=Playtest"), 1);
+		ARoundGame* Round = FindRound(World);
+		Expect(Round != nullptr && Round->Crowd() != nullptr && Round->Arms() != nullptr, "HeightCache: round actors missing");
+		if (!Round || !Round->Crowd() || !Round->Arms()) return;
+
+		// Verify world binding and initial WalkGrid pre-seeding.
+		Expect(FHeightCache::For(World) == &Round->GroundHeights(), "HeightCache: not bound to active UWorld");
+		const FHeightCache::FStats InitStats = Round->GroundHeights().Stats();
+		Expect(InitStats.BaseCells > 100000, "HeightCache: base grid not allocated (BaseCells=" + std::to_string(InitStats.BaseCells) + ")");
+		Expect(InitStats.SeededCells > 1000, "HeightCache: WalkGrid pre-seeding produced too few cells (" + std::to_string(InitStats.SeededCells) + ")");
+
+		// Run full accuracy check on Coast (4,000 random spots + roads/landings/bridges/ramps/edges/tank/sites + 500 splashes).
+		const FHeightCache::FTestReport Rep = FHeightCache::RunAccuracyTest(World, Round, 4000, 1);
+		const double MemMb = double(Rep.CacheStats.Bytes) / (1024.0 * 1024.0);
+		std::printf("  HEIGHT TEST [Coast]: spots=%d skipped_cliffs=%d seeded_hits=%d (%.1f%%) over5cm=%d max=%.2fcm p99=%.2fcm | vs_oldcrowd over5cm=%d max=%.2fcm | splash=%d over5cm=%d max=%.2fcm | mem=%.2fMB (base=%d seeded=%d multi=%d sparse=%d)\n",
+			Rep.TotalSpots, Rep.SkippedSteepCliffs, Rep.SeededHits,
+			Rep.TotalSpots > 0 ? 100.0 * double(Rep.SeededHits) / double(Rep.TotalSpots) : 0.0,
+			Rep.Over5Cm, Rep.MaxDiffCm, Rep.P99DiffCm,
+			Rep.CrowdOver5Cm, Rep.CrowdMaxDiffCm,
+			Rep.SplashSpots, Rep.SplashOver5Cm, Rep.SplashMaxDiffCm,
+			MemMb, Rep.CacheStats.BaseCells, Rep.CacheStats.SeededCells,
+			Rep.CacheStats.MultiCells, Rep.CacheStats.SparseCellCount);
+		for (const FHeightCache::FDiffRecord& D : Rep.WorstDiffs)
+		{
+			std::printf("    REAL DIFF>5cm %-20s at (%.0f, %.0f) fromZ=%.0f ref=%.1f new=%.1f diff=%.1fcm seeded=%d\n",
+				ToUtf8(*D.Category).c_str(), D.At.X, D.At.Y, D.FromZ, D.OldZ, D.NewZ, D.DiffCm, D.bSeeded ? 1 : 0);
+		}
+		std::fflush(stdout);
+
+		Expect(Rep.TotalSpots >= 4500, "HeightCache: too few tested spots (" + std::to_string(Rep.TotalSpots) + ")");
+		Expect(Rep.Over5Cm == 0, "HeightCache: " + std::to_string(Rep.Over5Cm) + " spots differed by > 5 cm (max " + std::to_string(Rep.MaxDiffCm) + " cm)");
+		Expect(MemMb < 6.0, "HeightCache: memory too high (" + std::to_string(MemMb) + " MB)");
+		Expect(Rep.SplashSpots >= 200, "HeightCache: too few splash spots tested (" + std::to_string(Rep.SplashSpots) + ")");
+		Expect(Rep.SplashMaxDiffCm <= 15.f, "HeightCache: splash ground max diff too high (" + std::to_string(Rep.SplashMaxDiffCm) + " cm)");
+
+		// Verify ForgetArea invalidates the target zone and re-computes identically.
+		const FVector2f TankPt = Round->Map().Tank;
+		const float BeforeForget = Round->GroundHeights().Height(World, TankPt, 2000.f, false);
+		Round->GroundHeights().ForgetArea(TankPt, 5000.f, &Round->Crowd()->Grid, TankPt);
+		const float AfterForget = Round->GroundHeights().Height(World, TankPt, 2000.f, false);
+		Expect(FMath::Abs(AfterForget - BeforeForget) < 0.1f, "HeightCache: ForgetArea changed ground height at tank");
+
+		// Verify F1 switch OFF falls back cleanly to separate caches and agrees with ON.
+		const FVector2f RoadPt = Round->Map().Roads.IsEmpty() ? TankPt : Round->Map().Roads[0].At(30.f);
+		const float OnGround = Round->Crowd()->Ground(RoadPt, 1500.f);
+		const float OnFloor = Round->Arms()->Floor(RoadPt, 1500.f);
+		FHeightCache::bEnabled = false;
+		const float OffGround = Round->Crowd()->Ground(RoadPt, 1500.f);
+		const float OffFloor = Round->Arms()->Floor(RoadPt, 1500.f);
+		FHeightCache::bEnabled = true;
+		Expect(FMath::Abs(OnGround - OffGround) <= 5.f, "HeightCache: Crowd::Ground ON vs OFF differed by > 5 cm");
+		Expect(FMath::Abs(OnFloor - OffFloor) <= 5.f, "HeightCache: Arsenal::Floor ON vs OFF differed by > 5 cm");
+
+		// Inspect representative spots from OldCrowdDiffs (and the former 17 cm spot) to see exact mesh/ground behavior for a walking surfer.
+		{
+			const auto InspectSpot = [&](const char* Tag, const FVector2f& Pt, float FromZ)
+			{
+				FHitResult HitOld, HitNew, HitSky;
+				const FCollisionObjectQueryParams Obj(ECC_WorldStatic);
+				const FCollisionQueryParams Q(SCENE_QUERY_STAT(InspectSpot), true);
+				const bool bOld = World->LineTraceSingleByObjectType(HitOld, FVector(Pt.X, Pt.Y, FromZ + 300.f), FVector(Pt.X, Pt.Y, -1200.f), Obj, Q);
+				const int32 Lvl = FMath::FloorToInt(FromZ / 200.f);
+				const float TopNew = float(Lvl + 1) * 200.f + 120.f;
+				const bool bNew = World->LineTraceSingleByObjectType(HitNew, FVector(Pt.X, Pt.Y, TopNew), FVector(Pt.X, Pt.Y, -1200.f), Obj, Q);
+				const bool bSky = World->LineTraceSingleByObjectType(HitSky, FVector(Pt.X, Pt.Y, 5000.f), FVector(Pt.X, Pt.Y, -1200.f), Obj, Q);
+				const auto MeshName = [](const FHitResult& H, bool bHit) -> std::string
+				{
+					if (!bHit || !H.GetComponent()) return "MISS";
+					if (const UStaticMeshComponent* SMC = Cast<UStaticMeshComponent>(H.GetComponent()))
+						if (SMC->GetStaticMesh()) return ToUtf8(*SMC->GetStaticMesh()->GetName());
+					return "COMP";
+				};
+				FHeightCache::bEnabled = true;
+				const float SharedZ = Round->Crowd()->Ground(Pt, FromZ);
+				FHeightCache::bEnabled = false;
+				const float OldCrowdZ = Round->Crowd()->Ground(Pt, FromZ);
+				FHeightCache::bEnabled = true;
+				const bool bWalk = Round->Crowd()->Grid.CanWalk(Pt);
+				const float GridZ = Round->Crowd()->Grid.HeightAt(Pt);
+				std::printf("  SPOT [%s] (%.0f,%.0f) fromZ=%.0f walk=%d gridZ=%.0f | Shared=%.1f OldCrowd=%.1f | ray+300=%.1f(%s) rayNew(%.0f)=%.1f(%s) raySky=%.1f(%s)\n",
+					Tag, Pt.X, Pt.Y, FromZ, bWalk ? 1 : 0, GridZ, SharedZ, OldCrowdZ,
+					bOld ? float(HitOld.ImpactPoint.Z) : -9999.f, MeshName(HitOld, bOld).c_str(),
+					TopNew, bNew ? float(HitNew.ImpactPoint.Z) : -9999.f, MeshName(HitNew, bNew).c_str(),
+					bSky ? float(HitSky.ImpactPoint.Z) : -9999.f, MeshName(HitSky, bSky).c_str());
+			};
+			InspectSpot("former_17cm", FVector2f(26612.f, 8442.f), -362.f);
+			for (int32 idx = 0; idx < FMath::Min(Rep.OldCrowdDiffs.Num(), 5); ++idx)
+			{
+				const FHeightCache::FDiffRecord& D = Rep.OldCrowdDiffs[idx];
+				InspectSpot(("oldcrowd_" + std::to_string(idx)).c_str(), D.At, D.FromZ);
+			}
+			std::fflush(stdout);
+		}
+
+		// Measure serial-path fallback rate & exact miss-reason breakdown in FCrowdFast::StepCrowd:
+		//   (A) cold start (0.5 s Ready) AND (B) realistic quiet start (10.0 s Ready before wave 1 so calm warming runs).
+		struct FSerialResult
+		{
+			uint64 Steps = 0, Surfers = 0, Serial = 0, HeightMiss = 0;
+			double PerStep = 0.0, Pct = 0.0, MissPerStep = 0.0;
+			FHeightCache::FMissReasons Reasons;
+			int32 WarmPendingEnd = 0;
+		};
+		const auto MeasureSerial = [](bool bUseShared, float PreWaveSec, float PreDt) -> FSerialResult
+		{
+			FHeightCache::bEnabled = bUseShared;
+			FCrowdFast::bEnabled = true;
+			UWorld* W = FStage::Open(TEXT("-Seed=1 -RoundTest=mixed -Waves=Playtest"), 1);
+			ARoundGame* R = FindRound(W);
+			if (!R || !R->Crowd() || R->Map().Roads.IsEmpty()) return {};
+			StepWorld(W, PreWaveSec, PreDt);
+			R->StartWave();
+			const int32 NumRoads = R->Map().Roads.Num();
+			for (int32 i = 0; i < 300; ++i)
+			{
+				const int32 RoadIdx = i % NumRoads;
+				const float RoadLen = R->Map().Roads[RoadIdx].Length();
+				const float Along = FMath::Clamp(8.f + float((i * 17) % 100) * 0.007f * RoadLen, 5.f, FMath::Max(6.f, RoadLen - 15.f));
+				const float Off = float((i % 7) - 3) * 120.f;
+				FSurfer& S = R->Crowd()->Spawn("SurferKitchen", RoadIdx, Along, Off, 5000.f, 0.1f);
+				if ((i % 5) < 3)
+				{
+					S.bFree = true;
+					S.LeaveAt = 0.f;
+					S.Gate = i % FWalkGrid::Gates;
+					S.Mood = ESurferMood::GoHome;
+				}
+			}
+			FCrowdFast::ResetStats();
+			R->GroundHeights().ResetMissReasons();
+			StepWorld(W, 12.f);
+			FSerialResult Res;
+			Res.Steps = FCrowdFast::StatStepCount;
+			Res.Surfers = FCrowdFast::StatSurferSteps;
+			Res.Serial = FCrowdFast::StatSerialSteps;
+			Res.HeightMiss = FCrowdFast::StatHeightMisses;
+			Res.PerStep = Res.Steps > 0 ? double(Res.Serial) / double(Res.Steps) : 0.0;
+			Res.MissPerStep = Res.Steps > 0 ? double(Res.HeightMiss) / double(Res.Steps) : 0.0;
+			Res.Pct = Res.Surfers > 0 ? 100.0 * double(Res.Serial) / double(Res.Surfers) : 0.0;
+			Res.Reasons = R->GroundHeights().MissReasons();
+			Res.WarmPendingEnd = R->GroundHeights().Stats().WarmPending;
+			return Res;
+		};
+
+		const auto PrintSerial = [](const char* Label, const FSerialResult& S)
+		{
+			std::printf("  CROWD SERIAL [%s]: steps=%llu surfers=%llu serial=%llu (%.2f/step, %.2f%%) height_misses=%llu (%.2f/step) | reasons: unknown=%llu aboveClear=%llu belowBase=%llu multiNoLvl=%llu multiHole=%llu outBase=%llu warmLeft=%d\n",
+				Label,
+				(unsigned long long)S.Steps, (unsigned long long)S.Surfers, (unsigned long long)S.Serial,
+				S.PerStep, S.Pct, (unsigned long long)S.HeightMiss, S.MissPerStep,
+				(unsigned long long)S.Reasons.Unknown, (unsigned long long)S.Reasons.AboveClear,
+				(unsigned long long)S.Reasons.BelowBase, (unsigned long long)S.Reasons.MultiNoLevel,
+				(unsigned long long)S.Reasons.MultiHole, (unsigned long long)S.Reasons.OutsideBase,
+				S.WarmPendingEnd);
+		};
+
+		const FSerialResult OnCold  = MeasureSerial(true,  0.5f,  1.f / 60.f);
+		const FSerialResult OffCold = MeasureSerial(false, 0.5f,  1.f / 60.f);
+		const FSerialResult OnWarm  = MeasureSerial(true,  10.0f, 1.f / 144.f);
+		const FSerialResult OffWarm = MeasureSerial(false, 10.0f, 1.f / 144.f);
+		FHeightCache::bEnabled = true;
+		PrintSerial("ON  0.5s@60 ", OnCold);
+		PrintSerial("OFF 0.5s@60 ", OffCold);
+		PrintSerial("ON  10s@144 ", OnWarm);
+		PrintSerial("OFF 10s@144 ", OffWarm);
+		std::fflush(stdout);
+
+		Expect(OnCold.Steps >= 500 && OffCold.Steps >= 500, "HeightCache: too few CrowdFast steps in serial benchmark");
+		Expect(OnWarm.HeightMiss < OffWarm.HeightMiss,
+			"HeightCache: height-cache serial misses after quiet start were NOT lower with SharedHeights ON (" + std::to_string(OnWarm.HeightMiss) + " vs OFF " + std::to_string(OffWarm.HeightMiss) + ")");
+		Expect(OnWarm.PerStep < OffWarm.PerStep,
+			"HeightCache: total serial fallback per step after quiet start was NOT lower with SharedHeights ON (" + std::to_string(OnWarm.PerStep) + " vs OFF " + std::to_string(OffWarm.PerStep) + ")");
+		Expect(OnWarm.Pct < 30.0,
+			"HeightCache: too many surfers fell back to serial path (" + std::to_string(OnWarm.Pct) + "%)");
+	}
+
 	// ================================================================ forked runner
 
 	struct FCase { const char* Name; std::function<void()> Fn; };
@@ -1414,6 +1596,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		// (pull request 434) they have their kinds and clip lengths, and both cases pass.
 		{ "boss_classic_core_moves", TestClassicBossesCoreMoves },
 		{ "boss_classic_clip_timed_attacks", TestClassicBossClipTimedAttacks },
+		{ "shared_height_cache_accuracy", TestSharedHeightCacheAccuracy },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
