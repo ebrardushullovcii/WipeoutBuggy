@@ -285,13 +285,29 @@ One line for the PC, every choice against today, off, on, on, off within the sam
 
 `r.VelocityOutputPass=2` is worse: moving things then get drawn once more.
 
-### For the same recook: `r.DBuffer=False`
+### One long translation: nine settings the game doesn't need
 
-Unreal prepares every opaque paint for decals, which are stickers projected onto surfaces. In Direct3D, the main step reads three textures for them at every point, even when there isn't a single decal (`FLATTEN` in `BasePassPixelShader.usf`). **The game has none:** no code makes one, and none of the 10,853 content files in the cloud holds a decal or a decal paint.
+Unreal builds support for many features into every paint's program, whether a game uses them or not. Taking one out means translating all paints again, which can take an hour or more on the PC. So these nine go in together, in `Game/Config/DefaultEngine.ini` under `[/Script/Engine.RendererSettings]`. **Nothing should look different.**
 
-- Add `r.DBuffer=False` under `[/Script/Engine.RendererSettings]` in `DefaultEngine.ini` and recook. Nothing should look different.
-- The gain is probably small, a guess is up to 0.1 ms. It isn't measured. It should never cost anything.
-- If decals ever come, it has to go back on.
+| Line | What goes | Why the picture stays the same |
+| --- | --- | --- |
+| `r.DBuffer=False` | Three texture reads per point for decals (stickers projected onto surfaces) in the main step | The PC searched all 17,163 content files: no decal |
+| `r.Water.SingleLayer.ShadersSupportDistanceFieldShadow=0` | An extra full-size target (`SLW.SeparatedMainDirLight`) that water writes its sunlight into, only to add it back later | It only exists for distance field shadows, which are off. The same sunlight then goes straight into the picture |
+| `r.SupportSkyAtmosphere=False`, `r.SupportSkyAtmosphereAffectsHeightFog=False` | Unreal's own sky in the fog and in see-through paints | No map has that sky. Without it, both ways work out the same fog and the same glow around the sun |
+| `r.SupportLocalFogVolumes=False` | Small fog clouds placed by hand | None in the game |
+| `r.SupportAmbientLightingVolumes=False` | Boxes that tint the sky's light, checked in the sky light step | None in the game |
+| `r.Lumen.Supported=0` | Unreal's bounce light in see-through paints, and all its own programs | It's off in every quality level |
+| `r.MegaLights.Supported=0` | Unreal's many-lights feature, the same way | It's never turned on |
+| `r.VirtualTextures=False` | A list of needed texture tiles that's cleared, filled and read back every picture | All 785 textures in the cloud that name the setting say no |
+
+- **Nobody has measured the gain.** Each one is probably small. A guess for the decals alone is up to 0.1 ms. Turning a feature off shouldn't cost anything.
+- **Tried in the cloud:** `merged_crowd`, `towers_35`, `crowd_700` and `map_redwater` run through, with no new warnings or errors. That was Vulkan with a pretend graphics card, so it says nothing about the look or the card's time in Direct3D.
+- **Before the PC translates:** search all content files for `SkyAtmosphere`, `VolumetricCloud`, `LocalFogVolume`, `AmbientLightingVolume` and `AtmosphereLight`. The cloud has about 11,000 of the files, and there it's 0 hits. If one turns up, leave its line out.
+- **Compare:** the same scenes with the old and the new build, `-SpeedTest=merged_crowd+towers_35+crowd_700+coast_wave`, plus a picture pair of water in the sun and one of the fog towards the sun.
+- **Trap:** Unreal doesn't notice a change to the water, Lumen or MegaLights line and keeps the old programs. The other lines make it translate everything. To change one of those three on its own later, change one of the others too, or clear the paint programs from the cache.
+- **If decals, Unreal's own sky, placed fog or virtual textures ever come,** their line has to go again.
+
+`r.Water.SingleLayer.DepthPrepass=0` with `r.Water.SingleLayer.VelocityOutputPass=0` isn't in here. It joins only if its numbers on the PC are good.
 
 The three ways left to save time on the dark corners and on the questions "is this hidden?":
 
