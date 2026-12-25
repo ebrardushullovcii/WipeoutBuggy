@@ -225,7 +225,8 @@ def save(path, data, one_line_per):
 
 ABOUT = ['How much every fixed scene of the speed test may ask of the processor. docs/speed-check.md explains it.',
          'python Game/Tools/speed_check.py count compares a run with these numbers. For a scene with one tower or weapon they are what that thing adds.',
-         'Never raise a number by hand. count --accept "why" raises it and writes the reason into "raised", count --tighten lowers them after a win.']
+         'Never raise a number by hand. count --accept "why" raises it and writes the reason into "raised", count --tighten lowers them after a win.',
+         'A count that is over for a known reason and waits for a decision gets a line in "known", by hand: scene, what and why. count shows the reason with it, so nobody hunts for it again. Take the line out when it is decided.']
 
 
 def load_limits():
@@ -285,7 +286,7 @@ def count(args):
         runs = [read(f) for f in args.source]
         return compare(runs[0], highest([measured(r) for r in runs]), None, limits, args)
     plan = plan_for(args.only, args.scenes)
-    print(f'Counting {"+".join(plan)} without pictures. A tower or weapon scene takes about a second, a new map up to a minute, a race about half a minute, a late round about a minute.', flush=True)
+    print(f'Counting {"+".join(plan)} without pictures. A tower or weapon scene takes about a second, a new map up to a minute, a race about half a minute, a late round about 20 seconds.', flush=True)
     run, took = start(plan, args.tag, args)
     now = measured(run)
     over = over_limit(now, limits)
@@ -328,6 +329,8 @@ def compare(run, now, took, limits, args):
         for name, bad in over:
             why = grew(now[name]['by_owner'], before.get(name, {}).get('by_owner'))
             print(f'  {name}: ' + ', '.join(f'{number(v)} {SAY[w]} (limit {number(l)})' for w, v, l in bad) + (f'. More than last time: {why}' if why else ''))
+            for k in limits.get('known', []):
+                if k.get('scene') == name and any(w == k.get('what') for w, _, _ in bad): print(f'    Known, and waiting for a decision: {SAY.get(k["what"], k["what"])}. {k.get("why", "")}')
             if any(w == 'blocking_loads' for w, _, _ in bad): print('    It waited for: ' + ', '.join(now[name].get('waited_for', [])[:12]) + '. Load these before the scene starts, or in the background.')
     if odd: print(f'\nLOOK AT THESE ({len(odd)}):\n  ' + '\n  '.join(odd))
     if new: print(f'\nNo limit yet ({len(new)}): {", ".join(new[:12])}{" ..." if len(new) > 12 else ""}. --tighten gives them one.')
@@ -477,6 +480,8 @@ def lint(args):
     for name, row in limits['scenes'].items():
         for w, v in row.items():
             if w not in WHAT + WHOLE or not isinstance(v, (int, float)): bad.append(f'{name}: {w} is not a count this tool knows')
+    for k in limits.get('known', []):
+        if k.get('scene') not in limits['scenes'] or k.get('what') not in WHAT + WHOLE or len(k.get('why', '').strip()) < 12: bad.append(f'known: {k.get("scene")}, {k.get("what")} needs a scene and a count this tool knows, and a real sentence on why')
     counts = read(COUNTS).get('scenes', {}) if COUNTS.is_file() else {}
     for name, snap in counts.items():
         for w, v in snap['counts'].items():
