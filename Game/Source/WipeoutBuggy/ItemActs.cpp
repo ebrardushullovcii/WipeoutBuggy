@@ -15,7 +15,7 @@ namespace
 	// Grandpa touches the ground this far into his landing, and lies there for a moment before he jumps up. His breath comes before the shout.
 	constexpr float Touches = 10.f / 30.f, Lies = .2f, Breath = 20.f / 30.f, Stomps = 2.f, StompSpeed = 370.f;
 	// The goat's horns are 2 m ahead of him when he hits. His gallop fits 14 m/s.
-	constexpr float GoatWakes = .4f, ButtPause = .5f, ButtHits = 5.f / 30.f, Horns = 217.f, Gallop = 14.f;
+	constexpr float ButtPause = .5f, ButtHits = 5.f / 30.f, Horns = 217.f, Gallop = 14.f;
 	FVector2f Flat(const FVector& V) { return FVector2f(V.X, V.Y); }
 	float YawOf(const FVector2f& D) { return FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); }
 }
@@ -133,6 +133,7 @@ const FSurfer* AItemThrower::PickPrey(const FThrown& B) const
 void AItemThrower::GoatRuns(FThrown& B, float Dt)
 {
 	B.Clock += Dt; B.Life += Dt;
+	const float Wakes = GoatAfter >= 0.f ? GoatAfter : InData(1, "WorksAfter");
 	const bool bOver = Round->GetPhase() != ERoundPhase::Fighting || B.Uses >= FMath::RoundToInt(GoatButts) || B.Life > GoatSeconds;
 	const auto Find = [this, &B]() -> FSurfer* { FSurfer* S = Round->Crowd()->Find(B.Prey); return S && !S->bUnder && S->Mood != ESurferMood::Fly && S->Mood != ESurferMood::Held ? S : nullptr; };
 	const auto RunAt = [&](const FVector2f& To, float Stop)
@@ -170,14 +171,14 @@ void AItemThrower::GoatRuns(FThrown& B, float Dt)
 			}
 		}
 		if (B.Clock < ButtPause) return;
-		B.Act = EAct2::Mad; B.Clock = GoatWakes;
+		B.Act = EAct2::Mad; B.Clock = Wakes;
 	}
 	if (bOver) { B.Act = EAct2::Leave; B.Clock = 0.f; Round->Noise("GoatLeaves", B.At); return; }
 	const FSurfer* Prey = B.Act == EAct2::Run ? Find() : nullptr;
 	if (!Prey)
 	{
 		B.Act = EAct2::Mad;
-		if (B.Life < GoatWakes) { Show(B, "Goat_Land", InAir + B.Life); return; }
+		if (B.Life < Wakes) { Show(B, "Goat_Land", InAir + B.Life); return; }
 		Prey = PickPrey(B);
 		B.Shunned = INDEX_NONE;
 		// Nobody there: he stands and scrapes the ground.
@@ -199,7 +200,7 @@ void AItemThrower::GoatRuns(FThrown& B, float Dt)
 		return;
 	}
 	// Not getting any closer for a second, for example because of a wall: somebody else, then.
-	if (Far < B.Near - 40.f) { B.Near = Far; B.NoGain = 0.f; } else if ((B.NoGain += Dt) > 1.f) { B.Shunned = B.Prey; B.Prey = INDEX_NONE; B.Act = EAct2::Mad; B.Clock = GoatWakes; }
+	if (Far < B.Near - 40.f) { B.Near = Far; B.NoGain = 0.f; } else if ((B.NoGain += Dt) > 1.f) { B.Shunned = B.Prey; B.Prey = INDEX_NONE; B.Act = EAct2::Mad; B.Clock = Wakes; }
 	RunAt(To, 0.f);
 	const float Rate = GoatSpeed / Gallop;
 	if (FMath::Fmod(B.Life * Rate, Seconds("Goat_Run")) < Dt * Rate) Round->Fx()->Puff(B.At, 40.f, Sand, .35f, .5f, .05f);

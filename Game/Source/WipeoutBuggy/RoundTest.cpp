@@ -122,7 +122,7 @@ void ARoundTest::StartRound()
 	TankByWas.Reset(); CarByWas.Reset();
 	TankTrail.Reset();
 	WaveTankWas = 1.f;
-	bGoal = bRepair = bCrowdOut = false;
+	bGoal = bRepair = bCrowdOut = bDrifting = bBoosting = false;
 	WaveRows.Reset(); Frames.Reset();
 	Round->bEndlessHealth = false;
 	PhotoAt.Reset(); NextPhoto = Above = 0; Brought.Reset();
@@ -605,6 +605,10 @@ void ARoundTest::Drive(float Dt)
 	FBuggyInput In;
 	FVector2f To = Goal; float Most = 21.f;
 	bool bCorner = false, bEnds = false, bLined = false;
+	const bool bDriftGun = Round->Arms() && Round->Arms()->Load.WeaponLevel("TornadoDrift") > 0;
+	const bool bBoostGun = Round->Arms() && Round->Arms()->Load.WeaponLevel("FireTrail") > 0;
+	const bool bPan = bBoostGun && Round->Arms()->Load.IsEvolved("FireTrail");
+	const bool bOrbit = Orbit > 0.f && !bRepair && FVector2f::Distance(Goal, Me) < (Orbit + 16.f) * 100.f;
 	if (bRepair)
 	{
 		if (Round->CarHealth() >= Round->CarMax() * 0.99f || (Round->RepairWait() > 3.f && Round->RepairProgress() <= 0.f)) bRepair = false;
@@ -614,8 +618,15 @@ void ARoundTest::Drive(float Dt)
 		To = bLined ? Tank + FVector2f(0, -Door * 600.f) : Tank + FVector2f(0, Door * 2600.f);
 		Most = bLined ? 9.f : FVector2f::Distance(Me, To) < 2500.f ? 8.f : 21.f;
 	}
-	else if (TakeRamp(In, Dt)) { Car->AutoInput = In; return; }
-	else if (!bGoal) { Car->AutoInput = In; return; }
+	else if (TakeRamp(In, Dt)) { bDrifting = bBoosting = false; Car->AutoInput = In; return; }
+	else if (!bGoal) { bDrifting = bBoosting = false; Car->AutoInput = In; return; }
+	else if (bOrbit)
+	{
+		// Circle smoothly around the crowd at a steady lead angle, so power-slides hold without cutting through the middle.
+		const float R = FMath::Max(Orbit, (bDriftGun || bBoostGun) ? 8.5f : Orbit) * 100.f;
+		const float Here = FMath::Atan2(Me.Y - Goal.Y, Me.X - Goal.X);
+		To = Goal + FVector2f(FMath::Cos(Here + 1.05f), FMath::Sin(Here + 1.05f)) * R;
+	}
 	else if (Orbit > 0.f) To += FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Orbit * 100.f;
 	const float Left = FVector2f::Distance(To, Me);
 	if (!bLined) To = Steer(To, bCorner, bEnds);
@@ -633,12 +644,22 @@ void ARoundTest::Drive(float Dt)
 		}
 	}
 	const float Turn = FMath::FindDeltaAngleDegrees(Car->GetActorRotation().Yaw, FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)));
-	if (Left < 250.f && Orbit <= 0.f && !bRepair) { Car->AutoInput = In; Car->AutoInput.Throttle = Speed > 3.f ? -0.5f : 0.f; return; }
+	if (Left < 250.f && Orbit <= 0.f && !bRepair) { bDrifting = bBoosting = false; Car->AutoInput = In; Car->AutoInput.Throttle = Speed > 3.f ? -0.5f : 0.f; return; }
 	In.Steer = FMath::Clamp(Turn / 20.f, -1.f, 1.f);
-	In.Throttle = Speed > Most + 1.f ? -0.6f : FMath::Abs(Turn) > 80.f && Speed > 13.f ? 0.1f : Speed < Most ? 1.f : 0.2f;
-	// Slide through sharp corners and use the boost on long straight bits, like people do.
-	In.bDrift = S.GroundedWheels > 2 && !bRepair && FMath::Abs(Turn) > 45.f && Speed > 11.f;
-	In.bBoost = !bRepair && FMath::Abs(Turn) < 12.f && D.Size() > 4500.f && S.Boost > 0.3f;
+	// Hold drifts through bends and crowd orbits to build boost (and trigger drift weapons), and burn boost cleanly with hysteresis.
+	const bool bCanDrift = S.GroundedWheels > 2 && !bRepair && !bCorner;
+	const bool bWantOrbitDrift = bOrbit && (bDriftGun || bBoostGun || S.Boost < 0.85f);
+	if (bDrifting) bDrifting = bCanDrift && Speed > 6.5f && (FMath::Abs(Turn) > 12.f || bWantOrbitDrift);
+	else bDrifting = bCanDrift && Speed > 8.5f && (FMath::Abs(Turn) > 35.f || (bWantOrbitDrift && FMath::Abs(Turn) > 14.f));
+	const bool bCanBoost = !bRepair && !bCorner && S.GroundedWheels > 0 && S.Boost > 0.02f;
+	if (!bCanBoost) bBoosting = false;
+	else if (bBoosting) bBoosting = FMath::Abs(Turn) < (bBoostGun || bOrbit ? 75.f : 32.f);
+	else if (bPan) bBoosting = S.Boost >= 0.65f && (bOrbit || (D.Size() > 1200.f && FMath::Abs(Turn) < 40.f));
+	else if (bBoostGun) bBoosting = S.Boost >= 0.30f && (bOrbit || (D.Size() > 1200.f && FMath::Abs(Turn) < 40.f));
+	else bBoosting = (S.Boost >= 0.35f && D.Size() > 1800.f && FMath::Abs(Turn) < 22.f) || (S.Boost >= 0.80f && !bOrbit && D.Size() > 1200.f && FMath::Abs(Turn) < 30.f);
+	In.bDrift = bDrifting;
+	In.bBoost = bBoosting;
+	In.Throttle = (bDrifting || bBoosting) && FMath::Abs(Turn) < 115.f ? 1.f : Speed > Most + 1.f ? -0.6f : FMath::Abs(Turn) > 80.f && Speed > 13.f ? 0.1f : Speed < Most ? 1.f : 0.2f;
 	if (S.GroundedWheels == 0) { In.Throttle = 0.f; In.bDrift = false; }
 	StandTime = FMath::Abs(In.Throttle) > 0.5f && Speed < 1.f && Round->RepairProgress() <= 0.f ? StandTime + Dt : 0.f;
 	if (StandTime > 1.f) { StandTime = 0.f; ++Stands; StandPlaces.Add(FString::Printf(TEXT("stood at %.0f, %.0f, touched %s, going to %.0f, %.0f"), C.X / 100, -C.Y / 100, *Car->Touched, To.X / 100, -To.Y / 100)); }

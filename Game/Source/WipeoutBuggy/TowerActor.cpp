@@ -1019,7 +1019,7 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 
 	if (const float BeamRamp = Stat(N_BeamRampPerSecond); BeamRamp > 0.f)
 	{
-		const float Wet = Stat(N_WetSeconds), Damage = Stat(N_Damage);
+		const float Wet = Stat(N_WetSeconds), Damage = Stat(N_Damage), Burn = Stat(N_BurnShare), BurnSec = Burn > 0.f ? Stat(N_BurnSeconds) : 0.f, Strong = Stat(N_StrongestDamage, 1.f);
 		FSurfer* T = Locked();
 		if (!T) { T = Strongest(InRange); if (!T) return; LockId = T->Id; Ramp = 1.f; }
 		AimAt(T->Pos + FVector(0, 0, 80));
@@ -1030,11 +1030,16 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		Round->Fx()->Beam(Muzzle(), End, 26.f + 12.f * Ramp, FLinearColor(1.f, 0.95f, 0.7f), 5.f);
 		if (FMath::FRand() < Dt * 24.f) Round->Fx()->Splash(End, 0.35f, EFxLook::Heat);
 		const FDamageFrom Beam{ Index, NAME_None, NAME_None, Dt };
+		const auto Scald = [&](FSurfer& S, float Hot)
+		{
+			S.WetUntil = FMath::Max(S.WetUntil, Now + Wet);
+			if (Burn > 0.f && (Now >= S.BurnUntil || Hot >= S.Burn)) { S.Burn = Hot; S.BurnUntil = Now + BurnSec; S.BurnBy = Index; }
+		};
 		Line(*T, Stat(N_LineLength) * 100.f, Stat(N_LineWidth) * 100.f, BeamHits);
-		for (FSurfer* S : BeamHits) if (S != T) { S->WetUntil = FMath::Max(S->WetUntil, Now + Wet); C->Hurt(*S, D * 0.5f, Beam); }
+		for (FSurfer* S : BeamHits) if (S != T) { Scald(*S, Damage * Burn); C->Hurt(*S, D * 0.5f, Beam); }
 		BeamHits.Reset();
-		T->WetUntil = FMath::Max(T->WetUntil, Now + Wet);
-		C->Hurt(*T, D * Stat(N_StrongestDamage, 1.f), Beam);
+		Scald(*T, Damage * Strong * Burn);
+		C->Hurt(*T, D * Strong, Beam);
 		return;
 	}
 	if (Cooldown > 0.f)

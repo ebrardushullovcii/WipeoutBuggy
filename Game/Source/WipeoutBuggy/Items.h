@@ -80,7 +80,7 @@ public:
 	/** Grandpa shouts this many seconds after he lands, below zero what the data says. He sleeps on when fewer people are near than this. */
 	static inline float ShoutAfter = -1.f;
 	static inline int32 SleepsBelow = 4;
-	static inline float GoatButts = 15.f, GoatSeconds = 30.f, GoatSpeed = 14.f;
+	static inline float GoatAfter = -1.f, GoatButts = 15.f, GoatSeconds = 30.f, GoatSpeed = 14.f;
 	/** How many people each of them has hit in this round. */
 	int32 Beaten[Slots] = { 0, 0 };
 	/** The rope of floats while aiming. Off: lines drawn on the screen. */
