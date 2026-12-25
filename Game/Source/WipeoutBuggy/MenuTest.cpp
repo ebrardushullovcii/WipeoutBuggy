@@ -1111,19 +1111,45 @@ void AMenuTest::Fill()
 		Stops.Add({ TEXT("lines_back"), .3f, [] { FPathLines::bOn = true; }, nullptr, false });
 		return;
 	}
-	if (Name == TEXT("paidonce") || Name == TEXT("paidcheck"))
+	if (Name == TEXT("paidonce") || Name == TEXT("paidendless") || Name == TEXT("bought") || Name == TEXT("paidcheck"))
 	{
-		// The end of a round and its garage points, for a game that is killed right after. -MenuTest=paidonce loses a round in its first wave and says what there was before and after it was paid.
-		// -MenuTest=paidcheck, on the same save folder in a new start, says how many points there are and whether a round waits to be continued. Both need -ProfileDir.
-		const auto Says = [this](const TCHAR* When) { UE_LOG(LogTemp, Display, TEXT("MENU: %s: %d garage points, %d rounds played, a round waits: %s"), When, Me().Points(), Me().Rounds(), FRoundSave::Get().Has(Me()) ? TEXT("yes") : TEXT("no")); };
+		// What the profile holds right after something was paid or bought, for a game that is killed a moment later. All of them need -ProfileDir.
+		//   -MenuTest=paidonce     loses a round in its first wave: the garage points before and after it was paid
+		//   -MenuTest=paidendless  wins the map the quick way, clears one extra wave and loses the endless round: the same for the extra waves
+		//   -MenuTest=bought       buys the first garage part of the picked car that the points are enough for
+		//   -MenuTest=paidcheck    in a new start on the same folder: what is there now, and whether a round waits to be continued
+		const auto Says = [this](const TCHAR* When)
+		{
+			const FName Car = Me().Loadout().Car; FString Levels;
+			for (const FName Part : UProfile::Parts()) Levels += FString::Printf(TEXT("%s%d"), Levels.IsEmpty() ? TEXT("") : TEXT("/"), Me().Level(Car, Part));
+			UE_LOG(LogTemp, Display, TEXT("MENU: %s: %d garage points, %d rounds played, a round waits: %s, %s at %s"), When, Me().Points(), Me().Rounds(), FRoundSave::Get().Has(Me()) ? TEXT("yes") : TEXT("no"), *Car.ToString(), *Levels);
+		};
+		// Long enough for a slow disk to finish everything that is waiting, before the test ends and the game closes.
+		const FStop Rest{ TEXT("rest"), 14.f, nullptr, nullptr, false };
 		if (Name == TEXT("paidcheck")) { Stops = { { TEXT("title"), 2.f, nullptr, [Says] { Says(TEXT("after the new start")); return true; }, false } }; return; }
-		Stops = {
-			{ TEXT("before"), 1.f, nullptr, [Says] { Says(TEXT("before the round")); return true; }, false },
-			{ TEXT("start"), 3.f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-			{ TEXT("wave"), 4.f, [this] { Round->bEndlessHealth = false; Round->StartWave(); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
-			{ TEXT("tank_falls"), .2f, [this] { Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Round->GetPhase() == ERoundPhase::Lost; }, false },
-			{ TEXT("paid"), 60.f, nullptr, [this, Says] { if (Menu->Current() != EMenu::Result && Menu->Current() != EMenu::Meet) return false; Says(TEXT("the round is over and paid")); return true; }, false, true },
-			{ TEXT("rest"), 5.f, nullptr, nullptr, false } };
+		Stops = { { TEXT("before"), 1.f, nullptr, [Says] { Says(TEXT("before")); return true; }, false } };
+		if (Name == TEXT("bought"))
+		{
+			Stops.Add({ TEXT("buy"), .5f, [this, Says]
+				{
+					const FName Car = Me().Loadout().Car; FName Got;
+					for (const FName Part : UProfile::Parts()) if (Got.IsNone() && Me().Buy(Car, Part)) Got = Part;
+					UE_LOG(LogTemp, Display, TEXT("MENU: bought for the %s: %s"), *Car.ToString(), Got.IsNone() ? TEXT("nothing, no part it has the points for") : *Got.ToString());
+					Says(TEXT("it is paid"));
+				}, nullptr, false });
+			Stops.Add(Rest);
+			return;
+		}
+		Stops.Add({ TEXT("start"), 3.f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false });
+		if (Name == TEXT("paidendless"))
+		{
+			Stops.Add({ TEXT("to_endless"), 5.f, [this] { Round->bEndlessHealth = true; Menu->SkipToEndless(); }, [this, Says] { Says(TEXT("the win is paid, the endless part begins")); return Round->IsEndless(); }, false });
+			Stops.Add({ TEXT("extra_wave"), 30.f, [this] { Round->StartWave(); Round->SkipQueue(); Then([this] { Round->Crowd()->Clear(); }); }, [this] { return Round->ExtraCleared() >= 1; }, false, true });
+		}
+		Stops.Add({ TEXT("wave"), 4.f, [this] { Round->bEndlessHealth = false; Round->StartWave(); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false });
+		Stops.Add({ TEXT("tank_falls"), .2f, [this] { Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Round->GetPhase() == ERoundPhase::Lost; }, false });
+		Stops.Add({ TEXT("paid"), 60.f, nullptr, [this, Says] { if (Menu->Current() != EMenu::Result && Menu->Current() != EMenu::Meet) return false; Says(TEXT("it is paid")); return true; }, false, true });
+		Stops.Add(Rest);
 		return;
 	}
 	if (Name == TEXT("carlook"))
