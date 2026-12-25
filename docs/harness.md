@@ -120,6 +120,11 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 | `--again 10` | Plays the 10 best and 10 worst mixes again exactly, more often |
 | `--every 2` | Every tower, alone and beside three others, twice on every map, exactly. Also the six the rough stage doesn't know |
 | `MIX_MAPS="Corn Moon"` or `MIX_HAS=Whirlpool` in front | Only these maps, or only mixes with this tower |
+| `MIX_STEPS=1` in front | The exact rounds at 120 pictures a second instead of 60. `harness/count.py` does this by itself |
+
+### The count that several machines share
+
+`python3 harness/count.py list` names the versions of the game that the difficulty is counted for: the good setup, an average player, the robot that always drives into the crowd, hard, and one for each rule or number that is up for a decision. `python3 harness/count.py play good` plays one of them, 24 rounds on each of the eight maps at 120 pictures a second, with fixed seeds, and writes `harness/counts/good.jsonl`. `python3 harness/count.py show good hard` puts the numbers side by side, map by map. One version takes about 40 minutes on four cores, so each machine takes one or two and sends its result file as a pull request. It needs all eight maps.
 | `--only good,average --level Medium` | Only these players on this difficulty. With `--check 42` they're played exactly instead, 21 each |
 | `--garage 1` | Exact rounds with a car that has about 60% of the garage upgrades. Without it the car is new |
 | `--report` | Only counts what's there |

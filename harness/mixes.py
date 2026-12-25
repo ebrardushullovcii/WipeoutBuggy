@@ -18,6 +18,8 @@ HERE = Path(__file__).resolve().parent
 TASK = ("group", "n", "map", "difficulty", "waves", "seed", "mix")
 # MIX_MAPS="Corn Moon" plays other maps, and MIX_HAS=Whirlpool only the mixes with that tower.
 MAPS, LEVELS, HAS = tuple(os.environ.get("MIX_MAPS", "Coast Redwater Dam").split()), ("Easy", "Medium", "Hard"), os.environ.get("MIX_HAS")
+# MIX_STEPS=1 plays the exact rounds at 120 pictures a second, 2 at 60. The owner plays at about 110, and weapons hit differently at 60.
+STEPS = int(os.environ.get("MIX_STEPS", 2))
 # The simple simulation doesn't know the six newest towers. Only the exact stage can try those.
 UNKNOWN = ("MaxVolume", "UrchinNursery", "HermitCrab", "ShirtCannon", "Signpost", "Bank")
 HOLDS = ("Freezer", "Whirlpool", "Decoy", "LifeguardPost", "Signpost")
@@ -350,7 +352,7 @@ def exact(tasks, folder, h, t, workers, minutes, garage=0):
             out = folder / f"work-{os.getpid()}-{number}"
             shutil.rmtree(out, ignore_errors=True)
             out.mkdir(parents=True)
-            job = {"name": "mixes", "map": b[0]["map"], "switches": f"-Waves=Normal -Difficulty={b[0]['difficulty']}", "last_wave": 0, "garage": garage, "fast": True, "steps": 2, "style": "mixed", "player": {"skill": 0.6}, "first": [], "then": [],
+            job = {"name": "mixes", "map": b[0]["map"], "switches": f"-Waves=Normal -Difficulty={b[0]['difficulty']}", "last_wave": 0, "garage": garage, "fast": True, "steps": STEPS, "style": "mixed", "player": {"skill": 0.6}, "first": [], "then": [],
                    "state": {"difficulty": b[0]["difficulty"], "driver": "NanaNitro", "acting": "NanaNitro", "car": "Buggy", "wave": 0, "mode": "Normal"}, "each": {str(x["seed"]): orders(x["mix"], x["seed"]) for x in b}, "seeds": [x["seed"] for x in b], "workers": 1, "files": files}
             (out / "job.json").write_text(json.dumps(job), encoding="utf-8")
             subprocess.run([str(h.BUILD / "play"), "job", str(h.REPO), str(h.maps()), str(out / "job.json"), str(out)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
