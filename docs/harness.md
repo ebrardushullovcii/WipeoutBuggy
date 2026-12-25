@@ -70,6 +70,7 @@ set: tower_stats.LightningTower_*_Damage.Value = *0.8
 | `seconds: 60` | Stop then |
 | `fps: 144` | Pictures a second (default 60; also `--fps` on the command line, or `HARNESS_FPS` for direct `play` runs) |
 | `frames: jitter 8-25, spike 50-250 every 4, pause 3 at 15` | Seeded uneven frame times for rounds and races: `steady`, `jitter <lo>-<hi>` (ms), `spike <lo>-<hi> every <sec>`, `pause <sec> at <when>`, optional `unclamped` (also `--frames` or `HARNESS_FRAMES`) |
+| `checksum: 30` | Record a 64-bit state checksum every N simulation steps into each round's JSON (`checksums`, or `checksums.json` for direct race runs), to pinpoint the first step where two runs diverge (also `--checksum N`, `HARNESS_CHECKSUM=N`, `HARNESS_CHECKSUM_DETAIL=1` for per-subsystem hashes, and `HARNESS_NO_FORK=1` to run seeds sequentially in one process) |
 
 ### Different numbers
 

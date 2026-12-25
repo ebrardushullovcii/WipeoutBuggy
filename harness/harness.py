@@ -172,6 +172,7 @@ def main():
     a.add_argument("--seed", type=int, help="the first seed")
     a.add_argument("--fps", type=float, help="pictures a second, instead of 60")
     a.add_argument("--frames", type=str, help="uneven frame times, e.g. 'jitter 8-25, spike 50-250 every 4, pause 3 at 15'")
+    a.add_argument("--checksum", type=int, metavar="N", help="record a state checksum every N steps into each round's JSON (0 is off)")
     a.add_argument("-w", "--waves", action="store_true", help="also wave by wave")
     a.add_argument("--json", metavar="FILE", help="the numbers as a file")
     a.add_argument("--results", nargs="+", metavar="FILE", help="real: reports from the real game to compare with")
@@ -219,6 +220,14 @@ def main():
                 checked = scenario.check_frames(o.frames)
                 for job in s["jobs"]:
                     job["frames"] = checked
+            if o.checksum is not None:
+                if o.checksum < 0:
+                    raise scenario.Wrong("checksum must be 0 or above")
+                for job in s["jobs"]:
+                    if o.checksum > 0:
+                        job["checksum"] = o.checksum
+                    else:
+                        job.pop("checksum", None)
             n, first = o.rounds or s["rounds"], o.seed or s["seed"]
             if o.what in ("draw", "real") and any("race" in job for job in s["jobs"]):
                 raise scenario.Wrong("pictures and the comparison with the real game only work for rounds, not for races yet")

@@ -24,7 +24,9 @@
 #include "Leaves.h"
 #include "PuffField.h"
 #include "Sea.h"
+#include "Checksum.h"
 #include "Profile.h"
+#include "RaceDirector.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
@@ -71,7 +73,7 @@ namespace
 		FJson Job; std::string Data; int32 Seed = 1;
 		ARoundGame* Game = nullptr; ABuggyPawn* Car = nullptr; ARoundTest* Player = nullptr;
 		struct FDo { FJson What; bool bDone = false; }; std::vector<FDo> Plan;
-		FList Notes, Frames, Moments; double NextFrame = 0, Every = 0, NextFall = 0, NextSeen = 0; int32 Cleared = 0;
+		FList Notes, Frames, Moments, Checksums; double NextFrame = 0, Every = 0, NextFall = 0, NextSeen = 0; int32 Cleared = 0, ChecksumEvery = 0, StepNo = 0; bool bChecksumDetail = false;
 		/** Who came close to the tank, by where they landed and by kind, for each wave. */
 		std::map<int32, std::map<std::string, int32>> Reached; TSet<int32> Near; struct FWalker { int32 Road; float Left; int32 Seen; }; std::map<int32, FWalker> Walkers; std::map<int32, float> Longest; std::map<int32, std::array<int32, 10>> Fell; int32 Look = 0; float LeastCar = 1e9f, Careless = 0; int32 SiteWas = INDEX_NONE;
 		/** What a player who plans wants by the end: this many towers finished and the others half, and this many weapons with their mini evolution. 0 weapons: no plan at all, the robot decides. */
@@ -526,10 +528,76 @@ namespace
 			if (Last > 0 && Game->Phase == ERoundPhase::Ready && Game->Wave() >= Last) return TEXT("won"); if (Most > 0 && Game->News.RoundSeconds >= Most) return TEXT("time is up"); return FString();
 		}
 
+		void SampleChecksum(int32 Step)
+		{
+			FStateHash Core, CarH, SurfH, TowH, LoadH, RngH, All;
+			Core.Add(Game->News.RoundSeconds);
+			Core.Add(int32(Game->Phase)); Core.Add(Game->Wave()); Core.Add(Game->Xp);
+			Core.Add(Game->TankHealth); Core.Add(Game->Health); Core.Add(Game->MaxHealth);
+			Core.Add(Game->News.Kills); Core.Add(Game->News.CarDamage); Core.Add(Game->News.TowerDamage);
+			Core.Add(Game->News.TankLost); Core.Add(Game->News.CarLost);
+			if (Car)
+			{
+				const FBuggyState& St = Car->GetState();
+				CarH.Add(Car->GetActorLocation()); CarH.Add(Car->GetActorRotation());
+				CarH.Add(St.Velocity); CarH.Add(St.Boost); CarH.Add(St.bDrifting); CarH.Add(St.GroundedWheels);
+			}
+			if (Game->Surfers)
+			{
+				SurfH.Add(Game->Surfers->Clock()); SurfH.Add(Game->Surfers->Surfers.Num());
+				for (const FSurfer& S : Game->Surfers->Surfers)
+				{
+					if (S.bDead) continue;
+					SurfH.Add(S.Id); SurfH.Add(S.Info ? S.Info->Name : NAME_None); SurfH.Add(S.Road);
+					SurfH.Add(int32(S.Mood)); SurfH.Add(S.Pos); SurfH.Add(S.Health); SurfH.Add(S.Left);
+				}
+			}
+			TowH.Add(Game->Towers.Num());
+			for (const ATowerActor* T : Game->Towers)
+			{
+				if (!T) continue;
+				TowH.Add(T->Info ? T->Info->Name : NAME_None); TowH.Add(T->Site ? T->Site->Id : -1);
+				TowH.Add(T->Tier[0]); TowH.Add(T->Tier[1]); TowH.Add(T->Health);
+				TowH.Add(T->Earned); TowH.Add(T->Bar); TowH.Add(T->Cooldown); TowH.Add(T->Rate); TowH.Add(T->Reach);
+			}
+			if (Game->Weapons)
+			{
+				const FLoadout& L = Game->Weapons->Load;
+				LoadH.Add(L.Weapons.Num());
+				for (const FCarried& C : L.Weapons) { LoadH.Add(C.Name); LoadH.Add(C.Level); LoadH.Add(C.bEvolved); }
+				LoadH.Add(L.Effects.Num());
+				for (const FCarried& C : L.Effects) { LoadH.Add(C.Name); LoadH.Add(C.Level); }
+			}
+			if (Game->Loot())
+			{
+				LoadH.Add(Game->Loot()->Boxes.Num());
+				for (const FChest& B : Game->Loot()->Boxes) { LoadH.Add(B.At); LoadH.Add(B.Until); }
+			}
+			RngH.Add(Game->Dice.GetCurrentSeed());
+			RngH.Add(Game->Chests ? Game->Chests->Dice.GetCurrentSeed() : 0);
+			RngH.Add(Player ? Player->Dice.GetCurrentSeed() : 0);
+			RngH.Add(RandomState_());
+			All.Add(Core.H); All.Add(CarH.H); All.Add(SurfH.H); All.Add(TowH.H); All.Add(LoadH.H); All.Add(RngH.H);
+			FList Row; Row.Add(MakeShared<FJsonValueNumber>(Step)); Row.Add(MakeShared<FJsonValueString>(All.Hex()));
+			if (bChecksumDetail)
+			{
+				Row.Add(MakeShared<FJsonValueString>(Core.Hex())); Row.Add(MakeShared<FJsonValueString>(CarH.Hex()));
+				Row.Add(MakeShared<FJsonValueString>(SurfH.Hex())); Row.Add(MakeShared<FJsonValueString>(TowH.Hex()));
+				Row.Add(MakeShared<FJsonValueString>(LoadH.Hex())); Row.Add(MakeShared<FJsonValueString>(RngH.Hex()));
+			}
+			Checksums.Add(MakeShared<FJsonValueArray>(Row));
+		}
+
 		int Play(const std::string& Out)
 		{
 			const double Start = RealClock(); UWorld* W = FStage::World; const bool bBegan = Begin(); const FString Saved = FString(FHarnessFiles::Saved.c_str()); bool bEndless = Yes(Job, TEXT("endless")), bStopped = false; const double Limit = Num(Job, TEXT("real_seconds"), 300);
 			if (bBegan && Yes(Job, TEXT("moments"))) Photo(TEXT("start"));
+			const char* EnvCk = std::getenv("HARNESS_CHECKSUM");
+			ChecksumEvery = std::max(0, int32(Num(Job, TEXT("checksum"), EnvCk ? std::atoi(EnvCk) : 0)));
+			const char* EnvDet = std::getenv("HARNESS_CHECKSUM_DETAIL");
+			bChecksumDetail = EnvDet && *EnvDet && std::string(EnvDet) != "0";
+			StepNo = 0;
+			if (bBegan && ChecksumEvery > 0) SampleChecksum(0);
 			FString Broke; double Frozen = 0; bFast = Yes(Job, TEXT("fast")); const int32 Steps = FMath::Clamp(int32(Num(Job, TEXT("steps"), bFast ? 4 : 2)), 1, 6); if (bBegan && bFast) Blind();
 			const char* EnvFps = std::getenv("HARNESS_FPS");
 			const double Fps = Num(Job, TEXT("fps"), EnvFps ? std::atof(EnvFps) : 0.0);
@@ -544,10 +612,13 @@ namespace
 			{
 				const float Dt = FrameClock.Next(W->TimeSeconds);
 				const double Was = W->TimeSeconds; W->Step(Dt); if (FStage::bQuit) break; Watch(W->DeltaTimeSeconds);
+				++StepNo;
+				if (ChecksumEvery > 0 && StepNo % ChecksumEvery == 0) SampleChecksum(StepNo);
 				if (bEndless && Game->Phase == ERoundPhase::Won) { Game->KeepGoing(); }
 				if (!bStopped) if (const FString Why = Over(); !Why.IsEmpty()) { bStopped = true; if (Player->bPlaying) Player->EndRound(*Why); }
 				Frozen = W->TimeSeconds > Was ? 0 : Frozen + W->DeltaTimeSeconds; if (Frozen > 120) { Broke = TEXT("the world stands still for good"); break; } if (RealClock() - Start > Limit) { Broke = TEXT("took too long to work out"); break; }
 			}
+			if (bBegan && ChecksumEvery > 0 && (StepNo == 0 || StepNo % ChecksumEvery != 0)) SampleChecksum(StepNo);
 			const TSharedRef<FJsonObject> All = MakeShared<FJsonObject>(); All->SetNumberField(TEXT("seed"), Seed); All->SetStringField(TEXT("variant"), Text(Job, TEXT("name")));
 			if (!Broke.IsEmpty() && Player->bPlaying) Player->EndRound(*Broke);
 			if (bBegan && Player->Report.Num()) for (const auto& X : Player->Report.Last()->AsObject()->Values) All->SetField(X.Key, X.Value);
@@ -564,11 +635,35 @@ namespace
 				if (UPlayLog* L = UPlayLog::Get(Game)) { if (L->bInWave) L->EndWave(); L->Flush(); FString S; FList Waves, Events; if (FFileHelper::LoadFileToString(S, *L->File)) { TArray<FString> Lines; S.ParseIntoArrayLines(Lines); for (const FString& X : Lines) if (const FJson O = Parsed(X)) { const FString Kind = Text(O, TEXT("line")); if (Kind == TEXT("event")) Events.Add(MakeShared<FJsonValueObject>(O)); if (Kind == TEXT("wave")) { FJson By = MakeShared<FJsonObject>(); for (const auto& R : Reached[int32(Num(O, TEXT("wave"), 0))]) By->SetNumberField(FString(R.first.c_str()), R.second); O->SetObjectField(TEXT("reached_tank"), By); FList At; for (const int32 N : Fell[int32(Num(O, TEXT("wave"), 0))]) At.Add(MakeShared<FJsonValueNumber>(N)); O->SetArrayField(TEXT("fell_at"), At); Waves.Add(MakeShared<FJsonValueObject>(O)); } } } All->SetArrayField(TEXT("waves"), Waves); All->SetArrayField(TEXT("events"), Events); }
 				if (Yes(Job, TEXT("moments")) || Moments.Num()) { TArray<FString> Files; IFileManager::Get().FindFiles(Files, *(Saved / TEXT("RoundTests/shots/*.json")), true, false); Files.Sort(); for (const FString& F : Files) if (const FJson M = FMoments::Read(Saved / TEXT("RoundTests/shots") / F)) Moments.Add(MakeShared<FJsonValueObject>(M)); All->SetArrayField(TEXT("moments"), Moments); }
 				if (Frames.Num()) All->SetArrayField(TEXT("film"), Frames);
+				if (Checksums.Num()) All->SetArrayField(TEXT("checksums"), Checksums);
 			}
 			if (bBegan) CheckAssets();
 			All->SetArrayField(TEXT("notes"), Notes); All->SetNumberField(TEXT("took"), R1(RealClock() - Start)); return FFileHelper::SaveStringToFile(Written(All), *FString(Out.c_str()), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) ? 0 : 1;
 		}
 	};
+}
+
+std::string HashRaceWorld(UWorld* W)
+{
+	if (!W) return std::string();
+	ARaceDirector* Race = nullptr;
+	for (TActorIterator<ARaceDirector> It(W); It; ++It) { Race = *It; break; }
+	if (!Race) return std::string();
+	FStateHash H;
+	H.Add(Race->GetClock());
+	H.Add(int32(Race->GetPhase()));
+	const TArray<FRacer>& All = Race->GetRacers();
+	H.Add(All.Num());
+	for (const FRacer& X : All)
+	{
+		H.Add(X.Id); H.Add(X.Place); H.Add(X.Spot.S); H.Add(int32(X.Item));
+		if (X.Car) { H.Add(X.Car->GetActorLocation()); H.Add(X.Car->GetActorRotation()); H.Add(X.State().Boost); }
+		H.Add(X.Pos); H.Add(X.Vel); H.Add(X.Fall); H.Add(X.Down); H.Add(X.bFinished);
+		H.Add(X.Brain.Dice.GetCurrentSeed());
+	}
+	H.Add(Race->Dice.GetCurrentSeed());
+	H.Add(RandomState_());
+	return ToUtf8(*H.Hex());
 }
 
 // The linker sends the game's own calls through here (--wrap in the Makefile), so the harness sees who beat whom without a change to the game.
@@ -639,7 +734,28 @@ int PlayJob(const std::string& Repo, const std::string& Maps, const std::string&
 	const std::string Work = Out + "/work-" + std::to_string(getpid()) + "/"; FHarnessFiles::Saved = Work + "open/"; std::filesystem::create_directories(FHarnessFiles::Saved); FStage::Wake(Repo); const std::string Data = Repo + "/data"; PutFiles(Data, Part(Job, TEXT("files")));
 	if (!FStage::LoadMap(Maps, Text(Job, TEXT("map")))) { std::fprintf(stderr, "the solid ground of %s isn't in %s\n", ToUtf8(*Text(Job, TEXT("map"))).c_str(), Maps.c_str()); return 2; }
 	FStage::Open(TEXT(" -RoundTest=mixed -PlayLog -RoundTag=round ") + Text(Job, TEXT("switches")) + (Yes(Job, TEXT("moments")) ? TEXT(" -RoundMoments") : TEXT("")), 1); std::fflush(stdout); std::fflush(stderr);
-	std::vector<int32> Seeds; for (const auto& X : Parts(Job, TEXT("seeds"))) Seeds.push_back(int32(X->AsNumber())); const size_t Many = std::max(1, int32(Num(Job, TEXT("workers"), 1))); std::map<pid_t, int32> Runs; size_t Next = 0; int Bad = 0;
+	std::vector<int32> Seeds; for (const auto& X : Parts(Job, TEXT("seeds"))) Seeds.push_back(int32(X->AsNumber())); const size_t Many = std::max(1, int32(Num(Job, TEXT("workers"), 1)));
+	const char* EnvNoFork = std::getenv("HARNESS_NO_FORK");
+	const bool bNoFork = EnvNoFork && *EnvNoFork && std::string(EnvNoFork) != "0";
+	if (bNoFork)
+	{
+		int Bad = 0;
+		for (const int32 Seed : Seeds)
+		{
+			FStage::bQuit = false; FStage::QuitCode = 0;
+			FHarnessFiles::Saved = Work + std::to_string(Seed) + "/"; std::filesystem::create_directories(FHarnessFiles::Saved);
+			const FJson RunJob = Parsed(Written(Job.ToSharedRef()));
+			if (const FJson Own = Part(Part(RunJob, TEXT("each")), *FString::FromInt(Seed))) { if (const FJson P = Part(Own, TEXT("player"))) RunJob->SetObjectField(TEXT("player"), P); if (const FString Style = Text(Own, TEXT("style")); !Style.IsEmpty()) RunJob->SetStringField(TEXT("style"), Style); if (const FJson St = Part(RunJob, TEXT("state"))) if (const FJson More = Part(Own, TEXT("state"))) for (const auto& X : More->Values) St->SetField(X.Key, X.Value); }
+			FRound R; R.Job = RunJob; R.Data = Data; R.Seed = Seed; FRound::Now = &R;
+			const int Code = R.Play(Out + "/" + std::to_string(Seed) + ".json");
+			FRound::Now = nullptr;
+			std::error_code E; std::filesystem::remove_all(Work + std::to_string(Seed), E);
+			const bool bFine = Code == 0; Bad += !bFine;
+			std::printf("%d %s\n", Seed, bFine ? "ok" : "crashed"); std::fflush(stdout);
+		}
+		std::error_code E; std::filesystem::remove_all(Work, E); return Bad ? 1 : 0;
+	}
+	std::map<pid_t, int32> Runs; size_t Next = 0; int Bad = 0;
 	while (Next < Seeds.size() || !Runs.empty())
 	{
 		while (Next < Seeds.size() && Runs.size() < Many)

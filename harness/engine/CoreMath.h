@@ -5,7 +5,7 @@ template <class T> concept SInt_ = std::is_integral_v<T> && std::is_signed_v<T>;
 template <class A, class B> concept DiffF_ = Flt_<A> && Flt_<B> && !std::is_same_v<A, B>;
 class FVector; class FVector2D; struct FQuat; struct FRotator; struct FMatrix; struct FIntPoint; struct FVector4;
 
-float NextRandom_(); uint32 NextRandomBits_(); void SeedRandom(uint64 Seed);
+float NextRandom_(); uint32 NextRandomBits_(); void SeedRandom(uint64 Seed); uint64 RandomState_();
 
 struct FMath
 {

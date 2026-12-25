@@ -24,8 +24,8 @@ def build(one, lines, name, tables):
     for no, key, value in lines:
         if key == "set":
             tables.set(*scenario.split(value))
-        elif key not in ("race", "player", "speed", "rivals", "name", "data", "rounds", "seed", "fps", "frames"):
-            raise scenario.Wrong(f"line {no}: a race doesn't know '{key}'. It knows player, speed, rivals, set, data, rounds, seed, fps and frames")
+        elif key not in ("race", "player", "speed", "rivals", "name", "data", "rounds", "seed", "fps", "frames", "checksum"):
+            raise scenario.Wrong(f"line {no}: a race doesn't know '{key}'. It knows player, speed, rivals, set, data, rounds, seed, fps, frames and checksum")
     job = {"name": name, "race": track, "switches": switches, "files": tables.files()}
     if "fps" in one:
         fps = float(one["fps"])
@@ -34,6 +34,12 @@ def build(one, lines, name, tables):
         job["fps"] = fps
     if "frames" in one:
         job["frames"] = scenario.check_frames(one["frames"])
+    if "checksum" in one:
+        ck = int(one["checksum"])
+        if ck < 0:
+            raise scenario.Wrong("checksum must be 0 or above")
+        if ck > 0:
+            job["checksum"] = ck
     return job
 
 
@@ -50,6 +56,8 @@ def play(job, out, seeds, workers, tool, done):
         extra_env["HARNESS_FPS"] = str(job["fps"])
     if "frames" in job:
         extra_env["HARNESS_FRAMES"] = str(job["frames"])
+    if "checksum" in job:
+        extra_env["HARNESS_CHECKSUM"] = str(job["checksum"])
 
     def one(seed):
         saved = out / f"work-{seed}"
@@ -60,6 +68,9 @@ def play(job, out, seeds, workers, tool, done):
         row = {"seed": seed, "result": "crashed", "why": r.stderr[-300:]}
         if f.exists() and (races := json.loads(f.read_text(encoding="utf-8"))["races"]):
             row = {"seed": seed, "result": "raced", **races[0]}
+        ck = saved / "checksums.json"
+        if ck.exists():
+            row["checksums"] = json.loads(ck.read_text(encoding="utf-8"))
         (out / f"{seed}.json").write_text(json.dumps(row), encoding="utf-8")
         shutil.rmtree(saved, ignore_errors=True)
         done()
