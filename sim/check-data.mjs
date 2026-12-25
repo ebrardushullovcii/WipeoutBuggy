@@ -175,8 +175,40 @@ for (const r of table('map_road_points')) need(table('map_roads').some(x => x.Ma
 for (const r of [...table('wave_scaling')]) points('wave_scaling', r, 'Mode', allModes, 'the WaveMode column of maps');
 for (const m of table('maps')) for (const c of ['MidBoss', 'EndBoss']) if (row('enemies', m[c])) points('maps', m, c, bosses, 'the bosses of enemies');
 for (const b of table('boss_moves')) if (row('enemies', b.Boss)) points('boss_moves', b, 'Boss', bosses, 'the bosses of enemies');
-for (const w of table('weapons')) if (w.LongerLastingStat !== 'None') points('weapons', w, 'LongerLastingStat', Object.keys(table('weapon_levels')[0] ?? {}).filter(k => typeof table('weapon_levels')[0][k] === 'number'), 'the columns of weapon_levels');
+for (const w of table('weapons')) {
+  if (w.LongerLastingStat !== 'None') points('weapons', w, 'LongerLastingStat', ['Reach', 'Damage', 'Seconds', 'Bounces'], 'the stats Arsenal::MakeShot scales with LongerLastingStat');
+  need((w.LongerLastingStat === 'None') === (w.LongerLastingShare === 0), at('weapons', w), `LongerLastingStat is "${w.LongerLastingStat}" while LongerLastingShare is ${w.LongerLastingShare}.`, 'Set LongerLastingShare to 0 when LongerLastingStat is None, and above 0 otherwise.');
+}
 for (const u of table('unlocks')) { const to = {Race: 'maps', Tower: 'towers'}[u.Kind]; if (to) points('unlocks', u, 'Unlocks', names(to), to); points('unlocks', u, 'OpensWith', names('maps'), 'maps'); }
+// Cross-table references in the remaining tables.
+const mapNames = names('maps'), trackNames = names('race_tracks'), carAndSecretNames = [...names('cars'), ...names('secret_cars')];
+for (const s of table('merge_effect_stats')) {
+  points('merge_effect_stats', s, 'Weapon', names('super_weapons'), 'super_weapons');
+  need(s.Name === `${s.Weapon}_${s.Stat}`, at('merge_effect_stats', s), `By its columns this row should be called ${s.Weapon}_${s.Stat}.`, 'Correct Name, Weapon or Stat.');
+}
+for (const l of table('merged_looks')) points('merged_looks', l, 'Name', names('merged_towers'), 'merged_towers');
+for (const m of table('merged_towers')) need(!table('merged_looks').length || row('merged_looks', m.Name), at('merged_towers', m), 'It has no row in merged_looks.', `Add ${m.Name} to data/merged_looks.csv.`);
+for (const e of table('enemy_moves')) if (e.Enemy !== 'All') points('enemy_moves', e, 'Enemy', names('enemies'), 'enemies');
+for (const b of table('boss_tips')) points('boss_tips', b, 'Name', bosses, 'the bosses of enemies');
+for (const t of ['map_events', 'map_tricks', 'map_zones', 'wildlife', 'floating_things']) for (const r of table(t)) points(t, r, 'Map', mapNames, 'maps');
+for (const g of table('map_guards')) points('map_guards', g, 'Map', [...mapNames, ...trackNames], 'maps or race_tracks');
+// Known pre-existing gap (docs/findings/tables-against-code.md): SaltRush_Cart sits on a race track, where AFinds never runs.
+const knownFindSpotMaps = new Set(['SaltRush_Cart']);
+for (const f of table('find_spots')) {
+  if (knownFindSpotMaps.has(f.Name) && !mapNames.includes(f.Map)) say(todo, at('find_spots', f), `Map "${f.Map}" isn't in maps (AFinds only runs on round maps, so this spot can never spawn).`, 'Move it to a round map in maps.csv, or load find_spots in races.');
+  else points('find_spots', f, 'Map', mapNames, 'maps');
+}
+for (const b of table('finale_bosses')) points('finale_bosses', b, 'Enemy', names('enemies'), 'enemies');
+for (const t of ['finale_cars', 'duck_places']) for (const r of table(t)) points(t, r, 'Name', carAndSecretNames, 'cars or secret_cars');
+for (const t of ['race_belts', 'race_places']) for (const r of table(t)) points(t, r, 'Track', trackNames, 'race_tracks');
+for (const r of table('race_rivals')) points('race_rivals', r, 'Type', names('race_types'), 'race_types');
+for (const r of table('race_tracks')) points('race_tracks', r, 'OpensMap', mapNames, 'maps');
+for (const c of table('secret_cars')) points('secret_cars', c, 'Like', names('cars'), 'cars');
+for (const s of table('strips')) points('strips', s, 'Paint', names('strip_paints'), 'strip_paints');
+for (const h of table('tank_hats')) {
+  if (h.Map !== 'Any') points('tank_hats', h, 'Map', mapNames, 'maps');
+  if (h.Foe) points('tank_hats', h, 'Foe', names('enemies'), 'enemies');
+}
 
 // ---------------------------------------------------------------- levels, tiers, waves and roads without gaps
 
