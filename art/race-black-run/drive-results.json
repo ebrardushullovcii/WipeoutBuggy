@@ -6,7 +6,7 @@
    "arrived": 60,
    "of": 60,
    "missed_marks": 0,
-   "seconds": 124.5,
+   "seconds": 124.2,
    "air_percent": 10,
    "stopped": {}
   },
@@ -15,37 +15,37 @@
    "kmh": 76,
    "arrived": 60,
    "of": 60,
-   "missed_marks": 16,
+   "missed_marks": 6,
    "seconds": 102.9,
-   "air_percent": 16,
+   "air_percent": 15,
    "stopped": {}
   },
   {
    "test": "full laps with shoves",
    "kmh": 95,
-   "arrived": 58,
+   "arrived": 59,
    "of": 60,
-   "missed_marks": 78,
-   "seconds": 85.2,
-   "air_percent": 25,
+   "missed_marks": 32,
+   "seconds": 83.7,
+   "air_percent": 24,
    "stopped": {
-    "STOPPED ground near 370": 2
+    "STOPPED ground near 990": 1
    }
   },
   {
    "test": "full laps with shoves",
    "kmh": 104,
-   "arrived": 52,
+   "arrived": 51,
    "of": 60,
-   "missed_marks": 98,
-   "seconds": 80.5,
-   "air_percent": 24,
+   "missed_marks": 68,
+   "seconds": 79.7,
+   "air_percent": 21,
    "stopped": {
     "STOPPED ground near 1000": 2,
     "STOPPED ground near 990": 2,
-    "STOPPED ground near 280": 1,
-    "STOPPED ground near 1050": 1,
-    "STOPPED ground near 2130": 1,
+    "STOPPED ground near 2130": 2,
+    "STOPPED ground near 1140": 1,
+    "STOPPED ground near 980": 1,
     "STOPPED ground near 710": 1
    }
   },
@@ -56,7 +56,7 @@
    "of": 60,
    "missed_marks": 0,
    "seconds": 19.9,
-   "air_percent": 11,
+   "air_percent": 12,
    "stopped": {}
   },
   {
@@ -66,7 +66,7 @@
    "of": 60,
    "missed_marks": 0,
    "seconds": 16.4,
-   "air_percent": 14,
+   "air_percent": 15,
    "stopped": {}
   },
   {
@@ -76,7 +76,7 @@
    "of": 60,
    "missed_marks": 0,
    "seconds": 13.1,
-   "air_percent": 18,
+   "air_percent": 21,
    "stopped": {}
   },
   {
@@ -86,7 +86,7 @@
    "of": 60,
    "missed_marks": 0,
    "seconds": 11.9,
-   "air_percent": 20,
+   "air_percent": 24,
    "stopped": {}
   },
   {
@@ -134,7 +134,7 @@
    "kmh": 47,
    "arrived": 45,
    "of": 45,
-   "flight_m": 16,
+   "flight_m": 17,
    "stopped": {}
   },
   {
@@ -176,7 +176,7 @@
    "of": 45,
    "flight_m": 65,
    "stopped": {
-    "STOPPED Breakaway_trestle_1 near 470": 1
+    "STOPPED Breakaway_trestle_1_Solid near 470": 1
    }
   },
   {

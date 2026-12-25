@@ -109,14 +109,32 @@ def ramp_z(i,a,u):
 def cross(a,u=0):
  x,y,t=line(a)
  return x+np.sin(t)*u,y-np.cos(t)*u,surface(a,u)
-def deck(i,l,u=0):
- """Height of a shortcut: a shop floor with two hops, or a jet bridge with round sides."""
+# ---- Forks. Nothing of a shortcut hangs over the main road. On the road its floor runs DIP metres under it, out of sight. It comes up through the road's edge,
+# is level with it at the kerb line, stays so for ROOM metres and has its own height RISE metres farther out. So a shortcut leaves and joins the road like a slip road.
+# IN and OUT are how much later each shortcut's own shape begins and how much earlier it ends.
+ROOM,RISE,DIP=2.,[14.,18.],.25
+IN,OUT=[0.,0.],[16.,24.]
+def beside(i,l,u=0):
+ """For a point of shortcut i: its station on the main road at the nearer fork, metres to the right of the middle line there, and metres beyond the kerb line (below 0: on the road)."""
+ a,b=cuts[i];d=cutlen(i);l,u=np.broadcast_arrays(np.asarray(l,float),np.asarray(u,float));x0,y0,t0=line(a)
+ x=x0+l*np.cos(t0)+u*np.sin(t0);y=y0+l*np.sin(t0)-u*np.cos(t0);far=l>d/2
+ lo,hi=np.where(far,b-140.,a-40.),np.where(far,b+40.,a+140.);s=np.clip(np.where(far,b-(d-l),a+l),lo,hi)
+ for _ in range(12):
+  X,Y,T=line(s);s=np.clip(s+(x-X)*np.cos(T)+(y-Y)*np.sin(T),lo,hi)
+ X,Y,T=line(s);v=(x-X)*np.sin(T)-(y-Y)*np.cos(T)
+ return s,v,np.hypot(x-X,y-Y)-racing(s)
+def own(i,l,u=0):
+ """Height of a shortcut away from the forks: a shop floor with two hops, or a jet bridge with round sides."""
  a,b=cuts[i];d=cutlen(i);l=np.asarray(l,float);z=grade(a)+(grade(b)-grade(a))*ease(0,d,l)+.018
  if i==0:
-  z=z+3.*window(58,d-58,l,42)
+  z=z+3.*ease(16+IN[0],58+IN[0],l)*ease(d-16-OUT[0],d-58-OUT[0],l)
   for p in (d/2-24,d/2+22):z=z+1.1*np.clip(1-np.abs(l-p)/15.,0,1)**1.35
   return z+0*u
- return z+2.6*np.sin(pi*l/d)**2*window(44,d-44,l,28)+.11*np.maximum(np.abs(u)-3.,0)**2*window(62,d-62,l,24)
+ return z+2.6*np.sin(pi*l/d)**2*ease(16+IN[1],44+IN[1],l)*ease(d-16-OUT[1],d-44-OUT[1],l)+.11*np.maximum(np.abs(u)-3.,0)**2*window(62,d-62,l,24)
+def deck(i,l,u=0,sides=1.):
+ """Height of a shortcut. At the forks it is level with the main road beside it, and hidden under it. sides=0: without the jet bridge's round sides, which is what the ground under it follows."""
+ z=own(i,l,0*np.asarray(u,float));z=z+sides*(own(i,l,u)-z);s,v,c=beside(i,l,u);road=surface(s,v)+.018
+ return road-DIP*ease(1,-1,c)+(z-road)*ease(ROOM,ROOM+RISE[i],c)
 def short(i,l,u=0):
  a,b=cuts[i];x,y,t=line(a)
  return x+l*np.cos(t)+u*np.sin(t),y+l*np.sin(t)-u*np.cos(t),deck(i,l,u)

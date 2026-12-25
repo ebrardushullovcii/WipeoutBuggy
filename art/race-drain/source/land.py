@@ -57,7 +57,7 @@ def build():
  c,half,deep,_=STREAM;on=stream_on(S);z+=on*np.minimum(0,np.interp(S,a,grade(a))-deep+.55*np.maximum(abs(U-c)-half,0)-z)*(e>.5)
  # ---- Under the shortcuts
  for i in (0,1):
-  a0=cuts[i][0];x0,y0,t0=line(a0);l=(xx-x0)*cos(t0)+(yy-y0)*sin(t0);u=(xx-x0)*sin(t0)-(yy-y0)*cos(t0);d=cutlen(i);end=np.minimum(l,d-l);top=deck(i,np.clip(l,0,d),0*u);half=shortcut_width(i,np.clip(l,0,d))
+  a0=cuts[i][0];x0,y0,t0=line(a0);l=(xx-x0)*cos(t0)+(yy-y0)*sin(t0);u=(xx-x0)*sin(t0)-(yy-y0)*cos(t0);d=cutlen(i);end=np.minimum(l,d-l);half=shortcut_width(i,np.clip(l,0,d));top=deck(i,np.clip(l,0,d),np.clip(u,-half,half),0.)   # across too: at the forks a shortcut leans
   on=(l>-1)&(l<d+1);low=float(grade(cuts[i][0]+130))-1.2 if i==0 else SEABED+1
   z+=window(56,d-56,l,16)*ease(half+22,half+4,abs(u))*(e>1)*ease(1,9,e)*np.minimum(0,low-z)
   z+=ease(-6,10,end)*ease(half+9,half+1,abs(u))*ease(50,34,end)*(top-.16-z)
