@@ -845,8 +845,9 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	const float Chance = S.Info->DropChance * XpShare();
 	if (Dice.FRand() < Chance)
 	{
-		// A boss can be beaten in the middle of a hop: Planet Gouda is up to 15 m up then, where no car reaches a star. Never higher than the boss, so nothing lands on a bridge above it.
-		const float StarFloor = S.Info->bFlies || S.Info->bBoss ? Weapons->Floor(S.Flat(), S.Pos.Z) : (float)S.Pos.Z;
+		// A boss or airborne surfer can be beaten high above the ground (hops, launches, tornadoes, Moon WHY), where no car reaches a star. Never higher than the surfer, so nothing lands on a bridge above them.
+		const bool bAirborne = S.Info->bFlies || S.Info->bBoss || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Ride;
+		const float StarFloor = bAirborne ? Weapons->Floor(S.Flat(), S.Pos.Z) : (float)S.Pos.Z;
 		const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? StarFloor : FMath::Min((float)S.Pos.Z, StarFloor));
 		// The usual star follows the car that beat its rider, even if it has already driven past.
 		const bool bFollow = S.bRodeToCar && From.IsCar() && Buggy && FVector::DistSquared2D(Buggy->GetActorLocation(), Down) < FMath::Square(FNonstop::Num("SurfStars") * 100.f);

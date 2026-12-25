@@ -321,11 +321,19 @@ FVector2f ACrowd::Heading(FSurfer& S, float Dt)
 		S.EscapeUntil = bStuck ? Now + 1.2 : 0.0;
 		S.StuckAt = At; S.StuckTime = 0.f;
 	}
+	const bool bOnGrid = Grid.CanWalk(At);
+	const auto Safe = [&](const FVector2f& D) { return !D.IsNearlyZero() && (!bOnGrid || (Grid.CanWalk(At + D * 50.f) && Grid.CanWalk(At + D * 100.f))); };
 	FVector2f Way = Now < S.EscapeUntil ? Grid.Escape(S.Gate, At) : Grid.Way(S.Gate, At);
-	if (Way.IsNearlyZero() && S.Gate >= 0) { S.Gate = INDEX_NONE; Way = Grid.Way(INDEX_NONE, At); }
+	if (!Safe(Way)) Way = Grid.Escape(S.Gate, At);
+	if (!Safe(Way) && S.Gate >= 0) { S.Gate = INDEX_NONE; Way = Grid.Way(INDEX_NONE, At); }
+	if (!Safe(Way)) Way = Grid.Escape(INDEX_NONE, At);
 	// Off the grid, for example after a landing on a roof: towards the tank, and falling off does the rest.
 	if (Way.IsNearlyZero()) return (Map->Tank - At).GetSafeNormal();
-	if (Now >= S.EscapeUntil) Way = FMapTrick::WayFor(S, Way);
+	if (Now >= S.EscapeUntil)
+	{
+		const FVector2f Trick = FMapTrick::WayFor(S, Way);
+		if (Safe(Trick)) Way = Trick;
+	}
 	if (Now >= S.EscapeUntil && S.Left > 25.f)
 	{
 		const FVector2f Sway = Way.GetRotated(Weave * FMath::Sin(Now * 0.45 + S.Look * 40.f));
