@@ -411,13 +411,32 @@ void AMenuTest::Fill()
 	}
 	if (Name == TEXT("newcars"))
 	{
-		// The garage and the driver page of every car from the table that can be driven, as if they were all owned.
+		// Every car from the table: its garage as its owner sees it, and the page that picks it as somebody sees it who hasn't bought it yet.
 		for (const FDataRow& R : FGameData::Get().Table("cars").Rows)
 		{
 			const FName Car(*R.Cells[0]);
-			Stops.Add({ Car.ToString() + TEXT("_garage"), 1.4f, [this, Car] { for (const FDataRow& C : FGameData::Get().Table("cars").Rows) UProfile::Pretend.Add(FName(*C.Cells[0])); Me().SetPoints(5000); Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); }, Is(EMenu::Garage) });
-			Stops.Add({ Car.ToString() + TEXT("_ride"), 1.4f, [this, Car, At = &R - FGameData::Get().Table("cars").Rows.GetData()] { Menu->Pick.Car = Car; Menu->Open(EMenu::Ride); Then([this, At] { Point(*FString::Printf(TEXT("Car%d"), int32(At))); }); }, Is(EMenu::Ride) });
+			Stops.Add({ Car.ToString() + TEXT("_garage"), 1.4f, [this, Car] { for (const FDataRow& C : FGameData::Get().Table("cars").Rows) UProfile::Pretend.Add(FName(*C.Cells[0])); Me().SetPoints(5000); Me().Unlock("Car", Car); Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); }, [this, Car] { return Menu->Current() == EMenu::Garage && Menu->Pick.Car == Car; } });
+			Stops.Add({ Car.ToString() + TEXT("_ride"), 1.4f, [this, Car, At = &R - FGameData::Get().Table("cars").Rows.GetData()] { Me().ReturnCars(); Menu->Pick.Car = Car; Menu->Open(EMenu::Ride); Then([this, At] { Point(*FString::Printf(TEXT("Car%d"), int32(At))); }); }, [this, Car] { return Menu->Current() == EMenu::Ride && (Car == "Buggy" || !Me().Owns("Car", Car)) && Menu->Pick.Car == "Buggy"; } });
 		}
+		// What the picking page says about a car in every other case, and the way through its tiles with a gamepad.
+		Stops.Append(TArray<FStop>{
+			// The first time anybody sees this page: no points, only the buggy.
+			{ TEXT("state_new"), 1.2f, [this] { UProfile::Pretend.Reset(); Me().ReturnCars(); Me().SetPoints(0); Menu->Open(EMenu::Ride); }, [this] { return !Menu->bCarInfo && Menu->Pick.Car == "Buggy" && Me().Points() == 0; } },
+			{ TEXT("state_new_car"), 1.f, [this] { Point("Car1"); }, [this] { return Menu->ShownCar == 1 && !Me().Owns("Car", "Motorcycle"); } },
+			{ TEXT("state_new_enter"), .6f, Keys({ EKeys::Enter }), [this] { return !Menu->bAsking && Menu->Pick.Car == "Buggy"; }, false },
+			{ TEXT("state_new_garage"), 1.4f, [this] { Menu->Open(EMenu::Garage); }, Is(EMenu::Garage) },
+			{ TEXT("state_short"), 1.2f, [this] { Me().SetPoints(1250); Menu->Open(EMenu::Ride); Point("Car11"); }, [this] { return Menu->ShownCar == 11 && !Me().Owns("Car", "PopcornHarvester") && Me().Points() == 1250; } },
+			{ TEXT("state_short_enter"), .6f, Keys({ EKeys::Enter }), [this] { return !Menu->bAsking && Me().Points() == 1250; }, false },
+			{ TEXT("state_ask"), .8f, [this] { Me().SetPoints(5000); Press(EKeys::Enter); }, [this] { return Menu->bAsking; } },
+			{ TEXT("state_no"), .4f, Keys({ EKeys::Escape }), [this] { return !Menu->bAsking && Me().Points() == 5000 && !Me().Owns("Car", "PopcornHarvester"); }, false },
+			{ TEXT("state_yours"), 1.f, [this] { Me().Unlock("Car", "PopcornHarvester"); Me().Unlock("Car", "Motorcycle"); Point("Car11"); }, [this] { return Menu->Pick.Car == "Buggy" && Menu->ShownCar == 11; } },
+			{ TEXT("state_taken"), .8f, Keys({ EKeys::Enter }), [this] { return Menu->Pick.Car == "PopcornHarvester" && Me().Points() == 5000; } },
+			{ TEXT("state_driver"), 1.f, [this] { Point("Driver0"); }, [this] { return !Menu->bCarInfo && Menu->ShownDriver == 0; } },
+			{ TEXT("state_soon"), 1.f, [this] { UProfile::Pretend.Reset(); Point("Car3"); }, [this] { return Menu->ShownCar == 3 && !UProfile::InGame("Car", "TowTruck"); } },
+			// From the first tile: right, down, down, left. The tiles stand by price, and the pad goes by where they stand.
+			{ TEXT("state_pad"), 1.2f, [this] { Point("Car0"); for (const FKey& K : { EKeys::Gamepad_DPad_Right, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Left }) Press(K); }, [this] { return Menu->bCarInfo && Menu->ShownCar == 4; } },
+			{ TEXT("state_pad_buy"), .8f, [this] { Point("Car9"); Press(EKeys::Gamepad_DPad_Up); Press(EKeys::Gamepad_DPad_Up); }, [this] { return Menu->Spots.Is("Car6"); } },
+			{ TEXT("state_pad_garage"), 1.4f, Keys({ EKeys::Gamepad_RightShoulder, EKeys::Gamepad_RightShoulder }), [this] { return Menu->Current() == EMenu::Garage && Menu->Pick.Car == "PopcornHarvester"; } } });
 		return;
 	}
 	if (Name == TEXT("homecars") || Name == TEXT("trucks"))
@@ -1873,7 +1892,7 @@ void AMenuTest::Fill()
 		{ TEXT("car_no"), .3f, Keys({ Esc }), [this] { return !Menu->bAsking && Me().Points() == 3640; }, false },
 		{ TEXT("car_bought"), .5f, [this] { Point("Car2"); Press(EKeys::Enter); Then([this] { Menu->Answer(true); }); }, [this] { return Me().Points() == 3640 - FGameData::Get().Table("cars").Get("MonsterTruck").Int("UnlockCost") && Me().CanUse("Car", "MonsterTruck") && Menu->Pick.Car == "MonsterTruck"; } },
 		{ TEXT("car_garage"), 1.f, [this] { Menu->Open(EMenu::Garage); }, [this] { return Me().Level("MonsterTruck", "Engine") == 0; } },
-		{ TEXT("car_garage_2"), 1.f, [this] { Menu->Pick.Car = "Motorcycle"; }, Is(EMenu::Garage) },
+		{ TEXT("car_garage_2"), 1.f, [this] { Me().Unlock("Car", "Motorcycle"); Menu->Pick.Car = "Motorcycle"; Menu->Open(EMenu::Garage); }, [this] { return Menu->Current() == EMenu::Garage && Menu->Pick.Car == "Motorcycle"; } },
 		{ TEXT("car_back"), .5f, [this] { UProfile::Pretend.Reset(); Me().ReturnCars(); Me().SetPoints(0); Menu->Pick.Car = "Buggy"; Menu->Open(EMenu::Ride); }, [this] { return !Me().Owns("Car", "MonsterTruck"); }, false },
 		{ TEXT("towers"), 1.f, [this] { Menu->Next(); }, Is(EMenu::Towers) },
 		{ TEXT("towers_three"), .6f, [this] { Point("Tower2"); Press(EKeys::Enter); }, [this] { return Menu->Pick.Towers.Num() == 3; } },
