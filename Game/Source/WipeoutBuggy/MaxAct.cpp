@@ -108,7 +108,8 @@ namespace
 	}
 	void Paint(UStaticMeshComponent* S, const FLinearColor& Color) { if (UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(S->GetMaterial(0))) M->SetVectorParameterValue("Tint", Color); }
 
-	bool Talks(const ATowerActor& T) { return T.Stat("PepRadius") > 0.f; }
+	const FName PepRadiusName("PepRadius"), PepDamageName("PepDamage"), RamName("Ram"), TrickName("Trick"), AssistShareName("TowerAssistShare");
+	bool Talks(const ATowerActor& T) { return T.Stat(PepRadiusName) > 0.f; }
 
 	/** What one tape does, as it was when he threw it. */
 	struct FTape { float Damage = 0.f, Rate = 0.f, Seconds = 0.f, Close = 0.f; TWeakObjectPtr<ATowerActor> From; };
@@ -124,6 +125,8 @@ namespace
 		bool bMade = false, bOn = false;
 		float Grow = 0.f, Hop = 0.f, By = 0.f;
 	};
+	/** How much harder a tower hits right now, thanks to whom, and whether one of him stands close enough. */
+	struct FHeard { float By = 0.f; ATowerActor* From = nullptr; bool bNear = false, bLoud = false; };
 	/** Everything of him that belongs to the round. */
 	struct FStage
 	{
@@ -144,6 +147,15 @@ namespace
 		bool bRelink = false;
 		double Gained = 0, Done = 0;
 		int32 Handed = 0;
+		uint32 Rev = 0;
+		mutable double HeardNow = -1.0;
+		mutable uint32 HeardRev = 0;
+		mutable uint64 HeardSig = 0;
+		mutable float HeardFar = -1.f, HeardNear = -1.f, HeardTape = -1.f;
+		mutable bool bHeardAdd = false;
+		mutable const ATowerActor* HeardTower = nullptr;
+		mutable FVector HeardLoc = FVector::ZeroVector;
+		mutable FHeard HeardVal;
 	};
 	FStage StageNow;
 	/** Only one round is played at a time. */
@@ -162,28 +174,55 @@ namespace
 	}
 	const FListener* Listening(const FStage& S, const ATowerActor& T, double Now) { return S.Listeners.FindByPredicate([&T, Now](const FListener& X) { return X.Who.Get() == &T && Now < X.Until; }); }
 
-	/** How much harder a tower hits right now, thanks to whom, and whether one of him stands close enough. */
-	struct FHeard { float By = 0.f; ATowerActor* From = nullptr; bool bNear = false, bLoud = false; };
+	uint64 TalkerStateSig(const FStage& S, double Now)
+	{
+		uint64 Sig = uint64(S.Talkers.Num()) * 0x9E3779B97F4A7C15ull;
+		for (const FTalker& K : S.Talkers)
+		{
+			const ATowerActor* M = K.Who.Get();
+			uint64 Bits = M ? (uint64(M->IsKnockedOut() ? 1 : 0) | (uint64(M->Tier[0] & 0xF) << 1) | (uint64(M->Tier[1] & 0xF) << 5)) : 0x200ull;
+			if (Now >= K.LoudFrom && Now < K.LoudUntil) Bits |= 0x400ull;
+			Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ Bits;
+		}
+		return Sig;
+	}
+
 	FHeard Hear(const FStage& S, const ATowerActor& T, double Now)
 	{
 		FHeard H;
-		if (Talks(T)) return H; // he motivates neither himself nor another one of him
-		float Best = 0.f;
-		const auto Take = [&H, &Best](float By, ATowerActor* From, bool bLoud)
+		if (S.Talkers.IsEmpty() && S.Listeners.IsEmpty()) return H;
+		const FVector TLoc = T.GetActorLocation();
+		const uint64 Sig = TalkerStateSig(S, Now);
+		if (S.HeardTower == &T && S.HeardNow == Now && S.HeardRev == S.Rev && S.HeardSig == Sig
+			&& S.HeardFar == FMax::Far && S.HeardNear == FMax::Near && S.HeardTape == FMax::Tape && S.bHeardAdd == FMax::bAdd
+			&& S.HeardLoc == TLoc)
 		{
-			if (By <= 0.f) return;
-			if (By > Best) { Best = By; H.From = From; H.bLoud = bLoud; }
-			H.By = FMax::bAdd ? H.By + By : Best;
-		};
-		for (const FTalker& K : S.Talkers)
-		{
-			ATowerActor* M = K.Who.Get();
-			if (!M || M->IsKnockedOut() || FVector::Dist2D(M->GetActorLocation(), T.GetActorLocation()) > FMax::Reach(*M)) continue;
-			H.bNear = true;
-			const bool bLoud = Now >= K.LoudFrom && Now < K.LoudUntil;
-			Take((M->Stat("PepDamage") + (bLoud ? K.LoudBy : 0.f)) * FMax::Near / 100.f, M, bLoud);
+			return S.HeardVal;
 		}
-		if (const FListener* L = Listening(S, T, Now)) Take(L->Tape.Damage * FMax::Tape / 100.f, L->Tape.From.Get(), false);
+		if (!Talks(T)) // he motivates neither himself nor another one of him
+		{
+			float Best = 0.f;
+			const auto Take = [&H, &Best](float By, ATowerActor* From, bool bLoud)
+			{
+				if (By <= 0.f) return;
+				if (By > Best) { Best = By; H.From = From; H.bLoud = bLoud; }
+				H.By = FMax::bAdd ? H.By + By : Best;
+			};
+			for (const FTalker& K : S.Talkers)
+			{
+				ATowerActor* M = K.Who.Get();
+				if (!M || M->IsKnockedOut()) continue;
+				const float ReachCm = M->Stat(PepRadiusName) * FMax::Far;
+				if (FVector::Dist2D(M->GetActorLocation(), TLoc) > ReachCm) continue;
+				H.bNear = true;
+				const bool bLoud = Now >= K.LoudFrom && Now < K.LoudUntil;
+				Take((M->Stat(PepDamageName) + (bLoud ? K.LoudBy : 0.f)) * FMax::Near / 100.f, M, bLoud);
+			}
+			if (const FListener* L = Listening(S, T, Now)) Take(L->Tape.Damage * FMax::Tape / 100.f, L->Tape.From.Get(), false);
+		}
+		S.HeardTower = &T; S.HeardNow = Now; S.HeardRev = S.Rev; S.HeardSig = Sig;
+		S.HeardFar = FMax::Far; S.HeardNear = FMax::Near; S.HeardTape = FMax::Tape; S.bHeardAdd = FMax::bAdd;
+		S.HeardLoc = TLoc; S.HeardVal = H;
 		return H;
 	}
 
@@ -193,7 +232,7 @@ namespace
 		const double Now = R.Crowd()->Clock(), Until = Now + Seconds * FMax::Length / 100.f;
 		FListener& L = ListenerOf(S, T);
 		const bool bPlays = Now < L.Until;
-		++S.Handed; S.bRelink = true;
+		++S.Handed; ++S.Rev; S.bRelink = true;
 		if (bPlays && L.Tape.Damage > Tape.Damage) return;
 		L.Until = bPlays && L.Tape.Damage == Tape.Damage ? FMath::Max(L.Until, Until) : Until;
 		L.Tape = Tape;
@@ -228,7 +267,7 @@ public:
 		if (!bOut) { R.Noise2D("MaxRevives"); Play("Revive"); SayTime = 0.f; return; }
 		R.Noise2D("MaxOut");
 		Play("KnockedOut");
-		if (FTalker* K = Mine()) K->LoudUntil = 0;
+		if (FTalker* K = Mine()) { K->LoudUntil = 0; ++StageOf(R).Rev; }
 		Meets.Reset(); PointTime = ThrowTime = LoudTime = -1.f;
 	}
 
@@ -248,6 +287,7 @@ public:
 			{
 				// The needle needs a moment to climb. Then it stays up for the whole time.
 				K->LoudFrom = Now + NeedleHits; K->LoudUntil = K->LoudFrom + T.Stat("KeynoteSeconds", 6.f); K->LoudBy = T.Stat("KeynoteDamage", 0.6f);
+				++S.Rev;
 				LoudTime = 0.f; Loudest = NeedleHits + T.Stat("KeynoteSeconds", 6.f);
 				Play("Keynote"); R.Noise2D("MaxKeynote");
 			}
@@ -709,13 +749,17 @@ namespace
 	}
 }
 
-float FMax::Reach(const ATowerActor& Tower) { return Talks(Tower) ? Tower.Stat("PepRadius") * Far : Tower.Range(); }
+float FMax::Reach(const ATowerActor& Tower)
+{
+	const float R = Tower.Stat(PepRadiusName);
+	return R > 0.f ? R * Far : Tower.Range();
+}
 
 float FMax::Boost(const ARoundGame& Round, const FDamageFrom& From)
 {
 	const FStage& S = StageOf(Round);
 	const double Now = Round.Crowd()->Clock();
-	if (From.IsCar()) return Now < S.CarUntil && From.Weapon != "Ram" && From.Weapon != "Trick" ? 1.f + S.CarBy : 1.f;
+	if (From.IsCar()) return Now < S.CarUntil && From.Weapon != RamName && From.Weapon != TrickName ? 1.f + S.CarBy : 1.f;
 	if (S.Talkers.IsEmpty() && S.Listeners.IsEmpty()) return 1.f;
 	const ATowerActor* T = Round.Tower(From.Tower);
 	return T ? 1.f + Hear(S, *T, Now).By : 1.f;
@@ -731,12 +775,13 @@ void FMax::Paid(const ARoundGame& Round, const FDamageFrom& From, float Share, f
 	const FHeard H = Hear(S, *T, Round.Crowd()->Clock());
 	if (H.By <= 0.f) return;
 	S.Gained += Real * H.By / (1.f + H.By);
-	if (H.From) H.From->Feed(Share * Round.Rule("TowerAssistShare"));
+	if (H.From) H.From->Feed(Share * Round.Rule(AssistShareName));
 }
 
 void FMax::Link(ARoundGame& Round)
 {
 	FStage& S = StageOf(Round);
+	++S.Rev;
 	const double Now = Round.Crowd()->Clock();
 	// The first tower of a round, and not the only one of this round getting an upgrade.
 	const TArray<TObjectPtr<ATowerActor>>& All = Round.AllTowers();
