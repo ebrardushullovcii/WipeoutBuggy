@@ -216,6 +216,7 @@ int TestHeights(const std::string& Repo, const std::string& Maps)
 	FCommandLine::Set(FString(("-DataDir=" + Repo + "/data").c_str()));
 	FStage::Wake(Repo);
 	FGameData::Reload();
+	FHeightCache::bEnabled = true; // the shared map ships switched off, and these tests are about it
 	struct FCase { const char* Name; std::function<void()> Run; };
 	const std::vector<FCase> Cases = { { "prefilled_heights_are_the_real_ground", [&] { Prefilled(Maps); } }, { "the_plane_leaves_the_ground_alone", [&] { Plane(Maps); } } };
 	int32 Bad = 0;

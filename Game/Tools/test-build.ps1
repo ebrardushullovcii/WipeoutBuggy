@@ -30,7 +30,12 @@ try {
     '$Game = Join-Path $PSScriptRoot "Game"'
     '$Project = "sample.uproject"'
     'function Find-Engine($Hint) { $Hint }'
+    'function Get-Runtime($Hint) { }'
   )
+  # A machine with both installers but no loose runtime files must request prerequisites.
+  $redist = Join-Path $root 'Engine\Extras\Redist\en-us'
+  New-Item -ItemType Directory -Path $redist | Out-Null
+  New-Item -ItemType File -Path "$redist\vc_redist.x64.exe", "$redist\vc_redist.arm64.exe" | Out-Null
   $record = '@echo %* >> "%~dp0calls"'
   Set-Content "$batch\Build.bat" -Encoding Ascii -Value $record, '@exit /b 0'
   # Stop at the packaging boundary, before checks or a swap.
@@ -45,9 +50,9 @@ try {
     ($editor + $stop + $single + ' *$')
     ($editor + $stop + ' *$')
     ($game + $stop + ' *$')
-    '^BuildCookRun .* -iterativecooking *$'
+    '^BuildCookRun .* -iterativecooking -prereqs *$'
   ) 'Packaging failed.'
-  Run-BuildCase @{Package=$true; SkipCompile=$true; FullCook=$true} @('^BuildCookRun .* -AdditionalCookerOptions=-fullcook *$') 'Packaging failed.'
+  Run-BuildCase @{Package=$true; SkipCompile=$true; FullCook=$true} @('^BuildCookRun .* -AdditionalCookerOptions=-fullcook -prereqs *$') 'Packaging failed.'
   Run-BuildCase @{Iterative=$true} @() 'Use -Iterative*'
   Run-BuildCase @{Iterative=$true; Package=$true; Shipping=$true} @() 'Use -Iterative*'
   Run-BuildCase @{Iterative=$true; Package=$true; FullCook=$true} @() 'Use -Iterative*'

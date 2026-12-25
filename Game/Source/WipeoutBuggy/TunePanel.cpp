@@ -15,7 +15,9 @@
 #include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "PlayLog.h"
 #include "Problems.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -375,8 +377,15 @@ void UTunePanel::PickGroup(ETuneGroup Group)
 
 void UTunePanel::Reset(FTuneLine& L) { if (!L.Key.IsNone() && L.Set && L.Default.IsSet()) L.Set(L.Default.GetValue()); }
 
+bool& UTunePanel::KeysOn()
+{
+	static bool bOn = !UPlayLog::ForFriends() || FParse::Param(FCommandLine::Get(), TEXT("F1"));
+	return bOn;
+}
+
 bool UTunePanel::Key(const FKey& K, bool bRepeat)
 {
+	if (!KeysOn() && (K == EKeys::F1 || K == EKeys::F2)) return true; // taken anyway, or Unreal's own F1 and F2 would answer
 	if (K == EKeys::F1) { if (!bRepeat) Open(!bOpen); return true; }
 	if (K == EKeys::F2) { if (!bRepeat) PickSetup(Setup + 1); return true; }
 	if (!bOpen || !Pages.IsValidIndex(Page)) return false;

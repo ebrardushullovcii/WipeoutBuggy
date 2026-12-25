@@ -15,6 +15,9 @@ public:
 	std::vector<FTri> Tris; std::vector<int32> Piece; std::vector<uint8> Surface;
 	/** A map's ground, like in Unreal: a triangle stops only what comes at the side its face looks to. From behind, cars, rays and shots go through. */
 	bool bOneSide = false;
+	/** Pieces that stop from every side all the same, one flag for each piece: in Unreal a plant's hull and a palm's trunk are real shapes, not triangles. */
+	std::vector<uint8> BothSides;
+	bool OneSide(int32 P) const { return bOneSide && !(size_t(P) < BothSides.size() && BothSides[P]); }
 	struct FNode { FVector3f Min, Max; int32 Left = 0, Count = 0; }; std::vector<FNode> Nodes;
 	void Build(); FBox Bounds() const;
 	/** Moves a ball from A to B. Take(piece) says which pieces count. Finds the first touch before Best.Time. */
@@ -61,7 +64,7 @@ template <class F> bool FTriMesh::Sweep(const FVector& A, const FVector& B, doub
 	{
 		const auto S = Stack[--Top]; if (S.T > Best.Time) continue;
 		const FNode& N = Nodes[S.N];
-		if (N.Count) { for (int32 i = N.Left; i < N.Left + N.Count; ++i) if (Take(Piece.empty() ? 0 : Piece[i]) && SweepTri(Tris[i], A, Way, Radius, Best, bOneSide)) { Best.Face = i; Best.Piece = Piece.empty() ? 0 : Piece[i]; Best.Surface = Surface.empty() ? 0 : Surface[i]; bAny = true; } continue; }
+		if (N.Count) { for (int32 i = N.Left; i < N.Left + N.Count; ++i) if (Take(Piece.empty() ? 0 : Piece[i]) && SweepTri(Tris[i], A, Way, Radius, Best, OneSide(Piece.empty() ? 0 : Piece[i]))) { Best.Face = i; Best.Piece = Piece.empty() ? 0 : Piece[i]; Best.Surface = Surface.empty() ? 0 : Surface[i]; bAny = true; } continue; }
 		const double L = Enter(Nodes[N.Left]), R = Enter(Nodes[N.Left + 1]);
 		if (L <= R) { if (R <= 1) Stack[Top++] = { N.Left + 1, R }; if (L <= 1) Stack[Top++] = { N.Left, L }; } else { if (L <= 1) Stack[Top++] = { N.Left, L }; if (R <= 1) Stack[Top++] = { N.Left + 1, R }; }
 	}

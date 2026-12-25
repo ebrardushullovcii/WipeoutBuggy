@@ -4,6 +4,9 @@
 // swaps, undo, tier-6 both paths, sell, move, and full-chest rewards (Endless.cpp).
 // Each test group runs in a forked child process after loading Coast once so singletons
 // start clean and crashes are caught per test.
+#include <unordered_map>
+#include <map>
+#include <array>
 #include "Stage.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -573,6 +576,98 @@ namespace
 		CheckAllFinite(*Round, "Endless");
 	}
 
+	std::string MapsFolder;
+	static void ExpectText(bool bCond, const FString& Msg) { Expect(bCond, std::string(TCHAR_TO_UTF8(*Msg))); }
+
+	/** Every map and track whose file is there, piece by piece: does each stop from the side that Unreal stops from? A map's triangles stop only from the side they
+	    look to, so ground that looks down or a closed shape that is inside out lets cars, rays and shots through, in the game as well. Hulls and trunks are real shapes
+	    in Unreal and stop from every side. A wrongly exported piece shows up here by itself. */
+	static void TestEveryMapStopsTheRightWay()
+	{
+		// Closed parts that are inside out today, in the files Unreal imports too. All are out of a car's reach. docs/findings/inside-out.md has them. Take one out here when it's repaired.
+		const std::map<std::string, int32> Known = { { "Water_tank", 8 }, { "Ice_bridge", 1 }, { "Rock_arch_bridge", 1 } };
+		int32 Maps = 0;
+		for (const char* Name : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski", "SaltRush", "PipeDream", "DownTheDrain", "BlackRun", "FinalBoardingCall", "AbandonShip", "ShortCut" })
+		{
+			if (!FStage::LoadMap(MapsFolder, Name)) continue;
+			++Maps;
+			FTriMesh& M = const_cast<FTriMesh&>(FStage::MapMesh()); const FJsonObject& Info = FStage::MapInfo();
+			const auto& Pieces = Info.GetArrayField(TEXT("pieces")); const int32 N = Pieces.Num();
+			std::vector<FString> Role(N), Called(N);
+			for (int32 i = 0; i < N; ++i) { Role[i] = Pieces[i]->AsObject()->GetStringField(TEXT("role")); Called[i] = Pieces[i]->AsObject()->GetStringField(TEXT("name")); }
+			const auto All = [](int32) { return true; };
+
+			// 1. On every point of every surfer path, and 3 m beside it, a ray from above lands on the same spot as it did when triangles stopped from both sides.
+			//    Not under the tank's roof: the garage's ceiling looks down, as a ceiling should, and a path ends right beside it.
+			int32 Points = 0, Holes = 0; FString Where;
+			for (const auto& Mark : Info.GetObjectField(TEXT("markers"))->Values)
+			{
+				const FString Key(Mark.Key); if (!Key.StartsWith(TEXT("SurferPath_"))) continue;
+				for (const auto& P : Mark.Value->AsObject()->GetArrayField(TEXT("points")))
+				{
+					const auto& V = P->AsArray(); const FVector At(V[0]->AsNumber() * 100, V[1]->AsNumber() * -100, V[2]->AsNumber() * 100);
+					for (const FVector& Off : { FVector(0, 0, 0), FVector(300, 0, 0), FVector(-300, 0, 0), FVector(0, 300, 0), FVector(0, -300, 0) })
+					{
+						const FVector A = At + Off + FVector(0, 0, 8000), B = At + Off - FVector(0, 0, 3000);
+						FTouch One, Two; const bool bOne = M.Sweep(A, B, 0, One, All); M.bOneSide = false; const bool bTwo = M.Sweep(A, B, 0, Two, All); M.bOneSide = true;
+						++Points;
+						if (bTwo && Role[Two.Piece] != TEXT("tank") && (!bOne || std::abs(One.Time - Two.Time) > 1e-6) && !Holes++) Where = FString::Printf(TEXT("%s at %.0f, %.0f m, piece %s"), *Key, (At + Off).X / 100, (At + Off).Y / -100, *Called[Two.Piece]);
+					}
+				}
+			}
+			ExpectText(Holes == 0, FString::Printf(TEXT("Maps: %hs: at %d of %d points of the surfer paths a ray from above goes through a face that looks down. The first: %s"), Name, Holes, Points, *Where));
+
+			// 2. Every closed part of a piece faces outward. A part is what hangs together by its corners. It is closed when each of its edges belongs to exactly two triangles.
+			std::vector<std::vector<int32>> Of(N); for (int32 i = 0; i < int32(M.Tris.size()); ++i) Of[M.Piece[i]].push_back(i);
+			std::map<std::string, int32> Inward; std::map<std::string, FVector> First; int32 Trunks = 0, Loose = 0;
+			for (int32 p = 0; p < N; ++p)
+			{
+				if (Role[p] == TEXT("ground") || Role[p] == TEXT("track_solid") || Of[p].empty()) continue;
+				std::unordered_map<uint64, int32> Corner; std::vector<int32> Up; std::vector<std::array<int32, 3>> Face;
+				const auto Find = [&Up](int32 a) { while (Up[a] != a) { Up[a] = Up[Up[a]]; a = Up[a]; } return a; };
+				const FBox Box = [&] { FBox B(ForceInit); for (int32 i : Of[p]) for (const FVector3f& V : { M.Tris[i].A, M.Tris[i].B, M.Tris[i].C }) B += FVector(V); return B; }();
+				for (int32 i : Of[p])
+				{
+					std::array<int32, 3> F;
+					int32 k = 0; for (const FVector3f& V : { M.Tris[i].A, M.Tris[i].B, M.Tris[i].C })
+					{
+						const FVector Q = (FVector(V) - Box.Min) * 10; const uint64 Key = (uint64(llround(Q.X)) << 42) | (uint64(llround(Q.Y)) << 21) | uint64(llround(Q.Z));   // to a millimetre
+						const auto [It, bNew] = Corner.try_emplace(Key, int32(Up.size())); if (bNew) Up.push_back(It->second); F[k++] = It->second;
+					}
+					Up[Find(F[1])] = Find(F[0]); Up[Find(F[2])] = Find(F[0]); Face.push_back(F);
+				}
+				struct FPart { std::unordered_map<uint64, int32> Edges; double Volume = 0; FVector Mid = FVector::ZeroVector; int32 Count = 0; }; std::map<int32, FPart> Parts;
+				for (size_t f = 0; f < Face.size(); ++f) { FPart& P = Parts[Find(Face[f][0])]; const FTri& T = M.Tris[Of[p][f]]; P.Mid += (FVector(T.A) + FVector(T.B) + FVector(T.C)) / 3; ++P.Count; }
+				for (auto& [Id, P] : Parts) P.Mid /= P.Count;
+				for (size_t f = 0; f < Face.size(); ++f)
+				{
+					FPart& P = Parts[Find(Face[f][0])]; const FTri& T = M.Tris[Of[p][f]]; const FVector A = FVector(T.A) - P.Mid, B = FVector(T.B) - P.Mid, C = FVector(T.C) - P.Mid;
+					P.Volume += (A | (B ^ C)) / 6e6;   // m³, and more than nothing when the faces look outward
+					for (int32 e = 0; e < 3; ++e) { const int32 a = Face[f][e], b = Face[f][(e + 1) % 3]; ++P.Edges[(uint64(std::min(a, b)) << 32) | uint64(std::max(a, b))]; }
+				}
+				bool bWhole = Parts.size() > 0;
+				for (const auto& [Id, P] : Parts)
+				{
+					bool bClosed = true; for (const auto& [E, Uses] : P.Edges) if (Uses != 2) { bClosed = false; break; }
+					if (!bClosed) { bWhole = false; continue; }
+					if (P.Volume < -0.001) { const std::string Who = TCHAR_TO_UTF8(*Called[p]); if (!Inward[Who]++) First[Who] = P.Mid; }
+				}
+				// 3. A hull or a trunk is closed, faces outward, and stops a ray from inside as well as from outside.
+				if (Role[p] != TEXT("trunk")) continue;
+				++Trunks;
+				const FVector Mid = Box.GetCenter(), Out = Mid + FVector(Box.GetExtent().X + 200, 0, 0); const auto Own = [p](int32 q) { return q == p; };
+				FTouch In, From; if (!bWhole || !M.Sweep(Mid, Out, 0, In, Own) || !M.Sweep(Out, Mid, 0, From, Own)) ++Loose;
+			}
+			ExpectText(Loose == 0, FString::Printf(TEXT("Maps: %hs: %d of %d hulls and trunks are open, or don't stop a ray from inside and from outside"), Name, Loose, Trunks));
+			for (const auto& [Who, Count] : Inward)
+			{
+				const auto K = Known.find(Who); const FVector At = First[Who];
+				ExpectText(K != Known.end() && Count <= K->second, FString::Printf(TEXT("Maps: %hs: %d closed parts of %hs are inside out, so they stop nothing that comes from outside. The first is at %.0f, %.0f, %.0f m"), Name, Count, Who.c_str(), At.X / 100, At.Y / -100, At.Z / 100));
+			}
+		}
+		Expect(Maps > 0, "Maps: no map file found");
+	}
+
 	/** The ground of a map stops what comes at the side a face looks to and lets through what comes from behind, as Unreal does. The harness stopped both, so cars hung under floors that the game drives up through. */
 	static void TestGroundStopsFromItsFaceOnly()
 	{
@@ -898,6 +993,7 @@ namespace
 
 int TestMechanics(const std::string& Repo, const std::string& Maps)
 {
+	MapsFolder = Maps;
 	GLogLevel = ELogVerbosity::Error;
 	FStage::Wake(Repo);
 	if (!FStage::LoadMap(Maps, "Coast"))
@@ -919,6 +1015,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps)
 		{ "maxact_hear_cache_invalidation", TestMaxActHearCache },
 		{ "round_time_keeps_step", TestRoundTimeKeepsStep },
 		{ "ground_stops_from_its_face_only", TestGroundStopsFromItsFaceOnly },
+		{ "every_map_stops_the_right_way", TestEveryMapStopsTheRightWay },
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
 	};
 
