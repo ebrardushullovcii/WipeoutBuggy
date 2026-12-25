@@ -116,7 +116,7 @@ Backspace starts the race over at any time.
 
 F1 opens a menu for trying things out while you play. Changes work right away.
 
-On the ship, corn field, airport, ski valley and moon, **Garage test drive** puts the car facing either door. **Ship test drives** starts on either side of the round jump or the folding pool sign. **Airport test drives** puts you at the runway chevrons, the engine test circle, the back of the HOME sign or the view of the terminal from the garage. Press Enter to return to the same approach.
+On the ship, corn field, airport, ski valley and moon, **Garage test drive** puts the car facing either door. **Ship test drives** starts on either side of the round jump or the folding pool sign. **Airport test drives** puts you at the runway chevrons, the engine test circle, the back of the HOME sign or the view of the terminal from the garage. **Ski test drives** starts beside the red or blue piste markings. **Moon test drives** faces Earth on the climb out of the crater. Press Enter to return to the same approach.
 
 **With the mouse:** click a page, a line or a value. Numbers have a slider to drag, and − and + that keep going while you hold them. The wheel scrolls, or changes the value it's over. The round arrow resets a line, and "Reset this page" the whole page. The game keeps running and you keep driving with the keyboard.
 
