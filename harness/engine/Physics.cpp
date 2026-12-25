@@ -88,11 +88,11 @@ bool SweepCapsule(const FVector& P, const FVector& Q, double R, const FVector& A
 }
 bool SweepTri(const FTri& T, const FVector& A, const FVector& Way, double Radius, FTouch& Best)
 {
-	const FVector P = D3(T.A), Q = D3(T.B), R = D3(T.C); FVector N = (Q - P) ^ (R - P); const double L = N.Size(); if (L < 1e-9) return false; N = N / L;
+	const FVector P = D3(T.A), Q = D3(T.B), R = D3(T.C), QP = Q - P, RawN = QP ^ (R - P); const double L = RawN.Size(); if (L < 1e-9) return false; FVector N = RawN / L;
 	double Dist = (A - P) | N; if (Dist < 0) { N = -N; Dist = -Dist; }
 	// Whatever hits exactly the line between two triangles belongs to both. Without this little bit it would belong to neither, and fall through the ground.
 	const double Edge = -1e-7 * L * L;
-	const auto Inside = [&](const FVector& X) { const FVector n = (Q - P) ^ (R - P); const double u = ((Q - P) ^ (X - P)) | n, v = ((R - Q) ^ (X - Q)) | n, w = ((P - R) ^ (X - R)) | n; return u >= Edge && v >= Edge && w >= Edge; };
+	const auto Inside = [&](const FVector& X) { return ((QP ^ (X - P)) | RawN) >= Edge && (((R - Q) ^ (X - Q)) | RawN) >= Edge && (((P - R) ^ (X - R)) | RawN) >= Edge; };
 	const double Down = Way | N;
 	if (Radius <= 0) { if (Down >= 0) return false; const double t = Dist / -Down; if (t > 1 || t >= Best.Time) return false; const FVector X = A + Way * t; if (!Inside(X)) return false; Best.Time = t; Best.Center = Best.Point = X; Best.Normal = N; Best.bInside = false; return true; }
 	if (Dist < Radius)

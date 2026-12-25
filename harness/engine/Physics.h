@@ -52,16 +52,36 @@ struct FRigid
 template <class F> bool FTriMesh::Sweep(const FVector& A, const FVector& B, double Radius, FTouch& Best, F&& Take) const
 {
 	if (Nodes.empty()) return false;
-	const FVector Way = B - A; const double Inv[3] = { Way.X ? 1 / Way.X : 1e30, Way.Y ? 1 / Way.Y : 1e30, Way.Z ? 1 / Way.Z : 1e30 }, From[3] = { A.X, A.Y, A.Z };
-	const auto Enter = [&](const FNode& N) { const double Lo[3] = { N.Min.X - Radius, N.Min.Y - Radius, N.Min.Z - Radius }, Hi[3] = { N.Max.X + Radius, N.Max.Y + Radius, N.Max.Z + Radius }; double T0 = 0, T1 = Best.Time; for (int k = 0; k < 3; ++k) { double a = (Lo[k] - From[k]) * Inv[k], b = (Hi[k] - From[k]) * Inv[k]; if (a > b) std::swap(a, b); if (a > T0) T0 = a; if (b < T1) T1 = b; } return T0 <= T1 ? T0 : 2.; };
-	bool bAny = false; struct { int32 N; double T; } Stack[96]; int Top = 0; Stack[Top++] = { 0, Enter(Nodes[0]) };
+	const FVector Way = B - A;
+	const double InvX = Way.X ? 1 / Way.X : 1e30, InvY = Way.Y ? 1 / Way.Y : 1e30, InvZ = Way.Z ? 1 / Way.Z : 1e30;
+	const auto Enter = [&](const FNode& N)
+	{
+		double T0 = 0, T1 = Best.Time;
+		{ double a = (double(N.Min.X) - Radius - A.X) * InvX, b = (double(N.Max.X) + Radius - A.X) * InvX; if (a > b) std::swap(a, b); if (a > T0) T0 = a; if (b < T1) T1 = b; }
+		{ double a = (double(N.Min.Y) - Radius - A.Y) * InvY, b = (double(N.Max.Y) + Radius - A.Y) * InvY; if (a > b) std::swap(a, b); if (a > T0) T0 = a; if (b < T1) T1 = b; }
+		{ double a = (double(N.Min.Z) - Radius - A.Z) * InvZ, b = (double(N.Max.Z) + Radius - A.Z) * InvZ; if (a > b) std::swap(a, b); if (a > T0) T0 = a; if (b < T1) T1 = b; }
+		return T0 <= T1 ? T0 : 2.;
+	};
+	const double RootT = Enter(Nodes[0]); if (RootT > Best.Time) return false;
+	const bool bHasPiece = !Piece.empty(), bHasSurface = !Surface.empty();
+	bool bAny = false; struct { int32 N; double T; } Stack[96]; int Top = 0; Stack[Top++] = { 0, RootT };
 	while (Top)
 	{
 		const auto S = Stack[--Top]; if (S.T > Best.Time) continue;
 		const FNode& N = Nodes[S.N];
-		if (N.Count) { for (int32 i = N.Left; i < N.Left + N.Count; ++i) if (Take(Piece.empty() ? 0 : Piece[i]) && SweepTri(Tris[i], A, Way, Radius, Best)) { Best.Face = i; Best.Piece = Piece.empty() ? 0 : Piece[i]; Best.Surface = Surface.empty() ? 0 : Surface[i]; bAny = true; } continue; }
+		if (N.Count)
+		{
+			const int32 End = N.Left + N.Count;
+			for (int32 i = N.Left; i < End; ++i)
+			{
+				const int32 P = bHasPiece ? Piece[i] : 0;
+				if (Take(P) && SweepTri(Tris[i], A, Way, Radius, Best)) { Best.Face = i; Best.Piece = P; Best.Surface = bHasSurface ? Surface[i] : 0; bAny = true; }
+			}
+			continue;
+		}
 		const double L = Enter(Nodes[N.Left]), R = Enter(Nodes[N.Left + 1]);
-		if (L <= R) { if (R <= 1) Stack[Top++] = { N.Left + 1, R }; if (L <= 1) Stack[Top++] = { N.Left, L }; } else { if (L <= 1) Stack[Top++] = { N.Left, L }; if (R <= 1) Stack[Top++] = { N.Left + 1, R }; }
+		if (L <= R) { if (R <= Best.Time) Stack[Top++] = { N.Left + 1, R }; if (L <= Best.Time) Stack[Top++] = { N.Left, L }; }
+		else { if (L <= Best.Time) Stack[Top++] = { N.Left, L }; if (R <= Best.Time) Stack[Top++] = { N.Left + 1, R }; }
 	}
 	return bAny;
 }

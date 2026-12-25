@@ -221,7 +221,7 @@ void UWorld::RunTick_(FTickFunction* F, float Dt)
 	if (F->TickInterval > 0) { F->Wait_ += Dt; if (F->Wait_ < F->TickInterval) return; D = F->Wait_; F->Wait_ = 0; }
 	if (F->Comp_) F->Comp_->TickComponent(D * (F->Actor_ ? F->Actor_->CustomTimeDilation : 1.f), bPausedFrame_ ? LEVELTICK_PauseTick : LEVELTICK_All, static_cast<FActorComponentTickFunction*>(F)); else F->Actor_->TickActor_(D * F->Actor_->CustomTimeDilation, bPausedFrame_);
 }
-void UWorld::RunTicks_(ETickingGroup G, float Dt) { Now_ = G; for (size_t i = 0; i < Ticks_.size(); ++i) RunTick_(Ticks_[i], Dt); }
+void UWorld::RunTicks_(ETickingGroup G, float Dt) { Now_ = G; for (size_t i = 0; i < Ticks_.size(); ++i) { FTickFunction* F = Ticks_[i]; if (F->Done_ == Frame_ || !F->bOn_ || !F->bHere_ || F->TickGroup > G) continue; RunTick_(F, Dt); } }
 void UWorld::Step(float Real)
 {
 	++Frame_; ++GFrameCounter; bPausedFrame_ = bPaused_; FApp::Delta_ = Real; FApp::Now_ += Real; FCoreDelegates::OnBeginFrame.Broadcast(); RealTimeSeconds += Real; const float Dt = FMath::Clamp(Real * Settings_->TimeDilation, Settings_->MinUndilatedFrameTime, Settings_->MaxUndilatedFrameTime);
@@ -264,16 +264,33 @@ bool UWorld::Touch_(TArray<FOverlapResult>* Out, const FVector& P, const FQuat& 
 // ---- the car against the world
 static void Contacts(UWorld* W, UPrimitiveComponent* C, FRigid& B, double Dt, std::vector<FContact>& Out)
 {
-	const double Margin = (B.V.Size() + B.W.Size() * B.Reach) * Dt + 2; const FVector Mid = B.Center(), E(B.Reach + Margin); static const FCollisionQueryParams None; std::vector<FVector> At(B.Balls.size()); for (size_t i = 0; i < At.size(); ++i) At[i] = B.X + B.R.RotateVector(B.Balls[i].At);
+	const double Margin = (B.V.Size() + B.W.Size() * B.Reach) * Dt + 2; const FVector Mid = B.Center(), E(B.Reach + Margin); static const FCollisionQueryParams None;
+	static std::vector<FVector> At, P; At.resize(B.Balls.size()); for (size_t i = 0; i < At.size(); ++i) At[i] = B.X + B.R.RotateVector(B.Balls[i].At);
 	const auto Blocks = [&](UPrimitiveComponent* O) { if (O == C || !O->Queries_() || O->On_ != ECollisionEnabled::QueryAndPhysics || O->Owner_ == C->Owner_ || !O->Owner_->bSolid_ || O->Resp_.R_[C->Type_] != ECR_Block || C->Resp_.R_[O->Type_] != ECR_Block) return false; for (AActor* A : C->Skip_) if (A == O->Owner_) return false; return true; };
-	struct FNear { double Gap; FVector P, N; }; std::vector<std::vector<FNear>> L(At.size()); const auto Keep = [&](UPrimitiveComponent* O, const FTransform* X) { for (size_t i = 0; i < At.size(); ++i) { auto& K = L[i]; if (K.empty()) continue; std::sort(K.begin(), K.end(), [](const FNear& a, const FNear& b) { return a.Gap < b.Gap; }); std::vector<FNear> Good; for (const FNear& n : K) { bool bNew = true; for (const FNear& g : Good) if (((n.P - g.P) | g.N) <= 0.5) { bNew = false; break; } if (bNew) { Good.push_back(n); FContact T; T.Point = X ? X->T + X->R.RotateVector(n.P) : n.P; T.Normal = X ? X->R.RotateVector(n.N) : n.N; T.Gap = n.Gap; T.Other = O; Out.push_back(T); if (Good.size() == 3) break; } } K.clear(); } };
+	struct FNear { double Gap; FVector P, N; }; static std::vector<std::vector<FNear>> L; if (L.size() < At.size()) L.resize(At.size()); for (size_t i = 0; i < At.size(); ++i) L[i].clear();
+	const auto Keep = [&](UPrimitiveComponent* O, const FTransform* X)
+	{
+		for (size_t i = 0; i < At.size(); ++i)
+		{
+			auto& K = L[i]; if (K.empty()) continue;
+			std::sort(K.begin(), K.end(), [](const FNear& a, const FNear& b) { return a.Gap < b.Gap; });
+			FNear Good[3]; int GoodN = 0;
+			for (const FNear& n : K)
+			{
+				bool bNew = true; for (int j = 0; j < GoodN; ++j) if (((n.P - Good[j].P) | Good[j].N) <= 0.5) { bNew = false; break; }
+				if (bNew) { Good[GoodN++] = n; FContact T; T.Point = X ? X->T + X->R.RotateVector(n.P) : n.P; T.Normal = X ? X->R.RotateVector(n.N) : n.N; T.Gap = n.Gap; T.Other = O; Out.push_back(T); if (GoodN == 3) break; }
+			}
+			K.clear();
+		}
+	};
 	// Most triangles are thrown out by their plane or their box, for the whole body first and then for each ball.
-	const auto Touch = [&](const FTri& T, const FVector& A, const FVector& N, const FVector3f& Lo, const FVector3f& Hi, const FVector& M, const std::vector<FVector>& P)
+	const auto Touch = [&](const FTri& T, const FVector& A, const FVector& N, const FVector3f& Lo, const FVector3f& Hi, const FVector& M, const std::vector<FVector>& BallsAt)
 	{
 		if (std::abs((M - A) | N) > E.X) return;
-		for (size_t i = 0; i < P.size(); ++i)
+		for (size_t i = 0; i < BallsAt.size(); ++i)
 		{
-			const FVector& X = P[i]; const double r = B.Balls[i].R + Margin; if (std::abs((X - A) | N) > r || X.X + r < Lo.X || X.X - r > Hi.X || X.Y + r < Lo.Y || X.Y - r > Hi.Y || X.Z + r < Lo.Z || X.Z - r > Hi.Z) continue;
+			const FVector& X = BallsAt[i]; const double r = B.Balls[i].R + Margin;
+			if (X.X + r < Lo.X || X.X - r > Hi.X || X.Y + r < Lo.Y || X.Y - r > Hi.Y || X.Z + r < Lo.Z || X.Z - r > Hi.Z || std::abs((X - A) | N) > r) continue;
 			const FVector Q = NearestOnTri(T, X), D = X - Q; const double d = D.Size(); if (d > r) continue; L[i].push_back({ d - B.Balls[i].R, Q, d > 1e-4 ? D / d : N });
 		}
 	};
@@ -300,23 +317,40 @@ static void Contacts(UWorld* W, UPrimitiveComponent* C, FRigid& B, double Dt, st
 			if (Ok > 0) Keep(O, nullptr);
 		}
 	}
-	const auto Test = [&](const FTri& T, const FVector& M, const std::vector<FVector>& P) { FVector A, N; FVector3f Lo, Hi; if (!Plane(T, A, N)) return; Box(T, Lo, Hi); Touch(T, A, N, Lo, Hi, M, P); };
+	const auto Test = [&](const FTri& T, const FVector& M, const std::vector<FVector>& BallsAt) { FVector A, N; FVector3f Lo, Hi; if (!Plane(T, A, N)) return; Box(T, Lo, Hi); Touch(T, A, N, Lo, Hi, M, BallsAt); };
 	for (UPrimitiveComponent* O : W->Solids_)
 	{
-		if (!O->bSolidStale_ && !O->Solid_) continue; const FSolid* S = O->Solid(); if (!S) continue; const double R = S->Reach + E.X; if (FVector::DistSquared(O->GetComponentLocation(), Mid) > R * R || !Blocks(O)) continue; const FTransform X = Bare(O); std::vector<FVector> P(At.size()); for (size_t i = 0; i < P.size(); ++i) P[i] = X.R.UnrotateVector(At[i] - X.T); const FVector M = X.R.UnrotateVector(Mid - X.T);
+		if (!O->bSolidStale_ && !O->Solid_) continue; const FSolid* S = O->Solid(); if (!S) continue; const double R = S->Reach + E.X; if (FVector::DistSquared(O->GetComponentLocation(), Mid) > R * R || !Blocks(O)) continue; const FTransform X = Bare(O); P.resize(At.size()); for (size_t i = 0; i < P.size(); ++i) P[i] = X.R.UnrotateVector(At[i] - X.T); const FVector M = X.R.UnrotateVector(Mid - X.T);
 		if (S->Mesh) S->Mesh->Near(M - E, M + E, [&](int32 i) { Test(S->Mesh->Tris[i], M, P); return true; }); for (const auto& K : S->Capsules) for (size_t i = 0; i < P.size(); ++i) { const FVector Q = NearestOnLine(K.A, K.B, P[i]), D = P[i] - Q; const double d = D.Size(), g = d - K.R - B.Balls[i].R; if (g < Margin) { const FVector N = d > 1e-4 ? D / d : FVector(0, 0, 1); L[i].push_back({ g, Q + N * K.R, N }); } } Keep(O, &X);
 	}
 }
 void UWorld::Physics_(double Dt)
 {
-	constexpr double Step = 0.008333; PhysicsLeft_ += FMath::Min(Dt, 0.05); struct FBump { UPrimitiveComponent* C, * O; FVector J; FHitResult H; }; std::vector<FBump> Bumps; std::vector<UPrimitiveComponent*> Bodies; for (UPrimitiveComponent* C : Solids_) if (C->Rigid) { Bodies.push_back(C); if (C->BodyInstance.bStale_) C->Weigh_(); FRigid& B = *C->Rigid; B.Linear = C->BodyInstance.LinearDamping; B.Angular = C->BodyInstance.AngularDamping; B.MaxSpin = C->BodyInstance.MaxSpin_; if (C->Phys_) { B.Friction = C->Phys_->Friction; B.Bounce = C->Phys_->Restitution; } }
+	constexpr double Step = 0.008333; PhysicsLeft_ += FMath::Min(Dt, 0.05); struct FBump { UPrimitiveComponent* C, * O; FVector J; FHitResult H; };
+	static std::vector<FBump> Bumps, By; static std::vector<UPrimitiveComponent*> Bodies; static std::vector<FContact> L; static std::vector<AActor*> AsyncActors;
+	Bumps.clear(); Bodies.clear();
+	for (UPrimitiveComponent* C : Solids_) if (C->Rigid) { Bodies.push_back(C); if (C->BodyInstance.bStale_) C->Weigh_(); FRigid& B = *C->Rigid; B.Linear = C->BodyInstance.LinearDamping; B.Angular = C->BodyInstance.AngularDamping; B.MaxSpin = C->BodyInstance.MaxSpin_; if (C->Phys_) { B.Friction = C->Phys_->Friction; B.Bounce = C->Phys_->Restitution; } }
+	size_t AsyncActorsCount = 0;
+	const auto CollectAsync = [&]() { AsyncActors.clear(); AsyncActorsCount = Actors_.size(); for (size_t i = 0; i < AsyncActorsCount; ++i) if (Actors_[i]->bAsyncPhysicsTickEnabled) AsyncActors.push_back(Actors_[i]); };
+	if (PhysicsLeft_ >= Step - 1e-6) CollectAsync();
 	while (PhysicsLeft_ >= Step - 1e-6)
 	{
-		PhysicsLeft_ -= Step; PhysicsTime_ += Step; for (size_t i = 0; i < Actors_.size(); ++i) if (Actors_[i]->bAsyncPhysicsTickEnabled && !Actors_[i]->bGoing_ && Actors_[i]->bBegun_) Actors_[i]->AsyncPhysicsTickActor(float(Step), float(PhysicsTime_));
+		PhysicsLeft_ -= Step; PhysicsTime_ += Step;
+		if (Actors_.size() != AsyncActorsCount) CollectAsync();
+		for (size_t i = 0; i < AsyncActors.size(); ++i) { AActor* A = AsyncActors[i]; if (A->bAsyncPhysicsTickEnabled && !A->bGoing_ && A->bBegun_) A->AsyncPhysicsTickActor(float(Step), float(PhysicsTime_)); }
 		for (UPrimitiveComponent* C : Bodies)
 		{
-			FRigid& B = *C->Rigid; if (C->On_ == ECollisionEnabled::NoCollision) { B.Forces(Step); B.Move(Step); continue; } B.Forces(Step); std::vector<FContact> L; Contacts(this, C, B, Step, L); for (FContact& K : L) if (K.Other && K.Other->Rigid) K.Mate = K.Other->Rigid.get(); if (!L.empty()) B.Solve(L, Step); B.Move(Step);
-			std::map<UPrimitiveComponent*, FBump> By; std::vector<UPrimitiveComponent*> Order; for (const FContact& K : L) if (K.Push > 0) { auto [It, bNew] = By.try_emplace(K.Other); FBump& U = It->second; if (bNew) { Order.push_back(K.Other); U.C = C; U.O = K.Other; } U.J += K.Normal * K.Push; if (bNew || K.Push > U.H.PenetrationDepth) { U.H.PenetrationDepth = float(K.Push); U.H.ImpactPoint = U.H.Location = K.Point; U.H.ImpactNormal = U.H.Normal = K.Normal; U.H.Comp_ = K.Other; U.H.bBlockingHit = 1; } } for (UPrimitiveComponent* O : Order) { const FBump& U = By[O]; Bumps.push_back(U); if (O->Rigid) { FBump X = U; X.C = O; X.O = C; X.J = -U.J; X.H.ImpactNormal = X.H.Normal = -U.H.Normal; X.H.Comp_ = C; Bumps.push_back(X); } }
+			FRigid& B = *C->Rigid; if (C->On_ == ECollisionEnabled::NoCollision) { B.Forces(Step); B.Move(Step); continue; } B.Forces(Step); L.clear(); Contacts(this, C, B, Step, L); for (FContact& K : L) if (K.Other && K.Other->Rigid) K.Mate = K.Other->Rigid.get(); if (!L.empty()) B.Solve(L, Step); B.Move(Step);
+			By.clear();
+			for (const FContact& K : L) if (K.Push > 0)
+			{
+				FBump* Found = nullptr; for (FBump& U : By) if (U.O == K.Other) { Found = &U; break; }
+				const bool bNew = !Found;
+				if (bNew) { By.emplace_back(); Found = &By.back(); Found->C = C; Found->O = K.Other; }
+				Found->J += K.Normal * K.Push;
+				if (bNew || K.Push > Found->H.PenetrationDepth) { Found->H.PenetrationDepth = float(K.Push); Found->H.ImpactPoint = Found->H.Location = K.Point; Found->H.ImpactNormal = Found->H.Normal = K.Normal; Found->H.Comp_ = K.Other; Found->H.bBlockingHit = 1; }
+			}
+			for (const FBump& U : By) { Bumps.push_back(U); if (U.O->Rigid) { FBump X = U; X.C = U.O; X.O = C; X.J = -U.J; X.H.ImpactNormal = X.H.Normal = -U.H.Normal; X.H.Comp_ = C; Bumps.push_back(X); } }
 		}
 	}
 	bByPhysics = true; for (UPrimitiveComponent* C : Bodies) if (C->Rigid) C->SetWorld_(FTransform(C->Rigid->R, C->Rigid->X, C->GetComponentScale()), ETeleportType::None); bByPhysics = false;
