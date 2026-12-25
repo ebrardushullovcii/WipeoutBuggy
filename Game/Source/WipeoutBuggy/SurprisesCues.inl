@@ -13,3 +13,8 @@
 // Dustin. The vacuum itself is a loop of the arsenal, "mother_vacuum_loop". art/finds/dustin/README.md says what each moment should sound like.
 { "DustinHere", { { TEXT("chest_appear"), 1.f, 1.3f } } }, { "DustinLands", { { TEXT("rubber_boing"), 1.f, .7f }, { TEXT("loot_drop"), 1.f, 1.2f, 0.f, .7f } } }, { "DustinHop", { { TEXT("rubber_boing"), 1.f, 1.2f }, { TEXT("xp_large"), 1.f, 1.f, .1f } } },
 { "DustinGulp", { { TEXT("xp_small") } } }, { "DustinBurp", { { TEXT("gulp_burp"), 1.f, 1.15f } } }, { "DustinFlies", { { TEXT("rubber_deflate"), 1.f, 1.1f } } },
+// The small ones of the five new maps borrow as well. docs/small-surprises-new-maps.md says what each moment is.
+{ "MicePop", { { TEXT("shopping_cart_squeak"), 1.f, 1.6f } } }, { "MiceBonk", { { TEXT("pinball_bonk") }, { TEXT("shopping_cart_squeak"), 1.f, 1.9f, .12f } } }, { "MiceAll", { { TEXT("small_voice_cheer"), 1.f, 1.3f } } },
+{ "CowUfo", { { TEXT("ufo_grab"), 1.f, .8f } } }, { "CowDrop", { { TEXT("ufo_drop") } } }, { "CowBounce", { { TEXT("bumper_boing"), 1.f, .7f }, { TEXT("swan_honk"), 1.f, .8f, .1f } } },
+{ "CowBack", { { TEXT("mother_slurp") }, { TEXT("xp_large"), 1.f, 1.f, .15f } } }, { "CowLands", { { TEXT("grandpa_lands") }, { TEXT("swan_honk"), 1.f, .7f, .5f } } },
+{ "SoupBark", { { TEXT("fluffy_bark") } } }, { "SoupSlurp", { { TEXT("slushie_drinks"), 1.f, 1.2f } } }, { "SoupGot", { { TEXT("samples_lick") }, { TEXT("car_repair_done"), 1.f, 1.f, .3f } } }, { "SoupGone", { { TEXT("gulp_burp"), 1.f, 1.2f } } },

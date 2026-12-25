@@ -167,6 +167,10 @@ PIECES['norbert-loose'] = {n: {} for n in ('Sign_Ground', 'Sign_Ground_2', 'Sign
 PIECES.update({'lunch-break': dict(LunchHorn={}), 'gull-heist': dict(Nest={}), 'mirage': dict(Mirage=dict(shadow=0)), 'mirage-dive': dict(DiveHeap=dict(root='DiveHeap_LOD0', shadow=0)),
                'safety-inspection': {n: dict(root=n + '_LOD0') for n in ('InspectionSign', 'HatCrate')},
                'plughole-burps': dict(**{n: dict(root=n + '_LOD0') for n in ('Piano', 'Fridge', 'TelephoneBox', 'LeftBoot', 'FishingRod', 'Sofa', 'WeedyChest')}, OldBathtub=dict(root='Bathtub_LOD0'), Burp_Shadow=dict(root='Shadow', shadow=0))})
+# The small surprises of the five new maps, as their guides in art/small-surprises/new-maps say. Their GLB files lie next to the guides.
+PIECES.update({'crater-mice': dict(CraterMouse={}, MouseBurrow=dict(root='MouseBurrow_LOD0', shadow=0)),
+               'return-to-sender': dict(ReturnCow={}, ReturnSaucer=dict(root='ReturnSaucer_LOD0'), CowTarget=dict(root='CowTarget_LOD0', shadow=0)),
+               'soup-to-go': dict(SoupSkier={})})
 LOOPS = re.compile(LOOPS.pattern + r'|^Nest_Sway$|^Drive$|Chest_Sit|Chest_Run|Chest_Spilled|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
 ONCE.add('Kraken_WalkTheDog')
 
