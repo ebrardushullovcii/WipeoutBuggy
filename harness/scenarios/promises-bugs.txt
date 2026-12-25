@@ -11,7 +11,7 @@ seconds: 25
 rounds: 1
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
-drop: PersonalWave
+drop: PersonalWave, none instead
 place: -115 -33 0
 
 # 1. DiscoBall Conga Line deals 0 DPS to solo bosses (Base DiscoBall hits them)

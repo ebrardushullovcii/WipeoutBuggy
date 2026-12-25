@@ -42,6 +42,10 @@ namespace LongPictures
 	static int32 Count = 0;
 	static double Longest = 0.0;
 	static FString LongestWhy;
+	/** Long pictures made on purpose: how often, and when the last one was. */
+	static int32 Made = 0;
+	static double MadeAt = 0.0;
+	static bool bJustMade = false;
 
 	static UWorld* GameWorld()
 	{
@@ -67,6 +71,7 @@ namespace LongPictures
 			Why += FString::Printf(TEXT(", %d waited for, memory cleared for %.0f ms"), Waited, ClearMs);
 			if (const double Game = FPlatformTime::ToMilliseconds(GGameThreadTime), Draw = FPlatformTime::ToMilliseconds(GRenderThreadTime); Game > 0.0 || Draw > 0.0)
 				Why += FString::Printf(TEXT(". Game thread %.0f ms, drawing %.0f ms, graphics card %.0f ms"), Game, Draw, FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
+			if (bJustMade) Why += TEXT(". Made on purpose, from F1");
 			++Count;
 			if (Took > Longest) { Longest = Took; LongestWhy = Why; }
 			UE_LOG(LogTemp, Display, TEXT("Long picture: %.0f ms, %.1f s after %s opened. %s"), Took, Now - OpenedAt, *World->GetMapName(), *Why);
@@ -74,6 +79,13 @@ namespace LongPictures
 		LastPicture = Now;
 		Arrived.Reset(); ArrivedCount = 0; ClearMs = 0.0;
 		WaitedAt = FSpeedCount::BlockingLoads;
+		bJustMade = false;
+		if (Made > 0 && World && World->HasBegunPlay() && Now - MadeAt >= (Made == 1 ? 5.0 : 1.0))
+		{
+			FPlatformProcess::Sleep(0.25f);
+			MadeAt = FPlatformTime::Seconds();
+			bJustMade = true;
+		}
 		return true;
 	}
 
@@ -85,11 +97,16 @@ namespace LongPictures
 
 	void Turn() { bOn = !bOn; Count = 0; Longest = 0.0; LongestWhy.Reset(); }
 
+	int32 Practice() { return Made; }
+	void SetPractice(int32 Way) { Made = FMath::Clamp(Way, 0, 2); MadeAt = FPlatformTime::Seconds(); }
+
 	static void Begin()
 	{
 		FString Tests;
 		bOn = FParse::Param(FCommandLine::Get(), TEXT("LongPictures")) || FParse::Value(FCommandLine::Get(), TEXT("LongPictures="), Limit) || FParse::Value(FCommandLine::Get(), TEXT("SpeedTest="), Tests);
 		Limit = FMath::Max(Limit, 5.0);
+		FParse::Value(FCommandLine::Get(), TEXT("TryLongPictures="), Made); // the F1 line for a test: 1 or 2
+		Made = FMath::Clamp(Made, 0, 2);
 #if WITH_EDITOR
 		FCoreUObjectDelegates::OnEndLoadPackage.AddLambda([](const FEndLoadPackageContext& Context)
 		{

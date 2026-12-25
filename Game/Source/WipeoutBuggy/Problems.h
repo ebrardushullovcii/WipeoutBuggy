@@ -28,6 +28,9 @@ public:
 	static const TArray<TPair<FString, FString>>& Moments();
 	static void LookAgain() { bOld = true; }
 
+	/** Version, map, wave and so on, as they were at most a second ago. For the crash file. */
+	static inline TCHAR Where[512] = {};
+
 private:
 	static void Show(UWorld* World);
 	static void Finish(UWorld* World, bool bWords);

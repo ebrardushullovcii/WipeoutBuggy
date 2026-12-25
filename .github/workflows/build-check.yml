@@ -32,9 +32,13 @@ jobs:
           git remote add origin "https://github.com/$GITHUB_REPOSITORY"
           git sparse-checkout init --no-cone
           git sparse-checkout set \
+            '/.githooks/**' \
+            '/art/privacy.py' \
             '/Game/Config/**' \
             '/Game/Source/**' \
             '/Game/Tools/**' \
+            '/Game/Friends/**' \
+            '/art/screens/fonts/OFL-*.txt' \
             '/data/**' \
             '/sim/**' \
             '/harness/**' \
@@ -49,8 +53,37 @@ jobs:
       - name: Check that the line under each upgrade path still fits the tower table
         run: python3 harness/path_lines_check.py
 
-      - name: Check that start files for the real game say which version they fit
-        run: python3 harness/test_real.py
+      - name: Test the data and ground checkers
+        run: node --test sim/test/check-data.test.mjs sim/ground.test.mjs
+
+      - name: Test the harness, real game start files, simulation and game tools
+        run: |
+          python3 -m pip install -q numpy
+          for suite in harness sim Game/Tools; do
+            python3 -m unittest discover -s "$suite" -p 'test_*.py'
+          done
+
+      - name: Parse every scenario against the current tables
+        run: |
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "harness")
+          import scenario
+
+          files = sorted(Path("harness/scenarios").glob("*.txt"))
+          if not files:
+              sys.exit("No scenarios found")
+          errors = 0
+          for file in files:
+              try:
+                  scenario.read(str(file))
+              except scenario.Wrong as exc:
+                  print(f"::error file={file}::{exc}")
+                  errors += 1
+          print(f"Read {len(files)} scenarios, {errors} failed")
+          sys.exit(1 if errors else 0)
+          PY
 
       - name: Install build tools
         run: |
@@ -139,6 +172,8 @@ jobs:
             '/Game/Config/**' \
             '/Game/Source/**' \
             '/Game/Tools/**' \
+            '/Game/Friends/**' \
+            '/art/screens/fonts/OFL-*.txt' \
             '/data/**' \
             '/sim/**' \
             '/harness/**'
@@ -173,11 +208,17 @@ jobs:
       - name: Test that the gentler first hour never changes a save that wasn't empty
         run: python3 harness/harness.py firsthour
 
+      - name: Test that the zip a friend sends after F3 has no names or folder paths in it
+        run: python3 harness/harness.py problemzip
+
       - name: Test the tip before the first flyers and how the game reads which towers hit them
         run: python3 harness/harness.py flyers
 
       - name: Test high-risk gameplay systems (rewards, saves, merges, bosses, tow, finds)
         run: python3 harness/harness.py risk
+
+      - name: A car without a weapon plays with its own, as in the real game
+        run: python3 harness/test_no_weapon.py
 
       - name: Play the first eight waves and verify no crashes or errors
         run: |

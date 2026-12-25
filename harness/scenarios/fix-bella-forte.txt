@@ -15,7 +15,7 @@ seconds: 40
 rounds: 3
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
-drop: PersonalWave
+drop: PersonalWave, none instead
 wave 6: 30 SurferNoodles on road 1 from 0 over 15
 
 [BellaForte_FavDrift_Off]

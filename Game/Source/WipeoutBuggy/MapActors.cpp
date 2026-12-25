@@ -120,6 +120,7 @@ void AGeyser::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AGeyser_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
+	Dt = FMath::Min(Dt, 0.05f); // as far as the cars came, and no burst of splashes after a long picture
 	if (FSpeedLab::bNoAnimals) return;
 	Cooldown -= Dt;
 	Burst = FMath::Max(Burst - Dt * 0.9f, 0.f);

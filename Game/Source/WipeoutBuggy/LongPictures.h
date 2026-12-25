@@ -9,4 +9,7 @@ namespace LongPictures
 	FString Told();
 	/** On or off, from the F1 menu. It starts on in a speed test or with -LongPictures. */
 	void Turn();
+	/** Makes long pictures on purpose, to feel what the game does with them: 0 none, 1 one every five seconds, 2 one every second. It starts at none every time. */
+	int32 Practice();
+	void SetPractice(int32 Way);
 }

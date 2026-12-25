@@ -10,7 +10,7 @@ seconds: 30
 rounds: 1
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
-drop: PersonalWave
+drop: PersonalWave, none instead
 wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
 
 [SlushieMachine]

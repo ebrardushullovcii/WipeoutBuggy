@@ -75,3 +75,8 @@ enum class ECsvCustomStatOp : uint8 { Set, Min, Max, Accumulate };
 struct IRenderAssetStreamingManager { void UpdateIndividualRenderAsset(UStreamableRenderAsset*) {} };
 struct IStreamingManager { static IStreamingManager& Get() { static IStreamingManager Only; return Only; } bool IsStreamingEnabled() const { return false; } int32 StreamAllResources(float = 0.f) { return 0; } IRenderAssetStreamingManager& GetRenderAssetStreamingManager() { static IRenderAssetStreamingManager Assets; return Assets; } };
 inline int GetCurrentMaterialQualityLevelChecked() { return 0; }
+// ---- which computer it is, for the zip after F3
+inline const FString GRHIAdapterName(TEXT("Harness card")), GRHIAdapterUserDriverVersion(TEXT("1.0")), GRHIAdapterInternalDriverVersion(TEXT("1.0")), GRHIAdapterDriverDate(TEXT("2026"));
+class FDynamicRHI { public: const TCHAR* GetName() { return TEXT("Harness"); } }; inline FDynamicRHI* GDynamicRHI = nullptr;
+struct FTextureMemoryStats { int64 DedicatedVideoMemory = 0; }; inline void RHIGetTextureMemoryStats(FTextureMemoryStats&) {}
+struct FSystemResolution { int32 ResX = 1920, ResY = 1080, WindowMode = 1; }; inline FSystemResolution GSystemResolution; inline double GStartTime = 0;

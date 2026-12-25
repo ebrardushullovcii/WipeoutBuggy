@@ -16,7 +16,7 @@ set: rules.NonstopFirstSeconds = 0.5
 [lifeguard_t4_default]
 seconds: 10
 moments: yes
-drop: PersonalWave
+drop: PersonalWave, none instead
 place: 32 96 0
 tower: WaterCannon 0/0 on square 11
 tower: LifeguardPost 0/4 on square 10
@@ -27,7 +27,7 @@ in wave 6 after 0.5: enemies 10 TowerBreaker on road 1 at 212
 seconds: 10
 moments: yes
 set: tower_stats.LifeguardPost_Rescue_4_AllyDamageTaken.Value = 0.5
-drop: PersonalWave
+drop: PersonalWave, none instead
 place: 32 96 0
 tower: WaterCannon 0/0 on square 11
 tower: LifeguardPost 0/4 on square 10
@@ -38,7 +38,7 @@ in wave 6 after 0.5: enemies 10 TowerBreaker on road 1 at 212
 #    TapeDamage drops 0.75 -> 0.65 (-13.3%), reducing WaterCannon damage 358.2 -> 337.8 (-5.7%).
 [max_ab_t5]
 seconds: 26
-drop: PersonalWave
+drop: PersonalWave, none instead
 place: 32 96 0
 tower: WaterCannon 0/0 on square 11
 tower: MaxVolume 0/5 on square 10
@@ -52,7 +52,7 @@ in wave 6 after 20.5: enemies 12 SurferNoodles on road 1 at 212
 
 [max_ab_t6]
 seconds: 26
-drop: PersonalWave
+drop: PersonalWave, none instead
 place: 32 96 0
 tower: WaterCannon 0/0 on square 11
 tower: MaxVolume 0/6 on square 10
@@ -68,7 +68,7 @@ in wave 6 after 20.5: enemies 12 SurferNoodles on road 1 at 212
 #    and Reach 10.3->12.2 m widens inner deadzone at 7 m (1064.4 -> 0.0).
 [flamingo_l4_int044]
 seconds: 18
-drop: PersonalWave
+drop: PersonalWave, none instead
 weapon: InflatableFlamingo 4
 place: 22 92 180
 wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
@@ -76,7 +76,7 @@ in wave 6 after 0.5: enemies 12 SurferNoodles near 10 92
 
 [flamingo_l4_int440]
 seconds: 18
-drop: PersonalWave
+drop: PersonalWave, none instead
 weapon: InflatableFlamingo 4
 set: weapon_levels.InflatableFlamingo_4.Interval = 4.4
 place: 22 92 180
@@ -85,7 +85,7 @@ in wave 6 after 0.5: enemies 12 SurferNoodles near 10 92
 
 [flamingo_giant_l3]
 seconds: 12
-drop: PersonalWave
+drop: PersonalWave, none instead
 weapon: InflatableFlamingo 3
 place: 22 92 180
 wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
@@ -93,7 +93,7 @@ in wave 6 after 0.5: enemies 4 BoardGiant near 15 92
 
 [flamingo_giant_l4]
 seconds: 12
-drop: PersonalWave
+drop: PersonalWave, none instead
 weapon: InflatableFlamingo 4
 place: 22 92 180
 wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
@@ -102,7 +102,7 @@ in wave 6 after 0.5: enemies 4 BoardGiant near 15 92
 # 4. BlackHoleDrain L3 -> L4 ("Pulls harder"): Slow clamped at 0.55 and overlap guard drops dmg 198.0 -> 182.0 (-8.1%).
 [drain_l3]
 seconds: 18
-drop: PersonalWave
+drop: PersonalWave, none instead
 weapon: BlackHoleDrain 3
 place: 22 92 180
 wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
@@ -110,7 +110,7 @@ in wave 6 after 0.5: enemies 4 BoardGiant near 15 92
 
 [drain_l4]
 seconds: 18
-drop: PersonalWave
+drop: PersonalWave, none instead
 weapon: BlackHoleDrain 4
 place: 22 92 180
 wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
@@ -133,7 +133,7 @@ in wave 6 after 0.5: enemies 12 SurferNoodles near 15 92
 
 [longer_sharks_l0]
 seconds: 12
-drop: PersonalWave
+drop: PersonalWave, none instead
 weapon: SharkPack 1
 place: 22 92 180
 wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
@@ -141,7 +141,7 @@ in wave 6 after 0.5: enemies 12 SurferNoodles near 15 92
 
 [longer_sharks_l3]
 seconds: 12
-drop: PersonalWave
+drop: PersonalWave, none instead
 weapon: SharkPack 1
 effect: LongerLasting 3
 place: 22 92 180

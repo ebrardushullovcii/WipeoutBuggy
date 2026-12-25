@@ -15,6 +15,7 @@
 | [rules-and-traps.md](rules-and-traps.md) | Design rules with their reasons, dead ends, traps and known gaps in the code |
 | [moments.md](moments.md) | Open any moment of a round in the real game and photograph it. Built by agents on 23 December, not compiled yet |
 | [play-log.md](play-log.md) | The F3 key for problems, the record of every round you play, and how agents read both |
+| [for-friends.md](for-friends.md) | The zip for friends: how to make it, licenses and what is unclear about them, and what the PC checks |
 | [studio-tools.md](studio-tools.md) | Which studio tools we have, and which are ideas for later |
 | [cloud-guide.md](cloud-guide.md) | Who works on which computer, how work gets handed over, rules for models, Blender in the cloud |
 
@@ -143,7 +144,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 |---|---|
 | [testing-the-game.md](testing-the-game.md) | Which automatic tests the game has, and which are missing. Research, only partly built |
 | [promises.md](promises.md) | Audit of every Ready tower, upgrade path, merged tower, weapon, evolution and item against its player-facing text, with seeded harness scenarios |
-| [version-check.md](version-check.md) | A patch for `Build.ps1`, so that a bad test stops a new version |
+| [version-check.md](version-check.md) | How `Build.ps1` stops a failed test from replacing the desktop version |
 | [random-mixes.md](random-mixes.md) | Ranking every weapon and effect at once in the simulation. It only measures |
 | [speed-test.md](speed-test.md) | The fixed speed test: five heavy moments, always the same |
 | [speed-findings.md](speed-findings.md) | The 144 fps target for the slowest 1% of frames, current findings and assignments |
@@ -159,6 +160,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [race-speed.md](race-speed.md) | What a race holds and costs, the switches that price each thing in it, and lighter spectators |
 | [speed-light-and-shadows.md](speed-light-and-shadows.md) | Cheaper light, shadows and picture steps: tests for the PC, one line each. Suggestions from the cloud, 24 December |
 | [speed-materials.md](speed-materials.md) | Which materials cost the graphics card the most in the heaviest moment: counted steps and screen shares, the one cheaper twin that's built, and the PC's runs that prove the rest |
+| [speed-nanite.md](speed-nanite.md) | What Nanite draws and what it doesn't in the two heaviest coast moments, why, and what could switch without a visible change |
 | [speed-old-maps.md](speed-old-maps.md) | What Redwater and the dam draw, counted |
 | [map-speed.md](map-speed.md) | What the hard moment late in a round costs on each of the eight maps, which new map is the heaviest and why, and two small cheaper ways for the cruise ship's loungers and the shrines' numbers. Counted in the cloud, 24 December |
 | [one-paint/](one-paint/README.md) | What a texture can replace: many paints made into one. Ranked list, tools and hooks for the F1 switches |
@@ -190,4 +192,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/harness-missing-assets.md](findings/harness-missing-assets.md) | Audit of missing-asset traps in the headless harness (`crowd.json`, `wildlife.json`, `merged.json`, `items.json`, `DoesPackageExist`), harness-only fixes, runtime error reporting, CI smoke check, and PR #387/#389 verdicts and reruns on `d7909de9` |
 | [findings/static-check.md](findings/static-check.md) | Static analysis of all 347 harness TUs (`clang++`, `g++`, `cppcheck`, `clang-tidy` bugprone/performance/clang-analyzer): 0 provable gameplay bugs, ranked report-only defensive issues, stand-in noise breakdown, one-command runner/config (`harness/static_check.py`), and zero-flood CI recommendations |
 | [findings/threading.md](findings/threading.md) | Threading audit of `Game/Source/WipeoutBuggy` and `harness/`: complete off-thread inventory, 9 fixed threading/race/lock-order bugs with 2-thread ThreadSanitizer proofs, 4 report-only Unreal thread-affinity findings, and full-harness TSan coverage |
-| [findings/uneven-frames.md](findings/uneven-frames.md) | Uneven-frame audit (jitter, 50–250 ms loading spikes, 3 s pauses): complete `Dt`-clamp inventory, Unreal `0.4 s` clamp effects, PR #402/#411 fixes, remaining race/driving findings, and seeded scenarios |
+| [findings/uneven-frames.md](findings/uneven-frames.md) | Uneven-frame audit (jitter, 50–250 ms loading spikes, 3 s pauses): complete `Dt`-clamp inventory, Unreal `0.4 s` clamp effects, PR #402/#411 fixes, the race and driving fixes, and seeded scenarios |

@@ -33,7 +33,7 @@ Textures help when they let **many paints become one**: the game then gives the 
 | `art/race-people` | The spectators with one paint and their lighter versions, also from `bake_far.py` |
 | `Game/Tools/shaders/one_paint_ground.hlsl` | The lighter ground paint |
 | `Game/Source/WipeoutBuggy/OnePaint.h`, `.cpp` | Swaps old and new while playing and remembers the old ones |
-| [hooks.patch](hooks.patch) | Two lines in `SpeedSwitches.cpp` for the newest switches, `OnePeople` and `OneRivals`. `OneCar`, `OnePlants`, `OneTank` and `OneGround` are in `next` already |
+| `Game/Source/WipeoutBuggy/SpeedSwitches.cpp` | Registers `OnePeople` and `OneRivals` alongside the other switches |
 
 ## What the Mac measured
 
@@ -53,7 +53,7 @@ A small picture, commit 630dafd:
 
 ## Try the spectators and the rivals' cars on the PC
 
-1. `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/one-paint/hooks.patch`, then compile.
+1. Compile `next`.
 2. `Game\Tools\Import-OnePaint.ps1 -Only people,rivals`. The races have to be imported.
 3. `-SpeedTest=race_saltrush -SpeedCompare=OnePeople+OneRivals`. Leave `RaceLightPeople` off, because it's another way to make the same spectators lighter. The lines to look at are the drawing thread and the number of drawing orders.
 4. By eye: the spectators from the track, and the rivals' cars up close, where the Nanite buggy had speckles.

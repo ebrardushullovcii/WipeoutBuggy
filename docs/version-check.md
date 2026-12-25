@@ -1,16 +1,10 @@
 # A bad test stops a new version
 
-**A patch for `Build.ps1`, ready to apply. It hasn't run on Windows or with Unreal yet,** only with pretend games that failed on purpose. See [What was tried](#what-was-tried).
-
-```
-git -c core.autocrlf=false apply --3way --ignore-whitespace docs/version-check/version-check.patch
-```
-
-It adds `Game/Tools/Version.ps1`, changes `Build.ps1` and adds a few lines to `how-to-run.md`. The game itself stays the same.
+`Build.ps1` uses `Game/Tools/Version.ps1` to check a build before it replaces the desktop version. See [What was tried](#what-was-tried).
 
 ## Why
 
-Until now `Build.ps1` only looks whether three drives and a round **exist**. A car that got stuck, a drive that never arrived or a round in which nothing happened still replaced the desktop version. Windows PowerShell also often returns no exit code the way `Build.ps1` starts the game, so even a crash may have gone unnoticed.
+Previously `Build.ps1` only looked whether three drives and a round **exist**. A car that got stuck, a drive that never arrived or a round in which nothing happened still replaced the desktop version. Windows PowerShell also often returns no exit code the way `Build.ps1` starts the game, so even a crash may have gone unnoticed.
 
 ## What stops a new version
 
@@ -39,7 +33,7 @@ THE NEW VERSION FAILED ITS CHECK
   Put it on the desktop all the same: .\Build.ps1 -Swap -Anyway
 ```
 
-The desktop version stays as it was, and the new one waits in `PackagedNew`. **`-Swap` refuses it too.** The same goes for versions that were never checked, so a build that already waits there when you apply the patch needs one `.\Build.ps1 -Check`.
+The desktop version stays as it was, and the new one waits in `PackagedNew`. **`-Swap` refuses it too.** The same goes for versions that were never checked, so a build waiting there without results needs one `.\Build.ps1 -Check`.
 
 ## Speed
 

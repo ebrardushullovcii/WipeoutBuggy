@@ -10,6 +10,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps);
 int TestClockReset(const std::string& Repo, const std::string& Maps, bool bDisable367);
 int TestMechanics(const std::string& Repo, const std::string& Maps);
 int TestFirstHour(const std::string& Repo, const std::string& Maps);
+int TestProblemZip(const std::string& Place);
 int TestFlyers(const std::string& Repo, const std::string& Maps);
 int TestSpecials(const std::string& Repo, const std::string& Maps);
 int TestHeights(const std::string& Repo, const std::string& Maps);
@@ -17,6 +18,8 @@ int TestSurprises(const std::string& Repo, const std::string& Maps);
 int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnownBugs, const std::string& OnlyCase);
 int PlayRandom(const std::string& Repo, const std::string& Maps, const std::string& JobFile, const std::string& Out);
 std::string HashRaceWorld(UWorld* W);
+bool RacePays(UWorld* W);
+bool RacePaid(UWorld* W);
 
 namespace
 {
@@ -32,10 +35,12 @@ namespace
 		if (!FStage::LoadMap(A[2], A[3])) { std::puts("no such map"); return 1; }
 		std::string Switches;
 		uint64_t Seed = 1;
+		/** -RacePays: the race counts for the save in -ProfileDir, see RacePays in Rounds.cpp. */ bool bPays = false;
 		for (int i = 4; i < N; ++i)
 		{
-			Switches += std::string(" ") + A[i];
 			const std::string Arg = A[i];
+			if (Arg == "-RacePays") { bPays = true; continue; }
+			Switches += std::string(" ") + A[i];
 			if (Arg.rfind("-RaceSeed=", 0) == 0) Seed = uint64_t(std::strtoull(Arg.c_str() + 10, nullptr, 10));
 			else if (Arg.rfind("-Seed=", 0) == 0) Seed = uint64_t(std::strtoull(Arg.c_str() + 6, nullptr, 10));
 		}
@@ -50,11 +55,13 @@ namespace
 		std::vector<std::pair<int32, std::string>> Checksums;
 		int32 StepNo = 0;
 		const auto Sample = [&](int32 Step) { if (const std::string H = HashRaceWorld(W); !H.empty()) Checksums.emplace_back(Step, H); };
+		if (bPays && !RacePays(W)) { std::puts("this race can't pay"); return 1; }
 		if (ChecksumEvery > 0) Sample(0);
 		while (!FStage::bQuit && W->TimeSeconds < Last && W->RealTimeSeconds < Last * 2)
 		{
 			W->Step(Frames.Next(W->TimeSeconds));
 			++StepNo;
+			if (bPays && RacePaid(W)) break;
 			if (ChecksumEvery > 0 && StepNo % ChecksumEvery == 0) Sample(StepNo);
 		}
 		if (ChecksumEvery > 0 && (StepNo == 0 || StepNo % ChecksumEvery != 0)) Sample(StepNo);
@@ -82,6 +89,7 @@ int main(int N, char** A)
 	if (N == 4 && std::string(A[1]) == "specials") return TestSpecials(A[2], A[3]);
 	if (N == 4 && std::string(A[1]) == "heights") return TestHeights(A[2], A[3]);
 	if (N == 4 && std::string(A[1]) == "surprises") return TestSurprises(A[2], A[3]);
+	if (N == 3 && std::string(A[1]) == "problemzip") return TestProblemZip(A[2]);
 	if (N == 4 && std::string(A[1]) == "firsthour") return TestFirstHour(A[2], A[3]);
 	if (N >= 4 && std::string(A[1]) == "risk")
 	{

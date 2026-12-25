@@ -8,7 +8,7 @@ difficulty: Medium
 fps: 120
 player: idle
 xp: 0
-drop: PersonalWave
+drop: PersonalWave, none instead
 place: 32 96 0
 rounds: 1
 seed: 1

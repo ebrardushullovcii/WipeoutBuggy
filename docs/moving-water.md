@@ -19,17 +19,7 @@ Nothing has to be placed in a level. Redwater has no sea of its own, so it gets 
 
 ## Hook it in
 
-After PR 117 and its patch, in this order. `git apply` changes the files but commits nothing.
-
-```
-git -c core.autocrlf=false apply --3way --ignore-whitespace docs/finale/hooks.patch
-git -c core.autocrlf=false apply --3way --ignore-whitespace docs/moving-water/hooks.patch
-git -c core.autocrlf=false apply --3way --ignore-whitespace docs/moving-water/materials.patch
-```
-
-Skip the first line if that patch is already in. The other two don't need each other.
-
-**`hooks.patch` is C++ and one line of `DefaultGame.ini`.** Without a part of it, this is what's missing:
+The code and materials are in `next`. These files control how the game responds to rising water.
 
 | File | What it does | Without it |
 |---|---|---|
@@ -42,7 +32,7 @@ Skip the first line if that patch is already in. The other two don't need each o
 | `Sea` | A river stops flowing once it has drowned | Its current stays visible in the storm tide |
 | `DefaultGame.ini` | Packs the water for every map | Redwater's flood can be missing in a finished build |
 
-**`materials.patch` changes the water's material and the wet edge on rocks.** It needs the materials built again:
+To rebuild the water material and the wet edge on rocks, run the following command.
 
 ```
 .\Import-Art.ps1 -Only look
@@ -126,7 +116,6 @@ None of these are ebrar's own choices. All can be changed in the two tables or i
 - **The shoreline** at 6 m agreed with the ground at every one of 12,663 places. Finding it takes 23 to 29 ms on a cloud machine, on another thread.
 - **The patched files** show no new errors in a normal compiler with the same stand-in. It can't see mistakes that only Unreal's own headers would show.
 - **The water's shader** compiles in a normal shader compiler. Unreal's own hasn't seen it.
-- **The patches** apply after PR 117's, with Unix and with Windows line endings.
 
 **Not checked:** the build in Unreal, `build_content.py` with the changes, how anything looks, sounds or feels, and the frame time.
 

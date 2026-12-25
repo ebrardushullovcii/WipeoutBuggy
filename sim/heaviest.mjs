@@ -5,7 +5,7 @@ import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import fs from 'node:fs';
 import os from 'node:os';
 import { load } from './load.mjs';
-import { Round, DT } from './game.mjs';
+import { Round } from './game.mjs';
 import { Brain } from './players.mjs';
 
 const ENEMY_KINDS = ['Surfer', 'SmallSurfer', 'TowerBreaker', 'CarHunter', 'KiteSurfer', 'CrowdCarrier'];
