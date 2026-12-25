@@ -1529,7 +1529,7 @@ float SRoundScreens::Cards(FPainter& All)
 	const float Gap = bSlim ? 14.f : 22.f, Pitch = Size.X + Gap, Head = bSlim ? 30.f : 20.f;
 	const float Fit = FMath::Min(Rows > 1 ? .86f : 1.f, (W - 40.f) / FMath::Max(Across * Pitch - Gap, 1.f));
 	const float Top = H - 28 - Size.Y * Fit - (Rows - 1) * (Size.Y + Head + 8) * Fit;
-	FVector2f SignAt; FString Sign1; bool bSignOn = false;
+	FVector2f SignAt = FVector2f::ZeroVector; FString Sign1; bool bSignOn = false;
 	for (int32 i = 0; i < N; ++i)
 	{
 		const FName Type = Types[i];

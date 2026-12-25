@@ -124,6 +124,9 @@ public:
 	static inline int32 WhaleVersion = 0;
 	/** Small at level 1, full size at the last level. A super weapon grows with every wave after the merge. */
 	float LookOf(FName Weapon) const;
+	/** The wave a weapon came onto the car in, which a merged one grows from. -1 if it isn't there. */
+	int32 BornIn(FName Weapon) const { const FGun* G = Guns.Find(Weapon); return G ? G->BornWave : -1; }
+	void SetBornIn(FName Weapon, int32 Wave) { if (FGun* G = Guns.Find(Weapon)) G->BornWave = Wave; }
 	/** How much show it may make right now, see WeaponShow.h. */
 	float ShowOf(FName Weapon) const;
 	/** 0: the personal wave as in weapon_levels.csv. 1: it comes less often and hits harder, to compare how that feels. */

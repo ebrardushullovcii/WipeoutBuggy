@@ -239,6 +239,8 @@ public:
 	/** A tower with these tiers on the closest square, whatever stood there before. */
 	ATowerActor* FreeTower(FName Type, int32 TierA, int32 TierB);
 	inline static bool bEndlessHealth = false;
+	/** F1: the last wave is won when the final boss falls, on maps with EndBossEndsRound. Off, everybody has to be gone. */
+	inline static bool bBossEndsRound = true;
 	/** A round without a pick from the menu, like a test or a robot's, gets the first so many kinds. How many a player may pick is UProfile::TowerSpots. */
 	inline static int32 KindsInPlay = 4;
 	/** Which list of waves the next round uses: Playtest is the short one with 5, Normal the real one with 15. */
@@ -395,6 +397,8 @@ private:
 	bool bSetup = false, bNewSetup = false;
 	int32 SeenTuning = -1;
 	bool bEndless = false;
+	/** The final boss of the last wave has fallen, on a map where that wins the round. */
+	bool bCrowned = false;
 	int32 UsualWaves = 0;
 	void AddExtraWave();
 	void Lose(bool bCar);

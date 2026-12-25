@@ -113,6 +113,8 @@ public:
 
 	// ---- from the F1 menu
 	static inline bool bReact = true, bInNormalWaves = false, bBothPaths = true;
+	/** F1: Undo gives a merged weapon back as big as it had grown. Off, it starts small again. */
+	static inline bool bUndoKeepsSize = true;
 	/** How hard reactions hit, by who set them off. */
 	static inline float CarPower = 1.f, TowerPower = 1.f;
 	/** Size of the big name. */
@@ -142,7 +144,7 @@ private:
 		TArray<FStuck> Guests;
 		FPropMemo Memo;
 	};
-	struct FSwap { FName Old, New; int32 Level = 1; bool bEffect = false; };
+	struct FSwap { FName Old, New; int32 Level = 1; bool bEffect = false; int32 Born = -1; };
 	struct FPathLook { int32 Main = INDEX_NONE; bool bFinished = false; };
 
 	void NewRound();

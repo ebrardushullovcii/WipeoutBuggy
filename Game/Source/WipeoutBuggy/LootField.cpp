@@ -73,7 +73,7 @@ float ALootField::DropAround(const FVector& At) const
 void ALootField::Clear()
 {
 	if (Round) Dice.Initialize(Round->Seed() * 13 + 5);
-	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Merges.Reset(); PendingPreloads.Reset(); Picks.Reset();
+	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Merges.Reset(); Rested.Reset(); PendingPreloads.Reset(); Picks.Reset();
 	bPicking = false;
 	Opened = Missed = Seen = 0;
 }
@@ -233,6 +233,8 @@ void ALootField::Open(bool bGold, float Luck)
 	Signs.Reset();
 	// Even with everything full, a merge can still be waiting.
 	Merges = Round->Arms()->Load.CanMerge();
+	// "Keep both" holds for a while: the same merge isn't asked again at the very next chest.
+	Merges.RemoveAll([this, Now = Round->Arms()->Load.Clock, Rest = FLoadout::AskAgainAfter()](FName N) { const double* At = Rested.Find(N); return At && Now >= *At && Now - *At < Rest; });
 	if (Decide)
 	{
 		if (Merges.IsEmpty() ? Deal() : Answer(DecideMerge ? DecideMerge(Merges) : Merges[0])) Take(FMath::Clamp(Decide(Signs), 0, Signs.Num() - 1));
@@ -264,6 +266,8 @@ bool ALootField::Deal()
 bool ALootField::Answer(FName Super)
 {
 	const bool bYes = Merges.Contains(Super) && Round->Arms()->Load.Merge(Super);
+	// Only the three that had a card were turned down.
+	if (!bYes) for (int32 i = 0; i < FMath::Min(Merges.Num(), 3); ++i) Rested.Add(Merges[i], Round->Arms()->Load.Clock);
 	Merges.Reset();
 	if (bYes)
 	{

@@ -145,7 +145,7 @@ How fast they may be next to the player's usual speed is in `race_rules`: `Speed
 
 **Merged towers.** Two linked squares with a tier 6 tower each. Both keep all their numbers, and every `Every` seconds they do one more thing together. It hits the busiest road from end to end if `WholeRoad` is `True`, every wet surfer on the map if `OnlyWet` is `True`, and otherwise everyone within `Radius`. `HoldSeconds` stops them, `PushBack` throws them that many meters back, `Wet` makes them wet, `Lures` pulls them up to 12 m closer first, and `BoostFill` fills that share of your boost when you drive past within 25 m.
 
-**The last wave** is over when nobody is left. Where `EndBossEndsRound` in `maps` is `True`, it's won as soon as the final boss is beaten, even with surfers still alive. Endless waves always need everyone gone.
+**The last wave** is over when nobody is left. Where `EndBossEndsRound` in `maps` is `True`, it's won as soon as the final boss is beaten, even with surfers still alive: they go home for nobody's XP. The dam does that in its own ending. Endless waves always need everyone gone.
 
 **The giant dam** has only a layout in plain shapes so far, and nobody has test-driven it. The game also has to respect `FromWave` before the map can go into a menu, or players build under water.
 
@@ -364,7 +364,7 @@ The simulation can play with weapons that aren't ready: `READY=11` or `READY=15`
 
 **Mini evolutions.** A weapon at `WeaponMaxLevel` learns a new trick as soon as an effect that opens one of its merges has `EvolutionEffectLevel`. That effect isn't in `weapon_evolutions`, so the tables can't disagree: it's always `EffectNeeded` or `Effect2` of a merge with that weapon. `DamageShare` multiplies the damage of the last level. With `Ready` at `False` the weapon doesn't change, but it still counts as evolved for merging.
 
-**Merging.** Both weapons evolved, plus the effect at `EffectLevelNeeded`. It never happens by itself: `MergeWaitSeconds` after the second one evolved, the next chest asks, and whoever says no is asked again by the one after that. Nine merges have a second effect in `Effect2` that opens them just as well, and with both on the car the higher level counts. The others say `None` there. The super weapon takes one slot, has one level, and both old weapons are gone for the round.
+**Merging.** Both weapons evolved, plus the effect at `EffectLevelNeeded`. It never happens by itself: `MergeWaitSeconds` after the second one evolved, the next chest asks, and whoever says no is asked again by the first chest after `MergeAskAgainSeconds`. With 0 that's the very next one, as it was until 24 December. Nine merges have a second effect in `Effect2` that opens them just as well, and with both on the car the higher level counts. The others say `None` there. The super weapon takes one slot, has one level, and both old weapons are gone for the round.
 
 **`Pattern`** says how a weapon works, so 44 weapons need only 13 pieces of code:
 

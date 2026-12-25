@@ -89,10 +89,14 @@ public:
 	/** Backing out of trouble and when the rescue steps in, also in the F1 menu. */
 	static inline bool bRivalBackOut = true;
 	static inline float BackOutSeconds = 0.7f, StuckSeconds = 3.f;
+	/** F1: a race is over after this long, whoever is where. */
+	static inline float MostSeconds = 400.f;
 	static inline int32 RivalCount = 7;
 	/** Off for tests: nobody slows down for anything. */
 	static inline bool bBrakes = true;
 	static inline bool bEndlessHealth = false, bDropBridges = true;
+	/** F1: whoever misses the plane is still paid for finishing and for style, as before 24 December. */
+	static inline bool bMissedPays = false;
 	/** Pays garage points for ramming and dropping things on rivals, up to a limit. */
 	int32 StyleMost() const;
 	/** Test races leave the garage and the records alone. A trip through the menus is the one test that plays for real, with a folder of its own. */

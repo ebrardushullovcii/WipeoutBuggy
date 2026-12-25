@@ -75,6 +75,7 @@ namespace EndlessPage
 		Line(P, TEXT("XP back when you sell a tower, as a share"), TEXT(""), "EndlessRefundShare", 0.1, 0, 2, 1, 1);
 		Line(P, TEXT("XP from a chest when everything is full"), TEXT("XP"), "EndlessFullChestXp", 10, 0, 1000, 0, 40);
 		Line(P, TEXT("Health from a chest when everything is full"), TEXT(""), "EndlessFullChestHealth", 5, 0, 200, 0, 25);
+		P.Switch(TEXT("Undo gives a merged weapon back at the size it had grown to"), "EndlessUndoSize", [] { return AEndless::bUndoKeepsSize; }, [](bool b) { AEndless::bUndoKeepsSize = b; }).Starts(1);
 		P.Switch(TEXT("Both paths of a tower to tier 6"), "EndlessBothPaths", [] { return AEndless::bBothPaths; }, [](bool b) { AEndless::bBothPaths = b; }).Starts(1);
 		P.Action(TEXT("Finish both paths of the closest tower"), [Me, G]
 		{

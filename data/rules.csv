@@ -30,6 +30,7 @@ EvolutionEffectLevel,1,level,An effect needs this level to give a weapon at its 
 EvolutionHoldSeconds,6,seconds,A mini evolution carries or leads a surfer at most this long
 EvolutionRestSeconds,6,seconds,After that no evolution can catch the same surfer for this long
 MergeWaitSeconds,30,seconds,Chests offer a merge only this long after its second weapon got its mini evolution
+MergeAskAgainSeconds,120,seconds,A merge you turned down with keep both is not offered again for this long. 0 asks at every chest
 TowerAssistShare,0.35,share,Tower XP a tower gets from damage others do to enemies it slowed pushed or froze
 MostSlow,0.55,share,Slows never stack past this
 PushRestSeconds,5,seconds,After a push a surfer cannot be pushed again for this long

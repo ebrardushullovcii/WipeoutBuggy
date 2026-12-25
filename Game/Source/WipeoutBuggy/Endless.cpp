@@ -283,7 +283,7 @@ bool AEndless::Replace(FName Old, FName New)
 	TArray<FCarried>& In = bEffect ? Load.Effects : Load.Weapons;
 	FCarried* Slot = In.FindByPredicate([Old](const FCarried& C) { return C.Name == Old; });
 	if (!Slot) return false;
-	Swaps.Add({ Old, New, Slot->Level, bEffect });
+	Swaps.Add({ Old, New, Slot->Level, bEffect, bEffect ? -1 : Round->Arms()->BornIn(Old) });
 	const int32 Level = FMath::Clamp(FMath::RoundToInt(Num("ReplacedLevel")), 1, bEffect ? 3 : FLoadout::MostWeaponLevel(New));
 	// In the same place, so nothing else moves on the car. Giving it what it already has adds everything up again.
 	*Slot = { New, Level };
@@ -313,6 +313,8 @@ bool AEndless::Undo()
 	*Slot = { S.Old, S.Level };
 	Load.Give(S.Old, S.Level);
 	if (S.bEffect) Round->Arms()->Refresh(); else Round->Arms()->Welcome(S.Old);
+	// A merged weapon grows with every wave on the car. Taking a swap back doesn't make it small again.
+	if (bUndoKeepsSize && S.Born >= 0) Round->Arms()->SetBornIn(S.Old, S.Born);
 	Round->Noise2D("Click");
 	return true;
 }

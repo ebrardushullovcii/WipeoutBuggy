@@ -127,6 +127,9 @@ public:
 	/** F1: damage of all evolved weapons, and the wait before a merge. Below 0 is what the tables say. */
 	static inline float DamageShare = -1.f, MergeWait = -1.f;
 	static float WaitForMerge() { return MergeWait >= 0.f ? MergeWait : FGameData::Get().Rule("MergeWaitSeconds"); }
+	/** How long a merge rests after "keep both" before a chest asks again. 0 asks at every chest. */
+	static inline float MergeRest = -1.f;
+	static float AskAgainAfter() { return MergeRest >= 0.f ? MergeRest : FGameData::Get().Rule("MergeAskAgainSeconds"); }
 
 	int32 WeaponLevel(FName Name) const { return LevelIn(Weapons, Name); }
 	int32 EffectLevel(FName Name) const { return LevelIn(Effects, Name); }
