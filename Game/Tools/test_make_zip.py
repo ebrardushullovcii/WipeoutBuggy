@@ -1,6 +1,7 @@
 """Tests make_zip.py with a small pretend build and a pretend engine: python test_make_zip.py. Needs only Python."""
 import contextlib, io, json, tempfile, unittest, zipfile
 from pathlib import Path
+from unittest import mock
 
 import make_zip
 
@@ -59,6 +60,13 @@ class MakeZip(unittest.TestCase):
         (self.at / "build/check.json").unlink(); self.refuses("never checked")
         self.put("build/version.json", b'{"version": "2026-12-26_101500_abc", "config": "Development"}'); self.refuses("Development build")
         (self.at / "build" / EXE).unlink(); self.put("build/version.json", b'{"version": "2026-12-26_101500_abc", "config": "Shipping"}'); self.refuses("Shipping.exe isn't in the build")
+
+    def test_sentence_that_waits(self):
+        self.put("Friends/a.txt", b"One.\n\n[needs data/new.csv] Two\nlines.\n\nThree.\n")
+        with mock.patch.object(make_zip, "GAME", self.at):
+            self.assertEqual(make_zip.friends_text("a.txt", self.at), "One.\n\nThree.\n")
+            self.put("data/new.csv", b"")
+            self.assertEqual(make_zip.friends_text("a.txt", self.at), "One.\n\nTwo\nlines.\n\nThree.\n")
 
     def test_missing_license(self):
         (self.at / "Engine" / make_zip.ACL / "LICENSE").unlink(); self.refuses("LICENSE is missing")

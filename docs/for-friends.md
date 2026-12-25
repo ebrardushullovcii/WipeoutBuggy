@@ -16,7 +16,7 @@ The same build always gives the same zip, byte for byte. It changes nothing in t
 
 **It stops** when the build isn't Shipping, failed or skipped its check, has changes that aren't committed, misses a license or the Visual C++ files, or has the Windows user's or the computer's name in a file. `--anyway` skips the check, the changes and the names, never the rest. The packed content (`.pak`, `.ucas`) can't be searched for names.
 
-**What's in it:** one folder with the game, all of `Engine`, [How to start.txt](../Game/Friends/How%20to%20start.txt), [Credits.txt](../Game/Friends/Credits.txt), `Licenses` and a `version.json` that says `for_friends`. Debug symbols, packaging lists, logs and anything somebody played stay out. **Keep the `.pdb` of every version that goes out,** because a friend's crash can only be read with it.
+**What's in it:** one folder with the game, all of `Engine`, [How to start.txt](../Game/Friends/How%20to%20start.txt), [Credits.txt](../Game/Friends/Credits.txt), `Licenses` and a `version.json` that says `for_friends`. A paragraph that starts with `[needs <file>]` in these texts only goes along once that file is in the repo. Debug symbols, packaging lists, logs and anything somebody played stay out. **Keep the `.pdb` of every version that goes out,** because a friend's crash can only be read with it.
 
 ## The report a friend sends
 

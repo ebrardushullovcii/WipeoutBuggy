@@ -56,6 +56,12 @@ def windows_text(text):
     return re.sub(r"\r\n|\r|\n", "\r\n", text).encode("utf-8")
 
 
+def friends_text(name, repo=GAME.parent):
+    """A paragraph that starts with [needs <file in the repo>] only goes along once that file exists, so nobody reads about something their copy hasn't got."""
+    text = (GAME / "Friends" / name).read_text(encoding="utf-8")
+    return re.sub(r"^\[needs ([^\]\n]+)\]\s*(.+?\n)(\n|\Z)", lambda m: m[2] + m[3] if (repo / m[1]).is_file() else "", text, flags=re.M | re.S)
+
+
 def licenses(engine):
     """{name in the folder Licenses: bytes}. Nothing of this is in Git, because Unreal's files don't belong there."""
     out = {}
@@ -124,7 +130,7 @@ def make(build, engine, out, extra_words=(), anyway=False):
     for must in ("WipeoutBuggy/Binaries/Win64/WipeoutBuggy-Win64-Shipping.exe", "Engine/Extras/Redist/en-us/vc_redist.x64.exe"):
         if must not in files: raise Wrong(f"{must} isn't in the build.")
     if not any(f.startswith("WipeoutBuggy/Content/Paks/") for f in files): raise Wrong("The build has no Content/Paks, so it's only half a game.")
-    for text in TEXTS: files[text] = windows_text((GAME / "Friends" / text).read_text(encoding="utf-8"))
+    for text in TEXTS: files[text] = windows_text(friends_text(text))
     # for_friends makes F3 put its zip on the desktop.
     files["version.json"] = windows_text(json.dumps({**{k: stamp.get(k) for k in ("version", "commit", "config")}, "for_friends": True}, indent=2) + "\n")
     for name, data in licenses(engine).items(): files["Licenses/" + name] = data

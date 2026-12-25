@@ -12,6 +12,10 @@ WIPEOUT BUGGY: HOW TO START
 
 The first start can take longer than later ones.
 
+[needs Game/Source/WipeoutBuggy/FirstStart.cpp]
+The first time you start it, the game picks a picture quality for your computer.
+You can change it under Settings, Picture.
+
 
 WHAT YOU NEED
 
