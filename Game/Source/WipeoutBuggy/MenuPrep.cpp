@@ -10,6 +10,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
+#include "TunePanel.h"
 
 using namespace Sign;
 
@@ -72,28 +73,64 @@ namespace
 	{
 		TArray<int32> Out;
 		for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Cars); ++i) if (i < 5 || UProfile::InGame("Car", Cars[i].Name)) Out.Add(i);
+		// By price, so the next car to save for is the next tile. A tile keeps the name it has for keys and tests, which is its place in the list above.
+		Out.StableSort([](int32 A, int32 B) { return UProfile::PriceOf(Cars[A].Name) < UProfile::PriceOf(Cars[B].Name); });
+		return Out;
+	}
+	/** What a car's row in data/car_extras.csv says: its trick's name, what the trick does, the ground it likes and what it does for towers. "UglyTakeoff" reads as "Ugly takeoff". */
+	struct FCarWords { FString Trick, What, Ground, Towers; };
+	FCarWords WordsOfCar(FName Car)
+	{
+		FCarWords Out;
+		const FDataRow* R = FGameData::Get().Table("car_extras").Find(Car);
+		if (!R || R->Name("Trick").IsNone()) return Out;
+		for (const TCHAR C : R->Name("Trick").ToString()) { if (Out.Trick.Len() && FChar::IsUpper(C)) { Out.Trick += TEXT(' '); Out.Trick += FChar::ToLower(C); } else Out.Trick += C; }
+		Out.What = R->Text("TrickWhat"); Out.Ground = R->Text("GroundWhat"); Out.Towers = R->Text("TowerWhat");
 		return Out;
 	}
 
 	/** Where the lines from the four signs end on each car, in the order of PartCards. */
 	struct FCarView { FName Name; const TCHAR* Side; const TCHAR* Photo; FVector2f Dot[4], Bend[4]; };
 	const FCarView Views[] = {
-		{ "Buggy", TEXT("buggy-side"), nullptr, { { 640, 600 }, { 1396, 590 }, { 612, 742 }, { 1395, 790 } }, { { 546, 300 }, { 1408, 300 }, { 532, 700 }, { 1432, 700 } } },
-		{ "Motorcycle", TEXT("side-motorcycle"), TEXT("photo-motorcycle"), { { 520, 345 }, { 1175, 595 }, { 745, 527 }, { 1395, 790 } }, { { 486, 300 }, { 1390, 300 }, { 560, 700 }, { 1432, 700 } } },
-		{ "MonsterTruck", TEXT("side-monster-truck"), TEXT("photo-monster-truck"), { { 560, 392 }, { 1290, 240 }, { 640, 570 }, { 1378, 753 } }, { { 510, 300 }, { 1390, 300 }, { 520, 700 }, { 1432, 700 } } },
+		// Seven of the side views leave room for the four signs since 25 December: buggy, motorcycle, monster truck, lawnmower, dragster, stretch limo and Snow Cat.
+		// Their points are the ones in art/screens/cars/points.json, and only fit those pictures.
+		{ "Buggy", TEXT("side-buggy"), TEXT("photo-buggy"), { { 640, 650 }, { 1330, 600 }, { 683, 682 }, { 1345, 835 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "Motorcycle", TEXT("side-motorcycle"), TEXT("photo-motorcycle"), { { 640, 545 }, { 1065, 710 }, { 822, 655 }, { 1395, 860 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "MonsterTruck", TEXT("side-monster-truck"), TEXT("photo-monster-truck"), { { 580, 545 }, { 1166, 490 }, { 720, 585 }, { 1365, 815 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		{ "TowTruck", TEXT("side-tow-truck"), TEXT("photo-tow-truck"), { { 540, 516 }, { 1296, 512 }, { 588, 749 }, { 1373, 749 } }, { { 500, 300 }, { 1390, 300 }, { 500, 700 }, { 1432, 700 } } },
 		{ "IceCreamTruck", TEXT("side-ice-cream-truck"), TEXT("photo-ice-cream-truck"), { { 564, 528 }, { 1212, 578 }, { 600, 756 }, { 1368, 756 } }, { { 500, 300 }, { 1390, 300 }, { 500, 700 }, { 1432, 700 } } },
-		{ "Lawnmower", TEXT("side-lawnmower"), TEXT("photo-lawnmower"), { { 732, 372 }, { 1344, 569 }, { 720, 732 }, { 1392, 800 } }, { { 520, 300 }, { 1390, 300 }, { 540, 700 }, { 1432, 700 } } },
+		{ "Lawnmower", TEXT("side-lawnmower"), TEXT("photo-lawnmower"), { { 560, 660 }, { 1270, 628 }, { 730, 636 }, { 1330, 858 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		{ "BumperCar", TEXT("side-bumper-car"), TEXT("photo-bumper-car"), { { 576, 732 }, { 1200, 672 }, { 684, 919 }, { 1212, 919 } }, { { 500, 300 }, { 1390, 300 }, { 510, 700 }, { 1410, 740 } } },
 		{ "SwanBoat", TEXT("side-swan-boat"), TEXT("photo-swan-boat"), { { 580, 560 }, { 981, 628 }, { 395, 872 }, { 1165, 905 } }, { { 500, 300 }, { 1380, 300 }, { 490, 700 }, { 1420, 700 } } },
-		{ "Dragster", TEXT("side-dragster"), TEXT("photo-dragster"), { { 804, 456 }, { 890, 570 }, { 561, 825 }, { 1500, 885 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
-		{ "StretchLimo", TEXT("side-stretch-limo"), TEXT("photo-stretch-limo"), { { 705, 636 }, { 1410, 705 }, { 570, 840 }, { 1386, 830 } }, { { 520, 300 }, { 1400, 300 }, { 500, 700 }, { 1432, 700 } } },
-		{ "SnowCat", TEXT("side-snow-cat"), TEXT("photo-snow-cat"), { { 648, 540 }, { 1344, 540 }, { 636, 792 }, { 1327, 792 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
+		// The dragster's armor sits low at the back, so the suspension's line goes around under it.
+		{ "Dragster", TEXT("side-dragster"), TEXT("photo-dragster"), { { 550, 722 }, { 935, 663 }, { 712, 812 }, { 1411, 872 } }, { { 600, 300 }, { 1390, 300 }, { 470, 790 }, { 1420, 700 } } },
+		{ "StretchLimo", TEXT("side-stretch-limo"), TEXT("photo-stretch-limo"), { { 806, 702 }, { 1225, 765 }, { 634, 788 }, { 1335, 885 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "SnowCat", TEXT("side-snow-cat"), TEXT("photo-snow-cat"), { { 760, 650 }, { 1200, 640 }, { 700, 716 }, { 1195, 840 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		{ "PopcornHarvester", TEXT("side-popcorn-harvester"), TEXT("photo-popcorn-harvester"), { { 588, 636 }, { 1056, 636 }, { 576, 816 }, { 1253, 768 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
 		{ "RunawayPiano", TEXT("side-runaway-piano"), TEXT("photo-runaway-piano"), { { 792, 384 }, { 1296, 624 }, { 629, 833 }, { 1358, 833 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
 		{ "LostLuggage", TEXT("side-lost-luggage"), TEXT("photo-lost-luggage"), { { 720, 564 }, { 1416, 588 }, { 629, 835 }, { 1351, 835 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
 		{ "FlyingSaucer", TEXT("side-flying-saucer"), TEXT("photo-flying-saucer"), { { 840, 564 }, { 1176, 655 }, { 672, 821 }, { 1313, 821 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } } };
 	const FCarView& ViewOf(FName Car) { for (const FCarView& V : Views) if (V.Name == Car) return V; return Views[0]; }
+	/** Whether a picture has been imported. The buggy's two are new, and a folder without them still has its old side view and shows the driver instead of a photo. */
+	bool ScreenIsThere(const TCHAR* Picture)
+	{
+		static TMap<FString, bool> Known;
+		if (const bool* Had = Known.Find(Picture)) return *Had;
+		return Known.Add(Picture, FPackageName::DoesPackageExist(FString(TEXT("/Game/Art/Screens/")) + Picture));
+	}
+
+	/**
+	 * Where a car's photo lies on the page that picks it, so the whole car stands in the free corner top left: above the driver's sign and left of the car's own.
+	 * The photos fill the screen and have nothing around them, so one only moves up or left, where signs hide the strip it leaves, or gets a little smaller from its top left corner.
+	 * In pixels of a 1920 x 1080 screen. A car that isn't here has a photo that fits, or one that no moving can save.
+	 */
+	struct FPhotoPlace { FName Name; float Up, Left, Size; };
+	const FPhotoPlace PhotoPlaces[] = {
+		{ "Motorcycle", 300, 0, 1 }, { "BumperCar", 40, 0, 1 }, { "SnowCat", 80, 0, 1 }, { "PopcornHarvester", 110, 60, 1 }, { "SwanBoat", 70, 0, 1 }, { "LostLuggage", 90, 0, 1 },
+		{ "FlyingSaucer", 110, 0, 1 }, { "Dragster", 70, 100, 1 }, { "StretchLimo", 80, 100, 1 }, { "RunawayPiano", -15, 0, .87f } };
+	// ---- from the F1 menu
+	static bool bPlacePhotos = true;
+	static float PhotoPlaceShare = 1.f;
 
 	struct FTowerFace { FName Name; const TCHAR* Title; const TCHAR* Picture; const TCHAR* Role; };
 	const FTowerFace TowerFaces[] = {
@@ -463,7 +500,18 @@ void SMenuScreens::Ride(FPainter& P)
 	for (const int32 i : Tiles) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
 	const FName Seen = bCarInfo ? Pick.Driver : Drivers[ShownDriver].Name;
 	const TCHAR* CarPhoto = bCarInfo && UProfile::InGame("Car", Cars[ShownCar].Name) ? ViewOf(Cars[ShownCar].Name).Photo : nullptr;
-	Backdrop(P, CarPhoto ? CarPhoto : *FChallenges::Photo(Seen), false, CarPhoto || Me().CanUse("Driver", Seen) ? 0.f : .5f);
+	if (CarPhoto && !ScreenIsThere(CarPhoto)) CarPhoto = nullptr;
+	const FPhotoPlace* Place = nullptr;
+	if (CarPhoto && bPlacePhotos) for (const FPhotoPlace& X : PhotoPlaces) if (X.Name == Cars[ShownCar].Name) Place = &X;
+	if (Place)
+	{
+		// The same photo lies under it, blurred, for the thin gaps between the signs where the moved one has ended.
+		Backdrop(P, CarPhoto, true);
+		const FVector2f S = PictureSize(CarPhoto);
+		const float K = FMath::Max(W / S.X, H / S.Y), Shrunk = FMath::Lerp(1.f, Place->Size, PhotoPlaceShare);
+		P.Image(CarPhoto, FVector2f((W - S.X * K) * .5f - Place->Left * PhotoPlaceShare, (H - S.Y * K) * .5f - Place->Up * PhotoPlaceShare), S * K * Shrunk);
+	}
+	else Backdrop(P, CarPhoto ? CarPhoto : *FChallenges::Photo(Seen), false, CarPhoto || Me().CanUse("Driver", Seen) ? 0.f : .5f);
 	const auto Bonus = [](FName D) { return FGameData::Get().Table("drivers").Get(D).Text("What"); };
 
 	// Two rows of eight, and the plate grows upwards.
@@ -509,6 +557,34 @@ void SMenuScreens::Ride(FPainter& P)
 	const bool bCar = bCarInfo;
 	const FName Name = bCar ? Cars[ShownCar].Name : Drivers[ShownDriver].Name;
 	const bool bUse = Me().CanUse(bCar ? "Car" : "Driver", Name), bSale = bCar && !bUse && UProfile::InGame("Car", Name);
+	if (bCar && UProfile::InGame("Car", Name))
+	{
+		// A car says what you buy it for: its trick, the ground it likes and what it does for towers. As wide as the tiles under it, and it ends above their third row.
+		const FCarWords Says = WordsOfCar(Name);
+		const FVector2f Card(B.X + ShakeOf("Info"), 120), CardSize(674, bSale ? 396.f : 326.f);
+		const float Room = CardSize.X - 60;
+		P.Plate(EPlate::Navy, Card, CardSize);
+		Fitted(P, Cars[ShownCar].Title, Card + FVector2f(30, 10), Room, EFont::Sign, 48, Mustard);
+		Fitted(P, Cars[ShownCar].Feel, Card + FVector2f(30, 70), Room, EFont::Bold, 27, Cream);
+		const FString Starts = FString(TEXT("Starts with: ")) + Cars[ShownCar].Weapon;
+		const float StartsW = FMath::Min(Measure(Starts, Font(EFont::ExtraBold, 27)).X, Room - 36);
+		P.Fill(Card + FVector2f(30, 106), { StartsW + 36, 44 }, Ink, 10);
+		Fitted(P, Starts, Card + FVector2f(48, 110), Room - 36, EFont::ExtraBold, 27, Mustard);
+		if (!Says.Trick.IsEmpty()) Fitted(P, TEXT("Trick: ") + Says.Trick, Card + FVector2f(30, 158), Room, EFont::ExtraBold, 28, Mustard);
+		// Two lines at most: a long sentence gets smaller letters instead of a third line.
+		const float Letters = FMath::Min(24.f, 24.f * 1.84f * Room / FMath::Max(Measure(Says.What, Font(EFont::Bold, 24)).X, 1.f));
+		P.Wrapped(Says.What, Card + FVector2f(30, 192), Room, EFont::Bold, Letters, Cream, 1.12f);
+		Fitted(P, Says.Ground, Card + FVector2f(30, 252), Room, EFont::Bold, 24, Cream);
+		Fitted(P, Says.Towers, Card + FVector2f(30, 284), Room, EFont::Bold, 24, Cream);
+		if (bSale)
+		{
+			// Not the duck's business: the car's own tile buys it too.
+			const int32 Cost = UProfile::PriceOf(Name), Short = Cost - Me().Points();
+			Button(P, "BuyCar", Short > 0 ? EPlate::Off : EPlate::Teal, Card + FVector2f(30, 324), { Room, 60 }, Short > 0 ? FString::Printf(TEXT("%s points short of %s"), *Number(Short), *Number(Cost)) : FString::Printf(TEXT("Buy it for %s points"), *Number(Cost)), 29, [this] { BuyCar(ShownCar); }, nullptr, true);
+		}
+		Shell(P);
+		return;
+	}
 	const FVector2f At(bCar ? W - 640 + ShakeOf("Info") : 30 + ShakeOf("Info"), 130), Size(610, bUse ? 214.f : bSale ? 306.f : bCar || !UProfile::InGame("Driver", Name) ? 268.f : FChallenges::IsKnown(Name, Me()) ? 356.f : 292.f);
 	P.Plate(EPlate::Navy, At, Size);
 	Fitted(P, bCar ? FString(Cars[ShownCar].Title) : FGameData::Get().Table("drivers").Get(Name).Text("DisplayName"), At + FVector2f(30, 18), 550, EFont::Sign, 50, Mustard);
@@ -535,6 +611,15 @@ void SMenuScreens::Ride(FPainter& P)
 		}
 	}
 	Shell(P);
+}
+
+namespace CarPagesTune
+{
+	static FTunePageMaker Page(TEXT("Car pages"), 49, [](FTunePage& P, UTunePanel&)
+	{
+		P.Switch(TEXT("Picking a car: its photo moved so the whole car is in the free corner"), "CarPhotoPlaced", [] { return bPlacePhotos; }, [](bool b) { bPlacePhotos = b; }).Starts(1);
+		P.Number(TEXT("Picking a car: how far the photos are moved"), TEXT("%"), "CarPhotoShare", 10, 0, 150, 0, [] { return PhotoPlaceShare * 100.0; }, [](double V) { PhotoPlaceShare = float(V / 100.0); }).Starts(100);
+	});
 }
 
 // ---------------------------------------------------------------- towers
@@ -623,6 +708,8 @@ void SMenuScreens::BuyPart(FName Part, FVector2f Middle)
 {
 	const FGarageOffer O = Me().Offer(Pick.Car, Part);
 	if (!O.Level) { Sound(TEXT("ui_click"), 3); return; }
+	// Never for a car that isn't theirs, however this page was opened.
+	if (!Me().CanUse("Car", Pick.Car)) { Shake(Part); return; }
 	if (!Me().Buy(Pick.Car, Part)) { Shake(Part); return; }
 	Sound(TEXT("garage_buy"), 4, UProfile::Parts().Find(Part) + 1);
 	Confetti(Middle, 24);
@@ -651,7 +738,7 @@ void SMenuScreens::BuyCar(int32 Which)
 void SMenuScreens::GaragePage(FPainter& P)
 {
 	const FCarView& View = ViewOf(Pick.Car);
-	Backdrop(P, View.Side);
+	Backdrop(P, ScreenIsThere(View.Side) ? View.Side : TEXT("buggy-side"));
 	const FVector2f Off((W - 1920) * .5f, (H - 1080) * .5f);
 	for (int32 i = 0; i < 4; ++i)
 	{
@@ -660,6 +747,17 @@ void SMenuScreens::GaragePage(FPainter& P)
 		const TArray<FVector2f> Wire = { Off + C.At + FVector2f(bLeft ? 424 : 0, 140), Off + View.Bend[i], Off + View.Dot[i] };
 		P.Line(Wire, Ink, 13); P.Line(Wire, Mustard, 6);
 		P.Circle(Off + View.Dot[i], 17, Mustard, 6, Ink);
+	}
+	// Which car this is and what its trick is called, between the two upper signs.
+	for (const FCarFace& K : Cars)
+	{
+		if (K.Name != Pick.Car) continue;
+		const FString Trick = WordsOfCar(K.Name).Trick, Under = Trick.IsEmpty() ? FString() : TEXT("Trick: ") + Trick;
+		const float Wide = FMath::Min(FMath::Max(Measure(K.Title, Font(EFont::Sign, 44)).X, Measure(Under, Font(EFont::ExtraBold, 26)).X), 560.f) + 64;
+		const FVector2f NameAt(W * .5f - Wide * .5f, 122), NameSize(Wide, Under.IsEmpty() ? 78.f : 112.f);
+		P.Plate(EPlate::Navy, NameAt, NameSize);
+		Fitted(P, K.Title, NameAt + FVector2f(Wide * .5f, 8), 560, EFont::Sign, 44, Mustard, EAlign::Center);
+		if (!Under.IsEmpty()) Fitted(P, Under, NameAt + FVector2f(Wide * .5f, 68), 560, EFont::ExtraBold, 26, Cream, EAlign::Center);
 	}
 	for (const FPartCard& C : PartCards)
 	{
