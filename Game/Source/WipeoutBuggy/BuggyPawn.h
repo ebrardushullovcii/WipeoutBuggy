@@ -106,6 +106,9 @@ public:
 	bool HasPlainLooks() const;
 	/** For a wheelie: the nose goes this many degrees up about the rear axle, smoothly. For a hammer throw: everything is turned this far, at once. Only looks, too. */
 	void SetStunt(float InNoseUp, float InTurn) { WantNose = InNoseUp; StuntTurn = InTurn; }
+	/** What the last SetStunt() asked for. */
+	float StuntNose() const { return WantNose; }
+	bool IsStunting() const { return WantNose != 0.f || StuntTurn != 0.f; }
 	/** The same wheelie for a car that always does it on boost, so no trick has to know. For one frame, call it every frame. */
 	void LiftNose(float Degrees) { Rears = Degrees; }
 	static FString DriverFolder(FName Name);
