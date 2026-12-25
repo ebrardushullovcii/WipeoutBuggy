@@ -34,6 +34,7 @@
 #include "MapActors.h"
 #include "MenuScreens.h"
 #include "OnePaint.h"
+#include "PathLines.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -996,25 +997,29 @@ void AMenuTest::Fill()
 				{
 					Round->bEndlessHealth = true; Round->Xp += 100000;
 					const TArray<FTowerSite>& Sites = Round->Map().Sites;
-					// The first square that takes one, and the nearest other one, so both are in one picture.
-					int32 First = INDEX_NONE;
-					for (int32 i = 0; i < Sites.Num() && First == INDEX_NONE; ++i) if (!Round->TowerAt(i) && Round->Fits(i, "LightningTower")) First = i;
-					TArray<int32> Others;
-					for (int32 i = 0; i < Sites.Num(); ++i) if (i != First && !Round->TowerAt(i) && Round->Fits(i, "LightningTower")) Others.Add(i);
-					if (First == INDEX_NONE || Others.IsEmpty()) return;
-					Others.Sort([&Sites, First](int32 L, int32 R) { return FVector::DistSquared2D(Sites[L].Where, Sites[First].Where) < FVector::DistSquared2D(Sites[R].Where, Sites[First].Where); });
+					// The two free squares that lie closest together, so both towers are big in one picture.
+					TArray<int32> Free;
+					for (int32 i = 0; i < Sites.Num(); ++i) if (!Round->TowerAt(i) && Round->Fits(i, "LightningTower")) Free.Add(i);
+					int32 First = INDEX_NONE, Second = INDEX_NONE; double Closest = 1e18;
+					for (const int32 i : Free) for (const int32 j : Free) if (const double D = FVector::DistSquared2D(Sites[i].Where, Sites[j].Where); i < j && D > FMath::Square(500.) && D < Closest) { Closest = D; First = i; Second = j; }
+					if (First == INDEX_NONE) return;
 					const int32 Order[2][2] = { { 1, 0 }, { 0, 1 } }; // which path first
 					for (int32 k = 0; k < 2; ++k)
 					{
-						ATowerActor* T = Round->Build(k == 0 ? First : Others[0], "LightningTower");
+						ATowerActor* T = Round->Build(k == 0 ? First : Second, "LightningTower");
 						if (!T) continue;
 						for (const int32 Path : Order[k]) while (T->Tier[Path] < (Path == 1 ? 3 : 2) && T->CanUpgrade(Path)) T->Upgrade(Path);
 						Two->Add(T);
 					}
 					if (Two->Num() < 2) return;
-					// The car stands back from the middle between them and looks at both.
+					// The car stands back from the middle between them. A camera of its own looks at both from closer by and a little above, so a bolt is as big as the towers.
 					const FVector A = (*Two)[0]->GetActorLocation(), B = (*Two)[1]->GetActorLocation(), Mid = (A + B) * .5;
 					const FVector Across = FVector(-(B - A).Y, (B - A).X, 0).GetSafeNormal(), Stand = Mid - Across * (FVector::Dist2D(A, B) * .8 + 1400.);
+					const FVector Seen = Mid + FVector(0, 0, 300.), From = Mid - Across * (FVector::Dist2D(A, B) * .75 + 900.) + FVector(0, 0, 750.);
+					if (!Eye) { Eye = GetWorld()->SpawnActor<ACameraActor>(); Eye->GetCameraComponent()->SetConstraintAspectRatio(false); }
+					Eye->GetCameraComponent()->SetFieldOfView(Player->PlayerCameraManager ? Player->PlayerCameraManager->GetFOVAngle() : 90.f);
+					Eye->SetActorLocationAndRotation(From, (Seen - From).Rotation());
+					Player->SetViewTarget(Eye); Player->Watch = Eye->GetActorTransform();
 					Round->Car()->PlaceAt(FVector(Stand.X, Stand.Y, Round->Crowd()->Ground(FVector2f(float(Stand.X), float(Stand.Y)), 3000.f) + 90.f), Across);
 					Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
 				}, [Tells] { return Tells(TEXT("built")); } },
@@ -1063,6 +1068,47 @@ void AMenuTest::Fill()
 		for (const FName Car : { FName("Motorcycle"), FName("Lawnmower"), FName("BumperCar"), FName("SwanBoat"), FName("Dragster"), FName("StretchLimo") })
 			Stops.Add({ Car.ToString() + TEXT("_garage"), 1.4f, [this, Car] { Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); },
 				[this, Car] { UE_LOG(LogTemp, Display, TEXT("MENU: %s: %s, the save %s it"), *Car.ToString(), Me().CanUse("Car", Car) ? TEXT("can be driven") : TEXT("can't be driven yet"), Me().Owns("Car", Car) ? TEXT("owns") : TEXT("doesn't own")); return Menu->Current() == EMenu::Garage; } });
+		return;
+	}
+	if (Name == TEXT("pathlines"))
+	{
+		// The line under each upgrade path's name (data/path_lines.csv): the upgrade view of the Lighthouse and of Max Volume, whose line is the longest,
+		// each with its first and its second path chosen, and the first of them once more with the lines switched off. -PathTowers=Lighthouse+MaxVolume+GiantFan picks others.
+		FString Asked = TEXT("Lighthouse+MaxVolume"); FParse::Value(FCommandLine::Get(), TEXT("PathTowers="), Asked);
+		TArray<FString> Kinds; Asked.ParseIntoArray(Kinds, TEXT("+"));
+		const TSharedRef<TArray<TWeakObjectPtr<ATowerActor>>> Built = MakeShared<TArray<TWeakObjectPtr<ATowerActor>>>();
+		const auto Shows = [this, Built](int32 Which, int32 Path, bool bLines)
+		{
+			return TFunction<void()>([this, Built, Which, Path, bLines]
+			{
+				FPathLines::bOn = bLines; Round->SetBuilding(true);
+				if (ATowerActor* T = Built->IsValidIndex(Which) ? (*Built)[Which].Get() : nullptr)
+				{
+					Player->Screens()->Select(T, Path);
+					UE_LOG(LogTemp, Display, TEXT("MENU: %s, path %s, lines %s: \"%s\""), *T->Info->Name.ToString(), *T->Info->Paths[Path].ToString(), bLines ? TEXT("on") : TEXT("off"), *FPathLines::Of(T->Info->Name, T->Info->Paths[Path]));
+				}
+			});
+		};
+		Stops = {
+			{ TEXT("start"), 2.f, [this, Kinds]
+				{
+					for (const FName T : FGameData::Get().TowerOrder) UProfile::Pretend.Add(T);
+					Me().UnlockEverything();
+					const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->Pick.Towers.Reset();
+					for (const FString& K : Kinds) Menu->Pick.Towers.Add(FName(*K));
+					Menu->StartRound();
+				}, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("built"), 1.5f, [this, Kinds, Built]
+				{
+					Round->bEndlessHealth = true; Round->Xp += 100000;
+					for (const FString& K : Kinds)
+						for (int32 i = 0; i < Round->Map().Sites.Num(); ++i)
+							if (ATowerActor* T = !Round->TowerAt(i) && Round->Fits(i, FName(*K)) ? Round->Build(i, FName(*K)) : nullptr) { Built->Add(T); break; }
+				}, [Built, Kinds] { return Built->Num() == Kinds.Num(); }, false } };
+		for (int32 i = 0; i < Kinds.Num(); ++i) for (int32 Path = 0; Path < 2; ++Path)
+			Stops.Add({ Kinds[i] + (Path ? TEXT("_second_path") : TEXT("_first_path")), 1.2f, Shows(i, Path, true), [this] { return Round->IsBuilding(); } });
+		Stops.Add({ Kinds[0] + TEXT("_without_lines"), 1.2f, Shows(0, 0, false), [this] { return Round->IsBuilding(); } });
+		Stops.Add({ TEXT("lines_back"), .3f, [] { FPathLines::bOn = true; }, nullptr, false });
 		return;
 	}
 	if (Name == TEXT("carlook"))
