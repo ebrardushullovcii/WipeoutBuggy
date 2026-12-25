@@ -244,3 +244,8 @@ K27,Ski,27,4,28.2,1.891,0.1542,1,0,Everything at once
 K28,Ski,28,4,50.96,2.22,0.1542,1,0,"Everything at once, again"
 K29,Ski,29,4,58.05,2.149,0.1561,2,0,Nobody stayed at home
 K30,Ski,30,4,66.13,2.08,0.1561,2,0,Final boss
+F01,First,1,1,0.433,0.216,1.53,0,0,Just drive at them
+F02,First,2,1,0.433,0.216,1.53,1,0,They brought friends
+F03,First,3,2,0.52,0.25,1.7,1,0,A second road opens
+F04,First,4,2,0.66,0.3,1.8,2,0,Kite surfers
+F05,First,5,2,1.8,0.39,1.85,2,0,The boss comes early

@@ -19,6 +19,7 @@
 #include "BuggyPawn.h"
 #include "CarEffects.h"
 #include "CarModels.h"
+#include "FirstHour.h"
 #include "CarStart.h"
 #include "DamFinale.h"
 #include "BuggyTuning.h"
@@ -60,10 +61,12 @@
 #include "WeaponStormGrid.h"
 #include "Wildlife.h"
 
-FName ARoundGame::WaveList(FName Map)
+FName ARoundGame::WaveList(FName Map) { return WaveList(Map, Mode); }
+
+FName ARoundGame::WaveList(FName Map, FName Of)
 {
-	const FName Own = Mode == "Normal" ? FGameData::Get().Table("maps").Get(Map).Name("WaveMode") : NAME_None;
-	return Own.IsNone() ? Mode : Own;
+	const FName Own = Of == "Normal" ? FGameData::Get().Table("maps").Get(Map).Name("WaveMode") : NAME_None;
+	return Own.IsNone() ? Of : Own;
 }
 
 FName ARoundGame::MapName() const { return ADriveMap::NameOf(GetWorld()); }
@@ -729,7 +732,7 @@ void ARoundGame::KeepGoing()
 void ARoundGame::NumbersChanged()
 {
 	const FGameData& D = FGameData::Get();
-	const TArray<FWaveInfo> Usual = D.Waves(WaveList(MapName()), MapName());
+	const TArray<FWaveInfo> Usual = D.Waves(WaveList(MapName(), PlayedMode == FFirstHour::Waves() ? PlayedMode : Mode), MapName());
 	if (Usual.Num() != UsualWaves) return;
 	for (int32 i = 0; i < Waves.Num(); ++i) Waves[i] = i < UsualWaves ? Usual[i] : D.EndlessWave(Usual, i + 1 - UsualWaves, MapName());
 	for (ATowerActor* T : Towers) if (T) T->TakeNumbers();

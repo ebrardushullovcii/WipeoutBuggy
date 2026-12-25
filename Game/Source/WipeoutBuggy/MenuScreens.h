@@ -161,6 +161,7 @@ private:
 	/** Asks first, because a car costs many rounds. */
 	void BuyCar(int32 Which);
 	void StartRound();
+	FName ShownList(FName Where) const;
 
 	// ---- new drivers
 	void Notes(Sign::FPainter& P);

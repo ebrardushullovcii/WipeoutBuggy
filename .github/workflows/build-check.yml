@@ -104,6 +104,8 @@ jobs:
       - name: Test active car tricks, thrown road items, and endless rules
         run: python3 harness/harness.py mechanics
 
+      - name: Test that the gentler first hour never changes a save that wasn't empty
+        run: python3 harness/harness.py firsthour
       - name: Test high-risk gameplay systems (rewards, saves, merges, bosses, tow, finds)
         run: python3 harness/harness.py risk
 

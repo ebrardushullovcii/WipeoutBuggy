@@ -4,6 +4,7 @@
 #include "Dom/JsonObject.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "FirstHour.h"
 #include "GameData.h"
 #include "GameSettings.h"
 #include "Misc/PackageName.h"
@@ -104,6 +105,12 @@ void UProfile::ReadAll()
 	for (const FName N : New) if (CanUse(KDriver, N)) Welcome.Add(N);
 	const TSharedPtr<FJsonObject> All = Look(Raw, TEXT("totals"));
 	Played = Whole(All, TEXT("rounds")); Wins = Whole(All, TEXT("wins")); Kills = Whole(All, TEXT("surfers")); Flips = Whole(All, TEXT("flips")); Earned = Whole(All, TEXT("pointsEarned")); Seconds = Whole(All, TEXT("seconds"));
+	{
+		const TSharedPtr<FJsonObject> Start = Look(Raw, TEXT("firstHour"));
+		bGentle = Start.IsValid(); bShortDone = false; ShortPlayed = Whole(Start, TEXT("shortRounds"), 1000); GivenNow = 0;
+		if (Start) Start->TryGetBoolField(TEXT("shortRoundDone"), bShortDone);
+	}
+	Adopt();
 	Choice = FMenuPick();
 	if (const TSharedPtr<FJsonObject> L = Look(Raw, TEXT("lastChoice")))
 	{
@@ -167,6 +174,9 @@ void UProfile::Save()
 	const TSharedRef<FJsonObject> L = Child(Root, TEXT("lastChoice"));
 	L->SetStringField(TEXT("map"), Choice.Map.ToString()); L->SetStringField(TEXT("difficulty"), Choice.Difficulty.ToString()); L->SetStringField(TEXT("driver"), Choice.Driver.ToString()); L->SetStringField(TEXT("car"), Choice.Car.ToString());
 	List(L, TEXT("towers"), Choice.Towers, false); // their order is their number key
+	// Only a new start has this. Every other file stays as it always was.
+	if (bGentle) { const TSharedRef<FJsonObject> Start = Child(Root, TEXT("firstHour")); Start->SetBoolField(TEXT("shortRoundDone"), bShortDone); Start->SetNumberField(TEXT("shortRounds"), ShortPlayed); }
+	else Root->RemoveField(TEXT("firstHour"));
 	bUnsaved = !File->Save(Root);
 	SinceTry = 0.f;
 }
@@ -258,7 +268,8 @@ bool UProfile::Owns(FName Kind, FName Name) const
 {
 	if ((Kind == KCar && Name == "Buggy") || (Kind == KDriver && Name == "NanaNitro") || (Kind == KMap && Name == "Coast")) return true;
 	// Four towers are there from the start, the others come with stars.
-	if (Kind == KTower) if (const int32 Need = StarsForTower(Name); Need ? Stars() >= Need : FGameData::Get().TowerOrder.Contains(Name)) return true;
+	// A new start gets them handed over after a round, a few at a time, and then they're in its list below.
+	if (Kind == KTower) if (const int32 Need = StarsForTower(Name); Need ? !IsGentle() && Stars() >= Need : FGameData::Get().TowerOrder.Contains(Name)) return true;
 	const TSet<FName>* Set = Open.Find(Kind);
 	return Set && Set->Contains(Name);
 }
@@ -310,7 +321,7 @@ int32 UProfile::TowerSpots() const
 	const int32 Most = MostTowerSpots();
 	if (bAllSpots) return Most;
 	const TSet<FName>* Mine = Open.Find(KSpot);
-	const int32 Have = Stars();
+	const int32 Have = IsGentle() ? 0 : Stars(); // a new start gets its spots handed over like its towers
 	int32 N = 0;
 	for (int32 Spot = 1; Spot <= Most; ++Spot) N += StarsForSpot(Spot) <= Have || (Mine && Mine->Contains(FName(*FString::FromInt(Spot))));
 	return FMath::Max(N, 1);
@@ -326,7 +337,10 @@ bool UProfile::CanRace(FName Map) const { return bAllRaces || RaceFrom(Map).IsNo
 const FDataRow* UProfile::NextForStars() const
 {
 	const FDataRow* Next = nullptr;
-	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Kind") != "Race" && R.Name("Needs") == "Stars" && R.Int("Amount") > Stars() && (!Next || R.Int("Amount") < Next->Int("Amount"))) Next = &R;
+	// For a new start it's the next one it doesn't have, which may be earned already and come after the next round.
+	const bool bHanded = IsGentle();
+	const auto Has = [this](const FDataRow& R) { const TSet<FName>* Mine = Open.Find(R.Name("Kind")); return Mine && Mine->Contains(R.Name("Unlocks")); };
+	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Kind") != "Race" && R.Name("Needs") == "Stars" && (bHanded ? !Has(R) : R.Int("Amount") > Stars()) && (!Next || R.Int("Amount") < Next->Int("Amount"))) Next = &R;
 	return Next;
 }
 
@@ -348,6 +362,7 @@ FRoundResult UProfile::Read(const ARoundGame& Round, FName Map)
 	FRoundResult R;
 	R.Map = Map; R.Difficulty = Round.DifficultyName();
 	R.Waves = Round.WaveCount();
+	R.bShort = Round.PlayedList() == FFirstHour::Waves();
 	R.bWon = Round.GetPhase() == ERoundPhase::Won;
 	const bool bAll = R.bWon || Round.GetPhase() == ERoundPhase::Ready;
 	R.Cleared = FMath::Max(bAll ? Round.Wave() : Round.Wave() - 1, 0);
@@ -372,6 +387,9 @@ int32 UProfile::PointsFor(const FRoundResult& R, bool bFirstWin)
 
 FPay UProfile::FinishRound(const FRoundResult& R)
 {
+	Adopt(); Settle();
+	GivenNow = 0;
+	if (R.bShort) return FinishShort(R);
 	FPay Pay;
 	const int32 Had = Stars();
 	Pay.StarsBefore = StarsOn(R.Map);
@@ -388,15 +406,70 @@ FPay UProfile::FinishRound(const FRoundResult& R)
 	if (Pay.bBestTime) Best.Seconds = R.Seconds;
 	Bank += Pay.Points; Earned += Pay.Points;
 	++Played; Wins += R.bWon; Kills += R.Kills; Flips += R.Flips; Seconds += R.Seconds;
-	Compare(Pay, R.Map, Had);
+	// Somebody who has played a whole round is past the short one, however that came about.
+	bShortDone |= bGentle;
+	if (IsGentle()) HandOut(Pay, R.Map, FFirstHour::MostPerRound()); else Compare(Pay, R.Map, Had);
 	Save();
 	return Pay;
+}
+
+/** The short first round pays for its waves, its boss and the win, and counts as a round played. The map's records and stars never hear of it. */
+FPay UProfile::FinishShort(const FRoundResult& R)
+{
+	FPay Pay;
+	Pay.StarsBefore = Pay.Stars = StarsOn(R.Map);
+	Pay.Before = Bank;
+	Pay.Points = PointsFor(R, false);
+	Bank += Pay.Points; Earned += Pay.Points;
+	++Played; Kills += R.Kills; Flips += R.Flips; Seconds += R.Seconds;
+	++ShortPlayed;
+	bShortDone |= R.bWon || ShortPlayed >= FFirstHour::ShortTries();
+	if (IsGentle()) HandOut(Pay, R.Map, FFirstHour::MostPerRound());
+	Save();
+	return Pay;
+}
+
+// ---------------------------------------------------------------- the gentler first hour
+
+bool UProfile::IsGentle() const { return bGentle && FFirstHour::On(); }
+
+bool UProfile::WantsShortRound(FName Map) const { return FFirstHour::bShortNext || (IsGentle() && !bShortDone && Map == "Coast"); }
+
+bool UProfile::IsFresh() const
+{
+	if (Played || Bank || Earned || Wins || Records.Num() || RacesWon.Num() || Album.Num() || Extras.Num() || Challenges.Num() || Welcome.Num()) return false;
+	for (const auto& Kind : Open) if (Kind.Value.Num()) return false;
+	for (const auto& Car : Garage) for (const auto& Part : Car.Value) if (Part.Value) return false;
+	return true;
+}
+
+void UProfile::Adopt() { if (!bGentle && FFirstHour::On() && IsFresh()) bGentle = true; }
+
+void UProfile::Settle() { if (bGentle && !FFirstHour::On()) { bGentle = false; GivenNow = 0; } }
+
+void UProfile::HandOut(FPay& Pay, FName Map, int32 Most)
+{
+	Pay.Stars = StarsOn(Map);
+	const FDataTableFile& Table = FGameData::Get().Table("unlocks");
+	// A race is earned on the spot and never waits. Whether it's one of the round's few new things is a rule.
+	for (const FDataRow& R : Table.Rows) if (R.Name("Kind") == "Race" && R.Name("OpensWith") == Map && (int32)FMath::CountBits(Pay.StarsBefore) < StarsForRace() && IsRaceOpen(R.Name("Unlocks")) && !Owns(KMap, R.Name("Unlocks"))) { Pay.Opened.Add(FName(*R.Cells[0])); GivenNow += FFirstHour::RaceCounts() ? 1 : 0; }
+	// Everything stars open, in the order of its stars.
+	TArray<const FDataRow*> Order;
+	for (const FDataRow& R : Table.Rows) if (R.Name("Needs") == "Stars" && (R.Name("Kind") == KSpot || (R.Name("Kind") == KTower && InGame(KTower, R.Name("Unlocks"))))) Order.Add(&R);
+	Order.StableSort([](const FDataRow& A, const FDataRow& B) { return A.Int("Amount") < B.Int("Amount"); });
+	const int32 Have = Stars();
+	const auto Give = [this, &Pay](const FDataRow& R) { Open.FindOrAdd(R.Name("Kind")).Add(R.Name("Unlocks")); Pay.Opened.Add(FName(*R.Cells[0])); ++GivenNow; };
+	const auto Has = [this](const FDataRow& R) { const TSet<FName>* Mine = Open.Find(R.Name("Kind")); return Mine && Mine->Contains(R.Name("Unlocks")); };
+	for (const FDataRow* R : Order) if (R->Int("Amount") <= Have && !Has(*R) && (Most < 0 || GivenNow < Most)) Give(*R);
+	// The first rounds never end empty-handed: the next one in line comes early, also after a loss.
+	if (Most >= 0 && !GivenNow && Played <= FFirstHour::GiftRounds()) for (const FDataRow* R : Order) if (!Has(*R)) { Give(*R); break; }
 }
 
 int32 UProfile::PointsForExtra(int32 Extra, FName Difficulty) { return FMath::RoundToInt((PointsOf(TEXT("EndlessWave")) * Extra + PointsOf(TEXT("EndlessEveryFive")) * (Extra / 5)) * Rate(Difficulty)); }
 
 FPay UProfile::FinishEndless(FName Map, FName Difficulty, int32 Extra)
 {
+	Settle();
 	FPay Pay;
 	const int32 Had = Stars();
 	Pay.StarsBefore = StarsOn(Map);
@@ -405,7 +478,8 @@ FPay UProfile::FinishEndless(FName Map, FName Difficulty, int32 Extra)
 	Pay.Points = PointsForExtra(Extra, Difficulty);
 	if (Pay.bBestWave) Extras.Add(Map, Extra);
 	Bank += Pay.Points; Earned += Pay.Points;
-	Compare(Pay, Map, Had);
+	// For a new start the extra waves share the round's few new things with the win before them.
+	if (IsGentle()) HandOut(Pay, Map, FFirstHour::MostPerRound()); else Compare(Pay, Map, Had);
 	Save();
 	return Pay;
 }
@@ -434,6 +508,7 @@ int32 UProfile::GiveSticker(FName What)
 
 void UProfile::Choose(const FMenuPick& L)
 {
+	Adopt();
 	Choice = L;
 	Fix();
 	Save();
@@ -461,7 +536,9 @@ void UProfile::UnlockEverything()
 
 void UProfile::WinMap(FName Map, FName Difficulty)
 {
+	Settle();
 	Records.FindOrAdd(Map).FindOrAdd(Difficulty).bWon = true;
+	if (IsGentle()) { FPay Pay; HandOut(Pay, Map, -1); } // from the F1 menu, so nothing waits
 	Save();
 }
 
@@ -476,12 +553,14 @@ void UProfile::SetStars(int32 Many)
 {
 	// One after the other, the way a player would get them.
 	static const FName Order[3] = { "Easy", "Medium", "Hard" };
+	Settle();
 	Extras.Reset(); for (auto& M : Records) for (auto& D : M.Value) D.Value.bWon = false;
 	for (const FDataRow& R : FGameData::Get().Table("maps").Rows)
 	{
 		const FName Map(*R.Cells[0]);
 		for (int32 i = 0; i < 4 && Many > 0; ++i, --Many) if (i < 3) Records.FindOrAdd(Map).FindOrAdd(Order[i]).bWon = true; else Extras.Add(Map, EndlessForStar);
 	}
+	if (IsGentle()) { FPay Pay; HandOut(Pay, "Coast", -1); } // from the F1 menu, so nothing waits
 	Fix(); Save();
 }
 

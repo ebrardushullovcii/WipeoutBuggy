@@ -148,3 +148,8 @@ LeaveRoadShare,0.75,share,The part of the basic surfers who leave their road and
 LeaveRoadFromWave,8,wave,The first wave in which somebody leaves the road. Before it a few towers beside the roads are enough
 LeaveRoadOverWaves,8,waves,It takes this many waves until the whole LeaveRoadShare leaves. F1 can switch this slow start off
 TowerKinds,8,kinds,Most kinds of towers you can bring to a round. The first four spots are open from the start and the TowerSpot rows of unlocks say how many stars each of the others takes
+FirstHour,0,switch,"A gentler first hour for somebody new: 1 is on. Only a save that is empty while it's on ever changes, and every other save plays as always. See docs/first-hour.md"
+FirstHourMostPerRound,2,things,With FirstHour: at most so many new towers and tower spots after one round. What's left comes after the next rounds
+FirstHourRaceCounts,0,switch,"With FirstHour: 1 makes a race that opens one of those things. It never waits either way, because it's the way to the next map"
+FirstHourGiftRounds,2,rounds,"With FirstHour: the first so many rounds always bring something new, also lost ones. It's the next tower in line"
+FirstRoundTries,2,rounds,"With FirstHour: the short first round, the First rows of waves, comes until it's won, but at most so many times"
