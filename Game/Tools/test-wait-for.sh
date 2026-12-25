@@ -100,5 +100,7 @@ printf 'working\nFAILED\nDONE\n' > -dash
 t "file starting with dash" 1 -f FAILED DONE -dash
 printf 'DONE' > unfinished.log; (sleep 1; echo ' yesterday' >> unfinished.log) &
 t "old partial first line stays old" 2 -N -t 3 DONE unfinished.log
+printf 'NOT ' > continuation.log; (sleep 1; printf 'PASS\nFAILED\n' >> continuation.log) &
+t "-N skips the rest of an old line and matches the next one" 1 -N -f '^FAILED$' '^PASS$' continuation.log
 echo "passed $pass, failed $bad"
 [ "$bad" = 0 ]

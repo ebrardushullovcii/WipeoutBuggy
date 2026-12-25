@@ -30,7 +30,7 @@ good=$1; shift
 for n in "$quiet" "$limit" "$show" "$every" ${pid:+"$pid"}; do case $n in ''|*[!0-9]*|0?*) usage;; esac; done
 [ "$every" -gt 0 ] && [ "$limit" -gt 0 ] && [ "${pid:-1}" -gt 0 ] || usage
 for n in "$good" ${fail:+"$fail"}; do [[ x =~ $n ]]; [ $? -eq 2 ] && { echo "wait-for: not a pattern: $n"; exit 64; }; done
-files=("$@"); open=(); rest=(); top=(); partial=(); at=(); last=(); kept=0; hit= where= said=
+files=("$@"); open=(); rest=(); top=(); partial=(); discard=(); at=(); last=(); kept=0; hit= where= said=
 LC_ALL=C; export LC_ALL   # lengths are counted in bytes, to know how far into a file we are
 # Newer versions of bash take everything new in one go. Older ones read it line by line.
 bulk=; type mapfile >/dev/null 2>&1 && bulk=1
@@ -61,11 +61,15 @@ start_on() {
   eval "exec $fd<\"\$f\"" || return 1
   size=$(wc -c < "$f") || return 1
   at[$i]=$((size + 0))
-  open[$i]=1; rest[$i]=; partial[$i]=
+  open[$i]=1; rest[$i]=; partial[$i]=; discard[$i]=
   IFS= read -r first < "$f" || partial[$i]=1
   top[$i]=$first
   [ "${at[$i]}" -gt 0 ] || return 0
-  if [ "$2" = skip ]; then head -c "$size" <&"$fd" > /dev/null; return; fi
+  if [ "$2" = skip ]; then
+    # read succeeds only if the last byte of the skipped text is a newline.
+    head -c "$size" <&"$fd" | tail -c 1 | read -r || discard[$i]=1
+    return
+  fi
   grew=1
   # Add a newline so sed's last record is exactly the unfinished suffix (empty after a newline).
   # Save it for the next read and only pass complete lines to grep.
@@ -80,6 +84,7 @@ start_on() {
 }
 # Join before stripping CR, since the CR and LF may arrive in separate writes.
 finish_line() {
+  if [ -n "${discard[$1]}" ]; then discard[$1]=; return 1; fi
   local line=${rest[$1]}$2
   rest[$1]=; line=${line%$'\r'}; keep "$line"
   if look "$line"; then where=${files[$1]}; return 0; fi
@@ -127,7 +132,10 @@ read_new() {
     if [ "$size" -lt "${at[$i]}" ]; then eval "exec $fd<&-"; open[$i]=; start_on "$i" search; return; fi
   fi
   # EOF while the job is running isn't a line ending.
-  [ -n "$line" ] && { rest[$i]=${rest[$i]}$line; grew=1; }
+  if [ -n "$line" ]; then
+    [ -n "${discard[$i]}" ] || rest[$i]=${rest[$i]}$line
+    grew=1
+  fi
 }
 all() { local i; for i in "${!files[@]}"; do read_new "$i"; [ -n "$hit" ] && return; done; : > "$seen"; }
 
