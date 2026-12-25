@@ -1,10 +1,11 @@
-"""The menu's pictures of the five cars and their drivers, on the same beach as everybody else's: photos.py <car> <side|hero|driver>...
+"""The menu's pictures of the five cars and their drivers, and the two trucks from the side, on the same beach as everybody else's: photos.py <car> <side|hero|driver>...
 side and hero go to art/<car>/renders, driver goes to art/drivers/<driver>/renders/hero.png. SPP=24 PCT=100 OUT=<folder> for a quick look elsewhere."""
 import bpy, os, sys
 from math import *
 from mathutils import Vector as V
 ART = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../..')
-PAIR = {'snow-cat': 'brrnard', 'popcorn-harvester': 'scaredy-crow', 'runaway-piano': 'bella-forte', 'lost-luggage': 'captain-jetlag', 'flying-saucer': 'auntie-gravity'}
+PAIR = {'snow-cat': 'brrnard', 'popcorn-harvester': 'scaredy-crow', 'runaway-piano': 'bella-forte', 'lost-luggage': 'captain-jetlag', 'flying-saucer': 'auntie-gravity', 'tow-truck': 'tina-torque', 'ice-cream-truck': 'dj-coconut'}
+LONG = {'tow-truck', 'ice-cream-truck'}  # almost six metres, so the camera stands further away
 car = sys.argv[1]; who = PAIR[car]
 # where the camera stands, what it looks at, its lens, the car's middle and turn, and where the buggy waits
 VIEW = {'side': ((-9.2, .1, 1.45), (0, .1, 1.25), 50, (0, 0, 0), 0, None), 'hero': ((-3.65, -7.6, 2.0), (-.35, -.4, .95), 43, (-1.5, -.9, 0), .5, (2.2, 2.0, 0)), 'driver': ((-3.65, -7.24, 1.38), (-1.48, -.62, .815), 45, None, 0, (0, 0, 0))}
@@ -19,6 +20,7 @@ def bring(path, want, acts=lambda n: False):
 for view in sys.argv[2:]:
     bpy.ops.wm.open_mainfile(filepath=ART + '/hero-buggy/buggy.blend', load_ui=False); s = bpy.context.scene; D = bpy.data
     loc, look, lens, at, turn, buggy = VIEW[view]
+    if view == 'side' and car in LONG: loc, look = (-11.8, .1, 1.75), (0, .1, 1.42)
     for l in s.view_layers: l.use = True
     wait = D.objects.new('Buggy', None); s.collection.objects.link(wait)
     for o in list(D.collections['HERO BUGGY'].all_objects):
@@ -26,7 +28,7 @@ for view in sys.argv[2:]:
         elif not o.parent: o.parent = wait
     if buggy: wait.location = buggy
     if at:
-        made, _ = bring(ART + f'/{car}/{car}.blend', lambda n: 'LOD' not in n); root = next(o for o in made if o.type == 'EMPTY' and not o.name.startswith('Spot')); seat = next(o for o in made if o.name.startswith('Spot_Driver')); root.location = at; root.rotation_euler.z = turn
+        made, _ = bring(ART + f'/{car}/{car}.blend', lambda n: 'LOD' not in n); root = next(o for o in made if o.type == 'EMPTY' and not o.parent); seat = next(o for o in made if o.name.startswith('Spot_Driver')); root.location = at; root.rotation_euler.z = turn
     people, acts = bring(ART + f'/drivers/{who}/{who}.blend', lambda n: True, lambda n: n.endswith('Drive' if at else 'Garage')); rig = next(o for o in people if o.type == 'ARMATURE'); rig.animation_data_create(); rig.animation_data.use_nla = False; rig.animation_data.action = acts[0]; rig.animation_data.action_slot = acts[0].slots[0]
     if at: rig.parent = seat; rig.location = (0, 0, 0)
     else: rig.location = (-2.84, -2.49, 0); rig.rotation_euler.z = .073

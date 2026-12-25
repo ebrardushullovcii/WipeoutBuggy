@@ -165,7 +165,7 @@ All of them ran on the GLB after importing it into Blender 5.3 again. After cran
 
 ## Known limits
 
-- Unreal import, collision shapes and distance versions are not done.
+- `tow-truck-lighter.blend` has the same truck with lighter versions for further away, 33,300 and 10,077 triangles. `python source/lighter.py -- tow-truck` makes it from the big one, and it's the file the game imports. See [docs/trucks.md](../../docs/trucks.md).
 - Steering does not turn the steering wheel, because the drivers' hands are fixed to it, the same as in the buggy.
 - With weapons on the roof he is up to 3.95 m high, too high for 4.5 × 3.2 m. Weapons were not tested in the real tank.
 - The kennel's kick when it fires, the dog's return and the start of the arcade's small saucer were left out of the weapon test, as on the buggy.

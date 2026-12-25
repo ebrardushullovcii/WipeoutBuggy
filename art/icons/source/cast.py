@@ -18,7 +18,8 @@ SHOT={'kite-surfer':(14,-55,'Fly',20,None),'car-hunter':(10,6,'Run',2,(.15,.17,.
  'brrnard':(8,2,'Garage',1,(0,.5,1,1)),'scaredy-crow':(8,2,'Garage',1,(.04,.53,1,1)),'bella-forte':(8,2,'Garage',1,(.17,.52,.97,1)),'captain-jetlag':(8,2,'Garage',1,(0,.5,1,1)),'auntie-gravity':(8,2,'Garage',1,(0,.5,1,1)),
  **{n:(38,10,None,1,None) for n in('snow-cat','popcorn-harvester','runaway-piano','lost-luggage','flying-saucer')},
  # wide stickers need a second one for small sizes: only the face
- 'professor-puddle-small':(10,2,'Seated',1,(.55,.62,1,.95)),'lucky-lou-small':(6,2,'Garage',1,(.38,.6,.95,1)),'tina-torque-small':(10,2,'Seated',1,(.54,.63,1,1)),'sir-floats-small':(6,2,'Garage',1,(.42,.6,1,.97)),'kevin-the-intern-small':(6,2,'Garage',1,(.2,.6,.82,1))}
+ 'professor-puddle-small':(10,2,'Seated',1,(.55,.62,1,.95)),'lucky-lou-small':(6,2,'Garage',1,(.38,.6,.95,1)),'tina-torque-small':(10,2,'Seated',1,(.54,.63,1,1)),'sir-floats-small':(6,2,'Garage',1,(.42,.6,1,.97)),'kevin-the-intern-small':(6,2,'Garage',1,(.2,.6,.82,1)),
+ 'brrnard-small':(8,2,'Garage',1,(0,.6,1,1)),'scaredy-crow-small':(8,2,'Garage',1,(.12,.625,.95,.96)),'bella-forte-small':(8,2,'Garage',1,(.17,.62,.97,1)),'captain-jetlag-small':(8,2,'Garage',1,(0,.61,.92,1)),'auntie-gravity-small':(8,2,'Garage',1,(.08,.61,1,.9))}
 base=lambda n:n.removesuffix('-small')
 exec(open(HERE+'/worried.py').read())
 def fetch(n):

@@ -125,7 +125,7 @@ The first three tests ran on the GLB after importing it into Blender 5.3.1 again
 | Water tank: the real tank with its doors open, three damage states | 1.6 m to spare on each side, 1.3 m with weapons. Up to 26° crooked, the most tested |
 | Weapons: all 298,042 sets of six, every clip, with wheels, banana and scoops moving | Every set fits |
 
-Unreal import, collision shapes and distance versions are not done. Steering does not turn the steering wheel, because the drivers' hands are fixed to it, the same as in the buggy.
+`ice-cream-truck-lighter.blend` has the same truck with lighter versions for further away, 33,767 and 9,367 triangles. `python ../tow-truck/source/lighter.py -- ice-cream-truck` makes it from the big one, and it's the file the game imports. See [docs/trucks.md](../../docs/trucks.md). Steering does not turn the steering wheel, because the drivers' hands are fixed to it, the same as in the buggy.
 
 ## Rebuild
 

@@ -71,6 +71,8 @@ struct FCarModel
 	/** More than one pipe on each side: how many, and how far it is from one to the next. FlameWay points to the right there, and the left side mirrors that too. */
 	int32 Pipes = 1;
 	FVector NextPipe = FVector::ZeroVector;
+	/** Only the exhaust on the right, nothing on the left. */
+	bool bOnePipe = false;
 	float FlameSize = 1.f, DustSize = 1.f;
 	/** Only for cars without recordings in art/sound: below 1 a big slow engine, above 1 a small quick one. */
 	float EnginePitch = 1.f;
