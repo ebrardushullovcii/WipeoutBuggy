@@ -25,6 +25,8 @@ namespace RaceBeltFacts
 	static constexpr float FullFrom = 21.f;
 	/** The slowest car still gets this share. */
 	static constexpr float Least = .5f;
+	/** Slower than this along the road, in cm/s, is standing still: a belt runs many times faster. */
+	static constexpr float Still = 50.f;
 	static const FLinearColor Along(.95f, .75f, .1f), Against(.95f, .2f, .12f);
 
 	static ARaceDirector* DirectorOf(const UWorld* W)
@@ -104,6 +106,13 @@ FVector ARaceBelts::Under(const FRacer& X) const
 	for (const FRaceBelt& B : Belts)
 		if (X.Spot.S > B.From && X.Spot.S < B.Until && FMath::Abs(X.Spot.U - B.Side) < B.Half) return X.Spot.Dir * (Runs(B) * 100.f);
 	return FVector::ZeroVector;
+}
+
+float ARaceBelts::TakesBack(const FRacer& X) const
+{
+	if (!bNotStuck) return 0.f;
+	const float Along = Under(X) | X.Spot.Dir;
+	return Along < 0.f && FMath::Abs(X.Vel | X.Spot.Dir) > RaceBeltFacts::Still ? -Along * 0.01f : 0.f;
 }
 
 float ARaceBelts::LaneFor(const FRacer& X, float Lane, float Edge) const
@@ -188,6 +197,7 @@ static FTunePageMaker RaceBeltPage(TEXT("Race belts"), 38, [](FTunePage& P, UTun
 	P.Switch(TEXT("Belts carry cars along"), "RaceBelts", [] { return ARaceBelts::bOn; }, [](bool b) { ARaceBelts::bOn = b; }).Starts(1).EveryCar();
 	P.Number(TEXT("How fast they run"), TEXT("%"), "RaceBeltSpeed", 10, 0, 300, 0, [] { return ARaceBelts::Share * 100.0; }, [](double V) { ARaceBelts::Share = float(V / 100.0); }).Starts(100).EveryCar();
 	P.Switch(TEXT("Belts against you are slower for slow cars"), "RaceBeltEasy", [] { return ARaceBelts::bEasy; }, [](bool b) { ARaceBelts::bEasy = b; }).Starts(1).EveryCar();
+	P.Switch(TEXT("Driving against a belt isn't being stuck"), "RaceBeltNotStuck", [] { return ARaceBelts::bNotStuck; }, [](bool b) { ARaceBelts::bNotStuck = b; }).Starts(1).EveryCar();
 	P.Switch(TEXT("Rivals look for the better belt"), "RaceBeltRivals", [] { return ARaceBelts::bRivalsKnow; }, [](bool b) { ARaceBelts::bRivalsKnow = b; }).Starts(1).EveryCar();
 	P.Choice(TEXT("Race from just before (Enter)"), NAME_None, [Belts] { TArray<FString> L; for (const FRaceBelt& B : Belts()) L.Add(B.Title); return L; }, [] { return Before; }, [](int32 I) { Before = I; })
 		.OnEnter([Me, Belts] { const TArray<FRaceBelt> All = Belts(); if (ARaceDirector* R = RaceBeltFacts::DirectorOf(Me->World()); R && All.IsValidIndex(Before)) R->StartFrom(All[Before].From - 40.f); });
