@@ -308,9 +308,7 @@ void FSpecialEnemies::Advance(float Dt)
 	NextSweep = Now + 0.25;
 	TakeOffWashed();
 	if (Jobs.IsEmpty()) return;
-	TSet<int32> Here;
-	for (const FSurfer& S : Crowd->Surfers) Here.Add(S.Id);
-	for (auto It = Jobs.CreateIterator(); It; ++It) if (!Here.Contains(It->Key)) It.RemoveCurrent();
+	for (auto It = Jobs.CreateIterator(); It; ++It) if (!Crowd->Find(It->Key, true)) It.RemoveCurrent();
 }
 
 void FSpecialEnemies::After(float Dt)
