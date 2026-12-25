@@ -7,6 +7,10 @@
 //   <level> -game -SettingsTest [-nullrhi]     "SettingsTest: all 32 checks clean" and exit code 0, or the settings that differ and exit code 1
 //
 // It needs no picture. To add an order, add a line to Orders below.
+//
+//   <level> -game -SettingsTest=QuitAtLow      sets F1's "Overall quality preset" to Low and ends the game the way a player quits. Unreal saves the quality
+//                                              levels at that moment, so look at [ScalabilityGroups] in Saved/Config/<platform>/GameUserSettings.ini afterwards:
+//                                              the player's own levels belong there, and the log names each one that was put back.
 #include "CoreMinimal.h"
 #include "Containers/Ticker.h"
 #include "Engine/World.h"
@@ -167,13 +171,21 @@ namespace SettingsTestLocal
 		// Two seconds into the level, when its own settings and the saved F1 lines are in.
 		static int32 Frames = 0;
 		if (!GWorld || !GWorld->HasBegunPlay() || ++Frames < 120) return true;
-		Run();
+		FString Mode;
+		if (FParse::Value(FCommandLine::Get(), TEXT("SettingsTest="), Mode) && Mode.Equals(TEXT("QuitAtLow"), ESearchCase::IgnoreCase))
+		{
+			Switch("Preset", 3);
+			UE_LOG(LogTemp, Display, TEXT("SettingsTest: quitting at quality preset Low, %s"), *FSharedSettings::Summary());
+			FPlatformMisc::RequestExit(false);
+		}
+		else Run();
 		return false;
 	}
 
 	static void Start()
 	{
-		if (FParse::Param(FCommandLine::Get(), TEXT("SettingsTest"))) FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));
+		FString Mode;
+		if (FParse::Param(FCommandLine::Get(), TEXT("SettingsTest")) || FParse::Value(FCommandLine::Get(), TEXT("SettingsTest="), Mode)) FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));
 	}
 
 	static FDelayedAutoRegisterHelper Register(EDelayedRegisterRunPhase::ObjectSystemReady, [] { FCoreDelegates::GetOnPostEngineInit().AddStatic(&Start); });

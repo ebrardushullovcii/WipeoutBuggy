@@ -15,6 +15,8 @@
 #include "SpeedSwitches.h"
 #include "StaticMeshAttributes.h"
 #include "StaticMeshResources.h"
+#include "SunShadows.h"
+#include "TankActor.h"
 #include "UObject/Package.h"
 
 namespace SceneryCastersLocal
@@ -137,11 +139,39 @@ bool USceneryCasters::Replaces(const UStaticMeshComponent& Part) const { return 
 void USceneryCasters::Clear()
 {
 	for (const FGroup& Group : Groups)
-		for (const TWeakObjectPtr<UStaticMeshComponent>& Part : Group.Parts) if (Part.IsValid()) Part->SetCastShadow(true);
+		for (const TWeakObjectPtr<UStaticMeshComponent>& Part : Group.Parts) if (Part.IsValid() && !Group.bOwn) Part->SetCastShadow(true);
 	Groups.Reset(); Replaced.Reset();
 	if (Holder) Holder->Destroy();
 	Holder = nullptr;
 	NextLook = 0.f;
+}
+
+void USceneryCasters::Drop(bool bOwnOnes)
+{
+	for (int32 i = Groups.Num() - 1; i >= 0; --i)
+	{
+		const FGroup& Group = Groups[i];
+		if (Group.bOwn != bOwnOnes) continue;
+		for (const TWeakObjectPtr<UStaticMeshComponent>& Part : Group.Parts)
+		{
+			if (!Part.IsValid()) continue;
+			if (!Group.bOwn) Part->SetCastShadow(true);
+			Replaced.Remove(Part.Get());
+		}
+		if (Group.Caster) Group.Caster->DestroyComponent();
+		Groups.RemoveAt(i);
+	}
+	NextLook = 0.f;
+}
+
+bool USceneryCasters::StillFits(const FGroup& Group)
+{
+	for (const TWeakObjectPtr<UStaticMeshComponent>& Kept : Group.Parts)
+	{
+		const UStaticMeshComponent* Part = Kept.Get();
+		if (Part && (Part->GetStaticMesh() != Group.Of || (Part->Mobility == EComponentMobility::Movable) != Group.bMoves || !Part->CastShadow)) return false;
+	}
+	return true;
 }
 
 void USceneryCasters::Deinitialize()
@@ -206,19 +236,19 @@ bool USceneryCasters::Wants(const UStaticMeshComponent& Part) const
 	return Mesh->GetBounds().SphereRadius * Biggest >= SceneryCastersLocal::Smallest;
 }
 
-void USceneryCasters::Add(UStaticMeshComponent& Part, UStaticMesh* Grid)
+void USceneryCasters::Add(UStaticMeshComponent& Part, UStaticMesh* Grid, bool bOwnThing)
 {
 	FGroup* Group = nullptr;
 	UStaticMesh* Mesh = Part.GetStaticMesh();
 	const bool bMoves = Part.Mobility == EComponentMobility::Movable, bMany = Part.IsA<UInstancedStaticMeshComponent>();
 	if (Grid) Group = Groups.FindByPredicate([Grid](const FGroup& G) { return G.Caster->GetStaticMesh() == Grid; });
-	else if (!bMany) Group = Groups.FindByPredicate([&](const FGroup& G) { return G.Of == Mesh && G.bMoves == bMoves && !G.bGround && !G.bMany; });
+	else if (!bMany) Group = Groups.FindByPredicate([&](const FGroup& G) { return G.Of == Mesh && G.bMoves == bMoves && G.bOwn == bOwnThing && !G.bGround && !G.bMany; });
 	if (!Group)
 	{
 		UInstancedStaticMeshComponent* Caster = MakeCaster(Part, Grid ? Grid : Mesh, bMoves);
 		if (!Caster) return;
 		Group = &Groups.AddDefaulted_GetRef();
-		Group->Of = Mesh; Group->Caster = Caster; Group->bMoves = bMoves; Group->bGround = Grid != nullptr; Group->bMany = bMany;
+		Group->Of = Mesh; Group->Caster = Caster; Group->bMoves = bMoves; Group->bGround = Grid != nullptr; Group->bMany = bMany; Group->bOwn = bOwnThing;
 	}
 	Group->Parts.Add(&Part);
 	Group->Shown.Add(false);
@@ -237,8 +267,17 @@ void USceneryCasters::Look()
 		if (Ground.IsNone()) Add(*Part, nullptr);
 		else Land.FindOrAdd(Ground).Add(Part);
 	};
-	for (TActorIterator<AArtInstances> It(GetWorld()); It; ++It) It->ForEachComponent<UStaticMeshComponent>(false, See);
-	for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It) See(It->GetStaticMeshComponent());
+	if (bScenery)
+	{
+		for (TActorIterator<AArtInstances> It(GetWorld()); It; ++It) It->ForEachComponent<UStaticMeshComponent>(false, See);
+		for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It) See(It->GetStaticMeshComponent());
+	}
+	// The water tank is Nanite since its lighter paint (OneTank). The cars' lighter versions are ordinary models, so they aren't looked at here.
+	int32 Own = 0;
+	if (bOwn)
+		for (TActorIterator<ATankActor> It(GetWorld()); It; ++It)
+			It->ForEachComponent<UStaticMeshComponent>(false, [&](UStaticMeshComponent* Part) { if (Part && Wants(*Part)) { Add(*Part, nullptr, true); ++Own; } });
+	if (Own) UE_LOG(LogTemp, Display, TEXT("SceneryCasters: %d Nanite pieces of the water tank cast through hidden copies while shadows are kept"), Own);
 	for (const TPair<FName, TArray<UStaticMeshComponent*>>& One : Land)
 	{
 		const FName Key(*FString::Printf(TEXT("%s %s %d"), *One.Key.ToString(), *One.Value[0]->GetPathName(), One.Value.Num()));
@@ -257,7 +296,7 @@ void USceneryCasters::Look()
 		Triangles += int64(Mesh->GetNumTriangles(0)) * Group.At.Num();
 		UE_LOG(LogTemp, Verbose, TEXT("SceneryCasters: %s, %d triangles, %d times%s"), *Group.Of->GetName(), Mesh->GetNumTriangles(0), Group.At.Num(), Group.bMoves ? TEXT(", moves") : TEXT(""));
 	}
-	UE_LOG(LogTemp, Display, TEXT("SceneryCasters: %d pieces of scenery cast through %d groups with %lld triangles"), Replaced.Num(), Orders, Triangles);
+	UE_LOG(LogTemp, Display, TEXT("SceneryCasters: %d pieces cast through %d groups with %lld triangles"), Replaced.Num(), Orders, Triangles);
 }
 
 void USceneryCasters::Follow(FGroup& Group)
@@ -266,8 +305,9 @@ void USceneryCasters::Follow(FGroup& Group)
 	for (int32 i = 0; i < Group.Parts.Num(); ++i)
 	{
 		UStaticMeshComponent* Part = Group.Parts[i].Get();
-		// Somebody may have turned its own shadow on again
-		if (Part && Part->CastShadow) Part->SetCastShadow(false);
+		// Somebody may have turned its own shadow on again. The game's own things keep theirs: kept shadows don't draw it, and the sun shadows'
+		// big stand-ins remember what a thing cast before they came, so a shadow taken away here would stay away after them.
+		if (Part && Part->CastShadow && !Group.bOwn) Part->SetCastShadow(false);
 		const bool bShown = Part && SceneryCastersLocal::IsShown(*Part);
 		bChanged |= Group.Shown[i] != bShown;
 		Group.Shown[i] = bShown;
@@ -304,9 +344,15 @@ void USceneryCasters::Follow(FGroup& Group)
 
 void USceneryCasters::Tick(float Dt)
 {
-	if (!bOn) { if (Holder) Clear(); return; }
+	// With the big stand-ins the tank casts through a cylinder already.
+	const bool bWantOwn = bOwnThings && FSunShadows::bKeepStill && !FSunShadows::bBigProxies;
+	if (!bOn && !bWantOwn) { bScenery = bOwn = false; if (Holder) Clear(); return; }
 	if (!GetWorld()->HasBegunPlay()) return;
 	TRACE_CPUPROFILER_EVENT_SCOPE(SceneryCasters);
+	if (bScenery != bOn) { if (bScenery) Drop(false); bScenery = bOn; NextLook = 0.f; }
+	if (bOwn != bWantOwn) { if (bOwn) Drop(true); bOwn = bWantOwn; NextLook = 0.f; }
+	// Its lighter paint going on or off gives the tank other models, and its pieces can start to move.
+	if (bOwn && Groups.ContainsByPredicate([](const FGroup& G) { return G.bOwn && !StillFits(G); })) Drop(true);
 	// Maps finish loading after they begin
 	NextLook -= Dt;
 	if (NextLook <= 0.f) { NextLook = 2.f; Look(); }

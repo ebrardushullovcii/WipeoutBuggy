@@ -10,6 +10,7 @@
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "SpeedSwitches.h"
 
 using namespace Sign;
 
@@ -200,6 +201,9 @@ void FGameSettings::ApplyPicture()
 	if (!bFast) FFastMode::NoteNonFastQuality(Qual);
 	// Clear Fast overrides before applying scalability so Low..Ultra are never shadowed by stale Fast CVars.
 	FFastMode::SetEnabled(false);
+	// F1's "Overall quality preset" holds the quality levels for as long as it's set, above anything the menu can set. The menu is the player's own
+	// choice, so the line lets go first: what is applied and saved below is the menu's quality, not the one being tried out.
+	for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "Preset" && Sw.Now != 0) FSpeedSwitches::Set(Sw, 0);
 	S->SetFullscreenMode(Mode == 0 ? EWindowMode::Fullscreen : Mode == 1 ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);
 	S->SetScreenResolution(FIntPoint(Size / 10000, Size % 10000));
 	S->SetVSyncEnabled(Num("sync") != 0);
