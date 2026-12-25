@@ -25,6 +25,8 @@ python3 harness/harness.py real harness/scenarios/real-waves.txt --results harne
 
 The comparison prints both sides for every scene, and under them the damage of every weapon and every tower by itself. `-n 1` on all four lines plays one seed instead of two and halves the time.
 
+**A later version can read a table that the start files' folder doesn't have, and then the game doesn't start.** That happened on 25 December with `path_lines.csv`. The export now writes `fits.json` into every start's folder and says which commit the files fit. On any version, `python3 harness/real.py <the real folder>` says what is missing and which tables changed since, and it needs no build. `--add` copies missing tables in from `data/`, which is right when they only hold words. If a table with numbers changed, make the files again.
+
 **What counts as the same:** a number from Unreal that lies inside "lowest and highest of six seeds" below, or within a few percent of it. Both sides stop on the same second, but not on the same frame, and Unreal's physics rounds differently, so they never match shot by shot.
 
 ## The damage scenes

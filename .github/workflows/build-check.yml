@@ -54,6 +54,9 @@ jobs:
       - name: Test the script that makes the zip for friends
         run: python3 Game/Tools/test_make_zip.py
 
+      - name: Check that start files for the real game say which version they fit
+        run: python3 harness/test_real.py
+
       - name: Install build tools
         run: |
           sudo apt-get update -qq

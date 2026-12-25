@@ -36,7 +36,7 @@ The first start compiles the game, about two minutes. After that, four cores pla
 | `run file.txt` | Plays it and prints the results. `-n 100` sets the rounds, `-w` adds every wave, `--json out.json` writes the numbers, `--part 2/4` plays only the second quarter of the variants, with the seeds they have in one piece |
 | `show file.txt` | The same results again, without playing |
 | `draw file.txt` | Pictures from above of the key moments, and a film page you can scrub through |
-| `real file.txt` | The same starts as files for the real game, and later the comparison. `--together` plays all variants that share their tables in one start of the game |
+| `real file.txt` | The same starts as files for the real game, and later the comparison. `--together` plays all variants that share their tables in one start of the game. It says which commit the files fit, and `python3 harness/real.py <folder>` says later what a newer version misses in them |
 | `random` | Plays seeded random rounds across maps and difficulties looking for crashes, stalls and impossible states |
 | `names enemies` | What enemies, towers, weapons, cars and so on are called |
 

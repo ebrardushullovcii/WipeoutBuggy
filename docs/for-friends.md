@@ -31,10 +31,18 @@ F3 works as always. In a copy for friends it also puts one zip on the desktop, w
 | Unreal Engine | Epic's two sentences are on the credits page and in `Credits.txt`, with the warranty part. `make_zip.py` copies the licenses of all parts from the engine on the PC, so also of parts the game doesn't use |
 | ACL, which packs the animations | MIT License, in the zip |
 | Words painted into pictures with fonts from Windows (Impact, Arial, Arial Black, Bahnschrift, Comic Sans, Segoe Print) | Microsoft allows pictures of words. The number strip of the ice cream truck has the digits 0 to 9 in Impact one by one, which is closer to a font than a word is |
-| **Unclear: words painted with fonts from the Mac** | Apple's license doesn't say whether pictures made with them may be in a game. DIN Condensed: Astra's buggy, decoy tower, freezer, water cannon, water tank, whirlpool tower. Brush Script: Astra's buggy, decoy tower. Chalkboard: decoy tower. Snell Roundhand: whirlpool tower. Bradley Hand: boss signs. Found in the scripts that paint them. Painting those words with fonts under the Open Font License would settle it |
-| **Not read: Epic's license for 5.9 itself** | Its page didn't load for the agents. The sentences come from an earlier version, so compare them with the license on [Epic's site](https://www.unrealengine.com/eula) once |
+| **Unclear: words painted with fonts from the Mac** | Apple's license doesn't say whether pictures made with them may be in a game. DIN Condensed: Astra's buggy, decoy tower, freezer, water cannon, water tank, whirlpool tower. Brush Script: Astra's buggy, decoy tower. Chalkboard: decoy tower. Snell Roundhand: whirlpool tower. Bradley Hand: boss signs. Found in the scripts that paint them. See [before anything public](#before-anything-public) |
+| **Not read: Epic's license for 5.9 itself** | Its page didn't load for the agents. The sentences come from an earlier version, see [before anything public](#before-anything-public) |
 
 This is what agents found, not legal advice.
+
+## Before anything public
+
+None of this has to be done before friends play (the lead agent's choice, 25 December). It has to be done before the game goes anywhere public, like Steam.
+
+- **Paint the words that use Mac fonts again** with fonts under the Open Font License: Astra's buggy, decoy tower, freezer, water cannon, water tank, whirlpool tower and the boss signs.
+- **The digits on the ice cream truck** the same way. They're Impact, and lie in one picture as a strip from 0 to 9.
+- **The owner compares Epic's text once, in a browser.** The [license](https://www.unrealengine.com/eula) isn't installed on the PC and its page refuses agents. Look for "trademark" in it, and compare its two sentences with the ones on the credits page and in [Credits.txt](../Game/Friends/Credits.txt).
 
 ## What the PC checks
 
