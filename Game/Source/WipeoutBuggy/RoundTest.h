@@ -123,7 +123,7 @@ private:
 	float Like[15] = {}, Clock = 0.f, NextShop = 0.f, NextDecision = 0.f, Angle = 0.f, Orbit = 0.f, Rest = 0.f, NextShot = 0.f, ShotEvery = 0.f, Skill = 0.6f;
 	FName SavedType;
 	FVector2f Goal = FVector2f::ZeroVector;
-	bool bGoal = false, bRepair = false, bPlaying = false, bCrowdOut = false;
+	bool bGoal = false, bRepair = false, bPlaying = false, bCrowdOut = false, bDrifting = false, bBoosting = false;
 	/** For the biggest crowd: how many towers stand around, and which weapons fire. */
 	int32 CrowdTowers = 9;
 	FString CrowdArms;
