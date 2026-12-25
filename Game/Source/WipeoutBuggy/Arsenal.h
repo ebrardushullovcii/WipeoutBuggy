@@ -148,6 +148,8 @@ public:
 	/** F1 "What costs speed": skip empty weapon draw setups, off-screen shadow floor probes, and extra trig in weapon draw. */
 	static inline bool bDrawFast = true;
 	void SyncWeaponShadows() { Props.SetShadows(WeaponShadowMode == 0); }
+	/** F1: an octopus arm gets thicker with its length up to this size. 1 is an arm of 9 m, and 2 is the longest there is, so 2 is how it was. */
+	static inline float ArmFat = 1.f;
 	/** In so many pictures, what the car carries asks for its pictures at full size. 0: it has. */
 	int32 FirstLookIn = 2;
 

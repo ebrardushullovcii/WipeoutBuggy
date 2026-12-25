@@ -107,6 +107,7 @@ static FTunePageMaker DriversViewLines(TEXT("Driver's view"), 45, [](FTunePage& 
 	Number(P, TEXT("Splashes in a second that stay as big as they are"), TEXT(""), "ViewSplashes", FClearFight::Splashes, 2, 200, 0);
 	P.Switch(TEXT("Faded weapons right in front of the camera disappear instead of leaving dots"), "ViewNoDots", [] { return FClearFight::bNoDots; }, [](bool b) { FClearFight::bNoDots = b; }).Starts(1);
 	P.Switch(TEXT("Octopus arms and water hands stay low until there's somebody to grab"), "ViewRests", [] { return FClearFight::bRests; }, [](bool b) { FClearFight::bRests = b; }).Starts(1);
+	P.Number(TEXT("Octopus arms get thicker with their length only up to, 18 is as before"), TEXT(" m"), "ViewArmFat", 1, 4, 18, 0, [] { return AArsenal::ArmFat * 9.0; }, [](double V) { AArsenal::ArmFat = float(V / 9.0); }).Starts(9);
 	P.Switch(TEXT("Weapons leave the picture when the round is over"), "ViewEnds", [] { return FCalmView::bEnds; }, [](bool b) { FCalmView::bEnds = b; }).Starts(1);
 	P.Number(TEXT("Whale: how much is left of her when she hides the road"), TEXT("%"), "ViewLeft", 5, 0, 100, 0, [] { return FDriversView::Left * 100.0; }, [](double V) { FDriversView::Left = float(V / 100.0); }).Starts(22);
 	P.Number(TEXT("Whale: she keeps out of the car's way for the next"), TEXT("s"), "ViewAhead", 0.2, 0, 6, 1, [] { return FDriversView::Ahead; }, [](double V) { FDriversView::Ahead = float(V); }).Starts(3.2);
