@@ -602,8 +602,10 @@ private:
 	void TurnToCar(FSurfer& S, const FVector& CarAt);
 	void LeaveCar(FSurfer& S);
 	void SendRiders();
+	double RiderWait = 0.0;
 	/** OutOfReachSeconds in the rules table: nobody holds a wave open from a place that no way leads away from. */
 	void BringBack();
+	double BringBackWait = 0.0;
 	void SurfToCar(FSurfer& S, float Dt);
 	float SurfSpeed = 0.f, SurfLead = 0.f, SurfBrake = 0.f, SurfLand = 0.f, SurfSeconds = 0.f, SurfGuard = 0.f;
 	/** Read once a tick for everybody: cm, seconds, and whether the wave is late enough. */
